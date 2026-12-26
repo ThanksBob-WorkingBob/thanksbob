@@ -26,3 +26,9 @@ Dans l'application Apple, les réponses et l'installation des modèles sont enco
 | Modèles proposés | Qwen3.5, Ministral 3, Gemma 4, SmolLM3 | Apache 2.0 |
 
 Essayer en local : `python3 -m http.server -d docs`, puis ouvrir `http://localhost:8000`.
+
+## Fichiers et applications
+
+- Fichiers lus sur l'appareil : PDF, Word, Excel, PowerPoint, OpenDocument, EPUB, ZIP, mails (.eml), calendriers (.ics), photos (iPhone compris), audio et vidéo.
+- Applications reliées directement depuis le navigateur, sans serveur intermédiaire : voir [CONNEXIONS.md](CONNEXIONS.md).
+- Composants ajoutés : Transformers.js (Apache 2.0), ONNX Runtime Web (MIT), Whisper (Apache 2.0, téléchargé au premier enregistrement), fflate (MIT), libheif-js (LGPL 3.0, fichier séparé `docs/moteur/heic.js`, sources : https://github.com/catdad-experiments/libheif-js). Licences dans `docs/moteur/`.

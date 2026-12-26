@@ -1,0 +1,30 @@
+# Relier Gmail, Google Agenda et Outlook
+
+Google et Microsoft demandent que l'application soit enregistrée une fois par la personne qui la publie. C'est gratuit. On obtient un « identifiant client », qui est public : ce n'est pas un mot de passe. Ne copiez jamais le « code secret » ici, l'application n'en a pas besoin.
+
+Adresse de retour à donner aux deux, à l'identique :
+
+    https://mcofirty.github.io/thanksbob/
+
+## Google
+
+1. Ouvrez https://console.cloud.google.com et créez un projet.
+2. Dans « API et services », « Bibliothèque », activez **Gmail API** et **Google Calendar API**.
+3. Configurez l'écran de consentement : type « Externe ». Ajoutez les adresses des personnes qui vont essayer dans « Utilisateurs de test ».
+4. Dans « Identifiants », créez un « ID client OAuth » de type **Application Web**.
+5. Dans « URI de redirection autorisés », collez l'adresse de retour.
+6. Copiez l'ID client, qui finit par `.apps.googleusercontent.com`.
+
+Pour ouvrir Gmail à tout le monde, Google doit d'abord valider l'application.
+
+## Microsoft
+
+1. Ouvrez https://entra.microsoft.com, puis « Inscriptions d'applications », « Nouvelle inscription ».
+2. Choisissez les comptes professionnels **et personnels**.
+3. Plateforme : **Application monopage (SPA)**, avec l'adresse de retour.
+4. Copiez l'« ID d'application (client) ».
+
+## Où le mettre
+
+- Pour tout le monde : dans `docs/js/config.js`.
+- Pour essayer sur un seul appareil : dans l'application, Plus, Applications, Gmail ou Outlook.

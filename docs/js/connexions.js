@@ -1,0 +1,315 @@
+// Applications reliées : MCP (le standard utilisé par ChatGPT), Google et Microsoft.
+// Le navigateur parle directement à chaque service, sans serveur intermédiaire.
+import * as config from './config.js';
+
+const G = 'https://www.googleapis.com/auth/', MS = 'https://graph.microsoft.com/';
+export const SERVICES = [
+  { id: 'gmail', n: 'Gmail', d: 'Lire et envoyer des mails', type: 'google', genre: 'mail', scope: `${G}gmail.readonly ${G}gmail.compose` },
+  { id: 'gagenda', n: 'Google Agenda', d: 'Voir et ajouter des rendez-vous', type: 'google', genre: 'agenda', scope: `${G}calendar.events` },
+  { id: 'outlook', n: 'Outlook', d: 'Lire et envoyer des mails', type: 'microsoft', genre: 'mail', scope: `${MS}Mail.Read ${MS}Mail.Send offline_access` },
+  { id: 'oagenda', n: 'Calendrier Outlook', d: 'Voir et ajouter des rendez-vous', type: 'microsoft', genre: 'agenda', scope: `${MS}Calendars.ReadWrite offline_access` },
+  { id: 'notion', n: 'Notion', d: 'Pages et notes', url: 'https://mcp.notion.com/mcp' },
+  { id: 'canva', n: 'Canva', d: 'Affiches et présentations', url: 'https://mcp.canva.com/mcp' },
+  { id: 'clickup', n: 'ClickUp', d: 'Tâches et projets', url: 'https://mcp.clickup.com/mcp' },
+  { id: 'linear', n: 'Linear', d: 'Suivi de projets', url: 'https://mcp.linear.app/mcp' },
+  { id: 'granola', n: 'Granola', d: 'Notes de réunion', url: 'https://mcp.granola.ai/mcp' },
+  { id: 'fireflies', n: 'Fireflies', d: 'Comptes rendus de réunion', url: 'https://api.fireflies.ai/mcp' },
+  { id: 'wix', n: 'Wix', d: 'Votre site Internet', url: 'https://mcp.wix.com/mcp' },
+  { id: 'paypal', n: 'PayPal', d: 'Factures et paiements', url: 'https://mcp.paypal.com/mcp' },
+  { id: 'intercom', n: 'Intercom', d: 'Messages de vos clients', url: 'https://mcp.intercom.com/mcp' },
+  { id: 'hf', n: 'Hugging Face', d: 'Modèles et outils d’IA', url: 'https://huggingface.co/mcp' },
+];
+export const APPAREIL = { id: 'appareil', n: 'Cet appareil', type: 'appareil' };
+
+// ---------- Accès, séparés par profil ----------
+const CLE = 'thanksbob-acces', ATTENTE = 'thanksbob-retour';
+const lireTout = () => { try { return JSON.parse(localStorage.getItem(CLE)) || {}; } catch { return {}; } };
+let qui = 1;
+const acces = () => lireTout()[qui] || {};
+const ecrire = (id, v, profil = qui) => { const t = lireTout(); t[profil] ||= {}; if (v) t[profil][id] = v; else delete t[profil][id]; localStorage.setItem(CLE, JSON.stringify(t)); };
+export const profil = id => { qui = id; };
+export const oublierProfil = id => { const t = lireTout(); delete t[id]; localStorage.setItem(CLE, JSON.stringify(t)); };
+export const toutOublier = () => { localStorage.removeItem(CLE); localStorage.removeItem(ATTENTE); sessions.clear(); cache.clear(); };
+export const liste = () => [...SERVICES, ...Object.values(acces()).filter(a => a.perso).map(a => a.perso)];
+export const relie = id => !!acces()[id];
+export const relies = () => liste().filter(s => relie(s.id));
+export const service = id => id === 'appareil' ? APPAREIL : liste().find(s => s.id === id);
+
+// ---------- Connexion (OAuth 2.1 avec PKCE) ----------
+const b64 = o => btoa(String.fromCharCode(...new Uint8Array(o))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const alea = () => b64(crypto.getRandomValues(new Uint8Array(32)));
+const empreinte = async t => b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
+const retour = () => location.origin + location.pathname.replace(/index\.html$/, '');
+const json = async (url, o = {}) => { const r = await fetch(url, { ...o, signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
+const sur = u => { const x = new URL(u); if (x.protocol !== 'https:' && !/^(localhost|127\.0\.0\.1)$/.test(x.hostname)) throw new Error('adresse'); return x.href; };
+const formulaire = (url, o) => json(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(o) });
+
+const partir = (url, params, garde) => {
+  const etat = alea();
+  localStorage.setItem(ATTENTE, JSON.stringify({ ...garde, etat, profil: qui, le: Date.now() }));
+  const u = new URL(sur(url));
+  for (const [k, v] of Object.entries({ ...params, state: etat, redirect_uri: retour() })) if (v) u.searchParams.set(k, v);
+  location.assign(u.href);
+};
+
+const essayer = async liste => { for (const u of liste) try { return await json(u); } catch {} return null; };
+async function decouvrir(url, www) {
+  const u = new URL(url), chemin = u.pathname.replace(/\/$/, '');
+  const annonce = /resource_metadata="?([^",\s]+)/.exec(www || '')?.[1];
+  const res = await essayer([annonce, `${u.origin}/.well-known/oauth-protected-resource${chemin}`, `${u.origin}/.well-known/oauth-protected-resource`].filter(Boolean).map(sur));
+  const a = new URL(sur(res?.authorization_servers?.[0] || u.origin)), p = a.pathname.replace(/\/$/, '');
+  const m = await essayer([`${a.origin}/.well-known/oauth-authorization-server${p}`, `${a.origin}${p}/.well-known/openid-configuration`, `${a.origin}/.well-known/oauth-authorization-server`]);
+  if (!m?.authorization_endpoint || !m.token_endpoint) throw new Error('connexion');
+  return { m, ressource: res?.resource || url, portee: /scope="([^"]+)"/.exec(www || '')?.[1] || res?.scopes_supported?.join(' ') };
+}
+
+export const identifiant = type => (type === 'google' ? config.GOOGLE || localStorage.getItem('thanksbob-google') : config.MICROSOFT || localStorage.getItem('thanksbob-microsoft')) || '';
+export const donnerIdentifiant = (type, v) => localStorage.setItem('thanksbob-' + type, v);
+
+/** Relie un service. Renvoie true si c'est fait ; sinon la page part vers l'écran de connexion du service. */
+export async function relier(s, cle) {
+  if (s.type === 'google') {
+    // Google n'accepte pas PKCE sans secret pour un site : jeton d'une heure, sans renouvellement.
+    partir('https://accounts.google.com/o/oauth2/v2/auth', { client_id: identifiant('google'), response_type: 'token', scope: s.scope, prompt: 'select_account' }, { id: s.id });
+    return false;
+  }
+  const verif = alea(), defi = { response_type: 'code', code_challenge: await empreinte(verif), code_challenge_method: 'S256' };
+  if (s.type === 'microsoft') {
+    const base = 'https://login.microsoftonline.com/common/oauth2/v2.0/', client = identifiant('microsoft');
+    partir(base + 'authorize', { client_id: client, scope: s.scope, prompt: 'select_account', ...defi }, { id: s.id, verif, client, jeton: base + 'token', portee: s.scope });
+    return false;
+  }
+  sur(s.url);
+  const perso = s.perso ? s : undefined;
+  const r = await mcpBrut(s.url, cle, 'initialize', INIT, {});
+  if (r.ok) { r.body?.cancel(); ecrire(s.id, { cle, perso }); sessions.delete(qui + s.id); cache.delete(qui + s.id); return true; }
+  if (r.status !== 401 || cle) throw new Error('HTTP ' + r.status);
+  const { m, ressource, portee } = await decouvrir(s.url, r.headers.get('www-authenticate'));
+  if (!m.registration_endpoint) throw new Error('inscription');
+  const c = await json(sur(m.registration_endpoint), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client_name: 'Thanks Bob', client_uri: retour(), redirect_uris: [retour()], grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'], token_endpoint_auth_method: 'none' }) });
+  partir(m.authorization_endpoint, { client_id: c.client_id, scope: portee, resource: ressource, ...defi }, { id: s.id, perso, verif, client: c.client_id, jeton: sur(m.token_endpoint), ressource, emetteur: m.issuer });
+  return false;
+}
+
+const range = (g, t) => ({ perso: g.perso, client: g.client, jeton: g.jeton, ressource: g.ressource, portee: g.portee, cle: t.access_token, suite: t.refresh_token || g.suite, fin: t.expires_in ? Date.now() + t.expires_in * 1000 - 60000 : 0 });
+
+/** À l'ouverture : termine une connexion en cours. Renvoie { nom } ou { erreur }, ou null. */
+export async function terminer() {
+  const p = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1));
+  const o = k => p.get(k) || h.get(k);
+  if (!o('state') || !(o('code') || o('access_token') || o('error'))) return null;
+  history.replaceState(null, '', retour());
+  let g; try { g = JSON.parse(localStorage.getItem(ATTENTE)); } catch {}
+  localStorage.removeItem(ATTENTE);
+  if (!g || g.etat !== o('state') || Date.now() - g.le > 9e5 || g.emetteur && o('iss') && o('iss') !== g.emetteur) return { erreur: 'Connexion interrompue. Recommencez.' };
+  qui = g.profil;
+  const s = g.perso || SERVICES.find(x => x.id === g.id);
+  if (o('error')) return { erreur: `${s.n} n’a pas été relié.` };
+  try {
+    const t = o('access_token') ? { access_token: o('access_token'), expires_in: +o('expires_in') } : await formulaire(g.jeton, { grant_type: 'authorization_code', code: o('code'), redirect_uri: retour(), client_id: g.client, code_verifier: g.verif, ...g.ressource ? { resource: g.ressource } : {} });
+    if (!t.access_token) throw new Error('jeton');
+    ecrire(s.id, range(g, t));
+    return { nom: s.n };
+  } catch (e) { console.error(e); return { erreur: `${s.n} n’a pas répondu. Recommencez.` }; }
+}
+
+export const delier = id => { sessions.delete(qui + id); cache.delete(qui + id); ecrire(id); };
+
+const renouvellements = {};
+async function cle(s, force) {
+  const a = acces()[s.id];
+  if (!a) throw new Error('reconnecter');
+  if (!force && (!a.fin || a.fin > Date.now())) return a.cle;
+  if (!a.suite || !a.jeton) throw new Error('reconnecter');
+  const p = qui;
+  return renouvellements[p + s.id] ||= formulaire(a.jeton, { grant_type: 'refresh_token', refresh_token: a.suite, client_id: a.client, ...a.ressource ? { resource: a.ressource } : {}, ...a.portee ? { scope: a.portee } : {} })
+    .then(t => { const n = range(a, t); ecrire(s.id, n, p); return n.cle; }, () => { throw new Error('reconnecter'); })
+    .finally(() => delete renouvellements[p + s.id]);
+}
+
+// ---------- MCP ----------
+const VERSION = '2025-06-18', INIT = { protocolVersion: VERSION, capabilities: {}, clientInfo: { name: 'Thanks Bob', version: '1.0' } };
+const sessions = new Map();
+let num = 1;
+const mcpBrut = (url, jeton, method, params, ss, signal) => fetch(url, {
+  method: 'POST', signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(60000)]) : AbortSignal.timeout(60000), redirect: 'error',
+  headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', ...jeton ? { Authorization: 'Bearer ' + jeton } : {}, ...ss.id ? { 'Mcp-Session-Id': ss.id } : {}, ...ss.v ? { 'MCP-Protocol-Version': ss.v } : {} },
+  body: JSON.stringify({ jsonrpc: '2.0', method, ...params ? { params } : {}, ...method.startsWith('notifications/') ? {} : { id: num++ } }),
+});
+const reponseMcp = async r => {
+  if ((r.headers.get('content-type') || '').includes('event-stream')) {
+    const l = r.body.pipeThrough(new TextDecoderStream()).getReader();
+    let t = '';
+    for (;;) {
+      const { done, value } = await l.read();
+      t += (value || '').replace(/\r/g, '');
+      const blocs = t.split('\n\n');
+      t = done ? '' : blocs.pop();
+      for (const b of blocs) {
+        const d = b.split('\n').filter(x => x.startsWith('data:')).map(x => x.slice(5).trim()).join('\n');
+        if (!d) continue;
+        const m = JSON.parse(d);
+        if ('id' in m && ('result' in m || 'error' in m)) { l.cancel(); return m; }
+      }
+      if (done) throw new Error('reponse');
+    }
+  }
+  return r.json();
+};
+async function mcp(s, method, params, signal, essai = 0) {
+  const k = qui + s.id, jeton = await cle(s, essai === 1);
+  let ss = sessions.get(k);
+  if (!ss) {
+    const r = await mcpBrut(s.url, jeton, 'initialize', INIT, {}, signal);
+    if (r.status === 401 && !essai) return mcp(s, method, params, signal, 1);
+    if (!r.ok) throw new Error(r.status === 401 ? 'reconnecter' : 'HTTP ' + r.status);
+    const d = await reponseMcp(r);
+    if (d.error) throw new Error(d.error.message);
+    ss = { id: r.headers.get('mcp-session-id'), v: d.result.protocolVersion };
+    await mcpBrut(s.url, jeton, 'notifications/initialized', null, ss, signal);
+    sessions.set(k, ss);
+  }
+  const r = await mcpBrut(s.url, jeton, method, params, ss, signal);
+  if ((r.status === 401 || r.status === 404) && essai < 2) { sessions.delete(k); return mcp(s, method, params, signal, r.status === 401 ? essai + 1 : 2); }
+  if (!r.ok) throw new Error(r.status === 401 ? 'reconnecter' : 'HTTP ' + r.status);
+  const d = await reponseMcp(r);
+  if (d.error) throw new Error(d.error.message);
+  return d.result;
+}
+
+// ---------- Outils des mails et agendas ----------
+const T = (d, req) => ({ type: 'string', description: d, req });
+const outil = (name, titre, description, champs, lecture) => ({ name, titre, description, lecture, schema: { type: 'object', properties: Object.fromEntries(Object.entries(champs).map(([k, { req, ...v }]) => [k, v])), required: Object.keys(champs).filter(k => champs[k].req) } });
+const ENVOI = { destinataire: T('Adresse mail', 1), objet: T('Objet', 1), texte: T('Texte complet du mail', 1) };
+const RDV = { titre: T('Titre', 1), debut: T('Date et heure locales, format 2026-12-31T14:00', 1), fin: T('Fin, même format'), lieu: T('Lieu') };
+const NATIFS = {
+  mail: [
+    outil('chercher_mails', 'Chercher des mails', 'Liste les mails les plus récents, avec expéditeur, objet, date et début du texte. Sans recherche, donne les derniers reçus.', { recherche: T('Mots ou nom à chercher, facultatif') }, true),
+    outil('lire_mail', 'Lire un mail', 'Donne le texte complet d’un mail trouvé par chercher_mails.', { id: T('Identifiant du mail', 1) }, true),
+    outil('envoyer_mail', 'Envoyer un mail', 'Envoie un mail. L’utilisateur le relit et valide avant l’envoi.', ENVOI),
+  ],
+  agenda: [
+    outil('voir_agenda', 'Voir l’agenda', 'Liste les rendez-vous entre deux dates.', { du: T('Premier jour, format 2026-12-31', 1), au: T('Dernier jour inclus, même format', 1) }, true),
+    outil('ajouter_rendez_vous', 'Ajouter un rendez-vous', 'Ajoute un rendez-vous. L’utilisateur valide avant.', RDV),
+  ],
+  appareil: [
+    outil('envoyer_mail', 'Préparer un mail', 'Ouvre le mail prêt à envoyer dans l’application de mails.', ENVOI),
+    outil('ajouter_rendez_vous', 'Ajouter un rendez-vous', 'Crée un rendez-vous à ouvrir dans le calendrier de l’appareil.', RDV),
+  ],
+};
+
+const appel = async (s, url, o = {}, signal, essai = 0) => {
+  const r = await fetch(url, { ...o, signal, headers: { Authorization: 'Bearer ' + await cle(s, essai === 1), ...o.body ? { 'Content-Type': 'application/json' } : {}, ...o.headers } });
+  if (r.status === 401) { if (!essai && acces()[s.id]?.suite) return appel(s, url, o, signal, 1); throw new Error('reconnecter'); }
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.status === 202 || r.status === 204 ? null : r.json();
+};
+const nuHtml = h => { const d = new DOMParser().parseFromString(h, 'text/html'); d.querySelectorAll('style,script,head').forEach(x => x.remove()); return d.body.textContent.replace(/[ \t\u00a0]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim(); };
+const quand = d => new Date(d).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const jour = d => new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+const dateOk = t => { const d = new Date(t); if (isNaN(d)) throw new Error('Date illisible : ' + t); return d; };
+const finDe = a => a.fin ? dateOk(a.fin) : new Date(+dateOk(a.debut) + 36e5);
+const adresse = t => { const m = /[^\s<>,;"']+@[^\s<>,;"']+\.[^\s<>,;"']+/.exec(t || ''); if (!m) throw new Error('Adresse mail manquante ou incomplète.'); return m[0]; };
+const utf8 = t => { let s = ''; for (const o of new TextEncoder().encode(t)) s += String.fromCharCode(o); return btoa(s); };
+const deB64 = t => new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
+const corps = p => { if (p.mimeType === 'text/plain' && p.body?.data) return deB64(p.body.data); const l = (p.parts || []).map(x => [x.mimeType, corps(x)]).filter(x => x[1]); const c = l.find(x => x[0] === 'text/plain') || l[0]; return c ? c[1] : p.mimeType === 'text/html' && p.body?.data ? nuHtml(deB64(p.body.data)) : ''; };
+const GM = 'https://gmail.googleapis.com/gmail/v1/users/me/', GA = 'https://www.googleapis.com/calendar/v3/calendars/primary/events', MG = 'https://graph.microsoft.com/v1.0/me/';
+
+const FAIRE = {
+  gmail: {
+    async chercher_mails(s, a, sg) {
+      const l = (await appel(s, `${GM}messages?maxResults=8&q=${encodeURIComponent(a.recherche || 'in:inbox')}`, {}, sg)).messages || [];
+      const d = await Promise.all(l.map(x => appel(s, `${GM}messages/${x.id}?format=metadata&metadataHeaders=From&metadataHeaders=Subject`, {}, sg)));
+      return d.map(m => { const h = n => m.payload.headers.find(x => x.name.toLowerCase() === n)?.value || ''; return `id ${m.id} | ${quand(+m.internalDate)} | ${h('from')} | ${h('subject')} | ${nuHtml(m.snippet)}`; }).join('\n') || 'Aucun mail trouvé.';
+    },
+    async lire_mail(s, a, sg) { return corps((await appel(s, `${GM}messages/${encodeURIComponent(a.id)}?format=full`, {}, sg)).payload) || 'Ce mail ne contient pas de texte.'; },
+    async envoyer_mail(s, a, sg) {
+      const m = `To: ${adresse(a.destinataire)}\r\nSubject: =?UTF-8?B?${utf8(a.objet || '')}?=\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${utf8(a.texte || '').replace(/.{76}/g, '$&\r\n')}`;
+      await appel(s, GM + 'messages/send', { method: 'POST', body: JSON.stringify({ raw: utf8(m).replace(/\+/g, '-').replace(/\//g, '_') }) }, sg);
+      return 'Mail envoyé.';
+    },
+  },
+  gagenda: {
+    async voir_agenda(s, a, sg) {
+      const l = (await appel(s, `${GA}?singleEvents=true&orderBy=startTime&maxResults=40&timeMin=${encodeURIComponent(dateOk(a.du.slice(0, 10) + 'T00:00').toISOString())}&timeMax=${encodeURIComponent(dateOk((a.au || a.du).slice(0, 10) + 'T23:59:59').toISOString())}`, {}, sg)).items;
+      return l.map(e => `${e.start.date ? jour(e.start.date) + ', toute la journée' : quand(e.start.dateTime)} | ${e.summary || 'Sans titre'}${e.location ? ' | ' + e.location : ''}`).join('\n') || 'Aucun rendez-vous.';
+    },
+    async ajouter_rendez_vous(s, a, sg) { await appel(s, GA, { method: 'POST', body: JSON.stringify({ summary: a.titre, location: a.lieu, start: { dateTime: dateOk(a.debut).toISOString() }, end: { dateTime: finDe(a).toISOString() } }) }, sg); return 'Rendez-vous ajouté.'; },
+  },
+  outlook: {
+    async chercher_mails(s, a, sg) {
+      const q = a.recherche ? `$search=${encodeURIComponent('"' + a.recherche.replace(/["\\]/g, ' ') + '"')}` : '$orderby=receivedDateTime%20desc';
+      const l = (await appel(s, `${MG}${a.recherche ? '' : 'mailFolders/inbox/'}messages?$top=8&$select=id,subject,from,receivedDateTime,bodyPreview&${q}`, {}, sg)).value;
+      return l.map(m => `id ${m.id} | ${quand(m.receivedDateTime)} | ${m.from?.emailAddress?.name || ''} <${m.from?.emailAddress?.address || ''}> | ${m.subject} | ${m.bodyPreview.slice(0, 160).replace(/\s+/g, ' ')}`).join('\n') || 'Aucun mail trouvé.';
+    },
+    async lire_mail(s, a, sg) { const m = await appel(s, `${MG}messages/${encodeURIComponent(a.id)}?$select=body`, {}, sg); return m.body.contentType === 'html' ? nuHtml(m.body.content) : m.body.content; },
+    async envoyer_mail(s, a, sg) { await appel(s, MG + 'sendMail', { method: 'POST', body: JSON.stringify({ message: { subject: a.objet, body: { contentType: 'Text', content: a.texte }, toRecipients: [{ emailAddress: { address: adresse(a.destinataire) } }] } }) }, sg); return 'Mail envoyé.'; },
+  },
+  oagenda: {
+    async voir_agenda(s, a, sg) {
+      const l = (await appel(s, `${MG}calendarView?$top=40&$orderby=start/dateTime&$select=subject,start,location,isAllDay&startDateTime=${encodeURIComponent(dateOk(a.du.slice(0, 10) + 'T00:00').toISOString())}&endDateTime=${encodeURIComponent(dateOk((a.au || a.du).slice(0, 10) + 'T23:59:59').toISOString())}`, {}, sg)).value;
+      return l.map(e => `${e.isAllDay ? jour(e.start.dateTime.slice(0, 10)) + ', toute la journée' : quand(e.start.dateTime + 'Z')} | ${e.subject || 'Sans titre'}${e.location?.displayName ? ' | ' + e.location.displayName : ''}`).join('\n') || 'Aucun rendez-vous.';
+    },
+    async ajouter_rendez_vous(s, a, sg) { const d = x => ({ dateTime: x.toISOString().slice(0, 19), timeZone: 'UTC' }); await appel(s, MG + 'events', { method: 'POST', body: JSON.stringify({ subject: a.titre, location: { displayName: a.lieu || '' }, start: d(dateOk(a.debut)), end: d(finDe(a)) }) }, sg); return 'Rendez-vous ajouté.'; },
+  },
+  appareil: {
+    async envoyer_mail(s, a) { ouvrir(`mailto:${encodeURIComponent(adresse(a.destinataire))}?subject=${encodeURIComponent(a.objet || '')}&body=${encodeURIComponent((a.texte || '').replace(/\r?\n/g, '\r\n'))}`); return 'Le mail est ouvert dans l’application de mails. L’utilisateur doit encore l’envoyer.'; },
+    async ajouter_rendez_vous(s, a) {
+      const d = x => x.toISOString().replace(/[-:]|\.\d+/g, ''), t = x => String(x).replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n');
+      const f = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Thanks Bob//FR', 'BEGIN:VEVENT', 'UID:' + alea(), 'DTSTAMP:' + d(new Date()), 'DTSTART:' + d(dateOk(a.debut)), 'DTEND:' + d(finDe(a)), 'SUMMARY:' + t(a.titre), ...a.lieu ? ['LOCATION:' + t(a.lieu)] : [], 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+      ouvrir(URL.createObjectURL(new Blob([f], { type: 'text/calendar' })), 'rendez-vous.ics');
+      return 'Le fichier du rendez-vous est téléchargé. L’utilisateur doit l’ouvrir pour l’ajouter à son calendrier.';
+    },
+  },
+};
+const ouvrir = (url, nom) => { const a = document.createElement('a'); a.href = url; if (nom) a.download = nom; a.click(); };
+
+// ---------- Pour l'IA ----------
+const net = t => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const simplifier = (x, n = 0) => { // schéma raccourci, pour les petits modèles
+  if (!x || typeof x !== 'object' || n > 4) return { type: 'string' };
+  const r = {};
+  for (const k of ['type', 'enum', 'required', 'default']) if (k in x) r[k] = x[k];
+  if (x.description) r.description = x.description.slice(0, 140);
+  if (x.properties) r.properties = Object.fromEntries(Object.entries(x.properties).slice(0, 12).map(([k, v]) => [k, simplifier(v, n + 1)]));
+  if (r.required && r.properties) r.required = r.required.filter(k => k in r.properties);
+  if (x.items) r.items = simplifier(x.items, n + 1);
+  if (!r.type) r.type = x.properties ? 'object' : 'string';
+  return r;
+};
+const cache = new Map();
+/** Outils d'un service, les plus utiles à la demande d'abord. */
+export async function outils(s, demande, max, signal) {
+  if (s.type) return NATIFS[s.genre || s.type];
+  let l = cache.get(qui + s.id);
+  if (!l) {
+    l = [];
+    let curseur;
+    do { const r = await mcp(s, 'tools/list', curseur ? { cursor: curseur } : {}, signal); l.push(...r.tools); curseur = r.nextCursor; } while (curseur && l.length < 200);
+    cache.set(qui + s.id, l);
+  }
+  const mots = net(demande).split(/[^a-z0-9]+/).filter(x => x.length > 3), lie = { cherche: 'search', trouve: 'search', liste: 'list', cree: 'create', ajoute: 'create', modifie: 'update', supprime: 'delete', montre: 'get', lis: 'get' };
+  const note = o => { const t = net(o.name + ' ' + (o.description || '').slice(0, 400)); return mots.reduce((n, m) => n + (t.includes(m) ? 2 : 0) + (Object.entries(lie).some(([f, e]) => m.startsWith(f) && net(o.name).includes(e)) ? 4 : 0), /search|list|fetch|get/.test(o.name) ? 1.5 : 0); };
+  return l.map(o => [note(o), o]).sort((a, b) => b[0] - a[0]).slice(0, max).map(([, o]) => ({ name: o.name, titre: o.annotations?.title || o.title || o.name.replace(/[_-]+/g, ' '), description: (o.description || '').slice(0, 300), lecture: o.annotations?.readOnlyHint === true && o.annotations?.destructiveHint !== true, schema: simplifier(o.inputSchema) }));
+}
+export async function executer(s, nom, args, signal) {
+  if (s.type) return FAIRE[s.id][nom](s, args, signal);
+  const r = await mcp(s, 'tools/call', { name: nom, arguments: args }, signal);
+  const t = (r.content || []).map(c => c.text || c.resource?.text || (c.type === 'resource_link' ? c.uri : '')).filter(Boolean).join('\n') || JSON.stringify(r.structuredContent || {});
+  if (r.isError) throw new Error(t.slice(0, 400));
+  return t;
+}
+
+// Choix du service d'après la demande.
+const MAIL = /\b(e-?mails?|mails?|courriels?|boite de reception|gmail|outlook)\b/, AGENDA = /\b(agenda|calendrier|rendez-?vous|rdv|reunions?|planning)\b/;
+/** Renvoie le service à utiliser, ou { manque: 'mail' | 'agenda' } si aucun n'est relié, ou null. */
+export function choisir(texte) {
+  const t = net(texte), l = relies(), nomme = l.find(s => t.includes(net(s.n)));
+  if (nomme) return nomme;
+  const g = MAIL.test(t) ? 'mail' : AGENDA.test(t) ? 'agenda' : '';
+  if (!g) return null;
+  const s = l.find(x => x.genre === g);
+  if (s) return s;
+  if (/\b(envoie|envoyer|envoyez|prepare|ajoute|ajouter|ajoutez|note|notez|planifie|mets|mettez|cree|creer)\b/.test(t)) return APPAREIL;
+  return /\b(mes|mon|ma)\b.{0,25}\b(e-?mails?|mails?|courriels?|agenda|calendrier|rendez-?vous|rdv|reunions?|planning)\b/.test(t) ? { manque: g } : null;
+}

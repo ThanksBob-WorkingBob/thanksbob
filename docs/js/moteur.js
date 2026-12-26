@@ -52,9 +52,13 @@ async function ouvrir(m, vue, gpu, ctx) {
 
 const sansReflexion = t => t.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').replace(/<\|?channel\|?>thought[\s\S]*?(<\|?channel\|?>|$)/g, '').trimStart();
 
-/** Répond en direct. `texte(t)` reçoit la réponse complète à chaque ajout. */
-export async function repondre({ modele, messages, image, max, temperature = 0.6, gpu, ctx, signal, etat, texte }) {
-  if (modele.serveur) return serveur({ modele, messages, image, max, temperature, signal, etat, texte });
+// Réunit les morceaux d'un appel d'outil reçus au fil de l'eau.
+const ajouter = (l, d) => { for (const x of d || []) { const a = l[x.index ?? 0] ||= { id: '', nom: '', args: '' }; a.id = x.id || a.id; a.nom += x.function?.name || ''; a.args += x.function?.arguments || ''; } };
+const enOutils = l => l?.length ? { tools: l.map(o => ({ type: 'function', function: { name: o.name, description: o.description, parameters: o.schema } })), tool_choice: 'auto' } : {};
+
+/** `outils` : proposés à l'IA. Les appels demandés arrivent dans `appels`. Répond en direct. `texte(t)` reçoit la réponse complète à chaque ajout. */
+export async function repondre({ modele, messages, image, max, temperature = 0.6, gpu, ctx, signal, etat, texte, outils, appels = [] }) {
+  if (modele.serveur) return serveur({ modele, messages, image, max, temperature, signal, etat, texte, outils, appels });
   if (!(charge?.id === modele.id && (charge.vue || !image))) etat('ouvre');
   await ouvrir(modele, !!image, gpu, ctx);
   signal.throwIfAborted();
@@ -64,9 +68,10 @@ export async function repondre({ modele, messages, image, max, temperature = 0.6
     messages = [...messages.slice(0, -1), { role: 'user', content: [{ type: 'image', data: await image.arrayBuffer() }, { type: 'text', text: d.content }] }];
   }
   let t = '';
-  const flux = await w.createChatCompletion({ messages, stream: true, max_tokens: max, temperature, top_p: 0.9, top_k: 40, penalty_repeat: 1.05, abortSignal: signal, chat_template_kwargs: { enable_thinking: false } });
+  const flux = await w.createChatCompletion({ messages, stream: true, max_tokens: max, temperature, top_p: 0.9, top_k: 40, penalty_repeat: 1.05, abortSignal: signal, chat_template_kwargs: { enable_thinking: false }, ...enOutils(outils) });
   for await (const m of flux) {
     const d = m.choices?.[0]?.delta?.content;
+    ajouter(appels, m.choices?.[0]?.delta?.tool_calls);
     if (d) { t += d; texte(sansReflexion(t)); }
   }
   return sansReflexion(t);
@@ -84,7 +89,7 @@ export async function modelesServeur(url, cle) {
   return (await r.json()).data.map(x => x.id).filter(x => !/embed|whisper|rerank|tts|bge/i.test(x));
 }
 
-async function serveur({ modele, messages, image, max, temperature, signal, etat, texte }) {
+async function serveur({ modele, messages, image, max, temperature, signal, etat, texte, outils, appels }) {
   etat('lit');
   if (image) {
     const url = await new Promise((ok, non) => { const l = new FileReader(); l.onload = () => ok(l.result); l.onerror = non; l.readAsDataURL(image); });
@@ -92,7 +97,7 @@ async function serveur({ modele, messages, image, max, temperature, signal, etat
   }
   const r = await fetch(base(modele.serveur.url) + '/chat/completions', {
     method: 'POST', signal, headers: { 'Content-Type': 'application/json', ...entetes(modele.serveur.cle) },
-    body: JSON.stringify({ model: modele.n, messages, stream: true, max_tokens: max, temperature }),
+    body: JSON.stringify({ model: modele.n, messages, stream: true, max_tokens: max, temperature, ...enOutils(outils) }),
   });
   if (!r.ok) throw new Error('HTTP ' + r.status);
   const lecteur = r.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -104,7 +109,8 @@ async function serveur({ modele, messages, image, max, temperature, signal, etat
     reste = lignes.pop();
     for (const l of lignes) {
       if (!l.startsWith('data:') || l.includes('[DONE]')) continue;
-      const d = JSON.parse(l.slice(5)).choices?.[0]?.delta?.content;
+      const x = JSON.parse(l.slice(5)).choices?.[0]?.delta, d = x?.content;
+      ajouter(appels, x?.tool_calls);
       if (d) { t += d; texte(sansReflexion(t)); }
     }
   }

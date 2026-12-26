@@ -1,8 +1,9 @@
 // Fait marcher l'application sans Internet, et autorise le calcul sur plusieurs cœurs.
-const V = 'thanksbob-10';
-const COQUILLE = ['./', 'style.css', 'js/app.js', 'js/moteur.js', 'js/modeles.js', 'js/fichiers.js', 'js/images.js', 'js/verre.js', 'moteur/wllama.js', 'polices/latin.woff2', 'polices/latin-ext.woff2', 'img/logo-blanc.webp', 'favicon.ico', 'manifest.webmanifest'];
+const V = 'thanksbob-11';
+const M = 'thanksbob-moteur-1'; // gros fichiers, gardés d'une version à l'autre
+const COQUILLE = ['./', 'style.css', 'js/app.js', 'js/moteur.js', 'js/modeles.js', 'js/config.js', 'js/connexions.js', 'js/fichiers.js', 'js/images.js', 'js/verre.js', 'js/bob.js', 'img/bob.webp', 'polices/latin.woff2', 'polices/latin-ext.woff2', 'img/logo-blanc.webp', 'favicon.ico', 'manifest.webmanifest'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(V).then(c => c.addAll(COQUILLE))); });
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k.startsWith('thanksbob-') && k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k.startsWith('thanksbob-') && k !== V && k !== M).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 const isoler = r => {
   if (!r || r.type === 'opaque' || !r.status) return r;
   const h = new Headers(r.headers);
@@ -15,8 +16,8 @@ self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin || !u.pathname.startsWith(new URL('./', location).pathname)) return;
   e.respondWith((async () => {
-    const c = await caches.open(V), garde = () => c.match(e.request, { ignoreSearch: true });
-    if (u.pathname.includes('/moteur/') || u.pathname.includes('/polices/')) { const g = await garde(); if (g) return isoler(g); }
+    const lourd = u.pathname.includes('/moteur/'), c = await caches.open(lourd ? M : V), garde = () => c.match(e.request, { ignoreSearch: true });
+    if (lourd || u.pathname.includes('/polices/')) { const g = await garde(); if (g) return isoler(g); }
     try {
       const r = await fetch(e.request, { cache: 'no-cache' });
       if (r.ok) { const k = r.clone(); e.waitUntil(c.put(e.request.mode === 'navigate' ? './' : e.request, k).catch(() => {})); }

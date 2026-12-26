@@ -15,6 +15,7 @@ const C = {
   code: '<rect x="3" y="5" width="26" height="22" rx="7" fill="#3b7bf2"/><path d="M10 12l4 4-4 4M17 20h6" stroke="#fff" stroke-width="2.600"/>',
   cmp: '<rect x="3" y="6" width="12" height="20" rx="4" fill="#f06aa8"/><rect x="17" y="6" width="12" height="20" rx="4" fill="#ffb3d3"/>',
   mem: '<path d="M8 6a3 3 0 013-3h10a3 3 0 013 3v23l-8-6-8 6z" fill="#d45bc0"/><path d="M12 10h8" stroke="#fff" stroke-width="2.400"/>',
+  cx: '<path d="M12 20l-3 3a5 5 0 01-7-7l5-5a5 5 0 017 0" transform="translate(2 2)" stroke="#37b86f" stroke-width="3.500"/><path d="M20 12l3-3a5 5 0 017 7l-5 5a5 5 0 01-7 0" transform="translate(-2 -2)" stroke="#8fe0b0" stroke-width="3.500"/><path d="M13 19l6-6" stroke="#2f7fe0" stroke-width="3.500"/>',
   mod: '<path d="M16 3l12 6.500v13L16 29 4 22.500v-13z" fill="#d45bc0"/><path d="M4 9.500L16 16l12-6.500L16 3z" fill="#f3b2e6"/>',
   chat: '<path d="M5 9a5 5 0 015-5h12a5 5 0 015 5v8a5 5 0 01-5 5h-8l-7 6v-7a5 5 0 01-2-4z" fill="#3b7bf2"/><path d="M11 11h10M11 16h6" stroke="#fff" stroke-width="2.400"/>',
 };
