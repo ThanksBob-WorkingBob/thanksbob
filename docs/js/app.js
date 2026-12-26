@@ -1,7 +1,7 @@
 import { CATALOGUE, depuisLien } from './modeles.js';
 import * as moteur from './moteur.js';
 import { lire } from './fichiers.js';
-import { ic, logo, logo3 } from './images.js';
+import { ic, coul, logo, logo3 } from './images.js';
 import { lens } from './verre.js';
 
 const $ = s => document.querySelector(s);
@@ -30,7 +30,7 @@ let have = new Set(), havueSet = new Set();       // modèles et compléments ph
 let inst = null;                                  // installation en cours : { id, n, stop }
 let busy = 0, etat = '', stop = null;             // réponse en cours
 let brouillon = '', piece = null;                 // message en préparation : { nom, texte | image }
-let cmp = null, q = '', ms = '', mf = '', tab = 'app', tt, panneau, retour = false;
+let cmp = null, q = '', ms = '', mf = '', tt, panneau, retour = false;
 const images = new Map();                         // photos, gardées en mémoire seulement
 
 const save = () => {
@@ -74,13 +74,20 @@ const md = t => {
   return h;
 };
 const nu = t => t.replace(/```[\s\S]*?```/g, '').replace(/[*_`#]/g, '');
-const extraire = t => { const m = /```(?:html)?\s*\n([\s\S]*?)(?:```|$)/i.exec(t); if (m && /<\w/.test(m[1])) return m[1].trim(); const d = t.search(/<!doctype|<html/i); return d < 0 ? '' : t.slice(d).replace(/<\/html>[\s\S]*$/i, '</html>'); };
+const extraire = t => { const m = /```(?:html)?\s*\n([\s\S]*?)(?:```|$)/i.exec(t), d = t.search(/<!doctype|<html/i), h = m && /<\w/.test(m[1]) ? m[1] : d < 0 ? '' : t.slice(d); return h.replace(/<\/html>[\s\S]*$/i, '</html>').trim(); };
 
 // ---------- Morceaux d'écran ----------
 const fl = `<span class="end">${ic('next')}</span>`;
 const pic = x => `<i class="pic" aria-hidden="true">${esc(x.serveur ? x.n[0].toUpperCase() : x.e[0].toUpperCase())}</i>`;
 const mq = c => `<span class="mq ${c}"><svg viewBox="16 8 224 240" aria-hidden="true"><path d="M94 46A34 34 0 1 0 162 46A34 34 0 1 0 94 46Z"/><path d="M184 88A50 50 0 0 1 184 188Z"/><path d="M78 194A50 50 0 0 0 178 194Z"/><path d="M72 88A50 50 0 0 0 72 188Z"/></svg></span>`;
-const page = (b, f = '') => `<main tabindex="-1"><div class="sc">${b}</div>${f ? `<div class="ft">${f}</div>` : ''}</main>`;
+const rond = (a, i, n, c = '') => `<button class="sq0 ${c}" data-a="${a}" aria-label="${n}" title="${n}">${ic(i)}</button>`;
+// Sur téléphone, le titre passe dans la barre du haut, entre deux boutons ronds.
+const page = (b, f = '', droite = '') => {
+  let haut = '';
+  if (pc() && !['wel', 'who'].includes(S.v)) b = b.replace(/^(<h1.*?<\/h1>)?/, t => { haut = `<div class="top">${ouvreur()}${t}</div>`; return ''; });
+  if (!pc() && !['wel', 'who', 'pers'].includes(S.v)) b = b.replace(/^(<h1>.*?<\/h1>)?/, t => { haut = `<div class="top libre">${rond('menu', 'menu', 'Menu')}${t}${droite}</div>`; return ''; });
+  return `<main tabindex="-1">${haut}<div class="sc">${b}</div>${f ? `<div class="ft">${f}</div>` : ''}</main>`;
+};
 const btn = (a, t, c = '') => `<button class="btn ${c}" data-a="${a}">${t}</button>`;
 const ligne = (a, t, s = '', d = fl) => `<button class="item" data-a="${a}"><span><b>${esc(t)}</b>${s ? `<span class="soft">${esc(s)}</span>` : ''}</span>${d}</button>`;
 const tog = (a, on, t, s = '') => `<button class="item" role="switch" aria-checked="${!!on}" data-a="${a}"><span><b>${esc(t)}</b>${s ? `<span class="soft">${esc(s)}</span>` : ''}</span><span class="sw"></span></button>`;
@@ -88,21 +95,30 @@ const seg = (a, l, v, n) => `<div class="seg" role="group" aria-label="${n}">${l
 const Reco = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 const say = a => {
-  const x = mod(), oc = busy, ch = pc();
-  return `${piece ? `<div class="pj"><div class="piece"><b>${esc(piece.nom)}</b><button data-a="oter" aria-label="Retirer ${esc(piece.nom)}">${ic('x')}</button></div></div>` : ''}<div class="say"><textarea id="say" aria-label="Message" placeholder="${a === 'code' ? 'Votre idée' : a === 'cmp' ? 'Votre question' : 'Message'}">${esc(brouillon)}</textarea>${ch ? '<div class="bas">' : ''}${ch ? a === 'cmp' ? '<span class="ia"></span>' : `<button class="ia" data-a="go:mod" aria-label="Changer de modèle${x ? ', actuel : ' + esc(x.n) : ''}">${x ? pic(x) + esc(x.n) : 'Installer une IA'}</button>` : ''}${a === 'cmp' ? '' : `<button class="sq alt" data-a="joindre" aria-label="Ajouter un document ou une photo" title="Ajouter un document ou une photo">${ic('clip')}</button>`}${Reco && a !== 'cmp' ? `<button class="sq alt" data-a="mic:${a}" aria-label="Parler" title="Parler">${ic('mic')}</button>` : ''}${oc ? `<button class="sq" data-a="stop" aria-label="Arrêter">${ic('stop')}</button>` : `<button class="sq" data-a="send" aria-label="Envoyer">${ic('send')}</button>`}${ch ? '</div>' : ''}</div>`;
+  const x = mod(), ch = pc(), cmp = a === 'cmp';
+  const plus = cmp ? '' : `<button class="sq alt" data-a="${ch && !mobile ? 'joindre' : 'plusmenu'}" aria-label="Ajouter un document ou une photo" title="Ajouter un document ou une photo">${ic('plus')}</button>`;
+  const ia = ch && !cmp ? `<button class="ia" data-a="go:mod" aria-label="Changer de modèle${x ? ', actuel : ' + esc(x.n) : ''}">${x ? pic(x) + esc(x.n) : 'Installer une IA'}</button>` : '';
+  const fin = busy ? `<button class="sq" data-a="stop" aria-label="Arrêter">${ic('stop')}</button>` : `${Reco && !cmp ? `<button class="sq alt vide" data-a="mic:${a}" aria-label="Parler" title="Parler">${ic('mic')}</button>` : ''}<button class="sq env" data-a="send" aria-label="Envoyer">${ic('send')}</button>`;
+  const champ = `<textarea id="say" rows="1" aria-label="Message" placeholder="${a === 'code' ? 'Votre idée' : 'Poser une question'}">${esc(brouillon)}</textarea>`;
+  return `${piece ? `<div class="pj"><div class="piece"><b>${esc(piece.nom)}</b><button data-a="oter" aria-label="Retirer ${esc(piece.nom)}">${ic('x')}</button></div></div>` : ''}<div class="say${brouillon.trim() || piece || !Reco || cmp ? ' ecrit' : ''}">${ch ? champ + '<div class="bas">' + plus + '<span></span>' + ia + fin + '</div>' : plus + champ + fin}</div>`;
 };
+const depuis = t => { if (!t) return ''; const m = (Date.now() - t) / 6e4; return m < 1 ? 'À l’instant' : m < 60 ? Math.floor(m) + ' min' : m < 1440 ? Math.floor(m / 60) + ' h' : Math.floor(m / 1440) + ' j'; };
+const icone = a => coul(a === 'ask' ? 'chat' : a);
 const fils = () => {
   const l = S.chats.filter(c => c.who === S.cur && c.ms.length && (c.t + A[c.a][0]).toLowerCase().includes(q.toLowerCase())).reverse();
-  return l.map(c => `<button data-a="open:${c.id}" ${S.v === 'chat' && c.id === S.conv ? 'aria-current="page"' : ''}><span>${A[c.a][0]}${busy === c.id ? '<i>En cours</i>' : ''}</span><b>${esc(c.t)}</b></button>`).join('') || `<p class="soft">${q ? 'Aucun résultat.' : 'Aucune discussion.'}</p>`;
+  return l.map(c => `<button data-a="open:${c.id}" ${S.v === 'chat' && c.id === S.conv ? 'aria-current="page"' : ''}><span>${icone(c.a)}${A[c.a][0]}<i>${busy === c.id ? 'En cours' : depuis(c.ts)}</i></span><b>${esc(c.t)}</b></button>`).join('') || `<p class="soft">${q ? 'Aucun résultat.' : 'Aucune discussion.'}</p>`;
 };
-const actif = v => v === (S.v === 'mod' ? 'dec' : S.v) ? 'aria-current="page"' : '';
-const autres = () => S.people.length > 1 ? [['who', 'swap', me().n]] : [];
-const cote = () => `<nav class="side" aria-label="Menu">${logo}<div class="find"><input id="q" type="search" placeholder="Rechercher" aria-label="Rechercher une discussion" value="${esc(q)}"><button data-a="go:home" aria-label="Nouvelle discussion" title="Nouvelle discussion">${ic('pen')}</button></div><div class="thr">${fils()}</div><div class="pied">${[['mem', 'mem', 'Mémoire'], ['dec', 'grid', 'Découvrir'], ['par', 'gear', 'Réglages'], ...autres()].map(x => `<button data-a="go:${x[0]}" ${actif(x[0])}>${ic(x[1])}${esc(x[2])}</button>`).join('')}</div></nav>`;
-const barre = () => `<nav aria-label="Menu">${logo}${[['home', 'home', 'Accueil'], ['list', 'chat', 'Discussions'], ['dec', 'grid', 'Découvrir'], ['par', 'gear', 'Réglages'], ...autres()].map(x => `<button data-a="go:${x[0]}" ${actif(x[0])}>${ic(x[1])}${esc(x[2])}</button>`).join('')}</nav>`;
-const aPan = () => pc() && S.v === 'chat' && conv()?.a === 'code' && conv().vs?.length > 0 && (panneau ?? large());
+const actif = v => v === S.v || v === 'plus' && ['mem', 'cmp'].includes(S.v) ? 'aria-current="page"' : '';
+const profil = () => S.people.length > 1 ? [['who', 'swap', me().n]] : [];
+const onglets = [['home', 'home', 'Accueil'], ['mod', 'cube', 'Modèles'], ['plus', 'tuiles', 'Plus']];
+const liens = l => l.map(x => `<button data-a="go:${x[0]}" ${actif(x[0])}>${ic(x[1])}<span>${esc(x[2])}</span></button>`).join('');
+const cote = () => `<nav class="side" aria-label="Menu"><div class="tete">${logo}<button data-a="replier" aria-label="Masquer le menu" title="Masquer le menu">${ic('pan')}</button></div><div class="find">${ic('loupe')}<input id="q" type="search" placeholder="Rechercher" aria-label="Rechercher une discussion" value="${esc(q)}"><button data-a="go:home" aria-label="Nouvelle discussion" title="Nouvelle discussion">${ic('pen')}</button></div><div class="pied">${liens(onglets.slice(1))}</div><div class="thr">${fils()}</div><div class="pied bas0">${liens([...profil(), ['par', 'gear', 'Réglages']])}</div></nav>`;
+const ouvreur = () => S.replie ? `<button class="sq0" data-a="replier" aria-label="Afficher le menu" title="Afficher le menu">${ic('pan')}</button>` : '';
+const barre = () => `<nav aria-label="Menu">${liens(onglets)}</nav>`;
+const aPan = () => pc() && S.v === 'chat' && conv()?.ms.length > 0 && (panneau ?? large());
 const pan = () => {
-  const c = conv(), m = S.mem.filter(x => x.p === c.id);
-  return `<aside class="pan" aria-label="Projet"><h2>Versions</h2>${c.vs.map((v, i) => `<button data-a="ver:${i}" ${i === c.vc ? 'aria-current="true"' : ''}><span>${i + 1}. ${esc(v.t)}</span>${i === c.vc ? ic('ok') : ''}</button>`).reverse().join('')}<h2>Mémoire du projet</h2>${m.map(x => `<button data-a="mem:${x.id}">${esc(x.t)}</button>`).join('')}<button data-a="mem:0:${c.id}"><span>Ajouter</span>${ic('plus')}</button></aside>`;
+  const c = conv(), x = mod(), m = S.mem.filter(y => y.who === S.cur && (c.a === 'code' ? y.p === c.id : !y.p)), d = c.ms.filter(g => g.f);
+  return `<aside class="pan" aria-label="Détails"><section><button data-a="go:mod">${ic('cube')}<span>${x ? esc(x.n) : 'Installer une IA'}</span>${ic('next')}</button><p>${ic(x?.serveur ? 'srv' : 'shield')}<span>${x?.serveur ? 'Envoyé à votre serveur' : 'Reste sur cet appareil'}</span></p></section>${c.vs?.length ? `<section><h2>Versions</h2>${c.vs.map((v, i) => `<button data-a="ver:${i}" ${i === c.vc ? 'aria-current="true"' : ''}>${ic('code')}<span>${i + 1}. ${esc(v.t)}</span>${i === c.vc ? ic('ok') : ''}</button>`).reverse().join('')}</section>` : ''}${d.length ? `<section><h2>Documents</h2>${d.map(g => `<p>${ic('doc')}<span>${esc(g.f)}</span></p>`).join('')}</section>` : ''}<section><h2>Mémoire</h2>${m.slice(-6).map(y => `<button data-a="mem:${y.id}">${ic('mem')}<span>${esc(y.t)}</span></button>`).join('')}<button data-a="mem:0:${c.a === 'code' ? c.id : ''}">${ic('plus')}<span>Ajouter</span></button></section></aside>`;
 };
 const pourcent = () => inst ? inst.n + ' %' : '';
 const mlist = () => {
@@ -134,21 +150,25 @@ const V = {
   },
   who: () => page(`<h1>Changer de profil</h1>${S.people.map(p => ligne('be:' + p.id, p.n)).join('')}`),
   home() {
-    const l = kid() ? ['ask', 'les', 'write', 'tr'] : ['ask', 'write', 'doc', 'tr', ...pc() ? ['code', 'cmp'] : []];
-    return page(`<h1>Que voulez-vous faire ?</h1><div class="acts">${l.map(a => `<button data-a="${a === 'cmp' ? 'go' : 'new'}:${a}">${ic(A[a][1])}${A[a][0]}</button>`).join('')}</div>`, say('ask'));
+    const d = S.chats.filter(c => c.who === S.cur && c.ms.length).at(-1), n = me().n, nom = ['Moi', 'Adulte', 'Enfant'].includes(n) ? '' : ' ' + esc(n);
+    const l = [
+      ...mod() || kid() ? [] : [['go:mod', 'mod', 'Installer une IA', inst ? 'Installation en cours' : 'Une seule fois, puis sans Internet']],
+      ...d ? [['open:' + d.id, 'chat', d.t, 'Reprendre la discussion']] : [],
+      ...(kid() ? ['les', 'write', 'tr'] : ['doc', 'write', 'arn']).map(a => ['new:' + a, a, A[a][0], A[a][3]]),
+    ].slice(0, pc() ? 3 : 4);
+    return page(`<div class="acc"><h1>${d ? 'Ravi de vous revoir' : 'Bonjour'}${nom}</h1><p>${kid() ? 'Que veux-tu faire ?' : 'Que voulez-vous faire ?'}</p><div class="idees">${l.map(x => `<button data-a="${x[0]}">${coul(x[1])}<span><b>${esc(x[2])}</b><em>${esc(x[3])}</em></span></button>`).join('')}</div></div>`, say('ask'), Reco ? rond('parler', 'onde', 'Discuter à voix haute', 'fin') : rond('go:par', 'gear', 'Réglages', 'fin'));
+  },
+  plus() {
+    const t = (a, i, n) => `<button data-a="${a}"><b>${n}</b>${coul(i)}</button>`;
+    return page(`<h1>Plus</h1><div class="acts">${[...kid() ? ['les', 'write', 'tr', 'rec'] : ['write', 'doc', 'tr', 'arn', 'rec', 'les', 'code']].map(a => t('new:' + a, a, A[a][0])).join('')}${kid() ? '' : t('go:cmp', 'cmp', 'Comparer deux IA')}${t('go:mem', 'mem', 'Mémoire')}</div>`, '', rond('go:par', 'gear', 'Réglages', 'fin'));
   },
   mem() {
     const l = S.mem.filter(x => x.who === S.cur), g = (z, t) => z.length ? `<h2>${esc(t)}</h2>${z.map(x => ligne('mem:' + x.id, x.t)).join('')}` : '';
     return page(`<h1>Mémoire</h1>${tog('memOn', S.memOn, 'Utiliser mes souvenirs', 'Restent sur cet appareil')}${g(l.filter(x => !x.p), 'Pour toutes les discussions')}${S.chats.filter(c => c.a === 'code').map(c => g(l.filter(x => x.p === c.id), 'Projet : ' + c.t)).join('')}`, btn('mem:0', 'Ajouter un souvenir'));
   },
-  list() {
-    const c = S.chats.filter(c => c.who === S.cur && c.ms.length).reverse();
-    return page(`<h1>Discussions</h1>${c.map(c => ligne('open:' + c.id, c.t, A[c.a][0])).join('') || '<p>Aucune discussion.</p>'}`);
-  },
   mod() {
-    const app = tab === 'app';
-    return page(`<h1>Découvrir</h1><div class="tabs" role="group" aria-label="Découvrir">${[['app', 'Applications'], ['mod', 'Modèles']].map(x => `<button data-a="tab:${x[0]}" aria-pressed="${tab === x[0]}">${x[1]}</button>`).join('')}</div>${app ? `<div class="gal">${['ask', 'doc', 'arn', 'rec', 'les', 'tr', 'write', ...kid() ? [] : ['code']].map(a => `<button data-a="new:${a}">${ic(A[a][1])}<span><b>${A[a][0]}</b><span class="soft">${A[a][3]}</span></span></button>`).join('')}</div>` : `<input class="rech" id="mq" type="search" placeholder="Rechercher un modèle" aria-label="Rechercher un modèle" value="${esc(ms)}">${seg('mf', [['', 'Tous'], ['inst', 'Installés'], ['img', 'Lit les photos'], ['petit', 'Légers']], mf, 'Filtrer')}<div id="ml">${mlist()}</div>`}`,
-      kid() ? '' : app ? btn('new:code', 'Créer une application') : `<div class="duo">${btn('go:cmp', 'Comparer')}${btn('plus', 'Ajouter un modèle', 'alt')}</div>`);
+    return page(`<h1>Modèles</h1><input class="rech" id="mq" type="search" placeholder="Rechercher un modèle" aria-label="Rechercher un modèle" value="${esc(ms)}">${seg('mf', [['', 'Tous'], ['inst', 'Installés'], ['img', 'Lit les photos'], ['petit', 'Légers']], mf, 'Filtrer')}<div id="ml">${mlist()}</div>`,
+      pc() && !kid() ? btn('plus', 'Ajouter un modèle') : '', kid() ? '' : rond('plus', 'plus', 'Ajouter un modèle', 'fin'));
   },
   cmp() {
     const l = prets().filter(permis);
@@ -158,7 +178,7 @@ const V = {
     const col = (x, k) => { const r = cmp?.[k]; return `<section><button class="mo" data-a="pick:${k}" aria-label="Changer le modèle ${esc(x.n)}">${pic(x)}${esc(x.n)}${ic('swap')}</button>${r ? `<div class="ai" id="c-${k}">${md(r.t) || `<p class="soft">${r.fini ? 'Pas de réponse.' : 'En attente…'}</p>`}</div>${r.fini && !busy ? btn('garde:' + k, 'Continuer avec ce modèle', 'alt') : ''}` : ''}</section>`; };
     return page(`<h1>Comparer</h1>${cmp ? `<p class="cq">${esc(cmp.t)}</p>` : ''}<div class="vs">${col(a, 'ca')}${col(b, 'cb')}</div>${cmp ? '' : `<h2>Exemples</h2><div class="ex">${A.ask[5].map((e, j) => `<button data-a="cex:${j}">${e}</button>`).join('')}</div>`}`, say('cmp'));
   },
-  par: () => page(`<h1>Réglages</h1><h2>Thème</h2>${seg('theme', [['', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']], S.theme, 'Thème')}${tog('big', S.big, 'Texte plus grand')}<h2>Intelligence artificielle</h2>${tog('gpu', S.gpu, 'Accélérer avec la carte graphique', 'À couper si les réponses sont illisibles')}${ligne('srv', 'Serveur d’IA', S.srv ? S.srv.l.length + ' modèles disponibles' : 'Pour les grands modèles')}<h2>Profils</h2>${S.people.map(p => ligne('pers:' + p.id, p.n, { parent: 'Principal', adulte: 'Adulte', enfant: 'Enfant' }[p.r])).join('')}${ligne('add:adulte', 'Ajouter un adulte', '', `<span class="end">${ic('plus')}</span>`)}${ligne('add:enfant', 'Ajouter un enfant', '', `<span class="end">${ic('plus')}</span>`)}<h2>Application</h2>${pc() ? '' : ligne('go:mem', 'Mémoire')}${invite ? ligne('ajouter', 'Installer Thanks Bob sur cet appareil') : ''}${ligne('reset', 'Effacer mes données')}`),
+  par: () => page(`<h1>Réglages</h1><h2>Thème</h2>${seg('theme', [['', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']], S.theme, 'Thème')}${tog('big', S.big, 'Texte plus grand')}<h2>Intelligence artificielle</h2>${tog('gpu', S.gpu, 'Accélérer avec la carte graphique', 'À couper si les réponses sont illisibles')}${ligne('srv', 'Serveur d’IA', S.srv ? S.srv.l.length + ' modèles disponibles' : 'Pour les grands modèles')}<h2>Profils</h2>${S.people.map(p => ligne('pers:' + p.id, p.n, { parent: 'Principal', adulte: 'Adulte', enfant: 'Enfant' }[p.r])).join('')}${ligne('add:adulte', 'Ajouter un adulte', '', `<span class="end">${ic('plus')}</span>`)}${ligne('add:enfant', 'Ajouter un enfant', '', `<span class="end">${ic('plus')}</span>`)}<h2>Application</h2>${invite ? ligne('ajouter', 'Installer Thanks Bob sur cet appareil') : ''}${ligne('reset', 'Effacer mes données')}`),
   pers() {
     const p = S.people.find(p => p.id === S.ed);
     if (!p) return V.who();
@@ -168,7 +188,7 @@ const V = {
     const c = conv();
     if (!c) return V.home();
     const x = mod(), a = A[c.a], titre = kid() ? a[2].replace('voulez-vous', 'veux-tu') : a[2];
-    return `<main tabindex="-1"><div class="top"><div class="crumb"><span class="soft">${a[0]}</span>${c.t ? `<span class="soft">/</span><b>${esc(c.t)}</b>` : ''}</div><button class="sq0 tel" data-a="go:home" aria-label="Retour">${ic('back')}</button><button class="ia tel" data-a="go:mod" aria-label="Changer de modèle">${x ? pic(x) + `<span class="nom">${esc(x.n)}</span>` : 'Installer une IA'}${x?.serveur ? '<span class="badge">En ligne</span>' : ''}</button><button class="sq0" data-a="del:${c.id}" aria-label="Supprimer la conversation" style="${c.ms.length ? '' : pc() ? 'display:none' : 'visibility:hidden'}">${ic('del')}</button>${pc() && c.vs?.length ? `<button class="sq0" data-a="pan" aria-label="Afficher ou masquer le projet" aria-expanded="${aPan()}">${ic('pan')}</button>` : ''}</div><div class="sc" id="log">${c.ms.length ? c.ms.map((g, i) => bulle(c, g, i)).join('') : `<h1>${titre}</h1><div class="ex">${c.a === 'doc' ? `<button data-a="joindre">Ouvrir un document</button>${mobile ? '<button data-a="photo">Prendre une photo</button>' : ''}` : a[5].map((e, i) => `<button data-a="ex:${i}">${e}</button>`).join('')}</div>`}</div><div class="ft">${say(c.a)}<p class="note">L’IA peut se tromper.</p></div></main>`;
+    return `<main tabindex="-1"><div class="top">${pc() ? ouvreur() : ''}<div class="crumb">${icone(c.a)}<span class="soft">${a[0]}</span>${c.t ? `<span class="soft">/</span><b>${esc(c.t)}</b>` : ''}</div><button class="sq0 tel" data-a="go:home" aria-label="Retour">${ic('back')}</button><button class="ia tel" data-a="go:mod" aria-label="Changer de modèle">${x ? pic(x) + `<span class="nom">${esc(x.n)}</span>` : 'Installer une IA'}${x?.serveur ? '<span class="badge">En ligne</span>' : ''}</button><button class="sq0" data-a="del:${c.id}" aria-label="Supprimer la conversation" style="${c.ms.length ? '' : 'display:none'}">${ic('del')}</button>${pc() && c.ms.length ? `<button class="sq0" data-a="pan" aria-label="Afficher ou masquer les détails" title="Détails" aria-expanded="${aPan()}">${ic('pan')}</button>` : ''}</div><div class="sc" id="log">${c.ms.length ? c.ms.map((g, i) => bulle(c, g, i)).join('') : `<h1>${titre}</h1><div class="ex">${c.a === 'doc' ? `<button data-a="joindre">Ouvrir un document</button>${mobile ? '<button data-a="photo">Prendre une photo</button>' : ''}` : a[5].map((e, i) => `<button data-a="ex:${i}">${e}</button>`).join('')}</div>`}</div><div class="ft">${say(c.a)}<p class="note">L’IA peut se tromper.</p></div></main>`;
   },
 };
 
@@ -179,29 +199,31 @@ const espace = () => {            // garde la question en haut pendant que la r�
   let sp = $('#sp');
   if (!sp) { sp = document.createElement('div'); sp.id = 'sp'; g.append(sp); }
   const debut = k.getBoundingClientRect().top, fin = sp.getBoundingClientRect().top, pied = parseFloat(getComputedStyle(g).paddingBottom);
-  sp.style.height = Math.max(1, g.clientHeight - ($('.top').offsetHeight + 32) - (fin - debut) - pied) + 'px';
+  sp.style.height = Math.max(1, g.clientHeight - (($('.top')?.offsetHeight || 0) + 32) - (fin - debut) - pied) + 'px';
 };
 const draw = garde => {
   const r = document.documentElement;
   r.classList.toggle('big', S.big); r.style.colorScheme = S.theme;
   const seul = ['wel', 'who'].includes(S.v), n = !seul && !['chat', 'pers'].includes(S.v), sd = pc() && !seul, haut = garde && $('.sc')?.scrollTop, foc = garde && document.activeElement?.id === 'say';
-  $('#app').className = sd ? 'pc' + (aPan() ? ' p' : '') : n ? 'nav' : '';
-  $('#app').innerHTML = (sd ? cote() : n ? barre() : '') + V[S.v]() + (aPan() ? pan() : '');
+  $('#app').className = sd ? 'pc' + (aPan() ? ' p' : '') + (S.replie ? ' r' : '') : n ? 'nav' : '';
+  $('#app').innerHTML = (sd ? S.replie ? '' : cote() : n ? barre() : '') + V[S.v]() + (aPan() ? pan() : '');
   for (const f of document.querySelectorAll('.vue[data-v]')) f.srcdoc = conv().vs[f.dataset.v].h;
   fit();
   const log = $('#log'), k = log && conv()?.ms.length && [...log.querySelectorAll('.wrap')].at(-1);
   if (k) espace();
   if (garde) { $('.sc').scrollTop = haut; if (foc) $('#say')?.focus(); }
-  else { $('main').focus(); if (k) log.scrollTop += k.getBoundingClientRect().top - log.getBoundingClientRect().top - $('.top').offsetHeight - 32; }
+  else { $('main').focus(); if (k) log.scrollTop += k.getBoundingClientRect().top - log.getBoundingClientRect().top - ($('.top')?.offsetHeight || 0) - 32; }
   save();
 };
 const fit = () => {
-  const s = document.documentElement.style, h = e => e ? e.offsetHeight : 0, n = $('nav'), b = n && !pc() ? h(n) + 10 : 0;
+  const s = document.documentElement.style, h = e => e ? e.offsetHeight : 0, n = $('nav'), b = n && !pc() ? h(n) : 0;
   s.setProperty('--n', b + 'px'); s.setProperty('--b', h($('.ft')) + b + 'px');
   s.setProperty('--sw', $('.sc').offsetWidth - $('.sc').clientWidth + 'px'); s.setProperty('--t', $('.top') ? h($('.top')) + 12 + 'px' : '0px');
   lens();
 };
-const go = v => { hush(); S.v = v; draw(); };
+let aIsoler = false, touche = false;
+const isoler = () => { if (!aIsoler || inst || busy || piece || brouillon) return; aIsoler = false; sessionStorage.setItem('isole', 1); location.reload(); };
+const go = v => { hush(); if (conv()) conv().oral = false; S.v = v; draw(); if (v === 'home') isoler(); };
 const toast = (t, f) => {
   const e = $('#toast'); clearTimeout(tt); e.textContent = t;
   if (f) { const b = document.createElement('button'); b.textContent = 'Annuler'; b.onclick = () => { f(); e.hidden = true; }; e.append(b); }
@@ -249,7 +271,7 @@ const messages = c => {
 const erreur = e => e.name === 'WllamaAbortError' || e.name === 'AbortError' ? '' :
   /HTTP 401|HTTP 403/.test(e.message) ? 'Le serveur a refusé la clé. Vérifiez-la dans Réglages.' :
   /HTTP|fetch/i.test(e.message) ? 'Le serveur ne répond pas. Vérifiez votre connexion, ou choisissez une IA installée.' :
-  /memory|alloc|oom|lost|buffer/i.test(e.message) ? 'Cette IA est trop grande pour cet appareil. Choisissez-en une plus légère dans Découvrir.' :
+  /memory|alloc|oom|lost|buffer/i.test(e.message) ? 'Cette IA est trop grande pour cet appareil. Choisissez-en une plus légère dans Modèles.' :
   'L’IA s’est arrêtée. Réessayez, ou choisissez une IA plus légère.';
 const etapes = a => ({ ouvre: 'J’ouvre l’IA…', lit: a === 'code' ? 'J’écris le code…' : 'Je réfléchis…' });
 const reponse = async (c, extra = '') => {
@@ -280,6 +302,7 @@ const reponse = async (c, extra = '') => {
     if (h) { (c.vs ||= []).push({ t: d.t.slice(0, 60), h }); c.vc = g.v = c.vs.length - 1; g.t = nu(g.t.replace(/```[\s\S]*?(```|$)/, '')).trim().slice(0, 400) || 'C’est prêt.'; }
   }
   busy = 0; stop = null;
+  if (c.oral && !g.e && S.v === 'chat' && S.conv === c.id) setTimeout(() => X.hear(c.ms.length - 1, true), 200);
   if (S.v === 'chat' && S.conv === c.id) { const e = $('#log'), h = e.scrollTop; draw(1); $('#log').scrollTop = h; } else if (S.v === 'chat' || pc()) draw(1); else save();
 };
 const besoin = () => { if (mod()) return false; dlg(kid() ? `<h1 id="dt">Aucune IA disponible</h1><p>Demande à un adulte d’en autoriser une pour toi.</p>${fermerBtn('Fermer')}` : `<h1 id="dt">Installer une IA</h1><p>${mod_(recId()).n} est conseillée pour cet appareil : ${go1(mod_(recId()).mo)}.</p>${inst ? `<p>Installation en cours : ${pourcent()}</p>` : btn('dl:' + recId(), 'Installer')}${fermerBtn()}`); return true; };
@@ -297,7 +320,7 @@ const post = (t, extra) => {
   if (!c.ms.length) c.t = g.t.slice(0, 70);
   const r = S.memOn && /^\s*(?:retiens|retenez|souviens-toi|souvenez-vous|n[’']oublie(?:z)? pas)(?:\s+bien)?\s+(?:que\s+|qu[’'])?(.{3,90}?)[.!]?\s*$/i.exec(g.t);
   if (r) { const m = { id: S.nid++, who: S.cur, p: c.a === 'code' ? c.id : undefined, t: r[1][0].toUpperCase() + r[1].slice(1) }; S.mem.push(m); toast('Retenu : ' + m.t, () => { S.mem = S.mem.filter(y => y !== m); draw(1); }); }
-  c.ms.push(g);
+  c.ms.push(g); c.ts = Date.now();
   reponse(c, extra);
 };
 const nettoyer = () => S.chats = S.chats.filter(c => c.ms.length);
@@ -306,11 +329,11 @@ const start = a => { nettoyer(); const c = { id: S.nid++, who: S.cur, a, t: '', 
 // ---------- Installation ----------
 const installer = async (x, url, mo, fini) => {
   if (inst) return toast('Une installation est déjà en cours.');
-  const e = await navigator.storage?.estimate?.().catch(() => null);
-  if (e?.quota && e.quota - e.usage < mo * 1.05e6) return toast(`Il manque de la place sur cet appareil : ${go1(mo)} nécessaires.`);
   const a = new AbortController();
   inst = { id: x.id, n: 0, stop: a };
   draw(1);
+  const e = await navigator.storage?.estimate?.().catch(() => null);
+  if (e?.quota && e.quota - e.usage < mo * 1.05e6) { inst = null; draw(1); return toast(`Il manque de la place sur cet appareil : ${go1(mo)} nécessaires.`); }
   try {
     await moteur.telecharger(url, ({ loaded, total }) => {
       inst.n = Math.floor(loaded / total * 100); inst.txt = `${go1(loaded / 1e6)} sur ${go1(total / 1e6)}`;
@@ -329,43 +352,52 @@ const choisir = (photo) => { const f = document.createElement('input'); f.type =
 const X = {
   next() { S.step = 1; draw(); }, choix(id) { S.choix = id; draw(1); }, annuler() { inst?.stop.abort(); },
   entrer() { S.fini = 0; go('home'); },
-  theme(v) { S.theme = v; draw(1); }, mf(v) { mf = v; draw(1); }, tab(v) { tab = v; draw(); },
+  theme(v) { S.theme = v; draw(1); }, mf(v) { mf = v; draw(1); },
   big() { S.big = !S.big; draw(1); }, gpu() { S.gpu = !S.gpu; draw(1); }, memOn() { S.memOn = !S.memOn; draw(1); },
   shut, pan() { panneau = !aPan(); draw(1); }, new: start,
   go(v) {
     if (v === 'par' && kid()) return code(() => go('par'));
-    if (v === 'dec') { tab = 'app'; retour = false; v = 'mod'; } else if (v === 'mod') { shut(); tab = 'mod'; retour = S.v === 'chat' && !!conv(); }
+    shut();
+    if (v === 'mod') retour = S.v === 'chat' && !!conv();
     if (v === 'cmp' && S.v !== 'cmp') { cmp = null; S.ca = mod()?.id || ''; }
-    if (v === 'home' || v === 'list') nettoyer();
+    if (v === 'home') nettoyer();
     go(v);
   },
   be(i) { const p = S.people.find(p => p.id == i), f = () => { S.cur = p.id; q = ''; $('#toast').hidden = true; go('home'); }; if (busy) return toast('Attendez la fin de la réponse.'); kid() && p.r !== 'enfant' ? code(f) : f(); },
-  open(i) { S.conv = +i; go('chat'); },
-  del(i) { if (busy == i) return; const o = S.chats; S.chats = o.filter(c => c.id != i); go(pc() ? 'home' : 'list'); toast('Conversation supprimée', () => { S.chats = o; draw(1); }); },
+  open(i) { shut(); S.conv = +i; go('chat'); },
+  del(i) { if (busy == i) return; const o = S.chats; S.chats = o.filter(c => c.id != i); go('home'); toast('Conversation supprimée', () => { S.chats = o; draw(1); }); },
   ex(i) { post(A[conv().a][5][i]); },
   send() { const t = brouillon.trim(); if (busy || !t && !piece) return; if (S.v === 'cmp') return X.comparer(t); if (besoin()) return; if (S.v !== 'chat') start(piece ? 'doc' : 'ask'); post(t); },
   stop() { stop?.abort(); }, refaire() { const c = conv(); if (busy || besoin()) return; c.ms.pop(); reponse(c); },
   var(k) { if (busy) return; hush(); post(k === '0' ? 'Explique plus simplement' : 'Plus court', k === '0' ? 'Redis ta dernière réponse avec des mots très simples.' : 'Redis ta dernière réponse en une ou deux phrases seulement.'); },
-  hear(i) { try { if (speechSynthesis.speaking) return hush(); const u = new SpeechSynthesisUtterance(nu(conv().ms[i].t)); u.lang = 'fr-FR'; u.rate = .95; u.onerror = e => { if (!/cancel|interrupt/.test(e.error)) toast('La lecture à voix haute n’est pas disponible ici.'); }; speechSynthesis.speak(u); } catch { toast('La lecture à voix haute n’est pas disponible ici.'); } },
+  hear(i, oral) { try { if (speechSynthesis.speaking) { conv().oral = false; return hush(); } const u = new SpeechSynthesisUtterance(nu(conv().ms[i].t)); u.lang = 'fr-FR'; u.rate = .95; const c = conv(); if (oral === true) u.onend = () => { if (c.oral && !busy && !D.open && S.v === 'chat' && S.conv === c.id) X.mic(c.a, true); }; u.onerror = e => { if (!/cancel|interrupt/.test(e.error)) toast('La lecture à voix haute n’est pas disponible ici.'); }; speechSynthesis.speak(u); } catch { toast('La lecture à voix haute n’est pas disponible ici.'); } },
   copy(i) { navigator.clipboard.writeText(nu(conv().ms[i].t)).then(() => toast('Texte copié'), () => toast('La copie n’est pas disponible ici.')); },
+  replier() { S.replie = !S.replie; draw(1); },
+  menu() {
+    q = '';
+    dlg(`<h1 id="dt" class="sr">Menu</h1><div class="def"><div class="gros">${liens([...onglets, ...profil()])}</div><h2>Discussions</h2><input class="rech" id="q" type="search" placeholder="Rechercher" aria-label="Rechercher une discussion" hidden><div class="thr">${fils()}</div></div><div class="base"><button class="nouv" data-a="go:home">${ic('pen')}Nouveau</button><div class="duo2"><button data-a="chercher" aria-label="Rechercher une discussion">${ic('loupe')}</button><button data-a="go:par" aria-label="Réglages">${ic('gear')}</button></div></div>`, 'tiroir');
+  },
+  chercher() { const i = D.querySelector('#q'); i.hidden = !i.hidden; if (!i.hidden) i.focus(); },
+  plusmenu() { dlg(`<h1 id="dt">Ajouter</h1>${btn('photo', 'Prendre une photo')}${btn('joindre', 'Choisir un fichier', 'alt')}${fermerBtn()}`); },
+  parler() { if (!busy && !besoin()) X.mic('ask', true); },
   // Documents et voix
-  joindre() { choisir(); }, photo() { choisir(true); }, oter() { piece = null; draw(1); },
+  joindre() { shut(); choisir(); }, photo() { shut(); choisir(true); }, oter() { piece = null; draw(1); },
   async fichier(f) {
     toast('Lecture de ' + f.name); clearTimeout(tt);
     try { const d = await lire(f, puce && S.gpu || mod()?.serveur ? 1280 : 320); if (d.texte !== undefined && !d.texte.trim()) throw new Error('vide'); piece = { nom: f.name, ...d }; if (S.v !== 'chat') start('doc'); else draw(1); $('#say')?.focus(); $('#toast').hidden = true; }
     catch (e) { console.error(e); toast(e.message === 'format' ? 'Ce type de fichier ne peut pas être lu. Essayez un PDF, une photo ou un texte.' : 'Ce fichier ne peut pas être lu.'); }
   },
-  mic(a) {
+  mic(a, oral = false) {
     if (busy) return;
     const r = ecoute = new Reco(); let t = '';
-    r.lang = 'fr-FR'; r.interimResults = true; r.continuous = true;
+    r.oral = oral; r.lang = 'fr-FR'; r.interimResults = true; r.continuous = true;
     dlg(`${mq('l listen')}<h1 id="dt">Je vous écoute</h1><p id="ouï" aria-live="polite">Parlez, puis touchez Terminé.</p><p class="soft">La voix est transcrite par votre navigateur, qui peut l’envoyer à son éditeur.</p>${btn('dit:' + a, 'Terminé')}${btn('muet', 'Annuler', 'alt')}`);
     r.onresult = e => { t = [...e.results].map(x => x[0].transcript).join(' '); const p = document.getElementById('ouï'); if (p) p.textContent = t; r.dit = t; };
     r.onerror = e => { if (e.error === 'no-speech' || e.error === 'aborted') return; shut(); toast(e.error === 'not-allowed' ? 'Autorisez le micro dans votre navigateur.' : 'Le micro n’est pas disponible.'); };
     try { r.start(); } catch { shut(); }
   },
-  muet() { ecoute?.abort(); ecoute = null; shut(); },
-  dit(a) { const r = ecoute; r?.stop(); shut(); setTimeout(() => { const t = r?.dit?.trim(); ecoute = null; if (!t) return toast('Je n’ai rien entendu.'); if (besoin()) return; if (S.v !== 'chat') start(a); post(t); }, 500); },
+  muet() { if (conv()) conv().oral = false; ecoute?.abort(); ecoute = null; shut(); },
+  dit(a) { const r = ecoute; r?.stop(); shut(); setTimeout(() => { const t = r?.dit?.trim(); ecoute = null; if (!t) return toast('Je n’ai rien entendu.'); if (besoin()) return; if (S.v !== 'chat') start(a); conv().oral = !!r.oral; post(t); }, 500); },
   // Modèles
   use(id) {
     const x = mod_(id), h = have.has(id), u = mod()?.id === id;
@@ -381,7 +413,7 @@ const X = {
   plus(e = '', v = '') { dlg(`<h1 id="dt">Ajouter un modèle</h1><label><b>Lien Hugging Face d’un fichier GGUF</b><input type="url" id="lien" value="${esc(v)}" placeholder="https://huggingface.co/…"></label>${e ? `<p class="err">${e}</p>` : ''}${btn('lienok', 'Ajouter')}${fermerBtn()}`); $('#lien').focus(); },
   lienok() { const v = $('#lien').value, x = depuisLien(v); if (!x) return X.plus('Ce lien ne mène pas à un fichier GGUF.', v); if (!mod_(x.id)) S.perso.push(x); mf = ''; shut(); draw(1); X.use(x.id); },
   srv(e = '', u = S.srv?.url || '', c = S.srv?.cle || '') { dlg(`<h1 id="dt">Serveur d’IA</h1><p>Pour utiliser de grands modèles : Ollama sur votre PC, ou un hébergeur. Vos messages lui seront envoyés.</p><label><b>Adresse</b><input type="url" id="su" value="${esc(u)}" placeholder="http://localhost:11434"></label><label><b>Clé, si le serveur en demande une</b><input type="password" id="sk" value="${esc(c)}" autocomplete="off"></label>${e ? `<p class="err">${e}</p>` : ''}${btn('srvok', 'Se connecter')}${S.srv ? btn('srvnon', 'Déconnecter', 'alt') : ''}${fermerBtn()}`); },
-  async srvok() { const u = $('#su').value.trim(), c = $('#sk').value.trim(); if (!/^https?:\/\/./.test(u)) return X.srv('L’adresse doit commencer par http:// ou https://.', u, c); if (location.protocol === 'https:' && /^http:/.test(u) && !/^http:\/\/(localhost|127\.0\.0\.1)\b/.test(u)) return X.srv('Cette adresse doit commencer par https://. Seul ce PC (localhost) peut s’en passer.', u, c); $('#dlg .btn').textContent = 'Connexion…'; try { const l = await moteur.modelesServeur(u, c); if (!l.length) throw new Error('vide'); S.srv = { url: u, cle: c, l }; shut(); mf = ''; tab = 'mod'; go('mod'); toast('Serveur connecté'); } catch (e) { X.srv(/HTTP 40[13]/.test(e.message) ? 'Le serveur a refusé la clé.' : 'Ce serveur ne répond pas. Il doit être allumé et autoriser cette page.', u, c); } },
+  async srvok() { const u = $('#su').value.trim(), c = $('#sk').value.trim(); if (!/^https?:\/\/./.test(u)) return X.srv('L’adresse doit commencer par http:// ou https://.', u, c); if (location.protocol === 'https:' && /^http:/.test(u) && !/^http:\/\/(localhost|127\.0\.0\.1)\b/.test(u)) return X.srv('Cette adresse doit commencer par https://. Seul ce PC (localhost) peut s’en passer.', u, c); $('#dlg .btn').textContent = 'Connexion…'; try { const l = await moteur.modelesServeur(u, c); if (!l.length) throw new Error('vide'); S.srv = { url: u, cle: c, l }; shut(); mf = ''; go('mod'); toast('Serveur connecté'); } catch (e) { X.srv(/HTTP 40[13]/.test(e.message) ? 'Le serveur a refusé la clé.' : 'Ce serveur ne répond pas. Il doit être allumé et autoriser cette page.', u, c); } },
   srvnon() { S.srv = null; shut(); draw(1); },
   // Comparaison
   cex(i) { X.comparer(A.ask[5][i]); },
@@ -420,12 +452,12 @@ const X = {
   async ajouter() { invite?.prompt(); invite = null; draw(1); },
 };
 
-document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; const [a, ...r] = b.dataset.a.split(':'); X[a](...r); });
+document.addEventListener('click', e => { touche = true; const b = e.target.closest('[data-a]'); if (!b) return; const [a, ...r] = b.dataset.a.split(':'); X[a](...r); });
 document.addEventListener('input', e => {
   const t = e.target;
-  if (t.id === 'say') brouillon = t.value;
+  if (t.id === 'say') { brouillon = t.value; t.parentNode.classList.toggle('ecrit', !!brouillon.trim() || !!piece || !Reco || S.v === 'cmp'); t.style.height = ''; t.style.height = Math.min(t.scrollHeight, 180) + 'px'; }
   if (t.id === 'mq') { ms = t.value; $('#ml').innerHTML = mlist(); }
-  if (t.id === 'q') { q = t.value; $('.thr').innerHTML = fils(); }
+  if (t.id === 'q') { q = t.value; (t.closest('dialog') || document).querySelector('.thr').innerHTML = fils(); }
   if (t.dataset.n) { S.people.find(p => p.id == t.dataset.n).n = t.value.trim() || 'Sans nom'; save(); }
 });
 document.addEventListener('keydown', e => {
@@ -433,6 +465,7 @@ document.addEventListener('keydown', e => {
   else if (e.target.id === 'say' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); X.send(); }
   else if (D.open && $('.pin') && /^\d$/.test(e.key)) X.k(e.key);
 });
+D.addEventListener('click', e => { if (e.target === D && D.className === 'tiroir') shut(); });
 D.addEventListener('close', () => { ecoute?.abort(); });
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f && !['wel', 'who'].includes(S.v)) X.fichier(f); });
@@ -441,13 +474,14 @@ const sz = () => pc() + large(); let taille = sz();
 addEventListener('resize', () => { if (sz() !== taille) { taille = sz(); draw(1); } else fit(); });
 
 // ---------- Démarrage ----------
-try { localStorage.removeItem('blomi2'); const o = JSON.parse(localStorage.getItem(CLE)); if (o && V[o.v]) S = { ...neuf(), ...o }; } catch {}
+try { localStorage.removeItem('blomi2'); const o = JSON.parse(localStorage.getItem(CLE)); if (o?.people) S = { ...neuf(), ...o }; if (!V[S.v]) S.v = 'home'; } catch {}
 for (const c of S.chats) if (c.ms.at(-1)?.t === '' && !c.ms.at(-1).me) c.ms.pop();
 if (['par', 'pers', 'cmp'].includes(S.v)) S.v = 'home';
-if ('serviceWorker' in navigator) {
-  const pret = await navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).catch(() => null);
-  if (pret && !crossOriginIsolated && !sessionStorage.getItem('isole')) { sessionStorage.setItem('isole', 1); location.reload(); await new Promise(() => {}); }
-}
 try { const a = await navigator.gpu?.requestAdapter(); puce = !!a && !(a.info?.isFallbackAdapter ?? a.isFallbackAdapter); } catch {}
 await verifier();
 draw();
+// Sans Internet et calcul sur plusieurs cœurs : la page se recharge une fois, avant le premier clic ou au retour à l'accueil.
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {
+  aIsoler = !crossOriginIsolated && !sessionStorage.getItem('isole');
+  if (!touche) isoler();
+}).catch(e => console.error(e));

@@ -1,6 +1,6 @@
 // Fait marcher l'application sans Internet, et autorise le calcul sur plusieurs cœurs.
-const V = 'thanksbob-5';
-const COQUILLE = ['./', 'style.css', 'js/app.js', 'js/moteur.js', 'js/modeles.js', 'js/fichiers.js', 'js/images.js', 'js/verre.js', 'moteur/wllama.js', 'moteur/wllama.wasm', 'polices/latin.woff2', 'polices/latin-ext.woff2', 'img/logo-blanc.webp', 'favicon.ico', 'manifest.webmanifest'];
+const V = 'thanksbob-10';
+const COQUILLE = ['./', 'style.css', 'js/app.js', 'js/moteur.js', 'js/modeles.js', 'js/fichiers.js', 'js/images.js', 'js/verre.js', 'moteur/wllama.js', 'polices/latin.woff2', 'polices/latin-ext.woff2', 'img/logo-blanc.webp', 'favicon.ico', 'manifest.webmanifest'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(V).then(c => c.addAll(COQUILLE))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k.startsWith('thanksbob-') && k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 const isoler = r => {

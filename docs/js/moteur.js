@@ -20,6 +20,7 @@ export const vueInstallee = m => m.vue ? complet(m.vue) : Promise.resolve(false)
 /** Télécharge un fichier de modèle ; reprend là où il s'était arrêté. */
 export async function telecharger(url, progres, signal) {
   await navigator.storage?.persist?.().catch(() => {});
+  fetch(chemin('wllama.wasm')).catch(() => {}); // gardé pour marcher sans Internet
   await w.cacheManager.download(url, { progressCallback: progres, signal });
   if (!await complet(url)) throw new Error('incomplet');
 }
