@@ -106,13 +106,13 @@ const Reco = window.SpeechRecognition || window.webkitSpeechRecognition;
 const dispo = () => kid() ? [] : cx.relies();
 const say = a => {
   const x = mod(), ch = pc(), cmp = a === 'cmp';
-  const plus = cmp ? '' : `<button class="sq alt" data-a="${ch && !mobile && !dispo().length ? 'joindre' : 'plusmenu'}" aria-label="Ajouter un fichier" title="Ajouter un fichier">${ic('plus')}</button>`;
+  const plus = cmp ? '' : `<button class="sq alt" data-a="${ch && !mobile && kid() ? 'joindre' : 'plusmenu'}" aria-label="Ajouter" title="Ajouter">${ic('plus')}</button>`;
   const glb = ch && !cmp && !kid() && !['ach', 'code'].includes(a) ? `<button class="sq alt" data-a="web" aria-pressed="${surWeb}" aria-label="Chercher sur Internet" title="Chercher sur Internet">${ic('globe')}</button>` : '';
   const ia = ch && !cmp ? `<button class="ia" data-a="go:mod" aria-label="Changer de modèle${x ? ', actuel : ' + esc(x.n) : ''}">${x ? pic(x) + esc(x.n) : 'Installer une IA'}</button>` : '';
   const fin = busy ? `<button class="sq" data-a="stop" aria-label="Arrêter">${ic('stop')}</button>` : `${Reco && !cmp ? `<button class="sq alt vide" data-a="mic:${a}" aria-label="Parler" title="Parler">${ic('mic')}</button>` : ''}<button class="sq env" data-a="send" aria-label="Envoyer">${ic('send')}</button>`;
   const champ = `<textarea id="say" rows="1" aria-label="Message" placeholder="${a === 'code' ? 'Votre idée' : 'Poser une question'}">${esc(brouillon)}</textarea>`;
   const sv = !cmp && appli && cx.service(appli);
-  return `${surWeb && !ch && !cmp && !kid() ? `<div class="pj"><div class="piece"><b>Internet</b><button data-a="web" aria-label="Ne pas chercher sur Internet">${ic('x')}</button></div></div>` : ''}${sv ? `<div class="pj"><div class="piece"><b>${esc(sv.n)}</b><button data-a="sansapp" aria-label="Ne pas utiliser ${esc(sv.n)}">${ic('x')}</button></div></div>` : ''}${piece ? `<div class="pj"><div class="piece"><b>${esc(piece.nom)}</b><button data-a="oter" aria-label="Retirer ${esc(piece.nom)}">${ic('x')}</button></div></div>` : ''}<div class="say${brouillon.trim() || piece || !Reco || cmp ? ' ecrit' : ''}">${ch ? champ + '<div class="bas">' + plus + glb + '<span></span>' + ia + fin + '</div>' : plus + champ + fin}</div>`;
+  return `${surWeb && !ch && !cmp && !kid() ? `<div class="pj"><div class="piece"><b>Internet</b><button data-a="web" aria-label="Ne pas chercher sur Internet">${ic('x')}</button></div></div>` : ''}${sv ? `<div class="pj"><div class="piece">${marque(sv)}<b>${esc(sv.n)}</b><button data-a="sansapp" aria-label="Ne pas utiliser ${esc(sv.n)}">${ic('x')}</button></div></div>` : ''}${piece ? `<div class="pj"><div class="piece"><b>${esc(piece.nom)}</b><button data-a="oter" aria-label="Retirer ${esc(piece.nom)}">${ic('x')}</button></div></div>` : ''}<div class="say${brouillon.trim() || piece || !Reco || cmp ? ' ecrit' : ''}">${ch ? champ + '<div class="bas">' + plus + glb + '<span></span>' + ia + fin + '</div>' : plus + champ + fin}</div>`;
 };
 const depuis = t => { if (!t) return ''; const m = (Date.now() - t) / 6e4; return m < 1 ? 'À l’instant' : m < 60 ? Math.floor(m) + ' min' : m < 1440 ? Math.floor(m / 60) + ' h' : Math.floor(m / 1440) + ' j'; };
 const icone = a => coul(a === 'ask' ? 'chat' : a);
@@ -120,13 +120,13 @@ const fils = () => {
   const l = S.chats.filter(c => c.who === S.cur && c.ms.length && (c.t + A[c.a][0]).toLowerCase().includes(q.toLowerCase())).reverse();
   return l.map(c => `<button data-a="open:${c.id}" ${S.v === 'chat' && c.id === S.conv ? 'aria-current="page"' : ''}><span>${icone(c.a)}${A[c.a][0]}<i>${busy === c.id ? 'En cours' : depuis(c.ts)}</i></span><b>${esc(c.t)}</b></button>`).join('') || `<p class="soft">${q ? 'Aucun résultat.' : 'Aucune discussion.'}</p>`;
 };
-const actif = v => v === S.v || v === 'plus' && ['mem', 'cmp', 'cx'].includes(S.v) ? 'aria-current="page"' : '';
+const actif = v => v === S.v || v === 'plus' && ['mem', 'cmp'].includes(S.v) ? 'aria-current="page"' : '';
 const profil = () => S.people.length > 1 ? [['who', 'swap', me().n]] : [];
-const onglets = [['home', 'home', 'Accueil'], ['mod', 'cube', 'Modèles'], ['plus', 'tuiles', 'Plus']];
+const onglets = () => [['home', 'home', 'Accueil'], ['mod', 'cube', 'Modèles'], ...kid() ? [] : [['cx', 'lien', 'Applications']], ['plus', 'tuiles', 'Plus']];
 const liens = l => l.map(x => `<button data-a="go:${x[0]}" ${actif(x[0])}>${ic(x[1])}<span>${esc(x[2])}</span></button>`).join('');
-const cote = () => `<nav class="side" aria-label="Menu"><div class="tete">${logo}<button data-a="replier" aria-label="Masquer le menu" title="Masquer le menu">${ic('pan')}</button></div><div class="find">${ic('loupe')}<input id="q" type="search" placeholder="Rechercher" aria-label="Rechercher une discussion" value="${esc(q)}"><button data-a="go:home" aria-label="Nouvelle discussion" title="Nouvelle discussion">${ic('pen')}</button></div><div class="pied">${liens(onglets.slice(1))}</div><div class="thr">${fils()}</div><div class="pied bas0">${liens([...profil(), ['par', 'gear', 'Réglages']])}</div></nav>`;
+const cote = () => `<nav class="side" aria-label="Menu"><div class="tete">${logo}<button data-a="replier" aria-label="Masquer le menu" title="Masquer le menu">${ic('pan')}</button></div><div class="find">${ic('loupe')}<input id="q" type="search" placeholder="Rechercher" aria-label="Rechercher une discussion" value="${esc(q)}"><button data-a="go:home" aria-label="Nouvelle discussion" title="Nouvelle discussion">${ic('pen')}</button></div><div class="pied">${liens(onglets().slice(1))}</div><div class="thr">${fils()}</div><div class="pied bas0">${liens([...profil(), ['par', 'gear', 'Réglages']])}</div></nav>`;
 const ouvreur = () => S.replie ? `<button class="sq0" data-a="replier" aria-label="Afficher le menu" title="Afficher le menu">${ic('pan')}</button>` : '';
-const barre = () => `<nav aria-label="Menu">${liens(onglets)}</nav>`;
+const barre = () => `<nav aria-label="Menu">${liens(onglets())}</nav>`;
 const aPan = () => pc() && S.v === 'chat' && conv()?.ms.length > 0 && (panneau ?? large());
 const pan = () => {
   const c = conv(), x = mod(), m = S.mem.filter(y => y.who === S.cur && (c.a === 'code' ? y.p === c.id : !y.p)), d = c.ms.filter(g => g.f);
@@ -149,6 +149,10 @@ const bulle = (c, g, i) => {
 };
 
 // ---------- Écrans ----------
+const pretes = x => !['google', 'microsoft'].includes(x.type) || !!cx.identifiant(x.type);
+const LOGOS = { gmail: 'gmail.svg', gagenda: 'gagenda.svg', outlook: 'outlook.svg', oagenda: 'outlook.svg', notion: 'notion.svg', clickup: 'clickup.svg', linear: 'linear.svg', fireflies: 'fireflies.webp', wix: 'wix.svg', paypal: 'paypal.svg', hf: 'hf.svg' };
+const marque = x => LOGOS[x.id] ? `<i class="pic lg" aria-hidden="true"><img src="img/apps/${LOGOS[x.id]}" alt=""></i>` : `<i class="pic" aria-hidden="true">${esc(x.n[0].toUpperCase())}</i>`;
+const services = z => z.map(x => `<button class="item" data-a="app:${x.id}">${marque(x)}<span><b>${esc(x.n)}</b><span class="soft">${esc(x.d)}</span></span>${fl}</button>`).join('');
 const V = {
   wel() {
     if (!S.step) return page(`<div class="wel">${bob('grand salut')}${logo3}<h1>L’IA open source, pour tous</h1></div>`, btn('next', 'Commencer'));
@@ -156,9 +160,10 @@ const V = {
       const x = mod_(S.fini || inst.id);
       return page(`${bob(S.fini ? 'grand salut' : 'grand think')}<h1 id="pt">${S.fini ? 'Votre IA est prête' : 'Installation'}</h1><div class="bar"><i id="pb" style="width:${S.fini ? 100 : inst.n}%"></i></div><p><b>${esc(x.n)}</b></p><p class="soft" id="pd">${S.fini ? 'Fonctionne sans Internet. Vos messages restent sur cet appareil.' : inst.txt || ''}</p>`, S.fini ? btn('entrer', 'Continuer') : btn('annuler', 'Annuler', 'alt'));
     }
-    const l = (mobile ? ['q08', 'q2'] : ['q08', 'q2', 'q4']).map(mod_);
+    if (S.step === 2) return page(`<h1>Relier vos applications</h1><p>L’IA pourra y chercher et y agir pour vous. Rien n’est envoyé ni modifié sans votre accord.</p>${services(cx.liste().filter(pretes))}`, btn('entrer', 'Continuer'));
+    const tout = [...new Set([recId(), ...mobile ? ['q08', 'q2', 'm3'] : ['q2', 'q4', 'm3'], ...S.tout ? CATALOGUE.map(x => x.id) : []])].map(mod_).sort((a, b) => (b.id === recId()) - (a.id === recId()) || a.mo - b.mo);
     S.choix ||= recId();
-    return page(`<h1>Choisir votre IA</h1><div class="choix">${l.map((x, i) => `<button data-a="choix:${x.id}" aria-pressed="${S.choix === x.id}"><span><b>${esc(x.n)}</b><em>${x.id === recId() ? 'Conseillée pour cet appareil' : x.mo < mod_(recId()).mo ? 'Plus rapide, moins précise' : 'Plus précise, plus lente'}</em></span><em>${go1(x.mo)}</em></button>`).join('')}</div><p>L’IA s’installe une seule fois, puis marche sans Internet. Préférez le Wi-Fi.</p>`, btn('dl:' + S.choix, 'Installer') + '<button class="lien" data-a="entrer">Plus tard</button>');
+    return page(`<h1>Choisir votre IA</h1><p>Elle s’installe une seule fois, puis marche sans Internet. Préférez le Wi-Fi.</p><div class="choix">${tout.map(x => `<button data-a="choix:${x.id}" aria-pressed="${S.choix === x.id}"><span><b>${esc(x.n)}</b><em>${esc(x.t)}${x.id === recId() ? ' · Conseillée ici' : x.ram > (navigator.deviceMemory || 8) && x.mo > mod_(recId()).mo ? ` · Demande ${x.ram} Go de mémoire` : ''}</em></span><em>${go1(x.mo)}</em></button>`).join('')}</div>${S.tout ? '' : btn('tout', `Voir les ${CATALOGUE.length} IA`, 'alt')}`, btn('dl:' + S.choix, 'Installer') + '<button class="lien" data-a="entrer">Plus tard</button>');
   },
   who: () => page(`<h1>Changer de profil</h1>${S.people.map(p => ligne('be:' + p.id, p.n)).join('')}`),
   home() {
@@ -172,12 +177,12 @@ const V = {
     return page(`<div class="acc">${bob('grand salut')}<h1>${d ? 'Ravi de vous revoir' : 'Bonjour'}${nom}</h1><p>${kid() ? 'Que veux-tu faire ?' : 'Que voulez-vous faire ?'}</p><div class="idees">${l.map(x => `<button data-a="${x[0]}">${coul(x[1])}<span><b>${esc(x[2])}</b><em>${esc(x[3])}</em></span></button>`).join('')}</div></div>`, say('ask'), Reco ? rond('parler', 'onde', 'Discuter à voix haute', 'fin') : rond('go:par', 'gear', 'Réglages', 'fin'));
   },
   cx() {
-    const l = cx.liste(), g = (t, z) => z.length ? `<h2>${t}</h2>${z.map(x => `<button class="item" data-a="app:${x.id}"><i class="pic" aria-hidden="true">${esc(x.n[0].toUpperCase())}</i><span><b>${esc(x.n)}</b><span class="soft">${esc(x.d)}</span></span>${fl}</button>`).join('')}` : '';
-    return page(`<h1>Applications</h1>${g('Reliées', l.filter(x => cx.relie(x.id)))}${g('À relier', l.filter(x => !cx.relie(x.id)))}`, btn('appurl', 'Ajouter une autre application'));
+    const l = cx.liste(), g = (t, z) => z.length ? `<h2>${t}</h2>${services(z)}` : '', libres = l.filter(x => !cx.relie(x.id));
+    return page(`<h1>Applications</h1>${g('Reliées', l.filter(x => cx.relie(x.id)))}${g('À relier', libres.filter(pretes))}${g('Mails et agendas, à activer', libres.filter(x => !pretes(x)))}`, btn('appurl', 'Ajouter une autre application'));
   },
   plus() {
     const t = (a, i, n) => `<button data-a="${a}"><b>${n}</b>${coul(i)}</button>`;
-    return page(`<h1>Plus</h1><div class="acts">${[...kid() ? ['les', 'write', 'tr', 'rec'] : ['write', 'doc', 'ach', 'tr', 'arn', 'rec', 'les', 'code']].map(a => t('new:' + a, a, A[a][0])).join('')}${kid() ? '' : t('go:cx', 'cx', 'Applications') + t('go:cmp', 'cmp', 'Comparer deux IA')}${t('go:mem', 'mem', 'Mémoire')}</div>`, '', rond('go:par', 'gear', 'Réglages', 'fin'));
+    return page(`<h1>Plus</h1><div class="acts">${[...kid() ? ['les', 'write', 'tr', 'rec'] : ['write', 'doc', 'ach', 'tr', 'arn', 'rec', 'les', 'code']].map(a => t('new:' + a, a, A[a][0])).join('')}${kid() ? '' : t('go:cmp', 'cmp', 'Comparer deux IA')}${t('go:mem', 'mem', 'Mémoire')}</div>`, '', rond('go:par', 'gear', 'Réglages', 'fin'));
   },
   mem() {
     const l = S.mem.filter(x => x.who === S.cur), g = (z, t) => z.length ? `<h2>${esc(t)}</h2>${z.map(x => ligne('mem:' + x.id, x.t)).join('')}` : '';
@@ -465,7 +470,8 @@ const transcrire = async son => {
 let lecture = false;
 const X = {
   next() { S.step = 1; draw(); }, choix(id) { S.choix = id; draw(1); }, annuler() { inst?.stop.abort(); },
-  entrer() { S.fini = 0; go('home'); },
+  tout() { S.tout = 1; draw(1); },
+  entrer() { S.fini = 0; if (S.v === 'wel' && S.step === 1) { S.step = 2; return draw(); } go('home'); },
   theme(v) { S.theme = v; draw(1); }, mf(v) { mf = v; draw(1); },
   big() { S.big = !S.big; draw(1); }, gpu() { S.gpu = !S.gpu; draw(1); }, memOn() { S.memOn = !S.memOn; draw(1); },
   shut, pan() { panneau = !aPan(); draw(1); }, new: start,
@@ -492,7 +498,7 @@ const X = {
     dlg(`<h1 id="dt" class="sr">Menu</h1><div class="def"><div class="gros">${liens([...onglets, ...profil()])}</div><h2>Discussions</h2><input class="rech" id="q" type="search" placeholder="Rechercher" aria-label="Rechercher une discussion" hidden><div class="thr">${fils()}</div></div><div class="base"><button class="nouv" data-a="go:home">${ic('pen')}Nouveau</button><div class="duo2"><button data-a="chercher" aria-label="Rechercher une discussion">${ic('loupe')}</button><button data-a="go:par" aria-label="Réglages">${ic('gear')}</button></div></div>`, 'tiroir');
   },
   chercher() { const i = D.querySelector('#q'); i.hidden = !i.hidden; if (!i.hidden) i.focus(); },
-  plusmenu() { dlg(`<h1 id="dt">Ajouter</h1>${mobile ? btn('photo', 'Prendre une photo') : ''}${btn('joindre', 'Choisir un fichier', mobile ? 'alt' : '')}${kid() || pc() || surWeb || ['ach', 'code'].includes(S.v === 'chat' && conv()?.a) ? '' : btn('web', 'Chercher sur Internet', 'alt')}${dispo().map(x => btn('avec:' + x.id, 'Utiliser ' + esc(x.n), 'alt')).join('')}${fermerBtn()}`); },
+  plusmenu() { dlg(`<h1 id="dt">Ajouter</h1>${mobile ? btn('photo', 'Prendre une photo') : ''}${btn('joindre', 'Choisir un fichier', mobile ? 'alt' : '')}${kid() || pc() || surWeb || ['ach', 'code'].includes(S.v === 'chat' && conv()?.a) ? '' : btn('web', 'Chercher sur Internet', 'alt')}${dispo().map(x => btn('avec:' + x.id, 'Utiliser ' + esc(x.n), 'alt')).join('')}${kid() ? '' : btn('go:cx', 'Relier une application', 'alt')}${fermerBtn()}`); },
   parler() { if (!busy && !besoin()) X.mic('ask', true); },
   // Abonnement
   async abo() {
@@ -530,12 +536,12 @@ const X = {
   sansapp() { appli = null; draw(1); }, avec(id) { shut(); appli = id; draw(1); $('#say')?.focus(); },
   app(id) {
     const x = cx.service(id), lit = mod()?.serveur ? `Ce que l’IA y lit est envoyé à ${mod().nuage ? 'OVHcloud' : 'votre serveur d’IA'}.` : 'Ce que l’IA y lit reste sur cet appareil.';
-    if (cx.relie(id)) return dlg(`<h1 id="dt">${esc(x.n)}</h1><p>${lit}</p>${btn('avec2:' + id, 'Utiliser')}${btn('delier:' + id, 'Déconnecter', 'alt')}${fermerBtn('Fermer')}`);
+    if (cx.relie(id)) return dlg(`${marque(x)}<h1 id="dt">${esc(x.n)}</h1><p>${lit}</p>${btn('avec2:' + id, 'Utiliser')}${btn('delier:' + id, 'Déconnecter', 'alt')}${fermerBtn('Fermer')}`);
     if (['google', 'microsoft'].includes(x.type) && !cx.identifiant(x.type)) return X.ident(id);
-    dlg(`<h1 id="dt">Relier ${esc(x.n)}</h1><p>Vous vous connectez sur la page de ${esc(x.n)}. ${lit} Rien n’est envoyé ni modifié sans votre accord.</p>${btn('relier:' + id, 'Continuer')}${fermerBtn()}`);
+    dlg(`${marque(x)}<h1 id="dt">Relier ${esc(x.n)}</h1><p>Vous vous connectez sur la page de ${esc(x.n)}. ${lit} Rien n’est envoyé ni modifié sans votre accord.</p>${btn('relier:' + id, 'Continuer')}${fermerBtn()}`);
   },
   avec2(id) { shut(); start('ask'); X.avec(id); },
-  ident(id, e = '') { const x = cx.service(id), g = x.type === 'google' ? 'Google' : 'Microsoft'; dlg(`<h1 id="dt">Relier ${esc(x.n)}</h1><p>${g} demande d’enregistrer Thanks Bob une seule fois. <a href="https://github.com/mcofirty/thanksbob/blob/main/CONNEXIONS.md" target="_blank" rel="noopener">Voir les étapes</a></p><label><b>Identifiant client ${g}</b><input type="text" id="cid" autocomplete="off"></label>${e ? `<p class="err">${e}</p>` : ''}${btn('identok:' + id, 'Continuer')}${fermerBtn()}`); },
+  ident(id, e = '') { const x = cx.service(id), g = x.type === 'google' ? 'Google' : 'Microsoft'; dlg(`${marque(x)}<h1 id="dt">Relier ${esc(x.n)}</h1><p>${g} demande d’enregistrer Thanks Bob une seule fois. <a href="https://github.com/mcofirty/thanksbob/blob/main/CONNEXIONS.md" target="_blank" rel="noopener">Voir les étapes</a></p><label><b>Identifiant client ${g}</b><input type="text" id="cid" autocomplete="off"></label>${e ? `<p class="err">${e}</p>` : ''}${btn('identok:' + id, 'Continuer')}${fermerBtn()}`); },
   identok(id) { const v = $('#cid').value.trim(), t = cx.service(id).type; if (!(t === 'google' ? /^[\w-]+\.apps\.googleusercontent\.com$/ : /^[0-9a-f-]{36}$/i).test(v)) return X.ident(id, 'Cet identifiant n’a pas la bonne forme.'); cx.donnerIdentifiant(t, v); X.relier(id); },
   async relier(id, sv = cx.service(id), cle) {
     if (busy || inst) { shut(); return toast(inst ? 'Attendez la fin de l’installation.' : 'Attendez la fin de la réponse.'); }

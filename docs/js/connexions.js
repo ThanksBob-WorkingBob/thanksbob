@@ -9,14 +9,11 @@ export const SERVICES = [
   { id: 'outlook', n: 'Outlook', d: 'Lire et envoyer des mails', type: 'microsoft', genre: 'mail', scope: `${MS}Mail.Read ${MS}Mail.Send offline_access` },
   { id: 'oagenda', n: 'Calendrier Outlook', d: 'Voir et ajouter des rendez-vous', type: 'microsoft', genre: 'agenda', scope: `${MS}Calendars.ReadWrite offline_access` },
   { id: 'notion', n: 'Notion', d: 'Pages et notes', url: 'https://mcp.notion.com/mcp' },
-  { id: 'canva', n: 'Canva', d: 'Affiches et présentations', url: 'https://mcp.canva.com/mcp' },
   { id: 'clickup', n: 'ClickUp', d: 'Tâches et projets', url: 'https://mcp.clickup.com/mcp' },
   { id: 'linear', n: 'Linear', d: 'Suivi de projets', url: 'https://mcp.linear.app/mcp' },
-  { id: 'granola', n: 'Granola', d: 'Notes de réunion', url: 'https://mcp.granola.ai/mcp' },
   { id: 'fireflies', n: 'Fireflies', d: 'Comptes rendus de réunion', url: 'https://api.fireflies.ai/mcp' },
   { id: 'wix', n: 'Wix', d: 'Votre site Internet', url: 'https://mcp.wix.com/mcp' },
   { id: 'paypal', n: 'PayPal', d: 'Factures et paiements', url: 'https://mcp.paypal.com/mcp' },
-  { id: 'intercom', n: 'Intercom', d: 'Messages de vos clients', url: 'https://mcp.intercom.com/mcp' },
   { id: 'hf', n: 'Hugging Face', d: 'Modèles et outils d’IA', url: 'https://huggingface.co/mcp' },
 ];
 export const APPAREIL = { id: 'appareil', n: 'Cet appareil', type: 'appareil' };
