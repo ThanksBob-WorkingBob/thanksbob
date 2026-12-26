@@ -1,0 +1,7 @@
+// Effet de loupe du verre (navigateurs Chromium ; ailleurs, simple flou).
+const $ = s => document.querySelector(s);
+const GL = '.ft .btn,nav,.pan,.top>*,.say,dialog,#toast', maps = {};
+export const lens = ()=>{if(!navigator.userAgentData)return;for(const e of document.querySelectorAll(GL)){const w=e.offsetWidth,h=e.offsetHeight;if(!w||!h)continue;const R=Math.min(parseFloat(getComputedStyle(e).borderRadius)||0,w/2,h/2),k=`l${w}-${h}-${Math.round(R)}`;
+if(!maps[k]){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),d=g.createImageData(w,h),B=Math.min(22,h/2);for(let y=0,o=0;y<h;y++)for(let x=0;x<w;x++,o+=4){const px=x+.5-w/2,py=y+.5-h/2,qx=Math.abs(px)-w/2+R,qy=Math.abs(py)-h/2+R,ax=Math.max(qx,0),ay=Math.max(qy,0),l=Math.hypot(ax,ay),dist=R-l-Math.min(Math.max(qx,qy),0);let nx=0,ny=0;if(l){nx=ax/l;ny=ay/l}else if(qx>qy)nx=1;else ny=1;const m=dist<B?(1-Math.max(dist,0)/B)**2*127:0;d.data[o]=128-Math.sign(px)*nx*m;d.data[o+1]=128-Math.sign(py)*ny*m;d.data[o+2]=128;d.data[o+3]=255}
+g.putImageData(d,0,0);maps[k]=1;$('#lens').insertAdjacentHTML('beforeend',`<filter id="${k}" filterUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}" color-interpolation-filters="sRGB"><feImage href="${c.toDataURL()}" x="0" y="0" width="${w}" height="${h}" result="m" preserveAspectRatio="none"/><feDisplacementMap in="SourceGraphic" in2="m" scale="56" xChannelSelector="R" yChannelSelector="G"/></filter>`)}
+e.style.backdropFilter=`blur(5px) url(#${k}) saturate(1.7)`}};
