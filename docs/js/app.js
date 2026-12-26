@@ -2,6 +2,7 @@ import { CATALOGUE, depuisLien } from './modeles.js';
 import * as moteur from './moteur.js';
 import { lire } from './fichiers.js';
 import * as cx from './connexions.js';
+import * as cpt from './compte.js';
 import { ic, coul, logo, logo3 } from './images.js';
 import { bob } from './bob.js';
 import { lens } from './verre.js';
@@ -41,7 +42,7 @@ const save = () => {
 };
 
 // ---------- Modèles ----------
-const tous = () => [...CATALOGUE, ...S.perso, ...(S.srv?.l || []).map(n => ({ id: 's-' + encodeURIComponent(n), n, e: 'Votre serveur', t: 'En ligne', serveur: S.srv }))];
+const tous = () => [...CATALOGUE, ...S.perso, ...(S.srv?.l || []).map(n => ({ id: 's-' + encodeURIComponent(n), n, e: 'Votre serveur', t: 'En ligne', serveur: S.srv })), ...cpt.modeles()];
 const mod_ = id => tous().find(x => x.id === id);
 let puce = false;                                 // vraie carte graphique utilisable
 const recId = () => mobile || (navigator.deviceMemory || 8) < 4 ? 'q08' : puce && (navigator.deviceMemory || 8) >= 8 ? 'q4' : 'q2';
@@ -121,14 +122,14 @@ const barre = () => `<nav aria-label="Menu">${liens(onglets)}</nav>`;
 const aPan = () => pc() && S.v === 'chat' && conv()?.ms.length > 0 && (panneau ?? large());
 const pan = () => {
   const c = conv(), x = mod(), m = S.mem.filter(y => y.who === S.cur && (c.a === 'code' ? y.p === c.id : !y.p)), d = c.ms.filter(g => g.f);
-  return `<aside class="pan" aria-label="Détails"><section><button data-a="go:mod">${ic('cube')}<span>${x ? esc(x.n) : 'Installer une IA'}</span>${ic('next')}</button><p>${ic(x?.serveur ? 'srv' : 'shield')}<span>${x?.serveur ? 'Envoyé à votre serveur' : 'Reste sur cet appareil'}</span></p></section>${c.vs?.length ? `<section><h2>Versions</h2>${c.vs.map((v, i) => `<button data-a="ver:${i}" ${i === c.vc ? 'aria-current="true"' : ''}>${ic('code')}<span>${i + 1}. ${esc(v.t)}</span>${i === c.vc ? ic('ok') : ''}</button>`).reverse().join('')}</section>` : ''}${d.length ? `<section><h2>Documents</h2>${d.map(g => `<p>${ic('doc')}<span>${esc(g.f)}</span></p>`).join('')}</section>` : ''}<section><h2>Mémoire</h2>${m.slice(-6).map(y => `<button data-a="mem:${y.id}">${ic('mem')}<span>${esc(y.t)}</span></button>`).join('')}<button data-a="mem:0:${c.a === 'code' ? c.id : ''}">${ic('plus')}<span>Ajouter</span></button></section></aside>`;
+  return `<aside class="pan" aria-label="Détails"><section><button data-a="go:mod">${ic('cube')}<span>${x ? esc(x.n) : 'Installer une IA'}</span>${ic('next')}</button><p>${ic(x?.serveur ? 'srv' : 'shield')}<span>${x?.serveur ? x.nuage ? 'Envoyé à OVHcloud' : 'Envoyé à votre serveur' : 'Reste sur cet appareil'}</span></p></section>${c.vs?.length ? `<section><h2>Versions</h2>${c.vs.map((v, i) => `<button data-a="ver:${i}" ${i === c.vc ? 'aria-current="true"' : ''}>${ic('code')}<span>${i + 1}. ${esc(v.t)}</span>${i === c.vc ? ic('ok') : ''}</button>`).reverse().join('')}</section>` : ''}${d.length ? `<section><h2>Documents</h2>${d.map(g => `<p>${ic('doc')}<span>${esc(g.f)}</span></p>`).join('')}</section>` : ''}<section><h2>Mémoire</h2>${m.slice(-6).map(y => `<button data-a="mem:${y.id}">${ic('mem')}<span>${esc(y.t)}</span></button>`).join('')}<button data-a="mem:0:${c.a === 'code' ? c.id : ''}">${ic('plus')}<span>Ajouter</span></button></section></aside>`;
 };
 const pourcent = () => inst ? inst.n + ' %' : '';
 const mlist = () => {
   const u = mod(), k = kid(), l = tous().filter(x => (!k || permis(x)) && (!mf || (mf === 'inst' ? have.has(x.id) || x.serveur : mf === 'img' ? x.vue : x.mo < 2000)) && (x.n + x.e + x.t).toLowerCase().includes(ms.toLowerCase()));
-  const r = y => `<button class="item" data-a="use:${y.id}" aria-pressed="${y === u}">${pic(y)}<span><b>${esc(y.n)}</b><span class="soft">${esc(y.e)}${y.serveur ? '' : ' · ' + esc(y.t)}${y.id === recId() ? ' · Conseillé' : ''}</span></span><span class="end" id="r-${y.id}">${y.id === u?.id ? ic('ok') : inst?.id === y.id ? pourcent() : have.has(y.id) ? 'Installé' : y.mo ? go1(y.mo) : ''}</span></button>`;
+  const r = y => `<button class="item" data-a="use:${y.id}" aria-pressed="${y === u}">${pic(y)}<span><b>${esc(y.n)}</b><span class="soft">${esc(y.e)}${y.serveur && !y.nuage ? '' : ' · ' + esc(y.t)}${y.id === recId() ? ' · Conseillé' : ''}</span></span><span class="end" id="r-${y.id}">${y.id === u?.id ? ic('ok') : inst?.id === y.id ? pourcent() : have.has(y.id) ? 'Installé' : y.mo ? go1(y.mo) : ''}</span></button>`;
   const g = (t, z) => z.length ? `<h2>${t}</h2>${z.map(r).join('')}` : '';
-  return g('Sur cet appareil', l.filter(x => !x.serveur)) + g('En ligne', l.filter(x => x.serveur)) || '<p>Aucun modèle trouvé.</p>';
+  return g('Sur cet appareil', l.filter(x => !x.serveur)) + g('En ligne', l.filter(x => x.serveur && !x.nuage)) + g('Grands modèles', l.filter(x => x.nuage)) + (cpt.pret() && !k && !cpt.etatCompte()?.actif && !ms ? `<h2>Grands modèles</h2>${ligne('offre', 'S’abonner', cpt.PRIX + ' par mois')}` : '') || '<p>Aucun modèle trouvé.</p>';
 };
 const apercu = (c, v) => `<iframe class="vue" sandbox="allow-scripts" title="Aperçu, version ${v + 1}" data-v="${v}"></iframe>`;
 const bulle = (c, g, i) => {
@@ -186,7 +187,7 @@ const V = {
     const col = (x, k) => { const r = cmp?.[k]; return `<section><button class="mo" data-a="pick:${k}" aria-label="Changer le modèle ${esc(x.n)}">${pic(x)}${esc(x.n)}${ic('swap')}</button>${r ? `<div class="ai" id="c-${k}">${md(r.t) || `<p class="soft">${r.fini ? 'Pas de réponse.' : 'En attente…'}</p>`}</div>${r.fini && !busy ? btn('garde:' + k, 'Continuer avec ce modèle', 'alt') : ''}` : ''}</section>`; };
     return page(`<h1>Comparer</h1>${cmp ? `<p class="cq">${esc(cmp.t)}</p>` : ''}<div class="vs">${col(a, 'ca')}${col(b, 'cb')}</div>${cmp ? '' : `<h2>Exemples</h2><div class="ex">${A.ask[5].map((e, j) => `<button data-a="cex:${j}">${e}</button>`).join('')}</div>`}`, say('cmp'));
   },
-  par: () => page(`<h1>Réglages</h1><h2>Thème</h2>${seg('theme', [['', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']], S.theme, 'Thème')}${tog('big', S.big, 'Texte plus grand')}<h2>Intelligence artificielle</h2>${tog('gpu', S.gpu, 'Accélérer avec la carte graphique', 'À couper si les réponses sont illisibles')}${ligne('srv', 'Serveur d’IA', S.srv ? S.srv.l.length + ' modèles disponibles' : 'Pour les grands modèles')}<h2>Profils</h2>${S.people.map(p => ligne('pers:' + p.id, p.n, { parent: 'Principal', adulte: 'Adulte', enfant: 'Enfant' }[p.r])).join('')}${ligne('add:adulte', 'Ajouter un adulte', '', `<span class="end">${ic('plus')}</span>`)}${ligne('add:enfant', 'Ajouter un enfant', '', `<span class="end">${ic('plus')}</span>`)}<h2>Application</h2>${invite ? ligne('ajouter', 'Installer Thanks Bob sur cet appareil') : ''}${ligne('reset', 'Effacer mes données')}`),
+  par: () => page(`<h1>Réglages</h1><h2>Thème</h2>${seg('theme', [['', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']], S.theme, 'Thème')}${tog('big', S.big, 'Texte plus grand')}<h2>Intelligence artificielle</h2>${tog('gpu', S.gpu, 'Accélérer avec la carte graphique', 'À couper si les réponses sont illisibles')}${ligne('srv', 'Serveur d’IA', S.srv ? S.srv.l.length + ' modèles disponibles' : 'Ollama ou un hébergeur')}${cpt.pret() && !kid() ? ligne('abo', 'Mon abonnement', cpt.etatCompte()?.actif ? cpt.etatCompte().part + ' % utilisés ce mois-ci' : 'Pour les grands modèles') : ''}<h2>Profils</h2>${S.people.map(p => ligne('pers:' + p.id, p.n, { parent: 'Principal', adulte: 'Adulte', enfant: 'Enfant' }[p.r])).join('')}${ligne('add:adulte', 'Ajouter un adulte', '', `<span class="end">${ic('plus')}</span>`)}${ligne('add:enfant', 'Ajouter un enfant', '', `<span class="end">${ic('plus')}</span>`)}<h2>Application</h2>${invite ? ligne('ajouter', 'Installer Thanks Bob sur cet appareil') : ''}${ligne('reset', 'Effacer mes données')}`),
   pers() {
     const p = S.people.find(p => p.id === S.ed);
     if (!p) return V.who();
@@ -278,6 +279,9 @@ const messages = (c, reserve = 0) => {
   return { max, liste: [{ role: 'system', content: s }, ...h] };
 };
 const erreur = e => e.name === 'WllamaAbortError' || e.name === 'AbortError' ? '' :
+  e.message === 'compte' ? 'Reconnectez-vous dans Réglages, Mon abonnement.' :
+  /HTTP 402/.test(e.message) ? 'Votre abonnement est entièrement utilisé pour ce mois. Les IA installées restent gratuites.' :
+  /HTTP 403/.test(e.message) && mod()?.nuage ? 'Votre abonnement est arrêté. Voyez Réglages, Mon abonnement.' :
   /HTTP 401|HTTP 403/.test(e.message) ? 'Le serveur a refusé la clé. Vérifiez-la dans Réglages.' :
   /HTTP|fetch/i.test(e.message) ? 'Le serveur ne répond pas. Vérifiez votre connexion, ou choisissez une IA installée.' :
   /memory|alloc|oom|lost|buffer/i.test(e.message) ? 'Cette IA est trop grande pour cet appareil. Choisissez-en une plus légère dans Modèles.' :
@@ -445,7 +449,7 @@ const X = {
     if (v === 'home') nettoyer();
     go(v);
   },
-  be(i) { const p = S.people.find(p => p.id == i), f = () => { S.cur = p.id; cx.profil(p.id); appli = null; q = ''; $('#toast').hidden = true; go('home'); }; if (busy) return toast('Attendez la fin de la réponse.'); kid() && p.r !== 'enfant' ? code(f) : f(); },
+  be(i) { const p = S.people.find(p => p.id == i), f = () => { S.cur = p.id; cx.profil(p.id); cpt.profil(p.id); appli = null; q = ''; $('#toast').hidden = true; go('home'); }; if (busy) return toast('Attendez la fin de la réponse.'); kid() && p.r !== 'enfant' ? code(f) : f(); },
   open(i) { shut(); S.conv = +i; go('chat'); },
   del(i) { if (busy == i) return; const o = S.chats; S.chats = o.filter(c => c.id != i); go('home'); toast('Conversation supprimée', () => { S.chats = o; draw(1); }); },
   ex(i) { post(A[conv().a][5][i]); },
@@ -462,12 +466,39 @@ const X = {
   chercher() { const i = D.querySelector('#q'); i.hidden = !i.hidden; if (!i.hidden) i.focus(); },
   plusmenu() { dlg(`<h1 id="dt">Ajouter</h1>${mobile ? btn('photo', 'Prendre une photo') : ''}${btn('joindre', 'Choisir un fichier', mobile ? 'alt' : '')}${dispo().map(x => btn('avec:' + x.id, 'Utiliser ' + esc(x.n), 'alt')).join('')}${fermerBtn()}`); },
   parler() { if (!busy && !besoin()) X.mic('ask', true); },
+  // Abonnement
+  async abo() {
+    if (!cpt.connecte()) return X.offre();
+    const e = await cpt.actualiser().catch(() => cpt.etatCompte());
+    if (!e) return X.offre();
+    draw(1);
+    const j = e.fin && new Date(e.fin).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+    dlg(`<h1 id="dt">Mon abonnement</h1><p>${esc(e.email)}</p>${e.actif ? `<div class="jauge" role="img" aria-label="${e.part} % utilisés"><i style="width:${e.part}%"></i></div><p>${e.part} % utilisés ce mois-ci. ${e.arret ? 'S’arrête' : 'Se renouvelle'} le ${j}.</p>${btn('payer:gerer', 'Gérer ou arrêter')}` : btn(e.abonne ? 'payer:gerer' : 'payer:abonner', e.abonne ? 'Régler mon paiement' : 'S’abonner')}${btn('sortir', 'Se déconnecter', 'alt')}${btn('effcompte', 'Supprimer mon compte', 'alt')}${fermerBtn('Fermer')}`);
+  },
+  offre() { if (cpt.connecte() && cpt.etatCompte()) return X.abo(); dlg(`<h1 id="dt">Grands modèles</h1><p>${cpt.PRIX} par mois, sans engagement. Vos messages sont traités par OVHcloud et ne sont pas gardés par Thanks Bob.</p><p>Les IA installées restent gratuites.</p>${btn('compte', 'Continuer')}${fermerBtn()}`); },
+  compte(e = '', v = '') { dlg(`<h1 id="dt">Votre adresse mail</h1><p>Vous recevrez un code pour vous connecter.</p><label><b>Adresse mail</b><input type="email" id="cm" autocomplete="email" value="${esc(v)}"></label>${typeof e === 'string' && e ? `<p class="err">${e}</p>` : ''}${btn('codemail', 'Recevoir le code')}${fermerBtn()}`); $('#cm').focus(); },
+  async codemail() {
+    const m = $('#cm').value.trim();
+    if (!/^\S+@\S+\.\S+$/.test(m)) return X.compte('Vérifiez l’adresse.', m);
+    $('#dlg .btn').textContent = 'Envoi…';
+    try { await cpt.demander(m); X.codeform(m); } catch (e) { console.error(e); X.compte(/429/.test(e.message) ? 'Attendez une minute avant de redemander un code.' : 'Le code n’a pas pu être envoyé. Réessayez.', m); }
+  },
+  codeform(m, e = '') { dlg(`<h1 id="dt">Code reçu par mail</h1><p>Envoyé à ${esc(m)}.</p><label><b>Code</b><input type="text" inputmode="numeric" autocomplete="one-time-code" id="cc" data-m="${esc(m)}"></label>${e ? `<p class="err">${e}</p>` : ''}${btn('codeok', 'Se connecter')}${fermerBtn()}`); $('#cc').focus(); },
+  async codeok() {
+    const f = $('#cc'), m = f.dataset.m, c = f.value.replace(/\s/g, '');
+    $('#dlg .btn').textContent = 'Connexion…';
+    try { await cpt.verifier(m, c); X.abo(); } catch (e) { console.error(e); X.codeform(m, 'Ce code n’est pas bon ou a expiré.'); }
+  },
+  async payer(a) { $('#dlg .btn').textContent = 'Ouverture…'; try { await cpt[a === 'gerer' ? 'gerer' : 'abonner'](); } catch (e) { console.error(e); shut(); toast(erreur(e)); } },
+  async sortir() { shut(); await cpt.sortir(); draw(1); toast('Vous êtes déconnecté'); },
+  effcompte() { dlg(`<h1 id="dt">Supprimer votre compte ?</h1><p>L’abonnement s’arrête tout de suite. Vos discussions restent sur cet appareil.</p>${btn('effok', 'Supprimer')}${fermerBtn()}`); },
+  async effok() { $('#dlg .btn').textContent = 'Suppression…'; try { await cpt.supprimer(); shut(); draw(1); toast('Compte supprimé'); } catch (e) { console.error(e); shut(); toast('Le compte n’a pas pu être supprimé. Réessayez.'); } },
   // Applications
   accorder() { const f = accord; accord = null; shut(); f?.(true); },
   quandmeme() { shut(); sansCx = true; post(brouillon); },
   sansapp() { appli = null; draw(1); }, avec(id) { shut(); appli = id; draw(1); $('#say')?.focus(); },
   app(id) {
-    const x = cx.service(id), lit = mod()?.serveur ? 'Ce que l’IA y lit est envoyé à votre serveur d’IA.' : 'Ce que l’IA y lit reste sur cet appareil.';
+    const x = cx.service(id), lit = mod()?.serveur ? `Ce que l’IA y lit est envoyé à ${mod().nuage ? 'OVHcloud' : 'votre serveur d’IA'}.` : 'Ce que l’IA y lit reste sur cet appareil.';
     if (cx.relie(id)) return dlg(`<h1 id="dt">${esc(x.n)}</h1><p>${lit}</p>${btn('avec2:' + id, 'Utiliser')}${btn('delier:' + id, 'Déconnecter', 'alt')}${fermerBtn('Fermer')}`);
     if (['google', 'microsoft'].includes(x.type) && !cx.identifiant(x.type)) return X.ident(id);
     dlg(`<h1 id="dt">Relier ${esc(x.n)}</h1><p>Vous vous connectez sur la page de ${esc(x.n)}. ${lit} Rien n’est envoyé ni modifié sans votre accord.</p>${btn('relier:' + id, 'Continuer')}${fermerBtn()}`);
@@ -526,7 +557,7 @@ const X = {
   // Modèles
   use(id) {
     const x = mod_(id), h = have.has(id), u = mod()?.id === id;
-    dlg(`<h1 id="dt">${esc(x.n)}</h1><dl><dt>Éditeur</dt><dd>${esc(x.e)}</dd>${x.serveur || x.perso ? '' : '<dt>Licence</dt><dd>Apache 2.0</dd>'}${x.mo ? `<dt>Taille</dt><dd>${go1(x.mo)}</dd><dt>Mémoire conseillée</dt><dd>${x.ram} Go</dd>` : ''}<dt>Lit</dt><dd>${x.vue ? 'Texte et photos' : 'Texte'}</dd></dl>${x.serveur ? '<p>Vos messages sont envoyés à ce serveur.</p>' : ''}${u ? '' : x.serveur || h ? btn('yes:' + id, 'Utiliser') : inst ? `<p>Installation en cours : ${pourcent()}</p>${inst.id === id ? btn('arret', 'Annuler l’installation', 'alt') : ''}` : kid() ? '' : btn('dl:' + id, 'Installer')}${h && !kid() ? btn('unin:' + id, 'Désinstaller', 'alt') : ''}${x.perso && !h && !inst ? btn('oublier:' + id, 'Retirer de la liste', 'alt') : ''}${btn('shut', 'Fermer', 'alt')}`);
+    dlg(`<h1 id="dt">${esc(x.n)}</h1><dl><dt>Éditeur</dt><dd>${esc(x.e)}</dd>${x.serveur || x.perso ? '' : '<dt>Licence</dt><dd>Apache 2.0</dd>'}${x.mo ? `<dt>Taille</dt><dd>${go1(x.mo)}</dd><dt>Mémoire conseillée</dt><dd>${x.ram} Go</dd>` : ''}<dt>Lit</dt><dd>${x.vue ? 'Texte et photos' : 'Texte'}</dd></dl>${x.serveur ? `<p>Vos messages sont envoyés à ${x.nuage ? 'OVHcloud' : 'ce serveur'}. Thanks Bob ne les garde pas.</p>` : ''}${u ? '' : x.serveur || h ? btn('yes:' + id, 'Utiliser') : inst ? `<p>Installation en cours : ${pourcent()}</p>${inst.id === id ? btn('arret', 'Annuler l’installation', 'alt') : ''}` : kid() ? '' : btn('dl:' + id, 'Installer')}${h && !kid() ? btn('unin:' + id, 'Désinstaller', 'alt') : ''}${x.perso && !h && !inst ? btn('oublier:' + id, 'Retirer de la liste', 'alt') : ''}${btn('shut', 'Fermer', 'alt')}`);
   },
   yes(id) { shut(); me().model = id; if (retour && conv()) { retour = false; go('chat'); } else draw(1); },
   dl(id) { shut(); const x = mod_(id), p = me(), ac = S.v === 'wel'; installer(x, x.url, x.mo || 0, () => { have.add(id); p.model = id; if (p.r === 'enfant') p.allow.push(id); if (ac && S.v === 'wel') S.fini = id; else toast(x.n + ' est prêt'); }); },
@@ -571,9 +602,9 @@ const X = {
   },
   add(r) { const f = () => { const id = Math.max(...S.people.map(p => p.id)) + 1; S.people.push({ id, n: r === 'enfant' ? 'Enfant' : 'Adulte', r, ...r === 'enfant' ? { allow: prets().filter(x => !x.serveur).map(x => x.id) } : {} }); X.pers(id); $('#pname').select(); }; r === 'enfant' && !S.code ? code(f, true) : f(); },
   allow(p, id) { const u = S.people.find(q => q.id == p); u.allow = u.allow.includes(id) ? u.allow.filter(y => y !== id) : [...u.allow, id]; draw(1); },
-  rm(i) { const o = S.people; S.people = o.filter(p => p.id != i); if (S.cur == i) { S.cur = 1; cx.profil(1); } cx.oublierProfil(i); go('par'); toast('Profil supprimé', () => { S.people = o; draw(1); }); },
+  rm(i) { const o = S.people; S.people = o.filter(p => p.id != i); if (S.cur == i) { S.cur = 1; cx.profil(1); cpt.profil(1); } cx.oublierProfil(i); cpt.oublierProfil(i); go('par'); toast('Profil supprimé', () => { S.people = o; draw(1); }); },
   reset() { dlg(`<h1 id="dt">Effacer mes données ?</h1><p>Les discussions, les souvenirs, les profils et les accès aux applications seront perdus. Les IA installées restent.</p>${btn('resetok', 'Tout effacer')}${fermerBtn()}`); },
-  resetok() { stop?.abort(); shut(); cx.toutOublier(); cx.profil(1); S = neuf(); if (have.size) S.v = 'home'; draw(); },
+  resetok() { stop?.abort(); shut(); cx.toutOublier(); cx.profil(1); cpt.toutOublier(); cpt.profil(1); S = neuf(); if (have.size) S.v = 'home'; draw(); },
   async ajouter() { invite?.prompt(); invite = null; draw(1); },
 };
 
@@ -586,7 +617,7 @@ document.addEventListener('input', e => {
   if (t.dataset.n) { S.people.find(p => p.id == t.dataset.n).n = t.value.trim() || 'Sans nom'; save(); }
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Enter' && ['mt', 'lien', 'sk', 'su', 'au', 'ak', 'cid'].includes(e.target.id)) { e.preventDefault(); D.querySelector('.btn').click(); }
+  if (e.key === 'Enter' && ['mt', 'lien', 'sk', 'su', 'au', 'ak', 'cid', 'cm', 'cc'].includes(e.target.id)) { e.preventDefault(); D.querySelector('.btn').click(); }
   else if (e.target.id === 'say' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); X.send(); }
   else if (D.open && $('.pin') && /^\d$/.test(e.key)) X.k(e.key);
 });
@@ -605,11 +636,22 @@ for (const c of S.chats) if (c.ms.at(-1)?.t === '' && !c.ms.at(-1).me) c.ms.pop(
 if (['par', 'pers', 'cmp'].includes(S.v)) S.v = 'home';
 try { const a = await navigator.gpu?.requestAdapter(); puce = !!a && !(a.info?.isFallbackAdapter ?? a.isFallbackAdapter); } catch {}
 cx.profil(S.cur);
+cpt.profil(S.cur);
+const paye = new URLSearchParams(location.search).get('abonnement') === 'ok';
+if (paye) history.replaceState(null, '', location.pathname);
 const revenu = await cx.terminer();
 await verifier();
 if (revenu) { S.v = 'cx'; touche = true; }
 draw();
 if (revenu) toast(revenu.erreur || revenu.nom + ' est relié');
+if (cpt.connecte()) (async () => {
+  const avant = cpt.etatCompte()?.actif;
+  // Juste après le paiement, Stripe met quelques secondes à prévenir le serveur.
+  for (let i = 0; i < (paye ? 12 : 1); i++) { if ((await cpt.actualiser().catch(() => 0))?.actif) break; if (paye) await new Promise(r => setTimeout(r, 2000)); }
+  if (cpt.etatCompte()?.actif === avant) return;
+  if (paye && cpt.etatCompte()?.actif) { me().model = cpt.modeles()[0].id; toast('Abonnement activé'); }
+  if (!busy && !D.open) draw(1);
+})();
 // Sans Internet et calcul sur plusieurs cœurs : la page se recharge une fois, avant le premier clic ou au retour à l'accueil.
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {
   aIsoler = !crossOriginIsolated && !sessionStorage.getItem('isole');

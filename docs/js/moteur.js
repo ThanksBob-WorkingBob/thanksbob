@@ -95,10 +95,12 @@ async function serveur({ modele, messages, image, max, temperature, signal, etat
     const url = await new Promise((ok, non) => { const l = new FileReader(); l.onload = () => ok(l.result); l.onerror = non; l.readAsDataURL(image); });
     messages = [...messages.slice(0, -1), { role: 'user', content: [{ type: 'text', text: messages.at(-1).content }, { type: 'image_url', image_url: { url } }] }];
   }
-  const r = await fetch(base(modele.serveur.url) + '/chat/completions', {
-    method: 'POST', signal, headers: { 'Content-Type': 'application/json', ...entetes(modele.serveur.cle) },
-    body: JSON.stringify({ model: modele.n, messages, stream: true, max_tokens: max, temperature, ...enOutils(outils) }),
+  const { jeton } = modele.serveur, envoyer = cle => fetch(base(modele.serveur.url) + '/chat/completions', {
+    method: 'POST', signal, headers: { 'Content-Type': 'application/json', ...entetes(cle) },
+    body: JSON.stringify({ model: modele.api || modele.n, messages, stream: true, max_tokens: max, temperature, ...enOutils(outils) }),
   });
+  let r = await envoyer(jeton ? await jeton() : modele.serveur.cle);
+  if (r.status === 401 && jeton) r = await envoyer(await jeton(true));
   if (!r.ok) throw new Error('HTTP ' + r.status);
   const lecteur = r.body.pipeThrough(new TextDecoderStream()).getReader();
   let t = '', reste = '';

@@ -1,0 +1,7 @@
+# Chaque fonction vérifie elle-même qui l'appelle (session, ou signature Stripe).
+[functions.ia]
+verify_jwt = false
+[functions.abonnement]
+verify_jwt = false
+[functions.stripe]
+verify_jwt = false

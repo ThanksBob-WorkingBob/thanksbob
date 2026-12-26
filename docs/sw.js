@@ -1,7 +1,7 @@
 // Fait marcher l'application sans Internet, et autorise le calcul sur plusieurs cœurs.
-const V = 'thanksbob-11';
+const V = 'thanksbob-12';
 const M = 'thanksbob-moteur-1'; // gros fichiers, gardés d'une version à l'autre
-const COQUILLE = ['./', 'style.css', 'js/app.js', 'js/moteur.js', 'js/modeles.js', 'js/config.js', 'js/connexions.js', 'js/fichiers.js', 'js/images.js', 'js/verre.js', 'js/bob.js', 'img/bob.webp', 'polices/latin.woff2', 'polices/latin-ext.woff2', 'img/logo-blanc.webp', 'favicon.ico', 'manifest.webmanifest'];
+const COQUILLE = ['./', 'style.css', 'js/app.js', 'js/moteur.js', 'js/modeles.js', 'js/config.js', 'js/compte.js', 'js/connexions.js', 'js/fichiers.js', 'js/images.js', 'js/verre.js', 'js/bob.js', 'img/bob.webp', 'polices/latin.woff2', 'polices/latin-ext.woff2', 'img/logo-blanc.webp', 'favicon.ico', 'manifest.webmanifest'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(V).then(c => c.addAll(COQUILLE))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k.startsWith('thanksbob-') && k !== V && k !== M).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 const isoler = r => {
