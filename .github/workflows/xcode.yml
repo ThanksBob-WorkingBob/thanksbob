@@ -1,0 +1,31 @@
+name: Xcode
+permissions:
+  contents: read
+on:
+  push:
+    paths: ['apple/**', '.github/workflows/xcode.yml']
+  workflow_dispatch:
+jobs:
+  construire:
+    runs-on: macos-26
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apple
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compiler pour Mac
+        run: xcodebuild -project ThanksBob.xcodeproj -scheme ThanksBob -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO build
+      - name: Compiler pour iPhone et photographier l'écran
+        run: |
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print(next(a['udid'] for r,l in json.load(sys.stdin)['devices'].items() if 'iOS' in r for a in l if 'iPhone' in a['name']))")
+          xcodebuild -project ThanksBob.xcodeproj -scheme ThanksBob -destination "id=$ID" -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/ThanksBob.app
+          xcrun simctl launch "$ID" app.thanksbob.ThanksBob
+          sleep 8
+          xcrun simctl io "$ID" screenshot iphone.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: captures
+          path: apple/iphone.png
