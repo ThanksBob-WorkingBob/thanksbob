@@ -117,6 +117,7 @@ export const delier = id => { sessions.delete(qui + id); cache.delete(qui + id);
 
 const renouvellements = {};
 async function cle(s, force) {
+  if (s.libre) return '';
   const a = acces()[s.id];
   if (!a) throw new Error('reconnecter');
   if (!force && (!a.fin || a.fin > Date.now())) return a.cle;
@@ -156,7 +157,7 @@ const reponseMcp = async r => {
   }
   return r.json();
 };
-async function mcp(s, method, params, signal, essai = 0) {
+export async function mcp(s, method, params, signal, essai = 0) {
   const k = qui + s.id, jeton = await cle(s, essai === 1);
   let ss = sessions.get(k);
   if (!ss) {
