@@ -63,6 +63,17 @@ export async function avec(id) {
 export async function revenir() {
   let g; try { g = JSON.parse(localStorage.getItem(ALLER)); } catch {}
   const p = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1)), o = k => p.get(k) || h.get(k);
+  // Lien reçu par mail : Supabase renvoie ici avec la session, ou avec une erreur si le lien a expiré.
+  if (!o('state') && h.get('access_token') && h.get('refresh_token')) {
+    history.replaceState(null, '', location.pathname);
+    try {
+      const r = await fetch(URL_ + '/auth/v1/user', { headers: { apikey: CLE, Authorization: 'Bearer ' + h.get('access_token') } });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      range({ access_token: h.get('access_token'), refresh_token: h.get('refresh_token'), expires_in: +h.get('expires_in') || 3600, user: await r.json() }, qui);
+      return { ok: 1, p: qui, neuf: h.get('type') === 'signup' };
+    } catch (e) { console.error(e); return { erreur: 1 }; }
+  }
+  if (!o('state') && !g && h.get('error_code')) { history.replaceState(null, '', location.pathname); return { erreur: 1, expire: /expired/.test(h.get('error_code')) }; }
   // Un retour avec « state » appartient à une application reliée, pas au compte.
   if (!g || o('state') || !(o('code') || o('error'))) return null;
   localStorage.removeItem(ALLER); history.replaceState(null, '', location.pathname);
@@ -71,7 +82,7 @@ export async function revenir() {
   catch (e) { console.error(e); return { erreur: 1 }; }
 }
 /** Envoie un code par mail. */
-export const demander = (email, creer) => auth('otp', { email, create_user: !!creer });
+export const demander = (email, creer) => auth('otp?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { email, create_user: !!creer });
 export async function verifier(email, token) { range(await auth('verify', { type: 'email', email, token }), qui); await actualiser(); }
 const enCours = {};
 export async function jeton(force) {

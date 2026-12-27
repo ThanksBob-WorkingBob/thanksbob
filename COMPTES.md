@@ -18,13 +18,13 @@ Un projet gratuit se met en pause après une semaine sans visite. Pour un vrai l
 
 ## 2. La connexion par mail
 
-L'application demande un code à 6 chiffres, pas un lien.
+Le mail contient un code à 6 chiffres et un bouton : les deux marchent.
 
-1. « Authentication », « Emails » : dans les modèles « Magic Link » et « Confirm signup », remplacez le texte par :
-
-       Votre code Thanks Bob : {{ .Token }}
-
-2. Reliez votre propre service d'envoi (« SMTP Settings ») : Brevo ou Resend ont une offre gratuite. Sans lui, Supabase n'écrit qu'à vous et à très peu de personnes par heure.
+1. « Authentication », « Emails » : ouvrez le modèle **Magic Link**.
+   - « Subject » : `Votre code Thanks Bob`
+   - « Body » : remplacez tout par le contenu de [`supabase/mails/connexion.html`](supabase/mails/connexion.html).
+2. Faites la même chose dans le modèle **Confirm signup**.
+3. Pour que tout le monde reçoive ce mail, reliez votre propre service d'envoi (« SMTP Settings ») : Brevo ou Resend ont une offre gratuite. Vous y choisissez aussi le nom et l'adresse de l'expéditeur. Sans lui, Supabase n'écrit qu'aux membres du projet, et très peu par heure.
 
 ## 3. Installer la suppression de compte
 

@@ -173,7 +173,7 @@ let cn = { nv: '', m: '', e: '', code: false };
 const V = {
   cnx() {
     const f = cpt.fournisseurs(), err = cn.e ? `<p class="err">${cn.e}</p>` : '';
-    if (cn.code) return page(`<div class="cnx">${bob('think')}<h1>Code reçu par mail</h1><p>Envoyé à ${esc(cn.m)}.</p><label><b>Code</b><input type="text" inputmode="numeric" autocomplete="one-time-code" id="cc"></label>${err}${btn('cnxcode', cn.nv ? 'Créer mon compte' : 'Se connecter')}<button class="lien" data-a="cnxretour">Changer d’adresse</button></div>`);
+    if (cn.code) return page(`<div class="cnx">${bob('think')}<h1>Code reçu par mail</h1><p>Envoyé à ${esc(cn.m)}. Entrez le code, ou ouvrez le lien du mail.</p><label><b>Code</b><input type="text" inputmode="numeric" autocomplete="one-time-code" id="cc"></label>${err}${btn('cnxcode', cn.nv ? 'Créer mon compte' : 'Se connecter')}<button class="lien" data-a="cnxretour">Changer d’adresse</button></div>`);
     return page(`<div class="cnx">${bob('salut')}<h1>${cn.nv ? 'Créer un compte' : 'Se connecter'}</h1>${f.map(x => `<button class="btn alt four" data-a="par:${x.id}"><img src="img/apps/${x.id === 'azure' ? 'microsoft' : x.id}.svg" alt="">Continuer avec ${x.n}</button>`).join('')}<p>${f.length ? 'Ou recevez un code par mail.' : 'Vous recevrez un code par mail.'}</p><label><b>Adresse mail</b><input type="email" id="cm" autocomplete="email" value="${esc(cn.m)}"></label>${err}${btn('cnxmail', 'Recevoir le code')}${btn('cnxmode', cn.nv ? 'J’ai déjà un compte' : 'Créer un compte', 'alt')}${cpt.oblige ? '' : '<button class="lien" data-a="cnxtard">Plus tard</button>'}</div>`);
   },
   wel() {
@@ -812,7 +812,7 @@ await verifier();
 if (revenu) { S.v = 'cx'; touche = true; }
 draw();
 if (debordee) toast('Cette IA est trop lourde pour cet appareil. Choisissez-en une plus légère.');
-if (entre) { ensuite = sessionStorage.getItem('thanksbob-suite') || ''; sessionStorage.removeItem('thanksbob-suite'); if (entre.ok) { await cpt.actualiser().catch(() => {}); if (ensuite !== 'abo' && S.v !== 'cnx') { S.v = 'rg'; S.rg = 'compte'; } connecteOk(); } else toast('La connexion n’a pas abouti. Recommencez.'); }
+if (entre) { ensuite = sessionStorage.getItem('thanksbob-suite') || ''; sessionStorage.removeItem('thanksbob-suite'); if (entre.ok) { await cpt.actualiser().catch(() => {}); if (ensuite !== 'abo' && S.v !== 'cnx') { S.v = 'rg'; S.rg = 'compte'; } connecteOk(entre.neuf); } else toast(entre.expire ? 'Ce lien a expiré. Demandez un nouveau code.' : 'La connexion n’a pas abouti. Recommencez.'); }
 if (revenu) toast(revenu.erreur || revenu.nom + (revenu.n > 1 ? ' sont reliés' : ' est relié'));
 if (cpt.connecte()) (async () => {
   const avant = cpt.etatCompte()?.actif;
