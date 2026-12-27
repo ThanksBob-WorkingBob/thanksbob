@@ -10,10 +10,10 @@ const svg = (c, v = '0 0 256 256') => `<svg xmlns="http://www.w3.org/2000/svg" v
 const app = svg(`<path fill="${BLEU}" d="${forme}"/>` + visage()), petit = svg(`<path fill="${BLEU}" d="${forme}"/>` + zoom(1.12, visage('#fff', ''))); // sous 32 points, sans les joues
 const plein = k => svg(`<path fill="${BLEU}" d="M0 0H256V256H0Z"/>` + zoom(k, visage()));
 const mac = svg(app.replace('<svg ', '<svg x="25" y="25" width="206" height="206" ')), macPetit = svg(petit.replace('<svg ', '<svg x="25" y="25" width="206" height="206" '));
-// Le nom : tracés gardés de l'ancien logo, sur prune. La pièce bleue n'y est pas, le visage est posé seul.
+// Le nom : tracés gardés de l'ancien logo, sur prune. La pièce bleue n'y est pas, le visage est posé seul, sans les joues.
 const im = fs.readFileSync(R + 'docs/js/images.js', 'utf8'), mots = /(<path fill="#F0C6E8".*?)<\/svg>/.exec(im)[1];
-const nom = (t, b, c, j) => `<svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="-10 0 6237 885" role="img" aria-label="Thanks Bob"><g transform="translate(-50 -56) scale(3.75)">${visage(c, j)}</g>${mots.replace('#F0C6E8', t).replace(/#FFFFFF/g, b)}</svg>`;
-const surPrune = nom('#F0C6E8', '#FFFFFF', '#FFFFFF', '#B873AC'), surBlanc = nom('#5f4a5b', '#2c0c26', BLEU, '#A9B6FF');
+const nom = (t, b, c) => `<svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="-10 0 6237 885" role="img" aria-label="Thanks Bob"><g transform="translate(-262 -230) scale(5.1)">${visage(c, '')}</g>${mots.replace('#F0C6E8', t).replace(/#FFFFFF/g, b)}</svg>`;
+const surPrune = nom('#F0C6E8', '#FFFFFF', '#FFFFFF'), surBlanc = nom('#5f4a5b', '#2c0c26', BLEU);
 fs.writeFileSync(R + 'docs/js/images.js', im.replace(/export const logo = '.*?';/, () => `export const logo = '${surPrune}';`).replace(/\nexport const logo3 = '.*?';/, ''));
 const site = surPrune.replace(' class="logo"', ''); fs.writeFileSync(R + 'docs/site/img/logo.svg', site);
 fs.mkdirSync(R + 'logo/bob', { recursive: true });
