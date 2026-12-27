@@ -81,7 +81,7 @@ struct PremiereIA: View {
 
     var body: some View {
         VStack(spacing: 18) {
-            Symbole()
+            Image(.bob).resizable().scaledToFit().frame(height: 130).accessibilityHidden(true)
             Text("Installez votre IA").font(.title.bold())
             Text("\(modele.nom), de \(modele.editeur), est conseillée pour cet appareil. Elle prend \(modele.taille) et marche ensuite sans Internet.")
                 .multilineTextAlignment(.center)
@@ -111,7 +111,8 @@ struct Bienvenue: View {
     var body: some View {
         VStack(spacing: 24) {
             Spacer()
-            Image(.logo).resizable().scaledToFit().frame(maxWidth: 320).accessibilityLabel("Thanks Bob")
+            Image(.bob).resizable().scaledToFit().frame(maxWidth: 260, maxHeight: 260).accessibilityHidden(true)
+            Image(.logo).resizable().scaledToFit().frame(maxWidth: 280).accessibilityLabel("Thanks Bob")
             Text("L’IA open source, pour tous").font(.title2.bold()).foregroundStyle(.white).multilineTextAlignment(.center)
             Spacer()
             Button { etat.donnees.bienvenueVue = true; etat.besoinIA = etat.modele == nil } label: {
