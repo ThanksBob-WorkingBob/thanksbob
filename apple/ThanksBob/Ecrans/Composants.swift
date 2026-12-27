@@ -19,19 +19,26 @@ extension View {
     }
 }
 
-/// Les quatre formes du logo, dans un carré de 256.
-struct Piece: Shape {
-    let numero: Int
+/// Le visage de Bob, dans un carré de 256 : les yeux, le sourire, les joues.
+struct Visage: Shape {
+    enum Partie { case yeux, sourire, joues }
+    let partie: Partie
 
     func path(in rect: CGRect) -> Path {
         var p = Path()
-        switch numero {
-        case 0: p.addEllipse(in: CGRect(x: 94, y: 12, width: 68, height: 68))
-        case 1: p.addArc(center: CGPoint(x: 184, y: 138), radius: 50, startAngle: .degrees(-90), endAngle: .degrees(90), clockwise: false)
-        case 2: p.addArc(center: CGPoint(x: 128, y: 194), radius: 50, startAngle: .degrees(0), endAngle: .degrees(180), clockwise: false)
-        default: p.addArc(center: CGPoint(x: 72, y: 138), radius: 50, startAngle: .degrees(90), endAngle: .degrees(270), clockwise: false)
+        switch partie {
+        case .yeux:
+            p.addEllipse(in: CGRect(x: 54, y: 89, width: 40, height: 54))
+            p.addEllipse(in: CGRect(x: 162, y: 89, width: 40, height: 54))
+        case .joues:
+            p.addEllipse(in: CGRect(x: 19, y: 152, width: 50, height: 32))
+            p.addEllipse(in: CGRect(x: 187, y: 152, width: 50, height: 32))
+        case .sourire:
+            var trait = Path()
+            trait.move(to: CGPoint(x: 94, y: 152))
+            trait.addQuadCurve(to: CGPoint(x: 162, y: 152), control: CGPoint(x: 128, y: 196))
+            p = trait.strokedPath(StrokeStyle(lineWidth: 16, lineCap: .round))
         }
-        p.closeSubpath()
         return p.applying(CGAffineTransform(scaleX: rect.width / 256, y: rect.height / 256))
     }
 }
@@ -43,16 +50,15 @@ struct Symbole: View {
 
     var body: some View {
         ZStack {
-            ForEach(0..<4, id: \.self) { i in
-                Piece(numero: i)
-                    .fill(.white)
-                    .opacity(anime ? 0.25 : 1)
-                    .animation(anime ? .easeInOut(duration: 0.8).repeatForever().delay(Double(i) * 0.2) : nil, value: anime)
-            }
+            Visage(partie: .joues).fill(Color(red: 0.435, green: 0.525, blue: 1))
+            Visage(partie: .sourire).fill(.white)
+            // Bob cligne des yeux pendant qu'il réfléchit.
+            Visage(partie: .yeux).fill(.white)
+                .scaleEffect(y: anime ? 0.15 : 1, anchor: UnitPoint(x: 0.5, y: 0.453))
+                .animation(anime ? .easeInOut(duration: 0.6).repeatForever() : nil, value: anime)
         }
-        .frame(width: 30, height: 30)
-        .padding(7)
-        .background(Color.marque, in: .rect(cornerRadius: 11))
+        .frame(width: 44, height: 44)
+        .background(Color(red: 0.078, green: 0.2, blue: 1), in: .rect(cornerRadius: 11))
         .accessibilityHidden(true)
         .onAppear { anime = reflechit && !calme }
     }

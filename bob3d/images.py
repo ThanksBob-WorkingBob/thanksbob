@@ -23,5 +23,6 @@ p = Image.new('RGBa', (800, 400)); p.paste(carre(lire('bras'), .60, .37, .32, 40
 ecrire(p, 'docs/img/bob-pieces.webp', **w)
 ecrire(entier.resize((720, 720), Image.LANCZOS), 'apple/ThanksBob/Assets.xcassets/Bob.imageset/bob.png', optimize=True)
 # image de partage : Bob à droite du logo
-f = os.path.join(R, 'docs/site/img/partage.png'); im = Image.open(f).convert('RGB'); im.paste(im.getpixel((5, 5)), (700, 0, 1200, 630))
+f = os.path.join(R, 'docs/site/img/partage.png'); im = Image.open(f).convert('RGB'); im.paste(im.getpixel((5, 5)), (0, 0, 1200, 630))
+nom = Image.open(os.path.join(R, 'apple/ThanksBob/Assets.xcassets/Logo.imageset/logo.png')).convert('RGBA').resize((620, 88), Image.LANCZOS); im.paste(nom, (68, 271), nom)
 b = entier.resize((570, 570), Image.LANCZOS).convert('RGBA'); im.paste(b, (635, 50), b); im.save(f, optimize=True)

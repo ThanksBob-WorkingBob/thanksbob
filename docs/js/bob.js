@@ -38,15 +38,15 @@ void main(){
  c.rgb*=1.-.075*om;
  float al=b1.a+c.a*(1.-b1.a);c=vec4((b1.rgb*b1.a+c.rgb*c.a*(1.-b1.a))/max(al,.001),al);
  c.rgb*=c.a;
- // rire : les joues rosissent
+ // rire : les joues s'éclairent
  vec2 j1=u-vec2(.355,.529),j2=u-vec2(.652,.457);
- c.rgb=mix(c.rgb,vec3(1.,.55,.70)*c.a,j*.3*(exp(-dot(j1,j1)*700.)+exp(-dot(j2,j2)*700.)));
- vec2 d=u-vec2(.5355,.634);float l=length(d);              // logo brodé
- float et=smoothstep(.0,.07,c.r-c.b+.01)*smoothstep(.085,.070,l);
+ c.rgb=mix(c.rgb,vec3(.72,.82,1.)*c.a,j*.3*(exp(-dot(j1,j1)*700.)+exp(-dot(j2,j2)*700.)));
+ vec2 d=u-vec2(.5375,.648);float l=length(d);              // logo brodé
+ float et=smoothstep(.52,.72,c.r)*smoothstep(.085,.070,l);
  float f=e*(.62+.38*sin(t*3.4));
  float halo=clamp(exp(-l*l*150.)*.62+exp(-l*l*32.)*.26,0.,1.);
- c.rgb=mix(c.rgb,vec3(1.,.86,.46)*c.a,halo*f*(1.-et));
- c.rgb=mix(c.rgb,vec3(1.,.985,.86)*c.a*(.9+.1*c.r),et*f*.85);
+ c.rgb=mix(c.rgb,vec3(.60,.80,1.)*c.a,halo*f*(1.-et));
+ c.rgb=mix(c.rgb,vec3(1.)*c.a*(.9+.1*c.r),et*f*.85);
  c.rgb=min(c.rgb,vec3(c.a));
  gl_FragColor=c;}`;
 
