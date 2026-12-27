@@ -102,7 +102,7 @@ function menu() {
     { label: 'Fichier', submenu: [mac ? r('close', 'Fermer la fenêtre') : r('quit', 'Quitter')] },
     { label: 'Édition', submenu: [r('undo', 'Annuler'), r('redo', 'Rétablir'), t, r('cut', 'Couper'), r('copy', 'Copier'), r('paste', 'Coller'), r('selectAll', 'Tout sélectionner')] },
     { label: 'Présentation', submenu: [r('zoomIn', 'Agrandir'), r('zoomOut', 'Réduire'), r('resetZoom', 'Taille normale'), t, r('togglefullscreen', 'Plein écran')] },
-    { label: 'Aide', submenu: [...mac ? [] : [maj], { label: 'Site de Thanks Bob', click: () => dehors(SITE + '/thanksbob/site/') }, { label: 'Voir le code', click: () => dehors('https://github.com/' + DEPOT) }] },
+    { label: 'Aide', submenu: [...mac ? [] : [maj], { label: 'Site de Thanks Bob', click: () => dehors(SITE + '/thanksbob/site/') }] },
   ]));
 }
 
