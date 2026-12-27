@@ -59,18 +59,6 @@ figure{margin:0}figcaption{text-align:center;font-size:1rem;margin-top:1.4rem;te
 .gros li{font:600 clamp(1.7rem,3.2vw,2.6rem)/1.15 Outfit,sans-serif;padding:.35em 0}
 dt{font-weight:700;font-size:1.2rem}dd{margin-bottom:1.3rem;color:#d5d9ea;max-width:52ch}dd:last-child{margin:0}
 
-.projets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:36px 28px}
-.projets li{display:flex;flex-direction:column;gap:.4rem;align-items:flex-start}.projets a{font:600 1.35rem/1.2 Outfit,sans-serif;color:var(--marque)}.projets p{line-height:1.4}
-small{font-size:.95rem;background:#fff;border-radius:99px;padding:.15rem .8rem;margin-top:auto}
-
-#code .deux{align-items:center}#code .deux p{margin-top:1.2rem}
-.terminal{background:var(--nuit);color:#fff;border-radius:20px;padding:26px 28px;position:relative}
-pre{overflow-x:auto;font:1rem/1.9 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding-bottom:8px}
-#code .terminal p{font-size:1rem;margin:.8rem 0 1.2rem}
-#copier{font:inherit;font-weight:600;min-height:46px;padding:.4rem 1.4rem;border:0;border-radius:99px;background:var(--marque);color:#fff;cursor:pointer}
-.suite{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:clamp(44px,6vw,80px)}
-.suite a{text-decoration:none}.suite b{display:block;font:600 1.35rem/1.2 Outfit,sans-serif;text-decoration:underline;text-underline-offset:.2em;margin-bottom:.4rem}.suite a:hover b{color:var(--marque)}
-
 footer{color:#fff;background:radial-gradient(30% 48% at 80% 50%,#1c2970 0,#0f1538 55%,var(--nuit) 100%) var(--nuit);padding-bottom:28px!important}.pied{display:flex;align-items:center;justify-content:space-between;gap:24px}.pied h2{margin-bottom:1.6rem}.pied img{width:min(38%,300px);transform:scaleX(-1)}
 .fin{margin-top:40px;font-size:1rem}.fin a{margin-right:1.2rem}
 
@@ -90,18 +78,15 @@ footer{color:#fff;background:radial-gradient(30% 48% at 80% 50%,#1c2970 0,#0f153
 @media(max-width:1180px){.haut nav{display:none}}@media(max-width:900px){.offres{grid-template-columns:1fr}.offres article+article{border-left:0!important;border-top:1px solid #dcdee8}.prix{min-height:0}}
 @media(max-width:900px){
   .intro{grid-template-columns:minmax(0,1fr)}
-  .projets{grid-template-columns:repeat(2,minmax(0,1fr))}
-  #essayer .deux,#bureau .deux,#code .deux{grid-template-columns:minmax(0,1fr)}
+  #essayer .deux,#bureau .deux{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:640px){
   .faq{grid-template-columns:1fr}.vers{grid-template-columns:repeat(2,minmax(0,1fr))}.vers::before{left:25%;right:25%}#memoire .deux,.choix,.deux:has(.choix){grid-template-columns:minmax(0,1fr)}  .haut{gap:12px;padding-block:14px}.haut .tl{display:none}.logo img{width:138px}
-  .hero,.donnees,.suite,.eco{grid-template-columns:minmax(0,1fr)}
+  .hero,.donnees,.eco{grid-template-columns:minmax(0,1fr)}
   .surpc{display:none}.surtel{display:grid;gap:18px;margin-top:1.8rem}
   .mots .bientot{display:flex;gap:14px;align-items:center;margin:0;font-size:1rem;line-height:1.35}.bientot img{flex:none;filter:brightness(0) invert(1)}.bientot b{display:block;font-size:1.15rem}
   .haut{justify-content:center}.haut .btn{display:none}.logo{margin:0}.scene{background:linear-gradient(var(--nuit),transparent 190px),radial-gradient(95% 330px at 50% 290px,#3148c4 0,#1c2970 40%,#0f1538 72%,var(--nuit) 100%) var(--nuit)}.hero{display:flex;flex-direction:column;text-align:center;gap:0;min-height:0;padding-bottom:44px}.mots{order:2;padding-block:12px}.mots p{margin-inline:auto}.mots .bientot{justify-content:center;text-align:left}.bob{align-self:center;width:min(78%,330px);margin-block:0}
   .ia li{grid-template-columns:30px minmax(0,1fr) auto;gap:4px 12px;padding:12px 0}.ia span{display:none}.ia i{grid-column:1/-1;grid-row:2;height:14px}
   .tels{gap:12px}.tels img{width:calc(50% - 6px)}.tels img+img{margin-top:32px}
-  .terminal{padding:20px}pre{font-size:.9rem}
 }
-@media(max-width:450px){.projets{grid-template-columns:minmax(0,1fr);gap:26px}.projets small{margin-top:.2rem}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}
