@@ -25,5 +25,9 @@ export function depuisLien(lien) {
 
 // Mistral 5, avec le compte de la personne : ces IA demandent un très gros serveur.
 export const MISTRAL = 'https://api.mistral.ai';
-const mis = (api, n, t) => ({ id: 'mi-' + api, api, n, e: 'Mistral AI', t, vue: true, logo: 'mistral.svg', chez: 'Mistral', effort: 'low' });
+const mis = (api, n, t) => ({ id: 'mi-' + api, api, n, e: 'Mistral AI', t, vue: true, chez: 'Mistral', effort: 'low' });
 export const MISTRAL5 = [mis('mistral-5-nano', 'Mistral 5 Nano', 'Rapide'), mis('mistral-5-flash', 'Mistral 5 Flash', 'Le plus fort')];
+
+// Logo d'une IA d'après son nom, aussi pour celles qu'on ajoute soi-même. Le premier nom reconnu l'emporte.
+const LOGOS = { qwen: /qw[eq]n|qwq/, mistral: /mi(ni|x)?stral|devstral|magistral|nemochonk/, gemma: /gemma/, hf: /smollm|zephyr/, openai: /gpt-|\bo[134]\b/, deepseek: /deepseek/, meta: /llama/, microsoft: /\bphi-?\d/, kimi: /kimi/, zai: /\bglm/, cohere: /command-|\baya\b/, nvidia: /nemotron/, ibm: /granite/, minimax: /minimax/ };
+export const famille = nom => Object.entries(LOGOS).map(([k, r]) => [nom.toLowerCase().search(r), k]).filter(x => x[0] >= 0).sort((a, b) => a[0] - b[0])[0]?.[1] || '';

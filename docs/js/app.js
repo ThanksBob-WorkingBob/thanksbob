@@ -1,5 +1,5 @@
 import { gestes } from './gestes.js';
-import { CATALOGUE, MISTRAL, MISTRAL5, depuisLien } from './modeles.js';
+import { CATALOGUE, MISTRAL, MISTRAL5, depuisLien, famille } from './modeles.js';
 import * as moteur from './moteur.js';
 import { lire } from './fichiers.js';
 import * as cx from './connexions.js';
@@ -92,7 +92,7 @@ const extraire = t => { const m = /```(?:html)?\s*\n([\s\S]*?)(?:```|$)/i.exec(t
 
 // ---------- Morceaux d'écran ----------
 const fl = `<span class="end">${ic('next')}</span>`;
-const pic = x => x.logo ? `<i class="pic lg" aria-hidden="true"><img src="img/apps/${x.logo}" alt=""></i>` : `<i class="pic" aria-hidden="true">${esc(x.serveur ? x.n[0].toUpperCase() : x.e[0].toUpperCase())}</i>`;
+const pic = x => { const l = famille(x.n); return l ? `<i class="pic lg" aria-hidden="true"><img src="img/ia/${l}.svg" alt=""></i>` : `<i class="pic" aria-hidden="true">${esc((x.serveur ? x.n : x.e)[0].toUpperCase())}</i>`; };
 const outils = () => kid() ? ['les', 'write', 'tr', 'rec'] : ['write', 'doc', 'ach', 'tr', 'arn', 'rec', 'les', 'code'];
 const widgets = () => me().wid || (kid() ? ['les', 'write', 'tr'] : ['doc', 'ach', 'write', 'arn']);
 const rond = (a, i, n, c = '') => `<button class="sq0 ${c}" data-a="${a}" aria-label="${n}" title="${n}">${ic(i)}</button>`;
@@ -177,7 +177,7 @@ const V = {
     if (S.step === 2) return page(`<h1>Relier vos applications</h1><p>L’IA pourra y chercher et y agir pour vous. Rien n’est envoyé ni modifié sans votre accord.</p>${comptes(cx.identifiant)}${services(cx.liste().filter(x => !x.type))}`, btn('entrer', 'Continuer'));
     const tout = [...new Set([recId(), ...mobile ? ['q08', 'q2', 'm3'] : ['q2', 'q4', 'm3'], ...S.tout ? CATALOGUE.map(x => x.id) : []])].map(mod_).sort((a, b) => (b.id === recId()) - (a.id === recId()) || a.mo - b.mo);
     S.choix ||= recId();
-    return page(`<h1>Choisir votre IA</h1><p>Elle s’installe une seule fois, puis marche sans Internet. Préférez le Wi-Fi.</p><div class="choix">${tout.map(x => `<button data-a="choix:${x.id}" aria-pressed="${S.choix === x.id}"><span><b>${esc(x.n)}</b><em>${esc(x.t)}${x.id === recId() ? ' · Conseillée ici' : x.ram > (navigator.deviceMemory || 8) && x.mo > mod_(recId()).mo ? ` · Demande ${x.ram} Go de mémoire` : ''}</em></span><em>${go1(x.mo)}</em></button>`).join('')}</div>${S.tout ? '' : btn('tout', `Voir les ${CATALOGUE.length} IA`, 'alt')}`, btn('dl:' + S.choix, 'Installer') + '<button class="lien" data-a="entrer">Plus tard</button>');
+    return page(`<h1>Choisir votre IA</h1><p>Elle s’installe une seule fois, puis marche sans Internet. Préférez le Wi-Fi.</p><div class="choix">${tout.map(x => `<button data-a="choix:${x.id}" aria-pressed="${S.choix === x.id}">${pic(x)}<span><b>${esc(x.n)}</b><em>${esc(x.t)}${x.id === recId() ? ' · Conseillée ici' : x.ram > (navigator.deviceMemory || 8) && x.mo > mod_(recId()).mo ? ` · Demande ${x.ram} Go de mémoire` : ''}</em></span><em>${go1(x.mo)}</em></button>`).join('')}</div>${S.tout ? '' : btn('tout', `Voir les ${CATALOGUE.length} IA`, 'alt')}`, btn('dl:' + S.choix, 'Installer') + '<button class="lien" data-a="entrer">Plus tard</button>');
   },
   who: () => page(`<h1>Changer de profil</h1>${S.people.map(p => ligne('be:' + p.id, p.n)).join('')}`),
   home() {
@@ -646,7 +646,7 @@ const X = {
   // Modèles
   use(id) {
     const x = mod_(id), h = have.has(id), u = mod()?.id === id;
-    dlg(`<h1 id="dt">${esc(x.n)}</h1><dl><dt>Éditeur</dt><dd>${esc(x.e)}</dd>${x.serveur || x.perso ? '' : '<dt>Licence</dt><dd>Apache 2.0</dd>'}${x.mo ? `<dt>Taille</dt><dd>${go1(x.mo)}</dd><dt>Mémoire conseillée</dt><dd>${x.ram} Go</dd>` : ''}<dt>Lit</dt><dd>${x.vue ? 'Texte et photos' : 'Texte'}</dd></dl>${x.serveur ? `<p>Vos messages sont envoyés à ${chez(x, 'ce serveur')}. Thanks Bob ne les garde pas.</p>` : ''}${u ? '' : x.serveur || h ? btn('yes:' + id, 'Utiliser') : inst ? `<p>Installation en cours : ${pourcent()}</p>${inst.id === id ? btn('arret', 'Annuler l’installation', 'alt') : ''}` : kid() ? '' : btn('dl:' + id, 'Installer')}${h && !kid() ? btn('unin:' + id, 'Désinstaller', 'alt') : ''}${x.chez && !kid() ? btn('mistral', 'Changer de clé', 'alt') + btn('misnon', 'Retirer Mistral 5', 'alt') : ''}${x.perso && !h && !inst ? btn('oublier:' + id, 'Retirer de la liste', 'alt') : ''}${btn('shut', 'Fermer', 'alt')}`);
+    dlg(`${pic(x)}<h1 id="dt">${esc(x.n)}</h1><dl><dt>Éditeur</dt><dd>${esc(x.e)}</dd>${x.serveur || x.perso ? '' : '<dt>Licence</dt><dd>Apache 2.0</dd>'}${x.mo ? `<dt>Taille</dt><dd>${go1(x.mo)}</dd><dt>Mémoire conseillée</dt><dd>${x.ram} Go</dd>` : ''}<dt>Lit</dt><dd>${x.vue ? 'Texte et photos' : 'Texte'}</dd></dl>${x.serveur ? `<p>Vos messages sont envoyés à ${chez(x, 'ce serveur')}. Thanks Bob ne les garde pas.</p>` : ''}${u ? '' : x.serveur || h ? btn('yes:' + id, 'Utiliser') : inst ? `<p>Installation en cours : ${pourcent()}</p>${inst.id === id ? btn('arret', 'Annuler l’installation', 'alt') : ''}` : kid() ? '' : btn('dl:' + id, 'Installer')}${h && !kid() ? btn('unin:' + id, 'Désinstaller', 'alt') : ''}${x.chez && !kid() ? btn('mistral', 'Changer de clé', 'alt') + btn('misnon', 'Retirer Mistral 5', 'alt') : ''}${x.perso && !h && !inst ? btn('oublier:' + id, 'Retirer de la liste', 'alt') : ''}${btn('shut', 'Fermer', 'alt')}`);
   },
   yes(id) { shut(); me().model = id; if (retour && conv()) { retour = false; go('chat'); } else draw(1); },
   dl(id) { shut(); const x = mod_(id), p = me(), ac = S.v === 'wel'; installer(x, x.url, x.mo || 0, () => { have.add(id); p.model = id; if (p.r === 'enfant') p.allow.push(id); if (ac && S.v === 'wel') S.fini = id; else toast(x.n + ' est prêt'); }); },
