@@ -159,7 +159,7 @@ export function reglages(o) {
     essai() { try { speechSynthesis.cancel(); speechSynthesis.speak(phrase('Bonjour, je suis Bob. Voici ma voix.', o.S())); } catch { toast('La lecture à voix haute n’est pas disponible ici.'); } },
     poser() { dlg(`<h1 id="dt">Ajouter à l’écran d’accueil</h1><p>Touchez Partager dans Safari, puis « Sur l’écran d’accueil ».</p>${fermerBtn('Fermer')}`); },
     maj() { if (BUREAU) thanksbobBureau.maj(); else location.reload(); },
-    infos() { dlg(`<h1 id="dt">Thanks Bob</h1><p>Version ${VERSION}</p><p>L’application est ouverte : <a href="https://github.com/mcofirty/thanksbob" target="_blank" rel="noopener">voir son code</a>. Chaque IA indique son éditeur et sa licence dans Modèles.</p>${fermerBtn('Fermer')}`); },
+    infos() { dlg(`<h1 id="dt">Thanks Bob</h1><p>Version ${VERSION}</p>${fermerBtn('Fermer')}`); },
     async deco() { if (o.occupe()) return toast('Attendez la fin de la réponse.'); if (cpt.connecte()) await cpt.sortir(); o.aller('who'); },
   };
 
