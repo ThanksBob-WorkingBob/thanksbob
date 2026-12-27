@@ -1,4 +1,5 @@
 import { choix, gestes } from './gestes.js';
+import { VERSION } from './config.js';
 import { CATALOGUE, MISTRAL, MISTRAL5, depuisLien, famille } from './modeles.js';
 import * as moteur from './moteur.js';
 import { lire } from './fichiers.js';
@@ -777,6 +778,7 @@ document.addEventListener('keydown', e => {
 D.addEventListener('click', e => { if (e.target === D && D.className === 'tiroir') shut(); });
 // Rien ne se surligne hors des champs de saisie, même si le navigateur ignore la feuille de style.
 document.addEventListener('selectstart', e => { const n = e.target.nodeType === 1 ? e.target : e.target.parentElement; if (!n?.closest('input,textarea,[contenteditable]')) e.preventDefault(); });
+$('#version').textContent = VERSION;
 // Au doigt, pas de cadre autour du bouton actif : il ne sert qu'au clavier.
 const doigt = v => document.documentElement.classList.toggle('doigt', v);
 document.addEventListener('touchstart', () => { touche = true; doigt(true); }, { passive: true });

@@ -207,3 +207,5 @@ dialog:not(.tiroir){max-height:calc(100dvh - var(--haut) - env(safe-area-inset-b
 dialog.plein{height:calc(100dvh - var(--haut) - env(safe-area-inset-bottom,0px) - 24px)}
 .doigt button:focus-visible,.doigt a:focus-visible,.doigt dialog:focus-visible{outline:0}
 .gros button[aria-current]{background:var(--pill)}.gros.glisse button:not(.vise){background:none}.gros.glisse .vise{background:var(--pill)}
+/* Version, en tout petit dans le coin. Décalée des bords arrondis quand l'écran en a. */
+#version{position:fixed;z-index:3;right:max(6px,min(26px,env(safe-area-inset-bottom,0px)));bottom:max(1px,min(8px,env(safe-area-inset-bottom,0px)));font-size:9px;line-height:1;color:var(--soft);pointer-events:none}body:has(.wel) #version{color:#fff}
