@@ -1,3 +1,4 @@
+import { gestes } from './gestes.js';
 import { CATALOGUE, depuisLien } from './modeles.js';
 import * as moteur from './moteur.js';
 import { lire } from './fichiers.js';
@@ -708,6 +709,17 @@ document.addEventListener('keydown', e => {
   else if (D.open && $('.pin') && /^\d$/.test(e.key)) X.k(e.key);
 });
 D.addEventListener('click', e => { if (e.target === D && D.className === 'tiroir') shut(); });
+gestes({
+  actif: () => !pc() && !['wel', 'who'].includes(S.v),
+  fermer: shut,
+  cible(sens) {
+    const l = onglets().map(x => x[0]), i = l.indexOf(S.v), b = $('.top>button')?.dataset.a;
+    if (i < 0) return sens > 0 && b && { f: () => b === 'menu' ? X.go('plus') : $('.top>button').click() };
+    if (sens > 0 && !i) return { f: X.menu, menu: true };
+    const v = l[i - sens];
+    return v && { f: () => X.go(v) };
+  },
+});
 D.addEventListener('close', () => { accord?.(false); ecoute?.abort(); });
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => { e.preventDefault(); const f = [...e.dataTransfer.files]; if (f.length && !D.open && !['wel', 'who'].includes(S.v)) X.fichier(f); });

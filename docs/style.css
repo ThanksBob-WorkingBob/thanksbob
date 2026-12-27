@@ -186,3 +186,5 @@ body{font-size:1.0625rem}button{min-height:44px}.btn{min-height:48px;padding:.6r
 .idees button{min-height:70px;padding:.7rem 1.1rem;border-radius:22px}.acts button{min-height:104px;padding:1rem;border-radius:22px;font-size:1.0625rem}.acts svg{width:30px;height:30px}.gal button{min-height:72px;padding:.8rem 1rem}.ex button,.pad button{min-height:50px}nav button{min-height:48px;padding:.35rem .1rem}
 }
 @media(min-width:900px){.btn{min-height:40px;padding:.45rem 1.2rem}.ft .btn,.sc>.btn{width:max-content;min-width:200px;max-width:100%}.rech{min-height:44px}.item{min-height:54px;padding-block:.5rem}.item svg.i{width:1.15em;height:1.15em}}
+main,.tiroir,.tiroir .def{touch-action:pan-y pinch-zoom}#app{overflow-x:clip}
+html,body{overscroll-behavior:none}dialog{overscroll-behavior:contain;touch-action:pan-y pinch-zoom}
