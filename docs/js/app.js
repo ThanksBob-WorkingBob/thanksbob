@@ -148,6 +148,8 @@ const mlist = () => {
   const g = (t, z, fin = '') => z.length || fin ? `<h2>${t}</h2>${z.map(r).join('')}${fin}` : '';
   return g('Sur cet appareil', l.filter(x => !x.serveur)) + g('En ligne', l.filter(x => x.serveur && !x.nuage), proposerMistral() ? `<button class="item" data-a="mistral">${pic(MISTRAL5[0])}<span><b>Mistral 5</b><span class="soft">Avec votre compte</span></span>${fl}</button>` : '') + g('Grands modèles', l.filter(x => x.nuage)) + (cpt.vend() && !k && !cpt.etatCompte()?.actif && !ms ? `<h2>Grands modèles</h2>${ligne('offre', 'S’abonner', cpt.PRIX + ' par mois')}` : '') || '<p>Aucun modèle trouvé.</p>';
 };
+// L'aperçu suit l'application : ni barre de défilement, ni texte surligné. Le code gardé n'est pas modifié.
+const nette = h => h + '<style>*{scrollbar-width:none!important;-webkit-tap-highlight-color:transparent}::-webkit-scrollbar{display:none!important}html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}</style>';
 const apercu = (c, v) => `<iframe class="vue" sandbox="allow-scripts" title="Aperçu, version ${v + 1}" data-v="${v}"></iframe>`;
 // Dès qu'il y a de l'historique, la mascotte passe dans le bandeau du haut.
 const histoire = c => c.ms.length > 2 || c.ms.length > 0 && busy !== c.id;
@@ -252,7 +254,7 @@ const draw = garde => {
   const seul = ['wel', 'who', 'cnx'].includes(S.v), n = !seul && !['chat', 'pers', 'par', 'rg'].includes(S.v), sd = pc() && !seul, haut = garde && $('.sc')?.scrollTop, foc = garde && document.activeElement?.id === 'say';
   $('#app').className = sd ? 'pc' + (aPan() ? ' p' : '') + (S.replie ? ' r' : '') : n ? 'nav' : '';
   $('#app').innerHTML = (sd ? S.replie ? '' : cote() : n ? barre() : '') + V[S.v]() + (aPan() ? pan() : '');
-  for (const f of document.querySelectorAll('.vue[data-v]')) f.srcdoc = conv().vs[f.dataset.v].h;
+  for (const f of document.querySelectorAll('.vue[data-v]')) f.srcdoc = nette(conv().vs[f.dataset.v].h);
   fit();
   const log = $('#log'), k = log && conv()?.ms.length && [...log.querySelectorAll('.wrap')].at(-1);
   if (k) espace();
@@ -733,7 +735,7 @@ const X = {
   garde(k) { const z = cmp; me().model = S[k]; start('ask'); const c = conv(); c.t = z.t.slice(0, 70); c.ms.push({ me: 1, t: z.t }, { t: z[k].t, m: mod_(S[k]).n }); draw(); },
   // Projets
   ver(i) { const c = conv(); if (busy || +i === c.vc) return; c.vc = +i; c.ms.push({ me: 1, t: `Revenir à la version ${+i + 1}` }, { t: `C’est la version ${+i + 1}. Les autres sont gardées.`, v: +i }); draw(); },
-  grand(v) { dlg(`${btn('shut', 'Fermer', 'alt')}<h1 id="dt" hidden>Aperçu</h1><iframe class="vue" sandbox="allow-scripts" title="Aperçu"></iframe>`, 'plein'); D.querySelector('iframe').srcdoc = conv().vs[v].h; },
+  grand(v) { dlg(`${btn('shut', 'Fermer', 'alt')}<h1 id="dt" hidden>Aperçu</h1><iframe class="vue" sandbox="allow-scripts" title="Aperçu"></iframe>`, 'plein'); D.querySelector('iframe').srcdoc = nette(conv().vs[v].h); },
   garder(v) { const c = conv(), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([c.vs[v].h], { type: 'text/html' })); a.download = (c.t.normalize('NFD').replace(/[^\w]+/g, '-').toLowerCase().slice(0, 40) || 'projet') + '.html'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
   mem(i, p = '') { const x = S.mem.find(x => x.id == i); dlg(`<h1 id="dt">${x ? 'Souvenir' : 'Ajouter un souvenir'}</h1><input type="text" id="mt" aria-labelledby="dt" maxlength="90" value="${esc(x ? x.t : '')}">${btn(`memok:${i}:${p}`, 'Enregistrer')}${x ? btn('oubli:' + i, 'Oublier', 'alt') : ''}${fermerBtn()}`); $('#mt').focus(); },
   memok(i, p) { const t = $('#mt').value.trim(), x = S.mem.find(x => x.id == i); if (!t) return $('#mt').focus(); if (x) x.t = t; else S.mem.push({ id: S.nid++, who: S.cur, p: +p || undefined, t }); shut(); draw(1); },

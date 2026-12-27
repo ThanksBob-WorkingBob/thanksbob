@@ -190,3 +190,7 @@ main,.tiroir,.tiroir .def{touch-action:pan-y pinch-zoom}#app{overflow-x:clip}
 html,body{overscroll-behavior:none}dialog{overscroll-behavior:contain;touch-action:pan-y pinch-zoom}
 .pas{margin:0 0 1rem;padding-left:1.3rem}.pas li{margin-bottom:.35rem}
 .cnx{max-width:400px;margin:auto;display:grid;align-content:center;min-height:100%;padding:1rem 0}.cnx h1{margin:.6rem 0 1rem;text-align:center}.cnx .bob{justify-self:center}.cnx .btn{width:100%}.cnx .four+p{margin:1rem 0 .2rem}
+/* Comme une application : un appui long ne surligne rien, aucune barre de défilement. Les champs de saisie gardent leur sélection. */
+*,::before,::after{scrollbar-width:none;-webkit-tap-highlight-color:transparent}::-webkit-scrollbar{display:none}
+html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
