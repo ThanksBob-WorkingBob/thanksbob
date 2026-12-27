@@ -19,6 +19,9 @@ addEventListener('load', async () => { try {
   await at(1500); if (B('web:0') || document.querySelector('#dlg[open]')) dit('dialogue', document.querySelector('#dlg').innerText.replace(/\n/g, ' | '));
   await qd(() => document.querySelector('.ai')?.innerText.trim(), 240000, 'premiers mots'); dit('premiers mots en', (Date.now() - t) / 1000 | 0, 's');
   await qd(() => !document.querySelector('#vif') && !B('stop'), 240000, 'fin'); dit('ok réponse en', (Date.now() - t) / 1000 | 0, 's :', document.querySelector('.ai').innerText); await at(800); dit('PHOTO reponse'); await at(4000);
+  await cl('go:par').catch(async () => { await cl('menu'); await at(400); await cl('go:par'); }); await qd(() => B('rg:appli'), 9000, 'réglages'); await at(600); dit('PHOTO parametres'); await at(3000);
+  await cl('rg:appli'); await at(400); dit('application :', document.querySelector('main').innerText.replace(/\n/g, ' | '), '| sw', !!navigator.serviceWorker?.controller);
+  await cl('go:cx').catch(() => 0); webkit.messageHandlers.thanksbob.postMessage({ notifier: 'Votre réponse est prête' }); await at(2500); dit('PHOTO notification'); await at(3000);
   // enregistrement d'un fichier
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['<h1>ok</h1>'], { type: 'text/html' })); a.download = 'projet.html'; a.click(); await at(5000); dit('PHOTO fichier'); await at(4000);
   // aller-retour complet par le site, comme après un refus sur la page d'un service
