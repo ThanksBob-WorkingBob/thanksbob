@@ -1,4 +1,4 @@
-"""Bob en 3D : corps, pelage, visage et logo brodé, construits puis animés par ce programme dans Blender.
+"""Bob en 3D : corps, pelage, visage et étoile brodée, construits puis animés par ce programme dans Blender.
 
     pip install bpy pillow scipy      # Blender 5, sans fenêtre
     python bob.py repos sortie.png [taille] [qualité] [instant 0..1]
@@ -37,7 +37,7 @@ SENS = [((1450, 60), (-.8, -.6)), ((1545, 160), (-.5, -.9)), ((1540, 330), (.25,
 SENS_PARTIE = {'meche': (.35, -.94), 'gauche': (-.62, .78), 'droit': (.75, -.66), 'pied_g': (-.1, 1), 'pied_d': (.1, 1)}
 OEILS = [((736, 957), 47, 53), ((1177, 842), 44, 49)]
 JOUES = [((690, 1068), 88), ((1272, 922), 84)]
-LOGO = {'yeux': [(74, 110), (182, 110)], 'rayons': (20, 27), 'sourire': ((94, 146), (128, 190), (162, 146)), 'trait': 8.5} # le visage du logo, dans un carré de 256
+ETOILE = ((1036, 1240), 100, 110) # l'étoile du ventre : milieu, demi-largeur, demi-hauteur
 # Couleurs de Bob : le dessin donne les ombres et le sens du poil, ces teintes remplacent les siennes.
 BLEU, HOUPPE, JOUE, REFLET = (24, 56, 255), (92, 150, 255), (158, 186, 255), (150, 180, 255)
 PIVOT = {'droit': (1425, 1110), 'gauche': (490, 1200)}
@@ -105,7 +105,7 @@ def flou(G, r):
 
 LUS = {}
 def lecture(nom):
-    """Teinte et axe du poil d'une partie, lus sur le dessin sans les yeux, la bouche, l'ancienne étoile ni les autres parties."""
+    """Teinte et axe du poil d'une partie, lus sur le dessin sans les yeux, la bouche, l'étoile ni les autres parties."""
     if nom in LUS: return LUS[nom]
     n = DESSIN.shape[0]; Y, X = np.mgrid[0:n, 0:n] / K; w = dedans(courbe(PARTIES[nom][0]), X, Y) & (DESSIN[..., 3] > .97)
     if nom == 'corps':
@@ -269,20 +269,17 @@ def visage(corps, pose, t, mine=None):
         ligne([o + v2(a * math.cos(k), b * math.sin(k)) for k in an], [.0062] * 49, MAT['noir'])
     u = np.linspace(0, 1, 160); m = np.array([pos(*((1 - k) ** 2 * A + 2 * k * (1 - k) * B + k * k * C), .021) for k in u]); tg = np.gradient(m, axis=0); tg /= np.linalg.norm(tg, axis=1, keepdims=True); no = np.cross(tg, [0, 1, 0])
     for k in () if mine in ('dodo', 'surprise') else (0, math.pi): fils('bouche', P((m + (no * np.cos(u * 75 + k)[:, None] + np.array([0, 1, 0]) * np.sin(u * 75 + k)[:, None]) * .0044)[None]), .0048 * np.sin(math.pi * (.04 + .92 * u)) ** .12, MAT['noir']) # cordon torsadé
-    # Le sourire du logo, brodé au passé plat : de gros fils côte à côte, tendus en travers de chaque forme et bombés au milieu
-    ech, pas = 1.3, 5.8; R = np.array([[math.cos(-.12), -math.sin(-.12)], [math.sin(-.12), math.cos(-.12)]]); place = lambda q: v2(1040, 1290) + R @ ((q - v2(128, 134)) * ech); L = []
-    def fil(a, z, couche): L.append([pos(*place(a + (z - a) * e), .019 + .004 * couche + .012 * math.sin(math.pi * e) ** .5 + rng.random() * .0008) for e in np.linspace(0, 1, 11)])
-    rx, ry = LOGO['rayons']; A, B, C = [v2(*p) for p in LOGO['sourire']]; tr = LOGO['trait']
+    # L'étoile, brodée au passé plat : quatre branches de gros fils côte à côte, tendus en travers et bombés au milieu
+    (ox, oy), rx, ry = ETOILE; R = np.array([[math.cos(-.06), -math.sin(-.06)], [math.sin(-.06), math.cos(-.06)]]); L = []; pas = 5.2
+    def fil(a, z, couche): L.append([pos(*(v2(ox, oy) + R @ (a + (z - a) * e)), .017 + .004 * couche + .010 * math.sin(math.pi * e) ** .5 + rng.random() * .0008) for e in np.linspace(0, 1, 11)])
     for couche in (0, 1): # deux couches un peu croisées
-        for o in LOGO['yeux']:
-            n = round(2 * ry / pas)
-            for k in range(n + couche):
-                h = min(max((k + .5 - couche * .5) / n * 2 - 1, -.94), .94); x = rx * math.sqrt(1 - h * h); biais = (1.6 if k % 2 else -1.6) + rng.normal(0, .4); fil(v2(*o) + v2(-x, ry * h - biais), v2(*o) + v2(x, ry * h + biais), couche)
-        n = round(np.linalg.norm(C - A) * 1.35 / pas * 1.25)
-        for k in range(n + couche):
-            u = min(max((k + .5 - couche * .5) / n, 0), 1); q = (1 - u) ** 2 * A + 2 * u * (1 - u) * B + u * u * C; d = (1 - u) * (B - A) + u * (C - B); d /= np.linalg.norm(d); no = v2(-d[1], d[0]) * tr * min(1, .55 + 5 * min(u, 1 - u)); b = d * ((1.6 if k % 2 else -1.6) + rng.normal(0, .4)); fil(q - no - b, q + no + b, couche)
-    ton = np.repeat(np.array(lin((238, 241, 250))) * rng.uniform(.74, 1, (len(L), 1)), 11, 0)
-    fils('logo', P(np.array(L)), .0052 * np.sin(math.pi * np.linspace(.12, .88, 11)) ** .35, MAT['fil'], ton)
+        for ax, long, large in ((v2(0, -1), ry, rx), (v2(1, 0), rx, ry), (v2(0, 1), ry, rx), (v2(-1, 0), rx, ry)):
+            tr = v2(-ax[1], ax[0]); n = round(long / pas)
+            for k in range(n):
+                q = (k + .5 * couche) / n; l = min(large * (1 - q ** .62) ** (1 / .62), large * .30) + 2.2; biais = (1.8 if k % 2 else -1.8) + rng.normal(0, .4)
+                fil(ax * (q * long - biais) - tr * l, ax * (q * long + biais) + tr * l, couche)
+    ton = np.repeat(np.array(lin((246, 238, 214))) * rng.uniform(.76, 1, (len(L), 1)), 11, 0)
+    fils('étoile', P(np.array(L)), .0050 * np.sin(math.pi * np.linspace(.12, .88, 11)) ** .35, MAT['fil'], ton)
 
 
 def scene(taille, qualite):
