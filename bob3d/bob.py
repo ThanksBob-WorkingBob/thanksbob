@@ -248,6 +248,7 @@ def visage(corps, pose, t, mine=None):
             if mine == 'pense': x, y = x + 14, y - 20 # il regarde en l'air
             if mine == 'surprise': a, b, y = a * 1.16, b * 1.2, y - 8
             c = pos(x, y, .013); V, F = sphere(c, (a / e, .034, b / e), -.12); objet('oeil', P(V), F, MAT['oeil'])
+            if TRAIT: continue
             V, F = sphere(c + [.008, -.038, .027], (.0112, .004, .0112)); objet('reflet', P(V), F, MAT['blanc'])
     u = np.linspace(0, 1, 40); A, B, C = v2(916, 969), v2(1002, 992), v2(1066, 927)
     if mine == 'pense': A, B, C = v2(962, 962), v2(1011, 964), v2(1052, 936) # petit sourire en coin
@@ -290,11 +291,12 @@ def scene(taille, qualite):
         l = bpy.data.lights.new(nom, 'AREA'); l.energy = e; l.size = t; o = bpy.data.objects.new(nom, l); o.location = pos; bpy.context.collection.objects.link(o)
         import mathutils; o.rotation_euler = (mathutils.Vector((0, 0, 0)) - o.location).to_track_quat('-Z', 'Y').to_euler()
     global MAT
-    MAT = {'poil': matiere('poil', rug=.55, attribut=True), 'peau': matiere('peau', rug=.9, attribut=True), 'oeil': matiere('oeil', (1, 1, 2), .3), 'noir': matiere('noir', (10, 9, 14), .7), 'blanc': matiere('blanc', (255, 255, 255), .4, emission=1),
+    MAT = {'poil': matiere('poil', rug=.55, attribut=True), 'peau': matiere('peau', rug=.9, attribut=True), 'oeil': matiere('oeil', TRAIT or (1, 1, 2), .3, emission=.25 if TRAIT else 0), 'noir': matiere('noir', TRAIT or (10, 9, 14), .7, emission=.25 if TRAIT else 0), 'blanc': matiere('blanc', (255, 255, 255), .4, emission=1),
            'fil': matiere('fil', rug=.55, attribut=True), 'gorge': matiere('gorge', (78, 20, 46), .7), 'langue': matiere('langue', (246, 116, 138), .45)}
 
 
 VOL, GAIN = {}, .95
+TRAIT = (244, 247, 255) if os.environ.get('TRAIT') == 'blanc' else None # TRAIT=blanc : yeux et bouche blancs, sans reflet
 def bob(pose='repos', t=0., taille=640, qualite=48, poils=1., parties=None):
     global rng
     mine, pose = (pose, 'repos') if pose in MINES else (None, pose)
@@ -316,11 +318,11 @@ COUCHES = {'entier': ('repos', None), 'corps': ('repos', [p for p in PARTIES if 
            **{m: (m, [p for p in PARTIES if p != 'droit']) for m in MINES}}
 VISAGE = (.335, .30, .32) # le carré du visage, dans les repères de images.py : seul lui est calculé pour les mines
 if __name__ == '__main__':
-    a = sys.argv[1:] + [None] * 5
+    a = sys.argv[1:] + [None] * 6
     if a[0] == 'couches':
         for nom, (pose, parties) in COUCHES.items():
             if a[4] and nom not in a[4].split(','): continue
             bob(pose, 0, int(a[2] or 1280), int(a[3] or 40), parties=parties)
-            if nom in MINES: cadrer(*VISAGE)
+            if nom in MINES or a[5]: cadrer(*VISAGE)
             rendre(f'{a[1]}/{nom}.png')
     else: bob(a[0] or 'repos', float(a[4] or 0), int(a[2] or 640), int(a[3] or 48)); rendre(a[1] or 'bob.png')
