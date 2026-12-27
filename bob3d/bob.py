@@ -245,10 +245,13 @@ def visage(corps, pose, t, mine=None):
         if pose == 'rire' or mine == 'dodo' or mine == 'clin' and x > 1000:
             u = np.linspace(-1, 1, 25); i = -.25; c = -.8 if mine == 'dodo' else 1; pts = [(x + 50 * k * math.cos(i) - c * (34 * k * k - 22) * math.sin(i), y + 50 * k * math.sin(i) + c * (34 * k * k - 22) * math.cos(i)) for k in u]; ligne(pts, .0085 * (1 - .45 * abs(u) ** 3), MAT['noir'])
         else:
-            if mine == 'pense': x, y = x + 14, y - 20 # il regarde en l'air
+            if mine == 'pense' and not TRAIT: x, y = x + 14, y - 20 # il regarde en l'air
             if mine == 'surprise': a, b, y = a * 1.16, b * 1.2, y - 8
             c = pos(x, y, .013); V, F = sphere(c, (a / e, .034, b / e), -.12); objet('oeil', P(V), F, MAT['oeil'])
-            if TRAIT: continue
+            if TRAIT: # pupille bleu nuit et son reflet ; pensif, elle monte ; surpris, elle rétrécit
+                k = .50 if mine == 'surprise' else .66; dx, dy = (9, -15) if mine == 'pense' else (0, 2)
+                q = c + [dx / e, -.026, -dy / e]; V, F = sphere(q, (a / e * k, .016, b / e * k), -.12); objet('pupille', P(V), F, MAT['pupille'])
+                V, F = sphere(q + [.0065, -.017, .0085], (.0072, .003, .0076)); objet('reflet', P(V), F, MAT['blanc']); continue
             V, F = sphere(c + [.008, -.038, .027], (.0112, .004, .0112)); objet('reflet', P(V), F, MAT['blanc'])
     u = np.linspace(0, 1, 40); A, B, C = v2(916, 969), v2(1002, 992), v2(1066, 927)
     if mine == 'pense': A, B, C = v2(962, 962), v2(1011, 964), v2(1052, 936) # petit sourire en coin
@@ -291,12 +294,12 @@ def scene(taille, qualite):
         l = bpy.data.lights.new(nom, 'AREA'); l.energy = e; l.size = t; o = bpy.data.objects.new(nom, l); o.location = pos; bpy.context.collection.objects.link(o)
         import mathutils; o.rotation_euler = (mathutils.Vector((0, 0, 0)) - o.location).to_track_quat('-Z', 'Y').to_euler()
     global MAT
-    MAT = {'poil': matiere('poil', rug=.55, attribut=True), 'peau': matiere('peau', rug=.9, attribut=True), 'oeil': matiere('oeil', TRAIT or (1, 1, 2), .3, emission=.25 if TRAIT else 0), 'noir': matiere('noir', TRAIT or (10, 9, 14), .7, emission=.25 if TRAIT else 0), 'blanc': matiere('blanc', (255, 255, 255), .4, emission=1),
+    MAT = {'poil': matiere('poil', rug=.55, attribut=True), 'peau': matiere('peau', rug=.9, attribut=True), 'oeil': matiere('oeil', TRAIT or (1, 1, 2), .3, emission=.25 if TRAIT else 0), 'noir': matiere('noir', TRAIT or (10, 9, 14), .7, emission=.25 if TRAIT else 0), 'pupille': matiere('pupille', (9, 14, 52), .3), 'blanc': matiere('blanc', (255, 255, 255), .4, emission=1),
            'fil': matiere('fil', rug=.55, attribut=True), 'gorge': matiere('gorge', (78, 20, 46), .7), 'langue': matiere('langue', (246, 116, 138), .45)}
 
 
 VOL, GAIN = {}, .95
-TRAIT = (244, 247, 255) if os.environ.get('TRAIT') == 'blanc' else None # TRAIT=blanc : yeux et bouche blancs, sans reflet
+TRAIT = (244, 247, 255) if os.environ.get('TRAIT') == 'blanc' else None # essai, TRAIT=blanc : yeux et bouche blancs, pupille bleu nuit
 def bob(pose='repos', t=0., taille=640, qualite=48, poils=1., parties=None):
     global rng
     mine, pose = (pose, 'repos') if pose in MINES else (None, pose)
