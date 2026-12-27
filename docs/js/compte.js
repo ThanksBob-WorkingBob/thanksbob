@@ -97,6 +97,26 @@ export async function jeton(force) {
   }).finally(() => delete enCours[p]);
 }
 const tables = async t => { const r = await fetch(URL_ + '/rest/v1/' + t, { headers: { apikey: CLE, Authorization: 'Bearer ' + await jeton() } }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
+
+// ---------- Copie chiffrée, pour synchroniser les appareils (voir synchro.js) ----------
+/** Identifiant du compte, lu dans la session. */
+export const compteId = async () => JSON.parse(atob((await jeton()).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub;
+const copie = async (q, methode, corps) => {
+  const r = await fetch(URL_ + '/rest/v1/synchro' + q, { method: methode, headers: { apikey: CLE, Authorization: 'Bearer ' + await jeton(), 'Content-Type': 'application/json', ...methode === 'PATCH' ? { Prefer: 'return=representation' } : {} }, body: corps && JSON.stringify(corps) });
+  if (!r.ok && r.status !== 409) throw new Error('HTTP ' + r.status);
+  return r;
+};
+export const distant = {
+  lire: async () => (await (await copie('?select=version,donnees', 'GET')).json())[0] || null,
+  version: async () => (await (await copie('?select=version', 'GET')).json())[0]?.version,
+  /** Rend faux si un autre appareil a écrit entre-temps. */
+  async ecrire(donnees, version) {
+    if (!version) return (await copie('', 'POST', { version: 1, donnees })).status !== 409;
+    return (await (await copie('?select=version&version=eq.' + version, 'PATCH', { version: version + 1, donnees })).json()).length > 0;
+  },
+};
+/** Vrai si le projet Supabase a la table de synchronisation. */
+export const synchroPrete = () => distant.version().then(() => true, e => { if (/HTTP 404/.test(e.message)) return false; throw e; });
 const PLAFOND = 1500000;
 export async function actualiser() {
   if (!pret() || !session()) return etat = null;

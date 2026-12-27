@@ -58,7 +58,7 @@ export function reglages(o) {
     },
     compte() {
       const S = o.S(), p = moi();
-      return page(`<h1>Compte</h1>${cpt.pret() && !o.kid() ? cpt.connecte() ? ligne('moncompte', cpt.etatCompte()?.email || 'Compte Thanks Bob', 'Connecté') : `<p class="sous">Mode limité, sans compte. Connectez-vous pour Internet, vos applications, les IA en ligne et les comparaisons.</p>` + ligne('compte', 'Se connecter', 'Compte Thanks Bob') + ligne('creer', 'Créer un compte', 'Gratuit, avec votre adresse mail') : ''}<label><b>Prénom</b><input type="text" data-n="${p.id}" value="${esc(p.n)}" maxlength="20"></label><h2>Profils</h2>${S.people.map(x => ligne('pers:' + x.id, x.n, roles[x.r])).join('')}${ligne('add:adulte', 'Ajouter un adulte', '', `<span class="end">${ic('plus')}</span>`)}${ligne('add:enfant', 'Ajouter un enfant', '', `<span class="end">${ic('plus')}</span>`)}${S.code ? `<h2>Sécurité</h2>${ligne('codenv', 'Changer le code parent')}` : ''}`);
+      return page(`<h1>Compte</h1>${cpt.pret() && !o.kid() ? cpt.connecte() ? ligne('moncompte', cpt.etatCompte()?.email || 'Compte Thanks Bob', 'Connecté') + o.synchro.ligne() : `<p class="sous">Mode limité, sans compte. Connectez-vous pour Internet, vos applications, les IA en ligne et les comparaisons.</p>` + ligne('compte', 'Se connecter', 'Compte Thanks Bob') + ligne('creer', 'Créer un compte', 'Gratuit, avec votre adresse mail') : ''}<label><b>Prénom</b><input type="text" data-n="${p.id}" value="${esc(p.n)}" maxlength="20"></label><h2>Profils</h2>${S.people.map(x => ligne('pers:' + x.id, x.n, roles[x.r])).join('')}${ligne('add:adulte', 'Ajouter un adulte', '', `<span class="end">${ic('plus')}</span>`)}${ligne('add:enfant', 'Ajouter un enfant', '', `<span class="end">${ic('plus')}</span>`)}${S.code ? `<h2>Sécurité</h2>${ligne('codenv', 'Changer le code parent')}` : ''}`);
     },
     facture() {
       return page(`<h1>Facturation</h1>${info('Formule', cpt.etatCompte()?.actif ? 'Abonnement' : 'Gratuite')}${abo()}<p class="sous">Les IA installées sur cet appareil sont gratuites et sans limite.</p>`);
@@ -85,7 +85,7 @@ export function reglages(o) {
     },
     prive() {
       const S = o.S(), p = moi(), nb = [S.srv && 'votre serveur d’IA', p.mis && 'Mistral'].filter(Boolean).join(' ou à ');
-      return page(`<h1>Confidentialité</h1><p>Vos discussions et vos souvenirs restent sur cet appareil. Seuls sortent les mots d’une recherche Internet${nb ? ', les messages envoyés à ' + nb : ''} et les demandes faites à une application reliée.</p><h2>Effacer mes discussions après</h2>${seg('rggarde', [['0', 'Jamais'], ['30', '30 jours'], ['90', '90 jours']], String(p.garde || 0), 'Effacer mes discussions')}${ligne('export', 'Télécharger mes données')}${ligne('rgeff', 'Effacer toutes mes discussions')}${p.r === 'parent' ? ligne('reset', 'Effacer toutes les données de l’appareil') : ''}`);
+      return page(`<h1>Confidentialité</h1><p>${o.synchro.active() ? 'Vos discussions et vos souvenirs sont copiés entre vos appareils. La copie en ligne est chiffrée : sans votre code, personne ne peut la lire. Sinon, seuls sortent' : 'Vos discussions et vos souvenirs restent sur cet appareil. Seuls sortent'} les mots d’une recherche Internet${nb ? ', les messages envoyés à ' + nb : ''} et les demandes faites à une application reliée.</p><h2>Effacer mes discussions après</h2>${seg('rggarde', [['0', 'Jamais'], ['30', '30 jours'], ['90', '90 jours']], String(p.garde || 0), 'Effacer mes discussions')}${ligne('export', 'Télécharger mes données')}${ligne('importer', 'Ouvrir un fichier de données', 'Pour les reprendre d’un autre appareil')}${ligne('rgeff', 'Effacer toutes mes discussions')}${p.r === 'parent' ? ligne('reset', 'Effacer toutes les données de l’appareil') : ''}`);
     },
     bien() {
       const S = o.S(), k = S.people.filter(p => p.r === 'enfant');
@@ -126,13 +126,32 @@ export function reglages(o) {
     async rgn(k) { const S = o.S(); if (!S[k] && !await permise()) return toast('Autorisez les notifications dans les réglages de votre navigateur.'); S[k] = !S[k]; draw(1); },
     rgpause(v) { o.S().pause = +v; depuis = Date.now(); draw(1); }, rgmax(i, v) { o.S().people.find(p => p.id == i).max = +v; draw(1); },
     rggarde(v) { const p = moi(), S = o.S(), avant = p.garde, l = S.chats; p.garde = +v; const n = l.length - menage(S, p, o.occupe()); draw(1); if (n) toast(n > 1 ? n + ' discussions effacées' : 'Une discussion effacée', () => { o.S().chats = l; p.garde = avant; draw(1); }); },
-    rgeff() { dlg(`<h1 id="dt">Effacer vos discussions ?</h1><p>Elles seront perdues. Vos souvenirs restent.</p>${btn('rgeffok', 'Effacer')}${fermerBtn()}`); },
+    rgeff() { dlg(`<h1 id="dt">Effacer vos discussions ?</h1><p>Elles seront perdues${o.synchro.active() ? ', aussi sur vos autres appareils' : ''}. Vos souvenirs restent.</p>${btn('rgeffok', 'Effacer')}${fermerBtn()}`); },
     rgeffok() { shut(); if (o.occupe()) return toast('Attendez la fin de la réponse.'); const S = o.S(); S.chats = S.chats.filter(c => c.who !== S.cur); S.conv = null; draw(1); toast('Discussions effacées'); },
     rgw(a) { const p = moi(), w = o.widgets(); p.wid = o.outils().filter(x => x === a ? !w.includes(a) : w.includes(x)); draw(1); },
     export() {
       const S = o.S(), p = moi(), a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([JSON.stringify({ profil: p.n, le: new Date().toISOString(), souhaits: p.note || '', souvenirs: S.mem.filter(m => m.who === S.cur).map(m => m.t), discussions: S.chats.filter(c => c.who === S.cur && c.ms.length).map(c => ({ titre: c.t, outil: A[c.a][0], messages: c.ms.map(m => ({ de: m.me ? 'moi' : m.m || 'Bob', texte: m.t, ...m.f ? { fichier: m.f } : {} })), ...c.vs ? { versions: c.vs } : {} })) }, null, 2)], { type: 'application/json' }));
       a.download = 'mes-donnees-thanks-bob.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    },
+    importer() {
+      const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json';
+      i.onchange = async () => {
+        try {
+          const d = JSON.parse(await i.files[0].text()), S = o.S(), p = moi();
+          if (!Array.isArray(d.souvenirs) || !Array.isArray(d.discussions)) throw new Error('format');
+          if (o.occupe()) return toast('Attendez la fin de la réponse.');
+          const t = x => typeof x === 'string', vus = new Set(S.mem.filter(m => m.who === S.cur).map(m => m.t)), deja = new Set(S.chats.filter(c => c.who === S.cur).map(c => JSON.stringify(c.ms.map(m => m.t))));
+          const mem = [...new Set(d.souvenirs.filter(t))].filter(x => x && !vus.has(x)).map(x => ({ id: S.nid++, who: S.cur, t: x.slice(0, 400) }));
+          const chats = d.discussions.filter(c => Array.isArray(c?.messages) && c.messages.length && c.messages.every(m => t(m?.texte)) && !deja.has(JSON.stringify(c.messages.map(m => m.texte)))).map(c => {
+            const a = Object.keys(A).find(k => A[k][0] === c.outil) || 'ask', vs = Array.isArray(c.versions) && c.versions.every(v => t(v?.h)) ? c.versions : null;
+            return { id: S.nid++, who: S.cur, a: a === 'code' && !vs ? 'ask' : a, t: String(c.titre || '').slice(0, 70), ts: Date.now(), ms: c.messages.map(m => ({ ...m.de === 'moi' ? { me: 1 } : t(m.de) && m.de !== 'Bob' ? { m: m.de } : {}, t: m.texte, ...t(m.fichier) ? { f: m.fichier } : {} })), ...vs && a === 'code' ? { vs, vc: vs.length - 1 } : {} };
+          });
+          S.mem.push(...mem); S.chats.unshift(...chats); if (!p.note && t(d.souhaits)) p.note = d.souhaits.slice(0, 400);
+          draw(1); toast(mem.length + chats.length ? `Repris : ${mem.length} souvenir${mem.length > 1 ? 's' : ''}, ${chats.length} discussion${chats.length > 1 ? 's' : ''}` : 'Tout était déjà sur cet appareil');
+        } catch (e) { console.error(e); toast('Ce fichier ne vient pas de Thanks Bob.'); }
+      };
+      i.click();
     },
     codenv() { code(() => code(() => toast('Code changé'), true)); },
     voix() { const S = o.S(); dlg(`<h1 id="dt">Voix</h1><div class="ex">${[['', 'Automatique'], ...voix().map(v => [v.voiceURI, v.name])].map(([u, n]) => `<button data-v="${esc(u)}" data-a="voixok" aria-pressed="${(S.vx || '') === u}">${esc(n)}</button>`).join('')}</div>${fermerBtn()}`); },
