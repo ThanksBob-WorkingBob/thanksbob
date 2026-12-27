@@ -136,5 +136,28 @@ export async function rpc(nom, corps = {}) {
   if (!r.ok) { let m = ''; try { m = JSON.parse(t).message; } catch {} throw new Error('HTTP ' + r.status + ' ' + m); }
   return t ? JSON.parse(t) : null;
 }
+
+// ---------- Validation en deux étapes (back office) ----------
+const auth2 = async (chemin, corps, methode = corps ? 'POST' : 'GET') => {
+  const r = await fetch(URL_ + '/auth/v1/' + chemin, { method: methode, headers: { apikey: CLE, Authorization: 'Bearer ' + await jeton(), 'Content-Type': 'application/json' }, ...corps ? { body: JSON.stringify(corps) } : {} });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.status === 204 ? null : r.json();
+};
+/** Niveau de la session : 'aal2' une fois le code de l'application d'authentification donné. */
+export const niveau = () => { try { return JSON.parse(atob(session().cle.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).aal || 'aal1'; } catch { return 'aal1'; } };
+/** Applications d'authentification du compte : { id, status } ; status vaut 'verified' une fois activée. */
+export const facteurs = async () => ((await auth2('user')).factors || []).filter(f => f.factor_type === 'totp');
+/** Commence l'activation : rend { id, totp: { qr_code, secret } } à montrer à la personne. */
+export async function ajouterFacteur() {
+  for (const f of await facteurs()) if (f.status !== 'verified') await auth2('factors/' + f.id, null, 'DELETE').catch(() => {});   // essais abandonnés
+  return auth2('factors', { factor_type: 'totp', friendly_name: 'Thanks Bob ' + Date.now() });
+}
+/** Vérifie un code à 6 chiffres. La session passe alors au niveau 'aal2'. */
+export async function validerFacteur(id, code) {
+  const p = qui, d = await auth2('factors/' + id + '/challenge', {});
+  range(await auth2('factors/' + id + '/verify', { challenge_id: d.id, code }), p);
+}
+export const retirerFacteur = id => auth2('factors/' + id, null, 'DELETE');
+
 export const supprimer = async () => { await (vend() ? action('supprimer') : rpc('supprimer_mon_compte')); garder(null); etat = null; };
 export const sortir = async () => { const s = session(); garder(null); etat = null; if (s) await auth('logout?scope=local', {}, s.cle).catch(() => {}); };

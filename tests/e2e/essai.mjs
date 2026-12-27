@@ -14,13 +14,14 @@ const pause = ms => new Promise(r => setTimeout(r, ms));
 async function ouvrir(o = {}) {
   const ctx = o.ctx || await nav.newContext({ viewport: o.tel ? { width: 390, height: 844 } : { width: 1440, height: 900 }, isMobile: !!o.tel, hasTouch: !!o.tel, serviceWorkers: o.sw ? 'allow' : 'block', permissions: ['clipboard-read', 'clipboard-write'] });
   await ctx.route(u => !['127.0.0.1', 'localhost'].includes(new URL(u).hostname), r => r.abort());
+  if (o.routes) await o.routes(ctx);
   const p = await ctx.newPage(), soucis = [];
   p.on('pageerror', e => soucis.push('erreur : ' + e.message));
   p.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/ERR_FAILED|net::|Failed to fetch|supabase|GL Driver|default-src 'none'|img-src data: blob:|Refused to (connect|load)|Fetch API cannot load|CSP (img-src|connect-src|default-src)/.test(t)) soucis.push('console : ' + t.slice(0, 300)); });
   await p.addInitScript(() => addEventListener('securitypolicyviolation', e => console.error('CSP ' + e.violatedDirective + ' ' + e.blockedURI)));
   p.on('pageerror', e => { if (/sandboxed/.test(e.message)) soucis.pop(); });   // artefact de l'outil d'essai dans l'aperçu
   if (o.avant) await p.addInitScript(o.avant);
-  await p.goto(ICI); await p.waitForSelector('#app main');
+  await p.goto(ICI + (o.page || '')); await p.waitForSelector(o.page ? 'main h1' : '#app main');
   return { ctx, p, soucis };
 }
 const titre = p => p.locator('#app h1').first().textContent();
@@ -211,6 +212,60 @@ await etape('hors ligne et isolée : l’aperçu marche aussi avec le service wo
   assert.equal(await p.locator('.me').first().textContent(), 'Une page d’essai', 'l’application s’ouvre sans Internet');
   assert.deepEqual(soucis, []);
   await ctx.close();
+});
+
+// Faux Supabase, pour le back office : comptes, codes par mail et validation en deux étapes.
+function fauxComptes(etat) {
+  const jwt = aal => 'x.' + Buffer.from(JSON.stringify({ aal })).toString('base64url') + '.x';
+  const session = aal => ({ access_token: jwt(aal), refresh_token: 'r', expires_in: 3600, user: { email: 'admin@exemple.fr' } });
+  return ctx => ctx.route(u => new URL(u).hostname.endsWith('.supabase.co'), async r => {
+    const q = r.request(), c = new URL(q.url()).pathname, json = (o, status = 200) => r.fulfill({ status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' }, body: JSON.stringify(o) });
+    if (q.method() === 'OPTIONS') return json({});
+    const aal = (() => { try { return JSON.parse(Buffer.from((q.headers().authorization || '').split('.')[1], 'base64url')).aal; } catch { return ''; } })();
+    if (c === '/auth/v1/settings') return json({ external: {} });
+    if (c === '/auth/v1/otp') return json({});
+    if (c === '/auth/v1/verify') return json(session('aal1'));
+    if (c === '/auth/v1/user') return json({ email: 'admin@exemple.fr', factors: etat.facteur ? [{ id: 'f1', factor_type: 'totp', status: etat.facteur }] : [] });
+    if (c === '/auth/v1/factors' && q.method() === 'POST') { etat.facteur = 'unverified'; return json({ id: 'f1', type: 'totp', totp: { qr_code: 'data:image/svg+xml;utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>'), secret: 'JBSWY3DPEHPK3PXP' } }); }
+    if (c === '/auth/v1/factors/f1' && q.method() === 'DELETE') { etat.facteur = ''; return json({}); }
+    if (c === '/auth/v1/factors/f1/challenge') return json({ id: 'd1' });
+    if (c === '/auth/v1/factors/f1/verify') { if (q.postDataJSON().code !== '123456') return json({ message: 'code' }, 422); etat.facteur = 'verified'; return json(session('aal2')); }
+    // Comme la base : une fois la validation activée, il faut une session « aal2 ».
+    if (c === '/rest/v1/rpc/admin_comptes') return etat.facteur === 'verified' && aal !== 'aal2' ? json({ message: 'interdit' }, 403) : json({ total: 1, nouveaux: 0, actifs: 1, trouves: 1, lignes: [{ id: 'u1', email: 'lea@exemple.fr', created_at: '2026-12-01', last_sign_in_at: '2026-12-20', par: ['email'], confirme: true }] });
+    return json({}, 404);
+  });
+}
+async function entrerAdmin(p) {
+  await p.fill('#cm', 'admin@exemple.fr'); await toucher(p, 'code');
+  await p.fill('#cc', '000000'); await toucher(p, 'ok'); await pause(300);
+}
+
+await etape('back office : activer la validation en deux étapes, puis la demander à la connexion', async () => {
+  const etat = { facteur: '' };
+  const a = await ouvrir({ page: 'admin/', routes: fauxComptes(etat) });
+  assert.equal(await a.p.locator('main h1').textContent(), 'Gérer les comptes');
+  await entrerAdmin(a.p);
+  assert.match(await a.p.locator('#l').textContent(), /lea@exemple\.fr/);
+  await toucher(a.p, 'deux'); await pause(300);
+  assert.equal(await a.p.locator('#dlg .cle').textContent(), 'JBSWY3DPEHPK3PXP');
+  await a.p.fill('#c2', '111111'); await toucher(a.p, 'deuxok'); await pause(300);
+  assert.match(await a.p.locator('#e2').textContent(), /n’est pas bon/);
+  await a.p.fill('#c2', '123456'); await toucher(a.p, 'deuxok'); await pause(400);
+  assert.equal(etat.facteur, 'verified');
+  a.soucis.splice(0, a.soucis.length, ...a.soucis.filter(x => !/422/.test(x)));   // le mauvais code, voulu
+  assert.equal(await a.p.locator('.deux').count(), 0, 'l’invitation à activer a disparu');
+  assert.match(await a.p.locator('#l').textContent(), /lea@exemple\.fr/);
+  assert.deepEqual(a.soucis, []);
+  await a.ctx.close();
+  // Nouvelle connexion : le code du mail ne suffit plus.
+  const b = await ouvrir({ page: 'admin/', routes: fauxComptes(etat) });
+  await entrerAdmin(b.p);
+  assert.equal(await b.p.locator('main h1').textContent(), 'Validation en deux étapes');
+  assert.equal(await b.p.locator('#l').count(), 0, 'aucun compte affiché avant le second code');
+  await b.p.fill('#c2', '123456'); await toucher(b.p, 'ok2'); await pause(400);
+  assert.match(await b.p.locator('#l').textContent(), /lea@exemple\.fr/);
+  assert.deepEqual(b.soucis, []);
+  await b.ctx.close();
 });
 
 await nav.close(); serveur.close(); faux.s.close();
