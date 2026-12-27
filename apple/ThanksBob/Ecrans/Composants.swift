@@ -62,9 +62,11 @@ struct Symbole: View {
 struct Composeur: View {
     let invite: String
     var occupe = false
+    var arreter: (() -> Void)?
     let envoyer: (String) -> Void
     @State private var texte = ""
 
+    private var peutArreter: Bool { occupe && arreter != nil }
     private var vide: Bool { texte.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     var body: some View {
@@ -77,13 +79,13 @@ struct Composeur: View {
                     .padding(.vertical, 14)
                     .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 26))
                     .onSubmit(valider)
-                Button("Envoyer", systemImage: "arrow.up", action: valider)
+                Button(peutArreter ? "Arrêter" : "Envoyer", systemImage: peutArreter ? "stop.fill" : "arrow.up") { if peutArreter { arreter?() } else { valider() } }
                     .labelStyle(.iconOnly)
                     .font(.title3.bold())
                     .buttonStyle(.glassProminent)
                     .buttonBorderShape(.circle)
                     .controlSize(.large)
-                    .disabled(vide || occupe)
+                    .disabled(!peutArreter && (vide || occupe))
             }
         }
         .frame(maxWidth: 760)

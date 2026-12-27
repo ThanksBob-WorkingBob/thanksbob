@@ -7,11 +7,8 @@ struct Reglages: View {
         @Bindable var etat = etat
         Form {
             Picker("Thème", selection: $etat.donnees.theme) { ForEach(Theme.allCases) { Text($0.nom).tag($0) } }
-            Section {
-                Toggle("Modèles en ligne", isOn: $etat.donnees.enLigne)
-            } footer: {
-                Text("Les messages passent par Internet.")
-            }
+            LabeledContent("Vos discussions", value: "Restent sur cet appareil")
+            LabeledContent("Version", value: Version.ici)
             #if os(iOS)
             NavigationLink("Mémoire") { MemoireVue() }
             #endif
@@ -30,7 +27,7 @@ struct MemoireVue: View {
         @Bindable var etat = etat
         Form {
             Section {
-                Toggle("Retenir ce qui est utile", isOn: $etat.donnees.memoireActive)
+                Toggle("Utiliser les souvenirs", isOn: $etat.donnees.memoireActive)
             } footer: {
                 Text("Reste sur cet appareil.")
             }

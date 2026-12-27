@@ -70,25 +70,6 @@
       "perMachine": false,
       "language": "1036"
     },
-    "mac": {
-      "target": [
-        {
-          "target": "dmg",
-          "arch": [
-            "universal"
-          ]
-        }
-      ],
-      "icon": "../apple/ThanksBob/Assets.xcassets/AppIcon.appiconset/mac-1024.png",
-      "artifactName": "ThanksBob-Mac.${ext}",
-      "category": "public.app-category.productivity",
-      "identity": "-",
-      "hardenedRuntime": false,
-      "extendInfo": {
-        "NSMicrophoneUsageDescription": "Pour vous écouter quand vous dictez une question.",
-        "NSCameraUsageDescription": "Pour prendre en photo un document à expliquer."
-      }
-    },
     "linux": {
       "target": [
         {

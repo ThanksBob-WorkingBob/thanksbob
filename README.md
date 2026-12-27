@@ -14,7 +14,7 @@ Dans l'application Apple, les réponses et l'installation des modèles sont enco
 |---|---|
 | `docs` | Application web |
 | `docs/site` | Site vitrine |
-| `bureau` | Application pour Windows, Mac et Linux |
+| `bureau` | Application pour Windows et Linux |
 | `apple` | Application iPhone, iPad et Mac (iOS 26, macOS 26) |
 | `logo` | Logo, icônes et guide |
 

@@ -1,0 +1,154 @@
+import Foundation
+import llama
+
+/// La façon dont chaque famille d'IA attend une discussion. Relevé dans les gabarits publiés par leurs auteurs.
+public enum Gabarit: String, Sendable { case qwen, smollm, mistral, gemma }
+
+public struct Echange: Sendable {
+    public let deMoi: Bool, texte: String
+    public init(deMoi: Bool, texte: String) { self.deMoi = deMoi; self.texte = texte }
+}
+
+public enum Panne: Error { case ouverture, tropLong, calcul }
+
+/// Fait tourner une IA sur l'appareil. Une seule est ouverte à la fois.
+public actor Moteur {
+    public static let commun = Moteur()
+
+    private var modele: OpaquePointer?
+    private var contexte: OpaquePointer?
+    private var ouvert: URL?
+
+    /// Réponse au fil de l'eau : chaque valeur est la réponse complète jusque-là. Arrêter la lecture arrête le calcul.
+    public nonisolated func repondre(fichier: URL, gabarit: Gabarit, consigne: String, echanges: [Echange], taille: Int = 8192, max: Int = 1024) -> AsyncThrowingStream<String, Error> {
+        AsyncThrowingStream { suite in
+            let tache = Task.detached(priority: .userInitiated) {
+                do {
+                    try await self.calculer(fichier, gabarit, consigne, echanges, taille, max) { suite.yield($0) }
+                    suite.finish()
+                } catch { suite.finish(throwing: error) }
+            }
+            suite.onTermination = { _ in tache.cancel() }
+        }
+    }
+
+    public func fermer() {
+        if let contexte { llama_free(contexte) }
+        if let modele { llama_model_free(modele) }
+        contexte = nil; modele = nil; ouvert = nil
+    }
+
+    private func ouvrir(_ fichier: URL, _ taille: Int) throws {
+        if ouvert == fichier { return }
+        fermer()
+        llama_backend_init()
+        var p = llama_model_default_params(), sansCarte = ProcessInfo.processInfo.environment["THANKSBOB_CPU"] != nil
+        #if targetEnvironment(simulator)
+        sansCarte = true
+        #endif
+        var aucune: [ggml_backend_dev_t?] = [nil]
+        modele = aucune.withUnsafeMutableBufferPointer { b in
+            if sansCarte { p.n_gpu_layers = 0; p.devices = b.baseAddress }
+            return llama_model_load_from_file(fichier.path(percentEncoded: false), p)
+        }
+        guard let modele else { throw Panne.ouverture }
+        var c = llama_context_default_params()
+        c.n_ctx = UInt32(taille)
+        c.n_threads = Int32(Swift.max(2, ProcessInfo.processInfo.activeProcessorCount - 2))
+        c.n_threads_batch = c.n_threads
+        contexte = llama_init_from_model(modele, c)
+        if contexte == nil { fermer(); throw Panne.ouverture }
+        ouvert = fichier
+    }
+
+    private func calculer(_ fichier: URL, _ gabarit: Gabarit, _ consigne: String, _ echanges: [Echange], _ taille: Int, _ max: Int, _ recu: (String) -> Void) throws {
+        try ouvrir(fichier, taille)
+        guard let modele, let contexte, let mots = llama_model_get_vocab(modele) else { throw Panne.ouverture }
+        // Les plus vieux échanges sont oubliés quand la discussion dépasse ce que l'IA peut lire.
+        let place = Int(llama_n_ctx(contexte)) - max
+        var gardes = echanges, jetons = Self.jetons(mots, gabarit, consigne, gardes)
+        while jetons.count > place, gardes.count > 1 {
+            gardes.removeFirst()
+            while gardes.count > 1, gardes.first?.deMoi == false { gardes.removeFirst() }
+            jetons = Self.jetons(mots, gabarit, consigne, gardes)
+        }
+        guard jetons.count <= place else { throw Panne.tropLong }
+
+        llama_memory_clear(llama_get_memory(contexte), true)
+        var i = 0
+        while i < jetons.count {
+            try Task.checkCancellation()
+            var bloc = Array(jetons[i..<min(i + 512, jetons.count)])
+            try Self.lire(&bloc, contexte)
+            i += bloc.count
+        }
+
+        guard let choix = llama_sampler_chain_init(llama_sampler_chain_default_params()) else { throw Panne.calcul }
+        defer { llama_sampler_free(choix) }
+        llama_sampler_chain_add(choix, llama_sampler_init_penalties(llama_vocab_n_tokens(mots), 64, 1.05, 0, 0))
+        llama_sampler_chain_add(choix, llama_sampler_init_top_k(40))
+        llama_sampler_chain_add(choix, llama_sampler_init_top_p(0.95, 1))
+        llama_sampler_chain_add(choix, llama_sampler_init_temp(0.6))
+        llama_sampler_chain_add(choix, llama_sampler_init_dist(.random(in: 0...UInt32.max)))
+
+        var octets: [UInt8] = []
+        for _ in 0..<max {
+            try Task.checkCancellation()
+            let j = llama_sampler_sample(choix, contexte, -1)
+            if llama_vocab_is_eog(mots, j) { break }
+            octets += Self.morceau(mots, j)
+            // Une lettre accentuée ou un emoji peut arriver en plusieurs fois.
+            if let t = String(bytes: octets, encoding: .utf8) { recu(Self.sansReflexion(t)) }
+            var bloc = [j]
+            try Self.lire(&bloc, contexte)
+        }
+        recu(Self.sansReflexion(String(decoding: octets, as: UTF8.self)))
+    }
+
+    private static func lire(_ jetons: inout [llama_token], _ contexte: OpaquePointer) throws {
+        let r = jetons.withUnsafeMutableBufferPointer { llama_decode(contexte, llama_batch_get_one($0.baseAddress, Int32($0.count))) }
+        guard r == 0 else { throw Panne.calcul }
+    }
+
+    private static func morceau(_ mots: OpaquePointer, _ j: llama_token) -> [UInt8] {
+        var b = [CChar](repeating: 0, count: 256)
+        let n = llama_token_to_piece(mots, j, &b, Int32(b.count), 0, true)
+        return n > 0 ? b.prefix(Int(n)).map { UInt8(bitPattern: $0) } : []
+    }
+
+    /// Le texte de la personne n'est jamais lu comme une balise : il ne peut pas se faire passer pour la consigne.
+    private static func jetons(_ mots: OpaquePointer, _ gabarit: Gabarit, _ consigne: String, _ echanges: [Echange]) -> [llama_token] {
+        morceaux(gabarit, consigne, echanges).enumerated().flatMap { i, m -> [llama_token] in
+            let n = Int32(m.texte.utf8.count)
+            var l = [llama_token](repeating: 0, count: Int(n) + 8)
+            let k = llama_tokenize(mots, m.texte, n, &l, Int32(l.count), i == 0, m.balise)
+            return k > 0 ? Array(l.prefix(Int(k))) : []
+        }
+    }
+
+    static func morceaux(_ gabarit: Gabarit, _ consigne: String, _ echanges: [Echange]) -> [(texte: String, balise: Bool)] {
+        var l: [(texte: String, balise: Bool)] = []
+        func b(_ t: String) { l.append((t, true)) }
+        func t(_ t: String) { l.append((t.trimmingCharacters(in: .whitespacesAndNewlines), false)) }
+        switch gabarit {
+        case .qwen, .smollm:
+            let vide = gabarit == .qwen ? "<think>\n\n</think>\n\n" : "<think>\n\n</think>\n"
+            b("<|im_start|>system\n" + (gabarit == .smollm ? "## Metadata\n\nReasoning Mode: /no_think\n\n## Custom Instructions\n\n" : "")); t(consigne); b("<|im_end|>\n")
+            for e in echanges { b(e.deMoi ? "<|im_start|>user\n" : "<|im_start|>assistant\n" + (gabarit == .smollm ? vide : "")); t(e.texte); b("<|im_end|>\n") }
+            b("<|im_start|>assistant\n" + vide)
+        case .mistral:
+            b("[SYSTEM_PROMPT]"); t(consigne); b("[/SYSTEM_PROMPT]")
+            for e in echanges { if e.deMoi { b("[INST]"); t(e.texte); b("[/INST]") } else { t(e.texte); b("</s>") } }
+        case .gemma:
+            b("<|turn>system\n"); t(consigne); b("<turn|>\n")
+            for e in echanges { b(e.deMoi ? "<|turn>user\n" : "<|turn>model\n"); t(e.texte); b("<turn|>\n") }
+            b("<|turn>model\n<|channel>thought\n<channel|>")
+        }
+        return l
+    }
+
+    static func sansReflexion(_ t: String) -> String {
+        t.replacingOccurrences(of: #"(?s)<think>.*?(</think>|$)|<\|channel>.*?(<channel\|>|$)"#, with: "", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}

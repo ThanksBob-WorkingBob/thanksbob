@@ -1,4 +1,5 @@
-name: Xcode
+name: iPhone
+# La version Mac est fabriquée et publiée par bureau.yml.
 permissions:
   contents: read
 on:
@@ -14,8 +15,6 @@ jobs:
         working-directory: apple
     steps:
       - uses: actions/checkout@v4
-      - name: Compiler pour Mac
-        run: xcodebuild -project ThanksBob.xcodeproj -scheme ThanksBob -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO build
       - name: Compiler pour iPhone et photographier l'écran
         run: |
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print(next(a['udid'] for r,l in json.load(sys.stdin)['devices'].items() if 'iOS' in r for a in l if 'iPhone' in a['name']))")
