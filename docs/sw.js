@@ -15,6 +15,7 @@ const isoler = r => {
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin || !u.pathname.startsWith(new URL('./', location).pathname)) return;
+  if (u.pathname.startsWith(new URL('./site/', location).pathname)) return; // site vitrine : ne doit pas remplacer l'application gardée hors ligne
   e.respondWith((async () => {
     const lourd = u.pathname.includes('/moteur/'), c = await caches.open(lourd ? M : V), garde = () => c.match(e.request, { ignoreSearch: true });
     if (lourd || u.pathname.includes('/polices/')) { const g = await garde(); if (g) return isoler(g); }
