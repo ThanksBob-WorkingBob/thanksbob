@@ -1,0 +1,25 @@
+name: Essais
+permissions:
+  contents: read
+on:
+  push:
+    paths-ignore: ['apple/**', 'logo/**', '**.md']
+  pull_request:
+  workflow_dispatch:
+jobs:
+  essais:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Règles, mise en forme et cohérence des fichiers
+        run: npm test
+      - name: Installer le navigateur d'essai
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: L'application dans un vrai navigateur
+        run: npm run essai

@@ -8,13 +8,17 @@ L'IA open source, pour tous.
 
 L'IA s'installe dans le navigateur et répond sur l'appareil, même sans Internet. Les discussions, les souvenirs et les documents restent sur l'appareil. On peut aussi relier son propre serveur compatible OpenAI (Ollama, vLLM, hébergeur) : les messages lui sont alors envoyés.
 
-Dans l'application Apple, les réponses et l'installation des modèles sont encore simulées.
+Le dossier `apple` est un prototype : ses écrans, sa liste d'IA et ses réponses simulées ne sont pas ceux de l'application web.
 
 | Dossier | Contenu |
 |---|---|
 | `docs` | Application web |
 | `docs/site` | Site vitrine |
-| `apple` | Application iPhone, iPad et Mac (iOS 26, macOS 26) |
+| `docs/admin` | Back office des comptes |
+| `supabase` | Comptes, abonnement et relais des grandes IA |
+| `hebergement` | Votre propre serveur de grandes IA |
+| `tests`, `outils` | Essais automatiques, petits outils |
+| `apple` | Prototype pour iPhone, iPad et Mac (iOS 26, macOS 26) |
 | `logo` | Logo, icônes et guide |
 
 ## Composants
@@ -35,8 +39,19 @@ Essayer en local : `python3 -m http.server -d docs`, puis ouvrir `http://localho
 - Composants ajoutés : Transformers.js (Apache 2.0), ONNX Runtime Web (MIT), Whisper (Apache 2.0, téléchargé au premier enregistrement), fflate (MIT), libheif-js (LGPL 3.0, fichier séparé `docs/moteur/heic.js`, sources : https://github.com/catdad-experiments/libheif-js). Licences dans `docs/moteur/`.
 - Comptes Thanks Bob (Supabase : mail, Google, Apple) : voir [COMPTES.md](COMPTES.md).
 - Back office pour voir et gérer les comptes : voir [BACKOFFICE.md](BACKOFFICE.md).
-- Abonnement facultatif aux grands modèles (Supabase, Stripe, OVHcloud) : voir [ABONNEMENT.md](ABONNEMENT.md). Code dans `supabase/`.
-- Votre propre serveur pour ces grands modèles : voir [HEBERGEMENT.md](HEBERGEMENT.md). Fichiers dans `hebergement/`.
-- Recherche sur Internet et comparaison de produits : l'appareil interroge directement Exa, ou Parallel si Exa ne répond pas, sans compte ni clé. Seuls les mots cherchés partent, sans adresse mail, lien ni long numéro. Leurs accès gratuits sont limités ; au-delà d'un usage léger, il faudra une clé derrière un serveur. Code dans `docs/js/web.js`.
+- Abonnement facultatif aux grandes IA (Supabase, Stripe, OVHcloud) : voir [ABONNEMENT.md](ABONNEMENT.md). Code dans `supabase/`.
+- Votre propre serveur pour ces grandes IA : voir [HEBERGEMENT.md](HEBERGEMENT.md). Fichiers dans `hebergement/`.
+- Recherche sur Internet et comparaison de produits : l'appareil interroge directement Exa, ou Parallel si Exa ne répond pas, sans compte ni clé chez eux. Dans l'application, elle demande un compte Thanks Bob quand les comptes sont activés ([COMPTES.md](COMPTES.md)). Seuls les mots cherchés partent, sans adresse mail, lien ni long numéro. Leurs accès gratuits sont limités ; au-delà d'un usage léger, il faudra une clé derrière un serveur. Code dans `docs/js/web.js`.
 - Polices : Outfit pour les titres du site et le logo, Atkinson Hyperlegible Next pour le texte, toutes deux sous licence OFL 1.1. Licences dans `docs/site/OFL-outfit.txt` et `docs/polices/OFL-atkinson.txt`.
 - Logos des applications (`docs/img/apps/`) : marques de leurs propriétaires, affichées seulement pour les reconnaître.
+
+## Essais
+
+Il faut Node 22 ou plus récent.
+
+    npm test            # règles du relais, mise en forme des réponses, profil enfant, cohérence des fichiers
+    npm run essai       # l'application dans un vrai navigateur, avec un serveur d'IA factice
+
+`npm run essai` demande Playwright (`npm install`, puis `npx playwright install chromium`). Les deux tournent à chaque envoi sur GitHub (`.github/workflows/essais.yml`).
+
+Après un changement du catalogue (`docs/js/modeles.js`), `npm run site` remet à jour la liste des IA du site. Après l'ajout d'un fichier à l'application, ajoutez-le à `COQUILLE` dans `docs/sw.js` : un essai le rappelle.

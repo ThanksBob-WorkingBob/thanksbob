@@ -2,3 +2,4 @@
 xcuserdata/
 build/
 hebergement/.env
+node_modules/

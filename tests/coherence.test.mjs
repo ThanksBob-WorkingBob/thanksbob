@@ -1,0 +1,62 @@
+// Ce que le dépôt dit à plusieurs endroits doit rester d'accord : node --test "tests/*.test.mjs"
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile, readdir, access } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { empreintes, releve, cacheDuSw } from '../outils/empreintes.mjs';
+import { aJour } from '../outils/catalogue-site.mjs';
+
+const DOCS = fileURLToPath(new URL('../docs/', import.meta.url)), lire = f => readFile(DOCS + f, 'utf8');
+const sw = await lire('sw.js');
+// La liste des fichiers gardés hors ligne, telle que le service worker la calcule.
+const COQUILLE = new Function(/const COQUILLE = (\[[\s\S]*?\]);\n/.exec(sw)[1].replace(/^/, 'return '))();
+
+test('hors ligne : chaque fichier de la liste existe', async () => {
+  for (const f of COQUILLE) await assert.doesNotReject(access(DOCS + (f === './' ? 'index.html' : f)), f + ' est dans COQUILLE (docs/sw.js) mais pas dans docs/');
+});
+
+test('hors ligne : chaque script de l’application est dans la liste', async () => {
+  const hors = ['admin.js', 'ecoute.js'];            // back office ; écoute, chargée seulement à la demande
+  for (const f of (await readdir(DOCS + 'js')).filter(f => f.endsWith('.js') && !hors.includes(f)))
+    assert.ok(COQUILLE.includes('js/' + f), `js/${f} manque dans COQUILLE (docs/sw.js) : l’application ne s’ouvrirait plus sans Internet`);
+  for (const f of ['apercu.html', 'style.css']) assert.ok(COQUILLE.includes(f), f);
+});
+
+test('hors ligne : tout ce que les scripts importent est dans la liste', async () => {
+  for (const f of COQUILLE.filter(f => f.startsWith('js/')))
+    for (const [, cible] of (await lire(f)).matchAll(/^import [^'"]*['"](\.\/[^'"]+)['"]/gm))
+      assert.ok(COQUILLE.includes('js/' + cible.slice(2)), `${f} importe ${cible}, absent de COQUILLE`);
+});
+
+test('la version est la même dans config.js et dans le service worker', async () => {
+  const v = /VERSION = '0\.(\d+)'/.exec(await lire('js/config.js'))[1];
+  assert.equal(/const V = 'thanksbob-(\d+)'/.exec(sw)[1], v, 'changez VERSION (docs/js/config.js) et V (docs/sw.js) ensemble');
+});
+
+test('moteur : le relevé des fichiers est à jour, et le cache porte le nom noté', async () => {
+  const r = await releve();
+  assert.deepEqual(await empreintes(), r.fichiers, 'un fichier de docs/moteur a changé : lancez npm run empreintes');
+  assert.equal(await cacheDuSw(), r.cache);
+});
+
+test('site : la liste des IA vient du catalogue', async () => {
+  const page = await lire('site/index.html');
+  assert.equal(aJour(page), page, 'le catalogue a changé : lancez npm run site');
+});
+
+test('aperçu de code : les mêmes règles dans la page et dans le service worker', async () => {
+  const dans = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(await lire('apercu.html'))[1];
+  assert.equal(/const FERME = "sandbox allow-scripts; ([^"]+)"/.exec(sw)[1], dans);
+});
+
+test('aucun script ni gestionnaire écrit dans les pages', async () => {
+  for (const f of ['index.html', 'admin/index.html', 'site/index.html', 'site/confidentialite.html']) {
+    const h = await lire(f);
+    assert.match(h, /http-equiv="Content-Security-Policy"/, f + ' n’a pas de politique de sécurité');
+    assert.doesNotMatch(h, /<script(?![^>]*\bsrc=)[^>]*>|\son[a-z]+="/i, f);
+  }
+});
+
+test('polices : chaque police servie a sa licence à côté', async () => {
+  await access(DOCS + 'polices/OFL-atkinson.txt'); await access(DOCS + 'site/OFL-outfit.txt');
+});
