@@ -25,7 +25,8 @@ Dans l'application Apple, les réponses et l'installation des modèles sont enco
 | Moteur d'IA | [wllama](https://github.com/ngxson/wllama) (llama.cpp) | MIT |
 | Lecture des PDF | [PDF.js](https://github.com/mozilla/pdf.js) | Apache 2.0 |
 | Lecture des photos | [Tesseract.js](https://github.com/naptha/tesseract.js) | Apache 2.0 |
-| Modèles proposés | Qwen3.5, Ministral 3, Gemma 4, SmolLM3 | Apache 2.0 |
+| Modèles proposés | Qwen3.5, Qwen3-VL, Qwen2.5 Coder, Ministral 3, Gemma 4, SmolLM3, Luciole, MiniCPM5, Granite 4.1, Olmo 3, Apertus | Apache 2.0 |
+| Modèle proposé | Phi-4 mini | MIT |
 
 Essayer en local : `python3 -m http.server -d docs`, puis ouvrir `http://localhost:8000`.
 

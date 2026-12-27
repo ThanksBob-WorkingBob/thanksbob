@@ -126,6 +126,7 @@ struct FicheModele: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section { Text(modele.plus) }
                 Section {
                     LabeledContent("Éditeur", value: modele.editeur)
                     LabeledContent("Licence", value: modele.licence)

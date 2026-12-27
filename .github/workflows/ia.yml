@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ia: [l1, eu, c1, mc, g3, p4, ol, c7, l8, ap, q9, m8]
+        ia: [l1, mc, g3, p4, ol, c7, l8, ap, q9, m8]
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:

@@ -2,7 +2,7 @@ import Foundation
 import llama
 
 /// La façon dont chaque famille d'IA attend une discussion. Relevé dans les gabarits publiés par leurs auteurs.
-public enum Gabarit: String, Sendable { case qwen, smollm, mistral, gemma }
+public enum Gabarit: String, Sendable { case qwen, smollm, mistral, gemma, chatml, phi, granite, apertus }
 
 public struct Echange: Sendable {
     public let deMoi: Bool, texte: String
@@ -136,6 +136,22 @@ public actor Moteur {
             b("<|im_start|>system\n" + (gabarit == .smollm ? "## Metadata\n\nReasoning Mode: /no_think\n\n## Custom Instructions\n\n" : "")); t(consigne); b("<|im_end|>\n")
             for e in echanges { b(e.deMoi ? "<|im_start|>user\n" : "<|im_start|>assistant\n" + (gabarit == .smollm ? vide : "")); t(e.texte); b("<|im_end|>\n") }
             b("<|im_start|>assistant\n" + vide)
+        case .chatml:
+            b("<|im_start|>system\n"); t(consigne); b("<|im_end|>\n")
+            for e in echanges { b(e.deMoi ? "<|im_start|>user\n" : "<|im_start|>assistant\n"); t(e.texte); b("<|im_end|>\n") }
+            b("<|im_start|>assistant\n")
+        case .phi:
+            b("<|system|>"); t(consigne); b("<|end|>")
+            for e in echanges { b(e.deMoi ? "<|user|>" : "<|assistant|>"); t(e.texte); b("<|end|>") }
+            b("<|assistant|>")
+        case .granite:
+            b("<|start_of_role|>system<|end_of_role|>"); t(consigne); b("<|end_of_text|>\n")
+            for e in echanges { b("<|start_of_role|>" + (e.deMoi ? "user" : "assistant") + "<|end_of_role|>"); t(e.texte); b("<|end_of_text|>\n") }
+            b("<|start_of_role|>assistant<|end_of_role|>")
+        case .apertus:
+            b("<|system_start|>"); t(consigne); b("<|system_end|><|developer_start|>Deliberation: disabled\nTool Capabilities: disabled<|developer_end|>")
+            for e in echanges { b(e.deMoi ? "<|user_start|>" : "<|assistant_start|>"); t(e.texte); b(e.deMoi ? "<|user_end|>" : "<|assistant_end|>") }
+            b("<|assistant_start|>")
         case .mistral:
             b("[SYSTEM_PROMPT]"); t(consigne); b("[/SYSTEM_PROMPT]")
             for e in echanges { if e.deMoi { b("[INST]"); t(e.texte); b("[/INST]") } else { t(e.texte); b("</s>") } }
