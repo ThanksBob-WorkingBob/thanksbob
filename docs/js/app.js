@@ -48,7 +48,7 @@ const save = () => {
 // ---------- Modèles ----------
 const tous = () => [...CATALOGUE, ...S.perso, ...(S.srv?.l || []).map(n => ({ id: 's-' + encodeURIComponent(n), n, e: 'Votre serveur', t: 'En ligne', serveur: S.srv })), ...me().mis ? MISTRAL5.filter(x => me().mis.l.includes(x.api)).map(x => ({ ...x, serveur: { url: MISTRAL, cle: me().mis.cle } })) : [], ...cpt.modeles()];
 // À qui partent les messages d'une IA en ligne.
-const chez = (x, a = 'votre serveur d’IA') => x.nuage ? 'OVHcloud' : x.chez || a;
+const chez = (x, a = 'votre serveur d’IA') => x.chez || a;
 const mod_ = id => tous().find(x => x.id === id);
 let puce = false;                                 // vraie carte graphique utilisable
 const recId = () => mobile || (navigator.deviceMemory || 8) < 4 ? 'q08' : puce && (navigator.deviceMemory || 8) >= 8 ? 'q4' : 'q2';
@@ -307,10 +307,12 @@ const messages = (c, reserve = 0) => {
 };
 const erreur = e => e.name === 'WllamaAbortError' || e.name === 'AbortError' ? '' :
   e.message === 'compte' ? 'Reconnectez-vous dans Paramètres, Facturation.' :
-  /HTTP 402/.test(e.message) && mod()?.chez ? 'Votre compte Mistral n’a plus de crédit. Ajoutez-en sur le site de Mistral, ou choisissez une IA installée.' :
-  /HTTP 429/.test(e.message) && mod()?.chez ? 'Mistral reçoit trop de demandes de votre compte. Attendez une minute.' :
-  /HTTP 401|HTTP 403/.test(e.message) && mod()?.chez ? 'Mistral a refusé votre clé. Ajoutez-en une nouvelle dans Modèles, Mistral 5.' :
+  /HTTP 402/.test(e.message) && mod()?.chez && !mod().nuage ? 'Votre compte Mistral n’a plus de crédit. Ajoutez-en sur le site de Mistral, ou choisissez une IA installée.' :
+  /HTTP 429/.test(e.message) && mod()?.chez && !mod().nuage ? 'Mistral reçoit trop de demandes de votre compte. Attendez une minute.' :
+  /HTTP 401|HTTP 403/.test(e.message) && mod()?.chez && !mod().nuage ? 'Mistral a refusé votre clé. Ajoutez-en une nouvelle dans Modèles, Mistral 5.' :
   /HTTP 402/.test(e.message) ? 'Votre abonnement est entièrement utilisé pour ce mois. Les IA installées restent gratuites.' :
+  /HTTP 503/.test(e.message) && mod()?.nuage ? 'Les grands modèles font une pause. Réessayez dans quelques minutes, ou choisissez une IA installée.' :
+  /HTTP 429/.test(e.message) && mod()?.nuage ? 'Beaucoup de monde en ce moment. Réessayez dans une minute.' :
   /HTTP 403/.test(e.message) && mod()?.nuage ? 'Votre abonnement est arrêté. Voyez Paramètres, Facturation.' :
   /HTTP 401|HTTP 403/.test(e.message) ? 'Le serveur a refusé la clé. Vérifiez-la dans Paramètres, Capacités.' :
   /HTTP|fetch/i.test(e.message) ? 'Le serveur ne répond pas. Vérifiez votre connexion, ou choisissez une IA installée.' :
@@ -530,7 +532,7 @@ const X = {
     const j = e.fin && new Date(e.fin).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
     dlg(`<h1 id="dt">Mon abonnement</h1><p>${esc(e.email)}</p>${e.actif ? `<div class="jauge" role="img" aria-label="${e.part} % utilisés"><i style="width:${e.part}%"></i></div><p>${e.part} % utilisés ce mois-ci. ${e.arret ? 'S’arrête' : 'Se renouvelle'} le ${j}.</p>${btn('payer:gerer', 'Gérer ou arrêter')}` : btn(e.abonne ? 'payer:gerer' : 'payer:abonner', e.abonne ? 'Régler mon paiement' : 'S’abonner')}${btn('sortir', 'Se déconnecter', 'alt')}${btn('effcompte', 'Supprimer mon compte', 'alt')}${fermerBtn('Fermer')}`);
   },
-  offre() { if (cpt.connecte() && cpt.etatCompte()) return X.abo(); dlg(`<h1 id="dt">Grands modèles</h1><p>${cpt.PRIX} par mois, sans engagement. Vos messages sont traités par OVHcloud et ne sont pas gardés par Thanks Bob.</p><p>Les IA installées restent gratuites.</p>${btn('compte', 'Continuer')}${fermerBtn()}`); },
+  offre() { if (cpt.connecte() && cpt.etatCompte()) return X.abo(); dlg(`<h1 id="dt">Grands modèles</h1><p>${cpt.PRIX} par mois, sans engagement. Vos messages sont traités par ${esc(cpt.hebergeurs() || 'Thanks Bob')} et ne sont gardés nulle part.</p><p>Les IA installées restent gratuites.</p>${btn('compte', 'Continuer')}${fermerBtn()}`); },
   compte(e = '', v = '') { dlg(`<h1 id="dt">Votre adresse mail</h1><p>Vous recevrez un code pour vous connecter.</p><label><b>Adresse mail</b><input type="email" id="cm" autocomplete="email" value="${esc(v)}"></label>${typeof e === 'string' && e ? `<p class="err">${e}</p>` : ''}${btn('codemail', 'Recevoir le code')}${fermerBtn()}`); $('#cm').focus(); },
   async codemail() {
     const m = $('#cm').value.trim();
@@ -646,7 +648,7 @@ const X = {
   // Modèles
   use(id) {
     const x = mod_(id), h = have.has(id), u = mod()?.id === id;
-    dlg(`${pic(x)}<h1 id="dt">${esc(x.n)}</h1><dl><dt>Éditeur</dt><dd>${esc(x.e)}</dd>${x.serveur || x.perso ? '' : '<dt>Licence</dt><dd>Apache 2.0</dd>'}${x.mo ? `<dt>Taille</dt><dd>${go1(x.mo)}</dd><dt>Mémoire conseillée</dt><dd>${x.ram} Go</dd>` : ''}<dt>Lit</dt><dd>${x.vue ? 'Texte et photos' : 'Texte'}</dd></dl>${x.serveur ? `<p>Vos messages sont envoyés à ${chez(x, 'ce serveur')}. Thanks Bob ne les garde pas.</p>` : ''}${u ? '' : x.serveur || h ? btn('yes:' + id, 'Utiliser') : inst ? `<p>Installation en cours : ${pourcent()}</p>${inst.id === id ? btn('arret', 'Annuler l’installation', 'alt') : ''}` : kid() ? '' : btn('dl:' + id, 'Installer')}${h && !kid() ? btn('unin:' + id, 'Désinstaller', 'alt') : ''}${x.chez && !kid() ? btn('mistral', 'Changer de clé', 'alt') + btn('misnon', 'Retirer Mistral 5', 'alt') : ''}${x.perso && !h && !inst ? btn('oublier:' + id, 'Retirer de la liste', 'alt') : ''}${btn('shut', 'Fermer', 'alt')}`);
+    dlg(`${pic(x)}<h1 id="dt">${esc(x.n)}</h1><dl><dt>${x.nuage ? 'Hébergé par' : 'Éditeur'}</dt><dd>${esc(x.e)}</dd>${x.serveur || x.perso ? '' : '<dt>Licence</dt><dd>Apache 2.0</dd>'}${x.mo ? `<dt>Taille</dt><dd>${go1(x.mo)}</dd><dt>Mémoire conseillée</dt><dd>${x.ram} Go</dd>` : ''}<dt>Lit</dt><dd>${x.vue ? 'Texte et photos' : 'Texte'}</dd></dl>${x.serveur ? `<p>Vos messages sont envoyés à ${esc(chez(x, 'ce serveur'))}. ${x.nuage ? 'Ils ne sont gardés nulle part.' : 'Thanks Bob ne les garde pas.'}</p>` : ''}${u ? '' : x.serveur || h ? btn('yes:' + id, 'Utiliser') : inst ? `<p>Installation en cours : ${pourcent()}</p>${inst.id === id ? btn('arret', 'Annuler l’installation', 'alt') : ''}` : kid() ? '' : btn('dl:' + id, 'Installer')}${h && !kid() ? btn('unin:' + id, 'Désinstaller', 'alt') : ''}${x.chez && !x.nuage && !kid() ? btn('mistral', 'Changer de clé', 'alt') + btn('misnon', 'Retirer Mistral 5', 'alt') : ''}${x.perso && !h && !inst ? btn('oublier:' + id, 'Retirer de la liste', 'alt') : ''}${btn('shut', 'Fermer', 'alt')}`);
   },
   yes(id) { shut(); me().model = id; if (retour && conv()) { retour = false; go('chat'); } else draw(1); },
   dl(id) { shut(); const x = mod_(id), p = me(), ac = S.v === 'wel'; installer(x, x.url, x.mo || 0, () => { have.add(id); p.model = id; if (p.r === 'enfant') p.allow.push(id); if (ac && S.v === 'wel') S.fini = id; else toast(x.n + ' est prêt'); }); },
@@ -759,6 +761,7 @@ for (const p of S.people) menage(S, p);
 try { const a = await navigator.gpu?.requestAdapter(); puce = !!a && !(a.info?.isFallbackAdapter ?? a.isFallbackAdapter); } catch {}
 cx.profil(S.cur);
 cpt.profil(S.cur);
+cpt.catalogue().catch(() => {});
 const paye = new URLSearchParams(location.search).get('abonnement') === 'ok';
 if (paye) history.replaceState(null, '', location.pathname);
 const debordee = new URLSearchParams(location.search).has('memoire');

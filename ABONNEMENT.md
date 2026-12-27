@@ -1,6 +1,6 @@
 # L'abonnement aux grands modèles
 
-L'IA installée sur l'appareil reste gratuite. L'abonnement donne accès à trois grands modèles hébergés chez OVHcloud. Il n'apparaît dans l'application qu'une fois la mise en service terminée.
+L'IA installée sur l'appareil reste gratuite. L'abonnement donne accès à de grands modèles, hébergés chez OVHcloud, sur votre propre serveur, ou les deux : voir [HEBERGEMENT.md](HEBERGEMENT.md). Il n'apparaît dans l'application qu'une fois la mise en service terminée.
 
 ## Comment ça tourne
 
@@ -56,6 +56,7 @@ Aucune clé secrète ne doit être écrite dans ce dépôt : il est public.
    | `STRIPE_PRIX` | identifiant du prix |
    | `STRIPE_SIGNATURE` | secret du webhook, étape 6 |
    | `PLAFOND_EUROS` | facultatif, 1.50 par défaut |
+   | `SERVEUR_URL`, `SERVEUR_MODELES`, `SERVEUR_CLE` | facultatifs : votre propre serveur, voir HEBERGEMENT.md |
 
 6. **Webhook Stripe** : adresse `https://VOTRE_PROJET.supabase.co/functions/v1/stripe`, événements `customer.subscription.created`, `updated` et `deleted`.
 7. **Mails de connexion** : dans Supabase, « Authentication » :

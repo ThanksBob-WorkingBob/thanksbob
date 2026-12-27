@@ -14,13 +14,20 @@ export const profil = id => { if (id !== qui) etat = null; qui = id; const s = s
 export const oublierProfil = id => garder(null, id);
 export const toutOublier = () => { localStorage.removeItem(LIEU); etat = null; };
 
-const M = (api, n, t, vue) => ({ id: 'n-' + api, api, n, e: 'OVHcloud', t, vue, nuage: 1, serveur: { url: URL_ + '/functions/v1/ia', jeton } });
-const MODELES = [
-  M('gpt-oss-120b', 'GPT-OSS 120B', 'Rapide, pour tous les jours'),
-  M('DeepSeek-V4.1-Flash-1017', 'DeepSeek V4.1 Flash', 'Très capable, lit les photos', 1),
-  M('Qwen3.5-397B-A17B', 'Qwen 3.5 397B', 'Demandes difficiles, lit les photos', 1),
-];
-export const modeles = () => pret() && etat?.actif ? MODELES : [];
+// La liste des grands modèles vient du relais : elle dit aussi chez qui ils tournent.
+const LISTE = 'thanksbob-grands';
+const M = x => ({ id: 'n-' + x.api, api: x.api, n: x.n, e: x.chez, t: x.t, vue: x.vue, chez: x.chez, nuage: 1, serveur: { url: URL_ + '/functions/v1/ia', jeton } });
+let liste = (() => { try { return JSON.parse(localStorage.getItem(LISTE)) || []; } catch { return []; } })();
+export const modeles = () => pret() && etat?.actif ? liste.map(M) : [];
+/** Chez qui partent les messages des abonnés, pour le dire avant l'achat. */
+export const hebergeurs = () => [...new Set(liste.flatMap(x => x.chez.split(', ou ')))].join(' ou ');
+export async function catalogue() {
+  if (!pret()) return;
+  const r = await fetch(URL_ + '/functions/v1/ia', { headers: { apikey: CLE } });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const l = (await r.json()).modeles;
+  if (Array.isArray(l)) { liste = l.filter(x => x && typeof x.api === 'string' && typeof x.n === 'string').map(x => ({ api: x.api, n: x.n, t: String(x.t || ''), vue: !!x.vue, chez: String(x.chez || 'Thanks Bob') })); localStorage.setItem(LISTE, JSON.stringify(liste)); }
+}
 
 async function auth(chemin, corps, cle) {
   const r = await fetch(URL_ + '/auth/v1/' + chemin, { method: 'POST', headers: { apikey: CLE, 'Content-Type': 'application/json', ...cle ? { Authorization: 'Bearer ' + cle } : {} }, body: JSON.stringify(corps || {}) });
@@ -46,7 +53,7 @@ const PLAFOND = 1500000;
 export async function actualiser() {
   if (!pret() || !session()) return etat = null;
   const p = qui, d = new Date(), m = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-01`;
-  const [[a], [c]] = await Promise.all([tables('abonnements?select=statut,fin,arret'), tables('consommation?select=cout&mois=eq.' + m)]);
+  const [[a], [c]] = await Promise.all([tables('abonnements?select=statut,fin,arret'), tables('consommation?select=cout&mois=eq.' + m), catalogue().catch(() => {})]);
   const s = lire()[p];
   if (!s) return etat = null;
   const vu = { email: s.email, actif: !!a && ['active', 'trialing'].includes(a.statut) && Date.parse(a.fin) + 864e5 > Date.now(), abonne: !!a && a.statut !== 'canceled', fin: a?.fin, arret: a?.arret, part: Math.min(100, Math.round((c?.cout || 0) / PLAFOND * 100)) };

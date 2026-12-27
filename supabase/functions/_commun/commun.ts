@@ -9,7 +9,7 @@ export const APP = env('APP', 'https://mcofirty.github.io/thanksbob/');
 export const cors = (r: Request) => ({
   'Access-Control-Allow-Origin': ORIGINES.includes(r.headers.get('origin') || '') ? r.headers.get('origin')! : ORIGINES[0],
   'Access-Control-Allow-Headers': 'authorization, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   Vary: 'Origin',
 });
 export const rep = (r: Request, corps: unknown, status = 200) =>
