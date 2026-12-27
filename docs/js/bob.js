@@ -1,5 +1,5 @@
 // Bob, la mascotte : rendu en 3D dans Blender (dossier bob3d), en couches que la carte graphique anime en douceur.
-// États : (rien) repos, think réflexion (le logo sur son ventre s'allume), listen écoute, salut accueil, invite montre du bras ce qui est en dessous.
+// États : (rien) repos, think réflexion (l'étoile sur son ventre s'allume), listen écoute, salut accueil, invite montre du bras ce qui est en dessous.
 // De lui-même : un clin d'œil de temps en temps, il s'endort quand rien ne bouge et sursaute au réveil. feter() le fait sauter de joie.
 // Quand on le touche, il rit et se tortille, comme sous des chatouilles.
 const VS = 'attribute vec2 a;varying vec2 p;void main(){p=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}';
@@ -51,12 +51,13 @@ void main(){
  // rire : les joues s'éclairent
  vec2 j1=u-vec2(.355,.529),j2=u-vec2(.652,.457);
  c.rgb=mix(c.rgb,vec3(.72,.82,1.)*c.a,j*.3*(exp(-dot(j1,j1)*700.)+exp(-dot(j2,j2)*700.)));
- vec2 d=u-vec2(.5375,.648);float l=length(d);              // logo brodé
+ vec2 d=u-vec2(.5355,.623);float l=length(d);              // étoile brodée
  float et=smoothstep(.52,.72,c.r)*smoothstep(.085,.070,l);
  float f=e*(.62+.38*sin(t*3.4));
- float halo=clamp(exp(-l*l*150.)*.62+exp(-l*l*32.)*.26,0.,1.);
- c.rgb=mix(c.rgb,vec3(.60,.80,1.)*c.a,halo*f*(1.-et));
- c.rgb=mix(c.rgb,vec3(1.)*c.a*(.9+.1*c.r),et*f*.85);
+ float ray=exp(-abs(d.x)*120.)*exp(-abs(d.y)*15.)+exp(-abs(d.y)*120.)*exp(-abs(d.x)*15.);
+ float halo=clamp(exp(-l*l*170.)*.55+exp(-l*l*32.)*.26+ray*.5,0.,1.);
+ c.rgb=mix(c.rgb,vec3(1.,.86,.46)*c.a,halo*f*(1.-et));
+ c.rgb=mix(c.rgb,vec3(1.,.985,.86)*c.a*(.9+.1*c.r),et*f*.85);
  c.rgb=min(c.rgb,vec3(c.a));
  gl_FragColor=c;}`;
 

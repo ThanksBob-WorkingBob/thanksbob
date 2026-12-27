@@ -1,4 +1,4 @@
-"""Bob en 3D : corps, pelage, visage et logo brodé, construits puis animés par ce programme dans Blender.
+"""Bob en 3D : corps, pelage, visage et étoile brodée, construits puis animés par ce programme dans Blender.
 
     pip install bpy pillow scipy      # Blender 5, sans fenêtre
     python bob.py repos sortie.png [taille] [qualité] [instant 0..1]
@@ -37,7 +37,7 @@ SENS = [((1450, 60), (-.8, -.6)), ((1545, 160), (-.5, -.9)), ((1540, 330), (.25,
 SENS_PARTIE = {'meche': (.35, -.94), 'gauche': (-.62, .78), 'droit': (.75, -.66), 'pied_g': (-.1, 1), 'pied_d': (.1, 1)}
 OEILS = [((736, 957), 47, 53), ((1177, 842), 44, 49)]
 JOUES = [((690, 1068), 88), ((1272, 922), 84)]
-LOGO = {'yeux': [(74, 110), (182, 110)], 'rayons': (20, 27), 'sourire': ((94, 146), (128, 190), (162, 146)), 'trait': 8.5} # le visage du logo, dans un carré de 256
+ETOILE = ((1036, 1240), 100, 110) # l'étoile du ventre : milieu, demi-largeur, demi-hauteur
 # Couleurs de Bob : le dessin donne les ombres et le sens du poil, ces teintes remplacent les siennes.
 BLEU, HOUPPE, JOUE, REFLET = (24, 56, 255), (92, 150, 255), (158, 186, 255), (150, 180, 255)
 PIVOT = {'droit': (1425, 1110), 'gauche': (490, 1200)}
@@ -105,7 +105,7 @@ def flou(G, r):
 
 LUS = {}
 def lecture(nom):
-    """Teinte et axe du poil d'une partie, lus sur le dessin sans les yeux, la bouche, l'ancienne étoile ni les autres parties."""
+    """Teinte et axe du poil d'une partie, lus sur le dessin sans les yeux, la bouche, l'étoile ni les autres parties."""
     if nom in LUS: return LUS[nom]
     n = DESSIN.shape[0]; Y, X = np.mgrid[0:n, 0:n] / K; w = dedans(courbe(PARTIES[nom][0]), X, Y) & (DESSIN[..., 3] > .97)
     if nom == 'corps':
@@ -245,9 +245,13 @@ def visage(corps, pose, t, mine=None):
         if pose == 'rire' or mine == 'dodo' or mine == 'clin' and x > 1000:
             u = np.linspace(-1, 1, 25); i = -.25; c = -.8 if mine == 'dodo' else 1; pts = [(x + 50 * k * math.cos(i) - c * (34 * k * k - 22) * math.sin(i), y + 50 * k * math.sin(i) + c * (34 * k * k - 22) * math.cos(i)) for k in u]; ligne(pts, .0085 * (1 - .45 * abs(u) ** 3), MAT['noir'])
         else:
-            if mine == 'pense': x, y = x + 14, y - 20 # il regarde en l'air
+            if mine == 'pense' and not TRAIT: x, y = x + 14, y - 20 # il regarde en l'air
             if mine == 'surprise': a, b, y = a * 1.16, b * 1.2, y - 8
             c = pos(x, y, .013); V, F = sphere(c, (a / e, .034, b / e), -.12); objet('oeil', P(V), F, MAT['oeil'])
+            if TRAIT: # pupille bleu nuit et son reflet ; pensif, elle monte ; surpris, elle rétrécit
+                k = .50 if mine == 'surprise' else .66; dx, dy = (9, -15) if mine == 'pense' else (0, 2)
+                q = c + [dx / e, -.026, -dy / e]; V, F = sphere(q, (a / e * k, .016, b / e * k), -.12); objet('pupille', P(V), F, MAT['pupille'])
+                V, F = sphere(q + [.0065, -.017, .0085], (.0072, .003, .0076)); objet('reflet', P(V), F, MAT['blanc']); continue
             V, F = sphere(c + [.008, -.038, .027], (.0112, .004, .0112)); objet('reflet', P(V), F, MAT['blanc'])
     u = np.linspace(0, 1, 40); A, B, C = v2(916, 969), v2(1002, 992), v2(1066, 927)
     if mine == 'pense': A, B, C = v2(962, 962), v2(1011, 964), v2(1052, 936) # petit sourire en coin
@@ -265,20 +269,17 @@ def visage(corps, pose, t, mine=None):
         ligne([o + v2(a * math.cos(k), b * math.sin(k)) for k in an], [.0062] * 49, MAT['noir'])
     u = np.linspace(0, 1, 160); m = np.array([pos(*((1 - k) ** 2 * A + 2 * k * (1 - k) * B + k * k * C), .021) for k in u]); tg = np.gradient(m, axis=0); tg /= np.linalg.norm(tg, axis=1, keepdims=True); no = np.cross(tg, [0, 1, 0])
     for k in () if mine in ('dodo', 'surprise') else (0, math.pi): fils('bouche', P((m + (no * np.cos(u * 75 + k)[:, None] + np.array([0, 1, 0]) * np.sin(u * 75 + k)[:, None]) * .0044)[None]), .0048 * np.sin(math.pi * (.04 + .92 * u)) ** .12, MAT['noir']) # cordon torsadé
-    # Le sourire du logo, brodé au passé plat : de gros fils côte à côte, tendus en travers de chaque forme et bombés au milieu
-    ech, pas = 1.3, 5.8; R = np.array([[math.cos(-.12), -math.sin(-.12)], [math.sin(-.12), math.cos(-.12)]]); place = lambda q: v2(1040, 1290) + R @ ((q - v2(128, 134)) * ech); L = []
-    def fil(a, z, couche): L.append([pos(*place(a + (z - a) * e), .019 + .004 * couche + .012 * math.sin(math.pi * e) ** .5 + rng.random() * .0008) for e in np.linspace(0, 1, 11)])
-    rx, ry = LOGO['rayons']; A, B, C = [v2(*p) for p in LOGO['sourire']]; tr = LOGO['trait']
+    # L'étoile, brodée au passé plat : quatre branches de gros fils côte à côte, tendus en travers et bombés au milieu
+    (ox, oy), rx, ry = ETOILE; R = np.array([[math.cos(-.06), -math.sin(-.06)], [math.sin(-.06), math.cos(-.06)]]); L = []; pas = 5.2
+    def fil(a, z, couche): L.append([pos(*(v2(ox, oy) + R @ (a + (z - a) * e)), .017 + .004 * couche + .010 * math.sin(math.pi * e) ** .5 + rng.random() * .0008) for e in np.linspace(0, 1, 11)])
     for couche in (0, 1): # deux couches un peu croisées
-        for o in LOGO['yeux']:
-            n = round(2 * ry / pas)
-            for k in range(n + couche):
-                h = min(max((k + .5 - couche * .5) / n * 2 - 1, -.94), .94); x = rx * math.sqrt(1 - h * h); biais = (1.6 if k % 2 else -1.6) + rng.normal(0, .4); fil(v2(*o) + v2(-x, ry * h - biais), v2(*o) + v2(x, ry * h + biais), couche)
-        n = round(np.linalg.norm(C - A) * 1.35 / pas * 1.25)
-        for k in range(n + couche):
-            u = min(max((k + .5 - couche * .5) / n, 0), 1); q = (1 - u) ** 2 * A + 2 * u * (1 - u) * B + u * u * C; d = (1 - u) * (B - A) + u * (C - B); d /= np.linalg.norm(d); no = v2(-d[1], d[0]) * tr * min(1, .55 + 5 * min(u, 1 - u)); b = d * ((1.6 if k % 2 else -1.6) + rng.normal(0, .4)); fil(q - no - b, q + no + b, couche)
-    ton = np.repeat(np.array(lin((238, 241, 250))) * rng.uniform(.74, 1, (len(L), 1)), 11, 0)
-    fils('logo', P(np.array(L)), .0052 * np.sin(math.pi * np.linspace(.12, .88, 11)) ** .35, MAT['fil'], ton)
+        for ax, long, large in ((v2(0, -1), ry, rx), (v2(1, 0), rx, ry), (v2(0, 1), ry, rx), (v2(-1, 0), rx, ry)):
+            tr = v2(-ax[1], ax[0]); n = round(long / pas)
+            for k in range(n):
+                q = (k + .5 * couche) / n; l = min(large * (1 - q ** .62) ** (1 / .62), large * .30) + 2.2; biais = (1.8 if k % 2 else -1.8) + rng.normal(0, .4)
+                fil(ax * (q * long - biais) - tr * l, ax * (q * long + biais) + tr * l, couche)
+    ton = np.repeat(np.array(lin((246, 238, 214))) * rng.uniform(.76, 1, (len(L), 1)), 11, 0)
+    fils('étoile', P(np.array(L)), .0050 * np.sin(math.pi * np.linspace(.12, .88, 11)) ** .35, MAT['fil'], ton)
 
 
 def scene(taille, qualite):
@@ -290,11 +291,12 @@ def scene(taille, qualite):
         l = bpy.data.lights.new(nom, 'AREA'); l.energy = e; l.size = t; o = bpy.data.objects.new(nom, l); o.location = pos; bpy.context.collection.objects.link(o)
         import mathutils; o.rotation_euler = (mathutils.Vector((0, 0, 0)) - o.location).to_track_quat('-Z', 'Y').to_euler()
     global MAT
-    MAT = {'poil': matiere('poil', rug=.55, attribut=True), 'peau': matiere('peau', rug=.9, attribut=True), 'oeil': matiere('oeil', (1, 1, 2), .3), 'noir': matiere('noir', (10, 9, 14), .7), 'blanc': matiere('blanc', (255, 255, 255), .4, emission=1),
+    MAT = {'poil': matiere('poil', rug=.55, attribut=True), 'peau': matiere('peau', rug=.9, attribut=True), 'oeil': matiere('oeil', TRAIT or (1, 1, 2), .3, emission=.25 if TRAIT else 0), 'noir': matiere('noir', TRAIT or (10, 9, 14), .7, emission=.25 if TRAIT else 0), 'pupille': matiere('pupille', (9, 14, 52), .3), 'blanc': matiere('blanc', (255, 255, 255), .4, emission=1),
            'fil': matiere('fil', rug=.55, attribut=True), 'gorge': matiere('gorge', (78, 20, 46), .7), 'langue': matiere('langue', (246, 116, 138), .45)}
 
 
 VOL, GAIN = {}, .95
+TRAIT = (244, 247, 255) if os.environ.get('TRAIT') == 'blanc' else None # essai, TRAIT=blanc : yeux et bouche blancs, pupille bleu nuit
 def bob(pose='repos', t=0., taille=640, qualite=48, poils=1., parties=None):
     global rng
     mine, pose = (pose, 'repos') if pose in MINES else (None, pose)
@@ -316,11 +318,11 @@ COUCHES = {'entier': ('repos', None), 'corps': ('repos', [p for p in PARTIES if 
            **{m: (m, [p for p in PARTIES if p != 'droit']) for m in MINES}}
 VISAGE = (.335, .30, .32) # le carré du visage, dans les repères de images.py : seul lui est calculé pour les mines
 if __name__ == '__main__':
-    a = sys.argv[1:] + [None] * 5
+    a = sys.argv[1:] + [None] * 6
     if a[0] == 'couches':
         for nom, (pose, parties) in COUCHES.items():
             if a[4] and nom not in a[4].split(','): continue
             bob(pose, 0, int(a[2] or 1280), int(a[3] or 40), parties=parties)
-            if nom in MINES: cadrer(*VISAGE)
+            if nom in MINES or a[5]: cadrer(*VISAGE)
             rendre(f'{a[1]}/{nom}.png')
     else: bob(a[0] or 'repos', float(a[4] or 0), int(a[2] or 640), int(a[3] or 48)); rendre(a[1] or 'bob.png')
