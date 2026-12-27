@@ -1,5 +1,5 @@
 import { choix, gestes } from './gestes.js';
-import { VERSION } from './config.js';
+import { BUREAU, VERSION } from './config.js';
 import { CATALOGUE, MISTRAL, MISTRAL5, depuisLien, famille } from './modeles.js';
 import * as moteur from './moteur.js';
 import { lire } from './fichiers.js';
@@ -113,7 +113,8 @@ const btn = (a, t, c = '') => `<button class="btn ${c}" data-a="${a}">${t}</butt
 const ligne = (a, t, s = '', d = fl) => `<button class="item" data-a="${a}"><span><b>${esc(t)}</b>${s ? `<span class="soft">${esc(s)}</span>` : ''}</span>${d}</button>`;
 const tog = (a, on, t, s = '') => `<button class="item" role="switch" aria-checked="${!!on}" data-a="${a}"><span><b>${esc(t)}</b>${s ? `<span class="soft">${esc(s)}</span>` : ''}</span><span class="sw"></span></button>`;
 const seg = (a, l, v, n) => `<div class="seg" role="group" aria-label="${n}">${l.map(x => `<button data-a="${a}:${x[0]}" aria-pressed="${v === x[0]}">${x[1]}</button>`).join('')}</div>`;
-const Reco = window.SpeechRecognition || window.webkitSpeechRecognition;
+// La dictée du navigateur n'existe pas dans l'application de bureau : la voix y est transcrite sur l'appareil.
+const Reco = !BUREAU && (window.SpeechRecognition || window.webkitSpeechRecognition);
 const enregistre = !!(navigator.mediaDevices && window.MediaRecorder), micro = !!Reco || enregistre;
 
 const dispo = () => kid() || limite() ? [] : cx.relies();

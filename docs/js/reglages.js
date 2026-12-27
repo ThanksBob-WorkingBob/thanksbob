@@ -1,5 +1,5 @@
 // Pages de réglages. Les choses propres à une personne sont gardées dans son profil (moi()), le reste dans S.
-import { APPLE, VERSION } from './config.js';
+import { APPLE, BUREAU, NATIF, VERSION } from './config.js';
 
 const mois = () => new Date().toISOString().slice(0, 7), jour = () => new Date().toLocaleDateString('sv');
 export const compter = (p, nom) => { const u = p.us?.mo === mois() ? p.us : p.us = { mo: mois(), n: 0, m: {} }; u.n++; u.m[nom] = (u.m[nom] || 0) + 1; };
@@ -19,7 +19,7 @@ export const avertir = async texte => {
   if (!document.hidden) return;
   if (APPLE) return webkit.messageHandlers.thanksbob.postMessage({ notifier: texte });
   if (!NOTIF || Notification.permission !== 'granted') return;
-  const o = { icon: 'img/web-192.png', tag: 'thanksbob' }, r = await navigator.serviceWorker?.getRegistration();
+  const o = { icon: 'img/web-192.png', tag: 'thanksbob' }, r = BUREAU ? null : await navigator.serviceWorker?.getRegistration();
   try { r ? await r.showNotification(texte, o) : new Notification(texte, o); } catch (e) { console.error(e); }
 };
 
@@ -87,7 +87,7 @@ export function reglages(o) {
     },
     appli() {
       const pose = matchMedia('(display-mode: standalone)').matches || navigator.standalone, ios = /iPhone|iPad/.test(navigator.userAgent);
-      return page(`<h1>Application</h1>${APPLE || pose ? '' : o.invite() ? ligne('ajouter', 'Installer sur cet appareil') : ios ? ligne('poser', 'Ajouter à l’écran d’accueil') : ''}${info('Version', VERSION)}${info('Sans Internet', APPLE || navigator.serviceWorker?.controller ? 'Prête' : 'Pas encore')}${APPLE ? '' : ligne('maj', 'Chercher une mise à jour')}`);
+      return page(`<h1>Application</h1>${NATIF || pose ? '' : o.invite() ? ligne('ajouter', 'Installer sur cet appareil') : ios ? ligne('poser', 'Ajouter à l’écran d’accueil') : ''}${info('Version', VERSION)}${info('Sans Internet', NATIF || navigator.serviceWorker?.controller ? 'Prête' : 'Pas encore')}${APPLE ? '' : ligne('maj', 'Chercher une mise à jour')}`);
     },
     voix() {
       const S = o.S(), v = voix(), n = v.find(x => x.voiceURI === S.vx);
@@ -129,7 +129,7 @@ export function reglages(o) {
     voixok() { const b = document.activeElement?.dataset; o.S().vx = b?.v || ''; shut(); draw(1); X.essai(); },
     essai() { try { speechSynthesis.cancel(); speechSynthesis.speak(phrase('Bonjour, je suis Bob. Voici ma voix.', o.S())); } catch { toast('La lecture à voix haute n’est pas disponible ici.'); } },
     poser() { dlg(`<h1 id="dt">Ajouter à l’écran d’accueil</h1><p>Touchez Partager dans Safari, puis « Sur l’écran d’accueil ».</p>${fermerBtn('Fermer')}`); },
-    maj() { location.reload(); },
+    maj() { if (BUREAU) thanksbobBureau.maj(); else location.reload(); },
     infos() { dlg(`<h1 id="dt">Thanks Bob</h1><p>Version ${VERSION}</p><p>L’application est ouverte : <a href="https://github.com/mcofirty/thanksbob" target="_blank" rel="noopener">voir son code</a>. Chaque IA indique son éditeur et sa licence dans Modèles.</p>${fermerBtn('Fermer')}`); },
     async deco() { if (o.occupe()) return toast('Attendez la fin de la réponse.'); if (cpt.connecte()) await cpt.sortir(); o.aller('who'); },
   };

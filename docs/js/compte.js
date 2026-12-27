@@ -1,5 +1,5 @@
 // Compte et abonnement (Supabase). Une session par profil, jamais partagée entre les membres.
-import { SUPABASE as URL_, SUPABASE_CLE as CLE, PRIX, APPLE, ABONNEMENT, COMPTE_OBLIGATOIRE } from './config.js';
+import { SUPABASE as URL_, SUPABASE_CLE as CLE, PRIX, APPLE, BUREAU, SITE, ABONNEMENT, COMPTE_OBLIGATOIRE } from './config.js';
 export const oblige = COMPTE_OBLIGATOIRE;
 export { PRIX };
 const LIEU = 'thanksbob-compte';
@@ -53,7 +53,7 @@ const b64 = o => btoa(String.fromCharCode(...new Uint8Array(o))).replace(/\+/g, 
 /** Part sur la page de connexion de Google, Apple ou Microsoft. Le retour se finit dans revenir(). */
 export async function avec(id) {
   if (!NOMS[id]) throw new Error('fournisseur');
-  const verif = b64(crypto.getRandomValues(new Uint8Array(48))), ici = location.origin + location.pathname;
+  const verif = b64(crypto.getRandomValues(new Uint8Array(48))), ici = BUREAU ? SITE + '?state=apple.compte' : location.origin + location.pathname;
   localStorage.setItem(ALLER, JSON.stringify({ verif, p: qui, le: Date.now() }));
   const u = new URL(URL_ + '/auth/v1/authorize');
   for (const [k, v] of Object.entries({ provider: id, redirect_to: ici, code_challenge: b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verif))), code_challenge_method: 's256' })) u.searchParams.set(k, v);
@@ -62,9 +62,11 @@ export async function avec(id) {
 /** À l'ouverture : termine une connexion commencée par avec(). Renvoie { ok }, { erreur } ou null. */
 export async function revenir() {
   let g; try { g = JSON.parse(localStorage.getItem(ALLER)); } catch {}
-  const p = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1)), o = k => p.get(k) || h.get(k);
+  const p = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1)), brut = k => p.get(k) || h.get(k);
+  // Application de bureau : « apple.compte » marque un retour du compte. Seule une connexion commencée ici est acceptée.
+  const o = k => k === 'state' && BUREAU && brut(k) === 'apple.compte' ? null : brut(k);
   // Lien reçu par mail : Supabase renvoie ici avec la session, ou avec une erreur si le lien a expiré.
-  if (!o('state') && h.get('access_token') && h.get('refresh_token')) {
+  if (!brut('state') && h.get('access_token') && h.get('refresh_token')) {
     history.replaceState(null, '', location.pathname);
     try {
       const r = await fetch(URL_ + '/auth/v1/user', { headers: { apikey: CLE, Authorization: 'Bearer ' + h.get('access_token') } });
@@ -82,7 +84,7 @@ export async function revenir() {
   catch (e) { console.error(e); return { erreur: 1 }; }
 }
 /** Envoie un code par mail. */
-export const demander = (email, creer) => auth('otp?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { email, create_user: !!creer });
+export const demander = (email, creer) => auth('otp?redirect_to=' + encodeURIComponent(BUREAU ? SITE : location.origin + location.pathname), { email, create_user: !!creer });
 export async function verifier(email, token) { range(await auth('verify', { type: 'email', email, token }), qui); await actualiser(); }
 const enCours = {};
 export async function jeton(force) {

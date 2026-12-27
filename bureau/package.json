@@ -1,0 +1,109 @@
+{
+  "name": "thanks-bob",
+  "productName": "Thanks Bob",
+  "version": "0.41.0",
+  "private": true,
+  "description": "L’IA open source, pour tous",
+  "homepage": "https://mcofirty.github.io/thanksbob/site/",
+  "author": "Thanks Bob <mcofirty@users.noreply.github.com>",
+  "type": "module",
+  "main": "principal.js",
+  "scripts": {
+    "start": "electron .",
+    "paquet": "node version.js && electron-builder --publish never",
+    "essai": "node essai.js"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "playwright-core": "1.66.1"
+  },
+  "build": {
+    "appId": "app.thanksbob.bureau",
+    "electronLanguages": [
+      "fr",
+      "en-US"
+    ],
+    "directories": {
+      "output": "sortie"
+    },
+    "files": [
+      "principal.js",
+      "pont.cjs",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../docs",
+        "to": "docs",
+        "filter": [
+          "**/*",
+          "!site",
+          "!site/**",
+          "!sw.js",
+          "!.nojekyll"
+        ]
+      }
+    ],
+    "protocols": [
+      {
+        "name": "Thanks Bob",
+        "schemes": [
+          "thanksbob"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "../logo/icones/windows.ico",
+      "artifactName": "ThanksBob-Windows.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "language": "1036"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "icon": "../apple/ThanksBob/Assets.xcassets/AppIcon.appiconset/mac-1024.png",
+      "artifactName": "ThanksBob-Mac.${ext}",
+      "category": "public.app-category.productivity",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Pour vous écouter quand vous dictez une question.",
+        "NSCameraUsageDescription": "Pour prendre en photo un document à expliquer."
+      }
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "../logo/icones/web-512.png",
+      "artifactName": "ThanksBob-Linux.${ext}",
+      "category": "Utility",
+      "syncDesktopName": true
+    },
+    "publish": null
+  },
+  "desktopName": "thanks-bob.desktop"
+}
