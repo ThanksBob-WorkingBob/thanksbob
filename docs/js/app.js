@@ -709,6 +709,7 @@ document.addEventListener('keydown', e => {
   else if (D.open && $('.pin') && /^\d$/.test(e.key)) X.k(e.key);
 });
 D.addEventListener('click', e => { if (e.target === D && D.className === 'tiroir') shut(); });
+document.addEventListener('touchstart', () => { touche = true; }, { passive: true });
 gestes({
   actif: () => !pc() && !['wel', 'who'].includes(S.v),
   fermer: shut,
