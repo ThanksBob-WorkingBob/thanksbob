@@ -82,10 +82,10 @@ struct DiscussionVue: View {
 
     private func demande(_ m: Message) -> some View {
         Text(m.texte)
-            .foregroundStyle(Color.fond)
+            .foregroundStyle(.white)
             .padding(.horizontal, 16)
             .padding(.vertical, 11)
-            .background(.primary, in: .rect(cornerRadius: 22))
+            .background(Color.marque, in: .rect(cornerRadius: 22))
             .frame(maxWidth: .infinity, alignment: .trailing)
             .padding(.leading, 48)
     }

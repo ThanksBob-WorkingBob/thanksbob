@@ -1,4 +1,4 @@
-![Thanks Bob](logo/logo-sur-prune/principal.png)
+![Thanks Bob](logo/bob/nom.png)
 
 # Thanks Bob
 

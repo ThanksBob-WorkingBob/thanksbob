@@ -113,17 +113,17 @@ struct Bienvenue: View {
             Spacer()
             Image(.bob).resizable().scaledToFit().frame(maxWidth: 260, maxHeight: 260).accessibilityHidden(true)
             Image(.logo).resizable().scaledToFit().frame(maxWidth: 280).accessibilityLabel("Thanks Bob")
-            Text("L’IA open source, pour tous").font(.title2.bold()).foregroundStyle(.white).multilineTextAlignment(.center)
+            Text("L’IA open source, pour tous").font(.title2.bold()).multilineTextAlignment(.center)
             Spacer()
             Button { etat.donnees.bienvenueVue = true; etat.besoinIA = etat.modele == nil } label: {
-                Text("Commencer").font(.title3.bold()).foregroundStyle(.black).frame(maxWidth: 360).padding(.vertical, 6)
+                Text("Commencer").font(.title3.bold()).frame(maxWidth: 360).padding(.vertical, 6)
             }
             .buttonStyle(.glassProminent)
             .controlSize(.large)
-            .tint(.white)
+            .tint(Color.marque)
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.marque, ignoresSafeAreaEdges: .all)
+        .background(Color.ciel, ignoresSafeAreaEdges: .all)
     }
 }

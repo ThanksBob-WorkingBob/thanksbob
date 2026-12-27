@@ -65,7 +65,7 @@ const PLACE = () => join(app.getPath('userData'), 'fenetre.json');
 function ouvrir() {
   let p = {}; try { p = JSON.parse(readFileSync(PLACE(), 'utf8')); } catch {}
   fenetre = new BrowserWindow({
-    width: p.width || 1180, height: p.height || 780, minWidth: 380, minHeight: 560, title: 'Thanks Bob', backgroundColor: '#7a2e6e', autoHideMenuBar: true,
+    width: p.width || 1180, height: p.height || 780, minWidth: 380, minHeight: 560, title: 'Thanks Bob', backgroundColor: '#dfe5ff', autoHideMenuBar: true,
     // Une réponse continue de s'écrire quand la fenêtre est cachée.
     webPreferences: { preload: join(import.meta.dirname, 'pont.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false,
       spellcheck: false }, // le correcteur téléchargerait ses dictionnaires chez Google

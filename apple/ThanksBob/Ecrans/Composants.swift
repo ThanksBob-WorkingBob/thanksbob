@@ -1,7 +1,7 @@
 import SwiftUI
 
 extension View {
-    /// Fond uni, à peine teinté de prune, en clair comme en sombre.
+    /// Fond uni, à peine teinté de bleu, en clair comme en sombre.
     func fondApp() -> some View {
         scrollContentBackground(.hidden).background(Color.fond, ignoresSafeAreaEdges: .all)
     }

@@ -1,6 +1,6 @@
 // Fabrique toutes les icônes et le nom « Thanks Bob » à partir du visage de Bob : node logo/fabriquer.js (demande Playwright)
 const { chromium } = require('playwright'), fs = require('fs'), R = require('path').join(__dirname, '..') + '/';
-const BLEU = '#1433ff', JOUE = '#6f86ff', PRUNE = '#7a2e6e';
+const BLEU = '#1433ff', JOUE = '#6f86ff';
 // Le visage, dans un carré de 256.
 const JOUES = 'M19 168A25 16 0 1 0 69 168A25 16 0 1 0 19 168ZM187 168A25 16 0 1 0 237 168A25 16 0 1 0 187 168Z', YEUX = 'M54 116A20 27 0 1 0 94 116A20 27 0 1 0 54 116ZM162 116A20 27 0 1 0 202 116A20 27 0 1 0 162 116Z', SOURIRE = 'M94 152Q128 196 162 152';
 const visage = (c = '#fff', j = JOUE) => `${j ? `<path fill="${j}" d="${JOUES}"/>` : ''}<path fill="${c}" d="${YEUX}"/><path fill="none" stroke="${c}" stroke-width="16" stroke-linecap="round" d="${SOURIRE}"/>`;
@@ -10,12 +10,12 @@ const svg = (c, v = '0 0 256 256') => `<svg xmlns="http://www.w3.org/2000/svg" v
 const app = svg(`<path fill="${BLEU}" d="${forme}"/>` + visage()), petit = svg(`<path fill="${BLEU}" d="${forme}"/>` + zoom(1.12, visage('#fff', ''))); // sous 32 points, sans les joues
 const plein = k => svg(`<path fill="${BLEU}" d="M0 0H256V256H0Z"/>` + zoom(k, visage()));
 const mac = svg(app.replace('<svg ', '<svg x="25" y="25" width="206" height="206" ')), macPetit = svg(petit.replace('<svg ', '<svg x="25" y="25" width="206" height="206" '));
-// Le nom : tracés gardés de l'ancien logo, sur prune. La pièce bleue n'y est pas, le visage est posé seul, sans les joues.
-const im = fs.readFileSync(R + 'docs/js/images.js', 'utf8'), mots = /(<path fill="#F0C6E8".*?)<\/svg>/.exec(im)[1];
-const nom = (t, b, c) => `<svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="-10 0 6237 885" role="img" aria-label="Thanks Bob"><g transform="translate(-262 -230) scale(5.1)">${visage(c, '')}</g>${mots.replace('#F0C6E8', t).replace(/#FFFFFF/g, b)}</svg>`;
-const surPrune = nom('#F0C6E8', '#FFFFFF', '#FFFFFF'), surBlanc = nom('#5f4a5b', '#2c0c26', BLEU);
-fs.writeFileSync(R + 'docs/js/images.js', im.replace(/export const logo = '.*?';/, () => `export const logo = '${surPrune}';`).replace(/\nexport const logo3 = '.*?';/, ''));
-const site = surPrune.replace(' class="logo"', ''); fs.writeFileSync(R + 'docs/site/img/logo.svg', site);
+// Le nom : tracés gardés de l'ancien logo, sur bleu ou foncé. La pièce bleue n'y est pas, le visage est posé seul, sans les joues.
+const im = fs.readFileSync(R + 'docs/js/images.js', 'utf8'), mots = /<\/g>(<path fill="[^"]*".*?)<\/svg>/.exec(im)[1];
+const nom = (t, b, c) => `<svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="-10 0 6237 885" role="img" aria-label="Thanks Bob"><g transform="translate(-262 -230) scale(5.1)">${visage(c, '')}</g>${(i => mots.replace(/<path fill="[^"]*"/g, () => `<path fill="${i++ ? b : t}"`))(0)}</svg>`;
+const surBleu = nom('#C9D3FF', '#FFFFFF', '#FFFFFF'), surBlanc = nom('#4a5790', BLEU, BLEU);
+fs.writeFileSync(R + 'docs/js/images.js', im.replace(/export const logo = '.*?';/, () => `export const logo = '${nom('var(--l1,#C9D3FF)', 'var(--l2,#FFFFFF)', 'var(--l2,#FFFFFF)')}';`).replace(/\nexport const logo3 = '.*?';/, ''));
+const site = surBleu.replace(' class="logo"', ''); fs.writeFileSync(R + 'docs/site/img/logo.svg', site);
 fs.mkdirSync(R + 'logo/bob', { recursive: true });
 for (const [n, c] of Object.entries({ icone: app, 'visage-blanc': svg(visage('#fff', '')), 'visage-bleu': svg(visage(BLEU, '')), 'nom-sur-fonce': site, 'nom-sur-clair': surBlanc.replace(' class="logo"', '') })) fs.writeFileSync(`${R}logo/bob/${n}.svg`, c);
 (async () => {
@@ -30,7 +30,8 @@ for (const [n, c] of Object.entries({ icone: app, 'visage-blanc': svg(visage('#f
   W(R + 'docs/img/plein-512.png', await png(plein(.8), 512)); W(I + 'google-play-512.png', await png(plein(1), 512));
   const ios = await png(plein(1), 1024); W(I + 'ios-1024.png', ios); W(A + 'AppIcon.appiconset/icone.png', ios);
   for (const t of [16, 32, 64, 128, 256, 512, 1024]) W(`${A}AppIcon.appiconset/mac-${t}.png`, await png(t < 64 ? macPetit : mac, t));
-  W(A + 'Logo.imageset/logo.png', await png(site, 2400, 341));
+  W(A + 'Logo.imageset/logo.png', await png(surBlanc, 2400, 341)); W(A + 'Logo.imageset/logo-sombre.png', await png(site, 2400, 341));
+  W(R + 'logo/bob/nom.png', await png(site.replace(/viewBox="[^"]*"[^>]*>/, m => m + `<path fill="${BLEU}" d="M-900 -900H7200V1800H-900Z"/>`).replace('viewBox="-10 0 6237 885"', 'viewBox="-600 -600 7417 2085"'), 1600, 450));
   W(I + 'android-fond.png', await png(svg(`<path fill="${BLEU}" d="M0 0H256V256H0Z"/>`), 1080)); W(I + 'android-premier-plan.png', await png(svg(zoom(.6, visage())), 1080)); W(I + 'android-monochrome.png', await png(svg(zoom(.6, visage('#fff', ''))), 1080));
   await b.close();
 })();
