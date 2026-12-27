@@ -156,9 +156,12 @@ const bulle = (c, g, i) => {
 };
 
 // ---------- Écrans ----------
-const pretes = x => !['google', 'microsoft'].includes(x.type) || !!cx.identifiant(x.type);
-const LOGOS = { gmail: 'gmail.svg', gagenda: 'gagenda.svg', outlook: 'outlook.svg', oagenda: 'outlook.svg', notion: 'notion.svg', clickup: 'clickup.svg', linear: 'linear.svg', fireflies: 'fireflies.webp', wix: 'wix.svg', paypal: 'paypal.svg', hf: 'hf.svg' };
+const LOGOS = { gmail: 'gmail.svg', gagenda: 'gagenda.svg', gdrive: 'gdrive.svg', google: 'google.svg', microsoft: 'microsoft.svg', apple: 'apple.svg', outlook: 'outlook.svg', oagenda: 'outlook.svg', notion: 'notion.svg', clickup: 'clickup.svg', linear: 'linear.svg', fireflies: 'fireflies.webp', wix: 'wix.svg', paypal: 'paypal.svg', hf: 'hf.svg' };
+const MARQUES = { google: 'Google', apple: 'Apple', microsoft: 'Microsoft' };
 const marque = x => LOGOS[x.id] ? `<i class="pic lg" aria-hidden="true"><img src="img/apps/${LOGOS[x.id]}" alt=""></i>` : `<i class="pic" aria-hidden="true">${esc(x.n[0].toUpperCase())}</i>`;
+// Google et Microsoft : une ligne par compte, tant qu'il reste une application à relier.
+const compteLigne = t => cx.liste().some(x => x.type === t && !cx.relie(x.id)) ? `<button class="item" data-a="fourn:${t}">${marque({ id: t })}<span><b>${cx.COMPTES[t].n}</b><span class="soft">${cx.COMPTES[t].d}</span></span>${fl}</button>` : '';
+const comptes = f => Object.keys(cx.COMPTES).filter(f).map(compteLigne).join('');
 const services = z => z.map(x => `<button class="item" data-a="app:${x.id}">${marque(x)}<span><b>${esc(x.n)}</b><span class="soft">${esc(x.d)}</span></span>${fl}</button>`).join('');
 const V = {
   wel() {
@@ -167,7 +170,7 @@ const V = {
       const x = mod_(S.fini || inst.id);
       return page(`${bob(S.fini ? 'grand salut' : 'grand think')}<h1 id="pt">${S.fini ? 'Votre IA est prête' : 'Installation'}</h1><div class="bar"><i id="pb" style="width:${S.fini ? 100 : inst.n}%"></i></div><p><b>${esc(x.n)}</b></p><p class="soft" id="pd">${S.fini ? 'Fonctionne sans Internet. Vos messages restent sur cet appareil.' : inst.txt || ''}</p>`, S.fini ? btn('entrer', 'Continuer') : btn('annuler', 'Annuler', 'alt'));
     }
-    if (S.step === 2) return page(`<h1>Relier vos applications</h1><p>L’IA pourra y chercher et y agir pour vous. Rien n’est envoyé ni modifié sans votre accord.</p>${services(cx.liste().filter(pretes))}`, btn('entrer', 'Continuer'));
+    if (S.step === 2) return page(`<h1>Relier vos applications</h1><p>L’IA pourra y chercher et y agir pour vous. Rien n’est envoyé ni modifié sans votre accord.</p>${comptes(cx.identifiant)}${services(cx.liste().filter(x => !x.type))}`, btn('entrer', 'Continuer'));
     const tout = [...new Set([recId(), ...mobile ? ['q08', 'q2', 'm3'] : ['q2', 'q4', 'm3'], ...S.tout ? CATALOGUE.map(x => x.id) : []])].map(mod_).sort((a, b) => (b.id === recId()) - (a.id === recId()) || a.mo - b.mo);
     S.choix ||= recId();
     return page(`<h1>Choisir votre IA</h1><p>Elle s’installe une seule fois, puis marche sans Internet. Préférez le Wi-Fi.</p><div class="choix">${tout.map(x => `<button data-a="choix:${x.id}" aria-pressed="${S.choix === x.id}"><span><b>${esc(x.n)}</b><em>${esc(x.t)}${x.id === recId() ? ' · Conseillée ici' : x.ram > (navigator.deviceMemory || 8) && x.mo > mod_(recId()).mo ? ` · Demande ${x.ram} Go de mémoire` : ''}</em></span><em>${go1(x.mo)}</em></button>`).join('')}</div>${S.tout ? '' : btn('tout', `Voir les ${CATALOGUE.length} IA`, 'alt')}`, btn('dl:' + S.choix, 'Installer') + '<button class="lien" data-a="entrer">Plus tard</button>');
@@ -177,15 +180,15 @@ const V = {
     const d = S.chats.filter(c => c.who === S.cur && c.ms.length).at(-1), n = me().n, nom = ['Moi', 'Adulte', 'Enfant'].includes(n) ? '' : ' ' + esc(n);
     const l = [
       ...mod() || kid() ? [] : [['go:mod', 'mod', 'Installer une IA', inst ? 'Installation en cours' : 'Une seule fois, puis sans Internet']],
-      ...kid() || !mod() || cx.relies().length ? [] : [['go:cx', 'cx', 'Mes applications', 'Relier mails, agenda, Notion']],
+      ...kid() || !mod() || cx.relies().length ? [] : [['go:cx', 'cx', 'Mes applications', 'Google, Microsoft, Notion']],
       ...d ? [['open:' + d.id, 'chat', d.t, 'Reprendre la discussion']] : [],
       ...widgets().map(a => ['new:' + a, a, A[a][0], A[a][3]]),
     ].slice(0, me().wid ? 12 : pc() ? 3 : 5);
     return page(`<div class="acc">${bob('grand salut')}<h1>${d ? 'Ravi de vous revoir' : 'Bonjour'}${nom}</h1><p>${kid() ? 'Que veux-tu faire ?' : 'Que voulez-vous faire ?'}</p><div class="idees">${l.map(x => `<button data-a="${x[0]}">${coul(x[1])}<span><b>${esc(x[2])}</b><em>${esc(x[3])}</em></span></button>`).join('')}</div></div>`, say('ask'), micro ? rond('parler', 'onde', 'Discuter à voix haute', 'fin') : rond('go:par', 'gear', 'Paramètres', 'fin'));
   },
   cx() {
-    const l = cx.liste(), g = (t, z) => z.length ? `<h2>${t}</h2>${services(z)}` : '', libres = l.filter(x => !cx.relie(x.id));
-    return page(`<h1>Applications</h1>${g('Reliées', l.filter(x => cx.relie(x.id)))}${g('À relier', libres.filter(pretes))}${g('Mails et agendas, à activer', libres.filter(x => !pretes(x)))}`, btn('appurl', 'Ajouter une autre application'));
+    const l = cx.liste(), c = comptes(() => true), r = l.filter(x => cx.relie(x.id)), a = l.filter(x => !x.type && !cx.relie(x.id));
+    return page(`<h1>Applications</h1>${r.length ? '<h2>Reliées</h2>' + services(r) : ''}${c ? '<h2>Mails, agenda et fichiers</h2>' + c : ''}${a.length ? '<h2>Autres applications</h2>' + services(a) : ''}`, btn('appurl', 'Ajouter une autre application'));
   },
   plus() {
     const t = (a, i, n) => `<button data-a="${a}"><b>${n}</b>${coul(i)}</button>`;
@@ -377,8 +380,8 @@ const reponse = async (c, extra = '') => {
     g.t = sv ? await consulter(c, g, sv, liste, base) : await moteur.repondre({ ...base, messages: liste });
     if (!g.t.trim()) { g.t = 'Je n’ai pas trouvé de réponse. Posez la question autrement.'; g.e = 1; }
   } catch (e) {
-    const m = e.message === 'web' ? 'La recherche ne répond pas. Vérifiez votre connexion et réessayez.' : e.message === 'web vide' ? 'Je n’ai rien trouvé. Posez la question autrement.' : e.message === 'reconnecter' ? `Votre accès à ${sv.n} a expiré. Reliez-le à nouveau dans Plus, Applications.` : sv && /HTTP|fetch|Failed/i.test(e.message) && !x.serveur ? `${sv.n} ne répond pas. Réessayez plus tard.` : erreur(e);
-    if (e.message === 'reconnecter') cx.delier(sv.id);
+    const m = e.message === 'web' ? 'La recherche ne répond pas. Vérifiez votre connexion et réessayez.' : e.message === 'web vide' ? 'Je n’ai rien trouvé. Posez la question autrement.' : e.message === 'reconnecter' ? cx.COMPTES[sv.type] ? `${cx.COMPTES[sv.type].n} redemande votre accord.` : `Votre accès à ${sv.n} a expiré. Reliez-le à nouveau dans Applications.` : sv && /HTTP|fetch|Failed/i.test(e.message) && !x.serveur ? `${sv.n} ne répond pas. Réessayez plus tard.` : erreur(e);
+    if (e.message === 'reconnecter') { if (cx.COMPTES[sv.type]) setTimeout(() => X.fourn(sv.type, '1'), 300); else cx.delier(sv.id); }
     if (m) { console.error(e); g.t = m; g.e = 1; if (!/^web/.test(e.message)) await moteur.fermer(); }
     else if (!g.t) g.t = 'Réponse arrêtée.', g.e = 1;
   }
@@ -547,12 +550,23 @@ const X = {
   app(id) {
     const x = cx.service(id), lit = mod()?.serveur ? `Ce que l’IA y lit est envoyé à ${mod().nuage ? 'OVHcloud' : 'votre serveur d’IA'}.` : 'Ce que l’IA y lit reste sur cet appareil.';
     if (cx.relie(id)) return dlg(`${marque(x)}<h1 id="dt">${esc(x.n)}</h1><p>${lit}</p>${btn('avec2:' + id, 'Utiliser')}${btn('delier:' + id, 'Déconnecter', 'alt')}${fermerBtn('Fermer')}`);
-    if (['google', 'microsoft'].includes(x.type) && !cx.identifiant(x.type)) return X.ident(id);
-    dlg(`${marque(x)}<h1 id="dt">Relier ${esc(x.n)}</h1><p>Vous vous connectez sur la page de ${esc(x.n)}. ${lit} Rien n’est envoyé ni modifié sans votre accord.</p>${btn('relier:' + id, 'Continuer')}${fermerBtn()}`);
+    if (cx.COMPTES[x.type]) return X.fourn(x.type);
+    dlg(`${marque(x)}<h1 id="dt">Relier ${esc(x.n)}</h1><p>${x.avec ? `Pas de mot de passe à créer : ${esc(x.n)} accepte votre compte ${x.avec.map(a => `<span class="avec"><img src="img/apps/${LOGOS[a]}" alt="">${MARQUES[a]}</span>`).join(', ').replace(/, (?!.*, )/, ' ou ')}.` : `Vous vous connectez sur la page de ${esc(x.n)}.`}</p><p>${lit} Rien n’est envoyé ni modifié sans votre accord.</p>${btn('relier:' + id, 'Continuer')}${fermerBtn()}`);
   },
   avec2(id) { shut(); start('ask'); X.avec(id); },
-  ident(id, e = '') { const x = cx.service(id), g = x.type === 'google' ? 'Google' : 'Microsoft'; dlg(`${marque(x)}<h1 id="dt">Relier ${esc(x.n)}</h1><p>${g} demande d’enregistrer Thanks Bob une seule fois. <a href="https://github.com/mcofirty/thanksbob/blob/main/CONNEXIONS.md" target="_blank" rel="noopener">Voir les étapes</a></p><label><b>Identifiant client ${g}</b><input type="text" id="cid" autocomplete="off"></label>${e ? `<p class="err">${e}</p>` : ''}${btn('identok:' + id, 'Continuer')}${fermerBtn()}`); },
-  identok(id) { const v = $('#cid').value.trim(), t = cx.service(id).type; if (!(t === 'google' ? /^[\w-]+\.apps\.googleusercontent\.com$/ : /^[0-9a-f-]{36}$/i).test(v)) return X.ident(id, 'Cet identifiant n’a pas la bonne forme.'); cx.donnerIdentifiant(t, v); X.relier(id); },
+  // Compte Google ou Microsoft : un seul accord pour toutes ses applications.
+  fourn(t, encore = '') {
+    if (!cx.identifiant(t)) return X.ident(t);
+    const c = cx.COMPTES[t], ou = mod()?.serveur ? `Ce que l’IA y lit est envoyé à ${mod().nuage ? 'OVHcloud' : 'votre serveur d’IA'}.` : 'Ce que l’IA y lit reste sur cet appareil.';
+    dlg(`<div class="marques">${cx.liste().filter(x => x.type === t).filter((x, i, l) => l.findIndex(y => LOGOS[y.id] === LOGOS[x.id]) === i).map(marque).join('')}</div><h1 id="dt">${encore ? `${c.n} redemande votre accord` : `Relier ${c.d}`}</h1><p>${encore ? 'C’est normal après une heure. Touchez ensuite « Réessayer ».' : `${ou} Rien n’est envoyé ni modifié sans votre accord.`}</p><button class="btn alt four" data-a="fournok:${t}:${encore}"><img src="img/apps/${LOGOS[t]}" alt="">Continuer avec ${c.n}</button>${fermerBtn()}`);
+  },
+  async fournok(t, encore) {
+    if (busy || inst) { shut(); return toast(inst ? 'Attendez la fin de l’installation.' : 'Attendez la fin de la réponse.'); }
+    save();
+    try { await cx.relierCompte(t, encore); } catch (e) { console.error(e); shut(); toast(cx.COMPTES[t].n + ' ne répond pas. Réessayez.'); }
+  },
+  ident(t, e = '') { const g = cx.COMPTES[t].n; dlg(`${marque({ id: t })}<h1 id="dt">Relier ${cx.COMPTES[t].d}</h1><p>${g} demande d’enregistrer Thanks Bob une seule fois. <a href="https://github.com/mcofirty/thanksbob/blob/main/CONNEXIONS.md" target="_blank" rel="noopener">Voir les étapes</a></p><label><b>Identifiant client ${g}</b><input type="text" id="cid" autocomplete="off"></label>${e ? `<p class="err">${e}</p>` : ''}${btn('identok:' + t, 'Continuer')}${fermerBtn()}`); },
+  identok(t) { const v = $('#cid').value.trim(); if (!(t === 'google' ? /^[\w-]+\.apps\.googleusercontent\.com$/ : /^[0-9a-f-]{36}$/i).test(v)) return X.ident(t, 'Cet identifiant n’a pas la bonne forme.'); cx.donnerIdentifiant(t, v); X.fourn(t); },
   async relier(id, sv = cx.service(id), cle) {
     if (busy || inst) { shut(); return toast(inst ? 'Attendez la fin de l’installation.' : 'Attendez la fin de la réponse.'); }
     const b = $('#dlg .btn'); if (b) b.textContent = 'Connexion…';
@@ -720,7 +734,7 @@ await verifier();
 if (revenu) { S.v = 'cx'; touche = true; }
 draw();
 if (debordee) toast('Cette IA est trop lourde pour cet appareil. Choisissez-en une plus légère.');
-if (revenu) toast(revenu.erreur || revenu.nom + ' est relié');
+if (revenu) toast(revenu.erreur || revenu.nom + (revenu.n > 1 ? ' sont reliés' : ' est relié'));
 if (cpt.connecte()) (async () => {
   const avant = cpt.etatCompte()?.actif;
   // Juste après le paiement, Stripe met quelques secondes à prévenir le serveur.

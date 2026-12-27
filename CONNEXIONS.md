@@ -1,4 +1,4 @@
-# Relier Gmail, Google Agenda et Outlook
+# Relier Google et Microsoft
 
 Google et Microsoft demandent que l'application soit enregistrée une fois par la personne qui la publie. C'est gratuit. On obtient un « identifiant client », qui est public : ce n'est pas un mot de passe. Ne copiez jamais le « code secret » ici, l'application n'en a pas besoin.
 
@@ -9,13 +9,13 @@ Adresse de retour à donner aux deux, à l'identique :
 ## Google
 
 1. Ouvrez https://console.cloud.google.com et créez un projet.
-2. Dans « API et services », « Bibliothèque », activez **Gmail API** et **Google Calendar API**.
+2. Dans « API et services », « Bibliothèque », activez **Gmail API**, **Google Calendar API** et **Google Drive API**.
 3. Configurez l'écran de consentement : type « Externe ». Ajoutez les adresses des personnes qui vont essayer dans « Utilisateurs de test ».
 4. Dans « Identifiants », créez un « ID client OAuth » de type **Application Web**.
 5. Dans « URI de redirection autorisés », collez l'adresse de retour.
 6. Copiez l'ID client, qui finit par `.apps.googleusercontent.com`.
 
-Pour ouvrir Gmail à tout le monde, Google doit d'abord valider l'application.
+Un seul bouton « Continuer avec Google » relie les trois. Tant que Google n'a pas validé l'application, elle est limitée à 100 personnes. Lire Gmail et Drive fait partie des accès les plus surveillés : la validation demande un contrôle de sécurité.
 
 ## Microsoft
 
@@ -27,4 +27,4 @@ Pour ouvrir Gmail à tout le monde, Google doit d'abord valider l'application.
 ## Où le mettre
 
 - Pour tout le monde : dans `docs/js/config.js`.
-- Pour essayer sur un seul appareil : dans l'application, Plus, Applications, Gmail ou Outlook.
+- Pour essayer sur un seul appareil : dans l'application, Plus, Applications, Google ou Microsoft.
