@@ -312,7 +312,7 @@ const draw = garde => {
   if (porte()) { if (!['cnx', 'who'].includes(S.v) && !(S.v === 'wel' && !S.step)) { S.apres = S.v; S.v = 'cnx'; } }
   else if (S.v === 'cnx') S.v = V[S.apres] && S.apres !== 'cnx' ? S.apres : 'home';
   const r = document.documentElement;
-  r.classList.toggle('big', S.big); r.classList.toggle('calme', !!S.calme); r.style.colorScheme = S.theme;
+  r.classList.toggle('big', S.big); r.classList.toggle('calme', !!S.calme); r.style.colorScheme = S.theme; document.querySelector('meta[name=theme-color]').content = S.v === 'wel' ? '#080a17' : getComputedStyle(document.body).backgroundColor;
   const seul = ['wel', 'who', 'cnx'].includes(S.v), n = !seul && !['chat', 'pers', 'par', 'rg'].includes(S.v), sd = pc() && !seul, haut = garde && $('.sc')?.scrollTop, foc = garde && document.activeElement?.id === 'say';
   $('#app').className = sd ? 'pc' + (aPan() ? ' p' : '') + (S.replie ? ' r' : '') : n ? 'nav' : '';
   $('#app').innerHTML = (sd ? S.replie ? '' : cote() : n ? barre() : '') + V[S.v]() + (aPan() ? pan() : '');

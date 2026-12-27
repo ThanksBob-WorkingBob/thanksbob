@@ -1,4 +1,4 @@
-export const VERSION = '0.44';
+export const VERSION = '0.45';
 
 // Identifiants publics de l'application chez Google et Microsoft. Ce ne sont pas des secrets.
 // Marche à suivre : voir CONNEXIONS.md. Vide : l'écran Applications propose de coller un identifiant.
