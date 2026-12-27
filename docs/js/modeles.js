@@ -4,11 +4,11 @@ const f = (depot, fichier) => HF + depot + '/resolve/main/' + fichier;
 
 export const CATALOGUE = [
   { id: 'q08', n: 'Qwen3.5 0.8B', e: 'Alibaba', t: 'Petits téléphones', mo: 533, img: 205, ram: 2, url: f('unsloth/Qwen3.5-0.8B-GGUF', 'Qwen3.5-0.8B-Q4_K_M.gguf'), vue: f('unsloth/Qwen3.5-0.8B-GGUF', 'mmproj-F16.gguf') },
-  { id: 'q2', n: 'Qwen3.5 2B', e: 'Alibaba', t: 'Léger', mo: 1281, img: 668, ram: 4, url: f('unsloth/Qwen3.5-2B-GGUF', 'Qwen3.5-2B-Q4_K_M.gguf'), vue: f('unsloth/Qwen3.5-2B-GGUF', 'mmproj-F16.gguf') },
-  { id: 'm3', n: 'Ministral 3 3B', e: 'Mistral AI', t: 'Léger, fait en France', mo: 2146, img: 840, ram: 6, url: f('unsloth/Ministral-3-3B-Instruct-2512-GGUF', 'Ministral-3-3B-Instruct-2512-Q4_K_M.gguf'), vue: f('unsloth/Ministral-3-3B-Instruct-2512-GGUF', 'mmproj-F16.gguf') },
+  { id: 'q2', n: 'Qwen3.5 2B', e: 'Alibaba', t: 'Légère', mo: 1281, img: 668, ram: 4, url: f('unsloth/Qwen3.5-2B-GGUF', 'Qwen3.5-2B-Q4_K_M.gguf'), vue: f('unsloth/Qwen3.5-2B-GGUF', 'mmproj-F16.gguf') },
+  { id: 'm3', n: 'Ministral 3 3B', e: 'Mistral AI', t: 'Légère, faite en France', mo: 2146, img: 840, ram: 6, url: f('unsloth/Ministral-3-3B-Instruct-2512-GGUF', 'Ministral-3-3B-Instruct-2512-Q4_K_M.gguf'), vue: f('unsloth/Ministral-3-3B-Instruct-2512-GGUF', 'mmproj-F16.gguf') },
   { id: 's3', n: 'SmolLM3 3B', e: 'Hugging Face', t: 'Textes', mo: 1915, ram: 6, url: f('unsloth/SmolLM3-3B-GGUF', 'SmolLM3-3B-Q4_K_M.gguf') },
-  { id: 'q4', n: 'Qwen3.5 4B', e: 'Alibaba', t: 'Polyvalent', mo: 2741, img: 672, ram: 8, url: f('unsloth/Qwen3.5-4B-GGUF', 'Qwen3.5-4B-Q4_K_M.gguf'), vue: f('unsloth/Qwen3.5-4B-GGUF', 'mmproj-F16.gguf') },
-  { id: 'e2b', n: 'Gemma 4 E2B', e: 'Google', t: 'Polyvalent', mo: 2841, img: 557, ram: 8, url: f('ggml-org/gemma-4-E2B-it-GGUF', 'gemma-4-E2B-it-Q4_0.gguf'), vue: f('ggml-org/gemma-4-E2B-it-GGUF', 'mmproj-gemma-4-E2B-it-Q8_0.gguf') },
+  { id: 'q4', n: 'Qwen3.5 4B', e: 'Alibaba', t: 'Polyvalente', mo: 2741, img: 672, ram: 8, url: f('unsloth/Qwen3.5-4B-GGUF', 'Qwen3.5-4B-Q4_K_M.gguf'), vue: f('unsloth/Qwen3.5-4B-GGUF', 'mmproj-F16.gguf') },
+  { id: 'e2b', n: 'Gemma 4 E2B', e: 'Google', t: 'Polyvalente', mo: 2841, img: 557, ram: 8, url: f('ggml-org/gemma-4-E2B-it-GGUF', 'gemma-4-E2B-it-Q4_0.gguf'), vue: f('ggml-org/gemma-4-E2B-it-GGUF', 'mmproj-gemma-4-E2B-it-Q8_0.gguf') },
   { id: 'e4b', n: 'Gemma 4 E4B', e: 'Google', t: 'Demandes difficiles', mo: 4591, img: 560, ram: 16, url: f('ggml-org/gemma-4-E4B-it-GGUF', 'gemma-4-E4B-it-Q4_0.gguf'), vue: f('ggml-org/gemma-4-E4B-it-GGUF', 'mmproj-gemma-4-E4B-it-Q8_0.gguf') },
   { id: 'm8', n: 'Ministral 3 8B', e: 'Mistral AI', t: 'Demandes difficiles', mo: 5198, img: 857, ram: 16, url: f('unsloth/Ministral-3-8B-Instruct-2512-GGUF', 'Ministral-3-8B-Instruct-2512-Q4_K_M.gguf'), vue: f('unsloth/Ministral-3-8B-Instruct-2512-GGUF', 'mmproj-F16.gguf') },
 ];
@@ -26,7 +26,7 @@ export function depuisLien(lien) {
 // Mistral 5, avec le compte de la personne : ces IA demandent un très gros serveur.
 export const MISTRAL = 'https://api.mistral.ai';
 const mis = (api, n, t) => ({ id: 'mi-' + api, api, n, e: 'Mistral AI', t, vue: true, chez: 'Mistral', effort: 'low' });
-export const MISTRAL5 = [mis('mistral-5-nano', 'Mistral 5 Nano', 'Rapide'), mis('mistral-5-flash', 'Mistral 5 Flash', 'Le plus fort')];
+export const MISTRAL5 = [mis('mistral-5-nano', 'Mistral 5 Nano', 'Rapide'), mis('mistral-5-flash', 'Mistral 5 Flash', 'La plus forte')];
 
 // Logo d'une IA d'après son nom, aussi pour celles qu'on ajoute soi-même. Le premier nom reconnu l'emporte.
 const LOGOS = { qwen: /qw[eq]n|qwq/, mistral: /mi(ni|x)?stral|devstral|magistral|nemochonk/, gemma: /gemma/, hf: /smollm|zephyr/, openai: /gpt-|\bo[134]\b/, deepseek: /deepseek/, meta: /llama/, microsoft: /\bphi-?\d/, kimi: /kimi/, zai: /\bglm/, cohere: /command-|\baya\b/, nvidia: /nemotron/, ibm: /granite/, minimax: /minimax/ };

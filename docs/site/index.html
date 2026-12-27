@@ -11,6 +11,7 @@
 <meta property="og:description" content="Une IA open source qui s’installe sur votre appareil, et dont le code est public.">
 <meta property="og:image" content="https://mcofirty.github.io/thanksbob/site/img/partage.png">
 <meta name="twitter:card" content="summary_large_image">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../favicon.ico" sizes="any"><link rel="apple-touch-icon" href="../apple-touch-180.png">
 <link rel="preload" href="outfit.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site.css">
@@ -19,8 +20,9 @@
 
 <header class="haut bande">
   <a class="logo" href="./"><img src="img/logo.svg" alt="Thanks Bob" width="190" height="32"></a>
-  <nav aria-label="Sections"><a href="#bureau">Ordinateur</a><a href="#modeles">Les IA</a><a href="#donnees">Vos données</a><a href="#code">Le code</a></nav>
   <a class="btn" href="../">Ouvrir l’application</a>
+  <button type="button" id="menu" aria-expanded="false" aria-controls="sections" hidden><span class="sr">Menu</span><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <nav id="sections" aria-label="Sections"><a href="#essayer">Sur téléphone</a><a href="#bureau">Ordinateur</a><a href="#modeles">Les IA</a><a href="#donnees">Vos données</a><a href="#code">Le code</a></nav>
 </header>
 
 <main id="contenu">
@@ -49,10 +51,10 @@
     </div>
     <figure>
       <div class="tels">
-        <img src="img/iphone-modeles.webp" alt="iPhone, liste des modèles : Gemma 4 E2B, Qwen3.5 2B et Ministral 3 3B" width="892" height="1820" loading="lazy">
-        <img src="img/iphone-accueil.webp" alt="iPhone, accueil : poser une question, écrire, expliquer un document ou traduire" width="892" height="1820" loading="lazy">
+        <img src="img/iphone-ia.webp" alt="Thanks Bob sur un iPhone, onglet IA : Qwen3.5, Ministral 3, SmolLM3 et Gemma 4, avec la taille de chacune" width="892" height="1820" loading="lazy">
+        <img src="img/iphone-accueil.webp" alt="Thanks Bob sur un iPhone, accueil : Bob salue, puis propose d’expliquer un document ou de poser une question" width="892" height="1820" loading="lazy">
       </div>
-      <figcaption>L’application iPhone, en cours de développement</figcaption>
+      <figcaption>Thanks Bob sur un iPhone, ajouté à l’écran d’accueil depuis Safari</figcaption>
     </figure>
   </div>
 </section>
@@ -68,7 +70,7 @@
         <dt>Safari, sur Mac</dt><dd>Ouvrez l’application, puis choisissez Fichier, « Ajouter au Dock ».</dd>
       </dl>
     </div>
-    <figure><img src="img/mac-accueil.webp" alt="L’accueil de Thanks Bob sur un MacBook" width="1600" height="914" loading="lazy"><figcaption>L’application Mac, en cours de développement. La version à installer aujourd’hui a d’autres écrans.</figcaption></figure>
+    <figure><img src="img/mac-accueil.webp" alt="Thanks Bob dans sa fenêtre sur un MacBook : la liste des discussions à gauche, l’accueil et le champ de question à droite" width="1600" height="914" loading="lazy"><figcaption>Thanks Bob installé sur un Mac</figcaption></figure>
   </div>
 </section>
 
@@ -88,7 +90,7 @@
       <li><img src="../img/ia/gemma.svg" alt=""><b>Gemma 4 E4B</b><span>Google</span><i style="--t:88.3%"></i><em>4,6 Go</em></li>
       <li><img src="../img/ia/mistral.svg" alt=""><b>Ministral 3 8B</b><span>Mistral AI</span><i style="--t:100%"></i><em>5,2 Go</em></li>
     </ul>
-    <p class="note">Taille du téléchargement, sans le complément qui lit les photos. Vous pouvez aussi ajouter un autre modèle GGUF depuis Hugging Face.</p>
+    <p class="note">Taille du téléchargement, sans le complément qui lit les photos. Vous pouvez aussi ajouter une autre IA au format GGUF depuis Hugging Face.</p>
   </div>
 </section>
 
@@ -106,8 +108,10 @@
           <dt>Recherche sur Internet</dt><dd>Les mots cherchés vont à Exa, ou à Parallel si Exa ne répond pas.</dd>
           <dt>Applications reliées</dt><dd>Le navigateur parle directement à Google, Notion et aux autres, avec votre accord.</dd>
           <dt>Votre serveur ou votre compte Mistral</dt><dd>Vos messages y sont envoyés quand vous choisissez ces IA.</dd>
-          <dt>Compte Thanks Bob</dt><dd>Facultatif. Il ouvre la recherche Internet, les applications reliées, les IA en ligne et les comparaisons. Il ne contient que votre adresse mail.</dd>
+          <dt>Dictée rapide</dt><dd>Votre voix va à l’éditeur de votre navigateur. La dictée privée, elle, reste sur l’appareil.</dd>
+          <dt>Compte Thanks Bob</dt><dd>Facultatif. Il ouvre la recherche Internet, les applications reliées, Mistral 5 et les comparaisons. Il ne contient que votre adresse mail, gardée par Supabase.</dd>
         </dl>
+        <p class="plus"><a href="confidentialite.html">Tout le détail dans la page Confidentialité</a></p>
       </div>
     </div>
   </div>
@@ -148,7 +152,7 @@ python3 -m http.server -d docs</code></pre>
     </div>
   </div>
   <div class="large suite">
-    <a href="https://github.com/mcofirty/thanksbob/blob/main/HEBERGEMENT.md"><b>Héberger de grands modèles</b><span>Installer l’IA sur votre propre machine à carte graphique</span></a>
+    <a href="https://github.com/mcofirty/thanksbob/blob/main/HEBERGEMENT.md"><b>Héberger de grandes IA</b><span>Installer l’IA sur votre propre machine à carte graphique</span></a>
     <a href="https://github.com/mcofirty/thanksbob/blob/main/CONNEXIONS.md"><b>Relier des applications</b><span>Enregistrer votre version chez Google et Microsoft</span></a>
     <a href="https://github.com/mcofirty/thanksbob/tree/main/apple"><b>Application Apple</b><span>Le projet Xcode pour iPhone, iPad et Mac, en cours de développement</span></a>
   </div>
@@ -160,7 +164,7 @@ python3 -m http.server -d docs</code></pre>
     <div><h2>Dites bonjour à Bob</h2><a class="btn" href="../">Ouvrir l’application</a></div>
     <img src="../img/bob.webp" alt="" width="720" height="720" loading="lazy">
   </div>
-  <p class="large fin"><a href="https://github.com/mcofirty/thanksbob">GitHub</a> Les logos et les noms des IA et des applications appartiennent à leurs propriétaires.</p>
+  <p class="large fin"><a href="confidentialite.html">Confidentialité</a><a href="https://github.com/mcofirty/thanksbob">GitHub</a> Les logos et les noms des IA et des applications appartiennent à leurs propriétaires.</p>
 </footer>
 <script src="site.js" defer></script>
 </body></html>

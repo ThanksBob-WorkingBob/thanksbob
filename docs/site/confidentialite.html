@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Confidentialité · Thanks Bob</title>
+<meta name="description" content="Ce que Thanks Bob garde sur votre appareil, ce qui en sort, vers qui, et comment tout effacer.">
+<meta name="theme-color" content="#7a2e6e">
+<link rel="canonical" href="https://mcofirty.github.io/thanksbob/site/confidentialite.html">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<link rel="icon" href="../favicon.ico" sizes="any"><link rel="apple-touch-icon" href="../apple-touch-180.png">
+<link rel="preload" href="outfit.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+</head><body>
+<a class="saut" href="#contenu">Aller au contenu</a>
+
+<header class="haut bande">
+  <a class="logo" href="./"><img src="img/logo.svg" alt="Thanks Bob, retour au site" width="190" height="32"></a>
+  <a class="btn" href="../">Ouvrir l’application</a>
+</header>
+
+<main id="contenu" class="bande texte">
+<div class="large">
+  <h1>Confidentialité</h1>
+  <p>Thanks Bob fait tourner l’IA sur votre appareil. Vos discussions n’ont donc pas besoin de partir ailleurs, et elles n’y partent pas. Cette page dit ce qui est gardé, où, et ce qui sort de l’appareil quand vous utilisez certaines fonctions.</p>
+  <p class="maj">Mise à jour le 27 décembre 2026. Cette page décrit l’application web publiée sur mcofirty.github.io/thanksbob.</p>
+
+  <h2>Ce qui reste sur votre appareil</h2>
+  <ul>
+    <li>Vos discussions, vos souvenirs, vos profils et vos réglages.</li>
+    <li>Les documents et les photos que vous joignez. Ils sont lus sur l’appareil.</li>
+    <li>Les IA installées et, si vous l’activez, la dictée privée.</li>
+    <li>Le code du parent, gardé sous forme d’empreinte et jamais en clair.</li>
+  </ul>
+  <p>Tout cela est rangé dans le stockage de votre navigateur. Thanks Bob n’a pas de serveur qui en reçoit une copie, et aucun outil de mesure d’audience ni de publicité.</p>
+
+  <h2>Ce qui sort de l’appareil, et vers qui</h2>
+  <table>
+    <thead><tr><th>Quand</th><th>Ce qui part</th><th>Vers qui</th></tr></thead>
+    <tbody>
+      <tr><td>Vous ouvrez le site ou l’application</td><td>Votre adresse Internet, comme pour tout site</td><td>GitHub Pages, qui héberge les pages</td></tr>
+      <tr><td>Vous installez une IA</td><td>Votre adresse Internet. Aucun message</td><td>Hugging Face, qui héberge les fichiers des IA</td></tr>
+      <tr><td>Vous activez la dictée privée ou l’écoute d’un enregistrement</td><td>Votre adresse Internet, le temps du téléchargement</td><td>Hugging Face et jsDelivr</td></tr>
+      <tr><td>Vous utilisez la dictée rapide</td><td>Votre voix</td><td>L’éditeur de votre navigateur (Google pour Chrome, Apple pour Safari)</td></tr>
+      <tr><td>Vous lancez une recherche sur Internet</td><td>Les mots cherchés. Ni la discussion, ni vos documents</td><td>Exa, ou Parallel si Exa ne répond pas</td></tr>
+      <tr><td>Vous reliez une application (Google, Notion…)</td><td>Les demandes que vous validez</td><td>Cette application, directement depuis votre navigateur</td></tr>
+      <tr><td>Vous choisissez une IA de votre serveur</td><td>Vos messages et vos pièces jointes</td><td>Le serveur dont vous avez donné l’adresse</td></tr>
+      <tr><td>Vous choisissez Mistral 5 avec votre clé</td><td>Vos messages et vos pièces jointes</td><td>Mistral AI</td></tr>
+      <tr><td>Vous créez un compte Thanks Bob</td><td>Votre adresse mail</td><td>Supabase, qui tient les comptes, et le service qui envoie le mail de connexion</td></tr>
+    </tbody>
+  </table>
+  <p>Sans compte, sans recherche sur Internet et sans application reliée, rien d’autre que les téléchargements ne quitte l’appareil. Une fois l’IA installée, Thanks Bob marche sans Internet.</p>
+
+  <h2>Le compte</h2>
+  <p>Le compte est facultatif. Il contient votre adresse mail, et rien de vos discussions. Si vous vous connectez avec Google, Apple ou Microsoft, ce service nous transmet votre nom et votre adresse mail.</p>
+  <p>Vous supprimez votre compte dans l’application : Paramètres, Compte, « Supprimer mon compte ». La suppression est immédiate.</p>
+
+  <h2>Les profils enfants</h2>
+  <p>Un profil enfant n’a ni compte, ni recherche sur Internet, ni application reliée, ni lien cliquable. Il n’utilise que les IA installées que le parent a permises.</p>
+
+  <h2>Voir, emporter, effacer</h2>
+  <ul>
+    <li>Paramètres, Confidentialité, « Télécharger mes données » : un fichier avec vos discussions et vos souvenirs.</li>
+    <li>« Restaurer mes données » : relit ce fichier, sur cet appareil ou sur un autre.</li>
+    <li>« Effacer toutes mes discussions », ou un effacement automatique après 30 ou 90 jours.</li>
+    <li>« Effacer toutes les données de l’appareil » : discussions, souvenirs, profils et accès aux applications.</li>
+  </ul>
+  <p>Effacer les données du site dans votre navigateur efface aussi tout cela.</p>
+
+  <h2>Vérifier par vous-même</h2>
+  <p>Le code de Thanks Bob est public. Chacun peut y lire ce qui est envoyé, et à qui : <a href="https://github.com/mcofirty/thanksbob">github.com/mcofirty/thanksbob</a>.</p>
+
+  <h2>Une question</h2>
+  <p>Écrivez-nous depuis la page <a href="https://github.com/mcofirty/thanksbob/issues">« Signaler un problème »</a> du dépôt. Ne mettez rien de personnel dans votre message : cette page est publique.</p>
+</div>
+</main>
+
+<footer class="bande">
+  <p class="large fin"><a href="./">Retour au site</a><a href="https://github.com/mcofirty/thanksbob">GitHub</a></p>
+</footer>
+<script src="site.js" defer></script>
+</body></html>
