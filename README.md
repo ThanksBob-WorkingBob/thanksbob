@@ -45,6 +45,12 @@ Essayer en local : `python3 -m http.server -d docs`, puis ouvrir `http://localho
 - Polices : Outfit pour les titres du site et le logo, Atkinson Hyperlegible Next pour le texte, toutes deux sous licence OFL 1.1. Licences dans `docs/site/OFL-outfit.txt` et `docs/polices/OFL-atkinson.txt`.
 - Logos des applications (`docs/img/apps/`) : marques de leurs propriétaires, affichées seulement pour les reconnaître.
 
+## Droits
+
+Les IA proposées sont open source (licence Apache 2.0). L'application Thanks Bob, elle, ne l'est pas : son code est public pour que chacun puisse le lire et vérifier ce qu'elle fait, mais il n'est distribué sous aucune licence libre. Il reste la propriété de ses auteurs, comme le nom, le logo et le personnage de Bob.
+
+Les composants d'autres auteurs gardent leur licence : fichiers `LICENCE-*` de `docs/moteur`, et `OFL-*.txt` pour les polices.
+
 ## Essais
 
 Il faut Node 22 ou plus récent.

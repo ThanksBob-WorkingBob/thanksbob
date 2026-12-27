@@ -176,7 +176,7 @@ export function reglages(o) {
     essai() { try { speechSynthesis.cancel(); speechSynthesis.speak(phrase('Bonjour, je suis Bob. Voici ma voix.', o.S())); } catch { toast('La lecture à voix haute n’est pas disponible ici.'); } },
     poser() { dlg(`<h1 id="dt">Ajouter à l’écran d’accueil</h1><p>Touchez Partager dans Safari, puis « Sur l’écran d’accueil ».</p>${fermerBtn('Fermer')}`); },
     maj() { o.sauver().then(() => location.reload()); },
-    infos() { dlg(`<h1 id="dt">Thanks Bob</h1><p>Version ${VERSION}</p><p>L’application est ouverte : <a href="https://github.com/mcofirty/thanksbob" target="_blank" rel="noopener">voir son code</a>. Chaque IA indique son éditeur et sa licence dans l’onglet IA.</p><p class="soft">Polices Outfit et Atkinson Hyperlegible Next, sous licence libre OFL 1.1.</p>${fermerBtn('Fermer')}`); },
+    infos() { dlg(`<h1 id="dt">Thanks Bob</h1><p>Version ${VERSION}</p><p>Les IA proposées sont open source : chacune indique son éditeur et sa licence dans l’onglet IA.</p><p>Le code de l’application est public : <a href="https://github.com/mcofirty/thanksbob" target="_blank" rel="noopener noreferrer">le lire sur GitHub</a>.</p><p class="soft">Polices Outfit et Atkinson Hyperlegible Next, sous licence libre OFL 1.1.</p>${fermerBtn('Fermer')}`); },
     async deco() { if (o.occupe()) return toast('Attendez la fin de la réponse.'); await cpt.sortir(); o.aller('home'); toast('Vous êtes déconnecté'); },
   };
 

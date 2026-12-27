@@ -50,7 +50,7 @@ test('aperçu de code : les mêmes règles dans la page et dans le service worke
 });
 
 test('aucun script ni gestionnaire écrit dans les pages', async () => {
-  for (const f of ['index.html', 'admin/index.html', 'site/index.html', 'site/confidentialite.html']) {
+  for (const f of ['index.html', 'admin/index.html', 'site/index.html', 'site/confidentialite.html', 'site/mentions-legales.html']) {
     const h = await lire(f);
     assert.match(h, /http-equiv="Content-Security-Policy"/, f + ' n’a pas de politique de sécurité');
     assert.doesNotMatch(h, /<script(?![^>]*\bsrc=)[^>]*>|\son[a-z]+="/i, f);
@@ -71,4 +71,10 @@ test('application Apple : la même adresse que le web', async () => {
   // Le lien de retour d'une connexion porte le même nom des deux côtés.
   assert.match(await lire('js/apple.js'), /'thanksbob:\/\/retour'/);
   assert.match(pont, /retour = "thanksbob"/);
+});
+
+test('mentions légales : pas de lien vers la page tant qu’elle est à compléter', async () => {
+  if (!(await lire('site/mentions-legales.html')).includes('À COMPLÉTER')) return;
+  for (const f of ['index.html', 'site/index.html', 'site/confidentialite.html', 'js/reglages.js'])
+    assert.ok(!(await lire(f)).includes('mentions-legales'), f + ' renvoie vers une page encore à compléter');
 });

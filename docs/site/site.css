@@ -94,3 +94,5 @@ footer{color:#fff;padding-bottom:28px!important}.pied{display:flex;align-items:c
 .texte table{border-collapse:collapse;width:100%;margin-top:1rem;font-size:1rem}.texte th,.texte td{text-align:left;vertical-align:top;padding:.7rem .8rem .7rem 0;border-top:1px solid #eadfe8}.texte th{font-weight:700}
 .texte .maj{color:#5f4a5b;font-size:1rem}
 @media(max-width:640px){.texte table,.texte tbody,.texte tr,.texte td,.texte th{display:block}.texte thead{display:none}.texte tr{border-top:1px solid #eadfe8;padding:.7rem 0}.texte td{border:0;padding:.1rem 0}.texte td:first-child{font-weight:700}}
+#code .deux .droits{font-size:1rem;margin-top:1.6rem}
+.brouillon{background:#fff3b0;border-radius:12px;padding:.8rem 1rem;margin-bottom:1.6rem;max-width:none!important}.texte mark{background:#fff3b0;color:inherit;padding:.1em .3em;border-radius:4px}
