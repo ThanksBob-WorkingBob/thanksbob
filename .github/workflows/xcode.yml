@@ -3,7 +3,6 @@ permissions:
   contents: read
 on:
   push:
-    branches: [main]
     paths: ['apple/**', '.github/workflows/xcode.yml']
   workflow_dispatch:
 jobs:
@@ -24,7 +23,7 @@ jobs:
           xcrun simctl bootstatus "$ID" -b
           xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/ThanksBob.app
           xcrun simctl launch "$ID" app.thanksbob.ThanksBob
-          sleep 15
+          sleep 8
           xcrun simctl io "$ID" screenshot iphone.png
       - uses: actions/upload-artifact@v4
         with:

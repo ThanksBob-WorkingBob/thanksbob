@@ -203,8 +203,6 @@ nav.glisse button:not(.vise){background:none}nav.glisse .vise{background:var(--p
 @media(display-mode:standalone){html{height:100vh}dialog.tiroir{height:100vh}}
 body::before{content:"";position:fixed;inset:0 0 auto;height:var(--haut);background:var(--barreheure);z-index:3}
 dialog.tiroir::before{content:"";position:absolute;inset:0 0 auto;height:var(--haut);background:light-dark(#7a2e6e,var(--card));z-index:1}
-/* Dans l'app Apple, le système écrit l'heure en noir sur fond clair : pas de bande violette. */
-.apple{--barreheure:transparent}.apple dialog.tiroir::before{background:var(--card)}
 dialog:not(.tiroir){max-height:calc(100dvh - var(--haut) - env(safe-area-inset-bottom,0px) - 24px)}
 dialog.plein{height:calc(100dvh - var(--haut) - env(safe-area-inset-bottom,0px) - 24px)}
 .doigt button:focus-visible,.doigt a:focus-visible,.doigt dialog:focus-visible{outline:0}

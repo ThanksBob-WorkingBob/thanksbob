@@ -18,5 +18,4 @@ export const COMPTE_OBLIGATOIRE = false;
 
 // Vrai dans l'app Apple, qui embarque cette même version web (dossier apple/).
 export const APPLE = !!window.webkit?.messageHandlers?.thanksbob;
-document.documentElement.classList.toggle('apple', APPLE);
 export const SITE = 'https://mcofirty.github.io/thanksbob/';
