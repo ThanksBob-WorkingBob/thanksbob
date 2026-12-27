@@ -1,6 +1,7 @@
 // Relais vers les grands modèles. La clé de l'hébergeur ne quitte jamais ce serveur.
 // Chaque réponse est comptée ; au plafond du mois, le relais refuse. Rien n'est enregistré des messages.
 import { abonnement, base, cors, env, personne, rep } from '../_commun/commun.ts';
+import { messagesSurs, outilsSurs } from './controle.ts';
 
 // Deux hébergeurs possibles : votre propre serveur (dossier hebergement/), et un hébergeur payé à l'usage.
 // Le vôtre passe d'abord ; s'il est éteint ou saturé, l'autre prend le relais pour les modèles qu'il propose.
@@ -24,16 +25,16 @@ const TVA = +env('TVA', '1.20');            // les prix de l'hébergeur sont hor
 const REPONSE = 4000, JETONS_IMAGE = 3000, ENTREE = 60000;
 
 // Un jeton fait au moins un octet en théorie ; deux octets par jeton est déjà très prudent en pratique.
-const jetons = (messages: any[], outils: unknown) => {
-  let images = 0;
-  const texte = JSON.stringify([messages, outils], (k, v) => k === 'image_url' ? (images++, 0) : v);
-  return { images, n: Math.ceil(new TextEncoder().encode(texte).length / 2) + images * JETONS_IMAGE };
+// Une image compte pour un forfait, pas pour sa taille.
+const jetons = (messages: unknown[], outils: unknown[], images: number) => {
+  const texte = JSON.stringify([messages, outils], (k, v) => k === 'image_url' ? 0 : v);
+  return Math.ceil(new TextEncoder().encode(texte).length / 2) + images * JETONS_IMAGE;
 };
 
 Deno.serve(async r => {
   if (r.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(r) });
   // Liste publique : ce que l'application propose, et à qui partent les messages.
-  if (r.method === 'GET') return rep(r, { modeles: Object.entries(MODELES).map(([api, m]) => ({ api, n: m.n, t: m.t, vue: !!m.vue, chez: lieux(api, m).map(l => NOMS[l]).join(', ou ') })) });
+  if (r.method === 'GET') return rep(r, { plafond: PLAFOND, modeles: Object.entries(MODELES).map(([api, m]) => ({ api, n: m.n, t: m.t, vue: !!m.vue, chez: lieux(api, m).map(l => NOMS[l]).join(', ou ') })) });
   if (r.method !== 'POST') return rep(r, { erreur: 'methode' }, 405);
   let rendre: ((cout: number) => Promise<void>) | null = null;
   try {
@@ -44,13 +45,14 @@ Deno.serve(async r => {
     const brut = await r.text();
     if (brut.length > 6e6) return rep(r, { erreur: 'taille' }, 413);
     let d; try { d = JSON.parse(brut); } catch { return rep(r, { erreur: 'demande' }, 400); }
-    const m = Object.hasOwn(MODELES, d.model) && MODELES[d.model];
-    if (!m || !Array.isArray(d.messages) || !d.messages.length) return rep(r, { erreur: 'demande' }, 400);
-    const j = jetons(d.messages, d.tools);
+    const m = d && typeof d.model === 'string' && Object.hasOwn(MODELES, d.model) && MODELES[d.model];
+    // Seules les formes connues partent chez l'hébergeur. Une image doit être jointe :
+    // une adresse lui ferait télécharger n'importe quoi, jusque dans son réseau interne.
+    const sur = m && messagesSurs(d.messages), outils = outilsSurs(d.tools);
+    if (!m || !sur || !outils) return rep(r, { erreur: 'demande' }, 400);
+    if (sur.images > (m.vue ? 1 : 0)) return rep(r, { erreur: 'image' }, 400);
+    const j = { n: jetons(sur.messages, outils, sur.images) };
     if (j.n > ENTREE) return rep(r, { erreur: 'taille' }, 413);
-    if (j.images > (m.vue ? 1 : 0)) return rep(r, { erreur: 'image' }, 400);
-    // Une image doit être jointe : une adresse ferait télécharger n'importe quoi à l'hébergeur.
-    if (/"image_url":\{[^}]*"url":"(?!data:image\/)/.test(brut)) return rep(r, { erreur: 'image' }, 400);
 
     const max = Math.min(REPONSE, Math.max(256, (Number(d.max_tokens) || 1000) + 800)); // marge pour la réflexion
     const cout = (e: number, s: number) => Math.ceil((e * m.e + s * m.s) * TVA);
@@ -65,9 +67,9 @@ Deno.serve(async r => {
 
     let arret = new AbortController();
     const corps = JSON.stringify({
-      model: d.model, messages: d.messages, max_tokens: max, stream: true, stream_options: { include_usage: true },
+      model: d.model, messages: sur.messages, max_tokens: max, stream: true, stream_options: { include_usage: true },
       temperature: Math.min(1.5, Math.max(0, Number(d.temperature) || 0)),
-      ...Array.isArray(d.tools) && d.tools.length ? { tools: d.tools.slice(0, 16) } : {}, ...m.plus,
+      ...outils.length ? { tools: outils } : {}, ...m.plus,
     });
     const appeler = async (l: 'moi' | 'usage', dernier: boolean) => {
       // Votre serveur doit répondre vite : sinon la demande part chez l'autre hébergeur.
