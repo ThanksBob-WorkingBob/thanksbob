@@ -2,17 +2,17 @@
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Thanks Bob</title>
-<script>
-// Retour d'une connexion commencée dans l'app Apple : on rend la réponse à l'app.
-if (/[?#&]state=apple\./.test(location.search + location.hash) && location.protocol === 'https:') location.replace('thanksbob://retour' + location.search + location.hash);
-</script>
+<!-- Seuls les scripts de l'application s'exécutent. Les adresses jointes (connect-src) restent ouvertes : votre serveur
+     d'IA et vos applications reliées ont l'adresse que vous leur donnez. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self'; connect-src 'self' https: http://localhost:* http://127.0.0.1:* data: blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<script src="js/apple.js"></script>
 <meta name="description" content="Utilisez les IA open source sur votre ordinateur ou votre téléphone. Vos messages restent sur l’appareil.">
 <meta name="theme-color" content="#7a2e6e">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="favicon.ico?2" sizes="any"><link rel="icon" type="image/png" sizes="192x192" href="img/web-192.png?2"><link rel="apple-touch-icon" href="apple-touch-180.png">
 <link rel="stylesheet" href="style.css">
 </head><body>
 <div id="app"></div><svg id="lens" aria-hidden="true"></svg>
-<dialog id="dlg" aria-labelledby="dt"></dialog><div id="version" aria-hidden="true"></div><div id="toast" role="status" hidden></div>
+<dialog id="dlg" aria-labelledby="dt"></dialog><div id="toast" role="status" hidden></div><div id="dit" class="sr" role="status" aria-live="polite"></div>
 <noscript>Thanks Bob a besoin de JavaScript.</noscript>
 <script type="module" src="js/app.js"></script>
 </body></html>

@@ -42,9 +42,11 @@ export function reglages(o) {
   const info = (t, v) => `<div class="item info"><span><b>${esc(t)}</b></span><span class="soft">${esc(v)}</span></div>`;
   const zone = (k, t, ex) => `<label><b>${t}</b><textarea class="zone" data-p="${k}" rows="4" maxlength="400" placeholder="${ex}">${esc(moi()[k] || '')}</textarea></label>`;
   const roles = { parent: 'Principal', adulte: 'Adulte', enfant: 'Enfant' };
-  const abo = () => cpt.vend() ? ligne('abo', 'Mon abonnement', cpt.etatCompte()?.actif ? cpt.etatCompte().part + ' % utilisés ce mois-ci' : 'Pour les grands modèles') : '';
+  const abo = () => cpt.vend() ? ligne('abo', 'Mon abonnement', cpt.etatCompte()?.actif ? cpt.etatCompte().part + ' % utilisés ce mois-ci' : 'Pour les grandes IA') : '';
   const taille = l => l.reduce((n, x) => n + (x.mo || 0), 0);
 
+  let attente = null;                             // sauvegarde lue, en attente d'accord
+  const signature = c => [c.t, c.ms.length, c.ms[0]?.t.slice(0, 80)].join('\u0001');
   const P = {
     compte() {
       const S = o.S(), p = moi();
@@ -63,19 +65,28 @@ export function reglages(o) {
     },
     bob() {
       const p = moi(), s = (k, t, l) => `<h2>${t}</h2>${seg('rgp:' + k, l, p[k] || '', t)}`;
-      return page(`<h1>Votre Bob</h1>${s('lg', 'Longueur des réponses', [['court', 'Courtes'], ['', 'Normales'], ['long', 'Détaillées']])}${s('ton', 'Ton', [['', 'Chaleureux'], ['doux', 'Doux'], ['direct', 'Direct']])}${p.r === 'enfant' ? '' : s('tu', 'Bob vous dit', [['', 'Vous'], ['tu', 'Tu']])}${zone('note', 'Vos souhaits', 'Par exemple : je suis végétarien, évitez les mots anglais')}`);
+      return page(`<h1>Votre Bob</h1>${s('lg', 'Longueur des réponses', [['court', 'Courtes'], ['', 'Normales'], ['long', 'Détaillées']])}${s('ton', 'Ton', [['', 'Chaleureux'], ['doux', 'Doux'], ['direct', 'Direct']])}${p.r === 'enfant' ? '' : s('tu', 'Tutoiement', [['', 'Bob me vouvoie'], ['tu', 'Bob me tutoie']])}${zone('note', 'Vos souhaits', 'Par exemple : je suis végétarien, évitez les mots anglais')}`);
     },
     capacites() {
       const S = o.S();
-      return page(`<h1>Capacités</h1>${o.kid() ? '' : `<h2>Chercher sur Internet</h2>${seg('rgweb', [['', 'Demander'], ['oui', 'Toujours'], ['non', 'Jamais']], S.web === undefined ? '' : S.web ? 'oui' : 'non', 'Chercher sur Internet')}`}${tog('memOn', S.memOn, 'Utiliser mes souvenirs')}${ligne('go:mem', 'Mémoire')}${tog('gpu', S.gpu, 'Accélérer avec la carte graphique', 'À couper si les réponses sont illisibles')}${ligne('srv', 'Serveur d’IA', S.srv ? S.srv.l.length + (S.srv.l.length > 1 ? ' modèles disponibles' : ' modèle disponible') : 'Ollama ou un hébergeur')}`);
+      return page(`<h1>Capacités</h1>${o.kid() ? '' : `<h2>Chercher sur Internet</h2>${seg('rgweb', [['', 'Demander'], ['oui', 'Toujours'], ['non', 'Jamais']], S.web === undefined ? '' : S.web ? 'oui' : 'non', 'Chercher sur Internet')}`}${tog('memOn', S.memOn, 'Utiliser mes souvenirs')}${ligne('go:mem', 'Mémoire')}${tog('gpu', S.gpu, 'Accélérer avec la carte graphique', 'À couper si les réponses sont illisibles')}${ligne('srv', 'Serveur d’IA', S.srv ? S.srv.l.length + ' IA disponible' + (S.srv.l.length > 1 ? 's' : '') : 'Ollama ou un hébergeur')}`);
     },
     notifs() {
       const S = o.S();
       return page(`<h1>Notifications</h1>${NOTIF ? tog('rgn:nrep', S.nrep, 'Réponse prête', 'Quand vous êtes ailleurs') + tog('rgn:nins', S.nins, 'IA installée') : `<p>${/iPhone|iPad/.test(navigator.userAgent) ? 'Ajoutez d’abord Thanks Bob à l’écran d’accueil : Partager, puis « Sur l’écran d’accueil ».' : 'Ce navigateur ne permet pas les notifications.'}</p>`}`);
     },
     prive() {
-      const S = o.S(), p = moi(), nb = [S.srv && 'votre serveur d’IA', p.mis && 'Mistral'].filter(Boolean).join(' ou à ');
-      return page(`<h1>Confidentialité</h1><p>Vos discussions et vos souvenirs restent sur cet appareil. Seuls sortent les mots d’une recherche Internet${nb ? ', les messages envoyés à ' + nb : ''} et les demandes faites à une application reliée.</p><h2>Effacer mes discussions après</h2>${seg('rggarde', [['0', 'Jamais'], ['30', '30 jours'], ['90', '90 jours']], String(p.garde || 0), 'Effacer mes discussions')}${ligne('export', 'Télécharger mes données')}${ligne('rgeff', 'Effacer toutes mes discussions')}${p.r === 'parent' ? ligne('reset', 'Effacer toutes les données de l’appareil') : ''}`);
+      const S = o.S(), p = moi(), k = o.kid(), li = l => '<ul class="sorties">' + l.filter(Boolean).map(x => `<li>${x}</li>`).join('') + '</ul>';
+      return page(`<h1>Confidentialité</h1><p>Vos discussions, vos documents et vos souvenirs restent sur cet appareil.</p><h2>Ce qui sort de l’appareil</h2>${li([
+        'L’installation d’une IA la télécharge chez Hugging Face ; l’écoute d’un enregistrement télécharge son complément chez Hugging Face et jsDelivr. Ils voient votre adresse Internet, pas vos messages.',
+        k ? '' : 'Une recherche sur Internet envoie les mots cherchés à Exa ou à Parallel.',
+        S.srv ? 'Vos messages partent à votre serveur d’IA quand vous choisissez une de ses IA.' : '',
+        p.mis ? 'Vos messages partent chez Mistral quand vous choisissez Mistral 5.' : '',
+        cpt.etatCompte()?.actif ? 'Vos messages partent chez l’hébergeur des grandes IA quand vous en choisissez une. Il ne les garde pas.' : '',
+        k ? '' : 'Une application reliée reçoit les demandes que vous validez.',
+        o.Reco && !S.dic ? 'La dictée rapide envoie votre voix à l’éditeur de votre navigateur. Choisissez la dictée privée dans Voix et dictée pour l’éviter.' : '',
+        cpt.connecte() ? 'Votre adresse mail est gardée par Supabase, qui gère les comptes. Aucune discussion n’y est envoyée.' : '',
+      ])}<h2>Effacer mes discussions après</h2>${seg('rggarde', [['0', 'Jamais'], ['30', '30 jours'], ['90', '90 jours']], String(p.garde || 0), 'Effacer mes discussions')}${ligne('export', 'Télécharger mes données')}${ligne('import', 'Restaurer mes données', 'Depuis un fichier téléchargé ici')}${ligne('rgeff', 'Effacer toutes mes discussions')}${p.r === 'parent' ? ligne('reset', 'Effacer toutes les données de l’appareil') : ''}`);
     },
     bien() {
       const S = o.S(), k = S.people.filter(p => p.r === 'enfant');
@@ -102,7 +113,7 @@ export function reglages(o) {
   const V = {
     par() {
       const S = o.S(), p = moi(), k = o.kid(), t = (a, i, n, v) => rang('rg:' + a, i, n, v);
-      return page(`<h1>Paramètres</h1>${grp(`<button class="rang moi" data-a="${S.people.length > 1 ? 'go:who' : 'pers:' + p.id}"><b class="pic" aria-hidden="true">${esc(p.n[0].toUpperCase())}</b><span>${esc(p.n)}<small>${roles[p.r]}</small></span><i>${ic('next')}</i></button>`)}${grp(t('compte', 'moi', 'Compte'), k ? '' : t('facture', 'carte', 'Facturation', cpt.etatCompte()?.actif ? 'Abonnement' : 'Gratuit'), t('usage', 'jauge', 'Utilisation'))}${grp(t('apparence', 'palette', 'Apparence'), t('bob', 'sonnette', 'Votre Bob'), t('capacites', 'valise', 'Capacités'), t('notifs', 'cloche', 'Notifications'), t('prive', 'cadenas', 'Confidentialité'), t('bien', 'coeur', 'Bien-être'))}${k ? '' : grp(rang('go:cx', 'prise', 'Plug-ins'), t('code', 'code', 'Code'))}${grp(t('appli', 'tel', 'Application'), t('voix', 'onde', 'Voix et dictée'), t('widgets', 'tuiles', 'Widgets'))}${grp(rang('deco', 'sortie', 'Se déconnecter', '', 'rouge'))}`, '', rond('infos', 'info', 'À propos', 'fin'));
+      return page(`<h1>Paramètres</h1>${grp(`<button class="rang moi" data-a="${S.people.length > 1 ? 'go:who' : 'pers:' + p.id}"><b class="pic" aria-hidden="true">${esc(p.n[0].toUpperCase())}</b><span>${esc(p.n)}<small>${roles[p.r]}</small></span><i>${ic('next')}</i></button>`)}${grp(t('compte', 'moi', 'Compte'), k || !cpt.vend() ? '' : t('facture', 'carte', 'Facturation', cpt.etatCompte()?.actif ? 'Abonnement' : 'Gratuit'), t('usage', 'jauge', 'Utilisation'))}${grp(t('apparence', 'palette', 'Apparence'), t('bob', 'sonnette', 'Votre Bob'), t('capacites', 'valise', 'Capacités'), t('notifs', 'cloche', 'Notifications'), t('prive', 'cadenas', 'Confidentialité'), t('bien', 'coeur', 'Bien-être'))}${k ? '' : grp(rang('go:cx', 'prise', 'Applications'), t('code', 'code', 'Code'))}${grp(t('appli', 'tel', 'Application'), t('voix', 'onde', 'Voix et dictée'), t('widgets', 'tuiles', 'Widgets'))}${cpt.connecte() && !k ? grp(rang('deco', 'sortie', 'Se déconnecter', '', 'rouge')) : ''}`, '', rond('infos', 'info', 'À propos', 'fin'));
     },
     rg: () => (P[o.S().rg] || V.par)(),
   };
@@ -120,18 +131,53 @@ export function reglages(o) {
     rgeffok() { shut(); if (o.occupe()) return toast('Attendez la fin de la réponse.'); const S = o.S(); S.chats = S.chats.filter(c => c.who !== S.cur); S.conv = null; draw(1); toast('Discussions effacées'); },
     rgw(a) { const p = moi(), w = o.widgets(); p.wid = o.outils().filter(x => x === a ? !w.includes(a) : w.includes(x)); draw(1); },
     export() {
-      const S = o.S(), p = moi(), a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([JSON.stringify({ profil: p.n, le: new Date().toISOString(), souhaits: p.note || '', souvenirs: S.mem.filter(m => m.who === S.cur).map(m => m.t), discussions: S.chats.filter(c => c.who === S.cur && c.ms.length).map(c => ({ titre: c.t, outil: A[c.a][0], messages: c.ms.map(m => ({ de: m.me ? 'moi' : m.m || 'Bob', texte: m.t, ...m.f ? { fichier: m.f } : {} })), ...c.vs ? { versions: c.vs } : {} })) }, null, 2)], { type: 'application/json' }));
+      const S = o.S(), p = moi(), a = document.createElement('a'), miens = S.mem.filter(m => m.who === S.cur);
+      const donnees = {
+        format: 2, profil: p.n, le: new Date().toISOString(), souhaits: p.note || '', souhaitsCode: p.ncode || '', souvenirs: miens.filter(m => !m.p).map(m => m.t),
+        discussions: S.chats.filter(c => c.who === S.cur && c.ms.length).map(c => ({
+          titre: c.t, outil: A[c.a][0], cle: c.a, ...c.ts ? { date: new Date(c.ts).toISOString() } : {},
+          messages: c.ms.map(m => ({ de: m.me ? 'moi' : m.m || 'Bob', texte: m.t, ...m.f ? { fichier: m.f } : {}, ...m.d ? { document: m.d } : {}, ...m.r ? { recherche: m.r } : {}, ...m.v !== undefined ? { version: m.v } : {}, ...m.e ? { erreur: true } : {} })),
+          ...c.vs ? { versions: c.vs, versionActuelle: c.vc } : {}, ...miens.some(m => m.p === c.id) ? { souvenirs: miens.filter(m => m.p === c.id).map(m => m.t) } : {},
+        })),
+      };
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(donnees, null, 2)], { type: 'application/json' }));
       a.download = 'mes-donnees-thanks-bob.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    },
+    // Restaurer : le fichier de « Télécharger mes données » revient dans le profil ouvert. Rien n'est effacé ni remplacé.
+    import() {
+      const f = document.createElement('input'); f.type = 'file'; f.accept = '.json,application/json';
+      f.onchange = async () => {
+        try { attente = lireSauvegarde(JSON.parse(await f.files[0].text()), A); } catch (e) { console.error(e); attente = null; }
+        if (!attente) return toast('Ce fichier n’est pas une sauvegarde de Thanks Bob.');
+        const S = o.S(), deja = new Set(S.chats.filter(c => c.who === S.cur).map(signature)), vus = new Set(S.mem.filter(m => m.who === S.cur && !m.p).map(m => m.t));
+        attente.discussions = attente.discussions.filter(c => !deja.has(signature(c)));
+        attente.souvenirs = attente.souvenirs.filter(t => !vus.has(t));
+        const n = attente.discussions.length, m = attente.souvenirs.length;
+        if (!n && !m) return toast('Tout ce que contient ce fichier est déjà là.');
+        dlg(`<h1 id="dt">Restaurer dans le profil ${esc(moi().n)} ?</h1><p>${[n && (n > 1 ? n + ' discussions' : 'Une discussion'), m && (m > 1 ? m + ' souvenirs' : 'Un souvenir')].filter(Boolean).join(' et ')} à ajouter. Rien n’est effacé.</p>${btn('importok', 'Restaurer')}${fermerBtn()}`);
+      };
+      f.click();
+    },
+    importok() {
+      shut();
+      if (!attente) return;
+      const S = o.S();
+      for (const t of attente.souvenirs) S.mem.push({ id: o.nid(), who: S.cur, t });
+      for (const { souvenirs, ...c } of attente.discussions) {
+        const id = o.nid(); S.chats.push({ id, who: S.cur, ...c });
+        for (const t of souvenirs) S.mem.push({ id: o.nid(), who: S.cur, p: id, t });
+      }
+      const n = attente.discussions.length; attente = null; draw(1);
+      toast(n > 1 ? n + ' discussions restaurées' : n ? 'Une discussion restaurée' : 'Souvenirs restaurés');
     },
     codenv() { code(() => code(() => toast('Code changé'), true)); },
     voix() { const S = o.S(); dlg(`<h1 id="dt">Voix</h1><div class="ex">${[['', 'Automatique'], ...voix().map(v => [v.voiceURI, v.name])].map(([u, n]) => `<button data-v="${esc(u)}" data-a="voixok" aria-pressed="${(S.vx || '') === u}">${esc(n)}</button>`).join('')}</div>${fermerBtn()}`); },
     voixok() { const b = document.activeElement?.dataset; o.S().vx = b?.v || ''; shut(); draw(1); X.essai(); },
     essai() { try { speechSynthesis.cancel(); speechSynthesis.speak(phrase('Bonjour, je suis Bob. Voici ma voix.', o.S())); } catch { toast('La lecture à voix haute n’est pas disponible ici.'); } },
     poser() { dlg(`<h1 id="dt">Ajouter à l’écran d’accueil</h1><p>Touchez Partager dans Safari, puis « Sur l’écran d’accueil ».</p>${fermerBtn('Fermer')}`); },
-    maj() { location.reload(); },
-    infos() { dlg(`<h1 id="dt">Thanks Bob</h1><p>Version ${VERSION}</p><p>L’application est ouverte : <a href="https://github.com/mcofirty/thanksbob" target="_blank" rel="noopener">voir son code</a>. Chaque IA indique son éditeur et sa licence dans Modèles.</p>${fermerBtn('Fermer')}`); },
-    async deco() { if (o.occupe()) return toast('Attendez la fin de la réponse.'); if (cpt.connecte()) await cpt.sortir(); o.aller('who'); },
+    maj() { o.sauver().then(() => location.reload()); },
+    infos() { dlg(`<h1 id="dt">Thanks Bob</h1><p>Version ${VERSION}</p><p>L’application est ouverte : <a href="https://github.com/mcofirty/thanksbob" target="_blank" rel="noopener">voir son code</a>. Chaque IA indique son éditeur et sa licence dans l’onglet IA.</p><p class="soft">Polices Outfit et Atkinson Hyperlegible Next, sous licence libre OFL 1.1.</p>${fermerBtn('Fermer')}`); },
+    async deco() { if (o.occupe()) return toast('Attendez la fin de la réponse.'); await cpt.sortir(); o.aller('home'); toast('Vous êtes déconnecté'); },
   };
 
   // ---------- Bien-être : temps passé, compté seulement quand l'app est visible ----------
@@ -159,3 +205,36 @@ export const menage = (S, p, sauf) => {
   if (p.garde) { const l = Date.now() - p.garde * 864e5; S.chats = S.chats.filter(c => c.who !== p.id || c.id === sauf || !c.ts || c.ts > l); }
   return S.chats.length;
 };
+
+// ---------- Sauvegarde ----------
+const txt = (x, n) => typeof x === 'string' ? x.slice(0, n) : '';
+const web = u => { try { return /^https?:$/.test(new URL(u).protocol); } catch { return false; } };
+/**
+ * Relit un fichier de « Télécharger mes données » (les deux formats) et n'en garde que des formes connues.
+ * Rend { souvenirs: [texte], discussions: [{ a, t, ts, ms, vs?, vc?, souvenirs }] }, ou null si ce n'est pas une sauvegarde.
+ */
+export function lireSauvegarde(d, A) {
+  if (!d || typeof d !== 'object' || !Array.isArray(d.discussions)) return null;
+  const outils = Object.keys(A).filter(k => A[k].length > 2), liste = x => Array.isArray(x) ? x : [];
+  const discussions = [];
+  for (const c of d.discussions.slice(0, 5000)) {
+    if (!c || !Array.isArray(c.messages)) continue;
+    const a = outils.includes(c.cle) ? c.cle : outils.find(k => A[k][0] === c.outil) || 'ask';
+    const vs = liste(c.versions).filter(v => v && typeof v.h === 'string').map(v => ({ t: txt(v.t, 60), h: v.h }));
+    const ms = c.messages.filter(m => m && typeof m.texte === 'string').map(m => {
+      const g = m.de === 'moi' ? { me: 1, t: m.texte } : { t: m.texte, m: txt(m.de, 60) || 'Bob' };
+      if (m.fichier) g.f = txt(m.fichier, 200);
+      if (typeof m.document === 'string') g.d = m.document.slice(0, 24000);
+      if (m.erreur) g.e = 1;
+      if (Number.isInteger(m.version) && vs[m.version]) g.v = m.version;
+      const r = m.recherche;
+      if (r && typeof r.q === 'string') g.r = { q: txt(r.q, 220), n: txt(r.n, 40), s: liste(r.s).filter(x => x && web(x.u)).slice(0, 5).map(x => ({ t: txt(x.t, 120), u: x.u, h: txt(x.h, 100) })) };
+      return g;
+    });
+    if (!ms.length) continue;
+    const ts = Date.parse(c.date);
+    discussions.push({ a, t: txt(c.titre, 70) || ms[0].t.slice(0, 70), ...ts ? { ts } : {}, ms, ...vs.length ? { vs, vc: Number.isInteger(c.versionActuelle) && vs[c.versionActuelle] ? c.versionActuelle : vs.length - 1 } : {}, souvenirs: a === 'code' ? liste(c.souvenirs).map(t => txt(t, 90)).filter(Boolean) : [] });
+  }
+  // Ancien format : les souvenirs des projets étaient mêlés aux autres.
+  return { souvenirs: [...new Set(liste(d.souvenirs).map(t => txt(t, 90)).filter(Boolean))], discussions };
+}

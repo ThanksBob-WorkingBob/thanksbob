@@ -50,7 +50,7 @@ dialog{border:0;border-radius:20px;padding:1.5rem;width:min(420px,92vw);backgrou
 --glass:inset 1px 1.5px 1px -.5px var(--hi),inset -1px -1.5px 1px -.5px var(--lo),inset 0 0 0 .5px var(--rule),0 10px 30px -6px var(--sh),0 1px 3px var(--sh)}
 body{background:var(--bg)}body:has(.wel){background:#7a2e6e;color:#fff}main:has(.wel){background:none}body:has(.wel) .demo{color:#fff}
 #app,main{position:relative}main{background:none}
-.sc{padding:calc(20px + var(--t)) 20px calc(24px + var(--b));-webkit-mask:linear-gradient(#0000,#000 var(--t),#000 calc(100% - var(--b)),#0008 calc(100% - var(--b)/2),#0000 calc(100% - 22px));mask:linear-gradient(#0000,#000 var(--t),#000 calc(100% - var(--b)),#0008 calc(100% - var(--b)/2),#0000 calc(100% - 22px))}
+.sc{padding:calc(20px + var(--t)) 20px calc(24px + var(--b));-webkit-mask:linear-gradient(#0000 calc(var(--t) - 22px),#000 calc(var(--t) + 6px),#000 calc(100% - var(--b)),#0008 calc(100% - var(--b)/2),#0000 calc(100% - 22px));mask:linear-gradient(#0000 calc(var(--t) - 22px),#000 calc(var(--t) + 6px),#000 calc(100% - var(--b)),#0008 calc(100% - var(--b)/2),#0000 calc(100% - 22px))}
 .ft{position:absolute;inset:auto var(--sw) var(--n) 0;padding:10px 20px 14px;overflow:visible;pointer-events:none}.ft>*{pointer-events:auto}
 .v,.ft .btn,nav,.pan,.top>*,.say,#toast,dialog{background:var(--tint);box-shadow:var(--glass);-webkit-backdrop-filter:blur(9px) saturate(1.7);backdrop-filter:blur(9px) saturate(1.7)}
 .btn{border-radius:30px;min-height:60px;background:var(--dark);box-shadow:inset 1px 1.5px 1px -.5px light-dark(#ffffff80,#fff),inset -1px -1px 1px -.5px light-dark(#ffffff40,#fff)}
@@ -193,7 +193,8 @@ html,body{overscroll-behavior:none}dialog{overscroll-behavior:contain;touch-acti
 /* Comme une application : un appui long ne surligne rien, aucune barre de défilement. Les champs de saisie gardent leur sélection. */
 *,::before,::after{scrollbar-width:none;-webkit-tap-highlight-color:transparent}::-webkit-scrollbar{display:none}
 html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+input,textarea,[contenteditable],.ai,.me,.dif pre,.cq,.details{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+.tools,.ai .cop{-webkit-user-select:none;user-select:none}
 /* Le choix suit le doigt */
 .seg{touch-action:pan-y}#app.nav>nav{touch-action:none}.seg button,nav button{transition:background .15s,color .15s}
 .seg.glisse button:not(.vise){background:var(--fill);color:var(--ink)}.seg.glisse .vise{background:var(--main);color:var(--on)}
@@ -205,7 +206,13 @@ dialog.plein{height:calc(100dvh - var(--haut) - env(safe-area-inset-bottom,0px) 
 .doigt button:focus-visible,.doigt a:focus-visible,.doigt dialog:focus-visible{outline:0}
 .gros button[aria-current]{background:var(--pill)}.gros.glisse button:not(.vise){background:none}.gros.glisse .vise{background:var(--pill)}
 /* Version, en tout petit dans le coin. Décalée des bords arrondis quand l'écran en a. */
-#version{position:fixed;z-index:3;right:max(6px,min(26px,env(safe-area-inset-bottom,0px)));bottom:max(1px,min(8px,env(safe-area-inset-bottom,0px)));font-size:9px;line-height:1;color:var(--soft);pointer-events:none}body:has(.wel) #version{color:#fff}
 .cnx .bob.invite{width:148px;height:148px}@media(max-height:680px){.cnx .bob.invite{width:104px;height:104px}}
 .viens{justify-self:center;width:14px;height:14px;margin:-2px 0 10px;border:solid var(--br);border-width:0 3px 3px 0;border-radius:2px;rotate:45deg;animation:viens 1.2s ease-in-out infinite}@keyframes viens{50%{transform:translate(5px,5px)}}@media(prefers-reduced-motion:reduce){.viens{animation:none}}
 .ferme{max-width:400px;margin:auto;display:grid;justify-items:center;text-align:center;padding:1rem 0}.ferme .bob.invite{width:148px;height:148px}.ferme .btn{width:100%}.cnx .note{margin-top:0}.acts small{display:flex;align-items:center;gap:.3em;font-size:.95rem;font-weight:400;color:var(--soft)}.acts small svg.i{width:1em;height:1em}
+/* Réponses : liens avec le nom du site, bouton pour copier un bloc de code */
+.ai .ln{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.18em;overflow-wrap:anywhere}.ai .ln i{font-style:normal;font-size:.85em;color:var(--soft);margin-left:.35em;text-decoration:none;display:inline-block}.ai .ln i::before{content:"("}.ai .ln i::after{content:")"}
+.ai pre{position:relative;padding-top:2.9rem}.ai .cop{position:absolute;top:6px;right:6px;min-height:34px;padding:0 .8rem;border-radius:10px;font:600 .85rem/1 "Atkinson Hyperlegible Next",Verdana,sans-serif;background:var(--pill);color:var(--ink)}
+.lien u{text-underline-offset:.2em}
+.sorties{margin:0 0 1.4rem;padding-left:1.2rem}.sorties li{margin:.45rem 0}
+/* Rangée d'options plus large que l'écran : elle s'efface au bord pour montrer qu'il y a une suite */
+.seg.suite{-webkit-mask:linear-gradient(90deg,#000 calc(100% - 44px),#0000);mask:linear-gradient(90deg,#000 calc(100% - 44px),#0000)}

@@ -1,0 +1,218 @@
+// Essai de bout en bout, dans un vrai navigateur, avec un serveur d'IA factice : node tests/e2e/essai.mjs
+// Rien ne sort de la machine : toute adresse extérieure est coupée.
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { site, ia } from './serveurs.mjs';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const PORT = 8770, IA = 8771, ICI = `http://127.0.0.1:${PORT}/`;
+const serveur = await site(PORT), faux = await ia(IA);
+const nav = await chromium.launch();
+let rates = 0;
+const pause = ms => new Promise(r => setTimeout(r, ms));
+
+async function ouvrir(o = {}) {
+  const ctx = o.ctx || await nav.newContext({ viewport: o.tel ? { width: 390, height: 844 } : { width: 1440, height: 900 }, isMobile: !!o.tel, hasTouch: !!o.tel, serviceWorkers: o.sw ? 'allow' : 'block', permissions: ['clipboard-read', 'clipboard-write'] });
+  await ctx.route(u => !['127.0.0.1', 'localhost'].includes(new URL(u).hostname), r => r.abort());
+  const p = await ctx.newPage(), soucis = [];
+  p.on('pageerror', e => soucis.push('erreur : ' + e.message));
+  p.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/ERR_FAILED|net::|Failed to fetch|supabase|GL Driver|default-src 'none'|img-src data: blob:|Refused to (connect|load)|Fetch API cannot load|CSP (img-src|connect-src|default-src)/.test(t)) soucis.push('console : ' + t.slice(0, 300)); });
+  await p.addInitScript(() => addEventListener('securitypolicyviolation', e => console.error('CSP ' + e.violatedDirective + ' ' + e.blockedURI)));
+  p.on('pageerror', e => { if (/sandboxed/.test(e.message)) soucis.pop(); });   // artefact de l'outil d'essai dans l'aperçu
+  if (o.avant) await p.addInitScript(o.avant);
+  await p.goto(ICI); await p.waitForSelector('#app main');
+  return { ctx, p, soucis };
+}
+const titre = p => p.locator('#app h1').first().textContent();
+const toucher = async (p, a) => { await p.locator(`[data-a="${a}"]`).first().click(); await pause(250); };
+// Passe l'accueil, puis relie le serveur d'IA factice : c'est permis sans compte.
+async function entrer(p) {
+  await toucher(p, 'next'); assert.equal(await titre(p), 'Choisir votre IA');
+  await toucher(p, 'entrer'); assert.equal(await titre(p), 'Se connecter');
+  await toucher(p, 'cnxtard'); assert.equal(await titre(p), 'Bonjour');
+}
+async function relierServeur(p) {
+  await p.evaluate(() => document.querySelector('[data-a="go:mod"]')?.click()); await pause(300);
+  await p.evaluate(() => document.querySelector('[data-a="shut"]')?.click());
+  await p.goto(ICI); await p.waitForSelector('#app main');
+}
+async function dire(p, t) { await p.fill('#say', t); await p.keyboard.press('Enter'); await p.waitForSelector('#vif', { state: 'detached', timeout: 20000 }); await pause(400); }
+
+async function etape(nom, f) {
+  try { await f(); console.log('ok   ' + nom); }
+  catch (e) { rates++; console.log('RATÉ ' + nom + '\n     ' + String(e.message).split('\n').slice(0, 6).join('\n     ')); }
+}
+// État de départ : profil prêt, serveur d'IA factice choisi, mode sans compte accepté.
+const pret = port => { if (origin !== 'null' && !localStorage.getItem('essai')) { localStorage.setItem('essai', 1); localStorage.setItem('thanksbob1', JSON.stringify({ v: 'home', step: 1, cur: 1, memOn: true, mem: [], perso: [], srv: { url: 'http://127.0.0.1:' + port, cle: '', l: ['bob-essai'] }, conv: null, nid: 10, code: '', gpu: true, people: [{ id: 1, n: 'Moi', r: 'parent', sans: 1, model: 's-bob-essai' }], chats: [] })); } };
+const avant = `(${pret})(${IA})`;
+
+await etape('premiers écrans : l’IA se choisit avant la connexion', async () => {
+  const { p, ctx, soucis } = await ouvrir();
+  assert.equal(await titre(p), 'L’IA open source, pour tous');
+  await entrer(p);
+  assert.equal(await p.locator('#version').count(), 0, 'le numéro de version ne flotte plus sur l’écran');
+  assert.deepEqual(soucis, []);
+  await ctx.close();
+});
+
+await etape('une réponse : liens sûrs, code à copier, texte sélectionnable, rien d’injecté', async () => {
+  const { p, ctx, soucis } = await ouvrir({ avant });
+  assert.equal(await titre(p), 'Bonjour');
+  await dire(p, 'Donne-moi un lien');
+  const ai = p.locator('.ai').last();
+  assert.equal(await ai.locator('a.ln').first().getAttribute('href'), 'https://www.exemple.fr/notice?a=1&b=2');
+  assert.match(await ai.locator('a.ln').first().textContent(), /la notice.*exemple\.fr/);
+  assert.equal(await ai.locator('a.ln').count(), 2);
+  assert.equal(await ai.locator('img').count(), 0, 'le HTML d’une réponse reste du texte');
+  assert.notEqual(await p.title(), 'pirate');
+  await ai.locator('.cop').click(); await pause(200);
+  assert.equal(await p.evaluate(() => navigator.clipboard.readText()), 'const a = 1 < 2;');
+  assert.equal(await ai.evaluate(e => getComputedStyle(e).userSelect), 'text');
+  assert.equal(await p.locator('nav').first().evaluate(e => getComputedStyle(e).userSelect), 'none');
+  assert.match(await p.locator('#dit').textContent(), /^Bob a répondu\./, 'la fin de la réponse est annoncée');
+  assert.deepEqual(soucis, []);
+  await ctx.close();
+});
+
+await etape('outil Coder : aperçu isolé, sans accès à Internet, qui ne se recharge pas', async () => {
+  const { p, ctx, soucis } = await ouvrir({ avant });
+  await p.evaluate(() => document.querySelector('[data-a="go:plus"]').click()); await pause(300);
+  await toucher(p, 'new:code');
+  await dire(p, 'Une page d’essai');
+  const cadre = p.frameLocator('iframe.vue').first();
+  await cadre.locator('#t').waitFor({ timeout: 8000 });
+  assert.equal(await cadre.locator('#t').textContent(), 'Le script a tourné');
+  await cadre.locator('button').click();
+  assert.equal(await cadre.locator('#t').textContent(), 'Cliqué');
+  await pause(600);
+  assert.equal(faux.vus.espion, 0, 'l’aperçu n’a pas pu appeler Internet');
+  assert.equal(faux.vus.pixel, 0, 'l’aperçu n’a pas pu charger une image extérieure');
+  // Un changement d'écran sans rapport (panneau des détails) ne recharge pas l'aperçu.
+  await toucher(p, 'pan'); await toucher(p, 'pan');
+  assert.equal(await cadre.locator('#t').textContent(), 'Cliqué', 'l’aperçu est resté en place');
+  // Une réponse arrêtée avant la fin ne devient pas une version.
+  await dire(p, 'Fichier coupé');
+  assert.match(await p.locator('.ai.err').last().textContent(), /arrêtée avant la fin.*version précédente est gardée/);
+  assert.equal(await p.locator('iframe.vue').count(), 1);
+  assert.deepEqual(soucis, []);
+  await ctx.close();
+});
+
+await etape('outil Coder : un fichier trop long n’est plus coupé en silence', async () => {
+  const { p, ctx } = await ouvrir({ avant: avant + `;(${() => { if (origin === 'null') return; const o = JSON.parse(localStorage.getItem('thanksbob1')); if (!o.chats.length) { o.chats = [{ id: 5, who: 1, a: 'code', t: 'Grand projet', ms: [{ me: 1, t: 'Un site' }, { t: 'C’est prêt.', v: 0 }], vs: [{ t: 'Un site', h: '<!DOCTYPE html><html><body>' + 'x'.repeat(20000) + '</body></html>' }], vc: 0 }]; o.v = 'chat'; o.conv = 5; localStorage.setItem('thanksbob1', JSON.stringify(o)); } }})()` });
+  const n = faux.vus.demandes.length;
+  await p.fill('#say', 'Change la couleur'); await p.keyboard.press('Enter'); await pause(500);
+  assert.equal(await p.locator('#dlg h1').textContent(), 'Projet trop long pour cette IA');
+  assert.equal(faux.vus.demandes.length, n, 'rien n’est envoyé');
+  await toucher(p, 'shut');
+  assert.equal(await p.inputValue('#say'), 'Change la couleur', 'la demande n’est pas perdue');
+  await ctx.close();
+});
+
+await etape('les données d’avant passent dans la base du navigateur, et y restent', async () => {
+  const { p, ctx, soucis } = await ouvrir({ avant });
+  await dire(p, 'Première question');
+  await p.evaluate(() => new Promise(r => setTimeout(r, 600)));
+  const resume = await p.evaluate(() => JSON.parse(localStorage.getItem('thanksbob1')));
+  assert.equal(resume.ailleurs, 1, 'localStorage ne garde plus qu’un résumé');
+  assert.equal(resume.chats, undefined);
+  await p.reload(); await p.waitForSelector('#app main');
+  assert.equal(await p.locator('.me').last().textContent(), 'Première question');
+  assert.match(await p.locator('.ai').last().textContent(), /Réponse à : Première question/);
+  assert.deepEqual(soucis, []);
+  await ctx.close();
+});
+
+await etape('deux onglets : ce qui est écrit dans l’un arrive dans l’autre', async () => {
+  const a = await ouvrir({ avant }), b = await ouvrir({ ctx: a.ctx });
+  await dire(a.p, 'Écrit dans le premier onglet');
+  await pause(1200);
+  assert.match(await b.p.locator('nav.side .thr').textContent(), /Écrit dans le premier onglet/, 'la discussion apparaît dans le second onglet');
+  await b.p.locator('[data-a="go:home"]').first().click(); await pause(200);
+  await dire(b.p, 'Écrit dans le second');
+  await pause(1200);
+  const fils = await a.p.locator('nav.side .thr').textContent();
+  assert.match(fils, /Écrit dans le second/); assert.match(fils, /Écrit dans le premier onglet/, 'aucune discussion n’est écrasée');
+  await a.p.reload(); await a.p.waitForSelector('#app main');
+  assert.equal(await a.p.locator('nav.side .thr button').count(), 2);
+  assert.deepEqual([...a.soucis, ...b.soucis], []);
+  await a.ctx.close();
+});
+
+await etape('télécharger puis restaurer ses données', async () => {
+  const { p, ctx } = await ouvrir({ avant });
+  await dire(p, 'retiens que j’aime le thé');
+  await p.evaluate(() => { document.querySelector('[data-a="go:par"]').click(); });
+  await pause(300); await toucher(p, 'rg:prive');
+  const [d] = await Promise.all([p.waitForEvent('download'), toucher(p, 'export')]);
+  const fichier = await d.path(), donnees = JSON.parse(await (await import('node:fs/promises')).readFile(fichier, 'utf8'));
+  assert.equal(donnees.format, 2); assert.equal(donnees.discussions.length, 1); assert.deepEqual(donnees.souvenirs, ['J’aime le thé']);
+  await toucher(p, 'rgeff'); await toucher(p, 'rgeffok');
+  await p.evaluate(() => { document.querySelector('[data-a="go:mem"]')?.click(); });
+  const [choix] = await Promise.all([p.waitForEvent('filechooser'), p.evaluate(() => document.querySelector('[data-a="rg:prive"]') || 0).then(() => toucher(p, 'import'))]);
+  await choix.setFiles(fichier); await pause(400);
+  assert.match(await p.locator('#dlg').textContent(), /Une discussion à ajouter/);
+  await toucher(p, 'importok'); await pause(300);
+  assert.match(await p.locator('nav.side .thr').textContent(), /retiens que j’aime le thé/);
+  await ctx.close();
+});
+
+await etape('profil enfant : code du parent protégé, filet de sécurité', async () => {
+  const { p, ctx, soucis } = await ouvrir({ avant });
+  await p.evaluate(() => document.querySelector('[data-a="go:par"]').click()); await pause(300);
+  await toucher(p, 'rg:compte'); await toucher(p, 'add:enfant');
+  for (const n of '4821') await toucher(p, 'k:' + n);
+  await pause(600);
+  assert.equal(await titre(p), 'Profil');
+  await p.evaluate(() => new Promise(r => setTimeout(r, 600)));
+  const brut = await p.evaluate(() => new Promise(ok => { const r = indexedDB.open('thanksbob'); r.onsuccess = () => { const q = r.result.transaction('etat').objectStore('etat').get('etat'); q.onsuccess = () => ok(JSON.stringify(q.result)); }; }));
+  assert.ok(!brut.includes('4821'), 'le code n’est pas gardé en clair');
+  await toucher(p, 'rg:compte');
+  await p.locator('nav.side [data-a="go:who"]').click(); await pause(300);
+  await p.locator('[data-a^="be:"]').last().click(); await pause(400);
+  await dire(p, 'on me harcèle au collège');
+  assert.match(await p.locator('.ai').last().textContent(), /3018/);
+  assert.equal(faux.vus.demandes.filter(d => /harcèle/.test(JSON.stringify(d))).length, 0, 'la question n’est pas partie à l’IA');
+  // Cinq codes faux : il faut attendre.
+  await p.locator('nav.side [data-a="go:who"]').click(); await pause(300);
+  await p.locator('[data-a^="be:"]').first().click(); await pause(300);
+  for (let i = 0; i < 5; i++) { for (const n of '0000') await toucher(p, 'k:' + n); await pause(350); }
+  assert.match(await p.locator('#dlg .msg').textContent(), /Trop d’erreurs/);
+  for (const n of '4821') await toucher(p, 'k:' + n);
+  await pause(400);
+  assert.match(await p.locator('#dlg .msg').textContent(), /Trop d’erreurs/, 'même le bon code attend');
+  assert.deepEqual(soucis, []);
+  await ctx.close();
+});
+
+await etape('sur téléphone : en-tête d’une discussion, rangée de filtres', async () => {
+  const { p, ctx, soucis } = await ouvrir({ avant, tel: true });
+  await dire(p, 'Bonjour');
+  assert.match(await p.locator('.top .ia.tel').textContent(), /bob-essai/);
+  await toucher(p, 'go:home'); await p.evaluate(() => document.querySelector('nav [data-a="go:mod"]').click()); await pause(300);
+  assert.equal(await titre(p), 'IA');
+  assert.equal(await p.locator('.seg').first().evaluate(e => e.classList.contains('suite') === (e.scrollWidth > e.clientWidth + 4)), true);
+  assert.deepEqual(soucis, []);
+  await ctx.close();
+});
+
+await etape('hors ligne et isolée : l’aperçu marche aussi avec le service worker', async () => {
+  const { p, ctx, soucis } = await ouvrir({ avant, sw: true });
+  await p.waitForFunction(() => crossOriginIsolated, null, { timeout: 15000 });
+  await p.waitForSelector('#app main');
+  await p.evaluate(() => document.querySelector('[data-a="go:plus"]').click()); await pause(300);
+  await toucher(p, 'new:code');
+  await dire(p, 'Une page d’essai');
+  const cadre = p.frameLocator('iframe.vue').first();
+  await cadre.locator('#t').waitFor({ timeout: 8000 });
+  assert.equal(await cadre.locator('#t').textContent(), 'Le script a tourné');
+  await ctx.setOffline(true);
+  await p.reload(); await p.waitForSelector('#app main');
+  assert.equal(await p.locator('.me').first().textContent(), 'Une page d’essai', 'l’application s’ouvre sans Internet');
+  assert.deepEqual(soucis, []);
+  await ctx.close();
+});
+
+await nav.close(); serveur.close(); faux.s.close();
+console.log(rates ? `\n${rates} essai(s) raté(s)` : '\nTous les essais passent.');
+process.exit(rates ? 1 : 0);

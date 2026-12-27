@@ -15,10 +15,12 @@ export const etatCompte = () => etat;
 export const connecte = () => !!session();
 export const profil = id => { if (id !== qui) etat = null; qui = id; const s = session(); if (s?.vu) etat = s.vu; };
 export const oublierProfil = id => garder(null, id);
-export const toutOublier = () => { localStorage.removeItem(LIEU); etat = null; };
+export const toutOublier = () => { localStorage.removeItem(LIEU); localStorage.removeItem(DEMANDE); etat = null; };
 
 // La liste des grands modèles vient du relais : elle dit aussi chez qui ils tournent.
-const LISTE = 'thanksbob-grands';
+const LISTE = 'thanksbob-grands', PLAFOND = 'thanksbob-plafond';
+// Plafond du mois, en millionièmes d'euro : le relais le dit (PLAFOND_EUROS, voir ABONNEMENT.md). Sans réponse de sa part, 1,50 €.
+let plafond = +localStorage.getItem(PLAFOND) || 1500000;
 const M = x => ({ id: 'n-' + x.api, api: x.api, n: x.n, e: x.chez, t: x.t, vue: x.vue, chez: x.chez, nuage: 1, serveur: { url: URL_ + '/functions/v1/ia', jeton } });
 let liste = (() => { try { return JSON.parse(localStorage.getItem(LISTE)) || []; } catch { return []; } })();
 export const modeles = () => vend() && etat?.actif ? liste.map(M) : [];
@@ -28,7 +30,8 @@ export async function catalogue() {
   if (!vend()) return;
   const r = await fetch(URL_ + '/functions/v1/ia', { headers: { apikey: CLE } });
   if (!r.ok) throw new Error('HTTP ' + r.status);
-  const l = (await r.json()).modeles;
+  const j = await r.json(), l = j.modeles;
+  if (j.plafond > 0) { plafond = +j.plafond; localStorage.setItem(PLAFOND, plafond); }
   if (Array.isArray(l)) { liste = l.filter(x => x && typeof x.api === 'string' && typeof x.n === 'string').map(x => ({ api: x.api, n: x.n, t: String(x.t || ''), vue: !!x.vue, chez: String(x.chez || 'Thanks Bob') })); localStorage.setItem(LISTE, JSON.stringify(liste)); }
 }
 
@@ -39,7 +42,7 @@ async function auth(chemin, corps, cle) {
 }
 const range = (s, p) => { const t = lire()[p]; garder({ cle: s.access_token, suite: s.refresh_token, fin: Date.now() + s.expires_in * 1000 - 60000, email: s.user?.email || t?.email, vu: t?.vu }, p); };
 // Google, Apple ou Microsoft, s'ils sont activés dans Supabase. Supabase le dit lui-même.
-const FOURN = 'thanksbob-fourn', ALLER = 'thanksbob-aller', NOMS = { google: 'Google', apple: 'Apple', azure: 'Microsoft' };
+const FOURN = 'thanksbob-fourn', ALLER = 'thanksbob-aller', DEMANDE = 'thanksbob-demande', NOMS = { google: 'Google', apple: 'Apple', azure: 'Microsoft' };
 let fourn = (() => { try { return JSON.parse(localStorage.getItem(FOURN)) || []; } catch { return []; } })();
 export const fournisseurs = () => fourn.map(id => ({ id, n: NOMS[id] }));
 export async function reglages() {
@@ -64,13 +67,20 @@ export async function revenir() {
   let g; try { g = JSON.parse(localStorage.getItem(ALLER)); } catch {}
   const p = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1)), o = k => p.get(k) || h.get(k);
   // Lien reçu par mail : Supabase renvoie ici avec la session, ou avec une erreur si le lien a expiré.
+  // On ne l'accepte que si un code a été demandé depuis ce navigateur, pour cette adresse, il y a moins d'une heure :
+  // sinon un lien préparé par quelqu'un d'autre connecterait la personne à un compte qui n'est pas le sien.
   if (!o('state') && h.get('access_token') && h.get('refresh_token')) {
     history.replaceState(null, '', location.pathname);
+    let d; try { d = JSON.parse(localStorage.getItem(DEMANDE)); } catch {}
+    if (!d || Date.now() - d.le > 36e5) return { erreur: 1, etranger: 1 };
     try {
       const r = await fetch(URL_ + '/auth/v1/user', { headers: { apikey: CLE, Authorization: 'Bearer ' + h.get('access_token') } });
       if (!r.ok) throw new Error('HTTP ' + r.status);
-      range({ access_token: h.get('access_token'), refresh_token: h.get('refresh_token'), expires_in: +h.get('expires_in') || 3600, user: await r.json() }, qui);
-      return { ok: 1, p: qui, neuf: h.get('type') === 'signup' };
+      const u = await r.json();
+      if (String(u.email || '').toLowerCase() !== d.m) return { erreur: 1, etranger: 1 };
+      localStorage.removeItem(DEMANDE);
+      range({ access_token: h.get('access_token'), refresh_token: h.get('refresh_token'), expires_in: +h.get('expires_in') || 3600, user: u }, d.p);
+      return { ok: 1, p: d.p, neuf: h.get('type') === 'signup' };
     } catch (e) { console.error(e); return { erreur: 1 }; }
   }
   if (!o('state') && !g && h.get('error_code')) { history.replaceState(null, '', location.pathname); return { erreur: 1, expire: /expired/.test(h.get('error_code')) }; }
@@ -82,8 +92,12 @@ export async function revenir() {
   catch (e) { console.error(e); return { erreur: 1 }; }
 }
 /** Envoie un code par mail. */
-export const demander = (email, creer) => auth('otp?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { email, create_user: !!creer });
-export async function verifier(email, token) { range(await auth('verify', { type: 'email', email, token }), qui); await actualiser(); }
+export async function demander(email, creer) {
+  const r = await auth('otp?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { email, create_user: !!creer });
+  localStorage.setItem(DEMANDE, JSON.stringify({ m: email.trim().toLowerCase(), p: qui, le: Date.now() }));
+  return r;
+}
+export async function verifier(email, token) { range(await auth('verify', { type: 'email', email, token }), qui); localStorage.removeItem(DEMANDE); await actualiser(); }
 const enCours = {};
 export async function jeton(force) {
   const p = qui, s = session();
@@ -95,7 +109,6 @@ export async function jeton(force) {
   }).finally(() => delete enCours[p]);
 }
 const tables = async t => { const r = await fetch(URL_ + '/rest/v1/' + t, { headers: { apikey: CLE, Authorization: 'Bearer ' + await jeton() } }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
-const PLAFOND = 1500000;
 export async function actualiser() {
   if (!pret() || !session()) return etat = null;
   // Sans abonnement en vente, le compte existe seul : rien à lire dans la base.
@@ -104,7 +117,7 @@ export async function actualiser() {
   const [[a], [c]] = await Promise.all([tables('abonnements?select=statut,fin,arret'), tables('consommation?select=cout&mois=eq.' + m), catalogue().catch(() => {})]);
   const s = lire()[p];
   if (!s) return etat = null;
-  const vu = { email: s.email, actif: !!a && ['active', 'trialing'].includes(a.statut) && Date.parse(a.fin) + 864e5 > Date.now(), abonne: !!a && a.statut !== 'canceled', fin: a?.fin, arret: a?.arret, part: Math.min(100, Math.round((c?.cout || 0) / PLAFOND * 100)) };
+  const vu = { email: s.email, actif: !!a && ['active', 'trialing'].includes(a.statut) && Date.parse(a.fin) + 864e5 > Date.now(), abonne: !!a && a.statut !== 'canceled', fin: a?.fin, arret: a?.arret, part: Math.min(100, Math.round((c?.cout || 0) / plafond * 100)) };
   garder({ ...s, vu }, p);
   if (p === qui) etat = vu;
   return vu;
