@@ -1,8 +1,8 @@
-export const VERSION = '0.27';
+export const VERSION = '0.28';
 
 // Identifiants publics de l'application chez Google et Microsoft. Ce ne sont pas des secrets.
 // Marche à suivre : voir CONNEXIONS.md. Vide : l'écran Applications propose de coller un identifiant.
-export const GOOGLE = '';
+export const GOOGLE = '565861730093-lv00sj1klovp7cn93blu6lgjanhjk5rc.apps.googleusercontent.com';
 export const MICROSOFT = '';
 
 // Comptes Thanks Bob et abonnement aux grands modèles : projet Supabase. Adresse et clé « publishable », publiques toutes les deux.
