@@ -38,6 +38,7 @@ ol p{margin-top:.25rem}
 
 #bureau .deux{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:center}#bureau p{margin-top:1.2rem}
 #bureau dl{margin-top:2.2rem}#bureau dd{color:inherit}[hidden]{display:none!important}
+figure{margin:0}figcaption{text-align:center;font-size:1rem;margin-top:1.4rem;text-wrap:balance}
 
 .intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px clamp(36px,6vw,88px);align-items:end;margin-bottom:clamp(32px,5vw,60px)}
 .ia li{display:grid;grid-template-columns:32px 10rem 8rem minmax(0,1fr) 4.2rem;gap:16px;align-items:center;padding:13px 0}
