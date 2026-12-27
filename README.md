@@ -34,6 +34,7 @@ Essayer en local : `python3 -m http.server -d docs`, puis ouvrir `http://localho
 - Applications reliées directement depuis le navigateur, sans serveur intermédiaire : voir [CONNEXIONS.md](CONNEXIONS.md).
 - Composants ajoutés : Transformers.js (Apache 2.0), ONNX Runtime Web (MIT), Whisper (Apache 2.0, téléchargé au premier enregistrement), fflate (MIT), libheif-js (LGPL 3.0, fichier séparé `docs/moteur/heic.js`, sources : https://github.com/catdad-experiments/libheif-js). Licences dans `docs/moteur/`.
 - Comptes Thanks Bob (Supabase : mail, Google, Apple) : voir [COMPTES.md](COMPTES.md).
+- Back office pour voir et gérer les comptes : voir [BACKOFFICE.md](BACKOFFICE.md).
 - Abonnement facultatif aux grands modèles (Supabase, Stripe, OVHcloud) : voir [ABONNEMENT.md](ABONNEMENT.md). Code dans `supabase/`.
 - Votre propre serveur pour ces grands modèles : voir [HEBERGEMENT.md](HEBERGEMENT.md). Fichiers dans `hebergement/`.
 - Recherche sur Internet et comparaison de produits : l'appareil interroge directement Exa, ou Parallel si Exa ne répond pas, sans compte ni clé. Seuls les mots cherchés partent, sans adresse mail, lien ni long numéro. Leurs accès gratuits sont limités ; au-delà d'un usage léger, il faudra une clé derrière un serveur. Code dans `docs/js/web.js`.

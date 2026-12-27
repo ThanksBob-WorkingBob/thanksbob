@@ -589,7 +589,7 @@ const X = {
     const c = $('#cc').value.replace(/\s/g, ''), nv = cn.nv;
     $('[data-a="cnxcode"]').textContent = 'Connexion…';
     try { await cpt.verifier(cn.m, c); cn = { nv: '', m: '', e: '', code: false }; draw(); toast(nv ? 'Compte créé' : 'Vous êtes connecté'); }
-    catch (e) { console.error(e); cn.e = 'Ce code n’est pas bon ou a expiré.'; draw(); $('#cc')?.focus(); }
+    catch (e) { console.error(e); cn.e = /user_banned/.test(e.message) ? 'Ce compte est bloqué.' : 'Ce code n’est pas bon ou a expiré.'; draw(); $('#cc')?.focus(); }
   },
   moncompte() { if (!cpt.connecte()) return X.compte(); dlg(`<h1 id="dt">Compte Thanks Bob</h1><p>${esc(cpt.etatCompte()?.email || '')}</p>${btn('sortir', 'Se déconnecter', 'alt')}${btn('effcompte', 'Supprimer mon compte', 'alt')}${fermerBtn('Fermer')}`); },
   async par(id) { if (busy || inst) { shut(); return toast(inst ? 'Attendez la fin de l’installation.' : 'Attendez la fin de la réponse.'); } save(); if (ensuite) sessionStorage.setItem('thanksbob-suite', ensuite); try { await cpt.avec(id); } catch (e) { console.error(e); shut(); toast('La connexion n’a pas pu s’ouvrir. Réessayez.'); } },
@@ -610,7 +610,7 @@ const X = {
   async codeok() {
     const f = $('#cc'), m = f.dataset.m, nv = f.dataset.nv, c = f.value.replace(/\s/g, '');
     $('#dlg .btn').textContent = 'Connexion…';
-    try { await cpt.verifier(m, c); connecteOk(nv); } catch (e) { console.error(e); X.codeform(m, 'Ce code n’est pas bon ou a expiré.', nv); }
+    try { await cpt.verifier(m, c); connecteOk(nv); } catch (e) { console.error(e); X.codeform(m, /user_banned/.test(e.message) ? 'Ce compte est bloqué.' : 'Ce code n’est pas bon ou a expiré.', nv); }
   },
   async payer(a) { $('#dlg .btn').textContent = 'Ouverture…'; try { await cpt[a === 'gerer' ? 'gerer' : 'abonner'](); } catch (e) { console.error(e); shut(); toast(erreur(e)); } },
   async sortir() { shut(); await cpt.sortir(); draw(1); toast('Vous êtes déconnecté'); },
