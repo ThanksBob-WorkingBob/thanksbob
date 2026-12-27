@@ -113,7 +113,7 @@ struct Bienvenue: View {
             Spacer()
             Image(.bob).resizable().scaledToFit().frame(maxWidth: 260, maxHeight: 260).accessibilityHidden(true)
             Image(.logo).resizable().scaledToFit().frame(maxWidth: 280).accessibilityLabel("Thanks Bob")
-            Text("L’IA open source, pour tous").font(.title2.bold()).multilineTextAlignment(.center)
+            Text("L’IA open source, pour tous").font(.title2.bold()).foregroundStyle(.white).multilineTextAlignment(.center)
             Spacer()
             Button { etat.donnees.bienvenueVue = true; etat.besoinIA = etat.modele == nil } label: {
                 Text("Commencer").font(.title3.bold()).frame(maxWidth: 360).padding(.vertical, 6)
@@ -124,6 +124,10 @@ struct Bienvenue: View {
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.ciel, ignoresSafeAreaEdges: .all)
+        .background {
+            // Une lueur bleue derrière Bob, qui se fond dans la nuit sans bord visible.
+            RadialGradient(colors: [Color(red: 0.17, green: 0.25, blue: 0.69), Color(red: 0.06, green: 0.08, blue: 0.22), .ciel], center: UnitPoint(x: 0.5, y: 0.36), startRadius: 0, endRadius: 460).ignoresSafeArea()
+        }
+        .environment(\.colorScheme, .dark)
     }
 }
