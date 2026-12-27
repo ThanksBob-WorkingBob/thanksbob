@@ -13,6 +13,7 @@ Aucune clé secrète ne doit être écrite dans ce dépôt : il est public.
 3. Dans « Authentication », « URL Configuration » :
    - « Site URL » : `https://mcofirty.github.io/thanksbob/`
    - « Redirect URLs » : ajoutez la même adresse.
+   - Pour l'application de bureau, ajoutez aussi `https://mcofirty.github.io/thanksbob/**`. Le site y reçoit la réponse et ouvre l'application.
 
 Un projet gratuit se met en pause après une semaine sans visite. Pour un vrai lancement, comptez 25 $ par mois.
 
