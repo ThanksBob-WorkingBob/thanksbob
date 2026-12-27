@@ -30,6 +30,9 @@ export async function supprimer(m) {
   for (const u of [m.url, m.vue]) if (u) await w.cacheManager.delete(u).catch(() => {});
 }
 
+/** Efface des fichiers qui ne servent plus. */
+export const oublier = l => Promise.all(l.map(async u => { if (await complet(u)) await w.cacheManager.delete(u); })).catch(() => {});
+
 export async function fermer() {
   charge = null;
   await w.exit().catch(() => {});
