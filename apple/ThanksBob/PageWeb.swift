@@ -31,9 +31,13 @@ final class Page: NSObject {
         #if os(iOS)
         reglages.allowsInlineMediaPlayback = true
         #endif
+        if let e = ProcessInfo.processInfo.environment["ESSAI"], let d = Data(base64Encoded: e) {
+            reglages.userContentController.addUserScript(WKUserScript(source: String(decoding: d, as: UTF8.self), injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
         vue = WKWebView(frame: .zero, configuration: reglages)
         super.init()
         reglages.userContentController.add(self, name: "thanksbob")
+        reglages.userContentController.add(self, name: "essai")
         vue.navigationDelegate = self
         vue.uiDelegate = self
         vue.allowsLinkPreview = false
@@ -86,7 +90,7 @@ final class Page: NSObject {
                 self.vue.load(URLRequest(url: ici.url!))
             }
         }
-        s.presentationContextProvider = self
+        s.presentationContextProvider = self; s.prefersEphemeralWebBrowserSession = true
         session = s
         if !s.start() { vue.evaluateJavaScript("dispatchEvent(new Event('connexion-annulee'))") }
     }
@@ -94,6 +98,7 @@ final class Page: NSObject {
 
 extension Page: WKScriptMessageHandler {
     func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.name == "essai" { FileHandle.standardError.write(Data("ESSAI \(message.body)\n".utf8)); return }
         // Seule notre page peut demander une connexion, pas un aperçu de code affiché dedans.
         guard message.frameInfo.isMainFrame, message.frameInfo.request.url?.scheme == Fichiers.schema,
               let demande = message.body as? [String: String] else { return }
@@ -126,6 +131,7 @@ extension Page: WKNavigationDelegate, WKUIDelegate {
 
     /// Une IA trop lourde pour l'appareil fait arrêter la page par le système : on la rouvre en le disant.
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        FileHandle.standardError.write(Data("ESSAI PAGE ARRETEE PAR LE SYSTEME\n".utf8))
         #if os(iOS)
         let visible = UIApplication.shared.applicationState == .active
         #else
