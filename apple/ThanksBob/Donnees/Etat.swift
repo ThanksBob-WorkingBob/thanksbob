@@ -1,4 +1,5 @@
 import Foundation
+import Moteur
 import Observation
 
 struct Message: Identifiable, Codable, Hashable {
@@ -6,6 +7,10 @@ struct Message: Identifiable, Codable, Hashable {
     var deMoi: Bool
     var texte: String
     var modele: String?
+    /// Texte du document joint.
+    var piece: String?
+    /// Vrai quand l'IA n'a pas pu répondre.
+    var panne: Bool?
 }
 
 struct Discussion: Identifiable, Codable, Hashable {
@@ -31,10 +36,10 @@ enum Ecran: Hashable { case accueil, discussions, decouvrir, comparer, memoire, 
 /// Ce qui est gardé sur l'appareil.
 struct Sauvegarde: Codable, Equatable {
     var bienvenueVue = false
-    var modele = Modele.conseille
-    var installes: Set<String> = ["q9", "q2"]
-    var enLigne = false
+    var modele = Modele.conseille.id
     var memoireActive = true
+    /// Litres d'eau économisés, estimation (voir Eau).
+    var eau: Double?
     var theme = Theme.automatique
     var discussions: [Discussion] = []
     var souvenirs: [Souvenir] = []
@@ -45,16 +50,26 @@ final class Etat {
     var donnees: Sauvegarde { didSet { if donnees != oldValue { enregistrer() } } }
     var ecran: Ecran? = .accueil
     var chemin: [UUID] = []
+    /// Discussion à laquelle l'IA répond, et sa réponse au fil de l'eau.
     private(set) var enCours: UUID?
+    private(set) var enDirect = ""
+    private(set) var installes: Set<String> = []
     private(set) var installation: (id: String, part: Double)?
+    var panneInstallation: String?
+    /// Vrai pour proposer d'installer une IA.
+    var besoinIA = false
+    /// Ouvre Découvrir sur les IA.
+    var rayonIA = false
 
+    private var reponse: Task<Void, Never>?
+    private var telechargement: Task<Void, Never>?
+    private var enAttente: (demande: String, piece: String?, id: UUID)?
     private let fichier: URL
-    private let attente: Duration
 
-    init(fichier: URL = .applicationSupportDirectory.appending(path: "thanksbob.json"), attente: Duration = .seconds(1.5)) {
+    init(fichier: URL = .applicationSupportDirectory.appending(path: "thanksbob.json")) {
         self.fichier = fichier
-        self.attente = attente
         donnees = (try? JSONDecoder().decode(Sauvegarde.self, from: Data(contentsOf: fichier))) ?? Sauvegarde()
+        installes = Set(Modele.catalogue.filter { FileManager.default.fileExists(atPath: $0.place.path(percentEncoded: false)) }.map(\.id))
     }
 
     private func enregistrer() {
@@ -62,33 +77,56 @@ final class Etat {
         try? JSONEncoder().encode(donnees).write(to: fichier, options: .atomic)
     }
 
-    // MARK: Modèles
+    // MARK: IA installées
 
-    func installe(_ m: Modele) -> Bool { !m.enLigne && (m.id == Modele.conseille || donnees.installes.contains(m.id)) }
-    func utilisable(_ m: Modele) -> Bool { m.enLigne ? donnees.enLigne : installe(m) }
-    var modele: Modele {
-        let m = Modele.trouver(donnees.modele)
-        return utilisable(m) ? m : Modele.trouver(Modele.conseille)
+    func installe(_ m: Modele) -> Bool { installes.contains(m.id) }
+    var modele: Modele? {
+        if let m = Modele.trouver(donnees.modele), installe(m) { return m }
+        return Modele.catalogue.last(where: installe)
     }
 
-    func utiliser(_ m: Modele) {
-        if m.enLigne { donnees.enLigne = true }
-        guard utilisable(m) else { return }
-        donnees.modele = m.id
-    }
+    func utiliser(_ m: Modele) { if installe(m) { donnees.modele = m.id } }
 
-    func installer(_ m: Modele) async {
-        guard installation == nil, !m.enLigne else { return }
-        for pas in 0...20 {
-            installation = (m.id, Double(pas) / 20)
-            try? await Task.sleep(for: attente / 15)
+    func installer(_ m: Modele) {
+        guard installation == nil, !installe(m) else { return }
+        installation = (m.id, 0)
+        panneInstallation = nil
+        telechargement = Task {
+            let veille = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled], reason: "Installation d’une IA")
+            defer { ProcessInfo.processInfo.endActivity(veille); installation = nil }
+            do {
+                var dossier = Modele.dossier
+                try FileManager.default.createDirectory(at: dossier, withIntermediateDirectories: true)
+                var r = URLResourceValues()
+                r.isExcludedFromBackup = true
+                try? dossier.setResourceValues(r)
+                let libre = try dossier.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage ?? .max
+                guard libre == 0 || libre > Int64(m.mo + 500) * 1_000_000 else { throw PanneInstallation.place }
+                try await Telechargeur.telecharger(m.adresse, vers: m.place) { part in
+                    Task { @MainActor in if self.installation?.id == m.id { self.installation?.part = part } }
+                }
+                installes.insert(m.id)
+                donnees.modele = m.id
+                besoinIA = false
+                if let a = enAttente { enAttente = nil; envoyer(a.demande, piece: a.piece, dans: a.id) }
+            } catch PanneInstallation.place {
+                panneInstallation = "Il n’y a pas assez de place. Libérez \(m.taille), puis réessayez."
+            } catch {
+                if !Task.isCancelled { panneInstallation = "Le téléchargement s’est arrêté. Vérifiez votre connexion et réessayez. Il reprendra où il en était." }
+            }
         }
-        installation = nil
-        donnees.installes.insert(m.id)
-        donnees.modele = m.id
     }
 
-    func desinstaller(_ m: Modele) { donnees.installes.remove(m.id) }
+    func annulerInstallation() { telechargement?.cancel() }
+
+    func desinstaller(_ m: Modele) {
+        guard enCours == nil else { return }
+        Task {
+            await Moteur.commun.fermer()
+            try? FileManager.default.removeItem(at: m.place)
+            installes.remove(m.id)
+        }
+    }
 
     // MARK: Discussions
 
@@ -101,25 +139,67 @@ final class Etat {
         donnees.discussions.append(d)
         ecran = .discussion(d.id)
         chemin = [d.id]
-        if let demande { Task { await envoyer(demande, dans: d.id) } }
+        if let demande { envoyer(demande, dans: d.id) }
     }
 
     func supprimer(_ id: UUID) {
+        if enCours == id { arreter() }
         if ecran == .discussion(id) { ecran = .accueil }
         chemin.removeAll { $0 == id }
         donnees.discussions.removeAll { $0.id == id }
     }
 
-    func envoyer(_ texte: String, dans id: UUID, courte: Bool = false) async {
+    /// Consigne donnée à l'IA avant chaque discussion.
+    func consigne(_ outil: Outil) -> String {
+        let jour = Date().formatted(.dateTime.day().month(.wide).year().locale(Locale(identifier: "fr_FR")))
+        var c = "Tu es Bob, un assistant chaleureux et clair. Réponds en français, sauf si on te demande une autre langue. Vouvoie la personne. Utilise des mots simples et des phrases courtes. Va droit au but. Si tu n’es pas sûr, dis-le. N’utilise ni titre ni tableau. Nous sommes le \(jour).\n\n" + outil.consigne
+        if donnees.memoireActive, !donnees.souvenirs.isEmpty {
+            c += "\n\nÀ savoir sur la personne, à utiliser seulement si c’est utile :\n" + donnees.souvenirs.map { "- " + $0.texte }.joined(separator: "\n")
+        }
+        return c
+    }
+
+    #if os(iOS)
+    static let lecture = 4096
+    #else
+    static let lecture = 8192
+    #endif
+
+    func demander(_ m: Modele, outil: Outil, echanges: [Echange]) -> AsyncThrowingStream<String, Error> {
+        Moteur.commun.repondre(fichier: m.place, gabarit: m.gabarit, consigne: consigne(outil), echanges: echanges, taille: Self.lecture)
+    }
+
+    func envoyer(_ texte: String, piece: String? = nil, dans id: UUID) {
         let demande = texte.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard enCours == nil, !demande.isEmpty, let d = discussion(id) else { return }
-        let origine = courte ? d.messages.last { $0.deMoi && $0.texte != "Plus court" }?.texte ?? demande : demande
-        let nom = modele.nom
-        ajouter(Message(deMoi: true, texte: demande), a: id)
+        guard enCours == nil, !demande.isEmpty, let outil = discussion(id)?.outil else { return }
+        guard let m = modele else { enAttente = (demande, piece, id); besoinIA = true; return }
+        ajouter(Message(deMoi: true, texte: demande, piece: piece), a: id)
+        let echanges = (discussion(id)?.messages ?? []).filter { $0.panne != true }.map { x in
+            Echange(deMoi: x.deMoi, texte: x.piece.map { "\(x.texte)\n\nDocument :\n\($0)" } ?? x.texte)
+        }
         enCours = id
-        try? await Task.sleep(for: attente)
-        enCours = nil
-        ajouter(Message(deMoi: false, texte: d.outil.reponse(a: origine, courte: courte), modele: nom), a: id)
+        enDirect = ""
+        reponse = Task {
+            var panne: String?
+            do {
+                for try await t in demander(m, outil: outil, echanges: echanges) { enDirect = t }
+                if enDirect.isEmpty, !Task.isCancelled { panne = "\(m.nom) n’a rien répondu. Reformulez ou choisissez une autre IA." }
+            } catch { panne = Self.dire(error, m) }
+            if !enDirect.isEmpty { donnees.eau = (donnees.eau ?? 0) + Eau.litres(pour: enDirect); ajouter(Message(deMoi: false, texte: enDirect, modele: m.nom), a: id) }
+            if let panne { ajouter(Message(deMoi: false, texte: panne, panne: true), a: id) }
+            enCours = nil
+            enDirect = ""
+        }
+    }
+
+    func arreter() { reponse?.cancel() }
+
+    static func dire(_ e: Error, _ m: Modele) -> String? {
+        switch e {
+        case is CancellationError: nil
+        case Panne.tropLong: "Ce texte est trop long pour être lu en une fois. Envoyez-en une partie."
+        default: "\(m.nom) n’a pas pu répondre. Fermez d’autres applications ou choisissez une IA plus légère."
+        }
     }
 
     private func ajouter(_ m: Message, a id: UUID) {

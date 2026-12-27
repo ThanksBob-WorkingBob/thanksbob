@@ -1,12 +1,12 @@
 import SwiftUI
 
 struct Decouvrir: View {
-    enum Rayon: String, CaseIterable { case applications = "Applications", modeles = "Modèles" }
-    enum Filtre: String, CaseIterable { case tous = "Tous", installes = "Installés", images = "Images", code = "Code" }
+    enum Rayon: String, CaseIterable { case applications = "Applications", modeles = "IA" }
+    enum Filtre: String, CaseIterable { case toutes = "Toutes", installes = "Installées" }
 
     @Environment(Etat.self) private var etat
     @State private var rayon = Rayon.applications
-    @State private var filtre = Filtre.tous
+    @State private var filtre = Filtre.toutes
     @State private var recherche = ""
     @State private var fiche: Modele?
 
@@ -25,8 +25,12 @@ struct Decouvrir: View {
                 .padding(.horizontal, 20)
                 .padding(.vertical, 8)
         }
+        .onAppear { ouvrirIA() }
+        .onChange(of: etat.rayonIA) { ouvrirIA() }
         .sheet(item: $fiche) { FicheModele(modele: $0) }
     }
+
+    private func ouvrirIA() { if etat.rayonIA { rayon = .modeles; etat.rayonIA = false } }
 
     private var applications: some View {
         ScrollView {
@@ -52,10 +56,8 @@ struct Decouvrir: View {
     private var trouves: [Modele] {
         Modele.catalogue.filter { m in
             let garde = switch filtre {
-            case .tous: true
+            case .toutes: true
             case .installes: etat.installe(m)
-            case .images: m.genre == .images
-            case .code: m.genre == .code
             }
             return garde && (recherche.isEmpty || "\(m.nom) \(m.editeur) \(m.usage)".localizedCaseInsensitiveContains(recherche))
         }
@@ -64,11 +66,11 @@ struct Decouvrir: View {
     private var modeles: some View {
         List {
             Picker("Filtrer", selection: $filtre) { ForEach(Filtre.allCases, id: \.self) { Text($0.rawValue) } }
-            section("Sur cet appareil", trouves.filter { !$0.enLigne })
-            section("En ligne", trouves.filter(\.enLigne))
+            section("Pour cet appareil", trouves.filter { !$0.lourde })
+            section("Demandent plus de mémoire", trouves.filter(\.lourde))
         }
-        .searchable(text: $recherche, prompt: "Rechercher un modèle")
-        .overlay { if trouves.isEmpty { ContentUnavailableView("Aucun modèle trouvé", systemImage: "magnifyingglass") } }
+        .searchable(text: $recherche, prompt: "Rechercher une IA")
+        .overlay { if trouves.isEmpty { ContentUnavailableView("Aucune IA trouvée", systemImage: "magnifyingglass") } }
         #if os(iOS)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -103,11 +105,11 @@ struct LigneModele: View {
             }
             Spacer()
             if etat.modele == modele {
-                Image(systemName: "checkmark").accessibilityLabel("Utilisé")
+                Image(systemName: "checkmark").accessibilityLabel("Utilisée")
             } else if let i = etat.installation, i.id == modele.id {
                 Text(i.part, format: .percent.precision(.fractionLength(0))).monospacedDigit().foregroundStyle(.secondary)
-            } else if !modele.enLigne {
-                Text(etat.installe(modele) ? "Installé" : modele.taille).foregroundStyle(.secondary)
+            } else {
+                Text(etat.installe(modele) ? "Installée" : modele.taille).foregroundStyle(.secondary)
             }
         }
         .padding(.vertical, 4)
@@ -119,6 +121,7 @@ struct FicheModele: View {
     let modele: Modele
     @Environment(Etat.self) private var etat
     @Environment(\.dismiss) private var fermer
+    private var enInstallation: Bool { etat.installation?.id == modele.id }
 
     var body: some View {
         NavigationStack {
@@ -127,11 +130,11 @@ struct FicheModele: View {
                     LabeledContent("Éditeur", value: modele.editeur)
                     LabeledContent("Licence", value: modele.licence)
                     LabeledContent("Taille", value: modele.taille)
-                    LabeledContent("Accepte", value: modele.litImages ? "Texte et images" : "Texte")
+                    LabeledContent("Mémoire conseillée", value: "\(modele.memoire) Go")
                 } footer: {
-                    if modele.enLigne { Text("Trop grand pour cet appareil. Il fonctionne en ligne : vos messages passeront par Internet.") }
+                    if let p = etat.panneInstallation { Text(p) } else if modele.lourde { Text("Cet appareil a \(Modele.memoireAppareil) Go de mémoire. Cette IA risque d’être lente ou de ne pas s’ouvrir.") }
                 }
-                if etat.installe(modele), modele.id != Modele.conseille {
+                if etat.installe(modele) {
                     Button("Désinstaller", role: .destructive) { etat.desinstaller(modele); fermer() }
                 }
             }
@@ -141,15 +144,14 @@ struct FicheModele: View {
             .safeAreaBar(edge: .bottom) {
                 if etat.modele != modele {
                     Button {
-                        if modele.enLigne || etat.installe(modele) { etat.utiliser(modele) } else { Task { await etat.installer(modele) } }
-                        fermer()
+                        if etat.installe(modele) { etat.utiliser(modele); fermer() } else if enInstallation { etat.annulerInstallation() } else { etat.installer(modele) }
                     } label: {
-                        Text(modele.enLigne ? "Utiliser en ligne" : etat.installe(modele) ? "Utiliser" : "Installer")
+                        Text(etat.installe(modele) ? "Utiliser" : enInstallation ? "Arrêter (\(etat.installation?.part ?? 0, format: .percent.precision(.fractionLength(0))))" : "Installer")
                             .font(.title3.bold()).frame(maxWidth: .infinity).padding(.vertical, 4)
                     }
                     .buttonStyle(.glassProminent)
                     .controlSize(.large)
-                    .disabled(etat.installation != nil && !etat.installe(modele) && !modele.enLigne)
+                    .disabled(etat.installation != nil && !etat.installe(modele) && !enInstallation)
                     .padding(20)
                 }
             }

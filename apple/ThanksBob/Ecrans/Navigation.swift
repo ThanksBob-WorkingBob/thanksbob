@@ -28,6 +28,7 @@ struct Navigation: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        .onChange(of: etat.rayonIA) { if etat.rayonIA { onglet = .decouvrir } }
         .onChange(of: etat.chemin) { if !etat.chemin.isEmpty { onglet = .accueil } }
     }
     #else

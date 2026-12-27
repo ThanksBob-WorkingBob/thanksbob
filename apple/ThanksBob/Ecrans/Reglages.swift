@@ -6,12 +6,10 @@ struct Reglages: View {
     var body: some View {
         @Bindable var etat = etat
         Form {
+            CompteurEau(litres: etat.donnees.eau ?? 0)
             Picker("Thème", selection: $etat.donnees.theme) { ForEach(Theme.allCases) { Text($0.nom).tag($0) } }
-            Section {
-                Toggle("Modèles en ligne", isOn: $etat.donnees.enLigne)
-            } footer: {
-                Text("Les messages passent par Internet.")
-            }
+            LabeledContent("Vos discussions", value: "Restent sur cet appareil")
+            LabeledContent("Version", value: Version.ici)
             #if os(iOS)
             NavigationLink("Mémoire") { MemoireVue() }
             #endif
@@ -19,6 +17,26 @@ struct Reglages: View {
         .formStyle(.grouped)
         .fondApp()
         .navigationTitle("Réglages")
+    }
+}
+
+struct CompteurEau: View {
+    let litres: Double
+
+    var body: some View {
+        let b = Eau.bilan(litres)
+        Section {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(Eau.dire(litres)).font(.largeTitle.bold())
+                Text("d’eau économisés, environ")
+                ProgressView(value: b.part).tint(.blue).accessibilityLabel("Avancement vers \(b.suite?.un ?? "la dernière étape")")
+                Text(b.texte).font(.headline)
+                if let s = b.suite { Text("Prochaine étape : \(s.un), \(Eau.dire(s.litres))").font(.subheadline).foregroundStyle(.secondary) }
+            }
+            .padding(.vertical, 6)
+        } footer: {
+            Text("Estimation : une grande IA en ligne utilise environ 45 mL d’eau pour une réponse d’une page, selon [une étude de Mistral avec l’ADEME](\(Eau.source.absoluteString)). D’autres en utilisent moins. L’eau liée à l’électricité de cet appareil n’est pas déduite.")
+        }
     }
 }
 
@@ -30,7 +48,7 @@ struct MemoireVue: View {
         @Bindable var etat = etat
         Form {
             Section {
-                Toggle("Retenir ce qui est utile", isOn: $etat.donnees.memoireActive)
+                Toggle("Utiliser les souvenirs", isOn: $etat.donnees.memoireActive)
             } footer: {
                 Text("Reste sur cet appareil.")
             }

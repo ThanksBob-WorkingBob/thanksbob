@@ -2,7 +2,7 @@
 
 Avec un compte, une personne se connecte à Thanks Bob par mail, ou avec Google ou Apple. Les comptes sont tenus par Supabase. Tant que `docs/js/config.js` est vide, l'application ne montre ni compte ni abonnement.
 
-Le compte ne contient que l'adresse mail. Les discussions restent sur l'appareil.
+Le compte ne contient que l'adresse mail. Les discussions restent sur l'appareil, sauf si la personne active la synchronisation (partie 8).
 
 Aucune clé secrète ne doit être écrite dans ce dépôt : il est public.
 
@@ -13,6 +13,7 @@ Aucune clé secrète ne doit être écrite dans ce dépôt : il est public.
 3. Dans « Authentication », « URL Configuration » :
    - « Site URL » : `https://mcofirty.github.io/thanksbob/`
    - « Redirect URLs » : ajoutez la même adresse.
+   - Pour l'application de bureau, ajoutez aussi `https://mcofirty.github.io/thanksbob/**`. Le site y reçoit la réponse et ouvre l'application.
 
 Un projet gratuit se met en pause après une semaine sans visite. Pour un vrai lancement, comptez 25 $ par mois.
 
@@ -68,6 +69,20 @@ Il faut un compte développeur Apple, 99 $ par an. Dans Supabase, « Sign In / P
 
 « Sign In / Providers », « Azure » : même principe que Google, avec une inscription dans https://entra.microsoft.com.
 
+## 8. La synchronisation entre appareils
+
+Chaque personne peut l'activer dans « Paramètres », « Compte », « Synchronisation ». Elle est éteinte au départ, et la ligne n'apparaît qu'une fois la table installée.
+
+Pour l'installer : dans Supabase, « SQL Editor », collez le contenu de [`supabase/migrations/20261227120000_synchro.sql`](supabase/migrations/20261227120000_synchro.sql), puis « Run ».
+
+- Voyagent : souvenirs, discussions, textes des documents joints et réglages de Bob. Restent sur l'appareil : IA installées, photos, clés, accès aux applications, profils des enfants.
+- L'appareil chiffre tout (AES-256-GCM) avec un code de 20 caractères tiré au hasard. Supabase ne reçoit jamais ce code : ni vous ni Supabase ne pouvez lire la copie, ni la rouvrir si le code est perdu.
+- Supabase voit seulement le compte, la taille de la copie et le moment où elle change.
+- Une discussion continuée sur deux appareils en même temps est gardée en double. Une discussion effacée s'efface partout.
+- La base gratuite de Supabase est limitée en taille : surveillez-la dans « Reports » si beaucoup de personnes l'activent.
+
+Le code est dans `docs/js/synchro.js`. `node essais/synchro.mjs` le vérifie.
+
 ## L'abonnement
 
 Il reste caché tant que `ABONNEMENT` vaut `false` dans `docs/js/config.js`. Pour le vendre : [ABONNEMENT.md](ABONNEMENT.md).
@@ -75,4 +90,4 @@ Il reste caché tant que `ABONNEMENT` vaut `false` dans `docs/js/config.js`. Pou
 ## Ce qui manque encore
 
 - Dans l'app Apple, le compte n'apparaît pas encore.
-- Le compte ne synchronise rien entre deux appareils : discussions et souvenirs restent sur chaque appareil.
+- Dans l'app Apple, la synchronisation n'existe pas encore, puisque le compte n'y est pas.

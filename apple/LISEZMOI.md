@@ -1,9 +1,17 @@
-# Thanks Bob pour iPhone, iPad et Mac
+# Thanks Bob pour Mac, iPhone et iPad
+
+L'application native, en Liquid Glass. L'IA tourne sur l'appareil avec [llama.cpp](https://github.com/ggml-org/llama.cpp) et sa puce graphique. Rien n'est envoyé sur Internet, sauf le téléchargement de l'IA et, sur Mac, la recherche d'une nouvelle version.
 
 1. Installer Xcode 26 ou plus récent depuis l'App Store du Mac.
-2. Ouvrir `ThanksBob.xcodeproj`.
+2. Ouvrir `ThanksBob.xcodeproj`. Xcode télécharge le moteur (80 Mo) la première fois.
 3. En haut de la fenêtre, choisir « My Mac » ou un iPhone, puis appuyer sur ▶.
 
 Pour un vrai iPhone : ThanksBob > Signing & Capabilities > Team, puis choisir son compte Apple.
 
-L'application demande iOS 26 ou macOS 26. Les réponses et les installations de modèles sont simulées.
+L'application demande iOS 26 ou macOS 26.
+
+- `Moteur/` : le moteur d'IA et la façon de parler à chaque famille d'IA.
+- `ThanksBob/Donnees/Modele.swift` : le catalogue, le même que celui de `docs/js/modeles.js`.
+- `ThanksBob/Essai.swift` : l'essai automatique que GitHub lance sur l'application installée.
+
+GitHub fabrique le fichier `.dmg` et le publie : voir `bureau/LISEZMOI.md`.

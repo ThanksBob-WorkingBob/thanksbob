@@ -2,3 +2,5 @@
 xcuserdata/
 build/
 hebergement/.env
+apple/sortie/
+apple/build.log

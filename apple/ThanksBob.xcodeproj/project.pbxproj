@@ -5,6 +5,9 @@
 	};
 	objectVersion = 77;
 	objects = {
+		B10000000000000000000010 /* Moteur in Frameworks */ = {isa = PBXBuildFile; productRef = B10000000000000000000011 /* Moteur */; };
+		B10000000000000000000011 /* Moteur */ = {isa = XCSwiftPackageProductDependency; productName = Moteur; };
+		B10000000000000000000012 /* XCLocalSwiftPackageReference "Moteur" */ = {isa = XCLocalSwiftPackageReference; relativePath = Moteur; };
 		B10000000000000000000004 /* ThanksBob.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ThanksBob.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B10000000000000000000005 /* ThanksBob */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
@@ -43,6 +46,9 @@
 				B10000000000000000000005 /* ThanksBob */,
 			);
 			name = ThanksBob;
+			packageProductDependencies = (
+				B10000000000000000000011 /* Moteur */,
+			);
 			productName = ThanksBob;
 			productReference = B10000000000000000000004 /* ThanksBob.app */;
 			productType = "com.apple.product-type.application";
@@ -60,6 +66,9 @@
 			knownRegions = (
 				fr,
 				Base,
+			);
+			packageReferences = (
+				B10000000000000000000012 /* XCLocalSwiftPackageReference "Moteur" */,
 			);
 			mainGroup = B10000000000000000000002;
 			preferredProjectObjectVersion = 77;
@@ -81,6 +90,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B10000000000000000000010 /* Moteur in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -127,6 +137,8 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_APP_SANDBOX = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				ENABLE_USER_SELECTED_FILES = readonly;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Thanks Bob";
@@ -134,7 +146,8 @@
 				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphone*]" = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				MARKETING_VERSION = 0.1;
+				MARKETING_VERSION = 0.42;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks @executable_path/../Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = app.thanksbob.ThanksBob;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = auto;
@@ -154,6 +167,8 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_APP_SANDBOX = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				ENABLE_USER_SELECTED_FILES = readonly;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Thanks Bob";
@@ -161,7 +176,8 @@
 				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphone*]" = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				MARKETING_VERSION = 0.1;
+				MARKETING_VERSION = 0.42;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks @executable_path/../Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = app.thanksbob.ThanksBob;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = auto;

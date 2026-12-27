@@ -4,7 +4,7 @@
 
 L'IA open source, pour tous.
 
-**[Ouvrir l'application](https://mcofirty.github.io/thanksbob/)** · [Voir le site](https://mcofirty.github.io/thanksbob/site/)
+**[Ouvrir l'application](https://mcofirty.github.io/thanksbob/)** · [Télécharger pour ordinateur](https://mcofirty.github.io/thanksbob/site/#bureau) · [Voir le site](https://mcofirty.github.io/thanksbob/site/)
 
 L'IA s'installe dans le navigateur et répond sur l'appareil, même sans Internet. Les discussions, les souvenirs et les documents restent sur l'appareil. On peut aussi relier son propre serveur compatible OpenAI (Ollama, vLLM, hébergeur) : les messages lui sont alors envoyés.
 
@@ -14,6 +14,7 @@ Dans l'application Apple, les réponses et l'installation des modèles sont enco
 |---|---|
 | `docs` | Application web |
 | `docs/site` | Site vitrine |
+| `bureau` | Application pour Windows et Linux |
 | `apple` | Application iPhone, iPad et Mac (iOS 26, macOS 26) |
 | `logo` | Logo, icônes et guide |
 
