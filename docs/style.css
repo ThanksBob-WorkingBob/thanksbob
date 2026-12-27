@@ -50,7 +50,7 @@ dialog{border:0;border-radius:20px;padding:1.5rem;width:min(420px,92vw);backgrou
 --glass:inset 1px 1.5px 1px -.5px var(--hi),inset -1px -1.5px 1px -.5px var(--lo),inset 0 0 0 .5px var(--rule),0 10px 30px -6px var(--sh),0 1px 3px var(--sh)}
 body{background:var(--bg)}body:has(.wel){background:#7a2e6e;color:#fff}main:has(.wel){background:none}body:has(.wel) .demo{color:#fff}
 #app,main{position:relative}main{background:none}
-.sc{padding:calc(20px + var(--t)) 20px calc(24px + var(--b));-webkit-mask:linear-gradient(#0000 calc(var(--t) - 22px),#000 calc(var(--t) + 6px),#000 calc(100% - var(--b)),#0008 calc(100% - var(--b)/2),#0000 calc(100% - 22px));mask:linear-gradient(#0000 calc(var(--t) - 22px),#000 calc(var(--t) + 6px),#000 calc(100% - var(--b)),#0008 calc(100% - var(--b)/2),#0000 calc(100% - 22px))}
+.sc{padding:calc(20px + var(--t)) 20px calc(24px + var(--b));-webkit-mask:linear-gradient(#0000 calc(var(--t) - 8px),#000 calc(var(--t) + 10px),#000 calc(100% - var(--b)),#0008 calc(100% - var(--b)/2),#0000 calc(100% - 22px));mask:linear-gradient(#0000 calc(var(--t) - 8px),#000 calc(var(--t) + 10px),#000 calc(100% - var(--b)),#0008 calc(100% - var(--b)/2),#0000 calc(100% - 22px))}
 .ft{position:absolute;inset:auto var(--sw) var(--n) 0;padding:10px 20px 14px;overflow:visible;pointer-events:none}.ft>*{pointer-events:auto}
 .v,.ft .btn,nav,.pan,.top>*,.say,#toast,dialog{background:var(--tint);box-shadow:var(--glass);-webkit-backdrop-filter:blur(9px) saturate(1.7);backdrop-filter:blur(9px) saturate(1.7)}
 .btn{border-radius:30px;min-height:60px;background:var(--dark);box-shadow:inset 1px 1.5px 1px -.5px light-dark(#ffffff80,#fff),inset -1px -1px 1px -.5px light-dark(#ffffff40,#fff)}
@@ -216,3 +216,5 @@ dialog.plein{height:calc(100dvh - var(--haut) - env(safe-area-inset-bottom,0px) 
 .sorties{margin:0 0 1.4rem;padding-left:1.2rem}.sorties li{margin:.45rem 0}
 /* Rangée d'options plus large que l'écran : elle s'efface au bord pour montrer qu'il y a une suite */
 .seg.suite{-webkit-mask:linear-gradient(90deg,#000 calc(100% - 44px),#0000);mask:linear-gradient(90deg,#000 calc(100% - 44px),#0000)}
+/* Bienvenue, sur grand écran : Bob prend sa place et le bouton reste près de lui */
+@media(min-width:900px) and (min-height:720px){.wel .bob.grand{width:min(32vh,320px);height:min(32vh,320px)}.wel .logo{width:min(46vw,460px);height:auto}.wel h1{font-size:1.7rem;margin-top:1.4rem}main:has(.wel) .ft{bottom:auto;top:calc(50% + min(16vh,160px) + 150px)}}

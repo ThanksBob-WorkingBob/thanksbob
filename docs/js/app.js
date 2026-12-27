@@ -196,12 +196,13 @@ const V = {
   who: () => page(`<h1>Changer de profil</h1>${S.people.map(p => ligne('be:' + p.id, p.n)).join('')}`),
   home() {
     const d = S.chats.filter(c => c.who === S.cur && c.ms.length).at(-1), n = me().n, nom = ['Moi', 'Adulte', 'Enfant'].includes(n) ? '' : ' ' + esc(n);
-    const l = [
+    let l = [
       ...mod() || kid() ? [] : [['go:mod', 'mod', 'Installer une IA', inst ? 'Installation en cours' : 'Une seule fois, puis sans Internet']],
       ...kid() || limite() || !mod() || cx.relies().length ? [] : [['go:cx', 'cx', 'Mes applications', 'Google, Microsoft, Notion']],
       ...d ? [['open:' + d.id, 'chat', d.t, 'Reprendre la discussion']] : [],
       ...widgets().filter(a => a !== 'ach' || !limite()).map(a => ['new:' + a, a, A[a][0], A[a][3]]),
     ].slice(0, me().wid ? 12 : pc() ? 6 : 5);
+    if (pc() && !me().wid && l.length > 3) l.length -= l.length % 3;      // sur ordinateur, des rangées de trois, complètes
     return page(`<div class="acc">${bob('grand salut')}<h1>${d ? (tu() ? 'Ravi de te revoir' : 'Ravi de vous revoir') + (nom && ',') : 'Bonjour'}${nom}</h1><p>${tu() ? 'Que veux-tu faire ?' : 'Que voulez-vous faire ?'}</p><div class="idees">${l.map(x => `<button data-a="${x[0]}">${coul(x[1])}<span><b>${esc(x[2])}</b><em>${esc(x[3])}</em></span></button>`).join('')}</div>${limite() ? '<button class="lien" data-a="compte">Mode limité · <u>Se connecter</u></button>' : ''}</div>`, say('ask'), micro ? rond('parler', 'onde', 'Discuter à voix haute', 'fin') : rond('go:par', 'gear', 'Paramètres', 'fin'));
   },
   cx() {
