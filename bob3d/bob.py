@@ -4,7 +4,7 @@
     python bob.py repos sortie.png [taille] [qualité] [instant 0..1]
     python bob.py couches dossier [taille] [qualité] [noms]  # les quatre rendus dont images.py tire les images de l'app et du site
 
-Poses : repos, invite, rire, salut. La teinte et le sens de chaque poil viennent du dessin (dessin.webp). Les repères sont ceux du dessin d'origine : un carré de 1932 points, y vers le bas.
+Poses : repos, invite, rire, salut. Visages, sur le corps au repos : dodo, surprise, clin, pense. La teinte et le sens de chaque poil viennent du dessin (dessin.webp). Les repères sont ceux du dessin d'origine : un carré de 1932 points, y vers le bas.
 """
 import math, os, sys
 import bpy
@@ -237,16 +237,21 @@ def sphere(c, r, inc=0):
     return V + c, [(i * 33 + j, i * 33 + j + 1, (i + 1) * 33 + j + 1, (i + 1) * 33 + j) for i in range(48) for j in range(32)]
 
 
-def visage(corps, pose, t):
+MINES = ('dodo', 'surprise', 'clin', 'pense')
+def visage(corps, pose, t, mine=None):
     pos = lambda x, y, av=0: (lambda q, n: q[0] + n[0] * av)(*corps.surface(v2(x, y)[None])); P = lambda V: poser(np.asarray(V), 'corps', pose, t); e = T / 2
     ligne = lambda pts, r, m: fils('trait', P(np.array([pos(x, y, .020) for x, y in pts])[None]), np.array(r), m)
     for (x, y), a, b in OEILS:
-        if pose == 'rire':
-            u = np.linspace(-1, 1, 25); i = -.25; pts = [(x + 50 * k * math.cos(i) - (34 * k * k - 22) * math.sin(i), y + 50 * k * math.sin(i) + (34 * k * k - 22) * math.cos(i)) for k in u]; ligne(pts, .0085 * (1 - .45 * abs(u) ** 3), MAT['noir'])
+        if pose == 'rire' or mine == 'dodo' or mine == 'clin' and x > 1000:
+            u = np.linspace(-1, 1, 25); i = -.25; c = -.8 if mine == 'dodo' else 1; pts = [(x + 50 * k * math.cos(i) - c * (34 * k * k - 22) * math.sin(i), y + 50 * k * math.sin(i) + c * (34 * k * k - 22) * math.cos(i)) for k in u]; ligne(pts, .0085 * (1 - .45 * abs(u) ** 3), MAT['noir'])
         else:
+            if mine == 'pense': x, y = x + 14, y - 20 # il regarde en l'air
+            if mine == 'surprise': a, b, y = a * 1.16, b * 1.2, y - 8
             c = pos(x, y, .013); V, F = sphere(c, (a / e, .034, b / e), -.12); objet('oeil', P(V), F, MAT['oeil'])
             V, F = sphere(c + [.008, -.038, .027], (.0112, .004, .0112)); objet('reflet', P(V), F, MAT['blanc'])
-    u = np.linspace(0, 1, 40); A, B, C = v2(916, 969), v2(1002, 992), v2(1066, 927); B = B * 2 - (A + C) * .5; pts = np.array([(1 - k) ** 2 * A + 2 * k * (1 - k) * B + k * k * C for k in u])
+    u = np.linspace(0, 1, 40); A, B, C = v2(916, 969), v2(1002, 992), v2(1066, 927)
+    if mine == 'pense': A, B, C = v2(962, 962), v2(1011, 964), v2(1052, 936) # petit sourire en coin
+    B = B * 2 - (A + C) * .5; pts = np.array([(1 - k) ** 2 * A + 2 * k * (1 - k) * B + k * k * C for k in u])
     if pose == 'rire': # bouche ouverte, sous le sourire
         n, k = (C - A) / np.linalg.norm(C - A), v2(.545, .838); prof = 74 + 12 * math.sin(6 * math.pi * t); V, F = [], []
         for i, q in enumerate(pts):
@@ -254,8 +259,12 @@ def visage(corps, pose, t):
             for j in range(12): s = j / 11; w = q + k * prof * l * s; V.append(pos(*w, .018 - .006 * math.sin(math.pi * s)))
             if i: F += [(12 * i + j, 12 * i + j + 1, 12 * i + j - 11, 12 * i + j - 12) for j in range(11)]
         objet('bouche', P(V), F, MAT['gorge']); o = (A + C) / 2 + k * (prof * .97) ; V, F = sphere(pos(*o, .010), (.027, .016, .022)); objet('langue', P(V), F, MAT['langue'])
+    if mine in ('dodo', 'surprise'): # bouche ronde : un anneau noir, l'intérieur sombre
+        a, b = (22, 25) if mine == 'dodo' else (32, 42); o = v2(998, 976 if mine == 'dodo' else 988); an = np.linspace(0, 2 * math.pi, 49)
+        V = [pos(*o, .014)] + [pos(*(o + v2(a * math.cos(k), b * math.sin(k))), .018) for k in an[:-1]]; objet('bouche', P(V), [(0, 1 + i, 1 + (i + 1) % 48) for i in range(48)], MAT['gorge'])
+        ligne([o + v2(a * math.cos(k), b * math.sin(k)) for k in an], [.0062] * 49, MAT['noir'])
     u = np.linspace(0, 1, 160); m = np.array([pos(*((1 - k) ** 2 * A + 2 * k * (1 - k) * B + k * k * C), .021) for k in u]); tg = np.gradient(m, axis=0); tg /= np.linalg.norm(tg, axis=1, keepdims=True); no = np.cross(tg, [0, 1, 0])
-    for k in (0, math.pi): fils('bouche', P((m + (no * np.cos(u * 75 + k)[:, None] + np.array([0, 1, 0]) * np.sin(u * 75 + k)[:, None]) * .0044)[None]), .0048 * np.sin(math.pi * (.04 + .92 * u)) ** .12, MAT['noir']) # cordon torsadé
+    for k in () if mine in ('dodo', 'surprise') else (0, math.pi): fils('bouche', P((m + (no * np.cos(u * 75 + k)[:, None] + np.array([0, 1, 0]) * np.sin(u * 75 + k)[:, None]) * .0044)[None]), .0048 * np.sin(math.pi * (.04 + .92 * u)) ** .12, MAT['noir']) # cordon torsadé
     # Le sourire du logo, brodé au passé plat : de gros fils côte à côte, tendus en travers de chaque forme et bombés au milieu
     ech, pas = 1.3, 5.8; R = np.array([[math.cos(-.12), -math.sin(-.12)], [math.sin(-.12), math.cos(-.12)]]); place = lambda q: v2(1040, 1290) + R @ ((q - v2(128, 134)) * ech); L = []
     def fil(a, z, couche): L.append([pos(*place(a + (z - a) * e), .019 + .004 * couche + .012 * math.sin(math.pi * e) ** .5 + rng.random() * .0008) for e in np.linspace(0, 1, 11)])
@@ -288,20 +297,30 @@ def scene(taille, qualite):
 VOL, GAIN = {}, .95
 def bob(pose='repos', t=0., taille=640, qualite=48, poils=1., parties=None):
     global rng
+    mine, pose = (pose, 'repos') if pose in MINES else (None, pose)
     rng = np.random.default_rng(7); scene(taille, qualite) # mêmes poils à chaque image
     for nom in parties or PARTIES:
         v = VOL.get(nom) or VOL.setdefault(nom, Volume(nom)); V, F = v.peau(); objet('peau ' + nom, poser(V, nom, pose, t), F, MAT['peau'], teinte=np.clip(au_point(lecture(nom)[0], v.points) * .9, 0, 1)); pelage(v, pose, t, poils)
-    if not parties or 'corps' in parties: visage(VOL['corps'], pose, t)
+    if not parties or 'corps' in parties: visage(VOL['corps'], pose, t, mine)
+
+
+def cadrer(x, y, cote):
+    f = lambda v, d: .5 + ((v - d) / .9751 - .5) * 2 / CADRE
+    s = bpy.context.scene.render; s.use_border = True; s.border_min_x, s.border_max_x = f(x - .01, .0126), f(x + cote + .01, .0126); s.border_min_y, s.border_max_y = 1 - f(y + cote + .01, -.0029), 1 - f(y - .01, -.0029)
 
 
 def rendre(fichier): bpy.context.scene.render.filepath = os.path.abspath(fichier); bpy.ops.render.render(write_still=True)
 
 
-COUCHES = {'entier': ('repos', None), 'corps': ('repos', [p for p in PARTIES if p != 'droit']), 'bras': ('repos', ['droit']), 'rire': ('rire', [p for p in PARTIES if p != 'droit'])}
+COUCHES = {'entier': ('repos', None), 'corps': ('repos', [p for p in PARTIES if p != 'droit']), 'bras': ('repos', ['droit']), 'rire': ('rire', [p for p in PARTIES if p != 'droit']),
+           **{m: (m, [p for p in PARTIES if p != 'droit']) for m in MINES}}
+VISAGE = (.335, .30, .32) # le carré du visage, dans les repères de images.py : seul lui est calculé pour les mines
 if __name__ == '__main__':
     a = sys.argv[1:] + [None] * 5
     if a[0] == 'couches':
         for nom, (pose, parties) in COUCHES.items():
             if a[4] and nom not in a[4].split(','): continue
-            bob(pose, 0, int(a[2] or 1280), int(a[3] or 40), parties=parties); rendre(f'{a[1]}/{nom}.png')
+            bob(pose, 0, int(a[2] or 1280), int(a[3] or 40), parties=parties)
+            if nom in MINES: cadrer(*VISAGE)
+            rendre(f'{a[1]}/{nom}.png')
     else: bob(a[0] or 'repos', float(a[4] or 0), int(a[2] or 640), int(a[3] or 48)); rendre(a[1] or 'bob.png')

@@ -7,7 +7,7 @@ import * as cx from './connexions.js';
 import * as web from './web.js';
 import * as cpt from './compte.js';
 import { ic, coul, logo } from './images.js';
-import { bob, chatouilleSi } from './bob.js';
+import { bob, chatouilleSi, feter } from './bob.js';
 import { economiser } from './eau.js';
 import { reglages, preferences, compter, avertir, phrase, tempsFini, menage } from './reglages.js';
 import { lens } from './verre.js';
@@ -477,7 +477,7 @@ const reponse = async (c, extra = '') => {
     if (h) { (c.vs ||= []).push({ t: d.t.slice(0, 60), h }); c.vc = g.v = c.vs.length - 1; g.t = nu(g.t.replace(/```[\s\S]*?(```|$)/, '')).trim().slice(0, 400) || 'C’est prêt.'; }
   }
   busy = 0; stop = null;
-  if (!g.e) compter(me(), x.n);
+  if (!g.e) { compter(me(), x.n); feter(); }
   if (S.nrep) avertir('Votre réponse est prête');
   if (S.lire && !c.oral && !g.e && c.a !== 'code' && S.v === 'chat' && S.conv === c.id) setTimeout(() => X.hear(c.ms.length - 1), 200);
   if (c.oral && !g.e && S.v === 'chat' && S.conv === c.id) setTimeout(() => X.hear(c.ms.length - 1, true), 200);
@@ -790,7 +790,7 @@ const X = {
     dlg(`${pic(x)}<h1 id="dt">${esc(x.n)}</h1><dl><dt>${x.nuage ? 'Hébergé par' : 'Éditeur'}</dt><dd>${esc(x.e)}</dd>${x.serveur || x.perso ? '' : '<dt>Licence</dt><dd>Apache 2.0</dd>'}${x.mo ? `<dt>Taille</dt><dd>${go1(x.mo)}</dd><dt>Mémoire conseillée</dt><dd>${x.ram} Go</dd>` : ''}<dt>Lit</dt><dd>${x.vue ? 'Texte et photos' : 'Texte'}</dd></dl>${x.serveur ? `<p>Vos messages sont envoyés à ${esc(chez(x, 'ce serveur'))}. ${x.nuage ? 'Ils ne sont gardés nulle part.' : 'Thanks Bob ne les garde pas.'}</p>` : ''}${u ? '' : x.serveur || h ? btn('yes:' + id, 'Utiliser') : inst ? `<p>Installation en cours : ${pourcent()}</p>${inst.id === id ? btn('arret', 'Annuler l’installation', 'alt') : ''}` : kid() ? '' : btn('dl:' + id, 'Installer')}${h && !kid() ? btn('unin:' + id, 'Désinstaller', 'alt') : ''}${x.chez && !x.nuage && !kid() ? btn('mistral', 'Changer de clé', 'alt') + btn('misnon', 'Retirer Mistral 5', 'alt') : ''}${x.perso && !h && !inst ? btn('oublier:' + id, 'Retirer de la liste', 'alt') : ''}${btn('shut', 'Fermer', 'alt')}`);
   },
   yes(id) { shut(); me().model = id; if (retour && conv()) { retour = false; go('chat'); } else draw(1); },
-  dl(id) { shut(); const x = mod_(id), p = me(), ac = S.v === 'wel'; installer(x, x.url, x.mo || 0, () => { have.add(id); p.model = id; if (p.r === 'enfant') p.allow.push(id); if (ac && S.v === 'wel') S.fini = id; else toast(x.n + ' est prêt'); }); },
+  dl(id) { shut(); const x = mod_(id), p = me(), ac = S.v === 'wel'; installer(x, x.url, x.mo || 0, () => { have.add(id); feter(); p.model = id; if (p.r === 'enfant') p.allow.push(id); if (ac && S.v === 'wel') S.fini = id; else toast(x.n + ' est prêt'); }); },
   dlvue(id) { shut(); const x = mod_(id); toast('Installation du complément photo'); installer(x, x.vue, x.img, () => { havueSet.add(id); toast('Vous pouvez envoyer la photo'); }); },
   arret() { shut(); inst?.stop.abort(); }, voirimg() { mf = 'img'; X.go('mod'); },
   async unin(id) { if (busy) return; dlg(`<h1 id="dt">Désinstaller ${esc(mod_(id).n)} ?</h1>${btn('uninok:' + id, 'Désinstaller')}${fermerBtn()}`); },

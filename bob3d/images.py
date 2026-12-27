@@ -1,4 +1,4 @@
-"""Tire des rendus de bob.py les images de l'app et du site : python images.py dossier"""
+"""Tire des rendus de bob.py les images de l'app et du site : python images.py dossier [visages]"""
 import os, sys
 import numpy as np
 from PIL import Image
@@ -17,6 +17,12 @@ def ecrire(im, f, **o): im.convert('RGBA').save(os.path.join(R, f), **o); print(
 
 
 w = dict(quality=86, alpha_quality=92, method=6)
+def visages(): # les quatre mines, dans l'ordre attendu par docs/js/bob.js
+    p = Image.new('RGBa', (800, 800))
+    for i, n in enumerate(('dodo', 'surprise', 'clin', 'pense')): p.paste(carre(lire(n), .335, .30, .32, 400), (i % 2 * 400, i // 2 * 400))
+    ecrire(p, 'docs/img/bob-visages.webp', **w)
+visages()
+if sys.argv[2:] == ['visages']: sys.exit()
 entier = carre(lire('entier'), -.02, -.025, 1.03, 1200)
 ecrire(entier, 'docs/img/bob.webp', **w)
 ecrire(carre(lire('corps'), 0, -.05, 1.05, 1200), 'docs/img/bob-corps.webp', **w)

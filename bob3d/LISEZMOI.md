@@ -6,7 +6,7 @@ Bob est construit par un programme, `bob.py`, dans Blender 5. La forme, la teint
 pip install bpy pillow
 ```
 
-Voir une pose (`repos`, `invite`, `rire` ou `salut`) :
+Voir une pose (`repos`, `invite`, `rire`, `salut`, ou un visage : `dodo`, `surprise`, `clin`, `pense`) :
 
 ```bash
 python bob.py rire essai.png
@@ -16,6 +16,12 @@ Refaire toutes les images de l'app et du site (environ six minutes) :
 
 ```bash
 mkdir -p couches && python bob.py couches couches && python images.py couches
+```
+
+Refaire seulement les visages :
+
+```bash
+mkdir -p couches && python bob.py couches couches 1280 40 dodo,surprise,clin,pense && python images.py couches visages
 ```
 
 L'app anime ensuite ces couches avec la carte graphique : voir `docs/js/bob.js`.
