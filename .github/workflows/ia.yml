@@ -14,14 +14,14 @@ jobs:
       fail-fast: false
       matrix:
         ia: [l1, eu, c1, mc, g3, p4, ol, c7, l8, ap, q9, m8]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: |
-          npm i --no-save --prefix essais playwright@1.56 > /dev/null && npx --prefix essais playwright install --with-deps chromium > /dev/null
+          npm i --no-save --prefix essais playwright@latest > /dev/null && npx --prefix essais playwright install --with-deps chromium > /dev/null
           V=$(grep -o 'download/b[0-9]*' apple/Moteur/Package.swift | cut -d/ -f2)
           mkdir -p /tmp/llama && curl -sfL https://github.com/ggml-org/llama.cpp/releases/download/$V/llama-$V-bin-ubuntu-x64.tar.gz | tar xz -C /tmp/llama
           curl -sfL -o /tmp/ia.gguf "$(node -e "import('./docs/js/modeles.js').then(m=>console.log(m.CATALOGUE.find(x=>x.id==='${{ matrix.ia }}').url))")"
