@@ -26,6 +26,7 @@ p{max-width:60ch;text-wrap:pretty}a{color:inherit;text-underline-offset:.2em}
 .haut nav{display:flex;gap:24px}.haut nav a{text-decoration:none;padding:.6rem 0}.haut nav a:hover{text-decoration:underline}.haut .btn{min-height:46px;padding:.4rem 1.2rem}
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:center;gap:24px;padding-block:0;color:#fff;max-width:1400px;margin-inline:auto;min-height:min(640px,calc(100svh - 150px))}
 .mots{padding-block:32px 56px}.mots p{font-size:clamp(1.15rem,1.7vw,1.4rem);margin-top:1.4rem;max-width:34ch}
+.surtel{display:none}
 /* Bob se tient sur le bord de la bande bleue. */
 .bob{align-self:end;justify-self:center;width:min(100%,78svh,660px);margin-bottom:-4.5%;position:relative;z-index:1}
 
@@ -71,6 +72,8 @@ footer{color:#fff;padding-bottom:28px!important}.pied{display:flex;align-items:c
 @media(max-width:640px){
   .haut{gap:12px;padding-block:14px}.logo img{width:138px}.haut .btn{font-size:1rem;padding:.3rem 1rem}
   .hero,.donnees,.suite{grid-template-columns:minmax(0,1fr)}
+  .surpc{display:none}.surtel{display:grid;gap:18px;margin-top:1.8rem}
+  .mots .bientot{display:flex;gap:14px;align-items:center;margin:0;font-size:1rem;line-height:1.35}.bientot img{flex:none;filter:brightness(0) invert(1)}.bientot b{display:block;font-size:1.15rem}
   .hero{gap:0;min-height:0}.mots{padding-block:28px 12px}.bob{width:min(88%,380px)}
   .ia li{grid-template-columns:30px minmax(0,1fr) auto;gap:4px 12px;padding:12px 0}.ia span{display:none}.ia i{grid-column:1/-1;grid-row:2;height:14px}
   .tels{gap:12px}.tels img{width:calc(50% - 6px)}.tels img+img{margin-top:32px}
