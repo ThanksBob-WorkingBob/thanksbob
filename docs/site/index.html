@@ -19,7 +19,7 @@
 
 <header class="haut bande">
   <a class="logo" href="./"><img src="img/logo.svg" alt="Thanks Bob" width="190" height="32"></a>
-  <nav aria-label="Sections"><a href="#ecologie">Écologie</a><a href="#modeles">Les IA</a><a href="#donnees">Vos données</a><a href="abonnements.html">Abonnements</a><a href="#code">Le code</a></nav>
+  <nav aria-label="Sections"><a href="#ecologie">Écologie</a><a href="#modeles">Les IA</a><a href="#donnees">Vos données</a><a href="abonnements.html">Abonnements</a></nav>
   <a class="btn creux tl" href="#bureau">Télécharger</a><a class="btn" href="../">Essayer Thanks Bob</a>
 </header>
 
@@ -153,46 +153,6 @@
   <div class="large"><p class="franc"><b>Bon à savoir :</b> la mémoire reste sur votre appareil. Une petite IA ne relit que la fin d’une très longue discussion. Si vous choisissez une IA en ligne, vos souvenirs lui sont envoyés avec vos messages ; vous pouvez les couper d’un geste.</p></div>
 </section>
 
-<section class="bande gris" id="projets">
-  <div class="large">
-    <div class="intro">
-      <h2>Bob dit merci à ces projets</h2>
-      <p>Thanks Bob assemble le travail de communautés qui partagent leur code. Sans elles, il n’existerait pas.</p>
-    </div>
-    <ul class="projets">
-      <li><a href="https://github.com/ngxson/wllama">wllama</a><p>Fait tourner l’IA dans le navigateur, avec llama.cpp</p><small>MIT</small></li>
-      <li><a href="https://github.com/mozilla/pdf.js">PDF.js</a><p>Lit les PDF</p><small>Apache 2.0</small></li>
-      <li><a href="https://github.com/naptha/tesseract.js">Tesseract.js</a><p>Lit le texte des photos</p><small>Apache 2.0</small></li>
-      <li><a href="https://github.com/huggingface/transformers.js">Transformers.js</a><p>Fait tourner Whisper, qui écoute vos enregistrements</p><small>Apache 2.0</small></li>
-      <li><a href="https://github.com/microsoft/onnxruntime">ONNX Runtime Web</a><p>Calcule pour Transformers.js</p><small>MIT</small></li>
-      <li><a href="https://github.com/catdad-experiments/libheif-js">libheif-js</a><p>Ouvre les photos d’iPhone</p><small>LGPL 3.0</small></li>
-      <li><a href="https://github.com/101arrowz/fflate">fflate</a><p>Ouvre les fichiers ZIP et Office</p><small>MIT</small></li>
-      <li><a href="https://www.brailleinstitute.org/freefont/">Atkinson Hyperlegible</a><p>Des lettres faciles à distinguer, même quand on voit mal</p><small>OFL 1.1</small></li>
-    </ul>
-  </div>
-</section>
-
-<section class="bande blanc" id="code">
-  <div class="large deux">
-    <div>
-      <h2>Le code est public, venez voir</h2>
-      <p>Application web, version de bureau, version Apple, relais et installation d’un serveur : tout est dans le même dépôt. Lancez Thanks Bob chez vous avec Git et Python.</p>
-      <div class="boutons"><a class="btn" href="https://github.com/mcofirty/thanksbob">Ouvrir le dépôt GitHub</a><a class="btn trait" href="https://github.com/mcofirty/thanksbob/issues">Signaler un problème</a></div>
-    </div>
-    <div class="terminal">
-      <pre tabindex="0" aria-label="Commandes pour lancer Thanks Bob"><code id="cmd">git clone https://github.com/mcofirty/thanksbob
-cd thanksbob
-python3 -m http.server -d docs</code></pre>
-      <p>Puis ouvrez <b>http://localhost:8000</b></p>
-      <button type="button" id="copier" hidden>Copier</button>
-    </div>
-  </div>
-  <div class="large suite">
-    <a href="https://github.com/mcofirty/thanksbob/blob/main/HEBERGEMENT.md"><b>Héberger de grands modèles</b><span>Installer l’IA sur votre propre machine à carte graphique</span></a>
-    <a href="https://github.com/mcofirty/thanksbob/blob/main/CONNEXIONS.md"><b>Relier des applications</b><span>Enregistrer votre version chez Google et Microsoft</span></a>
-    <a href="https://github.com/mcofirty/thanksbob/tree/main/apple"><b>Application Apple</b><span>Le projet Xcode pour iPhone, iPad et Mac, en cours de développement</span></a>
-  </div>
-</section>
 </main>
 
 <footer class="bande">
