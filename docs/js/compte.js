@@ -1,5 +1,6 @@
 // Compte et abonnement (Supabase). Une session par profil, jamais partagée entre les membres.
-import { SUPABASE as URL_, SUPABASE_CLE as CLE, PRIX, APPLE, ABONNEMENT } from './config.js';
+import { SUPABASE as URL_, SUPABASE_CLE as CLE, PRIX, APPLE, ABONNEMENT, COMPTE_OBLIGATOIRE } from './config.js';
+export const oblige = COMPTE_OBLIGATOIRE;
 export { PRIX };
 const LIEU = 'thanksbob-compte';
 let qui = 1, etat = null;                        // { email, actif, fin, arret, part }

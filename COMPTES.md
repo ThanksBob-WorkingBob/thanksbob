@@ -37,7 +37,9 @@ Chaque personne peut supprimer son compte depuis l'application. Cela passe par u
 
 ## 4. Mettre les deux valeurs dans l'application
 
-Dans `docs/js/config.js`, remplissez `SUPABASE` et `SUPABASE_CLE`. À partir de là, « Paramètres », « Compte » propose « Se connecter ».
+Dans `docs/js/config.js`, remplissez `SUPABASE` et `SUPABASE_CLE`. À partir de là, « Paramètres », « Compte » propose « Se connecter » et « Créer un compte ».
+
+À l'ouverture, l'application montre alors une page de connexion : se connecter, créer un compte, ou « Plus tard ». Pour rendre le compte obligatoire, passez `COMPTE_OBLIGATOIRE` à `true` dans ce même fichier. Les profils enfants ne voient jamais cette page.
 
 ## 5. Google (facultatif)
 

@@ -189,3 +189,4 @@ body{font-size:1.0625rem}button{min-height:44px}.btn{min-height:48px;padding:.6r
 main,.tiroir,.tiroir .def{touch-action:pan-y pinch-zoom}#app{overflow-x:clip}
 html,body{overscroll-behavior:none}dialog{overscroll-behavior:contain;touch-action:pan-y pinch-zoom}
 .pas{margin:0 0 1rem;padding-left:1.3rem}.pas li{margin-bottom:.35rem}
+.cnx{max-width:400px;margin:auto;display:grid;align-content:center;min-height:100%;padding:1rem 0}.cnx h1{margin:.6rem 0 1rem;text-align:center}.cnx .bob{justify-self:center}.cnx .btn{width:100%}.cnx .four+p{margin:1rem 0 .2rem}

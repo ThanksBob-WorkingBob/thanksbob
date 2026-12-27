@@ -100,8 +100,8 @@ const retourrg = () => S.v === 'rg' ? rond('retourrg', 'back', 'Retour') : '';
 // Sur téléphone, le titre passe dans la barre du haut, entre deux boutons ronds.
 const page = (b, f = '', droite = '') => {
   let haut = '';
-  if (pc() && !['wel', 'who'].includes(S.v)) b = b.replace(/^(<h1.*?<\/h1>)?/, t => { haut = `<div class="top">${ouvreur()}${retourrg()}${t}${S.v === 'par' ? droite : ''}</div>`; return ''; });
-  if (!pc() && !['wel', 'who', 'pers'].includes(S.v)) b = b.replace(/^(<h1>.*?<\/h1>)?/, t => { haut = `<div class="top libre">${retourrg() || (S.v === 'par' ? rond('go:home', 'x', 'Fermer') : rond('menu', 'menu', 'Menu'))}${t}${droite}</div>`; return ''; });
+  if (pc() && !['wel', 'who', 'cnx'].includes(S.v)) b = b.replace(/^(<h1.*?<\/h1>)?/, t => { haut = `<div class="top">${ouvreur()}${retourrg()}${t}${S.v === 'par' ? droite : ''}</div>`; return ''; });
+  if (!pc() && !['wel', 'who', 'cnx', 'pers'].includes(S.v)) b = b.replace(/^(<h1>.*?<\/h1>)?/, t => { haut = `<div class="top libre">${retourrg() || (S.v === 'par' ? rond('go:home', 'x', 'Fermer') : rond('menu', 'menu', 'Menu'))}${t}${droite}</div>`; return ''; });
   return `<main tabindex="-1">${haut}<div class="sc">${b}</div>${f ? `<div class="ft">${f}</div>` : ''}</main>`;
 };
 const btn = (a, t, c = '') => `<button class="btn ${c}" data-a="${a}">${t}</button>`;
@@ -167,7 +167,15 @@ const marque = x => LOGOS[x.id] ? `<i class="pic lg" aria-hidden="true"><img src
 const compteLigne = t => cx.liste().some(x => x.type === t && !cx.relie(x.id)) ? `<button class="item" data-a="fourn:${t}">${marque({ id: t })}<span><b>${cx.COMPTES[t].n}</b><span class="soft">${cx.COMPTES[t].d}</span></span>${fl}</button>` : '';
 const comptes = f => Object.keys(cx.COMPTES).filter(f).map(compteLigne).join('');
 const services = z => z.map(x => `<button class="item" data-a="app:${x.id}">${marque(x)}<span><b>${esc(x.n)}</b><span class="soft">${esc(x.d)}</span></span>${fl}</button>`).join('');
+// Page de connexion : elle s'affiche à l'ouverture tant que la personne n'a pas de compte ici.
+const porte = () => cpt.pret() && !cpt.connecte() && !kid() && !(me().sc && !cpt.oblige);
+let cn = { nv: '', m: '', e: '', code: false };
 const V = {
+  cnx() {
+    const f = cpt.fournisseurs(), err = cn.e ? `<p class="err">${cn.e}</p>` : '';
+    if (cn.code) return page(`<div class="cnx">${bob('think')}<h1>Code reçu par mail</h1><p>Envoyé à ${esc(cn.m)}.</p><label><b>Code</b><input type="text" inputmode="numeric" autocomplete="one-time-code" id="cc"></label>${err}${btn('cnxcode', cn.nv ? 'Créer mon compte' : 'Se connecter')}<button class="lien" data-a="cnxretour">Changer d’adresse</button></div>`);
+    return page(`<div class="cnx">${bob('salut')}<h1>${cn.nv ? 'Créer un compte' : 'Se connecter'}</h1>${f.map(x => `<button class="btn alt four" data-a="par:${x.id}"><img src="img/apps/${x.id === 'azure' ? 'microsoft' : x.id}.svg" alt="">Continuer avec ${x.n}</button>`).join('')}<p>${f.length ? 'Ou recevez un code par mail.' : 'Vous recevrez un code par mail.'}</p><label><b>Adresse mail</b><input type="email" id="cm" autocomplete="email" value="${esc(cn.m)}"></label>${err}${btn('cnxmail', 'Recevoir le code')}${btn('cnxmode', cn.nv ? 'J’ai déjà un compte' : 'Créer un compte', 'alt')}${cpt.oblige ? '' : '<button class="lien" data-a="cnxtard">Plus tard</button>'}</div>`);
+  },
   wel() {
     if (!S.step) return page(`<div class="wel">${bob('grand salut')}${logo3}<h1>L’IA open source, pour tous</h1></div>`, btn('next', 'Commencer'));
     if (inst || S.fini) {
@@ -237,9 +245,11 @@ const espace = () => {            // garde la question en haut pendant que la r�
   sp.style.height = Math.max(1, g.clientHeight - (($('.top')?.offsetHeight || 0) + 32) - (fin - debut) - pied) + 'px';
 };
 const draw = garde => {
+  if (porte()) { if (!['cnx', 'who'].includes(S.v) && !(S.v === 'wel' && !S.step)) { S.apres = S.v; S.v = 'cnx'; } }
+  else if (S.v === 'cnx') S.v = V[S.apres] && S.apres !== 'cnx' ? S.apres : 'home';
   const r = document.documentElement;
   r.classList.toggle('big', S.big); r.classList.toggle('calme', !!S.calme); r.style.colorScheme = S.theme;
-  const seul = ['wel', 'who'].includes(S.v), n = !seul && !['chat', 'pers', 'par', 'rg'].includes(S.v), sd = pc() && !seul, haut = garde && $('.sc')?.scrollTop, foc = garde && document.activeElement?.id === 'say';
+  const seul = ['wel', 'who', 'cnx'].includes(S.v), n = !seul && !['chat', 'pers', 'par', 'rg'].includes(S.v), sd = pc() && !seul, haut = garde && $('.sc')?.scrollTop, foc = garde && document.activeElement?.id === 'say';
   $('#app').className = sd ? 'pc' + (aPan() ? ' p' : '') + (S.replie ? ' r' : '') : n ? 'nav' : '';
   $('#app').innerHTML = (sd ? S.replie ? '' : cote() : n ? barre() : '') + V[S.v]() + (aPan() ? pan() : '');
   for (const f of document.querySelectorAll('.vue[data-v]')) f.srcdoc = conv().vs[f.dataset.v].h;
@@ -537,6 +547,21 @@ const X = {
     dlg(`<h1 id="dt">Mon abonnement</h1><p>${esc(e.email)}</p>${e.actif ? `<div class="jauge" role="img" aria-label="${e.part} % utilisés"><i style="width:${e.part}%"></i></div><p>${e.part} % utilisés ce mois-ci. ${e.arret ? 'S’arrête' : 'Se renouvelle'} le ${j}.</p>${btn('payer:gerer', 'Gérer ou arrêter')}` : btn(e.abonne ? 'payer:gerer' : 'payer:abonner', e.abonne ? 'Régler mon paiement' : 'S’abonner')}${btn('sortir', 'Se déconnecter', 'alt')}${btn('effcompte', 'Supprimer mon compte', 'alt')}${fermerBtn('Fermer')}`);
   },
   offre() { ensuite = 'abo'; if (cpt.connecte() && cpt.etatCompte()) return X.abo(); dlg(`<h1 id="dt">Grands modèles</h1><p>${cpt.PRIX} par mois, sans engagement. Vos messages sont traités par ${esc(cpt.hebergeurs() || 'Thanks Bob')} et ne sont gardés nulle part.</p><p>Les IA installées restent gratuites.</p>${btn('compte', 'Continuer')}${fermerBtn()}`); },
+  cnxmode() { cn = { nv: cn.nv ? '' : '1', m: $('#cm').value.trim(), e: '', code: false }; draw(); },
+  cnxretour() { cn = { ...cn, e: '', code: false }; draw(); }, cnxtard() { me().sc = 1; draw(); },
+  async cnxmail() {
+    const m = $('#cm').value.trim(), dire = e => { cn = { ...cn, m, e, code: false }; draw(); $('#cm')?.focus(); };
+    if (!/^\S+@\S+\.\S+$/.test(m)) return dire('Vérifiez l’adresse.');
+    $('[data-a="cnxmail"]').textContent = 'Envoi…';
+    try { await cpt.demander(m, cn.nv); cn = { ...cn, m, e: '', code: true }; draw(); $('#cc')?.focus(); }
+    catch (e) { console.error(e); dire(/429/.test(e.message) ? 'Trop de codes demandés. Attendez quelques minutes.' : !cn.nv && /HTTP 4(00|22)/.test(e.message) ? 'Aucun compte avec cette adresse. Touchez « Créer un compte ».' : 'Le code n’a pas pu être envoyé. Réessayez.'); }
+  },
+  async cnxcode() {
+    const c = $('#cc').value.replace(/\s/g, ''), nv = cn.nv;
+    $('[data-a="cnxcode"]').textContent = 'Connexion…';
+    try { await cpt.verifier(cn.m, c); cn = { nv: '', m: '', e: '', code: false }; draw(); toast(nv ? 'Compte créé' : 'Vous êtes connecté'); }
+    catch (e) { console.error(e); cn.e = 'Ce code n’est pas bon ou a expiré.'; draw(); $('#cc')?.focus(); }
+  },
   moncompte() { if (!cpt.connecte()) return X.compte(); dlg(`<h1 id="dt">Compte Thanks Bob</h1><p>${esc(cpt.etatCompte()?.email || '')}</p>${btn('sortir', 'Se déconnecter', 'alt')}${btn('effcompte', 'Supprimer mon compte', 'alt')}${fermerBtn('Fermer')}`); },
   async par(id) { if (busy || inst) { shut(); return toast(inst ? 'Attendez la fin de l’installation.' : 'Attendez la fin de la réponse.'); } save(); if (ensuite) sessionStorage.setItem('thanksbob-suite', ensuite); try { await cpt.avec(id); } catch (e) { console.error(e); shut(); toast('La connexion n’a pas pu s’ouvrir. Réessayez.'); } },
   compte(e = '', v = '', nv = '') {
@@ -741,14 +766,14 @@ document.addEventListener('input', e => {
   if (t.dataset.n) { S.people.find(p => p.id == t.dataset.n).n = t.value.trim() || 'Sans nom'; save(); }
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Enter' && ['mt', 'lien', 'sk', 'su', 'au', 'ak', 'cid', 'cm', 'cc'].includes(e.target.id)) { e.preventDefault(); D.querySelector('.btn').click(); }
+  if (e.key === 'Enter' && ['mt', 'lien', 'sk', 'su', 'au', 'ak', 'cid', 'cm', 'cc'].includes(e.target.id)) { e.preventDefault(); (D.open ? D : $('#app')).querySelector('.btn:not(.four)')?.click(); }
   else if (e.target.id === 'say' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); X.send(); }
   else if (D.open && $('.pin') && /^\d$/.test(e.key)) X.k(e.key);
 });
 D.addEventListener('click', e => { if (e.target === D && D.className === 'tiroir') shut(); });
 document.addEventListener('touchstart', () => { touche = true; }, { passive: true });
 gestes({
-  actif: () => !pc() && !['wel', 'who'].includes(S.v),
+  actif: () => !pc() && !['wel', 'who', 'cnx'].includes(S.v),
   fermer: shut,
   cible(sens) {
     const l = onglets().map(x => x[0]), i = l.indexOf(S.v), b = $('.top>button')?.dataset.a;
@@ -760,8 +785,8 @@ gestes({
 });
 D.addEventListener('close', () => { accord?.(false); ecoute?.abort(); });
 addEventListener('dragover', e => e.preventDefault());
-addEventListener('drop', e => { e.preventDefault(); const f = [...e.dataTransfer.files]; if (f.length && !D.open && !['wel', 'who'].includes(S.v)) X.fichier(f); });
-addEventListener('paste', e => { const f = [...e.clipboardData?.files || []]; if (f.length && !D.open && !['wel', 'who'].includes(S.v)) { e.preventDefault(); X.fichier(f); } });
+addEventListener('drop', e => { e.preventDefault(); const f = [...e.dataTransfer.files]; if (f.length && !D.open && !['wel', 'who', 'cnx'].includes(S.v)) X.fichier(f); });
+addEventListener('paste', e => { const f = [...e.clipboardData?.files || []]; if (f.length && !D.open && !['wel', 'who', 'cnx'].includes(S.v)) { e.preventDefault(); X.fichier(f); } });
 addEventListener('connexion-annulee', () => { shut(); toast('Connexion interrompue.'); });
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); invite = e; if (S.v === 'par') draw(1); });
 const sz = () => pc() + large(); let taille = sz();
@@ -787,7 +812,7 @@ await verifier();
 if (revenu) { S.v = 'cx'; touche = true; }
 draw();
 if (debordee) toast('Cette IA est trop lourde pour cet appareil. Choisissez-en une plus légère.');
-if (entre) { ensuite = sessionStorage.getItem('thanksbob-suite') || ''; sessionStorage.removeItem('thanksbob-suite'); if (entre.ok) { await cpt.actualiser().catch(() => {}); if (ensuite !== 'abo') { S.v = 'rg'; S.rg = 'compte'; } connecteOk(); } else toast('La connexion n’a pas abouti. Recommencez.'); }
+if (entre) { ensuite = sessionStorage.getItem('thanksbob-suite') || ''; sessionStorage.removeItem('thanksbob-suite'); if (entre.ok) { await cpt.actualiser().catch(() => {}); if (ensuite !== 'abo' && S.v !== 'cnx') { S.v = 'rg'; S.rg = 'compte'; } connecteOk(); } else toast('La connexion n’a pas abouti. Recommencez.'); }
 if (revenu) toast(revenu.erreur || revenu.nom + (revenu.n > 1 ? ' sont reliés' : ' est relié'));
 if (cpt.connecte()) (async () => {
   const avant = cpt.etatCompte()?.actif;
