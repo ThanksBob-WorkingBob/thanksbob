@@ -59,7 +59,8 @@ final class Pont: NSObject {
     }
 
     private func estLeSite(_ u: URL) -> Bool {
-        u.scheme == "https" && u.host == Site.hote && u.path.hasPrefix(Site.chemin)
+        // URL.path retire la barre finale : « /thanksbob » doit compter comme « /thanksbob/ ».
+        u.scheme == "https" && u.host == Site.hote && (u.path + "/").hasPrefix(Site.chemin)
     }
 
     /// Un lien vers ailleurs s'ouvre dans le navigateur de la personne.
