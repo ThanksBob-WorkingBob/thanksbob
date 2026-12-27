@@ -1,5 +1,5 @@
 // Fait marcher l'application sans Internet, et autorise le calcul sur plusieurs cœurs.
-const V = 'thanksbob-25';
+const V = 'thanksbob-26';
 const M = 'thanksbob-moteur-1'; // gros fichiers, gardés d'une version à l'autre
 const COQUILLE = ['./', 'style.css', 'js/app.js', 'js/moteur.js', 'js/modeles.js', 'js/config.js', 'js/compte.js', 'js/web.js', 'js/reglages.js', 'js/connexions.js', 'js/fichiers.js', 'js/images.js', 'js/verre.js', 'js/bob.js', 'js/gestes.js', 'img/bob.webp', ...['gmail', 'gagenda', 'gdrive', 'google', 'microsoft', 'apple', 'outlook', 'notion', 'clickup', 'linear', 'wix', 'paypal', 'hf'].map(x => `img/apps/${x}.svg`), 'img/apps/fireflies.webp', ...['qwen', 'mistral', 'gemma', 'hf', 'openai', 'deepseek', 'meta', 'microsoft', 'kimi', 'zai', 'cohere', 'nvidia', 'ibm', 'minimax'].map(x => `img/ia/${x}.svg`), 'polices/latin.woff2', 'polices/latin-ext.woff2', 'img/logo-blanc.webp', 'favicon.ico', 'manifest.webmanifest'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(V).then(c => c.addAll(COQUILLE))); });

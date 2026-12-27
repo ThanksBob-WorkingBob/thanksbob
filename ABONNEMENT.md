@@ -62,6 +62,6 @@ Aucune clé secrète ne doit être écrite dans ce dépôt : il est public.
 7. **Mails de connexion** : dans Supabase, « Authentication » :
    - modèles « Magic Link » et « Confirm signup » : mettez le code `{{ .Token }}` dans le texte ;
    - reliez votre propre service d'envoi (SMTP). Sans lui, Supabase n'écrit qu'aux membres du projet.
-8. Mettez l'adresse du projet et la clé `sb_publishable_…` dans `docs/js/config.js`. Ces deux valeurs sont publiques. Si vous changez le prix ou le plafond, changez aussi `PRIX` ici et `PLAFOND` dans `docs/js/compte.js`.
+8. Mettez l'adresse du projet et la clé `sb_publishable_…` dans `docs/js/config.js`. Ces deux valeurs sont publiques. Passez aussi `ABONNEMENT` à `true`. Si vous changez le prix ou le plafond, changez aussi `PRIX` ici et `PLAFOND` dans `docs/js/compte.js`.
 
 Avant d'encaisser de vrais paiements, il faut un statut pour vendre (micro-entreprise ou société), des conditions de vente avec le droit de rétractation, et une politique de confidentialité.

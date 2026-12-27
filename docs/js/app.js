@@ -146,7 +146,7 @@ const mlist = () => {
   const u = mod(), k = kid(), l = tous().filter(x => (!k || permis(x)) && (!mf || (mf === 'inst' ? have.has(x.id) || x.serveur : mf === 'img' ? x.vue : x.mo < 2000)) && (x.n + x.e + x.t).toLowerCase().includes(ms.toLowerCase()));
   const r = y => `<button class="item" data-a="use:${y.id}" aria-pressed="${y === u}">${pic(y)}<span><b>${esc(y.n)}</b><span class="soft">${esc(y.e)}${y.serveur && !y.nuage && !y.chez ? '' : ' · ' + esc(y.t)}${y.id === recId() ? ' · Conseillé' : ''}</span></span><span class="end" id="r-${y.id}">${y.id === u?.id ? ic('ok') : inst?.id === y.id ? pourcent() : have.has(y.id) ? 'Installé' : y.mo ? go1(y.mo) : ''}</span></button>`;
   const g = (t, z, fin = '') => z.length || fin ? `<h2>${t}</h2>${z.map(r).join('')}${fin}` : '';
-  return g('Sur cet appareil', l.filter(x => !x.serveur)) + g('En ligne', l.filter(x => x.serveur && !x.nuage), proposerMistral() ? `<button class="item" data-a="mistral">${pic(MISTRAL5[0])}<span><b>Mistral 5</b><span class="soft">Avec votre compte</span></span>${fl}</button>` : '') + g('Grands modèles', l.filter(x => x.nuage)) + (cpt.pret() && !k && !cpt.etatCompte()?.actif && !ms ? `<h2>Grands modèles</h2>${ligne('offre', 'S’abonner', cpt.PRIX + ' par mois')}` : '') || '<p>Aucun modèle trouvé.</p>';
+  return g('Sur cet appareil', l.filter(x => !x.serveur)) + g('En ligne', l.filter(x => x.serveur && !x.nuage), proposerMistral() ? `<button class="item" data-a="mistral">${pic(MISTRAL5[0])}<span><b>Mistral 5</b><span class="soft">Avec votre compte</span></span>${fl}</button>` : '') + g('Grands modèles', l.filter(x => x.nuage)) + (cpt.vend() && !k && !cpt.etatCompte()?.actif && !ms ? `<h2>Grands modèles</h2>${ligne('offre', 'S’abonner', cpt.PRIX + ' par mois')}` : '') || '<p>Aucun modèle trouvé.</p>';
 };
 const apercu = (c, v) => `<iframe class="vue" sandbox="allow-scripts" title="Aperçu, version ${v + 1}" data-v="${v}"></iframe>`;
 // Dès qu'il y a de l'historique, la mascotte passe dans le bandeau du haut.
@@ -491,6 +491,9 @@ const transcrire = async son => {
   });
 };
 let lecture = false;
+// Après la connexion au compte : retour à l'abonnement si on en venait, sinon aux paramètres.
+let ensuite = '';
+const connecteOk = () => { const s = ensuite; ensuite = ''; if (s === 'abo' && cpt.vend()) return X.abo(); shut(); draw(1); toast('Vous êtes connecté'); };
 const X = {
   next() { S.step = 1; draw(); }, choix(id) { S.choix = id; draw(1); }, annuler() { inst?.stop.abort(); },
   tout() { S.tout = 1; draw(1); },
@@ -525,6 +528,7 @@ const X = {
   parler() { if (!busy && !besoin()) X.mic('ask', true); },
   // Abonnement
   async abo() {
+    if (!cpt.vend()) return X.moncompte();
     if (!cpt.connecte()) return X.offre();
     const e = await cpt.actualiser().catch(() => cpt.etatCompte());
     if (!e) return X.offre();
@@ -532,8 +536,10 @@ const X = {
     const j = e.fin && new Date(e.fin).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
     dlg(`<h1 id="dt">Mon abonnement</h1><p>${esc(e.email)}</p>${e.actif ? `<div class="jauge" role="img" aria-label="${e.part} % utilisés"><i style="width:${e.part}%"></i></div><p>${e.part} % utilisés ce mois-ci. ${e.arret ? 'S’arrête' : 'Se renouvelle'} le ${j}.</p>${btn('payer:gerer', 'Gérer ou arrêter')}` : btn(e.abonne ? 'payer:gerer' : 'payer:abonner', e.abonne ? 'Régler mon paiement' : 'S’abonner')}${btn('sortir', 'Se déconnecter', 'alt')}${btn('effcompte', 'Supprimer mon compte', 'alt')}${fermerBtn('Fermer')}`);
   },
-  offre() { if (cpt.connecte() && cpt.etatCompte()) return X.abo(); dlg(`<h1 id="dt">Grands modèles</h1><p>${cpt.PRIX} par mois, sans engagement. Vos messages sont traités par ${esc(cpt.hebergeurs() || 'Thanks Bob')} et ne sont gardés nulle part.</p><p>Les IA installées restent gratuites.</p>${btn('compte', 'Continuer')}${fermerBtn()}`); },
-  compte(e = '', v = '') { dlg(`<h1 id="dt">Votre adresse mail</h1><p>Vous recevrez un code pour vous connecter.</p><label><b>Adresse mail</b><input type="email" id="cm" autocomplete="email" value="${esc(v)}"></label>${typeof e === 'string' && e ? `<p class="err">${e}</p>` : ''}${btn('codemail', 'Recevoir le code')}${fermerBtn()}`); $('#cm').focus(); },
+  offre() { ensuite = 'abo'; if (cpt.connecte() && cpt.etatCompte()) return X.abo(); dlg(`<h1 id="dt">Grands modèles</h1><p>${cpt.PRIX} par mois, sans engagement. Vos messages sont traités par ${esc(cpt.hebergeurs() || 'Thanks Bob')} et ne sont gardés nulle part.</p><p>Les IA installées restent gratuites.</p>${btn('compte', 'Continuer')}${fermerBtn()}`); },
+  moncompte() { if (!cpt.connecte()) return X.compte(); dlg(`<h1 id="dt">Compte Thanks Bob</h1><p>${esc(cpt.etatCompte()?.email || '')}</p>${btn('sortir', 'Se déconnecter', 'alt')}${btn('effcompte', 'Supprimer mon compte', 'alt')}${fermerBtn('Fermer')}`); },
+  async par(id) { if (busy || inst) { shut(); return toast(inst ? 'Attendez la fin de l’installation.' : 'Attendez la fin de la réponse.'); } save(); if (ensuite) sessionStorage.setItem('thanksbob-suite', ensuite); try { await cpt.avec(id); } catch (e) { console.error(e); shut(); toast('La connexion n’a pas pu s’ouvrir. Réessayez.'); } },
+  compte(e = '', v = '') { if (!e && !v && !D.open) ensuite = ''; dlg(`<h1 id="dt">Se connecter</h1>${cpt.fournisseurs().map(f => `<button class="btn alt four" data-a="par:${f.id}"><img src="img/apps/${f.id === 'azure' ? 'microsoft' : f.id}.svg" alt="">Continuer avec ${f.n}</button>`).join('')}<p>${cpt.fournisseurs().length ? 'Ou recevez un code par mail.' : 'Vous recevrez un code par mail.'}</p><label><b>Adresse mail</b><input type="email" id="cm" autocomplete="email" value="${esc(v)}"></label>${e ? `<p class="err">${e}</p>` : ''}${btn('codemail', 'Recevoir le code')}${fermerBtn()}`); if (!cpt.fournisseurs().length) $('#cm').focus(); },
   async codemail() {
     const m = $('#cm').value.trim();
     if (!/^\S+@\S+\.\S+$/.test(m)) return X.compte('Vérifiez l’adresse.', m);
@@ -544,11 +550,11 @@ const X = {
   async codeok() {
     const f = $('#cc'), m = f.dataset.m, c = f.value.replace(/\s/g, '');
     $('#dlg .btn').textContent = 'Connexion…';
-    try { await cpt.verifier(m, c); X.abo(); } catch (e) { console.error(e); X.codeform(m, 'Ce code n’est pas bon ou a expiré.'); }
+    try { await cpt.verifier(m, c); connecteOk(); } catch (e) { console.error(e); X.codeform(m, 'Ce code n’est pas bon ou a expiré.'); }
   },
   async payer(a) { $('#dlg .btn').textContent = 'Ouverture…'; try { await cpt[a === 'gerer' ? 'gerer' : 'abonner'](); } catch (e) { console.error(e); shut(); toast(erreur(e)); } },
   async sortir() { shut(); await cpt.sortir(); draw(1); toast('Vous êtes déconnecté'); },
-  effcompte() { dlg(`<h1 id="dt">Supprimer votre compte ?</h1><p>L’abonnement s’arrête tout de suite. Vos discussions restent sur cet appareil.</p>${btn('effok', 'Supprimer')}${fermerBtn()}`); },
+  effcompte() { dlg(`<h1 id="dt">Supprimer votre compte ?</h1><p>${cpt.vend() ? 'L’abonnement s’arrête tout de suite. ' : ''}Vos discussions restent sur cet appareil.</p>${btn('effok', 'Supprimer')}${fermerBtn()}`); },
   async effok() { $('#dlg .btn').textContent = 'Suppression…'; try { await cpt.supprimer(); shut(); draw(1); toast('Compte supprimé'); } catch (e) { console.error(e); shut(); toast('Le compte n’a pas pu être supprimé. Réessayez.'); } },
   // Applications
   accorder() { const f = accord; accord = null; shut(); f?.(true); },
@@ -764,6 +770,8 @@ try { const a = await navigator.gpu?.requestAdapter(); puce = !!a && !(a.info?.i
 cx.profil(S.cur);
 cpt.profil(S.cur);
 cpt.catalogue().catch(() => {});
+cpt.reglages().catch(() => {});
+const entre = await cpt.revenir();
 const paye = new URLSearchParams(location.search).get('abonnement') === 'ok';
 if (paye) history.replaceState(null, '', location.pathname);
 const debordee = new URLSearchParams(location.search).has('memoire');
@@ -773,6 +781,7 @@ await verifier();
 if (revenu) { S.v = 'cx'; touche = true; }
 draw();
 if (debordee) toast('Cette IA est trop lourde pour cet appareil. Choisissez-en une plus légère.');
+if (entre) { ensuite = sessionStorage.getItem('thanksbob-suite') || ''; sessionStorage.removeItem('thanksbob-suite'); if (entre.ok) { await cpt.actualiser().catch(() => {}); if (ensuite !== 'abo') { S.v = 'rg'; S.rg = 'compte'; } connecteOk(); } else toast('La connexion n’a pas abouti. Recommencez.'); }
 if (revenu) toast(revenu.erreur || revenu.nom + (revenu.n > 1 ? ' sont reliés' : ' est relié'));
 if (cpt.connecte()) (async () => {
   const avant = cpt.etatCompte()?.actif;

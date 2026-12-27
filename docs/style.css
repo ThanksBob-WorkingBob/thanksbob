@@ -110,7 +110,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:.35rem 1.2rem;margin:0 0 1.2r
 .dif pre{max-height:320px;overflow:auto;white-space:pre-wrap;word-break:break-word}
 .choix{display:grid;gap:12px;margin-bottom:1.2rem}.choix button{display:flex;align-items:center;gap:1rem;text-align:left;border-radius:26px;background:var(--fill);padding:1rem 1.2rem;box-shadow:inset 0 0 0 1px var(--rule)}.choix [aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--ink)}.choix span{flex:1}.choix b{display:block;font-weight:600}.choix em{font-style:normal;color:var(--soft)}
 .lien{display:block;margin:6px auto 0;padding:0 1.2rem;font-weight:600;border-radius:24px}.err{color:var(--bad)}
-input[type=url],input[type=password]{width:100%;border:2px solid var(--line);border-radius:20px;background:var(--card);padding:.7rem .9rem;min-height:56px;display:block}label{display:block;margin-bottom:1rem}
+input[type=url],input[type=password],input[type=email]{width:100%;border:2px solid var(--line);border-radius:20px;background:var(--card);padding:.7rem .9rem;min-height:56px;display:block}label{display:block;margin-bottom:1rem}
 .acts button,.gal button,.ex button{width:100%}[hidden]{display:none!important}
 .pj{display:flex}
 #toast button{flex:none}
