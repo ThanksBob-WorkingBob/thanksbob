@@ -1,7 +1,7 @@
 @font-face{font-family:Outfit;src:url(outfit.woff2) format("woff2");font-weight:600;font-display:swap}
 @font-face{font-family:"Atkinson Hyperlegible Next";src:url(../polices/latin-ext.woff2) format("woff2");font-weight:200 800;font-display:swap;unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20C0}
 @font-face{font-family:"Atkinson Hyperlegible Next";src:url(../polices/latin.woff2) format("woff2");font-weight:200 800;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212}
-/* Nuit, blanc et gris très clair. Le bleu électrique est réservé à Bob, au logo et aux boutons.
+/* Nuit, blanc et gris très clair. Le bleu électrique est réservé à Bob, au logo, aux boutons et à un écran du site.
    Bob ne touche jamais la limite entre deux couleurs. */
 :root{color-scheme:light;--marque:#1433ff;--nuit:#080a17;--encre:#0b0d1a;--gris:#f3f4f8;--pale:#c9d3ff}
 *{box-sizing:border-box;min-width:0}
@@ -15,7 +15,10 @@ h3{font-size:1.35rem;line-height:1.2}
 p{max-width:60ch;text-wrap:pretty}a{color:inherit;text-underline-offset:.2em}
 :focus-visible{outline:3px solid currentColor;outline-offset:3px;border-radius:6px}
 .bande{padding:clamp(56px,8vw,112px) max(5vw,20px)}.large{max-width:1200px;margin-inline:auto}
-.blanc{background:#fff}.gris{background:var(--gris)}.nuit{background:var(--nuit);color:#fff}
+.blanc{background:#fff}.gris{background:var(--gris)}
+/* Un seul écran en bleu électrique, pour rappeler la marque. Bob n'y est pas : il s'y perdrait. */
+.vif{background:var(--marque);color:#fff;min-height:min(100svh,860px);display:grid;align-content:center}.vif .large{width:100%}.vif h2{font-size:clamp(2.3rem,5vw,4rem)}
+.nuit{background:var(--nuit);color:#fff}
 .deux{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(36px,6vw,88px)}
 .saut{position:absolute;left:-999px}.saut:focus{left:12px;top:12px;z-index:9;background:#fff;color:#111;padding:12px 18px}
 .btn{font-family:inherit;font-size:inherit;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:.6rem 1.5rem;border-radius:99px;background:var(--marque);color:#fff;font-weight:600;text-decoration:none;text-align:center;transition:background .15s}
@@ -45,7 +48,7 @@ figure{margin:0}figcaption{text-align:center;font-size:1rem;margin-top:1.4rem;te
 
 .intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px clamp(36px,6vw,88px);align-items:end;margin-bottom:clamp(32px,5vw,60px)}
 .eco{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px clamp(28px,4vw,56px)}
-.eco h3{font-size:clamp(1.5rem,2.4vw,2rem);line-height:1.12;color:var(--marque);margin-bottom:.7rem}
+.eco h3{font-size:clamp(1.5rem,2.4vw,2rem);line-height:1.12;margin-bottom:.7rem}
 .franc{margin-top:clamp(32px,4vw,56px);max-width:76ch}
 .ia li{display:grid;grid-template-columns:32px 10rem 8rem minmax(0,1fr) 4.2rem;gap:16px;align-items:center;padding:13px 0}
 .ia img{width:30px;height:30px;object-fit:contain}.ia b{font-size:1.2rem}.ia em{font:600 1.2rem Outfit,sans-serif;text-align:right}
