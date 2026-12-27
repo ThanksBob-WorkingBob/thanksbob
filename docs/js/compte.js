@@ -19,9 +19,9 @@ export const toutOublier = () => { localStorage.removeItem(LIEU); etat = null; }
 
 // La liste des grands modèles vient du relais : elle dit aussi chez qui ils tournent.
 const LISTE = 'thanksbob-grands';
-const M = x => ({ id: 'n-' + x.api, api: x.api, n: x.n, e: x.chez, t: x.t, vue: x.vue, chez: x.chez, nuage: 1, serveur: { url: URL_ + '/functions/v1/ia', jeton } });
+const M = x => ({ id: 'n-' + x.api, api: x.api, n: x.n, e: x.chez, t: x.t, vue: x.vue, chez: x.chez, formule: x.formule, nuage: 1, serveur: { url: URL_ + '/functions/v1/ia', jeton } });
 let liste = (() => { try { return JSON.parse(localStorage.getItem(LISTE)) || []; } catch { return []; } })();
-export const modeles = () => vend() && etat?.actif ? liste.map(M) : [];
+export const modeles = () => vend() && etat?.actif ? liste.filter(x => x.formule !== 'intensif' || etat.formule === 'intensif').map(M) : [];
 /** Chez qui partent les messages des abonnés, pour le dire avant l'achat. */
 export const hebergeurs = () => [...new Set(liste.flatMap(x => x.chez.split(', ou ')))].join(' ou ');
 export async function catalogue() {
@@ -29,7 +29,7 @@ export async function catalogue() {
   const r = await fetch(URL_ + '/functions/v1/ia', { headers: { apikey: CLE } });
   if (!r.ok) throw new Error('HTTP ' + r.status);
   const l = (await r.json()).modeles;
-  if (Array.isArray(l)) { liste = l.filter(x => x && typeof x.api === 'string' && typeof x.n === 'string').map(x => ({ api: x.api, n: x.n, t: String(x.t || ''), vue: !!x.vue, chez: String(x.chez || 'Thanks Bob') })); localStorage.setItem(LISTE, JSON.stringify(liste)); }
+  if (Array.isArray(l)) { liste = l.filter(x => x && typeof x.api === 'string' && typeof x.n === 'string').map(x => ({ api: x.api, n: x.n, t: String(x.t || ''), vue: !!x.vue, formule: x.formule === 'intensif' ? 'intensif' : 'simple', chez: String(x.chez || 'Thanks Bob') })); localStorage.setItem(LISTE, JSON.stringify(liste)); }
 }
 
 async function auth(chemin, corps, cle) {
@@ -118,7 +118,7 @@ export const distant = {
 /** Vrai si le projet Supabase a la table de synchronisation. */
 export const synchroPrete = () => distant.version().then(() => true, e => { if (/HTTP 404/.test(e.message)) return false; throw e; });
 const PLAFONDS = { simple: 1500000, intensif: 25000000 };
-/** La formule à 49,99 € : réponses et documents plus longs avec les grands modèles. */
+/** La formule à 49,99 € : IA plus fortes, réponses et documents plus longs avec les grands modèles. */
 export const intensif = () => vend() && !!etat?.actif && etat.formule === 'intensif';
 export async function actualiser() {
   if (!pret() || !session()) return etat = null;
