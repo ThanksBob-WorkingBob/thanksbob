@@ -28,7 +28,7 @@ Deno.serve(async r => {
     const fin = s.items?.data?.[0]?.current_period_end ?? s.current_period_end;
     await base('/rest/v1/abonnements?on_conflict=user_id', {
       method: 'POST', prefer: 'resolution=merge-duplicates',
-      body: { user_id, client: s.customer, abonnement: s.id, statut: s.status, fin: fin ? new Date(fin * 1000).toISOString() : null, arret: !!(s.cancel_at_period_end || s.cancel_at), maj: new Date().toISOString() },
+      body: { user_id, client: s.customer, abonnement: s.id, statut: s.status, formule: env('STRIPE_PRIX_INTENSIF') && s.items?.data?.[0]?.price?.id === env('STRIPE_PRIX_INTENSIF') ? 'intensif' : 'simple', fin: fin ? new Date(fin * 1000).toISOString() : null, arret: !!(s.cancel_at_period_end || s.cancel_at), maj: new Date().toISOString() },
     });
     return new Response('ok');
   } catch (x) {
