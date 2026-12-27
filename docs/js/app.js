@@ -6,7 +6,7 @@ import { lire } from './fichiers.js';
 import * as cx from './connexions.js';
 import * as web from './web.js';
 import * as cpt from './compte.js';
-import { ic, coul, logo, logo3 } from './images.js';
+import { ic, coul, logo } from './images.js';
 import { bob, chatouilleSi } from './bob.js';
 import { economiser } from './eau.js';
 import { reglages, preferences, compter, avertir, phrase, tempsFini, menage } from './reglages.js';
@@ -239,7 +239,7 @@ const V = {
     return page(`<div class="cnx">${bob('invite')}<i class="viens" aria-hidden="true"></i><h1>${cn.nv ? 'Créer un compte' : 'Se connecter'}</h1>${f.map(x => `<button class="btn alt four" data-a="par:${x.id}"><img src="img/apps/${x.id === 'azure' ? 'microsoft' : x.id}.svg" alt="">Continuer avec ${x.n}</button>`).join('')}<p>${f.length ? 'Ou recevez un code par mail.' : 'Vous recevrez un code par mail.'}</p><label><b>Adresse mail</b><input type="email" id="cm" autocomplete="email" value="${esc(cn.m)}"></label>${err}${btn('cnxmail', 'Recevoir le code')}${btn('cnxmode', cn.nv ? 'J’ai déjà un compte' : 'Créer un compte', 'alt')}${cpt.oblige ? '' : '<button class="lien" data-a="cnxtard">Continuer sans compte</button><p class="note">Mode limité : l’IA de l’appareil, sans Internet, sans applications reliées et sans comparaison.</p>'}</div>`);
   },
   wel() {
-    if (!S.step) return page(`<div class="wel">${bob('grand salut')}${logo3}<h1>L’IA open source, pour tous</h1></div>`, btn('next', 'Commencer'));
+    if (!S.step) return page(`<div class="wel">${bob('grand salut')}${logo}<h1>L’IA open source, pour tous</h1></div>`, btn('next', 'Commencer'));
     if (inst || S.fini) {
       const x = mod_(S.fini || inst.id);
       return page(`${bob(S.fini ? 'grand salut' : 'grand think')}<h1 id="pt">${S.fini ? 'Votre IA est prête' : 'Installation'}</h1><div class="bar"><i id="pb" style="width:${S.fini ? 100 : inst.n}%"></i></div><p><b>${esc(x.n)}</b></p><p class="soft" id="pd">${S.fini ? 'Fonctionne sans Internet. Vos messages restent sur cet appareil.' : inst.txt || ''}</p>`, S.fini ? btn('entrer', 'Continuer') : btn('annuler', 'Annuler', 'alt'));

@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Thanks Bob, l’IA open source pour tous</title>
 <meta name="description" content="Thanks Bob installe une IA open source sur votre téléphone ou votre ordinateur. Gratuite, sans Internet une fois installée, avec un code public.">
-<meta name="theme-color" content="#7a2e6e">
+<meta name="theme-color" content="#1433ff">
 <link rel="canonical" href="https://mcofirty.github.io/thanksbob/site/">
 <meta property="og:type" content="website"><meta property="og:locale" content="fr_FR">
 <meta property="og:url" content="https://mcofirty.github.io/thanksbob/site/">
@@ -11,7 +11,7 @@
 <meta property="og:description" content="Une IA open source qui s’installe sur votre appareil, et dont le code est public.">
 <meta property="og:image" content="https://mcofirty.github.io/thanksbob/site/img/partage.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../favicon.ico" sizes="any"><link rel="apple-touch-icon" href="../apple-touch-180.png">
+<link rel="icon" href="../favicon.ico?4" sizes="any"><link rel="apple-touch-icon" href="../apple-touch-180.png">
 <link rel="preload" href="outfit.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site.css">
 </head><body>
@@ -19,23 +19,24 @@
 
 <header class="haut bande">
   <a class="logo" href="./"><img src="img/logo.svg" alt="Thanks Bob" width="190" height="32"></a>
-  <nav aria-label="Sections"><a href="#bureau">Ordinateur</a><a href="#modeles">Les IA</a><a href="#donnees">Vos données</a><a href="#code">Le code</a></nav>
-  <a class="btn" href="../">Ouvrir l’application</a>
+  <nav aria-label="Sections"><a href="#ecologie">Écologie</a><a href="#modeles">Les IA</a><a href="#donnees">Vos données</a><a href="abonnements.html">Abonnements</a><a href="#code">Le code</a></nav>
+  <a class="btn creux tl" href="#bureau">Télécharger</a><a class="btn" href="../">Essayer Thanks Bob</a>
 </header>
 
 <main id="contenu">
-<section class="hero bande">
+<div class="scene"><section class="hero bande">
   <div class="mots">
     <h1>L’IA open source, pour tous</h1>
-    <p>Thanks Bob installe une IA ouverte sur votre téléphone ou votre ordinateur. Elle vous répond ensuite sans Internet et gratuitement.</p>
+    <p>Thanks Bob installe une IA ouverte sur votre téléphone ou votre ordinateur. Elle vous répond ensuite gratuitement, sans Internet et sans centre de données.</p>
     <div class="surtel">
       <a class="btn" href="../">L’utiliser tout de suite</a>
       <p class="bientot"><img src="../img/apps/apple.svg" alt="" width="26" height="26"><span><b>Bientôt sur l’App Store</b>En attendant, Thanks Bob marche dans votre navigateur.</span></p>
     </div>
     <div class="boutons surpc"><a class="btn" href="../">Essayer Thanks Bob</a><a class="btn creux" href="https://github.com/mcofirty/thanksbob">Voir le code</a></div>
+    <a class="qr surpc" href="../"><img src="img/qr.svg" alt="QR code qui ouvre Thanks Bob" width="148" height="148"><span><b>Sur votre téléphone</b>Visez ce code avec l’appareil photo : Thanks Bob s’ouvre tout de suite.</span></a>
   </div>
-  <img class="bob" src="../img/bob.webp" alt="Bob, une petite créature bleue en peluche, vous salue de la main" width="720" height="720" fetchpriority="high">
-</section>
+  <img class="bob" src="../img/bob.webp" alt="Bob, une petite créature bleue en peluche, vous salue de la main" width="1280" height="1280" fetchpriority="high">
+</section></div>
 
 <section class="bande bleu" id="essayer">
   <div class="large deux">
@@ -57,38 +58,57 @@
   </div>
 </section>
 
-<section class="bande menthe" id="bureau">
+<section class="bande pale" id="bureau">
   <div class="large deux">
     <div>
-      <h2>Bob s’installe aussi sur votre ordinateur</h2>
-      <p>Thanks Bob a alors son icône et sa propre fenêtre, comme les autres logiciels, et se met à jour tout seul.</p>
-      <div class="boutons"><button type="button" class="btn sombre" id="installer" hidden>Installer Thanks Bob</button><a class="btn sombre" id="ouvrir" href="../">Ouvrir pour installer</a></div>
-      <dl>
-        <dt>Chrome ou Edge, sur Windows, Mac et Linux</dt><dd>Ouvrez l’application, puis cliquez sur l’icône d’installation à droite de la barre d’adresse.</dd>
-        <dt>Safari, sur Mac</dt><dd>Ouvrez l’application, puis choisissez Fichier, « Ajouter au Dock ».</dd>
-      </dl>
+      <h2>Téléchargez Bob sur votre ordinateur</h2>
+      <p>Une vraie application, avec son icône et sa fenêtre. Une fois l’IA installée, elle marche sans Internet.</p>
+      <ul class="tele" id="tele">
+        <li data-os="win"><a class="btn trait" href="https://github.com/mcofirty/thanksbob/releases/latest/download/ThanksBob-Windows.exe">Télécharger pour Windows</a><p>Si Windows affiche un avertissement, cliquez sur « Informations complémentaires », puis « Exécuter quand même ».</p></li>
+        <li data-os="mac"><a class="btn trait" href="https://github.com/mcofirty/thanksbob/releases/latest/download/ThanksBob-Mac.dmg">Télécharger pour Mac</a><p>Demande macOS 26. Glissez Thanks Bob dans Applications et ouvrez-le. S’il est bloqué, allez dans Réglages Système, Confidentialité et sécurité, puis « Ouvrir quand même ».</p></li>
+        <li data-os="linux"><a class="btn trait" href="https://github.com/mcofirty/thanksbob/releases/latest/download/ThanksBob-Linux.deb">Télécharger pour Linux</a><p>Pour Ubuntu et Debian. Ouvrez le fichier avec le gestionnaire de logiciels.</p></li>
+      </ul>
+      <p class="pourquoi">Ces avertissements apparaissent parce que l’application n’est pas encore signée auprès de Microsoft et d’Apple. Son code et sa fabrication sont <a href="https://github.com/mcofirty/thanksbob/tree/main/bureau">visibles sur GitHub</a>.</p>
     </div>
-    <figure><img src="img/mac-accueil.webp" alt="L’accueil de Thanks Bob sur un MacBook" width="1600" height="914" loading="lazy"><figcaption>L’application Mac, en cours de développement. La version à installer aujourd’hui a d’autres écrans.</figcaption></figure>
+    <figure><img src="img/mac-accueil.webp" alt="L’accueil de Thanks Bob sur un MacBook" width="1600" height="914" loading="lazy"><figcaption>L’application Mac, en Liquid Glass.</figcaption></figure>
+  </div>
+</section>
+
+<section class="bande vif" id="ecologie">
+  <div class="large">
+    <div class="intro">
+      <h2>Moins de serveurs, c’est aussi pour la planète</h2>
+      <p>La plupart des IA calculent chaque réponse dans un centre de données. Avec Thanks Bob, l’IA installée travaille sur votre téléphone ou votre ordinateur.</p>
+    </div>
+    <ul class="eco">
+      <li><h3>Zéro serveur par question</h3><p>Vos questions ne font tourner aucun centre de données, et n’ont pas besoin d’eau pour en refroidir un.</p></li>
+      <li><h3>Rien à racheter</h3><p>La plus petite IA pèse 0,5 Go. L’application en conseille une adaptée à la mémoire de l’appareil que vous avez déjà.</p></li>
+      <li><h3>Un seul téléchargement</h3><p>L’IA est installée une fois, puis sert à toutes vos questions sans repasser par Internet.</p></li>
+    </ul>
+    <p class="franc"><b>Pour être francs :</b> l’IA utilise l’électricité et la batterie de votre appareil, et créer ces modèles a demandé beaucoup d’énergie. Les IA en ligne et la recherche sur Internet, si vous les utilisez, passent par des serveurs. Choisissez la plus petite IA qui vous suffit.</p>
   </div>
 </section>
 
 <section class="bande blanc" id="modeles">
   <div class="large">
     <div class="intro">
-      <h2>Huit IA ouvertes, prêtes à installer</h2>
+      <h2>Onze IA ouvertes, prêtes à installer</h2>
       <p>Alibaba, Google, Hugging Face et Mistral AI les publient sous licence Apache 2.0 : chacun peut les télécharger, les étudier et les utiliser. Thanks Bob les met à portée de ceux qui n’ont jamais ouvert un terminal.</p>
     </div>
     <ul class="ia">
       <li><img src="../img/ia/qwen.svg" alt=""><b>Qwen3.5 0.8B</b><span>Alibaba</span><i style="--t:10.3%"></i><em>0,5 Go</em></li>
+      <li><img src="../img/ia/qwen.svg" alt=""><b>Qwen3-VL 2B</b><span>Alibaba, photos</span><i style="--t:21.3%"></i><em>1,1 Go</em></li>
       <li><img src="../img/ia/qwen.svg" alt=""><b>Qwen3.5 2B</b><span>Alibaba</span><i style="--t:24.6%"></i><em>1,3 Go</em></li>
       <li><img src="../img/ia/hf.svg" alt=""><b>SmolLM3 3B</b><span>Hugging Face</span><i style="--t:36.8%"></i><em>1,9 Go</em></li>
       <li><img src="../img/ia/mistral.svg" alt=""><b>Ministral 3 3B</b><span>Mistral AI</span><i style="--t:41.3%"></i><em>2,1 Go</em></li>
+      <li><img src="../img/ia/qwen.svg" alt=""><b>Qwen3-VL 4B</b><span>Alibaba, photos</span><i style="--t:48.1%"></i><em>2,5 Go</em></li>
       <li><img src="../img/ia/qwen.svg" alt=""><b>Qwen3.5 4B</b><span>Alibaba</span><i style="--t:52.7%"></i><em>2,7 Go</em></li>
       <li><img src="../img/ia/gemma.svg" alt=""><b>Gemma 4 E2B</b><span>Google</span><i style="--t:54.7%"></i><em>2,8 Go</em></li>
       <li><img src="../img/ia/gemma.svg" alt=""><b>Gemma 4 E4B</b><span>Google</span><i style="--t:88.3%"></i><em>4,6 Go</em></li>
+      <li><img src="../img/ia/qwen.svg" alt=""><b>Qwen3-VL 8B</b><span>Alibaba, photos</span><i style="--t:96.8%"></i><em>5,0 Go</em></li>
       <li><img src="../img/ia/mistral.svg" alt=""><b>Ministral 3 8B</b><span>Mistral AI</span><i style="--t:100%"></i><em>5,2 Go</em></li>
     </ul>
-    <p class="note">Taille du téléchargement, sans le complément qui lit les photos. Vous pouvez aussi ajouter un autre modèle GGUF depuis Hugging Face.</p>
+    <p class="note">Taille du téléchargement, sans le complément qui lit les photos. Vous pouvez aussi ajouter un autre modèle GGUF depuis Hugging Face. Besoin d’une IA bien plus grande ? <a href="abonnements.html">Voir les abonnements</a>.</p>
   </div>
 </section>
 
@@ -106,11 +126,31 @@
           <dt>Recherche sur Internet</dt><dd>Les mots cherchés vont à Exa, ou à Parallel si Exa ne répond pas.</dd>
           <dt>Applications reliées</dt><dd>Le navigateur parle directement à Google, Notion et aux autres, avec votre accord.</dd>
           <dt>Votre serveur ou votre compte Mistral</dt><dd>Vos messages y sont envoyés quand vous choisissez ces IA.</dd>
-          <dt>Compte Thanks Bob</dt><dd>Facultatif. Il ouvre la recherche Internet, les applications reliées, les IA en ligne et les comparaisons. Il ne contient que votre adresse mail.</dd>
+          <dt>Compte Thanks Bob</dt><dd>Facultatif. Il ouvre la recherche Internet, les applications reliées, les IA en ligne et les comparaisons. Il contient votre adresse mail, pas vos discussions.</dd>
         </dl>
       </div>
     </div>
   </div>
+</section>
+
+<section class="bande pale" id="memoire">
+  <div class="large deux">
+    <div>
+      <h2>Changez d’IA, Bob se souvient</h2>
+      <p>Votre mémoire appartient à l’application, pas à une IA. Vous en essayez une autre au milieu d’une discussion ? Elle reprend là où vous en étiez.</p>
+      <dl>
+        <dt>Vos souvenirs</dt><dd>Écrivez « Retiens que je prends le train de 7 h 42 ». Toutes vos IA le sauront ensuite.</dd>
+        <dt>Vos discussions et vos réglages</dt><dd>Rien n’est effacé quand vous changez d’IA, ni quand vous en supprimez une.</dd>
+        <dt>Une copie quand vous voulez</dt><dd>Un fichier rassemble vos souvenirs et vos discussions. Vous le téléchargez depuis les paramètres.</dd>
+      </dl>
+    </div>
+    <div class="relais">
+      <p class="titre">Mémoire de Bob</p>
+      <ul class="notes"><li>Je prends le train de 7 h 42</li><li>Ma fille s’appelle Zoé</li><li>Je préfère les réponses courtes</li></ul>
+      <ul class="vers"><li><img src="../img/ia/qwen.svg" alt="">Qwen</li><li><img src="../img/ia/gemma.svg" alt="">Gemma</li><li><img src="../img/ia/mistral.svg" alt="">Ministral</li><li><img src="../img/ia/hf.svg" alt="">SmolLM</li></ul>
+    </div>
+  </div>
+  <div class="large"><p class="franc"><b>Bon à savoir :</b> la mémoire reste sur votre appareil. Une petite IA ne relit que la fin d’une très longue discussion. Si vous choisissez une IA en ligne, vos souvenirs lui sont envoyés avec vos messages ; vous pouvez les couper d’un geste.</p></div>
 </section>
 
 <section class="bande blanc" id="projets">
@@ -136,7 +176,7 @@
   <div class="large deux">
     <div>
       <h2>Le code est public, venez voir</h2>
-      <p>Application web, version Apple, relais et installation d’un serveur : tout est dans le même dépôt. Lancez Thanks Bob chez vous avec Git et Python.</p>
+      <p>Application web, version de bureau, version Apple, relais et installation d’un serveur : tout est dans le même dépôt. Lancez Thanks Bob chez vous avec Git et Python.</p>
       <div class="boutons"><a class="btn sombre" href="https://github.com/mcofirty/thanksbob">Ouvrir le dépôt GitHub</a><a class="btn trait" href="https://github.com/mcofirty/thanksbob/issues">Signaler un problème</a></div>
     </div>
     <div class="terminal">
@@ -157,10 +197,10 @@ python3 -m http.server -d docs</code></pre>
 
 <footer class="bande">
   <div class="large pied">
-    <div><h2>Dites bonjour à Bob</h2><a class="btn" href="../">Ouvrir l’application</a></div>
-    <img src="../img/bob.webp" alt="" width="720" height="720" loading="lazy">
+    <div><h2>Dites bonjour à Bob</h2><a class="btn" href="../">Essayer Thanks Bob</a></div>
+    <img src="../img/bob.webp" alt="" width="1280" height="1280" loading="lazy">
   </div>
-  <p class="large fin"><a href="https://github.com/mcofirty/thanksbob">GitHub</a> Les logos et les noms des IA et des applications appartiennent à leurs propriétaires.</p>
+  <p class="large fin"><a href="abonnements.html">Abonnements</a><a href="https://github.com/mcofirty/thanksbob">GitHub</a> Les logos et les noms des IA et des applications appartiennent à leurs propriétaires.</p>
 </footer>
 <script src="site.js" defer></script>
 </body></html>

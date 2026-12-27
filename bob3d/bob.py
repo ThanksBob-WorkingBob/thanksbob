@@ -2,7 +2,7 @@
 
     pip install bpy pillow scipy      # Blender 5, sans fenêtre
     python bob.py repos sortie.png [taille] [qualité] [instant 0..1]
-    python bob.py couches dossier     # les quatre rendus dont images.py tire les images de l'app et du site
+    python bob.py couches dossier [taille] [qualité] [noms]  # les quatre rendus dont images.py tire les images de l'app et du site
 
 Poses : repos, invite, rire, salut. La teinte et le sens de chaque poil viennent du dessin (dessin.webp). Les repères sont ceux du dessin d'origine : un carré de 1932 points, y vers le bas.
 """
@@ -37,7 +37,9 @@ SENS = [((1450, 60), (-.8, -.6)), ((1545, 160), (-.5, -.9)), ((1540, 330), (.25,
 SENS_PARTIE = {'meche': (.35, -.94), 'gauche': (-.62, .78), 'droit': (.75, -.66), 'pied_g': (-.1, 1), 'pied_d': (.1, 1)}
 OEILS = [((736, 957), 47, 53), ((1177, 842), 44, 49)]
 JOUES = [((690, 1068), 88), ((1272, 922), 84)]
-LOGO = [(72, 138, 50, math.pi, 0), (184, 138, 50, 0, 0), (128, 194, 50, math.pi / 2, 0), (128, 46, 34, math.pi / 2, 1)] # les quatre formes du logo
+LOGO = {'yeux': [(74, 110), (182, 110)], 'rayons': (20, 27), 'sourire': ((94, 146), (128, 190), (162, 146)), 'trait': 8.5} # le visage du logo, dans un carré de 256
+# Couleurs de Bob : le dessin donne les ombres et le sens du poil, ces teintes remplacent les siennes.
+BLEU, HOUPPE, JOUE, REFLET = (24, 56, 255), (92, 150, 255), (158, 186, 255), (150, 180, 255)
 PIVOT = {'droit': (1425, 1110), 'gauche': (490, 1200)}
 
 
@@ -115,13 +117,14 @@ def lecture(nom):
     g = DESSIN[..., :3].mean(-1); g = np.where(w > 0, g, 0); gy, gx = np.gradient(g); ok = flou(w, 1.5) > .97; J = np.stack([gx * gx, gx * gy, gy * gy], -1) * ok[..., None]; j = 0
     for r, f in ((9, 1), (25, .02), (80, .0004)): j = j + f * flou(J, r)
     an = .5 * np.arctan2(2 * j[..., 1], j[..., 0] - j[..., 2]) + math.pi / 2
-    c = c / np.maximum(tot, 1e-12)[..., None]; m = c.mean(-1, keepdims=True); c = np.clip(m + (c - m) * 1.16, 0, 1) # la lumière de la scène délave un peu : on compense
+    c = c / np.maximum(tot, 1e-12)[..., None]; menthe = np.clip((c[..., 1:2] / np.maximum(c[..., 2:3], 1e-3) - .5) / .45, 0, 1) # 0 : corps, 1 : bout de la houppette
+    m = c.mean(-1, keepdims=True); ombre = np.clip(m / (.42 + .18 * menthe), .3, 1.5) ** .9; c = np.clip((np.array(lin(BLEU)) * (1 - menthe) + np.array(lin(HOUPPE)) * menthe) * ombre, 0, 1)
     if nom == 'corps':
-        for (x, y), a in JOUES: c = c + (np.array(lin((255, 158, 200))) - c) * .38 * np.exp(-(((X - x) ** 2 + ((Y - y) * 1.25) ** 2) / (a * .8) ** 2))[..., None]
+        for (x, y), a in JOUES: c = c + (np.array(lin(JOUE)) - c) * .85 * np.exp(-(((X - x) ** 2 + ((Y - y) * 1.25) ** 2) / (a * .8) ** 2))[..., None]
     LUS[nom] = c, np.stack([np.cos(an), np.sin(an)], -1); return LUS[nom]
 
 
-PALE = np.array(lin((222, 234, 255)))
+PALE = np.array(lin(REFLET))
 def au_point(G, p): i = np.clip((p * K).astype(int), 0, G.shape[0] - 1); return G[i[:, 1], i[:, 0]]
 
 
@@ -253,16 +256,19 @@ def visage(corps, pose, t):
         objet('bouche', P(V), F, MAT['gorge']); o = (A + C) / 2 + k * (prof * .97) ; V, F = sphere(pos(*o, .010), (.027, .016, .022)); objet('langue', P(V), F, MAT['langue'])
     u = np.linspace(0, 1, 160); m = np.array([pos(*((1 - k) ** 2 * A + 2 * k * (1 - k) * B + k * k * C), .021) for k in u]); tg = np.gradient(m, axis=0); tg /= np.linalg.norm(tg, axis=1, keepdims=True); no = np.cross(tg, [0, 1, 0])
     for k in (0, math.pi): fils('bouche', P((m + (no * np.cos(u * 75 + k)[:, None] + np.array([0, 1, 0]) * np.sin(u * 75 + k)[:, None]) * .0044)[None]), .0048 * np.sin(math.pi * (.04 + .92 * u)) ** .12, MAT['noir']) # cordon torsadé
-    # Logo brodé au passé plat : de gros fils côte à côte, tendus en travers de chaque forme et bombés au milieu
-    ech, pas = 1.02, 7.6; R = np.array([[math.cos(.035), -math.sin(.035)], [math.sin(.035), math.cos(.035)]]); place = lambda q: v2(1036, 1262) + R @ ((q - 128) * ech); L = []
-    for cx, cy, r, an, plein in LOGO: # an : direction du côté rond ; plein : cercle entier
-        ax = v2(math.cos(an), math.sin(an)); tr = v2(-ax[1], ax[0]); o = v2(cx, cy); r = r - 2; n = round(2 * r / pas)
-        for couche in (0, 1): # deux couches un peu croisées
+    # Le sourire du logo, brodé au passé plat : de gros fils côte à côte, tendus en travers de chaque forme et bombés au milieu
+    ech, pas = 1.3, 5.8; R = np.array([[math.cos(-.12), -math.sin(-.12)], [math.sin(-.12), math.cos(-.12)]]); place = lambda q: v2(1040, 1290) + R @ ((q - v2(128, 134)) * ech); L = []
+    def fil(a, z, couche): L.append([pos(*place(a + (z - a) * e), .019 + .004 * couche + .012 * math.sin(math.pi * e) ** .5 + rng.random() * .0008) for e in np.linspace(0, 1, 11)])
+    rx, ry = LOGO['rayons']; A, B, C = [v2(*p) for p in LOGO['sourire']]; tr = LOGO['trait']
+    for couche in (0, 1): # deux couches un peu croisées
+        for o in LOGO['yeux']:
+            n = round(2 * ry / pas)
             for k in range(n + couche):
-                h = (k + .5 - couche * .5) / n * 2 - 1; h = min(max(h, -.965), .965); x = r * math.sqrt(1 - h * h); biais = (2.2 if k % 2 else -2.2) + rng.normal(0, .5)
-                a, z = o + tr * (r * h - biais) - ax * (x if plein else 0), o + tr * (r * h + biais) + ax * x
-                L.append([pos(*place(a + (z - a) * e), .019 + .004 * couche + .012 * math.sin(math.pi * e) ** .5 + rng.random() * .0008) for e in np.linspace(0, 1, 11)])
-    ton = np.repeat(np.array(lin((255, 244, 222))) * rng.uniform(.86, 1, (len(L), 1)), 11, 0)
+                h = min(max((k + .5 - couche * .5) / n * 2 - 1, -.94), .94); x = rx * math.sqrt(1 - h * h); biais = (1.6 if k % 2 else -1.6) + rng.normal(0, .4); fil(v2(*o) + v2(-x, ry * h - biais), v2(*o) + v2(x, ry * h + biais), couche)
+        n = round(np.linalg.norm(C - A) * 1.35 / pas * 1.25)
+        for k in range(n + couche):
+            u = min(max((k + .5 - couche * .5) / n, 0), 1); q = (1 - u) ** 2 * A + 2 * u * (1 - u) * B + u * u * C; d = (1 - u) * (B - A) + u * (C - B); d /= np.linalg.norm(d); no = v2(-d[1], d[0]) * tr * min(1, .55 + 5 * min(u, 1 - u)); b = d * ((1.6 if k % 2 else -1.6) + rng.normal(0, .4)); fil(q - no - b, q + no + b, couche)
+    ton = np.repeat(np.array(lin((238, 241, 250))) * rng.uniform(.74, 1, (len(L), 1)), 11, 0)
     fils('logo', P(np.array(L)), .0052 * np.sin(math.pi * np.linspace(.12, .88, 11)) ** .35, MAT['fil'], ton)
 
 
@@ -295,5 +301,7 @@ COUCHES = {'entier': ('repos', None), 'corps': ('repos', [p for p in PARTIES if 
 if __name__ == '__main__':
     a = sys.argv[1:] + [None] * 5
     if a[0] == 'couches':
-        for nom, (pose, parties) in COUCHES.items(): bob(pose, 0, int(a[2] or 1280), int(a[3] or 40), parties=parties); rendre(f'{a[1]}/{nom}.png')
+        for nom, (pose, parties) in COUCHES.items():
+            if a[4] and nom not in a[4].split(','): continue
+            bob(pose, 0, int(a[2] or 1280), int(a[3] or 40), parties=parties); rendre(f'{a[1]}/{nom}.png')
     else: bob(a[0] or 'repos', float(a[4] or 0), int(a[2] or 640), int(a[3] or 48)); rendre(a[1] or 'bob.png')
