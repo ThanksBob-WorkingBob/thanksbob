@@ -124,6 +124,25 @@ await etape('les données d’avant passent dans la base du navigateur, et y res
   await ctx.close();
 });
 
+await etape('une photo jointe reste dans la discussion après rechargement', async () => {
+  const { p, ctx, soucis } = await ouvrir({ avant });
+  await toucher(p, 'plusmenu');
+  const [choix] = await Promise.all([p.waitForEvent('filechooser'), toucher(p, 'joindre')]);
+  // Un vrai PNG, uni, de 64 × 48 points.
+  await choix.setFiles({ name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAEAAAAAwCAIAAAAuKetIAAAAU0lEQVR4nO3PQQ3AIADAQEAQ0hCA+ongcVnSU9DOu8/4s6UDXjWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaB9OeIBdsI7E+sAAAAASUVORK5CYII=', 'base64') });
+  await p.waitForSelector('.piece', { timeout: 15000 });
+  await dire(p, 'Que vois-tu ?');
+  const vue = () => p.locator('img.ph').evaluate(i => i.complete && i.naturalWidth);
+  assert.ok(await vue() > 0, 'la photo s’affiche dans la discussion');
+  assert.ok(faux.vus.demandes.at(-1).messages.at(-1).content.some?.(x => x.type === 'image_url'), 'la photo est partie avec la question');
+  await p.evaluate(() => new Promise(r => setTimeout(r, 600)));
+  await p.reload(); await p.waitForSelector('#app main'); await p.waitForSelector('img.ph');
+  await p.waitForFunction(() => document.querySelector('img.ph').naturalWidth > 0, null, { timeout: 5000 });
+  assert.ok(await vue() > 0, 'la photo est toujours là après rechargement');
+  assert.deepEqual(soucis, []);
+  await ctx.close();
+});
+
 await etape('deux onglets : ce qui est écrit dans l’un arrive dans l’autre', async () => {
   const a = await ouvrir({ avant }), b = await ouvrir({ ctx: a.ctx });
   await dire(a.p, 'Écrit dans le premier onglet');

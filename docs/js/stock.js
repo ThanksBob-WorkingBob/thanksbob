@@ -8,7 +8,7 @@ const VUE = ['v', 'conv', 'step', 'choix', 'tout', 'fini', 'apres', 'rg', 'ed', 
 const MOI = Math.random().toString(36).slice(2);
 
 let db = null, canal = null, lire = () => null, minuterie = 0, enCours = null, dernier = 0;
-let empreintes = new Map(), vuEtat = '', vuVue = '', alerte = () => {};
+let empreintes = new Map(), vuEtat = '', vuVue = '', alerte = () => {}, durable = false;
 const ecoutes = [];
 
 // Empreinte courte d'un texte : dit si une discussion a changé sans garder sa copie.
@@ -69,6 +69,8 @@ export function vider(discussionsSeules = false) {
   return enCours = (enCours || Promise.resolve()).catch(() => {}).then(() => ecrire(discussionsSeules));
 }
 async function ecrire(discussionsSeules) {
+  // Dès qu'il y a des discussions à garder, on demande au navigateur de ne pas les effacer de lui-même quand la place manque.
+  if (!durable && lire()?.chats?.some(c => c.ms.length)) { durable = true; navigator.storage?.persist?.().catch(() => {}); }
   const S = lire();
   if (!S) return;
   const { etat, vue } = partager(S);
