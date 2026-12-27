@@ -38,4 +38,5 @@ Essayer en local : `python3 -m http.server -d docs`, puis ouvrir `http://localho
 - Abonnement facultatif aux grands modèles (Supabase, Stripe, OVHcloud) : voir [ABONNEMENT.md](ABONNEMENT.md). Code dans `supabase/`.
 - Votre propre serveur pour ces grands modèles : voir [HEBERGEMENT.md](HEBERGEMENT.md). Fichiers dans `hebergement/`.
 - Recherche sur Internet et comparaison de produits : l'appareil interroge directement Exa, ou Parallel si Exa ne répond pas, sans compte ni clé. Seuls les mots cherchés partent, sans adresse mail, lien ni long numéro. Leurs accès gratuits sont limités ; au-delà d'un usage léger, il faudra une clé derrière un serveur. Code dans `docs/js/web.js`.
+- Polices : Outfit pour les titres du site et le logo, Atkinson Hyperlegible Next pour le texte, toutes deux sous licence OFL 1.1. Licences dans `docs/site/OFL-outfit.txt` et `docs/polices/OFL-atkinson.txt`.
 - Logos des applications (`docs/img/apps/`) : marques de leurs propriétaires, affichées seulement pour les reconnaître.
