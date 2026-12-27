@@ -10,7 +10,7 @@ addEventListener('load', async () => { try {
   try { const d = await navigator.storage.getDirectory(), f = await d.getFileHandle('t', { create: true }); dit('ok disque', f.name, JSON.stringify(await navigator.storage.estimate())); } catch (e) { dit('disque KO', e.message); }
   try { await (await caches.open('x')).put('https://exemple.fr/a', new Response('b')); dit('ok cache'); } catch (e) { dit('cache KO', e.message); }
   await qd(() => window.top.document.querySelector('.bob'), 15000, 'bob'); await at(3000); dit('PHOTO bienvenue'); await at(8000);
-  await cl('next'); if (!B('choix:q08')) await cl('tout'); await cl('choix:q08'); await at(500); dit('PHOTO choix'); await at(8000);
+  await cl('next'); await at(800); if (B('cnxtard')) { dit('ok page de connexion'); await cl('cnxtard'); } await at(300); if (!B('choix:q08')) await cl('tout'); await cl('choix:q08'); await at(500); dit('PHOTO choix'); await at(8000);
   let t = Date.now(); await cl('dl:q08'); const suivi = setInterval(() => dit('installation', document.querySelector('#pb')?.style.width), 10000);
   await qd(() => /Votre IA est prête/.test(document.body.innerText), 400000, 'installation'); clearInterval(suivi); dit('ok installée en', (Date.now() - t) / 1000 | 0, 's');
   await cl('entrer'); if (!B('app:notion')) await cl('entrer'); await qd(() => B('app:notion'), 9000, 'applis'); await at(500); dit('PHOTO applis'); await at(8000); await cl('entrer');
