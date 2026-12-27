@@ -16,7 +16,6 @@ export const ABONNEMENT = false;
 // true : impossible d'utiliser l'application sans compte. false : la page de connexion propose aussi un mode limité, sans compte.
 export const COMPTE_OBLIGATOIRE = false;
 
-// Vrai seulement dans une app Apple qui afficherait cette version web. Le prototype du dossier apple/ ne le fait pas :
-// il a ses propres écrans, et ses réponses sont encore simulées.
+// Vrai dans l'application Apple (dossier apple/), qui affiche cette version web et lui ouvre ce canal.
 export const APPLE = !!window.webkit?.messageHandlers?.thanksbob;
 export const SITE = 'https://mcofirty.github.io/thanksbob/';

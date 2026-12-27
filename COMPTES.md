@@ -75,5 +75,5 @@ Il reste caché tant que `ABONNEMENT` vaut `false` dans `docs/js/config.js`. Pou
 
 ## Ce qui manque encore
 
-- Dans l'app Apple, le compte n'apparaît pas encore.
+- Dans l'application Apple, le compte n'apparaît pas encore.
 - Le compte ne synchronise rien entre deux appareils : discussions et souvenirs restent sur chaque appareil.

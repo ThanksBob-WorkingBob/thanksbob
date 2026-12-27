@@ -8,7 +8,7 @@ L'IA open source, pour tous.
 
 L'IA s'installe dans le navigateur et répond sur l'appareil, même sans Internet. Les discussions, les souvenirs et les documents restent sur l'appareil. On peut aussi relier son propre serveur compatible OpenAI (Ollama, vLLM, hébergeur) : les messages lui sont alors envoyés.
 
-Le dossier `apple` est un prototype : ses écrans, sa liste d'IA et ses réponses simulées ne sont pas ceux de l'application web.
+L'application Apple (dossier `apple`) affiche cette même application web dans une fenêtre native. Elle est compilée par GitHub, pas encore essayée sur un vrai appareil ni publiée.
 
 | Dossier | Contenu |
 |---|---|
@@ -18,7 +18,7 @@ Le dossier `apple` est un prototype : ses écrans, sa liste d'IA et ses réponse
 | `supabase` | Comptes, abonnement et relais des grandes IA |
 | `hebergement` | Votre propre serveur de grandes IA |
 | `tests`, `outils` | Essais automatiques, petits outils |
-| `apple` | Prototype pour iPhone, iPad et Mac (iOS 26, macOS 26) |
+| `apple` | Application iPhone, iPad et Mac (iOS 26, macOS 26), qui affiche l'application web |
 | `logo` | Logo, icônes et guide |
 
 ## Composants
