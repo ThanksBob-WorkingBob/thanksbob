@@ -165,3 +165,11 @@ dialog:not(.tiroir){border-radius:18px}dialog .btn+.btn{margin-top:8px}.say1{min
 .pic.lg{background:#fff;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}.pic.lg img{width:62%;height:62%;object-fit:contain}dialog .pic{margin-bottom:.8rem}.piece .pic{width:28px;height:28px;border-radius:8px}
 .bob.haut,.bob.haut.think{width:42px;height:42px;margin:0 -4px 0 -6px}@media(max-width:899px){.top:has(.haut){gap:6px;padding:0 12px}.top>.ia:has(.haut){gap:.35rem}}#app.pc .crumb .bob{width:42px;height:42px;margin:0}.say1:not(:has(.bob)){min-height:32px!important}
 body{padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
+.calme *{animation:none!important;transition:none!important}
+.grp{width:100%;max-width:720px;margin:0 auto 22px;border-radius:26px;background:var(--fill);overflow:hidden}
+.rang{display:flex;align-items:center;gap:1rem;width:100%;min-height:58px;padding:0 18px;text-align:left;font-size:1.1rem;position:relative}.rang>svg{flex:none;width:1.35em;height:1.35em}.rang>span{flex:1}.rang em{font-style:normal;color:var(--soft)}.rang i{color:var(--soft);display:flex}.rang i svg{width:1.1em;height:1.1em}
+.rang+.rang::before{content:"";position:absolute;top:0;right:18px;left:calc(18px + 2.35em);height:1px;background:var(--rule)}.rang:hover{background:var(--pill)}.rang.moi{min-height:84px}.rang.moi small{display:block;color:var(--soft);font-size:.95rem}.rang.moi .pic{border-radius:50%}
+.rang.rouge{color:light-dark(#b3261e,#f2a09a)}
+.info{cursor:default}.info .soft{flex:none}.sous{color:var(--soft);font-size:1rem;margin-top:.8rem}.zone{display:block;width:100%;margin:.5rem 0 1.2rem;padding:.9rem 1.1rem;border:0;border-radius:20px;background:var(--fill);color:var(--ink);box-shadow:inset 0 0 0 1px var(--rule);font:inherit;resize:vertical}
+@media(min-width:900px){.grp{border-radius:14px;margin-bottom:16px}.rang{min-height:46px;font-size:1rem}.rang.moi{min-height:64px}.zone{border-radius:12px}}
+.info:has(+.item){border-end-start-radius:0!important;border-end-end-radius:0!important}.info+.item{border-start-start-radius:0!important;border-start-end-radius:0!important}.sc>h2:first-child{margin-top:0}#app.pc .top .fin{margin-left:auto}

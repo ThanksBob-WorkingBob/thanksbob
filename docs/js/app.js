@@ -6,6 +6,7 @@ import * as web from './web.js';
 import * as cpt from './compte.js';
 import { ic, coul, logo, logo3 } from './images.js';
 import { bob } from './bob.js';
+import { reglages, preferences, compter, avertir, phrase, tempsFini, menage } from './reglages.js';
 import { lens } from './verre.js';
 
 const $ = s => document.querySelector(s);
@@ -89,12 +90,15 @@ const extraire = t => { const m = /```(?:html)?\s*\n([\s\S]*?)(?:```|$)/i.exec(t
 // ---------- Morceaux d'écran ----------
 const fl = `<span class="end">${ic('next')}</span>`;
 const pic = x => `<i class="pic" aria-hidden="true">${esc(x.serveur ? x.n[0].toUpperCase() : x.e[0].toUpperCase())}</i>`;
+const outils = () => kid() ? ['les', 'write', 'tr', 'rec'] : ['write', 'doc', 'ach', 'tr', 'arn', 'rec', 'les', 'code'];
+const widgets = () => me().wid || (kid() ? ['les', 'write', 'tr'] : ['doc', 'ach', 'write', 'arn']);
 const rond = (a, i, n, c = '') => `<button class="sq0 ${c}" data-a="${a}" aria-label="${n}" title="${n}">${ic(i)}</button>`;
+const retourrg = () => S.v === 'rg' ? rond('retourrg', 'back', 'Retour') : '';
 // Sur téléphone, le titre passe dans la barre du haut, entre deux boutons ronds.
 const page = (b, f = '', droite = '') => {
   let haut = '';
-  if (pc() && !['wel', 'who'].includes(S.v)) b = b.replace(/^(<h1.*?<\/h1>)?/, t => { haut = `<div class="top">${ouvreur()}${t}</div>`; return ''; });
-  if (!pc() && !['wel', 'who', 'pers'].includes(S.v)) b = b.replace(/^(<h1>.*?<\/h1>)?/, t => { haut = `<div class="top libre">${rond('menu', 'menu', 'Menu')}${t}${droite}</div>`; return ''; });
+  if (pc() && !['wel', 'who'].includes(S.v)) b = b.replace(/^(<h1.*?<\/h1>)?/, t => { haut = `<div class="top">${ouvreur()}${retourrg()}${t}${S.v === 'par' ? droite : ''}</div>`; return ''; });
+  if (!pc() && !['wel', 'who', 'pers'].includes(S.v)) b = b.replace(/^(<h1>.*?<\/h1>)?/, t => { haut = `<div class="top libre">${retourrg() || (S.v === 'par' ? rond('go:home', 'x', 'Fermer') : rond('menu', 'menu', 'Menu'))}${t}${droite}</div>`; return ''; });
   return `<main tabindex="-1">${haut}<div class="sc">${b}</div>${f ? `<div class="ft">${f}</div>` : ''}</main>`;
 };
 const btn = (a, t, c = '') => `<button class="btn ${c}" data-a="${a}">${t}</button>`;
@@ -102,6 +106,7 @@ const ligne = (a, t, s = '', d = fl) => `<button class="item" data-a="${a}"><spa
 const tog = (a, on, t, s = '') => `<button class="item" role="switch" aria-checked="${!!on}" data-a="${a}"><span><b>${esc(t)}</b>${s ? `<span class="soft">${esc(s)}</span>` : ''}</span><span class="sw"></span></button>`;
 const seg = (a, l, v, n) => `<div class="seg" role="group" aria-label="${n}">${l.map(x => `<button data-a="${a}:${x[0]}" aria-pressed="${v === x[0]}">${x[1]}</button>`).join('')}</div>`;
 const Reco = window.SpeechRecognition || window.webkitSpeechRecognition;
+const enregistre = !!(navigator.mediaDevices && window.MediaRecorder), micro = !!Reco || enregistre;
 
 const dispo = () => kid() ? [] : cx.relies();
 const say = a => {
@@ -109,10 +114,10 @@ const say = a => {
   const plus = cmp ? '' : `<button class="sq alt" data-a="${ch && !mobile && kid() ? 'joindre' : 'plusmenu'}" aria-label="Ajouter" title="Ajouter">${ic('plus')}</button>`;
   const glb = ch && !cmp && !kid() && !['ach', 'code'].includes(a) ? `<button class="sq alt" data-a="web" aria-pressed="${surWeb}" aria-label="Chercher sur Internet" title="Chercher sur Internet">${ic('globe')}</button>` : '';
   const ia = ch && !cmp ? `<button class="ia" data-a="go:mod" aria-label="Changer de modèle${x ? ', actuel : ' + esc(x.n) : ''}">${x ? pic(x) + esc(x.n) : 'Installer une IA'}</button>` : '';
-  const fin = busy ? `<button class="sq" data-a="stop" aria-label="Arrêter">${ic('stop')}</button>` : `${Reco && !cmp ? `<button class="sq alt vide" data-a="mic:${a}" aria-label="Parler" title="Parler">${ic('mic')}</button>` : ''}<button class="sq env" data-a="send" aria-label="Envoyer">${ic('send')}</button>`;
+  const fin = busy ? `<button class="sq" data-a="stop" aria-label="Arrêter">${ic('stop')}</button>` : `${micro && !cmp ? `<button class="sq alt vide" data-a="mic:${a}" aria-label="Parler" title="Parler">${ic('mic')}</button>` : ''}<button class="sq env" data-a="send" aria-label="Envoyer">${ic('send')}</button>`;
   const champ = `<textarea id="say" rows="1" aria-label="Message" placeholder="${a === 'code' ? 'Votre idée' : 'Poser une question'}">${esc(brouillon)}</textarea>`;
   const sv = !cmp && appli && cx.service(appli);
-  return `${surWeb && !ch && !cmp && !kid() ? `<div class="pj"><div class="piece"><b>Internet</b><button data-a="web" aria-label="Ne pas chercher sur Internet">${ic('x')}</button></div></div>` : ''}${sv ? `<div class="pj"><div class="piece">${marque(sv)}<b>${esc(sv.n)}</b><button data-a="sansapp" aria-label="Ne pas utiliser ${esc(sv.n)}">${ic('x')}</button></div></div>` : ''}${piece ? `<div class="pj"><div class="piece"><b>${esc(piece.nom)}</b><button data-a="oter" aria-label="Retirer ${esc(piece.nom)}">${ic('x')}</button></div></div>` : ''}<div class="say${brouillon.trim() || piece || !Reco || cmp ? ' ecrit' : ''}">${ch ? champ + '<div class="bas">' + plus + glb + '<span></span>' + ia + fin + '</div>' : plus + champ + fin}</div>`;
+  return `${surWeb && !ch && !cmp && !kid() ? `<div class="pj"><div class="piece"><b>Internet</b><button data-a="web" aria-label="Ne pas chercher sur Internet">${ic('x')}</button></div></div>` : ''}${sv ? `<div class="pj"><div class="piece">${marque(sv)}<b>${esc(sv.n)}</b><button data-a="sansapp" aria-label="Ne pas utiliser ${esc(sv.n)}">${ic('x')}</button></div></div>` : ''}${piece ? `<div class="pj"><div class="piece"><b>${esc(piece.nom)}</b><button data-a="oter" aria-label="Retirer ${esc(piece.nom)}">${ic('x')}</button></div></div>` : ''}<div class="say${brouillon.trim() || piece || !micro || cmp ? ' ecrit' : ''}">${ch ? champ + '<div class="bas">' + plus + glb + '<span></span>' + ia + fin + '</div>' : plus + champ + fin}</div>`;
 };
 const depuis = t => { if (!t) return ''; const m = (Date.now() - t) / 6e4; return m < 1 ? 'À l’instant' : m < 60 ? Math.floor(m) + ' min' : m < 1440 ? Math.floor(m / 60) + ' h' : Math.floor(m / 1440) + ' j'; };
 const icone = a => coul(a === 'ask' ? 'chat' : a);
@@ -120,11 +125,11 @@ const fils = () => {
   const l = S.chats.filter(c => c.who === S.cur && c.ms.length && (c.t + A[c.a][0]).toLowerCase().includes(q.toLowerCase())).reverse();
   return l.map(c => `<button data-a="open:${c.id}" ${S.v === 'chat' && c.id === S.conv ? 'aria-current="page"' : ''}><span>${icone(c.a)}${A[c.a][0]}<i>${busy === c.id ? 'En cours' : depuis(c.ts)}</i></span><b>${esc(c.t)}</b></button>`).join('') || `<p class="soft">${q ? 'Aucun résultat.' : 'Aucune discussion.'}</p>`;
 };
-const actif = v => v === S.v || v === 'plus' && ['mem', 'cmp'].includes(S.v) ? 'aria-current="page"' : '';
+const actif = v => v === S.v || v === 'plus' && ['mem', 'cmp'].includes(S.v) || v === 'par' && S.v === 'rg' ? 'aria-current="page"' : '';
 const profil = () => S.people.length > 1 ? [['who', 'swap', me().n]] : [];
 const onglets = () => [['home', 'home', 'Accueil'], ['mod', 'cube', 'Modèles'], ...kid() ? [] : [['cx', 'lien', 'Applications']], ['plus', 'tuiles', 'Plus']];
 const liens = l => l.map(x => `<button data-a="go:${x[0]}" ${actif(x[0])}>${ic(x[1])}<span>${esc(x[2])}</span></button>`).join('');
-const cote = () => `<nav class="side" aria-label="Menu"><div class="tete">${logo}<button data-a="replier" aria-label="Masquer le menu" title="Masquer le menu">${ic('pan')}</button></div><div class="find">${ic('loupe')}<input id="q" type="search" placeholder="Rechercher" aria-label="Rechercher une discussion" value="${esc(q)}"><button data-a="go:home" aria-label="Nouvelle discussion" title="Nouvelle discussion">${ic('pen')}</button></div><div class="pied">${liens(onglets().slice(1))}</div><div class="thr">${fils()}</div><div class="pied bas0">${liens([...profil(), ['par', 'gear', 'Réglages']])}</div></nav>`;
+const cote = () => `<nav class="side" aria-label="Menu"><div class="tete">${logo}<button data-a="replier" aria-label="Masquer le menu" title="Masquer le menu">${ic('pan')}</button></div><div class="find">${ic('loupe')}<input id="q" type="search" placeholder="Rechercher" aria-label="Rechercher une discussion" value="${esc(q)}"><button data-a="go:home" aria-label="Nouvelle discussion" title="Nouvelle discussion">${ic('pen')}</button></div><div class="pied">${liens(onglets().slice(1))}</div><div class="thr">${fils()}</div><div class="pied bas0">${liens([...profil(), ['par', 'gear', 'Paramètres']])}</div></nav>`;
 const ouvreur = () => S.replie ? `<button class="sq0" data-a="replier" aria-label="Afficher le menu" title="Afficher le menu">${ic('pan')}</button>` : '';
 const barre = () => `<nav aria-label="Menu">${liens(onglets())}</nav>`;
 const aPan = () => pc() && S.v === 'chat' && conv()?.ms.length > 0 && (panneau ?? large());
@@ -174,9 +179,9 @@ const V = {
       ...mod() || kid() ? [] : [['go:mod', 'mod', 'Installer une IA', inst ? 'Installation en cours' : 'Une seule fois, puis sans Internet']],
       ...kid() || !mod() || cx.relies().length ? [] : [['go:cx', 'cx', 'Mes applications', 'Relier mails, agenda, Notion']],
       ...d ? [['open:' + d.id, 'chat', d.t, 'Reprendre la discussion']] : [],
-      ...(kid() ? ['les', 'write', 'tr'] : ['doc', 'ach', 'write', 'arn']).map(a => ['new:' + a, a, A[a][0], A[a][3]]),
-    ].slice(0, pc() ? 3 : 5);
-    return page(`<div class="acc">${bob('grand salut')}<h1>${d ? 'Ravi de vous revoir' : 'Bonjour'}${nom}</h1><p>${kid() ? 'Que veux-tu faire ?' : 'Que voulez-vous faire ?'}</p><div class="idees">${l.map(x => `<button data-a="${x[0]}">${coul(x[1])}<span><b>${esc(x[2])}</b><em>${esc(x[3])}</em></span></button>`).join('')}</div></div>`, say('ask'), Reco ? rond('parler', 'onde', 'Discuter à voix haute', 'fin') : rond('go:par', 'gear', 'Réglages', 'fin'));
+      ...widgets().map(a => ['new:' + a, a, A[a][0], A[a][3]]),
+    ].slice(0, me().wid ? 12 : pc() ? 3 : 5);
+    return page(`<div class="acc">${bob('grand salut')}<h1>${d ? 'Ravi de vous revoir' : 'Bonjour'}${nom}</h1><p>${kid() ? 'Que veux-tu faire ?' : 'Que voulez-vous faire ?'}</p><div class="idees">${l.map(x => `<button data-a="${x[0]}">${coul(x[1])}<span><b>${esc(x[2])}</b><em>${esc(x[3])}</em></span></button>`).join('')}</div></div>`, say('ask'), micro ? rond('parler', 'onde', 'Discuter à voix haute', 'fin') : rond('go:par', 'gear', 'Paramètres', 'fin'));
   },
   cx() {
     const l = cx.liste(), g = (t, z) => z.length ? `<h2>${t}</h2>${services(z)}` : '', libres = l.filter(x => !cx.relie(x.id));
@@ -184,7 +189,7 @@ const V = {
   },
   plus() {
     const t = (a, i, n) => `<button data-a="${a}"><b>${n}</b>${coul(i)}</button>`;
-    return page(`<h1>Plus</h1><div class="acts">${[...kid() ? ['les', 'write', 'tr', 'rec'] : ['write', 'doc', 'ach', 'tr', 'arn', 'rec', 'les', 'code']].map(a => t('new:' + a, a, A[a][0])).join('')}${kid() ? '' : t('go:cmp', 'cmp', 'Comparer deux IA')}${t('go:mem', 'mem', 'Mémoire')}</div>`, '', rond('go:par', 'gear', 'Réglages', 'fin'));
+    return page(`<h1>Plus</h1><div class="acts">${outils().map(a => t('new:' + a, a, A[a][0])).join('')}${kid() ? '' : t('go:cmp', 'cmp', 'Comparer deux IA')}${t('go:mem', 'mem', 'Mémoire')}</div>`, '', rond('go:par', 'gear', 'Paramètres', 'fin'));
   },
   mem() {
     const l = S.mem.filter(x => x.who === S.cur), g = (z, t) => z.length ? `<h2>${esc(t)}</h2>${z.map(x => ligne('mem:' + x.id, x.t)).join('')}` : '';
@@ -202,11 +207,10 @@ const V = {
     const col = (x, k) => { const r = cmp?.[k]; return `<section><button class="mo" data-a="pick:${k}" aria-label="Changer le modèle ${esc(x.n)}">${pic(x)}${esc(x.n)}${ic('swap')}</button>${r ? `<div class="ai" id="c-${k}">${md(r.t) || `<p class="soft">${r.fini ? 'Pas de réponse.' : 'En attente…'}</p>`}</div>${r.fini && !busy ? btn('garde:' + k, 'Continuer avec ce modèle', 'alt') : ''}` : ''}</section>`; };
     return page(`<h1>Comparer</h1>${cmp ? `<p class="cq">${esc(cmp.t)}</p>` : ''}<div class="vs">${col(a, 'ca')}${col(b, 'cb')}</div>${cmp ? '' : `<h2>Exemples</h2><div class="ex">${A.ask[5].map((e, j) => `<button data-a="cex:${j}">${e}</button>`).join('')}</div>`}`, say('cmp'));
   },
-  par: () => page(`<h1>Réglages</h1><h2>Thème</h2>${seg('theme', [['', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']], S.theme, 'Thème')}${tog('big', S.big, 'Texte plus grand')}<h2>Intelligence artificielle</h2>${tog('gpu', S.gpu, 'Accélérer avec la carte graphique', 'À couper si les réponses sont illisibles')}${kid() ? '' : tog('webauto', !!S.web, 'Chercher sur Internet', 'Quand une question en a besoin')}${ligne('srv', 'Serveur d’IA', S.srv ? S.srv.l.length + ' modèles disponibles' : 'Ollama ou un hébergeur')}${cpt.pret() && !kid() ? ligne('abo', 'Mon abonnement', cpt.etatCompte()?.actif ? cpt.etatCompte().part + ' % utilisés ce mois-ci' : 'Pour les grands modèles') : ''}<h2>Profils</h2>${S.people.map(p => ligne('pers:' + p.id, p.n, { parent: 'Principal', adulte: 'Adulte', enfant: 'Enfant' }[p.r])).join('')}${ligne('add:adulte', 'Ajouter un adulte', '', `<span class="end">${ic('plus')}</span>`)}${ligne('add:enfant', 'Ajouter un enfant', '', `<span class="end">${ic('plus')}</span>`)}<h2>Application</h2>${invite ? ligne('ajouter', 'Installer Thanks Bob sur cet appareil') : ''}${ligne('reset', 'Effacer mes données')}`),
   pers() {
     const p = S.people.find(p => p.id === S.ed);
     if (!p) return V.who();
-    return page(`<h1>Profil</h1><label><b>Prénom</b><input type="text" id="pname" data-n="${p.id}" value="${esc(p.n)}" maxlength="20"></label>${p.r === 'enfant' ? `<h2>Modèles permis</h2>${prets().map(x => tog(`allow:${p.id}:${x.id}`, p.allow.includes(x.id), x.n)).join('') || '<p>Aucune IA installée.</p>'}` : ''}`, btn('go:par', 'Terminé') + (p.r === 'parent' ? '' : btn('rm:' + p.id, 'Supprimer le profil', 'bad')));
+    return page(`<h1>Profil</h1><label><b>Prénom</b><input type="text" id="pname" data-n="${p.id}" value="${esc(p.n)}" maxlength="20"></label>${p.r === 'enfant' ? `<h2>Modèles permis</h2>${prets().map(x => tog(`allow:${p.id}:${x.id}`, p.allow.includes(x.id), x.n)).join('') || '<p>Aucune IA installée.</p>'}` : ''}`, btn('rg:compte', 'Terminé') + (p.r === 'parent' ? '' : btn('rm:' + p.id, 'Supprimer le profil', 'bad')));
   },
   chat() {
     const c = conv();
@@ -227,8 +231,8 @@ const espace = () => {            // garde la question en haut pendant que la r�
 };
 const draw = garde => {
   const r = document.documentElement;
-  r.classList.toggle('big', S.big); r.style.colorScheme = S.theme;
-  const seul = ['wel', 'who'].includes(S.v), n = !seul && !['chat', 'pers'].includes(S.v), sd = pc() && !seul, haut = garde && $('.sc')?.scrollTop, foc = garde && document.activeElement?.id === 'say';
+  r.classList.toggle('big', S.big); r.classList.toggle('calme', !!S.calme); r.style.colorScheme = S.theme;
+  const seul = ['wel', 'who'].includes(S.v), n = !seul && !['chat', 'pers', 'par', 'rg'].includes(S.v), sd = pc() && !seul, haut = garde && $('.sc')?.scrollTop, foc = garde && document.activeElement?.id === 'say';
   $('#app').className = sd ? 'pc' + (aPan() ? ' p' : '') + (S.replie ? ' r' : '') : n ? 'nav' : '';
   $('#app').innerHTML = (sd ? S.replie ? '' : cote() : n ? barre() : '') + V[S.v]() + (aPan() ? pan() : '');
   for (const f of document.querySelectorAll('.vue[data-v]')) f.srcdoc = conv().vs[f.dataset.v].h;
@@ -267,8 +271,9 @@ const code = (f, nouveau = false) => { pin = ''; suite = f; creation = nouveau; 
 const consigne = c => {
   const k = kid(), m = S.memOn ? S.mem.filter(x => x.who === S.cur && (!x.p || x.p === c.id)) : [];
   return [
-    `Tu es Bob, un assistant chaleureux et clair. Réponds en français, sauf si on te demande une autre langue. ${k ? '' : 'Vouvoie la personne. '}Utilise des mots simples et des phrases courtes. Va droit au but. Si tu n’es pas sûr, dis-le. Nous sommes le ${new Date().toLocaleDateString('fr-FR', { dateStyle: 'long' })}.`,
+    `Tu es Bob, un assistant chaleureux et clair. Réponds en français, sauf si on te demande une autre langue. ${k ? '' : me().tu ? 'Tutoie la personne. ' : 'Vouvoie la personne. '}Utilise des mots simples et des phrases courtes. Va droit au but. Si tu n’es pas sûr, dis-le. Nous sommes le ${new Date().toLocaleDateString('fr-FR', { dateStyle: 'long' })}.`,
     A[c.a][4],
+    preferences(me(), c.a === 'code'),
     k ? 'Tu parles à un enfant d’environ 11 ans : tutoie-le et reste bienveillant. Refuse tout sujet violent, sexuel, dangereux ou haineux en expliquant simplement pourquoi, et conseille d’en parler à un adulte de confiance.' : '',
     m.length ? 'À savoir sur la personne ou le projet, à utiliser seulement si c’est utile :\n' + m.map(x => '- ' + x.t).join('\n') : '',
   ].filter(Boolean).join('\n\n');
@@ -294,10 +299,10 @@ const messages = (c, reserve = 0) => {
   return { max, liste: [{ role: 'system', content: s }, ...h] };
 };
 const erreur = e => e.name === 'WllamaAbortError' || e.name === 'AbortError' ? '' :
-  e.message === 'compte' ? 'Reconnectez-vous dans Réglages, Mon abonnement.' :
+  e.message === 'compte' ? 'Reconnectez-vous dans Paramètres, Facturation.' :
   /HTTP 402/.test(e.message) ? 'Votre abonnement est entièrement utilisé pour ce mois. Les IA installées restent gratuites.' :
-  /HTTP 403/.test(e.message) && mod()?.nuage ? 'Votre abonnement est arrêté. Voyez Réglages, Mon abonnement.' :
-  /HTTP 401|HTTP 403/.test(e.message) ? 'Le serveur a refusé la clé. Vérifiez-la dans Réglages.' :
+  /HTTP 403/.test(e.message) && mod()?.nuage ? 'Votre abonnement est arrêté. Voyez Paramètres, Facturation.' :
+  /HTTP 401|HTTP 403/.test(e.message) ? 'Le serveur a refusé la clé. Vérifiez-la dans Paramètres, Capacités.' :
   /HTTP|fetch/i.test(e.message) ? 'Le serveur ne répond pas. Vérifiez votre connexion, ou choisissez une IA installée.' :
   /memory|alloc|oom|lost|buffer/i.test(e.message) ? 'Cette IA est trop grande pour cet appareil. Choisissez-en une plus légère dans Modèles.' :
   'L’IA s’est arrêtée. Réessayez, ou choisissez une IA plus légère.';
@@ -383,10 +388,13 @@ const reponse = async (c, extra = '') => {
     if (h) { (c.vs ||= []).push({ t: d.t.slice(0, 60), h }); c.vc = g.v = c.vs.length - 1; g.t = nu(g.t.replace(/```[\s\S]*?(```|$)/, '')).trim().slice(0, 400) || 'C’est prêt.'; }
   }
   busy = 0; stop = null;
+  if (!g.e) compter(me(), x.n);
+  if (S.nrep) avertir('Votre réponse est prête');
+  if (S.lire && !c.oral && !g.e && c.a !== 'code' && S.v === 'chat' && S.conv === c.id) setTimeout(() => X.hear(c.ms.length - 1), 200);
   if (c.oral && !g.e && S.v === 'chat' && S.conv === c.id) setTimeout(() => X.hear(c.ms.length - 1, true), 200);
   if (S.v === 'chat' && S.conv === c.id) { const e = $('#log'), h = e.scrollTop; draw(1); $('#log').scrollTop = h; } else if (S.v === 'chat' || pc()) draw(1); else save();
 };
-const besoin = () => { if (mod()) return false; dlg(kid() ? `<h1 id="dt">Aucune IA disponible</h1><p>Demande à un adulte d’en autoriser une pour toi.</p>${fermerBtn('Fermer')}` : `<h1 id="dt">Installer une IA</h1><p>${mod_(recId()).n} est conseillée pour cet appareil : ${go1(mod_(recId()).mo)}.</p>${inst ? `<p>Installation en cours : ${pourcent()}</p>` : btn('dl:' + recId(), 'Installer')}${fermerBtn()}`); return true; };
+const besoin = () => { if (tempsFini(me())) { X.fini(); return true; } if (mod()) return false; dlg(kid() ? `<h1 id="dt">Aucune IA disponible</h1><p>Demande à un adulte d’en autoriser une pour toi.</p>${fermerBtn('Fermer')}` : `<h1 id="dt">Installer une IA</h1><p>${mod_(recId()).n} est conseillée pour cet appareil : ${go1(mod_(recId()).mo)}.</p>${inst ? `<p>Installation en cours : ${pourcent()}</p>` : btn('dl:' + recId(), 'Installer')}${fermerBtn()}`); return true; };
 let sansCx = false, sansWeb = false;
 const post = (t, extra) => {
   const c = conv(), p = piece;
@@ -438,6 +446,7 @@ const installer = async (x, url, mo, fini) => {
       const b = $('#pb'), r = $('#r-' + CSS.escape(x.id)); if (b) { b.style.width = inst.n + '%'; $('#pd').textContent = inst.txt; } if (r) r.textContent = pourcent();
     }, a.signal);
     inst = null; fini(); draw(1);
+    if (S.nins) avertir(x.n + ' est installée');
   } catch (e) {
     inst = null; draw(1);
     if (!a.signal.aborted) { console.error(e); toast(navigator.onLine ? 'L’installation s’est arrêtée. Relancez-la : elle reprendra où elle en était.' : 'Pas de connexion Internet. Relancez l’installation plus tard.'); }
@@ -492,12 +501,12 @@ const X = {
   send() { const t = brouillon.trim(); if (busy || !t && !piece) return; if (S.v === 'cmp') return X.comparer(t); if (besoin()) return; if (S.v !== 'chat') start(piece ? 'doc' : 'ask'); post(t); },
   stop() { stop?.abort(); }, refaire() { const c = conv(); if (busy || besoin()) return; c.ms.pop(); reponse(c); },
   var(k) { if (busy) return; hush(); post(k === '0' ? 'Explique plus simplement' : 'Plus court', k === '0' ? 'Redis ta dernière réponse avec des mots très simples.' : 'Redis ta dernière réponse en une ou deux phrases seulement.'); },
-  hear(i, oral) { try { if (speechSynthesis.speaking) { conv().oral = false; return hush(); } const u = new SpeechSynthesisUtterance(nu(conv().ms[i].t)); u.lang = 'fr-FR'; u.rate = .95; const c = conv(); if (oral === true) u.onend = () => { if (c.oral && !busy && !D.open && S.v === 'chat' && S.conv === c.id) X.mic(c.a, true); }; u.onerror = e => { if (!/cancel|interrupt/.test(e.error)) toast('La lecture à voix haute n’est pas disponible ici.'); }; speechSynthesis.speak(u); } catch { toast('La lecture à voix haute n’est pas disponible ici.'); } },
+  hear(i, oral) { try { if (speechSynthesis.speaking) { conv().oral = false; return hush(); } const u = phrase(nu(conv().ms[i].t), S); const c = conv(); if (oral === true) u.onend = () => { if (c.oral && !busy && !D.open && S.v === 'chat' && S.conv === c.id) X.mic(c.a, true); }; u.onerror = e => { if (!/cancel|interrupt/.test(e.error)) toast('La lecture à voix haute n’est pas disponible ici.'); }; speechSynthesis.speak(u); } catch { toast('La lecture à voix haute n’est pas disponible ici.'); } },
   copy(i) { navigator.clipboard.writeText(nu(conv().ms[i].t)).then(() => toast('Texte copié'), () => toast('La copie n’est pas disponible ici.')); },
   replier() { S.replie = !S.replie; draw(1); },
   menu() {
     q = '';
-    dlg(`<h1 id="dt" class="sr">Menu</h1><div class="def"><div class="gros">${liens([...onglets(), ...profil()])}</div><h2>Discussions</h2><input class="rech" id="q" type="search" placeholder="Rechercher" aria-label="Rechercher une discussion" hidden><div class="thr">${fils()}</div></div><div class="base"><button class="nouv" data-a="go:home">${ic('pen')}Nouveau</button><div class="duo2"><button data-a="chercher" aria-label="Rechercher une discussion">${ic('loupe')}</button><button data-a="go:par" aria-label="Réglages">${ic('gear')}</button></div></div>`, 'tiroir');
+    dlg(`<h1 id="dt" class="sr">Menu</h1><div class="def"><div class="gros">${liens([...onglets(), ...profil()])}</div><h2>Discussions</h2><input class="rech" id="q" type="search" placeholder="Rechercher" aria-label="Rechercher une discussion" hidden><div class="thr">${fils()}</div></div><div class="base"><button class="nouv" data-a="go:home">${ic('pen')}Nouveau</button><div class="duo2"><button data-a="chercher" aria-label="Rechercher une discussion">${ic('loupe')}</button><button data-a="go:par" aria-label="Paramètres">${ic('gear')}</button></div></div>`, 'tiroir');
   },
   chercher() { const i = D.querySelector('#q'); i.hidden = !i.hidden; if (!i.hidden) i.focus(); },
   plusmenu() { dlg(`<h1 id="dt">Ajouter</h1>${mobile ? btn('photo', 'Prendre une photo') : ''}${btn('joindre', 'Choisir un fichier', mobile ? 'alt' : '')}${kid() || pc() || surWeb || ['ach', 'code'].includes(S.v === 'chat' && conv()?.a) ? '' : btn('web', 'Chercher sur Internet', 'alt')}${dispo().map(x => btn('avec:' + x.id, 'Utiliser ' + esc(x.n), 'alt')).join('')}${kid() ? '' : btn('go:cx', 'Relier une application', 'alt')}${fermerBtn()}`); },
@@ -531,7 +540,6 @@ const X = {
   async effok() { $('#dlg .btn').textContent = 'Suppression…'; try { await cpt.supprimer(); shut(); draw(1); toast('Compte supprimé'); } catch (e) { console.error(e); shut(); toast('Le compte n’a pas pu être supprimé. Réessayez.'); } },
   // Applications
   accorder() { const f = accord; accord = null; shut(); f?.(true); },
-  webauto() { S.web = !S.web; draw(1); },
   web() { surWeb = !surWeb; if (D.open) shut(); draw(1); $('#say')?.focus(); },
   webok() { shut(); S.web = true; post(brouillon); }, websans() { shut(); sansWeb = true; post(brouillon); },
   quandmeme() { shut(); sansCx = true; post(brouillon); },
@@ -584,6 +592,7 @@ const X = {
   },
   mic(a, oral = false) {
     if (busy) return;
+    if (S.dic || !Reco) return X.micici(a, oral);
     const r = ecoute = new Reco(); let t = '';
     r.oral = oral; r.lang = 'fr-FR'; r.interimResults = true; r.continuous = true;
     dlg(`${bob('grand listen')}<h1 id="dt">Je vous écoute</h1><p id="ouï" aria-live="polite">Parlez, puis touchez Terminé.</p><p class="soft">La voix est transcrite par votre navigateur, qui peut l’envoyer à son éditeur.</p>${btn('dit:' + a, 'Terminé')}${btn('muet', 'Annuler', 'alt')}`);
@@ -592,7 +601,27 @@ const X = {
     try { r.start(); } catch { shut(); }
   },
   muet() { if (conv()) conv().oral = false; ecoute?.abort(); ecoute = null; shut(); },
-  dit(a) { const r = ecoute; r?.stop(); shut(); setTimeout(() => { const t = r?.dit?.trim(); ecoute = null; if (!t) return toast('Je n’ai rien entendu.'); if (besoin()) return; if (S.v !== 'chat') start(a); conv().oral = !!r.oral; post(t); }, 500); },
+  // Dictée privée : la voix est enregistrée puis transcrite sur l'appareil.
+  async micici(a, oral) {
+    let flux; try { flux = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { return toast('Autorisez le micro pour dicter.'); }
+    const m = new MediaRecorder(flux), l = [], couper = () => flux.getTracks().forEach(t => t.stop());
+    m.ondataavailable = e => l.push(e.data);
+    const fin = new Promise(ok => { m.onstop = () => { couper(); ok(new Blob(l, { type: m.mimeType })); }; });
+    ecoute = { oral, ici: () => { if (m.state !== 'inactive') m.stop(); return fin; }, stop() {}, abort() { if (m.state !== 'inactive') m.stop(); } };
+    dlg(`${bob('grand listen')}<h1 id="dt">Je vous écoute</h1><p>Parlez, puis touchez Terminé.</p>${btn('dit:' + a, 'Terminé')}${btn('muet', 'Annuler', 'alt')}`);
+    m.start();
+  },
+  async ditici(r, a) {
+    ecoute = null; const b = await r.ici(); shut();
+    if (besoin()) return;
+    try {
+      const d = await lire(new File([b], /mp4/.test(b.type) ? 'voix.m4a' : 'voix.webm', { type: b.type.split(';')[0] }), 320, transcrire);
+      $('#toast').hidden = true;
+      if (!d.texte?.trim()) throw new Error('muet');
+      if (S.v !== 'chat') start(a); conv().oral = !!r.oral; post(d.texte.trim());
+    } catch (e) { console.error(e); if (e.message === 'annule') $('#toast').hidden = true; else toast(e.message === 'muet' ? 'Je n’ai rien entendu.' : 'La dictée n’a pas marché. Réessayez.'); }
+  },
+  dit(a) { if (ecoute?.ici) return X.ditici(ecoute, a); const r = ecoute; r?.stop(); shut(); setTimeout(() => { const t = r?.dit?.trim(); ecoute = null; if (!t) return toast('Je n’ai rien entendu.'); if (besoin()) return; if (S.v !== 'chat') start(a); conv().oral = !!r.oral; post(t); }, 500); },
   // Modèles
   use(id) {
     const x = mod_(id), h = have.has(id), u = mod()?.id === id;
@@ -641,18 +670,22 @@ const X = {
   },
   add(r) { const f = () => { const id = Math.max(...S.people.map(p => p.id)) + 1; S.people.push({ id, n: r === 'enfant' ? 'Enfant' : 'Adulte', r, ...r === 'enfant' ? { allow: prets().filter(x => !x.serveur).map(x => x.id) } : {} }); X.pers(id); $('#pname').select(); }; r === 'enfant' && !S.code ? code(f, true) : f(); },
   allow(p, id) { const u = S.people.find(q => q.id == p); u.allow = u.allow.includes(id) ? u.allow.filter(y => y !== id) : [...u.allow, id]; draw(1); },
-  rm(i) { const o = S.people; S.people = o.filter(p => p.id != i); if (S.cur == i) { S.cur = 1; cx.profil(1); cpt.profil(1); } cx.oublierProfil(i); cpt.oublierProfil(i); go('par'); toast('Profil supprimé', () => { S.people = o; draw(1); }); },
+  rm(i) { const o = S.people; S.people = o.filter(p => p.id != i); if (S.cur == i) { S.cur = 1; cx.profil(1); cpt.profil(1); } cx.oublierProfil(i); cpt.oublierProfil(i); X.rg('compte'); toast('Profil supprimé', () => { S.people = o; draw(1); }); },
   reset() { dlg(`<h1 id="dt">Effacer mes données ?</h1><p>Les discussions, les souvenirs, les profils et les accès aux applications seront perdus. Les IA installées restent.</p>${btn('resetok', 'Tout effacer')}${fermerBtn()}`); },
   resetok() { stop?.abort(); shut(); cx.toutOublier(); cx.profil(1); cpt.toutOublier(); cpt.profil(1); S = neuf(); if (have.size) S.v = 'home'; draw(); },
   async ajouter() { invite?.prompt(); invite = null; draw(1); },
 };
 
+const R = reglages({ S: () => S, moi: () => me(), kid, page, btn, ligne, tog, seg, ic, esc, dlg, shut, fermerBtn, draw, toast, rond, bob, go1, code, cpt, A, Reco, enregistre, widgets, outils, garder: () => save(), aller: v => { shut(); go(v); }, occupe: () => busy, invite: () => invite, installes: () => tous().filter(x => have.has(x.id)) });
+Object.assign(V, R.V); Object.assign(X, R.X);
+
 document.addEventListener('click', e => { touche = true; const b = e.target.closest('[data-a]'); if (!b) return; const [a, ...r] = b.dataset.a.split(':'); X[a](...r); });
 document.addEventListener('input', e => {
   const t = e.target;
-  if (t.id === 'say') { brouillon = t.value; t.parentNode.classList.toggle('ecrit', !!brouillon.trim() || !!piece || !Reco || S.v === 'cmp'); t.style.height = ''; t.style.height = Math.min(t.scrollHeight, 180) + 'px'; }
+  if (t.id === 'say') { brouillon = t.value; t.parentNode.classList.toggle('ecrit', !!brouillon.trim() || !!piece || !micro || S.v === 'cmp'); t.style.height = ''; t.style.height = Math.min(t.scrollHeight, 180) + 'px'; }
   if (t.id === 'mq') { ms = t.value; $('#ml').innerHTML = mlist(); }
   if (t.id === 'q') { q = t.value; (t.closest('dialog') || document).querySelector('.thr').innerHTML = fils(); }
+  if (t.dataset.p) { me()[t.dataset.p] = t.value.trim(); save(); }
   if (t.dataset.n) { S.people.find(p => p.id == t.dataset.n).n = t.value.trim() || 'Sans nom'; save(); }
 });
 document.addEventListener('keydown', e => {
@@ -673,7 +706,8 @@ addEventListener('resize', () => { if (sz() !== taille) { taille = sz(); draw(1)
 // ---------- Démarrage ----------
 try { localStorage.removeItem('blomi2'); const o = JSON.parse(localStorage.getItem(CLE)); if (o?.people) S = { ...neuf(), ...o }; if (!V[S.v]) S.v = 'home'; } catch {}
 for (const c of S.chats) if (c.ms.at(-1)?.t === '' && !c.ms.at(-1).me) c.ms.pop();
-if (['par', 'pers', 'cmp'].includes(S.v)) S.v = 'home';
+if (['par', 'rg', 'pers', 'cmp'].includes(S.v)) S.v = 'home';
+for (const p of S.people) menage(S, p);
 try { const a = await navigator.gpu?.requestAdapter(); puce = !!a && !(a.info?.isFallbackAdapter ?? a.isFallbackAdapter); } catch {}
 cx.profil(S.cur);
 cpt.profil(S.cur);

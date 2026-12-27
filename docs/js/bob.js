@@ -31,7 +31,8 @@ void main(){
  c.rgb=min(c.rgb,vec3(c.a));
  gl_FragColor=c;}`;
 
-const calme = matchMedia('(prefers-reduced-motion:reduce)');
+const mouvement = matchMedia('(prefers-reduced-motion:reduce)');
+const calme = { get matches() { return mouvement.matches || document.documentElement.classList.contains('calme'); } };
 const N = 480, toile = document.createElement('canvas');
 toile.width = toile.height = N;
 let gl, loc, pret = false, image;
