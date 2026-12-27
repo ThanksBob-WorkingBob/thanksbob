@@ -1,5 +1,5 @@
 // Compte et abonnement (Supabase). Une session par profil, jamais partagée entre les membres.
-import { SUPABASE as URL_, SUPABASE_CLE as CLE, PRIX, APPLE, ABONNEMENT, COMPTE_OBLIGATOIRE } from './config.js';
+import { SUPABASE as URL_, SUPABASE_CLE as CLE, PRIX, APPLE, BUREAU, SITE, ABONNEMENT, COMPTE_OBLIGATOIRE } from './config.js';
 export const oblige = COMPTE_OBLIGATOIRE;
 export { PRIX };
 const LIEU = 'thanksbob-compte';
@@ -56,7 +56,7 @@ const b64 = o => btoa(String.fromCharCode(...new Uint8Array(o))).replace(/\+/g, 
 /** Part sur la page de connexion de Google, Apple ou Microsoft. Le retour se finit dans revenir(). */
 export async function avec(id) {
   if (!NOMS[id]) throw new Error('fournisseur');
-  const verif = b64(crypto.getRandomValues(new Uint8Array(48))), ici = location.origin + location.pathname;
+  const verif = b64(crypto.getRandomValues(new Uint8Array(48))), ici = BUREAU ? SITE + '?state=apple.compte' : location.origin + location.pathname;
   localStorage.setItem(ALLER, JSON.stringify({ verif, p: qui, le: Date.now() }));
   const u = new URL(URL_ + '/auth/v1/authorize');
   for (const [k, v] of Object.entries({ provider: id, redirect_to: ici, code_challenge: b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verif))), code_challenge_method: 's256' })) u.searchParams.set(k, v);
@@ -65,11 +65,13 @@ export async function avec(id) {
 /** À l'ouverture : termine une connexion commencée par avec(). Renvoie { ok }, { erreur } ou null. */
 export async function revenir() {
   let g; try { g = JSON.parse(localStorage.getItem(ALLER)); } catch {}
-  const p = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1)), o = k => p.get(k) || h.get(k);
+  const p = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1)), brut = k => p.get(k) || h.get(k);
+  // Application de bureau : « apple.compte » marque un retour du compte. Seule une connexion commencée ici est acceptée.
+  const o = k => k === 'state' && BUREAU && brut(k) === 'apple.compte' ? null : brut(k);
   // Lien reçu par mail : Supabase renvoie ici avec la session, ou avec une erreur si le lien a expiré.
   // On ne l'accepte que si un code a été demandé depuis ce navigateur, pour cette adresse, il y a moins d'une heure :
   // sinon un lien préparé par quelqu'un d'autre connecterait la personne à un compte qui n'est pas le sien.
-  if (!o('state') && h.get('access_token') && h.get('refresh_token')) {
+  if (!brut('state') && h.get('access_token') && h.get('refresh_token')) {
     history.replaceState(null, '', location.pathname);
     let d; try { d = JSON.parse(localStorage.getItem(DEMANDE)); } catch {}
     if (!d || Date.now() - d.le > 36e5) return { erreur: 1, etranger: 1 };
@@ -93,7 +95,7 @@ export async function revenir() {
 }
 /** Envoie un code par mail. */
 export async function demander(email, creer) {
-  const r = await auth('otp?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { email, create_user: !!creer });
+  const r = await auth('otp?redirect_to=' + encodeURIComponent(BUREAU ? SITE : location.origin + location.pathname), { email, create_user: !!creer });
   localStorage.setItem(DEMANDE, JSON.stringify({ m: email.trim().toLowerCase(), p: qui, le: Date.now() }));
   return r;
 }
@@ -109,6 +111,26 @@ export async function jeton(force) {
   }).finally(() => delete enCours[p]);
 }
 const tables = async t => { const r = await fetch(URL_ + '/rest/v1/' + t, { headers: { apikey: CLE, Authorization: 'Bearer ' + await jeton() } }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
+
+// ---------- Copie chiffrée, pour synchroniser les appareils (voir synchro.js) ----------
+/** Identifiant du compte, lu dans la session. */
+export const compteId = async () => JSON.parse(atob((await jeton()).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub;
+const copie = async (q, methode, corps) => {
+  const r = await fetch(URL_ + '/rest/v1/synchro' + q, { method: methode, headers: { apikey: CLE, Authorization: 'Bearer ' + await jeton(), 'Content-Type': 'application/json', ...methode === 'PATCH' ? { Prefer: 'return=representation' } : {} }, body: corps && JSON.stringify(corps) });
+  if (!r.ok && r.status !== 409) throw new Error('HTTP ' + r.status);
+  return r;
+};
+export const distant = {
+  lire: async () => (await (await copie('?select=version,donnees', 'GET')).json())[0] || null,
+  version: async () => (await (await copie('?select=version', 'GET')).json())[0]?.version,
+  /** Rend faux si un autre appareil a écrit entre-temps. */
+  async ecrire(donnees, version) {
+    if (!version) return (await copie('', 'POST', { version: 1, donnees })).status !== 409;
+    return (await (await copie('?select=version&version=eq.' + version, 'PATCH', { version: version + 1, donnees })).json()).length > 0;
+  },
+};
+/** Vrai si le projet Supabase a la table de synchronisation. */
+export const synchroPrete = () => distant.version().then(() => true, e => { if (/HTTP 404/.test(e.message)) return false; throw e; });
 export async function actualiser() {
   if (!pret() || !session()) return etat = null;
   // Sans abonnement en vente, le compte existe seul : rien à lire dans la base.

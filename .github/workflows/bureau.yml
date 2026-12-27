@@ -1,0 +1,88 @@
+name: Application de bureau
+# Fabrique, installe et essaie l'application : Electron pour Windows et Linux (bureau/), Xcode pour Mac (apple/).
+# Sur main, une nouvelle version dans docs/js/config.js la publie dans les « Releases ».
+permissions:
+  contents: read
+on:
+  push:
+    branches: [main, 'claude/lucid-curie-wlj77y']
+    paths: ['bureau/**', 'apple/**', 'docs/js/config.js', '.github/workflows/bureau.yml']
+  workflow_dispatch:
+concurrency: { group: "bureau-${{ github.ref == 'refs/heads/main' && 'main' || github.sha }}" }
+jobs:
+  paquet:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, nom: Windows, ext: exe }
+          - { os: ubuntu-latest, nom: Linux, ext: deb }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults: { run: { shell: bash, working-directory: bureau } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci && node node_modules/electron/install.js
+      - run: npm run paquet
+      - name: Installer comme une personne
+        run: |
+          case "${{ matrix.nom }}" in
+            Windows) powershell -Command "Start-Process -Wait sortie/ThanksBob-Windows.exe -ArgumentList '/S'"
+              A=$(find "$LOCALAPPDATA/Programs" -name "Thanks Bob.exe" | head -1); A=$(cygpath -w "$A") ;;
+            Linux) sudo apt-get update -qq; sudo apt-get install -y -qq ./sortie/ThanksBob-Linux.deb xvfb > /dev/null; A="/opt/Thanks Bob/thanks-bob" ;;
+          esac
+          test -f "$A"; echo "THANKSBOB_APP=$A" >> "$GITHUB_ENV"
+          echo "::notice::${{ matrix.nom }} : $(du -m sortie/ThanksBob-* | awk '{print $1" Mo"}' | head -1)"
+      - name: Essayer le dossier
+        env: { THANKSBOB_APP: '' }
+        run: ${{ matrix.nom == 'Linux' && 'xvfb-run -a' || '' }} node essai.js
+      - name: Essayer l'application installée, avec une vraie IA
+        env: { IA: 1 }
+        run: ${{ matrix.nom == 'Linux' && 'xvfb-run -a' || '' }} node essai.js
+      - uses: actions/upload-artifact@v4
+        with: { name: 'ThanksBob-${{ matrix.nom }}', path: 'bureau/sortie/ThanksBob-${{ matrix.nom }}.${{ matrix.ext }}', if-no-files-found: error }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'photos-${{ matrix.nom }}', path: bureau/sortie/photos }
+  mac:
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults: { run: { working-directory: apple } }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compiler avec Xcode
+        run: |
+          V=$(node ../bureau/version.js)
+          xcodebuild -project ThanksBob.xcodeproj -scheme ThanksBob -configuration Release -destination 'generic/platform=macOS' -derivedDataPath build MARKETING_VERSION=$V CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= build > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head -20 | sed 's/^/::error::/'; tail -40 build.log; exit 1; }
+          grep -E "warning:.*\.swift|\.swift.*warning:" build.log | sort -u | head -8 | sed 's/^/::warning::/' || true
+      - name: Fabriquer le .dmg et installer comme une personne
+        run: |
+          mkdir -p sortie/image && cp -R "build/Build/Products/Release/ThanksBob.app" "sortie/image/Thanks Bob.app" && ln -s /Applications sortie/image/Applications
+          hdiutil create -volname "Thanks Bob" -srcfolder sortie/image -format UDZO -ov sortie/ThanksBob-Mac.dmg > /dev/null
+          hdiutil attach sortie/ThanksBob-Mac.dmg -nobrowse -mountpoint /tmp/bob; cp -R "/tmp/bob/Thanks Bob.app" /Applications/; hdiutil detach /tmp/bob
+          codesign --verify --deep --strict "/Applications/Thanks Bob.app"
+          echo "::notice::Mac : $(du -m sortie/ThanksBob-Mac.dmg | cut -f1) Mo, $(lipo -archs "/Applications/Thanks Bob.app/Contents/MacOS/ThanksBob"), signature locale valide"
+      - name: Essayer, avec une vraie IA
+        run: ./essai.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: ThanksBob-Mac, path: apple/sortie/ThanksBob-Mac.dmg, if-no-files-found: error }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: photos-Mac, path: apple/sortie/photos }
+  publier:
+    needs: [paquet, mac]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    env: { GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'ThanksBob-*', merge-multiple: true, path: paquets }
+      - run: |
+          V=v$(node bureau/version.js)
+          if gh release view "$V" > /dev/null 2>&1; then echo "$V est déjà publiée."; exit 0; fi
+          cd paquets && sha256sum ThanksBob-* > SHA256.txt
+          gh release create "$V" ThanksBob-* SHA256.txt --target "$GITHUB_SHA" --title "Thanks Bob ${V#v}" --notes "Application pour Windows, Mac et Linux (Debian, Ubuntu). Comment l’ouvrir la première fois : https://mcofirty.github.io/thanksbob/site/#bureau"

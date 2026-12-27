@@ -1,5 +1,6 @@
 // Pages de réglages. Les choses propres à une personne sont gardées dans son profil (moi()), le reste dans S.
-import { APPLE, VERSION } from './config.js';
+import { APPLE, BUREAU, NATIF, VERSION } from './config.js';
+import { ETAPES, SOURCE, bilan, litres } from './eau.js';
 
 const mois = () => new Date().toISOString().slice(0, 7), jour = () => new Date().toLocaleDateString('sv');
 export const compter = (p, nom) => { const u = p.us?.mo === mois() ? p.us : p.us = { mo: mois(), n: 0, m: {} }; u.n++; u.m[nom] = (u.m[nom] || 0) + 1; };
@@ -19,7 +20,7 @@ export const avertir = async texte => {
   if (!document.hidden) return;
   if (APPLE) return webkit.messageHandlers.thanksbob.postMessage({ notifier: texte });
   if (!NOTIF || Notification.permission !== 'granted') return;
-  const o = { icon: 'img/web-192.png', tag: 'thanksbob' }, r = await navigator.serviceWorker?.getRegistration();
+  const o = { icon: 'img/web-192.png', tag: 'thanksbob' }, r = BUREAU ? null : await navigator.serviceWorker?.getRegistration();
   try { r ? await r.showNotification(texte, o) : new Notification(texte, o); } catch (e) { console.error(e); }
 };
 
@@ -47,10 +48,19 @@ export function reglages(o) {
 
   let attente = null;                             // sauvegarde lue, en attente d'accord
   const signature = c => [c.t, c.ms.length, c.ms[0]?.t.slice(0, 80)].join('\u0001');
+  const eau = () => {
+    const l = moi().eau || 0, b = bilan(l), pc = Math.floor(b.part * 100);
+    return `<b class="nb">${litres(l)}</b><span>d’eau économisés, environ</span><span class="jauge" role="progressbar" aria-label="Avancement vers ${b.suite ? b.suite[1] : 'la dernière étape'}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}"><i style="width:${l ? Math.max(3, pc) : 0}%"></i></span><b>${b.texte || (o.kid() ? 'Pose une question à une IA installée pour commencer' : 'Posez une question à une IA installée pour commencer')}</b>${b.suite ? `<small>Prochaine étape : ${b.suite[1]}, ${litres(b.suite[0])}</small>` : ''}`;
+  };
+
   const P = {
+    eau() {
+      const l = moi().eau || 0;
+      return page(`<h1>Eau économisée</h1><div class="eau">${eau()}</div><h2>Les étapes</h2>${ETAPES.map(e => `<div class="item info${l >= e[0] ? '' : ' avenir'}"><span><b>${e[1][0].toUpperCase() + e[1].slice(1)}</b></span><span class="soft">${l >= e[0] ? 'Atteint' : litres(e[0])}</span></div>`).join('')}<h2>D’où vient ce chiffre ?</h2><p>C’est une estimation. Une grande IA en ligne utilise environ 45 mL d’eau pour une réponse d’une page, selon <a href="${SOURCE}" target="_blank" rel="noopener">une étude de Mistral avec l’ADEME</a>. Le compteur ajoute cette eau, selon la longueur du texte, chaque fois qu’une IA installée sur cet appareil répond.</p><p>D’autres IA en ligne en utilisent moins. L’électricité de votre appareil demande aussi un peu d’eau, qui n’est pas déduite ici.</p>`);
+    },
     compte() {
       const S = o.S(), p = moi();
-      return page(`<h1>Compte</h1>${cpt.pret() && !o.kid() ? cpt.connecte() ? ligne('moncompte', cpt.etatCompte()?.email || 'Compte Thanks Bob', 'Connecté') : `<p class="sous">Mode limité, sans compte. Connectez-vous pour Internet, vos applications, les IA en ligne et les comparaisons.</p>` + ligne('compte', 'Se connecter', 'Compte Thanks Bob') + ligne('creer', 'Créer un compte', 'Gratuit, avec votre adresse mail') : ''}<label><b>Prénom</b><input type="text" data-n="${p.id}" value="${esc(p.n)}" maxlength="20"></label><h2>Profils</h2>${S.people.map(x => ligne('pers:' + x.id, x.n, roles[x.r])).join('')}${ligne('add:adulte', 'Ajouter un adulte', '', `<span class="end">${ic('plus')}</span>`)}${ligne('add:enfant', 'Ajouter un enfant', '', `<span class="end">${ic('plus')}</span>`)}${S.code ? `<h2>Sécurité</h2>${ligne('codenv', 'Changer le code parent')}` : ''}`);
+      return page(`<h1>Compte</h1>${cpt.pret() && !o.kid() ? cpt.connecte() ? ligne('moncompte', cpt.etatCompte()?.email || 'Compte Thanks Bob', 'Connecté') + o.synchro.ligne() : `<p class="sous">Mode limité, sans compte. Connectez-vous pour Internet, vos applications, les IA en ligne et les comparaisons.</p>` + ligne('compte', 'Se connecter', 'Compte Thanks Bob') + ligne('creer', 'Créer un compte', 'Gratuit, avec votre adresse mail') : ''}<label><b>Prénom</b><input type="text" data-n="${p.id}" value="${esc(p.n)}" maxlength="20"></label><h2>Profils</h2>${S.people.map(x => ligne('pers:' + x.id, x.n, roles[x.r])).join('')}${ligne('add:adulte', 'Ajouter un adulte', '', `<span class="end">${ic('plus')}</span>`)}${ligne('add:enfant', 'Ajouter un enfant', '', `<span class="end">${ic('plus')}</span>`)}${S.code ? `<h2>Sécurité</h2>${ligne('codenv', 'Changer le code parent')}` : ''}`);
     },
     facture() {
       return page(`<h1>Facturation</h1>${info('Formule', cpt.etatCompte()?.actif ? 'Abonnement' : 'Gratuite')}${abo()}<p class="sous">Les IA installées sur cet appareil sont gratuites et sans limite.</p>`);
@@ -76,8 +86,8 @@ export function reglages(o) {
       return page(`<h1>Notifications</h1>${NOTIF ? tog('rgn:nrep', S.nrep, 'Réponse prête', 'Quand vous êtes ailleurs') + tog('rgn:nins', S.nins, 'IA installée') : `<p>${/iPhone|iPad/.test(navigator.userAgent) ? 'Ajoutez d’abord Thanks Bob à l’écran d’accueil : Partager, puis « Sur l’écran d’accueil ».' : 'Ce navigateur ne permet pas les notifications.'}</p>`}`);
     },
     prive() {
-      const S = o.S(), p = moi(), k = o.kid(), li = l => '<ul class="sorties">' + l.filter(Boolean).map(x => `<li>${x}</li>`).join('') + '</ul>';
-      return page(`<h1>Confidentialité</h1><p>Vos discussions, vos documents et vos souvenirs restent sur cet appareil.</p><h2>Ce qui sort de l’appareil</h2>${li([
+      const S = o.S(), p = moi(), k = o.kid(), sy = o.synchro.active(), li = l => '<ul class="sorties">' + l.filter(Boolean).map(x => `<li>${x}</li>`).join('') + '</ul>';
+      return page(`<h1>Confidentialité</h1><p>${sy ? 'Vos discussions et vos souvenirs sont copiés entre vos appareils. La copie en ligne est chiffrée : sans votre code, personne ne peut la lire. Vos documents et vos photos restent sur cet appareil.' : 'Vos discussions, vos documents et vos souvenirs restent sur cet appareil.'}</p><h2>Ce qui sort de l’appareil</h2>${li([
         'L’installation d’une IA la télécharge chez Hugging Face ; l’écoute d’un enregistrement télécharge son complément chez Hugging Face et jsDelivr. Ils voient votre adresse Internet, pas vos messages.',
         k ? '' : 'Une recherche sur Internet envoie les mots cherchés à Exa ou à Parallel.',
         S.srv ? 'Vos messages partent à votre serveur d’IA quand vous choisissez une de ses IA.' : '',
@@ -85,8 +95,8 @@ export function reglages(o) {
         cpt.etatCompte()?.actif ? 'Vos messages partent chez l’hébergeur des grandes IA quand vous en choisissez une. Il ne les garde pas.' : '',
         k ? '' : 'Une application reliée reçoit les demandes que vous validez.',
         o.Reco && !S.dic ? 'La dictée rapide envoie votre voix à l’éditeur de votre navigateur. Choisissez la dictée privée dans Voix et dictée pour l’éviter.' : '',
-        cpt.connecte() ? 'Votre adresse mail est gardée par Supabase, qui gère les comptes. Aucune discussion n’y est envoyée.' : '',
-      ])}<h2>Effacer mes discussions après</h2>${seg('rggarde', [['0', 'Jamais'], ['30', '30 jours'], ['90', '90 jours']], String(p.garde || 0), 'Effacer mes discussions')}${ligne('export', 'Télécharger mes données')}${ligne('import', 'Restaurer mes données', 'Depuis un fichier téléchargé ici')}${ligne('rgeff', 'Effacer toutes mes discussions')}${p.r === 'parent' ? ligne('reset', 'Effacer toutes les données de l’appareil') : ''}`);
+        cpt.connecte() ? 'Votre adresse mail est gardée par Supabase, qui gère les comptes. ' + (sy ? 'La copie de vos discussions et de vos souvenirs y est gardée chiffrée.' : 'Aucune discussion n’y est envoyée.') : '',
+      ])}<h2>Effacer mes discussions après</h2>${seg('rggarde', [['0', 'Jamais'], ['30', '30 jours'], ['90', '90 jours']], String(p.garde || 0), 'Effacer mes discussions')}${ligne('export', 'Télécharger mes données')}${ligne('import', 'Restaurer mes données', 'Depuis un fichier téléchargé ici ou sur un autre appareil')}${ligne('rgeff', 'Effacer toutes mes discussions')}${p.r === 'parent' ? ligne('reset', 'Effacer toutes les données de l’appareil') : ''}`);
     },
     bien() {
       const S = o.S(), k = S.people.filter(p => p.r === 'enfant');
@@ -98,7 +108,7 @@ export function reglages(o) {
     },
     appli() {
       const pose = matchMedia('(display-mode: standalone)').matches || navigator.standalone, ios = /iPhone|iPad/.test(navigator.userAgent);
-      return page(`<h1>Application</h1>${APPLE || pose ? '' : o.invite() ? ligne('ajouter', 'Installer sur cet appareil') : ios ? ligne('poser', 'Ajouter à l’écran d’accueil') : ''}${info('Version', VERSION)}${info('Sans Internet', APPLE || navigator.serviceWorker?.controller ? 'Prête' : 'Pas encore')}${APPLE ? '' : ligne('maj', 'Chercher une mise à jour')}`);
+      return page(`<h1>Application</h1>${NATIF || pose ? '' : o.invite() ? ligne('ajouter', 'Installer sur cet appareil') : ios ? ligne('poser', 'Ajouter à l’écran d’accueil') : ''}${info('Version', VERSION)}${info('Sans Internet', NATIF || navigator.serviceWorker?.controller ? 'Prête' : 'Pas encore')}${APPLE ? '' : ligne('maj', 'Chercher une mise à jour')}`);
     },
     voix() {
       const S = o.S(), v = voix(), n = v.find(x => x.voiceURI === S.vx);
@@ -113,7 +123,7 @@ export function reglages(o) {
   const V = {
     par() {
       const S = o.S(), p = moi(), k = o.kid(), t = (a, i, n, v) => rang('rg:' + a, i, n, v);
-      return page(`<h1>Paramètres</h1>${grp(`<button class="rang moi" data-a="${S.people.length > 1 ? 'go:who' : 'pers:' + p.id}"><b class="pic" aria-hidden="true">${esc(p.n[0].toUpperCase())}</b><span>${esc(p.n)}<small>${roles[p.r]}</small></span><i>${ic('next')}</i></button>`)}${grp(t('compte', 'moi', 'Compte'), k || !cpt.vend() ? '' : t('facture', 'carte', 'Facturation', cpt.etatCompte()?.actif ? 'Abonnement' : 'Gratuit'), t('usage', 'jauge', 'Utilisation'))}${grp(t('apparence', 'palette', 'Apparence'), t('bob', 'sonnette', 'Votre Bob'), t('capacites', 'valise', 'Capacités'), t('notifs', 'cloche', 'Notifications'), t('prive', 'cadenas', 'Confidentialité'), t('bien', 'coeur', 'Bien-être'))}${k ? '' : grp(rang('go:cx', 'prise', 'Applications'), t('code', 'code', 'Code'))}${grp(t('appli', 'tel', 'Application'), t('voix', 'onde', 'Voix et dictée'), t('widgets', 'tuiles', 'Widgets'))}${cpt.connecte() && !k ? grp(rang('deco', 'sortie', 'Se déconnecter', '', 'rouge')) : ''}`, '', rond('infos', 'info', 'À propos', 'fin'));
+      return page(`<h1>Paramètres</h1>${grp(`<button class="rang moi" data-a="${S.people.length > 1 ? 'go:who' : 'pers:' + p.id}"><b class="pic" aria-hidden="true">${esc(p.n[0].toUpperCase())}</b><span>${esc(p.n)}<small>${roles[p.r]}</small></span><i>${ic('next')}</i></button>`)}<button class="eau" data-a="rg:eau">${eau()}</button>${grp(t('compte', 'moi', 'Compte'), k || !cpt.vend() ? '' : t('facture', 'carte', 'Facturation', cpt.etatCompte()?.actif ? 'Abonnement' : 'Gratuit'), t('usage', 'jauge', 'Utilisation'))}${grp(t('apparence', 'palette', 'Apparence'), t('bob', 'sonnette', 'Votre Bob'), t('capacites', 'valise', 'Capacités'), t('notifs', 'cloche', 'Notifications'), t('prive', 'cadenas', 'Confidentialité'), t('bien', 'coeur', 'Bien-être'))}${k ? '' : grp(rang('go:cx', 'prise', 'Applications'), t('code', 'code', 'Code'))}${grp(t('appli', 'tel', 'Application'), t('voix', 'onde', 'Voix et dictée'), t('widgets', 'tuiles', 'Widgets'))}${cpt.connecte() && !k ? grp(rang('deco', 'sortie', 'Se déconnecter', '', 'rouge')) : ''}`, '', rond('infos', 'info', 'À propos', 'fin'));
     },
     rg: () => (P[o.S().rg] || V.par)(),
   };
@@ -127,7 +137,7 @@ export function reglages(o) {
     async rgn(k) { const S = o.S(); if (!S[k] && !await permise()) return toast('Autorisez les notifications dans les réglages de votre navigateur.'); S[k] = !S[k]; draw(1); },
     rgpause(v) { o.S().pause = +v; depuis = Date.now(); draw(1); }, rgmax(i, v) { o.S().people.find(p => p.id == i).max = +v; draw(1); },
     rggarde(v) { const p = moi(), S = o.S(), avant = p.garde, l = S.chats; p.garde = +v; const n = l.length - menage(S, p, o.occupe()); draw(1); if (n) toast(n > 1 ? n + ' discussions effacées' : 'Une discussion effacée', () => { o.S().chats = l; p.garde = avant; draw(1); }); },
-    rgeff() { dlg(`<h1 id="dt">Effacer vos discussions ?</h1><p>Elles seront perdues. Vos souvenirs restent.</p>${btn('rgeffok', 'Effacer')}${fermerBtn()}`); },
+    rgeff() { dlg(`<h1 id="dt">Effacer vos discussions ?</h1><p>Elles seront perdues${o.synchro.active() ? ', aussi sur vos autres appareils' : ''}. Vos souvenirs restent.</p>${btn('rgeffok', 'Effacer')}${fermerBtn()}`); },
     rgeffok() { shut(); if (o.occupe()) return toast('Attendez la fin de la réponse.'); const S = o.S(); S.chats = S.chats.filter(c => c.who !== S.cur); S.conv = null; draw(1); toast('Discussions effacées'); },
     rgw(a) { const p = moi(), w = o.widgets(); p.wid = o.outils().filter(x => x === a ? !w.includes(a) : w.includes(x)); draw(1); },
     export() {
@@ -175,7 +185,7 @@ export function reglages(o) {
     voixok() { const b = document.activeElement?.dataset; o.S().vx = b?.v || ''; shut(); draw(1); X.essai(); },
     essai() { try { speechSynthesis.cancel(); speechSynthesis.speak(phrase('Bonjour, je suis Bob. Voici ma voix.', o.S())); } catch { toast('La lecture à voix haute n’est pas disponible ici.'); } },
     poser() { dlg(`<h1 id="dt">Ajouter à l’écran d’accueil</h1><p>Touchez Partager dans Safari, puis « Sur l’écran d’accueil ».</p>${fermerBtn('Fermer')}`); },
-    maj() { o.sauver().then(() => location.reload()); },
+    maj() { o.sauver().then(() => BUREAU ? thanksbobBureau.maj() : location.reload()); },
     infos() { dlg(`<h1 id="dt">Thanks Bob</h1><p>Version ${VERSION}</p><p>Les IA proposées sont open source : chacune indique son éditeur et sa licence dans l’onglet IA.</p><p>Le code de l’application est public : <a href="https://github.com/mcofirty/thanksbob" target="_blank" rel="noopener noreferrer">le lire sur GitHub</a>.</p><p class="soft">Polices Outfit et Atkinson Hyperlegible Next, sous licence libre OFL 1.1.</p>${fermerBtn('Fermer')}`); },
     async deco() { if (o.occupe()) return toast('Attendez la fin de la réponse.'); await cpt.sortir(); o.aller('home'); toast('Vous êtes déconnecté'); },
   };

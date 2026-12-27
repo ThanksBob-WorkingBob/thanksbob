@@ -3,9 +3,11 @@
   "private": true,
   "type": "module",
   "description": "Essais et petits outils de Thanks Bob. L'application elle-même n'a ni dépendance ni étape de fabrication.",
-  "engines": { "node": ">=22.18" },
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
-    "test": "node --test \"tests/*.test.mjs\"",
+    "test": "node --test \"tests/*.test.mjs\" && node essais/synchro.mjs",
     "essai": "node tests/e2e/essai.mjs",
     "site": "node outils/catalogue-site.mjs",
     "empreintes": "node outils/empreintes.mjs"

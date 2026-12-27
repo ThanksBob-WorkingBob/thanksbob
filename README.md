@@ -1,14 +1,12 @@
-![Thanks Bob](logo/logo-sur-prune/principal.png)
+![Thanks Bob](logo/bob/nom.png)
 
 # Thanks Bob
 
 L'IA open source, pour tous.
 
-**[Ouvrir l'application](https://mcofirty.github.io/thanksbob/)** · [Voir le site](https://mcofirty.github.io/thanksbob/site/)
+**[Ouvrir l'application](https://mcofirty.github.io/thanksbob/)** · [Télécharger pour ordinateur](https://mcofirty.github.io/thanksbob/site/#bureau) · [Voir le site](https://mcofirty.github.io/thanksbob/site/)
 
 L'IA s'installe dans le navigateur et répond sur l'appareil, même sans Internet. Les discussions, les souvenirs et les documents restent sur l'appareil. On peut aussi relier son propre serveur compatible OpenAI (Ollama, vLLM, hébergeur) : les messages lui sont alors envoyés.
-
-L'application Apple (dossier `apple`) affiche cette même application web dans une fenêtre native. Elle est compilée par GitHub, pas encore essayée sur un vrai appareil ni publiée.
 
 | Dossier | Contenu |
 |---|---|
@@ -18,7 +16,8 @@ L'application Apple (dossier `apple`) affiche cette même application web dans u
 | `supabase` | Comptes, abonnement et relais des grandes IA |
 | `hebergement` | Votre propre serveur de grandes IA |
 | `tests`, `outils` | Essais automatiques, petits outils |
-| `apple` | Application iPhone, iPad et Mac (iOS 26, macOS 26), qui affiche l'application web |
+| `bureau` | Application pour Windows et Linux |
+| `apple` | Application iPhone, iPad et Mac (iOS 26, macOS 26) |
 | `logo` | Logo, icônes et guide |
 
 ## Composants

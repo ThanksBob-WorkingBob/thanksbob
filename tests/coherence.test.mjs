@@ -61,18 +61,6 @@ test('polices : chaque police servie a sa licence à côté', async () => {
   await access(DOCS + 'polices/OFL-atkinson.txt'); await access(DOCS + 'site/OFL-outfit.txt');
 });
 
-test('application Apple : la même adresse que le web', async () => {
-  const racine = fileURLToPath(new URL('../apple/', import.meta.url));
-  const site = /SITE = '([^']+)'/.exec(await lire('js/config.js'))[1], u = new URL(site);
-  const pont = await readFile(racine + 'ThanksBob/Pont.swift', 'utf8');
-  assert.ok(pont.includes(`URL(string: "${site}")`), 'Site.adresse (apple/ThanksBob/Pont.swift)');
-  assert.ok(pont.includes(`hote = "${u.hostname}"`) && pont.includes(`chemin = "${u.pathname}"`), 'Site.hote et Site.chemin');
-  assert.ok((await readFile(racine + 'Info.plist', 'utf8')).includes(`<string>${u.hostname}</string>`), 'WKAppBoundDomains (apple/Info.plist)');
-  // Le lien de retour d'une connexion porte le même nom des deux côtés.
-  assert.match(await lire('js/apple.js'), /'thanksbob:\/\/retour'/);
-  assert.match(pont, /retour = "thanksbob"/);
-});
-
 test('mentions légales : pas de lien vers la page tant qu’elle est à compléter', async () => {
   if (!(await lire('site/mentions-legales.html')).includes('À COMPLÉTER')) return;
   for (const f of ['index.html', 'site/index.html', 'site/confidentialite.html', 'js/reglages.js'])

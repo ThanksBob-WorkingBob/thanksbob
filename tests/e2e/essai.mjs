@@ -177,6 +177,53 @@ await etape('télécharger puis restaurer ses données', async () => {
   await ctx.close();
 });
 
+// Faux Supabase, pour la synchronisation : une seule copie, chiffrée par l'appareil, avec son numéro de version.
+function fausseCopie(copie) {
+  return ctx => ctx.route(u => new URL(u).hostname.endsWith('.supabase.co'), async r => {
+    const q = r.request(), u = new URL(q.url()), json = (o, status = 200) => r.fulfill({ status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' }, body: JSON.stringify(o) });
+    if (q.method() === 'OPTIONS') return json({});
+    if (u.pathname !== '/rest/v1/synchro') return json({});
+    if (q.method() === 'GET') return json(copie.version ? [{ version: copie.version, ...u.searchParams.get('select').includes('donnees') ? { donnees: copie.donnees } : {} }] : []);
+    const c = q.postDataJSON();
+    if (q.method() === 'POST') { if (copie.version) return json({}, 409); Object.assign(copie, c); return json([], 201); }
+    if (u.searchParams.get('version') !== 'eq.' + copie.version) return json([]);
+    Object.assign(copie, c); return json([{ version: copie.version }]);
+  });
+}
+const compte = `localStorage.getItem('thanksbob-compte') || localStorage.setItem('thanksbob-compte', JSON.stringify({ 1: { cle: 'x.' + btoa(JSON.stringify({ sub: 'u1' })) + '.x', suite: 'r', fin: Date.now() + 3e6, email: 'lea@exemple.fr' } }))`;
+
+await etape('synchronisation : deux appareils, une copie chiffrée, et tout reste après rechargement', async () => {
+  const copie = {}, routes = fausseCopie(copie), versCompte = async p => { await p.evaluate(() => document.querySelector('[data-a="go:par"]').click()); await pause(300); await toucher(p, 'rg:compte'); };
+  const a = await ouvrir({ avant: avant + ';' + compte, routes });
+  await dire(a.p, 'retiens que mon train part à 7 h 42');
+  await versCompte(a.p); await toucher(a.p, 'sync'); await toucher(a.p, 'syncoui'); await pause(600);
+  const code = (await a.p.locator('#dlg .cs').textContent()).trim();
+  assert.match(code, /^([2-9A-Z]{5}-){3}[2-9A-Z]{5}$/);
+  await a.p.locator('#dlg [data-a^="syncva:"]').click(); await pause(1500);
+  assert.equal(copie.version, 1, 'la copie est en ligne');
+  assert.ok(!/train|7 h 42/.test(copie.donnees), 'la copie en ligne est illisible sans le code');
+
+  // Deuxième appareil : même compte, rien d'autre. Il demande le code.
+  const b = await ouvrir({ avant: avant + ';' + compte, routes });
+  await versCompte(b.p); await toucher(b.p, 'sync'); await toucher(b.p, 'syncoui'); await pause(600);
+  await b.p.fill('#sc', code.toLowerCase().replace(/-/g, ' ')); await toucher(b.p, 'syncok'); await pause(1800);
+  await b.p.evaluate(() => document.querySelector('[data-a="go:home"]').click()); await pause(300);
+  assert.match(await b.p.locator('nav.side .thr').textContent(), /mon train part/, 'la discussion est arrivée sur le deuxième appareil');
+  // Elle est gardée dans la base du navigateur : toujours là après rechargement.
+  await pause(600); await b.p.reload(); await b.p.waitForSelector('#app main');
+  assert.match(await b.p.locator('nav.side .thr').textContent(), /mon train part/);
+  assert.equal(await b.p.evaluate(() => JSON.parse(localStorage.getItem('thanksbob1')).chats), undefined, 'rien ne retourne dans l’ancien stockage');
+
+  // Ce que le deuxième appareil écrit revient sur le premier.
+  await dire(b.p, 'Donne-moi un lien'); await pause(5500);
+  assert.equal(copie.version, 2, 'le deuxième appareil a envoyé sa discussion');
+  await a.p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await pause(1800);
+  await a.p.evaluate(() => document.querySelector('[data-a="go:home"]').click()); await pause(300);
+  assert.match(await a.p.locator('nav.side .thr').textContent(), /Donne-moi un lien/, 'elle est revenue sur le premier appareil');
+  assert.deepEqual([...a.soucis, ...b.soucis], []);
+  await a.ctx.close(); await b.ctx.close();
+});
+
 await etape('profil enfant : code du parent protégé, filet de sécurité', async () => {
   const { p, ctx, soucis } = await ouvrir({ avant });
   await p.evaluate(() => document.querySelector('[data-a="go:par"]').click()); await pause(300);

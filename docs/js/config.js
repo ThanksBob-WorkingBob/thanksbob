@@ -1,4 +1,4 @@
-export const VERSION = '0.42';
+export const VERSION = '0.46';
 
 // Identifiants publics de l'application chez Google et Microsoft. Ce ne sont pas des secrets.
 // Marche à suivre : voir CONNEXIONS.md. Vide : l'écran Applications propose de coller un identifiant.
@@ -16,6 +16,10 @@ export const ABONNEMENT = false;
 // true : impossible d'utiliser l'application sans compte. false : la page de connexion propose aussi un mode limité, sans compte.
 export const COMPTE_OBLIGATOIRE = false;
 
-// Vrai dans l'application Apple (dossier apple/), qui affiche cette version web et lui ouvre ce canal.
+// Vrai seulement dans une application Apple qui afficherait cette version web. Celle du dossier apple/ est native : elle ne le fait pas.
 export const APPLE = !!window.webkit?.messageHandlers?.thanksbob;
+// Vrai dans l'application de bureau (dossier bureau/), qui embarque aussi cette version web.
+export const BUREAU = !!window.thanksbobBureau;
+// Dans une application, les services renvoient vers le site, qui fait suivre la réponse à l'application.
+export const NATIF = APPLE || BUREAU;
 export const SITE = 'https://mcofirty.github.io/thanksbob/';

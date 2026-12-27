@@ -3,6 +3,16 @@
     {
       "idiom": "universal",
       "filename": "logo.png"
+    },
+    {
+      "idiom": "universal",
+      "filename": "logo-sombre.png",
+      "appearances": [
+        {
+          "appearance": "luminosity",
+          "value": "dark"
+        }
+      ]
     }
   ],
   "info": {

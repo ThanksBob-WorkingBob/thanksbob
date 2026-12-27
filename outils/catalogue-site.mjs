@@ -11,7 +11,7 @@ const go = mo => (mo / 1000).toFixed(1).replace('.', ',') + '\u00a0Go';
 /** Rend la page avec la liste, le nombre d'IA et les tailles tirés du catalogue. */
 export function aJour(html) {
   const l = [...CATALOGUE].sort((a, b) => a.mo - b.mo), max = l.at(-1).mo;
-  const liste = l.map(m => `      <li><img src="../img/ia/${LOGOS[m.e]}.svg" alt=""><b>${m.n}</b><span>${m.e}</span><i style="--t:${(m.mo / max * 100).toFixed(1).replace(/\.0$/, '')}%"></i><em>${go(m.mo)}</em></li>`).join('\n');
+  const liste = l.map(m => `      <li><img src="../img/ia/${LOGOS[m.e]}.svg" alt=""><b>${m.n}</b><span>${m.e}${/^Photos/.test(m.t) ? ', photos' : ''}</span><i style="--t:${(m.mo / max * 100).toFixed(1).replace(/\.0$/, '')}%"></i><em>${go(m.mo)}</em></li>`).join('\n');
   const editeurs = [...new Set(l.map(m => m.e))].sort((a, b) => a.localeCompare(b, 'fr'));
   return html
     .replace(/(<ul class="ia">\n)[\s\S]*?(\n    <\/ul>)/, (_, a, b) => a + liste + b)
