@@ -16,6 +16,17 @@ export const CATALOGUE = [
   { id: 'e4b', n: 'Gemma 4 E4B', e: 'Google', t: 'Demandes difficiles', mo: 4591, img: 560, ram: 16, url: f('ggml-org/gemma-4-E4B-it-GGUF', 'gemma-4-E4B-it-Q4_0.gguf'), vue: f('ggml-org/gemma-4-E4B-it-GGUF', 'mmproj-gemma-4-E4B-it-Q8_0.gguf') },
   { id: 'v8', n: 'Qwen3-VL 8B', e: 'Alibaba', t: 'Photos détaillées', mo: 5028, img: 752, ram: 16, url: f('unsloth/Qwen3-VL-8B-Instruct-GGUF', 'Qwen3-VL-8B-Instruct-Q4_K_M.gguf'), vue: f('Qwen/Qwen3-VL-8B-Instruct-GGUF', 'mmproj-Qwen3VL-8B-Instruct-Q8_0.gguf') },
   { id: 'm8', n: 'Ministral 3 8B', e: 'Mistral AI', t: 'Demandes difficiles', mo: 5198, img: 857, ram: 16, url: f('unsloth/Ministral-3-8B-Instruct-2512-GGUF', 'Ministral-3-8B-Instruct-2512-Q4_K_M.gguf'), vue: f('unsloth/Ministral-3-8B-Instruct-2512-GGUF', 'mmproj-F16.gguf') },
+  { id: 'l1', n: 'Luciole 1B', e: 'OpenLLM France', t: 'Recherche française', mo: 1016, ram: 4, url: f('OpenLLM-France/Luciole-1B-Instruct-1.1-GGUF', 'Luciole-1B-Instruct-1.1-Q4_K_M.gguf') },
+  { id: 'eu', n: 'EuroLLM 1.7B', e: 'UTTER', t: 'Traduire entre 35 langues', mo: 1045, ram: 4, url: f('mradermacher/EuroLLM-1.7B-Instruct-GGUF', 'EuroLLM-1.7B-Instruct.Q4_K_M.gguf') },
+  { id: 'c1', n: 'Qwen2.5 Coder 1.5B', e: 'Alibaba', t: 'Code, léger', mo: 1118, ram: 4, url: f('Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF', 'qwen2.5-coder-1.5b-instruct-q4_k_m.gguf') },
+  { id: 'mc', n: 'MiniCPM5 2B', e: 'OpenBMB', t: 'Agile', mo: 1561, ram: 4, url: f('openbmb/MiniCPM5-2B-GGUF', 'MiniCPM5-2B-Q4_K_M.gguf') },
+  { id: 'g3', n: 'Granite 4.1 3B', e: 'IBM', t: 'Travail de bureau', mo: 2099, ram: 6, url: f('unsloth/granite-4.1-3b-GGUF', 'granite-4.1-3b-Q4_K_M.gguf') },
+  { id: 'p4', n: 'Phi-4 mini', e: 'Microsoft', t: 'Calcul et logique', mo: 2491, lic: 'MIT', ram: 8, url: f('unsloth/Phi-4-mini-instruct-GGUF', 'Phi-4-mini-instruct-Q4_K_M.gguf') },
+  { id: 'ol', n: 'Olmo 3 7B', e: 'Ai2', t: 'Tout est public', mo: 4471, ram: 16, url: f('unsloth/Olmo-3-7B-Instruct-GGUF', 'Olmo-3-7B-Instruct-Q4_K_M.gguf') },
+  { id: 'c7', n: 'Qwen2.5 Coder 7B', e: 'Alibaba', t: 'Code, projets', mo: 4683, ram: 16, url: f('Qwen/Qwen2.5-Coder-7B-Instruct-GGUF', 'qwen2.5-coder-7b-instruct-q4_k_m.gguf') },
+  { id: 'l8', n: 'Luciole 8B', e: 'OpenLLM France', t: 'Recherche française', mo: 4961, ram: 16, url: f('OpenLLM-France/Luciole-8B-Instruct-1.1-GGUF', 'Luciole-8B-Instruct-1.1-Q4_K_M.gguf') },
+  { id: 'ap', n: 'Apertus 8B', e: 'EPFL et ETH Zurich', t: 'Plus de 1 000 langues', mo: 5058, ram: 16, url: f('unsloth/Apertus-8B-Instruct-2509-GGUF', 'Apertus-8B-Instruct-2509-Q4_K_M.gguf') },
+  { id: 'q9', n: 'Qwen3.5 9B', e: 'Alibaba', t: 'La plus forte', mo: 5680, img: 919, ram: 16, url: f('unsloth/Qwen3.5-9B-GGUF', 'Qwen3.5-9B-Q4_K_M.gguf'), vue: f('unsloth/Qwen3.5-9B-GGUF', 'mmproj-F16.gguf') },
 ];
 
 // Compléments photo remplacés par de plus légers : effacés de l'appareil au démarrage.
