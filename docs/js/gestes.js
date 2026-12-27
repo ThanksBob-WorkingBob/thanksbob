@@ -60,11 +60,11 @@ export function gestes({ actif, cible, fermer }) {
   }, { passive: true });
 }
 
-/** Rangées d'options et barre du bas : le choix suit le doigt, et se valide quand on le lève. */
+/** Rangées d'options, barre du bas et menu latéral : le choix suit le doigt, et se valide quand on le lève. */
 export function choix() {
   let g = null;
-  const viser = x => {
-    const l = [...g.r.querySelectorAll('button')], loin = b => { const r = b.getBoundingClientRect(); return Math.max(r.left - x, x - r.right, 0); };
+  const viser = (x, y) => {
+    const l = [...g.r.querySelectorAll('button')], loin = b => { const r = b.getBoundingClientRect(); return g.haut ? Math.max(r.top - y, y - r.bottom, 0) : Math.max(r.left - x, x - r.right, 0); };
     const b = l.reduce((a, c) => loin(c) < loin(a) ? c : a);
     if (b === g.b) return;
     g.b?.classList.remove('vise'); b.classList.add('vise'); g.b = b;
@@ -78,12 +78,14 @@ export function choix() {
     const t = e.touches[0], dx = Math.abs(t.clientX - g.x), dy = Math.abs(t.clientY - g.y);
     if (!g.sur) {
       if (dx < 10 && dy < 10) return;
-      if (dx < dy || !e.cancelable) return lacher();
+      // Menu latéral plus long que l'écran : un geste vif le fait défiler, un doigt posé un instant choisit.
+      const long = g.haut && g.r.parentNode.scrollHeight > g.r.parentNode.clientHeight + 2 && e.timeStamp - g.t < 200;
+      if ((g.haut ? dy < dx : dx < dy) || long || !e.cancelable) return lacher();
       g.sur = true; g.r.classList.add('glisse');
     }
     e.preventDefault();
-    if (dy > 90) return lacher(); // le doigt s'éloigne : on renonce
-    viser(t.clientX);
+    if (g.haut ? dx > 120 : dy > 90) return lacher(); // le doigt s'éloigne : on renonce
+    viser(t.clientX, t.clientY);
   };
   const lacher = () => {
     if (!g) return;
@@ -99,10 +101,10 @@ export function choix() {
   }
   document.addEventListener('touchstart', e => {
     lacher();
-    const r = e.target.closest?.('.seg,#app.nav>nav');
+    const r = e.target.closest?.('.seg,#app.nav>nav,.tiroir .gros');
     if (!r || e.touches.length > 1 || r.querySelectorAll('button').length < 2) return;
     const t = e.touches[0];
-    g = { el: e.target, r, x: t.clientX, y: t.clientY, b: null, sur: false };
+    g = { el: e.target, r, haut: r.matches('.gros'), t: e.timeStamp, x: t.clientX, y: t.clientY, b: null, sur: false };
     g.el.addEventListener('touchmove', bouge, { passive: false }); g.el.addEventListener('touchend', fin); g.el.addEventListener('touchcancel', lacher);
   }, { passive: true });
 }

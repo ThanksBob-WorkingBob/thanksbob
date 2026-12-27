@@ -775,7 +775,12 @@ document.addEventListener('keydown', e => {
   else if (D.open && $('.pin') && /^\d$/.test(e.key)) X.k(e.key);
 });
 D.addEventListener('click', e => { if (e.target === D && D.className === 'tiroir') shut(); });
-document.addEventListener('touchstart', () => { touche = true; }, { passive: true });
+// Rien ne se surligne hors des champs de saisie, même si le navigateur ignore la feuille de style.
+document.addEventListener('selectstart', e => { const n = e.target.nodeType === 1 ? e.target : e.target.parentElement; if (!n?.closest('input,textarea,[contenteditable]')) e.preventDefault(); });
+// Au doigt, pas de cadre autour du bouton actif : il ne sert qu'au clavier.
+const doigt = v => document.documentElement.classList.toggle('doigt', v);
+document.addEventListener('touchstart', () => { touche = true; doigt(true); }, { passive: true });
+document.addEventListener('keydown', e => { if (['Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) doigt(false); });
 choix();
 gestes({
   actif: () => !pc() && !['wel', 'who', 'cnx'].includes(S.v),

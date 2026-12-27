@@ -198,3 +198,12 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text;-webk
 .seg{touch-action:pan-y}#app.nav>nav{touch-action:none}.seg button,nav button{transition:background .15s,color .15s}
 .seg.glisse button:not(.vise){background:var(--fill);color:var(--ink)}.seg.glisse .vise{background:var(--main);color:var(--on)}
 nav.glisse button:not(.vise){background:none}nav.glisse .vise{background:var(--pill);color:var(--ink)}
+/* Téléphone : l'application occupe tout l'écran, sous l'heure et la batterie. L'heure est écrite en blanc : fond violet derrière elle en thème clair. */
+:root{--haut:env(safe-area-inset-top,0px);--barreheure:light-dark(#7a2e6e,transparent)}
+@media(display-mode:standalone){html{height:100vh}dialog.tiroir{height:100vh}}
+body::before{content:"";position:fixed;inset:0 0 auto;height:var(--haut);background:var(--barreheure);z-index:3}
+dialog.tiroir::before{content:"";position:absolute;inset:0 0 auto;height:var(--haut);background:light-dark(#7a2e6e,var(--card));z-index:1}
+dialog:not(.tiroir){max-height:calc(100dvh - var(--haut) - env(safe-area-inset-bottom,0px) - 24px)}
+dialog.plein{height:calc(100dvh - var(--haut) - env(safe-area-inset-bottom,0px) - 24px)}
+.doigt button:focus-visible,.doigt a:focus-visible,.doigt dialog:focus-visible{outline:0}
+.gros button[aria-current]{background:var(--pill)}.gros.glisse button:not(.vise){background:none}.gros.glisse .vise{background:var(--pill)}

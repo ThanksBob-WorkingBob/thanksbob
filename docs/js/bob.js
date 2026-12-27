@@ -130,4 +130,6 @@ const chatouille = ev => {
   e.fin = performance.now() + 1300;
 };
 for (const n of ['pointerdown', 'pointermove']) document.addEventListener(n, chatouille, { passive: true });
+// Sur iPhone, un appui long ouvrirait la loupe et surlignerait la page : le toucher reste à la mascotte.
+document.addEventListener('touchstart', e => { if (e.target.matches?.('canvas.bob') && !e.target.closest('button') && e.cancelable) e.preventDefault(); }, { passive: false });
 export const bob = (c = '') => `<canvas class="bob ${c}" width="2" height="2" aria-hidden="true"></canvas>`;
