@@ -1,5 +1,6 @@
 // Essai de la vraie application. THANKSBOB_APP : l'exécutable installé, sinon le dossier. IA=1 : installe une IA (533 Mo) et lui parle.
-import { _electron } from 'playwright-core';
+import { _electron, chromium } from 'playwright-core';
+import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { mkdtempSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -8,11 +9,20 @@ import { join } from 'node:path';
 const APP = process.env.THANKSBOB_APP, ICI = import.meta.dirname, PHOTOS = join(ICI, 'sortie', 'photos'), ci = !!process.env.GITHUB_ACTIONS;
 mkdirSync(PHOTOS, { recursive: true });
 let rates = 0;
+process.on('unhandledRejection', e => { note(String(e?.message || e).slice(0, 500), false); process.exit(1); });
 const note = (t, c = true) => { if (!c) rates++; const m = `${process.platform} : ${c ? 'ok' : 'RATÉ'} ${t}`; console.log(ci ? `::${c ? 'notice' : 'error'}::${m}` : m); };
 const attends = ms => new Promise(r => setTimeout(r, ms));
 const donnees = mkdtempSync(join(tmpdir(), 'bob-'));
+const env = { ...process.env, THANKSBOB_DONNEES: donnees }, sans = process.platform === 'linux' ? ['--no-sandbox'] : [];
+// L'application installée est lancée comme par une personne, puis observée de l'extérieur. Le dossier est lancé par Playwright, qui voit aussi son cœur.
+async function installee() {
+  const p = spawn(APP, [...sans, '--remote-debugging-port=9333'], { env, stdio: 'ignore' }), fini = new Promise(r => p.once('exit', r));
+  let b; for (let i = 0; !b; i++) { await attends(1000); b = await chromium.connectOverCDP('http://127.0.0.1:9333').catch(e => { if (i > 60) throw e; }); }
+  let page; while (!(page = b.contexts()[0].pages()[0])) await attends(300);
+  return { firstWindow: () => page, close: async () => { await (await b.newBrowserCDPSession()).send('Browser.close').catch(() => {}); await fini; } };
+}
 const ouvre = async () => {
-  const a = await _electron.launch({ ...APP ? { executablePath: APP } : {}, args: [...APP ? [] : [ICI], ...process.platform === 'linux' ? ['--no-sandbox'] : []], env: { ...process.env, THANKSBOB_DONNEES: donnees }, timeout: 90000 });
+  const a = APP ? await installee() : await _electron.launch({ args: [ICI, ...sans], env, timeout: 60000 });
   const p = await a.firstWindow(); p.on('pageerror', e => note('page : ' + e.message, false));
   await p.waitForSelector('[data-a]', { timeout: 60000 });
   return [a, p];
@@ -20,7 +30,7 @@ const ouvre = async () => {
 const texte = p => p.innerText('body');
 
 let [a, p] = await ouvre();
-note('version ' + await a.evaluate(({ app }) => app.getVersion() + ', Electron ' + process.versions.electron));
+note(APP ? 'application installée' : 'dossier');
 const e = await p.evaluate(async () => {
   const c = await caches.open('x').then(c => c.put('https://exemple.fr/a', new Response('b'))).then(() => 1, x => x.message);
   const d = await navigator.storage.getDirectory().then(() => 1, x => x.message), g = await navigator.gpu?.requestAdapter().catch(() => null);
@@ -40,11 +50,11 @@ note('serveur local joint, refus respecté : ' + cors.join(), cors[0] === 'oui' 
 srv.close();
 
 // Une page extérieure s'ouvre dans le navigateur, jamais dans l'application.
-await a.evaluate(({ shell }) => { globalThis.dehors = []; shell.openExternal = async u => { globalThis.dehors.push(u); }; });
+if (!APP) await a.evaluate(({ shell }) => { globalThis.dehors = []; shell.openExternal = async u => { globalThis.dehors.push(u); }; });
 await p.evaluate(() => { location.assign('https://accounts.google.com/essai'); }); await attends(700);
 await p.evaluate(() => { window.open('https://github.com/essai'); window.open('file:///etc/passwd'); }); await attends(700);
-const d = await a.evaluate(() => globalThis.dehors);
-note('liens ouverts dehors : ' + d.length, d.length === 2 && p.url() === 'bob://thanksbob/');
+const d = APP ? null : await a.evaluate(() => globalThis.dehors);
+note('liens extérieurs hors de l’application', (APP || d.length === 2) && p.url() === 'bob://thanksbob/');
 
 await a.close(); [a, p] = await ouvre(); // Playwright attend sinon la page qu'on vient de refuser
 
@@ -64,10 +74,10 @@ if (process.env.IA) {
 } else { await p.click('text=Plus tard'); await attends(500); note('accueil', /Que voulez-vous faire/.test(await texte(p))); await p.screenshot({ path: join(PHOTOS, process.platform + '-page.png') }); }
 
 // Retour d'une connexion par le système.
-const lien = async u => { await a.evaluate(({ app }, u) => { app.emit('second-instance', {}, ['x', u]); }, u); await attends(1500); };
+const lien = async u => { if (APP) spawn(APP, [...sans, u], { env, stdio: 'ignore' }); else await a.evaluate(({ app }, u) => { app.emit('second-instance', {}, ['x', u]); }, u); await attends(4000); };
 await lien('thanksbob://retour#access_token=vole&refresh_token=vole'); note('lien non demandé ignoré', p.url() === 'bob://thanksbob/' && !await p.evaluate(() => localStorage['thanksbob-compte']));
 await p.evaluate(() => { localStorage['thanksbob-retour'] = JSON.stringify({ id: 'notion', etat: 'apple.essai', profil: 1, le: Date.now() }); });
 await lien('thanksbob://retour?error=access_denied&state=apple.essai'); await p.waitForSelector('#toast:not([hidden])', { timeout: 15000 }).catch(() => {});
 note('retour de connexion reçu', /Notion n’a pas été relié/.test(await p.innerText('#toast')));
 await a.close();
-if (rates) process.exitCode = 1;
+process.exit(rates ? 1 : 0);
