@@ -23,7 +23,7 @@ p{max-width:60ch;text-wrap:pretty}a{color:inherit;text-underline-offset:.2em}
 .boutons{display:flex;flex-wrap:wrap;gap:12px;margin-top:2rem}
 
 .haut{display:flex;align-items:center;gap:28px;padding-block:20px;color:#fff}.logo{margin-right:auto;flex:none}.logo img{width:190px}
-.haut nav{display:flex;gap:24px}.haut nav a{text-decoration:none;padding:.6rem 0}.haut nav a:hover{text-decoration:underline}.haut .btn{min-height:46px;padding:.4rem 1.2rem}
+.haut nav{display:flex;gap:24px;white-space:nowrap}.haut .btn{white-space:nowrap}.haut nav a{text-decoration:none;padding:.6rem 0}.haut nav a:hover{text-decoration:underline}.haut .btn{min-height:46px;padding:.4rem 1.2rem}
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:center;gap:24px;padding-block:0;color:#fff;max-width:1400px;margin-inline:auto;min-height:min(640px,calc(100svh - 150px))}
 .mots{padding-block:32px 56px}.mots p{font-size:clamp(1.15rem,1.7vw,1.4rem);margin-top:1.4rem;max-width:34ch}
 .surtel{display:none}
@@ -68,8 +68,9 @@ pre{overflow-x:auto;font:1rem/1.9 ui-monospace,SFMono-Regular,Menlo,Consolas,mon
 footer{color:#fff;padding-bottom:28px!important}.pied{display:flex;align-items:center;justify-content:space-between;gap:24px}.pied h2{margin-bottom:1.6rem}.pied img{width:min(38%,300px);transform:scaleX(-1)}
 .fin{margin-top:40px;font-size:1rem}.fin a{margin-right:1.2rem}
 
+@media(max-width:1040px){.haut nav{display:none}}
 @media(max-width:900px){
-  .haut nav{display:none}.intro{grid-template-columns:minmax(0,1fr)}
+  .intro{grid-template-columns:minmax(0,1fr)}
   .projets{grid-template-columns:repeat(2,minmax(0,1fr))}
   #essayer .deux,#bureau .deux,#code .deux{grid-template-columns:minmax(0,1fr)}
 }
