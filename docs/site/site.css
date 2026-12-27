@@ -51,7 +51,7 @@ figure{margin:0}figcaption{text-align:center;font-size:1rem;margin-top:1.4rem;te
 .eco h3{font-size:clamp(1.5rem,2.4vw,2rem);line-height:1.12;margin-bottom:.7rem}
 .franc{margin-top:clamp(32px,4vw,56px);max-width:76ch}
 .ia li{display:grid;grid-template-columns:32px 11rem minmax(0,1fr) 11rem 4.2rem;gap:16px;align-items:center;padding:13px 0}
-.ia img{width:30px;height:30px;object-fit:contain}.ia b{font-size:1.2rem}.ia small{display:block;font:400 .95rem Outfit,sans-serif;opacity:.7}.ia strong{display:block}.ia u{width:30px;height:30px;border-radius:9px;background:var(--marque);color:#fff;display:grid;place-items:center;font-weight:600;text-decoration:none}.ia em{font:600 1.2rem Outfit,sans-serif;text-align:right}
+.ia img{width:30px;height:30px;object-fit:contain}.ia b{font-size:1.2rem}.ia small{display:block;font:400 .95rem Outfit,sans-serif;opacity:.7}.ia strong{display:block}.ia em{font:600 1.2rem Outfit,sans-serif;text-align:right}
 .ia i{height:22px;border-radius:0 11px 11px 0;width:var(--t);background:var(--marque)}
 .note{margin-top:1.6rem;font-size:1rem;color:#565b70}
 

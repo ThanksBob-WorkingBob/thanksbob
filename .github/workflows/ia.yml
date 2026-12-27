@@ -13,10 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ia:
-          - mradermacher/salamandra-7b-instruct-2606-GGUF/salamandra-7b-instruct-2606.Q4_K_M.gguf
-          - mradermacher/EuroLLM-9B-Instruct-2512-GGUF/EuroLLM-9B-Instruct-2512.Q4_K_M.gguf
-          - allenai/OLMo-2-0425-1B-Instruct-GGUF/OLMo-2-0425-1B-Instruct-Q4_K_M.gguf
+        ia: [l1, mc, g3, p4, c7, l8, ap, eu, q9]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env: { IA: '${{ matrix.ia }}' }
