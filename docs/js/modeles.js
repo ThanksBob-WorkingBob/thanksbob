@@ -22,3 +22,8 @@ export function depuisLien(lien) {
   const nom = decodeURIComponent(p.at(-1)).replace(/\.gguf$/i, '');
   return { id: 'x-' + nom.replace(/[^\w.-]/g, '_'), n: nom, e: decodeURIComponent(p[0]), t: 'Ajouté par vous', perso: 1, url: HF + [p[0], p[1], 'resolve', ...p.slice(3)].join('/') };
 }
+
+// Mistral 5, avec le compte de la personne : ces IA demandent un très gros serveur.
+export const MISTRAL = 'https://api.mistral.ai';
+const mis = (api, n, t) => ({ id: 'mi-' + api, api, n, e: 'Mistral AI', t, vue: true, logo: 'mistral.svg', chez: 'Mistral', effort: 'low' });
+export const MISTRAL5 = [mis('mistral-5-nano', 'Mistral 5 Nano', 'Rapide'), mis('mistral-5-flash', 'Mistral 5 Flash', 'Le plus fort')];

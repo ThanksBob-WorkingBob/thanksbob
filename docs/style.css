@@ -188,3 +188,4 @@ body{font-size:1.0625rem}button{min-height:44px}.btn{min-height:48px;padding:.6r
 @media(min-width:900px){.btn{min-height:40px;padding:.45rem 1.2rem}.ft .btn,.sc>.btn{width:max-content;min-width:200px;max-width:100%}.rech{min-height:44px}.item{min-height:54px;padding-block:.5rem}.item svg.i{width:1.15em;height:1.15em}}
 main,.tiroir,.tiroir .def{touch-action:pan-y pinch-zoom}#app{overflow-x:clip}
 html,body{overscroll-behavior:none}dialog{overscroll-behavior:contain;touch-action:pan-y pinch-zoom}
+.pas{margin:0 0 1rem;padding-left:1.3rem}.pas li{margin-bottom:.35rem}

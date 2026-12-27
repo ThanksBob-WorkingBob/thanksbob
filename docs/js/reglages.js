@@ -74,8 +74,8 @@ export function reglages(o) {
       return page(`<h1>Notifications</h1>${NOTIF ? tog('rgn:nrep', S.nrep, 'Réponse prête', 'Quand vous êtes ailleurs') + tog('rgn:nins', S.nins, 'IA installée') : `<p>${/iPhone|iPad/.test(navigator.userAgent) ? 'Ajoutez d’abord Thanks Bob à l’écran d’accueil : Partager, puis « Sur l’écran d’accueil ».' : 'Ce navigateur ne permet pas les notifications.'}</p>`}`);
     },
     prive() {
-      const S = o.S(), p = moi(), nb = S.srv ? 'Le serveur d’IA que vous avez ajouté' : '';
-      return page(`<h1>Confidentialité</h1><p>Vos discussions et vos souvenirs restent sur cet appareil. Seuls sortent les mots d’une recherche Internet${nb ? ', les messages envoyés à votre serveur d’IA' : ''} et les demandes faites à une application reliée.</p><h2>Effacer mes discussions après</h2>${seg('rggarde', [['0', 'Jamais'], ['30', '30 jours'], ['90', '90 jours']], String(p.garde || 0), 'Effacer mes discussions')}${ligne('export', 'Télécharger mes données')}${ligne('rgeff', 'Effacer toutes mes discussions')}${p.r === 'parent' ? ligne('reset', 'Effacer toutes les données de l’appareil') : ''}`);
+      const S = o.S(), p = moi(), nb = [S.srv && 'votre serveur d’IA', p.mis && 'Mistral'].filter(Boolean).join(' ou à ');
+      return page(`<h1>Confidentialité</h1><p>Vos discussions et vos souvenirs restent sur cet appareil. Seuls sortent les mots d’une recherche Internet${nb ? ', les messages envoyés à ' + nb : ''} et les demandes faites à une application reliée.</p><h2>Effacer mes discussions après</h2>${seg('rggarde', [['0', 'Jamais'], ['30', '30 jours'], ['90', '90 jours']], String(p.garde || 0), 'Effacer mes discussions')}${ligne('export', 'Télécharger mes données')}${ligne('rgeff', 'Effacer toutes mes discussions')}${p.r === 'parent' ? ligne('reset', 'Effacer toutes les données de l’appareil') : ''}`);
     },
     bien() {
       const S = o.S(), k = S.people.filter(p => p.r === 'enfant');

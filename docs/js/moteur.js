@@ -95,12 +95,15 @@ async function serveur({ modele, messages, image, max, temperature, signal, etat
     const url = await new Promise((ok, non) => { const l = new FileReader(); l.onload = () => ok(l.result); l.onerror = non; l.readAsDataURL(image); });
     messages = [...messages.slice(0, -1), { role: 'user', content: [{ type: 'text', text: messages.at(-1).content }, { type: 'image_url', image_url: { url } }] }];
   }
+  // Une IA qui réfléchit d'abord a besoin de place en plus : ses réflexions comptent dans la longueur.
+  let { effort } = modele;
   const { jeton } = modele.serveur, envoyer = cle => fetch(base(modele.serveur.url) + '/chat/completions', {
     method: 'POST', signal, headers: { 'Content-Type': 'application/json', ...entetes(cle) },
-    body: JSON.stringify({ model: modele.api || modele.n, messages, stream: true, max_tokens: max, temperature, ...enOutils(outils) }),
+    body: JSON.stringify({ model: modele.api || modele.n, messages, stream: true, max_tokens: effort ? max + 4000 : max, temperature, ...effort ? { reasoning_effort: effort } : {}, ...enOutils(outils) }),
   });
   let r = await envoyer(jeton ? await jeton() : modele.serveur.cle);
   if (r.status === 401 && jeton) r = await envoyer(await jeton(true));
+  if ((r.status === 400 || r.status === 422) && effort) { effort = ''; r = await envoyer(modele.serveur.cle); }
   if (!r.ok) throw new Error('HTTP ' + r.status);
   const lecteur = r.body.pipeThrough(new TextDecoderStream()).getReader();
   let t = '', reste = '';
@@ -111,7 +114,7 @@ async function serveur({ modele, messages, image, max, temperature, signal, etat
     reste = lignes.pop();
     for (const l of lignes) {
       if (!l.startsWith('data:') || l.includes('[DONE]')) continue;
-      const x = JSON.parse(l.slice(5)).choices?.[0]?.delta, d = x?.content;
+      const x = JSON.parse(l.slice(5)).choices?.[0]?.delta, d = Array.isArray(x?.content) ? x.content.map(y => y.type === 'text' ? y.text : '').join('') : x?.content;
       ajouter(appels, x?.tool_calls);
       if (d) { t += d; texte(sansReflexion(t)); }
     }
