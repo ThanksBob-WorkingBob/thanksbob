@@ -3,9 +3,10 @@ const D = document.querySelector('#dlg');
 const doux = () => !document.documentElement.classList.contains('calme') && !matchMedia('(prefers-reduced-motion:reduce)').matches;
 const TEMPS = 180;
 
-/** Un carrousel, un tableau, un champ ou la mascotte qu'on chatouille garde son propre geste. */
+/** Un carrousel, un tableau, un champ, une rangée d'options ou la mascotte qu'on chatouille garde son propre geste. */
 const occupe = e => {
   if (e.closest('textarea,input,select,video,audio')) return true;
+  if (e.closest('.seg')) return true;
   if (e.matches('canvas.bob') && !e.closest('button')) return true;
   for (; e && e !== document.body; e = e.parentElement) if (e.scrollWidth > e.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(e).overflowX)) return true;
   return false;
@@ -56,5 +57,52 @@ export function gestes({ actif, cible, fermer }) {
     // Les suites du geste sont écoutées sur l'élément touché : il peut être redessiné pendant une réponse.
     g = { el: e.target, menu, x: t.clientX, y: t.clientY, px: t.clientX, pt: e.timeStamp, dx: 0, v: 0, sens: 0, vu: 0, act: null };
     g.el.addEventListener('touchmove', bouge, { passive: false }); g.el.addEventListener('touchend', fin); g.el.addEventListener('touchcancel', fin);
+  }, { passive: true });
+}
+
+/** Rangées d'options et barre du bas : le choix suit le doigt, et se valide quand on le lève. */
+export function choix() {
+  let g = null;
+  const viser = x => {
+    const l = [...g.r.querySelectorAll('button')], loin = b => { const r = b.getBoundingClientRect(); return Math.max(r.left - x, x - r.right, 0); };
+    const b = l.reduce((a, c) => loin(c) < loin(a) ? c : a);
+    if (b === g.b) return;
+    g.b?.classList.remove('vise'); b.classList.add('vise'); g.b = b;
+    // Une option coupée par le bord vient se montrer en entier.
+    const z = g.r.getBoundingClientRect(), r = b.getBoundingClientRect();
+    g.r.scrollLeft += r.left < z.left ? r.left - z.left : r.right > z.right ? r.right - z.right : 0;
+  };
+  const bouge = e => {
+    if (!g) return;
+    if (e.touches.length > 1) return lacher();
+    const t = e.touches[0], dx = Math.abs(t.clientX - g.x), dy = Math.abs(t.clientY - g.y);
+    if (!g.sur) {
+      if (dx < 10 && dy < 10) return;
+      if (dx < dy || !e.cancelable) return lacher();
+      g.sur = true; g.r.classList.add('glisse');
+    }
+    e.preventDefault();
+    if (dy > 90) return lacher(); // le doigt s'éloigne : on renonce
+    viser(t.clientX);
+  };
+  const lacher = () => {
+    if (!g) return;
+    const { el, r, b } = g; g = null;
+    r.classList.remove('glisse'); b?.classList.remove('vise');
+    for (const [n, f] of [['touchmove', bouge], ['touchend', fin], ['touchcancel', lacher]]) el.removeEventListener(n, f);
+  };
+  function fin(e) {
+    const b = g?.sur && g.b;
+    if (b && e.cancelable) e.preventDefault();
+    lacher();
+    if (b && b.getAttribute('aria-pressed') !== 'true' && !b.hasAttribute('aria-current')) b.click();
+  }
+  document.addEventListener('touchstart', e => {
+    lacher();
+    const r = e.target.closest?.('.seg,#app.nav>nav');
+    if (!r || e.touches.length > 1 || r.querySelectorAll('button').length < 2) return;
+    const t = e.touches[0];
+    g = { el: e.target, r, x: t.clientX, y: t.clientY, b: null, sur: false };
+    g.el.addEventListener('touchmove', bouge, { passive: false }); g.el.addEventListener('touchend', fin); g.el.addEventListener('touchcancel', lacher);
   }, { passive: true });
 }

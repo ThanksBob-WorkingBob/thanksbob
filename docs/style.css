@@ -194,3 +194,7 @@ html,body{overscroll-behavior:none}dialog{overscroll-behavior:contain;touch-acti
 *,::before,::after{scrollbar-width:none;-webkit-tap-highlight-color:transparent}::-webkit-scrollbar{display:none}
 html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+/* Le choix suit le doigt */
+.seg{touch-action:pan-y}#app.nav>nav{touch-action:none}.seg button,nav button{transition:background .15s,color .15s}
+.seg.glisse button:not(.vise){background:var(--fill);color:var(--ink)}.seg.glisse .vise{background:var(--main);color:var(--on)}
+nav.glisse button:not(.vise){background:none}nav.glisse .vise{background:var(--pill);color:var(--ink)}

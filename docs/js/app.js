@@ -1,4 +1,4 @@
-import { gestes } from './gestes.js';
+import { choix, gestes } from './gestes.js';
 import { CATALOGUE, MISTRAL, MISTRAL5, depuisLien, famille } from './modeles.js';
 import * as moteur from './moteur.js';
 import { lire } from './fichiers.js';
@@ -255,6 +255,8 @@ const draw = garde => {
   $('#app').className = sd ? 'pc' + (aPan() ? ' p' : '') + (S.replie ? ' r' : '') : n ? 'nav' : '';
   $('#app').innerHTML = (sd ? S.replie ? '' : cote() : n ? barre() : '') + V[S.v]() + (aPan() ? pan() : '');
   for (const f of document.querySelectorAll('.vue[data-v]')) f.srcdoc = nette(conv().vs[f.dataset.v].h);
+  // L'option choisie reste visible quand la rangée dépasse de l'écran.
+  for (const b of document.querySelectorAll('.seg [aria-pressed=true]')) { const s = b.parentNode, d = b.offsetLeft - s.offsetLeft; if (d + b.offsetWidth > s.clientWidth) s.scrollLeft = d + b.offsetWidth - s.clientWidth; }
   fit();
   const log = $('#log'), k = log && conv()?.ms.length && [...log.querySelectorAll('.wrap')].at(-1);
   if (k) espace();
@@ -774,6 +776,7 @@ document.addEventListener('keydown', e => {
 });
 D.addEventListener('click', e => { if (e.target === D && D.className === 'tiroir') shut(); });
 document.addEventListener('touchstart', () => { touche = true; }, { passive: true });
+choix();
 gestes({
   actif: () => !pc() && !['wel', 'who', 'cnx'].includes(S.v),
   fermer: shut,
