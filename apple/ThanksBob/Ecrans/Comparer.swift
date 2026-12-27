@@ -79,7 +79,7 @@ struct Comparer: View {
         tache = Task {
             for i in 0..<2 {
                 guard !Task.isCancelled, let m = ia(i) else { break }
-                do { for try await t in etat.demander(m, outil: .question, echanges: [Echange(deMoi: true, texte: texte)]) { reponses[i] = t } }
+                do { for try await t in etat.demander(m, outil: .question, echanges: [Echange(deMoi: true, texte: texte)]) { reponses[i] = t }; etat.donnees.eau = (etat.donnees.eau ?? 0) + Eau.litres(pour: reponses[i]) }
                 catch { reponses[i] = Etat.dire(error, m) ?? reponses[i] }
             }
             tache = nil

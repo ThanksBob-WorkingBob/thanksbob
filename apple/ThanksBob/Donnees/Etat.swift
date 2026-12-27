@@ -38,6 +38,8 @@ struct Sauvegarde: Codable, Equatable {
     var bienvenueVue = false
     var modele = Modele.conseille.id
     var memoireActive = true
+    /// Litres d'eau économisés, estimation (voir Eau).
+    var eau: Double?
     var theme = Theme.automatique
     var discussions: [Discussion] = []
     var souvenirs: [Souvenir] = []
@@ -183,7 +185,7 @@ final class Etat {
                 for try await t in demander(m, outil: outil, echanges: echanges) { enDirect = t }
                 if enDirect.isEmpty, !Task.isCancelled { panne = "\(m.nom) n’a rien répondu. Reformulez ou choisissez une autre IA." }
             } catch { panne = Self.dire(error, m) }
-            if !enDirect.isEmpty { ajouter(Message(deMoi: false, texte: enDirect, modele: m.nom), a: id) }
+            if !enDirect.isEmpty { donnees.eau = (donnees.eau ?? 0) + Eau.litres(pour: enDirect); ajouter(Message(deMoi: false, texte: enDirect, modele: m.nom), a: id) }
             if let panne { ajouter(Message(deMoi: false, texte: panne, panne: true), a: id) }
             enCours = nil
             enDirect = ""

@@ -8,6 +8,7 @@ import * as web from './web.js';
 import * as cpt from './compte.js';
 import { ic, coul, logo, logo3 } from './images.js';
 import { bob, chatouilleSi } from './bob.js';
+import { economiser } from './eau.js';
 import { reglages, preferences, compter, avertir, phrase, tempsFini, menage } from './reglages.js';
 import { lens } from './verre.js';
 
@@ -427,6 +428,7 @@ const reponse = async (c, extra = '') => {
     else if (!g.t) g.t = 'Réponse arrêtée.', g.e = 1;
   }
   clearTimeout(prevu);
+  if (!g.e && !x.serveur) economiser(me(), g.t);
   if (c.a === 'code' && !g.e) {
     const h = extraire(g.t);
     if (h) { (c.vs ||= []).push({ t: d.t.slice(0, 60), h }); c.vc = g.v = c.vs.length - 1; g.t = nu(g.t.replace(/```[\s\S]*?(```|$)/, '')).trim().slice(0, 400) || 'C’est prêt.'; }
@@ -753,7 +755,7 @@ const X = {
     brouillon = ''; cmp = { t, ca: { t: '' }, cb: { t: '' } }; busy = 'cmp'; const s = stop = new AbortController(), z = cmp; draw();
     for (const k of ['ca', 'cb']) {
       const r = z[k], montre = () => { const e = S.v === 'cmp' && cmp === z && $('#c-' + k); if (e) e.innerHTML = r.t ? md(r.t) : `<p class="soft">${r.s}</p>`; };
-      if (!s.signal.aborted) try { r.t = await moteur.repondre({ modele: mod_(S[k]), messages: [{ role: 'system', content: consigne({ a: 'ask' }) }, { role: 'user', content: t }], max: 512, gpu: S.gpu, ctx: ctx(), signal: s.signal, etat: n => { r.s = etapes('ask')[n]; montre(); }, texte: x => { r.t = x; montre(); } }); } catch (e) { const m = erreur(e); if (m) { console.error(e); r.t = m; await moteur.fermer(); } }
+      if (!s.signal.aborted) try { r.t = await moteur.repondre({ modele: mod_(S[k]), messages: [{ role: 'system', content: consigne({ a: 'ask' }) }, { role: 'user', content: t }], max: 512, gpu: S.gpu, ctx: ctx(), signal: s.signal, etat: n => { r.s = etapes('ask')[n]; montre(); }, texte: x => { r.t = x; montre(); } }); if (!mod_(S[k]).serveur) economiser(me(), r.t); } catch (e) { const m = erreur(e); if (m) { console.error(e); r.t = m; await moteur.fermer(); } }
       r.fini = 1;
     }
     busy = 0; stop = null; if (S.v === 'cmp' || pc()) draw(1);
