@@ -39,7 +39,21 @@ Chaque personne peut supprimer son compte depuis l'application. Cela passe par u
 
 Dans `docs/js/config.js`, remplissez `SUPABASE` et `SUPABASE_CLE`. À partir de là, « Paramètres », « Compte » propose « Se connecter » et « Créer un compte ».
 
-À l'ouverture, l'application montre alors une page de connexion : se connecter, créer un compte, ou « Plus tard ». Pour rendre le compte obligatoire, passez `COMPTE_OBLIGATOIRE` à `true` dans ce même fichier. Les profils enfants ne voient jamais cette page.
+À l'ouverture, l'application montre alors une page de connexion : se connecter, créer un compte, ou « Continuer sans compte ».
+
+| | Sans compte (mode limité) | Avec un compte |
+|---|---|---|
+| IA installées, documents, photos, voix, mémoire | Oui | Oui |
+| Recherche sur Internet, comparaison de produits | Non | Oui |
+| Applications reliées (Google, Notion…) | Non | Oui |
+| IA en ligne, autre modèle Hugging Face, votre serveur | Non | Oui |
+| Comparer deux IA | Non | Oui |
+
+Ce partage est dans `docs/js/app.js` (`limite`, `RESERVE`, `GARDES`). C'est un choix d'affichage, sur l'appareil : il ne protège rien de secret. Un accès déjà relié est gardé, et resert dès la connexion.
+
+Avant de publier, vérifiez que n'importe qui reçoit le mail de connexion (partie 2) : sinon personne ne peut sortir du mode limité.
+
+ Pour rendre le compte obligatoire, passez `COMPTE_OBLIGATOIRE` à `true` dans ce même fichier. Les profils enfants ne voient jamais cette page.
 
 ## 5. Google (facultatif)
 
