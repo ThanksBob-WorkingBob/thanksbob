@@ -70,7 +70,7 @@ export async function revenir() {
   catch (e) { console.error(e); return { erreur: 1 }; }
 }
 /** Envoie un code par mail. */
-export const demander = email => auth('otp', { email, create_user: true });
+export const demander = (email, creer) => auth('otp', { email, create_user: !!creer });
 export async function verifier(email, token) { range(await auth('verify', { type: 'email', email, token }), qui); await actualiser(); }
 const enCours = {};
 export async function jeton(force) {

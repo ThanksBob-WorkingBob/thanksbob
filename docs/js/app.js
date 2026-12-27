@@ -493,7 +493,7 @@ const transcrire = async son => {
 let lecture = false;
 // Après la connexion au compte : retour à l'abonnement si on en venait, sinon aux paramètres.
 let ensuite = '';
-const connecteOk = () => { const s = ensuite; ensuite = ''; if (s === 'abo' && cpt.vend()) return X.abo(); shut(); draw(1); toast('Vous êtes connecté'); };
+const connecteOk = nv => { const s = ensuite; ensuite = ''; if (s === 'abo' && cpt.vend()) return X.abo(); shut(); draw(1); toast(nv ? 'Compte créé' : 'Vous êtes connecté'); };
 const X = {
   next() { S.step = 1; draw(); }, choix(id) { S.choix = id; draw(1); }, annuler() { inst?.stop.abort(); },
   tout() { S.tout = 1; draw(1); },
@@ -539,18 +539,24 @@ const X = {
   offre() { ensuite = 'abo'; if (cpt.connecte() && cpt.etatCompte()) return X.abo(); dlg(`<h1 id="dt">Grands modèles</h1><p>${cpt.PRIX} par mois, sans engagement. Vos messages sont traités par ${esc(cpt.hebergeurs() || 'Thanks Bob')} et ne sont gardés nulle part.</p><p>Les IA installées restent gratuites.</p>${btn('compte', 'Continuer')}${fermerBtn()}`); },
   moncompte() { if (!cpt.connecte()) return X.compte(); dlg(`<h1 id="dt">Compte Thanks Bob</h1><p>${esc(cpt.etatCompte()?.email || '')}</p>${btn('sortir', 'Se déconnecter', 'alt')}${btn('effcompte', 'Supprimer mon compte', 'alt')}${fermerBtn('Fermer')}`); },
   async par(id) { if (busy || inst) { shut(); return toast(inst ? 'Attendez la fin de l’installation.' : 'Attendez la fin de la réponse.'); } save(); if (ensuite) sessionStorage.setItem('thanksbob-suite', ensuite); try { await cpt.avec(id); } catch (e) { console.error(e); shut(); toast('La connexion n’a pas pu s’ouvrir. Réessayez.'); } },
-  compte(e = '', v = '') { if (!e && !v && !D.open) ensuite = ''; dlg(`<h1 id="dt">Se connecter</h1>${cpt.fournisseurs().map(f => `<button class="btn alt four" data-a="par:${f.id}"><img src="img/apps/${f.id === 'azure' ? 'microsoft' : f.id}.svg" alt="">Continuer avec ${f.n}</button>`).join('')}<p>${cpt.fournisseurs().length ? 'Ou recevez un code par mail.' : 'Vous recevrez un code par mail.'}</p><label><b>Adresse mail</b><input type="email" id="cm" autocomplete="email" value="${esc(v)}"></label>${e ? `<p class="err">${e}</p>` : ''}${btn('codemail', 'Recevoir le code')}${fermerBtn()}`); if (!cpt.fournisseurs().length) $('#cm').focus(); },
-  async codemail() {
-    const m = $('#cm').value.trim();
-    if (!/^\S+@\S+\.\S+$/.test(m)) return X.compte('Vérifiez l’adresse.', m);
-    $('#dlg .btn').textContent = 'Envoi…';
-    try { await cpt.demander(m); X.codeform(m); } catch (e) { console.error(e); X.compte(/429/.test(e.message) ? 'Attendez une minute avant de redemander un code.' : 'Le code n’a pas pu être envoyé. Réessayez.', m); }
+  compte(e = '', v = '', nv = '') {
+    if (!e && !v && !D.open) ensuite = '';
+    const f = cpt.fournisseurs();
+    dlg(`<h1 id="dt">${nv ? 'Créer un compte' : 'Se connecter'}</h1>${f.map(x => `<button class="btn alt four" data-a="par:${x.id}"><img src="img/apps/${x.id === 'azure' ? 'microsoft' : x.id}.svg" alt="">Continuer avec ${x.n}</button>`).join('')}<p>${f.length ? 'Ou recevez un code par mail.' : 'Vous recevrez un code par mail.'}</p><label><b>Adresse mail</b><input type="email" id="cm" autocomplete="email" data-nv="${nv}" value="${esc(v)}"></label>${e ? `<p class="err">${e}</p>` : ''}${btn('codemail', 'Recevoir le code')}${btn(nv ? 'dejala' : 'creer2', nv ? 'J’ai déjà un compte' : 'Créer un compte', 'alt')}${fermerBtn()}`);
+    if (!f.length) $('#cm').focus();
   },
-  codeform(m, e = '') { dlg(`<h1 id="dt">Code reçu par mail</h1><p>Envoyé à ${esc(m)}.</p><label><b>Code</b><input type="text" inputmode="numeric" autocomplete="one-time-code" id="cc" data-m="${esc(m)}"></label>${e ? `<p class="err">${e}</p>` : ''}${btn('codeok', 'Se connecter')}${fermerBtn()}`); $('#cc').focus(); },
+  creer() { ensuite = ''; X.compte('', '', '1'); }, creer2() { X.compte('', $('#cm').value.trim(), '1'); }, dejala() { X.compte('', $('#cm').value.trim()); },
+  async codemail() {
+    const m = $('#cm').value.trim(), nv = $('#cm').dataset.nv;
+    if (!/^\S+@\S+\.\S+$/.test(m)) return X.compte('Vérifiez l’adresse.', m, nv);
+    $('#dlg .btn:not(.four)').textContent = 'Envoi…';
+    try { await cpt.demander(m, nv); X.codeform(m, '', nv); } catch (e) { console.error(e); X.compte(/429/.test(e.message) ? 'Attendez une minute avant de redemander un code.' : !nv && /HTTP 4(00|22)/.test(e.message) ? 'Aucun compte avec cette adresse. Touchez « Créer un compte ».' : 'Le code n’a pas pu être envoyé. Réessayez.', m, nv); }
+  },
+  codeform(m, e = '', nv = '') { dlg(`<h1 id="dt">Code reçu par mail</h1><p>Envoyé à ${esc(m)}.</p><label><b>Code</b><input type="text" inputmode="numeric" autocomplete="one-time-code" id="cc" data-m="${esc(m)}" data-nv="${nv}"></label>${e ? `<p class="err">${e}</p>` : ''}${btn('codeok', nv ? 'Créer mon compte' : 'Se connecter')}${fermerBtn()}`); $('#cc').focus(); },
   async codeok() {
-    const f = $('#cc'), m = f.dataset.m, c = f.value.replace(/\s/g, '');
+    const f = $('#cc'), m = f.dataset.m, nv = f.dataset.nv, c = f.value.replace(/\s/g, '');
     $('#dlg .btn').textContent = 'Connexion…';
-    try { await cpt.verifier(m, c); connecteOk(); } catch (e) { console.error(e); X.codeform(m, 'Ce code n’est pas bon ou a expiré.'); }
+    try { await cpt.verifier(m, c); connecteOk(nv); } catch (e) { console.error(e); X.codeform(m, 'Ce code n’est pas bon ou a expiré.', nv); }
   },
   async payer(a) { $('#dlg .btn').textContent = 'Ouverture…'; try { await cpt[a === 'gerer' ? 'gerer' : 'abonner'](); } catch (e) { console.error(e); shut(); toast(erreur(e)); } },
   async sortir() { shut(); await cpt.sortir(); draw(1); toast('Vous êtes déconnecté'); },
