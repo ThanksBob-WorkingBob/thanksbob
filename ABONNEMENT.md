@@ -7,7 +7,7 @@ L'IA installée sur l'appareil reste gratuite. L'abonnement donne accès à de g
 Application → Supabase (compte, abonnement, plafond, clé cachée) → OVHcloud AI Endpoints, payé à l'usage. Le paiement passe par Stripe.
 
 - Pas de serveur à louer : sans abonné, l'IA ne coûte rien.
-- Chaque abonné a un plafond de dépense mensuel, 1,50 € par défaut. Au-delà, le serveur refuse.
+- Deux formules : simple à 4,99 € et intensive à 49,99 €. Chacune a un plafond de dépense mensuel, 1,50 € et 25 € par défaut. Au-delà, le serveur refuse.
 - La base contient l'adresse mail, l'état de l'abonnement et la dépense du mois. Aucune discussion.
 
 ## Coûts (tarifs relevés le 26 décembre 2026)
@@ -29,6 +29,17 @@ Sur un abonnement à 4,99 € :
 | IA, au pire (plafond) | 1,50 € |
 | **Reste au minimum** | **2,30 €** |
 
+Sur la formule intensive à 49,99 € :
+
+| | Par abonné et par mois |
+|---|---|
+| TVA, si vous y êtes soumis | 8,33 € |
+| Stripe (1,5 % + 0,25 €, puis 0,7 % pour l'abonnement) | 1,35 € |
+| IA, au pire (plafond) | 25,00 € |
+| **Reste au minimum** | **15,31 €** |
+
+25 €, c'est environ 5 500 questions à Qwen 3.5 397B, 16 000 à DeepSeek V4.1 Flash ou 47 000 à gpt-oss-120b. Une question longue compte davantage : jusqu'à 110 000 jetons lus et 16 000 écrits. Ce sont des IA ouvertes : ne promettez pas qu'elles égalent ChatGPT ou Claude.
+
 Frais fixes : Supabase, 0 € pour essayer, puis 25 $ par mois, car un projet gratuit se met en pause après une semaine sans activité. Ils sont couverts vers 11 abonnés, dans le pire des cas. Impôts, cotisations et cartes hors Europe non compris.
 
 Louer sa propre carte graphique (H100 chez OVHcloud, 1 940 € par mois hors taxe) ne devient intéressant que vers 15 000 abonnés posant 300 questions par mois à gpt-oss-120b.
@@ -39,7 +50,7 @@ Aucune clé secrète ne doit être écrite dans ce dépôt : il est public.
 
 1. **Supabase** : créez un projet, région Europe.
 2. **OVHcloud** : créez un projet Public Cloud, puis une clé AI Endpoints.
-3. **Stripe** : créez un produit avec un prix mensuel de 4,99 €. Notez l'identifiant du prix (`price_…`). Activez le portail client. Commencez en mode test.
+3. **Stripe** : créez un produit avec deux prix mensuels, 4,99 € et 49,99 €. Notez l'identifiant de chaque prix (`price_…`). Activez le portail client et le changement de formule entre ces deux prix. Commencez en mode test.
 4. **Installer la base et les fonctions**, depuis ce dossier :
 
        npx supabase login
@@ -53,15 +64,16 @@ Aucune clé secrète ne doit être écrite dans ce dépôt : il est public.
    |---|---|
    | `IA_CLE` | clé OVHcloud AI Endpoints |
    | `STRIPE_CLE` | clé secrète Stripe |
-   | `STRIPE_PRIX` | identifiant du prix |
+   | `STRIPE_PRIX` | identifiant du prix à 4,99 € |
+   | `STRIPE_PRIX_INTENSIF` | identifiant du prix à 49,99 € |
    | `STRIPE_SIGNATURE` | secret du webhook, étape 6 |
-   | `PLAFOND_EUROS` | facultatif, 1.50 par défaut |
+   | `PLAFOND_EUROS`, `PLAFOND_INTENSIF_EUROS` | facultatifs, 1.50 et 25 par défaut |
    | `SERVEUR_URL`, `SERVEUR_MODELES`, `SERVEUR_CLE` | facultatifs : votre propre serveur, voir HEBERGEMENT.md |
 
 6. **Webhook Stripe** : adresse `https://VOTRE_PROJET.supabase.co/functions/v1/stripe`, événements `customer.subscription.created`, `updated` et `deleted`.
 7. **Mails de connexion** : dans Supabase, « Authentication » :
    - modèles « Magic Link » et « Confirm signup » : mettez le code `{{ .Token }}` dans le texte ;
    - reliez votre propre service d'envoi (SMTP). Sans lui, Supabase n'écrit qu'aux membres du projet.
-8. Mettez l'adresse du projet et la clé `sb_publishable_…` dans `docs/js/config.js`. Ces deux valeurs sont publiques. Passez aussi `ABONNEMENT` à `true`. Si vous changez le prix ou le plafond, changez aussi `PRIX` ici et `PLAFOND` dans `docs/js/compte.js`.
+8. Mettez l'adresse du projet et la clé `sb_publishable_…` dans `docs/js/config.js`. Ces deux valeurs sont publiques. Passez aussi `ABONNEMENT` à `true`. Si vous changez le prix ou le plafond, changez aussi `PRIX` et `PRIX_INTENSIF` ici, et `PLAFONDS` dans `docs/js/compte.js`.
 
 Avant d'encaisser de vrais paiements, il faut un statut pour vendre (micro-entreprise ou société), des conditions de vente avec le droit de rétractation, et une politique de confidentialité.

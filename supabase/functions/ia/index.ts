@@ -19,9 +19,13 @@ const NOMS = { moi: env('SERVEUR_NOM', 'Thanks Bob'), usage: env('IA_NOM', 'OVHc
 const lieux = (id: string, m: Modele) => [CHEZ_MOI.includes(id) && 'moi', USAGE && (m.usage ?? Object.hasOwn(DEFAUT, id)) && 'usage'].filter(Boolean) as ('moi' | 'usage')[];
 const MODELES = Object.fromEntries(Object.entries(lus || DEFAUT).filter(([id, m]) => m && m.e >= 0 && m.s >= 0 && lieux(id, m).length));
 const DELAI = +env('SERVEUR_DELAI', '12') * 1000;   // attente du premier signe de votre serveur
-const PLAFOND = Math.round(+env('PLAFOND_EUROS', '1.50') * 1e6);
+// Par formule : dépense du mois, longueur d'une réponse et d'une demande (en jetons).
+const FORMULES = {
+  simple: { plafond: Math.round(+env('PLAFOND_EUROS', '1.50') * 1e6), reponse: 4000, entree: 60000 },
+  intensif: { plafond: Math.round(+env('PLAFOND_INTENSIF_EUROS', '25') * 1e6), reponse: 16000, entree: 110000 },
+};
 const TVA = +env('TVA', '1.20');            // les prix de l'hébergeur sont hors taxe
-const REPONSE = 4000, JETONS_IMAGE = 3000, ENTREE = 60000;
+const JETONS_IMAGE = 3000;
 
 // Un jeton fait au moins un octet en théorie ; deux octets par jeton est déjà très prudent en pratique.
 const jetons = (messages: any[], outils: unknown) => {
@@ -39,7 +43,9 @@ Deno.serve(async r => {
   try {
     const p = await personne(r);
     if (!p) return rep(r, { erreur: 'connexion' }, 401);
-    if (!(await abonnement(p.id))?.actif) return rep(r, { erreur: 'abonnement' }, 403);
+    const a = await abonnement(p.id);
+    if (!a?.actif) return rep(r, { erreur: 'abonnement' }, 403);
+    const f = FORMULES[a.formule as keyof typeof FORMULES] || FORMULES.simple;
 
     const brut = await r.text();
     if (brut.length > 6e6) return rep(r, { erreur: 'taille' }, 413);
@@ -47,15 +53,15 @@ Deno.serve(async r => {
     const m = Object.hasOwn(MODELES, d.model) && MODELES[d.model];
     if (!m || !Array.isArray(d.messages) || !d.messages.length) return rep(r, { erreur: 'demande' }, 400);
     const j = jetons(d.messages, d.tools);
-    if (j.n > ENTREE) return rep(r, { erreur: 'taille' }, 413);
+    if (j.n > f.entree) return rep(r, { erreur: 'taille' }, 413);
     if (j.images > (m.vue ? 1 : 0)) return rep(r, { erreur: 'image' }, 400);
     // Une image doit être jointe : une adresse ferait télécharger n'importe quoi à l'hébergeur.
     if (/"image_url":\{[^}]*"url":"(?!data:image\/)/.test(brut)) return rep(r, { erreur: 'image' }, 400);
 
-    const max = Math.min(REPONSE, Math.max(256, (Number(d.max_tokens) || 1000) + 800)); // marge pour la réflexion
+    const max = Math.min(f.reponse, Math.max(256, (Number(d.max_tokens) || 1000) + 800)); // marge pour la réflexion
     const cout = (e: number, s: number) => Math.ceil((e * m.e + s * m.s) * TVA);
     const reserve = cout(j.n, max);
-    const mois = await base('/rest/v1/rpc/reserver', { method: 'POST', body: { p_user: p.id, p_cout: reserve, p_plafond: PLAFOND } });
+    const mois = await base('/rest/v1/rpc/reserver', { method: 'POST', body: { p_user: p.id, p_cout: reserve, p_plafond: f.plafond } });
     if (!mois) return rep(r, { erreur: 'plafond' }, 402);
     let fait = false;
     rendre = async reel => {

@@ -1,9 +1,9 @@
 // Compte et abonnement (Supabase). Une session par profil, jamais partagée entre les membres.
-import { SUPABASE as URL_, SUPABASE_CLE as CLE, PRIX, APPLE, BUREAU, SITE, ABONNEMENT, COMPTE_OBLIGATOIRE } from './config.js';
+import { SUPABASE as URL_, SUPABASE_CLE as CLE, PRIX, PRIX_INTENSIF, APPLE, BUREAU, SITE, ABONNEMENT, COMPTE_OBLIGATOIRE } from './config.js';
 export const oblige = COMPTE_OBLIGATOIRE;
-export { PRIX };
+export { PRIX, PRIX_INTENSIF };
 const LIEU = 'thanksbob-compte';
-let qui = 1, etat = null;                        // { email, actif, fin, arret, part }
+let qui = 1, etat = null;                        // { email, actif, formule, fin, arret, part }
 // Apple impose son propre paiement pour les abonnements : absent de l’app Apple tant qu’il n’est pas ajouté.
 export const pret = () => !APPLE && !!(URL_ && CLE);
 /** L'abonnement est en vente. */
@@ -117,26 +117,28 @@ export const distant = {
 };
 /** Vrai si le projet Supabase a la table de synchronisation. */
 export const synchroPrete = () => distant.version().then(() => true, e => { if (/HTTP 404/.test(e.message)) return false; throw e; });
-const PLAFOND = 1500000;
+const PLAFONDS = { simple: 1500000, intensif: 25000000 };
+/** La formule à 49,99 € : réponses et documents plus longs avec les grands modèles. */
+export const intensif = () => vend() && !!etat?.actif && etat.formule === 'intensif';
 export async function actualiser() {
   if (!pret() || !session()) return etat = null;
   // Sans abonnement en vente, le compte existe seul : rien à lire dans la base.
   if (!vend()) { await jeton(); const s = session(), vu = { email: s.email, actif: false, abonne: false, part: 0 }; garder({ ...s, vu }); return etat = vu; }
   const p = qui, d = new Date(), m = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-01`;
-  const [[a], [c]] = await Promise.all([tables('abonnements?select=statut,fin,arret'), tables('consommation?select=cout&mois=eq.' + m), catalogue().catch(() => {})]);
+  const [[a], [c]] = await Promise.all([tables('abonnements?select=statut,formule,fin,arret'), tables('consommation?select=cout&mois=eq.' + m), catalogue().catch(() => {})]);
   const s = lire()[p];
   if (!s) return etat = null;
-  const vu = { email: s.email, actif: !!a && ['active', 'trialing'].includes(a.statut) && Date.parse(a.fin) + 864e5 > Date.now(), abonne: !!a && a.statut !== 'canceled', fin: a?.fin, arret: a?.arret, part: Math.min(100, Math.round((c?.cout || 0) / PLAFOND * 100)) };
+  const vu = { email: s.email, actif: !!a && ['active', 'trialing'].includes(a.statut) && Date.parse(a.fin) + 864e5 > Date.now(), abonne: !!a && a.statut !== 'canceled', formule: a?.formule, fin: a?.fin, arret: a?.arret, part: Math.min(100, Math.round((c?.cout || 0) / (PLAFONDS[a?.formule] || PLAFONDS.simple) * 100)) };
   garder({ ...s, vu }, p);
   if (p === qui) etat = vu;
   return vu;
 }
-async function action(a) {
-  const r = await fetch(URL_ + '/functions/v1/abonnement', { method: 'POST', headers: { apikey: CLE, Authorization: 'Bearer ' + await jeton(), 'Content-Type': 'application/json' }, body: JSON.stringify({ action: a }) });
+async function action(a, formule) {
+  const r = await fetch(URL_ + '/functions/v1/abonnement', { method: 'POST', headers: { apikey: CLE, Authorization: 'Bearer ' + await jeton(), 'Content-Type': 'application/json' }, body: JSON.stringify({ action: a, formule }) });
   if (!r.ok) throw new Error('HTTP ' + r.status);
   return r.json();
 }
-export const abonner = async () => { location.href = (await action('abonner')).url; };
+export const abonner = async formule => { location.href = (await action('abonner', formule)).url; };
 export const gerer = async () => { location.href = (await action('gerer')).url; };
 /** Appelle une fonction de la base, avec la session de la personne. */
 export async function rpc(nom, corps = {}) {
