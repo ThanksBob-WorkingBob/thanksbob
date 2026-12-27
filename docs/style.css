@@ -206,3 +206,5 @@ dialog.plein{height:calc(100dvh - var(--haut) - env(safe-area-inset-bottom,0px) 
 .gros button[aria-current]{background:var(--pill)}.gros.glisse button:not(.vise){background:none}.gros.glisse .vise{background:var(--pill)}
 /* Version, en tout petit dans le coin. Décalée des bords arrondis quand l'écran en a. */
 #version{position:fixed;z-index:3;right:max(6px,min(26px,env(safe-area-inset-bottom,0px)));bottom:max(1px,min(8px,env(safe-area-inset-bottom,0px)));font-size:9px;line-height:1;color:var(--soft);pointer-events:none}body:has(.wel) #version{color:#fff}
+.cnx .bob.invite{width:148px;height:148px}@media(max-height:680px){.cnx .bob.invite{width:104px;height:104px}}
+.viens{justify-self:center;width:14px;height:14px;margin:-2px 0 10px;border:solid var(--br);border-width:0 3px 3px 0;border-radius:2px;rotate:45deg;animation:viens 1.2s ease-in-out infinite}@keyframes viens{50%{transform:translate(5px,5px)}}@media(prefers-reduced-motion:reduce){.viens{animation:none}}

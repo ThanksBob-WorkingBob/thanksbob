@@ -7,7 +7,7 @@ import * as cx from './connexions.js';
 import * as web from './web.js';
 import * as cpt from './compte.js';
 import { ic, coul, logo, logo3 } from './images.js';
-import { bob } from './bob.js';
+import { bob, chatouilleSi } from './bob.js';
 import { reglages, preferences, compter, avertir, phrase, tempsFini, menage } from './reglages.js';
 import { lens } from './verre.js';
 
@@ -177,7 +177,7 @@ const V = {
   cnx() {
     const f = cpt.fournisseurs(), err = cn.e ? `<p class="err">${cn.e}</p>` : '';
     if (cn.code) return page(`<div class="cnx">${bob('think')}<h1>Code reçu par mail</h1><p>Envoyé à ${esc(cn.m)}. Entrez le code, ou ouvrez le lien du mail.</p><label><b>Code</b><input type="text" inputmode="numeric" autocomplete="one-time-code" id="cc"></label>${err}${btn('cnxcode', cn.nv ? 'Créer mon compte' : 'Se connecter')}<button class="lien" data-a="cnxretour">Changer d’adresse</button></div>`);
-    return page(`<div class="cnx">${bob('salut')}<h1>${cn.nv ? 'Créer un compte' : 'Se connecter'}</h1>${f.map(x => `<button class="btn alt four" data-a="par:${x.id}"><img src="img/apps/${x.id === 'azure' ? 'microsoft' : x.id}.svg" alt="">Continuer avec ${x.n}</button>`).join('')}<p>${f.length ? 'Ou recevez un code par mail.' : 'Vous recevrez un code par mail.'}</p><label><b>Adresse mail</b><input type="email" id="cm" autocomplete="email" value="${esc(cn.m)}"></label>${err}${btn('cnxmail', 'Recevoir le code')}${btn('cnxmode', cn.nv ? 'J’ai déjà un compte' : 'Créer un compte', 'alt')}${cpt.oblige ? '' : '<button class="lien" data-a="cnxtard">Plus tard</button>'}</div>`);
+    return page(`<div class="cnx">${bob('invite')}<i class="viens" aria-hidden="true"></i><h1>${cn.nv ? 'Créer un compte' : 'Se connecter'}</h1>${f.map(x => `<button class="btn alt four" data-a="par:${x.id}"><img src="img/apps/${x.id === 'azure' ? 'microsoft' : x.id}.svg" alt="">Continuer avec ${x.n}</button>`).join('')}<p>${f.length ? 'Ou recevez un code par mail.' : 'Vous recevrez un code par mail.'}</p><label><b>Adresse mail</b><input type="email" id="cm" autocomplete="email" value="${esc(cn.m)}"></label>${err}${btn('cnxmail', 'Recevoir le code')}${btn('cnxmode', cn.nv ? 'J’ai déjà un compte' : 'Créer un compte', 'alt')}${cpt.oblige ? '' : '<button class="lien" data-a="cnxtard">Plus tard</button>'}</div>`);
   },
   wel() {
     if (!S.step) return page(`<div class="wel">${bob('grand salut')}${logo3}<h1>L’IA open source, pour tous</h1></div>`, btn('next', 'Commencer'));
@@ -779,6 +779,8 @@ D.addEventListener('click', e => { if (e.target === D && D.className === 'tiroir
 // Rien ne se surligne hors des champs de saisie, même si le navigateur ignore la feuille de style.
 document.addEventListener('selectstart', e => { const n = e.target.nodeType === 1 ? e.target : e.target.parentElement; if (!n?.closest('input,textarea,[contenteditable]')) e.preventDefault(); });
 $('#version').textContent = VERSION;
+// Un enfant n'a pas de compte à lui : il peut chatouiller Bob aussi.
+chatouilleSi(() => !cpt.pret() || !!cpt.connecte() || kid());
 // Au doigt, pas de cadre autour du bouton actif : il ne sert qu'au clavier.
 const doigt = v => document.documentElement.classList.toggle('doigt', v);
 document.addEventListener('touchstart', () => { touche = true; doigt(true); }, { passive: true });
