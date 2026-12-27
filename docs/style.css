@@ -174,3 +174,15 @@ body{padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) 0 env(s
 @media(min-width:900px){.grp{border-radius:14px;margin-bottom:16px}.rang{min-height:46px;font-size:1rem}.rang.moi{min-height:64px}.zone{border-radius:12px}}
 .info:has(+.item){border-end-start-radius:0!important;border-end-end-radius:0!important}.info+.item{border-start-start-radius:0!important;border-start-end-radius:0!important}.sc>h2:first-child{margin-top:0}#app.pc .top .fin{margin-left:auto}
 .avec{white-space:nowrap;font-weight:600}.avec img{padding:2px;margin-right:.3em;border-radius:5px;background:#fff;vertical-align:-.25em}.avec img,.four img{width:1.25em;height:1.25em;object-fit:contain}.four{display:flex;align-items:center;justify-content:center;gap:.7rem;background:#fff!important;color:#1f1f1f!important;box-shadow:inset 0 0 0 1px #747775!important}.marques{display:flex;gap:8px}
+/* Tailles : 44 à 48 px au toucher, boutons à leur largeur sur PC */
+@media(max-width:899px){
+body{font-size:1.0625rem}button{min-height:44px}.btn{min-height:48px;padding:.6rem 1.2rem;font-size:1.0625rem}.btn+.btn{margin-top:8px}
+.item,.sc>.item{min-height:60px;padding:.55rem 16px;gap:.8rem}.item b{font-size:1.0625rem}.item .soft{font-size:.92rem;line-height:1.35}.item svg.i,.rang i svg{width:1.15em;height:1.15em}.pic{width:40px;height:40px;border-radius:11px;font-size:1.05rem}
+.choix button{min-height:60px;padding-block:.6rem}.rang{min-height:50px;font-size:1.0625rem}.rang.moi{min-height:68px}
+.top>*{min-height:44px}.top>.sq0,.top.libre>.sq0{width:44px}.top.libre h1{font-size:1.1rem}.top.libre h1:last-child{padding-right:54px}
+.say .sq{width:44px;height:44px;min-height:44px}.say{padding:4px}.say textarea{height:46px;min-height:44px;padding:11px 4px}
+.seg button{min-height:44px;padding:0 1rem;font-size:.95rem}.tools button{min-height:44px;padding:0 .8rem;font-size:.95rem}.rech,input[type=text],input[type=url],input[type=password]{min-height:48px}
+.gros button{min-height:50px;font-size:1.15rem;gap:1rem;padding:.4rem 12px}.tiroir .thr button{min-height:44px;padding:.5rem 12px}.nouv,.duo2 button{min-height:48px}.nouv{padding:0 1.2rem}.duo2 button{width:50px}
+.idees button{min-height:70px;padding:.7rem 1.1rem;border-radius:22px}.acts button{min-height:104px;padding:1rem;border-radius:22px;font-size:1.0625rem}.acts svg{width:30px;height:30px}.gal button{min-height:72px;padding:.8rem 1rem}.ex button,.pad button{min-height:50px}nav button{min-height:48px;padding:.35rem .1rem}
+}
+@media(min-width:900px){.btn{min-height:40px;padding:.45rem 1.2rem}.ft .btn,.sc>.btn{width:max-content;min-width:200px;max-width:100%}.rech{min-height:44px}.item{min-height:54px;padding-block:.5rem}.item svg.i{width:1.15em;height:1.15em}}
