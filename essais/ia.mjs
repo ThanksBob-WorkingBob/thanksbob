@@ -1,4 +1,4 @@
-// Une vraie IA du catalogue répond-elle ? node essais/ia.mjs <id>   (télécharge le modèle)
+// Une vraie IA du catalogue répond-elle ? node essais/ia.mjs <id>, ou <auteur/dépôt/fichier.gguf> avant de l'ajouter
 // 1. dans le navigateur, avec le moteur de l'application ; 2. avec LLAMA=<dossier>, dans la version de llama.cpp de l'app Mac.
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
@@ -7,7 +7,7 @@ import { extname, join } from 'node:path';
 import { chromium } from 'playwright';
 import { CATALOGUE } from '../docs/js/modeles.js';
 
-const m = CATALOGUE.find(x => x.id === process.argv[2]), consigne = 'Vous êtes Thanks Bob, un assistant. Répondez en français simple, en phrases courtes.';
+const a = process.argv[2], m = a.includes('/') ? { id: 'essai', n: a.split('/').pop(), mo: 4000, url: `https://huggingface.co/${a.replace(/\/([^/]+)$/, '/resolve/main/$1')}` } : CATALOGUE.find(x => x.id === a), consigne = 'Vous êtes Thanks Bob, un assistant. Répondez en français simple, en phrases courtes.';
 const Q = ['Pourquoi le ciel est bleu ? Répondez en une phrase.', 'Traduisez en anglais : « Le train part à 7 h 42 du quai numéro 3. »', 'Un pull coûte 40 €. Il est soldé à -25 %. Quel est son nouveau prix ?', 'Écrivez une fonction Python qui dit si un nombre est pair.', 'Corrigez cette phrase : « Les enfant mange des pomme dans la cours. »'];
 const dire = (ou, q, r, t) => console.log(`::notice title=${m.n} ${ou}::${Math.round(t / 1000)} s | ${q} → ${r.replace(/\s+/g, ' ').slice(0, 420)}`);
 let rate = 0;
@@ -23,7 +23,7 @@ const c = await chromium.launchPersistentContext('/tmp/essai-ia', {}), p = await
 p.setDefaultTimeout(0);
 await p.goto('http://localhost:8124/vide.html');
 try {
-  const r = await p.evaluate(async ({ m, Q, consigne }) => {
+  const r = await Promise.race([new Promise((_, non) => setTimeout(() => non(new Error('pas de réponse en 8 minutes')), 480000).unref()), p.evaluate(async ({ m, Q, consigne }) => {
     const e = await import('/js/moteur.js');
     await e.telecharger(m.url, () => {}, new AbortController().signal);
     const l = [];
@@ -32,7 +32,7 @@ try {
       l.push([q, t, Date.now() - d]);
     }
     return l;
-  }, { m, Q, consigne });
+  }, { m, Q, consigne })]);
   for (const [q, t, d] of r) { dire('navigateur', q, t, d); if (!t.trim()) rate = 1; }
 } catch (e) { rate = 1; console.log(`::error title=${m.n} navigateur::${String(e.message).slice(0, 300).replace(/\n/g, ' ')}`); }
 await c.close(); s.close();

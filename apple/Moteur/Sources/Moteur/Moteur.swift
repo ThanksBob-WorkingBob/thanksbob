@@ -2,7 +2,7 @@ import Foundation
 import llama
 
 /// La façon dont chaque famille d'IA attend une discussion. Relevé dans les gabarits publiés par leurs auteurs.
-public enum Gabarit: String, Sendable { case qwen, smollm, mistral, gemma, chatml, phi, granite, apertus }
+public enum Gabarit: String, Sendable { case qwen, minicpm, smollm, mistral, gemma, chatml, phi, granite, apertus }
 
 public struct Echange: Sendable {
     public let deMoi: Bool, texte: String
@@ -131,10 +131,10 @@ public actor Moteur {
         func b(_ t: String) { l.append((t, true)) }
         func t(_ t: String) { l.append((t.trimmingCharacters(in: .whitespacesAndNewlines), false)) }
         switch gabarit {
-        case .qwen, .smollm:
-            let vide = gabarit == .qwen ? "<think>\n\n</think>\n\n" : "<think>\n\n</think>\n"
+        case .qwen, .minicpm, .smollm:
+            let vide = gabarit == .smollm ? "<think>\n\n</think>\n" : "<think>\n\n</think>\n\n"
             b("<|im_start|>system\n" + (gabarit == .smollm ? "## Metadata\n\nReasoning Mode: /no_think\n\n## Custom Instructions\n\n" : "")); t(consigne); b("<|im_end|>\n")
-            for e in echanges { b(e.deMoi ? "<|im_start|>user\n" : "<|im_start|>assistant\n" + (gabarit == .smollm ? vide : "")); t(e.texte); b("<|im_end|>\n") }
+            for e in echanges { b(e.deMoi ? "<|im_start|>user\n" : "<|im_start|>assistant\n" + (gabarit == .qwen ? "" : vide)); t(e.texte); b("<|im_end|>\n") }
             b("<|im_start|>assistant\n" + vide)
         case .chatml:
             b("<|im_start|>system\n"); t(consigne); b("<|im_end|>\n")

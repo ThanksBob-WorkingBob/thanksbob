@@ -13,9 +13,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ia: [l1, mc, g3, p4, ol, c7, l8, ap, q9, m8]
+        ia:
+          - mradermacher/salamandra-7b-instruct-2606-GGUF/salamandra-7b-instruct-2606.Q4_K_M.gguf
+          - mradermacher/EuroLLM-9B-Instruct-2512-GGUF/EuroLLM-9B-Instruct-2512.Q4_K_M.gguf
+          - allenai/OLMo-2-0425-1B-Instruct-GGUF/OLMo-2-0425-1B-Instruct-Q4_K_M.gguf
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 30
+    env: { IA: '${{ matrix.ia }}' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,7 +28,8 @@ jobs:
           npm i --no-save --prefix essais playwright@latest > /dev/null && npx --prefix essais playwright install --with-deps chromium > /dev/null
           V=$(grep -o 'download/b[0-9]*' apple/Moteur/Package.swift | cut -d/ -f2)
           mkdir -p /tmp/llama && curl -sfL https://github.com/ggml-org/llama.cpp/releases/download/$V/llama-$V-bin-ubuntu-x64.tar.gz | tar xz -C /tmp/llama
-          curl -sfL -o /tmp/ia.gguf "$(node -e "import('./docs/js/modeles.js').then(m=>console.log(m.CATALOGUE.find(x=>x.id==='${{ matrix.ia }}').url))")"
+          U=$(node -e "import('./docs/js/modeles.js').then(m=>console.log(m.CATALOGUE.find(x=>x.id==='$IA')?.url||'https://huggingface.co/'+'$IA'.replace(/\/([^/]+)$/,'/resolve/main/\$1')))")
+          curl -sfL -o /tmp/ia.gguf "$U"
           echo "LLAMA=$(dirname "$(find /tmp/llama -name llama-server | head -1)")" >> "$GITHUB_ENV"; ls -la /tmp/ia.gguf
-      - run: node essais/ia.mjs ${{ matrix.ia }}
+      - run: node essais/ia.mjs "$IA"
         env: { GGUF: /tmp/ia.gguf }
