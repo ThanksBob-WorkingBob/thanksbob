@@ -27,14 +27,9 @@ Le mail contient un code à 6 chiffres et un bouton : les deux marchent.
 2. Faites la même chose dans le modèle **Confirm signup**.
 3. Pour que tout le monde reçoive ce mail, reliez votre propre service d'envoi (« SMTP Settings ») : Brevo ou Resend ont une offre gratuite. Vous y choisissez aussi le nom et l'adresse de l'expéditeur. Sans lui, Supabase n'écrit qu'aux membres du projet, et très peu par heure.
 
-## 3. Installer la suppression de compte
+## 3. Installer la suppression de compte et le back office
 
-Chaque personne peut supprimer son compte depuis l'application. Cela passe par une petite fonction, à installer une fois depuis ce dossier, sur un ordinateur avec Node.js :
-
-    npx supabase login
-    npx supabase link --project-ref VOTRE_PROJET
-    npx supabase db push
-    npx supabase functions deploy
+Un seul collage dans Supabase : voir [BACKOFFICE.md](BACKOFFICE.md).
 
 ## 4. Mettre les deux valeurs dans l'application
 
@@ -78,7 +73,7 @@ Il faut un compte développeur Apple, 99 $ par an. Dans Supabase, « Sign In / P
 
 Chaque personne peut l'activer dans « Paramètres », « Compte », « Synchronisation ». Elle est éteinte au départ, et la ligne n'apparaît qu'une fois la table installée.
 
-Pour l'installer : dans Supabase, « SQL Editor », collez le contenu de [`supabase/migrations/20261227120000_synchro.sql`](supabase/migrations/20261227120000_synchro.sql), puis « Run ». Avec l'outil de la partie 3, `npx supabase db push` suffit : n'utilisez qu'une des deux méthodes.
+Pour l'installer : dans Supabase, « SQL Editor », collez le contenu de [`supabase/migrations/20261227120000_synchro.sql`](supabase/migrations/20261227120000_synchro.sql), puis « Run ».
 
 - Voyagent : souvenirs, discussions, textes des documents joints et réglages de Bob. Restent sur l'appareil : IA installées, photos, clés, accès aux applications, profils des enfants.
 - L'appareil chiffre tout (AES-256-GCM) avec un code de 20 caractères tiré au hasard. Supabase ne reçoit jamais ce code : ni vous ni Supabase ne pouvez lire la copie, ni la rouvrir si le code est perdu.

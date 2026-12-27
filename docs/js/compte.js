@@ -34,7 +34,7 @@ export async function catalogue() {
 
 async function auth(chemin, corps, cle) {
   const r = await fetch(URL_ + '/auth/v1/' + chemin, { method: 'POST', headers: { apikey: CLE, 'Content-Type': 'application/json', ...cle ? { Authorization: 'Bearer ' + cle } : {} }, body: JSON.stringify(corps || {}) });
-  if (!r.ok) throw new Error('HTTP ' + r.status);
+  if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + ((await r.json().catch(() => 0))?.error_code || ''));
   const t = await r.text(); return t ? JSON.parse(t) : null;
 }
 const range = (s, p) => { const t = lire()[p]; garder({ cle: s.access_token, suite: s.refresh_token, fin: Date.now() + s.expires_in * 1000 - 60000, email: s.user?.email || t?.email, vu: t?.vu }, p); };
@@ -138,5 +138,12 @@ async function action(a) {
 }
 export const abonner = async () => { location.href = (await action('abonner')).url; };
 export const gerer = async () => { location.href = (await action('gerer')).url; };
-export const supprimer = async () => { await action('supprimer'); garder(null); etat = null; };
+/** Appelle une fonction de la base, avec la session de la personne. */
+export async function rpc(nom, corps = {}) {
+  const r = await fetch(URL_ + '/rest/v1/rpc/' + nom, { method: 'POST', headers: { apikey: CLE, Authorization: 'Bearer ' + await jeton(), 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
+  const t = await r.text();
+  if (!r.ok) { let m = ''; try { m = JSON.parse(t).message; } catch {} throw new Error('HTTP ' + r.status + ' ' + m); }
+  return t ? JSON.parse(t) : null;
+}
+export const supprimer = async () => { await (vend() ? action('supprimer') : rpc('supprimer_mon_compte')); garder(null); etat = null; };
 export const sortir = async () => { const s = session(); garder(null); etat = null; if (s) await auth('logout?scope=local', {}, s.cle).catch(() => {}); };

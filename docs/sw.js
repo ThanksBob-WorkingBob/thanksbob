@@ -1,5 +1,5 @@
 // Fait marcher l'application sans Internet, et autorise le calcul sur plusieurs cœurs.
-const V = 'thanksbob-41';
+const V = 'thanksbob-42';
 const M = 'thanksbob-moteur-1'; // gros fichiers, gardés d'une version à l'autre
 const COQUILLE = ['./', 'style.css', 'js/app.js', 'js/moteur.js', 'js/modeles.js', 'js/config.js', 'js/compte.js', 'js/synchro.js', 'js/web.js', 'js/reglages.js', 'js/eau.js', 'js/connexions.js', 'js/fichiers.js', 'js/images.js', 'js/verre.js', 'js/bob.js', 'js/gestes.js', 'img/bob.webp', 'img/bob-corps.webp', 'img/bob-pieces.webp', ...['gmail', 'gagenda', 'gdrive', 'google', 'microsoft', 'apple', 'outlook', 'notion', 'clickup', 'linear', 'wix', 'paypal', 'hf'].map(x => `img/apps/${x}.svg`), 'img/apps/fireflies.webp', ...['qwen', 'mistral', 'gemma', 'hf', 'openai', 'deepseek', 'meta', 'microsoft', 'kimi', 'zai', 'cohere', 'nvidia', 'ibm', 'minimax'].map(x => `img/ia/${x}.svg`), 'polices/latin.woff2', 'polices/latin-ext.woff2', 'img/logo-blanc.webp', 'favicon.ico', 'manifest.webmanifest'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(V).then(c => c.addAll(COQUILLE))); });
@@ -15,7 +15,8 @@ const isoler = r => {
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin || !u.pathname.startsWith(new URL('./', location).pathname)) return;
-  if (u.pathname.startsWith(new URL('./site/', location).pathname)) return; // site vitrine : ne doit pas remplacer l'application gardée hors ligne
+  // Site vitrine et back office : ne doivent pas remplacer l'application gardée hors ligne.
+  if (['./site/', './admin/', './js/admin.js'].some(x => u.pathname.startsWith(new URL(x, location).pathname))) return;
   e.respondWith((async () => {
     const lourd = u.pathname.includes('/moteur/'), c = await caches.open(lourd ? M : V), garde = () => c.match(e.request, { ignoreSearch: true });
     if (lourd || u.pathname.includes('/polices/')) { const g = await garde(); if (g) return isoler(g); }
