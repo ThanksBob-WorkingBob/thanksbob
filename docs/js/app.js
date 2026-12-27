@@ -791,6 +791,14 @@ if (cpt.connecte()) (async () => {
   if (paye && cpt.etatCompte()?.actif) { me().model = cpt.modeles()[0].id; toast('Abonnement activé'); }
   if (!busy && !D.open) draw(1);
 })();
+// Nouvelle version publiée : la page se met à jour seule, dès que rien n'est en cours.
+if (location.protocol.startsWith('http') && 'serviceWorker' in navigator) {
+  const avait = !!navigator.serviceWorker.controller; let neuve = false;
+  const maj = () => { if (neuve && !busy && !inst && !lecture && !D.open && !$('#say')?.value) { neuve = false; save(); location.reload(); } };
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (avait) { neuve = true; maj(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) return; maj(); navigator.serviceWorker.getRegistration().then(r => r?.update()).catch(() => {}); });
+  setInterval(maj, 20000);
+}
 // Sans Internet et calcul sur plusieurs cœurs : la page se recharge une fois, avant le premier clic ou au retour à l'accueil.
 if (location.protocol.startsWith('http') && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {
   aIsoler = !crossOriginIsolated && !sessionStorage.getItem('isole');
