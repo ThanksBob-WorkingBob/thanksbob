@@ -1,6 +1,6 @@
 // Bouton « Copier » : caché quand le navigateur ne sait pas copier.
 const b = document.getElementById('copier');
-if (navigator.clipboard) {
+if (b && navigator.clipboard) {
   b.hidden = false;
   b.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(document.getElementById('cmd').textContent); b.textContent = 'Copié'; }
