@@ -2,12 +2,23 @@
 // Chaque réponse est comptée ; au plafond du mois, le relais refuse. Rien n'est enregistré des messages.
 import { abonnement, base, cors, env, personne, rep } from '../_commun/commun.ts';
 
-// Prix en euros par million de jetons (OVHcloud AI Endpoints), donc en millionièmes d'euro par jeton.
-const MODELES: Record<string, { e: number; s: number; vue?: boolean; plus?: Record<string, unknown> }> = {
-  'gpt-oss-120b': { e: .08, s: .40, plus: { reasoning_effort: 'low' } },
-  'DeepSeek-V4.1-Flash-1017': { e: .27, s: 1.08, vue: true },
-  'Qwen3.5-397B-A17B': { e: .60, s: 3.60, vue: true },
+// Deux hébergeurs possibles : votre propre serveur (dossier hebergement/), et un hébergeur payé à l'usage.
+// Le vôtre passe d'abord ; s'il est éteint ou saturé, l'autre prend le relais pour les modèles qu'il propose.
+// Prix en euros par million de jetons, hors taxe. Sur votre serveur, ils servent seulement à partager l'usage entre abonnés.
+type Modele = { n: string; t: string; e: number; s: number; vue?: boolean; usage?: boolean; plus?: Record<string, unknown> };
+const DEFAUT: Record<string, Modele> = {
+  'gpt-oss-120b': { n: 'GPT-OSS 120B', t: 'Rapide, pour tous les jours', e: .08, s: .40, plus: { reasoning_effort: 'low' } },
+  'DeepSeek-V4.1-Flash-1017': { n: 'DeepSeek V4.1 Flash', t: 'Très capable, lit les photos', e: .27, s: 1.08, vue: true },
+  'Qwen3.5-397B-A17B': { n: 'Qwen 3.5 397B', t: 'Demandes difficiles, lit les photos', e: .60, s: 3.60, vue: true },
 };
+const lus = (() => { try { return JSON.parse(env('MODELES', 'null')) as Record<string, Modele> | null; } catch { console.error('MODELES illisible'); return null; } })();
+const SERVEUR = env('SERVEUR_URL').replace(/\/+$/, ''), CHEZ_MOI = SERVEUR ? env('SERVEUR_MODELES').split(',').map(x => x.trim()).filter(Boolean) : [];
+const USAGE = env('IA_CLE') ? env('IA_URL', 'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1') : '';
+const NOMS = { moi: env('SERVEUR_NOM', 'Thanks Bob'), usage: env('IA_NOM', 'OVHcloud') };
+// Où un modèle peut tourner. Un modèle ajouté par MODELES n'existe chez l'hébergeur à l'usage que s'il le dit ("usage": true).
+const lieux = (id: string, m: Modele) => [CHEZ_MOI.includes(id) && 'moi', USAGE && (m.usage ?? Object.hasOwn(DEFAUT, id)) && 'usage'].filter(Boolean) as ('moi' | 'usage')[];
+const MODELES = Object.fromEntries(Object.entries(lus || DEFAUT).filter(([id, m]) => m && m.e >= 0 && m.s >= 0 && lieux(id, m).length));
+const DELAI = +env('SERVEUR_DELAI', '12') * 1000;   // attente du premier signe de votre serveur
 const PLAFOND = Math.round(+env('PLAFOND_EUROS', '1.50') * 1e6);
 const TVA = +env('TVA', '1.20');            // les prix de l'hébergeur sont hors taxe
 const REPONSE = 4000, JETONS_IMAGE = 3000, ENTREE = 60000;
@@ -21,6 +32,8 @@ const jetons = (messages: any[], outils: unknown) => {
 
 Deno.serve(async r => {
   if (r.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(r) });
+  // Liste publique : ce que l'application propose, et à qui partent les messages.
+  if (r.method === 'GET') return rep(r, { modeles: Object.entries(MODELES).map(([api, m]) => ({ api, n: m.n, t: m.t, vue: !!m.vue, chez: lieux(api, m).map(l => NOMS[l]).join(', ou ') })) });
   if (r.method !== 'POST') return rep(r, { erreur: 'methode' }, 405);
   let rendre: ((cout: number) => Promise<void>) | null = null;
   try {
@@ -50,20 +63,40 @@ Deno.serve(async r => {
       await base('/rest/v1/rpc/ajuster', { method: 'POST', body: { p_user: p.id, p_mois: mois, p_ecart: reel - reserve } });
     };
 
-    const arret = new AbortController();
-    const h = await fetch(env('IA_URL', 'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1') + '/chat/completions', {
-      method: 'POST', signal: arret.signal,
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + env('IA_CLE') },
-      body: JSON.stringify({
-        model: d.model, messages: d.messages, max_tokens: max, stream: true, stream_options: { include_usage: true },
-        temperature: Math.min(1.5, Math.max(0, Number(d.temperature) || 0)),
-        ...Array.isArray(d.tools) && d.tools.length ? { tools: d.tools.slice(0, 16) } : {}, ...m.plus,
-      }),
+    let arret = new AbortController();
+    const corps = JSON.stringify({
+      model: d.model, messages: d.messages, max_tokens: max, stream: true, stream_options: { include_usage: true },
+      temperature: Math.min(1.5, Math.max(0, Number(d.temperature) || 0)),
+      ...Array.isArray(d.tools) && d.tools.length ? { tools: d.tools.slice(0, 16) } : {}, ...m.plus,
     });
+    const appeler = async (l: 'moi' | 'usage', dernier: boolean) => {
+      // Votre serveur doit répondre vite : sinon la demande part chez l'autre hébergeur.
+      const trop = dernier ? 0 : setTimeout(() => arret.abort('lent'), DELAI);
+      try {
+        return await fetch((l === 'moi' ? SERVEUR : USAGE) + '/chat/completions', {
+          method: 'POST', signal: arret.signal, body: corps,
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + env(l === 'moi' ? 'SERVEUR_CLE' : 'IA_CLE') },
+        });
+      } finally { clearTimeout(trop); }
+    };
+    let h: Response | null = null;
+    const ou = lieux(d.model, m);
+    for (const [i, l] of ou.entries()) {
+      const dernier = i === ou.length - 1;
+      try { h = await appeler(l, dernier); } catch (e) {
+        console.error(l, 'injoignable', String(e).slice(0, 120)); h = null;
+        arret = new AbortController();
+        continue;
+      }
+      // Éteint, en panne ou saturé : on essaie l'hébergeur suivant.
+      if (h.ok || dernier || ![408, 429, 500, 502, 503, 504].includes(h.status)) break;
+      console.error(l, h.status); await h.body?.cancel(); h = null;
+    }
+    if (!h) { await rendre(0); return rep(r, { erreur: 'pause' }, 503); }
     if (!h.ok || !h.body) {
       console.error('hébergeur', h.status, (await h.text()).slice(0, 300));
       await rendre(0);
-      return rep(r, { erreur: 'hebergeur' }, h.status === 429 ? 429 : 502);
+      return rep(r, { erreur: 'hebergeur' }, h.status === 429 ? 429 : [502, 503, 504].includes(h.status) ? 503 : 502);
     }
 
     const lecteur = h.body.getReader(), dec = new TextDecoder();

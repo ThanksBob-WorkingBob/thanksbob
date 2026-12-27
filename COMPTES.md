@@ -1,0 +1,69 @@
+# Les comptes Thanks Bob
+
+Avec un compte, une personne se connecte à Thanks Bob par mail, ou avec Google ou Apple. Les comptes sont tenus par Supabase. Tant que `docs/js/config.js` est vide, l'application ne montre ni compte ni abonnement.
+
+Le compte ne contient que l'adresse mail. Les discussions restent sur l'appareil.
+
+Aucune clé secrète ne doit être écrite dans ce dépôt : il est public.
+
+## 1. Créer le projet Supabase (gratuit)
+
+1. Ouvrez https://supabase.com, créez un compte, puis un projet nommé « Thanks Bob », région **Europe**.
+2. Dans « Project Settings », « API Keys », notez l'**adresse du projet** (`https://xxxx.supabase.co`) et la clé **publishable** (`sb_publishable_…`). Ces deux valeurs sont publiques.
+3. Dans « Authentication », « URL Configuration » :
+   - « Site URL » : `https://mcofirty.github.io/thanksbob/`
+   - « Redirect URLs » : ajoutez la même adresse.
+
+Un projet gratuit se met en pause après une semaine sans visite. Pour un vrai lancement, comptez 25 $ par mois.
+
+## 2. La connexion par mail
+
+Le mail contient un code à 6 chiffres et un bouton : les deux marchent.
+
+1. « Authentication », « Emails » : ouvrez le modèle **Magic Link**.
+   - « Subject » : `Votre code Thanks Bob`
+   - « Body » : remplacez tout par le contenu de [`supabase/mails/connexion.html`](supabase/mails/connexion.html).
+2. Faites la même chose dans le modèle **Confirm signup**.
+3. Pour que tout le monde reçoive ce mail, reliez votre propre service d'envoi (« SMTP Settings ») : Brevo ou Resend ont une offre gratuite. Vous y choisissez aussi le nom et l'adresse de l'expéditeur. Sans lui, Supabase n'écrit qu'aux membres du projet, et très peu par heure.
+
+## 3. Installer la suppression de compte
+
+Chaque personne peut supprimer son compte depuis l'application. Cela passe par une petite fonction, à installer une fois depuis ce dossier, sur un ordinateur avec Node.js :
+
+    npx supabase login
+    npx supabase link --project-ref VOTRE_PROJET
+    npx supabase db push
+    npx supabase functions deploy
+
+## 4. Mettre les deux valeurs dans l'application
+
+Dans `docs/js/config.js`, remplissez `SUPABASE` et `SUPABASE_CLE`. À partir de là, « Paramètres », « Compte » propose « Se connecter » et « Créer un compte ».
+
+À l'ouverture, l'application montre alors une page de connexion : se connecter, créer un compte, ou « Plus tard ». Pour rendre le compte obligatoire, passez `COMPTE_OBLIGATOIRE` à `true` dans ce même fichier. Les profils enfants ne voient jamais cette page.
+
+## 5. Google (facultatif)
+
+Le bouton « Continuer avec Google » apparaît tout seul une fois Google activé dans Supabase.
+
+1. Dans https://console.cloud.google.com, créez un « ID client OAuth » de type **Application Web** (le même projet que dans CONNEXIONS.md convient).
+2. Dans « URI de redirection autorisés », collez l'adresse que Supabase affiche dans « Authentication », « Sign In / Providers », « Google » : `https://xxxx.supabase.co/auth/v1/callback`.
+3. Dans cette même page de Supabase, activez Google et collez l'ID client et le **code secret**. Ici le code secret est nécessaire : il va dans Supabase, jamais dans ce dépôt ni dans une discussion.
+
+Se connecter demande seulement le nom et l'adresse mail : Google ne réclame pas de contrôle de sécurité pour cela.
+
+## 6. Apple (facultatif)
+
+Il faut un compte développeur Apple, 99 $ par an. Dans Supabase, « Sign In / Providers », « Apple » : suivez le guide affiché (Services ID, clé de connexion). La clé d'Apple est à refaire tous les 6 mois.
+
+## 7. Microsoft (facultatif)
+
+« Sign In / Providers », « Azure » : même principe que Google, avec une inscription dans https://entra.microsoft.com.
+
+## L'abonnement
+
+Il reste caché tant que `ABONNEMENT` vaut `false` dans `docs/js/config.js`. Pour le vendre : [ABONNEMENT.md](ABONNEMENT.md).
+
+## Ce qui manque encore
+
+- Dans l'app Apple, le compte n'apparaît pas encore.
+- Le compte ne synchronise rien entre deux appareils : discussions et souvenirs restent sur chaque appareil.

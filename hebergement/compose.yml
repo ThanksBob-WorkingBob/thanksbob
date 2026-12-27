@@ -1,0 +1,48 @@
+# Votre serveur d'IA : vLLM sert le modèle, Caddy ajoute le HTTPS. Voir HEBERGEMENT.md.
+services:
+  ia:
+    image: vllm/vllm-openai:${VLLM_VERSION:-v0.36.0}
+    restart: unless-stopped
+    ipc: host
+    # Rien n'est publié vers l'extérieur : seul Caddy lui parle.
+    expose: ["8000"]
+    environment:
+      VLLM_API_KEY: ${CLE:?lancez installer.sh}
+      VLLM_NO_USAGE_STATS: "1"
+      DO_NOT_TRACK: "1"
+    volumes:
+      - modeles:/root/.cache/huggingface
+    # Les demandes ne sont pas écrites dans le journal : c'est le réglage d'origine de vLLM, ne l'activez pas.
+    command: >
+      ${MODELE:?choisissez un profil}
+      --served-model-name ${NOM:?choisissez un profil}
+      --host 0.0.0.0 --port 8000
+      --disable-uvicorn-access-log
+      ${OPTIONS:-}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 45m   # le premier démarrage télécharge le modèle
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAINE: ${DOMAINE:?lancez installer.sh}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificats:/data
+
+volumes:
+  modeles:
+  certificats:

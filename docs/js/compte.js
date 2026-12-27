@@ -1,10 +1,13 @@
 // Compte et abonnement (Supabase). Une session par profil, jamais partagée entre les membres.
-import { SUPABASE as URL_, SUPABASE_CLE as CLE, PRIX, APPLE } from './config.js';
+import { SUPABASE as URL_, SUPABASE_CLE as CLE, PRIX, APPLE, ABONNEMENT, COMPTE_OBLIGATOIRE } from './config.js';
+export const oblige = COMPTE_OBLIGATOIRE;
 export { PRIX };
 const LIEU = 'thanksbob-compte';
 let qui = 1, etat = null;                        // { email, actif, fin, arret, part }
 // Apple impose son propre paiement pour les abonnements : absent de l’app Apple tant qu’il n’est pas ajouté.
 export const pret = () => !APPLE && !!(URL_ && CLE);
+/** L'abonnement est en vente. */
+export const vend = () => pret() && ABONNEMENT;
 const lire = () => { try { return JSON.parse(localStorage.getItem(LIEU)) || {}; } catch { return {}; } };
 const garder = (s, p = qui) => { const t = lire(); if (s) t[p] = s; else delete t[p]; localStorage.setItem(LIEU, JSON.stringify(t)); };
 const session = () => lire()[qui];
@@ -14,13 +17,20 @@ export const profil = id => { if (id !== qui) etat = null; qui = id; const s = s
 export const oublierProfil = id => garder(null, id);
 export const toutOublier = () => { localStorage.removeItem(LIEU); etat = null; };
 
-const M = (api, n, t, vue) => ({ id: 'n-' + api, api, n, e: 'OVHcloud', t, vue, nuage: 1, serveur: { url: URL_ + '/functions/v1/ia', jeton } });
-const MODELES = [
-  M('gpt-oss-120b', 'GPT-OSS 120B', 'Rapide, pour tous les jours'),
-  M('DeepSeek-V4.1-Flash-1017', 'DeepSeek V4.1 Flash', 'Très capable, lit les photos', 1),
-  M('Qwen3.5-397B-A17B', 'Qwen 3.5 397B', 'Demandes difficiles, lit les photos', 1),
-];
-export const modeles = () => pret() && etat?.actif ? MODELES : [];
+// La liste des grands modèles vient du relais : elle dit aussi chez qui ils tournent.
+const LISTE = 'thanksbob-grands';
+const M = x => ({ id: 'n-' + x.api, api: x.api, n: x.n, e: x.chez, t: x.t, vue: x.vue, chez: x.chez, nuage: 1, serveur: { url: URL_ + '/functions/v1/ia', jeton } });
+let liste = (() => { try { return JSON.parse(localStorage.getItem(LISTE)) || []; } catch { return []; } })();
+export const modeles = () => vend() && etat?.actif ? liste.map(M) : [];
+/** Chez qui partent les messages des abonnés, pour le dire avant l'achat. */
+export const hebergeurs = () => [...new Set(liste.flatMap(x => x.chez.split(', ou ')))].join(' ou ');
+export async function catalogue() {
+  if (!vend()) return;
+  const r = await fetch(URL_ + '/functions/v1/ia', { headers: { apikey: CLE } });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const l = (await r.json()).modeles;
+  if (Array.isArray(l)) { liste = l.filter(x => x && typeof x.api === 'string' && typeof x.n === 'string').map(x => ({ api: x.api, n: x.n, t: String(x.t || ''), vue: !!x.vue, chez: String(x.chez || 'Thanks Bob') })); localStorage.setItem(LISTE, JSON.stringify(liste)); }
+}
 
 async function auth(chemin, corps, cle) {
   const r = await fetch(URL_ + '/auth/v1/' + chemin, { method: 'POST', headers: { apikey: CLE, 'Content-Type': 'application/json', ...cle ? { Authorization: 'Bearer ' + cle } : {} }, body: JSON.stringify(corps || {}) });
@@ -28,8 +38,51 @@ async function auth(chemin, corps, cle) {
   const t = await r.text(); return t ? JSON.parse(t) : null;
 }
 const range = (s, p) => { const t = lire()[p]; garder({ cle: s.access_token, suite: s.refresh_token, fin: Date.now() + s.expires_in * 1000 - 60000, email: s.user?.email || t?.email, vu: t?.vu }, p); };
+// Google, Apple ou Microsoft, s'ils sont activés dans Supabase. Supabase le dit lui-même.
+const FOURN = 'thanksbob-fourn', ALLER = 'thanksbob-aller', NOMS = { google: 'Google', apple: 'Apple', azure: 'Microsoft' };
+let fourn = (() => { try { return JSON.parse(localStorage.getItem(FOURN)) || []; } catch { return []; } })();
+export const fournisseurs = () => fourn.map(id => ({ id, n: NOMS[id] }));
+export async function reglages() {
+  if (!pret()) return;
+  const r = await fetch(URL_ + '/auth/v1/settings', { headers: { apikey: CLE } });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const e = (await r.json()).external || {};
+  fourn = Object.keys(NOMS).filter(k => e[k] === true); localStorage.setItem(FOURN, JSON.stringify(fourn));
+}
+const b64 = o => btoa(String.fromCharCode(...new Uint8Array(o))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+/** Part sur la page de connexion de Google, Apple ou Microsoft. Le retour se finit dans revenir(). */
+export async function avec(id) {
+  if (!NOMS[id]) throw new Error('fournisseur');
+  const verif = b64(crypto.getRandomValues(new Uint8Array(48))), ici = location.origin + location.pathname;
+  localStorage.setItem(ALLER, JSON.stringify({ verif, p: qui, le: Date.now() }));
+  const u = new URL(URL_ + '/auth/v1/authorize');
+  for (const [k, v] of Object.entries({ provider: id, redirect_to: ici, code_challenge: b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verif))), code_challenge_method: 's256' })) u.searchParams.set(k, v);
+  location.assign(u.href);
+}
+/** À l'ouverture : termine une connexion commencée par avec(). Renvoie { ok }, { erreur } ou null. */
+export async function revenir() {
+  let g; try { g = JSON.parse(localStorage.getItem(ALLER)); } catch {}
+  const p = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1)), o = k => p.get(k) || h.get(k);
+  // Lien reçu par mail : Supabase renvoie ici avec la session, ou avec une erreur si le lien a expiré.
+  if (!o('state') && h.get('access_token') && h.get('refresh_token')) {
+    history.replaceState(null, '', location.pathname);
+    try {
+      const r = await fetch(URL_ + '/auth/v1/user', { headers: { apikey: CLE, Authorization: 'Bearer ' + h.get('access_token') } });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      range({ access_token: h.get('access_token'), refresh_token: h.get('refresh_token'), expires_in: +h.get('expires_in') || 3600, user: await r.json() }, qui);
+      return { ok: 1, p: qui, neuf: h.get('type') === 'signup' };
+    } catch (e) { console.error(e); return { erreur: 1 }; }
+  }
+  if (!o('state') && !g && h.get('error_code')) { history.replaceState(null, '', location.pathname); return { erreur: 1, expire: /expired/.test(h.get('error_code')) }; }
+  // Un retour avec « state » appartient à une application reliée, pas au compte.
+  if (!g || o('state') || !(o('code') || o('error'))) return null;
+  localStorage.removeItem(ALLER); history.replaceState(null, '', location.pathname);
+  if (!o('code') || Date.now() - g.le > 9e5) return { erreur: 1 };
+  try { range(await auth('token?grant_type=pkce', { auth_code: o('code'), code_verifier: g.verif }), g.p); return { ok: 1, p: g.p }; }
+  catch (e) { console.error(e); return { erreur: 1 }; }
+}
 /** Envoie un code par mail. */
-export const demander = email => auth('otp', { email, create_user: true });
+export const demander = (email, creer) => auth('otp?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { email, create_user: !!creer });
 export async function verifier(email, token) { range(await auth('verify', { type: 'email', email, token }), qui); await actualiser(); }
 const enCours = {};
 export async function jeton(force) {
@@ -45,8 +98,10 @@ const tables = async t => { const r = await fetch(URL_ + '/rest/v1/' + t, { head
 const PLAFOND = 1500000;
 export async function actualiser() {
   if (!pret() || !session()) return etat = null;
+  // Sans abonnement en vente, le compte existe seul : rien à lire dans la base.
+  if (!vend()) { await jeton(); const s = session(), vu = { email: s.email, actif: false, abonne: false, part: 0 }; garder({ ...s, vu }); return etat = vu; }
   const p = qui, d = new Date(), m = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-01`;
-  const [[a], [c]] = await Promise.all([tables('abonnements?select=statut,fin,arret'), tables('consommation?select=cout&mois=eq.' + m)]);
+  const [[a], [c]] = await Promise.all([tables('abonnements?select=statut,fin,arret'), tables('consommation?select=cout&mois=eq.' + m), catalogue().catch(() => {})]);
   const s = lire()[p];
   if (!s) return etat = null;
   const vu = { email: s.email, actif: !!a && ['active', 'trialing'].includes(a.statut) && Date.parse(a.fin) + 864e5 > Date.now(), abonne: !!a && a.statut !== 'canceled', fin: a?.fin, arret: a?.arret, part: Math.min(100, Math.round((c?.cout || 0) / PLAFOND * 100)) };

@@ -1,0 +1,18 @@
+# HTTPS automatique. Aucun journal des demandes, donc aucune trace des messages.
+{$DOMAINE} {
+	log {
+		output discard
+	}
+	request_body {
+		max_size 8MB
+	}
+	@ia path /v1/chat/completions /v1/models /health
+	handle @ia {
+		reverse_proxy ia:8000 {
+			flush_interval -1
+		}
+	}
+	handle {
+		respond 404
+	}
+}
