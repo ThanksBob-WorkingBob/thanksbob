@@ -559,13 +559,15 @@ const X = {
   app(id) {
     const x = cx.service(id), lit = mod()?.serveur ? `Ce que l’IA y lit est envoyé à ${chez(mod())}.` : 'Ce que l’IA y lit reste sur cet appareil.';
     if (cx.relie(id)) return dlg(`${marque(x)}<h1 id="dt">${esc(x.n)}</h1><p>${lit}</p>${btn('avec2:' + id, 'Utiliser')}${btn('delier:' + id, 'Déconnecter', 'alt')}${fermerBtn('Fermer')}`);
-    if (cx.COMPTES[x.type]) return X.fourn(x.type);
-    dlg(`${marque(x)}<h1 id="dt">Relier ${esc(x.n)}</h1><p>${x.avec ? `Pas de mot de passe à créer : ${esc(x.n)} accepte votre compte ${x.avec.map(a => `<span class="avec"><img src="img/apps/${LOGOS[a]}" alt="">${MARQUES[a]}</span>`).join(', ').replace(/, (?!.*, )/, ' ou ')}.` : `Vous vous connectez sur la page de ${esc(x.n)}.`}</p><p>${lit} Rien n’est envoyé ni modifié sans votre accord.</p>${btn('relier:' + id, 'Continuer')}${fermerBtn()}`);
+    // Un toucher ouvre tout de suite la page de connexion du service.
+    if (cx.COMPTES[x.type]) return cx.identifiant(x.type) ? X.fournok(x.type, '') : X.ident(x.type);
+    toast('Ouverture de ' + x.n + '…'); X.relier(id);
   },
   avec2(id) { shut(); start('ask'); X.avec(id); },
   // Compte Google ou Microsoft : un seul accord pour toutes ses applications.
   fourn(t, encore = '') {
     if (!cx.identifiant(t)) return X.ident(t);
+    if (!encore) return X.fournok(t, '');
     const c = cx.COMPTES[t], ou = mod()?.serveur ? `Ce que l’IA y lit est envoyé à ${chez(mod())}.` : 'Ce que l’IA y lit reste sur cet appareil.';
     dlg(`<div class="marques">${cx.liste().filter(x => x.type === t).filter((x, i, l) => l.findIndex(y => LOGOS[y.id] === LOGOS[x.id]) === i).map(marque).join('')}</div><h1 id="dt">${encore ? `${c.n} redemande votre accord` : `Relier ${c.d}`}</h1><p>${encore ? 'C’est normal après une heure. Touchez ensuite « Réessayer ».' : `${ou} Rien n’est envoyé ni modifié sans votre accord.`}</p><button class="btn alt four" data-a="fournok:${t}:${encore}"><img src="img/apps/${LOGOS[t]}" alt="">Continuer avec ${c.n}</button>${fermerBtn()}`);
   },
@@ -575,7 +577,7 @@ const X = {
     try { await cx.relierCompte(t, encore); } catch (e) { console.error(e); shut(); toast(cx.COMPTES[t].n + ' ne répond pas. Réessayez.'); }
   },
   ident(t, e = '') { const g = cx.COMPTES[t].n; dlg(`${marque({ id: t })}<h1 id="dt">Relier ${cx.COMPTES[t].d}</h1><p>${g} demande d’enregistrer Thanks Bob une seule fois. <a href="https://github.com/mcofirty/thanksbob/blob/main/CONNEXIONS.md" target="_blank" rel="noopener">Voir les étapes</a></p><label><b>Identifiant client ${g}</b><input type="text" id="cid" autocomplete="off"></label>${e ? `<p class="err">${e}</p>` : ''}${btn('identok:' + t, 'Continuer')}${fermerBtn()}`); },
-  identok(t) { const v = $('#cid').value.trim(); if (!(t === 'google' ? /^[\w-]+\.apps\.googleusercontent\.com$/ : /^[0-9a-f-]{36}$/i).test(v)) return X.ident(t, 'Cet identifiant n’a pas la bonne forme.'); cx.donnerIdentifiant(t, v); X.fourn(t); },
+  identok(t) { const v = $('#cid').value.trim(); if (!(t === 'google' ? /^[\w-]+\.apps\.googleusercontent\.com$/ : /^[0-9a-f-]{36}$/i).test(v)) return X.ident(t, 'Cet identifiant n’a pas la bonne forme.'); cx.donnerIdentifiant(t, v); X.fournok(t, ''); },
   async relier(id, sv = cx.service(id), cle) {
     if (busy || inst) { shut(); return toast(inst ? 'Attendez la fin de l’installation.' : 'Attendez la fin de la réponse.'); }
     const b = $('#dlg .btn'); if (b) b.textContent = 'Connexion…';
