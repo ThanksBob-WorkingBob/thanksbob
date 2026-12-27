@@ -60,7 +60,7 @@ struct Comparer: View {
                 .disabled(tache != nil)
                 .accessibilityHint("Changer d’IA")
                 if let demande {
-                    if reponses[i].isEmpty { if tache != nil { Symbole(reflechit: true) } } else { Text(reponses[i]).textSelection(.enabled) }
+                    if reponses[i].isEmpty { if tache != nil { Mascotte(geste: .pense, cote: 64) } } else { Text(reponses[i]).textSelection(.enabled) }
                     if tache == nil {
                         Button("Continuer avec cette IA") { etat.utiliser(m); etat.commencer(.question, demande: demande) }
                             .buttonStyle(.bordered).buttonBorderShape(.capsule).tint(.primary)

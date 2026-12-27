@@ -1,5 +1,5 @@
 // Fait marcher l'application sans Internet, et autorise le calcul sur plusieurs cœurs.
-const V = 'thanksbob-49';
+const V = 'thanksbob-50';
 const M = 'thanksbob-moteur-1'; // gros fichiers, gardés d'une version à l'autre
 const COQUILLE = ['./', 'style.css', 'js/app.js', 'js/moteur.js', 'js/modeles.js', 'js/config.js', 'js/compte.js', 'js/synchro.js', 'js/web.js', 'js/reglages.js', 'js/eau.js', 'js/connexions.js', 'js/fichiers.js', 'js/images.js', 'js/verre.js', 'js/bob.js', 'js/gestes.js', 'img/bob.webp', 'img/bob-corps.webp', 'img/bob-pieces.webp', 'img/bob-visages.webp', ...['gmail', 'gagenda', 'gdrive', 'google', 'microsoft', 'apple', 'outlook', 'notion', 'clickup', 'linear', 'wix', 'paypal', 'hf'].map(x => `img/apps/${x}.svg`), 'img/apps/fireflies.webp', ...['qwen', 'mistral', 'gemma', 'hf', 'openai', 'deepseek', 'meta', 'microsoft', 'kimi', 'zai', 'cohere', 'nvidia', 'ibm', 'minimax', 'openllm', 'openbmb', 'apertus', 'eurollm'].map(x => `img/ia/${x}.svg`), 'polices/latin.woff2', 'polices/latin-ext.woff2', 'favicon.ico', 'manifest.webmanifest'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(V).then(c => c.addAll(COQUILLE))); });

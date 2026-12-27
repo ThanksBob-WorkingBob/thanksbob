@@ -22,9 +22,9 @@ struct DiscussionVue: View {
                         }
                         if etat.enCours == id {
                             if etat.enDirect.isEmpty {
-                                HStack { Symbole(reflechit: true); Text("Je réfléchis…") }
+                                HStack { Mascotte(geste: .pense, cote: 76); Text("Je réfléchis…") }
                             } else {
-                                VStack(alignment: .leading, spacing: 12) { Symbole(reflechit: true); Text(miseEnForme(etat.enDirect)).font(.title3) }
+                                VStack(alignment: .leading, spacing: 12) { Mascotte(geste: .pense, cote: 76); Text(miseEnForme(etat.enDirect)).font(.title3) }
                             }
                         }
                     }
@@ -60,6 +60,9 @@ struct DiscussionVue: View {
                 }
             }
             .alert("Aucun texte trouvé dans ce document", isPresented: $illisible) {} message: { Text("Essayez une photo nette de la page.") }
+            .onChange(of: etat.enCours) { avant, _ in
+                if avant == id, etat.donnees.lire == true, let m = d.messages.last, !m.deMoi, m.panne != true { ecouter(m.texte) }
+            }
             .onDisappear { voix.stopSpeaking(at: .immediate) }
         } else {
             ContentUnavailableView("Discussion supprimée", systemImage: "bubble.left")
@@ -92,8 +95,12 @@ struct DiscussionVue: View {
 
     private func reponse(_ m: Message, derniere: Bool) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Symbole()
-            Text(miseEnForme(m.texte)).font(.title3).textSelection(.enabled)
+            // Bob accompagne la dernière réponse ; les autres gardent le logo.
+            if derniere, etat.enCours != id { Mascotte(cote: 76) } else { Symbole() }
+            Text(miseEnForme(m.texte)).font(.title3)
+                #if os(macOS)
+                .textSelection(.enabled) // sur iPhone, un appui long surlignerait la page : « Partager » permet de copier
+                #endif
             HStack(spacing: 8) {
                 if m.panne != true { Button("Écouter", systemImage: "speaker.wave.2") { ecouter(m.texte) } }
                 if derniere, m.panne != true {

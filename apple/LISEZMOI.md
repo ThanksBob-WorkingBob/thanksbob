@@ -12,6 +12,7 @@ L'application demande iOS 26 ou macOS 26.
 
 - `Moteur/` : le moteur d'IA et la façon de parler à chaque famille d'IA.
 - `ThanksBob/Donnees/Modele.swift` : le catalogue, le même que celui de `docs/js/modeles.js`.
+- `ThanksBob/Bob/` : la mascotte. Les images viennent de `bob3d/` et le dessin est le même que dans `docs/js/bob.js` : changer l'un, c'est changer l'autre.
 - `ThanksBob/Essai.swift` : l'essai automatique que GitHub lance sur l'application installée.
 
 GitHub fabrique le fichier `.dmg` et le publie : voir `bureau/LISEZMOI.md`.

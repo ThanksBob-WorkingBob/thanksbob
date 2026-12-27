@@ -41,6 +41,9 @@ struct Sauvegarde: Codable, Equatable {
     /// Litres d'eau économisés, estimation (voir Eau).
     var eau: Double?
     var theme = Theme.automatique
+    /// Facultatifs : une ancienne sauvegarde ne les a pas.
+    var sansAnimations: Bool?
+    var lire: Bool?
     var discussions: [Discussion] = []
     var souvenirs: [Souvenir] = []
 }
@@ -108,6 +111,7 @@ final class Etat {
                 installes.insert(m.id)
                 donnees.modele = m.id
                 besoinIA = false
+                Humeur.commune.feter()
                 if let a = enAttente { enAttente = nil; envoyer(a.demande, piece: a.piece, dans: a.id) }
             } catch PanneInstallation.place {
                 panneInstallation = "Il n’y a pas assez de place. Libérez \(m.taille), puis réessayez."
@@ -140,6 +144,11 @@ final class Etat {
         ecran = .discussion(d.id)
         chemin = [d.id]
         if let demande { envoyer(demande, dans: d.id) }
+    }
+
+    func reprendre(_ id: UUID) {
+        ecran = .discussion(id)
+        chemin = [id]
     }
 
     func supprimer(_ id: UUID) {
@@ -186,6 +195,7 @@ final class Etat {
                 if enDirect.isEmpty, !Task.isCancelled { panne = "\(m.nom) n’a rien répondu. Reformulez ou choisissez une autre IA." }
             } catch { panne = Self.dire(error, m) }
             if !enDirect.isEmpty { donnees.eau = (donnees.eau ?? 0) + Eau.litres(pour: enDirect); ajouter(Message(deMoi: false, texte: enDirect, modele: m.nom), a: id) }
+            if panne == nil, !Task.isCancelled { Humeur.commune.feter() }
             if let panne { ajouter(Message(deMoi: false, texte: panne, panne: true), a: id) }
             enCours = nil
             enDirect = ""
