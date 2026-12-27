@@ -3,9 +3,10 @@ const D = document.querySelector('#dlg');
 const doux = () => !document.documentElement.classList.contains('calme') && !matchMedia('(prefers-reduced-motion:reduce)').matches;
 const TEMPS = 180;
 
-/** Un carrousel, un tableau ou un champ garde son propre geste. */
+/** Un carrousel, un tableau, un champ ou la mascotte qu'on chatouille garde son propre geste. */
 const occupe = e => {
   if (e.closest('textarea,input,select,video,audio')) return true;
+  if (e.matches('canvas.bob') && !e.closest('button')) return true;
   for (; e && e !== document.body; e = e.parentElement) if (e.scrollWidth > e.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(e).overflowX)) return true;
   return false;
 };
