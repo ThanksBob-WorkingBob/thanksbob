@@ -1,9 +1,10 @@
 // Compte et abonnement (Supabase). Une session par profil, jamais partagée entre les membres.
-import { SUPABASE as URL_, SUPABASE_CLE as CLE, PRIX } from './config.js';
+import { SUPABASE as URL_, SUPABASE_CLE as CLE, PRIX, APPLE } from './config.js';
 export { PRIX };
 const LIEU = 'thanksbob-compte';
 let qui = 1, etat = null;                        // { email, actif, fin, arret, part }
-export const pret = () => !!(URL_ && CLE);
+// Apple impose son propre paiement pour les abonnements : absent de l’app Apple tant qu’il n’est pas ajouté.
+export const pret = () => !APPLE && !!(URL_ && CLE);
 const lire = () => { try { return JSON.parse(localStorage.getItem(LIEU)) || {}; } catch { return {}; } };
 const garder = (s, p = qui) => { const t = lire(); if (s) t[p] = s; else delete t[p]; localStorage.setItem(LIEU, JSON.stringify(t)); };
 const session = () => lire()[qui];

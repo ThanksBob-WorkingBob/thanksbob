@@ -665,6 +665,7 @@ D.addEventListener('close', () => { accord?.(false); ecoute?.abort(); });
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => { e.preventDefault(); const f = [...e.dataTransfer.files]; if (f.length && !D.open && !['wel', 'who'].includes(S.v)) X.fichier(f); });
 addEventListener('paste', e => { const f = [...e.clipboardData?.files || []]; if (f.length && !D.open && !['wel', 'who'].includes(S.v)) { e.preventDefault(); X.fichier(f); } });
+addEventListener('connexion-annulee', () => { shut(); toast('Connexion interrompue.'); });
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); invite = e; if (S.v === 'par') draw(1); });
 const sz = () => pc() + large(); let taille = sz();
 addEventListener('resize', () => { if (sz() !== taille) { taille = sz(); draw(1); } else fit(); });
@@ -678,10 +679,13 @@ cx.profil(S.cur);
 cpt.profil(S.cur);
 const paye = new URLSearchParams(location.search).get('abonnement') === 'ok';
 if (paye) history.replaceState(null, '', location.pathname);
+const debordee = new URLSearchParams(location.search).has('memoire');
+if (debordee) { history.replaceState(null, '', location.pathname); S.v = 'mod'; }
 const revenu = await cx.terminer();
 await verifier();
 if (revenu) { S.v = 'cx'; touche = true; }
 draw();
+if (debordee) toast('Cette IA est trop lourde pour cet appareil. Choisissez-en une plus légère.');
 if (revenu) toast(revenu.erreur || revenu.nom + ' est relié');
 if (cpt.connecte()) (async () => {
   const avant = cpt.etatCompte()?.actif;
@@ -692,7 +696,7 @@ if (cpt.connecte()) (async () => {
   if (!busy && !D.open) draw(1);
 })();
 // Sans Internet et calcul sur plusieurs cœurs : la page se recharge une fois, avant le premier clic ou au retour à l'accueil.
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {
+if (location.protocol.startsWith('http') && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {
   aIsoler = !crossOriginIsolated && !sessionStorage.getItem('isole');
   if (!touche) isoler();
 }).catch(e => console.error(e));

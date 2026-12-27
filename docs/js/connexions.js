@@ -36,17 +36,19 @@ export const service = id => id === 'appareil' ? APPAREIL : liste().find(s => s.
 const b64 = o => btoa(String.fromCharCode(...new Uint8Array(o))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const alea = () => b64(crypto.getRandomValues(new Uint8Array(32)));
 const empreinte = async t => b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
-const retour = () => location.origin + location.pathname.replace(/index\.html$/, '');
+// Les services renvoient vers une page web : dans l'app Apple, le site fait suivre la réponse à l'app (voir index.html).
+const retour = () => config.APPLE ? config.SITE : location.origin + location.pathname.replace(/index\.html$/, '');
 const json = async (url, o = {}) => { const r = await fetch(url, { ...o, signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
 const sur = u => { const x = new URL(u); if (x.protocol !== 'https:' && !/^(localhost|127\.0\.0\.1)$/.test(x.hostname)) throw new Error('adresse'); return x.href; };
 const formulaire = (url, o) => json(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(o) });
 
 const partir = (url, params, garde) => {
-  const etat = alea();
+  const etat = (config.APPLE ? 'apple.' : '') + alea();
   localStorage.setItem(ATTENTE, JSON.stringify({ ...garde, etat, profil: qui, le: Date.now() }));
   const u = new URL(sur(url));
   for (const [k, v] of Object.entries({ ...params, state: etat, redirect_uri: retour() })) if (v) u.searchParams.set(k, v);
-  location.assign(u.href);
+  if (config.APPLE) webkit.messageHandlers.thanksbob.postMessage({ connexion: u.href });
+  else location.assign(u.href);
 };
 
 const essayer = async liste => { for (const u of liste) try { return await json(u); } catch {} return null; };
@@ -95,7 +97,7 @@ export async function terminer() {
   const p = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1));
   const o = k => p.get(k) || h.get(k);
   if (!o('state') || !(o('code') || o('access_token') || o('error'))) return null;
-  history.replaceState(null, '', retour());
+  history.replaceState(null, '', config.APPLE ? location.pathname : retour());
   let g; try { g = JSON.parse(localStorage.getItem(ATTENTE)); } catch {}
   localStorage.removeItem(ATTENTE);
   if (!g || g.etat !== o('state') || Date.now() - g.le > 9e5 || g.emetteur && o('iss') && o('iss') !== g.emetteur) return { erreur: 'Connexion interrompue. Recommencez.' };

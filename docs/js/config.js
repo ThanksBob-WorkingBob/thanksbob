@@ -8,3 +8,7 @@ export const MICROSOFT = '';
 export const SUPABASE = '';
 export const SUPABASE_CLE = '';
 export const PRIX = '4,99 €';
+
+// Vrai dans l'app Apple, qui embarque cette même version web (dossier apple/).
+export const APPLE = !!window.webkit?.messageHandlers?.thanksbob;
+export const SITE = 'https://mcofirty.github.io/thanksbob/';
