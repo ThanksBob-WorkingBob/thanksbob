@@ -1,6 +1,6 @@
 import { choix, gestes } from './gestes.js';
 import { BUREAU, VERSION } from './config.js';
-import { CATALOGUE, MISTRAL, MISTRAL5, depuisLien, famille } from './modeles.js';
+import { ANCIENS, CATALOGUE, MISTRAL, MISTRAL5, depuisLien, famille } from './modeles.js';
 import * as moteur from './moteur.js';
 import { lire } from './fichiers.js';
 import * as cx from './connexions.js';
@@ -361,11 +361,11 @@ const consigne = c => {
     m.length ? 'À savoir sur la personne ou le projet, à utiliser seulement si c’est utile :\n' + m.map(x => '- ' + x.t).join('\n') : '',
   ].filter(Boolean).join('\n\n');
 };
-const ctx = () => mobile ? 4096 : 8192;
+const ctx = x => mobile || x?.ctx && !(puce && S.gpu) ? 4096 : 8192;
 const couper = (t, n) => t.length > n ? t.slice(0, n) : t;
 const messages = (c, reserve = 0) => {
-  const s = consigne(c), max = c.a === 'code' ? Math.round(ctx() * .45) : 1024;
-  let place = Math.round((ctx() - max - 150) * 2.7) - s.length - reserve, h = [], l = c.ms.slice(0, -1);
+  const s = consigne(c), max = c.a === 'code' ? Math.round(ctx(mod()) * .45) : 1024;
+  let place = Math.round((ctx(mod()) - max - 150) * 2.7) - s.length - reserve, h = [], l = c.ms.slice(0, -1);
   if (c.a === 'code') {
     const d = l.at(-1), v = c.vs?.[c.vc];
     return { max, liste: [{ role: 'system', content: s }, { role: 'user', content: (v ? 'Voici le fichier actuel :\n```html\n' + couper(v.h, place) + '\n```\n\nModification demandée : ' : '') + d.t }] };
@@ -458,7 +458,7 @@ const reponse = async (c, extra = '') => {
       liste.at(-1).content = `Extraits trouvés sur Internet :\n\n${web.extraits(z.s.slice(0, place < 4000 ? 3 : 5), place)}\nQuestion : ${liste.at(-1).content}`;
     }
     const base = {
-      modele: x, image: im, max, gpu: S.gpu, ctx: ctx(), signal: s.signal, temperature: d.w || c.a === 'code' || c.a === 'doc' || c.a === 'tr' ? .2 : .6,
+      modele: x, image: im, max, gpu: S.gpu, ctx: ctx(x), signal: s.signal, temperature: d.w || c.a === 'code' || c.a === 'doc' || c.a === 'tr' ? .2 : .6,
       etat: n => { etat = im && n === 'lit' ? 'Je regarde la photo…' : etapes(c.a)[n]; const e = S.conv === c.id && $('#etat'); if (e) e.textContent = etat; },
       texte: t => { g.t = t; prevu ||= setTimeout(peindre, 60); },
     };
@@ -517,7 +517,7 @@ const post = (t, extra) => {
   sansCx = sansWeb = false; appli = null;
   const g = { me: 1, t: t.trim() || (p.parle ? 'Résumez cet enregistrement.' : 'Expliquez-moi ce document.') };
   if (w) g.w = w;
-  if (p) { g.f = p.nom; if (p.texte) g.d = p.texte.slice(0, 24000); if (p.image) { g.im = 'i' + S.nid++; images.set(g.im, { blob: p.image, url: URL.createObjectURL(p.image) }); } if (p.texte?.length > (ctx() - 1300) * 2.5) toast('Le document est long : seul le début sera lu.'); }
+  if (p) { g.f = p.nom; if (p.texte) g.d = p.texte.slice(0, 24000); if (p.image) { g.im = 'i' + S.nid++; images.set(g.im, { blob: p.image, url: URL.createObjectURL(p.image) }); } if (p.texte?.length > (ctx(mod()) - 1300) * 2.5) toast('Le document est long : seul le début sera lu.'); }
   brouillon = ''; piece = null;
   if (!c.ms.length) c.t = g.t.slice(0, 70);
   const r = S.memOn && /^\s*(?:retiens|retenez|souviens-toi|souvenez-vous|n[’']oublie(?:z)? pas)(?:\s+bien)?\s+(?:que\s+|qu[’'])?(.{3,90}?)[.!]?\s*$/i.exec(g.t);
@@ -823,7 +823,7 @@ const X = {
     brouillon = ''; cmp = { t, ca: { t: '' }, cb: { t: '' } }; busy = 'cmp'; const s = stop = new AbortController(), z = cmp; draw();
     for (const k of ['ca', 'cb']) {
       const r = z[k], montre = () => { const e = S.v === 'cmp' && cmp === z && $('#c-' + k); if (e) e.innerHTML = r.t ? md(r.t) : `<p class="soft">${r.s}</p>`; };
-      if (!s.signal.aborted) try { r.t = await moteur.repondre({ modele: mod_(S[k]), messages: [{ role: 'system', content: consigne({ a: 'ask' }) }, { role: 'user', content: t }], max: 512, gpu: S.gpu, ctx: ctx(), signal: s.signal, etat: n => { r.s = etapes('ask')[n]; montre(); }, texte: x => { r.t = x; montre(); } }); if (!mod_(S[k]).serveur) economiser(me(), r.t); } catch (e) { const m = erreur(e); if (m) { console.error(e); r.t = m; await moteur.fermer(); } }
+      if (!s.signal.aborted) try { r.t = await moteur.repondre({ modele: mod_(S[k]), messages: [{ role: 'system', content: consigne({ a: 'ask' }) }, { role: 'user', content: t }], max: 512, gpu: S.gpu, ctx: ctx(mod_(S[k])), signal: s.signal, etat: n => { r.s = etapes('ask')[n]; montre(); }, texte: x => { r.t = x; montre(); } }); if (!mod_(S[k]).serveur) economiser(me(), r.t); } catch (e) { const m = erreur(e); if (m) { console.error(e); r.t = m; await moteur.fermer(); } }
       r.fini = 1;
     }
     busy = 0; stop = null; if (S.v === 'cmp' || pc()) draw(1);
@@ -919,7 +919,7 @@ if (paye) history.replaceState(null, '', location.pathname);
 const debordee = new URLSearchParams(location.search).has('memoire');
 if (debordee) { history.replaceState(null, '', location.pathname); S.v = 'mod'; }
 const revenu = await cx.terminer();
-await verifier();
+await verifier(); moteur.oublier(ANCIENS);
 if (revenu) { S.v = 'cx'; touche = true; }
 draw();
 if (debordee) toast('Cette IA est trop lourde pour cet appareil. Choisissez-en une plus légère.');
