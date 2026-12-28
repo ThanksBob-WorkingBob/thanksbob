@@ -218,7 +218,9 @@
 "Rien ne change sans votre accord": "Nichts ändert sich ohne Ihre Zustimmung",
 "Par défaut, vous relisez chaque modification avant qu’elle soit écrite. Bob montre aussi chaque commande avant de la lancer.": "Standardmäßig prüfen Sie jede Änderung, bevor sie geschrieben wird. Bob zeigt auch jeden Befehl, bevor er ihn ausführt.",
 "Les fichiers de mots de passe, comme .env, ne sont pas envoyés à l’IA. Et vous pouvez revenir en arrière.": "Passwortdateien wie .env werden nicht an die KI gesendet. Und Sie können Änderungen rückgängig machen.",
-"les outils pour coder existent pour Windows et Linux, pas encore pour Mac ni pour téléphone. Dans le navigateur, Working Bob change seulement les couleurs et le logo. Avec Claude ou GPT, le code utile à la demande est envoyé à Anthropic ou OpenAI.": "Die Werkzeuge zum Programmieren gibt es für Windows und Linux, noch nicht für Mac oder Handy. Im Browser ändert Working Bob nur die Farben und das Logo. Mit Claude oder GPT wird der für die Anfrage nötige Code an Anthropic oder OpenAI gesendet.",
+"les outils pour coder existent pour Windows et Linux, pas encore pour Mac ni pour téléphone. Dans le navigateur, seuls les couleurs, le logo et Bob changent. Avec Claude ou GPT, le code utile à la demande est envoyé à Anthropic ou OpenAI.": "Die Werkzeuge zum Programmieren gibt es für Windows und Linux, noch nicht für Mac oder Handy. Im Browser ändern sich nur die Farben, das Logo und Bob. Mit Claude oder GPT wird der für die Anfrage nötige Code an Anthropic oder OpenAI gesendet.",
 "Bon à savoir :": "Gut zu wissen:",
-"Version": "Version"
+"Version": "Version",
+"Bob en guerrier : pelage noir, armure, bandeau et sabre dans le dos": "Bob als Krieger: schwarzes Fell, Rüstung, Stirnband und Schwert auf dem Rücken",
+"Revoir l’animation": "Animation noch einmal ansehen"
 }
