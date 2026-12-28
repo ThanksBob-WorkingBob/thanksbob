@@ -106,12 +106,24 @@ footer{color:#fff;background:radial-gradient(30% 48% at 80% 50%,#1c2970 0,#0f153
 @media(max-width:640px){.texte table,.texte tbody,.texte tr,.texte td,.texte th{display:block}.texte thead{display:none}.texte tr{border-top:1px solid #dcdee8;padding:.7rem 0}.texte td{border:0;padding:.1rem 0}.texte td:first-child{font-weight:700}}
 .brouillon{background:#fff3b0;border-radius:12px;padding:.8rem 1rem;margin-bottom:1.6rem;max-width:none!important}.texte mark{background:#fff3b0;color:inherit;padding:.1em .3em;border-radius:4px}
 
-/* WorkingBob : page sombre. */
-.wb{background:#07080b;color:#e9ebf2}.wb .haut{background:#07080b}.wb main>.bande{padding-block:clamp(44px,6vw,84px)}.wb main>.bande+.bande>.large:first-child{border-top:1px solid #20242e;padding-top:clamp(44px,6vw,84px)}.wb main>.bande+.bande{padding-top:0}
-.wb .wbh{padding-top:clamp(28px,4vw,56px)}.wbh h1{max-width:none}.wbh .chapo{max-width:44rem;font-size:1.3rem;color:#b4bac8}.wb .tele{display:flex;flex-wrap:wrap;gap:12px;margin:2rem 0 1rem;padding:0;list-style:none}.wb .tele li{margin:0;padding:0;border:0}.wb .btn{border-radius:10px}.wb .trait{background:none;color:#e9ebf2;box-shadow:inset 0 0 0 1px #4b5264}.wb .trait:hover{background:#171b24}
-.wb main a:not(.btn){color:#a9b6ff}.deja{color:#b4bac8}.wb .mac{display:block;width:100%;height:auto}.wbh .mac{margin-top:clamp(32px,4vw,56px)}.wb main dd,.wb main .deux p{color:#b4bac8}.wb main dt{color:#e9ebf2}
-.outils{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px;margin:2rem 0 0}.outils dt{margin:0 0 .4rem}.outils dd{margin:0}.wb .franc{background:#10131a;color:#b4bac8}.wb .franc b{color:#e9ebf2}.wb footer{background:#07080b}.wb figure{margin:0;align-self:center}
+/* Working Bob : page sombre. */
+.wb{background:#070a18;color:#dde3ff}.wb .haut{background:#070a18}.wb main>.bande{padding-block:clamp(44px,6vw,84px)}.wb main>.bande+.bande>.large:first-child{border-top:1px solid #4d68ff3d;padding-top:clamp(44px,6vw,84px)}.wb main>.bande+.bande{padding-top:0}
+.wb .tele{display:flex;flex-wrap:wrap;gap:12px;margin:2rem 0 1rem;padding:0;list-style:none}.wb .tele li{margin:0;padding:0;border:0}.wb .trait{background:none;color:#dde3ff;box-shadow:inset 0 0 0 2px #5468c9}.wb .trait:hover{background:#1b2656}
+.wb main a:not(.btn){color:#a9b7ff}.deja{color:#a3aed8}.wb .mac{display:block;width:100%;height:auto}.wb main dd,.wb main .deux p{color:#a3aed8}.wb main dt{color:#dde3ff}
+.outils{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px;margin:2rem 0 0}.outils dt{margin:0 0 .4rem}.outils dd{margin:0}.wb .franc{background:#0b1026;color:#a3aed8}.wb .franc b{color:#dde3ff}.wb footer{background:#070a18}.wb figure{margin:0;align-self:center}
 @media(max-width:900px){.outils{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.outils{grid-template-columns:1fr;gap:20px}}
-.wb main h1{margin-bottom:1.1rem}.wb main h2{margin-bottom:1.2rem}.wb main .deux p+p,.wb main .deux p+dl{margin-top:1.1rem}.wb .outils dt{margin-top:0}.wb .franc{padding:18px 20px;border-radius:12px;max-width:none;margin-top:clamp(36px,4vw,56px)}.wb main>.bande:last-child{padding-bottom:0}.wb .wbh .surtel{color:#b4bac8;margin-top:1.4rem}
+.wb main h1{margin-bottom:1.1rem}.wb main h2{margin-bottom:1.2rem}.wb main .deux p+p,.wb main .deux p+dl{margin-top:1.1rem}.wb .outils dt{margin-top:0}.wb .franc{padding:18px 20px;border-radius:12px;max-width:none;margin-top:clamp(36px,4vw,56px)}.wb main>.bande:last-child{padding-bottom:0}
 .wb .surtel{display:none}@media(max-width:900px){.wb .deux{grid-template-columns:1fr}}
 @media(max-width:900px) and (hover:none){.wb main .surpc{display:none}.wb main .surtel{display:block}}
+/* Le haut de la page : le même que celui de Thanks Bob. Il s'ouvre dans sa lueur bleue (.bleu), qui s'éteint quand Bob devient guerrier (guerrier.js). */
+@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
+.wb .scene{position:relative;overflow:clip;background:linear-gradient(transparent 72%,#070a18),linear-gradient(#070a18,transparent 260px),radial-gradient(46% 62% at 73% 56%,#2b40b0 0,#18236a 38%,#0d1333 68%,#070a18 100%) #070a18}
+.wb .scene::before{content:"";position:absolute;inset:0;opacity:0;transition:opacity .9s;background:linear-gradient(transparent 72%,#070a18),linear-gradient(var(--nuit),transparent 260px),radial-gradient(46% 62% at 73% 56%,#3148c4 0,#1c2970 38%,#0f1538 68%,var(--nuit) 100%) var(--nuit)}.wb .scene.bleu::before{opacity:1;transition:none}
+.wb main .hero{padding-block:0}.wb .mots{position:relative;z-index:2}.wb .mots p{color:#c3ccf0}.wb .mots .ver,.wb .mots .deja{font-size:1rem;margin-top:.6rem;color:#a3aed8}.wb .haut{background:none}
+#arme{aspect-ratio:1}#arme img{width:100%}#arme.joue>img{visibility:hidden}#arme canvas{position:absolute;margin:0;max-width:none}
+#arme .epique{left:-120%;top:-50%;width:280%;height:162%;-webkit-mask:linear-gradient(#000 88%,#0000);mask:linear-gradient(#000 88%,#0000);pointer-events:none}#arme .bob{left:-5.98%;top:-13.77%;width:112.87%;height:112.87%;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.revoir{position:absolute;right:-9%;bottom:0;z-index:2;width:48px;height:48px;display:grid;place-items:center;border:0;border-radius:50%;background:#ffffff14;color:#c3ccf0;cursor:pointer}.revoir:hover{background:#ffffff2b;color:#fff}
+.marque{display:block;flex:none;width:190px;margin-right:auto}.marque .enseigne{display:grid;margin:0;--l1:var(--pale);--l2:#fff}
+@media(max-width:640px){.wb .scene{background:linear-gradient(#070a18,transparent 190px),radial-gradient(95% 330px at 50% 290px,#2b40b0 0,#18236a 40%,#0d1333 72%,#070a18 100%) #070a18}.wb .scene::before{background:linear-gradient(var(--nuit),transparent 190px),radial-gradient(95% 330px at 50% 290px,#3148c4 0,#1c2970 40%,#0f1538 72%,var(--nuit) 100%) var(--nuit)}.marque{width:138px;margin:0 0 0 auto}.wb .vitrine{padding-top:0}}
+/* Avant que le script ne parte, le guerrier reste caché ; sans script, il apparaît au bout d'un instant. */
+@media(prefers-reduced-motion:no-preference){#arme>img{animation:arme .4s 3s both}}@keyframes arme{from{opacity:0}}

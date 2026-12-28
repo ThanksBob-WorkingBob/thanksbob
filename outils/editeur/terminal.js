@@ -8,7 +8,7 @@ import style from '@xterm/xterm/css/xterm.css';
 export function creer(parent, o) {
   if (!document.getElementById('xterm-css')) { const s = document.createElement('style'); s.id = 'xterm-css'; s.textContent = style; document.head.append(s); }
   const t = new Terminal({ fontFamily: 'ui-monospace, "Cascadia Code", Menlo, Consolas, monospace', fontSize: o.corps || 13, lineHeight: 1.25, cursorBlink: true, scrollback: 10000, macOptionIsMeta: true,
-    theme: { background: '#07090c', foreground: '#e4e8ee', cursor: '#8ea2ff', cursorAccent: '#07090c', selectionBackground: '#31447e', black: '#141820', red: '#ff9b94', green: '#86e0ac', yellow: '#f0c96a', blue: '#86b4ff', magenta: '#c69aff', cyan: '#6fd0dd', white: '#d5dbe4', brightBlack: '#6f7c8d', brightRed: '#ffb8b2', brightGreen: '#a9ecc5', brightYellow: '#f8dd97', brightBlue: '#aecbff', brightMagenta: '#dabfff', brightCyan: '#9be4ed', brightWhite: '#ffffff' } });
+    theme: { background: '#050812', foreground: '#dde3ff', cursor: '#4d68ff', cursorAccent: '#050812', selectionBackground: '#1b2656', black: '#141820', red: '#ff9b94', green: '#86e0ac', yellow: '#f0c96a', blue: '#86b4ff', magenta: '#c69aff', cyan: '#6fd0dd', white: '#d5dbe4', brightBlack: '#6f7c8d', brightRed: '#ffb8b2', brightGreen: '#a9ecc5', brightYellow: '#f8dd97', brightBlue: '#aecbff', brightMagenta: '#dabfff', brightCyan: '#9be4ed', brightWhite: '#ffffff' } });
   const f = new FitAddon(); t.loadAddon(f); t.loadAddon(new WebLinksAddon((e, u) => o.lien(u)));
   t.open(parent);
   // Ctrl+C copie s'il y a un texte choisi ; Ctrl+V colle. Sinon, tout va au terminal.
