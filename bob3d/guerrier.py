@@ -33,7 +33,8 @@ def plaque(vol, contour, nom, m, haut=.030, ep=.016, bord=16, pas=4., cotes=0):
     P = np.array(contour, float); mn, mx = P.min(0) - pas, P.max(0) + pas
     X, Y = np.meshgrid(np.arange(mn[0], mx[0], pas), np.arange(mn[1], mx[1], pas)); k = dedans(P, X, Y) & (vol.lire(vol.dist, np.stack([X, Y], -1).reshape(-1, 2)).reshape(X.shape) > 1)
     q = np.stack([X[k], Y[k]], -1); dc, ic = cKDTree(vol.contour).query(q); pres = dc < pas * 1.6; z = vol.contour[ic[pres]]; q[pres] = z + (q[pres] - z) / np.maximum(dc[pres], 1e-6)[:, None] * .7 # au bord du corps, on suit son contour
-    d, i = cKDTree(dense(P)).query(q); s, n = vol.surface(q)
+    D = dense(P, 1.2); d, i = cKDTree(D).query(q); net = (d < pas * .75) & ~pres; q[net] = D[i[net]]; d = np.where(net, 0, d) # et le bord de la plaque reste net
+    s, n = vol.surface(q)
     r = np.clip(d / bord, 0, 1); haut = haut + (.012 * np.sqrt(np.clip(1 - (2 * ((q[:, 0] - 895) / cotes % 1) - 1) ** 2, 0, 1)) - .008) * np.clip(d / 30, 0, 1) if cotes else np.full(len(q), haut); V = s + n * (haut - ep * .8 + ep * np.sqrt(1 - (1 - r) ** 2))[:, None]
     id_ = -np.ones(X.shape, int); id_[k] = np.arange(k.sum()); a, b, c, e = id_[:-1, :-1], id_[:-1, 1:], id_[1:, 1:], id_[1:, :-1]; ok = np.minimum(np.minimum(a, b), np.minimum(c, e)) >= 0
     return objet(nom, poser(V, vol.nom, 'repos', 0), np.stack([a[ok], e[ok], c[ok], b[ok]], -1), m)
@@ -89,8 +90,8 @@ def visage(corps, pose, t, mine=None):
             V = np.stack([V[:, 0] * ca + V[:, 2] * sa, V[:, 1] + av, -V[:, 0] * sa + V[:, 2] * ca], -1); objet(nom, P(V + c), F, m)
         V, F = B.sphere(c + [-.012, -.040, -.012], (.0085, .004, .0085)); objet('reflet', P(V), F, M['coeur'])
         # la paupière elle-même, un bourrelet sombre
-        u = np.linspace(-1.12, 1.12, 30); l = np.stack([u * a, np.full(30, -.034) + .016 * u * u, (.16 * b) - sg * u * .50 * b - .001], -1); l = np.stack([l[:, 0] * ca + l[:, 2] * sa, l[:, 1], -l[:, 0] * sa + l[:, 2] * ca], -1)
-        fils('paupière', P(l + c)[None], .0135 * np.sqrt(np.clip(1.02 - (u / 1.14) ** 2, .02, 1)), M['cuir'])
+        u = np.linspace(-1.16, 1.16, 30); l = np.stack([u * a, np.full(30, -.050) + .022 * u * u, (.16 * b) - sg * u * .50 * b - .001], -1); l = np.stack([l[:, 0] * ca + l[:, 2] * sa, l[:, 1], -l[:, 0] * sa + l[:, 2] * ca], -1)
+        fils('paupière', P(l + c)[None], .0150 * np.sqrt(np.clip(1.02 - (u / 1.17) ** 2, .02, 1)), M['cuir'])
     m, t0 = v2(1000, 984), v2(math.cos(INC), math.sin(INC)); u = np.linspace(-1, 1, 160); q = m + t0 * (u * 50)[:, None]; s, n = corps.surface(q); L = s + n * .024
     for k in (0, math.pi): fils('bouche', P((L + np.stack([0 * u, np.sin(u * 34 + k), np.cos(u * 34 + k)], -1) * .0046)[None]), .0054 * np.clip(1 - u ** 12, .1, 1), M['trait'])
 
