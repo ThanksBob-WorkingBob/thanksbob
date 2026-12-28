@@ -10,6 +10,7 @@ export const SERVICES = [
   { id: 'gdrive', n: 'Google Drive', d: L`Trouver et lire vos fichiers`, type: 'google', genre: 'fichiers', scope: `${G}drive.readonly` },
   { id: 'outlook', n: 'Outlook', d: L`Lire et envoyer des mails`, type: 'microsoft', genre: 'mail', scope: `${MS}${L`Mail.Read ${MS}Mail.Send offline_access`}` },
   { id: 'oagenda', n: L`Calendrier Outlook`, d: L`Voir et ajouter des rendez-vous`, type: 'microsoft', genre: 'agenda', scope: `${MS}${L`Calendars.ReadWrite offline_access`}` },
+  { id: 'github', n: 'GitHub', d: L`Vos projets de code`, url: 'https://api.githubcopilot.com/mcp/' },
   { id: 'notion', n: 'Notion', d: L`Pages et notes`, url: 'https://mcp.notion.com/mcp', avec: ['google', 'apple', 'microsoft'] },
   { id: 'clickup', n: 'ClickUp', d: L`Tâches et projets`, url: 'https://mcp.clickup.com/mcp', avec: ['google'] },
   { id: 'linear', n: 'Linear', d: L`Suivi de projets`, url: 'https://mcp.linear.app/mcp', avec: ['google'] },
@@ -32,6 +33,9 @@ export const profil = id => { qui = id; };
 export const oublierProfil = id => { const t = lireTout(); delete t[id]; localStorage.setItem(CLE, JSON.stringify(t)); };
 export const toutOublier = () => { localStorage.removeItem(CLE); localStorage.removeItem(ATTENTE); sessions.clear(); cache.clear(); };
 export const liste = () => [...SERVICES, ...Object.values(acces()).filter(a => a.perso).map(a => a.perso)];
+/** Clé d'un service, donnée par la personne. */
+export const cleDe = id => acces()[id]?.cle || '';
+export const poserCle = (id, cle, profil) => { sessions.delete((profil || qui) + id); cache.delete((profil || qui) + id); ecrire(id, { cle }, profil); };
 export const relie = id => !!acces()[id];
 export const relies = () => liste().filter(s => relie(s.id));
 export const service = id => id === 'appareil' ? APPAREIL : liste().find(s => s.id === id);

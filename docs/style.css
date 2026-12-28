@@ -298,3 +298,6 @@ dialog.feuille .rang em{font-size:.9375rem}dialog.feuille .rang small{display:bl
 .micros{display:grid;grid-template-columns:1fr 1fr;gap:8px}.micros .btn{display:flex;align-items:center;justify-content:center;gap:.5rem;margin:0!important}
 #tt{display:block;width:100%;box-sizing:border-box;margin:12px 0 8px;padding:10px 14px;border:0;border-radius:18px;background:var(--plat);color:inherit;font:inherit;resize:none}
 dialog.feuille .btn+.btn,dialog.feuille .btn+.micros,dialog.feuille .micros+.btn{margin-top:8px}dialog.feuille p.soft{margin:.6rem 4px 0}
+/* Projets GitHub */
+a.btn{text-decoration:none}.pas{margin:1rem 0;padding-left:1.4rem}.pas li{margin:.35rem 0}.dif small{color:var(--soft);font-weight:400;margin-left:.4rem;white-space:nowrap}.dif summary{overflow-wrap:anywhere}.enreg{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 1rem}.enreg .btn{width:auto;margin:0}.details span{white-space:pre-line}
+.pan .ln{color:inherit;overflow-wrap:anywhere}dialog .btn+p.soft{margin:.4rem 4px .9rem}
