@@ -187,11 +187,14 @@ const enregistre = !!(navigator.mediaDevices && window.MediaRecorder), micro = !
 const dispo = () => kid() || limite() ? [] : cx.relies();
 const say = a => {
   const x = mod(), ch = pc(), cmp = a === 'cmp';
-  const plus = cmp ? '' : `<button class="sq alt" data-a="${ch && !mobile && kid() ? 'joindre' : 'plusmenu'}" aria-label="${L`Ajouter`}" title="${L`Ajouter`}">${ic('plus')}</button>`;
-  const glb = ch && !cmp && !kid() && !['ach', 'code'].includes(a) ? `<button class="sq alt" data-a="web" aria-pressed="${surWeb && !limite()}" aria-label="${L`Chercher sur Internet`}" title="${L`Chercher sur Internet`}">${ic('globe')}</button>` : '';
-  const ia = ch && !cmp ? `<button class="ia" data-a="${x ? 'go:mod' : 'besoin'}" ${x ? `aria-label="${L`Changer d’IA, actuelle : ${esc(nomVu(x))}`}"` : ''}>${x ? pic(x) + esc(nomVu(x)) : L`Installer Bob`}</button>` : '';
+  const nom = t => ch ? `<span>${t}</span>` : '', nomme = ch ? ' nomme' : '';   // sur ordinateur, les boutons disent ce qu'ils font
+  const plus = cmp ? '' : `<button class="sq alt${nomme}" data-a="${ch && !mobile && kid() ? 'joindre' : 'plusmenu'}" aria-label="${L`Ajouter`}" title="${L`Ajouter`}">${ic('plus')}${nom(L`Ajouter`)}</button>`;
+  const glb = ch && !cmp && !kid() && !['ach', 'code'].includes(a) ? `<button class="sq alt nomme" data-a="web" aria-pressed="${surWeb && !limite()}" aria-label="${L`Chercher sur Internet`}" title="${L`Chercher sur Internet`}">${ic('globe')}<span>${L`Internet`}</span></button>` : '';
+  // À l'accueil sans IA, le grand bouton « Installer Bob » suffit : pas de second bouton ici.
+  const sans = !x && !kid();
+  const ia = ch && !cmp && !(sans && S.v === 'home') ? `<button class="ia${x ? '' : ' installer'}" data-a="${x ? 'go:mod' : 'besoin'}" ${x ? `aria-label="${L`Changer d’IA, actuelle : ${esc(nomVu(x))}`}"` : ''}>${x ? pic(x) + esc(nomVu(x)) : L`Installer Bob`}</button>` : '';
   const fin = busy ? `<button class="sq" data-a="stop" aria-label="${L`Arrêter`}">${ic('stop')}</button>` : `${micro && !cmp ? `<button class="sq alt vide" data-a="mic:${a}" aria-label="${L`Parler`}" title="${L`Parler`}">${ic('mic')}</button>` : ''}<button class="sq env" data-a="send" aria-label="${L`Envoyer`}">${ic('send')}</button>`;
-  const champ = `<textarea id="say" rows="1" aria-label="${L`Message`}" placeholder="${S.v === 'chat' && !conv()?.ms.length && CHAMPS[a] || L`Poser une question`}">${esc(brouillon)}</textarea>`;
+  const champ = `<textarea id="say" rows="1" aria-label="${L`Message`}" placeholder="${sans && !cmp ? ch ? L`Installez Bob pour poser une question` : L`Installez d’abord Bob` : S.v === 'chat' && !conv()?.ms.length && CHAMPS[a] || L`Poser une question`}">${esc(brouillon)}</textarea>`;
   const sv = !cmp && appli && cx.service(appli);
   return `${surWeb && !limite() && !ch && !cmp && !kid() ? `<div class="pj"><div class="piece"><b>${L`Internet`}</b><button data-a="web" aria-label="${L`Ne pas chercher sur Internet`}">${ic('x')}</button></div></div>` : ''}${sv ? `<div class="pj"><div class="piece">${marque(sv)}<b>${esc(sv.n)}</b><button data-a="sansapp" aria-label="${L`Ne pas utiliser ${esc(sv.n)}`}">${ic('x')}</button></div></div>` : ''}${piece ? `<div class="pj"><div class="piece"><b>${esc(piece.nom)}</b><button data-a="oter" aria-label="${L`Retirer ${esc(piece.nom)}`}">${ic('x')}</button></div></div>` : ''}<div class="say${brouillon.trim() || piece || !micro || cmp ? ' ecrit' : ''}">${ch ? champ + `<div class="bas">` + plus + glb + `<span></span>` + ia + fin + '</div>' : plus + champ + fin}</div>`;
 };
@@ -199,13 +202,15 @@ const depuis = t => { if (!t) return ''; const m = (Date.now() - t) / 6e4; retur
 const icone = a => coul(a === 'ask' ? 'chat' : a);
 const fils = () => {
   const l = S.chats.filter(c => c.who === S.cur && c.ms.length && (c.t + A[c.a][0]).toLowerCase().includes(q.toLowerCase())).reverse();
-  return l.map(c => `<button data-a="open:${c.id}" ${S.v === 'chat' && c.id === S.conv ? 'aria-current="page"' : ''}><span>${icone(c.a)}${A[c.a][0]}<i>${busy === c.id ? L`En cours` : depuis(c.ts)}</i></span><b>${esc(c.t)}</b></button>`).join('') || `<p class="soft">${q ? L`Aucun résultat.` : L`Aucune discussion.`}</p>`;
+  return l.map(c => `<button data-a="open:${c.id}" ${S.v === 'chat' && c.id === S.conv ? 'aria-current="page"' : ''}><span>${icone(c.a)}${A[c.a][0]}<i>${busy === c.id ? L`En cours` : depuis(c.ts)}</i></span><b>${esc(c.t)}</b></button>`).join('') || `<p class="soft">${q ? L`Aucun résultat.` : tu() ? L`Tes discussions apparaîtront ici.` : L`Vos discussions apparaîtront ici.`}</p>`;
 };
 const actif = v => v === S.v || v === 'plus' && ['mem', 'cmp'].includes(S.v) || v === 'par' && S.v === 'rg' ? 'aria-current="page"' : '';
 const profil = () => S.people.length > 1 ? [['who', 'swap', me().n]] : [];
-const onglets = () => [['home', 'home', L`Accueil`], ['mod', 'cube', L`IA`], ...kid() ? [] : [['cx', 'lien', L`Applications`]], ['plus', 'tuiles', L`Plus`]];
+const onglets = () => [['home', 'home', L`Accueil`], ['mod', 'cube', L`IA`], ...kid() ? [] : [['cx', 'lien', L`Applications`]], ['plus', 'tuiles', L`Outils`]];
 const liens = l => l.map(x => `<button data-a="go:${x[0]}" ${actif(x[0])}>${ic(x[1])}<span>${esc(x[2])}</span></button>`).join('');
-const cote = () => `<nav class="side" aria-label="${L`Menu`}"><div class="tete">${logo}<button data-a="replier" aria-label="${L`Masquer le menu`}" title="${L`Masquer le menu`}">${ic('pan')}</button></div><div class="find">${ic('loupe')}<input id="q" type="search" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher une discussion`}" value="${esc(q)}"><button data-a="go:home" aria-label="${L`Nouvelle discussion`}" title="${L`Nouvelle discussion`}">${ic('pen')}</button></div><div class="pied">${liens(onglets().slice(1))}</div><div class="thr">${fils()}</div><div class="pied bas0">${liens([...profil(), ['par', 'gear', L`Paramètres`]])}</div></nav>`;
+// Tant qu'il n'y a aucune discussion, rien à chercher ni à recommencer : un simple « Accueil » suffit.
+const commence = () => S.chats.some(c => c.who === S.cur && c.ms.length);
+const cote = () => `<nav class="side" aria-label="${L`Menu`}"><div class="tete">${logo}<button data-a="replier" aria-label="${L`Masquer le menu`}" title="${L`Masquer le menu`}">${ic('pan')}</button></div>${commence() ? `<div class="find">${ic('loupe')}<input id="q" type="search" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher une discussion`}" value="${esc(q)}"><button data-a="go:home" aria-label="${L`Nouvelle discussion`}" title="${L`Nouvelle discussion`}">${ic('pen')}</button></div>` : ''}<div class="pied">${liens(onglets().slice(commence() ? 1 : 0))}</div><div class="thr">${fils()}</div><div class="pied bas0">${liens([...profil(), ['par', 'gear', L`Paramètres`]])}</div></nav>`;
 const ouvreur = () => S.replie ? `<button class="sq0" data-a="replier" aria-label="${L`Afficher le menu`}" title="${L`Afficher le menu`}">${ic('pan')}</button>` : '';
 const proposerMistral = () => !kid() && !me().mis && (!mf || mf === 'img') && 'mistral 5 ai nano flash'.includes(ms.toLowerCase());
 const barre = () => `<nav aria-label="${L`Menu`}">${liens(onglets())}</nav>`;
@@ -250,8 +255,15 @@ const bulle = (c, g, i) => {
   const der = i === c.ms.length - 1, vif = der && busy === c.id;
   if (vif) return `<div class="say1" role="status">${histoire(c) ? '' : bob('think')}<span id="etat">${esc(etat)}</span></div><div class="ai" id="vif">${c.a === 'code' ? '' : md(g.t)}</div>`;
   const code = g.v !== undefined && c.vs[g.v];
-  return `${g.o?.length ? `<p class="soft">${g.o.map(esc).join(`<br>`)}</p>` : ''}${g.r ? `<p class="soft">${L`Recherche : « ${esc(g.r.q)} »`}</p>` : ''}<div class="ai${g.e ? ' err' : ''}">${renvois(md(g.t), g.r?.s)}</div>${g.r?.s ? `<div class="srcs" aria-label="${L`Sources`}">${g.r.s.map((x, i) => `<a href="${esc(x.u)}" target="_blank" rel="noopener noreferrer" title="${esc(x.t || '')}"><b>${i + 1}</b>${esc(x.h)}</a>`).join('')}</div>` : ''}${code ? apercu(c, g.v) : ''}${code ? `<details class="dif"><summary>${L`Voir le code`}</summary><pre>${esc(code.h)}</pre></details>` : ''}<div class="tools">${g.e ? der ? `<button data-a="refaire">${L`Réessayer`}</button>` : '' : code ? `<button data-a="grand:${g.v}">${ic('big')}${L`Agrandir`}</button><button data-a="garder:${g.v}">${ic('down')}${L`Télécharger`}</button>` : `<button data-a="hear:${i}">${ic('vol')}${L`Écouter`}</button>${der && !busy && !g.fixe ? `<button data-a="var:0">${L`Plus simple`}</button><button data-a="var:1">${L`Plus court`}</button>` : ''}<button data-a="copy:${i}">${L`Copier`}</button>`}</div>${der && !busy ? allegee(g) + (g.e || g.o?.length ? '' : `<div class="tools suites">${suites(c).slice(0, 3).map(t => `<button data-a="suite:${esc(t)}">${esc(t)}</button>`).join('')}</div>`) : ''}`;
+  // Le reste (plus simple, plus court, suites) passe dans « Plus… ». Pour une arnaque, les suites restent visibles : elles pressent.
+  const aPlus = !g.e && autres(c, g, i).length, plus = aPlus ? `<button data-a="autres">${L`Plus…`}</button>` : '';
+  return `${g.o?.length ? `<p class="soft">${g.o.map(esc).join(`<br>`)}</p>` : ''}${g.r ? `<p class="soft">${L`Recherche : « ${esc(g.r.q)} »`}</p>` : ''}<div class="ai${g.e ? ' err' : ''}">${renvois(md(g.t), g.r?.s)}</div>${g.r?.s ? `<div class="srcs" aria-label="${L`Sources`}">${g.r.s.map((x, i) => `<a href="${esc(x.u)}" target="_blank" rel="noopener noreferrer" title="${esc(x.t || '')}"><b>${i + 1}</b>${esc(x.h)}</a>`).join('')}</div>` : ''}${code ? apercu(c, g.v) : ''}${code ? `<details class="dif"><summary>${L`Voir le code`}</summary><pre>${esc(code.h)}</pre></details>` : ''}<div class="tools">${g.e ? der ? `<button data-a="refaire">${L`Réessayer`}</button>` : '' : code ? `<button data-a="grand:${g.v}">${ic('big')}${L`Agrandir`}</button><button data-a="garder:${g.v}">${ic('down')}${L`Télécharger`}</button>${plus}` : `<button data-a="hear:${i}">${ic('vol')}${L`Écouter`}</button><button data-a="copy:${i}">${L`Copier`}</button>${plus}`}</div>${der && !busy ? allegee(g) + (g.e || g.o?.length || c.a !== 'arn' ? '' : `<div class="tools suites">${suites(c).slice(0, 3).map(t => `<button data-a="suite:${esc(t)}">${esc(t)}</button>`).join('')}</div>`) : ''}`;
 };
+/** Ce que « Plus… » propose sous la dernière réponse : [action, texte]. */
+const autres = (c, g, i) => i !== c.ms.length - 1 || busy ? [] : [
+  ...g.v === undefined && !g.fixe ? [['var:0', L`Plus simple`], ['var:1', L`Plus court`]] : [],
+  ...g.o?.length || c.a === 'arn' ? [] : suites(c).slice(0, 3).map(t => [`suite:${esc(t)}`, esc(t)]),
+];
 // L'IA peine sur cet appareil : une plus légère, en un bouton. La taille est dite avant d'installer.
 const allegee = g => { const x = g.l && g.l !== mod()?.id && mod_(g.l); return x ? `<div class="lente">${g.e ? '' : `<p>${L`Bob est lent sur cet appareil.`}</p>`}${btn('vite:' + x.id, L`Prendre une IA plus légère` + (have.has(x.id) ? '' : ' · ' + go1(poids(x))), 'alt')}</div>` : ''; };
 
@@ -263,8 +275,9 @@ const marque = x => LOGOS[x.id] ? `<i class="pic lg" aria-hidden="true"><img src
 const compteLigne = t => cx.liste().some(x => x.type === t && !cx.relie(x.id)) ? `<button class="item" data-a="fourn:${t}">${marque({ id: t })}<span><b>${cx.COMPTES[t].n}</b><span class="soft">${cx.COMPTES[t].d}</span></span>${fl}</button>` : '';
 const comptes = f => Object.keys(cx.COMPTES).filter(f).map(compteLigne).join('');
 const services = z => z.map(x => `<button class="item" data-a="app:${x.id}">${marque(x)}<span><b>${esc(x.n)}</b><span class="soft">${esc(x.d)}</span></span>${fl}</button>`).join('');
-// Page de connexion : elle vient après le choix de l'IA, tant que la personne n'a pas de compte ici.
-const porte = () => cpt.pret() && !cpt.connecte() && !kid() && !(me().sans && !cpt.oblige);
+// Le compte se demande plus tard, au moment d'une fonction qui l'exige (RESERVE). La page de connexion
+// ne s'impose au démarrage que si le compte est obligatoire (COMPTE_OBLIGATOIRE).
+const porte = () => cpt.pret() && !cpt.connecte() && !kid() && cpt.oblige;
 let cn = { nv: '', m: '', e: '', code: false };
 // Ce que le compte débloque : même texte dans une page entière ou dans une fenêtre.
 const RESERVE = {
@@ -280,7 +293,7 @@ const V = {
   cnx() {
     const f = cpt.fournisseurs(), err = cn.e ? `<p class="err">${cn.e}</p>` : '';
     if (cn.code) return page(`<div class="cnx">${bob('think')}<h1>${L`Code reçu par mail`}</h1><p>${L`Envoyé à ${esc(cn.m)}. Entrez le code, ou ouvrez le lien du mail.`}</p><label><b>${L`Code`}</b><input type="text" inputmode="numeric" autocomplete="one-time-code" id="cc"></label>${err}${btn('cnxcode', cn.nv ? L`Créer mon compte` : L`Se connecter`)}<button class="lien" data-a="cnxretour">${L`Changer d’adresse`}</button></div>`);
-    return page(`<div class="cnx">${bob('invite')}<i class="viens" aria-hidden="true"></i><h1>${cn.nv ? L`Créer un compte` : L`Se connecter`}</h1>${f.map(x => `<button class="btn alt four" data-a="par:${x.id}"><img src="img/apps/${x.id === 'azure' ? 'microsoft' : x.id}.svg" alt="">${L`Continuer avec ${x.n}`}</button>`).join('')}<p>${f.length ? L`Ou recevez un code par mail.` : L`Vous recevrez un code par mail.`}</p><label><b>${L`Adresse mail`}</b><input type="email" id="cm" autocomplete="email" value="${esc(cn.m)}"></label>${err}${btn('cnxmail', L`Recevoir le code`)}${btn('cnxmode', cn.nv ? L`J’ai déjà un compte` : L`Créer un compte`, 'alt')}${cpt.oblige ? '' : `<button class="lien" data-a="cnxtard">${L`Continuer sans compte`}</button><p class="note">${L`Mode limité : l’IA de l’appareil, sans Internet, sans applications reliées et sans comparaison.`}</p>`}</div>`);
+    return page(`<div class="cnx">${bob('invite')}<i class="viens" aria-hidden="true"></i><h1>${cn.nv ? L`Créer un compte` : L`Se connecter`}</h1>${f.map(x => `<button class="btn alt four" data-a="par:${x.id}"><img src="img/apps/${x.id === 'azure' ? 'microsoft' : x.id}.svg" alt="">${L`Continuer avec ${x.n}`}</button>`).join('')}<p>${f.length ? L`Ou recevez un code par mail.` : L`Vous recevrez un code par mail.`}</p><label><b>${L`Adresse mail`}</b><input type="email" id="cm" autocomplete="email" value="${esc(cn.m)}"></label>${err}${btn('cnxmail', L`Recevoir le code`)}${btn('cnxmode', cn.nv ? L`J’ai déjà un compte` : L`Créer un compte`, 'alt')}</div>`);
   },
   wel() {
     if (!S.step) return page(`<button class="parle" data-a="langue">${LANGUES[LANGUE]}</button><div class="wel">${bob('grand salut')}${logo}<h1>${L`L’IA open source, pour tous`}</h1></div>`, btn('next', L`Commencer`));
@@ -299,13 +312,17 @@ const V = {
   home() {
     const d = S.chats.filter(c => c.who === S.cur && c.ms.length).at(-1), n = me().n, nom = nomOffice(n) ? '' : ' ' + esc(n);
     let l = [
-      ...mod() || kid() ? [] : [['besoin', 'mod', L`Installer Bob`, inst ? L`Installation en cours` : L`Une seule fois, puis sans Internet`]],
       ...kid() || limite() || !mod() || cx.relies().length ? [] : [['go:cx', 'cx', L`Mes applications`, 'Google, Microsoft, Notion']],
       ...d ? [['open:' + d.id, 'chat', d.t, L`Reprendre la discussion`]] : [],
       ...widgets().filter(a => a !== 'ach' || !limite()).map(a => ['new:' + a, a, PHRASES[a] || A[a][0], A[a][3]]),
-    ].slice(0, me().wid ? 12 : pc() ? 6 : 5);
+    ].slice(0, me().wid ? 12 : pc() ? 6 : 3);
     if (pc() && !me().wid && l.length > 3) l.length -= l.length % 3;      // sur ordinateur, des rangées de trois, complètes
-    return page(`<div class="acc">${bob('grand salut')}<h1>${d ? (tu() ? L`Ravi de te revoir` : L`Ravi de vous revoir`) + (nom && ',') : L`Bonjour`}${nom}</h1><p>${tu() ? L`Que veux-tu faire ?` : L`Que voulez-vous faire ?`}</p><div class="idees">${l.map(x => `<button data-a="${x[0]}">${coul(x[1])}<span><b>${esc(x[2])}</b><em>${esc(x[3])}</em></span></button>`).join('')}</div>${limite() ? `<button class="lien" data-a="compte">${L`Mode limité`} · <u>${L`Se connecter`}</u></button>` : ''}</div>`, say('ask'), micro ? rond('parler', 'onde', L`Discuter à voix haute`, 'fin') : rond('go:par', 'gear', L`Paramètres`, 'fin'));
+    // Sans IA, une seule action mise en avant : l'installer. Les questions d'exemple passent en retrait.
+    const sans = !mod() && !kid();
+    const grand = sans ? `<button class="btn premier" data-a="besoin">${inst ? L`Installation en cours` : `${L`Installer Bob`} · ${go1(poids(mod_(recId())))}`}</button><p class="sous">${L`Une seule fois, puis sans Internet`}</p>` : '';
+    // Sur ordinateur, la saisie est au milieu, sous les cartes. Sur téléphone, elle reste en bas, sous le pouce.
+    const saisie = say('ask');
+    return page(`<div class="acc">${bob('grand salut')}<h1>${d ? (tu() ? L`Ravi de te revoir` : L`Ravi de vous revoir`) + (nom && ',') : L`Bonjour`}${nom}</h1><p>${tu() ? L`Que veux-tu faire ?` : L`Que voulez-vous faire ?`}</p>${grand}<div class="idees${sans ? ' retrait' : ''}">${l.map(x => `<button data-a="${x[0]}">${coul(x[1])}<span><b>${esc(x[2])}</b><em>${esc(x[3])}</em></span></button>`).join('')}</div><div class="suite-acc"><button class="lien tout" data-a="go:plus">${L`Tout voir`}</button>${limite() ? `<button class="lien" data-a="compte">${L`Sans compte`} · <u>${L`Se connecter`}</u></button>` : ''}</div>${pc() ? `<div class="saisie">${saisie}</div>` : ''}</div>`, pc() ? '' : saisie, micro ? rond('parler', 'onde', L`Discuter à voix haute`, 'fin') : rond('go:par', 'gear', L`Paramètres`, 'fin'));
   },
   cx() {
     if (limite()) return ferme('cx');
@@ -314,7 +331,7 @@ const V = {
   },
   plus() {
     const t = (a, i, n) => `<button data-a="${a}"><b>${n}</b>${limite() && ['new:ach', 'go:cmp'].includes(a) ? `<small>${ic('cadenas')}${L`Avec un compte`}</small>` : ''}${coul(i)}</button>`;
-    return page(`<h1>${L`Plus`}</h1><div class="acts">${outils().map(a => t('new:' + a, a, A[a][0])).join('')}${kid() ? '' : t('go:cmp', 'cmp', L`Comparer deux IA`)}${t('go:mem', 'mem', L`Mémoire`)}</div>`, '', rond('go:par', 'gear', L`Paramètres`, 'fin'));
+    return page(`<h1>${L`Outils`}</h1><div class="acts">${outils().map(a => t('new:' + a, a, A[a][0])).join('')}${kid() ? '' : t('go:cmp', 'cmp', L`Comparer deux IA`)}${t('go:mem', 'mem', L`Mémoire`)}</div>`, '', rond('go:par', 'gear', L`Paramètres`, 'fin'));
   },
   mem() {
     const l = S.mem.filter(x => x.who === S.cur), g = (z, t) => z.length ? `<h2>${esc(t)}</h2>${z.map(x => ligne('mem:' + x.id, x.t)).join('')}` : '';
@@ -729,14 +746,15 @@ const X = {
   // Un exemple qui finit par « : » se complète avant de partir.
   ex(i) { const t = A[conv().a][5][i]; if (!/[:：]$/.test(t)) return post(t); brouillon = t + '\n'; draw(1); const z = $('#say'); z.focus(); z.selectionStart = z.value.length; },
   suite(t) {
-    if (busy) return; hush();
+    if (busy) return; shut(); hush();
     const c = conv();
     if (c.a !== 'arn' || !CONSEILS[t]) return post(t, t);
     c.ms.push({ me: 1, t }, { t: CONSEILS[t], fixe: 1 }); c.ts = Date.now(); draw();
   },
   send() { const t = brouillon.trim(); if (busy || !t && !piece) return; if (S.v === 'cmp') return X.comparer(t); if (alerter(t) || besoin()) return; if (S.v !== 'chat') start(piece ? 'doc' : 'ask'); post(t); },
   stop() { stop?.abort(); }, refaire() { const c = conv(); if (busy || besoin()) return; c.ms.pop(); reponse(c); },
-  var(k) { if (busy) return; hush(); post(k === '0' ? L`Explique plus simplement` : L`Plus court`, k === '0' ? L`Redis ta dernière réponse avec des mots très simples.` : L`Redis ta dernière réponse en une ou deux phrases seulement.`); },
+  autres() { const c = conv(), i = c.ms.length - 1; dlg(`<h1 id="dt">${tu() ? L`Que veux-tu faire ?` : L`Que voulez-vous faire ?`}</h1>${autres(c, c.ms[i], i).map(([a, t]) => btn(a, t, 'alt')).join('')}${fermerBtn(L`Fermer`)}`); const h = $('#dt'); h.tabIndex = -1; h.focus(); }, // le titre prend le focus : aucun choix n'a l'air déjà pris
+  var(k) { if (busy) return; shut(); hush(); post(k === '0' ? L`Explique plus simplement` : L`Plus court`, k === '0' ? L`Redis ta dernière réponse avec des mots très simples.` : L`Redis ta dernière réponse en une ou deux phrases seulement.`); },
   copy(i) { copier(nu(conv().ms[i].t), L`Texte copié`); },
   replier() { S.replie = !S.replie; draw(1); },
   menu() {
