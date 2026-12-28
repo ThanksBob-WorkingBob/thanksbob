@@ -29,18 +29,22 @@ npm run rendu-20s
 
 ## Musique et bruitages
 
-`sons.mjs` les fabrique avec [ElevenLabs](https://elevenlabs.io) dans `public/sons/`, à partir des descriptions écrites en haut du fichier. Il faut une clé ElevenLabs, et la musique demande un abonnement payant.
+`sons.mjs` les fabrique avec [ElevenLabs](https://elevenlabs.io) dans `public/sons/`, à partir des descriptions écrites en haut du fichier. Il coupe ensuite le silence du début et met tous les sons à la même force. Il faut une clé ElevenLabs, et la musique demande un abonnement payant.
 
-```bash
-ELEVENLABS_API_KEY=... npm run sons
-```
+Les sons déjà fabriqués sont dans le dépôt : sans rien toucher, la vidéo se refait avec eux.
 
-Un son déjà fabriqué est gardé. Pour en refaire un seul, par exemple le rire :
+Refaire un seul son, par exemple le rire :
 
 ```bash
 ELEVENLABS_API_KEY=... npm run sons rire
 ```
 
-Le moment et le volume de chaque son se règlent dans `src/Sons.tsx`. Tant qu'un son manque, la vidéo se fait sans lui.
+Tout refaire :
+
+```bash
+ELEVENLABS_API_KEY=... npm run sons tout
+```
+
+Le moment et le volume de chaque son se règlent dans `src/Sons.tsx`. Un son qui manque est simplement passé.
 
 Remotion est gratuit pour une personne seule ou une entreprise de trois personnes au plus ; au-delà, il faut une licence payante.
