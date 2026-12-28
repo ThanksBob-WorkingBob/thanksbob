@@ -4,7 +4,7 @@
 
 L'IA open source, pour tous.
 
-**[Ouvrir l'application](https://mcofirty.github.io/thanksbob/)** · [Télécharger pour ordinateur](https://mcofirty.github.io/thanksbob/site/#bureau) · [Voir le site](https://mcofirty.github.io/thanksbob/site/)
+**[Ouvrir l'application](https://thanksbob.app/)** · [Télécharger pour ordinateur](https://thanksbob.app/site/#bureau) · [Voir le site](https://thanksbob.app/site/)
 
 L'IA s'installe dans le navigateur et répond sur l'appareil, même sans Internet. Les discussions, les souvenirs et les documents restent sur l'appareil. On peut aussi relier son propre serveur compatible OpenAI (Ollama, vLLM, hébergeur) : les messages lui sont alors envoyés.
 

@@ -87,7 +87,7 @@ await etape('bas des Paramètres : infos, visite guidée, pages légales, versio
   const { p, ctx, soucis } = await ouvrir({ avant, tel: 1 });
   const aller = async a => { await p.evaluate(a => document.querySelector(`[data-a="${a}"]`).click(), a); await pause(300); };
   await aller('go:plus'); await aller('go:par');
-  assert.match(await p.locator('p.vers').textContent(), /^Thanks Bob \d+\.\d+ · /);
+  assert.match(await p.locator('p.vers').textContent(), /^Thanks Bob \d+\.\d+\.\d+ · /);
   assert.equal(await p.locator('#place').textContent(), 'Écran 390 × 844 · Affichage 390 × 844');
   await p.setViewportSize({ width: 390, height: 700 }); await pause(200);
   assert.match(await p.locator('#place').textContent(), /Affichage 390 × 700$/, 'la taille suit l’écran');

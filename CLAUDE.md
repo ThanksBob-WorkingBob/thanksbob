@@ -12,7 +12,8 @@ Chaque session de Claude Code lit ce fichier. Il dit comment travailler ici à p
 ## Numéro de version
 
 - `VERSION` (`docs/js/config.js`) et `V` (`docs/sw.js`) vont ensemble. Un essai le vérifie.
-- Le numéro se choisit au moment de la réunion avec `main` : celui de `main`, plus 0,01. Deux contenus différents ne portent jamais le même numéro. Sur une pull request, `outils/version.mjs` le vérifie.
+- Il s'écrit A.B.C (demande du propriétaire). **A** : changement majeur, refonte de l'application. **B** : nouvelle fonction. **C** : corrections seulement. Quand un chiffre monte de 1, ceux de droite reviennent à 0 : après 0.70.1, une fonction donne 0.71.0, une correction 0.70.2.
+- Le numéro se choisit au moment de la réunion avec `main` : celui de `main`, avec A, B ou C augmenté de 1. A ne change que si le propriétaire le demande. Deux contenus différents ne portent jamais le même numéro. Sur une pull request, `outils/version.mjs` le vérifie.
 
 ## Avant d'envoyer
 

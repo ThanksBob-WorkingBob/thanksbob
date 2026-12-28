@@ -1,6 +1,6 @@
 # Le back office des comptes
 
-Adresse : https://mcofirty.github.io/thanksbob/admin/
+Adresse : https://thanksbob.app/admin/
 
 On y voit les comptes (adresse, date de création, dernière connexion, abonnement), on les cherche, et on peut les bloquer, les déconnecter partout ou les supprimer. Les discussions n'y sont pas : elles restent sur l'appareil de chaque personne.
 
