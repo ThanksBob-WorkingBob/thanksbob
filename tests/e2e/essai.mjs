@@ -596,17 +596,22 @@ await etape('bascule en haut des paramètres : Thanks Bob, Working Bob, et retou
   }
 });
 
-await etape('site, page Working Bob : le logo change, Bob devient guerrier, puis il vit ; sans animation si on n’en veut pas', async () => {
+await etape('site : Bob et le logo passent de Thanks Bob à Working Bob et retour, sans coupure et sans rejouer sur place', async () => {
   for (const tel of [false, true]) {
-    const { p, ctx, soucis } = await ouvrir({ tel, page: 'site/workingbob.html' });
-    const nom = () => p.locator('.marque .enseigne').getAttribute('aria-label'), fini = () => p.waitForSelector('.revoir:not([hidden])', { timeout: 60000 });
-    await p.waitForSelector('.epique'); assert.equal(await nom(), 'Thanks Bob', 'la page s’ouvre sur Thanks Bob');
-    await fini(); assert.equal(await nom(), 'Working Bob'); assert.equal(await p.locator('.epique').count(), 0);
-    assert.ok(await p.evaluate(() => { const c = document.querySelector('#arme canvas.bob'), x = c.getContext('2d').getImageData(c.width / 2, c.height / 2, 1, 1).data; return c.width > 200 && getComputedStyle(c).opacity === '1' && x[3] === 255; }), 'le Bob vivant a pris la place');
+    const { p, ctx, soucis } = await ouvrir({ tel, page: 'site/index.html' });
+    const nom = () => p.locator('.marque .enseigne').getAttribute('aria-label'), place = () => p.evaluate(() => { const r = document.querySelector('#arme').getBoundingClientRect(); return [r.x, r.y, r.width].map(Math.round); });
+    const joue = () => p.waitForSelector('.epique'), fini = () => p.waitForFunction(() => !document.querySelector('.epique'), null, { timeout: 60000 }), opaque = s => p.evaluate(s => getComputedStyle(document.querySelector(s)).opacity, s);
+    const accueil = await place();
+    const aller = async () => { if (tel) await p.locator('.menu summary').first().click(); await p.locator('header a[href$="workingbob.html"]:visible').first().click(); await p.waitForURL(/workingbob/); };
+    await aller(); await joue(); assert.equal(await nom(), 'Thanks Bob', 'la page s’ouvre sur le logo que l’on quitte'); assert.deepEqual(await place(), accueil, 'Bob ne bouge pas d’une page à l’autre');
+    await fini(); assert.equal(await nom(), 'Working Bob'); assert.equal(await opaque('#arme canvas.bob'), '1', 'le Bob vivant a pris la place');
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'rien ne dépasse');
-    if (!tel) { await p.locator('.revoir').click(); await p.waitForSelector('.epique'); assert.equal(await nom(), 'Thanks Bob'); }
-    await p.emulateMedia({ reducedMotion: 'reduce' }); await p.reload(); await p.waitForSelector('.marque .enseigne');
-    assert.equal(await nom(), 'Working Bob'); assert.equal(await p.locator('.epique').count(), 0); assert.ok(await p.locator('#arme > img').isVisible());
+    // Rechargée, la page ne rejoue rien. Il faut la quitter et y revenir.
+    await p.reload(); await p.waitForSelector('#arme.joue canvas.bob'); await pause(300); assert.equal(await p.locator('.epique').count(), 0); assert.equal(await nom(), 'Working Bob');
+    await p.locator('header .marque').click(); await joue(); assert.equal(await nom(), 'Working Bob'); await fini(); assert.equal(await nom(), 'Thanks Bob'); assert.equal(await opaque('#arme img'), '1', 'Bob est redevenu bleu');
+    await aller(); await joue();
+    await p.emulateMedia({ reducedMotion: 'reduce' }); await p.goto(ICI + 'site/index.html'); await p.goto(ICI + 'site/workingbob.html'); await p.waitForSelector('.marque .enseigne');
+    assert.equal(await nom(), 'Working Bob'); assert.equal(await p.locator('.epique').count(), 0); assert.match(await p.evaluate(() => getComputedStyle(document.querySelector('#arme')).backgroundImage), /guerrier\.webp/);
     assert.deepEqual(soucis, []); await ctx.close();
   }
 });

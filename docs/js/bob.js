@@ -4,7 +4,7 @@
 // Working Bob : le même Bob en guerrier (html.terminal, ou la classe « guerrier » sur le site), avec les mêmes mouvements.
 // Quand on le touche, il rit et se tortille, comme sous des chatouilles.
 const VS = 'attribute vec2 a;varying vec2 p;void main(){p=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}';
-const FS = `precision highp float;varying vec2 p;uniform sampler2D s,n,Q,W;uniform float t,e,b,v,m,j,i,K;uniform vec2 z;uniform vec4 V;uniform float J,H;
+const FS = `precision highp float;varying vec2 p;uniform sampler2D s,n,Q,W;uniform float t,e,b,v,m,j,i,K,A;uniform vec2 z;uniform vec4 V;uniform float J,H;
 mat2 r(float x){float c=cos(x),d=sin(x);return mat2(c,-d,d,c);}
 vec2 plier(vec2 u,vec2 c,float x,float w){return mix(u,c+r(x)*(u-c),w);}
 vec2 oeil(vec2 u,vec2 c,float f){vec2 d=(u-c)/vec2(.042,.047);float w=1.-smoothstep(.75,1.35,length(d));u.y=mix(u.y,c.y+(u.y-c.y)/max(f,.09),w);return u;}
@@ -19,7 +19,7 @@ void main(){
  u.y+=max(H,0.);                                           // saut de joie : il s'étire en l'air, s'écrase en retombant
  u=vec2(.46+(u.x-.46)*(1.+H*.5),.95+(u.y-.95)*(1.-H*.5));
  float h=clamp(.95-u.y,0.,1.);
- float q=sin(t*1.9)*.012*(1.-V.x)+sin(t*1.1)*.022*V.x;                                  // respiration
+ float q=A*(sin(t*1.9)*.012*(1.-V.x)+sin(t*1.1)*.022*V.x);                                 // respiration
  u=vec2(.46+(u.x-.46)*(1.+q),.95+(u.y-.95)*(1.-q));
  // chatouilles : petits sauts de rire, tortillement, et le corps fuit le doigt en se creusant dessous
  float s1=sin(t*27.),s2=sin(t*13.5+.6);
@@ -28,12 +28,12 @@ void main(){
  u.x-=j*h*h*z.x*.07;
  vec2 a=u-vec2(z.x*.5+.5,z.y);
  u-=j*a*exp(-dot(a,a)*70.)*(.16+.12*s1);
- u.x-=h*h*((sin(t*1.15)*.022+m*sin(t*2.3)*.02)*(1.-V.x)-V.x*.055);             // balancement
+ u.x-=h*h*((A*sin(t*1.15)*.022+m*sin(t*2.3)*.02)*(1.-V.x)-V.x*.055);             // balancement
  vec2 us=u;                                                // le sabre du guerrier suit le corps, pas la mèche
  float k=smoothstep(.33,.04,u.y+.18*(.62-u.x));            // mèche
- u=plier(u,vec2(.58,.27),(sin(t*1.7-h*2.)*.10+m*sin(t*3.1)*.05+j*sin(t*21.-h*4.)*.09)*k,k);
+ u=plier(u,vec2(.58,.27),(A*sin(t*1.7-h*2.)*.10+m*sin(t*3.1)*.05+j*sin(t*21.-h*4.)*.09)*k,k);
  float o=smoothstep(.115,.03,distance(u,vec2(.262,.31)));  // petite mèche
- u=plier(u,vec2(.255,.40),sin(t*2.1+1.)*.12*o,o);
+ u=plier(u,vec2(.255,.40),A*sin(t*2.1+1.)*.12*o,o);
  u=oeil(u,vec2(.385,.481),b);u=oeil(u,vec2(.606,.423),b);
  vec4 c=corps(u);
  if(j>.01){vec2 d=abs(u-vec2(.495,.46))/vec2(.155,.15);c=mix(c,piece(u,vec2(.335,.30),1.),smoothstep(.1,.8,j)*smoothstep(1.,.9,max(d.x,d.y)));} // rire : autre visage
@@ -44,7 +44,7 @@ void main(){
  if(V.w>.01)c=mix(c,mine(u,vec2(1.,1.)),V.w*vi);
  // bras droit : il salue, se secoue de rire, ou se tourne vers le bas en insistant par petits coups
  float tape=max(sin(t*7.),0.)*smoothstep(-.2,.3,sin(t*1.75));
- float x=sin(t*1.4)*.05+v*(1.-j)*(1.-i)*sin(t*8.)*.26+j*sin(t*24.)*.20+i*(1.75+.28*tape)+V.x*1.3-V.y*.30+J*(sin(t*13.)*.24-.16);
+ float x=A*sin(t*1.4)*.05+v*(1.-j)*(1.-i)*sin(t*8.)*.26+j*sin(t*24.)*.20+i*(1.75+.28*tape)+V.x*1.3-V.y*.30+J*(sin(t*13.)*.24-.16);
  vec4 b1=bras(u,x);
  float om=bras(u+vec2(.013,.0),x).a+bras(u-vec2(.005,.013),x).a+bras(u+vec2(.007,-.010),x).a+bras(u+vec2(.006,.010),x).a; // ombre douce sur le corps
  c.rgb*=1.-.075*om;
@@ -100,7 +100,7 @@ function texture(x) {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const a = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
     [...'snQW'].forEach((k, n) => gl.uniform1i(gl.getUniformLocation(pr, k), n));
-    loc = Object.fromEntries([...'tebvmjziVJHK'].map(k => [k, gl.getUniformLocation(pr, k)]));
+    loc = Object.fromEntries([...'tebvmjziVJHKA'].map(k => [k, gl.getUniformLocation(pr, k)]));
     toile.addEventListener('webglcontextlost', () => { gl = null; for (const k in pretes) { delete pretes[k]; charger(k); } });
   }
   requestAnimationFrame(image_);
@@ -139,7 +139,7 @@ function image_(ms) {
     if (c.width !== n) c.width = c.height = n;
     const pense = c.classList.contains('think'), ecoute = c.classList.contains('listen');
     let e = etats.get(c);
-    if (!e) etats.set(c, e = { ne: t, m: 0, l: lum, i: 0, j: 0, fin: 0, x: 0, y: .6, V: [0, 0, 0, 0], J: 0 });
+    if (!e) etats.set(c, e = { ne: t, m: 0, l: lum, i: 0, j: 0, fin: 0, x: 0, y: .6, V: [0, 0, 0, 0], J: 0, A: c.elan ?? 1 });
     lum = e.l += ((pense ? 1 : ecoute ? .45 : 0) - e.l) * (1 - Math.exp(-dt * 5));
     e.m += ((pense || ecoute ? 1 : 0) - e.m) * (1 - Math.exp(-dt * 4));
     const rit = ms < e.fin ? 1 : 0;
@@ -160,6 +160,7 @@ function image_(ms) {
     g.clearRect(0, 0, n, n);
     if (tenue.t && gl) {
       tenue.t.forEach((x, k) => { gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, x); });
+      gl.uniform1f(loc.A, e.A = calme.matches ? 1 : e.A + ((c.elan ?? 1) - e.A) * (1 - Math.exp(-dt * (c.elan === 0 ? 14 : 1.5)))); // c.elan = 0 : il se fige dans la pose de l'image, sans à-coup
       gl.uniform1f(loc.K, +(habit === 'guerrier'));
       gl.viewport(0, N - n, n, n);
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
