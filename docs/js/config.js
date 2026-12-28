@@ -13,7 +13,7 @@ export const PRIX = '2,99 €', PRIX_INTENSIF = '49,99 €';
 // Les comptes marchent dès que Supabase est rempli (COMPTES.md). L'abonnement demande en plus Stripe et un hébergeur
 // (ABONNEMENT.md) : passez à true une fois que c'est fait.
 export const ABONNEMENT = false;
-// true : impossible d'utiliser l'application sans compte. false : la page de connexion propose aussi un mode limité, sans compte.
+// true : impossible d'utiliser l'application sans compte. false : le compte n'est demandé que pour les fonctions qui l'exigent.
 export const COMPTE_OBLIGATOIRE = false;
 
 // Vrai seulement dans une application Apple qui afficherait cette version web. Celle du dossier apple/ est native : elle ne le fait pas.

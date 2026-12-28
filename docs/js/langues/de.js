@@ -147,8 +147,6 @@ DICO = {
 "Adresse mail": "E-Mail-Adresse",
 "Recevoir le code": "Code anfordern",
 "J’ai déjà un compte": "Ich habe schon ein Konto",
-"Continuer sans compte": "Weiter ohne Konto",
-"Mode limité : l’IA de l’appareil, sans Internet, sans applications reliées et sans comparaison.": "Eingeschränkt: nur die KI auf dem Gerät, ohne Internet, ohne verbundene Apps und ohne Vergleich.",
 "L’IA open source, pour tous": "Open-Source-KI, für alle",
 "Commencer": "Los geht’s",
 "Installation": "Installation",
@@ -847,7 +845,6 @@ DICO = {
 "Aucune IA trouvée.": "Kein Modell gefunden.",
 "Connectez-vous pour ajouter une autre IA ou utiliser Mistral 5. Celles de la liste et votre propre serveur restent libres.": "Melden Sie sich an, um eine weitere KI hinzuzufügen oder Mistral 5 zu nutzen. Die KIs in der Liste und Ihr eigener Server gehen auch ohne Konto.",
 "Ravi de te revoir": "Schön, dass du wieder da bist",
-"Mode limité": "Eingeschränkter Modus",
 "Rechercher une IA": "Modell suchen",
 "Toutes": "Alle",
 "Installées": "Installiert",
@@ -912,5 +909,7 @@ DICO = {
 "Vos discussions apparaîtront ici.": "Ihre Gespräche erscheinen hier.",
 "Outils": "Werkzeuge",
 "Tout voir": "Alle ansehen",
-"Installez d’abord Bob": "Zuerst Bob installieren"
+"Installez d’abord Bob": "Zuerst Bob installieren",
+"Plus…": "Mehr…",
+"Sans compte": "Ohne Konto"
 }

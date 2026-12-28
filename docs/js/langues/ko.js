@@ -147,8 +147,6 @@ DICO = {
 "Adresse mail": "메일 주소",
 "Recevoir le code": "코드 받기",
 "J’ai déjà un compte": "이미 계정이 있어요",
-"Continuer sans compte": "계정 없이 계속",
-"Mode limité : l’IA de l’appareil, sans Internet, sans applications reliées et sans comparaison.": "제한 모드: 기기에 있는 AI만 써요. 인터넷 검색, 앱 연결, 비교는 쓸 수 없어요.",
 "L’IA open source, pour tous": "모두를 위한 오픈 소스 AI",
 "Commencer": "시작하기",
 "Installation": "설치",
@@ -847,7 +845,6 @@ DICO = {
 "Aucune IA trouvée.": "모델을 찾지 못했어요.",
 "Connectez-vous pour ajouter une autre IA ou utiliser Mistral 5. Celles de la liste et votre propre serveur restent libres.": "다른 AI를 추가하거나 Mistral 5를 쓰려면 로그인해 주세요. 목록에 있는 AI와 내 서버는 로그인 없이 쓸 수 있어요.",
 "Ravi de te revoir": "다시 만나서 반가워",
-"Mode limité": "제한 모드",
 "Rechercher une IA": "모델 검색",
 "Toutes": "전체",
 "Installées": "설치됨",
@@ -912,5 +909,7 @@ DICO = {
 "Vos discussions apparaîtront ici.": "대화가 여기에 표시돼요.",
 "Outils": "도구",
 "Tout voir": "모두 보기",
-"Installez d’abord Bob": "먼저 Bob을 설치하세요"
+"Installez d’abord Bob": "먼저 Bob을 설치하세요",
+"Plus…": "더 보기…",
+"Sans compte": "계정 없음"
 }

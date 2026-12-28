@@ -147,8 +147,6 @@ DICO = {
 "Adresse mail": "メールアドレス",
 "Recevoir le code": "コードを受け取る",
 "J’ai déjà un compte": "アカウントを持っています",
-"Continuer sans compte": "アカウントなしで続ける",
-"Mode limité : l’IA de l’appareil, sans Internet, sans applications reliées et sans comparaison.": "制限モード：この機器のAIだけを使います。インターネット検索、アプリとの連携、AIの比較は使えません。",
 "L’IA open source, pour tous": "オープンソースのAIを、すべての人に",
 "Commencer": "はじめる",
 "Installation": "インストール",
@@ -847,7 +845,6 @@ DICO = {
 "Aucune IA trouvée.": "モデルが見つかりません。",
 "Connectez-vous pour ajouter une autre IA ou utiliser Mistral 5. Celles de la liste et votre propre serveur restent libres.": "別のAIを追加したり、Mistral 5を使ったりするには、ログインしてください。一覧にあるAIとご自分のサーバーは、そのまま自由に使えます。",
 "Ravi de te revoir": "おかえり",
-"Mode limité": "制限モード",
 "Rechercher une IA": "モデルを検索",
 "Toutes": "すべて",
 "Installées": "インストール済み",
@@ -912,5 +909,7 @@ DICO = {
 "Vos discussions apparaîtront ici.": "会話はここに表示されます。",
 "Outils": "ツール",
 "Tout voir": "すべて見る",
-"Installez d’abord Bob": "まず Bob をインストール"
+"Installez d’abord Bob": "まず Bob をインストール",
+"Plus…": "もっと…",
+"Sans compte": "アカウントなし"
 }

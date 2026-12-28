@@ -18,7 +18,6 @@ export const actionsCompte = (o, E) => { const { $, btn, connecteOk, D, dlg, dra
   offre() { E.ensuite = 'abo'; if (cpt.connecte() && cpt.etatCompte()) return X.abo(); dlg(`<h1 id="dt">${L`Grandes IA`}</h1><p>${L`${cpt.PRIX} par mois pour s’en servir tous les jours, ou ${cpt.PRIX_INTENSIF} avec des IA plus fortes. Sans engagement.`}</p><p>${L`Vos messages sont traités par ${esc(cpt.hebergeurs() || 'Thanks Bob')} et ne sont gardés nulle part.`}</p><p>${L`Les IA installées restent gratuites.`}</p>${btn('compte', L`Continuer`)}${fermerBtn()}`); },
   cnxmode() { E.cn = { nv: E.cn.nv ? '' : '1', m: $('#cm').value.trim(), e: '', code: false }; draw(); },
   cnxretour() { E.cn = { ...E.cn, e: '', code: false }; draw(); },
-  cnxtard() { me().sans = 1; draw(); },
   async cnxmail() {
     const m = $('#cm').value.trim(), dire = e => { E.cn = { ...E.cn, m, e, code: false }; draw(); $('#cm')?.focus(); };
     if (!/^\S+@\S+\.\S+$/.test(m)) return dire(L`Vérifiez l’adresse.`);

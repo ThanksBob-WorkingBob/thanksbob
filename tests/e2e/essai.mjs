@@ -30,8 +30,8 @@ const toucher = async (p, a) => { await p.locator(`[data-a="${a}"]`).first().cli
 async function entrer(p) {
   await toucher(p, 'next'); assert.equal(await titre(p), 'Installer Bob');
   await toucher(p, 'tout'); assert.equal(await titre(p), 'Choisir votre IA');
-  await toucher(p, 'entrer'); assert.equal(await titre(p), 'Se connecter');
-  await toucher(p, 'cnxtard'); assert.equal(await titre(p), 'Bonjour');
+  // Le compte n’est pas demandé au démarrage : on arrive à l’accueil.
+  await toucher(p, 'entrer'); assert.equal(await titre(p), 'Bonjour');
 }
 async function relierServeur(p) {
   await p.evaluate(() => document.querySelector('[data-a="go:mod"]')?.click()); await pause(300);
@@ -52,7 +52,7 @@ await etape('langues : l’application suit la langue de l’appareil, puis cell
   const { p, ctx, soucis } = await ouvrir({ langue: 'en-US' });
   assert.equal(await p.evaluate(() => document.documentElement.lang), 'en');
   assert.equal(await titre(p), 'Open source AI, for everyone');
-  await toucher(p, 'next'); await toucher(p, 'entrer'); await toucher(p, 'cnxtard');
+  await toucher(p, 'next'); await toucher(p, 'entrer');
   assert.equal(await titre(p), 'Hello');
   // Un texte ajouté depuis la traduction (le plafond de place) est traduit lui aussi : rien ne reste en français.
   await p.evaluate(() => document.querySelector('[data-a="go:par"]')?.click()); await pause(300);
@@ -93,6 +93,10 @@ await etape('une réponse : liens sûrs, code à copier, texte sélectionnable, 
   assert.equal(await ai.locator('a.ln').count(), 2);
   assert.equal(await ai.locator('img').count(), 0, 'le HTML d’une réponse reste du texte');
   assert.notEqual(await p.title(), 'pirate');
+  // Sous la réponse : trois boutons, le reste dans « Plus… ».
+  assert.deepEqual(await p.locator('.tools button').allInnerTexts().then(l => l.map(t => t.trim())), ['Écouter', 'Copier', 'Plus…']);
+  await toucher(p, 'autres'); assert.match(await p.locator('#dlg').innerText(), /Plus simple[\s\S]*Plus court[\s\S]*Donner un exemple/);
+  await toucher(p, 'shut');
   await ai.locator('.cop').click(); await pause(200);
   assert.equal(await p.evaluate(() => navigator.clipboard.readText()), 'const a = 1 < 2;');
   assert.equal(await ai.evaluate(e => getComputedStyle(e).userSelect), 'text');

@@ -255,8 +255,15 @@ const bulle = (c, g, i) => {
   const der = i === c.ms.length - 1, vif = der && busy === c.id;
   if (vif) return `<div class="say1" role="status">${histoire(c) ? '' : bob('think')}<span id="etat">${esc(etat)}</span></div><div class="ai" id="vif">${c.a === 'code' ? '' : md(g.t)}</div>`;
   const code = g.v !== undefined && c.vs[g.v];
-  return `${g.o?.length ? `<p class="soft">${g.o.map(esc).join(`<br>`)}</p>` : ''}${g.r ? `<p class="soft">${L`Recherche : « ${esc(g.r.q)} »`}</p>` : ''}<div class="ai${g.e ? ' err' : ''}">${renvois(md(g.t), g.r?.s)}</div>${g.r?.s ? `<div class="srcs" aria-label="${L`Sources`}">${g.r.s.map((x, i) => `<a href="${esc(x.u)}" target="_blank" rel="noopener noreferrer" title="${esc(x.t || '')}"><b>${i + 1}</b>${esc(x.h)}</a>`).join('')}</div>` : ''}${code ? apercu(c, g.v) : ''}${code ? `<details class="dif"><summary>${L`Voir le code`}</summary><pre>${esc(code.h)}</pre></details>` : ''}<div class="tools">${g.e ? der ? `<button data-a="refaire">${L`Réessayer`}</button>` : '' : code ? `<button data-a="grand:${g.v}">${ic('big')}${L`Agrandir`}</button><button data-a="garder:${g.v}">${ic('down')}${L`Télécharger`}</button>` : `<button data-a="hear:${i}">${ic('vol')}${L`Écouter`}</button>${der && !busy && !g.fixe ? `<button data-a="var:0">${L`Plus simple`}</button><button data-a="var:1">${L`Plus court`}</button>` : ''}<button data-a="copy:${i}">${L`Copier`}</button>`}</div>${der && !busy ? allegee(g) + (g.e || g.o?.length ? '' : `<div class="tools suites">${suites(c).slice(0, 3).map(t => `<button data-a="suite:${esc(t)}">${esc(t)}</button>`).join('')}</div>`) : ''}`;
+  // Le reste (plus simple, plus court, suites) passe dans « Plus… ». Pour une arnaque, les suites restent visibles : elles pressent.
+  const aPlus = !g.e && autres(c, g, i).length, plus = aPlus ? `<button data-a="autres">${L`Plus…`}</button>` : '';
+  return `${g.o?.length ? `<p class="soft">${g.o.map(esc).join(`<br>`)}</p>` : ''}${g.r ? `<p class="soft">${L`Recherche : « ${esc(g.r.q)} »`}</p>` : ''}<div class="ai${g.e ? ' err' : ''}">${renvois(md(g.t), g.r?.s)}</div>${g.r?.s ? `<div class="srcs" aria-label="${L`Sources`}">${g.r.s.map((x, i) => `<a href="${esc(x.u)}" target="_blank" rel="noopener noreferrer" title="${esc(x.t || '')}"><b>${i + 1}</b>${esc(x.h)}</a>`).join('')}</div>` : ''}${code ? apercu(c, g.v) : ''}${code ? `<details class="dif"><summary>${L`Voir le code`}</summary><pre>${esc(code.h)}</pre></details>` : ''}<div class="tools">${g.e ? der ? `<button data-a="refaire">${L`Réessayer`}</button>` : '' : code ? `<button data-a="grand:${g.v}">${ic('big')}${L`Agrandir`}</button><button data-a="garder:${g.v}">${ic('down')}${L`Télécharger`}</button>${plus}` : `<button data-a="hear:${i}">${ic('vol')}${L`Écouter`}</button><button data-a="copy:${i}">${L`Copier`}</button>${plus}`}</div>${der && !busy ? allegee(g) + (g.e || g.o?.length || c.a !== 'arn' ? '' : `<div class="tools suites">${suites(c).slice(0, 3).map(t => `<button data-a="suite:${esc(t)}">${esc(t)}</button>`).join('')}</div>`) : ''}`;
 };
+/** Ce que « Plus… » propose sous la dernière réponse : [action, texte]. */
+const autres = (c, g, i) => i !== c.ms.length - 1 || busy ? [] : [
+  ...g.v === undefined && !g.fixe ? [['var:0', L`Plus simple`], ['var:1', L`Plus court`]] : [],
+  ...g.o?.length || c.a === 'arn' ? [] : suites(c).slice(0, 3).map(t => [`suite:${esc(t)}`, esc(t)]),
+];
 // L'IA peine sur cet appareil : une plus légère, en un bouton. La taille est dite avant d'installer.
 const allegee = g => { const x = g.l && g.l !== mod()?.id && mod_(g.l); return x ? `<div class="lente">${g.e ? '' : `<p>${L`Bob est lent sur cet appareil.`}</p>`}${btn('vite:' + x.id, L`Prendre une IA plus légère` + (have.has(x.id) ? '' : ' · ' + go1(poids(x))), 'alt')}</div>` : ''; };
 
@@ -268,8 +275,9 @@ const marque = x => LOGOS[x.id] ? `<i class="pic lg" aria-hidden="true"><img src
 const compteLigne = t => cx.liste().some(x => x.type === t && !cx.relie(x.id)) ? `<button class="item" data-a="fourn:${t}">${marque({ id: t })}<span><b>${cx.COMPTES[t].n}</b><span class="soft">${cx.COMPTES[t].d}</span></span>${fl}</button>` : '';
 const comptes = f => Object.keys(cx.COMPTES).filter(f).map(compteLigne).join('');
 const services = z => z.map(x => `<button class="item" data-a="app:${x.id}">${marque(x)}<span><b>${esc(x.n)}</b><span class="soft">${esc(x.d)}</span></span>${fl}</button>`).join('');
-// Page de connexion : elle vient après le choix de l'IA, tant que la personne n'a pas de compte ici.
-const porte = () => cpt.pret() && !cpt.connecte() && !kid() && !(me().sans && !cpt.oblige);
+// Le compte se demande plus tard, au moment d'une fonction qui l'exige (RESERVE). La page de connexion
+// ne s'impose au démarrage que si le compte est obligatoire (COMPTE_OBLIGATOIRE).
+const porte = () => cpt.pret() && !cpt.connecte() && !kid() && cpt.oblige;
 let cn = { nv: '', m: '', e: '', code: false };
 // Ce que le compte débloque : même texte dans une page entière ou dans une fenêtre.
 const RESERVE = {
@@ -285,7 +293,7 @@ const V = {
   cnx() {
     const f = cpt.fournisseurs(), err = cn.e ? `<p class="err">${cn.e}</p>` : '';
     if (cn.code) return page(`<div class="cnx">${bob('think')}<h1>${L`Code reçu par mail`}</h1><p>${L`Envoyé à ${esc(cn.m)}. Entrez le code, ou ouvrez le lien du mail.`}</p><label><b>${L`Code`}</b><input type="text" inputmode="numeric" autocomplete="one-time-code" id="cc"></label>${err}${btn('cnxcode', cn.nv ? L`Créer mon compte` : L`Se connecter`)}<button class="lien" data-a="cnxretour">${L`Changer d’adresse`}</button></div>`);
-    return page(`<div class="cnx">${bob('invite')}<i class="viens" aria-hidden="true"></i><h1>${cn.nv ? L`Créer un compte` : L`Se connecter`}</h1>${f.map(x => `<button class="btn alt four" data-a="par:${x.id}"><img src="img/apps/${x.id === 'azure' ? 'microsoft' : x.id}.svg" alt="">${L`Continuer avec ${x.n}`}</button>`).join('')}<p>${f.length ? L`Ou recevez un code par mail.` : L`Vous recevrez un code par mail.`}</p><label><b>${L`Adresse mail`}</b><input type="email" id="cm" autocomplete="email" value="${esc(cn.m)}"></label>${err}${btn('cnxmail', L`Recevoir le code`)}${btn('cnxmode', cn.nv ? L`J’ai déjà un compte` : L`Créer un compte`, 'alt')}${cpt.oblige ? '' : `<button class="lien" data-a="cnxtard">${L`Continuer sans compte`}</button><p class="note">${L`Mode limité : l’IA de l’appareil, sans Internet, sans applications reliées et sans comparaison.`}</p>`}</div>`);
+    return page(`<div class="cnx">${bob('invite')}<i class="viens" aria-hidden="true"></i><h1>${cn.nv ? L`Créer un compte` : L`Se connecter`}</h1>${f.map(x => `<button class="btn alt four" data-a="par:${x.id}"><img src="img/apps/${x.id === 'azure' ? 'microsoft' : x.id}.svg" alt="">${L`Continuer avec ${x.n}`}</button>`).join('')}<p>${f.length ? L`Ou recevez un code par mail.` : L`Vous recevrez un code par mail.`}</p><label><b>${L`Adresse mail`}</b><input type="email" id="cm" autocomplete="email" value="${esc(cn.m)}"></label>${err}${btn('cnxmail', L`Recevoir le code`)}${btn('cnxmode', cn.nv ? L`J’ai déjà un compte` : L`Créer un compte`, 'alt')}</div>`);
   },
   wel() {
     if (!S.step) return page(`<button class="parle" data-a="langue">${LANGUES[LANGUE]}</button><div class="wel">${bob('grand salut')}${logo}<h1>${L`L’IA open source, pour tous`}</h1></div>`, btn('next', L`Commencer`));
@@ -307,14 +315,14 @@ const V = {
       ...kid() || limite() || !mod() || cx.relies().length ? [] : [['go:cx', 'cx', L`Mes applications`, 'Google, Microsoft, Notion']],
       ...d ? [['open:' + d.id, 'chat', d.t, L`Reprendre la discussion`]] : [],
       ...widgets().filter(a => a !== 'ach' || !limite()).map(a => ['new:' + a, a, PHRASES[a] || A[a][0], A[a][3]]),
-    ].slice(0, me().wid ? 12 : pc() ? 6 : 5);
+    ].slice(0, me().wid ? 12 : pc() ? 6 : 3);
     if (pc() && !me().wid && l.length > 3) l.length -= l.length % 3;      // sur ordinateur, des rangées de trois, complètes
     // Sans IA, une seule action mise en avant : l'installer. Les questions d'exemple passent en retrait.
     const sans = !mod() && !kid();
     const grand = sans ? `<button class="btn premier" data-a="besoin">${inst ? L`Installation en cours` : `${L`Installer Bob`} · ${go1(poids(mod_(recId())))}`}</button><p class="sous">${L`Une seule fois, puis sans Internet`}</p>` : '';
     // Sur ordinateur, la saisie est au milieu, sous les cartes. Sur téléphone, elle reste en bas, sous le pouce.
     const saisie = say('ask');
-    return page(`<div class="acc">${bob('grand salut')}<h1>${d ? (tu() ? L`Ravi de te revoir` : L`Ravi de vous revoir`) + (nom && ',') : L`Bonjour`}${nom}</h1><p>${tu() ? L`Que veux-tu faire ?` : L`Que voulez-vous faire ?`}</p>${grand}<div class="idees${sans ? ' retrait' : ''}">${l.map(x => `<button data-a="${x[0]}">${coul(x[1])}<span><b>${esc(x[2])}</b><em>${esc(x[3])}</em></span></button>`).join('')}</div><div class="suite-acc"><button class="lien tout" data-a="go:plus">${L`Tout voir`}</button>${limite() ? `<button class="lien" data-a="compte">${L`Mode limité`} · <u>${L`Se connecter`}</u></button>` : ''}</div>${pc() ? `<div class="saisie">${saisie}</div>` : ''}</div>`, pc() ? '' : saisie, micro ? rond('parler', 'onde', L`Discuter à voix haute`, 'fin') : rond('go:par', 'gear', L`Paramètres`, 'fin'));
+    return page(`<div class="acc">${bob('grand salut')}<h1>${d ? (tu() ? L`Ravi de te revoir` : L`Ravi de vous revoir`) + (nom && ',') : L`Bonjour`}${nom}</h1><p>${tu() ? L`Que veux-tu faire ?` : L`Que voulez-vous faire ?`}</p>${grand}<div class="idees${sans ? ' retrait' : ''}">${l.map(x => `<button data-a="${x[0]}">${coul(x[1])}<span><b>${esc(x[2])}</b><em>${esc(x[3])}</em></span></button>`).join('')}</div><div class="suite-acc"><button class="lien tout" data-a="go:plus">${L`Tout voir`}</button>${limite() ? `<button class="lien" data-a="compte">${L`Sans compte`} · <u>${L`Se connecter`}</u></button>` : ''}</div>${pc() ? `<div class="saisie">${saisie}</div>` : ''}</div>`, pc() ? '' : saisie, micro ? rond('parler', 'onde', L`Discuter à voix haute`, 'fin') : rond('go:par', 'gear', L`Paramètres`, 'fin'));
   },
   cx() {
     if (limite()) return ferme('cx');
@@ -738,14 +746,15 @@ const X = {
   // Un exemple qui finit par « : » se complète avant de partir.
   ex(i) { const t = A[conv().a][5][i]; if (!/[:：]$/.test(t)) return post(t); brouillon = t + '\n'; draw(1); const z = $('#say'); z.focus(); z.selectionStart = z.value.length; },
   suite(t) {
-    if (busy) return; hush();
+    if (busy) return; shut(); hush();
     const c = conv();
     if (c.a !== 'arn' || !CONSEILS[t]) return post(t, t);
     c.ms.push({ me: 1, t }, { t: CONSEILS[t], fixe: 1 }); c.ts = Date.now(); draw();
   },
   send() { const t = brouillon.trim(); if (busy || !t && !piece) return; if (S.v === 'cmp') return X.comparer(t); if (alerter(t) || besoin()) return; if (S.v !== 'chat') start(piece ? 'doc' : 'ask'); post(t); },
   stop() { stop?.abort(); }, refaire() { const c = conv(); if (busy || besoin()) return; c.ms.pop(); reponse(c); },
-  var(k) { if (busy) return; hush(); post(k === '0' ? L`Explique plus simplement` : L`Plus court`, k === '0' ? L`Redis ta dernière réponse avec des mots très simples.` : L`Redis ta dernière réponse en une ou deux phrases seulement.`); },
+  autres() { const c = conv(), i = c.ms.length - 1; dlg(`<h1 id="dt">${tu() ? L`Que veux-tu faire ?` : L`Que voulez-vous faire ?`}</h1>${autres(c, c.ms[i], i).map(([a, t]) => btn(a, t, 'alt')).join('')}${fermerBtn(L`Fermer`)}`); const h = $('#dt'); h.tabIndex = -1; h.focus(); }, // le titre prend le focus : aucun choix n'a l'air déjà pris
+  var(k) { if (busy) return; shut(); hush(); post(k === '0' ? L`Explique plus simplement` : L`Plus court`, k === '0' ? L`Redis ta dernière réponse avec des mots très simples.` : L`Redis ta dernière réponse en une ou deux phrases seulement.`); },
   copy(i) { copier(nu(conv().ms[i].t), L`Texte copié`); },
   replier() { S.replie = !S.replie; draw(1); },
   menu() {
