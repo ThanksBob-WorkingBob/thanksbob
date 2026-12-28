@@ -11,9 +11,9 @@ Aucune clé secrète ne doit être écrite dans ce dépôt : il est public.
 1. Ouvrez https://supabase.com, créez un compte, puis un projet nommé « Thanks Bob », région **Europe**.
 2. Dans « Project Settings », « API Keys », notez l'**adresse du projet** (`https://xxxx.supabase.co`) et la clé **publishable** (`sb_publishable_…`). Ces deux valeurs sont publiques.
 3. Dans « Authentication », « URL Configuration » :
-   - « Site URL » : `https://thanksbob.app/`
+   - « Site URL » : `https://app.thanksbob.app/`
    - « Redirect URLs » : ajoutez la même adresse.
-   - Pour l'application de bureau, ajoutez aussi `https://thanksbob.app/**`. Le site y reçoit la réponse et ouvre l'application.
+   - Pour l'application de bureau, ajoutez aussi `https://app.thanksbob.app/**`. Le site y reçoit la réponse et ouvre l'application.
 
 Un projet gratuit se met en pause après une semaine sans visite. Pour un vrai lancement, comptez 25 $ par mois.
 

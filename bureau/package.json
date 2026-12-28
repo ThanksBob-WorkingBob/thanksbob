@@ -1,10 +1,10 @@
 {
   "name": "thanks-bob",
   "productName": "Thanks Bob",
-  "version": "0.76.0",
+  "version": "0.76.1",
   "private": true,
   "description": "L’IA open source, pour tous",
-  "homepage": "https://thanksbob.app/site/",
+  "homepage": "https://thanksbob.app/",
   "author": "Thanks Bob <mcofirty@users.noreply.github.com>",
   "type": "module",
   "main": "principal.js",

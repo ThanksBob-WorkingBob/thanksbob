@@ -30,6 +30,6 @@ for nom, im in sorted(((n, carre(n, *ENTIER, T)) for n in ('sabre', 'bras_nus', 
     b = im.getbbox(); b = (max(b[0] - 1, 0), max(b[1] - 1, 0), min(b[2] + 1, T), min(b[3] + 1, T)); w, h = b[2] - b[0], b[3] - b[1]
     if x + w > l: x, y, haut = 0, y + haut + 2, 0
     planche.paste(im.crop(b), (x, y)); places[nom] = [x, y, w, h, b[0], b[1]]; x += w + 2; haut = max(haut, h); bas = max(bas, y + h)
-ecrire(planche.crop((0, 0, l, bas)), 'docs/site/img/guerrier-pieces.webp')
+ecrire(planche.crop((0, 0, l, bas)), 'docs/site/img/guerrier-planche.webp')
 f = os.path.join(R, 'docs/site/guerrier.js'); s = open(f).read()
 s, n = re.subn(r'const PLACES = \{.*?\};', 'const PLACES = ' + json.dumps(places).replace('"', '') + ';', s); assert n == 1; open(f, 'w').write(s)
