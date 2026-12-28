@@ -76,6 +76,7 @@ enum PhotosSite {
         c.terminal(); try? await Task.sleep(for: .seconds(4)); c.sessions.last?.taper(Data("export npm_config_update_notifier=false PS1=\"\\W $ \"; clear; npm test\n".utf8)); try? await Task.sleep(for: .seconds(4))
         await photo("atelier")
         c.donnees.bas = false; c.donnees.favoris = c.ias.map(\.id)
+        try? await Task.sleep(for: .seconds(2)) // le champ est reconstruit quand le terminal se ferme
         NotificationCenter.default.post(name: choix, object: nil)
         await photo("choix", place: false)
         for f in Fournisseur.allCases { c.debrancher(f) }

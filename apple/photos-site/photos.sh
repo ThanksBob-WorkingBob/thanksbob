@@ -14,6 +14,7 @@ for _ in $(seq 20); do grep -q PRÊT sortie/ecran.log && break; sleep 1; done; c
 if grep -q PRÊT sortie/ecran.log; then sortie/outils/fond "$I/fond.png"; else sortie/outils/fond "$I/fond.png" grand; fi
 sleep 3; screencapture -x -D 1 "$S/_vide.png"
 for l in ${LANGUES:-fr en es de ja ko}; do
+  case $l in en) r=en_US;; ja) r=ja_JP;; ko) r=ko_KR;; *) r=${l}_$(echo $l | tr a-z A-Z);; esac
   D="$HOME/photo/$l/boutique"; N=prix; T="Prix de la boutique"
   case $l in en) D="$HOME/photo/$l/shop"; N=price; T="Shop prices";; es) D="$HOME/photo/$l/tienda"; N=precio; T="Precios de la tienda";; de) D="$HOME/photo/$l/laden"; N=preis; T="Preise im Laden";; ja) D="$HOME/photo/$l/shop"; N=price; T="お店の価格";; ko) D="$HOME/photo/$l/shop"; N=price; T="가게 가격";; esac
   rm -rf "$D"; mkdir -p "$D/src"; printf '# %s\n' "$(basename "$D")" > "$D/README.md"
@@ -23,7 +24,7 @@ for l in ${LANGUES:-fr en es de ja ko}; do
   printf 'import { total } from "./src/%s.js";\nif (total([{ ht: 10 }]) !== 12) process.exit(1);\nconsole.log("  ✓ total 12.00");\n' $N > "$D/test.js"
   git -C "$D" init -q -b main; git -C "$D" config user.name Photo; git -C "$D" config user.email photo@exemple.fr; git -C "$D" add -A; git -C "$D" commit -qm 1
   log="$PWD/sortie/$l.log"; : > "$log"
-  open -n -a "/Applications/Thanks Bob.app" --stdout "$log" --stderr "$log" --env THANKSBOB_ESSAI=site --env THANKSBOB_PROJET="$D" --args -AppleLanguages "($l)" -ApplePersistenceIgnoreState YES
+  open -n -a "/Applications/Thanks Bob.app" --stdout "$log" --stderr "$log" --env THANKSBOB_ESSAI=site --env THANKSBOB_PROJET="$D" --args -AppleLanguages "($l)" -AppleLocale "$r" -ApplePersistenceIgnoreState YES
   vues=" "
   for _ in $(seq 400); do
     sleep 0.3; for n in $(sed -n 's/^ESSAI PHOTO //p' "$log"); do [[ "$vues" == *" $n "* ]] || { screencapture -x -D 1 "$S/$n-$l.png"; vues="$vues$n "; }; done
