@@ -35,6 +35,9 @@
       "principal.js",
       "atelier.js",
       "github.js",
+      "conditions.js",
+      "accords.js",
+      "accord/**",
       "pont.cjs",
       "package.json",
       "!node_modules/node-pty/{src,deps,third_party,node-addon-api,scripts,typings}/**",
@@ -80,7 +83,8 @@
       "perMachine": false,
       "language": "1036",
       "differentialPackage": false,
-      "include": "installeur.nsh"
+      "include": "installeur.nsh",
+      "license": "conditions.txt"
     },
     "linux": {
       "target": [

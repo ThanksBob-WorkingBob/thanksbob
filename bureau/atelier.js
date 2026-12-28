@@ -1,6 +1,6 @@
 // Mode code : ce que l'application de bureau peut faire dans un dossier que la personne a choisi, et nulle part ailleurs.
 // La page ne connaît que le numéro d'un dossier. Aucune commande ne part sans une fenêtre de l'ordinateur, que la page ne peut pas toucher.
-import { app, dialog, shell } from 'electron';
+import { app, dialog, session, shell } from 'electron';
 import { execFile, spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream, existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -52,11 +52,11 @@ const git = (r, args, o = {}) => new Promise((ok, non) => execFile('git', ['-C',
 const suivi = async r => { for (let d = r; ; d = dirname(d)) { if (existsSync(join(d, '.git'))) return true; if (dirname(d) === d) return false; } };
 
 /** `montrer(message, options)` ouvre une fenêtre de l'ordinateur ; `dire` envoie un évènement à la page. */
-export function atelier({ L, fenetre, dire, TYPES }) {
+export function atelier({ L, fenetre, dire, TYPES, accords }) {
   const demander = async o => (await dialog.showMessageBox(...fenetre() ? [fenetre()] : [], { noLink: true, defaultId: 0, cancelId: 1, ...o }));
   const marches = new Map(), sures = new Set(), serveurs = new Map();
   const ttys = new Map();   // vrais terminaux, ouverts et tapés par la personne seulement : l'IA n'a aucun moyen d'y écrire
-  let n = 0, voulu = false, ttyOk = false;
+  let n = 0, voulu = false;
   const tuer = k => { const p = marches.get(k); if (!p) return; if (win) execFile('taskkill', ['/pid', String(p.pid), '/T', '/F'], { windowsHide: true }, () => {}); else try { process.kill(-p.pid, 'SIGTERM'); setTimeout(() => { try { if (marches.has(k)) process.kill(-p.pid, 'SIGKILL'); } catch {} }, 2000).unref(); } catch {} };
   const aGit = async id => { const r = await racine(id); if (!dossiers()[id].git || !await suivi(r)) refus('sansgit'); return r; };
 
@@ -66,6 +66,7 @@ export function atelier({ L, fenetre, dire, TYPES }) {
   const F = {
     /** Connexion à GitHub, avec celle de l'ordinateur ou dans le navigateur. */
     github: () => gh.connecter(),
+    async autorisations() { accords.ouvrir(); },
     async githubfin() { gh.arreter(); },
     /** « thanksbob://workingbob », ouvert depuis le site : la page passe en mode WorkingBob. Rien d'autre n'est accepté. */
     async mode() { const m = voulu; voulu = false; return m; },
@@ -82,6 +83,8 @@ export function atelier({ L, fenetre, dire, TYPES }) {
       return { id, nom: basename(r) };
     },
     async recents() { return Object.entries(dossiers()).filter(([, d]) => existsSync(d.c)).sort((a, b) => b[1].le - a[1].le).slice(0, 12).map(([id, d]) => ({ id, nom: basename(d.c), ou: dirname(d.c).replace(homedir(), '~') })); },
+    /** Le navigateur du panneau de droite a ses propres données (principal.js) : celles de l'application ne sont pas touchées. */
+    async navvide() { const s = session.fromPartition('persist:navigateur'); await s.clearStorageData(); await s.clearCache(); },
     async oublier(id) { if (Object.hasOwn(dossiers(), id)) { delete connus[id]; noter(); } },
     async ouvrir(id) { const r = await racine(id); connus[id].le = Date.now(); noter(); return { nom: basename(r), chemin: r, machine: hostname() }; },
     async explorer(id) { await shell.openPath(await racine(id)); },
@@ -152,7 +155,7 @@ export function atelier({ L, fenetre, dire, TYPES }) {
       if (marches.size >= 6) refus('trop');
       const cle = id + '\0' + cmd;
       // L'accord donné pour tout le projet vaut pour ce que la personne tape, jamais pour ce que l'IA demande.
-      if (!(sures.has(id) && !bob) && !sures.has(cle)) {
+      if (!((sures.has(id) || accords.permis('terminal')) && !bob) && !sures.has(cle)) {
         const x = await demander({ type: 'question', message: bob ? L`Bob veut lancer cette commande dans « ${basename(r)} ».` : L`Lancer cette commande dans « ${basename(r)} » ?`, detail: cmd, buttons: [L`Lancer`, L`Annuler`], ...bob ? {} : { checkboxLabel: L`Ne plus demander pour ce que je tape, jusqu’à la fermeture` } });
         if (x.response !== 0) return null;
         sures.add(x.checkboxChecked ? id : cle);
@@ -176,10 +179,8 @@ export function atelier({ L, fenetre, dire, TYPES }) {
     async tty(id, c, l) {
       const r = id ? await racine(id) : homedir(); if (ttys.size >= 8) refus('trop');
       let pty; try { pty = (await import('node-pty')).default; } catch (e) { console.error(e); refus('sansterm'); }
-      if (!ttyOk) {
-        const x = await demander({ type: 'question', message: L`Ouvrir le terminal de votre ordinateur ?`, detail: L`Ce que vous y tapez agit sur tout l’ordinateur, pas seulement sur un projet. Bob ne peut pas y écrire.`, buttons: [L`Ouvrir`, L`Annuler`] });
-        if (x.response !== 0) return null; ttyOk = true;
-      }
+      // Demandé une seule fois : la réponse est gardée, et se change dans les paramètres.
+      if (!await accords.demande('terminal', L`Ouvrir le terminal de votre ordinateur ?`, L`Ce que vous y tapez agit sur tout l’ordinateur, pas seulement sur un projet. Bob ne peut pas y écrire.`, L`Ouvrir`)) return null;
       const env = { ...process.env, TERM_PROGRAM: 'WorkingBob', COLORTERM: 'truecolor' }; for (const k of Object.keys(env)) if (/^(ELECTRON_|THANKSBOB_|NO_COLOR$)/.test(k)) delete env[k];
       const prog = win ? 'powershell.exe' : process.env.SHELL || (existsSync('/bin/bash') ? '/bin/bash' : '/bin/sh');
       const p = pty.spawn(prog, process.platform === 'darwin' ? ['-l'] : [], { name: 'xterm-256color', cwd: r, env, cols: taille(c, 80), rows: taille(l, 24) }), k = ++n, x = { p, du: 0 };

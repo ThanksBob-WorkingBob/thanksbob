@@ -5,6 +5,7 @@ import { createReadStream, existsSync, readFileSync, statSync, writeFileSync } f
 import { dirname, extname, join, normalize, sep } from 'node:path';
 import { Readable } from 'node:stream';
 import { runInNewContext } from 'node:vm';
+import { accords as faireAccords } from './accords.js';
 import { atelier } from './atelier.js';
 
 const DOCS = app.isPackaged ? join(process.resourcesPath, 'docs') : join(import.meta.dirname, '..', 'docs');
@@ -85,6 +86,7 @@ function vientDeWorkingBob() {
 const NAVIGATEUR = 'persist:navigateur', web = u => /^https?:\/\//i.test(u);
 const PLACE = () => join(app.getPath('userData'), 'fenetre.json');
 function ouvrir() {
+  if (!accords.accepte()) return accords.ouvrir(ouvrir);
   let p = {}; try { p = JSON.parse(readFileSync(PLACE(), 'utf8')); } catch {}
   fenetre = new BrowserWindow({
     width: p.width || 1180, height: p.height || 780, minWidth: 380, minHeight: 560, title: 'Thanks Bob', backgroundColor: '#080a17', autoHideMenuBar: true,
@@ -127,8 +129,9 @@ function parler(l) {
 }
 const L = (t, ...v) => { const k = t.reduce((a, x, i) => a + '{' + (i - 1) + '}' + x); return (dico[k] || k).replace(/\{(\d)\}/g, (m, i) => v[i]); };
 
+const accords = faireAccords({ L, fenetre: () => fenetre });
 /** Mode code (atelier.js). */
-const code = atelier({ L, fenetre: () => fenetre, TYPES, dire: d => { if (fenetre && !fenetre.isDestroyed()) fenetre.webContents.send('atelier', d); } });
+const code = atelier({ accords, L, fenetre: () => fenetre, TYPES, dire: d => { if (fenetre && !fenetre.isDestroyed()) fenetre.webContents.send('atelier', d); } });
 
 /** Une nouvelle version se télécharge et s'installe d'ici, après l'accord de la personne. L'empreinte du fichier est vérifiée avant l'installation. */
 const { autoUpdater } = paquetMaj, ESSAI_MAJ = process.env.THANKSBOB_DONNEES && process.env.THANKSBOB_FLUX; // essais : autre adresse, et « oui » à tout
@@ -187,9 +190,11 @@ else {
     presenter(s);
     // L'aperçu des projets codés par l'IA, dans un cadre isolé, n'obtient jamais le micro ni les notifications.
     const PERMIS = ['media', 'notifications', 'clipboard-sanitized-write', 'persistent-storage', 'fullscreen'];
-    s.setPermissionCheckHandler((w, p, origine, d) => PERMIS.includes(p) && d.isMainFrame && nous(origine));
+    s.setPermissionCheckHandler((w, p, origine, d) => PERMIS.includes(p) && d.isMainFrame && nous(origine) && (p !== 'notifications' || accords.permis('notifs')));
     s.setPermissionRequestHandler(async (w, p, ok, d) => {
       if (!PERMIS.includes(p) || !d.isMainFrame || !nous(d.requestingUrl)) return ok(false);
+      if (p === 'media' && !await accords.demande('micro', L`Utiliser le micro ?`, L`Pour dicter et parler à Bob.`, L`Utiliser`)) return ok(false);
+      if (p === 'notifications' && !await accords.demande('notifs', L`Afficher des notifications ?`, L`Pour savoir quand Bob a fini.`, L`Afficher`)) return ok(false);
       if (p === 'media' && process.platform === 'darwin') for (const m of d.mediaTypes || []) if (!await systemPreferences.askForMediaAccess(m === 'video' ? 'camera' : 'microphone')) return ok(false);
       ok(true);
     });
@@ -201,6 +206,6 @@ else {
     if (vientDeWorkingBob()) code.workingbob();
     const l = lien(process.argv); if (l) retour(l);
     if (!fenetre) ouvrir();
-    if (app.isPackaged && (ESSAI_MAJ || !process.env.THANKSBOB_DONNEES)) setTimeout(() => chercherMaj(false), 5000);
+    if (app.isPackaged && accords.accepte() && (ESSAI_MAJ || !process.env.THANKSBOB_DONNEES)) setTimeout(() => chercherMaj(false), 5000);
   });
 }

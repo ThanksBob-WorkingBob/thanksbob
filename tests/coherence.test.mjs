@@ -91,3 +91,9 @@ test('WorkingBob pour Mac : chaque texte est traduit dans les six langues', asyn
   const { manquants } = await import('../outils/langues-mac.mjs'), { l, manque } = manquants();
   assert.ok(l.size > 200); assert.deepEqual(manque, []);
 });
+
+test('installeur : ses conditions d’utilisation sont celles de l’application', async () => {
+  const { EDITION, installeur } = await import('../bureau/conditions.js');
+  assert.equal(await readFile(new URL('../bureau/conditions.txt', import.meta.url), 'utf8'), installeur(), 'lancez : node bureau/conditions.js');
+  assert.ok((await readFile(new URL('../bureau/installeur.nsh', import.meta.url), 'utf8')).includes(`conditions-${EDITION}"`));
+});

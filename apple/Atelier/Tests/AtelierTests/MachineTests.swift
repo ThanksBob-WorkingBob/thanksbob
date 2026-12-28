@@ -44,9 +44,13 @@ final class MachineTests: XCTestCase {
         v.withLock { XCTAssertTrue(t.contains("42vrai"), t); XCTAssertTrue(t.contains("40 100"), t); XCTAssertTrue(t.contains(D), t) }; XCTAssertEqual(fin, 3)
     }
     func testBeaucoupDeTexteEtArret() throws {
-        let clos = expectation(description: "fermé"), v = NSLock(); var n = 0; nonisolated(unsafe) var p: Pseudo!; let pret = DispatchSemaphore(value: 0)
-        p = try Pseudo(dossier: D, commande: "seq 1 400000", colonnes: 80, lignes: 24, recu: { d in v.withLock { n += d.count }; DispatchQueue.global().async { pret.wait(); pret.signal(); p.lu(d.count) } }, fini: { XCTAssertEqual($0, 0); clos.fulfill() }); pret.signal()
-        wait(for: [clos], timeout: 30); v.withLock { XCTAssertEqual(n, 3_088_895) }
+        let clos = expectation(description: "fermé"), v = NSLock(); var n = 0, tout = Data(); nonisolated(unsafe) var p: Pseudo!; let pret = DispatchSemaphore(value: 0)
+        p = try Pseudo(dossier: D, commande: "seq 1 400000", colonnes: 80, lignes: 24, recu: { d in v.withLock { n += d.count; tout.append(d) }; DispatchQueue.global().async { pret.wait(); pret.signal(); p.lu(d.count) } }, fini: { XCTAssertEqual($0, 0); clos.fulfill() }); pret.signal()
+        wait(for: [clos], timeout: 30); v.withLock {
+            XCTAssertEqual(n, 3_088_895)
+            // En cas d'écart, la première ligne de trop ou manquante.
+            let l = String(decoding: tout, as: UTF8.self).components(separatedBy: "\r\n"); if let i = l.indices.dropLast().first(where: { l[$0] != String($0 + 1) }) { XCTFail("ligne \(i + 1) : \(l[max(0, i - 2)...min(l.count - 1, i + 3)])") }
+        }
         let fin = expectation(description: "arrêté"), q = try Pseudo(dossier: D, commande: "sleep 60 & sleep 60", colonnes: 80, lignes: 24, recu: { _ in }, fini: { XCTAssertGreaterThan($0, 128); fin.fulfill() }); q.arreter(); wait(for: [fin], timeout: 10)
     }
     func testCommandes() { XCTAssertTrue(Machine.commandeSure("npm test")); for c in ["", " ", "a\u{202E}b", "a\u{0}", "a\u{1B}[2J"] { XCTAssertFalse(Machine.commandeSure(c)) } }

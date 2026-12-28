@@ -66,7 +66,9 @@ await p.click('[data-a="atmontre"]'); note('terminal montré à Bob', /fini/.tes
 await p.keyboard.press(CJ); await attends(200); note('terminal masqué', !await p.isVisible('#atb')); await p.keyboard.press(CJ); await attends(200); note('terminal retrouvé', await lit1(/fini/, 2000));
 await p.click('[data-a="attty:cmd"]'); await p.waitForSelector('#atcmd:visible');
 const taper = async t => { await p.fill('#atcmd', t); await p.press('#atcmd', 'Enter'); await attends(1800); };
-await a.evaluate(() => { globalThis.accord = 1; }); await taper('echo refuse'); note('commande refusée : rien ne part', !/refuse\n/.test(await p.innerText('#atsor')));
+// Le terminal est accepté plus haut : ce que je tape part sans question, ce que Bob demande attend toujours un accord (le refus de départ est dans essai-accord.js).
+await a.evaluate(() => { globalThis.accord = 1; globalThis.demandes.length = 0; }); await taper('echo tapee'); note('commande tapée : sans question', /tapee/.test(await p.innerText('#atsor')) && !(await a.evaluate(() => globalThis.demandes.length)));
+note('commande de Bob refusée : rien ne part', await p.evaluate(async () => { const x = await thanksbobBureau.atelier('recents'), r = await thanksbobBureau.atelier('lancer', x.r[0].id, 'echo refuse', true); return r.r === null; }) && (await a.evaluate(() => globalThis.demandes.length)) === 1);
 await a.evaluate(() => { globalThis.accord = 0; }); await taper('node -e "console.log(6*7)"'); note('commande lancée', /42/.test(await p.innerText('#atsor')));
 await p.click('#atscr [data-a^="atlance"]'); await attends(3000); note('script du projet', /npm run essai[\s\S]*42/.test(await p.innerText('#atsor')));
 await taper('node -e "process.exit(3)"'); note('échec signalé, Bob peut corriger', /\(3\)/.test(await p.innerText('#atsor')) && !!await p.$('[data-a^="atrepare"]'));
@@ -141,12 +143,12 @@ await p.click('.say [data-a="ia"]'); await attends(200); note('réflexion gardé
 await p.click('.sousay [data-a="contexte"]'); await attends(300); note('contexte', /Consignes de Bob[\s\S]*Libre/.test(await p.innerText('#dlg'))); await p.screenshot({ path: join(PHOTOS, 'workingbob-contexte.png') }); await p.click('#dlg [data-a="shut"]');
 await p.click('nav [data-a="rg:usage"]'); await attends(400); const us = await p.innerText('main'); note('consommation par IA', /Claude Opus 5\.6/.test(us) && /GPT-6\.2 Sol/.test(us) && /\$/.test(us)); await p.screenshot({ path: join(PHOTOS, 'workingbob-conso.png') });
 await p.click('[data-a="budget"]'); await p.fill('#bu', '0,01'); await p.click('[data-a="budok"]'); await attends(300); note('limite atteinte affichée', /Limite atteinte/.test(await p.innerText('main')));
-await p.click('.thr [data-a^="open"]'); await attends(600); const av = vus.length; await dire('Encore une fois'); { const t = await dernier(); note('limite atteinte, rien ne part : ' + t, vus.length === av && /limite de dépense/.test(t)); }
+await p.keyboard.press('Escape'); await attends(200); await p.click('.thr [data-a^="open"]'); await attends(600); const av = vus.length; await dire('Encore une fois'); { const t = await dernier(); note('limite atteinte, rien ne part : ' + t, vus.length === av && /limite de dépense/.test(t)); }
 
 // Mode Auto : la limite retirée, chaque demande prend l'IA la moins chère qui suffit.
-await p.click('nav [data-a="rg:usage"]'); await p.click('[data-a="budget"]'); await p.click('[data-a="budok:0"]'); await attends(200);
+await p.click('nav.side [data-a="rg:usage"]'); await p.click('[data-a="budget"]'); await p.click('[data-a="budok:0"]'); await attends(200);
 await a.context().unrouteAll(); await a.context().route(/api\.(anthropic|openai)\.com/, FAUX);
-await p.click('.thr [data-a^="open"]'); await p.click('.say [data-a="ia"]'); await attends(200); await p.click('[data-a="ciok:auto"]'); await attends(200); note('Auto choisi', /Auto/.test(await p.innerText('.say'))); await p.click('.say [data-a="ia"]'); await attends(300); await p.screenshot({ path: join(PHOTOS, 'workingbob-auto.png') }); await p.click('[data-a="ciok:auto"]'); await attends(200);
+await p.keyboard.press('Escape'); await attends(200); await p.click('.thr [data-a^="open"]'); await p.click('.say [data-a="ia"]'); await attends(200); await p.click('[data-a="ciok:auto"]'); await attends(200); note('Auto choisi', /Auto/.test(await p.innerText('.say'))); await p.click('.say [data-a="ia"]'); await attends(300); await p.screenshot({ path: join(PHOTOS, 'workingbob-auto.png') }); await p.click('[data-a="ciok:auto"]'); await attends(200);
 REPONSES.claude = [cl([{ type: 'text', text: 'Fait.' }], 'end_turn')]; REPONSES.gpt = []; const avA = vus.length;
 await dire('Refais toute l’architecture du projet, crée les fichiers et optimise la sécurisation'); { const c = vus.at(-1).b; note('Auto : demande complexe, IA forte : ' + c.model + ' ' + c.output_config?.effort, vus.length === avA + 1 && /opus/.test(c.model) && c.output_config.effort === 'high'); }
 await p.click('.tools [data-a^="autodit"] >> nth=-1'); note('Auto : le choix est expliqué', /Complexe[\s\S]*Claude Opus/.test(await p.innerText('#dlg'))); await p.screenshot({ path: join(PHOTOS, 'workingbob-pourquoi.png') }); await p.click('#dlg [data-a="shut"]');
@@ -180,9 +182,27 @@ if (!win) {
 
 // Paramètres : la même bascule animée que sur le web.
 { const l = await p.$$eval('.rangee button', l => l.map(b => [Math.round(b.getBoundingClientRect().top), b.innerText.trim(), b.getAttribute('aria-label')])); note('quatre icônes sur une ligne, sans texte', l.length === 4 && l.every(x => x[0] === l[0][0] && !x[1] && x[2])); }
-await p.click('nav [data-a="go:par"]'); await p.waitForSelector('.bascule', { timeout: 8000 }).catch(() => {}); note('bascule animée dans les paramètres', !!await p.$('.bascule[aria-checked="true"]')); await p.screenshot({ path: join(PHOTOS, 'bascule.png') });
+await p.click('nav [data-a="go:par"]'); await p.waitForSelector('.rwf', { timeout: 8000 }); note('paramètres : fenêtre de Working Bob, bascule animée', !!await p.$('.rwf .bascule[aria-checked="true"]')); await p.screenshot({ path: join(PHOTOS, 'bascule.png') });
+{
+  const l = await p.$$eval('.rwn button', l => l.map(b => b.dataset.a)), vides = [];
+  for (const k of l) { await p.click(`.rwn [data-a="${k}"]`); await attends(120); const t = await p.$eval('.rwf .sc', e => [e.innerText.trim().length, e.scrollWidth - e.clientWidth]); if (t[0] < 10 || t[1] > 1 || await p.getAttribute(`.rwn [data-a="${k}"]`, 'aria-current') !== 'page') vides.push(k + ':' + t); await p.screenshot({ path: join(PHOTOS, 'param-' + k.slice(3) + '.png') }); }
+  note(`paramètres : ${l.length} rubriques remplies ${vides}`, l.length > 14 && !vides.length);
+  await p.fill('#rwq', 'nom des BRANCHES'); note('paramètres : recherche', (await p.$$eval('.rwn button:not([hidden])', l => l.map(b => b.dataset.a))).join() === 'rg:versions'); await p.fill('#rwq', '');
+  await p.click('.rwn [data-a="rg:discussion"]'); await p.click('[data-a="rgat:envoi:ctrl"]'); await p.click('.rwn [data-a="rg:projets"]'); await attends(300); note('paramètres : projets', /projet-/.test(await p.innerText('.rwf .sc')));
+  await p.click('.rwn [data-a="rg:navigateur"]'); await p.click('[data-a="atnavvide"]'); await attends(500); note('paramètres : données du navigateur effacées', /effacées/.test(await p.innerText('#toast')));
+  await p.keyboard.press('Escape'); await attends(400); note('paramètres : Échap ramène à l’écran d’avant', !await p.$('.rw') && !!await p.$('#say'));
+  await p.fill('#say', 'une'); await p.keyboard.press('Enter'); note('envoi avec Ctrl + Entrée : Entrée va à la ligne', (await p.inputValue('#say')) === 'une\n'); await p.fill('#say', '');
+  await p.keyboard.press('Control+,'); await p.waitForSelector('.rwf'); await p.click('[data-a="rgremet"]'); await p.click('[data-a="rgremetok"]'); await p.click('.rwn [data-a="rg:discussion"]'); note('paramètres : rétablis', await p.getAttribute('[data-a="rgat:envoi:"]', 'aria-pressed') === 'true');
+  await p.click('.rwt [data-a="rgferme"]'); await attends(300);
+  if (await p.$('.thr [data-a^="open"]')) {
+    const n = await p.$$eval('.thr [data-a^="open"]', l => l.length); await p.click('.thr [data-a^="open"]'); await attends(300); await p.click('.top [data-a^="archive"]'); await attends(300); const m = await p.$$eval('.thr [data-a^="open"]', l => l.length);
+    await p.click('nav [data-a="go:par"]'); await p.click('.rwn [data-a="rg:archives"]'); await p.click('[data-a^="desarchive"]'); await p.keyboard.press('Escape'); await attends(300);
+    note('discussion archivée, puis remise', m === n - 1 && await p.$$eval('.thr [data-a^="open"]', l => l.length) === n);
+  }
+}
 
 // Retour à l'application classique : ni le dossier ni la discussion n'y sont montrés ; la clé n'est jamais dans les données.
 await p.click('nav [data-a="wb:"]'); await attends(800); note('retour à Thanks Bob', !!await p.$('.acc') && !await p.isVisible('#atd') && !/TVA/.test(await p.innerText('body')));
+await p.click('nav [data-a="go:par"]'); await attends(400); note('paramètres de Working Bob absents de Thanks Bob', !await p.$('.rwf') && !!await p.$('.bascule[aria-checked="false"]')); await p.click('nav [data-a="go:home"]'); await attends(300);
 await p.screenshot({ path: join(PHOTOS, 'classique.png') });
 await a.close(); console.log(rates ? rates + ' ratés' : 'tout passe'); process.exit(rates ? 1 : 0);

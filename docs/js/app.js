@@ -10,6 +10,7 @@ import { ic, coul, logo } from './images.js';
 import * as terminal from './terminal.js';
 import { bob, chatouilleSi, feter } from './bob.js';
 import { economiser } from './eau.js';
+import { rangee, rangs } from './fenetre.js';
 import { reglages, preferences, compter, avertir, tempsFini, menage } from './reglages.js';
 import { esc, md as rendre, nu, renvois, extraire } from './texte.js';
 import * as stock from './stock.js';
@@ -232,8 +233,10 @@ const icone = a => coul(a === 'ask' ? 'chat' : a);
 const wb = () => dossier.PONT && dev() && !kid() && !['wel', 'who', 'cnx'].includes(S.v);
 const coteWb = () => `<nav class="side" aria-label="${L`Menu`}"><div class="tete">${marqueApp()}<button data-a="replier" aria-label="${L`Masquer le menu`}" title="${L`Masquer le menu`}">${ic('pan')}</button></div><div class="find">${ic('loupe')}<input id="q" type="search" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher une discussion`}" value="${esc(q)}"></div><div class="pied"><button data-a="atdossier">${ic('plus')}<span>${L`Ouvrir un dossier`}</span></button>${liens([['home', 'projet', L`Projets`]])}</div><div class="thr">${fils()}</div><div class="pied bas0 rangee">${[['go:mod', 'cube', L`IA`, S.v === 'mod'], ['rg:usage', 'jauge', L`Utilisation`, S.v === 'rg' && S.rg === 'usage'], ['go:par', 'gear', L`Paramètres`, S.v === 'par' || S.v === 'rg' && S.rg !== 'usage'], ['wb:', 'sortie', L`Revenir à Thanks Bob`]].map(([a, i, n, la]) => `<button data-a="${a}" aria-label="${n}" title="${n}" ${la ? 'aria-current="page"' : ''}>${ic(i)}</button>`).join('')}</div></nav>`;
 const filsWb = () => {
-  const g = new Map(); for (const c of S.chats.filter(c => c.who === S.cur && c.a === 'code' && c.ms.length && (c.t + (c.gh?.d || '')).toLowerCase().includes(q.toLowerCase())).reverse()) { const k = c.gh?.local || c.gh?.d || ''; g.has(k) || g.set(k, []); g.get(k).push(c); }
-  return [...g].map(([k, l]) => { const h = l[0].gh; return `<div class="gpr"><b>${h ? esc(h.d.split('/').at(-1)) : L`Sans projet`}</b>${h ? `<button data-a="${h.local ? `atprojet:${k}:${encodeURIComponent(h.d)}` : `ghouvre:${esc(h.d)}:${esc(h.b)}`}" aria-label="${L`Nouvelle discussion`}" title="${L`Nouvelle discussion`}">${ic('pen')}</button>` : ''}</div>${l.map(c => { const n = Object.keys(c.gh?.ch || {}).length; return `<button data-a="open:${c.id}" ${S.v === 'chat' && c.id === S.conv ? 'aria-current="page"' : ''}><b>${esc(c.t)}</b><i${busy === c.id ? ' class="act"' : c.nv || n ? ' class="nv"' : ''}>${busy === c.id ? L`En cours` : c.nv ? L`Terminé` : n ? '+' + n : depuis(c.ts)}</i></button>`; }).join('')}`; }).join('') || `<p class="soft">${q ? L`Aucun résultat.` : L`Vos discussions apparaîtront ici.`}</p>`;
+  const a = S.at || {}, { haut, l } = rangs(S.chats.filter(c => c.who === S.cur && c.a === 'code' && c.ms.length && (q || !rangee(c, a)) && (c.t + (c.gh?.d || '')).toLowerCase().includes(q.toLowerCase())), a, busy);
+  const un = c => { const n = Object.keys(c.gh?.ch || {}).length; return `<button data-a="open:${c.id}" ${S.v === 'chat' && c.id === S.conv ? 'aria-current="page"' : ''}><b>${esc(c.t)}</b><i${busy === c.id ? ' class="act"' : c.nv || n ? ' class="nv"' : ''}>${busy === c.id ? L`En cours` : c.nv ? L`Terminé` : n ? '+' + n : depuis(c.ts)}</i></button>`; };
+  const tete = (k, h) => `<div class="gpr"><b>${h ? esc(h.d.split('/').at(-1)) : L`Sans projet`}</b>${h ? `<button data-a="${h.local ? `atprojet:${k}:${encodeURIComponent(h.d)}` : `ghouvre:${esc(h.d)}:${esc(h.b)}`}" aria-label="${L`Nouvelle discussion`}" title="${L`Nouvelle discussion`}">${ic('pen')}</button>` : ''}</div>`;
+  return (haut.length ? `<div class="gpr"><b>${L`En cours`}</b></div>` + haut.map(un).join('') : '') + l.map(([k, x]) => (a.aplat ? '' : tete(k, x[0].gh)) + x.map(un).join('')).join('') || `<p class="soft">${q ? L`Aucun résultat.` : L`Vos discussions apparaîtront ici.`}</p>`;
 };
 const fils = () => {
   if (wb()) return filsWb();
@@ -294,11 +297,11 @@ const ICO = { liste: 'projet', lu: 'doc', cherche: 'loupe', ecrit: 'pen', lance:
 const etapesVues = (g, vif) => {
   if (!g.et?.length) return '';
   const l = vif ? g.et.slice(-6) : g.et, h = `<ul class="etp">${l.map(([k, t]) => `<li class="${k}">${ic(ICO[k])}<span>${ETAPES()[k] ? `<b>${ETAPES()[k]}</b> ` : ''}${esc(t)}</span></li>`).join('')}</ul>`;
-  return vif ? h : `<details class="etps"><summary>${g.et.length > 1 ? L`${g.et.length} étapes` : L`Une étape`}</summary>${h}</details>`;
+  return vif ? h : `<details class="etps"${wb() && S.at?.etapes ? ' open' : ''}><summary>${g.et.length > 1 ? L`${g.et.length} étapes` : L`Une étape`}</summary>${h}</details>`;
 };
 /** Tokens et coût d'une réponse, pour le code et les IA facturées à la personne. */
 const autoVue = (c, g) => !g.au || kid() ? '' : `<button class="conso" data-a="autodit:${c.ms.indexOf(g)}" title="${L`Pourquoi cette IA ?`}">${ic('auto')}${auto.NIVEAUX()[g.au.n]} · ${esc(g.m)}</button>`;
-const consoVue = (c, g) => !g.u || kid() || c.a !== 'code' && !g.u.d && !g.u.k ? '' : `<button class="conso" data-a="conso:${c.ms.indexOf(g)}" title="${L`Voir le détail`}">${g.u.env ? '≈ ' : ''}${pro.nombre(g.u.i + g.u.c + g.u.w)} ↑ ${pro.nombre(g.u.o)} ↓${g.u.d === null ? ` · ${L`prix inconnu`}` : g.u.d ? ' · ' + pro.argent(g.u.d) : ` · ${L`gratuit`}`}</button>`;
+const consoVue = (c, g) => !g.u || wb() && S.at?.sanscout || kid() || c.a !== 'code' && !g.u.d && !g.u.k ? '' : `<button class="conso" data-a="conso:${c.ms.indexOf(g)}" title="${L`Voir le détail`}">${g.u.env ? '≈ ' : ''}${pro.nombre(g.u.i + g.u.c + g.u.w)} ↑ ${pro.nombre(g.u.o)} ↓${g.u.d === null ? ` · ${L`prix inconnu`}` : g.u.d ? ' · ' + pro.argent(g.u.d) : ` · ${L`gratuit`}`}</button>`;
 const jaugeCtx = c => { const x = c.ctx, t = x && x.sy + x.dis + x.fic; return x ? `<button data-a="contexte" title="${L`Contexte`}"><i class="rnd" style="--v:${Math.min(100, t / x.max * 100)}"></i>${t / x.max < .01 ? '< 1' : Math.round(t / x.max * 100)} %</button>` : ''; };
 const bulle = (c, g, i) => {
   if (g.me) return `${g.im && images.has(g.im) ? `<img class="ph" src="${images.get(g.im).url}" alt="${L`Votre photo`}">` : ''}<div class="wrap"><div class="me">${g.f ? `${esc(g.f)}\n` : ''}${esc(g.t)}</div></div>`;
@@ -416,7 +419,7 @@ const V = {
     if (!c) return V.home();
     if (c.nv) delete c.nv;
     const x = mod(), a = A[c.a], titre = c.gh ? L`Que voulez-vous changer dans ${esc(c.gh.d.split('/').at(-1))} ?` : tu() ? a[2].replace('voulez-vous', 'veux-tu').replace('vous semble', 'te semble') : a[2];
-    return `<main tabindex="-1"><div class="top">${pc() ? ouvreur() : ''}<div class="crumb">${histoire(c) ? bob(busy === c.id ? 'haut think' : 'haut') : icone(c.a)}<span class="soft">${a[0]}</span>${c.t ? `<span class="soft">/</span><b>${esc(c.t)}</b>` : ''}</div><button class="sq0 tel" data-a="go:home" aria-label="${L`Retour`}">${ic('back')}</button><button class="ia tel" data-a="${x ? 'ia' : 'besoin'}" ${x ? `aria-label="${L`Changer d’IA, actuelle : ${enAuto() ? L`Auto` : esc(nomVu(x))}`}"` : ''}>${x ? (histoire(c) ? bob(busy === c.id ? 'haut think' : 'haut') : pic(x)) + `<span class="nom">${enAuto() ? L`Auto` : esc(nomVu(x))}</span>` : L`Installer Bob`}${x?.serveur ? `<span class="badge">${L`En ligne`}</span>` : ''}</button><button class="sq0" data-a="del:${c.id}" aria-label="${L`Supprimer la discussion`}" style="${c.ms.length ? '' : 'display:none'}">${ic('del')}</button>${atl.boutons()}${pc() && (c.ms.length || atl.vu()) ? `<button class="sq0" data-a="pan" aria-label="${L`Afficher ou masquer les détails`}" title="${L`Détails`}" aria-expanded="${aPan()}">${ic(wb() ? 'info' : 'pan')}</button>` : ''}</div><div class="sc" id="log">${c.ms.length ? c.ms.map((g, i) => bulle(c, g, i)).join('') : `<h1>${titre}</h1><div class="ex">${c.a === 'doc' ? `<button data-a="joindre">${L`Ouvrir un document`}</button>${mobile ? `<button data-a="photo">${L`Prendre une photo`}</button>` : ''}` : ''}${c.gh ? [L`Expliquez-moi ce projet`, L`Que peut-on améliorer ?`, L`Corriger les fautes dans les textes`].map(e => `<button data-a="suite:${esc(e)}">${esc(e)}</button>`).join('') : a[5].map((e, i) => `<button data-a="ex:${i}">${e}</button>`).join('')}${c.a === 'code' && !c.gh ? `<button data-a="projetsgh">${L`Ouvrir un projet GitHub`}</button>${dossier.PONT && !kid() ? `<button data-a="wb:1">${L`Ouvrir Working Bob`}</button>` : ''}` : ''}</div>`}</div><div class="ft">${say(c.a)}${c.a === 'code' && !kid() ? `<div class="sousay">${atl.ligne()}<span></span>${jaugeCtx(c)}</div>` : ''}<p class="note">${L`L’IA peut se tromper.`}</p></div></main>`;
+    return `<main tabindex="-1"><div class="top">${pc() ? ouvreur() : ''}<div class="crumb">${histoire(c) ? bob(busy === c.id ? 'haut think' : 'haut') : icone(c.a)}<span class="soft">${a[0]}</span>${c.t ? `<span class="soft">/</span><b>${esc(c.t)}</b>` : ''}</div><button class="sq0 tel" data-a="go:home" aria-label="${L`Retour`}">${ic('back')}</button><button class="ia tel" data-a="${x ? 'ia' : 'besoin'}" ${x ? `aria-label="${L`Changer d’IA, actuelle : ${enAuto() ? L`Auto` : esc(nomVu(x))}`}"` : ''}>${x ? (histoire(c) ? bob(busy === c.id ? 'haut think' : 'haut') : pic(x)) + `<span class="nom">${enAuto() ? L`Auto` : esc(nomVu(x))}</span>` : L`Installer Bob`}${x?.serveur ? `<span class="badge">${L`En ligne`}</span>` : ''}</button><button class="sq0" data-a="del:${c.id}" aria-label="${L`Supprimer la discussion`}" style="${c.ms.length ? '' : 'display:none'}">${ic('del')}</button>${wb() && c.ms.length && busy !== c.id ? `<button class="sq0" data-a="archive:${c.id}" aria-label="${L`Archiver`}" title="${L`Archiver`}">${ic('valise')}</button>` : ''}${atl.boutons()}${pc() && (c.ms.length || atl.vu()) ? `<button class="sq0" data-a="pan" aria-label="${L`Afficher ou masquer les détails`}" title="${L`Détails`}" aria-expanded="${aPan()}">${ic(wb() ? 'info' : 'pan')}</button>` : ''}</div><div class="sc" id="log">${c.ms.length ? c.ms.map((g, i) => bulle(c, g, i)).join('') : `<h1>${titre}</h1><div class="ex">${c.a === 'doc' ? `<button data-a="joindre">${L`Ouvrir un document`}</button>${mobile ? `<button data-a="photo">${L`Prendre une photo`}</button>` : ''}` : ''}${c.gh ? [L`Expliquez-moi ce projet`, L`Que peut-on améliorer ?`, L`Corriger les fautes dans les textes`].map(e => `<button data-a="suite:${esc(e)}">${esc(e)}</button>`).join('') : a[5].map((e, i) => `<button data-a="ex:${i}">${e}</button>`).join('')}${c.a === 'code' && !c.gh ? `<button data-a="projetsgh">${L`Ouvrir un projet GitHub`}</button>${dossier.PONT && !kid() ? `<button data-a="wb:1">${L`Ouvrir Working Bob`}</button>` : ''}` : ''}</div>`}</div><div class="ft">${say(c.a)}${c.a === 'code' && !kid() ? `<div class="sousay">${atl.ligne()}<span></span>${jaugeCtx(c)}</div>` : ''}<p class="note">${L`L’IA peut se tromper.`}</p></div></main>`;
   },
 };
 
@@ -456,7 +459,9 @@ const enfants = (a, b) => {
   while (x) { const z = x.nextSibling; if (x.id !== 'sp') x.remove(); x = z; }
 };
 let vue = '';
+let quitte = 'home';                             // écran retrouvé en fermant les paramètres de Working Bob
 const draw = garde => {
+  if (!['par', 'rg', 'cnx', 'wel', 'who'].includes(S.v)) quitte = S.v;
   if (porte()) { if (!['cnx', 'who', 'wel'].includes(S.v)) { S.apres = S.v; S.v = 'cnx'; } }
   else if (S.v === 'cnx') S.v = V[S.apres] && S.apres !== 'cnx' ? S.apres : 'home';
   const r = document.documentElement;
@@ -467,7 +472,7 @@ const draw = garde => {
   // Même écran : on raccorde. Autre écran : on repart de zéro.
   if (garde && ici === vue && $('#app').firstChild) { const t = document.createElement('template'); t.innerHTML = h; enfants($('#app'), t.content); }
   else $('#app').innerHTML = h;
-  vue = ici; atl.montrer();
+  vue = ici; atl.montrer(); $('.rwn [aria-current]')?.scrollIntoView({ block: 'nearest' });
   // L'option choisie reste visible quand la rangée dépasse de l'écran.
   for (const b of document.querySelectorAll('.seg [aria-pressed=true]')) { const s = b.parentNode, d = b.offsetLeft - s.offsetLeft; if (d + b.offsetWidth > s.clientWidth) s.scrollLeft = d + b.offsetWidth - s.clientWidth; }
   for (const e of document.querySelectorAll('.seg')) debord(e);
@@ -734,8 +739,13 @@ const reponse = async (c, extra = '', plus = false) => {
   busy = 0; stop = null; enCours = '';
   if (!g.e) { compter(me(), x.n); feter(); }
   if (S.conv === c.id && S.v === 'chat') annoncer(g.e ? g.t : L`Bob a répondu.` + ' ' + g.t);
+  if (c.ar) c.ar = 0;
   if (c.gh?.local) { atl.rafraichir(); if (S.conv !== c.id || S.v !== 'chat') c.nv = 1; }
-  if (S.nrep) avertir(L`Votre réponse est prête`);
+  if (wb()) {
+    const attend = !g.e && c.gh && Object.keys(c.gh.ch || {}).length > 0;
+    if (S.nrep && (g.e || attend || !S.at?.besoin)) avertir(g.e ? L`Bob n’a pas pu répondre` : attend ? L`Bob attend votre accord` : L`Votre réponse est prête`);
+    if (S.at?.nappli && (S.conv !== c.id || S.v !== 'chat')) toast(g.e ? L`« ${c.t} » a échoué` : L`« ${c.t} » est terminé`);
+  } else if (S.nrep) avertir(L`Votre réponse est prête`);
   if (S.lire && !c.oral && !g.e && (c.a !== 'code' || c.gh && !g.gh) && S.v === 'chat' && S.conv === c.id) setTimeout(() => X.hear(c.ms.length - 1), 200);
   if (c.oral && !g.e && S.v === 'chat' && S.conv === c.id) setTimeout(() => X.hear(c.ms.length - 1, true), 200);
   if (S.v === 'chat' && S.conv === c.id) { const e = $('#log'), h = e.scrollTop; draw(1); $('#log').scrollTop = h; } else if (S.v === 'chat' || pc()) draw(1); else save();
@@ -954,7 +964,7 @@ const X = {
   // Profils
 };
 
-const R = reglages({ passer, atelier: () => atl, synchro, copier, S: () => S, moi: () => me(), kid, page, btn, ligne, tog, seg, ic, esc, dlg, shut, fermerBtn, draw, toast, rond, bob, go1, code, cpt, A, Reco, enregistre, widgets, outils, garder: () => save(), sauver, nid, aller: v => { shut(); go(v); }, occupe: () => busy, invite: () => invite, installes: () => tous().filter(x => have.has(x.id)) });
+const R = reglages({ wb, X: () => X, nomIA: () => enAuto() ? L`Auto` : mod()?.n, relieGh: () => cx.relie('github'), quitter: () => go(V[quitte] && (quitte !== 'chat' || conv()) ? quitte : 'home'), passer, atelier: () => atl, synchro, copier, S: () => S, moi: () => me(), kid, page, btn, ligne, tog, seg, ic, esc, dlg, shut, fermerBtn, draw, toast, rond, bob, go1, code, cpt, A, Reco, enregistre, widgets, outils, garder: () => save(), sauver, nid, aller: v => { shut(); go(v); }, occupe: () => busy, invite: () => invite, installes: () => tous().filter(x => have.has(x.id)) });
 Object.assign(V, R.V); Object.assign(X, R.X);
 // Les actions de chaque sujet sont dans leur fichier (actions-*.js). Elles reçoivent `o`, les fonctions d'ici,
 // et `E`, les variables d'ici qui changent.
@@ -1004,7 +1014,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && ['mt', 'lien', 'sk', 'su', 'au', 'ak', 'cid', 'cm', 'cc', 'sc'].includes(e.target.id)) { e.preventDefault(); (D.open ? D : $('#app')).querySelector('.btn:not(.four)')?.click(); }
-  else if (e.target.id === 'say' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); X.send(); }
+  else if (e.target.id === 'say' && e.key === 'Enter' && !e.shiftKey && !e.isComposing && (!wb() || S.at?.envoi !== 'ctrl' || e.ctrlKey || e.metaKey)) { e.preventDefault(); X.send(); }
   else if (D.open && $('.pin') && /^\d$/.test(e.key)) X.k(e.key);
 });
 // Un toucher à côté du volet, du menu « + » ou d'une feuille le ferme.
