@@ -24,12 +24,15 @@ struct Navigation: View {
                 NavigationStack { Decouvrir() }
             }
             Tab("Réglages", image: "Ecrou", value: Ecran.reglages) {
-                NavigationStack { Reglages() }
+                NavigationStack {
+                    Reglages().navigationDestination(isPresented: $etat.ouvreWidgets) { WidgetsVue() }
+                }
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .onChange(of: etat.rayonIA) { if etat.rayonIA { onglet = .decouvrir } }
-        .onChange(of: etat.chemin) { if !etat.chemin.isEmpty { onglet = .accueil } }
+        .onChange(of: etat.ouvreWidgets, initial: true) { if etat.ouvreWidgets { onglet = .reglages } }
+        .onChange(of: etat.chemin, initial: true) { if !etat.chemin.isEmpty { onglet = .accueil } }
     }
     #else
     @State private var recherche = ""

@@ -720,7 +720,7 @@ DICO = {
 "Privée": "비공개",
 "Votre voix reste sur cet appareil. Un complément s’installe une fois.": "목소리는 이 기기에만 남아요. 추가 파일을 한 번 설치해요.",
 "Votre navigateur transcrit la voix et peut l’envoyer à son éditeur.": "브라우저가 목소리를 글로 바꿔요. 이때 목소리가 브라우저 회사에 전송될 수 있어요.",
-"Widgets": "위젯",
+"Raccourcis": "바로가기",
 "Choisissez les raccourcis de l’accueil.": "홈에 보일 바로가기를 골라 주세요.",
 "Gratuit": "무료",
 "À propos": "앱 정보",
@@ -838,6 +838,9 @@ DICO = {
 "Pas de panique : cliquer ne suffit pas, en général, à perdre de l’argent.\n\n1. Fermez la page et n’y écrivez rien.\n2. Si vous avez tapé un mot de passe, changez-le tout de suite sur le vrai site, et partout où vous utilisez le même.\n3. Si vous avez donné votre numéro de carte, appelez votre banque maintenant pour la bloquer.\n4. Si un fichier ou une application s’est installé, supprimez-le, puis lancez votre antivirus.\n5. Surveillez votre compte bancaire pendant quelques semaines.": "당황하지 마세요. 누른 것만으로는 보통 돈을 잃지 않아요.\n\n1. 페이지를 닫고 아무것도 입력하지 마세요.\n2. 비밀번호를 입력했다면 진짜 사이트에서 바로 바꾸고, 같은 비밀번호를 쓰는 다른 곳에서도 모두 바꾸세요.\n3. 카드 번호를 알려 줬다면 지금 은행이나 카드사에 전화해 카드를 정지하세요.\n4. 파일이나 앱이 설치됐다면 삭제하고 백신 프로그램으로 검사하세요.\n5. 몇 주 동안 은행 계좌를 잘 살펴보세요.",
 "Agissez tout de suite.\n\n1. Appelez votre banque au numéro écrit au dos de votre carte. Demandez de bloquer la carte et de contester le paiement.\n2. Gardez les preuves : le message, l’adresse du site, le montant et l’heure.\n3. Portez plainte à la police.\n4. Changez les mots de passe donnés sur ce site.\n5. Si quelqu’un promet de récupérer votre argent contre un paiement, refusez : c’est une autre arnaque.": "바로 행동하세요.\n\n1. 카드 뒷면에 적힌 번호로 은행이나 카드사에 전화해 카드를 정지하고 결제 취소를 요청하세요.\n2. 증거를 남겨 두세요: 메시지, 사이트 주소, 금액, 시각.\n3. 경찰에 신고하세요.\n4. 그 사이트에 입력한 비밀번호를 바꾸세요.\n5. 돈을 내면 잃은 돈을 찾아 주겠다는 사람이 있으면 거절하세요. 그것도 사기예요.",
 "1. N’utilisez ni le lien ni le numéro du message.\n2. Ouvrez vous-même le site ou l’application officielle, ou appelez le numéro écrit sur une ancienne facture ou sur votre carte.\n3. Demandez si le message vient bien d’eux.\n4. Si un proche demande de l’argent, appelez-le à son numéro habituel.\n5. Ne donnez jamais un mot de passe ni un code reçu par SMS à quelqu’un qui vous contacte.": "1. 메시지에 있는 링크나 번호는 쓰지 마세요.\n2. 공식 사이트나 앱을 직접 열거나, 예전 청구서나 카드에 적힌 번호로 전화하세요.\n3. 정말로 그곳에서 보낸 메시지인지 물어보세요.\n4. 가족이나 지인이 돈을 요구하면 평소 쓰던 번호로 전화하세요.\n5. 연락해 온 사람에게 비밀번호나 문자로 받은 코드를 절대 알려 주지 마세요.",
+"Se connecter à ce compte ?": "이 계정으로 로그인할까요?",
+"Continuez seulement si cette adresse est la vôtre.": "이 주소가 본인의 주소일 때만 계속하세요.",
+"{0} est installée": "{0} 설치가 끝났어요",
 "Changer d’IA, actuelle : {0}": "모델 바꾸기, 지금 모델: {0}",
 "IA": "모델",
 "· Conseillée": "· 추천",
@@ -872,7 +875,6 @@ DICO = {
 "Mistral 5 est disponible": "Mistral 5가 준비됐어요",
 "Pour utiliser de grandes IA : Ollama sur votre PC, ou un hébergeur. Vos messages lui seront envoyés.": "큰 모델을 쓰고 싶을 때 연결해요. 내 PC의 Ollama나 서버 업체를 쓸 수 있어요. 메시지는 그 서버로 전송돼요.",
 "Cet appareil n’a plus de place : vos derniers messages ne sont pas encore gardés. Libérez de la place, ou supprimez d’anciennes discussions.": "이 기기에 남은 공간이 없어요. 최근 메시지가 아직 저장되지 않았어요. 공간을 확보하거나 오래된 대화를 삭제해 주세요.",
-"Ce lien n’a pas été demandé depuis ce navigateur. Entrez plutôt le code reçu par mail.": "이 링크는 이 브라우저에서 요청한 것이 아니에요. 메일로 받은 코드를 대신 입력해 주세요.",
 "Ce que tu me dis est important. Parles-en vite à un adulte en qui tu as confiance : un parent, un professeur, une infirmière.\n\nTu peux aussi appeler gratuitement, à toute heure :\n- le **119**, pour un enfant en danger ;\n- le **3114**, si tu penses à te faire du mal ;\n- le **3018**, si on te harcèle.": "네가 한 말은 정말 중요해. 믿을 수 있는 어른에게 빨리 이야기해 줘. 부모님, 선생님, 보건 선생님 같은 분들이야.\n\n지금 위험하다면, 네가 사는 나라의 긴급 전화번호로 전화해.",
 "Je ne peux pas parler de ce sujet avec toi. Pose ta question à un adulte en qui tu as confiance.": "이 주제는 너와 이야기할 수 없어. 믿을 수 있는 어른에게 물어봐.",
 "La plus forte": "가장 강함",
@@ -906,6 +908,5 @@ DICO = {
 "Souvenirs restaurés": "기억을 복원했어요",
 "Les IA proposées sont open source : chacune indique son éditeur et sa licence dans l’onglet IA.": "제공되는 AI는 오픈 소스예요. 만든 곳과 라이선스는 ‘모델’에서 볼 수 있어요.",
 "Polices Outfit et Atkinson Hyperlegible Next, sous licence libre OFL 1.1.": "글꼴: Outfit, Atkinson Hyperlegible Next (자유 라이선스 OFL 1.1)",
-"Copier ce code": "이 코드 복사",
-"{0} est installée": "{0} 설치가 끝났어요"
+"Copier ce code": "이 코드 복사"
 }

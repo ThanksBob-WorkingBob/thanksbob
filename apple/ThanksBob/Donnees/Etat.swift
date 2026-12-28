@@ -70,6 +70,12 @@ final class Etat {
     /// Ouvre Découvrir sur les IA.
     var rayonIA = false
 
+    /// Widgets de l'écran d'accueil, sur iPhone et iPad (voir EtatWidgets).
+    var widgets = Coffre.lire()
+    var widgetEnCours: UUID?
+    var ouvreWidgets = false
+    var ecriture: Task<Void, Never>?
+
     private var reponse: Task<Void, Never>?
     private var telechargement: Task<Void, Never>?
     private var enAttente: (demande: String, piece: String?, id: UUID)?
@@ -119,6 +125,10 @@ final class Etat {
                 besoinIA = false
                 Humeur.commune.feter()
                 if let a = enAttente { enAttente = nil; envoyer(a.demande, piece: a.piece, dans: a.id) }
+                #if os(iOS)
+                installation = nil
+                rafraichirWidgets()
+                #endif
             } catch PanneInstallation.place {
                 panneInstallation = String(localized: "Il n’y a pas assez de place. Libérez \(m.taille), puis réessayez.")
             } catch {
@@ -143,9 +153,9 @@ final class Etat {
     func discussion(_ id: UUID) -> Discussion? { donnees.discussions.first { $0.id == id } }
     var discussions: [Discussion] { donnees.discussions.filter { !$0.messages.isEmpty }.reversed() }
 
-    func commencer(_ outil: Outil, demande: String? = nil) {
+    func commencer(_ outil: Outil, demande: String? = nil, deja: [Message] = []) {
         donnees.discussions.removeAll { $0.messages.isEmpty }
-        let d = Discussion(outil: outil)
+        let d = Discussion(outil: outil, messages: deja)
         donnees.discussions.append(d)
         ecran = .discussion(d.id)
         chemin = [d.id]
@@ -188,6 +198,9 @@ final class Etat {
         let demande = texte.trimmingCharacters(in: .whitespacesAndNewlines)
         guard enCours == nil, !demande.isEmpty, let outil = discussion(id)?.outil else { return }
         guard let m = modele else { enAttente = (demande, piece, id); besoinIA = true; return }
+        #if os(iOS)
+        ecriture?.cancel() // la personne passe avant ses widgets
+        #endif
         ajouter(Message(deMoi: true, texte: demande, piece: piece), a: id)
         let echanges = (discussion(id)?.messages ?? []).filter { $0.panne != true }.map { x in
             Echange(deMoi: x.deMoi, texte: x.piece.map { x.texte + "\n\n" + String(localized: "Document :") + "\n" + $0 } ?? x.texte)

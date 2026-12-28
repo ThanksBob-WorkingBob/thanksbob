@@ -720,7 +720,7 @@ DICO = {
 "Privée": "非公開",
 "Votre voix reste sur cet appareil. Un complément s’installe une fois.": "声はこの機器の外に出ません。追加データを1回だけインストールします。",
 "Votre navigateur transcrit la voix et peut l’envoyer à son éditeur.": "ブラウザが声を文字にします。声がブラウザの提供元に送られることがあります。",
-"Widgets": "ウィジェット",
+"Raccourcis": "ショートカット",
 "Choisissez les raccourcis de l’accueil.": "ホームに置くショートカットを選んでください。",
 "Gratuit": "無料",
 "À propos": "このアプリについて",
@@ -838,6 +838,9 @@ DICO = {
 "Pas de panique : cliquer ne suffit pas, en général, à perdre de l’argent.\n\n1. Fermez la page et n’y écrivez rien.\n2. Si vous avez tapé un mot de passe, changez-le tout de suite sur le vrai site, et partout où vous utilisez le même.\n3. Si vous avez donné votre numéro de carte, appelez votre banque maintenant pour la bloquer.\n4. Si un fichier ou une application s’est installé, supprimez-le, puis lancez votre antivirus.\n5. Surveillez votre compte bancaire pendant quelques semaines.": "慌てなくて大丈夫です。クリックしただけでお金を失うことは、ふつうありません。\n\n1. ページを閉じ、何も入力しないでください。\n2. パスワードを入力した場合は、本物のサイトですぐに変更してください。同じパスワードを使っているほかのサイトでも変更してください。\n3. カード番号を伝えた場合は、今すぐ銀行やカード会社に電話して、カードを止めてください。\n4. ファイルやアプリがインストールされた場合は削除し、ウイルス対策ソフトで確認してください。\n5. 数週間は口座の動きに注意してください。",
 "Agissez tout de suite.\n\n1. Appelez votre banque au numéro écrit au dos de votre carte. Demandez de bloquer la carte et de contester le paiement.\n2. Gardez les preuves : le message, l’adresse du site, le montant et l’heure.\n3. Portez plainte à la police.\n4. Changez les mots de passe donnés sur ce site.\n5. Si quelqu’un promet de récupérer votre argent contre un paiement, refusez : c’est une autre arnaque.": "すぐに行動してください。\n\n1. カードの裏面にある番号で銀行やカード会社に電話し、カードの停止と支払いの取り消しを相談してください。\n2. 証拠を残してください：メッセージ、サイトのアドレス、金額、時刻。\n3. 警察に届け出てください。\n4. そのサイトで入力したパスワードを変更してください。\n5. 「お金を払えば取り戻す」と言う人がいたら断ってください。それも詐欺です。",
 "1. N’utilisez ni le lien ni le numéro du message.\n2. Ouvrez vous-même le site ou l’application officielle, ou appelez le numéro écrit sur une ancienne facture ou sur votre carte.\n3. Demandez si le message vient bien d’eux.\n4. Si un proche demande de l’argent, appelez-le à son numéro habituel.\n5. Ne donnez jamais un mot de passe ni un code reçu par SMS à quelqu’un qui vous contacte.": "1. メッセージ内のリンクや電話番号は使わないでください。\n2. 公式サイトや公式アプリを自分で開くか、以前の請求書やカードに書かれた番号に電話してください。\n3. そのメッセージが本当に送られたものか確認してください。\n4. 家族や知人がお金を求めてきたら、いつもの番号に電話してください。\n5. 連絡してきた相手に、パスワードやSMSで届いたコードを絶対に教えないでください。",
+"Se connecter à ce compte ?": "このアカウントにログインしますか？",
+"Continuez seulement si cette adresse est la vôtre.": "このアドレスがご自分のものである場合だけ、続けてください。",
+"{0} est installée": "{0}をインストールしました",
 "Changer d’IA, actuelle : {0}": "モデルを変更、現在：{0}",
 "IA": "モデル",
 "· Conseillée": "· おすすめ",
@@ -872,7 +875,6 @@ DICO = {
 "Mistral 5 est disponible": "Mistral 5の準備ができました",
 "Pour utiliser de grandes IA : Ollama sur votre PC, ou un hébergeur. Vos messages lui seront envoyés.": "大型モデルを使うには、パソコンのOllamaか、サーバー会社のサービスを使います。メッセージはそこに送られます。",
 "Cet appareil n’a plus de place : vos derniers messages ne sont pas encore gardés. Libérez de la place, ou supprimez d’anciennes discussions.": "この機器の空き容量がありません。最新のメッセージはまだ保存されていません。空き容量を増やすか、古い会話を削除してください。",
-"Ce lien n’a pas été demandé depuis ce navigateur. Entrez plutôt le code reçu par mail.": "このリンクは、このブラウザーから依頼されたものではありません。メールで届いたコードを入力してください。",
 "Ce que tu me dis est important. Parles-en vite à un adulte en qui tu as confiance : un parent, un professeur, une infirmière.\n\nTu peux aussi appeler gratuitement, à toute heure :\n- le **119**, pour un enfant en danger ;\n- le **3114**, si tu penses à te faire du mal ;\n- le **3018**, si on te harcèle.": "話してくれたことは、とても大切なことです。信頼できる大人に、早めに話してください。おうちの人、先生、保健室の先生などです。\n\n今すぐ危ないときは、あなたの国の緊急電話番号に電話してください。",
 "Je ne peux pas parler de ce sujet avec toi. Pose ta question à un adulte en qui tu as confiance.": "この話題については、あなたとお話しできません。信頼できる大人に聞いてください。",
 "La plus forte": "最も高性能",
@@ -906,6 +908,5 @@ DICO = {
 "Souvenirs restaurés": "記憶を復元しました",
 "Les IA proposées sont open source : chacune indique son éditeur et sa licence dans l’onglet IA.": "用意されているAIはオープンソースです。開発元とライセンスは「モデル」で確認できます。",
 "Polices Outfit et Atkinson Hyperlegible Next, sous licence libre OFL 1.1.": "フォント：Outfit、Atkinson Hyperlegible Next（フリーライセンス OFL 1.1）",
-"Copier ce code": "このコードをコピー",
-"{0} est installée": "{0}をインストールしました"
+"Copier ce code": "このコードをコピー"
 }

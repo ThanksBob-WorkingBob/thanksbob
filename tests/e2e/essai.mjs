@@ -212,6 +212,24 @@ function fausseCopie(copie) {
 }
 const compte = `localStorage.getItem('thanksbob-compte') || localStorage.setItem('thanksbob-compte', JSON.stringify({ 1: { cle: 'x.' + btoa(JSON.stringify({ sub: 'u1' })) + '.x', suite: 'r', fin: Date.now() + 3e6, email: 'lea@exemple.fr' } }))`;
 
+await etape('lien de connexion non demandé ici : l’adresse est montrée, et rien ne se connecte sans accord', async () => {
+  const routes = ctx => ctx.route(u => new URL(u).hostname.endsWith('.supabase.co'), r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }, body: JSON.stringify(new URL(r.request().url()).pathname === '/auth/v1/user' ? { id: 'u2', email: 'inconnu@exemple.fr' } : {}) }));
+  const lien = '#access_token=a.b.c&refresh_token=r&expires_in=3600&type=magiclink', session = p => p.evaluate(() => localStorage.getItem('thanksbob-compte'));
+  const { p, ctx } = await ouvrir({ avant, routes });
+  await p.goto(ICI + lien); await p.reload(); await p.waitForSelector('#dlg[open]');
+  assert.equal(await p.locator('#dlg h1').textContent(), 'Se connecter à ce compte ?');
+  assert.match(await p.locator('#dlg').innerText(), /inconnu@exemple\.fr/);
+  assert.equal(new URL(p.url()).hash, '', 'le lien ne reste pas dans l’adresse');
+  await toucher(p, 'shut');
+  assert.doesNotMatch(await session(p) || '', /inconnu@exemple\.fr/, 'refusé : pas de session');
+  // Le même lien, après un code demandé ici pour cette adresse : aucune question.
+  await p.evaluate(() => localStorage.setItem('thanksbob-lien', JSON.stringify({ email: 'inconnu@exemple.fr', p: 1, le: Date.now() })));
+  await p.goto(ICI + lien); await p.reload(); await p.waitForSelector('#app main'); await pause(500);
+  assert.equal(await p.locator('#dlg h1').filter({ hasText: 'Se connecter à ce compte' }).count(), 0);
+  assert.match(await session(p), /inconnu@exemple\.fr/);
+  await ctx.close();
+});
+
 await etape('synchronisation : deux appareils, une copie chiffrée, et tout reste après rechargement', async () => {
   const copie = {}, routes = fausseCopie(copie), versCompte = async p => { await p.evaluate(() => document.querySelector('[data-a="go:par"]').click()); await pause(300); await toucher(p, 'rg:compte'); };
   const a = await ouvrir({ avant: avant + ';' + compte, routes });

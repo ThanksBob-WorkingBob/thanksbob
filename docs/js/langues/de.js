@@ -720,7 +720,7 @@ DICO = {
 "Privée": "Privat",
 "Votre voix reste sur cet appareil. Un complément s’installe une fois.": "Ihre Stimme bleibt auf diesem Gerät. Ein Zusatz wird einmal installiert.",
 "Votre navigateur transcrit la voix et peut l’envoyer à son éditeur.": "Ihr Browser schreibt mit, was Sie sagen. Er kann die Aufnahme an seinen Hersteller senden.",
-"Widgets": "Widgets",
+"Raccourcis": "Kurzbefehle",
 "Choisissez les raccourcis de l’accueil.": "Wählen Sie, was auf der Startseite steht.",
 "Gratuit": "Kostenlos",
 "À propos": "Info",
@@ -838,6 +838,9 @@ DICO = {
 "Pas de panique : cliquer ne suffit pas, en général, à perdre de l’argent.\n\n1. Fermez la page et n’y écrivez rien.\n2. Si vous avez tapé un mot de passe, changez-le tout de suite sur le vrai site, et partout où vous utilisez le même.\n3. Si vous avez donné votre numéro de carte, appelez votre banque maintenant pour la bloquer.\n4. Si un fichier ou une application s’est installé, supprimez-le, puis lancez votre antivirus.\n5. Surveillez votre compte bancaire pendant quelques semaines.": "Keine Panik: Ein Klick allein reicht meist nicht, um Geld zu verlieren.\n\n1. Schließen Sie die Seite und geben Sie dort nichts ein.\n2. Wenn Sie ein Passwort eingegeben haben, ändern Sie es sofort auf der echten Website und überall, wo Sie dasselbe verwenden.\n3. Wenn Sie Ihre Kartennummer angegeben haben, rufen Sie jetzt Ihre Bank an und lassen Sie die Karte sperren.\n4. Wenn eine Datei oder App installiert wurde, löschen Sie sie und starten Sie Ihr Virenschutzprogramm.\n5. Behalten Sie Ihr Bankkonto einige Wochen lang im Blick.",
 "Agissez tout de suite.\n\n1. Appelez votre banque au numéro écrit au dos de votre carte. Demandez de bloquer la carte et de contester le paiement.\n2. Gardez les preuves : le message, l’adresse du site, le montant et l’heure.\n3. Portez plainte à la police.\n4. Changez les mots de passe donnés sur ce site.\n5. Si quelqu’un promet de récupérer votre argent contre un paiement, refusez : c’est une autre arnaque.": "Handeln Sie sofort.\n\n1. Rufen Sie Ihre Bank unter der Nummer auf der Rückseite Ihrer Karte an. Lassen Sie die Karte sperren und reklamieren Sie die Zahlung.\n2. Bewahren Sie die Beweise auf: die Nachricht, die Adresse der Website, den Betrag und die Uhrzeit.\n3. Erstatten Sie Anzeige bei der Polizei.\n4. Ändern Sie die Passwörter, die Sie auf dieser Website angegeben haben.\n5. Wenn jemand verspricht, Ihr Geld gegen Bezahlung zurückzuholen, lehnen Sie ab: Das ist der nächste Betrug.",
 "1. N’utilisez ni le lien ni le numéro du message.\n2. Ouvrez vous-même le site ou l’application officielle, ou appelez le numéro écrit sur une ancienne facture ou sur votre carte.\n3. Demandez si le message vient bien d’eux.\n4. Si un proche demande de l’argent, appelez-le à son numéro habituel.\n5. Ne donnez jamais un mot de passe ni un code reçu par SMS à quelqu’un qui vous contacte.": "1. Verwenden Sie weder den Link noch die Nummer aus der Nachricht.\n2. Öffnen Sie selbst die offizielle Website oder App, oder rufen Sie die Nummer auf einer alten Rechnung oder auf Ihrer Karte an.\n3. Fragen Sie, ob die Nachricht wirklich von dort kommt.\n4. Wenn ein Angehöriger um Geld bittet, rufen Sie ihn unter seiner gewohnten Nummer an.\n5. Geben Sie niemals ein Passwort oder einen SMS-Code an jemanden weiter, der Sie kontaktiert.",
+"Se connecter à ce compte ?": "Bei diesem Konto anmelden?",
+"Continuez seulement si cette adresse est la vôtre.": "Fahren Sie nur fort, wenn diese Adresse Ihre ist.",
+"{0} est installée": "{0} ist installiert",
 "Changer d’IA, actuelle : {0}": "Modell wechseln, aktuell: {0}",
 "IA": "Modelle",
 "· Conseillée": "· Empfohlen",
@@ -872,7 +875,6 @@ DICO = {
 "Mistral 5 est disponible": "Mistral 5 ist bereit",
 "Pour utiliser de grandes IA : Ollama sur votre PC, ou un hébergeur. Vos messages lui seront envoyés.": "Für große Modelle: Ollama auf Ihrem PC oder ein Anbieter im Internet. Ihre Nachrichten werden dorthin gesendet.",
 "Cet appareil n’a plus de place : vos derniers messages ne sont pas encore gardés. Libérez de la place, ou supprimez d’anciennes discussions.": "Auf diesem Gerät ist kein Platz mehr: Ihre letzten Nachrichten sind noch nicht gespeichert. Schaffen Sie Platz oder löschen Sie alte Gespräche.",
-"Ce lien n’a pas été demandé depuis ce navigateur. Entrez plutôt le code reçu par mail.": "Dieser Link wurde nicht in diesem Browser angefordert. Geben Sie stattdessen den Code aus der E-Mail ein.",
 "Ce que tu me dis est important. Parles-en vite à un adulte en qui tu as confiance : un parent, un professeur, une infirmière.\n\nTu peux aussi appeler gratuitement, à toute heure :\n- le **119**, pour un enfant en danger ;\n- le **3114**, si tu penses à te faire du mal ;\n- le **3018**, si on te harcèle.": "Was du mir sagst, ist wichtig. Sprich bald mit einem Erwachsenen, dem du vertraust: mit deinen Eltern, einer Lehrerin oder einem Lehrer, einer Krankenschwester.\n\nWenn du jetzt in Gefahr bist, ruf die Notrufnummer deines Landes an.",
 "Je ne peux pas parler de ce sujet avec toi. Pose ta question à un adulte en qui tu as confiance.": "Über dieses Thema kann ich nicht mit dir sprechen. Frag einen Erwachsenen, dem du vertraust.",
 "La plus forte": "Am stärksten",
@@ -906,6 +908,5 @@ DICO = {
 "Souvenirs restaurés": "Erinnerungen wiederhergestellt",
 "Les IA proposées sont open source : chacune indique son éditeur et sa licence dans l’onglet IA.": "Die angebotenen KIs sind Open Source: Jede nennt unter „Modelle“ ihren Herausgeber und ihre Lizenz.",
 "Polices Outfit et Atkinson Hyperlegible Next, sous licence libre OFL 1.1.": "Schriften Outfit und Atkinson Hyperlegible Next, unter der freien Lizenz OFL 1.1.",
-"Copier ce code": "Diesen Code kopieren",
-"{0} est installée": "{0} ist installiert"
+"Copier ce code": "Diesen Code kopieren"
 }

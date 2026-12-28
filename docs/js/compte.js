@@ -45,7 +45,7 @@ async function auth(chemin, corps, cle) {
 }
 const range = (s, p) => { const t = lire()[p]; garder({ cle: s.access_token, suite: s.refresh_token, fin: Date.now() + s.expires_in * 1000 - 60000, email: s.user?.email || t?.email, vu: t?.vu }, p); };
 // Google, Apple ou Microsoft, s'ils sont activés dans Supabase. Supabase le dit lui-même.
-const FOURN = 'thanksbob-fourn', ALLER = 'thanksbob-aller', DEMANDE = 'thanksbob-demande', NOMS = { google: 'Google', apple: 'Apple', azure: 'Microsoft' };
+const FOURN = 'thanksbob-fourn', ALLER = 'thanksbob-aller', DEMANDE = 'thanksbob-lien', NOMS = { google: 'Google', apple: 'Apple', azure: 'Microsoft' };
 let fourn = (() => { try { return JSON.parse(localStorage.getItem(FOURN)) || []; } catch { return []; } })();
 export const fournisseurs = () => fourn.map(id => ({ id, n: NOMS[id] }));
 export async function reglages() {
@@ -72,20 +72,20 @@ export async function revenir() {
   // Application de bureau : « apple.compte » marque un retour du compte. Seule une connexion commencée ici est acceptée.
   const o = k => k === 'state' && BUREAU && brut(k) === 'apple.compte' ? null : brut(k);
   // Lien reçu par mail : Supabase renvoie ici avec la session, ou avec une erreur si le lien a expiré.
-  // On ne l'accepte que si un code a été demandé depuis ce navigateur, pour cette adresse, il y a moins d'une heure :
-  // sinon un lien préparé par quelqu'un d'autre connecterait la personne à un compte qui n'est pas le sien.
+  // Si aucun code n'a été demandé depuis ce navigateur, pour cette adresse, il y a moins d'une heure, la personne confirme
+  // d'abord l'adresse : un lien préparé par quelqu'un d'autre la connecterait à un compte qui n'est pas le sien.
   if (!brut('state') && h.get('access_token') && h.get('refresh_token')) {
     history.replaceState(null, '', location.pathname);
-    let d; try { d = JSON.parse(localStorage.getItem(DEMANDE)); } catch {}
-    if (!d || Date.now() - d.le > 36e5) return { erreur: 1, etranger: 1 };
     try {
       const r = await fetch(URL_ + '/auth/v1/user', { headers: { apikey: CLE, Authorization: 'Bearer ' + h.get('access_token') } });
       if (!r.ok) throw new Error('HTTP ' + r.status);
-      const u = await r.json();
-      if (String(u.email || '').toLowerCase() !== d.m) return { erreur: 1, etranger: 1 };
+      const user = await r.json(), neuf = h.get('type') === 'signup';
+      let d; try { d = JSON.parse(localStorage.getItem(DEMANDE)); } catch {}
       localStorage.removeItem(DEMANDE);
-      range({ access_token: h.get('access_token'), refresh_token: h.get('refresh_token'), expires_in: +h.get('expires_in') || 3600, user: u }, d.p);
-      return { ok: 1, p: d.p, neuf: h.get('type') === 'signup' };
+      const ici = d && d.email === String(user.email || '').toLowerCase() && Date.now() - d.le < 36e5, p = ici && d.p || qui;
+      const garder = () => range({ access_token: h.get('access_token'), refresh_token: h.get('refresh_token'), expires_in: +h.get('expires_in') || 3600, user }, p);
+      if (!ici) return { confirmer: user.email, garder, p, neuf };
+      garder(); return { ok: 1, p, neuf };
     } catch (e) { console.error(e); return { erreur: 1 }; }
   }
   if (!o('state') && !g && h.get('error_code')) { history.replaceState(null, '', location.pathname); return { erreur: 1, expire: /expired/.test(h.get('error_code')) }; }
@@ -97,10 +97,9 @@ export async function revenir() {
   catch (e) { console.error(e); return { erreur: 1 }; }
 }
 /** Envoie un code par mail. */
-export async function demander(email, creer) {
-  const r = await auth('otp?redirect_to=' + encodeURIComponent(BUREAU ? SITE : location.origin + location.pathname), { email, create_user: !!creer });
-  localStorage.setItem(DEMANDE, JSON.stringify({ m: email.trim().toLowerCase(), p: qui, le: Date.now() }));
-  return r;
+export function demander(email, creer) {
+  localStorage.setItem(DEMANDE, JSON.stringify({ email: email.trim().toLowerCase(), p: qui, le: Date.now() }));
+  return auth('otp?redirect_to=' + encodeURIComponent(BUREAU ? SITE : location.origin + location.pathname), { email, create_user: !!creer });
 }
 export async function verifier(email, token) { range(await auth('verify', { type: 'email', email, token }), qui); localStorage.removeItem(DEMANDE); await actualiser(); }
 const enCours = {};

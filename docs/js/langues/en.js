@@ -720,7 +720,7 @@ DICO = {
 "Privée": "Private",
 "Votre voix reste sur cet appareil. Un complément s’installe une fois.": "Your voice stays on this device. An add-on is installed once.",
 "Votre navigateur transcrit la voix et peut l’envoyer à son éditeur.": "Your browser turns your voice into text and may send it to the company that makes the browser.",
-"Widgets": "Widgets",
+"Raccourcis": "Shortcuts",
 "Choisissez les raccourcis de l’accueil.": "Choose the shortcuts on your home screen.",
 "Gratuit": "Free",
 "À propos": "About",
@@ -838,6 +838,9 @@ DICO = {
 "Pas de panique : cliquer ne suffit pas, en général, à perdre de l’argent.\n\n1. Fermez la page et n’y écrivez rien.\n2. Si vous avez tapé un mot de passe, changez-le tout de suite sur le vrai site, et partout où vous utilisez le même.\n3. Si vous avez donné votre numéro de carte, appelez votre banque maintenant pour la bloquer.\n4. Si un fichier ou une application s’est installé, supprimez-le, puis lancez votre antivirus.\n5. Surveillez votre compte bancaire pendant quelques semaines.": "Don’t panic: clicking alone is usually not enough to lose money.\n\n1. Close the page and don’t type anything on it.\n2. If you typed a password, change it right away on the real site, and everywhere else you use it.\n3. If you gave your card number, call your bank now to block the card.\n4. If a file or an app was installed, delete it, then run your antivirus.\n5. Keep an eye on your bank account for a few weeks.",
 "Agissez tout de suite.\n\n1. Appelez votre banque au numéro écrit au dos de votre carte. Demandez de bloquer la carte et de contester le paiement.\n2. Gardez les preuves : le message, l’adresse du site, le montant et l’heure.\n3. Portez plainte à la police.\n4. Changez les mots de passe donnés sur ce site.\n5. Si quelqu’un promet de récupérer votre argent contre un paiement, refusez : c’est une autre arnaque.": "Act right away.\n\n1. Call your bank at the number on the back of your card. Ask them to block the card and dispute the payment.\n2. Keep the evidence: the message, the site address, the amount and the time.\n3. Report it to the police.\n4. Change any passwords you gave on that site.\n5. If someone promises to get your money back for a fee, refuse: it’s another scam.",
 "1. N’utilisez ni le lien ni le numéro du message.\n2. Ouvrez vous-même le site ou l’application officielle, ou appelez le numéro écrit sur une ancienne facture ou sur votre carte.\n3. Demandez si le message vient bien d’eux.\n4. Si un proche demande de l’argent, appelez-le à son numéro habituel.\n5. Ne donnez jamais un mot de passe ni un code reçu par SMS à quelqu’un qui vous contacte.": "1. Don’t use the link or the number in the message.\n2. Open the official site or app yourself, or call the number on an old bill or on your card.\n3. Ask whether the message really comes from them.\n4. If a loved one asks for money, call them on their usual number.\n5. Never give a password or a code received by text to someone who contacts you.",
+"Se connecter à ce compte ?": "Sign in to this account?",
+"Continuez seulement si cette adresse est la vôtre.": "Only continue if this address is yours.",
+"{0} est installée": "{0} is installed",
 "Changer d’IA, actuelle : {0}": "Change model, current: {0}",
 "IA": "Models",
 "· Conseillée": "· Recommended",
@@ -872,7 +875,6 @@ DICO = {
 "Mistral 5 est disponible": "Mistral 5 is ready",
 "Pour utiliser de grandes IA : Ollama sur votre PC, ou un hébergeur. Vos messages lui seront envoyés.": "To use large models: Ollama on your PC, or a hosting company. Your messages will be sent there.",
 "Cet appareil n’a plus de place : vos derniers messages ne sont pas encore gardés. Libérez de la place, ou supprimez d’anciennes discussions.": "This device is out of space: your latest messages are not saved yet. Free up some space, or delete some old chats.",
-"Ce lien n’a pas été demandé depuis ce navigateur. Entrez plutôt le code reçu par mail.": "This link was not requested from this browser. Enter the code you received by email instead.",
 "Ce que tu me dis est important. Parles-en vite à un adulte en qui tu as confiance : un parent, un professeur, une infirmière.\n\nTu peux aussi appeler gratuitement, à toute heure :\n- le **119**, pour un enfant en danger ;\n- le **3114**, si tu penses à te faire du mal ;\n- le **3018**, si on te harcèle.": "What you are telling me matters. Talk to an adult you trust very soon: a parent, a teacher, a nurse.\n\nIf you are in danger right now, call the emergency number of your country.",
 "Je ne peux pas parler de ce sujet avec toi. Pose ta question à un adulte en qui tu as confiance.": "I can’t talk about this subject with you. Ask an adult you trust.",
 "La plus forte": "The strongest",
@@ -906,6 +908,5 @@ DICO = {
 "Souvenirs restaurés": "Memories restored",
 "Les IA proposées sont open source : chacune indique son éditeur et sa licence dans l’onglet IA.": "The AIs offered are open source: each one shows its publisher and its license in Models.",
 "Polices Outfit et Atkinson Hyperlegible Next, sous licence libre OFL 1.1.": "Fonts: Outfit and Atkinson Hyperlegible Next, under the free OFL 1.1 license.",
-"Copier ce code": "Copy this code",
-"{0} est installée": "{0} is installed"
+"Copier ce code": "Copy this code"
 }

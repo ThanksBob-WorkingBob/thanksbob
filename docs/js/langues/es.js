@@ -720,7 +720,7 @@ DICO = {
 "Privée": "Privado",
 "Votre voix reste sur cet appareil. Un complément s’installe une fois.": "Su voz se queda en este dispositivo. Un complemento se instala una vez.",
 "Votre navigateur transcrit la voix et peut l’envoyer à son éditeur.": "Su navegador convierte la voz en texto y puede enviarla a la empresa que lo creó.",
-"Widgets": "Widgets",
+"Raccourcis": "Accesos directos",
 "Choisissez les raccourcis de l’accueil.": "Elija los accesos directos de la pantalla de inicio.",
 "Gratuit": "Gratis",
 "À propos": "Acerca de",
@@ -838,6 +838,9 @@ DICO = {
 "Pas de panique : cliquer ne suffit pas, en général, à perdre de l’argent.\n\n1. Fermez la page et n’y écrivez rien.\n2. Si vous avez tapé un mot de passe, changez-le tout de suite sur le vrai site, et partout où vous utilisez le même.\n3. Si vous avez donné votre numéro de carte, appelez votre banque maintenant pour la bloquer.\n4. Si un fichier ou une application s’est installé, supprimez-le, puis lancez votre antivirus.\n5. Surveillez votre compte bancaire pendant quelques semaines.": "No se asuste: hacer clic, por lo general, no basta para perder dinero.\n\n1. Cierre la página y no escriba nada en ella.\n2. Si ha escrito una contraseña, cámbiela ahora mismo en el sitio verdadero y en todos los sitios donde use la misma.\n3. Si ha dado el número de su tarjeta, llame ahora a su banco para bloquearla.\n4. Si se ha instalado un archivo o una aplicación, elimínelo y pase el antivirus.\n5. Vigile su cuenta bancaria durante unas semanas.",
 "Agissez tout de suite.\n\n1. Appelez votre banque au numéro écrit au dos de votre carte. Demandez de bloquer la carte et de contester le paiement.\n2. Gardez les preuves : le message, l’adresse du site, le montant et l’heure.\n3. Portez plainte à la police.\n4. Changez les mots de passe donnés sur ce site.\n5. Si quelqu’un promet de récupérer votre argent contre un paiement, refusez : c’est une autre arnaque.": "Actúe ahora mismo.\n\n1. Llame a su banco al número que figura en el reverso de su tarjeta. Pida que bloqueen la tarjeta y reclame el pago.\n2. Guarde las pruebas: el mensaje, la dirección del sitio, el importe y la hora.\n3. Denúncielo a la policía.\n4. Cambie las contraseñas que haya dado en ese sitio.\n5. Si alguien promete recuperar su dinero a cambio de un pago, niéguese: es otra estafa.",
 "1. N’utilisez ni le lien ni le numéro du message.\n2. Ouvrez vous-même le site ou l’application officielle, ou appelez le numéro écrit sur une ancienne facture ou sur votre carte.\n3. Demandez si le message vient bien d’eux.\n4. Si un proche demande de l’argent, appelez-le à son numéro habituel.\n5. Ne donnez jamais un mot de passe ni un code reçu par SMS à quelqu’un qui vous contacte.": "1. No use ni el enlace ni el número del mensaje.\n2. Abra usted mismo el sitio o la aplicación oficial, o llame al número que figura en una factura antigua o en su tarjeta.\n3. Pregunte si el mensaje es realmente suyo.\n4. Si un familiar o amigo le pide dinero, llámelo a su número habitual.\n5. No dé nunca una contraseña ni un código recibido por SMS a alguien que se ponga en contacto con usted.",
+"Se connecter à ce compte ?": "¿Iniciar sesión en esta cuenta?",
+"Continuez seulement si cette adresse est la vôtre.": "Continúe solo si esta dirección es la suya.",
+"{0} est installée": "{0} ya está en su dispositivo",
 "Changer d’IA, actuelle : {0}": "Cambiar de modelo, actual: {0}",
 "IA": "Modelos",
 "· Conseillée": "· Recomendado",
@@ -872,7 +875,6 @@ DICO = {
 "Mistral 5 est disponible": "Mistral 5 está listo",
 "Pour utiliser de grandes IA : Ollama sur votre PC, ou un hébergeur. Vos messages lui seront envoyés.": "Para usar modelos grandes: Ollama en su PC o un proveedor en línea. Sus mensajes se enviarán allí.",
 "Cet appareil n’a plus de place : vos derniers messages ne sont pas encore gardés. Libérez de la place, ou supprimez d’anciennes discussions.": "Este dispositivo se ha quedado sin espacio: sus últimos mensajes aún no se han guardado. Libere espacio o elimine conversaciones antiguas.",
-"Ce lien n’a pas été demandé depuis ce navigateur. Entrez plutôt le code reçu par mail.": "Este enlace no se pidió desde este navegador. Introduzca mejor el código recibido por correo.",
 "Ce que tu me dis est important. Parles-en vite à un adulte en qui tu as confiance : un parent, un professeur, une infirmière.\n\nTu peux aussi appeler gratuitement, à toute heure :\n- le **119**, pour un enfant en danger ;\n- le **3114**, si tu penses à te faire du mal ;\n- le **3018**, si on te harcèle.": "Lo que me cuentas es importante. Habla pronto con un adulto de confianza: tu madre o tu padre, un profesor, una enfermera.\n\nSi estás en peligro ahora mismo, llama al número de emergencias de tu país.",
 "Je ne peux pas parler de ce sujet avec toi. Pose ta question à un adulte en qui tu as confiance.": "No puedo hablar de este tema contigo. Pregúntale a un adulto de confianza.",
 "La plus forte": "El más potente",
@@ -906,6 +908,5 @@ DICO = {
 "Souvenirs restaurés": "Recuerdos restaurados",
 "Les IA proposées sont open source : chacune indique son éditeur et sa licence dans l’onglet IA.": "Las IA propuestas son de código abierto: cada una indica su editor y su licencia en Modelos.",
 "Polices Outfit et Atkinson Hyperlegible Next, sous licence libre OFL 1.1.": "Tipografías Outfit y Atkinson Hyperlegible Next, con licencia libre OFL 1.1.",
-"Copier ce code": "Copiar este código",
-"{0} est installée": "{0} ya está en su dispositivo"
+"Copier ce code": "Copiar este código"
 }
