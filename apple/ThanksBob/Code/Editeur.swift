@@ -28,11 +28,11 @@ struct Editeur: NSViewRepresentable {
         weak var zone: Zone?
         init(_ z: Zone, _ s: NSScrollView) { zone = z; super.init(scrollView: s, orientation: .verticalRuler); clientView = z; ruleThickness = 46; clipsToBounds = true }
         @available(*, unavailable) required init(coder: NSCoder) { fatalError() }
-        override func draw(_ r: NSRect) { NSColor(Teinte.fond).setFill(); r.fill(); drawHashMarksAndLabels(in: r) }
+        override func draw(_ r: NSRect) { NSColor(Palette.fond).setFill(); r.fill(); drawHashMarksAndLabels(in: r) }
         override func drawHashMarksAndLabels(in r: NSRect) {
             guard let z = zone, let m = z.layoutManager, let c = z.textContainer else { return }
             let t = z.string as NSString, vu = m.characterRange(forGlyphRange: m.glyphRange(forBoundingRect: z.visibleRect, in: c), actualGlyphRange: nil)
-            let haut = convert(NSPoint.zero, from: z).y + z.textContainerOrigin.y, f: [NSAttributedString.Key: Any] = [.font: NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .regular), .foregroundColor: NSColor(Teinte.doux).withAlphaComponent(0.7)]
+            let haut = convert(NSPoint.zero, from: z).y + z.textContainerOrigin.y, f: [NSAttributedString.Key: Any] = [.font: NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .regular), .foregroundColor: NSColor(Palette.doux).withAlphaComponent(0.7)]
             var i = t.lineRange(for: NSRange(location: vu.location, length: 0)).location, n = 1
             t.enumerateSubstrings(in: NSRange(location: 0, length: i), options: [.byLines, .substringNotRequired]) { _, _, _, _ in n += 1 }
             func ecrire(_ n: Int, _ y: CGFloat, _ h: CGFloat) { let s = NSAttributedString(string: "\(n)", attributes: f), b = s.size(); s.draw(at: NSPoint(x: ruleThickness - b.width - 10, y: haut + y + (h - b.height) / 2)) }
@@ -53,8 +53,8 @@ struct Editeur: NSViewRepresentable {
         func colorer(_ z: Zone) {
             guard let s = z.textStorage, s.length < 400_000 else { return }
             let tout = NSRange(location: 0, length: s.length)
-            s.beginEditing(); s.addAttribute(.foregroundColor, value: NSColor(Teinte.encre), range: tout)
-            for (r, g) in Coloration.genres(z.string, nom: (e.nom as NSString).lastPathComponent) where r.upperBound <= s.length { s.addAttribute(.foregroundColor, value: Teinte.code(g), range: r) }
+            s.beginEditing(); s.addAttribute(.foregroundColor, value: NSColor(Palette.encre), range: tout)
+            for (r, g) in Coloration.genres(z.string, nom: (e.nom as NSString).lastPathComponent) where r.upperBound <= s.length { s.addAttribute(.foregroundColor, value: Palette.code(g), range: r) }
             s.endEditing()
         }
         func textDidChange(_ n: Notification) {
@@ -78,14 +78,14 @@ struct Editeur: NSViewRepresentable {
         let z = Zone(frame: .zero, textContainer: c)
         z.isRichText = false; z.allowsUndo = true; z.usesFindBar = true; z.isIncrementalSearchingEnabled = true
         z.isAutomaticQuoteSubstitutionEnabled = false; z.isAutomaticDashSubstitutionEnabled = false; z.isAutomaticTextReplacementEnabled = false; z.isAutomaticSpellingCorrectionEnabled = false; z.isContinuousSpellCheckingEnabled = false; z.isAutomaticLinkDetectionEnabled = false
-        z.font = .monospacedSystemFont(ofSize: 13, weight: .regular); z.textColor = NSColor(Teinte.encre); z.backgroundColor = NSColor(Teinte.fond); z.insertionPointColor = NSColor(Teinte.accent)
-        z.selectedTextAttributes = [.backgroundColor: NSColor(Teinte.survol)]
-        let p = NSMutableParagraphStyle(); p.lineHeightMultiple = 1.25; z.defaultParagraphStyle = p; z.typingAttributes = [.font: z.font!, .foregroundColor: NSColor(Teinte.encre), .paragraphStyle: p]
+        z.font = .monospacedSystemFont(ofSize: 13, weight: .regular); z.textColor = NSColor(Palette.encre); z.backgroundColor = NSColor(Palette.fond); z.insertionPointColor = NSColor(Palette.accent)
+        z.selectedTextAttributes = [.backgroundColor: NSColor(Palette.survol)]
+        let p = NSMutableParagraphStyle(); p.lineHeightMultiple = 1.25; z.defaultParagraphStyle = p; z.typingAttributes = [.font: z.font!, .foregroundColor: NSColor(Palette.encre), .paragraphStyle: p]
         z.isHorizontallyResizable = true; z.isVerticallyResizable = true; z.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude); z.autoresizingMask = [.width]
         c.widthTracksTextView = false; c.lineFragmentPadding = 8; z.textContainerInset = NSSize(width: 0, height: 8)
         z.delegate = context.coordinator; z.enregistrer = enregistrer; z.setAccessibilityLabel(nom)
         z.string = texte; context.coordinator.colorer(z)
-        s.documentView = z; s.hasVerticalScroller = true; s.hasHorizontalScroller = true; s.autohidesScrollers = true; s.scrollerStyle = .overlay; s.drawsBackground = true; s.backgroundColor = NSColor(Teinte.fond)
+        s.documentView = z; s.hasVerticalScroller = true; s.hasHorizontalScroller = true; s.autohidesScrollers = true; s.scrollerStyle = .overlay; s.drawsBackground = true; s.backgroundColor = NSColor(Palette.fond)
         let r = Regle(z, s); s.verticalRulerView = r; s.hasVerticalRuler = true; s.rulersVisible = true; context.coordinator.regle = r
         s.contentView.postsBoundsChangedNotifications = true
         NotificationCenter.default.addObserver(context.coordinator, selector: #selector(Suivi.defile), name: NSView.boundsDidChangeNotification, object: s.contentView)
@@ -106,12 +106,12 @@ struct DifferencesVue: View {
         LazyVStack(alignment: .leading, spacing: 0) {
             ForEach(Array(d.l.enumerated()), id: \.offset) { _, l in
                 HStack(alignment: .top, spacing: 8) {
-                    Text(l.g == "-" ? "−" : l.g).frame(width: 12).foregroundStyle(l.g == "+" ? Teinte.vert : l.g == "-" ? Teinte.rouge : Teinte.doux)
-                    Text(l.t.isEmpty ? " " : l.t).foregroundStyle(l.g == " " ? Teinte.doux : Teinte.encre).fixedSize(horizontal: false, vertical: true)
+                    Text(l.g == "-" ? "−" : l.g).frame(width: 12).foregroundStyle(l.g == "+" ? Palette.vert : l.g == "-" ? Palette.rouge : Palette.doux)
+                    Text(l.t.isEmpty ? " " : l.t).foregroundStyle(l.g == " " ? Palette.doux : Palette.encre).fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
                 }
                 .font(.system(size: 12, design: .monospaced)).padding(.horizontal, 10).padding(.vertical, 1.5)
-                .background(l.g == "+" ? Teinte.plus : l.g == "-" ? Teinte.moins : .clear)
+                .background(l.g == "+" ? Palette.plus : l.g == "-" ? Palette.moins : .clear)
             }
         }
         .textSelection(.enabled)

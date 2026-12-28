@@ -37,25 +37,25 @@ struct ChoixIA: View {
             .font(.system(size: 16)).padding(.vertical, 10).frame(width: 60)
             Trait(debout: true)
             VStack(spacing: 0) {
-                HStack { Image(systemName: "magnifyingglass").foregroundStyle(Teinte.doux); TextField(L("Rechercher une IA"), text: $cherche).textFieldStyle(.plain).focused($saisie).onSubmit { if montreAuto, cherche.isEmpty == false { prendre("auto") } else if let x = liste.first { prendre(x.id) } } }.padding(.horizontal, 14).frame(height: 50)
+                HStack { Image(systemName: "magnifyingglass").foregroundStyle(Palette.doux); TextField(L("Rechercher une IA"), text: $cherche).textFieldStyle(.plain).focused($saisie).onSubmit { if montreAuto, cherche.isEmpty == false { prendre("auto") } else if let x = liste.first { prendre(x.id) } } }.padding(.horizontal, 14).frame(height: 50)
                 Trait()
                 ScrollView { milieu.padding(8) }
             }
             Trait(debout: true)
             droite.frame(width: 215)
         }
-        .frame(width: 700, height: 420).background(Teinte.carte).foregroundStyle(Teinte.encre).preferredColorScheme(.dark)
+        .frame(width: 700, height: 420).background(Palette.carte).foregroundStyle(Palette.encre).preferredColorScheme(.dark)
         .onAppear { saisie = true }
     }
     private func rail(_ k: String, _ nom: String, @ViewBuilder _ i: () -> some View) -> some View {
-        Button { groupe = k; cherche = "" } label: { i().frame(width: 42, height: 42).background(groupe == k && cherche.isEmpty ? Teinte.choisi : .clear, in: .rect(cornerRadius: 10)).contentShape(.rect) }.buttonStyle(.plain).help(nom).accessibilityLabel(nom)
+        Button { groupe = k; cherche = "" } label: { i().frame(width: 42, height: 42).background(groupe == k && cherche.isEmpty ? Palette.choisi : .clear, in: .rect(cornerRadius: 10)).contentShape(.rect) }.buttonStyle(.plain).help(nom).accessibilityLabel(nom)
     }
     @ViewBuilder private var milieu: some View {
         VStack(alignment: .leading, spacing: 2) {
             if montreAuto {
                 ligne(choisie: c.auto, touche: "0") { prendre("auto") } contenu: {
                     Image(systemName: "wand.and.sparkles").frame(width: 26, height: 26)
-                    VStack(alignment: .leading, spacing: 1) { Text(L("Auto")).bold(); Text(L("L’IA la moins chère qui suffit, à chaque demande")).font(.system(size: 11.5)).foregroundStyle(Teinte.doux) }
+                    VStack(alignment: .leading, spacing: 1) { Text(L("Auto")).bold(); Text(L("L’IA la moins chère qui suffit, à chaque demande")).font(.system(size: 11.5)).foregroundStyle(Palette.doux) }
                 }
             }
             ForEach(Array(liste.enumerated()), id: \.element.id) { i, x in
@@ -75,7 +75,7 @@ struct ChoixIA: View {
                         Button(L("Installer une IA")) { fermer(); c.etat.besoinIA = true }.buttonStyle(Premier())
                     } else { Text(L("Aucune IA ne porte ce nom.")) }
                 }
-                .foregroundStyle(Teinte.doux).padding(10)
+                .foregroundStyle(Palette.doux).padding(10)
             } else if cherche.isEmpty, let f = Fournisseur(rawValue: groupe) {
                 Button(L("Retirer la clé \(f.nom)")) { c.demander(L("Retirer la clé \(f.nom) ?"), L("Elle sera effacée de ce Mac. Votre compte ne change pas."), oui: L("Retirer"), danger: true) { if $0 { c.debrancher(f) } }; fermer() }.buttonStyle(Second()).padding(10)
             }
@@ -83,28 +83,28 @@ struct ChoixIA: View {
     }
     private func ligne(choisie: Bool, touche: String?, _ a: @escaping () -> Void, @ViewBuilder contenu: () -> some View) -> some View {
         Button(action: a) {
-            HStack(spacing: 11) { contenu(); Spacer(minLength: 0); if let touche { Text("⌘" + touche).font(.system(size: 11)).foregroundStyle(Teinte.doux) } }
-                .font(.system(size: 13.5)).padding(.horizontal, 9).frame(minHeight: 44).background(choisie ? Teinte.choisi : .clear, in: .rect(cornerRadius: 9)).contentShape(.rect)
+            HStack(spacing: 11) { contenu(); Spacer(minLength: 0); if let touche { Text("⌘" + touche).font(.system(size: 11)).foregroundStyle(Palette.doux) } }
+                .font(.system(size: 13.5)).padding(.horizontal, 9).frame(minHeight: 44).background(choisie ? Palette.choisi : .clear, in: .rect(cornerRadius: 9)).contentShape(.rect)
         }
         .buttonStyle(.plain).keyboardShortcut(touche.map { KeyboardShortcut(KeyEquivalent(Character($0)), modifiers: .command) }).accessibilityAddTraits(choisie ? .isSelected : [])
     }
     private var droite: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack { Text(c.auto ? L("Auto") : L("Réflexion")).bold(); Spacer(); if !c.auto { Text(c.ia?.nom ?? "").foregroundStyle(Teinte.doux).lineLimit(1) } }.frame(height: 40)
+            HStack { Text(c.auto ? L("Auto") : L("Réflexion")).bold(); Spacer(); if !c.auto { Text(c.ia?.nom ?? "").foregroundStyle(Palette.doux).lineLimit(1) } }.frame(height: 40)
             Trait().padding(.bottom, 6)
             if c.auto {
                 ForEach(0..<3, id: \.self) { n in
                     if let x = Auto.choisir(n, c.ias.map(\.candidate), .init(projet: true)) {
-                        VStack(alignment: .leading, spacing: 4) { Text(Auto.niveaux[n]).font(.system(size: 11.5)).foregroundStyle(Teinte.doux); HStack { LogoIA(nom: x.nom, cote: 22); Text(x.nom).lineLimit(1) } }.padding(.bottom, 8)
+                        VStack(alignment: .leading, spacing: 4) { Text(Auto.niveaux[n]).font(.system(size: 11.5)).foregroundStyle(Palette.doux); HStack { LogoIA(nom: x.nom, cote: 22); Text(x.nom).lineLimit(1) } }.padding(.bottom, 8)
                     }
                 }
-                Text(L("Bob classe votre demande sur cet appareil, sans dépenser de token. Il compare ensuite les prix.")).font(.system(size: 11.5)).foregroundStyle(Teinte.doux)
+                Text(L("Bob classe votre demande sur cet appareil, sans dépenser de token. Il compare ensuite les prix.")).font(.system(size: 11.5)).foregroundStyle(Palette.doux)
             } else if let x = c.ia, let a = x.api, !Prix.efforts(a).isEmpty {
                 ForEach(Prix.efforts(a)) { e in
-                    Button { c.donnees.efforts[x.id] = e } label: { HStack { Text(e.nom); Spacer(); if c.effort(x) == e { Image(systemName: "checkmark") } }.padding(.horizontal, 9).frame(height: 34).background(c.effort(x) == e ? Teinte.choisi : .clear, in: .rect(cornerRadius: 8)).contentShape(.rect) }.buttonStyle(.plain).accessibilityAddTraits(c.effort(x) == e ? .isSelected : [])
+                    Button { c.donnees.efforts[x.id] = e } label: { HStack { Text(e.nom); Spacer(); if c.effort(x) == e { Image(systemName: "checkmark") } }.padding(.horizontal, 9).frame(height: 34).background(c.effort(x) == e ? Palette.choisi : .clear, in: .rect(cornerRadius: 8)).contentShape(.rect) }.buttonStyle(.plain).accessibilityAddTraits(c.effort(x) == e ? .isSelected : [])
                 }
-                Text(L("Plus elle réfléchit, plus la réponse prend de temps et de tokens.")).font(.system(size: 11.5)).foregroundStyle(Teinte.doux)
-            } else { Text(L("Cette IA n’a pas de réglage de réflexion.")).font(.system(size: 11.5)).foregroundStyle(Teinte.doux) }
+                Text(L("Plus elle réfléchit, plus la réponse prend de temps et de tokens.")).font(.system(size: 11.5)).foregroundStyle(Palette.doux)
+            } else { Text(L("Cette IA n’a pas de réglage de réflexion.")).font(.system(size: 11.5)).foregroundStyle(Palette.doux) }
             Spacer()
         }
         .font(.system(size: 13.5)).padding(.horizontal, 13).padding(.vertical, 5)
@@ -122,16 +122,16 @@ struct RelierVue: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 8) { ForEach(Fournisseur.allCases) { f in Button { chez = f; panne = nil } label: { HStack { LogoIA(nom: f.famille, cote: 22); Text(f.nom) }.padding(.horizontal, 10).frame(height: 38).background(chez == f ? Teinte.choisi : Teinte.champ, in: .rect(cornerRadius: 9)) }.buttonStyle(.plain).accessibilityAddTraits(chez == f ? .isSelected : []) } }
+            HStack(spacing: 8) { ForEach(Fournisseur.allCases) { f in Button { chez = f; panne = nil } label: { HStack { LogoIA(nom: f.famille, cote: 22); Text(f.nom) }.padding(.horizontal, 10).frame(height: 38).background(chez == f ? Palette.choisi : Palette.champ, in: .rect(cornerRadius: 9)) }.buttonStyle(.plain).accessibilityAddTraits(chez == f ? .isSelected : []) } }
             Text(L("Relier \(chez.nom)")).font(.title2.bold())
-            Link(L("1. Créez une clé chez \(chez.nom)"), destination: chez.pageCles).foregroundStyle(Teinte.accent)
+            Link(L("1. Créez une clé chez \(chez.nom)"), destination: chez.pageCles).foregroundStyle(Palette.accent)
             Text(L("2. Copiez-la, puis collez-la ici."))
-            SecureField(L("Clé \(chez.nom)"), text: $cle).textFieldStyle(.plain).padding(.horizontal, 12).frame(height: 38).cadre(Teinte.champ).onSubmit(relier)
-            if let panne { Text(panne).foregroundStyle(Teinte.rouge) }
-            Text(chez == .anthropic ? L("Anthropic reçoit vos messages et les fichiers utiles, et vous facture au token. Un abonnement Claude ne suffit pas : la clé a son propre crédit. Elle reste dans le trousseau de ce Mac.") : L("OpenAI reçoit vos messages et les fichiers utiles, et vous facture au token. Un abonnement ChatGPT ne suffit pas : la clé a son propre crédit. Elle reste dans le trousseau de ce Mac.")).font(.callout).foregroundStyle(Teinte.doux)
+            SecureField(L("Clé \(chez.nom)"), text: $cle).textFieldStyle(.plain).padding(.horizontal, 12).frame(height: 38).cadre(Palette.champ).onSubmit(relier)
+            if let panne { Text(panne).foregroundStyle(Palette.rouge) }
+            Text(chez == .anthropic ? L("Anthropic reçoit vos messages et les fichiers utiles, et vous facture au token. Un abonnement Claude ne suffit pas : la clé a son propre crédit. Elle reste dans le trousseau de ce Mac.") : L("OpenAI reçoit vos messages et les fichiers utiles, et vous facture au token. Un abonnement ChatGPT ne suffit pas : la clé a son propre crédit. Elle reste dans le trousseau de ce Mac.")).font(.callout).foregroundStyle(Palette.doux)
             HStack { Spacer(); Button(L("Fermer")) { fermer() }.buttonStyle(Second()).keyboardShortcut(.cancelAction); Button(attend ? L("Connexion…") : L("Relier"), action: relier).buttonStyle(Premier()).disabled(attend || cle.isEmpty) }
         }
-        .fixedSize(horizontal: false, vertical: true).padding(22).frame(width: 440).background(Teinte.carte).foregroundStyle(Teinte.encre).preferredColorScheme(.dark)
+        .fixedSize(horizontal: false, vertical: true).padding(22).frame(width: 440).background(Palette.carte).foregroundStyle(Palette.encre).preferredColorScheme(.dark)
     }
     private func relier() {
         guard !attend else { return }; attend = true; panne = nil

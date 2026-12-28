@@ -71,7 +71,7 @@ struct NavigateurVue: View {
                 Bouton("chevron.left", L("Page d’avant")) { n.vue.goBack() }.disabled(!n.recule)
                 Bouton("chevron.right", L("Page d’après")) { n.vue.goForward() }.disabled(!n.avance)
                 Bouton("arrow.clockwise", L("Actualiser")) { n.vue.reload() }.disabled(n.adresse.isEmpty)
-                TextField(L("Adresse, port ou page du projet"), text: $saisie).textFieldStyle(.plain).font(.system(size: 13)).padding(.horizontal, 10).frame(height: 30).cadre(Teinte.champ, coins: 8).onSubmit { n.aller(saisie) }
+                TextField(L("Adresse, port ou page du projet"), text: $saisie).textFieldStyle(.plain).font(.system(size: 13)).padding(.horizontal, 10).frame(height: 30).cadre(Palette.champ, coins: 8).onSubmit { n.aller(saisie) }
                 Bouton("safari", L("Ouvrir dans votre navigateur")) { if let u = n.vue.url, ["http", "https"].contains(u.scheme ?? "") { NSWorkspace.shared.open(u) } }.disabled(!n.adresse.hasPrefix("http"))
             }
             .padding(6)
@@ -82,7 +82,7 @@ struct NavigateurVue: View {
     }
     private func vide(_ t: String) -> some View {
         VStack(spacing: 8) {
-            Text(t).foregroundStyle(Teinte.doux).multilineTextAlignment(.center)
+            Text(t).foregroundStyle(Palette.doux).multilineTextAlignment(.center)
             HStack { ForEach(["3000", "5173", "8080"], id: \.self) { p in Button("localhost:" + p) { c.navigateur.aller(p) }.buttonStyle(Second()) } }
             ForEach(c.fichiers.map(\.p).filter { $0.hasSuffix(".html") }.prefix(4), id: \.self) { p in Button(p) { c.navigateur.aller(p) }.buttonStyle(Second()) }
         }

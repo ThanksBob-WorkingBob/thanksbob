@@ -95,9 +95,9 @@ struct PanneauBas: View {
             }
             .padding(.horizontal, 10).frame(height: 42)
             Trait()
-            if let s = c.sessions.first(where: { $0.id == c.session }) { TerminalVue(session: s).id(s.id).padding(8).background(Teinte.nuit) } else { commandes }
+            if let s = c.sessions.first(where: { $0.id == c.session }) { TerminalVue(session: s).id(s.id).padding(8).background(Palette.nuit) } else { commandes }
         }
-        .background(Teinte.nuit)
+        .background(Palette.nuit)
         .onAppear { if c.sessions.isEmpty, c.commandes.isEmpty { c.terminal() } }
     }
 
@@ -105,17 +105,17 @@ struct PanneauBas: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
-                    if c.commandes.isEmpty { Text(L("Les commandes lancées dans ce projet s’affichent ici.")).foregroundStyle(Teinte.doux) }
+                    if c.commandes.isEmpty { Text(L("Les commandes lancées dans ce projet s’affichent ici.")).foregroundStyle(Palette.doux) }
                     ForEach(c.commandes) { k in
                         VStack(alignment: .leading, spacing: 4) {
-                            HStack { Text("❯ " + k.ligne).bold(); if k.deBob { Text(L("demandé par Bob")).foregroundStyle(Teinte.doux) } }
+                            HStack { Text("❯ " + k.ligne).bold(); if k.deBob { Text(L("demandé par Bob")).foregroundStyle(Palette.doux) } }
                             if !k.texte.isEmpty { Text(k.texte.trimmingCharacters(in: .newlines)).textSelection(.enabled) }
                             switch k.fin {
                             case nil: HStack { ProgressView().controlSize(.small); Button(L("Arrêter")) { Liaison.commune.dire(.arreter(k.n)) }.buttonStyle(Second()) }
-                            case 0: Text(L("Terminée")).foregroundStyle(Teinte.doux)
+                            case 0: Text(L("Terminée")).foregroundStyle(Palette.doux)
                             case let f?:
                                 HStack {
-                                    Text(L("Arrêtée avec une erreur (\(String(f)))")).foregroundStyle(Teinte.rouge)
+                                    Text(L("Arrêtée avec une erreur (\(String(f)))")).foregroundStyle(Palette.rouge)
                                     Button(L("Demander à Bob de corriger")) { c.envoyer(L("Cette commande échoue. Trouve pourquoi et corrige :") + "\n\n\(k.ligne)\n\n```\n\(k.texte.suffix(4000))\n```") }.buttonStyle(Second()).disabled(c.enCours != nil || c.projet == nil)
                                 }
                             }
@@ -127,7 +127,7 @@ struct PanneauBas: View {
             .defaultScrollAnchor(.bottom)
             Trait()
             HStack {
-                Text("❯").foregroundStyle(Teinte.accent)
+                Text("❯").foregroundStyle(Palette.accent)
                 TextField(L("Tapez une commande, puis Entrée"), text: $saisie).textFieldStyle(.plain).onSubmit {
                     let t = saisie; guard let p = c.projet, Machine.commandeSure(t) else { return }
                     saisie = ""; Task { _ = try? await c.lancer(t, dossier: p.chemin) }
