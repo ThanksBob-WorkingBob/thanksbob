@@ -1,7 +1,7 @@
 // Pages de réglages. Les choses propres à une personne sont gardées dans son profil (moi()), le reste dans S.
 import * as pro from './pro.js';
 import { PONT } from './dossier.js';
-import { APPLE, BUREAU, NATIF, SITE, SUPPORT, VERSION } from './config.js';
+import { APPLE, BUREAU, NATIF, SUPPORT, VERSION, VITRINE } from './config.js';
 import { L, LANGUE, LANGUES, REGION, changerLangue, enumerer } from './langue.js';
 import * as terminal from './terminal.js';
 import { bascule, fondu } from './bascule.js';
@@ -163,7 +163,7 @@ export function reglages(o) {
       return page(`<h1>${L`Mes infos`}</h1><label><b>${L`Prénom`}</b><input type="text" id="pname" data-n="${p.id}" value="${esc(p.n)}" maxlength="20"></label>${c ? `<h2>${L`Adresse mail`}</h2>${cpt.connecte() ? info(cpt.etatCompte()?.email || L`Compte Thanks Bob`, L`Connecté`) : ligne('compte', L`Se connecter`, L`Compte Thanks Bob`)}` : ''}`, btn('retourrg', L`Terminé`));
     },
     legal() {
-      return page(`<h1>${L`Informations légales`}</h1>${grp(lien(SITE + 'site/confidentialite.html', 'cadenas', L`Politique de confidentialité`))}<h2>${L`Les IA`}</h2><p>${L`Les IA proposées sont open source : chacune indique son éditeur et sa licence dans l’onglet IA.`}</p><h2>${L`Les marques`}</h2><p>${L`Les logos et les noms des IA et des applications appartiennent à leurs propriétaires.`}</p><h2>${L`Les polices`}</h2><p>${L`Polices Outfit et Atkinson Hyperlegible Next, sous licence libre OFL 1.1.`}</p>`);
+      return page(`<h1>${L`Informations légales`}</h1>${grp(lien(VITRINE + 'confidentialite.html', 'cadenas', L`Politique de confidentialité`))}<h2>${L`Les IA`}</h2><p>${L`Les IA proposées sont open source : chacune indique son éditeur et sa licence dans l’onglet IA.`}</p><h2>${L`Les marques`}</h2><p>${L`Les logos et les noms des IA et des applications appartiennent à leurs propriétaires.`}</p><h2>${L`Les polices`}</h2><p>${L`Polices Outfit et Atkinson Hyperlegible Next, sous licence libre OFL 1.1.`}</p>`);
     },
     widgets() {
       const w = o.widgets();
