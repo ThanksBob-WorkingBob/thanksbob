@@ -361,10 +361,12 @@ const consigne = c => {
     m.length ? 'À savoir sur la personne ou le projet, à utiliser seulement si c’est utile :\n' + m.map(x => '- ' + x.t).join('\n') : '',
   ].filter(Boolean).join('\n\n');
 };
-const ctx = x => mobile || x?.ctx && !(puce && S.gpu) ? 4096 : 8192;
+// Avec la formule intensive, un grand modèle lit et écrit quatre fois plus.
+const ample = x => x?.nuage && cpt.intensif();
+const ctx = x => ample(x) ? 32768 : mobile || x?.ctx && !(puce && S.gpu) ? 4096 : 8192;
 const couper = (t, n) => t.length > n ? t.slice(0, n) : t;
 const messages = (c, reserve = 0) => {
-  const s = consigne(c), max = c.a === 'code' ? Math.round(ctx(mod()) * .45) : 1024;
+  const s = consigne(c), max = c.a === 'code' ? Math.round(ctx(mod()) * .45) : ample(mod()) ? 4096 : 1024;
   let place = Math.round((ctx(mod()) - max - 150) * 2.7) - s.length - reserve, h = [], l = c.ms.slice(0, -1);
   if (c.a === 'code') {
     const d = l.at(-1), v = c.vs?.[c.vc];
@@ -517,7 +519,7 @@ const post = (t, extra) => {
   sansCx = sansWeb = false; appli = null;
   const g = { me: 1, t: t.trim() || (p.parle ? 'Résumez cet enregistrement.' : 'Expliquez-moi ce document.') };
   if (w) g.w = w;
-  if (p) { g.f = p.nom; if (p.texte) g.d = p.texte.slice(0, 24000); if (p.image) { g.im = 'i' + S.nid++; images.set(g.im, { blob: p.image, url: URL.createObjectURL(p.image) }); } if (p.texte?.length > (ctx(mod()) - 1300) * 2.5) toast('Le document est long : seul le début sera lu.'); }
+  if (p) { g.f = p.nom; if (p.texte) g.d = p.texte.slice(0, ample(mod()) ? 60000 : 24000); if (p.image) { g.im = 'i' + S.nid++; images.set(g.im, { blob: p.image, url: URL.createObjectURL(p.image) }); } if (p.texte?.length > (ctx(mod()) - 1300) * 2.5) toast('Le document est long : seul le début sera lu.'); }
   brouillon = ''; piece = null;
   if (!c.ms.length) c.t = g.t.slice(0, 70);
   const r = S.memOn && /^\s*(?:retiens|retenez|souviens-toi|souvenez-vous|n[’']oublie(?:z)? pas)(?:\s+bien)?\s+(?:que\s+|qu[’'])?(.{3,90}?)[.!]?\s*$/i.exec(g.t);
@@ -619,9 +621,9 @@ const X = {
     if (!e) return X.offre();
     draw(1);
     const j = e.fin && new Date(e.fin).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
-    dlg(`<h1 id="dt">Mon abonnement</h1><p>${esc(e.email)}</p>${e.actif ? `<div class="jauge" role="img" aria-label="${e.part} % utilisés"><i style="width:${e.part}%"></i></div><p>${e.part} % utilisés ce mois-ci. ${e.arret ? 'S’arrête' : 'Se renouvelle'} le ${j}.</p>${btn('payer:gerer', 'Gérer ou arrêter')}` : btn(e.abonne ? 'payer:gerer' : 'payer:abonner', e.abonne ? 'Régler mon paiement' : 'S’abonner')}${btn('sortir', 'Se déconnecter', 'alt')}${btn('effcompte', 'Supprimer mon compte', 'alt')}${fermerBtn('Fermer')}`);
+    dlg(`<h1 id="dt">Mon abonnement</h1><p>${esc(e.email)}</p>${e.actif ? `<div class="jauge" role="img" aria-label="${e.part} % utilisés"><i style="width:${e.part}%"></i></div><p>${e.part} % utilisés ce mois-ci. ${e.arret ? 'S’arrête' : 'Se renouvelle'} le ${j}.</p>${btn('payer:gerer', 'Gérer, changer ou arrêter')}` : e.abonne ? btn('payer:gerer', 'Régler mon paiement') : btn('payer:simple', `Simple, ${cpt.PRIX} par mois`) + btn('payer:intensif', `Intensif, ${cpt.PRIX_INTENSIF} par mois`, 'alt')}${btn('sortir', 'Se déconnecter', 'alt')}${btn('effcompte', 'Supprimer mon compte', 'alt')}${fermerBtn('Fermer')}`);
   },
-  offre() { ensuite = 'abo'; if (cpt.connecte() && cpt.etatCompte()) return X.abo(); dlg(`<h1 id="dt">Grands modèles</h1><p>${cpt.PRIX} par mois, sans engagement. Vos messages sont traités par ${esc(cpt.hebergeurs() || 'Thanks Bob')} et ne sont gardés nulle part.</p><p>Les IA installées restent gratuites.</p>${btn('compte', 'Continuer')}${fermerBtn()}`); },
+  offre() { ensuite = 'abo'; if (cpt.connecte() && cpt.etatCompte()) return X.abo(); dlg(`<h1 id="dt">Grands modèles</h1><p>${cpt.PRIX} par mois pour s’en servir tous les jours, ou ${cpt.PRIX_INTENSIF} avec des IA plus fortes. Sans engagement.</p><p>Vos messages sont traités par ${esc(cpt.hebergeurs() || 'Thanks Bob')} et ne sont gardés nulle part.</p><p>Les IA installées restent gratuites.</p>${btn('compte', 'Continuer')}${fermerBtn()}`); },
   cnxmode() { cn = { nv: cn.nv ? '' : '1', m: $('#cm').value.trim(), e: '', code: false }; draw(); },
   cnxretour() { cn = { ...cn, e: '', code: false }; draw(); }, cnxtard() { me().sans = 1; draw(); },
   async cnxmail() {
@@ -658,7 +660,7 @@ const X = {
     $('#dlg .btn').textContent = 'Connexion…';
     try { await cpt.verifier(m, c); connecteOk(nv); } catch (e) { console.error(e); X.codeform(m, /user_banned/.test(e.message) ? 'Ce compte est bloqué.' : 'Ce code n’est pas bon ou a expiré.', nv); }
   },
-  async payer(a) { $('#dlg .btn').textContent = 'Ouverture…'; try { await cpt[a === 'gerer' ? 'gerer' : 'abonner'](); } catch (e) { console.error(e); shut(); toast(erreur(e)); } },
+  async payer(a) { $('#dlg .btn').textContent = 'Ouverture…'; try { await (a === 'gerer' ? cpt.gerer() : cpt.abonner(a)); } catch (e) { console.error(e); shut(); toast(erreur(e)); } },
   // Synchronisation
   async sync() {
     const e = synchro.active();
