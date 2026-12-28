@@ -23,7 +23,7 @@ struct Navigation: View {
             Tab("Découvrir", systemImage: "square.grid.2x2", value: Ecran.decouvrir) {
                 NavigationStack { Decouvrir() }
             }
-            Tab("Réglages", systemImage: "slider.horizontal.3", value: Ecran.reglages) {
+            Tab("Réglages", image: "Ecrou", value: Ecran.reglages) {
                 NavigationStack { Reglages() }
             }
         }
@@ -46,7 +46,7 @@ struct Navigation: View {
                 Label("Découvrir", systemImage: "square.grid.2x2").tag(Ecran.decouvrir)
                 Label("Comparer", systemImage: "arrow.left.arrow.right").tag(Ecran.comparer)
                 Label("Mémoire", systemImage: "bookmark").tag(Ecran.memoire)
-                Label("Réglages", systemImage: "slider.horizontal.3").tag(Ecran.reglages)
+                Label("Réglages", image: "Ecrou").tag(Ecran.reglages)
                 if !trouvees.isEmpty {
                     Section("Discussions") {
                         ForEach(trouvees) { d in

@@ -85,7 +85,7 @@ struct Composeur: View {
                     .padding(.vertical, 14)
                     .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 26))
                     .onSubmit(valider)
-                Button(peutArreter ? "Arrêter" : "Envoyer", systemImage: peutArreter ? "stop.fill" : "arrow.up") { if peutArreter { arreter?() } else { valider() } }
+                Button(peutArreter ? String(localized: "Arrêter") : String(localized: "Envoyer"), systemImage: peutArreter ? "stop.fill" : "arrow.up") { if peutArreter { arreter?() } else { valider() } }
                     .labelStyle(.iconOnly)
                     .font(.title3.bold())
                     .buttonStyle(.glassProminent)

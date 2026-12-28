@@ -1,4 +1,5 @@
 // Lecture des documents, entièrement sur l'appareil.
+import { L, REGION } from './langue.js';
 
 /** Réduit une image pour que l'IA la lise plus vite. */
 export async function reduire(source, cote) {
@@ -49,12 +50,12 @@ function tableur(z, lireF) {
   for (const f of noms(cl, 'sheet')) {
     const c = liens[f.getAttribute('r:id')];
     if (!z[c]) continue;
-    t += `Feuille « ${f.getAttribute('name')} »\n`;
+    t += L`Feuille « ${f.getAttribute('name')} »\n`;
     for (const l of noms(xml(lireF(c)), 'row')) {
       const r = [];
       for (const x of noms(l, 'c')) {
         const col = [...(x.getAttribute('r') || '').replace(/\d/g, '')].reduce((n, k) => n * 26 + k.charCodeAt(0) - 64, 0) - 1, v = noms(x, 'v')[0]?.textContent, ty = (x.getAttribute('t') || '').replace(/^n$/, '');
-        r[col < 0 ? r.length : col] = ty === 's' ? mots[v] : ty === 'inlineStr' ? noms(x, 't').map(y => y.textContent).join('') : ty === 'b' ? v === '1' ? 'vrai' : 'faux' : v && !ty && formats[x.getAttribute('s')] ? new Date(Math.round((+v + base1904 - 25569) * 864e5)).toLocaleDateString('fr-FR', { timeZone: 'UTC' }) : v && !ty ? String(+(+v).toPrecision(12)).replace('.', ',') : v || '';
+        r[col < 0 ? r.length : col] = ty === 's' ? mots[v] : ty === 'inlineStr' ? noms(x, 't').map(y => y.textContent).join('') : ty === 'b' ? v === '1' ? 'vrai' : 'faux' : v && !ty && formats[x.getAttribute('s')] ? new Date(Math.round((+v + base1904 - 25569) * 864e5)).toLocaleDateString(REGION, { timeZone: 'UTC' }) : v && !ty ? String(+(+v).toPrecision(12)).replace('.', ',') : v || '';
       }
       if (r.some(Boolean)) t += Array.from(r, y => y ?? '').join(' | ') + '\n';
       if (t.length > MAX) return t;
@@ -71,13 +72,13 @@ async function archive(octets, cote, transcrire) {
   const tri = re => l.filter(n => re.test(n)).sort((a, b) => rang(a) - rang(b));
   if (z['word/document.xml']) return { texte: tri(/^word\/(document|footnotes|header\d+|footer\d+)\.xml$/).sort((a, b) => b.includes('document') - a.includes('document')).map(n => paragraphes(xml(lireF(n)), 'p', { tab: '\t', br: '\n' })).join('\n') };
   if (z['xl/workbook.xml']) return { texte: tableur(z, lireF) };
-  if (z['ppt/presentation.xml']) return { texte: tri(/^ppt\/slides\/slide\d+\.xml$/).map((n, i) => `Diapositive ${i + 1}\n${paragraphes(xml(lireF(n)), 'p')}`).join('\n\n') };
+  if (z['ppt/presentation.xml']) return { texte: tri(/^ppt\/slides\/slide\d+\.xml$/).map((n, i) => `${L`Diapositive ${i + 1}\n`}${paragraphes(xml(lireF(n)), 'p')}`).join('\n\n') };
   if (z['content.xml']) return { texte: noms(xml(lireF('content.xml')), 'p', 'h').map(e => e.textContent).join('\n') };
   const livre = tri(/\.x?html?$/i);
   if (z['META-INF/container.xml'] && livre.length) return { texte: livre.map(n => pageHtml(lireF(n))).join('\n\n') };
   let texte = '';
   for (const n of l.filter(n => !/\/$|^__MACOSX|(^|\/)\./.test(n)).slice(0, 10)) {
-    try { const r = await lire(new File([z[n]], n), cote, transcrire); if (r.texte) texte += `Fichier « ${n} »\n${r.texte}\n\n`; else texte += `Fichier « ${n} » : image\n`; } catch { texte += `Fichier « ${n} » : illisible\n`; }
+    try { const r = await lire(new File([z[n]], n), cote, transcrire); if (r.texte) texte += L`Fichier « ${n} »\n${r.texte}\n\n`; else texte += L`Fichier « ${n} » : image\n`; } catch { texte += L`Fichier « ${n} » : illisible\n`; }
     if (texte.length > MAX) break;
   }
   return { texte };
@@ -88,10 +89,10 @@ const agenda = t => {
     const v = k => new RegExp('^' + k + '[^:\\n]*:(.*)$', 'm').exec(e)?.[1].trim().replace(/\\n/gi, ' ').replace(/\\(.)/g, '$1') || '', d = v('DTSTART'), m = /^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)\d\d(Z)?)?/.exec(d);
     if (!m) return null;
     const q = m[6] ? new Date(Date.UTC(m[1], m[2] - 1, m[3], m[4], m[5])) : new Date(m[1], m[2] - 1, m[3], m[4] || 0, m[5] || 0);
-    return { q, r: v('RRULE'), x: `${q.toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', ...m[4] ? { hour: '2-digit', minute: '2-digit' } : {} })} : ${v('SUMMARY') || 'Sans titre'}${v('LOCATION') ? ', ' + v('LOCATION') : ''}${v('RRULE') ? ' (se répète)' : ''}` };
+    return { q, r: v('RRULE'), x: `${q.toLocaleString(REGION, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', ...m[4] ? { hour: '2-digit', minute: '2-digit' } : {} })} : ${v('SUMMARY') || L`Sans titre`}${v('LOCATION') ? ', ' + v('LOCATION') : ''}${v('RRULE') ? ` ${L`(se répète)`}` : ''}` };
   }).filter(Boolean).sort((a, b) => a.q - b.q);
   const hier = Date.now() - 864e5, aVenir = l.filter(e => e.r || e.q > hier);
-  return 'Rendez-vous du calendrier\n' + (aVenir.length ? aVenir : l).map(e => e.x).join('\n');
+  return `${L`Rendez-vous du calendrier`}\n` + (aVenir.length ? aVenir : l).map(e => e.x).join('\n');
 };
 
 // Mail enregistré (.eml)
@@ -103,7 +104,7 @@ const mail = t => {
   let corps = '';
   if (b) { const p = c.split('--' + b).slice(1, -1).map(x => mail(x.replace(/^\r?\n/, ''))); corps = (p.find(x => x.ty.startsWith('text/plain') && x.corps) || p.find(x => x.corps))?.corps || ''; }
   else if (!ty || /^text\//i.test(ty)) { corps = brut(c, v('Content-Transfer-Encoding'), /charset="?([^";\s]+)/i.exec(ty)?.[1]); if (/html/i.test(ty)) corps = pageHtml(corps); }
-  return { ty: ty.toLowerCase() || 'text/plain', corps, tete: ['From', 'To', 'Date', 'Subject'].map(k => `${{ From: 'De', To: 'À', Date: 'Date', Subject: 'Objet' }[k]} : ${entete(v(k))}`).join('\n') };
+  return { ty: ty.toLowerCase() || 'text/plain', corps, tete: ['From', 'To', 'Date', 'Subject'].map(k => `${{ From: L`De`, To: L`À`, Date: 'Date', Subject: L`Objet` }[k]} : ${entete(v(k))}`).join('\n') };
 };
 
 async function photo(source, cote) {

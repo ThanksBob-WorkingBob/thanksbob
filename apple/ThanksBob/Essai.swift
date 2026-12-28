@@ -5,11 +5,13 @@ import Foundation
 @MainActor
 enum Essai {
     static func lancer(_ etat: Etat) async -> Bool {
-        guard ProcessInfo.processInfo.environment["THANKSBOB_ESSAI"] != nil else { return false }
+        guard let sorte = ProcessInfo.processInfo.environment["THANKSBOB_ESSAI"] else { return false }
         func dire(_ t: String) { print("ESSAI " + t); fflush(stdout) }
         func attendre(_ s: Int, _ fini: () -> Bool) async { for _ in 0..<(s * 5) where !fini() { try? await Task.sleep(for: .milliseconds(200)) } }
         etat.donnees.bienvenueVue = true
         etat.donnees.discussions = []
+        dire("langue \(Langue.ici) : \(String(localized: "Que voulez-vous faire ?"))")
+        if sorte == "accueil" { return true }
         dire("version \(Version.ici), mémoire \(Modele.memoireAppareil) Go, IA conseillée \(Modele.conseille.nom)")
         let m = Modele.trouver("q08")!
         if !etat.installe(m) {

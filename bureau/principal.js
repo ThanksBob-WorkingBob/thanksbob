@@ -3,6 +3,7 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, session, shel
 import { createReadStream, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join, normalize, sep } from 'node:path';
 import { Readable } from 'node:stream';
+import { runInNewContext } from 'node:vm';
 
 const DOCS = app.isPackaged ? join(process.resourcesPath, 'docs') : join(import.meta.dirname, '..', 'docs');
 // Ne jamais changer cette adresse : les IA installées et les discussions y sont rattachées.
@@ -81,6 +82,16 @@ function ouvrir() {
   fenetre.loadURL(enAttente || ACCUEIL); enAttente = '';
 }
 
+/** Langue des menus : celle que la page annonce, sinon celle de l'ordinateur. Les textes sont dans docs/js/langues/. */
+const LANGUES = ['fr', 'en', 'es', 'de', 'ja', 'ko'];
+let dico = {};
+function parler(l) {
+  l = LANGUES.includes(l) ? l : 'en'; dico = {};
+  if (l !== 'fr') try { const x = {}; runInNewContext(readFileSync(join(DOCS, 'js', 'langues', l + '.js'), 'utf8'), x); dico = x.DICO; } catch (e) { console.error(e); }
+  menu();
+}
+const L = (t, ...v) => { const k = t.reduce((a, x, i) => a + '{' + (i - 1) + '}' + x); return (dico[k] || k).replace(/\{(\d)\}/g, (m, i) => v[i]); };
+
 /** Une nouvelle version est annoncée, jamais installée sans la personne. */
 async function chercherMaj(dire) {
   try {
@@ -88,21 +99,21 @@ async function chercherMaj(dire) {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const v = /^v(\d+)\.(\d+)/.exec((await r.json()).tag_name), ici = app.getVersion().split('.');
     if (v && (+v[1] > +ici[0] || +v[1] === +ici[0] && +v[2] > +ici[1])) {
-      const { response } = await dialog.showMessageBox(fenetre, { type: 'info', message: `La version ${v[1]}.${v[2]} est disponible.`, detail: 'Vos discussions et vos IA installées sont gardées.', buttons: ['Télécharger', 'Plus tard'], defaultId: 0, cancelId: 1 });
+      const { response } = await dialog.showMessageBox(fenetre, { type: 'info', message: L`La version ${v[1] + '.' + v[2]} est disponible.`, detail: L`Vos discussions et vos IA installées sont gardées.`, buttons: [L`Télécharger`, L`Plus tard`], defaultId: 0, cancelId: 1 });
       if (response === 0) dehors(SITE + '/thanksbob/site/#bureau');
-    } else if (dire) dialog.showMessageBox(fenetre, { type: 'info', message: 'Thanks Bob est à jour.', buttons: ['Fermer'] });
-  } catch (e) { console.error(e); if (dire) dialog.showMessageBox(fenetre, { type: 'info', message: 'La recherche de mise à jour ne répond pas.', detail: 'Vérifiez votre connexion et réessayez.', buttons: ['Fermer'] }); }
+    } else if (dire) dialog.showMessageBox(fenetre, { type: 'info', message: L`Thanks Bob est à jour.`, buttons: [L`Fermer`] });
+  } catch (e) { console.error(e); if (dire) dialog.showMessageBox(fenetre, { type: 'info', message: L`La recherche de mise à jour ne répond pas.`, detail: L`Vérifiez votre connexion et réessayez.`, buttons: [L`Fermer`] }); }
 }
 
 function menu() {
   const mac = process.platform === 'darwin', r = (role, label) => ({ role, label }), t = { type: 'separator' };
-  const maj = { label: 'Chercher une mise à jour…', click: () => { montrer(); chercherMaj(true); } };
+  const maj = { label: L`Chercher une mise à jour…`, click: () => { montrer(); chercherMaj(true); } };
   Menu.setApplicationMenu(Menu.buildFromTemplate([
-    ...mac ? [{ label: 'Thanks Bob', submenu: [r('about', 'À propos de Thanks Bob'), maj, t, r('hide', 'Masquer Thanks Bob'), r('hideOthers', 'Masquer les autres'), r('unhide', 'Tout afficher'), t, r('quit', 'Quitter Thanks Bob')] }] : [],
-    { label: 'Fichier', submenu: [mac ? r('close', 'Fermer la fenêtre') : r('quit', 'Quitter')] },
-    { label: 'Édition', submenu: [r('undo', 'Annuler'), r('redo', 'Rétablir'), t, r('cut', 'Couper'), r('copy', 'Copier'), r('paste', 'Coller'), r('selectAll', 'Tout sélectionner')] },
-    { label: 'Présentation', submenu: [r('zoomIn', 'Agrandir'), r('zoomOut', 'Réduire'), r('resetZoom', 'Taille normale'), t, r('togglefullscreen', 'Plein écran')] },
-    { label: 'Aide', submenu: [...mac ? [] : [maj], { label: 'Site de Thanks Bob', click: () => dehors(SITE + '/thanksbob/site/') }] },
+    ...mac ? [{ label: 'Thanks Bob', submenu: [r('about', L`À propos de Thanks Bob`), maj, t, r('hide', L`Masquer Thanks Bob`), r('hideOthers', L`Masquer les autres`), r('unhide', L`Tout afficher`), t, r('quit', L`Quitter Thanks Bob`)] }] : [],
+    { label: L`Fichier`, submenu: [mac ? r('close', L`Fermer la fenêtre`) : r('quit', L`Quitter`)] },
+    { label: L`Édition`, submenu: [r('undo', L`Annuler l’action`), r('redo', L`Rétablir`), t, r('cut', L`Couper`), r('copy', L`Copier`), r('paste', L`Coller`), r('selectAll', L`Tout sélectionner`)] },
+    { label: L`Présentation`, submenu: [r('zoomIn', L`Agrandir`), r('zoomOut', L`Réduire`), r('resetZoom', L`Taille normale`), t, r('togglefullscreen', L`Plein écran`)] },
+    { label: L`Aide`, submenu: [...mac ? [] : [maj], { label: L`Site de Thanks Bob`, click: () => dehors(SITE + '/thanksbob/site/') }] },
   ]));
 }
 
@@ -128,7 +139,8 @@ else {
       ok(true);
     });
     ipcMain.on('maj', e => { if (nous(e.senderFrame?.url)) chercherMaj(true); });
-    menu();
+    ipcMain.on('langue', (e, l) => { if (nous(e.senderFrame?.url)) parler(String(l)); });
+    parler(app.getLocale().slice(0, 2));
     const l = lien(process.argv); if (l) retour(l);
     if (!fenetre) ouvrir();
     if (app.isPackaged && !process.env.THANKSBOB_DONNEES) setTimeout(() => chercherMaj(false), 5000);

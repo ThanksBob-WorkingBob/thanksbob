@@ -3,7 +3,10 @@ const nav = navigator.userAgent, os = /Android|iPhone|iPad/.test(nav) ? '' : /Wi
 const li = os && document.querySelector(`[data-os=${os}]`);
 if (li) { li.parentNode.prepend(li); li.firstElementChild.className = 'btn'; }
 
-// Menu du téléphone : il se referme quand on choisit une page, qu'on touche à côté ou avec Échap.
-const menu = document.querySelector('.menu');
-document.addEventListener('click', e => { if (menu.open && (e.target.closest('.menu a') || !menu.contains(e.target))) menu.open = false; });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && menu.open) { menu.open = false; menu.firstElementChild.focus(); } });
+// Menus : ils se referment quand on choisit une page, qu'on touche à côté ou avec Échap.
+const menus = [...document.querySelectorAll('.menu')];
+document.addEventListener('click', e => {
+  const l = e.target.closest('.langues a'); if (l) try { localStorage.setItem('thanksbob-langue', l.lang); } catch {} // l'application s'ouvrira dans cette langue
+  for (const m of menus) if (m.open && (e.target.closest('.menu a') || !m.contains(e.target))) m.open = false;
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') for (const m of menus) if (m.open) { m.open = false; m.firstElementChild.focus(); } });
