@@ -13,6 +13,7 @@ struct ThanksBobApp: App {
                 .environment(etat)
                 .preferredColorScheme(etat.donnees.theme.apparence)
                 .tint(.accentColor)
+                .scrollIndicators(.hidden)
         }
         #if os(macOS)
         .defaultSize(width: 1180, height: 780)
@@ -62,6 +63,7 @@ struct Racine: View {
     var body: some View {
         @Bindable var etat = etat
         Group { if etat.donnees.bienvenueVue { Navigation() } else { Bienvenue() } }
+            .overlay { NumeroVersion() }
             .sheet(isPresented: $etat.besoinIA) { PremiereIA() }
             #if os(macOS)
             .task { if await !Essai.lancer(etat) { nouvelle = await Version.nouvelle() } }
@@ -73,6 +75,23 @@ struct Racine: View {
     }
 }
 
+/// Le numéro de version, en tout petit dans le coin en bas à droite.
+struct NumeroVersion: View {
+    var body: some View {
+        Color.clear
+            .overlay(alignment: .bottomTrailing) { Text(Version.ici).font(.system(size: 9)).foregroundStyle(.secondary).padding(.trailing, Self.marge).padding(.bottom, 6) }
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+
+    #if os(iOS)
+    private static let marge: CGFloat = 26 // à l'écart de l'arrondi de l'écran
+    #else
+    private static let marge: CGFloat = 8
+    #endif
+}
+
 /// Première installation : une IA conseillée pour cet appareil, un seul bouton.
 struct PremiereIA: View {
     @Environment(Etat.self) private var etat
@@ -81,7 +100,8 @@ struct PremiereIA: View {
 
     var body: some View {
         VStack(spacing: 18) {
-            Image(.bob).resizable().scaledToFit().frame(height: 130).accessibilityHidden(true)
+            // Bob montre du bras le bouton en dessous.
+            Mascotte(geste: etat.installation == nil ? .invite : .pense, cote: 148, chatouilles: false)
             Text("Installez votre IA").font(.title.bold())
             Text("\(modele.nom), de \(modele.editeur), est conseillée pour cet appareil. Elle prend \(modele.taille) et marche ensuite sans Internet.")
                 .multilineTextAlignment(.center)
@@ -111,7 +131,7 @@ struct Bienvenue: View {
     var body: some View {
         VStack(spacing: 24) {
             Spacer()
-            Image(.bob).resizable().scaledToFit().frame(maxWidth: 260, maxHeight: 260).accessibilityHidden(true)
+            Mascotte(geste: .salut, cote: 260, chatouilles: false)
             Image(.logo).resizable().scaledToFit().frame(maxWidth: 280).accessibilityLabel("Thanks Bob")
             Text("L’IA open source, pour tous").font(.title2.bold()).foregroundStyle(.white).multilineTextAlignment(.center)
             Spacer()

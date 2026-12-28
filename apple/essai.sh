@@ -6,6 +6,7 @@ passe() { # nom, variables, langue
   env THANKSBOB_ESSAI=1 $2 "$APP" -AppleLanguages "($3)" > sortie/$1.log 2>&1 & P=$!
   for _ in $(seq 200); do sleep 2; grep -q "ESSAI FIN" sortie/$1.log && break; kill -0 $P 2>/dev/null || break; done
   screencapture -x sortie/photos/$1.png; kill $P 2>/dev/null; wait $P 2>/dev/null
+  B=$(sed -n 's/^ESSAI photo de Bob : //p' sortie/$1.log | head -1); [ -f "$B" ] && cp "$B" sortie/photos/bob-$1.png
   grep "ESSAI" sortie/$1.log | sed "s/^ESSAI /::notice::Mac, $1 : /"
   grep -q "ESSAI FIN" sortie/$1.log && ! grep -q "RATÉ" sortie/$1.log
 }
