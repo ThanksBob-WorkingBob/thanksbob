@@ -7,8 +7,8 @@ const FS = `precision highp float;varying vec2 p;uniform sampler2D s,n,Q;uniform
 mat2 r(float x){float c=cos(x),d=sin(x);return mat2(c,-d,d,c);}
 vec2 plier(vec2 u,vec2 c,float x,float w){return mix(u,c+r(x)*(u-c),w);}
 vec2 oeil(vec2 u,vec2 c,float f){vec2 d=(u-c)/vec2(.042,.047);float w=1.-smoothstep(.75,1.35,length(d));u.y=mix(u.y,c.y+(u.y-c.y)/max(f,.09),w);return u;}
-// Pièces détachées (img/bob-pieces.webp), deux carrés de 0,32 : 0 le bras droit, 1 le visage qui rit. o : coin du carré.
-vec4 piece(vec2 u,vec2 o,float i){vec2 d=(u-o)/.32;vec2 b=step(vec2(.004),d)*step(d,vec2(.996));return texture2D(n,vec2((clamp(d.x,.004,.996)+i)/2.,d.y))*b.x*b.y;}
+// Pièces détachées (img/bob-pieces.webp), deux carrés de 0,32 : 0 le bras droit, 1 le visage qui rit. o : coin du carré. g : marge vide du bras, coupée pour que le visage voisin ne déborde pas.
+vec4 piece(vec2 u,vec2 o,float i){vec2 d=(u-o)/.32;float g=mix(.06,.004,i);vec2 b=step(vec2(g),d)*step(d,vec2(1.-g));return texture2D(n,vec2((clamp(d.x,.004,.996)+i)/2.,d.y))*b.x*b.y;}
 vec4 bras(vec2 u,float x){vec2 v=vec2(.7318,.5573);return piece(v+r(x)*(u-v)/(1.+.12*i),vec2(.60,.37),0.);}
 // Visages (img/bob-visages.webp) : 0 endormi, 1 surpris, 2 clin d'œil, 3 pensif. V dit combien de chacun, J la joie, H la hauteur du saut.
 vec4 mine(vec2 u,vec2 q){vec2 d=clamp((u-vec2(.335,.30))/.32,.004,.996);return texture2D(Q,(d+q)/2.);}

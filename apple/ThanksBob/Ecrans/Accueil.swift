@@ -25,7 +25,7 @@ struct Accueil: View {
         .fondApp()
         .navigationTitle("Que voulez-vous faire ?")
         .safeAreaBar(edge: .bottom) {
-            Composeur(invite: "Message") { etat.commencer(.question, demande: $0) }
+            Composeur(invite: String(localized: "Message")) { etat.commencer(.question, demande: $0) }
         }
     }
 }

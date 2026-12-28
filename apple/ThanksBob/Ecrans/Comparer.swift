@@ -41,7 +41,7 @@ struct Comparer: View {
         .navigationTitle("Comparer")
         .safeAreaBar(edge: .bottom) {
             if installees.count >= 2 {
-                Composeur(invite: "Une question pour les deux", occupe: tache != nil || etat.enCours != nil, arreter: tache == nil ? nil : { tache?.cancel() }) { comparer($0) }
+                Composeur(invite: String(localized: "Une question pour les deux"), occupe: tache != nil || etat.enCours != nil, arreter: tache == nil ? nil : { tache?.cancel() }) { comparer($0) }
             }
         }
         .sheet(item: $change) { c in ChoixModele { choisies[c.id] = $0.id } }

@@ -57,7 +57,7 @@ export const fusionReglages = (base, ici, la) => { const r = {}; for (const k of
 const REGLAGES = ['n', 'lg', 'ton', 'tu', 'note', 'ncode', 'garde', 'wid'];
 
 // ---------- Entre l'application et ce qui voyage ----------
-const defaut = p => p.n === 'Moi' ? undefined : p.n;
+const defaut = p => ['Moi', 'Me', 'Yo', 'Ich', '自分', '나'].includes(p.n) ? undefined : p.n;
 /** Extrait les données d'une personne. Donne au passage un identifiant durable à ce qui n'en a pas. */
 export function extraire(S, p) {
   const chats = S.chats.filter(c => c.who === p.id && c.ms.length), mem = S.mem.filter(m => m.who === p.id);

@@ -2,13 +2,17 @@ import SwiftUI
 
 struct Reglages: View {
     @Environment(Etat.self) private var etat
+    @State private var langue = Langue.ici
 
     var body: some View {
         @Bindable var etat = etat
         Form {
             CompteurEau(litres: etat.donnees.eau ?? 0)
             Picker("Thème", selection: $etat.donnees.theme) { ForEach(Theme.allCases) { Text($0.nom).tag($0) } }
-            LabeledContent("Vos discussions", value: "Restent sur cet appareil")
+            Picker("Langue", selection: $langue) { ForEach(Langue.toutes, id: \.self) { Text(verbatim: Langue.nom($0)).tag($0) } }
+                .onChange(of: langue) { Langue.choisir(langue) }
+            if langue != Langue.ici { Text("Fermez Thanks Bob, puis rouvrez-le pour changer de langue.").foregroundStyle(.secondary) }
+            LabeledContent("Vos discussions", value: String(localized: "Restent sur cet appareil"))
             LabeledContent("Version", value: Version.ici)
             #if os(iOS)
             NavigationLink("Mémoire") { MemoireVue() }
@@ -29,7 +33,7 @@ struct CompteurEau: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(Eau.dire(litres)).font(.largeTitle.bold())
                 Text("d’eau économisés, environ")
-                ProgressView(value: b.part).tint(.blue).accessibilityLabel("Avancement vers \(b.suite?.un ?? "la dernière étape")")
+                ProgressView(value: b.part).tint(.blue).accessibilityLabel("Avancement vers \(b.suite?.un ?? String(localized: "la dernière étape"))")
                 Text(b.texte).font(.headline)
                 if let s = b.suite { Text("Prochaine étape : \(s.un), \(Eau.dire(s.litres))").font(.subheadline).foregroundStyle(.secondary) }
             }
