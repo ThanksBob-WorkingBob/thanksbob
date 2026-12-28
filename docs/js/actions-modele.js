@@ -68,7 +68,7 @@ export const actionsModele = (o, E) => {
     ciok(id) { if (id === 'auto' ? choisissables().length < 2 : !mod_(id)) return; me().model = id; draw(1); shut(); },
     cinv(k) { const x = mod(); (me().eff ||= {})[x.api] = k; draw(1); montre(); },
     cifav(id) { const f = me().fav ||= []; me().fav = f.includes(id) ? f.filter(x => x !== id) : [...f, id]; draw(1); montre(); },
-    ciplus() { dlg(`<h1 id="dt">${L`Ajouter une IA`}</h1><div class="marques3">${Object.entries(pro.PRO).map(([k, p]) => `<button data-a="pro:${k}">${pic({ n: p.f, e: p.n })}<span><b>${p.f}</b><small>${L`Avec votre compte ${p.n}`}</small></span></button>`).join('')}<button data-a="citout"><i class="pic" aria-hidden="true">${ic('cube')}</i><span><b>${L`Toutes les IA`}</b><small>${L`${CATALOGUE.length} IA gratuites, sur cet appareil`}</small></span></button></div>${o.fermerBtn()}`); },
+    ciplus(e = '') { dlg(`<h1 id="dt">${L`Ajouter une IA`}</h1>${o.champCle('', e)}<div class="marques3">${Object.entries(pro.PRO).sort(([a], [b]) => (b === 'openrouter') - (a === 'openrouter')).map(([k, p]) => `<button data-a="pro:${k}">${pic({ n: p.f, e: p.n })}<span><b>${p.f}</b><small>${k === 'openrouter' ? L`Sans clé : toutes les grandes IA, en une connexion` : L`Avec votre compte ${p.n}`}</small></span></button>`).join('')}<button data-a="citout"><i class="pic" aria-hidden="true">${ic('cube')}</i><span><b>${L`Toutes les IA`}</b><small>${L`${CATALOGUE.length} IA gratuites, sur cet appareil`}</small></span></button></div>${o.fermerBtn()}`); },
     autodit(i) {
       const g = conv()?.ms[i], a = g?.au; if (!a) return;
       const r = (t, v) => `<p><b>${t}</b><span>${v}</span></p>`, fort = i == conv().ms.length - 1 && a.n < 2 && !E.busy;

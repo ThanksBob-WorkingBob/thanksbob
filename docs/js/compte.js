@@ -115,8 +115,8 @@ export async function revenir() {
   try { range(await auth('token?grant_type=pkce', { auth_code: o('code'), code_verifier: g.verif }), g.p); return { ok: 1, p: g.p }; }
   catch (e) { console.error(e); return { erreur: 1 }; }
 }
-/** Envoie un code par mail. */
-export function demander(email, creer) {
+/** Envoie un code par mail. À une adresse nouvelle, il crée aussi le compte. */
+export function demander(email, creer = true) {
   localStorage.setItem(DEMANDE, JSON.stringify({ email: email.trim().toLowerCase(), p: qui, le: Date.now() }));
   return auth('otp?redirect_to=' + encodeURIComponent(BUREAU ? SITE : location.origin + location.pathname), { email, create_user: !!creer });
 }

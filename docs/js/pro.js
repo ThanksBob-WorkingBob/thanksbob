@@ -43,6 +43,9 @@ const lireCles = () => { try { return JSON.parse(localStorage.getItem(COFFRE)) |
 export const acces = (qui, f) => lireCles()[qui]?.[f];
 export function poser(qui, f, v) { const t = lireCles(); t[qui] ||= {}; if (v) t[qui][f] = v; else delete t[qui][f]; localStorage.setItem(COFFRE, JSON.stringify(t)); }
 /** Les IA branchées par ce profil, prêtes à être choisies. */
+/** À qui est cette clé, d'après sa forme. Une clé n'est jamais essayée chez un autre fournisseur que le sien. */
+export const deviner = c => /^sk-ant-[\w-]{20,}$/.test(c) ? 'anthropic' : /^sk-or-[\w-]{20,}$/.test(c) ? 'openrouter' : /^gsk_\w{20,}$/.test(c) ? 'groq' : /^xai-[\w-]{20,}$/.test(c) ? 'xai' : /^(AIza|AQ\.)[\w.-]{30,}$/.test(c) ? 'google'
+  : /^sk-[0-9a-f]{32}$/.test(c) ? 'deepseek' : /^sk-[\w-]{20,}$/.test(c) ? 'openai' : /^(github_pat_|gh[a-z]_)\w{20,}$/.test(c) ? 'github' : /^[A-Za-z0-9]{32}$/.test(c) ? 'mistral' : '';
 export const modeles = qui => Object.keys(PRO).flatMap(f => { const a = acces(qui, f); return a ? a.l.map(m => (m.p && DITS.set(m.id, m.p), { id: 'p-' + encodeURIComponent(m.id), api: m.id, n: m.n, e: PRO[f].n, t: L`Avec votre clé`, vue: true, chez: PRO[f].n, pro: f, qui, fenetre: m.c, mien: 1, serveur: { url: '', cle: '' } })) : []; });
 
 let sdk = null;

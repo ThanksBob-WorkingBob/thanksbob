@@ -34,7 +34,7 @@ export const actionsApplications = (o, E) => { const { $, btn, chez, D, dlg, dra
     await sauver();
     try { await cx.relierCompte(t, encore); } catch (e) { console.error(e); shut(); toast(L`${cx.COMPTES[t].n} ne répond pas. Réessayez.`); }
   },
-  ident(t, e = '') { const g = cx.COMPTES[t].n; dlg(`${marque({ id: t })}<h1 id="dt">${L`Relier ${cx.COMPTES[t].d}`}</h1><p>${L`${g} demande d’enregistrer Thanks Bob une seule fois.`} <a href="https://github.com/mcofirty/thanksbob/blob/main/CONNEXIONS.md" target="_blank" rel="noopener">${L`Voir les étapes`}</a></p><label><b>${L`Identifiant client ${g}`}</b><input type="text" id="cid" autocomplete="off"></label>${e ? `<p class="err">${e}</p>` : ''}${btn('identok:' + t, L`Continuer`)}${fermerBtn()}`); },
+  ident(t, e = '') { const g = cx.COMPTES[t].n; dlg(`${marque({ id: t })}<h1 id="dt">${L`Relier ${cx.COMPTES[t].d}`}</h1><p>${L`${g} demande d’enregistrer Thanks Bob une seule fois.`}</p><label><b>${L`Identifiant client ${g}`}</b><input type="text" id="cid" autocomplete="off"></label>${e ? `<p class="err">${e}</p>` : ''}${btn('identok:' + t, L`Continuer`)}${fermerBtn()}`); },
   identok(t) { const v = $('#cid').value.trim(); if (!(t === 'google' ? /^[\w-]+\.apps\.googleusercontent\.com$/ : /^[0-9a-f-]{36}$/i).test(v)) return X.ident(t, L`Cet identifiant n’a pas la bonne forme.`); cx.donnerIdentifiant(t, v); X.fournok(t, ''); },
   async relier(id, sv = cx.service(id), cle) {
     if (E.busy || E.inst) { shut(); return toast(E.inst ? L`Attendez la fin de l’installation.` : L`Attendez la fin de la réponse.`); }

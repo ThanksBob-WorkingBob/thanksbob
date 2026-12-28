@@ -189,7 +189,7 @@ else {
     protocol.handle('bob', fichier);
     presenter(s);
     // L'aperçu des projets codés par l'IA, dans un cadre isolé, n'obtient jamais le micro ni les notifications.
-    const PERMIS = ['media', 'notifications', 'clipboard-sanitized-write', 'persistent-storage', 'fullscreen'];
+    const PERMIS = ['media', 'notifications', 'clipboard-sanitized-write', 'clipboard-read', 'persistent-storage', 'fullscreen'];
     s.setPermissionCheckHandler((w, p, origine, d) => PERMIS.includes(p) && d.isMainFrame && nous(origine) && (p !== 'notifications' || accords.permis('notifs')));
     s.setPermissionRequestHandler(async (w, p, ok, d) => {
       if (!PERMIS.includes(p) || !d.isMainFrame || !nous(d.requestingUrl)) return ok(false);

@@ -102,7 +102,7 @@ const cl = (blocs, stop, i = 1200) => [{ type: 'message_start', message: { id: '
 const outil = (id, name, input) => ({ type: 'tool_use', id, name, input });
 const CLE = 'sk-ant-essai-' + 'a'.repeat(30);
 await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'pro:anthropic'; document.body.append(b); b.click(); b.remove(); });
-await p.fill('#pk', CLE); await p.click('[data-a="prook:anthropic"]'); await p.waitForSelector('#dlg', { state: 'hidden', timeout: 15000 });
+await p.fill('#pk', CLE); await p.waitForSelector('#dlg', { state: 'hidden', timeout: 15000 });
 note('Claude relié', /Claude Opus 5\.6/.test(await p.innerText('.say')));
 
 const dire = async t => { const n = (await p.$$('.tools')).length; await p.fill('#say', t); await p.click('[data-a="send"]'); await p.waitForFunction(n => document.querySelectorAll('.tools').length > n && !document.querySelector('#vif'), n, { timeout: 30000 }); await attends(500); };
@@ -127,7 +127,7 @@ await p.click('[data-a="atretour"]'); await attends(1200); note('retour en arri�
 
 // GPT, et l'écriture directe.
 await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'pro:openai'; document.body.append(b); b.click(); b.remove(); });
-await p.fill('#pk', 'sk-proj-' + 'b'.repeat(30)); await p.click('[data-a="prook:openai"]'); await p.waitForSelector('#dlg', { state: 'hidden', timeout: 15000 });
+await p.fill('#pk', 'sk-proj-' + 'b'.repeat(30)); await p.waitForSelector('#dlg', { state: 'hidden', timeout: 15000 });
 note('GPT relié', /GPT-6\.2 Sol/.test(await p.innerText('.say')));
 await p.click('[data-a="atacces"]'); await p.click('[data-a="ataccesok:direct"]');
 const gp = (sortie, u) => [{ type: 'response.created', response: {} }, ...sortie.flatMap(o => o.type === 'message' ? [{ type: 'response.output_text.delta', delta: o.content[0].text }] : []), { type: 'response.completed', response: { status: 'completed', model: 'gpt-6.2-sol', output: sortie, usage: { input_tokens: u, output_tokens: 50, input_tokens_details: { cached_tokens: 100 } } } }];
@@ -172,14 +172,31 @@ await dire('Quelle est la capitale du Pérou ?'); { const c = vus.at(-1).b; note
     await p.click('.say [data-a="ia"]'); await attends(200); await p.click('.cir [data-a="ciplus"]'); await attends(200);
     if (f === 'google') { note('ajouter une IA : tous les fournisseurs, avec leur logo', (await p.$$('.marques3 [data-a^="pro:"] img')).length === 8); await p.screenshot({ path: join(PHOTOS, 'workingbob-cles.png') }); }
     await p.click(`#dlg [data-a="pro:${f}"]`); if (f === 'google') await p.screenshot({ path: join(PHOTOS, 'workingbob-cle.png') });
-    await p.fill('#pk', cle); await p.click(`[data-a="prook:${f}"]`); await p.waitForSelector('#dlg', { state: 'hidden', timeout: 15000 });
+    await p.fill('#pk', cle); await p.waitForSelector('#dlg', { state: 'hidden', timeout: 15000 });
   };
   // En Auto, relier une IA ne change pas le choix : on en sort d'abord.
   await p.click('.say [data-a="ia"]'); await attends(200); await p.fill('#ciq', 'opus'); await p.keyboard.press('Enter'); await attends(300);
   await relier('google', cleG); note('Gemini relié', /Gemini 4 Hydrogen/.test(await p.innerText('.say')));
   await dire('Lis le fichier des prix');
   note('Gemini lit le projet et répond', /Lu avec Gemini/.test(await dernier()) && envois.length === 2 && envois[1].b.messages.some(m => m.tool_calls?.[0].extra_content?.google.thought_signature === 'SIG') && envois[1].b.messages.at(-1).role === 'tool' && envois[0].h.authorization === 'Bearer ' + cleG);
-  await relier('openrouter', 'sk-or-v1-' + 'c'.repeat(40)); await dire('Et ici ?'); note('OpenRouter répond', /Lu avec OpenRouter/.test(await dernier()) && envois[2].b.model === 'z-ai/glm-5');
+  // Une clé collée dans la liste : Bob reconnaît le fournisseur, sans le choisir.
+  await p.click('.say [data-a="ia"]'); await attends(200); await p.click('.cir [data-a="ciplus"]'); await attends(200); await p.fill('#pk', 'x'.repeat(25)); note('clé inconnue : dite, envoyée nulle part', /ne reconnaît pas/.test(await p.innerText('#dlg')) && envois.length === 2);
+  await p.fill('#pk', 'sk-or-v1-' + 'c'.repeat(40)); await p.waitForSelector('#dlg', { state: 'hidden', timeout: 15000 }); await dire('Et ici ?'); note('OpenRouter répond', /Lu avec OpenRouter/.test(await dernier()) && envois[2].b.model === 'z-ai/glm-5');
+  // Retour de la page où l'on crée sa clé : Bob prend celle qui vient d'être copiée, seulement si elle est de ce fournisseur.
+  await p.click('.say [data-a="ia"]'); await attends(200); await p.click('.cir [data-a="ciplus"]'); await attends(200); await p.click('#dlg [data-a="pro:google"]'); await attends(200);
+  await p.evaluate(() => document.querySelector('[data-prend]').click()); note('page des clés ouverte dehors', (await a.evaluate(() => globalThis.dehors)).some(u => u.includes('aistudio.google.com')));
+  const copie = t => a.evaluate(({ clipboard }, t) => clipboard.writeText(t), t), revient = async () => { await p.evaluate(() => window.dispatchEvent(new Event('focus'))); await attends(500); };
+  await copie('gsk_' + 'z'.repeat(30)); await revient(); note('clé d’un autre service copiée : laissée', !!await p.$('#pk') && await p.inputValue('#pk') === '');
+  await copie(cleG); await revient(); note('clé copiée : prise au retour', !await p.$eval('#dlg', d => d.open)); await copie('');
+  // OpenRouter : une connexion, aucune clé. Le retour porte un code, échangé ici contre l'accès.
+  await p.evaluate(() => { const k = 'thanksbob-cles', t = JSON.parse(localStorage.getItem(k)); for (const x of Object.values(t)) delete x.openrouter; localStorage.setItem(k, JSON.stringify(t)); });
+  await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'pro:openrouter'; document.querySelector('#app').append(b); b.click(); b.remove(); }); await attends(700);
+  const allee = new URL((await a.evaluate(() => globalThis.dehors)).findLast(u => u.startsWith('https://openrouter.ai/auth')) || 'https://x.fr'), etatO = new URL(allee.searchParams.get('callback_url') || 'https://x.fr').searchParams.get('state');
+  note('OpenRouter : page de connexion ouverte', allee.searchParams.get('code_challenge_method') === 'S256' && /^apple\./.test(etatO));
+  await a.context().route('https://openrouter.ai/api/v1/auth/keys', r => r.fulfill({ status: r.request().method() === 'OPTIONS' ? 204 : 200, headers: { ...tetes, 'access-control-allow-headers': '*' }, body: r.request().method() === 'OPTIONS' ? '' : JSON.stringify({ key: 'sk-or-v1-' + 'd'.repeat(40) }) }));
+  await a.evaluate(({ app }, u) => { app.emit('second-instance', {}, [u]); }, `thanksbob://retour?state=${etatO}&code=abc`); await attends(2500);
+  note('OpenRouter : relié au retour, sans clé', await p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('thanksbob-cles'))).some(x => x.openrouter?.cle.endsWith('dddd'))));
+  await p.click('.thr [data-a^="open"]'); await attends(600);
   await p.click('.say [data-a="ia"]'); await attends(200); note('fournisseurs dans la colonne du choix', !!await p.$('.cir [data-a="cigr:google"] img') && !!await p.$('.cir [data-a="cigr:openrouter"] .l-openrouter')); await p.screenshot({ path: join(PHOTOS, 'workingbob-ia-plus.png') }); await p.keyboard.press('Escape'); await attends(200);
   await p.click('nav.side [data-a="rg:usage"]'); await attends(200); await p.click('[data-a="consovue:m:cout"]'); await attends(300);
   const t = await p.innerText('.us'); note('consommation : nouveaux fournisseurs, prix donné par OpenRouter', /Gemini 4 Hydrogen/.test(t) && /GLM 5/.test(t) && /0,50/.test(t)); await p.screenshot({ path: join(PHOTOS, 'workingbob-conso-plus.png') });

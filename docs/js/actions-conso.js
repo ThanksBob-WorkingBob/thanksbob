@@ -2,8 +2,10 @@
 // Ce sont des actions de boutons (data-a). app.js les réunit dans X et leur passe `o`, ses fonctions,
 // et `E`, ses variables qui changent (E.S : les données ; E.busy : la discussion qui répond…).
 import { L, REGION } from './langue.js';
+import { BUREAU } from './config.js';
 import * as pro from './pro.js';
 import * as moteur from './moteur.js';
+import * as cx from './connexions.js';
 import { ic } from './images.js';
 import { esc } from './texte.js';
 
@@ -11,25 +13,38 @@ export const lignesPrix = id => { const p = pro.prix(id); return p ? [[L`Envoyé
 /** Prix d'une IA, dans sa fiche. */
 export const prixDe = x => { const l = lignesPrix(x.api); return `<p class="soft">${l ? L`Prix pour un million de tokens :` + ' ' + l.map(([t, n]) => `${t.toLowerCase()} ${pro.argent(n)}`).join(', ') + '. ' + L`Relevé le ${new Date(pro.RELEVE).toLocaleDateString(REGION)}.` : L`Prix inconnu ici : voyez le site de ${x.chez}.`}</p>`; };
 
-export const actionsConso = (o, E) => { const { $, btn, conv, D, dlg, draw, fermerBtn, kid, me, mod, pic, shut, toast, X } = o;
+export const actionsConso = (o, E) => { const { $, btn, conv, D, dlg, draw, fermerBtn, kid, me, mod, pic, sauver, shut, toast, X } = o;
   const tete = t => `<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${t}</h1></div>`;
   const rang = (t, v) => `<p><b>${t}</b><span>${v}</span></p>`;
+  const champ = (f, e) => `<label><b>${f ? L`Collez votre clé` : L`Collez une clé, Bob reconnaît l’IA`}</b><input type="password" id="pk" autocomplete="off" data-seul="prook${f ? ':' + f : ''}"></label>${BUREAU && f && f !== 'openrouter' ? `<p class="soft">${L`Copiez la clé, puis revenez ici : Bob la prend tout seul.`}</p>` : ''}<p class="soft" id="pkw" role="status" hidden></p><p class="err"${e ? '' : ' hidden'}>${esc(e)}</p>`;
+  o.champCle = champ;
   return {
+    // Le moins de gestes possible : une clé collée se relie toute seule ; OpenRouter se relie sans clé, par sa page de connexion.
     pro(f, e = '') {
       if (kid()) return;
-      const p = pro.PRO[f];
-      dlg(`${pic({ n: p.f, e: p.n })}<h1 id="dt">${L`Relier ${p.n}`}</h1><ol class="pas"><li><a href="${p.cles}" target="_blank" rel="noopener">${L`Créez une clé chez ${p.n}`}</a></li><li>${L`Copiez-la, puis collez-la ici.`}</li></ol><label><b>${L`Clé ${p.n}`}</b><input type="password" id="pk" autocomplete="off"></label><p class="err"${e ? '' : ' hidden'}>${esc(e)}</p><p class="soft">${p.url ? L`${p.n} reçoit vos messages et vous facture selon votre compte. La clé reste sur cet appareil.` + (f === 'openrouter' ? ' ' + L`OpenRouter les transmet à l’hébergeur de l’IA choisie.` : f === 'google' || f === 'mistral' ? ' ' + L`Avec un compte gratuit, vos messages peuvent servir à améliorer ses IA.` : '') : L`${p.n} reçoit vos messages et vous facture au token. Un abonnement ${p.f === 'GPT' ? 'ChatGPT' : 'Claude'} ne suffit pas : la clé a son propre crédit. Elle reste sur cet appareil.`}</p>${btn('prook:' + f, L`Relier`)}${pro.acces(E.S.cur, f) ? btn('pronon:' + f, L`Retirer la clé`, 'alt') : ''}${fermerBtn()}`);
-      $('#pk').focus();
+      const p = pro.PRO[f], la = pro.acces(E.S.cur, f); if (f === 'openrouter' && !la && !e) return X.openrouter();
+      dlg(`${pic({ n: p.f, e: p.n })}<h1 id="dt">${la ? L`Relié à ${p.n}` : L`Relier ${p.n}`}</h1>${champ(f, e)}<p class="soft">${p.url ? L`${p.n} reçoit vos messages et vous facture selon votre compte. La clé reste sur cet appareil.` + (f === 'openrouter' ? ' ' + L`OpenRouter les transmet à l’hébergeur de l’IA choisie.` : f === 'google' || f === 'mistral' ? ' ' + L`Avec un compte gratuit, vos messages peuvent servir à améliorer ses IA.` : '') : L`${p.n} reçoit vos messages et vous facture au token. Un abonnement ${p.f === 'GPT' ? 'ChatGPT' : 'Claude'} ne suffit pas : la clé a son propre crédit. Elle reste sur cet appareil.`}</p>${f === 'openrouter' ? btn('openrouter', L`Continuer avec ${p.n}`) : `<a class="btn${la ? ' alt' : ''}" data-prend="${f}" href="${p.cles}" target="_blank" rel="noopener">${L`Créer ma clé chez ${p.n}`}</a>`}${la ? btn('pronon:' + f, L`Retirer la clé`, 'alt') : ''}${fermerBtn()}`);
+      if (innerWidth >= 900) $('#pk').focus();
     },
-    async prook(f) {
-      const c = $('#pk').value.trim(), qui = E.S.cur, p = pro.PRO[f]; if (!p.forme.test(c)) return X.pro(f, L`Cette clé n’a pas la bonne forme.`);
-      const b = $('[data-a^="prook"]'); b.textContent = L`Connexion…`; b.disabled = true;
+    /** Sans fournisseur : la clé dit elle-même d'où elle vient. */
+    prook(f) {
+      const t = $('#pk'), c = t.value.trim(); if (t.disabled || !c) return;
+      const de = f || pro.deviner(c); if (!pro.PRO[de] || !pro.PRO[de].forme.test(c)) return f ? X.pro(f, L`Cette clé n’a pas la bonne forme.`) : X.ciplus(L`Bob ne reconnaît pas cette clé. Choisissez son IA ci-dessous.`);
+      t.disabled = true; $('#pkw').textContent = L`Connexion…`; $('#pkw').hidden = false;
+      return X.brancher(de, c);
+    },
+    async brancher(f, c, qui = E.S.cur) {
+      const p = pro.PRO[f], t = $('#pk');
       try {
         const l = await pro.verifier(f, c);
         if (!l.length) return X.pro(f, L`Cette clé ne donne accès à aucune IA.`);
         pro.poser(qui, f, { cle: c, l }); if (E.S.cur !== qui) return;
-        if (me().model !== 'auto') me().model = 'p-' + encodeURIComponent(pro.conseillee(l).id); if (D.contains(b)) shut(); draw(1); toast(L`${p.f} est prêt`);
-      } catch (e) { console.error(e.message); if (D.contains(b)) X.pro(f, e.status === 401 ? L`${p.n} a refusé cette clé.` : pro.panne(e, f)); }
+        if (me().model !== 'auto') me().model = 'p-' + encodeURIComponent(pro.conseillee(l).id); if (t && D.contains(t)) shut(); draw(1); toast(L`${p.f} est prêt`);
+      } catch (e) { console.error(e.message); if (!t || D.contains(t)) X.pro(f, e.status === 401 ? L`${p.n} a refusé cette clé.` : pro.panne(e, f)); }
+    },
+    async openrouter() {
+      if (E.busy || E.inst) { shut(); return toast(E.inst ? L`Attendez la fin de l’installation.` : L`Attendez la fin de la réponse.`); }
+      toast(L`Ouverture de ${'OpenRouter'}…`); await sauver(); await cx.relierOpenRouter();
     },
     pronon(f) { shut(); pro.poser(E.S.cur, f, null); draw(1); toast(L`Clé retirée de cet appareil`); },
     conso(i) {

@@ -42,3 +42,7 @@ test('listes : seules les IA qui discutent restent', async () => {
   pro.poser('moi', 'openrouter', { cle: 'k', l }); assert.ok(pro.modeles('moi').filter(x => x.pro === 'openrouter').every(x => !x.id.includes(':')));
 });
 test('clé refusée : message clair, clé jamais montrée', async () => { globalThis.fetch = async () => new Response('[{"error":{"message":"API key not valid"}}]', { status: 400 }); await assert.rejects(pro.verifier('google', 'SECRET'), e => e.status === 400 || e.status === 401 && !/SECRET/.test(e.message)); });
+test('clé reconnue à sa forme, sans l’essayer ailleurs', () => {
+  const x = n => 'a'.repeat(n);
+  for (const [c, f] of [['sk-ant-api03-' + x(30), 'anthropic'], ['sk-or-v1-' + x(40), 'openrouter'], ['sk-proj-' + x(30), 'openai'], ['sk-' + x(32), 'deepseek'], ['gsk_' + x(40), 'groq'], ['xai-' + x(40), 'xai'], ['AIza' + x(35), 'google'], ['github_pat_' + x(40), 'github'], [x(32), 'mistral'], ['bonjour', ''], ['', '']]) { assert.equal(pro.deviner(c), f, c); if (pro.PRO[f]) assert.ok(pro.PRO[f].forme.test(c), c); }
+});

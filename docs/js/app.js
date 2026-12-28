@@ -335,7 +335,7 @@ const services = z => z.map(x => `<button class="item" data-a="app:${x.id}">${ma
 // Le compte se demande plus tard, au moment d'une fonction qui l'exige (RESERVE). La page de connexion
 // ne s'impose au démarrage que si le compte est obligatoire (COMPTE_OBLIGATOIRE).
 const porte = () => cpt.pret() && !cpt.connecte() && !kid() && cpt.oblige;
-let cn = { nv: '', m: '', e: '', code: false };
+let cn = { m: '', e: '', code: false };
 // Ce que le compte débloque : même texte dans une page entière ou dans une fenêtre.
 const RESERVE = {
   cx: [L`Applications`, L`Connectez-vous pour que Bob lise vos mails, votre agenda et vos fichiers.`],
@@ -345,13 +345,13 @@ const RESERVE = {
   sync: [L`Appareils`, L`Connectez-vous pour retrouver vos discussions et vos souvenirs sur vos autres appareils.`],
   ia: [L`Ajouter une IA`, L`Connectez-vous pour ajouter une autre IA ou utiliser Mistral 5. Celles de la liste et votre propre serveur restent libres.`],
 };
-const entrees = () => btn('compte', L`Se connecter`) + btn('creer', L`Créer un compte`, 'alt');
+const entrees = () => btn('compte', L`Se connecter`);
 const ferme = k => page(`<h1>${RESERVE[k][0]}</h1><div class="ferme">${bob('invite')}<p>${RESERVE[k][1]}</p>${entrees()}</div>`);
 const V = {
   cnx() {
     const f = cpt.fournisseurs(), err = cn.e ? `<p class="err">${cn.e}</p>` : '';
-    if (cn.code) return page(`<div class="cnx">${bob('think')}<h1>${L`Code reçu par mail`}</h1><p>${L`Envoyé à ${esc(cn.m)}. Entrez le code, ou ouvrez le lien du mail.`}</p><label><b>${L`Code`}</b><input type="text" inputmode="numeric" autocomplete="one-time-code" id="cc"></label>${err}${btn('cnxcode', cn.nv ? L`Créer mon compte` : L`Se connecter`)}<button class="lien" data-a="cnxretour">${L`Changer d’adresse`}</button></div>`);
-    return page(`<div class="cnx">${bob('invite')}<i class="viens" aria-hidden="true"></i><h1>${cn.nv ? L`Créer un compte` : L`Se connecter`}</h1>${f.map(x => `<button class="btn alt four" data-a="par:${x.id}"><img src="img/apps/${x.id === 'azure' ? 'microsoft' : x.id}.svg" alt="">${L`Continuer avec ${x.n}`}</button>`).join('')}<p>${f.length ? L`Ou recevez un code par mail.` : L`Vous recevrez un code par mail.`}</p><label><b>${L`Adresse mail`}</b><input type="email" id="cm" autocomplete="email" value="${esc(cn.m)}"></label>${err}${btn('cnxmail', L`Recevoir le code`)}${btn('cnxmode', cn.nv ? L`J’ai déjà un compte` : L`Créer un compte`, 'alt')}</div>`);
+    if (cn.code) return page(`<div class="cnx">${bob('think')}<h1>${L`Code reçu par mail`}</h1><p>${L`Envoyé à ${esc(cn.m)}. Entrez le code, ou ouvrez le lien du mail.`}</p><label><b>${L`Code`}</b><input type="text" inputmode="numeric" autocomplete="one-time-code" id="cc" data-seul="cnxcode"></label>${err}${btn('cnxcode', L`Se connecter`)}<button class="lien" data-a="cnxretour">${L`Changer d’adresse`}</button></div>`);
+    return page(`<div class="cnx">${bob('invite')}<i class="viens" aria-hidden="true"></i><h1>${L`Se connecter`}</h1>${f.map(x => `<button class="btn alt four" data-a="par:${x.id}"><img src="img/apps/${x.id === 'azure' ? 'microsoft' : x.id}.svg" alt="">${L`Continuer avec ${x.n}`}</button>`).join('')}<p>${f.length ? L`Ou recevez un code par mail.` : L`Vous recevrez un code par mail.`} ${L`Pas encore de compte ? Il se crée tout seul.`}</p><label><b>${L`Adresse mail`}</b><input type="email" id="cm" autocomplete="email" value="${esc(cn.m)}"></label>${err}${btn('cnxmail', L`Recevoir le code`)}</div>`);
   },
   wel() {
     if (!S.step) return page(`<button class="parle" data-a="langue">${LANGUES[LANGUE]}</button><div class="wel">${bob('grand salut')}${marqueApp()}<h1>${L`L’IA open source, pour tous`}</h1></div>`, btn('next', L`Commencer`) + (dossier.PONT ? `<button class="lien" data-a="wb:1">${L`Working Bob, pour coder`}</button>` : ''));
@@ -385,7 +385,7 @@ const V = {
   },
   cx() {
     if (limite()) return ferme('cx');
-    const l = cx.liste(), c = comptes(() => true), r = l.filter(x => cx.relie(x.id)), a = l.filter(x => !x.type && !cx.relie(x.id));
+    const l = cx.liste(), c = comptes(cx.identifiant), r = l.filter(x => cx.relie(x.id)), a = l.filter(x => !x.type && !cx.relie(x.id));
     return page(`<h1>${L`Applications`}</h1>${r.length ? `<h2>${L`Reliées`}</h2>` + services(r) : ''}${c ? `<h2>${L`Mails, agenda et fichiers`}</h2>` + c : ''}${a.length ? `<h2>${L`Autres applications`}</h2>` + services(a) : ''}`, btn('appurl', L`Ajouter une autre application`));
   },
   plus() {
@@ -1005,16 +1005,34 @@ atl = atelier(o, E); o.acces = atl.acces; Object.assign(X, atl.actions);
 // Boutons qui demandent un compte.
 const GARDES = { web: 'web', webok: 'web', webtoujours: 'web', rgweb: 'web', plus: 'ia', mistral: 'ia', app: 'cx', fourn: 'cx', appurl: 'cx', github: 'cx', projetsgh: 'cx' };
 document.addEventListener('click', e => { touche = true; const b = e.target.closest('[data-a]'); if (!b) return; const [a, ...r] = b.dataset.a.split(':'); if (a === 'copie') return copier(b.parentNode.querySelector('code').textContent, L`Code copié`); if (GARDES[a] && !(a === 'rgweb' && r[0] === 'non') && limite()) return X.reserve(GARDES[a]); X[a](...r); });
+// Une clé collée ou un code à six chiffres partent tout seuls, sans bouton à toucher.
+const longueurs = new WeakMap();
+const seul = t => {
+  const v = t.value.trim(), avant = longueurs.get(t) || 0; longueurs.set(t, v.length);
+  if (t.id === 'cc' ? !/^\d{6}$/.test(v.replace(/\s/g, '')) : v.length - avant < 20) return;
+  const [a, ...r] = t.dataset.seul.split(':'); X[a](...r);
+};
+// Application de bureau : la personne a ouvert la page où créer sa clé. À son retour, si elle vient de copier une clé de ce service, Bob la prend. Rien d'autre n'est lu ni gardé.
+let attendue = '';
+document.addEventListener('click', e => { const l = e.target.closest?.('[data-prend]'); if (l) attendue = l.dataset.prend; }, true);
+if (BUREAU) window.addEventListener('focus', async () => {
+  const f = attendue, t = f && D.open && D.querySelector('[data-seul]'); if (!t || t.disabled) return;
+  let c = ''; try { c = (await navigator.clipboard.readText()).trim(); } catch { return; }
+  if (pro.deviner(c) !== f || !D.contains(t) || t.disabled) return;
+  attendue = ''; t.value = c; seul(t);
+});
 document.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'say') { atl.saisie(t); brouillon = t.value; t.parentNode.classList.toggle('ecrit', !!brouillon.trim() || !!piece || !micro || S.v === 'cmp'); t.style.height = ''; t.style.height = Math.min(t.scrollHeight, 180) + 'px'; }
   if (t.id === 'mq') { ms = t.value; $('#ml').innerHTML = mlist(); }
   if (t.id === 'q') { q = t.value; (t.closest('dialog') || document).querySelector('.thr').innerHTML = fils(); }
+  if (t.dataset.seul) seul(t);
   if (t.dataset.p) { me()[t.dataset.p] = t.value.trim(); save(); }
   if (t.dataset.n) { S.people.find(p => p.id == t.dataset.n).n = t.value.trim() || L`Sans nom`; save(); }
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Enter' && ['mt', 'lien', 'sk', 'su', 'au', 'ak', 'cid', 'cm', 'cc', 'sc'].includes(e.target.id)) { e.preventDefault(); (D.open ? D : $('#app')).querySelector('.btn:not(.four)')?.click(); }
+  if (e.key === 'Enter' && e.target.id === 'pk') { e.preventDefault(); X[e.target.dataset.seul.split(':')[0]](e.target.dataset.seul.split(':')[1]); }
+  else if (e.key === 'Enter' && ['mt', 'lien', 'sk', 'su', 'au', 'ak', 'cid', 'cm', 'cc', 'sc', 'gk', 'mk'].includes(e.target.id)) { e.preventDefault(); (D.open ? D : $('#app')).querySelector('.btn:not(.four)')?.click(); }
   else if (e.target.id === 'say' && e.key === 'Enter' && !e.shiftKey && !e.isComposing && (!wb() || S.at?.envoi !== 'ctrl' || e.ctrlKey || e.metaKey)) { e.preventDefault(); X.send(); }
   else if (D.open && $('.pin') && /^\d$/.test(e.key)) X.k(e.key);
 });
@@ -1093,7 +1111,7 @@ const debordee = new URLSearchParams(location.search).has('memoire');
 if (debordee) { history.replaceState(null, '', location.pathname); S.v = 'mod'; }
 const revenu = await cx.terminer();
 await verifier(); moteur.oublier(ANCIENS);
-if (revenu) { S.v = 'cx'; touche = true; }
+if (revenu && !revenu.pro) { S.v = 'cx'; touche = true; }
 draw();
 if (debordee) toast(L`Cette IA est trop lourde pour cet appareil. Choisissez-en une plus légère.`);
 // Un lien reçu par mail, mais demandé ailleurs : la personne vérifie d'abord que ce compte est le sien.
@@ -1103,7 +1121,8 @@ if (entre?.confirmer) {
 }
 if (entre?.github) { cx.poserCle('github', entre.github, entre.p); draw(1); X.projetsgh(); }
 else if (entre && (entre.ok || !entre.confirmer)) { ensuite = sessionStorage.getItem('thanksbob-suite') || ''; sessionStorage.removeItem('thanksbob-suite'); if (entre.ok) { await cpt.actualiser().catch(() => {}); if (ensuite !== 'abo' && S.v !== 'cnx') { S.v = 'rg'; S.rg = 'compte'; } connecteOk(entre.neuf); } else toast(entre.expire ? L`Ce lien a expiré. Demandez un nouveau code.` : L`La connexion n’a pas abouti. Recommencez.`); }
-if (revenu) toast(revenu.erreur || (revenu.n > 1 ? L`${revenu.nom} sont reliés` : L`${revenu.nom} est relié`));
+if (revenu?.pro) revenu.erreur ? toast(revenu.erreur) : X.brancher(revenu.pro, revenu.cle, revenu.p);
+else if (revenu) toast(revenu.erreur || (revenu.n > 1 ? L`${revenu.nom} sont reliés` : L`${revenu.nom} est relié`));
 synchro.voir();
 if (cpt.connecte()) (async () => {
   const avant = cpt.etatCompte()?.actif;
