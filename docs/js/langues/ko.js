@@ -761,7 +761,7 @@ DICO = {
 "Privée": "비공개",
 "Votre voix reste sur cet appareil. Un complément s’installe une fois.": "목소리는 이 기기에만 남아요. 추가 파일을 한 번 설치해요.",
 "Votre navigateur transcrit la voix et peut l’envoyer à son éditeur.": "브라우저가 목소리를 글로 바꿔요. 이때 목소리가 브라우저 회사에 전송될 수 있어요.",
-"Widgets": "위젯",
+"Raccourcis": "바로가기",
 "Choisissez les raccourcis de l’accueil.": "홈에 보일 바로가기를 골라 주세요.",
 "Gratuit": "무료",
 "À propos": "앱 정보",

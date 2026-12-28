@@ -761,7 +761,7 @@ DICO = {
 "Privée": "Privado",
 "Votre voix reste sur cet appareil. Un complément s’installe une fois.": "Su voz se queda en este dispositivo. Un complemento se instala una vez.",
 "Votre navigateur transcrit la voix et peut l’envoyer à son éditeur.": "Su navegador convierte la voz en texto y puede enviarla a la empresa que lo creó.",
-"Widgets": "Widgets",
+"Raccourcis": "Accesos directos",
 "Choisissez les raccourcis de l’accueil.": "Elija los accesos directos de la pantalla de inicio.",
 "Gratuit": "Gratis",
 "À propos": "Acerca de",

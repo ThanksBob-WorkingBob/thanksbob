@@ -27,6 +27,7 @@ struct Reglages: View {
             LabeledContent("Version", value: Version.ici)
             #if os(iOS)
             NavigationLink("Mémoire") { MemoireVue() }
+            NavigationLink("Widgets") { WidgetsVue() }
             #endif
         }
         .formStyle(.grouped)
