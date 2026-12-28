@@ -173,3 +173,19 @@ struct Bascule: View {
         .onTapGesture { working.toggle() }
     }
 }
+
+#if os(macOS)
+struct Planche: View {
+    var body: some View {
+        VStack(spacing: 6) { ForEach(0..<2, id: \.self) { k in HStack(spacing: 20) { ForEach(0..<2, id: \.self) { j in VStack(spacing: 6) { ForEach(0..<7, id: \.self) { i in
+            let q = Pinceau(p: Double(k * 7 + i) / 13, sombre: j == 1)
+            HStack(spacing: 16) {
+                Canvas { g, _ in var g = g; g.scaleBy(x: 200 / 6237, y: 200 / 6237); g.translateBy(x: 0, y: 40); let a = q.p * q.p * (3 - 2 * q.p), z = 1 - 0.358 * a
+                    var t = g; t.translateBy(x: 158.4 * a, y: 111.8 * a); t.scaleBy(x: z, y: z); t.translateBy(x: -252, y: -230); t.scaleBy(x: 5.1, y: 5.1); q.visage(t, nu: true); q.mots(g, menu: true) }.frame(width: 200, height: 31)
+                Canvas { g, _ in var g = g; g.scaleBy(x: 44.0 / 256, y: 44.0 / 256); q.visage(g, nu: false) }.frame(width: 44, height: 44)
+                Canvas { g, _ in var g = g; g.scaleBy(x: 172.0 / 5760, y: 172.0 / 5760); q.mots(g, menu: false) }.frame(width: 172, height: 31)
+            }.padding(4).background(j == 1 ? Color(red: 0.03, green: 0.04, blue: 0.09) : .white)
+        } } } } } }.padding(20).background(.gray)
+    }
+}
+#endif

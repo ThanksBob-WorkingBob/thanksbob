@@ -1,5 +1,6 @@
 #if os(macOS)
 import AppKit
+import SwiftUI
 import Atelier
 
 /// Photos du site : pose chaque écran, puis le script photographie l'écran entier. THANKSBOB_ESSAI=site.
@@ -85,6 +86,8 @@ enum PhotosSite {
             c.page = .reglages; await photo("regworking")
             etat.donnees.sansAnimations = nil; etat.passer(working: false, reglages: true); try? await Task.sleep(for: .milliseconds(420)); dire("PHOTO milieu"); await photo("regthanks")
             etat.donnees.theme = .sombre; await photo("regsombre")
+            let w = NSWindow(contentRect: NSRect(x: 100, y: 60, width: 1050, height: 800), styleMask: [.titled], backing: .buffered, defer: false); w.isReleasedWhenClosed = false
+            w.contentView = NSHostingView(rootView: Planche()); w.makeKeyAndOrderFront(nil); await photo("planche", place: false)
         }
         dire("FIN")
     }
