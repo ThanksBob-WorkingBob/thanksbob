@@ -444,3 +444,7 @@ html.at[data-pd=etroit]{--atd:clamp(360px,34vw,640px)}html.at[data-pd=large]{--a
 dialog label>select,dialog label>input[type=time],dialog label>input[type=number]{display:block;width:100%;min-height:48px;margin-top:4px;padding:.5rem .8rem;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit}dialog label>textarea{margin-top:4px;resize:vertical}dialog label+label{display:block;margin-top:.7rem}
 .rwl.tache{flex-wrap:wrap}.rwl.tache .mini[aria-pressed=true]{border-color:var(--main);color:var(--main)}
 dialog .rang{display:flex;justify-content:space-between;gap:12px;width:100%}
+.rwl select{max-width:14rem;padding:.45rem .6rem;border-radius:.6rem;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
+.rwl.haut{align-items:flex-start}.rwl.haut textarea{flex:1 1 16rem;min-width:12rem;padding:.5rem .65rem;border-radius:.6rem;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;resize:vertical}
+.tools.suites .sgs{display:inline-flex;gap:.4rem;align-items:center;text-align:left}
+pre.lic{max-height:62vh;overflow:auto;white-space:pre-wrap;font-size:.82rem;line-height:1.45;padding:12px;border-radius:12px;background:var(--fill);margin:0}

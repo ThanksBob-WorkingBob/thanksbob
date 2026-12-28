@@ -1,6 +1,7 @@
 // Paramètres de Working Bob : une fenêtre, les rubriques à gauche, les réglages à droite. Elle n'existe que dans ce mode.
 // Les réglages propres au code sont dans S.at. Ceux que les deux modes partagent (compte, voix…) reprennent les pages de reglages.js.
 import { PONT } from './dossier.js';
+import { profilsNav } from './texte.js';
 import { HM, L, LANGUE, LANGUES, REGION } from './langue.js';
 import { reportee } from './taches.js';
 import { GROUPES, de, donner, ecrit, possible, prise, touches } from './raccourcis.js';
@@ -9,7 +10,11 @@ import { THEMES, palette, teinte } from './themes.js';
 /** Réglages remis à zéro par « Rétablir ». Les projets, les scripts et les panneaux ouverts restent. */
 export const REMIS = ['besoin', 'nappli', 'aplat', 'ordre', 'encours', 'taille', 'retour', 'envoi', 'etapes', 'sanscout', 'acces', 'prefixe', 'clos', 'accueil',
   'sansnav', 'cepingle', 'carch', 'csup', 'cterm', 'reste', 'heure', 'jeu', 'theme', 'couleur', 'contraste', 'largeur', 'pd', 'police', 'corps', 'mono', 'img', 'relance', 'fin', 'annonce', 'titrefil', 'difcote', 'difesp', 'difouvert', 'difcoul', 'difpan', 'liens', 'touches',
-  'moteur', 'navprive', 'depart', 'closgarde', 'matin', 'tirer', 'eveil', 'diffusion', 'zone', 'sanscap', 'capmuet', 'capsansflash'];
+  'moteur', 'navprive', 'depart', 'closgarde', 'matin', 'tirer', 'eveil', 'diffusion', 'zone', 'sanscap', 'capmuet', 'capsansflash', 'secours', 'reprise', 'compact', 'suite', 'revue', 'profils', 'profil'];
+/** Composants open source livrés avec l'application : nom, version, licence, fichier du texte. Les versions sont celles de docs/moteur/VERSIONS.md. */
+export const COMPOSANTS = [
+  ['wllama (llama.cpp)', '4.1.0', 'MIT', 'moteur/LICENCE-wllama.txt'], ['PDF.js', '6.5.438', 'Apache 2.0', 'moteur/LICENCE-pdfjs.txt'], ['Tesseract.js', '7.0.0', 'Apache 2.0', 'moteur/LICENCE-tesseract.txt'],
+  ['fflate', '0.8.4', 'MIT', 'moteur/LICENCE-fflate.txt'], ['libheif', '1.23.7', 'LGPL 3.0', 'moteur/LICENCE-libheif.txt'], ['Atkinson Hyperlegible Next', '', 'SIL Open Font License 1.1', 'polices/OFL-atkinson.txt'], ['Electron', '', 'MIT', '']];
 /** Tâches planifiées proposées en exemple. */
 export const EXEMPLES = () => [
   { n: L`Résumé du matin`, m: L`Résumez ce qui a changé dans ce projet depuis hier et proposez la suite.`, q: 'semaine', h: '09:00' },
@@ -51,6 +56,18 @@ export function fenetre(o, P, h) {
   const nomPolice = t => esc(String(t).replace(/["\\;{}<>]/g, ''));
 
   const W = {
+    code() {
+      const a = at(), S = o.S();
+      const un = (k, n, ed, cmd, dir, ex) => carte(n,
+        choix(a['cli' + k] ? L`Activé` : L`Utiliser ${n}`, a['cli' + k] ? (a['cli' + k] === '1' ? '' : L`Version ${esc(a['cli' + k])}.`) + ' ' + L`Il apparaît dans la liste des IA.` : L`${n} doit être installé sur cet ordinateur et connecté avec votre abonnement ${ed}. Working Bob le lance tel quel : aucune clé à donner.`,
+          `${a['cli' + k] && k === 'claude' ? `<button class="mini" data-a="climaj:${k}">${L`Mettre à jour`}</button>` : ''}<button class="mini" data-a="cliactive:${k}" aria-pressed="${!!a['cli' + k]}">${a['cli' + k] ? L`Retirer` : L`Activer`}</button>`),
+        champ('clicmd' + k, L`Commande de lancement`, L`Laissez vide pour « ${cmd} ». Écrivez un chemin entier si l’outil est installé ailleurs.`, cmd),
+        champ('clidir' + k, L`Dossier de configuration`, L`Laissez vide pour celui de ${n}. Un autre dossier, c’est un autre compte.`, dir),
+        champ('climod' + k, L`Modèle`, L`Laissez vide pour celui que ${n} choisit.`, ex));
+      return titre(L`Fournisseurs`) + `<p class="sous">${L`Deux façons de brancher une IA en ligne : l’outil que vous avez déjà avec votre abonnement, ou une clé de votre compte. Rien ne passe par Thanks Bob.`}</p>`
+        + `<h2>${L`Avec votre abonnement`}</h2>` + un('claude', 'Claude Code', 'Claude', 'claude', '~/.claude', 'sonnet') + un('codex', 'Codex', 'ChatGPT', 'codex', '~/.codex', '')
+        + carte(L`Avec une clé de votre compte`, ...pros()) + carte(L`Autres IA`, ligne('go:mod', L`IA installées et en ligne`), ligne('srv', L`Votre serveur d’IA`, S.srv?.url || ''));
+    },
     general() {
       const S = o.S(), a = at();
       return titre(L`Général`) + bascule(true) + carte(L`Notifications`,
@@ -106,7 +123,6 @@ export function fenetre(o, P, h) {
         GROUPES().map(([g, l]) => `<section class="rkg">` + carte(g, ...l.map(x => { const c = de(x, a), pris = prise.id === x[0]; return `<div class="rwl rk"><span><b>${x[1]}</b>${x[3] ? `<span class="soft">${L`Quand un dossier est ouvert`}</span>` : ''}</span>${x[0] in (a.touches || {}) && !pris ? `<button class="mini" data-a="raccremet:${x[0]}" aria-label="${L`Rétablir le raccourci de ${x[1]}`}">${L`Rétablir`}</button>` : ''}<button class="touche${c || pris ? '' : ' sans'}" data-a="raccprend:${x[0]}" aria-pressed="${pris}" aria-label="${L`Changer le raccourci de ${x[1]}`}">${pris ? L`Appuyez sur les touches…` : c ? `<kbd>${ecrit(c)}</kbd>` : L`Non attribué`}</button></div>`; })) + `</section>`).join('') +
         `<section class="rkg">` + carte(L`Toujours là`, ...[[mac + '1 … 9', L`Ouvrir la discussion de ce rang dans le menu`], ['1 … 9', L`Choisir une IA, quand la liste est ouverte`], ['N, T, F, M', L`Ouvrir un panneau, quand le menu de droite est affiché`], ['/', L`Rechercher dans les paramètres`]].map(([k, t]) => `<div class="rwl rk"><span><b>${t}</b></span><kbd>${k}</kbd></div>`)) + `</section>`;
     },
-    code: () => titre(L`Fournisseurs`) + `<p class="sous">${L`Les IA que vous branchez avec votre propre compte. Votre clé reste sur cet ordinateur.`}</p>` + carte('', ...pros()) + carte(L`Autres IA`, ligne('go:mod', L`IA installées et en ligne`), ligne('srv', L`Votre serveur d’IA`, o.S().srv?.url || '')),
     convs() {
       const a = at(), p = moi();
       return titre(L`Conversations`) + carte('', ligne('ia', L`IA qui répond`, o.nomIA() || L`Aucune IA disponible`), ligne('budget', L`Limite du mois`, p.bud ? h.argent(p.bud) : L`Aucune`)) + carte(L`Rangement`,
@@ -114,13 +130,20 @@ export function fenetre(o, P, h) {
         tog('rgatb:closgarde', a.closgarde, L`Garder les discussions épinglées et celles qui vous attendent`, L`Elles ne sont jamais archivées toutes seules.`),
         choix(L`Effacer mes discussions après`, '', seg('rggarde', [['0', L`Jamais`], ['30', L`30 jours`], ['90', L`90 jours`]], String(p.garde || 0), L`Effacer mes discussions`))) + carte(L`Reporter`,
         choix(L`Le matin commence à`, L`Pour « Demain matin » et « Lundi matin », quand vous reportez une discussion.`, seg('rgat:matin', [['7', L`7 h`], ['8', L`8 h`], ['', L`9 h`], ['10', L`10 h`]], String(a.matin || ''), L`Le matin commence à`))) + carte(L`Nouveaux projets`,
-        champ('depart', L`Dossier de départ`, L`Celui qui s’ouvre quand vous choisissez un dossier. Vide : celui de l’ordinateur.`, '~/Projets'));
+        champ('depart', L`Dossier de départ`, L`Celui qui s’ouvre quand vous choisissez un dossier. Vide : celui de l’ordinateur.`, '~/Projets'))
+        + carte(L`Quand une IA ne répond pas`,
+          `<label class="rwl"><span><b>${L`IA de secours`}</b><span class="soft">${L`Elle reprend la même demande, une fois, si l’IA choisie est en panne, à sa limite ou sans crédit.`}</span></span><select data-at="secours" aria-label="${L`IA de secours`}"><option value="">${L`Aucune`}</option>${o.prets().filter(x => x.serveur).map(x => `<option value="${esc(x.id)}" ${a.secours === x.id ? 'selected' : ''}>${esc(x.n)}</option>`).join('')}</select></label>`,
+          tog('rgatb:reprise', a.reprise, L`Réessayer après une limite`, L`Quand l’IA dit que vous avez trop demandé, Bob renvoie la demande tout seul : après 1 minute, puis 5, puis 15.`))
+        + carte(L`Longues discussions`, tog('rgatb:compact', a.compact, L`Résumer toute seule une discussion presque pleine`, L`À 80 % de ce que l’IA peut garder en tête, Bob résume le début avant de répondre. Cela coûte une petite demande de plus.`))
+        + carte(L`Après une réponse`, tog('rgatb:suite', a.suite, L`Proposer le message suivant`, L`Une suite probable, sous la réponse : un clic la met dans votre message. Avec les IA en ligne, pour une petite demande de plus à chaque réponse.`));
     },
     navigateur() {
       const a = at();
       return titre(L`Navigateur`) + carte('', champ('accueil', L`Page d’accueil`, L`Ouverte avec le navigateur du panneau de droite.`, 'localhost:3000'),
         choix(L`Moteur de recherche`, L`Ce que la barre d’adresse cherche quand vous n’y écrivez pas une adresse.`, seg('rgat:moteur', [['', 'DuckDuckGo'], ['google', 'Google'], ['bing', 'Bing'], ['qwant', 'Qwant'], ['ecosia', 'Ecosia'], ['brave', 'Brave']], a.moteur || '', L`Moteur de recherche`)),
         choix(L`Ouvrir les liens des réponses dans`, L`Les adresses de votre ordinateur (localhost) s’ouvrent toujours dans Working Bob.`, seg('rgat:liens', [['', L`Le navigateur de l’ordinateur`], ['1', 'Working Bob']], a.liens ? '1' : '', L`Ouvrir les liens des réponses dans`))) + carte(L`Données`,
+        champ('profils', L`Profils`, L`Des noms séparés par des virgules. Chaque profil garde ses propres connexions : un pour le travail, un pour vous.`, L`Travail, Perso`),
+        profilsNav(a.profils).length ? choix(L`Profil utilisé`, L`Le navigateur se rouvre avec les connexions de ce profil.`, seg('rgat:profil', [['', L`Par défaut`], ...profilsNav(a.profils).map(n => [n, esc(n)])], profilsNav(a.profils).includes(a.profil) ? a.profil : '', L`Profil utilisé`)) : '',
         tog('rgatb:navprive', a.navprive, L`Navigation sans traces`, L`Connexions, cookies et pages gardées sont effacés à chaque ouverture de Working Bob.`),
         ligne('atnavvide', L`Effacer les données du navigateur`, L`Connexions, cookies et pages gardées. Vos projets ne changent pas.`));
     },
@@ -152,7 +175,8 @@ export function fenetre(o, P, h) {
       const a = at();
       return titre(L`Modifications et GitHub`) + carte('', choix(L`Accès de Bob`, L`Une nouvelle commande demande toujours votre accord.`, seg('rgat:acces', [['', L`Demander`], ['direct', L`Écrire directement`]], a.acces || '', L`Accès de Bob`)),
         champ('prefixe', L`Début du nom des branches`, L`Proposé quand vous créez une branche.`, 'bob/'),
-        tog('rgatb:tirer', a.tirer, L`Mettre le projet à jour à l’ouverture`, L`Reprend les dernières versions avec Git, seulement si rien n’a changé sur cet ordinateur.`)) + carte(L`Modifications`,
+        tog('rgatb:tirer', a.tirer, L`Mettre le projet à jour à l’ouverture`, L`Reprend les dernières versions avec Git, seulement si rien n’a changé sur cet ordinateur.`),
+        `<label class="rwl haut"><span><b>${L`Consignes de relecture`}</b><span class="soft">${L`Ce que Bob doit regarder quand vous lui demandez de relire ou de vérifier du code.`}</span></span><textarea data-at="revue" rows="4" maxlength="2000" placeholder="${L`Par exemple : chercher les fautes de sécurité, vérifier que chaque fonction a un essai`}">${esc(a.revue || '')}</textarea></label>`) + carte(L`Modifications`,
         tog('rgatb:difcote', a.difcote, L`Avant et après côte à côte`, L`L’ancien texte à gauche, le nouveau à droite.`),
         tog('rgatb:difesp', a.difesp, L`Masquer les changements d’espaces`, L`Une ligne où seuls les espaces changent n’est plus signalée.`),
         tog('rgatb:difouvert', a.difouvert, L`Montrer les modifications dépliées`, L`Dans la discussion, sous chaque réponse.`),
@@ -160,7 +184,11 @@ export function fenetre(o, P, h) {
         tog('rgatb:difpan', a.difpan, L`Ouvrir les fichiers après une grosse modification`, L`Dès 3 fichiers ou 50 lignes changés.`)) + carte('GitHub', ligne(o.relieGh() ? 'app:github' : 'github', o.relieGh() ? L`Compte GitHub` : L`Se connecter à GitHub`, o.relieGh() ? L`Connecté` : L`Avec la connexion de cet ordinateur, ou dans votre navigateur`), ligne('projetsgh', L`Ouvrir un projet GitHub`));
     },
     appli: () => titre(L`Maintenance`) + carte(L`Pendant que Bob travaille`, tog('rgatb:eveil', at().eveil, L`Garder l’ordinateur éveillé`, L`Il ne se met pas en veille avant la fin de la réponse. Fermer le capot d’un portable le met quand même en veille.`)) + carte(L`Discussions`, ligne('rgallege', L`Alléger les anciennes discussions`, L`Retire les étapes de Bob des discussions de plus de 30 jours. Les messages et les réponses restent.`)) + carte(L`Application`, ligne('maj', L`Chercher une mise à jour`, version()), ligne('export', L`Télécharger mes données`), ligne('import', L`Restaurer mes données`, L`Depuis un fichier téléchargé ici ou sur un autre appareil`), ligne('rgeff', L`Effacer toutes mes discussions`)) + `<button class="vers" data-a="mesures" title="${L`Copier ces informations`}" id="place">${place()}</button>`,
-    propos: () => titre(L`À propos`) + `<div class="rwa"><img src="img/working-bob-192.png" alt="" width="72" height="72"><b>Working Bob</b><span class="soft">${version()}</span></div>` + carte('', ligne('rg:legal', L`Informations légales`), ligne('visite:0', L`Revoir la visite guidée`), h.support ? ligne('support', L`Contacter le support`) : ''),
+    licences: () => titre(L`Licences des composants`) + `<p class="sous">${L`Thanks Bob et Working Bob s’appuient sur ces composants open source. Merci à celles et ceux qui les écrivent. L’application elle-même n’est pas open source.`}</p>`
+      + carte('', ...COMPOSANTS.map(([n, v, l, f]) => `<div class="rwl"><span><b>${n}</b><span class="soft">${v ? L`Version ${v}` + ' · ' : ''}${l}</span></span>${f ? `<button class="mini" data-a="licence:${f}" aria-label="${L`Lire la licence de ${n}`}">${L`Lire`}</button>` : ''}</div>`),
+        `<div class="rwl"><span><b>${L`Éditeur, terminal et outils de code`}</b><span class="soft">${L`Plusieurs composants, chacun avec sa licence`}</span></span><button class="mini" data-a="licence:atelier/LICENCES.txt">${L`Lire`}</button></div>`)
+      + `<p class="soft">${L`Chaque IA du catalogue indique son éditeur et sa licence dans sa fiche.`}</p>`,
+    propos: () => titre(L`À propos`) + `<div class="rwa"><img src="img/working-bob-192.png" alt="" width="72" height="72"><b>Working Bob</b><span class="soft">${version()}</span></div>` + carte('', ligne('rg:legal', L`Informations légales`), ligne('rg:licences', L`Licences des composants`), ligne('visite:0', L`Revoir la visite guidée`), h.support ? ligne('support', L`Contacter le support`) : ''),
     archives() {
       const S = o.S(), l = S.chats.filter(c => c.who === S.cur && c.a === 'code' && c.ms.length && rangee(c, at())).reverse();
       const rp = S.chats.filter(c => c.who === S.cur && c.a === 'code' && c.ms.length && reportee(c));

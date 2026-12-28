@@ -62,3 +62,9 @@ test('tâches planifiées, reports, mode diffusion et moteur de recherche', asyn
   assert.equal(chercher(' chat noir ', 'qwant'), 'https://www.qwant.com/?q=chat%20noir');
   assert.ok(chercher('a&b').startsWith('https://duckduckgo.com/?q=a%26b') && chercher('x', 'inconnu').startsWith('https://duckduckgo.com/'));
 });
+
+test('profils du navigateur : noms nettoyés, sans doublon', async () => {
+  const { profilNav, profilsNav } = await import('../docs/js/texte.js');
+  assert.deepEqual(profilsNav('Travail, Perso, travail, , é:t<é'), ['Travail', 'Perso', 'été']);
+  assert.equal(profilNav('Été 2 !'), 'ete2'); assert.equal(profilsNav('a,b,c,d,e,f,g,h').length, 6); assert.deepEqual(profilsNav(''), []);
+});

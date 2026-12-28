@@ -1,0 +1,40 @@
+// Claude Code et Codex de la personne : la ligne de commande et la lecture de leurs réponses.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { args, lireClaude, lireCodex, mots } from '../bureau/cli.js';
+
+test('commande de lancement : coupée en mots, guillemets compris', () => {
+  assert.deepEqual(mots('claude'), ['claude']);
+  assert.deepEqual(mots('  "C:\\Mes outils\\claude.exe"  --debug '), ['C:\\Mes outils\\claude.exe', '--debug']);
+  assert.deepEqual(mots("npx -y 'un outil'"), ['npx', '-y', 'un outil']);
+  assert.deepEqual(mots(''), []);
+});
+
+test('le message ne passe jamais par la ligne de commande', () => {
+  const a = args('claude', { session: 'abc-123', modele: 'sonnet', ecrit: true });
+  assert.deepEqual(a.slice(0, 2), ['-p', '--output-format']);
+  assert.ok(a.includes('acceptEdits') && a.join(' ').includes('--resume abc-123') && a.join(' ').includes('--model sonnet'));
+  assert.ok(args('claude').includes('default'), 'sans projet : rien ne s’écrit');
+  assert.deepEqual(args('codex', { session: 't1', ecrit: true }), ['exec', 'resume', 't1', '--json', '--skip-git-repo-check', '--full-auto', '-']);
+  assert.throws(() => args('claude', { session: 'x; rm -rf /' }));
+  assert.throws(() => args('claude', { modele: '$(id)' }));
+  assert.throws(() => args('autre'));
+});
+
+test('Claude Code : texte, étapes, fin', () => {
+  assert.deepEqual(lireClaude('{"type":"system","subtype":"init","session_id":"s1"}'), { s: 's1' });
+  assert.deepEqual(lireClaude('{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"Bon"}}}'), { t: 'Bon' });
+  assert.deepEqual(lireClaude('{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Edit","input":{"file_path":"a.js"}}]}}'), { o: ['Edit a.js'] });
+  const f = lireClaude('{"type":"result","subtype":"success","is_error":false,"result":"Fini","session_id":"s1","usage":{"input_tokens":3,"cache_read_input_tokens":2,"output_tokens":4}}');
+  assert.equal(f.fin, 1); assert.equal(f.r, 'Fini'); assert.deepEqual(f.u, { i: 3, c: 2, w: 0, o: 4 });
+  assert.equal(lireClaude('{"type":"result","is_error":true,"result":"Invalid API key · Please run /login"}').e, 'Invalid API key · Please run /login');
+  assert.equal(lireClaude('pas du JSON'), null);
+});
+
+test('Codex : texte, étapes, fin', () => {
+  assert.deepEqual(lireCodex('{"type":"thread.started","thread_id":"t1"}'), { s: 't1' });
+  assert.equal(lireCodex('{"type":"item.completed","item":{"type":"agent_message","text":"Voilà"}}').dernier, 'Voilà');
+  assert.deepEqual(lireCodex('{"type":"item.started","item":{"type":"command_execution","command":"npm test"}}'), { o: ['npm test'] });
+  assert.deepEqual(lireCodex('{"type":"turn.completed","usage":{"input_tokens":9,"cached_input_tokens":1,"output_tokens":2}}'), { fin: 1, u: { i: 9, c: 1, w: 0, o: 2 } });
+  assert.equal(lireCodex('{"type":"turn.failed","error":{"message":"usage limit reached"}}').e, 'usage limit reached');
+});
