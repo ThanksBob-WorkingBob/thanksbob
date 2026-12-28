@@ -56,7 +56,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords }) {
   const demander = async o => (await dialog.showMessageBox(...fenetre() ? [fenetre()] : [], { noLink: true, defaultId: 0, cancelId: 1, ...o }));
   const marches = new Map(), sures = new Set(), serveurs = new Map();
   const ttys = new Map();   // vrais terminaux, ouverts et tapés par la personne seulement : l'IA n'a aucun moyen d'y écrire
-  let n = 0, voulu = false;
+  let n = 0, voulu = '';
   const tuer = k => { const p = marches.get(k); if (!p) return; if (win) execFile('taskkill', ['/pid', String(p.pid), '/T', '/F'], { windowsHide: true }, () => {}); else try { process.kill(-p.pid, 'SIGTERM'); setTimeout(() => { try { if (marches.has(k)) process.kill(-p.pid, 'SIGKILL'); } catch {} }, 2000).unref(); } catch {} };
   const aGit = async id => { const r = await racine(id); if (!dossiers()[id].git || !await suivi(r)) refus('sansgit'); return r; };
 
@@ -68,8 +68,8 @@ export function atelier({ L, fenetre, dire, TYPES, accords }) {
     github: () => gh.connecter(),
     async autorisations() { accords.ouvrir(); },
     async githubfin() { gh.arreter(); },
-    /** « thanksbob://workingbob », ouvert depuis le site : la page passe en mode WorkingBob. Rien d'autre n'est accepté. */
-    async mode() { const m = voulu; voulu = false; return m; },
+    /** Ce que la fenêtre doit montrer à son ouverture : « working » ou « thanks ». Ensuite, l'interrupteur décide. */
+    async mode() { const m = voulu; voulu = ''; return m; },
     async choisir() {
       const c = await dialog.showOpenDialog(...fenetre() ? [fenetre()] : [], { properties: ['openDirectory', 'createDirectory'], title: L`Ouvrir un dossier` });
       if (c.canceled || !c.filePaths[0]) return null;
@@ -219,7 +219,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords }) {
     },
   };
   return {
-    workingbob() { voulu = true; dire({ mode: 1 }); },
+    mode(working) { voulu = working ? 'working' : 'thanks'; },
     async faire(f, a) {
       if (!Object.hasOwn(F, f)) return { e: 'inconnu' };
       try { return { r: await F[f](...a) }; } catch (e) { if (!/^(absent|chemin|large|existe|sansgit|git|nom|commande|trop|ecriture|sansterm|sansgithub)$/.test(e.message)) console.error(e); return { e: e.message, dit: e.dit }; }

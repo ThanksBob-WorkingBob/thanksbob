@@ -21,6 +21,7 @@ Chaque session de Claude Code lit ce fichier. Il dit comment travailler ici à p
     npm run essai                               # l'application dans un vrai navigateur
     (cd bureau && xvfb-run -a node essai.js)    # si bureau/ ou le démarrage ont changé
     (cd bureau && xvfb-run -a node essai-code.js)    # si Working Bob a changé
+    (cd bureau && xvfb-run -a node essai-wb.js)      # si le démarrage de l'une des deux applications a changé
 
 `npm run essai` demande Playwright (`npm install`). Ne retirez pas un essai pour passer au vert : corrigez, ou dites ce qui ne passe pas.
 
@@ -30,6 +31,7 @@ Chaque session de Claude Code lit ce fichier. Il dit comment travailler ici à p
 - Un fichier ajouté à l'application s'ajoute aussi à `COQUILLE` dans `docs/sw.js`.
 - Textes : en français dans le code, entre L`…`. Leurs traductions sont dans `docs/js/langues/` ; `node outils/langues.mjs` dit ce qui manque.
 - Site : pages françaises dans `docs/site/`, traductions dans `outils/site/`. `node outils/site.mjs` refait les pages des autres langues ; `npm run site` remet la liste des IA à jour après un changement du catalogue. Les images du site montrent l'application Xcode, en Liquid Glass, dans un MacBook (demande du propriétaire) : la branche `claude/photos-mac` les refait dans les six langues (`apple/photos-site/`), à chaque envoi sur cette branche. N'y remettez pas de captures de l'application web.
+- Sur l'ordinateur, Working Bob est une application à part, installée à côté de Thanks Bob (`bureau/workingbob.cjs`, `bureau/essai-wb.js`). Dans le navigateur, c'est un mode, avec son interrupteur (choix du propriétaire).
 - Aucun script écrit dans une page HTML, aucun `onclick` : les pages n'acceptent que des fichiers de script.
 
 ## À ne pas faire
