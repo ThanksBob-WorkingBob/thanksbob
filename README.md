@@ -59,6 +59,10 @@ Les IA proposées sont open source : chacune indique son éditeur et sa licence 
 
 Les composants d'autres auteurs gardent leur licence : fichiers `LICENCE-*` de `docs/moteur`, et `OFL-*.txt` pour les polices.
 
+## Travailler à plusieurs
+
+Les règles sont dans `CLAUDE.md` : une branche par session, réunion avec `main` avant chaque envoi, numéro de version choisi à la réunion. `node outils/reunir.mjs` aide à régler les conflits.
+
 ## Essais
 
 Il faut Node 22 ou plus récent.
