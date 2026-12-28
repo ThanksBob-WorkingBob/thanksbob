@@ -43,7 +43,7 @@ jobs:
         run: ${{ matrix.nom == 'Linux' && 'xvfb-run -a' || '' }} node essai.js
       - name: Essayer la mise à jour
         # En administrateur sur Linux : personne n'est là pour taper le mot de passe.
-        run: ${{ matrix.nom == 'Linux' && 'sudo -E env "PATH=$PATH" xvfb-run -a' || '' }} node essai-maj.js
+        run: ${{ matrix.nom == 'Linux' && 'sudo env "PATH=$PATH" "THANKSBOB_APP=$THANKSBOB_APP" xvfb-run -a' || '' }} node essai-maj.js
       - uses: actions/upload-artifact@v4
         with:
           name: ThanksBob-${{ matrix.nom }}
