@@ -219,5 +219,6 @@
 "Par défaut, vous relisez chaque modification avant qu’elle soit écrite. Bob montre aussi chaque commande avant de la lancer.": "Por defecto, usted revisa cada cambio antes de que se escriba. Bob también muestra cada comando antes de ejecutarlo.",
 "Les fichiers de mots de passe, comme .env, ne sont pas envoyés à l’IA. Et vous pouvez revenir en arrière.": "Los archivos de contraseñas, como .env, no se envían a la IA. Y puede deshacer los cambios.",
 "WorkingBob existe pour Windows et Linux, pas encore pour Mac ni pour téléphone. Avec Claude ou GPT, le code utile à la demande est envoyé à Anthropic ou OpenAI.": "WorkingBob existe para Windows y Linux, todavía no para Mac ni para teléfonos. Con Claude o GPT, el código necesario para la petición se envía a Anthropic u OpenAI.",
-"Bon à savoir :": "Conviene saberlo:"
+"Bon à savoir :": "Conviene saberlo:",
+"Version": "Versión"
 }
