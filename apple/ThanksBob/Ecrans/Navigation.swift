@@ -47,12 +47,13 @@ struct Navigation: View {
         @Bindable var etat = etat
         NavigationSplitView {
             List(selection: $etat.ecran) {
+                Enseigne().frame(width: 150).padding(.vertical, 4).selectionDisabled()
                 Label("Accueil", systemImage: "house").tag(Ecran.accueil)
                 Label("Découvrir", systemImage: "square.grid.2x2").tag(Ecran.decouvrir)
                 Label("Comparer", systemImage: "arrow.left.arrow.right").tag(Ecran.comparer)
                 Label("Mémoire", systemImage: "bookmark").tag(Ecran.memoire)
                 Label("Réglages", image: "Ecrou").tag(Ecran.reglages)
-                Button { etat.donnees.workingBob = true } label: { Label { Text(verbatim: "Working Bob") } icon: { Image(systemName: "chevron.left.forwardslash.chevron.right") } }.buttonStyle(.plain)
+                Button { etat.passer(working: true) } label: { Label { Text(verbatim: "Working Bob") } icon: { Image(.iconeWorking).resizable().scaledToFit().frame(width: 18, height: 18) } }.buttonStyle(.plain)
                 if !trouvees.isEmpty {
                     Section("Discussions") {
                         ForEach(trouvees) { d in

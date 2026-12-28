@@ -60,6 +60,15 @@ struct Sauvegarde: Codable, Equatable {
 @MainActor @Observable
 final class Etat {
     var donnees: Sauvegarde { didSet { if donnees != oldValue { enregistrer() } } }
+    #if os(macOS)
+    /// Change de mode. Chaque mode arrive avec son logo. Depuis la bascule, on reste dans les réglages.
+    func passer(working: Bool, reglages: Bool = false) {
+        guard working != (donnees.workingBob == true) else { return }
+        if !working { Delegue.actuel?.chantier?.enregistrer() }
+        if reglages { if working { ouvreReglages = true } else { ecran = .reglages } }
+        var d = donnees; d.workingBob = working ? true : nil; d.logoWorking = nil; donnees = d
+    }
+    #endif
     var ecran: Ecran? = .accueil
     var chemin: [UUID] = []
     /// Discussion à laquelle l'IA répond, et sa réponse au fil de l'eau.
@@ -70,6 +79,8 @@ final class Etat {
     var panneInstallation: String?
     /// Vrai pour proposer d'installer une IA.
     var besoinIA = false
+    /// Working Bob s'ouvre sur ses réglages : on vient de la bascule.
+    var ouvreReglages = false
     /// Ouvre Découvrir sur les IA.
     var rayonIA = false
 
