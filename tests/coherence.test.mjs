@@ -5,6 +5,7 @@ import { readFile, readdir, access } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { empreintes, releve, cacheDuSw } from '../outils/empreintes.mjs';
 import { aJour } from '../outils/catalogue-site.mjs';
+import { fabriquer } from '../outils/site.mjs';
 
 const DOCS = fileURLToPath(new URL('../docs/', import.meta.url)), lire = f => readFile(DOCS + f, 'utf8');
 const sw = await lire('sw.js');
@@ -50,7 +51,7 @@ test('aperçu de code : les mêmes règles dans la page et dans le service worke
 });
 
 test('aucun script ni gestionnaire écrit dans les pages', async () => {
-  for (const f of ['index.html', 'admin/index.html', 'site/index.html', 'site/confidentialite.html', 'site/mentions-legales.html']) {
+  for (const f of ['index.html', 'admin/index.html', 'site/index.html', 'site/abonnements.html', 'site/confidentialite.html', 'site/mentions-legales.html', ...['en', 'es', 'de', 'ja', 'ko'].flatMap(l => [`site/${l}/index.html`, `site/${l}/abonnements.html`])]) {
     const h = await lire(f);
     assert.match(h, /http-equiv="Content-Security-Policy"/, f + ' n’a pas de politique de sécurité');
     assert.doesNotMatch(h, /<script(?![^>]*\bsrc=)[^>]*>|\son[a-z]+="/i, f);
@@ -65,4 +66,23 @@ test('mentions légales : pas de lien vers la page tant qu’elle est à complé
   if (!(await lire('site/mentions-legales.html')).includes('À COMPLÉTER')) return;
   for (const f of ['index.html', 'site/index.html', 'site/confidentialite.html', 'js/reglages.js'])
     assert.ok(!(await lire(f)).includes('mentions-legales'), f + ' renvoie vers une page encore à compléter');
+});
+
+test('site : les pages des autres langues sont à jour et entièrement traduites', async () => {
+  const { pages, oublis } = fabriquer();
+  assert.deepEqual(oublis, [], 'ajoutez ces textes à outils/site/<langue>.json');
+  for (const [f, h] of Object.entries(pages)) assert.equal(await lire('site/' + f), h, 'site/' + f + ' n’est pas à jour : lancez node outils/site.mjs');
+});
+
+test('abonnement : tant qu’il est fermé, le site l’annonce et ne vend rien', async () => {
+  if (!/export const ABONNEMENT = false;/.test(await lire('js/config.js'))) return;
+  const h = await lire('site/abonnements.html');
+  assert.match(h, /Bientôt disponible/);
+  assert.doesNotMatch(h, /href="[^"]*(stripe|checkout)|S’abonner<\/a>|data-a="abo/i, 'la page propose un achat alors que l’abonnement est fermé');
+});
+
+test('pas de lien vers le dépôt dans le site ni dans l’application', async () => {
+  for (const f of ['index.html', 'js/app.js', 'js/reglages.js', 'site/index.html', 'site/abonnements.html', 'site/confidentialite.html', 'site/mentions-legales.html'])
+    assert.doesNotMatch((await lire(f)).replace(/github\.com\/mcofirty\/thanksbob\/(releases\/|blob\/main\/CONNEXIONS\.md)[^"]*/g, '')   // téléchargements, et l'aide pour relier Google ou Microsoft
+     , /github\.com\/mcofirty\/thanksbob/, f + ' renvoie vers le dépôt');
 });

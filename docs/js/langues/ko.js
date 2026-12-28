@@ -852,5 +852,6 @@ DICO = {
 "Souvenirs restaurés": "기억을 복원했어요",
 "Les IA proposées sont open source : chacune indique son éditeur et sa licence dans l’onglet IA.": "제공되는 AI는 오픈 소스예요. 만든 곳과 라이선스는 ‘모델’에서 볼 수 있어요.",
 "Polices Outfit et Atkinson Hyperlegible Next, sous licence libre OFL 1.1.": "글꼴: Outfit, Atkinson Hyperlegible Next (자유 라이선스 OFL 1.1)",
-"Copier ce code": "이 코드 복사"
+"Copier ce code": "이 코드 복사",
+"Bientôt : un abonnement pour utiliser des IA plus grandes, trop grosses pour votre appareil.": "곧 제공 예정: 이 기기에서 쓰기에는 너무 큰 AI를 쓸 수 있는 구독이 나와요."
 }

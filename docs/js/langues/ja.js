@@ -852,5 +852,6 @@ DICO = {
 "Souvenirs restaurés": "記憶を復元しました",
 "Les IA proposées sont open source : chacune indique son éditeur et sa licence dans l’onglet IA.": "用意されているAIはオープンソースです。開発元とライセンスは「モデル」で確認できます。",
 "Polices Outfit et Atkinson Hyperlegible Next, sous licence libre OFL 1.1.": "フォント：Outfit、Atkinson Hyperlegible Next（フリーライセンス OFL 1.1）",
-"Copier ce code": "このコードをコピー"
+"Copier ce code": "このコードをコピー",
+"Bientôt : un abonnement pour utiliser des IA plus grandes, trop grosses pour votre appareil.": "まもなく：この機器には大きすぎるAIを使えるサブスクリプションが始まります。"
 }

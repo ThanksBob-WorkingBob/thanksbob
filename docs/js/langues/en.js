@@ -852,5 +852,6 @@ DICO = {
 "Souvenirs restaurés": "Memories restored",
 "Les IA proposées sont open source : chacune indique son éditeur et sa licence dans l’onglet IA.": "The AIs offered are open source: each one shows its publisher and its license in Models.",
 "Polices Outfit et Atkinson Hyperlegible Next, sous licence libre OFL 1.1.": "Fonts: Outfit and Atkinson Hyperlegible Next, under the free OFL 1.1 license.",
-"Copier ce code": "Copy this code"
+"Copier ce code": "Copy this code",
+"Bientôt : un abonnement pour utiliser des IA plus grandes, trop grosses pour votre appareil.": "Coming soon: a subscription to use larger AIs, too big for your device."
 }
