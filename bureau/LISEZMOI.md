@@ -15,6 +15,17 @@ L'application embarque le dossier `docs` (la version web) dans une fenêtre Elec
     npm install
     npm start
 
+## Deux applications
+
+Ce dossier fabrique **Thanks Bob** (`npm run paquet`) et **Working Bob** (`npm run paquet:working`, réglé dans `workingbob.cjs`). Elles s'installent côte à côte, chacune avec son nom, son icône et ses mises à jour, mais le code est le même.
+
+- Elles partagent le même dossier de données : même compte, et une IA installée une fois sert aux deux. Chacune garde son écran et son apparence (`docs/js/stock.js`).
+- Ouvertes ensemble, elles tournent dans un seul programme, avec une fenêtre chacune : deux programmes ne peuvent pas écrire dans le même dossier.
+- L'interrupteur change la fenêtre où il est touché. À la prochaine ouverture, chaque application revient à ce qu'elle est.
+- Dans le navigateur, Working Bob reste un mode de Thanks Bob.
+
+Pour l'essayer sans installer : `npm start -- --working`.
+
 ## Publier une version
 
 Changez `VERSION` dans `docs/js/config.js` et envoyez sur `main`. GitHub fabrique les trois paquets (Windows, Mac, Linux), les installe, leur pose une vraie question, puis les publie dans « Releases » si tout marche. Les liens du site mènent toujours à la dernière version. L'application propose la nouvelle version à l'ouverture, puis la télécharge, la vérifie, l'installe et se rouvre.

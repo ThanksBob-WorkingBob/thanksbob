@@ -1112,6 +1112,8 @@ if (debordee) { history.replaceState(null, '', location.pathname); S.v = 'mod'; 
 const revenu = await cx.terminer();
 await verifier(); moteur.oublier(ANCIENS);
 if (revenu && !revenu.pro) { S.v = 'cx'; touche = true; }
+// Sur l'ordinateur, Working Bob et Thanks Bob sont deux applications : chacune s'ouvre sur ce qu'elle est.
+if (dossier.PONT) { const m = await dossier.pont('mode').catch(() => ''); if (m && !kid() && dev() !== (m === 'working')) X.wb(m === 'working' ? '1' : ''); }
 draw();
 if (debordee) toast(L`Cette IA est trop lourde pour cet appareil. Choisissez-en une plus légère.`);
 // Un lien reçu par mail, mais demandé ailleurs : la personne vérifie d'abord que ce compte est le sien.
