@@ -49,6 +49,9 @@
 		B10000000000000000000010 /* Moteur in Frameworks */ = {isa = PBXBuildFile; productRef = B10000000000000000000011 /* Moteur */; };
 		B10000000000000000000011 /* Moteur */ = {isa = XCSwiftPackageProductDependency; productName = Moteur; };
 		B10000000000000000000012 /* XCLocalSwiftPackageReference "Moteur" */ = {isa = XCLocalSwiftPackageReference; relativePath = Moteur; };
+		B10000000000000000000020 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; platformFilters = (macos, ); productRef = B10000000000000000000021 /* Sparkle */; };
+		B10000000000000000000021 /* Sparkle */ = {isa = XCSwiftPackageProductDependency; package = B10000000000000000000022 /* XCRemoteSwiftPackageReference "Sparkle" */; productName = Sparkle; };
+		B10000000000000000000022 /* XCRemoteSwiftPackageReference "Sparkle" */ = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/sparkle-project/Sparkle"; requirement = {kind = exactVersion; version = 2.11.1; }; };
 		B10000000000000000000004 /* ThanksBob.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ThanksBob.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B10000000000000000000005 /* ThanksBob */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
@@ -95,6 +98,7 @@
 			name = ThanksBob;
 			packageProductDependencies = (
 				B10000000000000000000011 /* Moteur */,
+				B10000000000000000000021 /* Sparkle */,
 			);
 			productName = ThanksBob;
 			productReference = B10000000000000000000004 /* ThanksBob.app */;
@@ -121,6 +125,7 @@
 			);
 			packageReferences = (
 				B10000000000000000000012 /* XCLocalSwiftPackageReference "Moteur" */,
+				B10000000000000000000022 /* XCRemoteSwiftPackageReference "Sparkle" */,
 			);
 			mainGroup = B10000000000000000000002;
 			preferredProjectObjectVersion = 77;
@@ -144,6 +149,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				B10000000000000000000010 /* Moteur in Frameworks */,
+				B10000000000000000000020 /* Sparkle in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -188,6 +194,8 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = iPhone.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = Mac.entitlements;
+				"INFOPLIST_FILE[sdk=macosx*]" = "Mac-Info.plist";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_APP_SANDBOX = YES;
@@ -202,7 +210,7 @@
 				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphone*]" = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				MARKETING_VERSION = 0.57;
+				MARKETING_VERSION = 0.59;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks @executable_path/../Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = app.thanksbob.ThanksBob;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -221,6 +229,8 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = iPhone.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = Mac.entitlements;
+				"INFOPLIST_FILE[sdk=macosx*]" = "Mac-Info.plist";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_APP_SANDBOX = YES;
@@ -235,7 +245,7 @@
 				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphone*]" = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				MARKETING_VERSION = 0.57;
+				MARKETING_VERSION = 0.59;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks @executable_path/../Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = app.thanksbob.ThanksBob;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -258,7 +268,7 @@
 				INFOPLIST_FILE = "Widget-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Thanks Bob";
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks @executable_path/../../Frameworks";
-				MARKETING_VERSION = 0.57;
+				MARKETING_VERSION = 0.59;
 				PRODUCT_BUNDLE_IDENTIFIER = app.thanksbob.ThanksBob.Widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -280,7 +290,7 @@
 				INFOPLIST_FILE = "Widget-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Thanks Bob";
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks @executable_path/../../Frameworks";
-				MARKETING_VERSION = 0.57;
+				MARKETING_VERSION = 0.59;
 				PRODUCT_BUNDLE_IDENTIFIER = app.thanksbob.ThanksBob.Widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;

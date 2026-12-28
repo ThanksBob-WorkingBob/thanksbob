@@ -24,6 +24,10 @@ Les secrets se posent sur GitHub : le dépôt, puis Settings, Secrets and variab
 
 L'application est alors signée, envoyée à Apple pour validation (« notarisation »), et le `.dmg` porte la preuve.
 
+### Mises à jour du Mac
+
+Un secret à part, `SPARKLE_CLE`, signe les mises à jour. Il est gratuit et ne dépend pas d'Apple. Sans lui, les Mac installés ne voient pas les nouvelles versions : voir [LISEZMOI](LISEZMOI.md).
+
 ## Windows
 
 Depuis 2023, un certificat de signature n'est plus livré en simple fichier : il est sur une clé USB ou dans un service en ligne. Deux voies.

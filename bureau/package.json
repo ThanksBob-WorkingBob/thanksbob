@@ -1,7 +1,7 @@
 {
   "name": "thanks-bob",
   "productName": "Thanks Bob",
-  "version": "0.58.0",
+  "version": "0.59.0",
   "private": true,
   "description": "L’IA open source, pour tous",
   "homepage": "https://mcofirty.github.io/thanksbob/site/",
@@ -12,6 +12,9 @@
     "start": "electron .",
     "paquet": "node version.js && electron-builder --publish never",
     "essai": "node essai.js"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
   },
   "devDependencies": {
     "electron": "45.8.2",
@@ -68,7 +71,8 @@
     "nsis": {
       "oneClick": true,
       "perMachine": false,
-      "language": "1036"
+      "language": "1036",
+      "differentialPackage": false
     },
     "linux": {
       "target": [
@@ -84,7 +88,11 @@
       "category": "Utility",
       "syncDesktopName": true
     },
-    "publish": null
+    "publish": {
+      "provider": "github",
+      "owner": "mcofirty",
+      "repo": "thanksbob"
+    }
   },
   "desktopName": "thanks-bob.desktop"
 }
