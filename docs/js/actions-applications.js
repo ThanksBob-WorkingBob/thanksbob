@@ -8,7 +8,8 @@ import { esc } from './texte.js';
 export const actionsApplications = (o, E) => { const { $, btn, chez, D, dlg, draw, fermerBtn, go, LOGOS, marque, mod, post, sauver, shut, start, toast, X } = o; return {
   accorder() { const f = E.accord; E.accord = null; shut(); f?.(true); },
   web() { E.surWeb = !E.surWeb; if (D.open) shut(); draw(1); $('#say')?.focus(); },
-  webok() { shut(); E.S.web = true; post(E.brouillon); },
+  webok() { shut(); E.unWeb = true; post(E.brouillon); },
+  webtoujours() { shut(); E.S.web = true; post(E.brouillon); },
   websans() { shut(); E.sansWeb = true; post(E.brouillon); },
   quandmeme() { shut(); E.sansCx = true; post(E.brouillon); },
   sansapp() { E.appli = null; draw(1); },

@@ -283,3 +283,19 @@ button:focus-visible,a:focus-visible,.item:focus-visible{outline:0;box-shadow:0 
 .acts button{min-height:88px;font-size:1.0625rem}.acts svg{width:28px;height:28px}.item,.sc>.item{min-height:54px}nav button{font-size:.75rem;min-height:44px}
 }
 #dt[tabindex]:focus{outline:0}
+/* Menu du bouton « + » : une petite liste avec une icône par ligne */
+dialog.menu{position:fixed;margin:0;right:auto;bottom:auto;width:min(270px,86vw);padding:8px 0;border-radius:28px!important}dialog.menu::backdrop{background:#0004}
+dialog.menu button{display:flex;align-items:center;gap:1rem;width:100%;min-height:48px;padding:0 20px;text-align:left;font-size:1.0625rem}
+dialog.menu hr{border:0;border-top:1px solid var(--line);margin:6px 20px;opacity:.5}
+dialog.menu svg.i,.rang>svg{width:1.4em;height:1.4em;stroke-width:1.7}
+/* Feuilles : « Plus », projets, autorisation, traduction */
+.tete-f{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;margin-bottom:1rem}.tete-f h1,dialog .tete-f h1{margin:0;text-align:center;font-size:1.0625rem}.tete-f .sq0{width:44px;min-height:44px;height:44px;border-radius:50%;background:var(--plat)}
+dialog.feuille .grp{margin-bottom:14px;background:var(--plat);border-radius:22px}dialog.feuille .tete-f+p{margin:0 4px 12px}dialog.feuille .rang{min-height:54px;font-size:1.0625rem;padding:0 16px}dialog.feuille .rang+.rang{border-top:1px solid color-mix(in srgb,var(--line) 45%,transparent)}
+dialog.feuille .rang em{font-size:.9375rem}dialog.feuille .rang small{display:block;font-size:.9375rem;color:var(--soft)}dialog.feuille .rang[aria-pressed]{padding-block:8px}dialog.feuille .rang>i{display:grid;color:var(--soft)}dialog.feuille .rang .sw{flex:none}
+.beta{font-size:.75rem;padding:.1rem .45rem;border-radius:999px;background:var(--plat);color:var(--soft);vertical-align:2px}
+@media(max-width:899px){dialog.feuille{margin:auto auto 0;width:100%;max-width:560px;border-radius:32px 32px 0 0!important;padding:14px 16px calc(20px + env(safe-area-inset-bottom,0px))}}
+.langues{display:flex;align-items:center;gap:8px;margin-bottom:12px}.langues select{flex:1;min-width:0;min-height:44px;border:0;border-radius:999px;background:var(--plat);color:inherit;font:inherit;text-align:center;text-align-last:center}.langues .sq0{width:44px;min-height:44px;border-radius:50%}
+.trad{min-height:96px;margin-bottom:12px}.trad p{margin:0 0 .4rem}#trendu{font-size:1.4rem;line-height:1.35;overflow-wrap:anywhere}
+.micros{display:grid;grid-template-columns:1fr 1fr;gap:8px}.micros .btn{display:flex;align-items:center;justify-content:center;gap:.5rem;margin:0!important}
+#tt{display:block;width:100%;box-sizing:border-box;margin:12px 0 8px;padding:10px 14px;border:0;border-radius:18px;background:var(--plat);color:inherit;font:inherit;resize:none}
+dialog.feuille .btn+.btn,dialog.feuille .btn+.micros,dialog.feuille .micros+.btn{margin-top:8px}dialog.feuille p.soft{margin:.6rem 4px 0}
