@@ -116,7 +116,7 @@ enum Source {
             }
             guard !pts(x).isEmpty, !pts(y).isEmpty else { return nil }
             let quand = etat == "in" ? String(localized: "En direct") : d.formatted(.dateTime.day().month(.abbreviated))
-            return (d, etat, Ligne(titre: "\(nom(x)) \(pts(x))\u{A0}–\u{A0}\(pts(y)) \(nom(y))", detail: [quand, ligue].filter { !$0.isEmpty }.joined(separator: " · "), fort: etat == "in"))
+            return (d, etat, Ligne(titre: "\(nom(x)) \(pts(x))\u{2011}\(pts(y)) \(nom(y))", detail: [quand, ligue].filter { !$0.isEmpty }.joined(separator: " · "), fort: etat == "in"))
         }
         let finis = matchs.filter { $0.etat != "pre" }.sorted { $0.date > $1.date }, suite = matchs.filter { $0.etat == "pre" && $0.date > .now }.min { $0.date < $1.date }
         guard !finis.isEmpty || suite != nil else { throw PanneSource.introuvable }
