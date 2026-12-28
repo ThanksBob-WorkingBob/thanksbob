@@ -509,6 +509,90 @@ await etape('GitHub : relier, lire un projet, proposer une modification, rien sa
   await ctx.close();
 });
 
+await etape('thème Working Bob : il s’applique, survit au rechargement, colore sans changer le code, et se quitte', async () => {
+  for (const tel of [false, true]) {
+    const { p, ctx, soucis } = await ouvrir({ avant, tel });
+    const classe = () => p.evaluate(() => document.documentElement.classList.contains('terminal'));
+    const aller = async a => { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); }, a); await pause(250); };
+    assert.equal(await classe(), false, 'le thème habituel reste celui de départ');
+    await aller('go:par'); await aller('rg:apparence'); await toucher(p, 'theme:terminal');
+    assert.equal(await classe(), true);
+    await pause(500); await p.reload(); await p.waitForSelector('#app main'); await pause(300);
+    assert.equal(await classe(), true);
+    // L'onglet prend le nom et le logo du thème, et l'icône existe bien.
+    assert.equal(await p.title(), 'Working Bob');
+    const icones = () => p.evaluate(() => [...document.querySelectorAll('link[rel=icon]')].map(l => l.getAttribute('href')));
+    assert.deepEqual(await icones(), ['img/working-bob-onglet.svg', 'img/working-bob-192.png']);
+    for (const u of await icones()) assert.equal((await p.request.get(ICI + u)).status(), 200, u);
+    if (!tel) assert.equal(await p.locator('nav.side img.logo').getAttribute('alt'), 'Working Bob');
+    // La coloration peint le texte sans rien ajouter à la page : le code copié est celui de l'IA.
+    const vu = await p.evaluate(async () => {
+      const e = document.createElement('div'); e.className = 'ai'; e.innerHTML = '<pre><code>const a = "1"; // fin</code></pre>'; document.querySelector('#app main').append(e);
+      await new Promise(r => setTimeout(r, 300));
+      const n = ['mot', 'texte', 'note'].map(g => CSS.highlights.get('code-' + g)?.size), h = e.innerHTML; e.remove(); return [n, h];
+    });
+    assert.deepEqual(vu, [[1, 1, 1], '<pre><code>const a = "1"; // fin</code></pre>']);
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'rien ne dépasse');
+    await aller('go:par'); await aller('rg:apparence'); await toucher(p, 'theme:');
+    assert.equal(await classe(), false); assert.equal(await p.title(), 'Thanks Bob'); assert.ok((await icones()).every(u => !u.includes('working'))); await pause(200); assert.equal(await p.evaluate(() => CSS.highlights.size), 0);
+    assert.deepEqual(soucis, []); await ctx.close();
+  }
+});
+
+await etape('Working Bob garde la police, les boutons et les formes de Thanks Bob', async () => {
+  for (const tel of [false, true]) {
+    const { p, ctx, soucis } = await ouvrir({ avant, tel });
+    const aller = async a => { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); }, a); await pause(250); };
+    const formes = () => p.evaluate(() => [...document.querySelectorAll('#app :is(button,input,textarea,h1,h2,p,.grp,.item)')].map(e => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return [e.tagName, e.dataset.a || '', c.fontFamily, c.fontSize, c.fontWeight, c.borderRadius, c.padding, Math.round(r.width), Math.round(r.height)].join(' '); }));
+    for (const ecran of [['go:home'], ['go:plus'], ['go:mod'], ['go:par'], ['go:par', 'rg:apparence'], ['go:par', 'rg:voix']]) {
+      const vus = [];
+      for (const t of ['dark', 'terminal']) { await aller('theme:' + t); for (const a of ecran) await aller(a); await p.mouse.move(0, 0); vus.push(await formes()); }
+      assert.ok(vus[0].length > 3); assert.deepEqual(vus[1].filter(x => !/ (theme|logo):/.test(x) && !x.includes('bascule')), vus[0].filter(x => !/ (theme|logo):/.test(x) && !x.includes('bascule')), ecran.join());
+    }
+    assert.deepEqual(soucis, []); await ctx.close();
+  }
+});
+
+await etape('logo de l’application : il suit le mode, se change à part, et tient après un rechargement', async () => {
+  const { p, ctx, soucis } = await ouvrir({ avant });
+  const aller = async a => { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); }, a); await pause(250); };
+  const etat = () => p.evaluate(() => [document.title, document.documentElement.classList.contains('terminal'), document.querySelector('.logos [aria-pressed=true]')?.dataset.a, document.querySelector('nav.side .logo').tagName, document.querySelector('link[rel=manifest]').getAttribute('href')]);
+  await aller('go:par'); await aller('rg:apparence'); await aller('theme:light');
+  assert.deepEqual(await etat(), ['Thanks Bob', false, 'logo:thanks', 'svg', 'manifest.webmanifest']);
+  await toucher(p, 'logo:working'); assert.deepEqual(await etat(), ['Working Bob', false, 'logo:working', 'IMG', 'working.webmanifest']);
+  await pause(500); await p.reload(); await p.waitForSelector('#app main'); await pause(300); await aller('go:par'); await aller('rg:apparence');
+  assert.deepEqual(await etat(), ['Working Bob', false, 'logo:working', 'IMG', 'working.webmanifest']);
+  // Les deux versions sont la même application pour le navigateur, et toutes leurs icônes existent.
+  const lire = async f => (await p.request.get(ICI + f)).json(), [a, b] = [await lire('manifest.webmanifest'), await lire('working.webmanifest')];
+  for (const k of ['id', 'start_url', 'scope', 'display']) assert.equal(a[k], b[k]);
+  for (const i of [...b.icons.map(i => i.src), await p.locator('link[rel=apple-touch-icon]').getAttribute('href')]) assert.equal((await p.request.get(ICI + i)).status(), 200, i);
+  await aller('theme:dark'); assert.equal((await etat())[0], 'Working Bob', 'clair et sombre gardent le logo choisi');
+  await aller('theme:terminal'); await toucher(p, 'logo:thanks'); assert.deepEqual((await etat()).slice(0, 4), ['Thanks Bob', true, 'logo:thanks', 'svg']);
+  await aller('go:par'); await p.locator('.bascule').click(); await pause(900); await aller('rg:apparence'); assert.deepEqual((await etat()).slice(0, 3), ['Thanks Bob', false, 'logo:thanks']);
+  assert.deepEqual(soucis, []); await ctx.close();
+});
+
+await etape('bascule en haut des paramètres : Thanks Bob, Working Bob, et retour au thème d’avant', async () => {
+  for (const [tel, calme] of [[false, false], [true, true]]) {
+    const { p, ctx, soucis } = await ouvrir({ avant, tel });
+    const aller = async a => { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); }, a); await pause(250); };
+    const b = p.locator('.bascule'), etat = async () => [await b.getAttribute('aria-checked'), await p.evaluate(() => document.documentElement.classList.contains('terminal')), await p.title()];
+    await aller('go:par'); await aller('rg:apparence'); await toucher(p, 'theme:light'); if (calme) await toucher(p, 'rgs:calme'); await aller('go:par');
+    assert.equal(await p.evaluate(() => document.querySelector('.sc h1, .top h1, h1') && document.querySelector('.sc>button,.sc>.grp').className), 'bascule', 'tout en haut');
+    assert.deepEqual(await etat(), ['false', false, 'Thanks Bob']);
+    // Le bouton n'est pas reconstruit : sans cela, l'animation ne partirait pas.
+    await b.evaluate(e => { e.temoin = 1; e.parties = 0; e.addEventListener('transitionrun', () => e.parties++); });
+    await b.click(); await pause(1300);
+    assert.deepEqual(await etat(), ['true', true, 'Working Bob']);
+    const [t, n] = await b.evaluate(e => [e.temoin, e.parties]); assert.equal(t, 1); assert.equal(n > 0, !calme, 'animations : ' + n);
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'rien ne dépasse');
+    // Deux appuis rapprochés ne se perdent pas, et le thème clair est retrouvé.
+    await b.click(); await pause(60); await p.evaluate(() => document.querySelector('.bascule').click()); await p.evaluate(() => document.querySelector('.bascule').click()); await pause(900);
+    assert.deepEqual(await etat(), ['false', false, 'Thanks Bob']); assert.equal(await p.evaluate(() => document.documentElement.style.colorScheme), 'light');
+    assert.deepEqual(soucis, []); await ctx.close();
+  }
+});
+
 await nav.close(); serveur.close(); faux.s.close();
 console.log(rates ? `\n${rates} essai(s) raté(s)` : '\nTous les essais passent.');
 process.exit(rates ? 1 : 0);

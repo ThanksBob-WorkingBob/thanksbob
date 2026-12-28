@@ -14,6 +14,9 @@ struct ThanksBobApp: App {
                 .preferredColorScheme(etat.donnees.theme.apparence)
                 .tint(.accentColor)
                 .scrollIndicators(.hidden)
+                #if os(macOS)
+                .task { if etat.donnees.logoWorking == true { LogoApp.appliquer(working: true) } }
+                #endif
         }
         #if os(macOS)
         .defaultSize(width: 1180, height: 780)

@@ -16,6 +16,7 @@ struct Reglages: View {
                     .pickerStyle(.segmented)
                     .labelsHidden()
             }
+            Section("Logo de l’application") { ChoixLogo() }
             Picker("Langue", selection: $langue) { ForEach(Langue.toutes, id: \.self) { Text(verbatim: Langue.nom($0)).tag($0) } }
                 .onChange(of: langue) { Langue.choisir(langue) }
             if langue != Langue.ici { Text("Fermez Thanks Bob, puis rouvrez-le pour changer de langue.").foregroundStyle(.secondary) }

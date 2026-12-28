@@ -3,6 +3,8 @@ import * as pro from './pro.js';
 import { PONT } from './dossier.js';
 import { APPLE, BUREAU, NATIF, SITE, SUPPORT, VERSION } from './config.js';
 import { L, LANGUE, LANGUES, REGION, changerLangue, enumerer } from './langue.js';
+import * as terminal from './terminal.js';
+import { bascule, fondu } from './bascule.js';
 import { ETAPES, SOURCE, bilan, litres } from './eau.js';
 import { coul } from './images.js';
 
@@ -24,7 +26,7 @@ export const avertir = async texte => {
   if (!document.hidden) return;
   if (APPLE) return webkit.messageHandlers.thanksbob.postMessage({ notifier: texte });
   if (!NOTIF || Notification.permission !== 'granted') return;
-  const o = { icon: 'img/web-192.png', tag: 'thanksbob' }, r = BUREAU ? null : await navigator.serviceWorker?.getRegistration();
+  const o = { icon: terminal.icone(), tag: 'thanksbob' }, r = BUREAU ? null : await navigator.serviceWorker?.getRegistration();
   try { r ? await r.showNotification(texte, o) : new Notification(texte, o); } catch (e) { console.error(e); }
 };
 
@@ -113,7 +115,7 @@ export function reglages(o) {
     },
     apparence() {
       const S = o.S();
-      return page(`<h1>${L`Apparence`}</h1>${ligne('langue', L`Langue`, LANGUES[LANGUE])}<h2>${L`Thème`}</h2>${seg('theme', [['', L`Automatique`], ['light', L`Clair`], ['dark', L`Sombre`]], S.theme, L`Thème`)}${tog('big', S.big, L`Texte plus grand`)}${tog('rgs:calme', !S.calme, L`Animations`, L`La mascotte et les transitions`)}`);
+      return page(`<h1>${L`Apparence`}</h1>${ligne('langue', L`Langue`, LANGUES[LANGUE])}<h2>${L`Thème`}</h2>${seg('theme', [['', L`Automatique`], ['light', L`Clair`], ['dark', L`Sombre`], ['terminal', 'Working Bob']], S.theme, L`Thème`)}<h2>${L`Logo de l’application`}</h2><div class="logos" role="group" aria-label="${L`Logo de l’application`}">${[['thanks', 'Thanks Bob', 'web-192.png?5'], ['working', 'Working Bob', 'working-bob-192.png']].map(([v, n, i]) => `<button data-a="logo:${v}" aria-pressed="${terminal.working(S) === (v === 'working')}"><img src="img/${i}" alt="" width="64" height="64"><span>${n}</span></button>`).join('')}</div><p class="sous">${L`Chaque mode arrive avec son logo. Vous pouvez en changer ici.`}</p>${tog('big', S.big, L`Texte plus grand`)}${tog('rgs:calme', !S.calme, L`Animations`, L`La mascotte et les transitions`)}`);
     },
     bob() {
       const p = moi(), s = (k, t, l) => `<h2>${t}</h2>${seg('rgp:' + k, l, p[k] || '', t)}`;
@@ -147,7 +149,7 @@ export function reglages(o) {
     },
     code() {
       const S = o.S(), l = S.chats.filter(c => c.who === S.cur && c.a === 'code' && c.ms.length).reverse();
-      const a = S.at || {}; return page(`<h1>${L`Code`}</h1>${PONT && S.wb ? `<h2>${L`Accès de Bob`}</h2>${seg('rgat:acces', [['', L`Demander`], ['direct', L`Écrire directement`]], a.acces || '', L`Accès de Bob`)}<p class="soft">${L`Une nouvelle commande demande toujours votre accord.`}</p><h2>${L`Taille du code`}</h2>${seg('rgat:taille', [['12', L`Petite`], ['', L`Normale`], ['15', L`Grande`]], String(a.taille || ''), L`Taille du code`)}${tog('rgatb:retour', a.retour, L`Revenir à la ligne`, L`Dans l’éditeur, pour les lignes longues`)}<h2>${L`Raccourcis clavier`}</h2>${[['P', L`Chercher un fichier`], ['J', L`Terminal`], ['B', L`Fichiers`], ['L', L`Écrire à Bob`], ['S', L`Enregistrer`], ['F', L`Chercher dans le fichier`]].map(([k, t]) => info(t, (/Mac/.test(navigator.platform) ? '⌘ ' : 'Ctrl + ') + k)).join('')}` : ''}${Object.entries(pro.PRO).map(([f, x]) => ligne('pro:' + f, x.f, pro.acces(S.cur, f) ? L`Relié à ${x.n}` : L`Avec votre compte ${x.n}`)).join('')}${zone('ncode', L`Vos souhaits pour chaque projet`, L`Par exemple : couleurs douces, gros boutons`)}${l.length ? `<h2>${L`Projets`}</h2>` + l.map(c => ligne('open:' + c.id, c.t, c.vs?.length ? (c.vs.length > 1 ? L`${c.vs.length} versions` : L`Une version`) : '')).join('') : ''}`, btn('new:code', L`Nouveau projet`));
+      const a = S.at || {}; return page(`<h1>${L`Code`}</h1>${PONT && terminal.choisi(S) ? `<h2>${L`Accès de Bob`}</h2>${seg('rgat:acces', [['', L`Demander`], ['direct', L`Écrire directement`]], a.acces || '', L`Accès de Bob`)}<p class="soft">${L`Une nouvelle commande demande toujours votre accord.`}</p><h2>${L`Taille du code`}</h2>${seg('rgat:taille', [['12', L`Petite`], ['', L`Normale`], ['15', L`Grande`]], String(a.taille || ''), L`Taille du code`)}${tog('rgatb:retour', a.retour, L`Revenir à la ligne`, L`Dans l’éditeur, pour les lignes longues`)}<h2>${L`Raccourcis clavier`}</h2>${[['P', L`Chercher un fichier`], ['J', L`Terminal`], ['B', L`Fichiers`], ['L', L`Écrire à Bob`], ['S', L`Enregistrer`], ['F', L`Chercher dans le fichier`]].map(([k, t]) => info(t, (/Mac/.test(navigator.platform) ? '⌘ ' : 'Ctrl + ') + k)).join('')}` : ''}${Object.entries(pro.PRO).map(([f, x]) => ligne('pro:' + f, x.f, pro.acces(S.cur, f) ? L`Relié à ${x.n}` : L`Avec votre compte ${x.n}`)).join('')}${zone('ncode', L`Vos souhaits pour chaque projet`, L`Par exemple : couleurs douces, gros boutons`)}${l.length ? `<h2>${L`Projets`}</h2>` + l.map(c => ligne('open:' + c.id, c.t, c.vs?.length ? (c.vs.length > 1 ? L`${c.vs.length} versions` : L`Une version`) : '')).join('') : ''}`, btn('new:code', L`Nouveau projet`));
     },
     appli() {
       const pose = matchMedia('(display-mode: standalone)').matches || navigator.standalone, ios = /iPhone|iPad/.test(navigator.userAgent);
@@ -173,7 +175,7 @@ export function reglages(o) {
   const V = {
     par() {
       const S = o.S(), p = moi(), k = o.kid(), t = (a, i, n, v) => rang('rg:' + a, i, n, v);
-      return page(`<h1>${L`Paramètres`}</h1>${grp(`<button class="rang moi" data-a="${S.people.length > 1 ? 'go:who' : 'pers:' + p.id}"><b class="pic" aria-hidden="true">${esc(p.n[0].toUpperCase())}</b><span>${esc(p.n)}<small>${roles[p.r]}</small></span><i>${ic('next')}</i></button>`)}<button class="eau" data-a="rg:eau">${eau()}</button>${grp(t('compte', 'moi', L`Compte`), k || !cpt.vend() ? '' : t('facture', 'carte', L`Facturation`, cpt.etatCompte()?.actif ? L`Abonnement` : L`Gratuit`), t('usage', 'jauge', L`Utilisation`))}${grp(t('apparence', 'palette', L`Apparence`), t('bob', 'sonnette', L`Votre Bob`), t('capacites', 'valise', L`Capacités`), t('notifs', 'cloche', L`Notifications`), t('prive', 'cadenas', L`Confidentialité`), t('bien', 'coeur', L`Bien-être`))}${k || !PONT ? '' : grp(`<button class="rang" role="switch" aria-checked="${!!S.wb}" data-a="wb:${S.wb ? '' : 1}">${ic('code')}<span>WorkingBob<small>${L`L’application pour coder`}</small></span><span class="sw"></span></button>`)}${k ? '' : grp(rang('go:cx', 'prise', L`Applications`), t('code', 'code', L`Code`))}${grp(t('appli', 'tel', L`Application`), t('voix', 'onde', L`Voix et dictée`), t('widgets', 'tuiles', L`Raccourcis`))}${grp(t('infos', 'moi', L`Modifier mes infos`), rang('visite:0', 'etoiles', L`Revoir la visite guidée`), k || !SUPPORT ? '' : rang('support', 'chat', L`Contacter le support`), t('legal', 'doc', L`Informations légales`))}${k || !cpt.pret() ? '' : cpt.connecte() ? grp(rang('deco', 'sortie', L`Se déconnecter`, '', 'rouge'), rang('effcompte', 'corbeille', L`Supprimer mon compte`, '', 'rouge')) : grp(rang('compte', 'sortie', L`Se connecter`))}<p class="vers">${version()}</p><button class="vers" data-a="mesures" title="${L`Copier ces informations`}" id="place">${place()}</button>`);
+      return page(`<h1>${L`Paramètres`}</h1>${bascule(terminal.choisi(S))}${grp(`<button class="rang moi" data-a="${S.people.length > 1 ? 'go:who' : 'pers:' + p.id}"><b class="pic" aria-hidden="true">${esc(p.n[0].toUpperCase())}</b><span>${esc(p.n)}<small>${roles[p.r]}</small></span><i>${ic('next')}</i></button>`)}<button class="eau" data-a="rg:eau">${eau()}</button>${grp(t('compte', 'moi', L`Compte`), k || !cpt.vend() ? '' : t('facture', 'carte', L`Facturation`, cpt.etatCompte()?.actif ? L`Abonnement` : L`Gratuit`), t('usage', 'jauge', L`Utilisation`))}${grp(t('apparence', 'palette', L`Apparence`), t('bob', 'sonnette', L`Votre Bob`), t('capacites', 'valise', L`Capacités`), t('notifs', 'cloche', L`Notifications`), t('prive', 'cadenas', L`Confidentialité`), t('bien', 'coeur', L`Bien-être`))}${k ? '' : grp(rang('go:cx', 'prise', L`Applications`), t('code', 'code', L`Code`))}${grp(t('appli', 'tel', L`Application`), t('voix', 'onde', L`Voix et dictée`), t('widgets', 'tuiles', L`Raccourcis`))}${grp(t('infos', 'moi', L`Modifier mes infos`), rang('visite:0', 'etoiles', L`Revoir la visite guidée`), k || !SUPPORT ? '' : rang('support', 'chat', L`Contacter le support`), t('legal', 'doc', L`Informations légales`))}${k || !cpt.pret() ? '' : cpt.connecte() ? grp(rang('deco', 'sortie', L`Se déconnecter`, '', 'rouge'), rang('effcompte', 'corbeille', L`Supprimer mon compte`, '', 'rouge')) : grp(rang('compte', 'sortie', L`Se connecter`))}<p class="vers">${version()}</p><button class="vers" data-a="mesures" title="${L`Copier ces informations`}" id="place">${place()}</button>`);
     },
     rg: () => (P[o.S().rg] || V.par)(),
   };
@@ -181,6 +183,7 @@ export function reglages(o) {
   const X = {
     rgat(k, v) { const a = o.S().at ||= { d: true }; if (v) a[k] = v; else delete a[k]; draw(1); }, rgatb(k) { const a = o.S().at ||= { d: true }; a[k] = !a[k]; draw(1); o.atelier().retour(); },
     rg(n) { o.S().rg = n; o.aller('rg'); }, retourrg() { o.aller('par'); },
+    bascule() { if (o.passer(!terminal.choisi(o.S()))) fondu(() => draw(1)); },
     rgs(k) { const S = o.S(); S[k] = !S[k]; draw(1); },
     rgp(k, v) { moi()[k] = v; draw(1); },
     rgweb(v) { o.S().web = v ? v === 'oui' : undefined; draw(1); },

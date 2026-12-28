@@ -1,0 +1,31 @@
+/* Mode « Working Bob » : les couleurs, et rien d'autre. Même police, mêmes boutons, mêmes formes que Thanks Bob (style.css) ; un essai le vérifie.
+   Chargé après style.css, actif seulement avec la classe « terminal ». Deux couleurs, celles du logo : un noir bleuté et un bleu. Le reste en est une nuance ;
+   le rouge et le vert ne servent qu'à dire « erreur », « retiré » et « ajouté ». */
+html.terminal{
+--nuit:#0b1026;--bleu:#4d68ff;
+--bg:#070a18;--card:var(--nuit);--fill:#111836;--cote:#050812;--plat:#111836;--sel:#17204a;--hit:#1b2656;--pill:#7f93ff1f;
+--ink:#dde3ff;--soft:#8f9bcb;--rule:#4d68ff3d;--line:#5468c9;--dark:var(--bleu);--sh:#0000;
+--main:var(--bleu);--on:#040712;--br:var(--bleu);--doux:#151e47;--mot:#a9b7ff;--net:#151e47;--netk:#a9b7ff;--bad:#ff938c;
+--c-mot:#7f95ff;--c-texte:#b6e0ff;--c-note:#7380b8;--c-nombre:#c9b8ff;--c-action:#a9b7ff;--c-type:#8fc7ff;--c-nom:#dde3ff;
+& ::selection{background:var(--bleu);color:var(--on)}
+
+/* Le bleu est réservé à ce qui agit */
+& .btn:not(.alt,.bad),& .ft .btn:not(.alt,.bad){background:var(--bleu);color:var(--on)}
+& .env,& .nouv,& nav .find button{background:var(--bleu)!important;color:var(--on)!important}
+& .say .sq[aria-pressed=true],& .seg [aria-pressed=true],& .seg.glisse .vise{background:var(--bleu);color:var(--on)}
+& #toast{color:var(--on)}
+& .sw{background:#2a356b}& [aria-checked=true] .sw{background:var(--bleu)}
+& :is(nav.side,nav:not(.side)) button[aria-current],& .tiroir :is(.thr,.gros) button[aria-current],& .pan [aria-current]{background:var(--doux);color:var(--ink)}
+& .eau{background:var(--doux)}& .eau small{color:var(--soft)}& .eau .jauge{background:var(--nuit)}& .eau .jauge i{background:var(--bleu)}& button.eau:hover{background:var(--hit)}
+& body:has(.wel){background:radial-gradient(620px 460px at 50% 34%,#131c4b 0,#0b1026 55%,#070a18 100%) #070a18}
+
+/* Icônes de couleur ramenées au bleu ; les marques des autres gardent les leurs */
+& .col{filter:grayscale(1) brightness(.72) sepia(1) hue-rotate(196deg) saturate(3.2)}
+
+/* Code et modifications */
+& .ai pre{background:var(--cote)}& .ai :not(pre)>code{background:var(--doux);color:var(--mot)}& .ai .ln{color:var(--mot)}
+& .dif{background:var(--cote)}& .dif .p{color:#9be8bd;background:#1b7a4a2b}& .dif .m{background:#b3261e2b}
+@media(prefers-contrast:more){--rule:var(--line);--soft:#c3ccf5}
+}
+/* Coloration du code : quatre nuances du même bleu (terminal.js) */
+::highlight(code-mot){color:#7f95ff}::highlight(code-texte){color:#b6e0ff}::highlight(code-nombre){color:#c9b8ff}::highlight(code-note){color:#7380b8}

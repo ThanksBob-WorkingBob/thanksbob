@@ -65,6 +65,14 @@ function retour(lien) {
 }
 const montrer = () => { if (!fenetre) return ouvrir(); if (fenetre.isMinimized()) fenetre.restore(); fenetre.show(); fenetre.focus(); };
 
+let habit = false;
+function habiller(working) {
+  if (!fenetre || working === habit) return;
+  habit = working;
+  const image = join(DOCS, 'img', working ? 'working-bob-512.png' : 'web-512.png');
+  try { process.platform === 'darwin' ? app.dock?.setIcon(image) : fenetre.setIcon(image); } catch (e) { console.error(e); }
+}
+
 /** Le téléchargement « WorkingBob » laisse une marque à côté de l'application (workingbob.sh, installeur.nsh). Elle ne sert qu'une fois : on peut ensuite revenir à Thanks Bob. */
 function vientDeWorkingBob() {
   const vu = join(app.getPath('userData'), 'workingbob-vu');
@@ -102,8 +110,10 @@ function ouvrir() {
   // Une IA trop lourde peut arrêter la page : on la rouvre en le disant.
   w.on('render-process-gone', (e, d) => { if (d.reason !== 'clean-exit') fenetre?.loadURL(ACCUEIL + '?memoire=1'); });
   fenetre.on('close', () => { try { const { width, height } = fenetre.getNormalBounds(); writeFileSync(PLACE(), JSON.stringify({ width, height, max: fenetre.isMaximized() })); } catch {} });
+  // Le logo choisi (Thanks Bob ou Working Bob) : la page change son titre, l'icône de la fenêtre et du Dock suit.
+  w.on('page-title-updated', (e, titre) => habiller(titre === 'Working Bob'));
   w.on('did-finish-load', () => code.toutArreter());
-  fenetre.on('closed', () => { fenetre = null; code.toutArreter(); });
+  fenetre.on('closed', () => { fenetre = null; if (process.platform !== 'darwin') habit = false; code.toutArreter(); });
   fenetre.loadURL(enAttente || ACCUEIL); enAttente = '';
 }
 
