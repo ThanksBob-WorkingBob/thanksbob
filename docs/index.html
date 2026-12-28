@@ -12,6 +12,9 @@ if (/[?#&]state=apple\./.test(location.search + location.hash) && location.proto
   let c; try { c = localStorage.getItem('thanksbob-langue'); } catch {}
   c = l.includes(c) ? c : (navigator.languages || [navigator.language]).map(x => x.slice(0, 2)).find(x => l.includes(x)) || 'en';
   document.documentElement.lang = c;
+  // Seuls les scripts de l'application s'exécutent : le sceau, tiré au hasard à chaque ouverture, sert aux aperçus des projets codés.
+  globalThis.SCEAU = Array.from(crypto.getRandomValues(new Uint8Array(18)), x => x.toString(16).padStart(2, '0')).join('');
+  document.write('<meta http-equiv="Content-Security-Policy" content="script-src \'self\' blob: \'unsafe-eval\' \'nonce-' + SCEAU + '\'; worker-src \'self\' blob:; object-src \'none\'; base-uri \'none\'">');
   if (c !== 'fr') document.write('<script src="js/langues/' + c + '.js"><\/script>');
 })(['fr', 'en', 'es', 'de', 'ja', 'ko']);
 </script>

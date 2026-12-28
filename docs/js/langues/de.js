@@ -827,5 +827,7 @@ DICO = {
 "Questions difficiles": "Schwierige Fragen",
 "Travailler et rédiger": "Arbeiten und schreiben",
 "Raisonner, lit les photos": "Nachdenken, liest Fotos",
-"Le plus difficile, lit les photos": "Das Schwierigste, liest Fotos"
+"Le plus difficile, lit les photos": "Das Schwierigste, liest Fotos",
+"Se connecter à ce compte ?": "Bei diesem Konto anmelden?",
+"Continuez seulement si cette adresse est la vôtre.": "Fahren Sie nur fort, wenn diese Adresse Ihre ist."
 }

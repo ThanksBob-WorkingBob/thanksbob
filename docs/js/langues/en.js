@@ -827,5 +827,7 @@ DICO = {
 "Questions difficiles": "Difficult questions",
 "Travailler et rédiger": "Working and writing",
 "Raisonner, lit les photos": "Reasoning, reads photos",
-"Le plus difficile, lit les photos": "The hardest tasks, reads photos"
+"Le plus difficile, lit les photos": "The hardest tasks, reads photos",
+"Se connecter à ce compte ?": "Sign in to this account?",
+"Continuez seulement si cette adresse est la vôtre.": "Only continue if this address is yours."
 }

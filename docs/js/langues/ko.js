@@ -827,5 +827,7 @@ DICO = {
 "Questions difficiles": "어려운 질문",
 "Travailler et rédiger": "업무와 글쓰기",
 "Raisonner, lit les photos": "깊이 생각하기, 사진 읽기",
-"Le plus difficile, lit les photos": "가장 어려운 일, 사진 읽기"
+"Le plus difficile, lit les photos": "가장 어려운 일, 사진 읽기",
+"Se connecter à ce compte ?": "이 계정으로 로그인할까요?",
+"Continuez seulement si cette adresse est la vôtre.": "이 주소가 본인의 주소일 때만 계속하세요."
 }

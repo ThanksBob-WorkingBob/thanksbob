@@ -827,5 +827,7 @@ DICO = {
 "Questions difficiles": "難しい質問",
 "Travailler et rédiger": "仕事と文章作成",
 "Raisonner, lit les photos": "じっくり考える、写真も読める",
-"Le plus difficile, lit les photos": "最も難しいこと、写真も読める"
+"Le plus difficile, lit les photos": "最も難しいこと、写真も読める",
+"Se connecter à ce compte ?": "このアカウントにログインしますか？",
+"Continuez seulement si cette adresse est la vôtre.": "このアドレスがご自分のものである場合だけ、続けてください。"
 }
