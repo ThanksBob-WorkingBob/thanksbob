@@ -1,3 +1,4 @@
+// N'est plus utilisé pour le site, qui montre l'application Xcode sur un Mac (voir CLAUDE.md) : ce script remplacerait ces images.
 // Refait les images de la page Working Bob du site, avec la vraie application, un petit projet et de fausses réponses (aucune clé, aucun envoi).
 // (cd bureau && xvfb-run -a node photos-site.js [langues])    demande ffmpeg. Sans langue : les six.
 import { _electron } from 'playwright-core';
