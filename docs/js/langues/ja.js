@@ -861,6 +861,8 @@ DICO = {
 "Mistral a refusé votre clé. Ajoutez-en une nouvelle dans l’onglet IA, Mistral 5.": "Mistralがキーを受け付けませんでした。「モデル」の「Mistral 5」で新しいキーを追加してください。",
 "Les grandes IA font une pause. Réessayez dans quelques minutes, ou choisissez une IA installée.": "大型モデルは休止中です。数分後にもう一度試すか、インストール済みのAIを選んでください。",
 "Cette IA est trop grande pour cet appareil. Choisissez-en une plus légère dans l’onglet IA.": "このAIは、この機器には大きすぎます。「モデル」でもっと軽いAIを選んでください。",
+"Cette IA est prévue pour un ordinateur. Sur cet appareil, elle risque de ne pas s’ouvrir.": "このAIはパソコン向けです。この機器では開けないおそれがあります。",
+"Installer quand même": "それでもインストール",
 "Le fichier est trop long pour cette IA : elle s’est arrêtée avant la fin. Choisissez une IA plus grande, ou demandez quelque chose de plus simple.": "このAIには長すぎるファイルです。最後まで書けずに止まりました。もっと大きいAIを選ぶか、もっと簡単な内容を頼んでください。",
 "La version précédente est gardée.": "前のバージョンはそのまま残っています。",
 "Bob a répondu.": "Bobが答えました。",

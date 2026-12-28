@@ -861,6 +861,8 @@ DICO = {
 "Mistral a refusé votre clé. Ajoutez-en une nouvelle dans l’onglet IA, Mistral 5.": "Mistral hat Ihren Schlüssel abgelehnt. Fügen Sie unter „Modelle“, „Mistral 5“ einen neuen hinzu.",
 "Les grandes IA font une pause. Réessayez dans quelques minutes, ou choisissez une IA installée.": "Die großen Modelle machen eine Pause. Versuchen Sie es in ein paar Minuten noch einmal oder wählen Sie eine installierte KI.",
 "Cette IA est trop grande pour cet appareil. Choisissez-en une plus légère dans l’onglet IA.": "Diese KI ist zu groß für dieses Gerät. Wählen Sie unter „Modelle“ eine kleinere.",
+"Cette IA est prévue pour un ordinateur. Sur cet appareil, elle risque de ne pas s’ouvrir.": "Diese KI ist für einen Computer gedacht. Auf diesem Gerät lässt sie sich vielleicht nicht öffnen.",
+"Installer quand même": "Trotzdem installieren",
 "Le fichier est trop long pour cette IA : elle s’est arrêtée avant la fin. Choisissez une IA plus grande, ou demandez quelque chose de plus simple.": "Die Datei ist zu lang für diese KI: Sie hat vor dem Ende aufgehört. Wählen Sie eine größere KI oder bitten Sie um etwas Einfacheres.",
 "La version précédente est gardée.": "Die vorherige Version bleibt erhalten.",
 "Bob a répondu.": "Bob hat geantwortet.",

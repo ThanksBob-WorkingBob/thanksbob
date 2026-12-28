@@ -504,7 +504,7 @@ const erreur = e => e.name === 'WllamaAbortError' || e.name === 'AbortError' ? '
   /HTTP 403/.test(e.message) && mod()?.nuage ? L`Votre abonnement est arrêté. Voyez Paramètres, Facturation.` :
   /HTTP 401|HTTP 403/.test(e.message) ? L`Le serveur a refusé la clé. Vérifiez-la dans Paramètres, Capacités.` :
   /HTTP|fetch/i.test(e.message) ? L`Le serveur ne répond pas. Vérifiez votre connexion, ou choisissez une IA installée.` :
-  /memory|alloc|oom|lost|buffer/i.test(e.message) ? L`Cette IA est trop grande pour cet appareil. Choisissez-en une plus légère dans l’onglet IA.` :
+  /memory|alloc|oom|lost|buffer|does not fit|ouverture trop longue/i.test(e.message) ? L`Cette IA est trop grande pour cet appareil. Choisissez-en une plus légère dans l’onglet IA.` :
   L`L’IA s’est arrêtée. Réessayez, ou choisissez une IA plus légère.`;
 const etapes = a => ({ ouvre: L`J’ouvre l’IA…`, lit: a === 'code' ? L`J’écris le code…` : L`Je réfléchis…` });
 // Rien n'est envoyé, modifié ou supprimé sans l'accord de la personne.

@@ -861,6 +861,8 @@ DICO = {
 "Mistral a refusé votre clé. Ajoutez-en une nouvelle dans l’onglet IA, Mistral 5.": "Mistral ha rechazado su clave. Añada una nueva en Modelos, Mistral 5.",
 "Les grandes IA font une pause. Réessayez dans quelques minutes, ou choisissez une IA installée.": "Los modelos grandes están en pausa. Inténtelo de nuevo en unos minutos o elija una IA instalada.",
 "Cette IA est trop grande pour cet appareil. Choisissez-en une plus légère dans l’onglet IA.": "Esta IA es demasiado grande para este dispositivo. Elija una más ligera en Modelos.",
+"Cette IA est prévue pour un ordinateur. Sur cet appareil, elle risque de ne pas s’ouvrir.": "Esta IA está pensada para un ordenador. En este dispositivo, puede que no se abra.",
+"Installer quand même": "Instalar de todos modos",
 "Le fichier est trop long pour cette IA : elle s’est arrêtée avant la fin. Choisissez une IA plus grande, ou demandez quelque chose de plus simple.": "El archivo es demasiado largo para esta IA: se ha detenido antes del final. Elija una IA más grande o pida algo más sencillo.",
 "La version précédente est gardée.": "Se conserva la versión anterior.",
 "Bob a répondu.": "Bob ha respondido.",

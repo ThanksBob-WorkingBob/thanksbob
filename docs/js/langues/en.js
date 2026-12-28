@@ -861,6 +861,8 @@ DICO = {
 "Mistral a refusé votre clé. Ajoutez-en une nouvelle dans l’onglet IA, Mistral 5.": "Mistral refused your key. Add a new one in Models, Mistral 5.",
 "Les grandes IA font une pause. Réessayez dans quelques minutes, ou choisissez une IA installée.": "The large models are taking a break. Try again in a few minutes, or choose an installed AI.",
 "Cette IA est trop grande pour cet appareil. Choisissez-en une plus légère dans l’onglet IA.": "This AI is too big for this device. Choose a smaller one in Models.",
+"Cette IA est prévue pour un ordinateur. Sur cet appareil, elle risque de ne pas s’ouvrir.": "This AI is made for a computer. On this device, it may not open.",
+"Installer quand même": "Install anyway",
 "Le fichier est trop long pour cette IA : elle s’est arrêtée avant la fin. Choisissez une IA plus grande, ou demandez quelque chose de plus simple.": "The file is too long for this AI: it stopped before the end. Choose a bigger AI, or ask for something simpler.",
 "La version précédente est gardée.": "The previous version is kept.",
 "Bob a répondu.": "Bob has answered.",
