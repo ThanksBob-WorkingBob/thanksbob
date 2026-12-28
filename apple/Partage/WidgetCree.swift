@@ -60,7 +60,7 @@ struct WidgetCree: Codable, Hashable, Identifiable {
     var cle = ""
     var jour: Date?
 
-    var titre: String { sorte == .texte || sorte == .recherche ? demande : sujet.isEmpty ? sorte.nom : sujet }
+    var titre: String { sorte == .texte || sorte == .recherche ? demande : sujet.isEmpty ? sorte.nom : sujet.prefix(1).uppercased() + sujet.dropFirst() }
     var adresse: URL { URL(string: "thanksbob://widget/\(id.uuidString)")! }
 }
 
