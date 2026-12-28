@@ -56,11 +56,11 @@ extension LigneMenu where Droite == EmptyView {
 }
 struct Premier: ButtonStyle {
     @Environment(\.isEnabled) private var ouvert
-    func makeBody(configuration: Configuration) -> some View { configuration.label.font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Palette.surBleu).padding(.horizontal, 15).frame(minHeight: 34).background(Palette.bleu.opacity(configuration.isPressed ? 0.8 : 1), in: .rect(cornerRadius: 8)).opacity(ouvert ? 1 : 0.45) }
+    func makeBody(configuration: Configuration) -> some View { configuration.label.font(.system(size: 13.5, weight: .semibold)).lineLimit(1).fixedSize().foregroundStyle(Palette.surBleu).padding(.horizontal, 15).frame(minHeight: 34).background(Palette.bleu.opacity(configuration.isPressed ? 0.8 : 1), in: .rect(cornerRadius: 8)).opacity(ouvert ? 1 : 0.45) }
 }
 struct Second: ButtonStyle {
     @Environment(\.isEnabled) private var ouvert
-    func makeBody(configuration: Configuration) -> some View { configuration.label.font(.system(size: 13, weight: .medium)).foregroundStyle(Palette.encre).padding(.horizontal, 13).frame(minHeight: 30).background(configuration.isPressed ? Palette.survol : Palette.pastille, in: .rect(cornerRadius: 8)).opacity(ouvert ? 1 : 0.45) }
+    func makeBody(configuration: Configuration) -> some View { configuration.label.font(.system(size: 13, weight: .medium)).lineLimit(1).fixedSize().foregroundStyle(Palette.encre).padding(.horizontal, 13).frame(minHeight: 30).background(configuration.isPressed ? Palette.survol : Palette.pastille, in: .rect(cornerRadius: 8)).opacity(ouvert ? 1 : 0.45) }
 }
 extension View {
     /// Un cadre discret, pour une carte ou un champ.

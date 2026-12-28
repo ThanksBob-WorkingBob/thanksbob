@@ -15,10 +15,13 @@ final class Navigateur: NSObject, WKNavigationDelegate, WKUIDelegate, WKURLSchem
     var recule = false
     var avance = false
     var panne: String?
+    @ObservationIgnored private var suivi: NSKeyValueObservation?
     @ObservationIgnored private var finies: Set<ObjectIdentifier> = []
     @ObservationIgnored lazy var vue: WKWebView = {
         let c = WKWebViewConfiguration(); c.websiteDataStore = .nonPersistent(); c.setURLSchemeHandler(self, forURLScheme: "projet")
         let v = WKWebView(frame: .zero, configuration: c); v.navigationDelegate = self; v.uiDelegate = self; v.allowsBackForwardNavigationGestures = true; v.isInspectable = true
+        // Le titre arrive parfois après la page.
+        suivi = v.observe(\.title) { [weak self] _, _ in Task { @MainActor in self?.etat() } }
         return v
     }()
     func aller(_ t: String) {

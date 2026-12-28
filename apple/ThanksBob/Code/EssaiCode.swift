@@ -13,7 +13,7 @@ enum EssaiCode {
 
     private nonisolated static func sse(_ l: [String]) -> AsyncThrowingStream<String, Error> { AsyncThrowingStream { c in for x in l { c.yield("data: " + x); c.yield("") }; c.finish() } }
     private nonisolated static func claude(_ blocs: [String], fin: String) -> [String] {
-        [#"{"type":"message_start","message":{"model":"claude-opus-5-6","usage":{"input_tokens":2400,"cache_read_input_tokens":9000,"output_tokens":1}}}"#] + blocs.enumerated().flatMap { i, b in [#"{"type":"content_block_start","index":\#(i),"content_block":\#(b)}"#, #"{"type":"content_block_stop","index":\#(i)}"#] }
+        [#"{"type":"message_start","message":{"model":"claude-opus-5-6","usage":{"input_tokens":2400,"cache_read_input_tokens":9000,"output_tokens":1}}}"#] + blocs.enumerated().flatMap { i, b in [b.hasPrefix(#"{"type":"text_delta""#) ? #"{"type":"content_block_start","index":\#(i),"content_block":{"type":"text","text":""}}"# : #"{"type":"content_block_start","index":\#(i),"content_block":\#(b)}"#] + (b.hasPrefix(#"{"type":"text_delta""#) ? [#"{"type":"content_block_delta","index":\#(i),"delta":\#(b)}"#] : []) + [#"{"type":"content_block_stop","index":\#(i)}"#] }
             + [#"{"type":"message_delta","delta":{"stop_reason":"\#(fin)"},"usage":{"output_tokens":310}}"#, #"{"type":"message_stop"}"#]
     }
 
@@ -30,7 +30,7 @@ enum EssaiCode {
             switch tour {
             case 1: return (200, sse(claude([#"{"type":"tool_use","id":"a","name":"chercher","input":{"texte":"prix"}}"#, #"{"type":"tool_use","id":"b","name":"lire","input":{"chemin":"src/prix.js"}}"#, #"{"type":"tool_use","id":"b2","name":"lire","input":{"chemin":".env"}}"#], fin: "tool_use")))
             case 2: return (200, sse(claude([#"{"type":"tool_use","id":"c","name":"modifier","input":{"chemin":"src/prix.js","avant":"export function prix(ht) {\n  return ht * 1.25;","apres":"export function prix(ht, taux = 0.2) {\n  return ht * (1 + taux);"}}"#], fin: "tool_use")))
-            default: return (200, sse(claude([#"{"type":"text","text":"Le taux de TVA peut maintenant être choisi."}"#], fin: "end_turn")))
+            default: return (200, sse(claude([#"{"type":"text_delta","text":"Le taux de TVA peut maintenant être choisi."}"#], fin: "end_turn")))
             }
         }
         // Le projet, par le service.
