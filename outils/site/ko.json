@@ -248,6 +248,7 @@
 "Télécharger Working Bob": "Working Bob 다운로드",
 "Codez avec l’IA, sans surprise sur la facture": "AI로 코딩하고, 예상 밖의 요금은 없게",
 "En mode Auto, Bob prend l’IA la moins chère qui suffit. Il affiche le coût estimé et, par défaut, attend votre accord avant de modifier un fichier.": "자동 모드에서는 Bob이 충분한 AI 중 가장 저렴한 것을 골라요. 예상 비용을 보여 주고, 기본 설정에서는 파일을 바꾸기 전에 승인을 기다려요.",
-"Pour Windows et Linux, bientôt sur Mac.": "Windows와 Linux용이며, Mac용도 곧 나와요.",
-"les outils pour coder existent pour Windows et Linux, bientôt pour Mac, mais pas pour téléphone. Dans le navigateur, seuls les couleurs, le logo et Bob changent. Avec Claude ou GPT, le code utile à la demande est envoyé à Anthropic ou OpenAI.": "코딩 도구는 Windows와 Linux에서 쓸 수 있고 Mac도 곧 지원하지만, 휴대폰은 지원하지 않습니다. 브라우저에서는 색상과 로고, Bob만 바뀝니다. Claude나 GPT를 쓰면 요청에 필요한 코드가 Anthropic 또는 OpenAI로 전송됩니다."
+"Sur Mac (macOS 26), Working Bob est dans Thanks Bob.": "Mac(macOS 26)에서는 Working Bob이 Thanks Bob 안에 있어요.",
+"Comment l’installer": "설치 방법",
+"les outils pour coder existent pour Windows, Mac et Linux, mais pas pour téléphone. Dans le navigateur, seuls les couleurs, le logo et Bob changent. Avec Claude ou GPT, le code utile à la demande est envoyé à Anthropic ou OpenAI.": "코딩 도구는 Windows, Mac, Linux에서 쓸 수 있지만, 휴대폰은 지원하지 않습니다. 브라우저에서는 색상과 로고, Bob만 바뀝니다. Claude나 GPT를 쓰면 요청에 필요한 코드가 Anthropic 또는 OpenAI로 전송됩니다."
 }
