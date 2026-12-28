@@ -66,7 +66,9 @@ await p.click('[data-a="atmontre"]'); note('terminal montré à Bob', /fini/.tes
 await p.keyboard.press(CJ); await attends(200); note('terminal masqué', !await p.isVisible('#atb')); await p.keyboard.press(CJ); await attends(200); note('terminal retrouvé', await lit1(/fini/, 2000));
 await p.click('[data-a="attty:cmd"]'); await p.waitForSelector('#atcmd:visible');
 const taper = async t => { await p.fill('#atcmd', t); await p.press('#atcmd', 'Enter'); await attends(1800); };
-await a.evaluate(() => { globalThis.accord = 1; }); await taper('echo refuse'); note('commande refusée : rien ne part', !/refuse\n/.test(await p.innerText('#atsor')));
+// Le terminal est accepté plus haut : ce que je tape part sans question, ce que Bob demande attend toujours un accord (le refus de départ est dans essai-accord.js).
+await a.evaluate(() => { globalThis.accord = 1; globalThis.demandes.length = 0; }); await taper('echo tapee'); note('commande tapée : sans question', /tapee/.test(await p.innerText('#atsor')) && !(await a.evaluate(() => globalThis.demandes.length)));
+note('commande de Bob refusée : rien ne part', await p.evaluate(async () => { const x = await thanksbobBureau.atelier('recents'), r = await thanksbobBureau.atelier('lancer', x.r[0].id, 'echo refuse', true); return r.r === null; }) && (await a.evaluate(() => globalThis.demandes.length)) === 1);
 await a.evaluate(() => { globalThis.accord = 0; }); await taper('node -e "console.log(6*7)"'); note('commande lancée', /42/.test(await p.innerText('#atsor')));
 await p.click('#atscr [data-a^="atlance"]'); await attends(3000); note('script du projet', /npm run essai[\s\S]*42/.test(await p.innerText('#atsor')));
 await taper('node -e "process.exit(3)"'); note('échec signalé, Bob peut corriger', /\(3\)/.test(await p.innerText('#atsor')) && !!await p.$('[data-a^="atrepare"]'));
@@ -100,7 +102,7 @@ const cl = (blocs, stop, i = 1200) => [{ type: 'message_start', message: { id: '
 const outil = (id, name, input) => ({ type: 'tool_use', id, name, input });
 const CLE = 'sk-ant-essai-' + 'a'.repeat(30);
 await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'pro:anthropic'; document.body.append(b); b.click(); b.remove(); });
-await p.fill('#pk', CLE); await p.click('[data-a="prook:anthropic"]'); await p.waitForSelector('#dlg', { state: 'hidden', timeout: 15000 });
+await p.fill('#pk', CLE); await p.waitForSelector('#dlg', { state: 'hidden', timeout: 15000 });
 note('Claude relié', /Claude Opus 5\.6/.test(await p.innerText('.say')));
 
 const dire = async t => { const n = (await p.$$('.tools')).length; await p.fill('#say', t); await p.click('[data-a="send"]'); await p.waitForFunction(n => document.querySelectorAll('.tools').length > n && !document.querySelector('#vif'), n, { timeout: 30000 }); await attends(500); };
@@ -125,7 +127,7 @@ await p.click('[data-a="atretour"]'); await attends(1200); note('retour en arri�
 
 // GPT, et l'écriture directe.
 await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'pro:openai'; document.body.append(b); b.click(); b.remove(); });
-await p.fill('#pk', 'sk-proj-' + 'b'.repeat(30)); await p.click('[data-a="prook:openai"]'); await p.waitForSelector('#dlg', { state: 'hidden', timeout: 15000 });
+await p.fill('#pk', 'sk-proj-' + 'b'.repeat(30)); await p.waitForSelector('#dlg', { state: 'hidden', timeout: 15000 });
 note('GPT relié', /GPT-6\.2 Sol/.test(await p.innerText('.say')));
 await p.click('[data-a="atacces"]'); await p.click('[data-a="ataccesok:direct"]');
 const gp = (sortie, u) => [{ type: 'response.created', response: {} }, ...sortie.flatMap(o => o.type === 'message' ? [{ type: 'response.output_text.delta', delta: o.content[0].text }] : []), { type: 'response.completed', response: { status: 'completed', model: 'gpt-6.2-sol', output: sortie, usage: { input_tokens: u, output_tokens: 50, input_tokens_details: { cached_tokens: 100 } } } }];
@@ -139,19 +141,67 @@ await dire('Encore'); { const t = await dernier(); note('clé refusée dite simp
 await p.click('.say [data-a="ia"]'); await attends(200); await p.fill('#ciq', 'opus'); await p.keyboard.press('Enter'); await attends(300); note('IA trouvée par la recherche', /Claude Opus 5\.6/.test(await p.innerText('.say')));
 await p.click('.say [data-a="ia"]'); await attends(200); note('réflexion gardée pour chaque IA', await p.$eval('[data-a="cinv:high"]', b => b.getAttribute('aria-pressed') === 'true')); await p.keyboard.press('Control+2'); await attends(300); note('raccourci Ctrl 2', /GPT/.test(await p.innerText('.say')));
 await p.click('.sousay [data-a="contexte"]'); await attends(300); note('contexte', /Consignes de Bob[\s\S]*Libre/.test(await p.innerText('#dlg'))); await p.screenshot({ path: join(PHOTOS, 'workingbob-contexte.png') }); await p.click('#dlg [data-a="shut"]');
-await p.click('nav [data-a="rg:usage"]'); await attends(400); const us = await p.innerText('main'); note('consommation par IA', /Claude Opus 5\.6/.test(us) && /GPT-6\.2 Sol/.test(us) && /\$/.test(us)); await p.screenshot({ path: join(PHOTOS, 'workingbob-conso.png') });
-await p.click('[data-a="budget"]'); await p.fill('#bu', '0,01'); await p.click('[data-a="budok"]'); await attends(300); note('limite atteinte affichée', /Limite atteinte/.test(await p.innerText('main')));
-await p.click('.thr [data-a^="open"]'); await attends(600); const av = vus.length; await dire('Encore une fois'); { const t = await dernier(); note('limite atteinte, rien ne part : ' + t, vus.length === av && /limite de dépense/.test(t)); }
+await p.click('nav [data-a="rg:usage"]'); await attends(400); const us = await p.innerText('main'); note('consommation par IA', /Claude Opus 5\.6/.test(us) && /GPT-6\.2 Sol/.test(us) && /\$/.test(us) && (await p.$$('.uw tbody tr')).length === 2 && (await p.$$('.ugc .t')).length === 2);
+{ const lu = () => p.innerText('.us'), c = async (k, v) => { await p.click(`[data-a="consovue:${k}:${v}"]`); await attends(150); }; await c('p', '1'); note('consommation : 24 heures', /Claude Opus 5\.6/.test(await lu()) && (await p.$eval('.ugc .t', x => x.getAttribute('d'))).split('C').length === 24);
+  await c('p', '90'); await c('r', 'jour'); note('consommation : par jour', (await p.$$('.uw tbody tr')).length === 1); await c('r', 'ia'); await c('m', 'tok'); note('consommation : tokens', !/\$/.test(await p.innerText('.ut .nb')));
+  await p.selectOption('[data-cv="de"]', 'openai'); await attends(150); note('consommation : un seul fournisseur', !/Claude/.test(await p.innerText('.uw')) && /GPT/.test(await p.innerText('.uw'))); await p.selectOption('[data-cv="de"]', ''); await c('m', 'limites'); note('consommation : limites', !!await p.$('.us [data-a="budget"]')); await c('m', 'cout'); await c('p', '30');
+  await p.hover('.ugc', { position: { x: 5, y: 60 } }); note('consommation : bulle du graphique', /Claude/.test(await p.innerText('.ugb'))); await p.mouse.move(5, 5); } await p.screenshot({ path: join(PHOTOS, 'workingbob-conso.png') });
+await p.click('[data-a="consovue:m:limites"]'); await p.click('[data-a="budget"]'); await p.fill('#bu', '0,01'); await p.click('[data-a="budok"]'); await attends(300); note('limite atteinte affichée', /Limite atteinte/.test(await p.innerText('main')));
+await p.keyboard.press('Escape'); await attends(200); await p.click('.thr [data-a^="open"]'); await attends(600); const av = vus.length; await dire('Encore une fois'); { const t = await dernier(); note('limite atteinte, rien ne part : ' + t, vus.length === av && /limite de dépense/.test(t)); }
 
 // Mode Auto : la limite retirée, chaque demande prend l'IA la moins chère qui suffit.
-await p.click('nav [data-a="rg:usage"]'); await p.click('[data-a="budget"]'); await p.click('[data-a="budok:0"]'); await attends(200);
+await p.click('nav.side [data-a="rg:usage"]'); await p.click('[data-a="budget"]'); await p.click('[data-a="budok:0"]'); await attends(200);
 await a.context().unrouteAll(); await a.context().route(/api\.(anthropic|openai)\.com/, FAUX);
-await p.click('.thr [data-a^="open"]'); await p.click('.say [data-a="ia"]'); await attends(200); await p.click('[data-a="ciok:auto"]'); await attends(200); note('Auto choisi', /Auto/.test(await p.innerText('.say'))); await p.click('.say [data-a="ia"]'); await attends(300); await p.screenshot({ path: join(PHOTOS, 'workingbob-auto.png') }); await p.click('[data-a="ciok:auto"]'); await attends(200);
+await p.keyboard.press('Escape'); await attends(200); await p.click('.thr [data-a^="open"]'); await p.click('.say [data-a="ia"]'); await attends(200); await p.click('[data-a="ciok:auto"]'); await attends(200); note('Auto choisi', /Auto/.test(await p.innerText('.say'))); await p.click('.say [data-a="ia"]'); await attends(300); await p.screenshot({ path: join(PHOTOS, 'workingbob-auto.png') }); await p.click('[data-a="ciok:auto"]'); await attends(200);
 REPONSES.claude = [cl([{ type: 'text', text: 'Fait.' }], 'end_turn')]; REPONSES.gpt = []; const avA = vus.length;
 await dire('Refais toute l’architecture du projet, crée les fichiers et optimise la sécurisation'); { const c = vus.at(-1).b; note('Auto : demande complexe, IA forte : ' + c.model + ' ' + c.output_config?.effort, vus.length === avA + 1 && /opus/.test(c.model) && c.output_config.effort === 'high'); }
 await p.click('.tools [data-a^="autodit"] >> nth=-1'); note('Auto : le choix est expliqué', /Complexe[\s\S]*Claude Opus/.test(await p.innerText('#dlg'))); await p.screenshot({ path: join(PHOTOS, 'workingbob-pourquoi.png') }); await p.click('#dlg [data-a="shut"]');
 await p.click('nav [data-a^="neuf"], nav [data-a^="atneuf"]').catch(() => {}); REPONSES.claude = [cl([{ type: 'text', text: 'Lima.' }], 'end_turn')];
 await dire('Quelle est la capitale du Pérou ?'); { const c = vus.at(-1).b; note('Auto : demande simple, petite IA : ' + c.model + ' ' + c.output_config?.effort, /haiku/.test(c.model) && c.output_config.effort === 'low'); }
+
+// Les autres fournisseurs parlent tous de la même façon : Gemini et OpenRouter joués ici.
+{
+  const suite = l => l.map(x => `data: ${JSON.stringify(x)}\n\n`).join('') + 'data: [DONE]\n\n', dit = (t, u) => [{ choices: [{ delta: { content: t } }] }, { choices: [{ delta: {}, finish_reason: 'stop' }] }, { choices: [], usage: { prompt_tokens: 900, completion_tokens: 20, total_tokens: 920, ...u } }];
+  const envois = [], cleG = 'AIza' + 'b'.repeat(35), reponses = [[{ choices: [{ delta: { tool_calls: [{ index: 0, id: 'g1', type: 'function', extra_content: { google: { thought_signature: 'SIG' } }, function: { name: 'lire', arguments: '{"chemin":"src/prix.js"}' } }] }, finish_reason: 'tool_calls' }] }, { choices: [], usage: { prompt_tokens: 800, completion_tokens: 9, total_tokens: 809 } }], dit('Lu avec Gemini.'), dit('Lu avec OpenRouter.', { cost: 0.5 })];
+  await a.context().route(/generativelanguage\.googleapis\.com|openrouter\.ai/, async r => {
+    const q = r.request(), u = q.url(); if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { ...tetes, 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
+    if (u.includes('/models')) return r.fulfill({ headers: tetes, json: u.includes('google') ? { models: ['gemini-4-hydrogen', 'gemini-embedding-2'].map(n => ({ name: 'models/' + n, displayName: 'Gemini 4 Hydrogen', inputTokenLimit: 1048576, supportedGenerationMethods: ['generateContent'] })) } : { data: [{ id: 'z-ai/glm-5', name: 'Z.ai: GLM 5', supported_parameters: ['tools'], context_length: 200000, pricing: { prompt: '0.000001', completion: '0.000003' } }] } });
+    envois.push({ u, b: q.postDataJSON(), h: q.headers() }); return r.fulfill({ headers: { ...tetes, 'content-type': 'text/event-stream' }, body: suite(reponses.shift()) });
+  });
+  const relier = async (f, cle) => {
+    await p.click('.say [data-a="ia"]'); await attends(200); await p.click('.cir [data-a="ciplus"]'); await attends(200);
+    if (f === 'google') { note('ajouter une IA : tous les fournisseurs, avec leur logo', (await p.$$('.marques3 [data-a^="pro:"] img')).length === 8); await p.screenshot({ path: join(PHOTOS, 'workingbob-cles.png') }); }
+    await p.click(`#dlg [data-a="pro:${f}"]`); if (f === 'google') await p.screenshot({ path: join(PHOTOS, 'workingbob-cle.png') });
+    await p.fill('#pk', cle); await p.waitForSelector('#dlg', { state: 'hidden', timeout: 15000 });
+  };
+  // En Auto, relier une IA ne change pas le choix : on en sort d'abord.
+  await p.click('.say [data-a="ia"]'); await attends(200); await p.fill('#ciq', 'opus'); await p.keyboard.press('Enter'); await attends(300);
+  await relier('google', cleG); note('Gemini relié', /Gemini 4 Hydrogen/.test(await p.innerText('.say')));
+  await dire('Lis le fichier des prix');
+  note('Gemini lit le projet et répond', /Lu avec Gemini/.test(await dernier()) && envois.length === 2 && envois[1].b.messages.some(m => m.tool_calls?.[0].extra_content?.google.thought_signature === 'SIG') && envois[1].b.messages.at(-1).role === 'tool' && envois[0].h.authorization === 'Bearer ' + cleG);
+  // Une clé collée dans la liste : Bob reconnaît le fournisseur, sans le choisir.
+  await p.click('.say [data-a="ia"]'); await attends(200); await p.click('.cir [data-a="ciplus"]'); await attends(200); await p.fill('#pk', 'x'.repeat(25)); note('clé inconnue : dite, envoyée nulle part', /ne reconnaît pas/.test(await p.innerText('#dlg')) && envois.length === 2);
+  await p.fill('#pk', 'sk-or-v1-' + 'c'.repeat(40)); await p.waitForSelector('#dlg', { state: 'hidden', timeout: 15000 }); await dire('Et ici ?'); note('OpenRouter répond', /Lu avec OpenRouter/.test(await dernier()) && envois[2].b.model === 'z-ai/glm-5');
+  // Retour de la page où l'on crée sa clé : Bob prend celle qui vient d'être copiée, seulement si elle est de ce fournisseur.
+  await p.click('.say [data-a="ia"]'); await attends(200); await p.click('.cir [data-a="ciplus"]'); await attends(200); await p.click('#dlg [data-a="pro:google"]'); await attends(200);
+  await p.evaluate(() => document.querySelector('[data-prend]').click()); note('page des clés ouverte dehors', (await a.evaluate(() => globalThis.dehors)).some(u => u.includes('aistudio.google.com')));
+  const copie = t => a.evaluate(({ clipboard }, t) => clipboard.writeText(t), t), revient = async () => { await p.evaluate(() => window.dispatchEvent(new Event('focus'))); await attends(500); };
+  await copie('gsk_' + 'z'.repeat(30)); await revient(); note('clé d’un autre service copiée : laissée', !!await p.$('#pk') && await p.inputValue('#pk') === '');
+  await copie(cleG); await revient(); note('clé copiée : prise au retour', !await p.$eval('#dlg', d => d.open)); await copie('');
+  // OpenRouter : une connexion, aucune clé. Le retour porte un code, échangé ici contre l'accès.
+  await p.evaluate(() => { const k = 'thanksbob-cles', t = JSON.parse(localStorage.getItem(k)); for (const x of Object.values(t)) delete x.openrouter; localStorage.setItem(k, JSON.stringify(t)); });
+  await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'pro:openrouter'; document.querySelector('#app').append(b); b.click(); b.remove(); }); await attends(700);
+  const allee = new URL((await a.evaluate(() => globalThis.dehors)).findLast(u => u.startsWith('https://openrouter.ai/auth')) || 'https://x.fr'), etatO = new URL(allee.searchParams.get('callback_url') || 'https://x.fr').searchParams.get('state');
+  note('OpenRouter : page de connexion ouverte', allee.searchParams.get('code_challenge_method') === 'S256' && /^apple\./.test(etatO));
+  await a.context().route('https://openrouter.ai/api/v1/auth/keys', r => r.fulfill({ status: r.request().method() === 'OPTIONS' ? 204 : 200, headers: { ...tetes, 'access-control-allow-headers': '*' }, body: r.request().method() === 'OPTIONS' ? '' : JSON.stringify({ key: 'sk-or-v1-' + 'd'.repeat(40) }) }));
+  await a.evaluate(({ app }, u) => { app.emit('second-instance', {}, [u]); }, `thanksbob://retour?state=${etatO}&code=abc`); await attends(2500);
+  note('OpenRouter : relié au retour, sans clé', await p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('thanksbob-cles'))).some(x => x.openrouter?.cle.endsWith('dddd'))));
+  await p.click('.thr [data-a^="open"]'); await attends(600);
+  await p.click('.say [data-a="ia"]'); await attends(200); note('fournisseurs dans la colonne du choix', !!await p.$('.cir [data-a="cigr:google"] img') && !!await p.$('.cir [data-a="cigr:openrouter"] .l-openrouter')); await p.screenshot({ path: join(PHOTOS, 'workingbob-ia-plus.png') }); await p.keyboard.press('Escape'); await attends(200);
+  await p.click('nav.side [data-a="rg:usage"]'); await attends(200); await p.click('[data-a="consovue:m:cout"]'); await attends(300);
+  const t = await p.innerText('.us'); note('consommation : nouveaux fournisseurs, prix donné par OpenRouter', /Gemini 4 Hydrogen/.test(t) && /GLM 5/.test(t) && /0,50/.test(t)); await p.screenshot({ path: join(PHOTOS, 'workingbob-conso-plus.png') });
+  await p.keyboard.press('Escape'); await attends(200); await p.click('.thr [data-a^="open"]'); await attends(400);
+}
 
 // Git.
 await p.click('[data-a="atvue:git"]'); await attends(800); note('modifications Git', /remise\.js/.test(await p.innerText('#atarbre')));
@@ -163,7 +213,44 @@ await p.click('.sousay [data-a="atbranches"]'); await p.fill('#atn', 'essai/remi
 await pont('voir', id, 'index.html'); const url = (await pont('voir', id, 'index.html')).r, port = new URL(url).port;
 note('page du projet montrée, fichiers cachés gardés', /Boutique/.test(await (await fetch(url)).text()) && (await fetch(`http://127.0.0.1:${port}/.env`)).status === 404 && (await fetch(`http://127.0.0.1:${port}/%2e%2e/x`)).status === 404);
 
+// GitHub : la connexion de l'ordinateur, sans clé à copier. De faux programmes répondent à la place de GitHub.
+if (!win) {
+  const F = mkdtempSync(join(tmpdir(), 'gh-')), K = 'gho_' + 'a'.repeat(36);
+  writeFileSync(join(F, 'gh'), `#!/bin/sh\ncd "${F}"\ncase "$2" in token) [ -f ok ] && echo ${K} || exit 1;; login) echo 'one-time code: AB12-CD34' >&2; while [ ! -f ok ]; do sleep 0.1; done;; esac\n`, { mode: 0o755 }); writeFileSync(join(F, 'git'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+  const PATH = await a.evaluate((_, F) => { const p = process.env.PATH; process.env.PATH = F + ':' + p; return p; }, F);
+  await a.context().route('https://api.github.com/**', r => { const q = r.request(), bon = q.method() === 'OPTIONS' || q.headers().authorization === 'Bearer ' + K; return r.fulfill({ status: bon ? 200 : 401, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, json: q.url().endsWith('/user') ? { login: 'essai' } : [{ full_name: 'essai/boutique', private: true, default_branch: 'main' }] }); });
+  // Les applications reliées demandent un compte Thanks Bob : l'essai en montre un, sans aucun envoi.
+  await a.context().route(/supabase\.co/, r => r.abort());
+  await p.evaluate(() => localStorage.setItem('thanksbob-compte', JSON.stringify({ [Object.keys(JSON.parse(localStorage.getItem('thanksbob-compte') || '{"1":0}'))[0]]: { cle: 'x.' + btoa(JSON.stringify({ sub: 'u1' })) + '.x', suite: 'r', fin: Date.now() + 3e6, email: 'lea@exemple.fr' } })));
+  await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'github'; b.id = 'essaigh'; b.style.cssText = 'position:fixed;top:0;left:0;z-index:9'; b.textContent = 'x'; document.querySelector('#app').append(b); b.click(); b.remove(); });
+  await p.waitForSelector('.codegh', { timeout: 15000 }); note('GitHub : code affiché, page ouverte', (await p.innerText('.codegh')) === 'AB12-CD34' && (await a.evaluate(() => globalThis.dehors)).includes('https://github.com/login/device')); await p.screenshot({ path: join(PHOTOS, 'github-code.png') });
+  writeFileSync(join(F, 'ok'), ''); await p.waitForSelector('[data-a^="ghouvre:"]', { timeout: 15000 }); note('GitHub : connecté sans clé, projets affichés', /boutique/.test(await p.innerText('#dlg'))); await p.click('#dlg [data-a="shut"]');
+  await a.evaluate((_, x) => { process.env.PATH = x; }, PATH); await p.evaluate(() => localStorage.removeItem('thanksbob-compte'));
+}
+
+// Paramètres : la même bascule animée que sur le web.
+{ const l = await p.$$eval('.rangee button', l => l.map(b => [Math.round(b.getBoundingClientRect().top), b.innerText.trim(), b.getAttribute('aria-label')])); note('quatre icônes sur une ligne, sans texte', l.length === 4 && l.every(x => x[0] === l[0][0] && !x[1] && x[2])); }
+await p.click('nav [data-a="go:par"]'); await p.waitForSelector('.rwf', { timeout: 8000 }); note('paramètres : fenêtre de Working Bob, bascule animée', !!await p.$('.rwf .bascule[aria-checked="true"]')); await p.screenshot({ path: join(PHOTOS, 'bascule.png') });
+{
+  const l = await p.$$eval('.rwn button', l => l.map(b => b.dataset.a)), vides = [];
+  for (const k of l) { if (k === 'rg:usage') { await p.click(`.rwn [data-a="${k}"]`); await attends(120); if (!await p.$('.ue .us') || !await p.$eval('.ue .sc', e => e.scrollWidth <= e.clientWidth + 1)) vides.push(k); await p.screenshot({ path: join(PHOTOS, 'param-usage.png') }); await p.click('.ue [data-a="rg:general"]'); continue; } await p.click(`.rwn [data-a="${k}"]`); await attends(120); const t = await p.$eval('.rwf .sc', e => [e.innerText.trim().length, e.scrollWidth - e.clientWidth]); if (t[0] < 10 || t[1] > 1 || await p.getAttribute(`.rwn [data-a="${k}"]`, 'aria-current') !== 'page') vides.push(k + ':' + t); await p.screenshot({ path: join(PHOTOS, 'param-' + k.slice(3) + '.png') }); }
+  note(`paramètres : ${l.length} rubriques remplies ${vides}`, l.length > 14 && !vides.length);
+  await p.fill('#rwq', 'nom des BRANCHES'); note('paramètres : recherche', (await p.$$eval('.rwn button:not([hidden])', l => l.map(b => b.dataset.a))).join() === 'rg:versions'); await p.fill('#rwq', '');
+  await p.click('.rwn [data-a="rg:discussion"]'); await p.click('[data-a="rgat:envoi:ctrl"]'); await p.click('.rwn [data-a="rg:projets"]'); await attends(300); note('paramètres : projets', /projet-/.test(await p.innerText('.rwf .sc')));
+  await p.click('.rwn [data-a="rg:navigateur"]'); await p.click('[data-a="atnavvide"]'); await attends(500); note('paramètres : données du navigateur effacées', /effacées/.test(await p.innerText('#toast')));
+  await p.keyboard.press('Escape'); await attends(400); note('paramètres : Échap ramène à l’écran d’avant', !await p.$('.rw') && !!await p.$('#say'));
+  await p.fill('#say', 'une'); await p.keyboard.press('Enter'); note('envoi avec Ctrl + Entrée : Entrée va à la ligne', (await p.inputValue('#say')) === 'une\n'); await p.fill('#say', '');
+  await p.keyboard.press('Control+,'); await p.waitForSelector('.rwf'); await p.click('[data-a="rgremet"]'); await p.click('[data-a="rgremetok"]'); await p.click('.rwn [data-a="rg:discussion"]'); note('paramètres : rétablis', await p.getAttribute('[data-a="rgat:envoi:"]', 'aria-pressed') === 'true');
+  await p.click('.rwt [data-a="rgferme"]'); await attends(300);
+  if (await p.$('.thr [data-a^="open"]')) {
+    const n = await p.$$eval('.thr [data-a^="open"]', l => l.length); await p.click('.thr [data-a^="open"]'); await attends(300); await p.click('.top [data-a^="archive"]'); await attends(300); const m = await p.$$eval('.thr [data-a^="open"]', l => l.length);
+    await p.click('nav [data-a="go:par"]'); await p.click('.rwn [data-a="rg:archives"]'); await p.click('[data-a^="desarchive"]'); await p.keyboard.press('Escape'); await attends(300);
+    note('discussion archivée, puis remise', m === n - 1 && await p.$$eval('.thr [data-a^="open"]', l => l.length) === n);
+  }
+}
+
 // Retour à l'application classique : ni le dossier ni la discussion n'y sont montrés ; la clé n'est jamais dans les données.
 await p.click('nav [data-a="wb:"]'); await attends(800); note('retour à Thanks Bob', !!await p.$('.acc') && !await p.isVisible('#atd') && !/TVA/.test(await p.innerText('body')));
+await p.click('nav [data-a="go:par"]'); await attends(400); note('paramètres de Working Bob absents de Thanks Bob', !await p.$('.rwf') && !!await p.$('.bascule[aria-checked="false"]')); await p.click('nav [data-a="go:home"]'); await attends(300);
 await p.screenshot({ path: join(PHOTOS, 'classique.png') });
 await a.close(); console.log(rates ? rates + ' ratés' : 'tout passe'); process.exit(rates ? 1 : 0);

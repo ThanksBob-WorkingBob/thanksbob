@@ -55,7 +55,7 @@ export function classer(texte, { projet = false, photo = false, joint = 0, avant
 /** Force d'une IA : 0 toute petite, 1 pour le simple, 2 pour le travail normal, 3 pour le difficile. */
 export const force = x => {
   const id = (x.api || '').toLowerCase();
-  if (x.pro) return /haiku|luna|mini|nano/.test(id) ? 1 : /fable|mythos|opus|astra|gpt-5\.[56](-sol)?$/.test(id) ? 3 : 2;
+  if (x.pro) return /haiku|luna|(?<!ge)mini|nano|lite|[-\/]\d{1,2}b\b/.test(id) ? 1 : /fable|mythos|opus|astra|gpt-5\.[56](-sol)?$/.test(id) ? 3 : 2;
   if (x.serveur) return /nano|mini|small|lite/.test(id) ? 1 : 2;
   return (x.mo || 0) >= 2400 ? 1 : 0;
 };
@@ -74,6 +74,7 @@ export function choisir(n, liste, o = {}) {
   const { photo, projet, contexte = 0, nouveau = 200, sans = [], depense = true, avec } = o;
   const garde = (l, f) => { const r = l.filter(f); return r.length ? r : l; };
   let l = garde(liste, x => depense || !x.pro);
+  l = garde(l, x => x.pro !== 'openrouter' || (o.fav || []).includes(x.id) || x.id === avec);   // des centaines d'IA inégales : seules celles qu'on a mises en favori
   if (photo) l = garde(l, x => x.vue);
   l = garde(l, x => !x.fenetre || x.fenetre > (contexte + nouveau) * 1.2 + 8000);
   l = garde(l, x => !sans.includes(x.id));

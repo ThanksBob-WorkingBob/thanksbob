@@ -27,6 +27,12 @@ struct Reglages: View {
                 }
                 Toggle("Lire les réponses à voix haute", isOn: Binding { etat.donnees.lire == true } set: { etat.donnees.lire = $0 })
             }
+            #if os(macOS)
+            Toggle(isOn: Binding { etat.donnees.workingBob == true } set: { etat.donnees.workingBob = $0 ? true : nil }) {
+                Text(verbatim: "Working Bob")
+                Text("Le mode pour coder : projets, éditeur, terminal, Git, Claude et GPT")
+            }
+            #endif
             LabeledContent("Vos discussions", value: String(localized: "Restent sur cet appareil"))
             #if os(iOS)
             NavigationLink("Mémoire") { MemoireVue() }
@@ -96,6 +102,35 @@ struct Visite: View {
 }
 
 struct InfosLegales: View {
+    #if os(macOS)
+    /// Le terminal de Working Bob : sa licence demande de reproduire ce texte.
+    private static let swiftTerm = """
+    Copyright (c) 2019-2026 Miguel de Icaza (https://github.com/migueldeicaza)
+    Copyright (c) 2017-2019, The xterm.js authors (https://github.com/xtermjs/xterm.js)
+    Copyright (c) 2014-2016, SourceLair Private Company (https://www.sourcelair.com)
+    Copyright (c) 2012-2013, Christopher Jeffrey (https://github.com/chjj/)
+    Copyright (c) 2016 Ryan L McIntyre (Powerline Extra Symbols flame silhouette, https://github.com/ryanoasis/powerline-extra-symbols)
+
+    Permission is hereby granted, free of charge, to any person obtaining
+    a copy of this software and associated documentation files (the
+    "Software"), to deal in the Software without restriction, including
+    without limitation the rights to use, copy, modify, merge, publish,
+    distribute, sublicense, and/or sell copies of the Software, and to
+    permit persons to whom the Software is furnished to do so, subject to
+    the following conditions:
+
+    The above copyright notice and this permission notice shall be
+    included in all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+    EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+    MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+    NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+    LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+    OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+    WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+    """
+    #endif
     @Environment(\.dismiss) private var fermer
 
     var body: some View {
@@ -103,6 +138,9 @@ struct InfosLegales: View {
             Form {
                 Link("Politique de confidentialité", destination: URL(string: "https://mcofirty.github.io/thanksbob/site/confidentialite.html")!)
                 Section("Les IA") { Text("Les IA proposées sont open source : chacune indique son éditeur et sa licence.") }
+                #if os(macOS)
+                Section { Text(verbatim: Self.swiftTerm).font(.caption).textSelection(.enabled) } header: { Text(verbatim: "SwiftTerm (MIT)") }
+                #endif
                 Section("Les marques") { Text("Les logos et les noms des IA et des applications appartiennent à leurs propriétaires.") }
             }
             .formStyle(.grouped)

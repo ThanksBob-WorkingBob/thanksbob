@@ -9,9 +9,12 @@ on:
     branches: [main, 'claude/lucid-curie-wlj77y']
     paths: ['bureau/**', 'apple/**', 'docs/js/config.js', '.github/workflows/bureau.yml']
   workflow_dispatch:
+    inputs:
+      mac_seul: { type: boolean, default: false, description: Fabriquer et essayer le Mac seulement }
 concurrency: { group: "bureau-${{ github.ref == 'refs/heads/main' && 'main' || github.sha }}" }
 jobs:
   paquet:
+    if: ${{ !inputs.mac_seul }}
     strategy:
       fail-fast: false
       matrix:
@@ -71,13 +74,14 @@ jobs:
         run: |
           ${{ matrix.nom == 'Linux' && 'xvfb-run -a' || '' }} node essai.js
           ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-code.js
+          ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-accord.js
       - name: Essayer l'application installée, avec une vraie IA
         env: { IA: 1 }
         run: ${{ matrix.nom == 'Linux' && 'xvfb-run -a' || '' }} node essai.js
       - name: Essayer la mise à jour
         # En administrateur sur Linux : personne n'est là pour taper le mot de passe.
         run: ${{ matrix.nom == 'Linux' && 'sudo env "PATH=$PATH" "THANKSBOB_APP=$THANKSBOB_APP" xvfb-run -a' || '' }} node essai-maj.js
-      - name: Essayer le téléchargement WorkingBob
+      - name: Essayer le téléchargement Working Bob
         run: |
           case "${{ matrix.nom }}" in
             Windows) powershell -Command "Start-Process -Wait sortie/WorkingBob-Windows.exe -ArgumentList '/S'" ;;
@@ -126,7 +130,7 @@ jobs:
         run: |
           V=$(node ../bureau/version.js)
           if [ -n "$MAC_CERTIFICAT" ]; then SIGNATURE=("CODE_SIGN_IDENTITY=Developer ID Application" "DEVELOPMENT_TEAM=$MAC_EQUIPE" ENABLE_HARDENED_RUNTIME=YES OTHER_CODE_SIGN_FLAGS=--timestamp CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO); else SIGNATURE=(CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=); fi
-          xcodebuild -project ThanksBob.xcodeproj -scheme ThanksBob -configuration Release -destination 'generic/platform=macOS' -derivedDataPath build MARKETING_VERSION=$V CURRENT_PROJECT_VERSION=$V CODE_SIGN_STYLE=Manual "${SIGNATURE[@]}" build > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head -20 | sed 's/^/::error::/'; tail -40 build.log; exit 1; }
+          xcodebuild -project ThanksBob.xcodeproj -scheme ThanksBob -configuration Release -destination 'generic/platform=macOS' -derivedDataPath build MARKETING_VERSION=$V CURRENT_PROJECT_VERSION=$V CODE_SIGN_STYLE=Manual "${SIGNATURE[@]}" build > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head -80 | sed 's/^/::error::/'; tail -5 build.log; exit 1; }
           grep -E "warning:.*\.swift|\.swift.*warning:" build.log | sort -u | head -8 | sed 's/^/::warning::/' || true
       - name: Fabriquer le .dmg et installer comme une personne
         run: |
@@ -142,7 +146,13 @@ jobs:
           codesign --verify --deep --strict "/Applications/Thanks Bob.app"
           echo "::notice::Mac : $(du -m sortie/ThanksBob-Mac.dmg | cut -f1) Mo, $(lipo -archs "/Applications/Thanks Bob.app/Contents/MacOS/ThanksBob"), signature locale valide"
           D=$(codesign -d --entitlements - "/Applications/Thanks Bob.app" 2>/dev/null)
+          X="/Applications/Thanks Bob.app/Contents/XPCServices/Service.xpc"; [ -d "$X" ] || { echo "::error::service de Working Bob absent"; exit 1; }
+          codesign -d --entitlements - "$X" 2>/dev/null | grep -q app-sandbox && { echo "::error::le service ne doit pas être dans le bac à sable"; exit 1; }
           for e in app-sandbox network.client files.user-selected.read-only mach-lookup; do [[ "$D" == *$e* ]] || { echo "::error::droit manquant : $e"; exit 1; }; done
+      - name: Essayer les règles de Working Bob
+        run: swift test --package-path Atelier
+      - name: Essayer Working Bob
+        run: ./essai-code.sh
       - name: Essayer, avec une vraie IA
         run: ./essai.sh
       - name: Essayer la mise à jour

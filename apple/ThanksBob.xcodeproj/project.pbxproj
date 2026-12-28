@@ -5,6 +5,99 @@
 	};
 	objectVersion = 77;
 	objects = {
+		C30000000000000000000001 /* Atelier in Frameworks */ = {isa = PBXBuildFile; platformFilters = (macos, ); productRef = C30000000000000000000002 /* Atelier */; };
+		C30000000000000000000002 /* Atelier */ = {isa = XCSwiftPackageProductDependency; productName = Atelier; };
+		C30000000000000000000003 /* XCLocalSwiftPackageReference "Atelier" */ = {isa = XCLocalSwiftPackageReference; relativePath = Atelier; };
+		C30000000000000000000004 /* SwiftTerm in Frameworks */ = {isa = PBXBuildFile; platformFilters = (macos, ); productRef = C30000000000000000000005 /* SwiftTerm */; };
+		C30000000000000000000005 /* SwiftTerm */ = {isa = XCSwiftPackageProductDependency; package = C30000000000000000000006 /* XCRemoteSwiftPackageReference "SwiftTerm" */; productName = SwiftTerm; };
+		C30000000000000000000006 /* XCRemoteSwiftPackageReference "SwiftTerm" */ = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/migueldeicaza/SwiftTerm"; requirement = {kind = exactVersion; version = 1.10.1; }; };
+		C30000000000000000000007 /* Service.xpc in Embed */ = {isa = PBXBuildFile; fileRef = C30000000000000000000008 /* Service.xpc */; platformFilters = (macos, ); settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		C30000000000000000000008 /* Service.xpc */ = {isa = PBXFileReference; explicitFileType = "wrapper.xpc-service"; includeInIndex = 0; path = Service.xpc; sourceTree = BUILT_PRODUCTS_DIR; };
+		C30000000000000000000009 /* Service */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Service; sourceTree = "<group>"; };
+		C30000000000000000000010 /* PBXContainerItemProxy */ = {isa = PBXContainerItemProxy; containerPortal = B10000000000000000000001 /* Project object */; proxyType = 1; remoteGlobalIDString = C30000000000000000000012; remoteInfo = Service; };
+		C30000000000000000000011 /* PBXTargetDependency */ = {isa = PBXTargetDependency; platformFilters = (macos, ); target = C30000000000000000000012 /* Service */; targetProxy = C30000000000000000000010 /* PBXContainerItemProxy */; };
+		C30000000000000000000012 /* Service */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C30000000000000000000018;
+			buildPhases = (
+				C30000000000000000000013 /* Sources */,
+				C30000000000000000000014 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				C30000000000000000000009 /* Service */,
+			);
+			name = Service;
+			packageProductDependencies = (
+				C30000000000000000000016 /* Atelier */,
+			);
+			productName = Service;
+			productReference = C30000000000000000000008 /* Service.xpc */;
+			productType = "com.apple.product-type.xpc-service";
+		};
+		C30000000000000000000013 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = ( ); runOnlyForDeploymentPostprocessing = 0; };
+		C30000000000000000000014 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = ( C30000000000000000000015 /* Atelier in Frameworks */, ); runOnlyForDeploymentPostprocessing = 0; };
+		C30000000000000000000015 /* Atelier in Frameworks */ = {isa = PBXBuildFile; productRef = C30000000000000000000016 /* Atelier */; };
+		C30000000000000000000016 /* Atelier */ = {isa = XCSwiftPackageProductDependency; productName = Atelier; };
+		C30000000000000000000017 /* Embed XPC Services */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/XPCServices";
+			dstSubfolderSpec = 16;
+			files = (
+				C30000000000000000000007 /* Service.xpc in Embed */,
+			);
+			name = "Embed XPC Services";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C30000000000000000000019 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Service-Info.plist";
+				MARKETING_VERSION = 0.69;
+				PRODUCT_BUNDLE_IDENTIFIER = app.thanksbob.ThanksBob.Service;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		C30000000000000000000020 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Service-Info.plist";
+				MARKETING_VERSION = 0.69;
+				PRODUCT_BUNDLE_IDENTIFIER = app.thanksbob.ThanksBob.Service;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		C30000000000000000000018 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C30000000000000000000019 /* Debug */,
+				C30000000000000000000020 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		B20000000000000000000001 /* Widget.appex in Embed */ = {isa = PBXBuildFile; fileRef = B20000000000000000000002 /* Widget.appex */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B20000000000000000000002 /* Widget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = Widget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		B20000000000000000000003 /* Partage */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Partage; sourceTree = "<group>"; };
@@ -64,6 +157,7 @@
 				B10000000000000000000005 /* ThanksBob */,
 				B20000000000000000000003 /* Partage */,
 				B20000000000000000000004 /* Widget */,
+				C30000000000000000000009 /* Service */,
 				B10000000000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -73,6 +167,7 @@
 			children = (
 				B10000000000000000000004 /* ThanksBob.app */,
 				B20000000000000000000002 /* Widget.appex */,
+				C30000000000000000000008 /* Service.xpc */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -85,11 +180,13 @@
 				B10000000000000000000008 /* Frameworks */,
 				B10000000000000000000009 /* Resources */,
 				B2000000000000000000000B /* Embed Foundation Extensions */,
+				C30000000000000000000017 /* Embed XPC Services */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				B20000000000000000000006 /* PBXTargetDependency */,
+				C30000000000000000000011 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				B10000000000000000000005 /* ThanksBob */,
@@ -99,6 +196,8 @@
 			packageProductDependencies = (
 				B10000000000000000000011 /* Moteur */,
 				B10000000000000000000021 /* Sparkle */,
+				C30000000000000000000002 /* Atelier */,
+				C30000000000000000000005 /* SwiftTerm */,
 			);
 			productName = ThanksBob;
 			productReference = B10000000000000000000004 /* ThanksBob.app */;
@@ -126,6 +225,8 @@
 			packageReferences = (
 				B10000000000000000000012 /* XCLocalSwiftPackageReference "Moteur" */,
 				B10000000000000000000022 /* XCRemoteSwiftPackageReference "Sparkle" */,
+				C30000000000000000000003 /* XCLocalSwiftPackageReference "Atelier" */,
+				C30000000000000000000006 /* XCRemoteSwiftPackageReference "SwiftTerm" */,
 			);
 			mainGroup = B10000000000000000000002;
 			preferredProjectObjectVersion = 77;
@@ -135,6 +236,7 @@
 			targets = (
 				B10000000000000000000006 /* ThanksBob */,
 				B20000000000000000000007 /* Widget */,
+				C30000000000000000000012 /* Service */,
 			);
 		};
 		B10000000000000000000007 /* Sources */ = {
@@ -150,6 +252,8 @@
 			files = (
 				B10000000000000000000010 /* Moteur in Frameworks */,
 				B10000000000000000000020 /* Sparkle in Frameworks */,
+				C30000000000000000000001 /* Atelier in Frameworks */,
+				C30000000000000000000004 /* SwiftTerm in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -211,7 +315,7 @@
 				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphone*]" = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				MARKETING_VERSION = 0.65;
+				MARKETING_VERSION = 0.69;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks @executable_path/../Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = app.thanksbob.ThanksBob;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -247,7 +351,7 @@
 				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphone*]" = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				MARKETING_VERSION = 0.65;
+				MARKETING_VERSION = 0.69;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks @executable_path/../Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = app.thanksbob.ThanksBob;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -270,7 +374,7 @@
 				INFOPLIST_FILE = "Widget-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Thanks Bob";
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks @executable_path/../../Frameworks";
-				MARKETING_VERSION = 0.65;
+				MARKETING_VERSION = 0.69;
 				PRODUCT_BUNDLE_IDENTIFIER = app.thanksbob.ThanksBob.Widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -292,7 +396,7 @@
 				INFOPLIST_FILE = "Widget-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Thanks Bob";
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks @executable_path/../../Frameworks";
-				MARKETING_VERSION = 0.65;
+				MARKETING_VERSION = 0.69;
 				PRODUCT_BUNDLE_IDENTIFIER = app.thanksbob.ThanksBob.Widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;

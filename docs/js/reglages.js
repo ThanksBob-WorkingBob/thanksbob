@@ -5,6 +5,8 @@ import { APPLE, BUREAU, NATIF, SITE, SUPPORT, VERSION } from './config.js';
 import { L, LANGUE, LANGUES, REGION, changerLangue, enumerer } from './langue.js';
 import * as terminal from './terminal.js';
 import { bascule, fondu } from './bascule.js';
+import { consoVues } from './conso.js';
+import { REMIS, fenetre } from './fenetre.js';
 import { ETAPES, SOURCE, bilan, litres } from './eau.js';
 import { coul } from './images.js';
 
@@ -67,27 +69,23 @@ export const tempsFini = p => p.r === 'enfant' && p.max > 0 && p.t?.j === jour()
 
 /** o : outils de app.js. Rend les pages (V) et leurs actions (X). */
 export function reglages(o) {
-  const { page, btn, ligne, tog, seg, ic, esc, dlg, shut, fermerBtn, draw, toast, rond, bob, go1, code, cpt, A } = o;
+  const { btn, ligne, tog, seg, ic, esc, dlg, shut, fermerBtn, draw, toast, rond, bob, go1, code, cpt, A } = o;
   const moi = () => o.moi();
+  // Dans Working Bob, chaque page s'ouvre dans sa fenêtre de paramètres.
+  const page = (h, f, d) => o.wb() ? F.cadre(h, f) : o.page(h, f, d);
   const rang = (a, i, t, v = '', c = '') => `<button class="rang ${c}" data-a="${a}">${ic(i)}<span>${t}</span>${v ? `<em>${esc(v)}</em>` : ''}${c ? '' : `<i>${ic('next')}</i>`}</button>`;
   const grp = (...l) => l.some(Boolean) ? `<div class="grp">${l.join('')}</div>` : '';
   const info = (t, v) => `<div class="item info"><span><b>${esc(t)}</b></span><span class="soft">${esc(v)}</span></div>`;
   const zone = (k, t, ex) => `<label><b>${t}</b><textarea class="zone" data-p="${k}" rows="4" maxlength="400" placeholder="${ex}">${esc(moi()[k] || '')}</textarea></label>`;
   const lien = (h, i, t) => `<a class="rang" href="${h}" target="_blank" rel="noopener">${ic(i)}<span>${t}</span><i>${ic('next')}</i></a>`;
+  const logos = () => { const S = o.S(); return `<h2>${L`Logo de l’application`}</h2><div class="logos" role="group" aria-label="${L`Logo de l’application`}">${[['thanks', 'Thanks Bob', 'web-192.png?5'], ['working', 'Working Bob', 'working-bob-192.png']].map(([v, n, i]) => `<button data-a="logo:${v}" aria-pressed="${terminal.working(S) === (v === 'working')}"><img src="img/${i}" alt="" width="64" height="64"><span>${n}</span></button>`).join('')}</div><p class="sous">${L`Chaque mode arrive avec son logo. Vous pouvez en changer ici.`}</p>`; };
+  const pros = () => Object.entries(pro.PRO).map(([f, x]) => ligne('pro:' + f, x.f, pro.acces(o.S().cur, f) ? L`Relié à ${x.n}` : L`Avec votre compte ${x.n}`));
+  /** Les IA branchées et leurs dépenses sont l'affaire de Working Bob. Ailleurs, elles ne se montrent qu'à une personne qui en a déjà une. */
+  const branche = () => terminal.choisi(o.S()) || Object.keys(pro.PRO).some(f => pro.acces(o.S().cur, f));
   const roles = { parent: L`Principal`, adulte: L`Adulte`, enfant: L`Enfant` };
   const abo = () => cpt.vend() ? ligne('abo', L`Mon abonnement`, cpt.etatCompte()?.actif ? L`${cpt.etatCompte().part} % utilisés ce mois-ci` : L`Pour les grandes IA`) : '';
-  /** Tokens et dépenses, IA par IA. Ce qui n'est pas connu est dit. */
-  const conso = (p, S) => {
-    const v = S.cv || 'mois', { ia, t } = pro.total(p, pro.DEPUIS[v]()), mois = pro.depense(p), noms = Object.fromEntries(pro.modeles(p.id).map(m => [m.api, m.n]));
-    const l = Object.entries(ia).sort((a, b) => b[1][5] - a[1][5] || b[1][1] + b[1][4] - a[1][1] - a[1][4]), pc = p.bud ? Math.min(100, Math.round(mois / p.bud * 100)) : 0, tot = t[1] + t[2] + t[3] + t[4], haut = Math.max(1, ...l.map(([, x]) => x[1] + x[2] + x[3] + x[4]));
-    const jours = Array.from({ length: 14 }, (_, i) => { const d = new Date(Date.now() - (13 - i) * 864e5), k = d.toLocaleDateString('sv'), x = Object.values(p.conso?.[k] || {}).reduce((n, y) => n + y[1] + y[2] + y[3] + y[4], 0); return [d, x]; }), max = Math.max(1, ...jours.map(j => j[1]));
-    const prixDit = x => x[6] ? x[5] ? pro.argent(x[5]) : L`Gratuit` : x[5] ? L`${pro.argent(x[5])} + prix inconnu` : L`Prix inconnu`;
-    const branchees = Object.keys(pro.PRO).filter(f => pro.acces(p.id, f));
-    return `<h2>${L`Dépenses du mois`}</h2><div class="conso1"><p><b class="nb">${pro.argent(mois)}</b><span class="soft">${p.bud ? L`sur ${pro.argent(p.bud)}` : L`estimation`}</span></p>${p.bud ? `<span class="jauge" role="progressbar" aria-label="${L`Limite du mois`}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}"><i style="width:${mois ? Math.max(2, pc) : 0}%"></i></span><p class="soft">${pc >= 100 ? L`Limite atteinte : les IA branchées sont en pause.` : pc >= 80 ? L`Vous approchez de votre limite.` : L`${pc} % utilisés. Retour à zéro le 1er du mois.`}</p>` : ''}</div>${ligne('budget', L`Limite du mois`, p.bud ? pro.argent(p.bud) : L`Aucune`)}
-      <h2>${L`Tokens`}</h2>${seg('consovue', [['jour', L`Aujourd’hui`], ['semaine', L`7 jours`], ['mois', L`Ce mois-ci`]], v, L`Période`)}<div class="barres" role="img" aria-label="${L`Tokens par jour, 14 derniers jours`}">${jours.map(([d, x]) => `<i title="${d.toLocaleDateString(REGION)} : ${pro.nombre(x)}" style="height:${x ? Math.max(4, x / max * 100) : 0}%"></i>`).join('')}</div><p class="soft leg"><span>${L`Il y a 14 jours`}</span><span>${L`Aujourd’hui`}</span></p>
-      ${tot ? `<div class="conso1"><p><b class="nb">${pro.nombre(tot)}</b><span class="soft">${L`${pro.nombre(t[1] + t[2] + t[3])} envoyés, ${pro.nombre(t[4])} reçus`}</span></p></div>${l.map(([id, x]) => { const n = x[1] + x[2] + x[3] + x[4]; return `<div class="conso1"><p><b>${esc(noms[id] || id)}</b><span>${prixDit(x)}</span></p><span class="jauge" aria-hidden="true"><i style="width:${Math.max(2, n / haut * 100)}%"></i></span><p class="soft">${x[7] ? '≈ ' : ''}${L`${pro.nombre(x[1] + x[3])} envoyés, ${pro.nombre(x[2])} relus, ${pro.nombre(x[4])} reçus`}</p></div>`; }).join('')}` : `<p>${L`Rien pour cette période.`}</p>`}
-      <p class="soft">${L`Coûts estimés avec les prix publiés le ${new Date(pro.RELEVE).toLocaleDateString(REGION)}, hors taxes. Seule la facture de votre fournisseur fait foi. ≈ : tokens estimés.`}</p>${branchees.map(f => `<a class="item" href="${pro.PRO[f].facture}" target="_blank" rel="noopener"><span><b>${L`Facture chez ${pro.PRO[f].n}`}</b><span class="soft">${L`Crédit restant et limites`}</span></span><span class="end">${ic('next')}</span></a>`).join('')}`;
-  };
+  /** Tokens et dépenses, IA par IA : conso.js. */
+  const uc = consoVues(o, { ligne, seg });
   const taille = l => l.reduce((n, x) => n + (x.mo || 0), 0);
 
   let attente = null;                             // sauvegarde lue, en attente d'accord
@@ -104,18 +102,19 @@ export function reglages(o) {
     },
     compte() {
       const S = o.S(), p = moi();
-      return page(`<h1>${L`Compte`}</h1>${cpt.pret() && !o.kid() ? cpt.connecte() ? ligne('moncompte', cpt.etatCompte()?.email || L`Compte Thanks Bob`, L`Connecté`) + o.synchro.ligne() : `<p class="sous">${L`Mode limité, sans compte. Connectez-vous pour Internet, vos applications, les IA en ligne et les comparaisons.`}</p>` + ligne('compte', L`Se connecter`, L`Compte Thanks Bob`) + ligne('creer', L`Créer un compte`, L`Gratuit, avec votre adresse mail`) : ''}<label><b>${L`Prénom`}</b><input type="text" data-n="${p.id}" value="${esc(p.n)}" maxlength="20"></label><h2>${L`Profils`}</h2>${S.people.map(x => ligne('pers:' + x.id, x.n, roles[x.r])).join('')}${ligne('add:adulte', L`Ajouter un adulte`, '', `<span class="end">${ic('plus')}</span>`)}${ligne('add:enfant', L`Ajouter un enfant`, '', `<span class="end">${ic('plus')}</span>`)}${S.code ? `<h2>${L`Sécurité`}</h2>${ligne('codenv', L`Changer le code parent`)}` : ''}`);
+      return page(`<h1>${L`Compte`}</h1>${cpt.pret() && !o.kid() ? cpt.connecte() ? ligne('moncompte', cpt.etatCompte()?.email || L`Compte Thanks Bob`, L`Connecté`) + o.synchro.ligne() : `<p class="sous">${L`Mode limité, sans compte. Connectez-vous pour Internet, vos applications, les IA en ligne et les comparaisons.`}</p>` + ligne('compte', L`Se connecter`, L`Gratuit, avec votre adresse mail`) : ''}<label><b>${L`Prénom`}</b><input type="text" data-n="${p.id}" value="${esc(p.n)}" maxlength="20"></label><h2>${L`Profils`}</h2>${S.people.map(x => ligne('pers:' + x.id, x.n, roles[x.r])).join('')}${ligne('add:adulte', L`Ajouter un adulte`, '', `<span class="end">${ic('plus')}</span>`)}${ligne('add:enfant', L`Ajouter un enfant`, '', `<span class="end">${ic('plus')}</span>`)}${S.code ? `<h2>${L`Sécurité`}</h2>${ligne('codenv', L`Changer le code parent`)}` : ''}${o.wb() && cpt.pret() && cpt.connecte() ? grp(rang('deco', 'sortie', L`Se déconnecter`, '', 'rouge'), rang('effcompte', 'corbeille', L`Supprimer mon compte`, '', 'rouge')) : ''}`);
     },
     facture() {
       return page(`<h1>${L`Facturation`}</h1>${info(L`Formule`, cpt.etatCompte()?.actif ? L`Abonnement` : L`Gratuite`)}${abo()}<p class="sous">${L`Les IA installées sur cet appareil sont gratuites et sans limite.`}</p>`);
     },
     usage() {
       const S = o.S(), p = moi(), u = p.us?.mo === mois() ? p.us : { n: 0, m: {} }, l = o.installes();
-      return page(`<h1>${L`Utilisation`}</h1>${o.kid() ? '' : conso(p, S)}<h2>${L`Ce mois-ci`}</h2>${info(L`Réponses`, u.n)}${Object.entries(u.m).sort((a, b) => b[1] - a[1]).map(([n, v]) => info(n, v)).join('')}<h2>${L`Sur cet appareil`}</h2>${info(L`Discussions`, S.chats.filter(c => c.who === S.cur && c.ms.length).length)}${info(L`Souvenirs`, S.mem.filter(m => m.who === S.cur).length)}${l.length ? ligne('go:mod', L`IA installées`, `${l.length} · ${go1(taille(l))}`) : info(L`IA installées`, 0)}${cpt.etatCompte()?.actif ? `<h2>${L`En ligne`}</h2>` + abo() : ''}`);
+      if (o.wb()) return page(`<h1>${L`Utilisation`}</h1>` + uc.page());
+      return page(`<h1>${L`Utilisation`}</h1>${o.kid() || !branche() ? '' : `<div class="uo">${uc.outils()}</div>${uc.page()}`}<h2>${L`Ce mois-ci`}</h2>${info(L`Réponses`, u.n)}${Object.entries(u.m).sort((a, b) => b[1] - a[1]).map(([n, v]) => info(n, v)).join('')}<h2>${L`Sur cet appareil`}</h2>${info(L`Discussions`, S.chats.filter(c => c.who === S.cur && c.ms.length).length)}${info(L`Souvenirs`, S.mem.filter(m => m.who === S.cur).length)}${l.length ? ligne('go:mod', L`IA installées`, `${l.length} · ${go1(taille(l))}`) : info(L`IA installées`, 0)}${cpt.etatCompte()?.actif ? `<h2>${L`En ligne`}</h2>` + abo() : ''}`);
     },
     apparence() {
       const S = o.S();
-      return page(`<h1>${L`Apparence`}</h1>${ligne('langue', L`Langue`, LANGUES[LANGUE])}<h2>${L`Thème`}</h2>${seg('theme', [['', L`Automatique`], ['light', L`Clair`], ['dark', L`Sombre`], ['terminal', 'Working Bob']], S.theme, L`Thème`)}<h2>${L`Logo de l’application`}</h2><div class="logos" role="group" aria-label="${L`Logo de l’application`}">${[['thanks', 'Thanks Bob', 'web-192.png?5'], ['working', 'Working Bob', 'working-bob-192.png']].map(([v, n, i]) => `<button data-a="logo:${v}" aria-pressed="${terminal.working(S) === (v === 'working')}"><img src="img/${i}" alt="" width="64" height="64"><span>${n}</span></button>`).join('')}</div><p class="sous">${L`Chaque mode arrive avec son logo. Vous pouvez en changer ici.`}</p>${tog('big', S.big, L`Texte plus grand`)}${tog('rgs:calme', !S.calme, L`Animations`, L`La mascotte et les transitions`)}`);
+      return page(`<h1>${L`Apparence`}</h1>${ligne('langue', L`Langue`, LANGUES[LANGUE])}<h2>${L`Thème`}</h2>${seg('theme', [['', L`Automatique`], ['light', L`Clair`], ['dark', L`Sombre`], ['terminal', 'Working Bob']], S.theme, L`Thème`)}${logos()}${tog('big', S.big, L`Texte plus grand`)}${tog('rgs:calme', !S.calme, L`Animations`, L`La mascotte et les transitions`)}`);
     },
     bob() {
       const p = moi(), s = (k, t, l) => `<h2>${t}</h2>${seg('rgp:' + k, l, p[k] || '', t)}`;
@@ -123,7 +122,7 @@ export function reglages(o) {
     },
     capacites() {
       const S = o.S();
-      return page(`<h1>${L`Capacités`}</h1>${o.kid() ? '' : `<h2>${L`Chercher sur Internet`}</h2>${seg('rgweb', [['', L`Demander`], ['oui', L`Auto`], ['non', L`Jamais`]], S.web === undefined ? '' : S.web ? 'oui' : 'non', L`Chercher sur Internet`)}`}${tog('memOn', S.memOn, L`Utiliser mes souvenirs`)}${ligne('go:mem', L`Mémoire`)}${tog('gpu', S.gpu, L`Accélérer avec la carte graphique`, L`À couper si les réponses sont illisibles`)}${ligne('srv', L`Serveur d’IA`, S.srv ? (S.srv.l.length > 1 ? L`${S.srv.l.length} IA disponibles` : L`Une IA disponible`) : L`Ollama ou un hébergeur`)}`);
+      return page(`<h1>${o.wb() ? L`Outils` : L`Capacités`}</h1>${o.wb() ? ligne('go:cx', L`Applications`, L`Mails, agenda, fichiers`) : ''}${o.kid() ? '' : `<h2>${L`Chercher sur Internet`}</h2>${seg('rgweb', [['', L`Demander`], ['oui', L`Auto`], ['non', L`Jamais`]], S.web === undefined ? '' : S.web ? 'oui' : 'non', L`Chercher sur Internet`)}`}${tog('memOn', S.memOn, L`Utiliser mes souvenirs`)}${ligne('go:mem', L`Mémoire`)}${tog('gpu', S.gpu, L`Accélérer avec la carte graphique`, L`À couper si les réponses sont illisibles`)}${ligne('srv', L`Serveur d’IA`, S.srv ? (S.srv.l.length > 1 ? L`${S.srv.l.length} IA disponibles` : L`Une IA disponible`) : L`Ollama ou un hébergeur`)}`);
     },
     notifs() {
       const S = o.S();
@@ -141,7 +140,7 @@ export function reglages(o) {
         k ? '' : L`Une application reliée reçoit les demandes que vous validez.`,
         o.Reco && !S.dic ? L`La dictée rapide envoie votre voix à l’éditeur de votre navigateur. Choisissez la dictée privée dans Voix et dictée pour l’éviter.` : '',
         cpt.connecte() ? L`Votre adresse mail est gardée par Supabase, qui gère les comptes.` + ' ' + (sy ? L`La copie de vos discussions et de vos souvenirs y est gardée chiffrée.` : L`Aucune discussion n’y est envoyée.`) : '',
-      ])}<h2>${L`Effacer mes discussions après`}</h2>${seg('rggarde', [['0', L`Jamais`], ['30', L`30 jours`], ['90', L`90 jours`]], String(p.garde || 0), L`Effacer mes discussions`)}${ligne('export', L`Télécharger mes données`)}${ligne('import', L`Restaurer mes données`, L`Depuis un fichier téléchargé ici ou sur un autre appareil`)}${ligne('rgeff', L`Effacer toutes mes discussions`)}${p.r === 'parent' ? ligne('reset', L`Effacer toutes les données de l’appareil`) : ''}`);
+      ])}<h2>${L`Effacer mes discussions après`}</h2>${seg('rggarde', [['0', L`Jamais`], ['30', L`30 jours`], ['90', L`90 jours`]], String(p.garde || 0), L`Effacer mes discussions`)}${PONT && !k ? ligne('atautor', L`Autorisations de l’ordinateur`, L`Terminal, micro, notifications`) : ''}${ligne('export', L`Télécharger mes données`)}${ligne('import', L`Restaurer mes données`, L`Depuis un fichier téléchargé ici ou sur un autre appareil`)}${ligne('rgeff', L`Effacer toutes mes discussions`)}${p.r === 'parent' ? ligne('reset', L`Effacer toutes les données de l’appareil`) : ''}`);
     },
     bien() {
       const S = o.S(), k = S.people.filter(p => p.r === 'enfant');
@@ -149,7 +148,7 @@ export function reglages(o) {
     },
     code() {
       const S = o.S(), l = S.chats.filter(c => c.who === S.cur && c.a === 'code' && c.ms.length).reverse();
-      const a = S.at || {}; return page(`<h1>${L`Code`}</h1>${PONT && terminal.choisi(S) ? `<h2>${L`Accès de Bob`}</h2>${seg('rgat:acces', [['', L`Demander`], ['direct', L`Écrire directement`]], a.acces || '', L`Accès de Bob`)}<p class="soft">${L`Une nouvelle commande demande toujours votre accord.`}</p><h2>${L`Taille du code`}</h2>${seg('rgat:taille', [['12', L`Petite`], ['', L`Normale`], ['15', L`Grande`]], String(a.taille || ''), L`Taille du code`)}${tog('rgatb:retour', a.retour, L`Revenir à la ligne`, L`Dans l’éditeur, pour les lignes longues`)}<h2>${L`Raccourcis clavier`}</h2>${[['P', L`Chercher un fichier`], ['J', L`Terminal`], ['B', L`Fichiers`], ['L', L`Écrire à Bob`], ['S', L`Enregistrer`], ['F', L`Chercher dans le fichier`]].map(([k, t]) => info(t, (/Mac/.test(navigator.platform) ? '⌘ ' : 'Ctrl + ') + k)).join('')}` : ''}${Object.entries(pro.PRO).map(([f, x]) => ligne('pro:' + f, x.f, pro.acces(S.cur, f) ? L`Relié à ${x.n}` : L`Avec votre compte ${x.n}`)).join('')}${zone('ncode', L`Vos souhaits pour chaque projet`, L`Par exemple : couleurs douces, gros boutons`)}${l.length ? `<h2>${L`Projets`}</h2>` + l.map(c => ligne('open:' + c.id, c.t, c.vs?.length ? (c.vs.length > 1 ? L`${c.vs.length} versions` : L`Une version`) : '')).join('') : ''}`, btn('new:code', L`Nouveau projet`));
+      return page(`<h1>${L`Code`}</h1>${branche() ? pros().join('') : ''}${zone('ncode', L`Vos souhaits pour chaque projet`, L`Par exemple : couleurs douces, gros boutons`)}${l.length ? `<h2>${L`Projets`}</h2>` + l.map(c => ligne('open:' + c.id, c.t, c.vs?.length ? (c.vs.length > 1 ? L`${c.vs.length} versions` : L`Une version`) : '')).join('') : ''}`, btn('new:code', L`Nouveau projet`));
     },
     appli() {
       const pose = matchMedia('(display-mode: standalone)').matches || navigator.standalone, ios = /iPhone|iPad/.test(navigator.userAgent);
@@ -172,17 +171,24 @@ export function reglages(o) {
     },
   };
 
+  const F = fenetre(o, P, { info, zone, rang, grp, logos, bascule, version, place, pros, uc, argent: pro.argent, support: SUPPORT });
   const V = {
     par() {
+      if (o.wb()) return F.cadre(F.W.general());
       const S = o.S(), p = moi(), k = o.kid(), t = (a, i, n, v) => rang('rg:' + a, i, n, v);
       return page(`<h1>${L`Paramètres`}</h1>${bascule(terminal.choisi(S))}${grp(`<button class="rang moi" data-a="${S.people.length > 1 ? 'go:who' : 'pers:' + p.id}"><b class="pic" aria-hidden="true">${esc(p.n[0].toUpperCase())}</b><span>${esc(p.n)}<small>${roles[p.r]}</small></span><i>${ic('next')}</i></button>`)}<button class="eau" data-a="rg:eau">${eau()}</button>${grp(t('compte', 'moi', L`Compte`), k || !cpt.vend() ? '' : t('facture', 'carte', L`Facturation`, cpt.etatCompte()?.actif ? L`Abonnement` : L`Gratuit`), t('usage', 'jauge', L`Utilisation`))}${grp(t('apparence', 'palette', L`Apparence`), t('bob', 'sonnette', L`Votre Bob`), t('capacites', 'valise', L`Capacités`), t('notifs', 'cloche', L`Notifications`), t('prive', 'cadenas', L`Confidentialité`), t('bien', 'coeur', L`Bien-être`))}${k ? '' : grp(rang('go:cx', 'prise', L`Applications`), t('code', 'code', L`Code`))}${grp(t('appli', 'tel', L`Application`), t('voix', 'onde', L`Voix et dictée`), t('widgets', 'tuiles', L`Raccourcis`))}${grp(t('infos', 'moi', L`Modifier mes infos`), rang('visite:0', 'etoiles', L`Revoir la visite guidée`), k || !SUPPORT ? '' : rang('support', 'chat', L`Contacter le support`), t('legal', 'doc', L`Informations légales`))}${k || !cpt.pret() ? '' : cpt.connecte() ? grp(rang('deco', 'sortie', L`Se déconnecter`, '', 'rouge'), rang('effcompte', 'corbeille', L`Supprimer mon compte`, '', 'rouge')) : grp(rang('compte', 'sortie', L`Se connecter`))}<p class="vers">${version()}</p><button class="vers" data-a="mesures" title="${L`Copier ces informations`}" id="place">${place()}</button>`);
     },
-    rg: () => (P[o.S().rg] || V.par)(),
+    rg: () => o.wb() && F.W[o.S().rg] ? F.cadre(F.W[o.S().rg]()) : (P[o.S().rg] || V.par)(),
   };
 
   const X = {
     rgat(k, v) { const a = o.S().at ||= { d: true }; if (v) a[k] = v; else delete a[k]; draw(1); }, rgatb(k) { const a = o.S().at ||= { d: true }; a[k] = !a[k]; draw(1); o.atelier().retour(); },
-    rg(n) { o.S().rg = n; o.aller('rg'); }, retourrg() { o.aller('par'); },
+    rgferme() { o.quitter(); },
+    rgremet() { dlg(`<h1 id="dt">${L`Rétablir les réglages ?`}</h1><p>${L`Les réglages de Working Bob reviennent comme au début. Vos projets, vos discussions et vos clés restent.`}</p>${btn('rgremetok', L`Rétablir`)}${fermerBtn()}`); },
+    rgremetok() { const a = o.S().at; if (a) for (const k of REMIS) delete a[k]; shut(); draw(1); o.atelier().retour(); toast(L`Réglages rétablis`); },
+    desarchive(i) { const c = o.S().chats.find(c => c.id == i); if (c) c.ar = 0; draw(1); },
+    archive(i) { const c = o.S().chats.find(c => c.id == i); if (!c || o.occupe() === c.id) return; c.ar = 1; o.S().conv = null; o.aller('home'); toast(L`Discussion archivée`, () => { c.ar = 0; draw(1); }); },
+    rg(n) { if (n === 'projets' && o.wb()) o.atelier().recents(); o.S().rg = n; o.aller('rg'); }, retourrg() { o.aller('par'); },
     bascule() { if (o.passer(!terminal.choisi(o.S()))) fondu(() => draw(1)); },
     rgs(k) { const S = o.S(); S[k] = !S[k]; draw(1); },
     rgp(k, v) { moi()[k] = v; draw(1); },

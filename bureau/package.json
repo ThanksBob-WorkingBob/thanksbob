@@ -1,7 +1,7 @@
 {
   "name": "thanks-bob",
   "productName": "Thanks Bob",
-  "version": "0.68.0",
+  "version": "0.69.0",
   "private": true,
   "description": "L’IA open source, pour tous",
   "homepage": "https://mcofirty.github.io/thanksbob/site/",
@@ -34,6 +34,10 @@
     "files": [
       "principal.js",
       "atelier.js",
+      "github.js",
+      "conditions.js",
+      "accords.js",
+      "accord/**",
       "pont.cjs",
       "package.json",
       "!node_modules/node-pty/{src,deps,third_party,node-addon-api,scripts,typings}/**",
@@ -79,7 +83,8 @@
       "perMachine": false,
       "language": "1036",
       "differentialPackage": false,
-      "include": "installeur.nsh"
+      "include": "installeur.nsh",
+      "license": "conditions.txt"
     },
     "linux": {
       "target": [

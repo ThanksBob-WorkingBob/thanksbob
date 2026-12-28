@@ -432,6 +432,18 @@ async function entrerAdmin(p) {
   await p.fill('#cc', '000000'); await toucher(p, 'ok'); await pause(300);
 }
 
+await etape('compte : une adresse, un code, et le code part tout seul', async () => {
+  const demandes = [], { p, ctx } = await ouvrir({ routes: async c => { await fauxComptes({ facteur: '' })(c); await c.route(/auth\/v1\/otp/, r => { if (r.request().method() === 'POST') demandes.push(r.request().postDataJSON()); return r.fallback(); }); } });
+  await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'compte'; document.querySelector('#app').append(b); b.click(); b.remove(); });
+  assert.equal(await p.locator('#dlg .btn:not(.alt)').count(), 1, 'un seul bouton, sans choisir entre se connecter et créer');
+  if (process.env.PHOTO) await p.screenshot({ path: process.env.PHOTO });
+  await p.fill('#cm', 'lea@exemple.fr'); await p.press('#cm', 'Enter'); await p.waitForSelector('#cc');
+  assert.deepEqual(demandes, [{ email: 'lea@exemple.fr', create_user: true }]);
+  await p.locator('#cc').pressSequentially('123456'); await p.waitForSelector('#dlg', { state: 'hidden' });
+  assert.match(await p.locator('#toast').textContent(), /connecté/);
+  await ctx.close();
+});
+
 await etape('back office : activer la validation en deux étapes, puis la demander à la connexion', async () => {
   const etat = { facteur: '' };
   const a = await ouvrir({ page: 'admin/', routes: fauxComptes(etat) });
@@ -478,8 +490,8 @@ await etape('GitHub : relier, lire un projet, proposer une modification, rien sa
   await toucher(p, 'app:github');
   assert.match(await p.locator('#dlg a.btn').getAttribute('href'), /^https:\/\/github\.com\/settings\/personal-access-tokens\/new\?.*contents=write/);
   await p.fill('#gk', 'nimporte'); await toucher(p, 'ghcleok'); assert.match(await p.locator('#dlg .err').textContent(), /bonne forme/);
-  await p.fill('#gk', 'github_pat_' + 'b'.repeat(30)); await toucher(p, 'ghcleok'); await pause(300); assert.match(await p.locator('#dlg .err').textContent(), /n’accepte pas/);
-  await p.fill('#gk', 'github_pat_' + 'a'.repeat(30)); await toucher(p, 'ghcleok'); await pause(500);
+  await p.fill('#gk', 'github_pat_' + 'b'.repeat(30)); await pause(500); assert.match(await p.locator('#dlg .err').textContent(), /n’accepte pas/);
+  await p.fill('#gk', 'github_pat_' + 'a'.repeat(30)); await pause(700);   // une clé collée part toute seule
   await toucher(p, 'ghouvre:lea/boulangerie:main');
   assert.match(await titre(p), /boulangerie/);
   await dire(p, 'Explique ce projet');
