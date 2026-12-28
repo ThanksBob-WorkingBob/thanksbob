@@ -59,7 +59,7 @@ figure{margin:0}figcaption{text-align:center;font-size:1rem;margin-top:1.4rem;te
 .gros li{font:600 clamp(1.7rem,3.2vw,2.6rem)/1.15 Outfit,sans-serif;padding:.35em 0}
 dt{font-weight:700;font-size:1.2rem}dd{margin-bottom:1.3rem;color:#d5d9ea;max-width:52ch}dd:last-child{margin:0}
 
-footer{color:#fff;background:radial-gradient(30% 48% at 80% 50%,#1c2970 0,#0f1538 55%,var(--nuit) 100%) var(--nuit);padding-bottom:28px!important}.pied{display:flex;align-items:center;justify-content:space-between;gap:24px}.pied h2{margin-bottom:1.6rem}.pied img{width:min(38%,300px);transform:scaleX(-1)}
+footer{color:#fff;background:radial-gradient(30% 48% at 80% 50%,#1c2970 0,#0f1538 55%,var(--nuit) 100%) var(--nuit);padding-bottom:28px!important}.pied{display:flex;align-items:center;justify-content:space-between;gap:24px}.pied h2{margin-bottom:1.6rem}.pied>img,.mascotte{width:min(38%,300px);transform:scaleX(-1)}.mascotte{flex:none;aspect-ratio:1}.mascotte img{width:100%}
 .fin{margin-top:40px;font-size:1rem}.fin a{margin-right:1.2rem}
 
 #memoire .deux{align-items:center}#memoire .deux>div>p{margin-top:1.2rem}#memoire dl{margin-top:2rem}#memoire dd{color:inherit}
@@ -122,10 +122,10 @@ footer{color:#fff;background:radial-gradient(30% 48% at 80% 50%,#1c2970 0,#0f153
 .wb .scene::before,.retour .scene::before{opacity:1}.arrivee .scene::before{opacity:0}.scene::after{content:"";position:absolute;inset:auto 0 0;height:16%}.wb .scene::after{background:linear-gradient(transparent,#070a18)}
 .scene .mots{position:relative;z-index:2}.wb main .hero{padding-block:0}.wb .mots p{color:#c3ccf0}.wb .mots .ver,.wb .mots .deja{font-size:1rem;margin-top:.6rem;color:#a3aed8}.wb .haut{background:none}
 /* Bob : l'image bleue, ou le guerrier en fond. Un seul des deux, jusqu'à ce que le script dessine (.joue). */
-#arme{aspect-ratio:1}#arme img{width:100%}#arme canvas{position:absolute;margin:0;max-width:none}
-html:not(.arrivee) .wb #arme:not(.joue),.retour #arme:not(.joue){background:url(../img/guerrier.webp) center/100% no-repeat}html:not(.arrivee) .wb #arme img,.retour #arme img,#arme.joue img{opacity:0}
+#arme{aspect-ratio:1}#arme img{width:100%}#arme canvas,.mascotte canvas{position:absolute;margin:0;max-width:none;-webkit-user-select:none;user-select:none}
+html:not(.arrivee) .wb #arme:not(.joue),.retour #arme:not(.joue){background:url(../img/guerrier.webp) center/100% no-repeat}html:not(.arrivee) .wb #arme img,.retour #arme img,#arme.joue img,.mascotte.joue img{opacity:0}
 html:not(.arrivee) .wb .haut .logo img,.retour .haut .logo img{content:url(../img/working-bob.svg)}
-#arme .epique{left:-120%;top:-50%;width:280%;height:162%;-webkit-mask:linear-gradient(#000 88%,#0000);mask:linear-gradient(#000 88%,#0000);pointer-events:none}#arme .bob{left:-5.98%;top:-13.77%;width:112.87%;height:112.87%;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#arme .epique{left:-120%;top:-50%;width:280%;height:162%;-webkit-mask:linear-gradient(#000 88%,#0000);mask:linear-gradient(#000 88%,#0000);pointer-events:none}#arme .bob,.mascotte .bob{left:-5.98%;top:-13.77%;width:112.87%;height:112.87%;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .marque{display:block;flex:none;width:190px;margin-right:auto}.marque .enseigne{display:grid;margin:0;--l1:var(--pale);--l2:#fff}
 @media(max-width:640px){.scene::before{background:linear-gradient(#070a18,transparent 190px),radial-gradient(95% 330px at 50% 290px,#2b40b0 0,#18236a 40%,#0d1333 72%,#070a18 100%) #070a18}.marque{width:138px;margin:0 0 0 auto}.wb .vitrine{padding-top:0}}
 /* D'une page à l'autre : le texte fond, le logo et Bob restent à l'écran. */

@@ -609,10 +609,29 @@ await etape('site : Bob et le logo passent de Thanks Bob à Working Bob et retou
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'rien ne dépasse');
     // Rechargée, la page ne rejoue rien. Il faut la quitter et y revenir.
     await p.reload(); await p.waitForSelector('#arme.joue canvas.bob'); await pause(300); assert.equal(await p.locator('.epique').count(), 0); assert.equal(await nom(), 'Working Bob');
-    await p.locator('header .marque').click(); await joue(); assert.equal(await nom(), 'Working Bob'); await fini(); assert.equal(await nom(), 'Thanks Bob'); assert.equal(await bouche(), 'M94 152Q128 196 162 152', 'et sourit de nouveau'); assert.equal(await opaque('#arme img'), '1', 'Bob est redevenu bleu');
+    await p.locator('header .marque').click(); await joue(); assert.equal(await nom(), 'Working Bob'); await fini(); assert.equal(await nom(), 'Thanks Bob'); assert.equal(await bouche(), 'M94 152Q128 196 162 152', 'et sourit de nouveau'); await p.waitForSelector('#arme.joue');
     await aller(); await joue();
     await p.emulateMedia({ reducedMotion: 'reduce' }); await p.goto(ICI + 'site/index.html'); await p.goto(ICI + 'site/workingbob.html'); await p.waitForSelector('.marque .enseigne');
-    assert.equal(await nom(), 'Working Bob'); assert.equal(await p.locator('.epique').count(), 0); assert.match(await p.evaluate(() => getComputedStyle(document.querySelector('#arme')).backgroundImage), /guerrier\.webp/);
+    assert.equal(await nom(), 'Working Bob'); await p.waitForSelector('#arme.joue canvas.guerrier'); assert.equal(await p.locator('.epique').count(), 0);
+    assert.deepEqual(soucis, []); await ctx.close();
+  }
+});
+
+await etape('site : les mascottes, en haut et en bas des pages, rient quand on les touche et s’endorment', async () => {
+  // Le nombre de points qui changent dans le visage, d'une prise à l'autre.
+  const visage = (p, b) => p.evaluate(b => { const c = document.querySelector(b + ' canvas.bob'), n = c.width; return [...c.getContext('2d').getImageData(n * .3, n * .38, n * .4, n * .3).data]; }, b);
+  const ecart = (a, b) => a.reduce((s, x, i) => s + (Math.abs(x - b[i]) > 60 ? 1 : 0), 0) / a.length;
+  for (const tel of [false, true]) {
+    const { p, ctx, soucis } = await ouvrir({ tel, page: 'site/index.html' });
+    for (const b of ['#arme', '.mascotte']) {
+      await p.locator(b).scrollIntoViewIfNeeded(); await p.waitForSelector(b + '.joue'); await pause(600);
+      const avant = await visage(p, b), r = await p.locator(b).boundingBox(), x = r.x + r.width / 2, y = r.y + r.height * .6;
+      if (tel) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y);
+      await pause(500); assert.ok(ecart(avant, await visage(p, b)) > .01, b + ' ne rit pas'); await pause(1500);
+    }
+    // Vingt secondes sans geste, sans les attendre vraiment.
+    await p.evaluate(() => import('../js/bob.js').then(m => m.dormirApres(300))); await pause(300);
+    const eveille = await visage(p, '.mascotte'); await pause(2500); assert.ok(ecart(eveille, await visage(p, '.mascotte')) > .003, 'il ne dort pas');
     assert.deepEqual(soucis, []); await ctx.close();
   }
 });
