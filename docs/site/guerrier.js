@@ -1,14 +1,14 @@
 // D'une page à l'autre du site, Bob ne quitte pas l'écran. Page Working Bob : le logo passe de Thanks Bob à Working Bob, le pelage noircit, puis l'armure et le sabre arrivent un par un.
 // Retour sur Thanks Bob : la même scène à l'envers, plus vite. passage.js dit laquelle jouer ; pour la revoir, il faut quitter la page et y revenir.
 // Tout se déduit du temps écoulé (t, en secondes). À la fin, sur la page Working Bob, le Bob vivant de l'application prend la place : il respire, cligne des yeux, rit quand on le touche.
-import { enseigne } from '../js/enseigne.js';
+import { BOUCHE, enseigne } from '../js/enseigne.js';
 
 const R = document.documentElement, boite = document.getElementById('arme'), wb = document.body.classList.contains('wb');
 const lien = document.querySelector('.haut .logo, .haut .marque');
 let marque; // le logo animé, posé seulement quand il doit changer
 const nommer = on => {
   if (!marque) { lien.classList.replace('logo', 'marque'); lien.innerHTML = enseigne(on); marque = lien.firstElementChild; marque.getBoundingClientRect(); return; }
-  marque.dataset.duo = +on; marque.setAttribute('aria-label', on ? 'Working Bob' : 'Thanks Bob');
+  marque.dataset.duo = +on; marque.querySelector('.bouche').setAttribute('d', BOUCHE(on)); marque.setAttribute('aria-label', on ? 'Working Bob' : 'Thanks Bob');
 };
 
 // La planche img/guerrier-pieces.webp : x, y, largeur, hauteur, puis la place sur Bob (sur 1000). Écrit par bob3d/guerrier_images.py.
