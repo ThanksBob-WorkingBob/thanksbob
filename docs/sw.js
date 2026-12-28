@@ -1,12 +1,15 @@
 // Fait marcher l'application sans Internet, et autorise le calcul sur plusieurs cœurs.
-const V = 'thanksbob-56';
+const V = 'thanksbob-57';
 const M = 'thanksbob-moteur-1'; // gros fichiers, gardés d'une version à l'autre
-const COQUILLE = ['./', 'style.css', 'js/app.js', 'js/moteur.js', 'js/modeles.js', 'js/config.js', 'js/langue.js', ...['en', 'es', 'de', 'ja', 'ko'].map(x => `js/langues/${x}.js`), 'js/compte.js', 'js/synchro.js', 'js/web.js', 'js/reglages.js', 'js/eau.js', 'js/connexions.js', 'js/fichiers.js', 'js/images.js', 'js/verre.js', 'js/bob.js', 'js/gestes.js', 'img/bob.webp', 'img/bob-corps.webp', 'img/bob-pieces.webp', 'img/bob-visages.webp', ...['gmail', 'gagenda', 'gdrive', 'google', 'microsoft', 'apple', 'outlook', 'notion', 'clickup', 'linear', 'wix', 'paypal', 'hf'].map(x => `img/apps/${x}.svg`), 'img/apps/fireflies.webp', ...['qwen', 'mistral', 'gemma', 'hf', 'openai', 'deepseek', 'meta', 'microsoft', 'kimi', 'zai', 'cohere', 'nvidia', 'ibm', 'minimax', 'openllm', 'openbmb', 'apertus', 'eurollm'].map(x => `img/ia/${x}.svg`), 'polices/latin.woff2', 'polices/latin-ext.woff2', 'favicon.ico', 'manifest.webmanifest'];
+const COQUILLE = ['./', 'apercu.html', 'style.css', 'js/app.js', ...['compte', 'synchro', 'applications', 'fichiers', 'ia', 'profils'].map(x => `js/actions-${x}.js`), 'js/apple.js', 'js/depart.js', 'js/texte.js', 'js/stock.js', 'js/enfant.js', 'js/resultats.js', 'js/moteur.js', 'js/modeles.js', 'js/config.js', 'js/langue.js', ...['en', 'es', 'de', 'ja', 'ko'].map(x => `js/langues/${x}.js`), 'js/compte.js', 'js/synchro.js', 'js/web.js', 'js/reglages.js', 'js/eau.js', 'js/connexions.js', 'js/fichiers.js', 'js/images.js', 'js/verre.js', 'js/bob.js', 'js/gestes.js', 'img/bob.webp', 'img/bob-corps.webp', 'img/bob-pieces.webp', 'img/bob-visages.webp', ...['gmail', 'gagenda', 'gdrive', 'google', 'microsoft', 'apple', 'outlook', 'notion', 'clickup', 'linear', 'wix', 'paypal', 'hf'].map(x => `img/apps/${x}.svg`), 'img/apps/fireflies.webp', ...['qwen', 'mistral', 'gemma', 'hf', 'openai', 'deepseek', 'meta', 'microsoft', 'kimi', 'zai', 'cohere', 'nvidia', 'ibm', 'minimax', 'openllm', 'openbmb', 'apertus', 'eurollm'].map(x => `img/ia/${x}.svg`), 'polices/latin.woff2', 'polices/latin-ext.woff2', 'favicon.ico', 'manifest.webmanifest'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(V).then(c => c.addAll(COQUILLE))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k.startsWith('thanksbob-') && k !== V && k !== M).map(k => caches.delete(k)))).then(() => self.clients.claim())));
-const isoler = r => {
+// Aperçu de code : la page reçoit une origine à part et aucun accès à Internet (mêmes règles que dans apercu.html).
+const FERME = "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; form-action 'none'; base-uri 'none'";
+const isoler = (r, ferme) => {
   if (!r || r.type === 'opaque' || !r.status) return r;
   const h = new Headers(r.headers);
+  if (ferme) h.set('Content-Security-Policy', FERME);
   h.set('Cross-Origin-Opener-Policy', 'same-origin');
   h.set('Cross-Origin-Embedder-Policy', 'require-corp');
   h.set('Cross-Origin-Resource-Policy', 'same-origin');
@@ -18,15 +21,17 @@ self.addEventListener('fetch', e => {
   // Site vitrine et back office : ne doivent pas remplacer l'application gardée hors ligne.
   if (['./site/', './admin/', './js/admin.js'].some(x => u.pathname.startsWith(new URL(x, location).pathname))) return;
   e.respondWith((async () => {
+    // La page de l'application elle-même, pas l'aperçu de code qu'elle affiche dans un cadre.
+    const ferme = u.pathname.endsWith('/apercu.html'), page = e.request.mode === 'navigate' && !ferme;
     const lourd = u.pathname.includes('/moteur/'), c = await caches.open(lourd ? M : V), garde = () => c.match(e.request, { ignoreSearch: true });
-    if (lourd || u.pathname.includes('/polices/')) { const g = await garde(); if (g) return isoler(g); }
+    if (lourd || u.pathname.includes('/polices/')) { const g = await garde(); if (g) return isoler(g, ferme); }
     try {
       const r = await fetch(e.request, { cache: 'no-cache' });
-      if (r.ok) { const k = r.clone(); e.waitUntil(c.put(e.request.mode === 'navigate' ? './' : e.request, k).catch(() => {})); }
-      return isoler(r);
+      if (r.ok) { const k = r.clone(); e.waitUntil(c.put(page ? './' : e.request, k).catch(() => {})); }
+      return isoler(r, ferme);
     } catch (x) {
-      const g = await garde() || e.request.mode === 'navigate' && await c.match('./');
-      if (g) return isoler(g);
+      const g = await garde() || page && await c.match('./');
+      if (g) return isoler(g, ferme);
       throw x;
     }
   })());

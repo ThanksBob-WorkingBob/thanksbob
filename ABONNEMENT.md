@@ -49,7 +49,7 @@ Sur la formule intensive à 49,99 € :
 
 Frais fixes : Supabase, 0 € pour essayer, puis 25 $ par mois, car un projet gratuit se met en pause après une semaine sans activité. Ils sont couverts vers 33 abonnés à 2,99 €, dans le pire des cas. Impôts, cotisations et cartes hors Europe non compris.
 
-Louer sa propre carte graphique (H100 chez OVHcloud, 1 940 € par mois hors taxe) ne devient intéressant que vers 15 000 abonnés posant 300 questions par mois à gpt-oss-120b.
+Louer sa propre carte graphique (une H100, environ 2 050 € par mois sans l'éteindre) ne devient intéressant que vers 13 000 abonnés posant 300 questions par mois à gpt-oss-120b. Le calcul est dans [HEBERGEMENT.md](HEBERGEMENT.md).
 
 ## Mise en service
 
@@ -82,6 +82,6 @@ Aucune clé secrète ne doit être écrite dans ce dépôt : il est public.
 7. **Mails de connexion** : dans Supabase, « Authentication » :
    - modèles « Magic Link » et « Confirm signup » : mettez le code `{{ .Token }}` dans le texte ;
    - reliez votre propre service d'envoi (SMTP). Sans lui, Supabase n'écrit qu'aux membres du projet.
-8. Mettez l'adresse du projet et la clé `sb_publishable_…` dans `docs/js/config.js`. Ces deux valeurs sont publiques. Passez aussi `ABONNEMENT` à `true`. Si vous changez le prix ou le plafond, changez aussi `PRIX` et `PRIX_INTENSIF` ici, et `PLAFONDS` dans `docs/js/compte.js`.
+8. Mettez l'adresse du projet et la clé `sb_publishable_…` dans `docs/js/config.js`. Ces deux valeurs sont publiques. Passez aussi `ABONNEMENT` à `true`. Si vous changez un prix, changez aussi `PRIX` et `PRIX_INTENSIF` ici. Les plafonds ne se règlent qu'à un endroit, `PLAFOND_EUROS` et `PLAFOND_INTENSIF_EUROS` : l'application les demande au relais.
 
 Avant d'encaisser de vrais paiements, il faut un statut pour vendre (micro-entreprise ou société), des conditions de vente avec le droit de rétractation, et une politique de confidentialité.

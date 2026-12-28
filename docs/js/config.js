@@ -1,4 +1,4 @@
-export const VERSION = '0.56';
+export const VERSION = '0.57';
 
 // Identifiants publics de l'application chez Google et Microsoft. Ce ne sont pas des secrets.
 // Marche à suivre : voir CONNEXIONS.md. Vide : l'écran Applications propose de coller un identifiant.
@@ -16,7 +16,7 @@ export const ABONNEMENT = false;
 // true : impossible d'utiliser l'application sans compte. false : la page de connexion propose aussi un mode limité, sans compte.
 export const COMPTE_OBLIGATOIRE = false;
 
-// Vrai dans l'app Apple, qui embarque cette même version web (dossier apple/).
+// Vrai seulement dans une application Apple qui afficherait cette version web. Celle du dossier apple/ est native : elle ne le fait pas.
 export const APPLE = !!window.webkit?.messageHandlers?.thanksbob;
 // Vrai dans l'application de bureau (dossier bureau/), qui embarque aussi cette version web.
 export const BUREAU = !!window.thanksbobBureau;

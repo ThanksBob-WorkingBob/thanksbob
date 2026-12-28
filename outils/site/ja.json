@@ -157,7 +157,7 @@
 "Lire les photos": "写真を読む",
 "Environ 95 questions courtes par jour avec GPT-OSS 120B": "GPT-OSS 120Bで短い質問を1日に約95回",
 "Sans engagement, vous arrêtez quand vous voulez": "契約期間のしばりなし、いつでもやめられます",
-"Pas encore ouvert": "まだ始まっていません",
+"Bientôt disponible": "まもなく開始",
 "Pour un usage intensif": "たくさん使う方に",
 "Pour travailler avec des IA plus fortes, sans payer un abonnement à 200 €.": "€200の有料プランを払わずに、もっと高性能なAIで仕事をしたい方に。",
 "Travailler et rédiger": "仕事と文章作成",
@@ -185,5 +185,7 @@
 "Est-ce que je perds tout si j’arrête ?": "やめたら、すべてなくなりますか？",
 "Non. Vos discussions et vos souvenirs sont sur votre appareil, avec ou sans abonnement.": "いいえ。会話と記憶は、有料プランがあってもなくても、お使いの機器にあります。",
 "Est-ce que je paie en sécurité ?": "支払いは安全ですか？",
-"Oui. Le paiement passe par Stripe, une entreprise spécialisée. Thanks Bob ne voit jamais votre numéro de carte.": "はい。支払いは、専門の会社であるStripeを通して行われます。Thanks Bobがカード番号を見ることはありません。"
+"Oui. Le paiement passe par Stripe, une entreprise spécialisée. Thanks Bob ne voit jamais votre numéro de carte.": "はい。支払いは、専門の会社であるStripeを通して行われます。Thanks Bobがカード番号を見ることはありません。",
+"Confidentialité": "プライバシー",
+"Tout le détail : ce qui sort de l’appareil, et vers qui": "くわしい説明：機器の外に出るものと、その送り先（フランス語）"
 }

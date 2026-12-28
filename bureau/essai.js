@@ -69,18 +69,19 @@ for (const l of LANGUES) {
 
 // Premier lancement, sans compte.
 await p.screenshot({ path: join(PHOTOS, process.platform + '-accueil.png') });
-await p.click('text=Commencer'); await p.click('text=Continuer sans compte'); await p.waitForSelector('text=Installer Bob');
+// L'IA se choisit d'abord ; le compte est proposé ensuite.
+await p.click('text=Commencer'); await p.waitForSelector('text=Installer Bob');
 if (process.env.IA) {
   await p.click('[data-a="tout"]'); if (!await p.$('[data-a="choix:q08"]')) await p.click('[data-a="tout"]');
   await p.click('[data-a="choix:q08"]'); let t = Date.now(); await p.click('[data-a="dl:q08"]');
   await p.waitForSelector('text=Bob est prêt', { timeout: 600000 }); note(`IA installée en ${Math.round((Date.now() - t) / 1000)} s`);
-  await p.click('[data-a="entrer"]'); await a.close(); [a, p] = await ouvre();
+  await p.click('[data-a="entrer"]'); await p.click('text=Continuer sans compte'); await attends(800); await a.close(); [a, p] = await ouvre();
   note('IA et choix gardés après fermeture', /Rapide|Qwen3\.5 0\.8B/.test(await texte(p)));
   t = Date.now(); await p.fill('#say', 'Pourquoi le ciel est bleu ? Réponds en une phrase.'); await p.click('[data-a="send"]');
   await p.waitForSelector('[data-a="copy:1"]', { timeout: 600000 });
   const r = await p.innerText('.ai'); note(`réponse en ${Math.round((Date.now() - t) / 1000)} s : ${r.slice(0, 200)}`, r.length > 20 && !await p.$('.ai.err'));
   await p.screenshot({ path: join(PHOTOS, process.platform + '-reponse.png') });
-} else { await p.click('text=Plus tard'); await attends(500); note('accueil', /Que voulez-vous faire/.test(await texte(p))); await p.screenshot({ path: join(PHOTOS, process.platform + '-page.png') }); }
+} else { await p.click('text=Plus tard'); await p.click('text=Continuer sans compte'); await attends(500); note('accueil', /Que voulez-vous faire/.test(await texte(p))); await p.screenshot({ path: join(PHOTOS, process.platform + '-page.png') }); }
 
 // Retour d'une connexion par le système.
 const lien = async u => { if (APP) spawn(APP, [...sans, u], { env, stdio: 'ignore' }); else await a.evaluate(({ app }, u) => { app.emit('second-instance', {}, ['x', u]); }, u); await attends(4000); };

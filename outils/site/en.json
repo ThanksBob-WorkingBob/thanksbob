@@ -157,7 +157,7 @@
 "Lire les photos": "Read photos",
 "Environ 95 questions courtes par jour avec GPT-OSS 120B": "About 95 short questions a day with GPT-OSS 120B",
 "Sans engagement, vous arrêtez quand vous voulez": "No commitment, cancel whenever you want",
-"Pas encore ouvert": "Not open yet",
+"Bientôt disponible": "Coming soon",
 "Pour un usage intensif": "For intensive use",
 "Pour travailler avec des IA plus fortes, sans payer un abonnement à 200 €.": "To work with stronger AIs, without paying for a €200 subscription.",
 "Travailler et rédiger": "Working and writing",
@@ -185,5 +185,7 @@
 "Est-ce que je perds tout si j’arrête ?": "Do I lose everything if I cancel?",
 "Non. Vos discussions et vos souvenirs sont sur votre appareil, avec ou sans abonnement.": "No. Your chats and memories are on your device, with or without a subscription.",
 "Est-ce que je paie en sécurité ?": "Is my payment safe?",
-"Oui. Le paiement passe par Stripe, une entreprise spécialisée. Thanks Bob ne voit jamais votre numéro de carte.": "Yes. Payment goes through Stripe, a company that specializes in payments. Thanks Bob never sees your card number."
+"Oui. Le paiement passe par Stripe, une entreprise spécialisée. Thanks Bob ne voit jamais votre numéro de carte.": "Yes. Payment goes through Stripe, a company that specializes in payments. Thanks Bob never sees your card number.",
+"Confidentialité": "Privacy",
+"Tout le détail : ce qui sort de l’appareil, et vers qui": "Full details: what leaves the device, and where it goes (in French)"
 }

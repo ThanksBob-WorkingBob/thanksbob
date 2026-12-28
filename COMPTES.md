@@ -19,7 +19,7 @@ Un projet gratuit se met en pause après une semaine sans visite. Pour un vrai l
 
 ## 2. La connexion par mail
 
-Le mail contient un code à 6 chiffres et un bouton : les deux marchent.
+Le mail contient un code à 6 chiffres et un bouton : les deux marchent. Le bouton n'est accepté que dans le navigateur où le code a été demandé, pour cette adresse et pendant une heure : ailleurs, l'application demande le code.
 
 1. « Authentication », « Emails » : ouvrez le modèle **Magic Link**.
    - « Subject » : `Votre code Thanks Bob`
@@ -35,14 +35,15 @@ Un seul collage dans Supabase : voir [BACKOFFICE.md](BACKOFFICE.md).
 
 Dans `docs/js/config.js`, remplissez `SUPABASE` et `SUPABASE_CLE`. À partir de là, « Paramètres », « Compte » propose « Se connecter » et « Créer un compte ».
 
-À l'ouverture, l'application montre alors une page de connexion : se connecter, créer un compte, ou « Continuer sans compte ».
+À la première ouverture, l'application fait d'abord choisir une IA, puis montre une page de connexion : se connecter, créer un compte, ou « Continuer sans compte ».
 
 | | Sans compte (mode limité) | Avec un compte |
 |---|---|---|
 | IA installées, documents, photos, voix, mémoire | Oui | Oui |
 | Recherche sur Internet, comparaison de produits | Non | Oui |
 | Applications reliées (Google, Notion…) | Non | Oui |
-| IA en ligne, autre modèle Hugging Face, votre serveur | Non | Oui |
+| Votre propre serveur d'IA (Ollama, vLLM…) | Oui | Oui |
+| Mistral 5 avec votre clé, autre IA de Hugging Face | Non | Oui |
 | Comparer deux IA | Non | Oui |
 
 Ce partage est dans `docs/js/app.js` (`limite`, `RESERVE`, `GARDES`). C'est un choix d'affichage, sur l'appareil : il ne protège rien de secret. Un accès déjà relié est gardé, et resert dès la connexion.
