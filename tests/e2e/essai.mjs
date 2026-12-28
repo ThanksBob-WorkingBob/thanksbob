@@ -596,6 +596,21 @@ await etape('bascule en haut des paramètres : Thanks Bob, Working Bob, et retou
   }
 });
 
+await etape('site, page Working Bob : le logo change, Bob devient guerrier, puis il vit ; sans animation si on n’en veut pas', async () => {
+  for (const tel of [false, true]) {
+    const { p, ctx, soucis } = await ouvrir({ tel, page: 'site/workingbob.html' });
+    const nom = () => p.locator('.marque .enseigne').getAttribute('aria-label'), fini = () => p.waitForSelector('.revoir:not([hidden])', { timeout: 60000 });
+    await p.waitForSelector('.epique'); assert.equal(await nom(), 'Thanks Bob', 'la page s’ouvre sur Thanks Bob');
+    await fini(); assert.equal(await nom(), 'Working Bob'); assert.equal(await p.locator('.epique').count(), 0);
+    assert.ok(await p.evaluate(() => { const c = document.querySelector('#arme canvas.bob'), x = c.getContext('2d').getImageData(c.width / 2, c.height / 2, 1, 1).data; return c.width > 200 && getComputedStyle(c).opacity === '1' && x[3] === 255; }), 'le Bob vivant a pris la place');
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'rien ne dépasse');
+    if (!tel) { await p.locator('.revoir').click(); await p.waitForSelector('.epique'); assert.equal(await nom(), 'Thanks Bob'); }
+    await p.emulateMedia({ reducedMotion: 'reduce' }); await p.reload(); await p.waitForSelector('.marque .enseigne');
+    assert.equal(await nom(), 'Working Bob'); assert.equal(await p.locator('.epique').count(), 0); assert.ok(await p.locator('#arme > img').isVisible());
+    assert.deepEqual(soucis, []); await ctx.close();
+  }
+});
+
 await nav.close(); serveur.close(); faux.s.close();
 console.log(rates ? `\n${rates} essai(s) raté(s)` : '\nTous les essais passent.');
 process.exit(rates ? 1 : 0);

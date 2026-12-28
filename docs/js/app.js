@@ -7,7 +7,7 @@ import * as cx from './connexions.js';
 import * as web from './web.js';
 import * as cpt from './compte.js';
 import { ic, coul, logo } from './images.js';
-import { enseigne } from './bascule.js';
+import { enseigne } from './enseigne.js';
 import * as terminal from './terminal.js';
 import { bob, chatouilleSi, feter } from './bob.js';
 import { economiser } from './eau.js';

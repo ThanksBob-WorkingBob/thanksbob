@@ -1,9 +1,9 @@
 """Bob en guerrier, pour Working Bob : le même corps et le même pelage que bob.py, en noir bleuté, avec son armure.
 
-    python guerrier.py sortie.png [taille] [qualité]         # une image
-    python guerrier.py sortie.png 640 16 fichier.blend       # et la scène, à ouvrir dans Blender
+    python guerrier.py sortie.png [taille] [qualité] [fichier.blend] [visage]   # une image, et la scène à ouvrir dans Blender
+    python guerrier.py couches dossier [taille] [qualité] [noms]                # toutes les couches, dont guerrier_images.py tire les images
 
-Rien n'est redessiné : bob.py donne la forme, le sens du poil et l'éclairage de base ; ici, les teintes, le regard et l'équipement.
+Visages : rire, dodo, surprise, clin, pense. Rien n'est redessiné : bob.py donne la forme, le sens du poil et l'éclairage de base ; ici, les teintes, le regard et l'équipement.
 Repères : ceux du dessin, un carré de 1932 points, y vers le bas.
 """
 import math, os, sys
@@ -78,60 +78,74 @@ def tube(P, r, nom, m, k=28):
 
 
 # ---------- Le regard ----------
-def visage(corps, pose, t, mine=None):
-    """Yeux mi-clos en biais et bouche droite : ceux du logo de Working Bob."""
-    e = B.T / 2; P = lambda V: poser(np.asarray(V), 'corps', pose, t)
+def visage(corps, mine=None):
+    """Yeux mi-clos en biais et bouche droite : ceux du logo de Working Bob. mine : rire, dodo, surprise, clin, pense."""
+    e = B.T / 2; P = lambda V: poser(np.asarray(V), 'corps', 'repos', 0); ca, sa = math.cos(INC), math.sin(INC); tour = lambda V: np.stack([V[:, 0] * ca + V[:, 2] * sa, V[:, 1], -V[:, 0] * sa + V[:, 2] * ca], -1)
+    trait = lambda q, r, haut=.024: (lambda s, n: fils('trait', P((s + n * haut)[None]), np.array(r), M['trait']))(*corps.surface(np.array(q, float)))
     for i, ((x, y), a, b) in enumerate(B.OEILS):
-        s, n = corps.surface(v2(x, y)[None]); a, b = a * 1.22 / e, b * 1.28 / e; c = s[0] + n[0] * .016; sg = 1 if i == 0 else -1 # sg : vers le nez
-        for nom, k, av, m in (('oeil', 1, 0, M['oeil']),):
-            V, F = B.sphere(np.zeros(3), (a * k, .036 * (1 if k == 1 else .75), b * k)); ca, sa = math.cos(INC), math.sin(INC)
-            # la paupière : une coupe droite, plus basse du côté du nez
-            pli = (.16 * b) - sg * V[:, 0] / a * .50 * b; V[:, 2] = np.where(V[:, 2] > pli, pli, V[:, 2])
-            V = np.stack([V[:, 0] * ca + V[:, 2] * sa, V[:, 1] + av, -V[:, 0] * sa + V[:, 2] * ca], -1); objet(nom, P(V + c), F, m)
-        V, F = B.sphere(c + [-.012, -.040, -.012], (.0085, .004, .0085)); objet('reflet', P(V), F, M['coeur'])
-        # la paupière elle-même, un bourrelet sombre
-        u = np.linspace(-1.16, 1.16, 30); l = np.stack([u * a, np.full(30, -.050) + .022 * u * u, (.16 * b) - sg * u * .50 * b - .001], -1); l = np.stack([l[:, 0] * ca + l[:, 2] * sa, l[:, 1], -l[:, 0] * sa + l[:, 2] * ca], -1)
+        if mine in ('rire', 'dodo') or mine == 'clin' and i: # œil fermé : un arc
+            u = np.linspace(-1, 1, 25); k = -.8 if mine == 'dodo' else 1; q = [(x + 52 * v * ca - k * (34 * v * v - 22) * sa, y + 52 * v * sa + k * (34 * v * v - 22) * ca) for v in u]; trait(q, .0092 * (1 - .45 * abs(u) ** 3)); continue
+        s, n = corps.surface(v2(x, y)[None]); g = 1.12 if mine == 'surprise' else 1; a, b = a * 1.22 * g / e, b * 1.28 * g / e; c = s[0] + n[0] * .016; sg = 1 if i == 0 else -1 # sg : vers le nez
+        V, F = B.sphere(np.zeros(3), (a, .036, b)); f = lambda x: {None: .16 * b, 'clin': .16 * b, 'pense': (.30 if i else -.02) * b, 'surprise': 2 * b}[mine] - sg * x * (.25 if mine == 'pense' else .50) * b
+        pli = f(V[:, 0] / a); V[:, 2] = np.minimum(V[:, 2], pli); objet('oeil', P(tour(V) + c), F, M['oeil']) # la paupière : une coupe droite, plus basse du côté du nez
+        dx, dz = (.012, .014) if mine == 'surprise' else (-.012, -.012); V, F = B.sphere(c + [dx, -.040, dz], (.0085, .004, .0085)); objet('reflet', P(V), F, M['coeur'])
+        if mine == 'surprise': continue
+        u = np.linspace(-1.16, 1.16, 30); l = tour(np.stack([u * a, np.full(30, -.050) + .022 * u * u, f(u) - .001], -1)) # la paupière elle-même, un bourrelet sombre
         fils('paupière', P(l + c)[None], .0150 * np.sqrt(np.clip(1.02 - (u / 1.17) ** 2, .02, 1)), M['cuir'])
-    m, t0 = v2(1000, 984), v2(math.cos(INC), math.sin(INC)); u = np.linspace(-1, 1, 160); q = m + t0 * (u * 50)[:, None]; s, n = corps.surface(q); L = s + n * .024
+    m, t0, o0 = v2(1000, 984), v2(ca, sa), v2(-sa, ca)
+    if mine in ('rire', 'surprise', 'dodo'): # bouche ouverte, cernée de bleu
+        an = np.linspace(0, 2 * math.pi, 65); q = {'surprise': lambda k: m + t0 * 27 * math.cos(k) + o0 * 34 * math.sin(k), 'dodo': lambda k: m + t0 * 17 * math.cos(k) + o0 * 19 * math.sin(k),
+            'rire': lambda k: m + t0 * 66 * math.cos(k) + o0 * (62 * math.sin(k) if math.sin(k) > 0 else -10 * math.sin(k)) - o0 * 18}[mine]
+        C = [q(k) for k in an]; s, n = corps.surface(np.array([m + o0 * (10 if mine == 'rire' else 0)] + C[:-1])); objet('bouche', P(s + n * .018), [(0, 1 + i, 1 + (i + 1) % 64) for i in range(64)], M['gorge']); trait(C, [.0062] * 65)
+        return
+    u = np.linspace(-1, 1, 160); q = m + t0 * (u * (34 if mine == 'pense' else 50) + (14 if mine == 'pense' else 0))[:, None]
+    if mine == 'clin': q = q - o0 * (np.clip(u, 0, 1) ** 2 * 16)[:, None] # un coin qui remonte
+    s, n = corps.surface(q); L = s + n * .024
     for k in (0, math.pi): fils('bouche', P((L + np.stack([0 * u, np.sin(u * 34 + k), np.cos(u * 34 + k)], -1) * .0046)[None]), .0054 * np.clip(1 - u ** 12, .1, 1), M['trait'])
 
 
 # ---------- L'armure ----------
-def armure():
+PIECES = ('sabre', 'pans', 'rang2', 'rang1', 'rang0', 'etoile', 'bandeau', 'brassard_g', 'brassard_d')
+def armure(pieces=PIECES):
     corps = B.VOL['corps']
     # Plastron : trois rangs de lames lacées qui font le tour du corps, comme une armure de samouraï. Les bras passent devant.
     x0, l = 895, 700; f = lambda y, c, u: np.stack([x0 + l * u, y + c * (1 - u * u) - 40 * u * abs(u) * .6], -1); u = np.linspace(-1, 1, 90)
     rangs = [(1112, 128, 62), (1218, 128, 70), (1324, 134, 78)]
     for i, (y, h, c) in reversed(list(enumerate(rangs))):
+        if f'rang{i}' not in pieces: continue
         z = .058 - .010 * i; plaque(corps, np.concatenate([f(y, c, u), f(y + h, c * 1.08, u)[::-1]]), f'rang {i}', M['lame'], haut=z, ep=.020, cotes=52)
         cordon(corps, f(y + h - 14, c * 1.08, u), 'liseré', M['vif'], .0055, z + .010)
         if not i: cordon(corps, f(y + 13, c, u), 'liseré', M['vif'], .0055, z + .010)
         if i: # laçage : des croisillons bleus tiennent chaque rang à celui du dessus
             for x in np.arange(-.90, .91, .124):
                 for sg in (-1, 1): a = np.stack([x + sg * np.linspace(-.020, .020, 14), np.linspace(20, 54, 14)], -1); cordon(corps, np.concatenate([f(y + q[1], c, q[:1]) for q in a]), 'lacet', M['tresse'], .0062, z + .012)
-    # L'étoile de Bob, forgée et allumée
-    (ox, oy), rx, ry = (1026, 1236), 96, 110; k = np.linspace(0, 2 * math.pi, 96, endpoint=False); f = lambda a: np.sign(np.cos(a)) * abs(np.cos(a)) ** 3.0; g = lambda a: np.sign(np.sin(a)) * abs(np.sin(a)) ** 3.0
-    R = np.array([[math.cos(-.06), -math.sin(-.06)], [math.sin(-.06), math.cos(-.06)]]); et = lambda s: v2(ox, oy) + np.stack([rx * s * f(k), ry * s * g(k)], -1) @ R.T
-    plaque(corps, et(1.30), 'monture', M['noir'], haut=.076, ep=.018, bord=9, pas=2.5); plaque(corps, et(1), 'étoile', M['etoile'], haut=.090, ep=.022, bord=16, pas=2.)
-    # Bandeau, noué sur le côté, avec sa plaque
-    _, axe, o = bande(corps, (380, 872), (1420, 600), 46, 26, 'bandeau', M['tissu'], haut=.040); t = axe[610] - axe[590]; t /= np.linalg.norm(t)
-    c = axe[600] + t * 22; q = lambda a, b: c + t * a + o * b; pl = [q(*x) for x in ((-176, -60), (176, -60), (196, -40), (196, 40), (176, 60), (-176, 60), (-196, 40), (-196, -40))]
-    plaque(corps, pl, 'plaque du front', M['acier'], haut=.066, ep=.022, bord=13, pas=3.)
-    for a in (-165, 165):
-        for b in (-34, 34): rivet(corps, *q(a, b), M['clair'], .0085, .068)
-    # sur la plaque, l'invite du terminal : >_
-    cordon(corps, [q(-62 + 44 * min(s, 2 - s), -30 + 30 * s) for s in np.linspace(0, 2, 41)], 'invite', M['trait'], .0088, .072); cordon(corps, [q(8 + 60 * s, 30) for s in np.linspace(0, 1, 20)], 'invite', M['trait'], .0088, .072)
-    # les pans du bandeau flottent derrière la tête
-    for dep, lg, on, ph, larg in (((1300, 640), 500, 34, 0, 40), ((1296, 676), 430, 40, 1.3, 36)):
-        u = np.linspace(0, 1, 90); d = v2(.965, -.10 if ph == 0 else .16); w = v2(*dep) + d * (u * lg)[:, None] + v2(-d[1], d[0]) * (on * np.sin(u * 7.2 + ph) * u ** .7)[:, None]; g = np.gradient(w, axis=0); g /= np.linalg.norm(g, axis=1, keepdims=True); nn = np.stack([-g[:, 1], g[:, 0]], -1); V = []
-        for j in np.linspace(-1, 1, 9): z = monde(w + nn * (larg * (.62 + .45 * u) * j)[:, None] + g * (np.where(u > .93, (u - .93) / .07, 0) * -34 * (1 - abs(j)))[:, None]); V.append(np.stack([z[:, 0], .10 + .06 * np.sin(u * 9 + ph + j * .5), z[:, 1]], -1))
-        o_ = objet('pan', poser(np.array(V).reshape(-1, 3), 'corps', 'repos', 0), [(i * 90 + s, (i + 1) * 90 + s, (i + 1) * 90 + s + 1, i * 90 + s + 1) for i in range(8) for s in range(89)], M['tissu']); x = o_.modifiers.new('e', 'SOLIDIFY'); x.thickness = .008
+    if 'etoile' in pieces:
+        # L'étoile de Bob, forgée et allumée
+        (ox, oy), rx, ry = (1026, 1236), 96, 110; k = np.linspace(0, 2 * math.pi, 96, endpoint=False); f = lambda a: np.sign(np.cos(a)) * abs(np.cos(a)) ** 3.0; g = lambda a: np.sign(np.sin(a)) * abs(np.sin(a)) ** 3.0
+        R = np.array([[math.cos(-.06), -math.sin(-.06)], [math.sin(-.06), math.cos(-.06)]]); et = lambda s: v2(ox, oy) + np.stack([rx * s * f(k), ry * s * g(k)], -1) @ R.T
+        plaque(corps, et(1.30), 'monture', M['noir'], haut=.076, ep=.018, bord=9, pas=2.5); plaque(corps, et(1), 'étoile', M['etoile'], haut=.090, ep=.022, bord=16, pas=2.)
+    if 'bandeau' in pieces:
+        # Bandeau, noué sur le côté, avec sa plaque
+        _, axe, o = bande(corps, (380, 872), (1420, 600), 46, 26, 'bandeau', M['tissu'], haut=.040); t = axe[610] - axe[590]; t /= np.linalg.norm(t)
+        c = axe[600] + t * 22; q = lambda a, b: c + t * a + o * b; pl = [q(*x) for x in ((-176, -60), (176, -60), (196, -40), (196, 40), (176, 60), (-176, 60), (-196, 40), (-196, -40))]
+        plaque(corps, pl, 'plaque du front', M['acier'], haut=.066, ep=.022, bord=13, pas=3.)
+        for a in (-165, 165):
+            for b in (-34, 34): rivet(corps, *q(a, b), M['clair'], .0085, .068)
+        # sur la plaque, l'invite du terminal : >_
+        cordon(corps, [q(-62 + 44 * min(s, 2 - s), -30 + 30 * s) for s in np.linspace(0, 2, 41)], 'invite', M['trait'], .0088, .072); cordon(corps, [q(8 + 60 * s, 30) for s in np.linspace(0, 1, 20)], 'invite', M['trait'], .0088, .072)
+    if 'pans' in pieces:
+        # les pans du bandeau flottent derrière la tête
+        for dep, lg, on, ph, larg in (((1300, 640), 500, 34, 0, 40), ((1296, 676), 430, 40, 1.3, 36)):
+            u = np.linspace(0, 1, 90); d = v2(.965, -.10 if ph == 0 else .16); w = v2(*dep) + d * (u * lg)[:, None] + v2(-d[1], d[0]) * (on * np.sin(u * 7.2 + ph) * u ** .7)[:, None]; g = np.gradient(w, axis=0); g /= np.linalg.norm(g, axis=1, keepdims=True); nn = np.stack([-g[:, 1], g[:, 0]], -1); V = []
+            for j in np.linspace(-1, 1, 9): z = monde(w + nn * (larg * (.62 + .45 * u) * j)[:, None] + g * (np.where(u > .93, (u - .93) / .07, 0) * -34 * (1 - abs(j)))[:, None]); V.append(np.stack([z[:, 0], .10 + .06 * np.sin(u * 9 + ph + j * .5), z[:, 1]], -1))
+            o_ = objet('pan', poser(np.array(V).reshape(-1, 3), 'corps', 'repos', 0), [(i * 90 + s, (i + 1) * 90 + s, (i + 1) * 90 + s + 1, i * 90 + s + 1) for i in range(8) for s in range(89)], M['tissu']); x = o_.modifiers.new('e', 'SOLIDIFY'); x.thickness = .008
     # Brassards
     for nom, a, b, l in (('gauche', (300, 1300), (520, 1392), 50), ('droit', (1400, 940), (1660, 1130), 50)):
+        if 'brassard_' + nom[0] not in pieces: continue
         v = B.VOL[nom]; _, ax, oo = bande(v, a, b, l, 0, 'brassard', M['acier'], haut=.034)
         for s in (-1, 1): cordon(v, ax[::12] + oo * (l - 9) * s, 'liseré', M['vif'], .0052, .040)
         cordon(v, ax[::12], 'lien', M['cuir'], .0085, .036)
-    sabre()
+    if 'sabre' in pieces: sabre()
 
 
 def sabre():
@@ -148,7 +162,7 @@ def sabre():
 M = {}
 def matieres():
     M.update(acier=acier('acier', (52, 62, 108), .30), lame=acier('lame', (34, 42, 84), .28, eclat=.35), clair=acier('acier clair', (176, 190, 240), .25), noir=acier('acier noir', (20, 25, 54), .4), cuir=acier('cuir', (14, 18, 40), .6, 0), laque=acier('laque', (16, 21, 50), .25, 0, eclat=.6),
-             tissu=acier('tissu', (42, 62, 214), .75, 0), tresse=acier('tresse', (58, 82, 236), .7, 0), vif=acier('liseré', VIF, .4, 0, 1.1), trait=acier('trait', (120, 146, 255), .4, 0, .9), oeil=acier('oeil', VIF, .3, 0, .95), coeur=acier('coeur', (214, 224, 255), .3, 0, .9), etoile=acier('étoile', (88, 116, 255), .3, 0, .85))
+             tissu=acier('tissu', (42, 62, 214), .75, 0), tresse=acier('tresse', (58, 82, 236), .7, 0), vif=acier('liseré', VIF, .4, 0, 1.1), trait=acier('trait', (120, 146, 255), .4, 0, .9), oeil=acier('oeil', VIF, .3, 0, .95), gorge=acier('gorge', (8, 11, 28), .7, 0), coeur=acier('coeur', (214, 224, 255), .3, 0, .9), etoile=acier('étoile', (88, 116, 255), .3, 0, .85))
 
 
 def lumiere():
@@ -157,15 +171,30 @@ def lumiere():
     for nom, e, c in (('clé', 125, (.90, .93, 1)), ('contre', 210, (.42, .53, 1)), ('contre g', 150, (.42, .53, 1))): l = bpy.data.objects[nom].data; l.energy = e; l.color = c
 
 
-def guerrier(taille=640, qualite=16, poils=1., parties=None):
-    B.LUS.clear(); vieux = B.visage; B.visage = lambda *a, **k: (matieres(), visage(*a, **k))
-    try: B.bob('repos', 0, taille, qualite, poils, parties)
-    finally: B.visage = vieux
-    lumiere(); armure()
+def guerrier(taille=640, qualite=16, poils=1., parties=tuple(B.PARTIES), pieces=PIECES, mine=None):
+    """parties : morceaux du corps à construire ; pieces : l'équipement."""
+    B.scene(taille, qualite); matieres(); B.rng = np.random.default_rng(7)
+    for nom in B.PARTIES:
+        if nom not in B.VOL: B.VOL[nom] = B.Volume(nom)
+        if nom not in parties: continue
+        v = B.VOL[nom]; V, F = v.peau(); objet('peau ' + nom, poser(V, nom, 'repos', 0), F, B.MAT['peau'], teinte=np.clip(B.au_point(B.lecture(nom)[0], v.points) * .9, 0, 1)); B.pelage(v, 'repos', 0, poils)
+    if 'corps' in parties: visage(B.VOL['corps'], mine)
+    lumiere(); armure(pieces)
 
 
+CORPS = tuple(p for p in B.PARTIES if p != 'droit'); TORSE = tuple(p for p in CORPS if p != 'gauche'); SANS = tuple(p for p in PIECES if p not in ('brassard_d', 'sabre'))
+# Pour l'app : comme les couches de bob.py. Pour l'animation du site : Bob sans rien, ses bras, puis chaque pièce seule.
+COUCHES = {'entier': (tuple(B.PARTIES), PIECES, None), 'corps': (CORPS, SANS, None), 'bras': (('droit',), ('brassard_d',), None), **{m: (CORPS, SANS, m) for m in ('rire', 'dodo', 'surprise', 'clin', 'pense')},
+           'nu': (TORSE, (), None), 'bras_nus': (('gauche', 'droit'), (), None), **{p: ((), (p,), None) for p in PIECES}}
 if __name__ == '__main__':
-    a = sys.argv[1:] + [None] * 4
-    guerrier(int(a[1] or 640), int(a[2] or 16))
-    if a[3]: bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(a[3]), compress=True)
-    B.rendre(a[0] or 'guerrier.png')
+    a = sys.argv[1:] + [None] * 5
+    if a[0] == 'couches':
+        for nom, (parties, pieces, mine) in COUCHES.items():
+            if a[4] and nom not in a[4].split(','): continue
+            guerrier(int(a[2] or 1280), int(a[3] or 40), 1., parties, pieces, mine)
+            if mine: B.cadrer(*B.VISAGE)
+            B.rendre(f'{a[1]}/{nom}.png')
+    else:
+        guerrier(int(a[1] or 640), int(a[2] or 16), mine=a[4])
+        if a[3]: bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(a[3]), compress=True)
+        B.rendre(a[0] or 'guerrier.png')

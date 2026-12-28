@@ -42,6 +42,6 @@ for (const [n, c] of Object.entries(F)) fs.writeFileSync(`${D}${n}.svg`, c);
   fs.copyFileSync(D + 'icone-180.png', I + 'working-bob-180.png'); fs.copyFileSync(D + 'plein-512.png', I + 'working-bob-plein-512.png');
   // Copies servies par l'application.
   fs.copyFileSync(D + 'onglet.svg', I + 'working-bob-onglet.svg'); fs.copyFileSync(D + 'icone-arrondie-192.png', I + 'working-bob-192.png'); fs.copyFileSync(D + 'icone-arrondie-512.png', I + 'working-bob-512.png');
-  fs.copyFileSync(D + 'nom-sur-fonce.svg', I + 'working-bob.svg'); fs.copyFileSync(D + 'symbole-sur-fonce.svg', I + 'working-bob-tete.svg');
+  fs.copyFileSync(D + 'nom-sur-fonce.svg', I + 'working-bob.svg');
   await b.close();
 })();

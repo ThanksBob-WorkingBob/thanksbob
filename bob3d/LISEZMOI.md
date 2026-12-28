@@ -30,4 +30,10 @@ Bob en guerrier, pour Working Bob (même corps, autres teintes, avec une armure)
 python guerrier.py guerrier.png 1400 40 guerrier.blend
 ```
 
-L'app anime ensuite ces couches avec la carte graphique : voir `docs/js/bob.js`.
+Refaire ses images pour l'app et pour l'animation du site (environ vingt minutes) :
+
+```bash
+mkdir -p couches && python guerrier.py couches couches && python guerrier_images.py couches
+```
+
+L'app anime ensuite ces couches avec la carte graphique : voir `docs/js/bob.js`. L'arrivée de l'armure sur le site est dans `docs/site/guerrier.js`.
