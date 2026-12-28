@@ -489,6 +489,37 @@ await etape('GitHub : relier, lire un projet, proposer une modification, rien sa
   await ctx.close();
 });
 
+await etape('thème Working Bob : il s’applique, survit au rechargement, colore sans changer le code, et se quitte', async () => {
+  for (const tel of [false, true]) {
+    const { p, ctx, soucis } = await ouvrir({ avant, tel });
+    const classe = () => p.evaluate(() => document.documentElement.classList.contains('terminal'));
+    const aller = async a => { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); }, a); await pause(250); };
+    assert.equal(await classe(), false, 'le thème habituel reste celui de départ');
+    await aller('go:par'); await aller('rg:apparence'); await toucher(p, 'theme:terminal');
+    assert.equal(await classe(), true);
+    await pause(500); await p.reload(); await p.waitForSelector('#app main'); await pause(300);
+    assert.equal(await classe(), true);
+    assert.ok(await p.evaluate(() => document.fonts.load('16px "JetBrains Mono"').then(l => l.length > 0)), 'la police est là');
+    await aller('go:home'); assert.equal(await p.locator('.idees button').first().getAttribute('data-a'), 'new:code');
+    if (!tel) {
+      assert.equal(await p.locator('nav.side img.logo').getAttribute('alt'), 'Working Bob');
+      await p.evaluate(() => document.activeElement?.blur()); await p.keyboard.press('Control+k');
+      assert.ok(['q', 'say'].includes(await p.evaluate(() => document.activeElement.id)), 'Ctrl K va à la saisie ou à la recherche');
+    }
+    // La coloration peint le texte sans rien ajouter à la page : le code copié est celui de l'IA.
+    const vu = await p.evaluate(async () => {
+      const e = document.createElement('div'); e.className = 'ai'; e.innerHTML = '<pre><code>const a = "1"; // fin</code></pre>'; document.querySelector('#app main').append(e);
+      await new Promise(r => setTimeout(r, 300));
+      const n = ['mot', 'texte', 'note'].map(g => CSS.highlights.get('code-' + g)?.size), h = e.innerHTML; e.remove(); return [n, h];
+    });
+    assert.deepEqual(vu, [[1, 1, 1], '<pre><code>const a = "1"; // fin</code></pre>']);
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'rien ne dépasse');
+    await aller('go:par'); await aller('rg:apparence'); await toucher(p, 'theme:');
+    assert.equal(await classe(), false); await pause(200); assert.equal(await p.evaluate(() => CSS.highlights.size), 0);
+    assert.deepEqual(soucis, []); await ctx.close();
+  }
+});
+
 await nav.close(); serveur.close(); faux.s.close();
 console.log(rates ? `\n${rates} essai(s) raté(s)` : '\nTous les essais passent.');
 process.exit(rates ? 1 : 0);

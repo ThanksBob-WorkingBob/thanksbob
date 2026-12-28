@@ -7,6 +7,7 @@ import * as cx from './connexions.js';
 import * as web from './web.js';
 import * as cpt from './compte.js';
 import { ic, coul, logo } from './images.js';
+import * as terminal from './terminal.js';
 import { bob, chatouilleSi, feter } from './bob.js';
 import { economiser } from './eau.js';
 import { reglages, preferences, compter, avertir, tempsFini, menage } from './reglages.js';
@@ -169,8 +170,10 @@ const md = (t, c = S.v === 'chat' ? conv() : null) => rendre(t, { liens: !kid() 
 // ---------- Morceaux d'écran ----------
 const fl = `<span class="end">${ic('next')}</span>`;
 const pic = x => { const l = famille(x.n); return l ? `<i class="pic lg" aria-hidden="true"><img src="img/ia/${l}.svg" alt=""></i>` : `<i class="pic" aria-hidden="true">${esc((x.serveur ? x.n : x.e)[0].toUpperCase())}</i>`; };
-const outils = () => kid() ? ['les', 'write', 'tr', 'rec'] : ['write', 'doc', 'ach', 'tr', 'arn', 'rec', 'les', 'code'];
-const widgets = () => me().wid || (kid() ? ['les', 'write', 'tr'] : ['doc', 'ach', 'write', 'arn']);
+// Thème « Working Bob » : le code d'abord, et le nom des outils plutôt qu'une question de tous les jours.
+const dev = () => S.theme === terminal.TERMINAL;
+const outils = () => kid() ? ['les', 'write', 'tr', 'rec'] : dev() ? ['code', 'write', 'doc', 'tr', 'ach', 'arn', 'les', 'rec'] : ['write', 'doc', 'ach', 'tr', 'arn', 'rec', 'les', 'code'];
+const widgets = () => me().wid || (kid() ? ['les', 'write', 'tr'] : dev() ? ['code', 'doc', 'write', 'tr'] : ['doc', 'ach', 'write', 'arn']);
 const rond = (a, i, n, c = '') => `<button class="sq0 ${c}" data-a="${a}" aria-label="${n}" title="${n}">${ic(i)}</button>`;
 const retourrg = () => S.v === 'rg' ? rond('retourrg', 'back', L`Retour`) : '';
 // Sur téléphone, le titre passe dans la barre du haut, entre deux boutons ronds.
@@ -213,8 +216,9 @@ const profil = () => S.people.length > 1 ? [['who', 'swap', me().n]] : [];
 const onglets = () => [['home', 'home', L`Accueil`], ['mod', 'cube', L`IA`], ...kid() ? [] : [['cx', 'lien', L`Applications`]], ['plus', 'tuiles', L`Outils`]];
 const liens = l => l.map(x => `<button data-a="go:${x[0]}" ${actif(x[0])}>${ic(x[1])}<span>${esc(x[2])}</span></button>`).join('');
 // Tant qu'il n'y a aucune discussion, rien à chercher ni à recommencer : un simple « Accueil » suffit.
+const marqueApp = () => dev() ? terminal.logo : logo;
 const commence = () => S.chats.some(c => c.who === S.cur && c.ms.length);
-const cote = () => `<nav class="side" aria-label="${L`Menu`}"><div class="tete">${logo}<button data-a="replier" aria-label="${L`Masquer le menu`}" title="${L`Masquer le menu`}">${ic('pan')}</button></div>${commence() ? `<div class="find">${ic('loupe')}<input id="q" type="search" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher une discussion`}" value="${esc(q)}"><button data-a="go:home" aria-label="${L`Nouvelle discussion`}" title="${L`Nouvelle discussion`}">${ic('pen')}</button></div>` : ''}<div class="pied">${liens(onglets().slice(commence() ? 1 : 0))}</div><div class="thr">${fils()}</div><div class="pied bas0">${liens([...profil(), ['par', 'gear', L`Paramètres`]])}</div></nav>`;
+const cote = () => `<nav class="side" aria-label="${L`Menu`}"><div class="tete">${marqueApp()}<button data-a="replier" aria-label="${L`Masquer le menu`}" title="${L`Masquer le menu`}">${ic('pan')}</button></div>${commence() ? `<div class="find" data-k="${terminal.raccourci}">${ic('loupe')}<input id="q" type="search" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher une discussion`}" value="${esc(q)}"><button data-a="go:home" aria-label="${L`Nouvelle discussion`}" title="${L`Nouvelle discussion`}">${ic('pen')}</button></div>` : ''}<div class="pied">${liens(onglets().slice(commence() ? 1 : 0))}</div><div class="thr">${fils()}</div><div class="pied bas0">${liens([...profil(), ['par', 'gear', L`Paramètres`]])}</div></nav>`;
 const ouvreur = () => S.replie ? `<button class="sq0" data-a="replier" aria-label="${L`Afficher le menu`}" title="${L`Afficher le menu`}">${ic('pan')}</button>` : '';
 const proposerMistral = () => !kid() && !me().mis && (!mf || mf === 'img') && 'mistral 5 ai nano flash'.includes(ms.toLowerCase());
 const barre = () => `<nav aria-label="${L`Menu`}">${liens(onglets())}</nav>`;
@@ -304,7 +308,7 @@ const V = {
     return page(`<div class="cnx">${bob('invite')}<i class="viens" aria-hidden="true"></i><h1>${cn.nv ? L`Créer un compte` : L`Se connecter`}</h1>${f.map(x => `<button class="btn alt four" data-a="par:${x.id}"><img src="img/apps/${x.id === 'azure' ? 'microsoft' : x.id}.svg" alt="">${L`Continuer avec ${x.n}`}</button>`).join('')}<p>${f.length ? L`Ou recevez un code par mail.` : L`Vous recevrez un code par mail.`}</p><label><b>${L`Adresse mail`}</b><input type="email" id="cm" autocomplete="email" value="${esc(cn.m)}"></label>${err}${btn('cnxmail', L`Recevoir le code`)}${btn('cnxmode', cn.nv ? L`J’ai déjà un compte` : L`Créer un compte`, 'alt')}</div>`);
   },
   wel() {
-    if (!S.step) return page(`<button class="parle" data-a="langue">${LANGUES[LANGUE]}</button><div class="wel">${bob('grand salut')}${logo}<h1>${L`L’IA open source, pour tous`}</h1></div>`, btn('next', L`Commencer`));
+    if (!S.step) return page(`<button class="parle" data-a="langue">${LANGUES[LANGUE]}</button><div class="wel">${bob('grand salut')}${marqueApp()}<h1>${L`L’IA open source, pour tous`}</h1></div>`, btn('next', L`Commencer`));
     if (inst || S.fini) {
       const x = mod_(S.fini || inst.id);
       return page(`${bob(S.fini ? 'grand salut' : 'grand think')}<h1 id="pt">${S.fini ? L`Bob est prêt` : L`Installation`}</h1><div class="bar"><i id="pb" style="width:${S.fini ? 100 : inst.n}%"></i></div><p class="soft" id="pd">${S.fini ? L`Fonctionne sans Internet. Vos messages restent sur cet appareil.` : inst.txt || ''}</p>`, S.fini ? btn('entrer', L`Continuer`) : btn('annuler', L`Annuler`, 'alt'));
@@ -322,7 +326,7 @@ const V = {
     let l = [
       ...kid() || limite() || !mod() || cx.relies().length ? [] : [['go:cx', 'cx', L`Mes applications`, 'Google, Microsoft, Notion']],
       ...d ? [['open:' + d.id, 'chat', d.t, L`Reprendre la discussion`]] : [],
-      ...widgets().filter(a => a !== 'ach' || !limite()).map(a => ['new:' + a, a, PHRASES[a] || A[a][0], A[a][3]]),
+      ...widgets().filter(a => a !== 'ach' || !limite()).map(a => ['new:' + a, a, !dev() && PHRASES[a] || A[a][0], A[a][3]]),
     ].slice(0, me().wid ? 12 : pc() ? 6 : 3);
     if (pc() && !me().wid && l.length > 3) l.length -= l.length % 3;      // sur ordinateur, des rangées de trois, complètes
     // Sans IA, une seule action mise en avant : l'installer. Les questions d'exemple passent en retrait.
@@ -412,7 +416,7 @@ const draw = garde => {
   if (porte()) { if (!['cnx', 'who', 'wel'].includes(S.v)) { S.apres = S.v; S.v = 'cnx'; } }
   else if (S.v === 'cnx') S.v = V[S.apres] && S.apres !== 'cnx' ? S.apres : 'home';
   const r = document.documentElement;
-  r.classList.toggle('big', S.big); r.classList.toggle('calme', !!S.calme); r.style.colorScheme = S.theme; document.querySelector('meta[name=theme-color]').content = S.v === 'wel' ? '#080a17' : getComputedStyle(document.body).backgroundColor;
+  r.classList.toggle('big', S.big); r.classList.toggle('calme', !!S.calme); r.style.colorScheme = S.theme === terminal.TERMINAL ? 'dark' : S.theme; terminal.appliquer(S.theme); document.querySelector('meta[name=theme-color]').content = S.v === 'wel' ? '#080a17' : getComputedStyle(document.body).backgroundColor;
   const seul = ['wel', 'who', 'cnx'].includes(S.v), n = !seul && !['chat', 'pers', 'par', 'rg'].includes(S.v), sd = pc() && !seul, haut = garde && $('.sc')?.scrollTop, foc = garde && document.activeElement?.id === 'say';
   $('#app').className = sd ? 'pc' + (aPan() ? ' p' : '') + (S.replie ? ' r' : '') : n ? 'nav' : '';
   const h = (sd ? S.replie ? '' : cote() : n ? barre() : '') + V[S.v]() + (aPan() ? pan() : ''), ici = [S.v, S.conv, S.rg, S.step, S.cur, cn.code].join();
@@ -916,6 +920,7 @@ chatouilleSi(() => !cpt.pret() || !!cpt.connecte() || kid());
 const doigt = v => document.documentElement.classList.toggle('doigt', v);
 document.addEventListener('touchstart', () => { touche = true; doigt(true); }, { passive: true });
 document.addEventListener('keydown', e => { if (['Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) doigt(false); });
+terminal.demarrer();
 choix();
 gestes({
   actif: () => !pc() && !['wel', 'who', 'cnx'].includes(S.v),

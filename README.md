@@ -42,7 +42,7 @@ Essayer en local : `python3 -m http.server -d docs`, puis ouvrir `http://localho
 - Abonnement facultatif aux grandes IA (Supabase, Stripe, OVHcloud) : voir [ABONNEMENT.md](ABONNEMENT.md). Code dans `supabase/`.
 - Votre propre serveur pour ces grandes IA : voir [HEBERGEMENT.md](HEBERGEMENT.md). Fichiers dans `hebergement/`.
 - Recherche sur Internet et comparaison de produits : l'appareil interroge directement Exa, ou Parallel si Exa ne répond pas, sans compte ni clé chez eux. Dans l'application, elle demande un compte Thanks Bob quand les comptes sont activés ([COMPTES.md](COMPTES.md)). Seuls les mots cherchés partent, sans adresse mail, lien ni long numéro. Leurs accès gratuits sont limités ; au-delà d'un usage léger, il faudra une clé derrière un serveur. Code dans `docs/js/web.js`.
-- Polices : Outfit pour les titres du site et le logo, Atkinson Hyperlegible Next pour le texte, toutes deux sous licence OFL 1.1. Licences dans `docs/site/OFL-outfit.txt` et `docs/polices/OFL-atkinson.txt`.
+- Polices : Outfit pour les titres du site et le logo, Atkinson Hyperlegible Next pour le texte, JetBrains Mono pour le thème « Working Bob », toutes trois sous licence OFL 1.1. Licences dans `docs/site/OFL-outfit.txt`, `docs/polices/OFL-atkinson.txt` et `docs/polices/OFL-jetbrains-mono.txt`.
 - Logos des applications (`docs/img/apps/`) : marques de leurs propriétaires, affichées seulement pour les reconnaître.
 
 ## Langues
