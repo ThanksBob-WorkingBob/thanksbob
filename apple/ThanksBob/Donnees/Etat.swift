@@ -50,6 +50,7 @@ struct Sauvegarde: Codable, Equatable {
     /// Facultatifs : une ancienne sauvegarde ne les a pas.
     var sansAnimations: Bool?
     var lire: Bool?
+    var logoWorking: Bool?
     var discussions: [Discussion] = []
     var souvenirs: [Souvenir] = []
 }

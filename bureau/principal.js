@@ -2,9 +2,10 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, protocol, session, shell, systemPreferences } from 'electron';
 import paquetMaj from 'electron-updater';
 import { createReadStream, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { extname, join, normalize, sep } from 'node:path';
+import { dirname, extname, join, normalize, sep } from 'node:path';
 import { Readable } from 'node:stream';
 import { runInNewContext } from 'node:vm';
+import { atelier } from './atelier.js';
 
 const DOCS = app.isPackaged ? join(process.resourcesPath, 'docs') : join(import.meta.dirname, '..', 'docs');
 // Ne jamais changer cette adresse : les IA installées et les discussions y sont rattachées.
@@ -55,6 +56,7 @@ const dehors = url => { try { if (['https:', 'http:', 'mailto:'].includes(new UR
 
 /** Retour d'une connexion : le site ouvre « thanksbob://retour?… ». Seul un retour marqué « apple. » est suivi. */
 function retour(lien) {
+  if (/^thanksbob:\/\/workingbob\/?$/.test(lien)) { code.workingbob(); if (app.isReady()) montrer(); return; }
   let u; try { u = new URL(lien); } catch { return; }
   if (u.protocol !== 'thanksbob:' || !/[?#&]state=apple\./.test(u.search + u.hash)) return;
   const cible = ACCUEIL + u.search + u.hash;
@@ -70,6 +72,17 @@ function habiller(working) {
   const image = join(DOCS, 'img', working ? 'working-bob-512.png' : 'web-512.png');
   try { process.platform === 'darwin' ? app.dock?.setIcon(image) : fenetre.setIcon(image); } catch (e) { console.error(e); }
 }
+
+/** Le téléchargement « WorkingBob » laisse une marque à côté de l'application (workingbob.sh, installeur.nsh). Elle ne sert qu'une fois : on peut ensuite revenir à Thanks Bob. */
+function vientDeWorkingBob() {
+  const vu = join(app.getPath('userData'), 'workingbob-vu');
+  let m; try { m = String(statSync(join(dirname(process.execPath), 'workingbob')).mtimeMs); } catch { return false; }
+  try { if (readFileSync(vu, 'utf8') === m) return false; } catch {}
+  try { writeFileSync(vu, m); } catch {}
+  return true;
+}
+
+const NAVIGATEUR = 'persist:navigateur', web = u => /^https?:\/\//i.test(u);
 const PLACE = () => join(app.getPath('userData'), 'fenetre.json');
 function ouvrir() {
   let p = {}; try { p = JSON.parse(readFileSync(PLACE(), 'utf8')); } catch {}
@@ -77,18 +90,30 @@ function ouvrir() {
     width: p.width || 1180, height: p.height || 780, minWidth: 380, minHeight: 560, title: 'Thanks Bob', backgroundColor: '#080a17', autoHideMenuBar: true,
     // Une réponse continue de s'écrire quand la fenêtre est cachée.
     webPreferences: { preload: join(import.meta.dirname, 'pont.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false,
+      webviewTag: true, // le navigateur de WorkingBob, tenu à l'écart par will-attach-webview
       spellcheck: false }, // le correcteur téléchargerait ses dictionnaires chez Google
   });
   if (p.max) fenetre.maximize();
   const w = fenetre.webContents;
   w.setWindowOpenHandler(({ url }) => { dehors(url); return { action: 'deny' }; });
   w.on('will-navigate', e => { if (!e.url.startsWith(ACCUEIL)) { e.preventDefault(); dehors(e.url); } });
+  // Navigateur de WorkingBob : une page ordinaire du web, sans aucun accès à l'application, à ses données ni à l'ordinateur.
+  w.on('will-attach-webview', (e, prefs, p) => {
+    for (const k of ['preload', 'preloadURL']) { delete prefs[k]; delete p[k]; }
+    Object.assign(prefs, { nodeIntegration: false, nodeIntegrationInSubFrames: false, contextIsolation: true, sandbox: true, webSecurity: true, webviewTag: false, spellcheck: false });
+    if (p.partition !== NAVIGATEUR || !web(p.src)) e.preventDefault();
+  });
+  w.on('did-attach-webview', (e, g) => {
+    g.setWindowOpenHandler(({ url }) => { if (web(url)) g.loadURL(url).catch(() => {}); return { action: 'deny' }; });
+    for (const n of ['will-navigate', 'will-redirect']) g.on(n, x => { if (!web(x.url)) x.preventDefault(); });
+  });
   // Une IA trop lourde peut arrêter la page : on la rouvre en le disant.
   w.on('render-process-gone', (e, d) => { if (d.reason !== 'clean-exit') fenetre?.loadURL(ACCUEIL + '?memoire=1'); });
   fenetre.on('close', () => { try { const { width, height } = fenetre.getNormalBounds(); writeFileSync(PLACE(), JSON.stringify({ width, height, max: fenetre.isMaximized() })); } catch {} });
-  fenetre.on('closed', () => { fenetre = null; if (process.platform !== 'darwin') habit = false; });
-  // Thème « Working Bob » : la page change son titre, l'icône de la fenêtre et du Dock suit.
+  // Le logo choisi (Thanks Bob ou Working Bob) : la page change son titre, l'icône de la fenêtre et du Dock suit.
   w.on('page-title-updated', (e, titre) => habiller(titre === 'Working Bob'));
+  w.on('did-finish-load', () => code.toutArreter());
+  fenetre.on('closed', () => { fenetre = null; if (process.platform !== 'darwin') habit = false; code.toutArreter(); });
   fenetre.loadURL(enAttente || ACCUEIL); enAttente = '';
 }
 
@@ -101,6 +126,9 @@ function parler(l) {
   menu();
 }
 const L = (t, ...v) => { const k = t.reduce((a, x, i) => a + '{' + (i - 1) + '}' + x); return (dico[k] || k).replace(/\{(\d)\}/g, (m, i) => v[i]); };
+
+/** Mode code (atelier.js). */
+const code = atelier({ L, fenetre: () => fenetre, TYPES, dire: d => { if (fenetre && !fenetre.isDestroyed()) fenetre.webContents.send('atelier', d); } });
 
 /** Une nouvelle version se télécharge et s'installe d'ici, après l'accord de la personne. L'empreinte du fichier est vérifiée avant l'installation. */
 const { autoUpdater } = paquetMaj, ESSAI_MAJ = process.env.THANKSBOB_DONNEES && process.env.THANKSBOB_FLUX; // essais : autre adresse, et « oui » à tout
@@ -151,6 +179,7 @@ else {
   app.on('open-url', (e, url) => { e.preventDefault(); retour(url); });
   app.on('second-instance', (e, args) => { const l = lien(args); if (l) retour(l); else montrer(); });
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+  app.on('before-quit', () => code.toutArreter());
   app.on('activate', () => { if (app.isReady()) montrer(); });
   app.whenReady().then(() => {
     const s = session.defaultSession, nous = u => typeof u === 'string' && (u === ORIGINE || u.startsWith(ACCUEIL));
@@ -164,9 +193,12 @@ else {
       if (p === 'media' && process.platform === 'darwin') for (const m of d.mediaTypes || []) if (!await systemPreferences.askForMediaAccess(m === 'video' ? 'camera' : 'microphone')) return ok(false);
       ok(true);
     });
+    const nav = session.fromPartition(NAVIGATEUR); nav.setPermissionRequestHandler((w, p, ok) => ok(false)); nav.setPermissionCheckHandler(() => false);
     ipcMain.on('maj', e => { if (nous(e.senderFrame?.url)) chercherMaj(true); });
+    ipcMain.handle('atelier', (e, f, ...a) => e.senderFrame === fenetre?.webContents.mainFrame && nous(e.senderFrame?.url) ? code.faire(String(f), a) : { e: 'inconnu' });
     ipcMain.on('langue', (e, l) => { if (nous(e.senderFrame?.url)) parler(String(l)); });
     parler(app.getLocale().slice(0, 2));
+    if (vientDeWorkingBob()) code.workingbob();
     const l = lien(process.argv); if (l) retour(l);
     if (!fenetre) ouvrir();
     if (app.isPackaged && (ESSAI_MAJ || !process.env.THANKSBOB_DONNEES)) setTimeout(() => chercherMaj(false), 5000);

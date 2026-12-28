@@ -1,12 +1,17 @@
-// Thème « Working Bob » : l'application en terminal. Les couleurs et les formes sont dans terminal.css ;
-// ici, ce que le CSS ne sait pas faire : le nom, les icônes, la coloration du code et le raccourci de recherche.
+// Mode « Working Bob » : les couleurs du logo sur toute l'application. S.theme est le seul réglage ; sur l'ordinateur, il ouvre aussi le mode code (wb, dans app.js). Les couleurs sont dans terminal.css ;
+// ici, ce que le CSS ne sait pas faire : le nom, les icônes et la coloration du code.
 const R = document.documentElement;
 export const TERMINAL = 'terminal';
 export const actif = () => R.classList.contains(TERMINAL);
 export const logo = '<img class="logo" src="img/working-bob.svg" alt="Working Bob">';
-export const nom = () => actif() ? 'Working Bob' : 'Thanks Bob';
-export const icone = () => actif() ? 'img/working-bob-192.png' : 'img/web-192.png';
-export const raccourci = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K';
+export const choisi = S => S.theme === TERMINAL;
+/** Passe d'un mode à l'autre. Au retour, on retrouve le thème d'avant. Chaque mode arrive avec son logo. */
+export const basculer = (S, on) => { if (on === choisi(S)) return; if (on) S.avant = S.theme; S.theme = on ? TERMINAL : S.avant || ''; delete S.logo; };
+// Le logo suit le mode, sauf choix contraire (S.logo : « thanks » ou « working ») dans Paramètres, Apparence.
+export const working = S => S.logo ? S.logo === 'working' : choisi(S);
+let marque = false;
+export const nom = () => marque ? 'Working Bob' : 'Thanks Bob';
+export const icone = () => marque ? 'img/working-bob-192.png' : 'img/web-192.png';
 
 // Coloration sans toucher à la page : le navigateur peint des passages (CSS Custom Highlight). Le code copié reste intact.
 // L'ordre compte : un mot-clé dans une chaîne ou un commentaire n'en est pas un.
@@ -36,22 +41,17 @@ const bientot = () => { if (!peut || prevu || !actif() && !CSS.highlights.size) 
 
 export const demarrer = () => {
   new MutationObserver(bientot).observe(document.querySelector('#app'), { childList: true, subtree: true, characterData: true });
-  document.addEventListener('keydown', e => {
-    if (!actif() || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'k' || document.querySelector('dialog[open]')) return;
-    const c = document.querySelector('nav.side #q') || document.querySelector('#say');
-    if (c) { e.preventDefault(); c.focus(); c.select(); }
-  });
 };
-// L'onglet du navigateur : son titre et son icône. Dans l'application de bureau, le titre fait aussi changer l'icône (bureau/principal.js).
+// L'onglet du navigateur : son titre et son icône, et l'icône proposée quand on installe l'application. Dans l'application de bureau, le titre fait aussi changer l'icône (bureau/principal.js).
 const onglet = () => {
   document.title = nom();
-  for (const l of document.querySelectorAll('link[rel=icon]')) {
+  for (const l of document.querySelectorAll('link:is([rel=icon],[rel=manifest],[rel=apple-touch-icon])')) {
     l.dataset.bob ??= l.getAttribute('href');
-    l.setAttribute('href', !actif() ? l.dataset.bob : l.type === 'image/png' ? icone() : 'img/working-bob-onglet.svg');
+    l.setAttribute('href', !marque ? l.dataset.bob : l.rel === 'manifest' ? 'working.webmanifest' : l.rel === 'apple-touch-icon' ? 'img/working-bob-180.png' : l.type === 'image/png' ? icone() : 'img/working-bob-onglet.svg');
   }
 };
-export const appliquer = theme => {
-  const avant = actif(); R.classList.toggle(TERMINAL, theme === TERMINAL);
-  if (avant !== actif()) onglet();
+export const appliquer = S => {
+  R.classList.toggle(TERMINAL, choisi(S));
+  if (marque !== working(S)) { marque = !marque; onglet(); }
   bientot();
 };

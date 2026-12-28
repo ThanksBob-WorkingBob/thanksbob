@@ -14,6 +14,9 @@ struct ThanksBobApp: App {
                 .preferredColorScheme(etat.donnees.theme.apparence)
                 .tint(.accentColor)
                 .scrollIndicators(.hidden)
+                #if os(macOS)
+                .task { if etat.donnees.logoWorking == true { LogoApp.appliquer(working: true) } }
+                #endif
         }
         #if os(macOS)
         .defaultSize(width: 1180, height: 780)
@@ -56,7 +59,6 @@ struct Racine: View {
     var body: some View {
         @Bindable var etat = etat
         Group { if etat.donnees.bienvenueVue { Navigation() } else { Bienvenue() } }
-            .overlay { NumeroVersion() }
             .sheet(isPresented: $etat.besoinIA) { PremiereIA() }
             #if os(iOS)
             .onOpenURL { if let u = etat.ouvrir($0) { ouvrir(u) } }
@@ -66,23 +68,6 @@ struct Racine: View {
             .task { if await !Essai.lancer(etat) { MiseAJour.commune.demarrer() } }
             #endif
     }
-}
-
-/// Le numéro de version, en tout petit dans le coin en bas à droite.
-struct NumeroVersion: View {
-    var body: some View {
-        Color.clear
-            .overlay(alignment: .bottomTrailing) { Text(Version.ici).font(.system(size: 9)).foregroundStyle(.secondary).padding(.trailing, Self.marge).padding(.bottom, 6) }
-            .ignoresSafeArea()
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-    }
-
-    #if os(iOS)
-    private static let marge: CGFloat = 26 // à l'écart de l'arrondi de l'écran
-    #else
-    private static let marge: CGFloat = 8
-    #endif
 }
 
 /// Première installation : une IA conseillée pour cet appareil, un seul bouton.

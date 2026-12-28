@@ -60,8 +60,9 @@ const ajouter = (l, d) => { for (const x of d || []) { const a = l[x.index ?? 0]
 const enOutils = l => l?.length ? { tools: l.map(o => ({ type: 'function', function: { name: o.name, description: o.description, parameters: o.schema } })), tool_choice: 'auto' } : {};
 
 /** `outils` : proposés à l'IA. Les appels demandés arrivent dans `appels`. Répond en direct. `texte(t)` reçoit la réponse complète à chaque ajout. */
-export async function repondre({ modele, messages, image, max, temperature = 0.6, gpu, ctx, signal, etat, texte, outils, appels = [] }) {
-  if (modele.serveur) return serveur({ modele, messages, image, max, temperature, signal, etat, texte, outils, appels });
+export async function repondre({ modele, messages, image, max, temperature = 0.6, gpu, ctx, signal, etat, texte, outils, appels = [], mesure = () => {}, ...plus }) {
+  if (modele.pro) { etat('lit'); return (await import('./pro.js')).repondre({ modele, messages, image, max: Math.max(max, 16000), signal, texte, mesure, outils, ...plus }); }
+  if (modele.serveur) return serveur({ modele, messages, image, max, temperature, signal, etat, texte, outils, appels, mesure });
   if (!(charge?.id === modele.id && (charge.vue || !image))) etat('ouvre');
   await ouvrir(modele, !!image, gpu, ctx);
   signal.throwIfAborted();
@@ -77,8 +78,12 @@ export async function repondre({ modele, messages, image, max, temperature = 0.6
     ajouter(appels, m.choices?.[0]?.delta?.tool_calls);
     if (d) { t += d; texte(sansReflexion(t)); }
   }
+  environ(mesure, modele, messages, t);
   return sansReflexion(t);
 }
+// Une IA qui ne compte pas ses tokens : environ un pour 3,5 signes. Le résultat est marqué comme estimé.
+export const jetons = t => Math.ceil(t.length / 3.5);
+const environ = (mesure, modele, messages, t) => mesure(modele.n, { i: jetons(messages.map(m => typeof m.content === 'string' ? m.content : m.content?.find(y => y.type === 'text')?.text || '').join('')), c: 0, w: 0, o: jetons(t) }, 1);
 
 const base = url => {
   const u = url.trim().replace(/\/+$/, '');
@@ -92,7 +97,7 @@ export async function modelesServeur(url, cle) {
   return (await r.json()).data.map(x => x.id).filter(x => !/embed|whisper|rerank|tts|bge/i.test(x));
 }
 
-async function serveur({ modele, messages, image, max, temperature, signal, etat, texte, outils, appels }) {
+async function serveur({ modele, messages, image, max, temperature, signal, etat, texte, outils, appels, mesure }) {
   etat('lit');
   if (image) {
     const url = await new Promise((ok, non) => { const l = new FileReader(); l.onload = () => ok(l.result); l.onerror = non; l.readAsDataURL(image); });
@@ -109,7 +114,7 @@ async function serveur({ modele, messages, image, max, temperature, signal, etat
   if ((r.status === 400 || r.status === 422) && effort) { effort = ''; r = await envoyer(modele.serveur.cle); }
   if (!r.ok) throw new Error('HTTP ' + r.status);
   const lecteur = r.body.pipeThrough(new TextDecoderStream()).getReader();
-  let t = '', reste = '';
+  let t = '', reste = '', u = null;
   for (;;) {
     const { done, value } = await lecteur.read();
     if (done) break;
@@ -117,10 +122,12 @@ async function serveur({ modele, messages, image, max, temperature, signal, etat
     reste = lignes.pop();
     for (const l of lignes) {
       if (!l.startsWith('data:') || l.includes('[DONE]')) continue;
-      const x = JSON.parse(l.slice(5)).choices?.[0]?.delta, d = Array.isArray(x?.content) ? x.content.map(y => y.type === 'text' ? y.text : '').join('') : x?.content;
+      const j = JSON.parse(l.slice(5)), x = j.choices?.[0]?.delta, d = Array.isArray(x?.content) ? x.content.map(y => y.type === 'text' ? y.text : '').join('') : x?.content;
+      if (j.usage?.prompt_tokens) u = j.usage;
       ajouter(appels, x?.tool_calls);
       if (d) { t += d; texte(sansReflexion(t)); }
     }
   }
+  if (u) { const c = u.prompt_tokens_details?.cached_tokens || 0; mesure(modele.n, { i: u.prompt_tokens - c, c, w: 0, o: u.completion_tokens || 0 }); } else environ(mesure, modele, messages, t);
   return sansReflexion(t);
 }

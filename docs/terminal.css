@@ -1,122 +1,31 @@
-/* Thème « Working Bob » : l'application en terminal. Chargé après style.css, actif seulement avec la classe « terminal ».
-   Deux couleurs, celles du logo : un noir bleuté et un bleu. Le reste en est une nuance ; le rouge et le vert ne servent qu'à dire « erreur », « retiré » et « ajouté ». */
-@font-face{font-family:"JetBrains Mono";src:url(polices/mono.woff2) format("woff2");font-weight:100 800;font-display:swap}
+/* Mode « Working Bob » : les couleurs, et rien d'autre. Même police, mêmes boutons, mêmes formes que Thanks Bob (style.css) ; un essai le vérifie.
+   Chargé après style.css, actif seulement avec la classe « terminal ». Deux couleurs, celles du logo : un noir bleuté et un bleu. Le reste en est une nuance ;
+   le rouge et le vert ne servent qu'à dire « erreur », « retiré » et « ajouté ». */
 html.terminal{
 --nuit:#0b1026;--bleu:#4d68ff;
---bg:#070a18;--card:var(--nuit);--fill:var(--nuit);--cote:#050812;--plat:#111836;--sel:#17204a;--hit:#1b2656;--pill:#7f93ff1f;
+--bg:#070a18;--card:var(--nuit);--fill:#111836;--cote:#050812;--plat:#111836;--sel:#17204a;--hit:#1b2656;--pill:#7f93ff1f;
 --ink:#dde3ff;--soft:#8f9bcb;--rule:#4d68ff3d;--line:#5468c9;--dark:var(--bleu);--sh:#0000;
 --main:var(--bleu);--on:#040712;--br:var(--bleu);--doux:#151e47;--mot:#a9b7ff;--net:#151e47;--netk:#a9b7ff;--bad:#ff938c;
---rond:6px;--relief:inset 0 0 0 1px var(--rule);--mono:"JetBrains Mono","Atkinson Hyperlegible Next","Hiragino Sans","Yu Gothic UI","Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK JP","Noto Sans CJK KR",ui-monospace,monospace}
-html.terminal{
-& body{font-family:var(--mono);font-size:.9375rem;font-variant-ligatures:none;letter-spacing:-.01em}
+--c-mot:#7f95ff;--c-texte:#b6e0ff;--c-note:#7380b8;--c-nombre:#c9b8ff;--c-action:#a9b7ff;--c-type:#8fc7ff;--c-nom:#dde3ff;
 & ::selection{background:var(--bleu);color:var(--on)}
-& :is(button,a,.item):focus-visible{outline:2px solid var(--bleu)!important;outline-offset:1px;box-shadow:none!important;filter:none}
-&.doigt :is(button,a):focus-visible{outline:0!important}
 
-/* Formes : coins nets, un filet, aucune ombre */
-& :is(.btn,.sq,.sq0,.lien,.nouv,.seg button,.tools button,.ex button,.pad button,.suites button,.tabs,.tabs button,.idees button,.acts button,.gal button,.choix button,.say,.say textarea,.rech,.zone,.me,.bascule,.piece,.piece button,.badge,.beta,.grp,.eau,.vs section,.vs .mo,.dif,.vue,.site,.ph,.ltr,.details,.srcs a,.ai pre,.ai .cop,.cop,.pic,.top .pic,.rang.moi .pic,.mq,#toast,.langues select,.langues .sq0,.tete-f .sq0,.duo2,.duo2 button,.sk i,.parle,input,.pan,.pan button,nav button,nav.side button,.top>.ia,.find,.gros button,.tiroir .thr button,.jauge,.jauge i,.bar,.bar i){border-radius:var(--rond)!important}
-& dialog:not(.tiroir){border-radius:10px!important;border:1px solid var(--rule);box-shadow:none}
-& dialog.tiroir{border-radius:0;border-right:1px solid var(--rule)}
-& dialog::backdrop{background:#02040cb3}
-& :is(.idees,.acts,.gal,.ex,.choix) button{border:1px solid var(--rule)!important;background:var(--nuit)}
-& .choix button[aria-pressed=true]{border-color:var(--bleu)!important;background:var(--doux);box-shadow:none!important}
-& .item:first-of-type,& :not(.item)+.item{border-radius:var(--rond) var(--rond) 0 0}
-& .item:last-of-type,& .item:has(+:not(.item)){border-radius:0 0 var(--rond) var(--rond)}
-& .item:not(.item+.item):not(:has(+.item)){border-radius:var(--rond)}
-
-/* Actions : le bleu est réservé à ce qui agit */
-& .btn:not(.alt,.bad),& .ft .btn:not(.alt,.bad){background:var(--bleu);color:var(--on);font-weight:700}
+/* Le bleu est réservé à ce qui agit */
+& .btn:not(.alt,.bad),& .ft .btn:not(.alt,.bad){background:var(--bleu);color:var(--on)}
 & .env,& .nouv,& nav .find button{background:var(--bleu)!important;color:var(--on)!important}
-& .say .sq[aria-pressed=true],& .seg [aria-pressed=true],& .seg.glisse .vise{background:var(--bleu);color:var(--on);font-weight:700}
-& #toast{color:var(--on);font-weight:600}
-& .sw{border-radius:4px;box-shadow:none;background:#2a356b}& .sw::after{border-radius:2px;box-shadow:none;background:var(--ink)}
-& [aria-checked=true] .sw{background:var(--bleu)}& [aria-checked=true] .sw::after{background:var(--on)!important}
-& :is(h1,.acc h1){font-weight:700;letter-spacing:-.03em}
-& h2::before{content:"# "/"";color:var(--bleu);font-weight:700}
-& :is(nav.side,nav:not(.side)) button[aria-current],& .tiroir :is(.thr,.gros) button[aria-current],& .pan [aria-current]{background:var(--doux);color:var(--ink);box-shadow:inset 2px 0 var(--bleu)}
-& .eau{background:var(--nuit);border:1px solid var(--rule)}& .eau small{color:var(--soft)}& .eau .jauge{background:var(--plat)}& .eau .jauge i{background:var(--bleu)}
-& .bascule{border:1px solid var(--rule)}
-& button.eau:hover{background:var(--hit)}
+& .say .sq[aria-pressed=true],& .seg [aria-pressed=true],& .seg.glisse .vise{background:var(--bleu);color:var(--on)}
+& #toast{color:var(--on)}
+& .sw{background:#2a356b}& [aria-checked=true] .sw{background:var(--bleu)}
+& :is(nav.side,nav:not(.side)) button[aria-current],& .tiroir :is(.thr,.gros) button[aria-current],& .pan [aria-current]{background:var(--doux);color:var(--ink)}
+& .eau{background:var(--doux)}& .eau small{color:var(--soft)}& .eau .jauge{background:var(--nuit)}& .eau .jauge i{background:var(--bleu)}& button.eau:hover{background:var(--hit)}
+& body:has(.wel){background:radial-gradient(620px 460px at 50% 34%,#131c4b 0,#0b1026 55%,#070a18 100%) #070a18}
 
 /* Icônes de couleur ramenées au bleu ; les marques des autres gardent les leurs */
 & .col{filter:grayscale(1) brightness(.72) sepia(1) hue-rotate(196deg) saturate(3.2)}
 
-/* Le visage de Working Bob à la place de la peluche : l'image dessinée sort du cadre, le fond la remplace */
-& canvas.bob{object-fit:none;object-position:-9999px -9999px;background:url(img/working-bob-tete.svg) center/contain no-repeat}
-& canvas.bob.think{background-image:url(img/working-bob-pense.svg)}
-& canvas.bob.grand{width:112px;height:112px;margin-bottom:1rem}
-& canvas.bob:is(.haut,.haut.think){width:30px;height:30px;margin:0}
-& .say1 .bob.think{width:44px;height:44px}
-& img.logo{fill:none;object-fit:contain}
-
-/* Accueil : l'invite attend */
-& .acc>p:not(.sous)::after{content:"";display:inline-block;width:.6em;height:1.05em;margin:0 -.9em 0 .3em;vertical-align:-.16em;background:var(--bleu);animation:curseur 1.1s steps(1) infinite}
-& body:has(.wel){background:radial-gradient(620px 460px at 50% 34%,#131c4b 0,#0b1026 55%,#070a18 100%) #070a18}
-& .wel .bob{width:min(44vw,22vh,170px)!important;height:min(44vw,22vh,170px)!important}
-
-/* Discussion : un journal, pas des bulles. Ce que vous tapez commence par l'invite. */
-& .me{background:none!important;width:100%;max-width:100%;margin:0 0 1rem;padding:.7rem .9rem;border-left:2px solid var(--bleu);border-radius:0!important;background:var(--nuit)!important;font-weight:500}
-& .me::before{content:"> "/"";color:var(--bleu);font-weight:800}
-& .wrap:not(:first-child){margin-top:1.6rem}
-& .ai{font-family:"Atkinson Hyperlegible Next",var(--mono);letter-spacing:0;line-height:1.6}
-& .ai h3{font-family:var(--mono);font-size:1em}& .ai h3::before{content:"## "/"";color:var(--bleu)}
-& .ai li::marker{color:var(--bleu)}
-& .ai :not(pre)>code{font-family:var(--mono);font-size:.88em;background:var(--doux);color:var(--mot)}
-& .ai .ln{color:var(--mot)}
-& .tools button{background:none;color:var(--soft);padding:0 .6rem;font-size:.86rem}
-& .tools button:hover{background:var(--plat);color:var(--ink)}
-& .suites button{background:var(--plat)!important;color:var(--ink)}
-
-/* Code : une petite fenêtre, comme le logo */
-& .ai pre{background:var(--cote);box-shadow:inset 0 0 0 1px var(--rule);padding:0;overflow:hidden}
-& .ai pre::before{content:"";display:block;height:34px;border-bottom:1px solid var(--rule);background:radial-gradient(circle at 16px 50%,var(--bleu) 3.5px,#0000 4px),radial-gradient(circle at 29px 50%,var(--bleu) 3.5px,#0000 4px),radial-gradient(circle at 42px 50%,var(--bleu) 3.5px,#0000 4px),var(--nuit)}
-& .ai pre code{display:block;overflow-x:auto;padding:.9rem 1rem;font:.875rem/1.65 var(--mono);font-variant-ligatures:none;tab-size:2;color:var(--ink)}
-& .ai .cop{top:4px;right:4px;min-height:26px;padding:0 .6rem;font:600 .78rem/1 var(--mono);background:none;color:var(--mot)}& .ai .cop:hover{background:var(--hit)}
-& .dif{background:var(--cote)}& .dif pre{font:.84rem/1.65 var(--mono);font-variant-ligatures:none;tab-size:2}
-& .dif summary{font-size:.9rem}& .dif pre span{padding-inline:.4rem;margin-inline:-.4rem}
-& .dif .p{color:#9be8bd;background:#1b7a4a2b}& .dif .m{background:#b3261e2b}
-& .tab :is(th,td){border-color:var(--rule)}& .tab th{font-family:var(--mono);font-size:.9em;color:var(--mot)}
-
-/* Saisie : la ligne de commande */
-& .say{background:var(--nuit);box-shadow:inset 0 0 0 1px var(--rule)!important}
-& .say:focus-within{box-shadow:inset 0 0 0 1.5px var(--bleu)!important;outline:0}
-& .say textarea{font-family:var(--mono);caret-color:var(--bleu);text-align:left}& .say textarea::placeholder{text-align:left}
-& :is(.rech,.zone,input[type=text],input[type=url],input[type=password],input[type=email]){background:var(--cote);border:1px solid var(--line);box-shadow:none;caret-color:var(--bleu)}
-& .find input{background:none;border:0}
-
-@media(min-width:900px){
-& body{font-size:.9286rem}
-& .sc{padding-top:calc(18px + var(--barre))}
-&:root{--barre:44px}
-& #app.pc nav.side{border-color:var(--rule)}
-& nav.side .logo{width:auto;height:24px;padding:0;margin-left:4px}
-& .find{border:1px solid var(--rule);padding:0 3px 0 10px}& .find input{min-height:32px}& nav .find button{min-height:28px;width:30px}
-& .find input:placeholder-shown+button::before{content:none}
-& .find:not(:focus-within)::after{content:attr(data-k);order:1;flex:none;color:var(--soft);font-size:.78rem}& .find button{order:2}
-& :is(nav .pied button,nav.side button){min-height:32px}
-/* Historique : une discussion par ligne, l'heure à droite */
-& #app.pc nav.side .thr button{grid-template-columns:16px minmax(0,1fr) auto;grid-template-rows:32px;grid-auto-rows:0;min-height:32px;padding:0 .6rem;margin-bottom:1px;overflow:hidden;border-radius:var(--rond)!important;row-gap:0;align-content:center}
-& #app.pc nav.side .thr span{font-size:0}& nav.side .thr .col{grid-area:1/1;width:16px;height:16px}& nav.side .thr i{grid-area:1/3;font-size:.8rem}
-& nav.side .thr b{grid-area:1/2;display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:.9286rem}& nav.side .thr button:not([aria-current]) b{color:#c3ccf5}
-& .item{min-height:46px}& .rang{min-height:40px}& .rang.moi{min-height:58px}& .btn{min-height:36px}
-& #app.pc .idees button{padding:.9rem 1rem;gap:.6rem}
-& #app.pc .acts button{min-height:96px}
-& #app.pc .say{border-radius:var(--rond)}
-& .acc h1{font-size:1.5rem}& .acc p{font-size:1.05rem}
-& .acc p.sous{font-size:.95rem}
-& .ai{font-size:1.0357rem}& .me,& .say textarea{font-size:.9643rem}
-& #app.pc .crumb .bob{width:24px;height:24px}
-}
-@media(max-width:899px){
-& :is(.ai,.say textarea){font-size:1rem}& .me{font-size:.9375rem}
-& nav:not(.side){border-top:1px solid var(--rule)}& nav:not(.side) button{font-size:.6875rem}
-& nav:not(.side) button[aria-current]{box-shadow:inset 0 2px var(--bleu);color:var(--mot)}
-& .top>:not(h1){background:var(--nuit)}& .acc .bob.grand{width:104px;height:104px}
-}
+/* Code et modifications */
+& .ai pre{background:var(--cote)}& .ai :not(pre)>code{background:var(--doux);color:var(--mot)}& .ai .ln{color:var(--mot)}
+& .dif{background:var(--cote)}& .dif .p{color:#9be8bd;background:#1b7a4a2b}& .dif .m{background:#b3261e2b}
 @media(prefers-contrast:more){--rule:var(--line);--soft:#c3ccf5}
-@media(prefers-reduced-motion:reduce){& .acc>p::after{animation:none!important}}
 }
-html.terminal.calme .acc>p::after{animation:none!important}
-@keyframes curseur{50%{opacity:0}}
 /* Coloration du code : quatre nuances du même bleu (terminal.js) */
 ::highlight(code-mot){color:#7f95ff}::highlight(code-texte){color:#b6e0ff}::highlight(code-nombre){color:#c9b8ff}::highlight(code-note){color:#7380b8}

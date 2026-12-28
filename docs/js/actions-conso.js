@@ -1,0 +1,60 @@
+// IA branchées avec la clé de la personne, et ce qu'elles consomment : tokens, dépenses, limite du mois, contexte de la discussion.
+// Ce sont des actions de boutons (data-a). app.js les réunit dans X et leur passe `o`, ses fonctions,
+// et `E`, ses variables qui changent (E.S : les données ; E.busy : la discussion qui répond…).
+import { L, REGION } from './langue.js';
+import * as pro from './pro.js';
+import * as moteur from './moteur.js';
+import { ic } from './images.js';
+import { esc } from './texte.js';
+
+export const lignesPrix = id => { const p = pro.prix(id); return p ? [[L`Envoyés`, p[0]], [L`Relus`, p[1]], [L`Reçus`, p[3]]] : null; };
+/** Prix d'une IA, dans sa fiche. */
+export const prixDe = x => { const l = lignesPrix(x.api); return `<p class="soft">${l ? L`Prix pour un million de tokens :` + ' ' + l.map(([t, n]) => `${t.toLowerCase()} ${pro.argent(n)}`).join(', ') + '. ' + L`Relevé le ${new Date(pro.RELEVE).toLocaleDateString(REGION)}.` : L`Prix inconnu ici : voyez le site de ${x.chez}.`}</p>`; };
+
+export const actionsConso = (o, E) => { const { $, btn, conv, D, dlg, draw, fermerBtn, kid, me, mod, pic, shut, toast, X } = o;
+  const tete = t => `<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${t}</h1></div>`;
+  const rang = (t, v) => `<p><b>${t}</b><span>${v}</span></p>`;
+  return {
+    pro(f, e = '') {
+      if (kid()) return;
+      const p = pro.PRO[f];
+      dlg(`${pic({ n: p.f, e: p.n })}<h1 id="dt">${L`Relier ${p.n}`}</h1><ol class="pas"><li><a href="${p.cles}" target="_blank" rel="noopener">${L`Créez une clé chez ${p.n}`}</a></li><li>${L`Copiez-la, puis collez-la ici.`}</li></ol><label><b>${L`Clé ${p.n}`}</b><input type="password" id="pk" autocomplete="off"></label><p class="err"${e ? '' : ' hidden'}>${esc(e)}</p><p class="soft">${L`${p.n} reçoit vos messages et vous facture au token. Un abonnement ${p.f === 'GPT' ? 'ChatGPT' : 'Claude'} ne suffit pas : la clé a son propre crédit. Elle reste sur cet appareil.`}</p>${btn('prook:' + f, L`Relier`)}${fermerBtn()}`);
+      $('#pk').focus();
+    },
+    async prook(f) {
+      const c = $('#pk').value.trim(), qui = E.S.cur, p = pro.PRO[f]; if (!p.forme.test(c)) return X.pro(f, L`Cette clé n’a pas la bonne forme.`);
+      const b = $('[data-a^="prook"]'); b.textContent = L`Connexion…`; b.disabled = true;
+      try {
+        const l = await pro.verifier(f, c);
+        if (!l.length) return X.pro(f, L`Cette clé ne donne accès à aucune IA.`);
+        pro.poser(qui, f, { cle: c, l }); if (E.S.cur !== qui) return;
+        if (me().model !== 'auto') me().model = 'p-' + pro.conseillee(l).id; if (D.contains(b)) shut(); draw(1); toast(L`${p.f} est prêt`);
+      } catch (e) { console.error(e.message); if (D.contains(b)) X.pro(f, e.status === 401 ? L`${p.n} a refusé cette clé.` : pro.panne(e, f)); }
+    },
+    pronon(f) { shut(); pro.poser(E.S.cur, f, null); draw(1); toast(L`Clé retirée de cet appareil`); },
+    conso(i) {
+      const g = conv()?.ms[i], u = g?.u; if (!u) return;
+      dlg(`${tete(L`Cette réponse`)}<div class="details">${rang('IA', esc(g.m || u.id))}${rang(L`Tokens envoyés`, Math.round(u.i + u.w).toLocaleString(REGION))}${u.c ? rang(L`Tokens relus, moins chers`, u.c.toLocaleString(REGION)) : ''}${rang(L`Tokens reçus`, u.o.toLocaleString(REGION))}${rang(L`Coût estimé`, u.d === null ? L`Prix inconnu` : u.d ? pro.argent(u.d) : L`Gratuit`)}</div><p class="soft">${u.env ? L`Cette IA ne donne pas ses chiffres : ils sont estimés d’après la longueur du texte.` + ' ' : ''}${L`Un token est un morceau de mot. Bob envoie à chaque fois la discussion et les fichiers utiles.`}</p>${btn('rg:usage', L`Voir toute la consommation`, 'alt')}`, 'feuille');
+    },
+    contexte() {
+      const c = conv(), x = c?.ctx; if (!x) return toast(L`Posez d’abord une question.`);
+      const t = x.sy + x.dis + x.fic, l = [['dis', L`Discussion et demande`, x.dis], ['fic', L`Fichiers et outils`, x.fic], ['sy', L`Consignes de Bob`, x.sy], ['res', L`Place gardée pour la réponse`, x.res]], libre = Math.max(0, x.max - t - x.res);
+      dlg(`${tete(L`Contexte`)}<p class="soft">${L`Ce que l’IA avait en tête à sa dernière réponse, environ.`}</p><p class="ctxt"><b>${L`${t / x.max < .01 ? '< 1' : Math.round(t / x.max * 100)} % utilisés`}</b><span>${pro.nombre(t)} / ${pro.nombre(x.max)}</span></p><div class="ctxb">${l.map(([k, , n]) => `<i class="${k}" style="flex:${n / x.max}"></i>`).join('')}<i style="flex:${libre / x.max}"></i></div><ul class="ctxl">${[...l, ['', L`Libre`, libre]].map(([k, n, v]) => `<li><i class="${k}"></i><span>${n}</span><b>${pro.nombre(v)}</b></li>`).join('')}</ul>${c.ms.length > 3 && !E.busy ? btn('compacter', L`Résumer la discussion`, 'alt') + `<p class="soft">${L`L’IA garde un résumé à la place du début : les réponses suivantes coûtent moins. Vos messages restent affichés.`}</p>` : ''}`, 'feuille');
+    },
+    async compacter() {
+      const c = conv(), x = mod(), n = c.ms.length; if (E.busy || !x) return;
+      const b = $('[data-a="compacter"]'); b.disabled = true; b.textContent = L`Je résume…`; E.busy = c.id; const s = E.stop = new AbortController();
+      try {
+        const texte = (c.res ? c.res.t + '\n\n' : '') + c.ms.slice(c.res?.n || 0).filter(g => !g.e).map(g => (g.me ? '> ' : '') + g.t).join('\n\n'), place = x.pro ? 400000 : 9000;
+        const t = await moteur.repondre({ modele: x, messages: [{ role: 'system', content: L`Résume cette discussion pour pouvoir la continuer : ce qui est demandé, ce qui est décidé, ce qui est fait et ce qui reste. Garde les noms de fichiers. Quinze lignes au plus.` }, { role: 'user', content: texte.slice(-place) }], max: 1500, gpu: E.S.gpu, ctx: o.local(x), signal: s.signal, etat() {}, texte() {}, permis: () => !(me().bud > 0) || pro.depense(me()) < me().bud, mesure: (id, u, env) => pro.noter(me(), id, u, x.serveur && !x.nuage ? pro.cout(id, u) : 0, env) });
+        if (!t.trim()) throw new Error('vide');
+        c.res = { n, t: t.trim() }; if (c.ctx) { c.ctx.dis = moteur.jetons(c.res.t); c.ctx.fic = 0; }
+        toast(L`Discussion résumée`);
+      } catch (e) { console.error(e.message); if (!s.signal.aborted) toast(x.pro ? pro.panne(e, x.pro) : L`Le résumé n’a pas marché. Réessayez.`); }
+      E.busy = 0; E.stop = null; if (D.contains(b)) shut(); draw(1);
+    },
+    budget() { dlg(`<h1 id="dt">${L`Limite du mois`}</h1><p>${L`Bob s’arrête avant d’envoyer une nouvelle demande quand l’estimation atteint ce montant.`}</p><label><b>${L`Montant en dollars`}</b><input type="text" inputmode="decimal" id="bu" value="${me().bud || ''}" placeholder="20"></label><p class="soft">${L`C’est une estimation faite sur cet appareil. Fixez aussi une limite chez Anthropic ou OpenAI.`}</p>${btn('budok', L`Enregistrer`)}${me().bud ? btn('budok:0', L`Retirer la limite`, 'alt') : ''}${fermerBtn()}`); $('#bu').focus(); },
+    budok(z) { const n = z === '0' ? 0 : parseFloat($('#bu').value.replace(',', '.')); if (!(n >= 0)) return; if (n) me().bud = Math.round(n * 100) / 100; else delete me().bud; shut(); draw(1); },
+    consovue(v) { E.S.cv = v; draw(1); },
+  };
+};

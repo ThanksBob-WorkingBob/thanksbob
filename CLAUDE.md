@@ -19,6 +19,7 @@ Chaque session de Claude Code lit ce fichier. Il dit comment travailler ici à p
     npm test                                    # règles, cohérence des fichiers, traductions
     npm run essai                               # l'application dans un vrai navigateur
     (cd bureau && xvfb-run -a node essai.js)    # si bureau/ ou le démarrage ont changé
+    (cd bureau && xvfb-run -a node essai-code.js)    # si Working Bob a changé
 
 `npm run essai` demande Playwright (`npm install`). Ne retirez pas un essai pour passer au vert : corrigez, ou dites ce qui ne passe pas.
 

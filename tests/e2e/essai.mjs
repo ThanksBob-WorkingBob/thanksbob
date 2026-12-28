@@ -83,6 +83,26 @@ await etape('premiers écrans : l’IA se choisit avant la connexion', async () 
   await ctx.close();
 });
 
+await etape('bas des Paramètres : infos, visite guidée, pages légales, version et taille de l’écran', async () => {
+  const { p, ctx, soucis } = await ouvrir({ avant, tel: 1 });
+  const aller = async a => { await p.evaluate(a => document.querySelector(`[data-a="${a}"]`).click(), a); await pause(300); };
+  await aller('go:plus'); await aller('go:par');
+  assert.match(await p.locator('p.vers').textContent(), /^Thanks Bob \d+\.\d+ · /);
+  assert.equal(await p.locator('#place').textContent(), 'Écran 390 × 844 · Affichage 390 × 844');
+  await p.setViewportSize({ width: 390, height: 700 }); await pause(200);
+  assert.match(await p.locator('#place').textContent(), /Affichage 390 × 700$/, 'la taille suit l’écran');
+  assert.equal(await p.locator('[data-a="effcompte"]').count(), 0, 'sans compte, rien à supprimer');
+  await toucher(p, 'rg:infos'); await p.fill('#pname', 'Camille'); await toucher(p, 'retourrg');
+  assert.match(await p.locator('.rang.moi').innerText(), /Camille/);
+  await toucher(p, 'rg:legal'); assert.match(await p.locator('#app main a.rang').getAttribute('href'), /confidentialite\.html$/); await toucher(p, 'retourrg');
+  await toucher(p, 'visite:0');
+  const vus = [];
+  for (let i = 1; i <= 5; i++) { vus.push(await p.locator('#dt').textContent()); await toucher(p, 'visite:' + i); }
+  assert.equal(new Set(vus).size, 5); assert.equal(await p.locator('dialog[open]').count(), 0); assert.equal(await titre(p), 'Paramètres');
+  assert.deepEqual(soucis, []);
+  await ctx.close();
+});
+
 await etape('une réponse : liens sûrs, code à copier, texte sélectionnable, rien d’injecté', async () => {
   const { p, ctx, soucis } = await ouvrir({ avant });
   assert.equal(await titre(p), 'Bonjour');
@@ -504,13 +524,7 @@ await etape('thème Working Bob : il s’applique, survit au rechargement, color
     const icones = () => p.evaluate(() => [...document.querySelectorAll('link[rel=icon]')].map(l => l.getAttribute('href')));
     assert.deepEqual(await icones(), ['img/working-bob-onglet.svg', 'img/working-bob-192.png']);
     for (const u of await icones()) assert.equal((await p.request.get(ICI + u)).status(), 200, u);
-    assert.ok(await p.evaluate(() => document.fonts.load('16px "JetBrains Mono"').then(l => l.length > 0)), 'la police est là');
-    await aller('go:home'); assert.equal(await p.locator('.idees button').first().getAttribute('data-a'), 'new:code');
-    if (!tel) {
-      assert.equal(await p.locator('nav.side img.logo').getAttribute('alt'), 'Working Bob');
-      await p.evaluate(() => document.activeElement?.blur()); await p.keyboard.press('Control+k');
-      assert.ok(['q', 'say'].includes(await p.evaluate(() => document.activeElement.id)), 'Ctrl K va à la saisie ou à la recherche');
-    }
+    if (!tel) assert.equal(await p.locator('nav.side img.logo').getAttribute('alt'), 'Working Bob');
     // La coloration peint le texte sans rien ajouter à la page : le code copié est celui de l'IA.
     const vu = await p.evaluate(async () => {
       const e = document.createElement('div'); e.className = 'ai'; e.innerHTML = '<pre><code>const a = "1"; // fin</code></pre>'; document.querySelector('#app main').append(e);
@@ -523,6 +537,39 @@ await etape('thème Working Bob : il s’applique, survit au rechargement, color
     assert.equal(await classe(), false); assert.equal(await p.title(), 'Thanks Bob'); assert.ok((await icones()).every(u => !u.includes('working'))); await pause(200); assert.equal(await p.evaluate(() => CSS.highlights.size), 0);
     assert.deepEqual(soucis, []); await ctx.close();
   }
+});
+
+await etape('Working Bob garde la police, les boutons et les formes de Thanks Bob', async () => {
+  for (const tel of [false, true]) {
+    const { p, ctx, soucis } = await ouvrir({ avant, tel });
+    const aller = async a => { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); }, a); await pause(250); };
+    const formes = () => p.evaluate(() => [...document.querySelectorAll('#app :is(button,input,textarea,h1,h2,p,.grp,.item)')].map(e => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return [e.tagName, e.dataset.a || '', c.fontFamily, c.fontSize, c.fontWeight, c.borderRadius, c.padding, Math.round(r.width), Math.round(r.height)].join(' '); }));
+    for (const ecran of [['go:home'], ['go:plus'], ['go:mod'], ['go:par'], ['go:par', 'rg:apparence'], ['go:par', 'rg:voix']]) {
+      const vus = [];
+      for (const t of ['dark', 'terminal']) { await aller('theme:' + t); for (const a of ecran) await aller(a); await p.mouse.move(0, 0); vus.push(await formes()); }
+      assert.ok(vus[0].length > 3); assert.deepEqual(vus[1].filter(x => !/ (theme|logo):/.test(x) && !x.includes('bascule')), vus[0].filter(x => !/ (theme|logo):/.test(x) && !x.includes('bascule')), ecran.join());
+    }
+    assert.deepEqual(soucis, []); await ctx.close();
+  }
+});
+
+await etape('logo de l’application : il suit le mode, se change à part, et tient après un rechargement', async () => {
+  const { p, ctx, soucis } = await ouvrir({ avant });
+  const aller = async a => { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); }, a); await pause(250); };
+  const etat = () => p.evaluate(() => [document.title, document.documentElement.classList.contains('terminal'), document.querySelector('.logos [aria-pressed=true]')?.dataset.a, document.querySelector('nav.side .logo').tagName, document.querySelector('link[rel=manifest]').getAttribute('href')]);
+  await aller('go:par'); await aller('rg:apparence'); await aller('theme:light');
+  assert.deepEqual(await etat(), ['Thanks Bob', false, 'logo:thanks', 'svg', 'manifest.webmanifest']);
+  await toucher(p, 'logo:working'); assert.deepEqual(await etat(), ['Working Bob', false, 'logo:working', 'IMG', 'working.webmanifest']);
+  await pause(500); await p.reload(); await p.waitForSelector('#app main'); await pause(300); await aller('go:par'); await aller('rg:apparence');
+  assert.deepEqual(await etat(), ['Working Bob', false, 'logo:working', 'IMG', 'working.webmanifest']);
+  // Les deux versions sont la même application pour le navigateur, et toutes leurs icônes existent.
+  const lire = async f => (await p.request.get(ICI + f)).json(), [a, b] = [await lire('manifest.webmanifest'), await lire('working.webmanifest')];
+  for (const k of ['id', 'start_url', 'scope', 'display']) assert.equal(a[k], b[k]);
+  for (const i of [...b.icons.map(i => i.src), await p.locator('link[rel=apple-touch-icon]').getAttribute('href')]) assert.equal((await p.request.get(ICI + i)).status(), 200, i);
+  await aller('theme:dark'); assert.equal((await etat())[0], 'Working Bob', 'clair et sombre gardent le logo choisi');
+  await aller('theme:terminal'); await toucher(p, 'logo:thanks'); assert.deepEqual((await etat()).slice(0, 4), ['Thanks Bob', true, 'logo:thanks', 'svg']);
+  await aller('go:par'); await p.locator('.bascule').click(); await pause(900); await aller('rg:apparence'); assert.deepEqual((await etat()).slice(0, 3), ['Thanks Bob', false, 'logo:thanks']);
+  assert.deepEqual(soucis, []); await ctx.close();
 });
 
 await etape('bascule en haut des paramètres : Thanks Bob, Working Bob, et retour au thème d’avant', async () => {

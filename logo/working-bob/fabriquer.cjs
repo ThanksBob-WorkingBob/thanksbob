@@ -22,6 +22,8 @@ const forme = (() => { let d = ''; for (let i = 0; i < 360; i++) { const a = i *
 const cernee = (dedans, trait) => svg(`<clipPath id="r"><path d="${forme}"/></clipPath><path fill="${NUIT}" d="${forme}"/><g clip-path="url(#r)">${dedans}<path fill="none" stroke="${BLEU}" stroke-width="${trait}" d="${forme}"/></g>`);
 // À 16 points, les trois points se brouillent : une barre pleine et un visage plus gros.
 const onglet = cernee(`<path fill="${BLEU}" d="M0 0H256V56H0Z"/><g transform="translate(-32 -21) scale(1.25)">${visage(BLEU)}</g>`, 28);
+// Les téléphones Android ne gardent que le centre de l'icône : tout le dessin tient dans ce cercle.
+const plein = svg(`<path fill="${NUIT}" d="M0 0H256V256H0Z"/><g transform="translate(47 44) scale(.633)">${fenetre({ contour: true })}</g>`);
 const F = {
   'icone-arrondie': cernee(barre(BLEU) + visage(BLEU), 14), onglet,
   symbole: svg(fenetre()), 'symbole-petit': svg(fenetre({ petit: true })), 'symbole-sur-fonce': svg(fenetre({ contour: true })), 'symbole-blanc': svg(decoupee('#fff')), 'symbole-nuit': svg(decoupee(NUIT)),
@@ -36,6 +38,8 @@ for (const [n, c] of Object.entries(F)) fs.writeFileSync(`${D}${n}.svg`, c);
   await png('nom-sur-clair.png', F['nom-sur-clair'], 2400, H); await png('nom-sur-fonce.png', F['nom-sur-fonce'], 2400, H);
   const I = D + '../../docs/img/';
   for (const t of [192, 512]) await png(`icone-arrondie-${t}.png`, F['icone-arrondie'], t);
+  await png('icone-180.png', F.icone, 180); await png('plein-512.png', plein, 512);
+  fs.copyFileSync(D + 'icone-180.png', I + 'working-bob-180.png'); fs.copyFileSync(D + 'plein-512.png', I + 'working-bob-plein-512.png');
   // Copies servies par l'application.
   fs.copyFileSync(D + 'onglet.svg', I + 'working-bob-onglet.svg'); fs.copyFileSync(D + 'icone-arrondie-192.png', I + 'working-bob-192.png'); fs.copyFileSync(D + 'icone-arrondie-512.png', I + 'working-bob-512.png');
   fs.copyFileSync(D + 'nom-sur-fonce.svg', I + 'working-bob.svg'); fs.copyFileSync(D + 'symbole-sur-fonce.svg', I + 'working-bob-tete.svg');

@@ -1,0 +1,47 @@
+// Un dossier de l'ordinateur, vu comme un projet : mêmes fonctions que github.js. L'application de bureau fait le travail (bureau/atelier.js).
+import { L } from './langue.js';
+import { classer, lisibles } from './depot.js';
+
+export const PONT = !!globalThis.thanksbobBureau?.atelier;
+const DIRE = () => ({
+  absent: L`Ce dossier n’est pas sur cet ordinateur, ou il a été déplacé.`, large: L`Choisissez un dossier de projet, pas tout le disque ni tout votre dossier personnel.`, chemin: L`Ce nom de fichier n’est pas possible.`,
+  existe: L`Un fichier porte déjà ce nom.`, git: L`Git n’a pas pu le faire.`, nom: L`Ce nom n’est pas possible.`, trop: L`Trop de commandes tournent déjà. Arrêtez-en une.`, ecriture: L`L’ordinateur refuse d’écrire dans ce dossier. Rien n’a changé.`,
+});
+/** Demande quelque chose à l'application. Une erreur porte `dit`, une phrase à montrer. */
+export async function pont(f, ...a) {
+  const r = PONT ? await thanksbobBureau.atelier(f, ...a) : { e: 'absent' };
+  if (r.e) throw Object.assign(new Error(r.e), { dit: (DIRE()[r.e] || L`L’ordinateur n’a pas pu le faire.`) + (r.dit ? '\n' + r.dit : '') });
+  return r.r;
+}
+// Clés et mots de passe : jamais montrés à une IA, même demandés.
+export const secret = p => /(^|\/)(\.env(\.(?!example|sample)[^/]*)?|[^/]*\.(pem|key|p12|pfx|keystore|jks)|id_(rsa|dsa|ecdsa|ed25519)[^/]*|\.(npmrc|netrc|pypirc|git-credentials)|credentials(\.json)?|secrets?\.(json|ya?ml|toml))$/i.test(p);
+
+export async function etat(gh) {
+  const { l } = await pont('liste', gh.local), f = l.map(x => ({ path: x.p, type: 'blob', size: x.t, sha: '' }));
+  return { tete: 'local', base: '', fichiers: lisibles(f).filter(x => !secret(x.p)), tous: new Map(f.map(x => [x.path, x])) };
+}
+export async function lire(gh, e, demande, deja) {
+  const ch = gh.ch || {}, l = [], textes = {}; let poids = 0;
+  for (const f of classer(e.fichiers, demande, deja)) { if (l.length >= 400 || (poids += f.t) > 4e6) break; l.push(f); }
+  for (const x of await pont('lire', gh.local, l.map(f => f.p))) if (x.h !== undefined) textes[x.p] = x.h;
+  for (const [p, x] of Object.entries(ch)) { textes[p] = x.h; if (!l.some(f => f.p === p)) l.push({ p, t: x.h.length }); }
+  return { l: classer(l, demande, deja, textes), textes };
+}
+/** Texte d'un fichier, ou undefined s'il n'existe pas. Son empreinte est notée pour ne rien écraser plus tard. */
+export async function contenu(gh, e, p) {
+  if (gh.ch?.[p]) return gh.ch[p].h;
+  const [x] = await pont('lire', gh.local, [p]);
+  if (x.e === 'absent') return undefined;
+  if (x.e) throw new Error(x.e);
+  e.tous.set(p, { ...e.tous.get(p), path: p, sha: x.s });
+  return x.h;
+}
+/** Écrit des modifications dans le dossier : { p: { h, s } }. `gh.av` garde de quoi revenir en arrière. */
+export async function ecrire(gh, ch, suite) {
+  const l = Object.entries(ch).map(([p, x]) => ({ p, h: x.h, s: x.s || '' })), r = await pont('ecrire', gh.local, l);
+  if (r.change) throw Object.assign(new Error('change'), { dit: L`${r.change.join(', ')} a changé entre-temps. Annulez, puis redemandez la modification.` });
+  const av = suite && gh.av || {};
+  for (const x of r.avant) av[x.p] = { h: x.p in av ? av[x.p].h : x.h, s: x.s };
+  gh.av = av;
+}
+export async function revenir(gh) { const av = gh.av; await ecrire(gh, av); gh.av = null; }

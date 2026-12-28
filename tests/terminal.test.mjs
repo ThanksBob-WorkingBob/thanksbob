@@ -31,3 +31,10 @@ test('thème : textes lisibles, au moins 4,5 pour 1', () => {
   const c = (a, b) => { const [x, y] = [lum(v[a]), lum(v[b])].sort((m, n) => n - m); return (x + .05) / (y + .05); };
   for (const [t, f] of [['ink', 'bg'], ['ink', 'doux'], ['soft', 'bg'], ['soft', 'card'], ['soft', 'plat'], ['soft', 'doux'], ['mot', 'doux'], ['bad', 'card'], ['on', 'main']]) assert.ok(c(t, f) >= 4.5, `${t} sur ${f} : ${c(t, f).toFixed(2)}`);
 });
+
+test('Working Bob ne change que des couleurs : ni police, ni taille, ni forme', () => {
+  const css = readFileSync(new URL('../docs/terminal.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const vus = [...css.matchAll(/(?<=[;{]\s*)([a-z-]+)\s*:(?=[^{}]*[;}])/g)].map(m => m[1]).filter(n => !n.startsWith('--'));
+  assert.ok(vus.length > 10);
+  assert.deepEqual([...new Set(vus)].filter(n => !['color', 'background', 'filter'].includes(n)), []);
+});
