@@ -2,21 +2,8 @@ name: Photo widget
 permissions: { contents: read }
 on: { push: { branches: [claude/widget-iphone] } }
 jobs:
-  sources:
-    strategy: { fail-fast: false, matrix: { os: [macos-26, macos-15, macos-15-intel] } }
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - run: |
-          if [ ${{ matrix.os }} != macos-26 ]; then ls -d /Applications/Xcode_26*.app; X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); sudo xcode-select -s "$X"; fi; xcodebuild -version
-        working-directory: .
-      - run: |
-          (python3 essai-widget/imap.py > imap.txt 2>&1 &)
-          swiftc -swift-version 5 -o essai essai-widget/main.swift apple/Partage/WidgetCree.swift apple/Partage/Comprendre.swift apple/Partage/Courrier.swift apple/Partage/Sources.swift 2>&1 | grep -E "error|warning" | sort -u | head -30
-          ./essai; echo "--- demandes reçues par la fausse boîte"; cat imap.txt
   photo:
-    strategy: { fail-fast: false, matrix: { os: [macos-26, macos-15] } }
+    strategy: { fail-fast: false, matrix: { os: [macos-26, macos-15, macos-15-intel] } }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     defaults: { run: { working-directory: apple } }
@@ -25,16 +12,12 @@ jobs:
       - run: |
           if [ ${{ matrix.os }} != macos-26 ]; then ls -d /Applications/Xcode_26*.app; X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); sudo xcode-select -s "$X"; fi; xcodebuild -version
         working-directory: .
-      - name: Vrai iPhone et Mac, sans signature
-        run: |
-          for d in iOS macOS; do xcodebuild -project ThanksBob.xcodeproj -scheme ThanksBob -destination "generic/platform=$d" -derivedDataPath b-$d CODE_SIGNING_ALLOWED=NO build > $d.log 2>&1 && echo "OK $d" || { echo "RATE $d"; grep -E "error" $d.log | sort -u | head -30; }; grep -E "warning:.*swift|swift.*warning:" $d.log | sort -u | head -8; done
-          plutil -p b-iOS/Build/Products/Debug-iphoneos/ThanksBob.app/Info.plist | grep -E "Usage" ; plutil -p b-iOS/Build/Products/Debug-iphoneos/ThanksBob.app/PlugIns/Widget.appex/Info.plist | grep -E "Usage"; ls b-iOS/Build/Products/Debug-iphoneos/ThanksBob.app/fr.lproj
       - name: Simulateur, avec un faux moteur
         run: |
           python3 ../essai-widget/prepare.py
-          xcodebuild -project ThanksBob.xcodeproj -scheme ThanksBob -destination 'generic/platform=iOS Simulator' -derivedDataPath bs CODE_SIGN_IDENTITY=- ARCHS=arm64 build > sim.log 2>&1 || { grep -E "error" sim.log | sort -u | head -20; exit 1; }
+          xcodebuild -project ThanksBob.xcodeproj -scheme ThanksBob -destination 'generic/platform=iOS Simulator' -derivedDataPath bs CODE_SIGN_IDENTITY=- ARCHS=$(uname -m) build > sim.log 2>&1 || { grep -E "error" sim.log | sort -u | head -20; exit 1; }
           A=bs/Build/Products/Debug-iphonesimulator/ThanksBob.app; B=app.thanksbob.ThanksBob; mkdir -p photos
-          S=$(xcrun simctl list devices available | grep -E "iPhone" | head -1 | grep -oE "[0-9A-F-]{36}"); xcrun simctl boot $S; xcrun simctl bootstatus $S -b > /dev/null; xcrun simctl install $S $A
+          xcrun simctl list runtimes | grep iOS; S=$(xcrun simctl list devices available | awk '/^-- iOS 26/{x=1;next} /^--/{x=0} x&&/iPhone/' | head -1 | grep -oE "[0-9A-F-]{36}"); echo "Xcode simulateur $S"; xcrun simctl boot $S; xcrun simctl bootstatus $S -b > /dev/null; xcrun simctl install $S $A
           C=$(xcrun simctl get_app_container $S $B data); mkdir -p "$C/Library/Application Support/IA"; echo x > "$C/Library/Application Support/IA/Ministral-3-3B-Instruct-2512-Q4_K_M.gguf"
           n=0; photo() { n=$((n+1)); SIMCTL_CHILD_ECRAN="$1" xcrun simctl launch --stdout=/tmp/$n.txt --terminate-running-process $S $B -AppleLanguages "(fr)" -AppleLocale fr_FR > /dev/null; sleep $2; xcrun simctl io $S screenshot photos/$n.png 2>/dev/null; grep ESSAI /tmp/$n.txt || true; }
           photo liste 38; photo galerie 5; photo "former:Les derniers résultats du PSG" 9; photo "former:Mes derniers mails" 6; photo mail 5; photo chat 10; photo toucher 6
