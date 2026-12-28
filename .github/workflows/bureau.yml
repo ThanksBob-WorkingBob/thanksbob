@@ -49,6 +49,7 @@ jobs:
             echo "SIGNE=1" >> "$GITHUB_ENV"
           fi
           npm run paquet -- "${OPTIONS[@]}"
+          ./workingbob.sh
       - name: Vérifier la signature Windows
         if: matrix.nom == 'Windows' && env.SIGNE == '1'
         shell: pwsh
@@ -67,19 +68,29 @@ jobs:
           echo "::notice::${{ matrix.nom }} : $(du -m sortie/ThanksBob-* | awk '{print $1" Mo"}' | head -1)"
       - name: Essayer le dossier
         env: { THANKSBOB_APP: '' }
-        run: ${{ matrix.nom == 'Linux' && 'xvfb-run -a' || '' }} node essai.js
+        run: |
+          ${{ matrix.nom == 'Linux' && 'xvfb-run -a' || '' }} node essai.js
+          ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-code.js
       - name: Essayer l'application installée, avec une vraie IA
         env: { IA: 1 }
         run: ${{ matrix.nom == 'Linux' && 'xvfb-run -a' || '' }} node essai.js
       - name: Essayer la mise à jour
         # En administrateur sur Linux : personne n'est là pour taper le mot de passe.
         run: ${{ matrix.nom == 'Linux' && 'sudo env "PATH=$PATH" "THANKSBOB_APP=$THANKSBOB_APP" xvfb-run -a' || '' }} node essai-maj.js
+      - name: Essayer le téléchargement WorkingBob
+        run: |
+          case "${{ matrix.nom }}" in
+            Windows) powershell -Command "Start-Process -Wait sortie/WorkingBob-Windows.exe -ArgumentList '/S'" ;;
+            Linux) sudo apt-get install -y -qq --reinstall --allow-downgrades ./sortie/WorkingBob-Linux.deb > /dev/null ;;
+          esac
+          ${{ matrix.nom == 'Linux' && 'xvfb-run -a' || '' }} node essai-wb.js
       - uses: actions/upload-artifact@v4
         with:
           name: ThanksBob-${{ matrix.nom }}
           if-no-files-found: error
           path: |
             bureau/sortie/ThanksBob-${{ matrix.nom }}.${{ matrix.ext }}
+            bureau/sortie/WorkingBob-${{ matrix.nom }}.${{ matrix.ext }}
             bureau/sortie/latest*.yml
       - uses: actions/upload-artifact@v4
         if: always()
@@ -175,7 +186,7 @@ jobs:
       - run: |
           V=v$(node bureau/version.js)
           if gh release view "$V" > /dev/null 2>&1; then echo "$V est déjà publiée."; exit 0; fi
-          cd paquets && sha256sum ThanksBob-* > SHA256.txt
+          cd paquets && sha256sum ThanksBob-* WorkingBob-* > SHA256.txt
           # Une fabrication relancée en retard ne doit pas passer devant une version plus récente.
           D=$(gh release view --json tagName --jq .tagName 2>/dev/null || true); [ "$(printf '%s\n' "$D" "$V" | sort -V | tail -1)" = "$V" ] && TETE=true || TETE=false
-          gh release create "$V" --latest=$TETE ThanksBob-* *.yml $(ls appcast.xml 2>/dev/null) SHA256.txt --target "$GITHUB_SHA" --title "Thanks Bob ${V#v}" --notes "Application pour Windows, Mac et Linux (Debian, Ubuntu). Comment l’ouvrir la première fois : https://mcofirty.github.io/thanksbob/site/#bureau"
+          gh release create "$V" --latest=$TETE ThanksBob-* WorkingBob-* *.yml $(ls appcast.xml 2>/dev/null) SHA256.txt --target "$GITHUB_SHA" --title "Thanks Bob ${V#v}" --notes "Application pour Windows, Mac et Linux (Debian, Ubuntu). Comment l’ouvrir la première fois : https://mcofirty.github.io/thanksbob/site/#bureau"

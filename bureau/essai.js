@@ -37,7 +37,7 @@ const e = await p.evaluate(async () => {
   return { url: location.href, sur: isSecureContext, isole: crossOriginIsolated, caches: c, disque: d, node: typeof require, pont: Object.keys(window.thanksbobBureau || {}).join(), gpu: g ? g.info.vendor + ' ' + g.info.architecture + (g.info.isFallbackAdapter ? ' (secours)' : '') : 'aucune', place: Math.round((await navigator.storage.estimate()).quota / 1e9) };
 });
 note('page sûre, plusieurs cœurs, disque', e.sur && e.isole && e.caches === 1 && e.disque === 1);
-note('page sans accès à la machine', e.node === 'undefined' && e.pont === 'maj,langue');
+note('page sans accès à la machine', e.node === 'undefined' && e.pont === 'maj,langue,atelier,suivre');
 note(`carte graphique : ${e.gpu} ; place : ${e.place} Go`);
 note('fichiers hors du dossier refusés', await p.evaluate(async l => (await Promise.all(l.map(u => fetch(u).then(r => r.status)))).every(s => s >= 400), ['/..%2f..%2fpackage.json', '/..%5c..%5cpackage.json', '/%2e%2e/%2e%2e/etc/passwd', '/nexiste.pas', ...APP ? ['/site/index.html'] : []]));
 

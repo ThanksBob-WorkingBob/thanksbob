@@ -77,6 +77,7 @@ const PIECE = /<{5,}[^\n]*\n([\s\S]*?)\n?={5,}[^\n]*\n([\s\S]*?)\n?>{5,}[^\n]*/g
 const PARESSE = /^\s*(\/\/|#|\/\*|<!--|\*)?\s*(\.{3}|…)\s*(le |the |el |der )?(rest|reste|existing|existant|inchang|unchanged|same|resto|unver)/im;
 /** Nouveau texte d'un fichier. Lève 'piece' si un passage à remplacer est introuvable, 'incomplet' si l'IA a sauté du contenu. */
 export function appliquer(avant, ecrit) {
+  if (avant?.includes('\r\n') && /^<{5,}/m.test(ecrit)) return appliquer(avant.replace(/\r\n/g, '\n'), ecrit.replace(/\r\n/g, '\n')).replace(/\n/g, '\r\n');
   if (/^<{5,}/m.test(ecrit)) {
     let h = avant ?? '', n = 0;
     for (const [, a, b] of ecrit.matchAll(PIECE)) {

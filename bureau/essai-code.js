@@ -1,0 +1,169 @@
+// WorkingBob dans la vraie application, avec un vrai dossier, un vrai terminal et de fausses IA (aucune clé, aucun envoi).
+import { _electron } from 'playwright-core';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const ICI = import.meta.dirname, PHOTOS = join(ICI, 'sortie', 'photos'), ci = !!process.env.GITHUB_ACTIONS, win = process.platform === 'win32';
+mkdirSync(PHOTOS, { recursive: true });
+let rates = 0;
+const note = (t, c = true) => { if (!c) rates++; const m = `${process.platform} : ${c ? 'ok' : 'RATÉ'} ${t}`; console.log(ci ? `::${c ? 'notice' : 'error'}::${m}` : m); };
+const attends = ms => new Promise(r => setTimeout(r, ms));
+process.on('unhandledRejection', e => { note(String(e?.message || e).slice(0, 700), false); process.exit(1); });
+
+// Un petit projet, avec Git.
+const D = mkdtempSync(join(tmpdir(), 'projet-')), lit = p => readFileSync(join(D, p), 'utf8');
+mkdirSync(join(D, 'src'));
+writeFileSync(join(D, 'README.md'), '# Boutique\n\nUn petit site.\n'); writeFileSync(join(D, 'index.html'), '<!doctype html>\n<title>Boutique</title>\n<h1>Boutique</h1>\n<script src="src/prix.js"></script>\n');
+writeFileSync(join(D, 'src', 'prix.js'), '// Prix avec la TVA\r\nexport function prix(ht) {\r\n  return ht * 1.2;\r\n}\r\n'); writeFileSync(join(D, '.env'), 'CLE=tres-secret\n');
+writeFileSync(join(D, 'package.json'), JSON.stringify({ name: 'boutique', scripts: { essai: 'node -e "console.log(6*7)"' } }, null, 2) + '\n');
+const git = (...a) => execFileSync('git', ['-C', D, '-c', 'user.name=Essai', '-c', 'user.email=essai@exemple.fr', ...a], { encoding: 'utf8' });
+git('init', '-q', '-b', 'main'); git('config', 'user.name', 'Essai'); git('config', 'user.email', 'essai@exemple.fr'); git('config', 'core.autocrlf', 'false'); git('add', '-A'); git('commit', '-qm', 'Début');
+if (!win) symlinkSync('/etc', join(D, 'dehors'));
+
+const a = await _electron.launch({ args: [ICI, ...process.platform === 'linux' ? ['--no-sandbox'] : [], 'thanksbob://workingbob'], env: { ...process.env, THANKSBOB_DONNEES: mkdtempSync(join(tmpdir(), 'bob-')) }, timeout: 60000 });
+const p = await a.firstWindow(); p.on('pageerror', e => note('page : ' + e.message, false)); p.on('console', m => m.type() === 'error' && console.log('   ', m.text().slice(0, 300)));
+await a.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1600, 940));
+await a.evaluate(({ dialog, shell }, D) => {
+  globalThis.demandes = []; globalThis.accord = 0; globalThis.dehors = [];
+  dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [D] });
+  dialog.showMessageBox = async (...x) => { const o = x.at(-1); globalThis.demandes.push(o.message + ' ' + (o.detail || '')); return { response: globalThis.accord, checkboxChecked: false }; };
+  shell.openExternal = async u => { globalThis.dehors.push(u); }; shell.openPath = async () => ''; shell.trashItem = async f => { (await import('node:fs')).rmSync(f); };
+}, D);
+
+await p.waitForSelector('.wbd', { timeout: 30000 }); note('ouvert en WorkingBob par le lien du site');
+await attends(800); await p.evaluate(() => { localStorage['thanksbob-langue'] = 'fr'; location.reload(); }); await attends(1500); await p.waitForSelector('.wbd', { timeout: 15000 }); note('mode gardé après un rechargement, en français', /Projets/.test(await p.innerText('main')));
+await attends(500); await p.screenshot({ path: join(PHOTOS, 'workingbob-accueil.png') });
+await p.click('.wbh [data-a="atd"]'); await attends(300); note('menu de droite sans projet', (await p.$$('#atmenu > button:not(:disabled)')).length >= 2 && await p.isDisabled('#atmenu [data-a="atvue:git"]')); await p.screenshot({ path: join(PHOTOS, 'workingbob-sans-projet.png') }); await p.click('.wbh [data-a="atd"]');
+await p.click('.wbd [data-a="atdossier"]'); await p.waitForSelector('#ated .cm-content', { timeout: 20000 }); await attends(600);
+note('dossier ouvert, README affiché', /Boutique/.test(await p.innerText('#ated')) && /prix|src/.test(await p.innerText('#atarbre')));
+
+// Le pont refuse tout ce qui sort du dossier.
+const id = await p.evaluate(async () => (await thanksbobBureau.atelier('recents')).r[0].id), pont = (...x) => p.evaluate(x => thanksbobBureau.atelier(...x), x);
+for (const c of ['../x', '/etc/passwd', '.git/config', 'src/../../x', 'a//b', 'C:\\x', ...win ? [] : ['dehors/passwd']]) { const l = await pont('lire', id, [c]), e = await pont('ecrire', id, [{ p: c, h: 'x', s: '' }]); if (l.r?.[0].h !== undefined || !e.e) note('sortie du dossier : ' + c, false); }
+note('fichiers hors du dossier refusés'); note('dossier inconnu et action inconnue refusés', (await pont('liste', 'constructor')).e === 'absent' && (await pont('toString')).e === 'inconnu');
+
+// Éditeur : enregistre seul, garde les fins de ligne, voit un changement fait ailleurs.
+await p.click('#atarbre [data-a="atdos:src"]'); await p.click('#atarbre [data-a^="atouvre:src"]'); await attends(500);
+await p.click('#ated .cm-line >> nth=0'); await p.keyboard.press('End'); await p.keyboard.type(' en France'); await attends(1700);
+note('éditeur : enregistré seul, fins de ligne gardées', lit('src/prix.js') === '// Prix avec la TVA en France\r\nexport function prix(ht) {\r\n  return ht * 1.2;\r\n}\r\n');
+writeFileSync(join(D, 'src', 'prix.js'), lit('src/prix.js').replace('1.2', '1.25')); await p.evaluate(() => dispatchEvent(new Event('focus'))); await attends(1200);
+note('changement fait ailleurs repris', /1\.25/.test(await p.innerText('#ated')));
+
+// Terminal.
+const CJ = process.platform === 'darwin' ? 'Meta+j' : 'Control+j', ecran = () => p.$eval('.attty.on .xterm-rows', z => z.innerText.replace(/\u00a0/g, ' ')), lit1 = async (r, ms = 15000) => { for (let t = 0; t < ms; t += 200) { if (r.test(await ecran().catch(() => ''))) return true; await attends(200); } return false; };
+await a.evaluate(() => { globalThis.accord = 1; }); await p.keyboard.press(CJ); await attends(1200); note('vrai terminal : l’ordinateur demande d’abord', (await a.evaluate(() => globalThis.demandes)).some(x => /Ouvrir le terminal/.test(x)) && !await p.$('.attty'));
+await a.evaluate(() => { globalThis.accord = 0; }); await p.keyboard.press(CJ); await p.waitForSelector('.attty.on .xterm-rows', { timeout: 20000 }); await attends(win ? 4000 : 1000);
+await p.keyboard.type('echo $((40+2))vrai'.replace('$((40+2))', win ? '$(40+2)' : '$((40+2))')); await p.keyboard.press('Enter'); note('vrai terminal : une commande tapée répond', await lit1(/42vrai/));
+await p.keyboard.type(win ? 'Get-Location | Select -Expand Path' : 'pwd'); await p.keyboard.press('Enter'); note('vrai terminal : ouvert dans le projet', await lit1(new RegExp(D.split(/[\\/]/).at(-1))));
+await p.keyboard.type(win ? '1..20000; "fin"+"i"' : 'seq 1 60000; echo fin""i'); await p.keyboard.press('Enter'); note('vrai terminal : beaucoup de texte d’un coup', await lit1(/fini\s/, 30000));
+await p.screenshot({ path: join(PHOTOS, 'workingbob-terminal.png') });
+await p.click('[data-a="atneufterm"]'); await attends(1500); await p.click('[data-a="atcote"]'); await attends(400); note('deux terminaux côte à côte', (await p.$$('.attty:visible')).length === 2);
+await p.click('#atout [data-a="atvideterm"]'); await attends(500); note('terminal arrêté', (await p.$$('.attty')).length === 1);
+await p.click('[data-a="atmontre"]'); note('terminal montré à Bob', /fini/.test(await p.inputValue('#say'))); await p.fill('#say', '');
+await p.keyboard.press(CJ); await attends(200); note('terminal masqué', !await p.isVisible('#atb')); await p.keyboard.press(CJ); await attends(200); note('terminal retrouvé', await lit1(/fini/, 2000));
+await p.click('[data-a="attty:cmd"]'); await p.waitForSelector('#atcmd:visible');
+const taper = async t => { await p.fill('#atcmd', t); await p.press('#atcmd', 'Enter'); await attends(1800); };
+await a.evaluate(() => { globalThis.accord = 1; }); await taper('echo refuse'); note('commande refusée : rien ne part', !/refuse\n/.test(await p.innerText('#atsor')));
+await a.evaluate(() => { globalThis.accord = 0; }); await taper('node -e "console.log(6*7)"'); note('commande lancée', /42/.test(await p.innerText('#atsor')));
+await p.click('#atscr [data-a^="atlance"]'); await attends(3000); note('script du projet', /npm run essai[\s\S]*42/.test(await p.innerText('#atsor')));
+await taper('node -e "process.exit(3)"'); note('échec signalé, Bob peut corriger', /\(3\)/.test(await p.innerText('#atsor')) && !!await p.$('[data-a^="atrepare"]'));
+
+// Menu de droite et navigateur.
+const site = createServer((q, r) => { r.setHeader('Content-Type', 'text/html'); r.end('<title>Local</title><h1>Mon site local</h1><script>document.title = typeof thanksbobBureau + typeof require</script>'); }); await new Promise(r => site.listen(0, '127.0.0.1', r));
+await p.click('[data-a="atvue:menu"]'); note('menu de droite', (await p.$$('#atmenu > button:not(:disabled)')).length === 4); await p.screenshot({ path: join(PHOTOS, 'workingbob-menu.png') });
+await p.click('#atmenu h2'); await p.keyboard.press('n'); await p.waitForSelector('#atadr:visible'); await p.fill('#atadr', '127.0.0.1:' + site.address().port); await p.press('#atadr', 'Enter'); await attends(2500);
+const guest = (f = '') => a.evaluate(async ({ webContents }, f) => { const w = webContents.getAllWebContents().find(x => x.getType() === 'webview'); return w ? { t: await w.executeJavaScript('document.body.innerText'), titre: w.getTitle(), prefs: w.getLastWebPreferences().nodeIntegration } : null; }, f);
+{ const g = await guest(); note('navigateur : le site local s’affiche, sans accès à l’application', !!g && /Mon site local/.test(g.t) && g.titre === 'undefinedundefined' && !g.prefs); }
+await p.screenshot({ path: join(PHOTOS, 'workingbob-navigateur.png') });
+await p.fill('#atadr', 'file:///etc/passwd'); await p.press('#atadr', 'Enter'); await attends(300); note('navigateur : fichiers de l’ordinateur refusés', /pas possible/.test(await p.innerText('#toast')));
+note('navigateur : un cadre sans protection est refusé', await p.evaluate(() => new Promise(ok => { const w = document.createElement('webview'); w.src = location.href; w.setAttribute('preload', 'file:///x.js'); w.addEventListener('dom-ready', () => ok(false)); document.body.append(w); setTimeout(() => { w.remove(); ok(true); }, 1500); })));
+await p.click('[data-a="atvue:fichiers"]');
+
+// Fausses IA.
+const vus = [], sse = l => l.map(e => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join(''), tetes = { 'access-control-allow-origin': '*', 'cross-origin-resource-policy': 'cross-origin' };
+let tour = 0; const REPONSES = { claude: [], gpt: [] };
+const FAUX = async r => {
+  const q = r.request(), u = q.url(); if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { ...tetes, 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
+  if (u.includes('/models')) return r.fulfill({ headers: tetes, json: u.includes('anthropic') ? { data: [{ type: 'model', id: 'claude-opus-5-6', display_name: 'Claude Opus 5.6', max_input_tokens: 1000000 }, { type: 'model', id: 'claude-haiku-5-5', display_name: 'Claude Haiku 5.5', max_input_tokens: 1000000 }], has_more: false } : { data: [{ id: 'gpt-6.2-sol' }, { id: 'gpt-6-luna' }, { id: 'tts-1' }] } });
+  const b = q.postDataJSON(); vus.push({ u, b, h: q.headers() });
+  const s = (u.includes('anthropic') ? REPONSES.claude : REPONSES.gpt).shift(); await attends(150);
+  return r.fulfill({ headers: { ...tetes, 'content-type': 'text/event-stream' }, body: sse(s) });
+}; await a.context().route(/api\.(anthropic|openai)\.com/, FAUX);
+const cl = (blocs, stop, i = 1200) => [{ type: 'message_start', message: { id: 'm' + ++tour, type: 'message', role: 'assistant', model: 'claude-opus-5-6', content: [], stop_reason: null, usage: { input_tokens: i, cache_read_input_tokens: 3000, cache_creation_input_tokens: 500, output_tokens: 1 } } },
+  ...blocs.flatMap((x, n) => x.type === 'text' ? [{ type: 'content_block_start', index: n, content_block: { type: 'text', text: '' } }, { type: 'content_block_delta', index: n, delta: { type: 'text_delta', text: x.text } }, { type: 'content_block_stop', index: n }]
+    : x.type === 'thinking' ? [{ type: 'content_block_start', index: n, content_block: { type: 'thinking', thinking: '', signature: '' } }, { type: 'content_block_delta', index: n, delta: { type: 'thinking_delta', thinking: x.thinking } }, { type: 'content_block_delta', index: n, delta: { type: 'signature_delta', signature: 'sig' } }, { type: 'content_block_stop', index: n }]
+    : [{ type: 'content_block_start', index: n, content_block: { type: 'tool_use', id: x.id, name: x.name, input: {} } }, { type: 'content_block_delta', index: n, delta: { type: 'input_json_delta', partial_json: JSON.stringify(x.input) } }, { type: 'content_block_stop', index: n }]),
+  { type: 'message_delta', delta: { stop_reason: stop, stop_sequence: null }, usage: { output_tokens: 200 } }, { type: 'message_stop' }];
+const outil = (id, name, input) => ({ type: 'tool_use', id, name, input });
+const CLE = 'sk-ant-essai-' + 'a'.repeat(30);
+await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'pro:anthropic'; document.body.append(b); b.click(); b.remove(); });
+await p.fill('#pk', CLE); await p.click('[data-a="prook:anthropic"]'); await p.waitForSelector('#dlg', { state: 'hidden', timeout: 15000 });
+note('Claude relié', /Claude Opus 5\.6/.test(await p.innerText('.say')));
+
+const dire = async t => { const n = (await p.$$('.tools')).length; await p.fill('#say', t); await p.click('[data-a="send"]'); await p.waitForFunction(n => document.querySelectorAll('.tools').length > n && !document.querySelector('#vif'), n, { timeout: 30000 }); await attends(500); };
+const dernier = async () => (await p.$$eval('.ai', l => l.at(-1).innerText));
+REPONSES.claude = [
+  cl([{ type: 'thinking', thinking: 'Je regarde où le prix est calculé' }, outil('a', 'chercher', { texte: 'prix' }), outil('b', 'lire', { chemin: 'src/prix.js' }), outil('s', 'lire', { chemin: '.env' })], 'tool_use'),
+  cl([outil('c', 'modifier', { chemin: 'src/prix.js', avant: 'function prix(ht) {\n  return ht * 1.25;', apres: 'function prix(ht, taux = 0.2) {\n  return ht * (1 + taux);' }), outil('d', 'lancer', { commande: 'node -e "console.log(1)"' })], 'tool_use'),
+  cl([{ type: 'text', text: 'Le taux de TVA peut maintenant être choisi.' }], 'end_turn')];
+await dire('Rends le taux de TVA réglable dans @src/prix.js');
+note('Claude : réponse', /taux de TVA/.test(await dernier())); note('la modification attend l’accord', /1\.25/.test(lit('src/prix.js')) && !!await p.$('[data-a="atecrit"]'));
+note('réflexion moyenne par défaut', vus.at(-1).b.output_config?.effort === 'medium');
+const m = vus.filter(v => v.u.includes('anthropic')), res = JSON.stringify(m.at(-1)?.b.messages || '');
+note('fichier de mots de passe jamais envoyé', m.length === 3 && !JSON.stringify(vus).includes('tres-secret')); note('fil gardé tel quel entre les étapes', res.includes('"signature":"sig"') && m[1].b.messages.length === 3 && m[2].b.messages.length === 5);
+note('commande de Bob montrée avant', (await a.evaluate(() => globalThis.demandes)).some(x => /Bob veut lancer.*console\.log\(1\)/.test(x)));
+note('étapes et tokens visibles', /étapes/.test(await p.innerText('#log')) && /↑.*↓.*\$/.test(await p.innerText('.conso')));
+await p.click('.say [data-a="ia"]'); await attends(300); note('choix : IA, logo et réflexion', /Claude Opus 5\.6/.test(await p.innerText('.cim')) && await p.$eval('.cim img', i => i.naturalWidth > 0) && /Moyenne/.test(await p.innerText('.cid')));
+await p.click('[data-a="cinv:high"]'); await p.screenshot({ path: join(PHOTOS, 'workingbob-ia.png') }); await p.click('[data-a="cigr:openai"]'); note('IA à relier proposée', !!await p.$('.cim [data-a="pro:openai"]')); await p.click('[data-a="cigr:"]'); await p.keyboard.press('Escape'); await attends(200);
+await p.click('.etps summary'); await attends(300); await p.screenshot({ path: join(PHOTOS, 'workingbob.png') });
+{ const [e, z] = await Promise.all(['.enreg', '.say'].map(async q => (await p.$(q)).boundingBox())); note('l’accord ne recouvre pas la zone d’écriture', e.y + e.height <= z.y + 1); }
+await p.click('[data-a="atecrit"]'); await attends(1200); note('écrit après accord, fins de ligne gardées', lit('src/prix.js').includes('prix(ht, taux = 0.2) {\r\n  return ht * (1 + taux);\r\n'));
+await p.click('[data-a="atretour"]'); await attends(1200); note('retour en arrière', /1\.25/.test(lit('src/prix.js')));
+
+// GPT, et l'écriture directe.
+await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'pro:openai'; document.body.append(b); b.click(); b.remove(); });
+await p.fill('#pk', 'sk-proj-' + 'b'.repeat(30)); await p.click('[data-a="prook:openai"]'); await p.waitForSelector('#dlg', { state: 'hidden', timeout: 15000 });
+note('GPT relié', /GPT-6\.2 Sol/.test(await p.innerText('.say')));
+await p.click('[data-a="atacces"]'); await p.click('[data-a="ataccesok:direct"]');
+const gp = (sortie, u) => [{ type: 'response.created', response: {} }, ...sortie.flatMap(o => o.type === 'message' ? [{ type: 'response.output_text.delta', delta: o.content[0].text }] : []), { type: 'response.completed', response: { status: 'completed', model: 'gpt-6.2-sol', output: sortie, usage: { input_tokens: u, output_tokens: 50, input_tokens_details: { cached_tokens: 100 } } } }];
+REPONSES.gpt = [gp([{ type: 'reasoning', id: 'r1', summary: [], encrypted_content: 'xx' }, { type: 'function_call', call_id: 'c1', name: 'ecrire', arguments: JSON.stringify({ chemin: 'src/remise.js', contenu: 'export const remise = 0.1;\n' }) }], 900), gp([{ type: 'message', role: 'assistant', content: [{ type: 'output_text', text: 'La remise est ajoutée.' }] }], 1000)];
+await dire('Ajoute une remise de 10 %'); const o = vus.at(-1).b;
+note('GPT écrit directement', existsSync(join(D, 'src', 'remise.js')) && /remise est ajoutée/.test(await dernier())); note('GPT : fil complet, rien gardé chez OpenAI', o.store === false && o.input.some(x => x.type === 'function_call_output' && x.call_id === 'c1') && o.input.some(x => x.encrypted_content));
+await a.context().unroute(/api\.(anthropic|openai)\.com/); await a.context().route(/api\.openai\.com/, r => r.fulfill({ status: 401, headers: tetes, json: { error: { message: 'bad key' } } }));
+await dire('Encore'); { const t = await dernier(); note('clé refusée dite simplement : ' + t, /a refusé votre clé/.test(t)); }
+
+// Contexte, consommation, limite.
+await p.click('.say [data-a="ia"]'); await attends(200); await p.fill('#ciq', 'opus'); await p.keyboard.press('Enter'); await attends(300); note('IA trouvée par la recherche', /Claude Opus 5\.6/.test(await p.innerText('.say')));
+await p.click('.say [data-a="ia"]'); await attends(200); note('réflexion gardée pour chaque IA', await p.$eval('[data-a="cinv:high"]', b => b.getAttribute('aria-pressed') === 'true')); await p.keyboard.press('Control+2'); await attends(300); note('raccourci Ctrl 2', /GPT/.test(await p.innerText('.say')));
+await p.click('.sousay [data-a="contexte"]'); await attends(300); note('contexte', /Consignes de Bob[\s\S]*Libre/.test(await p.innerText('#dlg'))); await p.screenshot({ path: join(PHOTOS, 'workingbob-contexte.png') }); await p.click('#dlg [data-a="shut"]');
+await p.click('nav [data-a="rg:usage"]'); await attends(400); const us = await p.innerText('main'); note('consommation par IA', /Claude Opus 5\.6/.test(us) && /GPT-6\.2 Sol/.test(us) && /\$/.test(us)); await p.screenshot({ path: join(PHOTOS, 'workingbob-conso.png') });
+await p.click('[data-a="budget"]'); await p.fill('#bu', '0,01'); await p.click('[data-a="budok"]'); await attends(300); note('limite atteinte affichée', /Limite atteinte/.test(await p.innerText('main')));
+await p.click('.thr [data-a^="open"]'); await attends(600); const av = vus.length; await dire('Encore une fois'); { const t = await dernier(); note('limite atteinte, rien ne part : ' + t, vus.length === av && /limite de dépense/.test(t)); }
+
+// Mode Auto : la limite retirée, chaque demande prend l'IA la moins chère qui suffit.
+await p.click('nav [data-a="rg:usage"]'); await p.click('[data-a="budget"]'); await p.click('[data-a="budok:0"]'); await attends(200);
+await a.context().unrouteAll(); await a.context().route(/api\.(anthropic|openai)\.com/, FAUX);
+await p.click('.thr [data-a^="open"]'); await p.click('.say [data-a="ia"]'); await attends(200); await p.click('[data-a="ciok:auto"]'); await attends(200); note('Auto choisi', /Auto/.test(await p.innerText('.say'))); await p.click('.say [data-a="ia"]'); await attends(300); await p.screenshot({ path: join(PHOTOS, 'workingbob-auto.png') }); await p.click('[data-a="ciok:auto"]'); await attends(200);
+REPONSES.claude = [cl([{ type: 'text', text: 'Fait.' }], 'end_turn')]; REPONSES.gpt = []; const avA = vus.length;
+await dire('Refais toute l’architecture du projet, crée les fichiers et optimise la sécurisation'); { const c = vus.at(-1).b; note('Auto : demande complexe, IA forte : ' + c.model + ' ' + c.output_config?.effort, vus.length === avA + 1 && /opus/.test(c.model) && c.output_config.effort === 'high'); }
+await p.click('.tools [data-a^="autodit"] >> nth=-1'); note('Auto : le choix est expliqué', /Complexe[\s\S]*Claude Opus/.test(await p.innerText('#dlg'))); await p.screenshot({ path: join(PHOTOS, 'workingbob-pourquoi.png') }); await p.click('#dlg [data-a="shut"]');
+await p.click('nav [data-a^="neuf"], nav [data-a^="atneuf"]').catch(() => {}); REPONSES.claude = [cl([{ type: 'text', text: 'Lima.' }], 'end_turn')];
+await dire('Quelle est la capitale du Pérou ?'); { const c = vus.at(-1).b; note('Auto : demande simple, petite IA : ' + c.model + ' ' + c.output_config?.effort, /haiku/.test(c.model) && c.output_config.effort === 'low'); }
+
+// Git.
+await p.click('[data-a="atvue:git"]'); await attends(800); note('modifications Git', /remise\.js/.test(await p.innerText('#atarbre')));
+await p.click('[data-a="atdif:src%2Fprix.js"]'); await attends(500); note('différences', /1\.25/.test(await p.innerText('#dlg'))); await p.click('#dlg [data-a="shut"]');
+await p.click('[data-a="atversion"]'); await p.fill('#atn', 'Ajoute la remise'); await p.click('[data-a="atversok"]'); await attends(1500); note('version enregistrée', /Ajoute la remise/.test(git('log', '--oneline')) && git('status', '--porcelain').trim() === '');
+await p.click('.sousay [data-a="atbranches"]'); await p.fill('#atn', 'essai/remise'); await p.click('[data-a="atbranche::1"]'); await attends(1200); note('nouvelle branche', git('branch', '--show-current').trim() === 'essai/remise');
+
+// Le site du projet, sans ses fichiers cachés.
+await pont('voir', id, 'index.html'); const url = (await pont('voir', id, 'index.html')).r, port = new URL(url).port;
+note('page du projet montrée, fichiers cachés gardés', /Boutique/.test(await (await fetch(url)).text()) && (await fetch(`http://127.0.0.1:${port}/.env`)).status === 404 && (await fetch(`http://127.0.0.1:${port}/%2e%2e/x`)).status === 404);
+
+// Retour à l'application classique : ni le dossier ni la discussion n'y sont montrés ; la clé n'est jamais dans les données.
+await p.click('nav [data-a="wb:"]'); await attends(800); note('retour à Thanks Bob', !!await p.$('.acc') && !await p.isVisible('#atd') && !/TVA/.test(await p.innerText('body')));
+await p.screenshot({ path: join(PHOTOS, 'classique.png') });
+await a.close(); console.log(rates ? rates + ' ratés' : 'tout passe'); process.exit(rates ? 1 : 0);

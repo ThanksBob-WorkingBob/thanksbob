@@ -33,7 +33,7 @@ export function textes(s) {
   code(0, '');
   return r;
 }
-export const application = () => new Set([...readdirSync(R + 'docs/js').filter(f => f.endsWith('.js') && f !== 'admin.js').map(f => 'docs/js/' + f), 'bureau/principal.js'].flatMap(f => textes(readFileSync(R + f, 'utf8'))));
+export const application = () => new Set([...readdirSync(R + 'docs/js').filter(f => f.endsWith('.js') && f !== 'admin.js').map(f => 'docs/js/' + f), 'bureau/principal.js', 'bureau/atelier.js'].flatMap(f => textes(readFileSync(R + f, 'utf8'))));
 export const trous = t => (t.match(/\{\d\}/g) || []).sort().join();
 
 if (process.argv[1]?.endsWith('langues.mjs')) {
