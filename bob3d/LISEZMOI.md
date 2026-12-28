@@ -3,7 +3,7 @@
 Bob est construit par un programme, `bob.py`, dans Blender 5. La forme, la teinte et le sens de chaque poil viennent du dessin `dessin.webp`.
 
 ```bash
-pip install bpy pillow
+pip install bpy pillow scipy
 ```
 
 Voir une pose (`repos`, `invite`, `rire`, `salut`, ou un visage : `dodo`, `surprise`, `clin`, `pense`) :
@@ -22,6 +22,12 @@ Refaire seulement les visages :
 
 ```bash
 mkdir -p couches && python bob.py couches couches 1280 40 dodo,surprise,clin,pense && python images.py couches visages
+```
+
+Bob en guerrier, pour Working Bob (même corps, autres teintes, avec une armure), et sa scène à ouvrir dans Blender :
+
+```bash
+python guerrier.py guerrier.png 1400 40 guerrier.blend
 ```
 
 L'app anime ensuite ces couches avec la carte graphique : voir `docs/js/bob.js`.
