@@ -6,6 +6,7 @@ struct ThanksBobApp: App {
     #if os(macOS)
     @NSApplicationDelegateAdaptor private var delegue: Delegue
     @State private var chantier: Chantier?
+    private var anime: Bool { etat.donnees.sansAnimations != true && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
     #endif
 
     var body: some Scene {
@@ -22,7 +23,11 @@ struct ThanksBobApp: App {
                 .tint(.accentColor)
                 .scrollIndicators(.hidden)
                 #if os(macOS)
-                .onChange(of: LogoApp.working(etat.donnees), initial: true) { a, b in if a || b { LogoApp.appliquer(working: b) } }
+                .onChange(of: LogoApp.working(etat.donnees), initial: true) { a, b in
+                    if a || b { LogoApp.appliquer(working: b) }
+                    Duo.logo.aller(b, anime: a != b && anime)
+                }
+                .onChange(of: etat.donnees.workingBob == true, initial: true) { a, b in Duo.mode.aller(b, anime: a != b && anime) }
                 #endif
         }
         #if os(macOS)
