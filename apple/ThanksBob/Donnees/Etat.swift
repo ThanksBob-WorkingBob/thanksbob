@@ -191,9 +191,9 @@ final class Etat {
     }
 
     #if os(iOS)
-    static let lecture = 4096
+    nonisolated static let lecture = 4096
     #else
-    static let lecture = 8192
+    nonisolated static let lecture = 8192
     #endif
 
     func demander(_ m: Modele, outil: Outil, echanges: [Echange]) -> AsyncThrowingStream<String, Error> {

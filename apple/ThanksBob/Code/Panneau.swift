@@ -24,7 +24,7 @@ struct PanneauDroit: View {
             case .navigateur: NavigateurVue()
             }
         }
-        .background(Teinte.fond)
+        .background(Palette.fond)
     }
 }
 
@@ -53,17 +53,17 @@ struct FichiersVue: View {
         HStack(spacing: 0) {
             VStack(spacing: 0) {
                 HStack(spacing: 4) {
-                    TextField(L("Rechercher"), text: $cherche).textFieldStyle(.plain).font(.system(size: 13)).padding(.horizontal, 10).frame(height: 32).cadre(Teinte.champ, coins: 8)
+                    TextField(L("Rechercher"), text: $cherche).textFieldStyle(.plain).font(.system(size: 13)).padding(.horizontal, 10).frame(height: 32).cadre(Palette.champ, coins: 8)
                     Bouton("plus", L("Nouveau fichier")) { nomme = ""; nom = "" }.disabled(c.projet == nil)
                 }
                 .padding(8)
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 1) {
                         if let trouves {
-                            if trouves.isEmpty { Text(L("Rien trouvé.")).foregroundStyle(Teinte.doux).padding(10) }
-                            ForEach(Array(trouves.enumerated()), id: \.offset) { _, t in Button { Task { await c.montrer(t.p) } } label: { VStack(alignment: .leading) { Text("\(t.p):\(t.n)").font(.system(size: 11)).foregroundStyle(Teinte.doux); Text(t.t).font(.system(size: 12, design: .monospaced)).lineLimit(1) }.frame(maxWidth: .infinity, alignment: .leading).padding(6).contentShape(.rect) }.buttonStyle(.plain) }
+                            if trouves.isEmpty { Text(L("Rien trouvé.")).foregroundStyle(Palette.doux).padding(10) }
+                            ForEach(Array(trouves.enumerated()), id: \.offset) { _, t in Button { Task { await c.montrer(t.p) } } label: { VStack(alignment: .leading) { Text("\(t.p):\(t.n)").font(.system(size: 11)).foregroundStyle(Palette.doux); Text(t.t).font(.system(size: 12, design: .monospaced)).lineLimit(1) }.frame(maxWidth: .infinity, alignment: .leading).padding(6).contentShape(.rect) }.buttonStyle(.plain) }
                         } else { ForEach(rangs) { r in rang(r) } }
-                        if c.plein { Text(L("Ce dossier est très grand : seuls les 20 000 premiers fichiers sont affichés.")).font(.caption).foregroundStyle(Teinte.doux).padding(8) }
+                        if c.plein { Text(L("Ce dossier est très grand : seuls les 20 000 premiers fichiers sont affichés.")).font(.caption).foregroundStyle(Palette.doux).padding(8) }
                     }
                     .padding(6)
                 }
@@ -88,11 +88,11 @@ struct FichiersVue: View {
         let etat = c.git?.fichiers.first { $0.p == r.p }?.e, attend = c.fil?.attente[r.p] != nil
         return Button { if r.dossier { if c.deplies.contains(r.p) { c.deplies.remove(r.p) } else { c.deplies.insert(r.p) } } else { Task { await c.montrer(r.p) } } } label: {
             HStack(spacing: 6) {
-                Image(systemName: r.dossier ? c.deplies.contains(r.p) ? "chevron.down" : "chevron.right" : "doc").font(.system(size: 10)).foregroundStyle(Teinte.doux).frame(width: 14)
+                Image(systemName: r.dossier ? c.deplies.contains(r.p) ? "chevron.down" : "chevron.right" : "doc").font(.system(size: 10)).foregroundStyle(Palette.doux).frame(width: 14)
                 Text(r.nom).lineLimit(1); Spacer(minLength: 0)
-                if attend { Text(L("à relire")).font(.system(size: 11)).foregroundStyle(Teinte.vert) } else if let etat { Text(etat == "??" ? "N" : etat).font(.system(size: 11, design: .monospaced)).foregroundStyle(Teinte.vert).accessibilityLabel(L("modifié")) }
+                if attend { Text(L("à relire")).font(.system(size: 11)).foregroundStyle(Palette.vert) } else if let etat { Text(etat == "??" ? "N" : etat).font(.system(size: 11, design: .monospaced)).foregroundStyle(Palette.vert).accessibilityLabel(L("modifié")) }
             }
-            .font(.system(size: 13)).padding(.leading, CGFloat(r.niveau) * 13 + 6).padding(.trailing, 8).frame(height: 28).background(c.actif == r.p ? Teinte.choisi : .clear, in: .rect(cornerRadius: 7)).contentShape(.rect)
+            .font(.system(size: 13)).padding(.leading, CGFloat(r.niveau) * 13 + 6).padding(.trailing, 8).frame(height: 28).background(c.actif == r.p ? Palette.choisi : .clear, in: .rect(cornerRadius: 7)).contentShape(.rect)
         }
         .buttonStyle(.plain)
         .contextMenu {
@@ -109,15 +109,15 @@ struct FichiersVue: View {
             // Une modification proposée se relit ici ; le fichier du Mac n'a pas encore changé.
             ScrollView { DifferencesVue(d: Depot.differences(x.s.isEmpty ? nil : c.textes[a]?.garde, x.h, max: 3000)).padding(.vertical, 8) }
             Trait()
-            Text(L("Modification proposée par Bob. Acceptez-la ou annulez-la dans la discussion.")).font(.system(size: 12)).foregroundStyle(Teinte.doux).frame(maxWidth: .infinity, alignment: .leading).padding(10)
+            Text(L("Modification proposée par Bob. Acceptez-la ou annulez-la dans la discussion.")).font(.system(size: 12)).foregroundStyle(Palette.doux).frame(maxWidth: .infinity, alignment: .leading).padding(10)
         } else if let a = c.actif, let t = c.textes[a] {
             if let p = t.panne { vide(p) } else {
                 Editeur(nom: a, texte: Binding { c.textes[a]?.h ?? "" } set: { c.textes[a]?.h = $0 }, choix: { a, b, t in c.selection = t.isEmpty ? nil : (a: a, b: b, t: t) }, enregistrer: { Task { await c.enregistrer(a) } }).id(a)
-                if t.change { Trait(); HStack { Text(L("Pas encore enregistré")).foregroundStyle(Teinte.doux); Spacer(); Button(L("Revenir")) { c.textes[a]?.h = t.garde }.buttonStyle(Second()); Button(L("Enregistrer")) { Task { await c.enregistrer(a) } }.buttonStyle(Premier()) }.font(.system(size: 13)).padding(8) }
+                if t.change { Trait(); HStack { Text(L("Pas encore enregistré")).foregroundStyle(Palette.doux); Spacer(); Button(L("Revenir")) { c.textes[a]?.h = t.garde }.buttonStyle(Second()); Button(L("Enregistrer")) { Task { await c.enregistrer(a) } }.buttonStyle(Premier()) }.font(.system(size: 13)).padding(8) }
             }
         } else { vide(c.projet == nil ? L("Ouvrez un projet pour voir ses fichiers.") : L("Choisissez un fichier.")) }
     }
-    private func vide(_ t: String) -> some View { Text(t).foregroundStyle(Teinte.doux).multilineTextAlignment(.center).padding(24).frame(maxWidth: .infinity, maxHeight: .infinity) }
+    private func vide(_ t: String) -> some View { Text(t).foregroundStyle(Palette.doux).multilineTextAlignment(.center).padding(24).frame(maxWidth: .infinity, maxHeight: .infinity) }
 }
 extension Notification.Name { static let citer = Notification.Name("workingbob.citer") }
 
@@ -136,22 +136,22 @@ struct ModificationsVue: View {
     }
     @ViewBuilder private var contenu: some View {
         if let f = c.fil, !f.attente.isEmpty {
-            ScrollView { VStack(alignment: .leading, spacing: 10) { Text(L("Proposé par Bob, pas encore écrit")).foregroundStyle(Teinte.doux); ForEach(f.attente.keys.sorted(), id: \.self) { p in LigneMenu("doc", p, action: { Task { await c.montrer(p) } }) { Text(L("à relire")).foregroundStyle(Teinte.vert).font(.system(size: 11)) } } }.padding(14) }
+            ScrollView { VStack(alignment: .leading, spacing: 10) { Text(L("Proposé par Bob, pas encore écrit")).foregroundStyle(Palette.doux); ForEach(f.attente.keys.sorted(), id: \.self) { p in LigneMenu("doc", p, action: { Task { await c.montrer(p) } }) { Text(L("à relire")).foregroundStyle(Palette.vert).font(.system(size: 11)) } } }.padding(14) }
             Spacer(minLength: 0); Trait()
             HStack { Button(L("Écrire dans les fichiers")) { Task { await c.accepter(f.id) } }.buttonStyle(Premier()); Button(L("Tout annuler")) { c.refuser(f.id) }.buttonStyle(Second()); Spacer() }.padding(10).disabled(c.enCours == f.id)
         } else if let g = c.git {
             HStack {
                 Menu { ForEach(g.branches, id: \.self) { b in Button(b) { Task { await c.branche(b, neuve: false) } }.disabled(b == g.branche) }; Divider(); Button(L("Nouvelle branche…")) { nom = ""; neuve = true } } label: { Label(g.branche.isEmpty ? "?" : g.branche, systemImage: "arrow.triangle.branch") }.menuStyle(.button).buttonStyle(Second()).fixedSize()
-                Spacer(); Text(L("\(String(g.fichiers.count)) fichiers modifiés")).foregroundStyle(Teinte.doux).font(.system(size: 12))
+                Spacer(); Text(L("\(String(g.fichiers.count)) fichiers modifiés")).foregroundStyle(Palette.doux).font(.system(size: 12))
             }
             .padding(10)
             Trait()
             ScrollView {
                 VStack(alignment: .leading, spacing: 6) {
-                    if g.fichiers.isEmpty { Text(L("Rien n’a changé depuis la dernière version.")).foregroundStyle(Teinte.doux).padding(10) }
+                    if g.fichiers.isEmpty { Text(L("Rien n’a changé depuis la dernière version.")).foregroundStyle(Palette.doux).padding(10) }
                     ForEach(g.fichiers) { x in
                         VStack(spacing: 0) {
-                            LigneMenu(ouverts[x.p] == nil ? "chevron.right" : "chevron.down", x.p, action: { basculer(x) }) { Text(x.e == "??" ? "N" : x.e).font(.system(size: 11, design: .monospaced)).foregroundStyle(Teinte.vert) }
+                            LigneMenu(ouverts[x.p] == nil ? "chevron.right" : "chevron.down", x.p, action: { basculer(x) }) { Text(x.e == "??" ? "N" : x.e).font(.system(size: 11, design: .monospaced)).foregroundStyle(Palette.vert) }
                             if let d = ouverts[x.p] { DifferencesVue(d: d).padding(.vertical, 6) }
                         }
                         .cadre()
@@ -161,10 +161,10 @@ struct ModificationsVue: View {
             }
             if !g.fichiers.isEmpty {
                 Trait()
-                HStack { TextField(L("Qu’est-ce qui a changé ?"), text: $message).textFieldStyle(.plain).padding(.horizontal, 10).frame(height: 34).cadre(Teinte.champ, coins: 8); Button(L("Enregistrer une version")) { attend = true; Task { if await c.version(message) { message = ""; ouverts = [:] }; attend = false } }.buttonStyle(Premier()).disabled(attend || message.trimmingCharacters(in: .whitespaces).isEmpty) }.padding(10)
+                HStack { TextField(L("Qu’est-ce qui a changé ?"), text: $message).textFieldStyle(.plain).padding(.horizontal, 10).frame(height: 34).cadre(Palette.champ, coins: 8); Button(L("Enregistrer une version")) { attend = true; Task { if await c.version(message) { message = ""; ouverts = [:] }; attend = false } }.buttonStyle(Premier()).disabled(attend || message.trimmingCharacters(in: .whitespaces).isEmpty) }.padding(10)
             }
         } else {
-            Text(c.projet == nil ? L("Ouvrez un projet pour voir ses modifications.") : L("Ce projet n’utilise pas Git, ou Git n’est pas installé.")).foregroundStyle(Teinte.doux).multilineTextAlignment(.center).padding(24).frame(maxWidth: .infinity, maxHeight: .infinity)
+            Text(c.projet == nil ? L("Ouvrez un projet pour voir ses modifications.") : L("Ce projet n’utilise pas Git, ou Git n’est pas installé.")).foregroundStyle(Palette.doux).multilineTextAlignment(.center).padding(24).frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
     private func basculer(_ x: EtatGit.F) {

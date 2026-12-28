@@ -18,7 +18,7 @@ struct ThanksBobApp: App {
                 .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
                 .onOpenURL { if $0.scheme == "thanksbob", $0.host() == "workingbob" { etat.donnees.bienvenueVue = true; etat.donnees.workingBob = true } }
                 #endif
-                .preferredColorScheme(etat.donnees.theme.apparence)
+                .preferredColorScheme(etat.donnees.workingBob == true ? .dark : etat.donnees.theme.apparence) // Working Bob est toujours sombre
                 .tint(.accentColor)
                 .scrollIndicators(.hidden)
                 #if os(macOS)

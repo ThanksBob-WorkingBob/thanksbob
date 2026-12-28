@@ -11,10 +11,18 @@ enum EssaiCode {
     /// Un temps pour l'écran, puis le script prend une photo.
     private static func photo(_ nom: String) async { try? await Task.sleep(for: .seconds(1.5)); dire("PHOTO " + nom); try? await Task.sleep(for: .seconds(2)) }
 
-    private static func sse(_ l: [String]) -> AsyncThrowingStream<String, Error> { AsyncThrowingStream { c in for x in l { c.yield("data: " + x); c.yield("") }; c.finish() } }
-    private static func claude(_ blocs: [String], fin: String) -> [String] {
-        [#"{"type":"message_start","message":{"model":"claude-opus-5-6","usage":{"input_tokens":2400,"cache_read_input_tokens":9000,"output_tokens":1}}}"#] + blocs.enumerated().flatMap { i, b in [#"{"type":"content_block_start","index":\#(i),"content_block":\#(b)}"#, #"{"type":"content_block_stop","index":\#(i)}"#] }
-            + [#"{"type":"message_delta","delta":{"stop_reason":"\#(fin)"},"usage":{"output_tokens":310}}"#, #"{"type":"message_stop"}"#]
+    private nonisolated static func sse(_ l: [String]) -> AsyncThrowingStream<String, Error> { AsyncThrowingStream { c in for x in l { c.yield("data: " + x); c.yield("") }; c.finish() } }
+    /// Comme le vrai service : un texte s'annonce vide, puis arrive par morceaux.
+    private nonisolated static func claude(_ blocs: [String], fin: String) -> [String] {
+        var l = [#"{"type":"message_start","message":{"model":"claude-opus-5-6","usage":{"input_tokens":2400,"cache_read_input_tokens":9000,"output_tokens":1}}}"#]
+        for (i, b) in blocs.enumerated() {
+            let texte = b.contains("text_delta"), debut = texte ? #"{"type":"text","text":""}"# : b
+            l.append(#"{"type":"content_block_start","index":\#(i),"content_block":\#(debut)}"#)
+            if texte { l.append(#"{"type":"content_block_delta","index":\#(i),"delta":\#(b)}"#) }
+            l.append(#"{"type":"content_block_stop","index":\#(i)}"#)
+        }
+        l.append(#"{"type":"message_delta","delta":{"stop_reason":"\#(fin)"},"usage":{"output_tokens":310}}"#); l.append(#"{"type":"message_stop"}"#)
+        return l
     }
 
     static func lancer(_ etat: Etat) async {
@@ -30,7 +38,7 @@ enum EssaiCode {
             switch tour {
             case 1: return (200, sse(claude([#"{"type":"tool_use","id":"a","name":"chercher","input":{"texte":"prix"}}"#, #"{"type":"tool_use","id":"b","name":"lire","input":{"chemin":"src/prix.js"}}"#, #"{"type":"tool_use","id":"b2","name":"lire","input":{"chemin":".env"}}"#], fin: "tool_use")))
             case 2: return (200, sse(claude([#"{"type":"tool_use","id":"c","name":"modifier","input":{"chemin":"src/prix.js","avant":"export function prix(ht) {\n  return ht * 1.25;","apres":"export function prix(ht, taux = 0.2) {\n  return ht * (1 + taux);"}}"#], fin: "tool_use")))
-            default: return (200, sse(claude([#"{"type":"text","text":"Le taux de TVA peut maintenant être choisi."}"#], fin: "end_turn")))
+            default: return (200, sse(claude([#"{"type":"text_delta","text":"Le taux de TVA peut maintenant être choisi."}"#], fin: "end_turn")))
             }
         }
         // Le projet, par le service.

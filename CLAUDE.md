@@ -28,7 +28,7 @@ Chaque session de Claude Code lit ce fichier. Il dit comment travailler ici à p
 - `docs/js/app.js` : démarrage, écrans, réponses. Les actions des boutons sont rangées par sujet dans `docs/js/actions-*.js` (compte, synchronisation, applications reliées, fichiers et voix, IA, profils). Une nouvelle action va dans le fichier de son sujet.
 - Un fichier ajouté à l'application s'ajoute aussi à `COQUILLE` dans `docs/sw.js`.
 - Textes : en français dans le code, entre L`…`. Leurs traductions sont dans `docs/js/langues/` ; `node outils/langues.mjs` dit ce qui manque.
-- Site : pages françaises dans `docs/site/`, traductions dans `outils/site/`. `node outils/site.mjs` refait les pages des autres langues ; `npm run site` remet la liste des IA à jour après un changement du catalogue.
+- Site : pages françaises dans `docs/site/`, traductions dans `outils/site/`. `node outils/site.mjs` refait les pages des autres langues ; `npm run site` remet la liste des IA à jour après un changement du catalogue. Si l'aspect de Working Bob change, `(cd bureau && xvfb-run -a node photos-site.js)` refait ses images dans les six langues.
 - Aucun script écrit dans une page HTML, aucun `onclick` : les pages n'acceptent que des fichiers de script.
 
 ## À ne pas faire
