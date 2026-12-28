@@ -1,26 +1,21 @@
 import { L, LANGUE, LANGUES, PARLEE, REGION, nomDe, nomOffice, retenir } from './langue.js';
 import { choix, gestes } from './gestes.js';
 import { BUREAU } from './config.js';
-import { ANCIENS, CATALOGUE, MISTRAL, MISTRAL5, famille } from './modeles.js';
+import { ANCIENS, CATALOGUE, MISTRAL, MISTRAL5, depuisLien, famille } from './modeles.js';
 import * as moteur from './moteur.js';
+import { lire } from './fichiers.js';
 import * as cx from './connexions.js';
 import * as web from './web.js';
 import * as cpt from './compte.js';
 import { ic, coul, logo } from './images.js';
 import { bob, chatouilleSi, feter } from './bob.js';
 import { economiser } from './eau.js';
-import { reglages, preferences, compter, avertir, tempsFini, menage } from './reglages.js';
+import { reglages, preferences, compter, avertir, phrase, tempsFini, menage } from './reglages.js';
 import { lens } from './verre.js';
 import { esc, md as rendre, nu, renvois, extraire } from './texte.js';
 import * as stock from './stock.js';
-import { filet, AIDE, attente } from './enfant.js';
-import { change, echanger } from './synchro.js';
-import { actionsCompte } from './actions-compte.js';
-import { actionsSynchro } from './actions-synchro.js';
-import { actionsApplications } from './actions-applications.js';
-import { actionsFichiers } from './actions-fichiers.js';
-import { actionsIa } from './actions-ia.js';
-import { actionsProfils } from './actions-profils.js';
+import { filet, AIDE, coder, bonCode, attente, erreurCode } from './enfant.js';
+import { change, echanger, lireCode, nouveauCode } from './synchro.js';
 
 const $ = s => document.querySelector(s);
 const pc = () => innerWidth >= 900, large = () => innerWidth >= 1180;
@@ -661,6 +656,7 @@ const X = {
   send() { const t = brouillon.trim(); if (busy || !t && !piece) return; if (S.v === 'cmp') return X.comparer(t); if (alerter(t) || besoin()) return; if (S.v !== 'chat') start(piece ? 'doc' : 'ask'); post(t); },
   stop() { stop?.abort(); }, refaire() { const c = conv(); if (busy || besoin()) return; c.ms.pop(); reponse(c); },
   var(k) { if (busy) return; hush(); post(k === '0' ? L`Explique plus simplement` : L`Plus court`, k === '0' ? L`Redis ta dernière réponse avec des mots très simples.` : L`Redis ta dernière réponse en une ou deux phrases seulement.`); },
+  hear(i, oral) { try { if (speechSynthesis.speaking) { conv().oral = false; return hush(); } const u = phrase(nu(conv().ms[i].t), S); const c = conv(); if (oral === true) u.onend = () => { if (c.oral && !busy && !D.open && S.v === 'chat' && S.conv === c.id) X.mic(c.a, true); }; u.onerror = e => { if (!/cancel|interrupt/.test(e.error)) toast(L`La lecture à voix haute n’est pas disponible ici.`); }; speechSynthesis.speak(u); } catch { toast(L`La lecture à voix haute n’est pas disponible ici.`); } },
   copy(i) { copier(nu(conv().ms[i].t), L`Texte copié`); },
   replier() { S.replie = !S.replie; draw(1); },
   menu() {
@@ -669,21 +665,212 @@ const X = {
   },
   chercher() { const i = D.querySelector('#q'); i.hidden = !i.hidden; if (!i.hidden) i.focus(); },
   plusmenu() { dlg(`<h1 id="dt">${L`Ajouter`}</h1>${mobile ? btn('photo', L`Prendre une photo`) : ''}${btn('joindre', L`Choisir un fichier`, mobile ? 'alt' : '')}${kid() || pc() || surWeb || ['ach', 'code'].includes(S.v === 'chat' && conv()?.a) ? '' : btn('web', L`Chercher sur Internet`, 'alt')}${dispo().map(x => btn('avec:' + x.id, L`Utiliser ${esc(x.n)}`, 'alt')).join('')}${kid() ? '' : btn('go:cx', L`Relier une application`, 'alt')}${fermerBtn()}`); },
+  parler() { if (!busy && !besoin()) X.mic('ask', true); },
   // Abonnement
-  
+  async abo() {
+    if (!cpt.vend()) return X.moncompte();
+    if (!cpt.connecte()) return X.offre();
+    const e = await cpt.actualiser().catch(() => cpt.etatCompte());
+    if (!e) return X.offre();
+    draw(1);
+    const j = e.fin && new Date(e.fin).toLocaleDateString(REGION, { day: 'numeric', month: 'long' });
+    dlg(`<h1 id="dt">${L`Mon abonnement`}</h1><p>${esc(e.email)}</p>${e.actif ? `<div class="jauge" role="img" aria-label="${L`${e.part} % utilisés`}"><i style="width:${e.part}%"></i></div><p>${e.arret ? L`${e.part} % utilisés ce mois-ci. S’arrête le ${j}.` : L`${e.part} % utilisés ce mois-ci. Se renouvelle le ${j}.`}</p>${btn('payer:gerer', L`Gérer, changer ou arrêter`)}` : e.abonne ? btn('payer:gerer', L`Régler mon paiement`) : btn('payer:simple', L`Simple, ${cpt.PRIX} par mois`) + btn('payer:intensif', L`Intensif, ${cpt.PRIX_INTENSIF} par mois`, 'alt')}${btn('sortir', L`Se déconnecter`, 'alt')}${btn('effcompte', L`Supprimer mon compte`, 'alt')}${fermerBtn(L`Fermer`)}`);
+  },
+  offre() { ensuite = 'abo'; if (cpt.connecte() && cpt.etatCompte()) return X.abo(); dlg(`<h1 id="dt">${L`Grandes IA`}</h1><p>${L`${cpt.PRIX} par mois pour s’en servir tous les jours, ou ${cpt.PRIX_INTENSIF} avec des IA plus fortes. Sans engagement.`}</p><p>${L`Vos messages sont traités par ${esc(cpt.hebergeurs() || 'Thanks Bob')} et ne sont gardés nulle part.`}</p><p>${L`Les IA installées restent gratuites.`}</p>${btn('compte', L`Continuer`)}${fermerBtn()}`); },
+  cnxmode() { cn = { nv: cn.nv ? '' : '1', m: $('#cm').value.trim(), e: '', code: false }; draw(); },
+  cnxretour() { cn = { ...cn, e: '', code: false }; draw(); }, cnxtard() { me().sans = 1; draw(); },
+  async cnxmail() {
+    const m = $('#cm').value.trim(), dire = e => { cn = { ...cn, m, e, code: false }; draw(); $('#cm')?.focus(); };
+    if (!/^\S+@\S+\.\S+$/.test(m)) return dire(L`Vérifiez l’adresse.`);
+    $('[data-a="cnxmail"]').textContent = L`Envoi…`;
+    try { await cpt.demander(m, cn.nv); cn = { ...cn, m, e: '', code: true }; draw(); $('#cc')?.focus(); }
+    catch (e) { console.error(e); dire(/429/.test(e.message) ? L`Trop de codes demandés. Attendez quelques minutes.` : !cn.nv && /HTTP 4(00|22)/.test(e.message) ? L`Aucun compte avec cette adresse. Touchez « Créer un compte ».` : L`Le code n’a pas pu être envoyé. Réessayez.`); }
+  },
+  async cnxcode() {
+    const c = $('#cc').value.replace(/\s/g, ''), nv = cn.nv;
+    $('[data-a="cnxcode"]').textContent = L`Connexion…`;
+    try { await cpt.verifier(cn.m, c); cn = { nv: '', m: '', e: '', code: false }; draw(); synchro.voir(); toast(nv ? L`Compte créé` : L`Vous êtes connecté`); }
+    catch (e) { console.error(e); cn.e = /user_banned/.test(e.message) ? L`Ce compte est bloqué.` : L`Ce code n’est pas bon ou a expiré.`; draw(); $('#cc')?.focus(); }
+  },
+  moncompte() { if (!cpt.connecte()) return X.compte(); dlg(`<h1 id="dt">${L`Compte Thanks Bob`}</h1><p>${esc(cpt.etatCompte()?.email || '')}</p>${btn('sortir', L`Se déconnecter`, 'alt')}${btn('effcompte', L`Supprimer mon compte`, 'alt')}${fermerBtn(L`Fermer`)}`); },
   async par(id) { if (busy || inst) { shut(); return toast(inst ? L`Attendez la fin de l’installation.` : L`Attendez la fin de la réponse.`); } await sauver(); if (ensuite) sessionStorage.setItem('thanksbob-suite', ensuite); try { await cpt.avec(id); } catch (e) { console.error(e); shut(); toast(L`La connexion n’a pas pu s’ouvrir. Réessayez.`); } },
-  
+  compte(e = '', v = '', nv = '') {
+    if (!e && !v && !D.open) ensuite = '';
+    const f = cpt.fournisseurs();
+    dlg(`<h1 id="dt">${nv ? L`Créer un compte` : L`Se connecter`}</h1>${f.map(x => `<button class="btn alt four" data-a="par:${x.id}"><img src="img/apps/${x.id === 'azure' ? 'microsoft' : x.id}.svg" alt="">${L`Continuer avec ${x.n}`}</button>`).join('')}<p>${f.length ? L`Ou recevez un code par mail.` : L`Vous recevrez un code par mail.`}</p><label><b>${L`Adresse mail`}</b><input type="email" id="cm" autocomplete="email" data-nv="${nv}" value="${esc(v)}"></label>${e ? `<p class="err">${e}</p>` : ''}${btn('codemail', L`Recevoir le code`)}${btn(nv ? 'dejala' : 'creer2', nv ? L`J’ai déjà un compte` : L`Créer un compte`, 'alt')}${fermerBtn()}`);
+    if (!f.length) $('#cm').focus();
+  },
+  creer() { ensuite = ''; X.compte('', '', '1'); }, creer2() { X.compte('', $('#cm').value.trim(), '1'); }, dejala() { X.compte('', $('#cm').value.trim()); },
+  async codemail() {
+    const m = $('#cm').value.trim(), nv = $('#cm').dataset.nv;
+    if (!/^\S+@\S+\.\S+$/.test(m)) return X.compte(L`Vérifiez l’adresse.`, m, nv);
+    $('#dlg .btn:not(.four)').textContent = L`Envoi…`;
+    try { await cpt.demander(m, nv); X.codeform(m, '', nv); } catch (e) { console.error(e); X.compte(/429/.test(e.message) ? L`Attendez une minute avant de redemander un code.` : !nv && /HTTP 4(00|22)/.test(e.message) ? L`Aucun compte avec cette adresse. Touchez « Créer un compte ».` : L`Le code n’a pas pu être envoyé. Réessayez.`, m, nv); }
+  },
+  codeform(m, e = '', nv = '') { dlg(`<h1 id="dt">${L`Code reçu par mail`}</h1><p>${L`Envoyé à ${esc(m)}.`}</p><label><b>${L`Code`}</b><input type="text" inputmode="numeric" autocomplete="one-time-code" id="cc" data-m="${esc(m)}" data-nv="${nv}"></label>${e ? `<p class="err">${e}</p>` : ''}${btn('codeok', nv ? L`Créer mon compte` : L`Se connecter`)}${fermerBtn()}`); $('#cc').focus(); },
+  async codeok() {
+    const f = $('#cc'), m = f.dataset.m, nv = f.dataset.nv, c = f.value.replace(/\s/g, '');
+    $('#dlg .btn').textContent = L`Connexion…`;
+    try { await cpt.verifier(m, c); connecteOk(nv); } catch (e) { console.error(e); X.codeform(m, /user_banned/.test(e.message) ? L`Ce compte est bloqué.` : L`Ce code n’est pas bon ou a expiré.`, nv); }
+  },
+  async payer(a) { $('#dlg .btn').textContent = L`Ouverture…`; try { await (a === 'gerer' ? cpt.gerer() : cpt.abonner(a)); } catch (e) { console.error(e); shut(); toast(erreur(e)); } },
   // Synchronisation
+  async sync() {
+    const e = synchro.active();
+    if (e) return dlg(`<h1 id="dt">${L`Synchronisation`}</h1><p>${synchro.dit()}</p><p>${L`Votre code, pour vos autres appareils :`}</p><p class="cs">${e.code}</p>${btn('synccopie', L`Copier le code`)}${btn('syncfin', L`Arrêter sur cet appareil`, 'alt')}${btn('synceff', L`Supprimer la copie en ligne`, 'alt')}${fermerBtn(L`Fermer`)}`);
+    dlg(`<h1 id="dt">${L`Synchronisation`}</h1><p>${L`Retrouvez vos souvenirs, vos discussions et vos réglages sur vos autres appareils. Tout est chiffré avec un code que vous seul connaissez.`}</p><p>${L`Vos IA installées, vos photos et vos mots de passe ne sont pas copiés.`}</p>${btn('syncoui', L`Activer`)}${fermerBtn(L`Plus tard`)}`);
+  },
+  async syncoui() {
+    const b = $('#dlg .btn'); b.textContent = L`Un instant…`; b.disabled = true;
+    try { const l = await cpt.distant.lire(); if (l?.donnees) X.synccode(); else X.syncneuf(nouveauCode()); }
+    catch (e) { console.error(e); shut(); toast(L`La synchronisation n’a pas pu démarrer. Réessayez.`); }
+  },
+  syncneuf(c) { dlg(`<h1 id="dt">${L`Notez ce code`}</h1><p>${L`Il sera demandé sur vos autres appareils. Personne d’autre ne l’a, même pas Thanks Bob : si vous le perdez partout, la copie en ligne ne pourra plus être lue.`}</p><p class="cs">${c}</p>${btn('synccopie', L`Copier le code`, 'alt')}${btn('syncva:' + c, L`C’est noté, activer`)}${fermerBtn()}`); },
+  synccode(e = '') { dlg(`<h1 id="dt">${L`Votre code`}</h1><p>${e || L`Une copie existe déjà. Le code est sur votre premier appareil : Paramètres, Compte, Synchronisation.`}</p><input type="text" id="sc" aria-label="${L`Code de synchronisation`}" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXXX-XXXXX-XXXXX-XXXXX">${btn('syncok', L`Continuer`)}${btn('syncperdu', L`J’ai perdu mon code`, 'alt')}${fermerBtn()}`); $('#sc').focus(); },
+  syncok() { const c = lireCode($('#sc').value); c ? X.syncva(c) : X.synccode(L`Ce code n’est pas complet. Il a 20 lettres et chiffres.`); },
+  syncperdu() { dlg(`<h1 id="dt">${L`Repartir de zéro ?`}</h1><p>${L`La copie en ligne sera remplacée par celle de cet appareil. Vos autres appareils gardent leurs données et demanderont le nouveau code.`}</p>${btn('syncrefaire', L`Créer un nouveau code`)}${fermerBtn()}`); },
+  async syncrefaire() { try { await synchro.vider(); X.syncneuf(nouveauCode()); } catch (e) { console.error(e); shut(); toast(L`La copie n’a pas pu être remplacée. Réessayez.`); } },
+  async syncva(code) {
+    const p = me();
+    try { p.sy = { code, uid: await cpt.compteId() }; shut(); draw(1); toast(L`Synchronisation…`); const r = await synchro.lancer(true); if (r === 'code') return X.synccode(L`Ce n’est pas le bon code.`); toast(r === 'ok' ? L`Vos appareils sont synchronisés` : L`La synchronisation reprendra dès que possible.`); }
+    catch (e) { console.error(e); delete p.sy; shut(); draw(1); toast(L`La synchronisation n’a pas pu démarrer. Réessayez.`); }
+  },
+  synccopie() { const c = $('#dlg .cs').textContent; navigator.clipboard.writeText(c).then(() => { $('#dlg [data-a=synccopie]').textContent = L`Code copié`; }, () => { $('#dlg [data-a=synccopie]').textContent = L`Copie impossible, notez-le`; }); },
+  syncfin() { delete me().sy; shut(); draw(1); toast(L`Synchronisation arrêtée. Vos données restent ici.`); },
+  synceff() { dlg(`<h1 id="dt">${L`Supprimer la copie en ligne ?`}</h1><p>${L`Vos données restent sur chacun de vos appareils, mais ne passeront plus de l’un à l’autre.`}</p>${btn('synceffok', L`Supprimer`)}${fermerBtn()}`); },
+  async synceffok() { try { await synchro.vider(); delete me().sy; shut(); draw(1); toast(L`Copie supprimée`); } catch (e) { console.error(e); shut(); toast(L`La copie n’a pas pu être supprimée. Réessayez.`); } },
+  async sortir() { shut(); await cpt.sortir(); draw(1); toast(L`Vous êtes déconnecté`); },
+  effcompte() { dlg(`<h1 id="dt">${L`Supprimer votre compte ?`}</h1><p>${cpt.vend() ? `${L`L’abonnement s’arrête tout de suite.`} ` : ''}${synchro.active() ? `${L`La copie en ligne est effacée.`} ` : ''}${L`Vos discussions restent sur cet appareil.`}</p>${btn('effok', L`Supprimer`)}${fermerBtn()}`); },
+  async effok() { $('#dlg .btn').textContent = L`Suppression…`; try { await cpt.supprimer(); delete me().sy; shut(); draw(1); toast(L`Compte supprimé`); } catch (e) { console.error(e); shut(); toast(L`Le compte n’a pas pu être supprimé. Réessayez.`); } },
   // Applications
-  
-  
+  accorder() { const f = accord; accord = null; shut(); f?.(true); },
+  web() { surWeb = !surWeb; if (D.open) shut(); draw(1); $('#say')?.focus(); },
+  webok() { shut(); S.web = true; post(brouillon); }, websans() { shut(); sansWeb = true; post(brouillon); },
+  quandmeme() { shut(); sansCx = true; post(brouillon); },
+  sansapp() { appli = null; draw(1); }, avec(id) { shut(); appli = id; draw(1); $('#say')?.focus(); },
+  app(id) {
+    const x = cx.service(id), lit = mod()?.serveur ? L`Ce que l’IA y lit est envoyé à ${chez(mod())}.` : L`Ce que l’IA y lit reste sur cet appareil.`;
+    if (cx.relie(id)) return dlg(`${marque(x)}<h1 id="dt">${esc(x.n)}</h1><p>${lit}</p>${btn('avec2:' + id, L`Utiliser`)}${btn('delier:' + id, L`Déconnecter`, 'alt')}${fermerBtn(L`Fermer`)}`);
+    // Un toucher ouvre tout de suite la page de connexion du service.
+    if (cx.COMPTES[x.type]) return cx.identifiant(x.type) ? X.fournok(x.type, '') : X.ident(x.type);
+    toast(L`Ouverture de ${x.n}…`); X.relier(id);
+  },
+  avec2(id) { shut(); start('ask'); X.avec(id); },
   // Compte Google ou Microsoft : un seul accord pour toutes ses applications.
+  fourn(t, encore = '') {
+    if (!cx.identifiant(t)) return X.ident(t);
+    if (!encore) return X.fournok(t, '');
+    const c = cx.COMPTES[t], ou = mod()?.serveur ? L`Ce que l’IA y lit est envoyé à ${chez(mod())}.` : L`Ce que l’IA y lit reste sur cet appareil.`;
+    dlg(`<div class="marques">${cx.liste().filter(x => x.type === t).filter((x, i, l) => l.findIndex(y => LOGOS[y.id] === LOGOS[x.id]) === i).map(marque).join('')}</div><h1 id="dt">${encore ? L`${c.n} redemande votre accord` : L`Relier ${c.d}`}</h1><p>${encore ? L`C’est normal après une heure. Touchez ensuite « Réessayer ».` : L`${ou} Rien n’est envoyé ni modifié sans votre accord.`}</p><button class="btn alt four" data-a="fournok:${t}:${encore}"><img src="img/apps/${LOGOS[t]}" alt="">${L`Continuer avec ${c.n}`}</button>${fermerBtn()}`);
+  },
+  async fournok(t, encore) {
+    if (busy || inst) { shut(); return toast(inst ? L`Attendez la fin de l’installation.` : L`Attendez la fin de la réponse.`); }
+    await sauver();
+    try { await cx.relierCompte(t, encore); } catch (e) { console.error(e); shut(); toast(L`${cx.COMPTES[t].n} ne répond pas. Réessayez.`); }
+  },
+  ident(t, e = '') { const g = cx.COMPTES[t].n; dlg(`${marque({ id: t })}<h1 id="dt">${L`Relier ${cx.COMPTES[t].d}`}</h1><p>${L`${g} demande d’enregistrer Thanks Bob une seule fois.`} <a href="https://github.com/mcofirty/thanksbob/blob/main/CONNEXIONS.md" target="_blank" rel="noopener">${L`Voir les étapes`}</a></p><label><b>${L`Identifiant client ${g}`}</b><input type="text" id="cid" autocomplete="off"></label>${e ? `<p class="err">${e}</p>` : ''}${btn('identok:' + t, L`Continuer`)}${fermerBtn()}`); },
+  identok(t) { const v = $('#cid').value.trim(); if (!(t === 'google' ? /^[\w-]+\.apps\.googleusercontent\.com$/ : /^[0-9a-f-]{36}$/i).test(v)) return X.ident(t, L`Cet identifiant n’a pas la bonne forme.`); cx.donnerIdentifiant(t, v); X.fournok(t, ''); },
+  async relier(id, sv = cx.service(id), cle) {
+    if (busy || inst) { shut(); return toast(inst ? L`Attendez la fin de l’installation.` : L`Attendez la fin de la réponse.`); }
+    const b = $('#dlg .btn'); if (b) b.textContent = L`Connexion…`;
+    await sauver();
+    try { if (await cx.relier(sv, cle)) { shut(); go('cx'); toast(L`${sv.n} est relié`); } }
+    catch (e) { console.error(e); const m = e.message === 'inscription' ? L`${sv.n} n’accepte pas encore Thanks Bob.` : L`${sv.n} ne répond pas à cette adresse.`; if (sv.perso) X.appurl(m, sv.url); else { shut(); toast(m); } }
+  },
+  delier(id) { shut(); cx.delier(id); draw(1); toast(L`Application déconnectée`); },
+  appurl(e = '', v = '') { dlg(`<h1 id="dt">${L`Ajouter une application`}</h1><p>${L`Collez son adresse MCP, indiquée dans son aide.`}</p><label><b>${L`Adresse`}</b><input type="url" id="au" value="${esc(v)}" placeholder="https://…/mcp"></label><label><b>${L`Clé, si l’application en donne une`}</b><input type="password" id="ak" autocomplete="off"></label>${e ? `<p class="err">${esc(e)}</p>` : ''}${btn('appok', L`Relier`)}${fermerBtn()}`); },
+  appok() { let u; try { u = new URL($('#au').value.trim()); } catch {} if (!u || u.protocol !== 'https:' && u.hostname !== 'localhost') return X.appurl(L`L’adresse doit commencer par https://.`, $('#au').value); const n = u.hostname.replace(/^(www|mcp|api)\./, '').split('.')[0]; X.relier(0, { id: 'x' + u.href.replace(/[^\w]/g, '').slice(0, 60), n: n[0].toUpperCase() + n.slice(1), d: u.hostname, url: u.href, perso: 1 }, $('#ak').value.trim()); },
   // Documents et voix
-  
+  joindre() { shut(); choisir(); }, photo() { shut(); choisir(true); }, oter() { piece = null; draw(1); },
+  async fichier(l) {
+    if (lecture || busy) return toast(busy ? L`Attendez la fin de la réponse.` : L`Un fichier est déjà en cours de lecture.`);
+    lecture = true;
+    const lus = [], rates = [];
+    let image, parle = false;
+    for (const f of l.slice(0, 10)) {
+      fixe(L`Lecture de ${f.name}`);
+      try {
+        const d = await lire(f, puce && S.gpu || mod()?.serveur ? 1280 : 320, transcrire);
+        if (d.image) image ||= [f.name, d.image]; else if (d.texte?.trim()) { lus.push([f.name, d.texte.trim()]); parle ||= d.parle; } else throw new Error('vide');
+        if (d.image && image[1] !== d.image) rates.push([f.name, 'une']);
+      } catch (e) { console.error(e); if (e.message !== 'annule') rates.push([f.name, e.message]); }
+    }
+    lecture = false; $('#toast').hidden = true;
+    const n = lus.length + (image ? 1 : 0);
+    if (n) {
+      piece = { nom: n > 1 ? n + ' fichiers' : lus[0]?.[0] || image[0], parle };
+      if (lus.length) piece.texte = lus.length > 1 ? lus.map(x => `${L`Fichier « ${x[0]} »\n`}${x[1]}`).join('\n\n') : lus[0][1];
+      if (image) piece.image = image[1];
+      if (S.v !== 'chat') { const p = piece; start('doc'); piece = p; }
+      draw(1); $('#say')?.focus();
+    }
+    const [r] = rates;
+    if (r) toast(r[1] === 'une' ? L`Une seule photo sans texte peut être lue à la fois.` : r[1] === 'ancien' ? L`${r[0]} est un ancien format. Enregistrez-le en PDF, .docx ou .xlsx.` : r[1] === 'taille' ? L`${r[0]} dépasse 600 Mo.` : r[1] === 'muet' ? L`Aucune parole trouvée dans ${r[0]}.` : r[1] === 'vide' ? L`${r[0]} ne contient pas de texte.` : r[1].startsWith('voix') ? L`L’écoute s’est arrêtée. Vérifiez votre connexion et réessayez.` : L`${r[0]} ne peut pas être lu.`);
+  },
+  mic(a, oral = false) {
+    if (busy) return;
+    if (S.dic || !Reco) return X.micici(a, oral);
+    const r = ecoute = new Reco(); let t = '';
+    r.oral = oral; r.lang = REGION; r.interimResults = true; r.continuous = true;
+    dlg(`${bob('grand listen')}<h1 id="dt">${tu() ? L`Je t’écoute` : L`Je vous écoute`}</h1><p id="ouï" aria-live="polite">${tu() ? L`Parle, puis touche Terminé.` : L`Parlez, puis touchez Terminé.`}</p><p class="soft">${L`La voix est transcrite par votre navigateur, qui peut l’envoyer à son éditeur.`}</p>${btn('dit:' + a, L`Terminé`)}${btn('muet', L`Annuler`, 'alt')}`);
+    r.onresult = e => { t = [...e.results].map(x => x[0].transcript).join(' '); const p = document.getElementById('ouï'); if (p) p.textContent = t; r.dit = t; };
+    r.onerror = e => { if (e.error === 'no-speech' || e.error === 'aborted') return; shut(); toast(e.error === 'not-allowed' ? L`Autorisez le micro dans votre navigateur.` : L`Le micro n’est pas disponible.`); };
+    try { r.start(); } catch { shut(); }
+  },
+  muet() { if (conv()) conv().oral = false; ecoute?.abort(); ecoute = null; shut(); },
   // Dictée privée : la voix est enregistrée puis transcrite sur l'appareil.
+  async micici(a, oral) {
+    let flux; try { flux = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { return toast(L`Autorisez le micro pour dicter.`); }
+    const m = new MediaRecorder(flux), l = [], couper = () => flux.getTracks().forEach(t => t.stop());
+    m.ondataavailable = e => l.push(e.data);
+    const fin = new Promise(ok => { m.onstop = () => { couper(); ok(new Blob(l, { type: m.mimeType })); }; });
+    ecoute = { oral, ici: () => { if (m.state !== 'inactive') m.stop(); return fin; }, stop() {}, abort() { if (m.state !== 'inactive') m.stop(); } };
+    dlg(`${bob('grand listen')}<h1 id="dt">${tu() ? L`Je t’écoute` : L`Je vous écoute`}</h1><p>${tu() ? L`Parle, puis touche Terminé.` : L`Parlez, puis touchez Terminé.`}</p>${btn('dit:' + a, L`Terminé`)}${btn('muet', L`Annuler`, 'alt')}`);
+    m.start();
+  },
+  async ditici(r, a) {
+    ecoute = null; const b = await r.ici(); shut();
+    if (besoin()) return;
+    try {
+      const d = await lire(new File([b], /mp4/.test(b.type) ? 'voix.m4a' : 'voix.webm', { type: b.type.split(';')[0] }), 320, transcrire);
+      $('#toast').hidden = true;
+      if (!d.texte?.trim()) throw new Error('muet');
+      if (S.v !== 'chat') start(a); conv().oral = !!r.oral; post(d.texte.trim());
+    } catch (e) { console.error(e); if (e.message === 'annule') $('#toast').hidden = true; else toast(e.message === 'muet' ? L`Je n’ai rien entendu.` : L`La dictée n’a pas marché. Réessayez.`); }
+  },
+  dit(a) { if (ecoute?.ici) return X.ditici(ecoute, a); const r = ecoute; r?.stop(); shut(); setTimeout(() => { const t = r?.dit?.trim(); ecoute = null; if (!t) return toast(L`Je n’ai rien entendu.`); if (alerter(t) || besoin()) return; if (S.v !== 'chat') start(a); conv().oral = !!r.oral; post(t); }, 500); },
   // Modèles
-  
+  use(id) {
+    const x = mod_(id), h = have.has(id), u = mod()?.id === id;
+    dlg(`${pic(x)}<h1 id="dt">${esc(x.n)}</h1>${x.p ? `<p>${esc(x.p)}</p>` : ''}<dl><dt>${x.nuage ? L`Hébergé par` : L`Éditeur`}</dt><dd>${esc(x.e)}</dd>${x.serveur || x.perso ? '' : `<dt>${L`Licence`}</dt><dd>` + (x.lic || 'Apache 2.0') + '</dd>'}${x.mo ? `<dt>${L`Taille`}</dt><dd>${go1(x.mo)}</dd><dt>${L`Mémoire conseillée`}</dt><dd>${L`${x.ram} Go`}</dd>` : ''}<dt>${L`Lit`}</dt><dd>${x.vue ? L`Texte et photos` : L`Texte`}</dd></dl>${x.serveur ? `<p>${L`Vos messages sont envoyés à ${esc(chez(x, L`ce serveur`))}. ${x.nuage ? L`Ils ne sont gardés nulle part.` : L`Thanks Bob ne les garde pas.`}`}</p>` : ''}${u ? '' : x.serveur || h ? btn('yes:' + id, L`Utiliser`) : inst ? `<p>${L`Installation en cours : ${pourcent()}`}</p>${inst.id === id ? btn('arret', L`Annuler l’installation`, 'alt') : ''}` : kid() ? '' : btn('dl:' + id, L`Installer`)}${h && !kid() ? btn('unin:' + id, L`Désinstaller`, 'alt') : ''}${x.chez && !x.nuage && !kid() ? btn('mistral', L`Changer de clé`, 'alt') + btn('misnon', L`Retirer Mistral 5`, 'alt') : ''}${x.perso && !h && !inst ? btn('oublier:' + id, L`Retirer de la liste`, 'alt') : ''}${btn('shut', L`Fermer`, 'alt')}`);
+  },
+  yes(id) { shut(); me().model = id; if (retour && conv()) { retour = false; go('chat'); } else draw(1); },
+  dl(id) { shut(); const x = mod_(id), p = me(), ac = S.v === 'wel'; installer(x, x.url, x.mo || 0, () => { have.add(id); feter(); p.model = id; if (p.r === 'enfant') p.allow.push(id); if (ac && S.v === 'wel') S.fini = id; else toast(L`${x.n} est installée`); }); },
+  dlvue(id) { shut(); const x = mod_(id); toast(L`Installation du complément photo`); installer(x, x.vue, x.img, () => { havueSet.add(id); toast(L`Vous pouvez envoyer la photo`); }); },
+  arret() { shut(); inst?.stop.abort(); }, voirimg() { mf = 'img'; X.go('mod'); },
+  async unin(id) { if (busy) return; dlg(`<h1 id="dt">${L`Désinstaller ${esc(mod_(id).n)} ?`}</h1>${btn('uninok:' + id, L`Désinstaller`)}${fermerBtn()}`); },
+  async uninok(id) { shut(); await moteur.supprimer(mod_(id)); have.delete(id); havueSet.delete(id); draw(1); },
+  oublier(id) { shut(); S.perso = S.perso.filter(x => x.id !== id); draw(1); },
+  plus(e = '', v = '') { dlg(`<h1 id="dt">${L`Ajouter une IA`}</h1><label><b>${L`Lien Hugging Face d’un fichier GGUF`}</b><input type="url" id="lien" value="${esc(v)}" placeholder="https://huggingface.co/…"></label>${e ? `<p class="err">${e}</p>` : ''}${btn('lienok', L`Ajouter`)}${me().mis ? '' : btn('mistral', L`Ajouter Mistral 5`, 'alt')}${fermerBtn()}`); $('#lien').focus(); },
+  lienok() { const v = $('#lien').value, x = depuisLien(v); if (!x) return X.plus(L`Ce lien ne mène pas à un fichier GGUF.`, v); if (!mod_(x.id)) S.perso.push(x); mf = ''; shut(); draw(1); X.use(x.id); },
   // Mistral 5 : la clé reste dans ce profil et ne part que chez Mistral.
+  mistral(e = '') {
+    dlg(`${pic(MISTRAL5[0])}<h1 id="dt">${L`Ajouter Mistral 5`}</h1><p>${L`Cette IA est trop grande pour cet appareil. Elle marche chez Mistral, avec votre compte.`}</p><ol class="pas"><li><a href="https://console.mistral.ai/api-keys" target="_blank" rel="noopener">${L`Créez une clé chez Mistral`}</a></li><li>${L`Copiez-la, puis collez-la ici.`}</li></ol><label><b>${L`Clé Mistral`}</b><input type="password" id="mk" autocomplete="off"></label>${e ? `<p class="err">${e}</p>` : ''}<p class="soft">${L`Mistral reçoit vos messages et vous facture, moins d’un centime par question en général. Il peut s’en servir pour améliorer ses IA :`} <a href="https://admin.mistral.ai" target="_blank" rel="noopener">${L`refusez dans son menu Privacy`}</a>.</p>${btn('misok', L`Ajouter`)}${fermerBtn()}`);
+  },
+  async misok() {
+    const c = $('#mk').value.trim(), p = me(); if (!c) return X.mistral(L`Collez votre clé.`);
+    const b = D.querySelector('[data-a=misok]'); b.disabled = true; b.textContent = L`Vérification…`;
+    try {
+      const l = await moteur.modelesServeur(MISTRAL, c), a = MISTRAL5.filter(x => l.includes(x.api));
+      if (!D.open || !D.contains(b)) return;
+      if (!a.length) return X.mistral(L`Ce compte ne donne pas accès à Mistral 5.`);
+      p.mis = { cle: c, l: a.map(x => x.api) }; p.model = a[0].id; mf = ms = ''; shut(); go('mod'); toast(L`Mistral 5 est disponible`);
+    } catch (e) { if (D.contains(b)) X.mistral(/HTTP 40[13]/.test(e.message) ? L`Mistral a refusé cette clé.` : L`Mistral ne répond pas. Réessayez.`); }
+  },
+  misnon() { shut(); delete me().mis; draw(1); toast(L`Mistral 5 retiré`); },
+  srv(e = '', u = S.srv?.url || '', c = S.srv?.cle || '') { dlg(`<h1 id="dt">${L`Serveur d’IA`}</h1><p>${L`Pour utiliser de grandes IA : Ollama sur votre PC, ou un hébergeur. Vos messages lui seront envoyés.`}</p><label><b>${L`Adresse`}</b><input type="url" id="su" value="${esc(u)}" placeholder="http://localhost:11434"></label><label><b>${L`Clé, si le serveur en demande une`}</b><input type="password" id="sk" value="${esc(c)}" autocomplete="off"></label>${e ? `<p class="err">${e}</p>` : ''}${btn('srvok', L`Se connecter`)}${S.srv ? btn('srvnon', L`Déconnecter`, 'alt') : ''}${fermerBtn()}`); },
+  async srvok() { const u = $('#su').value.trim(), c = $('#sk').value.trim(); if (!/^https?:\/\/./.test(u)) return X.srv(L`L’adresse doit commencer par http:// ou https://.`, u, c); if (location.protocol === 'https:' && /^http:/.test(u) && !/^http:\/\/(localhost|127\.0\.0\.1)\b/.test(u)) return X.srv(L`Cette adresse doit commencer par https://. Seul ce PC (localhost) peut s’en passer.`, u, c); $('#dlg .btn').textContent = L`Connexion…`; try { const l = await moteur.modelesServeur(u, c); if (!l.length) throw new Error('vide'); S.srv = { url: u, cle: c, l }; shut(); mf = ''; go('mod'); toast(L`Serveur connecté`); } catch (e) { X.srv(/HTTP 40[13]/.test(e.message) ? L`Le serveur a refusé la clé.` : L`Ce serveur ne répond pas. Il doit être allumé et autoriser cette page.`, u, c); } },
+  srvnon() { S.srv = null; shut(); draw(1); },
   // Comparaison
   cex(i) { X.comparer(A.ask[5][i]); },
   async comparer(t) {
@@ -703,42 +890,30 @@ const X = {
   ver(i) { const c = conv(); if (busy || +i === c.vc) return; c.vc = +i; c.ms.push({ me: 1, t: L`Revenir à la version ${+i + 1}` }, { t: L`C’est la version ${+i + 1}. Les autres sont gardées.`, v: +i }); draw(); },
   grand(v) { dlg(`${btn('shut', L`Fermer`, 'alt')}<h1 id="dt" hidden>${L`Aperçu`}</h1>${cadre(conv().id + ':' + +v, '${L`Aperçu`}')}`, 'plein'); },
   garder(v) { const c = conv(), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([c.vs[v].h], { type: 'text/html' })); a.download = (c.t.normalize('NFD').replace(/[^\w]+/g, '-').toLowerCase().slice(0, 40) || 'projet') + '.html'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
+  mem(i, p = '') { const x = S.mem.find(x => x.id == i); dlg(`<h1 id="dt">${x ? L`Souvenir` : L`Ajouter un souvenir`}</h1><input type="text" id="mt" aria-labelledby="dt" maxlength="90" value="${esc(x ? x.t : '')}">${btn(`memok:${i}:${p}`, L`Enregistrer`)}${x ? btn('oubli:' + i, L`Oublier`, 'alt') : ''}${fermerBtn()}`); $('#mt').focus(); },
+  memok(i, p) { const t = $('#mt').value.trim(), x = S.mem.find(x => x.id == i); if (!t) return $('#mt').focus(); if (x) x.t = t; else S.mem.push({ id: nid(), who: S.cur, p: +p || undefined, t }); shut(); draw(1); },
+  oubli(i) { const o = S.mem; S.mem = o.filter(x => x.id != i); shut(); draw(1); toast(L`Souvenir oublié`, () => { S.mem = o; draw(1); }); },
   // Profils
+  pers(i) { S.ed = +i; go('pers'); },
+  async k(n) {
+    if (!creation && attente(S.essais)) { pin = ''; return pad(); }
+    if (n === 'x') pin = ''; else if (pin.length < 4) pin += n;
+    if (pin.length < 4) return pad();
+    const p = pin, f = suite; pin = '';
+    if (creation) { S.code = await coder(p); S.essais = null; shut(); save(); return f(); }
+    if (await bonCode(p, S.code)) { if (typeof S.code === 'string') S.code = await coder(p); S.essais = null; shut(); save(); return f(); }
+    S.essais = erreurCode(S.essais); save(); pad(patience() || L`Code incorrect.`);
+  },
+  add(r) { const f = () => { const id = Math.max(...S.people.map(p => p.id)) + 1; S.people.push({ id, n: r === 'enfant' ? L`Enfant` : L`Adulte`, r, ...r === 'enfant' ? { allow: prets().filter(x => !x.serveur).map(x => x.id) } : {} }); X.pers(id); $('#pname').select(); }; r === 'enfant' && !S.code ? code(f, true) : f(); },
+  allow(p, id) { const u = S.people.find(q => q.id == p); u.allow = u.allow.includes(id) ? u.allow.filter(y => y !== id) : [...u.allow, id]; draw(1); },
+  rm(i) { const o = S.people; S.people = o.filter(p => p.id != i); if (S.cur == i) { S.cur = 1; cx.profil(1); cpt.profil(1); } cx.oublierProfil(i); cpt.oublierProfil(i); X.rg('compte'); toast(L`Profil supprimé`, () => { S.people = o; draw(1); }); },
+  reset() { dlg(`<h1 id="dt">${L`Effacer mes données ?`}</h1><p>${L`Les discussions, les souvenirs, les profils et les accès aux applications seront perdus. Les IA installées restent.`}</p>${btn('resetok', L`Tout effacer`)}${fermerBtn()}`); },
+  async resetok() { stop?.abort(); shut(); cx.toutOublier(); cx.profil(1); cpt.toutOublier(); cpt.profil(1); for (const i of images.values()) URL.revokeObjectURL(i.url); images.clear(); S = neuf(); if (have.size) S.v = 'home'; await stock.effacer(); draw(); },
+  async ajouter() { invite?.prompt(); invite = null; draw(1); },
 };
 
 const R = reglages({ synchro, S: () => S, moi: () => me(), kid, page, btn, ligne, tog, seg, ic, esc, dlg, shut, fermerBtn, draw, toast, rond, bob, go1, code, cpt, A, Reco, enregistre, widgets, outils, garder: () => save(), sauver, nid, aller: v => { shut(); go(v); }, occupe: () => busy, invite: () => invite, installes: () => tous().filter(x => have.has(x.id)) });
 Object.assign(V, R.V); Object.assign(X, R.X);
-// Les actions de chaque sujet sont dans leur fichier (actions-*.js). Elles reçoivent `o`, les fonctions d'ici,
-// et `E`, les variables d'ici qui changent.
-const E = {
-  get accord() { return accord; }, set accord(v) { accord = v; },
-  get appli() { return appli; }, set appli(v) { appli = v; },
-  get brouillon() { return brouillon; }, set brouillon(v) { brouillon = v; },
-  get busy() { return busy; }, set busy(v) { busy = v; },
-  get cn() { return cn; }, set cn(v) { cn = v; },
-  get creation() { return creation; }, set creation(v) { creation = v; },
-  get ecoute() { return ecoute; }, set ecoute(v) { ecoute = v; },
-  get ensuite() { return ensuite; }, set ensuite(v) { ensuite = v; },
-  get have() { return have; }, set have(v) { have = v; },
-  get havueSet() { return havueSet; }, set havueSet(v) { havueSet = v; },
-  get inst() { return inst; }, set inst(v) { inst = v; },
-  get invite() { return invite; }, set invite(v) { invite = v; },
-  get lecture() { return lecture; }, set lecture(v) { lecture = v; },
-  get mf() { return mf; }, set mf(v) { mf = v; },
-  get ms() { return ms; }, set ms(v) { ms = v; },
-  get piece() { return piece; }, set piece(v) { piece = v; },
-  get pin() { return pin; }, set pin(v) { pin = v; },
-  get puce() { return puce; }, set puce(v) { puce = v; },
-  get retour() { return retour; }, set retour(v) { retour = v; },
-  get S() { return S; }, set S(v) { S = v; },
-  get sansCx() { return sansCx; }, set sansCx(v) { sansCx = v; },
-  get sansWeb() { return sansWeb; }, set sansWeb(v) { sansWeb = v; },
-  get stop() { return stop; }, set stop(v) { stop = v; },
-  get suite() { return suite; }, set suite(v) { suite = v; },
-  get surWeb() { return surWeb; }, set surWeb(v) { surWeb = v; },
-};
-const o = { $, alerter, besoin, btn, chez, choisir, code, connecteOk, conv, D, dlg, draw, erreur, fermerBtn, fixe, go, go1, hush, images, installer, kid, LOGOS, marque, me, mod, mod_, neuf, nid, pad, patience, pic, post, pourcent, prets, Reco, sauver, save, shut, start, synchro, toast, transcrire, tu, X };
-Object.assign(X, actionsCompte(o, E), actionsSynchro(o, E), actionsApplications(o, E), actionsFichiers(o, E), actionsIa(o, E), actionsProfils(o, E));
 
 // Boutons qui demandent un compte.
 const GARDES = { web: 'web', webok: 'web', rgweb: 'web', plus: 'ia', mistral: 'ia', app: 'cx', fourn: 'cx', appurl: 'cx' };
