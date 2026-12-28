@@ -1240,7 +1240,6 @@ DICO = {
 "Revenir à la ligne": "行を折り返す",
 "Dans l’éditeur, pour les lignes longues": "エディターの長い行に",
 "Chercher dans le fichier": "ファイル内を検索",
-"L’application pour coder": "コーディング用アプリ",
 "Faites-vous confiance à ce dossier ?": "このフォルダを信頼しますか？",
 "Il utilise Git, qui peut lancer des programmes rangés dans le projet. Dites oui si vous l’avez créé ou si vous connaissez son auteur.": "このフォルダはGitを使っており、プロジェクト内のプログラムが実行されることがあります。自分で作ったもの、または作者を知っている場合は「はい」を選んでください。",
 "Oui": "はい",
@@ -1309,5 +1308,14 @@ DICO = {
 "Le texte est long.": "文章が長いです。",
 "Suite de la demande d’avant.": "前の依頼の続きです。",
 "La réponse d’avant n’a pas suffi.": "前の回答では不十分でした。",
-"Vous avez demandé une IA plus forte.": "より強力なAIを希望しました。"
+"Vous avez demandé une IA plus forte.": "より強力なAIを希望しました。",
+"Se connecter à GitHub": "GitHub にログイン",
+"Il manque un outil gratuit de GitHub sur cet ordinateur. Installez-le, puis réessayez.": "このパソコンには GitHub の無料ツールがありません。インストールしてから、もう一度お試しください。",
+"Installer l’outil de GitHub": "GitHub のツールをインストール",
+"Utiliser une clé": "キーを使う",
+"La connexion n’a pas abouti.": "ログインできませんでした。",
+"Écrivez ce code sur la page de GitHub, puis acceptez.": "GitHub のページでこのコードを入力し、許可してください。",
+"Acceptez sur la page de GitHub, puis revenez ici.": "GitHub のページで許可してから、ここに戻ってください。",
+"Utiliser le compte GitHub de cet ordinateur ?": "このパソコンの GitHub アカウントを使いますか？",
+"Thanks Bob pourra lire vos projets GitHub. Il n’y change rien sans votre accord.": "Thanks Bob が GitHub のプロジェクトを読めるようになります。許可なく変更することはありません。"
 }

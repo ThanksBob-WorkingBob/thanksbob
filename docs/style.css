@@ -408,3 +408,6 @@ html:not(.calme) .bascule .sw::after{transition:margin .25s}
 img.logo{object-fit:contain}
 /* Le visage de Working Bob à la place de la peluche : l'image dessinée sort du cadre, le fond la remplace */
 html.terminal canvas.bob{object-fit:none;object-position:-9999px -9999px;background:url(img/working-bob-tete.svg) center/78% no-repeat}html.terminal canvas.bob.think{background-image:url(img/working-bob-pense.svg)}
+.codegh{margin:.4em 0;padding:.5em;border-radius:14px;background:var(--fill);text-align:center;font:600 1.7em/1.3 ui-monospace,Consolas,monospace;letter-spacing:.08em;user-select:all;-webkit-user-select:all}
+/* Working Bob : les quatre icônes du bas, sur une ligne. Leur nom s'affiche au passage de la souris. */
+#app.pc nav.side .rangee{display:flex;flex-direction:row;gap:4px}#app.pc nav.side .rangee button{flex:none;display:flex;align-items:center;justify-content:center;width:44px;height:40px;min-height:40px;padding:0;margin:0;border-radius:10px}#app.pc nav.side .rangee svg{margin:0}

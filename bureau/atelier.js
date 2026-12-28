@@ -8,6 +8,7 @@ import { mkdir, readdir, readFile, realpath, rename, rm, stat, writeFile } from 
 import { createServer } from 'node:http';
 import { homedir, hostname } from 'node:os';
 import { basename, dirname, extname, isAbsolute, join, relative, sep } from 'node:path';
+import { githubPC } from './github.js';
 
 const CACHES = new Set(['.git', 'node_modules', '.venv', 'venv', '__pycache__', '.next', '.nuxt', '.gradle', 'Pods', '.cache']);
 const MAX = 2e6, win = process.platform === 'win32';
@@ -59,7 +60,13 @@ export function atelier({ L, fenetre, dire, TYPES }) {
   const tuer = k => { const p = marches.get(k); if (!p) return; if (win) execFile('taskkill', ['/pid', String(p.pid), '/T', '/F'], { windowsHide: true }, () => {}); else try { process.kill(-p.pid, 'SIGTERM'); setTimeout(() => { try { if (marches.has(k)) process.kill(-p.pid, 'SIGKILL'); } catch {} }, 2000).unref(); } catch {} };
   const aGit = async id => { const r = await racine(id); if (!dossiers()[id].git || !await suivi(r)) refus('sansgit'); return r; };
 
+  const gh = githubPC({ ou: () => app.getPath('userData'), ouvrir: u => shell.openExternal(u), dire: d => dire({ gh: d }),
+    demander: async () => (await demander({ type: 'question', message: L`Utiliser le compte GitHub de cet ordinateur ?`, detail: L`Thanks Bob pourra lire vos projets GitHub. Il n’y change rien sans votre accord.`, buttons: [L`Utiliser`, L`Annuler`] })).response === 0 });
+
   const F = {
+    /** Connexion à GitHub, avec celle de l'ordinateur ou dans le navigateur. */
+    github: () => gh.connecter(),
+    async githubfin() { gh.arreter(); },
     /** « thanksbob://workingbob », ouvert depuis le site : la page passe en mode WorkingBob. Rien d'autre n'est accepté. */
     async mode() { const m = voulu; voulu = false; return m; },
     async choisir() {
@@ -214,9 +221,9 @@ export function atelier({ L, fenetre, dire, TYPES }) {
     workingbob() { voulu = true; dire({ mode: 1 }); },
     async faire(f, a) {
       if (!Object.hasOwn(F, f)) return { e: 'inconnu' };
-      try { return { r: await F[f](...a) }; } catch (e) { if (!/^(absent|chemin|large|existe|sansgit|git|nom|commande|trop|ecriture|sansterm)$/.test(e.message)) console.error(e); return { e: e.message, dit: e.dit }; }
+      try { return { r: await F[f](...a) }; } catch (e) { if (!/^(absent|chemin|large|existe|sansgit|git|nom|commande|trop|ecriture|sansterm|sansgithub)$/.test(e.message)) console.error(e); return { e: e.message, dit: e.dit }; }
     },
     /** Rien ne continue de tourner quand la page part. */
-    toutArreter() { for (const k of [...marches.keys()]) tuer(k); for (const x of ttys.values()) try { x.p.kill(); } catch {} ttys.clear(); for (const s of serveurs.values()) s.close(); serveurs.clear(); },
+    toutArreter() { gh.arreter(); for (const k of [...marches.keys()]) tuer(k); for (const x of ttys.values()) try { x.p.kill(); } catch {} ttys.clear(); for (const s of serveurs.values()) s.close(); serveurs.clear(); },
   };
 }

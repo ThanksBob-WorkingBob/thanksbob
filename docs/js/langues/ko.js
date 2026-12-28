@@ -1240,7 +1240,6 @@ DICO = {
 "Revenir à la ligne": "줄 바꿈",
 "Dans l’éditeur, pour les lignes longues": "편집기에서 긴 줄에 적용",
 "Chercher dans le fichier": "파일에서 찾기",
-"L’application pour coder": "코딩용 앱",
 "Faites-vous confiance à ce dossier ?": "이 폴더를 신뢰하시나요?",
 "Il utilise Git, qui peut lancer des programmes rangés dans le projet. Dites oui si vous l’avez créé ou si vous connaissez son auteur.": "이 폴더는 프로젝트에 있는 프로그램을 실행할 수 있는 Git을 사용합니다. 직접 만들었거나 만든 사람을 안다면 예를 고르세요.",
 "Oui": "예",
@@ -1309,5 +1308,14 @@ DICO = {
 "Le texte est long.": "글이 깁니다.",
 "Suite de la demande d’avant.": "이전 요청에 이어집니다.",
 "La réponse d’avant n’a pas suffi.": "이전 답변이 충분하지 않았습니다.",
-"Vous avez demandé une IA plus forte.": "더 강력한 AI를 요청했습니다."
+"Vous avez demandé une IA plus forte.": "더 강력한 AI를 요청했습니다.",
+"Se connecter à GitHub": "GitHub에 로그인",
+"Il manque un outil gratuit de GitHub sur cet ordinateur. Installez-le, puis réessayez.": "이 컴퓨터에 GitHub의 무료 도구가 없습니다. 설치한 뒤 다시 시도하세요.",
+"Installer l’outil de GitHub": "GitHub 도구 설치",
+"Utiliser une clé": "키 사용",
+"La connexion n’a pas abouti.": "로그인하지 못했습니다.",
+"Écrivez ce code sur la page de GitHub, puis acceptez.": "GitHub 페이지에 이 코드를 입력한 뒤 수락하세요.",
+"Acceptez sur la page de GitHub, puis revenez ici.": "GitHub 페이지에서 수락한 뒤 여기로 돌아오세요.",
+"Utiliser le compte GitHub de cet ordinateur ?": "이 컴퓨터의 GitHub 계정을 사용할까요?",
+"Thanks Bob pourra lire vos projets GitHub. Il n’y change rien sans votre accord.": "Thanks Bob이 GitHub 프로젝트를 읽을 수 있게 됩니다. 허락 없이는 아무것도 바꾸지 않습니다."
 }

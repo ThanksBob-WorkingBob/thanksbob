@@ -58,7 +58,6 @@ private struct Cote: View {
             HStack { Image(systemName: "magnifyingglass").foregroundStyle(Palette.doux); TextField(L("Rechercher"), text: $cherche).textFieldStyle(.plain) }.font(.system(size: 13.5)).padding(.horizontal, 10).frame(height: 34).cadre(Palette.champ, coins: 8).padding(.bottom, 4)
             LigneMenu("plus", L("Ouvrir un dossier")) { c.ouvrirDossier() }
             LigneMenu("folder", L("Projets"), choisie: c.page == .projets || c.page == .accueil) { c.page = .projets }
-            LigneMenu("gauge.with.dots.needle.33percent", L("Utilisation"), choisie: c.page == .usage) { c.page = .usage }
             ScrollView {
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach(c.donnees.projets.reversed()) { p in
@@ -74,7 +73,11 @@ private struct Cote: View {
                 }
             }
             Trait().padding(.vertical, 6)
-            LigneMenu("rectangle.portrait.and.arrow.right", L("Revenir à Thanks Bob")) { c.enregistrer(); etat.donnees.workingBob = nil }
+            HStack(spacing: 4) {
+                Bouton("gauge.with.dots.needle.33percent", L("Utilisation"), actif: c.page == .usage) { c.page = .usage }
+                Bouton("rectangle.portrait.and.arrow.right", L("Revenir à Thanks Bob")) { c.enregistrer(); etat.donnees.workingBob = nil }
+                Spacer()
+            }
         }
         .padding(.horizontal, 10).padding(.bottom, 10).background(Palette.nuit)
     }

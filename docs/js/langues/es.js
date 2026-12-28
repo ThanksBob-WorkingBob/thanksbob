@@ -1240,7 +1240,6 @@ DICO = {
 "Revenir à la ligne": "Ajustar líneas",
 "Dans l’éditeur, pour les lignes longues": "En el editor, para las líneas largas",
 "Chercher dans le fichier": "Buscar en el archivo",
-"L’application pour coder": "La aplicación para programar",
 "Faites-vous confiance à ce dossier ?": "¿Confía en esta carpeta?",
 "Il utilise Git, qui peut lancer des programmes rangés dans le projet. Dites oui si vous l’avez créé ou si vous connaissez son auteur.": "Usa Git, que puede ejecutar programas guardados en el proyecto. Diga que sí si lo ha creado o conoce a su autor.",
 "Oui": "Sí",
@@ -1309,5 +1308,14 @@ DICO = {
 "Le texte est long.": "El texto es largo.",
 "Suite de la demande d’avant.": "Continúa la petición anterior.",
 "La réponse d’avant n’a pas suffi.": "La respuesta anterior no bastó.",
-"Vous avez demandé une IA plus forte.": "Ha pedido una IA más potente."
+"Vous avez demandé une IA plus forte.": "Ha pedido una IA más potente.",
+"Se connecter à GitHub": "Iniciar sesión en GitHub",
+"Il manque un outil gratuit de GitHub sur cet ordinateur. Installez-le, puis réessayez.": "Falta una herramienta gratuita de GitHub en este ordenador. Instálela y vuelva a intentarlo.",
+"Installer l’outil de GitHub": "Instalar la herramienta de GitHub",
+"Utiliser une clé": "Usar una clave",
+"La connexion n’a pas abouti.": "No se pudo iniciar sesión.",
+"Écrivez ce code sur la page de GitHub, puis acceptez.": "Escriba este código en la página de GitHub y acepte.",
+"Acceptez sur la page de GitHub, puis revenez ici.": "Acepte en la página de GitHub y vuelva aquí.",
+"Utiliser le compte GitHub de cet ordinateur ?": "¿Usar la cuenta de GitHub de este ordenador?",
+"Thanks Bob pourra lire vos projets GitHub. Il n’y change rien sans votre accord.": "Thanks Bob podrá leer sus proyectos de GitHub. No cambia nada sin su permiso."
 }

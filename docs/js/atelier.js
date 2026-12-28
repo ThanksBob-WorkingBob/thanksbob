@@ -295,7 +295,7 @@ export function atelier(o, E) {
   let rec = null;
   const recents = async () => { try { rec = await pont('recents'); } catch (e) { rec = []; console.error(e); } if (E.S.v === 'home' && enWorking(E.S)) draw(1); };
   if (PONT) {
-    thanksbobBureau.suivre(d => { if (d.mode) return pont('mode').then(demarrer); if (d.y) return recevoirY(d); const m = lignesT.find(x => x.n === d.n); if (!m) return tot.push(d); recevoir(m, d); });
+    thanksbobBureau.suivre(d => { if (d.gh) return o.X.ghattend(d.gh); if (d.mode) return pont('mode').then(demarrer); if (d.y) return recevoirY(d); const m = lignesT.find(x => x.n === d.n); if (!m) return tot.push(d); recevoir(m, d); });
     const demarrer = () => { if (!o.kid() && !enWorking(E.S)) o.X.wb('1'); };
     pont('mode').then(m => { if (m) demarrer(); }, () => {});
   }

@@ -163,6 +163,25 @@ await p.click('.sousay [data-a="atbranches"]'); await p.fill('#atn', 'essai/remi
 await pont('voir', id, 'index.html'); const url = (await pont('voir', id, 'index.html')).r, port = new URL(url).port;
 note('page du projet montrée, fichiers cachés gardés', /Boutique/.test(await (await fetch(url)).text()) && (await fetch(`http://127.0.0.1:${port}/.env`)).status === 404 && (await fetch(`http://127.0.0.1:${port}/%2e%2e/x`)).status === 404);
 
+// GitHub : la connexion de l'ordinateur, sans clé à copier. De faux programmes répondent à la place de GitHub.
+if (!win) {
+  const F = mkdtempSync(join(tmpdir(), 'gh-')), K = 'gho_' + 'a'.repeat(36);
+  writeFileSync(join(F, 'gh'), `#!/bin/sh\ncd "${F}"\ncase "$2" in token) [ -f ok ] && echo ${K} || exit 1;; login) echo 'one-time code: AB12-CD34' >&2; while [ ! -f ok ]; do sleep 0.1; done;; esac\n`, { mode: 0o755 }); writeFileSync(join(F, 'git'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+  const PATH = await a.evaluate((_, F) => { const p = process.env.PATH; process.env.PATH = F + ':' + p; return p; }, F);
+  await a.context().route('https://api.github.com/**', r => { const q = r.request(), bon = q.method() === 'OPTIONS' || q.headers().authorization === 'Bearer ' + K; return r.fulfill({ status: bon ? 200 : 401, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, json: q.url().endsWith('/user') ? { login: 'essai' } : [{ full_name: 'essai/boutique', private: true, default_branch: 'main' }] }); });
+  // Les applications reliées demandent un compte Thanks Bob : l'essai en montre un, sans aucun envoi.
+  await a.context().route(/supabase\.co/, r => r.abort());
+  await p.evaluate(() => localStorage.setItem('thanksbob-compte', JSON.stringify({ [Object.keys(JSON.parse(localStorage.getItem('thanksbob-compte') || '{"1":0}'))[0]]: { cle: 'x.' + btoa(JSON.stringify({ sub: 'u1' })) + '.x', suite: 'r', fin: Date.now() + 3e6, email: 'lea@exemple.fr' } })));
+  await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'github'; b.id = 'essaigh'; b.style.cssText = 'position:fixed;top:0;left:0;z-index:9'; b.textContent = 'x'; document.querySelector('#app').append(b); b.click(); b.remove(); });
+  await p.waitForSelector('.codegh', { timeout: 15000 }); note('GitHub : code affiché, page ouverte', (await p.innerText('.codegh')) === 'AB12-CD34' && (await a.evaluate(() => globalThis.dehors)).includes('https://github.com/login/device')); await p.screenshot({ path: join(PHOTOS, 'github-code.png') });
+  writeFileSync(join(F, 'ok'), ''); await p.waitForSelector('[data-a^="ghouvre:"]', { timeout: 15000 }); note('GitHub : connecté sans clé, projets affichés', /boutique/.test(await p.innerText('#dlg'))); await p.click('#dlg [data-a="shut"]');
+  await a.evaluate((_, x) => { process.env.PATH = x; }, PATH); await p.evaluate(() => localStorage.removeItem('thanksbob-compte'));
+}
+
+// Paramètres : la même bascule animée que sur le web.
+{ const l = await p.$$eval('.rangee button', l => l.map(b => [Math.round(b.getBoundingClientRect().top), b.innerText.trim(), b.getAttribute('aria-label')])); note('quatre icônes sur une ligne, sans texte', l.length === 4 && l.every(x => x[0] === l[0][0] && !x[1] && x[2])); }
+await p.click('nav [data-a="go:par"]'); await p.waitForSelector('.bascule', { timeout: 8000 }).catch(() => {}); note('bascule animée dans les paramètres', !!await p.$('.bascule[aria-checked="true"]')); await p.screenshot({ path: join(PHOTOS, 'bascule.png') });
+
 // Retour à l'application classique : ni le dossier ni la discussion n'y sont montrés ; la clé n'est jamais dans les données.
 await p.click('nav [data-a="wb:"]'); await attends(800); note('retour à Thanks Bob', !!await p.$('.acc') && !await p.isVisible('#atd') && !/TVA/.test(await p.innerText('body')));
 await p.screenshot({ path: join(PHOTOS, 'classique.png') });

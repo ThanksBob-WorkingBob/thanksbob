@@ -1240,7 +1240,6 @@ DICO = {
 "Revenir à la ligne": "Wrap lines",
 "Dans l’éditeur, pour les lignes longues": "In the editor, for long lines",
 "Chercher dans le fichier": "Find in the file",
-"L’application pour coder": "The app for coding",
 "Faites-vous confiance à ce dossier ?": "Do you trust this folder?",
 "Il utilise Git, qui peut lancer des programmes rangés dans le projet. Dites oui si vous l’avez créé ou si vous connaissez son auteur.": "It uses Git, which can run programs stored in the project. Say yes if you created it or know its author.",
 "Oui": "Yes",
@@ -1309,5 +1308,14 @@ DICO = {
 "Le texte est long.": "The text is long.",
 "Suite de la demande d’avant.": "Follows the previous request.",
 "La réponse d’avant n’a pas suffi.": "The previous answer was not enough.",
-"Vous avez demandé une IA plus forte.": "You asked for a stronger AI."
+"Vous avez demandé une IA plus forte.": "You asked for a stronger AI.",
+"Se connecter à GitHub": "Sign in to GitHub",
+"Il manque un outil gratuit de GitHub sur cet ordinateur. Installez-le, puis réessayez.": "This computer is missing a free tool from GitHub. Install it, then try again.",
+"Installer l’outil de GitHub": "Install the GitHub tool",
+"Utiliser une clé": "Use a key",
+"La connexion n’a pas abouti.": "Sign-in did not go through.",
+"Écrivez ce code sur la page de GitHub, puis acceptez.": "Enter this code on the GitHub page, then accept.",
+"Acceptez sur la page de GitHub, puis revenez ici.": "Accept on the GitHub page, then come back here.",
+"Utiliser le compte GitHub de cet ordinateur ?": "Use this computer’s GitHub account?",
+"Thanks Bob pourra lire vos projets GitHub. Il n’y change rien sans votre accord.": "Thanks Bob will be able to read your GitHub projects. It changes nothing there without your approval."
 }
