@@ -43,3 +43,22 @@ test('dictée : nettoyée, écrite avec les mots de la personne', () => {
   assert.equal(dictionnaire('ouvre reacte et tes scripte avec maelys', 'React, TypeScript, Maëlys'), 'ouvre React et tes scripte avec Maëlys');
   assert.equal(dictionnaire('working bob et le chat', 'Working Bob'), 'Working Bob et le chat'); assert.equal(dictionnaire('rien', ''), 'rien');
 });
+
+test('tâches planifiées, reports, mode diffusion et moteur de recherche', async () => {
+  const { prochain, dues, plusTard, reportee } = await import('../docs/js/taches.js'), { masquer, chercher } = await import('../docs/js/texte.js');
+  const ven = new Date(2026, 11, 25, 10, 0).getTime(), j = t => new Date(t);
+  assert.equal(j(prochain({ q: 'jour', h: '09:00' }, ven)).getDate(), 26);
+  assert.equal(j(prochain({ q: 'jour', h: '18:30' }, ven)).getDate(), 25);
+  assert.deepEqual([j(prochain({ q: 'semaine', h: '09:00' }, ven)).getDay(), j(prochain({ q: 'semaine', h: '09:00' }, ven)).getDate()], [1, 28]);
+  assert.equal(prochain({ q: 'heures', x: 6 }, ven) - ven, 6 * 36e5);
+  assert.equal(prochain({ q: 'heures', x: 9999 }, ven) - ven, 168 * 36e5);
+  assert.deepEqual(dues([{ on: 1, pr: ven - 1 }, { pr: ven - 1 }, { on: 1, pr: ven + 1 }], ven).length, 1);
+  assert.equal(plusTard('h3', ven) - ven, 3 * 36e5);
+  assert.deepEqual([j(plusTard('demain', ven, 8)).getDate(), j(plusTard('demain', ven, 8)).getHours()], [26, 8]);
+  assert.deepEqual([j(plusTard('lundi', ven)).getDay(), j(plusTard('lundi', ven)).getHours()], [1, 9]);
+  assert.ok(reportee({ rp: ven + 1 }, ven) && !reportee({ rp: ven - 1 }, ven) && !reportee({}, ven));
+  assert.equal(masquer('Écrivez à jean.dupont@exemple.fr depuis 10.0.0.12 avec sk-abcdefgh12345678'), 'Écrivez à •••@••• depuis •••.•••.•••.••• avec sk-••••••••');
+  assert.equal(masquer('La version 1.2 du 3 mai'), 'La version 1.2 du 3 mai');
+  assert.equal(chercher(' chat noir ', 'qwant'), 'https://www.qwant.com/?q=chat%20noir');
+  assert.ok(chercher('a&b').startsWith('https://duckduckgo.com/?q=a%26b') && chercher('x', 'inconnu').startsWith('https://duckduckgo.com/'));
+});

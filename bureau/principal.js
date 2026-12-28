@@ -17,7 +17,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 protocol.registerSchemesAsPrivileged([{ scheme: 'bob', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true, codeCache: true } }]);
 if (process.env.THANKSBOB_DONNEES) app.setPath('userData', process.env.THANKSBOB_DONNEES); // essais
 
-let fenetre = null, enAttente = '';
+let fenetre = null, enAttente = '', quitte = false;
 
 /** Donne à la page les fichiers embarqués, et eux seuls. */
 function fichier(demande) {
@@ -111,7 +111,11 @@ function ouvrir() {
   });
   // Une IA trop lourde peut arrêter la page : on la rouvre en le disant.
   w.on('render-process-gone', (e, d) => { if (d.reason !== 'clean-exit') fenetre?.loadURL(ACCUEIL + '?memoire=1'); });
-  fenetre.on('close', () => { try { const { width, height } = fenetre.getNormalBounds(); writeFileSync(PLACE(), JSON.stringify({ width, height, max: fenetre.isMaximized() })); } catch {} });
+  fenetre.on('close', e => {
+    // Réglage « Rester dans la zone de notification » : la fenêtre se cache, Bob continue.
+    if (code.zoneActive() && !quitte) { e.preventDefault(); fenetre.hide(); }
+    try { const { width, height } = fenetre.getNormalBounds(); writeFileSync(PLACE(), JSON.stringify({ width, height, max: fenetre.isMaximized() })); } catch {}
+  });
   // Le logo choisi (Thanks Bob ou Working Bob) : la page change son titre, l'icône de la fenêtre et du Dock suit.
   w.on('page-title-updated', (e, titre) => habiller(/Working Bob$/.test(titre)));
   w.on('did-finish-load', () => code.toutArreter());
@@ -131,7 +135,7 @@ const L = (t, ...v) => { const k = t.reduce((a, x, i) => a + '{' + (i - 1) + '}'
 
 const accords = faireAccords({ L, fenetre: () => fenetre });
 /** Mode code (atelier.js). */
-const code = atelier({ accords, L, fenetre: () => fenetre, TYPES, dire: d => { if (fenetre && !fenetre.isDestroyed()) fenetre.webContents.send('atelier', d); } });
+const code = atelier({ accords, L, fenetre: () => fenetre, TYPES, montrer: () => montrer(), icone: () => join(DOCS, 'img', 'working-bob-192.png'), dire: d => { if (fenetre && !fenetre.isDestroyed()) fenetre.webContents.send('atelier', d); } });
 
 /** Une nouvelle version se télécharge et s'installe d'ici, après l'accord de la personne. L'empreinte du fichier est vérifiée avant l'installation. */
 const { autoUpdater } = paquetMaj, ESSAI_MAJ = process.env.THANKSBOB_DONNEES && process.env.THANKSBOB_FLUX; // essais : autre adresse, et « oui » à tout
@@ -182,7 +186,7 @@ else {
   app.on('open-url', (e, url) => { e.preventDefault(); retour(url); });
   app.on('second-instance', (e, args) => { const l = lien(args); if (l) retour(l); else montrer(); });
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
-  app.on('before-quit', () => code.toutArreter());
+  app.on('before-quit', () => { quitte = true; code.faire('zone', [false]); code.toutArreter(); });
   app.on('activate', () => { if (app.isReady()) montrer(); });
   app.whenReady().then(() => {
     const s = session.defaultSession, nous = u => typeof u === 'string' && (u === ORIGINE || u.startsWith(ACCUEIL));
