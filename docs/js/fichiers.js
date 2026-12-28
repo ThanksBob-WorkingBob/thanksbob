@@ -1,5 +1,5 @@
 // Lecture des documents, entièrement sur l'appareil.
-import { L, REGION } from './langue.js';
+import { HM, L, REGION } from './langue.js';
 
 /** Réduit une image pour que l'IA la lise plus vite. */
 export async function reduire(source, cote) {
@@ -89,7 +89,7 @@ const agenda = t => {
     const v = k => new RegExp('^' + k + '[^:\\n]*:(.*)$', 'm').exec(e)?.[1].trim().replace(/\\n/gi, ' ').replace(/\\(.)/g, '$1') || '', d = v('DTSTART'), m = /^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)\d\d(Z)?)?/.exec(d);
     if (!m) return null;
     const q = m[6] ? new Date(Date.UTC(m[1], m[2] - 1, m[3], m[4], m[5])) : new Date(m[1], m[2] - 1, m[3], m[4] || 0, m[5] || 0);
-    return { q, r: v('RRULE'), x: `${q.toLocaleString(REGION, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', ...m[4] ? { hour: '2-digit', minute: '2-digit' } : {} })} : ${v('SUMMARY') || L`Sans titre`}${v('LOCATION') ? ', ' + v('LOCATION') : ''}${v('RRULE') ? ` ${L`(se répète)`}` : ''}` };
+    return { q, r: v('RRULE'), x: `${q.toLocaleString(REGION, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', ...m[4] ? { ...HM() } : {} })} : ${v('SUMMARY') || L`Sans titre`}${v('LOCATION') ? ', ' + v('LOCATION') : ''}${v('RRULE') ? ` ${L`(se répète)`}` : ''}` };
   }).filter(Boolean).sort((a, b) => a.q - b.q);
   const hier = Date.now() - 864e5, aVenir = l.filter(e => e.r || e.q > hier);
   return `${L`Rendez-vous du calendrier`}\n` + (aVenir.length ? aVenir : l).map(e => e.x).join('\n');
