@@ -6,13 +6,6 @@
   "コードを書く方は Working Bob へ",
   "코딩하시나요? Working Bob 열기"
  ],
- "Le mode pour coder : projets, éditeur, terminal, Git, Claude et GPT": [
-  "The coding mode: projects, editor, terminal, Git, Claude and GPT",
-  "El modo para programar: proyectos, editor, terminal, Git, Claude y GPT",
-  "Der Modus zum Programmieren: Projekte, Editor, Terminal, Git, Claude und GPT",
-  "コーディング用モード：プロジェクト、エディター、ターミナル、Git、Claude、GPT",
-  "코딩 모드: 프로젝트, 편집기, 터미널, Git, Claude, GPT"
- ],
  "Cacher le menu": [
   "Hide the menu",
   "Ocultar el menú",
@@ -649,5 +642,26 @@
   "Dieser Befehl schlägt fehl. Finde heraus, warum, und behebe es:",
   "このコマンドが失敗します。原因を見つけて直してください：",
   "이 명령이 실패합니다. 원인을 찾아 고치세요:"
+ ],
+ "Mode Working Bob": [
+  "Working Bob mode",
+  "Modo Working Bob",
+  "Working-Bob-Modus",
+  "Working Bobモード",
+  "Working Bob 모드"
+ ],
+ "Passer à Working Bob, pour coder": [
+  "Switch to Working Bob, for coding",
+  "Pasar a Working Bob, para programar",
+  "Zu Working Bob wechseln, zum Programmieren",
+  "コーディング用のWorking Bobに切り替える",
+  "코딩용 Working Bob으로 전환"
+ ],
+ "Thème sombre, pensé pour coder": [
+  "Dark theme, made for coding",
+  "Tema oscuro, pensado para programar",
+  "Dunkles Design, gemacht fürs Programmieren",
+  "コーディング向けのダークテーマ",
+  "코딩에 맞춘 어두운 테마"
  ]
 }

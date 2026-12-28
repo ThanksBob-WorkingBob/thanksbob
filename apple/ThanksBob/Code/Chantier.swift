@@ -43,7 +43,7 @@ struct IA: Identifiable, Hashable {
 
 @MainActor @Observable
 final class Chantier {
-    enum Page: Hashable { case accueil, projets, usage, fil(UUID) }
+    enum Page: Hashable { case accueil, projets, usage, reglages, fil(UUID) }
     enum Volet: Hashable { case fichiers, modifications, navigateur }
     struct Question: Identifiable { let id = UUID(); let titre: String, dit: String, oui: String, danger: Bool, rendre: (Bool) -> Void }
 
