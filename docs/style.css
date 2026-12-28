@@ -298,3 +298,9 @@ dialog.feuille .rang em{font-size:.9375rem}dialog.feuille .rang small{display:bl
 .micros{display:grid;grid-template-columns:1fr 1fr;gap:8px}.micros .btn{display:flex;align-items:center;justify-content:center;gap:.5rem;margin:0!important}
 #tt{display:block;width:100%;box-sizing:border-box;margin:12px 0 8px;padding:10px 14px;border:0;border-radius:18px;background:var(--plat);color:inherit;font:inherit;resize:none}
 dialog.feuille .btn+.btn,dialog.feuille .btn+.micros,dialog.feuille .micros+.btn{margin-top:8px}dialog.feuille p.soft{margin:.6rem 4px 0}
+/* Bas de la page Paramètres : une liste simple, puis la version et la taille de l'écran */
+.liste{width:100%;max-width:720px;margin:8px auto 0;border-block:1px solid var(--rule)}.liste .rang{min-height:56px;padding:0 4px;font-weight:600}.liste .rang+.rang::before{left:0;right:0}.liste .rang.seul>i{display:none}
+a.rang{color:inherit;text-decoration:none}a.btn{text-decoration:none}
+.efface{margin:26px auto 0!important;color:var(--soft);font-weight:400;text-decoration:underline;text-underline-offset:.25em}
+.vers{display:block;width:100%;margin:22px auto 0;text-align:center;color:var(--soft);font-size:.9375rem}button.vers{margin-top:0;min-height:44px;font-size:.8125rem;font-variant-numeric:tabular-nums}
+dialog.visite::backdrop{background:#0005}.etape{text-align:center}.etape svg.col{width:56px;height:56px}.etape p{margin-inline:auto}.etape p.soft{margin:.4rem 0}.etape h1{margin:0 0 .5rem}

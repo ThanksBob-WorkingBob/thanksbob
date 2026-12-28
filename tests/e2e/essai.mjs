@@ -83,6 +83,26 @@ await etape('premiers écrans : l’IA se choisit avant la connexion', async () 
   await ctx.close();
 });
 
+await etape('bas des Paramètres : infos, visite guidée, pages légales, version et taille de l’écran', async () => {
+  const { p, ctx, soucis } = await ouvrir({ avant, tel: 1 });
+  const aller = async a => { await p.evaluate(a => document.querySelector(`[data-a="${a}"]`).click(), a); await pause(300); };
+  await aller('go:plus'); await aller('go:par');
+  assert.match(await p.locator('p.vers').textContent(), /^Thanks Bob \d+\.\d+ · /);
+  assert.equal(await p.locator('#place').textContent(), 'Écran 390 × 844 · Affichage 390 × 844');
+  await p.setViewportSize({ width: 390, height: 700 }); await pause(200);
+  assert.match(await p.locator('#place').textContent(), /Affichage 390 × 700$/, 'la taille suit l’écran');
+  assert.equal(await p.locator('[data-a="effcompte"]').count(), 0, 'sans compte, rien à supprimer');
+  await toucher(p, 'rg:infos'); await p.fill('#pname', 'Camille'); await toucher(p, 'retourrg');
+  assert.match(await p.locator('.rang.moi').innerText(), /Camille/);
+  await toucher(p, 'rg:legal'); assert.match(await p.locator('#app main a.rang').getAttribute('href'), /confidentialite\.html$/); await toucher(p, 'retourrg');
+  await toucher(p, 'visite:0');
+  const vus = [];
+  for (let i = 1; i <= 5; i++) { vus.push(await p.locator('#dt').textContent()); await toucher(p, 'visite:' + i); }
+  assert.equal(new Set(vus).size, 5); assert.equal(await p.locator('dialog[open]').count(), 0); assert.equal(await titre(p), 'Paramètres');
+  assert.deepEqual(soucis, []);
+  await ctx.close();
+});
+
 await etape('une réponse : liens sûrs, code à copier, texte sélectionnable, rien d’injecté', async () => {
   const { p, ctx, soucis } = await ouvrir({ avant });
   assert.equal(await titre(p), 'Bonjour');

@@ -1,7 +1,8 @@
 // Pages de réglages. Les choses propres à une personne sont gardées dans son profil (moi()), le reste dans S.
-import { APPLE, BUREAU, NATIF, VERSION } from './config.js';
+import { APPLE, BUREAU, NATIF, SITE, SUPPORT, VERSION } from './config.js';
 import { L, LANGUE, LANGUES, REGION, changerLangue, enumerer } from './langue.js';
 import { ETAPES, SOURCE, bilan, litres } from './eau.js';
+import { coul } from './images.js';
 
 const mois = () => new Date().toISOString().slice(0, 7), jour = () => new Date().toLocaleDateString('sv');
 export const compter = (p, nom) => { const u = p.us?.mo === mois() ? p.us : p.us = { mo: mois(), n: 0, m: {} }; u.n++; u.m[nom] = (u.m[nom] || 0) + 1; };
@@ -33,6 +34,31 @@ export const phrase = (texte, S) => {
   return u;
 };
 
+// ---------- Bas de la page Paramètres : version, et place réelle à l'écran ----------
+// Sert à corriger l'affichage sur un téléphone précis : la personne lit ces nombres ou les envoie au support.
+const appareil = () => {
+  const u = navigator.userAgent, n = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) || /Macintosh/.test(u) && navigator.maxTouchPoints > 1 ? 'iPad' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Macintosh/.test(u) ? 'Mac' : 'Linux';
+  return NATIF || matchMedia('(display-mode: standalone)').matches || navigator.standalone ? L`app ${n}` : L`site sur ${n}`;
+};
+const version = () => `Thanks Bob ${VERSION} · ${appareil()}`;
+const place = () => L`Écran ${`${screen.width} × ${screen.height}`} · Affichage ${`${innerWidth} × ${innerHeight}`}`;
+/** Le détail complet, pour le support. */
+const mesures = () => {
+  const e = document.createElement('div'); e.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+  document.body.append(e); const m = getComputedStyle(e).padding; e.remove();
+  return [version(), place(), `Densité ${devicePixelRatio} · Marges ${m} · Texte ${getComputedStyle(document.documentElement).fontSize} · ${LANGUE}`, navigator.userAgent].join('\n');
+};
+addEventListener('resize', () => { const e = document.querySelector('#place'); if (e) e.textContent = place(); });
+
+// ---------- Visite guidée : chaque étape montre son écran ----------
+const VISITE = [
+  ['home', 'chat', L`Poser une question`, L`Écrivez votre message, ou touchez le micro pour parler. Bob répond juste en dessous.`],
+  ['mod', 'mod', L`Choisir une IA`, L`Une IA installée reste sur votre appareil. Elle répond ensuite sans Internet.`],
+  ['plus', 'write', L`Se servir des outils`, L`Écrire un message, comprendre un courrier, traduire : choisissez un outil, Bob sait quoi faire.`],
+  ['cx', 'cx', L`Relier vos applications`, L`Mails, agenda, fichiers : Bob n’envoie et ne modifie rien sans votre accord.`],
+  ['par', 'mem', L`Régler Bob à votre goût`, L`Apparence, voix, mémoire, confidentialité : tout est ici. Vous pouvez revoir cette visite quand vous voulez.`],
+];
+
 export const tempsFini = p => p.r === 'enfant' && p.max > 0 && p.t?.j === jour() && p.t.s >= p.max * 60;
 
 /** o : outils de app.js. Rend les pages (V) et leurs actions (X). */
@@ -43,6 +69,7 @@ export function reglages(o) {
   const grp = (...l) => l.some(Boolean) ? `<div class="grp">${l.join('')}</div>` : '';
   const info = (t, v) => `<div class="item info"><span><b>${esc(t)}</b></span><span class="soft">${esc(v)}</span></div>`;
   const zone = (k, t, ex) => `<label><b>${t}</b><textarea class="zone" data-p="${k}" rows="4" maxlength="400" placeholder="${ex}">${esc(moi()[k] || '')}</textarea></label>`;
+  const lien = (h, i, t) => `<a class="rang" href="${h}" target="_blank" rel="noopener">${ic(i)}<span>${t}</span><i>${ic('next')}</i></a>`;
   const roles = { parent: L`Principal`, adulte: L`Adulte`, enfant: L`Enfant` };
   const abo = () => cpt.vend() ? ligne('abo', L`Mon abonnement`, cpt.etatCompte()?.actif ? L`${cpt.etatCompte().part} % utilisés ce mois-ci` : L`Pour les grandes IA`) : '';
   const taille = l => l.reduce((n, x) => n + (x.mo || 0), 0);
@@ -109,11 +136,18 @@ export function reglages(o) {
     },
     appli() {
       const pose = matchMedia('(display-mode: standalone)').matches || navigator.standalone, ios = /iPhone|iPad/.test(navigator.userAgent);
-      return page(`<h1>${L`Application`}</h1>${NATIF || pose ? '' : o.invite() ? ligne('ajouter', L`Installer sur cet appareil`) : ios ? ligne('poser', L`Ajouter à l’écran d’accueil`) : ''}${info(L`Version`, VERSION)}${info(L`Sans Internet`, NATIF || navigator.serviceWorker?.controller ? L`Prête` : L`Pas encore`)}${APPLE ? '' : ligne('maj', L`Chercher une mise à jour`)}`);
+      return page(`<h1>${L`Application`}</h1>${NATIF || pose ? '' : o.invite() ? ligne('ajouter', L`Installer sur cet appareil`) : ios ? ligne('poser', L`Ajouter à l’écran d’accueil`) : ''}${info(L`Sans Internet`, NATIF || navigator.serviceWorker?.controller ? L`Prête` : L`Pas encore`)}${APPLE ? '' : ligne('maj', L`Chercher une mise à jour`)}`);
     },
     voix() {
       const S = o.S(), v = voix(), n = v.find(x => x.voiceURI === S.vx);
       return page(`<h1>${L`Voix et dictée`}</h1><h2>${L`Lecture`}</h2>${tog('rgs:lire', S.lire, L`Lire les réponses à voix haute`)}${v.length ? ligne('voix', L`Voix`, n?.name || L`Automatique`) : ''}<h2>${L`Vitesse`}</h2>${seg('rgvit', [['0.8', L`Lente`], ['', L`Normale`], ['1.2', L`Rapide`]], S.vit || '', L`Vitesse`)}${btn('essai', L`Écouter un exemple`, 'alt')}${o.Reco && o.enregistre ? `<h2>${L`Dictée`}</h2>${seg('rgdic', [['', L`Rapide`], ['ici', L`Privée`]], S.dic || '', L`Dictée`)}<p class="sous">${S.dic ? L`Votre voix reste sur cet appareil. Un complément s’installe une fois.` : L`Votre navigateur transcrit la voix et peut l’envoyer à son éditeur.`}</p>` : ''}`);
+    },
+    infos() {
+      const p = moi(), c = !o.kid() && cpt.pret();
+      return page(`<h1>${L`Mes infos`}</h1><label><b>${L`Prénom`}</b><input type="text" id="pname" data-n="${p.id}" value="${esc(p.n)}" maxlength="20"></label>${c ? `<h2>${L`Adresse mail`}</h2>${cpt.connecte() ? info(cpt.etatCompte()?.email || L`Compte Thanks Bob`, L`Connecté`) : ligne('compte', L`Se connecter`, L`Compte Thanks Bob`)}` : ''}`, btn('retourrg', L`Terminé`));
+    },
+    legal() {
+      return page(`<h1>${L`Informations légales`}</h1>${grp(lien(SITE + 'site/confidentialite.html', 'cadenas', L`Politique de confidentialité`))}<h2>${L`Les IA`}</h2><p>${L`Les IA proposées sont open source : chacune indique son éditeur et sa licence dans l’onglet IA.`}</p><h2>${L`Les marques`}</h2><p>${L`Les logos et les noms des IA et des applications appartiennent à leurs propriétaires.`}</p><h2>${L`Les polices`}</h2><p>${L`Polices Outfit et Atkinson Hyperlegible Next, sous licence libre OFL 1.1.`}</p>`);
     },
     widgets() {
       const w = o.widgets();
@@ -124,7 +158,7 @@ export function reglages(o) {
   const V = {
     par() {
       const S = o.S(), p = moi(), k = o.kid(), t = (a, i, n, v) => rang('rg:' + a, i, n, v);
-      return page(`<h1>${L`Paramètres`}</h1>${grp(`<button class="rang moi" data-a="${S.people.length > 1 ? 'go:who' : 'pers:' + p.id}"><b class="pic" aria-hidden="true">${esc(p.n[0].toUpperCase())}</b><span>${esc(p.n)}<small>${roles[p.r]}</small></span><i>${ic('next')}</i></button>`)}<button class="eau" data-a="rg:eau">${eau()}</button>${grp(t('compte', 'moi', L`Compte`), k || !cpt.vend() ? '' : t('facture', 'carte', L`Facturation`, cpt.etatCompte()?.actif ? L`Abonnement` : L`Gratuit`), t('usage', 'jauge', L`Utilisation`))}${grp(t('apparence', 'palette', L`Apparence`), t('bob', 'sonnette', L`Votre Bob`), t('capacites', 'valise', L`Capacités`), t('notifs', 'cloche', L`Notifications`), t('prive', 'cadenas', L`Confidentialité`), t('bien', 'coeur', L`Bien-être`))}${k ? '' : grp(rang('go:cx', 'prise', L`Applications`), t('code', 'code', L`Code`))}${grp(t('appli', 'tel', L`Application`), t('voix', 'onde', L`Voix et dictée`), t('widgets', 'tuiles', L`Raccourcis`))}${cpt.connecte() && !k ? grp(rang('deco', 'sortie', L`Se déconnecter`, '', 'rouge')) : ''}`, '', rond('infos', 'info', L`À propos`, 'fin'));
+      return page(`<h1>${L`Paramètres`}</h1>${grp(`<button class="rang moi" data-a="${S.people.length > 1 ? 'go:who' : 'pers:' + p.id}"><b class="pic" aria-hidden="true">${esc(p.n[0].toUpperCase())}</b><span>${esc(p.n)}<small>${roles[p.r]}</small></span><i>${ic('next')}</i></button>`)}<button class="eau" data-a="rg:eau">${eau()}</button>${grp(t('compte', 'moi', L`Compte`), k || !cpt.vend() ? '' : t('facture', 'carte', L`Facturation`, cpt.etatCompte()?.actif ? L`Abonnement` : L`Gratuit`), t('usage', 'jauge', L`Utilisation`))}${grp(t('apparence', 'palette', L`Apparence`), t('bob', 'sonnette', L`Votre Bob`), t('capacites', 'valise', L`Capacités`), t('notifs', 'cloche', L`Notifications`), t('prive', 'cadenas', L`Confidentialité`), t('bien', 'coeur', L`Bien-être`))}${k ? '' : grp(rang('go:cx', 'prise', L`Applications`), t('code', 'code', L`Code`))}${grp(t('appli', 'tel', L`Application`), t('voix', 'onde', L`Voix et dictée`), t('widgets', 'tuiles', L`Raccourcis`))}<div class="liste">${t('infos', 'moi', L`Modifier mes infos`)}${rang('visite:0', 'etoiles', L`Revoir la visite guidée`)}${k || !SUPPORT ? '' : rang('support', 'chat', L`Contacter le support`)}${t('legal', 'doc', L`Informations légales`)}${k || !cpt.pret() ? '' : cpt.connecte() ? rang('deco', 'sortie', L`Se déconnecter`, '', 'seul') : rang('compte', 'sortie', L`Se connecter`)}</div>${cpt.connecte() && !k ? `<button class="lien efface" data-a="effcompte">${L`Supprimer mon compte`}</button>` : ''}<p class="vers">${version()}</p><button class="vers" data-a="mesures" title="${L`Copier ces informations`}" id="place">${place()}</button>`);
     },
     rg: () => (P[o.S().rg] || V.par)(),
   };
@@ -189,7 +223,15 @@ export function reglages(o) {
     essai() { try { speechSynthesis.cancel(); speechSynthesis.speak(phrase(L`Bonjour, je suis Bob. Voici ma voix.`, o.S())); } catch { toast(L`La lecture à voix haute n’est pas disponible ici.`); } },
     poser() { dlg(`<h1 id="dt">${L`Ajouter à l’écran d’accueil`}</h1><p>${L`Touchez Partager dans Safari, puis « Sur l’écran d’accueil ».`}</p>${fermerBtn(L`Fermer`)}`); },
     maj() { o.sauver().then(() => BUREAU ? thanksbobBureau.maj() : location.reload()); },
-    infos() { dlg(`<h1 id="dt">Thanks Bob</h1><p>${L`Version ${VERSION}`}</p><p>${L`Les IA proposées sont open source : chacune indique son éditeur et sa licence dans l’onglet IA.`}</p><p class="soft">${L`Polices Outfit et Atkinson Hyperlegible Next, sous licence libre OFL 1.1.`}</p>${fermerBtn(L`Fermer`)}`); },
+    visite(i) {
+      const l = VISITE.filter(x => x[0] !== 'cx' || !o.kid()), e = l[i = +i];
+      if (!e) return o.aller('par');
+      o.aller(e[0]);
+      dlg(`<div class="etape">${coul(e[1])}<p class="soft">${L`${i + 1} sur ${l.length}`}</p><h1 id="dt">${e[2]}</h1><p>${e[3]}</p></div>${btn('visite:' + (i + 1), i === l.length - 1 ? L`Terminer` : L`Suivant`)}${i === l.length - 1 ? '' : fermerBtn(L`Arrêter la visite`)}`, 'feuille visite');
+    },
+    support() { dlg(`<h1 id="dt">${L`Contacter le support`}</h1><p>${L`Votre application de mails s’ouvre. La version et la taille de l’écran sont déjà écrites, pour vous aider plus vite.`}</p><a class="btn" data-a="shut" href="mailto:${SUPPORT}?subject=${encodeURIComponent('Thanks Bob ' + VERSION)}&body=${encodeURIComponent('\r\n\r\n\r\n---\r\n' + mesures().replace(/\n/g, '\r\n'))}">${L`Écrire un mail`}</a>${btn('adresse', L`Copier l’adresse`, 'alt')}${fermerBtn(L`Fermer`)}`); },
+    adresse() { shut(); o.copier(SUPPORT, L`Adresse copiée`); },
+    mesures() { o.copier(mesures(), L`Informations copiées`); },
     async deco() { if (o.occupe()) return toast(L`Attendez la fin de la réponse.`); await cpt.sortir(); o.aller('home'); toast(L`Vous êtes déconnecté`); },
   };
 
