@@ -100,9 +100,6 @@ jobs:
         if: always()
         with: { name: 'photos-${{ matrix.nom }}', path: bureau/sortie/photos }
   mac:
-    # Le Mac n'est pas mis en ligne pour l'instant, à la demande du propriétaire : il se fabrique et s'essaie sur les branches (workflow_dispatch), jamais sur main.
-    # Le jour où il doit sortir : retirer la ligne « if » ci-dessous.
-    if: github.ref != 'refs/heads/main'
     runs-on: macos-26
     timeout-minutes: 45
     defaults: { run: { working-directory: apple } }
