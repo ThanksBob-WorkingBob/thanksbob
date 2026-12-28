@@ -71,9 +71,12 @@ final class Etat {
     var rayonIA = false
 
     /// Widgets de l'écran d'accueil, sur iPhone et iPad (voir EtatWidgets).
-    var widgets = Coffre.lire()
+    var widgets = Coffre.widgets()
+    var contenus: [UUID: Contenu] = [:]
     var widgetEnCours: UUID?
     var ouvreWidgets = false
+    /// « Fais-moi un widget… » écrit dans une discussion.
+    var demandeWidget: String?
     var ecriture: Task<Void, Never>?
 
     private var reponse: Task<Void, Never>?
@@ -197,6 +200,9 @@ final class Etat {
     func envoyer(_ texte: String, piece: String? = nil, dans id: UUID) {
         let demande = texte.trimmingCharacters(in: .whitespacesAndNewlines)
         guard enCours == nil, !demande.isEmpty, let outil = discussion(id)?.outil else { return }
+        #if os(iOS)
+        if outil == .question, piece == nil, Comprendre.veutWidget(demande) { demandeWidget = demande; return }
+        #endif
         guard let m = modele else { enAttente = (demande, piece, id); besoinIA = true; return }
         #if os(iOS)
         ecriture?.cancel() // la personne passe avant ses widgets
