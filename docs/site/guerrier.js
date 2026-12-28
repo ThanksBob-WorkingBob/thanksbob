@@ -1,12 +1,15 @@
-// Page Working Bob : en arrivant, le logo passe de Thanks Bob à Working Bob et Bob devient guerrier. Son pelage noircit, puis l'armure et le sabre arrivent un par un.
-// Tout se déduit du temps écoulé (t, en secondes). À la fin, le Bob vivant de l'application prend la place : il respire, cligne des yeux, rit quand on le touche.
+// D'une page à l'autre du site, Bob ne quitte pas l'écran. Page Working Bob : le logo passe de Thanks Bob à Working Bob, le pelage noircit, puis l'armure et le sabre arrivent un par un.
+// Retour sur Thanks Bob : la même scène à l'envers, plus vite. passage.js dit laquelle jouer ; pour la revoir, il faut quitter la page et y revenir.
+// Tout se déduit du temps écoulé (t, en secondes). À la fin, sur la page Working Bob, le Bob vivant de l'application prend la place : il respire, cligne des yeux, rit quand on le touche.
 import { enseigne } from '../js/enseigne.js';
 
-const scene = document.querySelector('.scene'), boite = document.getElementById('arme'), revoir = boite.querySelector('.revoir');
-const calme = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const lien = document.querySelector('.haut .logo');
-lien.classList.replace('logo', 'marque'); lien.innerHTML = enseigne(calme);
-const marque = lien.firstElementChild, nommer = on => { marque.dataset.duo = +on; marque.setAttribute('aria-label', on ? 'Working Bob' : 'Thanks Bob'); };
+const R = document.documentElement, boite = document.getElementById('arme'), wb = document.body.classList.contains('wb');
+const lien = document.querySelector('.haut .logo, .haut .marque');
+let marque; // le logo animé, posé seulement quand il doit changer
+const nommer = on => {
+  if (!marque) { lien.classList.replace('logo', 'marque'); lien.innerHTML = enseigne(on); marque = lien.firstElementChild; marque.getBoundingClientRect(); return; }
+  marque.dataset.duo = +on; marque.setAttribute('aria-label', on ? 'Working Bob' : 'Thanks Bob');
+};
 
 // La planche img/guerrier-pieces.webp : x, y, largeur, hauteur, puis la place sur Bob (sur 1000). Écrit par bob3d/guerrier_images.py.
 const PLACES = {sabre: [0, 0, 734, 799, 139, 87], bras_nus: [0, 801, 704, 323, 157, 437], bandeau: [0, 1126, 481, 147, 203, 319], pans: [483, 1126, 255, 139, 659, 284], etoile: [740, 1126, 124, 138, 478, 560], brassard_d: [0, 1275, 165, 138, 692, 455], rang2: [167, 1275, 682, 119, 128, 666], rang1: [0, 1415, 691, 116, 123, 608], rang0: [0, 1533, 687, 110, 124, 556], brassard_g: [689, 1533, 149, 102, 152, 628]};
@@ -26,7 +29,8 @@ const hasard = n => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return 
 const image = u => { const x = new Image(); x.src = new URL(u, import.meta.url).href; return x.decode().then(() => x); };
 const toile = c => { const x = document.createElement('canvas'); if (c) { x.className = c; x.setAttribute('aria-hidden', 'true'); } return x; };
 
-function jouer([bleu, nu, planche], vivant) {
+/** sens 1 : Bob devient guerrier, puis « fin » (le Bob vivant) prend la place. sens -1 : le guerrier (« fin », une image) redevient bleu. */
+function jouer([bleu, nu, planche], fin, sens) {
   const c = toile('epique'), g = c.getContext('2d'), tampon = toile(), h = tampon.getContext('2d');
   const cote = boite.clientWidth, n = Math.min(devicePixelRatio, 2, Math.sqrt(4e6 / (LARGE * HAUTEUR)) / cote) * cote; // n : points pour la largeur de Bob
   c.width = n * LARGE; c.height = n * HAUTEUR; tampon.width = tampon.height = Math.round(n);
@@ -64,7 +68,7 @@ function jouer([bleu, nu, planche], vivant) {
     g.globalCompositeOperation = 'source-over';
 
     // Bob, les pieds au sol
-    const y = 1 + Math.sin(t * 2) * .008 - elan * .07 - tasse + (t > NOIR && t < NOIR + .5 ? Math.sin((t - NOIR) / .5 * Math.PI) * .05 : 0), x = 1 + (1 - y) * .8, tremble = elan * Math.sin(t * 90) * .004;
+    const y = 1 + Math.sin(t * 2) * .008 * (1 - douce(t - 4.4)) - elan * .07 - tasse + (t > NOIR && t < NOIR + .5 ? Math.sin((t - NOIR) / .5 * Math.PI) * .05 : 0), x = 1 + (1 - y) * .8, tremble = elan * Math.sin(t * 90) * .004;
     g.save(); g.translate(.5 + tremble, .97); g.scale(x, y); g.translate(-.5, -.97);
     const vague = (t - NOIR) / .75;
     if (vague < 1) { // la vague part de l'étoile et noircit le pelage
@@ -76,8 +80,10 @@ function jouer([bleu, nu, planche], vivant) {
       } else if (elan > 0) { const d = h.createRadialGradient(...VENTRE, 0, ...VENTRE, .34); d.addColorStop(0, `rgba(255,255,255,${elan})`); d.addColorStop(.3, `rgba(157,184,255,${.7 * elan})`); d.addColorStop(1, '#4d68ff00'); h.globalCompositeOperation = 'source-atop'; h.fillStyle = d; h.fillRect(0, 0, 1, 1); }
       g.drawImage(tampon, 0, 0, 1, 1);
     } else {
-      if (S > .03 && vivant.width > 2) g.drawImage(vivant, -.0598, -.1377, 1.1287, 1.1287); // dans l'éclair du dernier choc, le Bob vivant prend la place
-      else { for (const k of DERRIERE) piece(k, t); g.drawImage(nu, 0, 0, 1, 1); for (const k of TORSE) piece(k, t); poser(g, 'bras_nus'); for (const k of BRAS) piece(k, t); }
+      // Le guerrier entier vient par-dessus les pièces, dans la même pose : on ne voit pas le passage.
+      const la = fin.width > 2 ? borne((S - .03) / .3) : 0;
+      if (la < 1) { for (const k of DERRIERE) piece(k, t); g.drawImage(nu, 0, 0, 1, 1); for (const k of TORSE) piece(k, t); poser(g, 'bras_nus'); for (const k of BRAS) piece(k, t); }
+      if (la > 0) { g.globalAlpha = la; if (sens > 0) g.drawImage(fin, -.0598, -.1377, 1.1287, 1.1287); else g.drawImage(fin, 0, 0, 1, 1); g.globalAlpha = 1; }
       g.globalCompositeOperation = 'lighter';
       const feu = douce((S - .25) / .15) * Math.exp(-Math.max(S - .4, 0) * 2.2); for (const [a, b] of YEUX) { lueur(a, b, .16, '96,136,255', .9 * feu); lueur(a, b, .05, '220,232,255', feu); trait(a - .17 * feu, b, a + .17 * feu, b, .004, '#cfdcff', .7 * feu); } // les yeux s'allument
       const eclat = S > .35 ? Math.sin(borne((S - .35) / .5) * Math.PI) : 0, [ex, ey] = [.165, .10]; lueur(ex, ey, .12, '190,208,255', eclat); trait(ex - .11 * eclat, ey, ex + .11 * eclat, ey, .004, '#fff', eclat); trait(ex, ey - .13 * eclat, ex, ey + .13 * eclat, .004, '#fff', eclat); // et le sabre brille
@@ -96,20 +102,44 @@ function jouer([bleu, nu, planche], vivant) {
     g.globalCompositeOperation = 'source-over';
   };
 
-  let t = 0, avant = 0, vu = true;
+  let t = sens > 0 ? 0 : FIN, avant = 0, vu = true;
   const oeil = new IntersectionObserver(([e]) => { vu = e.isIntersecting; }); oeil.observe(boite); // hors de l'écran, on attend
-  boite.append(c); revoir.hidden = true; vivant.style.opacity = 0; scene.classList.add('bleu'); nommer(false); dessiner(0); boite.classList.add('joue');
+  const finir = () => { c.remove(); oeil.disconnect(); if (sens > 0) { fin.style.opacity = 1; fin.elan = 1; } else boite.classList.remove('joue'); };
+  boite.append(c); dessiner(t); boite.classList.add('joue');
   requestAnimationFrame(function tour(ms) {
-    if (vu && avant) t += Math.min((ms - avant) / 1000, .05); // une machine lente ralentit, elle ne saute rien
+    if (!c.isConnected) return;
+    if (vu && avant) t += sens * Math.min((ms - avant) / 1000, .05) * (sens > 0 ? 1 : t > 5 ? 3.4 : 2.3); // une machine lente ralentit, elle ne saute rien
     avant = ms;
-    if (t > NOIR && scene.classList.contains('bleu')) { scene.classList.remove('bleu'); nommer(true); }
-    if (t < FIN || vivant.width < 3) { if (vu) dessiner(t); requestAnimationFrame(tour); } else { c.remove(); oeil.disconnect(); vivant.style.opacity = 1; revoir.hidden = false; }
+    if (sens > 0 && t > NOIR && R.classList.contains('arrivee')) { R.classList.remove('arrivee'); nommer(true); }
+    if (sens < 0 && t < 2.6 && R.classList.contains('retour')) { R.classList.remove('retour'); nommer(false); }
+    if (sens > 0 ? t < FIN || fin.width < 3 : t > 0) { if (vu) dessiner(t); requestAnimationFrame(tour); } else finir();
   });
 }
 
-if (calme) scene.classList.remove('bleu');
-else Promise.all(['../img/bob.webp', 'img/guerrier-nu.webp', 'img/guerrier-pieces.webp'].map(image)).then(async l => {
+const images = () => Promise.all(['../img/bob.webp', 'img/guerrier-nu.webp', 'img/guerrier-pieces.webp'].map(image));
+let vivant; // le Bob de l'application, figé (elan 0) tant qu'il n'a pas la place
+async function vivre() {
+  if (vivant) return vivant;
   const { bob } = await import('../js/bob.js');
-  boite.insertAdjacentHTML('beforeend', bob('guerrier libre')); const vivant = boite.lastElementChild;
-  jouer(l, vivant); revoir.addEventListener('click', () => jouer(l, vivant));
-}).catch(e => { console.error(e); boite.classList.remove('joue'); scene.classList.remove('bleu'); nommer(true); }); // l'image fixe suffit
+  boite.insertAdjacentHTML('beforeend', bob('guerrier libre')); vivant = boite.lastElementChild; vivant.elan = 0; vivant.style.opacity = 0;
+  return vivant;
+}
+async function ouvrir() {
+  boite?.querySelector('.epique')?.remove();
+  boite?.classList.remove('joue');
+  const arrivee = R.classList.contains('arrivee'), retour = R.classList.contains('retour');
+  if (wb || retour || marque) nommer(wb ? !arrivee : retour);
+  try {
+    if (arrivee) { const v = await vivre(); v.elan = 0; v.style.opacity = 0; jouer(await images(), v, 1); }
+    else if (retour && boite) { const [l, g] = await Promise.all([images(), image('../img/guerrier.webp')]); jouer(l, g, -1); }
+    else if (retour) requestAnimationFrame(() => { R.classList.remove('retour'); nommer(false); });
+    else if (wb && !matchMedia('(prefers-reduced-motion:reduce)').matches) { const v = await vivre(); (function pret() { if (v.width < 3) return requestAnimationFrame(pret); requestAnimationFrame(() => { v.style.opacity = 1; boite.classList.add('joue'); v.elan = 1; }); })(); }
+  } catch (e) { console.error(e); R.classList.remove('arrivee', 'retour'); nommer(wb); } // les images fixes suffisent
+}
+ouvrir();
+addEventListener('pageshow', e => { if (e.persisted) { self.passer(true); ouvrir(); } }); // bouton « précédent » : la page revient telle quelle
+
+// Avant de partir : Bob reprend la pose de l'image, et la page suivante a déjà ses dessins.
+const vers = e => { const a = e.target.closest?.('a[href]'); if (!a || a.origin !== location.origin) return; if (vivant) vivant.elan = 0; };
+document.addEventListener('pointerdown', vers); document.addEventListener('pointerup', () => setTimeout(() => { if (vivant && +vivant.style.opacity) vivant.elan = 1; }, 1500));
+if (!wb) document.addEventListener('pointerover', e => { if (e.target.closest?.('a[href*="workingbob"]')) images(); });
