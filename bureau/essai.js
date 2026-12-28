@@ -58,6 +58,14 @@ note('liens extérieurs hors de l’application', (APP || d.length === 2) && p.u
 
 await a.close(); [a, p] = await ouvre(); // Playwright attend sinon la page qu'on vient de refuser
 
+// Thème « Working Bob » : le titre de la page change l'icône de la fenêtre (du Dock sur Mac), et la remet.
+if (!APP) {
+  await a.evaluate(({ app, BrowserWindow }) => { globalThis.icones = []; const w = BrowserWindow.getAllWindows()[0], o = process.platform === 'darwin' ? app.dock : w, f = o.setIcon.bind(o); o.setIcon = i => { f(i); globalThis.icones.push(i.split(/[\\/]/).at(-1)); }; });
+  for (const t of ['Working Bob', 'Thanks Bob']) { await p.evaluate(t => { document.title = t; }, t); await attends(400); }
+  const i = await a.evaluate(() => globalThis.icones);
+  note('icône selon le thème : ' + i.join(), i.join() === 'working-bob-512.png,web-512.png');
+}
+
 // Chaque langue s'affiche, menus compris ; la suite se fait en français.
 const LANGUES = ['en', 'es', 'de', 'ja', 'ko', 'fr'];
 const dire = await p.evaluate(async l => { const r = {}; for (const x of l) if (x !== 'fr') { const t = await (await fetch(`js/langues/${x}.js`)).text(); r[x] = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); } return r; }, LANGUES);

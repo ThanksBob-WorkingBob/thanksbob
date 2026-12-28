@@ -12506,6 +12506,47 @@
         }
       }
     },
+    "Logo de l’application": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App-Logo"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App logo"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logotipo de la aplicación"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logo de l’application"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリのロゴ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱 로고"
+          }
+        }
+      }
+    },
     "Lancer": {
       "extractionState": "manual",
       "localizations": {
@@ -19599,6 +19640,88 @@
         }
       }
     },
+    "Nouvelle branche": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuer Branch"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New branch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rama nueva"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouvelle branche"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しいブランチ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새 브랜치"
+          }
+        }
+      }
+    },
+    "Nom de la branche": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name des Branches"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Branch name"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre de la rama"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nom de la branche"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ブランチ名"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "브랜치 이름"
+          }
+        }
+      }
+    },
     "Proposé par Bob, pas encore écrit": {
       "extractionState": "manual",
       "localizations": {
@@ -19882,88 +20005,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "프로젝트를 열면 변경 내용이 보입니다."
-          }
-        }
-      }
-    },
-    "Nouvelle branche": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Neuer Branch"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "New branch"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rama nueva"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nouvelle branche"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "新しいブランチ"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "새 브랜치"
-          }
-        }
-      }
-    },
-    "Nom de la branche": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Name des Branches"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Branch name"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nombre de la rama"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nom de la branche"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ブランチ名"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "브랜치 이름"
           }
         }
       }
@@ -21977,43 +22018,43 @@
         }
       }
     },
-    "Vous codez ? Ouvrez WorkingBob": {
+    "Vous codez ? Ouvrez Working Bob": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sie programmieren? WorkingBob öffnen"
+            "value": "Sie programmieren? Working Bob öffnen"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Do you code? Open WorkingBob"
+            "value": "Do you code? Open Working Bob"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Programa? Abra WorkingBob"
+            "value": "¿Programa? Abra Working Bob"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vous codez ? Ouvrez WorkingBob"
+            "value": "Vous codez ? Ouvrez Working Bob"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "コードを書く方は WorkingBob へ"
+            "value": "コードを書く方は Working Bob へ"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "코딩하시나요? WorkingBob 열기"
+            "value": "코딩하시나요? Working Bob 열기"
           }
         }
       }

@@ -3,7 +3,7 @@ import Atelier
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// WorkingBob : les projets à gauche, la discussion au milieu, les fichiers à droite, le terminal en bas.
+/// Working Bob : les projets à gauche, la discussion au milieu, les fichiers à droite, le terminal en bas.
 struct AtelierVue: View {
     @Environment(Chantier.self) private var c
     @Environment(Etat.self) private var etat
@@ -54,7 +54,7 @@ private struct Cote: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 8) { Mascotte(cote: 34); Text(verbatim: "WorkingBob").font(.system(size: 15, weight: .semibold)); Spacer(); Bouton("sidebar.left", L("Cacher le menu")) { c.donnees.cote = false } }.padding(.top, 34).padding(.bottom, 8)
+            HStack(spacing: 8) { Mascotte(cote: 34); Text(verbatim: "Working Bob").font(.system(size: 15, weight: .semibold)); Spacer(); Bouton("sidebar.left", L("Cacher le menu")) { c.donnees.cote = false } }.padding(.top, 34).padding(.bottom, 8)
             HStack { Image(systemName: "magnifyingglass").foregroundStyle(Teinte.doux); TextField(L("Rechercher"), text: $cherche).textFieldStyle(.plain) }.font(.system(size: 13.5)).padding(.horizontal, 10).frame(height: 34).cadre(Teinte.champ, coins: 8).padding(.bottom, 4)
             LigneMenu("plus", L("Ouvrir un dossier")) { c.ouvrirDossier() }
             LigneMenu("folder", L("Projets"), choisie: c.page == .projets || c.page == .accueil) { c.page = .projets }

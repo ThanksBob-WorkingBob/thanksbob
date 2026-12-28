@@ -77,7 +77,7 @@ jobs:
       - name: Essayer la mise à jour
         # En administrateur sur Linux : personne n'est là pour taper le mot de passe.
         run: ${{ matrix.nom == 'Linux' && 'sudo env "PATH=$PATH" "THANKSBOB_APP=$THANKSBOB_APP" xvfb-run -a' || '' }} node essai-maj.js
-      - name: Essayer le téléchargement WorkingBob
+      - name: Essayer le téléchargement Working Bob
         run: |
           case "${{ matrix.nom }}" in
             Windows) powershell -Command "Start-Process -Wait sortie/WorkingBob-Windows.exe -ArgumentList '/S'" ;;
@@ -139,12 +139,12 @@ jobs:
           codesign --verify --deep --strict "/Applications/Thanks Bob.app"
           echo "::notice::Mac : $(du -m sortie/ThanksBob-Mac.dmg | cut -f1) Mo, $(lipo -archs "/Applications/Thanks Bob.app/Contents/MacOS/ThanksBob"), signature locale valide"
           D=$(codesign -d --entitlements - "/Applications/Thanks Bob.app" 2>/dev/null)
-          X="/Applications/Thanks Bob.app/Contents/XPCServices/Service.xpc"; [ -d "$X" ] || { echo "::error::service de WorkingBob absent"; exit 1; }
+          X="/Applications/Thanks Bob.app/Contents/XPCServices/Service.xpc"; [ -d "$X" ] || { echo "::error::service de Working Bob absent"; exit 1; }
           codesign -d --entitlements - "$X" 2>/dev/null | grep -q app-sandbox && { echo "::error::le service ne doit pas être dans le bac à sable"; exit 1; }
           for e in app-sandbox network.client files.user-selected.read-only mach-lookup; do [[ "$D" == *$e* ]] || { echo "::error::droit manquant : $e"; exit 1; }; done
-      - name: Essayer les règles de WorkingBob
+      - name: Essayer les règles de Working Bob
         run: swift test --package-path Atelier
-      - name: Essayer WorkingBob
+      - name: Essayer Working Bob
         run: ./essai-code.sh
       - name: Essayer, avec une vraie IA
         run: ./essai.sh

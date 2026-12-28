@@ -1,5 +1,6 @@
 // Mode code de l'application de bureau : les fichiers et l'éditeur à droite, le terminal en bas, la discussion au milieu.
 // Ces panneaux vivent à côté de #app : ils ne sont pas refaits à chaque affichage, le texte en cours d'écriture ne bouge pas.
+import { choisi as enWorking, basculer as versWorking } from './terminal.js';
 import { L } from './langue.js';
 import { ic } from './images.js';
 import { esc } from './texte.js';
@@ -20,10 +21,10 @@ export function atelier(o, E) {
   const { $, btn, conv, dlg, draw, fermerBtn, toast, post, start, shut } = o;
   let proj = null, ed = null, edP = null, boite = null, vueD = 'fichiers', rech = '', trouves = null, git = null, lignesT = [], histo = [], pos = 0;
   const regl = () => E.S.at ||= { d: true };
-  /** Les panneaux de WorkingBob, avec ou sans projet. `vu` : un dossier est ouvert. */
-  const la = () => PONT && innerWidth >= 900 && ['home', 'chat'].includes(E.S.v) && !!E.S.wb && !o.kid();
+  /** Les panneaux de Working Bob, avec ou sans projet. `vu` : un dossier est ouvert. */
+  const la = () => PONT && innerWidth >= 900 && ['home', 'chat'].includes(E.S.v) && enWorking(E.S) && !o.kid();
   const cleD = () => vu() ? 'd' : 'dh', droit = () => !!regl()[cleD()], surface = () => vu() || vueD === 'nav' ? vueD : 'menu';
-  const vu = () => PONT && innerWidth >= 900 && E.S.v === 'chat' && !!conv()?.gh?.local && !!E.S.wb;
+  const vu = () => PONT && innerWidth >= 900 && E.S.v === 'chat' && !!conv()?.gh?.local && enWorking(E.S);
   const dire = e => { console.error(e); toast(e.dit || L`L’ordinateur n’a pas pu le faire.`); };
 
   // ---------- Fichiers ----------
@@ -290,12 +291,12 @@ export function atelier(o, E) {
   const essaie = async f => { try { await f(); shut(); await rafraichir(); draw(1); } catch (e) { console.error(e); const z = $('#atnerr'); if (z) { z.textContent = e.dit || L`L’ordinateur n’a pas pu le faire.`; z.hidden = false; } else dire(e); } };
   const libre = () => { if (!E.busy) return true; toast(L`Attendez la fin de la réponse.`); return false; };
 
-  // Dossiers déjà ouverts, montrés à l'accueil de WorkingBob.
+  // Dossiers déjà ouverts, montrés à l'accueil de Working Bob.
   let rec = null;
-  const recents = async () => { try { rec = await pont('recents'); } catch (e) { rec = []; console.error(e); } if (E.S.v === 'home' && E.S.wb) draw(1); };
+  const recents = async () => { try { rec = await pont('recents'); } catch (e) { rec = []; console.error(e); } if (E.S.v === 'home' && enWorking(E.S)) draw(1); };
   if (PONT) {
     thanksbobBureau.suivre(d => { if (d.mode) return pont('mode').then(demarrer); if (d.y) return recevoirY(d); const m = lignesT.find(x => x.n === d.n); if (!m) return tot.push(d); recevoir(m, d); });
-    const demarrer = () => { if (!o.kid() && !E.S.wb) o.X.wb('1'); };
+    const demarrer = () => { if (!o.kid() && !enWorking(E.S)) o.X.wb('1'); };
     pont('mode').then(m => { if (m) demarrer(); }, () => {});
   }
   const actions = {
@@ -305,7 +306,7 @@ export function atelier(o, E) {
       dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Projets`}</h1></div><p class="soft">${L`Bob lit et modifie un dossier de votre ordinateur.`}</p>${l.length ? `<div class="grp">${l.map(d => `<button class="rang" data-a="atprojet:${d.id}:${c_(d.nom)}">${ic('projet')}<span>${esc(d.nom)}<small>${esc(d.ou)}</small></span><i>${ic('next')}</i></button>`).join('')}</div>` : ''}${btn('atdossier', L`Ouvrir un dossier`)}${btn('projetsgh', L`Ouvrir un projet GitHub`, 'alt')}${btn('new:code', L`Commencer sans projet`, 'alt')}`, 'feuille');
     },
     async atdossier() { if (!libre()) return; try { const d = await pont('choisir'); if (d) actions.atprojet(d.id, c_(d.nom)); } catch (e) { dire(e); } },
-    atprojet(id, nom) { shut(); if (!libre()) return; E.S.wb = true; start('code'); conv().gh = { d: d_(nom), local: id, b: '', ch: {} }; draw(); $('#say')?.focus(); },
+    atprojet(id, nom) { shut(); if (!libre()) return; versWorking(E.S, true); start('code'); conv().gh = { d: d_(nom), local: id, b: '', ch: {} }; draw(); $('#say')?.focus(); },
     atneuf() { const g = conv()?.gh; if (g?.local && libre()) actions.atprojet(g.local, c_(g.d)); },
     atouvre(p, n) { regl().d = true; vueD = 'fichiers'; montrer(); ouvrir(d_(p), +n || 0); }, atferme: p => vider().then(() => fermerOnglet(d_(p))),
     atdos(p) { p = d_(p); proj.ouverts.has(p) ? proj.ouverts.delete(p) : proj.ouverts.add(p); arbre(); },

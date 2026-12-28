@@ -1,10 +1,10 @@
 {
- "Vous codez ? Ouvrez WorkingBob": [
-  "Do you code? Open WorkingBob",
-  "¿Programa? Abra WorkingBob",
-  "Sie programmieren? WorkingBob öffnen",
-  "コードを書く方は WorkingBob へ",
-  "코딩하시나요? WorkingBob 열기"
+ "Vous codez ? Ouvrez Working Bob": [
+  "Do you code? Open Working Bob",
+  "¿Programa? Abra Working Bob",
+  "Sie programmieren? Working Bob öffnen",
+  "コードを書く方は Working Bob へ",
+  "코딩하시나요? Working Bob 열기"
  ],
  "Le mode pour coder : projets, éditeur, terminal, Git, Claude et GPT": [
   "The coding mode: projects, editor, terminal, Git, Claude and GPT",

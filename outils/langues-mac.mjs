@@ -1,4 +1,4 @@
-// Textes de WorkingBob pour Mac : chaque L("…") de apple/ThanksBob/Code doit être dans Localizable.xcstrings, en six langues.
+// Textes de Working Bob pour Mac : chaque L("…") de apple/ThanksBob/Code doit être dans Localizable.xcstrings, en six langues.
 // node outils/langues-mac.mjs           dit ce qui manque
 // node outils/langues-mac.mjs ajoute    ajoute ce que les dictionnaires du web (docs/js/langues) ou outils/mac.json savent déjà
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';

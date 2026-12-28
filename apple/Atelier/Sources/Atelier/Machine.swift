@@ -7,7 +7,7 @@ import CryptoKit
 import Glibc
 #endif
 
-// Ce que WorkingBob fait sur le Mac : dossiers choisis par la personne, Git, commandes et vrai terminal. Même travail que bureau/atelier.js.
+// Ce que Working Bob fait sur le Mac : dossiers choisis par la personne, Git, commandes et vrai terminal. Même travail que bureau/atelier.js.
 // Rien ne sort du dossier d'un projet, même par un raccourci. Seul le terminal, tapé par la personne, voit tout l'ordinateur.
 
 public struct Trouve: Codable, Hashable, Sendable { public var p: String, n: Int, t: String; public init(p: String, n: Int, t: String) { self.p = p; self.n = n; self.t = t } }
@@ -190,7 +190,7 @@ public final class Pseudo: @unchecked Sendable {
 
     public init(dossier: String?, commande: String? = nil, colonnes: Int, lignes: Int, recu: @escaping (Data) -> Void, fini: @escaping (Int) -> Void) throws {
         let c = Machine.coquille(), nom = (c as NSString).lastPathComponent
-        var env = Machine.environnement(); env["TERM"] = commande == nil ? "xterm-256color" : "dumb"; env["COLORTERM"] = commande == nil ? "truecolor" : nil; env["TERM_PROGRAM"] = "WorkingBob"; if commande != nil { env["NO_COLOR"] = "1"; env["PAGER"] = "cat"; env["GIT_PAGER"] = "cat" }
+        var env = Machine.environnement(); env["TERM"] = commande == nil ? "xterm-256color" : "dumb"; env["COLORTERM"] = commande == nil ? "truecolor" : nil; env["TERM_PROGRAM"] = "Working Bob"; if commande != nil { env["NO_COLOR"] = "1"; env["PAGER"] = "cat"; env["GIT_PAGER"] = "cat" }
         // Tout est prêt avant de se dédoubler : ensuite, le nouveau programme ne fait que démarrer.
         func c_(_ l: [String]) -> UnsafeMutablePointer<UnsafeMutablePointer<CChar>?> { let p = UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>.allocate(capacity: l.count + 1); for (i, x) in l.enumerated() { p[i] = strdup(x) }; p[l.count] = nil; return p }
         func libre(_ p: UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>) { var i = 0; while let x = p[i] { free(x); i += 1 }; p.deallocate() }

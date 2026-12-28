@@ -1,5 +1,5 @@
 #!/bin/bash
-# WorkingBob, dans l'application installée : un vrai projet, Git, un vrai terminal. Seule l'IA est jouée.
+# Working Bob, dans l'application installée : un vrai projet, Git, un vrai terminal. Seule l'IA est jouée.
 APP="/Applications/Thanks Bob.app/Contents/MacOS/ThanksBob"; mkdir -p sortie/photos; D="$HOME/boutique-essai"; rm -rf "$D"; mkdir -p "$D/src"
 printf '# Boutique\n\nUn petit site.\n' > "$D/README.md"; printf '// Prix avec la TVA en France\nexport function prix(ht) {\n  return ht * 1.25;\n}\n' > "$D/src/prix.js"
 printf '<!doctype html><meta charset="utf-8"><title>Boutique</title><h1>Boutique</h1><p>Bienvenue.</p>\n' > "$D/index.html"; printf 'CLE=secret\n' > "$D/.env"
@@ -11,6 +11,6 @@ for _ in $(seq 360); do
   grep -q "ESSAI FIN" sortie/code.log && break; kill -0 $P 2>/dev/null || break
 done
 screencapture -x sortie/photos/code-fin.png; kill $P 2>/dev/null; wait $P 2>/dev/null
-grep "ESSAI" sortie/code.log | grep -v PHOTO | sed "s/^ESSAI RATÉ/::error::WorkingBob, RATÉ/;s/^ESSAI /::notice::WorkingBob : /"
-grep -q "ESSAI FIN" sortie/code.log || { echo "::error::WorkingBob s'est arrêté : $(tail -5 sortie/code.log | tr '\n' ' ')"; exit 1; }
+grep "ESSAI" sortie/code.log | grep -v PHOTO | sed "s/^ESSAI RATÉ/::error::Working Bob, RATÉ/;s/^ESSAI /::notice::Working Bob : /"
+grep -q "ESSAI FIN" sortie/code.log || { echo "::error::Working Bob s'est arrêté : $(tail -5 sortie/code.log | tr '\n' ' ')"; exit 1; }
 ! grep -q "RATÉ" sortie/code.log

@@ -7,6 +7,7 @@ import * as cx from './connexions.js';
 import * as web from './web.js';
 import * as cpt from './compte.js';
 import { ic, coul, logo } from './images.js';
+import * as terminal from './terminal.js';
 import { bob, chatouilleSi, feter } from './bob.js';
 import { economiser } from './eau.js';
 import { reglages, preferences, compter, avertir, tempsFini, menage } from './reglages.js';
@@ -190,6 +191,8 @@ const md = (t, c = S.v === 'chat' ? conv() : null) => rendre(t, { liens: !kid() 
 // ---------- Morceaux d'écran ----------
 const fl = `<span class="end">${ic('next')}</span>`;
 const pic = x => { const l = famille(x.n); return l ? `<i class="pic lg" aria-hidden="true"><img src="img/ia/${l}.svg" alt=""></i>` : `<i class="pic" aria-hidden="true">${esc((x.serveur ? x.n : x.e)[0].toUpperCase())}</i>`; };
+// Thème « Working Bob » : le code d'abord, et le nom des outils plutôt qu'une question de tous les jours.
+const dev = () => terminal.choisi(S);
 const outils = () => kid() ? ['les', 'write', 'tr', 'rec'] : ['write', 'doc', 'ach', 'tr', 'arn', 'rec', 'les', 'code'];
 const widgets = () => me().wid || (kid() ? ['les', 'write', 'tr'] : ['doc', 'ach', 'write', 'arn']);
 const rond = (a, i, n, c = '') => `<button class="sq0 ${c}" data-a="${a}" aria-label="${n}" title="${n}">${ic(i)}</button>`;
@@ -225,16 +228,16 @@ const say = a => {
 };
 const depuis = t => { if (!t) return ''; const m = (Date.now() - t) / 6e4; return m < 1 ? L`À l’instant` : m < 60 ? L`${Math.floor(m)} min` : m < 1440 ? L`${Math.floor(m / 60)} h` : L`${Math.floor(m / 1440)} j`; };
 const icone = a => coul(a === 'ask' ? 'chat' : a);
-// WorkingBob : le mode code de l'application de bureau. Une autre présentation, les mêmes discussions et les mêmes IA.
-const wb = () => dossier.PONT && !!S.wb && !kid() && !['wel', 'who', 'cnx'].includes(S.v);
-const coteWb = () => `<nav class="side" aria-label="${L`Menu`}"><div class="tete"><b class="wbn">${bob('haut')}WorkingBob</b><button data-a="replier" aria-label="${L`Masquer le menu`}" title="${L`Masquer le menu`}">${ic('pan')}</button></div><div class="find">${ic('loupe')}<input id="q" type="search" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher une discussion`}" value="${esc(q)}"></div><div class="pied"><button data-a="atdossier">${ic('plus')}<span>${L`Ouvrir un dossier`}</span></button>${liens([['home', 'projet', L`Projets`], ['mod', 'cube', L`IA`]])}<button data-a="rg:usage" ${S.v === 'rg' && S.rg === 'usage' ? 'aria-current="page"' : ''}>${ic('jauge')}<span>${L`Utilisation`}</span></button></div><div class="thr">${fils()}</div><div class="pied bas0"><button data-a="wb:">${ic('sortie')}<span>${L`Revenir à Thanks Bob`}</span></button><button data-a="go:par" ${S.v === 'par' || S.v === 'rg' && S.rg !== 'usage' ? 'aria-current="page"' : ''}>${ic('gear')}<span>${L`Paramètres`}</span></button></div></nav>`;
+// Working Bob ne tient qu'à un réglage, S.theme : partout, l'apparence ; sur l'ordinateur, aussi le mode code (projets, éditeur, terminal). Les discussions et les IA restent les mêmes.
+const wb = () => dossier.PONT && dev() && !kid() && !['wel', 'who', 'cnx'].includes(S.v);
+const coteWb = () => `<nav class="side" aria-label="${L`Menu`}"><div class="tete">${marqueApp()}<button data-a="replier" aria-label="${L`Masquer le menu`}" title="${L`Masquer le menu`}">${ic('pan')}</button></div><div class="find">${ic('loupe')}<input id="q" type="search" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher une discussion`}" value="${esc(q)}"></div><div class="pied"><button data-a="atdossier">${ic('plus')}<span>${L`Ouvrir un dossier`}</span></button>${liens([['home', 'projet', L`Projets`], ['mod', 'cube', L`IA`]])}<button data-a="rg:usage" ${S.v === 'rg' && S.rg === 'usage' ? 'aria-current="page"' : ''}>${ic('jauge')}<span>${L`Utilisation`}</span></button></div><div class="thr">${fils()}</div><div class="pied bas0"><button data-a="wb:">${ic('sortie')}<span>${L`Revenir à Thanks Bob`}</span></button><button data-a="go:par" ${S.v === 'par' || S.v === 'rg' && S.rg !== 'usage' ? 'aria-current="page"' : ''}>${ic('gear')}<span>${L`Paramètres`}</span></button></div></nav>`;
 const filsWb = () => {
   const g = new Map(); for (const c of S.chats.filter(c => c.who === S.cur && c.a === 'code' && c.ms.length && (c.t + (c.gh?.d || '')).toLowerCase().includes(q.toLowerCase())).reverse()) { const k = c.gh?.local || c.gh?.d || ''; g.has(k) || g.set(k, []); g.get(k).push(c); }
   return [...g].map(([k, l]) => { const h = l[0].gh; return `<div class="gpr"><b>${h ? esc(h.d.split('/').at(-1)) : L`Sans projet`}</b>${h ? `<button data-a="${h.local ? `atprojet:${k}:${encodeURIComponent(h.d)}` : `ghouvre:${esc(h.d)}:${esc(h.b)}`}" aria-label="${L`Nouvelle discussion`}" title="${L`Nouvelle discussion`}">${ic('pen')}</button>` : ''}</div>${l.map(c => { const n = Object.keys(c.gh?.ch || {}).length; return `<button data-a="open:${c.id}" ${S.v === 'chat' && c.id === S.conv ? 'aria-current="page"' : ''}><b>${esc(c.t)}</b><i${busy === c.id ? ' class="act"' : c.nv || n ? ' class="nv"' : ''}>${busy === c.id ? L`En cours` : c.nv ? L`Terminé` : n ? '+' + n : depuis(c.ts)}</i></button>`; }).join('')}`; }).join('') || `<p class="soft">${q ? L`Aucun résultat.` : L`Vos discussions apparaîtront ici.`}</p>`;
 };
 const fils = () => {
   if (wb()) return filsWb();
-  // Une discussion sur un dossier de l'ordinateur ne se lit que dans WorkingBob.
+  // Une discussion sur un dossier de l'ordinateur ne se lit que dans Working Bob.
   const l = S.chats.filter(c => c.who === S.cur && c.ms.length && !c.gh?.local && (c.t + A[c.a][0] + (c.gh?.d || '')).toLowerCase().includes(q.toLowerCase())).reverse();
   return l.map(c => `<button data-a="open:${c.id}" ${S.v === 'chat' && c.id === S.conv ? 'aria-current="page"' : ''}><span>${icone(c.a)}${c.gh ? esc(c.gh.d.split('/').at(-1)) : A[c.a][0]}<i${c.nv ? ' class="nv"' : ''}>${busy === c.id ? L`En cours` : c.nv ? L`Terminé` : c.gh && Object.keys(c.gh.ch).length ? L`${Object.keys(c.gh.ch).length} à relire` : depuis(c.ts)}</i></span><b>${esc(c.t)}</b></button>`).join('') || `<p class="soft">${q ? L`Aucun résultat.` : tu() ? L`Tes discussions apparaîtront ici.` : L`Vos discussions apparaîtront ici.`}</p>`;
 };
@@ -243,8 +246,9 @@ const profil = () => S.people.length > 1 ? [['who', 'swap', me().n]] : [];
 const onglets = () => [['home', 'home', L`Accueil`], ['mod', 'cube', L`IA`], ...kid() ? [] : [['cx', 'lien', L`Applications`]], ['plus', 'tuiles', L`Outils`]];
 const liens = l => l.map(x => `<button data-a="go:${x[0]}" ${actif(x[0])}>${ic(x[1])}<span>${esc(x[2])}</span></button>`).join('');
 // Tant qu'il n'y a aucune discussion, rien à chercher ni à recommencer : un simple « Accueil » suffit.
+const marqueApp = () => terminal.working(S) ? terminal.logo : logo;
 const commence = () => S.chats.some(c => c.who === S.cur && c.ms.length);
-const cote = () => wb() ? coteWb() : `<nav class="side" aria-label="${L`Menu`}"><div class="tete">${logo}<button data-a="replier" aria-label="${L`Masquer le menu`}" title="${L`Masquer le menu`}">${ic('pan')}</button></div>${commence() ? `<div class="find">${ic('loupe')}<input id="q" type="search" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher une discussion`}" value="${esc(q)}"><button data-a="go:home" aria-label="${L`Nouvelle discussion`}" title="${L`Nouvelle discussion`}">${ic('pen')}</button></div>` : ''}<div class="pied">${liens(onglets().slice(commence() ? 1 : 0))}</div><div class="thr">${fils()}</div><div class="pied bas0">${liens([...profil(), ['par', 'gear', L`Paramètres`]])}</div></nav>`;
+const cote = () => wb() ? coteWb() : `<nav class="side" aria-label="${L`Menu`}"><div class="tete">${marqueApp()}<button data-a="replier" aria-label="${L`Masquer le menu`}" title="${L`Masquer le menu`}">${ic('pan')}</button></div>${commence() ? `<div class="find">${ic('loupe')}<input id="q" type="search" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher une discussion`}" value="${esc(q)}"><button data-a="go:home" aria-label="${L`Nouvelle discussion`}" title="${L`Nouvelle discussion`}">${ic('pen')}</button></div>` : ''}<div class="pied">${liens(onglets().slice(commence() ? 1 : 0))}</div><div class="thr">${fils()}</div><div class="pied bas0">${liens([...profil(), ['par', 'gear', L`Paramètres`]])}</div></nav>`;
 const ouvreur = () => S.replie || atl.large() ? `<button class="sq0" data-a="replier" aria-label="${L`Afficher le menu`}" title="${L`Afficher le menu`}">${ic('pan')}</button>` : '';
 const proposerMistral = () => !kid() && !me().mis && (!mf || mf === 'img') && 'mistral 5 ai nano flash'.includes(ms.toLowerCase());
 const barre = () => `<nav aria-label="${L`Menu`}">${liens(onglets())}</nav>`;
@@ -346,7 +350,7 @@ const V = {
     return page(`<div class="cnx">${bob('invite')}<i class="viens" aria-hidden="true"></i><h1>${cn.nv ? L`Créer un compte` : L`Se connecter`}</h1>${f.map(x => `<button class="btn alt four" data-a="par:${x.id}"><img src="img/apps/${x.id === 'azure' ? 'microsoft' : x.id}.svg" alt="">${L`Continuer avec ${x.n}`}</button>`).join('')}<p>${f.length ? L`Ou recevez un code par mail.` : L`Vous recevrez un code par mail.`}</p><label><b>${L`Adresse mail`}</b><input type="email" id="cm" autocomplete="email" value="${esc(cn.m)}"></label>${err}${btn('cnxmail', L`Recevoir le code`)}${btn('cnxmode', cn.nv ? L`J’ai déjà un compte` : L`Créer un compte`, 'alt')}</div>`);
   },
   wel() {
-    if (!S.step) return page(`<button class="parle" data-a="langue">${LANGUES[LANGUE]}</button><div class="wel">${bob('grand salut')}${logo}<h1>${L`L’IA open source, pour tous`}</h1></div>`, btn('next', L`Commencer`) + (dossier.PONT ? `<button class="lien" data-a="wb:1">${L`WorkingBob, pour coder`}</button>` : ''));
+    if (!S.step) return page(`<button class="parle" data-a="langue">${LANGUES[LANGUE]}</button><div class="wel">${bob('grand salut')}${marqueApp()}<h1>${L`L’IA open source, pour tous`}</h1></div>`, btn('next', L`Commencer`) + (dossier.PONT ? `<button class="lien" data-a="wb:1">${L`Working Bob, pour coder`}</button>` : ''));
     if (inst || S.fini) {
       const x = mod_(S.fini || inst.id);
       return page(`${bob(S.fini ? 'grand salut' : 'grand think')}<h1 id="pt">${S.fini ? L`Bob est prêt` : L`Installation`}</h1><div class="bar"><i id="pb" style="width:${S.fini ? 100 : inst.n}%"></i></div><p class="soft" id="pd">${S.fini ? L`Fonctionne sans Internet. Vos messages restent sur cet appareil.` : inst.txt || ''}</p>`, S.fini ? btn('entrer', L`Continuer`) : btn('annuler', L`Annuler`, 'alt'));
@@ -412,7 +416,7 @@ const V = {
     if (!c) return V.home();
     if (c.nv) delete c.nv;
     const x = mod(), a = A[c.a], titre = c.gh ? L`Que voulez-vous changer dans ${esc(c.gh.d.split('/').at(-1))} ?` : tu() ? a[2].replace('voulez-vous', 'veux-tu').replace('vous semble', 'te semble') : a[2];
-    return `<main tabindex="-1"><div class="top">${pc() ? ouvreur() : ''}<div class="crumb">${histoire(c) ? bob(busy === c.id ? 'haut think' : 'haut') : icone(c.a)}<span class="soft">${a[0]}</span>${c.t ? `<span class="soft">/</span><b>${esc(c.t)}</b>` : ''}</div><button class="sq0 tel" data-a="go:home" aria-label="${L`Retour`}">${ic('back')}</button><button class="ia tel" data-a="${x ? 'ia' : 'besoin'}" ${x ? `aria-label="${L`Changer d’IA, actuelle : ${enAuto() ? L`Auto` : esc(nomVu(x))}`}"` : ''}>${x ? (histoire(c) ? bob(busy === c.id ? 'haut think' : 'haut') : pic(x)) + `<span class="nom">${enAuto() ? L`Auto` : esc(nomVu(x))}</span>` : L`Installer Bob`}${x?.serveur ? `<span class="badge">${L`En ligne`}</span>` : ''}</button><button class="sq0" data-a="del:${c.id}" aria-label="${L`Supprimer la discussion`}" style="${c.ms.length ? '' : 'display:none'}">${ic('del')}</button>${atl.boutons()}${pc() && (c.ms.length || atl.vu()) ? `<button class="sq0" data-a="pan" aria-label="${L`Afficher ou masquer les détails`}" title="${L`Détails`}" aria-expanded="${aPan()}">${ic(wb() ? 'info' : 'pan')}</button>` : ''}</div><div class="sc" id="log">${c.ms.length ? c.ms.map((g, i) => bulle(c, g, i)).join('') : `<h1>${titre}</h1><div class="ex">${c.a === 'doc' ? `<button data-a="joindre">${L`Ouvrir un document`}</button>${mobile ? `<button data-a="photo">${L`Prendre une photo`}</button>` : ''}` : ''}${c.gh ? [L`Expliquez-moi ce projet`, L`Que peut-on améliorer ?`, L`Corriger les fautes dans les textes`].map(e => `<button data-a="suite:${esc(e)}">${esc(e)}</button>`).join('') : a[5].map((e, i) => `<button data-a="ex:${i}">${e}</button>`).join('')}${c.a === 'code' && !c.gh ? `<button data-a="projetsgh">${L`Ouvrir un projet GitHub`}</button>${dossier.PONT && !kid() ? `<button data-a="wb:1">${L`Ouvrir WorkingBob`}</button>` : ''}` : ''}</div>`}</div><div class="ft">${say(c.a)}${c.a === 'code' && !kid() ? `<div class="sousay">${atl.ligne()}<span></span>${jaugeCtx(c)}</div>` : ''}<p class="note">${L`L’IA peut se tromper.`}</p></div></main>`;
+    return `<main tabindex="-1"><div class="top">${pc() ? ouvreur() : ''}<div class="crumb">${histoire(c) ? bob(busy === c.id ? 'haut think' : 'haut') : icone(c.a)}<span class="soft">${a[0]}</span>${c.t ? `<span class="soft">/</span><b>${esc(c.t)}</b>` : ''}</div><button class="sq0 tel" data-a="go:home" aria-label="${L`Retour`}">${ic('back')}</button><button class="ia tel" data-a="${x ? 'ia' : 'besoin'}" ${x ? `aria-label="${L`Changer d’IA, actuelle : ${enAuto() ? L`Auto` : esc(nomVu(x))}`}"` : ''}>${x ? (histoire(c) ? bob(busy === c.id ? 'haut think' : 'haut') : pic(x)) + `<span class="nom">${enAuto() ? L`Auto` : esc(nomVu(x))}</span>` : L`Installer Bob`}${x?.serveur ? `<span class="badge">${L`En ligne`}</span>` : ''}</button><button class="sq0" data-a="del:${c.id}" aria-label="${L`Supprimer la discussion`}" style="${c.ms.length ? '' : 'display:none'}">${ic('del')}</button>${atl.boutons()}${pc() && (c.ms.length || atl.vu()) ? `<button class="sq0" data-a="pan" aria-label="${L`Afficher ou masquer les détails`}" title="${L`Détails`}" aria-expanded="${aPan()}">${ic(wb() ? 'info' : 'pan')}</button>` : ''}</div><div class="sc" id="log">${c.ms.length ? c.ms.map((g, i) => bulle(c, g, i)).join('') : `<h1>${titre}</h1><div class="ex">${c.a === 'doc' ? `<button data-a="joindre">${L`Ouvrir un document`}</button>${mobile ? `<button data-a="photo">${L`Prendre une photo`}</button>` : ''}` : ''}${c.gh ? [L`Expliquez-moi ce projet`, L`Que peut-on améliorer ?`, L`Corriger les fautes dans les textes`].map(e => `<button data-a="suite:${esc(e)}">${esc(e)}</button>`).join('') : a[5].map((e, i) => `<button data-a="ex:${i}">${e}</button>`).join('')}${c.a === 'code' && !c.gh ? `<button data-a="projetsgh">${L`Ouvrir un projet GitHub`}</button>${dossier.PONT && !kid() ? `<button data-a="wb:1">${L`Ouvrir Working Bob`}</button>` : ''}` : ''}</div>`}</div><div class="ft">${say(c.a)}${c.a === 'code' && !kid() ? `<div class="sousay">${atl.ligne()}<span></span>${jaugeCtx(c)}</div>` : ''}<p class="note">${L`L’IA peut se tromper.`}</p></div></main>`;
   },
 };
 
@@ -456,7 +460,7 @@ const draw = garde => {
   if (porte()) { if (!['cnx', 'who', 'wel'].includes(S.v)) { S.apres = S.v; S.v = 'cnx'; } }
   else if (S.v === 'cnx') S.v = V[S.apres] && S.apres !== 'cnx' ? S.apres : 'home';
   const r = document.documentElement;
-  r.classList.toggle('big', S.big); r.classList.toggle('wb', wb()); r.classList.toggle('calme', !!S.calme); r.style.colorScheme = wb() ? 'dark' : S.theme; document.querySelector('meta[name=theme-color]').content = S.v === 'wel' ? '#080a17' : getComputedStyle(document.body).backgroundColor;
+  r.classList.toggle('big', S.big); r.classList.toggle('wb', wb()); r.classList.toggle('calme', !!S.calme); r.style.colorScheme = dev() ? 'dark' : S.theme; terminal.appliquer(S); document.querySelector('meta[name=theme-color]').content = S.v === 'wel' ? '#080a17' : getComputedStyle(document.body).backgroundColor;
   const seul = ['wel', 'who', 'cnx'].includes(S.v), rep = S.replie || atl.large(), n = !seul && !['chat', 'pers', 'par', 'rg'].includes(S.v), sd = pc() && !seul, haut = garde && $('.sc')?.scrollTop, foc = garde && document.activeElement?.id === 'say';
   $('#app').className = sd ? 'pc' + (aPan() ? ' p' : '') + (rep ? ' r' : '') : n ? 'nav' : '';
   const h = (sd ? rep ? '' : cote() : n ? barre() : '') + V[S.v]() + (aPan() ? pan() : ''), ici = [S.v, S.conv, S.rg, S.step, S.cur, cn.code].join();
@@ -864,11 +868,20 @@ let lecture = false;
 // Après la connexion au compte : retour à l'abonnement si on en venait, sinon aux paramètres.
 let ensuite = '';
 const connecteOk = nv => { synchro.voir(); const s = ensuite; ensuite = ''; if (s === 'abo' && cpt.vend()) return X.abo(); shut(); draw(1); toast(nv ? L`Compte créé` : L`Vous êtes connecté`); };
+/** Change de mode, d'où qu'on le demande : bascule, Apparence, menu, lien du site. Rend false si une réponse s'écrit encore. */
+const passer = on => {
+  if (on === dev()) return true;
+  if (dossier.PONT && busy) { toast(L`Attendez la fin de la réponse.`); return false; }
+  terminal.basculer(S, on);
+  if (!on && conv()?.gh?.local) S.conv = null;
+  if (on && dossier.PONT) atl.recents();
+  return true;
+};
 const X = {
   next() { S.step = 1; draw(); }, choix(id) { S.choix = id; draw(1); }, annuler() { inst?.stop.abort(); },
   tout() { S.tout = S.tout ? 2 : 1; draw(1); },
   entrer() { S.fini = 0; if (S.v === 'wel' && S.step === 1 && !limite()) { S.step = 2; return draw(); } go('home'); },
-  theme(v) { S.theme = v; draw(1); }, mf(v) { mf = v; draw(1); },
+  theme(v) { if (passer(v === terminal.TERMINAL)) { S.theme = v; draw(1); } }, logo(v) { S.logo = v; draw(1); }, mf(v) { mf = v; draw(1); },
   big() { S.big = !S.big; draw(1); }, gpu() { S.gpu = !S.gpu; draw(1); }, memOn() { S.memOn = !S.memOn; draw(1); },
   reserve(k, sans = '') { dlg(`<h1 id="dt">${RESERVE[k][0]}</h1><p>${RESERVE[k][1]}</p>${entrees()}${sans ? btn(sans, L`Répondre sans`, 'alt') : ''}${fermerBtn()}`); },
   shut, pan() { panneau = !aPan(); draw(1); }, new: start,
@@ -896,7 +909,7 @@ const X = {
   autres() { const c = conv(), i = c.ms.length - 1; dlg(`<h1 id="dt">${tu() ? L`Que veux-tu faire ?` : L`Que voulez-vous faire ?`}</h1>${autres(c, c.ms[i], i).map(([a, t]) => btn(a, t, 'alt')).join('')}${fermerBtn(L`Fermer`)}`); const h = $('#dt'); h.tabIndex = -1; h.focus(); }, // le titre prend le focus : aucun choix n'a l'air déjà pris
   var(k) { if (busy) return; shut(); hush(); post(k === '0' ? L`Explique plus simplement` : L`Plus court`, k === '0' ? L`Redis ta dernière réponse avec des mots très simples.` : L`Redis ta dernière réponse en une ou deux phrases seulement.`); },
   copy(i) { copier(nu(conv().ms[i].t), L`Texte copié`); },
-  wb(v) { if (busy) return toast(L`Attendez la fin de la réponse.`); shut(); S.wb = !!v; if (v && S.v === 'wel') S.wbn = 1; if (!v && conv()?.gh?.local) S.conv = null; go('home'); if (v) atl.recents(); },
+  wb(v) { if (busy) return toast(L`Attendez la fin de la réponse.`); shut(); if (v && S.v === 'wel') S.wbn = 1; passer(!!v); go('home'); },
   replier() { if (atl.large()) { X.atd(); S.replie = false; } else S.replie = !S.replie; draw(1); },
   menu() {
     q = '';
@@ -941,7 +954,7 @@ const X = {
   // Profils
 };
 
-const R = reglages({ atelier: () => atl, synchro, copier, S: () => S, moi: () => me(), kid, page, btn, ligne, tog, seg, ic, esc, dlg, shut, fermerBtn, draw, toast, rond, bob, go1, code, cpt, A, Reco, enregistre, widgets, outils, garder: () => save(), sauver, nid, aller: v => { shut(); go(v); }, occupe: () => busy, invite: () => invite, installes: () => tous().filter(x => have.has(x.id)) });
+const R = reglages({ passer, atelier: () => atl, synchro, copier, S: () => S, moi: () => me(), kid, page, btn, ligne, tog, seg, ic, esc, dlg, shut, fermerBtn, draw, toast, rond, bob, go1, code, cpt, A, Reco, enregistre, widgets, outils, garder: () => save(), sauver, nid, aller: v => { shut(); go(v); }, occupe: () => busy, invite: () => invite, installes: () => tous().filter(x => have.has(x.id)) });
 Object.assign(V, R.V); Object.assign(X, R.X);
 // Les actions de chaque sujet sont dans leur fichier (actions-*.js). Elles reçoivent `o`, les fonctions d'ici,
 // et `E`, les variables d'ici qui changent.
@@ -1004,6 +1017,7 @@ chatouilleSi(() => !cpt.pret() || !!cpt.connecte() || kid());
 const doigt = v => document.documentElement.classList.toggle('doigt', v);
 document.addEventListener('touchstart', () => { touche = true; doigt(true); }, { passive: true });
 document.addEventListener('keydown', e => { if (['Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) doigt(false); });
+terminal.demarrer();
 choix();
 gestes({
   actif: () => !pc() && !['wel', 'who', 'cnx'].includes(S.v),

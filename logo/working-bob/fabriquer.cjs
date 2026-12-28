@@ -1,0 +1,47 @@
+// Fabrique le logo « Working Bob » : Bob concentré, la tête dans un terminal. node logo/working-bob/fabriquer.cjs (demande Playwright)
+const { chromium } = require('playwright'), fs = require('fs'), D = __dirname + '/';
+const NUIT = '#0b1026', BLEU = '#4d68ff'; // deux couleurs, pas une de plus : un noir bleuté, et le bleu de Thanks Bob éclairci pour se lire aussi bien sur le noir que sur le blanc
+// Le visage : les yeux de Thanks Bob, paupières baissées par la concentration, et le curseur du terminal pour bouche.
+const visage = c => `<clipPath id="p"><path d="M0 117H40L128 135L216 117H256V256H0Z"/></clipPath><g clip-path="url(#p)" fill="${c}"><ellipse cx="74" cy="132" rx="23" ry="30"/><ellipse cx="182" cy="132" rx="23" ry="30"/></g><path fill="none" stroke="${c}" stroke-width="16" stroke-linecap="round" d="M104 190H152"/>`;
+// La barre de la fenêtre. En petit, sans le trait et avec des points plus gros.
+const barre = (c, petit) => (petit ? '' : `<path fill="${c}" d="M0 59H256V65H0Z"/>`) + `<g fill="${c}">${(petit ? [46, 80, 114] : [42, 68, 94]).map(x => `<circle cx="${x}" cy="${petit ? 44 : 38}" r="${petit ? 12 : 9}"/>`).join('')}</g>`;
+// La fenêtre : la forme arrondie de l'icône de Bob.
+const corps = (() => { let d = ''; for (let i = 0; i < 360; i++) { const a = i * Math.PI / 180, f = x => Math.sign(x) * Math.abs(x) ** .34; d += (i ? 'L' : 'M') + (128 + 124 * f(Math.cos(a))).toFixed(1) + ' ' + (128 + 118 * f(Math.sin(a))).toFixed(1); } return d + 'Z'; })();
+// Sur fond foncé, un contour bleu détache la fenêtre.
+const fenetre = ({ petit, contour } = {}) => `<clipPath id="f"><path d="${corps}"/></clipPath><path fill="${NUIT}" d="${corps}"/><g clip-path="url(#f)">${barre(BLEU, petit)}${contour ? `<path fill="none" stroke="${BLEU}" stroke-width="12" d="${corps}"/>` : ''}</g>${visage(BLEU)}`;
+// Une seule couleur, dessin découpé : le fond se voit à travers, quel qu'il soit.
+const decoupee = c => `<mask id="v" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256"><path fill="#fff" d="M0 0H256V256H0Z"/>${barre('#000')}${visage('#000')}</mask><path mask="url(#v)" fill="${c}" d="${corps}"/>`;
+const svg = (c, v = '0 0 256 256') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${v}" role="img" aria-label="Working Bob">${c}</svg>`;
+// Le nom, en Outfit SemiBold (logo/police), tracé pour ne dépendre d'aucune police.
+const WORKING = 'M250 0 22 -703H156L325 -162H280L446 -703H547L713 -162H667L837 -703H971L742 0H641L474 -540H518L352 0ZM1211 10Q1138 10 1079.5 -23.5Q1021 -57 986.5 -114.5Q952 -172 952 -243Q952 -314 986 -370.5Q1020 -427 1079 -460.5Q1138 -494 1210 -494Q1284 -494 1342.5 -460.5Q1401 -427 1435 -370.5Q1469 -314 1469 -243Q1469 -172 1435 -114.5Q1401 -57 1342.5 -23.5Q1284 10 1211 10ZM1210 -112Q1247 -112 1275.5 -128.5Q1304 -145 1319.5 -174.5Q1335 -204 1335 -242Q1335 -280 1319 -309Q1303 -338 1275 -354.5Q1247 -371 1210 -371Q1174 -371 1146 -354.5Q1118 -338 1102 -309Q1086 -280 1086 -242Q1086 -204 1102 -174.5Q1118 -145 1146 -128.5Q1174 -112 1210 -112ZM1553 0V-483H1684V0ZM1684 -267 1633 -301Q1642 -390 1685 -441.5Q1728 -493 1809 -493Q1844 -493 1872 -481.5Q1900 -470 1923 -444L1841 -350Q1830 -362 1814.5 -368Q1799 -374 1779 -374Q1737 -374 1710.5 -347.5Q1684 -321 1684 -267ZM2277 0 2090 -249 2276 -483H2427L2209 -219L2214 -283L2437 0ZM1969 0V-723H2100V0ZM2479 0V-483H2611V0ZM2545 -561Q2513 -561 2492 -582.5Q2471 -604 2471 -636Q2471 -667 2492 -689Q2513 -711 2545 -711Q2578 -711 2598.5 -689Q2619 -667 2619 -636Q2619 -604 2598.5 -582.5Q2578 -561 2545 -561ZM3052 0V-277Q3052 -320 3025 -347Q2998 -374 2955 -374Q2927 -374 2905 -362Q2883 -350 2870.5 -328Q2858 -306 2858 -277L2807 -303Q2807 -360 2831.5 -402.5Q2856 -445 2899.5 -469Q2943 -493 2998 -493Q3051 -493 3093 -466.5Q3135 -440 3159 -397.5Q3183 -355 3183 -306V0ZM2727 0V-483H2858V0ZM3491 214Q3414 214 3355 186.5Q3296 159 3261 109L3344 26Q3372 59 3406.5 76.5Q3441 94 3490 94Q3551 94 3586.5 63Q3622 32 3622 -23V-144L3644 -250L3623 -356V-483H3753V-25Q3753 47 3719.5 100.5Q3686 154 3627 184Q3568 214 3491 214ZM3485 -13Q3420 -13 3368 -44.5Q3316 -76 3286.5 -131Q3257 -186 3257 -254Q3257 -322 3286.5 -376Q3316 -430 3368 -461.5Q3420 -493 3485 -493Q3539 -493 3580.5 -472Q3622 -451 3646 -414.5Q3670 -378 3672 -329V-177Q3670 -129 3645.5 -91.5Q3621 -54 3579.5 -33.5Q3538 -13 3485 -13ZM3511 -132Q3547 -132 3573.5 -147.5Q3600 -163 3615 -190.5Q3630 -218 3630 -253Q3630 -289 3615 -316Q3600 -343 3573.5 -358.5Q3547 -374 3511 -374Q3475 -374 3448 -358.5Q3421 -343 3406 -315.5Q3391 -288 3391 -253Q3391 -219 3406 -191.5Q3421 -164 3448 -148Q3475 -132 3511 -132Z', BOB = 'M172 0V-111H355Q404 -111 431.5 -141Q459 -171 459 -212Q459 -240 447 -263Q435 -286 411.5 -299.5Q388 -313 355 -313H172V-423H340Q382 -423 407.5 -444Q433 -465 433 -507Q433 -550 407.5 -571Q382 -592 340 -592H172V-703H356Q426 -703 473.5 -677.5Q521 -652 545 -610.5Q569 -569 569 -520Q569 -460 532.5 -416.5Q496 -373 426 -352L432 -396Q510 -374 552.5 -323.5Q595 -273 595 -202Q595 -146 567.5 -100.5Q540 -55 487.5 -27.5Q435 0 360 0ZM72 0V-703H207V0ZM916 10Q843 10 784.5 -23.5Q726 -57 691.5 -114.5Q657 -172 657 -243Q657 -314 691 -370.5Q725 -427 784 -460.5Q843 -494 915 -494Q989 -494 1047.5 -460.5Q1106 -427 1140 -370.5Q1174 -314 1174 -243Q1174 -172 1140 -114.5Q1106 -57 1047.5 -23.5Q989 10 916 10ZM915 -112Q952 -112 980.5 -128.5Q1009 -145 1024.5 -174.5Q1040 -204 1040 -242Q1040 -280 1024 -309Q1008 -338 980 -354.5Q952 -371 915 -371Q879 -371 851 -354.5Q823 -338 807 -309Q791 -280 791 -242Q791 -204 807 -174.5Q823 -145 851 -128.5Q879 -112 915 -112ZM1526 10Q1474 10 1432 -12Q1390 -34 1365 -72Q1340 -110 1338 -157V-329Q1340 -376 1365.5 -413.5Q1391 -451 1433 -472Q1475 -493 1526 -493Q1593 -493 1646 -460Q1699 -427 1729.5 -370Q1760 -313 1760 -241Q1760 -170 1729.5 -113Q1699 -56 1646 -23Q1593 10 1526 10ZM1258 0V-723H1389V-364L1367 -248L1388 -130V0ZM1504 -111Q1540 -111 1567.5 -127.5Q1595 -144 1610.5 -173.5Q1626 -203 1626 -242Q1626 -280 1610.5 -309.5Q1595 -339 1567 -355.5Q1539 -372 1503 -372Q1467 -372 1439.5 -355.5Q1412 -339 1396.5 -309.5Q1381 -280 1381 -242Q1381 -203 1396.5 -173.5Q1412 -144 1440 -127.5Q1468 -111 1504 -111Z';
+const nom = (symbole, t, b) => svg(`<g transform="translate(123 -6) scale(3.6)">${symbole}</g><g transform="translate(1210 810)"><path fill="${t}" d="${WORKING}"/><path fill="${b}" transform="translate(4005)" d="${BOB}"/></g>`, '127 0 6858 1040');
+// L'icône d'application : la fenêtre prend toute la place, le système arrondit les coins.
+const app = svg(`<path fill="${NUIT}" d="M0 0H256V256H0Z"/>${barre(BLEU)}${visage(BLEU)}`);
+// L'icône aux bords arrondis, cernée de bleu : onglet, notifications et application de bureau, sur fond clair ou foncé.
+const forme = (() => { let d = ''; for (let i = 0; i < 360; i++) { const a = i * Math.PI / 180, f = x => Math.sign(x) * Math.abs(x) ** .4; d += (i ? 'L' : 'M') + (128 + 128 * f(Math.cos(a))).toFixed(1) + ' ' + (128 + 128 * f(Math.sin(a))).toFixed(1); } return d + 'Z'; })();
+const cernee = (dedans, trait) => svg(`<clipPath id="r"><path d="${forme}"/></clipPath><path fill="${NUIT}" d="${forme}"/><g clip-path="url(#r)">${dedans}<path fill="none" stroke="${BLEU}" stroke-width="${trait}" d="${forme}"/></g>`);
+// À 16 points, les trois points se brouillent : une barre pleine et un visage plus gros.
+const onglet = cernee(`<path fill="${BLEU}" d="M0 0H256V56H0Z"/><g transform="translate(-32 -21) scale(1.25)">${visage(BLEU)}</g>`, 28);
+// Les téléphones Android ne gardent que le centre de l'icône : tout le dessin tient dans ce cercle.
+const plein = svg(`<path fill="${NUIT}" d="M0 0H256V256H0Z"/><g transform="translate(47 44) scale(.633)">${fenetre({ contour: true })}</g>`);
+const F = {
+  'icone-arrondie': cernee(barre(BLEU) + visage(BLEU), 14), onglet,
+  symbole: svg(fenetre()), 'symbole-petit': svg(fenetre({ petit: true })), 'symbole-sur-fonce': svg(fenetre({ contour: true })), 'symbole-blanc': svg(decoupee('#fff')), 'symbole-nuit': svg(decoupee(NUIT)),
+  'nom-sur-clair': nom(fenetre(), NUIT, BLEU), 'nom-sur-fonce': nom(fenetre({ contour: true }), BLEU, BLEU), icone: app,
+};
+for (const [n, c] of Object.entries(F)) fs.writeFileSync(`${D}${n}.svg`, c);
+(async () => {
+  const b = await chromium.launch(), p = await b.newPage();
+  const png = async (f, s, l, h = l) => { await p.setViewportSize({ width: l, height: h }); await p.setContent(`<style>*{margin:0}svg{display:block;width:${l}px;height:${h}px}</style>` + s); await p.screenshot({ path: D + f, omitBackground: true }); };
+  await png('icone-1024.png', F.icone, 1024); await png('symbole-512.png', F.symbole, 512); await png('symbole-32.png', F['symbole-petit'], 32);
+  const H = Math.round(2400 * 1040 / 6858);
+  await png('nom-sur-clair.png', F['nom-sur-clair'], 2400, H); await png('nom-sur-fonce.png', F['nom-sur-fonce'], 2400, H);
+  const I = D + '../../docs/img/';
+  for (const t of [192, 512]) await png(`icone-arrondie-${t}.png`, F['icone-arrondie'], t);
+  await png('icone-180.png', F.icone, 180); await png('plein-512.png', plein, 512);
+  fs.copyFileSync(D + 'icone-180.png', I + 'working-bob-180.png'); fs.copyFileSync(D + 'plein-512.png', I + 'working-bob-plein-512.png');
+  // Copies servies par l'application.
+  fs.copyFileSync(D + 'onglet.svg', I + 'working-bob-onglet.svg'); fs.copyFileSync(D + 'icone-arrondie-192.png', I + 'working-bob-192.png'); fs.copyFileSync(D + 'icone-arrondie-512.png', I + 'working-bob-512.png');
+  fs.copyFileSync(D + 'nom-sur-fonce.svg', I + 'working-bob.svg'); fs.copyFileSync(D + 'symbole-sur-fonce.svg', I + 'working-bob-tete.svg');
+  await b.close();
+})();

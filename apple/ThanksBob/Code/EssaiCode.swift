@@ -2,7 +2,7 @@
 import Atelier
 import Foundation
 
-/// Essai automatique de WorkingBob (THANKSBOB_ESSAI=workingbob, THANKSBOB_PROJET=dossier) : de vrais fichiers, Git et un vrai terminal ; seule l'IA est jouée.
+/// Essai automatique de Working Bob (THANKSBOB_ESSAI=workingbob, THANKSBOB_PROJET=dossier) : de vrais fichiers, Git et un vrai terminal ; seule l'IA est jouée.
 @MainActor
 enum EssaiCode {
     private static func dire(_ t: String) { print("ESSAI " + t); fflush(stdout) }
@@ -21,7 +21,7 @@ enum EssaiCode {
         guard let dossier = ProcessInfo.processInfo.environment["THANKSBOB_PROJET"] else { return dire("RATÉ pas de projet") }
         etat.donnees.bienvenueVue = true; etat.donnees.workingBob = true
         await attendre(10) { Delegue.actuel?.chantier != nil }
-        guard let c = Delegue.actuel?.chantier else { return dire("RATÉ WorkingBob ne s’ouvre pas") }
+        guard let c = Delegue.actuel?.chantier else { return dire("RATÉ Working Bob ne s’ouvre pas") }
         c.donnees = SauvegardeCode(); c.donnees.efforts = [:]
         nonisolated(unsafe) var tour = 0
         c.transport = { q in

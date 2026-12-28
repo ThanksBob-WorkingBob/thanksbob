@@ -21,6 +21,9 @@ struct ThanksBobApp: App {
                 .preferredColorScheme(etat.donnees.theme.apparence)
                 .tint(.accentColor)
                 .scrollIndicators(.hidden)
+                #if os(macOS)
+                .onChange(of: LogoApp.working(etat.donnees), initial: true) { a, b in if a || b { LogoApp.appliquer(working: b) } }
+                #endif
         }
         #if os(macOS)
         .defaultSize(width: 1180, height: 780)
@@ -135,7 +138,7 @@ struct Bienvenue: View {
             .controlSize(.large)
             .tint(Color.marque)
             #if os(macOS)
-            Button("Vous codez ? Ouvrez WorkingBob") { etat.donnees.bienvenueVue = true; etat.donnees.workingBob = true }.controlSize(.large)
+            Button("Vous codez ? Ouvrez Working Bob") { etat.donnees.bienvenueVue = true; etat.donnees.workingBob = true }.controlSize(.large)
             #endif
         }
         .padding(24)

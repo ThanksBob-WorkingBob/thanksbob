@@ -2,14 +2,14 @@
 import Atelier
 import SwiftUI
 
-/// Les couleurs de WorkingBob : toujours sombres, les mêmes que sur Windows et Linux.
+/// Les couleurs de Working Bob : toujours sombres, les mêmes que sur Windows et Linux.
 enum Teinte {
     private static func c(_ h: UInt32) -> Color { Color(.sRGB, red: Double(h >> 16 & 255) / 255, green: Double(h >> 8 & 255) / 255, blue: Double(h & 255) / 255) }
-    static let fond = c(0x0A0C10), carte = c(0x0F1217), champ = c(0x141820), nuit = c(0x07090C), choisi = c(0x1A2740), pastille = c(0x171C25), trait = c(0x1D232D), survol = c(0x222936)
-    static let encre = c(0xE4E8EE), doux = c(0x93A0B1), accent = c(0x8EA2FF), rouge = c(0xFF8F8F), vert = c(0x7FD8A0)
+    static let fond = c(0x070A18), carte = c(0x0B1026), champ = c(0x111836), nuit = c(0x050812), choisi = c(0x17204A), pastille = c(0x151E47), trait = c(0x1C2659), survol = c(0x1B2656)
+    static let encre = c(0xDDE3FF), doux = c(0x8F9BCB), bleu = c(0x4D68FF), surBleu = c(0x040712), accent = c(0xA9B7FF), rouge = c(0xFF938C), vert = c(0x9BE8BD)
     static let plus = c(0x13331F), moins = c(0x3D1A1D)
     static func code(_ g: Coloration.Genre) -> NSColor {
-        let k: Color = switch g { case .mot: c(0xC69AFF); case .texte: c(0x8FD6A5); case .note: c(0x6F7C8D); case .nombre: c(0xF2B277); case .action: c(0x86B4FF); case .type: c(0x6FD0DD) }
+        let k: Color = switch g { case .mot: c(0x7F95FF); case .texte: c(0xB6E0FF); case .note: c(0x7380B8); case .nombre: c(0xC9B8FF); case .action: c(0xA9B7FF); case .type: c(0x8FC7FF) }
         return NSColor(k)
     }
 }
@@ -56,7 +56,7 @@ extension LigneMenu where Droite == EmptyView {
 }
 struct Premier: ButtonStyle {
     @Environment(\.isEnabled) private var ouvert
-    func makeBody(configuration: Configuration) -> some View { configuration.label.font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Teinte.fond).padding(.horizontal, 15).frame(minHeight: 34).background(Teinte.accent.opacity(configuration.isPressed ? 0.8 : 1), in: .rect(cornerRadius: 8)).opacity(ouvert ? 1 : 0.45) }
+    func makeBody(configuration: Configuration) -> some View { configuration.label.font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Teinte.surBleu).padding(.horizontal, 15).frame(minHeight: 34).background(Teinte.bleu.opacity(configuration.isPressed ? 0.8 : 1), in: .rect(cornerRadius: 8)).opacity(ouvert ? 1 : 0.45) }
 }
 struct Second: ButtonStyle {
     @Environment(\.isEnabled) private var ouvert
