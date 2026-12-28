@@ -108,16 +108,17 @@ function texture(x) {
 
 const cil = t => { const x = t % 4.3, y = (t + 1.1) % 11.7, f = z => z < .2 ? Math.abs(z - .1) / .1 : 1; return Math.min(f(x), f(y)); };
 // Sommeil : après une minute sans geste ni frappe. Le premier geste le réveille en sursaut.
-const SOMMEIL = 60000;
+let SOMMEIL = 60000;
+export const dormirApres = ms => { SOMMEIL = ms; };
 let geste = performance.now(), reveil = 0, fete = 0, dort = false;
 const bouge = () => { const n = performance.now(); if (dort) { dort = false; reveil = n + 900; } geste = n; };
 for (const n of ['pointerdown', 'pointermove', 'keydown', 'input', 'wheel', 'touchmove']) document.addEventListener(n, bouge, { passive: true, capture: true });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) geste = performance.now(); });
 /** Bob saute de joie : une IA est prête, une réponse est finie. */
 export const feter = () => { geste = performance.now(); fete = geste + 1500; dort = false; };
-const zzz = (g, n, t, f) => { // de petits z montent de sa tête
+const zzz = (g, n, t, f, miroir) => { // de petits z montent de sa tête
   g.fillStyle = '#9db8ff'; g.textAlign = 'center';
-  for (let i = 0; i < 3; i++) { const a = (t * .32 + i / 3) % 1; g.globalAlpha = f * Math.sin(Math.PI * a) * .95; g.font = `800 ${n * (.055 + .06 * a)}px "Atkinson Hyperlegible Next",sans-serif`; g.fillText('z', n * (.80 + .10 * a + .015 * Math.sin(a * 9)), n * (.40 - .27 * a)); }
+  for (let i = 0; i < 3; i++) { const a = (t * .32 + i / 3) % 1; g.globalAlpha = f * Math.sin(Math.PI * a) * .95; g.font = `800 ${n * (.055 + .06 * a)}px "Atkinson Hyperlegible Next",sans-serif`; g.save(); g.translate(n * (.80 + .10 * a + .015 * Math.sin(a * 9)), n * (.40 - .27 * a)); if (miroir) g.scale(-1, 1); g.fillText('z', 0, 0); g.restore(); }
   g.globalAlpha = 1;
 };
 let avant = 0, lum = 0;                         // l'éclat passe d'un écran à l'autre sans saut
@@ -142,17 +143,17 @@ function image_(ms) {
     if (!e) etats.set(c, e = { ne: t, m: 0, l: lum, i: 0, j: 0, fin: 0, x: 0, y: .6, V: [0, 0, 0, 0], J: 0, A: c.elan ?? 1 });
     lum = e.l += ((pense ? 1 : ecoute ? .45 : 0) - e.l) * (1 - Math.exp(-dt * 5));
     e.m += ((pense || ecoute ? 1 : 0) - e.m) * (1 - Math.exp(-dt * 4));
-    const rit = ms < e.fin ? 1 : 0;
+    const fige = c.elan === 0, rit = ms < e.fin && !fige ? 1 : 0; // c.elan = 0 : il se fige dans la pose de l'image, visage compris
     e.j = calme.matches ? rit : e.j + (rit - e.j) * (1 - Math.exp(-dt * (rit ? 16 : 5)));
     const montre = c.classList.contains('invite') ? 1 : 0;
     e.i = calme.matches ? montre : e.i + (montre - e.i) * (1 - Math.exp(-dt * 4));
     const age = t - e.ne, salue = c.classList.contains('salut') ? Math.sin(Math.PI * Math.min(Math.max((age % 9) - .5, 0) / 2.2, 1)) : 0;
     // Un seul visage à la fois : le rire passe devant, puis la surprise, la réflexion, le sommeil et le clin d'œil.
-    const libre = !rit && !pense && !ecoute && !montre, joie = ms < fete && !rit;
+    const libre = !rit && !pense && !ecoute && !montre && !fige, joie = ms < fete && !rit && !fige;
     if (libre && !joie && ms - geste > SOMMEIL) dort = true;
     const clin = libre && !joie && !calme.matches && (age % 19) > 14 && (age % 19) < 14.7;
     const but = [libre && dort, libre && ms < reveil, clin, pense && !rit && (calme.matches || age % 7 > 1.2)];
-    e.V = e.V.map((v, k) => calme.matches ? +but[k] : v + (but[k] - v) * (1 - Math.exp(-dt * (k ? 18 : 3))));
+    e.V = e.V.map((v, k) => calme.matches ? +but[k] : v + (but[k] - v) * (1 - Math.exp(-dt * (k || fige ? 18 : 3))));
     e.J += ((joie ? 1 : 0) - e.J) * (1 - Math.exp(-dt * 10));
     const pas = joie ? (1500 - (fete - ms)) / 500 % 1 : 0, saut = joie && !calme.matches ? pas < .7 ? Math.sin(Math.PI * pas / .7) * .085 : -Math.sin(Math.PI * (pas - .7) / .3) * .10 : 0;
     const mine = Math.max(e.V[0], e.V[1], e.V[2]);
@@ -160,15 +161,15 @@ function image_(ms) {
     g.clearRect(0, 0, n, n);
     if (tenue.t && gl) {
       tenue.t.forEach((x, k) => { gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, x); });
-      gl.uniform1f(loc.A, e.A = calme.matches ? 1 : e.A + ((c.elan ?? 1) - e.A) * (1 - Math.exp(-dt * (c.elan === 0 ? 14 : 1.5)))); // c.elan = 0 : il se fige dans la pose de l'image, sans à-coup
+      gl.uniform1f(loc.A, e.A = calme.matches ? 1 : e.A + ((c.elan ?? 1) - e.A) * (1 - Math.exp(-dt * (fige ? 14 : 1.5))));
       gl.uniform1f(loc.K, +(habit === 'guerrier'));
       gl.viewport(0, N - n, n, n);
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.uniform1f(loc.t, t); gl.uniform1f(loc.e, calme.matches ? +pense : lum); gl.uniform1f(loc.b, 1 - (1 - (calme.matches ? 1 : cil(t))) * (1 - e.j) * (1 - mine)); gl.uniform1f(loc.v, salue); gl.uniform1f(loc.m, e.m);
+      gl.uniform1f(loc.t, t); gl.uniform1f(loc.e, calme.matches ? +pense : lum); gl.uniform1f(loc.b, 1 - (1 - (calme.matches ? 1 : cil(t))) * (1 - e.j) * (1 - mine)); gl.uniform1f(loc.v, salue * (e.A ?? 1)); gl.uniform1f(loc.m, e.m);
       gl.uniform1f(loc.j, e.j); gl.uniform1f(loc.i, e.i); gl.uniform4f(loc.V, ...e.V.map(v => v * (1 - e.j))); gl.uniform1f(loc.J, calme.matches ? 0 : e.J); gl.uniform1f(loc.H, saut); gl.uniform2f(loc.z, calme.matches ? 0 : e.x, e.y);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       g.drawImage(toile, 0, 0, n, n, 0, 0, n, n);
-      if (e.V[0] > .5 && r.width > 60) zzz(g, n, calme.matches ? 1 : t, e.V[0] * 2 - 1);
+      if (e.V[0] > .5 && r.width > 60) zzz(g, n, calme.matches ? 1 : t, e.V[0] * 2 - 1, c.miroir);
     } else if (tenue.entier) g.drawImage(tenue.entier, n * .053, n * .122, n * .886, n * .886);
   }
 }
@@ -183,7 +184,7 @@ const chatouille = ev => {
   const e = etats.get(c), r = c.getBoundingClientRect();
   if (!e || !r.width) return;
   // Mêmes repères que l'image : x de -1 (gauche) à 1 (droite), y de 0 (haut) à 1 (bas).
-  e.x = ((ev.clientX - r.left) / r.width - .5) / .43; e.y = ((ev.clientY - r.top) / r.height - .965) / .86 + .955;
+  e.x = ((ev.clientX - r.left) / r.width - .5) / .43 * (c.miroir ? -1 : 1); e.y = ((ev.clientY - r.top) / r.height - .965) / .86 + .955;
   e.fin = performance.now() + 1300;
 };
 for (const n of ['pointerdown', 'pointermove']) document.addEventListener(n, chatouille, { passive: true });
