@@ -248,6 +248,7 @@
 "Télécharger Working Bob": "Working Bob herunterladen",
 "Codez avec l’IA, sans surprise sur la facture": "Programmieren mit KI, ohne böse Überraschung auf der Rechnung",
 "En mode Auto, Bob prend l’IA la moins chère qui suffit. Il affiche le coût estimé et, par défaut, attend votre accord avant de modifier un fichier.": "Im Modus „Automatisch“ nimmt Bob die günstigste KI, die ausreicht. Er zeigt die geschätzten Kosten und wartet standardmäßig auf Ihre Zustimmung, bevor er eine Datei ändert.",
-"Pour Windows et Linux, bientôt sur Mac.": "Für Windows und Linux, bald auch für Mac.",
-"les outils pour coder existent pour Windows et Linux, bientôt pour Mac, mais pas pour téléphone. Dans le navigateur, seuls les couleurs, le logo et Bob changent. Avec Claude ou GPT, le code utile à la demande est envoyé à Anthropic ou OpenAI.": "Die Werkzeuge zum Programmieren gibt es für Windows und Linux, bald auch für Mac, aber nicht fürs Handy. Im Browser ändern sich nur die Farben, das Logo und Bob. Mit Claude oder GPT wird der für die Anfrage nötige Code an Anthropic oder OpenAI gesendet."
+"Sur Mac (macOS 26), Working Bob est dans Thanks Bob.": "Auf dem Mac (macOS 26) steckt Working Bob in Thanks Bob.",
+"Comment l’installer": "So installieren Sie es",
+"les outils pour coder existent pour Windows, Mac et Linux, mais pas pour téléphone. Dans le navigateur, seuls les couleurs, le logo et Bob changent. Avec Claude ou GPT, le code utile à la demande est envoyé à Anthropic ou OpenAI.": "Die Werkzeuge zum Programmieren gibt es für Windows, Mac und Linux, aber nicht fürs Handy. Im Browser ändern sich nur die Farben, das Logo und Bob. Mit Claude oder GPT wird der für die Anfrage nötige Code an Anthropic oder OpenAI gesendet."
 }

@@ -248,6 +248,7 @@
 "Télécharger Working Bob": "Working Bobをダウンロード",
 "Codez avec l’IA, sans surprise sur la facture": "AIでコーディング。請求額に驚かない",
 "En mode Auto, Bob prend l’IA la moins chère qui suffit. Il affiche le coût estimé et, par défaut, attend votre accord avant de modifier un fichier.": "自動モードでは、用が足りる中でいちばん安いAIをBobが選びます。推定費用を表示し、初期設定ではファイルを変更する前にあなたの承認を待ちます。",
-"Pour Windows et Linux, bientôt sur Mac.": "WindowsとLinuxに対応。Mac版は近日公開。",
-"les outils pour coder existent pour Windows et Linux, bientôt pour Mac, mais pas pour téléphone. Dans le navigateur, seuls les couleurs, le logo et Bob changent. Avec Claude ou GPT, le code utile à la demande est envoyé à Anthropic ou OpenAI.": "コーディング用のツールはWindowsとLinuxで使えます。Macには近日対応しますが、スマートフォンでは使えません。ブラウザで変わるのは、色とロゴとBobだけです。ClaudeやGPTを使う場合、依頼に必要なコードがAnthropicまたはOpenAIに送信されます。"
+"Sur Mac (macOS 26), Working Bob est dans Thanks Bob.": "Mac（macOS 26）では、Working BobはThanks Bobの中にあります。",
+"Comment l’installer": "インストール方法",
+"les outils pour coder existent pour Windows, Mac et Linux, mais pas pour téléphone. Dans le navigateur, seuls les couleurs, le logo et Bob changent. Avec Claude ou GPT, le code utile à la demande est envoyé à Anthropic ou OpenAI.": "コーディング用のツールはWindows、Mac、Linuxで使えます。スマートフォンでは使えません。ブラウザで変わるのは、色とロゴとBobだけです。ClaudeやGPTを使う場合、依頼に必要なコードがAnthropicまたはOpenAIに送信されます。"
 }

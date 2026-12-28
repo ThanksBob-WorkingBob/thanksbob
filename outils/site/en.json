@@ -248,6 +248,7 @@
 "Télécharger Working Bob": "Download Working Bob",
 "Codez avec l’IA, sans surprise sur la facture": "Code with AI, without a surprise bill",
 "En mode Auto, Bob prend l’IA la moins chère qui suffit. Il affiche le coût estimé et, par défaut, attend votre accord avant de modifier un fichier.": "In Auto mode, Bob picks the cheapest AI that can do the job. It shows the estimated cost and, by default, waits for your approval before changing a file.",
-"Pour Windows et Linux, bientôt sur Mac.": "For Windows and Linux, coming soon to Mac.",
-"les outils pour coder existent pour Windows et Linux, bientôt pour Mac, mais pas pour téléphone. Dans le navigateur, seuls les couleurs, le logo et Bob changent. Avec Claude ou GPT, le code utile à la demande est envoyé à Anthropic ou OpenAI.": "the coding tools exist for Windows and Linux, and are coming soon to Mac, but not to phones. In the browser, only the colors, the logo and Bob change. With Claude or GPT, the code needed for the request is sent to Anthropic or OpenAI."
+"Sur Mac (macOS 26), Working Bob est dans Thanks Bob.": "On Mac (macOS 26), Working Bob is inside Thanks Bob.",
+"Comment l’installer": "How to install it",
+"les outils pour coder existent pour Windows, Mac et Linux, mais pas pour téléphone. Dans le navigateur, seuls les couleurs, le logo et Bob changent. Avec Claude ou GPT, le code utile à la demande est envoyé à Anthropic ou OpenAI.": "the coding tools exist for Windows, Mac and Linux, but not for phones. In the browser, only the colors, the logo and Bob change. With Claude or GPT, the code needed for the request is sent to Anthropic or OpenAI."
 }
