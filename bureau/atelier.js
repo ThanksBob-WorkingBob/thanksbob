@@ -1,6 +1,6 @@
 // Mode code : ce que l'application de bureau peut faire dans un dossier que la personne a choisi, et nulle part ailleurs.
 // La page ne connaît que le numéro d'un dossier. Aucune commande ne part sans une fenêtre de l'ordinateur, que la page ne peut pas toucher.
-import { app, dialog, session, shell } from 'electron';
+import { app, desktopCapturer, dialog, Menu, nativeImage, powerSaveBlocker, session, shell, Tray } from 'electron';
 import { execFile, spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream, existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -52,7 +52,9 @@ const git = (r, args, o = {}) => new Promise((ok, non) => execFile('git', ['-C',
 const suivi = async r => { for (let d = r; ; d = dirname(d)) { if (existsSync(join(d, '.git'))) return true; if (dirname(d) === d) return false; } };
 
 /** `montrer(message, options)` ouvre une fenêtre de l'ordinateur ; `dire` envoie un évènement à la page. */
-export function atelier({ L, fenetre, dire, TYPES, accords }) {
+export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone }) {
+  const sources = (type, width, height) => desktopCapturer.getSources({ types: [type], thumbnailSize: { width, height } });
+  let veille = null, zone = null;   // l'ordinateur tenu éveillé, l'icône de la zone de notification
   const demander = async o => (await dialog.showMessageBox(...fenetre() ? [fenetre()] : [], { noLink: true, defaultId: 0, cancelId: 1, ...o }));
   const marches = new Map(), sures = new Set(), serveurs = new Map();
   const ttys = new Map();   // vrais terminaux, ouverts et tapés par la personne seulement : l'IA n'a aucun moyen d'y écrire
@@ -70,8 +72,10 @@ export function atelier({ L, fenetre, dire, TYPES, accords }) {
     async githubfin() { gh.arreter(); },
     /** Ce que la fenêtre doit montrer à son ouverture : « working » ou « thanks ». Ensuite, l'interrupteur décide. */
     async mode() { const m = voulu; voulu = ''; return m; },
-    async choisir() {
-      const c = await dialog.showOpenDialog(...fenetre() ? [fenetre()] : [], { properties: ['openDirectory', 'createDirectory'], title: L`Ouvrir un dossier` });
+    async choisir(depart) {
+      // Dossier de départ choisi dans les paramètres (Conversations) : il doit exister, sinon l'ordinateur propose le sien.
+      let ici; if (typeof depart === 'string' && depart.trim()) { const d = depart.trim().replace(/^~(?=$|[\\/])/, homedir()); if (isAbsolute(d) && existsSync(d)) ici = d; }
+      const c = await dialog.showOpenDialog(...fenetre() ? [fenetre()] : [], { properties: ['openDirectory', 'createDirectory'], title: L`Ouvrir un dossier`, ...ici ? { defaultPath: ici } : {} });
       if (c.canceled || !c.filePaths[0]) return null;
       const r = await realpath(c.filePaths[0]);
       // Tout le disque, ou tout le dossier personnel : trop large pour un projet.
@@ -84,6 +88,46 @@ export function atelier({ L, fenetre, dire, TYPES, accords }) {
     },
     async recents() { return Object.entries(dossiers()).filter(([, d]) => existsSync(d.c)).sort((a, b) => b[1].le - a[1].le).slice(0, 12).map(([id, d]) => ({ id, nom: basename(d.c), ou: dirname(d.c).replace(homedir(), '~') })); },
     /** Le navigateur du panneau de droite a ses propres données (principal.js) : celles de l'application ne sont pas touchées. */
+    /** L'ordinateur reste éveillé tant que Bob travaille (Paramètres, Maintenance). L'écran peut s'éteindre. */
+    async eveil(v) {
+      if (v && veille === null) veille = powerSaveBlocker.start('prevent-app-suspension');
+      else if (!v && veille !== null) { powerSaveBlocker.stop(veille); veille = null; }
+      return veille !== null;
+    },
+    /** Fermer la fenêtre laisse l'application dans la zone de notification (principal.js lit zone()). Sur Mac, c'est déjà le cas. */
+    async zone(v) {
+      if (!v) { zone?.destroy(); zone = null; return false; }
+      if (zone || process.platform === 'darwin') return !!zone;
+      try {
+        zone = new Tray(nativeImage.createFromPath(icone()).resize({ width: win ? 32 : 22 }));
+        zone.setToolTip('Working Bob');
+        zone.setContextMenu(Menu.buildFromTemplate([{ label: L`Ouvrir Working Bob`, click: montrer }, { type: 'separator' }, { label: L`Quitter`, click: () => app.quit() }]));
+        zone.on('click', montrer);
+      } catch (e) { console.error(e); zone = null; }
+      return !!zone;
+    },
+    /** Capture d'écran jointe au message : la liste des fenêtres et des écrans, puis l'image de celui choisi. Demandé une fois. */
+    async ecrans() {
+      if (!await accords.demande('ecran', L`Capturer l’écran ?`, L`Pour joindre à votre message l’image d’une fenêtre ou de l’écran. Rien n’est capturé sans votre clic.`, L`Autoriser`)) return null;
+      // Écrans et fenêtres se demandent à part : sur certains Linux, la liste des fenêtres tarde ou ne vient pas.
+      const l = (await Promise.all(['screen', 'window'].map(t => Promise.race([sources(t, 320, 200), new Promise(ok => setTimeout(() => ok([]), 4000))]).catch(() => [])))).flat();
+      return l.filter(x => !x.thumbnail.isEmpty()).slice(0, 24).map(x => ({ id: x.id, nom: x.name.slice(0, 80), ecran: x.id.startsWith('screen'), v: x.thumbnail.toDataURL() }));
+    },
+    async capture(id) {
+      if (!accords.permis('ecran') || typeof id !== 'string') refus('chemin');
+      const x = (await sources(id.startsWith('screen') ? 'screen' : 'window', 2560, 1600)).find(x => x.id === id);
+      if (!x || x.thumbnail.isEmpty()) refus('absent');
+      return { nom: x.name.slice(0, 80), image: x.thumbnail.toDataURL() };
+    },
+    /** Reprend les dernières versions du projet, seulement si rien n'a changé ici et si l'historique se suit (Paramètres, Modifications). */
+    async tirer(id) {
+      const r = await aGit(id);
+      if ((await git(r, ['status', '--porcelain=v1', '-uno'])).trim()) return 'modifs';
+      try { await git(r, ['rev-parse', '--abbrev-ref', '@{u}']); } catch { return 'seul'; }
+      const avant = (await git(r, ['rev-parse', 'HEAD'])).trim();
+      await git(r, ['pull', '--ff-only', '--no-rebase'], { long: 1 });
+      return (await git(r, ['rev-parse', 'HEAD'])).trim() === avant ? 'rien' : 'neuf';
+    },
     async navvide() { const s = session.fromPartition('persist:navigateur'); await s.clearStorageData(); await s.clearCache(); },
     async oublier(id) { if (Object.hasOwn(dossiers(), id)) { delete connus[id]; noter(); } },
     async ouvrir(id) { const r = await racine(id); connus[id].le = Date.now(); noter(); return { nom: basename(r), chemin: r, machine: hostname() }; },
@@ -220,6 +264,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords }) {
   };
   return {
     mode(working) { voulu = working ? 'working' : 'thanks'; },
+    zoneActive: () => !!zone,
     async faire(f, a) {
       if (!Object.hasOwn(F, f)) return { e: 'inconnu' };
       try { return { r: await F[f](...a) }; } catch (e) { if (!/^(absent|chemin|large|existe|sansgit|git|nom|commande|trop|ecriture|sansterm|sansgithub)$/.test(e.message)) console.error(e); return { e: e.message, dit: e.dit }; }

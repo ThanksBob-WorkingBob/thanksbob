@@ -82,3 +82,13 @@ export function nettoyer(t) {
   t = t[0].toUpperCase() + t.slice(1);
   return /[.!?…:»"”)]$/.test(t) ? t : t + '.';
 }
+
+/** Mode diffusion : à l'écran seulement, les adresses e-mail, les adresses IP et les clés reconnues sont masquées. Le texte envoyé et copié ne change pas. */
+export const masquer = t => String(t)
+  .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '•••@•••')
+  .replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, '•••.•••.•••.•••')
+  .replace(/\b(sk-|ghp_|gho_|ghs_|github_pat_|glpat-|xox[abp]-|hf_|AKIA|AIza)[\w-]{8,}/g, (m, p) => p + '••••••••');
+
+const MOTEURS = { '': 'https://duckduckgo.com/?q=', google: 'https://www.google.com/search?q=', bing: 'https://www.bing.com/search?q=', qwant: 'https://www.qwant.com/?q=', ecosia: 'https://www.ecosia.org/search?q=', brave: 'https://search.brave.com/search?q=' };
+/** Ce que la barre d'adresse cherche quand on n'y écrit pas une adresse. */
+export const chercher = (q, moteur = '') => (MOTEURS[moteur] || MOTEURS['']) + encodeURIComponent(q.trim());

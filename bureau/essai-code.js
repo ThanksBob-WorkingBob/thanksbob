@@ -301,6 +301,76 @@ await p.click('nav [data-a="go:par"]'); await p.waitForSelector('.rwf', { timeou
   await p.keyboard.press(CT + '+,'); await p.click('.rwn [data-a="rg:discussion"]'); await p.click('[data-a="rgremet"]'); await p.click('[data-a="rgremetok"]'); await p.keyboard.press('Escape'); await attends(300); note('tout rétabli', (await p.title()) === 'Working Bob' && !await p.$('#log .dif .duo'));
 }
 
+// Suite des réglages : navigateur, conversations, tâches planifiées, captures d'écran, maintenance, à l'essai.
+{
+  const CT = process.platform === 'darwin' ? 'Meta' : 'Control';
+  const reg = async (rub, ...sel) => { await p.keyboard.press(CT + '+,'); await p.waitForSelector('.rwf'); await p.click(`.rwn [data-a="rg:${rub}"]`); for (const s of sel) await p.click(`.rwf .sc [data-a="${s}"]`); await p.keyboard.press('Escape'); await attends(250); };
+  const champ = async (rub, k, v) => { await p.keyboard.press(CT + '+,'); await p.waitForSelector('.rwf'); await p.click(`.rwn [data-a="rg:${rub}"]`); await p.$eval(`[data-at="${k}"]`, (e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, v); await attends(150); await p.keyboard.press('Escape'); await attends(250); };
+  const fils = () => p.$$eval('.thr [data-a^="open"]', l => l.length);
+  // Navigateur : ce qui n'est pas une adresse part au moteur choisi. Rien ne sort : la demande est coupée ici.
+  await a.evaluate(({ session }) => { globalThis.cherches = []; session.fromPartition('persist:navigateur').webRequest.onBeforeRequest({ urls: ['https://*/*'] }, (d, ok) => { globalThis.cherches.push(d.url); ok({ cancel: true }); }); });
+  await reg('navigateur', 'rgat:moteur:qwant');
+  await p.keyboard.press(CT + '+k'); await p.click('[data-a="raccfait:nav"]'); await p.waitForSelector('#atadr:visible'); await p.fill('#atadr', 'chat noir'); await p.press('#atadr', 'Enter'); await attends(900);
+  note('navigateur : la barre d’adresse cherche avec le moteur choisi', (await a.evaluate(() => globalThis.cherches)).some(u => u.startsWith('https://www.qwant.com/?q=chat%20noir')));
+  await p.fill('#atadr', 'file:///etc/passwd'); await p.press('#atadr', 'Enter'); await attends(300); note('navigateur : une adresse interdite n’est pas cherchée', /pas possible/.test(await p.innerText('#toast')));
+  await a.evaluate(({ session }) => session.fromPartition('persist:navigateur').webRequest.onBeforeRequest(null));
+  // Conversations : dossier de départ, puis une discussion reportée.
+  await a.evaluate(({ dialog }) => { globalThis.ancien = dialog.showOpenDialog; dialog.showOpenDialog = async (...x) => { globalThis.ouvert = x.at(-1); return { canceled: true, filePaths: [] }; }; });
+  await champ('convs', 'depart', D); await p.keyboard.press(CT + '+o'); await attends(500);
+  note('dossier de départ : celui des paramètres', (await a.evaluate(() => globalThis.ouvert?.defaultPath)) === D);
+  await a.evaluate(({ dialog }) => { dialog.showOpenDialog = globalThis.ancien; });
+  await p.click('.thr [data-a^="open"]'); await attends(400); const n0 = await fils();
+  await p.click('[data-a^="reporter:"]'); await p.click('dialog [data-a$=":h1"]'); await attends(400);
+  note('discussion reportée : elle quitte le menu', await fils() === n0 - 1);
+  await p.keyboard.press(CT + '+,'); await p.click('.rwn [data-a="rg:archives"]'); note('discussion reportée : rangée dans Archives, avec son heure de retour', /Reportées/.test(await p.innerText('.rwf')) && /Revient/.test(await p.innerText('.rwf')));
+  await p.click('[data-a^="revient:"]'); await p.keyboard.press('Escape'); await attends(300); note('discussion reportée : remise dans le menu', await fils() === n0);
+  // Tâches planifiées : créée depuis un exemple, lancée, mise en pause, supprimée.
+  await p.keyboard.press(CT + '+,'); await p.click('.rwn [data-a="rg:taches"]'); await attends(400); await p.click('[data-a="tacheneuve:ex2"]');
+  const nomT = await p.inputValue('#tn'); await p.selectOption('#tp', { index: 1 }); await p.click('[data-a^="tacheok"]'); await attends(300);
+  note('tâche planifiée : enregistrée avec son rythme et son projet', /essais/i.test(nomT) && /Toutes les 6 heures/.test(await p.innerText('.tache')) && /Prochain départ/.test(await p.innerText('.tache')) && !/Sans projet/.test(await p.innerText('.tache')));
+  await p.screenshot({ path: join(PHOTOS, 'reglage-taches.png') });
+  REPONSES.claude.push(cl([{ type: 'text', text: 'Essais lancés : tout passe.' }], 'end_turn')); const avT = vus.length;
+  await p.click('[data-a^="tachelance:"]'); await p.waitForFunction(() => /Essais lancés/.test(document.querySelector('#log')?.innerText || '') && !document.querySelector('#vif'), null, { timeout: 30000 });
+  note('tâche planifiée : une nouvelle discussion part dans le projet, avec le message', vus.length > avT && JSON.stringify(vus.at(-1).b.messages).includes('Lancez les essais') && await p.isVisible('#atd'));
+  await p.keyboard.press(CT + '+,'); await p.click('.rwn [data-a="rg:taches"]'); await p.click('[data-a^="tacheon:"]'); note('tâche planifiée : en pause', /En pause/.test(await p.innerText('.tache')) && !/Prochain départ/.test(await p.innerText('.tache')));
+  await p.click('[data-a^="tachesup:"]'); note('tâche planifiée : supprimée', !await p.$('.tache')); await p.keyboard.press('Escape'); await attends(300);
+  // Capture d'écran : l'ordinateur demande une fois, l'image se joint au message.
+  const dem = (await a.evaluate(() => globalThis.demandes)).length;
+  await p.keyboard.press(CT + '+Shift+x'); await p.waitForSelector('.caps button', { timeout: 15000 });
+  note('capture d’écran : accord demandé par l’ordinateur', (await a.evaluate(() => globalThis.demandes)).slice(dem).some(t => /Capturer l’écran/.test(t)));
+  await p.screenshot({ path: join(PHOTOS, 'reglage-capture.png') });
+  await p.click('.caps button'); await p.waitForSelector('.pj .piece', { timeout: 15000 }); note('capture d’écran : jointe au message', /\.png/.test(await p.innerText('.pj')));
+  await p.click('[data-a="oter"]'); await attends(200);
+  await reg('captures', 'rgatb:sanscap'); await p.keyboard.press(CT + '+Shift+x'); await attends(600); await attends(3500); note('captures coupées : le raccourci ne fait plus rien', !await p.$('dialog[open] .caps')); await reg('captures', 'rgatb:sanscap');
+  // Maintenance : l'ordinateur reste éveillé pendant la réponse, puis peut se remettre en veille.
+  const eveille = () => a.evaluate(({ powerSaveBlocker }) => [0, 1, 2, 3, 4, 5, 6, 7].some(i => powerSaveBlocker.isStarted(i)));
+  await reg('appli', 'rgatb:eveil'); const libre = !await eveille();
+  lent = 5000; REPONSES.claude.push(cl([{ type: 'text', text: 'Voilà.' }], 'end_turn')); await p.fill('#say', 'Prenez votre temps'); await p.click('[data-a="send"]'); await attends(4200);
+  const tenu = await eveille(); await p.waitForFunction(() => /Voilà/.test(document.querySelector('#log').innerText) && !document.querySelector('#vif'), null, { timeout: 30000 }); lent = 0; await attends(3600);
+  note('ordinateur gardé éveillé pendant que Bob travaille, puis relâché', libre && tenu && !await eveille());
+  // À l'essai : mode diffusion, zone de notification.
+  await reg('labo', 'rgatb:diffusion'); const avD = vus.length;
+  REPONSES.claude.push(cl([{ type: 'text', text: 'Écrivez à marie@exemple.fr, serveur 192.168.1.20.' }], 'end_turn')); await p.fill('#say', 'Mon adresse : jean@exemple.fr'); await p.click('[data-a="send"]');
+  await p.waitForFunction(n => document.querySelectorAll('#log .me').length && /serveur/.test(document.querySelector('#log').innerText) && !document.querySelector('#vif'), null, { timeout: 30000 }); await attends(300);
+  { const t = await p.innerText('#log'); note('mode diffusion : adresses masquées à l’écran, envoyées telles quelles', !/jean@exemple|marie@exemple|192\.168/.test(t) && /•••@•••/.test(t) && vus.length > avD && JSON.stringify(vus.at(-1).b.messages).includes('jean@exemple.fr')); }
+  await reg('labo', 'rgatb:diffusion'); note('mode diffusion coupé : tout revient', /jean@exemple\.fr/.test(await p.innerText('#log')));
+  if (process.platform !== 'darwin') {
+    await reg('labo', 'rgatb:zone'); await attends(3600);
+    if ((await p.evaluate(() => thanksbobBureau.atelier('zone', true))).r) {
+      note('zone de notification : fermer la fenêtre la cache sans arrêter Working Bob', await a.evaluate(({ BrowserWindow }) => new Promise(ok => { const w = BrowserWindow.getAllWindows()[0]; w.close(); setTimeout(() => { const r = !w.isDestroyed() && !w.isVisible(); if (!w.isDestroyed()) w.show(); ok(r); }, 400); })));
+    } else note('zone de notification : absente sur cette machine, la fenêtre se ferme comme avant');
+    await reg('labo', 'rgatb:zone'); await attends(3600);
+  }
+  // Modifications : le projet reprend les dernières versions à l'ouverture, si rien n'a changé ici.
+  const R = mkdtempSync(join(tmpdir(), 'depot-')), D2 = mkdtempSync(join(tmpdir(), 'autre-')), g2 = (d, ...x) => execFileSync('git', ['-C', d, '-c', 'user.name=Essai', '-c', 'user.email=essai@exemple.fr', ...x], { encoding: 'utf8' });
+  git('add', '-A'); git('commit', '-qm', 'Avant', '--allow-empty'); const br = git('branch', '--show-current').trim();
+  execFileSync('git', ['clone', '-q', '--bare', D, R]); git('remote', 'add', 'origin', R); git('fetch', '-q', 'origin'); git('branch', '-q', '-u', 'origin/' + br);
+  execFileSync('git', ['clone', '-q', '-b', br, R, D2]); writeFileSync(join(D2, 'nouveau.txt'), 'Venu d’ailleurs\n'); g2(D2, 'add', '-A'); g2(D2, 'commit', '-qm', 'Ailleurs'); g2(D2, 'push', '-q', 'origin', br);
+  await reg('versions', 'rgatb:tirer'); await p.keyboard.press(CT + '+n'); await attends(3000);
+  note('projet mis à jour à l’ouverture', existsSync(join(D, 'nouveau.txt')));
+  await p.keyboard.press(CT + '+,'); await p.click('.rwn [data-a="rg:convs"]'); await p.click('[data-a="rgremet"]'); await p.click('[data-a="rgremetok"]'); await p.keyboard.press('Escape'); await attends(300);
+}
+
 // Retour à l'application classique : ni le dossier ni la discussion n'y sont montrés ; la clé n'est jamais dans les données.
 await p.click('nav [data-a="wb:"]'); await attends(800); note('retour à Thanks Bob', !!await p.$('.acc') && !await p.isVisible('#atd') && !/TVA/.test(await p.innerText('body')));
 await p.click('nav [data-a="go:par"]'); await attends(400); note('paramètres de Working Bob absents de Thanks Bob', !await p.$('.rwf') && !!await p.$('.bascule[aria-checked="false"]')); await p.click('nav [data-a="go:home"]'); await attends(300);

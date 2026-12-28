@@ -3,7 +3,8 @@
 import { choisi as enWorking, basculer as versWorking } from './terminal.js';
 import { L } from './langue.js';
 import { ic } from './images.js';
-import { esc } from './texte.js';
+import { chercher as chercheWeb, esc } from './texte.js';
+import { dues, prochain } from './taches.js';
 import { cotes, differences, sansEspaces } from './depot.js';
 import { TOUS, commande, de, ecrit, prise, touches } from './raccourcis.js';
 import { PONT, pont, revenir, ecrire, secret } from './dossier.js';
@@ -187,7 +188,8 @@ export function atelier(o, E) {
   let web = null;
   const adresse = t => { t = t.trim(); if (/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(t)) t = 'http://' + t; else if (/^[\w-]+(\.[\w-]+)+(:\d+)?([/?#]|$)/.test(t)) t = 'https://' + t; try { const u = new URL(t); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch { return ''; } };
   function naviguer(t) {
-    const u = adresse(t); if (!u) return toast(L`Cette adresse n’est pas possible.`);
+    // Autre chose qu'une adresse : le moteur de recherche choisi (Paramètres, Navigateur).
+    const u = adresse(t) || (t.trim() && !/^[a-z][\w+.-]*:/i.test(t.trim()) ? chercheWeb(t, regl().moteur) : ''); if (!u) return toast(L`Cette adresse n’est pas possible.`);
     regl()[cleD()] = true; vueD = 'nav'; poser();
     if (web) web.loadURL(u).catch(() => {});
     else {
@@ -321,7 +323,41 @@ export function atelier(o, E) {
     terminal: () => o.X.atterm(), neufterm: () => terminal(), cote: () => actions.atcote(), fermeterm: () => actions.atvideterm(),
     enregistrer: () => vider(true), modifs: () => actions.atvue('git'), version: () => actions.atversion(), nav: () => actions.atvue('nav'), recharger: () => actions.atnavva(0),
     jeu() { const a = regl(); if (document.documentElement.classList.contains('clair')) delete a.jeu; else a.jeu = 'clair'; draw(1); },
+    reporter: () => dans() && conv().ms.length && o.X.reporter(conv().id), capture: () => capturer(),
   };
+
+  // ---------- Captures d'écran (Paramètres, Captures d'écran) ----------
+  let ecrans = [];
+  async function capturer() {
+    if (regl().sanscap || !libre()) return;
+    try { ecrans = await pont('ecrans') || []; } catch (e) { return dire(e); }
+    if (!ecrans.length) return toast(L`Aucune fenêtre à capturer.`);
+    dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Que voulez-vous capturer ?`}</h1></div><div class="caps">${ecrans.map((x, i) => `<button data-a="atcapture:${i}"><img src="${x.v}" alt=""><span>${x.ecran ? L`Tout l’écran` : esc(x.nom)}</span></button>`).join('')}</div>`, 'feuille');
+  }
+  const bip = () => { try { const c = new AudioContext(), o1 = c.createOscillator(), g = c.createGain(); o1.frequency.setValueAtTime(880, c.currentTime); o1.frequency.exponentialRampToValueAtTime(440, c.currentTime + .12); g.gain.setValueAtTime(.08, c.currentTime); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + .15); o1.connect(g).connect(c.destination); o1.start(); o1.stop(c.currentTime + .16); setTimeout(() => c.close(), 400); } catch (e) { console.error(e); } };
+  const eclair = () => { const d = document.createElement('div'); d.className = 'eclair'; document.body.append(d); setTimeout(() => d.remove(), 450); };
+
+  // ---------- Ce qui suit les réglages, tant que l'application est ouverte ----------
+  let dit = { eveil: false, zone: false }, prive = false;
+  function veiller() {
+    if (!PONT || !enWorking(E.S)) return;
+    const a = regl(), veut = { eveil: !!(a.eveil && E.busy), zone: !!a.zone };
+    for (const k of ['eveil', 'zone']) if (veut[k] !== dit[k]) { dit[k] = veut[k]; pont(k, veut[k]).catch(e => console.error(e)); }
+    if (!prive) { prive = true; if (a.navprive) pont('navvide').catch(e => console.error(e)); }
+    // Tâches planifiées : une à la fois, quand Bob est libre et que rien n'est en train de s'écrire.
+    const t = dues(a.taches)[0];
+    if (t && !E.busy && !document.querySelector('dialog[open]') && !$('#say')?.value.trim()) partir(t);
+    // Discussions reportées : elles reviennent à l'heure dite.
+    let revenu = false; for (const c of E.S.chats) if (c.rp && c.rp <= Date.now()) { delete c.rp; c.ts = Date.now(); revenu = true; }
+    if (revenu) draw(1);
+  }
+  function partir(t) {
+    t.der = Date.now(); t.pr = prochain(t);
+    shut(); versWorking(E.S, true); start('code');
+    if (t.p?.id) conv().gh = { d: t.p.d, local: t.p.id, b: '', ch: {} };
+    rec = null; draw(); toast(L`Tâche planifiée : ${t.n}`); post(t.m);
+  }
+  if (PONT) setInterval(veiller, 3000);
 
   const nommer = (t, v, a, b) => dlg(`<h1 id="dt">${t}</h1><label><b>${L`Nom`}</b><input type="text" id="atn" value="${esc(v)}" autocomplete="off" spellcheck="false"></label><p class="err" id="atnerr" hidden></p>${btn(a, b)}${fermerBtn()}`);
   const essaie = async f => { try { await f(); shut(); await rafraichir(); draw(1); } catch (e) { console.error(e); const z = $('#atnerr'); if (z) { z.textContent = e.dit || L`L’ordinateur n’a pas pu le faire.`; z.hidden = false; } else dire(e); } };
@@ -340,8 +376,18 @@ export function atelier(o, E) {
       let l = []; try { l = await pont('recents'); } catch (e) { return dire(e); }
       dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Projets`}</h1></div><p class="soft">${L`Bob lit et modifie un dossier de votre ordinateur.`}</p>${l.length ? `<div class="grp">${l.map(d => `<button class="rang" data-a="atprojet:${d.id}:${c_(d.nom)}">${ic('projet')}<span>${esc(d.nom)}<small>${esc(d.ou)}</small></span><i>${ic('next')}</i></button>`).join('')}</div>` : ''}${btn('atdossier', L`Ouvrir un dossier`)}${btn('projetsgh', L`Ouvrir un projet GitHub`, 'alt')}${btn('new:code', L`Commencer sans projet`, 'alt')}`, 'feuille');
     },
-    async atdossier() { if (!libre()) return; try { const d = await pont('choisir'); if (d) actions.atprojet(d.id, c_(d.nom)); } catch (e) { dire(e); } },
-    atprojet(id, nom) { shut(); if (!libre()) return; versWorking(E.S, true); start('code'); conv().gh = { d: d_(nom), local: id, b: '', ch: {} }; rec = null; draw(); $('#say')?.focus(); },
+    async atcapture(i) {
+      const x = ecrans[+i]; shut(); if (!x) return;
+      try {
+        const r = await pont('capture', x.id), f = new File([await (await fetch(r.image)).blob()], (x.ecran ? L`Écran` : r.nom || L`Fenêtre`).replace(/[\\/:*?"<>|]/g, ' ').trim().slice(0, 60) + '.png', { type: 'image/png' });
+        if (!regl().capmuet) bip(); if (!regl().capsansflash) eclair();
+        await o.X.fichier([f]);
+      } catch (e) { dire(e); }
+    },
+    tachelance(i) { const t = (regl().taches || []).find(x => x.id == i); if (t && libre()) { o.X.rgferme?.(); partir(t); } },
+    async atdossier() { if (!libre()) return; try { const d = await pont('choisir', regl().depart || ''); if (d) actions.atprojet(d.id, c_(d.nom)); } catch (e) { dire(e); } },
+    atprojet(id, nom) { shut(); if (!libre()) return; versWorking(E.S, true); start('code'); conv().gh = { d: d_(nom), local: id, b: '', ch: {} }; rec = null; draw(); $('#say')?.focus();
+      if (regl().tirer) pont('tirer', id).then(r => { if (r === 'neuf') { toast(L`Projet mis à jour avec les dernières versions.`); rafraichir().then(() => draw(1), () => {}); } }, e => { if (e.message !== 'sansgit') console.error(e); }); },
     atautor: () => pont('autorisations').catch(dire),
     async atoublie(id) { try { await pont('oublier', id); await recents(); } catch (e) { dire(e); } },
     async atnavvide() { try { await pont('navvide'); web?.reload(); toast(L`Données du navigateur effacées`); } catch (e) { dire(e); } },

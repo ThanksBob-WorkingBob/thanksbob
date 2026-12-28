@@ -23,7 +23,7 @@ if (process.env.THANKSBOB_DONNEES) app.setPath('userData', process.env.THANKSBOB
 
 // Une fenêtre par application, dans un seul programme : la première ouverte montre aussi la fenêtre de l'autre. « fenetre » est la dernière utilisée.
 const ouvertes = new Map(), ateliers = new Map();
-let fenetre = null, enAttente = '';
+let fenetre = null, enAttente = '', quitte = false;
 
 /** Donne à la page les fichiers embarqués, et eux seuls. */
 function fichier(demande) {
@@ -96,7 +96,7 @@ function ouvrir(working = WORKING) {
   });
   fenetre = f; f.working = working; ouvertes.set(working, f); f.on('focus', () => { fenetre = f; });
   if (p.max) f.maximize();
-  const w = f.webContents, code = atelier({ accords, L, fenetre: () => f.isDestroyed() ? null : f, TYPES, dire: d => { if (!f.isDestroyed()) f.webContents.send('atelier', d); } });
+  const w = f.webContents, code = atelier({ accords, L, fenetre: () => f.isDestroyed() ? null : f, TYPES, montrer: () => montrer(working), icone: () => join(DOCS, 'img', 'working-bob-192.png'), dire: d => { if (!f.isDestroyed()) f.webContents.send('atelier', d); } });
   ateliers.set(w, code); code.mode(working);
   w.setWindowOpenHandler(({ url }) => { dehors(url); return { action: 'deny' }; });
   w.on('will-navigate', e => { if (!e.url.startsWith(ACCUEIL)) { e.preventDefault(); dehors(e.url); } });
@@ -112,7 +112,11 @@ function ouvrir(working = WORKING) {
   });
   // Une IA trop lourde peut arrêter la page : on la rouvre en le disant.
   w.on('render-process-gone', (e, d) => { if (d.reason !== 'clean-exit') if (!f.isDestroyed()) f.loadURL(ACCUEIL + '?memoire=1'); });
-  f.on('close', () => { try { const { width, height } = f.getNormalBounds(); writeFileSync(PLACE(working), JSON.stringify({ width, height, max: f.isMaximized() })); } catch {} });
+  f.on('close', e => {
+    // Réglage « Rester dans la zone de notification » : la fenêtre se cache, Bob continue.
+    if (code.zoneActive() && !quitte) { e.preventDefault(); f.hide(); return; }
+    try { const { width, height } = f.getNormalBounds(); writeFileSync(PLACE(working), JSON.stringify({ width, height, max: f.isMaximized() })); } catch {}
+  });
   // Le logo choisi (Thanks Bob ou Working Bob) : la page change son titre, l'icône de la fenêtre et du Dock suit.
   w.on('page-title-updated', (e, titre) => habiller(f, /Working Bob$/.test(titre)));
   habiller(f, working);
@@ -182,7 +186,7 @@ else {
   app.on('open-url', (e, url) => { e.preventDefault(); retour(url); });
   app.on('second-instance', (e, args, ou, autre) => { const l = lien(args); if (l) retour(l); else montrer(!!autre?.working); });
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
-  app.on('before-quit', () => { for (const c of ateliers.values()) c.toutArreter(); });
+  app.on('before-quit', () => { quitte = true; for (const c of ateliers.values()) { c.faire('zone', [false]); c.toutArreter(); } });
   app.on('activate', () => { if (app.isReady()) montrer(); });
   app.whenReady().then(() => {
     const s = session.defaultSession, nous = u => typeof u === 'string' && (u === ORIGINE || u.startsWith(ACCUEIL));
