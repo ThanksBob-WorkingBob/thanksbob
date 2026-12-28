@@ -74,7 +74,7 @@ final class Etat {
     /// Discussion à laquelle l'IA répond, et sa réponse au fil de l'eau.
     private(set) var enCours: UUID?
     private(set) var enDirect = ""
-    private(set) var installes: Set<String> = []
+    var installes: Set<String> = []
     private(set) var installation: (id: String, part: Double)?
     var panneInstallation: String?
     /// Vrai pour proposer d'installer une IA.

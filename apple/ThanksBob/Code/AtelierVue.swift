@@ -295,6 +295,7 @@ private struct Saisie: View {
         }
         .frame(maxWidth: 760).padding(.horizontal, 24).padding(.bottom, 14)
         .onAppear { ici = true }
+        .onReceive(NotificationCenter.default.publisher(for: PhotosSite.choix)) { _ in choixIA = true }
         .onReceive(NotificationCenter.default.publisher(for: .citer)) { n in if let p = n.object as? String { texte += (texte.isEmpty || texte.hasSuffix(" ") ? "" : " ") + "@\(p) "; ici = true } }
         .fileImporter(isPresented: $fichier, allowedContentTypes: Document.types + [.sourceCode, .json, .text]) { r in
             guard let u = try? r.get() else { return }
