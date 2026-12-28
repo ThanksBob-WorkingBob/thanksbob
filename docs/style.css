@@ -251,7 +251,9 @@ html:lang(de) :is(h1,h2,p,b,.acts button,.btn){hyphens:auto}
 @media(min-width:900px){#app.pc .say .bas .sq.nomme{width:auto;display:flex;align-items:center;gap:.45rem;padding:0 .8rem;font-size:.95rem;font-weight:500}#app.pc .say .bas .ia.installer{background:var(--doux);color:var(--mot);padding:0 1rem}}
 /* Boutons à plat, bords arrondis : une couleur unie, sans ombre ni relief */
 :root{--plat:light-dark(#e8eaf2,#25262e)}
-.btn,.ft .btn,.sq,.sq0,.lien,.nouv,.duo2 button,.find button,nav button,.say .bas .ia,#app.pc .say .bas .ia,.seg button,.tools button,.ex button,.pad button,.suites button,.tabs button{border-radius:999px!important}
+/* Une ligne : pilule. Plusieurs lignes : le même arrondi donne un rectangle, et le texte ne touche jamais la courbe. */
+:root{--rond:1.6rem}@media(min-width:900px) and (pointer:fine){:root{--rond:1.75rem}}
+.btn,.ft .btn,.sq,.sq0,.lien,.nouv,.duo2 button,.find button,nav button,.say .bas .ia,#app.pc .say .bas .ia,.seg button,.tools button,.ex button,.pad button,.suites button,.tabs button{border-radius:var(--rond)!important}
 .idees button,.acts button,.gal button,.choix button{border-radius:20px!important}
 .btn,.ft .btn,.sq,.sq0,.nouv,.duo2 button,.idees button,.acts button,.gal button,.ex button,.tools button,.pad button,.seg button,.choix button{box-shadow:none;background-image:none}
 .btn:not(.alt,.bad),.ft .btn:not(.alt,.bad){background:color-mix(in srgb,var(--main) 80%,var(--bg));color:#fff;box-shadow:none}
@@ -305,6 +307,15 @@ dialog.visite::backdrop{background:#0005}.etape{text-align:center}.etape svg.col
 /* Projets GitHub */
 a.btn{text-decoration:none}.pas{margin:1rem 0;padding-left:1.4rem}.pas li{margin:.35rem 0}.dif small{color:var(--soft);font-weight:400;margin-left:.4rem;white-space:nowrap}.dif summary{overflow-wrap:anywhere}.enreg{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 1rem}.enreg .btn{width:auto;margin:0}.details span{white-space:pre-line}
 .pan .ln{color:inherit;overflow-wrap:anywhere}dialog .btn+p.soft{margin:.4rem 4px .9rem}
+/* Bulles : chaque texte a sa place */
+html:not(.wb) nav.side .thr button,html:not(.wb) #app.pc nav.side .thr button{display:grid;grid-template-columns:24px minmax(0,1fr) auto;column-gap:10px;row-gap:1px;align-items:center;border-radius:14px!important;padding:9px 12px;min-height:56px;margin-bottom:4px;color:var(--soft);font-size:.875rem;line-height:1.35}
+html:not(.wb) nav.side .thr span{display:contents}html:not(.wb) nav.side .thr .col{grid-area:1/1/3/2;width:24px;height:24px}html:not(.wb) nav.side .thr i{margin:0}
+html:not(.wb) nav.side .thr b{grid-area:1/2/2/4;margin:0;color:var(--ink);font-size:1rem;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.ex button{padding:.85rem 1.25rem;line-height:1.4}.btn{line-height:1.3}#toast{border-radius:var(--rond);padding:.7rem 1.4rem;line-height:1.4}
+.ex button,#toast span,.idees em{text-wrap:balance}
+.langues:has(.item){display:grid;gap:0}.langues .item{border-radius:14px!important}.langues .item:not(:focus-visible){box-shadow:none}
+nav:not(.side){gap:4px}nav:not(.side) button{font-size:.72rem;letter-spacing:-.01em}html.big nav:not(.side) button{font-size:.66rem}
+#app.pc .idees b,#app.pc .idees em{white-space:normal}#app.pc .idees b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 
 /* Mode code : l'atelier est posé à côté de #app, qui lui laisse la place */
 :root{--atd:clamp(420px,46vw,900px);--atb:min(34vh,340px);--c-mot:light-dark(#8a2fb0,#d9a0f0);--c-texte:light-dark(#0f6b3c,#94d9a8);--c-note:light-dark(#6b6b68,#9b9b96);--c-nombre:light-dark(#a3450a,#f3b27a);--c-action:light-dark(#1c53b5,#8fbaff);--c-type:light-dark(#0b6a78,#7fd3e0);--c-nom:light-dark(#8a3b12,#f0c096)}
