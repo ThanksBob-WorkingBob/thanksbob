@@ -60,10 +60,7 @@ export const actionsConso = (o, E) => { const { $, btn, conv, D, dlg, draw, ferm
       const c = conv(), x = mod(), n = c.ms.length; if (E.busy || !x) return;
       const b = $('[data-a="compacter"]'); b.disabled = true; b.textContent = L`Je résume…`; E.busy = c.id; const s = E.stop = new AbortController();
       try {
-        const texte = (c.res ? c.res.t + '\n\n' : '') + c.ms.slice(c.res?.n || 0).filter(g => !g.e).map(g => (g.me ? '> ' : '') + g.t).join('\n\n'), place = x.pro ? 400000 : 9000;
-        const t = await moteur.repondre({ modele: x, messages: [{ role: 'system', content: L`Résume cette discussion pour pouvoir la continuer : ce qui est demandé, ce qui est décidé, ce qui est fait et ce qui reste. Garde les noms de fichiers. Quinze lignes au plus.` }, { role: 'user', content: texte.slice(-place) }], max: 1500, gpu: E.S.gpu, ctx: o.local(x), signal: s.signal, etat() {}, texte() {}, permis: () => !(me().bud > 0) || pro.depense(me()) < me().bud, mesure: (id, u, env) => pro.noter(me(), id, u, x.serveur && !x.nuage ? pro.cout(id, u) : 0, env) });
-        if (!t.trim()) throw new Error('vide');
-        c.res = { n, t: t.trim() }; if (c.ctx) { c.ctx.dis = moteur.jetons(c.res.t); c.ctx.fic = 0; }
+        await o.resumer(c, x, n, s.signal);
         toast(L`Discussion résumée`);
       } catch (e) { console.error(e.message); if (!s.signal.aborted) toast(x.pro ? pro.panne(e, x.pro) : L`Le résumé n’a pas marché. Réessayez.`); }
       E.busy = 0; E.stop = null; if (D.contains(b)) shut(); draw(1);
