@@ -7,6 +7,7 @@ import * as terminal from './terminal.js';
 import { bascule, fondu } from './bascule.js';
 import { consoVues } from './conso.js';
 import { REMIS, fenetre } from './fenetre.js';
+import { prise } from './raccourcis.js';
 import { ETAPES, SOURCE, bilan, litres } from './eau.js';
 import { coul } from './images.js';
 
@@ -156,7 +157,7 @@ export function reglages(o) {
     },
     voix() {
       const S = o.S(), v = voix(), n = v.find(x => x.voiceURI === S.vx);
-      return page(`<h1>${L`Voix et dictée`}</h1><h2>${L`Lecture`}</h2>${tog('rgs:lire', S.lire, L`Lire les réponses à voix haute`)}${v.length ? ligne('voix', L`Voix`, n?.name || L`Automatique`) : ''}<h2>${L`Vitesse`}</h2>${seg('rgvit', [['0.8', L`Lente`], ['', L`Normale`], ['1.2', L`Rapide`]], S.vit || '', L`Vitesse`)}${btn('essai', L`Écouter un exemple`, 'alt')}${o.Reco && o.enregistre ? `<h2>${L`Dictée`}</h2>${seg('rgdic', [['', L`Rapide`], ['ici', L`Privée`]], S.dic || '', L`Dictée`)}<p class="sous">${S.dic ? L`Votre voix reste sur cet appareil. Un complément s’installe une fois.` : L`Votre navigateur transcrit la voix et peut l’envoyer à son éditeur.`}</p>` : ''}`);
+      return page(`<h1>${L`Voix et dictée`}</h1><h2>${L`Lecture`}</h2>${tog('rgs:lire', S.lire, L`Lire les réponses à voix haute`)}${v.length ? ligne('voix', L`Voix`, n?.name || L`Automatique`) : ''}<h2>${L`Vitesse`}</h2>${seg('rgvit', [['0.8', L`Lente`], ['', L`Normale`], ['1.2', L`Rapide`]], S.vit || '', L`Vitesse`)}${btn('essai', L`Écouter un exemple`, 'alt')}${o.Reco && o.enregistre ? `<h2>${L`Dictée`}</h2>${seg('rgdic', [['', L`Rapide`], ['ici', L`Privée`]], S.dic || '', L`Dictée`)}<p class="sous">${S.dic ? L`Votre voix reste sur cet appareil. Un complément s’installe une fois.` : L`Votre navigateur transcrit la voix et peut l’envoyer à son éditeur.`}</p>` : ''}${o.Reco || o.enregistre ? `${tog('rgpb:net', moi().net, L`Nettoyer ce que vous dictez`, L`Sans « euh », sans mot répété, avec une majuscule et un point.`)}<label><b>${L`Votre dictionnaire`}</b><textarea class="zone" data-p="dico" rows="3" maxlength="1500" placeholder="${L`Des mots à écrire comme vous, séparés par des virgules : Anthropic, TypeScript, Maëlys`}">${esc(moi().dico || '')}</textarea></label><p class="sous">${L`Quand la dictée entend un de ces mots, à une lettre près, elle l’écrit comme ici.`}</p>` : ''}`);
     },
     infos() {
       const p = moi(), c = !o.kid() && cpt.pret();
@@ -182,12 +183,20 @@ export function reglages(o) {
   };
 
   const X = {
-    rgat(k, v) { const a = o.S().at ||= { d: true }; if (v) a[k] = v; else delete a[k]; draw(1); }, rgatb(k) { const a = o.S().at ||= { d: true }; a[k] = !a[k]; draw(1); o.atelier().retour(); },
-    rgferme() { o.quitter(); },
+    rgat(k, v) { const a = o.S().at ||= { d: true }; if (v) a[k] = v; else delete a[k]; draw(1); }, rgatb(k) { const a = o.S().at ||= { d: true }; if (a[k]) delete a[k]; else a[k] = true; draw(1); o.atelier().retour(); },
+    rgferme() { prise.id = ''; o.quitter(); },
+    rgnav(k) { const a = o.S().at ||= { d: true }, l = new Set((a.sansnav || '').split(',').filter(Boolean)); l.has(k) ? l.delete(k) : l.add(k); if (l.size) a.sansnav = [...l].join(); else delete a.sansnav; draw(1); },
+    rgpb(k) { const p = moi(); if (p[k]) delete p[k]; else p[k] = 1; draw(1); },
+    // Raccourcis clavier : le suivant à choisir, ou le retour à ceux du début.
+    raccprend(id) { prise.id = prise.id === id ? '' : id; draw(1); },
+    raccremet(id) { const a = o.S().at; if (!a?.touches) return; if (id) delete a.touches[id]; if (!id || !Object.keys(a.touches).length) delete a.touches; prise.id = ''; draw(1); },
     rgremet() { dlg(`<h1 id="dt">${L`Rétablir les réglages ?`}</h1><p>${L`Les réglages de Working Bob reviennent comme au début. Vos projets, vos discussions et vos clés restent.`}</p>${btn('rgremetok', L`Rétablir`)}${fermerBtn()}`); },
-    rgremetok() { const a = o.S().at; if (a) for (const k of REMIS) delete a[k]; shut(); draw(1); o.atelier().retour(); toast(L`Réglages rétablis`); },
+    rgremetok() { const a = o.S().at; if (a) for (const k of REMIS) delete a[k]; shut(); draw(1); o.atelier().retour(); o.atelier().taille(); toast(L`Réglages rétablis`); },
     desarchive(i) { const c = o.S().chats.find(c => c.id == i); if (c) c.ar = 0; draw(1); },
-    archive(i) { const c = o.S().chats.find(c => c.id == i); if (!c || o.occupe() === c.id) return; c.ar = 1; o.S().conv = null; o.aller('home'); toast(L`Discussion archivée`, () => { c.ar = 0; draw(1); }); },
+    archive(i, ok) {
+      const c = o.S().chats.find(c => c.id == i); if (!c || o.occupe() === c.id) return;
+      if (!ok && o.S().at?.carch) return dlg(`<h1 id="dt">${L`Archiver cette discussion ?`}</h1><p>${L`Elle quitte le menu. Vous la retrouvez dans Paramètres, Archives.`}</p>${btn(`archive:${i}:1`, L`Archiver`)}${fermerBtn()}`);
+      shut(); c.ar = 1; o.S().conv = null; o.aller('home'); toast(L`Discussion archivée`, () => { c.ar = 0; draw(1); }); },
     rg(n) { if (n === 'projets' && o.wb()) o.atelier().recents(); o.S().rg = n; o.aller('rg'); }, retourrg() { o.aller('par'); },
     bascule() { if (o.passer(!terminal.choisi(o.S()))) fondu(() => draw(1)); },
     rgs(k) { const S = o.S(); S[k] = !S[k]; draw(1); },

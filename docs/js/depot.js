@@ -120,3 +120,29 @@ export function differences(avant, apres, max = 300) {
   tout.forEach((z, i) => { if (z[0] !== ' ' || tout.slice(Math.max(0, i - 2), i + 3).some(q => q[0] !== ' ')) l.push(z); else if (l.at(-1)?.[0] !== '…') l.push(['…', '']); });
   return { plus, moins, l: l.length > max ? [...l.slice(0, max), ['…', '']] : l };
 }
+
+const blanc = t => t.replace(/\s+/g, '');
+/** Les lignes où seuls les espaces changent redeviennent des lignes pareilles. Rend { l, plus, moins }. */
+export function sansEspaces(l) {
+  const r = [];
+  for (let i = 0; i < l.length;) {
+    if (l[i][0] !== '-') { r.push(l[i++]); continue; }
+    let j = i; while (l[j]?.[0] === '-') j++; let k = j; while (l[k]?.[0] === '+') k++;
+    const m = l.slice(i, j), p = l.slice(j, k);
+    if (m.length === p.length && m.every((x, n) => blanc(x[1]) === blanc(p[n][1]))) r.push(...p.map(x => [' ', x[1]])); else r.push(...m, ...p);
+    i = k;
+  }
+  return { l: r, plus: r.filter(x => x[0] === '+').length, moins: r.filter(x => x[0] === '-').length };
+}
+/** Les mêmes lignes sur deux colonnes : [[signe, avant], [signe, après]]. Une ligne retirée fait face à celle qui la remplace. */
+export function cotes(l) {
+  const r = [];
+  for (let i = 0; i < l.length;) {
+    if (l[i][0] === ' ' || l[i][0] === '…') { r.push([l[i], l[i]]); i++; continue; }
+    let j = i; while (l[j]?.[0] === '-') j++; let k = j; while (l[k]?.[0] === '+') k++;
+    const m = l.slice(i, j), p = l.slice(j, k);
+    for (let n = 0; n < Math.max(m.length, p.length); n++) r.push([m[n] || ['', ''], p[n] || ['', '']]);
+    i = k;
+  }
+  return r;
+}
