@@ -30,8 +30,8 @@ test('hors ligne : tout ce que les scripts importent est dans la liste', async (
 });
 
 test('la version est la même dans config.js et dans le service worker', async () => {
-  const v = /VERSION = '0\.(\d+)'/.exec(await lire('js/config.js'))[1];
-  assert.equal(/const V = 'thanksbob-(\d+)'/.exec(sw)[1], v, 'changez VERSION (docs/js/config.js) et V (docs/sw.js) ensemble');
+  const v = /VERSION = '(\d+\.\d+\.\d+)'/.exec(await lire('js/config.js'))[1];
+  assert.equal(/const V = 'thanksbob-(\d+\.\d+\.\d+)'/.exec(sw)[1], v, 'changez VERSION (docs/js/config.js) et V (docs/sw.js) ensemble');
 });
 
 test('moteur : le relevé des fichiers est à jour, et le cache porte le nom noté', async () => {

@@ -3,7 +3,7 @@
 // node outils/site.mjs textes     liste les textes à traduire
 // À relancer après chaque changement des pages françaises.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-const R = new URL('..', import.meta.url).pathname, D = R + 'docs/site/', BASE = 'https://mcofirty.github.io/thanksbob/site/';
+const R = new URL('..', import.meta.url).pathname, D = R + 'docs/site/', BASE = 'https://thanksbob.app/site/';
 const PAGES = ['index.html', 'abonnements.html', 'workingbob.html'], LANGUES = { fr: ['Français', 'fr_FR'], en: ['English', 'en_US'], es: ['Español', 'es_ES'], de: ['Deutsch', 'de_DE'], ja: ['日本語', 'ja_JP'], ko: ['한국어', 'ko_KR'] };
 
 /** Remplace chaque texte visible par f(texte). Les noms propres et les nombres reviennent tels quels s'ils ne sont pas traduits. */
