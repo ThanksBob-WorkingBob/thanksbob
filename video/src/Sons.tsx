@@ -5,8 +5,10 @@ import {AVION, BLEU, DEMANDE_1, DEMANDE_2, DOCUMENT, ECRIRE, FIN_1, FIN_2, IPHON
 // Un son qui manque est simplement passé : la vidéo se fait quand même, sans lui.
 // Chaque bruitage : son nom, l'image où il commence, son volume, et sa vitesse s'il faut le rendre plus aigu.
 // Les volumes restent bas : la musique est calme, les bruitages ne font que souligner l'image, comme dans une publicité haut de gamme.
-// GENERAL monte ou baisse tout d'un coup : à 1,5 la vidéo est à environ -16 LUFS, le niveau habituel des réseaux sociaux.
+// GENERAL monte ou baisse tout d'un coup : à 1,5 la vidéo est à environ -17 LUFS, le niveau habituel des réseaux sociaux.
 const GENERAL = 1.5;
+// BRUITS règle tous les bruitages ensemble, sans toucher à la musique : 0,5 les met à la moitié des volumes de la liste.
+const BRUITS = 0.5;
 // Les sons graves et pleins (apparition, coupe, étoile) ont un volume plus petit : à hauteur égale ils paraissent bien plus forts.
 const BRUITAGES: [string, number, number, number?][] = [
   ['apparition', 0, 0.14],
@@ -45,7 +47,7 @@ export const Sons = () => {
         const src = son(nom);
         return src ? (
           <Sequence key={i} from={image} layout="none">
-            <Audio src={src} volume={GENERAL * volume} playbackRate={vitesse} />
+            <Audio src={src} volume={GENERAL * BRUITS * volume} playbackRate={vitesse} />
           </Sequence>
         ) : null;
       })}
