@@ -24,6 +24,17 @@ Un seul bouton « Continuer avec Google » relie les trois. Tant que Google n'a 
 3. Plateforme : **Application monopage (SPA)**, avec l'adresse de retour.
 4. Copiez l'« ID d'application (client) ».
 
+## GitHub
+
+Sans rien régler, chaque personne crée une clé sur la page de GitHub que l'application ouvre, et la colle une fois. Pour que le bouton mène directement à la page de connexion de GitHub :
+
+1. Ouvrez https://github.com/settings/developers, « OAuth Apps », « New OAuth App ».
+2. Dans « Homepage URL », mettez l'adresse de retour ci-dessus. Dans « Authorization callback URL », collez l'adresse « Callback URL » que Supabase affiche dans « Authentication », « Sign In / Providers », « GitHub ».
+3. Copiez le « Client ID » et le « Client secret » dans cette page de Supabase, jamais dans le dépôt ni dans une discussion. Activez GitHub.
+4. Toujours dans Supabase, activez « Allow manual linking » : GitHub s'ajoute alors au compte Thanks Bob déjà ouvert.
+
+Cette connexion donne accès à tous les projets de la personne. La clé, elle, peut se limiter à quelques projets.
+
 ## Où le mettre
 
 - Pour tout le monde : dans `docs/js/config.js`.

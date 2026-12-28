@@ -50,6 +50,7 @@ struct Racine: View {
     @Environment(Etat.self) private var etat
     #if os(iOS)
     @Environment(\.scenePhase) private var phase
+    @Environment(\.openURL) private var ouvrir
     #endif
 
     var body: some View {

@@ -440,6 +440,55 @@ await etape('back office : activer la validation en deux étapes, puis la demand
   await b.ctx.close();
 });
 
+// Un faux GitHub : un petit projet, et la trace de tout ce qui y est écrit.
+const fauxGithub = vu => ctx => ctx.route('https://api.github.com/**', async r => {
+  const q = r.request(), u = new URL(q.url()), c = u.pathname.replace('/repos/lea/boulangerie', ''), m = q.method();
+  const h = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' }, b64 = t => Buffer.from(t).toString('base64');
+  if (m === 'OPTIONS') return r.fulfill({ status: 204, headers: h });
+  if (q.headers().authorization !== 'Bearer github_pat_' + 'a'.repeat(30)) return r.fulfill({ status: 401, headers: h, body: '{}' });
+  if (m !== 'GET') vu.ecrit.push([m, c, q.postDataJSON()]);
+  const rep = { '/user': { login: 'lea' }, '/user/repos': [{ full_name: 'lea/boulangerie', private: true, default_branch: 'main' }], '/git/ref/heads/main': { object: { sha: 'tete' } }, '/git/commits/tete': { tree: { sha: 'base' } },
+    '/git/trees/base': { tree: [{ path: 'index.html', type: 'blob', sha: vu.sha, size: 60, mode: '100644' }, { path: 'photo.png', type: 'blob', sha: 'p', size: 9, mode: '100644' }] },
+    ['/git/blobs/' + vu.sha]: { content: b64('<!DOCTYPE html>\n<h1>Bienvenue</h1>\n<p>Ouvert</p>\n') }, '/git/trees': { sha: 'arbre' }, '/git/commits': { sha: 'nouveau', html_url: 'https://github.com/lea/boulangerie/commit/nouveau' }, '/git/refs': {}, '/pulls': { html_url: 'https://github.com/lea/boulangerie/pull/7' }, '/git/refs/heads/main': {} }[c];
+  return r.fulfill(rep ? { status: 200, headers: h, json: rep } : { status: 404, headers: h, body: '{}' });
+});
+await etape('GitHub : relier, lire un projet, proposer une modification, rien sans accord', async () => {
+  const vu = { ecrit: [], sha: 'v1' }, { p, ctx, soucis } = await ouvrir({ avant: avant + ';' + compte, routes: async c => { await fausseCopie({})(c); await fauxGithub(vu)(c); } });
+  await p.evaluate(() => document.querySelector('[data-a="go:cx"]').click()); await pause(300);
+  await toucher(p, 'app:github');
+  assert.match(await p.locator('#dlg a.btn').getAttribute('href'), /^https:\/\/github\.com\/settings\/personal-access-tokens\/new\?.*contents=write/);
+  await p.fill('#gk', 'nimporte'); await toucher(p, 'ghcleok'); assert.match(await p.locator('#dlg .err').textContent(), /bonne forme/);
+  await p.fill('#gk', 'github_pat_' + 'b'.repeat(30)); await toucher(p, 'ghcleok'); await pause(300); assert.match(await p.locator('#dlg .err').textContent(), /n’accepte pas/);
+  await p.fill('#gk', 'github_pat_' + 'a'.repeat(30)); await toucher(p, 'ghcleok'); await pause(500);
+  await toucher(p, 'ghouvre:lea/boulangerie:main');
+  assert.match(await titre(p), /boulangerie/);
+  await dire(p, 'Explique ce projet');
+  assert.match(await p.locator('#log').innerText(), /Fichiers lus : index\.html/);
+  assert.equal(await p.locator('[data-a="ghenv"]').count(), 0, 'une question ne change rien');
+  await dire(p, 'Change le titre');
+  assert.match(await p.locator('.dif').innerText(), /index\.html\s+\+1 −1/);
+  await p.locator('.dif summary').click(); assert.match(await p.locator('.dif .p').textContent(), /Boulangerie Martin/);
+  assert.deepEqual(vu.ecrit, [], 'rien n’est écrit avant l’accord');
+  // Après rechargement, la modification attend toujours.
+  await pause(500); await p.reload(); await p.waitForSelector('[data-a="ghenv"]');
+  await toucher(p, 'ghenv'); assert.equal(await p.inputValue('#ghm'), 'Change le titre'); assert.deepEqual(vu.ecrit, []);
+  // Le fichier a changé sur GitHub entre-temps : rien n'est écrasé.
+  vu.sha = 'v2'; await p.locator('[data-a="ghok:"]').click(); await pause(500);
+  assert.match(await p.locator('#ghe').textContent(), /entre-temps/); assert.deepEqual(vu.ecrit, []);
+  vu.sha = 'v1'; await p.locator('[data-a="ghok:"]').click(); await pause(700);
+  assert.deepEqual(vu.ecrit.map(x => x[0] + ' ' + x[1]), ['POST /git/trees', 'POST /git/commits', 'POST /git/refs', 'POST /pulls'], 'une proposition ne touche pas la branche principale');
+  assert.equal(vu.ecrit[0][2].tree[0].content, '<!DOCTYPE html>\n<h1>Boulangerie Martin</h1>\n<p>Ouvert</p>\n');
+  assert.equal(await p.locator('#log a.ln').last().getAttribute('href'), 'https://github.com/lea/boulangerie/pull/7');
+  assert.equal(await p.locator('[data-a="ghenv"]').count(), 0);
+  // Directement, puis annuler et revenir.
+  vu.ecrit.length = 0; await dire(p, 'Change encore le titre'); await toucher(p, 'ghannule'); assert.equal(await p.locator('[data-a="ghenv"]').count(), 0);
+  await dire(p, 'Change le titre'); await toucher(p, 'ghenv'); await p.locator('[data-a="ghok:1"]').click(); await pause(700);
+  assert.deepEqual(vu.ecrit.at(-1), ['PATCH', '/git/refs/heads/main', { sha: 'nouveau', force: false }]);
+  assert.deepEqual(soucis.filter(x => !/40[14]|Error: (HTTP|change|reconnecter)/.test(x)), []);
+  if (process.env.PHOTOS) for (const [n, w, h] of [['pc', 1366, 850], ['tel', 390, 844]]) { await p.setViewportSize({ width: w, height: h }); }
+  await ctx.close();
+});
+
 await etape('IA installée : « Arrêter » marche pendant l’ouverture, et un téléphone prévient avant une IA d’ordinateur', async () => {
   // Le fichier de l'IA vient d'ici, et le moteur ne reçoit jamais le sien : l'ouverture ne finit pas, comme sur un appareil débordé.
   const routes = async ctx => {

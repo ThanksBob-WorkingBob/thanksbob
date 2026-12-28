@@ -45,7 +45,8 @@ export function ia(port) {
       q.on('data', x => corps += x).on('end', () => {
         const d = JSON.parse(corps), dernier = d.messages.at(-1).content, question = typeof dernier === 'string' ? dernier : dernier.find(x => x.type === 'text').text;
         vus.demandes.push(d);
-        const texte = /```html|Fichier coupé/.test(d.messages[0].content + question) && /coupé/i.test(question) ? '```html\n<!DOCTYPE html>\n<html><body><p>Début seulement'
+        const texte = /FILE: chemin/.test(d.messages[0].content) && /titre/i.test(question.split('Demande :').at(-1)) ? 'Je change le titre.\n\nFILE: index.html\n```html\n<!DOCTYPE html>\n<h1>Boulangerie Martin</h1>\n<p>Ouvert</p>\n```\n\nLe titre est changé.'
+          : /```html|Fichier coupé/.test(d.messages[0].content + question) && /coupé/i.test(question) ? '```html\n<!DOCTYPE html>\n<html><body><p>Début seulement'
           : /UN SEUL fichier HTML/.test(d.messages[0].content) ? 'Voici la page.\n```html\n' + PAGE.replaceAll('PORT', port) + '\n```\nLa page est prête.'
           : /lien/i.test(question) ? 'Voir [la notice](https://www.exemple.fr/notice?a=1&b=2) ou https://exemple.org/aide.\n\n```js\nconst a = 1 < 2;\n```\n\n<img src=x onerror="document.title=\'pirate\'">'
           : 'Réponse à : ' + question.slice(0, 80);
