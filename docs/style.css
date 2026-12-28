@@ -343,6 +343,8 @@ dialog.grandd{max-width:min(980px,94vw);width:94vw}.dif.large pre{max-height:62v
 
 /* Working Bob sur l'ordinateur : les places du mode code. Mêmes boutons et même police qu'ailleurs ; les couleurs viennent de terminal.css. */
 .wb{--atd:clamp(460px,52vw,1100px);}
+/* Un menu plus étroit laisse sa place à la discussion */
+.wb #app.pc nav.side{width:260px}.wb #app.pc main{padding-left:260px}.wb #app.pc .top,.wb #app.pc .ft{left:260px}.wb #app.pc.r main{padding-left:0}.wb #app.pc.r .top,.wb #app.pc.r .ft{left:0}.wb.at.atb #atb{left:260px}.wb.at.atb:has(#app.r) #atb{left:0}
 .wb .find{padding:0 10px}.wb .thr{padding:4px 10px}.wb .gpr{display:flex;align-items:center;justify-content:space-between;padding:.7rem .3rem .15rem .6rem;font-size:.875rem;color:var(--soft)}.wb .gpr b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wb nav .thr .gpr button{width:36px;min-height:36px;padding:0;display:grid;place-items:center;flex:none}
 .wb nav .thr>button{display:flex;flex-direction:row;align-items:center;gap:.6rem;min-height:44px;padding:0 12px;border-radius:14px;width:100%}.wb nav .thr>button b{flex:1;font-size:1rem;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;display:block}.wb .thr i{font-style:normal;font-size:.875rem;color:var(--soft);flex:none;font-variant-numeric:tabular-nums}.wb .thr i.act{color:var(--main)}.wb .thr i.nv{color:#86e0ac}
 .wb .note{display:none}
