@@ -18,7 +18,7 @@ struct ThanksBobApp: App {
         #if os(macOS)
         .defaultSize(width: 1180, height: 780)
         .commands {
-            CommandGroup(after: .appInfo) { Link("Télécharger la dernière version…", destination: Version.page) }
+            CommandGroup(after: .appInfo) { Button("Chercher une mise à jour…") { MiseAJour.commune.chercher() } }
         }
         #endif
     }
@@ -34,17 +34,8 @@ extension Theme {
     }
 }
 
-/// Version de l'application, et annonce des nouvelles sur Mac. Rien ne s'installe sans la personne.
 enum Version {
     static let ici = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
-    static let page = URL(string: "https://mcofirty.github.io/thanksbob/site/#bureau")!
-
-    static func nouvelle() async -> String? {
-        struct Publiee: Decodable { let tag_name: String }
-        guard let (d, _) = try? await URLSession.shared.data(from: URL(string: "https://api.github.com/repos/mcofirty/thanksbob/releases/latest")!),
-              let v = try? JSONDecoder().decode(Publiee.self, from: d).tag_name.trimmingPrefix("v") else { return nil }
-        return String(v).compare(ici, options: .numeric) == .orderedDescending ? String(v) : nil
-    }
 }
 
 #if os(macOS)
@@ -57,8 +48,6 @@ final class Delegue: NSObject, NSApplicationDelegate {
 
 struct Racine: View {
     @Environment(Etat.self) private var etat
-    @Environment(\.openURL) private var ouvrir
-    @State private var nouvelle: String?
     #if os(iOS)
     @Environment(\.scenePhase) private var phase
     #endif
@@ -73,11 +62,7 @@ struct Racine: View {
             .onChange(of: phase, initial: true) { if phase == .active { etat.rafraichirWidgets() } else if phase == .background { etat.ecriture?.cancel() } }
             #endif
             #if os(macOS)
-            .task { if await !Essai.lancer(etat) { nouvelle = await Version.nouvelle() } }
-            .alert("La version \(nouvelle ?? "") est disponible", isPresented: Binding { nouvelle != nil } set: { if !$0 { nouvelle = nil } }) {
-                Button("Télécharger") { ouvrir(Version.page) }
-                Button("Plus tard", role: .cancel) {}
-            } message: { Text("Vos discussions et vos IA installées sont gardées.") }
+            .task { if await !Essai.lancer(etat) { MiseAJour.commune.demarrer() } }
             #endif
     }
 }

@@ -1,5 +1,6 @@
 // Application de bureau : une fenêtre qui affiche la version web embarquée (dossier docs/), sans Internet.
-import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, session, shell, systemPreferences } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, protocol, session, shell, systemPreferences } from 'electron';
+import paquetMaj from 'electron-updater';
 import { createReadStream, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join, normalize, sep } from 'node:path';
 import { Readable } from 'node:stream';
@@ -8,7 +9,7 @@ import { runInNewContext } from 'node:vm';
 const DOCS = app.isPackaged ? join(process.resourcesPath, 'docs') : join(import.meta.dirname, '..', 'docs');
 // Ne jamais changer cette adresse : les IA installées et les discussions y sont rattachées.
 const ORIGINE = 'bob://thanksbob', ACCUEIL = ORIGINE + '/';
-const SITE = 'https://mcofirty.github.io', DEPOT = 'mcofirty/thanksbob';
+const SITE = 'https://mcofirty.github.io';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.ico': 'image/x-icon', '.wasm': 'application/wasm', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8', '.gz': 'application/gzip' };
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'bob', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true, codeCache: true } }]);
@@ -92,18 +93,34 @@ function parler(l) {
 }
 const L = (t, ...v) => { const k = t.reduce((a, x, i) => a + '{' + (i - 1) + '}' + x); return (dico[k] || k).replace(/\{(\d)\}/g, (m, i) => v[i]); };
 
-/** Une nouvelle version est annoncée, jamais installée sans la personne. */
+/** Une nouvelle version se télécharge et s'installe d'ici, après l'accord de la personne. L'empreinte du fichier est vérifiée avant l'installation. */
+const { autoUpdater } = paquetMaj, ESSAI_MAJ = process.env.THANKSBOB_DONNEES && process.env.THANKSBOB_FLUX; // essais : autre adresse, et « oui » à tout
+autoUpdater.autoDownload = false;
+autoUpdater.disableDifferentialDownload = true;
+autoUpdater.autoInstallOnAppQuit = process.platform === 'win32'; // sur Linux, l'ordinateur demande un mot de passe : jamais par surprise
+if (ESSAI_MAJ) autoUpdater.setFeedURL({ provider: 'generic', url: ESSAI_MAJ });
+autoUpdater.on('error', e => console.error(e));
+autoUpdater.on('download-progress', p => { if (!fenetre) return; fenetre.setProgressBar(p.percent / 100); fenetre.setTitle(L`Mise à jour : ${Math.round(p.percent)} %`); });
+const demander = async (message, detail, oui, non) => ESSAI_MAJ ? true : (await dialog.showMessageBox(...fenetre ? [fenetre] : [], { type: 'info', message, detail, buttons: non ? [oui, non] : [oui], defaultId: 0, cancelId: non ? 1 : 0 })).response === 0;
+let majEnCours = false;
 async function chercherMaj(dire) {
+  if (majEnCours) return;
+  majEnCours = true;
+  let debut = false;
   try {
-    const r = await net.fetch(`https://api.github.com/repos/${DEPOT}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const v = /^v(\d+)\.(\d+)/.exec((await r.json()).tag_name), ici = app.getVersion().split('.');
-    if (v && (+v[1] > +ici[0] || +v[1] === +ici[0] && +v[2] > +ici[1])) {
-      const { response } = await dialog.showMessageBox(fenetre, { type: 'info', message: L`La version ${v[1] + '.' + v[2]} est disponible.`, detail: L`Vos discussions et vos IA installées sont gardées.`, buttons: [L`Télécharger`, L`Plus tard`], defaultId: 0, cancelId: 1 });
-      if (response === 0) dehors(SITE + '/thanksbob/site/#bureau');
-    } else if (dire) dialog.showMessageBox(fenetre, { type: 'info', message: L`Thanks Bob est à jour.`, buttons: [L`Fermer`] });
-  } catch (e) { console.error(e); if (dire) dialog.showMessageBox(fenetre, { type: 'info', message: L`La recherche de mise à jour ne répond pas.`, detail: L`Vérifiez votre connexion et réessayez.`, buttons: [L`Fermer`] }); }
+    const r = await autoUpdater.checkForUpdates(), v = r?.updateInfo.version.replace(/\.0$/, '');
+    if (!r?.isUpdateAvailable) { if (dire) await demander(L`Thanks Bob est à jour.`, '', L`Fermer`); return; }
+    if (!await demander(L`La version ${v} est disponible.`, L`Vos discussions et vos IA installées sont gardées.`, L`Mettre à jour`, L`Plus tard`)) return;
+    debut = true;
+    await autoUpdater.downloadUpdate();
+    fini();
+    if (await demander(L`La version ${v} est prête.`, L`Thanks Bob va se fermer, puis se rouvrir.`, L`Redémarrer`, L`Plus tard`)) autoUpdater.quitAndInstall(true, true);
+  } catch (e) {
+    console.error(e); fini();
+    if (dire || debut) await demander(debut ? L`La mise à jour n’a pas pu être téléchargée.` : L`La recherche de mise à jour ne répond pas.`, L`Vérifiez votre connexion et réessayez.`, L`Fermer`);
+  } finally { majEnCours = false; }
 }
+const fini = () => { fenetre?.setProgressBar(-1); fenetre?.setTitle('Thanks Bob'); };
 
 function menu() {
   const mac = process.platform === 'darwin', r = (role, label) => ({ role, label }), t = { type: 'separator' };
@@ -143,6 +160,6 @@ else {
     parler(app.getLocale().slice(0, 2));
     const l = lien(process.argv); if (l) retour(l);
     if (!fenetre) ouvrir();
-    if (app.isPackaged && !process.env.THANKSBOB_DONNEES) setTimeout(() => chercherMaj(false), 5000);
+    if (app.isPackaged && (ESSAI_MAJ || !process.env.THANKSBOB_DONNEES)) setTimeout(() => chercherMaj(false), 5000);
   });
 }

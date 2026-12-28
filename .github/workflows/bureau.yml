@@ -71,8 +71,16 @@ jobs:
       - name: Essayer l'application installée, avec une vraie IA
         env: { IA: 1 }
         run: ${{ matrix.nom == 'Linux' && 'xvfb-run -a' || '' }} node essai.js
+      - name: Essayer la mise à jour
+        # En administrateur sur Linux : personne n'est là pour taper le mot de passe.
+        run: ${{ matrix.nom == 'Linux' && 'sudo env "PATH=$PATH" "THANKSBOB_APP=$THANKSBOB_APP" xvfb-run -a' || '' }} node essai-maj.js
       - uses: actions/upload-artifact@v4
-        with: { name: 'ThanksBob-${{ matrix.nom }}', path: 'bureau/sortie/ThanksBob-${{ matrix.nom }}.${{ matrix.ext }}', if-no-files-found: error }
+        with:
+          name: ThanksBob-${{ matrix.nom }}
+          if-no-files-found: error
+          path: |
+            bureau/sortie/ThanksBob-${{ matrix.nom }}.${{ matrix.ext }}
+            bureau/sortie/latest*.yml
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'photos-${{ matrix.nom }}', path: bureau/sortie/photos }
@@ -104,17 +112,27 @@ jobs:
         run: |
           V=$(node ../bureau/version.js)
           if [ -n "$MAC_CERTIFICAT" ]; then SIGNATURE=("CODE_SIGN_IDENTITY=Developer ID Application" "DEVELOPMENT_TEAM=$MAC_EQUIPE" ENABLE_HARDENED_RUNTIME=YES OTHER_CODE_SIGN_FLAGS=--timestamp CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO); else SIGNATURE=(CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=); fi
-          xcodebuild -project ThanksBob.xcodeproj -scheme ThanksBob -configuration Release -destination 'generic/platform=macOS' -derivedDataPath build MARKETING_VERSION=$V CODE_SIGN_STYLE=Manual "${SIGNATURE[@]}" build > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head -20 | sed 's/^/::error::/'; tail -40 build.log; exit 1; }
+          xcodebuild -project ThanksBob.xcodeproj -scheme ThanksBob -configuration Release -destination 'generic/platform=macOS' -derivedDataPath build MARKETING_VERSION=$V CURRENT_PROJECT_VERSION=$V CODE_SIGN_STYLE=Manual "${SIGNATURE[@]}" build > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head -20 | sed 's/^/::error::/'; tail -40 build.log; exit 1; }
           grep -E "warning:.*\.swift|\.swift.*warning:" build.log | sort -u | head -8 | sed 's/^/::warning::/' || true
       - name: Fabriquer le .dmg et installer comme une personne
         run: |
+          if [ -n "$MAC_CERTIFICAT" ]; then # Apple veut que chaque morceau de Sparkle porte la même signature que l'application.
+            A=build/Build/Products/Release/ThanksBob.app; S=$A/Contents/Frameworks/Sparkle.framework/Versions/B; DROITS=$(mktemp); codesign -d --entitlements "$DROITS" --xml "$A"
+            for x in XPCServices/Installer.xpc XPCServices/Downloader.xpc Autoupdate Updater.app; do codesign --force --options runtime --timestamp --preserve-metadata=entitlements --sign "Developer ID Application" "$S/$x"; done
+            codesign --force --options runtime --timestamp --sign "Developer ID Application" "$A/Contents/Frameworks/Sparkle.framework"
+            codesign --force --options runtime --timestamp --entitlements "$DROITS" --sign "Developer ID Application" "$A"
+          fi
           mkdir -p sortie/image && cp -R "build/Build/Products/Release/ThanksBob.app" "sortie/image/Thanks Bob.app" && ln -s /Applications sortie/image/Applications
           hdiutil create -volname "Thanks Bob" -srcfolder sortie/image -format UDZO -ov sortie/ThanksBob-Mac.dmg > /dev/null
           hdiutil attach sortie/ThanksBob-Mac.dmg -nobrowse -mountpoint /tmp/bob; cp -R "/tmp/bob/Thanks Bob.app" /Applications/; hdiutil detach /tmp/bob
           codesign --verify --deep --strict "/Applications/Thanks Bob.app"
           echo "::notice::Mac : $(du -m sortie/ThanksBob-Mac.dmg | cut -f1) Mo, $(lipo -archs "/Applications/Thanks Bob.app/Contents/MacOS/ThanksBob"), signature locale valide"
+          D=$(codesign -d --entitlements - "/Applications/Thanks Bob.app" 2>/dev/null)
+          for e in app-sandbox network.client files.user-selected.read-only mach-lookup; do [[ "$D" == *$e* ]] || { echo "::error::droit manquant : $e"; exit 1; }; done
       - name: Essayer, avec une vraie IA
         run: ./essai.sh
+      - name: Essayer la mise à jour
+        run: ./essai-maj.sh
       - name: Signer le .dmg et le faire valider par Apple
         if: env.MAC_CERTIFICAT != '' && env.APPLE_CLE != ''
         run: |
@@ -126,8 +144,21 @@ jobs:
           xcrun stapler staple sortie/ThanksBob-Mac.dmg
           spctl --assess --type open --context context:primary-signature --verbose sortie/ThanksBob-Mac.dmg
           echo "::notice::Mac : signé et validé par Apple"
+      - name: Signer la mise à jour
+        # Après Apple, qui modifie le fichier. Sans la clé privée (secret SPARKLE_CLE), le .dmg se publie, mais les Mac installés ne se mettent pas à jour seuls.
+        env: { CLE: '${{ secrets.SPARKLE_CLE }}' }
+        run: |
+          [ -n "$CLE" ] || { echo "::warning::Pas de secret SPARKLE_CLE : pas de mise à jour automatique pour Mac"; exit 0; }
+          V=$(node ../bureau/version.js); umask 077; printf %s "$CLE" > "$RUNNER_TEMP/cle"
+          node -e 'const c=require("crypto"),f=require("fs"),d=Buffer.from(f.readFileSync(process.argv[1],"utf8").trim(),"base64"),k=c.createPrivateKey({key:Buffer.concat([Buffer.from("302e020100300506032b657004220420","hex"),d]),format:"der",type:"pkcs8"}),x=Buffer.from(c.createPublicKey(k).export({format:"jwk"}).x,"base64url").toString("base64");if(!f.readFileSync("Mac-Info.plist","utf8").includes(x)){console.log("::error::SPARKLE_CLE ne correspond pas à Mac-Info.plist");process.exit(1)}' "$RUNNER_TEMP/cle"
+          ./flux.sh sortie/ThanksBob-Mac.dmg "$V" "https://github.com/mcofirty/thanksbob/releases/download/v$V/ThanksBob-Mac.dmg" "$RUNNER_TEMP/cle" > sortie/appcast.xml; rm "$RUNNER_TEMP/cle"
       - uses: actions/upload-artifact@v4
-        with: { name: ThanksBob-Mac, path: apple/sortie/ThanksBob-Mac.dmg, if-no-files-found: error }
+        with:
+          name: ThanksBob-Mac
+          if-no-files-found: error
+          path: |
+            apple/sortie/ThanksBob-Mac.dmg
+            apple/sortie/appcast.xml
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: photos-Mac, path: apple/sortie/photos }
@@ -145,4 +176,4 @@ jobs:
           V=v$(node bureau/version.js)
           if gh release view "$V" > /dev/null 2>&1; then echo "$V est déjà publiée."; exit 0; fi
           cd paquets && sha256sum ThanksBob-* > SHA256.txt
-          gh release create "$V" ThanksBob-* SHA256.txt --target "$GITHUB_SHA" --title "Thanks Bob ${V#v}" --notes "Application pour Windows, Mac et Linux (Debian, Ubuntu). Comment l’ouvrir la première fois : https://mcofirty.github.io/thanksbob/site/#bureau"
+          gh release create "$V" ThanksBob-* *.yml $(ls appcast.xml 2>/dev/null) SHA256.txt --target "$GITHUB_SHA" --title "Thanks Bob ${V#v}" --notes "Application pour Windows, Mac et Linux (Debian, Ubuntu). Comment l’ouvrir la première fois : https://mcofirty.github.io/thanksbob/site/#bureau"
