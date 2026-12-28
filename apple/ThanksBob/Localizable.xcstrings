@@ -22059,43 +22059,125 @@
         }
       }
     },
-    "Le mode pour coder : projets, éditeur, terminal, Git, Claude et GPT": {
+    "Mode Working Bob": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Modus zum Programmieren: Projekte, Editor, Terminal, Git, Claude und GPT"
+            "value": "Working-Bob-Modus"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The coding mode: projects, editor, terminal, Git, Claude and GPT"
+            "value": "Working Bob mode"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El modo para programar: proyectos, editor, terminal, Git, Claude y GPT"
+            "value": "Modo Working Bob"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le mode pour coder : projets, éditeur, terminal, Git, Claude et GPT"
+            "value": "Mode Working Bob"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "コーディング用モード：プロジェクト、エディター、ターミナル、Git、Claude、GPT"
+            "value": "Working Bobモード"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "코딩 모드: 프로젝트, 편집기, 터미널, Git, Claude, GPT"
+            "value": "Working Bob 모드"
+          }
+        }
+      }
+    },
+    "Passer à Working Bob, pour coder": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu Working Bob wechseln, zum Programmieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch to Working Bob, for coding"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasar a Working Bob, para programar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passer à Working Bob, pour coder"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コーディング用のWorking Bobに切り替える"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "코딩용 Working Bob으로 전환"
+          }
+        }
+      }
+    },
+    "Thème sombre, pensé pour coder": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dunkles Design, gemacht fürs Programmieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dark theme, made for coding"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tema oscuro, pensado para programar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thème sombre, pensé pour coder"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コーディング向けのダークテーマ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "코딩에 맞춘 어두운 테마"
           }
         }
       }

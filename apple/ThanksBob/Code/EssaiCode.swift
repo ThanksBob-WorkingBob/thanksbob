@@ -76,6 +76,9 @@ enum EssaiCode {
         c.volet = .navigateur; c.navigateur.aller("index.html"); await attendre(15) { c.navigateur.titre == "Boutique" }; voir("page du projet affichée", c.navigateur.titre == "Boutique", c.navigateur.panne ?? c.navigateur.titre)
         await photo("navigateur")
         c.page = .usage; await photo("utilisation"); c.page = .projets; await photo("projets")
+        // La bascule des réglages, dans les deux sens : on reste dans les réglages, et le logo suit.
+        etat.passer(working: false, reglages: true); try? await Task.sleep(for: .seconds(1.5)); voir("bascule vers Thanks Bob", etat.ecran == .reglages && !Duo.mode.working && !Duo.logo.working); await photo("reglages-thanks")
+        etat.passer(working: true, reglages: true); try? await Task.sleep(for: .seconds(1.5)); voir("bascule vers Working Bob", c.page == .reglages && Duo.mode.working && Duo.logo.working); await photo("reglages-working")
         c.debrancher(.anthropic); voir("clé retirée", Trousseau.lire(.anthropic) == nil)
         dire("FIN")
     }

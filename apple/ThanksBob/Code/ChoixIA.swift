@@ -90,7 +90,7 @@ struct ChoixIA: View {
     }
     private var droite: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack { Text(c.auto ? L("Auto") : L("Réflexion")).bold(); Spacer(); if !c.auto { Text(c.ia?.nom ?? "").foregroundStyle(Palette.doux).lineLimit(1) } }.frame(height: 40)
+            HStack { Text(c.auto ? L("Auto") : L("Réflexion")).bold().fixedSize(); Spacer(); if !c.auto { Text(c.ia?.nom ?? "").foregroundStyle(Palette.doux).lineLimit(1) } }.frame(height: 40)
             Trait().padding(.bottom, 6)
             if c.auto {
                 ForEach(0..<3, id: \.self) { n in
