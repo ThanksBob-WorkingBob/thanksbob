@@ -218,7 +218,9 @@
 "Rien ne change sans votre accord": "동의 없이는 아무것도 바뀌지 않습니다",
 "Par défaut, vous relisez chaque modification avant qu’elle soit écrite. Bob montre aussi chaque commande avant de la lancer.": "기본적으로 모든 변경 사항은 저장되기 전에 검토합니다. Bob은 명령도 실행하기 전에 보여 줍니다.",
 "Les fichiers de mots de passe, comme .env, ne sont pas envoyés à l’IA. Et vous pouvez revenir en arrière.": ".env 같은 비밀번호 파일은 AI로 전송되지 않습니다. 변경 사항은 되돌릴 수 있습니다.",
-"les outils pour coder existent pour Windows et Linux, pas encore pour Mac ni pour téléphone. Dans le navigateur, Working Bob change seulement les couleurs et le logo. Avec Claude ou GPT, le code utile à la demande est envoyé à Anthropic ou OpenAI.": "코딩 도구는 Windows와 Linux에서 쓸 수 있으며, Mac과 휴대폰은 아직 지원하지 않습니다. 브라우저에서는 Working Bob이 색상과 로고만 바꿉니다. Claude나 GPT를 쓰면 요청에 필요한 코드가 Anthropic 또는 OpenAI로 전송됩니다.",
+"les outils pour coder existent pour Windows et Linux, pas encore pour Mac ni pour téléphone. Dans le navigateur, seuls les couleurs, le logo et Bob changent. Avec Claude ou GPT, le code utile à la demande est envoyé à Anthropic ou OpenAI.": "코딩 도구는 Windows와 Linux에서 쓸 수 있으며, Mac과 휴대폰은 아직 지원하지 않습니다. 브라우저에서는 색상과 로고, Bob만 바뀝니다. Claude나 GPT를 쓰면 요청에 필요한 코드가 Anthropic 또는 OpenAI로 전송됩니다.",
 "Bon à savoir :": "알아 두세요.",
-"Version": "버전"
+"Version": "버전",
+"Bob en guerrier : pelage noir, armure, bandeau et sabre dans le dos": "전사가 된 Bob: 검은 털, 갑옷, 머리띠, 등에 멘 검",
+"Revoir l’animation": "애니메이션 다시 보기"
 }

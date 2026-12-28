@@ -21,7 +21,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../../img/working-bob-onglet.svg" sizes="any"><link rel="icon" type="image/png" sizes="192x192" href="../../img/working-bob-192.png"><link rel="apple-touch-icon" href="../../img/working-bob-180.png">
 <link rel="preload" href="../outfit.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../site.css?8">
+<link rel="preload" href="../../img/bob.webp" as="image">
+<link rel="stylesheet" href="../../enseigne.css"><link rel="stylesheet" href="../site.css?9">
 </head><body class="wb">
 <a class="saut" href="#contenu">Skip to content</a>
 
@@ -36,20 +37,21 @@
 </header>
 
 <main id="contenu">
-<section class="bande wbh">
-  <div class="large">
-    <img class="tete-wb" src="../../img/working-bob-tete.svg" alt="" width="112" height="112">
+<div class="scene bleu"><section class="hero bande">
+  <div class="mots">
     <h1>Working Bob, for coding</h1>
-    <p class="chapo">Your project, a terminal, Git and the AI of your choice in one window. It is the version of Thanks Bob for developers.</p>
+    <p>Your project, a terminal, Git and the AI of your choice in one window. It is the version of Thanks Bob for developers.</p>
     <p class="surtel">Open this page on your computer to download Working Bob.</p>
     <ul class="tele surpc" id="tele">
       <li data-os="win"><a class="btn trait" href="https://github.com/mcofirty/thanksbob/releases/latest/download/WorkingBob-Windows.exe">Download for Windows</a><p class="ver" hidden>Version <b></b></p></li>
       <li data-os="linux"><a class="btn trait" href="https://github.com/mcofirty/thanksbob/releases/latest/download/WorkingBob-Linux.deb">Download for Linux</a><p class="ver" hidden>Version <b></b></p></li>
     </ul>
     <p class="deja surpc">Already have Thanks Bob on your computer? <a href="thanksbob://workingbob">Open Working Bob</a></p>
-    <img class="ecran" src="../img/workingbob-atelier-en.webp" alt="Working Bob: the chat with the AI, the terminal, the project files and a change to review" width="2160" height="1290" fetchpriority="high">
   </div>
-</section>
+  <div class="bob" id="arme"><img src="../../img/guerrier.webp" alt="Bob as a warrior: black fur, armor, headband and a sword on his back" width="1200" height="1200" fetchpriority="high"><button class="revoir" type="button" aria-label="Replay the animation" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg></button></div>
+</section></div>
+
+<section class="bande vitrine"><div class="large"><img class="ecran" src="../img/workingbob-atelier-en.webp" alt="Working Bob: the chat with the AI, the terminal, the project files and a change to review" width="2160" height="1290" loading="lazy"></div></section>
 
 <section class="bande">
   <div class="large">
@@ -90,7 +92,7 @@
       <p>Password files such as .env are not sent to the AI. And you can undo.</p>
     </div>
   </div>
-  <div class="large"><p class="franc"><b>Good to know:</b> the coding tools exist for Windows and Linux, not yet for Mac or phones. In the browser, Working Bob only changes the colors and the logo. With Claude or GPT, the code needed for the request is sent to Anthropic or OpenAI.</p></div>
+  <div class="large"><p class="franc"><b>Good to know:</b> the coding tools exist for Windows and Linux, not yet for Mac or phones. In the browser, only the colors, the logo and Bob change. With Claude or GPT, the code needed for the request is sent to Anthropic or OpenAI.</p></div>
 </section>
 
 </main>
@@ -98,9 +100,9 @@
 <footer class="bande">
   <div class="large pied">
     <div><h2>Say hello to Bob</h2><a class="btn" href="../../">Try Thanks Bob</a></div>
-    <img src="../../img/bob.webp" alt="" width="1280" height="1280" loading="lazy">
+    <img src="../../img/guerrier.webp" alt="" width="1200" height="1200" loading="lazy">
   </div>
   <p class="large fin"><a href="workingbob.html">Working Bob</a><a href="abonnements.html">Subscriptions</a><a href="../confidentialite.html" hreflang="fr">Privacy</a> The logos and names of the AIs and apps belong to their owners.</p>
 </footer>
-<script src="../site.js?4" defer></script>
+<script src="../site.js?4" defer></script><script src="../guerrier.js?1" type="module"></script>
 </body></html>
