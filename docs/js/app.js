@@ -10,7 +10,6 @@ import { ic, coul, logo } from './images.js';
 import { bob, chatouilleSi, feter } from './bob.js';
 import { economiser } from './eau.js';
 import { reglages, preferences, compter, avertir, tempsFini, menage } from './reglages.js';
-import { lens } from './verre.js';
 import { esc, md as rendre, nu, renvois, extraire } from './texte.js';
 import * as stock from './stock.js';
 import { filet, AIDE, attente } from './enfant.js';
@@ -430,7 +429,6 @@ const fit = () => {
   const s = document.documentElement.style, h = e => e ? e.offsetHeight : 0, n = $('nav'), b = n && !pc() ? h(n) : 0;
   s.setProperty('--n', b + 'px'); s.setProperty('--b', h($('.ft')) + b + 'px');
   s.setProperty('--sw', $('.sc').offsetWidth - $('.sc').clientWidth + 'px'); s.setProperty('--t', $('.top') ? h($('.top')) + 12 + 'px' : '0px');
-  lens();
 };
 // Une rangée d'options qui continue hors de l'écran le montre.
 const debord = e => e.classList.toggle('suite', e.scrollWidth - e.clientWidth - e.scrollLeft > 4);
@@ -441,10 +439,10 @@ const go = v => { hush(); if (conv()) conv().oral = false; S.v = v; draw(); if (
 const toast = (t, f) => {
   const e = $('#toast'); clearTimeout(tt); e.textContent = t;
   if (f) { const b = document.createElement('button'); b.textContent = L`Annuler`; b.onclick = () => { f(); e.hidden = true; }; e.append(b); }
-  e.hidden = false; lens(); tt = setTimeout(() => e.hidden = true, 6000);
+  e.hidden = false; tt = setTimeout(() => e.hidden = true, 6000);
 };
 let accord = null;                               // réponse attendue à une demande d'accord
-const D = $('#dlg'), dlg = (h, c = '') => { accord?.(false); D.className = c; D.removeAttribute('style'); D.innerHTML = h; if (!D.open) D.showModal(); lens(); }, shut = () => D.open && D.close();
+const D = $('#dlg'), dlg = (h, c = '') => { accord?.(false); D.className = c; D.removeAttribute('style'); D.innerHTML = h; if (!D.open) D.showModal(); }, shut = () => D.open && D.close();
 const fermerBtn = (t = L`Annuler`) => btn('shut', t, 'alt');
 const copier = (t, dit) => (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => toast(dit), () => toast(L`La copie n’est pas disponible ici.`));
 const hush = () => { try { speechSynthesis.cancel(); } catch {} };
