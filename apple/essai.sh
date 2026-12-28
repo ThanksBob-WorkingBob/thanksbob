@@ -17,4 +17,4 @@ for l in en es de ja ko fr; do
   sleep 6; screencapture -x sortie/photos/accueil-$l.png; kill $P 2>/dev/null; wait $P 2>/dev/null
   grep "ESSAI" sortie/$l.log | sed "s/^ESSAI /::notice::Mac, $l : /"
 done
-[ "$(cat sortie/{en,es,de,ja,ko,fr}.log | grep "ESSAI langue" | sort -u | wc -l)" = 6 ] || { echo "::error::Les langues ne changent pas."; exit 1; }
+[ "$(cat sortie/{en,es,de,ja,ko,fr}.log | grep "ESSAI langue" | LC_ALL=C sort -u | wc -l)" -eq 6 ] || { echo "::error::Les langues ne changent pas."; exit 1; }
