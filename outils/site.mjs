@@ -30,8 +30,8 @@ export function fabriquer() {
       const langues = []; h = h.replace(/<nav class="langues[\s\S]*?<\/nav>/g, m => `<nav class="langues" n="${langues.push(m) - 1}"></nav>`);
       h = parcourir(h, t => d[t] ?? (/^\d+,\d\d\s€$/.test(t) ? ['es', 'de'].includes(l) ? t : '€' + t.slice(0, -2).replace(',', '.') : (/[éèêàçù’]|[a-z]{3} [a-z]|^\d,\d Go/.test(t) && manque.add(t), t)))
         .replace('<html lang="fr">', `<html lang="${l}">`)
-        .replace(/(href|src)="(\.\.\/|img\/|site\.css|site\.js|guerrier\.js|outfit\.woff2)/g, '$1="../$2')
-        .replace('\n<script src="langue.js"></script>', '')
+        .replace(/(href|src)="(\.\.\/|img\/|site\.css|site\.js|guerrier\.js|passage\.js|enseigne\.css|outfit\.woff2)/g, '$1="../$2')
+        .replace('\n<script src="langue.js?2"></script>', '')
         .replace(/href="(confidentialite\.html)"/g, 'href="../$1" hreflang="fr"')   // page en français seulement
         .replace(/(["/])((?:iphone|mac|workingbob)-[a-z]+)\.webp/g, `$1$2-${l}.webp`)
         .replace(/<nav class="langues" n="(\d)"><\/nav>/g, (m, i) => langues[i]);
