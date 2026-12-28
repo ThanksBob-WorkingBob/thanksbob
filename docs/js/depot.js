@@ -7,7 +7,7 @@ const INUTILE = /(^|\/)(node_modules|vendor|dist|build|out|coverage|\.next|\.git
 export const lisibles = arbre => arbre.filter(f => f.type === 'blob' && TEXTE.test(f.path) && !INUTILE.test(f.path) && f.size < 200000).map(f => ({ p: f.path, s: f.sha, t: f.size, m: f.mode }));
 
 const plat = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const VIDES = new Set('avec dans pour mais plus tout tous cette quel quelle est les des une sur par qui que quoi fais faire mets mettre change changer ajoute ajouter modifie modifier corrige corriger the and for with this that what make change add fix update from into fichier file projet project page code'.split(' '));
+const VIDES = new Set('avec dans pour mais plus tout tous cette quel quelle est les des une sur par qui que quoi fais faire mets mettre change changer ajoute ajouter modifie modifier corrige corriger the and for with this that what make change add fix update from into fichier file projet project page code quels quelles sont nous vous mon mes ton tes son ses how where which are'.split(' '));
 export const mots = t => [...new Set(plat(t).split(/[^a-z0-9\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]+/).filter(m => m.length > 2 && !VIDES.has(m)))];
 const nom = p => plat(p.split('/').at(-1));
 const COURANTS = [[/(^|\/)index\.html?$/i, 3], [/^readme/i, 2.5], [/(^|\/)(app|main|index)\.[a-z]+$/i, 2], [/^package\.json$/i, 1.5], [/\.css$/i, .6]];
@@ -19,7 +19,7 @@ export function noter(f, demande, deja = [], texte = '') {
   let n = 0;
   if (t.includes(p) || nom(f.p).includes('.') && t.includes(nom(f.p))) n += 100;
   if (deja.includes(f.p)) n += 8;
-  for (const m of mots(demande)) { if (p.includes(m)) n += 6; if (texte && plat(texte).includes(m)) n += 4; }
+  for (const m of mots(demande)) { if (p.includes(m)) n += 6; if (texte && plat(texte).includes(m)) n += 6; }
   for (const [r, v] of COURANTS) if (r.test(f.p)) n += v;
   for (const [r, v] of SENS) if (r.test(demande) && v.test(f.p)) n += 3;
   return n - f.p.split('/').length * .3;
