@@ -12,9 +12,17 @@ enum EssaiCode {
     private static func photo(_ nom: String) async { try? await Task.sleep(for: .seconds(1.5)); dire("PHOTO " + nom); try? await Task.sleep(for: .seconds(2)) }
 
     private nonisolated static func sse(_ l: [String]) -> AsyncThrowingStream<String, Error> { AsyncThrowingStream { c in for x in l { c.yield("data: " + x); c.yield("") }; c.finish() } }
+    /// Comme le vrai service : un texte s'annonce vide, puis arrive par morceaux.
     private nonisolated static func claude(_ blocs: [String], fin: String) -> [String] {
-        [#"{"type":"message_start","message":{"model":"claude-opus-5-6","usage":{"input_tokens":2400,"cache_read_input_tokens":9000,"output_tokens":1}}}"#] + blocs.enumerated().flatMap { i, b in [b.hasPrefix(#"{"type":"text_delta""#) ? #"{"type":"content_block_start","index":\#(i),"content_block":{"type":"text","text":""}}"# : #"{"type":"content_block_start","index":\#(i),"content_block":\#(b)}"#] + (b.hasPrefix(#"{"type":"text_delta""#) ? [#"{"type":"content_block_delta","index":\#(i),"delta":\#(b)}"#] : []) + [#"{"type":"content_block_stop","index":\#(i)}"#] }
-            + [#"{"type":"message_delta","delta":{"stop_reason":"\#(fin)"},"usage":{"output_tokens":310}}"#, #"{"type":"message_stop"}"#]
+        var l = [#"{"type":"message_start","message":{"model":"claude-opus-5-6","usage":{"input_tokens":2400,"cache_read_input_tokens":9000,"output_tokens":1}}}"#]
+        for (i, b) in blocs.enumerated() {
+            let texte = b.contains("text_delta"), debut = texte ? #"{"type":"text","text":""}"# : b
+            l.append(#"{"type":"content_block_start","index":\#(i),"content_block":\#(debut)}"#)
+            if texte { l.append(#"{"type":"content_block_delta","index":\#(i),"delta":\#(b)}"#) }
+            l.append(#"{"type":"content_block_stop","index":\#(i)}"#)
+        }
+        l.append(#"{"type":"message_delta","delta":{"stop_reason":"\#(fin)"},"usage":{"output_tokens":310}}"#); l.append(#"{"type":"message_stop"}"#)
+        return l
     }
 
     static func lancer(_ etat: Etat) async {
