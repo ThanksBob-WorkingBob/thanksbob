@@ -92,6 +92,7 @@ const FAUX = async r => {
   if (u.includes('/models')) return r.fulfill({ headers: tetes, json: u.includes('anthropic') ? { data: [{ type: 'model', id: 'claude-opus-5-6', display_name: 'Claude Opus 5.6', max_input_tokens: 1000000 }, { type: 'model', id: 'claude-haiku-5-5', display_name: 'Claude Haiku 5.5', max_input_tokens: 1000000 }], has_more: false } : { data: [{ id: 'gpt-6.2-sol' }, { id: 'gpt-6-luna' }, { id: 'tts-1' }] } });
   const b = q.postDataJSON(); vus.push({ u, b, h: q.headers() });
   const s = (u.includes('anthropic') ? REPONSES.claude : REPONSES.gpt).shift(); await attends(150 + lent);
+  if (s?.status) return r.fulfill({ status: s.status, headers: tetes, json: { type: 'error', error: { type: 'essai', message: 'essai' } } });
   return r.fulfill({ headers: { ...tetes, 'content-type': 'text/event-stream' }, body: sse(s) });
 }; await a.context().route(/api\.(anthropic|openai)\.com/, FAUX);
 const cl = (blocs, stop, i = 1200) => [{ type: 'message_start', message: { id: 'm' + ++tour, type: 'message', role: 'assistant', model: 'claude-opus-5-6', content: [], stop_reason: null, usage: { input_tokens: i, cache_read_input_tokens: 3000, cache_creation_input_tokens: 500, output_tokens: 1 } } },
@@ -368,6 +369,73 @@ await p.click('nav [data-a="go:par"]'); await p.waitForSelector('.rwf', { timeou
   execFileSync('git', ['clone', '-q', '-b', br, R, D2]); writeFileSync(join(D2, 'nouveau.txt'), 'Venu d’ailleurs\n'); g2(D2, 'add', '-A'); g2(D2, 'commit', '-qm', 'Ailleurs'); g2(D2, 'push', '-q', 'origin', br);
   await reg('versions', 'rgatb:tirer'); await p.keyboard.press(CT + '+n'); await attends(3000);
   note('projet mis à jour à l’ouverture', existsSync(join(D, 'nouveau.txt')));
+  // Fournisseurs : Claude Code de la personne, avec son abonnement. Ici, un faux outil qui parle comme le vrai.
+  const FC = join(mkdtempSync(join(tmpdir(), 'cli-')), 'faux.cjs');
+  writeFileSync(FC, `const a = process.argv.slice(2);
+if (a.includes('--version')) { console.log('9.9.9 (Faux)'); process.exit(0); }
+let t = ''; process.stdin.on('data', d => t += d).on('end', () => {
+  const s = a.includes('--resume') ? a[a.indexOf('--resume') + 1] : '', o = x => console.log(JSON.stringify(x));
+  require('fs').writeFileSync('ecrit-par-cli.txt', t + '|' + a.join(' ') + '|' + (process.env.CLAUDE_CONFIG_DIR || ''));
+  o({ type: 'system', subtype: 'init', session_id: 's-123' });
+  o({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: 'Réponse du faux outil' } } });
+  o({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Edit', input: { file_path: 'a.txt' } }] } });
+  o({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: s ? ', reprise ' + s : ', première fois' } } });
+  o({ type: 'result', subtype: 'success', is_error: false, result: 'x', session_id: 's-123', usage: { input_tokens: 10, output_tokens: 5 } });
+});
+`);
+  const page = async rub => { await p.keyboard.press(CT + '+,'); await p.waitForSelector('.rwf'); await p.click(`.rwn [data-a="rg:${rub}"]`); };
+  const corps = () => p.innerText('body');
+  await champ('code', 'clicmdclaude', `"${process.execPath}" "${FC}"`); await champ('code', 'clidirclaude', D);
+  await page('code'); await p.click('[data-a="cliactive:claude"]'); await p.waitForFunction(() => /9\.9\.9/.test(document.querySelector('.rwf')?.innerText), null, { timeout: 15000 }).catch(() => {});
+  note('fournisseurs : Claude Code trouvé, sa version affichée', /Version 9\.9\.9/.test(await p.innerText('.rwf')) && /Mettre à jour/.test(await p.innerText('.rwf')));
+  await p.screenshot({ path: join(PHOTOS, 'reglage-fournisseurs.png') }); await p.keyboard.press('Escape'); await attends(300);
+  await p.click('.say [data-a="ia"]'); await attends(200); await p.fill('#ciq', 'claude code'); await p.keyboard.press('Enter'); await attends(300);
+  note('fournisseurs : Claude Code se choisit dans la liste des IA', /Claude Code/.test(await p.innerText('.say')));
+  const dem2 = (await a.evaluate(() => globalThis.demandes)).length;
+  await p.fill('#say', 'Bonjour avec mon abonnement'); await p.click('[data-a="send"]'); await p.waitForFunction(() => /première fois/.test(document.body.innerText) && !document.querySelector('#vif'), null, { timeout: 20000 }).catch(() => {});
+  note('abonnement : accord demandé par l’ordinateur', (await a.evaluate(() => globalThis.demandes)).slice(dem2).some(t => /Claude Code travailler avec votre abonnement/.test(t)));
+  note('abonnement : la réponse de Claude Code arrive dans la discussion', /Réponse du faux outil, première fois/.test(await corps()));
+  const ecrit = existsSync(join(D, 'ecrit-par-cli.txt')) ? lit('ecrit-par-cli.txt') : '';
+  note('abonnement : lancé dans le projet, demande par l’entrée, dossier de configuration donné', ecrit.startsWith('Bonjour avec mon abonnement|') && /--permission-mode acceptEdits/.test(ecrit) && !/Bonjour/.test(ecrit.split('|')[1]) && ecrit.endsWith('|' + D));
+  await p.fill('#say', 'Et la suite ?'); await p.click('[data-a="send"]'); await p.waitForFunction(() => /reprise s-123/.test(document.body.innerText) && !document.querySelector('#vif'), null, { timeout: 20000 }).catch(() => {});
+  note('abonnement : la discussion reprend là où Claude Code l’a laissée', /reprise s-123/.test(await corps()) && lit('ecrit-par-cli.txt').startsWith('Et la suite ?|'));
+  await champ('code', 'clicmdclaude', 'outil-qui-nexiste-pas'); await p.fill('#say', 'Encore'); await p.click('[data-a="send"]'); await p.waitForFunction(() => /n’est pas installé/.test(document.body.innerText) && !document.querySelector('#vif'), null, { timeout: 20000 }).catch(() => {});
+  note('abonnement : outil introuvable, dit clairement', /Claude Code n’est pas installé sur cet ordinateur/.test(await corps()));
+  await page('code'); await p.click('[data-a="cliactive:claude"]'); await attends(300); await p.keyboard.press('Escape'); await attends(300);
+  note('fournisseurs : Claude Code retiré, il quitte la liste des IA', !/Claude Code/.test(await p.innerText('.say')));
+  // Conversations : IA de secours, reprise après une limite, suite proposée, consignes de relecture, résumé automatique.
+  const opus = async () => { await p.click('.say [data-a="ia"]'); await attends(200); await p.fill('#ciq', 'opus'); await p.keyboard.press('Enter'); await attends(300); };
+  const texte = t => [{ type: 'text', text: t }];
+  await p.keyboard.press(CT + '+n'); await attends(600); await opus();
+  await page('convs'); await p.selectOption('[data-at="secours"]', 'p-claude-haiku-5-5'); await attends(200); await p.keyboard.press('Escape'); await attends(300);
+  REPONSES.claude.push({ status: 529 }, { status: 529 }, { status: 529 }, cl(texte('Réponse de l’IA de secours.'), 'end_turn')); await dire('Première demande');
+  note('IA de secours : elle reprend la demande quand la première est en panne', /Réponse de l’IA de secours/.test(await corps()) && vus.at(-1).b.model === 'claude-haiku-5-5' && vus.at(-2).b.model === 'claude-opus-5-6');   // Claude est redemandé deux fois avant de céder
+  note('IA de secours : l’IA choisie reste la même pour la suite', /Claude Opus 5\.6/.test(await p.innerText('.say')));
+  await page('convs'); await p.selectOption('[data-at="secours"]', ''); await p.click('.rwf .sc [data-a="rgatb:reprise"]'); await p.click('.rwf .sc [data-a="rgatb:suite"]'); await p.keyboard.press('Escape'); await attends(300);
+  await p.clock.install();
+  REPONSES.claude.push({ status: 429 }, { status: 429 }, { status: 429 }); await p.fill('#say', 'Deuxième demande'); await p.click('[data-a="send"]'); await p.waitForFunction(() => /Bob réessaiera à/.test(document.body.innerText), null, { timeout: 30000 }).catch(() => {});
+  note('limite atteinte : Bob dit quand il réessaie', /trop de demandes[^\n]*Bob réessaiera à \d/.test(await corps()));
+  REPONSES.claude.push(cl(texte('Réponse après la limite.'), 'end_turn'), cl(texte('Lance les essais du projet'), 'end_turn'));
+  await p.clock.fastForward(61000); await p.waitForFunction(() => /Réponse après la limite/.test(document.body.innerText) && !!document.querySelector('.sgs'), null, { timeout: 15000 }).catch(() => {});
+  note('limite atteinte : la demande repart toute seule', /Réponse après la limite/.test(await corps()) && !/Bob réessaiera/.test(await corps()));
+  note('suite proposée sous la réponse', /Lance les essais du projet/.test(await p.innerText('.sgs').catch(() => '')));
+  await p.click('.sgs').catch(() => {}); note('suite proposée : un clic la met dans le message', await p.inputValue('#say') === 'Lance les essais du projet'); await p.fill('#say', '');
+  await page('convs'); await p.click('.rwf .sc [data-a="rgatb:suite"]'); await p.click('.rwf .sc [data-a="rgatb:compact"]'); await p.keyboard.press('Escape'); await attends(300);
+  await champ('versions', 'revue', 'Cherche les fautes de sécurité');
+  REPONSES.claude.push(cl(texte('Relu.'), 'end_turn', 900000)); await dire('Relis ce projet');
+  note('consignes de relecture : envoyées quand on demande de relire', JSON.stringify(vus.at(-1).b.system).includes('Cherche les fautes de sécurité') && !JSON.stringify(vus.at(-3).b.system).includes('Cherche les fautes'));
+  REPONSES.claude.push(cl(texte('Résumé : trois demandes, tout est fait.'), 'end_turn'), cl(texte('Je continue.'), 'end_turn')); await dire('Quatrième demande');
+  note('discussion presque pleine : résumée avant de répondre', /Résume cette discussion/.test(JSON.stringify(vus.at(-2).b)) && /Résumé : trois demandes/.test(JSON.stringify(vus.at(-1).b.messages)) && !/Première demande/.test(JSON.stringify(vus.at(-1).b.messages)) && /Je continue/.test(await corps()));
+  // Navigateur : un profil a ses propres connexions, rangées à part sur l'ordinateur.
+  const couper = (part, oui) => a.evaluate(({ session }, [part, oui]) => session.fromPartition(part).webRequest.onBeforeRequest(oui ? { urls: ['https://*/*'] } : null, oui ? (d, ok) => ok({ cancel: true }) : null), [part, oui]);
+  const va = async () => { await p.keyboard.press(CT + '+k'); await p.click('[data-a="raccfait:nav"]'); await p.waitForSelector('#atadr:visible'); await p.fill('#atadr', 'exemple.fr'); await p.press('#atadr', 'Enter'); await attends(700); return p.$eval('webview', w => w.getAttribute('partition')); };
+  await couper('persist:navigateur', 1); await couper('persist:navigateur-travail', 1);
+  await champ('navigateur', 'profils', 'Travail, Perso'); await reg('navigateur', 'rgat:profil:Travail');
+  note('navigateur : le profil choisi a ses propres connexions', await va() === 'persist:navigateur-travail');
+  await reg('navigateur', 'rgat:profil:');
+  note('navigateur : retour au profil par défaut', await va() === 'persist:navigateur');
+  note('navigateur : un profil au nom inventé est refusé', (await pont('navvide', '../x')).e === 'chemin' && await p.evaluate(() => new Promise(ok => { const w = document.createElement('webview'); w.setAttribute('partition', 'persist:autre'); w.src = 'https://exemple.fr/'; w.addEventListener('did-attach', () => ok(false)); document.body.append(w); setTimeout(() => { w.remove(); ok(true); }, 1200); })));
+  await couper('persist:navigateur', 0); await couper('persist:navigateur-travail', 0);
   await p.keyboard.press(CT + '+,'); await p.click('.rwn [data-a="rg:convs"]'); await p.click('[data-a="rgremet"]'); await p.click('[data-a="rgremetok"]'); await p.keyboard.press('Escape'); await attends(300);
 }
 

@@ -82,7 +82,8 @@ function habiller(f, working) {
   if (process.platform === 'win32') f.setAppDetails({ appId: f.working ? 'app.thanksbob.workingbob' : 'app.thanksbob.bureau' });
 }
 
-const NAVIGATEUR = 'persist:navigateur', web = u => /^https?:\/\//i.test(u);
+// Le navigateur et ses profils (Paramètres, Navigateur) : chacun a ses propres connexions, aucun n'a de permission.
+const NAVIGATEUR = /^persist:navigateur(-[a-z0-9]{1,24})?$/, durcir = p => { const nav = session.fromPartition(p); nav.setPermissionRequestHandler((w, x, ok) => ok(false)); nav.setPermissionCheckHandler(() => false); }, web = u => /^https?:\/\//i.test(u);
 const PLACE = working => join(app.getPath('userData'), working ? 'fenetre-working.json' : 'fenetre.json');
 function ouvrir(working = WORKING) {
   if (!accords.accepte()) return accords.ouvrir(() => ouvrir(working));
@@ -104,7 +105,8 @@ function ouvrir(working = WORKING) {
   w.on('will-attach-webview', (e, prefs, p) => {
     for (const k of ['preload', 'preloadURL']) { delete prefs[k]; delete p[k]; }
     Object.assign(prefs, { nodeIntegration: false, nodeIntegrationInSubFrames: false, contextIsolation: true, sandbox: true, webSecurity: true, webviewTag: false, spellcheck: false });
-    if (p.partition !== NAVIGATEUR || !web(p.src)) e.preventDefault();
+    if (!NAVIGATEUR.test(p.partition || '') || !web(p.src)) return e.preventDefault();
+    durcir(p.partition);
   });
   w.on('did-attach-webview', (e, g) => {
     g.setWindowOpenHandler(({ url }) => { if (web(url)) g.loadURL(url).catch(() => {}); return { action: 'deny' }; });
@@ -202,7 +204,7 @@ else {
       if (p === 'media' && process.platform === 'darwin') for (const m of d.mediaTypes || []) if (!await systemPreferences.askForMediaAccess(m === 'video' ? 'camera' : 'microphone')) return ok(false);
       ok(true);
     });
-    const nav = session.fromPartition(NAVIGATEUR); nav.setPermissionRequestHandler((w, p, ok) => ok(false)); nav.setPermissionCheckHandler(() => false);
+    durcir('persist:navigateur');
     ipcMain.on('maj', e => { if (nous(e.senderFrame?.url)) chercherMaj(true); });
     ipcMain.handle('atelier', (e, f, ...a) => e.senderFrame === e.sender.mainFrame && nous(e.senderFrame?.url) && ateliers.has(e.sender) ? ateliers.get(e.sender).faire(String(f), a) : { e: 'inconnu' });
     ipcMain.on('langue', (e, l) => { if (nous(e.senderFrame?.url)) parler(String(l)); });

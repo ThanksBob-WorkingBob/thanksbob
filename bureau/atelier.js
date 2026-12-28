@@ -7,13 +7,14 @@ import { createReadStream, existsSync, readFileSync, writeFileSync } from 'node:
 import { mkdir, readdir, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { homedir, hostname } from 'node:os';
-import { basename, dirname, extname, isAbsolute, join, relative, sep } from 'node:path';
+import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { githubPC } from './github.js';
 
 const CACHES = new Set(['.git', 'node_modules', '.venv', 'venv', '__pycache__', '.next', '.nuxt', '.gradle', 'Pods', '.cache']);
 const MAX = 2e6, win = process.platform === 'win32';
 const empreinte = t => createHash('sha256').update(t).digest('hex');
 const taille = (v, d) => Number.isInteger(v) && v > 1 && v < 1000 ? v : d;
+import { OUTILS, args as argsCli, lireClaude, lireCodex, mots } from './cli.js';
 const refus = m => { throw new Error(m); };
 
 const LISTE = () => join(app.getPath('userData'), 'dossiers.json');
@@ -60,6 +61,24 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone }) {
   const ttys = new Map();   // vrais terminaux, ouverts et tapés par la personne seulement : l'IA n'a aucun moyen d'y écrire
   let n = 0, voulu = '';
   const tuer = k => { const p = marches.get(k); if (!p) return; if (win) execFile('taskkill', ['/pid', String(p.pid), '/T', '/F'], { windowsHide: true }, () => {}); else try { process.kill(-p.pid, 'SIGTERM'); setTimeout(() => { try { if (marches.has(k)) process.kill(-p.pid, 'SIGKILL'); } catch {} }, 2000).unref(); } catch {} };
+  // Les outils en ligne de commande passent par le terminal de la personne : c'est là que se trouvent son PATH et sa connexion.
+  const procCli = (o, cmd, dir, a, cwd) => {
+    const u = OUTILS[o]; if (!u) refus('commande');
+    const [prog, ...plus] = mots(typeof cmd === 'string' && cmd.trim() ? cmd.slice(0, 500) : u.cmd); if (!prog || /[\0-\x1f]/.test(prog + plus.join(''))) refus('commande');
+    const env = { ...process.env, FORCE_COLOR: '0', NO_COLOR: '1' }; delete env.ELECTRON_RUN_AS_NODE;
+    if (typeof dir === 'string' && dir.trim()) { const d = resolve(dir.trim().replace(/^~(?=$|[\\/])/, homedir())); if (!existsSync(d)) refus('absent'); env[u.dossier] = d; }
+    const tout = [prog, ...plus, ...a];
+    if (win) return spawn(tout.map(x => /[\s&|<>^"]/.test(x) ? `"${x.replace(/"/g, '')}"` : x).join(' '), { cwd, env, shell: true, windowsHide: true });
+    const sh = process.env.SHELL && !/(fish|nu|pwsh|xonsh)$/.test(process.env.SHELL) ? process.env.SHELL : '/bin/sh';
+    return spawn(sh, ['-lc', 'exec "$@"', 'bob', ...tout], { cwd, env, detached: true });
+  };
+  const unCli = (o, cmd, dir, a, delai) => new Promise((ok, non) => {
+    let p; try { p = procCli(o, cmd, dir, a, homedir()); } catch (e) { return non(e); }
+    let t = ''; const tt = setTimeout(() => { try { win ? execFile('taskkill', ['/pid', String(p.pid), '/T', '/F'], { windowsHide: true }, () => {}) : process.kill(-p.pid, 'SIGKILL'); } catch {} }, delai);
+    for (const s of [p.stdout, p.stderr]) { s.setEncoding('utf8'); s.on('data', d => { t = (t + d).slice(-4000); }); }
+    p.on('error', () => { clearTimeout(tt); non(new Error('absent')); }); p.on('close', c => { clearTimeout(tt); c === 0 ? ok(t) : non(new Error('absent')); });
+    p.stdin.end();
+  });
   const aGit = async id => { const r = await racine(id); if (!dossiers()[id].git || !await suivi(r)) refus('sansgit'); return r; };
 
   const gh = githubPC({ ou: () => app.getPath('userData'), ouvrir: u => shell.openExternal(u), dire: d => dire({ gh: d }),
@@ -128,7 +147,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone }) {
       await git(r, ['pull', '--ff-only', '--no-rebase'], { long: 1 });
       return (await git(r, ['rev-parse', 'HEAD'])).trim() === avant ? 'rien' : 'neuf';
     },
-    async navvide() { const s = session.fromPartition('persist:navigateur'); await s.clearStorageData(); await s.clearCache(); },
+    async navvide(profil = '') { if (typeof profil !== 'string' || !/^[a-z0-9]{0,24}$/.test(profil)) refus('chemin'); const s = session.fromPartition('persist:navigateur' + (profil ? '-' + profil : '')); await s.clearStorageData(); await s.clearCache(); },
     async oublier(id) { if (Object.hasOwn(dossiers(), id)) { delete connus[id]; noter(); } },
     async ouvrir(id) { const r = await racine(id); connus[id].le = Date.now(); noter(); return { nom: basename(r), chemin: r, machine: hostname() }; },
     async explorer(id) { await shell.openPath(await racine(id)); },
@@ -214,6 +233,27 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone }) {
       p.stdin.on('error', () => {});
       let clos = false; const fin = c => { if (clos) return; clos = true; vider(); marches.delete(k); dire({ n: k, fin: c }); };
       p.on('error', e => { recu(e.message + '\n'); fin(1); }); p.on('close', c => fin(c ?? 1));
+      return k;
+    },
+    /** Lance l'outil de la personne. `cmd` : sa commande de lancement, si elle en a écrit une. `dir` : son dossier de configuration. */
+    async cliversion(o, cmd, dir) { const t = await unCli(o, cmd, dir, ['--version'], 15000); return t.trim().split('\n')[0].slice(0, 80); },
+    async climaj(o, cmd, dir) { if (!OUTILS[o]?.maj) refus('commande'); const t = await unCli(o, cmd, dir, OUTILS[o].maj, 180000); return t.trim().split('\n').slice(-3).join('\n').slice(0, 400); },
+    /** Une demande à Claude Code ou à Codex, avec l'abonnement de la personne. Rend le numéro de la marche ; la suite arrive par `dire({ q })`. */
+    async cli(o, id, q = {}) {
+      const u = OUTILS[o]; if (!u || typeof q.texte !== 'string' || !q.texte.trim() || q.texte.length > 400000) refus('commande');
+      if (marches.size >= 6) refus('trop');
+      const r = id ? await racine(id) : join(app.getPath('userData'), 'sans-projet'); if (!id) await mkdir(r, { recursive: true });
+      const a = argsCli(o, { session: q.session, modele: q.modele, ecrit: !!id });
+      if (!await accords.demande('cli-' + o, L`Laisser ${u.n} travailler avec votre abonnement ?`, L`Working Bob lance ${u.n}, installé sur cet ordinateur. Il lit le projet ouvert, peut y modifier des fichiers et lancer des commandes, selon ses propres réglages. Vos messages partent chez son éditeur.`, L`Autoriser`)) return null;
+      const k = ++n, p = procCli(o, q.cmd, q.dir, a, r), lire = o === 'claude' ? lireClaude : lireCodex;
+      marches.set(k, p);
+      let reste = '', err = '', clos = false, s = q.session || '', dernier = '', fini = null;
+      const ligne = l => { const d = l.trim() && lire(l); if (!d) return; if (d.s) s = d.s; if (d.dernier) dernier = d.dernier; if (d.fin) { fini = d; return; } dire({ q: k, t: d.t, o: d.o, neuf: d.neuf }); };
+      p.stdout.setEncoding('utf8'); p.stdout.on('data', d => { const l = (reste + d).split('\n'); reste = l.pop(); l.forEach(ligne); });
+      p.stderr.setEncoding('utf8'); p.stderr.on('data', d => { err = (err + d).slice(-2000); });
+      const fin = c => { if (clos) return; clos = true; ligne(reste); marches.delete(k); dire({ q: k, fin: c, s, r: fini?.r || dernier, u: fini?.u, e: fini?.e || (c && !fini ? err.trim().split('\n').slice(-3).join(' ').slice(0, 400) || 'absent' : '') }); };
+      p.on('error', e => { err += e.message; fin(1); }); p.on('close', c => fin(c ?? 1));
+      p.stdin.on('error', () => {}); p.stdin.end(q.texte);
       return k;
     },
     async repondre(k, t) { if (typeof t === 'string') marches.get(k)?.stdin.write(t.slice(0, 5000) + '\n'); },

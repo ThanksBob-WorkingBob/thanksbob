@@ -6,7 +6,7 @@ import { L, LANGUE, LANGUES, REGION, changerLangue, enumerer } from './langue.js
 import * as terminal from './terminal.js';
 import { bascule, fondu } from './bascule.js';
 import { consoVues } from './conso.js';
-import { EXEMPLES, REMIS, fenetre, quand } from './fenetre.js';
+import { COMPOSANTS, EXEMPLES, REMIS, fenetre, quand } from './fenetre.js';
 import { plusTard, prochain } from './taches.js';
 import { prise } from './raccourcis.js';
 import { ETAPES, SOURCE, bilan, litres } from './eau.js';
@@ -223,6 +223,11 @@ export function reglages(o) {
     tacheon(i) { const t = (o.S().at?.taches || []).find(x => x.id == i); if (!t) return; if (t.on) delete t.on; else { t.on = 1; t.pr = prochain(t); } draw(1); },
     tachesup(i) { const a = o.S().at; if (!a?.taches) return; a.taches = a.taches.filter(x => x.id != i); if (!a.taches.length) delete a.taches; draw(1); },
     // Maintenance : les étapes de Bob (fichiers lus, commandes) quittent les discussions de plus de 30 jours.
+    async licence(...f) {
+      f = f.join(':'); if (!['atelier/LICENCES.txt', ...COMPOSANTS.map(x => x[3])].includes(f) || !f) return;
+      let t = ''; try { const r = await fetch(f); if (!r.ok) throw new Error('HTTP ' + r.status); t = await r.text(); } catch (e) { console.error(e); return toast(L`La licence n’a pas pu être lue. Vérifiez votre connexion.`); }
+      dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Licence`}</h1></div><pre class="lic" tabindex="0">${esc(t.slice(0, 400000))}</pre>`, 'feuille');
+    },
     rgallege() {
       const S = o.S(), vieux = Date.now() - 30 * 864e5; let n = 0;
       for (const c of S.chats) if (c.who === S.cur && c.a === 'code' && (c.ts || 0) < vieux) for (const g of c.ms) if (g.et?.length) { n += g.et.length; delete g.et; }

@@ -3,7 +3,7 @@
 import { choisi as enWorking, basculer as versWorking } from './terminal.js';
 import { L } from './langue.js';
 import { ic } from './images.js';
-import { chercher as chercheWeb, esc } from './texte.js';
+import { chercher as chercheWeb, esc, profilNav, profilsNav } from './texte.js';
 import { dues, prochain } from './taches.js';
 import { cotes, differences, sansEspaces } from './depot.js';
 import { TOUS, commande, de, ecrit, prise, touches } from './raccourcis.js';
@@ -185,15 +185,18 @@ export function atelier(o, E) {
   // ---------- Panneau de droite ----------
   const SURFACES = () => [['nav', 'globe', L`Navigateur`, 'N', 1], ['term', 'term', L`Terminal`, 'T', 1], ['fichiers', 'doc', L`Fichiers`, 'F'], ['git', 'swap', L`Modifications`, 'M']];
   // Le navigateur est une page à part (webview) : elle ne voit rien de l'application.
-  let web = null;
+  let web = null, webProfil = '';
+  /** Le profil choisi, s'il existe encore dans la liste des paramètres. */
+  const profil = () => { const a = regl(), n = profilsNav(a.profils).find(x => x === a.profil); return n ? profilNav(n) : ''; };
   const adresse = t => { t = t.trim(); if (/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(t)) t = 'http://' + t; else if (/^[\w-]+(\.[\w-]+)+(:\d+)?([/?#]|$)/.test(t)) t = 'https://' + t; try { const u = new URL(t); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch { return ''; } };
   function naviguer(t) {
     // Autre chose qu'une adresse : le moteur de recherche choisi (Paramètres, Navigateur).
     const u = adresse(t) || (t.trim() && !/^[a-z][\w+.-]*:/i.test(t.trim()) ? chercheWeb(t, regl().moteur) : ''); if (!u) return toast(L`Cette adresse n’est pas possible.`);
     regl()[cleD()] = true; vueD = 'nav'; poser();
+    if (web && webProfil !== profil()) { web.remove(); web = null; }   // autre profil : autres connexions, donc une autre page
     if (web) web.loadURL(u).catch(() => {});
     else {
-      web = document.createElement('webview'); web.setAttribute('partition', 'persist:navigateur'); web.setAttribute('allowpopups', ''); web.src = u; $('#atweb').append(web);
+      webProfil = profil(); web = document.createElement('webview'); web.setAttribute('partition', 'persist:navigateur' + (webProfil ? '-' + webProfil : '')); web.setAttribute('allowpopups', ''); web.src = u; $('#atweb').append(web);
       for (const n of ['did-navigate', 'did-navigate-in-page']) web.addEventListener(n, e => { if (e.isMainFrame !== false && document.activeElement?.id !== 'atadr') $('#atadr').value = e.url; });
       web.addEventListener('did-fail-load', e => { if (e.isMainFrame && e.errorCode !== -3) toast(L`Cette page ne répond pas.`); });
     }
@@ -343,7 +346,7 @@ export function atelier(o, E) {
     if (!PONT || !enWorking(E.S)) return;
     const a = regl(), veut = { eveil: !!(a.eveil && E.busy), zone: !!a.zone };
     for (const k of ['eveil', 'zone']) if (veut[k] !== dit[k]) { dit[k] = veut[k]; pont(k, veut[k]).catch(e => console.error(e)); }
-    if (!prive) { prive = true; if (a.navprive) pont('navvide').catch(e => console.error(e)); }
+    if (!prive) { prive = true; if (a.navprive) for (const x of ['', ...profilsNav(a.profils).map(profilNav)]) pont('navvide', x).catch(e => console.error(e)); }
     // Tâches planifiées : une à la fois, quand Bob est libre et que rien n'est en train de s'écrire.
     const t = dues(a.taches)[0];
     if (t && !E.busy && !document.querySelector('dialog[open]') && !$('#say')?.value.trim()) partir(t);
@@ -363,11 +366,40 @@ export function atelier(o, E) {
   const essaie = async f => { try { await f(); shut(); await rafraichir(); draw(1); } catch (e) { console.error(e); const z = $('#atnerr'); if (z) { z.textContent = e.dit || L`L’ordinateur n’a pas pu le faire.`; z.hidden = false; } else dire(e); } };
   const libre = () => { if (!E.busy) return true; toast(L`Attendez la fin de la réponse.`); return false; };
 
+  // Claude Code et Codex de la personne : la réponse arrive morceau par morceau, par son numéro de marche.
+  const clis = new Map(), NOMS = { claude: 'Claude Code', codex: 'Codex' };
+  const panneCli = (k, e = '') => { const n = NOMS[k];
+    return /absent|not found|ENOENT|introuvable|n.est pas reconnu|not recognized/i.test(e) ? L`${n} n’est pas installé sur cet ordinateur, ou sa commande de lancement est fausse. Vérifiez dans Paramètres, Fournisseurs.`
+      : /log ?in|logged|auth|401|credential|api key/i.test(e) ? L`${n} n’est pas connecté. Ouvrez-le une fois dans le terminal pour vous connecter avec votre abonnement.`
+      : /limit|quota|429/i.test(e) ? L`Votre abonnement ${n} a atteint sa limite. Réessayez plus tard.`
+      : L`${n} s’est arrêté : ${e || '?'}`; };
+  async function cli(k, c, texte, { ecrire, etape, signal }) {
+    const a = regl(); let n;
+    try { n = await pont('cli', k, c.gh?.local || null, { texte, session: c.cli?.[k] || '', modele: a['climod' + k] || '', cmd: a['clicmd' + k] || '', dir: a['clidir' + k] || '' }); }
+    catch (e) { throw Object.assign(new Error('cli'), { dit: panneCli(k, e.message) }); }
+    if (n === null) throw Object.assign(new Error('cli'), { dit: L`Sans votre accord, ${NOMS[k]} ne peut pas répondre.` });
+    return new Promise((ok, non) => {
+      let t = '';
+      const arret = () => pont('arreter', n).catch(() => {});
+      if (signal?.aborted) arret(); signal?.addEventListener('abort', arret);
+      clis.set(n, d => {
+        if (d.neuf && t && !t.endsWith('\n\n')) t += '\n\n';
+        if (d.t) { t += d.t; ecrire(t); }
+        d.o?.forEach(etape);
+        if (d.fin === undefined) return;
+        clis.delete(n); signal?.removeEventListener('abort', arret);
+        if (d.s) (c.cli ||= {})[k] = d.s;
+        if (signal?.aborted) return non(Object.assign(new Error('arret'), { name: 'AbortError' }));
+        if (d.e || !t.trim() && !d.r) return non(Object.assign(new Error('cli'), { dit: panneCli(k, d.e), limite: /limit|quota|429/i.test(d.e || '') }));
+        ok({ t: t.trim() || d.r, u: d.u });
+      });
+    });
+  }
   // Dossiers déjà ouverts, montrés à l'accueil de Working Bob.
   let rec = null;
   const recents = async () => { try { rec = await pont('recents'); } catch (e) { rec = []; console.error(e); } if ((E.S.v === 'home' || E.S.v === 'rg') && enWorking(E.S)) draw(1); };
   if (PONT) {
-    thanksbobBureau.suivre(d => { if (d.gh) return o.X.ghattend(d.gh); if (d.y) return recevoirY(d); const m = lignesT.find(x => x.n === d.n); if (!m) return tot.push(d); recevoir(m, d); });
+    thanksbobBureau.suivre(d => { if (d.gh) return o.X.ghattend(d.gh); if (d.y) return recevoirY(d); if (d.q) return clis.get(d.q)?.(d); const m = lignesT.find(x => x.n === d.n); if (!m) return tot.push(d); recevoir(m, d); });
   }
   const actions = {
     raccfait(id) { shut(); FAIRE[id]?.(); },
@@ -384,13 +416,26 @@ export function atelier(o, E) {
         await o.X.fichier([f]);
       } catch (e) { dire(e); }
     },
+    async cliactive(k) {
+      const a = E.S.at ||= { d: true };
+      if (a['cli' + k]) { delete a['cli' + k]; return draw(1); }
+      try { a['cli' + k] = await pont('cliversion', k, a['clicmd' + k] || '', a['clidir' + k] || '') || '1'; toast(L`${NOMS[k]} est prêt : choisissez-le dans la liste des IA.`); }
+      catch (e) { console.error(e); toast(panneCli(k, 'absent')); }
+      draw(1);
+    },
+    async climaj(k) {
+      const a = E.S.at ||= { d: true }; toast(L`Mise à jour de ${NOMS[k]}…`);
+      try { await pont('climaj', k, a['clicmd' + k] || '', a['clidir' + k] || ''); a['cli' + k] = await pont('cliversion', k, a['clicmd' + k] || '', a['clidir' + k] || '') || '1'; toast(L`${NOMS[k]} est à jour.`); }
+      catch (e) { console.error(e); toast(L`La mise à jour n’a pas marché. Lancez-la depuis le terminal.`); }
+      draw(1);
+    },
     tachelance(i) { const t = (regl().taches || []).find(x => x.id == i); if (t && libre()) { o.X.rgferme?.(); partir(t); } },
     async atdossier() { if (!libre()) return; try { const d = await pont('choisir', regl().depart || ''); if (d) actions.atprojet(d.id, c_(d.nom)); } catch (e) { dire(e); } },
     atprojet(id, nom) { shut(); if (!libre()) return; versWorking(E.S, true); start('code'); conv().gh = { d: d_(nom), local: id, b: '', ch: {} }; rec = null; draw(); $('#say')?.focus();
       if (regl().tirer) pont('tirer', id).then(r => { if (r === 'neuf') { toast(L`Projet mis à jour avec les dernières versions.`); rafraichir().then(() => draw(1), () => {}); } }, e => { if (e.message !== 'sansgit') console.error(e); }); },
     atautor: () => pont('autorisations').catch(dire),
     async atoublie(id) { try { await pont('oublier', id); await recents(); } catch (e) { dire(e); } },
-    async atnavvide() { try { await pont('navvide'); web?.reload(); toast(L`Données du navigateur effacées`); } catch (e) { dire(e); } },
+    async atnavvide() { try { await pont('navvide', profil()); web?.reload(); toast(L`Données du navigateur effacées`); } catch (e) { dire(e); } },
     atneuf() { const g = conv()?.gh; if (g?.local && libre()) actions.atprojet(g.local, c_(g.d)); },
     atouvre(p, n) { regl().d = true; vueD = 'fichiers'; montrer(); ouvrir(d_(p), +n || 0); }, atferme: p => vider().then(() => fermerOnglet(d_(p))),
     atdos(p) { p = d_(p); proj.ouverts.has(p) ? proj.ouverts.delete(p) : proj.ouverts.add(p); arbre(); },
@@ -468,6 +513,7 @@ export function atelier(o, E) {
     retour: () => ed?.retour(!!regl().retour),
     boutons: () => la() ? bt('atterm', 'bas', L`Terminal`, !!regl().t && (vu() || ttys.length > 0)) + bt('atd', 'droite', L`Panneau de droite`, droit()) : '',
     /** Sous la zone d'écriture : dossier, branche, accès. */
+    cli,
     acces: () => vu() && PONT ? { direct: !!regl().acces, t: regl().acces ? L`Écrit directement` : L`Demande avant d’écrire` } : null,
     ligne: () => vu() ? `<button data-a="atcode">${ic('projet')}${esc(conv().gh.d)}</button>${git ? `<button data-a="atbranches">${ic('swap')}${esc(git.branche || '?')}</button>` : ''}<button data-a="atacces">${ic(regl().acces ? 'droit' : 'cadenas')}${regl().acces ? L`Écrit directement` : L`Demande avant d’écrire`}</button>` : '',
     /** Carte du projet, dans les détails. */

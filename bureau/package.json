@@ -1,7 +1,7 @@
 {
   "name": "thanks-bob",
   "productName": "Thanks Bob",
-  "version": "0.75.1",
+  "version": "0.76.1",
   "private": true,
   "description": "L’IA open source, pour tous",
   "homepage": "https://thanksbob.app/",
@@ -35,6 +35,7 @@
     "files": [
       "principal.js",
       "atelier.js",
+      "cli.js",
       "github.js",
       "conditions.js",
       "accords.js",

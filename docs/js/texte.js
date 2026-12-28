@@ -92,3 +92,8 @@ export const masquer = t => String(t)
 const MOTEURS = { '': 'https://duckduckgo.com/?q=', google: 'https://www.google.com/search?q=', bing: 'https://www.bing.com/search?q=', qwant: 'https://www.qwant.com/?q=', ecosia: 'https://www.ecosia.org/search?q=', brave: 'https://search.brave.com/search?q=' };
 /** Ce que la barre d'adresse cherche quand on n'y écrit pas une adresse. */
 export const chercher = (q, moteur = '') => (MOTEURS[moteur] || MOTEURS['']) + encodeURIComponent(q.trim());
+
+/** Nom d'un profil du navigateur → ce qui le range sur l'ordinateur : lettres et chiffres seulement. */
+export const profilNav = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 24);
+/** Les profils écrits dans les paramètres, « Travail, Perso » : sans doublon, six au plus. */
+export const profilsNav = t => { const m = new Map(); for (const x of String(t || '').split(',').map(x => x.replace(/[:"<>&]/g, '').trim().slice(0, 24))) if (profilNav(x) && !m.has(profilNav(x))) m.set(profilNav(x), x); return [...m.values()].slice(0, 6); };
