@@ -21,6 +21,8 @@ import { actionsApplications } from './actions-applications.js';
 import { actionsFichiers } from './actions-fichiers.js';
 import { actionsIa } from './actions-ia.js';
 import { actionsProfils } from './actions-profils.js';
+import { actionsMenu } from './actions-menu.js';
+import { actionsTraduction } from './actions-traduction.js';
 
 const $ = s => document.querySelector(s);
 const pc = () => innerWidth >= 900, large = () => innerWidth >= 1180;
@@ -285,6 +287,7 @@ const RESERVE = {
   cmp: [L`Comparer`, L`Connectez-vous pour comparer les réponses de deux IA.`],
   web: [L`Chercher sur Internet`, L`Connectez-vous pour que Bob cherche sur Internet.`],
   ach: [L`Comparer des produits`, L`Connectez-vous pour comparer des prix et des avis trouvés sur Internet.`],
+  sync: [L`Appareils`, L`Connectez-vous pour retrouver vos discussions et vos souvenirs sur vos autres appareils.`],
   ia: [L`Ajouter une IA`, L`Connectez-vous pour ajouter une autre IA ou utiliser Mistral 5. Celles de la liste et votre propre serveur restent libres.`],
 };
 const entrees = () => btn('compte', L`Se connecter`) + btn('creer', L`Créer un compte`, 'alt');
@@ -441,7 +444,7 @@ const toast = (t, f) => {
   e.hidden = false; lens(); tt = setTimeout(() => e.hidden = true, 6000);
 };
 let accord = null;                               // réponse attendue à une demande d'accord
-const D = $('#dlg'), dlg = (h, c = '') => { accord?.(false); D.className = c; D.innerHTML = h; if (!D.open) D.showModal(); lens(); }, shut = () => D.open && D.close();
+const D = $('#dlg'), dlg = (h, c = '') => { accord?.(false); D.className = c; D.removeAttribute('style'); D.innerHTML = h; if (!D.open) D.showModal(); lens(); }, shut = () => D.open && D.close();
 const fermerBtn = (t = L`Annuler`) => btn('shut', t, 'alt');
 const copier = (t, dit) => (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => toast(dit), () => toast(L`La copie n’est pas disponible ici.`));
 const hush = () => { try { speechSynthesis.cancel(); } catch {} };
@@ -598,7 +601,7 @@ const reponse = async (c, extra = '') => {
   if (S.v === 'chat' && S.conv === c.id) { const e = $('#log'), h = e.scrollTop; draw(1); $('#log').scrollTop = h; } else if (S.v === 'chat' || pc()) draw(1); else save();
 };
 const besoin = () => { if (tempsFini(me())) { X.fini(); return true; } if (mod()) return false; if (inst) { suivi(); return true; } dlg(kid() ? `<h1 id="dt">${L`Aucune IA disponible`}</h1><p>${L`Demande à un adulte d’en autoriser une pour toi.`}</p>${fermerBtn(L`Fermer`)}` : `<h1 id="dt">${L`Installer Bob`}</h1><p>${L`Une seule fois, puis il marche sans Internet. Préférez le Wi-Fi.`}</p>${btn('vite:' + recId(), L`Installer · ${go1(poids(mod_(recId())))}`)}${fermerBtn()}`); return true; };
-let sansCx = false, sansWeb = false, ditWeb = false;
+let sansCx = false, sansWeb = false, unWeb = false, ditWeb = false;   // unWeb : accord donné pour cette question seulement
 // Profil enfant : pour quelques sujets, l'application répond elle-même, qu'une IA soit installée ou non (enfant.js).
 const alerter = t => {
   const a = kid() && !busy && filet(t);
@@ -644,12 +647,12 @@ const post = (t, extra) => {
     // Sans compte, on le dit une fois, puis Bob répond avec ce qu'il sait.
     if (lim && S.web !== false && !ditWeb) { ditWeb = true; brouillon = t; return X.reserve('web', 'websans'); }
     if (!lim) {
-    if (!S.web) { brouillon = t; return dlg(`<h1 id="dt">${L`Chercher sur Internet`}</h1><p>${L`Vos mots seront envoyés à Exa, un moteur de recherche. La discussion et vos documents ne partent pas.`}</p>${btn('webok', L`Chercher`)}${btn('websans', L`Répondre sans`, 'alt')}${fermerBtn()}`); }
+    if (!S.web && !unWeb) { brouillon = t; return dlg(`<h1 id="dt">${L`Chercher sur Internet`}</h1><p>${L`Vos mots seront envoyés à Exa, un moteur de recherche. La discussion et vos documents ne partent pas.`}</p>${btn('webok', L`Chercher cette fois`)}${btn('webtoujours', L`Toujours autoriser`, 'alt')}${btn('websans', L`Répondre sans`, 'alt')}${fermerBtn()}`); }
     w = web.mots(t, c.ms.findLast(y => y.me && y.w)?.w);
     if (w) c.app = null;
     }
   }
-  sansCx = sansWeb = false; appli = null;
+  sansCx = sansWeb = unWeb = false; appli = null;
   const g = { me: 1, t: t.trim() || (p.parle ? L`Résumez cet enregistrement.` : L`Expliquez-moi ce document.`) };
   if (w) g.w = w;
   if (p) { g.f = p.nom; if (p.texte) g.d = p.texte.slice(0, ample(mod()) ? 60000 : 24000); if (p.image) { g.im = 'i' + nid(); images.set(g.im, { blob: p.image, url: URL.createObjectURL(p.image) }); stock.poserImage(g.im, p.image); } if (p.texte?.length > ((ample(mod()) ? ctx() : local(mod())) - 1300) * 2.5) toast(L`Le document est long : seul le début sera lu.`); }
@@ -702,7 +705,7 @@ const choisir = photo => { const f = document.createElement('input'); f.type = '
 const VOIX = mobile ? { m: 'onnx-community/whisper-base', mo: 77 } : { m: 'onnx-community/whisper-small', mo: 249 };
 let fil = null;
 const fixe = t => { toast(t); clearTimeout(tt); };
-const transcrire = async son => {
+const transcrire = async (son, langue = PARLEE) => {
   if (!localStorage.getItem('thanksbob-voix') && !await new Promise(ok => { dlg(`<h1 id="dt">${L`Écouter un enregistrement`}</h1><p>${L`Un complément de ${VOIX.mo} Mo s’installe une seule fois. L’enregistrement reste sur cet appareil.`}</p>${btn('accorder', L`Installer`)}${fermerBtn()}`); accord = r => { accord = null; ok(r); }; })) throw new Error('annule');
   await moteur.fermer(); // libère la mémoire
   fil ||= new Worker(new URL('ecoute.js', import.meta.url), { type: 'module' });
@@ -717,7 +720,7 @@ const transcrire = async son => {
       else if (d.erreur) rate(d.erreur);
       else { localStorage.setItem('thanksbob-voix', 1); ok(d.texte); }
     };
-    fil.postMessage({ son, modele: VOIX.m, langue: PARLEE }, [son.buffer]);
+    fil.postMessage({ son, modele: VOIX.m, langue }, [son.buffer]);
   });
 };
 let lecture = false;
@@ -762,7 +765,6 @@ const X = {
     dlg(`<h1 id="dt" class="sr">${L`Menu`}</h1><div class="def"><div class="gros">${liens([...onglets(), ...profil()])}</div><h2>${L`Discussions`}</h2><input class="rech" id="q" type="search" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher une discussion`}" hidden><div class="thr">${fils()}</div></div><div class="base"><button class="nouv" data-a="go:home">${ic('pen')}${L`Nouveau`}</button><div class="duo2"><button data-a="chercher" aria-label="${L`Rechercher une discussion`}">${ic('loupe')}</button><button data-a="go:par" aria-label="${L`Paramètres`}">${ic('gear')}</button></div></div>`, 'tiroir');
   },
   chercher() { const i = D.querySelector('#q'); i.hidden = !i.hidden; if (!i.hidden) i.focus(); },
-  plusmenu() { dlg(`<h1 id="dt">${L`Ajouter`}</h1>${mobile ? btn('photo', L`Prendre une photo`) : ''}${btn('joindre', L`Choisir un fichier`, mobile ? 'alt' : '')}${kid() || pc() || surWeb || ['ach', 'code'].includes(S.v === 'chat' && conv()?.a) ? '' : btn('web', L`Chercher sur Internet`, 'alt')}${dispo().map(x => btn('avec:' + x.id, L`Utiliser ${esc(x.n)}`, 'alt')).join('')}${kid() ? '' : btn('go:cx', L`Relier une application`, 'alt')}${fermerBtn()}`); },
   // Abonnement
   
   async par(id) { if (busy || inst) { shut(); return toast(inst ? L`Attendez la fin de l’installation.` : L`Attendez la fin de la réponse.`); } await sauver(); if (ensuite) sessionStorage.setItem('thanksbob-suite', ensuite); try { await cpt.avec(id); } catch (e) { console.error(e); shut(); toast(L`La connexion n’a pas pu s’ouvrir. Réessayez.`); } },
@@ -828,16 +830,17 @@ const E = {
   get S() { return S; }, set S(v) { S = v; },
   get sansCx() { return sansCx; }, set sansCx(v) { sansCx = v; },
   get sansWeb() { return sansWeb; }, set sansWeb(v) { sansWeb = v; },
+  set unWeb(v) { unWeb = v; },
   get stop() { return stop; }, set stop(v) { stop = v; },
   get suite() { return suite; }, set suite(v) { suite = v; },
   get surWeb() { return surWeb; }, set surWeb(v) { surWeb = v; },
   get tv() { return tv; }, set tv(v) { tv = v; },
 };
-const o = { $, alerter, besoin, btn, chez, choisir, code, connecteOk, conv, D, dit, dlg, draw, erreur, fermerBtn, fermerSuivi, fixe, go, go1, hush, images, installer, kid, LOGOS, marque, me, mod, mod_, neuf, nid, pad, patience, pic, post, pourcent, prets, Reco, sauver, save, shut, start, suivi, synchro, toast, transcrire, tu, X };
-Object.assign(X, actionsCompte(o, E), actionsSynchro(o, E), actionsApplications(o, E), actionsFichiers(o, E), actionsIa(o, E), actionsProfils(o, E));
+const o = { $, alerter, besoin, btn, chez, choisir, dispo, limite, local, mobile, outils, code, connecteOk, conv, D, dit, dlg, draw, erreur, fermerBtn, fermerSuivi, fixe, go, go1, hush, images, installer, kid, LOGOS, marque, me, mod, mod_, neuf, nid, pad, patience, pic, post, pourcent, prets, Reco, sauver, save, shut, start, suivi, synchro, toast, transcrire, tu, X };
+Object.assign(X, actionsCompte(o, E), actionsSynchro(o, E), actionsApplications(o, E), actionsFichiers(o, E), actionsIa(o, E), actionsProfils(o, E), actionsMenu(o, E), actionsTraduction(o, E));
 
 // Boutons qui demandent un compte.
-const GARDES = { web: 'web', webok: 'web', rgweb: 'web', plus: 'ia', mistral: 'ia', app: 'cx', fourn: 'cx', appurl: 'cx' };
+const GARDES = { web: 'web', webok: 'web', webtoujours: 'web', rgweb: 'web', plus: 'ia', mistral: 'ia', app: 'cx', fourn: 'cx', appurl: 'cx' };
 document.addEventListener('click', e => { touche = true; const b = e.target.closest('[data-a]'); if (!b) return; const [a, ...r] = b.dataset.a.split(':'); if (a === 'copie') return copier(b.parentNode.querySelector('code').textContent, L`Code copié`); if (GARDES[a] && !(a === 'rgweb' && r[0] === 'non') && limite()) return X.reserve(GARDES[a]); X[a](...r); });
 document.addEventListener('input', e => {
   const t = e.target;
@@ -852,7 +855,8 @@ document.addEventListener('keydown', e => {
   else if (e.target.id === 'say' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); X.send(); }
   else if (D.open && $('.pin') && /^\d$/.test(e.key)) X.k(e.key);
 });
-D.addEventListener('click', e => { if (e.target === D && D.className === 'tiroir') shut(); });
+// Un toucher à côté du volet, du menu « + » ou d'une feuille le ferme.
+D.addEventListener('click', e => { if (e.target !== D) return; const r = D.getBoundingClientRect(); if (D.className === 'tiroir' || ['menu', 'feuille'].includes(D.className) && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) shut(); });
 // Le texte des discussions se sélectionne ; le reste de l'écran (boutons, menus) ne se surligne pas.
 document.addEventListener('selectstart', e => { const n = e.target.nodeType === 1 ? e.target : e.target.parentElement; if (!n?.closest('input,textarea,.cs,[contenteditable],.ai,.me,.dif,.cq,.details')) e.preventDefault(); });
 // Un enfant n'a pas de compte à lui : il peut chatouiller Bob aussi.

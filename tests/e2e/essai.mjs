@@ -155,6 +155,38 @@ await etape('les données d’avant passent dans la base du navigateur, et y res
   await ctx.close();
 });
 
+await etape('le bouton « + » : son menu, la feuille « Plus » et la traduction en direct', async () => {
+  const { p, ctx, soucis } = await ouvrir({ avant });
+  await toucher(p, 'plusmenu');
+  assert.match(await p.locator('#dlg.menu').innerText(), /Photos[\s\S]*Fichiers[\s\S]*Projet[\s\S]*Applications[\s\S]*Plus/);
+  const [photos] = await Promise.all([p.waitForEvent('filechooser'), toucher(p, 'photos')]);
+  assert.equal(await photos.element().getAttribute('accept'), 'image/*');
+  await toucher(p, 'plusmenu'); await toucher(p, 'feuille');
+  const feuille = () => p.locator('#dlg.feuille').innerText();
+  assert.match(await feuille(), /Recherche[\s\S]*Mémoire[\s\S]*Traduction en direct[\s\S]*Autorisation[\s\S]*Appareils/);
+  // La mémoire se coupe et se remet depuis la feuille.
+  const memoire = p.locator('#dlg [data-a="memoire"]');
+  assert.equal(await memoire.getAttribute('aria-checked'), 'true');
+  await toucher(p, 'memoire'); assert.equal(await memoire.getAttribute('aria-checked'), 'false');
+  await toucher(p, 'memoire'); assert.equal(await memoire.getAttribute('aria-checked'), 'true');
+  // Sans compte, la recherche sur Internet propose de se connecter.
+  await toucher(p, 'recherche'); assert.match(await p.locator('#dlg').innerText(), /Connectez-vous pour que Bob cherche/);
+  await toucher(p, 'shut');
+  // Traduction : un texte écrit est traduit par l’IA, d’une langue à l’autre.
+  await toucher(p, 'plusmenu'); await toucher(p, 'feuille'); await toucher(p, 'traduction');
+  await p.locator('#tt').fill('Où est la gare ?'); await toucher(p, 'tradtexte');
+  await p.waitForFunction(() => /Réponse à : Où est la gare/.test(document.querySelector('#trendu')?.textContent || ''));
+  const [consigne, demande] = faux.vus.demandes.at(-1).messages;
+  assert.match(consigne.content, /« Français » vers la langue « English »/); assert.equal(demande.content, 'Où est la gare ?');
+  await toucher(p, 'tradinverse');
+  assert.equal(await p.locator('#tde').inputValue(), 'en'); assert.equal(await p.locator('#tvers').inputValue(), 'fr');
+  await p.locator('#tvers').selectOption('en');
+  assert.equal(await p.locator('#tde').inputValue(), 'fr', 'choisir la langue de l’autre côté les échange');
+  await toucher(p, 'shut'); assert.equal(await p.locator('#dlg[open]').count(), 0);
+  assert.deepEqual(soucis, []);
+  await ctx.close();
+});
+
 await etape('une photo jointe reste dans la discussion après rechargement', async () => {
   const { p, ctx, soucis } = await ouvrir({ avant });
   await toucher(p, 'plusmenu');
@@ -222,6 +254,29 @@ function fausseCopie(copie) {
   });
 }
 const compte = `localStorage.getItem('thanksbob-compte') || localStorage.setItem('thanksbob-compte', JSON.stringify({ 1: { cle: 'x.' + btoa(JSON.stringify({ sub: 'u1' })) + '.x', suite: 'r', fin: Date.now() + 3e6, email: 'lea@exemple.fr' } }))`;
+
+await etape('autorisation d’aller sur Internet : demander à chaque fois, puis automatique', async () => {
+  const { p, ctx, soucis } = await ouvrir({ avant: avant + ';' + compte, routes: fausseCopie({}) });
+  const autorisation = async () => { await toucher(p, 'plusmenu'); await toucher(p, 'feuille'); return p.locator('#dlg [data-a="autorisation"] em').textContent(); };
+  const chercher = async q => {
+    await toucher(p, 'go:home'); await toucher(p, 'plusmenu'); await toucher(p, 'feuille'); await toucher(p, 'recherche'); await toucher(p, 'shut');
+    await p.locator('#say').fill(q); await p.keyboard.press('Enter'); await pause(600);
+  };
+  assert.equal(await autorisation(), 'Demander'); await toucher(p, 'shut');
+  // Une fois autorisé « cette fois », la question suivante redemande.
+  await chercher('météo à Lyon'); assert.equal(await p.locator('#dlg h1').textContent(), 'Chercher sur Internet');
+  await toucher(p, 'webok'); await pause(1500);
+  assert.equal(await autorisation(), 'Demander'); await toucher(p, 'shut');
+  await p.locator('#say').fill('et à Lille ?'); await p.keyboard.press('Enter'); await pause(600);
+  assert.equal(await p.locator('#dlg[open] h1').textContent(), 'Chercher sur Internet'); await toucher(p, 'websans'); await pause(600);
+  // Automatique : plus de question.
+  await autorisation(); await toucher(p, 'autorisation'); await toucher(p, 'autor:oui');
+  assert.equal(await p.locator('#dlg [data-a="autorisation"] em').textContent(), 'Auto'); await toucher(p, 'shut');
+  await p.locator('#say').fill('et à Nice ?'); await p.keyboard.press('Enter'); await pause(1500);
+  assert.equal(await p.locator('#dlg[open]').count(), 0);
+  assert.deepEqual(soucis.filter(x => !/recherche|web|exa|parallel/i.test(x)), []);
+  await ctx.close();
+});
 
 await etape('lien de connexion non demandé ici : l’adresse est montrée, et rien ne se connecte sans accord', async () => {
   const routes = ctx => ctx.route(u => new URL(u).hostname.endsWith('.supabase.co'), r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }, body: JSON.stringify(new URL(r.request().url()).pathname === '/auth/v1/user' ? { id: 'u2', email: 'inconnu@exemple.fr' } : {}) }));
