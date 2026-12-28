@@ -1,6 +1,6 @@
 // Applications reliées : MCP (le standard utilisé par ChatGPT), Google et Microsoft.
 // Le navigateur parle directement à chaque service, sans serveur intermédiaire.
-import { L, REGION, VERBES, enumerer, evoque, plat as net } from './langue.js';
+import { HM, L, REGION, VERBES, enumerer, evoque, plat as net } from './langue.js';
 import * as config from './config.js';
 
 const G = 'https://www.googleapis.com/auth/', MS = 'https://graph.microsoft.com/';
@@ -233,7 +233,7 @@ const appel = async (s, url, o = {}, signal, essai = 0, brut) => {
   return brut ? r.blob() : r.status === 202 || r.status === 204 ? null : r.json();
 };
 const nuHtml = h => { const d = new DOMParser().parseFromString(h, 'text/html'); d.querySelectorAll('style,script,head').forEach(x => x.remove()); return d.body.textContent.replace(/[ \t\u00a0]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim(); };
-const quand = d => new Date(d).toLocaleString(REGION, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const quand = d => new Date(d).toLocaleString(REGION, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', ...HM() });
 const jour = d => new Date(d + 'T12:00').toLocaleDateString(REGION, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 const dateOk = t => { const d = new Date(t); if (isNaN(d)) throw new Error(L`Date illisible : ${t}`); return d; };
 const finDe = a => a.fin ? dateOk(a.fin) : new Date(+dateOk(a.debut) + 36e5);

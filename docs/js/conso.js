@@ -1,5 +1,5 @@
 // Page Utilisation : coût, tokens et limite, jour par jour et IA par IA. Les chiffres viennent du journal gardé sur l'appareil (pro.js).
-import { L, REGION } from './langue.js';
+import { HM, L, REGION } from './langue.js';
 import * as pro from './pro.js';
 import { ic } from './images.js';
 import { esc } from './texte.js';
@@ -48,7 +48,7 @@ export function consoVues(o, { ligne, seg }) {
   const nomF = f => NOMS[f] || L`Autres IA`, argent = pro.argent, grand = (m, x) => m === 'tok' ? pro.nombre(x.tok) : argent(x.cout);
   let vu = null;   // ce que la bulle du graphique montre
   const moi = () => o.S().people.find(p => p.id === o.S().cur);
-  const court = (d, p) => p === '1' ? d.toLocaleTimeString(REGION, { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString(REGION, { day: 'numeric', month: 'short' });
+  const court = (d, p) => p === '1' ? d.toLocaleTimeString(REGION, { ...HM() }) : d.toLocaleDateString(REGION, { day: 'numeric', month: 'short' });
 
   const outils = () => {
     const { p, m, de } = vue(), l = [...new Set(Object.values(moi().conso || {}).flatMap(j => Object.keys(j).map(chezQui)))];
@@ -63,8 +63,8 @@ export function consoVues(o, { ligne, seg }) {
       <div class="ugx" aria-hidden="true">${[0, Math.floor(n / 2), n - 1].map(i => `<span>${court(b.c[i].d, p)}</span>`).join('')}</div></div></div>`;
   };
   const limites = p => {
-    const mois = pro.depense(p), pc = p.bud ? Math.min(100, Math.round(mois / p.bud * 100)) : 0;
-    return `<div class="ut"><b class="nb">${argent(mois)}</b><p class="soft">${p.bud ? L`sur ${argent(p.bud)}` : L`Dépenses du mois`} · ${L`estimation`}</p>${p.bud ? `<span class="jauge" role="progressbar" aria-label="${L`Limite du mois`}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}"><i style="width:${mois ? Math.max(2, pc) : 0}%"></i></span><p class="soft">${pc >= 100 ? L`Limite atteinte : les IA branchées sont en pause.` : pc >= 80 ? L`Vous approchez de votre limite.` : L`${pc} % utilisés. Retour à zéro le 1er du mois.`}</p>` : ''}</div>
+    const mois = pro.depense(p), pc = p.bud ? Math.min(100, Math.round(mois / p.bud * 100)) : 0; const reste = !!o.S().at?.reste && !!o.wb?.();
+    return `<div class="ut"><b class="nb">${argent(mois)}</b><p class="soft">${p.bud ? L`sur ${argent(p.bud)}` : L`Dépenses du mois`} · ${L`estimation`}</p>${p.bud ? `<span class="jauge" role="progressbar" aria-label="${L`Limite du mois`}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${reste ? 100 - pc : pc}"><i style="width:${reste ? 100 - pc : mois ? Math.max(2, pc) : 0}%"></i></span><p class="soft">${pc >= 100 ? L`Limite atteinte : les IA branchées sont en pause.` : pc >= 80 ? L`Vous approchez de votre limite.` : reste ? L`${100 - pc} % restants. Retour à zéro le 1er du mois.` : L`${pc} % utilisés. Retour à zéro le 1er du mois.`}</p>` : ''}</div>
       <div class="rwc">${ligne('budget', L`Limite du mois`, p.bud ? argent(p.bud) : L`Aucune`)}${Object.entries(pro.PRO).filter(([f]) => pro.acces(p.id, f)).map(([, x]) => `<a class="item" href="${x.facture}" target="_blank" rel="noopener"><span><b>${L`Facture chez ${x.n}`}</b><span class="soft">${L`Crédit restant et limites`}</span></span><span class="end">${ic('next')}</span></a>`).join('')}</div>`;
   };
   function page() {

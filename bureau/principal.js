@@ -114,7 +114,7 @@ function ouvrir(working = WORKING) {
   w.on('render-process-gone', (e, d) => { if (d.reason !== 'clean-exit') if (!f.isDestroyed()) f.loadURL(ACCUEIL + '?memoire=1'); });
   f.on('close', () => { try { const { width, height } = f.getNormalBounds(); writeFileSync(PLACE(working), JSON.stringify({ width, height, max: f.isMaximized() })); } catch {} });
   // Le logo choisi (Thanks Bob ou Working Bob) : la page change son titre, l'icône de la fenêtre et du Dock suit.
-  w.on('page-title-updated', (e, titre) => habiller(f, titre === 'Working Bob'));
+  w.on('page-title-updated', (e, titre) => habiller(f, /Working Bob$/.test(titre)));
   habiller(f, working);
   w.on('did-finish-load', () => code.toutArreter());
   f.on('closed', () => { ouvertes.delete(working); ateliers.delete(w); if (fenetre === f) fenetre = [...ouvertes.values()][0] || null; code.toutArreter(); });
