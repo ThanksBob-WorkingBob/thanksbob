@@ -24,9 +24,9 @@ p.stdout.on('data', d => { sortie += d; }); p.stderr.on('data', d => { sortie +=
 let ferme = false; p.once('exit', () => { ferme = true; });
 for (let i = 0; i < 150 && (ancienne() || !ferme); i++) await attends(1000);
 await attends(5000);
-const vivante = linux ? execSync('pgrep -fc "/opt/Thanks Bob/thanks-bob" || true').toString() > 1 : execSync('tasklist /FI "IMAGENAME eq Thanks Bob.exe"').toString().includes('Thanks Bob.exe');
+const vivante = linux ? +execSync('pgrep -xc thanks-bob || true').toString() > 0 : execSync('tasklist /FI "IMAGENAME eq Thanks Bob.exe"').toString().includes('Thanks Bob.exe');
 const bon = !ancienne() && ferme && vivante;
 dire(`mise à jour posée : ${!ancienne()}, ancienne fermée : ${ferme}, rouverte : ${vivante} (${demandes.join(', ')})`, bon);
 if (!bon) console.log(sortie.slice(-4000));
-try { execSync(linux ? 'pkill -f thanks-bob' : 'taskkill /F /IM "Thanks Bob.exe"'); } catch {}
+try { execSync(linux ? 'pkill -x thanks-bob' : 'taskkill /F /IM "Thanks Bob.exe"'); } catch {}
 process.exit(bon ? 0 : 1);
