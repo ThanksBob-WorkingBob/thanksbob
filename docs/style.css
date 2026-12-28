@@ -264,3 +264,10 @@ html:lang(de) :is(h1,h2,p,b,.acts button,.btn){hyphens:auto}
 .choix [aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--ink)}
 @media(hover:hover){.idees button:hover,.acc .lien.tout:hover,.say .sq.nomme:not([aria-pressed=true]):hover{background:var(--hit)}.btn:hover{filter:brightness(1.08)}}
 @media(max-width:899px){.say{background:var(--plat);box-shadow:none;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
+/* Aucun contour sur les boutons : le choix et le clavier se voient par une petite ombre */
+.tools button,.gal button,.seg button,.choix button,.idees button,.acts button,.ex button,.suites button,.parle{box-shadow:none!important}
+.suites button{background:var(--plat)!important}
+.four{box-shadow:0 1px 5px #0003!important}
+button:focus-visible,a:focus-visible,.item:focus-visible{outline:0;box-shadow:0 4px 14px 0 color-mix(in srgb,var(--main) 65%,transparent)!important;filter:brightness(1.12)}
+.choix button[aria-pressed=true]{background:var(--doux);box-shadow:0 4px 14px -2px color-mix(in srgb,var(--main) 70%,transparent)!important}
+.doigt button:focus-visible,.doigt a:focus-visible{box-shadow:none!important;filter:none}
