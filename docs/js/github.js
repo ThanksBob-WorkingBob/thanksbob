@@ -8,7 +8,7 @@ export const PAGE_CLE = 'https://github.com/settings/personal-access-tokens/new?
 
 export async function api(chemin, o = {}, cle = cleDe('github')) {
   if (!cle) throw new Error('reconnecter');
-  const r = await fetch(API + chemin, { method: o.method || 'GET', cache: 'no-store', signal: o.signal ? AbortSignal.any([o.signal, AbortSignal.timeout(30000)]) : AbortSignal.timeout(30000), headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + cle, 'X-GitHub-Api-Version': '2022-11-28' }, body: o.body && JSON.stringify(o.body) });
+  const r = await fetch(API + chemin, { method: o.method || 'GET', cache: 'no-store', signal: o.signal ? AbortSignal.any([o.signal, AbortSignal.timeout(30000)]) : AbortSignal.timeout(30000), headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + cle }, body: o.body && JSON.stringify(o.body) });
   if (r.ok) return r.status === 204 ? null : r.json();
   if (r.status === 401) throw new Error('reconnecter');
   const e = new Error('HTTP ' + r.status); e.status = r.status; e.limite = r.status === 429 || r.headers.get('x-ratelimit-remaining') === '0';
