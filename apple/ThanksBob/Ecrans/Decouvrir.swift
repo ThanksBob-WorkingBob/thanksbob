@@ -17,7 +17,7 @@ struct Decouvrir: View {
         .fondApp()
         .navigationTitle("Découvrir")
         .safeAreaBar(edge: .top) {
-            Picker("Rayon", selection: $rayon) { ForEach(Rayon.allCases, id: \.self) { Text($0.rawValue) } }
+            Picker("Rayon", selection: $rayon) { ForEach(Rayon.allCases, id: \.self) { Text(LocalizedStringKey($0.rawValue)) } }
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .controlSize(.large)
@@ -65,7 +65,7 @@ struct Decouvrir: View {
 
     private var modeles: some View {
         List {
-            Picker("Filtrer", selection: $filtre) { ForEach(Filtre.allCases, id: \.self) { Text($0.rawValue) } }
+            Picker("Filtrer", selection: $filtre) { ForEach(Filtre.allCases, id: \.self) { Text(LocalizedStringKey($0.rawValue)) } }
             section("Pour cet appareil", trouves.filter { !$0.lourde })
             section("Demandent plus de mémoire", trouves.filter(\.lourde))
         }
@@ -81,7 +81,7 @@ struct Decouvrir: View {
     }
 
     @ViewBuilder
-    private func section(_ titre: String, _ liste: [Modele]) -> some View {
+    private func section(_ titre: LocalizedStringKey, _ liste: [Modele]) -> some View {
         if !liste.isEmpty {
             Section(titre) {
                 ForEach(liste) { m in
@@ -109,7 +109,7 @@ struct LigneModele: View {
             } else if let i = etat.installation, i.id == modele.id {
                 Text(i.part, format: .percent.precision(.fractionLength(0))).monospacedDigit().foregroundStyle(.secondary)
             } else {
-                Text(etat.installe(modele) ? "Installée" : modele.taille).foregroundStyle(.secondary)
+                Text(etat.installe(modele) ? String(localized: "Installée") : modele.taille).foregroundStyle(.secondary)
             }
         }
         .padding(.vertical, 4)
@@ -126,13 +126,14 @@ struct FicheModele: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section { Text(modele.plus) }
                 Section {
                     LabeledContent("Éditeur", value: modele.editeur)
                     LabeledContent("Licence", value: modele.licence)
                     LabeledContent("Taille", value: modele.taille)
-                    LabeledContent("Mémoire conseillée", value: "\(modele.memoire) Go")
+                    LabeledContent("Mémoire conseillée", value: String(localized: "\(String(modele.memoire)) Go"))
                 } footer: {
-                    if let p = etat.panneInstallation { Text(p) } else if modele.lourde { Text("Cet appareil a \(Modele.memoireAppareil) Go de mémoire. Cette IA risque d’être lente ou de ne pas s’ouvrir.") }
+                    if let p = etat.panneInstallation { Text(p) } else if modele.lourde { Text("Cet appareil a \(String(Modele.memoireAppareil)) Go de mémoire. Cette IA risque d’être lente ou de ne pas s’ouvrir.") }
                 }
                 if etat.installe(modele) {
                     Button("Désinstaller", role: .destructive) { etat.desinstaller(modele); fermer() }

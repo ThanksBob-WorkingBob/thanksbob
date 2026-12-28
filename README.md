@@ -27,7 +27,8 @@ L'IA s'installe dans le navigateur et répond sur l'appareil, même sans Interne
 | Moteur d'IA | [wllama](https://github.com/ngxson/wllama) (llama.cpp) | MIT |
 | Lecture des PDF | [PDF.js](https://github.com/mozilla/pdf.js) | Apache 2.0 |
 | Lecture des photos | [Tesseract.js](https://github.com/naptha/tesseract.js) | Apache 2.0 |
-| Modèles proposés | Qwen3.5, Ministral 3, Gemma 4, SmolLM3 | Apache 2.0 |
+| Modèles proposés | Qwen3.5, Qwen3-VL, Qwen2.5 Coder, Ministral 3, Gemma 4, SmolLM3, Luciole, MiniCPM5, Granite 4.1, Apertus, EuroLLM | Apache 2.0 |
+| Modèle proposé | Phi-4 mini | MIT |
 
 Essayer en local : `python3 -m http.server -d docs`, puis ouvrir `http://localhost:8000`.
 
@@ -44,9 +45,17 @@ Essayer en local : `python3 -m http.server -d docs`, puis ouvrir `http://localho
 - Polices : Outfit pour les titres du site et le logo, Atkinson Hyperlegible Next pour le texte, toutes deux sous licence OFL 1.1. Licences dans `docs/site/OFL-outfit.txt` et `docs/polices/OFL-atkinson.txt`.
 - Logos des applications (`docs/img/apps/`) : marques de leurs propriétaires, affichées seulement pour les reconnaître.
 
+## Langues
+
+Français, anglais, espagnol, allemand, japonais et coréen. Les textes s'écrivent en français dans le code, puis se traduisent :
+
+- application web et menus de bureau : L`texte` dans le code, traductions dans `docs/js/langues/`. `node outils/langues.mjs` dit ce qui manque.
+- application Mac et iPhone : `apple/ThanksBob/Localizable.xcstrings`.
+- site : pages françaises dans `docs/site/`, traductions dans `outils/site/`. `node outils/site.mjs` refait les pages des autres langues.
+
 ## Droits
 
-Les IA proposées sont open source (licence Apache 2.0). L'application Thanks Bob, elle, ne l'est pas : son code est public pour que chacun puisse le lire et vérifier ce qu'elle fait, mais il n'est distribué sous aucune licence libre. Il reste la propriété de ses auteurs, comme le nom, le logo et le personnage de Bob.
+Les IA proposées sont open source : chacune indique son éditeur et sa licence dans l'application. L'application Thanks Bob, elle, ne l'est pas : elle n'est distribuée sous aucune licence libre et reste la propriété de ses auteurs, comme le nom, le logo et le personnage de Bob.
 
 Les composants d'autres auteurs gardent leur licence : fichiers `LICENCE-*` de `docs/moteur`, et `OFL-*.txt` pour les polices.
 
@@ -54,7 +63,7 @@ Les composants d'autres auteurs gardent leur licence : fichiers `LICENCE-*` de `
 
 Il faut Node 22 ou plus récent.
 
-    npm test            # règles du relais, mise en forme des réponses, profil enfant, cohérence des fichiers
+    npm test            # règles du relais, mise en forme des réponses, profil enfant, cohérence des fichiers, synchronisation
     npm run essai       # l'application dans un vrai navigateur, avec un serveur d'IA factice
 
 `npm run essai` demande Playwright (`npm install`, puis `npx playwright install chromium`). Les deux tournent à chaque envoi sur GitHub (`.github/workflows/essais.yml`).

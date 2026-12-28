@@ -37,7 +37,7 @@ const e = await p.evaluate(async () => {
   return { url: location.href, sur: isSecureContext, isole: crossOriginIsolated, caches: c, disque: d, node: typeof require, pont: Object.keys(window.thanksbobBureau || {}).join(), gpu: g ? g.info.vendor + ' ' + g.info.architecture + (g.info.isFallbackAdapter ? ' (secours)' : '') : 'aucune', place: Math.round((await navigator.storage.estimate()).quota / 1e9) };
 });
 note('page sûre, plusieurs cœurs, disque', e.sur && e.isole && e.caches === 1 && e.disque === 1);
-note('page sans accès à la machine', e.node === 'undefined' && e.pont === 'maj');
+note('page sans accès à la machine', e.node === 'undefined' && e.pont === 'maj,langue');
 note(`carte graphique : ${e.gpu} ; place : ${e.place} Go`);
 note('fichiers hors du dossier refusés', await p.evaluate(async l => (await Promise.all(l.map(u => fetch(u).then(r => r.status)))).every(s => s >= 400), ['/..%2f..%2fpackage.json', '/..%5c..%5cpackage.json', '/%2e%2e/%2e%2e/etc/passwd', '/nexiste.pas', ...APP ? ['/site/index.html'] : []]));
 
@@ -57,6 +57,15 @@ const d = APP ? null : await a.evaluate(() => globalThis.dehors);
 note('liens extérieurs hors de l’application', (APP || d.length === 2) && p.url() === 'bob://thanksbob/');
 
 await a.close(); [a, p] = await ouvre(); // Playwright attend sinon la page qu'on vient de refuser
+
+// Chaque langue s'affiche, menus compris ; la suite se fait en français.
+const LANGUES = ['en', 'es', 'de', 'ja', 'ko', 'fr'];
+const dire = await p.evaluate(async l => { const r = {}; for (const x of l) if (x !== 'fr') { const t = await (await fetch(`js/langues/${x}.js`)).text(); r[x] = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); } return r; }, LANGUES);
+for (const l of LANGUES) {
+  await p.evaluate(l => { localStorage['thanksbob-langue'] = l; location.reload(); }, l); await attends(1500); await p.waitForSelector('[data-a="next"]');
+  const m = APP ? '' : await a.evaluate(({ Menu }) => Menu.getApplicationMenu().items.at(-1).submenu.items.at(-1).label), k = 'Site de Thanks Bob';
+  note(`langue ${l} : ${await p.innerText('[data-a="next"]')} ${m}`, (await texte(p)).includes(dire[l]?.Commencer || 'Commencer') && (APP || m === (dire[l]?.[k] || k)));
+}
 
 // Premier lancement, sans compte.
 await p.screenshot({ path: join(PHOTOS, process.platform + '-accueil.png') });

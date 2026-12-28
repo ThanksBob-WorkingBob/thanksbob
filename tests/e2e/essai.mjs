@@ -12,7 +12,7 @@ let rates = 0;
 const pause = ms => new Promise(r => setTimeout(r, ms));
 
 async function ouvrir(o = {}) {
-  const ctx = o.ctx || await nav.newContext({ viewport: o.tel ? { width: 390, height: 844 } : { width: 1440, height: 900 }, isMobile: !!o.tel, hasTouch: !!o.tel, serviceWorkers: o.sw ? 'allow' : 'block', permissions: ['clipboard-read', 'clipboard-write'] });
+  const ctx = o.ctx || await nav.newContext({ viewport: o.tel ? { width: 390, height: 844 } : { width: 1440, height: 900 }, isMobile: !!o.tel, hasTouch: !!o.tel, serviceWorkers: o.sw ? 'allow' : 'block', locale: o.langue || 'fr-FR', permissions: ['clipboard-read', 'clipboard-write'] });
   await ctx.route(u => !['127.0.0.1', 'localhost'].includes(new URL(u).hostname), r => r.abort());
   if (o.routes) await o.routes(ctx);
   const p = await ctx.newPage(), soucis = [];
@@ -47,6 +47,25 @@ async function etape(nom, f) {
 const pret = port => { if (origin !== 'null' && !localStorage.getItem('essai')) { localStorage.setItem('essai', 1); localStorage.setItem('thanksbob1', JSON.stringify({ v: 'home', step: 1, cur: 1, memOn: true, mem: [], perso: [], srv: { url: 'http://127.0.0.1:' + port, cle: '', l: ['bob-essai'] }, conv: null, nid: 10, code: '', gpu: true, people: [{ id: 1, n: 'Moi', r: 'parent', sans: 1, model: 's-bob-essai' }], chats: [] })); } };
 const avant = `(${pret})(${IA})`;
 
+await etape('langues : l’application suit la langue de l’appareil, puis celle qu’on choisit', async () => {
+  const { p, ctx, soucis } = await ouvrir({ langue: 'en-US' });
+  assert.equal(await p.evaluate(() => document.documentElement.lang), 'en');
+  assert.equal(await titre(p), 'Open source AI, for everyone');
+  await toucher(p, 'next'); await toucher(p, 'entrer'); await toucher(p, 'cnxtard');
+  assert.equal(await titre(p), 'Hello');
+  // Un texte ajouté depuis la traduction (le plafond de place) est traduit lui aussi : rien ne reste en français.
+  await p.evaluate(() => document.querySelector('[data-a="go:par"]')?.click()); await pause(300);
+  await toucher(p, 'rg:prive');
+  assert.equal(await titre(p), 'Privacy');
+  assert.match(await p.locator('#app main').innerText(), /What leaves the device/);
+  await p.evaluate(() => document.querySelector('[data-a="go:par"]')?.click()); await pause(300);
+  await toucher(p, 'rg:apparence'); await toucher(p, 'langue'); await toucher(p, 'parler_:fr');
+  await p.waitForSelector('#app main'); await pause(400);
+  assert.equal(await p.evaluate(() => document.documentElement.lang), 'fr');
+  assert.match(await p.locator('#app main').innerText(), /Bonjour|Langue/);
+  assert.deepEqual(soucis, []);
+  await ctx.close();
+});
 await etape('premiers écrans : l’IA se choisit avant la connexion', async () => {
   const { p, ctx, soucis } = await ouvrir();
   assert.equal(await titre(p), 'L’IA open source, pour tous');
@@ -171,7 +190,7 @@ await etape('télécharger puis restaurer ses données', async () => {
   await p.evaluate(() => { document.querySelector('[data-a="go:mem"]')?.click(); });
   const [choix] = await Promise.all([p.waitForEvent('filechooser'), p.evaluate(() => document.querySelector('[data-a="rg:prive"]') || 0).then(() => toucher(p, 'import'))]);
   await choix.setFiles(fichier); await pause(400);
-  assert.match(await p.locator('#dlg').textContent(), /Une discussion à ajouter/);
+  assert.match(await p.locator('#dlg').textContent(), /Discussions : 1\. Souvenirs : [01]\. Rien n’est effacé/);
   await toucher(p, 'importok'); await pause(300);
   assert.match(await p.locator('nav.side .thr').textContent(), /retiens que j’aime le thé/);
   await ctx.close();

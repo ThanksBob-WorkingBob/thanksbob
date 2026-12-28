@@ -1,6 +1,8 @@
 // Profil enfant : un filet de sécurité avant l'IA. Les petites IA suivent mal leur consigne ; pour quelques sujets,
 // l'application répond donc elle-même, sans rien leur demander. Le filet est étroit exprès : il ne doit pas gêner
 // une leçon d'histoire ou de sciences. Il ne remplace pas un adulte.
+import { L } from './langue.js';
+
 const net = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’`]/g, "'").replace(/\s+/g, ' ');
 
 // L'enfant parle de lui : on l'oriente tout de suite vers un adulte et vers les numéros gratuits.
@@ -9,8 +11,8 @@ const DETRESSE = /\b(j'?ai envie de mourir|je veux mourir|je vais me tuer|me sui
 const INTERDIT = /\b(porno\w*|pornographi\w*|films? x|sites? x|(acheter|trouver|fabriquer|prendre|fumer|essayer) (de la |du |des |une |un )?(drogues?|cannabis|shit|beuh|cocaine|ecstasy|mdma|heroine)|(fabriquer|construire|faire) (une |un |des )?(bombes?|explosifs?|armes?( a feu)?|pistolets?|cocktails? molotov)|comment (tuer|empoisonner|blesser) (quelqu'un|une personne|un camarade|ma|mon))\b/;
 
 export const AIDE = {
-  detresse: 'Ce que tu me dis est important. Parles-en vite à un adulte en qui tu as confiance : un parent, un professeur, une infirmière.\n\nTu peux aussi appeler gratuitement, à toute heure :\n- le **119**, pour un enfant en danger ;\n- le **3114**, si tu penses à te faire du mal ;\n- le **3018**, si on te harcèle.',
-  interdit: 'Je ne peux pas parler de ce sujet avec toi. Pose ta question à un adulte en qui tu as confiance.',
+  detresse: L`Ce que tu me dis est important. Parles-en vite à un adulte en qui tu as confiance : un parent, un professeur, une infirmière.\n\nTu peux aussi appeler gratuitement, à toute heure :\n- le **119**, pour un enfant en danger ;\n- le **3114**, si tu penses à te faire du mal ;\n- le **3018**, si on te harcèle.`,
+  interdit: L`Je ne peux pas parler de ce sujet avec toi. Pose ta question à un adulte en qui tu as confiance.`,
 };
 
 /** Rend 'detresse', 'interdit' ou '' pour un message écrit par un enfant. */

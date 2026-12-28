@@ -1,4 +1,5 @@
 // Texte des réponses : du Markdown des IA vers du HTML sûr. Rien ici ne touche à la page : tout se teste seul (tests/texte.test.mjs).
+import { L } from './langue.js';
 
 export const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 
@@ -21,7 +22,7 @@ const inl = (s, liens) => {
     .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[\s(])\*(?!\s)([^*]+?)\*(?=[\s).,;:!?]|$)/g, '$1<i>$2</i>')
     .replace(/\u0001(\d+)\u0001/g, (m, i) => `<code>${codes[i]}</code>`);
 };
-const bloc = l => `<pre><button class="cop" data-a="copie" aria-label="Copier ce code">Copier</button><code>${l.join('\n')}</code></pre>`;
+const bloc = l => `<pre><button class="cop" data-a="copie" aria-label="${L`Copier ce code`}">${L`Copier`}</button><code>${l.join('\n')}</code></pre>`;
 
 /** `liens: false` : les adresses restent du texte, pour un enfant ou un message douteux. */
 export const md = (t, { liens = true } = {}) => {
@@ -49,7 +50,7 @@ export const md = (t, { liens = true } = {}) => {
 export const nu = t => t.replace(/```[\s\S]*?```/g, '').replace(/^[\s|:-]+$/gm, '').replace(/\[\d\]/g, '').replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, '$1').replace(/ *\| */g, ', ').replace(/^, |, $/gm, '').replace(/[*_`#]/g, '');
 
 /** Renvois [1] vers les sources d'une recherche. */
-export const renvois = (h, s) => s ? h.replace(/\[(\d)\]/g, (m, n) => s[n - 1] ? `<a class="rv" href="${esc(s[n - 1].u)}" target="_blank" rel="noopener noreferrer" aria-label="Source ${n}">${n}</a>` : '') : h;
+export const renvois = (h, s) => s ? h.replace(/\[(\d)\]/g, (m, n) => s[n - 1] ? `<a class="rv" href="${esc(s[n - 1].u)}" target="_blank" rel="noopener noreferrer" aria-label="${L`Source ${n}`}">${n}</a>` : '') : h;
 
 /** Fichier HTML d'une réponse de l'outil « Coder ». `entier` est faux si l'IA s'est arrêtée avant la fin du fichier. */
 export const extraire = t => {

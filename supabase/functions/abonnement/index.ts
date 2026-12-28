@@ -7,7 +7,7 @@ Deno.serve(async r => {
   try {
     const p = await personne(r);
     if (!p) return rep(r, { erreur: 'connexion' }, 401);
-    const { action } = await r.json().catch(() => ({})), a = await abonnement(p.id);
+    const { action, formule } = await r.json().catch(() => ({})), a = await abonnement(p.id);
     const encours = a?.abonnement && !['aucun', 'canceled', 'incomplete_expired'].includes(a.statut);
 
     if (action === 'supprimer') {
@@ -21,9 +21,11 @@ Deno.serve(async r => {
       return rep(r, { url: (await stripe('billing_portal/sessions', { customer: a.client, return_url: APP })).url });
     }
     if (action !== 'abonner') return rep(r, { erreur: 'demande' }, 400);
+    const prix = env(formule === 'intensif' ? 'STRIPE_PRIX_INTENSIF' : 'STRIPE_PRIX');
+    if (!prix) return rep(r, { erreur: 'formule' }, 400);
     const s = await stripe('checkout/sessions', {
       mode: 'subscription', locale: 'fr',
-      'line_items[0][price]': env('STRIPE_PRIX'), 'line_items[0][quantity]': '1',
+      'line_items[0][price]': prix, 'line_items[0][quantity]': '1',
       'subscription_data[metadata][user_id]': p.id,
       ...a?.client ? { customer: a.client } : { customer_email: p.email },
       success_url: APP + '?abonnement=ok', cancel_url: APP,

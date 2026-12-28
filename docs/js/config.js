@@ -1,4 +1,4 @@
-export const VERSION = '0.46';
+export const VERSION = '0.52';
 
 // Identifiants publics de l'application chez Google et Microsoft. Ce ne sont pas des secrets.
 // Marche à suivre : voir CONNEXIONS.md. Vide : l'écran Applications propose de coller un identifiant.
@@ -9,7 +9,7 @@ export const MICROSOFT = '';
 // Marche à suivre : COMPTES.md. Vide : ni compte ni abonnement dans l'application.
 export const SUPABASE = 'https://caztpugtctkskksrxgxv.supabase.co';
 export const SUPABASE_CLE = 'sb_publishable_gFSPiTSnv_hwTtYf5FD4AA_wAopCFs-';
-export const PRIX = '4,99 €';
+export const PRIX = '2,99 €', PRIX_INTENSIF = '49,99 €';
 // Les comptes marchent dès que Supabase est rempli (COMPTES.md). L'abonnement demande en plus Stripe et un hébergeur
 // (ABONNEMENT.md) : passez à true une fois que c'est fait.
 export const ABONNEMENT = false;

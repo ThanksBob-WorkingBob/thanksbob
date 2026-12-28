@@ -6,23 +6,35 @@ import { messagesSurs, outilsSurs } from './controle.ts';
 // Deux hébergeurs possibles : votre propre serveur (dossier hebergement/), et un hébergeur payé à l'usage.
 // Le vôtre passe d'abord ; s'il est éteint ou saturé, l'autre prend le relais pour les modèles qu'il propose.
 // Prix en euros par million de jetons, hors taxe. Sur votre serveur, ils servent seulement à partager l'usage entre abonnés.
-type Modele = { n: string; t: string; e: number; s: number; vue?: boolean; usage?: boolean; plus?: Record<string, unknown> };
+type Modele = { n: string; t: string; e: number; s: number; vue?: boolean; usage?: boolean; mistral?: boolean; formule?: 'intensif'; plus?: Record<string, unknown> };
 const DEFAUT: Record<string, Modele> = {
-  'gpt-oss-120b': { n: 'GPT-OSS 120B', t: 'Rapide, pour tous les jours', e: .08, s: .40, plus: { reasoning_effort: 'low' } },
-  'DeepSeek-V4.1-Flash-1017': { n: 'DeepSeek V4.1 Flash', t: 'Très capable, lit les photos', e: .27, s: 1.08, vue: true },
-  'Qwen3.5-397B-A17B': { n: 'Qwen 3.5 397B', t: 'Demandes difficiles, lit les photos', e: .60, s: 3.60, vue: true },
+  // Mistral 5 : seulement chez Mistral, et seulement si MISTRAL_CLE est remplie (accord de Mistral nécessaire, voir ABONNEMENT.md).
+  'mistral-5-nano': { n: 'Mistral 5 Nano', t: 'Pour tous les jours', e: .10, s: .27, vue: true, mistral: true, plus: { reasoning_effort: 'low' } },
+  'gpt-oss-20b': { n: 'GPT-OSS 20B', t: 'Réponses rapides', e: .04, s: .15, plus: { reasoning_effort: 'low' } },
+  'gpt-oss-120b': { n: 'GPT-OSS 120B', t: 'Questions difficiles', e: .08, s: .40, plus: { reasoning_effort: 'low' } },
+  'gemma-4-26b-a4b-it': { n: 'Gemma 4 26B', t: 'Lit les photos', e: .25, s: .50, vue: true },
+  // Réservées à la formule intensive.
+  'mistral-5-flash': { n: 'Mistral 5 Flash', t: 'Travailler et rédiger', e: .19, s: .53, vue: true, mistral: true, formule: 'intensif', plus: { reasoning_effort: 'low' } },
+  'DeepSeek-V4.1-Flash-1017': { n: 'DeepSeek V4.1 Flash', t: 'Raisonner, lit les photos', e: .27, s: 1.08, vue: true, formule: 'intensif' },
+  'Qwen3.5-397B-A17B': { n: 'Qwen 3.5 397B', t: 'Le plus difficile, lit les photos', e: .60, s: 3.60, vue: true, formule: 'intensif' },
 };
 const lus = (() => { try { return JSON.parse(env('MODELES', 'null')) as Record<string, Modele> | null; } catch { console.error('MODELES illisible'); return null; } })();
 const SERVEUR = env('SERVEUR_URL').replace(/\/+$/, ''), CHEZ_MOI = SERVEUR ? env('SERVEUR_MODELES').split(',').map(x => x.trim()).filter(Boolean) : [];
 const USAGE = env('IA_CLE') ? env('IA_URL', 'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1') : '';
-const NOMS = { moi: env('SERVEUR_NOM', 'Thanks Bob'), usage: env('IA_NOM', 'OVHcloud') };
+const NOMS = { moi: env('SERVEUR_NOM', 'Thanks Bob'), usage: env('IA_NOM', 'OVHcloud'), mistral: 'Mistral' };
+const MISTRAL = env('MISTRAL_CLE') ? env('MISTRAL_URL', 'https://api.mistral.ai/v1') : '';
+type Lieu = keyof typeof NOMS;
 // Où un modèle peut tourner. Un modèle ajouté par MODELES n'existe chez l'hébergeur à l'usage que s'il le dit ("usage": true).
-const lieux = (id: string, m: Modele) => [CHEZ_MOI.includes(id) && 'moi', USAGE && (m.usage ?? Object.hasOwn(DEFAUT, id)) && 'usage'].filter(Boolean) as ('moi' | 'usage')[];
+const lieux = (id: string, m: Modele) => [CHEZ_MOI.includes(id) && 'moi', MISTRAL && m.mistral && 'mistral', USAGE && !m.mistral && (m.usage ?? Object.hasOwn(DEFAUT, id)) && 'usage'].filter(Boolean) as Lieu[];
 const MODELES = Object.fromEntries(Object.entries(lus || DEFAUT).filter(([id, m]) => m && m.e >= 0 && m.s >= 0 && lieux(id, m).length));
 const DELAI = +env('SERVEUR_DELAI', '12') * 1000;   // attente du premier signe de votre serveur
-const PLAFOND = Math.round(+env('PLAFOND_EUROS', '1.50') * 1e6);
+// Par formule : dépense du mois, longueur d'une réponse et d'une demande (en jetons).
+const FORMULES = {
+  simple: { plafond: Math.round(+env('PLAFOND_EUROS', '1.50') * 1e6), reponse: 4000, entree: 60000 },
+  intensif: { plafond: Math.round(+env('PLAFOND_INTENSIF_EUROS', '25') * 1e6), reponse: 16000, entree: 110000 },
+};
 const TVA = +env('TVA', '1.20');            // les prix de l'hébergeur sont hors taxe
-const REPONSE = 4000, JETONS_IMAGE = 3000, ENTREE = 60000;
+const JETONS_IMAGE = 3000;
 
 // Un jeton fait au moins un octet en théorie ; deux octets par jeton est déjà très prudent en pratique.
 // Une image compte pour un forfait, pas pour sa taille.
@@ -34,13 +46,15 @@ const jetons = (messages: unknown[], outils: unknown[], images: number) => {
 Deno.serve(async r => {
   if (r.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(r) });
   // Liste publique : ce que l'application propose, et à qui partent les messages.
-  if (r.method === 'GET') return rep(r, { plafond: PLAFOND, modeles: Object.entries(MODELES).map(([api, m]) => ({ api, n: m.n, t: m.t, vue: !!m.vue, chez: lieux(api, m).map(l => NOMS[l]).join(', ou ') })) });
+  if (r.method === 'GET') return rep(r, { plafonds: { simple: FORMULES.simple.plafond, intensif: FORMULES.intensif.plafond }, modeles: Object.entries(MODELES).map(([api, m]) => ({ api, n: m.n, t: m.t, vue: !!m.vue, formule: m.formule || 'simple', chez: lieux(api, m).map(l => NOMS[l]).join(', ou ') })) });
   if (r.method !== 'POST') return rep(r, { erreur: 'methode' }, 405);
   let rendre: ((cout: number) => Promise<void>) | null = null;
   try {
     const p = await personne(r);
     if (!p) return rep(r, { erreur: 'connexion' }, 401);
-    if (!(await abonnement(p.id))?.actif) return rep(r, { erreur: 'abonnement' }, 403);
+    const a = await abonnement(p.id);
+    if (!a?.actif) return rep(r, { erreur: 'abonnement' }, 403);
+    const f = FORMULES[a.formule as keyof typeof FORMULES] || FORMULES.simple;
 
     const brut = await r.text();
     if (brut.length > 6e6) return rep(r, { erreur: 'taille' }, 413);
@@ -50,14 +64,15 @@ Deno.serve(async r => {
     // une adresse lui ferait télécharger n'importe quoi, jusque dans son réseau interne.
     const sur = m && messagesSurs(d.messages), outils = outilsSurs(d.tools);
     if (!m || !sur || !outils) return rep(r, { erreur: 'demande' }, 400);
+    if (m.formule && a.formule !== m.formule) return rep(r, { erreur: 'formule' }, 403);
     if (sur.images > (m.vue ? 1 : 0)) return rep(r, { erreur: 'image' }, 400);
     const j = { n: jetons(sur.messages, outils, sur.images) };
-    if (j.n > ENTREE) return rep(r, { erreur: 'taille' }, 413);
+    if (j.n > f.entree) return rep(r, { erreur: 'taille' }, 413);
 
-    const max = Math.min(REPONSE, Math.max(256, (Number(d.max_tokens) || 1000) + 800)); // marge pour la réflexion
+    const max = Math.min(f.reponse, Math.max(256, (Number(d.max_tokens) || 1000) + 800)); // marge pour la réflexion
     const cout = (e: number, s: number) => Math.ceil((e * m.e + s * m.s) * TVA);
     const reserve = cout(j.n, max);
-    const mois = await base('/rest/v1/rpc/reserver', { method: 'POST', body: { p_user: p.id, p_cout: reserve, p_plafond: PLAFOND } });
+    const mois = await base('/rest/v1/rpc/reserver', { method: 'POST', body: { p_user: p.id, p_cout: reserve, p_plafond: f.plafond } });
     if (!mois) return rep(r, { erreur: 'plafond' }, 402);
     let fait = false;
     rendre = async reel => {
@@ -66,18 +81,19 @@ Deno.serve(async r => {
     };
 
     let arret = new AbortController();
-    const corps = JSON.stringify({
-      model: d.model, messages: sur.messages, max_tokens: max, stream: true, stream_options: { include_usage: true },
+    // Mistral donne toujours la mesure à la fin : l'option n'est demandée qu'aux autres.
+    const corps = (l: Lieu) => JSON.stringify({
+      model: d.model, messages: sur.messages, max_tokens: max, stream: true, ...l === 'mistral' ? {} : { stream_options: { include_usage: true } },
       temperature: Math.min(1.5, Math.max(0, Number(d.temperature) || 0)),
       ...outils.length ? { tools: outils } : {}, ...m.plus,
     });
-    const appeler = async (l: 'moi' | 'usage', dernier: boolean) => {
+    const appeler = async (l: Lieu, dernier: boolean) => {
       // Votre serveur doit répondre vite : sinon la demande part chez l'autre hébergeur.
       const trop = dernier ? 0 : setTimeout(() => arret.abort('lent'), DELAI);
       try {
-        return await fetch((l === 'moi' ? SERVEUR : USAGE) + '/chat/completions', {
-          method: 'POST', signal: arret.signal, body: corps,
-          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + env(l === 'moi' ? 'SERVEUR_CLE' : 'IA_CLE') },
+        return await fetch(({ moi: SERVEUR, usage: USAGE, mistral: MISTRAL })[l] + '/chat/completions', {
+          method: 'POST', signal: arret.signal, body: corps(l),
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + env({ moi: 'SERVEUR_CLE', usage: 'IA_CLE', mistral: 'MISTRAL_CLE' }[l]) },
         });
       } finally { clearTimeout(trop); }
     };
