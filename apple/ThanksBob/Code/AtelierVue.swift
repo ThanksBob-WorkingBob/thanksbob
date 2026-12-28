@@ -1,0 +1,308 @@
+#if os(macOS)
+import Atelier
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// Working Bob : les projets à gauche, la discussion au milieu, les fichiers à droite, le terminal en bas.
+struct AtelierVue: View {
+    @Environment(Chantier.self) private var c
+    @Environment(Etat.self) private var etat
+
+    var body: some View {
+        @Bindable var c = c
+        HStack(spacing: 0) {
+            if c.donnees.cote { Cote().frame(width: 250); Trait(debout: true) }
+            HSplitView {
+                VStack(spacing: 0) {
+                    Haut()
+                    Trait()
+                    if c.donnees.bas { VSplitView { centre.frame(minHeight: 220, maxHeight: .infinity); PanneauBas().frame(minHeight: 140, idealHeight: 250, maxHeight: .infinity) } } else { centre }
+                }
+                .frame(minWidth: 420, maxWidth: .infinity)
+                if c.donnees.droite, c.projet != nil { PanneauDroit().frame(minWidth: 440, idealWidth: 620, maxWidth: .infinity) }
+            }
+        }
+        .background(Palette.fond).foregroundStyle(Palette.encre).tint(Palette.accent).preferredColorScheme(.dark)
+        .ignoresSafeArea(.container, edges: .top).toolbar(removing: .title).toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+        .overlay(alignment: .bottom) { if let a = c.annonce { Text(a).foregroundStyle(Palette.encre).padding(.horizontal, 16).padding(.vertical, 10).cadre(Palette.pastille).padding(20).task(id: a) { try? await Task.sleep(for: .seconds(5)); if c.annonce == a { c.annonce = nil } } } }
+        .sheet(item: $c.relier) { RelierVue(chez: $0) }
+        .sheet(item: Binding { c.question } set: { if $0 == nil { c.repondre(false) } }) { q in
+            VStack(alignment: .leading, spacing: 14) {
+                Text(q.titre).font(.title3.bold())
+                ScrollView { Text(q.dit).font(.system(size: 13, design: q.oui == L("Lancer") ? .monospaced : .default)).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading) }.frame(maxHeight: 220).fixedSize(horizontal: false, vertical: true)
+                // La touche Entrée ne valide pas : une commande se lit avant d'être lancée.
+                HStack { Spacer(); Button(L("Annuler")) { c.repondre(false) }.buttonStyle(Second()).keyboardShortcut(.cancelAction); Button(q.oui, role: q.danger ? .destructive : nil) { c.repondre(true) }.buttonStyle(Premier()) }
+            }
+            .padding(22).frame(width: 440).background(Palette.carte).foregroundStyle(Palette.encre).preferredColorScheme(.dark)
+        }
+        .task { await c.relire() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in Task { await c.relire() } }
+    }
+    @ViewBuilder private var centre: some View {
+        switch c.page {
+        case .accueil, .projets: ProjetsVue()
+        case .usage: Utilisation()
+        case .fil: if let f = c.fil { FilVue(fil: f).id(f.id) } else { ProjetsVue() }
+        }
+    }
+}
+
+private struct Cote: View {
+    @Environment(Chantier.self) private var c
+    @Environment(Etat.self) private var etat
+    @State private var cherche = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 8) { Mascotte(cote: 34); Text(verbatim: "Working Bob").font(.system(size: 15, weight: .semibold)); Spacer(); Bouton("sidebar.left", L("Cacher le menu")) { c.donnees.cote = false } }.padding(.top, 34).padding(.bottom, 8)
+            HStack { Image(systemName: "magnifyingglass").foregroundStyle(Palette.doux); TextField(L("Rechercher"), text: $cherche).textFieldStyle(.plain) }.font(.system(size: 13.5)).padding(.horizontal, 10).frame(height: 34).cadre(Palette.champ, coins: 8).padding(.bottom, 4)
+            LigneMenu("plus", L("Ouvrir un dossier")) { c.ouvrirDossier() }
+            LigneMenu("folder", L("Projets"), choisie: c.page == .projets || c.page == .accueil) { c.page = .projets }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(c.donnees.projets.reversed()) { p in
+                        let l = c.donnees.fils.filter { $0.projet == p.id && (!$0.messages.isEmpty || c.page == .fil($0.id)) && (cherche.isEmpty || $0.titre.localizedCaseInsensitiveContains(cherche)) }.reversed()
+                        if cherche.isEmpty || !l.isEmpty {
+                            HStack { Text(p.nom).font(.system(size: 12, weight: .medium)).foregroundStyle(Palette.doux).lineLimit(1); Spacer(); Bouton("square.and.pencil", L("Nouvelle discussion dans \(p.nom)")) { c.nouveau(p.id) } }.padding(.leading, 10).padding(.top, 10)
+                            ForEach(Array(l)) { f in
+                                LigneMenu("", f.titre, choisie: c.page == .fil(f.id), action: { c.aller(f.id) }) { if c.enCours == f.id { ProgressView().controlSize(.mini) } else if !f.attente.isEmpty { Text("+\(f.attente.count)").font(.system(size: 11)).foregroundStyle(Palette.vert) } }
+                                    .contextMenu { Button(L("Supprimer"), role: .destructive) { c.demander(L("Supprimer cette discussion ?"), L("Les fichiers du projet ne changent pas."), oui: L("Supprimer"), danger: true) { if $0 { c.supprimer(f.id) } } } }
+                            }
+                        }
+                    }
+                }
+            }
+            Trait().padding(.vertical, 6)
+            HStack(spacing: 4) {
+                Bouton("gauge.with.dots.needle.33percent", L("Utilisation"), actif: c.page == .usage) { c.page = .usage }
+                Bouton("rectangle.portrait.and.arrow.right", L("Revenir à Thanks Bob")) { c.enregistrer(); etat.donnees.workingBob = nil }
+                Spacer()
+            }
+        }
+        .padding(.horizontal, 10).padding(.bottom, 10).background(Palette.nuit)
+    }
+}
+
+private struct Haut: View {
+    @Environment(Chantier.self) private var c
+    var body: some View {
+        HStack(spacing: 6) {
+            if !c.donnees.cote { Bouton("sidebar.left", L("Montrer le menu")) { c.donnees.cote = true }.padding(.leading, 72) }
+            if let p = c.projet { Text(p.nom).foregroundStyle(Palette.doux).lineLimit(1); Text(verbatim: "/").foregroundStyle(Palette.doux); Text(c.fil?.titre ?? "").fontWeight(.semibold).lineLimit(1) }
+            Spacer()
+            Bouton("rectangle.bottomthird.inset.filled", L("Terminal"), actif: c.donnees.bas) { c.donnees.bas.toggle() }.keyboardShortcut("j", modifiers: .command)
+            if c.projet != nil { Bouton("sidebar.right", L("Fichiers"), actif: c.donnees.droite) { c.donnees.droite.toggle() }.keyboardShortcut("b", modifiers: [.command, .option]) }
+        }
+        .font(.system(size: 13.5)).padding(.horizontal, 12).frame(height: 46)
+    }
+}
+
+private struct ProjetsVue: View {
+    @Environment(Chantier.self) private var c
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 16) { Mascotte(geste: .salut, cote: 110); VStack(alignment: .leading, spacing: 6) { Text(L("Sur quoi travaillez-vous ?")).font(.title.bold()); Text(L("Ouvrez le dossier d’un projet. Bob lit le code, le modifie et lance vos commandes, toujours avec votre accord.")).foregroundStyle(Palette.doux) } }
+                HStack { Button(L("Ouvrir un dossier")) { c.ouvrirDossier() }.buttonStyle(Premier()); Button(L("Ouvrir un terminal")) { c.terminal() }.buttonStyle(Second()) }
+                if c.ias.allSatisfy({ $0.chez == nil }) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(L("Reliez Claude ou GPT")).font(.headline)
+                        Text(L("Ces IA lisent le projet elles-mêmes et réussissent les tâches difficiles. Il faut une clé, payée au token.")).foregroundStyle(Palette.doux)
+                        HStack { ForEach(Fournisseur.allCases) { f in Button { c.relier = f } label: { HStack { LogoIA(nom: f.famille, cote: 20); Text(L("Relier \(f.nom)")) } }.buttonStyle(Second()) } }
+                    }
+                    .padding(16).frame(maxWidth: .infinity, alignment: .leading).cadre()
+                }
+                if !c.donnees.projets.isEmpty {
+                    Text(L("Projets")).font(.headline).padding(.top, 8)
+                    VStack(spacing: 0) {
+                        ForEach(c.donnees.projets.reversed()) { p in
+                            HStack {
+                                Button { if let f = c.donnees.fils.last(where: { $0.projet == p.id }) { c.aller(f.id) } else { c.nouveau(p.id) } } label: { HStack(spacing: 12) { Image(systemName: "folder").foregroundStyle(Palette.doux); VStack(alignment: .leading, spacing: 2) { Text(p.nom).bold(); Text(p.chemin).font(.callout).foregroundStyle(Palette.doux).lineLimit(1).truncationMode(.middle) }; Spacer() }.contentShape(.rect) }.buttonStyle(.plain)
+                                Bouton("xmark", L("Retirer \(p.nom) de la liste")) { c.demander(L("Retirer \(p.nom) de la liste ?"), L("Ses discussions seront supprimées. Le dossier reste sur votre Mac."), oui: L("Retirer"), danger: true) { if $0 { c.oublier(p) } } }
+                            }
+                            .padding(12)
+                            if p.id != c.donnees.projets.first?.id { Trait() }
+                        }
+                    }
+                    .cadre()
+                }
+            }
+            .frame(maxWidth: 760).padding(28).frame(maxWidth: .infinity)
+        }
+    }
+}
+
+private struct FilVue: View {
+    @Environment(Chantier.self) private var c
+    let fil: Fil
+    private var ici: Bool { c.enCours == fil.id }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    if fil.messages.isEmpty { debut }
+                    ForEach(fil.messages) { m in if m.deMoi { demande(m) } else { ReponseVue(fil: fil, m: m, derniere: m.id == fil.messages.last?.id) } }
+                    if ici { enCours }
+                }
+                .frame(maxWidth: 760, alignment: .leading).padding(24).frame(maxWidth: .infinity)
+            }
+            .defaultScrollAnchor(.bottom)
+            if !fil.attente.isEmpty, !ici {
+                HStack { Button(L("Écrire dans les fichiers")) { Task { await c.accepter(fil.id) } }.buttonStyle(Premier()); Button(L("Tout annuler")) { c.refuser(fil.id) }.buttonStyle(Second()); Spacer(); Button(L("Relire")) { c.donnees.droite = true; c.volet = .modifications }.buttonStyle(Second()) }
+                    .padding(8).cadre().frame(maxWidth: 760).padding(.horizontal, 24).padding(.bottom, 8)
+            }
+            Saisie(fil: fil)
+        }
+    }
+    private var debut: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(L("Que voulez-vous faire ?")).font(.title2.bold())
+            ForEach(Saisie.modeles.prefix(3), id: \.0) { _, titre, texte in Button { c.envoyer(texte) } label: { Text(titre).frame(maxWidth: .infinity, alignment: .leading).padding(12).cadre().contentShape(.rect) }.buttonStyle(.plain) }
+        }
+    }
+    private func demande(_ m: MessageCode) -> some View {
+        VStack(alignment: .leading, spacing: 6) { Text(m.texte).textSelection(.enabled); if let n = m.nomPiece { Label(n, systemImage: "paperclip").font(.callout).foregroundStyle(Palette.doux) } }
+            .font(.system(size: 14)).padding(.horizontal, 13).padding(.vertical, 9).background(Palette.choisi, in: .rect(cornerRadius: 10)).frame(maxWidth: .infinity, alignment: .trailing).padding(.leading, 60)
+    }
+    private var enCours: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack { Mascotte(geste: .pense, cote: 46); VStack(alignment: .leading, spacing: 2) { Text(L("Je réfléchis…")); if let p = c.prevu { Text(p.ia + (p.choix.map { " · Auto · " + Auto.niveaux[$0.n] } ?? "")).font(.callout).foregroundStyle(Palette.doux) } } }
+            ForEach(Array(c.gestes.enumerated()), id: \.offset) { _, e in EtapeVue(e: e) }
+            if !c.enDirect.isEmpty { TexteIA(t: c.enDirect) }
+        }
+    }
+}
+
+struct EtapeVue: View {
+    let e: Etape
+    private var dit: (String, String) { switch e.g { case .liste: ("list.bullet", L("Regarde les fichiers")); case .lu: ("doc.text", L("Lit le fichier")); case .cherche: ("magnifyingglass", L("Cherche")); case .ecrit: ("pencil", L("Modifie")); case .lance: ("chevron.left.forwardslash.chevron.right", L("Lance")); case .note: ("sparkle", "") } }
+    var body: some View { HStack(alignment: .firstTextBaseline, spacing: 9) { Image(systemName: dit.0).font(.system(size: 11)).foregroundStyle(Palette.doux).frame(width: 16); if !dit.1.isEmpty { Text(dit.1).bold() }; Text(e.t).foregroundStyle(Palette.doux).lineLimit(e.g == .note ? 4 : 1).truncationMode(.middle) }.font(.system(size: 13)).accessibilityElement(children: .combine) }
+}
+/// Texte de l'IA : gras, italique et blocs de code.
+struct TexteIA: View {
+    let t: String
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(Array(t.components(separatedBy: "```").enumerated()), id: \.offset) { i, x in
+                if i % 2 == 1 { ScrollView(.horizontal) { Text(x.drop { $0 != "\n" }.trimmingCharacters(in: .newlines)).font(.system(size: 12.5, design: .monospaced)).padding(12) }.frame(maxWidth: .infinity, alignment: .leading).cadre(Palette.nuit) }
+                else if !x.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { let y = x.trimmingCharacters(in: .whitespacesAndNewlines); Text((try? AttributedString(markdown: y, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(y)).font(.system(size: 14)).lineSpacing(3) }
+            }
+        }
+        .textSelection(.enabled)
+    }
+}
+
+private struct ReponseVue: View {
+    @Environment(Chantier.self) private var c
+    let fil: Fil, m: MessageCode, derniere: Bool
+    @State private var etapes = false
+    @State private var ouvert: String?
+    @State private var compte = false
+    @State private var choix = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let e = m.etapes, !e.isEmpty { DisclosureGroup(isExpanded: $etapes) { VStack(alignment: .leading, spacing: 7) { ForEach(Array(e.enumerated()), id: \.offset) { _, x in EtapeVue(e: x) } }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8) } label: { Text(L("\(String(e.count)) étapes")).foregroundStyle(Palette.doux).font(.system(size: 13)) } }
+            if !m.texte.isEmpty { TexteIA(t: m.texte).foregroundStyle(m.panne == true ? Palette.rouge : Palette.encre) }
+            ForEach(m.bilan ?? []) { b in
+                VStack(spacing: 0) {
+                    Button { ouvert = ouvert == b.p ? nil : b.p } label: { HStack { Image(systemName: ouvert == b.p ? "chevron.down" : "chevron.right").font(.system(size: 10)); Text(b.p).bold().lineLimit(1); Text("+\(b.d.plus) −\(b.d.moins)").foregroundStyle(Palette.doux); Spacer(); if b.neuf { Text(L("nouveau")).foregroundStyle(Palette.vert) } }.font(.system(size: 13)).padding(11).contentShape(.rect) }.buttonStyle(.plain)
+                    if ouvert == b.p { Trait(); DifferencesVue(d: b.d).padding(.vertical, 6) }
+                }
+                .cadre()
+            }
+            HStack(spacing: 8) {
+                if m.suite == .ecrit { Text(L("Écrit dans les fichiers")).foregroundStyle(Palette.vert).lineLimit(1); if m.avant != nil { Button(L("Revenir en arrière")) { Task { await c.revenir(fil.id, m) } }.buttonStyle(Second()) } }
+                if m.suite == .annule { Text(L("Modifications annulées")).foregroundStyle(Palette.doux) }
+                if let x = m.modele { Button { choix = m.choix != nil } label: { HStack(spacing: 6) { LogoIA(nom: x, cote: 16); Text(x + (m.choix.map { " · Auto · " + Auto.niveaux[$0.n] } ?? "")).lineLimit(1) } }.buttonStyle(.plain).popover(isPresented: $choix) { if let k = m.choix { Text(Auto.dire(k.p)).padding(14).background(Palette.carte).foregroundStyle(Palette.encre) } } }
+                if let k = m.compte { Button(L("\(Chiffres.nombre(k.u.i + k.u.c + k.u.w + k.u.o)) tokens") + (k.dollars.map { $0 > 0 ? " · " + Chiffres.argent($0) : "" } ?? "")) { compte = true }.buttonStyle(.plain).popover(isPresented: $compte) { CompteVue(nom: m.modele ?? "", k: k) } }
+                Spacer()
+                Bouton("doc.on.doc", L("Copier")) { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(m.texte, forType: .string) }
+                if derniere, m.suite != .ecrit { Bouton("arrow.clockwise", c.auto ? L("Refaire avec une IA plus forte") : L("Refaire")) { c.refuser(fil.id); c.refaire(fil.id) } }
+            }
+            .font(.system(size: 12)).foregroundStyle(Palette.doux)
+        }
+    }
+}
+
+/// La zone de texte : « / » pour une demande toute prête, « @ » pour citer un fichier.
+private struct Saisie: View {
+    @Environment(Chantier.self) private var c
+    let fil: Fil
+    @State private var texte = ""
+    @State private var choixIA = false
+    @State private var contexte = false
+    @State private var fichier = false
+    @State private var piece: (nom: String, texte: String)?
+    @FocusState private var ici: Bool
+
+    static var modeles: [(String, String, String)] { [
+        ("expliquer", L("Explique ce projet"), L("Explique ce projet : à quoi il sert, comment il est rangé et par où commencer.")),
+        ("revue", L("Relit le code et signale les problèmes"), L("Relis le code et dis ce qui peut poser problème, du plus grave au moins grave. Ne modifie rien.")),
+        ("tester", L("Écrit des essais"), L("Écris des essais pour ")),
+        ("corriger", L("Cherche et corrige une erreur"), L("Cherche l’erreur suivante, trouve sa cause et corrige-la : ")),
+        ("nettoyer", L("Simplifie sans rien changer"), L("Simplifie ce code sans changer ce qu’il fait : ")),
+    ] }
+    private var mot: Substring { texte.split(omittingEmptySubsequences: false) { $0 == " " || $0 == "\n" }.last ?? "" }
+    private var propose: [(String, String, () -> Void)] {
+        if texte.hasPrefix("/"), !texte.contains(" ") { return Self.modeles.filter { ("/" + $0.0).hasPrefix(texte.lowercased()) }.map { m in ("/" + m.0, m.1, { texte = m.2 }) } }
+        guard mot.hasPrefix("@"), !mot.contains("`") else { return [] }
+        let q = mot.dropFirst().lowercased(), l = c.fichiers.map(\.p).filter { q.isEmpty || $0.lowercased().contains(q) }
+        if l.count == 1, l[0].lowercased() == q { return [] }
+        return l.sorted { $0.count < $1.count }.prefix(7).map { p in ("@" + (p as NSString).lastPathComponent, p, { texte = String(texte.dropLast(mot.count)) + "@" + p + " " }) }
+    }
+
+    var body: some View {
+        VStack(spacing: 6) {
+            if !propose.isEmpty { VStack(spacing: 0) { ForEach(Array(propose.enumerated()), id: \.offset) { _, x in LigneMenu("", x.0, action: { x.2(); ici = true }) { Text(x.1).foregroundStyle(Palette.doux).lineLimit(1) } } }.padding(5).cadre(Palette.champ) }
+            VStack(alignment: .leading, spacing: 8) {
+                if let p = piece { HStack { Label(p.nom, systemImage: "paperclip"); Bouton("xmark", L("Retirer \(p.nom)")) { piece = nil } }.font(.callout).foregroundStyle(Palette.doux) }
+                TextField(L("Poser une question"), text: $texte, axis: .vertical).textFieldStyle(.plain).font(.system(size: 14)).lineLimit(1...10).focused($ici)
+                    .onKeyPress(.return, phases: .down) { k in
+                        if k.modifiers.contains(.shift) || k.modifiers.contains(.option) { return .ignored }
+                        if let p = propose.first { p.2() } else { envoyer() }; return .handled
+                    }
+                HStack {
+                    Button { fichier = true } label: { Label(L("Ajouter"), systemImage: "plus") }.buttonStyle(Second())
+                    Spacer()
+                    Button { if c.ias.isEmpty { c.relier = .anthropic } else { choixIA = true } } label: {
+                        HStack(spacing: 7) {
+                            if c.auto { Image(systemName: "wand.and.sparkles"); Text(L("Auto")) } else if let x = c.ia { LogoIA(nom: x.nom, cote: 22); Text(x.nom); if let a = x.api, !Prix.efforts(a).isEmpty { Text(c.effort(x).nom).foregroundStyle(Palette.doux) } } else { Text(L("Choisir une IA")) }
+                        }
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain).font(.system(size: 13.5, weight: .medium)).keyboardShortcut("m", modifiers: [.command, .shift])
+                    .popover(isPresented: $choixIA, arrowEdge: .top) { ChoixIA { choixIA = false } }
+                    if c.enCours == fil.id { Button { c.arreter() } label: { Image(systemName: "stop.fill").accessibilityLabel(L("Arrêter")) }.buttonStyle(Premier()).keyboardShortcut(.cancelAction) }
+                    else { Button(action: envoyer) { Image(systemName: "arrow.up").accessibilityLabel(L("Envoyer")) }.buttonStyle(Premier()).disabled(c.enCours != nil || texte.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) }
+                }
+            }
+            .padding(12).cadre(Palette.champ, coins: 12)
+            HStack(spacing: 14) {
+                if let g = c.git { Button { c.donnees.droite = true; c.volet = .modifications } label: { Label(g.branche.isEmpty ? "?" : g.branche, systemImage: "arrow.triangle.branch") } }
+                if let p = c.projet {
+                    Button { if p.direct { c.changerProjet(p.id) { $0.direct = false } } else { c.demander(L("Laisser Bob écrire directement ?"), L("Il modifiera les fichiers de \(p.nom) sans vous demander. Vous pourrez revenir en arrière. Les commandes demandent toujours votre accord."), oui: L("Autoriser")) { if $0 { c.changerProjet(p.id) { $0.direct = true } } } } }
+                        label: { Label(p.direct ? L("Écrit directement") : L("Demande avant d’écrire"), systemImage: p.direct ? "bolt" : "lock") }.disabled(c.enCours != nil)
+                }
+                Spacer()
+                Button { contexte = true } label: { let r = fil.contexte.map { Double($0.pris) / Double($0.max) } ?? 0; Label(r < 0.01 ? "< 1 %" : r.formatted(.percent.precision(.fractionLength(0))), systemImage: "circle.dotted") }.help(L("Contexte")).popover(isPresented: $contexte) { ContexteVue(fil: fil) }
+            }
+            .buttonStyle(.plain).font(.system(size: 12)).foregroundStyle(Palette.doux).lineLimit(1)
+        }
+        .frame(maxWidth: 760).padding(.horizontal, 24).padding(.bottom, 14)
+        .onAppear { ici = true }
+        .onReceive(NotificationCenter.default.publisher(for: .citer)) { n in if let p = n.object as? String { texte += (texte.isEmpty || texte.hasSuffix(" ") ? "" : " ") + "@\(p) "; ici = true } }
+        .fileImporter(isPresented: $fichier, allowedContentTypes: Document.types + [.sourceCode, .json, .text]) { r in
+            guard let u = try? r.get() else { return }
+            guard !Depot.secret(u.lastPathComponent) else { c.annonce = L("Ce fichier peut contenir un mot de passe : il n’est jamais montré à une IA."); return }
+            Task { if let t = await Document.lire(u) { piece = (u.lastPathComponent, String(t.prefix(200_000))) } else { c.annonce = L("Aucun texte trouvé dans ce document") } }
+        }
+    }
+    private func envoyer() {
+        let t = texte.trimmingCharacters(in: .whitespacesAndNewlines); guard !t.isEmpty, c.enCours == nil else { return }
+        guard !c.ias.isEmpty else { c.relier = .anthropic; return }
+        c.envoyer(t, piece: piece?.texte, nomPiece: piece?.nom); texte = ""; piece = nil
+    }
+}
+#endif

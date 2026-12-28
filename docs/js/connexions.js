@@ -55,10 +55,16 @@ const partir = (url, params, garde) => {
   localStorage.setItem(ATTENTE, JSON.stringify({ ...garde, etat, profil: qui, le: Date.now() }));
   const u = new URL(sur(url));
   for (const [k, v] of Object.entries({ ...params, state: etat, redirect_uri: retour() })) if (v) u.searchParams.set(k, v);
-  if (config.APPLE) webkit.messageHandlers.thanksbob.postMessage({ connexion: u.href });
-  else location.assign(u.href);
+  aller(u.href);
 };
+const aller = u => config.APPLE ? webkit.messageHandlers.thanksbob.postMessage({ connexion: u }) : location.assign(u);
 
+/** OpenRouter donne lui-même une clé après la connexion : rien à copier. */
+export async function relierOpenRouter() {
+  const verif = alea(), etat = (config.NATIF ? 'apple.' : '') + alea();
+  localStorage.setItem(ATTENTE, JSON.stringify({ pro: 'openrouter', verif, etat, profil: qui, le: Date.now() }));
+  aller(`https://openrouter.ai/auth?${new URLSearchParams({ callback_url: retour() + '?state=' + etat, code_challenge: await empreinte(verif), code_challenge_method: 'S256' })}`);
+}
 const essayer = async liste => { for (const u of liste) try { return await json(u); } catch {} return null; };
 async function decouvrir(url, www) {
   const u = new URL(url), chemin = u.pathname.replace(/\/$/, '');
@@ -110,6 +116,12 @@ export async function terminer() {
   localStorage.removeItem(ATTENTE);
   if (!g || g.etat !== o('state') || Date.now() - g.le > 9e5 || g.emetteur && o('iss') && o('iss') !== g.emetteur) return { erreur: L`Connexion interrompue. Recommencez.` };
   qui = g.profil;
+  if (g.pro) try {
+    if (!o('code')) throw new Error(o('error'));
+    const r = await json('https://openrouter.ai/api/v1/auth/keys', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: o('code'), code_verifier: g.verif, code_challenge_method: 'S256' }) });
+    if (!r.key) throw new Error('cle');
+    return { pro: g.pro, cle: r.key, p: g.profil };
+  } catch (e) { console.error(e.message); return { pro: g.pro, erreur: L`La connexion n’a pas abouti. Recommencez.` }; }
   const l = g.ids ? SERVICES.filter(x => g.ids.includes(x.id)) : [g.perso || SERVICES.find(x => x.id === g.id)], s = g.ids ? COMPTES[l[0].type] : l[0];
   if (o('error')) return { erreur: L`${s.n} n’a pas été relié.` };
   try {

@@ -1,0 +1,96 @@
+// Page Utilisation : coût, tokens et limite, jour par jour et IA par IA. Les chiffres viennent du journal gardé sur l'appareil (pro.js).
+import { L, REGION } from './langue.js';
+import * as pro from './pro.js';
+import { ic } from './images.js';
+import { esc } from './texte.js';
+
+const H = 36e5, NOMS = { ...Object.fromEntries(Object.entries(pro.PRO).map(([k, p]) => [k, p.f])), autre: '' };
+export const chezQui = id => id.includes('~') && pro.PRO[id.split('~')[0]] ? id.split('~')[0] : /^claude/.test(id) ? 'anthropic' : /^gpt-\d/.test(id) ? 'openai' : 'autre';
+const jourDe = t => new Date(t).toLocaleDateString('sv');
+/** Les cases du graphique : 24 heures, ou un jour par case. [clé, date] */
+export function cases(p, t = Date.now()) {
+  if (p === '1') return Array.from({ length: 24 }, (_, i) => { const d = new Date(t - (23 - i) * H); return [pro.heure(d), d]; });
+  const m = new Date(t); m.setHours(12, 0, 0, 0);   // midi : un changement d'heure ne saute aucun jour
+  return Array.from({ length: +p }, (_, i) => { const d = new Date(m); d.setDate(d.getDate() - (+p - 1 - i)); return [jourDe(d), d]; });
+}
+const somme = l => l[1] + l[2] + l[3] + l[4];
+/** Tout ce que la page montre. `de` : '' ou un fournisseur. */
+export function bilan(p, periode, de = '', t = Date.now()) {
+  const j = (periode === '1' ? p.heures : p.conso) || {}, c = cases(periode, t).map(([k, d]) => ({ k, d, par: {}, cout: 0, tok: 0 })), ia = {}, chez = {}, type = { cout: [0, 0, 0, 0], tok: [0, 0, 0, 0] };
+  const r = { c, ia, chez, type, cout: 0, tok: 0, n: 0, eco: 0, inconnu: false, estime: false };
+  for (const x of c) for (const [id, l] of Object.entries(j[x.k] || {})) {
+    const f = chezQui(id); if (de && f !== de) continue;
+    const n = somme(l), P = pro.prix(id), q = [l[1], l[2], l[3], l[4]], y = x.par[f] ||= { cout: 0, tok: 0 };
+    for (const z of [x, y, r, ia[id] ||= { cout: 0, tok: 0, n: 0, f, connu: true, estime: false }, chez[f] ||= { cout: 0, tok: 0, n: 0, connu: true }]) { z.cout += l[5]; z.tok += n; if ('n' in z) z.n += l[0]; }
+    if (!l[6]) ia[id].connu = chez[f].connu = false, r.inconnu = true; if (l[7]) ia[id].estime = r.estime = true;
+    q.forEach((v, i) => { type.tok[i] += v; });
+    if (P && l[5]) {   // le coût noté, réparti selon les prix de chaque sorte de token
+      const part = q.map((v, i) => v * P[i]), s = part.reduce((a, b) => a + b, 0), k = l[5] / s;
+      part.forEach((v, i) => { type.cout[i] += v * k; });
+      r.eco += (l[2] * (P[0] - P[1]) - l[3] * (P[2] - P[0])) * k;
+    }
+  }
+  return r;
+}
+/** Haut de l'échelle et nombre de traits, à des valeurs rondes. */
+export function echelle(m) {
+  if (!(m > 0)) return [1, 1];
+  for (let e = 10 ** Math.floor(Math.log10(m) - 1); ; e *= 10) for (const k of [1, 2, 2.5, 5]) { const n = Math.ceil(m / (k * e) - 1e-9); if (n <= 4) return [n * k * e, Math.max(1, n)]; }
+}
+/** Une courbe douce qui passe par chaque valeur, sans jamais descendre sous zéro ni dépasser un sommet. */
+export function courbe(v) {
+  const n = v.length, d = v.slice(1).map((y, i) => y - v[i]), m = v.map((_, i) => i && i < n - 1 ? d[i - 1] * d[i] <= 0 ? 0 : 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]) : 0), f = x => +x.toFixed(3);
+  return `M0 ${f(v[0])}` + d.map((_, i) => `C${f(i + 1 / 3)} ${f(v[i] + m[i] / 3)} ${f(i + 2 / 3)} ${f(v[i + 1] - m[i + 1] / 3)} ${i + 1} ${f(v[i + 1])}`).join('');
+}
+
+export function consoVues(o, { ligne, seg }) {
+  const vue = () => { const S = o.S(); return { p: ['1', '7', '30', '90'].includes(S.cv?.p) ? S.cv.p : '30', m: S.cv?.m || 'cout', de: S.cv?.de || '', r: S.cv?.r || 'ia' }; };
+  const nomF = f => NOMS[f] || L`Autres IA`, argent = pro.argent, grand = (m, x) => m === 'tok' ? pro.nombre(x.tok) : argent(x.cout);
+  let vu = null;   // ce que la bulle du graphique montre
+  const moi = () => o.S().people.find(p => p.id === o.S().cur);
+  const court = (d, p) => p === '1' ? d.toLocaleTimeString(REGION, { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString(REGION, { day: 'numeric', month: 'short' });
+
+  const outils = () => {
+    const { p, m, de } = vue(), l = [...new Set(Object.values(moi().conso || {}).flatMap(j => Object.keys(j).map(chezQui)))];
+    return `<label class="uf"><select data-cv="de" aria-label="${L`Fournisseur`}"><option value="">${L`Tous les fournisseurs`}</option>${Object.keys(NOMS).filter(f => l.includes(f) || f === de).map(f => `<option value="${f}"${f === de ? ' selected' : ''}>${nomF(f)}</option>`).join('')}</select></label>
+      ${m === 'limites' ? '' : seg('consovue:p', [['1', L`24 h`], ['7', L`7 jours`], ['30', L`30 jours`], ['90', L`90 jours`]], p, L`Période`)}${seg('consovue:m', [['cout', L`Coût`], ['tok', L`Tokens`], ['limites', L`Limites`]], m, L`Ce qui est montré`)}`;
+  };
+  const graphe = (b, m, p) => {
+    const fs = Object.keys(NOMS).filter(f => b.chez[f] && (m === 'tok' || b.chez[f].cout || b.chez[f].connu)), n = b.c.length, [haut, tr] = echelle(Math.max(...b.c.flatMap(x => fs.map(f => x.par[f]?.[m] || 0)), 0)), dit = v => !v ? '0' : m === 'tok' ? pro.nombre(v) : v < .01 ? v.toLocaleString(REGION, { style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol', maximumSignificantDigits: 2 }) : argent(v);
+    vu = { b, m, p, fs, haut };
+    return `<div class="ug"><h2>${m === 'tok' ? p === '1' ? L`Tokens par heure` : L`Tokens par jour` : p === '1' ? L`Coût par heure` : L`Coût par jour`}</h2><div class="ugz"><div class="ugy" aria-hidden="true">${Array.from({ length: tr + 1 }, (_, i) => `<span style="bottom:${i / tr * 100}%">${b.tok || !i ? dit(haut * i / tr) : ''}</span>`).join('')}</div>
+      <div class="ugc" role="img" aria-label="${L`Le détail est dans Répartition, Jour.`}">${Array.from({ length: tr + 1 }, (_, i) => `<i style="bottom:${i / tr * 100}%"></i>`).join('')}<svg viewBox="0 0 ${n - 1} 1" preserveAspectRatio="none" aria-hidden="true">${fs.map(f => { const c = courbe(b.c.map(x => 1 - (x.par[f]?.[m] || 0) / haut)); return `<g class="f-${f}"><path class="a" d="${c}V1H0Z"/><path class="t" d="${c}"/></g>`; }).join('')}</svg><b class="ugt" hidden></b><div class="ugb" hidden></div></div>
+      <div class="ugx" aria-hidden="true">${[0, Math.floor(n / 2), n - 1].map(i => `<span>${court(b.c[i].d, p)}</span>`).join('')}</div></div></div>`;
+  };
+  const limites = p => {
+    const mois = pro.depense(p), pc = p.bud ? Math.min(100, Math.round(mois / p.bud * 100)) : 0;
+    return `<div class="ut"><b class="nb">${argent(mois)}</b><p class="soft">${p.bud ? L`sur ${argent(p.bud)}` : L`Dépenses du mois`} · ${L`estimation`}</p>${p.bud ? `<span class="jauge" role="progressbar" aria-label="${L`Limite du mois`}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}"><i style="width:${mois ? Math.max(2, pc) : 0}%"></i></span><p class="soft">${pc >= 100 ? L`Limite atteinte : les IA branchées sont en pause.` : pc >= 80 ? L`Vous approchez de votre limite.` : L`${pc} % utilisés. Retour à zéro le 1er du mois.`}</p>` : ''}</div>
+      <div class="rwc">${ligne('budget', L`Limite du mois`, p.bud ? argent(p.bud) : L`Aucune`)}${Object.entries(pro.PRO).filter(([f]) => pro.acces(p.id, f)).map(([, x]) => `<a class="item" href="${x.facture}" target="_blank" rel="noopener"><span><b>${L`Facture chez ${x.n}`}</b><span class="soft">${L`Crédit restant et limites`}</span></span><span class="end">${ic('next')}</span></a>`).join('')}</div>`;
+  };
+  function page() {
+    const S = o.S(), pers = moi(), { p, m, de, r } = vue(); if (m === 'limites') return `<div class="us">${limites(pers)}</div>`;
+    const b = bilan(pers, p, de), noms = Object.fromEntries(pro.modeles(pers.id).map(x => [x.api, x.n])), depuis = p === '1' ? Date.now() - 24 * H : new Date(b.c[0].d).setHours(0, 0, 0, 0), total = b[m] || 1;
+    const dis = f => S.chats.filter(c => c.who === S.cur && (c.ts || 0) >= depuis && c.ms.some(g => g.u && (!f || chezQui(g.u.id) === f))).length, combien = n => n === 1 ? L`1 discussion` : L`${n} discussions`;
+    const pc = x => (x[m] / total).toLocaleString(REGION, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 }), prix = x => x.connu === false ? x.cout ? argent(x.cout) + ' + ?' : L`Prix inconnu` : x.cout ? argent(x.cout) : argent(0);
+    const T = [L`Nouvelle entrée`, L`Lecture du cache`, L`Écriture du cache`, L`Sortie`], ty = b.type[m], st = ty.reduce((a, x) => a + x, 0);
+    const jours = b.c.filter(x => x.tok).reverse(), ias = Object.entries(b.ia).sort((x, y) => y[1][m] - x[1][m] || y[1].tok - x[1].tok);
+    const rang = (i, nom, x, f) => `<tr><td>${i + 1}</td><th scope="row"><span>${f ? logo(f) : ''}${nom}</span><i${f ? ` class="f-${f}"` : ''} style="width:${Math.max(.5, x[m] / total * 100)}%"></i></th><td>${prix(x)}</td><td>${pc(x)}</td><td>${x.estime ? '≈ ' : ''}${pro.nombre(x.tok)}</td></tr>`;
+    return `<div class="us"><div class="uh"><div class="ut"><b class="nb">${grand(m, b)}</b><p class="soft">${combien(dis(de))} · ${L`estimation`}</p>${Object.entries(b.chez).sort((x, y) => y[1][m] - x[1][m]).map(([f, x]) => `<div class="uq"><p><i class="f-${f}"></i>${logo(f)}<b>${nomF(f)}</b><span class="soft">${combien(dis(f))}</span><strong>${m === 'tok' ? grand(m, x) : prix(x)}</strong></p><p class="soft">${m === 'tok' ? L`${pc(x)} des tokens` : L`${pc(x)} du coût`} · ${m === 'tok' ? prix(x) : L`${pro.nombre(x.tok)} tokens`}</p></div>`).join('')}</div>${graphe(b, m, p)}</div>
+      ${b.tok ? `<h2>${L`Totaux`}</h2><dl class="uv">${[[L`Tokens traités`, pro.nombre(b.tok)], [L`Entrée en cache`, pro.nombre(b.type.tok[1])], [L`Entrée hors cache`, pro.nombre(b.type.tok[0] + b.type.tok[2])], [L`Sortie`, pro.nombre(b.type.tok[3])], [L`Économies du cache`, argent(Math.max(0, b.eco))]].map(([t, v]) => `<div><dt>${t}</dt><dd>${v}</dd></div>`).join('')}</dl>
+      ${st ? `<h2>${m === 'tok' ? L`Tokens par type` : L`Coût par type`}</h2><div class="uy" aria-hidden="true">${ty.map((x, i) => x ? `<i class="y${i}" style="flex-grow:${x / st}"></i>` : '').join('')}</div><ul class="ul">${T.map((t, i) => `<li><i class="y${i}"></i>${t} <b>${m === 'tok' ? pro.nombre(ty[i]) : argent(ty[i])}</b></li>`).join('')}</ul>` : ''}
+      <div class="ur"><h2>${L`Répartition`}</h2>${seg('consovue:r', [['ia', L`Modèle`], ['jour', p === '1' ? L`Heure` : L`Jour`]], r, L`Répartition`)}</div><table class="uw"><thead><tr><th>#</th><th>${r === 'ia' ? L`Modèle` : p === '1' ? L`Heure` : L`Jour`}</th><th>${L`Coût`}</th><th>${L`Part`}</th><th>${L`Tokens`}</th></tr></thead><tbody>${r === 'ia' ? ias.map(([id, x], i) => rang(i, esc(noms[id] || id.split('~').at(-1)), x, x.f)).join('') : jours.map((x, i) => rang(i, p === '1' ? court(x.d, p) : x.d.toLocaleDateString(REGION, { weekday: 'long', day: 'numeric', month: 'long' }), x)).join('')}</tbody></table>` : `<p>${L`Rien pour cette période.`}</p>`}
+      <p class="soft">${b.inconnu ? L`Le prix d’une IA n’est pas connu : son coût n’est pas compté.` + ' ' : ''}${L`Coûts estimés avec les prix publiés le ${new Date(pro.RELEVE).toLocaleDateString(REGION)}, hors taxes. Seule la facture de votre fournisseur fait foi. ≈ : tokens estimés.`}</p></div>`;
+  }
+  const logo = f => f === 'autre' ? '' : o.pic({ n: NOMS[f], e: pro.PRO[f].n });
+
+  // Bulle du graphique : elle suit la souris ou le doigt.
+  const cacher = () => document.querySelectorAll('.ugt,.ugb').forEach(x => { x.hidden = true; });
+  document.addEventListener('pointermove', e => {
+    const z = e.target.closest?.('.ugc'); if (!z) return document.querySelector('.ugb:not([hidden])') && cacher(); if (!vu?.b.tok) return;
+    const { b, m, p, fs } = vu, q = z.getBoundingClientRect(), n = b.c.length - 1, i = Math.max(0, Math.min(n, Math.round((e.clientX - q.left) / q.width * n))), x = b.c[i], t = z.querySelector('.ugt'), y = z.querySelector('.ugb');
+    t.style.left = i / n * 100 + '%'; y.style.cssText = i > n / 2 ? `right:${(1 - i / n) * 100}%` : `left:${i / n * 100}%`; y.classList.toggle('g', i > n / 2);
+    y.innerHTML = `<span class="soft">${p === '1' ? court(x.d, p) : x.d.toLocaleDateString(REGION, { weekday: 'short', day: 'numeric', month: 'short' })}</span>${fs.map(f => `<span><i class="f-${f}"></i>${nomF(f)} <b>${grand(m, x.par[f] || { cout: 0, tok: 0 })}</b></span>`).join('')}`; t.hidden = y.hidden = false;
+  });
+  document.addEventListener('change', e => { const k = e.target.dataset?.cv; if (k) { o.X().consovue(k, e.target.value); document.querySelector(`[data-cv="${k}"]`)?.focus(); } });
+  return { page, outils };
+}
