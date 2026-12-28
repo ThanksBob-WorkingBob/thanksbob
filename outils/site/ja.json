@@ -210,7 +210,7 @@
 "Avec une IA open source installée sur votre ordinateur.": "パソコンにインストールしたオープンソースのAIで。",
 "Avec Claude ou GPT": "ClaudeやGPTで",
 "Avec votre propre clé, payée directement à Anthropic ou OpenAI. Un abonnement Claude ou ChatGPT ne suffit pas.": "ご自身のキーを使い、料金はAnthropicかOpenAIに直接支払います。ClaudeやChatGPTの定額プランでは使えません。",
-"Le choix de l’IA : Auto, Claude, GPT, et l’IA prévue pour chaque niveau de demande": "AIの選択画面：自動、Claude、GPTと、依頼の難しさごとに使うAI",
+"Le choix de l’IA dans Working Bob, sur un MacBook": "MacBook で開いた Working Bob の AI 選択画面",
 "Vous voyez ce que vous dépensez": "使った金額が見える",
 "Chaque réponse affiche ses tokens et son coût estimé. Cliquez dessus pour voir quelle IA a répondu, et pourquoi.": "回答ごとにトークン数と料金の目安が表示されます。クリックすると、どのAIがなぜ答えたかがわかります。",
 "Fixez une limite pour le mois : Bob s’arrête quand l’estimation l’atteint.": "月の上限を決めておけば、目安の金額が達したところでBobが止まります。",
