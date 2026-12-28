@@ -43,7 +43,7 @@ ol p{margin-top:.25rem}
 .tels{display:flex;justify-content:center;align-items:flex-start;gap:20px}.tels img{width:calc(50% - 10px);max-width:290px}.tels img+img{margin-top:56px}
 
 #bureau .deux{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:center}#bureau p{margin-top:1.2rem}
-.tele{margin-top:1.8rem;display:grid;gap:1.3rem}#bureau .tele p{margin-top:.5rem;font-size:1rem}.tele .btn{min-width:min(100%,290px)}#bureau .pourquoi{font-size:1rem;margin-top:1.8rem}[hidden]{display:none!important}
+.tele{margin-top:1.8rem;display:grid;gap:1.3rem}#bureau .tele p{margin-top:.5rem;font-size:1rem}.tele .ver,#bureau .tele .ver{margin-top:.45rem;font-size:.95rem;font-weight:600}.tele .btn{min-width:min(100%,290px)}#bureau .pourquoi{font-size:1rem;margin-top:1.8rem}[hidden]{display:none!important}
 figure{margin:0}figcaption{text-align:center;font-size:1rem;margin-top:1.4rem;text-wrap:balance}
 
 .intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px clamp(36px,6vw,88px);align-items:end;margin-bottom:clamp(32px,5vw,60px)}

@@ -56,7 +56,7 @@ note('changement fait ailleurs repris', /1\.25/.test(await p.innerText('#ated'))
 const CJ = process.platform === 'darwin' ? 'Meta+j' : 'Control+j', ecran = () => p.$eval('.attty.on .xterm-rows', z => z.innerText.replace(/\u00a0/g, ' ')), lit1 = async (r, ms = 15000) => { for (let t = 0; t < ms; t += 200) { if (r.test(await ecran().catch(() => ''))) return true; await attends(200); } return false; };
 await a.evaluate(() => { globalThis.accord = 1; }); await p.keyboard.press(CJ); await attends(1200); note('vrai terminal : l’ordinateur demande d’abord', (await a.evaluate(() => globalThis.demandes)).some(x => /Ouvrir le terminal/.test(x)) && !await p.$('.attty'));
 await a.evaluate(() => { globalThis.accord = 0; }); await p.keyboard.press(CJ); await p.waitForSelector('.attty.on .xterm-rows', { timeout: 20000 }); await attends(win ? 4000 : 1000);
-await p.keyboard.type('echo $((40+2))vrai'.replace('$((40+2))', win ? '$(40+2)' : '$((40+2))')); await p.keyboard.press('Enter'); note('vrai terminal : une commande tapée répond', await lit1(/42vrai/));
+await p.keyboard.type(win ? 'echo "$(40+2)vrai"' : 'echo $((40+2))vrai'); await p.keyboard.press('Enter'); note('vrai terminal : une commande tapée répond', await lit1(/42vrai/));
 await p.keyboard.type(win ? 'Get-Location | Select -Expand Path' : 'pwd'); await p.keyboard.press('Enter'); note('vrai terminal : ouvert dans le projet', await lit1(new RegExp(D.split(/[\\/]/).at(-1))));
 await p.keyboard.type(win ? '1..20000; "fin"+"i"' : 'seq 1 60000; echo fin""i'); await p.keyboard.press('Enter'); note('vrai terminal : beaucoup de texte d’un coup', await lit1(/fini\s/, 30000));
 await p.screenshot({ path: join(PHOTOS, 'workingbob-terminal.png') });

@@ -4,7 +4,7 @@
 <title>Thanks Bob, 모두를 위한 오픈 소스 AI</title>
 <meta name="description" content="Thanks Bob은 휴대폰이나 컴퓨터에 오픈 소스 AI를 설치해 드려요. 무료이고, 설치한 뒤에는 인터넷 없이도 돼요.">
 <meta name="theme-color" content="#080a17">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.github.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <link rel="canonical" href="https://mcofirty.github.io/thanksbob/site/ko/">
 <link rel="alternate" hreflang="fr" href="https://mcofirty.github.io/thanksbob/site/">
 <link rel="alternate" hreflang="en" href="https://mcofirty.github.io/thanksbob/site/en/">
@@ -21,7 +21,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../../favicon.ico?5" sizes="any"><link rel="icon" type="image/png" sizes="192x192" href="../../img/web-192.png?5"><link rel="apple-touch-icon" href="../../apple-touch-180.png?5">
 <link rel="preload" href="../outfit.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../site.css?6">
+<link rel="stylesheet" href="../site.css?7">
 </head><body>
 <a class="saut" href="#contenu">본문으로 가기</a>
 
@@ -76,9 +76,9 @@
       <h2>컴퓨터에 Bob을 다운로드하세요</h2>
       
       <ul class="tele" id="tele">
-        <li data-os="win"><a class="btn trait" href="https://github.com/mcofirty/thanksbob/releases/latest/download/ThanksBob-Windows.exe">Windows용 다운로드</a><p>파란색 메시지가 나오면 ‘추가 정보’를 누른 뒤 ‘실행’을 누르세요.</p></li>
-        <li data-os="mac"><a class="btn trait" href="https://github.com/mcofirty/thanksbob/releases/latest/download/ThanksBob-Mac.dmg">Mac용 다운로드</a><p>최신 버전의 Mac(macOS 26)이 필요해요. 파일을 열고 Thanks Bob을 ‘응용 프로그램’으로 끌어다 놓은 뒤 여세요. 열리지 않으면 ‘시스템 설정’의 ‘개인정보 보호 및 보안’에서 ‘그래도 열기’를 누르세요.</p></li>
-        <li data-os="linux"><a class="btn trait" href="https://github.com/mcofirty/thanksbob/releases/latest/download/ThanksBob-Linux.deb">Linux용 다운로드</a><p>Ubuntu와 Debian용이에요. 파일을 연 뒤 ‘설치’를 누르세요.</p></li>
+        <li data-os="win"><a class="btn trait" href="https://github.com/mcofirty/thanksbob/releases/latest/download/ThanksBob-Windows.exe">Windows용 다운로드</a><p class="ver" hidden>버전 <b></b></p><p>파란색 메시지가 나오면 ‘추가 정보’를 누른 뒤 ‘실행’을 누르세요.</p></li>
+        <li data-os="mac"><a class="btn trait" href="https://github.com/mcofirty/thanksbob/releases/latest/download/ThanksBob-Mac.dmg">Mac용 다운로드</a><p class="ver" hidden>버전 <b></b></p><p>최신 버전의 Mac(macOS 26)이 필요해요. 파일을 열고 Thanks Bob을 ‘응용 프로그램’으로 끌어다 놓은 뒤 여세요. 열리지 않으면 ‘시스템 설정’의 ‘개인정보 보호 및 보안’에서 ‘그래도 열기’를 누르세요.</p></li>
+        <li data-os="linux"><a class="btn trait" href="https://github.com/mcofirty/thanksbob/releases/latest/download/ThanksBob-Linux.deb">Linux용 다운로드</a><p class="ver" hidden>버전 <b></b></p><p>Ubuntu와 Debian용이에요. 파일을 연 뒤 ‘설치’를 누르세요.</p></li>
       </ul>
       <p class="plus"><a href="workingbob.html">코드를 작성하시나요? WorkingBob을 만나 보세요</a></p>
       <p class="pourquoi">컴퓨터에 주의 메시지가 나올 수 있어요. Microsoft와 Apple이 아직 Thanks Bob을 확인하지 않았기 때문이에요.</p>
@@ -185,5 +185,5 @@
   </div>
   <p class="large fin"><a href="workingbob.html">WorkingBob</a><a href="abonnements.html">구독</a><a href="../confidentialite.html" hreflang="fr">개인정보 보호</a> AI와 앱의 로고와 이름은 각 소유자의 것이에요.</p>
 </footer>
-<script src="../site.js?3" defer></script>
+<script src="../site.js?4" defer></script>
 </body></html>

@@ -4,7 +4,7 @@
 <title>Thanks Bob、オープンソースのAIをすべての人に</title>
 <meta name="description" content="Thanks Bobは、スマートフォンやパソコンにオープンソースのAIをインストールします。無料で、インストールした後はインターネットなしで使えます。">
 <meta name="theme-color" content="#080a17">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.github.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <link rel="canonical" href="https://mcofirty.github.io/thanksbob/site/ja/">
 <link rel="alternate" hreflang="fr" href="https://mcofirty.github.io/thanksbob/site/">
 <link rel="alternate" hreflang="en" href="https://mcofirty.github.io/thanksbob/site/en/">
@@ -21,7 +21,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../../favicon.ico?5" sizes="any"><link rel="icon" type="image/png" sizes="192x192" href="../../img/web-192.png?5"><link rel="apple-touch-icon" href="../../apple-touch-180.png?5">
 <link rel="preload" href="../outfit.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../site.css?6">
+<link rel="stylesheet" href="../site.css?7">
 </head><body>
 <a class="saut" href="#contenu">本文へ移動</a>
 
@@ -76,9 +76,9 @@
       <h2>パソコンにBobをダウンロード</h2>
       
       <ul class="tele" id="tele">
-        <li data-os="win"><a class="btn trait" href="https://github.com/mcofirty/thanksbob/releases/latest/download/ThanksBob-Windows.exe">Windows版をダウンロード</a><p>青いメッセージが出たら、「詳細情報」をクリックし、次に「実行」をクリックしてください。</p></li>
-        <li data-os="mac"><a class="btn trait" href="https://github.com/mcofirty/thanksbob/releases/latest/download/ThanksBob-Mac.dmg">Mac版をダウンロード</a><p>最新のMac（macOS 26）が必要です。ファイルを開き、Thanks Bobを「アプリケーション」に移動してから開いてください。開けないときは、「システム設定」の「プライバシーとセキュリティ」で「このまま開く」を押してください。</p></li>
-        <li data-os="linux"><a class="btn trait" href="https://github.com/mcofirty/thanksbob/releases/latest/download/ThanksBob-Linux.deb">Linux版をダウンロード</a><p>UbuntuとDebian用です。ファイルを開き、「インストール」をクリックしてください。</p></li>
+        <li data-os="win"><a class="btn trait" href="https://github.com/mcofirty/thanksbob/releases/latest/download/ThanksBob-Windows.exe">Windows版をダウンロード</a><p class="ver" hidden>バージョン <b></b></p><p>青いメッセージが出たら、「詳細情報」をクリックし、次に「実行」をクリックしてください。</p></li>
+        <li data-os="mac"><a class="btn trait" href="https://github.com/mcofirty/thanksbob/releases/latest/download/ThanksBob-Mac.dmg">Mac版をダウンロード</a><p class="ver" hidden>バージョン <b></b></p><p>最新のMac（macOS 26）が必要です。ファイルを開き、Thanks Bobを「アプリケーション」に移動してから開いてください。開けないときは、「システム設定」の「プライバシーとセキュリティ」で「このまま開く」を押してください。</p></li>
+        <li data-os="linux"><a class="btn trait" href="https://github.com/mcofirty/thanksbob/releases/latest/download/ThanksBob-Linux.deb">Linux版をダウンロード</a><p class="ver" hidden>バージョン <b></b></p><p>UbuntuとDebian用です。ファイルを開き、「インストール」をクリックしてください。</p></li>
       </ul>
       <p class="plus"><a href="workingbob.html">コードを書く方へ：WorkingBobのご紹介</a></p>
       <p class="pourquoi">パソコンに注意のメッセージが出ることがあります。MicrosoftとAppleが、まだThanks Bobを確認していないためです。</p>
@@ -185,5 +185,5 @@
   </div>
   <p class="large fin"><a href="workingbob.html">WorkingBob</a><a href="abonnements.html">有料プラン</a><a href="../confidentialite.html" hreflang="fr">プライバシー</a> AIとアプリのロゴと名前は、それぞれの所有者のものです。</p>
 </footer>
-<script src="../site.js?3" defer></script>
+<script src="../site.js?4" defer></script>
 </body></html>
