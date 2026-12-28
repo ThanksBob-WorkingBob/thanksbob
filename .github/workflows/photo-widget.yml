@@ -3,20 +3,28 @@ permissions: { contents: read }
 on: { push: { branches: [claude/widget-iphone] } }
 jobs:
   sources:
-    runs-on: macos-26
+    strategy: { fail-fast: false, matrix: { os: [macos-26, macos-15, macos-15-intel] } }
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - run: |
+          if [ ${{ matrix.os }} != macos-26 ]; then ls -d /Applications/Xcode_26*.app; X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); sudo xcode-select -s "$X"; fi; xcodebuild -version
+        working-directory: .
       - run: |
           (python3 essai-widget/imap.py > imap.txt 2>&1 &)
           swiftc -swift-version 5 -o essai essai-widget/main.swift apple/Partage/WidgetCree.swift apple/Partage/Comprendre.swift apple/Partage/Courrier.swift apple/Partage/Sources.swift 2>&1 | grep -E "error|warning" | sort -u | head -30
           ./essai; echo "--- demandes reçues par la fausse boîte"; cat imap.txt
   photo:
-    runs-on: macos-26
+    strategy: { fail-fast: false, matrix: { os: [macos-26, macos-15] } }
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     defaults: { run: { working-directory: apple } }
     steps:
       - uses: actions/checkout@v4
+      - run: |
+          if [ ${{ matrix.os }} != macos-26 ]; then ls -d /Applications/Xcode_26*.app; X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); sudo xcode-select -s "$X"; fi; xcodebuild -version
+        working-directory: .
       - name: Vrai iPhone et Mac, sans signature
         run: |
           for d in iOS macOS; do xcodebuild -project ThanksBob.xcodeproj -scheme ThanksBob -destination "generic/platform=$d" -derivedDataPath b-$d CODE_SIGNING_ALLOWED=NO build > $d.log 2>&1 && echo "OK $d" || { echo "RATE $d"; grep -E "error" $d.log | sort -u | head -30; }; grep -E "warning:.*swift|swift.*warning:" $d.log | sort -u | head -8; done
@@ -32,4 +40,4 @@ jobs:
           photo liste 38; photo galerie 5; photo "former:Les derniers résultats du PSG" 9; photo "former:Mes derniers mails" 6; photo mail 5; photo chat 10; photo toucher 6
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: photos, path: apple/photos }
+        with: { name: "photos-${{ matrix.os }}", path: apple/photos }
