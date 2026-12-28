@@ -69,7 +69,7 @@ struct Racine: View {
             .overlay { NumeroVersion() }
             .sheet(isPresented: $etat.besoinIA) { PremiereIA() }
             #if os(iOS)
-            .onOpenURL { etat.ouvrir($0) }
+            .onOpenURL { if let u = etat.ouvrir($0) { ouvrir(u) } }
             .onChange(of: phase, initial: true) { if phase == .active { etat.rafraichirWidgets() } else if phase == .background { etat.ecriture?.cancel() } }
             #endif
             #if os(macOS)
