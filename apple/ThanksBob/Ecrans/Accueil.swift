@@ -52,7 +52,7 @@ struct Accueil: View {
         .toolbarVisibility(.hidden, for: .navigationBar)
         #endif
         .safeAreaBar(edge: .bottom) {
-            Composeur(invite: "Message") { etat.commencer(.question, demande: $0) }
+            Composeur(invite: String(localized: "Message")) { etat.commencer(.question, demande: $0) }
         }
     }
 }

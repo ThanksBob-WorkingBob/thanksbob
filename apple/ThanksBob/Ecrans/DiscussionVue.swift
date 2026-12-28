@@ -43,12 +43,12 @@ struct DiscussionVue: View {
             #endif
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
-                    Button(etat.modele?.nom ?? "Installer une IA") { if etat.modele == nil { etat.besoinIA = true } else { choixModele = true } }.accessibilityHint("Changer d’IA")
+                    Button(etat.modele?.nom ?? String(localized: "Installer une IA")) { if etat.modele == nil { etat.besoinIA = true } else { choixModele = true } }.accessibilityHint("Changer d’IA")
                 }
             }
             .safeAreaBar(edge: .bottom) {
                 VStack(spacing: 0) {
-                    Composeur(invite: "Message", occupe: etat.enCours != nil, arreter: etat.enCours == id ? { etat.arreter() } : nil) { etat.envoyer($0, dans: id) }
+                    Composeur(invite: String(localized: "Message"), occupe: etat.enCours != nil, arreter: etat.enCours == id ? { etat.arreter() } : nil) { etat.envoyer($0, dans: id) }
                     Text("L’IA peut se tromper.").font(.footnote).foregroundStyle(.secondary).padding(.bottom, 6)
                 }
             }
@@ -56,7 +56,7 @@ struct DiscussionVue: View {
             .fileImporter(isPresented: $choixFichier, allowedContentTypes: Document.types) { r in
                 guard let url = try? r.get() else { return }
                 Task {
-                    if let t = await Document.lire(url) { etat.envoyer("Expliquez-moi « \(url.lastPathComponent) »", piece: t, dans: id) } else { illisible = true }
+                    if let t = await Document.lire(url) { etat.envoyer(String(localized: "Expliquez-moi « \(url.lastPathComponent) »"), piece: t, dans: id) } else { illisible = true }
                 }
             }
             .alert("Aucun texte trouvé dans ce document", isPresented: $illisible) {} message: { Text("Essayez une photo nette de la page.") }
@@ -104,7 +104,7 @@ struct DiscussionVue: View {
             HStack(spacing: 8) {
                 if m.panne != true { Button("Écouter", systemImage: "speaker.wave.2") { ecouter(m.texte) } }
                 if derniere, m.panne != true {
-                    Button("Plus court") { etat.envoyer("Redites-le en plus court.", dans: id) }
+                    Button("Plus court") { etat.envoyer(String(localized: "Redites-le en plus court."), dans: id) }
                         .disabled(etat.enCours != nil)
                 }
                 if m.panne != true { ShareLink(item: m.texte) { Label("Partager", systemImage: "square.and.arrow.up") }.labelStyle(.iconOnly) }
@@ -123,7 +123,7 @@ struct DiscussionVue: View {
     private func ecouter(_ texte: String) {
         if voix.isSpeaking { voix.stopSpeaking(at: .immediate); return }
         let lecture = AVSpeechUtterance(string: texte)
-        lecture.voice = AVSpeechSynthesisVoice(language: "fr-FR")
+        lecture.voice = AVSpeechSynthesisVoice(language: Langue.voix)
         voix.speak(lecture)
     }
 }

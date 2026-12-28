@@ -97,7 +97,7 @@ final class Peintre {
     static float2x2 r(float x){float c=cos(x),d=sin(x);return float2x2(float2(c,-d),float2(d,c));}
     static float2 plier(float2 u,float2 c,float x,float w){return mix(u,c+r(x)*(u-c),w);}
     static float2 oeil(float2 u,float2 c,float f){float2 d=(u-c)/float2(.042,.047);float w=1.-doux(.75,1.35,length(d));u.y=mix(u.y,c.y+(u.y-c.y)/max(f,.09),w);return u;}
-    static float4 piece(texture2d<float> n,float2 u,float2 o,float i){float2 d=(u-o)/.32;float2 b=step(float2(.004),d)*step(d,float2(.996));return n.sample(S,float2((clamp(d.x,.004,.996)+i)/2.,d.y))*b.x*b.y;}
+    static float4 piece(texture2d<float> n,float2 u,float2 o,float i){float2 d=(u-o)/.32;float g=mix(.06,.004,i);float2 b=step(float2(g),d)*step(d,float2(1.-g));return n.sample(S,float2((clamp(d.x,.004,.996)+i)/2.,d.y))*b.x*b.y;}
     static float4 bras(texture2d<float> n,float2 u,float x,float i){float2 v=float2(.7318,.5573);return piece(n,v+r(x)*(u-v)/(1.+.12*i),float2(.60,.37),0.);}
     static float4 mine(texture2d<float> q,float2 u,float2 k){float2 d=clamp((u-float2(.335,.30))/.32,.004,.996);return q.sample(S,(d+k)/2.);}
     static float4 corps(texture2d<float> s,float2 u){float2 d=(u-float2(0.,-.05))/1.05;float2 k=step(float2(0.),d)*step(d,float2(1.));return s.sample(S,d)*k.x*k.y;}

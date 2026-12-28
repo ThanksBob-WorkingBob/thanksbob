@@ -21,7 +21,7 @@ enum Document {
 
     private static func photo(_ url: URL) async -> String? {
         var lecture = RecognizeTextRequest()
-        lecture.recognitionLanguages = [Locale.Language(identifier: "fr-FR"), Locale.Language(identifier: "en-US")]
+        lecture.recognitionLanguages = [Locale.Language(identifier: Langue.voix), Locale.Language(identifier: "en-US")]
         return try? await lecture.perform(on: url).compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n")
     }
 }

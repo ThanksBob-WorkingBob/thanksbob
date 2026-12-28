@@ -41,3 +41,11 @@ Essayer en local : `python3 -m http.server -d docs`, puis ouvrir `http://localho
 - Votre propre serveur pour ces grands modèles : voir [HEBERGEMENT.md](HEBERGEMENT.md). Fichiers dans `hebergement/`.
 - Recherche sur Internet et comparaison de produits : l'appareil interroge directement Exa, ou Parallel si Exa ne répond pas, sans compte ni clé. Seuls les mots cherchés partent, sans adresse mail, lien ni long numéro. Leurs accès gratuits sont limités ; au-delà d'un usage léger, il faudra une clé derrière un serveur. Code dans `docs/js/web.js`.
 - Logos des applications (`docs/img/apps/`) : marques de leurs propriétaires, affichées seulement pour les reconnaître.
+
+## Langues
+
+Français, anglais, espagnol, allemand, japonais et coréen. Les textes s'écrivent en français dans le code, puis se traduisent :
+
+- application web et menus de bureau : L`texte` dans le code, traductions dans `docs/js/langues/`. `node outils/langues.mjs` dit ce qui manque.
+- application Mac et iPhone : `apple/ThanksBob/Localizable.xcstrings`.
+- site : pages françaises dans `docs/site/`, traductions dans `outils/site/`. `node outils/site.mjs` refait les pages des autres langues.

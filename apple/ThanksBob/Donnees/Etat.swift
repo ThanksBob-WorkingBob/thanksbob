@@ -17,7 +17,7 @@ struct Discussion: Identifiable, Codable, Hashable {
     var id = UUID()
     var outil: Outil
     var messages: [Message] = []
-    var titre: String { messages.first?.texte ?? "Nouvelle discussion" }
+    var titre: String { messages.first?.texte ?? String(localized: "Nouvelle discussion") }
 }
 
 struct Souvenir: Identifiable, Codable, Hashable {
@@ -28,7 +28,13 @@ struct Souvenir: Identifiable, Codable, Hashable {
 enum Theme: String, Codable, CaseIterable, Identifiable {
     case automatique, clair, sombre
     var id: String { rawValue }
-    var nom: String { rawValue.capitalized }
+    var nom: String {
+        switch self {
+        case .automatique: String(localized: "Automatique")
+        case .clair: String(localized: "Clair")
+        case .sombre: String(localized: "Sombre")
+        }
+    }
 }
 
 enum Ecran: Hashable { case accueil, discussions, decouvrir, comparer, memoire, reglages, discussion(UUID) }
@@ -95,7 +101,7 @@ final class Etat {
         installation = (m.id, 0)
         panneInstallation = nil
         telechargement = Task {
-            let veille = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled], reason: "Installation d’une IA")
+            let veille = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled], reason: String(localized: "Installation d’une IA"))
             defer { ProcessInfo.processInfo.endActivity(veille); installation = nil }
             do {
                 var dossier = Modele.dossier
@@ -114,9 +120,9 @@ final class Etat {
                 Humeur.commune.feter()
                 if let a = enAttente { enAttente = nil; envoyer(a.demande, piece: a.piece, dans: a.id) }
             } catch PanneInstallation.place {
-                panneInstallation = "Il n’y a pas assez de place. Libérez \(m.taille), puis réessayez."
+                panneInstallation = String(localized: "Il n’y a pas assez de place. Libérez \(m.taille), puis réessayez.")
             } catch {
-                if !Task.isCancelled { panneInstallation = "Le téléchargement s’est arrêté. Vérifiez votre connexion et réessayez. Il reprendra où il en était." }
+                if !Task.isCancelled { panneInstallation = String(localized: "Le téléchargement s’est arrêté. Vérifiez votre connexion et réessayez. Il reprendra où il en était.") }
             }
         }
     }
@@ -160,10 +166,10 @@ final class Etat {
 
     /// Consigne donnée à l'IA avant chaque discussion.
     func consigne(_ outil: Outil) -> String {
-        let jour = Date().formatted(.dateTime.day().month(.wide).year().locale(Locale(identifier: "fr_FR")))
-        var c = "Tu es Bob, un assistant chaleureux et clair. Réponds en français, sauf si on te demande une autre langue. Vouvoie la personne. Utilise des mots simples et des phrases courtes. Va droit au but. Si tu n’es pas sûr, dis-le. N’utilise ni titre ni tableau. Nous sommes le \(jour).\n\n" + outil.consigne
+        let jour = Date().formatted(.dateTime.day().month(.wide).year())
+        var c = String(localized: "Tu es Bob, un assistant chaleureux et clair. Réponds en français, sauf si on te demande une autre langue. Vouvoie la personne. Utilise des mots simples et des phrases courtes. Va droit au but. Si tu n’es pas sûr, dis-le. N’utilise ni titre ni tableau. Nous sommes le \(jour).") + "\n\n" + outil.consigne
         if donnees.memoireActive, !donnees.souvenirs.isEmpty {
-            c += "\n\nÀ savoir sur la personne, à utiliser seulement si c’est utile :\n" + donnees.souvenirs.map { "- " + $0.texte }.joined(separator: "\n")
+            c += "\n\n" + String(localized: "À savoir sur la personne, à utiliser seulement si c’est utile :") + "\n" + donnees.souvenirs.map { "- " + $0.texte }.joined(separator: "\n")
         }
         return c
     }
@@ -184,7 +190,7 @@ final class Etat {
         guard let m = modele else { enAttente = (demande, piece, id); besoinIA = true; return }
         ajouter(Message(deMoi: true, texte: demande, piece: piece), a: id)
         let echanges = (discussion(id)?.messages ?? []).filter { $0.panne != true }.map { x in
-            Echange(deMoi: x.deMoi, texte: x.piece.map { "\(x.texte)\n\nDocument :\n\($0)" } ?? x.texte)
+            Echange(deMoi: x.deMoi, texte: x.piece.map { x.texte + "\n\n" + String(localized: "Document :") + "\n" + $0 } ?? x.texte)
         }
         enCours = id
         enDirect = ""
@@ -192,7 +198,7 @@ final class Etat {
             var panne: String?
             do {
                 for try await t in demander(m, outil: outil, echanges: echanges) { enDirect = t }
-                if enDirect.isEmpty, !Task.isCancelled { panne = "\(m.nom) n’a rien répondu. Reformulez ou choisissez une autre IA." }
+                if enDirect.isEmpty, !Task.isCancelled { panne = String(localized: "\(m.nom) n’a rien répondu. Reformulez ou choisissez une autre IA.") }
             } catch { panne = Self.dire(error, m) }
             if !enDirect.isEmpty { donnees.eau = (donnees.eau ?? 0) + Eau.litres(pour: enDirect); ajouter(Message(deMoi: false, texte: enDirect, modele: m.nom), a: id) }
             if panne == nil, !Task.isCancelled { Humeur.commune.feter() }
@@ -207,8 +213,8 @@ final class Etat {
     static func dire(_ e: Error, _ m: Modele) -> String? {
         switch e {
         case is CancellationError: nil
-        case Panne.tropLong: "Ce texte est trop long pour être lu en une fois. Envoyez-en une partie."
-        default: "\(m.nom) n’a pas pu répondre. Fermez d’autres applications ou choisissez une IA plus légère."
+        case Panne.tropLong: String(localized: "Ce texte est trop long pour être lu en une fois. Envoyez-en une partie.")
+        default: String(localized: "\(m.nom) n’a pas pu répondre. Fermez d’autres applications ou choisissez une IA plus légère.")
         }
     }
 

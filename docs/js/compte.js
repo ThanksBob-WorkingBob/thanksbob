@@ -1,7 +1,9 @@
 // Compte et abonnement (Supabase). Une session par profil, jamais partagée entre les membres.
-import { SUPABASE as URL_, SUPABASE_CLE as CLE, PRIX, PRIX_INTENSIF, APPLE, BUREAU, SITE, ABONNEMENT, COMPTE_OBLIGATOIRE } from './config.js';
+import { L, REGION, enumerer, traduit } from './langue.js';
+import { SUPABASE as URL_, SUPABASE_CLE as CLE, PRIX as P1, PRIX_INTENSIF as P2, APPLE, BUREAU, SITE, ABONNEMENT, COMPTE_OBLIGATOIRE } from './config.js';
 export const oblige = COMPTE_OBLIGATOIRE;
-export { PRIX, PRIX_INTENSIF };
+const euros = p => parseFloat(p.replace(',', '.')).toLocaleString(REGION, { style: 'currency', currency: 'EUR' });
+export const PRIX = euros(P1), PRIX_INTENSIF = euros(P2);
 const LIEU = 'thanksbob-compte';
 let qui = 1, etat = null;                        // { email, actif, formule, fin, arret, part }
 // Apple impose son propre paiement pour les abonnements : absent de l’app Apple tant qu’il n’est pas ajouté.
@@ -19,11 +21,11 @@ export const toutOublier = () => { localStorage.removeItem(LIEU); etat = null; }
 
 // La liste des grands modèles vient du relais : elle dit aussi chez qui ils tournent.
 const LISTE = 'thanksbob-grands';
-const M = x => ({ id: 'n-' + x.api, api: x.api, n: x.n, e: x.chez, t: x.t, vue: x.vue, chez: x.chez, formule: x.formule, nuage: 1, serveur: { url: URL_ + '/functions/v1/ia', jeton } });
+const M = x => ({ id: 'n-' + x.api, api: x.api, n: x.n, e: x.chez, t: traduit(x.t), vue: x.vue, chez: x.chez, formule: x.formule, nuage: 1, serveur: { url: URL_ + '/functions/v1/ia', jeton } });
 let liste = (() => { try { return JSON.parse(localStorage.getItem(LISTE)) || []; } catch { return []; } })();
 export const modeles = () => vend() && etat?.actif ? liste.filter(x => x.formule !== 'intensif' || etat.formule === 'intensif').map(M) : [];
 /** Chez qui partent les messages des abonnés, pour le dire avant l'achat. */
-export const hebergeurs = () => [...new Set(liste.flatMap(x => x.chez.split(', ou ')))].join(' ou ');
+export const hebergeurs = () => enumerer([...new Set(liste.flatMap(x => x.chez.split(', ou ')))], 1);
 export async function catalogue() {
   if (!vend()) return;
   const r = await fetch(URL_ + '/functions/v1/ia', { headers: { apikey: CLE } });
@@ -125,7 +127,7 @@ export async function actualiser() {
   // Sans abonnement en vente, le compte existe seul : rien à lire dans la base.
   if (!vend()) { await jeton(); const s = session(), vu = { email: s.email, actif: false, abonne: false, part: 0 }; garder({ ...s, vu }); return etat = vu; }
   const p = qui, d = new Date(), m = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-01`;
-  const [[a], [c]] = await Promise.all([tables('abonnements?select=statut,formule,fin,arret'), tables('consommation?select=cout&mois=eq.' + m), catalogue().catch(() => {})]);
+  const [[a], [c]] = await Promise.all([tables(L`abonnements?select=statut,formule,fin,arret`), tables('consommation?select=cout&mois=eq.' + m), catalogue().catch(() => {})]);
   const s = lire()[p];
   if (!s) return etat = null;
   const vu = { email: s.email, actif: !!a && ['active', 'trialing'].includes(a.statut) && Date.parse(a.fin) + 864e5 > Date.now(), abonne: !!a && a.statut !== 'canceled', formule: a?.formule, fin: a?.fin, arret: a?.arret, part: Math.min(100, Math.round((c?.cout || 0) / (PLAFONDS[a?.formule] || PLAFONDS.simple) * 100)) };

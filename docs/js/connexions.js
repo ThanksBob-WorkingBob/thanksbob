@@ -1,25 +1,26 @@
 // Applications reliées : MCP (le standard utilisé par ChatGPT), Google et Microsoft.
 // Le navigateur parle directement à chaque service, sans serveur intermédiaire.
+import { L, REGION, VERBES, enumerer, evoque, plat as net } from './langue.js';
 import * as config from './config.js';
 
 const G = 'https://www.googleapis.com/auth/', MS = 'https://graph.microsoft.com/';
 export const SERVICES = [
-  { id: 'gmail', n: 'Gmail', d: 'Lire et envoyer des mails', type: 'google', genre: 'mail', scope: `${G}gmail.readonly ${G}gmail.compose` },
-  { id: 'gagenda', n: 'Google Agenda', d: 'Voir et ajouter des rendez-vous', type: 'google', genre: 'agenda', scope: `${G}calendar.events` },
-  { id: 'gdrive', n: 'Google Drive', d: 'Trouver et lire vos fichiers', type: 'google', genre: 'fichiers', scope: `${G}drive.readonly` },
-  { id: 'outlook', n: 'Outlook', d: 'Lire et envoyer des mails', type: 'microsoft', genre: 'mail', scope: `${MS}Mail.Read ${MS}Mail.Send offline_access` },
-  { id: 'oagenda', n: 'Calendrier Outlook', d: 'Voir et ajouter des rendez-vous', type: 'microsoft', genre: 'agenda', scope: `${MS}Calendars.ReadWrite offline_access` },
-  { id: 'notion', n: 'Notion', d: 'Pages et notes', url: 'https://mcp.notion.com/mcp', avec: ['google', 'apple', 'microsoft'] },
-  { id: 'clickup', n: 'ClickUp', d: 'Tâches et projets', url: 'https://mcp.clickup.com/mcp', avec: ['google'] },
-  { id: 'linear', n: 'Linear', d: 'Suivi de projets', url: 'https://mcp.linear.app/mcp', avec: ['google'] },
-  { id: 'fireflies', n: 'Fireflies', d: 'Comptes rendus de réunion', url: 'https://api.fireflies.ai/mcp', avec: ['google', 'microsoft'] },
-  { id: 'wix', n: 'Wix', d: 'Votre site Internet', url: 'https://mcp.wix.com/mcp', avec: ['google', 'apple'] },
-  { id: 'paypal', n: 'PayPal', d: 'Factures et paiements', url: 'https://mcp.paypal.com/mcp' },
-  { id: 'hf', n: 'Hugging Face', d: 'Modèles et outils d’IA', url: 'https://huggingface.co/mcp' },
+  { id: 'gmail', n: 'Gmail', d: L`Lire et envoyer des mails`, type: 'google', genre: 'mail', scope: `${G}gmail.readonly ${G}gmail.compose` },
+  { id: 'gagenda', n: L`Google Agenda`, d: L`Voir et ajouter des rendez-vous`, type: 'google', genre: 'agenda', scope: `${G}calendar.events` },
+  { id: 'gdrive', n: 'Google Drive', d: L`Trouver et lire vos fichiers`, type: 'google', genre: 'fichiers', scope: `${G}drive.readonly` },
+  { id: 'outlook', n: 'Outlook', d: L`Lire et envoyer des mails`, type: 'microsoft', genre: 'mail', scope: `${MS}${L`Mail.Read ${MS}Mail.Send offline_access`}` },
+  { id: 'oagenda', n: L`Calendrier Outlook`, d: L`Voir et ajouter des rendez-vous`, type: 'microsoft', genre: 'agenda', scope: `${MS}${L`Calendars.ReadWrite offline_access`}` },
+  { id: 'notion', n: 'Notion', d: L`Pages et notes`, url: 'https://mcp.notion.com/mcp', avec: ['google', 'apple', 'microsoft'] },
+  { id: 'clickup', n: 'ClickUp', d: L`Tâches et projets`, url: 'https://mcp.clickup.com/mcp', avec: ['google'] },
+  { id: 'linear', n: 'Linear', d: L`Suivi de projets`, url: 'https://mcp.linear.app/mcp', avec: ['google'] },
+  { id: 'fireflies', n: 'Fireflies', d: L`Comptes rendus de réunion`, url: 'https://api.fireflies.ai/mcp', avec: ['google', 'microsoft'] },
+  { id: 'wix', n: 'Wix', d: L`Votre site Internet`, url: 'https://mcp.wix.com/mcp', avec: ['google', 'apple'] },
+  { id: 'paypal', n: 'PayPal', d: L`Factures et paiements`, url: 'https://mcp.paypal.com/mcp' },
+  { id: 'hf', n: 'Hugging Face', d: L`Modèles et outils d’IA`, url: 'https://huggingface.co/mcp' },
 ];
 /** Un compte relie toutes ses applications en une fois. */
-export const COMPTES = { google: { n: 'Google', d: 'Gmail, Agenda et Drive' }, microsoft: { n: 'Microsoft', d: 'Outlook et son calendrier' } };
-export const APPAREIL = { id: 'appareil', n: 'Cet appareil', type: 'appareil' };
+export const COMPTES = { google: { n: 'Google', d: L`Gmail, Agenda et Drive` }, microsoft: { n: 'Microsoft', d: L`Outlook et son calendrier` } };
+export const APPAREIL = { id: 'appareil', n: L`Cet appareil`, type: 'appareil' };
 
 // ---------- Accès, séparés par profil ----------
 const CLE = 'thanksbob-acces', ATTENTE = 'thanksbob-retour';
@@ -103,20 +104,20 @@ export async function terminer() {
   history.replaceState(null, '', config.NATIF ? location.pathname : retour());
   let g; try { g = JSON.parse(localStorage.getItem(ATTENTE)); } catch {}
   localStorage.removeItem(ATTENTE);
-  if (!g || g.etat !== o('state') || Date.now() - g.le > 9e5 || g.emetteur && o('iss') && o('iss') !== g.emetteur) return { erreur: 'Connexion interrompue. Recommencez.' };
+  if (!g || g.etat !== o('state') || Date.now() - g.le > 9e5 || g.emetteur && o('iss') && o('iss') !== g.emetteur) return { erreur: L`Connexion interrompue. Recommencez.` };
   qui = g.profil;
   const l = g.ids ? SERVICES.filter(x => g.ids.includes(x.id)) : [g.perso || SERVICES.find(x => x.id === g.id)], s = g.ids ? COMPTES[l[0].type] : l[0];
-  if (o('error')) return { erreur: `${s.n} n’a pas été relié.` };
+  if (o('error')) return { erreur: L`${s.n} n’a pas été relié.` };
   try {
     const t = o('access_token') ? { access_token: o('access_token'), expires_in: +o('expires_in'), scope: o('scope') } : await formulaire(g.jeton, { grant_type: 'authorization_code', code: o('code'), redirect_uri: retour(), client_id: g.client, code_verifier: g.verif, ...g.ressource ? { resource: g.ressource } : {} });
     if (!t.access_token) throw new Error('jeton');
     // La personne peut refuser une partie des accès : seules les applications autorisées sont reliées.
     const court = x => x.replace(MS, '').toLowerCase(), recus = t.scope?.split(' ').map(court);
     const ok = g.ids && recus ? l.filter(x => x.scope.split(' ').every(y => y === 'offline_access' || recus.includes(court(y)))) : l;
-    if (!ok.length) return { erreur: `${s.n} n’a donné accès à aucune application.` };
+    if (!ok.length) return { erreur: L`${s.n} n’a donné accès à aucune application.` };
     for (const x of ok) ecrire(x.id, range(g, t));
-    return { nom: ok.map(x => x.n).join(', ').replace(/, ([^,]*)$/, ' et $1'), n: ok.length };
-  } catch (e) { console.error(e); return { erreur: `${s.n} n’a pas répondu. Recommencez.` }; }
+    return { nom: enumerer(ok.map(x => x.n)), n: ok.length };
+  } catch (e) { console.error(e); return { erreur: L`${s.n} n’a pas répondu. Recommencez.` }; }
 }
 
 export const delier = id => { sessions.delete(qui + id); cache.delete(qui + id); ecrire(id); };
@@ -187,25 +188,25 @@ export async function mcp(s, method, params, signal, essai = 0) {
 // ---------- Outils des mails et agendas ----------
 const T = (d, req) => ({ type: 'string', description: d, req });
 const outil = (name, titre, description, champs, lecture) => ({ name, titre, description, lecture, schema: { type: 'object', properties: Object.fromEntries(Object.entries(champs).map(([k, { req, ...v }]) => [k, v])), required: Object.keys(champs).filter(k => champs[k].req) } });
-const ENVOI = { destinataire: T('Adresse mail', 1), objet: T('Objet', 1), texte: T('Texte complet du mail', 1) };
-const RDV = { titre: T('Titre', 1), debut: T('Date et heure locales, format 2026-12-31T14:00', 1), fin: T('Fin, même format'), lieu: T('Lieu') };
+const ENVOI = { destinataire: T(L`Adresse mail`, 1), objet: T(L`Objet`, 1), texte: T(L`Texte complet du mail`, 1) };
+const RDV = { titre: T(L`Titre`, 1), debut: T(L`Date et heure locales, format 2026-12-31T14:00`, 1), fin: T(L`Fin, même format`), lieu: T(L`Lieu`) };
 const NATIFS = {
   mail: [
-    outil('chercher_mails', 'Chercher des mails', 'Liste les mails les plus récents, avec expéditeur, objet, date et début du texte. Sans recherche, donne les derniers reçus.', { recherche: T('Mots ou nom à chercher, facultatif') }, true),
-    outil('lire_mail', 'Lire un mail', 'Donne le texte complet d’un mail trouvé par chercher_mails.', { id: T('Identifiant du mail', 1) }, true),
-    outil('envoyer_mail', 'Envoyer un mail', 'Envoie un mail. L’utilisateur le relit et valide avant l’envoi.', ENVOI),
+    outil('chercher_mails', L`Chercher des mails`, L`Liste les mails les plus récents, avec expéditeur, objet, date et début du texte. Sans recherche, donne les derniers reçus.`, { recherche: T(L`Mots ou nom à chercher, facultatif`) }, true),
+    outil('lire_mail', L`Lire un mail`, L`Donne le texte complet d’un mail trouvé par chercher_mails.`, { id: T(L`Identifiant du mail`, 1) }, true),
+    outil('envoyer_mail', L`Envoyer un mail`, L`Envoie un mail. L’utilisateur le relit et valide avant l’envoi.`, ENVOI),
   ],
   agenda: [
-    outil('voir_agenda', 'Voir l’agenda', 'Liste les rendez-vous entre deux dates.', { du: T('Premier jour, format 2026-12-31', 1), au: T('Dernier jour inclus, même format', 1) }, true),
-    outil('ajouter_rendez_vous', 'Ajouter un rendez-vous', 'Ajoute un rendez-vous. L’utilisateur valide avant.', RDV),
+    outil('voir_agenda', L`Voir l’agenda`, L`Liste les rendez-vous entre deux dates.`, { du: T(L`Premier jour, format 2026-12-31`, 1), au: T(L`Dernier jour inclus, même format`, 1) }, true),
+    outil('ajouter_rendez_vous', L`Ajouter un rendez-vous`, L`Ajoute un rendez-vous. L’utilisateur valide avant.`, RDV),
   ],
   fichiers: [
-    outil('chercher_fichiers', 'Chercher des fichiers', 'Liste les fichiers les plus récents du Drive. Sans recherche, donne les derniers modifiés.', { recherche: T('Mots du nom ou du contenu, facultatif') }, true),
-    outil('lire_fichier', 'Lire un fichier', 'Donne le texte d’un fichier trouvé par chercher_fichiers.', { id: T('Identifiant du fichier', 1) }, true),
+    outil('chercher_fichiers', L`Chercher des fichiers`, L`Liste les fichiers les plus récents du Drive. Sans recherche, donne les derniers modifiés.`, { recherche: T(L`Mots du nom ou du contenu, facultatif`) }, true),
+    outil('lire_fichier', L`Lire un fichier`, L`Donne le texte d’un fichier trouvé par chercher_fichiers.`, { id: T(L`Identifiant du fichier`, 1) }, true),
   ],
   appareil: [
-    outil('envoyer_mail', 'Préparer un mail', 'Ouvre le mail prêt à envoyer dans l’application de mails.', ENVOI),
-    outil('ajouter_rendez_vous', 'Ajouter un rendez-vous', 'Crée un rendez-vous à ouvrir dans le calendrier de l’appareil.', RDV),
+    outil('envoyer_mail', L`Préparer un mail`, L`Ouvre le mail prêt à envoyer dans l’application de mails.`, ENVOI),
+    outil('ajouter_rendez_vous', L`Ajouter un rendez-vous`, L`Crée un rendez-vous à ouvrir dans le calendrier de l’appareil.`, RDV),
   ],
 };
 
@@ -216,11 +217,11 @@ const appel = async (s, url, o = {}, signal, essai = 0, brut) => {
   return brut ? r.blob() : r.status === 202 || r.status === 204 ? null : r.json();
 };
 const nuHtml = h => { const d = new DOMParser().parseFromString(h, 'text/html'); d.querySelectorAll('style,script,head').forEach(x => x.remove()); return d.body.textContent.replace(/[ \t\u00a0]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim(); };
-const quand = d => new Date(d).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-const jour = d => new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
-const dateOk = t => { const d = new Date(t); if (isNaN(d)) throw new Error('Date illisible : ' + t); return d; };
+const quand = d => new Date(d).toLocaleString(REGION, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const jour = d => new Date(d + 'T12:00').toLocaleDateString(REGION, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+const dateOk = t => { const d = new Date(t); if (isNaN(d)) throw new Error(L`Date illisible : ${t}`); return d; };
 const finDe = a => a.fin ? dateOk(a.fin) : new Date(+dateOk(a.debut) + 36e5);
-const adresse = t => { const m = /[^\s<>,;"']+@[^\s<>,;"']+\.[^\s<>,;"']+/.exec(t || ''); if (!m) throw new Error('Adresse mail manquante ou incomplète.'); return m[0]; };
+const adresse = t => { const m = /[^\s<>,;"']+@[^\s<>,;"']+\.[^\s<>,;"']+/.exec(t || ''); if (!m) throw new Error(L`Adresse mail manquante ou incomplète.`); return m[0]; };
 const utf8 = t => { let s = ''; for (const o of new TextEncoder().encode(t)) s += String.fromCharCode(o); return btoa(s); };
 const deB64 = t => new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
 const corps = p => { if (p.mimeType === 'text/plain' && p.body?.data) return deB64(p.body.data); const l = (p.parts || []).map(x => [x.mimeType, corps(x)]).filter(x => x[1]); const c = l.find(x => x[0] === 'text/plain') || l[0]; return c ? c[1] : p.mimeType === 'text/html' && p.body?.data ? nuHtml(deB64(p.body.data)) : ''; };
@@ -231,67 +232,66 @@ const FAIRE = {
     async chercher_mails(s, a, sg) {
       const l = (await appel(s, `${GM}messages?maxResults=8&q=${encodeURIComponent(a.recherche || 'in:inbox')}`, {}, sg)).messages || [];
       const d = await Promise.all(l.map(x => appel(s, `${GM}messages/${x.id}?format=metadata&metadataHeaders=From&metadataHeaders=Subject`, {}, sg)));
-      return d.map(m => { const h = n => m.payload.headers.find(x => x.name.toLowerCase() === n)?.value || ''; return `id ${m.id} | ${quand(+m.internalDate)} | ${h('from')} | ${h('subject')} | ${nuHtml(m.snippet)}`; }).join('\n') || 'Aucun mail trouvé.';
+      return d.map(m => { const h = n => m.payload.headers.find(x => x.name.toLowerCase() === n)?.value || ''; return `id ${m.id} | ${quand(+m.internalDate)} | ${h('from')} | ${h('subject')} | ${nuHtml(m.snippet)}`; }).join('\n') || L`Aucun mail trouvé.`;
     },
-    async lire_mail(s, a, sg) { return corps((await appel(s, `${GM}messages/${encodeURIComponent(a.id)}?format=full`, {}, sg)).payload) || 'Ce mail ne contient pas de texte.'; },
+    async lire_mail(s, a, sg) { return corps((await appel(s, `${GM}messages/${encodeURIComponent(a.id)}?format=full`, {}, sg)).payload) || L`Ce mail ne contient pas de texte.`; },
     async envoyer_mail(s, a, sg) {
       const m = `To: ${adresse(a.destinataire)}\r\nSubject: =?UTF-8?B?${utf8(a.objet || '')}?=\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${utf8(a.texte || '').replace(/.{76}/g, '$&\r\n')}`;
       await appel(s, GM + 'messages/send', { method: 'POST', body: JSON.stringify({ raw: utf8(m).replace(/\+/g, '-').replace(/\//g, '_') }) }, sg);
-      return 'Mail envoyé.';
+      return L`Mail envoyé.`;
     },
   },
   gagenda: {
     async voir_agenda(s, a, sg) {
       const l = (await appel(s, `${GA}?singleEvents=true&orderBy=startTime&maxResults=40&timeMin=${encodeURIComponent(dateOk(a.du.slice(0, 10) + 'T00:00').toISOString())}&timeMax=${encodeURIComponent(dateOk((a.au || a.du).slice(0, 10) + 'T23:59:59').toISOString())}`, {}, sg)).items;
-      return l.map(e => `${e.start.date ? jour(e.start.date) + ', toute la journée' : quand(e.start.dateTime)} | ${e.summary || 'Sans titre'}${e.location ? ' | ' + e.location : ''}`).join('\n') || 'Aucun rendez-vous.';
+      return l.map(e => `${e.start.date ? jour(e.start.date) + L`, toute la journée` : quand(e.start.dateTime)} | ${e.summary || L`Sans titre`}${e.location ? ' | ' + e.location : ''}`).join('\n') || L`Aucun rendez-vous.`;
     },
-    async ajouter_rendez_vous(s, a, sg) { await appel(s, GA, { method: 'POST', body: JSON.stringify({ summary: a.titre, location: a.lieu, start: { dateTime: dateOk(a.debut).toISOString() }, end: { dateTime: finDe(a).toISOString() } }) }, sg); return 'Rendez-vous ajouté.'; },
+    async ajouter_rendez_vous(s, a, sg) { await appel(s, GA, { method: 'POST', body: JSON.stringify({ summary: a.titre, location: a.lieu, start: { dateTime: dateOk(a.debut).toISOString() }, end: { dateTime: finDe(a).toISOString() } }) }, sg); return L`Rendez-vous ajouté.`; },
   },
   gdrive: {
     async chercher_fichiers(s, a, sg) {
       const t = (a.recherche || '').replace(/[\\']/g, ' ').trim(), q = `trashed = false and mimeType != 'application/vnd.google-apps.folder'${t ? ` and (name contains '${t}' or fullText contains '${t}')` : ''}`;
       const l = (await appel(s, `${GD}?pageSize=10&fields=files(id,name,mimeType,modifiedTime)${t ? '' : '&orderBy=modifiedTime%20desc'}&q=${encodeURIComponent(q)}`, {}, sg)).files;
-      return l.map(f => `id ${f.id} | ${f.name} | modifié le ${quand(f.modifiedTime)}`).join('\n') || 'Aucun fichier trouvé.';
+      return l.map(f => L`id ${f.id} | ${f.name} | modifié le ${quand(f.modifiedTime)}`).join('\n') || L`Aucun fichier trouvé.`;
     },
     async lire_fichier(s, a, sg) {
       const u = GD + '/' + encodeURIComponent(a.id), f = await appel(s, u + '?fields=name,mimeType,size', {}, sg), g = f.mimeType.startsWith('application/vnd.google-apps.');
-      if (!g && f.size > 2e7) throw new Error('Ce fichier est trop lourd.');
+      if (!g && f.size > 2e7) throw new Error(L`Ce fichier est trop lourd.`);
       const b = await appel(s, g ? `${u}/export?mimeType=${/spreadsheet/.test(f.mimeType) ? 'text/csv' : 'text/plain'}` : u + '?alt=media', {}, sg, 0, true);
-      if (g) return await b.text() || 'Ce fichier est vide.';
+      if (g) return await b.text() || L`Ce fichier est vide.`;
       const { lire } = await import('./fichiers.js'), d = await lire(new File([b], f.name, { type: f.mimeType }), 1280, async () => { throw new Error('format'); }).catch(() => null);
-      return d?.texte?.trim() || 'Ce format de fichier ne peut pas être lu.';
+      return d?.texte?.trim() || L`Ce format de fichier ne peut pas être lu.`;
     },
   },
   outlook: {
     async chercher_mails(s, a, sg) {
       const q = a.recherche ? `$search=${encodeURIComponent('"' + a.recherche.replace(/["\\]/g, ' ') + '"')}` : '$orderby=receivedDateTime%20desc';
       const l = (await appel(s, `${MG}${a.recherche ? '' : 'mailFolders/inbox/'}messages?$top=8&$select=id,subject,from,receivedDateTime,bodyPreview&${q}`, {}, sg)).value;
-      return l.map(m => `id ${m.id} | ${quand(m.receivedDateTime)} | ${m.from?.emailAddress?.name || ''} <${m.from?.emailAddress?.address || ''}> | ${m.subject} | ${m.bodyPreview.slice(0, 160).replace(/\s+/g, ' ')}`).join('\n') || 'Aucun mail trouvé.';
+      return l.map(m => `id ${m.id} | ${quand(m.receivedDateTime)} | ${m.from?.emailAddress?.name || ''} <${m.from?.emailAddress?.address || ''}> | ${m.subject} | ${m.bodyPreview.slice(0, 160).replace(/\s+/g, ' ')}`).join('\n') || L`Aucun mail trouvé.`;
     },
     async lire_mail(s, a, sg) { const m = await appel(s, `${MG}messages/${encodeURIComponent(a.id)}?$select=body`, {}, sg); return m.body.contentType === 'html' ? nuHtml(m.body.content) : m.body.content; },
-    async envoyer_mail(s, a, sg) { await appel(s, MG + 'sendMail', { method: 'POST', body: JSON.stringify({ message: { subject: a.objet, body: { contentType: 'Text', content: a.texte }, toRecipients: [{ emailAddress: { address: adresse(a.destinataire) } }] } }) }, sg); return 'Mail envoyé.'; },
+    async envoyer_mail(s, a, sg) { await appel(s, MG + 'sendMail', { method: 'POST', body: JSON.stringify({ message: { subject: a.objet, body: { contentType: 'Text', content: a.texte }, toRecipients: [{ emailAddress: { address: adresse(a.destinataire) } }] } }) }, sg); return L`Mail envoyé.`; },
   },
   oagenda: {
     async voir_agenda(s, a, sg) {
       const l = (await appel(s, `${MG}calendarView?$top=40&$orderby=start/dateTime&$select=subject,start,location,isAllDay&startDateTime=${encodeURIComponent(dateOk(a.du.slice(0, 10) + 'T00:00').toISOString())}&endDateTime=${encodeURIComponent(dateOk((a.au || a.du).slice(0, 10) + 'T23:59:59').toISOString())}`, {}, sg)).value;
-      return l.map(e => `${e.isAllDay ? jour(e.start.dateTime.slice(0, 10)) + ', toute la journée' : quand(e.start.dateTime + 'Z')} | ${e.subject || 'Sans titre'}${e.location?.displayName ? ' | ' + e.location.displayName : ''}`).join('\n') || 'Aucun rendez-vous.';
+      return l.map(e => `${e.isAllDay ? jour(e.start.dateTime.slice(0, 10)) + L`, toute la journée` : quand(e.start.dateTime + 'Z')} | ${e.subject || L`Sans titre`}${e.location?.displayName ? ' | ' + e.location.displayName : ''}`).join('\n') || L`Aucun rendez-vous.`;
     },
-    async ajouter_rendez_vous(s, a, sg) { const d = x => ({ dateTime: x.toISOString().slice(0, 19), timeZone: 'UTC' }); await appel(s, MG + 'events', { method: 'POST', body: JSON.stringify({ subject: a.titre, location: { displayName: a.lieu || '' }, start: d(dateOk(a.debut)), end: d(finDe(a)) }) }, sg); return 'Rendez-vous ajouté.'; },
+    async ajouter_rendez_vous(s, a, sg) { const d = x => ({ dateTime: x.toISOString().slice(0, 19), timeZone: 'UTC' }); await appel(s, MG + 'events', { method: 'POST', body: JSON.stringify({ subject: a.titre, location: { displayName: a.lieu || '' }, start: d(dateOk(a.debut)), end: d(finDe(a)) }) }, sg); return L`Rendez-vous ajouté.`; },
   },
   appareil: {
-    async envoyer_mail(s, a) { ouvrir(`mailto:${encodeURIComponent(adresse(a.destinataire))}?subject=${encodeURIComponent(a.objet || '')}&body=${encodeURIComponent((a.texte || '').replace(/\r?\n/g, '\r\n'))}`); return 'Le mail est ouvert dans l’application de mails. L’utilisateur doit encore l’envoyer.'; },
+    async envoyer_mail(s, a) { ouvrir(`mailto:${encodeURIComponent(adresse(a.destinataire))}?subject=${encodeURIComponent(a.objet || '')}&body=${encodeURIComponent((a.texte || '').replace(/\r?\n/g, '\r\n'))}`); return L`Le mail est ouvert dans l’application de mails. L’utilisateur doit encore l’envoyer.`; },
     async ajouter_rendez_vous(s, a) {
       const d = x => x.toISOString().replace(/[-:]|\.\d+/g, ''), t = x => String(x).replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n');
       const f = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Thanks Bob//FR', 'BEGIN:VEVENT', 'UID:' + alea(), 'DTSTAMP:' + d(new Date()), 'DTSTART:' + d(dateOk(a.debut)), 'DTEND:' + d(finDe(a)), 'SUMMARY:' + t(a.titre), ...a.lieu ? ['LOCATION:' + t(a.lieu)] : [], 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
       ouvrir(URL.createObjectURL(new Blob([f], { type: 'text/calendar' })), 'rendez-vous.ics');
-      return 'Le fichier du rendez-vous est téléchargé. L’utilisateur doit l’ouvrir pour l’ajouter à son calendrier.';
+      return L`Le fichier du rendez-vous est téléchargé. L’utilisateur doit l’ouvrir pour l’ajouter à son calendrier.`;
     },
   },
 };
 const ouvrir = (url, nom) => { const a = document.createElement('a'); a.href = url; if (nom) a.download = nom; a.click(); };
 
 // ---------- Pour l'IA ----------
-const net = t => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const simplifier = (x, n = 0) => { // schéma raccourci, pour les petits modèles
   if (!x || typeof x !== 'object' || n > 4) return { type: 'string' };
   const r = {};
@@ -314,8 +314,8 @@ export async function outils(s, demande, max, signal) {
     do { const r = await mcp(s, 'tools/list', curseur ? { cursor: curseur } : {}, signal); l.push(...r.tools); curseur = r.nextCursor; } while (curseur && l.length < 200);
     cache.set(qui + s.id, l);
   }
-  const mots = net(demande).split(/[^a-z0-9]+/).filter(x => x.length > 3), lie = { cherche: 'search', trouve: 'search', liste: 'list', cree: 'create', ajoute: 'create', modifie: 'update', supprime: 'delete', montre: 'get', lis: 'get' };
-  const note = o => { const t = net(o.name + ' ' + (o.description || '').slice(0, 400)); return mots.reduce((n, m) => n + (t.includes(m) ? 2 : 0) + (Object.entries(lie).some(([f, e]) => m.startsWith(f) && net(o.name).includes(e)) ? 4 : 0), /search|list|fetch|get/.test(o.name) ? 1.5 : 0); };
+  const mots = net(demande).split(/[^a-z0-9]+/).filter(x => x.length > 3);
+  const note = o => { const t = net(o.name + ' ' + (o.description || '').slice(0, 400)); return mots.reduce((n, m) => n + (t.includes(m) ? 2 : 0) + (Object.entries(VERBES).some(([f, e]) => m.startsWith(f) && net(o.name).includes(e)) ? 4 : 0), /search|list|fetch|get/.test(o.name) ? 1.5 : 0); };
   return l.map(o => [note(o), o]).sort((a, b) => b[0] - a[0]).slice(0, max).map(([, o]) => ({ name: o.name, titre: o.annotations?.title || o.title || o.name.replace(/[_-]+/g, ' '), description: (o.description || '').slice(0, 300), lecture: o.annotations?.readOnlyHint === true && o.annotations?.destructiveHint !== true, schema: simplifier(o.inputSchema) }));
 }
 export async function executer(s, nom, args, signal) {
@@ -327,15 +327,14 @@ export async function executer(s, nom, args, signal) {
 }
 
 // Choix du service d'après la demande.
-const MAIL = /\b(e-?mails?|mails?|courriels?|boite de reception|gmail|outlook)\b/, FICHIERS = /\b(drive|mes (fichiers|documents))\b/, AGENDA = /\b(agenda|calendrier|rendez-?vous|rdv|reunions?|planning)\b/;
 /** Renvoie le service à utiliser, ou { manque: 'mail' | 'agenda' } si aucun n'est relié, ou null. */
 export function choisir(texte) {
-  const t = net(texte), l = relies(), nomme = l.find(s => t.includes(net(s.n)));
+  const t = net(texte), e = evoque(texte), l = relies(), nomme = l.find(s => t.includes(net(s.n)));
   if (nomme) return nomme;
-  const g = MAIL.test(t) ? 'mail' : AGENDA.test(t) ? 'agenda' : FICHIERS.test(t) && l.some(x => x.genre === 'fichiers') ? 'fichiers' : '';
+  const g = e.mail ? 'mail' : e.agenda ? 'agenda' : e.fichiers && l.some(x => x.genre === 'fichiers') ? 'fichiers' : '';
   if (!g) return null;
   const s = l.find(x => x.genre === g);
   if (s) return s;
-  if (/\b(envoie|envoyer|envoyez|prepare|ajoute|ajouter|ajoutez|note|notez|planifie|mets|mettez|cree|creer)\b/.test(t)) return APPAREIL;
-  return /\b(mes|mon|ma)\b.{0,25}\b(e-?mails?|mails?|courriels?|agenda|calendrier|rendez-?vous|rdv|reunions?|planning)\b/.test(t) ? { manque: g } : null;
+  if (e.ordre) return APPAREIL;
+  return e.mes ? { manque: g } : null;
 }
