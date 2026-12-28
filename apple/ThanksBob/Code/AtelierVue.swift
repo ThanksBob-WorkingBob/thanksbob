@@ -36,12 +36,14 @@ struct AtelierVue: View {
             .padding(22).frame(width: 440).background(Palette.carte).foregroundStyle(Palette.encre).preferredColorScheme(.dark)
         }
         .task { await c.relire() }
+        .onAppear { if etat.ouvreReglages { etat.ouvreReglages = false; c.page = .reglages } }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in Task { await c.relire() } }
     }
     @ViewBuilder private var centre: some View {
         switch c.page {
         case .accueil, .projets: ProjetsVue()
         case .usage: Utilisation()
+        case .reglages: VStack(alignment: .leading, spacing: 0) { Text(L("Réglages")).font(.system(size: 20, weight: .semibold)).padding(.top, 20).padding(.horizontal, 20); Reglages() }.frame(maxWidth: 720).frame(maxWidth: .infinity)
         case .fil: if let f = c.fil { FilVue(fil: f).id(f.id) } else { ProjetsVue() }
         }
     }
@@ -54,7 +56,7 @@ private struct Cote: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 8) { Mascotte(cote: 34); Text(verbatim: "Working Bob").font(.system(size: 15, weight: .semibold)); Spacer(); Bouton("sidebar.left", L("Cacher le menu")) { c.donnees.cote = false } }.padding(.top, 34).padding(.bottom, 8)
+            HStack(spacing: 8) { Enseigne().frame(width: 148).padding(.leading, 8); Spacer(); Bouton("sidebar.left", L("Cacher le menu")) { c.donnees.cote = false } }.padding(.top, 34).padding(.bottom, 8)
             HStack { Image(systemName: "magnifyingglass").foregroundStyle(Palette.doux); TextField(L("Rechercher"), text: $cherche).textFieldStyle(.plain) }.font(.system(size: 13.5)).padding(.horizontal, 10).frame(height: 34).cadre(Palette.champ, coins: 8).padding(.bottom, 4)
             LigneMenu("plus", L("Ouvrir un dossier")) { c.ouvrirDossier() }
             LigneMenu("folder", L("Projets"), choisie: c.page == .projets || c.page == .accueil) { c.page = .projets }
@@ -75,7 +77,8 @@ private struct Cote: View {
             Trait().padding(.vertical, 6)
             HStack(spacing: 4) {
                 Bouton("gauge.with.dots.needle.33percent", L("Utilisation"), actif: c.page == .usage) { c.page = .usage }
-                Bouton("rectangle.portrait.and.arrow.right", L("Revenir à Thanks Bob")) { c.enregistrer(); etat.donnees.workingBob = nil }
+                Bouton("gearshape", L("Réglages"), actif: c.page == .reglages) { c.page = .reglages }.keyboardShortcut(",", modifiers: .command)
+                Bouton("rectangle.portrait.and.arrow.right", L("Revenir à Thanks Bob")) { etat.passer(working: false) }
                 Spacer()
             }
         }

@@ -6,7 +6,9 @@ import { L, LANGUE, LANGUES, REGION, changerLangue, enumerer } from './langue.js
 import * as terminal from './terminal.js';
 import { bascule, fondu } from './bascule.js';
 import { consoVues } from './conso.js';
-import { REMIS, fenetre } from './fenetre.js';
+import { EXEMPLES, REMIS, fenetre, quand } from './fenetre.js';
+import { plusTard, prochain } from './taches.js';
+import { prise } from './raccourcis.js';
 import { ETAPES, SOURCE, bilan, litres } from './eau.js';
 import { coul } from './images.js';
 
@@ -156,7 +158,7 @@ export function reglages(o) {
     },
     voix() {
       const S = o.S(), v = voix(), n = v.find(x => x.voiceURI === S.vx);
-      return page(`<h1>${L`Voix et dictée`}</h1><h2>${L`Lecture`}</h2>${tog('rgs:lire', S.lire, L`Lire les réponses à voix haute`)}${v.length ? ligne('voix', L`Voix`, n?.name || L`Automatique`) : ''}<h2>${L`Vitesse`}</h2>${seg('rgvit', [['0.8', L`Lente`], ['', L`Normale`], ['1.2', L`Rapide`]], S.vit || '', L`Vitesse`)}${btn('essai', L`Écouter un exemple`, 'alt')}${o.Reco && o.enregistre ? `<h2>${L`Dictée`}</h2>${seg('rgdic', [['', L`Rapide`], ['ici', L`Privée`]], S.dic || '', L`Dictée`)}<p class="sous">${S.dic ? L`Votre voix reste sur cet appareil. Un complément s’installe une fois.` : L`Votre navigateur transcrit la voix et peut l’envoyer à son éditeur.`}</p>` : ''}`);
+      return page(`<h1>${L`Voix et dictée`}</h1><h2>${L`Lecture`}</h2>${tog('rgs:lire', S.lire, L`Lire les réponses à voix haute`)}${v.length ? ligne('voix', L`Voix`, n?.name || L`Automatique`) : ''}<h2>${L`Vitesse`}</h2>${seg('rgvit', [['0.8', L`Lente`], ['', L`Normale`], ['1.2', L`Rapide`]], S.vit || '', L`Vitesse`)}${btn('essai', L`Écouter un exemple`, 'alt')}${o.Reco && o.enregistre ? `<h2>${L`Dictée`}</h2>${seg('rgdic', [['', L`Rapide`], ['ici', L`Privée`]], S.dic || '', L`Dictée`)}<p class="sous">${S.dic ? L`Votre voix reste sur cet appareil. Un complément s’installe une fois.` : L`Votre navigateur transcrit la voix et peut l’envoyer à son éditeur.`}</p>` : ''}${o.Reco || o.enregistre ? `${tog('rgpb:net', moi().net, L`Nettoyer ce que vous dictez`, L`Sans « euh », sans mot répété, avec une majuscule et un point.`)}<label><b>${L`Votre dictionnaire`}</b><textarea class="zone" data-p="dico" rows="3" maxlength="1500" placeholder="${L`Des mots à écrire comme vous, séparés par des virgules : Anthropic, TypeScript, Maëlys`}">${esc(moi().dico || '')}</textarea></label><p class="sous">${L`Quand la dictée entend un de ces mots, à une lettre près, elle l’écrit comme ici.`}</p>` : ''}`);
     },
     infos() {
       const p = moi(), c = !o.kid() && cpt.pret();
@@ -182,13 +184,56 @@ export function reglages(o) {
   };
 
   const X = {
-    rgat(k, v) { const a = o.S().at ||= { d: true }; if (v) a[k] = v; else delete a[k]; draw(1); }, rgatb(k) { const a = o.S().at ||= { d: true }; a[k] = !a[k]; draw(1); o.atelier().retour(); },
-    rgferme() { o.quitter(); },
+    rgat(k, v) { const a = o.S().at ||= { d: true }; if (v) a[k] = v; else delete a[k]; draw(1); }, rgatb(k) { const a = o.S().at ||= { d: true }; if (a[k]) delete a[k]; else a[k] = true; draw(1); o.atelier().retour(); },
+    rgferme() { prise.id = ''; o.quitter(); },
+    rgnav(k) { const a = o.S().at ||= { d: true }, l = new Set((a.sansnav || '').split(',').filter(Boolean)); l.has(k) ? l.delete(k) : l.add(k); if (l.size) a.sansnav = [...l].join(); else delete a.sansnav; draw(1); },
+    rgpb(k) { const p = moi(); if (p[k]) delete p[k]; else p[k] = 1; draw(1); },
+    // Raccourcis clavier : le suivant à choisir, ou le retour à ceux du début.
+    raccprend(id) { prise.id = prise.id === id ? '' : id; draw(1); },
+    raccremet(id) { const a = o.S().at; if (!a?.touches) return; if (id) delete a.touches[id]; if (!id || !Object.keys(a.touches).length) delete a.touches; prise.id = ''; draw(1); },
     rgremet() { dlg(`<h1 id="dt">${L`Rétablir les réglages ?`}</h1><p>${L`Les réglages de Working Bob reviennent comme au début. Vos projets, vos discussions et vos clés restent.`}</p>${btn('rgremetok', L`Rétablir`)}${fermerBtn()}`); },
-    rgremetok() { const a = o.S().at; if (a) for (const k of REMIS) delete a[k]; shut(); draw(1); o.atelier().retour(); toast(L`Réglages rétablis`); },
+    rgremetok() { const a = o.S().at; if (a) for (const k of REMIS) delete a[k]; shut(); draw(1); o.atelier().retour(); o.atelier().taille(); toast(L`Réglages rétablis`); },
+    // Reporter une discussion : elle quitte le menu et revient à l'heure choisie (Paramètres, Archives, pour la reprendre avant).
+    reporter(i, k) {
+      const S = o.S(), c = S.chats.find(c => c.id == i), m = +S.at?.matin || 9; if (!c || o.occupe() === c.id) return;
+      if (!k) return dlg(`<h1 id="dt">${L`Reporter cette discussion`}</h1><p>${L`Elle quitte le menu et revient à l’heure choisie.`}</p>${[['h1', L`Dans 1 heure`], ['h3', L`Dans 3 heures`], ['demain', L`Demain matin`], ['lundi', L`Lundi matin`]].map(([x, t]) => `<button class="rang" data-a="reporter:${i}:${x}"><span>${t}</span><span class="soft">${quand(plusTard(x, Date.now(), m))}</span></button>`).join('')}${fermerBtn()}`);
+      shut(); c.rp = plusTard(k, Date.now(), m); S.conv = null; o.aller('home'); toast(L`Discussion reportée`, () => { delete c.rp; draw(1); });
+    },
+    revient(i) { const c = o.S().chats.find(c => c.id == i); if (c) delete c.rp; draw(1); },
+    // Tâches planifiées : un message envoyé à Bob à heure fixe (taches.js calcule les dates, atelier.js les lance).
+    tacheneuve(i = '') {
+      const a = o.S().at ||= { d: true }, t = (a.taches || []).find(x => x.id == i) || EXEMPLES()[+i.slice(2)] || {}, l = o.atelier().liste();
+      const ici = t.p ? [{ id: t.p.id, nom: t.p.d }, ...l.filter(d => d.id !== t.p.id)] : l;
+      dlg(`<h1 id="dt">${t.id ? L`Modifier la tâche` : L`Nouvelle tâche`}</h1><label><b>${L`Nom`}</b><input type="text" id="tn" value="${esc(t.n || '')}" maxlength="80" autocomplete="off"></label>
+<label><b>${L`Message pour Bob`}</b><textarea id="tm" rows="4" maxlength="4000">${esc(t.m || '')}</textarea></label>
+<label><b>${L`Projet`}</b><select id="tp"><option value="">${L`Sans projet`}</option>${ici.map(d => `<option value="${esc(d.id)}" data-n="${esc(d.nom)}"${t.p?.id === d.id ? ' selected' : ''}>${esc(d.nom)}</option>`).join('')}</select></label>
+<label><b>${L`Quand`}</b><select id="tq">${[['jour', L`Tous les jours`], ['semaine', L`Du lundi au vendredi`], ['heures', L`Toutes les quelques heures`]].map(([k, n]) => `<option value="${k}"${(t.q || 'jour') === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+<label><b>${L`Heure de départ`}</b><input type="time" id="th" value="${esc(t.h || '09:00')}"></label>
+<label><b>${L`Nombre d’heures entre deux départs`}</b><input type="number" id="tx" min="1" max="168" value="${+t.x || 6}"></label>
+<p class="err" id="terr" hidden></p>${btn('tacheok:' + (t.id || ''), L`Enregistrer`)}${fermerBtn()}`);
+    },
+    tacheok(i) {
+      const v = k => document.querySelector('#' + k), a = o.S().at ||= { d: true }, n = v('tn').value.trim(), m = v('tm').value.trim(), z = v('terr');
+      if (!n || !m) { z.textContent = L`Donnez un nom à la tâche et écrivez le message pour Bob.`; z.hidden = false; return; }
+      const d = v('tp').selectedOptions[0], q = v('tq').value, l = a.taches ||= [];
+      const t = { id: +i || Date.now(), n, m, q, h: /^\d\d:\d\d$/.test(v('th').value) ? v('th').value : '09:00', x: Math.min(168, Math.max(1, Math.round(+v('tx').value) || 6)), on: 1, ...d.value ? { p: { id: d.value, d: d.dataset.n } } : {} };
+      t.pr = prochain(t); const j = l.findIndex(x => x.id === t.id); j < 0 ? l.push(t) : l[j] = t;
+      shut(); draw(1);
+    },
+    tacheon(i) { const t = (o.S().at?.taches || []).find(x => x.id == i); if (!t) return; if (t.on) delete t.on; else { t.on = 1; t.pr = prochain(t); } draw(1); },
+    tachesup(i) { const a = o.S().at; if (!a?.taches) return; a.taches = a.taches.filter(x => x.id != i); if (!a.taches.length) delete a.taches; draw(1); },
+    // Maintenance : les étapes de Bob (fichiers lus, commandes) quittent les discussions de plus de 30 jours.
+    rgallege() {
+      const S = o.S(), vieux = Date.now() - 30 * 864e5; let n = 0;
+      for (const c of S.chats) if (c.who === S.cur && c.a === 'code' && (c.ts || 0) < vieux) for (const g of c.ms) if (g.et?.length) { n += g.et.length; delete g.et; }
+      draw(1); toast(n ? L`${n} étapes retirées des anciennes discussions` : L`Rien à retirer : aucune discussion de plus de 30 jours ne garde d’étapes.`);
+    },
     desarchive(i) { const c = o.S().chats.find(c => c.id == i); if (c) c.ar = 0; draw(1); },
-    archive(i) { const c = o.S().chats.find(c => c.id == i); if (!c || o.occupe() === c.id) return; c.ar = 1; o.S().conv = null; o.aller('home'); toast(L`Discussion archivée`, () => { c.ar = 0; draw(1); }); },
-    rg(n) { if (n === 'projets' && o.wb()) o.atelier().recents(); o.S().rg = n; o.aller('rg'); }, retourrg() { o.aller('par'); },
+    archive(i, ok) {
+      const c = o.S().chats.find(c => c.id == i); if (!c || o.occupe() === c.id) return;
+      if (!ok && o.S().at?.carch) return dlg(`<h1 id="dt">${L`Archiver cette discussion ?`}</h1><p>${L`Elle quitte le menu. Vous la retrouvez dans Paramètres, Archives.`}</p>${btn(`archive:${i}:1`, L`Archiver`)}${fermerBtn()}`);
+      shut(); c.ar = 1; o.S().conv = null; o.aller('home'); toast(L`Discussion archivée`, () => { c.ar = 0; draw(1); }); },
+    rg(n) { if (['projets', 'taches'].includes(n) && o.wb()) o.atelier().recents(); o.S().rg = n; o.aller('rg'); }, retourrg() { o.aller('par'); },
     bascule() { if (o.passer(!terminal.choisi(o.S()))) fondu(() => draw(1)); },
     rgs(k) { const S = o.S(); S[k] = !S[k]; draw(1); },
     rgp(k, v) { moi()[k] = v; draw(1); },

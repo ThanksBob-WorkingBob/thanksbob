@@ -5,6 +5,9 @@
 const BASE = 'thanksbob', ANCIEN = 'thanksbob1', DELAI = 300;
 // Ce qui décrit l'écran d'un onglet, pas les données : deux onglets ouverts ne se le disputent pas.
 const VUE = ['v', 'conv', 'step', 'choix', 'tout', 'fini', 'apres', 'rg', 'ed', 'replie', 'cur'];
+// Application de bureau : Thanks Bob et Working Bob gardent chacun leur écran et leur apparence. Le reste est commun.
+const PC = globalThis.thanksbobBureau, CADRE = PC?.working ? 'vue-working' : 'vue';
+if (PC) VUE.push('theme', 'avant', 'logo');
 const MOI = Math.random().toString(36).slice(2);
 
 let db = null, canal = null, lire = () => null, minuterie = 0, enCours = null, dernier = 0;
@@ -31,7 +34,7 @@ async function base() {
 }
 const toutLire = async () => {
   const t = db.transaction(['etat', 'chats']), e = t.objectStore('etat');
-  const [etat, vue, chats] = await Promise.all([attendre(e.get('etat')), attendre(e.get('vue')), attendre(t.objectStore('chats').getAll())]);
+  const [etat, vue, chats] = await Promise.all([attendre(e.get('etat')), attendre(e.get(CADRE)), attendre(t.objectStore('chats').getAll())]);
   return etat ? { etat, vue: vue || {}, chats: chats.sort((a, b) => a.id - b.id) } : null;
 };
 const noter = (etat, chats) => { vuEtat = empreinte(JSON.stringify(etat)); empreintes = new Map(chats.map(c => [c.id, empreinte(JSON.stringify(c))])); };
@@ -88,7 +91,7 @@ async function ecrire(discussionsSeules) {
   try {
     const t = db.transaction(['etat', 'chats'], 'readwrite'), e = t.objectStore('etat'), c = t.objectStore('chats');
     if (aEtat) e.put(etat, 'etat');
-    if (aVue) e.put(vue, 'vue');
+    if (aVue) e.put(vue, CADRE);
     for (const [x] of change) c.put(x, x.id);
     for (const id of partis) c.delete(id);
     await fini(t);

@@ -52,14 +52,16 @@ jobs:
             echo "SIGNE=1" >> "$GITHUB_ENV"
           fi
           npm run paquet -- "${OPTIONS[@]}"
-          ./workingbob.sh
+          npm run paquet:working -- "${OPTIONS[@]}"
       - name: Vérifier la signature Windows
         if: matrix.nom == 'Windows' && env.SIGNE == '1'
         shell: pwsh
         run: |
-          $s = Get-AuthenticodeSignature sortie/ThanksBob-Windows.exe
-          if ($s.Status -ne 'Valid') { throw "Signature Windows : $($s.Status)" }
-          Write-Output "::notice::Windows : signé par $($s.SignerCertificate.Subject)"
+          foreach ($f in 'ThanksBob', 'WorkingBob') {
+            $s = Get-AuthenticodeSignature "sortie/$f-Windows.exe"
+            if ($s.Status -ne 'Valid') { throw "Signature Windows de $f : $($s.Status)" }
+            Write-Output "::notice::Windows : $f signé par $($s.SignerCertificate.Subject)"
+          }
       - name: Installer comme une personne
         run: |
           case "${{ matrix.nom }}" in
@@ -81,13 +83,16 @@ jobs:
       - name: Essayer la mise à jour
         # En administrateur sur Linux : personne n'est là pour taper le mot de passe.
         run: ${{ matrix.nom == 'Linux' && 'sudo env "PATH=$PATH" "THANKSBOB_APP=$THANKSBOB_APP" xvfb-run -a' || '' }} node essai-maj.js
-      - name: Essayer le téléchargement Working Bob
+      - name: Essayer Working Bob, installé à côté de Thanks Bob
         run: |
           case "${{ matrix.nom }}" in
-            Windows) powershell -Command "Start-Process -Wait sortie/WorkingBob-Windows.exe -ArgumentList '/S'" ;;
-            Linux) sudo apt-get -o DPkg::Lock::Timeout=180 install -y -qq --reinstall --allow-downgrades ./sortie/WorkingBob-Linux.deb > /dev/null ;;
+            Windows) powershell -Command "Start-Process -Wait sortie/WorkingBob-Windows.exe -ArgumentList '/S'"
+              W=$(find "$LOCALAPPDATA/Programs" -name "Working Bob.exe" | head -1); W=$(cygpath -w "$W") ;;
+            Linux) sudo apt-get -o DPkg::Lock::Timeout=180 install -y -qq ./sortie/WorkingBob-Linux.deb > /dev/null; W="/opt/Working Bob/working-bob" ;;
           esac
+          test -f "$W"; test -f "$THANKSBOB_APP"; export WORKINGBOB_APP="$W"
           ${{ matrix.nom == 'Linux' && 'xvfb-run -a' || '' }} node essai-wb.js
+          ${{ matrix.nom == 'Linux' && 'sudo env "PATH=$PATH" "THANKSBOB_APP=$W" xvfb-run -a' || 'THANKSBOB_APP="$W"' }} node essai-maj.js
       - uses: actions/upload-artifact@v4
         with:
           name: ThanksBob-${{ matrix.nom }}
@@ -96,13 +101,11 @@ jobs:
             bureau/sortie/ThanksBob-${{ matrix.nom }}.${{ matrix.ext }}
             bureau/sortie/WorkingBob-${{ matrix.nom }}.${{ matrix.ext }}
             bureau/sortie/latest*.yml
+            bureau/sortie/workingbob*.yml
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'photos-${{ matrix.nom }}', path: bureau/sortie/photos }
   mac:
-    # Le Mac n'est pas mis en ligne pour l'instant, à la demande du propriétaire : il se fabrique et s'essaie sur les branches (workflow_dispatch), jamais sur main.
-    # Le jour où il doit sortir : retirer la ligne « if » ci-dessous.
-    if: github.ref != 'refs/heads/main'
     runs-on: macos-26
     timeout-minutes: 45
     defaults: { run: { working-directory: apple } }

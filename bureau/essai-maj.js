@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 
-const APP = process.env.THANKSBOB_APP, SORTIE = join(import.meta.dirname, 'sortie'), linux = process.platform === 'linux', MARQUE = '// ancienne';
+const APP = process.env.THANKSBOB_APP, SORTIE = join(import.meta.dirname, 'sortie'), linux = process.platform === 'linux', NOM = basename(APP).replace(/\.exe$/, ''), MARQUE = '// ancienne';
 const temoin = join(dirname(APP), 'resources', 'docs', 'js', 'config.js'), attends = ms => new Promise(r => setTimeout(r, ms));
 const dire = (t, c = true) => console.log(`::${c ? 'notice' : 'error'}::${process.platform} : ${c ? 'ok' : 'RATÉ'} ${t}`);
 const demandes = [];
@@ -24,9 +24,9 @@ p.stdout.on('data', d => { sortie += d; }); p.stderr.on('data', d => { sortie +=
 let ferme = false; p.once('exit', () => { ferme = true; });
 for (let i = 0; i < 150 && (ancienne() || !ferme); i++) await attends(1000);
 await attends(5000);
-const vivante = linux ? +execSync('pgrep -xc thanks-bob || true').toString() > 0 : execSync('tasklist /FI "IMAGENAME eq Thanks Bob.exe"').toString().includes('Thanks Bob.exe');
+const vivante = linux ? +execSync(`pgrep -xc ${NOM} || true`).toString() > 0 : execSync(`tasklist /FI "IMAGENAME eq ${NOM}.exe"`).toString().includes(NOM + '.exe');
 const bon = !ancienne() && ferme && vivante;
 dire(`mise à jour posée : ${!ancienne()}, ancienne fermée : ${ferme}, rouverte : ${vivante} (${demandes.join(', ')})`, bon);
 if (!bon) console.log(sortie.slice(-4000));
-try { execSync(linux ? 'pkill -x thanks-bob' : 'taskkill /F /IM "Thanks Bob.exe"'); } catch {}
+try { execSync(linux ? `pkill -x ${NOM}` : `taskkill /F /IM "${NOM}.exe"`); } catch {}
 process.exit(bon ? 0 : 1);

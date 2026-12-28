@@ -423,3 +423,24 @@ img.logo{object-fit:contain}
 .us .jauge{display:block;max-width:420px;margin:14px 0 8px}.us .rwc{margin-top:26px}
 @container(min-width:760px){.uh{grid-template-columns:minmax(0,5fr) minmax(0,11fr);gap:40px}}@container(max-width:520px){.uw td,.uw th{padding:10px 5px;font-size:.92rem}.uw td:nth-child(4),.uw th:nth-child(4){display:none}.ugc{height:180px}.ugz{margin-left:54px}}
 @media(max-width:1000px){.rwf.ue{grid-template:auto minmax(0,1fr)/minmax(0,1fr)}.ue .rwt{flex-wrap:wrap;padding:8px 12px}}
+/* Working Bob : réglages d'apparence choisis dans ses paramètres (fenetre.js, themes.js) */
+html.pm :is(.ai code,.ai pre,.dif pre,#atsor,#ated .cm-scroller,.cs){font-family:var(--mono)}
+html.wb[data-lg=large] :is(#log,.ft)>*{max-width:980px}html.wb[data-lg=pleine] :is(#log,.ft)>*{max-width:none}
+html.at[data-pd=etroit]{--atd:clamp(360px,34vw,640px)}html.at[data-pd=large]{--atd:clamp(520px,60vw,1300px)}
+.dif .duo{display:grid;grid-template-columns:1fr 1fr}.dif .duo pre{min-width:0}.dif .duo pre+pre{border-left:1px solid var(--rule)}.dif pre span:empty::before{content:" "}
+.rwl input[type=range]{width:200px;flex:none;margin:0;accent-color:var(--main)}.rwl output{width:4.2em;text-align:right;font-size:.92rem;color:var(--soft);font-variant-numeric:tabular-nums}
+.rwl input[type=color]{width:56px;height:40px;flex:none;padding:0;border:0;border-radius:10px;background:none;cursor:pointer}
+.rwl .themes{flex-wrap:wrap;justify-content:flex-end;max-width:100%}.rwl .themes button{display:inline-flex;align-items:center;gap:8px}
+.past{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;border:2px solid;flex:none}.past i{width:8px;height:8px;border-radius:50%}
+.rwl.apercu{min-height:0;background:var(--bg)}.rwl.apercu p{margin:0;max-width:none}.rwl.apercu pre{margin:0;padding:0;width:100%;overflow-x:auto}.rwl.apercu.dif{border-radius:0;box-shadow:none;margin:0}
+.rkh{display:flex;align-items:center;gap:12px;width:100%;margin:0 auto 18px}.rkh .rwq{flex:1;height:48px;border:0;border-radius:14px;background:var(--fill)}
+.rkg[hidden]{display:none}.rk[hidden]{display:none!important}
+.touche{min-height:36px;min-width:64px;padding:0 6px;border-radius:10px;font-size:.92rem;color:var(--soft);flex:none}.touche:hover,.touche[aria-pressed=true]{background:var(--pill);color:var(--ink)}.touche[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--main);padding:0 12px}.touche.sans{padding:0 12px}
+#palq{width:100%;margin:0 0 10px}#pall{max-height:52vh;overflow:auto}#pall kbd{font:inherit;font-size:.88rem;padding:3px 9px;border-radius:8px;background:var(--pill);margin-left:auto;flex:none}
+.top [data-a^="epingle"][aria-pressed=true]{color:var(--main)}
+/* Working Bob : captures d'écran, tâches planifiées, reports */
+.caps{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;max-height:60vh;overflow:auto}.caps button{display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid var(--rule);border-radius:12px;background:none;color:inherit;text-align:left;cursor:pointer;min-width:0}.caps button:hover,.caps button:focus-visible{border-color:var(--main)}.caps img{width:100%;aspect-ratio:16/10;object-fit:contain;background:#0006;border-radius:8px}.caps span{font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eclair{position:fixed;inset:0;z-index:99;background:#fff;pointer-events:none;animation:eclair .45s ease-out forwards}@keyframes eclair{from{opacity:.55}to{opacity:0}}@media (prefers-reduced-motion:reduce){.eclair{display:none}}
+dialog label>select,dialog label>input[type=time],dialog label>input[type=number]{display:block;width:100%;min-height:48px;margin-top:4px;padding:.5rem .8rem;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit}dialog label>textarea{margin-top:4px;resize:vertical}dialog label+label{display:block;margin-top:.7rem}
+.rwl.tache{flex-wrap:wrap}.rwl.tache .mini[aria-pressed=true]{border-color:var(--main);color:var(--main)}
+dialog .rang{display:flex;justify-content:space-between;gap:12px;width:100%}

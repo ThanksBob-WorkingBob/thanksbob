@@ -59,3 +59,36 @@ export const extraire = t => {
   // Un fichier complet se termine par </html>, ou au moins par la fin du bloc de code.
   return { h, entier: /<\/html>\s*$/i.test(h) || !!m?.[2] && !/<html/i.test(h) };
 };
+
+// ---------- Dictée ----------
+const sansAccent = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const proche = (a, b) => {   // une lettre d'écart au plus, pour les mots d'au moins cinq lettres
+  if (a === b) return true; if (Math.min(a.length, b.length) < 5 || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0, j = 0, n = 0;
+  while (i < a.length && j < b.length) { if (a[i] === b[j]) { i++; j++; continue; } if (++n > 1) return false; if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; } }
+  return n + (a.length - i) + (b.length - j) <= 1;
+};
+/** Écrit les mots du dictionnaire comme la personne les écrit : « anthropique » devient « Anthropic ». `mots` : séparés par des virgules. */
+export function dictionnaire(t, mots) {
+  const l = (mots || '').split(/[,;\n]/).map(m => m.trim()).filter(Boolean).slice(0, 200); if (!l.length) return t;
+  for (const m of l.filter(m => /\s/.test(m))) t = t.replace(new RegExp(m.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+'), 'giu'), m);
+  const un = l.filter(m => !/\s/.test(m)).map(m => [sansAccent(m), m]);
+  return t.replace(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu, w => { const n = sansAccent(w), x = un.find(([k]) => k === n) || un.find(([k]) => proche(k, n)); return x ? x[1] : w; });
+}
+/** Retire les hésitations et les mots dits deux fois, met une majuscule au début et un point à la fin. */
+export function nettoyer(t) {
+  t = t.replace(/(^|[\s,])(?:euh+|heu+|hum+|bah|ben|uh+|um+|erm+|ähm?|eh+m+)(?=[\s,.!?…]|$)[,]?/giu, '$1').replace(/(?<![\p{L}’'])(?!(?:nous|vous)(?![\p{L}]))([\p{L}’']+)(\s+\1(?![\p{L}’']))+/giu, '$1').replace(/\s+([,.…])/g, '$1').replace(/,\s*,/g, ',').replace(/\s{2,}/g, ' ').trim().replace(/^[,;]\s*/, '');
+  if (!t) return '';
+  t = t[0].toUpperCase() + t.slice(1);
+  return /[.!?…:»"”)]$/.test(t) ? t : t + '.';
+}
+
+/** Mode diffusion : à l'écran seulement, les adresses e-mail, les adresses IP et les clés reconnues sont masquées. Le texte envoyé et copié ne change pas. */
+export const masquer = t => String(t)
+  .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '•••@•••')
+  .replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, '•••.•••.•••.•••')
+  .replace(/\b(sk-|ghp_|gho_|ghs_|github_pat_|glpat-|xox[abp]-|hf_|AKIA|AIza)[\w-]{8,}/g, (m, p) => p + '••••••••');
+
+const MOTEURS = { '': 'https://duckduckgo.com/?q=', google: 'https://www.google.com/search?q=', bing: 'https://www.bing.com/search?q=', qwant: 'https://www.qwant.com/?q=', ecosia: 'https://www.ecosia.org/search?q=', brave: 'https://search.brave.com/search?q=' };
+/** Ce que la barre d'adresse cherche quand on n'y écrit pas une adresse. */
+export const chercher = (q, moteur = '') => (MOTEURS[moteur] || MOTEURS['']) + encodeURIComponent(q.trim());

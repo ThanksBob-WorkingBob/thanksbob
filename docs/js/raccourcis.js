@@ -1,0 +1,49 @@
+// Raccourcis clavier de Working Bob : la liste, les touches du début, et celles que la personne a choisies (S.at.touches).
+import { L } from './langue.js';
+
+export const MAC = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform);
+/** Raccourci en cours de choix dans les paramètres : la prochaine touche lui revient. */
+export const prise = { id: '' };
+/** Touches d'un appui, par exemple « ctrl+shift+k ». Ctrl et ⌘ comptent pour la même touche. Vide tant que seule une touche d'appoint est tenue. */
+export function touches(e) {
+  if (e.getModifierState?.('AltGraph')) return '';   // AltGr écrit un caractère (€, [, @) : ce n'est pas un raccourci
+  let k = /^Digit\d$/.test(e.code || '') ? e.code[5] : e.altKey && /^Key[A-Z]$/.test(e.code || '') ? e.code[3].toLowerCase() : (e.key || '').toLowerCase();
+  if (['control', 'meta', 'shift', 'alt', 'altgraph', 'dead', 'process', 'unidentified', ''].includes(k)) return '';
+  if (k === ' ') k = 'espace';
+  return (e.ctrlKey || e.metaKey ? 'ctrl+' : '') + (e.altKey ? 'alt+' : '') + (e.shiftKey ? 'shift+' : '') + k;
+}
+const NOMS = () => ({ espace: L`Espace`, enter: L`Entrée`, escape: L`Échap`, arrowup: '↑', arrowdown: '↓', arrowleft: '←', arrowright: '→', tab: 'Tab', backspace: '⌫', delete: L`Suppr` });
+/** Le raccourci tel qu'il s'écrit sur les touches. */
+export const ecrit = (c, mac = MAC) => c ? c.split('+').map(k => k === 'ctrl' ? mac ? '⌘' : 'Ctrl' : k === 'alt' ? mac ? '⌥' : 'Alt' : k === 'shift' ? mac ? '⇧' : L`Maj` : NOMS()[k] || (k.length === 1 ? k.toUpperCase() : k[0].toUpperCase() + k.slice(1))).join(mac ? ' ' : ' + ') : '';
+
+/** [nom du groupe, [[clé, nom, touches du début, « projet » si un dossier doit être ouvert]]] */
+export const GROUPES = () => [
+  [L`Navigation`, [['palette', L`Toutes les commandes`, 'ctrl+k'], ['dossier', L`Ouvrir un dossier`, 'ctrl+o'], ['fichier', L`Chercher un fichier`, 'ctrl+p', 'projet'], ['cherche', L`Chercher dans le projet`, 'ctrl+shift+f', 'projet'],
+    ['droite', L`Panneau de droite`, 'ctrl+b'], ['grand', L`Agrandir le panneau de droite`, ''], ['menu', L`Menu de gauche`, 'ctrl+shift+h'], ['param', L`Paramètres`, 'ctrl+,'], ['usage', L`Utilisation`, 'ctrl+shift+u'], ['details', L`Détails de la discussion`, 'ctrl+shift+b']]],
+  [L`Discussions`, [['neuve', L`Nouvelle discussion`, 'ctrl+n'], ['sansprojet', L`Nouvelle discussion sans projet`, ''], ['chercherfil', L`Rechercher une discussion`, 'ctrl+shift+o'], ['suiv', L`Discussion suivante`, 'ctrl+alt+arrowdown'], ['prec', L`Discussion précédente`, 'ctrl+alt+arrowup'],
+    ['epingler', L`Épingler ou désépingler`, 'ctrl+shift+p'], ['archiver', L`Archiver`, 'ctrl+shift+s'], ['reporter', L`Reporter la discussion`, ''], ['arreter', L`Arrêter la réponse`, 'ctrl+.'], ['refaire', L`Refaire la dernière réponse`, ''], ['copier', L`Copier la dernière réponse`, 'ctrl+shift+c']]],
+  [L`Zone d’écriture`, [['ecrire', L`Écrire à Bob`, 'ctrl+l'], ['dictee', L`Dicter`, 'ctrl+shift+d'], ['capture', L`Joindre une capture d’écran`, 'ctrl+shift+x'], ['ia', L`Changer d’IA`, 'ctrl+shift+m'], ['acces', L`Changer l’accès de Bob`, 'ctrl+shift+a', 'projet'], ['branche', L`Changer de branche`, 'ctrl+shift+g', 'projet']]],
+  [L`Terminal`, [['terminal', L`Afficher ou masquer le terminal`, 'ctrl+j'], ['neufterm', L`Nouveau terminal`, ''], ['cote', L`Terminaux côte à côte`, ''], ['fermeterm', L`Arrêter ce terminal`, '']]],
+  [L`Fichiers et modifications`, [['enregistrer', L`Enregistrer`, 'ctrl+s', 'projet'], ['modifs', L`Voir les modifications`, 'ctrl+shift+e', 'projet'], ['version', L`Enregistrer une version`, '', 'projet'], ['nav', L`Ouvrir le navigateur`, ''], ['recharger', L`Recharger la page du navigateur`, '']]],
+  [L`Apparence`, [['jeu', L`Passer du sombre au clair`, '']]],
+];
+export const TOUS = () => GROUPES().flatMap(g => g[1]);
+/** Les touches d'une commande : celles choisies, sinon celles du début. '' : aucune. */
+export const de = (x, a = {}) => a.touches?.[x[0]] ?? x[2];
+/** La commande que lancent ces touches. Ctrl + 1 … 9 ouvre la discussion de ce rang, sauf si la personne a donné ces touches à autre chose. */
+export function commande(c, a = {}) {
+  if (!c) return null;
+  const x = TOUS().find(x => de(x, a) === c); if (x) return x;
+  const m = /^ctrl\+([1-9])$/.exec(c); return m ? ['fil', '', c, '', +m[1]] : null;
+}
+/** Donne des touches à une commande. Rend le nom de celle qui les avait et les perd. */
+export function donner(a, id, c) {
+  const t = a.touches ||= {}; let perd = '';
+  if (c) for (const x of TOUS()) if (x[0] !== id && de(x, a) === c) { t[x[0]] = ''; perd = x[1]; }
+  const x = TOUS().find(x => x[0] === id);
+  if (c === x[2]) delete t[id]; else t[id] = c;
+  if (!Object.keys(t).length) delete a.touches;
+  return perd;
+}
+/** Des touches peuvent-elles servir de raccourci ? Il faut Ctrl, ⌘ ou Alt, ou une touche F1 … F12 : une lettre seule doit rester une lettre. */
+export const possible = c => /^(ctrl\+|alt\+)/.test(c) || /^(shift\+)?f\d{1,2}$/.test(c);

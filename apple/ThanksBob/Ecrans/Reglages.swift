@@ -10,12 +10,15 @@ struct Reglages: View {
     var body: some View {
         @Bindable var etat = etat
         Form {
+            #if os(macOS)
+            Section { Bascule(working: Binding { etat.donnees.workingBob == true } set: { etat.passer(working: $0, reglages: true) }) }
+            #endif
             CompteurEau(litres: etat.donnees.eau ?? 0)
-            Section("Thème") {
+            if etat.donnees.workingBob != true { Section("Thème") {
                 Picker("Thème", selection: $etat.donnees.theme) { ForEach(Theme.allCases) { Text($0.nom).tag($0) } }
                     .pickerStyle(.segmented)
                     .labelsHidden()
-            }
+            } }
             Section("Logo de l’application") { ChoixLogo() }
             Picker("Langue", selection: $langue) { ForEach(Langue.toutes, id: \.self) { Text(verbatim: Langue.nom($0)).tag($0) } }
                 .onChange(of: langue) { Langue.choisir(langue) }
@@ -27,12 +30,6 @@ struct Reglages: View {
                 }
                 Toggle("Lire les réponses à voix haute", isOn: Binding { etat.donnees.lire == true } set: { etat.donnees.lire = $0 })
             }
-            #if os(macOS)
-            Toggle(isOn: Binding { etat.donnees.workingBob == true } set: { etat.donnees.workingBob = $0 ? true : nil }) {
-                Text(verbatim: "Working Bob")
-                Text("Le mode pour coder : projets, éditeur, terminal, Git, Claude et GPT")
-            }
-            #endif
             LabeledContent("Vos discussions", value: String(localized: "Restent sur cet appareil"))
             #if os(iOS)
             NavigationLink("Mémoire") { MemoireVue() }
@@ -54,7 +51,8 @@ struct Reglages: View {
             .buttonStyle(.borderless)
         }
         .formStyle(.grouped)
-        .fondApp()
+        .scrollContentBackground(.hidden)
+        .background(etat.donnees.workingBob == true ? Color.clear : Color.fond, ignoresSafeAreaEdges: .all) // Working Bob a son propre fond
         .navigationTitle("Réglages")
         // La place réelle de la page, marges du système comprises : elle sert à corriger l'affichage sur un appareil précis.
         .onGeometryChange(for: CGSize.self) { CGSize(width: $0.size.width + $0.safeAreaInsets.leading + $0.safeAreaInsets.trailing, height: $0.size.height + $0.safeAreaInsets.top + $0.safeAreaInsets.bottom) } action: { taille = $0 }

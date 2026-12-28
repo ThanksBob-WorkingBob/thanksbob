@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Working Bob：Thanks Bobのコーディング用アプリ</title>
-<meta name="description" content="Working Bobは、ファイル、ターミナル、Git、お好みのAIをひとつの画面にまとめます。Windows・Linux対応。">
+<title>Working Bob、請求額に驚かないAIコーディング</title>
+<meta name="description" content="Bobが、用が足りる中でいちばん安いAIを選び、推定費用を表示します。変更はすべて確認できます。WindowsとLinuxに対応。">
 <meta name="theme-color" content="#070a18">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.github.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <link rel="canonical" href="https://thanksbob.app/ja/workingbob.html">
@@ -22,49 +22,39 @@
 <link rel="icon" href="../../img/working-bob-onglet.svg" sizes="any"><link rel="icon" type="image/png" sizes="192x192" href="../../img/working-bob-192.png"><link rel="apple-touch-icon" href="../../img/working-bob-180.png">
 <link rel="preload" href="../outfit.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../../img/bob.webp" as="image">
-<link rel="stylesheet" href="../../enseigne.css"><link rel="stylesheet" href="../site.css?11">
+<link rel="stylesheet" href="../../enseigne.css"><link rel="stylesheet" href="../site.css?12">
 <script src="../passage.js?3"></script>
 </head><body class="wb">
 <a class="saut" href="#contenu">本文へ移動</a>
 
 <header class="haut bande">
   <details class="menu"><summary><i aria-hidden="true"></i>メニュー</summary>
-    <nav aria-label="メニュー"><a href="./#modeles">AI一覧</a><a href="./#ecologie">環境</a><a href="./#donnees">あなたのデータ</a><a href="workingbob.html" aria-current="page">Working Bob</a><a href="abonnements.html">有料プラン</a><a href="./#bureau">パソコン版をダウンロード</a><a class="btn" href="https://app.thanksbob.app/">Thanks Bobを試す</a><nav class="langues" aria-label="Langue"><a href="../workingbob.html" lang="fr" hreflang="fr">Français</a><a href="../en/workingbob.html" lang="en" hreflang="en">English</a><a href="../es/workingbob.html" lang="es" hreflang="es">Español</a><a href="../de/workingbob.html" lang="de" hreflang="de">Deutsch</a><a href="../ja/workingbob.html" lang="ja" hreflang="ja" aria-current="true">日本語</a><a href="../ko/workingbob.html" lang="ko" hreflang="ko">한국어</a></nav></nav>
+    <nav aria-label="メニュー"><a href="./#donnees">あなたのデータ</a><a href="./#modeles">AI一覧</a><a href="./#ecologie">環境</a><a href="workingbob.html" aria-current="page">Working Bob</a><a href="abonnements.html">有料プラン</a><a href="https://app.thanksbob.app/">Thanks Bobを試す</a><a class="btn" href="#telecharger">Working Bobをダウンロード</a><nav class="langues" aria-label="Langue"><a href="../workingbob.html" lang="fr" hreflang="fr">Français</a><a href="../en/workingbob.html" lang="en" hreflang="en">English</a><a href="../es/workingbob.html" lang="es" hreflang="es">Español</a><a href="../de/workingbob.html" lang="de" hreflang="de">Deutsch</a><a href="../ja/workingbob.html" lang="ja" hreflang="ja" aria-current="true">日本語</a><a href="../ko/workingbob.html" lang="ko" hreflang="ko">한국어</a></nav></nav>
   </details>
   <a class="logo" href="./"><img src="../img/logo.svg" alt="Thanks Bob" width="190" height="32"></a>
-  <nav aria-label="ページ内の項目"><a href="./#ecologie">環境</a><a href="./#modeles">AI一覧</a><a href="./#donnees">あなたのデータ</a><a href="workingbob.html" aria-current="page">Working Bob</a><a href="abonnements.html">有料プラン</a></nav>
+  <nav aria-label="ページ内の項目"><a href="./#donnees">あなたのデータ</a><a href="./#modeles">AI一覧</a><a href="./#ecologie">環境</a><a href="workingbob.html" aria-current="page">Working Bob</a><a href="abonnements.html">有料プラン</a></nav>
   <details class="menu lang"><summary><b class="ici">日本語</b></summary><nav class="langues" aria-label="Langue"><a href="../workingbob.html" lang="fr" hreflang="fr">Français</a><a href="../en/workingbob.html" lang="en" hreflang="en">English</a><a href="../es/workingbob.html" lang="es" hreflang="es">Español</a><a href="../de/workingbob.html" lang="de" hreflang="de">Deutsch</a><a href="../ja/workingbob.html" lang="ja" hreflang="ja" aria-current="true">日本語</a><a href="../ko/workingbob.html" lang="ko" hreflang="ko">한국어</a></nav></details>
-  <a class="btn creux tl" href="./#bureau">ダウンロード</a><a class="btn" href="https://app.thanksbob.app/">Thanks Bobを試す</a>
+  <a class="btn" href="#telecharger">Working Bobをダウンロード</a>
 </header>
 
 <main id="contenu">
 <div class="scene"><section class="hero bande">
-  <div class="mots">
-    <h1>コードを書くためのWorking Bob</h1>
-    <p>プロジェクト、ターミナル、Git、お好みのAIをひとつの画面に。開発者向けのThanks Bobです。</p>
+  <div class="mots" id="telecharger">
+    <h1>AIでコーディング。請求額に驚かない</h1>
+    <p>自動モードでは、用が足りる中でいちばん安いAIをBobが選びます。推定費用を表示し、初期設定ではファイルを変更する前にあなたの承認を待ちます。</p>
     <p class="surtel">Working Bobをダウンロードするには、このページをパソコンで開いてください。</p>
     <ul class="tele surpc" id="tele">
       <li data-os="win"><a class="btn trait" href="https://github.com/mcofirty/thanksbob/releases/latest/download/WorkingBob-Windows.exe">Windows版をダウンロード</a><p class="ver" hidden>バージョン <b></b></p></li>
+      <li data-os="mac"><a class="btn trait" href="https://github.com/mcofirty/thanksbob/releases/latest/download/ThanksBob-Mac.dmg">Mac版をダウンロード</a><p class="ver" hidden>バージョン <b></b></p></li>
       <li data-os="linux"><a class="btn trait" href="https://github.com/mcofirty/thanksbob/releases/latest/download/WorkingBob-Linux.deb">Linux版をダウンロード</a><p class="ver" hidden>バージョン <b></b></p></li>
     </ul>
+    <p class="deja surpc">Mac（macOS 26）では、Working BobはThanks Bobの中にあります。 <a href="./#bureau">インストール方法</a></p>
     <p class="deja surpc">パソコンにThanks Bobをお持ちですか？ <a href="thanksbob://workingbob">Working Bobを開く</a></p>
   </div>
   <div class="bob" id="arme"><img src="../../img/bob.webp" alt="戦士になったBob：黒い毛並み、よろい、はちまき、背中の刀" width="1200" height="1200" fetchpriority="high"></div>
 </section></div>
 
 <section class="bande vitrine"><div class="large"><img class="mac" src="../img/workingbob-atelier-ja.webp" alt="Working Bobの画面：AIとの会話、ターミナル、プロジェクトのファイル、確認待ちの変更" width="2000" height="1144" loading="lazy"></div></section>
-
-<section class="bande">
-  <div class="large">
-    <h2>プロジェクトのすべてをひとつの場所に</h2>
-    <dl class="outils">
-      <div><dt>ファイル</dt><dd>色分け、検索、自動保存に対応したエディター。</dd></div>
-      <div><dt>ターミナル</dt><dd>パソコン本来のターミナルです。Bobは入力できず、何を見せるかはあなたが選びます。</dd></div>
-      <div><dt>Git</dt><dd>行ごとの変更、ブランチ、コミット。</dd></div>
-      <div><dt>ブラウザー</dt><dd>パソコン上で動かしているサイトも、コードの横に表示できます。</dd></div>
-    </dl>
-  </div>
-</section>
 
 <section class="bande">
   <div class="large deux">
@@ -93,14 +83,26 @@
       <p>.envなどのパスワードファイルはAIに送信されません。変更は元に戻せます。</p>
     </div>
   </div>
-  <div class="large"><p class="franc"><b>知っておいてください：</b> コーディング用のツールはWindowsとLinuxで使えます。Macとスマートフォンにはまだ対応していません。ブラウザで変わるのは、色とロゴとBobだけです。ClaudeやGPTを使う場合、依頼に必要なコードがAnthropicまたはOpenAIに送信されます。</p></div>
+</section>
+
+<section class="bande">
+  <div class="large">
+    <h2>プロジェクトのすべてをひとつの場所に</h2>
+    <dl class="outils">
+      <div><dt>ファイル</dt><dd>色分け、検索、自動保存に対応したエディター。</dd></div>
+      <div><dt>ターミナル</dt><dd>パソコン本来のターミナルです。Bobは入力できず、何を見せるかはあなたが選びます。</dd></div>
+      <div><dt>Git</dt><dd>行ごとの変更、ブランチ、コミット。</dd></div>
+      <div><dt>ブラウザー</dt><dd>パソコン上で動かしているサイトも、コードの横に表示できます。</dd></div>
+    </dl>
+  </div>
+  <div class="large"><p class="franc"><b>知っておいてください：</b> コーディング用のツールはWindows、Mac、Linuxで使えます。スマートフォンでは使えません。ブラウザで変わるのは、色とロゴとBobだけです。ClaudeやGPTを使う場合、依頼に必要なコードがAnthropicまたはOpenAIに送信されます。</p></div>
 </section>
 
 </main>
 
 <footer class="bande">
   <div class="large pied">
-    <div><h2>Bobにあいさつしましょう</h2><a class="btn" href="https://app.thanksbob.app/">Thanks Bobを試す</a></div>
+    <div><h2>あなたのAI、あなたのルール</h2><a class="btn" href="#telecharger">Working Bobをダウンロード</a></div>
     <img src="../../img/guerrier.webp" alt="" width="1200" height="1200" loading="lazy">
   </div>
   <p class="large fin"><a href="workingbob.html">Working Bob</a><a href="abonnements.html">有料プラン</a><a href="../confidentialite.html" hreflang="fr">プライバシー</a> AIとアプリのロゴと名前は、それぞれの所有者のものです。</p>

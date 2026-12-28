@@ -67,17 +67,6 @@ extension View {
     func cadre(_ fond: Color = Palette.carte, coins: CGFloat = 10) -> some View { background(fond, in: .rect(cornerRadius: coins)).overlay { RoundedRectangle(cornerRadius: coins).strokeBorder(Palette.trait) } }
 }
 
-/// Le logo d'une IA, sur fond blanc comme dans le reste de l'application.
-struct LogoIA: View {
-    let nom: String
-    var cote: CGFloat = 26
-    private static let familles: [(String, String)] = [("claude", "claude"), ("gpt", "openai"), ("ministral", "mistral"), ("mistral", "mistral"), ("qwen", "qwen"), ("gemma", "gemma"), ("granite", "ibm"), ("phi", "microsoft"), ("smollm", "hf"), ("minicpm", "openbmb"), ("luciole", "openllm"), ("eurollm", "eurollm"), ("apertus", "apertus")]
-    private var image: String? { let n = nom.lowercased(); return Self.familles.first { n.hasPrefix($0.0) }.map { "ia-" + $0.1 } }
-    var body: some View {
-        Group { if let image { Image(image).resizable().scaledToFit().padding(cote * 0.16) } else { Text(nom.prefix(1)).bold().foregroundStyle(.black) } }
-            .frame(width: cote, height: cote).background(.white, in: .rect(cornerRadius: cote * 0.26)).accessibilityHidden(true)
-    }
-}
 enum Chiffres {
     static func argent(_ d: Double) -> String { let f = FloatingPointFormatStyle<Double>.Currency(code: "USD").presentation(.narrow); return d > 0 && d < 0.01 ? "< " + 0.01.formatted(f) : d.formatted(f) }
     static func nombre(_ n: Int) -> String { n < 1000 ? "\(n)" : n.formatted(.number.notation(.compactName).precision(.fractionLength(0...1))) }
