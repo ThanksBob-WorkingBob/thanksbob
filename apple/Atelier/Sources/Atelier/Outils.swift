@@ -10,7 +10,7 @@ public struct Bilan: Codable, Hashable, Sendable, Identifiable { public var p: S
 public struct Etape: Codable, Hashable, Sendable { public enum Genre: String, Codable, Sendable { case liste, lu, cherche, ecrit, lance, note }; public var g: Genre, t: String; public init(_ g: Genre, _ t: String) { self.g = g; self.t = t } }
 
 /// Ce que les outils demandent au projet ouvert.
-public protocol Terrain: AnyObject {
+public protocol Terrain: AnyObject, Sendable {
     var connus: Set<String> { get async }
     /// Texte actuel (modification en attente comprise), ou nil si le fichier n'existe pas.
     func contenu(_ p: String) async throws -> String?
@@ -22,19 +22,19 @@ public protocol Terrain: AnyObject {
     var enAttente: Bool { get async }
 }
 
-public final class OutilsCode {
-    let terrain: Terrain, etape: (Etape) -> Void
+public final class OutilsCode: @unchecked Sendable {
+    let terrain: Terrain, etape: @Sendable (Etape) -> Void
     private var avant: [(p: String, h: String?)] = []
-    public init(_ t: Terrain, etape: @escaping (Etape) -> Void) { terrain = t; self.etape = etape }
+    public init(_ t: Terrain, etape: @escaping @Sendable (Etape) -> Void) { terrain = t; self.etape = etape }
 
     private static let chemin = (nom: "chemin", type: "string", dit: "Path from the project root.")
-    public static let liste: [Outil_] = [
-        Outil_(nom: "lister", dit: "List the files of the project whose path contains a text (empty text: all files).", valeurs: [("texte", "string", "Part of a path, or an empty string.")], voulues: ["texte"]),
-        Outil_(nom: "lire", dit: "Read a file of the project. Read a file before changing it.", valeurs: [chemin, ("debut", "integer", "First line, from 1 (optional)."), ("fin", "integer", "Last line (optional).")], voulues: ["chemin"]),
-        Outil_(nom: "chercher", dit: "Search a text in all the files of the project (case-insensitive, not a regular expression). Returns path:line: text.", valeurs: [("texte", "string", "Text to find.")], voulues: ["texte"]),
-        Outil_(nom: "modifier", dit: "Replace one passage of a file. \"avant\" must be copied exactly from the file and appear only once.", valeurs: [chemin, ("avant", "string", "Exact current passage."), ("apres", "string", "New passage.")], voulues: ["chemin", "avant", "apres"]),
-        Outil_(nom: "ecrire", dit: "Create a file, or replace a whole file. Give the full content.", valeurs: [chemin, ("contenu", "string", "Full content.")], voulues: ["chemin", "contenu"]),
-        Outil_(nom: "lancer", dit: "Run one shell command in the project folder, for example its tests. The person sees it and must accept it. Never use it to read secrets or to publish anything.", valeurs: [("commande", "string", "The command.")], voulues: ["commande"]),
+    public static let liste: [OutilIA] = [
+        OutilIA(nom: "lister", dit: "List the files of the project whose path contains a text (empty text: all files).", valeurs: [("texte", "string", "Part of a path, or an empty string.")], voulues: ["texte"]),
+        OutilIA(nom: "lire", dit: "Read a file of the project. Read a file before changing it.", valeurs: [chemin, ("debut", "integer", "First line, from 1 (optional)."), ("fin", "integer", "Last line (optional).")], voulues: ["chemin"]),
+        OutilIA(nom: "chercher", dit: "Search a text in all the files of the project (case-insensitive, not a regular expression). Returns path:line: text.", valeurs: [("texte", "string", "Text to find.")], voulues: ["texte"]),
+        OutilIA(nom: "modifier", dit: "Replace one passage of a file. \"avant\" must be copied exactly from the file and appear only once.", valeurs: [chemin, ("avant", "string", "Exact current passage."), ("apres", "string", "New passage.")], voulues: ["chemin", "avant", "apres"]),
+        OutilIA(nom: "ecrire", dit: "Create a file, or replace a whole file. Give the full content.", valeurs: [chemin, ("contenu", "string", "Full content.")], voulues: ["chemin", "contenu"]),
+        OutilIA(nom: "lancer", dit: "Run one shell command in the project folder, for example its tests. The person sees it and must accept it. Never use it to read secrets or to publish anything.", valeurs: [("commande", "string", "The command.")], voulues: ["commande"]),
     ]
 
     private func cible(_ a: J) async throws -> String {
@@ -49,7 +49,7 @@ public final class OutilsCode {
         return fait ? "Done, written on disk." : "Done. The change waits for the approval of the person: it is not on disk yet."
     }
 
-    public func executer(_ nom: String, _ a: J) async throws -> String {
+    @Sendable public func executer(_ nom: String, _ a: J) async throws -> String {
         let absent = Panne("This file does not exist.")
         switch nom {
         case "lister":

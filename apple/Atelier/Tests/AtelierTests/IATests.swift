@@ -14,7 +14,7 @@ final class Faux: @unchecked Sendable {
     } }
 }
 /// Un faux projet, en mémoire.
-final class Memoire: Terrain {
+final class Memoire: Terrain, @unchecked Sendable {
     var f = ["src/prix.js": "a\r\nb\r\n", ".env": "CLE=1", "x.txt": "deux deux"], pose: [String: String] = [:], accepte = false, direct = false
     var connus: Set<String> { Set(f.keys).union(pose.keys) }
     func contenu(_ p: String) async throws -> String? { pose[p] ?? f[p] }
@@ -34,7 +34,7 @@ final class IATests: XCTestCase {
             #"{"type":"content_block_start","index":2,"content_block":{"type":"tool_use","id":"t2","name":"lire","input":{}}}"#, #"{"type":"content_block_delta","index":2,"delta":{"type":"input_json_delta","partial_json":"{\"chemin\":\".env\"}"}}"#, #"{"type":"content_block_stop","index":2}"#,
             #"{"type":"message_delta","delta":{"stop_reason":"tool_use"},"usage":{"output_tokens":30}}"#, #"{"type":"message_stop"}"#)),
             (200, sse(#"{"type":"message_start","message":{"model":"claude-opus-5-6","usage":{"input_tokens":3,"output_tokens":1}}}"#, #"{"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}"#, #"{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"C’est "}}"#, #"{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"fait."}}"#, #"{"type":"content_block_stop","index":0}"#, #"{"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":4}}"#, #"{"type":"message_stop"}"#))])
-        let m = Memoire(); var etapes: [Etape] = [], vus: [String] = [], notes: [String] = [], total = Tokens()
+        let m = Memoire(); nonisolated(unsafe) var etapes: [Etape] = [], vus: [String] = [], notes: [String] = [], total = Tokens()
         let o = OutilsCode(m) { etapes.append($0) }
         let r = try await IAEnLigne(.anthropic, cle: "K", envoyer: faux.transport).repondre("claude-opus-5-6", systeme: "S", messages: [(true, "Q")], max: 1000, effort: .high, outils: OutilsCode.liste, executer: o.executer, texte: { vus.append($0) }, note: { notes.append($0) }, mesure: { _, u, e in total = total + u; XCTAssertFalse(e) })
         XCTAssertEqual(r, "C’est fait."); XCTAssertEqual(vus.last, "C’est fait."); XCTAssertEqual(notes, ["Je regarde."]); XCTAssertEqual(total, Tokens(i: 13, c: 5, w: 0, o: 34))
@@ -50,14 +50,14 @@ final class IATests: XCTestCase {
     func testGPT() async throws {
         let faux = Faux([(200, sse(#"{"type":"response.completed","response":{"status":"completed","model":"gpt-6.2-sol","output":[{"type":"reasoning","encrypted_content":"ENC"},{"type":"function_call","call_id":"c1","name":"lancer","arguments":"{\"commande\":\"npm test\"}"},{"type":"function_call","call_id":"c2","name":"chercher","arguments":"{\"texte\":\"deux\"}"}],"usage":{"input_tokens":100,"input_tokens_details":{"cached_tokens":40},"output_tokens":7}}}"#)),
             (200, sse(#"{"type":"response.output_text.delta","delta":"Fini"}"#, #"{"type":"response.completed","response":{"status":"completed","model":"gpt-6.2-sol","output":[{"type":"message","content":[{"type":"output_text","text":"Fini"}]}],"usage":{"input_tokens":1,"output_tokens":1}}}"#))])
-        var u = Tokens(); let o = OutilsCode(Memoire()) { _ in }
+        nonisolated(unsafe) var u = Tokens(); let o = OutilsCode(Memoire()) { _ in }
         let r = try await IAEnLigne(.openai, cle: "K", envoyer: faux.transport).repondre("gpt-6.2-sol", systeme: "S", messages: [(true, "Q")], max: 1000, outils: OutilsCode.liste, executer: o.executer, texte: { _ in }, mesure: { _, x, _ in u = u + x })
         XCTAssertEqual(r, "Fini"); XCTAssertEqual(u, Tokens(i: 61, c: 40, o: 8)); XCTAssertEqual(faux.recu[0].1["store"], false); XCTAssertEqual(faux.recu[0].0.value(forHTTPHeaderField: "Authorization"), "Bearer K")
         let fil = faux.recu[1].1["input"]!.array!; XCTAssertEqual(fil.count, 6); XCTAssertEqual(fil[1]["encrypted_content"]?.string, "ENC"); XCTAssertTrue(fil[4]["output"]!.string!.contains("refused")); XCTAssertEqual(fil[5]["output"]?.string, "x.txt:1: deux deux")
     }
     func testRefus() async {
         func essai(_ f: Fournisseur, _ r: [(Int, [String])], permis: Bool = true) async -> (RefusIA?, Tokens, Bool) {
-            var u = Tokens(), est = false
+            nonisolated(unsafe) var u = Tokens(), est = false
             do { _ = try await IAEnLigne(f, cle: "K", envoyer: Faux(r).transport).repondre("claude-opus-5-6", systeme: "", messages: [(true, "Q")], max: 10, texte: { _ in }, mesure: { u = u + $1; est = $2 }, permis: { permis }); return (nil, u, est) } catch { return (error as? RefusIA, u, est) }
         }
         let cle = await essai(.openai, [(401, [#"{"error":{"message":"bad key","code":"invalid_api_key"}}"#])]); XCTAssertEqual(cle.0?.sorte, .cle); XCTAssertEqual(cle.0?.dit, "bad key")

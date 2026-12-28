@@ -107,6 +107,13 @@ public enum Machine {
     /// À la corbeille : on peut le reprendre.
     public static func jeter(_ c: String, _ p: String) throws { do { try FileManager.default.trashItem(at: URL(fileURLWithPath: place(racine(c), p)), resultingItemURL: nil) } catch let e as Panne { throw e } catch { throw Panne("ecriture") } }
     #endif
+    /// Une page ou une image du projet, pour la montrer. Les fichiers cachés (réglages, clés) restent cachés.
+    public static func octets(_ c: String, _ p: String) throws -> Data {
+        guard !p.split(separator: "/").contains(where: { $0.hasPrefix(".") }), !Depot.secret(p) else { throw Panne("absent") }
+        let f = try place(racine(c), p); var s = stat()
+        guard stat(f, &s) == 0, s.st_mode & S_IFMT == S_IFREG, s.st_size < 50_000_000, let d = FileManager.default.contents(atPath: f) else { throw Panne("absent") }
+        return d
+    }
     public static func chercher(_ c: String, _ q: String) throws -> [Trouve] {
         guard (2...200).contains(q.count) else { return [] }
         let r = try racine(c); var s: [Trouve] = []
@@ -178,12 +185,12 @@ public enum Machine {
 
 /// Un programme qui tourne dans un vrai terminal. `commande` : une seule commande, sinon la session de la personne.
 public final class Pseudo: @unchecked Sendable {
-    public let pid: pid_t; private let fd: Int32, file = DispatchQueue(label: "terminal"); private var source: DispatchSourceRead?, clos = false, du = 0, pause = false
+    public let pid: pid_t; private let fd: Int32, file = DispatchQueue(label: "terminal"); private var source: DispatchSourceRead?, clos = false, du = 0, pause = false, muet = false
     private let recu: (Data) -> Void, fini: (Int) -> Void
 
     public init(dossier: String?, commande: String? = nil, colonnes: Int, lignes: Int, recu: @escaping (Data) -> Void, fini: @escaping (Int) -> Void) throws {
         let c = Machine.coquille(), nom = (c as NSString).lastPathComponent
-        var env = Machine.environnement(); env["TERM"] = commande == nil ? "xterm-256color" : "dumb"; env["COLORTERM"] = commande == nil ? "truecolor" : nil; env["TERM_PROGRAM"] = "WorkingBob"; if commande != nil { env["NO_COLOR"] = "1" }
+        var env = Machine.environnement(); env["TERM"] = commande == nil ? "xterm-256color" : "dumb"; env["COLORTERM"] = commande == nil ? "truecolor" : nil; env["TERM_PROGRAM"] = "WorkingBob"; if commande != nil { env["NO_COLOR"] = "1"; env["PAGER"] = "cat"; env["GIT_PAGER"] = "cat" }
         // Tout est prêt avant de se dédoubler : ensuite, le nouveau programme ne fait que démarrer.
         func c_(_ l: [String]) -> UnsafeMutablePointer<UnsafeMutablePointer<CChar>?> { let p = UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>.allocate(capacity: l.count + 1); for (i, x) in l.enumerated() { p[i] = strdup(x) }; p[l.count] = nil; return p }
         func libre(_ p: UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>) { var i = 0; while let x = p[i] { free(x); i += 1 }; p.deallocate() }
@@ -197,28 +204,30 @@ public final class Pseudo: @unchecked Sendable {
         _ = fcntl(m, F_SETFD, FD_CLOEXEC)
         let s = DispatchSource.makeReadSource(fileDescriptor: m, queue: file); source = s
         s.setEventHandler { [weak self] in self?.lire() }
-        s.setCancelHandler { close(m) }
+        s.setCancelHandler { [weak self] in if self?.muet != true { close(m) } }
         s.resume()
+        Thread.detachNewThread { [self] in var s: Int32 = 0; while waitpid(p, &s, 0) < 0 && errno == EINTR {}; let c = s & 0x7f == 0 ? Int(s >> 8 & 0xff) : 128 + Int(s & 0x7f); file.async { self.terminer(c) } }
     }
     private func lire() {
         var b = [UInt8](repeating: 0, count: 65536); let n = read(fd, &b, b.count)
         if n > 0 { du += n; recu(Data(b[0..<n])); if du > 1_000_000, !pause { pause = true; source?.suspend() } }
-        else if n == 0 || errno != EAGAIN && errno != EINTR { terminer() }
+        else if n == 0 || errno != EAGAIN && errno != EINTR { muet = true; source?.cancel() }
     }
     /// L'écran a fini d'afficher `n` octets : un programme trop bavard, mis en pause, reprend.
     public func lu(_ n: Int) { file.async { [self] in du = max(0, du - n); if pause, du < 300_000 { pause = false; source?.resume() } } }
-    private func terminer() {
-        guard !clos else { return }; clos = true
-        if pause { pause = false; source?.resume() }
-        source?.cancel(); source = nil; let p = pid, f = fini
-        DispatchQueue.global().async { var s: Int32 = 0; while waitpid(p, &s, 0) < 0 && errno == EINTR {}; f(s & 0x7f == 0 ? Int(s >> 8 & 0xff) : 128 + Int(s & 0x7f)) }
+    /// Le programme est fini : on lit ce qui reste, puis on le dit. C'est sa fin qui compte, pas celle de ce qu'il a laissé derrière lui.
+    private func terminer(_ code: Int) {
+        var b = [UInt8](repeating: 0, count: 65536), q = pollfd(fd: fd, events: Int16(POLLIN), revents: 0), tours = 0
+        while tours < 1000, poll(&q, 1, 0) > 0, q.revents & Int16(POLLIN) != 0 { let n = read(fd, &b, b.count); if n <= 0 { break }; recu(Data(b[0..<n])); tours += 1 }
+        clos = true; if pause { pause = false; source?.resume() }
+        if !muet { source?.cancel() }; source = nil; if muet { close(fd) }; fini(code)
     }
     public func ecrire(_ d: Data) { file.async { [self] in
         guard !clos else { return }
         d.withUnsafeBytes { o in var i = 0; while i < o.count { let n = write(fd, o.baseAddress! + i, o.count - i); if n > 0 { i += n } else if errno != EINTR { break } } }
     } }
-    public func taille(_ c: Int, _ l: Int) { var t = winsize(ws_row: UInt16(clamping: max(2, l)), ws_col: UInt16(clamping: max(2, c)), ws_xpixel: 0, ws_ypixel: 0); _ = ioctl(fd, UInt(TIOCSWINSZ), &t) }
+    public func taille(_ c: Int, _ l: Int) { file.async { [self] in guard !clos else { return }; var t = winsize(ws_row: UInt16(clamping: max(2, l)), ws_col: UInt16(clamping: max(2, c)), ws_xpixel: 0, ws_ypixel: 0); _ = ioctl(fd, UInt(TIOCSWINSZ), &t) } }
     /// Arrête le programme et tout ce qu'il a lancé.
-    public func arreter() { let p = pid; kill(-p, SIGHUP); kill(-p, SIGTERM); file.asyncAfter(deadline: .now() + 2) { [self] in if !clos { kill(-p, SIGKILL) } } }
+    public func arreter() { file.async { [self] in guard !clos else { return }; let p = pid; kill(-p, SIGHUP); kill(-p, SIGTERM); file.asyncAfter(deadline: .now() + 2) { [self] in if !clos { kill(-p, SIGKILL) } } } }
 }
 #endif

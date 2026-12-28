@@ -25,7 +25,7 @@ public struct RefusIA: Error, Equatable {
 public struct IAOuverte: Codable, Hashable, Sendable { public var id: String, nom: String, fenetre: Int; public init(id: String, nom: String, fenetre: Int) { self.id = id; self.nom = nom; self.fenetre = fenetre } }
 
 /// Un outil que l'IA peut demander. `schema` : noms des valeurs, et ce qu'elles disent.
-public struct Outil_: Sendable {
+public struct OutilIA: Sendable {
     public var nom: String, dit: String, valeurs: [(nom: String, type: String, dit: String)], voulues: [String]
     var schema: J { ["type": "object", "properties": .objet(valeurs.map { ($0.nom, ["type": .texte($0.type), "description": .texte($0.dit)]) }), "required": .liste(voulues.map { .texte($0) }), "additionalProperties": false] }
     func valide(_ a: J?) -> Bool { a?.estObjet == true && voulues.allSatisfy { k in a![k] != nil && (valeurs.first { $0.nom == k }?.type != "string" || a![k]!.string != nil) } }
@@ -77,7 +77,7 @@ public struct IAEnLigne: Sendable {
     static func donnees(_ l: String) -> J? { l.hasPrefix("data:") ? J.lire(String(l.dropFirst(5)).trimmingCharacters(in: .whitespaces)) : nil }
 
     /// Un échange avec Claude. `fil` ne fait que s'allonger : les réflexions déjà reçues restent valables.
-    private func tourClaude(_ api: String, _ systeme: String, _ fil: inout [J], _ outils: [Outil_], max: Int, _ effort: Effort, _ texte: (String) -> Void, _ note: (String) -> Void) async throws -> Tour {
+    private func tourClaude(_ api: String, _ systeme: String, _ fil: inout [J], _ outils: [OutilIA], max: Int, _ effort: Effort, _ texte: @Sendable (String) -> Void, _ note: @Sendable (String) -> Void) async throws -> Tour {
         var c: J = ["model": .texte(api), "max_tokens": .nombre(String(max)), "stream": true, "cache_control": ["type": "ephemeral"], "system": .texte(systeme), "messages": .liste(fil)]
         if !outils.isEmpty { c["tools"] = .liste(outils.map { ["name": .texte($0.nom), "description": .texte($0.dit), "input_schema": $0.schema] }) }
         if Prix.reflechit.trouve(api) { c["output_config"] = ["effort": .texte(effort.rawValue)] }
@@ -130,7 +130,7 @@ public struct IAEnLigne: Sendable {
     }
 
     /// Un échange avec GPT. `store: false` : OpenAI ne garde pas la discussion pour la reprendre.
-    private func tourGPT(_ api: String, _ systeme: String, _ fil: inout [J], _ outils: [Outil_], max: Int, _ effort: Effort, _ texte: (String) -> Void) async throws -> Tour {
+    private func tourGPT(_ api: String, _ systeme: String, _ fil: inout [J], _ outils: [OutilIA], max: Int, _ effort: Effort, _ texte: @Sendable (String) -> Void) async throws -> Tour {
         var c: J = ["model": .texte(api), "instructions": .texte(systeme), "input": .liste(fil), "max_output_tokens": .nombre(String(max)), "reasoning": ["effort": .texte(effort.rawValue)], "store": false, "include": ["reasoning.encrypted_content"], "stream": true]
         if !outils.isEmpty { c["tools"] = .liste(outils.map { ["type": "function", "name": .texte($0.nom), "description": .texte($0.dit), "parameters": $0.schema, "strict": false] }) }
         let flux = try await lignes(demande("/responses", c)); var r = Tour(), fin: J?
@@ -156,8 +156,8 @@ public struct IAEnLigne: Sendable {
     }
 
     /// Répond, en se servant d'outils tant qu'il le faut. `mesure` reçoit les tokens de chaque échange (vrai : estimés), `permis` dit si le budget suffit.
-    public func repondre(_ api: String, systeme: String, messages: [(deMoi: Bool, texte: String)], max maxi: Int, effort: Effort = .medium, outils: [Outil_] = [],
-                         executer: (String, J) async throws -> String = { _, _ in "" }, texte: (String) -> Void, note: (String) -> Void = { _ in }, mesure: (String, Tokens, Bool) -> Void, permis: () -> Bool = { true }) async throws -> String {
+    public func repondre(_ api: String, systeme: String, messages: [(deMoi: Bool, texte: String)], max maxi: Int, effort: Effort = .medium, outils: [OutilIA] = [],
+                         executer: @Sendable (String, J) async throws -> String = { _, _ in "" }, texte: @Sendable (String) -> Void, note: @Sendable (String) -> Void = { _ in }, mesure: @Sendable (String, Tokens, Bool) -> Void, permis: @Sendable () -> Bool = { true }) async throws -> String {
         let max = effort == .xhigh || effort == .max ? Swift.max(maxi, 64000) : maxi // la réflexion compte dans la longueur de la réponse
         var fil: [J] = messages.map { ["role": $0.deMoi ? "user" : "assistant", "content": .texte($0.texte)] }
         for _ in 0..<60 {

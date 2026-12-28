@@ -87,3 +87,13 @@ final class LogiqueTests: XCTestCase {
         XCTAssertEqual(J.lire("\"a\u{2028}b\"")?.string, "a\u{2028}b")
     }
 }
+
+final class ColorationTests: XCTestCase {
+    private func vu(_ t: String, _ n: String) -> [String] { Coloration.genres(t, nom: n).map { (t as NSString).substring(with: $0.0) + ":\($0.1)" } }
+    func testCouleurs() {
+        XCTAssertEqual(vu("// é\nlet a = f(\"x\\\"y\") + 1.5", "a.js"), ["// é:note", "let:mot", "f:action", "\"x\\\"y\":texte", "1.5:nombre"])
+        XCTAssertEqual(vu("{\"a\": \"b\"}", "a.json"), ["\"a\":action", "\"b\":texte"]); XCTAssertEqual(vu("# note\nx = 'a'", "a.py"), ["# note:note", "'a':texte"]); XCTAssertEqual(vu("<!-- x --><p>l'eau</p>", "a.html"), ["<!-- x -->:note", "p:mot", "p:mot"])
+        for t in ["\"", "'''", "/*", "`a", "<", "\"\\", "# "] { for n in ["a.js", "a.py", "a.html", "a.md", "a.css"] { for (r, _) in Coloration.genres(t, nom: n) { XCTAssertLessThanOrEqual(r.upperBound, t.utf16.count, t + n) } } }
+        let long = String(repeating: "const prix = (ht, taux) => ht * (1 + taux); // TVA\n", count: 2000), d = Date(); _ = Coloration.genres(long, nom: "a.js"); XCTAssertLessThan(Date().timeIntervalSince(d), 2)
+    }
+}

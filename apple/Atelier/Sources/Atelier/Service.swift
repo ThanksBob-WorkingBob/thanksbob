@@ -1,0 +1,86 @@
+#if os(macOS)
+import Foundation
+
+// L'application reste enfermée dans son bac à sable. Un petit service à part, livré dedans, touche aux projets et au terminal : lui seul en a le droit.
+
+@objc public protocol ServiceAtelier { func faire(_ demande: Data, _ reponse: @escaping (Data?, String?, String?) -> Void) }
+@objc public protocol EcouteAtelier { func recu(_ n: Int, _ d: Data); func fini(_ n: Int, _ code: Int) }
+
+public enum Demande: Codable, Sendable {
+    case liste(String), lire(String, [String]), octets(String, String), ecrire(String, [Ecriture]), renommer(String, String, String), jeter(String, String), chercher(String, String)
+    case racine(String), suivi(String), git(String), base(String, String), branche(String, String, Bool), version(String, String)
+    /// Terminal : numéro, dossier (nil : dossier personnel), commande (nil : session de la personne), colonnes, lignes.
+    case ouvrir(Int, String?, String?, Int, Int), taper(Int, Data), taille(Int, Int, Int), lu(Int, Int), arreter(Int)
+}
+public struct Boite<T: Codable>: Codable { public var v: T; public init(_ v: T) { self.v = v } }
+public struct Rien: Codable, Sendable { public init() {} }
+
+public final class Serviteur: NSObject, ServiceAtelier, @unchecked Sendable {
+    private weak var lien: NSXPCConnection?; private var pty: [Int: Pseudo] = [:]; private let verrou = NSLock()
+    public init(_ c: NSXPCConnection) { lien = c }
+    public func toutArreter() { verrou.withLock { pty.values.forEach { $0.arreter() } } }
+
+    public func faire(_ demande: Data, _ reponse: @escaping (Data?, String?, String?) -> Void) {
+        nonisolated(unsafe) let rep = reponse
+        guard let d = try? JSONDecoder().decode(Demande.self, from: demande) else { return rep(nil, "inconnu", nil) }
+        func rendre<T: Codable>(_ f: () throws -> T) {
+            do { rep(try JSONEncoder().encode(Boite(f())), nil, nil) } catch let e as Panne { rep(nil, e.code, e.dit) } catch { rep(nil, "erreur", "\(error)") }
+        }
+        // Ce qui se tape garde son ordre ; le reste ne fait pas attendre.
+        switch d {
+        case .ouvrir(let n, let ou, let c, let col, let lig): return rendre { try self.ouvrir(n, ou, c, col, lig); return Rien() }
+        case .taper(let n, let t): return rendre { self.un(n)?.ecrire(t); return Rien() }
+        case .taille(let n, let c, let l): return rendre { self.un(n)?.taille(c, l); return Rien() }
+        case .lu(let n, let o): return rendre { self.un(n)?.lu(o); return Rien() }
+        case .arreter(let n): return rendre { self.un(n)?.arreter(); return Rien() }
+        default: break
+        }
+        DispatchQueue.global(qos: .userInitiated).async {
+            switch d {
+            case .racine(let c): rendre { try Machine.racine(c) }
+            case .liste(let c): rendre { try Machine.liste(c) }
+            case .lire(let c, let p): rendre { try Machine.lire(c, p) }
+            case .octets(let c, let p): rendre { try Machine.octets(c, p) }
+            case .ecrire(let c, let l): rendre { try Machine.ecrire(c, l) }
+            case .renommer(let c, let a, let b): rendre { try Machine.renommer(c, a, b); return Rien() }
+            case .jeter(let c, let p): rendre { try Machine.jeter(c, p); return Rien() }
+            case .chercher(let c, let q): rendre { try Machine.chercher(c, q) }
+            case .suivi(let c): rendre { Machine.suivi(try Machine.racine(c)) && Machine.git != nil }
+            case .git(let c): rendre { try Machine.etatGit(c) }
+            case .base(let c, let p): rendre { try Machine.base(c, p) }
+            case .branche(let c, let b, let neuve): rendre { try Machine.branche(c, b, neuve: neuve); return Rien() }
+            case .version(let c, let m): rendre { try Machine.version(c, m); return Rien() }
+            default: rep(nil, "inconnu", nil)
+            }
+        }
+    }
+    private func un(_ n: Int) -> Pseudo? { verrou.withLock { pty[n] } }
+    private func ouvrir(_ n: Int, _ ou: String?, _ c: String?, _ col: Int, _ lig: Int) throws {
+        let r = try ou.map(Machine.racine)
+        if let c, !Machine.commandeSure(c) { throw Panne("commande") }
+        try verrou.withLock {
+            guard pty[n] == nil, pty.count < 14 else { throw Panne("trop") }
+            // Le service reste ouvert tant qu'un programme tourne.
+            xpc_transaction_begin()
+            let e = { [weak self] in self?.lien?.remoteObjectProxy as? EcouteAtelier }
+            do {
+                pty[n] = try Pseudo(dossier: r, commande: c, colonnes: col, lignes: lig, recu: { e()?.recu(n, $0) }, fini: { [weak self] code in
+                    _ = self?.verrou.withLock { self?.pty.removeValue(forKey: n) }; e()?.fini(n, code); xpc_transaction_end()
+                })
+            } catch { xpc_transaction_end(); throw error }
+        }
+    }
+}
+
+/// À lancer dans le service : attend l'application.
+public final class Accueil: NSObject, NSXPCListenerDelegate {
+    public func listener(_ l: NSXPCListener, shouldAcceptNewConnection c: NSXPCConnection) -> Bool {
+        let s = Serviteur(c)
+        c.exportedInterface = NSXPCInterface(with: ServiceAtelier.self); c.exportedObject = s
+        c.remoteObjectInterface = NSXPCInterface(with: EcouteAtelier.self)
+        c.invalidationHandler = { s.toutArreter() }; c.interruptionHandler = { s.toutArreter() }
+        c.resume(); return true
+    }
+    public static func ouvrir() -> Never { let d = Accueil(), l = NSXPCListener.service(); l.delegate = d; withExtendedLifetime(d) { l.resume() }; fatalError() }
+}
+#endif
