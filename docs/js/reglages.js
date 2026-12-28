@@ -106,14 +106,14 @@ export function reglages(o) {
     },
     widgets() {
       const w = o.widgets();
-      return page(`<h1>${L`Widgets`}</h1><p>${L`Choisissez les raccourcis de l’accueil.`}</p>${o.outils().map(a => tog('rgw:' + a, w.includes(a), A[a][0], A[a][3])).join('')}`);
+      return page(`<h1>${L`Raccourcis`}</h1><p>${L`Choisissez les raccourcis de l’accueil.`}</p>${o.outils().map(a => tog('rgw:' + a, w.includes(a), A[a][0], A[a][3])).join('')}`);
     },
   };
 
   const V = {
     par() {
       const S = o.S(), p = moi(), k = o.kid(), t = (a, i, n, v) => rang('rg:' + a, i, n, v);
-      return page(`<h1>${L`Paramètres`}</h1>${grp(`<button class="rang moi" data-a="${S.people.length > 1 ? 'go:who' : 'pers:' + p.id}"><b class="pic" aria-hidden="true">${esc(p.n[0].toUpperCase())}</b><span>${esc(p.n)}<small>${roles[p.r]}</small></span><i>${ic('next')}</i></button>`)}<button class="eau" data-a="rg:eau">${eau()}</button>${grp(t('compte', 'moi', L`Compte`), k ? '' : t('facture', 'carte', L`Facturation`, cpt.etatCompte()?.actif ? L`Abonnement` : L`Gratuit`), t('usage', 'jauge', L`Utilisation`))}${grp(t('apparence', 'palette', L`Apparence`), t('bob', 'sonnette', L`Votre Bob`), t('capacites', 'valise', L`Capacités`), t('notifs', 'cloche', L`Notifications`), t('prive', 'cadenas', L`Confidentialité`), t('bien', 'coeur', L`Bien-être`))}${k ? '' : grp(rang('go:cx', 'prise', 'Plug-ins'), t('code', 'code', L`Code`))}${grp(t('appli', 'tel', L`Application`), t('voix', 'onde', L`Voix et dictée`), t('widgets', 'tuiles', L`Widgets`))}${grp(rang('deco', 'sortie', L`Se déconnecter`, '', 'rouge'))}`, '', rond('infos', 'info', L`À propos`, 'fin'));
+      return page(`<h1>${L`Paramètres`}</h1>${grp(`<button class="rang moi" data-a="${S.people.length > 1 ? 'go:who' : 'pers:' + p.id}"><b class="pic" aria-hidden="true">${esc(p.n[0].toUpperCase())}</b><span>${esc(p.n)}<small>${roles[p.r]}</small></span><i>${ic('next')}</i></button>`)}<button class="eau" data-a="rg:eau">${eau()}</button>${grp(t('compte', 'moi', L`Compte`), k ? '' : t('facture', 'carte', L`Facturation`, cpt.etatCompte()?.actif ? L`Abonnement` : L`Gratuit`), t('usage', 'jauge', L`Utilisation`))}${grp(t('apparence', 'palette', L`Apparence`), t('bob', 'sonnette', L`Votre Bob`), t('capacites', 'valise', L`Capacités`), t('notifs', 'cloche', L`Notifications`), t('prive', 'cadenas', L`Confidentialité`), t('bien', 'coeur', L`Bien-être`))}${k ? '' : grp(rang('go:cx', 'prise', 'Plug-ins'), t('code', 'code', L`Code`))}${grp(t('appli', 'tel', L`Application`), t('voix', 'onde', L`Voix et dictée`), t('widgets', 'tuiles', L`Raccourcis`))}${grp(rang('deco', 'sortie', L`Se déconnecter`, '', 'rouge'))}`, '', rond('infos', 'info', L`À propos`, 'fin'));
     },
     rg: () => (P[o.S().rg] || V.par)(),
   };

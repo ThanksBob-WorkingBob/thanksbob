@@ -761,7 +761,7 @@ DICO = {
 "Privée": "非公開",
 "Votre voix reste sur cet appareil. Un complément s’installe une fois.": "声はこの機器の外に出ません。追加データを1回だけインストールします。",
 "Votre navigateur transcrit la voix et peut l’envoyer à son éditeur.": "ブラウザが声を文字にします。声がブラウザの提供元に送られることがあります。",
-"Widgets": "ウィジェット",
+"Raccourcis": "ショートカット",
 "Choisissez les raccourcis de l’accueil.": "ホームに置くショートカットを選んでください。",
 "Gratuit": "無料",
 "À propos": "このアプリについて",

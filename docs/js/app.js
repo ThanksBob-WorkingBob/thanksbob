@@ -123,9 +123,11 @@ const toutes = () => [...CATALOGUE, ...S.perso, ...(S.srv?.l || []).map(n => ({ 
 const chez = (x, a = L`votre serveur d’IA`) => x.chez || a;
 const mod_ = id => tous().find(x => x.id === id);
 let puce = false;                                 // vraie carte graphique utilisable
-const recId = () => mobile ? (navigator.deviceMemory || 0) >= 8 ? 'q2' : 'q08' : (navigator.deviceMemory || 8) < 4 ? 'q08' : puce && (navigator.deviceMemory || 8) >= 8 ? 'q4' : 'q2';
+// Mistral d'abord, partout où il tient : sa plus petite IA demande 6 Go. Sinon une plus légère. Un iPhone ne dit pas sa mémoire : on reste prudent.
+const fort = () => (navigator.deviceMemory || (mobile ? 0 : 8)) >= 8;
+const recId = () => fort() ? 'm3' : mobile || navigator.deviceMemory < 4 ? 'q08' : 'q2';
 // Trois choix simples selon l'appareil. Toutes ces IA lisent les photos. Le conseil est toujours l'un des trois.
-const niveaux = () => { const l = mobile ? ['q08', 'q2', 'm3'] : puce && (navigator.deviceMemory || 8) >= 8 ? ['q2', 'q4', 'q9'] : ['q08', 'q2', 'q4']; return [L`Rapide`, L`Équilibré`, L`Plus malin`].map((n, i) => ({ n, x: CATALOGUE.find(y => y.id === l[i]) })); };
+const niveaux = () => { const l = !mobile && fort() ? ['q2', 'm3', 'm8'] : ['q08', 'q2', 'm3']; return [L`Rapide`, L`Équilibré`, L`Plus malin`].map((n, i) => ({ n, x: CATALOGUE.find(y => y.id === l[i]) })); };
 /** Nom montré : le choix simple quand il y en a un, sinon le nom de l'IA. */
 const nomVu = x => niveaux().find(y => y.x.id === x.id)?.n || x.n;
 const dit = x => nomVu(x) === x.n ? L`${x.n} est prêt` : L`Bob est prêt`;
@@ -238,7 +240,7 @@ const mlist = () => {
   const l = tous().filter(x => tout ? (!k || permis(x)) && (!mf || (mf === 'inst' ? have.has(x.id) || x.serveur : mf === 'img' ? x.vue : x.mo < 2000)) && (x.n + x.e + x.t).toLowerCase().includes(ms.toLowerCase()) : !nv.some(y => y.x.id === x.id) && (x.serveur || have.has(x.id)));
   const r = (y, n) => `<button class="item" data-a="use:${y.id}" aria-pressed="${y.id === u?.id}">${pic(y)}<span><b>${esc(n || y.n)}</b><span class="soft">${n ? esc(y.n) + (lourd(y) ? ` ${L`· Demande ${y.ram} Go de mémoire`}` : '') : esc(y.e) + (y.serveur && !y.nuage && !y.chez ? '' : ' · ' + esc(y.t))}${y.id === recId() ? ` ${L`· Conseillé`}` : ''}</span></span><span class="end" id="r-${y.id}">${y.id === u?.id ? ic('ok') : inst?.id === y.id ? pourcent() : have.has(y.id) ? L`Installé` : y.mo ? go1(poids(y)) : ''}</span></button>`;
   const g = (t, z, fin = '') => z.length || fin ? `<h2>${t}</h2>${z.map(y => r(y)).join('')}${fin}` : '';
-  return nv.map(y => r(y.x, y.n)).join('') + g(tout ? L`Sur cet appareil` : L`Aussi installées`, l.filter(x => !x.serveur)) + g(L`En ligne`, l.filter(x => x.serveur && !x.nuage), tout && proposerMistral() ? `<button class="item" data-a="mistral">${pic(MISTRAL5[0])}<span><b>Mistral 5</b><span class="soft">${L`Avec votre compte`}</span></span>${fl}</button>` : '') + g(L`Grands modèles`, l.filter(x => x.nuage)) + (cpt.vend() && !k && !cpt.etatCompte()?.actif && !ms ? `<h2>${L`Grands modèles`}</h2>${ligne('offre', L`S’abonner`, L`${cpt.PRIX} par mois`)}` : '') + (tout ? '' : `<h2>${L`Plus de choix`}</h2>${ligne('toutes', L`Voir les ${CATALOGUE.length} IA`)}`) || `<p>${L`Aucun modèle trouvé.`}</p>`;
+  return nv.map(y => r(y.x, y.n)).join('') + g(tout ? L`Sur cet appareil` : L`Aussi installées`, l.filter(x => !x.serveur).sort((a, b) => (b.e === 'Mistral AI') - (a.e === 'Mistral AI'))) + g(L`En ligne`, l.filter(x => x.serveur && !x.nuage), proposerMistral() ? `<button class="item" data-a="mistral">${pic(MISTRAL5[0])}<span><b>Mistral 5</b><span class="soft">${L`Avec votre compte`}</span></span>${fl}</button>` : '') + g(L`Grands modèles`, l.filter(x => x.nuage)) + (cpt.vend() && !k && !cpt.etatCompte()?.actif && !ms ? `<h2>${L`Grands modèles`}</h2>${ligne('offre', L`S’abonner`, L`${cpt.PRIX} par mois`)}` : '') + (tout ? '' : `<h2>${L`Plus de choix`}</h2>${ligne('toutes', L`Voir les ${CATALOGUE.length} IA`)}`) || `<p>${L`Aucun modèle trouvé.`}</p>`;
 };
 // L'aperçu suit l'application : ni barre de défilement, ni texte surligné. Le code gardé n'est pas modifié.
 const nette = h => h + `<style>${L`*{scrollbar-width:none!important;-webkit-tap-highlight-color:transparent}::-webkit-scrollbar{display:none!important}html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}`}</style>`;

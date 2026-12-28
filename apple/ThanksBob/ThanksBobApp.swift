@@ -59,12 +59,19 @@ struct Racine: View {
     @Environment(Etat.self) private var etat
     @Environment(\.openURL) private var ouvrir
     @State private var nouvelle: String?
+    #if os(iOS)
+    @Environment(\.scenePhase) private var phase
+    #endif
 
     var body: some View {
         @Bindable var etat = etat
         Group { if etat.donnees.bienvenueVue { Navigation() } else { Bienvenue() } }
             .overlay { NumeroVersion() }
             .sheet(isPresented: $etat.besoinIA) { PremiereIA() }
+            #if os(iOS)
+            .onOpenURL { etat.ouvrir($0) }
+            .onChange(of: phase, initial: true) { if phase == .active { etat.rafraichirWidgets() } else if phase == .background { etat.ecriture?.cancel() } }
+            #endif
             #if os(macOS)
             .task { if await !Essai.lancer(etat) { nouvelle = await Version.nouvelle() } }
             .alert("La version \(nouvelle ?? "") est disponible", isPresented: Binding { nouvelle != nil } set: { if !$0 { nouvelle = nil } }) {

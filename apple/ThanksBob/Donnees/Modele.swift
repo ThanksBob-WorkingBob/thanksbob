@@ -47,12 +47,12 @@ struct Modele: Identifiable, Hashable {
 
     static func trouver(_ id: String) -> Modele? { catalogue.first { $0.id == id } }
 
-    /// Celle proposée au premier lancement, selon la mémoire de l'appareil.
+    /// Celle proposée au premier lancement : Mistral dès que la mémoire suffit.
     static var conseille: Modele {
         #if os(iOS)
-        trouver(memoireAppareil < 6 ? "q08" : "q2")!
+        trouver(memoireAppareil < 6 ? "q08" : "m3")!
         #else
-        trouver(memoireAppareil < 8 ? "q2" : memoireAppareil < 16 ? "q4" : "e4b")!
+        trouver(memoireAppareil < 8 ? "q2" : memoireAppareil < 16 ? "m3" : "m8")!
         #endif
     }
 }
