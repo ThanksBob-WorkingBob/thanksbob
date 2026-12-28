@@ -45,7 +45,7 @@ async function auth(chemin, corps, cle) {
 }
 const range = (s, p) => { const t = lire()[p]; garder({ cle: s.access_token, suite: s.refresh_token, fin: Date.now() + s.expires_in * 1000 - 60000, email: s.user?.email || t?.email, vu: t?.vu }, p); };
 // Google, Apple ou Microsoft, s'ils sont activés dans Supabase. Supabase le dit lui-même.
-const FOURN = 'thanksbob-fourn', ALLER = 'thanksbob-aller', DEMANDE = 'thanksbob-lien', NOMS = { google: 'Google', apple: 'Apple', azure: 'Microsoft' };
+const GITHUB = 'thanksbob-gh', FOURN = 'thanksbob-fourn', ALLER = 'thanksbob-aller', DEMANDE = 'thanksbob-lien', NOMS = { google: 'Google', apple: 'Apple', azure: 'Microsoft' };
 let fourn = (() => { try { return JSON.parse(localStorage.getItem(FOURN)) || []; } catch { return []; } })();
 export const fournisseurs = () => fourn.map(id => ({ id, n: NOMS[id] }));
 export async function reglages() {
@@ -53,6 +53,7 @@ export async function reglages() {
   const r = await fetch(URL_ + '/auth/v1/settings', { headers: { apikey: CLE } });
   if (!r.ok) throw new Error('HTTP ' + r.status);
   const e = (await r.json()).external || {};
+  localStorage.setItem(GITHUB, e.github === true ? 1 : '');
   fourn = Object.keys(NOMS).filter(k => e[k] === true); localStorage.setItem(FOURN, JSON.stringify(fourn));
 }
 const b64 = o => btoa(String.fromCharCode(...new Uint8Array(o))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -64,6 +65,17 @@ export async function avec(id) {
   const u = new URL(URL_ + '/auth/v1/authorize');
   for (const [k, v] of Object.entries({ provider: id, redirect_to: ici, code_challenge: b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verif))), code_challenge_method: 's256' })) u.searchParams.set(k, v);
   location.assign(u.href);
+}
+/** Vrai si GitHub est ouvert dans Supabase (CONNEXIONS.md). */
+export const github = () => !!localStorage.getItem(GITHUB) && connecte();
+/** Part sur la page de GitHub pour donner accès aux projets. La session du compte Thanks Bob ne change pas. */
+export async function avecGithub() {
+  const verif = b64(crypto.getRandomValues(new Uint8Array(48))), moi = await auth2('user'), deja = moi.identities?.some(i => i.provider === 'github');
+  const q = new URLSearchParams({ provider: 'github', scopes: 'repo', redirect_to: BUREAU ? SITE + '?state=apple.compte' : location.origin + location.pathname, code_challenge: b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verif))), code_challenge_method: 's256' });
+  // GitHub s'ajoute au compte ouvert ici. Déjà ajouté : une nouvelle connexion suffit, elle ramène au même compte.
+  const url = deja ? URL_ + '/auth/v1/authorize?' + q : (await auth2('user/identities/authorize?skip_http_redirect=true&' + q)).url;
+  localStorage.setItem(ALLER, JSON.stringify({ verif, p: qui, le: Date.now(), github: moi.id }));
+  location.assign(url);
 }
 /** À l'ouverture : termine une connexion commencée par avec(). Renvoie { ok }, { erreur } ou null. */
 export async function revenir() {
@@ -93,6 +105,13 @@ export async function revenir() {
   if (!g || o('state') || !(o('code') || o('error'))) return null;
   localStorage.removeItem(ALLER); history.replaceState(null, '', location.pathname);
   if (!o('code') || Date.now() - g.le > 9e5) return { erreur: 1 };
+  if (g.github) try {
+    const t = await auth('token?grant_type=pkce', { auth_code: o('code'), code_verifier: g.verif });
+    // Cette session de passage est refermée : seul l'accès à GitHub est gardé, sur cet appareil.
+    auth('logout?scope=local', {}, t.access_token).catch(() => {});
+    if (t.user?.id !== g.github || !t.provider_token) throw new Error('github');
+    return { github: t.provider_token, p: g.p };
+  } catch (e) { console.error(e); return { erreur: 1 }; }
   try { range(await auth('token?grant_type=pkce', { auth_code: o('code'), code_verifier: g.verif }), g.p); return { ok: 1, p: g.p }; }
   catch (e) { console.error(e); return { erreur: 1 }; }
 }
