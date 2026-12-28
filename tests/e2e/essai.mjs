@@ -660,6 +660,38 @@ await etape('site : les mascottes, en haut et en bas des pages, rient quand on l
   }
 });
 
+await etape('IA installée : « Arrêter » marche pendant l’ouverture, et un téléphone prévient avant une IA d’ordinateur', async () => {
+  // Le fichier de l'IA vient d'ici, et le moteur ne reçoit jamais le sien : l'ouverture ne finit pas, comme sur un appareil débordé.
+  const routes = async ctx => {
+    await ctx.route(u => new URL(u).hostname === 'huggingface.co', r => r.fulfill({ status: 200, contentType: 'application/octet-stream', headers: { 'Access-Control-Allow-Origin': '*', ETag: '"essai"' }, body: Buffer.alloc(4096, 1) }));
+    await ctx.route(u => /\/moteur\/(wllama|compat)\.wasm$/.test(new URL(u).pathname), () => {});
+  };
+  const seul = () => { if (origin !== 'null' && !localStorage.getItem('essai')) { localStorage.setItem('essai', 1); localStorage.setItem('thanksbob1', JSON.stringify({ v: 'mod', step: 1, cur: 1, memOn: true, mem: [], perso: [], conv: null, nid: 10, code: '', gpu: false, people: [{ id: 1, n: 'Moi', r: 'parent', sans: 1 }], chats: [] })); } };
+  const iphone = await nav.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block', locale: 'fr-FR', userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1' });
+  const { p, ctx } = await ouvrir({ ctx: iphone, avant: seul, routes });
+  // Sur un téléphone, une IA prévue pour 16 Go de mémoire demande confirmation avant de télécharger.
+  await toucher(p, 'toutes');
+  await p.evaluate(() => document.querySelector('[data-a="use:m8"]').click()); await pause(300);
+  await toucher(p, 'dl:m8');
+  assert.match(await p.locator('[data-a="use:m8"]').innerText(), /Trop grande pour cet appareil/);
+  assert.match(await p.locator('#dlg').innerText(), /trop grande pour cet appareil/);
+  assert.equal(await p.locator('#dlg [data-a="dl:m8:oui"]').count(), 1);
+  await toucher(p, 'shut');
+  // Une IA de téléphone s'installe sans question.
+  await p.evaluate(() => document.querySelector('[data-a="use:q08"]').click()); await pause(300);
+  await toucher(p, 'dl:q08');
+  await p.waitForSelector('[data-a="use:q08"][aria-pressed="true"]', { timeout: 20000 });
+  await toucher(p, 'go:home');
+  await p.fill('#say', 'Bonjour'); await p.keyboard.press('Enter');
+  await p.waitForSelector('#etat'); await pause(1500);
+  assert.equal(await p.locator('#etat').textContent(), 'J’ouvre l’IA…');
+  await toucher(p, 'stop');
+  await p.waitForSelector('#vif', { state: 'detached', timeout: 5000 });
+  assert.match(await p.locator('#log').innerText(), /Réponse arrêtée\./);
+  assert.equal(await p.locator('[data-a="stop"]').count(), 0, 'le bouton Arrêter a disparu');
+  await ctx.close();
+});
+
 await nav.close(); serveur.close(); faux.s.close();
 console.log(rates ? `\n${rates} essai(s) raté(s)` : '\nTous les essais passent.');
 process.exit(rates ? 1 : 0);

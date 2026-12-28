@@ -38,17 +38,35 @@ export async function fermer() {
   await w.exit().catch(() => {});
 }
 
-async function ouvrir(m, vue, gpu, ctx) {
+// Une IA trop grande pour l'appareil peut ne jamais finir de s'ouvrir, sans erreur. On n'attend donc pas sans fin,
+// et « Arrêter » marche aussi pendant l'ouverture.
+const telephone = /iPhone|iPad|Android|Mobile/i.test(navigator.userAgent) || navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform);
+/** Temps laissé pour ouvrir, en ms : 1 minute, plus 20 secondes par Go. Sur un téléphone, 90 secondes au plus. */
+export const patience = (m, vue) => { const d = 60000 + ((m.mo || 4000) + (vue ? m.img || 0 : 0)) * 20; return telephone ? Math.min(d, 90000) : d; };
+let tour = 0;
+const borner = (ouverture, signal, delai) => new Promise((ok, non) => {
+  const n = ++tour, t = setTimeout(() => laisser(new Error('ouverture trop longue')), delai);
+  let laissee = false;
+  const arret = () => laisser(signal.reason), ranger = () => { clearTimeout(t); signal.removeEventListener('abort', arret); };
+  // On n'attend plus : le moteur est fermé. Si l'ouverture aboutit quand même ensuite, la mémoire est rendue.
+  const laisser = e => { laissee = true; ranger(); ouverture.then(() => { if (n === tour) fermer(); }, () => {}); fermer().then(() => non(e)); };
+  signal.addEventListener('abort', arret, { once: true });
+  ouverture.then(() => { ranger(); if (!laissee) ok(); }, e => { ranger(); if (!laissee) non(e); });
+});
+
+async function ouvrir(m, vue, gpu, ctx, signal, delai = patience(m, vue)) {
   if (charge?.id === m.id && charge.gpu === gpu && (charge.vue || !vue)) return;
-  if (charge || w.isModelLoaded()) await fermer();
+  await fermer();
+  signal.throwIfAborted();
   const source = vue ? { url: m.url, mmprojUrl: m.vue } : { url: m.url };
   const regl = { n_ctx: ctx, n_parallel: 1, image_max_tokens: 1024 };
+  const essai = g => borner(w.loadModelFromUrl(source, g ? regl : { ...regl, n_gpu_layers: 0 }), signal, delai);
   try {
-    await w.loadModelFromUrl(source, gpu ? regl : { ...regl, n_gpu_layers: 0 });
+    await essai(gpu);
   } catch (e) {
-    if (!gpu) throw e;
+    if (!gpu || signal.aborted || e.message === 'ouverture trop longue') throw e;
     await fermer();
-    await w.loadModelFromUrl(source, { ...regl, n_gpu_layers: 0 });
+    await essai(false);
   }
   charge = { id: m.id, vue, gpu };
 }
@@ -60,11 +78,11 @@ const ajouter = (l, d) => { for (const x of d || []) { const a = l[x.index ?? 0]
 const enOutils = l => l?.length ? { tools: l.map(o => ({ type: 'function', function: { name: o.name, description: o.description, parameters: o.schema } })), tool_choice: 'auto' } : {};
 
 /** `outils` : proposés à l'IA. Les appels demandés arrivent dans `appels`. Répond en direct. `texte(t)` reçoit la réponse complète à chaque ajout. */
-export async function repondre({ modele, messages, image, max, temperature = 0.6, gpu, ctx, signal, etat, texte, outils, appels = [], mesure = () => {}, ...plus }) {
+export async function repondre({ modele, messages, image, max, temperature = 0.6, gpu, ctx, signal, etat, texte, outils, appels = [], mesure = () => {}, delai, ...plus }) {
   if (modele.pro) { etat('lit'); return (await import('./pro.js')).repondre({ modele, messages, image, max: Math.max(max, 16000), signal, texte, mesure, outils, ...plus }); }
   if (modele.serveur) return serveur({ modele, messages, image, max, temperature, signal, etat, texte, outils, appels, mesure });
   if (!(charge?.id === modele.id && (charge.vue || !image))) etat('ouvre');
-  await ouvrir(modele, !!image, gpu, ctx);
+  await ouvrir(modele, !!image, gpu, ctx, signal, delai);
   signal.throwIfAborted();
   etat('lit');
   if (image) {
