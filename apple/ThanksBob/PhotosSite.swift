@@ -8,8 +8,8 @@ enum PhotosSite {
     nonisolated static let choix = Notification.Name("photo.choixIA")
     private static func dire(_ t: String) { print("ESSAI " + t); fflush(stdout) }
     private static func attendre(_ s: Double, _ fini: () -> Bool) async { let d = Date(); while !fini(), Date().timeIntervalSince(d) < s { try? await Task.sleep(for: .milliseconds(100)) } }
-    private static func photo(_ nom: String) async {
-        poser(); try? await Task.sleep(for: .seconds(3)); dire("PHOTO " + nom); try? await Task.sleep(for: .seconds(2.5))
+    private static func photo(_ nom: String, place: Bool = true) async {
+        if place { poser() }; try? await Task.sleep(for: .seconds(3)); dire("PHOTO " + nom); try? await Task.sleep(for: .seconds(2.5))
     }
     /// Une fenêtre active, entière, avec le fond d'écran autour.
     private static func poser() {
@@ -73,11 +73,11 @@ enum PhotosSite {
         await c.montrer(chemin)
         c.envoyer(p.demande); await attendre(40) { c.enCours == nil }
         if c.fil?.messages.last?.texte != p.reponse { dire("RATÉ réponse : \(String(describing: c.fil?.messages.last))") }
-        c.terminal(); try? await Task.sleep(for: .seconds(3)); c.sessions.last?.taper(Data("clear; npm test\n".utf8)); try? await Task.sleep(for: .seconds(4))
+        c.terminal(); try? await Task.sleep(for: .seconds(4)); c.sessions.last?.taper(Data("export npm_config_update_notifier=false PS1=\"\\W $ \"; clear; npm test\n".utf8)); try? await Task.sleep(for: .seconds(4))
         await photo("atelier")
         c.donnees.bas = false; c.donnees.favoris = c.ias.map(\.id)
         NotificationCenter.default.post(name: choix, object: nil)
-        await photo("choix")
+        await photo("choix", place: false)
         for f in Fournisseur.allCases { c.debrancher(f) }
         dire("FIN")
     }
