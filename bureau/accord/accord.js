@@ -2,7 +2,7 @@
 (async () => {
   const d = await accord.lire(); if (!d) return;
   document.documentElement.lang = d.langue;
-  const f = document.querySelector('#f'), e = (n, t, ...l) => { const x = document.createElement(n); if (t) x.textContent = t; x.append(...l); return x; };
+  const f = document.querySelector('#f'), e = (n, t, ...l) => { const x = document.createElement(n); if (t) x.textContent = t.replace(/« /g, '«\u00a0').replace(/ (?=[»?!:;])/g, '\u00a0'); x.append(...l); return x; };
   const bascule = (id, on, titre, texte) => { const i = e('input'); i.type = 'checkbox'; i.id = id; i.checked = on; i.setAttribute('role', 'switch'); return e('label', '', e('span', '', e('b', titre), ...texte ? [e('small', texte)] : []), i); };
   function montrer(titre, corps, mot, suite, lu) {
     const pied = e('footer'), b = e('div'), non = e('button', d.mots.non), ok = e('button', mot), h = e('h1', titre); h.tabIndex = -1; b.className = 'b';
