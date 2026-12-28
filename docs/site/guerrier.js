@@ -104,7 +104,7 @@ function jouer([bleu, nu, planche], fin, sens) {
 
   let t = sens > 0 ? 0 : FIN, avant = 0, vu = true;
   const oeil = new IntersectionObserver(([e]) => { vu = e.isIntersecting; }); oeil.observe(boite); // hors de l'écran, on attend
-  const finir = () => { c.remove(); oeil.disconnect(); if (sens < 0) boite.classList.remove('joue'); relever(boite, vivant); };
+  const finir = () => { if (sens > 0) { fin.style.opacity = 1; fin.elan = 1; } c.remove(); oeil.disconnect(); if (sens < 0) { boite.classList.remove('joue'); relever(boite, vivant); } }; // dans la même image : jamais un instant sans Bob
   boite.append(c); dessiner(t); boite.classList.add('joue');
   requestAnimationFrame(function tour(ms) {
     if (!c.isConnected) return;
