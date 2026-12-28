@@ -3,6 +3,14 @@ import SwiftUI
 /// Le logo de l'application, au choix : Thanks Bob ou Working Bob.
 /// Sur iPhone et iPad, le système change l'icône de l'écran d'accueil et le dit. Sur Mac, l'icône du Dock change tant que l'application est ouverte.
 enum LogoApp {
+    /// Le logo suit le mode, sauf choix contraire dans les réglages.
+    @MainActor static func working(_ d: Sauvegarde) -> Bool {
+        #if os(macOS)
+        d.logoWorking ?? (d.workingBob == true)
+        #else
+        d.logoWorking == true
+        #endif
+    }
     @MainActor static func appliquer(working: Bool) {
         #if os(iOS)
         let nom = working ? "AppIconWorking" : nil
@@ -26,7 +34,7 @@ struct ChoixLogo: View {
     }
 
     private func choix(_ working: Bool, _ nom: String, _ image: ImageResource) -> some View {
-        let pris = (etat.donnees.logoWorking == true) == working
+        let pris = LogoApp.working(etat.donnees) == working
         return Button {
             etat.donnees.logoWorking = working
             LogoApp.appliquer(working: working)

@@ -1,0 +1,179 @@
+#if os(macOS)
+import Atelier
+import SwiftUI
+
+/// Le côté droit : les fichiers, les modifications, le navigateur.
+struct PanneauDroit: View {
+    @Environment(Chantier.self) private var c
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 4) {
+                Onglet(titre: L("Fichiers"), actif: c.volet == .fichiers) { c.volet = .fichiers }
+                let n = c.fil.map { $0.attente.isEmpty ? c.git?.fichiers.count ?? 0 : $0.attente.count } ?? 0
+                Onglet(titre: L("Modifications") + (n > 0 ? " \(n)" : ""), actif: c.volet == .modifications) { c.volet = .modifications }
+                Onglet(titre: L("Navigateur"), actif: c.volet == .navigateur) { c.volet = .navigateur }
+                Spacer()
+                Bouton("arrow.clockwise", L("Actualiser")) { Task { await c.relire() } }
+                Bouton("xmark", L("Fermer")) { c.donnees.droite = false }
+            }
+            .padding(.horizontal, 10).frame(height: 46)
+            Trait()
+            switch c.volet {
+            case .fichiers: FichiersVue()
+            case .modifications: ModificationsVue()
+            case .navigateur: NavigateurVue()
+            }
+        }
+        .background(Palette.fond)
+    }
+}
+
+struct FichiersVue: View {
+    @Environment(Chantier.self) private var c
+    @State private var cherche = ""
+    @State private var trouves: [Trouve]?
+    @State private var nomme: String?
+    @State private var nom = ""
+    private struct Rang: Identifiable { let p: String, nom: String, dossier: Bool, niveau: Int; var id: String { p } }
+    /// L'arbre, à plat : seulement les dossiers dépliés.
+    private var rangs: [Rang] {
+        var tous = Set(c.fichiers.map(\.p)); tous.formUnion((c.fil?.attente ?? [:]).keys)
+        var enfants: [String: Set<String>] = [:], dossiers: Set<String> = []
+        for p in tous { var x = p; while true { let d = (x as NSString).deletingLastPathComponent; let neuf = enfants[d, default: []].insert(x).inserted; if d.isEmpty { break }; dossiers.insert(d); if !neuf { break }; x = d } }
+        var r: [Rang] = []
+        func poser(_ d: String, _ n: Int) {
+            for x in (enfants[d] ?? []).sorted(by: { a, b in let m = dossiers.contains(a), k = dossiers.contains(b); return m != k ? m : a.localizedStandardCompare(b) == .orderedAscending }) {
+                let k = dossiers.contains(x); r.append(Rang(p: x, nom: (x as NSString).lastPathComponent, dossier: k, niveau: n)); if k, c.deplies.contains(x) { poser(x, n + 1) }
+            }
+        }
+        poser("", 0); return r
+    }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            VStack(spacing: 0) {
+                HStack(spacing: 4) {
+                    TextField(L("Rechercher"), text: $cherche).textFieldStyle(.plain).font(.system(size: 13)).padding(.horizontal, 10).frame(height: 32).cadre(Palette.champ, coins: 8)
+                    Bouton("plus", L("Nouveau fichier")) { nomme = ""; nom = "" }.disabled(c.projet == nil)
+                }
+                .padding(8)
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 1) {
+                        if let trouves {
+                            if trouves.isEmpty { Text(L("Rien trouvé.")).foregroundStyle(Palette.doux).padding(10) }
+                            ForEach(Array(trouves.enumerated()), id: \.offset) { _, t in Button { Task { await c.montrer(t.p) } } label: { VStack(alignment: .leading) { Text("\(t.p):\(t.n)").font(.system(size: 11)).foregroundStyle(Palette.doux); Text(t.t).font(.system(size: 12, design: .monospaced)).lineLimit(1) }.frame(maxWidth: .infinity, alignment: .leading).padding(6).contentShape(.rect) }.buttonStyle(.plain) }
+                        } else { ForEach(rangs) { r in rang(r) } }
+                        if c.plein { Text(L("Ce dossier est très grand : seuls les 20 000 premiers fichiers sont affichés.")).font(.caption).foregroundStyle(Palette.doux).padding(8) }
+                    }
+                    .padding(6)
+                }
+            }
+            .frame(width: 215)
+            Trait(debout: true)
+            VStack(spacing: 0) {
+                ScrollView(.horizontal) { HStack(spacing: 2) { ForEach(c.onglets, id: \.self) { p in Onglet(titre: (p as NSString).lastPathComponent + (c.textes[p]?.change == true ? " •" : ""), actif: c.actif == p, fermer: { c.fermer(p) }) { c.actif = p } } }.padding(.horizontal, 6) }.scrollIndicators(.hidden).frame(height: 38)
+                Trait()
+                contenu
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .task(id: cherche) { guard cherche.count > 1 else { trouves = nil; return }; try? await Task.sleep(for: .milliseconds(250)); guard !Task.isCancelled else { return }; let l = await c.chercher(cherche); if !Task.isCancelled { let q = cherche; trouves = c.fichiers.filter { $0.p.localizedCaseInsensitiveContains(q) }.prefix(20).map { Trouve(p: $0.p, n: 1, t: ($0.p as NSString).lastPathComponent) } + l } }
+        .alert(nomme == "" ? L("Nouveau fichier") : L("Renommer"), isPresented: Binding { nomme != nil } set: { if !$0 { nomme = nil } }) {
+            TextField(L("Nom, avec son dossier"), text: $nom)
+            Button(L("Annuler"), role: .cancel) {}
+            Button(L("Enregistrer")) { let a = nomme ?? "", b = nom.trimmingCharacters(in: .whitespaces); Task { if a.isEmpty { await c.nouveauFichier(b) } else { await c.renommer(a, b) } } }
+        }
+    }
+    private func rang(_ r: Rang) -> some View {
+        let etat = c.git?.fichiers.first { $0.p == r.p }?.e, attend = c.fil?.attente[r.p] != nil
+        return Button { if r.dossier { if c.deplies.contains(r.p) { c.deplies.remove(r.p) } else { c.deplies.insert(r.p) } } else { Task { await c.montrer(r.p) } } } label: {
+            HStack(spacing: 6) {
+                Image(systemName: r.dossier ? c.deplies.contains(r.p) ? "chevron.down" : "chevron.right" : "doc").font(.system(size: 10)).foregroundStyle(Palette.doux).frame(width: 14)
+                Text(r.nom).lineLimit(1); Spacer(minLength: 0)
+                if attend { Text(L("à relire")).font(.system(size: 11)).foregroundStyle(Palette.vert) } else if let etat { Text(etat == "??" ? "N" : etat).font(.system(size: 11, design: .monospaced)).foregroundStyle(Palette.vert).accessibilityLabel(L("modifié")) }
+            }
+            .font(.system(size: 13)).padding(.leading, CGFloat(r.niveau) * 13 + 6).padding(.trailing, 8).frame(height: 28).background(c.actif == r.p ? Palette.choisi : .clear, in: .rect(cornerRadius: 7)).contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .contextMenu {
+            if !r.dossier {
+                Button(L("Citer dans la demande")) { NotificationCenter.default.post(name: .citer, object: r.p) }
+                if r.p.hasSuffix(".html") { Button(L("Ouvrir dans le navigateur")) { c.volet = .navigateur; c.navigateur.aller(r.p) } }
+                Button(L("Renommer")) { nom = r.p; nomme = r.p }
+                Button(L("Mettre à la corbeille"), role: .destructive) { c.jeter(r.p) }
+            }
+        }
+    }
+    @ViewBuilder private var contenu: some View {
+        if let a = c.actif, let f = c.fil, let x = f.attente[a] {
+            // Une modification proposée se relit ici ; le fichier du Mac n'a pas encore changé.
+            ScrollView { DifferencesVue(d: Depot.differences(x.s.isEmpty ? nil : c.textes[a]?.garde, x.h, max: 3000)).padding(.vertical, 8) }
+            Trait()
+            Text(L("Modification proposée par Bob. Acceptez-la ou annulez-la dans la discussion.")).font(.system(size: 12)).foregroundStyle(Palette.doux).frame(maxWidth: .infinity, alignment: .leading).padding(10)
+        } else if let a = c.actif, let t = c.textes[a] {
+            if let p = t.panne { vide(p) } else {
+                Editeur(nom: a, texte: Binding { c.textes[a]?.h ?? "" } set: { c.textes[a]?.h = $0 }, choix: { a, b, t in c.selection = t.isEmpty ? nil : (a: a, b: b, t: t) }, enregistrer: { Task { await c.enregistrer(a) } }).id(a)
+                if t.change { Trait(); HStack { Text(L("Pas encore enregistré")).foregroundStyle(Palette.doux); Spacer(); Button(L("Revenir")) { c.textes[a]?.h = t.garde }.buttonStyle(Second()); Button(L("Enregistrer")) { Task { await c.enregistrer(a) } }.buttonStyle(Premier()) }.font(.system(size: 13)).padding(8) }
+            }
+        } else { vide(c.projet == nil ? L("Ouvrez un projet pour voir ses fichiers.") : L("Choisissez un fichier.")) }
+    }
+    private func vide(_ t: String) -> some View { Text(t).foregroundStyle(Palette.doux).multilineTextAlignment(.center).padding(24).frame(maxWidth: .infinity, maxHeight: .infinity) }
+}
+extension Notification.Name { static let citer = Notification.Name("workingbob.citer") }
+
+/// Ce qui a changé depuis la dernière version, et le bouton pour en enregistrer une nouvelle.
+struct ModificationsVue: View {
+    @Environment(Chantier.self) private var c
+    @State private var ouverts: [String: Depot.Differences] = [:]
+    @State private var message = ""
+    @State private var neuve = false
+    @State private var nom = ""
+    @State private var attend = false
+
+    var body: some View {
+        VStack(spacing: 0) { contenu }
+            .alert(L("Nouvelle branche"), isPresented: $neuve) { TextField(L("Nom de la branche"), text: $nom); Button(L("Annuler"), role: .cancel) {}; Button(L("Créer")) { let b = nom; Task { await c.branche(b, neuve: true) } } }
+    }
+    @ViewBuilder private var contenu: some View {
+        if let f = c.fil, !f.attente.isEmpty {
+            ScrollView { VStack(alignment: .leading, spacing: 10) { Text(L("Proposé par Bob, pas encore écrit")).foregroundStyle(Palette.doux); ForEach(f.attente.keys.sorted(), id: \.self) { p in LigneMenu("doc", p, action: { Task { await c.montrer(p) } }) { Text(L("à relire")).foregroundStyle(Palette.vert).font(.system(size: 11)) } } }.padding(14) }
+            Spacer(minLength: 0); Trait()
+            HStack { Button(L("Écrire dans les fichiers")) { Task { await c.accepter(f.id) } }.buttonStyle(Premier()); Button(L("Tout annuler")) { c.refuser(f.id) }.buttonStyle(Second()); Spacer() }.padding(10).disabled(c.enCours == f.id)
+        } else if let g = c.git {
+            HStack {
+                Menu { ForEach(g.branches, id: \.self) { b in Button(b) { Task { await c.branche(b, neuve: false) } }.disabled(b == g.branche) }; Divider(); Button(L("Nouvelle branche…")) { nom = ""; neuve = true } } label: { Label(g.branche.isEmpty ? "?" : g.branche, systemImage: "arrow.triangle.branch") }.menuStyle(.button).buttonStyle(Second()).fixedSize()
+                Spacer(); Text(L("\(String(g.fichiers.count)) fichiers modifiés")).foregroundStyle(Palette.doux).font(.system(size: 12))
+            }
+            .padding(10)
+            Trait()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 6) {
+                    if g.fichiers.isEmpty { Text(L("Rien n’a changé depuis la dernière version.")).foregroundStyle(Palette.doux).padding(10) }
+                    ForEach(g.fichiers) { x in
+                        VStack(spacing: 0) {
+                            LigneMenu(ouverts[x.p] == nil ? "chevron.right" : "chevron.down", x.p, action: { basculer(x) }) { Text(x.e == "??" ? "N" : x.e).font(.system(size: 11, design: .monospaced)).foregroundStyle(Palette.vert) }
+                            if let d = ouverts[x.p] { DifferencesVue(d: d).padding(.vertical, 6) }
+                        }
+                        .cadre()
+                    }
+                }
+                .padding(10)
+            }
+            if !g.fichiers.isEmpty {
+                Trait()
+                HStack { TextField(L("Qu’est-ce qui a changé ?"), text: $message).textFieldStyle(.plain).padding(.horizontal, 10).frame(height: 34).cadre(Palette.champ, coins: 8); Button(L("Enregistrer une version")) { attend = true; Task { if await c.version(message) { message = ""; ouverts = [:] }; attend = false } }.buttonStyle(Premier()).disabled(attend || message.trimmingCharacters(in: .whitespaces).isEmpty) }.padding(10)
+            }
+        } else {
+            Text(c.projet == nil ? L("Ouvrez un projet pour voir ses modifications.") : L("Ce projet n’utilise pas Git, ou Git n’est pas installé.")).foregroundStyle(Palette.doux).multilineTextAlignment(.center).padding(24).frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+    private func basculer(_ x: EtatGit.F) {
+        if ouverts[x.p] != nil { ouverts[x.p] = nil; return }
+        guard let d = c.projet?.chemin else { return }
+        Task {
+            let a: String? = try? await Liaison.commune.faire(.base(d, x.p), String?.self), b = try? await c.lire(x.p)
+            if a == nil, b?.h == nil { ouverts[x.p] = Depot.Differences(l: [.init("…", Chantier.motif(b?.e ?? ""))]) } else { ouverts[x.p] = Depot.differences(a, b?.h) }
+        }
+    }
+}
+#endif
