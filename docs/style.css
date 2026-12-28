@@ -312,3 +312,30 @@ nav.side .thr b{grid-area:1/2/2/4;margin:0;color:var(--ink);font-size:1rem;white
 .langues:has(.item){display:grid;gap:0}.langues .item{border-radius:14px!important}.langues .item:not(:focus-visible){box-shadow:none}
 nav:not(.side){gap:4px}nav:not(.side) button{font-size:.72rem;letter-spacing:-.01em}html.big nav:not(.side) button{font-size:.66rem}
 #app.pc .idees b,#app.pc .idees em{white-space:normal}#app.pc .idees b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+
+/* Bascule Thanks Bob / Working Bob, en haut des paramètres. Aller : le visage devient terminal, « Thanks » s'efface, « Working » se tape. Retour : l'inverse. */
+.bascule{display:flex;align-items:center;gap:14px;width:100%;max-width:720px;margin:0 auto 22px;padding:14px 18px;border-radius:26px;background:var(--fill);text-align:left;view-transition-name:bascule}
+@media(min-width:900px){.bascule{border-radius:14px;margin-bottom:16px}}@media(hover:hover){.bascule:hover{background:var(--hit)}}
+.bascule .tete-b{flex:none;width:56px;height:56px;overflow:visible}.bascule .nom-b{flex:1}.bascule .mots{display:block;position:relative;max-width:172px;aspect-ratio:5760/1040}.bascule .mots svg{position:absolute;inset:0;width:100%;height:100%}
+.bascule small{display:block;margin-top:2px;font-size:.92rem;line-height:1.35;color:var(--soft)}
+.bascule .fond,.bascule .paupieres{fill:#1433ff}.bascule :is(.yeux,.barre-b){fill:#fff}.bascule .bouche{fill:none;stroke:#fff;stroke-width:16;stroke-linecap:round}.bascule .joues{fill:#6f86ff}
+.bascule .cerne{fill:none;stroke:#4d68ff;stroke-width:12;opacity:0;transform:scale(.955);transform-origin:128px 128px}
+.bascule .yeux ellipse{transform-box:fill-box;transform-origin:center}.bascule .paupieres{transform:translateY(-46px)}.bascule .barre-b{opacity:0;transform:translateY(-40px)}
+.bascule .m-thanks{fill:light-dark(#4a5790,#c9d3ff);clip-path:inset(0)}.bascule .m-working{fill:#4d68ff;clip-path:inset(0 100% 0 0)}.bascule .m-bob{fill:light-dark(#1433ff,#fff)}
+.bascule[aria-checked=true] :is(.fond,.paupieres){fill:#0b1026}.bascule[aria-checked=true] :is(.yeux,.barre-b){fill:#4d68ff}.bascule[aria-checked=true] .bouche{stroke:#4d68ff}
+.bascule[aria-checked=true] .joues{opacity:0}.bascule[aria-checked=true] .cerne{opacity:1}.bascule[aria-checked=true] .barre-b{opacity:1;transform:none}
+.bascule[aria-checked=true] .yeux ellipse{transform:translateY(16px) scale(1.13)}.bascule[aria-checked=true] .paupieres{transform:none}
+.bascule[aria-checked=true] .m-thanks{clip-path:inset(0 100% 0 0)}.bascule[aria-checked=true] .m-working{clip-path:inset(0)}.bascule[aria-checked=true] .m-bob{fill:#4d68ff;transform:translateX(9.91%)}
+@media(prefers-reduced-motion:no-preference){
+html:not(.calme) .bascule .sw::after{transition:margin .25s}
+.bascule :is(.fond,.yeux,.bouche,.joues,.cerne){transition:fill .45s,stroke .45s,opacity .3s,d .45s cubic-bezier(.5,0,.2,1) .15s}
+.bascule .yeux ellipse{transition:transform .45s cubic-bezier(.5,0,.2,1) .15s}
+.bascule .barre-b{transition:transform .4s cubic-bezier(.3,1.5,.5,1),opacity .2s,fill .45s}.bascule[aria-checked=true] .barre-b{transition-delay:.3s}
+.bascule .paupieres{transition:transform .2s ease-in,fill .45s}.bascule[aria-checked=true] .paupieres{transition:transform .28s cubic-bezier(.5,0,.3,1.4) .62s,fill .45s}
+/* Six lettres s'effacent, puis sept se tapent */
+.bascule .m-thanks{transition:clip-path .36s steps(6) .34s}.bascule .m-working{transition:clip-path .3s steps(7)}.bascule .m-bob{transition:transform .36s ease-in-out .3s,fill .45s}
+.bascule[aria-checked=true] .m-thanks{transition:clip-path .3s steps(6)}.bascule[aria-checked=true] .m-working{transition:clip-path .5s steps(7) .34s}
+}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.4s}
+/* La bascule ne se fond pas : l'ancienne image disparaît tout de suite, la vraie joue son animation. */
+::view-transition-old(bascule){display:none}::view-transition-new(bascule){animation:none}::view-transition-group(bascule){animation-duration:.2s}

@@ -14,7 +14,7 @@ html.terminal{
 &.doigt :is(button,a):focus-visible{outline:0!important}
 
 /* Formes : coins nets, un filet, aucune ombre */
-& :is(.btn,.sq,.sq0,.lien,.nouv,.seg button,.tools button,.ex button,.pad button,.suites button,.tabs,.tabs button,.idees button,.acts button,.gal button,.choix button,.say,.say textarea,.rech,.zone,.me,.piece,.piece button,.badge,.beta,.grp,.eau,.vs section,.vs .mo,.dif,.vue,.site,.ph,.ltr,.details,.srcs a,.ai pre,.ai .cop,.cop,.pic,.top .pic,.rang.moi .pic,.mq,#toast,.langues select,.langues .sq0,.tete-f .sq0,.duo2,.duo2 button,.sk i,.parle,input,.pan,.pan button,nav button,nav.side button,.top>.ia,.find,.gros button,.tiroir .thr button,.jauge,.jauge i,.bar,.bar i){border-radius:var(--rond)!important}
+& :is(.btn,.sq,.sq0,.lien,.nouv,.seg button,.tools button,.ex button,.pad button,.suites button,.tabs,.tabs button,.idees button,.acts button,.gal button,.choix button,.say,.say textarea,.rech,.zone,.me,.bascule,.piece,.piece button,.badge,.beta,.grp,.eau,.vs section,.vs .mo,.dif,.vue,.site,.ph,.ltr,.details,.srcs a,.ai pre,.ai .cop,.cop,.pic,.top .pic,.rang.moi .pic,.mq,#toast,.langues select,.langues .sq0,.tete-f .sq0,.duo2,.duo2 button,.sk i,.parle,input,.pan,.pan button,nav button,nav.side button,.top>.ia,.find,.gros button,.tiroir .thr button,.jauge,.jauge i,.bar,.bar i){border-radius:var(--rond)!important}
 & dialog:not(.tiroir){border-radius:10px!important;border:1px solid var(--rule);box-shadow:none}
 & dialog.tiroir{border-radius:0;border-right:1px solid var(--rule)}
 & dialog::backdrop{background:#02040cb3}
@@ -35,6 +35,7 @@ html.terminal{
 & h2::before{content:"# "/"";color:var(--bleu);font-weight:700}
 & :is(nav.side,nav:not(.side)) button[aria-current],& .tiroir :is(.thr,.gros) button[aria-current],& .pan [aria-current]{background:var(--doux);color:var(--ink);box-shadow:inset 2px 0 var(--bleu)}
 & .eau{background:var(--nuit);border:1px solid var(--rule)}& .eau small{color:var(--soft)}& .eau .jauge{background:var(--plat)}& .eau .jauge i{background:var(--bleu)}
+& .bascule{border:1px solid var(--rule)}
 & button.eau:hover{background:var(--hit)}
 
 /* Icônes de couleur ramenées au bleu ; les marques des autres gardent les leurs */

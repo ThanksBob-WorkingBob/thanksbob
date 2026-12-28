@@ -525,6 +525,27 @@ await etape('thème Working Bob : il s’applique, survit au rechargement, color
   }
 });
 
+await etape('bascule en haut des paramètres : Thanks Bob, Working Bob, et retour au thème d’avant', async () => {
+  for (const [tel, calme] of [[false, false], [true, true]]) {
+    const { p, ctx, soucis } = await ouvrir({ avant, tel });
+    const aller = async a => { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); }, a); await pause(250); };
+    const b = p.locator('.bascule'), etat = async () => [await b.getAttribute('aria-checked'), await p.evaluate(() => document.documentElement.classList.contains('terminal')), await p.title()];
+    await aller('go:par'); await aller('rg:apparence'); await toucher(p, 'theme:light'); if (calme) await toucher(p, 'rgs:calme'); await aller('go:par');
+    assert.equal(await p.evaluate(() => document.querySelector('.sc h1, .top h1, h1') && document.querySelector('.sc>button,.sc>.grp').className), 'bascule', 'tout en haut');
+    assert.deepEqual(await etat(), ['false', false, 'Thanks Bob']);
+    // Le bouton n'est pas reconstruit : sans cela, l'animation ne partirait pas.
+    await b.evaluate(e => { e.temoin = 1; e.parties = 0; e.addEventListener('transitionrun', () => e.parties++); });
+    await b.click(); await pause(1300);
+    assert.deepEqual(await etat(), ['true', true, 'Working Bob']);
+    const [t, n] = await b.evaluate(e => [e.temoin, e.parties]); assert.equal(t, 1); assert.equal(n > 0, !calme, 'animations : ' + n);
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'rien ne dépasse');
+    // Deux appuis rapprochés ne se perdent pas, et le thème clair est retrouvé.
+    await b.click(); await pause(60); await p.evaluate(() => document.querySelector('.bascule').click()); await p.evaluate(() => document.querySelector('.bascule').click()); await pause(900);
+    assert.deepEqual(await etat(), ['false', false, 'Thanks Bob']); assert.equal(await p.evaluate(() => document.documentElement.style.colorScheme), 'light');
+    assert.deepEqual(soucis, []); await ctx.close();
+  }
+});
+
 await nav.close(); serveur.close(); faux.s.close();
 console.log(rates ? `\n${rates} essai(s) raté(s)` : '\nTous les essais passent.');
 process.exit(rates ? 1 : 0);

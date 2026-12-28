@@ -2,6 +2,7 @@
 import { APPLE, BUREAU, NATIF, VERSION } from './config.js';
 import { L, LANGUE, LANGUES, REGION, changerLangue, enumerer } from './langue.js';
 import * as terminal from './terminal.js';
+import { bascule, fondu } from './bascule.js';
 import { ETAPES, SOURCE, bilan, litres } from './eau.js';
 
 const mois = () => new Date().toISOString().slice(0, 7), jour = () => new Date().toLocaleDateString('sv');
@@ -125,13 +126,15 @@ export function reglages(o) {
   const V = {
     par() {
       const S = o.S(), p = moi(), k = o.kid(), t = (a, i, n, v) => rang('rg:' + a, i, n, v);
-      return page(`<h1>${L`Paramètres`}</h1>${grp(`<button class="rang moi" data-a="${S.people.length > 1 ? 'go:who' : 'pers:' + p.id}"><b class="pic" aria-hidden="true">${esc(p.n[0].toUpperCase())}</b><span>${esc(p.n)}<small>${roles[p.r]}</small></span><i>${ic('next')}</i></button>`)}<button class="eau" data-a="rg:eau">${eau()}</button>${grp(t('compte', 'moi', L`Compte`), k || !cpt.vend() ? '' : t('facture', 'carte', L`Facturation`, cpt.etatCompte()?.actif ? L`Abonnement` : L`Gratuit`), t('usage', 'jauge', L`Utilisation`))}${grp(t('apparence', 'palette', L`Apparence`), t('bob', 'sonnette', L`Votre Bob`), t('capacites', 'valise', L`Capacités`), t('notifs', 'cloche', L`Notifications`), t('prive', 'cadenas', L`Confidentialité`), t('bien', 'coeur', L`Bien-être`))}${k ? '' : grp(rang('go:cx', 'prise', L`Applications`), t('code', 'code', L`Code`))}${grp(t('appli', 'tel', L`Application`), t('voix', 'onde', L`Voix et dictée`), t('widgets', 'tuiles', L`Raccourcis`))}${cpt.connecte() && !k ? grp(rang('deco', 'sortie', L`Se déconnecter`, '', 'rouge')) : ''}`, '', rond('infos', 'info', L`À propos`, 'fin'));
+      return page(`<h1>${L`Paramètres`}</h1>${bascule(S.theme === terminal.TERMINAL)}${grp(`<button class="rang moi" data-a="${S.people.length > 1 ? 'go:who' : 'pers:' + p.id}"><b class="pic" aria-hidden="true">${esc(p.n[0].toUpperCase())}</b><span>${esc(p.n)}<small>${roles[p.r]}</small></span><i>${ic('next')}</i></button>`)}<button class="eau" data-a="rg:eau">${eau()}</button>${grp(t('compte', 'moi', L`Compte`), k || !cpt.vend() ? '' : t('facture', 'carte', L`Facturation`, cpt.etatCompte()?.actif ? L`Abonnement` : L`Gratuit`), t('usage', 'jauge', L`Utilisation`))}${grp(t('apparence', 'palette', L`Apparence`), t('bob', 'sonnette', L`Votre Bob`), t('capacites', 'valise', L`Capacités`), t('notifs', 'cloche', L`Notifications`), t('prive', 'cadenas', L`Confidentialité`), t('bien', 'coeur', L`Bien-être`))}${k ? '' : grp(rang('go:cx', 'prise', L`Applications`), t('code', 'code', L`Code`))}${grp(t('appli', 'tel', L`Application`), t('voix', 'onde', L`Voix et dictée`), t('widgets', 'tuiles', L`Raccourcis`))}${cpt.connecte() && !k ? grp(rang('deco', 'sortie', L`Se déconnecter`, '', 'rouge')) : ''}`, '', rond('infos', 'info', L`À propos`, 'fin'));
     },
     rg: () => (P[o.S().rg] || V.par)(),
   };
 
   const X = {
     rg(n) { o.S().rg = n; o.aller('rg'); }, retourrg() { o.aller('par'); },
+    // Au retour, on retrouve le thème d'avant : clair, sombre ou automatique.
+    bascule() { const S = o.S(), on = S.theme !== terminal.TERMINAL; if (on) S.avant = S.theme; S.theme = on ? terminal.TERMINAL : S.avant || ''; fondu(() => draw(1)); },
     rgs(k) { const S = o.S(); S[k] = !S[k]; draw(1); },
     rgp(k, v) { moi()[k] = v; draw(1); },
     rgweb(v) { o.S().web = v ? v === 'oui' : undefined; draw(1); },
