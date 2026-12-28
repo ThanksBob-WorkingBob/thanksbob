@@ -81,7 +81,7 @@ jobs:
         run: |
           case "${{ matrix.nom }}" in
             Windows) powershell -Command "Start-Process -Wait sortie/WorkingBob-Windows.exe -ArgumentList '/S'" ;;
-            Linux) sudo apt-get install -y -qq --reinstall --allow-downgrades ./sortie/WorkingBob-Linux.deb > /dev/null ;;
+            Linux) sudo apt-get -o DPkg::Lock::Timeout=180 install -y -qq --reinstall --allow-downgrades ./sortie/WorkingBob-Linux.deb > /dev/null ;;
           esac
           ${{ matrix.nom == 'Linux' && 'xvfb-run -a' || '' }} node essai-wb.js
       - uses: actions/upload-artifact@v4
