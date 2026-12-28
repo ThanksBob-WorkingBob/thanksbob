@@ -33,10 +33,10 @@ npm run rendu-20s
 
 Les sons déjà fabriqués sont dans le dépôt : sans rien toucher, la vidéo se refait avec eux.
 
-Refaire un seul son, par exemple le rire :
+Refaire un seul son, par exemple le cadenas :
 
 ```bash
-ELEVENLABS_API_KEY=... npm run sons rire
+ELEVENLABS_API_KEY=... npm run sons cadenas
 ```
 
 Tout refaire :

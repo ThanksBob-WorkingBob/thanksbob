@@ -1,32 +1,30 @@
 import {Audio, Sequence, getStaticFiles, interpolate, useVideoConfig} from 'remotion';
-import {AVION, BLEU, DEMANDE_1, DEMANDE_2, DOCUMENT, ECRIRE, FIN_1, IPHONE, PRIVE, REPONSE_1, REPONSE_2, TOUCHE} from './temps';
+import {AVION, BLEU, DEMANDE_1, DEMANDE_2, DOCUMENT, ECRIRE, FIN_1, FIN_2, IPHONE, PRIVE, REPONSE_1, REPONSE_2, TOUCHE} from './temps';
 
 // La musique et les bruitages, fabriqués avec ElevenLabs par sons.mjs dans public/sons/.
 // Un son qui manque est simplement passé : la vidéo se fait quand même, sans lui.
 // Chaque bruitage : son nom, l'image où il commence, son volume, et sa vitesse s'il faut le rendre plus aigu.
-// Les volumes restent bas : la musique est calme, les bruitages ne font que souligner l'image.
-// GENERAL monte ou baisse tout d'un coup : à 1,35 la vidéo est à environ -16 LUFS, le niveau habituel des réseaux sociaux.
-const GENERAL = 1.35;
+// Les volumes restent bas : la musique est calme, les bruitages ne font que souligner l'image, comme dans une publicité haut de gamme.
+// GENERAL monte ou baisse tout d'un coup : à 1,5 la vidéo est à environ -16 LUFS, le niveau habituel des réseaux sociaux.
+const GENERAL = 1.5;
+// Les sons graves et pleins (apparition, coupe, étoile) ont un volume plus petit : à hauteur égale ils paraissent bien plus forts.
 const BRUITAGES: [string, number, number, number?][] = [
-  ['pop', 2, 0.4],
-  ['coucou', 16, 0.45],
-  ['glisse', IPHONE - 2, 0.35],
+  ['apparition', 0, 0.14],
+  ['glisse', IPHONE - 3, 0.34],
   ['touche', TOUCHE, 0.4],
-  ['glisse', ECRIRE - 2, 0.2, 1.3],
-  ['envoi', DEMANDE_1, 0.4],
-  ['ecrit', REPONSE_1, 0.25],
-  ['rire', FIN_1 + 4, 0.4],
-  ['glisse', DOCUMENT - 2, 0.2, 1.3],
-  ['papier', DOCUMENT + 4, 0.4],
-  ['envoi', DEMANDE_2, 0.4],
-  ['ecrit', REPONSE_2, 0.25],
-  ['coupe', AVION + 12, 0.4],
-  ['surprise', AVION + 18, 0.45],
-  ['rire', AVION + 46, 0.35, 1.08],
-  ['cadenas', PRIVE, 0.5],
-  ['vague', BLEU - 8, 0.45],
-  ['etoile', BLEU + 6, 0.5],
-  ['pop', BLEU + 23, 0.35, 1.15],
+  ['glisse', ECRIRE - 2, 0.18, 1.25],
+  ['envoi', DEMANDE_1, 0.35],
+  ['ecrit', REPONSE_1, 0.22],
+  ['accord', FIN_1 + 3, 0.36],
+  ['glisse', DOCUMENT - 2, 0.24, 1.15],
+  ['envoi', DEMANDE_2, 0.35],
+  ['ecrit', REPONSE_2, 0.22],
+  ['accord', FIN_2 + 3, 0.36],
+  ['coupe', AVION + 12, 0.17],
+  ['cadenas', PRIVE + 2, 0.45],
+  ['vague', BLEU - 22, 0.34],
+  ['etoile', BLEU + 6, 0.24],
+  ['touche', BLEU + 24, 0.3, 0.9],
 ];
 
 export const Sons = () => {
