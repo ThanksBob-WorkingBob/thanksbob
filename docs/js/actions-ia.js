@@ -7,7 +7,7 @@ import * as moteur from './moteur.js';
 import { feter } from './bob.js';
 import { esc } from './texte.js';
 
-export const actionsIa = (o, E) => { const { $, besoin, btn, chez, conv, D, dit, dlg, draw, fermerBtn, fermerSuivi, go, go1, installer, kid, me, mobile, mod, mod_, pic, pourcent, shut, suivi, toast, X } = o; return {
+export const actionsIa = (o, E) => { const { $, besoin, btn, chez, conv, D, dit, dlg, draw, fermerBtn, fermerSuivi, go, go1, installer, kid, me, mod, mod_, pic, pourcent, shut, suivi, toast, trop, X } = o; return {
   use(id) {
     const x = mod_(id), h = E.have.has(id), u = mod()?.id === id;
     dlg(`${pic(x)}<h1 id="dt">${esc(x.n)}</h1>${x.p ? `<p>${esc(x.p)}</p>` : ''}<dl><dt>${x.nuage ? L`Hébergé par` : L`Éditeur`}</dt><dd>${esc(x.e)}</dd>${x.serveur || x.perso ? '' : `<dt>${L`Licence`}</dt><dd>` + (x.lic || 'Apache 2.0') + '</dd>'}${x.mo ? `<dt>${L`Taille`}</dt><dd>${go1(x.mo)}</dd><dt>${L`Mémoire conseillée`}</dt><dd>${L`${x.ram} Go`}</dd>` : ''}<dt>${L`Lit`}</dt><dd>${x.vue ? L`Texte et photos` : L`Texte`}</dd></dl>${x.serveur ? `<p>${L`Vos messages sont envoyés à ${esc(chez(x, L`ce serveur`))}. ${x.nuage ? L`Ils ne sont gardés nulle part.` : L`Thanks Bob ne les garde pas.`}`}</p>` : ''}${u ? '' : x.serveur || h ? btn('yes:' + id, L`Utiliser`) : E.inst ? `<p>${L`Installation en cours : ${pourcent()}`}</p>${E.inst.id === id ? btn('arret', L`Annuler l’installation`, 'alt') : ''}` : kid() ? '' : btn('dl:' + id, L`Installer`)}${h && !kid() ? btn('unin:' + id, L`Désinstaller`, 'alt') : ''}${x.chez && !x.nuage && !kid() ? btn('mistral', L`Changer de clé`, 'alt') + btn('misnon', L`Retirer Mistral 5`, 'alt') : ''}${x.perso && !h && !E.inst ? btn('oublier:' + id, L`Retirer de la liste`, 'alt') : ''}${btn('shut', L`Fermer`, 'alt')}`);
@@ -15,8 +15,8 @@ export const actionsIa = (o, E) => { const { $, besoin, btn, chez, conv, D, dit,
   yes(id) { shut(); me().model = id; if (E.retour && conv()) { E.retour = false; go('chat'); } else draw(1); },
   dl(id, oui) {
     shut(); const x = mod_(id), p = me(), ac = E.S.v === 'wel', neuve = !E.have.has(id);
-    // Sur un téléphone, une IA prévue pour un ordinateur risque de ne jamais s'ouvrir : on le dit avant de télécharger plusieurs Go.
-    if (!oui && mobile && neuve && x.ram > 8) return dlg(`${pic(x)}<h1 id="dt">${esc(x.n)}</h1><p>${L`Cette IA est prévue pour un ordinateur. Sur cet appareil, elle risque de ne pas s’ouvrir.`}</p>${btn('shut', L`Choisir une autre IA`)}${btn('dl:' + id + ':oui', L`Installer quand même`, 'alt')}`);
+    // Une IA trop grande pour l'appareil risque de ne jamais s'ouvrir : on le dit avant de télécharger plusieurs Go.
+    if (!oui && neuve && trop(x)) return dlg(`${pic(x)}<h1 id="dt">${esc(x.n)}</h1><p>${L`Cette IA est sans doute trop grande pour cet appareil : elle risque de ne pas s’ouvrir.`}</p>${btn('shut', L`Choisir une autre IA`)}${btn('dl:' + id + ':oui', L`Installer quand même`, 'alt')}`);
     return installer(x, () => {
       if (neuve) feter();
       p.model = id; if (p.r === 'enfant' && !p.allow.includes(id)) p.allow.push(id);

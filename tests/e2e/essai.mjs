@@ -502,7 +502,8 @@ await etape('IA installée : « Arrêter » marche pendant l’ouverture, et un 
   await toucher(p, 'toutes');
   await p.evaluate(() => document.querySelector('[data-a="use:m8"]').click()); await pause(300);
   await toucher(p, 'dl:m8');
-  assert.match(await p.locator('#dlg').innerText(), /prévue pour un ordinateur/);
+  assert.match(await p.locator('[data-a="use:m8"]').innerText(), /Trop grande pour cet appareil/);
+  assert.match(await p.locator('#dlg').innerText(), /trop grande pour cet appareil/);
   assert.equal(await p.locator('#dlg [data-a="dl:m8:oui"]').count(), 1);
   await toucher(p, 'shut');
   // Une IA de téléphone s'installe sans question.

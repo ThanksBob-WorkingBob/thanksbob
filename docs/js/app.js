@@ -3,6 +3,7 @@ import { choix, gestes } from './gestes.js';
 import { BUREAU } from './config.js';
 import { ANCIENS, CATALOGUE, MISTRAL, MISTRAL5, famille } from './modeles.js';
 import * as moteur from './moteur.js';
+import * as ap from './appareil.js';
 import * as cx from './connexions.js';
 import * as web from './web.js';
 import * as cpt from './compte.js';
@@ -135,7 +136,16 @@ const mod_ = id => tous().find(x => x.id === id);
 let puce = false;                                 // vraie carte graphique utilisable
 // Mistral d'abord, partout où il tient : sa plus petite IA demande 6 Go. Sinon une plus légère. Un iPhone ne dit pas sa mémoire : on reste prudent.
 const fort = () => (navigator.deviceMemory || (mobile ? 0 : 8)) >= 8;
-const recId = () => fort() ? 'm3' : mobile || navigator.deviceMemory < 4 ? 'q08' : 'q2';
+// Ce conseil suit ensuite ce que l'appareil montre (appareil.js) : une IA qui ne s'est pas ouverte ici n'est plus conseillée,
+// et une IA mesurée rapide fait conseiller le niveau au-dessus.
+const recId = () => {
+  const l = ['m3', 'q2', 'q08'], nv = niveaux().map(n => n.x);
+  let x = CATALOGUE.find(y => y.id === (l.slice(l.indexOf(fort() ? 'm3' : mobile || navigator.deviceMemory < 4 ? 'q08' : 'q2')).find(id => !trop(CATALOGUE.find(y => y.id === id))) || 'q08'));
+  for (let y; y = ap.plusMaligne(x, nv, { ...appareil(), redire: true });) x = y;
+  return x.id;
+};
+const appareil = () => ({ mobile, memoire: navigator.deviceMemory });
+const trop = x => ap.tropGrande(x, mobile);
 // Trois choix simples selon l'appareil. Toutes ces IA lisent les photos. Le conseil est toujours l'un des trois.
 const niveaux = () => { const l = !mobile && fort() ? ['q2', 'm3', 'm8'] : ['q08', 'q2', 'm3']; return [L`Rapide`, L`Équilibré`, L`Plus malin`].map((n, i) => ({ n, x: CATALOGUE.find(y => y.id === l[i]) })); };
 /** Nom montré : le choix simple quand il y en a un, sinon le nom de l'IA. */
@@ -143,6 +153,8 @@ const nomVu = x => niveaux().find(y => y.x.id === x.id)?.n || x.n;
 const dit = x => nomVu(x) === x.n ? L`${x.n} est installée` : L`Bob est prêt`;
 const poids = x => (x.mo || 0) + (x.img || 0);    // avec le complément photo, installé en même temps
 const lourd = x => x.ram > (navigator.deviceMemory || 8) && x.mo > mod_(recId()).mo;
+/** Ce qu'il faut savoir avant d'installer, à la suite du nom. */
+const avis = x => trop(x) ? ` ${L`· Trop grande pour cet appareil`}` : x.id === recId() ? '' : lourd(x) ? ` ${L`· Demande ${x.ram} Go de mémoire`}` : '';
 /** L'IA plus légère à proposer quand celle-ci peine. */
 const plusLegere = x => {
   if (kid() || x.serveur) return null;
@@ -230,9 +242,9 @@ const entiere = () => tv || !!ms || !!mf || kid();
 const mlist = () => {
   const u = mod(), k = kid(), tout = entiere(), nv = tout ? [] : niveaux();
   const l = tous().filter(x => tout ? (!k || permis(x)) && (!mf || (mf === 'inst' ? have.has(x.id) || x.serveur : mf === 'img' ? x.vue : x.mo < 2000)) && (x.n + x.e + x.t).toLowerCase().includes(ms.toLowerCase()) : !nv.some(y => y.x.id === x.id) && (x.serveur || have.has(x.id)));
-  const r = (y, n) => `<button class="item" data-a="use:${y.id}" aria-pressed="${y.id === u?.id}">${pic(y)}<span><b>${esc(n || y.n)}</b><span class="soft">${n ? esc(y.n) + (lourd(y) ? ` ${L`· Demande ${y.ram} Go de mémoire`}` : '') : esc(y.e) + (y.serveur && !y.nuage && !y.chez ? '' : ' · ' + esc(y.t))}${y.id === recId() ? ` ${L`· Conseillée`}` : ''}</span></span><span class="end" id="r-${y.id}">${y.id === u?.id ? ic('ok') : inst?.id === y.id ? pourcent() : have.has(y.id) ? L`Installé` : y.mo ? go1(poids(y)) : ''}</span></button>`;
+  const r = (y, n) => `<button class="item" data-a="use:${y.id}" aria-pressed="${y.id === u?.id}">${pic(y)}<span><b>${esc(n || y.n)}</b><span class="soft">${n ? esc(y.n) + avis(y) : esc(y.e) + (y.serveur && !y.nuage && !y.chez ? '' : ' · ' + esc(y.t)) + (trop(y) ? avis(y) : '')}${y.id === recId() ? ` ${L`· Conseillée`}` : ''}</span></span><span class="end" id="r-${y.id}">${y.id === u?.id ? ic('ok') : inst?.id === y.id ? pourcent() : have.has(y.id) ? L`Installé` : y.mo ? go1(poids(y)) : ''}</span></button>`;
   const g = (t, z, fin = '') => z.length || fin ? `<h2>${t}</h2>${z.map(y => r(y)).join('')}${fin}` : '';
-  return nv.map(y => r(y.x, y.n)).join('') + g(tout ? L`Sur cet appareil` : L`Aussi installées`, l.filter(x => !x.serveur).sort((a, b) => (b.e === 'Mistral AI') - (a.e === 'Mistral AI'))) + g(L`En ligne`, l.filter(x => x.serveur && !x.nuage), proposerMistral() ? `<button class="item" data-a="mistral">${pic(MISTRAL5[0])}<span><b>Mistral 5</b><span class="soft">${L`Avec votre compte`}</span></span>${fl}</button>` : '') + g(L`Grandes IA`, l.filter(x => x.nuage)) + (cpt.vend() && !k && !cpt.etatCompte()?.actif && !ms ? `<h2>${L`Grandes IA`}</h2>${ligne('offre', L`S’abonner`, L`${cpt.PRIX} par mois`)}` : '')
+  return nv.map(y => r(y.x, y.n)).join('') + g(tout ? L`Sur cet appareil` : L`Aussi installées`, l.filter(x => !x.serveur).sort((a, b) => trop(a) - trop(b) || (b.e === 'Mistral AI') - (a.e === 'Mistral AI'))) + g(L`En ligne`, l.filter(x => x.serveur && !x.nuage), proposerMistral() ? `<button class="item" data-a="mistral">${pic(MISTRAL5[0])}<span><b>Mistral 5</b><span class="soft">${L`Avec votre compte`}</span></span>${fl}</button>` : '') + g(L`Grandes IA`, l.filter(x => x.nuage)) + (cpt.vend() && !k && !cpt.etatCompte()?.actif && !ms ? `<h2>${L`Grandes IA`}</h2>${ligne('offre', L`S’abonner`, L`${cpt.PRIX} par mois`)}` : '')
     // L'abonnement n'est pas encore ouvert : on l'annonce, sans rien vendre.
     + (tout && !cpt.vend() && !k && !ms && !mf ? `<h2>${L`Grandes IA`}</h2><p class="sous">${L`Bientôt : un abonnement pour utiliser des IA plus grandes, trop grosses pour votre appareil.`}</p>` : '')
     + (tout ? '' : `<h2>${L`Plus de choix`}</h2>${ligne('toutes', L`Voir les ${CATALOGUE.length} IA`)}`) || `<p>${L`Aucune IA trouvée.`}</p>`;
@@ -272,7 +284,14 @@ const autres = (c, g, i) => i !== c.ms.length - 1 || busy ? [] : [
   ...g.o?.length || c.a === 'arn' ? [] : suites(c).slice(0, 3).map(t => [`suite:${esc(t)}`, esc(t)]),
 ];
 // L'IA peine sur cet appareil : une plus légère, en un bouton. La taille est dite avant d'installer.
-const allegee = g => { const x = g.l && g.l !== mod()?.id && mod_(g.l); return x ? `<div class="lente">${g.e ? '' : `<p>${L`Bob est lent sur cet appareil.`}</p>`}${btn('vite:' + x.id, L`Prendre une IA plus légère` + (have.has(x.id) ? '' : ' · ' + go1(poids(x))), 'alt')}</div>` : ''; };
+// La proposition de monter ne vaut que sur cet appareil : elle n'est pas écrite dans la discussion, qui peut être synchronisée.
+let monte = null;
+const allegee = g => {
+  const x = g.l && g.l !== mod()?.id && mod_(g.l), y = !x && monte?.g === g && monte.id !== mod()?.id && !have.has(monte.id) && mod_(monte.id);
+  return x ? `<div class="lente">${g.e ? '' : `<p>${L`Bob est lent sur cet appareil.`}</p>`}${btn('vite:' + x.id, L`Prendre une IA plus légère` + (have.has(x.id) ? '' : ' · ' + go1(poids(x))), 'alt')}</div>`
+    // Elle va vite ici : la suivante resterait agréable. Proposé une seule fois (appareil.js).
+    : y && !trop(y) ? `<div class="lente"><p>${L`Bob va vite sur cet appareil.`}</p>${btn('vite:' + y.id, L`Prendre une IA plus maligne` + ' · ' + go1(poids(y)), 'alt')}</div>` : '';
+};
 
 // ---------- Écrans ----------
 const LOGOS = { gmail: 'gmail.svg', gagenda: 'gagenda.svg', gdrive: 'gdrive.svg', google: 'google.svg', microsoft: 'microsoft.svg', apple: 'apple.svg', outlook: 'outlook.svg', oagenda: 'outlook.svg', notion: 'notion.svg', clickup: 'clickup.svg', linear: 'linear.svg', fireflies: 'fireflies.webp', wix: 'wix.svg', github: 'github.svg', paypal: 'paypal.svg', hf: 'hf.svg' };
@@ -314,7 +333,7 @@ const V = {
     if (!S.tout) return page(`<div class="ferme">${bob('grand salut')}<h1>${L`Installer Bob`}</h1><p>${L`Une seule fois, puis il marche sans Internet. Préférez le Wi-Fi.`}</p></div>`, btn('dl:' + c, L`Installer · ${go1(poids(mod_(c)))}`) + `<button class="lien" data-a="tout">${L`Choisir moi-même`}</button>` + fin);
     const l = S.tout > 1 ? [...CATALOGUE].sort((a, b) => a.mo - b.mo).map(x => ({ n: x.n, x, s: x.t })) : niveaux().map(y => ({ ...y, s: y.x.n }));
     if (!l.some(y => y.x.id === S.choix)) S.choix = c;
-    return page(`<h1>${L`Choisir votre IA`}</h1><div class="choix">${l.map(({ n, x, s }) => `<button data-a="choix:${x.id}" aria-pressed="${S.choix === x.id}">${pic(x)}<span><b>${esc(n)}</b><em>${esc(s)}${x.id === c ? ` ${L`· Conseillée ici`}` : lourd(x) ? ` ${L`· Demande ${x.ram} Go de mémoire`}` : ''}</em></span><em>${go1(poids(x))}</em></button>`).join('')}</div>${S.tout > 1 ? '' : btn('tout', L`Voir les ${CATALOGUE.length} IA`, 'alt')}`, btn('dl:' + S.choix, L`Installer`) + fin);
+    return page(`<h1>${L`Choisir votre IA`}</h1><div class="choix">${l.map(({ n, x, s }) => `<button data-a="choix:${x.id}" aria-pressed="${S.choix === x.id}">${pic(x)}<span><b>${esc(n)}</b><em>${esc(s)}${x.id === c ? ` ${L`· Conseillée ici`}` : avis(x)}</em></span><em>${go1(poids(x))}</em></button>`).join('')}</div>${S.tout > 1 ? '' : btn('tout', L`Voir les ${CATALOGUE.length} IA`, 'alt')}`, btn('dl:' + S.choix, L`Installer`) + fin);
   },
   who: () => page(`<h1>${L`Changer de profil`}</h1>${S.people.map(p => ligne('be:' + p.id, p.n)).join('')}`),
   home() {
@@ -536,6 +555,8 @@ const messages = (c, reserve = 0) => {
   while (h.length > 1 && h[0].role !== 'user') h.shift();
   return { max, liste: [{ role: 'system', content: s }, ...h] };
 };
+/** L'IA n'a pas tenu dans l'appareil : mémoire, ou ouverture trop longue. */
+const deborde = e => /memory|alloc|oom|lost|buffer|does not fit|ouverture trop longue/i.test(e.message);
 const erreur = e => e.name === 'WllamaAbortError' || e.name === 'AbortError' ? '' :
   e.message === 'compte' ? L`Reconnectez-vous dans Paramètres, Compte.` :
   /HTTP 402/.test(e.message) && mod()?.chez && !mod().nuage ? L`Votre compte Mistral n’a plus de crédit. Ajoutez-en sur le site de Mistral, ou choisissez une IA installée.` :
@@ -547,7 +568,7 @@ const erreur = e => e.name === 'WllamaAbortError' || e.name === 'AbortError' ? '
   /HTTP 403/.test(e.message) && mod()?.nuage ? L`Votre abonnement est arrêté. Voyez Paramètres, Facturation.` :
   /HTTP 401|HTTP 403/.test(e.message) ? L`Le serveur a refusé la clé. Vérifiez-la dans Paramètres, Capacités.` :
   /HTTP|fetch/i.test(e.message) ? L`Le serveur ne répond pas. Vérifiez votre connexion, ou choisissez une IA installée.` :
-  /memory|alloc|oom|lost|buffer|does not fit|ouverture trop longue/i.test(e.message) ? L`Cette IA est trop grande pour cet appareil. Choisissez-en une plus légère dans l’onglet IA.` :
+  deborde(e) ? L`Cette IA est trop grande pour cet appareil. Choisissez-en une plus légère dans l’onglet IA.` :
   L`L’IA s’est arrêtée. Réessayez, ou choisissez une IA plus légère.`;
 const etapes = a => ({ ouvre: L`J’ouvre l’IA…`, lit: a === 'code' ? L`J’écris le code…` : L`Je réfléchis…` });
 // Rien n'est envoyé, modifié ou supprimé sans l'accord de la personne.
@@ -630,11 +651,14 @@ const reponse = async (c, extra = '') => {
     const m = e.dit ? e.dit : e.message === 'web' ? L`La recherche ne répond pas. Vérifiez votre connexion et réessayez.` : e.message === 'web vide' ? L`Je n’ai rien trouvé. Posez la question autrement.` : e.message === 'reconnecter' && !sv ? panne(e) : e.message === 'reconnecter' ? cx.COMPTES[sv.type] ? L`${cx.COMPTES[sv.type].n} redemande votre accord.` : L`Votre accès à ${sv.n} a expiré. Reliez-le à nouveau dans Applications.` : sv && /HTTP|fetch|Failed/i.test(e.message) && !x.serveur ? L`${sv.n} ne répond pas. Réessayez plus tard.` : erreur(e);
     if (e.message === 'reconnecter' && !sv) cx.delier('github');
     else if (e.message === 'reconnecter') { if (cx.COMPTES[sv.type]) setTimeout(() => X.fourn(sv.type, '1'), 300); else cx.delier(sv.id); }
-    if (m) { console.error(e); g.t = m; g.e = 1; if (!sv && !d.w && !e.dit && !/HTTP|fetch/i.test(e.message)) g.l = plusLegere(x)?.id; if (!/^(web|projet)/.test(e.message)) await moteur.fermer(); }
+    if (m) { console.error(e); g.t = m; g.e = 1; if (!x.serveur && !e.dit && deborde(e)) ap.echec(x); if (!sv && !d.w && !e.dit && !/HTTP|fetch/i.test(e.message)) g.l = plusLegere(x)?.id; if (!/^(web|projet)/.test(e.message)) await moteur.fermer(); }
     else if (!g.t) g.t = L`Réponse arrêtée.`, g.e = 1;
   }
   clearTimeout(prevu);
   if (!g.e && !x.serveur) economiser(me(), g.t);
+  // Ce que l'appareil vient de montrer : l'IA s'ouvre ici, et à quelle vitesse elle écrit (mesurée sur une réponse assez longue).
+  const net = !im && !d.d && !sv && !d.w && mot && !s.signal.aborted && !document.hidden, vitesse = g.t.length / (Date.now() - mot) * 1000;
+  if (!g.e && !x.serveur) ap.reussite(x, net && g.t.length > 200 ? vitesse : 0);
   if (decode && !g.e) {
     const { h, entier } = extraire(g.t);
     if (h && entier) { (c.vs ||= []).push({ t: d.t.slice(0, 60), h }); c.vc = g.v = c.vs.length - 1; g.t = nu(g.t.replace(/```[\s\S]*?(```|$)/, '')).trim().slice(0, 400) || L`C’est prêt.`; }
@@ -642,7 +666,9 @@ const reponse = async (c, extra = '') => {
     else if (h) { g.e = 1; g.t = s.signal.aborted ? L`Réponse arrêtée.` : L`Le fichier est trop long pour cette IA : elle s’est arrêtée avant la fin. Choisissez une IA plus grande, ou demandez quelque chose de plus simple.`; if (c.vs?.length) g.t += ' ' + L`La version précédente est gardée.`; }
   }
   // Moins de 7 caractères par seconde, ou 45 secondes avant le premier mot : dit une seule fois par IA.
-  if (!g.e && !im && !d.d && !sv && !d.w && mot && !s.signal.aborted && !document.hidden && !(me().lent ||= []).includes(x.id) && (g.t.length > 60 && g.t.length / (Date.now() - mot) * 1000 < 7 || mot - lit > 45000)) { g.l = plusLegere(x)?.id; if (g.l) me().lent.push(x.id); }
+  if (!g.e && net && !(me().lent ||= []).includes(x.id) && (g.t.length > 60 && g.t.length / (Date.now() - mot) * 1000 < 7 || mot - lit > 45000)) { g.l = plusLegere(x)?.id; if (g.l) me().lent.push(x.id); }
+  // À l'inverse, une IA rapide ici : on propose une fois le niveau au-dessus.
+  if (!g.e && !g.l && !kid() && !x.serveur) { const y = ap.plusMaligne(x, niveaux().map(n => n.x), appareil()); if (y && !have.has(y.id)) { monte = { g, id: y.id }; ap.proposee(y); } }
   busy = 0; stop = null;
   if (!g.e) { compter(me(), x.n); feter(); }
   if (S.conv === c.id && S.v === 'chat') annoncer(g.e ? g.t : L`Bob a répondu.` + ' ' + g.t);
@@ -887,7 +913,7 @@ const E = {
   get surWeb() { return surWeb; }, set surWeb(v) { surWeb = v; },
   get tv() { return tv; }, set tv(v) { tv = v; },
 };
-const o = { $, alerter, besoin, btn, chez, choisir, dispo, limite, local, mobile, outils, code, connecteOk, conv, D, dit, dlg, draw, erreur, fermerBtn, fermerSuivi, fixe, go, go1, hush, images, installer, kid, LOGOS, marque, me, mod, mod_, neuf, nid, pad, patience, pic, post, pourcent, prets, Reco, sauver, save, shut, start, suivi, synchro, toast, transcrire, tu, X };
+const o = { $, alerter, besoin, btn, chez, choisir, dispo, limite, local, mobile, outils, code, connecteOk, conv, D, dit, dlg, draw, erreur, fermerBtn, fermerSuivi, fixe, go, go1, hush, images, installer, kid, LOGOS, marque, me, mod, mod_, neuf, nid, pad, patience, pic, post, pourcent, prets, Reco, sauver, save, shut, start, suivi, synchro, toast, trop, transcrire, tu, X };
 Object.assign(X, actionsCompte(o, E), actionsSynchro(o, E), actionsApplications(o, E), actionsFichiers(o, E), actionsIa(o, E), actionsProfils(o, E), actionsMenu(o, E), actionsGithub(o, E), actionsTraduction(o, E));
 
 // Boutons qui demandent un compte.
