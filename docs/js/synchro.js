@@ -60,12 +60,13 @@ const REGLAGES = ['n', 'lg', 'ton', 'tu', 'note', 'ncode', 'garde', 'wid'];
 const defaut = p => ['Moi', 'Me', 'Yo', 'Ich', '自分', '나'].includes(p.n) ? undefined : p.n;
 /** Extrait les données d'une personne. Donne au passage un identifiant durable à ce qui n'en a pas. */
 export function extraire(S, p) {
-  const chats = S.chats.filter(c => c.who === p.id && c.ms.length), mem = S.mem.filter(m => m.who === p.id);
+  // Une discussion sur un dossier de cet ordinateur reste ici : l'autre appareil n'a pas ces fichiers.
+  const chats = S.chats.filter(c => c.who === p.id && c.ms.length && !c.gh?.local), mem = S.mem.filter(m => m.who === p.id && !S.chats.some(c => c.id === m.p && c.gh?.local));
   for (const x of [...chats, ...mem]) x.u ||= crypto.randomUUID();
   const g = Object.fromEntries(REGLAGES.map(k => [k, k === 'n' ? defaut(p) : p[k]]).filter(x => x[1] !== undefined));
   return JSON.parse(JSON.stringify({
     reglages: g,
-    chats: chats.map(({ id, who, oral, ...c }) => ({ ...c, ms: c.ms.map(({ im, ...m }) => m) })),
+    chats: chats.map(({ id, who, oral, ...c }) => ({ ...c, ms: c.ms.map(({ im, u, ctx, ...m }) => m) })),
     mem: mem.map(m => ({ u: m.u, t: m.t, pu: m.p ? S.chats.find(c => c.id === m.p)?.u || m.pu : undefined })),
   }));
 }

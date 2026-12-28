@@ -3,6 +3,7 @@
 // et `E`, ses variables qui changent (E.S : les données ; E.busy : la discussion qui répond…).
 import { L } from './langue.js';
 import * as cx from './connexions.js';
+import * as pro from './pro.js';
 import * as cpt from './compte.js';
 import { esc } from './texte.js';
 import * as stock from './stock.js';
@@ -24,8 +25,8 @@ export const actionsProfils = (o, E) => { const { $, btn, code, dlg, draw, ferme
   },
   add(r) { const f = () => { const id = Math.max(...E.S.people.map(p => p.id)) + 1; E.S.people.push({ id, n: r === 'enfant' ? L`Enfant` : L`Adulte`, r, ...r === 'enfant' ? { allow: prets().filter(x => !x.serveur).map(x => x.id) } : {} }); X.pers(id); $('#pname').select(); }; r === 'enfant' && !E.S.code ? code(f, true) : f(); },
   allow(p, id) { const u = E.S.people.find(q => q.id == p); u.allow = u.allow.includes(id) ? u.allow.filter(y => y !== id) : [...u.allow, id]; draw(1); },
-  rm(i) { const o = E.S.people; E.S.people = o.filter(p => p.id != i); if (E.S.cur == i) { E.S.cur = 1; cx.profil(1); cpt.profil(1); } cx.oublierProfil(i); cpt.oublierProfil(i); X.rg('compte'); toast(L`Profil supprimé`, () => { E.S.people = o; draw(1); }); },
+  rm(i) { const o = E.S.people; E.S.people = o.filter(p => p.id != i); if (E.S.cur == i) { E.S.cur = 1; cx.profil(1); cpt.profil(1); } cx.oublierProfil(i); pro.oublier(i); cpt.oublierProfil(i); X.rg('compte'); toast(L`Profil supprimé`, () => { E.S.people = o; draw(1); }); },
   reset() { dlg(`<h1 id="dt">${L`Effacer mes données ?`}</h1><p>${L`Les discussions, les souvenirs, les profils et les accès aux applications seront perdus. Les IA installées restent.`}</p>${btn('resetok', L`Tout effacer`)}${fermerBtn()}`); },
-  async resetok() { E.stop?.abort(); shut(); cx.toutOublier(); cx.profil(1); cpt.toutOublier(); cpt.profil(1); for (const i of images.values()) URL.revokeObjectURL(i.url); images.clear(); E.S = neuf(); if (E.have.size) E.S.v = 'home'; await stock.effacer(); draw(); },
+  async resetok() { E.stop?.abort(); shut(); cx.toutOublier(); pro.toutOublier(); cx.profil(1); cpt.toutOublier(); cpt.profil(1); for (const i of images.values()) URL.revokeObjectURL(i.url); images.clear(); E.S = neuf(); if (E.have.size) E.S.v = 'home'; await stock.effacer(); draw(); },
   async ajouter() { E.invite?.prompt(); E.invite = null; draw(1); },
 }; };

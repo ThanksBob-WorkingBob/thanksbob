@@ -1,7 +1,7 @@
 {
   "name": "thanks-bob",
   "productName": "Thanks Bob",
-  "version": "0.63.0",
+  "version": "0.64.0",
   "private": true,
   "description": "L’IA open source, pour tous",
   "homepage": "https://mcofirty.github.io/thanksbob/site/",
@@ -14,7 +14,8 @@
     "essai": "node essai.js"
   },
   "dependencies": {
-    "electron-updater": "6.8.11"
+    "electron-updater": "6.8.11",
+    "node-pty": "1.1.0"
   },
   "devDependencies": {
     "electron": "45.8.2",
@@ -32,8 +33,13 @@
     },
     "files": [
       "principal.js",
+      "atelier.js",
       "pont.cjs",
-      "package.json"
+      "package.json",
+      "!node_modules/node-pty/{src,deps,third_party,node-addon-api,scripts,typings}/**",
+      "!node_modules/node-pty/prebuilds/darwin-*/**",
+      "!node_modules/node-pty/prebuilds/win32-arm64/**",
+      "!node_modules/node-pty/**/*.pdb"
     ],
     "extraResources": [
       {
@@ -72,7 +78,8 @@
       "oneClick": true,
       "perMachine": false,
       "language": "1036",
-      "differentialPackage": false
+      "differentialPackage": false,
+      "include": "installeur.nsh"
     },
     "linux": {
       "target": [
@@ -92,7 +99,11 @@
       "provider": "github",
       "owner": "mcofirty",
       "repo": "thanksbob"
-    }
+    },
+    "asarUnpack": [
+      "node_modules/node-pty/**"
+    ],
+    "npmRebuild": false
   },
   "desktopName": "thanks-bob.desktop"
 }

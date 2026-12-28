@@ -3,6 +3,9 @@ import SwiftUI
 struct Reglages: View {
     @Environment(Etat.self) private var etat
     @State private var langue = Langue.ici
+    @State private var visite = false
+    @State private var legal = false
+    @State private var taille = CGSize.zero
 
     var body: some View {
         @Bindable var etat = etat
@@ -24,15 +27,90 @@ struct Reglages: View {
                 Toggle("Lire les réponses à voix haute", isOn: Binding { etat.donnees.lire == true } set: { etat.donnees.lire = $0 })
             }
             LabeledContent("Vos discussions", value: String(localized: "Restent sur cet appareil"))
-            LabeledContent("Version", value: Version.ici)
             #if os(iOS)
             NavigationLink("Mémoire") { MemoireVue() }
             NavigationLink("Widgets") { WidgetsVue() }
             #endif
+            Section {
+                Button("Revoir la visite guidée", systemImage: "sparkles") { visite = true }
+                Button("Informations légales", systemImage: "doc.text") { legal = true }
+            } footer: {
+                VStack(spacing: 4) {
+                    Text(verbatim: "Thanks Bob \(Version.ici) · \(Self.appareil)")
+                    Text("Affichage \(Int(taille.width)) × \(Int(taille.height))").monospacedDigit()
+                }
+                .font(.footnote)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 20)
+                .textSelection(.enabled)
+            }
+            .buttonStyle(.borderless)
         }
         .formStyle(.grouped)
         .fondApp()
         .navigationTitle("Réglages")
+        // La place réelle de la page, marges du système comprises : elle sert à corriger l'affichage sur un appareil précis.
+        .onGeometryChange(for: CGSize.self) { CGSize(width: $0.size.width + $0.safeAreaInsets.leading + $0.safeAreaInsets.trailing, height: $0.size.height + $0.safeAreaInsets.top + $0.safeAreaInsets.bottom) } action: { taille = $0 }
+        .sheet(isPresented: $visite) { Visite() }
+        .sheet(isPresented: $legal) { InfosLegales() }
+    }
+
+    private static var appareil: String {
+        #if os(macOS)
+        "app Mac"
+        #else
+        "app \(UIDevice.current.model)"
+        #endif
+    }
+}
+
+/// La visite guidée : une étape à la fois.
+struct Visite: View {
+    @Environment(\.dismiss) private var fermer
+    @State private var i = 0
+    private let etapes: [(image: String, titre: LocalizedStringKey, texte: LocalizedStringKey)] = [
+        ("bubble.left.fill", "Poser une question", "Écrivez votre message. Bob répond juste en dessous."),
+        ("square.grid.2x2.fill", "Choisir une IA", "Une IA installée reste sur votre appareil. Elle répond ensuite sans Internet."),
+        ("slider.horizontal.3", "Régler Bob à votre goût", "Thème, langue, voix, mémoire : tout est dans Réglages. Vous pouvez revoir cette visite quand vous voulez."),
+    ]
+
+    var body: some View {
+        VStack(spacing: 18) {
+            Image(systemName: etapes[i].image).font(.system(size: 46)).foregroundStyle(Color.accentColor).accessibilityHidden(true)
+            Text("\(i + 1) sur \(etapes.count)").foregroundStyle(.secondary)
+            Text(etapes[i].titre).font(.title2.bold())
+            Text(etapes[i].texte).fixedSize(horizontal: false, vertical: true)
+            Button { if i + 1 < etapes.count { i += 1 } else { fermer() } } label: {
+                Text(i + 1 < etapes.count ? "Suivant" : "Terminer").font(.title3.bold()).frame(maxWidth: .infinity).padding(.vertical, 4)
+            }
+            .buttonStyle(.glassProminent)
+            .controlSize(.large)
+            if i + 1 < etapes.count { Button("Arrêter la visite") { fermer() } }
+        }
+        .multilineTextAlignment(.center)
+        .padding(28)
+        .frame(maxWidth: 440)
+        .presentationDetents([.medium, .large])
+    }
+}
+
+struct InfosLegales: View {
+    @Environment(\.dismiss) private var fermer
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Link("Politique de confidentialité", destination: URL(string: "https://mcofirty.github.io/thanksbob/site/confidentialite.html")!)
+                Section("Les IA") { Text("Les IA proposées sont open source : chacune indique son éditeur et sa licence.") }
+                Section("Les marques") { Text("Les logos et les noms des IA et des applications appartiennent à leurs propriétaires.") }
+            }
+            .formStyle(.grouped)
+            .navigationTitle("Informations légales")
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fermer") { fermer() } } }
+        }
+        #if os(macOS)
+        .frame(width: 460, height: 380)
+        #endif
     }
 }
 

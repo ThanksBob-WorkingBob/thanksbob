@@ -9,7 +9,7 @@ import { ic } from './images.js';
 import { esc } from './texte.js';
 
 /** Une panne de GitHub, dite simplement. */
-export const panne = e => e.message === 'reconnecter' ? L`Votre accès à GitHub a expiré. Reliez-le à nouveau.` :
+export const panne = e => e.dit ? e.dit : e.message === 'reconnecter' ? L`Votre accès à GitHub a expiré. Reliez-le à nouveau.` :
   e.limite ? L`GitHub reçoit trop de demandes de votre compte. Réessayez dans une heure.` :
   e.status === 403 || e.status === 404 ? L`GitHub refuse l’accès à ce projet. Vérifiez que votre clé le contient, avec le droit de le modifier.` :
   L`GitHub ne répond pas. Vérifiez votre connexion et réessayez.`;

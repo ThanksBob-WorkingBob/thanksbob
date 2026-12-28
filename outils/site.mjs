@@ -4,7 +4,7 @@
 // À relancer après chaque changement des pages françaises.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 const R = new URL('..', import.meta.url).pathname, D = R + 'docs/site/', BASE = 'https://mcofirty.github.io/thanksbob/site/';
-const PAGES = ['index.html', 'abonnements.html'], LANGUES = { fr: ['Français', 'fr_FR'], en: ['English', 'en_US'], es: ['Español', 'es_ES'], de: ['Deutsch', 'de_DE'], ja: ['日本語', 'ja_JP'], ko: ['한국어', 'ko_KR'] };
+const PAGES = ['index.html', 'abonnements.html', 'workingbob.html'], LANGUES = { fr: ['Français', 'fr_FR'], en: ['English', 'en_US'], es: ['Español', 'es_ES'], de: ['Deutsch', 'de_DE'], ja: ['日本語', 'ja_JP'], ko: ['한국어', 'ko_KR'] };
 
 /** Remplace chaque texte visible par f(texte). Les noms propres et les nombres reviennent tels quels s'ils ne sont pas traduits. */
 function parcourir(html, f) {
@@ -33,7 +33,7 @@ export function fabriquer() {
         .replace(/(href|src)="(\.\.\/|img\/|site\.css|site\.js|outfit\.woff2)/g, '$1="../$2')
         .replace('\n<script src="langue.js"></script>', '')
         .replace(/href="(confidentialite\.html)"/g, 'href="../$1" hreflang="fr"')   // page en français seulement
-        .replace(/(["/])((?:iphone|mac)-[a-z]+)\.webp/g, `$1$2-${l}.webp`)
+        .replace(/(["/])((?:iphone|mac|workingbob)-[a-z]+)\.webp/g, `$1$2-${l}.webp`)
         .replace(/<nav class="langues" n="(\d)"><\/nav>/g, (m, i) => langues[i]);
     }
     pages[(l === 'fr' ? '' : l + '/') + p] = h;

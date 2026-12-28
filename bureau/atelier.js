@@ -1,0 +1,222 @@
+// Mode code : ce que l'application de bureau peut faire dans un dossier que la personne a choisi, et nulle part ailleurs.
+// La page ne connaît que le numéro d'un dossier. Aucune commande ne part sans une fenêtre de l'ordinateur, que la page ne peut pas toucher.
+import { app, dialog, shell } from 'electron';
+import { execFile, spawn } from 'node:child_process';
+import { createHash, randomUUID } from 'node:crypto';
+import { createReadStream, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdir, readdir, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { homedir, hostname } from 'node:os';
+import { basename, dirname, extname, isAbsolute, join, relative, sep } from 'node:path';
+
+const CACHES = new Set(['.git', 'node_modules', '.venv', 'venv', '__pycache__', '.next', '.nuxt', '.gradle', 'Pods', '.cache']);
+const MAX = 2e6, win = process.platform === 'win32';
+const empreinte = t => createHash('sha256').update(t).digest('hex');
+const taille = (v, d) => Number.isInteger(v) && v > 1 && v < 1000 ? v : d;
+const refus = m => { throw new Error(m); };
+
+const LISTE = () => join(app.getPath('userData'), 'dossiers.json');
+let connus = null;
+const dossiers = () => { if (!connus) try { connus = JSON.parse(readFileSync(LISTE(), 'utf8')); } catch { connus = {}; } return connus; };
+const noter = () => { try { writeFileSync(LISTE(), JSON.stringify(connus)); } catch (e) { console.error(e); } };
+
+async function racine(id) {
+  const d = typeof id === 'string' && Object.hasOwn(dossiers(), id) && dossiers()[id];
+  if (!d) refus('absent');
+  let r; try { r = await realpath(d.c); if (!(await stat(r)).isDirectory()) refus('absent'); } catch { refus('absent'); }
+  return r;
+}
+/** Chemin complet d'un fichier du dossier. Refuse tout ce qui en sort, même par un raccourci, et le dossier .git. */
+export async function place(r, p) {
+  if (typeof p !== 'string' || !p || p.length > 500 || /[\0-\x1f\\]/.test(p) || isAbsolute(p) || win && /[:<>|?*"]|[. ](\/|$)/.test(p)) refus('chemin');
+  if (p.split('/').some(x => !x || x === '.' || x === '..')) refus('chemin');
+  const f = join(r, ...p.split('/'));
+  // Le plus proche dossier qui existe dit où l'on va vraiment. Un lien cassé compte comme une sortie.
+  let a = f, vrai; for (;;) { try { vrai = await realpath(a); break; } catch (e) { if (e.code !== 'ENOENT') refus('chemin'); const l = await readdir(dirname(a)).catch(() => []); if (l.includes(basename(a))) refus('chemin'); a = dirname(a); } }
+  const dans = relative(r, join(vrai, relative(a, f)));
+  if (!dans || isAbsolute(dans) || dans.split(sep).some(x => x === '..' || /^\.git$/i.test(x))) refus('chemin');
+  return f;
+}
+async function texte(f) {
+  let i; try { i = await stat(f); } catch { return { e: 'absent' }; }
+  if (!i.isFile()) return { e: 'absent' };
+  if (i.size > MAX) return { e: 'gros' };
+  const o = await readFile(f);
+  try { const h = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(o); if (h.includes('\0')) return { e: 'binaire' }; return { h, s: empreinte(h) }; } catch { return { e: 'binaire' }; }
+}
+
+const git = (r, args, o = {}) => new Promise((ok, non) => execFile('git', ['-C', r, '-c', 'core.quotepath=off', '-c', 'core.fsmonitor=false', ...args],
+  { cwd: app.getPath('userData'), maxBuffer: 2e7, timeout: o.long ? 120000 : 20000, windowsHide: true, env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0' } },
+  (e, out, err) => e ? non(Object.assign(new Error('git'), { dit: String(err || out || e.message).trim().slice(0, 600) })) : ok(out)));
+const suivi = async r => { for (let d = r; ; d = dirname(d)) { if (existsSync(join(d, '.git'))) return true; if (dirname(d) === d) return false; } };
+
+/** `montrer(message, options)` ouvre une fenêtre de l'ordinateur ; `dire` envoie un évènement à la page. */
+export function atelier({ L, fenetre, dire, TYPES }) {
+  const demander = async o => (await dialog.showMessageBox(...fenetre() ? [fenetre()] : [], { noLink: true, defaultId: 0, cancelId: 1, ...o }));
+  const marches = new Map(), sures = new Set(), serveurs = new Map();
+  const ttys = new Map();   // vrais terminaux, ouverts et tapés par la personne seulement : l'IA n'a aucun moyen d'y écrire
+  let n = 0, voulu = false, ttyOk = false;
+  const tuer = k => { const p = marches.get(k); if (!p) return; if (win) execFile('taskkill', ['/pid', String(p.pid), '/T', '/F'], { windowsHide: true }, () => {}); else try { process.kill(-p.pid, 'SIGTERM'); setTimeout(() => { try { if (marches.has(k)) process.kill(-p.pid, 'SIGKILL'); } catch {} }, 2000).unref(); } catch {} };
+  const aGit = async id => { const r = await racine(id); if (!dossiers()[id].git || !await suivi(r)) refus('sansgit'); return r; };
+
+  const F = {
+    /** « thanksbob://workingbob », ouvert depuis le site : la page passe en mode WorkingBob. Rien d'autre n'est accepté. */
+    async mode() { const m = voulu; voulu = false; return m; },
+    async choisir() {
+      const c = await dialog.showOpenDialog(...fenetre() ? [fenetre()] : [], { properties: ['openDirectory', 'createDirectory'], title: L`Ouvrir un dossier` });
+      if (c.canceled || !c.filePaths[0]) return null;
+      const r = await realpath(c.filePaths[0]);
+      // Tout le disque, ou tout le dossier personnel : trop large pour un projet.
+      if (dirname(r) === r || r === await realpath(homedir()).catch(() => '')) refus('large');
+      const id = Object.keys(dossiers()).find(k => connus[k].c === r) || randomUUID();
+      // Un projet Git peut contenir des programmes qui se lancent seuls : ils ne tournent qu'avec cet accord.
+      const ok = await suivi(r) && (connus[id]?.git || (await demander({ type: 'question', message: L`Faites-vous confiance à ce dossier ?`, detail: r + '\n\n' + L`Il utilise Git, qui peut lancer des programmes rangés dans le projet. Dites oui si vous l’avez créé ou si vous connaissez son auteur.`, buttons: [L`Oui`, L`Ouvrir sans Git`] })).response === 0);
+      connus[id] = { c: r, git: !!ok, le: Date.now() }; noter();
+      return { id, nom: basename(r) };
+    },
+    async recents() { return Object.entries(dossiers()).filter(([, d]) => existsSync(d.c)).sort((a, b) => b[1].le - a[1].le).slice(0, 12).map(([id, d]) => ({ id, nom: basename(d.c), ou: dirname(d.c).replace(homedir(), '~') })); },
+    async oublier(id) { if (Object.hasOwn(dossiers(), id)) { delete connus[id]; noter(); } },
+    async ouvrir(id) { const r = await racine(id); connus[id].le = Date.now(); noter(); return { nom: basename(r), chemin: r, machine: hostname() }; },
+    async explorer(id) { await shell.openPath(await racine(id)); },
+
+    async liste(id) {
+      const r = await racine(id), l = []; let plein = false;
+      const lire = async (d, pre) => {
+        for (const x of await readdir(d, { withFileTypes: true }).catch(() => [])) {
+          if (l.length >= 20000) { plein = true; return; }
+          if (x.isDirectory()) { if (!CACHES.has(x.name)) await lire(join(d, x.name), pre + x.name + '/'); }
+          else if (x.isFile() && !/[\\\0-\x1f]/.test(x.name)) l.push({ p: pre + x.name, t: (await stat(join(d, x.name)).catch(() => ({ size: 0 }))).size });
+        }
+      };
+      await lire(r, '');
+      return { l, plein };
+    },
+    async lire(id, ps) { const r = await racine(id); if (!Array.isArray(ps) || ps.length > 500) refus('chemin'); return Promise.all(ps.map(async p => { try { return { p, ...await texte(await place(r, p)) }; } catch { return { p, e: 'absent' }; } })); },
+    /** Écrit plusieurs fichiers, ou aucun : `s` est l'empreinte attendue (vide : le fichier n'existe pas encore), `h` nul le retire. */
+    async ecrire(id, l) {
+      const r = await racine(id); if (!Array.isArray(l) || l.length > 500) refus('chemin');
+      const vus = [], change = [];
+      for (const x of l) {
+        if (x.h !== null && (typeof x.h !== 'string' || x.h.length > MAX * 2)) refus('chemin');
+        const f = await place(r, x.p), t = await texte(f);
+        if (t.e && t.e !== 'absent' || (t.s || '') !== (x.s || '') || t.e === 'absent' && existsSync(f)) change.push(x.p);
+        vus.push([f, t.h ?? null, x]);
+      }
+      if (change.length) return { change };
+      const faits = [];
+      try { for (const [f, av, { h }] of vus) { faits.push([f, av]); if (h === null) await rm(f, { force: true }); else { await mkdir(dirname(f), { recursive: true }); await writeFile(f, h); } } }
+      catch (e) { console.error(e); for (const [f, av] of faits) await (av === null ? rm(f, { force: true }) : writeFile(f, av)).catch(() => {}); refus('ecriture'); }
+      return { avant: vus.map(([, h, x]) => ({ p: x.p, h, s: x.h === null ? '' : empreinte(x.h) })) };
+    },
+    async renommer(id, a, b) { const r = await racine(id), x = await place(r, a), y = await place(r, b); if (existsSync(y)) refus('existe'); await mkdir(dirname(y), { recursive: true }); await rename(x, y); },
+    async jeter(id, p) { await shell.trashItem(await place(await racine(id), p)); },
+    async chercher(id, q) {
+      if (typeof q !== 'string' || q.length < 2 || q.length > 200) return [];
+      const r = await racine(id), { l } = await F.liste(id), k = q.toLowerCase(), res = [];
+      for (const f of l) {
+        if (res.length >= 200) break;
+        if (f.t > 500000) continue;
+        const t = await texte(join(r, ...f.p.split('/')));
+        if (!t.h || !t.h.toLowerCase().includes(k)) continue;
+        const lignes = t.h.split('\n');
+        for (let i = 0; i < lignes.length && res.length < 200; i++) if (lignes[i].toLowerCase().includes(k)) res.push({ p: f.p, n: i + 1, t: lignes[i].trim().slice(0, 160) });
+      }
+      return res;
+    },
+
+    async git(id) {
+      const r = await aGit(id), pre = (await git(r, ['rev-parse', '--show-prefix'])).trim();
+      const [b, l, s] = await Promise.all([git(r, ['branch', '--show-current']), git(r, ['branch', '--sort=-committerdate', '--format=%(refname:short)']), git(r, ['status', '--porcelain=v1', '-z', '-uall', '--no-renames', '--', '.'])]);
+      return { branche: b.trim(), branches: l.split('\n').filter(x => x && !x.startsWith('(')).slice(0, 100), fichiers: s.split('\0').filter(Boolean).map(x => ({ e: x.slice(0, 2).trim(), p: x.slice(3 + pre.length) })).slice(0, 2000) };
+    },
+    /** Le fichier tel que la dernière version enregistrée le contient. */
+    async base(id, p) { const r = await aGit(id); await place(r, p); try { return await git(r, ['show', '--no-textconv', 'HEAD:./' + p]); } catch { return null; } },
+    async branche(id, b, neuve) {
+      const r = await aGit(id);
+      if (typeof b !== 'string' || !/^[^\s~^:?*[\\\0-\x1f-][^\s~^:?*[\\\0-\x1f]{0,99}$/.test(b)) refus('nom');
+      await git(r, neuve ? ['switch', '-c', b] : ['switch', '--no-guess', b], { long: 1 });
+    },
+    async version(id, m) { const r = await aGit(id); if (typeof m !== 'string' || !m.trim()) refus('nom'); await git(r, ['add', '-A', '--', '.'], { long: 1 }); await git(r, ['commit', '-m', m.slice(0, 2000), '--', '.'], { long: 1 }); },
+
+    /** Lance une commande tapée ou choisie par la personne, après son accord dans une fenêtre de l'ordinateur. */
+    async lancer(id, cmd, bob) {
+      const r = await racine(id);
+      if (typeof cmd !== 'string' || !cmd.trim() || cmd.length > 2000 || /[\0-\x08\x0b-\x1f\u202a-\u202e\u2066-\u2069]/.test(cmd)) refus('commande');
+      if (marches.size >= 6) refus('trop');
+      const cle = id + '\0' + cmd;
+      // L'accord donné pour tout le projet vaut pour ce que la personne tape, jamais pour ce que l'IA demande.
+      if (!(sures.has(id) && !bob) && !sures.has(cle)) {
+        const x = await demander({ type: 'question', message: bob ? L`Bob veut lancer cette commande dans « ${basename(r)} ».` : L`Lancer cette commande dans « ${basename(r)} » ?`, detail: cmd, buttons: [L`Lancer`, L`Annuler`], ...bob ? {} : { checkboxLabel: L`Ne plus demander pour ce que je tape, jusqu’à la fermeture` } });
+        if (x.response !== 0) return null;
+        sures.add(x.checkboxChecked ? id : cle);
+      }
+      const k = ++n, env = { ...process.env, FORCE_COLOR: '0', NO_COLOR: '1' }; delete env.ELECTRON_RUN_AS_NODE;
+      const p = win ? spawn(`chcp 65001>nul & ${cmd}`, { cwd: r, env, shell: true, windowsHide: true }) : spawn(process.env.SHELL || '/bin/sh', ['-lc', cmd], { cwd: r, env, detached: true });
+      marches.set(k, p);
+      let gardes = '', tt = null;
+      const vider = () => { clearTimeout(tt); tt = null; if (gardes) dire({ n: k, t: gardes.slice(-200000) }); gardes = ''; };
+      const recu = d => { gardes += d; tt ||= setTimeout(vider, 50); };
+      for (const s of [p.stdout, p.stderr]) { s.setEncoding('utf8'); s.on('data', recu); }
+      p.stdin.on('error', () => {});
+      let clos = false; const fin = c => { if (clos) return; clos = true; vider(); marches.delete(k); dire({ n: k, fin: c }); };
+      p.on('error', e => { recu(e.message + '\n'); fin(1); }); p.on('close', c => fin(c ?? 1));
+      return k;
+    },
+    async repondre(k, t) { if (typeof t === 'string') marches.get(k)?.stdin.write(t.slice(0, 5000) + '\n'); },
+    async arreter(k) { tuer(k); },
+
+    /** Un vrai terminal de l'ordinateur, dans le dossier du projet ou, sans projet, dans le dossier personnel. */
+    async tty(id, c, l) {
+      const r = id ? await racine(id) : homedir(); if (ttys.size >= 8) refus('trop');
+      let pty; try { pty = (await import('node-pty')).default; } catch (e) { console.error(e); refus('sansterm'); }
+      if (!ttyOk) {
+        const x = await demander({ type: 'question', message: L`Ouvrir le terminal de votre ordinateur ?`, detail: L`Ce que vous y tapez agit sur tout l’ordinateur, pas seulement sur un projet. Bob ne peut pas y écrire.`, buttons: [L`Ouvrir`, L`Annuler`] });
+        if (x.response !== 0) return null; ttyOk = true;
+      }
+      const env = { ...process.env, TERM_PROGRAM: 'WorkingBob', COLORTERM: 'truecolor' }; for (const k of Object.keys(env)) if (/^(ELECTRON_|THANKSBOB_|NO_COLOR$)/.test(k)) delete env[k];
+      const prog = win ? 'powershell.exe' : process.env.SHELL || (existsSync('/bin/bash') ? '/bin/bash' : '/bin/sh');
+      const p = pty.spawn(prog, process.platform === 'darwin' ? ['-l'] : [], { name: 'xterm-256color', cwd: r, env, cols: taille(c, 80), rows: taille(l, 24) }), k = ++n, x = { p, du: 0 };
+      ttys.set(k, x);
+      let g = '', tt = null; const vider = () => { clearTimeout(tt); tt = null; if (!g) return; dire({ y: k, t: g }); x.du += g.length; g = ''; if (x.du > 400000) p.pause(); };
+      p.onData(d => { g += d; if (g.length > 65536) vider(); else tt ||= setTimeout(vider, 8); });
+      p.onExit(e => { vider(); ttys.delete(k); dire({ y: k, fin: e.exitCode }); });
+      return { k, nom: basename(prog).replace(/\.exe$/i, ''), ou: basename(r) };
+    },
+    async ttydit(k, t) { if (typeof t === 'string' && t.length <= 2e6) ttys.get(k)?.p.write(t); },
+    async ttytaille(k, c, l) { try { ttys.get(k)?.p.resize(taille(c, 80), taille(l, 24)); } catch {} },
+    /** La page a fini d'afficher : le terminal, mis en pause s'il écrit trop vite, reprend. */
+    async ttylu(k, v) { const x = ttys.get(k); if (x && v > 0) { x.du = Math.max(0, x.du - v); if (x.du < 100000) x.p.resume(); } },
+    async ttyfin(k) { try { ttys.get(k)?.p.kill(); } catch {} },
+
+    /** Montre le site du dossier dans le navigateur, servi sur cet ordinateur seulement. */
+    async voir(id, p) {
+      const r = await racine(id); if (!/\.html?$/i.test(p)) refus('chemin'); await place(r, p);
+      if (!serveurs.has(id)) {
+        const s = createServer(async (q, rep) => {
+          const non = c => { rep.writeHead(c); rep.end(); };
+          try {
+            if (q.headers.host !== '127.0.0.1:' + s.address().port || q.method !== 'GET') return non(403);
+            let c = decodeURIComponent(new URL(q.url, 'http://x').pathname).slice(1); if (!c || c.endsWith('/')) c += 'index.html';
+            if (c.split('/').some(x => x.startsWith('.'))) return non(404);   // réglages et clés restent cachés
+            const f = await place(r, c); if (!(await stat(f)).isFile()) return non(404);
+            rep.writeHead(200, { 'Content-Type': { '.json': 'application/json', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', ...TYPES }[extname(f).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store', 'Cross-Origin-Resource-Policy': 'same-origin', 'X-Content-Type-Options': 'nosniff' });
+            createReadStream(f).on('error', () => rep.destroy()).pipe(rep);
+          } catch { non(404); }
+        });
+        await new Promise((ok, non) => { s.once('error', non); s.listen(0, '127.0.0.1', ok); });
+        serveurs.set(id, s);
+      }
+      const u = `http://127.0.0.1:${serveurs.get(id).address().port}/${p.split('/').map(encodeURIComponent).join('/')}`;
+      return u;
+    },
+  };
+  return {
+    workingbob() { voulu = true; dire({ mode: 1 }); },
+    async faire(f, a) {
+      if (!Object.hasOwn(F, f)) return { e: 'inconnu' };
+      try { return { r: await F[f](...a) }; } catch (e) { if (!/^(absent|chemin|large|existe|sansgit|git|nom|commande|trop|ecriture|sansterm)$/.test(e.message)) console.error(e); return { e: e.message, dit: e.dit }; }
+    },
+    /** Rien ne continue de tourner quand la page part. */
+    toutArreter() { for (const k of [...marches.keys()]) tuer(k); for (const x of ttys.values()) try { x.p.kill(); } catch {} ttys.clear(); for (const s of serveurs.values()) s.close(); serveurs.clear(); },
+  };
+}
