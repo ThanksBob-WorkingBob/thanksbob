@@ -96,6 +96,9 @@ jobs:
         if: always()
         with: { name: 'photos-${{ matrix.nom }}', path: bureau/sortie/photos }
   mac:
+    # Le Mac n'est pas mis en ligne pour l'instant, à la demande du propriétaire : il se fabrique et s'essaie sur les branches (workflow_dispatch), jamais sur main.
+    # Le jour où il doit sortir : retirer la ligne « if » ci-dessous.
+    if: github.ref != 'refs/heads/main'
     runs-on: macos-26
     timeout-minutes: 45
     defaults: { run: { working-directory: apple } }
@@ -181,8 +184,8 @@ jobs:
         with: { name: photos-Mac, path: apple/sortie/photos }
   publier:
     needs: [paquet, mac]
-    # GitHub n'a pas toujours un Mac libre : Windows et Linux sortent quand même, avec le dernier fichier Mac publié.
-    # Relancer ensuite le travail « mac » ajoute le nouveau fichier Mac à la même version.
+    # Sans nouveau Mac (travail « mac » écarté, ou aucun Mac libre), Windows et Linux sortent quand même, avec le dernier fichier Mac publié.
+    # Si le travail « mac » tourne sur main et réussit ensuite, son fichier est ajouté à la même version.
     if: always() && github.ref == 'refs/heads/main' && needs.paquet.result == 'success'
     runs-on: ubuntu-latest
     permissions: { contents: write }
@@ -202,7 +205,7 @@ jobs:
             gh release upload "$V" --clobber ThanksBob-Mac.dmg $(ls appcast.xml 2>/dev/null) SHA256.txt; gh release edit "$V" --notes "$NOTES"; echo "::notice::Fichier Mac ajouté à $V"; exit 0
           fi
           if [ "$MAC" != success ]; then
-            echo "::warning::Pas de nouveau fichier Mac : celui de la version d'avant est gardé. Relancer le travail « mac » l'ajoutera."
+            echo "::warning::Pas de nouveau fichier Mac : celui de la version d'avant est gardé."
             rm -f paquets/ThanksBob-Mac.dmg paquets/appcast.xml
             # Le site lit cette ligne (docs/site/site.js). Une version d'avant peut elle-même porter un fichier Mac plus ancien.
             A=$(gh release view --json tagName,body --jq '((.body | capture("Fichier Mac : version (?<v>[0-9.]+[0-9])").v) // (.tagName | ltrimstr("v")))'); NOTES="$NOTES"$'\n\n'"$AVANT $A"
