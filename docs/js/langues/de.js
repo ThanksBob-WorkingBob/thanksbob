@@ -96,10 +96,8 @@ DICO = {
 "{0} j": "{0} Tg.",
 "En cours": "Läuft",
 "Aucun résultat.": "Nichts gefunden.",
-"Aucune discussion.": "Keine Gespräche.",
 "Accueil": "Start",
 "Applications": "Apps",
-"Plus": "Mehr",
 "Masquer le menu": "Menü ausblenden",
 "Rechercher": "Suchen",
 "Rechercher une discussion": "Gespräch suchen",
@@ -908,5 +906,11 @@ DICO = {
 "Souvenirs restaurés": "Erinnerungen wiederhergestellt",
 "Les IA proposées sont open source : chacune indique son éditeur et sa licence dans l’onglet IA.": "Die angebotenen KIs sind Open Source: Jede nennt unter „Modelle“ ihren Herausgeber und ihre Lizenz.",
 "Polices Outfit et Atkinson Hyperlegible Next, sous licence libre OFL 1.1.": "Schriften Outfit und Atkinson Hyperlegible Next, unter der freien Lizenz OFL 1.1.",
-"Copier ce code": "Diesen Code kopieren"
+"Copier ce code": "Diesen Code kopieren",
+"Installez Bob pour poser une question": "Installieren Sie Bob, um zu fragen",
+"Tes discussions apparaîtront ici.": "Deine Gespräche erscheinen hier.",
+"Vos discussions apparaîtront ici.": "Ihre Gespräche erscheinen hier.",
+"Outils": "Werkzeuge",
+"Tout voir": "Alle ansehen",
+"Installez d’abord Bob": "Zuerst Bob installieren"
 }

@@ -96,10 +96,8 @@ DICO = {
 "{0} j": "{0}日前",
 "En cours": "進行中",
 "Aucun résultat.": "見つかりませんでした。",
-"Aucune discussion.": "会話はありません。",
 "Accueil": "ホーム",
 "Applications": "アプリ",
-"Plus": "その他",
 "Masquer le menu": "メニューを隠す",
 "Rechercher": "検索",
 "Rechercher une discussion": "会話を検索",
@@ -908,5 +906,11 @@ DICO = {
 "Souvenirs restaurés": "記憶を復元しました",
 "Les IA proposées sont open source : chacune indique son éditeur et sa licence dans l’onglet IA.": "用意されているAIはオープンソースです。開発元とライセンスは「モデル」で確認できます。",
 "Polices Outfit et Atkinson Hyperlegible Next, sous licence libre OFL 1.1.": "フォント：Outfit、Atkinson Hyperlegible Next（フリーライセンス OFL 1.1）",
-"Copier ce code": "このコードをコピー"
+"Copier ce code": "このコードをコピー",
+"Installez Bob pour poser une question": "質問するには Bob をインストール",
+"Tes discussions apparaîtront ici.": "会話はここに表示されます。",
+"Vos discussions apparaîtront ici.": "会話はここに表示されます。",
+"Outils": "ツール",
+"Tout voir": "すべて見る",
+"Installez d’abord Bob": "まず Bob をインストール"
 }

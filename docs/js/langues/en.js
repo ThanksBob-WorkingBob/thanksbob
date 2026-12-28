@@ -96,10 +96,8 @@ DICO = {
 "{0} j": "{0} d",
 "En cours": "In progress",
 "Aucun résultat.": "No results.",
-"Aucune discussion.": "No chats.",
 "Accueil": "Home",
 "Applications": "Apps",
-"Plus": "More",
 "Masquer le menu": "Hide menu",
 "Rechercher": "Search",
 "Rechercher une discussion": "Search chats",
@@ -908,5 +906,11 @@ DICO = {
 "Souvenirs restaurés": "Memories restored",
 "Les IA proposées sont open source : chacune indique son éditeur et sa licence dans l’onglet IA.": "The AIs offered are open source: each one shows its publisher and its license in Models.",
 "Polices Outfit et Atkinson Hyperlegible Next, sous licence libre OFL 1.1.": "Fonts: Outfit and Atkinson Hyperlegible Next, under the free OFL 1.1 license.",
-"Copier ce code": "Copy this code"
+"Copier ce code": "Copy this code",
+"Installez Bob pour poser une question": "Install Bob to ask a question",
+"Tes discussions apparaîtront ici.": "Your chats will show up here.",
+"Vos discussions apparaîtront ici.": "Your chats will show up here.",
+"Outils": "Tools",
+"Tout voir": "See all",
+"Installez d’abord Bob": "Install Bob first"
 }

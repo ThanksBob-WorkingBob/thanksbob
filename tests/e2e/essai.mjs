@@ -72,6 +72,13 @@ await etape('premiers écrans : l’IA se choisit avant la connexion', async () 
   assert.equal(await titre(p), 'L’IA open source, pour tous');
   await entrer(p);
   assert.equal(await p.locator('#version').count(), 0, 'le numéro de version ne flotte plus sur l’écran');
+  // Sans IA : une seule action mise en avant, la saisie sous les cartes, rien à chercher tant qu'il n'y a rien.
+  assert.equal(await p.locator('[data-a="besoin"]').count(), 1, 'un seul « Installer Bob »');
+  assert.match(await p.locator('.acc .premier').textContent(), /^Installer Bob · /);
+  assert.equal(await p.locator('.acc .saisie #say').getAttribute('placeholder'), 'Installez Bob pour poser une question');
+  assert.equal(await p.locator('nav.side #q').count(), 0);
+  assert.match(await p.locator('nav.side').innerText(), /Accueil[\s\S]*Outils[\s\S]*Vos discussions apparaîtront ici\./);
+  await toucher(p, 'go:plus'); assert.equal(await titre(p), 'Outils');
   assert.deepEqual(soucis, []);
   await ctx.close();
 });
