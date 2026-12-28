@@ -32,7 +32,7 @@ export const actionsMenu = (o, E) => { const { $, btn, conv, D, dispo, dlg, draw
     },
     projets() {
       const l = E.S.chats.filter(c => c.who === E.S.cur && c.a === 'code' && c.ms.length).reverse().slice(0, 6);
-      ouvrir(`${titre(L`Projet`)}<p class="soft">${L`Les applications et les pages que Bob écrit pour vous.`}</p>${grp(...l.map(c => rang('open:' + c.id, 'projet', esc(c.t))))}${btn('new:code', L`Nouveau projet`)}`, 'feuille');
+      ouvrir(`${titre(L`Projet`)}<p class="soft">${L`Les applications et les pages que Bob écrit pour vous.`}</p>${grp(...l.map(c => rang('open:' + c.id, 'projet', esc(c.t))))}${btn('new:code', L`Nouveau projet`)}${btn('projetsgh', L`Ouvrir un projet GitHub`, 'alt')}`, 'feuille');
     },
     applis() {
       const l = dispo();
