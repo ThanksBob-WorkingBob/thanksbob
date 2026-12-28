@@ -30,7 +30,7 @@ s+='''
 struct Galerie: View {
     @Environment(Etat.self) private var etat
     func v(_ i: Int, _ t: VueWidget.Taille, _ l: CGFloat, _ h: CGFloat) -> some View { let w = etat.widgets[i]; return VueWidget(widget: w, contenu: Coffre.contenu(w.id), taille: t, attente: "RATE", touchable: true).padding(16).frame(width: l, height: h).background(w.teinte.fond, in: .rect(cornerRadius: 26)) }
-    var body: some View { ScrollView { VStack(spacing: 14) { HStack(spacing: 14) { v(0, .petit, 164, 164); v(1, .petit, 164, 164) }; HStack(spacing: 14) { v(2, .petit, 164, 164); v(3, .petit, 164, 164) }; v(1, .moyen, 350, 164); v(2, .grand, 350, 376) }.padding(.vertical, 20) }.background(Color.gray) }
+    var body: some View { ScrollView { VStack(spacing: 14) { Text({ let k = CompteMail.garder(CompteMail(adresse: "a@b.fr", serveur: "s", motDePasse: "m")); let l = CompteMail.lire()?.adresse ?? "RATE"; CompteMail.garder(nil); return "trousseau \\(k) \\(l) puis \\(CompteMail.lire()?.adresse ?? "vide")" }()); HStack(spacing: 14) { v(0, .petit, 164, 164); v(1, .petit, 164, 164) }; HStack(spacing: 14) { v(2, .petit, 164, 164); v(3, .petit, 164, 164) }; v(1, .moyen, 350, 164); v(2, .grand, 350, 376) }.padding(.vertical, 20) }.background(Color.gray) }
 }
 '''
 open(p,'w').write(s)

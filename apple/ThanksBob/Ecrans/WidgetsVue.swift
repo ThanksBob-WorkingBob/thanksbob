@@ -64,6 +64,7 @@ struct Apercu: View {
             .frame(maxWidth: 364)
             .frame(height: 164)
             .background(widget.teinte.fond, in: .rect(cornerRadius: 26))
+            .overlay { if widget.teinte == .clair { RoundedRectangle(cornerRadius: 26).strokeBorder(.black.opacity(0.1)) } }
             .frame(maxWidth: .infinity)
             .accessibilityElement(children: .combine)
     }

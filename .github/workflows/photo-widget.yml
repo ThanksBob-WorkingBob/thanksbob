@@ -20,7 +20,7 @@ jobs:
           xcrun simctl list runtimes | grep iOS; S=$(xcrun simctl list devices available | awk '/^-- iOS 26/{x=1;next} /^--/{x=0} x&&/iPhone/' | head -1 | grep -oE "[0-9A-F-]{36}"); echo "Xcode simulateur $S"; xcrun simctl boot $S; xcrun simctl bootstatus $S -b > /dev/null; xcrun simctl install $S $A
           C=$(xcrun simctl get_app_container $S $B data); mkdir -p "$C/Library/Application Support/IA"; echo x > "$C/Library/Application Support/IA/Ministral-3-3B-Instruct-2512-Q4_K_M.gguf"
           n=0; photo() { n=$((n+1)); SIMCTL_CHILD_ECRAN="$1" xcrun simctl launch --stdout=/tmp/$n.txt --terminate-running-process $S $B -AppleLanguages "(fr)" -AppleLocale fr_FR > /dev/null; sleep $2; xcrun simctl io $S screenshot photos/$n.png 2>/dev/null; grep ESSAI /tmp/$n.txt || true; }
-          photo liste 38; photo galerie 5; photo "former:Les derniers résultats du PSG" 9; photo "former:Mes derniers mails" 6; photo mail 5; photo chat 10; photo toucher 6
+          photo liste 38; photo galerie 5;
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "photos-${{ matrix.os }}", path: apple/photos }
