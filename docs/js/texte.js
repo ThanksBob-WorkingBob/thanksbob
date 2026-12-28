@@ -1,0 +1,61 @@
+// Texte des réponses : du Markdown des IA vers du HTML sûr. Rien ici ne touche à la page : tout se teste seul (tests/texte.test.mjs).
+import { L } from './langue.js';
+
+export const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+
+// Adresse d'un lien : seulement http(s), et le nom du site reste visible pour que la personne sache où elle va.
+const site = u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.hostname.replace(/^www\./, '') : ''; } catch { return ''; } };
+// `s` est déjà échappé : « & » s'y écrit « &#38; ».
+const adresse = s => s.replace(/&#38;/g, '&');
+const lien = (texte, u, liens) => {
+  const h = site(adresse(u));
+  if (!h) return texte;
+  if (!liens) return texte === u ? u : `${texte} (${h})`;
+  return `<a class="ln" href="${u.replace(/"/g, '&#34;').replace(/'/g, '&#39;')}" target="_blank" rel="noopener noreferrer">${texte === u ? h : texte + `<i>${esc(h)}</i>`}</a>`;
+};
+// Les passages entre `…` sont mis de côté pour que rien n'y soit transformé.
+const inl = (s, liens) => {
+  const codes = [];
+  return s.replace(/`([^`]+)`/g, (m, c) => `\u0001${codes.push(c) - 1}\u0001`)
+    .replace(/\[([^\]\n]{1,200})\]\((https?:\/\/[^\s)"'<>]{1,500})\)/g, (m, t, u) => lien(t, u, liens))
+    .replace(/(^|[\s(«])(https?:\/\/[^\s<>)»"']{4,500}?)(?=[.,;:!?]?(?:[\s)»]|$))/g, (m, a, u) => a + lien(u, u, liens))
+    .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[\s(])\*(?!\s)([^*]+?)\*(?=[\s).,;:!?]|$)/g, '$1<i>$2</i>')
+    .replace(/\u0001(\d+)\u0001/g, (m, i) => `<code>${codes[i]}</code>`);
+};
+const bloc = l => `<pre><button class="cop" data-a="copie" aria-label="${L`Copier ce code`}">${L`Copier`}</button><code>${l.join('\n')}</code></pre>`;
+
+/** `liens: false` : les adresses restent du texte, pour un enfant ou un message douteux. */
+export const md = (t, { liens = true } = {}) => {
+  let h = '', l = '', p = [], pre = null, tab = null;
+  const ftab = () => { if (tab) h += '<div class="tab"><table>' + tab.map((c, i) => '<tr>' + c.map(y => i ? `<td>${y}</td>` : `<th>${y}</th>`).join('') + '</tr>').join('') + '</table></div>'; tab = null; };
+  const vide = () => { if (p.length) h += '<p>' + p.join('<br>') + '</p>'; p = []; }, fin = () => { if (l) h += `</${l}>`; l = ''; };
+  for (const r of t.split('\n')) {
+    if (/^\s*```/.test(r)) { if (pre) { h += bloc(pre); pre = null; } else { vide(); fin(); ftab(); pre = []; } continue; }
+    if (pre) { pre.push(esc(r)); continue; }
+    const x = inl(esc(r.replace(/\u0001/g, '')).replace(/&#(39|34);/g, (m, c) => String.fromCharCode(c)), liens), li = /^\s*(?:[-*•]|(\d+)[.)])\s+(.*)$/.exec(x), ti = /^\s*#{1,6}\s+(.*)$/.exec(x);
+    if (/^\s*\|.*\|/.test(r)) { vide(); fin(); if (!/^[\s|:-]+$/.test(r)) (tab ||= []).push(x.trim().replace(/^\||\|$/g, '').split('|').map(y => y.trim())); continue; }
+    ftab();
+    if (li) { vide(); const g = li[1] ? 'ol' : 'ul'; if (l !== g) { fin(); h += li[1] && li[1] !== '1' ? `<ol start="${li[1]}">` : `<${g}>`; l = g; } h += `<li>${li[2]}</li>`; }
+    else if (ti) { vide(); fin(); h += `<h3>${ti[1]}</h3>`; }
+    else if (!r.trim()) vide();
+    else if (/^\s*([-*_])\1{2,}\s*$/.test(r)) { vide(); fin(); }
+    else { fin(); p.push(x); }
+  }
+  if (pre) h += bloc(pre);
+  vide(); fin(); ftab();
+  return h;
+};
+
+/** Texte nu, pour la lecture à voix haute et la copie. */
+export const nu = t => t.replace(/```[\s\S]*?```/g, '').replace(/^[\s|:-]+$/gm, '').replace(/\[\d\]/g, '').replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, '$1').replace(/ *\| */g, ', ').replace(/^, |, $/gm, '').replace(/[*_`#]/g, '');
+
+/** Renvois [1] vers les sources d'une recherche. */
+export const renvois = (h, s) => s ? h.replace(/\[(\d)\]/g, (m, n) => s[n - 1] ? `<a class="rv" href="${esc(s[n - 1].u)}" target="_blank" rel="noopener noreferrer" aria-label="${L`Source ${n}`}">${n}</a>` : '') : h;
+
+/** Fichier HTML d'une réponse de l'outil « Coder ». `entier` est faux si l'IA s'est arrêtée avant la fin du fichier. */
+export const extraire = t => {
+  const m = /```(?:html)?\s*\n([\s\S]*?)(```|$)/i.exec(t), d = t.search(/<!doctype|<html/i), brut = m && /<\w/.test(m[1]) ? m[1] : d < 0 ? '' : t.slice(d);
+  const h = brut.replace(/<\/html>[\s\S]*$/i, '</html>').trim();
+  // Un fichier complet se termine par </html>, ou au moins par la fin du bloc de code.
+  return { h, entier: /<\/html>\s*$/i.test(h) || !!m?.[2] && !/<html/i.test(h) };
+};

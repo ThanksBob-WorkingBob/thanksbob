@@ -1,6 +1,7 @@
 name: Application de bureau
 # Fabrique, installe et essaie l'application : Electron pour Windows et Linux (bureau/), Xcode pour Mac (apple/).
 # Sur main, une nouvelle version dans docs/js/config.js la publie dans les « Releases ».
+# Signature : elle se fait seule dès que les secrets de bureau/SIGNATURE.md existent. Sans eux, rien ne change.
 permissions:
   contents: read
 on:
@@ -25,7 +26,36 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm ci && node node_modules/electron/install.js
-      - run: npm run paquet
+      - name: Fabriquer le paquet, signé si les secrets existent
+        env:
+          # Windows, par Azure Artifact Signing (bureau/SIGNATURE.md).
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          AZURE_COMPTE: ${{ vars.AZURE_COMPTE }}
+          AZURE_PROFIL: ${{ vars.AZURE_PROFIL }}
+          AZURE_ADRESSE: ${{ vars.AZURE_ADRESSE }}
+          AZURE_EDITEUR: ${{ vars.AZURE_EDITEUR }}
+          # Windows, par un certificat en fichier .pfx (en base64), si l'autorité en fournit un.
+          WINDOWS_CERTIFICAT: ${{ secrets.WINDOWS_CERTIFICAT }}
+          WINDOWS_CERTIFICAT_MDP: ${{ secrets.WINDOWS_CERTIFICAT_MDP }}
+        run: |
+          OPTIONS=()
+          if [ "${{ matrix.nom }}" = Windows ] && [ -n "$AZURE_COMPTE" ] && [ -n "$AZURE_CLIENT_SECRET" ]; then
+            OPTIONS+=("-c.win.azureSignOptions.codeSigningAccountName=$AZURE_COMPTE" "-c.win.azureSignOptions.certificateProfileName=$AZURE_PROFIL" "-c.win.azureSignOptions.endpoint=$AZURE_ADRESSE" "-c.win.azureSignOptions.publisherName=$AZURE_EDITEUR")
+            echo "SIGNE=1" >> "$GITHUB_ENV"
+          elif [ "${{ matrix.nom }}" = Windows ] && [ -n "$WINDOWS_CERTIFICAT" ]; then
+            export WIN_CSC_LINK="$WINDOWS_CERTIFICAT" WIN_CSC_KEY_PASSWORD="$WINDOWS_CERTIFICAT_MDP"
+            echo "SIGNE=1" >> "$GITHUB_ENV"
+          fi
+          npm run paquet -- "${OPTIONS[@]}"
+      - name: Vérifier la signature Windows
+        if: matrix.nom == 'Windows' && env.SIGNE == '1'
+        shell: pwsh
+        run: |
+          $s = Get-AuthenticodeSignature sortie/ThanksBob-Windows.exe
+          if ($s.Status -ne 'Valid') { throw "Signature Windows : $($s.Status)" }
+          Write-Output "::notice::Windows : signé par $($s.SignerCertificate.Subject)"
       - name: Installer comme une personne
         run: |
           case "${{ matrix.nom }}" in
@@ -50,12 +80,31 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 45
     defaults: { run: { working-directory: apple } }
+    env:
+      # Signature et notarisation Apple, si les secrets existent (bureau/SIGNATURE.md). Sans eux : signature locale, comme avant.
+      MAC_CERTIFICAT: ${{ secrets.MAC_CERTIFICAT }}
+      MAC_CERTIFICAT_MDP: ${{ secrets.MAC_CERTIFICAT_MDP }}
+      MAC_EQUIPE: ${{ secrets.MAC_EQUIPE }}
+      APPLE_CLE: ${{ secrets.APPLE_CLE }}
+      APPLE_CLE_ID: ${{ secrets.APPLE_CLE_ID }}
+      APPLE_EMETTEUR: ${{ secrets.APPLE_EMETTEUR }}
     steps:
       - uses: actions/checkout@v4
+      - name: Poser le certificat Apple dans un trousseau provisoire
+        if: env.MAC_CERTIFICAT != ''
+        run: |
+          T="$RUNNER_TEMP/signature.keychain-db"; M=$(uuidgen)
+          echo "$MAC_CERTIFICAT" | base64 --decode > "$RUNNER_TEMP/certificat.p12"
+          security create-keychain -p "$M" "$T"; security set-keychain-settings -lut 21600 "$T"; security unlock-keychain -p "$M" "$T"
+          security import "$RUNNER_TEMP/certificat.p12" -P "$MAC_CERTIFICAT_MDP" -A -t cert -f pkcs12 -k "$T"
+          security set-key-partition-list -S apple-tool:,apple: -k "$M" "$T" > /dev/null
+          security list-keychain -d user -s "$T"
+          rm "$RUNNER_TEMP/certificat.p12"
       - name: Compiler avec Xcode
         run: |
           V=$(node ../bureau/version.js)
-          xcodebuild -project ThanksBob.xcodeproj -scheme ThanksBob -configuration Release -destination 'generic/platform=macOS' -derivedDataPath build MARKETING_VERSION=$V CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= build > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head -20 | sed 's/^/::error::/'; tail -40 build.log; exit 1; }
+          if [ -n "$MAC_CERTIFICAT" ]; then SIGNATURE=("CODE_SIGN_IDENTITY=Developer ID Application" "DEVELOPMENT_TEAM=$MAC_EQUIPE" ENABLE_HARDENED_RUNTIME=YES OTHER_CODE_SIGN_FLAGS=--timestamp CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO); else SIGNATURE=(CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=); fi
+          xcodebuild -project ThanksBob.xcodeproj -scheme ThanksBob -configuration Release -destination 'generic/platform=macOS' -derivedDataPath build MARKETING_VERSION=$V CODE_SIGN_STYLE=Manual "${SIGNATURE[@]}" build > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head -20 | sed 's/^/::error::/'; tail -40 build.log; exit 1; }
           grep -E "warning:.*\.swift|\.swift.*warning:" build.log | sort -u | head -8 | sed 's/^/::warning::/' || true
       - name: Fabriquer le .dmg et installer comme une personne
         run: |
@@ -66,6 +115,17 @@ jobs:
           echo "::notice::Mac : $(du -m sortie/ThanksBob-Mac.dmg | cut -f1) Mo, $(lipo -archs "/Applications/Thanks Bob.app/Contents/MacOS/ThanksBob"), signature locale valide"
       - name: Essayer, avec une vraie IA
         run: ./essai.sh
+      - name: Signer le .dmg et le faire valider par Apple
+        if: env.MAC_CERTIFICAT != '' && env.APPLE_CLE != ''
+        run: |
+          codesign --sign "Developer ID Application" --timestamp sortie/ThanksBob-Mac.dmg
+          echo "$APPLE_CLE" | base64 --decode > "$RUNNER_TEMP/cle.p8"
+          xcrun notarytool submit sortie/ThanksBob-Mac.dmg --key "$RUNNER_TEMP/cle.p8" --key-id "$APPLE_CLE_ID" --issuer "$APPLE_EMETTEUR" --wait | tee notarisation.log
+          rm "$RUNNER_TEMP/cle.p8"
+          grep -q "status: Accepted" notarisation.log
+          xcrun stapler staple sortie/ThanksBob-Mac.dmg
+          spctl --assess --type open --context context:primary-signature --verbose sortie/ThanksBob-Mac.dmg
+          echo "::notice::Mac : signé et validé par Apple"
       - uses: actions/upload-artifact@v4
         with: { name: ThanksBob-Mac, path: apple/sortie/ThanksBob-Mac.dmg, if-no-files-found: error }
       - uses: actions/upload-artifact@v4

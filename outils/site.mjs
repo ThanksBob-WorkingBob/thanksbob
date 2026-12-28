@@ -13,10 +13,11 @@ function parcourir(html, f) {
 }
 export const textes = () => { const l = new Set(); for (const p of PAGES) parcourir(readFileSync(D + p, 'utf8'), t => { l.add(t); return t; }); return [...l].filter(t => /[A-Za-zÀ-ÿ]{2}/.test(t)); };
 
-if (process.argv[2] === 'textes') console.log(textes().join('\n'));
-else if (process.argv[1].endsWith('site.mjs')) for (const l of Object.keys(LANGUES)) {
+/** Rend les pages de chaque langue ({ chemin: page }) et les textes sans traduction. Un essai vérifie que docs/site/ est à jour. */
+export function fabriquer() {
+ const pages = {}, oublis = [];
+ for (const l of Object.keys(LANGUES)) {
   const d = l === 'fr' ? {} : JSON.parse(readFileSync(`${R}outils/site/${l}.json`, 'utf8')), manque = new Set();
-  if (l !== 'fr') mkdirSync(D + l, { recursive: true });
   for (const p of PAGES) {
     let h = readFileSync(D + p, 'utf8');
     const fin = p === 'index.html' ? '' : p, adresse = x => BASE + (x === 'fr' ? '' : x + '/') + fin;
@@ -30,11 +31,22 @@ else if (process.argv[1].endsWith('site.mjs')) for (const l of Object.keys(LANGU
       h = parcourir(h, t => d[t] ?? (/^\d+,\d\d\s€$/.test(t) ? ['es', 'de'].includes(l) ? t : '€' + t.slice(0, -2).replace(',', '.') : (/[éèêàçù’]|[a-z]{3} [a-z]|^\d,\d Go/.test(t) && manque.add(t), t)))
         .replace('<html lang="fr">', `<html lang="${l}">`)
         .replace(/(href|src)="(\.\.\/|img\/|site\.css|site\.js|outfit\.woff2)/g, '$1="../$2')
-        .replace(/\n<script>\/\/ Langue[\s\S]*?<\/script>/, '')
+        .replace('\n<script src="langue.js"></script>', '')
+        .replace(/href="(confidentialite\.html)"/g, 'href="../$1" hreflang="fr"')   // page en français seulement
         .replace(/(["/])((?:iphone|mac)-[a-z]+)\.webp/g, `$1$2-${l}.webp`)
         .replace(/<nav class="langues" n="(\d)"><\/nav>/g, (m, i) => langues[i]);
     }
-    writeFileSync(D + (l === 'fr' ? '' : l + '/') + p, h);
+    pages[(l === 'fr' ? '' : l + '/') + p] = h;
   }
-  if (manque.size) console.log(l, 'non traduit :', [...manque].join(' | '));
+  if (manque.size) oublis.push(l + ' non traduit : ' + [...manque].join(' | '));
+ }
+ return { pages, oublis };
+}
+
+if (process.argv[2] === 'textes') console.log(textes().join('\n'));
+else if (process.argv[1].endsWith('site.mjs')) {
+  const { pages, oublis } = fabriquer();
+  for (const [f, h] of Object.entries(pages)) { mkdirSync(D + f.replace(/[^/]*$/, ''), { recursive: true }); writeFileSync(D + f, h); }
+  for (const o of oublis) console.log(o);
+  process.exit(oublis.length ? 1 : 0);
 }

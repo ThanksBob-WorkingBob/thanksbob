@@ -157,7 +157,7 @@
 "Lire les photos": "Fotos lesen",
 "Environ 95 questions courtes par jour avec GPT-OSS 120B": "Etwa 95 kurze Fragen pro Tag mit GPT-OSS 120B",
 "Sans engagement, vous arrêtez quand vous voulez": "Ohne feste Laufzeit, Sie kündigen, wann Sie wollen",
-"Pas encore ouvert": "Noch nicht verfügbar",
+"Bientôt disponible": "Demnächst verfügbar",
 "Pour un usage intensif": "Für intensive Nutzung",
 "Pour travailler avec des IA plus fortes, sans payer un abonnement à 200 €.": "Zum Arbeiten mit stärkeren KIs, ohne ein Abo für 200 € zu bezahlen.",
 "Travailler et rédiger": "Arbeiten und schreiben",
@@ -185,5 +185,7 @@
 "Est-ce que je perds tout si j’arrête ?": "Verliere ich alles, wenn ich kündige?",
 "Non. Vos discussions et vos souvenirs sont sur votre appareil, avec ou sans abonnement.": "Nein. Ihre Gespräche und Erinnerungen sind auf Ihrem Gerät, mit oder ohne Abo.",
 "Est-ce que je paie en sécurité ?": "Ist das Bezahlen sicher?",
-"Oui. Le paiement passe par Stripe, une entreprise spécialisée. Thanks Bob ne voit jamais votre numéro de carte.": "Ja. Die Zahlung läuft über Stripe, ein darauf spezialisiertes Unternehmen. Thanks Bob sieht nie Ihre Kartennummer."
+"Oui. Le paiement passe par Stripe, une entreprise spécialisée. Thanks Bob ne voit jamais votre numéro de carte.": "Ja. Die Zahlung läuft über Stripe, ein darauf spezialisiertes Unternehmen. Thanks Bob sieht nie Ihre Kartennummer.",
+"Confidentialité": "Datenschutz",
+"Tout le détail : ce qui sort de l’appareil, et vers qui": "Alle Einzelheiten: was das Gerät verlässt und an wen (auf Französisch)"
 }

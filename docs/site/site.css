@@ -100,3 +100,10 @@ footer{color:#fff;background:radial-gradient(30% 48% at 80% 50%,#1c2970 0,#0f153
   .tels{gap:12px}.tels img{width:calc(50% - 6px)}.tels img+img{margin-top:32px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}
+/* Pages de texte (confidentialité, mentions légales) */
+.texte{background:#fff;padding-block:clamp(40px,7vw,90px)}.texte .large{max-width:760px}.texte h1{font-size:clamp(2.2rem,5vw,3.4rem);margin-bottom:1.2rem}.texte h2{font-size:1.6rem;margin:2.6rem 0 .8rem}
+.texte p,.texte li{max-width:68ch}.texte p+p,.texte ul+p,.texte table+p{margin-top:.9rem}.texte ul{list-style:disc;padding-left:1.3rem;display:grid;gap:.55rem;margin-top:.6rem}.texte a,.plus a{color:var(--marque);font-weight:600}
+.texte table{border-collapse:collapse;width:100%;margin-top:1rem;font-size:1rem}.texte th,.texte td{text-align:left;vertical-align:top;padding:.7rem .8rem .7rem 0;border-top:1px solid #dcdee8}.texte th{font-weight:700}
+.texte .maj{color:#4a4f66;font-size:1rem}.plus{margin-top:1.6rem}.nuit .plus a{color:var(--pale)}
+@media(max-width:640px){.texte table,.texte tbody,.texte tr,.texte td,.texte th{display:block}.texte thead{display:none}.texte tr{border-top:1px solid #dcdee8;padding:.7rem 0}.texte td{border:0;padding:.1rem 0}.texte td:first-child{font-weight:700}}
+.brouillon{background:#fff3b0;border-radius:12px;padding:.8rem 1rem;margin-bottom:1.6rem;max-width:none!important}.texte mark{background:#fff3b0;color:inherit;padding:.1em .3em;border-radius:4px}

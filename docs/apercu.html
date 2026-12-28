@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<!-- Aperçu de l'outil « Coder ». Le code écrit par l'IA tourne ici, dans un cadre isolé : il ne peut ni lire
+     l'application, ni appeler Internet (aucune image, police, script ou requête venue d'ailleurs). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aperçu</title>
+<script>
+// Jamais de code affiché ici sans isolement : la page doit avoir une origine à part (cadre « sandbox »).
+if (origin !== 'null') parent.postMessage('apercu-ouvert', location.origin);
+else {
+  addEventListener('message', function recu(e) {
+    if (e.source !== parent || typeof e.data?.apercu !== 'string') return;
+    removeEventListener('message', recu);
+    document.open(); document.write(e.data.apercu); document.close();
+  });
+  parent.postMessage('apercu', '*');
+}
+</script>
+</head><body></body></html>

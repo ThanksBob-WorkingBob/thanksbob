@@ -17,10 +17,13 @@ export const etatCompte = () => etat;
 export const connecte = () => !!session();
 export const profil = id => { if (id !== qui) etat = null; qui = id; const s = session(); if (s?.vu) etat = s.vu; };
 export const oublierProfil = id => garder(null, id);
-export const toutOublier = () => { localStorage.removeItem(LIEU); localStorage.removeItem('thanksbob-lien'); etat = null; };
+export const toutOublier = () => { localStorage.removeItem(LIEU); localStorage.removeItem(DEMANDE); etat = null; };
 
 // La liste des grands modèles vient du relais : elle dit aussi chez qui ils tournent.
-const LISTE = 'thanksbob-grands';
+const LISTE = 'thanksbob-grands', PLAFOND = 'thanksbob-plafonds';
+// Plafond du mois de chaque formule, en millionièmes d'euro : le relais le dit (PLAFOND_EUROS et PLAFOND_INTENSIF_EUROS,
+// voir ABONNEMENT.md). Sans réponse de sa part, 1,50 € et 25 €.
+const plafonds = (() => { let p = {}; try { p = JSON.parse(localStorage.getItem(PLAFOND)) || {}; } catch {} return { simple: +p.simple || 1500000, intensif: +p.intensif || 25000000 }; })();
 const M = x => ({ id: 'n-' + x.api, api: x.api, n: x.n, e: x.chez, t: traduit(x.t), vue: x.vue, chez: x.chez, formule: x.formule, nuage: 1, serveur: { url: URL_ + '/functions/v1/ia', jeton } });
 let liste = (() => { try { return JSON.parse(localStorage.getItem(LISTE)) || []; } catch { return []; } })();
 export const modeles = () => vend() && etat?.actif ? liste.filter(x => x.formule !== 'intensif' || etat.formule === 'intensif').map(M) : [];
@@ -30,7 +33,8 @@ export async function catalogue() {
   if (!vend()) return;
   const r = await fetch(URL_ + '/functions/v1/ia', { headers: { apikey: CLE } });
   if (!r.ok) throw new Error('HTTP ' + r.status);
-  const l = (await r.json()).modeles;
+  const j = await r.json(), l = j.modeles;
+  if (j.plafonds?.simple > 0 && j.plafonds.intensif > 0) { plafonds.simple = +j.plafonds.simple; plafonds.intensif = +j.plafonds.intensif; localStorage.setItem(PLAFOND, JSON.stringify(plafonds)); }
   if (Array.isArray(l)) { liste = l.filter(x => x && typeof x.api === 'string' && typeof x.n === 'string').map(x => ({ api: x.api, n: x.n, t: String(x.t || ''), vue: !!x.vue, formule: x.formule === 'intensif' ? 'intensif' : 'simple', chez: String(x.chez || 'Thanks Bob') })); localStorage.setItem(LISTE, JSON.stringify(liste)); }
 }
 
@@ -41,7 +45,7 @@ async function auth(chemin, corps, cle) {
 }
 const range = (s, p) => { const t = lire()[p]; garder({ cle: s.access_token, suite: s.refresh_token, fin: Date.now() + s.expires_in * 1000 - 60000, email: s.user?.email || t?.email, vu: t?.vu }, p); };
 // Google, Apple ou Microsoft, s'ils sont activés dans Supabase. Supabase le dit lui-même.
-const FOURN = 'thanksbob-fourn', ALLER = 'thanksbob-aller', NOMS = { google: 'Google', apple: 'Apple', azure: 'Microsoft' };
+const FOURN = 'thanksbob-fourn', ALLER = 'thanksbob-aller', DEMANDE = 'thanksbob-lien', NOMS = { google: 'Google', apple: 'Apple', azure: 'Microsoft' };
 let fourn = (() => { try { return JSON.parse(localStorage.getItem(FOURN)) || []; } catch { return []; } })();
 export const fournisseurs = () => fourn.map(id => ({ id, n: NOMS[id] }));
 export async function reglages() {
@@ -68,17 +72,19 @@ export async function revenir() {
   // Application de bureau : « apple.compte » marque un retour du compte. Seule une connexion commencée ici est acceptée.
   const o = k => k === 'state' && BUREAU && brut(k) === 'apple.compte' ? null : brut(k);
   // Lien reçu par mail : Supabase renvoie ici avec la session, ou avec une erreur si le lien a expiré.
+  // Si aucun code n'a été demandé depuis ce navigateur, pour cette adresse, il y a moins d'une heure, la personne confirme
+  // d'abord l'adresse : un lien préparé par quelqu'un d'autre la connecterait à un compte qui n'est pas le sien.
   if (!brut('state') && h.get('access_token') && h.get('refresh_token')) {
     history.replaceState(null, '', location.pathname);
     try {
       const r = await fetch(URL_ + '/auth/v1/user', { headers: { apikey: CLE, Authorization: 'Bearer ' + h.get('access_token') } });
       if (!r.ok) throw new Error('HTTP ' + r.status);
-      const user = await r.json(), p = qui, neuf = h.get('type') === 'signup';
-      const garder = () => range({ access_token: h.get('access_token'), refresh_token: h.get('refresh_token'), expires_in: +h.get('expires_in') || 3600, user }, p);
-      // Un lien piégé pourrait ouvrir le compte de quelqu'un d'autre : sans demande faite ici, la personne confirme.
+      const user = await r.json(), neuf = h.get('type') === 'signup';
       let d; try { d = JSON.parse(localStorage.getItem(DEMANDE)); } catch {}
       localStorage.removeItem(DEMANDE);
-      if (!d || d.email !== String(user.email).toLowerCase() || Date.now() - d.le > 36e5) return { confirmer: user.email, garder, p, neuf };
+      const ici = d && d.email === String(user.email || '').toLowerCase() && Date.now() - d.le < 36e5, p = ici && d.p || qui;
+      const garder = () => range({ access_token: h.get('access_token'), refresh_token: h.get('refresh_token'), expires_in: +h.get('expires_in') || 3600, user }, p);
+      if (!ici) return { confirmer: user.email, garder, p, neuf };
       garder(); return { ok: 1, p, neuf };
     } catch (e) { console.error(e); return { erreur: 1 }; }
   }
@@ -91,9 +97,11 @@ export async function revenir() {
   catch (e) { console.error(e); return { erreur: 1 }; }
 }
 /** Envoie un code par mail. */
-const DEMANDE = 'thanksbob-lien';
-export const demander = (email, creer) => (localStorage.setItem(DEMANDE, JSON.stringify({ email: email.trim().toLowerCase(), le: Date.now() })), auth('otp?redirect_to=' + encodeURIComponent(BUREAU ? SITE : location.origin + location.pathname), { email, create_user: !!creer }));
-export async function verifier(email, token) { range(await auth('verify', { type: 'email', email, token }), qui); await actualiser(); }
+export function demander(email, creer) {
+  localStorage.setItem(DEMANDE, JSON.stringify({ email: email.trim().toLowerCase(), p: qui, le: Date.now() }));
+  return auth('otp?redirect_to=' + encodeURIComponent(BUREAU ? SITE : location.origin + location.pathname), { email, create_user: !!creer });
+}
+export async function verifier(email, token) { range(await auth('verify', { type: 'email', email, token }), qui); localStorage.removeItem(DEMANDE); await actualiser(); }
 const enCours = {};
 export async function jeton(force) {
   const p = qui, s = session();
@@ -125,7 +133,6 @@ export const distant = {
 };
 /** Vrai si le projet Supabase a la table de synchronisation. */
 export const synchroPrete = () => distant.version().then(() => true, e => { if (/HTTP 404/.test(e.message)) return false; throw e; });
-const PLAFONDS = { simple: 1500000, intensif: 25000000 };
 /** La formule à 49,99 € : IA plus fortes, réponses et documents plus longs avec les grands modèles. */
 export const intensif = () => vend() && !!etat?.actif && etat.formule === 'intensif';
 export async function actualiser() {
@@ -136,7 +143,7 @@ export async function actualiser() {
   const [[a], [c]] = await Promise.all([tables(L`abonnements?select=statut,formule,fin,arret`), tables('consommation?select=cout&mois=eq.' + m), catalogue().catch(() => {})]);
   const s = lire()[p];
   if (!s) return etat = null;
-  const vu = { email: s.email, actif: !!a && ['active', 'trialing'].includes(a.statut) && Date.parse(a.fin) + 864e5 > Date.now(), abonne: !!a && a.statut !== 'canceled', formule: a?.formule, fin: a?.fin, arret: a?.arret, part: Math.min(100, Math.round((c?.cout || 0) / (PLAFONDS[a?.formule] || PLAFONDS.simple) * 100)) };
+  const vu = { email: s.email, actif: !!a && ['active', 'trialing'].includes(a.statut) && Date.parse(a.fin) + 864e5 > Date.now(), abonne: !!a && a.statut !== 'canceled', formule: a?.formule, fin: a?.fin, arret: a?.arret, part: Math.min(100, Math.round((c?.cout || 0) / (plafonds[a?.formule] || plafonds.simple) * 100)) };
   garder({ ...s, vu }, p);
   if (p === qui) etat = vu;
   return vu;
@@ -155,5 +162,28 @@ export async function rpc(nom, corps = {}) {
   if (!r.ok) { let m = ''; try { m = JSON.parse(t).message; } catch {} throw new Error('HTTP ' + r.status + ' ' + m); }
   return t ? JSON.parse(t) : null;
 }
+
+// ---------- Validation en deux étapes (back office) ----------
+const auth2 = async (chemin, corps, methode = corps ? 'POST' : 'GET') => {
+  const r = await fetch(URL_ + '/auth/v1/' + chemin, { method: methode, headers: { apikey: CLE, Authorization: 'Bearer ' + await jeton(), 'Content-Type': 'application/json' }, ...corps ? { body: JSON.stringify(corps) } : {} });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.status === 204 ? null : r.json();
+};
+/** Niveau de la session : 'aal2' une fois le code de l'application d'authentification donné. */
+export const niveau = () => { try { return JSON.parse(atob(session().cle.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).aal || 'aal1'; } catch { return 'aal1'; } };
+/** Applications d'authentification du compte : { id, status } ; status vaut 'verified' une fois activée. */
+export const facteurs = async () => ((await auth2('user')).factors || []).filter(f => f.factor_type === 'totp');
+/** Commence l'activation : rend { id, totp: { qr_code, secret } } à montrer à la personne. */
+export async function ajouterFacteur() {
+  for (const f of await facteurs()) if (f.status !== 'verified') await auth2('factors/' + f.id, null, 'DELETE').catch(() => {});   // essais abandonnés
+  return auth2('factors', { factor_type: 'totp', friendly_name: 'Thanks Bob ' + Date.now() });
+}
+/** Vérifie un code à 6 chiffres. La session passe alors au niveau 'aal2'. */
+export async function validerFacteur(id, code) {
+  const p = qui, d = await auth2('factors/' + id + '/challenge', {});
+  range(await auth2('factors/' + id + '/verify', { challenge_id: d.id, code }), p);
+}
+export const retirerFacteur = id => auth2('factors/' + id, null, 'DELETE');
+
 export const supprimer = async () => { await (vend() ? action('supprimer') : rpc('supprimer_mon_compte')); garder(null); etat = null; };
 export const sortir = async () => { const s = session(); garder(null); etat = null; if (s) await auth('logout?scope=local', {}, s.cle).catch(() => {}); };

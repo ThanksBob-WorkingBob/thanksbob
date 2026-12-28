@@ -1,0 +1,38 @@
+# Thanks Bob : règles de travail
+
+Chaque session de Claude Code lit ce fichier. Il dit comment travailler ici à plusieurs sans se gêner.
+
+## Une session, une branche
+
+- N'envoyez rien sur `main` directement. Travaillez sur une branche, puis proposez une pull request : les essais y tournent avant la réunion.
+- Avant de commencer, puis avant chaque envoi : `git fetch origin main` et `git merge origin/main`. Une branche qui attend coûte une réunion de plus chaque jour.
+- En cas de conflit : `node outils/reunir.mjs`. Il réunit seul les lignes changées à deux endroits différents. Ce qui reste se règle à la main.
+- Un changement qui touche tout le code (un mot renommé partout, tous les textes étiquetés) se fait seul, d'une traite, et se réunit le jour même. C'est lui qui cause le plus de conflits.
+
+## Numéro de version
+
+- `VERSION` (`docs/js/config.js`) et `V` (`docs/sw.js`) vont ensemble. Un essai le vérifie.
+- Le numéro se choisit au moment de la réunion avec `main` : celui de `main`, plus 0,01. Deux contenus différents ne portent jamais le même numéro. Sur une pull request, `outils/version.mjs` le vérifie.
+
+## Avant d'envoyer
+
+    npm test                                    # règles, cohérence des fichiers, traductions
+    npm run essai                               # l'application dans un vrai navigateur
+    (cd bureau && xvfb-run -a node essai.js)    # si bureau/ ou le démarrage ont changé
+
+`npm run essai` demande Playwright (`npm install`). Ne retirez pas un essai pour passer au vert : corrigez, ou dites ce qui ne passe pas.
+
+## Où mettre les choses
+
+- `docs/js/app.js` : démarrage, écrans, réponses. Les actions des boutons sont rangées par sujet dans `docs/js/actions-*.js` (compte, synchronisation, applications reliées, fichiers et voix, IA, profils). Une nouvelle action va dans le fichier de son sujet.
+- Un fichier ajouté à l'application s'ajoute aussi à `COQUILLE` dans `docs/sw.js`.
+- Textes : en français dans le code, entre L`…`. Leurs traductions sont dans `docs/js/langues/` ; `node outils/langues.mjs` dit ce qui manque.
+- Site : pages françaises dans `docs/site/`, traductions dans `outils/site/`. `node outils/site.mjs` refait les pages des autres langues ; `npm run site` remet la liste des IA à jour après un changement du catalogue.
+- Aucun script écrit dans une page HTML, aucun `onclick` : les pages n'acceptent que des fichiers de script.
+
+## À ne pas faire
+
+- Aucune clé secrète dans le dépôt : il est public.
+- Pas de lien vers le dépôt ni de mention du code dans le site ou l'application. Les IA sont open source, pas l'application : n'ajoutez pas de licence libre.
+- L'abonnement reste fermé (`ABONNEMENT = false`) tant que le propriétaire ne demande pas de l'ouvrir.
+- La page des mentions légales n'est liée nulle part tant qu'elle contient « À COMPLÉTER ».

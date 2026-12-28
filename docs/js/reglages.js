@@ -44,9 +44,11 @@ export function reglages(o) {
   const info = (t, v) => `<div class="item info"><span><b>${esc(t)}</b></span><span class="soft">${esc(v)}</span></div>`;
   const zone = (k, t, ex) => `<label><b>${t}</b><textarea class="zone" data-p="${k}" rows="4" maxlength="400" placeholder="${ex}">${esc(moi()[k] || '')}</textarea></label>`;
   const roles = { parent: L`Principal`, adulte: L`Adulte`, enfant: L`Enfant` };
-  const abo = () => cpt.vend() ? ligne('abo', L`Mon abonnement`, cpt.etatCompte()?.actif ? L`${cpt.etatCompte().part} % utilisés ce mois-ci` : L`Pour les grands modèles`) : '';
+  const abo = () => cpt.vend() ? ligne('abo', L`Mon abonnement`, cpt.etatCompte()?.actif ? L`${cpt.etatCompte().part} % utilisés ce mois-ci` : L`Pour les grandes IA`) : '';
   const taille = l => l.reduce((n, x) => n + (x.mo || 0), 0);
 
+  let attente = null;                             // sauvegarde lue, en attente d'accord
+  const signature = c => [c.t, c.ms.length, c.ms[0]?.t.slice(0, 80)].join('\u0001');
   const eau = () => {
     const l = moi().eau || 0, b = bilan(l), pc = Math.floor(b.part * 100);
     return `<b class="nb">${litres(l)}</b><span>${L`d’eau économisés, environ`}</span><span class="jauge" role="progressbar" aria-label="${L`Avancement vers ${b.suite ? b.suite[1] : L`la dernière étape`}`}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}"><i style="width:${l ? Math.max(3, pc) : 0}%"></i></span><b>${b.texte || (o.kid() ? L`Pose une question à une IA installée pour commencer` : L`Posez une question à une IA installée pour commencer`)}</b>${b.suite ? `<small>${L`Prochaine étape : ${b.suite[1]}, ${litres(b.suite[0])}`}</small>` : ''}`;
@@ -74,19 +76,28 @@ export function reglages(o) {
     },
     bob() {
       const p = moi(), s = (k, t, l) => `<h2>${t}</h2>${seg('rgp:' + k, l, p[k] || '', t)}`;
-      return page(`<h1>${L`Votre Bob`}</h1>${s('lg', L`Longueur des réponses`, [['court', L`Courtes`], ['', L`Normales`], ['long', L`Détaillées`]])}${s('ton', L`Ton`, [['', L`Chaleureux`], ['doux', L`Doux`], ['direct', L`Direct`]])}${p.r === 'enfant' || LANGUE === 'en' ? '' : s('tu', L`Bob vous dit`, [['', L`Vous`], ['tu', L`Tu`]])}${zone('note', L`Vos souhaits`, L`Par exemple : je suis végétarien, évitez les mots anglais`)}`);
+      return page(`<h1>${L`Votre Bob`}</h1>${s('lg', L`Longueur des réponses`, [['court', L`Courtes`], ['', L`Normales`], ['long', L`Détaillées`]])}${s('ton', L`Ton`, [['', L`Chaleureux`], ['doux', L`Doux`], ['direct', L`Direct`]])}${p.r === 'enfant' || LANGUE === 'en' ? '' : s('tu', L`Tutoiement`, [['', L`Bob me vouvoie`], ['tu', L`Bob me tutoie`]])}${zone('note', L`Vos souhaits`, L`Par exemple : je suis végétarien, évitez les mots anglais`)}`);
     },
     capacites() {
       const S = o.S();
-      return page(`<h1>${L`Capacités`}</h1>${o.kid() ? '' : `<h2>${L`Chercher sur Internet`}</h2>${seg('rgweb', [['', L`Demander`], ['oui', L`Toujours`], ['non', L`Jamais`]], S.web === undefined ? '' : S.web ? 'oui' : 'non', L`Chercher sur Internet`)}`}${tog('memOn', S.memOn, L`Utiliser mes souvenirs`)}${ligne('go:mem', L`Mémoire`)}${tog('gpu', S.gpu, L`Accélérer avec la carte graphique`, L`À couper si les réponses sont illisibles`)}${ligne('srv', L`Serveur d’IA`, S.srv ? (S.srv.l.length > 1 ? L`${S.srv.l.length} modèles disponibles` : L`Un modèle disponible`) : L`Ollama ou un hébergeur`)}`);
+      return page(`<h1>${L`Capacités`}</h1>${o.kid() ? '' : `<h2>${L`Chercher sur Internet`}</h2>${seg('rgweb', [['', L`Demander`], ['oui', L`Toujours`], ['non', L`Jamais`]], S.web === undefined ? '' : S.web ? 'oui' : 'non', L`Chercher sur Internet`)}`}${tog('memOn', S.memOn, L`Utiliser mes souvenirs`)}${ligne('go:mem', L`Mémoire`)}${tog('gpu', S.gpu, L`Accélérer avec la carte graphique`, L`À couper si les réponses sont illisibles`)}${ligne('srv', L`Serveur d’IA`, S.srv ? (S.srv.l.length > 1 ? L`${S.srv.l.length} IA disponibles` : L`Une IA disponible`) : L`Ollama ou un hébergeur`)}`);
     },
     notifs() {
       const S = o.S();
       return page(`<h1>${L`Notifications`}</h1>${NOTIF ? tog('rgn:nrep', S.nrep, L`Réponse prête`, L`Quand vous êtes ailleurs`) + tog('rgn:nins', S.nins, L`IA installée`) : `<p>${/iPhone|iPad/.test(navigator.userAgent) ? L`Ajoutez d’abord Thanks Bob à l’écran d’accueil : Partager, puis « Sur l’écran d’accueil ».` : L`Ce navigateur ne permet pas les notifications.`}</p>`}`);
     },
     prive() {
-      const S = o.S(), p = moi(), nb = enumerer([S.srv && L`votre serveur d’IA`, p.mis && 'Mistral'].filter(Boolean), 1);
-      return page(`<h1>${L`Confidentialité`}</h1><p>${o.synchro.active() ? L`Vos discussions et vos souvenirs sont copiés entre vos appareils. La copie en ligne est chiffrée : sans votre code, personne ne peut la lire.` : L`Vos discussions et vos souvenirs restent sur cet appareil.`} ${nb ? L`Sinon, seuls sortent les mots d’une recherche Internet, les messages envoyés à ${nb} et les demandes faites à une application reliée.` : L`Sinon, seuls sortent les mots d’une recherche Internet et les demandes faites à une application reliée.`}</p><h2>${L`Effacer mes discussions après`}</h2>${seg('rggarde', [['0', L`Jamais`], ['30', L`30 jours`], ['90', L`90 jours`]], String(p.garde || 0), L`Effacer mes discussions`)}${ligne('export', L`Télécharger mes données`)}${ligne('importer', L`Ouvrir un fichier de données`, L`Pour les reprendre d’un autre appareil`)}${ligne('rgeff', L`Effacer toutes mes discussions`)}${p.r === 'parent' ? ligne('reset', L`Effacer toutes les données de l’appareil`) : ''}`);
+      const S = o.S(), p = moi(), k = o.kid(), sy = o.synchro.active(), li = l => '<ul class="sorties">' + l.filter(Boolean).map(x => `<li>${x}</li>`).join('') + '</ul>';
+      return page(`<h1>${L`Confidentialité`}</h1><p>${sy ? L`Vos discussions et vos souvenirs sont copiés entre vos appareils. La copie en ligne est chiffrée : sans votre code, personne ne peut la lire. Vos documents et vos photos restent sur cet appareil.` : L`Vos discussions, vos documents et vos souvenirs restent sur cet appareil.`}</p><h2>${L`Ce qui sort de l’appareil`}</h2>${li([
+        L`L’installation d’une IA la télécharge chez Hugging Face ; l’écoute d’un enregistrement télécharge son complément chez Hugging Face et jsDelivr. Ils voient votre adresse Internet, pas vos messages.`,
+        k ? '' : L`Une recherche sur Internet envoie les mots cherchés à Exa ou à Parallel.`,
+        S.srv ? L`Vos messages partent à votre serveur d’IA quand vous choisissez une de ses IA.` : '',
+        p.mis ? L`Vos messages partent chez Mistral quand vous choisissez Mistral 5.` : '',
+        cpt.etatCompte()?.actif ? L`Vos messages partent chez l’hébergeur des grandes IA quand vous en choisissez une. Il ne les garde pas.` : '',
+        k ? '' : L`Une application reliée reçoit les demandes que vous validez.`,
+        o.Reco && !S.dic ? L`La dictée rapide envoie votre voix à l’éditeur de votre navigateur. Choisissez la dictée privée dans Voix et dictée pour l’éviter.` : '',
+        cpt.connecte() ? L`Votre adresse mail est gardée par Supabase, qui gère les comptes.` + ' ' + (sy ? L`La copie de vos discussions et de vos souvenirs y est gardée chiffrée.` : L`Aucune discussion n’y est envoyée.`) : '',
+      ])}<h2>${L`Effacer mes discussions après`}</h2>${seg('rggarde', [['0', L`Jamais`], ['30', L`30 jours`], ['90', L`90 jours`]], String(p.garde || 0), L`Effacer mes discussions`)}${ligne('export', L`Télécharger mes données`)}${ligne('import', L`Restaurer mes données`, L`Depuis un fichier téléchargé ici ou sur un autre appareil`)}${ligne('rgeff', L`Effacer toutes mes discussions`)}${p.r === 'parent' ? ligne('reset', L`Effacer toutes les données de l’appareil`) : ''}`);
     },
     bien() {
       const S = o.S(), k = S.people.filter(p => p.r === 'enfant');
@@ -113,7 +124,7 @@ export function reglages(o) {
   const V = {
     par() {
       const S = o.S(), p = moi(), k = o.kid(), t = (a, i, n, v) => rang('rg:' + a, i, n, v);
-      return page(`<h1>${L`Paramètres`}</h1>${grp(`<button class="rang moi" data-a="${S.people.length > 1 ? 'go:who' : 'pers:' + p.id}"><b class="pic" aria-hidden="true">${esc(p.n[0].toUpperCase())}</b><span>${esc(p.n)}<small>${roles[p.r]}</small></span><i>${ic('next')}</i></button>`)}<button class="eau" data-a="rg:eau">${eau()}</button>${grp(t('compte', 'moi', L`Compte`), k ? '' : t('facture', 'carte', L`Facturation`, cpt.etatCompte()?.actif ? L`Abonnement` : L`Gratuit`), t('usage', 'jauge', L`Utilisation`))}${grp(t('apparence', 'palette', L`Apparence`), t('bob', 'sonnette', L`Votre Bob`), t('capacites', 'valise', L`Capacités`), t('notifs', 'cloche', L`Notifications`), t('prive', 'cadenas', L`Confidentialité`), t('bien', 'coeur', L`Bien-être`))}${k ? '' : grp(rang('go:cx', 'prise', 'Plug-ins'), t('code', 'code', L`Code`))}${grp(t('appli', 'tel', L`Application`), t('voix', 'onde', L`Voix et dictée`), t('widgets', 'tuiles', L`Raccourcis`))}${grp(rang('deco', 'sortie', L`Se déconnecter`, '', 'rouge'))}`, '', rond('infos', 'info', L`À propos`, 'fin'));
+      return page(`<h1>${L`Paramètres`}</h1>${grp(`<button class="rang moi" data-a="${S.people.length > 1 ? 'go:who' : 'pers:' + p.id}"><b class="pic" aria-hidden="true">${esc(p.n[0].toUpperCase())}</b><span>${esc(p.n)}<small>${roles[p.r]}</small></span><i>${ic('next')}</i></button>`)}<button class="eau" data-a="rg:eau">${eau()}</button>${grp(t('compte', 'moi', L`Compte`), k || !cpt.vend() ? '' : t('facture', 'carte', L`Facturation`, cpt.etatCompte()?.actif ? L`Abonnement` : L`Gratuit`), t('usage', 'jauge', L`Utilisation`))}${grp(t('apparence', 'palette', L`Apparence`), t('bob', 'sonnette', L`Votre Bob`), t('capacites', 'valise', L`Capacités`), t('notifs', 'cloche', L`Notifications`), t('prive', 'cadenas', L`Confidentialité`), t('bien', 'coeur', L`Bien-être`))}${k ? '' : grp(rang('go:cx', 'prise', L`Applications`), t('code', 'code', L`Code`))}${grp(t('appli', 'tel', L`Application`), t('voix', 'onde', L`Voix et dictée`), t('widgets', 'tuiles', L`Raccourcis`))}${cpt.connecte() && !k ? grp(rang('deco', 'sortie', L`Se déconnecter`, '', 'rouge')) : ''}`, '', rond('infos', 'info', L`À propos`, 'fin'));
     },
     rg: () => (P[o.S().rg] || V.par)(),
   };
@@ -131,39 +142,55 @@ export function reglages(o) {
     rgeffok() { shut(); if (o.occupe()) return toast(L`Attendez la fin de la réponse.`); const S = o.S(); S.chats = S.chats.filter(c => c.who !== S.cur); S.conv = null; draw(1); toast(L`Discussions effacées`); },
     rgw(a) { const p = moi(), w = o.widgets(); p.wid = o.outils().filter(x => x === a ? !w.includes(a) : w.includes(x)); draw(1); },
     export() {
-      const S = o.S(), p = moi(), a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([JSON.stringify({ profil: p.n, le: new Date().toISOString(), souhaits: p.note || '', souvenirs: S.mem.filter(m => m.who === S.cur).map(m => m.t), discussions: S.chats.filter(c => c.who === S.cur && c.ms.length).map(c => ({ titre: c.t, outil: A[c.a][0], messages: c.ms.map(m => ({ de: m.me ? 'moi' : m.m || 'Bob', texte: m.t, ...m.f ? { fichier: m.f } : {} })), ...c.vs ? { versions: c.vs } : {} })) }, null, 2)], { type: 'application/json' }));
+      const S = o.S(), p = moi(), a = document.createElement('a'), miens = S.mem.filter(m => m.who === S.cur);
+      const donnees = {
+        format: 2, profil: p.n, le: new Date().toISOString(), souhaits: p.note || '', souhaitsCode: p.ncode || '', souvenirs: miens.filter(m => !m.p).map(m => m.t),
+        discussions: S.chats.filter(c => c.who === S.cur && c.ms.length).map(c => ({
+          titre: c.t, outil: A[c.a][0], cle: c.a, ...c.ts ? { date: new Date(c.ts).toISOString() } : {},
+          messages: c.ms.map(m => ({ de: m.me ? 'moi' : m.m || 'Bob', texte: m.t, ...m.f ? { fichier: m.f } : {}, ...m.d ? { document: m.d } : {}, ...m.r ? { recherche: m.r } : {}, ...m.v !== undefined ? { version: m.v } : {}, ...m.e ? { erreur: true } : {} })),
+          ...c.vs ? { versions: c.vs, versionActuelle: c.vc } : {}, ...miens.some(m => m.p === c.id) ? { souvenirs: miens.filter(m => m.p === c.id).map(m => m.t) } : {},
+        })),
+      };
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(donnees, null, 2)], { type: 'application/json' }));
       a.download = 'mes-donnees-thanks-bob.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     },
-    importer() {
-      const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json';
-      i.onchange = async () => {
-        try {
-          const d = JSON.parse(await i.files[0].text()), S = o.S(), p = moi();
-          if (!Array.isArray(d.souvenirs) || !Array.isArray(d.discussions)) throw new Error('format');
-          if (o.occupe()) return toast(L`Attendez la fin de la réponse.`);
-          const t = x => typeof x === 'string', vus = new Set(S.mem.filter(m => m.who === S.cur).map(m => m.t)), deja = new Set(S.chats.filter(c => c.who === S.cur).map(c => JSON.stringify(c.ms.map(m => m.t))));
-          const mem = [...new Set(d.souvenirs.filter(t))].filter(x => x && !vus.has(x)).map(x => ({ id: S.nid++, who: S.cur, t: x.slice(0, 400) }));
-          const chats = d.discussions.filter(c => Array.isArray(c?.messages) && c.messages.length && c.messages.every(m => t(m?.texte)) && !deja.has(JSON.stringify(c.messages.map(m => m.texte)))).map(c => {
-            const a = Object.keys(A).find(k => A[k][0] === c.outil) || 'ask', vs = Array.isArray(c.versions) && c.versions.every(v => t(v?.h)) ? c.versions : null;
-            return { id: S.nid++, who: S.cur, a: a === 'code' && !vs ? 'ask' : a, t: String(c.titre || '').slice(0, 70), ts: Date.now(), ms: c.messages.map(m => ({ ...m.de === 'moi' ? { me: 1 } : t(m.de) && m.de !== 'Bob' ? { m: m.de } : {}, t: m.texte, ...t(m.fichier) ? { f: m.fichier } : {} })), ...vs && a === 'code' ? { vs, vc: vs.length - 1 } : {} };
-          });
-          S.mem.push(...mem); S.chats.unshift(...chats); if (!p.note && t(d.souhaits)) p.note = d.souhaits.slice(0, 400);
-          draw(1); toast(mem.length + chats.length ? L`C’est repris. Souvenirs : ${mem.length}. Discussions : ${chats.length}.` : L`Tout était déjà sur cet appareil`);
-        } catch (e) { console.error(e); toast(L`Ce fichier ne vient pas de Thanks Bob.`); }
+    // Restaurer : le fichier de « Télécharger mes données » revient dans le profil ouvert. Rien n'est effacé ni remplacé.
+    import() {
+      const f = document.createElement('input'); f.type = 'file'; f.accept = '.json,application/json';
+      f.onchange = async () => {
+        try { attente = lireSauvegarde(JSON.parse(await f.files[0].text()), A); } catch (e) { console.error(e); attente = null; }
+        if (!attente) return toast(L`Ce fichier n’est pas une sauvegarde de Thanks Bob.`);
+        const S = o.S(), deja = new Set(S.chats.filter(c => c.who === S.cur).map(signature)), vus = new Set(S.mem.filter(m => m.who === S.cur && !m.p).map(m => m.t));
+        attente.discussions = attente.discussions.filter(c => !deja.has(signature(c)));
+        attente.souvenirs = attente.souvenirs.filter(t => !vus.has(t));
+        const n = attente.discussions.length, m = attente.souvenirs.length;
+        if (!n && !m) return toast(L`Tout ce que contient ce fichier est déjà là.`);
+        dlg(`<h1 id="dt">${L`Restaurer dans le profil ${esc(moi().n)} ?`}</h1><p>${L`À ajouter. Discussions : ${n}. Souvenirs : ${m}. Rien n’est effacé.`}</p>${btn('importok', L`Restaurer`)}${fermerBtn()}`);
       };
-      i.click();
+      f.click();
+    },
+    importok() {
+      shut();
+      if (!attente) return;
+      const S = o.S();
+      for (const t of attente.souvenirs) S.mem.push({ id: o.nid(), who: S.cur, t });
+      for (const { souvenirs, ...c } of attente.discussions) {
+        const id = o.nid(); S.chats.push({ id, who: S.cur, ...c });
+        for (const t of souvenirs) S.mem.push({ id: o.nid(), who: S.cur, p: id, t });
+      }
+      const n = attente.discussions.length; attente = null; draw(1);
+      toast(n ? L`Discussions restaurées : ${n}` : L`Souvenirs restaurés`);
     },
     codenv() { code(() => code(() => toast(L`Code changé`), true)); },
     voix() { const S = o.S(); dlg(`<h1 id="dt">${L`Voix`}</h1><div class="ex">${[['', L`Automatique`], ...voix().map(v => [v.voiceURI, v.name])].map(([u, n]) => `<button data-v="${esc(u)}" data-a="voixok" aria-pressed="${(S.vx || '') === u}">${esc(n)}</button>`).join('')}</div>${fermerBtn()}`); },
     voixok() { const b = document.activeElement?.dataset; o.S().vx = b?.v || ''; shut(); draw(1); X.essai(); },
     langue() { dlg(`<h1 id="dt">${L`Langue`}</h1><div class="langues">${Object.entries(LANGUES).map(([k, n]) => `<button class="item" lang="${k}" data-a="parler_:${k}" aria-pressed="${k === LANGUE}"><span><b>${n}</b></span><span class="end">${k === LANGUE ? ic('ok') : ''}</span></button>`).join('')}</div>${fermerBtn()}`); },
-    parler_(l) { if (o.occupe()) return toast(L`Attendez la fin de la réponse.`); if (l === LANGUE) return shut(); changerLangue(l); },
+    parler_(l) { if (o.occupe()) return toast(L`Attendez la fin de la réponse.`); if (l === LANGUE) return shut(); o.sauver().then(() => changerLangue(l)); },
     essai() { try { speechSynthesis.cancel(); speechSynthesis.speak(phrase(L`Bonjour, je suis Bob. Voici ma voix.`, o.S())); } catch { toast(L`La lecture à voix haute n’est pas disponible ici.`); } },
     poser() { dlg(`<h1 id="dt">${L`Ajouter à l’écran d’accueil`}</h1><p>${L`Touchez Partager dans Safari, puis « Sur l’écran d’accueil ».`}</p>${fermerBtn(L`Fermer`)}`); },
-    maj() { if (BUREAU) thanksbobBureau.maj(); else location.reload(); },
-    infos() { dlg(`<h1 id="dt">Thanks Bob</h1><p>${L`Version ${VERSION}`}</p>${fermerBtn(L`Fermer`)}`); },
-    async deco() { if (o.occupe()) return toast(L`Attendez la fin de la réponse.`); if (cpt.connecte()) await cpt.sortir(); o.aller('who'); },
+    maj() { o.sauver().then(() => BUREAU ? thanksbobBureau.maj() : location.reload()); },
+    infos() { dlg(`<h1 id="dt">Thanks Bob</h1><p>${L`Version ${VERSION}`}</p><p>${L`Les IA proposées sont open source : chacune indique son éditeur et sa licence dans l’onglet IA.`}</p><p class="soft">${L`Polices Outfit et Atkinson Hyperlegible Next, sous licence libre OFL 1.1.`}</p>${fermerBtn(L`Fermer`)}`); },
+    async deco() { if (o.occupe()) return toast(L`Attendez la fin de la réponse.`); await cpt.sortir(); o.aller('home'); toast(L`Vous êtes déconnecté`); },
   };
 
   // ---------- Bien-être : temps passé, compté seulement quand l'app est visible ----------
@@ -191,3 +218,36 @@ export const menage = (S, p, sauf) => {
   if (p.garde) { const l = Date.now() - p.garde * 864e5; S.chats = S.chats.filter(c => c.who !== p.id || c.id === sauf || !c.ts || c.ts > l); }
   return S.chats.length;
 };
+
+// ---------- Sauvegarde ----------
+const txt = (x, n) => typeof x === 'string' ? x.slice(0, n) : '';
+const web = u => { try { return /^https?:$/.test(new URL(u).protocol); } catch { return false; } };
+/**
+ * Relit un fichier de « Télécharger mes données » (les deux formats) et n'en garde que des formes connues.
+ * Rend { souvenirs: [texte], discussions: [{ a, t, ts, ms, vs?, vc?, souvenirs }] }, ou null si ce n'est pas une sauvegarde.
+ */
+export function lireSauvegarde(d, A) {
+  if (!d || typeof d !== 'object' || !Array.isArray(d.discussions)) return null;
+  const outils = Object.keys(A).filter(k => A[k].length > 2), liste = x => Array.isArray(x) ? x : [];
+  const discussions = [];
+  for (const c of d.discussions.slice(0, 5000)) {
+    if (!c || !Array.isArray(c.messages)) continue;
+    const a = outils.includes(c.cle) ? c.cle : outils.find(k => A[k][0] === c.outil) || 'ask';
+    const vs = liste(c.versions).filter(v => v && typeof v.h === 'string').map(v => ({ t: txt(v.t, 60), h: v.h }));
+    const ms = c.messages.filter(m => m && typeof m.texte === 'string').map(m => {
+      const g = m.de === 'moi' ? { me: 1, t: m.texte } : { t: m.texte, m: txt(m.de, 60) || 'Bob' };
+      if (m.fichier) g.f = txt(m.fichier, 200);
+      if (typeof m.document === 'string') g.d = m.document.slice(0, 24000);
+      if (m.erreur) g.e = 1;
+      if (Number.isInteger(m.version) && vs[m.version]) g.v = m.version;
+      const r = m.recherche;
+      if (r && typeof r.q === 'string') g.r = { q: txt(r.q, 220), n: txt(r.n, 40), s: liste(r.s).filter(x => x && web(x.u)).slice(0, 5).map(x => ({ t: txt(x.t, 120), u: x.u, h: txt(x.h, 100) })) };
+      return g;
+    });
+    if (!ms.length) continue;
+    const ts = Date.parse(c.date);
+    discussions.push({ a, t: txt(c.titre, 70) || ms[0].t.slice(0, 70), ...ts ? { ts } : {}, ms, ...vs.length ? { vs, vc: Number.isInteger(c.versionActuelle) && vs[c.versionActuelle] ? c.versionActuelle : vs.length - 1 } : {}, souvenirs: a === 'code' ? liste(c.souvenirs).map(t => txt(t, 90)).filter(Boolean) : [] });
+  }
+  // Ancien format : les souvenirs des projets étaient mêlés aux autres.
+  return { souvenirs: [...new Set(liste(d.souvenirs).map(t => txt(t, 90)).filter(Boolean))], discussions };
+}
