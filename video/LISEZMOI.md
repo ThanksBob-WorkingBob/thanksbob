@@ -3,7 +3,7 @@
 Les vidéos de Thanks Bob pour les réseaux sociaux, faites avec [Remotion](https://www.remotion.dev) : chaque vidéo est un fichier de code dans `src/`.
 
 - `Presentation` : 5 secondes, sans son. Bob et le logo, puis l'iPhone avec « Gratuit. Même sans Internet. », puis l'écran bleu avec le slogan.
-- `Decouverte` : 20 secondes, avec musique et bruitages. Bob salue, montre ce qu'il sait faire, répond sans Internet, garde tout sur l'appareil, fonctionne sur téléphone et ordinateur, puis l'écran bleu avec le slogan.
+- `Decouverte` : 20 secondes, avec musique et bruitages. Bob salue, écrit un message d'anniversaire, explique un courrier, répond sans Internet et garde tout sur l'appareil, puis l'écran bleu avec le slogan. L'écran de discussion de l'application est redessiné dans l'iPhone (`src/Iphone.tsx`) ; les réponses de Bob y sont des exemples écrits pour la vidéo.
 
 Les deux sont verticales (1080 × 1920), pour TikTok, Reels et Shorts. Les images et la police sont lues dans `docs/`, sans copie ici. Bob est animé avec les mêmes couches que dans l'application (`src/Bob.tsx`).
 

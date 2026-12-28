@@ -7,20 +7,24 @@ const MUSIQUE = {
   nom: 'musique',
   duree: 20,
   texte:
-    'Playful, warm and upbeat instrumental for a 20 second ad for a friendly app with a cute fluffy blue mascot. Bouncy marimba and pizzicato plucks, soft hand claps, light round synth bass, a little glockenspiel sparkle. Around 112 BPM, major key. Starts right away with the melody, lifts slightly in the middle, and ends cleanly on a bright final chord. No vocals.',
+    'Calm, warm and premium instrumental for a 20 second film about a friendly, trustworthy app, in the style of a high-end tech product ad. Soft felt piano melody, gentle airy pads, a light muted pulse, a touch of warm strings. Around 84 BPM, major key, reassuring and elegant, never sad. Starts right away, opens up gently in the second half, and resolves on a soft final chord at the end. No vocals, no drums.',
 };
 
+// Bruitages doux, pour rester sous une musique calme. Les voix sont les petits sons de Bob, sans mots.
 const BRUITAGES = [
-  {nom: 'pop', duree: 0.5, texte: 'Single soft cute cartoon pop, a small plush toy bouncing into view, round and warm, no reverb'},
-  {nom: 'coucou', duree: 1, texte: 'Tiny cute fluffy cartoon creature saying a short happy hello chirp, high pitched, adorable, one sound'},
-  {nom: 'glisse', duree: 0.8, texte: 'Soft airy whoosh, a phone screen sliding up smoothly, short and clean'},
-  {nom: 'touche', duree: 0.5, texte: 'Single gentle user interface tap, soft bubbly click, pleasant and short'},
-  {nom: 'coupe', duree: 0.8, texte: 'Short descending synth blip, a connection switching off, soft power down, two notes going down'},
-  {nom: 'surprise', duree: 0.8, texte: 'Tiny cute cartoon creature making a short surprised "ooh?" squeak, high pitched, adorable'},
-  {nom: 'rire', duree: 1.3, texte: 'Tiny cute fluffy cartoon creature giggling happily, short high pitched laugh, adorable'},
-  {nom: 'cadenas', duree: 0.8, texte: 'Satisfying small padlock click closing, followed by a soft bright confirmation chime'},
+  {nom: 'pop', duree: 0.5, texte: 'Single soft round pop, a small plush toy bouncing into view, warm and gentle, no reverb'},
+  {nom: 'coucou', duree: 1, texte: 'Tiny cute fluffy cartoon creature making a short happy hello chirp, soft high pitched, adorable, one sound, no words'},
+  {nom: 'glisse', duree: 0.8, texte: 'Soft airy whoosh, a phone screen sliding smoothly, short, clean and subtle'},
+  {nom: 'touche', duree: 0.5, texte: 'Single gentle user interface tap, soft glassy click, pleasant and short'},
+  {nom: 'envoi', duree: 0.6, texte: 'Soft message sent sound, a short gentle upward bubble swoosh, clean and modern'},
+  {nom: 'ecrit', duree: 2.2, texte: 'Very soft delicate ticking of text appearing word by word on a screen, light quick taps, subtle and quiet'},
+  {nom: 'papier', duree: 0.8, texte: 'A single sheet of paper sliding through the air and landing softly, light paper swish'},
+  {nom: 'coupe', duree: 0.8, texte: 'Short soft descending two note tone, a connection switching off, gentle power down'},
+  {nom: 'surprise', duree: 0.8, texte: 'Tiny cute cartoon creature making a short surprised "ooh?" squeak, soft high pitched, adorable, no words'},
+  {nom: 'rire', duree: 1.3, texte: 'Tiny cute fluffy cartoon creature giggling happily, short soft high pitched laugh, adorable, no words'},
+  {nom: 'cadenas', duree: 0.8, texte: 'Satisfying small padlock click closing, followed by a soft warm confirmation chime'},
   {nom: 'vague', duree: 1.3, texte: 'Deep soft whoosh swelling up and washing over, a smooth cinematic transition, ends softly'},
-  {nom: 'etoile', duree: 2.2, texte: 'Warm magical sparkle chime, bright bell shimmer for a logo reveal, gentle tail'},
+  {nom: 'etoile', duree: 2.2, texte: 'Warm soft sparkle chime, gentle bell shimmer for a logo reveal, elegant, long soft tail'},
 ];
 
 const cle = process.env.ELEVENLABS_API_KEY;

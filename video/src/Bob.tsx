@@ -39,17 +39,19 @@ type Props = {
   bras?: number;
   surprise?: number;
   clin?: number;
+  pense?: number;
   rire?: number;
   style?: CSSProperties;
 };
 
-export const Bob = ({largeur, bras = 0, surprise = 0, clin = 0, rire = 0, style}: Props) => {
+export const Bob = ({largeur, bras = 0, surprise = 0, clin = 0, pense = 0, rire = 0, style}: Props) => {
   const c = 0.32 * largeur;
   return (
     <div style={{position: 'absolute', width: largeur, height: largeur, ...style}}>
       <Img src={corps} style={{position: 'absolute', left: 0, top: -0.05 * largeur, width: 1.05 * largeur, height: 1.05 * largeur, maxWidth: 'none'}} />
       <Visage image={visages} colonne={1} ligne={0} lignes={2} force={surprise} largeur={largeur} />
       <Visage image={visages} colonne={0} ligne={1} lignes={2} force={clin} largeur={largeur} />
+      <Visage image={visages} colonne={1} ligne={1} lignes={2} force={pense} largeur={largeur} />
       <Visage image={pieces} colonne={1} ligne={0} lignes={1} force={rire} largeur={largeur} />
       <div
         style={{
@@ -59,6 +61,8 @@ export const Bob = ({largeur, bras = 0, surprise = 0, clin = 0, rire = 0, style}
           width: c,
           height: c,
           overflow: 'hidden',
+          // Comme dans l'application : la marge vide du bras est coupée, pour que le visage voisin ne déborde pas.
+          clipPath: 'inset(6%)',
           transformOrigin: `${((0.7318 - 0.6) / 0.32) * 100}% ${((0.5573 - 0.37) / 0.32) * 100}%`,
           transform: `rotate(${bras}rad)`,
         }}
