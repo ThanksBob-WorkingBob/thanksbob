@@ -86,12 +86,12 @@ await p.click('[data-a="atvue:fichiers"]');
 
 // Fausses IA.
 const vus = [], sse = l => l.map(e => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join(''), tetes = { 'access-control-allow-origin': '*', 'cross-origin-resource-policy': 'cross-origin' };
-let tour = 0; const REPONSES = { claude: [], gpt: [] };
+let tour = 0, lent = 0; const REPONSES = { claude: [], gpt: [] };
 const FAUX = async r => {
   const q = r.request(), u = q.url(); if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { ...tetes, 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
   if (u.includes('/models')) return r.fulfill({ headers: tetes, json: u.includes('anthropic') ? { data: [{ type: 'model', id: 'claude-opus-5-6', display_name: 'Claude Opus 5.6', max_input_tokens: 1000000 }, { type: 'model', id: 'claude-haiku-5-5', display_name: 'Claude Haiku 5.5', max_input_tokens: 1000000 }], has_more: false } : { data: [{ id: 'gpt-6.2-sol' }, { id: 'gpt-6-luna' }, { id: 'tts-1' }] } });
   const b = q.postDataJSON(); vus.push({ u, b, h: q.headers() });
-  const s = (u.includes('anthropic') ? REPONSES.claude : REPONSES.gpt).shift(); await attends(150);
+  const s = (u.includes('anthropic') ? REPONSES.claude : REPONSES.gpt).shift(); await attends(150 + lent);
   return r.fulfill({ headers: { ...tetes, 'content-type': 'text/event-stream' }, body: sse(s) });
 }; await a.context().route(/api\.(anthropic|openai)\.com/, FAUX);
 const cl = (blocs, stop, i = 1200) => [{ type: 'message_start', message: { id: 'm' + ++tour, type: 'message', role: 'assistant', model: 'claude-opus-5-6', content: [], stop_reason: null, usage: { input_tokens: i, cache_read_input_tokens: 3000, cache_creation_input_tokens: 500, output_tokens: 1 } } },
@@ -247,6 +247,58 @@ await p.click('nav [data-a="go:par"]'); await p.waitForSelector('.rwf', { timeou
     await p.click('nav [data-a="go:par"]'); await p.click('.rwn [data-a="rg:archives"]'); await p.click('[data-a^="desarchive"]'); await p.keyboard.press('Escape'); await attends(300);
     note('discussion archivée, puis remise', m === n - 1 && await p.$$eval('.thr [data-a^="open"]', l => l.length) === n);
   }
+}
+
+// Réglages ajoutés aux paramètres : chacun change vraiment quelque chose.
+{
+  const CT = process.platform === 'darwin' ? 'Meta' : 'Control';
+  const reg = async (rub, ...sel) => { await p.keyboard.press(CT + '+,'); await p.waitForSelector('.rwf'); await p.click(`.rwn [data-a="rg:${rub}"]`); for (const s of sel) await p.click(`.rwf .sc [data-a="${s}"]`); await p.keyboard.press('Escape'); await attends(250); };
+  const champ = async (rub, k, v) => { await p.keyboard.press(CT + '+,'); await p.waitForSelector('.rwf'); await p.click(`.rwn [data-a="rg:${rub}"]`); await p.$eval(`[data-at="${k}"]`, (e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, v); await attends(150); await p.keyboard.press('Escape'); await attends(250); };
+  const racine = k => p.evaluate(k => getComputedStyle(document.documentElement).getPropertyValue(k).trim(), k), clarte = async s => { const [r, g, b] = (await p.$eval(s, e => getComputedStyle(e).backgroundColor)).match(/[\d.]+/g).map(Number); return (r + g + b) / 3; };
+  await p.click('.thr [data-a^="open"]'); await attends(500);
+  // Apparence
+  const bleu = await racine('--bleu'), corps0 = await p.$eval('body', e => parseFloat(getComputedStyle(e).fontSize)), large0 = await p.$eval('#log > *', e => getComputedStyle(e).maxWidth);
+  await reg('apparence', 'rgat:theme:foret'); note('thème : toutes les couleurs suivent', (await racine('--bleu')) !== bleu && await p.evaluate(() => document.documentElement.classList.contains('teint')) && (await clarte('body')) < 60);
+  await reg('apparence', 'rgat:jeu:clair'); note('jeu de couleurs clair', (await clarte('body')) > 200 && (await clarte('#atd')) > 200 && await p.evaluate(() => document.documentElement.style.colorScheme === 'light')); await p.screenshot({ path: join(PHOTOS, 'reglage-clair.png') });
+  await reg('apparence', 'rgat:jeu:', 'rgat:theme:perso'); await champ('apparence', 'couleur', '#ff8800'); note('thème à votre couleur', /^#f[0-9a-f]{5}$/.test(await racine('--bleu')) && (await racine('--bleu')) !== bleu); await p.screenshot({ path: join(PHOTOS, 'reglage-theme.png') });
+  const encre = await racine('--ink'); await champ('apparence', 'contraste', '60'); note('contraste : le texte change', (await racine('--ink')) !== encre);
+  await reg('apparence', 'rgat:largeur:pleine', 'rgat:pd:etroit'); note('largeur de la discussion et du panneau', large0 === '720px' && await p.$eval('#log > *', e => getComputedStyle(e).maxWidth) === 'none' && await p.evaluate(() => document.documentElement.dataset.pd === 'etroit'));
+  await champ('apparence', 'corps', '18'); await champ('apparence', 'police', 'Georgia'); await champ('apparence', 'mono', 'Courier New'); await champ('apparence', 'taille', '16');
+  note('polices et tailles', Math.abs(await p.$eval('body', e => parseFloat(getComputedStyle(e).fontSize)) - corps0 * 18 / 14) < .6 && /^"?Georgia/.test(await p.$eval('body', e => getComputedStyle(e).fontFamily)) && /Courier New/.test(await p.$eval('#ated .cm-scroller', e => getComputedStyle(e).fontFamily)) && await p.$eval('#ated', e => e.style.fontSize) === '16px');
+  await p.keyboard.press(CT + '+,'); await p.click('.rwn [data-a="rg:apparence"]'); await attends(200); await p.screenshot({ path: join(PHOTOS, 'reglage-apparence.png') }); note('apparence : rien ne dépasse', await p.$eval('.rwf .sc', e => e.scrollWidth <= e.clientWidth + 1));
+  await p.click('[data-a="rgremet"]'); await p.click('[data-a="rgremetok"]'); await p.keyboard.press('Escape'); await attends(300);
+  note('apparence rétablie', (await racine('--bleu')) === bleu && !await p.evaluate(() => document.documentElement.style.fontSize || document.body.style.fontFamily || document.documentElement.classList.contains('teint')) && await p.$eval('#ated', e => e.style.fontSize) === '13px');
+  // Menu de gauche, épingles et confirmations
+  await reg('general', 'rgnav:usage', 'rgnav:home'); note('menu de gauche : liens retirés', (await p.$$('.rangee button')).length === 3 && !await p.$('nav.side [data-a="go:home"]')); await reg('general', 'rgnav:usage', 'rgnav:home');
+  const nf = await p.$$eval('.thr [data-a^="open"]', l => l.length);
+  await p.click('.top [data-a^="epingle"]'); await attends(200); note('discussion épinglée en haut du menu', await p.$eval('.thr .gpr b', e => e.textContent) === 'Épinglées' && await p.$eval('.thr [data-a^="open"]', e => e.hasAttribute('aria-current')));
+  await reg('general', 'rgatb:cepingle', 'rgatb:csup', 'rgatb:carch');
+  await p.keyboard.press(CT + '+Shift+P'); await attends(200); note('désépingler : demande d’abord', !!await p.$('#dlg [data-a^="epingle:"]') && await p.$eval('.thr .gpr b', e => e.textContent) === 'Épinglées'); await p.click('#dlg [data-a^="epingle:"]'); await attends(200); note('désépinglée', await p.$eval('.thr .gpr b', e => e.textContent) !== 'Épinglées');
+  await p.click('.top [data-a^="del"]'); await attends(200); note('supprimer : demande d’abord', !!await p.$('#dlg [data-a^="del:"]') && await p.$$eval('.thr [data-a^="open"]', l => l.length) === nf); await p.keyboard.press('Escape'); await attends(200);
+  await p.click('.top [data-a^="archive"]'); await attends(200); note('archiver : demande d’abord', !!await p.$('#dlg [data-a^="archive:"]') && await p.$$eval('.thr [data-a^="open"]', l => l.length) === nf); await p.keyboard.press('Escape'); await attends(200);
+  await reg('general', 'rgatb:cepingle', 'rgatb:csup', 'rgatb:carch', 'rgatb:reste'); note('jauge : ce qui reste', !await p.$('.sousay [data-a="contexte"]') || /restants/.test(await p.innerText('.sousay [data-a="contexte"]'))); await reg('general', 'rgatb:reste');
+  // Raccourcis clavier : la palette, puis des touches changées
+  await p.keyboard.press(CT + '+k'); await p.waitForSelector('#palq'); await p.fill('#palq', 'parametres'); await p.keyboard.press('Enter'); await attends(300); note('toutes les commandes : cherche et lance', !!await p.$('.rwf'));
+  await p.click('.rwn [data-a="rg:clavier"]'); await p.fill('#rkq', 'terminal'); note('raccourcis : recherche', await p.$$eval('.rk:not([hidden])', l => l.length) < 8 && !!await p.$('.rk:not([hidden]) [data-a="raccprend:terminal"]')); await p.fill('#rkq', '');
+  await p.click('[data-a="raccprend:terminal"]'); await p.keyboard.press('y'); await attends(150); note('raccourci : une lettre seule est refusée', await p.getAttribute('[data-a="raccprend:terminal"]', 'aria-pressed') === 'true');
+  await p.keyboard.press(CT + '+Shift+Y'); await attends(200); note('raccourci changé', /Y$/.test(await p.innerText('[data-a="raccprend:terminal"]')) && !!await p.$('[data-a="raccremet:terminal"]'));
+  await p.click('[data-a="raccprend:droite"]'); await p.keyboard.press(CT + '+Shift+Y'); await attends(200); note('mêmes touches : l’autre commande les perd', /Non attribué/.test(await p.innerText('[data-a="raccprend:terminal"]')) && /perd|plus de raccourci/.test(await p.innerText('#toast')));
+  await p.click('[data-a="raccprend:terminal"]'); await p.keyboard.press(CT + '+Shift+Y'); await attends(200); await p.screenshot({ path: join(PHOTOS, 'reglage-clavier.png') }); await p.keyboard.press('Escape'); await attends(300);
+  const bas = () => p.isVisible('#atb'), b0 = await bas(); await p.keyboard.press(CT + '+j'); await attends(250); const b1 = await bas(); await p.keyboard.press(CT + '+Shift+Y'); await attends(400); note('nouvelles touches : elles agissent, les anciennes plus', b1 === b0 && await bas() !== b0);
+  await p.keyboard.press(CT + '+Shift+Y'); await attends(300); await p.keyboard.press(CT + '+,'); await p.click('.rwn [data-a="rg:clavier"]'); await p.click('.rkh [data-a="raccremet"]'); await attends(150); note('raccourcis rétablis', /J$/.test(await p.innerText('[data-a="raccprend:terminal"]')) && !await p.$('.rkh [data-a="raccremet"]')); await p.keyboard.press('Escape'); await attends(300);
+  // Discussion : étapes, modifications côte à côte, titre de la fenêtre, message envoyé pendant une réponse
+  const etapes = await p.$$eval('#log .etps', l => l.length), difs = await p.$$eval('#log .dif', l => l.length);
+  await reg('discussion', 'rgat:etapes:zen', 'rgatb:titrefil'); note('étapes masquées, titre de la fenêtre', (!etapes || !await p.$('#log .etps')) && / · Working Bob$/.test(await p.title()));
+  await reg('discussion', 'rgat:etapes:1'); note('étapes ouvertes', !etapes || await p.$$eval('#log .etps[open]', l => l.length) === etapes);
+  await reg('versions', 'rgatb:difcote', 'rgatb:difouvert', 'rgat:difcoul:bo'); note('modifications côte à côte, dépliées, en orange et bleu', !difs || await p.$$eval('#log .dif[open] .duo', l => l.length) > 0 && await p.evaluate(() => document.documentElement.dataset.dif === 'bo')); await p.screenshot({ path: join(PHOTOS, 'reglage-cote.png') });
+  await p.click('.say [data-a="ia"]'); await attends(200); await p.fill('#ciq', 'opus'); await p.keyboard.press('Enter'); await attends(300);
+  await reg('discussion', 'rgat:relance:file');
+  lent = 1500; REPONSES.claude.push(cl([{ type: 'text', text: 'Première réponse.' }], 'end_turn'), cl([{ type: 'text', text: 'Seconde réponse.' }], 'end_turn')); const av = vus.length, nt = (await p.$$('.tools')).length;
+  await p.fill('#say', 'Un'); await p.click('[data-a="send"]'); await attends(400); await p.fill('#say', 'Deux'); await p.keyboard.press('Enter'); await attends(200);
+  note('message écrit pendant la réponse : mis en attente', /En attente : Deux/.test(await p.innerText('.ft')) && await p.inputValue('#say') === '');
+  await p.waitForFunction(n => document.querySelectorAll('.tools').length >= n + 2 && !document.querySelector('#vif'), nt, { timeout: 30000 }); lent = 0; await attends(400);
+  note('message en attente : parti après la réponse', vus.length === av + 2 && /Seconde réponse/.test(await p.innerText('#log')) && JSON.stringify(vus.at(-1).b.messages.at(-1)).includes('Deux'));
+  await p.keyboard.press(CT + '+,'); await p.click('.rwn [data-a="rg:discussion"]'); await p.click('[data-a="rgremet"]'); await p.click('[data-a="rgremetok"]'); await p.keyboard.press('Escape'); await attends(300); note('tout rétabli', (await p.title()) === 'Working Bob' && !await p.$('#log .dif .duo'));
 }
 
 // Retour à l'application classique : ni le dossier ni la discussion n'y sont montrés ; la clé n'est jamais dans les données.

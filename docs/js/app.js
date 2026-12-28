@@ -1,4 +1,4 @@
-import { L, LANGUE, LANGUES, PARLEE, REGION, nomDe, nomOffice, retenir } from './langue.js';
+import { HM, L, LANGUE, LANGUES, PARLEE, REGION, heures, nomDe, nomOffice, retenir } from './langue.js';
 import { choix, gestes } from './gestes.js';
 import { BUREAU } from './config.js';
 import { ANCIENS, CATALOGUE, MISTRAL, MISTRAL5, famille } from './modeles.js';
@@ -28,7 +28,8 @@ import { actionsGithub, panne } from './actions-github.js';
 import * as github from './github.js';
 import * as dossier from './dossier.js';
 import * as pro from './pro.js';
-import { atelier } from './atelier.js';
+import { atelier, difVue } from './atelier.js';
+import * as themes from './themes.js';
 import { outilsCode } from './outils-code.js';
 import { actionsConso } from './actions-conso.js';
 import { actionsModele } from './actions-modele.js';
@@ -82,6 +83,7 @@ let S = neuf();
 let have = new Set(), havueSet = new Set();       // modèles et compléments photo installés
 let inst = null;                                  // installation en cours : { id, n, stop }
 let busy = 0, etat = '', stop = null;             // réponse en cours
+let suivant = null;                                                             // message écrit pendant que Bob répond : { c, t }, envoyé ensuite (Working Bob, Discussion, Relances)
 let brouillon = '', piece = null, appli = null, surWeb = false;                 // message en préparation : { nom, texte | image }
 let cmp = null, q = '', ms = '', mf = '', tt, panneau, retour = false;
 const images = new Map();                         // photos : { blob, url }, gardées avec les discussions
@@ -127,7 +129,7 @@ const synchro = (() => {
     active, lancer, bientot,
     async voir() { if (cpt.connecte() && !kid()) prete = await cpt.synchroPrete().catch(() => prete); if (prete) { if (active()) lancer(); else if (S.v === 'rg' && !D.open && !busy) draw(1); } },
     ligne: () => prete || active() ? ligne('sync', L`Synchronisation`, active() ? erreur ? L`En attente` : L`Activée` : L`Votre mémoire sur tous vos appareils`) : '',
-    dit: () => { const e = active(); return erreur === 'compte' ? L`Elle est liée à un autre compte. Reconnectez-vous avec le premier, ou arrêtez-la ici.` : erreur === 'plein' ? L`La mémoire de cet appareil est pleine. Supprimez d’anciennes discussions.` : erreur === 'version' ? L`Mettez Thanks Bob à jour sur cet appareil.` : erreur ? L`La dernière copie n’a pas abouti. Un nouvel essai se fera tout seul.` : e.le ? L`Dernière copie : ${new Date(e.le).toLocaleString(REGION, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.` : L`Première copie en attente.`; },
+    dit: () => { const e = active(); return erreur === 'compte' ? L`Elle est liée à un autre compte. Reconnectez-vous avec le premier, ou arrêtez-la ici.` : erreur === 'plein' ? L`La mémoire de cet appareil est pleine. Supprimez d’anciennes discussions.` : erreur === 'version' ? L`Mettez Thanks Bob à jour sur cet appareil.` : erreur ? L`La dernière copie n’a pas abouti. Un nouvel essai se fera tout seul.` : e.le ? L`Dernière copie : ${new Date(e.le).toLocaleString(REGION, { day: 'numeric', month: 'long', ...HM() })}.` : L`Première copie en attente.`; },
     /** Laisse une copie vide : les autres appareils comprennent qu'il faut s'arrêter. */
     async vider() { for (let i = 0; i < 4; i++) { const v = await cpt.distant.version(); if (!v || await cpt.distant.ecrire('', v)) return; } throw new Error('occupe'); },
   };
@@ -226,18 +228,20 @@ const say = a => {
   const fin = busy ? `<button class="sq" data-a="stop" aria-label="${L`Arrêter`}">${ic('stop')}</button>` : `${micro && !cmp ? `<button class="sq alt vide" data-a="mic:${a}" aria-label="${L`Parler`}" title="${L`Parler`}">${ic('mic')}</button>` : ''}<button class="sq env" data-a="send" aria-label="${L`Envoyer`}">${ic('send')}</button>`;
   const champ = `<textarea id="say" rows="1" aria-label="${L`Message`}" placeholder="${sans && !cmp ? ch ? L`Installez Bob pour poser une question` : L`Installez d’abord Bob` : S.v === 'chat' && !conv()?.ms.length && CHAMPS[a] || L`Poser une question`}">${esc(brouillon)}</textarea>`;
   const sv = !cmp && appli && cx.service(appli);
-  return `${surWeb && !limite() && !ch && !cmp && !kid() ? `<div class="pj"><div class="piece"><b>${L`Internet`}</b><button data-a="web" aria-label="${L`Ne pas chercher sur Internet`}">${ic('x')}</button></div></div>` : ''}${sv ? `<div class="pj"><div class="piece">${marque(sv)}<b>${esc(sv.n)}</b><button data-a="sansapp" aria-label="${L`Ne pas utiliser ${esc(sv.n)}`}">${ic('x')}</button></div></div>` : ''}${piece ? `<div class="pj"><div class="piece"><b>${esc(piece.nom)}</b><button data-a="oter" aria-label="${L`Retirer ${esc(piece.nom)}`}">${ic('x')}</button></div></div>` : ''}<div class="say${brouillon.trim() || piece || !micro || cmp ? ' ecrit' : ''}">${ch ? champ + `<div class="bas">` + plus + glb + `<span></span>` + ia + fin + '</div>' : plus + champ + fin}</div>`;
+  const att = suivant && suivant.c === conv()?.id && S.v === 'chat' ? `<div class="pj"><div class="piece"><b>${L`En attente : ${esc(suivant.t.slice(0, 80))}`}</b><button data-a="sansrelance" aria-label="${L`Ne pas envoyer ce message`}">${ic('x')}</button></div></div>` : '';
+  return `${att}${surWeb && !limite() && !ch && !cmp && !kid() ? `<div class="pj"><div class="piece"><b>${L`Internet`}</b><button data-a="web" aria-label="${L`Ne pas chercher sur Internet`}">${ic('x')}</button></div></div>` : ''}${sv ? `<div class="pj"><div class="piece">${marque(sv)}<b>${esc(sv.n)}</b><button data-a="sansapp" aria-label="${L`Ne pas utiliser ${esc(sv.n)}`}">${ic('x')}</button></div></div>` : ''}${piece ? `<div class="pj"><div class="piece"><b>${esc(piece.nom)}</b><button data-a="oter" aria-label="${L`Retirer ${esc(piece.nom)}`}">${ic('x')}</button></div></div>` : ''}<div class="say${brouillon.trim() || piece || !micro || cmp ? ' ecrit' : ''}">${ch ? champ + `<div class="bas">` + plus + glb + `<span></span>` + ia + fin + '</div>' : plus + champ + fin}</div>`;
 };
 const depuis = t => { if (!t) return ''; const m = (Date.now() - t) / 6e4; return m < 1 ? L`À l’instant` : m < 60 ? L`${Math.floor(m)} min` : m < 1440 ? L`${Math.floor(m / 60)} h` : L`${Math.floor(m / 1440)} j`; };
 const icone = a => coul(a === 'ask' ? 'chat' : a);
 // Working Bob ne tient qu'à un réglage, S.theme : partout, l'apparence ; sur l'ordinateur, aussi le mode code (projets, éditeur, terminal). Les discussions et les IA restent les mêmes.
 const wb = () => dossier.PONT && dev() && !kid() && !['wel', 'who', 'cnx'].includes(S.v);
-const coteWb = () => `<nav class="side" aria-label="${L`Menu`}"><div class="tete">${enseigne(terminal.working(S))}<button data-a="replier" aria-label="${L`Masquer le menu`}" title="${L`Masquer le menu`}">${ic('pan')}</button></div><div class="find">${ic('loupe')}<input id="q" type="search" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher une discussion`}" value="${esc(q)}"></div><div class="pied"><button data-a="atdossier">${ic('plus')}<span>${L`Ouvrir un dossier`}</span></button>${liens([['home', 'projet', L`Projets`]])}</div><div class="thr">${fils()}</div><div class="pied bas0 rangee">${[['go:mod', 'cube', L`IA`, S.v === 'mod'], ['rg:usage', 'jauge', L`Utilisation`, S.v === 'rg' && S.rg === 'usage'], ['go:par', 'gear', L`Paramètres`, S.v === 'par' || S.v === 'rg' && S.rg !== 'usage'], ['wb:', 'sortie', L`Revenir à Thanks Bob`]].map(([a, i, n, la]) => `<button data-a="${a}" aria-label="${n}" title="${n}" ${la ? 'aria-current="page"' : ''}>${ic(i)}</button>`).join('')}</div></nav>`;
+const sansNav = k => (S.at?.sansnav || '').split(',').includes(k);
+const coteWb = () => `<nav class="side" aria-label="${L`Menu`}"><div class="tete">${enseigne(terminal.working(S))}<button data-a="replier" aria-label="${L`Masquer le menu`}" title="${L`Masquer le menu`}">${ic('pan')}</button></div><div class="find">${ic('loupe')}<input id="q" type="search" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher une discussion`}" value="${esc(q)}"></div><div class="pied"><button data-a="atdossier">${ic('plus')}<span>${L`Ouvrir un dossier`}</span></button>${sansNav('home') ? '' : liens([['home', 'projet', L`Projets`]])}</div><div class="thr">${fils()}</div><div class="pied bas0 rangee">${[...sansNav('mod') ? [] : [['go:mod', 'cube', L`IA`, S.v === 'mod']], ...sansNav('usage') ? [] : [['rg:usage', 'jauge', L`Utilisation`, S.v === 'rg' && S.rg === 'usage']], ['go:par', 'gear', L`Paramètres`, S.v === 'par' || S.v === 'rg' && S.rg !== 'usage'], ['wb:', 'sortie', L`Revenir à Thanks Bob`]].map(([a, i, n, la]) => `<button data-a="${a}" aria-label="${n}" title="${n}" ${la ? 'aria-current="page"' : ''}>${ic(i)}</button>`).join('')}</div></nav>`;
 const filsWb = () => {
-  const a = S.at || {}, { haut, l } = rangs(S.chats.filter(c => c.who === S.cur && c.a === 'code' && c.ms.length && (q || !rangee(c, a)) && (c.t + (c.gh?.d || '')).toLowerCase().includes(q.toLowerCase())), a, busy);
+  const a = S.at || {}, tous = S.chats.filter(c => c.who === S.cur && c.a === 'code' && c.ms.length && (q || !rangee(c, a)) && (c.t + (c.gh?.d || '')).toLowerCase().includes(q.toLowerCase())), ep = tous.filter(c => c.ep).reverse(), { haut, l } = rangs(tous.filter(c => !c.ep), a, busy);
   const un = c => { const n = Object.keys(c.gh?.ch || {}).length; return `<button data-a="open:${c.id}" ${S.v === 'chat' && c.id === S.conv ? 'aria-current="page"' : ''}><b>${esc(c.t)}</b><i${busy === c.id ? ' class="act"' : c.nv || n ? ' class="nv"' : ''}>${busy === c.id ? L`En cours` : c.nv ? L`Terminé` : n ? '+' + n : depuis(c.ts)}</i></button>`; };
   const tete = (k, h) => `<div class="gpr"><b>${h ? esc(h.d.split('/').at(-1)) : L`Sans projet`}</b>${h ? `<button data-a="${h.local ? `atprojet:${k}:${encodeURIComponent(h.d)}` : `ghouvre:${esc(h.d)}:${esc(h.b)}`}" aria-label="${L`Nouvelle discussion`}" title="${L`Nouvelle discussion`}">${ic('pen')}</button>` : ''}</div>`;
-  return (haut.length ? `<div class="gpr"><b>${L`En cours`}</b></div>` + haut.map(un).join('') : '') + l.map(([k, x]) => (a.aplat ? '' : tete(k, x[0].gh)) + x.map(un).join('')).join('') || `<p class="soft">${q ? L`Aucun résultat.` : L`Vos discussions apparaîtront ici.`}</p>`;
+  return (ep.length ? `<div class="gpr"><b>${L`Épinglées`}</b></div>` + ep.map(un).join('') : '') + (haut.length ? `<div class="gpr"><b>${L`En cours`}</b></div>` + haut.map(un).join('') : '') + l.map(([k, x]) => (a.aplat ? '' : tete(k, x[0].gh)) + x.map(un).join('')).join('') || `<p class="soft">${q ? L`Aucun résultat.` : L`Vos discussions apparaîtront ici.`}</p>`;
 };
 const fils = () => {
   if (wb()) return filsWb();
@@ -298,12 +302,14 @@ const ICO = { liste: 'projet', lu: 'doc', cherche: 'loupe', ecrit: 'pen', lance:
 const etapesVues = (g, vif) => {
   if (!g.et?.length) return '';
   const l = vif ? g.et.slice(-6) : g.et, h = `<ul class="etp">${l.map(([k, t]) => `<li class="${k}">${ic(ICO[k])}<span>${ETAPES()[k] ? `<b>${ETAPES()[k]}</b> ` : ''}${esc(t)}</span></li>`).join('')}</ul>`;
-  return vif ? h : `<details class="etps"${wb() && S.at?.etapes ? ' open' : ''}><summary>${g.et.length > 1 ? L`${g.et.length} étapes` : L`Une étape`}</summary>${h}</details>`;
+  const m = wb() && S.at?.etapes;
+  if (!vif && m === 'zen') return '';
+  return vif ? h : `<details class="etps"${m ? ' open' : ''}><summary>${g.et.length > 1 ? L`${g.et.length} étapes` : L`Une étape`}</summary>${h}</details>`;
 };
 /** Tokens et coût d'une réponse, pour le code et les IA facturées à la personne. */
 const autoVue = (c, g) => !g.au || kid() ? '' : `<button class="conso" data-a="autodit:${c.ms.indexOf(g)}" title="${L`Pourquoi cette IA ?`}">${ic('auto')}${auto.NIVEAUX()[g.au.n]} · ${esc(g.m)}</button>`;
 const consoVue = (c, g) => !g.u || wb() && S.at?.sanscout || kid() || c.a !== 'code' && !g.u.d && !g.u.k ? '' : `<button class="conso" data-a="conso:${c.ms.indexOf(g)}" title="${L`Voir le détail`}">${g.u.env ? '≈ ' : ''}${pro.nombre(g.u.i + g.u.c + g.u.w)} ↑ ${pro.nombre(g.u.o)} ↓${g.u.d === null ? ` · ${L`prix inconnu`}` : g.u.d ? ' · ' + pro.argent(g.u.d) : ` · ${L`gratuit`}`}</button>`;
-const jaugeCtx = c => { const x = c.ctx, t = x && x.sy + x.dis + x.fic; return x ? `<button data-a="contexte" title="${L`Contexte`}"><i class="rnd" style="--v:${Math.min(100, t / x.max * 100)}"></i>${t / x.max < .01 ? '< 1' : Math.round(t / x.max * 100)} %</button>` : ''; };
+const jaugeCtx = c => { const x = c.ctx, t = x && x.sy + x.dis + x.fic; if (x && wb() && S.at?.reste) { const r = Math.max(0, 100 - Math.round(t / x.max * 100)); return `<button data-a="contexte" title="${L`Contexte restant`}"><i class="rnd" style="--v:${r}"></i>${L`${r} % restants`}</button>`; } return x ? `<button data-a="contexte" title="${L`Contexte`}"><i class="rnd" style="--v:${Math.min(100, t / x.max * 100)}"></i>${t / x.max < .01 ? '< 1' : Math.round(t / x.max * 100)} %</button>` : ''; };
 const bulle = (c, g, i) => {
   if (g.me) return `${g.im && images.has(g.im) ? `<img class="ph" src="${images.get(g.im).url}" alt="${L`Votre photo`}">` : ''}<div class="wrap"><div class="me">${g.f ? `${esc(g.f)}\n` : ''}${esc(g.t)}</div></div>`;
   const der = i === c.ms.length - 1, vif = der && busy === c.id;
@@ -312,7 +318,7 @@ const bulle = (c, g, i) => {
   // Le reste (plus simple, plus court, suites) passe dans « Plus… ». Pour une arnaque, les suites restent visibles : elles pressent.
   const aPlus = !g.e && autres(c, g, i).length, plus = aPlus ? `<button data-a="autres">${L`Plus…`}</button>` : '';
   // Projet GitHub : ce qui change, ligne par ligne, puis le choix d'enregistrer.
-  const difs = (g.gh || []).map(f => `<details class="dif"><summary>${esc(f.p)} <small>${f.n ? L`Nouveau` : `+${f.plus} −${f.moins}`}</small></summary><pre>${f.l.map(([k, t]) => `<span${k === '+' ? ' class="p"' : k === '-' ? ' class="m"' : ''}>${esc(k + ' ' + t)}</span>`).join('')}</pre></details>`).join('');
+  const ra = wb() && S.at || {}, difs = (g.gh || []).map(f => { const d = difVue(f.l, ra); return `<details class="dif"${ra.difouvert ? ' open' : ''}><summary>${esc(f.p)} <small>${f.n ? L`Nouveau` : `+${d.plus} −${d.moins}`}</small></summary>${d.h}</details>`; }).join('');
   const enreg = der && !busy && c.gh?.local ? Object.keys(c.gh.ch).length ? `<div class="enreg">${btn('atecrit', L`Écrire dans les fichiers`)}${btn('ghannule', L`Tout annuler`, 'alt')}</div>` : c.gh.av ? `<div class="enreg">${btn('atretour', L`Revenir en arrière`, 'alt')}</div>` : '' : der && !busy && c.gh && Object.keys(c.gh.ch).length ? `<div class="enreg">${btn('ghenv', L`Enregistrer sur GitHub`)}${btn('ghannule', L`Tout annuler`, 'alt')}</div>` : '';
   return `${g.lu?.length ? `<p class="soft">${L`Fichiers lus : ${g.lu.map(esc).join(', ')}`}</p>` : ''}${g.o?.length ? `<p class="soft">${g.o.map(esc).join(`<br>`)}</p>` : ''}${g.r ? `<p class="soft">${L`Recherche : « ${esc(g.r.q)} »`}</p>` : ''}${etapesVues(g)}<div class="ai${g.e ? ' err' : ''}">${renvois(md(g.t), g.r?.s)}</div>${difs}${g.r?.s ? `<div class="srcs" aria-label="${L`Sources`}">${g.r.s.map((x, i) => `<a href="${esc(x.u)}" target="_blank" rel="noopener noreferrer" title="${esc(x.t || '')}"><b>${i + 1}</b>${esc(x.h)}</a>`).join('')}</div>` : ''}${code ? apercu(c, g.v) : ''}${code ? `<details class="dif"><summary>${L`Voir le code`}</summary><pre>${esc(code.h)}</pre></details>` : ''}<div class="tools">${g.e ? der ? `<button data-a="refaire">${L`Réessayer`}</button>` : '' : code ? `<button data-a="grand:${g.v}">${ic('big')}${L`Agrandir`}</button><button data-a="garder:${g.v}">${ic('down')}${L`Télécharger`}</button>${plus}` : `<button data-a="hear:${i}">${ic('vol')}${L`Écouter`}</button><button data-a="copy:${i}">${L`Copier`}</button>${plus}`}${autoVue(c, g)}${consoVue(c, g)}</div>${enreg}${der && !busy ? allegee(g) + (g.e || g.o?.length || c.a !== 'arn' ? '' : `<div class="tools suites">${suites(c).slice(0, 3).map(t => `<button data-a="suite:${esc(t)}">${esc(t)}</button>`).join('')}</div>`) : ''}`;
 };
@@ -420,7 +426,7 @@ const V = {
     if (!c) return V.home();
     if (c.nv) delete c.nv;
     const x = mod(), a = A[c.a], titre = c.gh ? L`Que voulez-vous changer dans ${esc(c.gh.d.split('/').at(-1))} ?` : tu() ? a[2].replace('voulez-vous', 'veux-tu').replace('vous semble', 'te semble') : a[2];
-    return `<main tabindex="-1"><div class="top">${pc() ? ouvreur() : ''}<div class="crumb">${histoire(c) ? bob(busy === c.id ? 'haut think' : 'haut') : icone(c.a)}<span class="soft">${a[0]}</span>${c.t ? `<span class="soft">/</span><b>${esc(c.t)}</b>` : ''}</div><button class="sq0 tel" data-a="go:home" aria-label="${L`Retour`}">${ic('back')}</button><button class="ia tel" data-a="${x ? 'ia' : 'besoin'}" ${x ? `aria-label="${L`Changer d’IA, actuelle : ${enAuto() ? L`Auto` : esc(nomVu(x))}`}"` : ''}>${x ? (histoire(c) ? bob(busy === c.id ? 'haut think' : 'haut') : pic(x)) + `<span class="nom">${enAuto() ? L`Auto` : esc(nomVu(x))}</span>` : L`Installer Bob`}${x?.serveur ? `<span class="badge">${L`En ligne`}</span>` : ''}</button><button class="sq0" data-a="del:${c.id}" aria-label="${L`Supprimer la discussion`}" style="${c.ms.length ? '' : 'display:none'}">${ic('del')}</button>${wb() && c.ms.length && busy !== c.id ? `<button class="sq0" data-a="archive:${c.id}" aria-label="${L`Archiver`}" title="${L`Archiver`}">${ic('valise')}</button>` : ''}${atl.boutons()}${pc() && (c.ms.length || atl.vu()) ? `<button class="sq0" data-a="pan" aria-label="${L`Afficher ou masquer les détails`}" title="${L`Détails`}" aria-expanded="${aPan()}">${ic(wb() ? 'info' : 'pan')}</button>` : ''}</div><div class="sc" id="log">${c.ms.length ? c.ms.map((g, i) => bulle(c, g, i)).join('') : `<h1>${titre}</h1><div class="ex">${c.a === 'doc' ? `<button data-a="joindre">${L`Ouvrir un document`}</button>${mobile ? `<button data-a="photo">${L`Prendre une photo`}</button>` : ''}` : ''}${c.gh ? [L`Expliquez-moi ce projet`, L`Que peut-on améliorer ?`, L`Corriger les fautes dans les textes`].map(e => `<button data-a="suite:${esc(e)}">${esc(e)}</button>`).join('') : a[5].map((e, i) => `<button data-a="ex:${i}">${e}</button>`).join('')}${c.a === 'code' && !c.gh ? `<button data-a="projetsgh">${L`Ouvrir un projet GitHub`}</button>${dossier.PONT && !kid() ? `<button data-a="wb:1">${L`Ouvrir Working Bob`}</button>` : ''}` : ''}</div>`}</div><div class="ft">${say(c.a)}${c.a === 'code' && !kid() ? `<div class="sousay">${atl.ligne()}<span></span>${jaugeCtx(c)}</div>` : ''}<p class="note">${L`L’IA peut se tromper.`}</p></div></main>`;
+    return `<main tabindex="-1"><div class="top">${pc() ? ouvreur() : ''}<div class="crumb">${histoire(c) ? bob(busy === c.id ? 'haut think' : 'haut') : icone(c.a)}<span class="soft">${a[0]}</span>${c.t ? `<span class="soft">/</span><b>${esc(c.t)}</b>` : ''}</div><button class="sq0 tel" data-a="go:home" aria-label="${L`Retour`}">${ic('back')}</button><button class="ia tel" data-a="${x ? 'ia' : 'besoin'}" ${x ? `aria-label="${L`Changer d’IA, actuelle : ${enAuto() ? L`Auto` : esc(nomVu(x))}`}"` : ''}>${x ? (histoire(c) ? bob(busy === c.id ? 'haut think' : 'haut') : pic(x)) + `<span class="nom">${enAuto() ? L`Auto` : esc(nomVu(x))}</span>` : L`Installer Bob`}${x?.serveur ? `<span class="badge">${L`En ligne`}</span>` : ''}</button><button class="sq0" data-a="del:${c.id}" aria-label="${L`Supprimer la discussion`}" style="${c.ms.length ? '' : 'display:none'}">${ic('del')}</button>${wb() && c.ms.length ? `<button class="sq0" data-a="epingle:${c.id}" aria-pressed="${!!c.ep}" aria-label="${c.ep ? L`Désépingler` : L`Épingler`}" title="${c.ep ? L`Désépingler` : L`Épingler`}">${ic('flag')}</button>` : ''}${wb() && c.ms.length && busy !== c.id ? `<button class="sq0" data-a="archive:${c.id}" aria-label="${L`Archiver`}" title="${L`Archiver`}">${ic('valise')}</button>` : ''}${atl.boutons()}${pc() && (c.ms.length || atl.vu()) ? `<button class="sq0" data-a="pan" aria-label="${L`Afficher ou masquer les détails`}" title="${L`Détails`}" aria-expanded="${aPan()}">${ic(wb() ? 'info' : 'pan')}</button>` : ''}</div><div class="sc" id="log">${c.ms.length ? c.ms.map((g, i) => bulle(c, g, i)).join('') : `<h1>${titre}</h1><div class="ex">${c.a === 'doc' ? `<button data-a="joindre">${L`Ouvrir un document`}</button>${mobile ? `<button data-a="photo">${L`Prendre une photo`}</button>` : ''}` : ''}${c.gh ? [L`Expliquez-moi ce projet`, L`Que peut-on améliorer ?`, L`Corriger les fautes dans les textes`].map(e => `<button data-a="suite:${esc(e)}">${esc(e)}</button>`).join('') : a[5].map((e, i) => `<button data-a="ex:${i}">${e}</button>`).join('')}${c.a === 'code' && !c.gh ? `<button data-a="projetsgh">${L`Ouvrir un projet GitHub`}</button>${dossier.PONT && !kid() ? `<button data-a="wb:1">${L`Ouvrir Working Bob`}</button>` : ''}` : ''}</div>`}</div><div class="ft">${say(c.a)}${c.a === 'code' && !kid() ? `<div class="sousay">${atl.ligne()}<span></span>${jaugeCtx(c)}</div>` : ''}<p class="note">${L`L’IA peut se tromper.`}</p></div></main>`;
   },
 };
 
@@ -460,13 +466,26 @@ const enfants = (a, b) => {
   while (x) { const z = x.nextSibling; if (x.id !== 'sp') x.remove(); x = z; }
 };
 let vue = '';
+// Réglages d'apparence de Working Bob (S.at) : polices, tailles, largeurs, format de l'heure. Hors de Working Bob, tout revient comme avant.
+const police = t => '"' + t.replace(/["\\;{}<>]/g, '').slice(0, 60) + '"';
+const habiller = a => {
+  const r = document.documentElement;
+  heures(a.heure);
+  r.style.fontSize = +a.corps ? Math.max(70, Math.min(130, a.corps / 16 * 100)) + '%' : '';
+  document.body.style.fontFamily = a.police ? police(a.police) + ',"Atkinson Hyperlegible Next",Verdana,sans-serif' : '';
+  if (a.mono) r.style.setProperty('--mono', police(a.mono) + ',ui-monospace,"Cascadia Code",Menlo,Consolas,monospace'); else r.style.removeProperty('--mono');
+  r.classList.toggle('pm', !!a.mono);
+  for (const [k, v] of [['lg', a.largeur], ['pd', a.pd], ['dif', a.difcoul]]) if (v) r.dataset[k] = v; else delete r.dataset[k];
+};
+themes.suivre(() => { if (wb() && S.at?.jeu === 'sys') draw(1); });
 let quitte = 'home';                             // écran retrouvé en fermant les paramètres de Working Bob
 const draw = garde => {
   if (!['par', 'rg', 'cnx', 'wel', 'who'].includes(S.v)) quitte = S.v;
   if (porte()) { if (!['cnx', 'who', 'wel'].includes(S.v)) { S.apres = S.v; S.v = 'cnx'; } }
   else if (S.v === 'cnx') S.v = V[S.apres] && S.apres !== 'cnx' ? S.apres : 'home';
   const r = document.documentElement;
-  r.classList.toggle('big', S.big); r.classList.toggle('wb', wb()); r.classList.toggle('calme', !!S.calme); r.style.colorScheme = dev() ? 'dark' : S.theme; terminal.appliquer(S); document.querySelector('meta[name=theme-color]').content = S.v === 'wel' ? '#080a17' : getComputedStyle(document.body).backgroundColor;
+  r.classList.toggle('big', S.big); r.classList.toggle('wb', wb()); r.classList.toggle('calme', !!S.calme); const ra = wb() && S.at || {}; r.style.colorScheme = dev() ? themes.appliquer(ra, wb()) ? 'light' : 'dark' : S.theme; habiller(ra); terminal.appliquer(S);
+  { const t = (ra.titrefil && S.v === 'chat' && conv()?.t ? conv().t + ' · ' : '') + terminal.nom(); if (document.title !== t) document.title = t; } document.querySelector('meta[name=theme-color]').content = S.v === 'wel' ? '#080a17' : getComputedStyle(document.body).backgroundColor;
   const seul = ['wel', 'who', 'cnx'].includes(S.v), rep = S.replie || atl.large(), n = !seul && !['chat', 'pers', 'par', 'rg'].includes(S.v), sd = pc() && !seul, haut = garde && $('.sc')?.scrollTop, foc = garde && document.activeElement?.id === 'say';
   $('#app').className = sd ? 'pc' + (aPan() ? ' p' : '') + (rep ? ' r' : '') : n ? 'nav' : '';
   const h = (sd ? rep ? '' : cote() : n ? barre() : '') + V[S.v]() + (aPan() ? pan() : ''), ici = [S.v, S.conv, S.rg, S.step, S.cur, cn.code].join();
@@ -481,7 +500,7 @@ const draw = garde => {
   const log = $('#log'), k = log && conv()?.ms.length && [...log.querySelectorAll('.wrap')].at(-1);
   if (k) espace();
   if (garde) { $('.sc').scrollTop = haut; if (foc) $('#say')?.focus(); }
-  else { $('main').focus(); if (k) log.scrollTop += k.getBoundingClientRect().top - log.getBoundingClientRect().top - ($('.top')?.offsetHeight || 0) - 32; }
+  else { $('main').focus(); if (k && wb() && S.at?.fin) log.scrollTop = log.scrollHeight; else if (k) log.scrollTop += k.getBoundingClientRect().top - log.getBoundingClientRect().top - ($('.top')?.offsetHeight || 0) - 32; }
   save();
 };
 const fit = () => {
@@ -739,9 +758,9 @@ const reponse = async (c, extra = '', plus = false) => {
   if (tri && g.u?.d != null) { const h = prets().filter(y => y.pro && permis(y)).sort((a, b) => auto.force(b) - auto.force(a) || pro.prix(a.api)?.[3] - pro.prix(b.api)?.[3])[0], k = h && pro.cout(h.api, g.u); if (k > g.u.d) g.au.eco = [h.n, k - g.u.d]; }
   busy = 0; stop = null; enCours = '';
   if (!g.e) { compter(me(), x.n); feter(); }
-  if (S.conv === c.id && S.v === 'chat') annoncer(g.e ? g.t : L`Bob a répondu.` + ' ' + g.t);
+  if (S.conv === c.id && S.v === 'chat') annoncer(g.e ? g.t : wb() && S.at?.annonce === 'statut' ? L`Bob a répondu.` : L`Bob a répondu.` + ' ' + g.t);
   if (c.ar) c.ar = 0;
-  if (c.gh?.local) { atl.rafraichir(); if (S.conv !== c.id || S.v !== 'chat') c.nv = 1; }
+  if (c.gh?.local) { atl.rafraichir(); if (wb() && S.at?.difpan && S.conv === c.id && g.gh && (g.gh.length >= 3 || g.gh.reduce((n, f) => n + f.plus + f.moins, 0) >= 50)) atl.fichiers(); if (S.conv !== c.id || S.v !== 'chat') c.nv = 1; }
   if (wb()) {
     const attend = !g.e && c.gh && Object.keys(c.gh.ch || {}).length > 0;
     if (S.nrep && (g.e || attend || !S.at?.besoin)) avertir(g.e ? L`Bob n’a pas pu répondre` : attend ? L`Bob attend votre accord` : L`Votre réponse est prête`);
@@ -749,7 +768,10 @@ const reponse = async (c, extra = '', plus = false) => {
   } else if (S.nrep) avertir(L`Votre réponse est prête`);
   if (S.lire && !c.oral && !g.e && (c.a !== 'code' || c.gh && !g.gh) && S.v === 'chat' && S.conv === c.id) setTimeout(() => X.hear(c.ms.length - 1), 200);
   if (c.oral && !g.e && S.v === 'chat' && S.conv === c.id) setTimeout(() => X.hear(c.ms.length - 1, true), 200);
-  if (S.v === 'chat' && S.conv === c.id) { const e = $('#log'), h = e.scrollTop; draw(1); $('#log').scrollTop = h; } else if (S.v === 'chat' || pc()) draw(1); else save();
+  // Un message écrit pendant la réponse part maintenant. Si la personne est ailleurs, il revient dans la zone d'écriture.
+  const sv2 = suivant?.c === c.id ? suivant.t : ''; if (sv2) suivant = null;
+  if (sv2 && (S.v !== 'chat' || S.conv !== c.id) && !brouillon.trim()) brouillon = sv2;
+  if (S.v === 'chat' && S.conv === c.id) { const e = $('#log'), h = e.scrollTop; draw(1); $('#log').scrollTop = h; if (sv2) setTimeout(() => { if (!busy && S.v === 'chat' && S.conv === c.id) post(sv2); }, 60); } else if (S.v === 'chat' || pc()) draw(1); else save();
 };
 const besoin = () => { if (tempsFini(me())) { X.fini(); return true; } if (mod()) return false; if (inst) { suivi(); return true; } dlg(kid() ? `<h1 id="dt">${L`Aucune IA disponible`}</h1><p>${L`Demande à un adulte d’en autoriser une pour toi.`}</p>${fermerBtn(L`Fermer`)}` : `<h1 id="dt">${L`Installer Bob`}</h1><p>${L`Une seule fois, puis il marche sans Internet. Préférez le Wi-Fi.`}</p>${btn('vite:' + recId(), L`Installer · ${go1(poids(mod_(recId())))}`)}${fermerBtn()}`); return true; };
 let sansCx = false, sansWeb = false, unWeb = false, ditWeb = false;   // unWeb : accord donné pour cette question seulement
@@ -906,7 +928,16 @@ const X = {
   },
   be(i) { const p = S.people.find(p => p.id == i), f = () => { S.cur = p.id; cx.profil(p.id); cpt.profil(p.id); synchro.voir(); appli = null; q = ''; $('#toast').hidden = true; go('home'); }; if (busy) return toast(L`Attendez la fin de la réponse.`); kid() && p.r !== 'enfant' ? code(f) : f(); },
   open(i) { shut(); S.conv = +i; go('chat'); },
-  del(i) { if (busy == i) return; const o = S.chats; S.chats = o.filter(c => c.id != i); go('home'); toast(L`Discussion supprimée`, () => { S.chats = o; draw(1); }); },
+  del(i, ok) {
+    if (busy == i) return;
+    if (!ok && wb() && S.at?.csup) return dlg(`<h1 id="dt">${L`Supprimer cette discussion ?`}</h1><p>${L`Elle ne pourra plus être retrouvée.`}</p>${btn(`del:${i}:1`, L`Supprimer`, 'bad')}${fermerBtn()}`);
+    shut(); const o = S.chats; S.chats = o.filter(c => c.id != i); go('home'); toast(L`Discussion supprimée`, () => { S.chats = o; draw(1); });
+  },
+  epingle(i, ok) {
+    const c = S.chats.find(c => c.id == i); if (!c) return;
+    if (c.ep && !ok && S.at?.cepingle) return dlg(`<h1 id="dt">${L`Désépingler cette discussion ?`}</h1><p>${L`Elle reprend sa place dans le menu.`}</p>${btn(`epingle:${i}:1`, L`Désépingler`)}${fermerBtn()}`);
+    shut(); if (c.ep) delete c.ep; else c.ep = 1; draw(1);
+  },
   // Un exemple qui finit par « : » se complète avant de partir.
   ex(i) { const t = A[conv().a][5][i]; if (!/[:：]$/.test(t)) return post(t); brouillon = t + '\n'; draw(1); const z = $('#say'); z.focus(); z.selectionStart = z.value.length; },
   suite(t) {
@@ -915,7 +946,12 @@ const X = {
     if (c.a !== 'arn' || !CONSEILS[t]) return post(t, c.gh ? '' : t);
     c.ms.push({ me: 1, t }, { t: CONSEILS[t], fixe: 1 }); c.ts = Date.now(); draw();
   },
-  send() { const t = brouillon.trim(); if (busy || !t && !piece) return; if (S.v === 'cmp') return X.comparer(t); if (alerter(t) || besoin()) return; if (S.v !== 'chat') start(piece ? 'doc' : 'ask'); post(t); },
+  send() {
+    const t = brouillon.trim();
+    if (busy && t && wb() && S.at?.relance && S.v === 'chat' && busy === conv()?.id) { suivant = { c: busy, t: suivant?.c === busy ? suivant.t + '\n\n' + t : t }; brouillon = ''; if (S.at.relance === 'stop') stop?.abort(); else toast(L`Message en attente : il partira quand Bob aura fini.`); draw(1); const z = $('#say'); if (z) { z.value = ''; z.style.height = ''; } return; }
+    if (busy || !t && !piece) return; if (S.v === 'cmp') return X.comparer(t); if (alerter(t) || besoin()) return; if (S.v !== 'chat') start(piece ? 'doc' : 'ask'); post(t);
+  },
+  sansrelance() { if (suivant && !brouillon.trim()) brouillon = suivant.t; suivant = null; draw(1); },
   stop() { stop?.abort(); }, refaire() { const c = conv(); if (busy || besoin()) return; c.ms.pop(); reponse(c); }, refaireplus() { const c = conv(); if (busy || besoin()) return; shut(); c.ms.pop(); reponse(c, '', true); },
   autres() { const c = conv(), i = c.ms.length - 1; dlg(`<h1 id="dt">${tu() ? L`Que veux-tu faire ?` : L`Que voulez-vous faire ?`}</h1>${autres(c, c.ms[i], i).map(([a, t]) => btn(a, t, 'alt')).join('')}${fermerBtn(L`Fermer`)}`); const h = $('#dt'); h.tabIndex = -1; h.focus(); }, // le titre prend le focus : aucun choix n'a l'air déjà pris
   var(k) { if (busy) return; shut(); hush(); post(k === '0' ? L`Explique plus simplement` : L`Plus court`, k === '0' ? L`Redis ta dernière réponse avec des mots très simples.` : L`Redis ta dernière réponse en une ou deux phrases seulement.`); },
@@ -998,7 +1034,7 @@ const E = {
   get surWeb() { return surWeb; }, set surWeb(v) { surWeb = v; },
   get tv() { return tv; }, set tv(v) { tv = v; },
 };
-const o = { pro: pro.PRO, relie: f => !!pro.acces(S.cur, f), $, alerter, besoin, btn, enAuto, chez, choisir, dispo, limite, local, mobile, outils, code, connecteOk, conv, D, dit, dlg, draw, erreur, fermerBtn, fermerSuivi, fixe, go, go1, hush, images, installer, kid, LOGOS, marque, me, mod, mod_, neuf, nid, pad, patience, pic, post, pourcent, prets, Reco, sauver, save, shut, start, suivi, synchro, toast, transcrire, tu, X };
+const o = { wb, pro: pro.PRO, relie: f => !!pro.acces(S.cur, f), $, alerter, besoin, btn, enAuto, chez, choisir, dispo, limite, local, mobile, outils, code, connecteOk, conv, D, dit, dlg, draw, erreur, fermerBtn, fermerSuivi, fixe, go, go1, hush, images, installer, kid, LOGOS, marque, me, mod, mod_, neuf, nid, pad, patience, pic, post, pourcent, prets, Reco, sauver, save, shut, start, suivi, synchro, toast, transcrire, tu, X };
 Object.assign(X, actionsCompte(o, E), actionsSynchro(o, E), actionsApplications(o, E), actionsFichiers(o, E), actionsIa(o, E), actionsProfils(o, E), actionsMenu(o, E), actionsGithub(o, E), actionsTraduction(o, E), actionsConso(o, E), actionsModele(o, E));
 atl = atelier(o, E); o.acces = atl.acces; Object.assign(X, atl.actions);
 

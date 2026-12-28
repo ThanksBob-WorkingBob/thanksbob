@@ -5,9 +5,13 @@ import { L, REGION } from './langue.js';
 import { lire } from './fichiers.js';
 import { bob } from './bob.js';
 import { phrase } from './reglages.js';
-import { nu } from './texte.js';
+import { dictionnaire, nettoyer, nu } from './texte.js';
 
-export const actionsFichiers = (o, E) => { const { $, alerter, besoin, btn, choisir, conv, D, dlg, draw, fixe, hush, mod, post, Reco, shut, start, toast, transcrire, tu, X } = o; return {
+export const actionsFichiers = (o, E) => { const { $, alerter, besoin, btn, choisir, conv, D, dlg, draw, fixe, hush, mod, post, Reco, shut, start, toast, transcrire, tu, X } = o;
+  // Ce qui a été entendu, puis écrit comme la personne le veut (Paramètres, Voix et dictée).
+  const entendu = t => { const p = E.S.people.find(p => p.id === E.S.cur) || {}; t = dictionnaire(t, p.dico); return p.net ? nettoyer(t) : t.trim(); };
+  const cote = () => { const n = o.wb() && +E.S.at?.img; return n || (E.puce && E.S.gpu || mod()?.serveur ? 1280 : 320); };
+  return {
   hear(i, oral) { try { if (speechSynthesis.speaking) { conv().oral = false; return hush(); } const u = phrase(nu(conv().ms[i].t), E.S); const c = conv(); if (oral === true) u.onend = () => { if (c.oral && !E.busy && !D.open && E.S.v === 'chat' && E.S.conv === c.id) X.mic(c.a, true); }; u.onerror = e => { if (!/cancel|interrupt/.test(e.error)) toast(L`La lecture à voix haute n’est pas disponible ici.`); }; speechSynthesis.speak(u); } catch { toast(L`La lecture à voix haute n’est pas disponible ici.`); } },
   parler() { if (!E.busy && !besoin()) X.mic('ask', true); },
   joindre() { shut(); choisir(); },
@@ -21,7 +25,7 @@ export const actionsFichiers = (o, E) => { const { $, alerter, besoin, btn, choi
     for (const f of l.slice(0, 10)) {
       fixe(L`Lecture de ${f.name}`);
       try {
-        const d = await lire(f, E.puce && E.S.gpu || mod()?.serveur ? 1280 : 320, transcrire);
+        const d = await lire(f, cote(), transcrire);
         if (d.image) image ||= [f.name, d.image]; else if (d.texte?.trim()) { lus.push([f.name, d.texte.trim()]); parle ||= d.parle; } else throw new Error('vide');
         if (d.image && image[1] !== d.image) rates.push([f.name, 'une']);
       } catch (e) { console.error(e); if (e.message !== 'annule') rates.push([f.name, e.message]); }
@@ -65,8 +69,8 @@ export const actionsFichiers = (o, E) => { const { $, alerter, besoin, btn, choi
       const d = await lire(new File([b], /mp4/.test(b.type) ? 'voix.m4a' : 'voix.webm', { type: b.type.split(';')[0] }), 320, transcrire);
       $('#toast').hidden = true;
       if (!d.texte?.trim()) throw new Error('muet');
-      if (E.S.v !== 'chat') start(a); conv().oral = !!r.oral; post(d.texte.trim());
+      if (E.S.v !== 'chat') start(a); conv().oral = !!r.oral; post(entendu(d.texte));
     } catch (e) { console.error(e); if (e.message === 'annule') $('#toast').hidden = true; else toast(e.message === 'muet' ? L`Je n’ai rien entendu.` : L`La dictée n’a pas marché. Réessayez.`); }
   },
-  dit(a) { if (E.ecoute?.ici) return X.ditici(E.ecoute, a); const r = E.ecoute; r?.stop(); shut(); setTimeout(() => { const t = r?.dit?.trim(); E.ecoute = null; if (!t) return toast(L`Je n’ai rien entendu.`); if (alerter(t) || besoin()) return; if (E.S.v !== 'chat') start(a); conv().oral = !!r.oral; post(t); }, 500); },
+  dit(a) { if (E.ecoute?.ici) return X.ditici(E.ecoute, a); const r = E.ecoute; r?.stop(); shut(); setTimeout(() => { const t = entendu(r?.dit || ''); E.ecoute = null; if (!t) return toast(L`Je n’ai rien entendu.`); if (alerter(t) || besoin()) return; if (E.S.v !== 'chat') start(a); conv().oral = !!r.oral; post(t); }, 500); },
 }; };

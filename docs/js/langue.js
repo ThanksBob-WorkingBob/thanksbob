@@ -68,3 +68,9 @@ const SERVICES = {
 export const evoque = t => { const n = plat(t), [mail, agenda, fichiers, ordre, mes] = SERVICES[LANGUE].map(r => r.test(n)); return { mail, agenda, fichiers, ordre, mes }; };
 // Verbes de la demande vers les verbes anglais des outils.
 export const VERBES = { fr: { cherche: 'search', trouve: 'search', liste: 'list', cree: 'create', ajoute: 'create', modifie: 'update', supprime: 'delete', montre: 'get', lis: 'get' }, en: { find: 'search', show: 'get', read: 'get', add: 'create', edit: 'update', change: 'update', remove: 'delete' }, es: { busca: 'search', encuentra: 'search', lista: 'list', crea: 'create', anade: 'create', agrega: 'create', modifica: 'update', elimina: 'delete', borra: 'delete', muestra: 'get', lee: 'get' }, de: { such: 'search', finde: 'search', liste: 'list', erstell: 'create', fuge: 'create', ander: 'update', losch: 'delete', zeig: 'get', lies: 'get' } }[LANGUE] || {};
+
+// Format de l'heure choisi dans Working Bob : celui de l'ordinateur, 12 h ou 24 h.
+let douze;
+export const heures = v => { douze = v === '12' ? true : v === '24' ? false : undefined; };
+/** Options d'heure pour toLocaleString : { hour, minute }, avec le format choisi. */
+export const HM = () => ({ hour: '2-digit', minute: '2-digit', ...douze === undefined ? {} : { hour12: douze } });
