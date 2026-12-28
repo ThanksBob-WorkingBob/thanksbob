@@ -1,4 +1,4 @@
-export const VERSION = '0.70';
+export const VERSION = '0.71';
 
 // Identifiants publics de l'application chez Google et Microsoft. Ce ne sont pas des secrets.
 // Marche à suivre : voir CONNEXIONS.md. Vide : l'écran Applications propose de coller un identifiant.
@@ -22,6 +22,6 @@ export const APPLE = !!window.webkit?.messageHandlers?.thanksbob;
 export const BUREAU = !!window.thanksbobBureau;
 // Dans une application, les services renvoient vers le site, qui fait suivre la réponse à l'application.
 export const NATIF = APPLE || BUREAU;
-export const SITE = 'https://mcofirty.github.io/thanksbob/';
+export const SITE = 'https://thanksbob.app/';
 // Adresse mail du support, publique : elle s'affiche dans Paramètres, « Contacter le support ». Vide : la ligne n'apparaît pas.
 export const SUPPORT = '';
