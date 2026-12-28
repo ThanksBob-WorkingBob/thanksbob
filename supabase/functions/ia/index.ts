@@ -64,8 +64,9 @@ Deno.serve(async r => {
     const j = jetons(d.messages, d.tools);
     if (j.n > f.entree) return rep(r, { erreur: 'taille' }, 413);
     if (j.images > (m.vue ? 1 : 0)) return rep(r, { erreur: 'image' }, 400);
-    // Une image doit être jointe : une adresse ferait télécharger n'importe quoi à l'hébergeur.
-    if (/"image_url":\{[^}]*"url":"(?!data:image\/)/.test(brut)) return rep(r, { erreur: 'image' }, 400);
+    // Du texte, ou une image jointe. Une adresse ferait télécharger n'importe quoi à l'hébergeur.
+    const sain = (x: any) => x?.type === 'text' ? typeof x.text === 'string' : x?.type === 'image_url' && typeof x.image_url?.url === 'string' && x.image_url.url.startsWith('data:image/');
+    if (!d.messages.every((x: any) => x && (x.content == null || typeof x.content === 'string' || Array.isArray(x.content) && x.content.every(sain)))) return rep(r, { erreur: 'image' }, 400);
 
     const max = Math.min(f.reponse, Math.max(256, (Number(d.max_tokens) || 1000) + 800)); // marge pour la réflexion
     const cout = (e: number, s: number) => Math.ceil((e * m.e + s * m.s) * TVA);

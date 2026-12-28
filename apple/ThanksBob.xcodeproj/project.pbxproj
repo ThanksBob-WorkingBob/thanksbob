@@ -200,7 +200,7 @@
 				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphone*]" = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				MARKETING_VERSION = 0.54;
+				MARKETING_VERSION = 0.55;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks @executable_path/../Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = app.thanksbob.ThanksBob;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -231,7 +231,7 @@
 				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphone*]" = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				MARKETING_VERSION = 0.54;
+				MARKETING_VERSION = 0.55;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks @executable_path/../Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = app.thanksbob.ThanksBob;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -254,7 +254,7 @@
 				INFOPLIST_FILE = "Widget-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Thanks Bob";
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks @executable_path/../../Frameworks";
-				MARKETING_VERSION = 0.54;
+				MARKETING_VERSION = 0.55;
 				PRODUCT_BUNDLE_IDENTIFIER = app.thanksbob.ThanksBob.Widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -276,7 +276,7 @@
 				INFOPLIST_FILE = "Widget-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Thanks Bob";
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks @executable_path/../../Frameworks";
-				MARKETING_VERSION = 0.54;
+				MARKETING_VERSION = 0.55;
 				PRODUCT_BUNDLE_IDENTIFIER = app.thanksbob.ThanksBob.Widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;

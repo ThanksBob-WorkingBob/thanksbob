@@ -17,7 +17,7 @@ export const etatCompte = () => etat;
 export const connecte = () => !!session();
 export const profil = id => { if (id !== qui) etat = null; qui = id; const s = session(); if (s?.vu) etat = s.vu; };
 export const oublierProfil = id => garder(null, id);
-export const toutOublier = () => { localStorage.removeItem(LIEU); etat = null; };
+export const toutOublier = () => { localStorage.removeItem(LIEU); localStorage.removeItem('thanksbob-lien'); etat = null; };
 
 // La liste des grands modèles vient du relais : elle dit aussi chez qui ils tournent.
 const LISTE = 'thanksbob-grands';
@@ -73,8 +73,13 @@ export async function revenir() {
     try {
       const r = await fetch(URL_ + '/auth/v1/user', { headers: { apikey: CLE, Authorization: 'Bearer ' + h.get('access_token') } });
       if (!r.ok) throw new Error('HTTP ' + r.status);
-      range({ access_token: h.get('access_token'), refresh_token: h.get('refresh_token'), expires_in: +h.get('expires_in') || 3600, user: await r.json() }, qui);
-      return { ok: 1, p: qui, neuf: h.get('type') === 'signup' };
+      const user = await r.json(), p = qui, neuf = h.get('type') === 'signup';
+      const garder = () => range({ access_token: h.get('access_token'), refresh_token: h.get('refresh_token'), expires_in: +h.get('expires_in') || 3600, user }, p);
+      // Un lien piégé pourrait ouvrir le compte de quelqu'un d'autre : sans demande faite ici, la personne confirme.
+      let d; try { d = JSON.parse(localStorage.getItem(DEMANDE)); } catch {}
+      localStorage.removeItem(DEMANDE);
+      if (!d || d.email !== String(user.email).toLowerCase() || Date.now() - d.le > 36e5) return { confirmer: user.email, garder, p, neuf };
+      garder(); return { ok: 1, p, neuf };
     } catch (e) { console.error(e); return { erreur: 1 }; }
   }
   if (!o('state') && !g && h.get('error_code')) { history.replaceState(null, '', location.pathname); return { erreur: 1, expire: /expired/.test(h.get('error_code')) }; }
@@ -86,7 +91,8 @@ export async function revenir() {
   catch (e) { console.error(e); return { erreur: 1 }; }
 }
 /** Envoie un code par mail. */
-export const demander = (email, creer) => auth('otp?redirect_to=' + encodeURIComponent(BUREAU ? SITE : location.origin + location.pathname), { email, create_user: !!creer });
+const DEMANDE = 'thanksbob-lien';
+export const demander = (email, creer) => (localStorage.setItem(DEMANDE, JSON.stringify({ email: email.trim().toLowerCase(), le: Date.now() })), auth('otp?redirect_to=' + encodeURIComponent(BUREAU ? SITE : location.origin + location.pathname), { email, create_user: !!creer }));
 export async function verifier(email, token) { range(await auth('verify', { type: 'email', email, token }), qui); await actualiser(); }
 const enCours = {};
 export async function jeton(force) {

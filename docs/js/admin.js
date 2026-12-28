@@ -104,5 +104,6 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && ['cm', 'cc'
 // La session est celle du profil ouvert dans l'application ; jamais celle d'un enfant.
 try { const o = JSON.parse(localStorage.getItem('thanksbob1')), p = o?.people?.find(p => p.id === o.cur); cpt.profil(p && p.r !== 'enfant' ? p.id : 1); } catch { cpt.profil(1); }
 await cpt.reglages().catch(() => {});
-await cpt.revenir();
+const lien = await cpt.revenir();
+if (lien?.confirmer && confirm(`Se connecter avec ${lien.confirmer} ? Continuez seulement si cette adresse est la vôtre.`)) lien.garder();
 if (cpt.connecte()) charger(); else entrer();

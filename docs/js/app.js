@@ -243,7 +243,15 @@ const mlist = () => {
   return nv.map(y => r(y.x, y.n)).join('') + g(tout ? L`Sur cet appareil` : L`Aussi installées`, l.filter(x => !x.serveur).sort((a, b) => (b.e === 'Mistral AI') - (a.e === 'Mistral AI'))) + g(L`En ligne`, l.filter(x => x.serveur && !x.nuage), proposerMistral() ? `<button class="item" data-a="mistral">${pic(MISTRAL5[0])}<span><b>Mistral 5</b><span class="soft">${L`Avec votre compte`}</span></span>${fl}</button>` : '') + g(L`Grands modèles`, l.filter(x => x.nuage)) + (cpt.vend() && !k && !cpt.etatCompte()?.actif && !ms ? `<h2>${L`Grands modèles`}</h2>${ligne('offre', L`S’abonner`, L`${cpt.PRIX} par mois`)}` : '') + (tout ? '' : `<h2>${L`Plus de choix`}</h2>${ligne('toutes', L`Voir les ${CATALOGUE.length} IA`)}`) || `<p>${L`Aucun modèle trouvé.`}</p>`;
 };
 // L'aperçu suit l'application : ni barre de défilement, ni texte surligné. Le code gardé n'est pas modifié.
-const nette = h => h + `<style>${L`*{scrollbar-width:none!important;-webkit-tap-highlight-color:transparent}::-webkit-scrollbar{display:none!important}html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}`}</style>`;
+// Un aperçu hérite de la protection de la page : ses scripts reçoivent le sceau, et ses « onclick » sont rebranchés un à un.
+const RELAIS = `(() => { const r = e => { for (const a of [...e.attributes || []]) if (/^on[a-z]+$/i.test(a.name)) try { e[a.name.toLowerCase()] = new Function('event', 'with(document){with(this){' + a.value + '\\n}}'); } catch (x) { console.error(x); } };
+new MutationObserver(l => { for (const m of l) if (m.type === 'attributes') { if (/^on/i.test(m.attributeName)) r(m.target); } else for (const n of m.addedNodes) if (n.nodeType === 1) { r(n); n.querySelectorAll('*').forEach(r); } }).observe(document, { subtree: true, childList: true, attributes: true });
+const c = document.createElement.bind(document), k = document.currentScript.nonce; document.createElement = (t, o) => { const e = c(t, o); if (/^script$/i.test(t)) e.nonce = k; return e; }; })()`;
+const sceller = h => {
+  const s = `<script nonce="${SCEAU}">${RELAIS}</` + 'script>', t = h.replace(/<script(?=[\s>])/gi, `<script nonce="${SCEAU}"`), m = /<head(\s[^>]*)?>/i.exec(t) || /<html(\s[^>]*)?>/i.exec(t) || /<!doctype[^>]*>/i.exec(t), i = m ? m.index + m[0].length : 0;
+  return t.slice(0, i) + s + t.slice(i);
+};
+const nette = h => sceller(h) + `<style>${L`*{scrollbar-width:none!important;-webkit-tap-highlight-color:transparent}::-webkit-scrollbar{display:none!important}html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}`}</style>`;
 const apercu = (c, v) => `<iframe class="vue" sandbox="allow-scripts" title="${L`Aperçu, version ${v + 1}`}" data-v="${v}"></iframe>`;
 // Dès qu'il y a de l'historique, la mascotte passe dans le bandeau du haut.
 const histoire = c => c.ms.length > 2 || c.ms.length > 0 && busy !== c.id;
@@ -1012,7 +1020,12 @@ await verifier(); moteur.oublier(ANCIENS);
 if (revenu) { S.v = 'cx'; touche = true; }
 draw();
 if (debordee) toast(L`Cette IA est trop lourde pour cet appareil. Choisissez-en une plus légère.`);
-if (entre) { ensuite = sessionStorage.getItem('thanksbob-suite') || ''; sessionStorage.removeItem('thanksbob-suite'); if (entre.ok) { await cpt.actualiser().catch(() => {}); if (ensuite !== 'abo' && S.v !== 'cnx') { S.v = 'rg'; S.rg = 'compte'; } connecteOk(entre.neuf); } else toast(entre.expire ? L`Ce lien a expiré. Demandez un nouveau code.` : L`La connexion n’a pas abouti. Recommencez.`); }
+// Un lien reçu par mail, mais demandé ailleurs : la personne vérifie d'abord que ce compte est le sien.
+if (entre?.confirmer) {
+  dlg(`<h1 id="dt">${L`Se connecter à ce compte ?`}</h1><p><b>${esc(entre.confirmer)}</b></p><p>${L`Continuez seulement si cette adresse est la vôtre.`}</p>${btn('accorder', L`Continuer`)}${fermerBtn()}`);
+  if (await new Promise(ok => { accord = r => { accord = null; ok(r); }; })) { entre.garder(); entre.ok = 1; }
+}
+if (entre && (entre.ok || !entre.confirmer)) { ensuite = sessionStorage.getItem('thanksbob-suite') || ''; sessionStorage.removeItem('thanksbob-suite'); if (entre.ok) { await cpt.actualiser().catch(() => {}); if (ensuite !== 'abo' && S.v !== 'cnx') { S.v = 'rg'; S.rg = 'compte'; } connecteOk(entre.neuf); } else toast(entre.expire ? L`Ce lien a expiré. Demandez un nouveau code.` : L`La connexion n’a pas abouti. Recommencez.`); }
 if (revenu) toast(revenu.erreur || (revenu.n > 1 ? L`${revenu.nom} sont reliés` : L`${revenu.nom} est relié`));
 synchro.voir();
 if (cpt.connecte()) (async () => {
