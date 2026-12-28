@@ -51,7 +51,8 @@ struct Reglages: View {
             .buttonStyle(.borderless)
         }
         .formStyle(.grouped)
-        .fondApp()
+        .scrollContentBackground(.hidden)
+        .background(etat.donnees.workingBob == true ? Color.clear : Color.fond, ignoresSafeAreaEdges: .all) // Working Bob a son propre fond
         .navigationTitle("Réglages")
         // La place réelle de la page, marges du système comprises : elle sert à corriger l'affichage sur un appareil précis.
         .onGeometryChange(for: CGSize.self) { CGSize(width: $0.size.width + $0.safeAreaInsets.leading + $0.safeAreaInsets.trailing, height: $0.size.height + $0.safeAreaInsets.top + $0.safeAreaInsets.bottom) } action: { taille = $0 }

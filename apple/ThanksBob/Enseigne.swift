@@ -135,13 +135,13 @@ struct Enseigne: View {
             let p = duo.bouge ? duo.part(temps.date) : duo.working ? 1 : 0
             Canvas { g, taille in
                 let e = taille.width / 6237, pinceau = Pinceau(p: p, sombre: theme == .dark), a = p * p * (3 - 2 * p), z = 1 + (0.642 - 1) * a
-                var g = g; g.scaleBy(x: e, y: e)
+                var g = g; g.scaleBy(x: e, y: e); g.translateBy(x: 0, y: 40) // le visage et le « g » dépassent un peu
                 var tete = g; tete.translateBy(x: 158.4 * a, y: 111.8 * a); tete.scaleBy(x: z, y: z); tete.translateBy(x: -252, y: -230); tete.scaleBy(x: 5.1, y: 5.1)
                 pinceau.visage(tete, nu: true)
                 pinceau.mots(g, menu: true)
             }
         }
-        .aspectRatio(6237 / 885, contentMode: .fit)
+        .aspectRatio(6237 / 965, contentMode: .fit)
         .accessibilityElement().accessibilityLabel(Text(verbatim: duo.working ? "Working Bob" : "Thanks Bob"))
     }
 }
@@ -153,22 +153,23 @@ struct Bascule: View {
     private let duo = Duo.mode
 
     var body: some View {
-        Toggle(isOn: $working) {
-            HStack(spacing: 14) {
-                TimelineView(.animation(paused: !duo.bouge)) { temps in
-                    let pinceau = Pinceau(p: duo.bouge ? duo.part(temps.date) : duo.working ? 1 : 0, sombre: theme == .dark)
-                    HStack(spacing: 14) {
-                        Canvas { g, taille in var g = g; g.scaleBy(x: taille.width / 256, y: taille.width / 256); pinceau.visage(g, nu: false) }.frame(width: 56, height: 56)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Canvas { g, taille in var g = g; g.scaleBy(x: taille.width / 5760, y: taille.width / 5760); pinceau.mots(g, menu: false) }.frame(width: 172, height: 31)
-                            Text(working ? "Thème sombre, pensé pour coder" : "Passer à Working Bob, pour coder").font(.subheadline).foregroundStyle(.secondary)
-                        }
+        HStack(spacing: 14) {
+            TimelineView(.animation(paused: !duo.bouge)) { temps in
+                let pinceau = Pinceau(p: duo.bouge ? duo.part(temps.date) : duo.working ? 1 : 0, sombre: theme == .dark)
+                HStack(spacing: 14) {
+                    Canvas { g, taille in var g = g; g.scaleBy(x: taille.width / 256, y: taille.width / 256); pinceau.visage(g, nu: false) }.frame(width: 56, height: 56)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Canvas { g, taille in var g = g; g.scaleBy(x: taille.width / 5760, y: taille.width / 5760); pinceau.mots(g, menu: false) }.frame(width: 172, height: 31)
+                        Text(working ? "Thème sombre, pensé pour coder" : "Passer à Working Bob, pour coder").font(.subheadline).foregroundStyle(.secondary)
                     }
                 }
+                .accessibilityHidden(true)
             }
-            .padding(.vertical, 4)
+            Spacer(minLength: 0)
+            Toggle("Mode Working Bob", isOn: $working).labelsHidden().toggleStyle(.switch).controlSize(.large)
         }
-        .toggleStyle(.switch).controlSize(.large)
-        .accessibilityLabel("Mode Working Bob")
+        .padding(.vertical, 4)
+        .contentShape(.rect)
+        .onTapGesture { working.toggle() }
     }
 }
