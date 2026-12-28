@@ -141,8 +141,12 @@ await dire('Encore'); { const t = await dernier(); note('clé refusée dite simp
 await p.click('.say [data-a="ia"]'); await attends(200); await p.fill('#ciq', 'opus'); await p.keyboard.press('Enter'); await attends(300); note('IA trouvée par la recherche', /Claude Opus 5\.6/.test(await p.innerText('.say')));
 await p.click('.say [data-a="ia"]'); await attends(200); note('réflexion gardée pour chaque IA', await p.$eval('[data-a="cinv:high"]', b => b.getAttribute('aria-pressed') === 'true')); await p.keyboard.press('Control+2'); await attends(300); note('raccourci Ctrl 2', /GPT/.test(await p.innerText('.say')));
 await p.click('.sousay [data-a="contexte"]'); await attends(300); note('contexte', /Consignes de Bob[\s\S]*Libre/.test(await p.innerText('#dlg'))); await p.screenshot({ path: join(PHOTOS, 'workingbob-contexte.png') }); await p.click('#dlg [data-a="shut"]');
-await p.click('nav [data-a="rg:usage"]'); await attends(400); const us = await p.innerText('main'); note('consommation par IA', /Claude Opus 5\.6/.test(us) && /GPT-6\.2 Sol/.test(us) && /\$/.test(us)); await p.screenshot({ path: join(PHOTOS, 'workingbob-conso.png') });
-await p.click('[data-a="budget"]'); await p.fill('#bu', '0,01'); await p.click('[data-a="budok"]'); await attends(300); note('limite atteinte affichée', /Limite atteinte/.test(await p.innerText('main')));
+await p.click('nav [data-a="rg:usage"]'); await attends(400); const us = await p.innerText('main'); note('consommation par IA', /Claude Opus 5\.6/.test(us) && /GPT-6\.2 Sol/.test(us) && /\$/.test(us) && (await p.$$('.uw tbody tr')).length === 2 && (await p.$$('.ugc .t')).length === 2);
+{ const lu = () => p.innerText('.us'), c = async (k, v) => { await p.click(`[data-a="consovue:${k}:${v}"]`); await attends(150); }; await c('p', '1'); note('consommation : 24 heures', /Claude Opus 5\.6/.test(await lu()) && (await p.$eval('.ugc .t', x => x.getAttribute('d'))).split('C').length === 24);
+  await c('p', '90'); await c('r', 'jour'); note('consommation : par jour', (await p.$$('.uw tbody tr')).length === 1); await c('r', 'ia'); await c('m', 'tok'); note('consommation : tokens', !/\$/.test(await p.innerText('.ut .nb')));
+  await p.selectOption('[data-cv="de"]', 'openai'); await attends(150); note('consommation : un seul fournisseur', !/Claude/.test(await p.innerText('.uw')) && /GPT/.test(await p.innerText('.uw'))); await p.selectOption('[data-cv="de"]', ''); await c('m', 'limites'); note('consommation : limites', !!await p.$('.us [data-a="budget"]')); await c('m', 'cout'); await c('p', '30');
+  await p.hover('.ugc', { position: { x: 5, y: 60 } }); note('consommation : bulle du graphique', /Claude/.test(await p.innerText('.ugb'))); await p.mouse.move(5, 5); } await p.screenshot({ path: join(PHOTOS, 'workingbob-conso.png') });
+await p.click('[data-a="consovue:m:limites"]'); await p.click('[data-a="budget"]'); await p.fill('#bu', '0,01'); await p.click('[data-a="budok"]'); await attends(300); note('limite atteinte affichée', /Limite atteinte/.test(await p.innerText('main')));
 await p.keyboard.press('Escape'); await attends(200); await p.click('.thr [data-a^="open"]'); await attends(600); const av = vus.length; await dire('Encore une fois'); { const t = await dernier(); note('limite atteinte, rien ne part : ' + t, vus.length === av && /limite de dépense/.test(t)); }
 
 // Mode Auto : la limite retirée, chaque demande prend l'IA la moins chère qui suffit.
@@ -154,6 +158,33 @@ await dire('Refais toute l’architecture du projet, crée les fichiers et optim
 await p.click('.tools [data-a^="autodit"] >> nth=-1'); note('Auto : le choix est expliqué', /Complexe[\s\S]*Claude Opus/.test(await p.innerText('#dlg'))); await p.screenshot({ path: join(PHOTOS, 'workingbob-pourquoi.png') }); await p.click('#dlg [data-a="shut"]');
 await p.click('nav [data-a^="neuf"], nav [data-a^="atneuf"]').catch(() => {}); REPONSES.claude = [cl([{ type: 'text', text: 'Lima.' }], 'end_turn')];
 await dire('Quelle est la capitale du Pérou ?'); { const c = vus.at(-1).b; note('Auto : demande simple, petite IA : ' + c.model + ' ' + c.output_config?.effort, /haiku/.test(c.model) && c.output_config.effort === 'low'); }
+
+// Les autres fournisseurs parlent tous de la même façon : Gemini et OpenRouter joués ici.
+{
+  const suite = l => l.map(x => `data: ${JSON.stringify(x)}\n\n`).join('') + 'data: [DONE]\n\n', dit = (t, u) => [{ choices: [{ delta: { content: t } }] }, { choices: [{ delta: {}, finish_reason: 'stop' }] }, { choices: [], usage: { prompt_tokens: 900, completion_tokens: 20, total_tokens: 920, ...u } }];
+  const envois = [], cleG = 'AIza' + 'b'.repeat(35), reponses = [[{ choices: [{ delta: { tool_calls: [{ index: 0, id: 'g1', type: 'function', extra_content: { google: { thought_signature: 'SIG' } }, function: { name: 'lire', arguments: '{"chemin":"src/prix.js"}' } }] }, finish_reason: 'tool_calls' }] }, { choices: [], usage: { prompt_tokens: 800, completion_tokens: 9, total_tokens: 809 } }], dit('Lu avec Gemini.'), dit('Lu avec OpenRouter.', { cost: 0.5 })];
+  await a.context().route(/generativelanguage\.googleapis\.com|openrouter\.ai/, async r => {
+    const q = r.request(), u = q.url(); if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { ...tetes, 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
+    if (u.includes('/models')) return r.fulfill({ headers: tetes, json: u.includes('google') ? { models: ['gemini-4-hydrogen', 'gemini-embedding-2'].map(n => ({ name: 'models/' + n, displayName: 'Gemini 4 Hydrogen', inputTokenLimit: 1048576, supportedGenerationMethods: ['generateContent'] })) } : { data: [{ id: 'z-ai/glm-5', name: 'Z.ai: GLM 5', supported_parameters: ['tools'], context_length: 200000, pricing: { prompt: '0.000001', completion: '0.000003' } }] } });
+    envois.push({ u, b: q.postDataJSON(), h: q.headers() }); return r.fulfill({ headers: { ...tetes, 'content-type': 'text/event-stream' }, body: suite(reponses.shift()) });
+  });
+  const relier = async (f, cle) => {
+    await p.click('.say [data-a="ia"]'); await attends(200); await p.click('.cir [data-a="ciplus"]'); await attends(200);
+    if (f === 'google') { note('ajouter une IA : tous les fournisseurs, avec leur logo', (await p.$$('.marques3 [data-a^="pro:"] img')).length === 8); await p.screenshot({ path: join(PHOTOS, 'workingbob-cles.png') }); }
+    await p.click(`#dlg [data-a="pro:${f}"]`); if (f === 'google') await p.screenshot({ path: join(PHOTOS, 'workingbob-cle.png') });
+    await p.fill('#pk', cle); await p.click(`[data-a="prook:${f}"]`); await p.waitForSelector('#dlg', { state: 'hidden', timeout: 15000 });
+  };
+  // En Auto, relier une IA ne change pas le choix : on en sort d'abord.
+  await p.click('.say [data-a="ia"]'); await attends(200); await p.fill('#ciq', 'opus'); await p.keyboard.press('Enter'); await attends(300);
+  await relier('google', cleG); note('Gemini relié', /Gemini 4 Hydrogen/.test(await p.innerText('.say')));
+  await dire('Lis le fichier des prix');
+  note('Gemini lit le projet et répond', /Lu avec Gemini/.test(await dernier()) && envois.length === 2 && envois[1].b.messages.some(m => m.tool_calls?.[0].extra_content?.google.thought_signature === 'SIG') && envois[1].b.messages.at(-1).role === 'tool' && envois[0].h.authorization === 'Bearer ' + cleG);
+  await relier('openrouter', 'sk-or-v1-' + 'c'.repeat(40)); await dire('Et ici ?'); note('OpenRouter répond', /Lu avec OpenRouter/.test(await dernier()) && envois[2].b.model === 'z-ai/glm-5');
+  await p.click('.say [data-a="ia"]'); await attends(200); note('fournisseurs dans la colonne du choix', !!await p.$('.cir [data-a="cigr:google"] img') && !!await p.$('.cir [data-a="cigr:openrouter"] .l-openrouter')); await p.screenshot({ path: join(PHOTOS, 'workingbob-ia-plus.png') }); await p.keyboard.press('Escape'); await attends(200);
+  await p.click('nav.side [data-a="rg:usage"]'); await attends(200); await p.click('[data-a="consovue:m:cout"]'); await attends(300);
+  const t = await p.innerText('.us'); note('consommation : nouveaux fournisseurs, prix donné par OpenRouter', /Gemini 4 Hydrogen/.test(t) && /GLM 5/.test(t) && /0,50/.test(t)); await p.screenshot({ path: join(PHOTOS, 'workingbob-conso-plus.png') });
+  await p.keyboard.press('Escape'); await attends(200); await p.click('.thr [data-a^="open"]'); await attends(400);
+}
 
 // Git.
 await p.click('[data-a="atvue:git"]'); await attends(800); note('modifications Git', /remise\.js/.test(await p.innerText('#atarbre')));
@@ -185,7 +216,7 @@ if (!win) {
 await p.click('nav [data-a="go:par"]'); await p.waitForSelector('.rwf', { timeout: 8000 }); note('paramètres : fenêtre de Working Bob, bascule animée', !!await p.$('.rwf .bascule[aria-checked="true"]')); await p.screenshot({ path: join(PHOTOS, 'bascule.png') });
 {
   const l = await p.$$eval('.rwn button', l => l.map(b => b.dataset.a)), vides = [];
-  for (const k of l) { await p.click(`.rwn [data-a="${k}"]`); await attends(120); const t = await p.$eval('.rwf .sc', e => [e.innerText.trim().length, e.scrollWidth - e.clientWidth]); if (t[0] < 10 || t[1] > 1 || await p.getAttribute(`.rwn [data-a="${k}"]`, 'aria-current') !== 'page') vides.push(k + ':' + t); await p.screenshot({ path: join(PHOTOS, 'param-' + k.slice(3) + '.png') }); }
+  for (const k of l) { if (k === 'rg:usage') { await p.click(`.rwn [data-a="${k}"]`); await attends(120); if (!await p.$('.ue .us') || !await p.$eval('.ue .sc', e => e.scrollWidth <= e.clientWidth + 1)) vides.push(k); await p.screenshot({ path: join(PHOTOS, 'param-usage.png') }); await p.click('.ue [data-a="rg:general"]'); continue; } await p.click(`.rwn [data-a="${k}"]`); await attends(120); const t = await p.$eval('.rwf .sc', e => [e.innerText.trim().length, e.scrollWidth - e.clientWidth]); if (t[0] < 10 || t[1] > 1 || await p.getAttribute(`.rwn [data-a="${k}"]`, 'aria-current') !== 'page') vides.push(k + ':' + t); await p.screenshot({ path: join(PHOTOS, 'param-' + k.slice(3) + '.png') }); }
   note(`paramètres : ${l.length} rubriques remplies ${vides}`, l.length > 14 && !vides.length);
   await p.fill('#rwq', 'nom des BRANCHES'); note('paramètres : recherche', (await p.$$eval('.rwn button:not([hidden])', l => l.map(b => b.dataset.a))).join() === 'rg:versions'); await p.fill('#rwq', '');
   await p.click('.rwn [data-a="rg:discussion"]'); await p.click('[data-a="rgat:envoi:ctrl"]'); await p.click('.rwn [data-a="rg:projets"]'); await attends(300); note('paramètres : projets', /projet-/.test(await p.innerText('.rwf .sc')));

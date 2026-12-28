@@ -18,7 +18,7 @@ export const actionsConso = (o, E) => { const { $, btn, conv, D, dlg, draw, ferm
     pro(f, e = '') {
       if (kid()) return;
       const p = pro.PRO[f];
-      dlg(`${pic({ n: p.f, e: p.n })}<h1 id="dt">${L`Relier ${p.n}`}</h1><ol class="pas"><li><a href="${p.cles}" target="_blank" rel="noopener">${L`Créez une clé chez ${p.n}`}</a></li><li>${L`Copiez-la, puis collez-la ici.`}</li></ol><label><b>${L`Clé ${p.n}`}</b><input type="password" id="pk" autocomplete="off"></label><p class="err"${e ? '' : ' hidden'}>${esc(e)}</p><p class="soft">${L`${p.n} reçoit vos messages et vous facture au token. Un abonnement ${p.f === 'GPT' ? 'ChatGPT' : 'Claude'} ne suffit pas : la clé a son propre crédit. Elle reste sur cet appareil.`}</p>${btn('prook:' + f, L`Relier`)}${fermerBtn()}`);
+      dlg(`${pic({ n: p.f, e: p.n })}<h1 id="dt">${L`Relier ${p.n}`}</h1><ol class="pas"><li><a href="${p.cles}" target="_blank" rel="noopener">${L`Créez une clé chez ${p.n}`}</a></li><li>${L`Copiez-la, puis collez-la ici.`}</li></ol><label><b>${L`Clé ${p.n}`}</b><input type="password" id="pk" autocomplete="off"></label><p class="err"${e ? '' : ' hidden'}>${esc(e)}</p><p class="soft">${p.url ? L`${p.n} reçoit vos messages et vous facture selon votre compte. La clé reste sur cet appareil.` + (f === 'openrouter' ? ' ' + L`OpenRouter les transmet à l’hébergeur de l’IA choisie.` : f === 'google' || f === 'mistral' ? ' ' + L`Avec un compte gratuit, vos messages peuvent servir à améliorer ses IA.` : '') : L`${p.n} reçoit vos messages et vous facture au token. Un abonnement ${p.f === 'GPT' ? 'ChatGPT' : 'Claude'} ne suffit pas : la clé a son propre crédit. Elle reste sur cet appareil.`}</p>${btn('prook:' + f, L`Relier`)}${pro.acces(E.S.cur, f) ? btn('pronon:' + f, L`Retirer la clé`, 'alt') : ''}${fermerBtn()}`);
       $('#pk').focus();
     },
     async prook(f) {
@@ -28,7 +28,7 @@ export const actionsConso = (o, E) => { const { $, btn, conv, D, dlg, draw, ferm
         const l = await pro.verifier(f, c);
         if (!l.length) return X.pro(f, L`Cette clé ne donne accès à aucune IA.`);
         pro.poser(qui, f, { cle: c, l }); if (E.S.cur !== qui) return;
-        if (me().model !== 'auto') me().model = 'p-' + pro.conseillee(l).id; if (D.contains(b)) shut(); draw(1); toast(L`${p.f} est prêt`);
+        if (me().model !== 'auto') me().model = 'p-' + encodeURIComponent(pro.conseillee(l).id); if (D.contains(b)) shut(); draw(1); toast(L`${p.f} est prêt`);
       } catch (e) { console.error(e.message); if (D.contains(b)) X.pro(f, e.status === 401 ? L`${p.n} a refusé cette clé.` : pro.panne(e, f)); }
     },
     pronon(f) { shut(); pro.poser(E.S.cur, f, null); draw(1); toast(L`Clé retirée de cet appareil`); },
@@ -55,6 +55,7 @@ export const actionsConso = (o, E) => { const { $, btn, conv, D, dlg, draw, ferm
     },
     budget() { dlg(`<h1 id="dt">${L`Limite du mois`}</h1><p>${L`Bob s’arrête avant d’envoyer une nouvelle demande quand l’estimation atteint ce montant.`}</p><label><b>${L`Montant en dollars`}</b><input type="text" inputmode="decimal" id="bu" value="${me().bud || ''}" placeholder="20"></label><p class="soft">${L`C’est une estimation faite sur cet appareil. Fixez aussi une limite chez Anthropic ou OpenAI.`}</p>${btn('budok', L`Enregistrer`)}${me().bud ? btn('budok:0', L`Retirer la limite`, 'alt') : ''}${fermerBtn()}`); $('#bu').focus(); },
     budok(z) { const n = z === '0' ? 0 : parseFloat($('#bu').value.replace(',', '.')); if (!(n >= 0)) return; if (n) me().bud = Math.round(n * 100) / 100; else delete me().bud; shut(); draw(1); },
-    consovue(v) { E.S.cv = v; draw(1); },
+    consovue(k, v) { E.S.cv = { ...typeof E.S.cv === 'object' && E.S.cv, [k]: v }; draw(1); },
+    consomaj() { draw(1); },
   };
 };

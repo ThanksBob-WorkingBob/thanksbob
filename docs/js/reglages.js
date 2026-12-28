@@ -5,6 +5,7 @@ import { APPLE, BUREAU, NATIF, SITE, SUPPORT, VERSION } from './config.js';
 import { L, LANGUE, LANGUES, REGION, changerLangue, enumerer } from './langue.js';
 import * as terminal from './terminal.js';
 import { bascule, fondu } from './bascule.js';
+import { consoVues } from './conso.js';
 import { REMIS, fenetre } from './fenetre.js';
 import { ETAPES, SOURCE, bilan, litres } from './eau.js';
 import { coul } from './images.js';
@@ -83,18 +84,8 @@ export function reglages(o) {
   const branche = () => terminal.choisi(o.S()) || Object.keys(pro.PRO).some(f => pro.acces(o.S().cur, f));
   const roles = { parent: L`Principal`, adulte: L`Adulte`, enfant: L`Enfant` };
   const abo = () => cpt.vend() ? ligne('abo', L`Mon abonnement`, cpt.etatCompte()?.actif ? L`${cpt.etatCompte().part} % utilisés ce mois-ci` : L`Pour les grandes IA`) : '';
-  /** Tokens et dépenses, IA par IA. Ce qui n'est pas connu est dit. */
-  const conso = (p, S) => {
-    const v = S.cv || 'mois', { ia, t } = pro.total(p, pro.DEPUIS[v]()), mois = pro.depense(p), noms = Object.fromEntries(pro.modeles(p.id).map(m => [m.api, m.n]));
-    const l = Object.entries(ia).sort((a, b) => b[1][5] - a[1][5] || b[1][1] + b[1][4] - a[1][1] - a[1][4]), pc = p.bud ? Math.min(100, Math.round(mois / p.bud * 100)) : 0, tot = t[1] + t[2] + t[3] + t[4], haut = Math.max(1, ...l.map(([, x]) => x[1] + x[2] + x[3] + x[4]));
-    const jours = Array.from({ length: 14 }, (_, i) => { const d = new Date(Date.now() - (13 - i) * 864e5), k = d.toLocaleDateString('sv'), x = Object.values(p.conso?.[k] || {}).reduce((n, y) => n + y[1] + y[2] + y[3] + y[4], 0); return [d, x]; }), max = Math.max(1, ...jours.map(j => j[1]));
-    const prixDit = x => x[6] ? x[5] ? pro.argent(x[5]) : L`Gratuit` : x[5] ? L`${pro.argent(x[5])} + prix inconnu` : L`Prix inconnu`;
-    const branchees = Object.keys(pro.PRO).filter(f => pro.acces(p.id, f));
-    return `<h2>${L`Dépenses du mois`}</h2><div class="conso1"><p><b class="nb">${pro.argent(mois)}</b><span class="soft">${p.bud ? L`sur ${pro.argent(p.bud)}` : L`estimation`}</span></p>${p.bud ? `<span class="jauge" role="progressbar" aria-label="${L`Limite du mois`}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}"><i style="width:${mois ? Math.max(2, pc) : 0}%"></i></span><p class="soft">${pc >= 100 ? L`Limite atteinte : les IA branchées sont en pause.` : pc >= 80 ? L`Vous approchez de votre limite.` : L`${pc} % utilisés. Retour à zéro le 1er du mois.`}</p>` : ''}</div>${ligne('budget', L`Limite du mois`, p.bud ? pro.argent(p.bud) : L`Aucune`)}
-      <h2>${L`Tokens`}</h2>${seg('consovue', [['jour', L`Aujourd’hui`], ['semaine', L`7 jours`], ['mois', L`Ce mois-ci`]], v, L`Période`)}<div class="barres" role="img" aria-label="${L`Tokens par jour, 14 derniers jours`}">${jours.map(([d, x]) => `<i title="${d.toLocaleDateString(REGION)} : ${pro.nombre(x)}" style="height:${x ? Math.max(4, x / max * 100) : 0}%"></i>`).join('')}</div><p class="soft leg"><span>${L`Il y a 14 jours`}</span><span>${L`Aujourd’hui`}</span></p>
-      ${tot ? `<div class="conso1"><p><b class="nb">${pro.nombre(tot)}</b><span class="soft">${L`${pro.nombre(t[1] + t[2] + t[3])} envoyés, ${pro.nombre(t[4])} reçus`}</span></p></div>${l.map(([id, x]) => { const n = x[1] + x[2] + x[3] + x[4]; return `<div class="conso1"><p><b>${esc(noms[id] || id)}</b><span>${prixDit(x)}</span></p><span class="jauge" aria-hidden="true"><i style="width:${Math.max(2, n / haut * 100)}%"></i></span><p class="soft">${x[7] ? '≈ ' : ''}${L`${pro.nombre(x[1] + x[3])} envoyés, ${pro.nombre(x[2])} relus, ${pro.nombre(x[4])} reçus`}</p></div>`; }).join('')}` : `<p>${L`Rien pour cette période.`}</p>`}
-      <p class="soft">${L`Coûts estimés avec les prix publiés le ${new Date(pro.RELEVE).toLocaleDateString(REGION)}, hors taxes. Seule la facture de votre fournisseur fait foi. ≈ : tokens estimés.`}</p>${branchees.map(f => `<a class="item" href="${pro.PRO[f].facture}" target="_blank" rel="noopener"><span><b>${L`Facture chez ${pro.PRO[f].n}`}</b><span class="soft">${L`Crédit restant et limites`}</span></span><span class="end">${ic('next')}</span></a>`).join('')}`;
-  };
+  /** Tokens et dépenses, IA par IA : conso.js. */
+  const uc = consoVues(o, { ligne, seg });
   const taille = l => l.reduce((n, x) => n + (x.mo || 0), 0);
 
   let attente = null;                             // sauvegarde lue, en attente d'accord
@@ -118,7 +109,8 @@ export function reglages(o) {
     },
     usage() {
       const S = o.S(), p = moi(), u = p.us?.mo === mois() ? p.us : { n: 0, m: {} }, l = o.installes();
-      return page(`<h1>${L`Utilisation`}</h1>${o.kid() || !branche() ? '' : conso(p, S)}<h2>${L`Ce mois-ci`}</h2>${info(L`Réponses`, u.n)}${Object.entries(u.m).sort((a, b) => b[1] - a[1]).map(([n, v]) => info(n, v)).join('')}<h2>${L`Sur cet appareil`}</h2>${info(L`Discussions`, S.chats.filter(c => c.who === S.cur && c.ms.length).length)}${info(L`Souvenirs`, S.mem.filter(m => m.who === S.cur).length)}${l.length ? ligne('go:mod', L`IA installées`, `${l.length} · ${go1(taille(l))}`) : info(L`IA installées`, 0)}${cpt.etatCompte()?.actif ? `<h2>${L`En ligne`}</h2>` + abo() : ''}`);
+      if (o.wb()) return page(`<h1>${L`Utilisation`}</h1>` + uc.page());
+      return page(`<h1>${L`Utilisation`}</h1>${o.kid() || !branche() ? '' : `<div class="uo">${uc.outils()}</div>${uc.page()}`}<h2>${L`Ce mois-ci`}</h2>${info(L`Réponses`, u.n)}${Object.entries(u.m).sort((a, b) => b[1] - a[1]).map(([n, v]) => info(n, v)).join('')}<h2>${L`Sur cet appareil`}</h2>${info(L`Discussions`, S.chats.filter(c => c.who === S.cur && c.ms.length).length)}${info(L`Souvenirs`, S.mem.filter(m => m.who === S.cur).length)}${l.length ? ligne('go:mod', L`IA installées`, `${l.length} · ${go1(taille(l))}`) : info(L`IA installées`, 0)}${cpt.etatCompte()?.actif ? `<h2>${L`En ligne`}</h2>` + abo() : ''}`);
     },
     apparence() {
       const S = o.S();
@@ -179,7 +171,7 @@ export function reglages(o) {
     },
   };
 
-  const F = fenetre(o, P, { info, zone, rang, grp, logos, bascule, version, place, pros, argent: pro.argent, support: SUPPORT });
+  const F = fenetre(o, P, { info, zone, rang, grp, logos, bascule, version, place, pros, uc, argent: pro.argent, support: SUPPORT });
   const V = {
     par() {
       if (o.wb()) return F.cadre(F.W.general());

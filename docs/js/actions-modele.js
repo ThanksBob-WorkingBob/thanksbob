@@ -26,7 +26,7 @@ export const actionsModele = (o, E) => {
   };
   const rail = () => {
     const l = choisissables(), a = k => l.some(x => lieu(x) === k), logo = f => `<img src="img/ia/${f}.svg" alt="">`;
-    const b = [['', ic('favori'), L`Favoris`], ['ici', ic('cube'), L`Sur cet appareil`], ...kid() ? [] : [['anthropic', logo('claude'), 'Claude'], ['openai', '<i class="lo"></i>', 'GPT']], ...a('mistral') ? [['mistral', logo('mistral'), 'Mistral']] : [], ...a('ligne') ? [['ligne', ic('globe'), L`En ligne`]] : []];
+    const b = [['', ic('favori'), L`Favoris`], ['ici', ic('cube'), L`Sur cet appareil`], ...kid() ? [] : [['anthropic', logo('claude'), 'Claude'], ['openai', '<i class="lo"></i>', 'GPT']], ...Object.entries(pro.PRO).filter(([k, p]) => p.url && a(k)).map(([k, p]) => [k, ['xai', 'groq', 'openrouter'].includes(k) ? `<i class="lo l-${k}"></i>` : logo(k === 'google' ? 'gemini' : k), p.f]), ...a('ligne') ? [['ligne', ic('globe'), L`En ligne`]] : []];
     return b.map(([k, i, t]) => `<button data-a="cigr:${k}" aria-pressed="${groupe === k}" aria-label="${t}" title="${t}">${i}</button>`).join('') + (kid() ? '' : `<button class="fin" data-a="ciplus" aria-label="${L`Ajouter une IA`}" title="${L`Ajouter une IA`}">${ic('plus')}</button>`);
   };
   const milieu = () => {
@@ -40,7 +40,7 @@ export const actionsModele = (o, E) => {
     return a + liste.map((x, i) => `<div class="cil"><button data-a="ciok:${x.id}" aria-pressed="${!enAuto() && mod()?.id === x.id}">${pic(x)}<b>${esc(x.n)}</b>${BUREAU && i < 9 ? `<kbd>${mac ? '⌘' : 'Ctrl '}${i + 1}</kbd>` : ''}</button><button class="cif" data-a="cifav:${x.id}" aria-pressed="${f.includes(x.id)}" aria-label="${f.includes(x.id) ? L`Retirer ${esc(x.n)} des favoris` : L`Mettre ${esc(x.n)} en favori`}">${ic('favori')}</button></div>`).join('');
   };
   const droite = () => {
-    if (enAuto()) return `<p><b>${L`Auto`}</b></p><ul class="ciau">${auto.NIVEAUX().map((t, n) => { const x = auto.choisir(n, choisissables(), { projet: !!conv()?.gh }); return `<li><small>${t}</small><span>${pic(x)}${esc(x.n)}</span></li>`; }).join('')}</ul><small>${L`Bob classe votre demande sur cet appareil, sans dépenser de token. Il compare ensuite les prix.`}</small>`;
+    if (enAuto()) return `<p><b>${L`Auto`}</b></p><ul class="ciau">${auto.NIVEAUX().map((t, n) => { const x = auto.choisir(n, choisissables(), { projet: !!conv()?.gh, fav: me().fav }); return `<li><small>${t}</small><span>${pic(x)}${esc(x.n)}</span></li>`; }).join('')}</ul><small>${L`Bob classe votre demande sur cet appareil, sans dépenser de token. Il compare ensuite les prix.`}</small>`;
     const x = mod(), n = x?.pro ? pro.efforts(x.api) : [], a = pro.effort(me(), x);
     return `<p><b>${L`Réflexion`}</b><span>${x ? esc(x.n) : ''}</span></p>` + (n.length ? NIVEAUX().filter(([k]) => n.includes(k)).map(([k, t]) => `<button data-a="cinv:${k}" aria-pressed="${a === k}">${t}${a === k ? ic('ok') : ''}</button>`).join('') + `<small>${L`Plus elle réfléchit, plus la réponse prend de temps et de tokens.`}</small>` : `<small>${L`Cette IA n’a pas de réglage de réflexion.`}</small>`);
   };

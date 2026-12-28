@@ -174,7 +174,7 @@ const trier = (c, t, { photo, joint, plus } = {}) => {
   if (plus) Object.assign(z, { n: Math.min(2, (av?.au.n ?? z.n) + 1), p: 'plus' });
   const id = auto.choisir(z.n, prets().filter(permis), {
     photo, projet: !!c.gh, contexte: c.ctx ? c.ctx.dis + c.ctx.fic + c.ctx.sy : 0, nouveau: Math.ceil((t.length + (joint || 0)) / 3.5), avec: c.au, chaud: Date.now() - (c.ts || 0) < 3e5,
-    sans: [...me().lent || [], ...prets().filter(x => c.ko && x.pro === c.ko).map(x => x.id)], depense: !(me().bud > 0) || pro.depense(me()) < me().bud,
+    sans: [...me().lent || [], ...prets().filter(x => c.ko && x.pro === c.ko).map(x => x.id)], fav: me().fav, depense: !(me().bud > 0) || pro.depense(me()) < me().bud,
   })?.id;
   c.au = id; return { ...z, id };
 };
@@ -964,7 +964,7 @@ const X = {
   // Profils
 };
 
-const R = reglages({ wb, X: () => X, nomIA: () => enAuto() ? L`Auto` : mod()?.n, relieGh: () => cx.relie('github'), quitter: () => go(V[quitte] && (quitte !== 'chat' || conv()) ? quitte : 'home'), passer, atelier: () => atl, synchro, copier, S: () => S, moi: () => me(), kid, page, btn, ligne, tog, seg, ic, esc, dlg, shut, fermerBtn, draw, toast, rond, bob, go1, code, cpt, A, Reco, enregistre, widgets, outils, garder: () => save(), sauver, nid, aller: v => { shut(); go(v); }, occupe: () => busy, invite: () => invite, installes: () => tous().filter(x => have.has(x.id)) });
+const R = reglages({ pic, wb, X: () => X, nomIA: () => enAuto() ? L`Auto` : mod()?.n, relieGh: () => cx.relie('github'), quitter: () => go(V[quitte] && (quitte !== 'chat' || conv()) ? quitte : 'home'), passer, atelier: () => atl, synchro, copier, S: () => S, moi: () => me(), kid, page, btn, ligne, tog, seg, ic, esc, dlg, shut, fermerBtn, draw, toast, rond, bob, go1, code, cpt, A, Reco, enregistre, widgets, outils, garder: () => save(), sauver, nid, aller: v => { shut(); go(v); }, occupe: () => busy, invite: () => invite, installes: () => tous().filter(x => have.has(x.id)) });
 Object.assign(V, R.V); Object.assign(X, R.X);
 // Les actions de chaque sujet sont dans leur fichier (actions-*.js). Elles reçoivent `o`, les fonctions d'ici,
 // et `E`, les variables d'ici qui changent.
