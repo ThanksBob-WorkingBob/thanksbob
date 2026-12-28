@@ -26,12 +26,14 @@ struct Navigation: View {
             Tab("Réglages", image: "Ecrou", value: Ecran.reglages) {
                 NavigationStack {
                     Reglages().navigationDestination(isPresented: $etat.ouvreWidgets) { WidgetsVue() }
+                        .navigationDestination(item: $etat.demandeWidget) { CreerWidget(demande: $0) }
                 }
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .onChange(of: etat.rayonIA) { if etat.rayonIA { onglet = .decouvrir } }
         .onChange(of: etat.ouvreWidgets, initial: true) { if etat.ouvreWidgets { onglet = .reglages } }
+        .onChange(of: etat.demandeWidget) { if etat.demandeWidget != nil { etat.chemin = []; onglet = .reglages } }
         .onChange(of: etat.chemin, initial: true) { if !etat.chemin.isEmpty { onglet = .accueil } }
     }
     #else
