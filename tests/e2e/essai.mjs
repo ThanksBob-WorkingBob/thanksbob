@@ -608,6 +608,18 @@ await etape('bascule en haut des paramètres : Thanks Bob, Working Bob, et retou
   }
 });
 
+await etape('site : rien ne passe devant le menu ouvert, sur téléphone et sur ordinateur', async () => {
+  for (const tel of [1, 0]) for (const page of ['site/index.html', 'site/workingbob.html', 'site/abonnements.html']) {
+    const { p, ctx, soucis } = await ouvrir({ tel, page });
+    await p.locator('.menu summary:visible').click(); await pause(200);
+    const caches = await p.evaluate(() => [...document.querySelectorAll('.menu[open] nav a')].filter(a => {
+      a.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = a.getBoundingClientRect();
+      return [.1, .5, .9].some(x => a !== document.elementFromPoint(r.left + r.width * x, r.top + r.height / 2)?.closest('a'));
+    }).map(a => a.textContent));
+    assert.deepEqual(caches, [], `${page}, ${tel ? 'téléphone' : 'ordinateur'} : liens recouverts`);
+    assert.deepEqual(soucis, []); await ctx.close();
+  }
+});
 await etape('site : Bob et le logo passent de Thanks Bob à Working Bob et retour, sans coupure et sans rejouer sur place', async () => {
   for (const tel of [false, true]) {
     const { p, ctx, soucis } = await ouvrir({ tel, page: 'site/index.html' });
