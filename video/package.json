@@ -3,7 +3,9 @@
   "private": true,
   "scripts": {
     "apercu": "remotion studio",
-    "rendu": "remotion render Presentation sortie/thanks-bob-5s.mp4 --crf=16 --color-space=bt709"
+    "rendu": "remotion render Presentation sortie/thanks-bob-5s.mp4 --crf=16 --color-space=bt709",
+    "rendu-20s": "remotion render Decouverte sortie/thanks-bob-20s.mp4 --crf=18 --color-space=bt709",
+    "sons": "node sons.mjs"
   },
   "dependencies": {
     "@remotion/cli": "4.0.552",

@@ -1,14 +1,9 @@
-import {useEffect, useState} from 'react';
-import {AbsoluteFill, Easing, Img, continueRender, delayRender, interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
-// Les images et la police viennent du site et de l'application, pour ne pas les avoir en double.
+import {AbsoluteFill, Easing, Img, interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
+// Les images viennent du site et de l'application, pour ne pas les avoir en double.
 import bob from '../../docs/img/bob.webp';
 import logo from '../../docs/site/img/logo.svg';
 import iphone from '../../docs/site/img/iphone-accueil.webp';
-import outfit from '../../docs/site/outfit.woff2';
-
-const MARQUE = '#1433ff';
-const NUIT = '#080a17';
-const PALE = '#c9d3ff';
+import {MARQUE, NUIT, PALE, melange, usePolice} from './commun';
 
 // Trois temps : Bob et le logo, puis l'iPhone et deux promesses, puis l'écran bleu avec le slogan.
 const TEMPS_IPHONE = 42;
@@ -19,21 +14,11 @@ const BOB_PETIT = 360;
 const BOB_X = 200;
 const BOB_PIEDS = 1700;
 
-const melange = (a: number, b: number, t: number) => a + (b - a) * t;
-
 export const Presentation = () => {
   const image = useCurrentFrame();
   const {fps, width, height} = useVideoConfig();
 
-  // La vidéo attend la police avant de dessiner la première image.
-  const [attente] = useState(() => delayRender('Police Outfit'));
-  useEffect(() => {
-    const police = new FontFace('Outfit', `url(${outfit}) format("woff2")`, {weight: '600'});
-    police.load().then(() => {
-      document.fonts.add(police);
-      continueRender(attente);
-    });
-  }, [attente]);
+  usePolice();
 
   const ressort = (depart: number, amorti = 14, raideur = 120) =>
     spring({frame: image - depart, fps, config: {damping: amorti, stiffness: raideur}});
