@@ -28,7 +28,8 @@ const titre = p => p.locator('#app h1').first().textContent();
 const toucher = async (p, a) => { await p.locator(`[data-a="${a}"]`).first().click(); await pause(250); };
 // Passe l'accueil, puis relie le serveur d'IA factice : c'est permis sans compte.
 async function entrer(p) {
-  await toucher(p, 'next'); assert.equal(await titre(p), 'Choisir votre IA');
+  await toucher(p, 'next'); assert.equal(await titre(p), 'Installer Bob');
+  await toucher(p, 'tout'); assert.equal(await titre(p), 'Choisir votre IA');
   await toucher(p, 'entrer'); assert.equal(await titre(p), 'Se connecter');
   await toucher(p, 'cnxtard'); assert.equal(await titre(p), 'Bonjour');
 }
@@ -277,6 +278,8 @@ await etape('sur téléphone : en-tête d’une discussion, rangée de filtres',
   assert.match(await p.locator('.top .ia.tel').textContent(), /bob-essai/);
   await toucher(p, 'go:home'); await p.evaluate(() => document.querySelector('nav [data-a="go:mod"]').click()); await pause(300);
   assert.equal(await titre(p), 'IA');
+  assert.equal(await p.locator('.seg').count(), 0, 'la liste courte n’a pas de filtres');
+  await toucher(p, 'toutes');
   assert.equal(await p.locator('.seg').first().evaluate(e => e.classList.contains('suite') === (e.scrollWidth > e.clientWidth + 4)), true);
   assert.deepEqual(soucis, []);
   await ctx.close();

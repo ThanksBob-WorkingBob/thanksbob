@@ -1,5 +1,5 @@
 """Tire des rendus de bob.py les images de l'app et du site : python images.py dossier [visages]"""
-import os, sys
+import os, shutil, sys
 import numpy as np
 from PIL import Image
 D, R = sys.argv[1], os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
@@ -16,18 +16,22 @@ def carre(im, x, y, cote, taille):
 def ecrire(im, f, **o): im.convert('RGBA').save(os.path.join(R, f), **o); print(f, os.path.getsize(os.path.join(R, f)) // 1024, 'ko')
 
 
+def apple(*l): # les mêmes images pour l'app Apple
+    for n in l: shutil.copy(os.path.join(R, f'docs/img/{n}.webp'), os.path.join(R, f'apple/ThanksBob/Bob/{n}.webp'))
+
+
 w = dict(quality=86, alpha_quality=92, method=6)
 def visages(): # les quatre mines, dans l'ordre attendu par docs/js/bob.js
     p = Image.new('RGBa', (800, 800))
     for i, n in enumerate(('dodo', 'surprise', 'clin', 'pense')): p.paste(carre(lire(n), .335, .30, .32, 400), (i % 2 * 400, i // 2 * 400))
-    ecrire(p, 'docs/img/bob-visages.webp', **w)
+    ecrire(p, 'docs/img/bob-visages.webp', **w); apple('bob-visages')
 visages()
 if sys.argv[2:] == ['visages']: sys.exit()
 entier = carre(lire('entier'), -.02, -.025, 1.03, 1200)
 ecrire(entier, 'docs/img/bob.webp', **w)
 ecrire(carre(lire('corps'), 0, -.05, 1.05, 1200), 'docs/img/bob-corps.webp', **w)
 p = Image.new('RGBa', (800, 400)); p.paste(carre(lire('bras'), .60, .37, .32, 400), (0, 0)); p.paste(carre(lire('rire'), .335, .30, .32, 400), (400, 0))
-ecrire(p, 'docs/img/bob-pieces.webp', **w)
+ecrire(p, 'docs/img/bob-pieces.webp', **w); apple('bob-corps', 'bob-pieces')
 ecrire(entier.resize((720, 720), Image.LANCZOS), 'apple/ThanksBob/Assets.xcassets/Bob.imageset/bob.png', optimize=True)
 # image de partage : Bob à droite du logo, dans une lueur bleue sur fond nuit
 def nuit(l, h, cx, cy):

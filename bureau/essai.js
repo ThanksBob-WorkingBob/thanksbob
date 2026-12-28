@@ -70,13 +70,13 @@ for (const l of LANGUES) {
 // Premier lancement, sans compte.
 await p.screenshot({ path: join(PHOTOS, process.platform + '-accueil.png') });
 // L'IA se choisit d'abord ; le compte est proposé ensuite.
-await p.click('text=Commencer'); await p.waitForSelector('[data-a="choix:q2"]');
+await p.click('text=Commencer'); await p.waitForSelector('text=Installer Bob');
 if (process.env.IA) {
-  if (!await p.$('[data-a="choix:q08"]')) await p.click('[data-a="tout"]');
+  await p.click('[data-a="tout"]'); if (!await p.$('[data-a="choix:q08"]')) await p.click('[data-a="tout"]');
   await p.click('[data-a="choix:q08"]'); let t = Date.now(); await p.click('[data-a="dl:q08"]');
-  await p.waitForSelector('text=Votre IA est prête', { timeout: 600000 }); note(`IA installée en ${Math.round((Date.now() - t) / 1000)} s`);
+  await p.waitForSelector('text=Bob est prêt', { timeout: 600000 }); note(`IA installée en ${Math.round((Date.now() - t) / 1000)} s`);
   await p.click('[data-a="entrer"]'); await p.click('text=Continuer sans compte'); await attends(800); await a.close(); [a, p] = await ouvre();
-  note('IA et choix gardés après fermeture', /Qwen3\.5 0\.8B/.test(await texte(p)));
+  note('IA et choix gardés après fermeture', /Rapide|Qwen3\.5 0\.8B/.test(await texte(p)));
   t = Date.now(); await p.fill('#say', 'Pourquoi le ciel est bleu ? Réponds en une phrase.'); await p.click('[data-a="send"]');
   await p.waitForSelector('[data-a="copy:1"]', { timeout: 600000 });
   const r = await p.innerText('.ai'); note(`réponse en ${Math.round((Date.now() - t) / 1000)} s : ${r.slice(0, 200)}`, r.length > 20 && !await p.$('.ai.err'));

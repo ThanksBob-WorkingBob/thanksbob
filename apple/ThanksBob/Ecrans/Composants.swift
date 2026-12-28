@@ -44,23 +44,15 @@ struct Visage: Shape {
 }
 
 struct Symbole: View {
-    var reflechit = false
-    @Environment(\.accessibilityReduceMotion) private var calme
-    @State private var anime = false
-
     var body: some View {
         ZStack {
             Visage(partie: .joues).fill(Color(red: 0.435, green: 0.525, blue: 1))
             Visage(partie: .sourire).fill(.white)
-            // Bob cligne des yeux pendant qu'il réfléchit.
             Visage(partie: .yeux).fill(.white)
-                .scaleEffect(y: anime ? 0.15 : 1, anchor: UnitPoint(x: 0.5, y: 0.453))
-                .animation(anime ? .easeInOut(duration: 0.6).repeatForever() : nil, value: anime)
         }
         .frame(width: 44, height: 44)
         .background(Color(red: 0.078, green: 0.2, blue: 1), in: .rect(cornerRadius: 11))
         .accessibilityHidden(true)
-        .onAppear { anime = reflechit && !calme }
     }
 }
 

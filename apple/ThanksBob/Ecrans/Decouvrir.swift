@@ -66,6 +66,8 @@ struct Decouvrir: View {
     private var modeles: some View {
         List {
             Picker("Filtrer", selection: $filtre) { ForEach(Filtre.allCases, id: \.self) { Text(LocalizedStringKey($0.rawValue)) } }
+                .pickerStyle(.segmented) // le doigt glisse d'une option à l'autre
+                .labelsHidden()
             section("Pour cet appareil", trouves.filter { !$0.lourde })
             section("Demandent plus de mémoire", trouves.filter(\.lourde))
         }

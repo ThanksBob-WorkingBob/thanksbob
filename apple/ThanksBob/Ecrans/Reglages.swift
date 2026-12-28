@@ -8,10 +8,21 @@ struct Reglages: View {
         @Bindable var etat = etat
         Form {
             CompteurEau(litres: etat.donnees.eau ?? 0)
-            Picker("Thème", selection: $etat.donnees.theme) { ForEach(Theme.allCases) { Text($0.nom).tag($0) } }
+            Section("Thème") {
+                Picker("Thème", selection: $etat.donnees.theme) { ForEach(Theme.allCases) { Text($0.nom).tag($0) } }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+            }
             Picker("Langue", selection: $langue) { ForEach(Langue.toutes, id: \.self) { Text(verbatim: Langue.nom($0)).tag($0) } }
                 .onChange(of: langue) { Langue.choisir(langue) }
             if langue != Langue.ici { Text("Fermez Thanks Bob, puis rouvrez-le pour changer de langue.").foregroundStyle(.secondary) }
+            Section {
+                Toggle(isOn: Binding { etat.donnees.sansAnimations != true } set: { etat.donnees.sansAnimations = !$0 }) {
+                    Text("Animations")
+                    Text("La mascotte")
+                }
+                Toggle("Lire les réponses à voix haute", isOn: Binding { etat.donnees.lire == true } set: { etat.donnees.lire = $0 })
+            }
             LabeledContent("Vos discussions", value: String(localized: "Restent sur cet appareil"))
             LabeledContent("Version", value: Version.ici)
             #if os(iOS)
