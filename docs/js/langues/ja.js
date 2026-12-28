@@ -905,7 +905,7 @@ DICO = {
 "Discussions restaurées : {0}": "復元した会話：{0}件",
 "Souvenirs restaurés": "記憶を復元しました",
 "Les IA proposées sont open source : chacune indique son éditeur et sa licence dans l’onglet IA.": "用意されているAIはオープンソースです。開発元とライセンスは「モデル」で確認できます。",
-"Polices Outfit et Atkinson Hyperlegible Next, sous licence libre OFL 1.1.": "フォント：Outfit、Atkinson Hyperlegible Next（フリーライセンス OFL 1.1）",
+"Polices Outfit, Atkinson Hyperlegible Next et JetBrains Mono, sous licence libre OFL 1.1.": "フォント：Outfit、Atkinson Hyperlegible Next、JetBrains Mono（フリーライセンス OFL 1.1）",
 "Copier ce code": "このコードをコピー",
 "Installez Bob pour poser une question": "質問するには Bob をインストール",
 "Tes discussions apparaîtront ici.": "会話はここに表示されます。",

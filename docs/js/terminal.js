@@ -1,9 +1,11 @@
 // Thème « Working Bob » : l'application en terminal. Les couleurs et les formes sont dans terminal.css ;
-// ici, ce que le CSS ne sait pas faire : le nom, la coloration du code et le raccourci de recherche.
+// ici, ce que le CSS ne sait pas faire : le nom, les icônes, la coloration du code et le raccourci de recherche.
 const R = document.documentElement;
 export const TERMINAL = 'terminal';
 export const actif = () => R.classList.contains(TERMINAL);
 export const logo = '<img class="logo" src="img/working-bob.svg" alt="Working Bob">';
+export const nom = () => actif() ? 'Working Bob' : 'Thanks Bob';
+export const icone = () => actif() ? 'img/working-bob-192.png' : 'img/web-192.png';
 export const raccourci = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K';
 
 // Coloration sans toucher à la page : le navigateur peint des passages (CSS Custom Highlight). Le code copié reste intact.
@@ -40,4 +42,16 @@ export const demarrer = () => {
     if (c) { e.preventDefault(); c.focus(); c.select(); }
   });
 };
-export const appliquer = theme => { R.classList.toggle(TERMINAL, theme === TERMINAL); bientot(); };
+// L'onglet du navigateur : son titre et son icône. Dans l'application de bureau, le titre fait aussi changer l'icône (bureau/principal.js).
+const onglet = () => {
+  document.title = nom();
+  for (const l of document.querySelectorAll('link[rel=icon]')) {
+    l.dataset.bob ??= l.getAttribute('href');
+    l.setAttribute('href', !actif() ? l.dataset.bob : l.type === 'image/png' ? icone() : 'img/working-bob-onglet.svg');
+  }
+};
+export const appliquer = theme => {
+  const avant = actif(); R.classList.toggle(TERMINAL, theme === TERMINAL);
+  if (avant !== actif()) onglet();
+  bientot();
+};

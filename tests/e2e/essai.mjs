@@ -499,6 +499,11 @@ await etape('thème Working Bob : il s’applique, survit au rechargement, color
     assert.equal(await classe(), true);
     await pause(500); await p.reload(); await p.waitForSelector('#app main'); await pause(300);
     assert.equal(await classe(), true);
+    // L'onglet prend le nom et le logo du thème, et l'icône existe bien.
+    assert.equal(await p.title(), 'Working Bob');
+    const icones = () => p.evaluate(() => [...document.querySelectorAll('link[rel=icon]')].map(l => l.getAttribute('href')));
+    assert.deepEqual(await icones(), ['img/working-bob-onglet.svg', 'img/working-bob-192.png']);
+    for (const u of await icones()) assert.equal((await p.request.get(ICI + u)).status(), 200, u);
     assert.ok(await p.evaluate(() => document.fonts.load('16px "JetBrains Mono"').then(l => l.length > 0)), 'la police est là');
     await aller('go:home'); assert.equal(await p.locator('.idees button').first().getAttribute('data-a'), 'new:code');
     if (!tel) {
@@ -515,7 +520,7 @@ await etape('thème Working Bob : il s’applique, survit au rechargement, color
     assert.deepEqual(vu, [[1, 1, 1], '<pre><code>const a = "1"; // fin</code></pre>']);
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'rien ne dépasse');
     await aller('go:par'); await aller('rg:apparence'); await toucher(p, 'theme:');
-    assert.equal(await classe(), false); await pause(200); assert.equal(await p.evaluate(() => CSS.highlights.size), 0);
+    assert.equal(await classe(), false); assert.equal(await p.title(), 'Thanks Bob'); assert.ok((await icones()).every(u => !u.includes('working'))); await pause(200); assert.equal(await p.evaluate(() => CSS.highlights.size), 0);
     assert.deepEqual(soucis, []); await ctx.close();
   }
 });

@@ -17,7 +17,13 @@ const WORKING = 'M250 0 22 -703H156L325 -162H280L446 -703H547L713 -162H667L837 -
 const nom = (symbole, t, b) => svg(`<g transform="translate(123 -6) scale(3.6)">${symbole}</g><g transform="translate(1210 810)"><path fill="${t}" d="${WORKING}"/><path fill="${b}" transform="translate(4005)" d="${BOB}"/></g>`, '127 0 6858 1040');
 // L'icône d'application : la fenêtre prend toute la place, le système arrondit les coins.
 const app = svg(`<path fill="${NUIT}" d="M0 0H256V256H0Z"/>${barre(BLEU)}${visage(BLEU)}`);
+// L'icône aux bords arrondis, cernée de bleu : onglet, notifications et application de bureau, sur fond clair ou foncé.
+const forme = (() => { let d = ''; for (let i = 0; i < 360; i++) { const a = i * Math.PI / 180, f = x => Math.sign(x) * Math.abs(x) ** .4; d += (i ? 'L' : 'M') + (128 + 128 * f(Math.cos(a))).toFixed(1) + ' ' + (128 + 128 * f(Math.sin(a))).toFixed(1); } return d + 'Z'; })();
+const cernee = (dedans, trait) => svg(`<clipPath id="r"><path d="${forme}"/></clipPath><path fill="${NUIT}" d="${forme}"/><g clip-path="url(#r)">${dedans}<path fill="none" stroke="${BLEU}" stroke-width="${trait}" d="${forme}"/></g>`);
+// À 16 points, les trois points se brouillent : une barre pleine et un visage plus gros.
+const onglet = cernee(`<path fill="${BLEU}" d="M0 0H256V56H0Z"/><g transform="translate(-32 -21) scale(1.25)">${visage(BLEU)}</g>`, 28);
 const F = {
+  'icone-arrondie': cernee(barre(BLEU) + visage(BLEU), 14), onglet,
   symbole: svg(fenetre()), 'symbole-petit': svg(fenetre({ petit: true })), 'symbole-sur-fonce': svg(fenetre({ contour: true })), 'symbole-blanc': svg(decoupee('#fff')), 'symbole-nuit': svg(decoupee(NUIT)),
   'nom-sur-clair': nom(fenetre(), NUIT, BLEU), 'nom-sur-fonce': nom(fenetre({ contour: true }), BLEU, BLEU), icone: app,
 };
@@ -28,5 +34,10 @@ for (const [n, c] of Object.entries(F)) fs.writeFileSync(`${D}${n}.svg`, c);
   await png('icone-1024.png', F.icone, 1024); await png('symbole-512.png', F.symbole, 512); await png('symbole-32.png', F['symbole-petit'], 32);
   const H = Math.round(2400 * 1040 / 6858);
   await png('nom-sur-clair.png', F['nom-sur-clair'], 2400, H); await png('nom-sur-fonce.png', F['nom-sur-fonce'], 2400, H);
+  const I = D + '../../docs/img/';
+  for (const t of [192, 512]) await png(`icone-arrondie-${t}.png`, F['icone-arrondie'], t);
+  // Copies servies par l'application.
+  fs.copyFileSync(D + 'onglet.svg', I + 'working-bob-onglet.svg'); fs.copyFileSync(D + 'icone-arrondie-192.png', I + 'working-bob-192.png'); fs.copyFileSync(D + 'icone-arrondie-512.png', I + 'working-bob-512.png');
+  fs.copyFileSync(D + 'nom-sur-fonce.svg', I + 'working-bob.svg'); fs.copyFileSync(D + 'symbole-sur-fonce.svg', I + 'working-bob-tete.svg');
   await b.close();
 })();

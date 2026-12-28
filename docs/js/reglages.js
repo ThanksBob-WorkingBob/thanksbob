@@ -1,6 +1,7 @@
 // Pages de réglages. Les choses propres à une personne sont gardées dans son profil (moi()), le reste dans S.
 import { APPLE, BUREAU, NATIF, VERSION } from './config.js';
 import { L, LANGUE, LANGUES, REGION, changerLangue, enumerer } from './langue.js';
+import * as terminal from './terminal.js';
 import { ETAPES, SOURCE, bilan, litres } from './eau.js';
 
 const mois = () => new Date().toISOString().slice(0, 7), jour = () => new Date().toLocaleDateString('sv');
@@ -21,7 +22,7 @@ export const avertir = async texte => {
   if (!document.hidden) return;
   if (APPLE) return webkit.messageHandlers.thanksbob.postMessage({ notifier: texte });
   if (!NOTIF || Notification.permission !== 'granted') return;
-  const o = { icon: 'img/web-192.png', tag: 'thanksbob' }, r = BUREAU ? null : await navigator.serviceWorker?.getRegistration();
+  const o = { icon: terminal.icone(), tag: 'thanksbob' }, r = BUREAU ? null : await navigator.serviceWorker?.getRegistration();
   try { r ? await r.showNotification(texte, o) : new Notification(texte, o); } catch (e) { console.error(e); }
 };
 
@@ -189,7 +190,7 @@ export function reglages(o) {
     essai() { try { speechSynthesis.cancel(); speechSynthesis.speak(phrase(L`Bonjour, je suis Bob. Voici ma voix.`, o.S())); } catch { toast(L`La lecture à voix haute n’est pas disponible ici.`); } },
     poser() { dlg(`<h1 id="dt">${L`Ajouter à l’écran d’accueil`}</h1><p>${L`Touchez Partager dans Safari, puis « Sur l’écran d’accueil ».`}</p>${fermerBtn(L`Fermer`)}`); },
     maj() { o.sauver().then(() => BUREAU ? thanksbobBureau.maj() : location.reload()); },
-    infos() { dlg(`<h1 id="dt">Thanks Bob</h1><p>${L`Version ${VERSION}`}</p><p>${L`Les IA proposées sont open source : chacune indique son éditeur et sa licence dans l’onglet IA.`}</p><p class="soft">${L`Polices Outfit et Atkinson Hyperlegible Next, sous licence libre OFL 1.1.`}</p>${fermerBtn(L`Fermer`)}`); },
+    infos() { dlg(`<h1 id="dt">${terminal.nom()}</h1><p>${L`Version ${VERSION}`}</p><p>${L`Les IA proposées sont open source : chacune indique son éditeur et sa licence dans l’onglet IA.`}</p><p class="soft">${L`Polices Outfit, Atkinson Hyperlegible Next et JetBrains Mono, sous licence libre OFL 1.1.`}</p>${fermerBtn(L`Fermer`)}`); },
     async deco() { if (o.occupe()) return toast(L`Attendez la fin de la réponse.`); await cpt.sortir(); o.aller('home'); toast(L`Vous êtes déconnecté`); },
   };
 

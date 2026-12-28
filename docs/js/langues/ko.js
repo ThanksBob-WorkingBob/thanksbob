@@ -905,7 +905,7 @@ DICO = {
 "Discussions restaurées : {0}": "복원한 대화: {0}개",
 "Souvenirs restaurés": "기억을 복원했어요",
 "Les IA proposées sont open source : chacune indique son éditeur et sa licence dans l’onglet IA.": "제공되는 AI는 오픈 소스예요. 만든 곳과 라이선스는 ‘모델’에서 볼 수 있어요.",
-"Polices Outfit et Atkinson Hyperlegible Next, sous licence libre OFL 1.1.": "글꼴: Outfit, Atkinson Hyperlegible Next (자유 라이선스 OFL 1.1)",
+"Polices Outfit, Atkinson Hyperlegible Next et JetBrains Mono, sous licence libre OFL 1.1.": "글꼴: Outfit, Atkinson Hyperlegible Next, JetBrains Mono (자유 라이선스 OFL 1.1)",
 "Copier ce code": "이 코드 복사",
 "Installez Bob pour poser une question": "Bob을 설치하고 질문하세요",
 "Tes discussions apparaîtront ici.": "대화가 여기에 표시돼요.",

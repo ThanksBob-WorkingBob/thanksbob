@@ -905,7 +905,7 @@ DICO = {
 "Discussions restaurées : {0}": "Chats restored: {0}",
 "Souvenirs restaurés": "Memories restored",
 "Les IA proposées sont open source : chacune indique son éditeur et sa licence dans l’onglet IA.": "The AIs offered are open source: each one shows its publisher and its license in Models.",
-"Polices Outfit et Atkinson Hyperlegible Next, sous licence libre OFL 1.1.": "Fonts: Outfit and Atkinson Hyperlegible Next, under the free OFL 1.1 license.",
+"Polices Outfit, Atkinson Hyperlegible Next et JetBrains Mono, sous licence libre OFL 1.1.": "Fonts: Outfit, Atkinson Hyperlegible Next and JetBrains Mono, under the free OFL 1.1 license.",
 "Copier ce code": "Copy this code",
 "Installez Bob pour poser une question": "Install Bob to ask a question",
 "Tes discussions apparaîtront ici.": "Your chats will show up here.",
