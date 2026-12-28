@@ -5,8 +5,9 @@ La version Mac est une application native, faite avec Xcode : voir [apple](../ap
 L'application embarque le dossier `docs` (la version web) dans une fenêtre Electron : une seule version à entretenir. L'IA tourne sur l'ordinateur, avec sa carte graphique quand elle le permet.
 
 - `principal.js` : la fenêtre, les fichiers embarqués, les liens, les autorisations, les mises à jour.
-- `pont.cjs` : la seule chose que la page peut demander à l'application (chercher une mise à jour).
+- `pont.cjs` : la seule chose que la page peut demander à l'application (chercher une mise à jour, dire sa langue).
 - `essai.js` : essai de la vraie application.
+- `essai-maj.js` : essai de la mise à jour.
 
 ## Essayer
 
@@ -16,7 +17,10 @@ L'application embarque le dossier `docs` (la version web) dans une fenêtre Elec
 
 ## Publier une version
 
-Changez `VERSION` dans `docs/js/config.js` et envoyez sur `main`. GitHub fabrique les trois paquets (Windows, Mac, Linux), les installe, leur pose une vraie question, puis les publie dans « Releases » si tout marche. Les liens du site mènent toujours à la dernière version. L'application prévient quand une nouvelle version existe ; la personne la télécharge elle-même.
+Changez `VERSION` dans `docs/js/config.js` et envoyez sur `main`. GitHub fabrique les trois paquets (Windows, Mac, Linux), les installe, leur pose une vraie question, puis les publie dans « Releases » si tout marche. Les liens du site mènent toujours à la dernière version. L'application propose la nouvelle version à l'ouverture, puis la télécharge, la vérifie, l'installe et se rouvre.
+
+- **Windows et Linux** : `electron-updater` lit `latest.yml` et `latest-linux.yml`, publiés avec les paquets. Linux demande le mot de passe de l'ordinateur.
+- **Mac** : Sparkle lit `appcast.xml`. L'image est signée avec la clé privée rangée dans le secret GitHub `SPARKLE_CLE` ; la clé publique est dans `apple/Mac-Info.plist`. Sans ce secret, les Mac installés ne voient pas la nouvelle version. Gardez une copie de la clé : perdue, il faut réinstaller l'application à la main une fois.
 
 ## Avertissements à l'ouverture
 
