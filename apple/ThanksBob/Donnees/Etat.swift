@@ -50,6 +50,8 @@ struct Sauvegarde: Codable, Equatable {
     /// Facultatifs : une ancienne sauvegarde ne les a pas.
     var sansAnimations: Bool?
     var lire: Bool?
+    /// WorkingBob, le mode pour coder, sur Mac.
+    var workingBob: Bool?
     var discussions: [Discussion] = []
     var souvenirs: [Souvenir] = []
 }

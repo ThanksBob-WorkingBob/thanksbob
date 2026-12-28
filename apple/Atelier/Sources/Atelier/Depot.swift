@@ -137,7 +137,7 @@ public enum Depot {
     }
 
     public struct Ligne: Codable, Hashable, Sendable { public var g: String, t: String; public init(_ g: String, _ t: String) { self.g = g; self.t = t } }
-    public struct Differences: Codable, Hashable, Sendable { public var plus = 0, moins = 0, l: [Ligne] = [] }
+    public struct Differences: Codable, Hashable, Sendable { public var plus = 0, moins = 0, l: [Ligne] = []; public init(plus: Int = 0, moins: Int = 0, l: [Ligne] = []) { self.plus = plus; self.moins = moins; self.l = l } }
     /// Différences ligne par ligne. « … » : des lignes pareilles sont sautées.
     public static func differences(_ avant: String?, _ apres: String?, max: Int = 300) -> Differences {
         func c(_ t: String?) -> [String] { var l = (t ?? "").replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: "\n"); if l.last == "" { l.removeLast() }; return l }

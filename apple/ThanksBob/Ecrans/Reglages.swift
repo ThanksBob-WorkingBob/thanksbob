@@ -26,6 +26,12 @@ struct Reglages: View {
                 }
                 Toggle("Lire les réponses à voix haute", isOn: Binding { etat.donnees.lire == true } set: { etat.donnees.lire = $0 })
             }
+            #if os(macOS)
+            Toggle(isOn: Binding { etat.donnees.workingBob == true } set: { etat.donnees.workingBob = $0 ? true : nil }) {
+                Text(verbatim: "WorkingBob")
+                Text("Le mode pour coder : projets, éditeur, terminal, Git, Claude et GPT")
+            }
+            #endif
             LabeledContent("Vos discussions", value: String(localized: "Restent sur cet appareil"))
             #if os(iOS)
             NavigationLink("Mémoire") { MemoireVue() }

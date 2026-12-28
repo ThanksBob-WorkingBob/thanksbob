@@ -1,0 +1,95 @@
+#if os(macOS)
+import Atelier
+import SwiftUI
+
+/// Tokens et dépenses, sans rien cacher.
+struct Utilisation: View {
+    @Environment(Chantier.self) private var c
+    @State private var periode = Journal.Periode.jour
+    @State private var limite = ""
+
+    var body: some View {
+        let t = c.donnees.journal.total(periode)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                HStack { Text(L("Utilisation")).font(.title.bold()); Spacer(); Picker("", selection: $periode) { Text(L("Jour")).tag(Journal.Periode.jour); Text(L("Semaine")).tag(Journal.Periode.semaine); Text(L("Mois")).tag(Journal.Periode.mois) }.pickerStyle(.segmented).labelsHidden().fixedSize() }
+                HStack(spacing: 10) {
+                    chiffre(L("Dépense estimée"), (t.tout.connu ? "" : "≥ ") + Chiffres.argent(t.tout.dollars)); chiffre(L("Tokens envoyés"), Chiffres.nombre(t.tout.u.i + t.tout.u.w))
+                    chiffre(L("Tokens relus"), Chiffres.nombre(t.tout.u.c)); chiffre(L("Tokens reçus"), Chiffres.nombre(t.tout.u.o))
+                }
+                VStack(spacing: 0) {
+                    if t.ia.isEmpty { Text(L("Rien pour l’instant.")).foregroundStyle(Teinte.doux).padding(16) }
+                    ForEach(t.ia, id: \.id) { id, l in
+                        let nom = c.ias.first { ($0.api.map(Prix.sansDate) ?? $0.id) == id }?.nom ?? Modele.trouver(id)?.nom ?? id
+                        HStack(spacing: 11) {
+                            LogoIA(nom: nom)
+                            VStack(alignment: .leading, spacing: 2) { Text(nom).bold(); Text(L("\(Chiffres.nombre(l.u.i + l.u.w)) envoyés, \(Chiffres.nombre(l.u.c)) relus, \(Chiffres.nombre(l.u.o)) reçus") + (l.estime ? " · " + L("estimé") : "")).font(.callout).foregroundStyle(Teinte.doux) }
+                            Spacer()
+                            Text(!l.connu ? L("Prix inconnu") : l.dollars == 0 ? L("Gratuit") : Chiffres.argent(l.dollars)).monospacedDigit()
+                        }
+                        .padding(12)
+                        if id != t.ia.last?.id { Trait() }
+                    }
+                }
+                .frame(maxWidth: .infinity).cadre()
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(L("Limite du mois")).font(.headline)
+                    if let m = c.donnees.limite { ProgressView(value: min(1, c.donnees.journal.depense / max(m, 0.01))) { Text("\(Chiffres.argent(c.donnees.journal.depense)) / \(Chiffres.argent(m))").monospacedDigit() }.tint(c.reste ? Teinte.accent : Teinte.rouge) }
+                    Text(L("Bob s’arrête avant d’envoyer une nouvelle demande quand l’estimation atteint ce montant.")).foregroundStyle(Teinte.doux)
+                    HStack {
+                        TextField(L("Montant en dollars"), text: $limite).textFieldStyle(.plain).padding(.horizontal, 10).frame(width: 170, height: 34).cadre(Teinte.champ, coins: 8).onSubmit(poser)
+                        Button(L("Enregistrer"), action: poser).buttonStyle(Premier()).disabled(montant == nil)
+                        if c.donnees.limite != nil { Button(L("Retirer la limite")) { c.donnees.limite = nil; limite = "" }.buttonStyle(Second()) }
+                    }
+                    Text(L("C’est une estimation faite sur cet appareil. Fixez aussi une limite chez Anthropic ou OpenAI.")).font(.callout).foregroundStyle(Teinte.doux)
+                }
+                .padding(16).frame(maxWidth: .infinity, alignment: .leading).cadre()
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(L("Prix pour un million de tokens")).font(.headline)
+                    ForEach(c.ias.filter { $0.api != nil }) { x in HStack { Text(x.nom); Spacer(); Text(Prix.de(x.api!).map { "\(Chiffres.argent($0.envoyes)) / \(Chiffres.argent($0.relus)) / \(Chiffres.argent($0.recus))" } ?? L("Prix inconnu")).monospacedDigit().foregroundStyle(Teinte.doux) } }
+                    Text(L("Envoyés, relus, reçus. Relevé le \(Prix.releve). Les IA installées sont gratuites.")).font(.callout).foregroundStyle(Teinte.doux)
+                }
+                .padding(16).frame(maxWidth: .infinity, alignment: .leading).cadre()
+            }
+            .frame(maxWidth: 760).padding(28).frame(maxWidth: .infinity)
+        }
+        .onAppear { limite = c.donnees.limite.map { $0.formatted(.number.grouping(.never)) } ?? "" }
+    }
+    private var montant: Double? { Double(limite.replacingOccurrences(of: ",", with: ".")).flatMap { $0 > 0 ? $0 : nil } }
+    private func poser() { if let montant { c.donnees.limite = (montant * 100).rounded() / 100 } }
+    private func chiffre(_ t: String, _ v: String) -> some View { VStack(alignment: .leading, spacing: 4) { Text(t).font(.callout).foregroundStyle(Teinte.doux).lineLimit(1); Text(v).font(.title3.bold()).monospacedDigit() }.padding(13).frame(maxWidth: .infinity, alignment: .leading).cadre() }
+}
+
+/// Ce que l'IA avait en tête à sa dernière réponse.
+struct ContexteVue: View {
+    @Environment(Chantier.self) private var c
+    let fil: Fil
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(L("Contexte")).font(.headline)
+            if let x = fil.contexte {
+                let libre = max(0, x.max - x.pris - x.reserve), l: [(String, Int, Color)] = [(L("Discussion et demande"), x.discussion, Teinte.accent), (L("Fichiers et outils"), x.fichiers, Teinte.vert), (L("Consignes de Bob"), x.consignes, Color.orange), (L("Place gardée pour la réponse"), x.reserve, Teinte.doux), (L("Libre"), libre, Teinte.survol)]
+                Text(L("Ce que l’IA avait en tête à sa dernière réponse, environ.")).foregroundStyle(Teinte.doux)
+                Text("\(Chiffres.nombre(x.pris)) / \(Chiffres.nombre(x.max))").monospacedDigit().bold()
+                GeometryReader { g in HStack(spacing: 0) { ForEach(l, id: \.0) { _, n, k in k.frame(width: g.size.width * Double(n) / Double(max(1, l.reduce(0) { $0 + $1.1 }))) } } }.frame(height: 9).clipShape(.capsule).accessibilityHidden(true)
+                ForEach(l, id: \.0) { t, n, k in HStack { Circle().fill(k).frame(width: 8, height: 8); Text(t); Spacer(); Text(Chiffres.nombre(n)).monospacedDigit() } }
+                if fil.messages.count > 3 { Button(L("Résumer la discussion")) { Task { await c.resumer(fil.id) } }.buttonStyle(Second()).disabled(c.enCours != nil); Text(L("L’IA garde un résumé. Les demandes suivantes coûtent moins.")).font(.callout).foregroundStyle(Teinte.doux) }
+            } else { Text(L("Posez d’abord une question.")).foregroundStyle(Teinte.doux) }
+        }
+        .font(.system(size: 13)).padding(16).frame(width: 330).background(Teinte.carte).foregroundStyle(Teinte.encre).preferredColorScheme(.dark)
+    }
+}
+struct CompteVue: View {
+    let nom: String, k: MessageCode.Compte
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Text(L("Cette réponse")).font(.headline)
+            rang(L("IA"), nom); rang(L("Tokens envoyés"), (k.u.i + k.u.w).formatted()); if k.u.c > 0 { rang(L("Tokens relus, moins chers"), k.u.c.formatted()) }; rang(L("Tokens reçus"), k.u.o.formatted())
+            rang(L("Coût estimé"), k.dollars.map { $0 == 0 ? L("Gratuit") : Chiffres.argent($0) } ?? L("Prix inconnu"))
+            if k.estime { Text(L("Cette IA ne donne pas ses chiffres : ils sont estimés d’après la longueur du texte.")).font(.callout).foregroundStyle(Teinte.doux) }
+        }
+        .font(.system(size: 13)).padding(16).frame(width: 300).background(Teinte.carte).foregroundStyle(Teinte.encre).preferredColorScheme(.dark)
+    }
+    private func rang(_ t: String, _ v: String) -> some View { HStack { Text(t).foregroundStyle(Teinte.doux); Spacer(); Text(v).monospacedDigit() } }
+}
+#endif

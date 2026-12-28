@@ -13,8 +13,8 @@ import Glibc
 public struct Trouve: Codable, Hashable, Sendable { public var p: String, n: Int, t: String; public init(p: String, n: Int, t: String) { self.p = p; self.n = n; self.t = t } }
 /// `fin` : code de sortie, ou nil si la commande tourne encore.
 public struct Sortie: Codable, Hashable, Sendable { public var fin: Int?, t: String; public init(fin: Int?, t: String) { self.fin = fin; self.t = t } }
-public struct Lecture: Codable, Sendable { public var h: String?, s: String?, e: String? }
-public struct Ecriture: Codable, Sendable { public var p: String, h: String?, s: String; public init(p: String, h: String?, s: String) { self.p = p; self.h = h; self.s = s } }
+public struct Lecture: Codable, Sendable { public var h: String?, s: String?, e: String?; public init(h: String? = nil, s: String? = nil, e: String? = nil) { self.h = h; self.s = s; self.e = e } }
+public struct Ecriture: Codable, Hashable, Sendable { public var p: String, h: String?, s: String; public init(p: String, h: String?, s: String) { self.p = p; self.h = h; self.s = s } }
 /// `change` : fichiers modifiés entre-temps, rien n'a été écrit. Sinon `avant` : de quoi revenir en arrière.
 public struct Ecrits: Codable, Sendable { public var change: [String] = [], avant: [Ecriture] = [] }
 public struct EtatGit: Codable, Equatable, Sendable { public struct F: Codable, Hashable, Sendable, Identifiable { public var e: String, p: String; public var id: String { p } }; public var branche = "", branches: [String] = [], fichiers: [F] = []; public init() {} }

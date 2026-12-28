@@ -5,12 +5,19 @@ struct ThanksBobApp: App {
     @State private var etat = Etat()
     #if os(macOS)
     @NSApplicationDelegateAdaptor private var delegue: Delegue
+    @State private var chantier: Chantier?
     #endif
 
     var body: some Scene {
         WindowGroup {
             Racine()
                 .environment(etat)
+                #if os(macOS)
+                .environment(chantier)
+                .onChange(of: etat.donnees.workingBob, initial: true) { if etat.donnees.workingBob == true, chantier == nil { chantier = Chantier(etat); delegue.chantier = chantier } }
+                .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
+                .onOpenURL { if $0.scheme == "thanksbob", $0.host() == "workingbob" { etat.donnees.bienvenueVue = true; etat.donnees.workingBob = true } }
+                #endif
                 .preferredColorScheme(etat.donnees.theme.apparence)
                 .tint(.accentColor)
                 .scrollIndicators(.hidden)
@@ -40,9 +47,12 @@ enum Version {
 
 #if os(macOS)
 final class Delegue: NSObject, NSApplicationDelegate {
+    var chantier: Chantier?
+    private(set) static weak var actuel: Delegue?
+    override init() { super.init(); Self.actuel = self }
     func applicationShouldTerminateAfterLastWindowClosed(_ app: NSApplication) -> Bool { true }
     // Tout est déjà enregistré. Sortir tout de suite évite que llama.cpp s'arrête pendant un calcul et affiche une erreur.
-    func applicationWillTerminate(_ n: Notification) { _exit(0) }
+    func applicationWillTerminate(_ n: Notification) { chantier?.enregistrer(); chantier?.sessions.forEach { $0.arreter() }; _exit(0) }
 }
 #endif
 
@@ -51,11 +61,19 @@ struct Racine: View {
     #if os(iOS)
     @Environment(\.scenePhase) private var phase
     @Environment(\.openURL) private var ouvrir
+    #else
+    @Environment(Chantier.self) private var chantier: Chantier?
     #endif
 
     var body: some View {
         @Bindable var etat = etat
-        Group { if etat.donnees.bienvenueVue { Navigation() } else { Bienvenue() } }
+        Group {
+            #if os(macOS)
+            if etat.donnees.workingBob == true, let chantier { AtelierVue().environment(chantier) } else if etat.donnees.bienvenueVue { Navigation() } else { Bienvenue() }
+            #else
+            if etat.donnees.bienvenueVue { Navigation() } else { Bienvenue() }
+            #endif
+        }
             .sheet(isPresented: $etat.besoinIA) { PremiereIA() }
             #if os(iOS)
             .onOpenURL { if let u = etat.ouvrir($0) { ouvrir(u) } }
@@ -116,6 +134,9 @@ struct Bienvenue: View {
             .buttonStyle(.glassProminent)
             .controlSize(.large)
             .tint(Color.marque)
+            #if os(macOS)
+            Button("Vous codez ? Ouvrez WorkingBob") { etat.donnees.bienvenueVue = true; etat.donnees.workingBob = true }.controlSize(.large)
+            #endif
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

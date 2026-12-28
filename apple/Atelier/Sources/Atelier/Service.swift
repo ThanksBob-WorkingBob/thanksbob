@@ -1,5 +1,6 @@
 #if os(macOS)
 import Foundation
+import XPC
 
 // L'application reste enfermée dans son bac à sable. Un petit service à part, livré dedans, touche aux projets et au terminal : lui seul en a le droit.
 
@@ -73,7 +74,7 @@ public final class Serviteur: NSObject, ServiceAtelier, @unchecked Sendable {
 }
 
 /// À lancer dans le service : attend l'application.
-public final class Accueil: NSObject, NSXPCListenerDelegate {
+public final class Guichet: NSObject, NSXPCListenerDelegate {
     public func listener(_ l: NSXPCListener, shouldAcceptNewConnection c: NSXPCConnection) -> Bool {
         let s = Serviteur(c)
         c.exportedInterface = NSXPCInterface(with: ServiceAtelier.self); c.exportedObject = s
@@ -81,6 +82,6 @@ public final class Accueil: NSObject, NSXPCListenerDelegate {
         c.invalidationHandler = { s.toutArreter() }; c.interruptionHandler = { s.toutArreter() }
         c.resume(); return true
     }
-    public static func ouvrir() -> Never { let d = Accueil(), l = NSXPCListener.service(); l.delegate = d; withExtendedLifetime(d) { l.resume() }; fatalError() }
+    public static func ouvrir() -> Never { let d = Guichet(), l = NSXPCListener.service(); l.delegate = d; withExtendedLifetime(d) { l.resume() }; fatalError() }
 }
 #endif

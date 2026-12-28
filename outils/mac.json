@@ -1,0 +1,653 @@
+{
+ "Vous codez ? Ouvrez WorkingBob": [
+  "Do you code? Open WorkingBob",
+  "¿Programa? Abra WorkingBob",
+  "Sie programmieren? WorkingBob öffnen",
+  "コードを書く方は WorkingBob へ",
+  "코딩하시나요? WorkingBob 열기"
+ ],
+ "Le mode pour coder : projets, éditeur, terminal, Git, Claude et GPT": [
+  "The coding mode: projects, editor, terminal, Git, Claude and GPT",
+  "El modo para programar: proyectos, editor, terminal, Git, Claude y GPT",
+  "Der Modus zum Programmieren: Projekte, Editor, Terminal, Git, Claude und GPT",
+  "コーディング用モード：プロジェクト、エディター、ターミナル、Git、Claude、GPT",
+  "코딩 모드: 프로젝트, 편집기, 터미널, Git, Claude, GPT"
+ ],
+ "Cacher le menu": [
+  "Hide the menu",
+  "Ocultar el menú",
+  "Menü ausblenden",
+  "メニューを隠す",
+  "메뉴 숨기기"
+ ],
+ "Montrer le menu": [
+  "Show the menu",
+  "Mostrar el menú",
+  "Menü einblenden",
+  "メニューを表示",
+  "메뉴 보기"
+ ],
+ "Nouvelle discussion dans %@": [
+  "New chat in %@",
+  "Nueva conversación en %@",
+  "Neuer Chat in %@",
+  "%@ で新しい会話",
+  "%@에서 새 대화"
+ ],
+ "Supprimer cette discussion ?": [
+  "Delete this chat?",
+  "¿Eliminar esta conversación?",
+  "Diesen Chat löschen?",
+  "この会話を削除しますか？",
+  "이 대화를 삭제할까요?"
+ ],
+ "Les fichiers du projet ne changent pas.": [
+  "The project files do not change.",
+  "Los archivos del proyecto no cambian.",
+  "Die Projektdateien ändern sich nicht.",
+  "プロジェクトのファイルは変わりません。",
+  "프로젝트 파일은 바뀌지 않습니다."
+ ],
+ "Sur quoi travaillez-vous ?": [
+  "What are you working on?",
+  "¿En qué está trabajando?",
+  "Woran arbeiten Sie?",
+  "何に取り組みますか？",
+  "무슨 작업을 하시나요?"
+ ],
+ "Ouvrez le dossier d’un projet. Bob lit le code, le modifie et lance vos commandes, toujours avec votre accord.": [
+  "Open a project folder. Bob reads the code, changes it and runs your commands, always with your approval.",
+  "Abra la carpeta de un proyecto. Bob lee el código, lo modifica y ejecuta sus comandos, siempre con su permiso.",
+  "Öffnen Sie einen Projektordner. Bob liest den Code, ändert ihn und führt Ihre Befehle aus, immer mit Ihrer Zustimmung.",
+  "プロジェクトのフォルダーを開いてください。Bob がコードを読み、変更し、コマンドを実行します。必ずあなたの許可を求めます。",
+  "프로젝트 폴더를 여세요. Bob이 코드를 읽고 수정하고 명령을 실행하며, 항상 허락을 구합니다."
+ ],
+ "Ouvrir un terminal": [
+  "Open a terminal",
+  "Abrir un terminal",
+  "Terminal öffnen",
+  "ターミナルを開く",
+  "터미널 열기"
+ ],
+ "Reliez Claude ou GPT": [
+  "Connect Claude or GPT",
+  "Conecte Claude o GPT",
+  "Claude oder GPT verbinden",
+  "Claude または GPT をつなぐ",
+  "Claude 또는 GPT 연결"
+ ],
+ "Ces IA lisent le projet elles-mêmes et réussissent les tâches difficiles. Il faut une clé, payée au token.": [
+  "These AIs read the project themselves and handle difficult tasks. You need a key, billed per token.",
+  "Estas IA leen el proyecto por sí mismas y resuelven tareas difíciles. Hace falta una clave, que se paga por token.",
+  "Diese KIs lesen das Projekt selbst und schaffen schwierige Aufgaben. Sie brauchen einen Schlüssel, abgerechnet pro Token.",
+  "これらの AI は自分でプロジェクトを読み、難しい作業もこなします。トークン課金のキーが必要です。",
+  "이 AI들은 스스로 프로젝트를 읽고 어려운 작업도 해냅니다. 토큰당 요금이 부과되는 키가 필요합니다."
+ ],
+ "Retirer %@ de la liste": [
+  "Remove %@ from the list",
+  "Quitar %@ de la lista",
+  "%@ aus der Liste entfernen",
+  "%@ をリストから外す",
+  "목록에서 %@ 빼기"
+ ],
+ "Retirer %@ de la liste ?": [
+  "Remove %@ from the list?",
+  "¿Quitar %@ de la lista?",
+  "%@ aus der Liste entfernen?",
+  "%@ をリストから外しますか？",
+  "목록에서 %@을(를) 뺄까요?"
+ ],
+ "Ses discussions seront supprimées. Le dossier reste sur votre Mac.": [
+  "Its chats will be deleted. The folder stays on your Mac.",
+  "Se eliminarán sus conversaciones. La carpeta se queda en su Mac.",
+  "Seine Chats werden gelöscht. Der Ordner bleibt auf Ihrem Mac.",
+  "会話は削除されます。フォルダーは Mac に残ります。",
+  "대화는 삭제됩니다. 폴더는 Mac에 남습니다."
+ ],
+ "Relire": [
+  "Review",
+  "Revisar",
+  "Prüfen",
+  "確認する",
+  "검토"
+ ],
+ "Regarde les fichiers": [
+  "Looks at the files",
+  "Mira los archivos",
+  "Sieht sich die Dateien an",
+  "ファイルを確認",
+  "파일 살펴보기"
+ ],
+ "nouveau": [
+  "new",
+  "nuevo",
+  "neu",
+  "新規",
+  "새 파일"
+ ],
+ "Écrit dans les fichiers": [
+  "Written to the files",
+  "Escrito en los archivos",
+  "In die Dateien geschrieben",
+  "ファイルに書き込み済み",
+  "파일에 저장됨"
+ ],
+ "%@ tokens": [
+  "%@ tokens",
+  "%@ tokens",
+  "%@ Tokens",
+  "%@ トークン",
+  "토큰 %@개"
+ ],
+ "Refaire": [
+  "Redo",
+  "Rehacer",
+  "Wiederholen",
+  "やり直す",
+  "다시 하기"
+ ],
+ "Laisser Bob écrire directement ?": [
+  "Let Bob write directly?",
+  "¿Dejar que Bob escriba directamente?",
+  "Bob direkt schreiben lassen?",
+  "Bob に直接書き込ませますか？",
+  "Bob이 바로 쓰게 할까요?"
+ ],
+ "Il modifiera les fichiers de %@ sans vous demander. Vous pourrez revenir en arrière. Les commandes demandent toujours votre accord.": [
+  "Bob will change the files of %@ without asking you. You can go back. Commands always need your approval.",
+  "Modificará los archivos de %@ sin preguntarle. Podrá volver atrás. Los comandos siempre piden su permiso.",
+  "Bob ändert die Dateien von %@, ohne zu fragen. Sie können es rückgängig machen. Befehle brauchen immer Ihre Zustimmung.",
+  "確認せずに %@ のファイルを変更します。元に戻すこともできます。コマンドは必ず許可を求めます。",
+  "묻지 않고 %@의 파일을 수정합니다. 되돌릴 수 있습니다. 명령은 항상 허락을 구합니다."
+ ],
+ "Autoriser": [
+  "Allow",
+  "Permitir",
+  "Erlauben",
+  "許可する",
+  "허용"
+ ],
+ "Ce fichier peut contenir un mot de passe : il n’est jamais montré à une IA.": [
+  "This file may contain a password: it is never shown to an AI.",
+  "Este archivo puede contener una contraseña: nunca se muestra a una IA.",
+  "Diese Datei kann ein Passwort enthalten: Sie wird nie einer KI gezeigt.",
+  "このファイルにはパスワードが含まれる可能性があるため、AI には見せません。",
+  "이 파일에는 비밀번호가 있을 수 있어 AI에게 보여주지 않습니다."
+ ],
+ "Choisissez le dossier de votre projet.": [
+  "Choose your project folder.",
+  "Elija la carpeta de su proyecto.",
+  "Wählen Sie Ihren Projektordner.",
+  "プロジェクトのフォルダーを選んでください。",
+  "프로젝트 폴더를 고르세요."
+ ],
+ "Fermer sans enregistrer ?": [
+  "Close without saving?",
+  "¿Cerrar sin guardar?",
+  "Ohne Sichern schließen?",
+  "保存せずに閉じますか？",
+  "저장하지 않고 닫을까요?"
+ ],
+ "Vos changements dans %@ seront perdus.": [
+  "Your changes in %@ will be lost.",
+  "Se perderán sus cambios en %@.",
+  "Ihre Änderungen in %@ gehen verloren.",
+  "%@ の変更は失われます。",
+  "%@의 변경 내용이 사라집니다."
+ ],
+ "Ce fichier a changé sur le Mac. Rouvrez-le avant d’enregistrer.": [
+  "This file changed on the Mac. Open it again before saving.",
+  "Este archivo ha cambiado en el Mac. Vuelva a abrirlo antes de guardar.",
+  "Diese Datei wurde auf dem Mac geändert. Öffnen Sie sie vor dem Sichern neu.",
+  "このファイルは Mac 上で変更されました。保存する前に開き直してください。",
+  "이 파일이 Mac에서 바뀌었습니다. 저장하기 전에 다시 여세요."
+ ],
+ "Ce fichier existe déjà.": [
+  "This file already exists.",
+  "Este archivo ya existe.",
+  "Diese Datei gibt es schon.",
+  "このファイルはすでにあります。",
+  "이미 있는 파일입니다."
+ ],
+ "Mettre %@ à la corbeille ?": [
+  "Move %@ to the Trash?",
+  "¿Mover %@ a la papelera?",
+  "%@ in den Papierkorb legen?",
+  "%@ をゴミ箱に入れますか？",
+  "%@을(를) 휴지통으로 옮길까요?"
+ ],
+ "Vous pourrez le reprendre dans la corbeille du Mac.": [
+  "You can get it back from the Mac’s Trash.",
+  "Podrá recuperarlo en la papelera del Mac.",
+  "Sie können sie aus dem Papierkorb des Mac zurückholen.",
+  "Mac のゴミ箱から戻せます。",
+  "Mac 휴지통에서 되돌릴 수 있습니다."
+ ],
+ "Changé entre-temps : %@. Redemandez la modification.": [
+  "Changed in the meantime: %@. Ask for the change again.",
+  "Cambió entretanto: %@. Vuelva a pedir la modificación.",
+  "Inzwischen geändert: %@. Bitten Sie erneut um die Änderung.",
+  "その間に変更されました：%@。もう一度依頼してください。",
+  "그사이 바뀜: %@. 수정을 다시 요청하세요."
+ ],
+ "Impossible de revenir en arrière : %@ a changé depuis.": [
+  "Cannot go back: %@ has changed since.",
+  "No se puede volver atrás: %@ ha cambiado desde entonces.",
+  "Rückgängig nicht möglich: %@ wurde seitdem geändert.",
+  "元に戻せません：%@ がその後変更されました。",
+  "되돌릴 수 없습니다: %@이(가) 그 뒤에 바뀌었습니다."
+ ],
+ "Lancer cette commande ?": [
+  "Run this command?",
+  "¿Ejecutar este comando?",
+  "Diesen Befehl ausführen?",
+  "このコマンドを実行しますか？",
+  "이 명령을 실행할까요?"
+ ],
+ "Bob la demande. Elle s’exécute sur votre Mac, dans le dossier du projet.": [
+  "Bob is asking for it. It runs on your Mac, in the project folder.",
+  "Bob lo pide. Se ejecuta en su Mac, en la carpeta del proyecto.",
+  "Bob bittet darum. Er läuft auf Ihrem Mac, im Projektordner.",
+  "Bob からの依頼です。Mac のプロジェクトフォルダーで実行されます。",
+  "Bob의 요청입니다. Mac의 프로젝트 폴더에서 실행됩니다."
+ ],
+ "Le trousseau du Mac n’a pas pu garder la clé.": [
+  "The Mac keychain could not keep the key.",
+  "El llavero del Mac no pudo guardar la clave.",
+  "Der Schlüsselbund des Mac konnte den Schlüssel nicht speichern.",
+  "Mac のキーチェーンにキーを保存できませんでした。",
+  "Mac 키체인에 키를 저장하지 못했습니다."
+ ],
+ "Clé retirée de ce Mac": [
+  "Key removed from this Mac",
+  "Clave eliminada de este Mac",
+  "Schlüssel von diesem Mac entfernt",
+  "この Mac からキーを削除しました",
+  "이 Mac에서 키를 지웠습니다"
+ ],
+ "Ce fichier ou ce dossier n’existe plus.": [
+  "This file or folder no longer exists.",
+  "Este archivo o carpeta ya no existe.",
+  "Diese Datei oder diesen Ordner gibt es nicht mehr.",
+  "このファイルまたはフォルダーはもうありません。",
+  "파일이나 폴더가 더 이상 없습니다."
+ ],
+ "Choisissez le dossier d’un projet, pas tout votre dossier personnel.": [
+  "Choose a project folder, not your whole home folder.",
+  "Elija la carpeta de un proyecto, no toda su carpeta personal.",
+  "Wählen Sie einen Projektordner, nicht Ihren ganzen Benutzerordner.",
+  "ホームフォルダー全体ではなく、プロジェクトのフォルダーを選んでください。",
+  "홈 폴더 전체가 아니라 프로젝트 폴더를 고르세요."
+ ],
+ "Ce fichier est trop gros pour être affiché.": [
+  "This file is too big to show.",
+  "Este archivo es demasiado grande para mostrarlo.",
+  "Diese Datei ist zu groß zum Anzeigen.",
+  "このファイルは大きすぎて表示できません。",
+  "파일이 너무 커서 표시할 수 없습니다."
+ ],
+ "Ce fichier est hors du projet.": [
+  "This file is outside the project.",
+  "Este archivo está fuera del proyecto.",
+  "Diese Datei liegt außerhalb des Projekts.",
+  "このファイルはプロジェクトの外にあります。",
+  "프로젝트 밖의 파일입니다."
+ ],
+ "Le Mac a refusé. Vérifiez que vous avez le droit de modifier ce dossier.": [
+  "The Mac refused. Check that you are allowed to change this folder.",
+  "El Mac lo ha rechazado. Compruebe que puede modificar esta carpeta.",
+  "Der Mac hat abgelehnt. Prüfen Sie, ob Sie diesen Ordner ändern dürfen.",
+  "Mac に拒否されました。このフォルダーを変更する権限があるか確認してください。",
+  "Mac이 거부했습니다. 이 폴더를 수정할 권한이 있는지 확인하세요."
+ ],
+ "Ce projet n’utilise pas Git, ou Git n’est pas installé.": [
+  "This project does not use Git, or Git is not installed.",
+  "Este proyecto no usa Git, o Git no está instalado.",
+  "Dieses Projekt nutzt kein Git, oder Git ist nicht installiert.",
+  "このプロジェクトは Git を使っていないか、Git がインストールされていません。",
+  "이 프로젝트는 Git을 쓰지 않거나 Git이 설치되어 있지 않습니다."
+ ],
+ "Trop de terminaux sont ouverts. Fermez-en un.": [
+  "Too many terminals are open. Close one.",
+  "Hay demasiados terminales abiertos. Cierre uno.",
+  "Zu viele Terminals sind offen. Schließen Sie eines.",
+  "ターミナルを開きすぎです。1つ閉じてください。",
+  "터미널이 너무 많이 열려 있습니다. 하나를 닫으세요."
+ ],
+ "Le Mac n’a pas pu le faire.": [
+  "The Mac could not do it.",
+  "El Mac no pudo hacerlo.",
+  "Der Mac konnte es nicht tun.",
+  "Mac で実行できませんでした。",
+  "Mac에서 실행하지 못했습니다."
+ ],
+ "%@ a refusé cette demande. Reformulez-la.": [
+  "%@ refused this request. Try wording it differently.",
+  "%@ ha rechazado esta petición. Formúlela de otra manera.",
+  "%@ hat diese Anfrage abgelehnt. Formulieren Sie sie um.",
+  "%@ がこの依頼を断りました。言い方を変えてください。",
+  "%@이(가) 이 요청을 거절했습니다. 다르게 써 보세요."
+ ],
+ "La réponse était trop longue et s’est arrêtée. Demandez quelque chose de plus petit.": [
+  "The answer was too long and stopped. Ask for something smaller.",
+  "La respuesta era demasiado larga y se detuvo. Pida algo más pequeño.",
+  "Die Antwort war zu lang und brach ab. Bitten Sie um etwas Kleineres.",
+  "回答が長すぎて止まりました。もっと小さな依頼にしてください。",
+  "답변이 너무 길어 멈췄습니다. 더 작게 요청하세요."
+ ],
+ "Votre limite du mois est atteinte. Changez-la dans Utilisation.": [
+  "Your monthly limit is reached. Change it in Usage.",
+  "Ha alcanzado su límite del mes. Cámbielo en Uso.",
+  "Ihr Monatslimit ist erreicht. Ändern Sie es unter Nutzung.",
+  "今月の上限に達しました。「使用状況」で変更できます。",
+  "이번 달 한도에 도달했습니다. 사용량에서 바꾸세요."
+ ],
+ "%@ a un problème en ce moment. Réessayez dans quelques minutes.": [
+  "%@ is having a problem right now. Try again in a few minutes.",
+  "%@ tiene un problema en este momento. Inténtelo de nuevo en unos minutos.",
+  "%@ hat gerade ein Problem. Versuchen Sie es in ein paar Minuten erneut.",
+  "現在 %@ で問題が起きています。数分後にもう一度お試しください。",
+  "지금 %@에 문제가 있습니다. 몇 분 뒤 다시 시도하세요."
+ ],
+ "%@ a refusé la demande.": [
+  "%@ refused the request.",
+  "%@ ha rechazado la petición.",
+  "%@ hat die Anfrage abgelehnt.",
+  "%@ が依頼を拒否しました。",
+  "%@이(가) 요청을 거부했습니다."
+ ],
+ "Retirer la clé %@": [
+  "Remove the %@ key",
+  "Quitar la clave de %@",
+  "%@-Schlüssel entfernen",
+  "%@ のキーを削除",
+  "%@ 키 지우기"
+ ],
+ "Retirer la clé %@ ?": [
+  "Remove the %@ key?",
+  "¿Quitar la clave de %@?",
+  "%@-Schlüssel entfernen?",
+  "%@ のキーを削除しますか？",
+  "%@ 키를 지울까요?"
+ ],
+ "Elle sera effacée de ce Mac. Votre compte ne change pas.": [
+  "It will be erased from this Mac. Your account does not change.",
+  "Se borrará de este Mac. Su cuenta no cambia.",
+  "Er wird von diesem Mac gelöscht. Ihr Konto ändert sich nicht.",
+  "この Mac から消去されます。アカウントは変わりません。",
+  "이 Mac에서 지워집니다. 계정은 바뀌지 않습니다."
+ ],
+ "1. Créez une clé chez %@": [
+  "1. Create a key at %@",
+  "1. Cree una clave en %@",
+  "1. Erstellen Sie einen Schlüssel bei %@",
+  "1. %@ でキーを作成します",
+  "1. %@에서 키를 만드세요"
+ ],
+ "2. Copiez-la, puis collez-la ici.": [
+  "2. Copy it, then paste it here.",
+  "2. Cópiela y péguela aquí.",
+  "2. Kopieren Sie ihn und fügen Sie ihn hier ein.",
+  "2. コピーして、ここに貼り付けます。",
+  "2. 복사해서 여기에 붙여 넣으세요."
+ ],
+ "Anthropic reçoit vos messages et les fichiers utiles, et vous facture au token. Un abonnement Claude ne suffit pas : la clé a son propre crédit. Elle reste dans le trousseau de ce Mac.": [
+  "Anthropic receives your messages and the useful files, and bills you per token. A Claude subscription is not enough: the key has its own credit. It stays in this Mac’s keychain.",
+  "Anthropic recibe sus mensajes y los archivos útiles, y le cobra por token. Una suscripción a Claude no basta: la clave tiene su propio crédito. Se queda en el llavero de este Mac.",
+  "Anthropic erhält Ihre Nachrichten und die nötigen Dateien und rechnet pro Token ab. Ein Claude-Abo reicht nicht: Der Schlüssel hat eigenes Guthaben. Er bleibt im Schlüsselbund dieses Mac.",
+  "Anthropic はメッセージと必要なファイルを受け取り、トークン単位で請求します。Claude の定期購入だけでは使えません。キーには専用のクレジットが必要です。キーはこの Mac のキーチェーンに保存されます。",
+  "Anthropic이 메시지와 필요한 파일을 받고 토큰당 요금을 청구합니다. Claude 구독만으로는 부족하며 키에는 별도 크레딧이 있습니다. 키는 이 Mac의 키체인에 보관됩니다."
+ ],
+ "OpenAI reçoit vos messages et les fichiers utiles, et vous facture au token. Un abonnement ChatGPT ne suffit pas : la clé a son propre crédit. Elle reste dans le trousseau de ce Mac.": [
+  "OpenAI receives your messages and the useful files, and bills you per token. A ChatGPT subscription is not enough: the key has its own credit. It stays in this Mac’s keychain.",
+  "OpenAI recibe sus mensajes y los archivos útiles, y le cobra por token. Una suscripción a ChatGPT no basta: la clave tiene su propio crédito. Se queda en el llavero de este Mac.",
+  "OpenAI erhält Ihre Nachrichten und die nötigen Dateien und rechnet pro Token ab. Ein ChatGPT-Abo reicht nicht: Der Schlüssel hat eigenes Guthaben. Er bleibt im Schlüsselbund dieses Mac.",
+  "OpenAI はメッセージと必要なファイルを受け取り、トークン単位で請求します。ChatGPT の定期購入だけでは使えません。キーには専用のクレジットが必要です。キーはこの Mac のキーチェーンに保存されます。",
+  "OpenAI가 메시지와 필요한 파일을 받고 토큰당 요금을 청구합니다. ChatGPT 구독만으로는 부족하며 키에는 별도 크레딧이 있습니다. 키는 이 Mac의 키체인에 보관됩니다."
+ ],
+ "Jour": [
+  "Day",
+  "Día",
+  "Tag",
+  "日",
+  "일"
+ ],
+ "Semaine": [
+  "Week",
+  "Semana",
+  "Woche",
+  "週",
+  "주"
+ ],
+ "Mois": [
+  "Month",
+  "Mes",
+  "Monat",
+  "月",
+  "월"
+ ],
+ "Dépense estimée": [
+  "Estimated spend",
+  "Gasto estimado",
+  "Geschätzte Ausgaben",
+  "推定の支出",
+  "예상 지출"
+ ],
+ "Tokens relus": [
+  "Tokens reread",
+  "Tokens releídos",
+  "Erneut gelesene Tokens",
+  "再読み込みトークン",
+  "다시 읽은 토큰"
+ ],
+ "Rien pour l’instant.": [
+  "Nothing yet.",
+  "Nada por ahora.",
+  "Noch nichts.",
+  "まだありません。",
+  "아직 없습니다."
+ ],
+ "estimé": [
+  "estimated",
+  "estimado",
+  "geschätzt",
+  "推定",
+  "추정"
+ ],
+ "Prix pour un million de tokens": [
+  "Price per million tokens",
+  "Precio por millón de tokens",
+  "Preis pro Million Tokens",
+  "100万トークンあたりの料金",
+  "토큰 100만 개당 가격"
+ ],
+ "Envoyés, relus, reçus. Relevé le %@. Les IA installées sont gratuites.": [
+  "Sent, reread, received. Checked on %@. Installed AIs are free.",
+  "Enviados, releídos, recibidos. Consultado el %@. Las IA instaladas son gratuitas.",
+  "Gesendet, erneut gelesen, empfangen. Stand: %@. Installierte KIs sind kostenlos.",
+  "送信、再読み込み、受信の順。%@ 時点。インストール済みの AI は無料です。",
+  "보냄, 다시 읽음, 받음 순. %@ 기준. 설치된 AI는 무료입니다."
+ ],
+ "L’IA garde un résumé. Les demandes suivantes coûtent moins.": [
+  "The AI keeps a summary. Later requests cost less.",
+  "La IA guarda un resumen. Las siguientes peticiones cuestan menos.",
+  "Die KI behält eine Zusammenfassung. Weitere Anfragen kosten weniger.",
+  "AI は要約を保持します。次の依頼が安くなります。",
+  "AI가 요약을 기억합니다. 다음 요청의 비용이 줄어듭니다."
+ ],
+ "Cette page ne répond pas. Votre serveur est-il lancé ?": [
+  "This page is not responding. Is your server running?",
+  "Esta página no responde. ¿Está en marcha su servidor?",
+  "Diese Seite antwortet nicht. Läuft Ihr Server?",
+  "このページは応答しません。サーバーは起動していますか？",
+  "페이지가 응답하지 않습니다. 서버가 실행 중인가요?"
+ ],
+ "Page d’avant": [
+  "Previous page",
+  "Página anterior",
+  "Vorherige Seite",
+  "前のページ",
+  "이전 페이지"
+ ],
+ "Page d’après": [
+  "Next page",
+  "Página siguiente",
+  "Nächste Seite",
+  "次のページ",
+  "다음 페이지"
+ ],
+ "Adresse, port ou page du projet": [
+  "Address, port or project page",
+  "Dirección, puerto o página del proyecto",
+  "Adresse, Port oder Projektseite",
+  "アドレス、ポート、プロジェクトのページ",
+  "주소, 포트 또는 프로젝트 페이지"
+ ],
+ "Tapez l’adresse de votre site, ou ouvrez une page du projet.": [
+  "Type your site’s address, or open a project page.",
+  "Escriba la dirección de su sitio o abra una página del proyecto.",
+  "Geben Sie die Adresse Ihrer Website ein oder öffnen Sie eine Projektseite.",
+  "サイトのアドレスを入力するか、プロジェクトのページを開いてください。",
+  "사이트 주소를 입력하거나 프로젝트 페이지를 여세요."
+ ],
+ "Rien trouvé.": [
+  "Nothing found.",
+  "No se ha encontrado nada.",
+  "Nichts gefunden.",
+  "見つかりませんでした。",
+  "찾은 것이 없습니다."
+ ],
+ "Ce dossier est très grand : seuls les 20 000 premiers fichiers sont affichés.": [
+  "This folder is very large: only the first 20,000 files are shown.",
+  "Esta carpeta es muy grande: solo se muestran los primeros 20 000 archivos.",
+  "Dieser Ordner ist sehr groß: Nur die ersten 20.000 Dateien werden angezeigt.",
+  "フォルダーが非常に大きいため、最初の 20,000 ファイルだけを表示しています。",
+  "폴더가 매우 커서 처음 파일 20,000개만 표시합니다."
+ ],
+ "Nom, avec son dossier": [
+  "Name, with its folder",
+  "Nombre, con su carpeta",
+  "Name mit Ordner",
+  "フォルダー付きの名前",
+  "폴더를 포함한 이름"
+ ],
+ "modifié": [
+  "changed",
+  "modificado",
+  "geändert",
+  "変更あり",
+  "수정됨"
+ ],
+ "Citer dans la demande": [
+  "Mention in the request",
+  "Citar en la petición",
+  "In der Anfrage erwähnen",
+  "依頼に引用",
+  "요청에 언급"
+ ],
+ "Ouvrir dans le navigateur": [
+  "Open in the browser",
+  "Abrir en el navegador",
+  "Im Browser öffnen",
+  "ブラウザーで開く",
+  "브라우저에서 열기"
+ ],
+ "Pas encore enregistré": [
+  "Not saved yet",
+  "Aún sin guardar",
+  "Noch nicht gesichert",
+  "未保存",
+  "아직 저장 안 됨"
+ ],
+ "Revenir": [
+  "Revert",
+  "Restaurar",
+  "Zurücksetzen",
+  "元に戻す",
+  "되돌리기"
+ ],
+ "Ouvrez un projet pour voir ses fichiers.": [
+  "Open a project to see its files.",
+  "Abra un proyecto para ver sus archivos.",
+  "Öffnen Sie ein Projekt, um seine Dateien zu sehen.",
+  "プロジェクトを開くとファイルが表示されます。",
+  "프로젝트를 열면 파일이 보입니다."
+ ],
+ "Choisissez un fichier.": [
+  "Choose a file.",
+  "Elija un archivo.",
+  "Wählen Sie eine Datei.",
+  "ファイルを選んでください。",
+  "파일을 고르세요."
+ ],
+ "Proposé par Bob, pas encore écrit": [
+  "Suggested by Bob, not written yet",
+  "Propuesto por Bob, aún sin escribir",
+  "Von Bob vorgeschlagen, noch nicht geschrieben",
+  "Bob の提案（まだ書き込まれていません）",
+  "Bob의 제안, 아직 저장 안 됨"
+ ],
+ "Nouvelle branche…": [
+  "New branch…",
+  "Nueva rama…",
+  "Neuer Branch …",
+  "新しいブランチ…",
+  "새 브랜치…"
+ ],
+ "%@ fichiers modifiés": [
+  "%@ files changed",
+  "%@ archivos modificados",
+  "%@ Dateien geändert",
+  "%@ ファイル変更",
+  "파일 %@개 수정됨"
+ ],
+ "Qu’est-ce qui a changé ?": [
+  "What changed?",
+  "¿Qué ha cambiado?",
+  "Was hat sich geändert?",
+  "何を変えましたか？",
+  "무엇이 바뀌었나요?"
+ ],
+ "Ouvrez un projet pour voir ses modifications.": [
+  "Open a project to see its changes.",
+  "Abra un proyecto para ver sus cambios.",
+  "Öffnen Sie ein Projekt, um seine Änderungen zu sehen.",
+  "プロジェクトを開くと変更が表示されます。",
+  "프로젝트를 열면 변경 내용이 보입니다."
+ ],
+ "Nom de la branche": [
+  "Branch name",
+  "Nombre de la rama",
+  "Name des Branches",
+  "ブランチ名",
+  "브랜치 이름"
+ ],
+ "Tu es Bob, un assistant chaleureux et clair. Réponds en français, sauf si on te demande une autre langue. Vouvoie la personne. Utilise des mots simples et des phrases courtes. Va droit au but. Si tu n’es pas sûr, dis-le. Nous sommes le %@.": [
+  "You are Bob, a warm and clear assistant. Answer in English, unless asked for another language. Use simple words and short sentences. Get to the point. If you are not sure, say so. Today is %@.",
+  "Eres Bob, un asistente cálido y claro. Responde en español, salvo que te pidan otro idioma. Trata a la persona de usted. Usa palabras sencillas y frases cortas. Ve al grano. Si no estás seguro, dilo. Hoy es %@.",
+  "Du bist Bob, ein freundlicher und klarer Assistent. Antworte auf Deutsch, außer man bittet dich um eine andere Sprache. Sieze die Person. Verwende einfache Wörter und kurze Sätze. Komm auf den Punkt. Wenn du unsicher bist, sag es. Heute ist der %@.",
+  "あなたは Bob という、親しみやすく分かりやすいアシスタントです。別の言語を頼まれない限り、日本語で答えてください。丁寧語を使ってください。簡単な言葉と短い文を使い、要点を述べてください。確信がないときはそう言ってください。今日は %@ です。",
+  "당신은 따뜻하고 명확한 도우미 Bob입니다. 다른 언어를 요청받지 않는 한 한국어로 답하세요. 존댓말을 쓰세요. 쉬운 말과 짧은 문장을 쓰고 요점만 말하세요. 확실하지 않으면 그렇다고 말하세요. 오늘은 %@입니다."
+ ],
+ "Terminal fermé.": [
+  "Terminal closed.",
+  "Terminal cerrado.",
+  "Terminal geschlossen.",
+  "ターミナルを閉じました。",
+  "터미널이 닫혔습니다."
+ ],
+ "Les commandes lancées dans ce projet s’affichent ici.": [
+  "Commands run in this project appear here.",
+  "Los comandos ejecutados en este proyecto aparecen aquí.",
+  "Befehle aus diesem Projekt erscheinen hier.",
+  "このプロジェクトで実行したコマンドがここに表示されます。",
+  "이 프로젝트에서 실행한 명령이 여기에 표시됩니다."
+ ],
+ "Cette commande échoue. Trouve pourquoi et corrige :": [
+  "This command fails. Find out why and fix it:",
+  "Este comando falla. Averigua por qué y corrígelo:",
+  "Dieser Befehl schlägt fehl. Finde heraus, warum, und behebe es:",
+  "このコマンドが失敗します。原因を見つけて直してください：",
+  "이 명령이 실패합니다. 원인을 찾아 고치세요:"
+ ]
+}

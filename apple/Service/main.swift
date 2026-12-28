@@ -1,0 +1,3 @@
+import Atelier
+
+Guichet.ouvrir()

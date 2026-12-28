@@ -52,6 +52,7 @@ struct Navigation: View {
                 Label("Comparer", systemImage: "arrow.left.arrow.right").tag(Ecran.comparer)
                 Label("Mémoire", systemImage: "bookmark").tag(Ecran.memoire)
                 Label("Réglages", image: "Ecrou").tag(Ecran.reglages)
+                Button { etat.donnees.workingBob = true } label: { Label { Text(verbatim: "WorkingBob") } icon: { Image(systemName: "chevron.left.forwardslash.chevron.right") } }.buttonStyle(.plain)
                 if !trouvees.isEmpty {
                     Section("Discussions") {
                         ForEach(trouvees) { d in
