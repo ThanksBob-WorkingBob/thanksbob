@@ -11768,69 +11768,42 @@
         }
       }
     },
-<<<<<<< HEAD
-    "Chercher une mise à jour…": {
-=======
     "Équipe": {
->>>>>>> origin/main
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-<<<<<<< HEAD
-            "value": "Nach Updates suchen…"
-=======
             "value": "Team"
->>>>>>> origin/main
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-<<<<<<< HEAD
-            "value": "Check for Updates…"
-=======
             "value": "Team"
->>>>>>> origin/main
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-<<<<<<< HEAD
-            "value": "Buscar una actualización…"
-=======
             "value": "Equipo"
->>>>>>> origin/main
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-<<<<<<< HEAD
-            "value": "Chercher une mise à jour…"
-=======
             "value": "Équipe"
->>>>>>> origin/main
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-<<<<<<< HEAD
-            "value": "更新を確認…"
-=======
             "value": "チーム"
->>>>>>> origin/main
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-<<<<<<< HEAD
-            "value": "업데이트 확인…"
-=======
             "value": "팀"
           }
         }
@@ -11873,7 +11846,47 @@
           "stringUnit": {
             "state": "translated",
             "value": "이벤트"
->>>>>>> origin/main
+          }
+        }
+      }
+    },
+    "Chercher une mise à jour…": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach Updates suchen…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for Updates…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar una actualización…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chercher une mise à jour…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新を確認…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "업데이트 확인…"
           }
         }
       }
