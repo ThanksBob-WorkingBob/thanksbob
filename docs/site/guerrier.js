@@ -1,6 +1,6 @@
 // D'une page à l'autre du site, Bob ne quitte pas l'écran. Page Working Bob : le logo passe de Thanks Bob à Working Bob, le pelage noircit, puis l'armure et le sabre arrivent un par un.
 // Retour sur Thanks Bob : la même scène à l'envers, plus vite. passage.js dit laquelle jouer ; pour la revoir, il faut quitter la page et y revenir.
-// Tout se déduit du temps écoulé (t, en secondes). À la fin, sur la page Working Bob, le Bob vivant de l'application prend la place : il respire, cligne des yeux, rit quand on le touche.
+// Tout se déduit du temps écoulé (t, en secondes). Le reste du temps, c'est le Bob vivant de l'application, en haut et en bas de chaque page : il respire, cligne des yeux, rit quand on le touche et s'endort quand rien ne bouge.
 import { BOUCHE, enseigne } from '../js/enseigne.js';
 
 const R = document.documentElement, boite = document.getElementById('arme'), wb = document.body.classList.contains('wb');
@@ -104,7 +104,7 @@ function jouer([bleu, nu, planche], fin, sens) {
 
   let t = sens > 0 ? 0 : FIN, avant = 0, vu = true;
   const oeil = new IntersectionObserver(([e]) => { vu = e.isIntersecting; }); oeil.observe(boite); // hors de l'écran, on attend
-  const finir = () => { c.remove(); oeil.disconnect(); if (sens > 0) { fin.style.opacity = 1; fin.elan = 1; } else boite.classList.remove('joue'); };
+  const finir = () => { if (sens > 0) { fin.style.opacity = 1; fin.elan = 1; } c.remove(); oeil.disconnect(); if (sens < 0) { boite.classList.remove('joue'); relever(boite, vivant); } }; // dans la même image : jamais un instant sans Bob
   boite.append(c); dessiner(t); boite.classList.add('joue');
   requestAnimationFrame(function tour(ms) {
     if (!c.isConnected) return;
@@ -117,26 +117,32 @@ function jouer([bleu, nu, planche], fin, sens) {
 }
 
 const images = () => Promise.all(['../img/bob.webp', 'img/guerrier-nu.webp', 'img/guerrier-pieces.webp'].map(image));
-let vivant; // le Bob de l'application, figé (elan 0) tant qu'il n'a pas la place
-async function vivre() {
-  if (vivant) return vivant;
-  const { bob } = await import('../js/bob.js');
-  boite.insertAdjacentHTML('beforeend', bob('guerrier libre')); vivant = boite.lastElementChild; vivant.elan = 0; vivant.style.opacity = 0;
-  return vivant;
+let vivant; // le Bob du haut de la page, figé (elan 0) tant qu'il n'a pas la place
+/** Pose le Bob de l'application dans une boîte, invisible et figé dans la pose de l'image. */
+async function vivre(b, classe) {
+  const { bob, dormirApres } = await import('../js/bob.js'); dormirApres(20000); // une visite est courte : il s'endort plus vite que dans l'application
+  b.insertAdjacentHTML('beforeend', bob(classe + ' libre')); const v = b.lastElementChild; v.elan = 0; v.style.opacity = 0;
+  return v;
 }
+/** Il prend la place de l'image dès qu'il est dessiné, puis se met à bouger. */
+const relever = (b, v) => { if (v.width < 3) return requestAnimationFrame(() => relever(b, v)); requestAnimationFrame(() => { if (b.querySelector('.epique')) return; v.style.opacity = 1; b.classList.add('joue'); v.elan = 1; }); };
 async function ouvrir() {
   boite?.querySelector('.epique')?.remove();
   boite?.classList.remove('joue');
   const arrivee = R.classList.contains('arrivee'), retour = R.classList.contains('retour');
   if (wb || retour || marque) nommer(wb ? !arrivee : retour);
   try {
-    if (arrivee) { const v = await vivre(); v.elan = 0; v.style.opacity = 0; jouer(await images(), v, 1); }
+    if (boite) { vivant ??= await vivre(boite, wb ? 'guerrier' : 'salut'); vivant.elan = 0; vivant.style.opacity = 0; }
+    if (arrivee) jouer(await images(), vivant, 1);
     else if (retour && boite) { const [l, g] = await Promise.all([images(), image('../img/guerrier.webp')]); jouer(l, g, -1); }
     else if (retour) requestAnimationFrame(() => { R.classList.remove('retour'); nommer(false); });
-    else if (wb && !matchMedia('(prefers-reduced-motion:reduce)').matches) { const v = await vivre(); (function pret() { if (v.width < 3) return requestAnimationFrame(pret); requestAnimationFrame(() => { v.style.opacity = 1; boite.classList.add('joue'); v.elan = 1; }); })(); }
+    else if (boite) relever(boite, vivant);
   } catch (e) { console.error(e); R.classList.remove('arrivee', 'retour'); nommer(wb); } // les images fixes suffisent
 }
 ouvrir();
+// Le Bob du bas de page, tourné vers la gauche.
+const bas = document.querySelector('.pied > img');
+if (bas) { const b = document.createElement('div'); b.className = 'mascotte'; bas.replaceWith(b); b.append(bas); vivre(b, wb ? 'guerrier' : '').then(v => { v.miroir = true; relever(b, v); }).catch(e => console.error(e)); }
 addEventListener('pageshow', e => { if (e.persisted) { self.passer(true); ouvrir(); } }); // bouton « précédent » : la page revient telle quelle
 
 // Avant de partir : Bob reprend la pose de l'image, et la page suivante a déjà ses dessins.
