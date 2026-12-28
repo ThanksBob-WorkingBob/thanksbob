@@ -1,7 +1,7 @@
 {
   "name": "thanks-bob",
   "productName": "Thanks Bob",
-  "version": "0.73.2",
+  "version": "0.74.1",
   "private": true,
   "description": "L’IA open source, pour tous",
   "homepage": "https://thanksbob.app/site/",
@@ -11,6 +11,7 @@
   "scripts": {
     "start": "electron .",
     "paquet": "node version.js && electron-builder --publish never",
+    "paquet:working": "node version.js && electron-builder --config workingbob.cjs --publish never",
     "essai": "node essai.js"
   },
   "dependencies": {
