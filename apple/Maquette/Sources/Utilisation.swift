@@ -36,7 +36,7 @@ struct Utilisation: View {
                             .padding(.horizontal, Pas.l).padding(.vertical, Pas.m)
                         }
                     }
-                    .background(Theme.carte, in: .rect(cornerRadius: 20))
+                    .background(Theme.carte, in: .rect(cornerRadius: Forme.carte))
                 }
             }
             .padding(.horizontal, Pas.bord).padding(.bottom, Pas.xl)
@@ -46,7 +46,7 @@ struct Utilisation: View {
             HStack {
                 Text("Usage").font(.title2.weight(.bold)).foregroundStyle(Theme.encre)
                 Spacer()
-                Button("Fermer", systemImage: "xmark") { fermer() }.labelStyle(.iconOnly).buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.large)
+                Button("Fermer", systemImage: "xmark") { fermer() }.buttonStyle(Carre())
             }
             .padding(.horizontal, Pas.bord).padding(.top, Pas.bord).padding(.bottom, Pas.l).background(Theme.fond)
         }
@@ -60,7 +60,7 @@ struct Utilisation: View {
                 Spacer()
                 Text(note).font(.caption).foregroundStyle(Theme.eteint)
             }
-            VStack(spacing: 0) { contenu() }.background(Theme.carte, in: .rect(cornerRadius: 20))
+            VStack(spacing: 0) { contenu() }.background(Theme.carte, in: .rect(cornerRadius: Forme.carte))
         }
     }
 }

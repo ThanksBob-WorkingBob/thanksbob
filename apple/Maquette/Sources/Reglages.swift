@@ -62,7 +62,7 @@ struct Reglages: View {
     private func groupe<C: View>(_ titre: String, @ViewBuilder contenu: () -> C) -> some View {
         VStack(alignment: .leading, spacing: Pas.s) {
             Rubrique(titre).padding(.horizontal, Pas.xs)
-            VStack(spacing: 0) { contenu() }.background(Theme.carte, in: .rect(cornerRadius: 20))
+            VStack(spacing: 0) { contenu() }.background(Theme.carte, in: .rect(cornerRadius: Forme.carte))
         }
     }
 

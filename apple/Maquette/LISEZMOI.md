@@ -10,6 +10,8 @@ Un outil de développeur, dans la poche. Le téléphone ne remplace pas l'ordina
 
 On y parle comme dans un terminal : projet, branche, commande, diff, vérifications. Les couleurs sont celles de Graphite, le thème de départ de Working Bob.
 
+Les boutons suivent les règles de l'application PC (`docs/style.css`, « Finitions de Working Bob »), réunies dans `Forme` (`Sources/Style.swift`) : aucun bouton ovale ni rond, des carrés aux coins arrondis en courbe continue ; 36 points de haut, 38 pour une icône, 40 pour l'envoi ; un seul bouton fort par écran. Seuls les interrupteurs restent ovales. La zone à toucher, elle, fait au moins 44 points, invisible. La barre du bas et celle du haut sont dessinées ici, parce que celles du système sont rondes.
+
 La base est celle des applications de ce genre : une liste de sessions, les pull requests, les réglages, et un bouton « nouvelle session » à part, sous le pouce. Ce qui est fait pour être mieux, et pourquoi :
 
 - **La liste répond à « qu'est-ce qui m'attend ? »** Les sessions sont rangées en « À vous », « En cours » et « Terminées » repliées. Chaque ligne dit son état en mots et porte le geste qui la débloque : un accord se donne sans ouvrir la session.

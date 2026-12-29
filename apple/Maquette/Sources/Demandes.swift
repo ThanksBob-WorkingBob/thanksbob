@@ -12,10 +12,7 @@ struct Demandes: View {
         let attente = maquette.demandes.filter { !$0.aVous }
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: Pas.s) {
-                    Puce(titre: "Pull requests", nombre: maquette.demandes.count, choisie: !tickets) { tickets = false }
-                    Puce(titre: "Tickets", nombre: maquette.tickets.count, choisie: tickets) { tickets = true }
-                }
+                Choix(noms: [("Pull requests", maquette.demandes.count), ("Tickets", maquette.tickets.count)], choisi: Binding(get: { tickets ? 1 : 0 }, set: { tickets = $0 == 1 }))
                 .padding(.horizontal, Pas.bord).padding(.bottom, Pas.l)
 
                 if tickets {
@@ -185,7 +182,7 @@ struct DemandeVue: View {
                                 LigneVerification(v: v)
                             }
                         }
-                        .background(Theme.carte, in: .rect(cornerRadius: 16))
+                        .background(Theme.carte, in: .rect(cornerRadius: Forme.carte))
                     }
                 }
             }
@@ -193,18 +190,16 @@ struct DemandeVue: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(Theme.fond)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.hidden, for: .tabBar)
-        .toolbar {
-            ToolbarItem(placement: .principal) {
+        .toolbar(.hidden, for: .navigationBar, .tabBar)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            BarreHaut {
                 Text(verbatim: "\(d.projet) #\(d.numero)").font(.code(13, .medium)).foregroundStyle(Theme.encre)
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
+            } actions: {
+                Menu("Autres actions", systemImage: "ellipsis") {
                     Button("Voir les fichiers changés", systemImage: "plus.forwardslash.minus") {}
                     Button("Ouvrir dans GitHub", systemImage: "arrow.up.right") {}
-                } label: { Image(systemName: "ellipsis") }
-                .accessibilityLabel("Autres actions")
+                }
+                .menuStyle(.button).buttonStyle(Carre())
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { bas(d) }

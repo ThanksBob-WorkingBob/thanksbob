@@ -3,7 +3,7 @@ import SwiftUI
 /// Graphite, le thème de départ de Working Bob (docs/js/themes.js) : des gris, du texte blanc, une action blanche.
 enum Theme {
     private static func c(_ h: UInt32) -> Color { Color(.sRGB, red: Double(h >> 16 & 255) / 255, green: Double(h >> 8 & 255) / 255, blue: Double(h & 255) / 255) }
-    static let fond = c(0x171717), carte = c(0x212121), champ = c(0x2A2A2A), choisi = c(0x3A3A3A)
+    static let fond = c(0x171717), carte = c(0x212121), champ = c(0x2A2A2A), choisi = c(0x3A3A3A), releve = c(0x474747)
     static let encre = Color.white, doux = c(0xA6A6A6), eteint = c(0x6E6E6E), trait = Color.white.opacity(0.09)
     static let bleu = c(0x8AB8FF), vert = c(0x9FD8A8), ambre = c(0xF0B98A), rouge = c(0xFF9A94)
     static let plus = c(0x1C3324), moins = c(0x3B2021)
@@ -28,37 +28,73 @@ struct Trait: View {
     var body: some View { Rectangle().fill(Theme.trait).frame(height: 1).padding(.leading, retrait) }
 }
 
-/// L'action principale : blanche, comme dans Graphite.
+/// Les formes de l'application PC (docs/style.css, « Finitions de Working Bob ») : aucun bouton ovale ni rond, des carrés aux coins arrondis, en courbe continue.
+/// Seuls les interrupteurs restent ovales. Un seul bouton fort par écran ; les choix sont en relief neutre.
+enum Forme {
+    /// Coins : --rond pour un bouton, --rs pour un petit bouton, --rc pour une carte ou un champ.
+    static let bouton: CGFloat = 10, petit: CGFloat = 8, carte: CGFloat = 14, pastille: CGFloat = 6
+    /// Hauteurs : .btn et .mini, .seg button, .sq0, l'envoi.
+    static let haut: CGFloat = 36, choix: CGFloat = 30, icone: CGFloat = 38, envoi: CGFloat = 40
+}
+extension View {
+    /// Le doigt a besoin de 44 points : la zone à toucher dépasse le bouton, son dessin ne change pas.
+    func doigt(_ hauteur: CGFloat) -> some View { contentShape(Rectangle().inset(by: min(0, (hauteur - 44) / 2))) }
+}
+
+/// L'action principale : blanche, comme dans Graphite. Petite, dans une liste, elle garde la hauteur et resserre ses coins.
 struct Plein: ButtonStyle {
     var petit = false
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label.font(petit ? Font.footnote.weight(.semibold) : Font.subheadline.weight(.semibold)).lineLimit(1).foregroundStyle(.black)
-            .padding(.horizontal, petit ? 12 : 16).frame(minHeight: petit ? 30 : 40)
-            .background(Color.white.opacity(configuration.isPressed ? 0.75 : 1), in: .capsule)
-    }
+    func makeBody(configuration: Configuration) -> some View { Dessin(configuration: configuration, petit: petit, fort: true) }
 }
 struct Creux: ButtonStyle {
     var petit = false
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label.font(petit ? Font.footnote.weight(.semibold) : Font.subheadline.weight(.semibold)).lineLimit(1).foregroundStyle(Theme.encre)
-            .padding(.horizontal, petit ? 12 : 16).frame(minHeight: petit ? 30 : 40)
-            .background(configuration.isPressed ? Theme.choisi : Theme.champ, in: .capsule)
+    func makeBody(configuration: Configuration) -> some View { Dessin(configuration: configuration, petit: petit, fort: false) }
+}
+private struct Dessin: View {
+    let configuration: ButtonStyleConfiguration, petit: Bool, fort: Bool
+
+    var body: some View {
+        let appui = configuration.isPressed
+        let fond = fort ? Color.white.opacity(appui ? 0.85 : 1) : Color.white.opacity(appui ? 0.15 : 0.09)
+        configuration.label.font(.subheadline.weight(.medium)).lineLimit(1).foregroundStyle(fort ? Color.black : Theme.encre)
+            .padding(.horizontal, petit ? 14 : 15).frame(minHeight: Forme.haut)
+            .background(fond, in: .rect(cornerRadius: petit ? Forme.petit : Forme.bouton))
+            .doigt(Forme.haut)
+            .scaleEffect(appui ? 0.975 : 1).animation(.easeOut(duration: 0.16), value: appui)
     }
 }
 
-/// Un filtre qui dit aussi combien il y en a.
-struct Puce: View {
-    let titre: String, nombre: Int, choisie: Bool, action: () -> Void
+/// Un bouton à icône : un carré aux coins arrondis.
+struct Carre: ButtonStyle {
+    var cote = Forme.icone, fort = false, nu = false
+    @Environment(\.isEnabled) private var actif
+    func makeBody(configuration: Configuration) -> some View {
+        let fond = fort ? Color.white.opacity(!actif ? 0.25 : configuration.isPressed ? 0.85 : 1) : Color.white.opacity(configuration.isPressed ? 0.15 : nu ? 0 : 0.09)
+        return configuration.label.labelStyle(.iconOnly).font(.system(size: 16, weight: .medium)).foregroundStyle(fort ? Color.black : Theme.encre)
+            .frame(width: cote, height: cote).background(fond, in: .rect(cornerRadius: Forme.bouton)).doigt(cote)
+    }
+}
+
+/// Un choix entre plusieurs listes : le choisi est en relief neutre, dans un cadre.
+struct Choix: View {
+    let noms: [(String, Int)]
+    @Binding var choisi: Int
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                Text(titre)
-                if nombre > 0 { Text(verbatim: "\(nombre)").monospacedDigit().foregroundStyle(choisie ? Color.black.opacity(0.55) : Theme.eteint) }
+        HStack(spacing: 2) {
+            ForEach(noms.indices, id: \.self) { i in
+                Button { choisi = i } label: {
+                    HStack(spacing: 6) {
+                        Text(noms[i].0)
+                        Text(verbatim: "\(noms[i].1)").monospacedDigit().foregroundStyle(Theme.doux)
+                    }
+                    .font(.subheadline.weight(choisi == i ? .medium : .regular)).foregroundStyle(choisi == i ? Theme.encre : Theme.doux)
+                    .padding(.horizontal, 14).frame(minHeight: Forme.choix)
+                    .background(choisi == i ? Theme.releve : Color.clear, in: .rect(cornerRadius: Forme.petit)).doigt(Forme.choix)
+                }
+                .buttonStyle(.plain).accessibilityAddTraits(choisi == i ? .isSelected : [])
             }
-            .font(.subheadline.weight(.medium)).foregroundStyle(choisie ? .black : Theme.doux)
-            .padding(.horizontal, 14).frame(height: 34).background(choisie ? Color.white : Theme.carte, in: .capsule)
         }
-        .buttonStyle(.plain).accessibilityAddTraits(choisie ? .isSelected : [])
+        .padding(3).background(Theme.carte, in: .rect(cornerRadius: Forme.bouton))
     }
 }
 

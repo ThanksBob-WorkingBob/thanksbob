@@ -46,15 +46,14 @@ struct Diff: View {
             .padding(.bottom, Pas.xl)
         }
         .background(Theme.fond)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.hidden, for: .tabBar)
-        .toolbar {
-            ToolbarItem(placement: .principal) {
+        .toolbar(.hidden, for: .navigationBar, .tabBar)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            BarreHaut {
                 HStack(spacing: Pas.s) {
                     Text("\(s.fichiers.count) fichiers").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.encre)
                     Compte(plus: s.plus, moins: s.moins)
                 }
-            }
+            } actions: {}
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: Pas.m) {

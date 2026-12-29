@@ -75,7 +75,7 @@ struct Bandeau: View {
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.eteint)
             }
-            .padding(.horizontal, Pas.l).padding(.vertical, Pas.m).background(Theme.carte, in: .rect(cornerRadius: 16)).contentShape(.rect)
+            .padding(.horizontal, Pas.l).padding(.vertical, Pas.m).background(Theme.carte, in: .rect(cornerRadius: Forme.carte)).contentShape(.rect)
         }
         .buttonStyle(.plain).accessibilityHint("Ouvre le détail de l’usage")
     }

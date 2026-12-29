@@ -114,6 +114,7 @@ final class Maquette {
     var tickets = Exemples.tickets
     var serveur = true
     var usageOuvert = false
+    var onglet = Onglet.sessions
     var toujours: [String] = ["git status", "git diff", "npm test", "npm run lint"]
 
     func session(_ id: UUID) -> Session? { sessions.first { $0.id == id } }

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Proposition de Working Bob pour iPhone, une application à elle seule : des écrans à toucher, avec des exemples. Rien n'est relié à un vrai projet.
 /// Un outil de développeur : des sessions avec Bob, des branches, un diff, un terminal, des pull requests. Le code s'écrit ailleurs (ordinateur, serveur ou en ligne).
@@ -15,10 +16,9 @@ struct MaquetteApp: App {
 
 enum Onglet: Hashable { case sessions, demandes, reglages, nouveau }
 
-/// Trois onglets, et « Nouvelle session » à part, à droite, sous le pouce.
+/// Trois onglets, et « Nouvelle session » à part, à droite, sous le pouce. La barre est la nôtre (BarreBas) : celle du système est ovale.
 struct Racine: View {
     @Environment(Maquette.self) private var maquette
-    @State private var onglet = Onglet.sessions
     @State private var cheminSessions: [Route] = []
     @State private var cheminDemandes: [Route] = []
     /// Pour les captures : `-ecran diff` ouvre directement cet écran.
@@ -26,24 +26,27 @@ struct Racine: View {
 
     var body: some View {
         @Bindable var maquette = maquette
-        TabView(selection: $onglet) {
+        TabView(selection: $maquette.onglet) {
             Tab("Sessions", systemImage: "text.bubble", value: Onglet.sessions) {
                 NavigationStack(path: $cheminSessions) {
-                    Sessions(finies: ecran == "finies").navigationDestination(for: Route.self) { Destination(route: $0, chemin: $cheminSessions) }
+                    Sessions(finies: ecran == "finies").modifier(AvecBarre())
+                        .navigationDestination(for: Route.self) { Destination(route: $0, chemin: $cheminSessions) }
                 }
+                .toolbar(.hidden, for: .tabBar)
             }
-            .badge(maquette.rangees(0).count)
             Tab("GitHub", systemImage: "arrow.triangle.pull", value: Onglet.demandes) {
                 NavigationStack(path: $cheminDemandes) {
-                    Demandes(tickets: ecran == "tickets").navigationDestination(for: Route.self) { Destination(route: $0, chemin: $cheminDemandes) }
+                    Demandes(tickets: ecran == "tickets").modifier(AvecBarre())
+                        .navigationDestination(for: Route.self) { Destination(route: $0, chemin: $cheminDemandes) }
                 }
+                .toolbar(.hidden, for: .tabBar)
             }
-            .badge(maquette.seules)
-            Tab("Réglages", systemImage: "gearshape", value: Onglet.reglages) { Reglages() }
-            Tab("Nouvelle session", systemImage: "square.and.pencil", value: Onglet.nouveau, role: .search) {
+            Tab("Réglages", systemImage: "gearshape", value: Onglet.reglages) { Reglages().modifier(AvecBarre()).toolbar(.hidden, for: .tabBar) }
+            Tab("Nouvelle session", systemImage: "square.and.pencil", value: Onglet.nouveau) {
                 Nouveau(texte: ecran == "nouveau" ? "Ajoute le paiement en trois fois sur la page du panier, avec ses essais." : "") { id in
-                    onglet = .sessions; cheminSessions = [.session(id)]
+                    maquette.onglet = .sessions; cheminSessions = [.session(id)]
                 }
+                .modifier(AvecBarre()).toolbar(.hidden, for: .tabBar)
             }
         }
         .sheet(isPresented: $maquette.usageOuvert) { Utilisation() }
@@ -54,11 +57,11 @@ struct Racine: View {
             case "relire": if let relire { cheminSessions = [.session(relire)] }
             case "diff": if let relire { cheminSessions = [.session(relire), .diff(relire)] }
             case "suivi": if let s = maquette.sessions.first(where: { $0.pr != nil }) { cheminSessions = [.session(s.id)] }
-            case "prs", "tickets": onglet = .demandes
-            case "pr": onglet = .demandes; if let d = maquette.demandes.first { cheminDemandes = [.demande(d.id)] }
+            case "prs", "tickets": maquette.onglet = .demandes
+            case "pr": maquette.onglet = .demandes; if let d = maquette.demandes.first { cheminDemandes = [.demande(d.id)] }
             case "usage": maquette.usageOuvert = true
-            case "reglages": onglet = .reglages
-            case "nouveau": onglet = .nouveau
+            case "reglages": maquette.onglet = .reglages
+            case "nouveau": maquette.onglet = .nouveau
             default: break
             }
         }
@@ -78,7 +81,73 @@ struct Destination: View {
     }
 }
 
-/// En haut d'une liste : le titre à gauche, deux boutons ronds à droite. Rien ne passe sous l'heure et la batterie.
+struct AvecBarre: ViewModifier {
+    func body(content: Content) -> some View { content.safeAreaInset(edge: .bottom, spacing: 0) { BarreBas() } }
+}
+
+/// La barre du bas : l'onglet ouvert est un carré aux coins arrondis, comme la ligne choisie dans le menu de l'application PC.
+struct BarreBas: View {
+    @Environment(Maquette.self) private var maquette
+
+    var body: some View {
+        HStack(spacing: Pas.xs) {
+            onglet("Sessions", "text.bubble", .sessions, maquette.rangees(0).count)
+            onglet("GitHub", "arrow.triangle.pull", .demandes, maquette.seules)
+            onglet("Réglages", "gearshape", .reglages, 0)
+            Button { maquette.onglet = .nouveau } label: {
+                Image(systemName: "square.and.pencil").font(.system(size: 19, weight: .medium)).foregroundStyle(Theme.encre).frame(width: 52, height: 48)
+                    .background(maquette.onglet == .nouveau ? Theme.releve : Color.white.opacity(0.09), in: .rect(cornerRadius: Forme.bouton)).contentShape(.rect)
+            }
+            .padding(.leading, Pas.s).accessibilityLabel("Nouvelle session").accessibilityAddTraits(maquette.onglet == .nouveau ? .isSelected : [])
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, Pas.l).padding(.vertical, Pas.s)
+        .background(Theme.fond).overlay(alignment: .top) { Trait() }
+    }
+
+    private func onglet(_ nom: String, _ image: String, _ valeur: Onglet, _ nombre: Int) -> some View {
+        let ouvert = maquette.onglet == valeur
+        return Button { maquette.onglet = valeur } label: {
+            VStack(spacing: 3) {
+                HStack(spacing: 5) {
+                    Image(systemName: image).font(.system(size: 17, weight: .medium)).frame(height: 20)
+                    if nombre > 0 {
+                        Text(verbatim: "\(nombre)").font(.caption2.weight(.semibold)).monospacedDigit().foregroundStyle(.black)
+                            .padding(.horizontal, 5).frame(minHeight: 16).background(Theme.ambre, in: .rect(cornerRadius: 5))
+                    }
+                }
+                Text(nom).font(.caption2.weight(.medium))
+            }
+            .foregroundStyle(ouvert ? Theme.encre : Theme.doux).frame(maxWidth: .infinity, minHeight: 48)
+            .background(ouvert ? Theme.choisi : Color.clear, in: .rect(cornerRadius: Forme.bouton)).contentShape(.rect)
+        }
+        .accessibilityLabel(nombre > 0 ? "\(nom), \(nombre) à traiter" : nom).accessibilityAddTraits(ouvert ? .isSelected : [])
+    }
+}
+
+/// En haut d'une page ouverte : revenir, le titre au milieu, et un menu s'il y en a un. Mêmes carrés que partout.
+struct BarreHaut<Titre: View, Actions: View>: View {
+    @Environment(\.dismiss) private var revenir
+    @ViewBuilder var titre: Titre
+    @ViewBuilder var actions: Actions
+
+    var body: some View {
+        HStack(spacing: Pas.s) {
+            Button("Revenir", systemImage: "chevron.left") { revenir() }.buttonStyle(Carre())
+            titre.frame(maxWidth: .infinity)
+            HStack { actions }.frame(minWidth: Forme.icone)
+        }
+        .padding(.horizontal, Pas.l).padding(.top, Pas.xs).padding(.bottom, Pas.s).background(Theme.fond)
+    }
+}
+
+/// Sans la barre du système, le geste qui revient en glissant depuis le bord reste possible.
+extension UINavigationController: @retroactive UIGestureRecognizerDelegate {
+    override open func viewDidLoad() { super.viewDidLoad(); interactivePopGestureRecognizer?.delegate = self }
+    public func gestureRecognizerShouldBegin(_ geste: UIGestureRecognizer) -> Bool { viewControllers.count > 1 }
+}
+
+/// En haut d'une liste : le titre à gauche, deux boutons à droite. Rien ne passe sous l'heure et la batterie.
 struct Entete<Titre: View>: View {
     var boutons = true
     @ViewBuilder var titre: Titre
@@ -92,7 +161,7 @@ struct Entete<Titre: View>: View {
                 Button("Rechercher", systemImage: "magnifyingglass") {}
             }
         }
-        .labelStyle(.iconOnly).buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.large)
+        .buttonStyle(Carre())
         .frame(minHeight: 44).padding(.horizontal, Pas.bord).padding(.top, Pas.xs).padding(.bottom, Pas.m).background(Theme.fond)
     }
 }

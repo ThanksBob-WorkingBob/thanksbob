@@ -29,17 +29,15 @@ struct SessionVue: View {
         }
         .defaultScrollAnchor(.bottom, for: .initialOffset)
         .background(Theme.fond)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.hidden, for: .tabBar)
-        .toolbar {
-            ToolbarItem(placement: .principal) {
+        .toolbar(.hidden, for: .navigationBar, .tabBar)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            BarreHaut {
                 VStack(spacing: 2) {
                     Text(s.titre).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.encre).lineLimit(1)
                     Branche(projet: s.projet, branche: s.branche)
                 }
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
+            } actions: {
+                Menu("Autres actions", systemImage: "ellipsis") {
                     Section(s.outil.nom + " · " + s.lieu.nom) {
                         Button("Copier le nom de la branche", systemImage: "doc.on.doc") {}
                         Button("Reprendre sur mon ordinateur", systemImage: "laptopcomputer") {}
@@ -48,8 +46,8 @@ struct SessionVue: View {
                     if s.etat == .marche || s.etat == .accord {
                         Button("Arrêter la session", systemImage: "stop.fill", role: .destructive) { maquette.arreter(s) }
                     }
-                } label: { Image(systemName: "ellipsis") }
-                .accessibilityLabel("Autres actions")
+                }
+                .menuStyle(.button).buttonStyle(Carre())
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { bas(s) }
@@ -62,27 +60,19 @@ struct SessionVue: View {
             if let d = maquette.suivie(s) { Suivi(d: d) { chemin.append(.demande(d.id)) } }
             HStack(alignment: .bottom, spacing: Pas.s) {
                 TextField(s.etat == .fini || s.etat == .arrete ? "Reprendre avec un message…" : "Répondre à Bob…", text: $message, axis: .vertical)
-                    .lineLimit(1...4).font(.callout).foregroundStyle(Theme.encre).padding(.vertical, 9)
+                    .lineLimit(1...4).font(.callout).foregroundStyle(Theme.encre).padding(.vertical, 10)
                 if message.isEmpty {
-                    Button("Dicter", systemImage: "mic") {}.labelStyle(.iconOnly).font(.body).foregroundStyle(Theme.doux).frame(width: 36, height: 36)
+                    Button("Dicter", systemImage: "mic") {}.buttonStyle(Carre(cote: Forme.envoi, nu: true))
                 }
                 if s.etat == .marche, message.isEmpty {
-                    Button { maquette.arreter(s) } label: {
-                        Image(systemName: "stop.fill").font(.footnote.weight(.bold)).foregroundStyle(.black).frame(width: 36, height: 36).background(Color.white, in: .circle)
-                    }
-                    .accessibilityLabel("Arrêter")
+                    Button("Arrêter", systemImage: "stop.fill") { maquette.arreter(s) }.buttonStyle(Carre(cote: Forme.envoi, fort: true))
                 } else {
-                    Button { maquette.repondre(s, message); message = "" } label: {
-                        Image(systemName: "arrow.up").font(.subheadline.weight(.bold)).foregroundStyle(.black).frame(width: 36, height: 36)
-                            .background(Color.white.opacity(message.isEmpty ? 0.25 : 1), in: .circle)
-                    }
-                    .disabled(message.isEmpty).accessibilityLabel("Envoyer")
+                    Button("Envoyer", systemImage: "arrow.up") { maquette.repondre(s, message); message = "" }.buttonStyle(Carre(cote: Forme.envoi, fort: true)).disabled(message.isEmpty)
                 }
             }
-            .buttonStyle(.plain)
             .padding(.leading, Pas.l).padding(.trailing, 6).padding(.vertical, 6)
-            .background(Theme.carte, in: .rect(cornerRadius: 24))
-            .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(Theme.trait))
+            .background(Theme.carte, in: .rect(cornerRadius: Forme.carte))
+            .overlay(RoundedRectangle(cornerRadius: Forme.carte).strokeBorder(Theme.trait))
         }
         .padding(.horizontal, Pas.l).padding(.top, Pas.m).padding(.bottom, Pas.s)
         .background(Theme.fond)
@@ -96,7 +86,7 @@ struct Bulle: View {
     var body: some View {
         Text(texte).font(.callout).foregroundStyle(Theme.encre).lineSpacing(3)
             .padding(.horizontal, 14).padding(.vertical, 10)
-            .background(Theme.champ, in: .rect(cornerRadius: 18))
+            .background(Theme.champ, in: .rect(cornerRadius: Forme.carte))
             .frame(maxWidth: .infinity, alignment: .trailing).padding(.leading, 48)
     }
 }
@@ -164,8 +154,8 @@ struct Accord: View {
             }
             .buttonStyle(.plain)
         }
-        .padding(Pas.l).background(Theme.carte, in: .rect(cornerRadius: 20))
-        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.ambre.opacity(0.35)))
+        .padding(Pas.l).background(Theme.carte, in: .rect(cornerRadius: Forme.carte))
+        .overlay(RoundedRectangle(cornerRadius: Forme.carte).strokeBorder(Theme.ambre.opacity(0.35)))
     }
 }
 
@@ -190,8 +180,8 @@ struct Suivi: View {
                 Button { maquette.agir(d) } label: { Text(action).frame(maxWidth: .infinity) }.buttonStyle(Plein())
             }
         }
-        .padding(Pas.l).background(Theme.carte, in: .rect(cornerRadius: 20))
-        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(d.etat == .rate ? Theme.rouge.opacity(0.35) : Theme.trait))
+        .padding(Pas.l).background(Theme.carte, in: .rect(cornerRadius: Forme.carte))
+        .overlay(RoundedRectangle(cornerRadius: Forme.carte).strokeBorder(d.etat == .rate ? Theme.rouge.opacity(0.35) : Theme.trait))
     }
 }
 
@@ -213,7 +203,7 @@ struct Relire: View {
             Spacer(minLength: 0)
             Button("Voir le diff", action: ouvrir).buttonStyle(Plein())
         }
-        .padding(Pas.l).background(Theme.carte, in: .rect(cornerRadius: 20))
-        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.trait))
+        .padding(Pas.l).background(Theme.carte, in: .rect(cornerRadius: Forme.carte))
+        .overlay(RoundedRectangle(cornerRadius: Forme.carte).strokeBorder(Theme.trait))
     }
 }

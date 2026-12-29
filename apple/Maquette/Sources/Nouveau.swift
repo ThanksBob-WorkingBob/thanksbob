@@ -23,19 +23,16 @@ struct Nouveau: View {
                         Button("Dicter", systemImage: "mic") {}.buttonStyle(Creux(petit: true))
                         Button("Joindre", systemImage: "paperclip") {}.buttonStyle(Creux(petit: true))
                         Spacer(minLength: 0)
-                        Button {
+                        Button("Lancer la session", systemImage: "arrow.up") {
                             let id = maquette.lancer(texte, projet: projet, outil: outil, lieu: lieu, plan: plan)
                             texte = ""
                             fini(id)
-                        } label: {
-                            Image(systemName: "arrow.up").font(.subheadline.weight(.bold)).foregroundStyle(.black).frame(width: 36, height: 36)
-                                .background(Color.white.opacity(texte.isEmpty ? 0.25 : 1), in: .circle)
                         }
-                        .buttonStyle(.plain).disabled(texte.isEmpty).accessibilityLabel("Lancer la session")
+                        .buttonStyle(Carre(cote: Forme.envoi, fort: true)).disabled(texte.isEmpty)
                     }
                 }
-                .padding(Pas.l).background(Theme.carte, in: .rect(cornerRadius: 20))
-                .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.trait))
+                .padding(Pas.l).background(Theme.carte, in: .rect(cornerRadius: Forme.carte))
+                .overlay(RoundedRectangle(cornerRadius: Forme.carte).strokeBorder(Theme.trait))
 
                 VStack(spacing: 0) {
                     choix("Projet", "folder", projet, code: true) {
@@ -71,7 +68,7 @@ struct Nouveau: View {
                     }
                     .tint(Theme.bleu).padding(.horizontal, Pas.l).padding(.vertical, Pas.m)
                 }
-                .background(Theme.carte, in: .rect(cornerRadius: 20))
+                .background(Theme.carte, in: .rect(cornerRadius: Forme.carte))
 
                 VStack(alignment: .leading, spacing: Pas.s) {
                     Rubrique("Partir d’un ticket")
@@ -89,7 +86,7 @@ struct Nouveau: View {
                             .buttonStyle(.plain)
                         }
                     }
-                    .background(Theme.carte, in: .rect(cornerRadius: 20))
+                    .background(Theme.carte, in: .rect(cornerRadius: Forme.carte))
                 }
             }
             .padding(.horizontal, Pas.bord).padding(.bottom, Pas.xl)
