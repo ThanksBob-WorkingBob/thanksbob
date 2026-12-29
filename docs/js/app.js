@@ -708,8 +708,8 @@ const ouvert = c => { const o = S.v === 'chat' && S.conv === c.id && atl.context
 const garderPhoto = (g, r) => { if ((g.ims ||= []).length >= 12) return; const k = 'i' + nid(); photo(k, r.im); stock.poserImage(k, r.im); g.ims.push([k, r.lg || '']); };
 /** Projet confié à une IA branchée : elle ouvre les fichiers elle-même, et chaque geste se voit. */
 const agir = async (c, g, d, liste, base, cite = '') => {
-  const loc = c.gh.local, etape = (k, x) => { (g.et ||= []).push([k, String(x).slice(0, 200)]); base.dire(k, x); }, libre = !d.de && !d.plan; let e0;   // la demande d'une autre discussion n'écrit jamais toute seule
-  const outilsDe = async (p, nom) => { const l = p.local, depot = l ? dossier : github, ici = l; const e = await depot.etat(p, base.signal); if (!nom) e0 = e; return outilsCode({ depot, gh: p, e, direct: l && libre && atl.direct(ici), lancer: l && (x => atl.lancer(x, 1, ici, c.id)), chercher: l && (x => atl.chercher(x, ici)), ecrit: async f => { await atl.rafraichir(); if (l && atl.ouvertIci(l)) atl.vif(f); }, etape: (k, x) => etape(k, nom ? `@${nom} ${x}` : x) }); };
+  const loc = c.gh.local, etape = (k, x) => { (g.et ||= []).push([k, String(x).slice(0, 200)]); base.dire(k, x); }, libre = !d.de && !d.plan && !c.lot?.seul; let e0;   // la demande d’une autre discussion n’écrit jamais toute seule, ni une IA parmi plusieurs sans copie à elle
+  const outilsDe = async (p, nom) => { const l = p.local, depot = l ? dossier : github, ici = l; const e = await depot.etat(p, base.signal); if (!nom) e0 = e; return outilsCode({ depot, gh: p, e, direct: l && libre && atl.direct(ici), lancer: l && !c.lot?.seul && (x => atl.lancer(x, 1, ici, c.id)), chercher: l && (x => atl.chercher(x, ici)), ecrit: async f => { await atl.rafraichir(); if (l && atl.ouvertIci(l)) atl.vif(f); }, etape: (k, x) => etape(k, nom ? `@${nom} ${x}` : x) }); };
   const permis = d.plan ? l => l.filter(x => /^(lister|lire|chercher)$/.test(x.nom)) : l => l;
   const autres = []; for (const [nom, p] of surnoms(c.gh)) autres.push({ nom, t: await outilsDe(p, nom) });
   const seul = await outilsDe(c.gh), t = autres.length ? reunir(seul, autres) : seul, plus = wb() && libre && atl.outils ? atl.outils.outilsIa(etape, c.id) : null, fil = relais.visibles(c, base.modele).length ? relais.outil(c, base.modele, etape) : null;
@@ -968,7 +968,7 @@ const reponse = async (c, extra = '', plus = false, secours = '') => {
     };
     if (x.pro && !base.permis()) throw new Error('budget');
     g.t = x.cli ? await parCli(c, g, x, liste, base) : sv ? await consulter(c, g, sv, liste, base) : c.gh && x.pro ? await agir(c, g, d, liste, base, cite) : await moteur.repondre({ ...base, messages: liste });
-    if (projet && !d.plan) { await rangerProjet(c, g, projet.e, projet.coupes, s.signal.aborted); if (c.gh.local && atl.direct(c.gh.local) && !d.de && g.gh) { await dossier.ecrire(c.gh, c.gh.ch); c.gh.ch = {}; g.fait = 1; await atl.rafraichir(); } }
+    if (projet && !d.plan) { await rangerProjet(c, g, projet.e, projet.coupes, s.signal.aborted); if (c.gh.local && atl.direct(c.gh.local) && !d.de && !c.lot?.seul && g.gh) { await dossier.ecrire(c.gh, c.gh.ch); c.gh.ch = {}; g.fait = 1; await atl.rafraichir(); } }
     if (d.plan === 1) { const z = questionsDe(g.t); if (z.q.length) { g.t = z.t; g.qs = z.q; } }
     if (!g.t.trim() && !g.qs) { g.t = L`Je n’ai pas trouvé de réponse. Posez la question autrement.`; g.e = 1; }
   } catch (e) {

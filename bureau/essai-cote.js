@@ -1,6 +1,7 @@
 // Dans la vraie application : discussions côte à côte, la même demande à plusieurs IA, l'éditeur au milieu, les réglages repris de VS Code.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, join } from 'node:path';
 import { attends, dossier, git, jusqua, note, ouvrir } from './banc.js';
 
 const D = dossier('atelier', { 'a.js': 'const a = 1;\n', 'b.js': 'const b = 2;\n', 'LISEZ.md': '# Atelier\n' }); writeFileSync(join(D, 'b.js'), 'const b = 22;\n');
@@ -27,6 +28,11 @@ note('plusieurs IA : elles voient le travail pas encore enregistré', vus.slice(
 await p.click('[data-a="conccomp"]'); await p.waitForSelector('.rlz .dif'); note('plusieurs IA : seuls ses changements sont montrés', await p.$$eval('.rlz .dif', l => l.length) === 1); await photo('cote-compare');
 await p.click('.cos button:has-text("Haiku")'); await jusqua(async () => /a = 99/.test(await p.innerText('.rlz'))); await p.click('[data-a^="concgarde"]'); await attends(900);
 note('plusieurs IA : le travail choisi attend l’accord', lit('a.js') === 'const a = 1;\n' && /J’ai mis 99/.test(await corps()) && !!await p.$('[data-a="atecrit"]')); await photo('cote-garde'); await p.click('[data-a="atecrit"]'); note('plusieurs IA : puis il s’écrit', await jusqua(() => lit('a.js') === 'const a = 99;\n') && lit('b.js') === 'const b = 22;\n');
+
+// Sans Git, pas de copie à part : même avec l'accès direct, aucune IA n'écrit dans le dossier avant le choix.
+const N = mkdtempSync(join(tmpdir(), 'nu-')); writeFileSync(join(N, 'a.js'), 'const a = 1;\n'); await a.evaluate((_, N) => { globalThis.choisi = N; }, N); await action('atdossier'); await jusqua(async () => (await p.innerText('.sousay')).includes(basename(N))); await action('ataccesok:direct');
+for (let i = 0; i < 8; i++) R.push(rep); await p.fill('#say', 'Change a'); await action('concours'); for (const b of await p.$$('#col .rang')) { const n = await b.innerText(), on = await b.getAttribute('aria-pressed') === 'true'; if (/Opus|Haiku/.test(n) !== on) await b.click(); } await p.click('[data-a="concva"]'); await p.waitForSelector('.lot', { timeout: 30000 }); await jusqua(async () => await p.$$eval('.lotl', l => l.length === 2 && l.every(x => /Terminé.*\+1/s.test(x.innerText))), 120); R.length = 0;
+note('sans Git : rien ne s’écrit avant le choix', readFileSync(join(N, 'a.js'), 'utf8') === 'const a = 1;\n' && await p.$$eval('.lotl', l => l.every(x => /1 fichier\s+\+1 −1/.test(x.innerText)))); await p.click('[data-a="conccomp"]'); await p.waitForSelector('.rlz .dif'); await p.click('[data-a^="concgarde"]'); await attends(800); note('sans Git : le choix attend aussi l’accord', readFileSync(join(N, 'a.js'), 'utf8') === 'const a = 1;\n' && !!await p.$('[data-a="atecrit"]')); await p.click('[data-a="atecrit"]'); note('sans Git : puis il s’écrit', await jusqua(() => /a = 10;/.test(readFileSync(join(N, 'a.js'), 'utf8')))); await action('ataccesok:');
 
 // ---------- L'éditeur au milieu ----------
 await action('atdispo'); await action('atouvre:a.js'); await attends(600); const o = await p.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), e = r('#atd'), s = r('.say'), m = r('nav.side'); return { l: e.width, ok: e.right <= s.left + 2 && e.left >= m.right - 2, s: s.width }; }); note('éditeur au milieu, discussion à droite', o.ok && o.l > 600 && o.s > 300); await action('atterm'); await attends(500); await photo('cote-editeur'); await action('atterm'); await action('atdispo'); note('et retour', !await p.evaluate(() => document.documentElement.classList.contains('ide')));
