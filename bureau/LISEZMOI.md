@@ -17,11 +17,12 @@ L'application embarque le dossier `docs` (la version web) dans une fenêtre Elec
 
 ## Deux applications
 
-Ce dossier fabrique **Thanks Bob** (`npm run paquet`) et **Working Bob** (`npm run paquet:working`, réglé dans `workingbob.cjs`). Elles s'installent côte à côte, chacune avec son nom, son icône et ses mises à jour, mais le code est le même.
+Ce dossier fabrique **Thanks Bob** (`npm run paquet`) et **Working Bob** (`npm run paquet:working`, réglé dans `workingbob.cjs`). Elles s'installent côte à côte, chacune avec son nom, son icône, son numéro de version et ses mises à jour, mais le code est le même.
 
 - Elles partagent le même dossier de données : même compte, et une IA installée une fois sert aux deux. Chacune garde son écran et son apparence (`docs/js/stock.js`).
 - Ouvertes ensemble, elles tournent dans un seul programme, avec une fenêtre chacune : deux programmes ne peuvent pas écrire dans le même dossier.
 - Aucune ne se change en l'autre (demande du propriétaire) : ni interrupteur, ni thème « Working Bob », ni bouton. L'écran suit la fenêtre (`rester`, dans `docs/js/app.js`).
+- Une publication porte les deux : `v2.4.4-wb3.0.0`. Celle dont le numéro n'a pas bougé y garde ses fichiers d'avant.
 - Dans le navigateur, Working Bob reste un mode de Thanks Bob, avec son interrupteur.
 
 Pour l'essayer sans installer : `npm start -- --working`.
