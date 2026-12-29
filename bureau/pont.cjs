@@ -1,6 +1,6 @@
 // Ce que la page peut demander à l'application, et rien d'autre.
 const { contextBridge, ipcRenderer } = require('electron');
-if (process.isMainFrame) contextBridge.exposeInMainWorld('thanksbobBureau', { working: process.argv.includes('--working-bob'), maj: () => ipcRenderer.send('maj'), langue: l => ipcRenderer.send('langue', l),
+if (process.isMainFrame) contextBridge.exposeInMainWorld('thanksbobBureau', { working: process.argv.includes('--working-bob'), seule: process.argv.includes('--fenetre-seule'), maj: () => ipcRenderer.send('maj'), langue: l => ipcRenderer.send('langue', l),
   // Barre du haut : les boutons de la fenêtre sont posés dans la page.
   ...process.argv.includes('--barre-unie') ? { barre: { couleurs: (fond, encre) => ipcRenderer.send('barre', fond, encre), menu: (x, y) => ipcRenderer.send('barre-menu', x, y), ...process.platform === 'linux' ? { fenetre: k => ipcRenderer.send('barre-fenetre', k) } : {} } } : {},
   // Mode code : bureau/atelier.js décide de ce qui est permis.

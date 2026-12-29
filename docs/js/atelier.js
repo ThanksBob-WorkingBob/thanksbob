@@ -6,6 +6,7 @@ import { ic } from './images.js';
 import { chercher as chercheWeb, esc, profilNav, profilsNav } from './texte.js';
 import { dues, prochain } from './taches.js';
 import { nuit } from './nuit.js';
+import { outilsWb } from './outils-wb.js';
 import { cotes, differences, sansEspaces } from './depot.js';
 import { TOUS, commande, de, ecrit, prise, touches } from './raccourcis.js';
 import { bord } from './tailles.js';
@@ -330,7 +331,7 @@ export function atelier(o, E) {
     terminal: () => o.X.atterm(), neufterm: () => terminal(), cote: () => actions.atcote(), fermeterm: () => actions.atvideterm(),
     enregistrer: () => vider(true), modifs: () => actions.atvue('git'), version: () => actions.atversion(), nav: () => actions.atvue('nav'), recharger: () => actions.atnavva(0),
     jeu() { const a = regl(); if (document.documentElement.classList.contains('clair')) { delete a.jeu; if (a.theme === 'clair') delete a.theme; } else a.jeu = 'clair'; draw(1); },
-    reporter: () => dans() && conv().ms.length && o.X.reporter(conv().id), capture: () => capturer(), nuit: () => actions.nuitneuf(),
+    reporter: () => dans() && conv().ms.length && o.X.reporter(conv().id), capture: () => capturer(), video: () => actions.video(), copies: () => actions.atcopies(), fenetre: () => dans() && conv().ms.length && o.X.detacher(conv().id), grouper: () => dans() && conv().ms.length && o.X.grouper(conv().id), inviter: () => dans() && conv().ms.length && o.X.inviter(conv().id), nuit: () => actions.nuitneuf(),
   };
 
   // ---------- Captures d'écran (Paramètres, Captures d'écran) ----------
@@ -360,6 +361,7 @@ export function atelier(o, E) {
     if (revenu) draw(1);
   }
   const N = nuit(o, E, { regl, terminal, libre: () => libre(), liste: () => { if (!rec) recents(); return rec || []; }, ouvrir: p => actions.atprojet(p.id, c_(p.d)) });
+  const M = outilsWb(o, E, { regl, terminal, naviguer, libre: () => libre(), projet: () => vu() ? proj : null, rafraichir });
   function partir(t) {
     t.der = Date.now(); t.pr = prochain(t);
     shut(); start('code');
@@ -438,7 +440,7 @@ export function atelier(o, E) {
   let rec = null;
   const recents = async () => { try { rec = await pont('recents'); } catch (e) { rec = []; console.error(e); } if ((E.S.v === 'home' || E.S.v === 'rg') && enWorking(E.S)) draw(1); };
   if (PONT) {
-    thanksbobBureau.suivre(d => { if (d.gh) return o.X.ghattend(d.gh); if (d.cn) return pageCli(d.cn); if (d.y) return recevoirY(d); if (d.q) return clis.get(d.q)?.(d); const m = lignesT.find(x => x.n === d.n); if (!m) return tot.push(d); recevoir(m, d); });
+    thanksbobBureau.suivre(d => { if (d.gh) return o.X.ghattend(d.gh); if (d.cn) return pageCli(d.cn); if (d.tunnel) return M.recevoir(d); if (d.y) return recevoirY(d); if (d.q) return clis.get(d.q)?.(d); const m = lignesT.find(x => x.n === d.n); if (!m) return tot.push(d); recevoir(m, d); });
   }
   // ---------- Page d'ouverture : où part le prochain travail ----------
   const retenir = l => { regl().lieu = { ...l, le: Date.now() }; };
@@ -552,7 +554,7 @@ export function atelier(o, E) {
     // ---------- Git ----------
     atversion() { if (!git) return toast(L`Ce dossier n’utilise pas Git.`); if (!git.fichiers.length) return toast(L`Rien n’a changé depuis la dernière version.`); dlg(`<h1 id="dt">${L`Enregistrer une version`}</h1><p class="soft">${L`Sur ${esc(git.branche || "?")}. Rien ne part sur Internet.`}</p><div class="details"><p><b>${L`Fichiers`}</b><span>${git.fichiers.slice(0, 40).map(f => esc(f.p)).join('\n')}${git.fichiers.length > 40 ? '\n…' : ''}</span></p></div><label><b>${L`Ce qui change`}</b><input type="text" id="atn" maxlength="200" value="${esc((conv()?.ms.findLast(m => m.me)?.t || '').replace(/\s+/g, ' ').slice(0, 80))}"></label><p class="err" id="atnerr" hidden></p>${btn('atversok', L`Enregistrer`)}${fermerBtn()}`); },
     atversok() { const m = $('#atn').value.trim(); if (m) essaie(async () => { await vider(); await pont('version', proj.id, m); toast(L`Version enregistrée`); }); },
-    atbranches() { if (!git) return; dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Branche`}</h1></div><p class="err" id="atnerr" hidden></p><div class="grp">${git.branches.map(b => `<button class="rang" data-a="atbranche:${c_(b)}" aria-pressed="${b === git.branche}"><span>${esc(b)}</span>${b === git.branche ? ic('ok') : ''}</button>`).join('')}</div><label><b>${L`Nouvelle branche`}</b><input type="text" id="atn" value="${esc(regl().prefixe || '')}" autocomplete="off" spellcheck="false"></label>${btn('atbranche::1', L`Créer`)}`, 'feuille'); },
+    atbranches() { if (!git) return; dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Branche`}</h1></div><p class="err" id="atnerr" hidden></p><div class="grp">${git.branches.map(b => `<button class="rang" data-a="atbranche:${c_(b)}" aria-pressed="${b === git.branche}"><span>${esc(b)}</span>${b === git.branche ? ic('ok') : ''}</button>`).join('')}</div><label><b>${L`Nouvelle branche`}</b><input type="text" id="atn" value="${esc(regl().prefixe || '')}" autocomplete="off" spellcheck="false"></label>${btn('atbranche::1', L`Créer`)}${btn('atcopies', L`Copies de travail`, 'alt')}`, 'feuille'); },
     atbranche(b, n) { if (!libre()) return; const x = n ? $('#atn').value.trim() : d_(b); if (x) essaie(async () => { await vider(); await pont('branche', proj.id, x, !!n); }); },
     // ---------- Scripts et accès ----------
     atscript() { dlg(`<h1 id="dt">${L`Ajouter un script`}</h1><p>${L`Une commande à garder sous la main pour ce projet.`}</p><label><b>${L`Commande`}</b><input type="text" id="atn" autocomplete="off" spellcheck="false" placeholder="npm test"></label>${btn('atscriptok', L`Ajouter`)}${fermerBtn()}`); $('#atn').focus(); },
@@ -564,9 +566,9 @@ export function atelier(o, E) {
     async atecrit() { const c = conv(), g = c?.gh; if (!g?.local || !libre()) return; await vider(); try { await ecrire(g, g.ch); g.ch = {}; for (const p of Object.keys(g.av)) proj?.etats.delete(p); if (proj) proj.vu = ''; await rafraichir(); draw(1); toast(L`Écrit dans vos fichiers`); } catch (e) { dire(e); } },
     async atretour() { const g = conv()?.gh; if (!g?.av || !libre()) return; await vider(); try { await revenir(g); await rafraichir(); draw(1); toast(L`Vos fichiers sont revenus comme avant`); } catch (e) { dire(e); } },
   };
-  Object.assign(actions, N.actions);
+  Object.assign(actions, N.actions, M.actions);
   return {
-    nuit: N, recents, liste() { if (!rec) { rec = []; recents(); } return rec; },
+    nuit: N, outils: M, recents, liste() { if (!rec) { rec = []; recents(); } return rec; },
     lieu,
     /** Sous la saisie de la page d'ouverture : ouvrir autre chose, et ce qui tourne la nuit. Sans IA, celles à relier. */
     suite() {

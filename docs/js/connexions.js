@@ -2,6 +2,7 @@
 // Le navigateur parle directement à chaque service, sans serveur intermédiaire.
 import { HM, L, REGION, VERBES, enumerer, evoque, plat as net } from './langue.js';
 import * as config from './config.js';
+import { pont } from './dossier.js';
 
 const G = 'https://www.googleapis.com/auth/', MS = 'https://graph.microsoft.com/';
 export const SERVICES = [
@@ -132,7 +133,7 @@ export async function relier(s, cle) {
   return false;
 }
 
-const range = (g, t) => ({ perso: g.perso, client: g.client, jeton: g.jeton, ressource: g.ressource, portee: g.portee, cle: t.access_token, suite: t.refresh_token || g.suite, fin: t.expires_in ? Date.now() + t.expires_in * 1000 - 60000 : 0 });
+const range = (g, t) => ({ ...g.sans ? { sans: g.sans } : {}, perso: g.perso, client: g.client, jeton: g.jeton, ressource: g.ressource, portee: g.portee, cle: t.access_token, suite: t.refresh_token || g.suite, fin: t.expires_in ? Date.now() + t.expires_in * 1000 - 60000 : 0 });
 
 /** À l'ouverture : termine une connexion en cours. Renvoie { nom } ou { erreur }, ou null. */
 export async function terminer() {
@@ -165,6 +166,11 @@ export async function terminer() {
   } catch (e) { console.error(e); return { erreur: L`${s.n} n’a pas répondu. Recommencez.` }; }
 }
 
+/** Un serveur MCP lancé par une commande, sur cet ordinateur (bureau/machine.js). */
+export const poserLocal = (id, n, cmd) => { const s = { id: 'x' + id, n, d: cmd, local: id, perso: 1 }; ecrire(s.id, { perso: s }); return s; };
+/** Tous les outils d'un serveur, avec ceux que la personne a coupés : [{ name, titre, description, lecture, on }]. */
+export async function tousOutils(s) { cache.delete(qui + s.id); const l = []; let c; do { const r = await mcp(s, 'tools/list', c ? { cursor: c } : {}); l.push(...r.tools); c = r.nextCursor; } while (c && l.length < 200); const sans = acces()[s.id]?.sans || []; return l.map(o => ({ name: o.name, titre: o.annotations?.title || o.title || o.name.replace(/[_-]+/g, ' '), description: (o.description || '').slice(0, 200), lecture: o.annotations?.readOnlyHint === true, on: !sans.includes(o.name) })); }
+export function couperOutil(id, nom, on) { const a = acces()[id]; if (!a) return; const s = new Set(a.sans || []); on ? s.delete(nom) : s.add(nom); ecrire(id, { ...a, sans: [...s] }); }
 export const delier = id => { sessions.delete(qui + id); cache.delete(qui + id); ecrire(id); };
 
 const renouvellements = {};
@@ -211,6 +217,7 @@ const reponseMcp = async r => {
   return r.json();
 };
 export async function mcp(s, method, params, signal, essai = 0) {
+  if (s.local) return pont('mcpdit', s.local, method, params);
   const k = qui + s.id, jeton = await cle(s, essai === 1);
   let ss = sessions.get(k);
   if (!ss) {
@@ -360,6 +367,7 @@ export async function outils(s, demande, max, signal) {
     do { const r = await mcp(s, 'tools/list', curseur ? { cursor: curseur } : {}, signal); l.push(...r.tools); curseur = r.nextCursor; } while (curseur && l.length < 200);
     cache.set(qui + s.id, l);
   }
+  const sans = acces()[s.id]?.sans; if (sans?.length) l = l.filter(o => !sans.includes(o.name));
   const mots = net(demande).split(/[^a-z0-9]+/).filter(x => x.length > 3);
   const note = o => { const t = net(o.name + ' ' + (o.description || '').slice(0, 400)); return mots.reduce((n, m) => n + (t.includes(m) ? 2 : 0) + (Object.entries(VERBES).some(([f, e]) => m.startsWith(f) && net(o.name).includes(e)) ? 4 : 0), /search|list|fetch|get/.test(o.name) ? 1.5 : 0); };
   return l.map(o => [note(o), o]).sort((a, b) => b[0] - a[0]).slice(0, max).map(([, o]) => ({ name: o.name, titre: o.annotations?.title || o.title || o.name.replace(/[_-]+/g, ' '), description: (o.description || '').slice(0, 300), lecture: o.annotations?.readOnlyHint === true && o.annotations?.destructiveHint !== true, schema: simplifier(o.inputSchema) }));

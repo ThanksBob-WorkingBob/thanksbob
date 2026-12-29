@@ -9,7 +9,9 @@ import { createServer } from 'node:http';
 import { homedir, hostname } from 'node:os';
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { githubPC } from './github.js';
+import { copies } from './copies.js';
 import { hebergeur } from './hebergeur.js';
+import { machine } from './machine.js';
 import { adresse, serveur } from './serveur.js';
 
 const CACHES = new Set(['.git', 'node_modules', '.venv', 'venv', '__pycache__', '.next', '.nuxt', '.gradle', 'Pods', '.cache']);
@@ -55,7 +57,7 @@ const git = (r, args, o = {}) => new Promise((ok, non) => execFile('git', ['-C',
 const suivi = async r => { for (let d = r; ; d = dirname(d)) { if (existsSync(join(d, '.git'))) return true; if (dirname(d) === d) return false; } };
 
 /** `montrer(message, options)` ouvre une fenêtre de l'ordinateur ; `dire` envoie un évènement à la page. */
-export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone }) {
+export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, principal }) {
   const sources = (type, width, height) => desktopCapturer.getSources({ types: [type], thumbnailSize: { width, height } });
   let veille = null, zone = null;   // l'ordinateur tenu éveillé, l'icône de la zone de notification
   const demander = async o => (await dialog.showMessageBox(...fenetre() ? [fenetre()] : [], { noLink: true, defaultId: 0, cancelId: 1, ...o }));
@@ -98,6 +100,9 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone }) {
   });
   const aGit = async id => { const r = await racine(id); if (!dossiers()[id].git || !await suivi(r)) refus('sansgit'); return r; };
 
+  const numero = c => Object.keys(dossiers()).find(k => connus[k].c === c) || '';
+  const inscrire = c => { const id = numero(c) || randomUUID(); connus[id] = { c, git: true, le: Date.now() }; noter(); return id; };
+  const bras = machine({ L, dire, ou: () => app.getPath('userData'), demander: async ({ message, detail, oui }) => (await demander({ type: 'question', message, detail, buttons: [oui, L`Annuler`], defaultId: 1 })).response === 0 });
   const gh = githubPC({ ou: () => app.getPath('userData'), ouvrir: u => shell.openExternal(u), dire: d => dire({ gh: d }),
     demander: async () => (await demander({ type: 'question', message: L`Utiliser le compte GitHub de cet ordinateur ?`, detail: L`Thanks Bob pourra lire vos projets GitHub. Il n’y change rien sans votre accord.`, buttons: [L`Utiliser`, L`Annuler`] })).response === 0 });
 
@@ -111,6 +116,12 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone }) {
   const chez = async (h, p) => { adresse(h, p); if (heb.conf(h)) return true; const u = h + (p ? ':' + p : ''); return accords.demande('nuit-' + u, L`Confier des travaux au serveur ${u} ?`, L`Working Bob s’y connecte avec votre clé SSH, y envoie une copie des projets que vous choisissez et y lance Claude Code ou Codex. Acceptez seulement si ce serveur est à vous.`, L`Autoriser`); };
 
   const F = {
+    ...bras.F, ...copies({ git, aGit, inscrire, numero, oublier: id => { delete connus[id]; noter(); } }),
+    /** Une discussion dans sa propre fenêtre ; le canal de mise à jour (principal.js). */
+    async detacher(id) { if (!Number.isInteger(+id)) refus('absent'); principal.detacher(+id); },
+    async canal(v) { return principal.canal(v); },
+    /** Ce que la prochaine vidéo montre : un écran ou une fenêtre de la liste (ecrans). */
+    async videosource(id) { if (!accords.permis('ecran') || typeof id !== 'string' || !/^(screen|window):[\w:-]{1,60}$/.test(id)) refus('chemin'); principal.source(id); },
     hebetat: () => heb.etat(), hebrelier: (acces, cle) => heb.relier(acces, cle), hebretirer: async () => heb.oublier(), heboffres: () => heb.offres(), heblouer: type => heb.louer(type),
     hebeteindre: () => heb.eteindre(), heballumer: () => heb.allumer(), hebsupprimer: (id, n) => heb.supprimer(id, +n || 0), hebnettoyer: () => heb.nettoyer(), hebconf: async h => heb.conf(h),
     async nuitvoir(h, p) { return await chez(h, p) ? nuit.voir(h, p) : null; },
@@ -371,9 +382,9 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone }) {
     zoneActive: () => !!zone,
     async faire(f, a) {
       if (!Object.hasOwn(F, f)) return { e: 'inconnu' };
-      try { return { r: await F[f](...a) }; } catch (e) { if (!/^(absent|chemin|large|existe|sansgit|git|nom|commande|trop|ecriture|sansterm|sansgithub|adresse|sansssh|cle|empreinte|injoignable|serveur|gros|sousdossier|heb[a-z]+)$/.test(e.message)) console.error(e); return { e: e.message, dit: e.dit }; }
+      try { return { r: await F[f](...a) }; } catch (e) { if (!/^(absent|chemin|large|existe|sansgit|git|nom|commande|trop|ecriture|sansterm|sansgithub|adresse|sansssh|cle|empreinte|injoignable|serveur|gros|sousdossier|mcp|tunnel|machine|reseau|heb[a-z]+)$/.test(e.message)) console.error(e); return { e: e.message, dit: e.dit }; }
     },
     /** Rien ne continue de tourner quand la page part. */
-    toutArreter() { gh.arreter(); if (enCours) stopper(enCours); for (const k of [...marches.keys()]) tuer(k); for (const x of ttys.values()) try { x.p.kill(); } catch {} ttys.clear(); for (const s of serveurs.values()) s.close(); serveurs.clear(); },
+    toutArreter() { gh.arreter(); bras.toutArreter(); if (enCours) stopper(enCours); for (const k of [...marches.keys()]) tuer(k); for (const x of ttys.values()) try { x.p.kill(); } catch {} ttys.clear(); for (const s of serveurs.values()) s.close(); serveurs.clear(); },
   };
 }
