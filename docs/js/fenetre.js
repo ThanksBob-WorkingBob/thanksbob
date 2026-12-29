@@ -6,7 +6,7 @@ import { profilsNav } from './texte.js';
 import { HM, L, LANGUE, LANGUES, REGION } from './langue.js';
 import { reportee } from './taches.js';
 import { GROUPES, de, donner, ecrit, possible, prise, touches } from './raccourcis.js';
-import { THEMES, appliquer, couleurs, palette } from './themes.js';
+import { THEMES, palette, teinte } from './themes.js';
 import { bord, changees } from './tailles.js';
 
 /** Réglages remis à zéro par « Rétablir ». Les projets, les scripts et les panneaux ouverts restent. */
@@ -90,12 +90,11 @@ export function fenetre(o, P, h) {
     },
     apparence() {
       const S = o.S(), a = at();
-      const clair = document.documentElement.classList.contains('clair'), perso = couleurs({ ...a, theme: 'perso' }, clair).v;
+      const clair = document.documentElement.classList.contains('clair');
       return titre(L`Apparence`) + carte(L`Couleurs`,
-        choix(L`Jeu de couleurs`, '', seg('rgat:jeu', [['', L`Sombre`], ['clair', L`Clair`], ['sys', L`Comme l’ordinateur`]], a.theme === 'perso' && a.fond ? clair ? 'clair' : '' : a.jeu || '', L`Jeu de couleurs`)),
-        `<div class="rwl"><span><b>${L`Thème`}</b></span><div class="cartes themes" role="group" aria-label="${L`Thème`}">${THEMES().map(([k, n, t]) => dessinee('rgat:theme', k, (a.theme || '') === k, n, `<svg viewBox="0 0 160 90" aria-hidden="true">${apercu(t == null ? perso : palette(t, clair))}</svg>`)).join('')}</div></div>`,
-        ...(a.theme === 'perso' ? [['couleur', '--main', L`Couleur principale`, L`Les boutons et ce qui est choisi.`], ['fond', '--bg', L`Fond`, L`Clair ou foncé : le reste s’y adapte.`], ['menu', '--cote', L`Menu`, L`La colonne de gauche.`], ['encre', '--ink', L`Texte`, L`Un peu éclairci ou foncé s’il devenait illisible.`]] : []).map(([k, v, n, t]) =>
-          `<div class="rwl"><span><b>${n}</b><span class="soft">${t}</span></span><span class="teinte"><button class="mini" data-a="rgat:${k}:" aria-label="${L`Couleur automatique : ${n}`}" ${a[k] ? '' : 'disabled'}>${L`Automatique`}</button><input type="color" data-at="${k}" aria-label="${n}" value="${a[k] || perso[v]}"></span></div>`),
+        choix(L`Jeu de couleurs`, '', seg('rgat:jeu', [['', L`Sombre`], ['clair', L`Clair`], ['sys', L`Comme l’ordinateur`]], a.jeu || '', L`Jeu de couleurs`)),
+        `<div class="rwl"><span><b>${L`Thème`}</b></span><div class="cartes themes" role="group" aria-label="${L`Thème`}">${THEMES().map(([k, n, t]) => dessinee('rgat:theme', k, (a.theme || '') === k, n, `<svg viewBox="0 0 160 90" aria-hidden="true">${apercu(palette(t ?? teinte(a.couleur), clair))}</svg>`)).join('')}</div></div>`,
+        a.theme === 'perso' ? `<label class="rwl"><span><b>${L`Votre couleur`}</b><span class="soft">${L`Tout le thème en découle, en clair comme en sombre.`}</span></span><input type="color" data-at="couleur" value="${/^#[0-9a-f]{6}$/i.test(a.couleur || '') ? a.couleur : '#4d68ff'}"></label>` : '',
         glisse('contraste', L`Contraste`, L`Plus haut, le texte ressort davantage.`, 60, 160, 10, 100, ' %')) + carte(L`Interface`, ligne('langue', L`Langue`, LANGUES[LANGUE]), tog('rgs:calme', !S.calme, L`Animations`, L`La mascotte et les transitions`),
         choix(L`Largeur de la discussion`, '', seg('rgat:largeur', [['', L`Confortable`], ['large', L`Large`], ['pleine', L`Toute la place`]], a.largeur || '', L`Largeur de la discussion`)),
         choix(L`Largeur du panneau de droite`, L`Fichiers, modifications et navigateur.`, seg('rgat:pd', [['etroit', L`Étroit`], ['', L`Normal`], ['large', L`Large`]], a.pd || '', L`Largeur du panneau de droite`)),
@@ -226,8 +225,6 @@ export function fenetre(o, P, h) {
     if (e.target.id === 'rkq') { const q = plat(e.target.value.trim()); for (const r of document.querySelectorAll('.rk')) r.hidden = !!q && !plat(r.textContent).includes(q); for (const g of document.querySelectorAll('.rkg')) g.hidden = ![...g.querySelectorAll('.rk')].some(r => !r.hidden); }
     if (e.target.type === 'range' && e.target.dataset.at) e.target.nextElementSibling.textContent = e.target.value + e.target.nextElementSibling.textContent.replace(/^[\d.]+/, '');
   });
-  // La couleur se voit pendant qu'on la choisit ; elle est gardée quand on ferme le nuancier.
-  document.addEventListener('input', e => { if (e.target.type === 'color' && e.target.dataset.at) appliquer({ ...at(), [e.target.dataset.at]: e.target.value }, o.wb()); });
   document.addEventListener('change', e => { const k = e.target.dataset?.at; if (k) { const a = o.S().at ||= { d: true }, v = e.target.value.trim(); if (v && v !== e.target.dataset.d) a[k] = v; else delete a[k]; o.draw(1); o.atelier().taille?.(); } });
   document.addEventListener('keydown', e => {
     if (prise.id) {   // les touches reviennent au raccourci en cours de choix
