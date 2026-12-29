@@ -58,6 +58,25 @@ await p.click('.defil button'); await attends(400); note('discussions : un clic 
 await p.fill('#say', 'Compare avec @quel'); await p.waitForSelector('#atprop [role=option]', { timeout: 5000 }).catch(() => {}); note('discussions : @ en propose une', /Quel est le port/.test(await p.innerText('#atprop').catch(() => ''))); await p.press('#say', 'Enter');
 R.push(['Comparé.']); await p.click('[data-a="send"]'); await attends(700); await calme(); note('discussions : celle qui est citée est lue', /Other discussion[\s\S]*port de l’API/.test(recu()));
 
+// ---------- L'application se voit pendant qu'elle se construit ----------
+const guest = () => a.evaluate(async ({ webContents }) => { const w = webContents.getAllWebContents().find(x => x.getType() === 'webview'); return w ? w.getURL() + '\n' + await w.executeJavaScript('document.body.innerText') : ''; });
+await action('atacces'); await p.click('[data-a="ataccesok:direct"]'); await attends(300);
+R.push([['ecrire', { chemin: 'index.html', contenu: '<!doctype html><title>B</title><h1>Boutique en travaux</h1>' }]], ['La page est là.']); await dire('Fais la page d’accueil');
+note('en direct : la page créée s’ouvre à côté', await jusqua(async () => /Boutique en travaux/.test(await guest())));
+R.push([['modifier', { chemin: 'index.html', avant: 'en travaux', apres: 'ouverte' }]], ['C’est ouvert.']); await dire('Ouvre la boutique'); note('en direct : elle se recharge à chaque modification', await jusqua(async () => /Boutique ouverte/.test(await guest()))); await p.screenshot({ path: join(PHOTOS, 'ensemble-direct.png') });
+
+// ---------- L'IA sur un vrai site : l'accord de la personne d'abord ----------
+await a.evaluate(({ session }) => { globalThis.clics = 0; session.fromPartition('persist:navigateur').protocol.handle('https', q => { if (q.url.includes('/envoi')) globalThis.clics++; return new Response(q.url.includes('/envoi') ? '<h1>Message parti</h1>' : '<h1>Mon compte</h1><button onclick="document.querySelector(`h1`).textContent=`Menu ouvert`">Menu</button><form method="post" action="/envoi"><input name="m"><input type="password" value="tres-secret"><button>Envoyer</button></form>', { headers: { 'content-type': 'text/html; charset=utf-8' } }); }); });
+const lance = async t => { await p.fill('#say', t); await p.click('[data-a="send"]'); };
+R.push([['page_ouvrir', { adresse: 'https://exemple.fr/' }]], ['Refusé.']); await action('atneuf'); await attends(300);
+await p.keyboard.press((process.platform === 'darwin' ? 'Meta' : 'Control') + '+,'); await p.waitForSelector('.rwf'); await p.click('.rwn [data-a="rg:navigateur"]'); await p.click('.rwf [data-a="rgatb:navia"]'); await attends(200); await p.click('.rwf [data-a="rgatb:navsites"]'); await attends(200); await p.screenshot({ path: join(PHOTOS, 'ensemble-reglage-nav.png') }); await p.keyboard.press('Escape'); await attends(300);
+await lance('Regarde mon compte'); note('vrai site : l’accord est demandé', await jusqua(() => p.isVisible('#dlg [data-a="siteia:1"]')) && /exemple\.fr/.test(await p.innerText('#dlg'))); await p.screenshot({ path: join(PHOTOS, 'ensemble-site.png') }); await p.keyboard.press('Escape'); await calme(); await attends(400); note('vrai site : fermer, c’est refuser', /refused this website/.test(recu()));
+await a.evaluate(() => 0); await action('go:home'); await p.evaluate(() => 0); await action('atdossier'); await attends(700);
+R.push([['page_ouvrir', { adresse: 'https://boutique.exemple.org/' }]], [['page_cliquer', { numero: '0' }], ['page_ecrire', { numero: '2', texte: 'x' }]], [['page_cliquer', { numero: '3' }]], ['Fini.']);
+await lance('Va sur la boutique'); await jusqua(() => p.isVisible('#dlg [data-a="siteia:2"]')); await p.click('#dlg [data-a="siteia:2"]');
+note('vrai site : envoyer redemande l’accord', await jusqua(async () => /Envoyer/.test(await p.innerText('#dlg h1')))); await p.click('#dlg [data-a="siteia:0"]'); await calme(); await attends(400);
+note('vrai site : lu et utilisé, jamais le mot de passe, rien d’envoyé', /Menu ouvert/.test(recu()) && /must fill this field/.test(recu()) && !/tres-secret/.test(recu()) && /refused this click/.test(recu()) && await a.evaluate(() => globalThis.clics) === 0);
+
 // ---------- Toutes les IA du compte Claude, réflexion et Ultracode, avec un faux Claude Code ----------
 const FC = join(mkdtempSync(join(tmpdir(), 'cli-')), 'faux.cjs');
 writeFileSync(FC, `const a = process.argv.slice(2), fs = require('fs'); if (a.includes('--version')) { console.log('9.9.9 (Faux)'); process.exit(0); } if (a[0] === 'auth') { console.log('{"loggedIn":true}'); process.exit(0); }

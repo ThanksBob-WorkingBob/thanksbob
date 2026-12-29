@@ -51,8 +51,9 @@ export function ia(port) {
           : /lien/i.test(question) ? 'Voir [la notice](https://www.exemple.fr/notice?a=1&b=2) ou https://exemple.org/aide.\n\n```js\nconst a = 1 < 2;\n```\n\n<img src=x onerror="document.title=\'pirate\'">'
           : 'Réponse à : ' + question.slice(0, 80);
         r.writeHead(200, { ...cors, 'Content-Type': 'text/event-stream' });
-        for (const m of texte.match(/[\s\S]{1,12}/g)) r.write('data: ' + JSON.stringify({ choices: [{ delta: { content: m } }] }) + '\n\n');
-        r.end('data: [DONE]\n\n');
+        const l = texte.match(/[\s\S]{1,12}/g).map(m => 'data: ' + JSON.stringify({ choices: [{ delta: { content: m } }] }) + '\n\n'), fin = () => r.end('data: [DONE]\n\n');
+        if (!/lentement/i.test(question)) { for (const m of l) r.write(m); return fin(); }
+        const t = setInterval(() => { if (l.length) r.write(l.shift()); else { clearInterval(t); fin(); } }, 60);
       });
     });
     s.listen(port, '127.0.0.1', () => ok({ s, vus }));

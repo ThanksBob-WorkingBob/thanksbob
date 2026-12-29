@@ -10,7 +10,7 @@ import { dues, prochain } from './taches.js';
 import { nuit } from './nuit.js';
 import { outilsWb } from './outils-wb.js';
 import { plusWb } from './plus-wb.js';
-import { effetsWb } from './effets-wb.js';
+import { effetsWb, iciMeme } from './effets-wb.js';
 import { finLimite, global, guides, sansCredit } from './regles-wb.js';
 import { THEMES } from './themes.js';
 import { cotes, differences, sansEspaces } from './depot.js';
@@ -214,6 +214,26 @@ export function atelier(o, E) {
     $('#atadr').value = u; $('#atadr').blur(); montrer();
   }
 
+  // ---------- L'application se voit pendant qu'elle se construit ----------
+  let tv = 0;
+  /** Un fichier du projet vient de changer. La page montrée se recharge ; sinon, une page du projet s'ouvre dans le panneau. */
+  function vif(p) {
+    if (!p || regl().sansvif || !vu() || !proj || innerWidth < 1100) return; const id = proj.id, q = String(p).replace(/\\/g, '/');
+    clearTimeout(tv); tv = setTimeout(() => {
+      if (!vu() || proj?.id !== id) return;
+      if (web && webPret && iciMeme(web.getURL())) { try { web.reloadIgnoringCache(); } catch (e) { console.error(e); } return; }
+      if (web || !/\.(html?|css|js)$/i.test(q)) return;
+      const pages = proj.l.filter(f => /\.html?$/i.test(f.p)).map(f => f.p), la = /\.html?$/i.test(q) && pages.find(x => q === x || q.endsWith('/' + x)) || pages.find(x => /^(index|public\/index|docs\/index|src\/index)\.html?$/i.test(x));
+      // Un projet qui se fabrique (Vite, Next…) se voit par son serveur, pas par ses fichiers.
+      if (la && !proj.scripts.some(s => / (dev|start)$/.test(s))) pont('voir', id, la).then(u => { if (vu() && proj?.id === id && !web) naviguer(u); }, e => console.error(e));
+    }, 700);
+  }
+  /** Une commande annonce l'adresse d'un site sur cet ordinateur : il s'affiche à côté de la discussion. */
+  function serveurVu(m) {
+    if (m.vif || regl().sansvif || !vu()) return; const u = /https?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0):\d{2,5}[^\s"'<>)\]]*/.exec(m.t.slice(-4000)); if (!u) return;
+    m.vif = 1; if (!web || iciMeme(web.getURL())) setTimeout(() => { if (m.fin === undefined && vu()) naviguer(u[0].replace('0.0.0.0', 'localhost')); }, 600);
+  }
+
   // ---------- Terminaux ----------
   let ttys = [], ta = 'cmd', attente = [];
   const recevoirY = d => {
@@ -251,7 +271,7 @@ export function atelier(o, E) {
 
   // ---------- Commandes ----------
   const tot = [], net = t => t.replace(/\x1b\][^\x07\x1b]*(\x07|\x1b\\)|\x1b\[[0-?]*[ -/]*[@-~]|\x1b[@-Z\\-_]/g, '').replace(/\r\n/g, '\n').replace(/[^\n]*\r(?!\n)/g, '');
-  const recevoir = (m, d) => { if (d.t) m.t = (m.t + net(d.t)).slice(-300000); if (d.fin !== undefined) { m.fin = d.fin; m.fini?.(); rafraichir(); } term(); };
+  const recevoir = (m, d) => { if (d.t) { m.t = (m.t + net(d.t)).slice(-300000); serveurVu(m); } if (d.fin !== undefined) { m.fin = d.fin; m.fini?.(); rafraichir(); } term(); };
   let ttt = 0;
   function term() {
     cancelAnimationFrame(ttt); ttt = requestAnimationFrame(() => {
@@ -630,7 +650,7 @@ export function atelier(o, E) {
     atacces() { const a = accesIci(); dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Accès de Bob`}</h1></div><div class="grp">${[['', L`Demander`, L`Vous relisez chaque modification avant qu’elle soit écrite`], ['direct', L`Écrire directement`, L`Bob modifie les fichiers tout seul ; vous pouvez revenir en arrière`]].map(([k, t, s]) => `<button class="rang" data-a="ataccesok:${k}" aria-pressed="${a === k}"><span>${t}<small>${s}</small></span>${a === k ? ic('ok') : ''}</button>`).join('')}</div><p class="soft">${L`Une nouvelle commande demande toujours votre accord. Les fichiers de clés et de mots de passe ne sont jamais montrés à une IA.`}</p>`, 'feuille'); },
     ataccesok(k) { const p = regl().projs?.[conv()?.gh?.local]; if (p?.acces) p.acces = k || 'demande'; else regl().acces = k; shut(); draw(1); },
     // ---------- Accepter ou annuler ce que Bob propose ----------
-    async atecrit() { const c = conv(), g = c?.gh; if (!g?.local || !libre()) return; await vider(); try { for (const x of tousGh(g)) if (x.local && Object.keys(x.ch).length) { await ecrire(x, x.ch); x.ch = {}; } for (const p of Object.keys(g.av || {})) proj?.etats.delete(p); if (proj) proj.vu = ''; await rafraichir(); draw(1); toast(L`Écrit dans vos fichiers`); } catch (e) { dire(e); } },
+    async atecrit() { const c = conv(), g = c?.gh; if (!g?.local || !libre()) return; await vider(); try { for (const x of tousGh(g)) if (x.local && Object.keys(x.ch).length) { await ecrire(x, x.ch); x.ch = {}; } for (const p of Object.keys(g.av || {})) proj?.etats.delete(p); if (proj) proj.vu = ''; const ecrits = Object.keys(g.av || {}); await rafraichir(); draw(1); toast(L`Écrit dans vos fichiers`); vif(ecrits.find(p => /\.html?$/i.test(p)) || ecrits[0]); } catch (e) { dire(e); } },
     async atretour() { const g = conv()?.gh; if (!tousGh(g).some(x => x.av) || !libre()) return; await vider(); try { for (const x of tousGh(g)) if (x.av) await revenir(x); await rafraichir(); draw(1); toast(L`Vos fichiers sont revenus comme avant`); } catch (e) { dire(e); } },
   };
   Object.assign(actions, N.actions, P.actions, M.actions);
@@ -642,7 +662,7 @@ export function atelier(o, E) {
       const f = () => Object.entries(o.pro).map(([k, p]) => `<button data-a="pro:${k}">${ic(o.relie(k) ? 'ok' : 'plus')}<span><b>${o.compteIa(k) === 'codex' ? 'ChatGPT' : p.f}</b><em>${o.parOu(k)}</em></span></button>`).join('');
       return `<div class="wba"><div class="wbd">${PONT ? `<button class="btn alt" data-a="atdossier">${ic('projet')}${L`Ouvrir un dossier`}</button>` : ''}<button class="btn alt" data-a="projetsgh">${ic('code')}${L`Projet GitHub`}</button>${PONT && rec?.length ? `<button class="btn alt" data-a="nuitneuf">${ic('horloge')}${L`Confier pour la nuit`}</button>` : ''}${regl().visite ? '' : `<button class="btn alt" data-a="visite:0">${ic('etoiles')}${L`Visite guidée`}</button>`}</div>${PONT ? N.accueil() : ''}${PONT && !o.mod() ? `<h2>${L`IA pour coder`}</h2><div class="wbi"><button data-a="besoin">${ic('cube')}<span><b>${L`Installer Bob`}</b><em>${L`Gratuit, sur cet appareil`}</em></span></button>${f()}</div>` : ''}</div>`;
     },
-    vu, montrer, vider, copieSeule, lancer: (x, b, autre) => b && regl().sanslocal ? Promise.reject(new Error('Commands are turned off on this computer. Do not ask again.')) : lancer(x, b, autre), rafraichir, saisie, actions, fichiers() { regl().d = true; vueD = 'fichiers'; montrer(); }, taille: () => peindre(), direct: id => (id ? accesDe(id) : accesIci()) === 'direct', regl, lieux,
+    vu, vif, montrer, vider, copieSeule, lancer: (x, b, autre) => b && regl().sanslocal ? Promise.reject(new Error('Commands are turned off on this computer. Do not ask again.')) : lancer(x, b, autre), rafraichir, saisie, actions, fichiers() { regl().d = true; vueD = 'fichiers'; montrer(); }, taille: () => peindre(), direct: id => (id ? accesDe(id) : accesIci()) === 'direct', regl, lieux,
     chercher: (q, id) => pont('chercher', id || proj.id, q),
     /** Un nom de fichier cité par Bob : son chemin dans le projet ouvert, s'il n'y en a qu'un. */
     fichierDe(p) { if (!vu() || !proj?.l) return ''; const q = p.replace(/^\.?\//, ''), l = proj.l.filter(x => x.p === q || x.p.endsWith('/' + q)); const e = l.find(x => x.p === q) || (l.length === 1 ? l[0] : null); return e && !secret(e.p) ? e.p : ''; }, large: () => la() && droit() && innerWidth < 1400,

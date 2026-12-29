@@ -274,5 +274,6 @@ export function total(p, depuis) {
 }
 export const DEPUIS = { jour: () => jour(), semaine: () => jour(6), mois: () => jour().slice(0, 8) + '01' };
 export const depense = p => total(p, DEPUIS.mois()).t[5];
-export const argent = d => d > 0 && d < .01 ? '< ' + (.01).toLocaleString(REGION, { style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol' }) : d.toLocaleString(REGION, { style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol' });
+let dollars;   // gardé : le navigateur met du temps à le préparer, et chaque réponse montre un prix
+export const argent = d => { dollars ||= new Intl.NumberFormat(REGION, { style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol' }); return d > 0 && d < .01 ? '< ' + dollars.format(.01) : dollars.format(d); };
 export const nombre = n => n < 1000 ? String(Math.round(n)) : new Intl.NumberFormat(REGION, { notation: 'compact', maximumFractionDigits: 1 }).format(n);
