@@ -2899,5 +2899,14 @@ DICO = {
 "Quelqu’un a changé les mêmes lignes.": "だれかが同じ行を変更しました。",
 "Le travail est dans la branche visée.": "作業は対象のブランチに入りました。",
 "Fermée sans fusion": "マージせずに終了",
-"La proposition n’a pas été gardée.": "提案は採用されませんでした。"
+"La proposition n’a pas été gardée.": "提案は採用されませんでした。",
+"{0}, abonnement": "{0}（定額プラン）",
+"abonnement": "定額プラン",
+"Modèle choisi par {0}": "{0}が選んだモデル",
+"Abonnement {0}": "{0}の定額プラン",
+"Ce qu’il vous reste, sur son site": "残りは公式サイトで確認できます",
+"Limite atteinte jusqu’à {0}": "{0}まで上限に達しています",
+"Compris": "プランに含む",
+"Relié, mais pas compté ici : voyez Fournisseurs.": "接続済みですが、ここでは数えていません。「プロバイダー」をご覧ください。",
+"Relié, pas utilisé sur cette période.": "接続済み。この期間は使っていません。"
 }

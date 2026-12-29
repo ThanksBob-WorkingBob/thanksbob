@@ -2899,5 +2899,14 @@ DICO = {
 "Quelqu’un a changé les mêmes lignes.": "누군가 같은 줄을 바꿨습니다.",
 "Le travail est dans la branche visée.": "작업이 대상 브랜치에 들어갔습니다.",
 "Fermée sans fusion": "병합 없이 닫힘",
-"La proposition n’a pas été gardée.": "제안이 채택되지 않았습니다."
+"La proposition n’a pas été gardée.": "제안이 채택되지 않았습니다.",
+"{0}, abonnement": "{0} 구독",
+"abonnement": "구독",
+"Modèle choisi par {0}": "{0}이(가) 고른 모델",
+"Abonnement {0}": "{0} 구독",
+"Ce qu’il vous reste, sur son site": "남은 양은 해당 사이트에서 확인",
+"Limite atteinte jusqu’à {0}": "{0}까지 한도 도달",
+"Compris": "포함됨",
+"Relié, mais pas compté ici : voyez Fournisseurs.": "연결되었지만 여기서는 집계하지 않습니다. 제공업체를 확인하세요.",
+"Relié, pas utilisé sur cette période.": "연결됨. 이 기간에는 사용하지 않았습니다."
 }

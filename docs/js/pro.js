@@ -266,6 +266,8 @@ export function noter(p, id, u, prixConnu = cout(id, u), estime = 0) {
   for (const k of Object.keys(c)) if (k < jour(92)) delete c[k];
   return prixConnu;
 }
+/** Le nom d'une IA dans le journal dit aussi d'où elle vient : abonnement, serveur, appareil. Sans cela, tout tomberait dans « Autres IA » (demande du propriétaire). */
+export const nomJournal = (x, id) => x.pro ? id : x.cli ? `cli-${x.cli}${x.mo ? '~' + x.mo : ''}` : (x.nuage ? 'bob~' : !x.serveur ? 'ici~' : x.chez ? 'mistral~' : 'srv~') + id;
 /** Total depuis un jour : { ia: { id: [...] }, t: [...] }. */
 export function total(p, depuis) {
   const ia = {}, t = [0, 0, 0, 0, 0, 0, 1, 0];

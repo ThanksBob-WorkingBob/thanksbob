@@ -2899,5 +2899,14 @@ DICO = {
 "Quelqu’un a changé les mêmes lignes.": "Someone changed the same lines.",
 "Le travail est dans la branche visée.": "The work is in the target branch.",
 "Fermée sans fusion": "Closed without merging",
-"La proposition n’a pas été gardée.": "The proposal was not kept."
+"La proposition n’a pas été gardée.": "The proposal was not kept.",
+"{0}, abonnement": "{0}, subscription",
+"abonnement": "subscription",
+"Modèle choisi par {0}": "Model chosen by {0}",
+"Abonnement {0}": "{0} subscription",
+"Ce qu’il vous reste, sur son site": "What you have left, on its website",
+"Limite atteinte jusqu’à {0}": "Limit reached until {0}",
+"Compris": "Included",
+"Relié, mais pas compté ici : voyez Fournisseurs.": "Connected, but not counted here: see Providers.",
+"Relié, pas utilisé sur cette période.": "Connected, not used in this period."
 }

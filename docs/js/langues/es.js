@@ -2899,5 +2899,14 @@ DICO = {
 "Quelqu’un a changé les mêmes lignes.": "Alguien ha cambiado las mismas líneas.",
 "Le travail est dans la branche visée.": "El trabajo está en la rama de destino.",
 "Fermée sans fusion": "Cerrada sin fusionar",
-"La proposition n’a pas été gardée.": "La propuesta no se ha conservado."
+"La proposition n’a pas été gardée.": "La propuesta no se ha conservado.",
+"{0}, abonnement": "{0}, suscripción",
+"abonnement": "suscripción",
+"Modèle choisi par {0}": "Modelo elegido por {0}",
+"Abonnement {0}": "Suscripción de {0}",
+"Ce qu’il vous reste, sur son site": "Lo que le queda, en su sitio",
+"Limite atteinte jusqu’à {0}": "Límite alcanzado hasta las {0}",
+"Compris": "Incluido",
+"Relié, mais pas compté ici : voyez Fournisseurs.": "Conectado, pero no se cuenta aquí: vea Proveedores.",
+"Relié, pas utilisé sur cette période.": "Conectado, sin usar en este periodo."
 }

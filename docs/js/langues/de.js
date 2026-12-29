@@ -2899,5 +2899,14 @@ DICO = {
 "Quelqu’un a changé les mêmes lignes.": "Jemand hat dieselben Zeilen geändert.",
 "Le travail est dans la branche visée.": "Die Arbeit ist im Ziel-Branch.",
 "Fermée sans fusion": "Ohne Zusammenführen geschlossen",
-"La proposition n’a pas été gardée.": "Der Vorschlag wurde nicht übernommen."
+"La proposition n’a pas été gardée.": "Der Vorschlag wurde nicht übernommen.",
+"{0}, abonnement": "{0}, Abo",
+"abonnement": "Abo",
+"Modèle choisi par {0}": "Von {0} gewähltes Modell",
+"Abonnement {0}": "{0}-Abo",
+"Ce qu’il vous reste, sur son site": "Was Ihnen bleibt, auf der Website",
+"Limite atteinte jusqu’à {0}": "Limit erreicht bis {0}",
+"Compris": "Inklusive",
+"Relié, mais pas compté ici : voyez Fournisseurs.": "Verbunden, wird hier aber nicht gezählt: siehe Anbieter.",
+"Relié, pas utilisé sur cette période.": "Verbunden, in diesem Zeitraum nicht genutzt."
 }

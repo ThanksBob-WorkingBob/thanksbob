@@ -848,7 +848,7 @@ const parCli = async (c, g, x, liste, base) => {
 /** Résume la discussion jusqu'au message n : la suite repart du résumé. */
 const resumer = async (c, x, n, signal) => {
   const texte = (c.res ? c.res.t + '\n\n' : '') + c.ms.slice(c.res?.n || 0, n).filter(g => !g.e).map(g => (g.me ? '> ' : '') + g.t).join('\n\n'), place = x.pro ? 400000 : 9000;
-  const t = await moteur.repondre({ modele: x, messages: [{ role: 'system', content: L`Résume cette discussion pour pouvoir la continuer : ce qui est demandé, ce qui est décidé, ce qui est fait et ce qui reste. Garde les noms de fichiers. Quinze lignes au plus.` }, { role: 'user', content: texte.slice(-place) }], max: 1500, gpu: S.gpu, ctx: local(x), signal, etat() {}, texte() {}, permis: () => !(me().bud > 0) || pro.depense(me()) < me().bud, mesure: (id, u, env) => pro.noter(me(), id, u, x.serveur && !x.nuage ? pro.cout(id, u) : 0, env) });
+  const t = await moteur.repondre({ modele: x, messages: [{ role: 'system', content: L`Résume cette discussion pour pouvoir la continuer : ce qui est demandé, ce qui est décidé, ce qui est fait et ce qui reste. Garde les noms de fichiers. Quinze lignes au plus.` }, { role: 'user', content: texte.slice(-place) }], max: 1500, gpu: S.gpu, ctx: local(x), signal, etat() {}, texte() {}, permis: () => !(me().bud > 0) || pro.depense(me()) < me().bud, mesure: (id, u, env) => pro.noter(me(), pro.nomJournal(x, id), u, x.serveur && !x.nuage ? pro.cout(id, u) : 0, env) });
   if (!t.trim()) throw new Error('vide');
   c.res = { n, t: t.trim() }; if (c.ctx) { c.ctx.dis = moteur.jetons(c.res.t); c.ctx.fic = 0; }
 };
@@ -857,7 +857,7 @@ const relecture = (c, t) => wb() && c.gh && S.at?.revue && /\b(relis|relire|rele
 /** Une petite demande à part : un titre, un message de version. `x` : l'IA choisie pour ça, sinon celle de la discussion. */
 const petiteIa = () => { const l = prets().filter(permis); return wb() && l.find(x => x.id === S.at?.texteia && !x.cli) || (mod()?.cli ? null : mod()) || null; };
 const petite = async (x, systeme, texte, max = 80) => {
-  const t = await moteur.repondre({ modele: x, messages: [{ role: 'system', content: systeme }, { role: 'user', content: texte }], max, gpu: S.gpu, ctx: local(x), signal: AbortSignal.timeout(60000), temperature: .3, etat() {}, texte() {}, permis: () => !(me().bud > 0) || pro.depense(me()) < me().bud, mesure: (id, u, env) => pro.noter(me(), id, u, x.serveur && !x.nuage ? pro.cout(id, u) : 0, env) });
+  const t = await moteur.repondre({ modele: x, messages: [{ role: 'system', content: systeme }, { role: 'user', content: texte }], max, gpu: S.gpu, ctx: local(x), signal: AbortSignal.timeout(60000), temperature: .3, etat() {}, texte() {}, permis: () => !(me().bud > 0) || pro.depense(me()) < me().bud, mesure: (id, u, env) => pro.noter(me(), pro.nomJournal(x, id), u, x.serveur && !x.nuage ? pro.cout(id, u) : 0, env) });
   return t.trim().replace(/^```\w*\n?|```$/g, '').replace(/^["«“\s]+|["»”\s]+$/g, '');
 };
 /** Le titre d'une discussion, écrit par l'IA. `dit` : la personne l'a demandé, on lui répond. */
@@ -934,7 +934,7 @@ const reponse = async (c, extra = '', plus = false, secours = '') => {
       dire: (k, t) => { dire(ETAPES()[k] + ' ' + t); bientot(); },
       permis: () => !(me().bud > 0) || pro.depense(me()) < me().bud,
       mesure: (id, u, env) => {
-        const p = me(), prix = x.serveur && !x.nuage && !x.cli ? pro.cout(id, u) : 0; if (!(x.cli && wb() && S.at?.['sansusage' + x.cli])) pro.noter(p, id, u, prix, env);
+        const p = me(), prix = x.serveur && !x.nuage && !x.cli ? pro.cout(id, u) : 0; if (!(x.cli && wb() && S.at?.['sansusage' + x.cli])) pro.noter(p, pro.nomJournal(x, id), u, prix, env); id = pro.nomJournal(x, id);
         const v = g.u ||= { i: 0, c: 0, w: 0, o: 0, d: 0, id }; for (const k of 'icwo') v[k] += u[k]; v.d = prix === null || v.d === null ? null : v.d + prix; v.id = id; if (env) v.env = 1; if (x.chez && !x.nuage) v.k = 1;
         const sy = moteur.jetons(liste[0].content), dem = moteur.jetons(liste.slice(1).map(m => m.content).join('')), tot = u.i + u.c + u.w;
         c.ctx = { id: x.id, sy, dis: Math.min(dem, Math.max(0, tot - sy)), fic: Math.max(0, tot - sy - dem), res: max, max: x.pro ? x.fenetre : ctx(x), env };
@@ -975,7 +975,7 @@ const reponse = async (c, extra = '', plus = false, secours = '') => {
   if (wb() && S.at?.suite && !g.e && !s.signal.aborted && x.serveur && !x.cli) {
     dire(L`Je prépare la suite…`);
     try {
-      const t = await moteur.repondre({ modele: x, messages: [{ role: 'system', content: L`Propose le message que la personne enverra le plus probablement ensuite pour avancer son travail. Une seule phrase courte, à l’impératif, sans guillemets. Réponds seulement par cette phrase.` }, { role: 'user', content: L`Sa demande :` + '\n' + d.t.slice(0, 1500) + '\n\n' + L`La réponse reçue :` + '\n' + g.t.slice(-2500) }], max: 60, gpu: S.gpu, ctx: local(x), signal: s.signal, temperature: .3, etat() {}, texte() {}, permis: () => !(me().bud > 0) || pro.depense(me()) < me().bud, mesure: (id, u, env) => pro.noter(me(), id, u, x.serveur && !x.nuage ? pro.cout(id, u) : 0, env) });
+      const t = await moteur.repondre({ modele: x, messages: [{ role: 'system', content: L`Propose le message que la personne enverra le plus probablement ensuite pour avancer son travail. Une seule phrase courte, à l’impératif, sans guillemets. Réponds seulement par cette phrase.` }, { role: 'user', content: L`Sa demande :` + '\n' + d.t.slice(0, 1500) + '\n\n' + L`La réponse reçue :` + '\n' + g.t.slice(-2500) }], max: 60, gpu: S.gpu, ctx: local(x), signal: s.signal, temperature: .3, etat() {}, texte() {}, permis: () => !(me().bud > 0) || pro.depense(me()) < me().bud, mesure: (id, u, env) => pro.noter(me(), pro.nomJournal(x, id), u, x.serveur && !x.nuage ? pro.cout(id, u) : 0, env) });
       const p = t.trim().split('\n')[0].replace(/^["«“\s]+|["»”\s]+$/g, '').slice(0, 140); if (p) g.sg = p;
     } catch (e) { console.error(e.message); }
   }
