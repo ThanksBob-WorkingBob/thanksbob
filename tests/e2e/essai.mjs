@@ -897,16 +897,20 @@ await etape('Working Bob dans un navigateur : graduation, message en flaque, pag
 });
 await etape('Working Bob : la visite guidée marche aussi dans un navigateur et sur un téléphone', async () => {
   for (const tel of [0, 1]) {
-    const { p, ctx, soucis } = await ouvrir({ avant, tel }); let n = 0;
+    const { p, ctx, soucis } = await ouvrir({ avant, tel }), poses = []; let n = 0;
     for (const a of ['theme:terminal', 'visite:0']) { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); }, a); await pause(200); }
-    while (await p.locator('.vis[open]').count() && n < 9) {
-      await pause(120); const cible = ['.lieu [data-a="lieux"]', '.say'][n];
+    while (await p.locator('.vis[open]').count() && n < 30) {
+      await pause(120); const cible = ['', '.lieu [data-a="lieux"]', '.say'][n];
+      poses.push(await p.locator('.visc').getAttribute('data-pose')); if (n && !await p.locator('.vis .btn:not(.alt)', { hasText: 'Commencer' }).count()) assert.notEqual(await p.evaluate(() => document.querySelector('.vis').style.getPropertyValue('--trou')), 'none', 'un endroit est éclairé : ' + await p.locator('.vis h1').innerText());
       if (cible) assert.ok(await p.evaluate(s => { const [, x, y] = document.querySelector('.vis').style.getPropertyValue('--trou').match(/ZM([\d.]+) ([\d.]+)h/).map(Number), r = document.querySelector(s).getBoundingClientRect(); return Math.abs(r.top - 6 - y) < 2; }, cible), 'le cadre est sur son endroit');
       assert.ok(await p.evaluate(() => { const r = document.querySelector('.vis').getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }), 'la carte tient dans l’écran');
       if (process.env.PHOTO) await p.screenshot({ path: `${process.env.PHOTO}/vis-${tel}-${n}.png` });
       n++; await p.click('.vis .btn:not(.alt)');
     }
-    assert.equal(n, 4); assert.deepEqual(soucis, []); await ctx.close();
+    // Laissée sans activité, la visite garde son Bob : pas de combat à sa place.
+    { await p.evaluate(async () => { const b = document.createElement('button'); b.dataset.a = 'visite:0'; document.body.append(b); b.click(); b.remove(); (await import('./js/bob.js')).dormirApres(300); }); await p.waitForFunction(() => document.querySelector('canvas.combat')?.style.opacity === '1', null, { timeout: 15000 });
+      assert.equal(await p.locator('canvas.combat').count(), 1, 'seul le Bob de l’accueil combat'); assert.ok(await p.evaluate(() => { const c = document.querySelector('.vis canvas.bob'); return c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 200); }), 'Bob reste sur la carte'); await p.keyboard.press('Escape'); }
+    assert.ok(n >= 13, n + ' étapes'); assert.ok(new Set(poses).size >= 8 && poses.filter(x => !x).length >= 4, poses.join()); assert.equal(await p.locator('.ouv').count(), 1, 'retour à l’accueil'); assert.deepEqual(soucis, []); await ctx.close();
   }
 });
 
