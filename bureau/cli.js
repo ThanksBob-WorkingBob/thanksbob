@@ -24,7 +24,7 @@ export function mots(cmd) {
 export function args(outil, { session = '', modele = '', ecrit = false } = {}) {
   if (session && !SUR.test(session) || modele && !SUR.test(modele)) throw new Error('commande');
   if (outil === 'claude') return ['-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', '--permission-mode', ecrit ? 'acceptEdits' : 'default', ...modele ? ['--model', modele] : [], ...session ? ['--resume', session] : []];
-  if (outil === 'codex') return ['exec', ...session ? ['resume', session] : [], '--json', '--skip-git-repo-check', ...ecrit ? ['--full-auto'] : [], ...modele ? ['-m', modele] : [], '-'];
+  if (outil === 'codex') return ['exec', ...ecrit ? ['--sandbox', 'workspace-write'] : [], ...session ? ['resume', session] : [], '--json', '--skip-git-repo-check', ...modele ? ['-m', modele] : [], '-'];
   throw new Error('commande');
 }
 

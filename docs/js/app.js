@@ -1,3 +1,5 @@
+import { pageGithub } from './suivi.js';
+import { ENLIGNE, transcrireEnLigne } from './dictee.js';
 import { HM, L, LANGUE, LANGUES, PARLEE, REGION, heures, nomDe, nomOffice, retenir } from './langue.js';
 import { choix, gestes } from './gestes.js';
 import './liste.js';
@@ -19,6 +21,7 @@ import { esc, masquer, md as rendre, nu, renvois, extraire } from './texte.js';
 import { reportee } from './taches.js';
 import * as stock from './stock.js';
 import { filet, AIDE, attente } from './enfant.js';
+import { phrase } from './phrases.js';
 import { change, echanger } from './synchro.js';
 import { actionsCompte } from './actions-compte.js';
 import { actionsSynchro } from './actions-synchro.js';
@@ -150,7 +153,7 @@ const clis = () => wb() ? Object.keys(CLIS).filter(k => S.at?.['cli' + k]).map(k
 // À qui partent les messages d'une IA en ligne.
 const chez = (x, a = L`votre serveur d’IA`) => x.chez || a;
 const mod_ = id => tous().find(x => x.id === id);
-let atl = { vu: () => false, large: () => false, boutons: () => '', ligne: () => '', carte: () => '', montrer() {}, saisie() {}, vider() {}, contexte: () => null, regl: () => ({}), accueil: () => '', recents() {} };   // l'atelier du mode code, posé plus bas
+let atl = { vu: () => false, large: () => false, boutons: () => '', ligne: () => '', carte: () => '', montrer() {}, saisie() {}, vider() {}, contexte: () => null, regl: () => ({}), lieu: () => null, suite: () => '', recents() {} };   // l'atelier du mode code, posé plus bas
 let puce = false;                                 // vraie carte graphique utilisable
 // Mistral d'abord, partout où il tient : sa plus petite IA demande 6 Go. Sinon une plus légère. Un iPhone ne dit pas sa mémoire : on reste prudent.
 const fort = () => (navigator.deviceMemory || (mobile ? 0 : 8)) >= 8;
@@ -244,8 +247,8 @@ const say = a => {
   // À l'accueil sans IA, le grand bouton « Installer Bob » suffit : pas de second bouton ici.
   const sans = !x && !kid();
   const ia = ch && !cmp && !(sans && S.v === 'home') ? `<button class="ia${x ? '' : ' installer'}" data-a="${x ? 'ia' : 'besoin'}" ${x ? `aria-label="${L`Changer d’IA, actuelle : ${enAuto() ? L`Auto` : esc(nomVu(x))}`}"` : ''}>${x ? enAuto() ? ic('auto') + L`Auto` : pic(x) + esc(nomVu(x)) : L`Installer Bob`}</button>` : '';
-  const fin = busy ? `<button class="sq" data-a="stop" aria-label="${L`Arrêter`}">${ic('stop')}</button>` : `${micro && !cmp ? `<button class="sq alt vide" data-a="mic:${a}" aria-label="${L`Parler`}" title="${L`Parler`}">${ic('mic')}</button>` : ''}<button class="sq env" data-a="send" aria-label="${L`Envoyer`}">${ic('send')}</button>`;
-  const champ = `<textarea id="say" rows="1" aria-label="${L`Message`}" placeholder="${sans && !cmp ? ch ? L`Installez Bob pour poser une question` : L`Installez d’abord Bob` : S.v === 'chat' && !conv()?.ms.length && CHAMPS[a] || L`Poser une question`}">${esc(brouillon)}</textarea>`;
+  const fin = busy ? `<button class="sq" data-a="stop" aria-label="${L`Arrêter`}">${ic('stop')}</button>` : `${micro && !cmp && S.dic !== 'non' ? `<button class="sq alt vide" data-a="mic:${a}" aria-label="${L`Parler`}" title="${L`Parler`}">${ic('mic')}</button>` : ''}<button class="sq env" data-a="send" aria-label="${L`Envoyer`}">${ic('send')}</button>`;
+  const champ = `<textarea id="say" rows="1" aria-label="${L`Message`}" placeholder="${sans && !cmp ? ch ? L`Installez Bob pour poser une question` : L`Installez d’abord Bob` : S.v === 'home' && pc() && dev() && !kid() && atl.lieu() ? L`Que voulez-vous faire dans ${esc(atl.lieu().d.split('/').at(-1))} ?` : S.v === 'chat' && !conv()?.ms.length && CHAMPS[a] || L`Poser une question`}">${esc(brouillon)}</textarea>`;
   const sv = !cmp && appli && cx.service(appli);
   const att = suivant && suivant.c === conv()?.id && S.v === 'chat' ? `<div class="pj"><div class="piece"><b>${L`En attente : ${esc(suivant.t.slice(0, 80))}`}</b><button data-a="sansrelance" aria-label="${L`Ne pas envoyer ce message`}">${ic('x')}</button></div></div>` : '';
   return `${att}${surWeb && !limite() && !ch && !cmp && !kid() ? `<div class="pj"><div class="piece"><b>${L`Internet`}</b><button data-a="web" aria-label="${L`Ne pas chercher sur Internet`}">${ic('x')}</button></div></div>` : ''}${sv ? `<div class="pj"><div class="piece">${marque(sv)}<b>${esc(sv.n)}</b><button data-a="sansapp" aria-label="${L`Ne pas utiliser ${esc(sv.n)}`}">${ic('x')}</button></div></div>` : ''}${piece ? `<div class="pj"><div class="piece"><b>${esc(piece.nom)}</b><button data-a="oter" aria-label="${L`Retirer ${esc(piece.nom)}`}">${ic('x')}</button></div></div>` : ''}<div class="say${brouillon.trim() || piece || !micro || cmp ? ' ecrit' : ''}">${ch ? champ + `<div class="bas">` + plus + glb + `<span></span>` + ia + fin + '</div>' : plus + champ + fin}</div>`;
@@ -255,7 +258,10 @@ const icone = a => coul(a === 'ask' ? 'chat' : a);
 // Working Bob ne tient qu'à un réglage, S.theme : partout, l'apparence ; sur l'ordinateur, aussi le mode code (projets, éditeur, terminal). Les discussions et les IA restent les mêmes.
 const wb = () => dossier.PONT && dev() && !kid() && !['wel', 'who', 'cnx'].includes(S.v);
 const sansNav = k => (S.at?.sansnav || '').split(',').includes(k);
-const coteWb = () => `<nav class="side" aria-label="${L`Menu`}"><div class="tete">${enseigne(terminal.working(S))}<button data-a="replier" aria-label="${L`Masquer le menu`}" title="${L`Masquer le menu`}">${ic('pan')}</button></div><div class="find">${ic('loupe')}<input id="q" type="search" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher une discussion`}" value="${esc(q)}"></div><div class="pied"><button data-a="atdossier">${ic('plus')}<span>${L`Ouvrir un dossier`}</span></button>${sansNav('home') ? '' : liens([['home', 'projet', L`Projets`]])}</div><div class="thr">${fils()}</div><div class="pied bas0 rangee">${[...sansNav('mod') ? [] : [['go:mod', 'cube', L`IA`, S.v === 'mod']], ...sansNav('usage') ? [] : [['rg:usage', 'jauge', L`Utilisation`, S.v === 'rg' && S.rg === 'usage']], ['go:par', 'gear', L`Paramètres`, S.v === 'par' || S.v === 'rg' && S.rg !== 'usage'], ['wb:', 'sortie', L`Revenir à Thanks Bob`]].map(([a, i, n, la]) => `<button data-a="${a}" aria-label="${n}" title="${n}" ${la ? 'aria-current="page"' : ''}>${ic(i)}</button>`).join('')}</div></nav>`;
+// En bas du menu de Working Bob, rien d'autre que ces quatre lignes (demande du propriétaire). Le choix de l'IA est dans la saisie et dans les paramètres.
+const quatre = icones => [['go:prs', 'demande', L`Pull requests`, S.v === 'prs', 'prs'], ['go:tickets', 'ticket', L`Tickets`, S.v === 'tickets', 'tickets'], ['rg:usage', 'jauge', L`Utilisation`, S.v === 'rg' && S.rg === 'usage', 'usage'], ['go:par', 'gear', L`Paramètres`, S.v === 'par' || S.v === 'rg' && S.rg !== 'usage']].filter(x => !sansNav(x[4])).map(([a, i, n, la]) => `<button data-a="${a}" ${icones ? `aria-label="${n}" title="${n}" ` : ''}${la ? 'aria-current="page"' : ''}>${ic(i)}${icones ? '' : `<span>${n}</span>`}</button>`).join('');
+const basWb = icones => `<div class="pied bas0${icones ? ' rangee' : ''}">${quatre(icones)}</div>`;
+const coteWb = () => `<nav class="side" aria-label="${L`Menu`}"><div class="tete">${enseigne(terminal.working(S))}<button data-a="replier" aria-label="${L`Masquer le menu`}" title="${L`Masquer le menu`}">${ic('pan')}</button></div><div class="find">${ic('loupe')}<input id="q" type="search" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher une discussion`}" value="${esc(q)}"></div><div class="pied">${sansNav('home') ? '' : liens([['home', 'pen', L`Nouveau travail`]])}<button data-a="atdossier">${ic('plus')}<span>${L`Ouvrir un dossier`}</span></button></div><div class="thr">${fils()}</div>${basWb(true)}</nav>`;
 const filsWb = () => {
   const a = S.at || {}, tous = S.chats.filter(c => c.who === S.cur && c.a === 'code' && c.ms.length && (q || !rangee(c, a) && !reportee(c)) && (c.t + (c.gh?.d || '')).toLowerCase().includes(q.toLowerCase())), ep = tous.filter(c => c.ep).reverse(), { haut, l } = rangs(tous.filter(c => !c.ep), a, busy);
   const un = c => { const n = Object.keys(c.gh?.ch || {}).length; return `<button data-a="open:${c.id}" ${S.v === 'chat' && c.id === S.conv ? 'aria-current="page"' : ''}><b>${esc(c.t)}</b><i${busy === c.id ? ' class="act"' : c.nv || n ? ' class="nv"' : ''}>${busy === c.id ? L`En cours` : c.nv ? L`Terminé` : n ? '+' + n : depuis(c.ts)}</i></button>`; };
@@ -275,10 +281,10 @@ const liens = l => l.map(x => `<button data-a="go:${x[0]}" ${actif(x[0])}>${ic(x
 // Tant qu'il n'y a aucune discussion, rien à chercher ni à recommencer : un simple « Accueil » suffit.
 const marqueApp = () => terminal.working(S) ? terminal.logo : logo;
 const commence = () => S.chats.some(c => c.who === S.cur && c.ms.length);
-const cote = () => wb() ? coteWb() : `<nav class="side" aria-label="${L`Menu`}"><div class="tete">${enseigne(terminal.working(S))}<button data-a="replier" aria-label="${L`Masquer le menu`}" title="${L`Masquer le menu`}">${ic('pan')}</button></div>${commence() ? `<div class="find">${ic('loupe')}<input id="q" type="search" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher une discussion`}" value="${esc(q)}"><button data-a="go:home" aria-label="${L`Nouvelle discussion`}" title="${L`Nouvelle discussion`}">${ic('pen')}</button></div>` : ''}<div class="pied">${liens(onglets().slice(commence() ? 1 : 0))}</div><div class="thr">${fils()}</div><div class="pied bas0">${liens([...profil(), ['par', 'gear', L`Paramètres`]])}</div></nav>`;
+const cote = () => wb() ? coteWb() : `<nav class="side" aria-label="${L`Menu`}"><div class="tete">${enseigne(terminal.working(S))}<button data-a="replier" aria-label="${L`Masquer le menu`}" title="${L`Masquer le menu`}">${ic('pan')}</button></div>${commence() ? `<div class="find">${ic('loupe')}<input id="q" type="search" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher une discussion`}" value="${esc(q)}"><button data-a="go:home" aria-label="${L`Nouvelle discussion`}" title="${L`Nouvelle discussion`}">${ic('pen')}</button></div>` : ''}<div class="pied">${liens(terminal.choisi(S) && !kid() ? commence() ? [] : onglets().slice(0, 1) : onglets().slice(commence() ? 1 : 0))}</div><div class="thr">${fils()}</div>${terminal.choisi(S) && !kid() ? basWb() : `<div class="pied bas0">${liens([...profil(), ['par', 'gear', L`Paramètres`]])}</div>`}</nav>`;
 const ouvreur = () => S.replie || atl.large() ? `<button class="sq0" data-a="replier" aria-label="${L`Afficher le menu`}" title="${L`Afficher le menu`}">${ic('pan')}</button>` : '';
 const proposerMistral = () => !kid() && !me().mis && (!mf || mf === 'img') && 'mistral 5 ai nano flash'.includes(ms.toLowerCase());
-const barre = () => `<nav aria-label="${L`Menu`}">${liens(onglets())}</nav>`;
+const barre = () => `<nav aria-label="${L`Menu`}">${terminal.choisi(S) && !kid() ? liens(onglets().slice(0, 1)) + quatre() : liens(onglets())}</nav>`;
 const aPan = () => pc() && S.v === 'chat' && (atl.vu() ? panneau ?? (innerWidth >= 1700 || !atl.regl().d && large()) : conv()?.ms.length > 0 && (panneau ?? large()));
 const pan = () => {
   const c = conv(), x = mod(), m = S.mem.filter(y => y.who === S.cur && (c.a === 'code' ? y.p === c.id : !y.p)), d = c.ms.filter(g => g.f);
@@ -379,6 +385,13 @@ const RESERVE = {
 };
 const entrees = () => btn('compte', L`Se connecter`);
 const ferme = k => page(`<h1>${RESERVE[k][0]}</h1><div class="ferme">${bob('invite')}<p>${RESERVE[k][1]}</p>${entrees()}</div>`);
+/** Ce que Working Bob montre en s'ouvrant : une phrase de Bob, le projet et l'IA, puis la saisie. On écrit, et ça part. */
+const ouverture = () => {
+  const l = atl.lieu(), x = mod(), large = pc(), acces = l?.local ? atl.regl().acces : null, sa = say(l || dossier.PONT ? 'code' : 'ask');
+  const puces = `<div class="lieu"><button data-a="lieux" aria-label="${L`Changer de projet, actuel : ${l ? esc(l.d.split('/').at(-1)) : L`Sans projet`}`}">${ic(l ? l.local ? 'projet' : 'code' : 'chat')}<b>${l ? esc(l.d.split('/').at(-1)) : L`Sans projet`}</b>${l && !l.local ? `<em>${esc(l.b || 'GitHub')}</em>` : ''}${ic('next')}</button>${acces === null ? '' : `<button data-a="atacces">${ic(acces ? 'droit' : 'cadenas')}${acces ? L`Écrit directement` : L`Demande avant d’écrire`}</button>`}${large || !x ? '' : `<button data-a="ia" aria-label="${L`Changer d’IA, actuelle : ${enAuto() ? L`Auto` : esc(nomVu(x))}`}">${ic('cube')}<b>${enAuto() ? L`Auto` : esc(nomVu(x))}</b></button>`}</div>`;
+  const premier = x || dossier.PONT ? '' : `<button class="btn premier" data-a="besoin">${inst ? L`Installation en cours` : `${L`Installer Bob`} · ${go1(poids(mod_(recId())))}`}</button>`;
+  return page(`<div class="acc ouv">${bob('grand salut')}<h1>${phrase()}</h1>${premier}${puces}${large ? `<div class="saisie">${sa}</div>` : ''}${atl.suite()}</div>${wb() ? `<div class="wbh">${atl.boutons()}</div>` : ''}`, large ? '' : sa, micro ? rond('parler', 'onde', L`Discuter à voix haute`, 'fin') : rond('go:par', 'gear', L`Paramètres`, 'fin'));
+};
 const V = {
   cnx() {
     const f = cpt.fournisseurs(), err = cn.e ? `<p class="err">${cn.e}</p>` : '';
@@ -400,7 +413,7 @@ const V = {
   },
   who: () => page(`<h1>${L`Changer de profil`}</h1>${S.people.map(p => ligne('be:' + p.id, p.n)).join('')}`),
   home() {
-    if (wb()) return page(`<h1>${L`Projets`}</h1>` + atl.accueil() + `<div class="wbh">${atl.boutons()}</div>`);
+    if (dev() && !kid()) return ouverture();
     const d = S.chats.filter(c => c.who === S.cur && c.ms.length && !c.gh?.local).at(-1), n = me().n, nom = nomOffice(n) ? '' : ' ' + esc(n);
     let l = [
       ...kid() || limite() || !mod() || cx.relies().length ? [] : [['go:cx', 'cx', L`Mes applications`, 'Google, Microsoft, Notion']],
@@ -415,6 +428,7 @@ const V = {
     const saisie = say('ask');
     return page(`<div class="acc">${bob('grand salut')}<h1>${d ? (tu() ? L`Ravi de te revoir` : L`Ravi de vous revoir`) + (nom && ',') : L`Bonjour`}${nom}</h1><p>${tu() ? L`Que veux-tu faire ?` : L`Que voulez-vous faire ?`}</p>${grand}<div class="idees${sans ? ' retrait' : ''}">${l.map(x => `<button data-a="${x[0]}">${coul(x[1])}<span><b>${esc(x[2])}</b><em>${esc(x[3])}</em></span></button>`).join('')}</div><div class="suite-acc"><button class="lien tout" data-a="go:plus">${L`Tout voir`}</button>${limite() ? `<button class="lien" data-a="compte">${L`Sans compte`} · <u>${L`Se connecter`}</u></button>` : ''}</div>${pc() ? `<div class="saisie">${saisie}</div>` : ''}</div>`, pc() ? '' : saisie, micro ? rond('parler', 'onde', L`Discuter à voix haute`, 'fin') : rond('go:par', 'gear', L`Paramètres`, 'fin'));
   },
+  prs: () => sgh.page('prs', pc() ? ouvreur() : ''), tickets: () => sgh.page('tickets', pc() ? ouvreur() : ''),
   cx() {
     if (limite()) return ferme('cx');
     const l = cx.liste(), c = comptes(cx.identifiant), r = l.filter(x => cx.relie(x.id)), a = l.filter(x => !x.type && !cx.relie(x.id));
@@ -919,6 +933,13 @@ const post = (t, extra) => {
 const nettoyer = () => S.chats = S.chats.filter(c => c.ms.length);
 const start = a => { if (a === 'ach' && limite()) return X.reserve('ach'); nettoyer(); const c = { id: nid(), who: S.cur, a, t: '', ms: [] }; S.chats.push(c); S.conv = c.id; go('chat'); };
 
+/** Depuis la page d'ouverture de Working Bob, le travail part dans le projet montré au-dessus de la saisie. Ailleurs, une discussion simple. */
+const entamer = a => {
+  const ouv = S.v === 'home' && dev() && !kid(), l = ouv ? atl.lieu() : null;
+  if (!l) return start(ouv && dossier.PONT ? 'code' : a);
+  start('code'); conv().gh = { d: l.d, b: l.b || '', ch: {}, ...l.local ? { local: l.local } : {} }; draw();
+};
+
 // ---------- Installation ----------
 const suivi = () => dlg(`<h1 id="dt">${L`Installation`}</h1><div class="bar"><i id="pb" style="width:${inst.n}%"></i></div><p class="soft" id="pd">${inst.txt || '&nbsp;'}</p>${btn('arret', L`Annuler l’installation`, 'alt')}${fermerBtn(L`Fermer`)}`);
 const fermerSuivi = () => { const o = D.open && !!D.querySelector('#pb'); if (o) shut(); return o; };
@@ -958,7 +979,27 @@ const choisir = photo => { const f = document.createElement('input'); f.type = '
 const VOIX = mobile ? { m: 'onnx-community/whisper-base', mo: 77 } : { m: 'onnx-community/whisper-small', mo: 249 };
 let fil = null;
 const fixe = t => { toast(t); clearTimeout(tt); };
+/** Le moteur de dictée choisi : '' (navigateur), 'ici' (Whisper), 'parakeet', un fournisseur en ligne, ou 'non'. Un enfant reste sur l'appareil. */
+const moteurDic = () => { const k = S.dic || (Reco ? '' : 'ici'); return kid() && ENLIGNE[k] || k === 'parakeet' && mobile ? 'ici' : k; };
+/** Parakeet, une fois téléchargé : le fil reste ouvert pour les dictées suivantes. `son` vide : seulement le télécharger. */
+const PARAKEET = 660;
+let perroquet = null, perroRecu = 0;
+const parakeet = (son, vu) => new Promise((ok, non) => {
+  perroquet ||= new Worker(new URL('parakeet.js', import.meta.url), { type: 'module' });
+  const rate = e => { perroquet?.terminate(); perroquet = null; perroRecu = 0; non(new Error('parakeet ' + e)); };
+  perroquet.onerror = e => rate(e.message);
+  perroquet.onmessage = ({ data: d }) => { if (d.recu) { perroRecu = d.recu; vu?.(d); } else if (d.part) vu?.(d); else if (d.erreur) rate(d.erreur); else { perroRecu = 0; localStorage.setItem('thanksbob-parakeet', 1); ok(d.texte); } };
+  perroquet.postMessage(son ? { son } : {}, son ? [son.buffer] : []);
+});
+const EUROPE = ['french', 'english', 'spanish', 'german', 'italian', 'portuguese', 'dutch', 'polish', 'ukrainian', 'russian'];
+/** Une dictée : la voix part en ligne seulement si la personne a choisi un fournisseur en ligne. */
+const dicter = async (son, langue = PARLEE) => {
+  const k = moteurDic(); if (!ENLIGNE[k]) return transcrire(son, langue);
+  const c = pro.acces(S.cur, k)?.cle; if (!c) throw Object.assign(new Error('cle'), { dit: L`Reliez ${ENLIGNE[k].n} dans Paramètres, Voix et dictée.` });
+  fixe(L`${ENLIGNE[k].n} transcrit votre voix…`); return transcrireEnLigne(k, c, son, langue);
+};
 const transcrire = async (son, langue = PARLEE) => {
+  if (S.dic === 'parakeet' && !mobile && EUROPE.includes(langue) && localStorage.getItem('thanksbob-parakeet')) { await moteur.fermer(); fixe(L`Je prépare l’écoute…`); return parakeet(son, d => d.part && d.part < 1 && fixe(L`J’écoute : ${Math.round(d.part * 100)} %`)); }
   if (!localStorage.getItem('thanksbob-voix') && !await new Promise(ok => { dlg(`<h1 id="dt">${L`Écouter un enregistrement`}</h1><p>${L`Un complément de ${VOIX.mo} Mo s’installe une seule fois. L’enregistrement reste sur cet appareil.`}</p>${btn('accorder', L`Installer`)}${fermerBtn()}`); accord = r => { accord = null; ok(r); }; })) throw new Error('annule');
   await moteur.fermer(); // libère la mémoire
   fil ||= new Worker(new URL('ecoute.js', import.meta.url), { type: 'module' });
@@ -983,6 +1024,7 @@ const connecteOk = nv => { synchro.voir(); const s = ensuite; ensuite = ''; if (
 /** Change de mode, d'où qu'on le demande : bascule, Apparence, menu, lien du site. Rend false si une réponse s'écrit encore. */
 const passer = on => {
   if (on === dev()) return true;
+  if (on && kid()) return false;   // Working Bob n'a pas de profil enfant
   if (dossier.PONT && busy) { toast(L`Attendez la fin de la réponse.`); return false; }
   terminal.basculer(S, on);
   if (!on && conv()?.gh?.local) S.conv = null;
@@ -1005,7 +1047,7 @@ const X = {
     if (v === 'home') nettoyer();
     go(v);
   },
-  be(i) { const p = S.people.find(p => p.id == i), f = () => { S.cur = p.id; cx.profil(p.id); cpt.profil(p.id); synchro.voir(); appli = null; q = ''; $('#toast').hidden = true; go('home'); }; if (busy) return toast(L`Attendez la fin de la réponse.`); kid() && p.r !== 'enfant' ? code(f) : f(); },
+  be(i) { const p = S.people.find(p => p.id == i), f = () => { if (p.r === 'enfant' && dev()) terminal.basculer(S, false); S.cur = p.id; cx.profil(p.id); cpt.profil(p.id); synchro.voir(); appli = null; q = ''; $('#toast').hidden = true; go('home'); }; if (busy) return toast(L`Attendez la fin de la réponse.`); kid() && p.r !== 'enfant' ? code(f) : f(); },
   open(i) { shut(); S.conv = +i; go('chat'); },
   del(i, ok) {
     if (busy == i) return;
@@ -1029,7 +1071,7 @@ const X = {
   send() {
     const t = brouillon.trim();
     if (busy && t && wb() && S.at?.relance && S.v === 'chat' && busy === conv()?.id) { suivant = { c: busy, t: suivant?.c === busy ? suivant.t + '\n\n' + t : t }; brouillon = ''; if (S.at.relance === 'stop') stop?.abort(); else toast(L`Message en attente : il partira quand Bob aura fini.`); draw(1); const z = $('#say'); if (z) { z.value = ''; z.style.height = ''; } return; }
-    if (busy || !t && !piece) return; if (S.v === 'cmp') return X.comparer(t); if (alerter(t) || besoin()) return; if (S.v !== 'chat') start(piece ? 'doc' : 'ask'); post(t);
+    if (busy || !t && !piece) return; if (S.v === 'cmp') return X.comparer(t); if (alerter(t) || besoin()) return; if (S.v !== 'chat') entamer(piece ? 'doc' : 'ask'); post(t);
   },
   sansrelance() { if (suivant && !brouillon.trim()) brouillon = suivant.t; suivant = null; draw(1); },
   stop() { stop?.abort(); }, refaire() { const c = conv(); if (busy || besoin()) return; c.ms.pop(); reponse(c); }, refaireplus() { const c = conv(); if (busy || besoin()) return; shut(); c.ms.pop(); reponse(c, '', true); },
@@ -1081,7 +1123,7 @@ const X = {
   // Profils
 };
 
-const R = reglages({ pic, wb, prets: () => prets().filter(permis), X: () => X, nomIA: () => enAuto() ? L`Auto` : mod()?.n, relieGh: () => cx.relie('github'), quitter: () => go(V[quitte] && (quitte !== 'chat' || conv()) ? quitte : 'home'), passer, atelier: () => atl, synchro, copier, S: () => S, moi: () => me(), kid, page, btn, ligne, tog, seg, ic, esc, dlg, shut, fermerBtn, draw, toast, rond, bob, go1, code, cpt, A, Reco, enregistre, widgets, outils, garder: () => save(), sauver, nid, aller: v => { shut(); go(v); }, occupe: () => busy, invite: () => invite, installes: () => tous().filter(x => have.has(x.id)) });
+const R = reglages({ moteurDic, enligne: ENLIGNE, enregistre, parakeet, perro: () => perroRecu, perroFin: () => { perroquet?.terminate(); perroquet = null; perroRecu = 0; }, PARAKEET, mobile, pic, wb, prets: () => prets().filter(permis), X: () => X, nomIA: () => enAuto() ? L`Auto` : mod()?.n, relieGh: () => cx.relie('github'), quitter: () => go(V[quitte] && (quitte !== 'chat' || conv()) ? quitte : 'home'), passer, atelier: () => atl, synchro, copier, S: () => S, moi: () => me(), kid, page, btn, ligne, tog, seg, ic, esc, dlg, shut, fermerBtn, draw, toast, rond, bob, go1, code, cpt, A, Reco, enregistre, widgets, outils, garder: () => save(), sauver, nid, aller: v => { shut(); go(v); }, occupe: () => busy, invite: () => invite, installes: () => tous().filter(x => have.has(x.id)) });
 Object.assign(V, R.V); Object.assign(X, R.X);
 // Les actions de chaque sujet sont dans leur fichier (actions-*.js). Elles reçoivent `o`, les fonctions d'ici,
 // et `E`, les variables d'ici qui changent.
@@ -1114,9 +1156,10 @@ const E = {
   get surWeb() { return surWeb; }, set surWeb(v) { surWeb = v; },
   get tv() { return tv; }, set tv(v) { tv = v; },
 };
-const o = { wb, resumer, prets: () => prets().filter(permis), pro: pro.PRO, relie: f => !!pro.acces(S.cur, f), $, alerter, besoin, btn, enAuto, chez, choisir, dispo, limite, local, mobile, outils, code, connecteOk, conv, D, dit, dlg, draw, erreur, fermerBtn, fermerSuivi, fixe, go, go1, hush, images, installer, kid, LOGOS, marque, me, mod, mod_, neuf, nid, pad, patience, pic, post, pourcent, prets, Reco, sauver, save, shut, start, suivi, synchro, toast, trop, transcrire, tu, X };
+const o = { wb, resumer, prets: () => prets().filter(permis), pro: pro.PRO, relie: f => !!pro.acces(S.cur, f), $, alerter, besoin, btn, enAuto, chez, choisir, dispo, limite, local, mobile, outils, code, connecteOk, conv, D, dit, dlg, draw, erreur, fermerBtn, fermerSuivi, fixe, entamer, go, go1, hush, images, installer, kid, LOGOS, marque, me, mod, mod_, neuf, nid, pad, patience, pic, post, pourcent, prets, Reco, sauver, save, shut, start, suivi, synchro, toast, trop, transcrire, dicter, moteurDic, enligne: ENLIGNE, tu, X };
 Object.assign(X, actionsCompte(o, E), actionsSynchro(o, E), actionsApplications(o, E), actionsFichiers(o, E), actionsIa(o, E), actionsProfils(o, E), actionsMenu(o, E), actionsGithub(o, E), actionsTraduction(o, E), actionsConso(o, E), actionsModele(o, E));
-atl = atelier(o, E); o.acces = atl.acces; Object.assign(X, atl.actions);
+const sgh = pageGithub(o, E);
+atl = atelier(o, E); o.acces = atl.acces; Object.assign(X, atl.actions, sgh.actions);
 
 // Boutons qui demandent un compte.
 const GARDES = { web: 'web', webok: 'web', webtoujours: 'web', rgweb: 'web', plus: 'ia', mistral: 'ia', app: 'cx', fourn: 'cx', appurl: 'cx', github: 'cx', projetsgh: 'cx' };
@@ -1230,6 +1273,9 @@ await verifier(); moteur.oublier(ANCIENS);
 if (revenu && !revenu.pro) { S.v = 'cx'; touche = true; }
 // Sur l'ordinateur, Working Bob et Thanks Bob sont deux applications : chacune s'ouvre sur ce qu'elle est.
 if (dossier.PONT) { const m = await dossier.pont('mode').catch(() => ''); if (m && !kid() && dev() !== (m === 'working')) X.wb(m === 'working' ? '1' : ''); }
+// Working Bob s'ouvre toujours sur la page où l'on travaille. Une page rechargée, elle, reste où elle était.
+if (dev() && !kid() && !sessionStorage.getItem('thanksbob-ouvert') && !debordee && !revenu && !entre && !['wel', 'who', 'cnx'].includes(S.v)) S.v = 'home';
+sessionStorage.setItem('thanksbob-ouvert', '1');
 draw();
 if (debordee) toast(L`Cette IA est trop lourde pour cet appareil. Choisissez-en une plus légère.`);
 // Un lien reçu par mail, mais demandé ailleurs : la personne vérifie d'abord que ce compte est le sien.
