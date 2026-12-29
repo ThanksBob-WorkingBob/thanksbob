@@ -595,3 +595,4 @@ html:not(.calme) .sig.marche::after{animation:sig 1.2s ease-in-out infinite}@key
 
 /* Les anciennes réponses hors de l'écran ne sont pas mises en page : une longue discussion s'ouvre plus vite. */
 .wb #log>.ai:not(:nth-last-child(-n+12)){content-visibility:auto;contain-intrinsic-size:auto 420px}.defil{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin:14px 0 4px;font-size:.88rem}.defil button{color:inherit;text-decoration:underline;text-underline-offset:3px}.defil .i{width:1em;height:1em}
+.ordv{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px}.ordv li{padding:10px 14px;border-radius:10px;background:#8881;font-size:.95rem}

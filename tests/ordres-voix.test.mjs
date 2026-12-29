@@ -1,0 +1,27 @@
+// Les commandes dites à Bob (docs/js/ordres-voix.js).
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { nomBranche, ordre, proche } from '../docs/js/ordres-voix.js';
+
+const CAS = [
+  ['Bob, nouvelle session.', { k: 'neuve', projet: '', branche: '' }],
+  ['Bob, crée une nouvelle session dans le projet Working Bob sur la branche main.', { k: 'neuve', projet: 'working bob', branche: 'main' }],
+  ['Dis Bob, ouvre une nouvelle discussion sur la branche feature slash paiement', { k: 'neuve', projet: '', branche: 'feature slash paiement' }],
+  ['OK Bob, lance une session dans boutique', { k: 'neuve', projet: 'boutique', branche: '' }],
+  ['Bob, new session in the project shop on the branch dev', { k: 'neuve', projet: 'shop', branche: 'dev' }],
+  ['Bob, va sur la branche développement', { k: 'branche', branche: 'developpement' }],
+  ['Bob, crée une branche correction des prix', { k: 'branche', branche: 'correction des prix', neuve: 1 }],
+  ['Bob, ouvre le repo api', { k: 'projet', projet: 'api' }], ['Bob, passe sur le dépôt du site', { k: 'projet', projet: 'du site' }],
+  ['Bob, ajoute le projet api', { k: 'ajoute', projet: 'api' }], ['Bob, ouvre la discussion panier', { k: 'fil', titre: 'panier' }],
+  ['Bob, prends Opus 5.6', { k: 'ia', ia: 'opus 5.6' }], ['Bob, session suivante', { k: 'faire', a: 'suiv' }],
+  ['Bob, ouvre les paramètres', { k: 'page', page: 'par' }], ['Bob, montre les pull requests', { k: 'page', page: 'prs' }], ['Bob, terminal', { k: 'page', page: 'atterm' }],
+  ['Bob, envoie !', { k: 'envoie' }], ['Bob, retour', { k: 'retour' }], ['Bob, arrête', { k: 'faire', a: 'arreter' }], ['Bob, aide', { k: 'aide' }],
+];
+for (const [t, o] of CAS) test(t, () => assert.deepEqual(ordre(t), o));
+test('le reste d’un yap est du texte', () => { for (const t of ['Ouvre une nouvelle session', 'Je veux que Bob, le robot, ouvre la porte', 'Bob, le bouton du panier ne marche pas', 'Ajoute un bouton envoyer', '', 'Bob']) assert.equal(ordre(t), null, t); });
+test('la voix ne donne jamais d’accord', () => { for (const t of ['Bob, accepte', 'Bob, écris dans les fichiers', 'Bob, supprime la session', 'Bob, fusionne la pull request', 'Bob, approve it', 'Bob, enregistre sur GitHub']) assert.deepEqual(ordre(t), { k: 'accord' }, t); });
+test('un nom entendu de travers retrouve le bon projet', () => {
+  const l = [['thanksbob-workingbob/workingbob-appPC', 1], ['moi/boutique', 2], ['moi/api-prix', 3]];
+  assert.equal(proche('working bob app pc', l), 1); assert.equal(proche('boutiques', l), 2); assert.equal(proche('api tiret prix', l), 3); assert.equal(proche('jardinage', l), null); assert.equal(proche('', l), null);
+});
+test('un nom de branche se dicte', () => { assert.equal(nomBranche('Feature slash paiement tiret deux.'), 'feature/paiement-deux'); assert.equal(nomBranche('correction des prix'), 'correction-des-prix'); assert.equal(nomBranche('../../x; rm'), 'x-rm'); });

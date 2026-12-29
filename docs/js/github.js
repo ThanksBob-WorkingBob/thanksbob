@@ -26,6 +26,8 @@ export async function projets() {
 /** Le nom du compte relié. */
 export const moi = async () => (await api('/user')).login;
 /** Pull requests ou tickets : les 100 derniers qui répondent à la demande. */
+/** Les branches d'un projet, cent au plus. */
+export const branches = async d => (await api(`${chem(d)}/branches?per_page=100`)).map(b => b.name);
 export const chercher = q => api('/search/issues?' + new URLSearchParams({ q, sort: 'updated', order: 'desc', per_page: 100 }));
 /** Une pull request entière : lignes ajoutées, conflit. */
 export const demande = (d, n) => api(`${chem(d)}/pulls/${n}`);
