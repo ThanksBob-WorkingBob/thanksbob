@@ -1,7 +1,7 @@
 // Claude Code et Codex de la personne : la ligne de commande et la lecture de leurs réponses.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { args, connecte, lieux, lireClaude, lireCodex, mots, pageDe } from '../bureau/cli.js';
+import { args, connecte, lieux, lireClaude, lireCodex, modelesCodex, mots, pageDe } from '../bureau/cli.js';
 
 test('commande de lancement : coupée en mots, guillemets compris', () => {
   assert.deepEqual(mots('claude'), ['claude']);
@@ -19,6 +19,18 @@ test('le message ne passe jamais par la ligne de commande', () => {
   assert.throws(() => args('claude', { session: 'x; rm -rf /' }));
   assert.throws(() => args('claude', { modele: '$(id)' }));
   assert.throws(() => args('autre'));
+});
+
+test('réflexion, Ultracode et autres projets', () => {
+  const a = args('claude', { modele: 'claude-opus-5-6', effort: 'xhigh', reglages: '/d/ultracode.json', plus: ['/p/un', '/p/deux'], session: 's1' }).join(' ');
+  assert.ok(a.includes('--model claude-opus-5-6 --effort xhigh --settings /d/ultracode.json --allowedTools Workflow --add-dir /p/un /p/deux --resume s1'), a);
+  assert.deepEqual(args('codex', { effort: 'high', plus: ['/p/un'], session: 't1' }), ['exec', '--add-dir', '/p/un', 'resume', 't1', '--json', '--skip-git-repo-check', '-c', 'model_reasoning_effort=high', '-']);
+  assert.throws(() => args('claude', { effort: 'max --x' }));
+});
+
+test('Codex : les IA de l’abonnement viennent de sa liste', () => {
+  assert.deepEqual(modelesCodex(JSON.stringify({ models: [{ slug: 'gpt-9', display_name: 'GPT-9', supported_reasoning_levels: [{ effort: 'low' }, { effort: 'high' }] }, { slug: 'cache', visibility: 'hide' }, { slug: '$(id)' }] })), [{ id: 'gpt-9', n: 'GPT-9', eff: ['low', 'high'] }]);
+  assert.deepEqual(modelesCodex('abîmé'), []);
 });
 
 test('Claude Code : texte, étapes, fin', () => {

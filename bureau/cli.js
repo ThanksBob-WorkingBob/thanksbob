@@ -13,7 +13,7 @@ export const lieux = (m, v = {}, win = false) => win
 export const connecte = (code, t) => { if (/not logged in|"loggedIn"\s*:\s*false/i.test(t)) return false; return code === 0 && /logged ?in/i.test(t) ? true : null; };
 /** La page de connexion annoncée par l'outil, seulement chez son éditeur. */
 export const pageDe = t => { for (const [u] of String(t).matchAll(/https:\/\/[^\s"'<>\x1b]+/g)) try { const h = new URL(u).hostname; if (/(^|\.)(claude\.ai|claude\.com|anthropic\.com|openai\.com|chatgpt\.com)$/.test(h) && /auth|login|device/.test(u)) return u; } catch {} return ''; };
-const SUR = /^[\w.:\-[\]/]{1,80}$/;
+const SUR = /^[\w.:\-[\]/]{1,80}$/, NIVEAU = /^[a-z]{2,10}$/;
 
 /** Coupe une commande en mots, guillemets compris : `"C:\Mes outils\claude.exe" --debug`. */
 export function mots(cmd) {
@@ -29,11 +29,19 @@ export function mots(cmd) {
 }
 
 /** Ce qui suit le nom du programme. Le message, lui, part par l'entrée : jamais dans la ligne de commande. */
-export function args(outil, { session = '', modele = '', ecrit = false } = {}) {
-  if (session && !SUR.test(session) || modele && !SUR.test(modele)) throw new Error('commande');
-  if (outil === 'claude') return ['-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', '--permission-mode', ecrit ? 'acceptEdits' : 'default', ...modele ? ['--model', modele] : [], ...session ? ['--resume', session] : []];
-  if (outil === 'codex') return ['exec', ...ecrit ? ['--sandbox', 'workspace-write'] : [], ...session ? ['resume', session] : [], '--json', '--skip-git-repo-check', ...modele ? ['-m', modele] : [], '-'];
+// `effort` : le niveau de réflexion. `reglages` : un fichier de réglages de Claude Code, écrit par Working Bob (Ultracode). `plus` : les dossiers des autres projets de la discussion.
+export function args(outil, { session = '', modele = '', ecrit = false, effort = '', reglages = '', plus = [] } = {}) {
+  if (session && !SUR.test(session) || modele && !SUR.test(modele) || effort && !NIVEAU.test(effort)) throw new Error('commande');
+  if (outil === 'claude') return ['-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', '--permission-mode', ecrit ? 'acceptEdits' : 'default', ...modele ? ['--model', modele] : [], ...effort ? ['--effort', effort] : [], ...reglages ? ['--settings', reglages, '--allowedTools', 'Workflow'] : [], ...plus.length ? ['--add-dir', ...plus] : [], ...session ? ['--resume', session] : []];
+  if (outil === 'codex') return ['exec', ...ecrit ? ['--sandbox', 'workspace-write'] : [], ...plus.flatMap(d => ['--add-dir', d]), ...session ? ['resume', session] : [], '--json', '--skip-git-repo-check', ...modele ? ['-m', modele] : [], ...effort ? ['-c', 'model_reasoning_effort=' + effort] : [], '-'];
   throw new Error('commande');
+}
+
+/** Les IA de l'abonnement ChatGPT, dans la liste que Codex garde sur l'ordinateur (models_cache.json). */
+export function modelesCodex(texte) {
+  let d; try { d = JSON.parse(texte); } catch { return []; }
+  return (Array.isArray(d?.models) ? d.models : []).filter(m => m && SUR.test(m.slug || '') && !['hide', 'none'].includes(m.visibility)).slice(0, 40)
+    .map(m => ({ id: m.slug, n: String(m.display_name || m.slug).slice(0, 60), eff: (m.supported_reasoning_levels || []).map(x => x?.effort || x).filter(x => typeof x === 'string' && NIVEAU.test(x)) }));
 }
 
 const court = (t, n = 160) => String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, n);

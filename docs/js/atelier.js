@@ -1,9 +1,11 @@
 // Mode code de l'application de bureau : les fichiers et l'éditeur à droite, le terminal en bas, la discussion au milieu.
 // Ces panneaux vivent à côté de #app : ils ne sont pas refaits à chaque affichage, le texte en cours d'écriture ne bouge pas.
+import { autresFils, titreCite, tousGh } from './ensemble.js';
 import { choisi as enWorking } from './terminal.js';
 import { L } from './langue.js';
 import { ic } from './images.js';
 import { chercher as chercheWeb, esc, profilNav, profilsNav } from './texte.js';
+import * as pro from './pro.js';
 import { dues, prochain } from './taches.js';
 import { nuit } from './nuit.js';
 import { outilsWb } from './outils-wb.js';
@@ -260,8 +262,8 @@ export function atelier(o, E) {
     });
   }
   /** Lance une commande. L'ordinateur demande l'accord lui-même. Rend { t, fin }, ou null si la personne refuse. */
-  async function lancer(cmd, bob) {
-    cmd = cmd.trim(); const q = proj; if (!cmd || !q) return null;
+  async function lancer(cmd, bob, autre) {
+    cmd = cmd.trim(); const q = autre ? { id: autre } : proj; if (!cmd || !q) return null;
     await vider();
     let n; try { n = await pont('lancer', q.id, cmd, !!bob); } catch (e) { if (bob) throw e; dire(e); return null; }
     if (!n) { if (!bob) $('#atcmd').value = cmd; return null; }
@@ -286,9 +288,9 @@ export function atelier(o, E) {
   let choix = [], ici = 0;
   const liste = () => $('#atprop');
   function saisie(z) {
-    const c = conv(); liste()?.remove(); choix = []; if (!z || !vu() || !proj) return;
+    const c = conv(); liste()?.remove(); choix = []; if (!z || !c || !o.wb() || E.S.v !== 'chat') return; const lf = vu() && proj?.l || [];
     const t = z.value.slice(0, z.selectionStart), a = /(^|\s)@([^\s@]*)$/.exec(t), b = /^\/(\S*)$/.exec(t);
-    if (a) { const q = a[2].toLowerCase(); choix = proj.l.filter(f => f.p.toLowerCase().includes(q)).sort((x, y) => !nomDe(x.p).toLowerCase().startsWith(q) - !nomDe(y.p).toLowerCase().startsWith(q) || x.p.length - y.p.length).slice(0, 8).map(f => ({ t: nomDe(f.p), s: f.p, f: () => mettre(z, t.slice(0, -a[2].length - 1) + f.p + ' ' + z.value.slice(z.selectionStart)) })); }
+    if (a) { const q = a[2].toLowerCase(); choix = lf.filter(f => f.p.toLowerCase().includes(q)).sort((x, y) => !nomDe(x.p).toLowerCase().startsWith(q) - !nomDe(y.p).toLowerCase().startsWith(q) || x.p.length - y.p.length).slice(0, 8).map(f => ({ t: nomDe(f.p), s: f.p, f: () => mettre(z, t.slice(0, -a[2].length - 1) + f.p + ' ' + z.value.slice(z.selectionStart)) })); choix.push(...autresFils(E.S.chats, c).filter(x => titreCite(x.t) && plat(x.t).includes(plat(q))).slice(0, 4).map(x => ({ t: titreCite(x.t), s: L`Discussion` + (x.gh ? ' · ' + nomDe(x.gh.d) : ''), f: () => mettre(z, t.slice(0, -a[2].length - 1) + `@[${titreCite(x.t)}] ` + z.value.slice(z.selectionStart)) }))); }
     else if (b) choix = [...COMMANDES(), ...guides(regl().guides).map(g => ['relire-' + plat(g.n).replace(/[^a-z0-9]+/g, '-'), L`Relit avec le guide « ${g.n} »`, L`Relis les modifications de ce projet en suivant ce guide. Ne modifie rien.` + '\n\n' + g.t + '\n'])].filter(x => x[0].startsWith(b[1].toLowerCase())).map(x => ({ t: '/' + x[0], s: x[1], f: () => /^(at\w+|contexte)$/.test(x[2]) ? (mettre(z, ''), o.X[x[2]]()) : mettre(z, x[2]) }));
     if (!choix.length || !c) return;
     ici = 0; const r = z.closest('.say').getBoundingClientRect(), e = document.createElement('div'); e.id = 'atprop'; e.setAttribute('role', 'listbox'); e.style.cssText = `left:${r.left}px;width:${r.width}px;bottom:${innerHeight - r.top + 6}px`;
@@ -433,7 +435,7 @@ export function atelier(o, E) {
     if (r.absent) return fenCli(k, L`${NOMS[k]} n’est pas encore sur cet ordinateur. C’est l’outil gratuit qui permet d’utiliser votre abonnement ici : l’application Claude ou ChatGPT ne suffit pas.`, btn('cliinstalle:' + k, L`Installer`) + fermerBtn());
     if (r.lent || r.panne) return ratee(k, r.lent ? L`${NOMS[k]} est bien là, mais il ne répond pas.` : L`${NOMS[k]} est bien là, mais il ne démarre pas.`, r.panne, btn('cliactive:' + k, L`Réessayer`));
     if (r.ok === false) return connecterCli(k);
-    a['cli' + k] = r.v || '1'; o.me().model = 'cli-' + k; shut(); draw(1); toast(L`${COMPTE[k]} est prêt, avec votre abonnement.`);
+    a['cli' + k] = r.v || '1'; listerCli(k); o.me().model = 'cli-' + k; shut(); draw(1); toast(L`${COMPTE[k]} est prêt, avec votre abonnement.`);
   }
   async function installerCli(k) {
     const n = ++cliN; attendCli(k, L`J’installe ${NOMS[k]}, l’outil gratuit qui permet d’utiliser votre abonnement ici. Une à deux minutes…`);
@@ -455,9 +457,12 @@ export function atelier(o, E) {
   /** La fin de la limite d'utilisation de chaque IA, quand elle l'a dite (S.at.lims). */
   const limites = () => Object.fromEntries(Object.entries(regl().lims || {}).filter(([, t]) => t > Date.now()));
   const noteLimite = (k, t) => { if (t > Date.now()) ((E.S.at ||= { d: true }).lims ||= {})[k] = t; return t > Date.now() ? t : 0; };
-  async function cli(k, c, texte, { ecrire, etape, signal }) {
+  /** Les IA que l'abonnement propose, quand l'outil en garde la liste. */
+  const listerCli = async k => { try { pro.retenirCli(k, await pont('climodeles', k, regl()['clidir' + k] || '')); } catch (e) { console.error(e.message); } };
+  if (PONT) setTimeout(() => { if (regl().clicodex) listerCli('codex'); }, 2500);
+  async function cli(k, c, texte, { modele, effort, ultra, lecture, ecrire, etape, signal }) {
     const a = regl(); let n;
-    try { n = await pont('cli', k, c.gh?.local || null, { texte, session: c.cli?.[k] || '', modele: a['climod' + k] || '', cmd: cmdCli(k), dir: a['clidir' + k] || '' }); }
+    try { n = await pont('cli', k, c.gh?.local || null, { texte, plus: (c.gh?.plus || []).map(x => x.local).filter(Boolean), lecture, session: c.cli?.[k] || '', modele: modele || a['climod' + k] || '', effort, ultra, cmd: cmdCli(k), dir: a['clidir' + k] || '' }); }
     catch (e) { throw Object.assign(new Error('cli'), { dit: panneCli(k, e.message) }); }
     if (n === null) throw Object.assign(new Error('cli'), { dit: L`Sans votre accord, ${NOMS[k]} ne peut pas répondre.` });
     return new Promise((ok, non) => {
@@ -493,7 +498,7 @@ export function atelier(o, E) {
   const duTerminal = async () => { try { const d = await pont('depuisterminal'); if (d) actions.atprojet(d.id, c_(d.nom)); } catch (e) { dire(e); } };
   if (PONT) setTimeout(duTerminal, 1500);
   // ---------- Page d'ouverture : où part le prochain travail ----------
-  const retenir = l => { regl().lieu = { ...l, le: Date.now() }; };
+  const retenir = l => { regl().lieu = { ...l, le: Date.now() }; delete regl().lieuplus; };
   const memeLieu = (x, y) => (x?.local || '') === (y?.local || '') && (x?.local ? true : x?.d === y?.d);
   /** Un dossier retiré de l'ordinateur, ou ouvert sur un autre, n'est plus proposé. */
   const present = l => !l.local || PONT && (!rec || rec.some(x => x.id === l.local));
@@ -510,7 +515,7 @@ export function atelier(o, E) {
     return r?.sans && !(l?.le > r.le) ? null : l || null;
   }
   /** L'accès de Bob : celui du projet s'il en a un, sinon celui de partout. */
-  const accesIci = () => { const x = regl().projs?.[conv()?.gh?.local]?.acces; return x ? x === 'demande' ? '' : x : regl().acces || ''; };
+  const accesDe = id => { const x = regl().projs?.[id]?.acces; return x ? x === 'demande' ? '' : x : regl().acces || ''; }, accesIci = () => accesDe(conv()?.gh?.local);
   const actions = {
     lieux() {
       const u = lieu(), l = lieux().slice(0, 12), ou = x => x.local ? rec?.find(y => y.id === x.local)?.ou || '' : 'GitHub' + (x.b ? ' · ' + x.b : '');
@@ -625,8 +630,8 @@ export function atelier(o, E) {
     atacces() { const a = accesIci(); dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Accès de Bob`}</h1></div><div class="grp">${[['', L`Demander`, L`Vous relisez chaque modification avant qu’elle soit écrite`], ['direct', L`Écrire directement`, L`Bob modifie les fichiers tout seul ; vous pouvez revenir en arrière`]].map(([k, t, s]) => `<button class="rang" data-a="ataccesok:${k}" aria-pressed="${a === k}"><span>${t}<small>${s}</small></span>${a === k ? ic('ok') : ''}</button>`).join('')}</div><p class="soft">${L`Une nouvelle commande demande toujours votre accord. Les fichiers de clés et de mots de passe ne sont jamais montrés à une IA.`}</p>`, 'feuille'); },
     ataccesok(k) { const p = regl().projs?.[conv()?.gh?.local]; if (p?.acces) p.acces = k || 'demande'; else regl().acces = k; shut(); draw(1); },
     // ---------- Accepter ou annuler ce que Bob propose ----------
-    async atecrit() { const c = conv(), g = c?.gh; if (!g?.local || !libre()) return; await vider(); try { await ecrire(g, g.ch); g.ch = {}; for (const p of Object.keys(g.av)) proj?.etats.delete(p); if (proj) proj.vu = ''; await rafraichir(); draw(1); toast(L`Écrit dans vos fichiers`); } catch (e) { dire(e); } },
-    async atretour() { const g = conv()?.gh; if (!g?.av || !libre()) return; await vider(); try { await revenir(g); await rafraichir(); draw(1); toast(L`Vos fichiers sont revenus comme avant`); } catch (e) { dire(e); } },
+    async atecrit() { const c = conv(), g = c?.gh; if (!g?.local || !libre()) return; await vider(); try { for (const x of tousGh(g)) if (x.local && Object.keys(x.ch).length) { await ecrire(x, x.ch); x.ch = {}; } for (const p of Object.keys(g.av || {})) proj?.etats.delete(p); if (proj) proj.vu = ''; await rafraichir(); draw(1); toast(L`Écrit dans vos fichiers`); } catch (e) { dire(e); } },
+    async atretour() { const g = conv()?.gh; if (!tousGh(g).some(x => x.av) || !libre()) return; await vider(); try { for (const x of tousGh(g)) if (x.av) await revenir(x); await rafraichir(); draw(1); toast(L`Vos fichiers sont revenus comme avant`); } catch (e) { dire(e); } },
   };
   Object.assign(actions, N.actions, P.actions, M.actions);
   return {
@@ -637,8 +642,8 @@ export function atelier(o, E) {
       const f = () => Object.entries(o.pro).map(([k, p]) => `<button data-a="pro:${k}">${ic(o.relie(k) ? 'ok' : 'plus')}<span><b>${o.compteIa(k) === 'codex' ? 'ChatGPT' : p.f}</b><em>${o.parOu(k)}</em></span></button>`).join('');
       return `<div class="wba"><div class="wbd">${PONT ? `<button class="btn alt" data-a="atdossier">${ic('projet')}${L`Ouvrir un dossier`}</button>` : ''}<button class="btn alt" data-a="projetsgh">${ic('code')}${L`Projet GitHub`}</button>${PONT && rec?.length ? `<button class="btn alt" data-a="nuitneuf">${ic('horloge')}${L`Confier pour la nuit`}</button>` : ''}${regl().visite ? '' : `<button class="btn alt" data-a="visite:0">${ic('etoiles')}${L`Visite guidée`}</button>`}</div>${PONT ? N.accueil() : ''}${PONT && !o.mod() ? `<h2>${L`IA pour coder`}</h2><div class="wbi"><button data-a="besoin">${ic('cube')}<span><b>${L`Installer Bob`}</b><em>${L`Gratuit, sur cet appareil`}</em></span></button>${f()}</div>` : ''}</div>`;
     },
-    vu, montrer, vider, copieSeule, lancer: (x, b) => b && regl().sanslocal ? Promise.reject(new Error('Commands are turned off on this computer. Do not ask again.')) : lancer(x, b), rafraichir, saisie, actions, fichiers() { regl().d = true; vueD = 'fichiers'; montrer(); }, taille: () => peindre(), direct: () => accesIci() === 'direct', regl,
-    chercher: q => pont('chercher', proj.id, q),
+    vu, montrer, vider, copieSeule, lancer: (x, b, autre) => b && regl().sanslocal ? Promise.reject(new Error('Commands are turned off on this computer. Do not ask again.')) : lancer(x, b, autre), rafraichir, saisie, actions, fichiers() { regl().d = true; vueD = 'fichiers'; montrer(); }, taille: () => peindre(), direct: id => (id ? accesDe(id) : accesIci()) === 'direct', regl, lieux,
+    chercher: (q, id) => pont('chercher', id || proj.id, q),
     /** Un nom de fichier cité par Bob : son chemin dans le projet ouvert, s'il n'y en a qu'un. */
     fichierDe(p) { if (!vu() || !proj?.l) return ''; const q = p.replace(/^\.?\//, ''), l = proj.l.filter(x => x.p === q || x.p.endsWith('/' + q)); const e = l.find(x => x.p === q) || (l.length === 1 ? l[0] : null); return e && !secret(e.p) ? e.p : ''; }, large: () => la() && droit() && innerWidth < 1400,
     /** Ce que la personne a sous les yeux : fichier ouvert et passage choisi. */

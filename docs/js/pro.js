@@ -117,7 +117,20 @@ const valide = (o, a) => a && typeof a === 'object' && (o.schema?.required || []
 
 /** Niveaux de réflexion qu'une IA accepte, et celui choisi par la personne. */
 export const efforts = api => /^gpt-/.test(api) ? ['low', 'medium', 'high', 'xhigh', ...api.startsWith('gpt-6.3-astra') ? ['max'] : []] : !EFFORT.test(api) ? [] : /-4-6/.test(api) ? ['low', 'medium', 'high', 'max'] : ['low', 'medium', 'high', 'xhigh', 'max'];
-export const effort = (p, x) => { const c = p.eff?.[x?.api]; return x && efforts(x.api).includes(c) ? c : 'medium'; };
+/** Avec un abonnement, l'outil a déjà son réglage : rien n'est choisi tant que la personne ne choisit pas. */
+export const effort = (p, x) => { const c = p.eff?.[cleEffort(x)]; return x && effortsDe(x).includes(c) ? c : x?.cli ? '' : 'medium'; };
+export const cleEffort = x => x?.cli ? x.id : x?.api;
+/** Les niveaux d'une IA, reliée par une clé ou par un abonnement. */
+export const effortsDe = x => x?.pro ? efforts(x.api) : x?.cli ? x.eff || efforts(x.mo || (x.cli === 'claude' ? 'claude-opus-5-6' : 'gpt-6.2-sol')) : [];
+/** Ultracode : Claude Code partage le travail entre plusieurs Claude. Les petits Claude ne savent pas le faire. */
+export const ultra = x => x?.cli === 'claude' && !/haiku/.test(x.mo || '');
+
+// Les IA de chaque abonnement. Codex donne sa vraie liste (bureau/cli.js, modelesCodex) ; sans elle, celles qu'on connaît.
+const LISTES = 'thanksbob-cli-ia'; let vues = null;
+const lues = () => { if (!vues) try { vues = JSON.parse(localStorage.getItem(LISTES)) || {}; } catch { vues = {}; } return vues; };
+export function retenirCli(k, l) { if (Array.isArray(l) && l.length) { lues()[k] = l; localStorage.setItem(LISTES, JSON.stringify(vues)); } }
+const connus = {}, nomCli = id => id.startsWith('gpt') ? id.replace(/^gpt-([\d.]+)-?/, 'GPT-$1 ').replace(/ \w/, x => x.toUpperCase()).trim() : beau(id).replace(/(\d) (?=\d)/, '$1.');
+export const modelesCli = k => lues()[k] || (connus[k] ||= Object.keys(PRIX).filter(id => id.startsWith(k === 'claude' ? 'claude-' : 'gpt-')).map(id => ({ id, n: nomCli(id) })));
 
 /** Un échange avec Claude. `fil` ne fait que s'allonger : les réflexions déjà reçues restent valables. */
 async function tourClaude({ cle, api, systeme, fil, outils, max, effort, signal, texte, note }) {

@@ -21,7 +21,7 @@ const CACHES = new Set(['.git', 'node_modules', '.venv', 'venv', '__pycache__', 
 const MAX = 2e6, win = process.platform === 'win32';
 const empreinte = t => createHash('sha256').update(t).digest('hex');
 const taille = (v, d) => Number.isInteger(v) && v > 1 && v < 1000 ? v : d;
-import { OUTILS, args as argsCli, connecte, lieux, lireClaude, lireCodex, mots, pageDe } from './cli.js';
+import { OUTILS, args as argsCli, connecte, lieux, lireClaude, lireCodex, modelesCodex, mots, pageDe } from './cli.js';
 const refus = m => { throw new Error(m); };
 
 const LISTE = () => join(app.getPath('userData'), 'dossiers.json');
@@ -309,6 +309,12 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
     },
     /** Lance l'outil de la personne. `cmd` : sa commande de lancement, si elle en a écrit une. `dir` : son dossier de configuration. */
     async cliversion(o, cmd, dir) { const t = await unCli(o, cmd, dir, ['--version'], 15000); return t.trim().split('\n')[0].slice(0, 80); },
+    /** Les IA que l'outil propose avec cet abonnement, s'il en garde la liste. */
+    async climodeles(o, dir) {
+      if (o !== 'codex') return [];
+      const d = typeof dir === 'string' && dir.trim() ? resolve(dir.trim().replace(/^~(?=$|[\\/])/, homedir())) : varsCli().codex?.CODEX_HOME || process.env.CODEX_HOME || join(homedir(), '.codex');
+      try { return modelesCodex(await readFile(join(d, 'models_cache.json'), 'utf8')); } catch { return []; }
+    },
     /** Où en est l'outil : { absent }, { lent }, { panne }, ou { v : sa version, ok : connecté, pas connecté, ou null s'il ne sait pas le dire }. */
     async clietat(o, cmd, dir) {
       if (!OUTILS[o]) refus('commande');
@@ -346,7 +352,10 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
       const u = OUTILS[o]; if (!u || typeof q.texte !== 'string' || !q.texte.trim() || q.texte.length > 400000) refus('commande');
       if (marches.size >= 6) refus('trop');
       const r = id ? await racine(id) : join(app.getPath('userData'), 'sans-projet'); if (!id) await mkdir(r, { recursive: true });
-      const a = argsCli(o, { session: q.session, modele: q.modele, ecrit: !!id });
+      // Ultracode s'allume par un fichier : des guillemets ne passeraient pas dans la ligne de commande de Windows.
+      const reglages = o === 'claude' && q.ultra ? join(app.getPath('userData'), 'ultracode.json') : ''; if (reglages) await writeFile(reglages, '{"ultracode":true}');
+      const autres = await Promise.all((Array.isArray(q.plus) ? q.plus : []).slice(0, 6).map(x => racine(x)));
+      const a = argsCli(o, { plus: autres, session: q.session, modele: q.modele, effort: q.effort, ecrit: !!id && !q.lecture, reglages });
       if (!await accords.demande('cli-' + o, L`Laisser ${u.n} travailler avec votre abonnement ?`, L`Working Bob lance ${u.n}, installé sur cet ordinateur. Il lit le projet ouvert, peut y modifier des fichiers et lancer des commandes, selon ses propres réglages. Vos messages partent chez son éditeur.`, L`Autoriser`)) return null;
       const k = ++n, p = procCli(o, q.cmd, q.dir, a, r), lire = o === 'claude' ? lireClaude : lireCodex;
       marches.set(k, p);
@@ -356,7 +365,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
       p.stderr.setEncoding('utf8'); p.stderr.on('data', d => { err = (err + d).slice(-2000); });
       const fin = c => { if (clos) return; clos = true; ligne(reste); marches.delete(k); dire({ q: k, fin: c, s, r: fini?.r || dernier, u: fini?.u, e: fini?.e || (c && !fini ? err.trim().split('\n').slice(-3).join(' ').slice(0, 400) || 'absent' : '') }); };
       p.on('error', e => { err += e.message; fin(1); }); p.on('close', c => fin(c ?? 1));
-      p.stdin.on('error', () => {}); p.stdin.end(q.texte);
+      p.stdin.on('error', () => {}); p.stdin.end((autres.length ? `[Other project folders open in this discussion, which you can also read${q.lecture ? '' : ' and change'}: ${autres.join(' ; ')}]\n\n` : '') + q.texte);
       return k;
     },
     async repondre(k, t) { if (typeof t === 'string') marches.get(k)?.stdin.write(t.slice(0, 5000) + '\n'); },

@@ -1,6 +1,7 @@
 // Ce qui se dit, coupé aux silences, et ce que Bob raconte. Sans rien du navigateur : s'essaie seul (tests/voix.test.mjs).
 import { L } from './langue.js';
 import { nu } from './texte.js';
+import { aRelire } from './ensemble.js';
 
 const TAUX = 16000;
 export const force = b => { let s = 0; for (const x of b) s += x * x; return Math.sqrt(s / (b.length || 1)); };
@@ -47,7 +48,7 @@ export function phrases(t, max = 220) {
   return l;
 }
 /** Des changements attendent un accord : la voix ne le donne jamais, elle dit de cliquer. */
-export const attend = c => Object.keys(c?.gh?.ch || {}).length ? L`Les changements vous attendent à l’écran : c’est à vous de cliquer.` : '';
+export const attend = c => aRelire(c?.gh) ? L`Les changements vous attendent à l’écran : c’est à vous de cliquer.` : '';
 /** Ce que Bob raconte d'une discussion : son nom, les fichiers changés, ce qui attend un accord, puis sa dernière réponse. '' : rien à raconter. */
 export function recit(c) {
   const g = c?.ms.findLast(x => !x.me && x.t && !x.e); if (!g) return '';

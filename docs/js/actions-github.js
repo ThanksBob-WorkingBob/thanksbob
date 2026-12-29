@@ -6,6 +6,7 @@ import { BUREAU } from './config.js';
 import * as cx from './connexions.js';
 import * as cpt from './compte.js';
 import * as gh from './github.js';
+import { tousGh } from './ensemble.js';
 import { PONT, pont } from './dossier.js';
 import { ic } from './images.js';
 import { esc } from './texte.js';
@@ -19,7 +20,7 @@ export const panne = e => e.dit ? e.dit : e.message === 'reconnecter' ? L`Votre 
 export const actionsGithub = (o, E) => { const { $, btn, conv, D, dlg, draw, fermerBtn, go, marque, sauver, shut, start, toast, X } = o;
   const logo = () => marque({ id: 'github', n: 'GitHub' });
   const libre = () => { if (!E.busy && !E.inst) return true; shut(); toast(E.inst ? L`Attendez la fin de l’installation.` : L`Attendez la fin de la réponse.`); return false; };
-  let essai = 0;
+  let essai = 0, cible = null;
   return {
     // Connexion : celle de l'ordinateur dans l'application de bureau ; ailleurs, la page de GitHub si elle est ouverte dans Supabase, sinon une clé créée par la personne.
     async github() {
@@ -73,19 +74,19 @@ export const actionsGithub = (o, E) => { const { $, btn, conv, D, dlg, draw, fer
     ghouvre(d, b) { shut(); (E.S.at ||= { d: true }).lieu = { d, b, le: Date.now() }; start('code'); conv().gh = { d, b, ch: {} }; draw(); $('#say')?.focus(); },
 
     // Rien ne part sur GitHub avant cette fenêtre.
-    ghenv() {
-      const c = conv(), l = Object.keys(c?.gh?.ch || {});
-      if (!l.length || !libre()) return;
+    ghenv(i = 0) {
+      const c = conv(), p = tousGh(c?.gh)[+i], l = Object.keys(p?.ch || {});
+      if (!l.length || !libre()) return; cible = p;
       const m = c.ms.findLast(g => g.gh)?.q || c.t;
-      dlg(`<h1 id="dt">${L`Enregistrer sur GitHub ?`}</h1><div class="details"><p><b>${L`Projet`}</b><span>${esc(c.gh.d)}</span></p><p><b>${L`Fichiers`}</b><span>${l.map(esc).join('\n')}</span></p></div><label><b>${L`Ce qui change`}</b><input type="text" id="ghm" maxlength="100" value="${esc(m.replace(/\s+/g, ' ').slice(0, 100))}"></label><p class="err" id="ghe" hidden></p>${btn('ghok:', L`Proposer`)}<p class="soft">${L`Le projet ne change pas avant votre accord sur GitHub.`}</p>${btn('ghok:1', L`Enregistrer directement`, 'alt')}${fermerBtn()}`);
+      dlg(`<h1 id="dt">${L`Enregistrer sur GitHub ?`}</h1><div class="details"><p><b>${L`Projet`}</b><span>${esc(p.d)}</span></p><p><b>${L`Fichiers`}</b><span>${l.map(esc).join('\n')}</span></p></div><label><b>${L`Ce qui change`}</b><input type="text" id="ghm" maxlength="100" value="${esc(m.replace(/\s+/g, ' ').slice(0, 100))}"></label><p class="err" id="ghe" hidden></p>${btn('ghok:', L`Proposer`)}<p class="soft">${L`Le projet ne change pas avant votre accord sur GitHub.`}</p>${btn('ghok:1', L`Enregistrer directement`, 'alt')}${fermerBtn()}`);
     },
     async ghok(direct) {
-      const c = conv(), m = $('#ghm').value.trim() || c.t, b = [...D.querySelectorAll('[data-a^="ghok"]')], e0 = $('#ghe');
+      const c = conv(), p = cible || c.gh, m = $('#ghm').value.trim() || c.t, b = [...D.querySelectorAll('[data-a^="ghok"]')], e0 = $('#ghe');
       b.forEach(x => { x.disabled = true; }); e0.hidden = true;
       const dire = t => { if (e0.isConnected) { e0.textContent = t; e0.hidden = false; b.forEach(x => { x.disabled = false; }); } else toast(t); };
       try {
-        const r = await gh.envoyer(c.gh, m, !!direct);
-        c.gh.ch = {};
+        const r = await gh.envoyer(p, m, !!direct);
+        p.ch = {};
         c.ms.push({ t: (r.direct ? L`C’est enregistré sur GitHub.` : L`La proposition est sur GitHub. Le projet changera quand vous l’accepterez.`) + `\n\n[${r.direct ? L`Voir la modification` : L`Relire et accepter`}](${r.url})`, m: 'Bob' }); c.ts = Date.now();
         if (e0.isConnected) shut();
         if (E.S.conv === c.id && E.S.v === 'chat') draw(); else o.save();
@@ -96,10 +97,10 @@ export const actionsGithub = (o, E) => { const { $, btn, conv, D, dlg, draw, fer
       }
     },
     ghannule() {
-      const c = conv(), avant = c?.gh?.ch;
-      if (!avant || !libre()) return;
-      c.gh.ch = {}; draw(1);
-      toast(L`Modifications annulées`, () => { c.gh.ch = avant; draw(1); });
+      const l = tousGh(conv()?.gh).map(g => [g, g.ch]);
+      if (!l.length || !libre()) return;
+      for (const [g] of l) g.ch = {}; draw(1);
+      toast(L`Modifications annulées`, () => { for (const [g, ch] of l) g.ch = ch; draw(1); });
     },
   };
 };
