@@ -22,7 +22,7 @@
 <link rel="icon" href="../../img/working-bob-onglet.svg" sizes="any"><link rel="icon" type="image/png" sizes="192x192" href="../../img/working-bob-192.png"><link rel="apple-touch-icon" href="../../img/working-bob-180.png">
 <link rel="preload" href="../outfit.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../../img/bob.webp" as="image">
-<link rel="stylesheet" href="../../enseigne.css"><link rel="stylesheet" href="../site.css?13">
+<link rel="stylesheet" href="../../enseigne.css"><link rel="stylesheet" href="../site.css?18">
 <script src="../passage.js?3"></script>
 </head><body class="wb">
 <a class="saut" href="#contenu">Zum Inhalt</a>
@@ -41,7 +41,7 @@
 <div class="scene"><section class="hero bande">
   <div class="mots" id="telecharger">
     <h1>Bob hat das Beste zum Programmieren mit KI vereint</h1>
-    <p>Claude Code, Codex und Open-Source-KIs in einem Fenster, mit Terminal, Ihren Dateien, Git und Browser. Bob zeigt die Kosten jeder Antwort und wartet standardmäßig auf Ihre Zustimmung, bevor er eine Datei ändert.</p>
+    <p>Claude Code, Codex und Open-Source-KIs, in einem Fenster.</p>
     <p class="surtel">Öffnen Sie diese Seite auf Ihrem Computer, um Working Bob herunterzuladen.</p>
     <ul class="tele surpc" id="tele">
       <li data-os="win"><a class="btn trait" href="https://github.com/mcofirty/thanksbob/releases/latest/download/WorkingBob-Windows.exe">Für Windows herunterladen</a><p class="ver" hidden>Version <b></b></p></li>
@@ -57,46 +57,20 @@
 <section class="bande vitrine"><div class="large"><img class="mac" src="../img/workingbob-atelier-de.webp" alt="Working Bob: das Gespräch mit der KI, das Terminal, die Projektdateien und eine Änderung zum Prüfen" width="2000" height="1144" loading="lazy"></div></section>
 
 <section class="bande">
-  <div class="large deux">
-    <div>
-      <h2>Ihre KI, oder die, die Bob wählt</h2>
-      <p>Verbinden Sie die KIs, die Sie möchten. Im Modus „Automatisch“ stuft Bob jede Anfrage als einfach, mittel oder komplex ein und nimmt dann die günstigste KI, die ausreicht. Das geschieht auf Ihrem Computer und kostet keine Token.</p>
-      <dl>
-        <dt>Kostenlos</dt><dd>Mit einer Open-Source-KI, die auf Ihrem Computer installiert ist.</dd>
-        <dt>Mit Ihrem Claude- oder ChatGPT-Abo</dt><dd>Working Bob startet Claude Code oder Codex, die bereits auf Ihrem Computer installiert sind. Kein Schlüssel nötig.</dd>
-        <dt>Mit Ihrem eigenen Schlüssel</dt><dd>Sie zahlen direkt bei Anthropic oder OpenAI, je nach Nutzung.</dd>
-      </dl>
-    </div>
-    <figure><img class="mac" src="../img/workingbob-choix-de.webp" alt="Die Wahl der KI in Working Bob auf einem MacBook" width="2000" height="1144" loading="lazy"></figure>
-  </div>
-</section>
-
-<section class="bande">
-  <div class="large deux">
-    <div>
-      <h2>Der Preis jeder Antwort, direkt vor Augen</h2>
-      <p>Jede Antwort zeigt ihre Token und die geschätzten Kosten. Klicken Sie darauf, um zu sehen, welche KI geantwortet hat und warum.</p>
-      <p>Legen Sie ein Monatslimit fest: Bob hält an, wenn die Schätzung es erreicht.</p>
-    </div>
-    <div>
-      <h2>Nichts ändert sich ohne Ihre Zustimmung</h2>
-      <p>Standardmäßig prüfen Sie jede Änderung, bevor sie geschrieben wird. Bob zeigt auch jeden Befehl, bevor er ihn ausführt.</p>
-      <p>Passwortdateien wie .env werden nicht an die KI gesendet. Und Sie können Änderungen rückgängig machen.</p>
-    </div>
-  </div>
-</section>
-
-<section class="bande">
   <div class="large">
-    <h2>Alles zum Programmieren, in einem Fenster</h2>
-    <dl class="outils">
-      <div><dt>Dateien</dt><dd>Ein Editor mit Farben, Suche und automatischem Speichern.</dd></div>
-      <div><dt>Terminal</dt><dd>Das echte Terminal Ihres Computers. Bob kann dort nichts eingeben; Sie wählen, was er sieht.</dd></div>
-      <div><dt>Git</dt><dd>Änderungen Zeile für Zeile, Branches und das Speichern einer Version.</dd></div>
-      <div><dt>Browser</dt><dd>Ihre Website erscheint neben dem Code, auch wenn sie auf Ihrem Computer läuft.</dd></div>
-    </dl>
+    <h2>Was Sie ausbremst, übernimmt Bob</h2>
+    <ul class="freins">
+      <li><h3>Limits und Kosten</h3><p>Bob zeigt die Kosten jeder Antwort und stoppt bei Ihrem Monatslimit. Erreicht eine KI ihr Limit, übernimmt die von Ihnen gewählte Ersatz-KI die Anfrage.</p></li>
+      <li><h3>Abhängigkeit von einem Anbieter</h3><p>Claude Code, Codex, Ihre Schlüssel und installierte KIs sind im selben Fenster. Im Modus „Automatisch“ nimmt Bob die günstigste KI, die ausreicht.</p></li>
+      <li><h3>Vertrauen</h3><p>Standardmäßig prüfen Sie jede Änderung, bevor sie geschrieben wird. Ein neuer Befehl braucht immer Ihre Zustimmung, und Sie können Änderungen rückgängig machen.</p></li>
+      <li><h3>Vertraulichkeit des Codes</h3><p>Mit einer installierten KI bleibt Ihr Code auf Ihrem Computer. Schlüssel- und Passwortdateien wie .env werden nie einer KI gezeigt.</p></li>
+      <li><h3>Gedächtnis des Gesprächs</h3><p>Bei 80 % dessen, was die KI behalten kann, fasst Bob den Anfang des Gesprächs zusammen, bevor er antwortet. Diese Einstellung schalten Sie selbst ein.</p></li>
+      <li><h3>Prüfen, ob es läuft</h3><p>Terminal und Browser liegen direkt neben dem Code. Ein Screenshot lässt sich an Ihre Nachricht anhängen.</p></li>
+      <li><h3>Verstreute Werkzeuge</h3><p>Editor, Terminal, Git, Browser und Gespräch passen in ein einziges Fenster.</p></li>
+      <li><h3>Lange Aufgaben</h3><p>Eine geplante Aufgabe startet zur festen Uhrzeit, solange Working Bob geöffnet ist. Eine Benachrichtigung meldet, wenn Bob fertig ist oder auf Ihre Zustimmung wartet.</p></li>
+    </ul>
   </div>
-  <div class="large"><p class="franc"><b>Gut zu wissen:</b> Die Werkzeuge zum Programmieren gibt es für Windows, Mac und Linux, aber nicht fürs Handy. Im Browser ändern sich nur die Farben, das Logo und Bob. Mit Claude oder GPT wird der für die Anfrage nötige Code an Anthropic oder OpenAI gesendet. Claude Code und Codex folgen ihren eigenen Einstellungen: In einem Projekt schreiben sie in Ihre Dateien, ohne die Prüfung abzuwarten.</p></div>
+  <div class="large"><p class="franc"><b>Gut zu wissen:</b> Die Werkzeuge zum Programmieren gibt es für Windows, Mac und Linux, nicht fürs Handy und nicht im Browser. Eine Online-KI erhält den für die Anfrage nötigen Code. Claude Code und Codex folgen ihren eigenen Einstellungen und können ohne Prüfung in Ihre Dateien schreiben.</p></div>
 </section>
 
 </main>

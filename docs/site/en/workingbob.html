@@ -22,7 +22,7 @@
 <link rel="icon" href="../../img/working-bob-onglet.svg" sizes="any"><link rel="icon" type="image/png" sizes="192x192" href="../../img/working-bob-192.png"><link rel="apple-touch-icon" href="../../img/working-bob-180.png">
 <link rel="preload" href="../outfit.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../../img/bob.webp" as="image">
-<link rel="stylesheet" href="../../enseigne.css"><link rel="stylesheet" href="../site.css?13">
+<link rel="stylesheet" href="../../enseigne.css"><link rel="stylesheet" href="../site.css?18">
 <script src="../passage.js?3"></script>
 </head><body class="wb">
 <a class="saut" href="#contenu">Skip to content</a>
@@ -41,7 +41,7 @@
 <div class="scene"><section class="hero bande">
   <div class="mots" id="telecharger">
     <h1>Bob has brought together the best for coding with AI</h1>
-    <p>Claude Code, Codex and open source AIs in a single window, with the terminal, your files, Git and the browser. Bob shows the cost of each answer and, by default, waits for your approval before changing a file.</p>
+    <p>Claude Code, Codex and open source AIs, in a single window.</p>
     <p class="surtel">Open this page on your computer to download Working Bob.</p>
     <ul class="tele surpc" id="tele">
       <li data-os="win"><a class="btn trait" href="https://github.com/mcofirty/thanksbob/releases/latest/download/WorkingBob-Windows.exe">Download for Windows</a><p class="ver" hidden>Version <b></b></p></li>
@@ -57,46 +57,20 @@
 <section class="bande vitrine"><div class="large"><img class="mac" src="../img/workingbob-atelier-en.webp" alt="Working Bob: the chat with the AI, the terminal, the project files and a change to review" width="2000" height="1144" loading="lazy"></div></section>
 
 <section class="bande">
-  <div class="large deux">
-    <div>
-      <h2>Your AI, or the one Bob picks</h2>
-      <p>Connect the AIs you want. In Auto mode, Bob sorts each request as simple, medium or complex, then picks the cheapest AI that is good enough. This happens on your computer and costs no tokens.</p>
-      <dl>
-        <dt>For free</dt><dd>With an open source AI installed on your computer.</dd>
-        <dt>With your Claude or ChatGPT subscription</dt><dd>Working Bob runs Claude Code or Codex, already installed on your computer. No key to provide.</dd>
-        <dt>With your own key</dt><dd>You pay Anthropic or OpenAI directly, for what you use.</dd>
-      </dl>
-    </div>
-    <figure><img class="mac" src="../img/workingbob-choix-en.webp" alt="Choosing the AI in Working Bob, on a MacBook" width="2000" height="1144" loading="lazy"></figure>
-  </div>
-</section>
-
-<section class="bande">
-  <div class="large deux">
-    <div>
-      <h2>The price of each answer, in plain sight</h2>
-      <p>Each answer shows its tokens and estimated cost. Click to see which AI answered, and why.</p>
-      <p>Set a monthly limit: Bob stops when the estimate reaches it.</p>
-    </div>
-    <div>
-      <h2>Nothing changes without your approval</h2>
-      <p>By default, you review each change before it is written. Bob also shows each command before running it.</p>
-      <p>Password files such as .env are not sent to the AI. And you can undo.</p>
-    </div>
-  </div>
-</section>
-
-<section class="bande">
   <div class="large">
-    <h2>Everything for coding, in one window</h2>
-    <dl class="outils">
-      <div><dt>Files</dt><dd>An editor with colors, search and automatic saving.</dd></div>
-      <div><dt>Terminal</dt><dd>Your computer’s real terminal. Bob cannot write in it; you choose what to show him.</dd></div>
-      <div><dt>Git</dt><dd>Changes line by line, branches and commits.</dd></div>
-      <div><dt>Browser</dt><dd>Your site appears next to the code, even when it runs on your computer.</dd></div>
-    </dl>
+    <h2>Whatever slows you down, Bob takes care of it</h2>
+    <ul class="freins">
+      <li><h3>Limits and cost</h3><p>Bob shows the cost of each answer and stops at your monthly limit. When an AI hits its limit, the backup AI you chose takes over the request.</p></li>
+      <li><h3>Provider lock-in</h3><p>Claude Code, Codex, your keys and installed AIs are in the same window. In Auto mode, Bob picks the cheapest AI that is good enough.</p></li>
+      <li><h3>Trust</h3><p>By default, you review each change before it is written. A new command always asks for your approval, and you can go back.</p></li>
+      <li><h3>Code privacy</h3><p>With an installed AI, your code stays on your computer. Key and password files, such as .env, are never shown to an AI.</p></li>
+      <li><h3>Chat memory</h3><p>At 80% of what the AI can keep in mind, Bob summarizes the start of the chat before answering. It is a setting you turn on.</p></li>
+      <li><h3>Checking that it works</h3><p>The terminal and the browser sit next to the code. A screenshot attaches to your message.</p></li>
+      <li><h3>Scattered tools</h3><p>The editor, the terminal, Git, the browser and the chat fit in a single window.</p></li>
+      <li><h3>Long tasks</h3><p>A scheduled task runs at a set time, as long as Working Bob is open. A notification tells you when Bob has finished or is waiting for your approval.</p></li>
+    </ul>
   </div>
-  <div class="large"><p class="franc"><b>Good to know:</b> the coding tools exist for Windows, Mac and Linux, but not for phones. In the browser, only the colors, the logo and Bob change. With Claude or GPT, the code needed for the request is sent to Anthropic or OpenAI. Claude Code and Codex follow their own settings: in a project, they write to your files without waiting for a review.</p></div>
+  <div class="large"><p class="franc"><b>Good to know:</b> the coding tools exist on Windows, Mac and Linux, not on phones or in the browser. An online AI receives the code needed for the request. Claude Code and Codex follow their own settings and can write to your files without a review.</p></div>
 </section>
 
 </main>
