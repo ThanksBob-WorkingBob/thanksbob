@@ -101,7 +101,7 @@ function ouvrir(working = WORKING) {
   fenetre = f; f.working = working; ouvertes.set(working, f); f.on('focus', () => { fenetre = f; });
   if (p.max) f.maximize();
   const w = f.webContents, code = atelier({ accords, L, fenetre: () => f.isDestroyed() ? null : f, TYPES, montrer: () => montrer(working), icone: () => join(DOCS, 'img', 'working-bob-192.png'), dire: d => { if (!f.isDestroyed()) f.webContents.send('atelier', d); } });
-  ateliers.set(w, code); code.mode(working);
+  ateliers.set(w, code);
   w.setWindowOpenHandler(({ url }) => { dehors(url); return { action: 'deny' }; });
   w.on('will-navigate', e => { if (!e.url.startsWith(ACCUEIL)) { e.preventDefault(); dehors(e.url); } });
   // Navigateur de WorkingBob : une page ordinaire du web, sans aucun accès à l'application, à ses données ni à l'ordinateur.

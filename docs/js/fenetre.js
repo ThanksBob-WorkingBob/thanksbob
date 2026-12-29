@@ -40,7 +40,7 @@ export function rangs(chats, a = {}, occupe = 0) {
 }
 
 export function fenetre(o, P, h) {
-  const { btn, ligne, tog, ic, esc, cpt } = o, seg = cartes, { info, zone, rang, grp, logos, bascule, version, place, pros } = h;
+  const { btn, ligne, tog, ic, esc, cpt } = o, seg = cartes, { info, zone, rang, grp, logos, version, place, pros } = h;
   const at = () => o.S().at || {}, moi = () => o.moi();
   const RUB = () => [
     ['', [['general', 'droite', L`Général`], ['apparence', 'palette', L`Apparence`], ['discussion', 'chat', L`Discussion`], ['clavier', 'menu', L`Raccourcis clavier`], ['voix', 'mic', L`Voix et dictée`], ['captures', 'cam', L`Captures d’écran`]]],
@@ -72,7 +72,7 @@ export function fenetre(o, P, h) {
     },
     general() {
       const S = o.S(), a = at();
-      return titre(L`Général`) + bascule(true) + carte(L`Notifications`,
+      return titre(L`Général`) + carte(L`Notifications`,
         tog('rgn:nrep', S.nrep, L`Notifications`, L`Un message de l’ordinateur quand Bob a fini, échoue ou attend votre accord, si vous êtes dans une autre fenêtre.`),
         tog('rgatb:besoin', a.besoin, L`Seulement quand Bob a besoin de vous`, L`Accords et échecs. Les réponses terminées restent silencieuses.`),
         tog('rgatb:nappli', a.nappli, L`Message dans l’application`, L`Quand une autre discussion se termine pendant que vous travaillez.`),

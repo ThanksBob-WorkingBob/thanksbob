@@ -408,7 +408,7 @@ const V = {
     return page(`<div class="cnx">${bob('invite')}<i class="viens" aria-hidden="true"></i><h1>${L`Se connecter`}</h1>${f.map(x => `<button class="btn alt four" data-a="par:${x.id}"><img src="img/apps/${x.id === 'azure' ? 'microsoft' : x.id}.svg" alt="">${L`Continuer avec ${x.n}`}</button>`).join('')}<p>${f.length ? L`Ou recevez un code par mail.` : L`Vous recevrez un code par mail.`} ${L`Pas encore de compte ? Il se crée tout seul.`}</p><label><b>${L`Adresse mail`}</b><input type="email" id="cm" autocomplete="email" value="${esc(cn.m)}"></label>${err}${btn('cnxmail', L`Recevoir le code`)}</div>`);
   },
   wel() {
-    if (!S.step) return page(`<button class="parle" data-a="langue">${LANGUES[LANGUE]}</button><div class="wel">${bob('grand salut')}${marqueApp()}<h1>${L`L’IA open source, pour tous`}</h1></div>`, btn('next', L`Commencer`) + (dossier.PONT ? `<button class="lien" data-a="wb:1">${L`Working Bob, pour coder`}</button>` : ''));
+    if (!S.step) return page(`<button class="parle" data-a="langue">${LANGUES[LANGUE]}</button><div class="wel">${bob('grand salut')}${marqueApp()}<h1>${L`L’IA open source, pour tous`}</h1></div>`, btn('next', L`Commencer`));
     if (inst || S.fini) {
       const x = mod_(S.fini || inst.id);
       return page(`${bob(S.fini ? 'grand salut' : 'grand think')}<h1 id="pt">${S.fini ? L`Bob est prêt` : L`Installation`}</h1><div class="bar"><i id="pb" style="width:${S.fini ? 100 : inst.n}%"></i></div><p class="soft" id="pd">${S.fini ? L`Fonctionne sans Internet. Vos messages restent sur cet appareil.` : inst.txt || ''}</p>`, S.fini ? btn('entrer', L`Continuer`) : btn('annuler', L`Annuler`, 'alt'));
@@ -475,7 +475,7 @@ const V = {
     if (!c) return V.home();
     if (c.nv) delete c.nv;
     const uni = barreH.unie() && pc(), x = mod(), a = A[c.a], titre = c.gh ? L`Que voulez-vous changer dans ${esc(c.gh.d.split('/').at(-1))} ?` : tu() ? a[2].replace('voulez-vous', 'veux-tu').replace('vous semble', 'te semble') : a[2];
-    return `<main tabindex="-1"><div class="top">${pc() ? ouvreur() + retourP() : ''}<div class="crumb">${histoire(c) ? bob(busy === c.id ? 'haut think' : 'haut') : icone(c.a)}<span class="soft">${uni && c.gh ? esc(c.gh.d.split('/').at(-1)) : a[0]}</span>${c.t ? `<span class="soft">/</span><b title="${esc(c.t)}">${esc(c.t)}</b>` : ''}</div>${uni && c.ms.length ? `<button class="sq0 plusfil" data-a="filmenu" aria-haspopup="menu" aria-label="${L`Options de la discussion`}" title="${L`Options de la discussion`}">${ic('points')}</button>` : ''}<button class="sq0 tel" data-a="go:home" aria-label="${L`Retour`}">${ic('back')}</button><button class="ia tel" data-a="${x ? 'ia' : 'besoin'}" ${x ? `aria-label="${L`Changer d’IA, actuelle : ${enAuto() ? L`Auto` : esc(nomVu(x))}`}"` : ''}>${x ? (histoire(c) ? bob(busy === c.id ? 'haut think' : 'haut') : pic(x)) + `<span class="nom">${enAuto() ? L`Auto` : esc(nomVu(x))}</span>` : L`Installer Bob`}${x?.serveur ? `<span class="badge">${L`En ligne`}</span>` : ''}</button>${uni ? '' : `<button class="sq0" data-a="del:${c.id}" aria-label="${L`Supprimer la discussion`}" style="${c.ms.length ? '' : 'display:none'}">${ic('del')}</button>`}${!uni && wb() && c.ms.length ? `<button class="sq0" data-a="epingle:${c.id}" aria-pressed="${!!c.ep}" aria-label="${c.ep ? L`Désépingler` : L`Épingler`}" title="${c.ep ? L`Désépingler` : L`Épingler`}">${ic('flag')}</button>` : ''}${!uni && wb() && c.ms.length && busy !== c.id ? `<button class="sq0" data-a="archive:${c.id}" aria-label="${L`Archiver`}" title="${L`Archiver`}">${ic('valise')}</button>` : ''}${!uni && wb() && c.ms.length && busy !== c.id ? `<button class="sq0" data-a="reporter:${c.id}" aria-label="${L`Reporter`}" title="${L`Reporter`}">${ic('horloge')}</button>` : ''}${atl.boutons()}${pc() && (c.ms.length || atl.vu()) ? `<button class="sq0" data-a="pan" aria-label="${L`Afficher ou masquer les détails`}" title="${L`Détails`}" aria-expanded="${aPan()}">${ic(wb() ? 'info' : 'pan')}</button>` : ''}</div><div class="sc" id="log">${c.ms.length ? c.ms.map((g, i) => bulle(c, g, i)).join('') : `<h1>${titre}</h1><div class="ex">${c.a === 'doc' ? `<button data-a="joindre">${L`Ouvrir un document`}</button>${mobile ? `<button data-a="photo">${L`Prendre une photo`}</button>` : ''}` : ''}${c.gh ? [L`Expliquez-moi ce projet`, L`Que peut-on améliorer ?`, L`Corriger les fautes dans les textes`].map(e => `<button data-a="suite:${esc(e)}">${esc(e)}</button>`).join('') : a[5].map((e, i) => `<button data-a="ex:${i}">${e}</button>`).join('')}${c.a === 'code' && !c.gh ? `<button data-a="projetsgh">${L`Ouvrir un projet GitHub`}</button>${dossier.PONT && !kid() ? `<button data-a="wb:1">${L`Ouvrir Working Bob`}</button>` : ''}` : ''}</div>`}</div><div class="ft">${say(c.a)}${c.a === 'code' && !kid() ? `<div class="sousay">${atl.ligne()}<span></span>${jaugeCtx(c)}</div>` : ''}<p class="note">${L`L’IA peut se tromper.`}</p></div></main>`;
+    return `<main tabindex="-1"><div class="top">${pc() ? ouvreur() + retourP() : ''}<div class="crumb">${histoire(c) ? bob(busy === c.id ? 'haut think' : 'haut') : icone(c.a)}<span class="soft">${uni && c.gh ? esc(c.gh.d.split('/').at(-1)) : a[0]}</span>${c.t ? `<span class="soft">/</span><b title="${esc(c.t)}">${esc(c.t)}</b>` : ''}</div>${uni && c.ms.length ? `<button class="sq0 plusfil" data-a="filmenu" aria-haspopup="menu" aria-label="${L`Options de la discussion`}" title="${L`Options de la discussion`}">${ic('points')}</button>` : ''}<button class="sq0 tel" data-a="go:home" aria-label="${L`Retour`}">${ic('back')}</button><button class="ia tel" data-a="${x ? 'ia' : 'besoin'}" ${x ? `aria-label="${L`Changer d’IA, actuelle : ${enAuto() ? L`Auto` : esc(nomVu(x))}`}"` : ''}>${x ? (histoire(c) ? bob(busy === c.id ? 'haut think' : 'haut') : pic(x)) + `<span class="nom">${enAuto() ? L`Auto` : esc(nomVu(x))}</span>` : L`Installer Bob`}${x?.serveur ? `<span class="badge">${L`En ligne`}</span>` : ''}</button>${uni ? '' : `<button class="sq0" data-a="del:${c.id}" aria-label="${L`Supprimer la discussion`}" style="${c.ms.length ? '' : 'display:none'}">${ic('del')}</button>`}${!uni && wb() && c.ms.length ? `<button class="sq0" data-a="epingle:${c.id}" aria-pressed="${!!c.ep}" aria-label="${c.ep ? L`Désépingler` : L`Épingler`}" title="${c.ep ? L`Désépingler` : L`Épingler`}">${ic('flag')}</button>` : ''}${!uni && wb() && c.ms.length && busy !== c.id ? `<button class="sq0" data-a="archive:${c.id}" aria-label="${L`Archiver`}" title="${L`Archiver`}">${ic('valise')}</button>` : ''}${!uni && wb() && c.ms.length && busy !== c.id ? `<button class="sq0" data-a="reporter:${c.id}" aria-label="${L`Reporter`}" title="${L`Reporter`}">${ic('horloge')}</button>` : ''}${atl.boutons()}${pc() && (c.ms.length || atl.vu()) ? `<button class="sq0" data-a="pan" aria-label="${L`Afficher ou masquer les détails`}" title="${L`Détails`}" aria-expanded="${aPan()}">${ic(wb() ? 'info' : 'pan')}</button>` : ''}</div><div class="sc" id="log">${c.ms.length ? c.ms.map((g, i) => bulle(c, g, i)).join('') : `<h1>${titre}</h1><div class="ex">${c.a === 'doc' ? `<button data-a="joindre">${L`Ouvrir un document`}</button>${mobile ? `<button data-a="photo">${L`Prendre une photo`}</button>` : ''}` : ''}${c.gh ? [L`Expliquez-moi ce projet`, L`Que peut-on améliorer ?`, L`Corriger les fautes dans les textes`].map(e => `<button data-a="suite:${esc(e)}">${esc(e)}</button>`).join('') : a[5].map((e, i) => `<button data-a="ex:${i}">${e}</button>`).join('')}${c.a === 'code' && !c.gh ? `<button data-a="projetsgh">${L`Ouvrir un projet GitHub`}</button>` : ''}</div>`}</div><div class="ft">${say(c.a)}${c.a === 'code' && !kid() ? `<div class="sousay">${atl.ligne()}<span></span>${jaugeCtx(c)}</div>` : ''}<p class="note">${L`L’IA peut se tromper.`}</p></div></main>`;
   },
 };
 
@@ -528,7 +528,10 @@ const habiller = a => {
 };
 themes.suivre(() => { if (wb() && S.at?.jeu === 'sys') draw(1); });
 let quitte = 'home';                             // écran retrouvé en fermant les paramètres de Working Bob
+/** Sur l'ordinateur, Thanks Bob et Working Bob sont deux applications : l'écran suit toujours celle qui est ouverte (demande du propriétaire). */
+const rester = () => { if (dossier.PONT) terminal.basculer(S, thanksbobBureau.working && !kid()); };
 const draw = garde => {
+  rester();
   if (!enRg() && !['cnx', 'wel', 'who'].includes(S.v)) quitte = S.v;
   if (porte()) { if (!['cnx', 'who', 'wel'].includes(S.v)) { S.apres = S.v; S.v = 'cnx'; } }
   else if (S.v === 'cnx') S.v = V[S.apres] && S.apres !== 'cnx' ? S.apres : 'home';
@@ -1033,14 +1036,12 @@ let lecture = false;
 // Après la connexion au compte : retour à l'abonnement si on en venait, sinon aux paramètres.
 let ensuite = '';
 const connecteOk = nv => { synchro.voir(); const s = ensuite; ensuite = ''; if (s === 'abo' && cpt.vend()) return X.abo(); shut(); draw(1); toast(nv ? L`Compte créé` : L`Vous êtes connecté`); };
-/** Change de mode, d'où qu'on le demande : bascule, Apparence, menu, lien du site. Rend false si une réponse s'écrit encore. */
+/** Change de mode, dans le navigateur : l'interrupteur ou Apparence. Sur l'ordinateur, chaque application reste ce qu'elle est (rester). */
 const passer = on => {
   if (on === dev()) return true;
-  if (on && kid()) return false;   // Working Bob n'a pas de profil enfant
-  if (dossier.PONT && busy) { toast(L`Attendez la fin de la réponse.`); return false; }
+  if (dossier.PONT || on && kid()) return false;   // Working Bob n'a pas de profil enfant
   terminal.basculer(S, on);
   if (!on && conv()?.gh?.local) S.conv = null;
-  if (on && dossier.PONT) atl.recents();
   return true;
 };
 const X = {
@@ -1059,7 +1060,7 @@ const X = {
     if (v === 'home') nettoyer();
     go(v);
   },
-  be(i) { const p = S.people.find(p => p.id == i), f = () => { if (p.r === 'enfant' && dev()) terminal.basculer(S, false); S.cur = p.id; cx.profil(p.id); cpt.profil(p.id); synchro.voir(); appli = null; q = ''; $('#toast').hidden = true; go('home'); }; if (busy) return toast(L`Attendez la fin de la réponse.`); kid() && p.r !== 'enfant' ? code(f) : f(); },
+  be(i) { const p = S.people.find(p => p.id == i), f = () => { if (p.r === 'enfant' && dev() && !dossier.PONT) terminal.basculer(S, false); S.cur = p.id; cx.profil(p.id); cpt.profil(p.id); synchro.voir(); appli = null; q = ''; $('#toast').hidden = true; go('home'); }; if (busy) return toast(L`Attendez la fin de la réponse.`); kid() && p.r !== 'enfant' ? code(f) : f(); },
   open(i) { shut(); S.conv = +i; go('chat'); },
   del(i, ok) {
     if (busy == i) return;
@@ -1090,7 +1091,6 @@ const X = {
   autres() { const c = conv(), i = c.ms.length - 1; dlg(`<h1 id="dt">${tu() ? L`Que veux-tu faire ?` : L`Que voulez-vous faire ?`}</h1>${autres(c, c.ms[i], i).map(([a, t]) => btn(a, t, 'alt')).join('')}${fermerBtn(L`Fermer`)}`); const h = $('#dt'); h.tabIndex = -1; h.focus(); }, // le titre prend le focus : aucun choix n'a l'air déjà pris
   var(k) { if (busy) return; shut(); hush(); post(k === '0' ? L`Explique plus simplement` : L`Plus court`, k === '0' ? L`Redis ta dernière réponse avec des mots très simples.` : L`Redis ta dernière réponse en une ou deux phrases seulement.`); },
   copy(i) { copier(nu(conv().ms[i].t), L`Texte copié`); },
-  wb(v) { if (busy) return toast(L`Attendez la fin de la réponse.`); shut(); if (v && S.v === 'wel') S.wbn = 1; passer(!!v); go('home'); },
   menuapp() { barreH.menu(); }, ecran(n) { if (barreH.aller(S, +n, wb())) { hush(); draw(); } else if (n < 0) X.go('home'); }, dret() { FN.retour(); }, dfin() { FN.fin(); },
   // Barre unie : ce qu'on fait d'une discussion tient dans un petit menu, à côté de son titre.
   filmenu() {
@@ -1291,8 +1291,7 @@ if (debordee) { history.replaceState(null, '', location.pathname); S.v = 'mod'; 
 const revenu = await cx.terminer();
 await verifier(); moteur.oublier(ANCIENS);
 if (revenu && !revenu.pro) { S.v = 'cx'; touche = true; }
-// Sur l'ordinateur, Working Bob et Thanks Bob sont deux applications : chacune s'ouvre sur ce qu'elle est.
-if (dossier.PONT) { const m = await dossier.pont('mode').catch(() => ''); if (m && !kid() && dev() !== (m === 'working')) X.wb(m === 'working' ? '1' : ''); }
+rester(); if (dossier.PONT && dev() && S.v === 'wel') S.v = 'home';   // Working Bob s'ouvre sans la page d'accueil de Thanks Bob
 // Working Bob s'ouvre toujours sur la page où l'on travaille. Une page rechargée, elle, reste où elle était.
 if (dev() && !kid() && !sessionStorage.getItem('thanksbob-ouvert') && !debordee && !revenu && !entre && !['wel', 'who', 'cnx'].includes(S.v)) S.v = 'home';
 sessionStorage.setItem('thanksbob-ouvert', '1');

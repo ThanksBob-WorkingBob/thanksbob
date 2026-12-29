@@ -807,7 +807,7 @@ await etape('site : Bob et le logo passent de Thanks Bob à Working Bob et retou
   }
 });
 
-await etape('site : les mascottes, en haut et en bas des pages, rient quand on les touche et s’endorment', async () => {
+await etape('site : les mascottes ne se chatouillent pas, c’est réservé à l’application, et elles s’endorment', async () => {
   // Le nombre de points qui changent dans le visage, d'une prise à l'autre.
   const visage = (p, b) => p.evaluate(b => { const c = document.querySelector(b + ' canvas.bob'), n = c.width; return [...c.getContext('2d').getImageData(n * .3, n * .38, n * .4, n * .3).data]; }, b);
   const ecart = (a, b) => a.reduce((s, x, i) => s + (Math.abs(x - b[i]) > 60 ? 1 : 0), 0) / a.length;
@@ -815,9 +815,15 @@ await etape('site : les mascottes, en haut et en bas des pages, rient quand on l
     const { p, ctx, soucis } = await ouvrir({ tel, page: 'site/index.html' });
     for (const b of ['#arme', '.mascotte']) {
       await p.locator(b).scrollIntoViewIfNeeded(); await p.waitForSelector(b + '.joue'); await pause(600);
-      const avant = await visage(p, b), r = await p.locator(b).boundingBox(), x = r.x + r.width / 2, y = r.y + r.height * .6;
-      if (tel) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y);
-      await pause(500); assert.ok(ecart(avant, await visage(p, b)) > .01, b + ' ne rit pas'); await pause(1500);
+      // Sans animations, Bob ne bouge que s'il rit : l'écart ne mesure que le rire.
+      await p.emulateMedia({ reducedMotion: 'reduce' }); await pause(700);
+      const r = await p.locator(b).boundingBox(), x = r.x + r.width / 2, y = r.y + r.height * .6;
+      const toucheBob = async () => { const avant = await visage(p, b); if (tel) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); await pause(400); return ecart(avant, await visage(p, b)); };
+      const permettre = oui => p.evaluate(oui => import('../js/bob.js').then(m => m.chatouilleSi(() => oui)), oui);
+      const calme = await toucheBob(); assert.ok(calme < .005, `${b} réagit au toucher (${calme})`);
+      await permettre(true); const rire = await toucheBob(); assert.ok(rire > .01, `l'essai ne sait pas voir un rire (${rire})`); await permettre(false); await pause(1500);
+      if (process.env.MESURES) console.log(tel ? 'téléphone' : 'ordinateur', b, calme, rire);
+      await p.emulateMedia({ reducedMotion: 'no-preference' });
     }
     // Vingt secondes sans geste, sans les attendre vraiment.
     await p.evaluate(() => import('../js/bob.js').then(m => m.dormirApres(300))); await pause(300);

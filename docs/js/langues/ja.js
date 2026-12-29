@@ -1080,7 +1080,6 @@ DICO = {
 "gratuit": "無料",
 "Écrire dans les fichiers": "ファイルに書き込む",
 "Revenir en arrière": "元に戻す",
-"Working Bob, pour coder": "Working Bob（コーディング用）",
 "Fichier ouvert à l’écran : {0}": "画面で開いているファイル：{0}",
 "Lignes {0} à {1}, choisies par la personne :": "利用者が選んだ {0}〜{1} 行目：",
 "Sers-toi des outils pour lire et modifier le projet {0}. Lis un fichier avant de le changer. Quand c’est fini, dis en une ou deux phrases simples ce qui a changé, sans recopier le code.": "ツールを使ってプロジェクト {0} を読み、変更してください。変更する前に必ずファイルを読んでください。終わったら、何が変わったかを簡単な1〜2文で伝え、コードは書き写さないでください。",

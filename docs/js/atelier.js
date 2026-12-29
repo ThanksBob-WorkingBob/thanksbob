@@ -1,6 +1,6 @@
 // Mode code de l'application de bureau : les fichiers et l'éditeur à droite, le terminal en bas, la discussion au milieu.
 // Ces panneaux vivent à côté de #app : ils ne sont pas refaits à chaque affichage, le texte en cours d'écriture ne bouge pas.
-import { choisi as enWorking, basculer as versWorking } from './terminal.js';
+import { choisi as enWorking } from './terminal.js';
 import { L } from './langue.js';
 import { ic } from './images.js';
 import { chercher as chercheWeb, esc, profilNav, profilsNav } from './texte.js';
@@ -362,7 +362,7 @@ export function atelier(o, E) {
   const N = nuit(o, E, { regl, terminal, libre: () => libre(), liste: () => { if (!rec) recents(); return rec || []; }, ouvrir: p => actions.atprojet(p.id, c_(p.d)) });
   function partir(t) {
     t.der = Date.now(); t.pr = prochain(t);
-    shut(); versWorking(E.S, true); start('code');
+    shut(); start('code');
     if (t.p?.id) conv().gh = { d: t.p.d, local: t.p.id, b: '', ch: {} };
     rec = null; draw(); toast(L`Tâche planifiée : ${t.n}`); post(t.m);
   }
@@ -496,7 +496,7 @@ export function atelier(o, E) {
     },
     tachelance(i) { const t = (regl().taches || []).find(x => x.id == i); if (t && libre()) { o.X.rgferme?.(); partir(t); } },
     async atdossier() { if (!libre()) return; try { const d = await pont('choisir', regl().depart || ''); if (d) actions.atprojet(d.id, c_(d.nom)); } catch (e) { dire(e); } },
-    atprojet(id, nom) { shut(); if (!libre()) return; versWorking(E.S, true); retenir({ d: d_(nom), local: id }); start('code'); conv().gh = { d: d_(nom), local: id, b: '', ch: {} }; rec = null; draw(); $('#say')?.focus();
+    atprojet(id, nom) { shut(); if (!libre()) return; retenir({ d: d_(nom), local: id }); start('code'); conv().gh = { d: d_(nom), local: id, b: '', ch: {} }; rec = null; draw(); $('#say')?.focus();
       if (regl().tirer) pont('tirer', id).then(r => { if (r === 'neuf') { toast(L`Projet mis à jour avec les dernières versions.`); rafraichir().then(() => draw(1), () => {}); } }, e => { if (e.message !== 'sansgit') console.error(e); }); },
     atautor: () => pont('autorisations').catch(dire),
     async atoublie(id) { try { await pont('oublier', id); await recents(); } catch (e) { dire(e); } },

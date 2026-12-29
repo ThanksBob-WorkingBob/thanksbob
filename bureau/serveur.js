@@ -47,7 +47,7 @@ P=$!; trap 'kill $P 2>/dev/null; finir 143' TERM INT; wait $P; C=$?
 finir $C
 `;
 const ETAT = ids => `for i in ${ids.join(' ')}; do d="$T/$i"
-if [ ! -d "$d" ]; then e=absent; elif [ -f "$d/fin" ]; then e=fini; elif [ -f "$d/pid" ] && kill -0 "$(cat "$d/pid")" 2>/dev/null; then e=marche; else e=coupe; fi
+if [ ! -d "$d" ]; then e=absent; elif [ -f "$d/fin" ]; then e=fini; elif [ -f "$d/pid" ] && kill -0 "$(cat "$d/pid")" 2>/dev/null; then e=marche; elif [ -f "$d/fin" ]; then e=fini; else e=coupe; fi
 echo "$i $e $(cat "$d/fin" 2>/dev/null || echo -) $([ -f "$d/retour.bundle" ] && echo 1 || echo 0) $(tail -c 60000 "$d/sortie" 2>/dev/null | base64 | tr -d '\\n') . $(tail -c 1500 "$d/erreurs" 2>/dev/null | base64 | tr -d '\\n')"
 done`;
 
