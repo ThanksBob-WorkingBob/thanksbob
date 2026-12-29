@@ -12,7 +12,7 @@ export function site(port) {
   return new Promise(ok => {
     const s = http.createServer(async (q, r) => {
       let chemin = normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname));
-      if (chemin.endsWith('/')) chemin += 'index.html'; else if (!extname(chemin)) chemin += '.html';   // /site/a-propos sert a-propos.html, comme GitHub Pages
+      if (chemin.endsWith('/')) chemin += 'index.html';
       try {
         const o = await readFile(join(DOCS, chemin));
         r.writeHead(200, { 'Content-Type': TYPES[extname(chemin)] || 'application/octet-stream', 'Cache-Control': 'no-cache' }); r.end(o);

@@ -218,7 +218,7 @@ jobs:
           if [ "$MAC" != success ]; then
             echo "::warning::Pas de nouveau fichier Mac : celui de la version d'avant est gardé."
             rm -f paquets/ThanksBob-Mac.dmg paquets/appcast.xml
-            # Le site lit cette ligne (docs/site/site.js). Une version d'avant peut elle-même porter un fichier Mac plus ancien.
+            # Le site lit cette ligne (dépôt thanksbob-app, site/site.js). Une version d'avant peut elle-même porter un fichier Mac plus ancien.
             A=$(gh release view --json tagName,body --jq '((.body | capture("Fichier Mac : version (?<v>[0-9.]+[0-9])").v) // (.tagName | ltrimstr("v")))'); NOTES="$NOTES"$'\n\n'"$AVANT $A"
             gh release download --pattern ThanksBob-Mac.dmg --dir paquets; gh release download --pattern appcast.xml --dir paquets || true
           fi
