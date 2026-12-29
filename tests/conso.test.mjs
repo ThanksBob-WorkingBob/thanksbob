@@ -27,7 +27,7 @@ test('prix inconnu : dit, jamais compté comme zéro', () => {
 test('un son part tel quel, à la façon de chaque fournisseur, et seulement chez ceux qui l’écoutent', async () => {
   const { entend, poser, repondre } = await import('../docs/js/pro.js'), avant = globalThis.fetch, vus = [];
   assert.deepEqual([entend({ pro: 'openai', api: 'gpt-6.3-astra' }), entend({ pro: 'openai', api: 'gpt-6-sol' }), entend({ pro: 'anthropic', api: 'claude-opus-5-6' }), entend({ pro: 'google', api: 'gemini-4-hydrogen' })], [true, false, false, true]);
-  poser('son', 'openai', 'k'); globalThis.fetch = async (u, o) => { vus.push([String(u), JSON.parse(o.body)]); return new Response('{"error":{"message":"non"}}', { status: 400 }); };
-  try { await assert.rejects(repondre({ modele: { pro: 'openai', api: 'gpt-6.3-astra', qui: 'son' }, messages: [{ role: 'system', content: 's' }, { role: 'user', content: 'Écoute' }], audio: 'QUJD', max: 1000, signal: new AbortController().signal, texte() {}, mesure() {} })); } finally { globalThis.fetch = avant; poser('son', 'openai', ''); }
+  poser('son', 'openai', { cle: 'k', l: [] }); globalThis.fetch = async (u, o) => { vus.push([String(u), JSON.parse(o.body)]); return new Response('{"error":{"message":"non"}}', { status: 400 }); };
+  try { await assert.rejects(repondre({ modele: { pro: 'openai', api: 'gpt-6.3-astra', qui: 'son' }, messages: [{ role: 'system', content: 's' }, { role: 'user', content: 'Écoute' }], audio: 'QUJD', max: 1000, signal: new AbortController().signal, texte() {}, mesure() {} }), { status: 400 }); } finally { globalThis.fetch = avant; poser('son', 'openai', ''); }
   assert.match(vus[0][0], /\/responses$/); assert.deepEqual(vus[0][1].input.at(-1).content, [{ type: 'input_text', text: 'Écoute' }, { type: 'input_audio', audio_url: 'data:audio/wav;base64,QUJD' }]);
 });
