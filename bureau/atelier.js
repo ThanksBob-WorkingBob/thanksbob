@@ -1,6 +1,6 @@
 // Mode code : ce que l'application de bureau peut faire dans un dossier que la personne a choisi, et nulle part ailleurs.
 // La page ne connaît que le numéro d'un dossier. Aucune commande ne part sans une fenêtre de l'ordinateur, que la page ne peut pas toucher.
-import { app, desktopCapturer, dialog, nativeImage, powerSaveBlocker, safeStorage, session, shell } from 'electron';
+import { app, desktopCapturer, dialog, nativeImage, powerSaveBlocker, safeStorage, session, shell, webContents } from 'electron';
 import { execFile, spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -10,6 +10,9 @@ import { homedir, hostname } from 'node:os';
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { githubPC } from './github.js';
 import { copies } from './copies.js';
+import { points } from './points.js';
+import { documentation } from './documentation.js';
+import { vscode } from './vscode.js';
 import { entretien, journal } from './entretien.js';
 import { hebergeur } from './hebergeur.js';
 import { machine } from './machine.js';
@@ -140,7 +143,9 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
   const chez = async (h, p) => { adresse(h, p); if (heb.conf(h)) return true; const u = h + (p ? ':' + p : ''); return accords.demande('nuit-' + u, L`Confier des travaux au serveur ${u} ?`, L`Working Bob s’y connecte avec votre clé SSH, y envoie une copie des projets que vous choisissez et y lance Claude Code ou Codex. Acceptez seulement si ce serveur est à vous.`, L`Autoriser`); };
 
   const F = {
-    ...bras.F, ...porte.F, ...soin, ...reprise, ...copies({ git, aGit, inscrire, numero, dossiers, oublier: id => { delete connus[id]; noter(); } }),
+    ...vscode({ oui, L }),
+    ...documentation({ ou: () => app.getPath('userData'), aller: u => session.fromPartition('documentation').fetch(u, { credentials: 'omit', redirect: 'follow', signal: AbortSignal.timeout(20000) }) }),
+    ...points({ ou: () => app.getPath('userData'), racine, liste: id => F.liste(id), caches: CACHES }), ...bras.F, ...porte.F, ...soin, ...reprise, ...copies({ git, aGit, inscrire, numero, dossiers, oublier: id => { delete connus[id]; noter(); } }),
     /** Raccourci Quitter et capture sans changer d'application (principal.js). */
     async quitter(v) { principal.quitter(['', 'double', 'long'].includes(v) ? v : ''); },
     async captureglobale(t) { if (t && !await accords.demande('ecran', L`Capturer l’écran ?`, L`Pour joindre à votre message l’image d’une fenêtre ou de l’écran. Rien n’est capturé sans votre clic.`, L`Autoriser`)) return false; return principal.raccourci(t); },
@@ -184,6 +189,12 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
       const c = await dialog.showOpenDialog(...fenetre() ? [fenetre()] : [], { properties: ['openDirectory', 'createDirectory'], title: L`Ouvrir un dossier`, ...ici ? { defaultPath: ici } : {} });
       if (c.canceled || !c.filePaths[0]) return null;
       return accepter(c.filePaths[0]);
+    },
+    /** Une image de la page montrée dans le navigateur de cette fenêtre, ou d'un morceau. Rien d'autre ne se photographie ainsi. */
+    async photopage(n, r) {
+      const w = Number.isInteger(n) && webContents.fromId(n); if (!w || w.getType() !== 'webview' || w.hostWebContents !== fenetre()?.webContents) refus('absent');
+      const k = r && Object.fromEntries(['x', 'y', 'width', 'height'].map(y => [y, Math.round(+r[y]) || 0])), i = await w.capturePage(...k && k.width > 0 && k.height > 0 && k.width < 20000 && k.height < 20000 ? [k] : []);
+      if (i.isEmpty()) refus('absent'); const l = i.getSize().width; return new Uint8Array((l > 1600 ? i.resize({ width: 1600, quality: 'best' }) : i).toPNG());
     },
     /** Le dossier donné par la commande « workingbob ». */
     async depuisterminal() { const c = principal.dossier(); return c && existsSync(c) ? accepter(c) : null; },
@@ -230,7 +241,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
         for (const x of await readdir(d, { withFileTypes: true }).catch(() => [])) {
           if (l.length >= 20000) { plein = true; return; }
           if (x.isDirectory()) { if (!CACHES.has(x.name)) await lire(join(d, x.name), pre + x.name + '/'); }
-          else if (x.isFile() && !/[\\\0-\x1f]/.test(x.name)) l.push({ p: pre + x.name, t: (await stat(join(d, x.name)).catch(() => ({ size: 0 }))).size });
+          else if (x.isFile() && x.name !== '.git' && !/[\\\0-\x1f]/.test(x.name)) { const s = await stat(join(d, x.name)).catch(() => ({ size: 0, mtimeMs: 0 })); l.push({ p: pre + x.name, t: s.size, m: Math.round(s.mtimeMs) }); }
         }
       };
       await lire(r, '');
@@ -289,7 +300,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
     async lancer(id, cmd, bob) {
       const r = await racine(id);
       if (typeof cmd !== 'string' || !cmd.trim() || cmd.length > 2000 || /[\0-\x08\x0b-\x1f\u202a-\u202e\u2066-\u2069]/.test(cmd)) refus('commande');
-      if (marches.size >= 6) refus('trop');
+      if (marches.size >= 14) refus('trop');
       const cle = id + '\0' + cmd;
       // L'accord donné pour tout le projet vaut pour ce que la personne tape, jamais pour ce que l'IA demande.
       if (!((sures.has(id) || accords.permis('terminal')) && !bob) && !sures.has(cle)) {
@@ -352,7 +363,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
     /** Une demande à Claude Code ou à Codex, avec l'abonnement de la personne. Rend le numéro de la marche ; la suite arrive par `dire({ q })`. */
     async cli(o, id, q = {}) {
       const u = OUTILS[o]; if (!u || typeof q.texte !== 'string' || !q.texte.trim() || q.texte.length > 400000) refus('commande');
-      if (marches.size >= 6) refus('trop');
+      if (marches.size >= 14) refus('trop');
       const r = id ? await racine(id) : join(app.getPath('userData'), 'sans-projet'); if (!id) await mkdir(r, { recursive: true });
       // Ultracode s'allume par un fichier : des guillemets ne passeraient pas dans la ligne de commande de Windows.
       const reglages = o === 'claude' && q.ultra ? join(app.getPath('userData'), 'ultracode.json') : ''; if (reglages) await writeFile(reglages, '{"ultracode":true}');
@@ -422,7 +433,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
     zoneActive: () => zone,
     async faire(f, a) {
       if (!Object.hasOwn(F, f)) return { e: 'inconnu' };
-      try { return { r: await F[f](...a) }; } catch (e) { if (!/^(absent|chemin|large|existe|sansgit|git|nom|commande|trop|ecriture|sansterm|sansgithub|adresse|sansssh|cle|empreinte|injoignable|serveur|gros|sousdossier|mcp|tunnel|machine|reseau|heb[a-z]+)$/.test(e.message)) console.error(e); return { e: e.message, dit: e.dit }; }
+      try { return { r: await F[f](...a) }; } catch (e) { if (!/^(absent|chemin|large|existe|sansgit|git|nom|commande|trop|ecriture|sansterm|sansgithub|adresse|sansssh|cle|empreinte|injoignable|serveur|gros|sousdossier|point|mcp|tunnel|machine|reseau|heb[a-z]+)$/.test(e.message)) console.error(e); return { e: e.message, dit: e.dit }; }
     },
     /** Rien ne continue de tourner quand la page part. */
     toutArreter() { gh.arreter(); porte.toutArreter(); bras.toutArreter(); if (enCours) stopper(enCours); for (const k of [...marches.keys()]) tuer(k); for (const x of ttys.values()) try { x.p.kill(); } catch {} ttys.clear(); for (const s of serveurs.values()) s.close(); serveurs.clear(); },

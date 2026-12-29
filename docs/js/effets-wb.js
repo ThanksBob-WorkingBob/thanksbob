@@ -15,6 +15,7 @@ export const OUTILS_NAV = [
   { nom: 'page_lire', dit: 'Read the page shown in the built-in browser: its address, its text, its buttons, links and fields with their numbers, and its last errors.', schema: s({}, []) },
   { nom: 'page_cliquer', dit: 'Click an element of the page by its number, given by page_lire.', schema: s({ numero: 'The number.' }, ['numero']) },
   { nom: 'page_ecrire', dit: 'Write in a field of the page by its number, given by page_lire. Never a real password.', schema: s({ numero: 'The number.', texte: 'The text.' }, ['numero', 'texte']) },
+  { nom: 'page_photo', dit: 'Take a picture of the page shown in the built-in browser. You see it, and the person sees it in the discussion. Use it to check a visual change, then to show the result at the end of a visual task.', schema: s({ legende: 'A few words, in the language of the person, on what the picture shows.' }, ['legende']) },
 ];
 export const OUTILS_APP = [
   { nom: 'appareil_lire', dit: 'Read what is on the screen of the connected Android device or emulator: one line per element, with its place [x,y].', schema: s({}, []) },
@@ -34,14 +35,14 @@ const MONTRE = v => `(()=>{window.__bobf?.();window.__bobf=null;if(!${v})return;
 /** Une teinte stable pour un nom de groupe ou de projet. */
 export const teinteDe = n => { let h = 0; for (const c of String(n)) h = (h * 31 + c.codePointAt(0)) >>> 0; return h % 360; };
 
-export function effetsWb(o, E, { regl, web, naviguer, montrer }, base) {
+export function effetsWb(o, E, { regl, web, naviguer, montrer, photo }, base) {
   const { conv } = o, erreurs = []; let montre = false;
 
   // ---------- Le navigateur ----------
   const attend = ms => new Promise(ok => setTimeout(ok, ms));
   const { btn, dlg, shut } = o, sites = new Map();   // sites : ce que la personne a répondu, le temps que l'application est ouverte
   const toujours = () => String(regl().sitesia || '').split(/[\s,]+/).map(x => x.toLowerCase()).filter(Boolean), hote = u => { try { return new URL(u).hostname.toLowerCase().replace(/^www\./, ''); } catch { return ''; } };
-  let repondre = null;
+  let repondre = null, tenu = 0;
   /** Une question à la personne. Fermer la fenêtre, c'est refuser. */
   const demande = async h => {
     for (let i = 0; i < 240 && document.querySelector('dialog[open]'); i++) await attend(500);
@@ -70,6 +71,7 @@ export function effetsWb(o, E, { regl, web, naviguer, montrer }, base) {
       if (!await w.executeJavaScript(CLIQUER(num(numero)), true)) throw new Error('This element is gone. Use page_lire again.'); await calme(); return lire(); },
     async page_ecrire({ numero, texte }) { const r = await (await page()).executeJavaScript(ECRIRE(num(numero), texte), true); if (r === 2) throw new Error('The person must fill this field.'); if (!r) throw new Error('This element is gone. Use page_lire again.'); return 'Done.'; },
   };
+  NAV.page_photo = async ({ legende }) => { await page(); montrer(); await attend(250); return { im: await photo(), lg: String(legende).slice(0, 120), t: 'Picture taken. The person sees it in the discussion.' }; };
   // ---------- Un téléphone Android ----------
   const appareil = async () => { const x = (await pont('appareils')).android.find(x => x.e === 'pret'); if (!x) throw new Error('No Android device is ready.'); return x.id; }, refus = 'The person refused. Do not ask again.';
   const APP = {
@@ -77,9 +79,12 @@ export function effetsWb(o, E, { regl, web, naviguer, montrer }, base) {
     async appareil_geste({ geste: g, x, y, x2, y2, texte }) { const r = await pont('appareilgeste', await appareil(), g === 'tape' ? { k: g, x, y } : g === 'glisse' ? { k: g, x, y, x2, y2 } : g === 'ecrit' ? { k: g, t: texte } : { k: 'touche', t: g }); if (r === null) return refus; await attend(800); return APP.appareil_lire(); },
   };
   /** Les outils de plus donnés à une IA reliée, selon les réglages. */
-  function outilsIa(etape) {
+  function outilsIa(etape, fil) {
     if (!PONT) return null; const a = regl(), l = [...a.navia ? OUTILS_NAV : [], ...a.appia ? OUTILS_APP : []]; if (!l.length) return null;
-    return { outils: l, sait: n => l.some(x => x.nom === n), async executer(n, q) { etape('page', n.startsWith('page') ? q.adresse || L`Navigateur` : L`Téléphone`); return (NAV[n] || APP[n])(q); } };
+    return { outils: l, sait: n => l.some(x => x.nom === n), async executer(n, q) {
+      // Le navigateur est unique : la discussion qui s'en sert le garde jusqu'à la fin de sa réponse.
+      if (n.startsWith('page')) { if (tenu && tenu !== fil && E.occupe(tenu)) throw new Error('Another discussion is using the browser right now. Continue without it, or tell the person.'); tenu = fil; }
+      etape('page', n.startsWith('page') ? q.adresse || L`Navigateur` : L`Téléphone`); return (NAV[n] || APP[n])(q); } };
   }
   function pageWeb(w) {
     if (!w.bobErreurs) { w.bobErreurs = 1; w.addEventListener('console-message', e => { if (e.level === 3 || e.level === 'error') { erreurs.push(String(e.message).slice(0, 300)); erreurs.splice(0, erreurs.length - 30); } }); }

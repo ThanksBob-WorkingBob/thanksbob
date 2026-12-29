@@ -127,7 +127,7 @@ export const voixWb = (o, E) => {
     const m = coupe.pousse(bloc); if (m) morceau(m);
   };
   // Une IA de cet appareil et l'écoute ne tiennent pas ensemble en mémoire : on attend qu'elle ait fini de répondre.
-  const libre = async () => { while (E.busy && !o.mod()?.serveur) await new Promise(ok => setTimeout(ok, 300)); };
+  const libre = async () => { while (E.travail && !o.mod()?.serveur) await new Promise(ok => setTimeout(ok, 300)); };
   const morceau = son => {
     const t0 = tour, m = mode, l = dits; reste++; if (m === 'appel') { pense = true; peindre(); }
     file = file.then(async () => {
@@ -137,7 +137,7 @@ export const voixWb = (o, E) => {
       // « Bob, … » commande l'application. En appel, une nouvelle session devient celle de l'appel, et Bob répond en un mot.
       if (t) {
         const f0 = fil; if (m === 'appel') fil = null; const r = await commande(t);
-        if (r) { if (m === 'appel' && mode === 'appel') { fil = E.S.v === 'chat' ? E.S.conv : null; pense = !!E.busy && E.busy === fil; if (typeof r === 'string' && !sansVoix && !pense) parler(r).then(() => { if (mode === 'appel') { coupe.vider(); peindre(); } }); else peindre(); } return; }
+        if (r) { if (m === 'appel' && mode === 'appel') { fil = E.S.v === 'chat' ? E.S.conv : null; pense = E.occupe(fil); if (typeof r === 'string' && !sansVoix && !pense) parler(r).then(() => { if (mode === 'appel') { coupe.vider(); peindre(); } }); else peindre(); } return; }
         if (m === 'appel') fil = f0; if (t0 !== tour) return;
       }
       if (m === 'yap') { if (t) { l.push(t); ecrire(t); } } else if (t) envoyer(t); else { pense = false; peindre(); }

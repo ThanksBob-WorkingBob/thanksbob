@@ -67,12 +67,12 @@ export async function lire(gh, e, demande, deja, signal) {
   const ch = gh.ch || {}, l = classer(e.fichiers, demande, deja).slice(0, 40), textes = {};
   let i = 0, poids = 0;
   await Promise.all(Array.from({ length: 6 }, async () => { while (i < l.length) { const f = l[i++]; if (i > 5 && (poids += f.t) > 500000) continue; const t = await texte(gh, f.s, signal); if (t !== null) textes[f.p] = t; } }));
-  for (const [p, x] of Object.entries(ch)) { textes[p] = x.h; if (!l.some(f => f.p === p)) l.push({ p, t: x.h.length }); }
+  for (const [p, x] of Object.entries(ch)) { const i = l.findIndex(f => f.p === p); if (x.h === null) { delete textes[p]; if (i >= 0) l.splice(i, 1); continue; } textes[p] = x.h; if (i < 0) l.push({ p, t: x.h.length }); }
   return { l: classer(l, demande, deja, textes), textes };
 }
 /** Texte d'un fichier précis, ou undefined s'il n'existe pas encore. */
 export async function contenu(gh, e, p, signal) {
-  if (gh.ch?.[p]) return gh.ch[p].h;
+  if (gh.ch?.[p]) return gh.ch[p].h ?? undefined;   // null : à supprimer
   const f = e.tous.get(p);
   if (!f) return undefined;
   const t = await texte(gh, f.sha, signal);
@@ -88,10 +88,10 @@ export async function envoyer(gh, message, direct) {
   if (change.length) { const r = new Error('change'); r.fichiers = change; throw r; }
   if (!e.tete) { // projet encore vide : GitHub demande un premier fichier
     const o = x => { let s = ''; for (const b of new TextEncoder().encode(x)) s += String.fromCharCode(b); return btoa(s); };
-    let r; for (const [p, x] of l) r = await api(`${c}/contents/${ref(p)}`, { method: 'PUT', body: { message, content: o(x.h), branch: gh.b } });
+    let r; for (const [p, x] of l) if (x.h !== null) r = await api(`${c}/contents/${ref(p)}`, { method: 'PUT', body: { message, content: o(x.h), branch: gh.b } });
     return { url: r.commit.html_url, direct: 1 };
   }
-  const a = await api(c + '/git/trees', { method: 'POST', body: { base_tree: e.base, tree: l.map(([p, x]) => ({ path: p, mode: e.tous.get(p)?.mode || '100644', type: 'blob', content: x.h })) } });
+  const a = await api(c + '/git/trees', { method: 'POST', body: { base_tree: e.base, tree: l.map(([p, x]) => ({ path: p, mode: e.tous.get(p)?.mode || '100644', type: 'blob', ...x.h === null ? { sha: null } : { content: x.h } })) } });
   const k = await api(c + '/git/commits', { method: 'POST', body: { message, tree: a.sha, parents: [e.tete] } });
   if (direct) { await api(`${c}/git/refs/heads/${ref(gh.b)}`, { method: 'PATCH', body: { sha: k.sha, force: false } }); return { url: k.html_url, direct: 1 }; }
   const b = 'bob-' + new Date().toISOString().slice(0, 16).replace(/\D/g, '') + '-' + k.sha.slice(0, 4);

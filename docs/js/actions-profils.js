@@ -27,6 +27,6 @@ export const actionsProfils = (o, E) => { const { $, btn, code, dlg, draw, ferme
   allow(p, id) { const u = E.S.people.find(q => q.id == p); u.allow = u.allow.includes(id) ? u.allow.filter(y => y !== id) : [...u.allow, id]; draw(1); },
   rm(i) { const o = E.S.people; E.S.people = o.filter(p => p.id != i); if (E.S.cur == i) { E.S.cur = 1; cx.profil(1); cpt.profil(1); } cx.oublierProfil(i); pro.oublier(i); cpt.oublierProfil(i); X.rg('compte'); toast(L`Profil supprimé`, () => { E.S.people = o; draw(1); }); },
   reset() { dlg(`<h1 id="dt">${L`Effacer mes données ?`}</h1><p>${L`Les discussions, les souvenirs, les profils et les accès aux applications seront perdus. Les IA installées restent.`}</p>${btn('resetok', L`Tout effacer`)}${fermerBtn()}`); },
-  async resetok() { E.stop?.abort(); shut(); cx.toutOublier(); pro.toutOublier(); cx.profil(1); cpt.toutOublier(); cpt.profil(1); for (const i of images.values()) URL.revokeObjectURL(i.url); images.clear(); E.S = neuf(); if (E.have.size) E.S.v = 'home'; await stock.effacer(); draw(); },
+  async resetok() { E.arreterTout(); shut(); cx.toutOublier(); pro.toutOublier(); cx.profil(1); cpt.toutOublier(); cpt.profil(1); for (const i of images.values()) URL.revokeObjectURL(i.url); images.clear(); E.S = neuf(); if (E.have.size) E.S.v = 'home'; await stock.effacer(); draw(); },
   async ajouter() { E.invite?.prompt(); E.invite = null; draw(1); },
 }; };

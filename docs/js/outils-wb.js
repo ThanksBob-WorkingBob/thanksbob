@@ -156,10 +156,10 @@ export function outilsWb(o, E, { regl, terminal, naviguer, libre, projet, rafrai
     },
     copieneuve() { dlg(`<h1 id="dt">${L`Nouvelle copie de travail`}</h1><label><b>${L`Nom de la branche`}</b><input type="text" id="cob" value="${esc(regl().prefixe || '')}" autocomplete="off" spellcheck="false"></label><p class="soft">${regl().copou ? L`Le dossier est créé dans ${esc(regl().copou)}. Une branche qui n’existe pas encore est créée aussi.` : L`Le dossier est créé à côté du projet. Une branche qui n’existe pas encore est créée aussi.`}</p><p class="err" id="coe" hidden></p>${btn('copieok', L`Créer`)}${fermerBtn()}`); $('#cob').focus(); },
     async copieok() {
-      const p = projet(), b = $('#cob').value.trim(), k = $('[data-a="copieok"]'); if (!p || !b || k.disabled || !libre()) return; k.disabled = true;
+      const p = projet(), b = $('#cob').value.trim(), k = $('[data-a="copieok"]'); if (!p || !b || k.disabled) return; k.disabled = true;
       try { const g = await pont('git', p.id), d = await pont('copieneuve', p.id, b, !g.branches.includes(b), { ou: regl().copou || '', distant: !!regl().copdistant, vite: !!regl().copvite }); shut(); o.X.atprojet(d.id, c_(d.nom)); toast(L`Copie ouverte sur ${b}`); } catch (e) { console.error(e); if (k.isConnected) { $('#coe').textContent = e.message === 'existe' ? L`Un dossier porte déjà ce nom.` : e.dit; $('#coe').hidden = false; k.disabled = false; } }
     },
-    async copieva(c) { if (!libre()) return; try { const d = await pont('copieouvre', projet().id, d_(c)); o.X.atprojet(d.id, c_(d.nom)); } catch (e) { dire(e); } },
+    async copieva(c) { try { const d = await pont('copieouvre', projet().id, d_(c)); o.X.atprojet(d.id, c_(d.nom)); } catch (e) { dire(e); } },
     async copieoter(c, ok) {
       if (!ok) return dlg(`<h1 id="dt">${L`Retirer cette copie ?`}</h1><p>${esc(d_(c))}</p><p>${L`Le dossier est effacé. Sa branche et ses versions enregistrées restent. S’il contient des modifications non enregistrées, rien n’est effacé.`}</p>${btn(`copieoter:${c}:1`, L`Retirer`, 'bad')}${fermerBtn()}`);
       try { await pont('copieretire', projet().id, d_(c)); toast(L`Copie retirée`); await actions.atcopies(); } catch (e) { shut(); dire(e); }

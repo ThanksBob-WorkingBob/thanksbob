@@ -48,7 +48,7 @@ ${message ? `<p class="err">${message}</p>` : ''}${rendu && !phase ? btn('tradre
   const traduire = async texte => {
     dit = texte; rendu = ''; message = '';
     if (alerter(texte) || besoin()) return;
-    if (E.busy) return rate(L`Attendez la fin de la réponse.`);
+    if (E.travail) return rate(L`Attendez la fin de la réponse.`);
     const [src, dst] = langues(), s = arret = new AbortController(), x = mod();
     phase = 'traduit'; montrer();
     try {

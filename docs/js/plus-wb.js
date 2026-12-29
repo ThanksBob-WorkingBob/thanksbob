@@ -43,7 +43,7 @@ export function plusWb(o, E, { regl, libre, liste, partir, ouvrir }) {
   /** Ce que le portail demande à la page. */
   async function invite(d) {
     const p = d.portail, rend = x => pont('portailrepond', p.q, x).catch(e => console.error(e)), l = c => c.ms.filter(g => g.t && !g.e).slice(-200).map(g => ({ r: g.me ? 'user' : 'bob', t: g.t.slice(0, 40000) }));
-    if (p.genre === 'etat') { const c = fil(p.c); return rend(c ? { titre: c.t, ecrit: E.busy === c.id, repondre: !!por.v?.liens?.find(x => x.id === p.id)?.repondre, l: l(c) } : { titre: '', l: [] }); }
+    if (p.genre === 'etat') { const c = fil(p.c); return rend(c ? { titre: c.t, ecrit: E.occupe(c.id), repondre: !!por.v?.liens?.find(x => x.id === p.id)?.repondre, l: l(c) } : { titre: '', l: [] }); }
     if (p.genre === 'client') { if (!p.ok) toast(L`Un appareil demande à lire votre discussion : Paramètres, Partage et tunnels.`); return por.lire(); }
     if (p.genre === 'message') return accord(L`Message d’un invité`, p.nom || L`Appareil`, p.t, p.c);
     if (p.genre === 'web') return webhook(p);
@@ -101,7 +101,7 @@ export function plusWb(o, E, { regl, libre, liste, partir, ouvrir }) {
   const nv = {};
   async function versions(dit) {
     const a = regl(); a.clivu = Date.now();
-    for (const k of clis()) { const v = a['cli' + k]; if (v === '1') continue; try { const r = await pont('clineuve', k, v); nv[k] = r?.neuve ? r.v : ''; if (r?.neuve && a.climajauto && !E.busy) { await o.X.climaj(k); nv[k] = ''; } } catch (e) { console.error(e); if (dit) dire(e); } }
+    for (const k of clis()) { const v = a['cli' + k]; if (v === '1') continue; try { const r = await pont('clineuve', k, v); nv[k] = r?.neuve ? r.v : ''; if (r?.neuve && a.climajauto && !E.travail) { await o.X.climaj(k); nv[k] = ''; } } catch (e) { console.error(e); if (dit) dire(e); } }
     if (page('appli') || page('code')) draw(1); else if (Object.values(nv).some(Boolean) && !a.climajauto) toast(L`Une mise à jour est prête pour ${Object.keys(nv).filter(k => nv[k]).map(k => IAS[k]).join(', ')} : Paramètres, Fournisseurs.`);
     if (dit && !Object.values(nv).some(Boolean)) toast(L`Vos outils sont à jour.`);
   }

@@ -113,13 +113,14 @@ const signaler = e => { console.error('stock', e); if (Date.now() - dernier > 60
  * Un autre onglet a écrit : rend l'état à jour. Les discussions changées ici sont d'abord écrites, puis tout est
  * relu ; la discussion dont la réponse est en cours (`occupee`) et la vue de cet onglet restent celles d'ici.
  */
-export async function relire(S, occupee) {
+/** `occupees` : les discussions qui répondent ici ; leur version de cette page reste la bonne. */
+export async function relire(S, occupees = []) {
   if (!db) return null;
   await vider(true);
   const g = await toutLire();
   if (!g) return null;
-  const mienne = S.chats.find(c => c.id === occupee), chats = g.chats.map(c => mienne && c.id === occupee ? mienne : c);
-  if (mienne && !chats.includes(mienne)) chats.push(mienne);
+  const miennes = new Map(S.chats.filter(c => occupees.includes(c.id)).map(c => [c.id, c])), chats = g.chats.map(c => miennes.get(c.id) || c);
+  for (const c of miennes.values()) if (!chats.includes(c)) chats.push(c);
   noter(g.etat, g.chats);
   return { ...g.etat, ...partager(S).vue, nid: Math.max(g.etat.nid || 0, S.nid || 0), chats };
 }
