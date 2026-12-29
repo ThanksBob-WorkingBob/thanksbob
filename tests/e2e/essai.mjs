@@ -607,6 +607,22 @@ await etape('Working Bob : quatre lignes en bas du menu, pull requests et ticket
   assert.deepEqual(soucis, []); await ctx.close();
 });
 
+await etape('chaque page a un bouton « Retour », chaque fenêtre se ferme', async () => {
+  for (const tel of [false, true]) {
+    const { p, ctx, soucis } = await ouvrir({ avant, tel });
+    const va = async a => { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); }, a); await pause(200); }, retour = p.locator('.top [aria-label="Retour"]:visible');
+    assert.equal(await retour.count(), 0, 'rien avant l’accueil');
+    for (const e of tel ? ['go:mem', 'go:cmp', 'rg:voix', 'rg:usage'] : ['go:mod', 'go:cx', 'go:plus', 'go:mem', 'go:cmp', 'go:par', 'rg:voix', 'rg:usage']) { await va('go:home'); await va(e); assert.equal(await retour.count(), 1, e + (tel ? ', téléphone' : '')); await retour.click(); await pause(150); assert.equal(await retour.count(), e.startsWith('rg:') && !tel ? 1 : 0, 'après ' + e); }
+    // Page après page, puis l'accueil.
+    await va('go:home'); await va('go:plus'); await va('go:mem'); await retour.click(); await pause(150); assert.equal(await titre(p), 'Outils');
+    // Le choix de l'IA : un bouton, Échap, un clic à côté.
+    await va('go:home'); await dire(p, 'Bonjour'); const ouvert = () => p.locator('#dlg[open]').count(), cia = async () => { await va('ia'); assert.equal(await ouvert(), 1); };
+    await cia(); await p.locator('#dlg .cix').click(); await pause(150); assert.equal(await ouvert(), 0, 'le bouton'); await cia(); await p.keyboard.press('Escape'); await pause(150); assert.equal(await ouvert(), 0, 'Échap'); await cia(); await p.mouse.click(5, 5); await pause(150); assert.equal(await ouvert(), 0, 'un clic à côté');
+    // Une fenêtre qui en remplace une autre permet d'y revenir ; ce qui était écrit reste.
+    await cia(); await p.fill('#ciq', 'bob'); await toucher(p, 'cigr:openai'); await p.locator('#dlg [data-a="pro:openai"]').click(); await pause(200); assert.match(await p.locator('#dt').innerText(), /Relier/); await p.locator('#dlg [data-a="dret"]').click(); await pause(150); assert.equal(await p.locator('dialog.cia[open]').count(), 1); assert.equal(await p.getAttribute('#dlg [data-a="cigr:openai"]', 'aria-pressed'), 'true');
+    assert.deepEqual(soucis, []); await ctx.close();
+  }
+});
 await etape('Working Bob s’ouvre sur la saisie : une phrase de Bob, le dernier projet, et le travail part dedans', async () => {
   const pose = `(${() => { const x = JSON.parse(localStorage.getItem('thanksbob1')); if (x && !x.ouvEssai) { x.theme = 'terminal'; x.ouvEssai = 1; x.v = 'mod'; x.dic = 'non'; x.chats = [{ id: 501, who: x.cur, a: 'code', t: 'Vieux', ts: 1000, gh: { d: 'lea/vieux', b: 'main', ch: {} }, ms: [{ me: 1, t: 'Vieux' }] }, { id: 502, who: x.cur, a: 'code', t: 'Les horaires', ts: 2000, gh: { d: 'lea/boulangerie', b: 'main', ch: {} }, ms: [{ me: 1, t: 'Les horaires' }] }]; x.nid = 600; localStorage.setItem('thanksbob1', JSON.stringify(x)); } }})()`;
   for (const tel of [false, true]) {

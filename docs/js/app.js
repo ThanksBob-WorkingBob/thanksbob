@@ -38,6 +38,7 @@ import { atelier, difVue } from './atelier.js';
 import * as themes from './themes.js';
 import * as tailles from './tailles.js';
 import * as barreH from './barre.js';
+import { fenetres } from './fenetres.js';
 import { outilsCode } from './outils-code.js';
 import { actionsConso } from './actions-conso.js';
 import { actionsModele } from './actions-modele.js';
@@ -224,12 +225,16 @@ const dev = () => terminal.choisi(S);
 const outils = () => kid() ? ['les', 'write', 'tr', 'rec'] : ['write', 'doc', 'ach', 'tr', 'arn', 'rec', 'les', 'code'];
 const widgets = () => me().wid || (kid() ? ['les', 'write', 'tr'] : ['doc', 'ach', 'write', 'arn']);
 const rond = (a, i, n, c = '') => `<button class="sq0 ${c}" data-a="${a}" aria-label="${n}" title="${n}">${ic(i)}</button>`;
-const retourrg = () => S.v === 'rg' ? rond('retourrg', 'back', L`Retour`) : '';
+// Les paramètres. Dans Working Bob, les IA, les applications et la mémoire en font partie : tout s'ouvre dans la même fenêtre, d'où qu'on vienne (demande du propriétaire).
+const enRg = () => ['par', 'rg'].includes(S.v) || wb() && ['mod', 'cx', 'mem', 'pers'].includes(S.v);
+// Chaque page a son bouton « Retour » (demande du propriétaire). Sur Windows et Linux, la barre du haut l'a déjà.
+const retourP = () => S.v === 'rg' ? rond('retourrg', 'back', L`Retour`) : S.v === 'home' || S.v === 'chat' && !conv() || barreH.unie() && !['par', 'pers', 'who'].includes(S.v) ? '' : rond('ecran:-1', 'back', L`Retour`);
 // Sur téléphone, le titre passe dans la barre du haut, entre deux boutons ronds.
 const page = (b, f = '', droite = '') => {
+  if (enRg() && !['par', 'rg'].includes(S.v)) return R.cadre(b, f);
   let haut = '';
-  if (pc() && !['wel', 'who', 'cnx'].includes(S.v)) b = b.replace(/^(<h1.*?<\/h1>)?/, t => { haut = `<div class="top">${ouvreur()}${retourrg()}${t}${S.v === 'par' ? droite : ''}</div>`; return ''; });
-  if (!pc() && !['wel', 'who', 'cnx', 'pers'].includes(S.v)) b = b.replace(/^(<h1>.*?<\/h1>)?/, t => { haut = `<div class="top libre">${retourrg() || (S.v === 'par' ? rond('go:home', 'x', L`Fermer`) : rond('menu', 'menu', L`Menu`))}${t}${droite}</div>`; return ''; });
+  if (pc() && !['wel', 'cnx'].includes(S.v)) b = b.replace(/^(<h1.*?<\/h1>)?/, t => { haut = `<div class="top">${S.v === 'who' ? '' : ouvreur()}${retourP()}${t}${S.v === 'par' ? droite : ''}</div>`; return ''; });
+  if (!pc() && !['wel', 'cnx'].includes(S.v)) b = b.replace(/^(<h1>.*?<\/h1>)?/, t => { haut = `<div class="top libre">${['rg', 'who', 'pers', 'mem', 'cmp'].includes(S.v) || dev() && ['mod', 'cx', 'plus'].includes(S.v) ? retourP() : (S.v === 'par' ? rond('go:home', 'x', L`Fermer`) : rond('menu', 'menu', L`Menu`))}${t}${droite}</div>`; return ''; });
   return `<main tabindex="-1">${haut}<div class="sc">${b}</div>${f ? `<div class="ft">${f}</div>` : ''}</main>`;
 };
 const btn = (a, t, c = '') => `<button class="btn ${c}" data-a="${a}">${t}</button>`;
@@ -432,7 +437,7 @@ const V = {
     const saisie = say('ask');
     return page(`<div class="acc">${bob('grand salut')}<h1>${d ? (tu() ? L`Ravi de te revoir` : L`Ravi de vous revoir`) + (nom && ',') : L`Bonjour`}${nom}</h1><p>${tu() ? L`Que veux-tu faire ?` : L`Que voulez-vous faire ?`}</p>${grand}<div class="idees${sans ? ' retrait' : ''}">${l.map(x => `<button data-a="${x[0]}">${coul(x[1])}<span><b>${esc(x[2])}</b><em>${esc(x[3])}</em></span></button>`).join('')}</div><div class="suite-acc"><button class="lien tout" data-a="go:plus">${L`Tout voir`}</button>${limite() ? `<button class="lien" data-a="compte">${L`Sans compte`} · <u>${L`Se connecter`}</u></button>` : ''}</div>${pc() ? `<div class="saisie">${saisie}</div>` : ''}</div>`, pc() ? '' : saisie, micro ? rond('parler', 'onde', L`Discuter à voix haute`, 'fin') : rond('go:par', 'gear', L`Paramètres`, 'fin'));
   },
-  prs: () => sgh.page('prs', pc() ? ouvreur() : ''), tickets: () => sgh.page('tickets', pc() ? ouvreur() : ''),
+  prs: () => sgh.page('prs', (pc() ? ouvreur() : '') + retourP()), tickets: () => sgh.page('tickets', (pc() ? ouvreur() : '') + retourP()),
   cx() {
     if (limite()) return ferme('cx');
     const l = cx.liste(), c = comptes(cx.identifiant), r = l.filter(x => cx.relie(x.id)), a = l.filter(x => !x.type && !cx.relie(x.id));
@@ -449,7 +454,7 @@ const V = {
   mod() {
     const t = entiere();
     return page(`<h1>${L`IA`}</h1>${t ? `<input class="rech" id="mq" type="search" placeholder="${L`Rechercher une IA`}" aria-label="${L`Rechercher une IA`}" value="${esc(ms)}">${seg('mf', [['', L`Toutes`], ['inst', L`Installées`], ['img', L`Lit les photos`], ['petit', L`Légères`]], mf, L`Filtrer`)}` : ''}<div id="ml">${mlist()}</div>`,
-      t && pc() && !kid() ? btn('plus', L`Ajouter une IA`) : '', kid() || !t ? '' : rond('plus', 'plus', L`Ajouter une IA`, 'fin'));
+      t && (pc() || wb()) && !kid() ? btn('plus', L`Ajouter une IA`) : '', kid() || !t ? '' : rond('plus', 'plus', L`Ajouter une IA`, 'fin'));
   },
   cmp() {
     if (limite()) return ferme('cmp');
@@ -470,7 +475,7 @@ const V = {
     if (!c) return V.home();
     if (c.nv) delete c.nv;
     const uni = barreH.unie() && pc(), x = mod(), a = A[c.a], titre = c.gh ? L`Que voulez-vous changer dans ${esc(c.gh.d.split('/').at(-1))} ?` : tu() ? a[2].replace('voulez-vous', 'veux-tu').replace('vous semble', 'te semble') : a[2];
-    return `<main tabindex="-1"><div class="top">${pc() ? ouvreur() : ''}<div class="crumb">${histoire(c) ? bob(busy === c.id ? 'haut think' : 'haut') : icone(c.a)}<span class="soft">${uni && c.gh ? esc(c.gh.d.split('/').at(-1)) : a[0]}</span>${c.t ? `<span class="soft">/</span><b title="${esc(c.t)}">${esc(c.t)}</b>` : ''}</div>${uni && c.ms.length ? `<button class="sq0 plusfil" data-a="filmenu" aria-haspopup="menu" aria-label="${L`Options de la discussion`}" title="${L`Options de la discussion`}">${ic('points')}</button>` : ''}<button class="sq0 tel" data-a="go:home" aria-label="${L`Retour`}">${ic('back')}</button><button class="ia tel" data-a="${x ? 'ia' : 'besoin'}" ${x ? `aria-label="${L`Changer d’IA, actuelle : ${enAuto() ? L`Auto` : esc(nomVu(x))}`}"` : ''}>${x ? (histoire(c) ? bob(busy === c.id ? 'haut think' : 'haut') : pic(x)) + `<span class="nom">${enAuto() ? L`Auto` : esc(nomVu(x))}</span>` : L`Installer Bob`}${x?.serveur ? `<span class="badge">${L`En ligne`}</span>` : ''}</button>${uni ? '' : `<button class="sq0" data-a="del:${c.id}" aria-label="${L`Supprimer la discussion`}" style="${c.ms.length ? '' : 'display:none'}">${ic('del')}</button>`}${!uni && wb() && c.ms.length ? `<button class="sq0" data-a="epingle:${c.id}" aria-pressed="${!!c.ep}" aria-label="${c.ep ? L`Désépingler` : L`Épingler`}" title="${c.ep ? L`Désépingler` : L`Épingler`}">${ic('flag')}</button>` : ''}${!uni && wb() && c.ms.length && busy !== c.id ? `<button class="sq0" data-a="archive:${c.id}" aria-label="${L`Archiver`}" title="${L`Archiver`}">${ic('valise')}</button>` : ''}${!uni && wb() && c.ms.length && busy !== c.id ? `<button class="sq0" data-a="reporter:${c.id}" aria-label="${L`Reporter`}" title="${L`Reporter`}">${ic('horloge')}</button>` : ''}${atl.boutons()}${pc() && (c.ms.length || atl.vu()) ? `<button class="sq0" data-a="pan" aria-label="${L`Afficher ou masquer les détails`}" title="${L`Détails`}" aria-expanded="${aPan()}">${ic(wb() ? 'info' : 'pan')}</button>` : ''}</div><div class="sc" id="log">${c.ms.length ? c.ms.map((g, i) => bulle(c, g, i)).join('') : `<h1>${titre}</h1><div class="ex">${c.a === 'doc' ? `<button data-a="joindre">${L`Ouvrir un document`}</button>${mobile ? `<button data-a="photo">${L`Prendre une photo`}</button>` : ''}` : ''}${c.gh ? [L`Expliquez-moi ce projet`, L`Que peut-on améliorer ?`, L`Corriger les fautes dans les textes`].map(e => `<button data-a="suite:${esc(e)}">${esc(e)}</button>`).join('') : a[5].map((e, i) => `<button data-a="ex:${i}">${e}</button>`).join('')}${c.a === 'code' && !c.gh ? `<button data-a="projetsgh">${L`Ouvrir un projet GitHub`}</button>${dossier.PONT && !kid() ? `<button data-a="wb:1">${L`Ouvrir Working Bob`}</button>` : ''}` : ''}</div>`}</div><div class="ft">${say(c.a)}${c.a === 'code' && !kid() ? `<div class="sousay">${atl.ligne()}<span></span>${jaugeCtx(c)}</div>` : ''}<p class="note">${L`L’IA peut se tromper.`}</p></div></main>`;
+    return `<main tabindex="-1"><div class="top">${pc() ? ouvreur() + retourP() : ''}<div class="crumb">${histoire(c) ? bob(busy === c.id ? 'haut think' : 'haut') : icone(c.a)}<span class="soft">${uni && c.gh ? esc(c.gh.d.split('/').at(-1)) : a[0]}</span>${c.t ? `<span class="soft">/</span><b title="${esc(c.t)}">${esc(c.t)}</b>` : ''}</div>${uni && c.ms.length ? `<button class="sq0 plusfil" data-a="filmenu" aria-haspopup="menu" aria-label="${L`Options de la discussion`}" title="${L`Options de la discussion`}">${ic('points')}</button>` : ''}<button class="sq0 tel" data-a="go:home" aria-label="${L`Retour`}">${ic('back')}</button><button class="ia tel" data-a="${x ? 'ia' : 'besoin'}" ${x ? `aria-label="${L`Changer d’IA, actuelle : ${enAuto() ? L`Auto` : esc(nomVu(x))}`}"` : ''}>${x ? (histoire(c) ? bob(busy === c.id ? 'haut think' : 'haut') : pic(x)) + `<span class="nom">${enAuto() ? L`Auto` : esc(nomVu(x))}</span>` : L`Installer Bob`}${x?.serveur ? `<span class="badge">${L`En ligne`}</span>` : ''}</button>${uni ? '' : `<button class="sq0" data-a="del:${c.id}" aria-label="${L`Supprimer la discussion`}" style="${c.ms.length ? '' : 'display:none'}">${ic('del')}</button>`}${!uni && wb() && c.ms.length ? `<button class="sq0" data-a="epingle:${c.id}" aria-pressed="${!!c.ep}" aria-label="${c.ep ? L`Désépingler` : L`Épingler`}" title="${c.ep ? L`Désépingler` : L`Épingler`}">${ic('flag')}</button>` : ''}${!uni && wb() && c.ms.length && busy !== c.id ? `<button class="sq0" data-a="archive:${c.id}" aria-label="${L`Archiver`}" title="${L`Archiver`}">${ic('valise')}</button>` : ''}${!uni && wb() && c.ms.length && busy !== c.id ? `<button class="sq0" data-a="reporter:${c.id}" aria-label="${L`Reporter`}" title="${L`Reporter`}">${ic('horloge')}</button>` : ''}${atl.boutons()}${pc() && (c.ms.length || atl.vu()) ? `<button class="sq0" data-a="pan" aria-label="${L`Afficher ou masquer les détails`}" title="${L`Détails`}" aria-expanded="${aPan()}">${ic(wb() ? 'info' : 'pan')}</button>` : ''}</div><div class="sc" id="log">${c.ms.length ? c.ms.map((g, i) => bulle(c, g, i)).join('') : `<h1>${titre}</h1><div class="ex">${c.a === 'doc' ? `<button data-a="joindre">${L`Ouvrir un document`}</button>${mobile ? `<button data-a="photo">${L`Prendre une photo`}</button>` : ''}` : ''}${c.gh ? [L`Expliquez-moi ce projet`, L`Que peut-on améliorer ?`, L`Corriger les fautes dans les textes`].map(e => `<button data-a="suite:${esc(e)}">${esc(e)}</button>`).join('') : a[5].map((e, i) => `<button data-a="ex:${i}">${e}</button>`).join('')}${c.a === 'code' && !c.gh ? `<button data-a="projetsgh">${L`Ouvrir un projet GitHub`}</button>${dossier.PONT && !kid() ? `<button data-a="wb:1">${L`Ouvrir Working Bob`}</button>` : ''}` : ''}</div>`}</div><div class="ft">${say(c.a)}${c.a === 'code' && !kid() ? `<div class="sousay">${atl.ligne()}<span></span>${jaugeCtx(c)}</div>` : ''}<p class="note">${L`L’IA peut se tromper.`}</p></div></main>`;
   },
 };
 
@@ -524,14 +529,14 @@ const habiller = a => {
 themes.suivre(() => { if (wb() && S.at?.jeu === 'sys') draw(1); });
 let quitte = 'home';                             // écran retrouvé en fermant les paramètres de Working Bob
 const draw = garde => {
-  if (!['par', 'rg', 'cnx', 'wel', 'who'].includes(S.v)) quitte = S.v;
+  if (!enRg() && !['cnx', 'wel', 'who'].includes(S.v)) quitte = S.v;
   if (porte()) { if (!['cnx', 'who', 'wel'].includes(S.v)) { S.apres = S.v; S.v = 'cnx'; } }
   else if (S.v === 'cnx') S.v = V[S.apres] && S.apres !== 'cnx' ? S.apres : 'home';
-  barreH.noter(S);
+  barreH.noter(S, enRg());
   const r = document.documentElement;
   r.classList.toggle('big', S.big); r.classList.toggle('wb', wb()); r.classList.toggle('calme', !!S.calme); const ra = wb() && S.at || {}; r.style.colorScheme = dev() ? themes.appliquer(ra, wb()) ? 'light' : 'dark' : S.theme; habiller(ra); terminal.appliquer(S);
   { const t = (ra.titrefil && S.v === 'chat' && conv()?.t ? conv().t + ' · ' : '') + terminal.nom(); if (document.title !== t) document.title = t; } document.querySelector('meta[name=theme-color]').content = S.v === 'wel' ? '#080a17' : getComputedStyle(document.body).backgroundColor;
-  const seul = ['wel', 'who', 'cnx'].includes(S.v), rep = S.replie || atl.large(), n = !seul && !['chat', 'pers', 'par', 'rg'].includes(S.v), sd = pc() && !seul, haut = garde && $('.sc')?.scrollTop, foc = garde && document.activeElement?.id === 'say';
+  const seul = ['wel', 'who', 'cnx'].includes(S.v), rep = S.replie || atl.large(), n = !seul && !['chat', 'pers'].includes(S.v) && !enRg(), sd = pc() && !seul, haut = garde && $('.sc')?.scrollTop, foc = garde && document.activeElement?.id === 'say';
   $('#app').className = sd ? 'pc' + (aPan() ? ' p' : '') + (rep ? ' r' : '') : n ? 'nav' : '';
   const h = (sd ? rep ? '' : cote() + tailles.bord('menu') : n ? barre() : '') + V[S.v]() + (aPan() ? pan() + tailles.bord('details') : ''), ici = [S.v, S.conv, S.rg, S.step, S.cur, cn.code].join();
   // Même écran : on raccorde. Autre écran : on repart de zéro.
@@ -541,7 +546,7 @@ const draw = garde => {
   // L'option choisie reste visible quand la rangée dépasse de l'écran.
   for (const b of document.querySelectorAll('.seg [aria-pressed=true]')) { const s = b.parentNode, d = b.offsetLeft - s.offsetLeft; if (d + b.offsetWidth > s.clientWidth) s.scrollLeft = d + b.offsetWidth - s.clientWidth; }
   for (const e of document.querySelectorAll('.seg')) debord(e);
-  tailles.appliquer(); fit(); barreH.peindre();
+  tailles.appliquer(); fit(); FN.placer(); barreH.peindre();
   const log = $('#log'), k = log && conv()?.ms.length && [...log.querySelectorAll('.wrap')].at(-1);
   if (k) espace();
   if (garde) { $('.sc').scrollTop = haut; if (foc) $('#say')?.focus(); }
@@ -566,7 +571,8 @@ const toast = (t, f) => {
   e.hidden = false; tt = setTimeout(() => e.hidden = true, 6000);
 };
 let accord = null;                               // réponse attendue à une demande d'accord
-const D = $('#dlg'), dlg = (h, c = '') => { accord?.(false); D.className = c; D.removeAttribute('style'); D.innerHTML = h; if (!D.open) D.showModal(); }, shut = () => D.open && D.close();
+const D = $('#dlg'), FN = fenetres({ D, S: () => S, wb, pc, dans: enRg, accord: () => accord, quitter: () => X.rgferme(), montrer: l => { S.v = l.v; if (l.rg) S.rg = l.rg; if (l.conv !== undefined) S.conv = l.conv; draw(); } });
+const dlg = (h, c = '') => { const f = accord; FN.ouvrir(h, c); if (f === accord) f?.(false); }, shut = () => D.open && D.close();
 const fermerBtn = (t = L`Annuler`) => btn('shut', t, 'alt');
 const copier = (t, dit) => (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => toast(dit), () => toast(L`La copie n’est pas disponible ici.`));
 const hush = () => { try { speechSynthesis.cancel(); } catch {} };
@@ -1084,7 +1090,7 @@ const X = {
   var(k) { if (busy) return; shut(); hush(); post(k === '0' ? L`Explique plus simplement` : L`Plus court`, k === '0' ? L`Redis ta dernière réponse avec des mots très simples.` : L`Redis ta dernière réponse en une ou deux phrases seulement.`); },
   copy(i) { copier(nu(conv().ms[i].t), L`Texte copié`); },
   wb(v) { if (busy) return toast(L`Attendez la fin de la réponse.`); shut(); if (v && S.v === 'wel') S.wbn = 1; passer(!!v); go('home'); },
-  menuapp() { barreH.menu(); }, ecran(n) { if (barreH.aller(S, +n, wb())) { hush(); draw(); } },
+  menuapp() { barreH.menu(); }, ecran(n) { if (barreH.aller(S, +n, wb())) { hush(); draw(); } else if (n < 0) X.go('home'); }, dret() { FN.retour(); }, dfin() { FN.fin(); },
   // Barre unie : ce qu'on fait d'une discussion tient dans un petit menu, à côté de son titre.
   filmenu() {
     const c = conv(), r = $('[data-a="filmenu"]')?.getBoundingClientRect(); if (!c || !r) return;
@@ -1177,7 +1183,7 @@ atl = atelier(o, E); o.acces = atl.acces; Object.assign(X, atl.actions, sgh.acti
 
 // Boutons qui demandent un compte.
 const GARDES = { web: 'web', webok: 'web', webtoujours: 'web', rgweb: 'web', plus: 'ia', mistral: 'ia', app: 'cx', fourn: 'cx', appurl: 'cx', github: 'cx', projetsgh: 'cx' };
-document.addEventListener('click', e => { touche = true; const b = e.target.closest('[data-a]'); if (!b) return; const [a, ...r] = b.dataset.a.split(':'); if (a === 'copie') return copier(b.parentNode.querySelector('code').textContent, L`Code copié`); if (GARDES[a] && !(a === 'rgweb' && r[0] === 'non') && limite()) return X.reserve(GARDES[a]); X[a](...r); });
+document.addEventListener('click', e => { touche = true; const b = e.target.closest('[data-a]'); if (!b) return; const [a, ...r] = b.dataset.a.split(':'); if (a === 'copie') return copier(b.parentNode.querySelector('code').textContent, L`Code copié`); if (GARDES[a] && !(a === 'rgweb' && r[0] === 'non') && limite()) return X.reserve(GARDES[a]); FN.lancer(a, () => X[a](...r)); });
 // Une clé collée ou un code à six chiffres partent tout seuls, sans bouton à toucher.
 const longueurs = new WeakMap();
 const seul = t => {
@@ -1210,7 +1216,6 @@ document.addEventListener('keydown', e => {
   else if (D.open && $('.pin') && /^\d$/.test(e.key)) X.k(e.key);
 });
 // Un toucher à côté du volet, du menu « + » ou d'une feuille le ferme.
-D.addEventListener('click', e => { if (e.target !== D) return; const r = D.getBoundingClientRect(); if (D.className === 'tiroir' || ['menu', 'feuille'].includes(D.className) && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) shut(); });
 // Le texte des discussions se sélectionne ; le reste de l'écran (boutons, menus) ne se surligne pas.
 document.addEventListener('selectstart', e => { const n = e.target.nodeType === 1 ? e.target : e.target.parentElement; if (!n?.closest('input,textarea,.cs,[contenteditable],.ai,.me,.dif,.cq,.details')) e.preventDefault(); });
 // Un enfant n'a pas de compte à lui : il peut chatouiller Bob aussi.

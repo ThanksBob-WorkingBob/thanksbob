@@ -48,7 +48,7 @@ export const actionsModele = (o, E) => {
   const montre = () => { for (const [c, f] of [['.cir', rail], ['.cim', milieu], ['.cid', droite]]) D.querySelector(c).innerHTML = f(); };
   const ouvrir = () => {
     const b = [...document.querySelectorAll('#app [data-a="ia"]')].find(x => x.offsetWidth)?.getBoundingClientRect();
-    dlg(`<h1 id="dt" class="sr">${L`Choisir votre IA`}</h1><div class="cir" role="group" aria-label="${L`Fournisseurs`}"></div><div class="cic"><label>${ic('loupe')}<input type="search" id="ciq" placeholder="${L`Rechercher une IA`}" aria-label="${L`Rechercher une IA`}" autocomplete="off" spellcheck="false" value="${esc(cherche)}"></label><div class="cim"></div></div><div class="cid" role="group" aria-label="${L`Réflexion`}"></div>${pied() ? `<div class="cip">${pied()}</div>` : ''}`, 'cia');
+    dlg(`<h1 id="dt" class="sr">${L`Choisir votre IA`}</h1><div class="cir" role="group" aria-label="${L`Fournisseurs`}"></div><div class="cic"><label>${ic('loupe')}<input type="search" id="ciq" placeholder="${L`Rechercher une IA`}" aria-label="${L`Rechercher une IA`}" autocomplete="off" spellcheck="false" value="${esc(cherche)}"></label><div class="cim"></div></div><div class="cid" role="group" aria-label="${L`Réflexion`}"></div>${pied() ? `<div class="cip">${pied()}</div>` : ''}<button class="sq0 cix" data-a="shut" aria-label="${L`Fermer`}" title="${L`Fermer`}">${ic('x')}</button>`, 'cia');
     montre();
     if (b && innerWidth >= 900) { const h = D.offsetHeight, l = D.offsetWidth; D.style.left = Math.max(12, Math.min(b.right - l, innerWidth - l - 12)) + 'px'; D.style.top = Math.max(12, b.top - h - 8 >= 12 ? b.top - h - 8 : Math.min(b.bottom + 8, innerHeight - h - 12)) + 'px'; }
     if (innerWidth >= 900) D.querySelector('#ciq').focus();

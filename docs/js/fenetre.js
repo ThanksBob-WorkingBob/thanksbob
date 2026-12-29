@@ -200,14 +200,13 @@ export function fenetre(o, P, h) {
       return titre(L`Archives`) + reports + (l.length ? carte('', ...l.map(c => `<div class="rwl"><span><b>${esc(c.t)}</b><span class="soft">${c.gh ? esc(c.gh.d.split('/').at(-1)) : L`Sans projet`}</span></span><button class="mini" data-a="open:${c.id}">${L`Ouvrir`}</button><button class="mini" data-a="desarchive:${c.id}" aria-label="${L`Remettre ${esc(c.t)} dans le menu`}">${L`Remettre`}</button></div>`)) : `<p>${L`Aucune discussion archivée. Le bouton Archiver est en haut de chaque discussion.`}</p>`);
     },
   };
-  const la = () => { const S = o.S(); return S.v === 'par' ? 'general' : S.rg; };
+  // Les IA, les applications et la mémoire gardent leur rubrique allumée.
+  const la = () => { const S = o.S(); return { par: 'general', mod: 'code', cx: 'capacites', mem: 'capacites', pers: 'compte' }[S.v] || S.rg; };
   /** La fenêtre autour d'une page : son titre passe en haut, ses boutons restent en bas. */
   const cadre = (b, f = '') => {
     const x = la(), r = RUB(); let t = '';
     b = b.replace(/^<h1[^>]*>(.*?)<\/h1>/, (_, y) => { t = y; return ''; });
-    // Utilisation prend toute la fenêtre : ses filtres remplacent les rubriques.
-    if (x === 'usage') return `<main tabindex="-1" class="rw"><button class="rwv" data-a="rgferme" tabindex="-1" aria-hidden="true"></button><div class="rwf ue" role="dialog" aria-label="${t}"><header class="rwt"><h1><button data-a="rg:general">${L`Paramètres`}</button><span class="soft">/</span>${t}<span class="soft">/</span></h1>${h.uc.outils()}<button class="sq0" data-a="consomaj" aria-label="${L`Actualiser`}" title="${L`Actualiser`}">${ic('relire')}</button><button class="sq0" data-a="rgferme" aria-label="${L`Fermer`}" title="${L`Fermer`}">${ic('x')}</button></header><div class="sc">${b}</div></div></main>`;
-    return `<main tabindex="-1" class="rw"><button class="rwv" data-a="rgferme" tabindex="-1" aria-hidden="true"></button><div class="rwf" role="dialog" aria-label="${L`Paramètres`}"><nav class="rwn" aria-label="${L`Rubriques`}"><label class="rwq">${ic('loupe')}<input id="rwq" type="search" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher un réglage`}"></label><div>${r.map(([n, l]) => `<section>${n ? `<h2>${n}</h2>` : ''}${l.map(([k, i, n]) => `<button data-a="rg:${k}" ${k === x ? 'aria-current="page"' : ''}>${ic(i)}<span>${n}</span></button>`).join('')}</section>`).join('')}</div></nav>${bord('rubriques')}<header class="rwt"><h1><span class="soft">${L`Paramètres`} /</span> ${t}</h1>${['general', 'discussion', 'apparence', 'versions', 'convs', 'navigateur', 'captures', 'labo'].includes(x) ? `<button class="mini" data-a="rgremet">${L`Rétablir les réglages`}</button>` : ''}<button class="sq0" data-a="rgferme" aria-label="${L`Fermer`}" title="${L`Fermer`}">${ic('x')}</button></header><div class="sc">${b}</div>${f ? `<div class="ft">${f}</div>` : ''}</div></main>`;
+    return `<main tabindex="-1" class="rw"><button class="rwv" data-a="rgferme" tabindex="-1" aria-hidden="true"></button><div class="rwf" role="dialog" aria-label="${L`Paramètres`}"><nav class="rwn" aria-label="${L`Rubriques`}"><label class="rwq">${ic('loupe')}<input id="rwq" type="search" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher un réglage`}"></label><div>${r.map(([n, l]) => `<section>${n ? `<h2>${n}</h2>` : ''}${l.map(([k, i, n]) => `<button data-a="rg:${k}" ${k === x ? 'aria-current="page"' : ''}>${ic(i)}<span>${n}</span></button>`).join('')}</section>`).join('')}</div></nav>${bord('rubriques')}<header class="rwt"><button class="sq0" data-a="rgretour" aria-label="${L`Retour`}" title="${L`Retour`}">${ic('back')}</button><h1><span class="soft">${L`Paramètres`} /</span> ${t}</h1>${['general', 'discussion', 'apparence', 'versions', 'convs', 'navigateur', 'captures', 'labo'].includes(x) && ['par', 'rg'].includes(o.S().v) ? `<button class="mini" data-a="rgremet">${L`Rétablir les réglages`}</button>` : ''}<button class="sq0" data-a="rgferme" aria-label="${L`Fermer`}" title="${L`Fermer`}">${ic('x')}</button></header><div class="sc">${b}</div>${f ? `<div class="ft">${f}</div>` : ''}</div></main>`;
   };
   // La recherche lit aussi le contenu de chaque rubrique : « branche » trouve Modifications et GitHub.
   const plat = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -238,7 +237,7 @@ export function fenetre(o, P, h) {
       else { const perd = donner(a, prise.id, c); prise.id = ''; if (perd) o.toast(L`« ${perd} » n’a plus de raccourci.`); }
       return o.draw(1);
     }
-    if (!PONT || !o.wb() || document.querySelector('dialog[open]')) return;
+    if (!o.wb() || document.querySelector('dialog[open]')) return;
     const f = document.querySelector('.rw');
     if (f && e.key === 'Escape') { e.preventDefault(); o.X().rgferme(); }
     else if (f && e.key === '/' && !e.target.closest('input,textarea')) { e.preventDefault(); document.querySelector('#rwq')?.focus(); }
