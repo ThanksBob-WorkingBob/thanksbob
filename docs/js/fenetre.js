@@ -61,8 +61,8 @@ export function fenetre(o, P, h) {
     code() {
       const a = at(), S = o.S();
       const un = (k, n, ed, cmd, dir, ex) => carte(n,
-        choix(a['cli' + k] ? L`Activé` : L`Utiliser ${n}`, a['cli' + k] ? (a['cli' + k] === '1' ? '' : L`Version ${esc(a['cli' + k])}.`) + ' ' + L`Il apparaît dans la liste des IA.` : L`${n} doit être installé sur cet ordinateur et connecté avec votre abonnement ${ed}. Working Bob le lance tel quel : aucune clé à donner.`,
-          `${a['cli' + k] && k === 'claude' ? `<button class="mini" data-a="climaj:${k}">${L`Mettre à jour`}</button>` : ''}<button class="mini" data-a="cliactive:${k}" aria-pressed="${!!a['cli' + k]}">${a['cli' + k] ? L`Retirer` : L`Activer`}</button>`),
+        choix(a['cli' + k] ? L`Activé` : L`Utiliser ${n}`, a['cli' + k] ? (a['cli' + k] === '1' ? '' : L`Version ${esc(a['cli' + k])}.`) + ' ' + L`Il apparaît dans la liste des IA.` : L`Avec votre abonnement ${ed}, sans clé. Bob installe l’outil s’il manque, puis ouvre la page de connexion.`,
+          `${a['cli' + k] ? `<button class="mini" data-a="climaj:${k}">${L`Mettre à jour`}</button><button class="mini" data-a="cliconnecte:${k}">${L`Reconnecter`}</button>` : ''}<button class="mini" data-a="cliactive:${k}" aria-pressed="${!!a['cli' + k]}">${a['cli' + k] ? L`Retirer` : L`Se connecter`}</button>`),
         champ('clicmd' + k, L`Commande de lancement`, L`Laissez vide pour « ${cmd} ». Écrivez un chemin entier si l’outil est installé ailleurs.`, cmd),
         champ('clidir' + k, L`Dossier de configuration`, L`Laissez vide pour celui de ${n}. Un autre dossier, c’est un autre compte.`, dir),
         champ('climod' + k, L`Modèle`, L`Laissez vide pour celui que ${n} choisit.`, ex));

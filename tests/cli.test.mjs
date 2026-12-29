@@ -1,7 +1,7 @@
 // Claude Code et Codex de la personne : la ligne de commande et la lecture de leurs réponses.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { args, lireClaude, lireCodex, mots } from '../bureau/cli.js';
+import { args, connecte, lieux, lireClaude, lireCodex, mots, pageDe } from '../bureau/cli.js';
 
 test('commande de lancement : coupée en mots, guillemets compris', () => {
   assert.deepEqual(mots('claude'), ['claude']);
@@ -37,4 +37,19 @@ test('Codex : texte, étapes, fin', () => {
   assert.deepEqual(lireCodex('{"type":"item.started","item":{"type":"command_execution","command":"npm test"}}'), { o: ['npm test'] });
   assert.deepEqual(lireCodex('{"type":"turn.completed","usage":{"input_tokens":9,"cached_input_tokens":1,"output_tokens":2}}'), { fin: 1, u: { i: 9, c: 1, w: 0, o: 2 } });
   assert.equal(lireCodex('{"type":"turn.failed","error":{"message":"usage limit reached"}}').e, 'usage limit reached');
+});
+
+test('connexion : connecté, pas connecté, ou inconnu', () => {
+  assert.equal(connecte(0, '{ "loggedIn": true }'), true); assert.equal(connecte(1, '{ "loggedIn": false }'), false);
+  assert.equal(connecte(0, 'Logged in using ChatGPT'), true); assert.equal(connecte(1, 'Not logged in'), false);
+  assert.equal(connecte(1, "error: unknown command 'auth'"), null, 'une version ancienne ne bloque pas');
+});
+test('la page de connexion n’est ouverte que chez l’éditeur', () => {
+  assert.equal(pageDe('If the browser didn\'t open, visit:\nhttps://claude.ai/oauth/authorize?a=1&b=2\n'), 'https://claude.ai/oauth/authorize?a=1&b=2');
+  assert.equal(pageDe('go https://auth.openai.com/oauth/authorize?x=1 now'), 'https://auth.openai.com/oauth/authorize?x=1');
+  assert.equal(pageDe('https://claude.ai.pirate.com/oauth/authorize https://github.com/openai/login'), '');
+});
+test('l’outil est cherché là où son éditeur l’installe', () => {
+  assert.ok(lieux('/home/a').includes('/home/a/.local/bin'));
+  assert.deepEqual(lieux('C:\\Users\\a', { LOCALAPPDATA: 'C:\\L', APPDATA: 'C:\\R' }, true), ['C:\\Users\\a\\.local\\bin', 'C:\\L\\Programs\\OpenAI\\Codex\\bin', 'C:\\R\\npm']);
 });

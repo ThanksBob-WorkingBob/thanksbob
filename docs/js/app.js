@@ -921,6 +921,7 @@ const post = (t, extra) => {
     if (s?.manque) return dlg(`<h1 id="dt">${s.manque === 'mail' ? L`Relier vos mails` : L`Relier votre agenda`}</h1><p>${s.manque === 'mail' ? L`L’IA ne peut pas encore lire vos mails.` : L`L’IA ne peut pas encore voir votre agenda.`}</p>${btn('go:cx', L`Relier`)}${btn('quandmeme', L`Répondre sans`, 'alt')}${fermerBtn()}`);
     if (s) c.app = s.id;
   } else if (appli) c.app = appli;
+  if (c.app) cx.prolonger(cx.service(c.app));
   if (!kid() && !p && !extra && !sansWeb && (forcer || S.web !== false && c.a === 'ask' && !appli && !(c.app && cx.choisir(t)) && web.utile(t))) {
     // Sans compte, on le dit une fois, puis Bob répond avec ce qu'il sait.
     if (lim && S.web !== false && !ditWeb) { ditWeb = true; brouillon = t; return X.reserve('web', 'websans'); }

@@ -3,7 +3,7 @@ import { _electron } from 'playwright-core';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ACCES, CLE as CLEH, faux } from '../tests/faux-hebergeur.mjs';
 
@@ -33,8 +33,9 @@ if (!win) {
   writeFileSync(join(NB, 'ssh'), `#!/bin/sh\necho "$*" | cut -c1-300 >> ${NUIT}/appels\nfor x; do :; done\nHOME=${NUIT}/chez exec sh -c "$x"\n`, { mode: 0o755 });
   writeFileSync(join(NC, 'claude'), `#!/bin/sh\n[ "$1" = --version ] && { echo '9.9.9 (Serveur)'; exit; }\n[ "$1" = auth ] && exit 0\ncat > fait-la-nuit.txt\nsleep 1\necho '{"type":"result","is_error":false,"result":"Les prix sont prêts.","session_id":"s"}'\n`, { mode: 0o755 });
 }
+const MAISON = mkdtempSync(join(tmpdir(), 'maison-'));
 const hebergeur = await faux({ ip: '203.0.113.7' });
-const a = await _electron.launch({ args: [ICI, ...process.platform === 'linux' ? ['--no-sandbox'] : [], 'thanksbob://workingbob'], env: { ...process.env, ...win ? {} : { PATH: NB + ':' + process.env.PATH }, THANKSBOB_HEBERGEUR: hebergeur.base, THANKSBOB_DONNEES: mkdtempSync(join(tmpdir(), 'bob-')) }, timeout: 60000 });
+const a = await _electron.launch({ args: [ICI, ...process.platform === 'linux' ? ['--no-sandbox'] : [], 'thanksbob://workingbob'], env: { ...process.env, ...win ? {} : { PATH: NB + ':' + process.env.PATH }, ...win ? {} : { HOME: MAISON, GIT_CONFIG_GLOBAL: process.env.GIT_CONFIG_GLOBAL || join(homedir(), '.gitconfig'), THANKSBOB_INSTALLE: `mkdir -p "$HOME/.local/bin" && printf '#!/bin/sh\\ncase "$1" in --version) echo 7.7.7;; login) echo Logged in;; esac\\n' > "$HOME/.local/bin/codex" && chmod +x "$HOME/.local/bin/codex"` }, THANKSBOB_HEBERGEUR: hebergeur.base, THANKSBOB_DONNEES: mkdtempSync(join(tmpdir(), 'bob-')) }, timeout: 60000 });
 const p = await a.firstWindow(); p.on('pageerror', e => note('page : ' + e.message, false)); p.on('console', m => m.type() === 'error' && console.log('   ', m.text().slice(0, 300)));
 await a.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1600, 940));
 await a.evaluate(({ dialog, shell }, D) => {
@@ -432,6 +433,9 @@ await p.click('nav.side .thr [data-a^="open:"] >> nth=0'); await p.waitForSelect
   const FC = join(mkdtempSync(join(tmpdir(), 'cli-')), 'faux.cjs');
   writeFileSync(FC, `const a = process.argv.slice(2);
 if (a.includes('--version')) { console.log('9.9.9 (Faux)'); process.exit(0); }
+const ok = __filename + '.connecte', { existsSync, writeFileSync } = require('fs');
+if (a.join(' ') === 'auth status') { console.log(JSON.stringify({ loggedIn: existsSync(ok) })); process.exit(existsSync(ok) ? 0 : 1); }
+if (a.join(' ') === 'auth login') { console.log('If the browser did not open, visit:\\nhttps://claude.ai/oauth/authorize?essai=1\\nPaste code here'); process.stdin.on('data', d => { if (String(d).trim() === 'bon-code') { writeFileSync(ok, ''); process.exit(0); } }); return; }
 let t = ''; process.stdin.on('data', d => t += d).on('end', () => {
   const s = a.includes('--resume') ? a[a.indexOf('--resume') + 1] : '', o = x => console.log(JSON.stringify(x));
   require('fs').writeFileSync('ecrit-par-cli.txt', t + '|' + a.join(' ') + '|' + (process.env.CLAUDE_CONFIG_DIR || ''));
@@ -445,7 +449,9 @@ let t = ''; process.stdin.on('data', d => t += d).on('end', () => {
   const page = async rub => { await p.keyboard.press(CT + '+,'); await p.waitForSelector('.rwf'); await p.click(`.rwn [data-a="rg:${rub}"]`); };
   const corps = () => p.innerText('body');
   await champ('code', 'clicmdclaude', `"${process.execPath}" "${FC}"`); await champ('code', 'clidirclaude', D);
-  await page('code'); await p.click('[data-a="cliactive:claude"]'); await p.waitForFunction(() => /9\.9\.9/.test(document.querySelector('.rwf')?.innerText), null, { timeout: 15000 }).catch(() => {});
+  await page('code'); await p.click('[data-a="cliactive:claude"]'); await p.waitForSelector('#clic', { timeout: 20000 });
+  note('fournisseurs : la page de connexion de Claude est proposée', await p.getAttribute('#dlg a.btn', 'href') === 'https://claude.ai/oauth/authorize?essai=1'); await p.screenshot({ path: join(PHOTOS, 'cli-connexion.png') });
+  await p.fill('#clic', 'bon-code'); await p.press('#clic', 'Enter'); await p.waitForFunction(() => /9\.9\.9/.test(document.querySelector('.rwf')?.innerText), null, { timeout: 15000 }).catch(() => {});
   note('fournisseurs : Claude Code trouvé, sa version affichée', /Version 9\.9\.9/.test(await p.innerText('.rwf')) && /Mettre à jour/.test(await p.innerText('.rwf')));
   await p.screenshot({ path: join(PHOTOS, 'reglage-fournisseurs.png') }); await p.keyboard.press('Escape'); await attends(300);
   await p.click('.say [data-a="ia"]'); await attends(200); await p.fill('#ciq', 'claude code'); await p.keyboard.press('Enter'); await attends(300);
@@ -462,6 +468,14 @@ let t = ''; process.stdin.on('data', d => t += d).on('end', () => {
   note('abonnement : outil introuvable, dit clairement', /Claude Code n’est pas installé sur cet ordinateur/.test(await corps()));
   await page('code'); await p.click('[data-a="cliactive:claude"]'); await attends(300); await p.keyboard.press('Escape'); await attends(300);
   note('fournisseurs : Claude Code retiré, il quitte la liste des IA', !/Claude Code/.test(await p.innerText('.say')));
+  // Codex absent : Bob propose de l'installer, dit la commande, puis enchaîne.
+  if (!win) {
+    const dem = (await a.evaluate(() => globalThis.demandes)).length;
+    await page('code'); await p.click('[data-a="cliactive:codex"]'); await p.waitForSelector('[data-a="cliinstalle:codex"]', { timeout: 20000 }); await p.screenshot({ path: join(PHOTOS, 'cli-absent.png') });
+    await p.click('[data-a="cliinstalle:codex"]'); await p.waitForFunction(() => /7\.7\.7/.test(document.querySelector('.rwf')?.innerText), null, { timeout: 20000 }).catch(() => {});
+    note('fournisseurs : Codex manquant, installé après accord, puis prêt', /Version 7\.7\.7/.test(await p.innerText('.rwf')) && (await a.evaluate(() => globalThis.demandes)).slice(dem).some(t => /Installer Codex sur cet ordinateur/.test(t)));
+    await p.click('[data-a="cliactive:codex"]'); await attends(300); await p.keyboard.press('Escape'); await attends(300);
+  }
   // Travail de nuit : le serveur vérifié, un travail confié, suivi, repris dans les fichiers.
   if (!win) {
     const dem3 = (await a.evaluate(() => globalThis.demandes)).length, rwf = () => p.innerText('.rwf');

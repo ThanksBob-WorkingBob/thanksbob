@@ -623,6 +623,28 @@ await etape('chaque page a un bouton « Retour », chaque fenêtre se ferme', as
     assert.deepEqual(soucis, []); await ctx.close();
   }
 });
+await etape('clé Mistral et limite de dépense : la fenêtre s’ouvre, un champ vide est expliqué', async () => {
+  const { p, ctx, soucis } = await ouvrir({ avant });
+  const agir = a => p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.querySelector('#app').append(b); b.click(); b.remove(); }, a);
+  await p.evaluate(async () => { const m = await import('./js/connexions.js'); m.poserCle('hf', ''); globalThis.hf0 = m.relie('hf'); m.poserCle('hf', 'jeton'); globalThis.hf1 = m.relie('hf'); m.delier('hf'); });
+  assert.deepEqual(await p.evaluate(() => [hf0, hf1]), [false, true], 'Hugging Face n’est relié qu’avec un compte');
+  await agir('budget'); await p.waitForSelector('#bu');
+  await p.click('[data-a="budok"]'); assert.match(await p.locator('#dlg .err').innerText(), /Écrivez d’abord un montant/);
+  await p.fill('#bu', 'vingt'); await p.click('[data-a="budok"]'); assert.match(await p.locator('#dlg .err').innerText(), /plus grand que zéro/);
+  await p.fill('#bu', '12,5 $'); await p.click('[data-a="budok"]'); await pause(200); assert.equal(await p.evaluate(() => document.querySelector('#dlg').open), false);
+  assert.deepEqual(soucis, []); await ctx.close();
+});
+await etape('Google : l’accès d’une heure se prolonge au message suivant, sans rien demander', async () => {
+  const { p, ctx, soucis } = await ouvrir({ avant }); const vues = [];
+  await ctx.route('https://accounts.google.com/**', r => { const u = new URL(r.request().url()); vues.push(u); r.fulfill({ status: 302, headers: { location: u.searchParams.get('redirect_uri') + '#' + new URLSearchParams({ state: u.searchParams.get('state'), access_token: 'neuf', expires_in: '3600' }) } }); });
+  await p.evaluate(() => { const a = { cle: 'vieux', fin: Date.now() - 1000, mail: 'lea@exemple.fr' }; localStorage.setItem('thanksbob-acces', JSON.stringify({ 1: { gmail: a, gagenda: a } })); });
+  await p.evaluate(async () => { const m = await import('./js/connexions.js'); const b = document.createElement('button'); b.id = 'ess'; b.textContent = 'x'; b.style.cssText = 'position:fixed;inset:0 auto auto 0;z-index:99'; b.onclick = () => m.prolonger(m.service('gmail')); document.body.append(b); });
+  await p.click('#ess'); await p.waitForFunction(() => JSON.parse(localStorage.getItem('thanksbob-acces'))[1].gagenda.cle === 'neuf', null, { timeout: 10000 });
+  assert.equal(vues.length, 1); assert.equal(vues[0].searchParams.get('prompt'), 'none'); assert.equal(vues[0].searchParams.get('login_hint'), 'lea@exemple.fr');
+  await pause(500); assert.equal(ctx.pages().length, 1, 'la petite fenêtre se ferme'); assert.equal(await p.evaluate(() => localStorage.getItem('thanksbob-bis')), null);
+  await p.click('#ess'); await pause(300); assert.equal(vues.length, 1, 'un accès encore bon n’est pas redemandé');
+  assert.deepEqual(soucis, []); await ctx.close();
+});
 await etape('interrupteurs : petits, le rond reste dedans, la ligne se touche partout', async () => {
   for (const mode of ['', 'terminal']) for (const tel of [false, true]) {
     const { p, ctx, soucis } = await ouvrir({ avant: avant + `;(${m => { const x = JSON.parse(localStorage.getItem('thanksbob1')); if (x && m && !x.swEssai) { x.theme = m; x.swEssai = 1; localStorage.setItem('thanksbob1', JSON.stringify(x)); } }})('${mode}')`, tel });

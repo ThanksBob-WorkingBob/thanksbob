@@ -1,3 +1,5 @@
+// Petite fenêtre qui prolonge un accès Google (connexions.js, prolonger) : elle donne la réponse à l'application et se ferme, sans rien ouvrir d'autre.
+if (/[#&]state=bis\./.test(location.hash)) { try { localStorage.setItem('thanksbob-bis', location.hash.slice(1)); } catch {} history.replaceState(null, '', location.pathname); window.close(); window.stop(); }
 // Langue choisie dans l'application, sinon celle de l'appareil, sinon l'anglais. Le dictionnaire est lu avant l'application.
 (l => {
   let c; try { c = localStorage.getItem('thanksbob-langue'); } catch {}

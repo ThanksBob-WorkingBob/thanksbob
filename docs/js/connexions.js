@@ -8,8 +8,8 @@ export const SERVICES = [
   { id: 'gmail', n: 'Gmail', d: L`Lire et envoyer des mails`, type: 'google', genre: 'mail', scope: `${G}gmail.readonly ${G}gmail.compose` },
   { id: 'gagenda', n: L`Google Agenda`, d: L`Voir et ajouter des rendez-vous`, type: 'google', genre: 'agenda', scope: `${G}calendar.events` },
   { id: 'gdrive', n: 'Google Drive', d: L`Trouver et lire vos fichiers`, type: 'google', genre: 'fichiers', scope: `${G}drive.readonly` },
-  { id: 'outlook', n: 'Outlook', d: L`Lire et envoyer des mails`, type: 'microsoft', genre: 'mail', scope: `${MS}${L`Mail.Read ${MS}Mail.Send offline_access`}` },
-  { id: 'oagenda', n: L`Calendrier Outlook`, d: L`Voir et ajouter des rendez-vous`, type: 'microsoft', genre: 'agenda', scope: `${MS}${L`Calendars.ReadWrite offline_access`}` },
+  { id: 'outlook', n: 'Outlook', d: L`Lire et envoyer des mails`, type: 'microsoft', genre: 'mail', scope: `${MS}Mail.Read ${MS}Mail.Send offline_access` },
+  { id: 'oagenda', n: L`Calendrier Outlook`, d: L`Voir et ajouter des rendez-vous`, type: 'microsoft', genre: 'agenda', scope: `${MS}Calendars.ReadWrite offline_access` },
   { id: 'github', n: 'GitHub', d: L`Vos projets de code`, url: 'https://api.githubcopilot.com/mcp/' },
   { id: 'notion', n: 'Notion', d: L`Pages et notes`, url: 'https://mcp.notion.com/mcp', avec: ['google', 'apple', 'microsoft'] },
   { id: 'clickup', n: 'ClickUp', d: L`Tâches et projets`, url: 'https://mcp.clickup.com/mcp', avec: ['google'] },
@@ -17,7 +17,7 @@ export const SERVICES = [
   { id: 'fireflies', n: 'Fireflies', d: L`Comptes rendus de réunion`, url: 'https://api.fireflies.ai/mcp', avec: ['google', 'microsoft'] },
   { id: 'wix', n: 'Wix', d: L`Votre site Internet`, url: 'https://mcp.wix.com/mcp', avec: ['google', 'apple'] },
   { id: 'paypal', n: 'PayPal', d: L`Factures et paiements`, url: 'https://mcp.paypal.com/mcp' },
-  { id: 'hf', n: 'Hugging Face', d: L`Modèles et outils d’IA`, url: 'https://huggingface.co/mcp' },
+  { id: 'hf', n: 'Hugging Face', d: L`Modèles et outils d’IA`, url: 'https://huggingface.co/mcp?login', compte: 1, portee: 'openid profile read-mcp read-repos inference-api' },
 ];
 /** Un compte relie toutes ses applications en une fois. */
 export const COMPTES = { google: { n: 'Google', d: L`Gmail, Agenda et Drive` }, microsoft: { n: 'Microsoft', d: L`Outlook et son calendrier` } };
@@ -36,7 +36,8 @@ export const liste = () => [...SERVICES, ...Object.values(acces()).filter(a => a
 /** Clé d'un service, donnée par la personne. */
 export const cleDe = id => acces()[id]?.cle || '';
 export const poserCle = (id, cle, profil) => { sessions.delete((profil || qui) + id); cache.delete((profil || qui) + id); ecrire(id, { cle }, profil); };
-export const relie = id => !!acces()[id];
+// `compte` : ce service répond aussi sans connexion, mais ce n'est pas être relié. Seul un accès avec une clé compte.
+export const relie = id => { const a = acces()[id]; return !!a && !(!a.cle && SERVICES.find(s => s.id === id)?.compte); };
 export const relies = () => liste().filter(s => relie(s.id));
 export const service = id => id === 'appareil' ? APPAREIL : liste().find(s => s.id === id);
 
@@ -80,9 +81,36 @@ export const identifiant = type => (type === 'google' ? config.GOOGLE || localSt
 export const donnerIdentifiant = (type, v) => localStorage.setItem('thanksbob-' + type, v);
 
 /** Relie d'un coup les applications d'un compte Google ou Microsoft. `encore` : simple renouvellement de l'accord. */
+/** Un accès Google dure une heure. Au message suivant, une petite fenêtre le renouvelle sans rien demander, puis se ferme. À appeler pendant un clic : le navigateur bloque les fenêtres ouvertes seules. */
+const BIS = 'thanksbob-bis', suites = new Map();
+export function prolonger(s) {
+  const a = s && acces()[s.id], k = qui + 'google';
+  if (config.NATIF || s?.type !== 'google' || !a?.fin || a.fin > Date.now() + 120000 || a.suite || suites.has(k)) return;
+  const p = qui, ids = SERVICES.filter(x => x.type === 'google' && relie(x.id)), etat = 'bis.' + alea(), u = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+  for (const [n, v] of Object.entries({ client_id: identifiant('google'), response_type: 'token', scope: [...new Set(ids.flatMap(x => x.scope.split(' ')))].join(' '), prompt: 'none', login_hint: a.mail, state: etat, redirect_uri: retour() })) if (v) u.searchParams.set(n, v);
+  if (!window.open(u.href, 'thanksbob-bis', 'popup,width=420,height=480')) return;
+  const fait = new Promise((ok, non) => {
+    const fin = f => { clearTimeout(tt); window.removeEventListener('storage', vu); localStorage.removeItem(BIS); f(); };
+    const vu = e => {
+      if (e.key !== BIS || !e.newValue) return;
+      const h = new URLSearchParams(e.newValue); if (h.get('state') !== etat) return;
+      const t = h.get('access_token'); if (!t) return fin(() => non(new Error('reconnecter')));
+      const n = { cle: t, fin: Date.now() + (+h.get('expires_in') || 3600) * 1000 - 60000, mail: a.mail };
+      for (const x of ids) if (lireTout()[p]?.[x.id]) ecrire(x.id, n, p);
+      fin(() => ok(t));
+    }, tt = setTimeout(() => fin(() => non(new Error('reconnecter'))), 15000);
+    window.addEventListener('storage', vu);
+  });
+  suites.set(k, fait); fait.catch(() => {}).finally(() => suites.delete(k));
+}
+/** L'adresse du compte Google relié, gardée ici : Google sait alors lequel prolonger quand il y en a plusieurs. */
+async function adresseGoogle(t, l) {
+  const o = { headers: { Authorization: 'Bearer ' + t } }, a = id => l.some(x => x.id === id);
+  try { return a('gmail') ? (await json(GM + 'profile', o)).emailAddress : a('gdrive') ? (await json('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)', o)).user.emailAddress : ''; } catch (e) { console.warn(e.message); return ''; }
+}
 export async function relierCompte(type, encore) {
   const l = SERVICES.filter(x => x.type === type && (!encore || relie(x.id)));
-  const ids = l.map(x => x.id), client = identifiant(type), scope = [...new Set(l.flatMap(x => x.scope.split(' ')))].join(' '), choix = encore ? {} : { prompt: 'select_account' };
+  const ids = l.map(x => x.id), client = identifiant(type), scope = [...new Set(l.flatMap(x => x.scope.split(' ')))].join(' '), mail = l.map(x => acces()[x.id]?.mail).find(Boolean), choix = encore ? { login_hint: mail } : { prompt: 'select_account' };
   // Google n'accepte pas PKCE sans secret pour un site : jeton d'une heure, sans renouvellement.
   if (type === 'google') return partir('https://accounts.google.com/o/oauth2/v2/auth', { client_id: client, response_type: 'token', scope, ...choix }, { ids });
   const base = 'https://login.microsoftonline.com/common/oauth2/v2.0/', verif = alea();
@@ -97,7 +125,7 @@ export async function relier(s, cle) {
   const r = await mcpBrut(s.url, cle, 'initialize', INIT, {});
   if (r.ok) { r.body?.cancel(); ecrire(s.id, { cle, perso }); sessions.delete(qui + s.id); cache.delete(qui + s.id); return true; }
   if (r.status !== 401 || cle) throw new Error('HTTP ' + r.status);
-  const { m, ressource, portee } = await decouvrir(s.url, r.headers.get('www-authenticate'));
+  const { m, ressource, portee: tout } = await decouvrir(s.url, r.headers.get('www-authenticate')), portee = s.portee || tout;
   if (!m.registration_endpoint) throw new Error('inscription');
   const c = await json(sur(m.registration_endpoint), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client_name: 'Thanks Bob', client_uri: retour(), redirect_uris: [retour()], grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'], token_endpoint_auth_method: 'none' }) });
   partir(m.authorization_endpoint, { client_id: c.client_id, scope: portee, resource: ressource, ...defi }, { id: s.id, perso, verif, client: c.client_id, jeton: sur(m.token_endpoint), ressource, emetteur: m.issuer });
@@ -131,7 +159,8 @@ export async function terminer() {
     const court = x => x.replace(MS, '').toLowerCase(), recus = t.scope?.split(' ').map(court);
     const ok = g.ids && recus ? l.filter(x => x.scope.split(' ').every(y => y === 'offline_access' || recus.includes(court(y)))) : l;
     if (!ok.length) return { erreur: L`${s.n} n’a donné accès à aucune application.` };
-    for (const x of ok) ecrire(x.id, range(g, t));
+    const mail = l[0].type === 'google' ? await adresseGoogle(t.access_token, ok) : '';
+    for (const x of ok) ecrire(x.id, { ...range(g, t), ...mail ? { mail } : {} });
     return { nom: enumerer(ok.map(x => x.n)), n: ok.length };
   } catch (e) { console.error(e); return { erreur: L`${s.n} n’a pas répondu. Recommencez.` }; }
 }
@@ -144,6 +173,7 @@ async function cle(s, force) {
   const a = acces()[s.id];
   if (!a) throw new Error('reconnecter');
   if (!force && (!a.fin || a.fin > Date.now())) return a.cle;
+  if (s.type === 'google' && suites.has(qui + 'google')) return suites.get(qui + 'google');
   if (!a.suite || !a.jeton) throw new Error('reconnecter');
   const p = qui;
   return renouvellements[p + s.id] ||= formulaire(a.jeton, { grant_type: 'refresh_token', refresh_token: a.suite, client_id: a.client, ...a.ressource ? { resource: a.ressource } : {}, ...a.portee ? { scope: a.portee } : {} })
