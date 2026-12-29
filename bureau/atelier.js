@@ -1,6 +1,6 @@
 // Mode code : ce que l'application de bureau peut faire dans un dossier que la personne a choisi, et nulle part ailleurs.
 // La page ne connaît que le numéro d'un dossier. Aucune commande ne part sans une fenêtre de l'ordinateur, que la page ne peut pas toucher.
-import { app, desktopCapturer, dialog, Menu, nativeImage, powerSaveBlocker, safeStorage, session, shell, Tray } from 'electron';
+import { app, desktopCapturer, dialog, nativeImage, powerSaveBlocker, safeStorage, session, shell } from 'electron';
 import { execFile, spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -64,7 +64,7 @@ journal(join(app.getPath('userData'), 'journaux'));
 /** `montrer(message, options)` ouvre une fenêtre de l'ordinateur ; `dire` envoie un évènement à la page. */
 export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, principal }) {
   const sources = (type, width, height) => desktopCapturer.getSources({ types: [type], thumbnailSize: { width, height } });
-  let veille = null, zone = null;   // l'ordinateur tenu éveillé, l'icône de la zone de notification
+  let veille = null, zone = false;   // l'ordinateur tenu éveillé, la fenêtre qui se cache au lieu de se fermer
   const demander = async o => (await dialog.showMessageBox(...fenetre() ? [fenetre()] : [], { noLink: true, defaultId: 0, cancelId: 1, ...o }));
   const marches = new Map(), sures = new Set(), serveurs = new Map();
   const ttys = new Map();   // vrais terminaux, ouverts et tapés par la personne seulement : l'IA n'a aucun moyen d'y écrire
@@ -195,18 +195,8 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
       else if (!v && veille !== null) { powerSaveBlocker.stop(veille); veille = null; }
       return veille !== null;
     },
-    /** Fermer la fenêtre laisse l'application dans la zone de notification (principal.js lit zone()). Sur Mac, c'est déjà le cas. */
-    async zone(v) {
-      if (!v) { zone?.destroy(); zone = null; return false; }
-      if (zone || process.platform === 'darwin') return !!zone;
-      try {
-        zone = new Tray(nativeImage.createFromPath(icone()).resize({ width: win ? 32 : 22 }));
-        zone.setToolTip('Working Bob');
-        zone.setContextMenu(Menu.buildFromTemplate([{ label: L`Ouvrir Working Bob`, click: montrer }, { type: 'separator' }, { label: L`Quitter`, click: () => app.quit() }]));
-        zone.on('click', montrer);
-      } catch (e) { console.error(e); zone = null; }
-      return !!zone;
-    },
+    /** Fermer la fenêtre laisse Working Bob ouvert, à retrouver près de l'horloge (principal.js lit zoneActive()). Sans icône, la fenêtre se ferme. Sur Mac, c'est déjà le cas. */
+    async zone(v) { zone = !!v && principal.pres(); return zone; },
     /** Capture d'écran jointe au message : la liste des fenêtres et des écrans, puis l'image de celui choisi. Demandé une fois. */
     async ecrans() {
       if (!await accords.demande('ecran', L`Capturer l’écran ?`, L`Pour joindre à votre message l’image d’une fenêtre ou de l’écran. Rien n’est capturé sans votre clic.`, L`Autoriser`)) return null;
@@ -418,7 +408,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
     },
   };
   return {
-    zoneActive: () => !!zone,
+    zoneActive: () => zone,
     async faire(f, a) {
       if (!Object.hasOwn(F, f)) return { e: 'inconnu' };
       try { return { r: await F[f](...a) }; } catch (e) { if (!/^(absent|chemin|large|existe|sansgit|git|nom|commande|trop|ecriture|sansterm|sansgithub|adresse|sansssh|cle|empreinte|injoignable|serveur|gros|sousdossier|mcp|tunnel|machine|reseau|heb[a-z]+)$/.test(e.message)) console.error(e); return { e: e.message, dit: e.dit }; }

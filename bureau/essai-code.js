@@ -415,6 +415,8 @@ await p.click('nav.side .thr [data-a^="open:"] >> nth=0'); await p.waitForSelect
   lent = 5000; REPONSES.claude.push(cl([{ type: 'text', text: 'Voilà.' }], 'end_turn')); await p.fill('#say', 'Prenez votre temps'); await p.click('[data-a="send"]'); await attends(4200);
   const tenu = await eveille(); await p.waitForFunction(() => /Voilà/.test(document.querySelector('#log').innerText) && !document.querySelector('#vif'), null, { timeout: 30000 }); lent = 0; await attends(3600);
   note('ordinateur gardé éveillé pendant que Bob travaille, puis relâché', libre && tenu && !await eveille());
+  // Le mini logo près de l'horloge : là dès le début, fenêtre ouverte comme réduite. Un clic ramène la fenêtre.
+  if (process.platform !== 'darwin') note('mini logo près de l’horloge : présent, et un clic ramène la fenêtre réduite', await a.evaluate(({ app, BrowserWindow }) => new Promise(ok => { const m = app.mini, w = BrowserWindow.getAllWindows()[0]; if (!m || m.isDestroyed()) return ok(false); w.hide(); setTimeout(() => { const cache = !w.isVisible() && !m.isDestroyed(); m.emit('click'); setTimeout(() => ok(cache && w.isVisible()), 500); }, 400); })));
   // En cuisine : mode diffusion, zone de notification.
   await reg('labo', 'rgatb:diffusion'); const avD = vus.length;
   REPONSES.claude.push(cl([{ type: 'text', text: 'Écrivez à marie@exemple.fr, serveur 192.168.1.20.' }], 'end_turn')); await p.fill('#say', 'Mon adresse : jean@exemple.fr'); await p.click('[data-a="send"]');
@@ -424,7 +426,7 @@ await p.click('nav.side .thr [data-a^="open:"] >> nth=0'); await p.waitForSelect
   if (process.platform !== 'darwin') {
     await reg('labo', 'rgatb:zone'); await attends(3600);
     if ((await p.evaluate(() => thanksbobBureau.atelier('zone', true))).r) {
-      note('zone de notification : fermer la fenêtre la cache sans arrêter Working Bob', await a.evaluate(({ BrowserWindow }) => new Promise(ok => { const w = BrowserWindow.getAllWindows()[0]; w.close(); setTimeout(() => { const r = !w.isDestroyed() && !w.isVisible(); if (!w.isDestroyed()) w.show(); ok(r); }, 400); })));
+      note('zone de notification : fermer la fenêtre la cache sans arrêter Working Bob, le mini logo la ramène', await a.evaluate(({ app, BrowserWindow }) => new Promise(ok => { const w = BrowserWindow.getAllWindows()[0]; w.close(); setTimeout(() => { const r = !w.isDestroyed() && !w.isVisible() && !app.mini?.isDestroyed(); if (!w.isDestroyed()) app.mini.emit('click'); setTimeout(() => ok(r && w.isVisible()), 400); }, 400); })));
     } else note('zone de notification : absente sur cette machine, la fenêtre se ferme comme avant');
     await reg('labo', 'rgatb:zone'); await attends(3600);
   }

@@ -41,6 +41,9 @@ note('page sans accès à la machine', e.node === 'undefined' && e.pont === (pro
 note(`carte graphique : ${e.gpu} ; place : ${e.place} Go`);
 note('fichiers hors du dossier refusés', await p.evaluate(async l => (await Promise.all(l.map(u => fetch(u).then(r => r.status)))).every(s => s >= 400), ['/..%2f..%2fpackage.json', '/..%5c..%5cpackage.json', '/%2e%2e/%2e%2e/etc/passwd', '/nexiste.pas', ...APP ? ['/site/index.html'] : []]));
 
+// Le mini logo près de l'horloge : présent, et un clic ramène la fenêtre.
+if (!APP && process.platform !== 'darwin') note('mini logo près de l’horloge', await a.evaluate(({ app, BrowserWindow }) => new Promise(ok => { const m = app.mini, w = BrowserWindow.getAllWindows()[0]; if (!m || m.isDestroyed()) return ok(false); w.hide(); setTimeout(() => { m.emit('click'); setTimeout(() => ok(w.isVisible()), 500); }, 400); })));
+
 // Les services voient l'adresse du site ; leur refus reste un refus.
 const vus = [], srv = createServer((q, r) => { vus.push(q.headers.origin); const ouvert = q.url !== '/ferme'; r.writeHead(200, { ...ouvert ? { 'Access-Control-Allow-Origin': q.headers.origin || '', 'Access-Control-Allow-Headers': 'x-essai' } : { 'Access-Control-Allow-Origin': 'https://autre.fr' } }); r.end('oui'); }).listen(0, '127.0.0.1');
 await new Promise(r => srv.once('listening', r));

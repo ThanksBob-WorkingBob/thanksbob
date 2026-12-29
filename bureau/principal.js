@@ -1,5 +1,5 @@
 // Application de bureau : une fenêtre qui affiche la version web embarquée (dossier docs/), sans Internet.
-import { app, BrowserWindow, desktopCapturer, dialog, globalShortcut, ipcMain, Menu, protocol, session, shell, systemPreferences, webContents } from 'electron';
+import { app, BrowserWindow, desktopCapturer, dialog, globalShortcut, ipcMain, Menu, nativeImage, protocol, session, shell, systemPreferences, Tray, webContents } from 'electron';
 import paquetMaj from 'electron-updater';
 import { createReadStream, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join, normalize, sep } from 'node:path';
@@ -74,6 +74,20 @@ function retour(lien) {
 const montrer = (working = fenetre ? fenetre.working : WORKING) => { const f = ouvertes.get(working); if (!f) return ouvrir(working); if (f.isMinimized()) f.restore(); f.show(); f.focus(); };
 let debut = WORKING, pret = false;
 
+/** Le mini logo près de l'horloge, tant que l'application tourne, fenêtre ouverte, réduite ou cachée. Un clic la ramène. Sur Mac, le Dock le fait déjà. */
+let mini = null;
+function pres() {
+  if (process.platform === 'darwin') return null;
+  if (!mini) try {
+    // Une image par taille d'écran : le logo reste net à 100 %, 125 %, 150 % et 200 %.
+    const grand = nativeImage.createFromPath(join(DOCS, 'img', WORKING ? 'working-bob-mini.png' : 'web-192.png')), i = nativeImage.createEmpty(), base = WIN ? 16 : 22;
+    for (const scaleFactor of [1, 1.25, 1.5, 2, 3]) { const width = Math.round(base * scaleFactor); i.addRepresentation({ scaleFactor, width, height: width, buffer: grand.resize({ width, height: width, quality: 'best' }).toPNG() }); }
+    mini = new Tray(i); mini.setToolTip(NOM); mini.on('click', () => montrer()); app.mini = mini;   // les essais le retrouvent là
+  } catch (e) { console.error(e); mini = null; }
+  mini?.setContextMenu(Menu.buildFromTemplate([{ label: WORKING ? L`Ouvrir Working Bob` : L`Ouvrir Thanks Bob`, click: () => montrer() }, { type: 'separator' }, { label: L`Quitter`, click: () => app.quit() }]));
+  return mini;
+}
+
 // Raccourci Quitter (Paramètres, Général) : tout de suite, en appuyant deux fois, ou en gardant les touches enfoncées.
 let modeQuitter = '', appui = 0, dernier = 0;
 function toucheQuitter(f, tenu) {
@@ -120,9 +134,9 @@ function ouvrir(working = WORKING, fil = 0) {
       webviewTag: true, // le navigateur de WorkingBob, tenu à l'écart par will-attach-webview
       spellcheck: false }, // le correcteur téléchargerait ses dictionnaires chez Google
   });
-  fenetre = f; f.working = working; if (!fil) ouvertes.set(working, f); f.on('focus', () => { fenetre = f; });
+  pres(); fenetre = f; f.working = working; if (!fil) ouvertes.set(working, f); f.on('focus', () => { fenetre = f; });
   if (p.max && !fil) f.maximize();
-  const w = f.webContents, code = atelier({ accords, L, fenetre: () => f.isDestroyed() ? null : f, TYPES, montrer: () => montrer(working), principal: { detacher: id => ouvrir(working, id), canal, source: id => sources.set(w, id), quitter: v => { modeQuitter = v; }, raccourci: t => raccourci(t, d => { if (!f.isDestroyed()) f.webContents.send('atelier', d); }), dossier: () => { const d = duTerminal; duTerminal = ''; return d; } }, icone: () => join(DOCS, 'img', 'working-bob-192.png'), dire: d => { if (!f.isDestroyed()) f.webContents.send('atelier', d); } });
+  const w = f.webContents, code = atelier({ accords, L, fenetre: () => f.isDestroyed() ? null : f, TYPES, montrer: () => montrer(working), principal: { pres: () => !!pres(), detacher: id => ouvrir(working, id), canal, source: id => sources.set(w, id), quitter: v => { modeQuitter = v; }, raccourci: t => raccourci(t, d => { if (!f.isDestroyed()) f.webContents.send('atelier', d); }), dossier: () => { const d = duTerminal; duTerminal = ''; return d; } }, icone: () => join(DOCS, 'img', 'working-bob-192.png'), dire: d => { if (!f.isDestroyed()) f.webContents.send('atelier', d); } });
   ateliers.set(w, code);
   w.on('before-input-event', (e, i) => { if ((process.platform === 'darwin' ? i.meta : i.control) && !i.shift && !i.alt && i.key.toLowerCase() === 'q') { e.preventDefault(); if (i.type === 'keyDown') toucheQuitter(f, i.isAutoRepeat); } else if (i.type === 'keyUp' && i.key.toLowerCase() === 'q') appui = 0; });
   w.setWindowOpenHandler(({ url }) => { dehors(url); return { action: 'deny' }; });
@@ -161,7 +175,7 @@ let dico = {};
 function parler(l) {
   l = LANGUES.includes(l) ? l : 'en'; dico = {};
   if (l !== 'fr') try { const x = {}; runInNewContext(readFileSync(join(DOCS, 'js', 'langues', l + '.js'), 'utf8'), x); dico = x.DICO; } catch (e) { console.error(e); }
-  menu();
+  menu(); if (mini) pres();
 }
 const L = (t, ...v) => { const k = t.reduce((a, x, i) => a + '{' + (i - 1) + '}' + x); return (dico[k] || k).replace(/\{(\d)\}/g, (m, i) => v[i]); };
 
@@ -231,6 +245,7 @@ else {
   app.on('second-instance', (e, args, ou, autre) => { const l = lien(args); if (l) retour(l); else montrer(depuisTerminal(args) || !!autre?.working); });
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
   app.on('before-quit', () => { quitte = true; if (app.isReady()) globalShortcut.unregisterAll(); for (const c of ateliers.values()) { c.faire('zone', [false]); c.toutArreter(); } });
+  app.on('will-quit', () => { mini?.destroy(); mini = null; });
   app.on('activate', () => { if (app.isReady()) montrer(); });
   app.whenReady().then(() => {
     const s = session.defaultSession, nous = u => typeof u === 'string' && (u === ORIGINE || u.startsWith(ACCUEIL));

@@ -2553,5 +2553,7 @@ DICO = {
 "Bob lit sa dernière réponse à voix haute, avec les fichiers changés.": "Bob lee su última respuesta en voz alta, con los archivos cambiados.",
 "Garde sur cet appareil le texte de chaque yap, pour le reprendre plus tard.": "Guarda en este dispositivo el texto de cada yap, para recuperarlo más tarde.",
 "Ce qui écoute votre voix, et la voix de Bob": "Lo que escucha su voz, y la voz de Bob",
-"Cette option s’allume dans Paramètres, En cuisine.": "Esta opción se activa en Ajustes, En la cocina."
+"Cette option s’allume dans Paramètres, En cuisine.": "Esta opción se activa en Ajustes, En la cocina.",
+"Repères de la conversation": "Marcas de la conversación",
+"Ouvrir Thanks Bob": "Abrir Thanks Bob"
 }

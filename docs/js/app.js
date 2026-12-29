@@ -10,6 +10,8 @@ import * as ap from './appareil.js';
 import * as cx from './connexions.js';
 import * as web from './web.js';
 import * as cpt from './compte.js';
+import { flaque, reflet } from './flaque.js';
+import { reperes } from './reperes.js';
 import { ic, coul, logo } from './images.js';
 import { enseigne } from './enseigne.js';
 import * as terminal from './terminal.js';
@@ -568,7 +570,7 @@ const draw = garde => {
   // L'option choisie reste visible quand la rangée dépasse de l'écran.
   for (const b of document.querySelectorAll('.seg [aria-pressed=true]')) { const s = b.parentNode, d = b.offsetLeft - s.offsetLeft; if (d + b.offsetWidth > s.clientWidth) s.scrollLeft = d + b.offsetWidth - s.clientWidth; }
   for (const e of document.querySelectorAll('.seg')) debord(e);
-  tailles.appliquer(); fit(); FN.placer(); barreH.peindre(); vx?.placer();
+  tailles.appliquer(); fit(); FN.placer(); barreH.peindre(); vx?.placer(); o.rep?.placer();
   const log = $('#log'), k = log && conv()?.ms.length && [...log.querySelectorAll('.wrap')].at(-1);
   if (k) espace();
   if (garde) { $('.sc').scrollTop = haut; if (foc) $('#say')?.focus(); }
@@ -593,8 +595,12 @@ const toast = (t, f, nom = L`Annuler`, i) => {
   if (f) { const b = document.createElement('button'); b.textContent = nom; b.onclick = () => { f(); e.hidden = true; }; e.append(b); }
   e.hidden = false; tt = setTimeout(() => e.hidden = true, 6000);
 };
-// Working Bob pose ses messages en haut de la zone d'écriture (style.css) : elle s'agrandit le temps du message.
-new MutationObserver(() => { document.documentElement.style.setProperty('--dit', $('#toast').offsetHeight + 'px'); if (!wb()) return; fit(); if (S.at?.riche) dispatchEvent(new Event('resize')); }).observe($('#toast'), { attributes: true, attributeFilter: ['hidden'], childList: true });
+// Working Bob pose ses messages dans une flaque, en haut de la zone d'écriture (style.css) : elle s'agrandit le temps du message.
+new ResizeObserver(() => {
+  const e = $('#toast'), l = e.offsetWidth, h = e.offsetHeight, r = document.documentElement.style; r.setProperty('--dit', h + 'px'); if (!wb()) return;
+  if (l) { r.setProperty('--flaque', `path("${flaque(l, h)}")`); r.setProperty('--reflet', `path("${reflet(l, h)}")`); }
+  fit(); if (S.at?.riche) dispatchEvent(new Event('resize'));
+}).observe($('#toast'));
 let accord = null;                               // réponse attendue à une demande d'accord
 const D = $('#dlg'), FN = fenetres({ D, S: () => S, wb, pc, dans: enRg, accord: () => accord, quitter: () => X.rgferme(), montrer: l => { S.v = l.v; if (l.rg) S.rg = l.rg; if (l.conv !== undefined) S.conv = l.conv; draw(); } });
 const dlg = (h, c = '') => { const f = accord; FN.ouvrir(h, c); if (f === accord) f?.(false); }, shut = () => D.open && D.close();
@@ -1267,6 +1273,7 @@ const o = { wb, pc, enregistre, annoncer, dicManque, tog, ligne, quand, alleger,
 Object.assign(X, actionsCompte(o, E), actionsSynchro(o, E), actionsApplications(o, E), actionsFichiers(o, E), actionsIa(o, E), actionsProfils(o, E), actionsMenu(o, E), actionsGithub(o, E), actionsTraduction(o, E), actionsConso(o, E), actionsModele(o, E));
 const sgh = pageGithub(o, E);
 vx = o.vx = voixWb(o, E);
+o.rep = reperes(o, E);
 atl = atelier(o, E); o.acces = atl.acces; Object.assign(X, atl.actions, vx.actions, sgh.actions, { methodesFusion: sgh.METHODES });
 
 // Boutons qui demandent un compte.

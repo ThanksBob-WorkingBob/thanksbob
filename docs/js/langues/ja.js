@@ -2553,5 +2553,7 @@ DICO = {
 "Bob lit sa dernière réponse à voix haute, avec les fichiers changés.": "Bobが最後の答えを、変更したファイルと一緒に読み上げます。",
 "Garde sur cet appareil le texte de chaque yap, pour le reprendre plus tard.": "ヤップの文章をこの端末に保存し、後でまた使えるようにします。",
 "Ce qui écoute votre voix, et la voix de Bob": "声を聞き取るものと、Bobの声",
-"Cette option s’allume dans Paramètres, En cuisine.": "このオプションは「設定」の「調理中」でオンにできます。"
+"Cette option s’allume dans Paramètres, En cuisine.": "このオプションは「設定」の「調理中」でオンにできます。",
+"Repères de la conversation": "会話の目印",
+"Ouvrir Thanks Bob": "Thanks Bob を開く"
 }

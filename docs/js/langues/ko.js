@@ -2553,5 +2553,7 @@ DICO = {
 "Bob lit sa dernière réponse à voix haute, avec les fichiers changés.": "Bob이 마지막 답변을 변경된 파일과 함께 소리 내어 읽습니다.",
 "Garde sur cet appareil le texte de chaque yap, pour le reprendre plus tard.": "얩의 글을 이 기기에 보관하여 나중에 다시 쓸 수 있게 합니다.",
 "Ce qui écoute votre voix, et la voix de Bob": "목소리를 듣는 기능과 Bob의 목소리",
-"Cette option s’allume dans Paramètres, En cuisine.": "이 옵션은 설정, 요리 중에서 켤 수 있습니다."
+"Cette option s’allume dans Paramètres, En cuisine.": "이 옵션은 설정, 요리 중에서 켤 수 있습니다.",
+"Repères de la conversation": "대화 표시",
+"Ouvrir Thanks Bob": "Thanks Bob 열기"
 }
