@@ -41,7 +41,7 @@ export function effetsWb(o, E, { regl, web, naviguer, montrer }, base) {
   const attend = ms => new Promise(ok => setTimeout(ok, ms));
   const { btn, dlg, shut } = o, sites = new Map();   // sites : ce que la personne a répondu, le temps que l'application est ouverte
   const toujours = () => String(regl().sitesia || '').split(/[\s,]+/).map(x => x.toLowerCase()).filter(Boolean), hote = u => { try { return new URL(u).hostname.toLowerCase().replace(/^www\./, ''); } catch { return ''; } };
-  let repondre = null;
+  let repondre = null, tenu = 0;
   /** Une question à la personne. Fermer la fenêtre, c'est refuser. */
   const demande = async h => {
     for (let i = 0; i < 240 && document.querySelector('dialog[open]'); i++) await attend(500);
@@ -77,9 +77,12 @@ export function effetsWb(o, E, { regl, web, naviguer, montrer }, base) {
     async appareil_geste({ geste: g, x, y, x2, y2, texte }) { const r = await pont('appareilgeste', await appareil(), g === 'tape' ? { k: g, x, y } : g === 'glisse' ? { k: g, x, y, x2, y2 } : g === 'ecrit' ? { k: g, t: texte } : { k: 'touche', t: g }); if (r === null) return refus; await attend(800); return APP.appareil_lire(); },
   };
   /** Les outils de plus donnés à une IA reliée, selon les réglages. */
-  function outilsIa(etape) {
+  function outilsIa(etape, fil) {
     if (!PONT) return null; const a = regl(), l = [...a.navia ? OUTILS_NAV : [], ...a.appia ? OUTILS_APP : []]; if (!l.length) return null;
-    return { outils: l, sait: n => l.some(x => x.nom === n), async executer(n, q) { etape('page', n.startsWith('page') ? q.adresse || L`Navigateur` : L`Téléphone`); return (NAV[n] || APP[n])(q); } };
+    return { outils: l, sait: n => l.some(x => x.nom === n), async executer(n, q) {
+      // Le navigateur est unique : la discussion qui s'en sert le garde jusqu'à la fin de sa réponse.
+      if (n.startsWith('page')) { if (tenu && tenu !== fil && E.occupe(tenu)) throw new Error('Another discussion is using the browser right now. Continue without it, or tell the person.'); tenu = fil; }
+      etape('page', n.startsWith('page') ? q.adresse || L`Navigateur` : L`Téléphone`); return (NAV[n] || APP[n])(q); } };
   }
   function pageWeb(w) {
     if (!w.bobErreurs) { w.bobErreurs = 1; w.addEventListener('console-message', e => { if (e.level === 3 || e.level === 'error') { erreurs.push(String(e.message).slice(0, 300)); erreurs.splice(0, erreurs.length - 30); } }); }

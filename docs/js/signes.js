@@ -47,7 +47,7 @@ export function etatDe(c, { occupe = 0, bloque = false, reprises = new Map(), fi
   const recent = la - (c.ts || 0) < JOURS3;
   if (g.stop) { if (recent) return 'stop'; } else if (g.e) return 'rate';
   if (aRelire(c.gh)) return 'oeil';
-  if (!g.e && !g.stop && g.m !== 'Bob' && recent) { if (c.plan) return 'plan'; if (demandeQuoi(g.t)) return 'quest'; }
+  if (!g.e && !g.stop && g.m !== 'Bob' && recent) { if (c.plan === 1) return 'plan'; if (demandeQuoi(g.t)) return 'quest'; }
   return c.nv ? 'ok' : '';
 }
 /** Le logo de gauche : la pull request si elle est connue, sinon la branche. */

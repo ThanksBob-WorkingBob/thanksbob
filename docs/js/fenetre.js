@@ -16,7 +16,7 @@ export const REMIS = ['besoin', 'nappli', 'aplat', 'ordre', 'encours', 'taille',
   'sansnav', 'cepingle', 'carch', 'csup', 'cterm', 'reste', 'heure', 'jeu', 'theme', 'couleur', 'contraste', 'largeur', 'pd', 'police', 'corps', 'mono', 'img', 'relance', 'fin', 'annonce', 'titrefil', 'difcote', 'difesp', 'difouvert', 'difcoul', 'difpan', 'liens', 'touches',
   'moteur', 'navprive', 'depart', 'closgarde', 'matin', 'tirer', 'eveil', 'diffusion', 'zone', 'sanscap', 'capmuet', 'capsansflash', 'secours', 'reprise', 'fils', 'sansregles', 'sansvif', 'navsites', 'sitesia', 'compact', 'suite', 'revue', 'profils', 'profil', 'fusion', 'vidvoix', 'apppage', 'canal',
   'quitter', 'panfil', 'apercuh', 'sanscarte', 'lignefil', 'lignefilplus', 'effortvue', 'sansmaths', 'riche', 'verre', 'ctrlinverse', 'oufichier', 'prici', 'quand', 'audio', 'capson', 'captexte', 'capglobal', 'cliargsclaude', 'cliargscodex', 'sansusageclaude', 'sansusagecodex', 'climajauto', 'climajint', 'texteia', 'titres', 'reports', 'closfusion', 'iadef', 'effdef', 'lieudef', 'clonehote',
-  'navia', 'navflotte', 'vidfps', 'vidtouches', 'appia', 'convcommit', 'sanscredit', 'guides', 'copou', 'copdistant', 'copvite', 'copfils', 'copfusion', 'copjours', 'sanslocal', 'reprendre', 'fond', 'menage', 'groupefond', 'compactfond', 'etapesvieux', 'voix', 'sansordres', 'sansappel', 'sansraconte', 'sansyaps'];
+  'navia', 'navflotte', 'vidfps', 'vidtouches', 'appia', 'convcommit', 'sanscredit', 'guides', 'copou', 'copdistant', 'copvite', 'copfils', 'copfusion', 'copjours', 'sanslocal', 'reprendre', 'fond', 'menage', 'groupefond', 'compactfond', 'etapesvieux', 'voix', 'sansordres', 'sansappel', 'sansraconte', 'sansyaps', 'tab', 'tabia', 'sanspoints'];
 /** Composants open source livrés avec l'application : nom, version, licence, fichier du texte. Les versions sont celles de docs/moteur/VERSIONS.md. */
 export const COMPOSANTS = [
   ['wllama (llama.cpp)', '4.1.0', 'MIT', 'moteur/LICENCE-wllama.txt'], ['PDF.js', '6.5.438', 'Apache 2.0', 'moteur/LICENCE-pdfjs.txt'], ['Tesseract.js', '7.0.0', 'Apache 2.0', 'moteur/LICENCE-tesseract.txt'],
@@ -32,10 +32,10 @@ export const quand = t => new Date(t).toLocaleString(REGION, { weekday: 'short',
 /** Discussion rangée dans Archives : à la main, ou après un temps sans rien écrire. */
 export const rangee = (c, a = {}, t = Date.now()) => c.ar === 1 || !!a.clos && c.ar !== 0 && !(a.closgarde && (c.ep || Object.keys(c.gh?.ch || {}).length)) && !!c.ts && t - c.ts > a.clos * 864e5;
 /** Ordre des projets et des discussions dans le menu : [clé, discussions]. Les plus récentes d'abord. */
-export function rangs(chats, a = {}, occupe = 0) {
+export function rangs(chats, a = {}, occupe = () => false) {
   const cle = c => a.aplat ? '' : c.gh?.local || c.gh?.d || '', g = new Map(), haut = [];
   for (const c of [...chats].reverse()) {
-    if (a.encours && (c.id === occupe || c.nv || Object.keys(c.gh?.ch || {}).length)) { haut.push(c); continue; }
+    if (a.encours && (occupe(c.id) || c.nv || Object.keys(c.gh?.ch || {}).length)) { haut.push(c); continue; }
     const k = cle(c); g.has(k) || g.set(k, []); g.get(k).push(c);
   }
   const l = [...g], n = x => x[1][0].gh?.d.split('/').at(-1) || '\uffff';
@@ -50,7 +50,7 @@ export function fenetre(o, P, h) {
     ['', [['general', 'droite', L`Général`], ['apparence', 'palette', L`Apparence`], ['clavier', 'menu', L`Raccourcis clavier`]]],
     [L`IA`, [['code', 'ai', L`Fournisseurs`], ['usage', 'jauge', L`Utilisation`], ['capacites', 'cube', L`Outils`], ['mcp', 'prise', L`Serveurs MCP`], ['navigateur', 'globe', L`Navigateur`]]],
     [L`Discussions`, [['discussion', 'chat', L`Discussion`], ['convs', 'relire', L`Conversations`], ['voix', 'mic', L`Voix et dictée`], ['captures', 'cam', L`Captures d’écran`], ['archives', 'valise', L`Archives`]]],
-    [L`Code`, [['projets', 'projet', L`Projets`], ['versions', 'swap', L`Modifications et GitHub`], ['copies', 'copy', L`Copies de travail`]]],
+    [L`Code`, [['projets', 'projet', L`Projets`], ...PONT ? [['editeur', 'pen', L`Éditeur`]] : [], ['versions', 'swap', L`Modifications et GitHub`], ['copies', 'copy', L`Copies de travail`]]],
     [L`Travail automatique`, [['taches', 'horloge', L`Tâches planifiées`], ...PONT ? [['nuit', 'srv', L`Travail de nuit`], ['flux', 'next', L`Suites d’étapes`]] : []]],
     [L`Autres appareils`, [['appareils', 'appareils', L`Appareils et simulateurs`], ['distants', 'term', L`Environnements distants`], ['partage', 'lien', L`Partage et tunnels`]]],
     [L`Compte`, [['compte', 'moi', L`Compte`], ...cpt.vend() ? [['facture', 'carte', L`Facturation`]] : [], ['prive', 'cadenas', L`Confidentialité`], ['bien', 'coeur', L`Bien-être`]]],
@@ -219,6 +219,14 @@ export function fenetre(o, P, h) {
     },
     nuit: () => o.atelier().nuit.page({ titre, carte, choix, champ, ligne }),
     ...Object.fromEntries(['mcp', 'appareils', 'distants', 'partage'].map(k => [k, () => o.atelier().outils[k](kit())])),
+    editeur() {
+      const a = at();
+      return titre(L`Éditeur`) + carte(L`Bob dans l’éditeur`,
+        tog('tab', a.tab, L`Compléter avec Tab`, L`L’IA propose la suite pendant que vous écrivez. Tab l’accepte, Échap l’ignore.`),
+        choix(L`IA de l’éditeur`, L`Pour la touche Tab. Prenez une IA rapide et peu chère : elle répond à chaque pause.`, listeIa('tabia', L`Celle des petits textes`)),
+        choix(L`Modifier sur place`, L`Choisissez un passage, appuyez sur ces touches et dites ce que vous voulez.`, `<kbd>${ecrit(de(GROUPES().flatMap(g => g[1]).find(x => x[0] === 'surplace'), a))}</kbd>`))
+        + carte(L`Points de retour`, tog('rgatb:sanspoints', !a.sanspoints, L`Garder l’état des fichiers avant chaque demande`, L`Sous chacun de vos messages, « Revenir ici » remet les fichiers comme avant. Les copies restent sur cet ordinateur, hors de votre dépôt ; les fichiers de clés n’en font pas partie.`));
+    },
     copies: () => plus().copies(kit()), diag: () => plus().diag(kit()), flux: () => plus().flux(kit()), projets: () => plus().projets(kit()),
     labo() {
       const a = at();

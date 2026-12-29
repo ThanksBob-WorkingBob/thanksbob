@@ -39,6 +39,7 @@
       "cli.js",
       "machine.js",
       "copies.js",
+      "points.js",
       "entretien.js",
       "portail.js",
       "reprises.js",

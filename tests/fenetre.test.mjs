@@ -16,6 +16,6 @@ test('menu : par projet, par nom, en cours', () => {
   const l = [c(1, 'b'), c(2, 'a'), c(3, 'b'), c(4, 'z', { nv: 1 })];
   assert.deepEqual(rangs(l).l.map(([k, x]) => [k, x.map(y => y.id)]), [['z', [4]], ['b', [3, 1]], ['a', [2]]]);
   assert.deepEqual(rangs(l, { ordre: 'nom' }).l.map(x => x[0]), ['a', 'b', 'z']);
-  const r = rangs(l, { encours: true }, 2); assert.deepEqual(r.haut.map(x => x.id), [4, 2]); assert.deepEqual(r.l.map(x => x[0]), ['b']);
+  const r = rangs(l, { encours: true }, id => id === 2); assert.deepEqual(r.haut.map(x => x.id), [4, 2]); assert.deepEqual(r.l.map(x => x[0]), ['b']);
   assert.deepEqual(rangs(l, { aplat: true }).l.map(([, x]) => x.map(y => y.id)), [[4, 3, 2, 1]]);
 });

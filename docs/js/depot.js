@@ -121,6 +121,31 @@ export function differences(avant, apres, max = 300) {
   return { plus, moins, l: l.length > max ? [...l.slice(0, max), ['…', '']] : l };
 }
 
+/** Les passages qui changent entre deux textes : [{ a, n, b, m, moins, plus }] (première ligne et nombre de lignes, avant puis après). */
+export function morceaux(avant, apres) {
+  const x = avant.split('\n'), y = apres.split('\n'), r = []; let d = 0, f = 0;
+  while (d < x.length && d < y.length && x[d] === y[d]) d++;
+  while (f < x.length - d && f < y.length - d && x[x.length - 1 - f] === y[y.length - 1 - f]) f++;
+  const p = x.slice(d, x.length - f), q = y.slice(d, y.length - f); if (!p.length && !q.length) return r;
+  const un = (a, n, b, m) => r.push({ a, n, b, m, moins: x.slice(a, a + n), plus: y.slice(b, b + m) });
+  if (p.length * q.length > 2e6) { un(d, p.length, d, q.length); return r; }
+  const T = Array.from({ length: p.length + 1 }, () => new Uint16Array(q.length + 1));
+  for (let i = p.length - 1; i >= 0; i--) for (let j = q.length - 1; j >= 0; j--) T[i][j] = p[i] === q[j] ? T[i + 1][j + 1] + 1 : Math.max(T[i + 1][j], T[i][j + 1]);
+  for (let i = 0, j = 0; i < p.length || j < q.length;) {
+    if (i < p.length && j < q.length && p[i] === q[j]) { i++; j++; continue; }
+    const a = i, b = j;
+    while ((i < p.length || j < q.length) && !(i < p.length && j < q.length && p[i] === q[j])) if (j >= q.length || i < p.length && T[i + 1][j] >= T[i][j + 1]) i++; else j++;
+    un(d + a, i - a, d + b, j - b);
+  }
+  return r;
+}
+/** Le texte où seuls les passages dont le numéro est dans `gardes` sont appliqués. */
+export function assembler(avant, l, gardes) {
+  const x = avant.split('\n'), r = []; let i = 0;
+  l.forEach((m, k) => { r.push(...x.slice(i, m.a), ...gardes.includes(k) ? m.plus : m.moins); i = m.a + m.n; });
+  return [...r, ...x.slice(i)].join('\n');
+}
+
 const blanc = t => t.replace(/\s+/g, '');
 /** Les lignes où seuls les espaces changent redeviennent des lignes pareilles. Rend { l, plus, moins }. */
 export function sansEspaces(l) {
