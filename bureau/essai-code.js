@@ -363,7 +363,7 @@ await p.click('nav.side .thr [data-a^="open:"] >> nth=0'); await p.waitForSelect
   await p.keyboard.press(CT + '+,'); await p.click('.rwn [data-a="rg:discussion"]'); await p.click('[data-a="rgremet"]'); await p.click('[data-a="rgremetok"]'); await p.keyboard.press('Escape'); await attends(300); note('tout rétabli', (await p.title()) === 'Working Bob' && !await p.$('#log .dif .duo'));
 }
 
-// Suite des réglages : navigateur, conversations, tâches planifiées, captures d'écran, maintenance, à l'essai.
+// Suite des réglages : navigateur, conversations, tâches planifiées, captures d'écran, maintenance, en cuisine.
 {
   const CT = process.platform === 'darwin' ? 'Meta' : 'Control';
   const reg = async (rub, ...sel) => { await p.keyboard.press(CT + '+,'); await p.waitForSelector('.rwf'); await p.click(`.rwn [data-a="rg:${rub}"]`); for (const s of sel) await p.click(`.rwf .sc [data-a="${s}"]`); await p.keyboard.press('Escape'); await attends(250); };
@@ -410,7 +410,7 @@ await p.click('nav.side .thr [data-a^="open:"] >> nth=0'); await p.waitForSelect
   lent = 5000; REPONSES.claude.push(cl([{ type: 'text', text: 'Voilà.' }], 'end_turn')); await p.fill('#say', 'Prenez votre temps'); await p.click('[data-a="send"]'); await attends(4200);
   const tenu = await eveille(); await p.waitForFunction(() => /Voilà/.test(document.querySelector('#log').innerText) && !document.querySelector('#vif'), null, { timeout: 30000 }); lent = 0; await attends(3600);
   note('ordinateur gardé éveillé pendant que Bob travaille, puis relâché', libre && tenu && !await eveille());
-  // À l'essai : mode diffusion, zone de notification.
+  // En cuisine : mode diffusion, zone de notification.
   await reg('labo', 'rgatb:diffusion'); const avD = vus.length;
   REPONSES.claude.push(cl([{ type: 'text', text: 'Écrivez à marie@exemple.fr, serveur 192.168.1.20.' }], 'end_turn')); await p.fill('#say', 'Mon adresse : jean@exemple.fr'); await p.click('[data-a="send"]');
   await p.waitForFunction(n => document.querySelectorAll('#log .me').length && /serveur/.test(document.querySelector('#log').innerText) && !document.querySelector('#vif'), null, { timeout: 30000 }); await attends(300);

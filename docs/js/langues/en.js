@@ -1596,7 +1596,7 @@ DICO = {
 "Tous les jours à {0}": "Every day at {0}",
 "Captures d’écran": "Screenshots",
 "Tâches planifiées": "Scheduled tasks",
-"À l’essai": "Experimental",
+"En cuisine": "In the kitchen",
 "Garder les discussions épinglées et celles qui vous attendent": "Keep pinned chats and chats waiting for you",
 "Elles ne sont jamais archivées toutes seules.": "They’re never archived automatically.",
 "Le matin commence à": "Morning starts at",
@@ -1634,7 +1634,8 @@ DICO = {
 "Pas encore de tâche planifiée.": "No scheduled tasks yet.",
 "Nouvelle tâche": "New task",
 "Partir d’un exemple": "Start from an example",
-"Des fonctions encore jeunes. Elles peuvent changer.": "Features that are still new. They may change.",
+"Fonctionnalités en bêta et en test": "Features in beta and in testing",
+"Bob les teste encore : elles peuvent changer, ou rater de temps en temps. Allumez celles que vous voulez goûter.": "Bob is still testing them: they may change, or fail from time to time. Turn on the ones you want to taste.",
 "Mode diffusion": "Streaming mode",
 "Masque à l’écran les adresses e-mail, les adresses IP et les clés reconnues, pour partager votre écran. Certaines peuvent rester visibles. Le texte envoyé et copié ne change pas.": "Hides email addresses, IP addresses and recognized keys on screen, so you can share your screen. Some may still be visible. Text you send and copy doesn’t change.",
 "Rester dans la zone de notification": "Stay in the system tray",
@@ -2188,5 +2189,5 @@ DICO = {
 "Bob lit sa dernière réponse à voix haute, avec les fichiers changés.": "Bob reads his last answer out loud, with the changed files.",
 "Garde sur cet appareil le texte de chaque yap, pour le reprendre plus tard.": "Keeps the text of each yap on this device, so you can use it again later.",
 "Ce qui écoute votre voix, et la voix de Bob": "What listens to your voice, and Bob’s voice",
-"Cette option s’allume dans Paramètres, À l’essai.": "This option is turned on in Settings, Experimental."
+"Cette option s’allume dans Paramètres, En cuisine.": "This option is turned on in Settings, In the kitchen."
 }

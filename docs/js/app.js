@@ -216,7 +216,7 @@ const verifier = async () => {
 
 // ---------- Texte des réponses ----------
 // Pas de lien cliquable pour un enfant, ni dans un message douteux qu'on fait vérifier.
-/** Mode diffusion (Working Bob, À l'essai) : ce qui ressemble à une adresse ou à une clé est masqué à l'écran. */
+/** Mode diffusion (Working Bob, En cuisine) : ce qui ressemble à une adresse ou à une clé est masqué à l'écran. */
 const voile = t => wb() && S.at?.diffusion ? masquer(t) : t;
 const md = (t, c = S.v === 'chat' ? conv() : null) => rendre(voile(t), { liens: !kid() && c?.a !== 'arn' });
 

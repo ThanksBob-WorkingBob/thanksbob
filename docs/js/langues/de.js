@@ -1596,7 +1596,7 @@ DICO = {
 "Tous les jours à {0}": "Jeden Tag um {0}",
 "Captures d’écran": "Bildschirmfotos",
 "Tâches planifiées": "Geplante Aufgaben",
-"À l’essai": "In Erprobung",
+"En cuisine": "In der Küche",
 "Garder les discussions épinglées et celles qui vous attendent": "Angeheftete und auf Sie wartende Unterhaltungen behalten",
 "Elles ne sont jamais archivées toutes seules.": "Sie werden nie von selbst archiviert.",
 "Le matin commence à": "Der Morgen beginnt um",
@@ -1634,7 +1634,8 @@ DICO = {
 "Pas encore de tâche planifiée.": "Noch keine geplante Aufgabe.",
 "Nouvelle tâche": "Neue Aufgabe",
 "Partir d’un exemple": "Mit einem Beispiel beginnen",
-"Des fonctions encore jeunes. Elles peuvent changer.": "Noch junge Funktionen. Sie können sich ändern.",
+"Fonctionnalités en bêta et en test": "Funktionen in Beta und in Erprobung",
+"Bob les teste encore : elles peuvent changer, ou rater de temps en temps. Allumez celles que vous voulez goûter.": "Bob testet sie noch: Sie können sich ändern oder ab und zu misslingen. Schalten Sie ein, was Sie probieren möchten.",
 "Mode diffusion": "Streaming-Modus",
 "Masque à l’écran les adresses e-mail, les adresses IP et les clés reconnues, pour partager votre écran. Certaines peuvent rester visibles. Le texte envoyé et copié ne change pas.": "Verdeckt erkannte E-Mail-Adressen, IP-Adressen und Schlüssel auf dem Bildschirm, damit Sie ihn teilen können. Manche können sichtbar bleiben. Gesendeter und kopierter Text ändert sich nicht.",
 "Rester dans la zone de notification": "Im Infobereich bleiben",
@@ -2188,5 +2189,5 @@ DICO = {
 "Bob lit sa dernière réponse à voix haute, avec les fichiers changés.": "Bob liest seine letzte Antwort laut vor, mit den geänderten Dateien.",
 "Garde sur cet appareil le texte de chaque yap, pour le reprendre plus tard.": "Behält den Text jedes Yaps auf diesem Gerät, damit Sie ihn später wieder verwenden können.",
 "Ce qui écoute votre voix, et la voix de Bob": "Was Ihre Stimme hört, und Bobs Stimme",
-"Cette option s’allume dans Paramètres, À l’essai.": "Diese Option schalten Sie unter Einstellungen, In Erprobung ein."
+"Cette option s’allume dans Paramètres, En cuisine.": "Diese Option schalten Sie unter Einstellungen, In der Küche ein."
 }

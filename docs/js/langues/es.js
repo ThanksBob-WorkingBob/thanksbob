@@ -1596,7 +1596,7 @@ DICO = {
 "Tous les jours à {0}": "Todos los días a las {0}",
 "Captures d’écran": "Capturas de pantalla",
 "Tâches planifiées": "Tareas programadas",
-"À l’essai": "En pruebas",
+"En cuisine": "En la cocina",
 "Garder les discussions épinglées et celles qui vous attendent": "Conservar las conversaciones fijadas y las que esperan su respuesta",
 "Elles ne sont jamais archivées toutes seules.": "Nunca se archivan solas.",
 "Le matin commence à": "La mañana empieza a las",
@@ -1634,7 +1634,8 @@ DICO = {
 "Pas encore de tâche planifiée.": "Todavía no hay ninguna tarea programada.",
 "Nouvelle tâche": "Nueva tarea",
 "Partir d’un exemple": "Empezar con un ejemplo",
-"Des fonctions encore jeunes. Elles peuvent changer.": "Funciones todavía recientes. Pueden cambiar.",
+"Fonctionnalités en bêta et en test": "Funciones en beta y en pruebas",
+"Bob les teste encore : elles peuvent changer, ou rater de temps en temps. Allumez celles que vous voulez goûter.": "Bob todavía las está probando: pueden cambiar o fallar de vez en cuando. Active las que quiera probar.",
 "Mode diffusion": "Modo emisión",
 "Masque à l’écran les adresses e-mail, les adresses IP et les clés reconnues, pour partager votre écran. Certaines peuvent rester visibles. Le texte envoyé et copié ne change pas.": "Oculta en la pantalla las direcciones de correo, las direcciones IP y las claves reconocidas, para que pueda compartir su pantalla. Algunas pueden seguir visibles. El texto enviado y copiado no cambia.",
 "Rester dans la zone de notification": "Seguir en el área de notificación",
@@ -2188,5 +2189,5 @@ DICO = {
 "Bob lit sa dernière réponse à voix haute, avec les fichiers changés.": "Bob lee su última respuesta en voz alta, con los archivos cambiados.",
 "Garde sur cet appareil le texte de chaque yap, pour le reprendre plus tard.": "Guarda en este dispositivo el texto de cada yap, para recuperarlo más tarde.",
 "Ce qui écoute votre voix, et la voix de Bob": "Lo que escucha su voz, y la voz de Bob",
-"Cette option s’allume dans Paramètres, À l’essai.": "Esta opción se activa en Ajustes, En pruebas."
+"Cette option s’allume dans Paramètres, En cuisine.": "Esta opción se activa en Ajustes, En la cocina."
 }

@@ -1596,7 +1596,7 @@ DICO = {
 "Tous les jours à {0}": "매일 {0}",
 "Captures d’écran": "화면 캡처",
 "Tâches planifiées": "예약 작업",
-"À l’essai": "실험 기능",
+"En cuisine": "요리 중",
 "Garder les discussions épinglées et celles qui vous attendent": "고정한 대화와 확인을 기다리는 대화는 보관하지 않기",
 "Elles ne sont jamais archivées toutes seules.": "이런 대화는 자동으로 보관되지 않습니다.",
 "Le matin commence à": "아침 시작 시간",
@@ -1634,7 +1634,8 @@ DICO = {
 "Pas encore de tâche planifiée.": "아직 예약 작업이 없습니다.",
 "Nouvelle tâche": "새 작업",
 "Partir d’un exemple": "예시로 시작하기",
-"Des fonctions encore jeunes. Elles peuvent changer.": "아직 다듬는 중인 기능입니다. 바뀔 수 있습니다.",
+"Fonctionnalités en bêta et en test": "베타 및 시험 중인 기능",
+"Bob les teste encore : elles peuvent changer, ou rater de temps en temps. Allumez celles que vous voulez goûter.": "Bob이 아직 시험하고 있습니다. 바뀌거나 가끔 실패할 수 있습니다. 맛보고 싶은 기능을 켜세요.",
 "Mode diffusion": "방송 모드",
 "Masque à l’écran les adresses e-mail, les adresses IP et les clés reconnues, pour partager votre écran. Certaines peuvent rester visibles. Le texte envoyé et copié ne change pas.": "화면을 공유할 수 있도록 이메일 주소, IP 주소, 인식된 키를 화면에서 가립니다. 일부는 보일 수 있습니다. 보내거나 복사하는 텍스트는 바뀌지 않습니다.",
 "Rester dans la zone de notification": "알림 영역에 남기",
@@ -2188,5 +2189,5 @@ DICO = {
 "Bob lit sa dernière réponse à voix haute, avec les fichiers changés.": "Bob이 마지막 답변을 변경된 파일과 함께 소리 내어 읽습니다.",
 "Garde sur cet appareil le texte de chaque yap, pour le reprendre plus tard.": "얩의 글을 이 기기에 보관하여 나중에 다시 쓸 수 있게 합니다.",
 "Ce qui écoute votre voix, et la voix de Bob": "목소리를 듣는 기능과 Bob의 목소리",
-"Cette option s’allume dans Paramètres, À l’essai.": "이 옵션은 설정, 실험 기능에서 켤 수 있습니다."
+"Cette option s’allume dans Paramètres, En cuisine.": "이 옵션은 설정, 요리 중에서 켤 수 있습니다."
 }

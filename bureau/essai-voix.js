@@ -47,11 +47,11 @@ await p.evaluate(() => {
   globalThis.SpeechSynthesisUtterance = function (text) { this.text = text; };
 });
 
-// Éteinte au début : elle s'allume dans Paramètres, À l'essai.
+// Éteinte au début : elle s'allume dans Paramètres, En cuisine.
 await attends(500); note('au début : pas de barre, le bouton micro habituel', !await p.isVisible('#vx') && await p.$$eval('.say [data-a^="mic:"]', l => l.some(b => getComputedStyle(b).display !== 'none')));
-await p.keyboard.press('Control+Shift+Y'); note('raccourci sans la barre : il dit où l’allumer', await jusque(async () => /À l’essai/.test(await p.innerText('#toast')), 3000));
+await p.keyboard.press('Control+Shift+Y'); note('raccourci sans la barre : il dit où l’allumer', await jusque(async () => /En cuisine/.test(await p.innerText('#toast')), 3000));
 const labo = async (...l) => { await p.keyboard.press('Control+,'); await p.waitForSelector('.rwf'); await p.click('.rwn [data-a="rg:labo"]'); for (const k of l) await p.click(`.rwf .sc [data-a="rgatb:${k}"]`); await attends(200); };
-await labo('voix'); note('À l’essai : la barre s’allume, ses trois options avec', await p.$$eval('.rwf .sc [data-a^="rgatb:sans"]', l => l.map(b => b.getAttribute('aria-checked')).join()) === 'true,true,true'); await p.locator('.rwf .sc [data-a="rgatb:sansyaps"]').scrollIntoViewIfNeeded(); await attends(300); await p.screenshot({ path: join(PHOTOS, 'voix-a-l-essai.png') });
+await labo('voix'); note('En cuisine : la page dit que c’est en bêta et en test', /bêta/.test(await p.innerText('.rwf .cuis')) && /teste/.test(await p.innerText('.rwf .cuis')) && await p.isVisible('.rwn [data-a="rg:labo"] svg')); note('En cuisine : la barre s’allume, ses trois options avec', await p.$$eval('.rwf .sc [data-a^="rgatb:sans"]', l => l.map(b => b.getAttribute('aria-checked')).join()) === 'true,true,true'); await p.locator('.rwf .sc [data-a="rgatb:sansyaps"]').scrollIntoViewIfNeeded(); await attends(300); await p.screenshot({ path: join(PHOTOS, 'en-cuisine.png') });
 await p.click('.rwf .sc [data-a="rgatb:sansappel"]'); await p.click('.rwf .sc [data-a="rgatb:sansyaps"]'); await p.keyboard.press('Escape'); await attends(400);
 note('options coupées : leurs boutons s’en vont', await p.$$eval('#vx button', l => l.map(b => b.dataset.a).join()) === 'vx:yap,vx:lire'); await labo('sansappel', 'sansyaps'); await p.keyboard.press('Escape'); await attends(300);
 // La barre, à la page d'ouverture.

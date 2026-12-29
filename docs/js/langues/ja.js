@@ -1596,7 +1596,7 @@ DICO = {
 "Tous les jours à {0}": "毎日{0}",
 "Captures d’écran": "スクリーンショット",
 "Tâches planifiées": "予定タスク",
-"À l’essai": "お試し中",
+"En cuisine": "調理中",
 "Garder les discussions épinglées et celles qui vous attendent": "ピン留めしたチャットと返事待ちのチャットを残す",
 "Elles ne sont jamais archivées toutes seules.": "これらが自動でアーカイブされることはありません。",
 "Le matin commence à": "朝の始まり",
@@ -1634,7 +1634,8 @@ DICO = {
 "Pas encore de tâche planifiée.": "予定タスクはまだありません。",
 "Nouvelle tâche": "新しいタスク",
 "Partir d’un exemple": "例から始める",
-"Des fonctions encore jeunes. Elles peuvent changer.": "まだ開発中の機能です。変わることがあります。",
+"Fonctionnalités en bêta et en test": "ベータ版・テスト中の機能",
+"Bob les teste encore : elles peuvent changer, ou rater de temps en temps. Allumez celles que vous voulez goûter.": "Bobがまだテストしています。変わったり、うまく動かなかったりすることがあります。味見したいものをオンにしてください。",
 "Mode diffusion": "配信モード",
 "Masque à l’écran les adresses e-mail, les adresses IP et les clés reconnues, pour partager votre écran. Certaines peuvent rester visibles. Le texte envoyé et copié ne change pas.": "画面を共有できるように、画面上のメールアドレス、IPアドレス、認識できたキーを隠します。一部は表示されたままになることがあります。送信やコピーされる文章は変わりません。",
 "Rester dans la zone de notification": "通知領域に残す",
@@ -2188,5 +2189,5 @@ DICO = {
 "Bob lit sa dernière réponse à voix haute, avec les fichiers changés.": "Bobが最後の答えを、変更したファイルと一緒に読み上げます。",
 "Garde sur cet appareil le texte de chaque yap, pour le reprendre plus tard.": "ヤップの文章をこの端末に保存し、後でまた使えるようにします。",
 "Ce qui écoute votre voix, et la voix de Bob": "声を聞き取るものと、Bobの声",
-"Cette option s’allume dans Paramètres, À l’essai.": "このオプションは「設定」の「お試し中」でオンにできます。"
+"Cette option s’allume dans Paramètres, En cuisine.": "このオプションは「設定」の「調理中」でオンにできます。"
 }

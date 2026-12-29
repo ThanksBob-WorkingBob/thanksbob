@@ -1,6 +1,6 @@
 // La barre de voix de Working Bob, sur l'ordinateur : parler sans s'arrêter, appeler Bob, l'écouter raconter, retrouver ses yaps.
 // Que des boutons, avec un ruban entre eux : de toutes les couleurs quand la personne parle, bleu quand c'est Bob.
-// Elle s'allume dans Paramètres, À l'essai (S.at.voix), où chaque option a son interrupteur.
+// Elle s'allume dans Paramètres, En cuisine (S.at.voix), où chaque option a son interrupteur.
 // La voix écrit et demande. Elle ne donne jamais d'accord : une commande ou un fichier se valide toujours d'un clic.
 import { L, REGION } from './langue.js';
 import { ic } from './images.js';
@@ -237,5 +237,5 @@ export const voixWb = (o, E) => {
   };
   return { placer, repondu, montree: () => !barre.hidden, enAppel: c => mode === 'appel' && c === fil, actions: { vx: (a, x) => FAIRE[a]?.(x) },
     /** Le raccourci du clavier : commencer un yap, ou le finir. Faux si la barre n'est pas là. */
-    dicter() { if (barre.hidden) return false; mode === 'yap' ? finir() : commencer('yap'); return true; }, faire: (a, sans) => { if (reg().voix && !reg()[sans]) { if (!barre.hidden) FAIRE[a](); } else toast(L`Cette option s’allume dans Paramètres, À l’essai.`); } };
+    dicter() { if (barre.hidden) return false; mode === 'yap' ? finir() : commencer('yap'); return true; }, faire: (a, sans) => { if (reg().voix && !reg()[sans]) { if (!barre.hidden) FAIRE[a](); } else toast(L`Cette option s’allume dans Paramètres, En cuisine.`); } };
 };
