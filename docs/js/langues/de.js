@@ -2996,7 +2996,6 @@ DICO = {
 "Les changements n’ont pas pu être lus.": "Die Änderungen konnten nicht gelesen werden.",
 "C’est fait.": "Erledigt.",
 "Ces fichiers n’ont pas pu être repris : {0}.": "Diese Dateien konnten nicht übernommen werden: {0}.",
-"Cette IA retirait aussi ces fichiers. À vous de les supprimer : {0}.": "Diese KI hat auch diese Dateien entfernt. Löschen Sie sie bei Bedarf selbst: {0}.",
 "Les copies des essais se retirent dans Paramètres, Copies de travail.": "Die Kopien der Versuche entfernen Sie unter Einstellungen, Arbeitskopien.",
 "Le travail de {0} attend votre accord": "Die Arbeit von {0} wartet auf Ihre Zustimmung",
 "Quatre IA au plus.": "Höchstens vier KIs.",
@@ -3115,5 +3114,11 @@ DICO = {
 "N’en montrer qu’une": "Nur eine zeigen",
 "Quatre discussions au plus.": "Höchstens vier Unterhaltungen.",
 "Reprendre vos réglages de {0} ?": "Ihre Einstellungen aus {0} übernehmen?",
-"Working Bob lit ses réglages, ses raccourcis, son thème et la liste de ses extensions. Il n’y change rien.": "Working Bob liest die Einstellungen, die Tastenkürzel, das Design und die Liste der Erweiterungen. Es ändert dort nichts."
+"Working Bob lit ses réglages, ses raccourcis, son thème et la liste de ses extensions. Il n’y change rien.": "Working Bob liest die Einstellungen, die Tastenkürzel, das Design und die Liste der Erweiterungen. Es ändert dort nichts.",
+"Bob, passe en mode plan": "Bob, wechsle zu Modus Plan",
+"Bob, côte à côte": "Bob, nebeneinander",
+"L’IA a répondu : {0}": "Die KI hat geantwortet: {0}",
+"Supprime": "Löscht",
+"Réponse interrompue : l’application s’est fermée avant la fin.": "Antwort unterbrochen: Die App wurde vorher geschlossen.",
+"à retirer": "zu entfernen"
 }

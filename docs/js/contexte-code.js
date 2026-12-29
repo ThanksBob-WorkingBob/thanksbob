@@ -25,7 +25,7 @@ export function contexteCode(o, E, { regl, projet }) {
       const depot = g.local ? dossier : github, borne = g.local ? LOCAL : LOIN, e = await depot.etat(g, signal); let poids = 0, n = 0; const l = e.fichiers.filter(f => !dossier.secret(f.p) && ++n <= borne.n && (poids += f.t) < borne.t), la = new Set([...l.map(f => f.p), ...Object.keys(g.ch || {})]);
       for (const p of [...i.x.f.keys()]) if (!la.has(p)) retirer(i.x, p);
       const attend = g.ch || {}, faire = l.filter(f => !attend[f.p] && i.x.f.get(f.p)?.marque !== `${f.s}|${f.t}|${e.tous.get(f.p)?.le || ''}`);
-      for (const [p, x] of Object.entries(attend)) if (x.h !== null && !dossier.secret(p)) poser(i.x, p, x.h, 'attend');
+      for (const [p, x] of Object.entries(attend)) if (x.h === null) retirer(i.x, p); else if ( !dossier.secret(p)) poser(i.x, p, x.h, 'attend');
       for (let a = 0; a < faire.length; a += 60) {
         signal?.throwIfAborted(); const lot = faire.slice(a, a + 60); dire(a, faire.length);
         const lus = g.local ? await dossier.pont('lire', g.local, lot.map(f => f.p)) : await Promise.all(lot.map(async f => ({ p: f.p, h: await github.contenu({ ...g, ch: {} }, e, f.p, signal).catch(() => undefined) })));

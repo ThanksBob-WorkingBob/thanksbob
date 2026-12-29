@@ -2996,7 +2996,6 @@ DICO = {
 "Les changements n’ont pas pu être lus.": "The changes could not be read.",
 "C’est fait.": "Done.",
 "Ces fichiers n’ont pas pu être repris : {0}.": "These files could not be brought over: {0}.",
-"Cette IA retirait aussi ces fichiers. À vous de les supprimer : {0}.": "This AI also removed these files. It is up to you to delete them: {0}.",
 "Les copies des essais se retirent dans Paramètres, Copies de travail.": "You can remove the trial copies in Settings, Working copies.",
 "Le travail de {0} attend votre accord": "The work of {0} is waiting for your approval",
 "Quatre IA au plus.": "Four AIs at most.",
@@ -3115,5 +3114,11 @@ DICO = {
 "N’en montrer qu’une": "Show only one",
 "Quatre discussions au plus.": "Four chats at most.",
 "Reprendre vos réglages de {0} ?": "Import your settings from {0}?",
-"Working Bob lit ses réglages, ses raccourcis, son thème et la liste de ses extensions. Il n’y change rien.": "Working Bob reads its settings, shortcuts, theme and list of extensions. It changes nothing there."
+"Working Bob lit ses réglages, ses raccourcis, son thème et la liste de ses extensions. Il n’y change rien.": "Working Bob reads its settings, shortcuts, theme and list of extensions. It changes nothing there.",
+"Bob, passe en mode plan": "Bob, switch to plan mode",
+"Bob, côte à côte": "Bob, side by side",
+"L’IA a répondu : {0}": "The AI answered: {0}",
+"Supprime": "Deletes",
+"Réponse interrompue : l’application s’est fermée avant la fin.": "Answer interrupted: the app closed before the end.",
+"à retirer": "to remove"
 }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { assembler, morceaux } from '../docs/js/depot.js';
-import { codeDe, demandeSuite, erreursDe, fenetre, lireSuite } from '../docs/js/propose.js';
+import { codeDe, demandeSuite, erreursDe, fenetre, lireSuite, refusDe } from '../docs/js/propose.js';
 
 const appliquer = (t, l) => l.reduceRight((x, m) => x.slice(0, m.from) + m.insert + x.slice(m.to), t);
 const essai = (t, neuf) => { const pos = t.indexOf('‸'), x = t.replace('‸', ''), f = fenetre(x, pos); return { x, pos, f, l: lireSuite('```js\n' + neuf + '\n```', x, pos, f) }; };
@@ -45,4 +45,8 @@ test('erreurs lues dans ce qu’écrit une commande', () => {
   assert.deepEqual(erreursDe('./main.go:7:2: undefined: x\n', c), [{ p: 'main.go', l: 7, c: 2, t: 'undefined: x' }]);
   assert.deepEqual(erreursDe('C:\\p\\src\\a.ts:1:2 - error TS1005: ; expected.', c), [{ p: 'src/a.ts', l: 1, c: 2, t: '; expected.' }]);
   assert.deepEqual(erreursDe('node_modules/x/i.js:1:1: error: non\nbonjour 12:30:15', c), []);
+});
+test('sur place : une phrase de l’IA n’est pas du code', () => {
+  for (const t of ['Désolé, je ne peux pas faire cela.', 'I cannot help with that request']) assert.equal(refusDe(t, 'a.js'), t);
+  for (const [t, n] of [['const a = 1;', 'a.js'], ['```js\nx\n```', 'a.js'], ['Une phrase tout à fait normale.', 'LISEZMOI.md'], ['return', 'a.js'], ['', 'a.js'], ['# un commentaire en Python', 'a.py']]) assert.equal(refusDe(t, n), '');
 });

@@ -393,8 +393,8 @@ const unite = (n, unit) => new Intl.NumberFormat(REGION, { style: 'unit', unit, 
 const duree = ms => { const s = Math.max(0, Math.floor(ms / 1000)), m = Math.floor(s / 60), h = Math.floor(m / 60); return h ? `${unite(h, 'hour')} ${unite(m % 60, 'minute')}` : m ? `${unite(m, 'minute')} ${unite(s % 60, 'second')}` : unite(s, 'second'); };
 const ligneFait = (g, r) => `<div class="fait"><button data-a="faits" aria-expanded="${faits}" aria-controls="faits" title="${L`Voir les étapes`}"><i class="kat" aria-hidden="true"></i><span id="etat" role="status">${esc(r.etat)}</span><span id="duree" data-t="${r.t0}" aria-hidden="true">${duree(Date.now() - r.t0)}</span>${ic('next')}</button><div id="faits"${faits ? '' : ' hidden'}>${etapesVues(g, 1) || `<p class="soft">${L`Aucune étape pour l’instant.`}</p>`}</div></div>`;
 setInterval(() => { if (cours.size) for (const e of document.querySelectorAll('#duree')) e.textContent = duree(Date.now() - e.dataset.t); }, 1000);
-const ETAPES = () => ({ liste: L`Regarde`, lu: L`Lit le fichier`, cherche: L`Cherche`, ecrit: L`Modifie`, lance: L`Lance`, page: L`Essaie`, fil: L`Discussion :`, pense: '' });
-const ICO = { liste: 'projet', lu: 'doc', cherche: 'loupe', ecrit: 'pen', lance: 'code', page: 'globe', fil: 'chat', pense: 'ai' };
+const ETAPES = () => ({ liste: L`Regarde`, lu: L`Lit le fichier`, cherche: L`Cherche`, ecrit: L`Modifie`, retire: L`Supprime`, lance: L`Lance`, page: L`Essaie`, fil: L`Discussion :`, pense: '' });
+const ICO = { liste: 'projet', lu: 'doc', cherche: 'loupe', ecrit: 'pen', retire: 'x', lance: 'code', page: 'globe', fil: 'chat', pense: 'ai' };
 const etapesVues = (g, vif) => {
   if (!g.et?.length) return '';
   const m = wb() && S.at?.etapes, l = vif ? g.et.slice(-6) : m === 'rate' ? g.et.filter(x => x[2]) : g.et; if (!l.length) return '';
@@ -422,7 +422,7 @@ const bulle = (c, g, i) => {
   // Le reste (plus simple, plus court, suites) passe dans « Plus… ». Pour une arnaque, les suites restent visibles : elles pressent.
   const aPlus = !g.e && autres(c, g, i).length, plus = aPlus ? `<button data-a="autres">${L`Plus…`}</button>` : '';
   // Projet GitHub : ce qui change, ligne par ligne, puis le choix d'enregistrer.
-  const ra = wb() && S.at || {}, difs = (g.gh || []).map(f => { const d = difVue(f.l, ra); return `<details class="dif"${ra.difouvert ? ' open' : ''}><summary>${esc(f.p)} <small>${f.n ? L`Nouveau` : `+${d.plus} −${d.moins}`}</small></summary>${d.h}</details>`; }).join('');
+  const ra = wb() && S.at || {}, difs = (g.gh || []).map(f => { const d = difVue(f.l, ra); return `<details class="dif"${ra.difouvert ? ' open' : ''}><summary>${esc(f.p)} <small>${f.n ? L`Nouveau` : f.r ? L`Retiré` : `+${d.plus} −${d.moins}`}</small></summary>${d.h}</details>`; }).join('');
   // Un bouton pour tous les dossiers de l'ordinateur, un par projet GitHub.
   const pj = der && !busy() ? tousGh(c.gh) : [], att = pj.filter(p => Object.keys(p.ch || {}).length), enreg = att.length ? `<div class="enreg">${att.some(p => p.local) ? btn('atecrit', L`Écrire dans les fichiers`) : ''}${att.filter(p => !p.local).map(p => btn('ghenv' + (pj.length > 1 ? ':' + pj.indexOf(p) : ''), L`Enregistrer sur GitHub` + (pj.length > 1 ? ' · ' + esc(p.d.split('/').at(-1)) : ''))).join('')}${wb() ? btn('relire', L`Passage par passage`, 'alt') : ''}${btn('ghannule', L`Tout annuler`, 'alt')}</div>` : pj.some(p => p.local && p.av) ? `<div class="enreg">${wb() ? btn('relire', L`Passage par passage`, 'alt') : ''}${btn('atretour', L`Revenir en arrière`, 'alt')}</div>` : '';
   return `${g.lu?.length ? `<p class="soft">${L`Fichiers lus : ${g.lu.map(esc).join(', ')}`}</p>` : ''}${g.o?.length ? `<p class="soft">${g.o.map(esc).join(`<br>`)}</p>` : ''}${g.r ? `<p class="soft">${L`Recherche : « ${esc(g.r.q)} »`}</p>` : ''}${etapesVues(g)}<div class="ai${g.e ? ' err' : ''}">${renvois(mdFini(g.t), g.r?.s)}</div>${photosDe(g)}${g.lot ? conc.carte(g) : ''}${difs}${g.r?.s ? `<div class="srcs" aria-label="${L`Sources`}">${g.r.s.map((x, i) => `<a href="${esc(x.u)}" target="_blank" rel="noopener noreferrer" title="${esc(x.t || '')}"><b>${i + 1}</b>${esc(x.h)}</a>`).join('')}</div>` : ''}${code ? apercu(c, g.v) : ''}${code ? `<details class="dif"><summary>${L`Voir le code`}</summary><pre>${esc(code.h)}</pre></details>` : ''}<div class="tools">${g.e ? der ? `<button data-a="refaire">${L`Réessayer`}</button>` : '' : code ? `<button data-a="grand:${g.v}">${ic('big')}${L`Agrandir`}</button><button data-a="garder:${g.v}">${ic('down')}${L`Télécharger`}</button>${plus}` : `<button data-a="hear:${i}">${ic('vol')}${L`Écouter`}</button><button data-a="copy:${i}">${L`Copier`}</button>${plus}`}${autoVue(c, g)}${consoVue(c, g)}</div>${enreg}${der && !busy() && !g.e && c.ms[i - 1]?.plan === 1 ? relais.plan(g) : ''}${der && !busy() ? allegee(g) + (g.sg && wb() && S.at?.suite ? `<div class="tools suites"><button class="sgs" data-a="suggere" title="${L`Mettre cette suite dans le message`}">${ic('send')}${esc(g.sg)}</button></div>` : '') + (g.e || g.o?.length || c.a !== 'arn' ? '' : `<div class="tools suites">${suites(c).slice(0, 3).map(t => `<button data-a="suite:${esc(t)}">${esc(t)}</button>`).join('')}</div>`) : ''}`;
@@ -730,7 +730,7 @@ const agir = async (c, g, d, liste, base, cite = '') => {
 };
 /** Range les fichiers écrits par l'IA dans les modifications en attente. Rien ne part sur GitHub ici. */
 const rangerProjet = async (c, g, e, coupes, arrete) => {
-  const { fichiers, reste, entier } = decouper(g.t), connus = [...e.tous.keys(), ...Object.keys(c.gh.ch)], rates = [];
+  const { fichiers, reste, entier } = decouper(g.t), connus = [...e.tous.keys(), ...Object.keys(c.gh.ch)].filter(p => c.gh.ch[p]?.h !== null), rates = [];
   if (!fichiers.length) return;
   g.gh = [];
   for (const x of fichiers) {
@@ -912,7 +912,7 @@ const reponse = async (c, extra = '', plus = false, secours = '') => {
   const x = dispos.find(y => y.id === (secours || (tri ? tri.id : iaDe(c)))) || mod(), trop = plein(x);
   if (trop) { toast(trop); return draw(1); }
   const g = { t: '', m: x.n, ...x.pro || x.cli || x.nuage ? { el: 1 } : {}, ...tri ? { au: tri } : {}, ...secours ? { sec: 1 } : {} };
-  let panneIA = null; const s = new AbortController(), r = { c, x, etat: L`J’ouvre l’IA…`, stop: s, t0: Date.now(), vifH: '' }; cours.set(c.id, r);
+  let panneIA = null; const s = new AbortController(), r = { c, x, etat: L`J’ouvre l’IA…`, stop: s, t0: Date.now(), vifH: '' }; cours.set(c.id, r); navigator.locks?.request('bob-fil-' + c.id, { ifAvailable: true }, () => new Promise(ok => { r.rendre = ok; })).catch(() => {});
   delete c.ko;
   c.ms.push(g); if (wb()) c.vif = 1;
   const place = x.serveur ? mobile ? 7000 : 12000 : puce && S.gpu ? mobile ? 4500 : 12000 : 3200; // sans carte graphique, lire est lent
@@ -1005,7 +1005,7 @@ const reponse = async (c, extra = '', plus = false, secours = '') => {
       const p = t.trim().split('\n')[0].replace(/^["«“\s]+|["»”\s]+$/g, '').slice(0, 140); if (p) g.sg = p;
     } catch (e) { console.error(e.message); }
   }
-  cours.delete(c.id); delete c.vif; if (s.signal.aborted) g.stop = 1;
+  cours.delete(c.id); r.rendre?.(); delete c.vif; if (s.signal.aborted) g.stop = 1;
   if (wb() && panneIA && !s.signal.aborted && g.e) {
     // IA de secours : la même demande repart une fois, avec l'IA choisie dans les paramètres.
     const sec = !secours && S.at?.secours && S.at.secours !== x.id && prets().filter(permis).find(y => y.id === S.at.secours);
@@ -1120,6 +1120,8 @@ const post = (t, extra) => {
   c.ms.push(g); c.ts = Date.now();
   reponse(c, extra);
 };
+/** Une demande faite à plusieurs IA se refait avec plusieurs IA : leurs réponses ne sont pas remplacées. */
+const relancerLot = c => { shut(); const s = $('#say'); if (s && !s.value.trim()) { s.value = c.ms.findLast(g => g.me)?.t || ''; s.dispatchEvent(new Event('input', { bubbles: true })); } X.concours(); };
 const nettoyer = () => S.chats = S.chats.filter(c => c.ms.length);
 /** Paramètres, Conversations et réglages du projet : l'IA et la réflexion d'une nouvelle discussion. La personne peut encore en changer : c'est posé une seule fois. */
 let depart = '';
@@ -1253,9 +1255,9 @@ const X = {
   be(i) { const p = S.people.find(p => p.id == i), f = () => { if (p.r === 'enfant' && dev() && !dossier.PONT) terminal.basculer(S, false); S.cur = p.id; cx.profil(p.id); cpt.profil(p.id); synchro.voir(); appli = null; q = ''; $('#toast').hidden = true; go('home'); }; if (travaille()) return toast(L`Attendez la fin de la réponse.`); kid() && p.r !== 'enfant' ? code(f) : f(); },
   open(i) { shut(); S.conv = +i; choisie(conv()); go('chat'); },
   del(i, ok) {
-    if (occupe(+i)) return;
+    if (occupe(+i)) return toast(L`Attendez la fin de la réponse.`);
     if (!ok && wb() && S.at?.csup) return dlg(`<h1 id="dt">${L`Supprimer cette discussion ?`}</h1><p>${L`Elle ne pourra plus être retrouvée.`}</p>${btn(`del:${i}:1`, L`Supprimer`, 'bad')}${fermerBtn()}`);
-    shut(); const o = S.chats; S.chats = o.filter(c => c.id != i); go('home'); toast(L`Discussion supprimée`, () => { S.chats = o; draw(1); });
+    shut(); const k = S.chats.findIndex(c => c.id == i), o = S.chats[k]; if (!o) return; S.chats = S.chats.filter(c => c !== o); go('home'); toast(L`Discussion supprimée`, () => { if (!S.chats.some(c => c.id === o.id)) S.chats.splice(Math.min(k, S.chats.length), 0, o); draw(1); });   // celles ouvertes entre-temps restent
   },
   epingle(i, ok) {
     const c = S.chats.find(c => c.id == i); if (!c) return;
@@ -1278,7 +1280,7 @@ const X = {
     if (busy() || !t && !piece) return; if (S.v === 'cmp') return X.comparer(t); if (alerter(t) || besoin()) return; if (S.v !== 'chat') entamer(piece ? 'doc' : 'ask'); post(t);
   },
   sansrelance() { const t = suivants.get(S.conv); if (t && !brouillon.trim()) brouillon = t; suivants.delete(S.conv); draw(1); },
-  stop() { (S.v === 'cmp' ? cmpStop : cours.get(busy())?.stop)?.abort(); }, refaire() { const c = conv(); if (busy() || besoin()) return; const p = plein(enAuto() ? null : mod()); if (p) return toast(p); c.ms.pop(); reponse(c); }, refaireplus() { const c = conv(); if (busy() || besoin()) return; shut(); c.ms.pop(); reponse(c, '', true); },
+  stop() { (S.v === 'cmp' ? cmpStop : cours.get(busy())?.stop)?.abort(); }, refaire() { const c = conv(); if (busy() || besoin()) return; if (c.ms.at(-1).lot) return relancerLot(c); const p = plein(enAuto() ? null : mod()); if (p) return toast(p); c.ms.pop(); reponse(c); }, refaireplus() { const c = conv(); if (busy() || besoin()) return; if (c.ms.at(-1).lot) return relancerLot(c); shut(); c.ms.pop(); reponse(c, '', true); },
   autres() { const c = conv(), i = c.ms.length - 1; dlg(`<h1 id="dt">${tu() ? L`Que veux-tu faire ?` : L`Que voulez-vous faire ?`}</h1>${autres(c, c.ms[i], i).map(([a, t]) => btn(a, t, 'alt')).join('')}${fermerBtn(L`Fermer`)}`); const h = $('#dt'); h.tabIndex = -1; h.focus(); }, // le titre prend le focus : aucun choix n'a l'air déjà pris
   faits() { faits = !faits; for (const z of document.querySelectorAll('#faits')) { z.hidden = !faits; z.previousElementSibling.setAttribute('aria-expanded', faits); } espace(); },
   var(k) { if (busy()) return; shut(); hush(); post(k === '0' ? L`Explique plus simplement` : L`Plus court`, k === '0' ? L`Redis ta dernière réponse avec des mots très simples.` : L`Redis ta dernière réponse en une ou deux phrases seulement.`); },
@@ -1498,7 +1500,8 @@ stock.ailleurs(async () => {
 });
 for (const c of S.chats) if (c.ms.at(-1)?.t === '' && !c.ms.at(-1).me) c.ms.pop();
 // L'application s'est fermée pendant une réponse : Bob la reprend, si la personne l'a demandé (Paramètres, Conversations). Une seule, la plus récente, d'aujourd'hui.
-const coupees = SEUL ? [] : S.chats.filter(c => c.vif); for (const c of coupees) delete c.vif;
+const tenus = new Set(((await navigator.locks?.query().catch(() => null))?.held || []).map(l => l.name));   // une autre fenêtre y travaille encore
+const coupees = SEUL ? [] : S.chats.filter(c => c.vif && !tenus.has('bob-fil-' + c.id)); for (const c of coupees) { delete c.vif; const g = c.ms.at(-1), t = L`Réponse interrompue : l’application s’est fermée avant la fin.`; if (g?.me) c.ms.push({ t, e: 1 }); else if (g && !g.e) { g.t += '\n\n' + t; g.e = 1; } }
 const aReprendre = S.at?.reprendre && coupees.filter(c => c.who === S.cur && Date.now() - (c.ts || 0) < 864e5).sort((a, b) => b.ts - a.ts)[0];
 if (aReprendre) setTimeout(() => { const c = aReprendre; if (travaille() || !wb() || kid() || !S.chats.includes(c) || !mod()) return; if (!c.ms.at(-1)?.me) c.ms.pop(); if (!c.ms.at(-1)?.me) return; S.conv = c.id; go('chat'); toast(L`Bob reprend la réponse interrompue.`); reponse(c); }, 2500);
 if (['par', 'rg', 'pers', 'cmp'].includes(S.v)) S.v = 'home';

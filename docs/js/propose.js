@@ -21,6 +21,8 @@ export function codeDe(t) {
   t = t.replace(/\r/g, '').replaceAll(ICI, ''); const m = /```[^\n`]*\n([\s\S]*?)\n?```\s*$/.exec(t) || /```[^\n`]*\n([\s\S]*?)\n```/.exec(t);
   return m ? m[1] : /```/.test(t) ? null : t.replace(/^\n+|\n+$/g, '');
 }
+/** L'IA répond par une phrase au lieu de rendre du code : ce qu'elle dit, sinon ''. Un fichier de texte peut recevoir une phrase. */
+export const refusDe = (t, nom) => { const x = t.replace(/\r/g, '').trim(); return !x || /```/.test(x) || /\.(md|mdx|markdown|txt|rst|adoc|csv|html?|vue|svelte|astro|po)$/i.test(nom) || /[{}()=;<>[\]]|^\s*[@#.\-]|:$/m.test(x) || !/\s\S+\s/.test(x) ? '' : x.slice(0, 200); };
 /** Les remplacements à proposer, le plus près du curseur d'abord si la suite commence là : [{ from, to, insert }], dans l'ordre du texte. */
 export function lireSuite(reponse, texte, pos, f, combien = 6) {
   const n = codeDe(reponse); if (n === null || !n.trim() && f.bloc.trim()) return [];

@@ -90,6 +90,7 @@ jobs:
           ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-navigateur.js
           ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-contexte.js
           ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-cote.js
+          ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-retours.js
       - name: Essayer l'application installée, avec une vraie IA
         env: { IA: 1 }
         run: ${{ matrix.nom == 'Linux' && 'xvfb-run -a' || '' }} node essai.js

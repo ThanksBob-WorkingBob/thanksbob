@@ -241,7 +241,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
         for (const x of await readdir(d, { withFileTypes: true }).catch(() => [])) {
           if (l.length >= 20000) { plein = true; return; }
           if (x.isDirectory()) { if (!CACHES.has(x.name)) await lire(join(d, x.name), pre + x.name + '/'); }
-          else if (x.isFile() && !/[\\\0-\x1f]/.test(x.name)) { const s = await stat(join(d, x.name)).catch(() => ({ size: 0, mtimeMs: 0 })); l.push({ p: pre + x.name, t: s.size, m: Math.round(s.mtimeMs) }); }
+          else if (x.isFile() && x.name !== '.git' && !/[\\\0-\x1f]/.test(x.name)) { const s = await stat(join(d, x.name)).catch(() => ({ size: 0, mtimeMs: 0 })); l.push({ p: pre + x.name, t: s.size, m: Math.round(s.mtimeMs) }); }
         }
       };
       await lire(r, '');

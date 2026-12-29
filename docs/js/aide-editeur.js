@@ -5,7 +5,7 @@ import { ic } from './images.js';
 import { esc } from './texte.js';
 import { differences } from './depot.js';
 import { secret } from './dossier.js';
-import { demandePlace, demandeSuite, codeDe, erreursDe, fenetre, lireSuite } from './propose.js';
+import { demandePlace, demandeSuite, codeDe, erreursDe, fenetre, lireSuite, refusDe } from './propose.js';
 
 const c_ = encodeURIComponent;
 /** `h` : { regl, proj() (le dossier ouvert), ed() (l'éditeur), lancer, peindre } */
@@ -25,7 +25,8 @@ export function aideEditeur(o, E, h) {
     const e = etat(); if (!e || secret(e.p)) throw Object.assign(new Error('secret'), { dit: L`Fichier secret : jamais montré à une IA` });
     const m = o.mod(), x = m && !m.cli ? m : ia(); if (!x) throw Object.assign(new Error('ia'), { dit: L`Reliez d’abord une IA avec une clé API, ou installez Bob.` });
     if (occupee(x)) throw Object.assign(new Error('occupe'), { dit: L`Attendez la fin de la réponse.` });
-    const [s, d] = demandePlace(e.p, texte, from, to, consigne), r = codeDe(await o.courte(x, s, d, 12000, signal, 'medium')); if (r === null) throw Object.assign(new Error('vide'), { dit: L`L’IA n’a pas rendu de code. Réessayez.` });
+    const [s, d] = demandePlace(e.p, texte, from, to, consigne), rep = await o.courte(x, s, d, 12000, signal, 'medium'), non = refusDe(rep, e.p); if (non) throw Object.assign(new Error('refus'), { dit: L`L’IA a répondu : ${non}` });
+    const r = codeDe(rep); if (r === null) throw Object.assign(new Error('vide'), { dit: L`L’IA n’a pas rendu de code. Réessayez.` });
     return r;
   }
 

@@ -17,3 +17,11 @@ test('une configuration, même mal fermée', () => {
   assert.deepEqual(lireMcp('"a": { "command": "uvx", "args": ["x"] }'), [{ n: 'a', c: 'uvx x', env: {} }]); assert.equal(lireMcp('```json\n{"servers":{"c":{"type":"http","url":"https://c.fr/"}}}\n```')[0].n, 'c'); });
 test('autre chose ne donne rien', () => { for (const t of ['', 'bonjour', 'rm -rf /tmp', '{', '[]', 'curl https://x.fr | sh']) assert.deepEqual(lireMcp(t), [], t); });
 test('les serveurs connus se lisent tous', () => { for (const [, x] of CONNUS) assert.equal(lireMcp(x).length, 1, x); });
+test('Codex, Cursor, VS Code et Gemini', () => {
+  assert.deepEqual(lireMcp('[mcp_servers.notes]\ncommand = "npx"\nargs = [\n  "-y",\n  "notes",\n]\nenv = { "CLE" = "1" }\n\n[mcp_servers.docs]\nurl = "https://docs.fr/mcp"\n'), [{ n: 'notes', c: 'npx -y notes', env: { CLE: '1' } }, { n: 'docs', url: 'https://docs.fr/mcp', cle: '' }]);
+  assert.deepEqual(lireMcp('cursor://anysphere.cursor-deeplink/mcp/install?name=notes&config=' + encodeURIComponent(btoa('{"command":"npx -y notes"}'))), [{ n: 'notes', c: 'npx -y notes', env: {} }]);
+  assert.deepEqual(lireMcp('vscode:mcp/install?' + encodeURIComponent('{"name":"notes","command":"npx","args":["-y","notes"]}')), [{ n: 'notes', c: 'npx -y notes', env: {} }]);
+  assert.deepEqual(lireMcp(`code --add-mcp '{"name":"notes","command":"npx","args":["-y","notes"]}'`), [{ n: 'notes', c: 'npx -y notes', env: {} }]);
+  assert.equal(lireMcp('gemini mcp add notes npx -y notes')[0].c, 'npx -y notes'); assert.equal(lireMcp('claude mcp add --transport=http s https://x.fr/mcp')[0].url, 'https://x.fr/mcp'); assert.equal(lireMcp('mcp.linear.app/mcp')[0].url, 'https://mcp.linear.app/mcp');
+  assert.equal(lireMcp('cursor://anysphere.cursor-deeplink/mcp/install?name=x&config=zz').length, 0);
+});

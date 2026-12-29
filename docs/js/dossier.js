@@ -32,12 +32,12 @@ export async function lire(gh, e, demande, deja) {
   const ch = gh.ch || {}, l = [], textes = {}; let poids = 0;
   for (const f of classer(e.fichiers, demande, deja)) { if (l.length >= 400 || (poids += f.t) > 4e6) break; l.push(f); }
   for (const x of await pont('lire', gh.local, l.map(f => f.p))) if (x.h !== undefined) textes[x.p] = x.h;
-  for (const [p, x] of Object.entries(ch)) { textes[p] = x.h; if (!l.some(f => f.p === p)) l.push({ p, t: x.h.length }); }
+  for (const [p, x] of Object.entries(ch)) { const i = l.findIndex(f => f.p === p); if (x.h === null) { delete textes[p]; if (i >= 0) l.splice(i, 1); continue; } textes[p] = x.h; if (i < 0) l.push({ p, t: x.h.length }); }
   return { l: classer(l, demande, deja, textes), textes };
 }
 /** Texte d'un fichier, ou undefined s'il n'existe pas. Son empreinte est notée pour ne rien écraser plus tard. */
 export async function contenu(gh, e, p) {
-  if (gh.ch?.[p]) return gh.ch[p].h;
+  if (gh.ch?.[p]) return gh.ch[p].h ?? undefined;
   const [x] = await pont('lire', gh.local, [p]);
   if (x.e === 'absent') return undefined;
   if (x.e) throw new Error(x.e);

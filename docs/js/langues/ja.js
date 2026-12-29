@@ -2996,7 +2996,6 @@ DICO = {
 "Les changements n’ont pas pu être lus.": "変更を読み取れませんでした。",
 "C’est fait.": "できました。",
 "Ces fichiers n’ont pas pu être repris : {0}.": "次のファイルは取り込めませんでした：{0}",
-"Cette IA retirait aussi ces fichiers. À vous de les supprimer : {0}.": "このAIは次のファイルも削除していました。必要ならご自分で削除してください：{0}",
 "Les copies des essais se retirent dans Paramètres, Copies de travail.": "試作のコピーは「設定」の「作業用コピー」で削除できます。",
 "Le travail de {0} attend votre accord": "{0}の作業が承認を待っています",
 "Quatre IA au plus.": "AIは最大4つです。",
@@ -3115,5 +3114,11 @@ DICO = {
 "N’en montrer qu’une": "1つだけ表示",
 "Quatre discussions au plus.": "会話は最大4つです。",
 "Reprendre vos réglages de {0} ?": "{0}の設定を取り込みますか？",
-"Working Bob lit ses réglages, ses raccourcis, son thème et la liste de ses extensions. Il n’y change rien.": "Working Bobが設定、ショートカット、テーマ、拡張機能の一覧を読みます。何も変更しません。"
+"Working Bob lit ses réglages, ses raccourcis, son thème et la liste de ses extensions. Il n’y change rien.": "Working Bobが設定、ショートカット、テーマ、拡張機能の一覧を読みます。何も変更しません。",
+"Bob, passe en mode plan": "Bob, switch to plan mode",
+"Bob, côte à côte": "Bob, side by side",
+"L’IA a répondu : {0}": "AI の答え：{0}",
+"Supprime": "削除",
+"Réponse interrompue : l’application s’est fermée avant la fin.": "回答が途中で止まりました。アプリが先に閉じました。",
+"à retirer": "削除待ち"
 }

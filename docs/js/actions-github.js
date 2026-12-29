@@ -78,7 +78,7 @@ export const actionsGithub = (o, E) => { const { $, btn, conv, D, dlg, draw, fer
       const c = conv(), p = tousGh(c?.gh)[+i], l = Object.keys(p?.ch || {});
       if (!l.length || !libre()) return; cible = p;
       const m = c.ms.findLast(g => g.gh)?.q || c.t;
-      dlg(`<h1 id="dt">${L`Enregistrer sur GitHub ?`}</h1><div class="details"><p><b>${L`Projet`}</b><span>${esc(p.d)}</span></p><p><b>${L`Fichiers`}</b><span>${l.map(esc).join('\n')}</span></p></div><label><b>${L`Ce qui change`}</b><input type="text" id="ghm" maxlength="100" value="${esc(m.replace(/\s+/g, ' ').slice(0, 100))}"></label><p class="err" id="ghe" hidden></p>${btn('ghok:', L`Proposer`)}<p class="soft">${L`Le projet ne change pas avant votre accord sur GitHub.`}</p>${btn('ghok:1', L`Enregistrer directement`, 'alt')}${fermerBtn()}`);
+      dlg(`<h1 id="dt">${L`Enregistrer sur GitHub ?`}</h1><div class="details"><p><b>${L`Projet`}</b><span>${esc(p.d)}</span></p><p><b>${L`Fichiers`}</b><span>${l.map(f => esc(f) + (p.ch[f].h === null ? ' · ' + L`Retiré` : '')).join('\n')}</span></p></div><label><b>${L`Ce qui change`}</b><input type="text" id="ghm" maxlength="100" value="${esc(m.replace(/\s+/g, ' ').slice(0, 100))}"></label><p class="err" id="ghe" hidden></p>${btn('ghok:', L`Proposer`)}<p class="soft">${L`Le projet ne change pas avant votre accord sur GitHub.`}</p>${btn('ghok:1', L`Enregistrer directement`, 'alt')}${fermerBtn()}`);
     },
     async ghok(direct) {
       const c = conv(), p = cible || c.gh, m = $('#ghm').value.trim() || c.t, b = [...D.querySelectorAll('[data-a^="ghok"]')], e0 = $('#ghe');

@@ -33,3 +33,7 @@ test('un projet n’est pas un dépôt : le mot est réservé', () => {
   for (const x of ['Bob, ouvre le projet boutique', 'Bob, ajoute le projet api', 'Bob, crée un projet', 'Bob, nouvelle session dans le projet boutique', 'Bob, open the project shop']) assert.deepEqual(ordre(x), { k: 'projet' }, x);
   assert.deepEqual(ordre('Bob, ouvre le dépôt mon projet'), { k: 'depot', depot: 'mon projet' }); assert.equal(ordre('Bob, ouvre la discussion projet panier').k, 'fil'); assert.equal(ordre('Bob, va sur la branche projet').k, 'branche');
 });
+test('modes, écrans et tournures avec un trait d’union', () => {
+  for (const [t, o] of [['Bob, passe en mode plan', { k: 'mode', mode: 1 }], ['Bob, mode question', { k: 'mode', mode: 'q' }], ['Bob, mets-toi en mode agent', { k: 'mode', mode: '' }], ['Bob, côte à côte', { k: 'faire', a: 'cotefils' }], ['Bob, relis les modifications', { k: 'faire', a: 'relire' }], ['Bob, demande à plusieurs IA', { k: 'faire', a: 'concours' }],
+    ['Bob, arrête-toi', { k: 'faire', a: 'arreter' }], ['Bob, aide-moi', { k: 'aide' }], ['Bob, retourne en arrière', { k: 'retour' }], ['Bob, ouvre le dépôt boutique sur la branche essai', { k: 'depot', depot: 'boutique', branche: 'essai' }], ['Bob, change de dépôt pour boutique', { k: 'depot', depot: 'boutique' }]]) assert.deepEqual(ordre(t), o, t);
+});

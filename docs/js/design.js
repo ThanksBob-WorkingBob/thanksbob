@@ -49,7 +49,8 @@ export function designWb(o, E, { web, montrer }) {
   /** Une image de la page, entière ou d'un morceau. */
   async function photo(r) {
     const w = web(); if (!w) throw new Error('No page is open.');
-    return new Blob([await pont('photopage', w.getWebContentsId(), r || null)], { type: 'image/png' });
+    // Une page sans couleur de fond est transparente : elle se voit sur du blanc, comme dans un navigateur.
+    const i = await createImageBitmap(new Blob([await pont('photopage', w.getWebContentsId(), r || null)], { type: 'image/png' })), z = new OffscreenCanvas(i.width, i.height), g = z.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, i.width, i.height); g.drawImage(i, 0, 0); return z.convertToBlob({ type: 'image/png' });
   }
   function bande() {
     const z = $('#atdes'), b = $('#atnav [data-a="deschoisir"]'); b?.setAttribute('aria-pressed', !!prend); if (!z) return;

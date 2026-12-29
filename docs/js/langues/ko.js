@@ -2996,7 +2996,6 @@ DICO = {
 "Les changements n’ont pas pu être lus.": "변경 사항을 읽지 못했습니다.",
 "C’est fait.": "다 됐습니다.",
 "Ces fichiers n’ont pas pu être repris : {0}.": "다음 파일은 가져오지 못했습니다: {0}.",
-"Cette IA retirait aussi ces fichiers. À vous de les supprimer : {0}.": "이 AI는 다음 파일도 제거했습니다. 필요하면 직접 삭제하세요: {0}.",
 "Les copies des essais se retirent dans Paramètres, Copies de travail.": "시험용 사본은 설정의 작업용 사본에서 지울 수 있습니다.",
 "Le travail de {0} attend votre accord": "{0}의 작업이 승인을 기다립니다",
 "Quatre IA au plus.": "AI는 최대 네 개입니다.",
@@ -3115,5 +3114,11 @@ DICO = {
 "N’en montrer qu’une": "하나만 보기",
 "Quatre discussions au plus.": "대화는 최대 네 개입니다.",
 "Reprendre vos réglages de {0} ?": "{0}에서 설정을 가져올까요?",
-"Working Bob lit ses réglages, ses raccourcis, son thème et la liste de ses extensions. Il n’y change rien.": "Working Bob이 설정, 단축키, 테마, 확장 프로그램 목록을 읽습니다. 거기서는 아무것도 바꾸지 않습니다."
+"Working Bob lit ses réglages, ses raccourcis, son thème et la liste de ses extensions. Il n’y change rien.": "Working Bob이 설정, 단축키, 테마, 확장 프로그램 목록을 읽습니다. 거기서는 아무것도 바꾸지 않습니다.",
+"Bob, passe en mode plan": "Bob, switch to plan mode",
+"Bob, côte à côte": "Bob, side by side",
+"L’IA a répondu : {0}": "AI의 답: {0}",
+"Supprime": "삭제",
+"Réponse interrompue : l’application s’est fermée avant la fin.": "답변이 중단되었습니다. 앱이 먼저 닫혔습니다.",
+"à retirer": "삭제 예정"
 }

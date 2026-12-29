@@ -2996,7 +2996,6 @@ DICO = {
 "Les changements n’ont pas pu être lus.": "No se han podido leer los cambios.",
 "C’est fait.": "Hecho.",
 "Ces fichiers n’ont pas pu être repris : {0}.": "Estos archivos no se han podido recuperar: {0}.",
-"Cette IA retirait aussi ces fichiers. À vous de les supprimer : {0}.": "Esta IA también quitaba estos archivos. Le toca a usted eliminarlos: {0}.",
 "Les copies des essais se retirent dans Paramètres, Copies de travail.": "Las copias de las pruebas se quitan en Ajustes, Copias de trabajo.",
 "Le travail de {0} attend votre accord": "El trabajo de {0} espera su aprobación",
 "Quatre IA au plus.": "Cuatro IA como máximo.",
@@ -3115,5 +3114,11 @@ DICO = {
 "N’en montrer qu’une": "Mostrar solo una",
 "Quatre discussions au plus.": "Cuatro conversaciones como máximo.",
 "Reprendre vos réglages de {0} ?": "¿Importar sus ajustes de {0}?",
-"Working Bob lit ses réglages, ses raccourcis, son thème et la liste de ses extensions. Il n’y change rien.": "Working Bob lee sus ajustes, sus atajos, su tema y la lista de sus extensiones. No cambia nada allí."
+"Working Bob lit ses réglages, ses raccourcis, son thème et la liste de ses extensions. Il n’y change rien.": "Working Bob lee sus ajustes, sus atajos, su tema y la lista de sus extensiones. No cambia nada allí.",
+"Bob, passe en mode plan": "Bob, pasa a modo plan",
+"Bob, côte à côte": "Bob, lado a lado",
+"L’IA a répondu : {0}": "La IA respondió: {0}",
+"Supprime": "Elimina",
+"Réponse interrompue : l’application s’est fermée avant la fin.": "Respuesta interrumpida: la aplicación se cerró antes del final.",
+"à retirer": "por quitar"
 }

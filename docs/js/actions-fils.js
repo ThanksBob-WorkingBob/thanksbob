@@ -41,6 +41,8 @@ export function actionsFils(o, E) {
     },
     /** Le plan d'abord : l'IA lit et propose, puis « Réaliser ce plan » lui rend la main. */
     plan(v = 1) { const c = chat(), x = c || regl(), k = c ? 'plan' : 'planneuf'; if (v === 'q' ? x[k] === 'q' : x[k] === 1) delete x[k]; else x[k] = v === 'q' ? 'q' : 1; draw(1); },
+    /** '' : agent, 'q' : question, 1 : plan. */
+    modemet(v) { if (!premier()) return false; const c = chat(), x = c || regl(), k = c ? 'plan' : 'planneuf'; if (v) x[k] = v; else delete x[k]; draw(1); toast(v === 'q' ? L`Mode question : Bob répond, sans rien changer.` : v ? L`Plan d’abord` : L`Mode agent : Bob lit et modifie.`); return true; },
     /** Le mode suivant : agent, question, plan. */
     modesuiv() { if (!premier()) return; const c = chat(), x = c || regl(), k = c ? 'plan' : 'planneuf', v = x[k]; if (!v) x[k] = 'q'; else if (v === 'q') x[k] = 1; else delete x[k]; draw(1); toast(!v ? L`Mode question : Bob répond, sans rien changer.` : v === 'q' ? L`Plan d’abord` : L`Mode agent : Bob lit et modifie.`); },
     planok() { const c = chat(), g = c?.ms.at(-1); if (!c || E.busy) return; delete c.plan; o.direPost(L`Réalisez ce plan.` + (g?.plm ? '\n\n' + g.t : '')); },

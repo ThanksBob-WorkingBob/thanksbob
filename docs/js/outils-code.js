@@ -13,19 +13,21 @@ const CHERCHER = { nom: 'chercher', dit: 'Search a text in all the files of the 
 const ECRIRE = [
   { nom: 'modifier', dit: 'Replace one passage of a file. "avant" must be copied exactly from the file and appear only once.', schema: s({ chemin: 'Path from the project root.', avant: 'Exact current passage.', apres: 'New passage.' }, ['chemin', 'avant', 'apres']) },
   { nom: 'ecrire', dit: 'Create a file, or replace a whole file. Give the full content.', schema: s({ chemin: 'Path from the project root.', contenu: 'Full content.' }, ['chemin', 'contenu']) },
+  { nom: 'supprimer', dit: 'Delete one file of the project, only when the request needs it.', schema: s({ chemin: 'Path from the project root.' }, ['chemin']) },
 ];
 const LANCER = { nom: 'lancer', dit: 'Run one shell command in the project folder, for example its tests. The person sees it and must accept it. Never use it to read secrets or to publish anything.', schema: s({ commande: 'The command.' }, ['commande']) };
 
 /** `depot` : github.js ou dossier.js ; `e` : état du projet ; `gh` : le projet de la discussion ; `etape(genre, texte)` montre ce qui se passe. */
 export function outilsCode({ depot, gh, e, direct, etape, lancer, chercher, ecrit }) {
-  const avant = new Map(), connus = () => [...e.tous.keys(), ...Object.keys(gh.ch)];
+  const avant = new Map(), connus = () => [...new Set([...e.tous.keys(), ...Object.keys(gh.ch)])].filter(p => gh.ch[p]?.h !== null);   // null : à supprimer
   const cible = p => { const c = chemin(p, connus()); if (!c) throw new Error('This path is not possible.'); if (secret(c)) throw new Error('This file may hold secrets: it is never shown to an AI.'); return c; };
   const poser = async (p, a, h) => {
     if (!avant.has(p)) avant.set(p, a);
     const s = gh.ch[p] ? gh.ch[p].s : e.tous.get(p)?.sha || '';
-    if (direct) { await depot.ecrire(gh, { [p]: { h, s } }, true); e.tous.set(p, { path: p, sha: gh.av[p].s }); await ecrit?.(p); }
+    if (direct) { await depot.ecrire(gh, { [p]: { h, s } }, true); if (h === null) e.tous.delete(p); else e.tous.set(p, { path: p, sha: gh.av[p].s }); await ecrit?.(p); }
+    else if (h === null && !s && gh.ch[p]) { delete gh.ch[p]; e.tous.delete(p); }   // créé dans cette discussion, jamais écrit
     else { gh.ch[p] = { h, s }; if (!e.tous.has(p)) e.tous.set(p, { path: p, sha: '' }); }
-    const d = differences(a, h, 0); etape('ecrit', p + (a === undefined ? '' : ` +${d.plus} −${d.moins}`));
+    const d = differences(a, h ?? '', 0); etape(h === null ? 'retire' : 'ecrit', p + (a === undefined ? '' : ` +${d.plus} −${d.moins}`));
     return direct ? 'Done, written on disk.' : 'Done. The change waits for the approval of the person: it is not on disk yet.';
   };
   const F = {
@@ -44,6 +46,7 @@ export function outilsCode({ depot, gh, e, direct, etape, lancer, chercher, ecri
       return poser(p, t, t.slice(0, i) + f(apres) + t.slice(i + k.length));
     },
     async ecrire({ chemin: c, contenu }) { const p = cible(c), t = await depot.contenu(gh, e, p); return t === contenu ? 'Already the same.' : poser(p, t, contenu); },
+    async supprimer({ chemin: c }) { const p = cible(c), t = await depot.contenu(gh, e, p); if (t === undefined) throw new Error('This file does not exist.'); return poser(p, t, null); },
     async lancer({ commande }) {
       etape('lance', commande); const r = await lancer(commande);
       if (!r) return 'The person refused this command. Do not ask again.';
@@ -53,6 +56,6 @@ export function outilsCode({ depot, gh, e, direct, etape, lancer, chercher, ecri
   return {
     outils: [...LIRE, ...chercher ? [CHERCHER] : [], ...ECRIRE, ...lancer ? [LANCER] : []], executer: (n, a) => F[n](a),
     /** Ce qui a changé pendant cette réponse, ligne par ligne. */
-    async bilan() { const l = []; for (const [p, a] of avant) { const h = await depot.contenu(gh, e, p); if (h !== a) l.push({ p, n: a === undefined, ...differences(a, h) }); } return l; },
+    async bilan() { const l = []; for (const [p, a] of avant) { const h = await depot.contenu(gh, e, p); if (h !== a) l.push({ p, n: a === undefined, ...h === undefined ? { r: 1 } : {}, ...differences(a, h) }); } return l; },
   };
 }

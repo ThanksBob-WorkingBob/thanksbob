@@ -29,7 +29,8 @@ export function tuilesWb(o, E, h) {
   }
   const mettre = id => { const l = liste(), r = l.length ? l : [E.S.conv]; if (r.includes(id)) at().tuiles = r.filter(x => x !== id); else if (r.length >= MAX) return toast(L`Quatre discussions au plus.`), false; else at().tuiles = [...r, id]; return true; };
   return {
-    liste, vue, places, remettre, montrer(l) { at().tuiles = l.slice(0, MAX); E.S.conv = l[0]; h.choisie(conv()); shut(); o.go('chat'); },
+    liste, vue, places, remettre, montrer(l) { for (const c of E.S.chats) if (c.ar === 1 && l.includes(c.id)) delete c.ar;   // demandée : elle sort des archives
+      at().tuiles = l.slice(0, MAX); E.S.conv = l[0]; h.choisie(conv()); shut(); o.go('chat'); },
     actions: {
       tuiles: ouvrir, tuile: id => { if (choisir(id)) draw(1); }, tuilefin() { delete at().tuiles; shut(); draw(); },
       tuilemet(id) { if (mettre(+id)) { draw(); ouvrir(); } }, tuileote(id) { at().tuiles = liste().filter(x => x !== +id); if (+id === E.S.conv) { E.S.conv = at().tuiles[0]; h.choisie(conv()); } draw(); },

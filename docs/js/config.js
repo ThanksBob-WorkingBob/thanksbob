@@ -1,6 +1,6 @@
 // A.B.C : A grand changement, B nouvelle fonction, C corrections seulement (voir CLAUDE.md).
 // Thanks Bob et Working Bob ont chacune la leur, et chacune avance de son côté.
-export const VERSION = '2.8.0';
+export const VERSION = '2.9.0';
 export const VERSION_WB = '6.0.0';
 
 // Identifiants publics de l'application chez Google et Microsoft. Ce ne sont pas des secrets.

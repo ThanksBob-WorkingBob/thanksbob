@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 globalThis.localStorage ||= { getItem: () => null, setItem() {} };
@@ -28,6 +28,13 @@ test('compétences et règles : en-tête, place, règles de Cursor', async () =>
   assert.deepEqual(competencesDe(['.claude/skills/Mise en page/SKILL.md', '.cursor/commands/revue.md', 'skills/x/SKILL.md', '.claude/skills/x/autre.md']).map(x => x.nom), ['mise-en-page', 'revue']);
   assert.deepEqual(docsDe('React https://react.dev/learn\nhttps://a.fr/x\nmauvais http://b.fr'), [{ n: 'React', u: 'https://react.dev/learn' }, { n: 'a.fr', u: 'https://a.fr/x' }]);
   const f = { '.cursor/rules/a.mdc': '---\nalwaysApply: true\n---\nToujours des tabulations ici.', '.cursor/rules/b.mdc': '---\ndescription: Pour les pages\nglobs: *.html\n---\nDeux espaces dans les pages.' }, r = await reglesDuDepot(new Map(Object.keys(f).map(k => [k, {}])), async p => f[p], 9000); assert.match(r, /tabulations/); assert.match(r, /\*\.html[\s\S]*Deux espaces/); assert.ok(!r.includes('alwaysApply'));
+});
+test('documentation : liens sans guillemets, « /guide » et ses pages, et sans Internet ce qui a été lu', async () => {
+  const o = mkdtempSync(join(tmpdir(), 'doc-')); let coupe = 0;
+  const P = { 'https://d.fr/guide': '<title>Guide</title><p>Le guide de départ<a href=/guide/un>1</a><a href="/guide/deux">2</a><a href=\'/guide/trois\'>3</a><a href=/blog>b</a>', 'https://d.fr/guide/un': '<title>Un</title><p>La première page du guide', 'https://d.fr/guide/deux': '<title>Deux</title><p>La deuxième page du guide', 'https://d.fr/guide/trois': '<title>Trois</title><p>La troisième page du guide', 'https://d.fr/blog': '<title>Blog</title><p>Des nouvelles sans rapport' };
+  const aller = async u => { if (coupe) throw new Error('reseau'); return { ok: u in P, url: u, headers: new Headers({ 'content-type': 'text/html' }), arrayBuffer: async () => new TextEncoder().encode(P[u] || '').buffer }; }, D = documentation({ aller, ou: () => o, adresses: async () => ['93.184.216.34'] });
+  assert.deepEqual((await D.documentation('https://d.fr/guide')).map(x => x.t).sort(), ['Deux', 'Guide', 'Trois', 'Un']);
+  const d = join(o, 'documentation'), f = join(d, readdirSync(d)[0]); writeFileSync(f, JSON.stringify({ ...JSON.parse(readFileSync(f, 'utf8')), le: 1 })); coupe = 1; assert.equal((await D.documentation('https://d.fr/guide')).length, 4, 'trop vieille, mais lisible sans Internet');
 });
 test('documentation : pages du même dossier, jamais le réseau de la maison', async () => {
   const P = { 'https://d.fr/doc/': '<title>Doc</title><nav>menu</nav><main><h1>Départ</h1><p>Voir &amp; lire</p><pre>npm  i\n  x</pre><a href="deux">2</a><a href="/hors">h</a></main><script>mal()</script>', 'https://d.fr/doc/deux': '<title>Deux</title><body><h2>Panier</h2><p>Le panier se vide avec clearCart, puis la page se recharge.</p></body>' }, vus = [];

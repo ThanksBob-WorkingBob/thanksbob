@@ -63,13 +63,13 @@ export function concoursWb(o, E, h) {
   }
   /** Le travail choisi revient dans la discussion de départ, en attente comme toute modification. */
   async function garder(id) {
-    const c = conv(), g = carteDe(), f = g?.lot.find(x => x.id === +id), d = fil(+id); if (!f || !d || E.busy || !h.libre()) return; const u = d.ms.at(-1), l = vus.get(+id) || await change(d), rates = [...l.sans || []], jeter = [], ch = { ...c.gh.ch };
+    const c = conv(), g = carteDe(), f = g?.lot.find(x => x.id === +id), d = fil(+id); if (!f || !d || E.busy || !h.libre()) return; const u = d.ms.at(-1), l = vus.get(+id) || await change(d), rates = [...l.sans || []], ch = { ...c.gh.ch };
     try {
       const base = { ...c.gh, ch: {} }, e = await cles(c.gh).etat(base);
-      for (const x of l) { const t = c.gh.ch?.[x.p] ? c.gh.ch[x.p].h : await cles(c.gh).contenu(base, e, x.p).catch(() => undefined) ?? null; if (t !== x.avant && t !== x.apres) { rates.push(x.p); continue; } if (t === x.apres) continue; if (x.apres === null) { jeter.push(x.p); continue; } ch[x.p] = { h: x.apres, s: c.gh.ch?.[x.p]?.s ?? e.tous.get(x.p)?.sha ?? '' }; }
+      for (const x of l) { const t = c.gh.ch?.[x.p] ? c.gh.ch[x.p].h : await cles(c.gh).contenu(base, e, x.p).catch(() => undefined) ?? null; if (t !== x.avant && t !== x.apres) { rates.push(x.p); continue; } if (t === x.apres) continue; ch[x.p] = { h: x.apres, s: c.gh.ch?.[x.p]?.s ?? e.tous.get(x.p)?.sha ?? '' }; }
     } catch (e) { console.error(e); return toast(e.dit || L`L’ordinateur n’a pas pu le faire.`); }
-    c.gh.ch = ch; g.choisi = f.id; const pris = l.filter(x => !rates.includes(x.p) && !jeter.includes(x.p));
-    c.ms.push({ me: 1, t: L`Garder le travail de ${f.n}` }, { t: (u && !u.me && !u.e ? u.t : L`C’est fait.`) + (rates.length ? '\n\n' + L`Ces fichiers n’ont pas pu être repris : ${rates.join(', ')}.` : '') + (jeter.length ? '\n\n' + L`Cette IA retirait aussi ces fichiers. À vous de les supprimer : ${jeter.join(', ')}.` : '') + (g.lot.some(x => fil(x.id)?.gh?.copie === 1) ? '\n\n' + L`Les copies des essais se retirent dans Paramètres, Copies de travail.` : ''), m: f.n, fixe: 1, el: 1, ...pris.length ? { gh: pris.map(x => ({ p: x.p, n: x.avant === null, ...differences(x.avant ?? undefined, x.apres ?? '') })) } : {} });
+    c.gh.ch = ch; g.choisi = f.id; const pris = l.filter(x => !rates.includes(x.p));
+    c.ms.push({ me: 1, t: L`Garder le travail de ${f.n}` }, { t: (u && !u.me && !u.e ? u.t : L`C’est fait.`) + (rates.length ? '\n\n' + L`Ces fichiers n’ont pas pu être repris : ${rates.join(', ')}.` : '') + (g.lot.some(x => fil(x.id)?.gh?.copie === 1) ? '\n\n' + L`Les copies des essais se retirent dans Paramètres, Copies de travail.` : ''), m: f.n, fixe: 1, el: 1, ...pris.length ? { gh: pris.map(x => ({ p: x.p, n: x.avant === null, ...x.apres === null ? { r: 1 } : {}, ...differences(x.avant ?? undefined, x.apres ?? '') })) } : {} });
     // Les discussions des essais ont servi : elles passent dans les archives, d'où elles peuvent revenir.
     for (const x of g.lot) { const y = fil(x.id); if (y && !E.occupe(y.id)) y.ar = 1; } c.ts = Date.now(); vus = new Map(); shut(); draw(); toast(L`Le travail de ${f.n} attend votre accord`);
   }

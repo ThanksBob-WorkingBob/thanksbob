@@ -96,12 +96,12 @@ export function atelier(o, E) {
     await editeur();
     if (q.actif && q.etats.has(q.actif) && q.vu === q.actif) q.etats.get(q.actif).e = ed.vue.state;
     const ch = conv()?.gh?.ch?.[p]; let t = q.etats.get(p);
-    if (!t || !t.e || t.fige !== (ch?.h ?? undefined)) {
+    if (!t || !t.e || t.fige !== (ch ? ch.h ?? '' : undefined)) {
       const [x] = await pont('lire', q.id, [p]).catch(e => { dire(e); return [{ e: 1 }]; });
       if (q !== proj) return;
       if (x.e && !ch) { if (!doux) toast(x.e === 'gros' ? L`Ce fichier est trop gros pour l’éditeur.` : x.e === 'binaire' ? L`Ce fichier n’est pas du texte.` : L`Ce fichier n’existe plus.`); return; }
       // Une modification de Bob attend votre accord : le fichier montre les deux textes et ne s'écrit pas.
-      t = { s: x.s || '', h: x.h || '', h0: (x.h || '').replace(/\r\n/g, '\n'), fige: ch?.h, e: ch ? ed.etat(p, ch.h, x.h || '') : ed.etat(p, x.h) }; q.etats.set(p, t);
+      t = { s: x.s || '', h: x.h || '', h0: (x.h || '').replace(/\r\n/g, '\n'), fige: ch ? ch.h ?? '' : undefined, e: ch ? ed.etat(p, ch.h ?? '', x.h || '') : ed.etat(p, x.h) }; q.etats.set(p, t);
     }
     if (!q.onglets.includes(p)) q.onglets.push(p);
     const bouge = q.vu !== p || ed.vue.state !== t.e; q.actif = q.vu = p; for (let i = p.indexOf('/'); i > 0; i = p.indexOf('/', i + 1)) q.ouverts.add(p.slice(0, i));
@@ -173,7 +173,7 @@ export function atelier(o, E) {
     }
     z.innerHTML = h;
   }
-  const fic = (p, k, tout) => { const ch = conv()?.gh?.ch?.[p], g = git?.fichiers.find(f => f.p === p); return `<button style="--k:${k}" data-a="atouvre:${c_(p)}" title="${esc(p)}"${p === proj.actif ? ' aria-current="true"' : ''}><span>${esc(tout ? p : nomDe(p))}</span>${ch ? `<i class="e n">${L`à relire`}</i>` : g ? `<i class="e">${/\?/.test(g.e) ? 'N' : esc(g.e[0])}</i>` : ''}</button>`; };
+  const fic = (p, k, tout) => { const ch = conv()?.gh?.ch?.[p], g = git?.fichiers.find(f => f.p === p); return `<button style="--k:${k}" data-a="atouvre:${c_(p)}" title="${esc(p)}"${p === proj.actif ? ' aria-current="true"' : ''}><span>${esc(tout ? p : nomDe(p))}</span>${ch ? `<i class="e n">${ch.h === null ? L`à retirer` : L`à relire`}</i>` : g ? `<i class="e">${/\?/.test(g.e) ? 'N' : esc(g.e[0])}</i>` : ''}</button>`; };
   function peindre() {
     if (!boite) return;
     const v = surface(), on = vu(); $('#atd').dataset.v = v;
@@ -380,7 +380,7 @@ export function atelier(o, E) {
     zone: () => zone(1), zoneprec: () => zone(-1), prs: () => o.X.go('prs'), tickets: () => o.X.go('tickets'), reglecopies: () => o.X.rg('copies'), reglepartage: () => o.X.rg('partage'),
     consojour: () => conso('1'), consosem: () => conso('7'), consomois: () => conso('30'),
     citer() { const t = getSelection().toString().trim() || (ed && vu() ? ed.choix().t : ''); if (!t) return toast(L`Choisissez d’abord un passage.`); const z = $('#say'); if (z) mettre(z, (z.value.trim() ? z.value.trimEnd() + '\n\n' : '') + t.split('\n').map(l => '> ' + l).join('\n') + '\n\n'); },
-    lu() { const c = dans(); if (c?.ms.length) { c.nv = 1; E.S.conv = null; o.X.go('home'); } }, retitrer: () => dans() && conv().ms.length && o.titrer(conv(), 1), renommer: () => dans() && conv().ms.length && o.X.renommer(conv().id),
+    lu() { const c = dans(); if (c && c.ms.length) { c.nv = 1; E.S.conv = null; o.X.go('home'); } }, retitrer: () => dans() && conv().ms.length && o.titrer(conv(), 1), renommer: () => dans() && conv().ms.length && o.X.renommer(conv().id),
     nomfil() { const c = dans(); if (c) navigator.clipboard.writeText(String(c.id)).then(() => toast(L`Numéro copié`), () => {}); },
     effortplus: () => o.X.effort(1), effortmoins: () => o.X.effort(-1), fond: () => fond(), fondsuiv: () => fond(1), joindre: () => o.X.joindre(), compacter: () => dans() && conv().ms.length > 2 && o.X.compacter(),
     rouvrir() { const p = proj?.fermes?.pop(); if (p) actions.atouvre(c_(p)); }, fermer: () => proj?.actif && actions.atferme(c_(proj.actif)), explorer: () => actions.atexplorer(),
@@ -602,7 +602,7 @@ export function atelier(o, E) {
     async atoublie(id) { try { await pont('oublier', id); await recents(); } catch (e) { dire(e); } },
     async atnavvide() { try { await pont('navvide', profil()); web?.reload(); toast(L`Données du navigateur effacées`); } catch (e) { dire(e); } },
     atneuf() { const g = conv()?.gh; if (g?.local) actions.atprojet(g.local, c_(g.d)); },
-    atouvre(p, n) { regl().d = true; vueD = 'fichiers'; montrer(); ouvrir(d_(p), +n || 0); }, atferme: p => vider().then(() => fermerOnglet(d_(p))),
+    atouvre(p, n) { const f = !regl().d; regl().d = true; vueD = 'fichiers'; montrer(); if (f) draw(1); ouvrir(d_(p), +n || 0); }, atferme: p => vider().then(() => fermerOnglet(d_(p))),
     atdos(p) { p = d_(p); proj.ouverts.has(p) ? proj.ouverts.delete(p) : proj.ouverts.add(p); arbre(); },
     atvue(v) {
       if (v === 'term') return terminal();

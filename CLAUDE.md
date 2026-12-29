@@ -33,6 +33,7 @@ Le site https://thanksbob.app/ n'est plus ici (demande du propriétaire) : pages
     (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-navigateur.js)   # si le choix d'un élément, le dessin sur la page ou les captures de l'IA ont changé
     (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-contexte.js)   # si la recherche par le sens, les documentations ou les compétences ont changé
     (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-cote.js)   # si les discussions côte à côte, la demande à plusieurs IA, la disposition ou la reprise de VS Code ont changé
+    (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-retours.js)   # si la suppression d’un fichier par l’IA, le choix entre plusieurs IA, les points de retour ou la reprise d’une réponse coupée ont changé
     (cd bureau && xvfb-run -a node essai-wb.js)      # si le démarrage de l'une des deux applications a changé
 
 `npm run essai` demande Playwright (`npm install`). Ne retirez pas un essai pour passer au vert : corrigez, ou dites ce qui ne passe pas.
