@@ -1,6 +1,6 @@
 import { pageGithub } from './suivi.js';
 import { ENLIGNE, transcrireEnLigne } from './dictee.js';
-import { HM, L, LANGUE, LANGUES, PARLEE, REGION, heures, nomDe, nomOffice, retenir } from './langue.js';
+import { ABSENTE, HM, L, LANGUE, LANGUES, MANQUE, PARLEE, REGION, heures, nomDe, nomOffice, recevoir, retenir } from './langue.js';
 import { choix, gestes } from './gestes.js';
 import './liste.js';
 import { BUREAU } from './config.js';
@@ -1432,13 +1432,17 @@ if (cpt.connecte()) (async () => {
 if (location.protocol.startsWith('http') && 'serviceWorker' in navigator) {
   const avait = !!navigator.serviceWorker.controller; let neuve = false;
   const maj = () => { if (neuve && !busy && !inst && !lecture && !D.open && !$('#say')?.value) { neuve = false; sauver().then(() => location.reload()); } };
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (avait) { neuve = true; maj(); } });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { garderLangue(); if (avait) { neuve = true; maj(); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; maj(); navigator.serviceWorker.getRegistration().then(r => r?.update()).catch(() => {}); });
   setInterval(maj, 20000);
 }
+// La langue choisie reste disponible sans Internet : sw.js garde ce qui passe par lui. Les autres se téléchargent quand on les choisit.
+const garderLangue = () => { if (navigator.serviceWorker.controller) recevoir(LANGUE); };
 // Sans Internet et calcul sur plusieurs cœurs : la page se recharge une fois, avant le premier clic ou au retour à l'accueil.
 if (location.protocol.startsWith('http') && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {
   aIsoler = !crossOriginIsolated && !sessionStorage.getItem('isole');
   if (!touche) isoler();
+  garderLangue();
 }).catch(e => console.error(e));
 globalThis.thanksbobBureau?.langue?.(LANGUE);
+if (MANQUE) { toast(ABSENTE); addEventListener('online', () => location.reload()); }

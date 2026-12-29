@@ -419,6 +419,20 @@ await etape('hors ligne et isolée : l’aperçu marche aussi avec le service wo
   await ctx.close();
 });
 
+await etape('langues à la demande : celle du site d’abord, une seule gardée hors ligne, une autre se télécharge', async () => {
+  const { p, ctx, soucis } = await ouvrir({ sw: true, langue: 'en-US' }), lang = () => p.evaluate(() => document.documentElement.lang);
+  const gardees = () => p.evaluate(async () => { const l = []; for (const k of await caches.keys()) for (const q of await (await caches.open(k)).keys()) if (q.url.includes('/js/langues/')) l.push(/(\w+)\.js/.exec(q.url)[1]); return [...new Set(l)].sort().join(); });
+  await p.goto(new URL('?langue=es', p.url()).href); await p.waitForSelector('[data-a="langue"]'); assert.equal(await lang(), 'es', 'la langue de la page du site');
+  await p.waitForFunction(() => crossOriginIsolated && navigator.serviceWorker.controller, null, { timeout: 15000 }); await p.waitForSelector('[data-a="langue"]'); await pause(1200);
+  assert.ok(!/de|ja|ko/.test(await gardees()) && /es/.test(await gardees()), 'gardées : ' + await gardees());
+  await ctx.setOffline(true); await p.reload(); await p.waitForSelector('[data-a="langue"]');
+  assert.equal(await lang(), 'es'); assert.equal((await p.innerText('[data-a="next"]')).trim(), 'Empezar', 'traduite sans Internet');
+  await toucher(p, 'langue'); await p.waitForSelector('.langues .item[lang="de"] .soft'); assert.equal(await p.locator('.langues .item[lang="es"] .soft').count(), 0);
+  await toucher(p, 'parler_:de'); await p.waitForFunction(() => /No se ha podido descargar/.test(document.querySelector('#toast').textContent)); assert.equal(await lang(), 'es');
+  await ctx.setOffline(false); await toucher(p, 'parler_:de'); await p.waitForFunction(() => document.documentElement.lang === 'de' && document.querySelector('[data-a="next"]'));
+  assert.equal((await p.innerText('[data-a="next"]')).trim(), 'Los geht’s'); assert.deepEqual(soucis.filter(x => !/Failed to load|ERR_INTERNET/.test(x)), []); await ctx.close();
+});
+
 // Faux Supabase, pour le back office : comptes, codes par mail et validation en deux étapes.
 function fauxComptes(etat) {
   const jwt = aal => 'x.' + Buffer.from(JSON.stringify({ aal })).toString('base64url') + '.x';

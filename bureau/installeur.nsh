@@ -5,4 +5,24 @@
     FileOpen $R9 "$INSTDIR\conditions-1" w
     FileClose $R9
   ${EndIf}
+  ; Le site donne l'installeur de sa langue : ThanksBob-Windows-en.exe. Même programme, seul le nom change (variantes.js). L'application télécharge cette langue à l'ouverture.
+  !if "${PRODUCT_NAME}" == "Working Bob"
+    StrCpy $R8 $EXEFILE 4 18
+  !else
+    StrCpy $R8 $EXEFILE 4 17
+  !endif
+  StrCpy $R7 $R8 1
+  StrCpy $R8 $R8 2 1
+  ${If} $R7 == "-"
+    ${If} $R8 == "fr"
+    ${OrIf} $R8 == "en"
+    ${OrIf} $R8 == "es"
+    ${OrIf} $R8 == "de"
+    ${OrIf} $R8 == "ja"
+    ${OrIf} $R8 == "ko"
+      FileOpen $R9 "$INSTDIR\langue" w
+      FileWrite $R9 $R8
+      FileClose $R9
+    ${EndIf}
+  ${EndIf}
 !macroend

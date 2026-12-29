@@ -2,7 +2,7 @@
 import { _electron, chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import { mkdtempSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -13,7 +13,10 @@ process.on('unhandledRejection', e => { note(String(e?.message || e).slice(0, 50
 const note = (t, c = true) => { if (!c) rates++; const m = `${process.platform} : ${c ? 'ok' : 'RATÉ'} ${t}`; console.log(ci ? `::${c ? 'notice' : 'error'}::${m}` : m); };
 const attends = ms => new Promise(r => setTimeout(r, ms));
 const donnees = mkdtempSync(join(tmpdir(), 'bob-'));
-const env = { ...process.env, THANKSBOB_DONNEES: donnees }, sans = process.platform === 'linux' ? ['--no-sandbox'] : [];
+// Les langues se téléchargent d'ici, comme depuis la version publiée. « coupe » : plus d'Internet. L'application vient de la page japonaise du site.
+let coupe = false; const prises = [], lgs = createServer((q, r) => { const l = /^\/langue-([a-z]{2})\.js$/.exec(q.url)?.[1]; if (coupe || !l) return r.writeHead(503).end(); prises.push(l); r.end(readFileSync(join(ICI, '..', 'docs', 'js', 'langues', l + '.js'))); }).listen(0, '127.0.0.1');
+await new Promise(r => lgs.once('listening', r));
+const env = { ...process.env, THANKSBOB_DONNEES: donnees, THANKSBOB_LANGUES: `http://127.0.0.1:${lgs.address().port}/`, THANKSBOB_LANGUE: 'ja' }, sans = process.platform === 'linux' ? ['--no-sandbox'] : [];
 // L'application installée est lancée comme par une personne, puis observée de l'extérieur. Le dossier est lancé par Playwright, qui voit aussi son cœur.
 async function installee() {
   const p = spawn(APP, [...sans, '--remote-debugging-port=9333'], { env, stdio: 'ignore' }), fini = new Promise(r => p.once('exit', r));
@@ -31,13 +34,25 @@ const texte = p => p.innerText('body');
 
 let [a, p] = await ouvre();
 note(APP ? 'application installée' : 'dossier');
+// Les langues à la demande : celle du site au premier démarrage, puis celle qu'on choisit, et rien de plus.
+{
+  const mot = l => JSON.parse(/\{[\s\S]*\}/.exec(readFileSync(join(ICI, '..', 'docs', 'js', 'langues', l + '.js'), 'utf8'))[0]), suivant = () => p.innerText('[data-a="next"]');
+  note('langue de la page du site au premier démarrage : ' + prises.join(), (await suivant()).trim() === mot('ja').Commencer && new Set(prises).size === 1 && prises[0] === 'ja');
+  await p.click('[data-a="langue"]'); await p.waitForSelector('dialog[open] [data-a="parler_:es"]');
+  const reste = await p.$$eval('dialog[open] .langues .item:has(.soft)', l => l.map(x => x.lang).join());
+  note('langues à télécharger : ' + reste, reste === 'en,es,de,ko'); await p.screenshot({ path: join(PHOTOS, process.platform + '-langues.png') });
+  coupe = true; await p.click('[data-a="parler_:es"]'); await p.waitForFunction(t => document.body.innerText.includes(t), mot('ja')['Cette langue n’a pas pu être téléchargée. Vérifiez votre connexion à Internet.'], { timeout: 15000 });
+  note('sans Internet : l’application le dit et garde sa langue', (await p.evaluate(() => document.documentElement.lang)) === 'ja');
+  coupe = false; await p.click('[data-a="parler_:es"]'); await p.waitForFunction(() => document.documentElement.lang === 'es' && document.querySelector('[data-a="next"]'), null, { timeout: 20000 });
+  note('langue choisie, téléchargée une fois : ' + prises.join(), (await suivant()).trim() === mot('es').Commencer && prises.filter(x => x === 'es').length === 1 && readdirSync(join(donnees, 'langues')).filter(f => f.endsWith('.js')).length === 2);
+}
 const e = await p.evaluate(async () => {
   const c = await caches.open('x').then(c => c.put('https://exemple.fr/a', new Response('b'))).then(() => 1, x => x.message);
   const d = await navigator.storage.getDirectory().then(() => 1, x => x.message), g = await navigator.gpu?.requestAdapter().catch(() => null);
   return { url: location.href, sur: isSecureContext, isole: crossOriginIsolated, caches: c, disque: d, node: typeof require, pont: Object.keys(window.thanksbobBureau || {}).join(), gpu: g ? g.info.vendor + ' ' + g.info.architecture + (g.info.isFallbackAdapter ? ' (secours)' : '') : 'aucune', place: Math.round((await navigator.storage.estimate()).quota / 1e9) };
 });
 note('page sûre, plusieurs cœurs, disque', e.sur && e.isole && e.caches === 1 && e.disque === 1);
-note('page sans accès à la machine', e.node === 'undefined' && e.pont === (process.platform === 'darwin' ? 'working,maj,langue,atelier,suivre' : 'working,maj,langue,barre,atelier,suivre'));
+note('page sans accès à la machine', e.node === 'undefined' && e.pont === (process.platform === 'darwin' ? 'working,maj,langue,langues,installee,atelier,suivre' : 'working,maj,langue,langues,installee,barre,atelier,suivre'));
 note(`carte graphique : ${e.gpu} ; place : ${e.place} Go`);
 note('fichiers hors du dossier refusés', await p.evaluate(async l => (await Promise.all(l.map(u => fetch(u).then(r => r.status)))).every(s => s >= 400), ['/..%2f..%2fpackage.json', '/..%5c..%5cpackage.json', '/%2e%2e/%2e%2e/etc/passwd', '/nexiste.pas', ...APP ? ['/site/index.html'] : []]));
 
@@ -100,5 +115,5 @@ await lien('thanksbob://retour#access_token=vole&refresh_token=vole'); note('lie
 await p.evaluate(() => { localStorage['thanksbob-retour'] = JSON.stringify({ id: 'notion', etat: 'apple.essai', profil: 1, le: Date.now() }); });
 await lien('thanksbob://retour?error=access_denied&state=apple.essai'); await p.waitForSelector('#toast:not([hidden])', { timeout: 15000 }).catch(() => {});
 note('retour de connexion reçu', /Notion n’a pas été relié/.test(await p.innerText('#toast')));
-await a.close();
+await a.close(); lgs.close();
 process.exit(rates ? 1 : 0);

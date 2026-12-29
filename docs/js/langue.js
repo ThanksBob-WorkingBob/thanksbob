@@ -14,6 +14,13 @@ export const traduit = t => dico[t] ?? t;
 export const L = (t, ...v) => traduit(t.reduce((a, x, i) => a + '{' + (i - 1) + '}' + x)).replace(/\{(\d)\}/g, (m, i) => v[i]);
 /** « A, B et C » ou « A, B ou C ». */
 export const enumerer = (l, ou) => new Intl.ListFormat(REGION, { type: ou ? 'disjunction' : 'conjunction' }).format(l);
+/** Chaque langue se télécharge quand on la choisit, puis reste sur l'appareil. Ici, celle de la page n'a pas pu venir : les textes sont en français. */
+export const MANQUE = !!LANGUES[page] && page !== 'fr' && !globalThis.DICO;
+export const ABSENTE = { en: 'Connect to the Internet to download English.', es: 'Conéctese a Internet para descargar el español.', de: 'Verbinden Sie sich mit dem Internet, um Deutsch herunterzuladen.', ja: '日本語をダウンロードするには、インターネットに接続してください。', ko: '한국어를 내려받으려면 인터넷에 연결하세요.' }[LANGUE];
+const adresse = l => `js/langues/${l}.js`;
+export const recevoir = async l => l === 'fr' || await fetch(adresse(l)).then(async r => r.ok && !!await r.text(), () => false);
+/** Les langues déjà sur l'appareil. */
+export const recues = async () => { try { if (globalThis.thanksbobBureau) return await thanksbobBureau.langues(); const l = await Promise.all(Object.keys(LANGUES).map(async l => (l === 'fr' || await caches.match(adresse(l))) && l)); return l.filter(Boolean); } catch { return ['fr']; } };
 export const changerLangue = l => { localStorage.setItem('thanksbob-langue', l); location.reload(); };
 
 // Noms donnés d'office aux profils, dans toutes les langues : ils suivent la langue choisie.
