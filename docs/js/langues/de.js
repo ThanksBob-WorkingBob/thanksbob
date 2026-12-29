@@ -2764,7 +2764,7 @@ DICO = {
 "Je ne trouve pas la branche « {0} ».": "Ich finde den Branch „{0}“ nicht.",
 "Branche {0}.": "Branch {0}.",
 "Sur GitHub, Bob crée la branche quand vous enregistrez.": "Auf GitHub erstellt Bob den Branch, wenn Sie speichern.",
-"Ma voix ne peut pas le faire : c’est à vous de cliquer.": "Das geht nicht per Stimme: Hier müssen Sie klicken.",
+"La voix ne peut pas le faire : c’est à vous de cliquer.": "Das geht nicht per Stimme: Hier müssen Sie klicken.",
 "Je ne trouve pas le projet « {0} ».": "Ich finde das Projekt „{0}“ nicht.",
 "Nouvelle session dans {0}.": "Neue Sitzung in {0}.",
 "Nouvelle session.": "Neue Sitzung.",

@@ -30,7 +30,7 @@ export function actionsVoix(o, E) {
     const l = await gh.branches(g.d), b = proche(dit, l.map(x => [x, x])); if (!b) return dire(L`Je ne trouve pas la branche « ${dit} ».`); g.b = b; draw(1); return dire(L`Branche ${b}.`);
   }
   const F = {
-    accord: () => dire(L`Ma voix ne peut pas le faire : c’est à vous de cliquer.`),
+    accord: () => dire(L`La voix ne peut pas le faire : c’est à vous de cliquer.`),
     async neuve({ projet, branche: b }) {
       if (!libre()) return; const p = projet ? await trouver(projet) : null;
       if (projet && !p) return dire(L`Je ne trouve pas le projet « ${projet} ».`);

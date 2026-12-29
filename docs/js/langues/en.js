@@ -2764,7 +2764,7 @@ DICO = {
 "Je ne trouve pas la branche « {0} ».": "I can’t find the branch “{0}”.",
 "Branche {0}.": "Branch {0}.",
 "Sur GitHub, Bob crée la branche quand vous enregistrez.": "On GitHub, Bob creates the branch when you save.",
-"Ma voix ne peut pas le faire : c’est à vous de cliquer.": "My voice control can’t do that: it’s up to you to click.",
+"La voix ne peut pas le faire : c’est à vous de cliquer.": "Voice can’t do that: it’s up to you to click.",
 "Je ne trouve pas le projet « {0} ».": "I can’t find the project “{0}”.",
 "Nouvelle session dans {0}.": "New session in {0}.",
 "Nouvelle session.": "New session.",

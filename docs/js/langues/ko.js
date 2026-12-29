@@ -2764,7 +2764,7 @@ DICO = {
 "Je ne trouve pas la branche « {0} ».": "“{0}” 브랜치를 찾을 수 없습니다.",
 "Branche {0}.": "브랜치 {0}.",
 "Sur GitHub, Bob crée la branche quand vous enregistrez.": "GitHub에서는 저장할 때 Bob이 브랜치를 만듭니다.",
-"Ma voix ne peut pas le faire : c’est à vous de cliquer.": "음성으로는 할 수 없습니다. 직접 클릭하세요.",
+"La voix ne peut pas le faire : c’est à vous de cliquer.": "음성으로는 할 수 없습니다. 직접 클릭하세요.",
 "Je ne trouve pas le projet « {0} ».": "“{0}” 프로젝트를 찾을 수 없습니다.",
 "Nouvelle session dans {0}.": "{0}에서 새 세션.",
 "Nouvelle session.": "새 세션.",

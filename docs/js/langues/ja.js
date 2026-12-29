@@ -2764,7 +2764,7 @@ DICO = {
 "Je ne trouve pas la branche « {0} ».": "ブランチ「{0}」が見つかりません。",
 "Branche {0}.": "ブランチ {0}。",
 "Sur GitHub, Bob crée la branche quand vous enregistrez.": "GitHubでは、保存するときにBobがブランチを作ります。",
-"Ma voix ne peut pas le faire : c’est à vous de cliquer.": "声ではできません。クリックするのはあなたです。",
+"La voix ne peut pas le faire : c’est à vous de cliquer.": "声ではできません。クリックするのはあなたです。",
 "Je ne trouve pas le projet « {0} ».": "プロジェクト「{0}」が見つかりません。",
 "Nouvelle session dans {0}.": "{0} で新しいセッション。",
 "Nouvelle session.": "新しいセッション。",
