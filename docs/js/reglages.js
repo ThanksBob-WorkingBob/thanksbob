@@ -196,7 +196,7 @@ export function reglages(o) {
 
   const X = {
     tailles() { tailles.oublier(); draw(1); },
-    rgat(k, v) { const a = o.S().at ||= { d: true }; if (k === 'pd') tailles.oublier('projet'); if (v) a[k] = v; else delete a[k]; draw(1); }, rgatb(k) { const a = o.S().at ||= { d: true }; if (a[k]) delete a[k]; else a[k] = true; draw(1); o.atelier().retour(); },
+    rgat(k, v) { const a = o.S().at ||= { d: true }; if (k === 'pd') tailles.oublier('projet'); if (v) a[k] = v; else delete a[k]; if (k === 'jeu') for (const x of ['fond', 'menu', 'encre']) delete a[x]; draw(1); }, rgatb(k) { const a = o.S().at ||= { d: true }; if (a[k]) delete a[k]; else a[k] = true; draw(1); o.atelier().retour(); },
     rgferme() { prise.id = ''; o.quitter(); },
     rgnav(k) { const a = o.S().at ||= { d: true }, l = new Set((a.sansnav || '').split(',').filter(Boolean)); l.has(k) ? l.delete(k) : l.add(k); if (l.size) a.sansnav = [...l].join(); else delete a.sansnav; draw(1); },
     rgpb(k) { const p = moi(); if (p[k]) delete p[k]; else p[k] = 1; draw(1); },
