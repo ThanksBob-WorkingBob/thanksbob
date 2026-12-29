@@ -15,7 +15,7 @@ const NUMEROS = ['docs/js/config.js', 'docs/sw.js'], PARTI = f => f.startsWith('
 // Ce qui ne sert qu'à Working Bob.
 const DEWB = f => /^docs\/(js\/(fenetre|nuit|loue|suivi|taches|raccourcis|phrases)\.js|terminal\.css)$|^bureau\/(serveur|hebergeur|cli)\.js$|^bureau\/workingbob\.cjs$/.test(f);
 /** Ce que touchent des fichiers changés (`app` : le code commun aux deux applications ; `wb` : Working Bob seule). Les essais, les outils et les notes ne touchent rien ; un fichier de numéro ne compte pas à lui seul. */
-export const touche = l => { const f = l.filter(x => !NUMEROS.includes(x) && !x.endsWith('.md')); return { app: f.some(x => /^(docs|bureau|apple)\//.test(x) && !PARTI(x) && !DEWB(x)), wb: f.some(DEWB) }; };
+export const touche = l => { const f = l.filter(x => !NUMEROS.includes(x) && !x.endsWith('.md') && !/^bureau\/essai[\w-]*\.js$/.test(x)); return { app: f.some(x => /^(docs|bureau|apple)\//.test(x) && !PARTI(x) && !DEWB(x)), wb: f.some(DEWB) }; };
 /** Compare un numéro à celui de la branche visée. Rend le problème, ou '' si tout va bien. */
 export function juger(nom, ou, change, ici, la) {
   const v = ici.join('.'); if (!la) return '';   // premier numéro
