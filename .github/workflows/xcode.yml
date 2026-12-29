@@ -41,10 +41,12 @@ jobs:
           /usr/libexec/PlistBuddy -c 'Print :UIBackgroundModes' "$P" | grep -q fetch || { echo "::error::Le mode d'arrière-plan manque."; exit 1; }
           for c in NSMicrophoneUsageDescription NSSpeechRecognitionUsageDescription CFBundleDisplayName; do /usr/libexec/PlistBuddy -c "Print :$c" "$P" > /dev/null || { echo "::error::$c manque."; exit 1; }; done
       - name: Compiler pour le simulateur
+        # La bibliothèque d'IA n'existe que pour un vrai iPhone. Ici, l'application est compilée sans elle : c'est pour voir ses écrans.
         run: |
-          xcodebuild -project ThanksBob.xcodeproj -scheme ThanksBob -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=$(uname -m) ONLY_ACTIVE_ARCH=NO build > simulateur.log 2>&1 || { grep -E "error:" simulateur.log | sort -u | head -40 | sed 's/^/::error::/'; tail -5 simulateur.log; exit 1; }
+          sed -i '' -e 's/dependencies: \["llama"\]/dependencies: []/' -e '/\.binaryTarget/,/checksum/d' Moteur/Package.swift
+          xcodebuild -project ThanksBob.xcodeproj -scheme ThanksBob -destination 'generic/platform=iOS Simulator' -derivedDataPath simulateur ARCHS=$(uname -m) ONLY_ACTIVE_ARCH=NO build > simulateur.log 2>&1 || { grep -E "error:" simulateur.log | sort -u | head -40 | sed 's/^/::error::/'; tail -5 simulateur.log; exit 1; }
       - name: Ouvrir Working Bob dans le simulateur, écran par écran
-        run: bash essai-mobile.sh build/Build/Products/Debug-iphonesimulator/ThanksBob.app
+        run: bash essai-mobile.sh simulateur/Build/Products/Debug-iphonesimulator/ThanksBob.app
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: iphone, path: 'apple/sortie/mobile/*.png', if-no-files-found: ignore }

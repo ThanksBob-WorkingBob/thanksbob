@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(llama)
 import llama
+#endif
 
 /// La façon dont chaque famille d'IA attend une discussion. Relevé dans les gabarits publiés par leurs auteurs.
 public enum Gabarit: String, Sendable { case qwen, minicpm, smollm, mistral, gemma, chatml, phi, granite, apertus }
@@ -15,6 +17,7 @@ public enum Panne: Error { case ouverture, tropLong, calcul }
 public actor Moteur {
     public static let commun = Moteur()
 
+    #if canImport(llama)
     private var modele: OpaquePointer?
     private var contexte: OpaquePointer?
     private var ouvert: URL?
@@ -125,6 +128,14 @@ public actor Moteur {
             return k > 0 ? Array(l.prefix(Int(k))) : []
         }
     }
+
+    #else
+    // Le simulateur d'iPhone n'a pas la bibliothèque d'IA : l'application s'y ouvre, pour voir ses écrans, sans répondre.
+    public nonisolated func repondre(fichier: URL, gabarit: Gabarit, consigne: String, echanges: [Echange], taille: Int = 8192, max: Int = 1024) -> AsyncThrowingStream<String, Error> {
+        AsyncThrowingStream { $0.finish(throwing: Panne.ouverture) }
+    }
+    public func fermer() {}
+    #endif
 
     static func morceaux(_ gabarit: Gabarit, _ consigne: String, _ echanges: [Echange]) -> [(texte: String, balise: Bool)] {
         var l: [(texte: String, balise: Bool)] = []
