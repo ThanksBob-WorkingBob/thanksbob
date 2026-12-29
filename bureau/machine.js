@@ -62,7 +62,7 @@ export function machine({ L, ou, demander, dire }) {
   }
 
   // ---------- Tunnels ----------
-  const tunnels = new Map(); let n = 0;
+  const tunnels = new Map(), pilotes = new Set(); let n = 0;
   const cloudflared = async () => { for (const c of ['cloudflared', ...WIN ? [] : ['/opt/homebrew/bin/cloudflared', '/usr/local/bin/cloudflared']]) if (await dire1(c, ['--version']).then(() => 1, () => 0)) return c; return ''; };
 
   const adb = (...a) => dire1(outil('platform-tools', 'adb'), a), sim = (...a) => dire1('xcrun', ['simctl', ...a], { timeout: 60000 });
@@ -104,6 +104,19 @@ export function machine({ L, ou, demander, dire }) {
         else if (k === 'ios' && MAC && UDID.test(id)) await sim('openurl', id, x.href); else refus('nom'); return true;
       },
 
+      /** Un geste sur un appareil Android : toucher, glisser, écrire, une touche. Demandé une fois par appareil. Les simulateurs d'iPhone n'ont pas de commande pour cela. */
+      async appareilgeste(id, g = {}) {
+        if (!IDA.test(id)) refus('nom'); const e = v => Number.isInteger(v) && v >= 0 && v < 10000;
+        const TOUCHES = { retour: 4, accueil: 3, recents: 187, entree: 66, effacer: 67 };
+        const a = g.k === 'touche' && Object.hasOwn(TOUCHES, g.t) ? ['keyevent', String(TOUCHES[g.t])] : g.k === 'tape' && e(g.x) && e(g.y) ? ['tap', String(g.x), String(g.y)] : g.k === 'glisse' && [g.x, g.y, g.x2, g.y2].every(e) ? ['swipe', ...[g.x, g.y, g.x2, g.y2, 300].map(String)]
+          // « input text » passe par le terminal du téléphone : seulement des signes sans effet, l'espace s'écrit %s.
+          : g.k === 'ecrit' && typeof g.t === 'string' && /^[\w .,:@/+=-]{1,500}$/.test(g.t) ? ['text', g.t.replace(/ /g, '%s')] : refus('commande');
+        if (!pilotes.has(id)) { if (!await demander({ message: L`Laisser l’IA piloter cet appareil ?`, detail: id + '\n\n' + L`Elle pourra toucher l’écran, écrire et ouvrir des pages jusqu’à la fermeture de Working Bob. Préférez un simulateur ou un appareil de test.`, oui: L`Autoriser` })) return null; pilotes.add(id); }
+        await adb('-s', id, 'shell', 'input', ...a); return true;
+      },
+      /** Un appareil du réseau, par son adresse (débogage sans fil d'Android). */
+      async appareilrelie(a, v = true) { if (!/^[\w.-]{1,80}:\d{2,5}$/.test(a)) refus('adresse'); const t = await adb(v ? 'connect' : 'disconnect', a); if (v && !/connected to/.test(t)) refus('machine', t.trim().slice(0, 300)); return true; },
+
       /** Rend un site de cet ordinateur visible sur Internet, le temps qu'on le laisse ouvert. */
       async tunnel(port) {
         port = +port; if (!Number.isInteger(port) || port < 1 || port > 65535) refus('nom'); if (tunnels.size >= 4) refus('trop');
@@ -120,6 +133,14 @@ export function machine({ L, ou, demander, dire }) {
       async tunnels() { return [...tunnels.values()].filter(x => x.u).map(({ k, port, chez, u }) => ({ k, port, chez, u })); },
       async tunnelfin(k) { const x = tunnels.get(k); if (x) { tunnels.delete(k); tuer(x.p); } },
 
+      /** Un serveur Forgejo, Gitea ou Bitbucket Data Center de la personne : le navigateur n'y a souvent pas accès. Chemins de leur API seulement ; écrire se limite à fusionner et à commenter. */
+      async forge(base, cle, chemin, corps) {
+        let u; try { u = new URL(base); } catch { refus('adresse'); } const ici = /^(localhost|127\.0\.0\.1)$/.test(u.hostname);
+        if (u.protocol !== 'https:' && !(u.protocol === 'http:' && ici) || typeof cle !== 'string' || /[\r\n]/.test(cle) || typeof chemin !== 'string' || !/^\/(api\/v1|rest\/api\/1\.0|rest\/api\/latest)\/[\w./~?=&%:+-]*$/.test(chemin) || chemin.split('?')[0].includes('..')) refus('adresse');
+        const gitea = chemin.startsWith('/api/v1'); if (corps !== undefined && !/\/(merge|comments)(\?[\w=&]*)?$/.test(chemin)) refus('commande');
+        let r; try { r = await fetch(u.origin + u.pathname.replace(/\/$/, '') + chemin, { method: corps === undefined ? 'GET' : 'POST', headers: { Authorization: (gitea ? 'token ' : 'Bearer ') + cle, Accept: 'application/json', ...corps === undefined ? {} : { 'Content-Type': 'application/json', 'X-Atlassian-Token': 'no-check' } }, ...corps === undefined ? {} : { body: JSON.stringify(corps) }, redirect: 'error', signal: AbortSignal.timeout(20000) }); } catch { refus('reseau'); }
+        const t = await r.text(); let d = null; try { d = JSON.parse(t); } catch { d = /\.diff(\?|$)/.test(chemin) ? t.slice(0, 2e6) : null; } return { s: r.status, d };
+      },
       /** Une lecture de Jira : le navigateur n'y a pas accès, l'application la fait pour lui. Seulement les sites d'Atlassian, seulement lire. */
       async jira(site, mail, cle, quoi, q = '') {
         if (!/^[a-z0-9][a-z0-9-]{0,62}\.atlassian\.net$/.test(site) || typeof mail !== 'string' || typeof cle !== 'string' || !['moi', 'tickets'].includes(quoi)) refus('commande');

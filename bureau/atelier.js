@@ -10,8 +10,11 @@ import { homedir, hostname } from 'node:os';
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { githubPC } from './github.js';
 import { copies } from './copies.js';
+import { entretien, journal } from './entretien.js';
 import { hebergeur } from './hebergeur.js';
 import { machine } from './machine.js';
+import { portail } from './portail.js';
+import { reprises } from './reprises.js';
 import { adresse, serveur } from './serveur.js';
 
 const CACHES = new Set(['.git', 'node_modules', '.venv', 'venv', '__pycache__', '.next', '.nuxt', '.gradle', 'Pods', '.cache']);
@@ -56,6 +59,8 @@ const git = (r, args, o = {}) => new Promise((ok, non) => execFile('git', ['-C',
   (e, out, err) => e ? non(Object.assign(new Error('git'), { dit: String(err || out || e.message).trim().slice(0, 600) })) : ok(out)));
 const suivi = async r => { for (let d = r; ; d = dirname(d)) { if (existsSync(join(d, '.git'))) return true; if (dirname(d) === d) return false; } };
 
+journal(join(app.getPath('userData'), 'journaux'));
+
 /** `montrer(message, options)` ouvre une fenêtre de l'ordinateur ; `dire` envoie un évènement à la page. */
 export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, principal }) {
   const sources = (type, width, height) => desktopCapturer.getSources({ types: [type], thumbnailSize: { width, height } });
@@ -71,6 +76,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
     const [prog, ...plus] = mots(typeof cmd === 'string' && cmd.trim() ? cmd.slice(0, 500) : u.cmd); if (!prog || /[\0-\x1f]/.test(prog + plus.join(''))) refus('commande');
     const env = { ...process.env, FORCE_COLOR: '0', NO_COLOR: '1' }; delete env.ELECTRON_RUN_AS_NODE;
     if (typeof dir === 'string' && dir.trim()) { const d = resolve(dir.trim().replace(/^~(?=$|[\\/])/, homedir())); if (!existsSync(d)) refus('absent'); env[u.dossier] = d; }
+    Object.assign(env, varsCli()[o]);
     const tout = [prog, ...plus, ...a];
     // Les dossiers habituels passent après ceux de la personne : ils ne servent que si elle n'a rien d'autre.
     const nvm = win ? [] : (() => { try { const d = join(homedir(), '.nvm/versions/node'); return readdirSync(d).sort((x, y) => y.localeCompare(x, 'en', { numeric: true })).map(x => join(d, x, 'bin')); } catch { return []; } })(), plusLoin = [...lieux(homedir(), process.env, win), ...nvm].join(win ? ';' : ':');
@@ -79,6 +85,9 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
     const sh = process.env.SHELL && !/(fish|nu|pwsh|xonsh)$/.test(process.env.SHELL) ? process.env.SHELL : '/bin/sh';
     return spawn(sh, ['-lc', 'PATH="$PATH:$BOB_LIEUX"; export PATH; unset BOB_LIEUX; exec "$@"', 'bob', ...tout], { cwd, env, detached: true });
   };
+  // Variables d'environnement choisies pour chaque outil : elles contiennent parfois une clé, la page n'en connaît que les noms.
+  const VARS = () => join(app.getPath('userData'), 'cli.json'); let vars = null;
+  function varsCli() { if (!vars) try { vars = JSON.parse(readFileSync(VARS(), 'utf8')); } catch { vars = {}; } return vars; }
   const stopper = p => { try { win ? execFile('taskkill', ['/pid', String(p.pid), '/T', '/F'], { windowsHide: true }, () => {}) : process.kill(-p.pid, 'SIGKILL'); } catch {} };
   /** Lance l'outil et attend sa fin : { c : son code, t : ce qu'il a dit, lent : arrêté faute de réponse }. */
   const dernier = t => t.replace(/\x1b\[[\d;?]*[a-z]/gi, '').trim().split('\n').slice(-3).join('\n').slice(0, 400);
@@ -101,8 +110,23 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
   const aGit = async id => { const r = await racine(id); if (!dossiers()[id].git || !await suivi(r)) refus('sansgit'); return r; };
 
   const numero = c => Object.keys(dossiers()).find(k => connus[k].c === c) || '';
-  const inscrire = c => { const id = numero(c) || randomUUID(); connus[id] = { c, git: true, le: Date.now() }; noter(); return id; };
-  const bras = machine({ L, dire, ou: () => app.getPath('userData'), demander: async ({ message, detail, oui }) => (await demander({ type: 'question', message, detail, buttons: [oui, L`Annuler`], defaultId: 1 })).response === 0 });
+  /** `de` : le projet dont cette copie de travail vient, quand Working Bob l'a créée. */
+  const inscrire = (c, de) => { const id = numero(c) || randomUUID(), av = connus[id]; connus[id] = { c, git: true, le: Date.now(), ...de || av?.de ? { de: de || av.de } : {} }; noter(); return id; };
+  /** Un dossier devient un projet. S'il utilise Git, la personne dit d'abord si elle lui fait confiance. */
+  const accepter = async c => {
+    const r = await realpath(c); if (!(await stat(r)).isDirectory()) refus('absent');
+    // Tout le disque, ou tout le dossier personnel : trop large pour un projet.
+    if (dirname(r) === r || r === await realpath(homedir()).catch(() => '')) refus('large');
+    const id = numero(r) || randomUUID();
+    // Un projet Git peut contenir des programmes qui se lancent seuls : ils ne tournent qu'avec cet accord.
+    const ok = await suivi(r) && (connus[id]?.git || (await demander({ type: 'question', message: L`Faites-vous confiance à ce dossier ?`, detail: r + '\n\n' + L`Il utilise Git, qui peut lancer des programmes rangés dans le projet. Dites oui si vous l’avez créé ou si vous connaissez son auteur.`, buttons: [L`Oui`, L`Ouvrir sans Git`] })).response === 0);
+    connus[id] = { ...connus[id], c: r, git: !!ok, le: Date.now() }; noter();
+    return { id, nom: basename(r) };
+  };
+  const ou = () => app.getPath('userData'), oui = async ({ message, detail, oui }) => (await demander({ type: 'question', message, detail, buttons: [oui, L`Annuler`], defaultId: 1 })).response === 0;
+  const porte = portail({ L, ou, demander: oui, dire, tunnel: p => bras.F.tunnel(p) }), bras = machine({ L, ou, demander: oui, dire: d => { if (d.tunnel) porte.tunnelFini(d.tunnel); dire(d); } });
+  const soin = entretien({ L, app, shell, ou, demander: oui, permis: () => accords.permis('ecran'), marches: () => ({ ia: marches.size, terminaux: ttys.size, sites: serveurs.size }) });
+  const reprise = reprises({ mcpajoute: bras.F.mcpajoute, accepter, accord: () => accords.demande('reprises', L`Lire les réglages de Claude Code et de Codex ?`, L`Pour retrouver vos serveurs MCP, vos projets et vos discussions. Working Bob ne change rien à leurs fichiers.`, L`Autoriser`) });
   const gh = githubPC({ ou: () => app.getPath('userData'), ouvrir: u => shell.openExternal(u), dire: d => dire({ gh: d }),
     demander: async () => (await demander({ type: 'question', message: L`Utiliser le compte GitHub de cet ordinateur ?`, detail: L`Thanks Bob pourra lire vos projets GitHub. Il n’y change rien sans votre accord.`, buttons: [L`Utiliser`, L`Annuler`] })).response === 0 });
 
@@ -116,7 +140,27 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
   const chez = async (h, p) => { adresse(h, p); if (heb.conf(h)) return true; const u = h + (p ? ':' + p : ''); return accords.demande('nuit-' + u, L`Confier des travaux au serveur ${u} ?`, L`Working Bob s’y connecte avec votre clé SSH, y envoie une copie des projets que vous choisissez et y lance Claude Code ou Codex. Acceptez seulement si ce serveur est à vous.`, L`Autoriser`); };
 
   const F = {
-    ...bras.F, ...copies({ git, aGit, inscrire, numero, oublier: id => { delete connus[id]; noter(); } }),
+    ...bras.F, ...porte.F, ...soin, ...reprise, ...copies({ git, aGit, inscrire, numero, dossiers, oublier: id => { delete connus[id]; noter(); } }),
+    /** Raccourci Quitter et capture sans changer d'application (principal.js). */
+    async quitter(v) { principal.quitter(['', 'double', 'long'].includes(v) ? v : ''); },
+    async captureglobale(t) { if (t && !await accords.demande('ecran', L`Capturer l’écran ?`, L`Pour joindre à votre message l’image d’une fenêtre ou de l’écran. Rien n’est capturé sans votre clic.`, L`Autoriser`)) return false; return principal.raccourci(t); },
+    /** Les variables d'environnement d'un outil : NOM=valeur, une par ligne. Sans texte : seulement leurs noms. */
+    async clivars(o, t) {
+      if (!OUTILS[o]) refus('commande');
+      if (typeof t === 'string') {
+        const v = {}; for (const l of t.split(/\r?\n/)) { if (!l.trim() || l.trim().startsWith('#')) continue; const m = /^\s*([A-Za-z_]\w{0,80})=(.{0,4000})$/.exec(l); if (!m || /^(PATH|LD_|DYLD_|NODE_OPTIONS|ELECTRON|SHELL$|HOME$)/i.test(m[1]) || m[2].includes('\0')) refus('commande'); v[m[1]] = m[2].trim().replace(/^(["'])(.*)\1$/, '$2'); }
+        varsCli()[o] = v; writeFileSync(VARS(), JSON.stringify(vars), { mode: 0o600 });
+      }
+      return Object.keys(varsCli()[o] || {});
+    },
+    /** Copie un projet depuis son hébergeur, dans le dossier de départ, ou dans hébergeur/personne/projet si `parHote`. */
+    async cloner(u, depart, parHote) {
+      const m = typeof u === 'string' && u.length < 500 && (/^https:\/\/([\w.-]+(?::\d+)?)\/([\w./~-]+?)(?:\.git)?\/?$/.exec(u.trim()) || /^git@([\w.-]+):([\w./~-]+?)(?:\.git)?$/.exec(u.trim())); if (!m || m[2].split('/').some(x => !x || /^\.+$/.test(x) || x.startsWith('-'))) refus('adresse');
+      const base = typeof depart === 'string' && depart.trim() ? resolve(depart.trim().replace(/^~(?=$|[\\/])/, homedir())) : homedir(), d = join(base, ...parHote ? [m[1].replace(':', '-'), ...m[2].split('/')] : [m[2].split('/').at(-1)]);
+      if (existsSync(d)) refus('existe');
+      if (!await oui({ message: L`Copier ce projet sur votre ordinateur ?`, detail: u.trim() + '\n' + d, oui: L`Copier` })) return null;
+      await mkdir(dirname(d), { recursive: true }); await git(dirname(d), ['clone', '--', u.trim(), d], { long: 1, env: { GIT_SSH_COMMAND: 'ssh -o BatchMode=yes' } }); return accepter(d);
+    },
     /** Une discussion dans sa propre fenêtre ; le canal de mise à jour (principal.js). */
     async detacher(id) { if (!Number.isInteger(+id)) refus('absent'); principal.detacher(+id); },
     async canal(v) { return principal.canal(v); },
@@ -139,15 +183,10 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
       let ici; if (typeof depart === 'string' && depart.trim()) { const d = depart.trim().replace(/^~(?=$|[\\/])/, homedir()); if (isAbsolute(d) && existsSync(d)) ici = d; }
       const c = await dialog.showOpenDialog(...fenetre() ? [fenetre()] : [], { properties: ['openDirectory', 'createDirectory'], title: L`Ouvrir un dossier`, ...ici ? { defaultPath: ici } : {} });
       if (c.canceled || !c.filePaths[0]) return null;
-      const r = await realpath(c.filePaths[0]);
-      // Tout le disque, ou tout le dossier personnel : trop large pour un projet.
-      if (dirname(r) === r || r === await realpath(homedir()).catch(() => '')) refus('large');
-      const id = Object.keys(dossiers()).find(k => connus[k].c === r) || randomUUID();
-      // Un projet Git peut contenir des programmes qui se lancent seuls : ils ne tournent qu'avec cet accord.
-      const ok = await suivi(r) && (connus[id]?.git || (await demander({ type: 'question', message: L`Faites-vous confiance à ce dossier ?`, detail: r + '\n\n' + L`Il utilise Git, qui peut lancer des programmes rangés dans le projet. Dites oui si vous l’avez créé ou si vous connaissez son auteur.`, buttons: [L`Oui`, L`Ouvrir sans Git`] })).response === 0);
-      connus[id] = { c: r, git: !!ok, le: Date.now() }; noter();
-      return { id, nom: basename(r) };
+      return accepter(c.filePaths[0]);
     },
+    /** Le dossier donné par la commande « workingbob ». */
+    async depuisterminal() { const c = principal.dossier(); return c && existsSync(c) ? accepter(c) : null; },
     async recents() { return Object.entries(dossiers()).filter(([, d]) => existsSync(d.c)).sort((a, b) => b[1].le - a[1].le).slice(0, 12).map(([id, d]) => ({ id, nom: basename(d.c), ou: dirname(d.c).replace(homedir(), '~') })); },
     /** Le navigateur du panneau de droite a ses propres données (principal.js) : celles de l'application ne sont pas touchées. */
     /** L'ordinateur reste éveillé tant que Bob travaille (Paramètres, Maintenance). L'écran peut s'éteindre. */
@@ -385,6 +424,6 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
       try { return { r: await F[f](...a) }; } catch (e) { if (!/^(absent|chemin|large|existe|sansgit|git|nom|commande|trop|ecriture|sansterm|sansgithub|adresse|sansssh|cle|empreinte|injoignable|serveur|gros|sousdossier|mcp|tunnel|machine|reseau|heb[a-z]+)$/.test(e.message)) console.error(e); return { e: e.message, dit: e.dit }; }
     },
     /** Rien ne continue de tourner quand la page part. */
-    toutArreter() { gh.arreter(); bras.toutArreter(); if (enCours) stopper(enCours); for (const k of [...marches.keys()]) tuer(k); for (const x of ttys.values()) try { x.p.kill(); } catch {} ttys.clear(); for (const s of serveurs.values()) s.close(); serveurs.clear(); },
+    toutArreter() { gh.arreter(); porte.toutArreter(); bras.toutArreter(); if (enCours) stopper(enCours); for (const k of [...marches.keys()]) tuer(k); for (const x of ttys.values()) try { x.p.kill(); } catch {} ttys.clear(); for (const s of serveurs.values()) s.close(); serveurs.clear(); },
   };
 }

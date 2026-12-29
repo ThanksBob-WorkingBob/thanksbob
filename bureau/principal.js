@@ -1,5 +1,5 @@
 // Application de bureau : une fenêtre qui affiche la version web embarquée (dossier docs/), sans Internet.
-import { app, BrowserWindow, desktopCapturer, dialog, ipcMain, Menu, protocol, session, shell, systemPreferences } from 'electron';
+import { app, BrowserWindow, desktopCapturer, dialog, globalShortcut, ipcMain, Menu, protocol, session, shell, systemPreferences } from 'electron';
 import paquetMaj from 'electron-updater';
 import { createReadStream, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join, normalize, sep } from 'node:path';
@@ -74,6 +74,26 @@ function retour(lien) {
 const montrer = (working = fenetre ? fenetre.working : WORKING) => { const f = ouvertes.get(working); if (!f) return ouvrir(working); if (f.isMinimized()) f.restore(); f.show(); f.focus(); };
 let debut = WORKING, pret = false;
 
+// Raccourci Quitter (Paramètres, Général) : tout de suite, en appuyant deux fois, ou en gardant les touches enfoncées.
+let modeQuitter = '', appui = 0, dernier = 0;
+function toucheQuitter(f, tenu) {
+  const t = Date.now();
+  if (!modeQuitter || tenu && appui && t - appui > 900 || !tenu && dernier && t - dernier < 1500) return app.quit();
+  if (!tenu) { appui = dernier = t; f.webContents.send('atelier', { quitter: modeQuitter }); }
+}
+/** Capture sans changer d'application : la fenêtre au premier plan, la première que l'ordinateur donne qui n'est pas à nous. */
+function raccourci(t, dire) {
+  globalShortcut.unregisterAll(); if (typeof t !== 'string' || !t) return false;
+  if (!/^(?:(?:CommandOrControl|Alt|Shift|Super)\+){1,3}(?:[A-Z0-9]|F\d{1,2})$/.test(t)) return false;
+  try { return globalShortcut.register(t, async () => {
+    const nous = new Set(BrowserWindow.getAllWindows().map(x => x.getMediaSourceId())), l = await desktopCapturer.getSources({ types: ['window'], thumbnailSize: { width: 2560, height: 1600 } }).catch(() => []);
+    const x = l.find(x => !nous.has(x.id) && !x.thumbnail.isEmpty()); dire({ capture: x ? { id: x.id, nom: x.name.slice(0, 80), image: x.thumbnail.toDataURL() } : null });
+  }); } catch (e) { console.error(e); return false; }
+}
+// « workingbob . » dans un terminal : le dossier attend que la page le demande.
+let duTerminal = '';
+const depuisTerminal = l => { const d = l.find(x => x.startsWith('--dossier='))?.slice(10); if (d) { duTerminal = d; for (const [w, f] of ouvertes) if (w) f.webContents.send('atelier', { terminal: 1 }); } return !!d; };
+
 /** Le logo de la fenêtre suit ce qu'elle montre. Sous Windows, chaque application a aussi sa place dans la barre des tâches. */
 function habiller(f, working) {
   if (f.isDestroyed() || f.habit === working) return;
@@ -102,8 +122,9 @@ function ouvrir(working = WORKING, fil = 0) {
   });
   fenetre = f; f.working = working; if (!fil) ouvertes.set(working, f); f.on('focus', () => { fenetre = f; });
   if (p.max && !fil) f.maximize();
-  const w = f.webContents, code = atelier({ accords, L, fenetre: () => f.isDestroyed() ? null : f, TYPES, montrer: () => montrer(working), principal: { detacher: id => ouvrir(working, id), canal, source: id => sources.set(w, id) }, icone: () => join(DOCS, 'img', 'working-bob-192.png'), dire: d => { if (!f.isDestroyed()) f.webContents.send('atelier', d); } });
+  const w = f.webContents, code = atelier({ accords, L, fenetre: () => f.isDestroyed() ? null : f, TYPES, montrer: () => montrer(working), principal: { detacher: id => ouvrir(working, id), canal, source: id => sources.set(w, id), quitter: v => { modeQuitter = v; }, raccourci: t => raccourci(t, d => { if (!f.isDestroyed()) f.webContents.send('atelier', d); }), dossier: () => { const d = duTerminal; duTerminal = ''; return d; } }, icone: () => join(DOCS, 'img', 'working-bob-192.png'), dire: d => { if (!f.isDestroyed()) f.webContents.send('atelier', d); } });
   ateliers.set(w, code);
+  w.on('before-input-event', (e, i) => { if ((process.platform === 'darwin' ? i.meta : i.control) && !i.shift && !i.alt && i.key.toLowerCase() === 'q') { e.preventDefault(); if (i.type === 'keyDown') toucheQuitter(f, i.isAutoRepeat); } else if (i.type === 'keyUp' && i.key.toLowerCase() === 'q') appui = 0; });
   w.setWindowOpenHandler(({ url }) => { dehors(url); return { action: 'deny' }; });
   w.on('will-navigate', e => { if (!e.url.startsWith(ACCUEIL)) { e.preventDefault(); dehors(e.url); } });
   // Navigateur de WorkingBob : une page ordinaire du web, sans aucun accès à l'application, à ses données ni à l'ordinateur.
@@ -193,8 +214,8 @@ function menu() {
   const mac = process.platform === 'darwin', r = (role, label) => ({ role, label }), t = { type: 'separator' };
   const maj = { label: L`Chercher une mise à jour…`, click: () => { montrer(); chercherMaj(true); } };
   Menu.setApplicationMenu(Menu.buildFromTemplate([
-    ...mac ? [{ label: 'Thanks Bob', submenu: [r('about', L`À propos de Thanks Bob`), maj, t, r('hide', L`Masquer Thanks Bob`), r('hideOthers', L`Masquer les autres`), r('unhide', L`Tout afficher`), t, r('quit', L`Quitter Thanks Bob`)] }] : [],
-    { label: L`Fichier`, submenu: [mac ? r('close', L`Fermer la fenêtre`) : r('quit', L`Quitter`)] },
+    ...mac ? [{ label: 'Thanks Bob', submenu: [r('about', L`À propos de Thanks Bob`), maj, t, r('hide', L`Masquer Thanks Bob`), r('hideOthers', L`Masquer les autres`), r('unhide', L`Tout afficher`), t, { label: L`Quitter Thanks Bob`, accelerator: 'Command+Q', registerAccelerator: false, click: () => app.quit() }] }] : [],
+    { label: L`Fichier`, submenu: [mac ? r('close', L`Fermer la fenêtre`) : { label: L`Quitter`, accelerator: 'Ctrl+Q', registerAccelerator: false, click: () => app.quit() }] },
     { label: L`Édition`, submenu: [r('undo', L`Annuler l’action`), r('redo', L`Rétablir`), t, r('cut', L`Couper`), r('copy', L`Copier`), r('paste', L`Coller`), r('selectAll', L`Tout sélectionner`)] },
     { label: L`Présentation`, submenu: [r('zoomIn', L`Agrandir`), r('zoomOut', L`Réduire`), r('resetZoom', L`Taille normale`), t, r('togglefullscreen', L`Plein écran`)] },
     { label: L`Aide`, submenu: [...mac ? [] : [maj], { label: L`Site de Thanks Bob`, click: () => dehors('https://thanksbob.app/') }] },
@@ -207,9 +228,9 @@ else {
   if (app.isPackaged) app.setAsDefaultProtocolClient('thanksbob');
   const lien = l => l.find(x => x.startsWith('thanksbob://'));
   app.on('open-url', (e, url) => { e.preventDefault(); retour(url); });
-  app.on('second-instance', (e, args, ou, autre) => { const l = lien(args); if (l) retour(l); else montrer(!!autre?.working); });
+  app.on('second-instance', (e, args, ou, autre) => { const l = lien(args); if (l) retour(l); else montrer(depuisTerminal(args) || !!autre?.working); });
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
-  app.on('before-quit', () => { quitte = true; for (const c of ateliers.values()) { c.faire('zone', [false]); c.toutArreter(); } });
+  app.on('before-quit', () => { quitte = true; if (app.isReady()) globalShortcut.unregisterAll(); for (const c of ateliers.values()) { c.faire('zone', [false]); c.toutArreter(); } });
   app.on('activate', () => { if (app.isReady()) montrer(); });
   app.whenReady().then(() => {
     const s = session.defaultSession, nous = u => typeof u === 'string' && (u === ORIGINE || u.startsWith(ACCUEIL));
@@ -242,7 +263,7 @@ else {
     ipcMain.on('barre-menu', (e, x, y) => { const f = celle(e), z = e.sender.getZoomFactor(); if (f && Number.isFinite(x) && Number.isFinite(y)) Menu.getApplicationMenu()?.popup({ window: f, x: Math.round(x * z), y: Math.round(y * z) }); });
     ipcMain.on('langue', (e, l) => { if (nous(e.senderFrame?.url)) parler(String(l)); });
     parler(app.getLocale().slice(0, 2));
-    const l = lien(process.argv); if (l) retour(l);
+    const l = lien(process.argv); if (l) retour(l); if (depuisTerminal(process.argv)) debut = true;
     if (!fenetre) ouvrir(debut);
     pret = true;
     if (app.isPackaged && accords.accepte() && (ESSAI_MAJ || !process.env.THANKSBOB_DONNEES)) setTimeout(() => chercherMaj(false), 5000);
