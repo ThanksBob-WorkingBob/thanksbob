@@ -562,14 +562,17 @@ await etape('thème Working Bob : il s’applique, survit au rechargement, color
   }
 });
 
-await etape('Working Bob garde la police, les boutons et les formes de Thanks Bob', async () => {
+await etape('Working Bob garde la police, les tailles et les places de Thanks Bob, sans aucun bouton ovale', async () => {
   for (const tel of [false, true]) {
     const { p, ctx, soucis } = await ouvrir({ avant, tel });
     const aller = async a => { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); }, a); await pause(250); };
-    const formes = () => p.evaluate(() => [...document.querySelectorAll('#app :is(button,input,textarea,h1,h2,p,.grp,.item)')].map(e => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return [e.tagName, e.dataset.a || '', c.fontFamily, c.fontSize, c.fontWeight, c.borderRadius, c.padding, Math.round(r.width), Math.round(r.height)].join(' '); }));
+    const formes = () => p.evaluate(() => [...document.querySelectorAll('#app :is(button,input,textarea,h1,h2,p,.grp,.item)')].map(e => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return [e.tagName, e.dataset.a || '', c.fontFamily, c.fontSize, c.fontWeight, c.padding, Math.round(r.width), Math.round(r.height)].join(' '); }));
+    // Demande du propriétaire : des carrés aux coins arrondis. Ovale : le coin prend presque la moitié du plus petit côté. En courbe continue (squircle), le même rayon arrondit moins.
+    const ovales = () => p.evaluate(() => [...document.querySelectorAll('#app :is(button,select,.btn)')].filter(e => { const c = getComputedStyle(e), r = e.getBoundingClientRect(), m = Math.min(r.width, r.height), v = parseFloat(c.borderTopLeftRadius) * (c.borderTopLeftRadius.includes('%') ? m / 100 : 1); return m > 16 && v > m * (/squircle|superellipse/.test(c.cornerShape) ? .5 : .4); }).map(e => e.className + ' ' + (e.dataset.a || e.id) + ' ' + getComputedStyle(e).borderRadius));
     for (const ecran of [['go:home'], ['go:plus'], ['go:mod'], ['go:par'], ['go:par', 'rg:apparence'], ['go:par', 'rg:voix']]) {
       const vus = [];
       for (const t of ['dark', 'terminal']) { await aller('theme:' + t); for (const a of ecran) await aller(a); await p.mouse.move(0, 0); vus.push(await formes()); }
+      assert.deepEqual(await ovales(), [], ecran.join());
       assert.ok(vus[0].length > 3); assert.deepEqual(vus[1].filter(x => !/ (theme|logo):/.test(x) && !x.includes('bascule')), vus[0].filter(x => !/ (theme|logo):/.test(x) && !x.includes('bascule')), ecran.join());
     }
     assert.deepEqual(soucis, []); await ctx.close();

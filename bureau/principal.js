@@ -89,7 +89,7 @@ function ouvrir(working = WORKING) {
   if (!accords.accepte()) return accords.ouvrir(() => ouvrir(working));
   let p = {}; try { p = JSON.parse(readFileSync(PLACE(working), 'utf8')); } catch {}
   const f = new BrowserWindow({
-    width: p.width || 1180, height: p.height || 780, minWidth: 380, minHeight: 560, title: working ? 'Working Bob' : 'Thanks Bob', backgroundColor: '#080a17', autoHideMenuBar: true,
+    width: p.width || 1180, height: p.height || 780, minWidth: 380, minHeight: 560, title: working ? 'Working Bob' : 'Thanks Bob', backgroundColor: working ? '#212121' : '#080a17', autoHideMenuBar: true,
     // Une réponse continue de s'écrire quand la fenêtre est cachée.
     webPreferences: { preload: join(import.meta.dirname, 'pont.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, additionalArguments: working ? ['--working-bob'] : [],
       webviewTag: true, // le navigateur de WorkingBob, tenu à l'écart par will-attach-webview

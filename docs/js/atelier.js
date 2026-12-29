@@ -325,7 +325,7 @@ export function atelier(o, E) {
     acces() { const a = regl(); if (a.acces) delete a.acces; else a.acces = 'direct'; draw(1); toast(a.acces ? L`Écrit directement` : L`Demande avant d’écrire`); },
     terminal: () => o.X.atterm(), neufterm: () => terminal(), cote: () => actions.atcote(), fermeterm: () => actions.atvideterm(),
     enregistrer: () => vider(true), modifs: () => actions.atvue('git'), version: () => actions.atversion(), nav: () => actions.atvue('nav'), recharger: () => actions.atnavva(0),
-    jeu() { const a = regl(); if (document.documentElement.classList.contains('clair')) delete a.jeu; else a.jeu = 'clair'; draw(1); },
+    jeu() { const a = regl(); if (document.documentElement.classList.contains('clair')) { delete a.jeu; if (a.theme === 'clair') delete a.theme; } else a.jeu = 'clair'; draw(1); },
     reporter: () => dans() && conv().ms.length && o.X.reporter(conv().id), capture: () => capturer(),
   };
 

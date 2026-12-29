@@ -88,10 +88,10 @@ export function fenetre(o, P, h) {
     },
     apparence() {
       const S = o.S(), a = at();
-      const clair = document.documentElement.classList.contains('clair'), pastille = t => { const c = palette(t, clair); return `<i class="past" style="background:${c['--bg']};border-color:${c['--main']}"><i style="background:${c['--main']}"></i></i>`; };
+      const clair = document.documentElement.classList.contains('clair'), pastille = (t, cl = clair) => { const c = palette(t, cl); return `<i class="past" style="background:${c['--bg']};border-color:${c['--main']}"><i style="background:${c['--main']}"></i></i>`; };
       return titre(L`Apparence`) + carte(L`Couleurs`,
-        choix(L`Jeu de couleurs`, '', seg('rgat:jeu', [['', L`Sombre`], ['clair', L`Clair`], ['sys', L`Comme l’ordinateur`]], a.jeu || '', L`Jeu de couleurs`)),
-        `<div class="rwl"><span><b>${L`Thème`}</b></span><div class="seg themes" role="group" aria-label="${L`Thème`}">${THEMES().map(([k, n, t]) => `<button data-a="rgat:theme:${k}" aria-pressed="${(a.theme || '') === k}">${pastille(t ?? teinte(a.couleur))}${n}</button>`).join('')}</div></div>`,
+        a.theme === 'clair' ? '' : choix(L`Jeu de couleurs`, '', seg('rgat:jeu', [['', L`Sombre`], ['clair', L`Clair`], ['sys', L`Comme l’ordinateur`]], a.jeu || '', L`Jeu de couleurs`)),
+        `<div class="rwl"><span><b>${L`Thème`}</b></span><div class="seg themes" role="group" aria-label="${L`Thème`}">${THEMES().map(([k, n, t]) => `<button data-a="rgat:theme:${k}" aria-pressed="${(a.theme || '') === k}">${pastille(t ?? teinte(a.couleur), k === 'clair' || k !== a.theme && a.theme === 'clair' ? k === 'clair' : clair)}${n}</button>`).join('')}</div></div>`,
         a.theme === 'perso' ? `<label class="rwl"><span><b>${L`Votre couleur`}</b><span class="soft">${L`Tout le thème en découle, en clair comme en sombre.`}</span></span><input type="color" data-at="couleur" value="${/^#[0-9a-f]{6}$/i.test(a.couleur || '') ? a.couleur : '#4d68ff'}"></label>` : '',
         glisse('contraste', L`Contraste`, L`Plus haut, le texte ressort davantage.`, 60, 160, 10, 100, ' %')) + carte(L`Interface`, ligne('langue', L`Langue`, LANGUES[LANGUE]), tog('rgs:calme', !S.calme, L`Animations`, L`La mascotte et les transitions`),
         choix(L`Largeur de la discussion`, '', seg('rgat:largeur', [['', L`Confortable`], ['large', L`Large`], ['pleine', L`Toute la place`]], a.largeur || '', L`Largeur de la discussion`)),
