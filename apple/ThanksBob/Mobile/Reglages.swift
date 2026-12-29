@@ -43,7 +43,7 @@ struct ReglagesMobile: View {
                 Text(L("Sur l’ordinateur"))
             }
             Section { ChoixLogo() } header: { Text(L("Logo de l’application")) } footer: {
-                Text(verbatim: "Working Bob \(Version.ici) · app \(UIDevice.current.model)").font(.footnote).frame(maxWidth: .infinity).padding(.top, 20)
+                Text(verbatim: "Working Bob \(Version.ici)").font(.footnote).frame(maxWidth: .infinity).padding(.top, 20)
             }
         }
         .formStyle(.grouped)

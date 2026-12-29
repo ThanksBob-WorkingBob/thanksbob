@@ -13,7 +13,7 @@ final class Dictee {
 
     private(set) var ecoute = false
     var panne: String?
-    @ObservationIgnored private let moteur = AVAudioEngine()
+    private let moteur = AVAudioEngine()
     @ObservationIgnored private var demande: SFSpeechAudioBufferRecognitionRequest?
     @ObservationIgnored private var tache: SFSpeechRecognitionTask?
 
