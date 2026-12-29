@@ -15,10 +15,10 @@ xcrun simctl status_bar "$T" override --time "9:41" --batteryState charged --bat
 xcrun simctl install "$T" "$APP"
 rm -rf captures; mkdir -p captures
 # Le premier lancement d'un simulateur tout neuf est lent : une ouverture pour rien d'abord.
-xcrun simctl launch "$T" $ID > /dev/null; sleep 25; xcrun simctl terminate "$T" $ID
+xcrun simctl launch "$T" $ID > /dev/null; sleep 45; xcrun simctl terminate "$T" $ID
 for e in sessions accord relire diff nouveau prs pr usage reglages; do
   xcrun simctl launch "$T" $ID -ecran $e -AppleLanguages "(fr)" -AppleLocale fr_FR > /dev/null
-  sleep 7
+  sleep 10
   xcrun simctl io "$T" screenshot captures/$e.png > /dev/null 2>&1
   xcrun simctl terminate "$T" $ID
 done

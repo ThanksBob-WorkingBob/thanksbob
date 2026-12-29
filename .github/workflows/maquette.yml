@@ -11,8 +11,9 @@ on:
 concurrency: { group: "maquette-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   captures:
-    runs-on: macos-26
-    timeout-minutes: 30
+    # Un Mac Intel : GitHub en donne un plus vite qu'un Mac Apple Silicon, et une maquette n'a pas besoin de plus.
+    runs-on: macos-26-intel
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: apple/Maquette
