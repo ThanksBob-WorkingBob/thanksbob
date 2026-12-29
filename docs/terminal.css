@@ -20,7 +20,7 @@ html.terminal{
 & body:has(.wel){background:radial-gradient(620px 460px at 50% 34%,#131c4b 0,#0b1026 55%,#070a18 100%) #070a18}
 
 /* Icônes de couleur ramenées au bleu ; les marques des autres gardent les leurs */
-& .col{filter:grayscale(1) brightness(.72) sepia(1) hue-rotate(var(--vire,196deg)) saturate(var(--vif,3.2))}
+& .col{filter:grayscale(1) brightness(.72) sepia(1) hue-rotate(196deg) saturate(3.2)}
 
 /* Code et modifications */
 & .ai pre{background:var(--cote)}& .ai :not(pre)>code{background:var(--doux);color:var(--mot)}& .ai .ln{color:var(--mot)}
@@ -31,9 +31,6 @@ html.terminal{
 html.terminal.teint{& .sw{background:var(--sw)}& .eau .jauge{background:var(--card)}
 &::highlight(code-mot){color:var(--c-mot)}&::highlight(code-texte){color:var(--c-texte)}&::highlight(code-nombre){color:var(--c-nombre)}&::highlight(code-note){color:var(--c-note)}}
 html.terminal.clair{& .dif .p{color:#0b5c33;background:#1b7a4a26}& .dif .m{color:#8c1d18;background:#b3261e1f}& [aria-checked=true] .sw::after{background:#fff}}
-/* « Le vôtre » : le bouton d'un interrupteur reste visible sur une couleur claire, et le menu a ses propres couleurs */
-html.terminal.teint{& [aria-checked=true] .sw{background:var(--bleu)}& [aria-checked=true] .sw::after{background:var(--pouce,#fff)}& canvas.bob.grand{background:none}}
-html.terminal.votre{& :is(nav.side,.rwn){--card:var(--m-card);--fill:var(--m-fill);--plat:var(--m-plat);--sel:var(--m-sel);--hit:var(--m-hit);--doux:var(--m-doux);--pill:var(--m-pill);--ink:var(--m-ink);--soft:var(--m-soft);--mot:var(--m-mot);--rule:var(--m-rule);--line:var(--m-line);--sw:var(--m-sw);--trait:var(--m-trait);color:var(--m-ink)}}
 /* Modifications en orange et bleu, pour qui distingue mal le rouge du vert */
 html.terminal[data-dif=bo]{& .dif .p{color:#a9cbff;background:#2f6fe02e}& .dif .m{color:#ffc48a;background:#d9740026}}
 html.terminal.clair[data-dif=bo]{& .dif .p{color:#0b3f8f;background:#2f6fe024}& .dif .m{color:#8a4300;background:#d9740024}}
