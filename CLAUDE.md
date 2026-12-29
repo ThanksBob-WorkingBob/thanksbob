@@ -11,9 +11,10 @@ Chaque session de Claude Code lit ce fichier. Il dit comment travailler ici à p
 
 ## Numéro de version
 
-- `VERSION` (`docs/js/config.js`) et `V` (`docs/sw.js`) vont ensemble. Un essai le vérifie.
+- L'application et le site ont chacun leur numéro, et chacun avance de son côté (demande du propriétaire). Application : `VERSION` (`docs/js/config.js`) et `V` (`docs/sw.js`), qui vont ensemble, un essai le vérifie. Site : `docs/site/version.json`.
+- Un changement dans `docs/site/` ou `outils/site/` ne fait avancer que le numéro du site ; un changement dans le reste de `docs/`, `bureau/` ou `apple/`, que celui de l'application. Les essais, les outils et les notes n'en font avancer aucun.
 - Il s'écrit A.B.C (demande du propriétaire). **A** : grand changement (application refaite, nouvelle application, façon de s'en servir qui change). **B** : nouvelle fonction. **C** : corrections seulement. Quand un chiffre monte de 1, ceux de droite reviennent à 0 : après 0.70.1, une fonction donne 0.71.0, une correction 0.70.2.
-- Le numéro se choisit au moment de la réunion avec `main` : celui de `main`, avec A, B ou C augmenté de 1. C'est la session qui juge si le changement est grand, sans demander au propriétaire (sa décision) : elle dit pourquoi dans la pull request. Plusieurs B qui, ensemble, changent l'application valent un A. Deux contenus différents ne portent jamais le même numéro. Sur une pull request, `outils/version.mjs` le vérifie.
+- Le numéro se choisit au moment de la réunion avec `main` : celui de `main`, avec A, B ou C augmenté de 1. C'est la session qui juge si le changement est grand, sans demander au propriétaire (sa décision) : elle dit pourquoi dans la pull request. Plusieurs B qui, ensemble, changent l'application valent un A. Deux contenus différents ne portent jamais le même numéro. Sur une pull request, `outils/version.mjs` vérifie les deux ; avant : `node outils/version.mjs origin/main`.
 
 ## Avant d'envoyer
 
