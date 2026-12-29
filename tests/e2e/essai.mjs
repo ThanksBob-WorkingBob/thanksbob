@@ -85,7 +85,7 @@ await etape('premiers écrans : l’IA se choisit avant la connexion', async () 
   await ctx.close();
 });
 
-await etape('bas des Paramètres : infos, visite guidée, pages légales, version et taille de l’écran', async () => {
+await etape('bas des Paramètres : infos, pages légales, version et taille de l’écran', async () => {
   const { p, ctx, soucis } = await ouvrir({ avant, tel: 1 });
   const aller = async a => { await p.evaluate(a => document.querySelector(`[data-a="${a}"]`).click(), a); await pause(300); };
   await aller('go:plus'); await aller('go:par');
@@ -97,10 +97,8 @@ await etape('bas des Paramètres : infos, visite guidée, pages légales, versio
   await toucher(p, 'rg:infos'); await p.fill('#pname', 'Camille'); await toucher(p, 'retourrg');
   assert.match(await p.locator('.rang.moi').innerText(), /Camille/);
   await toucher(p, 'rg:legal'); assert.match(await p.locator('#app main a.rang').getAttribute('href'), /confidentialite\.html$/); await toucher(p, 'retourrg');
-  await toucher(p, 'visite:0');
-  const vus = [];
-  for (let i = 1; i <= 5; i++) { vus.push(await p.locator('#dt').textContent()); await toucher(p, 'visite:' + i); }
-  assert.equal(new Set(vus).size, 5); assert.equal(await p.locator('dialog[open]').count(), 0); assert.equal(await titre(p), 'Paramètres');
+  assert.equal(await p.locator('[data-a^="visite"]').count(), 0, 'la visite guidée est celle de Working Bob seulement');
+  assert.equal(await titre(p), 'Paramètres');
   assert.deepEqual(soucis, []);
   await ctx.close();
 });
@@ -822,6 +820,21 @@ await etape('Working Bob dans un navigateur : graduation, message en flaque, pag
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'rien ne dépasse'); assert.deepEqual(soucis, []); await ctx.close();
   }
 });
+await etape('Working Bob : la visite guidée marche aussi dans un navigateur et sur un téléphone', async () => {
+  for (const tel of [0, 1]) {
+    const { p, ctx, soucis } = await ouvrir({ avant, tel }); let n = 0;
+    for (const a of ['theme:terminal', 'visite:0']) { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); }, a); await pause(200); }
+    while (await p.locator('.vis[open]').count() && n < 9) {
+      await pause(120); const cible = ['.lieu [data-a="lieux"]', '.say'][n];
+      if (cible) assert.ok(await p.evaluate(s => { const [, x, y] = document.querySelector('.vis').style.getPropertyValue('--trou').match(/ZM([\d.]+) ([\d.]+)h/).map(Number), r = document.querySelector(s).getBoundingClientRect(); return Math.abs(r.top - 6 - y) < 2; }, cible), 'le cadre est sur son endroit');
+      assert.ok(await p.evaluate(() => { const r = document.querySelector('.vis').getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }), 'la carte tient dans l’écran');
+      if (process.env.PHOTO) await p.screenshot({ path: `${process.env.PHOTO}/vis-${tel}-${n}.png` });
+      n++; await p.click('.vis .btn:not(.alt)');
+    }
+    assert.equal(n, 4); assert.deepEqual(soucis, []); await ctx.close();
+  }
+});
+
 await etape('Working Bob dans un navigateur : le même menu et les mêmes paramètres que son application', async () => {
   for (const tel of [false, true]) {
     const { p, ctx, soucis } = await ouvrir({ avant, tel });

@@ -18,6 +18,7 @@ import * as terminal from './terminal.js';
 import { bob, chatouilleSi, feter } from './bob.js';
 import { economiser } from './eau.js';
 import { quand, rangee, rangs } from './fenetre.js';
+import { visite } from './visite.js';
 import { reglages, preferences, compter, avertir, tempsFini, menage } from './reglages.js';
 import { esc, masquer, md as rendre, nu, renvois, extraire } from './texte.js';
 import { reportee } from './taches.js';
@@ -1279,7 +1280,7 @@ Object.assign(X, actionsCompte(o, E), actionsSynchro(o, E), actionsApplications(
 const sgh = pageGithub(o, E);
 vx = o.vx = voixWb(o, E);
 o.rep = reperes(o, E);
-atl = atelier(o, E); o.acces = atl.acces; Object.assign(X, atl.actions, vx.actions, sgh.actions, { methodesFusion: sgh.METHODES });
+atl = atelier(o, E); Object.assign(X, visite({ pont: dossier.PONT, regl: atl.regl, accueil() { shut(); go('home'); }, garder: () => save(), dessiner: () => draw(1), peindre: () => barreH.peindre(), btn })); o.acces = atl.acces; Object.assign(X, atl.actions, vx.actions, sgh.actions, { methodesFusion: sgh.METHODES });
 
 // Boutons qui demandent un compte.
 const GARDES = { web: 'web', webok: 'web', webtoujours: 'web', rgweb: 'web', plus: 'ia', mistral: 'ia', app: 'cx', fourn: 'cx', appurl: 'cx', github: 'cx', projetsgh: 'cx' };

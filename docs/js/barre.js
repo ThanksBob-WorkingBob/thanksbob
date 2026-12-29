@@ -93,7 +93,7 @@ const auClavier = e => {
 };
 export const menu = async () => {
   if (ouvert) return fermerM(true);
-  const b = boutonM(), r = b?.getBoundingClientRect(), x = r ? r.left : 8, y = r ? r.bottom + 4 : 52;
+  const b = boutonM(), r = b?.getBoundingClientRect(), x = r ? r.left : 8, y = r ? r.bottom + 4 : 40;
   if (!B?.menus) return B?.menu(x, y);
   if (avant === b) avant = null;
   const m = await B.menus(); if (ouvert || !m.length) return;
