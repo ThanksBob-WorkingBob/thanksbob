@@ -43,7 +43,7 @@ await a.evaluate(({ dialog, shell }, D) => {
 }, D);
 
 await p.waitForSelector('.wbd', { timeout: 30000 }); note('ouvert en WorkingBob par le lien du site');
-await attends(800); await p.evaluate(() => { localStorage['thanksbob-langue'] = 'fr'; location.reload(); }); await attends(1500); await p.waitForSelector('.wbd', { timeout: 15000 }); note('mode gardé après un rechargement, en français', /Projets/.test(await p.innerText('main')));
+await attends(800); await p.evaluate(() => { localStorage['thanksbob-langue'] = 'fr'; location.reload(); }); await attends(1500); await p.waitForSelector('.wbd', { timeout: 15000 }); note('mode gardé après un rechargement, en français : une phrase de Bob, et de quoi écrire', /Bob/.test(await p.innerText('.ouv h1')) && await p.isVisible('.ouv #say') && /Sans projet/.test(await p.innerText('.ouv [data-a="lieux"]')));
 await attends(500); await p.screenshot({ path: join(PHOTOS, 'workingbob-accueil.png') });
 await p.click('.wbh [data-a="atd"]'); await attends(300); note('menu de droite sans projet', (await p.$$('#atmenu > button:not(:disabled)')).length >= 2 && await p.isDisabled('#atmenu [data-a="atvue:git"]')); await p.screenshot({ path: join(PHOTOS, 'workingbob-sans-projet.png') }); await p.click('.wbh [data-a="atd"]');
 await p.click('.wbd [data-a="atdossier"]'); await p.waitForSelector('#ated .cm-content', { timeout: 20000 }); await attends(600);
@@ -239,8 +239,10 @@ if (!win) {
 }
 
 // Paramètres : la même bascule animée que sur le web.
-{ const l = await p.$$eval('.rangee button', l => l.map(b => [Math.round(b.getBoundingClientRect().top), b.innerText.trim(), b.getAttribute('aria-label')])); note('quatre icônes sur une ligne, sans texte', l.length === 4 && l.every(x => x[0] === l[0][0] && !x[1] && x[2])); }
-await p.click('nav [data-a="go:par"]'); await p.waitForSelector('.rwf', { timeout: 8000 }); note('paramètres : fenêtre de Working Bob, bascule animée', !!await p.$('.rwf .bascule[aria-checked="true"]')); await p.screenshot({ path: join(PHOTOS, 'bascule.png') });
+{ const l = await p.$$eval('.rangee button', l => l.map(b => [Math.round(b.getBoundingClientRect().top), b.innerText.trim(), b.getAttribute('aria-label')])); note('quatre icônes sur une ligne, sans texte', l.map(x => x[2]).join() === 'Pull requests,Tickets,Utilisation,Paramètres' && l.every(x => x[0] === l[0][0] && !x[1])); }
+await p.click('nav [data-a="go:prs"]'); await attends(300); note('pull requests : la page s’ouvre dans Working Bob', /Pull requests/.test(await p.innerText('main h1')) && await p.isVisible('nav.side')); await p.screenshot({ path: join(PHOTOS, 'pull-requests.png') });
+await p.click('nav [data-a="go:home"]'); await p.waitForSelector('.ouv #say'); await attends(600); note('page d’ouverture : le dernier projet est choisi et montré', /projet-/.test(await p.innerText('.ouv [data-a="lieux"]')) && /projet-/.test(await p.getAttribute('#say', 'placeholder'))); await p.screenshot({ path: join(PHOTOS, 'ouverture.png') });
+await p.click('nav.side .thr [data-a^="open:"] >> nth=0'); await p.waitForSelector('#say'); await p.click('nav [data-a="go:par"]'); await p.waitForSelector('.rwf', { timeout: 8000 }); note('paramètres : fenêtre de Working Bob, bascule animée', !!await p.$('.rwf .bascule[aria-checked="true"]')); await p.screenshot({ path: join(PHOTOS, 'bascule.png') });
 {
   const l = await p.$$eval('.rwn button', l => l.map(b => b.dataset.a)), vides = [];
   for (const k of l) { if (k === 'rg:usage') { await p.click(`.rwn [data-a="${k}"]`); await attends(120); if (!await p.$('.ue .us') || !await p.$eval('.ue .sc', e => e.scrollWidth <= e.clientWidth + 1)) vides.push(k); await p.screenshot({ path: join(PHOTOS, 'param-usage.png') }); await p.click('.ue [data-a="rg:general"]'); continue; } await p.click(`.rwn [data-a="${k}"]`); await attends(120); const t = await p.$eval('.rwf .sc', e => [e.innerText.trim().length, e.scrollWidth - e.clientWidth]); if (t[0] < 10 || t[1] > 1 || await p.getAttribute(`.rwn [data-a="${k}"]`, 'aria-current') !== 'page') vides.push(k + ':' + t); await p.screenshot({ path: join(PHOTOS, 'param-' + k.slice(3) + '.png') }); }
@@ -471,7 +473,7 @@ let t = ''; process.stdin.on('data', d => t += d).on('end', () => {
 }
 
 // Retour à l'application classique : ni le dossier ni la discussion n'y sont montrés ; la clé n'est jamais dans les données.
-await p.click('nav [data-a="wb:"]'); await attends(800); note('retour à Thanks Bob', !!await p.$('.acc') && !await p.isVisible('#atd') && !/TVA/.test(await p.innerText('body')));
+await p.click('nav [data-a="go:par"]'); await p.click('.rwf [data-a="bascule"]'); await attends(1200); await p.keyboard.press('Escape'); if (!await p.$('.acc')) { await p.click('nav [data-a="go:home"]'); await attends(300); } note('retour à Thanks Bob', !!await p.$('.acc') && !await p.isVisible('#atd') && !/TVA/.test(await p.innerText('body')));
 await p.click('nav [data-a="go:par"]'); await attends(400); note('paramètres de Working Bob absents de Thanks Bob', !await p.$('.rwf') && !!await p.$('.bascule[aria-checked="false"]')); await p.click('nav [data-a="go:home"]'); await attends(300);
 await p.screenshot({ path: join(PHOTOS, 'classique.png') });
 await a.close(); console.log(rates ? rates + ' ratés' : 'tout passe'); process.exit(rates ? 1 : 0);

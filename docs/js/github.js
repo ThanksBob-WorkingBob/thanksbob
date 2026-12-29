@@ -4,7 +4,7 @@ import { classer, lisibles } from './depot.js';
 
 export const API = 'https://api.github.com';
 /** Page de GitHub où la personne choisit ses projets et obtient sa clé, déjà remplie. */
-export const PAGE_CLE = 'https://github.com/settings/personal-access-tokens/new?' + new URLSearchParams({ name: 'Thanks Bob', expires_in: '366', contents: 'write', pull_requests: 'write' });
+export const PAGE_CLE = 'https://github.com/settings/personal-access-tokens/new?' + new URLSearchParams({ name: 'Thanks Bob', expires_in: '366', contents: 'write', pull_requests: 'write', issues: 'read' });
 
 export async function api(chemin, o = {}, cle = cleDe('github')) {
   if (!cle) throw new Error('reconnecter');
@@ -22,6 +22,13 @@ export async function projets() {
   for (let i = 1; i < 4; i++) { const p = await api(`/user/repos?sort=pushed&per_page=100&page=${i}`); l.push(...p); if (p.length < 100) break; }
   return l.map(d => ({ d: d.full_name, prive: d.private, b: d.default_branch }));
 }
+
+/** Le nom du compte relié. */
+export const moi = async () => (await api('/user')).login;
+/** Pull requests ou tickets : les 100 derniers qui répondent à la demande. */
+export const chercher = q => api('/search/issues?' + new URLSearchParams({ q, sort: 'updated', order: 'desc', per_page: 100 }));
+/** Une pull request entière : lignes ajoutées, conflit. */
+export const demande = (d, n) => api(`${chem(d)}/pulls/${n}`);
 
 const chem = d => '/repos/' + d.split('/').map(encodeURIComponent).join('/'), ref = b => b.split('/').map(encodeURIComponent).join('/');
 /** Dernier état du projet : { tete, base, fichiers, tous }. */

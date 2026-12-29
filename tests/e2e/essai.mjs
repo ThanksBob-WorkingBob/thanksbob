@@ -193,7 +193,7 @@ await etape('le bouton « + » : son menu, la feuille « Plus » et la traductio
   await toucher(p, 'recherche'); assert.match(await p.locator('#dlg').innerText(), /Connectez-vous pour que Bob cherche/);
   await toucher(p, 'shut');
   // Traduction : un texte écrit est traduit par l’IA, d’une langue à l’autre.
-  await toucher(p, 'plusmenu'); await toucher(p, 'feuille'); await toucher(p, 'traduction');
+  await toucher(p, 'plusmenu'); await toucher(p, 'feuille'); await toucher(p, 'traduction'); /*photo trad*/
   await p.locator('#tt').fill('Où est la gare ?'); await toucher(p, 'tradtexte');
   await p.waitForFunction(() => /Réponse à : Où est la gare/.test(document.querySelector('#trendu')?.textContent || ''));
   const [consigne, demande] = faux.vus.demandes.at(-1).messages;
@@ -562,15 +562,98 @@ await etape('thème Working Bob : il s’applique, survit au rechargement, color
   }
 });
 
+// Les pull requests et les tickets de deux comptes, comme GitHub les rend.
+const demandesGithub = ctx => ctx.route(/^https:\/\/(api\.github\.com|avatars\.githubusercontent\.com)\//, async r => {
+  const u = new URL(r.request().url()), h = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }, il = j => new Date(Date.now() - j * 864e5).toISOString();
+  if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: h });
+  if (u.hostname.startsWith('avatars')) return r.fulfill({ status: 200, headers: h, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5 5"><rect width="5" height="5" fill="#fff"/><path d="M1 1h1v3H1zM3 1h1v3H3zM2 2h1v1H2z" fill="#2bc7a4"/></svg>' });
+  const x = (n, t, d, qui, j, plus = {}) => ({ number: n, title: t, repository_url: 'https://api.github.com/repos/' + d, html_url: `https://github.com/${d}/${plus.pull_request ? 'pull' : 'issues'}/${n}`, user: { login: qui, avatar_url: 'https://avatars.githubusercontent.com/u/1?v=4' }, labels: [], assignees: [], comments: 0, state: 'open', updated_at: il(j), created_at: il(j + 3), ...plus }), pr = { pull_request: {} };
+  const q = u.searchParams.get('q') || '', lea = q.includes('user:lea'), ferme = q.includes('is:closed');
+  const PR = lea ? [x(37, 'Horaires <b>des fêtes</b> sur l’accueil', 'lea/boulangerie', 'lea', 2, pr), x(41, 'Nouveau formulaire de commande', 'lea/boulangerie', 'lea', 5, { ...pr, draft: true })] : [x(6, 'Mise à jour de vite', 'atelier/site', 'dependabot', 1, { ...pr, labels: [{ name: 'dependencies' }] }), x(9, 'Ailleurs', 'atelier/autre', 'lea', 1, pr)];
+  const TI = lea ? [x(12, 'Le bouton Payer est trop petit', 'lea/boulangerie', 'paul', 3, { comments: 2, labels: [{ name: 'bug' }], assignees: [{ login: 'lea' }] })] : [x(3, 'Traduire la page contact', 'atelier/site', 'lea', 46)];
+  const rep = { '/user': { login: 'lea' }, '/user/repos': [['lea/boulangerie'], ['atelier/site']].map(([d]) => ({ full_name: d, private: true, default_branch: 'main' })), '/search/issues': ferme ? { total_count: 0, items: [] } : { total_count: 2, items: q.includes('is:pr') ? PR : TI },
+    '/repos/lea/boulangerie/pulls/37': { additions: 3320, deletions: 407, mergeable: false, base: { ref: 'main' } }, '/repos/lea/boulangerie/pulls/41': { additions: 22, deletions: 0, mergeable: true, base: { ref: 'main' } }, '/repos/atelier/site/pulls/6': { additions: 1, deletions: 1, mergeable: true, base: { ref: 'main' } } }[u.pathname];
+  return r.fulfill(rep ? { status: 200, headers: h, json: rep } : { status: 404, headers: h, body: '{}' });
+});
+await etape('Working Bob : quatre lignes en bas du menu, pull requests et tickets de tous les projets', async () => {
+  const { p, ctx, soucis } = await ouvrir({ avant: avant + ';' + compte + `;(${() => { const x = JSON.parse(localStorage.getItem('thanksbob1')); if (x && !x.suiviEssai) { x.theme = 'terminal'; x.suiviEssai = 1; localStorage.setItem('thanksbob1', JSON.stringify(x)); } }})()`, routes: async c => { await fausseCopie({})(c); await demandesGithub(c); } });
+  assert.deepEqual(await p.locator('nav.side .bas0 button').allInnerTexts(), ['Pull requests', 'Tickets', 'Utilisation', 'Paramètres']);
+  assert.equal(await p.locator('nav.side [data-a="go:mod"], nav.side [data-a="go:cx"]').count(), 0, 'ni choix des IA, ni applications');
+  // Ni profil adulte, ni profil enfant, ni code parent dans Working Bob.
+  await toucher(p, 'go:par'); assert.doesNotMatch(await p.locator('main').innerText(), /Principal/); await toucher(p, 'rg:compte'); assert.doesNotMatch(await p.locator('main').innerText(), /Profils|adulte|enfant/i); assert.equal(await p.locator('[data-a^="add:"], [data-a^="pers:"]').count(), 0); /*photo compte*/
+  await toucher(p, 'go:prs'); await toucher(p, 'github');
+  await p.fill('#gk', 'github_pat_' + 'a'.repeat(30)); await pause(700); await p.keyboard.press('Escape'); await pause(200);
+  await toucher(p, 'go:prs'); await p.waitForSelector('.sui strong');
+  const lignes = () => p.locator('.sui b').allInnerTexts();
+  assert.deepEqual(await p.locator('.sug').allInnerTexts().then(l => l.map(x => x.replace(/\s+/g, ' '))), ['Créées par moi 2', 'Autres 1']);
+  assert.deepEqual(await lignes(), ['Horaires <b>des fêtes</b> sur l’accueil', 'Nouveau formulaire de commande', 'Mise à jour de vite'], 'un titre reste du texte, et un projet qui n’est pas à la personne n’y est pas');
+  assert.match((await p.locator('.sui').first().innerText()).replace(/\s+/g, ' '), /#37 lea lea\/boulangerie \+3.320 −407 En conflit avec main il y a 2 j/);
+  assert.equal(await p.locator('.sui').first().getAttribute('href'), 'https://github.com/lea/boulangerie/pull/37');
+  /*photo prs*/
+  await p.fill('#suq', 'label:dep'); assert.deepEqual(await lignes(), ['Mise à jour de vite']); await p.fill('#suq', '');
+  await toucher(p, 'suifiltre'); /*photo filtre*/ await toucher(p, 'suimet:genre:conflit'); assert.deepEqual(await lignes(), ['Horaires <b>des fêtes</b> sur l’accueil']);
+  // Une vue garde le filtre et revient d'un clic.
+  await toucher(p, 'suivues'); await toucher(p, 'suivueneuve'); await p.fill('#suvn', 'À régler'); await toucher(p, 'suivueok');
+  await toucher(p, 'suivues'); await toucher(p, 'suivue:-1'); assert.equal((await lignes()).length, 3);
+  await toucher(p, 'suivues'); await toucher(p, 'suivue:0'); assert.equal((await lignes()).length, 1);
+  await pause(400); await p.reload(); await p.waitForSelector('.sui'); assert.equal((await lignes()).length, 1, 'le filtre reste après rechargement');
+  await toucher(p, 'go:tickets'); await p.waitForSelector('.sui'); assert.deepEqual(await lignes(), ['Le bouton Payer est trop petit', 'Traduire la page contact']);
+  /*photo tickets*/
+  await toucher(p, 'suifiltre'); await toucher(p, 'suimet:genre:moi'); assert.deepEqual(await lignes(), ['Le bouton Payer est trop petit']);
+  await toucher(p, 'suifiltre'); await toucher(p, 'suimet:etat:ferme'); await pause(400); assert.match(await p.locator('#suil').innerText(), /Aucun ticket/);
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'rien ne dépasse');
+  assert.deepEqual(soucis, []); await ctx.close();
+});
+
+await etape('Working Bob s’ouvre sur la saisie : une phrase de Bob, le dernier projet, et le travail part dedans', async () => {
+  const pose = `(${() => { const x = JSON.parse(localStorage.getItem('thanksbob1')); if (x && !x.ouvEssai) { x.theme = 'terminal'; x.ouvEssai = 1; x.v = 'mod'; x.dic = 'non'; x.chats = [{ id: 501, who: x.cur, a: 'code', t: 'Vieux', ts: 1000, gh: { d: 'lea/vieux', b: 'main', ch: {} }, ms: [{ me: 1, t: 'Vieux' }] }, { id: 502, who: x.cur, a: 'code', t: 'Les horaires', ts: 2000, gh: { d: 'lea/boulangerie', b: 'main', ch: {} }, ms: [{ me: 1, t: 'Les horaires' }] }]; x.nid = 600; localStorage.setItem('thanksbob1', JSON.stringify(x)); } }})()`;
+  for (const tel of [false, true]) {
+    const { p, ctx, soucis } = await ouvrir({ avant: avant + ';' + pose, tel });
+    const ou = () => p.locator('[data-a="lieux"]').innerText(), titre = () => p.locator('.ouv h1').innerText();
+    assert.match(await titre(), /Bob/); assert.match(await ou(), /boulangerie/, 'le dernier projet utilisé'); if (!tel) assert.match(await p.getAttribute('#say', 'placeholder'), /boulangerie/);
+    assert.match(await p.locator('main').innerText(), /bob-essai/, 'l’IA de l’application est montrée'); if (tel) { /*photo ouvtel*/ } else { /*photo ouv*/ }
+    await toucher(p, 'lieux'); if (!tel) { /*photo lieux*/ } assert.equal(await p.locator('#dlg [data-a^="lieu"][aria-pressed="true"]').innerText().then(t => /boulangerie/.test(t)), true);
+    await toucher(p, 'lieu::lea%2Fvieux:main'); assert.match(await ou(), /vieux/);
+    await p.fill('#say', 'Changez le titre'); await toucher(p, 'send');
+    await p.waitForFunction(() => document.querySelector('main .me')); assert.match(await p.locator('main').innerText(), /Changez le titre/);
+    await pause(500); await p.reload(); await p.waitForSelector('main .me'); assert.equal(await p.locator('.ouv').count(), 0, 'une page rechargée reste où elle était');
+    if (!tel) assert.match(await p.locator('nav.side .thr [aria-current="page"]').innerText(), /vieux[^]*Changez le titre/, 'le travail est dans le projet choisi');
+    await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'go:home'; document.body.append(b); b.click(); b.remove(); }); await toucher(p, 'lieux'); await toucher(p, 'lieu'); assert.match(await ou(), /Sans projet/);
+    const n = await ctx.newPage(); await n.goto(p.url()); await n.waitForSelector('.ouv h1'); assert.match(await n.locator('.ouv h1').innerText(), /Bob/); assert.notEqual(await n.locator('.ouv h1').innerText(), await titre(), 'une autre phrase à l’ouverture suivante'); await n.close();
+    assert.deepEqual(soucis.filter(x => !/api\.github|Error: projet/.test(x)), [], 'sans clé GitHub, seul le projet ne se lit pas'); await ctx.close();
+  }
+});
+
+await etape('dictée : le choix du moteur en cartes, une clé gardée ici, Parakeet à télécharger', async () => {
+  const { p, ctx, soucis } = await ouvrir({ avant });
+  await toucher(p, 'go:par'); await toucher(p, 'rg:voix');
+  const noms = await p.locator('[data-a^="rgdic:"] b').allInnerTexts(); assert.deepEqual(noms, ['Désactivée', 'Navigateur', 'Whisper', 'Parakeet', 'OpenAI', 'Grok', 'OpenRouter', 'ElevenLabs']);
+  assert.equal(await p.locator('[data-a^="rgdic:"] svg').count(), 8, 'un dessin par choix');
+  const choisi = () => p.locator('[data-a^="rgdic:"][aria-pressed="true"]').getAttribute('data-a');
+  assert.equal(await choisi(), 'rgdic:'); /*photo dictee*/
+  await toucher(p, 'rgdic:elevenlabs'); assert.match(await p.locator('#dlg').innerText(), /ElevenLabs reçoit votre voix/); assert.equal(await choisi(), 'rgdic:', 'rien ne change sans clé');
+  await p.fill('#dck', 'court'); await toucher(p, 'dicleok:elevenlabs'); assert.match(await p.locator('#dlg .err').innerText(), /bonne forme/);
+  await p.fill('#dck', 'sk_' + 'e'.repeat(40)); await toucher(p, 'dicleok:elevenlabs'); assert.equal(await choisi(), 'rgdic:elevenlabs');
+  assert.ok(!(await p.evaluate(() => localStorage.getItem('thanksbob1') || '')).includes('eeeee'), 'la clé reste hors des données qui se synchronisent');
+  await toucher(p, 'dicoter:elevenlabs'); assert.equal(await choisi(), 'rgdic:');
+  // Sans réseau, le téléchargement s'arrête et le dit ; le choix ne change pas.
+  await toucher(p, 'rgdic:parakeet'); assert.match(await p.locator('#dlg').innerText(), /660 Mo/); await toucher(p, 'perrook'); await p.waitForFunction(() => /s’est arrêté/.test(document.querySelector('#toast').textContent), null, { timeout: 15000 }); assert.equal(await choisi(), 'rgdic:');
+  await toucher(p, 'rgdic:non'); await toucher(p, 'go:home'); assert.equal(await p.locator('[data-a^="mic:"]').count(), 0, 'plus de bouton micro');
+  assert.deepEqual(soucis.filter(x => !/parakeet|Error/.test(x)), []); await ctx.close();
+});
+
 await etape('Working Bob garde la police, les boutons et les formes de Thanks Bob', async () => {
   for (const tel of [false, true]) {
     const { p, ctx, soucis } = await ouvrir({ avant, tel });
     const aller = async a => { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); }, a); await pause(250); };
-    const formes = () => p.evaluate(() => [...document.querySelectorAll('#app :is(button,input,textarea,h1,h2,p,.grp,.item)')].map(e => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return [e.tagName, e.dataset.a || '', c.fontFamily, c.fontSize, c.fontWeight, c.borderRadius, c.padding, Math.round(r.width), Math.round(r.height)].join(' '); }));
-    for (const ecran of [['go:home'], ['go:plus'], ['go:mod'], ['go:par'], ['go:par', 'rg:apparence'], ['go:par', 'rg:voix']]) {
+    const formes = () => p.evaluate(() => [...document.querySelectorAll('#app main :is(button,input,textarea,h1,h2,p,.grp,.item)')].map(e => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return [e.tagName, e.dataset.a || '', c.fontFamily, c.fontSize, c.fontWeight, c.borderRadius, c.padding, Math.round(r.width), Math.round(r.height)].join(' '); }));
+    // Le menu et l'accueil de Working Bob sont à lui (demande du propriétaire) : on compare les pages communes.
+    for (const ecran of [['go:plus'], ['go:mod'], ['go:par'], ['go:par', 'rg:apparence'], ['go:par', 'rg:voix']]) {
       const vus = [];
       for (const t of ['dark', 'terminal']) { await aller('theme:' + t); for (const a of ecran) await aller(a); await p.mouse.move(0, 0); vus.push(await formes()); }
-      assert.ok(vus[0].length > 3); assert.deepEqual(vus[1].filter(x => !/ (theme|logo):/.test(x) && !x.includes('bascule')), vus[0].filter(x => !/ (theme|logo):/.test(x) && !x.includes('bascule')), ecran.join());
+      // Working Bob n'a ni les profils, ni les mêmes lignes de menu : on compare tout ce que les deux montrent.
+      const cle = x => x.split(' ').slice(0, 2).join(' '), commun = (l, autre) => { const k = new Set(autre.map(cle)); return l.filter(x => !/ (theme|logo|pers|go:who|rg:compte):?/.test(x) && !x.includes('bascule') && !x.startsWith('DIV ') && k.has(cle(x))); };
+      assert.ok(commun(vus[0], vus[1]).length > 3, ecran.join()); assert.deepEqual(commun(vus[1], vus[0]), commun(vus[0], vus[1]), ecran.join());
     }
     assert.deepEqual(soucis, []); await ctx.close();
   }
