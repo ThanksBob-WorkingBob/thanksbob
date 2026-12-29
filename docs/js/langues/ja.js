@@ -2561,7 +2561,7 @@ DICO = {
 "votre abonnement": "ご契約プラン",
 "Connecté avec votre abonnement": "ご契約中のプランで接続済み",
 "Relié avec une clé": "キーで接続済み",
-"Avec votre compte, ou une clé API": "アカウントまたはAPIキーで",
+"Votre compte, ou une clé": "アカウントまたはキー",
 "Claude, ChatGPT et autres": "Claude、ChatGPTなど",
 "Ou avec un compte que vous avez déjà": "または、お持ちのアカウントで",
 "Continuer avec Claude": "Claudeで続ける",
@@ -2577,5 +2577,6 @@ DICO = {
 "Prend la dernière version de {0}.": "{0}の最新版を入れます。",
 "Claude et ChatGPT se relient avec votre compte, celui de votre abonnement, ou avec une clé API. Rien ne passe par Thanks Bob.": "ClaudeとChatGPTは、プランを契約中のアカウント、またはAPIキーで接続します。Thanks Bobは何も経由しません。",
 "Ici, les IA en ligne se relient avec une clé API. Pour utiliser votre abonnement Claude ou ChatGPT, prenez Working Bob sur ordinateur.": "ここでは、オンラインAIはAPIキーで接続します。ClaudeやChatGPTのプランを使うには、パソコン版のWorking Bobをご利用ください。",
-"Autres IA en ligne": "その他のオンラインAI"
+"Autres IA en ligne": "その他のオンラインAI",
+"Terminer": "完了"
 }

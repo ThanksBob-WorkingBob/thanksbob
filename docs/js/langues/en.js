@@ -2561,7 +2561,7 @@ DICO = {
 "votre abonnement": "your subscription",
 "Connecté avec votre abonnement": "Connected with your subscription",
 "Relié avec une clé": "Connected with a key",
-"Avec votre compte, ou une clé API": "With your account, or an API key",
+"Votre compte, ou une clé": "Your account, or a key",
 "Claude, ChatGPT et autres": "Claude, ChatGPT and others",
 "Ou avec un compte que vous avez déjà": "Or with an account you already have",
 "Continuer avec Claude": "Continue with Claude",
@@ -2577,5 +2577,6 @@ DICO = {
 "Prend la dernière version de {0}.": "Gets the latest version of {0}.",
 "Claude et ChatGPT se relient avec votre compte, celui de votre abonnement, ou avec une clé API. Rien ne passe par Thanks Bob.": "Claude and ChatGPT connect with your account, the one with your subscription, or with an API key. Nothing goes through Thanks Bob.",
 "Ici, les IA en ligne se relient avec une clé API. Pour utiliser votre abonnement Claude ou ChatGPT, prenez Working Bob sur ordinateur.": "Here, online AIs connect with an API key. To use your Claude or ChatGPT subscription, get Working Bob on a computer.",
-"Autres IA en ligne": "Other online AIs"
+"Autres IA en ligne": "Other online AIs",
+"Terminer": "Finish"
 }

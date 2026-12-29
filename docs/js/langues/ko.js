@@ -2561,7 +2561,7 @@ DICO = {
 "votre abonnement": "내 구독",
 "Connecté avec votre abonnement": "이용 중인 구독으로 연결됨",
 "Relié avec une clé": "키로 연결됨",
-"Avec votre compte, ou une clé API": "계정 또는 API 키로",
+"Votre compte, ou une clé": "계정 또는 키",
 "Claude, ChatGPT et autres": "Claude, ChatGPT 등",
 "Ou avec un compte que vous avez déjà": "또는 이미 있는 계정으로",
 "Continuer avec Claude": "Claude로 계속하기",
@@ -2577,5 +2577,6 @@ DICO = {
 "Prend la dernière version de {0}.": "{0}의 최신 버전을 받습니다.",
 "Claude et ChatGPT se relient avec votre compte, celui de votre abonnement, ou avec une clé API. Rien ne passe par Thanks Bob.": "Claude와 ChatGPT는 구독 중인 계정이나 API 키로 연결합니다. Thanks Bob을 거치는 것은 없습니다.",
 "Ici, les IA en ligne se relient avec une clé API. Pour utiliser votre abonnement Claude ou ChatGPT, prenez Working Bob sur ordinateur.": "여기서는 온라인 AI를 API 키로 연결합니다. Claude나 ChatGPT 구독을 사용하려면 컴퓨터용 Working Bob을 이용하세요.",
-"Autres IA en ligne": "기타 온라인 AI"
+"Autres IA en ligne": "기타 온라인 AI",
+"Terminer": "완료"
 }

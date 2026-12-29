@@ -2561,7 +2561,7 @@ DICO = {
 "votre abonnement": "su suscripción",
 "Connecté avec votre abonnement": "Conectado con su suscripción",
 "Relié avec une clé": "Conectado con una clave",
-"Avec votre compte, ou une clé API": "Con su cuenta o una clave API",
+"Votre compte, ou une clé": "Su cuenta o una clave",
 "Claude, ChatGPT et autres": "Claude, ChatGPT y otras",
 "Ou avec un compte que vous avez déjà": "O con una cuenta que ya tiene",
 "Continuer avec Claude": "Continuar con Claude",
@@ -2577,5 +2577,6 @@ DICO = {
 "Prend la dernière version de {0}.": "Instala la última versión de {0}.",
 "Claude et ChatGPT se relient avec votre compte, celui de votre abonnement, ou avec une clé API. Rien ne passe par Thanks Bob.": "Claude y ChatGPT se conectan con su cuenta, la de su suscripción, o con una clave API. Nada pasa por Thanks Bob.",
 "Ici, les IA en ligne se relient avec une clé API. Pour utiliser votre abonnement Claude ou ChatGPT, prenez Working Bob sur ordinateur.": "Aquí, las IA en línea se conectan con una clave API. Para usar su suscripción a Claude o ChatGPT, use Working Bob en un ordenador.",
-"Autres IA en ligne": "Otras IA en línea"
+"Autres IA en ligne": "Otras IA en línea",
+"Terminer": "Terminar"
 }

@@ -15,12 +15,13 @@ export function reperes(o, E) {
   barre.id = 'rep'; barre.hidden = true; barre.tabIndex = 0; barre.setAttribute('role', 'slider'); barre.setAttribute('aria-orientation', 'vertical');
   carte.id = 'repc'; carte.hidden = true; carte.setAttribute('aria-hidden', 'true'); document.body.append(barre, carte);
   let n = 0, haut = 0, large = 34, ici = -1;
+  const sous = () => $('main .top')?.getBoundingClientRect().bottom || 0;   // la conversation passe sous la barre du haut
   const la = () => o.wb() && o.pc() && E.S.v === 'chat' && $('#log'), echanges = () => la() ? [...$('#log').querySelectorAll('.wrap')] : [];
 
   const placer = () => {
     const l = echanges(), log = l.length > 1 && $('#log'), say = log && $('.say')?.getBoundingClientRect(); if (!say) return cacher();
     oeil.observe(log); oeil.observe($('.say'), { box: 'border-box' });
-    const z = log.getBoundingClientRect(), v = $('#vx'), b = v && !v.hidden && v.getBoundingClientRect(), y0 = b ? b.bottom + ECART : Math.max(z.top, 52) + 24, h = say.top - ECART - y0;
+    const z = log.getBoundingClientRect(), v = $('#vx'), b = v && !v.hidden && v.getBoundingClientRect(), y0 = b ? b.bottom + ECART : Math.max(z.top, sous()) + 24, h = say.top - ECART - y0;
     if (h < 24) return cacher();
     n = l.length; const t = traits(n, h); haut = t.m * t.pas; large = b ? 34 : 20;
     barre.hidden = false; barre.setAttribute('aria-label', L`Repères de la conversation`); barre.setAttribute('aria-valuemin', 1); barre.setAttribute('aria-valuemax', n);
@@ -32,7 +33,7 @@ export function reperes(o, E) {
   /** Les échanges à l'écran sont en clair. */
   const voir = () => {
     if (barre.hidden) return; const l = echanges(), z = $('#log')?.getBoundingClientRect(), bas = $('.say')?.getBoundingClientRect().top; if (!z || !l.length) return;
-    const vus = l.map((e, i) => e.getBoundingClientRect().top < bas - 8 && (l[i + 1] ? l[i + 1].getBoundingClientRect().top : Infinity) > Math.max(z.top, 52) + 8), m = barre.children.length, p = vus.indexOf(true);
+    const vus = l.map((e, i) => e.getBoundingClientRect().top < bas - 8 && (l[i + 1] ? l[i + 1].getBoundingClientRect().top : Infinity) > Math.max(z.top, sous()) + 8), m = barre.children.length, p = vus.indexOf(true);
     [...barre.children].forEach((t, k) => t.classList.toggle('vu', vus.slice(Math.floor(k * n / m), Math.max(Math.floor(k * n / m) + 1, Math.floor((k + 1) * n / m))).includes(true)));
     if (ici < 0) dire(Math.max(0, p));
   };
@@ -58,7 +59,7 @@ export function reperes(o, E) {
     carte.hidden = false; const r = barre.getBoundingClientRect(), h = carte.offsetHeight; carte.style.left = r.right + 8 + 'px'; carte.style.top = Math.max(60, Math.min(innerHeight - h - 12, r.top + y - h / 2)) + 'px';
   };
   const quitter = () => { ici = -1; carte.hidden = true; for (const t of barre.children) t.style.width = ''; };
-  const mener = i => { const e = echanges()[i], g = $('#log'); if (!e) return; g.scrollTo({ top: g.scrollTop + e.getBoundingClientRect().top - Math.max(g.getBoundingClientRect().top, 52) - 20, behavior: E.S.calme || matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
+  const mener = i => { const e = echanges()[i], g = $('#log'); if (!e) return; g.scrollTo({ top: g.scrollTop + e.getBoundingClientRect().top - Math.max(g.getBoundingClientRect().top, sous()) - 20, behavior: E.S.calme || matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
   const milieu = i => (i + .5) * haut / n, a = e => e.clientY - barre.getBoundingClientRect().top;
   barre.addEventListener('pointermove', e => montrer(vise(a(e), n, haut), a(e)));
   barre.addEventListener('pointerleave', quitter); barre.addEventListener('blur', quitter);

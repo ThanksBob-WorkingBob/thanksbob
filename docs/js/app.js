@@ -163,7 +163,7 @@ const clis = () => wb() ? Object.keys(CLIS).filter(k => S.at?.['cli' + k]).map(k
 /** L'outil qui relie cette IA avec l'abonnement déjà payé : Working Bob sur ordinateur seulement. '' : une clé est la seule façon. */
 const compteIa = f => wb() && dossier.PONT && Object.keys(CLIS).find(k => CLIS[k][2] === f) || '';
 /** Comment une IA se relie, ou comment elle l'est déjà. */
-const parOu = f => { const k = compteIa(f), la = !!pro.acces(S.cur, f); return k && S.at?.['cli' + k] ? L`Connecté avec votre abonnement` : la ? L`Relié avec une clé` : k ? L`Avec votre compte, ou une clé API` : f === 'openrouter' ? L`Sans clé : toutes les grandes IA, en une connexion` : L`Avec une clé API`; };
+const parOu = f => { const k = compteIa(f), la = !!pro.acces(S.cur, f); return k && S.at?.['cli' + k] ? L`Connecté avec votre abonnement` : la ? L`Relié avec une clé` : k ? L`Votre compte, ou une clé` : f === 'openrouter' ? L`Sans clé : toutes les grandes IA, en une connexion` : L`Avec une clé API`; };
 const chez = (x, a = L`votre serveur d’IA`) => x.chez || a;
 const mod_ = id => tous().find(x => x.id === id);
 let atl = { vu: () => false, large: () => false, boutons: () => '', ligne: () => '', carte: () => '', montrer() {}, saisie() {}, vider() {}, contexte: () => null, regl: () => ({}), lieu: () => null, suite: () => '', recents() {} };   // l'atelier du mode code, posé plus bas
