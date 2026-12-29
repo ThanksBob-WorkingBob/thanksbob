@@ -4,7 +4,7 @@
   "version": "0.77.0",
   "private": true,
   "description": "L’IA open source, pour tous",
-  "homepage": "https://thanksbob.app/site/",
+  "homepage": "https://thanksbob.app/",
   "author": "Thanks Bob <mcofirty@users.noreply.github.com>",
   "type": "module",
   "main": "principal.js",

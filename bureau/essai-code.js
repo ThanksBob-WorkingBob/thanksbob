@@ -11,6 +11,8 @@ mkdirSync(PHOTOS, { recursive: true });
 let rates = 0;
 const note = (t, c = true) => { if (!c) rates++; const m = `${process.platform} : ${c ? 'ok' : 'RATÉ'} ${t}`; console.log(ci ? `::${c ? 'notice' : 'error'}::${m}` : m); };
 const attends = ms => new Promise(r => setTimeout(r, ms));
+// Ouvre un menu déroulant à la souris, en prend une photo et compte ses choix.
+const deroule = async (s, nom) => { const l = p.locator(s); await l.scrollIntoViewIfNeeded(); const b = await l.boundingBox(); await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await attends(200); await p.screenshot({ path: join(PHOTOS, nom + '.png') }); return p.locator('.liste [role=option]').count(); };
 process.on('unhandledRejection', e => { note(String(e?.message || e).slice(0, 700), false); process.exit(1); });
 
 // Un petit projet, avec Git.
@@ -145,7 +147,7 @@ await p.click('.sousay [data-a="contexte"]'); await attends(300); note('contexte
 await p.click('nav [data-a="rg:usage"]'); await attends(400); const us = await p.innerText('main'); note('consommation par IA', /Claude Opus 5\.6/.test(us) && /GPT-6\.2 Sol/.test(us) && /\$/.test(us) && (await p.$$('.uw tbody tr')).length === 2 && (await p.$$('.ugc .t')).length === 2);
 { const lu = () => p.innerText('.us'), c = async (k, v) => { await p.click(`[data-a="consovue:${k}:${v}"]`); await attends(150); }; await c('p', '1'); note('consommation : 24 heures', /Claude Opus 5\.6/.test(await lu()) && (await p.$eval('.ugc .t', x => x.getAttribute('d'))).split('C').length === 24);
   await c('p', '90'); await c('r', 'jour'); note('consommation : par jour', (await p.$$('.uw tbody tr')).length === 1); await c('r', 'ia'); await c('m', 'tok'); note('consommation : tokens', !/\$/.test(await p.innerText('.ut .nb')));
-  await p.selectOption('[data-cv="de"]', 'openai'); await attends(150); note('consommation : un seul fournisseur', !/Claude/.test(await p.innerText('.uw')) && /GPT/.test(await p.innerText('.uw'))); await p.selectOption('[data-cv="de"]', ''); await c('m', 'limites'); note('consommation : limites', !!await p.$('.us [data-a="budget"]')); await c('m', 'cout'); await c('p', '30');
+  note('menu déroulant de l’application', await deroule('[data-cv="de"]', 'workingbob-deroulant') >= 3); await p.locator('.liste').getByRole('option', { name: 'GPT' }).click(); await attends(150); note('consommation : un seul fournisseur', !/Claude/.test(await p.innerText('.uw')) && /GPT/.test(await p.innerText('.uw'))); await p.selectOption('[data-cv="de"]', ''); await c('m', 'limites'); note('consommation : limites', !!await p.$('.us [data-a="budget"]')); await c('m', 'cout'); await c('p', '30');
   await p.hover('.ugc', { position: { x: 5, y: 60 } }); note('consommation : bulle du graphique', /Claude/.test(await p.innerText('.ugb'))); await p.mouse.move(5, 5); } await p.screenshot({ path: join(PHOTOS, 'workingbob-conso.png') });
 await p.click('[data-a="consovue:m:limites"]'); await p.click('[data-a="budget"]'); await p.fill('#bu', '0,01'); await p.click('[data-a="budok"]'); await attends(300); note('limite atteinte affichée', /Limite atteinte/.test(await p.innerText('main')));
 await p.keyboard.press('Escape'); await attends(200); await p.click('.thr [data-a^="open"]'); await attends(600); const av = vus.length; await dire('Encore une fois'); { const t = await dernier(); note('limite atteinte, rien ne part : ' + t, vus.length === av && /limite de dépense/.test(t)); }
@@ -327,7 +329,7 @@ await p.click('nav [data-a="go:par"]'); await p.waitForSelector('.rwf', { timeou
   await p.click('[data-a^="revient:"]'); await p.keyboard.press('Escape'); await attends(300); note('discussion reportée : remise dans le menu', await fils() === n0);
   // Tâches planifiées : créée depuis un exemple, lancée, mise en pause, supprimée.
   await p.keyboard.press(CT + '+,'); await p.click('.rwn [data-a="rg:taches"]'); await attends(400); await p.click('[data-a="tacheneuve:ex2"]');
-  const nomT = await p.inputValue('#tn'); await p.selectOption('#tp', { index: 1 }); await p.click('[data-a^="tacheok"]'); await attends(300);
+  const nomT = await p.inputValue('#tn'); note('menu déroulant dans une fenêtre', await deroule('#tp', 'workingbob-deroulant-projet') >= 2); await p.locator('.liste [role=option]').nth(1).click(); await deroule('#tq', 'workingbob-deroulant-rythme'); await p.keyboard.press('Escape'); note('Échap ne ferme que le menu', !await p.$('.liste') && !!await p.$('#dlg[open] #tq')); await p.click('[data-a^="tacheok"]'); await attends(300);
   note('tâche planifiée : enregistrée avec son rythme et son projet', /essais/i.test(nomT) && /Toutes les 6 heures/.test(await p.innerText('.tache')) && /Prochain départ/.test(await p.innerText('.tache')) && !/Sans projet/.test(await p.innerText('.tache')));
   await p.screenshot({ path: join(PHOTOS, 'reglage-taches.png') });
   REPONSES.claude.push(cl([{ type: 'text', text: 'Essais lancés : tout passe.' }], 'end_turn')); const avT = vus.length;
@@ -407,7 +409,7 @@ let t = ''; process.stdin.on('data', d => t += d).on('end', () => {
   const opus = async () => { await p.click('.say [data-a="ia"]'); await attends(200); await p.fill('#ciq', 'opus'); await p.keyboard.press('Enter'); await attends(300); };
   const texte = t => [{ type: 'text', text: t }];
   await p.keyboard.press(CT + '+n'); await attends(600); await opus();
-  await page('convs'); await p.selectOption('[data-at="secours"]', 'p-claude-haiku-5-5'); await attends(200); await p.keyboard.press('Escape'); await attends(300);
+  await page('convs'); await deroule('[data-at="secours"]', 'workingbob-deroulant-secours'); await p.locator('.liste').getByRole('option', { name: 'Haiku' }).click(); await attends(200); await p.keyboard.press('Escape'); await attends(300);
   REPONSES.claude.push({ status: 529 }, { status: 529 }, { status: 529 }, cl(texte('Réponse de l’IA de secours.'), 'end_turn')); await dire('Première demande');
   note('IA de secours : elle reprend la demande quand la première est en panne', /Réponse de l’IA de secours/.test(await corps()) && vus.at(-1).b.model === 'claude-haiku-5-5' && vus.at(-2).b.model === 'claude-opus-5-6');   // Claude est redemandé deux fois avant de céder
   note('IA de secours : l’IA choisie reste la même pour la suite', /Claude Opus 5\.6/.test(await p.innerText('.say')));

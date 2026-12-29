@@ -4,7 +4,7 @@ Google et Microsoft demandent que l'application soit enregistrée une fois par l
 
 Adresse de retour à donner aux deux, à l'identique :
 
-    https://thanksbob.app/
+    https://app.thanksbob.app/
 
 ## Google
 

@@ -203,7 +203,7 @@ jobs:
         with: { pattern: 'ThanksBob-*', merge-multiple: true, path: paquets }
       - run: |
           V=v$(node bureau/version.js)
-          AVANT="Fichier Mac : version"; NOTES="Application pour Windows, Mac et Linux (Debian, Ubuntu). Comment l’ouvrir la première fois : https://thanksbob.app/site/#bureau"
+          AVANT="Fichier Mac : version"; NOTES="Application pour Windows, Mac et Linux (Debian, Ubuntu). Comment l’ouvrir la première fois : https://thanksbob.app/#bureau"
           if N=$(gh release view "$V" --json body --jq .body 2>/dev/null); then
             # Déjà publiée. Il ne manque que le Mac, et il vient du même code : on l'ajoute.
             if [[ "$N" != *"$AVANT"* || "$MAC" != success || "$(gh api "repos/$GITHUB_REPOSITORY/commits/$V" --jq .sha)" != "$GITHUB_SHA" ]]; then echo "$V est déjà publiée."; exit 0; fi

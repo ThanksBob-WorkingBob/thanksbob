@@ -1,5 +1,6 @@
 import { HM, L, LANGUE, LANGUES, PARLEE, REGION, heures, nomDe, nomOffice, retenir } from './langue.js';
 import { choix, gestes } from './gestes.js';
+import './liste.js';
 import { BUREAU } from './config.js';
 import { ANCIENS, CATALOGUE, MISTRAL, MISTRAL5, famille } from './modeles.js';
 import * as moteur from './moteur.js';

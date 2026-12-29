@@ -202,6 +202,17 @@ await etape('le bouton « + » : son menu, la feuille « Plus » et la traductio
   assert.equal(await p.locator('#tde').inputValue(), 'en'); assert.equal(await p.locator('#tvers').inputValue(), 'fr');
   await p.locator('#tvers').selectOption('en');
   assert.equal(await p.locator('#tde').inputValue(), 'fr', 'choisir la langue de l’autre côté les échange');
+  // Le menu déroulant est celui de l'application : au doigt, au clavier, et Échap ne ferme que lui.
+  const menu = p.locator('.liste'), place = await p.locator('#tvers').boundingBox();
+  const appuyer = () => p.mouse.click(place.x + place.width / 2, place.y + place.height / 2);
+  await appuyer(); assert.equal(await menu.count(), 1);
+  assert.equal(await menu.locator('[aria-selected=true]').innerText(), 'English');
+  await menu.getByRole('option', { name: 'Español' }).click();
+  assert.equal(await p.locator('#tvers').inputValue(), 'es'); assert.equal(await menu.count(), 0);
+  await appuyer(); await p.keyboard.press('Escape');
+  assert.equal(await menu.count(), 0); assert.equal(await p.locator('#dlg[open]').count(), 1);
+  await p.locator('#tvers').focus(); await p.keyboard.press('Enter'); await p.keyboard.type('en'); await p.keyboard.press('Enter');
+  assert.equal(await p.locator('#tvers').inputValue(), 'en');
   await toucher(p, 'shut'); assert.equal(await p.locator('#dlg[open]').count(), 0);
   assert.deepEqual(soucis, []);
   await ctx.close();

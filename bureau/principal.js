@@ -11,7 +11,7 @@ import { atelier } from './atelier.js';
 const DOCS = app.isPackaged ? join(process.resourcesPath, 'docs') : join(import.meta.dirname, '..', 'docs');
 // Ne jamais changer cette adresse : les IA installées et les discussions y sont rattachées.
 const ORIGINE = 'bob://thanksbob', ACCUEIL = ORIGINE + '/';
-const SITE = 'https://thanksbob.app';
+const SITE = 'https://app.thanksbob.app';
 // Deux applications sortent de ce dossier : Thanks Bob, et Working Bob (workingbob.cjs), qui s'ouvre sur le code.
 const WORKING = app.getName() === 'Working Bob' || !app.isPackaged && process.argv.includes('--working'), NOM = WORKING ? 'Working Bob' : 'Thanks Bob';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.ico': 'image/x-icon', '.wasm': 'application/wasm', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8', '.gz': 'application/gzip' };
@@ -176,7 +176,7 @@ function menu() {
     { label: L`Fichier`, submenu: [mac ? r('close', L`Fermer la fenêtre`) : r('quit', L`Quitter`)] },
     { label: L`Édition`, submenu: [r('undo', L`Annuler l’action`), r('redo', L`Rétablir`), t, r('cut', L`Couper`), r('copy', L`Copier`), r('paste', L`Coller`), r('selectAll', L`Tout sélectionner`)] },
     { label: L`Présentation`, submenu: [r('zoomIn', L`Agrandir`), r('zoomOut', L`Réduire`), r('resetZoom', L`Taille normale`), t, r('togglefullscreen', L`Plein écran`)] },
-    { label: L`Aide`, submenu: [...mac ? [] : [maj], { label: L`Site de Thanks Bob`, click: () => dehors(SITE + '/site/') }] },
+    { label: L`Aide`, submenu: [...mac ? [] : [maj], { label: L`Site de Thanks Bob`, click: () => dehors('https://thanksbob.app/') }] },
   ]));
 }
 

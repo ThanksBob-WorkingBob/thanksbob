@@ -4,8 +4,8 @@ const URL_ = env('SUPABASE_URL');
 const SECRETE = cles('SUPABASE_SECRET_KEYS') || env('SUPABASE_SERVICE_ROLE_KEY');
 const PUBLIQUE = cles('SUPABASE_PUBLISHABLE_KEYS') || env('SUPABASE_ANON_KEY');
 
-const ORIGINES = env('ORIGINES', 'https://thanksbob.app').split(',');
-export const APP = env('APP', 'https://thanksbob.app/');
+const ORIGINES = env('ORIGINES', 'https://app.thanksbob.app').split(',');
+export const APP = env('APP', 'https://app.thanksbob.app/');
 export const cors = (r: Request) => ({
   'Access-Control-Allow-Origin': ORIGINES.includes(r.headers.get('origin') || '') ? r.headers.get('origin')! : ORIGINES[0],
   'Access-Control-Allow-Headers': 'authorization, apikey, content-type',
