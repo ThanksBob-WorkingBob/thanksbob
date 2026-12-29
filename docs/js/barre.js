@@ -1,8 +1,7 @@
 // La barre du haut sur Windows et Linux : une seule, avec les boutons de la fenêtre dedans (bureau/principal.js, titleBarOverlay).
-// À gauche : le menu de l'application, le menu des discussions, l'écran d'avant et celui d'après, puis Thanks Bob ou Working Bob. Dans un navigateur, rien ne change.
+// À gauche : le menu de l'application, le menu des discussions, l'écran d'avant et celui d'après. Dans un navigateur, rien ne change.
 import { L } from './langue.js';
 import { ic } from './images.js';
-import { visage } from './bascule.js';
 
 const B = globalThis.thanksbobBureau?.barre, H = document.documentElement;
 export const unie = () => !!B;
@@ -36,8 +35,6 @@ export const aller = (S, sens, local) => { const i = cherche(S, sens, local); if
 const b = (a, i, t, plus = '') => `<button class="sq0" data-a="${a}" aria-label="${t}" title="${t}"${plus}>${ic(i)}</button>`;
 export const gauche = (S, { local, ferme }) => b('menuapp', 'menu', L`Menu de l’application`, ' aria-haspopup="menu"') + b('replier', 'pan', ferme ? L`Afficher le menu` : L`Masquer le menu`)
   + b('ecran:-1', 'back', L`Écran d’avant`, cherche(S, -1, local) < 0 ? ' disabled' : '') + b('ecran:1', 'next', L`Écran d’après`, cherche(S, 1, local) < 0 ? ' disabled' : '');
-/** Thanks Bob ou Working Bob. Le visage du logo glisse d'une place à l'autre et change en route. */
-export const duo = on => `<button class="duob" role="switch" aria-checked="${on}" data-duo="${+on}" data-a="bascule" aria-label="${L`Mode Working Bob`}" title="${on ? L`Passer à Thanks Bob` : L`Passer à Working Bob`}">${ic('chat')}${ic('code')}${visage(on)}</button>`;
 
 /** La couleur des boutons de la fenêtre suit la page, même quand une fenêtre de l'application l'assombrit. */
 let vu = '';

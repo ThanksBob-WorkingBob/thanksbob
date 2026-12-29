@@ -1901,8 +1901,6 @@ DICO = {
 "Menu de l’application": "Application menu",
 "Écran d’avant": "Previous screen",
 "Écran d’après": "Next screen",
-"Passer à Thanks Bob": "Switch to Thanks Bob",
-"Passer à Working Bob": "Switch to Working Bob",
 "Options de la discussion": "Conversation options",
 "Réduire la fenêtre": "Minimize the window",
 "Agrandir la fenêtre": "Maximize the window",

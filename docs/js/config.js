@@ -1,5 +1,5 @@
 // A.B.C : A grand changement, B nouvelle fonction, C corrections seulement (voir CLAUDE.md).
-export const VERSION = '2.4.0';
+export const VERSION = '2.4.1';
 
 // Identifiants publics de l'application chez Google et Microsoft. Ce ne sont pas des secrets.
 // Marche à suivre : voir CONNEXIONS.md. Vide : l'écran Applications propose de coller un identifiant.

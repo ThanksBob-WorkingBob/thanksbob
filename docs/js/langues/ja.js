@@ -1901,8 +1901,6 @@ DICO = {
 "Menu de l’application": "アプリのメニュー",
 "Écran d’avant": "前の画面",
 "Écran d’après": "次の画面",
-"Passer à Thanks Bob": "Thanks Bob に切り替え",
-"Passer à Working Bob": "Working Bob に切り替え",
 "Options de la discussion": "会話のオプション",
 "Réduire la fenêtre": "ウィンドウを最小化",
 "Agrandir la fenêtre": "ウィンドウを最大化",
