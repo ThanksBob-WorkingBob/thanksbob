@@ -1,68 +1,137 @@
 import SwiftUI
 
-/// Les couleurs de Working Bob, les mêmes que sur ordinateur (ThanksBob/Code/Style.swift).
-enum Palette {
+/// Graphite, le thème de départ de Working Bob (docs/js/themes.js) : des gris, du texte blanc, une action blanche.
+enum Theme {
     private static func c(_ h: UInt32) -> Color { Color(.sRGB, red: Double(h >> 16 & 255) / 255, green: Double(h >> 8 & 255) / 255, blue: Double(h & 255) / 255) }
-    static let fond = c(0x070A18), carte = c(0x0B1026), champ = c(0x111836), pastille = c(0x151E47), trait = c(0x1C2659)
-    static let encre = c(0xDDE3FF), doux = c(0x8F9BCB), bleu = c(0x4D68FF), accent = c(0xA9B7FF), rouge = c(0xFF938C), vert = c(0x9BE8BD), ambre = c(0xFFD08A)
-    static let plus = c(0x13331F), moins = c(0x3D1A1D)
+    static let fond = c(0x171717), carte = c(0x212121), champ = c(0x2A2A2A), choisi = c(0x3A3A3A)
+    static let encre = Color.white, doux = c(0xA6A6A6), eteint = c(0x6E6E6E), trait = Color.white.opacity(0.09)
+    static let bleu = c(0x8AB8FF), vert = c(0x9FD8A8), ambre = c(0xF0B98A), rouge = c(0xFF9A94)
+    static let plus = c(0x1C3324), moins = c(0x3B2021)
+    /// Le code : mot-clé, texte entre guillemets, nombre.
+    static let mot = c(0x8AB8FF), texte = c(0x9FD8A8), nombre = c(0xF0B98A)
 }
 
-extension View {
-    /// Une carte : le contenu n'est pas en verre, seules les barres le sont.
-    func carte(_ fond: Color = Palette.carte, coins: CGFloat = 22) -> some View {
-        background(fond, in: .rect(cornerRadius: coins)).overlay { RoundedRectangle(cornerRadius: coins).strokeBorder(Palette.trait) }
+/// Les mêmes écarts partout : 4, 8, 12, 16, 24, et 20 sur les bords de l'écran.
+enum Pas {
+    static let xs: CGFloat = 4, s: CGFloat = 8, m: CGFloat = 12, l: CGFloat = 16, xl: CGFloat = 24, bord: CGFloat = 20
+}
+
+extension Font {
+    /// Chemins, branches, commandes.
+    static func code(_ taille: CGFloat = 12.5, _ poids: Font.Weight = .regular) -> Font { .system(size: taille, weight: poids, design: .monospaced) }
+}
+
+struct Trait: View {
+    var retrait: CGFloat = 0
+    var body: some View { Rectangle().fill(Theme.trait).frame(height: 1).padding(.leading, retrait) }
+}
+
+/// L'action principale : blanche, comme dans Graphite.
+struct Plein: ButtonStyle {
+    var petit = false
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.font(petit ? Font.footnote.weight(.semibold) : Font.subheadline.weight(.semibold)).lineLimit(1).foregroundStyle(.black)
+            .padding(.horizontal, petit ? 12 : 16).frame(minHeight: petit ? 30 : 40)
+            .background(Color.white.opacity(configuration.isPressed ? 0.75 : 1), in: .capsule)
+    }
+}
+struct Creux: ButtonStyle {
+    var petit = false
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.font(petit ? Font.footnote.weight(.semibold) : Font.subheadline.weight(.semibold)).lineLimit(1).foregroundStyle(Theme.encre)
+            .padding(.horizontal, petit ? 12 : 16).frame(minHeight: petit ? 30 : 40)
+            .background(configuration.isPressed ? Theme.choisi : Theme.champ, in: .capsule)
     }
 }
 
-/// Le bouton principal d'une carte : une seule action évidente par ligne.
-struct Premier: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label.font(.body.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(.white).padding(.horizontal, 14)
-            .frame(maxWidth: .infinity, minHeight: 46).background(Palette.bleu.opacity(configuration.isPressed ? 0.75 : 1), in: .capsule)
-    }
-}
-struct Second: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label.font(.body.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(Palette.encre).padding(.horizontal, 14)
-            .frame(maxWidth: .infinity, minHeight: 46).background(configuration.isPressed ? Palette.trait : Palette.pastille, in: .capsule)
-    }
-}
-/// Un petit bouton au bout d'une ligne.
-struct Petit: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label.font(.subheadline.weight(.semibold)).lineLimit(1).foregroundStyle(Palette.encre).padding(.horizontal, 14)
-            .frame(minHeight: 36).background(configuration.isPressed ? Palette.trait : Palette.pastille, in: .capsule)
-    }
-}
-
-/// Le titre d'une partie de l'écran, avec le nombre de choses qui s'y trouvent.
-struct Titre: View {
-    let texte: String
-    var nombre = 0
-    init(_ texte: String, nombre: Int = 0) { self.texte = texte; self.nombre = nombre }
+/// Un filtre qui dit aussi combien il y en a.
+struct Puce: View {
+    let titre: String, nombre: Int, choisie: Bool, action: () -> Void
     var body: some View {
-        HStack(spacing: 8) {
-            Text(texte).font(.title3.bold()).foregroundStyle(Palette.encre)
-            if nombre > 0 { Text(verbatim: "\(nombre)").font(.footnote.bold()).foregroundStyle(Palette.fond).padding(.horizontal, 8).padding(.vertical, 2).background(Palette.accent, in: .capsule) }
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Text(titre)
+                if nombre > 0 { Text(verbatim: "\(nombre)").monospacedDigit().foregroundStyle(choisie ? Color.black.opacity(0.55) : Theme.eteint) }
+            }
+            .font(.subheadline.weight(.medium)).foregroundStyle(choisie ? .black : Theme.doux)
+            .padding(.horizontal, 14).frame(height: 34).background(choisie ? Color.white : Theme.carte, in: .capsule)
         }
-        .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
+        .buttonStyle(.plain).accessibilityAddTraits(choisie ? .isSelected : [])
     }
 }
 
-/// L'état, toujours écrit en mots : une icône seule ne se devine pas.
-struct Etiquette: View {
-    let texte: String, image: String, teinte: Color
-    init(_ texte: String, _ image: String, _ teinte: Color) { self.texte = texte; self.image = image; self.teinte = teinte }
-    var body: some View { Label(texte, systemImage: image).font(.footnote.weight(.semibold)).foregroundStyle(teinte) }
+/// Le petit titre d'un groupe de lignes.
+struct Rubrique: View {
+    let texte: String
+    init(_ texte: String) { self.texte = texte }
+    var body: some View {
+        Text(texte.uppercased()).font(.caption.weight(.semibold)).tracking(0.6).foregroundStyle(Theme.eteint).accessibilityAddTraits(.isHeader)
+    }
 }
 
 /// Lignes ajoutées et retirées.
 struct Compte: View {
     let plus: Int, moins: Int
     var body: some View {
-        HStack(spacing: 6) { Text(verbatim: "+\(plus)").foregroundStyle(Palette.vert); Text(verbatim: "−\(moins)").foregroundStyle(Palette.rouge) }
-            .font(.footnote.weight(.semibold).monospacedDigit())
+        HStack(spacing: 6) { Text(verbatim: "+\(plus)").foregroundStyle(Theme.vert); Text(verbatim: "−\(moins)").foregroundStyle(Theme.rouge) }
+            .font(.code(12, .medium))
             .accessibilityElement().accessibilityLabel("\(plus) lignes ajoutées, \(moins) retirées")
+    }
+}
+
+/// Projet et branche, comme dans un terminal.
+struct Branche: View {
+    let projet: String, branche: String
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(projet)
+            Image(systemName: "arrow.triangle.branch").font(.system(size: 10, weight: .semibold))
+            Text(branche).truncationMode(.middle)
+        }
+        .font(.code()).foregroundStyle(Theme.doux).lineLimit(1)
+        .accessibilityElement().accessibilityLabel("\(projet), branche \(branche)")
+    }
+}
+
+/// Une commande ou une sortie de terminal.
+struct Bloc: View {
+    let lignes: [String]
+    var invite = false
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 3) {
+                ForEach(Array(lignes.enumerated()), id: \.offset) { i, l in
+                    Text(verbatim: invite && i == 0 ? "$ " + l : l).font(.code(12.5))
+                        .foregroundStyle(l.hasPrefix("✓") ? Theme.vert : l.hasPrefix("✕") ? Theme.rouge : invite && i == 0 ? Theme.encre : Theme.doux)
+                }
+            }
+            .padding(Pas.m)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).background(Color.black.opacity(0.35), in: .rect(cornerRadius: 10))
+    }
+}
+
+/// Colore une ligne de code : mots-clés, textes, nombres.
+enum Code {
+    static let mots: Set<String> = ["const", "let", "return", "export", "function", "if", "else", "import", "from", "await", "async", "new", "for", "of", "test", "expect"]
+    static func teinte(_ m: String) -> Color { mots.contains(m) ? Theme.mot : Int(m) != nil ? Theme.nombre : Theme.encre }
+    static func colorer(_ ligne: String) -> AttributedString {
+        var r = AttributedString(), mot = ""
+        var guillemet: Character?
+        func poser(_ s: String, _ c: Color) { guard !s.isEmpty else { return }; var a = AttributedString(s); a.foregroundColor = c; r.append(a) }
+        for c in ligne {
+            if let g = guillemet {
+                mot.append(c)
+                if c == g { poser(mot, Theme.texte); mot = ""; guillemet = nil }
+            } else if c == "\"" || c == "'" || c == "`" {
+                poser(mot, teinte(mot)); mot = String(c); guillemet = c
+            } else if c.isLetter || c.isNumber || c == "_" {
+                mot.append(c)
+            } else {
+                poser(mot, teinte(mot)); mot = ""; poser(String(c), Theme.doux)
+            }
+        }
+        poser(mot, guillemet == nil ? teinte(mot) : Theme.texte)
+        return r
     }
 }

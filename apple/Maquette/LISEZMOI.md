@@ -6,13 +6,17 @@ C’est Working Bob seul, une application à elle seule : on n’y trouve ni Tha
 
 ## L'idée
 
-Le téléphone ne remplace pas l'ordinateur. Il sert quand l'ordinateur est fermé, pour trois gestes : **suivre**, **décider**, **confier**. Le code s'écrit ailleurs : sur un serveur, ou en ligne.
+Un outil de développeur, dans la poche. Le téléphone ne remplace pas l'ordinateur : il sert quand l'ordinateur est fermé. Le code s'écrit ailleurs (sur un serveur, ou en ligne) ; le téléphone suit les sessions, répond à Bob, relit le diff et s'occupe des pull requests.
 
-- **Travaux** : « À décider », « En cours », « Terminé » replié. Chaque ligne dit son état en mots et porte son bouton.
-- **Confier un travail** : toujours au-dessus des onglets. Une phrase, puis le projet, l'IA et le lieu, déjà remplis.
-- **À relire** : ce que Bob a fait, les essais, puis les fichiers. « Garder » ouvre une pull request.
-- **Projets** : pull requests et tickets. Ce qui demande un geste est en haut.
-- **Réglages** : où Bob travaille, ce qu'il reste de l'abonnement, et cinq entrées.
+On y parle comme dans un terminal : projet, branche, commande, diff, vérifications. Les couleurs sont celles de Graphite, le thème de départ de Working Bob.
+
+- **Sessions** : toutes les sessions, tous projets confondus. Chaque ligne montre le projet, la branche, l'IA, la machine, et ce qui se passe : la commande qui attend un accord, la dernière ligne du terminal, ou le compte des lignes changées. Un accord se donne sans ouvrir la session.
+- **Une session** : ce que Bob a lu, écrit et lancé, avec la sortie des commandes. En bas, de quoi lui répondre ou l'arrêter. Une commande peut être acceptée une fois, ou pour toujours dans le projet.
+- **Diff** : fichier par fichier, avec les numéros de ligne et les couleurs du code. Toucher une ligne la commente pour Bob. « Ouvrir la pull request » en bas.
+- **GitHub** : pull requests et tickets. Une pull request montre chaque vérification, et la sortie de celle qui a raté ; « Corriger avec Bob » ouvre une session sur sa branche.
+- **Nouvelle session** : le bouton rond à droite des onglets. La demande, puis le projet, la branche de départ, l'IA et la machine. « Plan d'abord » : Bob n'écrit qu'après un accord.
+- **Usage** : ce qu'il reste de chaque abonnement, par session de 5 h et par semaine, le coût du serveur, et ce que chaque session a pris.
+- **Réglages** : les machines, les commandes toujours acceptées, les choix de départ.
 
 ## La voir
 
