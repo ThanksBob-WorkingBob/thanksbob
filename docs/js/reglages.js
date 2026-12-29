@@ -1,4 +1,5 @@
 // Pages de réglages. Les choses propres à une personne sont gardées dans son profil (moi()), le reste dans S.
+import { cartes } from './cartes.js';
 import * as pro from './pro.js';
 import { PONT } from './dossier.js';
 import { APPLE, BUREAU, NATIF, SUPPORT, VERSION, VITRINE } from './config.js';
@@ -71,7 +72,7 @@ export const tempsFini = p => p.r === 'enfant' && p.max > 0 && p.t?.j === jour()
 
 /** o : outils de app.js. Rend les pages (V) et leurs actions (X). */
 export function reglages(o) {
-  const { btn, ligne, tog, seg, ic, esc, dlg, shut, fermerBtn, draw, toast, rond, bob, go1, code, cpt, A } = o;
+  const { btn, ligne, tog, ic, esc, dlg, shut, fermerBtn, draw, toast, rond, bob, go1, code, cpt, A } = o;
   const moi = () => o.moi();
   // Dans Working Bob, chaque page s'ouvre dans sa fenêtre de paramètres.
   const page = (h, f, d) => o.wb() ? F.cadre(h, f) : o.page(h, f, d);
@@ -84,10 +85,19 @@ export function reglages(o) {
   const pros = () => Object.entries(pro.PRO).map(([f, x]) => ligne('pro:' + f, x.f, pro.acces(o.S().cur, f) ? L`Relié à ${x.n}` : L`Avec votre compte ${x.n}`));
   /** Les IA branchées et leurs dépenses sont l'affaire de Working Bob. Ailleurs, elles ne se montrent qu'à une personne qui en a déjà une. */
   const branche = () => terminal.choisi(o.S()) || Object.keys(pro.PRO).some(f => pro.acces(o.S().cur, f));
+  /** Working Bob n'a ni profils adulte et enfant, ni code parent (demande du propriétaire) : ils se règlent dans Thanks Bob. */
+  const sansProfils = () => terminal.choisi(o.S()) && !o.kid();
   const roles = { parent: L`Principal`, adulte: L`Adulte`, enfant: L`Enfant` };
   const abo = () => cpt.vend() ? ligne('abo', L`Mon abonnement`, cpt.etatCompte()?.actif ? L`${cpt.etatCompte().part} % utilisés ce mois-ci` : L`Pour les grandes IA`) : '';
   /** Tokens et dépenses, IA par IA : conso.js. */
-  const uc = consoVues(o, { ligne, seg });
+  const etatPerro = () => { const n = o.perro(); return n ? `<span class="soft" role="status">${L`Parakeet se télécharge : ${Math.round(n / 1e6)} sur ${o.PARAKEET} Mo`}</span><progress max="${o.PARAKEET}" value="${n / 1e6}"></progress>` : localStorage.getItem('thanksbob-parakeet') ? `<span class="soft">${L`Parakeet est installé sur cet appareil.`}</span><button class="mini" data-a="perrooter">${L`Supprimer`}</button>` : ''; };
+  /** Le choix du moteur de dictée : le navigateur, cet appareil, ou un service en ligne avec la clé de la personne. */
+  const dictee = S => {
+    const k = S.dic === 'non' ? 'non' : o.moteurDic(), kid = o.kid(), cle = x => !!pro.acces(S.cur, x), en = Object.entries(o.enligne);
+    return `<h2>${L`Dictée`}</h2>` + seg('rgdic', [['non', L`Désactivée`, L`Sans bouton micro`], ...o.Reco ? [['', L`Navigateur`, L`Rapide. Peut envoyer votre voix à son éditeur.`]] : [], ['ici', 'Whisper', L`Sur cet appareil. Privé, sans Internet.`], ...o.mobile ? [] : [['parakeet', 'Parakeet', localStorage.getItem('thanksbob-parakeet') ? L`Sur cet appareil. Rapide et privé.` : L`À télécharger. Rapide et privé.`]], ...kid ? [] : en.map(([x, e]) => [x, e.n, cle(x) ? L`En ligne. Clé reliée.` : L`En ligne, avec votre clé.`])], k, L`Dictée`)
+      + (o.mobile ? '' : `<div id="perro" class="perro">${etatPerro()}</div>`) + (o.enligne[k] ? `<div class="perro"><span class="soft">${L`${o.enligne[k].n} reçoit votre voix quand vous dictez.`}</span><button class="mini" data-a="diccle:${k}">${L`Changer la clé`}</button>${pro.PRO[k] ? '' : `<button class="mini" data-a="dicoter:${k}">${L`Retirer la clé`}</button>`}</div>` : '');
+  };
+  const uc = consoVues(o, { ligne, seg: o.seg }), seg = cartes;
   const taille = l => l.reduce((n, x) => n + (x.mo || 0), 0);
 
   let attente = null;                             // sauvegarde lue, en attente d'accord
@@ -104,7 +114,7 @@ export function reglages(o) {
     },
     compte() {
       const S = o.S(), p = moi();
-      return page(`<h1>${L`Compte`}</h1>${cpt.pret() && !o.kid() ? cpt.connecte() ? ligne('moncompte', cpt.etatCompte()?.email || L`Compte Thanks Bob`, L`Connecté`) + o.synchro.ligne() : `<p class="sous">${L`Mode limité, sans compte. Connectez-vous pour Internet, vos applications, les IA en ligne et les comparaisons.`}</p>` + ligne('compte', L`Se connecter`, L`Gratuit, avec votre adresse mail`) : ''}<label><b>${L`Prénom`}</b><input type="text" data-n="${p.id}" value="${esc(p.n)}" maxlength="20"></label><h2>${L`Profils`}</h2>${S.people.map(x => ligne('pers:' + x.id, x.n, roles[x.r])).join('')}${ligne('add:adulte', L`Ajouter un adulte`, '', `<span class="end">${ic('plus')}</span>`)}${ligne('add:enfant', L`Ajouter un enfant`, '', `<span class="end">${ic('plus')}</span>`)}${S.code ? `<h2>${L`Sécurité`}</h2>${ligne('codenv', L`Changer le code parent`)}` : ''}${o.wb() && cpt.pret() && cpt.connecte() ? grp(rang('deco', 'sortie', L`Se déconnecter`, '', 'rouge'), rang('effcompte', 'corbeille', L`Supprimer mon compte`, '', 'rouge')) : ''}`);
+      return page(`<h1>${L`Compte`}</h1>${cpt.pret() && !o.kid() ? cpt.connecte() ? ligne('moncompte', cpt.etatCompte()?.email || L`Compte Thanks Bob`, L`Connecté`) + o.synchro.ligne() : `<p class="sous">${L`Mode limité, sans compte. Connectez-vous pour Internet, vos applications, les IA en ligne et les comparaisons.`}</p>` + ligne('compte', L`Se connecter`, L`Gratuit, avec votre adresse mail`) : ''}<label><b>${L`Prénom`}</b><input type="text" data-n="${p.id}" value="${esc(p.n)}" maxlength="20"></label>${sansProfils() ? '' : `<h2>${L`Profils`}</h2>${S.people.map(x => ligne('pers:' + x.id, x.n, roles[x.r])).join('')}${ligne('add:adulte', L`Ajouter un adulte`, '', `<span class="end">${ic('plus')}</span>`)}${ligne('add:enfant', L`Ajouter un enfant`, '', `<span class="end">${ic('plus')}</span>`)}${S.code ? `<h2>${L`Sécurité`}</h2>${ligne('codenv', L`Changer le code parent`)}` : ''}`}${o.wb() && cpt.pret() && cpt.connecte() ? grp(rang('deco', 'sortie', L`Se déconnecter`, '', 'rouge'), rang('effcompte', 'corbeille', L`Supprimer mon compte`, '', 'rouge')) : ''}`);
     },
     facture() {
       return page(`<h1>${L`Facturation`}</h1>${info(L`Formule`, cpt.etatCompte()?.actif ? L`Abonnement` : L`Gratuite`)}${abo()}<p class="sous">${L`Les IA installées sur cet appareil sont gratuites et sans limite.`}</p>`);
@@ -116,7 +126,7 @@ export function reglages(o) {
     },
     apparence() {
       const S = o.S();
-      return page(`<h1>${L`Apparence`}</h1>${ligne('langue', L`Langue`, LANGUES[LANGUE])}<h2>${L`Thème`}</h2>${seg('theme', [['', L`Automatique`], ['light', L`Clair`], ['dark', L`Sombre`], ['terminal', 'Working Bob']], S.theme, L`Thème`)}${logos()}${tog('big', S.big, L`Texte plus grand`)}${tog('rgs:calme', !S.calme, L`Animations`, L`La mascotte et les transitions`)}`);
+      return page(`<h1>${L`Apparence`}</h1>${ligne('langue', L`Langue`, LANGUES[LANGUE])}<h2>${L`Thème`}</h2>${seg('theme', [['', L`Automatique`], ['light', L`Clair`], ['dark', L`Sombre`], ...o.kid() ? [] : [['terminal', 'Working Bob']]], S.theme, L`Thème`)}${logos()}${tog('big', S.big, L`Texte plus grand`)}${tog('rgs:calme', !S.calme, L`Animations`, L`La mascotte et les transitions`)}`);
     },
     bob() {
       const p = moi(), s = (k, t, l) => `<h2>${t}</h2>${seg('rgp:' + k, l, p[k] || '', t)}`;
@@ -140,12 +150,12 @@ export function reglages(o) {
         ...Object.keys(pro.PRO).filter(f => pro.acces(p.id, f)).map(f => L`Vos messages, et les fichiers du projet utiles à la demande, partent chez ${pro.PRO[f].n} quand vous choisissez ${pro.PRO[f].f}.`),
         cpt.etatCompte()?.actif ? L`Vos messages partent chez l’hébergeur des grandes IA quand vous en choisissez une. Il ne les garde pas.` : '',
         k ? '' : L`Une application reliée reçoit les demandes que vous validez.`,
-        o.Reco && !S.dic ? L`La dictée rapide envoie votre voix à l’éditeur de votre navigateur. Choisissez la dictée privée dans Voix et dictée pour l’éviter.` : '',
+        !o.moteurDic() ? L`La dictée rapide envoie votre voix à l’éditeur de votre navigateur. Choisissez la dictée privée dans Voix et dictée pour l’éviter.` : o.enligne[o.moteurDic()] ? L`Votre voix quand vous dictez : elle part chez ${o.enligne[o.moteurDic()].n}. Choisissez une dictée sur cet appareil dans Voix et dictée pour l’éviter.` : '',
         cpt.connecte() ? L`Votre adresse mail est gardée par Supabase, qui gère les comptes.` + ' ' + (sy ? L`La copie de vos discussions et de vos souvenirs y est gardée chiffrée.` : L`Aucune discussion n’y est envoyée.`) : '',
       ])}<h2>${L`Effacer mes discussions après`}</h2>${seg('rggarde', [['0', L`Jamais`], ['30', L`30 jours`], ['90', L`90 jours`]], String(p.garde || 0), L`Effacer mes discussions`)}${PONT && !k ? ligne('atautor', L`Autorisations de l’ordinateur`, L`Terminal, micro, notifications`) : ''}${ligne('export', L`Télécharger mes données`)}${ligne('import', L`Restaurer mes données`, L`Depuis un fichier téléchargé ici ou sur un autre appareil`)}${ligne('rgeff', L`Effacer toutes mes discussions`)}${p.r === 'parent' ? ligne('reset', L`Effacer toutes les données de l’appareil`) : ''}`);
     },
     bien() {
-      const S = o.S(), k = S.people.filter(p => p.r === 'enfant');
+      const S = o.S(), k = sansProfils() ? [] : S.people.filter(p => p.r === 'enfant');
       return page(`<h1>${L`Bien-être`}</h1><h2>${L`Proposer une pause après`}</h2>${seg('rgpause', [['0', L`Jamais`], ['30', L`30 min`], ['60', L`1 h`]], String(S.pause || 0), L`Proposer une pause`)}${tog('rgs:soir', S.soir, L`Rappel du soir`, L`À partir de 22 h`)}${k.map(p => `<h2>${L`Temps par jour de ${esc(p.n)}`}</h2>${seg('rgmax:' + p.id, [['0', L`Sans limite`], ['30', L`30 min`], ['60', L`1 h`], ['120', L`2 h`]], String(p.max || 0), L`Temps par jour`)}`).join('')}`);
     },
     code() {
@@ -158,7 +168,7 @@ export function reglages(o) {
     },
     voix() {
       const S = o.S(), v = voix(), n = v.find(x => x.voiceURI === S.vx);
-      return page(`<h1>${L`Voix et dictée`}</h1><h2>${L`Lecture`}</h2>${tog('rgs:lire', S.lire, L`Lire les réponses à voix haute`)}${v.length ? ligne('voix', L`Voix`, n?.name || L`Automatique`) : ''}<h2>${L`Vitesse`}</h2>${seg('rgvit', [['0.8', L`Lente`], ['', L`Normale`], ['1.2', L`Rapide`]], S.vit || '', L`Vitesse`)}${btn('essai', L`Écouter un exemple`, 'alt')}${o.Reco && o.enregistre ? `<h2>${L`Dictée`}</h2>${seg('rgdic', [['', L`Rapide`], ['ici', L`Privée`]], S.dic || '', L`Dictée`)}<p class="sous">${S.dic ? L`Votre voix reste sur cet appareil. Un complément s’installe une fois.` : L`Votre navigateur transcrit la voix et peut l’envoyer à son éditeur.`}</p>` : ''}${o.Reco || o.enregistre ? `${tog('rgpb:net', moi().net, L`Nettoyer ce que vous dictez`, L`Sans « euh », sans mot répété, avec une majuscule et un point.`)}<label><b>${L`Votre dictionnaire`}</b><textarea class="zone" data-p="dico" rows="3" maxlength="1500" placeholder="${L`Des mots à écrire comme vous, séparés par des virgules : Anthropic, TypeScript, Maëlys`}">${esc(moi().dico || '')}</textarea></label><p class="sous">${L`Quand la dictée entend un de ces mots, à une lettre près, elle l’écrit comme ici.`}</p>` : ''}`);
+      return page(`<h1>${L`Voix et dictée`}</h1><h2>${L`Lecture`}</h2>${tog('rgs:lire', S.lire, L`Lire les réponses à voix haute`)}${v.length ? ligne('voix', L`Voix`, n?.name || L`Automatique`) : ''}<h2>${L`Vitesse`}</h2>${seg('rgvit', [['0.8', L`Lente`], ['', L`Normale`], ['1.2', L`Rapide`]], S.vit || '', L`Vitesse`)}${btn('essai', L`Écouter un exemple`, 'alt')}${o.enregistre ? dictee(S) : ''}${o.Reco || o.enregistre ? `${tog('rgpb:net', moi().net, L`Nettoyer ce que vous dictez`, L`Sans « euh », sans mot répété, avec une majuscule et un point.`)}<label><b>${L`Votre dictionnaire`}</b><textarea class="zone" data-p="dico" rows="3" maxlength="1500" placeholder="${L`Des mots à écrire comme vous, séparés par des virgules : Anthropic, TypeScript, Maëlys`}">${esc(moi().dico || '')}</textarea></label><p class="sous">${L`Quand la dictée entend un de ces mots, à une lettre près, elle l’écrit comme ici.`}</p>` : ''}`);
     },
     infos() {
       const p = moi(), c = !o.kid() && cpt.pret();
@@ -178,7 +188,7 @@ export function reglages(o) {
     par() {
       if (o.wb()) return F.cadre(F.W.general());
       const S = o.S(), p = moi(), k = o.kid(), t = (a, i, n, v) => rang('rg:' + a, i, n, v);
-      return page(`<h1>${L`Paramètres`}</h1>${bascule(terminal.choisi(S))}${grp(`<button class="rang moi" data-a="${S.people.length > 1 ? 'go:who' : 'pers:' + p.id}"><b class="pic" aria-hidden="true">${esc(p.n[0].toUpperCase())}</b><span>${esc(p.n)}<small>${roles[p.r]}</small></span><i>${ic('next')}</i></button>`)}<button class="eau" data-a="rg:eau">${eau()}</button>${grp(t('compte', 'moi', L`Compte`), k || !cpt.vend() ? '' : t('facture', 'carte', L`Facturation`, cpt.etatCompte()?.actif ? L`Abonnement` : L`Gratuit`), t('usage', 'jauge', L`Utilisation`))}${grp(t('apparence', 'palette', L`Apparence`), t('bob', 'sonnette', L`Votre Bob`), t('capacites', 'valise', L`Capacités`), t('notifs', 'cloche', L`Notifications`), t('prive', 'cadenas', L`Confidentialité`), t('bien', 'coeur', L`Bien-être`))}${k ? '' : grp(rang('go:cx', 'prise', L`Applications`), t('code', 'code', L`Code`))}${grp(t('appli', 'tel', L`Application`), t('voix', 'onde', L`Voix et dictée`), t('widgets', 'tuiles', L`Raccourcis`))}${grp(t('infos', 'moi', L`Modifier mes infos`), rang('visite:0', 'etoiles', L`Revoir la visite guidée`), k || !SUPPORT ? '' : rang('support', 'chat', L`Contacter le support`), t('legal', 'doc', L`Informations légales`))}${k || !cpt.pret() ? '' : cpt.connecte() ? grp(rang('deco', 'sortie', L`Se déconnecter`, '', 'rouge'), rang('effcompte', 'corbeille', L`Supprimer mon compte`, '', 'rouge')) : grp(rang('compte', 'sortie', L`Se connecter`))}<p class="vers">${version()}</p><button class="vers" data-a="mesures" title="${L`Copier ces informations`}" id="place">${place()}</button>`);
+      return page(`<h1>${L`Paramètres`}</h1>${k ? '' : bascule(terminal.choisi(S))}${grp(`<button class="rang moi" data-a="${sansProfils() ? 'rg:compte' : S.people.length > 1 ? 'go:who' : 'pers:' + p.id}"><b class="pic" aria-hidden="true">${esc(p.n[0].toUpperCase())}</b><span>${esc(p.n)}${sansProfils() ? '' : `<small>${roles[p.r]}</small>`}</span><i>${ic('next')}</i></button>`)}<button class="eau" data-a="rg:eau">${eau()}</button>${grp(t('compte', 'moi', L`Compte`), k || !cpt.vend() ? '' : t('facture', 'carte', L`Facturation`, cpt.etatCompte()?.actif ? L`Abonnement` : L`Gratuit`), t('usage', 'jauge', L`Utilisation`))}${grp(t('apparence', 'palette', L`Apparence`), t('bob', 'sonnette', L`Votre Bob`), t('capacites', 'valise', L`Capacités`), t('notifs', 'cloche', L`Notifications`), t('prive', 'cadenas', L`Confidentialité`), t('bien', 'coeur', L`Bien-être`))}${k ? '' : grp(terminal.choisi(S) ? rang('go:mod', 'cube', L`IA`) : '', rang('go:cx', 'prise', L`Applications`), t('code', 'code', L`Code`))}${grp(t('appli', 'tel', L`Application`), t('voix', 'onde', L`Voix et dictée`), t('widgets', 'tuiles', L`Raccourcis`))}${grp(t('infos', 'moi', L`Modifier mes infos`), rang('visite:0', 'etoiles', L`Revoir la visite guidée`), k || !SUPPORT ? '' : rang('support', 'chat', L`Contacter le support`), t('legal', 'doc', L`Informations légales`))}${k || !cpt.pret() ? '' : cpt.connecte() ? grp(rang('deco', 'sortie', L`Se déconnecter`, '', 'rouge'), rang('effcompte', 'corbeille', L`Supprimer mon compte`, '', 'rouge')) : grp(rang('compte', 'sortie', L`Se connecter`))}<p class="vers">${version()}</p><button class="vers" data-a="mesures" title="${L`Copier ces informations`}" id="place">${place()}</button>`);
     },
     rg: () => o.wb() && F.W[o.S().rg] ? F.cadre(F.W[o.S().rg]()) : (P[o.S().rg] || V.par)(),
   };
@@ -243,7 +253,36 @@ export function reglages(o) {
     rgs(k) { const S = o.S(); S[k] = !S[k]; draw(1); },
     rgp(k, v) { moi()[k] = v; draw(1); },
     rgweb(v) { o.S().web = v ? v === 'oui' : undefined; draw(1); },
-    rgvit(v) { o.S().vit = v; draw(1); }, rgdic(v) { o.S().dic = v; draw(1); },
+    rgvit(v) { o.S().vit = v; draw(1); }, 
+    rgdic(v) {
+      if (v === 'parakeet' && !localStorage.getItem('thanksbob-parakeet')) return X.perroquet();
+      if (o.enligne[v] && !pro.acces(o.S().cur, v)) return X.diccle(v);
+      o.S().dic = v; draw(1);
+    },
+    /** Parakeet se télécharge dans l'application, avec l'accord de la personne : c'est gros. */
+    perroquet() {
+      if (o.perro()) return toast(L`Le téléchargement est en cours.`);
+      dlg(`<h1 id="dt">${L`Télécharger Parakeet ?`}</h1><p>${L`Parakeet, de NVIDIA, écrit ce que vous dites sans Internet. Il reconnaît tout seul 25 langues d’Europe.`}</p><p class="soft">${L`${o.PARAKEET} Mo, une seule fois. Votre voix reste sur cet appareil. Comptez 2 Go de mémoire libre.`}</p>${btn('perrook', L`Télécharger`)}${fermerBtn()}`);
+    },
+    async perrook() {
+      shut(); let vu = 0; toast(L`Parakeet se télécharge. Vous pouvez continuer.`);
+      const dire = () => { const e = document.querySelector('#perro'); if (e) e.innerHTML = etatPerro(); };
+      try { await o.parakeet(null, () => { if (Date.now() - vu > 400) { vu = Date.now(); dire(); } }); o.S().dic = 'parakeet'; toast(L`Parakeet est prêt`); }
+      catch (e) { console.error(e); toast(/HTTP|fetch|network|coupé/i.test(e.message) ? L`Le téléchargement s’est arrêté. Relancez-le : il reprendra où il en était.` : /quota|space/i.test(e.message) ? L`Il n’y a pas assez de place sur cet appareil pour Parakeet.` : L`Parakeet n’a pas pu s’installer sur cet appareil.`); }
+      if (/^(par|rg)$/.test(o.S().v)) draw(1);
+    },
+    async perrooter() { localStorage.removeItem('thanksbob-parakeet'); if (o.S().dic === 'parakeet') o.S().dic = 'ici'; o.perroFin(); await caches.delete('bob-parakeet'); draw(1); toast(L`Parakeet est supprimé de cet appareil.`); },
+    /** La clé d'un fournisseur de dictée. Celles d'OpenAI, de Grok et d'OpenRouter servent aussi aux IA. */
+    diccle(k, e = '') {
+      const x = o.enligne[k];
+      dlg(`<h1 id="dt">${L`Dicter avec ${x.n}`}</h1><p>${L`${x.n} reçoit votre voix quand vous dictez, l’écrit, et vous facture selon votre compte. La clé reste sur cet appareil.`}</p><a class="btn alt" href="${x.cle}" target="_blank" rel="noopener">${L`Obtenir une clé`}</a><label><b>${L`Collez votre clé`}</b><input type="password" id="dck" autocomplete="off"></label><p class="err"${e ? '' : ' hidden'}>${esc(e)}</p>${btn('dicleok:' + k, L`Relier`)}${fermerBtn()}`);
+    },
+    dicleok(k) {
+      const c = document.querySelector('#dck').value.trim(); if (!(pro.PRO[k]?.forme || o.enligne[k].forme).test(c)) return X.diccle(k, L`Cette clé n’a pas la bonne forme.`);
+      pro.poser(o.S().cur, k, { ...pro.acces(o.S().cur, k), cle: c, ...pro.PRO[k] ? { l: pro.acces(o.S().cur, k)?.l || [] } : {} }); o.S().dic = k; shut(); draw(1); toast(L`${o.enligne[k].n} transcrira votre voix`);
+    },
+    dicoter(k) { pro.poser(o.S().cur, k, null); if (o.S().dic === k) o.S().dic = ''; draw(1); },
+   
     async rgn(k) { const S = o.S(); if (!S[k] && !await permise()) return toast(L`Autorisez les notifications dans les réglages de votre navigateur.`); S[k] = !S[k]; draw(1); },
     rgpause(v) { o.S().pause = +v; depuis = Date.now(); draw(1); }, rgmax(i, v) { o.S().people.find(p => p.id == i).max = +v; draw(1); },
     rggarde(v) { const p = moi(), S = o.S(), avant = p.garde, l = S.chats; p.garde = +v; const n = l.length - menage(S, p, o.occupe()); draw(1); if (n) toast(n > 1 ? L`${n} discussions effacées` : L`Une discussion effacée`, () => { o.S().chats = l; p.garde = avant; draw(1); }); },

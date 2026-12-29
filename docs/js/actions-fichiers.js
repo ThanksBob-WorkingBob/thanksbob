@@ -7,7 +7,7 @@ import { bob } from './bob.js';
 import { phrase } from './reglages.js';
 import { dictionnaire, nettoyer, nu } from './texte.js';
 
-export const actionsFichiers = (o, E) => { const { $, alerter, besoin, btn, choisir, conv, D, dlg, draw, fixe, hush, mod, post, Reco, shut, start, toast, transcrire, tu, X } = o;
+export const actionsFichiers = (o, E) => { const { $, alerter, besoin, btn, choisir, conv, D, dlg, draw, fixe, hush, mod, post, Reco, shut, start, toast, transcrire, dicter, moteurDic, enligne, tu, X } = o;
   // Ce qui a été entendu, puis écrit comme la personne le veut (Paramètres, Voix et dictée).
   const entendu = t => { const p = E.S.people.find(p => p.id === E.S.cur) || {}; t = dictionnaire(t, p.dico); return p.net ? nettoyer(t) : t.trim(); };
   const cote = () => { const n = o.wb() && +E.S.at?.img; return n || (E.puce && E.S.gpu || mod()?.serveur ? 1280 : 320); };
@@ -44,7 +44,8 @@ export const actionsFichiers = (o, E) => { const { $, alerter, besoin, btn, choi
   },
   mic(a, oral = false) {
     if (E.busy) return;
-    if (E.S.dic || !Reco) return X.micici(a, oral);
+    if (E.S.dic === 'non') return toast(L`La dictée est désactivée. Réactivez-la dans Paramètres, Voix et dictée.`);
+    if (moteurDic()) return X.micici(a, oral);
     const r = E.ecoute = new Reco(); let t = '';
     r.oral = oral; r.lang = REGION; r.interimResults = true; r.continuous = true;
     dlg(`${bob('grand listen')}<h1 id="dt">${tu() ? L`Je t’écoute` : L`Je vous écoute`}</h1><p id="ouï" aria-live="polite">${tu() ? L`Parle, puis touche Terminé.` : L`Parlez, puis touchez Terminé.`}</p><p class="soft">${L`La voix est transcrite par votre navigateur, qui peut l’envoyer à son éditeur.`}</p>${btn('dit:' + a, L`Terminé`)}${btn('muet', L`Annuler`, 'alt')}`);
@@ -59,18 +60,18 @@ export const actionsFichiers = (o, E) => { const { $, alerter, besoin, btn, choi
     m.ondataavailable = e => l.push(e.data);
     const fin = new Promise(ok => { m.onstop = () => { couper(); ok(new Blob(l, { type: m.mimeType })); }; });
     E.ecoute = { oral, ici: () => { if (m.state !== 'inactive') m.stop(); return fin; }, stop() {}, abort() { if (m.state !== 'inactive') m.stop(); } };
-    dlg(`${bob('grand listen')}<h1 id="dt">${tu() ? L`Je t’écoute` : L`Je vous écoute`}</h1><p>${tu() ? L`Parle, puis touche Terminé.` : L`Parlez, puis touchez Terminé.`}</p>${btn('dit:' + a, L`Terminé`)}${btn('muet', L`Annuler`, 'alt')}`);
+    dlg(`${bob('grand listen')}<h1 id="dt">${tu() ? L`Je t’écoute` : L`Je vous écoute`}</h1><p>${tu() ? L`Parle, puis touche Terminé.` : L`Parlez, puis touchez Terminé.`}</p><p class="soft">${enligne[moteurDic()] ? L`${enligne[moteurDic()].n} reçoit l’enregistrement et le transcrit.` : L`Votre voix reste sur cet appareil.`}</p>${btn('dit:' + a, L`Terminé`)}${btn('muet', L`Annuler`, 'alt')}`);
     m.start();
   },
   async ditici(r, a) {
     E.ecoute = null; const b = await r.ici(); shut();
     if (besoin()) return;
     try {
-      const d = await lire(new File([b], /mp4/.test(b.type) ? 'voix.m4a' : 'voix.webm', { type: b.type.split(';')[0] }), 320, transcrire);
+      const d = await lire(new File([b], /mp4/.test(b.type) ? 'voix.m4a' : 'voix.webm', { type: b.type.split(';')[0] }), 320, dicter);
       $('#toast').hidden = true;
       if (!d.texte?.trim()) throw new Error('muet');
-      if (E.S.v !== 'chat') start(a); conv().oral = !!r.oral; post(entendu(d.texte));
-    } catch (e) { console.error(e); if (e.message === 'annule') $('#toast').hidden = true; else toast(e.message === 'muet' ? L`Je n’ai rien entendu.` : L`La dictée n’a pas marché. Réessayez.`); }
+      if (E.S.v !== 'chat') o.entamer(a); conv().oral = !!r.oral; post(entendu(d.texte));
+    } catch (e) { console.error(e); if (e.message === 'annule') $('#toast').hidden = true; else toast(e.dit || (e.message === 'muet' ? L`Je n’ai rien entendu.` : L`La dictée n’a pas marché. Réessayez.`)); }
   },
-  dit(a) { if (E.ecoute?.ici) return X.ditici(E.ecoute, a); const r = E.ecoute; r?.stop(); shut(); setTimeout(() => { const t = entendu(r?.dit || ''); E.ecoute = null; if (!t) return toast(L`Je n’ai rien entendu.`); if (alerter(t) || besoin()) return; if (E.S.v !== 'chat') start(a); conv().oral = !!r.oral; post(t); }, 500); },
+  dit(a) { if (E.ecoute?.ici) return X.ditici(E.ecoute, a); const r = E.ecoute; r?.stop(); shut(); setTimeout(() => { const t = entendu(r?.dit || ''); E.ecoute = null; if (!t) return toast(L`Je n’ai rien entendu.`); if (alerter(t) || besoin()) return; if (E.S.v !== 'chat') o.entamer(a); conv().oral = !!r.oral; post(t); }, 500); },
 }; };
