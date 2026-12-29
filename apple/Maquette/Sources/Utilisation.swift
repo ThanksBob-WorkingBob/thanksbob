@@ -21,7 +21,7 @@ struct Utilisation: View {
                     Limite(nom: "Ce mois-ci", pris: 14.2 / 30, suite: "0,03 € de l’heure", valeur: "14,20 € sur 30 €")
                 }
                 VStack(alignment: .leading, spacing: Pas.s) {
-                    Rubrique("Session de 5 h, par session")
+                    Rubrique("Pris par chaque session")
                     VStack(spacing: 0) {
                         let prises = maquette.sessions.filter { $0.cout > 0 }
                         ForEach(Array(prises.enumerated()), id: \.element.id) { i, s in

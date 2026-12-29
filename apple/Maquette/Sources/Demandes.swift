@@ -88,7 +88,7 @@ struct LigneDemande: View {
                     GlypheDemande(etat: d.etat).frame(width: 20).padding(.top, 2)
                     VStack(alignment: .leading, spacing: 6) {
                         HStack(alignment: .firstTextBaseline, spacing: Pas.s) {
-                            Text(d.titre).font(.body.weight(.medium)).foregroundStyle(Theme.encre).lineLimit(1)
+                            Text(d.titre).font(.body.weight(.medium)).foregroundStyle(Theme.encre).lineLimit(2).multilineTextAlignment(.leading)
                             Spacer(minLength: 0)
                             Text(verbatim: "#\(d.numero)").font(.code(12)).foregroundStyle(Theme.eteint)
                         }

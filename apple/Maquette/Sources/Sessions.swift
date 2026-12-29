@@ -80,14 +80,15 @@ struct LigneSession: View {
                     Glyphe(etat: s.etat).frame(width: 20).padding(.top, 2)
                     VStack(alignment: .leading, spacing: 6) {
                         HStack(alignment: .firstTextBaseline, spacing: Pas.s) {
-                            Text(s.titre).font(.body.weight(.medium)).foregroundStyle(Theme.encre).lineLimit(1)
+                            Text(s.titre).font(.body.weight(.medium)).foregroundStyle(Theme.encre).lineLimit(2).multilineTextAlignment(.leading)
                             Spacer(minLength: 0)
                             Text(s.age).font(.footnote).foregroundStyle(Theme.eteint)
                         }
                         HStack(spacing: Pas.s) {
                             Branche(projet: s.projet, branche: s.branche)
                             Spacer(minLength: 0)
-                            Label(s.outil.nom, systemImage: s.lieu.image).font(.caption).foregroundStyle(Theme.eteint).lineLimit(1).fixedSize()
+                            Label(s.outil.court, systemImage: s.lieu.image).font(.caption).foregroundStyle(Theme.eteint).lineLimit(1).fixedSize()
+                                .accessibilityLabel(s.outil.nom + ", " + s.lieu.nom)
                         }
                         statut
                     }

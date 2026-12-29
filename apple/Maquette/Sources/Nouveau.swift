@@ -79,10 +79,10 @@ struct Nouveau: View {
                             Button { texte = "Règle le ticket #\(t.numero) : \(t.titre)."; projet = t.projet } label: {
                                 HStack(spacing: Pas.m) {
                                     Text(verbatim: "#\(t.numero)").font(.code(12)).foregroundStyle(Theme.eteint)
-                                    Text(t.titre).font(.subheadline).foregroundStyle(Theme.encre).lineLimit(1)
+                                    Text(t.titre).font(.subheadline).foregroundStyle(Theme.encre).lineLimit(2).multilineTextAlignment(.leading)
                                     Spacer(minLength: 0)
                                 }
-                                .padding(.horizontal, Pas.l).frame(height: 46).contentShape(.rect)
+                                .padding(.horizontal, Pas.l).padding(.vertical, Pas.m).frame(minHeight: 46).contentShape(.rect)
                             }
                             .buttonStyle(.plain)
                         }

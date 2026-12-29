@@ -10,13 +10,13 @@ struct Reglages: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Pas.xl) {
                 groupe("Machines") {
-                    rang("laptopcomputer", "Mon ordinateur", "Éteint depuis 22 h 14") { Text("Éteint").font(.footnote).foregroundStyle(Theme.eteint) }
+                    rang("laptopcomputer", "Mon ordinateur", "Vu pour la dernière fois à 22 h 14") { Text("Éteint").font(.footnote).foregroundStyle(Theme.eteint) }
                     Trait(retrait: Pas.l + 30)
                     rang("server.rack", "Serveur de Paris", maquette.serveur ? "En marche · 0,03 € de l’heure" : "Éteint · rien n’est facturé") {
                         Toggle("Serveur de Paris", isOn: $maquette.serveur).labelsHidden().tint(Theme.bleu)
                     }
                     Trait(retrait: Pas.l + 30)
-                    rang("cloud", "En ligne", "Claude Code et Codex, avec vos abonnements") { Text("Relié").font(.footnote).foregroundStyle(Theme.vert) }
+                    rang("cloud", "En ligne", "Avec vos abonnements") { Text("Relié").font(.footnote).foregroundStyle(Theme.vert) }
                 }
                 VStack(alignment: .leading, spacing: Pas.s) {
                     groupe("Commandes toujours acceptées") {

@@ -60,7 +60,7 @@ struct Diff: View {
                     Spacer(minLength: 0)
                 }
                 HStack(spacing: Pas.s) {
-                    Button { cible = ""; commente = true } label: { Text("Commenter").frame(maxWidth: .infinity) }.buttonStyle(Creux())
+                    Button("Commenter") { cible = ""; commente = true }.buttonStyle(Creux()).fixedSize()
                     Button { maquette.ouvrirDemande(s); chemin.removeAll() } label: { Text("Ouvrir la pull request").frame(maxWidth: .infinity) }.buttonStyle(Plein())
                 }
             }

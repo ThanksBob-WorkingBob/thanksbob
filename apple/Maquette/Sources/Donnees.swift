@@ -12,6 +12,8 @@ enum Outil: String, CaseIterable, Identifiable {
     case auto, claude, codex, libre
     var id: String { rawValue }
     var nom: String { switch self { case .auto: "Auto"; case .claude: "Claude Code"; case .codex: "Codex"; case .libre: "Qwen Coder" } }
+    /// Dans une liste, où la place manque.
+    var court: String { switch self { case .auto: "Auto"; case .claude: "Claude"; case .codex: "Codex"; case .libre: "Qwen" } }
 }
 
 struct Ligne: Identifiable {
@@ -206,7 +208,7 @@ enum Exemples {
                 verifications: [
                     Verification(nom: "build", etat: .passe, duree: "1 min 12"),
                     Verification(nom: "lint", etat: .passe, duree: "18 s"),
-                    Verification(nom: "test", etat: .rate, duree: "2 min 04", sortie: ["✕ frais › Suisse : attendu 12.90, reçu 9.90", "✕ frais › arrondi au centime", "✓ 40 passed, 2 failed"]),
+                    Verification(nom: "test", etat: .rate, duree: "2 min 04", sortie: ["✕ Suisse : attendu 12.90, reçu 9.90", "✕ arrondi au centime", "40 passed, 2 failed (2 min 01)"]),
                 ]),
         Demande(numero: 42, projet: "boutique", branche: "fix/panier-vide", titre: "Corriger le panier vide après un retour", etat: .prete, plus: 31, moins: 6, age: "2 h", auteur: "Bob",
                 verifications: [Verification(nom: "build", etat: .passe, duree: "1 min 08"), Verification(nom: "lint", etat: .passe, duree: "17 s"), Verification(nom: "test", etat: .passe, duree: "1 min 58")]),
