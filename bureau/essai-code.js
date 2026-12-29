@@ -460,7 +460,9 @@ await p.click('nav.side .thr [data-a^="open:"] >> nth=0'); await p.waitForSelect
   git('add', '-A'); git('commit', '-qm', 'Avant', '--allow-empty'); const br = git('branch', '--show-current').trim();
   execFileSync('git', ['clone', '-q', '--bare', D, R]); git('remote', 'add', 'origin', R); git('fetch', '-q', 'origin'); git('branch', '-q', '-u', 'origin/' + br);
   execFileSync('git', ['clone', '-q', '-b', br, R, D2]); writeFileSync(join(D2, 'nouveau.txt'), 'Venu d’ailleurs\n'); g2(D2, 'add', '-A'); g2(D2, 'commit', '-qm', 'Ailleurs'); g2(D2, 'push', '-q', 'origin', br);
-  await reg('versions', 'rgatb:tirer'); await p.keyboard.press(CT + '+n'); await attends(3000);
+  await reg('versions', 'rgatb:tirer'); await p.keyboard.press(CT + '+n');
+  for (let i = 0; i < 80 && !existsSync(join(D, 'nouveau.txt')); i++) await attends(250);   // une machine lente met plus de 3 s
+  await attends(600);
   note('projet mis à jour à l’ouverture', existsSync(join(D, 'nouveau.txt')));
   // Fournisseurs : Claude Code de la personne, avec son abonnement. Ici, un faux outil qui parle comme le vrai.
   const FC = join(mkdtempSync(join(tmpdir(), 'cli-')), 'faux.cjs');
