@@ -15,13 +15,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Le numéro de version dépasse celui de la branche visée
+      - name: Les numéros de version, de l’application et du site, suivent ceux de la branche visée
         if: github.event_name == 'pull_request'
         env:
           VISEE: ${{ github.base_ref }}
         run: |
           git fetch --depth=1 origin "$VISEE"
-          git show FETCH_HEAD:docs/js/config.js | node outils/version.mjs
+          node outils/version.mjs FETCH_HEAD
       - name: Règles, mise en forme, cohérence des fichiers et traductions
         run: npm test
       - name: Installer le navigateur d'essai
