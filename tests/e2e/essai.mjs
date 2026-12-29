@@ -106,6 +106,16 @@ await etape('affichage : rien ne se recouvre en haut d’une discussion, un mot 
   assert.deepEqual(soucis, []); await ctx.close();
 });
 
+await etape('mode Auto : une IA par niveau, dans les paramètres', async () => {
+  const { p, ctx, soucis } = await ouvrir({ avant: avant.replace("l: ['bob-essai']", "l: ['bob-essai', 'grand-modele']"), tel: 1 });
+  const agis = async a => { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.querySelector('#app').append(b); b.click(); }, a); await pause(300); };
+  await agis('rg:auto'); assert.equal(await p.locator('select[data-niv]').count(), 3); const id = await p.locator('[data-niv="2"] optgroup option').last().getAttribute('value');
+  await p.selectOption('[data-niv="2"]', id); await pause(300); assert.equal(await p.inputValue('[data-niv="2"]'), id, 'le choix reste après l’affichage');
+  if (process.env.PHOTO) await p.screenshot({ path: process.env.PHOTO });
+  await toucher(p, 'autoremet'); await pause(400); assert.equal(await p.inputValue('[data-niv="2"]'), ''); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  assert.deepEqual(soucis, []); await ctx.close();
+});
+
 await etape('bas des Paramètres : infos, pages légales, version et taille de l’écran', async () => {
   const { p, ctx, soucis } = await ouvrir({ avant, tel: 1 });
   const aller = async a => { await p.evaluate(a => document.querySelector(`[data-a="${a}"]`).click(), a); await pause(300); };

@@ -3121,5 +3121,17 @@ DICO = {
 "L’IA a répondu : {0}": "Die KI hat geantwortet: {0}",
 "Supprime": "Löscht",
 "Réponse interrompue : l’application s’est fermée avant la fin.": "Antwort unterbrochen: Die App wurde vorher geschlossen.",
-"à retirer": "zu entfernen"
+"à retirer": "zu entfernen",
+"Choisir ces IA": "Diese KIs wählen",
+"Choix": "Auswahl",
+"Le vôtre, dans les paramètres": "Ihre, in den Einstellungen",
+"Mode Auto": "Auto-Modus",
+"Une question, une traduction, un petit changement": "Eine Frage, eine Übersetzung, eine kleine Änderung",
+"Créer, corriger, expliquer, écrire": "Erstellen, korrigieren, erklären, schreiben",
+"Une application entière, la sécurité, un grand changement": "Eine ganze App, Sicherheit, eine große Änderung",
+"Le mode Auto demande au moins deux IA. Reliez-en une autre, ou installez-la.": "Der Auto-Modus braucht mindestens zwei KIs. Verbinden Sie eine weitere oder installieren Sie sie.",
+"{0}, avec votre abonnement": "{0}, mit Ihrem Abo",
+"Automatique : {0}": "Automatisch: {0}",
+"Bob classe chaque demande sur cet appareil, aussitôt et sans dépenser de token, puis prend l’IA de son niveau. Si elle ne peut pas répondre, une autre la remplace.": "Bob stuft jede Anfrage auf diesem Gerät ein, sofort und ohne Token zu verbrauchen, und nimmt dann die KI für diese Stufe. Kann sie nicht antworten, springt eine andere ein.",
+"Tout remettre en automatique": "Alles wieder auf automatisch stellen"
 }

@@ -3121,5 +3121,17 @@ DICO = {
 "L’IA a répondu : {0}": "AI の答え：{0}",
 "Supprime": "削除",
 "Réponse interrompue : l’application s’est fermée avant la fin.": "回答が途中で止まりました。アプリが先に閉じました。",
-"à retirer": "削除待ち"
+"à retirer": "削除待ち",
+"Choisir ces IA": "これらのAIを選ぶ",
+"Choix": "選択",
+"Le vôtre, dans les paramètres": "設定で選んだAI",
+"Mode Auto": "自動モード",
+"Une question, une traduction, un petit changement": "質問、翻訳、小さな変更",
+"Créer, corriger, expliquer, écrire": "作成、修正、説明、文章",
+"Une application entière, la sécurité, un grand changement": "アプリ全体、セキュリティ、大きな変更",
+"Le mode Auto demande au moins deux IA. Reliez-en une autre, ou installez-la.": "自動モードにはAIが2つ以上必要です。もう1つ接続するか、インストールしてください。",
+"{0}, avec votre abonnement": "{0}（サブスクリプション）",
+"Automatique : {0}": "自動：{0}",
+"Bob classe chaque demande sur cet appareil, aussitôt et sans dépenser de token, puis prend l’IA de son niveau. Si elle ne peut pas répondre, une autre la remplace.": "Bobはこの端末で依頼をすぐに分類し、トークンは使いません。そのあと、レベルに合うAIを選びます。そのAIが答えられないときは、別のAIが代わります。",
+"Tout remettre en automatique": "すべて自動に戻す"
 }

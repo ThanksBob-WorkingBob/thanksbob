@@ -4,7 +4,7 @@
 import { ic } from './images.js';
 
 let ouverte = null, avale = false, frappe = '', quand = 0;
-const lignes = () => [...ouverte.l.children];
+const lignes = () => [...ouverte.l.querySelectorAll('[role=option]')];
 
 const fermer = rendre => {
   if (!ouverte) return;
@@ -29,7 +29,8 @@ const ouvrir = s => {
   const l = document.createElement('div'), r = s.getBoundingClientRect();
   l.className = 'liste'; l.popover = 'manual'; l.setAttribute('role', 'listbox'); l.setAttribute('aria-label', s.getAttribute('aria-label') || s.labels?.[0]?.firstChild?.textContent?.trim() || '');
   [...s.options].forEach((o, i) => {
-    const b = document.createElement('div'), t = document.createElement('span');
+    const b = document.createElement('div'), t = document.createElement('span'), g = o.parentElement;
+    if (g.label && g.firstElementChild === o) { const p = document.createElement('p'); p.textContent = g.label; p.setAttribute('role', 'presentation'); l.append(p); }
     b.setAttribute('role', 'option'); b.setAttribute('aria-selected', i === s.selectedIndex); b.tabIndex = -1;
     t.textContent = o.textContent; b.append(t);
     if (i === s.selectedIndex) b.insertAdjacentHTML('beforeend', ic('ok'));

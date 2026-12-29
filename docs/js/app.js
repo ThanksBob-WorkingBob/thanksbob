@@ -219,16 +219,16 @@ const me = () => S.people.find(p => p.id === S.cur) || S.people[0], kid = () => 
 const permis = x => !kid() || (me().allow || []).includes(x.id);
 // Mode Auto : l'IA change avec chaque demande. Celle qui répond à la discussion ouverte est montrée le temps de la réponse.
 const enAuto = c => (c ? iaDe(c) : me().model) === 'auto' && prets().filter(permis).length > 1;
-const mod = () => { const l = prets().filter(permis), r = cours.get(S.conv)?.x; if (r && S.v === 'chat') return l.find(x => x.id === r.id) || r; return enAuto() ? l.find(x => x.id === conv()?.au) || auto.choisir(0, l.filter(x => !x.cli)) : l.find(x => x.id === me().model) || l[0]; };
+const mod = () => { const l = prets().filter(permis), r = cours.get(S.conv)?.x; if (r && S.v === 'chat') return l.find(x => x.id === r.id) || r; return enAuto() ? l.find(x => x.id === conv()?.au) || auto.choisir(0, l, { fav: me().fav, choix: me().niv }) : l.find(x => x.id === me().model) || l[0]; };
 /** Classe la demande et choisit l'IA de la discussion. Rien ne part : tout se passe ici. */
 const trier = (c, t, { photo, joint, plus } = {}) => {
   const av = c.ms.findLast(g => g.au), z = auto.classer(t, { projet: !!c.gh, photo, joint, avant: av?.au.n });
   if (plus) Object.assign(z, { n: Math.min(2, (av?.au.n ?? z.n) + 1), p: 'plus' });
-  const id = auto.choisir(z.n, prets().filter(x => permis(x) && !x.cli), {
+  const l = prets().filter(permis), lims = S.at?.lims || {}, id = auto.choisir(z.n, l, {
     photo, projet: !!c.gh, contexte: c.ctx ? c.ctx.dis + c.ctx.fic + c.ctx.sy : 0, nouveau: Math.ceil((t.length + (joint || 0)) / 3.5), avec: c.au, chaud: Date.now() - (c.ts || 0) < 3e5,
-    sans: [...me().lent || [], ...prets().filter(x => c.ko && x.pro === c.ko).map(x => x.id)], fav: me().fav, depense: !(me().bud > 0) || pro.depense(me()) < me().bud,
+    sans: me().lent, pannes: l.filter(x => c.ko && x.pro === c.ko || x.cli && lims['cli-' + x.cli] > Date.now()).map(x => x.id), choix: me().niv, fav: me().fav, depense: !(me().bud > 0) || pro.depense(me()) < me().bud,
   })?.id;
-  c.au = id; return { ...z, id };
+  c.au = id; return { ...z, id, ...id && me().niv?.[z.n] === id ? { ch: 1 } : {} };
 };
 const go1 = mo => mo >= 1000 ? L`${(mo / 1000).toLocaleString(REGION, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Go` : L`${Math.round(mo)} Mo`;
 const conv = () => S.chats.find(c => c.id === S.conv);
@@ -578,6 +578,9 @@ const raccorder = (a, b) => {
     return;
   }
   if (a.nodeName === 'IFRAME' || a.nodeName === 'CANVAS') return;
+  if (a.nodeName === 'SELECT') {   // un menu suit l'application quand elle change son choix, même pour revenir au premier
+    const d = s => s.querySelector('option[selected]')?.value ?? '', v = b.value, autre = d(a) !== d(b); enfants(a, b); if (autre) a.value = v; return;
+  }
   enfants(a, b);
 };
 const enfants = (a, b) => {
@@ -857,7 +860,7 @@ const parCli = async (c, g, x, liste, base) => {
   const avant = c.cli?.[x.cli] ? '' : liste.slice(1, -1).map(m => (m.role === 'user' ? '> ' : '') + dit(m)).join('\n\n').slice(-30000);
   const etape = (k, t) => { (g.et ||= []).push([k, t]); base.dire(k, t); };
   const vu = t => { const m = /^(?:Edit|Write|MultiEdit|add|update) (.+)$/.exec(t); if (m && atl.ouvertIci(c.gh?.local)) atl.vif(m[1]); };
-  const un = async t => { const r = await atl.cli(x.cli, c, t, { modele: x.mo, effort: pro.effort(me(), x), ultra: pro.ultra(x) && !!me().ultra, lecture: !!(d.de || d.plan), ecrire: t => base.texte(suit ? ordres(t).t : t), etape: t => { etape('lance', t); vu(t); }, signal: base.signal }); if (r.u) base.mesure(x.api, r.u); return r.t; };
+  const un = async t => { const r = await atl.cli(x.cli, c, t, { modele: x.mo, effort: base.effort, ultra: base.ultra, lecture: !!(d.de || d.plan), ecrire: t => base.texte(suit ? ordres(t).t : t), etape: t => { etape('lance', t); vu(t); }, signal: base.signal }); if (r.u) base.mesure(x.api, r.u); return r.t; };
   let r = await un((d.plan ? ditPlan(d) + '\n\n' : '') + (parle ? direCli(voit) + '\n\n' : '') + (nav?.sait('page_lire') && (neuf || /page|site|navigateur|browser|http/i.test(d.t)) ? DIRE_PAGE + '\n\n' : '') + (avant ? L`Notre discussion jusqu’ici :` + '\n\n' + avant + '\n\n' + L`Nouvelle demande :` + '\n' : '') + dit(liste.at(-1)) + relecture(c, c.ms.at(-2)?.t || ''));
   if (!suit) return r;
   // Claude Code et Codex demandent à lire une autre discussion, ou à lui écrire, dans leur réponse même (ensemble.js).
@@ -962,7 +965,7 @@ const reponse = async (c, extra = '', plus = false, secours = '') => {
     liste[0].content += relecture(c, d.t);
     const cite = relais.citees(c, x, d.t) + (wb() && !d.de ? await atl.ctx.cites(c, d.t, s.signal, (k, t) => { (g.et ||= []).push([k, t]); dire(ETAPES()[k] + ' ' + t); }) : ''); if (cite) liste.at(-1).content += cite;
     const base = {
-      modele: x, image: im, audio: sons.get(d.so), max, gpu: S.gpu, ctx: local(x), signal: s.signal, effort: x.pro ? tri && auto.effort(tri.n, x) || pro.effort(me(), x) : undefined, temperature: d.w || c.a === 'code' || c.a === 'doc' || c.a === 'tr' ? .2 : .6,
+      modele: x, image: im, audio: sons.get(d.so), max, gpu: S.gpu, ctx: local(x), signal: s.signal, effort: x.pro || x.cli ? tri && auto.effort(tri.n, x) || pro.effort(me(), x) : undefined, ultra: !tri && pro.ultra(x) && !!me().ultra, temperature: d.w || c.a === 'code' || c.a === 'doc' || c.a === 'tr' ? .2 : .6,
       etat: n => { if (n === 'lit') lit = Date.now(); dire(im && n === 'lit' ? L`Je regarde la photo…` : etapes(c.gh || wb() ? 'ask' : c.a)[n]); },
       texte: t => { mot ||= Date.now(); if (wb() && t !== g.t && t.trim() && !decode) dire(L`J’écris la réponse…`); g.t = t; bientot(); },
       note: t => { (g.et ||= []).push(['pense', t.slice(0, 300)]); bientot(); },

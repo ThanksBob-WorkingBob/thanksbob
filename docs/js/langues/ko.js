@@ -3121,5 +3121,17 @@ DICO = {
 "L’IA a répondu : {0}": "AI의 답: {0}",
 "Supprime": "삭제",
 "Réponse interrompue : l’application s’est fermée avant la fin.": "답변이 중단되었습니다. 앱이 먼저 닫혔습니다.",
-"à retirer": "삭제 예정"
+"à retirer": "삭제 예정",
+"Choisir ces IA": "이 AI들 선택하기",
+"Choix": "선택",
+"Le vôtre, dans les paramètres": "설정에서 직접 고른 AI",
+"Mode Auto": "자동 모드",
+"Une question, une traduction, un petit changement": "질문, 번역, 작은 변경",
+"Créer, corriger, expliquer, écrire": "만들기, 고치기, 설명, 글쓰기",
+"Une application entière, la sécurité, un grand changement": "앱 전체, 보안, 큰 변경",
+"Le mode Auto demande au moins deux IA. Reliez-en une autre, ou installez-la.": "자동 모드에는 AI가 두 개 이상 필요합니다. 하나 더 연결하거나 설치하세요.",
+"{0}, avec votre abonnement": "{0}, 내 구독으로",
+"Automatique : {0}": "자동: {0}",
+"Bob classe chaque demande sur cet appareil, aussitôt et sans dépenser de token, puis prend l’IA de son niveau. Si elle ne peut pas répondre, une autre la remplace.": "Bob은 이 기기에서 요청을 바로 분류하며 토큰을 쓰지 않습니다. 그다음 수준에 맞는 AI를 고릅니다. 그 AI가 답할 수 없으면 다른 AI가 대신합니다.",
+"Tout remettre en automatique": "모두 자동으로 되돌리기"
 }
