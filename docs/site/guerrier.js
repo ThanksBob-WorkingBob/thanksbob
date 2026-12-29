@@ -120,7 +120,8 @@ const images = () => Promise.all(['../img/bob.webp', 'img/guerrier-nu.webp', 'im
 let vivant; // le Bob du haut de la page, figé (elan 0) tant qu'il n'a pas la place
 /** Pose le Bob de l'application dans une boîte, invisible et figé dans la pose de l'image. */
 async function vivre(b, classe) {
-  const { bob, dormirApres } = await import('../js/bob.js'); dormirApres(20000); // une visite est courte : il s'endort plus vite que dans l'application
+  const { bob, chatouilleSi, dormirApres } = await import('../js/bob.js'); chatouilleSi(() => false); // les chatouilles sont réservées à l'application (demande du propriétaire)
+  dormirApres(20000); // une visite est courte : il s'endort plus vite que dans l'application
   b.insertAdjacentHTML('beforeend', bob(classe + ' libre')); const v = b.lastElementChild; v.elan = 0; v.style.opacity = 0;
   return v;
 }
