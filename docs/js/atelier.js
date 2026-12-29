@@ -389,7 +389,7 @@ export function atelier(o, E) {
     if (revenu) draw(1);
   }
   const N = nuit(o, E, { regl, terminal, libre: () => libre(), liste: () => { if (!rec) recents(); return rec || []; }, ouvrir: p => actions.atprojet(p.id, c_(p.d)) });
-  const P = plusWb(o, E, { regl, libre: () => libre(), liste: () => { if (!rec) recents(); return rec || []; }, partir: t => partir(t), ouvrir: { projet: () => vu() ? proj : null } });
+  const P = plusWb(o, E, { regl, libre: () => libre(), liste: () => { if (!rec) recents(); return rec || []; }, partir: t => partir(t), ouvrir: { projet: () => { if (vu()) return proj; const l = E.S.v === 'chat' ? null : lieu(); return l?.local ? { id: l.local, nom: l.d.split('/').at(-1) } : null; } } });
   const M = effetsWb(o, E, { regl, web: () => webPret ? web : null, naviguer, montrer: () => { regl()[cleD()] = true; vueD = 'nav'; montrer(); } }, outilsWb(o, E, { regl, terminal, naviguer, libre: () => libre(), projet: () => vu() ? proj : null, rafraichir, plus: P, filmweb: v => M.montreClics(v) }));
   async function partir(t) {
     t.der = Date.now(); if (t.q) t.pr = prochain(t);

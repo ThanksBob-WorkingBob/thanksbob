@@ -114,7 +114,7 @@ export function plusWb(o, E, { regl, libre, liste, partir, ouvrir }) {
   const diag = ({ titre, carte }) => {
     const h = titre(L`Diagnostics`); if (!PONT) return h + sansOrdi(); if (jamais(dia)) return h + `<p class="soft" role="status">${L`Je cherche…`}</p>`; const d = dia.v; if (d.panne) return h + ici(esc(d.panne));
     return h + carte(L`Application`, rangee(L`Version`, esc(d.version) + ' · Electron ' + esc(d.electron)), rangee(L`Ordinateur`, esc(d.systeme) + ' · ' + L`${d.coeurs} cœurs`), rangee(L`Mémoire libre`, `${go(d.libre)} / ${go(d.total)}`), rangee(L`Ouvert depuis`, duree(d.depuis)), rangee(L`En cours`, L`IA : ${d.marches.ia}, terminaux : ${d.marches.terminaux}, sites : ${d.marches.sites}`))
-      + carte(L`Programmes`, ...d.proc.map(x => rangee(esc(x.n || x.k), `${x.cpu} % · ${go(x.mem)}`)))
+      + carte(L`Programmes`, ...d.proc.map(x => rangee(esc({ Browser: L`Application`, Tab: L`Fenêtre`, GPU: L`Affichage` }[x.k] || x.n || x.k), `${x.cpu} % · ${go(x.mem)}`)))
       + carte(L`Journal du jour`, `<pre class="lic jnl" tabindex="0">${esc(d.journaux.t || L`Rien à signaler.`)}</pre>`, ligne('diagcopie', L`Copier pour le support`, L`Sans vos clés ni vos messages`), ligne('diagrelit', L`Actualiser`));
   };
   const commande = () => { if (!PONT) return ''; if (jamais(cmdT)) return ''; const v = cmdT.v; if (!v || v.panne) return ''; return tog('cmdpose', v.la, L`Commande « workingbob »`, v.la && !v.connu ? L`Installée dans ${esc(v.ou)}. Ajoutez ce dossier à votre PATH pour l’utiliser partout.` : L`Dans un terminal, « workingbob . » ouvre le dossier où vous êtes.`); };
@@ -190,7 +190,7 @@ export function plusWb(o, E, { regl, libre, liste, partir, ouvrir }) {
     fluxva(i) {
       const x = flux.v[i], noms = [...new Set([...x.t.matchAll(/\{\{\s*([^{}\n]{1,40}?)\s*\}\}/g)].map(m => m[1]))];
       if (!etapesFlux(x.t).length) return toast(L`Cette suite n’a aucune étape.`);
-      dlg(`<h1 id="dt">${esc(x.n)}</h1>${noms.map((n, j) => `<label><b>${esc(n)}</b><input type="text" id="flu${j}" data-nom="${esc(n)}" autocomplete="off"></label>`).join('')}<label><b>${L`Projet`}</b><select id="flp"><option value="">${L`Sans projet`}</option>${liste().map(d => `<option value="${esc(d.id)}" data-n="${esc(d.nom)}">${esc(nomP(d))}</option>`).join('')}</select></label>${btn('fluxgo:' + i, L`Lancer`)}${fermerBtn()}`);
+      const la = ouvrir.projet()?.id; dlg(`<h1 id="dt">${esc(x.n)}</h1>${noms.map((n, j) => `<label><b>${esc(n)}</b><input type="text" id="flu${j}" data-nom="${esc(n)}" autocomplete="off"></label>`).join('')}<label><b>${L`Projet`}</b><select id="flp"><option value="">${L`Sans projet`}</option>${liste().map(d => `<option value="${esc(d.id)}" data-n="${esc(d.nom)}" ${d.id === la ? 'selected' : ''}>${esc(nomP(d))}</option>`).join('')}</select></label>${btn('fluxgo:' + i, L`Lancer`)}${fermerBtn()}`);
     },
     fluxgo(i) {
       if (!libre()) return; const x = flux.v[i], v = Object.fromEntries([...D.querySelectorAll('[data-nom]')].map(z => [z.dataset.nom, z.value.trim()])), p = $('#flp').selectedOptions[0];
