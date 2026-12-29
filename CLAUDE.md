@@ -13,9 +13,11 @@ Le site https://thanksbob.app/ n'est plus ici (demande du propriétaire) : pages
 
 ## Numéro de version
 
-- Le numéro de l'application : `VERSION` (`docs/js/config.js`) et `V` (`docs/sw.js`), qui vont ensemble, un essai le vérifie. Un changement dans `docs/`, `bureau/` ou `apple/` le fait avancer ; les essais, les outils et les notes, non. Le site a le sien, dans son dépôt.
+- Thanks Bob et Working Bob ont chacun leur numéro, et chacun avance de son côté (demande du propriétaire). Thanks Bob : `VERSION`. Working Bob : `VERSION_WB`. Les deux sont dans `docs/js/config.js`, et `V` (`docs/sw.js`) les reprend, un essai le vérifie. Le site a le sien, dans son dépôt.
+- Les deux applications partagent leur code. Un changement fait avancer celle où il se voit ; s'il se voit dans les deux, les deux avancent. L'application Apple suit `VERSION`. Un numéro ne redescend jamais : une application installée refuse une version plus basse.
+- Un changement dans `docs/`, `bureau/` ou `apple/` fait avancer ces numéros. Les essais, les outils et les notes n'en font avancer aucun.
 - Il s'écrit A.B.C (demande du propriétaire). **A** : grand changement (application refaite, nouvelle application, façon de s'en servir qui change). **B** : nouvelle fonction. **C** : corrections seulement. Quand un chiffre monte de 1, ceux de droite reviennent à 0 : après 0.70.1, une fonction donne 0.71.0, une correction 0.70.2.
-- Le numéro se choisit au moment de la réunion avec `main` : celui de `main`, avec A, B ou C augmenté de 1. C'est la session qui juge si le changement est grand, sans demander au propriétaire (sa décision) : elle dit pourquoi dans la pull request. Plusieurs B qui, ensemble, changent l'application valent un A. Deux contenus différents ne portent jamais le même numéro. Sur une pull request, `outils/version.mjs` le vérifie ; avant : `node outils/version.mjs origin/main`.
+- Le numéro se choisit au moment de la réunion avec `main` : celui de `main`, avec A, B ou C augmenté de 1. C'est la session qui juge si le changement est grand, sans demander au propriétaire (sa décision) : elle dit pourquoi dans la pull request. Plusieurs B qui, ensemble, changent l'application valent un A. Deux contenus différents ne portent jamais le même numéro. Sur une pull request, `outils/version.mjs` les vérifie ; avant : `node outils/version.mjs origin/main`.
 
 ## Avant d'envoyer
 

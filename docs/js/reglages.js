@@ -2,7 +2,7 @@
 import { cartes } from './cartes.js';
 import * as pro from './pro.js';
 import { PONT } from './dossier.js';
-import { APPLE, BUREAU, NATIF, SUPPORT, VERSION, VITRINE } from './config.js';
+import { APPLE, BUREAU, NATIF, SUPPORT, VERSION, VERSION_WB, VITRINE } from './config.js';
 import { L, LANGUE, LANGUES, REGION, changerLangue, enumerer } from './langue.js';
 import * as terminal from './terminal.js';
 import { bascule, fondu } from './bascule.js';
@@ -51,7 +51,9 @@ const appareil = () => {
   const u = navigator.userAgent, n = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) || /Macintosh/.test(u) && navigator.maxTouchPoints > 1 ? 'iPad' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Macintosh/.test(u) ? 'Mac' : 'Linux';
   return NATIF || matchMedia('(display-mode: standalone)').matches || navigator.standalone ? L`app ${n}` : L`site sur ${n}`;
 };
-const version = () => `Thanks Bob ${VERSION} · ${appareil()}`;
+/** L'application ouverte et son numéro. Dans le navigateur, il suit le mode. */
+const numero = () => terminal.actif() ? `Working Bob ${VERSION_WB}` : `Thanks Bob ${VERSION}`;
+const version = () => `${numero()} · ${appareil()}`;
 const place = () => L`Écran ${`${screen.width} × ${screen.height}`} · Affichage ${`${innerWidth} × ${innerHeight}`}`;
 /** Le détail complet, pour le support. */
 const mesures = () => {
@@ -347,7 +349,7 @@ export function reglages(o) {
       o.aller(e[0]);
       dlg(`<div class="etape">${coul(e[1])}<p class="soft">${L`${i + 1} sur ${l.length}`}</p><h1 id="dt">${e[2]}</h1><p>${e[3]}</p></div>${btn('visite:' + (i + 1), i === l.length - 1 ? L`Terminer` : L`Suivant`)}${i === l.length - 1 ? '' : fermerBtn(L`Arrêter la visite`)}`, 'feuille visite');
     },
-    support() { dlg(`<h1 id="dt">${L`Contacter le support`}</h1><p>${L`Votre application de mails s’ouvre. La version et la taille de l’écran sont déjà écrites, pour vous aider plus vite.`}</p><a class="btn" data-a="shut" href="mailto:${SUPPORT}?subject=${encodeURIComponent('Thanks Bob ' + VERSION)}&body=${encodeURIComponent('\r\n\r\n\r\n---\r\n' + mesures().replace(/\n/g, '\r\n'))}">${L`Écrire un mail`}</a>${btn('adresse', L`Copier l’adresse`, 'alt')}${fermerBtn(L`Fermer`)}`); },
+    support() { dlg(`<h1 id="dt">${L`Contacter le support`}</h1><p>${L`Votre application de mails s’ouvre. La version et la taille de l’écran sont déjà écrites, pour vous aider plus vite.`}</p><a class="btn" data-a="shut" href="mailto:${SUPPORT}?subject=${encodeURIComponent(numero())}&body=${encodeURIComponent('\r\n\r\n\r\n---\r\n' + mesures().replace(/\n/g, '\r\n'))}">${L`Écrire un mail`}</a>${btn('adresse', L`Copier l’adresse`, 'alt')}${fermerBtn(L`Fermer`)}`); },
     adresse() { shut(); o.copier(SUPPORT, L`Adresse copiée`); },
     mesures() { o.copier(mesures(), L`Informations copiées`); },
     async deco() { if (o.occupe()) return toast(L`Attendez la fin de la réponse.`); await cpt.sortir(); o.aller('home'); toast(L`Vous êtes déconnecté`); },
