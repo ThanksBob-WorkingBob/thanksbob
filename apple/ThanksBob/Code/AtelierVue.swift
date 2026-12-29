@@ -22,7 +22,7 @@ struct AtelierVue: View {
                 if c.donnees.droite, c.projet != nil { PanneauDroit().frame(minWidth: 440, idealWidth: 620, maxWidth: .infinity) }
             }
         }
-        .background(Palette.fond).foregroundStyle(Palette.encre).tint(Palette.accent).preferredColorScheme(.dark)
+        .background(Palette.fond).foregroundStyle(Palette.encre).tint(Palette.accent).preferredColorScheme(Palette.apparence)
         .ignoresSafeArea(.container, edges: .top).toolbar(removing: .title).toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         .overlay(alignment: .bottom) { if let a = c.annonce { Text(a).foregroundStyle(Palette.encre).padding(.horizontal, 16).padding(.vertical, 10).cadre(Palette.pastille).padding(20).task(id: a) { try? await Task.sleep(for: .seconds(5)); if c.annonce == a { c.annonce = nil } } } }
         .sheet(item: $c.relier) { RelierVue(chez: $0) }
@@ -33,7 +33,7 @@ struct AtelierVue: View {
                 // La touche Entrée ne valide pas : une commande se lit avant d'être lancée.
                 HStack { Spacer(); Button(L("Annuler")) { c.repondre(false) }.buttonStyle(Second()).keyboardShortcut(.cancelAction); Button(q.oui, role: q.danger ? .destructive : nil) { c.repondre(true) }.buttonStyle(Premier()) }
             }
-            .padding(22).frame(width: 440).background(Palette.carte).foregroundStyle(Palette.encre).preferredColorScheme(.dark)
+            .padding(22).frame(width: 440).background(Palette.carte).foregroundStyle(Palette.encre).preferredColorScheme(Palette.apparence)
         }
         .task { await c.relire() }
         .onAppear { if etat.ouvreReglages { etat.ouvreReglages = false; c.page = .reglages } }

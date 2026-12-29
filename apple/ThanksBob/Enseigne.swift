@@ -160,7 +160,7 @@ struct Bascule: View {
                     Canvas { g, taille in var g = g; g.scaleBy(x: taille.width / 256, y: taille.width / 256); pinceau.visage(g, nu: false) }.frame(width: 56, height: 56)
                     VStack(alignment: .leading, spacing: 3) {
                         Canvas { g, taille in var g = g; g.scaleBy(x: taille.width / 5760, y: taille.width / 5760); pinceau.mots(g, menu: false) }.frame(width: 172, height: 31)
-                        Text(working ? "Thème sombre, pensé pour coder" : "Passer à Working Bob, pour coder").font(.subheadline).foregroundStyle(.secondary)
+                        Text(working ? "Pensé pour coder" : "Passer à Working Bob, pour coder").font(.subheadline).foregroundStyle(.secondary)
                     }
                 }
                 .accessibilityHidden(true)

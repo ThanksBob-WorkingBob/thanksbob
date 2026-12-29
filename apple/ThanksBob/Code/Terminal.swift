@@ -20,9 +20,7 @@ final class Session: NSObject, Identifiable, @preconcurrency TerminalViewDelegat
         if let dossier { titre = (dossier as NSString).lastPathComponent }
         vue.terminalDelegate = self
         vue.font = .monospacedSystemFont(ofSize: 12.5, weight: .regular)
-        vue.nativeBackgroundColor = NSColor(srgbRed: 0.027, green: 0.035, blue: 0.047, alpha: 1)
-        vue.nativeForegroundColor = NSColor(srgbRed: 0.894, green: 0.91, blue: 0.933, alpha: 1)
-        vue.caretColor = NSColor(srgbRed: 0.557, green: 0.635, blue: 1, alpha: 1)
+        habiller(Habit.commun.couleurs)
         let t = vue.getTerminal(), l = (t.cols, t.rows)
         Task {
             do {
@@ -35,6 +33,17 @@ final class Session: NSObject, Identifiable, @preconcurrency TerminalViewDelegat
                 for d in attente { Liaison.commune.dire(.taper(k, d)) }; attente = []
             } catch { fin = -1; vue.feed(text: Chantier.motif((error as? Atelier.Panne)?.code ?? "") + "\r\n") }
         }
+    }
+    /// Les seize couleurs des programmes, lisibles sur fond sombre puis sur fond clair : noir, rouge, vert, jaune, bleu, violet, cyan, blanc, puis les vives.
+    private static let nuit: [UInt32] = [0x141820, 0xFF9B94, 0x86E0AC, 0xF0C96A, 0x86B4FF, 0xC69AFF, 0x6FD0DD, 0xD5DBE4, 0x8D98A7, 0xFFB8B2, 0xA9ECC5, 0xF8DD97, 0xAECBFF, 0xDABFFF, 0x9BE4ED, 0xFFFFFF]
+    private static let jour: [UInt32] = [0x1F1F1E, 0xA3160F, 0x0B5C33, 0x7A4B00, 0x1A4CB0, 0x7A2AA8, 0x0B5563, 0x4A4A48, 0x5C5C59, 0xB3261E, 0x146C3F, 0x8A5600, 0x2438C4, 0x8E3CBE, 0x0F6675, 0x000000]
+    @ObservationIgnored private var posees: Couleurs?
+    func habiller(_ c: Couleurs) {
+        guard posees != c else { return }
+        posees = c
+        vue.nativeBackgroundColor = NSColor(Palette.c(c.cote)); vue.nativeForegroundColor = NSColor(Palette.c(c.encre)); vue.caretColor = NSColor(Palette.c(c.accent))
+        let sombre = c.encre == 0xFFFF_FFFF
+        vue.installColors((sombre ? Self.nuit : Self.jour).map { SwiftTerm.Color(red: UInt16($0 >> 16 & 255) * 257, green: UInt16($0 >> 8 & 255) * 257, blue: UInt16($0 & 255) * 257) })
     }
     func arreter() { if n > 0, fin == nil { Liaison.commune.dire(.arreter(n)) } }
     func taper(_ d: Data) { if n > 0 { Liaison.commune.dire(.taper(n, d)) } else { attente.append(d) } }
@@ -53,9 +62,10 @@ final class Session: NSObject, Identifiable, @preconcurrency TerminalViewDelegat
 }
 
 struct TerminalVue: NSViewRepresentable {
+    var couleurs = Habit.commun.couleurs
     let session: Session
     func makeNSView(context: Context) -> TerminalView { DispatchQueue.main.async { session.vue.window?.makeFirstResponder(session.vue) }; return session.vue }
-    func updateNSView(_ v: TerminalView, context: Context) {}
+    func updateNSView(_ v: TerminalView, context: Context) { session.habiller(couleurs) }
 }
 
 /// Une commande lancée dans le projet, et ce qu'elle a dit.

@@ -2,15 +2,37 @@
 import Atelier
 import SwiftUI
 
-/// Les couleurs de Working Bob : toujours sombres, les mêmes que sur Windows et Linux.
+/// Les couleurs de Working Bob, celles du thème choisi (ChoixTheme.swift). Les mêmes que sur Windows et Linux.
 enum Palette {
-    private static func c(_ h: UInt32) -> Color { Color(.sRGB, red: Double(h >> 16 & 255) / 255, green: Double(h >> 8 & 255) / 255, blue: Double(h & 255) / 255) }
-    static let fond = c(0x070A18), carte = c(0x0B1026), champ = c(0x111836), nuit = c(0x050812), choisi = c(0x17204A), pastille = c(0x151E47), trait = c(0x1C2659), survol = c(0x1B2656)
-    static let encre = c(0xDDE3FF), doux = c(0x8F9BCB), bleu = c(0x4D68FF), surBleu = c(0x040712), accent = c(0xA9B7FF), rouge = c(0xFF938C), vert = c(0x9BE8BD)
-    static let plus = c(0x13331F), moins = c(0x3D1A1D)
+    /// Une couleur écrite 0xRRVVBBAA.
+    static func c(_ h: UInt32) -> Color { Color(.sRGB, red: Double(h >> 24 & 255) / 255, green: Double(h >> 16 & 255) / 255, blue: Double(h >> 8 & 255) / 255, opacity: Double(h & 255) / 255) }
+    static func hexa(_ k: Color) -> String? {
+        guard let n = NSColor(k).usingColorSpace(.sRGB) else { return nil }
+        let l = [n.redComponent, n.greenComponent, n.blueComponent].map { Int((min(1, max(0, $0)) * 255).rounded()) }
+        return String(format: "#%02x%02x%02x", l[0], l[1], l[2])
+    }
+    private static var h: Couleurs { Habit.commun.couleurs }
+    static var apparence: ColorScheme? { Habit.commun.clair ? .light : .dark }
+    static var fond: Color { c(h.fond) }
+    static var carte: Color { c(h.carte) }
+    static var champ: Color { c(h.champ) }
+    static var nuit: Color { c(h.cote) }
+    static var choisi: Color { c(h.choisi) }
+    static var pastille: Color { c(h.pastille) }
+    static var survol: Color { c(h.survol) }
+    static var trait: Color { c(h.trait) }
+    static var encre: Color { c(h.encre) }
+    static var doux: Color { c(h.doux) }
+    static var bleu: Color { c(h.action) }
+    static var surBleu: Color { c(h.surAction) }
+    static var accent: Color { c(h.accent) }
+    static var rouge: Color { c(h.rouge) }
+    static var vert: Color { c(h.vert) }
+    static var plus: Color { c(h.plus) }
+    static var moins: Color { c(h.moins) }
     static func code(_ g: Coloration.Genre) -> NSColor {
-        let k: Color = switch g { case .mot: c(0x7F95FF); case .texte: c(0xB6E0FF); case .note: c(0x7380B8); case .nombre: c(0xC9B8FF); case .action: c(0xA9B7FF); case .type: c(0x8FC7FF) }
-        return NSColor(k)
+        let k: UInt32 = switch g { case .mot: h.mot; case .texte: h.texte; case .note: h.note; case .nombre: h.nombre; case .action: h.geste; case .type: h.type }
+        return NSColor(c(k))
     }
 }
 
@@ -54,13 +76,17 @@ struct LigneMenu<Droite: View>: View {
 extension LigneMenu where Droite == EmptyView {
     init(_ i: String, _ t: String, choisie: Bool = false, action: @escaping () -> Void) { self.init(i, t, choisie: choisie, action: action) { EmptyView() } }
 }
-struct Premier: ButtonStyle {
+struct Premier: ButtonStyle { func makeBody(configuration: Configuration) -> some View { CorpsBouton(c: configuration, premier: true) } }
+struct Second: ButtonStyle { func makeBody(configuration: Configuration) -> some View { CorpsBouton(c: configuration, premier: false) } }
+/// Une vue à part, pour suivre le thème.
+private struct CorpsBouton: View {
+    let c: ButtonStyleConfiguration, premier: Bool
     @Environment(\.isEnabled) private var ouvert
-    func makeBody(configuration: Configuration) -> some View { configuration.label.font(.system(size: 13.5, weight: .semibold)).lineLimit(1).fixedSize().foregroundStyle(Palette.surBleu).padding(.horizontal, 15).frame(minHeight: 34).background(Palette.bleu.opacity(configuration.isPressed ? 0.8 : 1), in: .rect(cornerRadius: 8)).opacity(ouvert ? 1 : 0.45) }
-}
-struct Second: ButtonStyle {
-    @Environment(\.isEnabled) private var ouvert
-    func makeBody(configuration: Configuration) -> some View { configuration.label.font(.system(size: 13, weight: .medium)).lineLimit(1).fixedSize().foregroundStyle(Palette.encre).padding(.horizontal, 13).frame(minHeight: 30).background(configuration.isPressed ? Palette.survol : Palette.pastille, in: .rect(cornerRadius: 8)).opacity(ouvert ? 1 : 0.45) }
+    private var fond: Color { premier ? Palette.bleu.opacity(c.isPressed ? 0.8 : 1) : c.isPressed ? Palette.survol : Palette.pastille }
+    var body: some View {
+        c.label.font(.system(size: premier ? 13.5 : 13, weight: premier ? .semibold : .medium)).lineLimit(1).fixedSize().foregroundStyle(premier ? Palette.surBleu : Palette.encre)
+            .padding(.horizontal, premier ? 15 : 13).frame(minHeight: premier ? 34 : 30).background(fond, in: .rect(cornerRadius: 8)).opacity(ouvert ? 1 : 0.45)
+    }
 }
 extension View {
     /// Un cadre discret, pour une carte ou un champ.

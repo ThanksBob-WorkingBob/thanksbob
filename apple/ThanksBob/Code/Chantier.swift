@@ -31,6 +31,8 @@ struct SauvegardeCode: Codable, Equatable {
     var projets: [Projet] = [], fils: [Fil] = [], modele = "auto", efforts: [String: Effort] = [:], favoris: [String] = []
     var ouvertes: [String: [IAOuverte]] = [:], limite: Double?, journal = Journal()
     var cote = true, droite = true, bas = false
+    /// Couleurs (voir ThemeCode). Facultatives : une ancienne sauvegarde ne les a pas. Sans choix : Graphite, sombre.
+    var theme: String?, jeu: String?, couleur: String?
 }
 
 /// Une IA que l'on peut choisir : installée sur ce Mac, ou branchée avec la clé de la personne.
@@ -48,7 +50,7 @@ final class Chantier {
     struct Question: Identifiable { let id = UUID(); let titre: String, dit: String, oui: String, danger: Bool, rendre: (Bool) -> Void }
 
     let etat: Etat
-    var donnees: SauvegardeCode { didSet { if donnees != oldValue { garder() } } }
+    var donnees: SauvegardeCode { didSet { if donnees != oldValue { Habit.commun.poser(donnees); garder() } } }
     var page = Page.accueil
     var volet = Volet.fichiers
     var question: Question?
@@ -89,6 +91,7 @@ final class Chantier {
         self.etat = etat; self.place = place
         donnees = (try? JSONDecoder().decode(SauvegardeCode.self, from: Data(contentsOf: place))) ?? SauvegardeCode()
         navigateur.chantier = self
+        Habit.commun.poser(donnees)
     }
     private func garder() {
         ecriture?.cancel()

@@ -44,7 +44,7 @@ struct ChoixIA: View {
             Trait(debout: true)
             droite.frame(width: 215)
         }
-        .frame(width: 700, height: 420).background(Palette.carte).foregroundStyle(Palette.encre).preferredColorScheme(.dark)
+        .frame(width: 700, height: 420).background(Palette.carte).foregroundStyle(Palette.encre).preferredColorScheme(Palette.apparence)
         .onAppear { saisie = true }
     }
     private func rail(_ k: String, _ nom: String, @ViewBuilder _ i: () -> some View) -> some View {
@@ -131,7 +131,7 @@ struct RelierVue: View {
             Text(chez == .anthropic ? L("Anthropic reçoit vos messages et les fichiers utiles, et vous facture au token. Un abonnement Claude ne suffit pas : la clé a son propre crédit. Elle reste dans le trousseau de ce Mac.") : L("OpenAI reçoit vos messages et les fichiers utiles, et vous facture au token. Un abonnement ChatGPT ne suffit pas : la clé a son propre crédit. Elle reste dans le trousseau de ce Mac.")).font(.callout).foregroundStyle(Palette.doux)
             HStack { Spacer(); Button(L("Fermer")) { fermer() }.buttonStyle(Second()).keyboardShortcut(.cancelAction); Button(attend ? L("Connexion…") : L("Relier"), action: relier).buttonStyle(Premier()).disabled(attend || cle.isEmpty) }
         }
-        .fixedSize(horizontal: false, vertical: true).padding(22).frame(width: 440).background(Palette.carte).foregroundStyle(Palette.encre).preferredColorScheme(.dark)
+        .fixedSize(horizontal: false, vertical: true).padding(22).frame(width: 440).background(Palette.carte).foregroundStyle(Palette.encre).preferredColorScheme(Palette.apparence)
     }
     private func relier() {
         guard !attend else { return }; attend = true; panne = nil
