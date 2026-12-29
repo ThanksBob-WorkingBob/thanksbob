@@ -2034,7 +2034,7 @@ DICO = {
 "Je demande la liste de ses outils…": "Pido la lista de sus herramientas…",
 "{0} demande de vous reconnecter.": "{0} pide que vuelva a conectarse.",
 "{0} ne répond pas.": "{0} no responde.",
-"{0} outils. Un outil coupé n’est plus proposé à l’IA. Ceux qui changent quelque chose demandent toujours votre accord.": "{0} herramientas. Una herramienta desactivada ya no se ofrece a la IA. Las que cambian algo siempre piden su permiso.",
+"Outils proposés : {0}. Un outil coupé n’est plus proposé à l’IA. Ceux qui changent quelque chose demandent toujours votre accord.": "Herramientas ofrecidas: {0}. Una herramienta desactivada ya no se ofrece a la IA. Las que cambian algo siempre piden su permiso.",
 "Ce serveur répond, mais ne propose aucun outil.": "Este servidor responde, pero no ofrece ninguna herramienta.",
 "Lit seulement": "Solo lee",
 "Peut modifier": "Puede modificar",

@@ -2034,7 +2034,7 @@ DICO = {
 "Je demande la liste de ses outils…": "도구 목록을 요청하는 중…",
 "{0} demande de vous reconnecter.": "{0}에 다시 연결해야 합니다.",
 "{0} ne répond pas.": "{0}이(가) 응답하지 않습니다.",
-"{0} outils. Un outil coupé n’est plus proposé à l’IA. Ceux qui changent quelque chose demandent toujours votre accord.": "도구 {0}개. 끈 도구는 더 이상 AI에 제공되지 않습니다. 무언가를 바꾸는 도구는 항상 승인을 요청합니다.",
+"Outils proposés : {0}. Un outil coupé n’est plus proposé à l’IA. Ceux qui changent quelque chose demandent toujours votre accord.": "도구 {0}개. 끈 도구는 더 이상 AI에 제공되지 않습니다. 무언가를 바꾸는 도구는 항상 승인을 요청합니다.",
 "Ce serveur répond, mais ne propose aucun outil.": "이 서버는 응답하지만 제공하는 도구가 없습니다.",
 "Lit seulement": "읽기만 함",
 "Peut modifier": "변경할 수 있음",

@@ -2034,7 +2034,7 @@ DICO = {
 "Je demande la liste de ses outils…": "ツールの一覧を取得しています…",
 "{0} demande de vous reconnecter.": "{0}に再接続してください。",
 "{0} ne répond pas.": "{0}が応答しません。",
-"{0} outils. Un outil coupé n’est plus proposé à l’IA. Ceux qui changent quelque chose demandent toujours votre accord.": "ツール{0}個。オフにしたツールはAIに提示されません。何かを変更するツールは、必ずあなたの許可を求めます。",
+"Outils proposés : {0}. Un outil coupé n’est plus proposé à l’IA. Ceux qui changent quelque chose demandent toujours votre accord.": "ツール{0}個。オフにしたツールはAIに提示されません。何かを変更するツールは、必ずあなたの許可を求めます。",
 "Ce serveur répond, mais ne propose aucun outil.": "このサーバーは応答しますが、ツールを提供していません。",
 "Lit seulement": "読み取りのみ",
 "Peut modifier": "変更できます",

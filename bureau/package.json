@@ -25,6 +25,7 @@
   },
   "build": {
     "appId": "app.thanksbob.bureau",
+    "detectUpdateChannel": false,
     "electronLanguages": [
       "fr",
       "en-US"

@@ -149,7 +149,7 @@ const accords = faireAccords({ L, fenetre: () => fenetre });
 /** Une nouvelle version se télécharge et s'installe d'ici, après l'accord de la personne. L'empreinte du fichier est vérifiée avant l'installation. */
 const { autoUpdater } = paquetMaj, ESSAI_MAJ = process.env.THANKSBOB_DONNEES && process.env.THANKSBOB_FLUX; // essais : autre adresse, et « oui » à tout
 autoUpdater.autoDownload = false;
-autoUpdater.disableDifferentialDownload = true;
+autoUpdater.disableDifferentialDownload = true; autoUpdater.allowPrerelease = false; // l'avant-première a son propre chemin (flux)
 autoUpdater.autoInstallOnAppQuit = process.platform === 'win32'; // sur Linux, l'ordinateur demande un mot de passe : jamais par surprise
 if (ESSAI_MAJ) autoUpdater.setFeedURL({ provider: 'generic', url: ESSAI_MAJ, channel: WORKING ? 'workingbob' : 'latest' });
 autoUpdater.on('error', e => console.error(e));

@@ -11,7 +11,10 @@ on:
   workflow_dispatch:
     inputs:
       mac_seul: { type: boolean, default: false, description: Fabriquer et essayer le Mac seulement }
+      avance: { type: boolean, default: false, description: Publier en avant-première (sur main ou sur une branche) }
 concurrency: { group: "bureau-${{ github.ref == 'refs/heads/main' && 'main' || github.sha }}" }
+# Avant-première : « 2.5.0-avance.12 ». Seules les personnes qui ont choisi ce canal dans les paramètres la reçoivent.
+env: { AVANCE: "${{ inputs.avance && github.run_number || '' }}" }
 jobs:
   paquet:
     if: ${{ !inputs.mac_seul }}
@@ -197,7 +200,7 @@ jobs:
     needs: [paquet, mac]
     # Sans nouveau Mac (travail « mac » écarté, ou aucun Mac libre), Windows et Linux sortent quand même, avec le dernier fichier Mac publié.
     # Si le travail « mac » tourne sur main et réussit ensuite, son fichier est ajouté à la même version.
-    if: always() && github.ref == 'refs/heads/main' && needs.paquet.result == 'success'
+    if: always() && (github.ref == 'refs/heads/main' || inputs.avance) && needs.paquet.result == 'success'
     runs-on: ubuntu-latest
     permissions: { contents: write }
     env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}', MAC: '${{ needs.mac.result }}' }
@@ -207,6 +210,10 @@ jobs:
         with: { pattern: 'ThanksBob-*', merge-multiple: true, path: paquets }
       - run: |
           V=v$(node bureau/version.js)
+          if [ -n "$AVANCE" ]; then # Ni « dernière version » pour le site, ni fichier Mac.
+            cd paquets; rm -f ThanksBob-Mac.dmg appcast.xml; sha256sum ThanksBob-* WorkingBob-* > SHA256.txt
+            gh release create "$V" --prerelease --latest=false ThanksBob-* WorkingBob-* *.yml SHA256.txt --target "$GITHUB_SHA" --title "Avant-première ${V#v}" --notes "Pour essayer avant tout le monde. À choisir dans les paramètres de Working Bob, « Maintenance »."; exit 0
+          fi
           AVANT="Fichier Mac : version"; NOTES="Application pour Windows, Mac et Linux (Debian, Ubuntu). Comment l’ouvrir la première fois : https://thanksbob.app/#bureau"
           if N=$(gh release view "$V" --json body --jq .body 2>/dev/null); then
             # Déjà publiée. Il ne manque que le Mac, et il vient du même code : on l'ajoute.
