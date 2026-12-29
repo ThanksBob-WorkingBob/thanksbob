@@ -10,9 +10,7 @@ struct Reglages: View {
     var body: some View {
         @Bindable var etat = etat
         Form {
-            #if os(macOS)
             Section { Bascule(working: Binding { etat.donnees.workingBob == true } set: { etat.passer(working: $0, reglages: true) }) }
-            #endif
             CompteurEau(litres: etat.donnees.eau ?? 0)
             if etat.donnees.workingBob != true { Section("Thème") {
                 Picker("Thème", selection: $etat.donnees.theme) { ForEach(Theme.allCases) { Text($0.nom).tag($0) } }

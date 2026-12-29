@@ -50,7 +50,7 @@ struct Sauvegarde: Codable, Equatable {
     /// Facultatifs : une ancienne sauvegarde ne les a pas.
     var sansAnimations: Bool?
     var lire: Bool?
-    /// Working Bob, le mode pour coder, sur Mac.
+    /// Working Bob : sur Mac, le mode pour coder. Sur iPhone, celui pour suivre, décider et confier.
     var workingBob: Bool?
     var logoWorking: Bool?
     var discussions: [Discussion] = []
@@ -68,6 +68,13 @@ final class Etat {
         if reglages { if working { ouvreReglages = true } else { ecran = .reglages } }
         var d = donnees; d.workingBob = working ? true : nil; d.logoWorking = nil; donnees = d
     }
+    #else
+    /// Change de mode. Le logo ne suit pas : l'iPhone demande l'accord de la personne à chaque changement d'icône.
+    func passer(working: Bool, reglages: Bool = false) {
+        guard working != (donnees.workingBob == true) else { return }
+        ouvreReglages = reglages
+        donnees.workingBob = working ? true : nil
+    }
     #endif
     var ecran: Ecran? = .accueil
     var chemin: [UUID] = []
@@ -79,7 +86,7 @@ final class Etat {
     var panneInstallation: String?
     /// Vrai pour proposer d'installer une IA.
     var besoinIA = false
-    /// Working Bob s'ouvre sur ses réglages : on vient de la bascule.
+    /// Le mode où l'on arrive s'ouvre sur ses réglages : on vient de la bascule.
     var ouvreReglages = false
     /// Ouvre Découvrir sur les IA.
     var rayonIA = false

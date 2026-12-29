@@ -7,6 +7,8 @@ struct ThanksBobApp: App {
     @NSApplicationDelegateAdaptor private var delegue: Delegue
     @State private var chantier: Chantier?
     private var anime: Bool { etat.donnees.sansAnimations != true && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+    #else
+    private var anime: Bool { etat.donnees.sansAnimations != true && !UIAccessibility.isReduceMotionEnabled }
     #endif
 
     var body: some Scene {
@@ -27,9 +29,13 @@ struct ThanksBobApp: App {
                     if a || b { LogoApp.appliquer(working: b) }
                     Duo.logo.aller(b, anime: a != b && anime)
                 }
-                .onChange(of: etat.donnees.workingBob == true, initial: true) { a, b in Duo.mode.aller(b, anime: a != b && anime) }
                 #endif
+                .onChange(of: etat.donnees.workingBob == true, initial: true) { a, b in Duo.mode.aller(b, anime: a != b && anime) }
         }
+        #if os(iOS)
+        // De temps en temps, l'iPhone rouvre l'application en arrière-plan : Working Bob regarde GitHub et prévient (Mobile/Prevenir.swift).
+        .backgroundTask(.appRefresh(Prevenir.tache)) { await SuiviMobile.commun.enFond() }
+        #endif
         #if os(macOS)
         .defaultSize(width: 1180, height: 780)
         .commands {
@@ -79,12 +85,14 @@ struct Racine: View {
             #if os(macOS)
             if etat.donnees.workingBob == true, let chantier { AtelierVue().environment(chantier) } else if etat.donnees.bienvenueVue { Navigation() } else { Bienvenue() }
             #else
-            if etat.donnees.bienvenueVue { Navigation() } else { Bienvenue() }
+            if etat.donnees.workingBob == true { NavigationMobile().environment(SuiviMobile.commun) } else if etat.donnees.bienvenueVue { Navigation() } else { Bienvenue() }
             #endif
         }
             .sheet(isPresented: $etat.besoinIA) { PremiereIA() }
             #if os(iOS)
-            .onOpenURL { if let u = etat.ouvrir($0) { ouvrir(u) } }
+            // Un widget touché ouvre Thanks Bob, même si l'on était dans Working Bob.
+            .onOpenURL { if $0.scheme == "thanksbob" { etat.passer(working: false) }; if let u = etat.ouvrir($0) { ouvrir(u) } }
+            .task { EssaiMobile.preparer(etat) }
             .onChange(of: phase, initial: true) { if phase == .active { etat.rafraichirWidgets() } else if phase == .background { etat.ecriture?.cancel() } }
             #endif
             #if os(macOS)
@@ -142,9 +150,7 @@ struct Bienvenue: View {
             .buttonStyle(.glassProminent)
             .controlSize(.large)
             .tint(Color.marque)
-            #if os(macOS)
             Button("Vous codez ? Ouvrez Working Bob") { etat.donnees.bienvenueVue = true; etat.donnees.workingBob = true }.controlSize(.large)
-            #endif
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

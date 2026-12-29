@@ -663,5 +663,719 @@
   "Dunkles Design, gemacht fürs Programmieren",
   "コーディング向けのダークテーマ",
   "코딩에 맞춘 어두운 테마"
+ ],
+ "Suivre, décider, confier": [
+  "Follow, decide, hand over",
+  "Seguir, decidir, encargar",
+  "Verfolgen, entscheiden, übergeben",
+  "見守る、決める、任せる",
+  "지켜보고, 결정하고, 맡기기"
+ ],
+ "Passer à Working Bob, pour suivre vos projets": [
+  "Switch to Working Bob, to follow your projects",
+  "Pasar a Working Bob, para seguir sus proyectos",
+  "Zu Working Bob wechseln, um Ihre Projekte zu verfolgen",
+  "Working Bob に切り替えて、プロジェクトを見守る",
+  "Working Bob으로 바꿔 프로젝트를 지켜보기"
+ ],
+ "Commentaires": [
+  "Comments",
+  "Comentarios",
+  "Kommentare",
+  "コメント",
+  "댓글"
+ ],
+ "Essais": [
+  "Tests",
+  "Pruebas",
+  "Tests",
+  "テスト",
+  "테스트"
+ ],
+ "Arrêter les essais": [
+  "Stop the tests",
+  "Detener las pruebas",
+  "Tests stoppen",
+  "テストを止める",
+  "테스트 멈추기"
+ ],
+ "Relancer les essais": [
+  "Run the tests again",
+  "Volver a lanzar las pruebas",
+  "Tests erneut starten",
+  "テストをやり直す",
+  "테스트 다시 실행"
+ ],
+ "Les autres fichiers se lisent sur l’ordinateur.": [
+  "The other files can be read on the computer.",
+  "Los demás archivos se leen en el ordenador.",
+  "Die übrigen Dateien lesen Sie am Computer.",
+  "ほかのファイルはパソコンで読めます。",
+  "나머지 파일은 컴퓨터에서 읽을 수 있어요."
+ ],
+ "Aucun fichier modifié.": [
+  "No file changed.",
+  "Ningún archivo modificado.",
+  "Keine Datei geändert.",
+  "変更されたファイルはありません。",
+  "바뀐 파일이 없어요."
+ ],
+ "Fusionner": [
+  "Merge",
+  "Fusionar",
+  "Mergen",
+  "マージ",
+  "병합"
+ ],
+ "Demander un changement": [
+  "Ask for a change",
+  "Pedir un cambio",
+  "Änderung verlangen",
+  "変更を頼む",
+  "변경 요청"
+ ],
+ "Ajouter une précision": [
+  "Add a detail",
+  "Añadir un detalle",
+  "Hinweis hinzufügen",
+  "補足を書く",
+  "설명 덧붙이기"
+ ],
+ "Voir sur GitHub": [
+  "View on GitHub",
+  "Ver en GitHub",
+  "Auf GitHub ansehen",
+  "GitHub で見る",
+  "GitHub에서 보기"
+ ],
+ "Terminer le ticket": [
+  "Close the issue",
+  "Cerrar el ticket",
+  "Ticket schließen",
+  "チケットを完了にする",
+  "티켓 완료하기"
+ ],
+ "Rouvrir": [
+  "Reopen",
+  "Reabrir",
+  "Wieder öffnen",
+  "もう一度開く",
+  "다시 열기"
+ ],
+ "retiré": [
+  "removed",
+  "eliminado",
+  "entfernt",
+  "削除",
+  "삭제"
+ ],
+ "Pas d’aperçu pour ce fichier.": [
+  "No preview for this file.",
+  "Sin vista previa para este archivo.",
+  "Keine Vorschau für diese Datei.",
+  "このファイルはプレビューできません。",
+  "이 파일은 미리 볼 수 없어요."
+ ],
+ "La suite se lit sur l’ordinateur.": [
+  "The rest can be read on the computer.",
+  "El resto se lee en el ordenador.",
+  "Den Rest lesen Sie am Computer.",
+  "続きはパソコンで読めます。",
+  "나머지는 컴퓨터에서 읽을 수 있어요."
+ ],
+ "Ajouté :": [
+  "Added:",
+  "Añadido:",
+  "Hinzugefügt:",
+  "追加：",
+  "추가:"
+ ],
+ "Retiré :": [
+  "Removed:",
+  "Eliminado:",
+  "Entfernt:",
+  "削除：",
+  "삭제:"
+ ],
+ "Mettre le logo à jour": [
+  "Update the logo",
+  "Actualizar el logo",
+  "Logo aktualisieren",
+  "ロゴを更新する",
+  "로고 업데이트"
+ ],
+ "Corriger le pied de page": [
+  "Fix the footer",
+  "Corregir el pie de página",
+  "Fußzeile korrigieren",
+  "フッターを直す",
+  "바닥글 고치기"
+ ],
+ "Traduire le blog en anglais": [
+  "Translate the blog into English",
+  "Traducir el blog al inglés",
+  "Blog ins Englische übersetzen",
+  "ブログを英語に翻訳する",
+  "블로그를 영어로 번역하기"
+ ],
+ "Toutes les pages, et le menu. Gardez le ton du français.": [
+  "Every page, and the menu. Keep the tone of the French.",
+  "Todas las páginas, y el menú. Mantenga el tono del francés.",
+  "Alle Seiten und das Menü. Behalten Sie den Ton des Französischen bei.",
+  "すべてのページとメニューです。フランス語の雰囲気を保ってください。",
+  "모든 페이지와 메뉴예요. 프랑스어의 말투를 살려 주세요."
+ ],
+ "Refaire la page d’accueil": [
+  "Redo the home page",
+  "Rehacer la página de inicio",
+  "Startseite neu gestalten",
+  "トップページを作り直す",
+  "첫 페이지 다시 만들기"
+ ],
+ "Ajouter le paiement en trois fois": [
+  "Add payment in three instalments",
+  "Añadir el pago en tres plazos",
+  "Zahlung in drei Raten hinzufügen",
+  "3回払いを追加する",
+  "3회 분할 결제 추가"
+ ],
+ "Nouvelle page « À propos »": [
+  "New “About” page",
+  "Nueva página «Acerca de»",
+  "Neue Seite „Über uns“",
+  "「このサイトについて」ページを新設",
+  "새 ‘소개’ 페이지"
+ ],
+ "La page est écrite. Il manque la photo : dites-moi laquelle prendre.": [
+  "The page is written. The photo is missing: tell me which one to use.",
+  "La página está escrita. Falta la foto: dígame cuál usar.",
+  "Die Seite ist geschrieben. Das Foto fehlt: Sagen Sie mir, welches ich nehmen soll.",
+  "ページは書き上がりました。写真がまだありません。どれを使うか教えてください。",
+  "페이지는 다 썼어요. 사진이 빠졌어요. 어떤 사진을 쓸지 알려 주세요."
+ ],
+ "Corriger le taux de TVA du panier": [
+  "Fix the VAT rate in the basket",
+  "Corregir el tipo de IVA del carrito",
+  "Mehrwertsteuersatz im Warenkorb korrigieren",
+  "カートの消費税率を直す",
+  "장바구니 부가세율 고치기"
+ ],
+ "Le panier comptait 25 % de TVA au lieu de 20 %. Le calcul est corrigé, et un essai le vérifie.": [
+  "The basket charged 25% VAT instead of 20%. The calculation is fixed, and a test checks it.",
+  "El carrito aplicaba un 25 % de IVA en lugar del 20 %. El cálculo está corregido, y una prueba lo comprueba.",
+  "Der Warenkorb rechnete mit 25 % Mehrwertsteuer statt 20 %. Die Berechnung ist korrigiert, und ein Test prüft sie.",
+  "カートは 20% ではなく 25% の税を計算していました。計算を直し、テストで確かめています。",
+  "장바구니가 부가세를 20%가 아니라 25%로 계산했어요. 계산을 고쳤고, 테스트로 확인해요."
+ ],
+ "C’est prêt. Les essais passent.": [
+  "It’s ready. The tests pass.",
+  "Está listo. Las pruebas pasan.",
+  "Es ist fertig. Die Tests laufen durch.",
+  "できました。テストは通っています。",
+  "준비됐어요. 테스트도 통과해요."
+ ],
+ "L’iPhone n’a pas pu garder la clé. Réessayez.": [
+  "The iPhone couldn’t keep the key. Try again.",
+  "El iPhone no ha podido guardar la clave. Inténtelo de nuevo.",
+  "Das iPhone konnte den Schlüssel nicht speichern. Versuchen Sie es erneut.",
+  "iPhone がキーを保存できませんでした。もう一度お試しください。",
+  "iPhone이 키를 저장하지 못했어요. 다시 해 보세요."
+ ],
+ "Vous suivez déjà %@ projets. Retirez-en un d’abord.": [
+  "You already follow %@ projects. Remove one first.",
+  "Ya sigue %@ proyectos. Quite uno primero.",
+  "Sie verfolgen bereits %@ Projekte. Entfernen Sie zuerst eines.",
+  "すでに %@ 件のプロジェクトを見守っています。先に1件外してください。",
+  "이미 프로젝트 %@개를 지켜보고 있어요. 먼저 하나를 빼 주세요."
+ ],
+ "Pas de réponse de GitHub. Vérifiez votre connexion.": [
+  "No answer from GitHub. Check your connection.",
+  "GitHub no responde. Compruebe su conexión.",
+  "Keine Antwort von GitHub. Prüfen Sie Ihre Verbindung.",
+  "GitHub から応答がありません。接続を確認してください。",
+  "GitHub이 응답하지 않아요. 연결을 확인해 주세요."
+ ],
+ "GitHub ne reconnaît pas cette clé. Reliez GitHub de nouveau, dans Réglages.": [
+  "GitHub doesn’t recognise this key. Connect GitHub again, in Settings.",
+  "GitHub no reconoce esta clave. Vuelva a conectar GitHub, en Ajustes.",
+  "GitHub erkennt diesen Schlüssel nicht. Verbinden Sie GitHub erneut, in den Einstellungen.",
+  "GitHub がこのキーを認識しません。「設定」で GitHub を接続し直してください。",
+  "GitHub이 이 키를 알아보지 못해요. 설정에서 GitHub을 다시 연결해 주세요."
+ ],
+ "Votre clé GitHub n’a pas ce droit sur ce projet. Créez-en une nouvelle, dans Réglages.": [
+  "Your GitHub key doesn’t have this permission on this project. Create a new one, in Settings.",
+  "Su clave de GitHub no tiene este permiso en este proyecto. Cree una nueva, en Ajustes.",
+  "Ihr GitHub-Schlüssel hat dieses Recht für dieses Projekt nicht. Erstellen Sie einen neuen, in den Einstellungen.",
+  "この GitHub キーには、このプロジェクトでその権限がありません。「設定」で新しいキーを作ってください。",
+  "GitHub 키에 이 프로젝트에 대한 그 권한이 없어요. 설정에서 새 키를 만들어 주세요."
+ ],
+ "GitHub ne trouve plus ce projet ou ce travail.": [
+  "GitHub can no longer find this project or this job.",
+  "GitHub ya no encuentra este proyecto o este trabajo.",
+  "GitHub findet dieses Projekt oder diese Aufgabe nicht mehr.",
+  "GitHub でこのプロジェクトまたは作業が見つかりません。",
+  "GitHub에서 이 프로젝트나 작업을 더 이상 찾을 수 없어요."
+ ],
+ "GitHub demande d’attendre un peu. Réessayez dans quelques minutes.": [
+  "GitHub asks you to wait a little. Try again in a few minutes.",
+  "GitHub pide esperar un poco. Inténtelo de nuevo en unos minutos.",
+  "GitHub bittet um etwas Geduld. Versuchen Sie es in ein paar Minuten erneut.",
+  "GitHub が少し待つよう求めています。数分後にもう一度お試しください。",
+  "GitHub이 잠시 기다려 달라고 해요. 몇 분 뒤에 다시 해 보세요."
+ ],
+ "GitHub a refusé.": [
+  "GitHub refused.",
+  "GitHub lo ha rechazado.",
+  "GitHub hat abgelehnt.",
+  "GitHub に断られました。",
+  "GitHub이 거절했어요."
+ ],
+ "GitHub a refusé : %@": [
+  "GitHub refused: %@",
+  "GitHub lo ha rechazado: %@",
+  "GitHub hat abgelehnt: %@",
+  "GitHub に断られました：%@",
+  "GitHub이 거절했어요: %@"
+ ],
+ "Les essais ne passent pas": [
+  "The tests don’t pass",
+  "Las pruebas no pasan",
+  "Die Tests laufen nicht durch",
+  "テストが通りません",
+  "테스트가 통과하지 못했어요"
+ ],
+ "Bob a fini": [
+  "Bob has finished",
+  "Bob ha terminado",
+  "Bob ist fertig",
+  "Bob の作業が終わりました",
+  "Bob이 작업을 마쳤어요"
+ ],
+ "Bob suit pour vous leurs pull requests, leurs tickets et leurs essais.": [
+  "Bob follows their pull requests, issues and tests for you.",
+  "Bob sigue por usted sus pull requests, sus tickets y sus pruebas.",
+  "Bob verfolgt für Sie deren Pull Requests, Tickets und Tests.",
+  "Bob が、プルリクエスト、チケット、テストを代わりに見守ります。",
+  "Bob이 풀 리퀘스트, 티켓, 테스트를 대신 지켜봐요."
+ ],
+ "Choisir mes projets": [
+  "Choose my projects",
+  "Elegir mis proyectos",
+  "Meine Projekte auswählen",
+  "プロジェクトを選ぶ",
+  "내 프로젝트 고르기"
+ ],
+ "Introuvable avec cette clé": [
+  "Not found with this key",
+  "No se encuentra con esta clave",
+  "Mit diesem Schlüssel nicht gefunden",
+  "このキーでは見つかりません",
+  "이 키로는 찾을 수 없어요"
+ ],
+ "Rien en attente": [
+  "Nothing waiting",
+  "Nada pendiente",
+  "Nichts offen",
+  "待っているものはありません",
+  "기다리는 것이 없어요"
+ ],
+ "%@ à décider · %@ en cours": [
+  "%1$@ to decide · %2$@ in progress",
+  "%1$@ por decidir · %2$@ en curso",
+  "%1$@ zu entscheiden · %2$@ in Arbeit",
+  "判断待ち %1$@ 件 · 進行中 %2$@ 件",
+  "결정 대기 %1$@ · 진행 중 %2$@"
+ ],
+ "Aucune pull request ouverte.": [
+  "No open pull request.",
+  "Ninguna pull request abierta.",
+  "Kein offener Pull Request.",
+  "開いているプルリクエストはありません。",
+  "열려 있는 풀 리퀘스트가 없어요."
+ ],
+ "Aucun ticket ouvert.": [
+  "No open issue.",
+  "Ningún ticket abierto.",
+  "Kein offenes Ticket.",
+  "開いているチケットはありません。",
+  "열려 있는 티켓이 없어요."
+ ],
+ "Ne plus suivre": [
+  "Stop following",
+  "Dejar de seguir",
+  "Nicht mehr verfolgen",
+  "見守りをやめる",
+  "그만 지켜보기"
+ ],
+ "Ne plus suivre %@ ?": [
+  "Stop following %@?",
+  "¿Dejar de seguir %@?",
+  "%@ nicht mehr verfolgen?",
+  "%@ の見守りをやめますか？",
+  "%@ 프로젝트를 그만 지켜볼까요?"
+ ],
+ "Le projet reste sur GitHub. Vous pourrez le suivre de nouveau.": [
+  "The project stays on GitHub. You can follow it again later.",
+  "El proyecto sigue en GitHub. Podrá volver a seguirlo.",
+  "Das Projekt bleibt auf GitHub. Sie können es später wieder verfolgen.",
+  "プロジェクトは GitHub に残ります。あとでまた見守れます。",
+  "프로젝트는 GitHub에 그대로 있어요. 나중에 다시 지켜볼 수 있어요."
+ ],
+ "Privé": [
+  "Private",
+  "Privado",
+  "Privat",
+  "非公開",
+  "비공개"
+ ],
+ "Aucun projet": [
+  "No project",
+  "Ningún proyecto",
+  "Kein Projekt",
+  "プロジェクトがありません",
+  "프로젝트가 없어요"
+ ],
+ "Votre clé GitHub n’ouvre que les projets choisis à sa création.": [
+  "Your GitHub key only opens the projects chosen when it was created.",
+  "Su clave de GitHub solo abre los proyectos elegidos al crearla.",
+  "Ihr GitHub-Schlüssel öffnet nur die Projekte, die bei seiner Erstellung ausgewählt wurden.",
+  "GitHub キーで開けるのは、作成時に選んだプロジェクトだけです。",
+  "GitHub 키는 만들 때 고른 프로젝트만 열 수 있어요."
+ ],
+ "Mes projets": [
+  "My projects",
+  "Mis proyectos",
+  "Meine Projekte",
+  "マイプロジェクト",
+  "내 프로젝트"
+ ],
+ "Exemple": [
+  "Example",
+  "Ejemplo",
+  "Beispiel",
+  "サンプル",
+  "예시"
+ ],
+ "Quitter l’exemple": [
+  "Leave the example",
+  "Salir del ejemplo",
+  "Beispiel verlassen",
+  "サンプルを終了",
+  "예시 끝내기"
+ ],
+ "Projets suivis": [
+  "Projects followed",
+  "Proyectos seguidos",
+  "Verfolgte Projekte",
+  "見守り中のプロジェクト",
+  "지켜보는 프로젝트"
+ ],
+ "Retirer GitHub de cet iPhone": [
+  "Remove GitHub from this iPhone",
+  "Quitar GitHub de este iPhone",
+  "GitHub von diesem iPhone entfernen",
+  "この iPhone から GitHub を外す",
+  "이 iPhone에서 GitHub 빼기"
+ ],
+ "Retirer GitHub de cet iPhone ?": [
+  "Remove GitHub from this iPhone?",
+  "¿Quitar GitHub de este iPhone?",
+  "GitHub von diesem iPhone entfernen?",
+  "この iPhone から GitHub を外しますか？",
+  "이 iPhone에서 GitHub을 뺄까요?"
+ ],
+ "La clé est effacée de cet iPhone. Vos projets ne changent pas.": [
+  "The key is erased from this iPhone. Your projects don’t change.",
+  "La clave se borra de este iPhone. Sus proyectos no cambian.",
+  "Der Schlüssel wird von diesem iPhone gelöscht. Ihre Projekte ändern sich nicht.",
+  "キーはこの iPhone から消去されます。プロジェクトは変わりません。",
+  "키가 이 iPhone에서 지워져요. 프로젝트는 그대로예요."
+ ],
+ "Voir un exemple": [
+  "See an example",
+  "Ver un ejemplo",
+  "Beispiel ansehen",
+  "サンプルを見る",
+  "예시 보기"
+ ],
+ "Le téléphone parle directement à GitHub. Votre clé reste dans le trousseau de cet iPhone.": [
+  "The phone talks directly to GitHub. Your key stays in this iPhone’s keychain.",
+  "El teléfono habla directamente con GitHub. Su clave se queda en el llavero de este iPhone.",
+  "Das Telefon spricht direkt mit GitHub. Ihr Schlüssel bleibt im Schlüsselbund dieses iPhone.",
+  "iPhone は GitHub と直接やり取りします。キーはこの iPhone のキーチェーンに残ります。",
+  "휴대폰이 GitHub과 직접 주고받아요. 키는 이 iPhone의 키체인에 남아요."
+ ],
+ "Me prévenir": [
+  "Notify me",
+  "Avisarme",
+  "Mich benachrichtigen",
+  "通知する",
+  "알림 받기"
+ ],
+ "Quand Bob a fini ou attend votre accord. L’iPhone regarde GitHub de temps en temps, même fermé : c’est lui qui choisit le moment. Rien ne passe par un autre serveur.": [
+  "When Bob has finished or is waiting for your approval. The iPhone checks GitHub from time to time, even when the app is closed: it chooses when. Nothing goes through another server.",
+  "Cuando Bob ha terminado o espera su aprobación. El iPhone mira GitHub de vez en cuando, incluso con la aplicación cerrada: él elige el momento. Nada pasa por otro servidor.",
+  "Wenn Bob fertig ist oder auf Ihre Zustimmung wartet. Das iPhone schaut von Zeit zu Zeit bei GitHub nach, auch wenn die App geschlossen ist: Es wählt den Zeitpunkt selbst. Nichts läuft über einen anderen Server.",
+  "Bob の作業が終わったとき、または許可を待っているときに知らせます。アプリを閉じていても、iPhone がときどき GitHub を確認します。タイミングは iPhone が決めます。ほかのサーバーは一切通りません。",
+  "Bob이 작업을 마쳤거나 허락을 기다릴 때 알려요. 앱을 닫아도 iPhone이 가끔 GitHub을 확인해요. 언제 확인할지는 iPhone이 정해요. 다른 서버는 거치지 않아요."
+ ],
+ "L’éditeur, le terminal, le navigateur et les IA pour coder restent sur l’ordinateur. Ici, vous suivez, vous décidez, vous confiez.": [
+  "The editor, the terminal, the browser and the coding AIs stay on the computer. Here, you follow, you decide, you hand over.",
+  "El editor, el terminal, el navegador y las IA para programar se quedan en el ordenador. Aquí, usted sigue, decide y encarga.",
+  "Editor, Terminal, Browser und die KIs zum Programmieren bleiben auf dem Computer. Hier verfolgen, entscheiden und übergeben Sie.",
+  "エディタ、ターミナル、ブラウザ、コーディング用の AI はパソコンに残ります。ここでは、見守り、決め、任せます。",
+  "편집기, 터미널, 브라우저, 코딩용 AI는 컴퓨터에 남아요. 여기서는 지켜보고, 결정하고, 맡겨요."
+ ],
+ "Sur l’ordinateur": [
+  "On the computer",
+  "En el ordenador",
+  "Auf dem Computer",
+  "パソコンで",
+  "컴퓨터에서"
+ ],
+ "Autorisez les notifications pour Thanks Bob, dans les réglages de l’iPhone.": [
+  "Allow notifications for Thanks Bob, in the iPhone’s settings.",
+  "Permita las notificaciones para Thanks Bob, en los ajustes del iPhone.",
+  "Erlauben Sie Mitteilungen für Thanks Bob, in den Einstellungen des iPhone.",
+  "iPhone の「設定」で、Thanks Bob の通知を許可してください。",
+  "iPhone 설정에서 Thanks Bob의 알림을 허용해 주세요."
+ ],
+ "La page de GitHub s’ouvre déjà remplie. Choisissez vos projets, puis touchez « Generate token » tout en bas.": [
+  "The GitHub page opens already filled in. Choose your projects, then tap “Generate token” at the very bottom.",
+  "La página de GitHub se abre ya rellenada. Elija sus proyectos y toque «Generate token», abajo del todo.",
+  "Die GitHub-Seite öffnet sich bereits ausgefüllt. Wählen Sie Ihre Projekte und tippen Sie ganz unten auf „Generate token“.",
+  "GitHub のページは入力済みで開きます。プロジェクトを選び、いちばん下の「Generate token」をタップしてください。",
+  "GitHub 페이지가 이미 채워진 채로 열려요. 프로젝트를 고른 뒤 맨 아래의 ‘Generate token’을 눌러 주세요."
+ ],
+ "Créer ma clé sur GitHub": [
+  "Create my key on GitHub",
+  "Crear mi clave en GitHub",
+  "Meinen Schlüssel auf GitHub erstellen",
+  "GitHub でキーを作る",
+  "GitHub에서 내 키 만들기"
+ ],
+ "1. Créez votre clé": [
+  "1. Create your key",
+  "1. Cree su clave",
+  "1. Erstellen Sie Ihren Schlüssel",
+  "1. キーを作る",
+  "1. 키 만들기"
+ ],
+ "Clé GitHub": [
+  "GitHub key",
+  "Clave de GitHub",
+  "GitHub-Schlüssel",
+  "GitHub キー",
+  "GitHub 키"
+ ],
+ "2. Collez-la ici": [
+  "2. Paste it here",
+  "2. Péguela aquí",
+  "2. Fügen Sie ihn hier ein",
+  "2. ここに貼り付ける",
+  "2. 여기에 붙여 넣기"
+ ],
+ "Elle permet de lire vos projets, de fusionner, de commenter, d’écrire des tickets et d’arrêter des essais. Elle ne sert qu’entre cet iPhone et GitHub.": [
+  "It lets the app read your projects, merge, comment, write issues and stop tests. It is only used between this iPhone and GitHub.",
+  "Permite leer sus proyectos, fusionar, comentar, escribir tickets y detener pruebas. Solo se usa entre este iPhone y GitHub.",
+  "Er erlaubt, Ihre Projekte zu lesen, zu mergen, zu kommentieren, Tickets zu schreiben und Tests zu stoppen. Er wird nur zwischen diesem iPhone und GitHub verwendet.",
+  "プロジェクトの閲覧、マージ、コメント、チケットの作成、テストの停止ができます。この iPhone と GitHub の間でだけ使われます。",
+  "프로젝트 읽기, 병합, 댓글, 티켓 작성, 테스트 멈추기를 할 수 있어요. 이 iPhone과 GitHub 사이에서만 쓰여요."
+ ],
+ "La dictée n’est pas disponible pour l’instant.": [
+  "Dictation isn’t available right now.",
+  "El dictado no está disponible por ahora.",
+  "Das Diktat ist im Moment nicht verfügbar.",
+  "音声入力は今は使えません。",
+  "지금은 받아쓰기를 쓸 수 없어요."
+ ],
+ "Autorisez le micro et la dictée pour Thanks Bob, dans les réglages de l’iPhone.": [
+  "Allow the microphone and dictation for Thanks Bob, in the iPhone’s settings.",
+  "Permita el micrófono y el dictado para Thanks Bob, en los ajustes del iPhone.",
+  "Erlauben Sie Mikrofon und Diktat für Thanks Bob, in den Einstellungen des iPhone.",
+  "iPhone の「設定」で、Thanks Bob のマイクと音声入力を許可してください。",
+  "iPhone 설정에서 Thanks Bob의 마이크와 받아쓰기를 허용해 주세요."
+ ],
+ "Le micro n’a pas pu démarrer.": [
+  "The microphone couldn’t start.",
+  "El micrófono no ha podido iniciarse.",
+  "Das Mikrofon konnte nicht starten.",
+  "マイクを開始できませんでした。",
+  "마이크를 시작하지 못했어요."
+ ],
+ "Arrêter la dictée": [
+  "Stop dictation",
+  "Detener el dictado",
+  "Diktat beenden",
+  "音声入力を止める",
+  "받아쓰기 멈추기"
+ ],
+ "Pour %@": [
+  "For %@",
+  "Para %@",
+  "Für %@",
+  "%@ 宛て",
+  "%@에게"
+ ],
+ "Ceci est un exemple. Rien n’est envoyé.": [
+  "This is an example. Nothing is sent.",
+  "Esto es un ejemplo. No se envía nada.",
+  "Dies ist ein Beispiel. Es wird nichts gesendet.",
+  "これはサンプルです。何も送信されません。",
+  "이것은 예시예요. 아무것도 보내지 않아요."
+ ],
+ "À décider": [
+  "To decide",
+  "Por decidir",
+  "Zu entscheiden",
+  "判断待ち",
+  "결정 대기"
+ ],
+ "Rien n’attend votre accord.": [
+  "Nothing is waiting for your approval.",
+  "Nada espera su aprobación.",
+  "Nichts wartet auf Ihre Zustimmung.",
+  "許可を待っているものはありません。",
+  "허락을 기다리는 것이 없어요."
+ ],
+ "Aucun travail en cours.": [
+  "No job in progress.",
+  "Ningún trabajo en curso.",
+  "Keine Aufgabe in Arbeit.",
+  "進行中の作業はありません。",
+  "진행 중인 작업이 없어요."
+ ],
+ "Arrêter les essais ?": [
+  "Stop the tests?",
+  "¿Detener las pruebas?",
+  "Tests stoppen?",
+  "テストを止めますか？",
+  "테스트를 멈출까요?"
+ ],
+ "Ses essais n’ont pas réussi.": [
+  "Its tests did not pass.",
+  "Sus pruebas no han pasado.",
+  "Seine Tests sind nicht durchgelaufen.",
+  "テストは通っていません。",
+  "테스트가 통과하지 못했어요."
+ ],
+ "Fusionner cette pull request ?": [
+  "Merge this pull request?",
+  "¿Fusionar esta pull request?",
+  "Diesen Pull Request mergen?",
+  "このプルリクエストをマージしますか？",
+  "이 풀 리퀘스트를 병합할까요?"
+ ],
+ "« %@ » entre dans %@.": [
+  "“%1$@” goes into %2$@.",
+  "«%1$@» entra en %2$@.",
+  "„%1$@“ wird in %2$@ übernommen.",
+  "「%1$@」が %2$@ に入ります。",
+  "‘%1$@’이(가) %2$@에 들어가요."
+ ],
+ "Refuser cette pull request ?": [
+  "Decline this pull request?",
+  "¿Rechazar esta pull request?",
+  "Diesen Pull Request ablehnen?",
+  "このプルリクエストを断りますか？",
+  "이 풀 리퀘스트를 거절할까요?"
+ ],
+ "« %@ » est fermée sans être fusionnée. Sa branche reste là : vous pourrez la rouvrir.": [
+  "“%@” is closed without being merged. Its branch stays: you can reopen it.",
+  "«%@» se cierra sin fusionarse. Su rama sigue ahí: podrá reabrirla.",
+  "„%@“ wird geschlossen, ohne gemergt zu werden. Der Branch bleibt: Sie können ihn wieder öffnen.",
+  "「%@」はマージされずに閉じられます。ブランチは残るので、あとで開き直せます。",
+  "‘%@’은(는) 병합되지 않고 닫혀요. 브랜치는 남아 있어서 다시 열 수 있어요."
+ ],
+ "Confié": [
+  "Handed over",
+  "Encargado",
+  "Übergeben",
+  "依頼済み",
+  "맡김"
+ ],
+ "Refusée": [
+  "Declined",
+  "Rechazada",
+  "Abgelehnt",
+  "却下",
+  "거절됨"
+ ],
+ "Brouillon : Bob y travaille encore": [
+  "Draft: Bob is still working on it",
+  "Borrador: Bob sigue trabajando en ello",
+  "Entwurf: Bob arbeitet noch daran",
+  "下書き：Bob がまだ作業中です",
+  "초안: Bob이 아직 작업 중이에요"
+ ],
+ "Conflit avec %@": [
+  "Conflict with %@",
+  "Conflicto con %@",
+  "Konflikt mit %@",
+  "%@ とコンフリクト",
+  "%@와(과) 충돌"
+ ],
+ "Essais en cours": [
+  "Tests running",
+  "Pruebas en curso",
+  "Tests laufen",
+  "テスト実行中",
+  "테스트 진행 중"
+ ],
+ "Essais ratés": [
+  "Tests failed",
+  "Pruebas fallidas",
+  "Tests fehlgeschlagen",
+  "テスト失敗",
+  "테스트 실패"
+ ],
+ "Essais arrêtés": [
+  "Tests stopped",
+  "Pruebas detenidas",
+  "Tests gestoppt",
+  "テスト停止",
+  "테스트 멈춤"
+ ],
+ "Essais réussis": [
+  "Tests passed",
+  "Pruebas superadas",
+  "Tests bestanden",
+  "テスト成功",
+  "테스트 통과"
+ ],
+ "Pas d’essais": [
+  "No tests",
+  "Sin pruebas",
+  "Keine Tests",
+  "テストなし",
+  "테스트 없음"
+ ],
+ "Que faut-il changer ?": [
+  "What needs to change?",
+  "¿Qué hay que cambiar?",
+  "Was soll geändert werden?",
+  "何を変えますか？",
+  "무엇을 바꿀까요?"
+ ],
+ "Suivez, décidez, confiez": [
+  "Follow, decide, hand over",
+  "Siga, decida, encargue",
+  "Verfolgen, entscheiden, übergeben",
+  "見守る、決める、任せる",
+  "지켜보고, 결정하고, 맡기세요"
+ ],
+ "Reliez GitHub pour voir ce que Bob a fini, ce qui attend votre accord, et lui confier un travail à la voix.": [
+  "Connect GitHub to see what Bob has finished, what is waiting for your approval, and to hand him a job by voice.",
+  "Conecte GitHub para ver lo que Bob ha terminado, lo que espera su aprobación, y encargarle un trabajo con la voz.",
+  "Verbinden Sie GitHub, um zu sehen, was Bob erledigt hat und was auf Ihre Zustimmung wartet, und um ihm per Sprache eine Aufgabe zu übergeben.",
+  "GitHub を接続すると、Bob が終えた作業や許可待ちの作業を確認でき、声で作業を任せられます。",
+  "GitHub을 연결하면 Bob이 마친 작업과 허락을 기다리는 작업을 보고, 말로 작업을 맡길 수 있어요."
+ ],
+ "Choisissez vos projets": [
+  "Choose your projects",
+  "Elija sus proyectos",
+  "Wählen Sie Ihre Projekte",
+  "プロジェクトを選んでください",
+  "프로젝트를 골라 주세요"
  ]
 }

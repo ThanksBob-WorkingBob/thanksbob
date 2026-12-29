@@ -7,6 +7,8 @@
 	objects = {
 		C30000000000000000000001 /* Atelier in Frameworks */ = {isa = PBXBuildFile; platformFilters = (macos, ); productRef = C30000000000000000000002 /* Atelier */; };
 		C30000000000000000000002 /* Atelier */ = {isa = XCSwiftPackageProductDependency; productName = Atelier; };
+		D40000000000000000000001 /* Suivi in Frameworks */ = {isa = PBXBuildFile; platformFilters = (ios, ); productRef = D40000000000000000000002 /* Suivi */; };
+		D40000000000000000000002 /* Suivi */ = {isa = XCSwiftPackageProductDependency; productName = Suivi; };
 		C30000000000000000000003 /* XCLocalSwiftPackageReference "Atelier" */ = {isa = XCLocalSwiftPackageReference; relativePath = Atelier; };
 		C30000000000000000000004 /* SwiftTerm in Frameworks */ = {isa = PBXBuildFile; platformFilters = (macos, ); productRef = C30000000000000000000005 /* SwiftTerm */; };
 		C30000000000000000000005 /* SwiftTerm */ = {isa = XCSwiftPackageProductDependency; package = C30000000000000000000006 /* XCRemoteSwiftPackageReference "SwiftTerm" */; productName = SwiftTerm; };
@@ -198,6 +200,7 @@
 				B10000000000000000000021 /* Sparkle */,
 				C30000000000000000000002 /* Atelier */,
 				C30000000000000000000005 /* SwiftTerm */,
+				D40000000000000000000002 /* Suivi */,
 			);
 			productName = ThanksBob;
 			productReference = B10000000000000000000004 /* ThanksBob.app */;
@@ -254,6 +257,7 @@
 				B10000000000000000000020 /* Sparkle in Frameworks */,
 				C30000000000000000000001 /* Atelier in Frameworks */,
 				C30000000000000000000004 /* SwiftTerm in Frameworks */,
+				D40000000000000000000001 /* Suivi in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -301,6 +305,7 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = iPhone.entitlements;
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = Mac.entitlements;
 				"INFOPLIST_FILE[sdk=macosx*]" = "Mac-Info.plist";
+				"INFOPLIST_FILE[sdk=iphone*]" = "iPhone-Info.plist";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_APP_SANDBOX = YES;
@@ -337,6 +342,7 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = iPhone.entitlements;
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = Mac.entitlements;
 				"INFOPLIST_FILE[sdk=macosx*]" = "Mac-Info.plist";
+				"INFOPLIST_FILE[sdk=iphone*]" = "iPhone-Info.plist";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_APP_SANDBOX = YES;

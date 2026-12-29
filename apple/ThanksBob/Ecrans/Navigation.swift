@@ -31,6 +31,8 @@ struct Navigation: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        // Revenu de Working Bob par la bascule : on reste sur les réglages.
+        .onAppear { if etat.ouvreReglages { etat.ouvreReglages = false; onglet = .reglages } }
         .onChange(of: etat.rayonIA) { if etat.rayonIA { onglet = .decouvrir } }
         .onChange(of: etat.ouvreWidgets, initial: true) { if etat.ouvreWidgets { onglet = .reglages } }
         .onChange(of: etat.demandeWidget) { if etat.demandeWidget != nil { etat.chemin = []; onglet = .reglages } }
