@@ -2180,5 +2180,13 @@ DICO = {
 "Appel terminé.": "통화가 끝났습니다.",
 "Je travaille encore. Je vous raconte dès que j’ai fini.": "아직 작업 중입니다. 끝나는 대로 이야기해 드리겠습니다.",
 "Rien à raconter pour l’instant.": "지금은 이야기할 것이 없습니다.",
-"Yap supprimé": "얩을 삭제했습니다"
+"Yap supprimé": "얩을 삭제했습니다",
+"Voix et yap": "음성과 얩",
+"Barre de voix": "음성 바",
+"Une barre de boutons à gauche de la discussion. Parlez sans vous arrêter : le texte s’écrit, et vous relisez avant d’envoyer.": "대화 왼쪽에 있는 버튼 바입니다. 멈추지 않고 말하면 글로 적히고, 보내기 전에 다시 읽을 수 있습니다.",
+"Vous parlez, il répond à voix haute, puis il écoute de nouveau.": "말씀하시면 Bob이 소리 내어 대답하고 다시 듣습니다.",
+"Bob lit sa dernière réponse à voix haute, avec les fichiers changés.": "Bob이 마지막 답변을 변경된 파일과 함께 소리 내어 읽습니다.",
+"Garde sur cet appareil le texte de chaque yap, pour le reprendre plus tard.": "얩의 글을 이 기기에 보관하여 나중에 다시 쓸 수 있게 합니다.",
+"Ce qui écoute votre voix, et la voix de Bob": "목소리를 듣는 기능과 Bob의 목소리",
+"Cette option s’allume dans Paramètres, À l’essai.": "이 옵션은 설정, 실험 기능에서 켤 수 있습니다."
 }

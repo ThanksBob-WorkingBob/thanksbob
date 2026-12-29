@@ -2180,5 +2180,13 @@ DICO = {
 "Appel terminé.": "Call ended.",
 "Je travaille encore. Je vous raconte dès que j’ai fini.": "I’m still working. I’ll tell you as soon as I’m done.",
 "Rien à raconter pour l’instant.": "Nothing to tell yet.",
-"Yap supprimé": "Yap deleted"
+"Yap supprimé": "Yap deleted",
+"Voix et yap": "Voice and yap",
+"Barre de voix": "Voice bar",
+"Une barre de boutons à gauche de la discussion. Parlez sans vous arrêter : le texte s’écrit, et vous relisez avant d’envoyer.": "A bar of buttons to the left of the conversation. Talk without stopping: the text is written for you, and you read it again before sending.",
+"Vous parlez, il répond à voix haute, puis il écoute de nouveau.": "You speak, he answers out loud, then he listens again.",
+"Bob lit sa dernière réponse à voix haute, avec les fichiers changés.": "Bob reads his last answer out loud, with the changed files.",
+"Garde sur cet appareil le texte de chaque yap, pour le reprendre plus tard.": "Keeps the text of each yap on this device, so you can use it again later.",
+"Ce qui écoute votre voix, et la voix de Bob": "What listens to your voice, and Bob’s voice",
+"Cette option s’allume dans Paramètres, À l’essai.": "This option is turned on in Settings, Experimental."
 }

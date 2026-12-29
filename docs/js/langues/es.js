@@ -2180,5 +2180,13 @@ DICO = {
 "Appel terminé.": "Llamada terminada.",
 "Je travaille encore. Je vous raconte dès que j’ai fini.": "Todavía estoy trabajando. Se lo cuento en cuanto termine.",
 "Rien à raconter pour l’instant.": "Nada que contar por ahora.",
-"Yap supprimé": "Yap eliminado"
+"Yap supprimé": "Yap eliminado",
+"Voix et yap": "Voz y yap",
+"Barre de voix": "Barra de voz",
+"Une barre de boutons à gauche de la discussion. Parlez sans vous arrêter : le texte s’écrit, et vous relisez avant d’envoyer.": "Una barra de botones a la izquierda de la conversación. Hable sin parar: el texto se escribe solo, y usted lo relee antes de enviarlo.",
+"Vous parlez, il répond à voix haute, puis il écoute de nouveau.": "Usted habla, él responde en voz alta y vuelve a escuchar.",
+"Bob lit sa dernière réponse à voix haute, avec les fichiers changés.": "Bob lee su última respuesta en voz alta, con los archivos cambiados.",
+"Garde sur cet appareil le texte de chaque yap, pour le reprendre plus tard.": "Guarda en este dispositivo el texto de cada yap, para recuperarlo más tarde.",
+"Ce qui écoute votre voix, et la voix de Bob": "Lo que escucha su voz, y la voz de Bob",
+"Cette option s’allume dans Paramètres, À l’essai.": "Esta opción se activa en Ajustes, En pruebas."
 }

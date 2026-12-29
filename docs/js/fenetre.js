@@ -12,7 +12,7 @@ import { bord, changees } from './tailles.js';
 /** Réglages remis à zéro par « Rétablir ». Les projets, les scripts et les panneaux ouverts restent. */
 export const REMIS = ['besoin', 'nappli', 'aplat', 'ordre', 'encours', 'taille', 'retour', 'envoi', 'etapes', 'sanscout', 'acces', 'prefixe', 'clos', 'accueil',
   'sansnav', 'cepingle', 'carch', 'csup', 'cterm', 'reste', 'heure', 'jeu', 'theme', 'couleur', 'contraste', 'largeur', 'pd', 'police', 'corps', 'mono', 'img', 'relance', 'fin', 'annonce', 'titrefil', 'difcote', 'difesp', 'difouvert', 'difcoul', 'difpan', 'liens', 'touches',
-  'moteur', 'navprive', 'depart', 'closgarde', 'matin', 'tirer', 'eveil', 'diffusion', 'zone', 'sanscap', 'capmuet', 'capsansflash', 'secours', 'reprise', 'compact', 'suite', 'revue', 'profils', 'profil', 'fusion', 'vidvoix', 'apppage', 'canal'];
+  'moteur', 'navprive', 'depart', 'closgarde', 'matin', 'tirer', 'eveil', 'diffusion', 'zone', 'sanscap', 'capmuet', 'capsansflash', 'secours', 'reprise', 'compact', 'suite', 'revue', 'profils', 'profil', 'fusion', 'vidvoix', 'apppage', 'canal', 'voix', 'sansappel', 'sansraconte', 'sansyaps'];
 /** Composants open source livrés avec l'application : nom, version, licence, fichier du texte. Les versions sont celles de docs/moteur/VERSIONS.md. */
 export const COMPOSANTS = [
   ['wllama (llama.cpp)', '4.1.0', 'MIT', 'moteur/LICENCE-wllama.txt'], ['PDF.js', '6.5.438', 'Apache 2.0', 'moteur/LICENCE-pdfjs.txt'], ['Tesseract.js', '7.0.0', 'Apache 2.0', 'moteur/LICENCE-tesseract.txt'],
@@ -173,7 +173,13 @@ export function fenetre(o, P, h) {
       const a = at();
       return titre(L`À l’essai`) + `<p class="sous">${L`Des fonctions encore jeunes. Elles peuvent changer.`}</p>` + carte('',
         tog('rgatb:diffusion', a.diffusion, L`Mode diffusion`, L`Masque à l’écran les adresses e-mail, les adresses IP et les clés reconnues, pour partager votre écran. Certaines peuvent rester visibles. Le texte envoyé et copié ne change pas.`),
-        /Mac/.test(navigator.platform) ? '' : tog('rgatb:zone', a.zone, L`Rester dans la zone de notification`, L`Fermer la fenêtre laisse Working Bob ouvert, pour que Bob finisse son travail. Rouvrez-le ou quittez-le depuis son icône.`));
+        /Mac/.test(navigator.platform) ? '' : tog('rgatb:zone', a.zone, L`Rester dans la zone de notification`, L`Fermer la fenêtre laisse Working Bob ouvert, pour que Bob finisse son travail. Rouvrez-le ou quittez-le depuis son icône.`))
+        + (PONT ? carte(L`Voix et yap`,
+          tog('rgatb:voix', a.voix, L`Barre de voix`, L`Une barre de boutons à gauche de la discussion. Parlez sans vous arrêter : le texte s’écrit, et vous relisez avant d’envoyer.`),
+          ...a.voix ? [tog('rgatb:sansappel', !a.sansappel, L`Appeler Bob`, L`Vous parlez, il répond à voix haute, puis il écoute de nouveau.`),
+            tog('rgatb:sansraconte', !a.sansraconte, L`Raconte-moi`, L`Bob lit sa dernière réponse à voix haute, avec les fichiers changés.`),
+            tog('rgatb:sansyaps', !a.sansyaps, L`Mes yaps`, L`Garde sur cet appareil le texte de chaque yap, pour le reprendre plus tard.`)] : [],
+          ligne('rg:voix', L`Voix et dictée`, L`Ce qui écoute votre voix, et la voix de Bob`)) + (a.voix && o.S().dic === 'non' ? `<p class="soft">${L`La dictée est désactivée. Réactivez-la dans Paramètres, Voix et dictée.`}</p>` : '') : '');
     },
     projets() {
       const l = o.atelier().liste();

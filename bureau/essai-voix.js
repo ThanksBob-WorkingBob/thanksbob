@@ -47,6 +47,13 @@ await p.evaluate(() => {
   globalThis.SpeechSynthesisUtterance = function (text) { this.text = text; };
 });
 
+// Éteinte au début : elle s'allume dans Paramètres, À l'essai.
+await attends(500); note('au début : pas de barre, le bouton micro habituel', !await p.isVisible('#vx') && await p.$$eval('.say [data-a^="mic:"]', l => l.some(b => getComputedStyle(b).display !== 'none')));
+await p.keyboard.press('Control+Shift+Y'); note('raccourci sans la barre : il dit où l’allumer', await jusque(async () => /À l’essai/.test(await p.innerText('#toast')), 3000));
+const labo = async (...l) => { await p.keyboard.press('Control+,'); await p.waitForSelector('.rwf'); await p.click('.rwn [data-a="rg:labo"]'); for (const k of l) await p.click(`.rwf .sc [data-a="rgatb:${k}"]`); await attends(200); };
+await labo('voix'); note('À l’essai : la barre s’allume, ses trois options avec', await p.$$eval('.rwf .sc [data-a^="rgatb:sans"]', l => l.map(b => b.getAttribute('aria-checked')).join()) === 'true,true,true'); await p.locator('.rwf .sc [data-a="rgatb:sansyaps"]').scrollIntoViewIfNeeded(); await attends(300); await p.screenshot({ path: join(PHOTOS, 'voix-a-l-essai.png') });
+await p.click('.rwf .sc [data-a="rgatb:sansappel"]'); await p.click('.rwf .sc [data-a="rgatb:sansyaps"]'); await p.keyboard.press('Escape'); await attends(400);
+note('options coupées : leurs boutons s’en vont', await p.$$eval('#vx button', l => l.map(b => b.dataset.a).join()) === 'vx:yap,vx:lire'); await labo('sansappel', 'sansyaps'); await p.keyboard.press('Escape'); await attends(300);
 // La barre, à la page d'ouverture.
 await p.waitForSelector('#vx', { timeout: 15000 }); await attends(500);
 const cadre = s => p.$eval(s, e => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, d: r.right, b: r.bottom, l: r.width, h: r.height }; });
@@ -63,7 +70,7 @@ await p.click('.wbd [data-a="atdossier"]'); await p.waitForSelector('#ated .cm-c
 await p.keyboard.press('Control+j'); await p.waitForSelector('.attty.on', { timeout: 20000 }); await attends(800);
 await p.fill('#say', 'Où est le panier ?'); await p.click('[data-a="send"]'); await jusque(async () => (await p.$$('.tools')).length === 1); await attends(500);
 const v = await cadre('#vx'), s = await cadre('.say'), t = await cadre('[data-a="atterm"]'), c = await cadre('.crumb'), txt = await cadre('#log .wrap');
-note('alignée : bord gauche de la saisie, ligne des boutons du haut, 12 au-dessus de la saisie ' + JSON.stringify([v, s.y]), Math.abs(v.x - s.x) < 1 && Math.abs(v.y - t.y) < 1 && v.l === 40 && Math.abs(s.y - v.b - 12) <= 6);
+note('alignée : bord gauche de la saisie, ligne des boutons du haut, 12 au-dessus de la saisie ' + JSON.stringify([v, s.y]), Math.abs(v.x - s.x) < 1 && Math.abs(v.y - t.y) < 1 && v.l === 40 && Math.abs(s.y - v.b - 12) <= 2);
 note('rien dessous : ni le titre, ni le texte', c.x >= v.d + 11 && txt.x >= v.d + 11);
 note('même taille, sections ouvertes ou fermées', Math.abs(libre.h - v.h) <= 2);
 await p.screenshot({ path: join(PHOTOS, 'voix-repos.png') });
@@ -74,7 +81,7 @@ await p.fill('#say', 'Note :'); await vx('yap'); note('yap : le micro s’ouvre'
 await jusque(async () => /panier/.test(await say())); const avant = POSTES.length;
 await p.screenshot({ path: join(PHOTOS, 'voix-yap.png') });
 note('yap : le texte arrive au fil de la voix, à la suite', /^Note : Je veux que le panier garde/.test(await say()) && await mode() === 'yap');
-const couleurs = () => p.$eval('#vx canvas', e => { const d = e.getContext('2d').getImageData(0, 0, e.width, e.height).data; let r = 0, b = 0, n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 60) { n++; r += d[i]; b += d[i + 2]; } return { n, rb: r / (b || 1) }; });
+const couleurs = () => p.$eval('#vx canvas', e => { const d = e.getContext('2d').getImageData(0, 0, e.width, e.height).data; let n = 0, c = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 60) { n++; c += Math.max(d[i], d[i + 1]) > d[i + 2] + 3; } return { n, autres: c / (n || 1) }; });   // autres : ce qui n'est pas bleu
 const multi = await couleurs();
 await jusque(async () => /ferme la page/.test(await say())); await vx('pause'); await attends(200); const e0 = ecoutes; await attends(4500); note('pause : plus rien n’est écouté', ecoutes - e0 <= 1); await vx('pause');
 await jusque(async () => /préviens/.test(await say())); await vx('fin'); await attends(600);
@@ -87,7 +94,7 @@ await p.click('.yp > button'); await attends(300); note('mes yaps : remis dans l
 DITS.push('Est-ce que le panier tient le coup ?', '', ''); lent = 1200; await p.evaluate(() => { globalThis.duree = 2500; }); await vx('appel'); await jusque(async () => await mode() === 'appel');
 note('appel : la question part seule, à la fin de la phrase', await jusque(() => POSTES.length > avant) && /tient le coup/.test(POSTES.at(-1)) && /à voix haute/.test(POSTES.at(-1)));
 note('appel : Bob répond à voix haute', await jusque(async () => (await p.evaluate(() => globalThis.dites)).some(x => /Le panier garde bien/.test(x))));
-await attends(1200); const bleu = await couleurs(); await p.screenshot({ path: join(PHOTOS, 'voix-appel-bob.png') }); note('ruban : de toutes les couleurs pour la personne, bleu pour Bob ' + JSON.stringify([multi, bleu]), multi.n > 100 && bleu.n > 100 && bleu.rb < .8 && multi.rb > bleu.rb);
+await attends(1200); const bleu = await couleurs(); await p.screenshot({ path: join(PHOTOS, 'voix-appel-bob.png') }); note('ruban : de toutes les couleurs pour la personne, bleu pour Bob ' + JSON.stringify([multi, bleu]), multi.n > 100 && bleu.n > 100 && multi.autres > .05 && bleu.autres < .01);
 const e1 = ecoutes, parle = await p.$('#vx .bleu'); await vx('coupe'); await attends(300); note('appel : couper Bob rend la parole', !!parle && await mode() === 'appel' && !!await p.$('#vx .vif') && ecoutes === e1 && !(await p.evaluate(() => globalThis.dites)).some(x => /Douze/.test(x)));
 await p.screenshot({ path: join(PHOTOS, 'voix-appel-vous.png') });
 note('appel : un bruit sans mot n’envoie rien', await jusque(() => ecoutes > e1, 9000) && (await attends(500), POSTES.length === avant + 1));

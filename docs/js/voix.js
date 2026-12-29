@@ -1,5 +1,6 @@
 // La barre de voix de Working Bob, sur l'ordinateur : parler sans s'arrêter, appeler Bob, l'écouter raconter, retrouver ses yaps.
 // Que des boutons, avec un ruban entre eux : de toutes les couleurs quand la personne parle, bleu quand c'est Bob.
+// Elle s'allume dans Paramètres, À l'essai (S.at.voix), où chaque option a son interrupteur.
 // La voix écrit et demande. Elle ne donne jamais d'accord : une commande ou un fichier se valide toujours d'un clic.
 import { L, REGION } from './langue.js';
 import { ic } from './images.js';
@@ -44,8 +45,9 @@ export const voixWb = (o, E) => {
 
   // ---------- Dessin ----------
   const b = (a, i, t, k = '', plus = '') => `<button data-a="vx:${a}"${k ? ` class="${k}"` : ''} aria-label="${t}" title="${t}"${plus}>${I[i]}</button>`;
+  const reg = () => E.S.at || {};
   const ETATS = {
-    repos: () => [b('yap', 'mic', L`Parler sans s’arrêter`), [b('appel', 'tel', L`Appeler Bob`), b('lire', 'hp', L`Raconte-moi`), b('boite', 'yap', L`Mes yaps`, '', ' aria-haspopup="dialog"')]],
+    repos: () => [b('yap', 'mic', L`Parler sans s’arrêter`), [reg().sansappel ? '' : b('appel', 'tel', L`Appeler Bob`), reg().sansraconte ? '' : b('lire', 'hp', L`Raconte-moi`), reg().sansyaps ? '' : b('boite', 'yap', L`Mes yaps`, '', ' aria-haspopup="dialog"')].filter(Boolean)],
     yap: () => [b('fin', 'mic', L`J’ai fini`, pause ? '' : 'vif', ' aria-pressed="true"'), [pause ? b('pause', 'suite', L`Continuer`) : b('pause', 'pause', L`Pause`), b('fin', 'ok', L`J’ai fini`, 'oui')]],
     appel: () => [bob || pense ? b('coupe', 'mic', L`Reprendre la parole`) : b('pause', 'mic', pause ? L`Rouvrir le micro` : L`Couper le micro`, pause ? '' : 'vif', ` aria-pressed="${!pause}"`),
       [bob || pense ? b('coupe', 'muet', L`Couper Bob`, 'bleu') : b('sansvoix', 'muet', sansVoix ? L`Laisser Bob parler` : L`Bob répond sans parler`, sansVoix ? 'bleu' : '', ` aria-pressed="${sansVoix}"`), b('raccroche', 'tel', L`Raccrocher`, 'non')]],
@@ -63,9 +65,9 @@ export const voixWb = (o, E) => {
   };
 
   // Où elle se pose : sur la ligne des boutons du haut, au bord gauche de la zone d'écriture, et jusqu'au-dessus d'elle quand tout est ouvert.
-  const ECART = 12, MIN = 156, BAS = 166;
+  const ECART = 12, MIN = 156, BAS = 162;
   let haute = 0;
-  const la = () => o.wb() && o.pc() && o.enregistre && E.S.dic !== 'non' && ['chat', 'home'].includes(E.S.v);
+  const la = () => o.wb() && reg().voix && o.pc() && o.enregistre && E.S.dic !== 'non' && ['chat', 'home'].includes(E.S.v);
   const placer = () => {
     const sc = la() && $('main .sc'), z = sc && sc.getBoundingClientRect();
     H.classList.remove('vxs');
@@ -168,7 +170,7 @@ export const voixWb = (o, E) => {
     file = file.then(() => {
       if (panne !== true && attendu && mode === 'repos') $('#toast').hidden = true;
       const t = l.join(' '); if (!t) return panne !== true && mode === 'repos' && toast(L`Je n’ai rien entendu.`);
-      const s = E.S; s.yaps = [{ id: o.nid(), who: qui, t, le: Date.now() }, ...(s.yaps || []).filter(y => y.t !== t || y.who !== qui)].slice(0, 60); o.save();
+      const s = E.S; if (!reg().sansyaps) s.yaps = [{ id: o.nid(), who: qui, t, le: Date.now() }, ...(s.yaps || []).filter(y => y.t !== t || y.who !== qui)].slice(0, 60); o.save();
       if (mode === 'repos' && !D.open) $('#say')?.focus();
     });
   };
@@ -235,5 +237,5 @@ export const voixWb = (o, E) => {
   };
   return { placer, repondu, montree: () => !barre.hidden, enAppel: c => mode === 'appel' && c === fil, actions: { vx: (a, x) => FAIRE[a]?.(x) },
     /** Le raccourci du clavier : commencer un yap, ou le finir. Faux si la barre n'est pas là. */
-    dicter() { if (barre.hidden) return false; mode === 'yap' ? finir() : commencer('yap'); return true; }, faire: a => { if (!barre.hidden) FAIRE[a](); } };
+    dicter() { if (barre.hidden) return false; mode === 'yap' ? finir() : commencer('yap'); return true; }, faire: (a, sans) => { if (reg().voix && !reg()[sans]) { if (!barre.hidden) FAIRE[a](); } else toast(L`Cette option s’allume dans Paramètres, À l’essai.`); } };
 };

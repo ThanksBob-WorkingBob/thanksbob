@@ -2180,5 +2180,13 @@ DICO = {
 "Appel terminé.": "通話が終わりました。",
 "Je travaille encore. Je vous raconte dès que j’ai fini.": "まだ作業中です。終わったらすぐにお話しします。",
 "Rien à raconter pour l’instant.": "今のところ、お話しすることはありません。",
-"Yap supprimé": "ヤップを削除しました"
+"Yap supprimé": "ヤップを削除しました",
+"Voix et yap": "音声とヤップ",
+"Barre de voix": "音声バー",
+"Une barre de boutons à gauche de la discussion. Parlez sans vous arrêter : le texte s’écrit, et vous relisez avant d’envoyer.": "会話の左側に出るボタンのバーです。止まらずに話すと文字になり、送る前に読み直せます。",
+"Vous parlez, il répond à voix haute, puis il écoute de nouveau.": "あなたが話すと、Bobが声で答え、また聞く状態に戻ります。",
+"Bob lit sa dernière réponse à voix haute, avec les fichiers changés.": "Bobが最後の答えを、変更したファイルと一緒に読み上げます。",
+"Garde sur cet appareil le texte de chaque yap, pour le reprendre plus tard.": "ヤップの文章をこの端末に保存し、後でまた使えるようにします。",
+"Ce qui écoute votre voix, et la voix de Bob": "声を聞き取るものと、Bobの声",
+"Cette option s’allume dans Paramètres, À l’essai.": "このオプションは「設定」の「お試し中」でオンにできます。"
 }
