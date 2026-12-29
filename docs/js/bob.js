@@ -1,7 +1,8 @@
 // Bob, la mascotte : rendu en 3D dans Blender (dossier bob3d), en couches que la carte graphique anime en douceur.
 // États : (rien) repos, think réflexion (l'étoile sur son ventre s'allume), listen écoute, salut accueil, invite montre du bras ce qui est en dessous.
-// De lui-même : un clin d'œil de temps en temps, il s'endort quand rien ne bouge et sursaute au réveil. feter() le fait sauter de joie.
+// De lui-même : un clin d'œil de temps en temps, il s'endort quand rien ne bouge et sursaute au réveil (Thanks Bob). feter() le fait sauter de joie.
 // Working Bob : le même Bob en guerrier (html.terminal, ou la classe « guerrier » sur le site), avec les mêmes mouvements.
+// Quand rien ne bouge, le guerrier ne dort pas : il dégaine son katana et tranche le code qui arrive sur lui (bob3d/combat.py). Un clic, et il rengaine.
 // Quand on le touche, il rit et se tortille, comme sous des chatouilles.
 const VS = 'attribute vec2 a;varying vec2 p;void main(){p=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}';
 const FS = `precision highp float;varying vec2 p;uniform sampler2D s,n,Q,W;uniform float t,e,b,v,m,j,i,K,A;uniform vec2 z;uniform vec4 V;uniform float J,H;
@@ -107,11 +108,11 @@ function texture(x) {
 }
 
 const cil = t => { const x = t % 4.3, y = (t + 1.1) % 11.7, f = z => z < .2 ? Math.abs(z - .1) / .1 : 1; return Math.min(f(x), f(y)); };
-// Sommeil : après une minute sans geste ni frappe. Le premier geste le réveille en sursaut.
+// Sommeil, ou combat du guerrier : après une minute sans geste ni frappe. Le premier geste réveille Bob en sursaut ; le guerrier attend un clic, une touche ou un défilement, pas un simple passage de la souris.
 let SOMMEIL = 60000;
 export const dormirApres = ms => { SOMMEIL = ms; };
 let geste = performance.now(), reveil = 0, fete = 0, dort = false;
-const bouge = () => { const n = performance.now(); if (dort) { dort = false; reveil = n + 900; } geste = n; };
+const bouge = ev => { if (combat.f !== null && dort && ev.type === 'pointermove') return; const n = performance.now(); if (dort) { dort = false; reveil = n + 900; } geste = n; };
 for (const n of ['pointerdown', 'pointermove', 'keydown', 'input', 'wheel', 'touchmove']) document.addEventListener(n, bouge, { passive: true, capture: true });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) geste = performance.now(); });
 /** Bob saute de joie : une IA est prête, une réponse est finie. */
@@ -121,17 +122,59 @@ const zzz = (g, n, t, f, miroir) => { // de petits z montent de sa tête
   for (let i = 0; i < 3; i++) { const a = (t * .32 + i / 3) % 1; g.globalAlpha = f * Math.sin(Math.PI * a) * .95; g.font = `800 ${n * (.055 + .06 * a)}px "Atkinson Hyperlegible Next",sans-serif`; g.save(); g.translate(n * (.80 + .10 * a + .015 * Math.sin(a * 9)), n * (.40 - .27 * a)); if (miroir) g.scale(-1, 1); g.fillText('z', 0, 0); g.restore(); }
   g.globalAlpha = 1;
 };
+// Le combat (img/combat-*.webp) : « debut » images où il dégaine, jouées à l'envers quand il rengaine, puis « boucle » images qui tournent en rond. Mêmes nombres que dans bob3d/combat.py.
+const COMBAT = { ips: 24, debut: 22, boucle: 84, l: 640, h: 488, col: 6, lig: 5, x0: -.42, x1: 1.74, y0: -.50 };
+// f : l'image en cours, null au repos. a : combien elle se voit. de : l'image d'où il rengaine, qui s'efface (d).
+const combat = { f: null, a: 0, de: 0, d: 0, planches: null, rate: 0 }, scenes = new Map();
+async function apprendre() {
+  if (combat.planches) return;
+  combat.planches = [];
+  try { combat.planches = await Promise.all(Array.from({ length: Math.ceil((COMBAT.debut + COMBAT.boucle) / COMBAT.col / COMBAT.lig) }, (_, i) => lire(`combat-${i}`))); }
+  catch (e) { console.error(e); combat.rate = performance.now(); combat.planches = null; }
+}
+/** Fait avancer le combat, le même pour tous les Bob de l'écran. */
+function combattre(dt, guerrier) {
+  const c = combat, veut = guerrier && dort;
+  if (veut && c.f === null && c.planches?.length) c.f = 0;
+  if (c.f === null) { if (!dort && c.planches?.length && performance.now() - geste < 1000) c.planches = null; return; } // rengainé : la mémoire est rendue
+  if (calme.matches) { if (veut) { c.f = COMBAT.debut; c.a = 1; c.d = 0; } else { c.f = null; c.a = 0; } return; } // sans mouvement : il reste en garde
+  if (veut) {
+    c.a = Math.min(1, c.a + dt / .3); c.d = 0;
+    if (c.a === 1) c.f += dt * COMBAT.ips;
+    while (c.f >= COMBAT.debut + COMBAT.boucle) c.f -= COMBAT.boucle;
+    return;
+  }
+  if (c.f >= COMBAT.debut) { c.de = Math.floor(c.f); c.d = 1; c.f = COMBAT.debut - .01; }
+  c.d = Math.max(0, c.d - dt / .16);
+  if (c.f > 0) c.f = Math.max(0, c.f - dt * COMBAT.ips * 2); else if ((c.a -= dt / .15) <= 0) { c.a = 0; c.f = null; }
+}
+/** La scène déborde de la mascotte : elle a sa propre toile, posée par-dessus, qui ne gêne aucun bouton. */
+function montrer(c, r) {
+  let o = scenes.get(c);
+  if (!o) { o = document.createElement('canvas'); o.className = 'combat'; o.setAttribute('aria-hidden', 'true'); document.body.append(o); scenes.set(c, o); }
+  const { l, h, col, lig, x0, x1, y0 } = COMBAT, L = (x1 - x0) * .86 * r.width, x = (x0 - .5) * .86 + .5, n = Math.min(l, Math.round(L * Math.min(devicePixelRatio, 2)));
+  o.style.cssText = `left:${r.left + (c.miroir ? 1 - x - L / r.width : x) * r.width}px;top:${r.top + ((y0 - .955) * .86 + .965) * r.height}px;width:${L}px;height:${L * h / l}px;opacity:${combat.a};filter:${getComputedStyle(c).filter};${c.miroir ? 'transform:scaleX(-1)' : ''}`;
+  const i = Math.floor(combat.f), etat = `${n} ${i} ${combat.d}`;
+  if (o.etat === etat) return;
+  o.etat = etat; o.width = n; o.height = Math.round(n * h / l);
+  const g = o.getContext('2d'), poser = (i, a) => { const k = i % (col * lig); g.globalAlpha = a; g.drawImage(combat.planches[Math.floor(i / (col * lig))], k % col * l, Math.floor(k / col) * h, l, h, 0, 0, o.width, o.height); };
+  g.globalCompositeOperation = 'lighter'; poser(i, 1 - combat.d); if (combat.d) poser(combat.de, combat.d);
+}
 let avant = 0, lum = 0;                         // l'éclat passe d'un écran à l'autre sans saut
 function image_(ms) {
   requestAnimationFrame(image_);
   const l = document.querySelectorAll('canvas.bob');
+  for (const [c, o] of scenes) if (!c.isConnected || combat.f === null) { o.remove(); scenes.delete(c); }
   if (!l.length || document.hidden || ms - avant < (calme.matches ? 400 : 15)) return;
   const dt = Math.min((ms - avant) / 1000, .1), t = calme.matches ? 0 : ms / 1000;
   avant = ms;
+  const arme = c => c.classList.contains('guerrier') || document.documentElement.classList.contains('terminal');
+  if (ms - geste > SOMMEIL - 5000 && ms - combat.rate > 60000 && [...l].some(arme)) apprendre();
+  combattre(dt, [...l].some(arme));
   for (const c of l) {
     const r = c.getBoundingClientRect();
-    if (!r.width || r.bottom < 0 || r.top > innerHeight) continue;
-    const voulue = c.classList.contains('guerrier') || document.documentElement.classList.contains('terminal') ? 'guerrier' : 'bob';
+    if (!r.width || r.bottom < 0 || r.top > innerHeight) { scenes.get(c)?.remove(); scenes.delete(c); continue; }
+    const voulue = arme(c) ? 'guerrier' : 'bob';
     charger(voulue);
     const habit = pretes[voulue] ? voulue : Object.keys(pretes).find(k => pretes[k]), tenue = pretes[habit]; // l'autre tenue le temps du chargement
     if (!tenue) continue;
@@ -151,17 +194,20 @@ function image_(ms) {
     // Un seul visage à la fois : le rire passe devant, puis la surprise, la réflexion, le sommeil et le clin d'œil.
     const libre = !rit && !pense && !ecoute && !montre && !fige, joie = ms < fete && !rit && !fige;
     if (libre && !joie && ms - geste > SOMMEIL) dort = true;
+    const lutte = combat.f !== null && voulue === 'guerrier' && libre && !joie;
+    if (lutte) montrer(c, r); else if (scenes.has(c)) { scenes.get(c).remove(); scenes.delete(c); }
     const clin = libre && !joie && !calme.matches && (age % 19) > 14 && (age % 19) < 14.7;
-    const but = [libre && dort, libre && ms < reveil, clin, pense && !rit && (calme.matches || age % 7 > 1.2)];
+    const but = [libre && dort && !lutte && !(voulue === 'guerrier' && combat.planches), libre && ms < reveil && voulue === 'bob', clin, pense && !rit && (calme.matches || age % 7 > 1.2)];
     e.V = e.V.map((v, k) => calme.matches ? +but[k] : v + (but[k] - v) * (1 - Math.exp(-dt * (k || fige ? 18 : 3))));
     e.J += ((joie ? 1 : 0) - e.J) * (1 - Math.exp(-dt * 10));
     const pas = joie ? (1500 - (fete - ms)) / 500 % 1 : 0, saut = joie && !calme.matches ? pas < .7 ? Math.sin(Math.PI * pas / .7) * .085 : -Math.sin(Math.PI * (pas - .7) / .3) * .10 : 0;
     const mine = Math.max(e.V[0], e.V[1], e.V[2]);
     const g = c.getContext('2d');
     g.clearRect(0, 0, n, n);
+    if (lutte && combat.a === 1) { e.A = 0; continue; } // la scène du combat le montre déjà
     if (tenue.t && gl) {
       tenue.t.forEach((x, k) => { gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, x); });
-      gl.uniform1f(loc.A, e.A = calme.matches ? 1 : e.A + ((c.elan ?? 1) - e.A) * (1 - Math.exp(-dt * (fige ? 14 : 1.5))));
+      gl.uniform1f(loc.A, e.A = calme.matches ? 1 : e.A + ((lutte ? 0 : c.elan ?? 1) - e.A) * (1 - Math.exp(-dt * (fige || lutte ? 14 : 1.5))));
       gl.uniform1f(loc.K, +(habit === 'guerrier'));
       gl.viewport(0, N - n, n, n);
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);

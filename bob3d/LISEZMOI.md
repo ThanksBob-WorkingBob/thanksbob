@@ -42,4 +42,16 @@ Le katana qui tranche, sur la ligne « ce que fait l'IA » de Working Bob (`docs
 python katana.py couches katana.blend
 ```
 
+Bob guerrier au combat, quand personne ne touche à Working Bob (`docs/img/combat-*.webp`, environ vingt minutes ; interrompu, il reprend où il en était) :
+
+```bash
+python combat.py couches && python combat.py couches planches
+```
+
+La même scène, à ouvrir dans Blender, sur une image (ici la 68) :
+
+```bash
+python combat.py couches 68 combat.blend
+```
+
 L'app anime ensuite ces couches avec la carte graphique : voir `docs/js/bob.js`. L'arrivée de l'armure sur le site est dans `site/guerrier.js`, dépôt `thanksbob-site`.
