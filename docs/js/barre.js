@@ -48,7 +48,7 @@ export function peindre() {
   const fond = lu(); poser(s.color); const encre = lu(), k = fond + encre + devicePixelRatio;
   if (k !== vu) { vu = k; B.couleurs(fond, encre); }
 }
-export const menu = () => { const r = document.querySelector('[data-a="menuapp"]')?.getBoundingClientRect(); B?.menu(r ? r.left : 8, r ? r.bottom + 4 : 52); };
+export const menu = () => { const r = document.querySelector('[data-a="menuapp"]')?.getBoundingClientRect(); B?.menu(r ? r.left : 8, r ? r.bottom + 4 : 40); };
 // Linux : les trois boutons de la fenêtre, plats comme ceux de Windows. L'appui est lu à sa place, pour marcher aussi devant une fenêtre de l'application.
 if (B?.fenetre) {
   H.classList.add('siens');

@@ -7,9 +7,9 @@ import { ic } from './images.js';
 
 /** Les actions qui ouvrent une fenêtre des paramètres, et la page où elle a sa place : une rubrique, ou un écran (« cx » : Applications). */
 const OU = { pro: 'code', ciplus: 'code', srv: 'code', mcpcmd: 'mcp', mcpoutils: 'mcp', distneuf: 'distants', distport: 'distants', forges: 'versions', forge: 'versions', plus: 'code', mistral: 'code', compte: 'compte', moncompte: 'compte', abo: 'compte', offre: 'compte', sync: 'compte', budget: 'usage', diccle: 'voix', voix: 'voix', langue: 'apparence', github: 'versions', ghcle: 'versions', ghpc: 'versions', app: '=cx', appurl: '=cx', fourn: '=cx', mem: '=mem' };
-const LIBRE = /\b(menu|tiroir|plein|visite)\b/;   // ni bouton ajouté, ni retour
+const LIBRE = /\b(menu|tiroir|plein)\b/;   // ni bouton ajouté, ni retour
 // Une écoute, une installation, un code : on n'y revient pas, et un clic à côté ne les coupe pas.
-const VIF = '#pb,.listen,.pin,.etape,progress';
+const VIF = '#pb,.listen,.pin,progress';
 
 /** o : D, l'élément ; S(), l'état ; wb(), dans() : Working Bob, ses paramètres ouverts ; pc() ; montrer(lieu) ; quitter() ; accord() : une demande attend sa réponse. */
 export function fenetres(o) {

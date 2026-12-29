@@ -85,7 +85,7 @@ await etape('premiers écrans : l’IA se choisit avant la connexion', async () 
   await ctx.close();
 });
 
-await etape('bas des Paramètres : infos, visite guidée, pages légales, version et taille de l’écran', async () => {
+await etape('bas des Paramètres : infos, pages légales, version et taille de l’écran', async () => {
   const { p, ctx, soucis } = await ouvrir({ avant, tel: 1 });
   const aller = async a => { await p.evaluate(a => document.querySelector(`[data-a="${a}"]`).click(), a); await pause(300); };
   await aller('go:plus'); await aller('go:par');
@@ -97,10 +97,8 @@ await etape('bas des Paramètres : infos, visite guidée, pages légales, versio
   await toucher(p, 'rg:infos'); await p.fill('#pname', 'Camille'); await toucher(p, 'retourrg');
   assert.match(await p.locator('.rang.moi').innerText(), /Camille/);
   await toucher(p, 'rg:legal'); assert.match(await p.locator('#app main a.rang').getAttribute('href'), /confidentialite\.html$/); await toucher(p, 'retourrg');
-  await toucher(p, 'visite:0');
-  const vus = [];
-  for (let i = 1; i <= 5; i++) { vus.push(await p.locator('#dt').textContent()); await toucher(p, 'visite:' + i); }
-  assert.equal(new Set(vus).size, 5); assert.equal(await p.locator('dialog[open]').count(), 0); assert.equal(await titre(p), 'Paramètres');
+  assert.equal(await p.locator('[data-a^="visite"]').count(), 0, 'la visite guidée est celle de Working Bob seulement');
+  assert.equal(await titre(p), 'Paramètres');
   assert.deepEqual(soucis, []);
   await ctx.close();
 });
