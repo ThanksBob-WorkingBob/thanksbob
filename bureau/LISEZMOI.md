@@ -21,8 +21,8 @@ Ce dossier fabrique **Thanks Bob** (`npm run paquet`) et **Working Bob** (`npm r
 
 - Elles partagent le même dossier de données : même compte, et une IA installée une fois sert aux deux. Chacune garde son écran et son apparence (`docs/js/stock.js`).
 - Ouvertes ensemble, elles tournent dans un seul programme, avec une fenêtre chacune : deux programmes ne peuvent pas écrire dans le même dossier.
-- L'interrupteur change la fenêtre où il est touché. À la prochaine ouverture, chaque application revient à ce qu'elle est.
-- Dans le navigateur, Working Bob reste un mode de Thanks Bob.
+- Aucune ne se change en l'autre (demande du propriétaire) : ni interrupteur, ni thème « Working Bob », ni bouton. L'écran suit la fenêtre (`rester`, dans `docs/js/app.js`).
+- Dans le navigateur, Working Bob reste un mode de Thanks Bob, avec son interrupteur.
 
 Pour l'essayer sans installer : `npm start -- --working`.
 
