@@ -35,5 +35,12 @@ note('aucun passage de l’une à l’autre dans les paramètres', !wp && !!awai
 await t.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'theme:terminal'; document.body.append(b); b.click(); b.remove(); }); await attends(600);
 note('chaque application reste ce qu’elle est', await etat(w) === WB && await etat(t) === TB);
 await fermer(b); await fini;
-for (const [working, bon] of [[true, WB], [false, TB]]) { await attends(1500); fini = lancer(working); b = await relier(); const [p] = await fenetres(b, 1); note(`rouverte seule : ${working ? 'Working Bob' : 'Thanks Bob'}`, await etat(p) === bon); await fermer(b); await fini; }
+for (const [working, bon] of [[true, WB], [false, TB]]) { await attends(1500); fini = lancer(working); b = await relier(); const [p] = await fenetres(b, 1); note(`rouverte seule : ${working ? 'Working Bob' : 'Thanks Bob'}`, await etat(p) === bon);
+  if (working) { // sans activité, Bob dégaine et combat : l'application lit le film (docs/img/combat.webm), et le moindre geste le ramène
+    const scene = oui => p.waitForFunction(oui => (document.querySelector('canvas.combat')?.style.opacity === '1') === oui && (oui || !document.querySelector('canvas.combat')), oui, { timeout: 20000 }).then(() => 1, () => 0);
+    await p.evaluate(async () => (await import('./js/bob.js')).dormirApres(500)); const lutte = await scene(true); await attends(1500);
+    if (process.env.PHOTOS) await p.screenshot({ path: join(process.env.PHOTOS, 'combat-bureau.png') });
+    await p.evaluate(async () => (await import('./js/bob.js')).dormirApres(60000)); await p.mouse.move(200, 200); await p.mouse.move(240, 230); note('sans activité, Bob combat ; un geste le ramène', !!lutte && !!await scene(false));
+  }
+  await fermer(b); await fini; }
 process.exit(rate ? 1 : 0);
