@@ -27,8 +27,13 @@ const lire = p => p.evaluate(() => new Promise(ok => { const d = indexedDB.open(
 await t.evaluate(() => dispatchEvent(new Event('pagehide'))); await w.evaluate(() => dispatchEvent(new Event('pagehide'))); await attends(1000);
 note('données communes, un écran gardé pour chacune', await lire(t) === await lire(w) && await lire(w) === 'etat,vue,vue-working');
 await lancer(true); await attends(1000); note('relancer Working Bob ne crée pas de troisième fenêtre', b.contexts()[0].pages().length === 2);
-await w.click('nav [data-a="go:par"]'); await w.click('.rwf [data-a="bascule"]'); await attends(1800);
-note('l’interrupteur passe à Thanks Bob dans la même fenêtre, sans toucher à l’autre', await etat(w) === 'true,false,Thanks Bob' && await etat(t) === TB);
+// Aucune ne se change en l'autre : ni interrupteur, ni thème, ni bouton.
+const passage = p => p.evaluate(() => !!document.querySelector('[data-a="bascule"],[data-a="theme:terminal"],[data-a^="wb:"]'));
+await w.click('nav [data-a="go:par"]'); await attends(600); const wp = await passage(w);
+await t.evaluate(() => { for (const a of ['go:home', 'go:par', 'rg:apparence']) { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); } }); await attends(600);
+note('aucun passage de l’une à l’autre dans les paramètres', !wp && !!await w.$('.rwf') && !await passage(t) && !!await t.$('[data-a="theme:dark"]'));
+await t.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'theme:terminal'; document.body.append(b); b.click(); b.remove(); }); await attends(600);
+note('chaque application reste ce qu’elle est', await etat(w) === WB && await etat(t) === TB);
 await fermer(b); await fini;
 for (const [working, bon] of [[true, WB], [false, TB]]) { await attends(1500); fini = lancer(working); b = await relier(); const [p] = await fenetres(b, 1); note(`rouverte seule : ${working ? 'Working Bob' : 'Thanks Bob'}`, await etat(p) === bon); await fermer(b); await fini; }
 process.exit(rate ? 1 : 0);

@@ -19,11 +19,7 @@ struct ThanksBobApp: App {
                 .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
                 .onOpenURL { if $0.scheme == "thanksbob", $0.host() == "workingbob" { etat.donnees.bienvenueVue = true; etat.donnees.workingBob = true } }
                 #endif
-                #if os(macOS)
-                .preferredColorScheme(etat.donnees.workingBob == true ? Palette.apparence : etat.donnees.theme.apparence) // Working Bob a ses propres thèmes
-                #else
-                .preferredColorScheme(etat.donnees.theme.apparence)
-                #endif
+                .preferredColorScheme(etat.donnees.workingBob == true ? .dark : etat.donnees.theme.apparence) // Working Bob est toujours sombre
                 .tint(.accentColor)
                 .scrollIndicators(.hidden)
                 #if os(macOS)

@@ -1,10 +1,18 @@
-// Outils en ligne de commande de la personne : Claude Code et Codex, déjà installés et connectés par elle.
+// Outils en ligne de commande de la personne : Claude Code et Codex, avec son abonnement. Working Bob peut les installer et ouvrir leur page de connexion.
 // Working Bob les lance tels quels : c'est son abonnement, sa connexion. Aucune clé ne passe par ici.
 
 export const OUTILS = {
-  claude: { n: 'Claude Code', cmd: 'claude', dossier: 'CLAUDE_CONFIG_DIR', maj: ['update'] },
-  codex: { n: 'Codex', cmd: 'codex', dossier: 'CODEX_HOME' },
+  claude: { n: 'Claude Code', cmd: 'claude', dossier: 'CLAUDE_CONFIG_DIR', maj: ['update'], compte: ['auth', 'status'], entrer: ['auth', 'login'], unix: 'curl -fsSL https://claude.ai/install.sh | bash', win: 'irm https://claude.ai/install.ps1 | iex' },
+  codex: { n: 'Codex', cmd: 'codex', dossier: 'CODEX_HOME', maj: ['update'], compte: ['login', 'status'], entrer: ['login'], unix: 'curl -fsSL https://chatgpt.com/codex/install.sh | sh', win: 'irm https://chatgpt.com/codex/install.ps1 | iex' },
 };
+/** Où ces outils s'installent d'habitude. Une application ouverte depuis le bureau ne connaît pas toujours ces dossiers. `v` : l'environnement, `m` : le dossier personnel. */
+export const lieux = (m, v = {}, win = false) => win
+  ? [`${m}\\.local\\bin`, v.LOCALAPPDATA && `${v.LOCALAPPDATA}\\Programs\\OpenAI\\Codex\\bin`, v.APPDATA && `${v.APPDATA}\\npm`].filter(Boolean)
+  : [`${m}/.local/bin`, '/opt/homebrew/bin', '/usr/local/bin', `${m}/.npm-global/bin`, `${m}/.volta/bin`, `${m}/.bun/bin`];
+/** L'outil est-il connecté à un compte ? true, false, ou null quand il ne sait pas le dire (version ancienne). */
+export const connecte = (code, t) => { if (/not logged in|"loggedIn"\s*:\s*false/i.test(t)) return false; return code === 0 && /logged ?in/i.test(t) ? true : null; };
+/** La page de connexion annoncée par l'outil, seulement chez son éditeur. */
+export const pageDe = t => { for (const [u] of String(t).matchAll(/https:\/\/[^\s"'<>\x1b]+/g)) try { const h = new URL(u).hostname; if (/(^|\.)(claude\.ai|claude\.com|anthropic\.com|openai\.com|chatgpt\.com)$/.test(h) && /auth|login|device/.test(u)) return u; } catch {} return ''; };
 const SUR = /^[\w.:\-[\]/]{1,80}$/;
 
 /** Coupe une commande en mots, guillemets compris : `"C:\Mes outils\claude.exe" --debug`. */

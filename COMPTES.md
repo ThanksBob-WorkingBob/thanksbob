@@ -74,7 +74,7 @@ Il faut un compte développeur Apple, 99 $ par an. Dans Supabase, « Sign In / P
 
 Chaque personne peut l'activer dans « Paramètres », « Compte », « Synchronisation ». Elle est éteinte au départ, et la ligne n'apparaît qu'une fois la table installée.
 
-Pour l'installer : dans Supabase, « SQL Editor », collez le contenu de [`supabase/migrations/20261227120000_synchro.sql`](supabase/migrations/20261227120000_synchro.sql), puis « Run ».
+Pour l'installer : dans Supabase, « SQL Editor », collez le contenu de [`supabase/installer.sql`](supabase/installer.sql) (il installe aussi la suppression de compte et le back office), puis « Run ».
 
 - Voyagent : souvenirs, discussions, textes des documents joints et réglages de Bob. Restent sur l'appareil : IA installées, photos, clés, accès aux applications, profils des enfants.
 - L'appareil chiffre tout (AES-256-GCM) avec un code de 20 caractères tiré au hasard. Supabase ne reçoit jamais ce code : ni vous ni Supabase ne pouvez lire la copie, ni la rouvrir si le code est perdu.

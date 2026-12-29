@@ -76,7 +76,7 @@ struct ContexteVue: View {
                 if fil.messages.count > 3 { Button(L("Résumer la discussion")) { Task { await c.resumer(fil.id) } }.buttonStyle(Second()).disabled(c.enCours != nil); Text(L("L’IA garde un résumé. Les demandes suivantes coûtent moins.")).font(.callout).foregroundStyle(Palette.doux) }
             } else { Text(L("Posez d’abord une question.")).foregroundStyle(Palette.doux) }
         }
-        .font(.system(size: 13)).padding(16).frame(width: 330).background(Palette.carte).foregroundStyle(Palette.encre).preferredColorScheme(Palette.apparence)
+        .font(.system(size: 13)).padding(16).frame(width: 330).background(Palette.carte).foregroundStyle(Palette.encre).preferredColorScheme(.dark)
     }
 }
 struct CompteVue: View {
@@ -88,7 +88,7 @@ struct CompteVue: View {
             rang(L("Coût estimé"), k.dollars.map { $0 == 0 ? L("Gratuit") : Chiffres.argent($0) } ?? L("Prix inconnu"))
             if k.estime { Text(L("Cette IA ne donne pas ses chiffres : ils sont estimés d’après la longueur du texte.")).font(.callout).foregroundStyle(Palette.doux) }
         }
-        .font(.system(size: 13)).padding(16).frame(width: 300).background(Palette.carte).foregroundStyle(Palette.encre).preferredColorScheme(Palette.apparence)
+        .font(.system(size: 13)).padding(16).frame(width: 300).background(Palette.carte).foregroundStyle(Palette.encre).preferredColorScheme(.dark)
     }
     private func rang(_ t: String, _ v: String) -> some View { HStack { Text(t).foregroundStyle(Palette.doux); Spacer(); Text(v).monospacedDigit() } }
 }

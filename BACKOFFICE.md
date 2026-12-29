@@ -8,7 +8,7 @@ On y voit les comptes (adresse, date de création, dernière connexion, abonneme
 
 Dans Supabase, « SQL Editor », « New query » :
 
-1. Collez tout le contenu de [`supabase/migrations/20261227200000_administration.sql`](supabase/migrations/20261227200000_administration.sql), puis « Run ».
+1. Collez tout le contenu de [`supabase/installer.sql`](supabase/installer.sql), puis « Run ». Il installe aussi la synchronisation et la validation en deux étapes.
 2. Dans une nouvelle requête, donnez-vous l'accès. Votre compte Thanks Bob doit déjà exister :
 
        insert into public.admins (user_id)
@@ -37,7 +37,7 @@ Seulement depuis « SQL Editor ». Pour retirer :
 
 Elle ajoute, après le code reçu par mail, le code d'une application d'authentification (Google Authenticator, 2FAS, 1Password…).
 
-1. Dans Supabase, « SQL Editor » : collez le contenu de [`supabase/migrations/20261228100000_deux_etapes.sql`](supabase/migrations/20261228100000_deux_etapes.sql), puis « Run ».
+1. Elle est installée avec `supabase/installer.sql` (ci-dessus).
 2. Dans Supabase, « Authentication », « Multi-Factor » : vérifiez que « TOTP » est activé.
 3. Ouvrez le back office, connectez-vous, puis touchez « Activer la validation en deux étapes ». Scannez l'image et entrez le code.
 

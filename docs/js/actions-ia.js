@@ -2,6 +2,7 @@
 // Ce sont des actions de boutons (data-a). app.js les réunit dans X et leur passe `o`, ses fonctions,
 // et `E`, ses variables qui changent (E.S : les données ; E.busy : la discussion qui répond…).
 import { L } from './langue.js';
+import { BUREAU } from './config.js';
 import { MISTRAL, MISTRAL5, depuisLien } from './modeles.js';
 import * as moteur from './moteur.js';
 import { feter } from './bob.js';

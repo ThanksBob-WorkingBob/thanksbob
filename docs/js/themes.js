@@ -25,7 +25,7 @@ const borne = (v, a, b) => Math.max(a, Math.min(b, v));
 const alpha = (h, a) => h + Math.round(a * 255).toString(16).padStart(2, '0');
 
 // Fond, menu de gauche, boutons et champs, choix en cours, survol, texte second, action, texte de l'action ; puis le code : mot-clé, chaîne, nombre.
-export const GRIS = {
+const GRIS = {
   graphite: ['#212121 #171717 #303030 #3a3a3a #474747 #d2d2d2 #ffffff #000000 #8ab8ff #9fd8a8 #f0b98a', '#ffffff #f4f4f2 #ececea #dededb #d2d2ce #3b3b39 #1f1f1e #ffffff #2438c4 #0b5c40 #8a4000'],
   ardoise: ['#161b22 #0d1117 #262e39 #323d4c #3b4757 #d0d8e1 #2f60bd #ffffff #79b8ff #a5d6ff #ffab70', '#ffffff #eef3f9 #e4ebf4 #d3deec #c5d3e5 #333e4b #2553a8 #ffffff #1a4cb0 #0b5563 #8a4000'],
   sable: ['#262624 #1b1a19 #383734 #45433e #4a4741 #dad7cd #4c5fb4 #ffffff #b3bfff #b7d49a #eec08a', '#fdfcf9 #f3f0e8 #ebe7dc #ddd8ca #d0cabb #3e3a32 #43529f #ffffff #3342b4 #3f5a16 #8a4000'],

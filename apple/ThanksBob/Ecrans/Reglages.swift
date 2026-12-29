@@ -19,9 +19,6 @@ struct Reglages: View {
                     .pickerStyle(.segmented)
                     .labelsHidden()
             } }
-            #if os(macOS)
-            if etat.donnees.workingBob == true { ChoixTheme() }
-            #endif
             Section("Logo de l’application") { ChoixLogo() }
             Picker("Langue", selection: $langue) { ForEach(Langue.toutes, id: \.self) { Text(verbatim: Langue.nom($0)).tag($0) } }
                 .onChange(of: langue) { Langue.choisir(langue) }

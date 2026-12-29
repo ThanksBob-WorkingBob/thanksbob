@@ -1,7 +1,7 @@
 {
   "name": "thanks-bob",
   "productName": "Thanks Bob",
-  "version": "2.5.0",
+  "version": "2.4.5",
   "private": true,
   "description": "L’IA open source, pour tous",
   "homepage": "https://thanksbob.app/",
@@ -25,6 +25,7 @@
   },
   "build": {
     "appId": "app.thanksbob.bureau",
+    "detectUpdateChannel": false,
     "electronLanguages": [
       "fr",
       "en-US"
@@ -36,6 +37,9 @@
       "principal.js",
       "atelier.js",
       "cli.js",
+      "machine.js",
+      "copies.js",
+      "canal.js",
       "serveur.js",
       "hebergeur.js",
       "github.js",

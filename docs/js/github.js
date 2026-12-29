@@ -30,6 +30,9 @@ export const chercher = q => api('/search/issues?' + new URLSearchParams({ q, so
 /** Une pull request entière : lignes ajoutées, conflit. */
 export const demande = (d, n) => api(`${chem(d)}/pulls/${n}`);
 
+/** Fusionne une pull request, avec la méthode choisie dans les paramètres : merge, squash ou rebase. */
+export const fusionner = (d, n, m) => api(`${chem(d)}/pulls/${n}/merge`, { method: 'PUT', body: { merge_method: m || 'merge' } });
+
 const chem = d => '/repos/' + d.split('/').map(encodeURIComponent).join('/'), ref = b => b.split('/').map(encodeURIComponent).join('/');
 /** Dernier état du projet : { tete, base, fichiers, tous }. */
 export async function etat(gh, signal) {

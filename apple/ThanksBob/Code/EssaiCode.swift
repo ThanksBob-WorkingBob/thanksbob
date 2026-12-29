@@ -1,7 +1,6 @@
 #if os(macOS)
-import AppKit
 import Atelier
-import SwiftUI
+import Foundation
 
 /// Essai automatique de Working Bob (THANKSBOB_ESSAI=workingbob, THANKSBOB_PROJET=dossier) : de vrais fichiers, Git et un vrai terminal ; seule l'IA est jouée.
 @MainActor
@@ -80,19 +79,6 @@ enum EssaiCode {
         // La bascule des réglages, dans les deux sens : on reste dans les réglages, et le logo suit.
         etat.passer(working: false, reglages: true); try? await Task.sleep(for: .seconds(1.5)); voir("bascule vers Thanks Bob", etat.ecran == .reglages && !Duo.mode.working && !Duo.logo.working); await photo("reglages-thanks")
         etat.passer(working: true, reglages: true); try? await Task.sleep(for: .seconds(1.5)); voir("bascule vers Working Bob", c.page == .reglages && Duo.mode.working && Duo.logo.working); await photo("reglages-working")
-        // Les thèmes : la fenêtre, l'éditeur et le terminal déjà ouverts changent aussi.
-        voir("thème de départ : Graphite, sombre", !Habit.commun.clair && Habit.commun.couleurs == ThemeCode.couleurs("", clair: false))
-        c.donnees.theme = "sable"; await photo("theme-reglages"); c.donnees.bas = true; c.session = c.sessions.last?.id; c.volet = .fichiers; await c.montrer("src/prix.js"); if let f = c.donnees.fils.last { c.page = .fil(f.id) }
-        await photo("theme-sable"); c.donnees.jeu = "clair"; await photo("theme-sable-clair")
-        let teintes = ThemeCode.couleurs("sable", clair: true), terminal = c.sessions.last.flatMap { Palette.hexa(Color(nsColor: $0.vue.nativeBackgroundColor)) }
-        voir("thème Sable, clair", Habit.commun.clair && Habit.commun.couleurs == teintes)
-        voir("la fenêtre passe en clair", NSApp.windows.contains { $0.isVisible && $0.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .aqua })
-        voir("le terminal suit le thème", terminal == "#f3f0e8", terminal ?? "aucun terminal")
-        func editeur(_ v: NSView?) -> Editeur.Zone? { if let z = v as? Editeur.Zone { return z }; for x in v?.subviews ?? [] { if let z = editeur(x) { return z } }; return nil }
-        let zone = NSApp.windows.lazy.compactMap { editeur($0.contentView) }.first; voir("l’éditeur suit le thème", zone.flatMap { Palette.hexa(Color(nsColor: $0.backgroundColor)) } == "#fdfcf9", zone == nil ? "pas d’éditeur" : "")
-        c.donnees.theme = "perso"; c.donnees.couleur = "#c2410c"; c.donnees.jeu = nil; c.page = .reglages; await photo("theme-perso"); voir("couleur de la personne", Habit.commun.couleurs == ThemeCode.couleurs("perso", clair: false, couleur: "#c2410c"))
-        c.enregistrer(); let garde = Chantier(etat).donnees; voir("thème retenu", garde.theme == "perso" && garde.couleur == "#c2410c")
-        c.donnees.theme = nil; c.donnees.couleur = nil
         c.debrancher(.anthropic); voir("clé retirée", Trousseau.lire(.anthropic) == nil)
         dire("FIN")
     }

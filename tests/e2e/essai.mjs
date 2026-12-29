@@ -40,7 +40,9 @@ async function relierServeur(p) {
 }
 async function dire(p, t) { await p.fill('#say', t); await p.keyboard.press('Enter'); await p.waitForSelector('#vif', { state: 'detached', timeout: 20000 }); await pause(400); }
 
+// ETAPES=mot : seulement les étapes dont le nom contient ce mot, pour chercher une panne.
 async function etape(nom, f) {
+  if (process.env.ETAPES && !new RegExp(process.env.ETAPES, 'i').test(nom)) return;
   try { await f(); console.log('ok   ' + nom); }
   catch (e) { rates++; console.log('RATÉ ' + nom + '\n     ' + String(e.message).split('\n').slice(0, 6).join('\n     ')); }
 }
@@ -565,9 +567,11 @@ await etape('thème Working Bob : il s’applique, survit au rechargement, color
 });
 
 // Les pull requests et les tickets de deux comptes, comme GitHub les rend.
+const fusions = [];
 const demandesGithub = ctx => ctx.route(/^https:\/\/(api\.github\.com|avatars\.githubusercontent\.com)\//, async r => {
   const u = new URL(r.request().url()), h = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }, il = j => new Date(Date.now() - j * 864e5).toISOString();
   if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: h });
+  if (r.request().method() === 'PUT') { fusions.push(u.pathname + ' ' + r.request().postData()); return r.fulfill({ status: 200, headers: h, json: { merged: true } }); }
   if (u.hostname.startsWith('avatars')) return r.fulfill({ status: 200, headers: h, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5 5"><rect width="5" height="5" fill="#fff"/><path d="M1 1h1v3H1zM3 1h1v3H3zM2 2h1v1H2z" fill="#2bc7a4"/></svg>' });
   const x = (n, t, d, qui, j, plus = {}) => ({ number: n, title: t, repository_url: 'https://api.github.com/repos/' + d, html_url: `https://github.com/${d}/${plus.pull_request ? 'pull' : 'issues'}/${n}`, user: { login: qui, avatar_url: 'https://avatars.githubusercontent.com/u/1?v=4' }, labels: [], assignees: [], comments: 0, state: 'open', updated_at: il(j), created_at: il(j + 3), ...plus }), pr = { pull_request: {} };
   const q = u.searchParams.get('q') || '', lea = q.includes('user:lea'), ferme = q.includes('is:closed');
@@ -592,6 +596,12 @@ await etape('Working Bob : quatre lignes en bas du menu, pull requests et ticket
   assert.match((await p.locator('.sui').first().innerText()).replace(/\s+/g, ' '), /#37 lea lea\/boulangerie \+3.320 −407 En conflit avec main il y a 2 j/);
   assert.equal(await p.locator('.sui').first().getAttribute('href'), 'https://github.com/lea/boulangerie/pull/37');
   /*photo prs*/
+  // Fusionner : ni un brouillon, ni une demande en conflit ; la méthode se choisit.
+  assert.equal(await p.locator('[data-a^="fusion:"]').count(), 1); await p.locator('[data-a^="fusion:"]').click(); await p.waitForSelector('#fum'); assert.equal(await p.locator('#fum option').count(), 3);
+  await p.selectOption('#fum', 'squash', { force: true }); await toucher(p, 'shut'); assert.deepEqual(fusions, [], 'rien sans le bouton Fusionner');
+  await p.evaluate(() => document.querySelector('[data-a^="fusion:"]').click()); await p.selectOption('#fum', 'squash', { force: true }); await toucher(p, 'fusionok'); await pause(400); assert.deepEqual(fusions, ['/repos/atelier/site/pulls/6/merge {"merge_method":"squash"}']);
+  await pause(1700); await p.waitForFunction(() => document.querySelectorAll('.sui').length === 3);
+  await toucher(p, 'forges'); for (const n of ['GitLab', 'Bitbucket', 'Azure', 'Linear', 'Jira']) assert.match(await p.locator('#dlg').innerText(), new RegExp(n)); await p.keyboard.press('Escape'); await pause(200);
   await p.fill('#suq', 'label:dep'); assert.deepEqual(await lignes(), ['Mise à jour de vite']); await p.fill('#suq', '');
   await toucher(p, 'suifiltre'); /*photo filtre*/ await toucher(p, 'suimet:genre:conflit'); assert.deepEqual(await lignes(), ['Horaires <b>des fêtes</b> sur l’accueil']);
   // Une vue garde le filtre et revient d'un clic.
@@ -620,6 +630,59 @@ await etape('chaque page a un bouton « Retour », chaque fenêtre se ferme', as
     await cia(); await p.locator('#dlg .cix').click(); await pause(150); assert.equal(await ouvert(), 0, 'le bouton'); await cia(); await p.keyboard.press('Escape'); await pause(150); assert.equal(await ouvert(), 0, 'Échap'); await cia(); await p.mouse.click(5, 5); await pause(150); assert.equal(await ouvert(), 0, 'un clic à côté');
     // Une fenêtre qui en remplace une autre permet d'y revenir ; ce qui était écrit reste.
     await cia(); await p.fill('#ciq', 'bob'); await toucher(p, 'cigr:openai'); await p.locator('#dlg [data-a="pro:openai"]').click(); await pause(200); assert.match(await p.locator('#dt').innerText(), /Relier/); await p.locator('#dlg [data-a="dret"]').click(); await pause(150); assert.equal(await p.locator('dialog.cia[open]').count(), 1); assert.equal(await p.getAttribute('#dlg [data-a="cigr:openai"]', 'aria-pressed'), 'true');
+    assert.deepEqual(soucis, []); await ctx.close();
+  }
+});
+await etape('Working Bob : groupes, lien invité, fenêtre à part, pages des outils', async () => {
+  const { p, ctx, soucis } = await ouvrir({ avant: avant + `;(${() => { const x = JSON.parse(localStorage.getItem('thanksbob1')); if (x && !x.outilsEssai) { x.theme = 'terminal'; x.outilsEssai = 1; x.chats = [{ id: 901, who: x.cur, a: 'code', t: 'Panier du site', ms: [{ me: 1, t: 'Écris à lea@exemple.fr' }, { t: 'Voici **le panier** : [ici](https://exemple.fr/x)', m: 'Bob' }] }, { id: 902, who: x.cur, a: 'code', t: 'Autre sujet', ms: [{ me: 1, t: 'Bonjour' }, { t: 'Salut', m: 'Bob' }] }]; localStorage.setItem('thanksbob1', JSON.stringify(x)); } }})()` });
+  const agir = async a => { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); }, a); await pause(250); };
+  // Groupes.
+  await agir('grouper:901'); await p.fill('#grn', 'Boutique'); await p.click('[data-a="grpneuf:901"]'); await pause(250);
+  assert.match(await p.locator('nav.side').innerText(), /Boutique[\s\S]*Panier du site[\s\S]*Autre sujet/i); await agir('grouper:902'); await p.click('[data-a="grpmet:902:Boutique"]'); await pause(250); if (process.env.VUES) await p.screenshot({ path: process.env.VUES + '/groupes.png' });
+  await p.click('[data-a="grpgere:Boutique"]'); await p.fill('#grn', 'Vitrine'); await p.click('[data-a="grpnom:Boutique"]'); await pause(250); assert.match(await p.locator('.gpr').first().innerText(), /Vitrine/i);
+  await agir('grpdefait:Vitrine'); assert.doesNotMatch(await p.locator('nav.side').innerText(), /Vitrine/i); assert.match(await p.locator('nav.side').innerText(), /Panier du site/);
+  // Lien invité : rien ne part, les adresses e-mail sont masquées, le lien se lit sans compte et se continue ici.
+  await agir('inviter:901'); assert.match(await p.locator('#dlg').innerText(), /seront masquées/); await p.click('[data-a="inviter:901:1"]'); await p.waitForSelector('#invu'); const lien = await p.inputValue('#invu'); assert.match(lien, /\/invite\.html#[\w-]+$/); await p.keyboard.press('Escape');
+  const i = await ctx.newPage(), appels = []; i.on('pageerror', e => soucis.push(e.message)); i.on('request', r => appels.push(r.url())); await i.goto(lien); await i.waitForSelector('.invm'); const lu = await i.innerText('body');
+  assert.match(lu, /Panier du site/); assert.match(lu, /•••@•••/); assert.doesNotMatch(lu, /lea@/); assert.match(lu, /le panier/); assert.equal(await i.locator('main a').count(), 0, 'les adresses restent du texte'); assert.ok(appels.every(u => new URL(u).origin === new URL(lien).origin && !u.includes('#'))); if (process.env.VUES) await i.screenshot({ path: process.env.VUES + '/invite.png' });
+  await i.goto('about:blank'); await i.goto(lien.slice(0, lien.indexOf('#') + 20)); assert.match(await i.innerText('body'), /incomplet/);
+  await i.goto('about:blank'); await i.goto(lien); await i.click('#inc'); await i.waitForFunction(() => /le panier/.test(document.querySelector('#log')?.innerText || ''), null, { timeout: 15000 }); await i.close();
+  // Fenêtre à part : une seule discussion, sans menu, et la fenêtre principale garde sa vue.
+  const f = await ctx.newPage(); f.on('pageerror', e => soucis.push(e.message)); await f.goto(lien.replace(/invite\.html.*/, '?fil=902')); await f.waitForFunction(() => /Salut/.test(document.querySelector('#log')?.innerText || '')); assert.equal(await f.locator('nav.side:visible').count(), 0); if (process.env.VUES) await f.screenshot({ path: process.env.VUES + '/part.png' }); await f.close();
+  // Le menu d'une discussion les propose, dans un navigateur aussi.
+  await agir('open:902'); await toucher(p, 'filmenu'); for (const m of ['Ranger dans un groupe', 'Fenêtre à part', 'Lien invité']) assert.match(await p.locator('#dlg').innerText(), new RegExp(m)); await p.keyboard.press('Escape');
+  assert.deepEqual(soucis, []); await ctx.close();
+});
+await etape('clé Mistral et limite de dépense : la fenêtre s’ouvre, un champ vide est expliqué', async () => {
+  const { p, ctx, soucis } = await ouvrir({ avant: avant + ';' + compte });
+  const agir = a => p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.querySelector('#app').append(b); b.click(); b.remove(); }, a);
+  await p.evaluate(async () => { const m = await import('./js/connexions.js'); m.poserCle('hf', ''); globalThis.hf0 = m.relie('hf'); m.poserCle('hf', 'jeton'); globalThis.hf1 = m.relie('hf'); m.delier('hf'); });
+  assert.deepEqual(await p.evaluate(() => [hf0, hf1]), [false, true], 'Hugging Face n’est relié qu’avec un compte');
+  await agir('mistral'); await p.waitForSelector('#mk'); await toucher(p, 'shut');
+  await agir('budget'); await p.waitForSelector('#bu');
+  await p.click('[data-a="budok"]'); assert.match(await p.locator('#dlg .err').innerText(), /Écrivez d’abord un montant/);
+  await p.fill('#bu', 'vingt'); await p.click('[data-a="budok"]'); assert.match(await p.locator('#dlg .err').innerText(), /plus grand que zéro/);
+  await p.fill('#bu', '12,5 $'); await p.click('[data-a="budok"]'); await pause(200); assert.equal(await p.evaluate(() => document.querySelector('#dlg').open), false);
+  assert.deepEqual(soucis, []); await ctx.close();
+});
+await etape('Google : l’accès d’une heure se prolonge au message suivant, sans rien demander', async () => {
+  const { p, ctx, soucis } = await ouvrir({ avant }); const vues = [];
+  await ctx.route('https://accounts.google.com/**', r => { const u = new URL(r.request().url()); vues.push(u); r.fulfill({ status: 302, headers: { location: u.searchParams.get('redirect_uri') + '#' + new URLSearchParams({ state: u.searchParams.get('state'), access_token: 'neuf', expires_in: '3600' }) } }); });
+  await p.evaluate(() => { const a = { cle: 'vieux', fin: Date.now() - 1000, mail: 'lea@exemple.fr' }; localStorage.setItem('thanksbob-acces', JSON.stringify({ 1: { gmail: a, gagenda: a } })); });
+  await p.evaluate(async () => { const m = await import('./js/connexions.js'); const b = document.createElement('button'); b.id = 'ess'; b.textContent = 'x'; b.style.cssText = 'position:fixed;inset:0 auto auto 0;z-index:99'; b.onclick = () => m.prolonger(m.service('gmail')); document.body.append(b); });
+  await p.click('#ess'); await p.waitForFunction(() => JSON.parse(localStorage.getItem('thanksbob-acces'))[1].gagenda.cle === 'neuf', null, { timeout: 10000 });
+  assert.equal(vues.length, 1); assert.equal(vues[0].searchParams.get('prompt'), 'none'); assert.equal(vues[0].searchParams.get('login_hint'), 'lea@exemple.fr');
+  await pause(500); assert.equal(ctx.pages().length, 1, 'la petite fenêtre se ferme'); assert.equal(await p.evaluate(() => localStorage.getItem('thanksbob-bis')), null);
+  await p.click('#ess'); await pause(300); assert.equal(vues.length, 1, 'un accès encore bon n’est pas redemandé');
+  assert.deepEqual(soucis, []); await ctx.close();
+});
+await etape('interrupteurs : petits, le rond reste dedans, la ligne se touche partout', async () => {
+  for (const mode of ['', 'terminal']) for (const tel of [false, true]) {
+    const { p, ctx, soucis } = await ouvrir({ avant: avant + `;(${m => { const x = JSON.parse(localStorage.getItem('thanksbob1')); if (x && m && !x.swEssai) { x.theme = m; x.swEssai = 1; localStorage.setItem('thanksbob1', JSON.stringify(x)); } }})('${mode}')`, tel });
+    await p.evaluate(() => { for (const a of ['rg:apparence']) { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); } }); await pause(300);
+    const l = p.locator('[role=switch][data-a="big"]'), mesure = () => l.evaluate(e => { const s = e.querySelector('.sw'), c = getComputedStyle(s), r = getComputedStyle(s, '::after'), n = x => parseFloat(x); return { w: s.offsetWidth, h: s.offsetHeight, fin: n(c.paddingLeft) + n(r.marginLeft) + n(r.width), rond: r.width === r.height, ligne: e.offsetHeight }; });
+    const a = await mesure(); assert.deepEqual([a.w, a.h, a.fin, a.rond], [42, 24, 21, true]); assert.ok(a.ligne >= 44, 'assez haut pour un doigt');
+    await l.click({ position: { x: 20, y: 20 } }); await pause(400); const b = await mesure(); assert.deepEqual([b.w, b.h, b.fin], [42, 24, 39], 'allumé');
     assert.deepEqual(soucis, []); await ctx.close();
   }
 });
@@ -738,58 +801,6 @@ await etape('bascule en haut des paramètres : Thanks Bob, Working Bob, et retou
     // Deux appuis rapprochés ne se perdent pas, et le thème clair est retrouvé.
     await b.click(); await pause(60); await p.evaluate(() => document.querySelector('.bascule').click()); await p.evaluate(() => document.querySelector('.bascule').click()); await pause(900);
     assert.deepEqual(await etat(), ['false', false, 'Thanks Bob']); assert.equal(await p.evaluate(() => document.documentElement.style.colorScheme), 'light');
-    assert.deepEqual(soucis, []); await ctx.close();
-  }
-});
-
-await etape('site : rien ne passe devant le menu ouvert, sur téléphone et sur ordinateur', async () => {
-  for (const tel of [1, 0]) for (const page of ['site/index.html', 'site/workingbob.html', 'site/abonnements.html', 'site/a-propos.html']) {
-    const { p, ctx, soucis } = await ouvrir({ tel, page });
-    await p.locator('.menu summary:visible').click(); await pause(200);
-    const caches = await p.evaluate(() => [...document.querySelectorAll('.menu[open] nav a')].filter(a => {
-      a.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = a.getBoundingClientRect();
-      return [.1, .5, .9].some(x => a !== document.elementFromPoint(r.left + r.width * x, r.top + r.height / 2)?.closest('a'));
-    }).map(a => a.textContent));
-    assert.deepEqual(caches, [], `${page}, ${tel ? 'téléphone' : 'ordinateur'} : liens recouverts`);
-    assert.deepEqual(soucis, []); await ctx.close();
-  }
-});
-await etape('site : Bob et le logo passent de Thanks Bob à Working Bob et retour, sans coupure et sans rejouer sur place', async () => {
-  for (const tel of [false, true]) {
-    const { p, ctx, soucis } = await ouvrir({ tel, page: 'site/index.html' });
-    const nom = () => p.locator('.marque .enseigne').getAttribute('aria-label'), place = () => p.evaluate(() => { const r = document.querySelector('#arme').getBoundingClientRect(); return [r.x, r.y, r.width].map(Math.round); });
-    const bouche = () => p.locator('.marque .bouche').getAttribute('d');
-    const joue = () => p.waitForSelector('.epique'), fini = () => p.waitForFunction(() => !document.querySelector('.epique'), null, { timeout: 60000 }), opaque = s => p.evaluate(s => getComputedStyle(document.querySelector(s)).opacity, s);
-    const accueil = await place();
-    const aller = async () => { if (tel) await p.locator('.menu summary').first().click(); await p.locator('header a[href$="workingbob"]:visible').first().click(); await p.waitForURL(/workingbob/); };
-    await aller(); await joue(); assert.equal(await nom(), 'Thanks Bob', 'la page s’ouvre sur le logo que l’on quitte'); assert.deepEqual(await place(), accueil, 'Bob ne bouge pas d’une page à l’autre');
-    await fini(); assert.equal(await nom(), 'Working Bob'); assert.equal(await bouche(), 'M104 190Q128 190 152 190', 'la bouche du logo devient droite'); assert.equal(await opaque('#arme canvas.bob'), '1', 'le Bob vivant a pris la place');
-    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'rien ne dépasse');
-    // Rechargée, la page ne rejoue rien. Il faut la quitter et y revenir.
-    await p.reload(); await p.waitForSelector('#arme.joue canvas.bob'); await pause(300); assert.equal(await p.locator('.epique').count(), 0); assert.equal(await nom(), 'Working Bob');
-    await p.locator('header .marque').click(); await joue(); assert.equal(await nom(), 'Working Bob'); await fini(); assert.equal(await nom(), 'Thanks Bob'); assert.equal(await bouche(), 'M94 152Q128 196 162 152', 'et sourit de nouveau'); await p.waitForSelector('#arme.joue');
-    await aller(); await joue();
-    await p.emulateMedia({ reducedMotion: 'reduce' }); await p.goto(ICI + 'site/index.html'); await p.goto(ICI + 'site/workingbob.html'); await p.waitForSelector('.marque .enseigne');
-    assert.equal(await nom(), 'Working Bob'); await p.waitForSelector('#arme.joue canvas.guerrier'); assert.equal(await p.locator('.epique').count(), 0);
-    assert.deepEqual(soucis, []); await ctx.close();
-  }
-});
-
-await etape('site : les mascottes, en haut et en bas des pages, rient quand on les touche et s’endorment', async () => {
-  // Le nombre de points qui changent dans le visage, d'une prise à l'autre.
-  const visage = (p, b) => p.evaluate(b => { const c = document.querySelector(b + ' canvas.bob'), n = c.width; return [...c.getContext('2d').getImageData(n * .3, n * .38, n * .4, n * .3).data]; }, b);
-  const ecart = (a, b) => a.reduce((s, x, i) => s + (Math.abs(x - b[i]) > 60 ? 1 : 0), 0) / a.length;
-  for (const tel of [false, true]) {
-    const { p, ctx, soucis } = await ouvrir({ tel, page: 'site/index.html' });
-    for (const b of ['#arme', '.mascotte']) {
-      await p.locator(b).scrollIntoViewIfNeeded(); await p.waitForSelector(b + '.joue'); await pause(600);
-      const avant = await visage(p, b), r = await p.locator(b).boundingBox(), x = r.x + r.width / 2, y = r.y + r.height * .6;
-      if (tel) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y);
-      await pause(500); assert.ok(ecart(avant, await visage(p, b)) > .01, b + ' ne rit pas'); await pause(1500);
-    }
-    // Vingt secondes sans geste, sans les attendre vraiment.
-    await p.evaluate(() => import('../js/bob.js').then(m => m.dormirApres(300))); await pause(300);
-    const eveille = await visage(p, '.mascotte'); await pause(2500); assert.ok(ecart(eveille, await visage(p, '.mascotte')) > .003, 'il ne dort pas');
     assert.deepEqual(soucis, []); await ctx.close();
   }
 });
