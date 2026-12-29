@@ -42,6 +42,12 @@ Le katana qui tranche, sur la ligne « ce que fait l'IA » de Working Bob (`docs
 python katana.py couches katana.blend
 ```
 
+L'armure posée par terre et le katana planté, en bas des mails de compte (`site/img/mail/armure.jpg`, dépôt `thanksbob-site`, environ une minute) :
+
+```bash
+python armure_au_sol.py armure.png 1560 56 armure.blend && python armure_fondre.py armure.png armure.jpg 500
+```
+
 Bob guerrier au combat, quand personne ne touche à Working Bob (`docs/img/combat.webm`, quatorze secondes en boucle, environ une heure ; interrompu, il reprend où il en était) :
 
 ```bash
