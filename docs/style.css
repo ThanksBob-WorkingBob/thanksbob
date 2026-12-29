@@ -414,6 +414,8 @@ html:not(.calme) .bascule .sw::after{transition:margin .25s}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.4s}
 /* La bascule et le logo du menu ne se fondent pas : l'ancienne image disparaît tout de suite, la vraie joue son animation. */
 nav.side .enseigne{view-transition-name:enseigne}::view-transition-old(bascule),::view-transition-old(enseigne){display:none}::view-transition-new(bascule),::view-transition-new(enseigne){animation:none}::view-transition-group(bascule),::view-transition-group(enseigne){animation-duration:.2s}
+/* Working Bob au combat (js/bob.js) : la scène déborde de la mascotte, sans rien prendre aux boutons */
+canvas.combat{position:fixed;z-index:60;pointer-events:none}
 /* Le guerrier est sombre sur un fond sombre : une lueur le détache */
 html.terminal canvas.bob.grand{background:radial-gradient(closest-side,#3a55e066,#2b40b033 55%,transparent)}
 /* Choix du logo de l'application */
