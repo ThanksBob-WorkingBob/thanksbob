@@ -93,7 +93,7 @@ export function pageGithub(o, E) {
       const x = choisie, b = $('[data-a="fusionok"]'), e0 = $('#fue'), m = $('#fum').value; if (!x || b.disabled) return; b.disabled = true; e0.hidden = true;
       try { if (x.s) await fg.forge(x.s, conf(x.s)).fusionner(x.ref, m); else await gh.fusionner(x.d, x.n, m, E.S.at?.sanscredit && sansCredit); if (E.S.at?.fusion === 'derniere') E.S.at.fusionder = m; choisie = null;
         if (E.S.at?.closfusion) for (const c of E.S.chats) if (c.who === E.S.cur && c.id !== E.busy && c.ms.some(g => !g.me && g.t.includes(x.url))) c.ar = 1;
-        shut(); toast(L`Pull request fusionnée`); for (const k of Object.keys(lus)) if (lus[k].l) lus[k].l = lus[k].l.filter(y => y.url !== x.url); montrer(); setTimeout(() => charger(true), 1500); }
+        shut(); toast(L`Pull request fusionnée`); for (const k of Object.keys(lus)) if (lus[k].l) lus[k].l = lus[k].l.filter(y => y.url !== x.url); montrer(); for (const c of E.S.chats) if (c.pr?.n === x.n && c.pr.d === x.d) c.pr.e = 'fusion'; o.peindreFils(); setTimeout(() => charger(true), 1500); }
       catch (e) { console.error(e); if (e0.isConnected) { e0.textContent = x.s ? fg.dite(e, nomS(x.s)) : [405, 409, 422].includes(e.status) ? L`${'GitHub'} refuse cette fusion : une relecture ou une vérification manque peut-être, ou cette méthode n’est pas permise dans ce projet.` : panne(e); e0.hidden = false; b.disabled = false; } }
     },
     // ---------- Les autres services de code ----------

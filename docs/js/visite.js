@@ -29,7 +29,7 @@ const CHAPITRES = ({ pont, large }) => [
     ['rg:mcp', '.rwf .sc .rwc', L`Donnez-lui des outils`, L`Avec les serveurs MCP, Bob se sert de vos autres applications. Vous choisissez lesquelles.`],
     ['rg:taches', '.rwf .sc .rwc', L`Planifiez ses tâches`, L`Un résumé le matin, des essais chaque soir : Bob s’en charge à l’heure dite, tant que l’application est ouverte.`, 'clin'],
     ...pont ? [['rg:nuit', '.rwf .sc .rwc', L`Dormez, Bob travaille`, L`Confiez un travail à une machine en ligne et fermez l’ordinateur. Le résultat vous attend au matin.`, 'dodo']] : [],
-    ...pont && large ? [['rg:projets', '.rwn section:has([data-a="rg:projets"])', L`Voyez plus grand`, L`Copies de travail pour essayer sans risque, téléphones simulés, machines à distance, partage de votre site : tout est dans ce groupe.`, 'gonfle']] : [],
+    ...pont && large ? [['rg:appareils', '.rwn section:has([data-a="rg:appareils"])', L`Voyez plus grand`, L`Téléphones simulés, machines à distance, partage de votre site : tout est dans ce groupe.`, 'gonfle']] : [],
     ['rg:prive', large ? '.rwf .sc .sorties' : '.rwf .sc .sorties li', L`Sachez où vont vos données`, L`Cette page dit ce qui reste sur votre appareil et ce qui en sort.`],
     ['rg:propos', '.rwf .sc [data-a="visite:0"]', L`Un trou de mémoire ?`, L`La visite vous attend ici, dans Paramètres, À propos.`],
     ['home', '', L`À vous de jouer`, L`Ouvrez un projet, ou posez votre première question. Bob s’occupe du reste.`, 'joie'],

@@ -10,6 +10,13 @@
 if (origin !== 'null') parent.postMessage('apercu-ouvert', location.origin);
 else {
   addEventListener('message', function recu(e) {
+    // Page en cours d'écriture : elle se dessine au fur et à mesure, sans ses scripts, encore incomplets.
+    if (e.source === parent && typeof e.data?.vif === 'string') {
+      const d = new DOMParser().parseFromString(e.data.vif, 'text/html'), z = document.scrollingElement, bas = z.scrollTop + z.clientHeight > z.scrollHeight - 80;
+      d.querySelectorAll('script,base,meta,link').forEach(x => x.remove());
+      for (const [a, b] of [[document.documentElement, d.documentElement], [document.body, d.body]]) for (const n of ['class', 'style', 'lang']) b.hasAttribute(n) ? a.setAttribute(n, b.getAttribute(n)) : a.removeAttribute(n);
+      document.head.innerHTML = d.head.innerHTML; document.body.innerHTML = d.body.innerHTML; if (bas) scrollTo(0, z.scrollHeight); return;
+    }
     if (e.source !== parent || typeof e.data?.apercu !== 'string') return;
     removeEventListener('message', recu);
     document.open(); document.write(e.data.apercu); document.close();

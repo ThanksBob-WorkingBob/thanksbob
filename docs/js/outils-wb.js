@@ -4,6 +4,7 @@ import { L } from './langue.js';
 import { ic } from './images.js';
 import { esc, masquer } from './texte.js';
 import * as cx from './connexions.js';
+import { CONNUS, lireMcp } from './mcp-lire.js';
 import { PONT, pont } from './dossier.js';
 import { extrait, plier } from './partage.js';
 import { SITE } from './config.js';
@@ -32,7 +33,17 @@ export function outilsWb(o, E, { regl, terminal, naviguer, libre, projet, rafrai
 
   // ---------- Serveurs MCP ----------
   const serveurs = () => cx.relies().filter(s => !s.type);
-  let outils = null;
+  let outils = null, lus = [];
+  /** Les serveurs connus qui ne sont pas encore reliés : ceux des applications, puis ceux des développeurs. */
+  const connus = () => { const l = serveurs().map(s => (s.url || s.d || '').replace(/\/$/, '')); return [...cx.SERVICES.filter(s => s.url && !cx.relie(s.id)).map(s => [s.n, s.url, s.id]), ...CONNUS.filter(([, x]) => !l.includes(x.replace(/\/$/, '')) && (PONT || /^https:/.test(x)))]; };
+  /** Relie un serveur reconnu. Une adresse passe par la connexion de son site ; une commande demande l'accord de l'ordinateur. */
+  async function relierLu(x) {
+    if (x.url) { const u = new URL(x.url); return o.X.relier(0, { id: 'x' + u.href.replace(/[^\w]/g, '').slice(0, 60), n: x.n, d: u.hostname, url: u.href, perso: 1 }, x.cle || ''); }
+    if (!PONT) return toast(L`Les serveurs lancés par une commande demandent l’application pour ordinateur.`);
+    toast(L`Je démarre le serveur…`);
+    try { const id = await pont('mcpajoute', x.c, x.env || {}); if (!id) return; const s = cx.poserLocal(id, x.n, x.c); draw(1); return voirOutils(s.id); }
+    catch (e) { console.error(e); o.X.mcpcmd(e.dit, { n: x.n, c: x.c, v: Object.entries(x.env || {}).map(([k, v]) => k + '=' + v).join('\n') }); }
+  }
   async function voirOutils(id) {
     const s = cx.service(id); if (!s) return;
     outils = null; dlg(`${tete(esc(s.n))}<p class="soft" id="mcpa" role="status">${L`Je demande la liste de ses outils…`}</p>`, 'feuille'); const ici = $('#mcpa');
@@ -43,7 +54,9 @@ export function outilsWb(o, E, { regl, terminal, naviguer, libre, projet, rafrai
   const mcp = ({ titre, carte, ligne }) => { const l = serveurs();
     return titre(L`Serveurs MCP`) + `<p class="sous">${L`MCP est la prise commune des outils d’IA : chaque serveur donne à Bob de nouveaux outils, dans une discussion où vous le choisissez avec le bouton +.`}</p>`
       + (l.length ? carte(L`Reliés`, ...l.map(s => rangee(esc(s.n), esc(s.local ? L`Sur cet ordinateur : ${s.d}` : s.d || ''), mini('mcpoutils:' + s.id, L`Outils`, L`Outils de ${esc(s.n)}`), mini('mcpretire:' + s.id, L`Retirer`, L`Retirer ${esc(s.n)}`)))) : '')
-      + carte(L`Ajouter`, ligne('appurl', L`Par son adresse`, L`Un serveur en ligne`), PONT ? ligne('mcpcmd', L`Par sa commande`, L`Un programme de cet ordinateur`) : '', ligne('go:cx', L`Applications prêtes à relier`)) + (PONT ? '' : sansOrdi(L`Les serveurs lancés par une commande demandent l’application pour ordinateur.`)) + plus.mcp({ carte, ligne }); };
+      + carte(L`Ajouter`, `<div class="rwl haut mcpc"><span><b>${L`Collez ce que donne son aide`}</b><span class="soft">${PONT ? L`Une adresse, une commande, une ligne « claude mcp add » ou un fichier de configuration. Working Bob reconnaît tout seul.` : L`Une adresse, ou un fichier de configuration qui en contient. Working Bob reconnaît tout seul.`}</span></span><textarea id="mcolle" rows="3" spellcheck="false" autocomplete="off" aria-label="${L`Collez ce que donne son aide`}" placeholder="https://mcp.exemple.com/mcp"></textarea><button class="mini fort" data-a="mcpcolle">${L`Relier`}</button></div>`)
+      + carte(L`En un clic`, `<div class="rwl"><div class="mcpk">${connus().map(([n, x]) => `<button class="mini" data-a="mcpconnu:${c_(n)}" title="${esc(x)}">${ic('plus')}${esc(n)}</button>`).join('')}</div></div>`)
+      + carte(L`À la main`, ligne('appurl', L`Par son adresse`, L`Un serveur en ligne`), PONT ? ligne('mcpcmd', L`Par sa commande`, L`Un programme de cet ordinateur`) : '', ligne('go:cx', L`Applications prêtes à relier`)) + (PONT ? '' : sansOrdi(L`Les serveurs lancés par une commande demandent l’application pour ordinateur.`)) + plus.mcp({ carte, ligne }); };
 
   // ---------- Appareils et simulateurs ----------
   let app = null, cherche = false;
@@ -94,6 +107,14 @@ export function outilsWb(o, E, { regl, terminal, naviguer, libre, projet, rafrai
 
   const actions = {
     mcpoutils: id => voirOutils(id),
+    mcpcolle() {
+      const z = $('#mcolle'); if (!z?.value.trim()) return z?.focus(); lus = lireMcp(z.value);
+      if (!lus.length) return toast(L`Je ne reconnais ni adresse ni commande. Copiez la ligne donnée par l’aide du serveur.`);
+      if (lus.length === 1) return relierLu(lus[0]);
+      dlg(`${tete(L`Quel serveur relier ?`)}<div class="grp">${lus.map((x, i) => `<button class="rang" data-a="mcplu:${i}">${ic(x.url ? 'globe' : 'term')}<span>${esc(x.n)}<small>${esc(x.url || x.c)}</small></span><i>${ic('next')}</i></button>`).join('')}</div>`, 'feuille');
+    },
+    mcplu(i) { const x = lus[i]; shut(); if (x) relierLu(x); },
+    mcpconnu(n) { const x = connus().find(y => y[0] === d_(n)); if (!x) return; if (x[2]) return o.X.app(x[2]); const l = lireMcp(x[1])[0]; relierLu({ ...l, n: x[0] }); },
     mcpcoupe(i) { const x = outils?.l[i]; if (!x) return; x.on = !x.on; cx.couperOutil(outils.id, x.name, x.on); listeOutils(); D.querySelector(`[data-a="mcpcoupe:${i}"]`)?.focus(); },
     mcpretire(id) { const s = cx.service(id); if (s?.local) pont('mcpretire', s.local).catch(e => console.error(e)); cx.delier(id); draw(1); toast(L`Serveur retiré`); },
     mcpcmd(e = '', v = {}) { dlg(`<h1 id="dt">${L`Ajouter un serveur MCP`}</h1><p>${L`Copiez la commande donnée par son auteur. L’ordinateur vous demandera votre accord.`}</p><label><b>${L`Nom`}</b><input type="text" id="mcn" maxlength="40" value="${esc(v.n || '')}" autocomplete="off"></label><label><b>${L`Commande`}</b><input type="text" id="mcc" value="${esc(v.c || '')}" placeholder="npx -y @modelcontextprotocol/server-memory" autocomplete="off" spellcheck="false"></label><label><b>${L`Variables, une par ligne`}</b><textarea id="mcv" rows="3" placeholder="CLE=valeur" autocomplete="off" spellcheck="false">${esc(v.v || '')}</textarea></label><p class="err" id="mce" ${e ? '' : 'hidden'}>${esc(e)}</p>${btn('mcpcmdok', L`Ajouter`)}${fermerBtn()}`); },

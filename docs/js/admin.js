@@ -141,4 +141,4 @@ try { const o = JSON.parse(localStorage.getItem('thanksbob1')), p = o?.people?.f
 await cpt.reglages().catch(() => {});
 const lien = await cpt.revenir();
 if (lien?.confirmer && confirm(`Se connecter avec ${lien.confirmer} ? Continuez seulement si cette adresse est la vôtre.`)) lien.garder();
-if (cpt.connecte()) ouvrir(); else entrer();
+if (cpt.connecte() || cpt.attend()) ouvrir(); else entrer();

@@ -2,7 +2,7 @@
 // Ce sont des actions de boutons (data-a). app.js les réunit dans X et leur passe `o`, ses fonctions, et `E`, ses variables qui changent.
 import { L } from './langue.js';
 import { BUREAU } from './config.js';
-import { CATALOGUE } from './modeles.js';
+import { CATALOGUE, logoIa } from './modeles.js';
 import * as pro from './pro.js';
 import { ic } from './images.js';
 import { esc } from './texte.js';
@@ -25,8 +25,8 @@ export const actionsModele = (o, E) => {
     return t;
   };
   const rail = () => {
-    const l = choisissables(), a = k => l.some(x => lieu(x) === k), logo = f => `<img src="img/ia/${f}.svg" alt="">`;
-    const b = [['', ic('favori'), L`Favoris`], ['ici', ic('cube'), L`Sur cet appareil`], ...kid() ? [] : [['anthropic', logo('claude'), 'Claude'], ['openai', '<i class="lo"></i>', 'GPT']], ...Object.entries(pro.PRO).filter(([k, p]) => p.url && a(k)).map(([k, p]) => [k, ['xai', 'groq', 'openrouter'].includes(k) ? `<i class="lo l-${k}"></i>` : logo(k === 'google' ? 'gemini' : k), p.f]), ...a('ligne') ? [['ligne', ic('globe'), L`En ligne`]] : []];
+    const l = choisissables(), a = k => l.some(x => lieu(x) === k), logo = logoIa;
+    const b = [['', ic('favori'), L`Favoris`], ['ici', ic('cube'), L`Sur cet appareil`], ...kid() ? [] : [['anthropic', logo('claude'), 'Claude'], ['openai', logo('openai'), 'GPT']], ...Object.entries(pro.PRO).filter(([k, p]) => p.url && a(k)).map(([k, p]) => [k, logo({ google: 'gemini', xai: 'grok' }[k] || k), p.f]), ...a('ligne') ? [['ligne', ic('globe'), L`En ligne`]] : []];
     return b.map(([k, i, t]) => `<button data-a="cigr:${k}" aria-pressed="${groupe === k}" aria-label="${t}" title="${t}">${i}</button>`).join('') + (kid() ? '' : `<button class="fin" data-a="ciplus" aria-label="${L`Ajouter une IA`}" title="${L`Ajouter une IA`}">${ic('plus')}</button>`);
   };
   const milieu = () => {
@@ -37,12 +37,13 @@ export const actionsModele = (o, E) => {
       return `<div class="civide"><p>${q ? L`Aucune IA ne porte ce nom.` : L`Aucune IA installée.`}</p>${q || kid() ? '' : btn('citout', L`Voir toutes les IA`)}</div>`;
     }
     const a = l.length > 1 && (q ? 'auto'.startsWith(q) : !groupe) ? `<div class="cil"><button data-a="ciok:auto" aria-pressed="${enAuto()}"><i class="pic" aria-hidden="true">${ic('auto')}</i><span><b>${L`Auto`}</b><small>${L`L’IA la moins chère qui suffit, à chaque demande`}</small></span>${BUREAU ? `<kbd>${mac ? '⌘' : 'Ctrl '}0</kbd>` : ''}</button></div>` : '';
-    return a + liste.map((x, i) => `<div class="cil"><button data-a="ciok:${x.id}" aria-pressed="${!enAuto() && mod()?.id === x.id}">${pic(x)}<b>${esc(x.n)}${x.cli ? ` <small>${L`votre abonnement`}</small>` : ''}</b>${BUREAU && i < 9 ? `<kbd>${mac ? '⌘' : 'Ctrl '}${i + 1}</kbd>` : ''}</button><button class="cif" data-a="cifav:${x.id}" aria-pressed="${f.includes(x.id)}" aria-label="${f.includes(x.id) ? L`Retirer ${esc(x.n)} des favoris` : L`Mettre ${esc(x.n)} en favori`}">${ic('favori')}</button></div>`).join('');
+    return a + liste.map((x, i) => `<div class="cil"><button data-a="ciok:${x.id}" aria-pressed="${!enAuto() && mod()?.id === x.id}">${pic(x)}<b>${esc(x.n)}${x.cli ? ` <small>${L`votre abonnement`}${x.mo ? '' : ' · ' + L`modèle choisi par l’outil`}</small>` : ''}</b>${BUREAU && i < 9 ? `<kbd>${mac ? '⌘' : 'Ctrl '}${i + 1}</kbd>` : ''}</button><button class="cif" data-a="cifav:${x.id}" aria-pressed="${f.includes(x.id)}" aria-label="${f.includes(x.id) ? L`Retirer ${esc(x.n)} des favoris` : L`Mettre ${esc(x.n)} en favori`}">${ic('favori')}</button></div>`).join('');
   };
   const droite = () => {
     if (enAuto()) return `<p><b>${L`Auto`}</b></p><ul class="ciau">${auto.NIVEAUX().map((t, n) => { const x = auto.choisir(n, choisissables(), { projet: !!conv()?.gh, fav: me().fav }); return `<li><small>${t}</small><span>${pic(x)}${esc(x.n)}</span></li>`; }).join('')}</ul><small>${L`Bob classe votre demande sur cet appareil, sans dépenser de token. Il compare ensuite les prix.`}</small>`;
-    const x = mod(), n = x?.pro ? pro.efforts(x.api) : [], a = pro.effort(me(), x);
-    return `<p><b>${L`Réflexion`}</b><span>${x ? esc(x.n) : ''}</span></p>` + (n.length ? NIVEAUX().filter(([k]) => n.includes(k)).map(([k, t]) => `<button data-a="cinv:${k}" aria-pressed="${a === k}">${t}${a === k ? ic('ok') : ''}</button>`).join('') + `<small>${L`Plus elle réfléchit, plus la réponse prend de temps et de tokens.`}</small>` : `<small>${L`Cette IA n’a pas de réglage de réflexion.`}</small>`);
+    const x = mod(), n = pro.effortsDe(x), a = pro.effort(me(), x);
+    return `<p><b>${L`Réflexion`}</b><span>${x ? esc(x.n) : ''}</span></p>` + (n.length ? (x.cli ? `<button data-a="cinv:" aria-pressed="${!a}">${L`Celle de l’outil`}${a ? '' : ic('ok')}</button>` : '') + NIVEAUX().filter(([k]) => n.includes(k)).map(([k, t]) => `<button data-a="cinv:${k}" aria-pressed="${a === k}">${t}${a === k ? ic('ok') : ''}</button>`).join('') + (pro.ultra(x) ? '' : `<small>${L`Plus elle réfléchit, plus la réponse prend de temps et de tokens.`}</small>`) : `<small>${L`Cette IA n’a pas de réglage de réflexion.`}</small>`)
+      + (pro.ultra(x) ? `<button class="ciul" data-a="ciultra" aria-pressed="${!!me().ultra}"><span><b>Ultracode</b><small>${L`Plusieurs Claude se partagent le travail. Pour les gros chantiers : votre limite part bien plus vite.`}</small></span>${me().ultra ? ic('ok') : ''}</button>` : '');
   };
   const pied = () => { const a = o.acces?.(); return a ? `<button data-a="atacces">${ic(a.direct ? 'droit' : 'cadenas')}${a.t}</button>` : ''; };
   const montre = () => { for (const [c, f] of [['.cir', rail], ['.cim', milieu], ['.cid', droite]]) D.querySelector(c).innerHTML = f(); };
@@ -66,9 +67,10 @@ export const actionsModele = (o, E) => {
     ia() { if (E.busy) return; groupe = cherche = ''; ouvrir(); },
     cigr(k) { groupe = k; cherche = ''; D.querySelector('#ciq').value = ''; montre(); },
     ciok(id) { if (id === 'auto' ? choisissables().length < 2 : !mod_(id)) return; me().model = id; draw(1); shut(); },
-    cinv(k) { const x = mod(); (me().eff ||= {})[x.api] = k; draw(1); montre(); },
+    cinv(k) { const x = mod(); (me().eff ||= {})[pro.cleEffort(x)] = k; draw(1); montre(); },
+    ciultra() { me().ultra = !me().ultra; draw(1); montre(); },
     /** Un cran de réflexion de plus ou de moins, au clavier. */
-    effort(n) { const x = mod(), l = !enAuto() && x?.pro ? pro.efforts(x.api) : []; if (!l.length) return o.toast(L`Cette IA n’a pas de réglage de réflexion.`); const k = l[Math.max(0, Math.min(l.length - 1, l.indexOf(pro.effort(me(), x)) + +n))]; (me().eff ||= {})[x.api] = k; draw(1); o.toast(L`Réflexion : ${NIVEAUX().find(y => y[0] === k)[1]}`); },
+    effort(n) { const x = mod(), l = enAuto() ? [] : pro.effortsDe(x); if (!l.length) return o.toast(L`Cette IA n’a pas de réglage de réflexion.`); const k = l[Math.max(0, Math.min(l.length - 1, l.indexOf(pro.effort(me(), x)) + +n))]; (me().eff ||= {})[pro.cleEffort(x)] = k; draw(1); o.toast(L`Réflexion : ${NIVEAUX().find(y => y[0] === k)[1]}`); },
     cifav(id) { const f = me().fav ||= []; me().fav = f.includes(id) ? f.filter(x => x !== id) : [...f, id]; draw(1); montre(); },
     ciplus(e = '') { dlg(`<h1 id="dt">${L`Ajouter une IA`}</h1>${o.champCle('', e)}<div class="marques3">${Object.entries(pro.PRO).sort(([a], [b]) => (b === 'openrouter') - (a === 'openrouter')).sort(([a], [b]) => !!o.compteIa(b) - !!o.compteIa(a)).map(([k, p]) => `<button data-a="pro:${k}">${pic({ n: p.f, e: p.n })}<span><b>${p.f}</b><small>${o.parOu(k)}</small></span></button>`).join('')}<button data-a="citout"><i class="pic" aria-hidden="true">${ic('cube')}</i><span><b>${L`Toutes les IA`}</b><small>${L`${CATALOGUE.length} IA gratuites, sur cet appareil`}</small></span></button></div>${o.fermerBtn()}`); },
     autodit(i) {

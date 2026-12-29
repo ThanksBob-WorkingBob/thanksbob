@@ -27,6 +27,7 @@ Le site https://thanksbob.app/ n'est plus ici (demande du propriétaire) : pages
     (cd bureau && xvfb-run -a node essai-code.js)    # si Working Bob a changé
     (cd bureau && xvfb-run -a node essai-voix.js)    # si la voix de Working Bob a changé
     (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-reglages.js)   # si ses réglages ont changé
+    (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-ensemble.js)   # si plusieurs dépôts, les discussions entre elles, le mode plan ou l'aperçu en direct ont changé
     (cd bureau && xvfb-run -a node essai-wb.js)      # si le démarrage de l'une des deux applications a changé
 
 `npm run essai` demande Playwright (`npm install`). Ne retirez pas un essai pour passer au vert : corrigez, ou dites ce qui ne passe pas.
@@ -34,6 +35,7 @@ Le site https://thanksbob.app/ n'est plus ici (demande du propriétaire) : pages
 ## Où mettre les choses
 
 - `docs/js/app.js` : démarrage, écrans, réponses. Les actions des boutons sont rangées par sujet dans `docs/js/actions-*.js` (compte, synchronisation, applications reliées, fichiers et voix, IA, profils). Une nouvelle action va dans le fichier de son sujet.
+- Un dépôt n'est pas un projet (demande du propriétaire). Une session de Working Bob tient un ou plusieurs dépôts GitHub (`docs/js/ensemble.js`, `docs/js/actions-fils.js`). Les « projets » seront une fonction à part, à faire plus tard : pour du code, écrivez « dépôt ».
 - Un fichier ajouté à l'application s'ajoute aussi à `COQUILLE` dans `docs/sw.js`.
 - Textes : en français dans le code, entre L`…`. Leurs traductions sont dans `docs/js/langues/` ; `node outils/langues.mjs` dit ce qui manque.
 - Les langues ne sont pas dans l'application PC (demande du propriétaire) : elle n'a que le français et télécharge les autres depuis sa version publiée (`bureau/langues.js`, fichiers `langue-en.js`…). Le site donne l'installeur de sa langue (`ThanksBob-Windows-en.exe`, `bureau/variantes.js`), et ouvre l'application web avec `?langue=en`.

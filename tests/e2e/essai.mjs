@@ -447,7 +447,7 @@ await etape('langues à la demande : celle du site d’abord, une seule gardée 
 // Faux Supabase, pour le back office : comptes, codes par mail et validation en deux étapes.
 function fauxComptes(etat) {
   const jwt = aal => 'x.' + Buffer.from(JSON.stringify({ aal })).toString('base64url') + '.x';
-  const session = aal => ({ access_token: jwt(aal), refresh_token: 'r', expires_in: 3600, user: { email: 'admin@exemple.fr' } });
+  const session = aal => ({ access_token: jwt(aal), refresh_token: 'r', expires_in: 3600, user: { email: 'admin@exemple.fr', ...etat.facteur ? { factors: [{ id: 'f1', factor_type: 'totp', status: etat.facteur }] } : {} } });
   return ctx => ctx.route(u => new URL(u).hostname.endsWith('.supabase.co'), async r => {
     const q = r.request(), c = new URL(q.url()).pathname, json = (o, status = 200) => r.fulfill({ status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' }, body: JSON.stringify(o) });
     if (q.method() === 'OPTIONS') return json({});
@@ -455,6 +455,9 @@ function fauxComptes(etat) {
     if (c === '/auth/v1/settings') return json({ external: {} });
     if (c === '/auth/v1/otp') return json({});
     if (c === '/auth/v1/verify') return json(session('aal1'));
+    if (c === '/auth/v1/token' && q.postDataJSON().password) return etat.mdp && q.postDataJSON().password === etat.mdp ? json(session('aal1')) : json({ error_code: 'invalid_credentials' }, 400);
+    if (c === '/auth/v1/reauthenticate') { etat.nonce = '246810'; return json({}); }
+    if (c === '/auth/v1/user' && q.method() === 'PUT') { const b = q.postDataJSON(); if (etat.ancienne && (!etat.nonce || b.nonce !== etat.nonce)) return json({ error_code: 'reauthentication_needed' }, 400); etat.mdp = b.password; return json({}); }
     if (c === '/auth/v1/user') return json({ email: 'admin@exemple.fr', factors: etat.facteur ? [{ id: 'f1', factor_type: 'totp', status: etat.facteur }] : [] });
     if (c === '/auth/v1/factors' && q.method() === 'POST') { etat.facteur = 'unverified'; return json({ id: 'f1', type: 'totp', totp: { qr_code: 'data:image/svg+xml;utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>'), secret: 'JBSWY3DPEHPK3PXP' } }); }
     if (c === '/auth/v1/factors/f1' && q.method() === 'DELETE') { etat.facteur = ''; return json({}); }
@@ -480,6 +483,25 @@ await etape('compte : une adresse, un code, et le code part tout seul', async ()
   await p.locator('#cc').pressSequentially('123456'); await p.waitForSelector('#dlg', { state: 'hidden' });
   assert.match(await p.locator('#toast').textContent(), /connecté/);
   await ctx.close();
+});
+
+await etape('compte : choisir un mot de passe, activer la double authentification, puis se reconnecter avec les deux', async () => {
+  const etat = { facteur: '', ancienne: 1 }, un = await ouvrir({ routes: fauxComptes(etat) }), agir = (p, a) => p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.querySelector('#app').append(b); b.click(); b.remove(); }, a);
+  let p = un.p; await agir(p, 'compte'); await p.fill('#cm', 'lea@exemple.fr'); await p.press('#cm', 'Enter'); await p.waitForSelector('#cc'); await p.locator('#cc').pressSequentially('123456'); await p.waitForSelector('#dlg', { state: 'hidden' });
+  await agir(p, 'rg:compte'); assert.match(await p.innerText('#app main'), /Mot de passe[\s\S]*Double authentification/);
+  await toucher(p, 'mdp'); await p.fill('#md1', 'court'); await p.fill('#md2', 'court'); await toucher(p, 'mdpgarde'); assert.match(await p.innerText('#dlg .err'), /dix caractères/); assert.equal(etat.mdp, undefined);
+  await p.fill('#md1', 'trois petits chats'); await p.fill('#md2', 'trois petits chat'); await toucher(p, 'mdpgarde'); assert.match(await p.innerText('#dlg .err'), /pas les mêmes/);
+  await p.fill('#md1', 'trois petits chats'); await p.fill('#md2', 'trois petits chats'); await toucher(p, 'mdpgarde'); await p.waitForSelector('#mdc', { timeout: 5000 });   // connexion ancienne : un code par mail d'abord
+  assert.equal(await p.inputValue('#md2'), 'trois petits chats', 'le mot de passe déjà tapé est gardé'); await p.fill('#mdc', '246810'); await toucher(p, 'mdpgarde'); await p.waitForSelector('#dlg', { state: 'hidden' }); assert.equal(etat.mdp, 'trois petits chats');
+  await toucher(p, 'deux'); await p.waitForSelector('[data-a="deuxva"]'); await toucher(p, 'deuxva'); await p.waitForSelector('#c2'); assert.equal(await p.innerText('#dxk'), 'JBSWY3DPEHPK3PXP'); if (process.env.PHOTO) await p.screenshot({ path: process.env.PHOTO + '-deux.png' });
+  await p.locator('#c2').pressSequentially('111111'); await p.waitForSelector('#dxe:not([hidden])'); await p.locator('#c2').pressSequentially('123456'); await p.waitForSelector('#dlg', { state: 'hidden' }); assert.equal(etat.facteur, 'verified');
+  assert.ok(!(await p.evaluate(() => JSON.stringify({ ...localStorage }))).includes('trois petits chats'), 'le mot de passe n’est gardé nulle part'); await un.ctx.close();
+  // Ailleurs : un mauvais mot de passe, puis le bon ; sans le code du téléphone, la personne n'est pas connectée.
+  const deux = await ouvrir({ routes: fauxComptes(etat) }); p = deux.p; await agir(p, 'compte'); await p.fill('#cm', 'lea@exemple.fr'); await toucher(p, 'mdpform'); assert.equal(await p.inputValue('#cm'), 'lea@exemple.fr');
+  await p.fill('#md', 'mauvais'); await p.press('#md', 'Enter'); await p.waitForSelector('#dlg .err'); await p.fill('#md', 'trois petits chats'); await toucher(p, 'mdpok'); await p.waitForSelector('#c2');
+  await toucher(p, 'shut'); await agir(p, 'rg:compte'); assert.match(await p.innerText('#app main'), /Mode limité/); await toucher(p, 'compte'); await p.waitForSelector('#c2');
+  await p.locator('#c2').pressSequentially('123456'); await p.waitForSelector('#dlg', { state: 'hidden' }); await agir(p, 'rg:compte'); assert.match(await p.innerText('#app main'), /Activée/);
+  await toucher(p, 'deux'); await p.waitForSelector('[data-a="deuxretire:f1"]'); await toucher(p, 'deuxretire:f1'); await toucher(p, 'deuxretireok:f1'); await p.waitForSelector('#dlg', { state: 'hidden' }); assert.equal(etat.facteur, ''); await deux.ctx.close();
 });
 
 await etape('back office : activer la validation en deux étapes, puis la demander à la connexion', async () => {
@@ -519,7 +541,7 @@ const fauxGithub = vu => ctx => ctx.route('https://api.github.com/**', async r =
   if (m !== 'GET') vu.ecrit.push([m, c, q.postDataJSON()]);
   const rep = { '/user': { login: 'lea' }, '/user/repos': [{ full_name: 'lea/boulangerie', private: true, default_branch: 'main' }], '/git/ref/heads/main': { object: { sha: 'tete' } }, '/git/commits/tete': { tree: { sha: 'base' } },
     '/git/trees/base': { tree: [{ path: 'index.html', type: 'blob', sha: vu.sha, size: 60, mode: '100644' }, { path: 'photo.png', type: 'blob', sha: 'p', size: 9, mode: '100644' }] },
-    ['/git/blobs/' + vu.sha]: { content: b64('<!DOCTYPE html>\n<h1>Bienvenue</h1>\n<p>Ouvert</p>\n') }, '/git/trees': { sha: 'arbre' }, '/git/commits': { sha: 'nouveau', html_url: 'https://github.com/lea/boulangerie/commit/nouveau' }, '/git/refs': {}, '/pulls': { html_url: 'https://github.com/lea/boulangerie/pull/7' }, '/git/refs/heads/main': {} }[c];
+    ['/git/blobs/' + vu.sha]: { content: b64('<!DOCTYPE html>\n<h1>Bienvenue</h1>\n<p>Ouvert</p>\n') }, '/git/trees': { sha: 'arbre' }, '/git/commits': { sha: 'nouveau', html_url: 'https://github.com/lea/boulangerie/commit/nouveau' }, '/git/refs': {}, '/pulls': { html_url: 'https://github.com/lea/boulangerie/pull/7' }, '/git/refs/heads/main': {}, '/pulls/7': vu.pr }[c];
   return r.fulfill(rep ? { status: 200, headers: h, json: rep } : { status: 404, headers: h, body: '{}' });
 });
 await etape('GitHub : relier, lire un projet, proposer une modification, rien sans accord', async () => {
@@ -555,6 +577,11 @@ await etape('GitHub : relier, lire un projet, proposer une modification, rien sa
   await dire(p, 'Change le titre'); await toucher(p, 'ghenv'); await p.locator('[data-a="ghok:1"]').click(); await pause(700);
   assert.deepEqual(vu.ecrit.at(-1), ['PATCH', '/git/refs/heads/main', { sha: 'nouveau', force: false }]);
   assert.deepEqual(soucis.filter(x => !/40[14]|Error: (HTTP|change|reconnecter)/.test(x)), []);
+  // Dans Working Bob, le logo à gauche du nom suit la pull request.
+  await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'theme:terminal'; document.body.append(b); b.click(); b.remove(); }); await pause(400);
+  const suit = async (pr, k) => { vu.pr = pr; await pause(5100); await dire(p, 'Explique ce projet'); await p.waitForSelector(`nav.side .thr .sig[data-k="${k}"]`, { timeout: 8000 }); };
+  await suit({ state: 'open', mergeable: false, mergeable_state: 'dirty' }, 'conflit'); await suit({ state: 'closed', merged: true }, 'fusion');
+  assert.match(await p.locator('nav.side .thr .sig[data-k="fusion"]').getAttribute('aria-label'), /Fusionnée : lea\/boulangerie #7/);
   if (process.env.PHOTOS) for (const [n, w, h] of [['pc', 1366, 850], ['tel', 390, 844]]) { await p.setViewportSize({ width: w, height: h }); }
   await ctx.close();
 });
@@ -612,6 +639,8 @@ await etape('Working Bob : quatre icônes en bas du menu, pull requests et ticke
   await toucher(p, 'go:par'); assert.doesNotMatch(await p.locator('main').innerText(), /Principal/); await toucher(p, 'rg:compte'); assert.doesNotMatch(await p.locator('main').innerText(), /Profils|adulte|enfant/i); assert.equal(await p.locator('[data-a^="add:"], [data-a^="pers:"]').count(), 0); /*photo compte*/
   await p.keyboard.press('Escape'); await pause(250); await toucher(p, 'go:prs'); await toucher(p, 'github');
   await p.fill('#gk', 'github_pat_' + 'a'.repeat(30)); await pause(700); await p.keyboard.press('Escape'); await pause(200);
+  // Sur ces pages, un seul bouton « Retour » remplace les quatre icônes ; il les ramène.
+  assert.equal(await p.locator('nav.side .bas0 button').count(), 1); assert.match(await p.locator('nav.side .bas0').innerText(), /Retour/); await p.locator('nav.side .basr').click(); await pause(250); assert.equal(await p.locator('nav.side .bas0 button').count(), 4);
   await toucher(p, 'go:prs'); await p.waitForSelector('.sui strong');
   const lignes = () => p.locator('.sui b').allInnerTexts();
   assert.deepEqual(await p.locator('.sug').allInnerTexts().then(l => l.map(x => x.replace(/\s+/g, ' '))), ['Créées par moi 2', 'Autres 1']);
@@ -632,7 +661,7 @@ await etape('Working Bob : quatre icônes en bas du menu, pull requests et ticke
   await toucher(p, 'suivues'); await toucher(p, 'suivue:-1'); assert.equal((await lignes()).length, 3);
   await toucher(p, 'suivues'); await toucher(p, 'suivue:0'); assert.equal((await lignes()).length, 1);
   await pause(400); await p.reload(); await p.waitForSelector('.sui'); assert.equal((await lignes()).length, 1, 'le filtre reste après rechargement');
-  await toucher(p, 'go:tickets'); await p.waitForSelector('.sui'); assert.deepEqual(await lignes(), ['Le bouton Payer est trop petit', 'Traduire la page contact']);
+  await p.locator('nav.side .basr').click(); await pause(250); await toucher(p, 'go:tickets'); await p.waitForSelector('.sui'); assert.deepEqual(await lignes(), ['Le bouton Payer est trop petit', 'Traduire la page contact']);
   /*photo tickets*/
   await toucher(p, 'suifiltre'); await toucher(p, 'suimet:genre:moi'); assert.deepEqual(await lignes(), ['Le bouton Payer est trop petit']);
   await toucher(p, 'suifiltre'); await toucher(p, 'suimet:etat:ferme'); await pause(400); assert.match(await p.locator('#suil').innerText(), /Aucun ticket/);

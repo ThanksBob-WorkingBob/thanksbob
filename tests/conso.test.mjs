@@ -31,3 +31,21 @@ test('un son part tel quel, à la façon de chaque fournisseur, et seulement che
   try { await assert.rejects(repondre({ modele: { pro: 'openai', api: 'gpt-6.3-astra', qui: 'son' }, messages: [{ role: 'system', content: 's' }, { role: 'user', content: 'Écoute' }], audio: 'QUJD', max: 1000, signal: new AbortController().signal, texte() {}, mesure() {} }), { status: 400 }); } finally { globalThis.fetch = avant; poser('son', 'openai', ''); }
   assert.match(vus[0][0], /\/responses$/); assert.deepEqual(vus[0][1].input.at(-1).content, [{ type: 'input_text', text: 'Écoute' }, { type: 'input_audio', audio_url: 'data:audio/wav;base64,QUJD' }]);
 });
+
+test('chaque fournisseur relié a son nom, abonnement compris', async () => {
+  const { chezQui } = await import('../docs/js/conso.js'), { CATALOGUE } = await import('../docs/js/modeles.js'), n = pro.nomJournal;
+  const l = [[{ cli: 'claude', mo: 'claude-opus-5-6', chez: 'Anthropic', serveur: {} }, 'cli-claude', 'cli-claude~claude-opus-5-6'], [{ cli: 'codex', serveur: {} }, 'cli-codex', 'cli-codex'], [{ pro: 'anthropic', serveur: {} }, 'anthropic', 'claude-opus-5-6'], [{ serveur: {} }, 'srv', 'srv~x'], [{}, 'ici', 'ici~x'], [{ nuage: 1, chez: 'Mistral', serveur: {} }, 'bob', 'bob~x'], [{ chez: 'Mistral', serveur: {} }, 'mistral', 'mistral~x']];
+  for (const [x, f, id] of l) { assert.equal(n(x, x.pro ? id : 'x'), id); assert.equal(chezQui(id), f); }
+  assert.equal(chezQui(CATALOGUE[0].n), 'ici', 'une ancienne ligne'); assert.equal(chezQui('inconnue'), 'autre');
+});
+test('un compte relié se voit même sans avoir servi, clé, abonnement ou serveur', async () => {
+  const doc = globalThis.document; globalThis.document = { addEventListener() {}, querySelector: () => null };
+  try {
+    const { consoVues } = await import('../docs/js/conso.js'); pro.poser('moi', 'groq', { cle: 'k', l: [{ id: 'groq~x', n: 'X' }] });
+    const S = { cur: 'moi', people: [{ id: 'moi' }], chats: [], at: { clicodex: 1 }, srv: { l: ['a'] } }, v = consoVues({ S: () => S, wb: () => true, pic: () => '', X: () => ({}) }, { ligne: () => '', seg: () => '' });
+    const lignes = () => [...v.page().matchAll(/<div class="uq">.*?<\/div>/gs)].map(x => x[0].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
+    let l = lignes(); assert.equal(l.length, 3); assert.match(l.join('|'), /Groq.*pas utilisé.*ChatGPT, abonnement.*pas utilisé.*Votre serveur.*pas utilisé/); assert.doesNotMatch(l.join(), /NaN|undefined/);
+    assert.match(v.outils(), /ChatGPT, abonnement/); S.at.sansusagecodex = 1; assert.match(lignes().join('|'), /ChatGPT, abonnement[^|]*pas compté ici/);
+    S.cv = { m: 'limites' }; S.at.lims = { 'cli-codex': Date.now() + 36e5 }; assert.match(v.page(), /Abonnement ChatGPT.*Limite atteinte jusqu/s);
+  } finally { globalThis.document = doc; }
+});

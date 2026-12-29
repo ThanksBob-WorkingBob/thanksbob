@@ -6,6 +6,7 @@ import { L, REGION } from './langue.js';
 import { ic } from './images.js';
 import { esc, nu } from './texte.js';
 import { phrase } from './reglages.js';
+import { actionsVoix } from './actions-voix.js';
 import { attend as accord, Coupe, force as mesure, phrases, recit, vraie } from './voix-coupe.js';
 
 const dessin = d => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
@@ -41,6 +42,7 @@ export const voixWb = (o, E) => {
 
   // mode : 'repos', 'yap' (la personne parle, le texte s'écrit), 'appel' (chacun son tour) ou 'lit' (Bob raconte).
   let mode = 'repos', pause = false, bob = false, pense = false, sansVoix = false, arret = false, fil = null, tour = 0;
+  const commande = actionsVoix(o, E);
   let coupe = null, dits = [], file = Promise.resolve(), reste = 0, prise = null, ouvre = false;
 
   // ---------- Dessin ----------
@@ -132,6 +134,12 @@ export const voixWb = (o, E) => {
       if (t0 !== tour) return;
       await libre(); const t = o.entendu(vraie(await o.dicter(son, undefined, true)));
       if (t0 !== tour) return;
+      // « Bob, … » commande l'application. En appel, une nouvelle session devient celle de l'appel, et Bob répond en un mot.
+      if (t) {
+        const f0 = fil; if (m === 'appel') fil = null; const r = await commande(t);
+        if (r) { if (m === 'appel' && mode === 'appel') { fil = E.S.v === 'chat' ? E.S.conv : null; pense = !!E.busy && E.busy === fil; if (typeof r === 'string' && !sansVoix && !pense) parler(r).then(() => { if (mode === 'appel') { coupe.vider(); peindre(); } }); else peindre(); } return; }
+        if (m === 'appel') fil = f0; if (t0 !== tour) return;
+      }
       if (m === 'yap') { if (t) { l.push(t); ecrire(t); } } else if (t) envoyer(t); else { pense = false; peindre(); }
     }).catch(e => { if (t0 !== tour) return; console.error(e); if (e.message !== 'annule') toast(e.dit || L`La dictée n’a pas marché. Réessayez.`); arreter(true); tour++; }).finally(() => { reste--; });
   };
@@ -235,7 +243,7 @@ export const voixWb = (o, E) => {
     reprendre(id) { const y = miens().find(y => y.id == id); if (!y) return; o.shut(); ecrire(y.t); $('#say')?.focus(); },
     oter(id) { const l = E.S.yaps; E.S.yaps = l.filter(y => y.id != id); o.save(); boiteYaps(); toast(L`Yap supprimé`, () => { E.S.yaps = l; o.save(); if (D.open) boiteYaps(); }); },
   };
-  return { placer, repondu, montree: () => !barre.hidden, enAppel: c => mode === 'appel' && c === fil, actions: { vx: (a, x) => FAIRE[a]?.(x) },
+  return { placer, repondu, montree: () => !barre.hidden, enAppel: c => mode === 'appel' && c === fil, actions: { vx: (a, x) => FAIRE[a]?.(x), ordresvoix: () => commande('Bob, aide') },
     /** Le raccourci du clavier : commencer un yap, ou le finir. Faux si la barre n'est pas là. */
     dicter() { if (barre.hidden) return false; mode === 'yap' ? finir() : commencer('yap'); return true; }, faire: (a, sans) => { if (reg().voix && !reg()[sans]) { if (!barre.hidden) FAIRE[a](); } else toast(L`Cette option s’allume dans Paramètres, En cuisine.`, () => X.rg('labo'), L`Ouvrir`, 'toque'); } };
 };
