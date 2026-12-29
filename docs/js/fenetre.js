@@ -1,7 +1,7 @@
 // Paramètres de Working Bob : une fenêtre, les rubriques à gauche, les réglages à droite. Elle n'existe que dans ce mode.
 // Les réglages propres au code sont dans S.at. Ceux que les deux modes partagent (compte, voix…) reprennent les pages de reglages.js.
 import { apercu, carte as dessinee, cartes } from './cartes.js';
-import { PONT } from './dossier.js';
+import { PONT, pont } from './dossier.js';
 import { profilsNav } from './texte.js';
 import { HM, L, LANGUE, LANGUES, REGION } from './langue.js';
 import { reportee } from './taches.js';
@@ -12,7 +12,7 @@ import { bord, changees } from './tailles.js';
 /** Réglages remis à zéro par « Rétablir ». Les projets, les scripts et les panneaux ouverts restent. */
 export const REMIS = ['besoin', 'nappli', 'aplat', 'ordre', 'encours', 'taille', 'retour', 'envoi', 'etapes', 'sanscout', 'acces', 'prefixe', 'clos', 'accueil',
   'sansnav', 'cepingle', 'carch', 'csup', 'cterm', 'reste', 'heure', 'jeu', 'theme', 'couleur', 'contraste', 'largeur', 'pd', 'police', 'corps', 'mono', 'img', 'relance', 'fin', 'annonce', 'titrefil', 'difcote', 'difesp', 'difouvert', 'difcoul', 'difpan', 'liens', 'touches',
-  'moteur', 'navprive', 'depart', 'closgarde', 'matin', 'tirer', 'eveil', 'diffusion', 'zone', 'sanscap', 'capmuet', 'capsansflash', 'secours', 'reprise', 'compact', 'suite', 'revue', 'profils', 'profil'];
+  'moteur', 'navprive', 'depart', 'closgarde', 'matin', 'tirer', 'eveil', 'diffusion', 'zone', 'sanscap', 'capmuet', 'capsansflash', 'secours', 'reprise', 'compact', 'suite', 'revue', 'profils', 'profil', 'fusion', 'vidvoix', 'apppage', 'canal'];
 /** Composants open source livrés avec l'application : nom, version, licence, fichier du texte. Les versions sont celles de docs/moteur/VERSIONS.md. */
 export const COMPOSANTS = [
   ['wllama (llama.cpp)', '4.1.0', 'MIT', 'moteur/LICENCE-wllama.txt'], ['PDF.js', '6.5.438', 'Apache 2.0', 'moteur/LICENCE-pdfjs.txt'], ['Tesseract.js', '7.0.0', 'Apache 2.0', 'moteur/LICENCE-tesseract.txt'],
@@ -44,14 +44,15 @@ export function fenetre(o, P, h) {
   const at = () => o.S().at || {}, moi = () => o.moi();
   const RUB = () => [
     ['', [['general', 'droite', L`Général`], ['apparence', 'palette', L`Apparence`], ['discussion', 'chat', L`Discussion`], ['clavier', 'menu', L`Raccourcis clavier`], ['voix', 'mic', L`Voix et dictée`], ['captures', 'cam', L`Captures d’écran`]]],
-    [L`IA`, [['code', 'ai', L`Fournisseurs`], ['capacites', 'prise', L`Outils`], ['convs', 'relire', L`Conversations`], ['navigateur', 'globe', L`Navigateur`], ['taches', 'horloge', L`Tâches planifiées`], ...PONT ? [['nuit', 'srv', L`Travail de nuit`]] : []]],
-    [L`Code`, [['projets', 'projet', L`Projets`], ['versions', 'swap', L`Modifications et GitHub`], ['usage', 'jauge', L`Utilisation`]]],
+    [L`IA`, [['code', 'ai', L`Fournisseurs`], ['capacites', 'prise', L`Outils`], ['convs', 'relire', L`Conversations`], ['mcp', 'prise', L`Serveurs MCP`], ['navigateur', 'globe', L`Navigateur`], ['taches', 'horloge', L`Tâches planifiées`], ...PONT ? [['nuit', 'srv', L`Travail de nuit`]] : []]],
+    [L`Code`, [['projets', 'projet', L`Projets`], ['versions', 'swap', L`Modifications et GitHub`], ['appareils', 'appareils', L`Appareils et simulateurs`], ['distants', 'term', L`Environnements distants`], ['partage', 'lien', L`Partage et tunnels`], ['usage', 'jauge', L`Utilisation`]]],
     [L`Compte`, [['compte', 'moi', L`Compte`], ...cpt.vend() ? [['facture', 'carte', L`Facturation`]] : [], ['prive', 'cadenas', L`Confidentialité`], ['bien', 'coeur', L`Bien-être`]]],
     ['', [['appli', 'down', L`Maintenance`], ['labo', 'etoiles', L`À l’essai`], ['propos', 'info', L`À propos`], ['archives', 'valise', L`Archives`]]],
   ];
   const carte = (t, ...l) => `${t ? `<h2>${t}</h2>` : ''}<div class="rwc">${l.join('')}</div>`;
   const choix = (t, s, z) => `<div class="rwl"><span><b>${t}</b>${s ? `<span class="soft">${s}</span>` : ''}</span>${z}</div>`;
   const champ = (k, t, s, ex) => `<label class="rwl"><span><b>${t}</b><span class="soft">${s}</span></span><input type="text" data-at="${k}" value="${esc(at()[k] || '')}" placeholder="${ex}" maxlength="200" autocomplete="off" spellcheck="false"></label>`;
+  const liste = (k, l, v, n) => `<select data-at="${k}" aria-label="${n}">${l.map(([x, t]) => `<option value="${x}" ${x === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
   const titre = t => `<h1>${t}</h1>`, mac = /Mac/.test(navigator.platform) ? '⌘ ' : 'Ctrl + ';
   /** Une réglette : la valeur du début (d) ne s'écrit pas dans les réglages. */
   const glisse = (k, t, s, min, max, pas, d, u) => `<label class="rwl"><span><b>${t}</b>${s ? `<span class="soft">${s}</span>` : ''}</span><input type="range" data-at="${k}" data-d="${d}" min="${min}" max="${max}" step="${pas}" value="${+at()[k] || d}"><output>${+at()[k] || d}${u}</output></label>`;
@@ -61,8 +62,8 @@ export function fenetre(o, P, h) {
     code() {
       const a = at(), S = o.S();
       const un = (k, n, ed, cmd, dir, ex) => carte(n,
-        choix(a['cli' + k] ? L`Activé` : L`Utiliser ${n}`, a['cli' + k] ? (a['cli' + k] === '1' ? '' : L`Version ${esc(a['cli' + k])}.`) + ' ' + L`Il apparaît dans la liste des IA.` : L`${n} doit être installé sur cet ordinateur et connecté avec votre abonnement ${ed}. Working Bob le lance tel quel : aucune clé à donner.`,
-          `${a['cli' + k] && k === 'claude' ? `<button class="mini" data-a="climaj:${k}">${L`Mettre à jour`}</button>` : ''}<button class="mini" data-a="cliactive:${k}" aria-pressed="${!!a['cli' + k]}">${a['cli' + k] ? L`Retirer` : L`Activer`}</button>`),
+        choix(a['cli' + k] ? L`Activé` : L`Utiliser ${n}`, a['cli' + k] ? (a['cli' + k] === '1' ? '' : L`Version ${esc(a['cli' + k])}.`) + ' ' + L`Il apparaît dans la liste des IA.` : L`Avec votre abonnement ${ed}, sans clé. Bob installe l’outil s’il manque, puis ouvre la page de connexion.`,
+          `${a['cli' + k] ? `<button class="mini" data-a="climaj:${k}">${L`Mettre à jour`}</button><button class="mini" data-a="cliconnecte:${k}">${L`Reconnecter`}</button>` : ''}<button class="mini" data-a="cliactive:${k}" aria-pressed="${!!a['cli' + k]}">${a['cli' + k] ? L`Retirer` : L`Se connecter`}</button>`),
         champ('clicmd' + k, L`Commande de lancement`, L`Laissez vide pour « ${cmd} ». Écrivez un chemin entier si l’outil est installé ailleurs.`, cmd),
         champ('clidir' + k, L`Dossier de configuration`, L`Laissez vide pour celui de ${n}. Un autre dossier, c’est un autre compte.`, dir),
         champ('climod' + k, L`Modèle`, L`Laissez vide pour celui que ${n} choisit.`, ex));
@@ -156,7 +157,9 @@ export function fenetre(o, P, h) {
         tog('rgatb:sanscap', !a.sanscap, L`Captures d’écran`, L`Rien n’est capturé sans votre clic. L’ordinateur demande votre accord la première fois.`),
         `<div class="rwl"><span><b>${L`Raccourci de capture`}</b><span class="soft">${L`Aussi dans la liste de toutes les commandes.`}</span></span>${c ? `<kbd>${ecrit(c)}</kbd>` : ''}<button class="mini" data-a="rg:clavier">${L`Modifier`}</button></div>`,
         tog('rgatb:capmuet', !a.capmuet, L`Son de capture`, L`Un son bref quand l’image est prise.`),
-        tog('rgatb:capsansflash', !a.capsansflash, L`Flash de capture`, L`Un bref éclair à l’écran quand l’image est prise.`));
+        tog('rgatb:capsansflash', !a.capsansflash, L`Flash de capture`, L`Un bref éclair à l’écran quand l’image est prise.`)) + carte(L`Vidéos`,
+        ligne('video', L`Enregistrer une vidéo de l’écran`, L`Une fenêtre ou tout l’écran, gardé dans un fichier sur votre ordinateur.`),
+        tog('rgatb:vidvoix', a.vidvoix, L`Avec votre voix`, L`Le micro est enregistré avec l’image.`));
     },
     taches() {
       const l = at().taches || [];
@@ -165,6 +168,7 @@ export function fenetre(o, P, h) {
         carte('', ligne('tacheneuve', L`Nouvelle tâche`)) + carte(L`Partir d’un exemple`, ...EXEMPLES().map((e, i) => ligne('tacheneuve:ex' + i, e.n, rythme(e))));
     },
     nuit: () => o.atelier().nuit.page({ titre, carte, choix, champ, ligne }),
+    ...Object.fromEntries(['mcp', 'appareils', 'distants', 'partage'].map(k => [k, () => o.atelier().outils[k]({ titre, carte, choix, champ, ligne })])),
     labo() {
       const a = at();
       return titre(L`À l’essai`) + `<p class="sous">${L`Des fonctions encore jeunes. Elles peuvent changer.`}</p>` + carte('',
@@ -185,9 +189,10 @@ export function fenetre(o, P, h) {
         tog('rgatb:difesp', a.difesp, L`Masquer les changements d’espaces`, L`Une ligne où seuls les espaces changent n’est plus signalée.`),
         tog('rgatb:difouvert', a.difouvert, L`Montrer les modifications dépliées`, L`Dans la discussion, sous chaque réponse.`),
         choix(L`Couleurs des modifications`, '', seg('rgat:difcoul', [['', L`Rouge et vert`], ['bo', L`Orange et bleu`]], a.difcoul || '', L`Couleurs des modifications`)),
-        tog('rgatb:difpan', a.difpan, L`Ouvrir les fichiers après une grosse modification`, L`Dès 3 fichiers ou 50 lignes changés.`)) + carte('GitHub', ligne(o.relieGh() ? 'app:github' : 'github', o.relieGh() ? L`Compte GitHub` : L`Se connecter à GitHub`, o.relieGh() ? L`Connecté` : L`Avec la connexion de cet ordinateur, ou dans votre navigateur`), ligne('projetsgh', L`Ouvrir un projet GitHub`));
+        tog('rgatb:difpan', a.difpan, L`Ouvrir les fichiers après une grosse modification`, L`Dès 3 fichiers ou 50 lignes changés.`)) + carte('GitHub', ligne(o.relieGh() ? 'app:github' : 'github', o.relieGh() ? L`Compte GitHub` : L`Se connecter à GitHub`, o.relieGh() ? L`Connecté` : L`Avec la connexion de cet ordinateur, ou dans votre navigateur`), ligne('projetsgh', L`Ouvrir un projet GitHub`))
+        + carte(L`Pull requests et tickets`, choix(L`Méthode de fusion`, L`Celle qui est choisie d’avance quand vous fusionnez une pull request.`, liste('fusion', o.X().methodesFusion(), a.fusion || '', L`Méthode de fusion`)), ligne('forges', L`GitLab, Bitbucket, Azure, Linear, Jira`, L`Relier un autre service`));
     },
-    appli: () => titre(L`Maintenance`) + carte(L`Pendant que Bob travaille`, tog('rgatb:eveil', at().eveil, L`Garder l’ordinateur éveillé`, L`Il ne se met pas en veille avant la fin de la réponse. Fermer le capot d’un portable le met quand même en veille.`)) + carte(L`Discussions`, ligne('rgallege', L`Alléger les anciennes discussions`, L`Retire les étapes de Bob des discussions de plus de 30 jours. Les messages et les réponses restent.`)) + carte(L`Application`, ligne('maj', L`Chercher une mise à jour`, version()), ligne('export', L`Télécharger mes données`), ligne('import', L`Restaurer mes données`, L`Depuis un fichier téléchargé ici ou sur un autre appareil`), ligne('rgeff', L`Effacer toutes mes discussions`)) + `<button class="vers" data-a="mesures" title="${L`Copier ces informations`}" id="place">${place()}</button>`,
+    appli: () => titre(L`Maintenance`) + carte(L`Pendant que Bob travaille`, tog('rgatb:eveil', at().eveil, L`Garder l’ordinateur éveillé`, L`Il ne se met pas en veille avant la fin de la réponse. Fermer le capot d’un portable le met quand même en veille.`)) + carte(L`Discussions`, ligne('rgallege', L`Alléger les anciennes discussions`, L`Retire les étapes de Bob des discussions de plus de 30 jours. Les messages et les réponses restent.`)) + carte(L`Application`, ligne('maj', L`Chercher une mise à jour`, version()), PONT ? choix(L`Canal de mise à jour`, L`En avant-première, vous recevez les nouveautés plus tôt, avec plus de défauts. Le choix vaut aussi pour Thanks Bob.`, liste('canal', [['', L`Stable`], ['avance', L`Avant-première`]], at().canal || '', L`Canal de mise à jour`)) : '', ligne('export', L`Télécharger mes données`), ligne('import', L`Restaurer mes données`, L`Depuis un fichier téléchargé ici ou sur un autre appareil`), ligne('rgeff', L`Effacer toutes mes discussions`)) + `<button class="vers" data-a="mesures" title="${L`Copier ces informations`}" id="place">${place()}</button>`,
     licences: () => titre(L`Licences des composants`) + `<p class="sous">${L`Thanks Bob et Working Bob s’appuient sur ces composants open source. Merci à celles et ceux qui les écrivent. L’application elle-même n’est pas open source.`}</p>`
       + carte('', ...COMPOSANTS.map(([n, v, l, f]) => `<div class="rwl"><span><b>${n}</b><span class="soft">${v ? L`Version ${v}` + ' · ' : ''}${l}</span></span>${f ? `<button class="mini" data-a="licence:${f}" aria-label="${L`Lire la licence de ${n}`}">${L`Lire`}</button>` : ''}</div>`),
         `<div class="rwl"><span><b>${L`Éditeur, terminal et outils de code`}</b><span class="soft">${L`Plusieurs composants, chacun avec sa licence`}</span></span><button class="mini" data-a="licence:atelier/LICENCES.txt">${L`Lire`}</button></div>`)
@@ -224,7 +229,7 @@ export function fenetre(o, P, h) {
     if (e.target.id === 'rkq') { const q = plat(e.target.value.trim()); for (const r of document.querySelectorAll('.rk')) r.hidden = !!q && !plat(r.textContent).includes(q); for (const g of document.querySelectorAll('.rkg')) g.hidden = ![...g.querySelectorAll('.rk')].some(r => !r.hidden); }
     if (e.target.type === 'range' && e.target.dataset.at) e.target.nextElementSibling.textContent = e.target.value + e.target.nextElementSibling.textContent.replace(/^[\d.]+/, '');
   });
-  document.addEventListener('change', e => { const k = e.target.dataset?.at; if (k) { const a = o.S().at ||= { d: true }, v = e.target.value.trim(); if (v && v !== e.target.dataset.d) a[k] = v; else delete a[k]; o.draw(1); o.atelier().taille?.(); } });
+  document.addEventListener('change', e => { const k = e.target.dataset?.at; if (k) { const a = o.S().at ||= { d: true }, v = e.target.value.trim(); if (v && v !== e.target.dataset.d) a[k] = v; else delete a[k]; if (k === 'canal') pont('canal', v || 'stable').catch(console.error); o.draw(1); o.atelier().taille?.(); } });
   document.addEventListener('keydown', e => {
     if (prise.id) {   // les touches reviennent au raccourci en cours de choix
       if (!document.querySelector('.rk')) { prise.id = ''; return; }

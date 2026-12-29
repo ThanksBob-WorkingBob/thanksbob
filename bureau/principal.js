@@ -1,5 +1,5 @@
 // Application de bureau : une fenêtre qui affiche la version web embarquée (dossier docs/), sans Internet.
-import { app, BrowserWindow, dialog, ipcMain, Menu, protocol, session, shell, systemPreferences } from 'electron';
+import { app, BrowserWindow, desktopCapturer, dialog, ipcMain, Menu, protocol, session, shell, systemPreferences } from 'electron';
 import paquetMaj from 'electron-updater';
 import { createReadStream, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join, normalize, sep } from 'node:path';
@@ -7,6 +7,7 @@ import { Readable } from 'node:stream';
 import { runInNewContext } from 'node:vm';
 import { accords as faireAccords } from './accords.js';
 import { atelier } from './atelier.js';
+import { plusHaute } from './canal.js';
 
 const DOCS = app.isPackaged ? join(process.resourcesPath, 'docs') : join(import.meta.dirname, '..', 'docs');
 // Ne jamais changer cette adresse : les IA installées et les discussions y sont rattachées.
@@ -22,7 +23,7 @@ if (app.isPackaged) app.setPath('userData', join(app.getPath('appData'), 'Thanks
 if (process.env.THANKSBOB_DONNEES) app.setPath('userData', process.env.THANKSBOB_DONNEES); // essais
 
 // Une fenêtre par application, dans un seul programme : la première ouverte montre aussi la fenêtre de l'autre. « fenetre » est la dernière utilisée.
-const ouvertes = new Map(), ateliers = new Map();
+const ouvertes = new Map(), ateliers = new Map(), sources = new WeakMap();   // sources : l'écran choisi pour une vidéo, une fois
 let fenetre = null, enAttente = '', quitte = false;
 
 /** Donne à la page les fichiers embarqués, et eux seuls. */
@@ -86,11 +87,12 @@ function habiller(f, working) {
 const NAVIGATEUR = /^persist:navigateur(-[a-z0-9]{1,24})?$/, durcir = p => { const nav = session.fromPartition(p); nav.setPermissionRequestHandler((w, x, ok) => ok(false)); nav.setPermissionCheckHandler(() => false); }, web = u => /^https?:\/\//i.test(u);
 const UNIE = process.platform !== 'darwin', WIN = process.platform === 'win32', HAUT = 51; // --barre (style.css), moins le trait du bas
 const PLACE = working => join(app.getPath('userData'), working ? 'fenetre-working.json' : 'fenetre.json');
-function ouvrir(working = WORKING) {
+/** `fil` : une discussion montrée seule, dans une fenêtre de plus. */
+function ouvrir(working = WORKING, fil = 0) {
   if (!accords.accepte()) return accords.ouvrir(() => ouvrir(working));
   let p = {}; try { p = JSON.parse(readFileSync(PLACE(working), 'utf8')); } catch {}
   const f = new BrowserWindow({
-    width: p.width || 1180, height: p.height || 780, minWidth: 380, minHeight: 560, title: working ? 'Working Bob' : 'Thanks Bob', backgroundColor: working ? '#212121' : '#080a17', autoHideMenuBar: true,
+    width: fil ? 760 : p.width || 1180, height: fil ? 820 : p.height || 780, minWidth: 380, minHeight: 560, title: working ? 'Working Bob' : 'Thanks Bob', backgroundColor: working ? '#212121' : '#080a17', autoHideMenuBar: true,
     // Une seule barre en haut : la page la dessine, Windows y pose ses boutons ; sur Linux, qui les entoure d'un rond, la page dessine les siens (docs/js/barre.js).
     ...UNIE ? { titleBarStyle: 'hidden', ...WIN ? { titleBarOverlay: { color: working ? '#171717' : '#080a17', symbolColor: working ? '#ffffff' : '#dde3ff', height: HAUT } } : {} } : {},
     // Une réponse continue de s'écrire quand la fenêtre est cachée.
@@ -98,9 +100,9 @@ function ouvrir(working = WORKING) {
       webviewTag: true, // le navigateur de WorkingBob, tenu à l'écart par will-attach-webview
       spellcheck: false }, // le correcteur téléchargerait ses dictionnaires chez Google
   });
-  fenetre = f; f.working = working; ouvertes.set(working, f); f.on('focus', () => { fenetre = f; });
-  if (p.max) f.maximize();
-  const w = f.webContents, code = atelier({ accords, L, fenetre: () => f.isDestroyed() ? null : f, TYPES, montrer: () => montrer(working), icone: () => join(DOCS, 'img', 'working-bob-192.png'), dire: d => { if (!f.isDestroyed()) f.webContents.send('atelier', d); } });
+  fenetre = f; f.working = working; if (!fil) ouvertes.set(working, f); f.on('focus', () => { fenetre = f; });
+  if (p.max && !fil) f.maximize();
+  const w = f.webContents, code = atelier({ accords, L, fenetre: () => f.isDestroyed() ? null : f, TYPES, montrer: () => montrer(working), principal: { detacher: id => ouvrir(working, id), canal, source: id => sources.set(w, id) }, icone: () => join(DOCS, 'img', 'working-bob-192.png'), dire: d => { if (!f.isDestroyed()) f.webContents.send('atelier', d); } });
   ateliers.set(w, code);
   w.setWindowOpenHandler(({ url }) => { dehors(url); return { action: 'deny' }; });
   w.on('will-navigate', e => { if (!e.url.startsWith(ACCUEIL)) { e.preventDefault(); dehors(e.url); } });
@@ -119,6 +121,7 @@ function ouvrir(working = WORKING) {
   w.on('render-process-gone', (e, d) => { if (d.reason !== 'clean-exit') if (!f.isDestroyed()) f.loadURL(ACCUEIL + '?memoire=1'); });
   f.on('close', e => {
     // Réglage « Rester dans la zone de notification » : la fenêtre se cache, Bob continue.
+    if (fil) return;
     if (code.zoneActive() && !quitte) { e.preventDefault(); f.hide(); return; }
     try { const { width, height } = f.getNormalBounds(); writeFileSync(PLACE(working), JSON.stringify({ width, height, max: f.isMaximized() })); } catch {}
   });
@@ -126,7 +129,8 @@ function ouvrir(working = WORKING) {
   w.on('page-title-updated', (e, titre) => habiller(f, /Working Bob$/.test(titre)));
   habiller(f, working);
   w.on('did-finish-load', () => code.toutArreter());
-  f.on('closed', () => { ouvertes.delete(working); ateliers.delete(w); if (fenetre === f) fenetre = [...ouvertes.values()][0] || null; code.toutArreter(); });
+  f.on('closed', () => { if (!fil) ouvertes.delete(working); ateliers.delete(w); if (fenetre === f) fenetre = BrowserWindow.getAllWindows().find(x => x !== f && 'working' in x) || null; code.toutArreter(); });
+  if (fil) return f.loadURL(ACCUEIL + '?fil=' + fil);
   f.loadURL(enAttente || ACCUEIL); enAttente = '';
 }
 
@@ -145,18 +149,32 @@ const accords = faireAccords({ L, fenetre: () => fenetre });
 /** Une nouvelle version se télécharge et s'installe d'ici, après l'accord de la personne. L'empreinte du fichier est vérifiée avant l'installation. */
 const { autoUpdater } = paquetMaj, ESSAI_MAJ = process.env.THANKSBOB_DONNEES && process.env.THANKSBOB_FLUX; // essais : autre adresse, et « oui » à tout
 autoUpdater.autoDownload = false;
-autoUpdater.disableDifferentialDownload = true;
+autoUpdater.disableDifferentialDownload = true; autoUpdater.allowPrerelease = false; // l'avant-première a son propre chemin (flux)
 autoUpdater.autoInstallOnAppQuit = process.platform === 'win32'; // sur Linux, l'ordinateur demande un mot de passe : jamais par surprise
 if (ESSAI_MAJ) autoUpdater.setFeedURL({ provider: 'generic', url: ESSAI_MAJ, channel: WORKING ? 'workingbob' : 'latest' });
 autoUpdater.on('error', e => console.error(e));
 autoUpdater.on('download-progress', p => { if (!fenetre) return; fenetre.setProgressBar(p.percent / 100); fenetre.setTitle(L`Mise à jour : ${Math.round(p.percent)} %`); });
 const demander = async (message, detail, oui, non) => ESSAI_MAJ ? true : (await dialog.showMessageBox(...fenetre ? [fenetre] : [], { type: 'info', message, detail, buttons: non ? [oui, non] : [oui], defaultId: 0, cancelId: non ? 1 : 0 })).response === 0;
 let majEnCours = false;
+// Le canal : stable, ou avant-première. Choisi dans les paramètres, gardé ici pour la recherche faite à l'ouverture.
+const CANAL = () => join(app.getPath('userData'), 'canal.json'), PUBLIE = 'https://github.com/mcofirty/thanksbob/releases/', FICHE = WORKING ? 'workingbob' : 'latest';
+const canal = v => { if (v !== undefined) writeFileSync(CANAL(), JSON.stringify({ avance: v === 'avance' })); try { return JSON.parse(readFileSync(CANAL(), 'utf8')).avance ? 'avance' : ''; } catch { return ''; } };
+let change = false;
+async function flux() {
+  if (ESSAI_MAJ) return;
+  let ou = '';
+  if (canal()) {
+    const r = await fetch('https://api.github.com/repos/mcofirty/thanksbob/releases?per_page=20', { signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error('HTTP ' + r.status);
+    const t = plusHaute(await r.json(), FICHE + (process.platform === 'win32' ? '' : process.platform === 'darwin' ? '-mac' : '-linux') + '.yml'); if (t) ou = PUBLIE + 'download/' + t + '/';
+  }
+  if (ou || change) { change = true; autoUpdater.setFeedURL({ provider: 'generic', url: ou || PUBLIE + 'latest/download/', channel: FICHE }); }
+}
 async function chercherMaj(dire) {
   if (majEnCours) return;
   majEnCours = true;
   let debut = false;
   try {
+    await flux();
     const r = await autoUpdater.checkForUpdates(), v = r?.updateInfo.version.replace(/\.0$/, '');
     if (!r?.isUpdateAvailable) { if (dire) await demander(L`${NOM} est à jour.`, '', L`Fermer`); return; }
     if (!await demander(L`La version ${v} est disponible.`, L`Vos discussions et vos IA installées sont gardées.`, L`Mettre à jour`, L`Plus tard`)) return;
@@ -198,14 +216,21 @@ else {
     protocol.handle('bob', fichier);
     presenter(s);
     // L'aperçu des projets codés par l'IA, dans un cadre isolé, n'obtient jamais le micro ni les notifications.
-    const PERMIS = ['media', 'notifications', 'clipboard-sanitized-write', 'clipboard-read', 'persistent-storage', 'fullscreen'];
-    s.setPermissionCheckHandler((w, p, origine, d) => PERMIS.includes(p) && d.isMainFrame && nous(origine) && (p !== 'notifications' || accords.permis('notifs')));
+    const PERMIS = ['media', 'notifications', 'clipboard-sanitized-write', 'clipboard-read', 'persistent-storage', 'fullscreen', 'display-capture'];
+    s.setPermissionCheckHandler((w, p, origine, d) => PERMIS.includes(p) && d.isMainFrame && nous(origine) && (p !== 'notifications' || accords.permis('notifs')) && (p !== 'display-capture' || accords.permis('ecran')));
     s.setPermissionRequestHandler(async (w, p, ok, d) => {
       if (!PERMIS.includes(p) || !d.isMainFrame || !nous(d.requestingUrl)) return ok(false);
       if (p === 'media' && !await accords.demande('micro', L`Utiliser le micro ?`, L`Pour dicter et parler à Bob.`, L`Utiliser`)) return ok(false);
+      if (p === 'display-capture' && !accords.permis('ecran')) return ok(false);
       if (p === 'notifications' && !await accords.demande('notifs', L`Afficher des notifications ?`, L`Pour savoir quand Bob a fini.`, L`Afficher`)) return ok(false);
       if (p === 'media' && process.platform === 'darwin') for (const m of d.mediaTypes || []) if (!await systemPreferences.askForMediaAccess(m === 'video' ? 'camera' : 'microphone')) return ok(false);
       ok(true);
+    });
+    // Vidéo de l'écran : seulement ce que la personne vient de choisir dans la liste, une fois.
+    s.setDisplayMediaRequestHandler(async (q, ok) => {
+      const w = [...ateliers.keys()].find(w => !w.isDestroyed() && w.mainFrame === q.frame), id = w && sources.get(w); if (!id) return ok({}); sources.delete(w);
+      const x = (await desktopCapturer.getSources({ types: [id.startsWith('screen') ? 'screen' : 'window'], thumbnailSize: { width: 0, height: 0 } }).catch(() => [])).find(x => x.id === id);
+      ok(x ? { video: x } : {});
     });
     durcir('persist:navigateur');
     ipcMain.on('maj', e => { if (nous(e.senderFrame?.url)) chercherMaj(true); });

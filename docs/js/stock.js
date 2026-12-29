@@ -10,6 +10,7 @@ const PC = globalThis.thanksbobBureau, CADRE = PC?.working ? 'vue-working' : 'vu
 if (PC) VUE.push('theme', 'avant', 'logo');
 const MOI = Math.random().toString(36).slice(2);
 
+const SEUL = /[?&]fil=\d+/.test(globalThis.location?.search || '');   // fenêtre à part : sa vue n'est pas gardée
 let db = null, canal = null, lire = () => null, minuterie = 0, enCours = null, dernier = 0;
 let empreintes = new Map(), vuEtat = '', vuVue = '', alerte = () => {}, durable = false;
 const ecoutes = [];
@@ -86,7 +87,7 @@ async function ecrire(discussionsSeules) {
   const tEtat = JSON.stringify(etat), tVue = JSON.stringify(vue), eEtat = empreinte(tEtat), change = [], vus = new Set();
   for (const c of S.chats) { vus.add(c.id); const e = empreinte(JSON.stringify(c)); if (empreintes.get(c.id) !== e) change.push([c, e]); }
   const partis = [...empreintes.keys()].filter(id => !vus.has(id));
-  const aEtat = !discussionsSeules && eEtat !== vuEtat, aVue = !discussionsSeules && tVue !== vuVue;
+  const aEtat = !discussionsSeules && eEtat !== vuEtat, aVue = !SEUL && !discussionsSeules && tVue !== vuVue;
   if (!aEtat && !aVue && !change.length && !partis.length) return;
   try {
     const t = db.transaction(['etat', 'chats'], 'readwrite'), e = t.objectStore('etat'), c = t.objectStore('chats');

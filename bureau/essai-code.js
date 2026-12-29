@@ -3,7 +3,7 @@ import { _electron } from 'playwright-core';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ACCES, CLE as CLEH, faux } from '../tests/faux-hebergeur.mjs';
 
@@ -33,8 +33,10 @@ if (!win) {
   writeFileSync(join(NB, 'ssh'), `#!/bin/sh\necho "$*" | cut -c1-300 >> ${NUIT}/appels\nfor x; do :; done\nHOME=${NUIT}/chez exec sh -c "$x"\n`, { mode: 0o755 });
   writeFileSync(join(NC, 'claude'), `#!/bin/sh\n[ "$1" = --version ] && { echo '9.9.9 (Serveur)'; exit; }\n[ "$1" = auth ] && exit 0\ncat > fait-la-nuit.txt\nsleep 1\necho '{"type":"result","is_error":false,"result":"Les prix sont prêts.","session_id":"s"}'\n`, { mode: 0o755 });
 }
+const PNG1 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+const MAISON = mkdtempSync(join(tmpdir(), 'maison-'));
 const hebergeur = await faux({ ip: '203.0.113.7' });
-const a = await _electron.launch({ args: [ICI, ...process.platform === 'linux' ? ['--no-sandbox'] : [], 'thanksbob://workingbob'], env: { ...process.env, ...win ? {} : { PATH: NB + ':' + process.env.PATH }, THANKSBOB_HEBERGEUR: hebergeur.base, THANKSBOB_DONNEES: mkdtempSync(join(tmpdir(), 'bob-')) }, timeout: 60000 });
+const a = await _electron.launch({ args: [ICI, ...process.platform === 'linux' ? ['--no-sandbox'] : [], 'thanksbob://workingbob'], env: { ...process.env, ...win ? {} : { PATH: NB + ':' + process.env.PATH }, ...win ? {} : { HOME: MAISON, GIT_CONFIG_GLOBAL: process.env.GIT_CONFIG_GLOBAL || join(homedir(), '.gitconfig'), THANKSBOB_INSTALLE: `mkdir -p "$HOME/.local/bin" && printf '#!/bin/sh\\ncase "$1" in --version) echo 7.7.7;; login) echo Logged in;; esac\\n' > "$HOME/.local/bin/codex" && chmod +x "$HOME/.local/bin/codex"` }, THANKSBOB_HEBERGEUR: hebergeur.base, THANKSBOB_DONNEES: mkdtempSync(join(tmpdir(), 'bob-')) }, timeout: 60000 });
 const p = await a.firstWindow(); p.on('pageerror', e => note('page : ' + e.message, false)); p.on('console', m => m.type() === 'error' && console.log('   ', m.text().slice(0, 300)));
 await a.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1600, 940));
 await a.evaluate(({ dialog, shell }, D) => {
@@ -432,6 +434,9 @@ await p.click('nav.side .thr [data-a^="open:"] >> nth=0'); await p.waitForSelect
   const FC = join(mkdtempSync(join(tmpdir(), 'cli-')), 'faux.cjs');
   writeFileSync(FC, `const a = process.argv.slice(2);
 if (a.includes('--version')) { console.log('9.9.9 (Faux)'); process.exit(0); }
+const ok = __filename + '.connecte', { existsSync, writeFileSync } = require('fs');
+if (a.join(' ') === 'auth status') { console.log(JSON.stringify({ loggedIn: existsSync(ok) })); process.exit(existsSync(ok) ? 0 : 1); }
+if (a.join(' ') === 'auth login') { console.log('If the browser did not open, visit:\\nhttps://claude.ai/oauth/authorize?essai=1\\nPaste code here'); process.stdin.on('data', d => { if (String(d).trim() === 'bon-code') { writeFileSync(ok, ''); process.exit(0); } }); return; }
 let t = ''; process.stdin.on('data', d => t += d).on('end', () => {
   const s = a.includes('--resume') ? a[a.indexOf('--resume') + 1] : '', o = x => console.log(JSON.stringify(x));
   require('fs').writeFileSync('ecrit-par-cli.txt', t + '|' + a.join(' ') + '|' + (process.env.CLAUDE_CONFIG_DIR || ''));
@@ -445,7 +450,9 @@ let t = ''; process.stdin.on('data', d => t += d).on('end', () => {
   const page = async rub => { await p.keyboard.press(CT + '+,'); await p.waitForSelector('.rwf'); await p.click(`.rwn [data-a="rg:${rub}"]`); };
   const corps = () => p.innerText('body');
   await champ('code', 'clicmdclaude', `"${process.execPath}" "${FC}"`); await champ('code', 'clidirclaude', D);
-  await page('code'); await p.click('[data-a="cliactive:claude"]'); await p.waitForFunction(() => /9\.9\.9/.test(document.querySelector('.rwf')?.innerText), null, { timeout: 15000 }).catch(() => {});
+  await page('code'); await p.click('[data-a="cliactive:claude"]'); await p.waitForSelector('#clic', { timeout: 20000 });
+  note('fournisseurs : la page de connexion de Claude est proposée', await p.getAttribute('#dlg a.btn', 'href') === 'https://claude.ai/oauth/authorize?essai=1'); await p.screenshot({ path: join(PHOTOS, 'cli-connexion.png') });
+  await p.fill('#clic', 'bon-code'); await p.press('#clic', 'Enter'); await p.waitForFunction(() => /9\.9\.9/.test(document.querySelector('.rwf')?.innerText), null, { timeout: 15000 }).catch(() => {});
   note('fournisseurs : Claude Code trouvé, sa version affichée', /Version 9\.9\.9/.test(await p.innerText('.rwf')) && /Mettre à jour/.test(await p.innerText('.rwf')));
   await p.screenshot({ path: join(PHOTOS, 'reglage-fournisseurs.png') }); await p.keyboard.press('Escape'); await attends(300);
   await p.click('.say [data-a="ia"]'); await attends(200); await p.fill('#ciq', 'claude code'); await p.keyboard.press('Enter'); await attends(300);
@@ -462,6 +469,14 @@ let t = ''; process.stdin.on('data', d => t += d).on('end', () => {
   note('abonnement : outil introuvable, dit clairement', /Claude Code n’est pas installé sur cet ordinateur/.test(await corps()));
   await page('code'); await p.click('[data-a="cliactive:claude"]'); await attends(300); await p.keyboard.press('Escape'); await attends(300);
   note('fournisseurs : Claude Code retiré, il quitte la liste des IA', !/Claude Code/.test(await p.innerText('.say')));
+  // Codex absent : Bob propose de l'installer, dit la commande, puis enchaîne.
+  if (!win) {
+    const dem = (await a.evaluate(() => globalThis.demandes)).length;
+    await page('code'); await p.click('[data-a="cliactive:codex"]'); await p.waitForSelector('[data-a="cliinstalle:codex"]', { timeout: 20000 }); await p.screenshot({ path: join(PHOTOS, 'cli-absent.png') });
+    await p.click('[data-a="cliinstalle:codex"]'); await p.waitForFunction(() => /7\.7\.7/.test(document.querySelector('.rwf')?.innerText), null, { timeout: 20000 }).catch(() => {});
+    note('fournisseurs : Codex manquant, installé après accord, puis prêt', /Version 7\.7\.7/.test(await p.innerText('.rwf')) && (await a.evaluate(() => globalThis.demandes)).slice(dem).some(t => /Installer Codex sur cet ordinateur/.test(t)));
+    await p.click('[data-a="cliactive:codex"]'); await attends(300); await p.keyboard.press('Escape'); await attends(300);
+  }
   // Travail de nuit : le serveur vérifié, un travail confié, suivi, repris dans les fichiers.
   if (!win) {
     const dem3 = (await a.evaluate(() => globalThis.demandes)).length, rwf = () => p.innerText('.rwf');
@@ -515,6 +530,45 @@ let t = ''; process.stdin.on('data', d => t += d).on('end', () => {
   note('consignes de relecture : envoyées quand on demande de relire', JSON.stringify(vus.at(-1).b.system).includes('Cherche les fautes de sécurité') && !JSON.stringify(vus.at(-3).b.system).includes('Cherche les fautes'));
   REPONSES.claude.push(cl(texte('Résumé : trois demandes, tout est fait.'), 'end_turn'), cl(texte('Je continue.'), 'end_turn')); await dire('Quatrième demande');
   note('discussion presque pleine : résumée avant de répondre', /Résume cette discussion/.test(JSON.stringify(vus.at(-2).b)) && /Résumé : trois demandes/.test(JSON.stringify(vus.at(-1).b.messages)) && !/Première demande/.test(JSON.stringify(vus.at(-1).b.messages)) && /Je continue/.test(await corps()));
+  // Ordinateur : serveur MCP lancé par une commande, copies de travail, tunnel, téléphone, vidéo, fenêtre à part, canal.
+  const ferme = async () => { for (let i = 0; i < 3 && await p.$('#dlg[open], .rwf'); i++) { await p.keyboard.press('Escape'); await attends(250); } };
+  const action = async x => { await p.evaluate(x => { const b = document.createElement('button'); b.dataset.a = x; document.querySelector('#app').append(b); b.click(); b.remove(); }, x); await attends(300); };
+  const FM = join(MAISON, 'faux-mcp.cjs'); writeFileSync(FM, `let r='';process.stdin.on('data',d=>{const l=(r+d).split('\\n');r=l.pop();for(const x of l){const m=JSON.parse(x);if(!m.id)continue;const o=m.method==='initialize'?{protocolVersion:'2025-06-18',capabilities:{},serverInfo:{name:'f',version:'1'}}:m.method==='tools/list'?{tools:[{name:'dire_mot',description:'Dit le mot',inputSchema:{type:'object',properties:{}},annotations:{readOnlyHint:true}}]}:{content:[{type:'text',text:'mot-'+process.env.MOT}]};console.log(JSON.stringify({jsonrpc:'2.0',id:m.id,result:o}))}})`);
+  await page('mcp'); await p.click('.rwf .sc [data-a="mcpcmd"]'); await p.fill('#mcn', 'Mémoire'); await p.fill('#mcc', `"${process.execPath}" "${FM}"`); await p.fill('#mcv', 'MOT=lune'); await p.click('[data-a="mcpcmdok"]'); await p.waitForSelector('[data-a="mcpcoupe:0"]', { timeout: 20000 }).catch(() => {});
+  note('serveur MCP : la commande demande l’accord, puis ses outils sont montrés', (await a.evaluate(() => globalThis.demandes)).at(-1).includes('faux-mcp.cjs') && /dire_mot|Dit le mot/.test(await p.innerText('#dlg'))); await p.screenshot({ path: join(PHOTOS, 'mcp.png') });
+  await p.click('[data-a="mcpcoupe:0"]').catch(() => {}); note('serveur MCP : un outil se coupe', await p.getAttribute('[data-a="mcpcoupe:0"]', 'aria-checked') === 'false'); await p.click('[data-a="mcpcoupe:0"]');
+  note('serveur MCP : l’IA reçoit et utilise ses outils', await p.evaluate(async () => { const cx = await import('./js/connexions.js'), s = cx.relies().find(s => s.local), l = await cx.tousOutils(s); return l[0].on && l.length === 1; }));
+  await ferme(); await page('mcp'); await p.click('.rwf .sc [aria-label="Retirer Mémoire"]'); await attends(300); note('serveur MCP : il se retire', !await p.$('.rwf .sc [aria-label="Retirer Mémoire"]')); await ferme();
+  // Copies de travail.
+  await action('atcopies'); await p.waitForSelector('[data-a="copieneuve"]'); await p.click('[data-a="copieneuve"]'); await p.fill('#cob', 'bob/copie'); await p.click('[data-a="copieok"]'); await p.waitForFunction(() => !document.querySelector('#cob'), null, { timeout: 15000 }).catch(() => {}); await attends(800);
+  const DC = D + '-bob-copie'; note('copie de travail : créée à côté, sur sa branche, et ouverte', existsSync(join(DC, 'index.html')) && git('worktree', 'list').includes('[bob/copie]') && /bob-copie/.test(await corps())); 
+  await action('atcopies'); await p.waitForSelector('.copie'); await p.screenshot({ path: join(PHOTOS, 'copies.png') }); await p.click('.copie [data-a^="copieva:"]:not([disabled])'); await attends(900); await action('atcopies'); await p.waitForSelector('[data-a^="copieoter:"]'); await p.click('[data-a^="copieoter:"]'); await p.click('[data-a^="copieoter:"][data-a$=":1"]'); await attends(1200);
+  note('copie de travail : retirée, le projet reste', !existsSync(DC) && existsSync(join(D, 'index.html'))); await ferme();
+  if (!win) {
+    // De faux outils, à la place d'adb et de cloudflared.
+    const FB = join(NUIT, 'bin'); writeFileSync(join(FB, 'adb'), `#!/bin/sh\necho "$*" >> ${NUIT}/adb\ncase "$*" in *devices*) printf 'List of devices attached\\nR5 device model:Galaxy_S24\\n';; *screencap*) printf '%s' '${PNG1}' | base64 -d;; esac\n`, { mode: 0o755 });
+    writeFileSync(join(FB, 'cloudflared'), `#!/bin/sh\n[ "$1" = --version ] && { echo cloudflared 1; exit; }\necho 'https://petit-chat-vert.trycloudflare.com' >&2\nexec sleep 300\n`, { mode: 0o755 });
+    await page('appareils'); await p.click('.rwf .sc [data-a="appcherche"]'); await p.waitForFunction(() => /Galaxy S24/.test(document.querySelector('.rwf')?.innerText), null, { timeout: 20000 }).catch(() => {}); note('appareils : le téléphone branché est trouvé', /Galaxy S24/.test(await p.innerText('.rwf'))); await p.screenshot({ path: join(PHOTOS, 'appareils.png') });
+    await p.click('.rwf .sc [data-a="appva:android:R5"]').catch(() => {}); await attends(700); note('appareils : la page s’ouvre sur le téléphone', /-s R5 .*http:\/\/localhost:3000/.test(readFileSync(join(NUIT, 'adb'), 'utf8')));
+    await p.click('.rwf .sc [data-a="appphoto:android:R5"]').catch(() => {}); await p.waitForSelector('.piece', { timeout: 8000 }).catch(() => {}); note('appareils : l’écran du téléphone est joint au message', /Écran du téléphone/.test(await corps())); await p.click('.piece button').catch(() => {}); await ferme();
+    await page('partage'); await p.fill('#tunp', '3000'); await p.click('.rwf [data-a="tunnel"]'); await p.waitForSelector('[data-a^="tunfin:"]', { timeout: 20000 }).catch(() => {}); note('tunnel : l’adresse publique est donnée', /petit-chat-vert\.trycloudflare\.com/.test(await p.innerText('.rwf'))); await p.screenshot({ path: join(PHOTOS, 'partage.png') });
+    await p.click('[data-a^="tunfin:"]').catch(() => {}); await attends(700); note('tunnel : il s’arrête', !await p.$('[data-a^="tunfin:"]') && !(await pont('tunnels')).r.length); await ferme();
+    // Une autre machine, par SSH (le faux ssh garde ses appels).
+    await page('distants'); await p.click('.rwf .sc [data-a="distneuf"]'); await p.fill('#di-n', 'Serveur'); await p.fill('#di-h', "x'; id"); await p.click('[data-a="distok:"]'); note('environnement distant : une adresse douteuse est refusée', await p.isVisible('#die'));
+    await p.fill('#di-h', 'bob@203.0.113.7'); await p.fill('#di-d', '~'); await p.click('[data-a="distok:"]'); await attends(300); await p.screenshot({ path: join(PHOTOS, 'distants.png') }); await p.click('.rwf .sc [data-a^="distva:"]'); await attends(2500);
+    note('environnement distant : le terminal s’ouvre dessus', /-t bob@203\.0\.113\.7 cd ~ && exec/.test(readFileSync(join(NUIT, 'appels'), 'utf8'))); await p.keyboard.press(CJ).catch(() => {}); await attends(300);
+  }
+  // Vidéo de la fenêtre.
+  await action('video'); await p.waitForSelector('[data-a^="videook:"]', { timeout: 15000 }).catch(() => {}); if (await p.$('[data-a^="videook:"]')) {
+    await a.evaluate(({ session }) => { globalThis.film = []; session.defaultSession.on('will-download', (e, x) => { globalThis.film.push(x.getFilename()); e.preventDefault(); }); }); await p.click('[data-a^="videook:"]'); await p.waitForSelector('#film', { timeout: 8000 }).catch(() => {}); note('vidéo : l’enregistrement commence', !!await p.$('#film')); await attends(2500); await p.click('[data-a="filmfin"]').catch(() => {}); await attends(1200);
+    note('vidéo : elle est gardée dans un fichier', /^working-bob-.*\.(webm|mp4)$/.test((await a.evaluate(() => globalThis.film))[0] || '') && !await p.$('#film'));
+  } else note('vidéo : une fenêtre à choisir', false);
+  await ferme();
+  // Fenêtre à part.
+  await p.locator('nav.side .thr button', { hasText: 'Première demande' }).first().click(); await attends(500);
+  const [w2] = await Promise.all([a.waitForEvent('window', { timeout: 15000 }), p.keyboard.press(CT + '+k').then(() => p.click('[data-a="raccfait:fenetre"]'))]); await w2.waitForFunction(() => document.documentElement.classList.contains('seule') && !!document.querySelector('#log'), null, { timeout: 15000 }).catch(() => {}); await attends(800);
+  note('fenêtre à part : la discussion y est, sans le menu', /Quatrième demande/.test(await w2.innerText('body')) && !await w2.isVisible('nav.side')); await w2.screenshot({ path: join(PHOTOS, 'fenetre-a-part.png') }); await w2.close(); await attends(300);
+  note('canal : gardé sur l’ordinateur', (await pont('canal', 'avance')).r === 'avance' && (await pont('canal')).r === 'avance' && (await pont('canal', '')).r === '');
   // Navigateur : un profil a ses propres connexions, rangées à part sur l'ordinateur.
   const couper = (part, oui) => a.evaluate(({ session }, [part, oui]) => session.fromPartition(part).webRequest.onBeforeRequest(oui ? { urls: ['https://*/*'] } : null, oui ? (d, ok) => ok({ cancel: true }) : null), [part, oui]);
   const va = async () => { await p.keyboard.press(CT + '+k'); await p.click('[data-a="raccfait:nav"]'); await p.waitForSelector('#atadr:visible'); await p.fill('#atadr', 'exemple.fr'); await p.press('#atadr', 'Enter'); await attends(700); return p.$eval('webview', w => w.getAttribute('partition')); };

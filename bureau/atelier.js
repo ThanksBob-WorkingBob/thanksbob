@@ -3,20 +3,22 @@
 import { app, desktopCapturer, dialog, Menu, nativeImage, powerSaveBlocker, safeStorage, session, shell, Tray } from 'electron';
 import { execFile, spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { createReadStream, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { createReadStream, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { mkdir, readdir, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { homedir, hostname } from 'node:os';
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { githubPC } from './github.js';
+import { copies } from './copies.js';
 import { hebergeur } from './hebergeur.js';
+import { machine } from './machine.js';
 import { adresse, serveur } from './serveur.js';
 
 const CACHES = new Set(['.git', 'node_modules', '.venv', 'venv', '__pycache__', '.next', '.nuxt', '.gradle', 'Pods', '.cache']);
 const MAX = 2e6, win = process.platform === 'win32';
 const empreinte = t => createHash('sha256').update(t).digest('hex');
 const taille = (v, d) => Number.isInteger(v) && v > 1 && v < 1000 ? v : d;
-import { OUTILS, args as argsCli, lireClaude, lireCodex, mots } from './cli.js';
+import { OUTILS, args as argsCli, connecte, lieux, lireClaude, lireCodex, mots, pageDe } from './cli.js';
 const refus = m => { throw new Error(m); };
 
 const LISTE = () => join(app.getPath('userData'), 'dossiers.json');
@@ -55,7 +57,7 @@ const git = (r, args, o = {}) => new Promise((ok, non) => execFile('git', ['-C',
 const suivi = async r => { for (let d = r; ; d = dirname(d)) { if (existsSync(join(d, '.git'))) return true; if (dirname(d) === d) return false; } };
 
 /** `montrer(message, options)` ouvre une fenêtre de l'ordinateur ; `dire` envoie un évènement à la page. */
-export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone }) {
+export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, principal }) {
   const sources = (type, width, height) => desktopCapturer.getSources({ types: [type], thumbnailSize: { width, height } });
   let veille = null, zone = null;   // l'ordinateur tenu éveillé, l'icône de la zone de notification
   const demander = async o => (await dialog.showMessageBox(...fenetre() ? [fenetre()] : [], { noLink: true, defaultId: 0, cancelId: 1, ...o }));
@@ -70,19 +72,37 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone }) {
     const env = { ...process.env, FORCE_COLOR: '0', NO_COLOR: '1' }; delete env.ELECTRON_RUN_AS_NODE;
     if (typeof dir === 'string' && dir.trim()) { const d = resolve(dir.trim().replace(/^~(?=$|[\\/])/, homedir())); if (!existsSync(d)) refus('absent'); env[u.dossier] = d; }
     const tout = [prog, ...plus, ...a];
+    // Les dossiers habituels passent après ceux de la personne : ils ne servent que si elle n'a rien d'autre.
+    const nvm = win ? [] : (() => { try { const d = join(homedir(), '.nvm/versions/node'); return readdirSync(d).sort((x, y) => y.localeCompare(x, 'en', { numeric: true })).map(x => join(d, x, 'bin')); } catch { return []; } })(), plusLoin = [...lieux(homedir(), process.env, win), ...nvm].join(win ? ';' : ':');
+    if (win) { const c = Object.keys(env).find(x => x.toUpperCase() === 'PATH') || 'PATH'; env[c] = (env[c] ? env[c] + ';' : '') + plusLoin; } else env.BOB_LIEUX = plusLoin;
     if (win) return spawn(tout.map(x => /[\s&|<>^"]/.test(x) ? `"${x.replace(/"/g, '')}"` : x).join(' '), { cwd, env, shell: true, windowsHide: true });
     const sh = process.env.SHELL && !/(fish|nu|pwsh|xonsh)$/.test(process.env.SHELL) ? process.env.SHELL : '/bin/sh';
-    return spawn(sh, ['-lc', 'exec "$@"', 'bob', ...tout], { cwd, env, detached: true });
+    return spawn(sh, ['-lc', 'PATH="$PATH:$BOB_LIEUX"; export PATH; unset BOB_LIEUX; exec "$@"', 'bob', ...tout], { cwd, env, detached: true });
   };
+  const stopper = p => { try { win ? execFile('taskkill', ['/pid', String(p.pid), '/T', '/F'], { windowsHide: true }, () => {}) : process.kill(-p.pid, 'SIGKILL'); } catch {} };
+  /** Lance l'outil et attend sa fin : { c : son code, t : ce qu'il a dit, lent : arrêté faute de réponse }. */
+  const dernier = t => t.replace(/\x1b\[[\d;?]*[a-z]/gi, '').trim().split('\n').slice(-3).join('\n').slice(0, 400);
+  const finCli = (p, delai, vu = () => {}) => new Promise((ok, non) => {
+    let t = '', lent = false; const tt = setTimeout(() => { lent = true; stopper(p); }, delai);
+    for (const s of [p.stdout, p.stderr]) { s.setEncoding('utf8'); s.on('data', d => { t = (t + d).slice(-20000); vu(t); }); }
+    p.stdin.on('error', () => {});
+    p.on('error', () => { clearTimeout(tt); non(new Error('absent')); }); p.on('close', c => { clearTimeout(tt); ok({ c, t, lent }); });
+  });
+  // 127 et 9009 : le terminal n'a pas trouvé le programme.
+  const manque = r => r.c === 127 || r.c === 9009 || win && r.c === 1 && /is not recognized|n.est pas reconnu|nicht gefunden|no se reconoce/i.test(r.t);
+  let enCours = null;   // connexion ou installation en cours, une à la fois
   const unCli = (o, cmd, dir, a, delai) => new Promise((ok, non) => {
     let p; try { p = procCli(o, cmd, dir, a, homedir()); } catch (e) { return non(e); }
-    let t = ''; const tt = setTimeout(() => { try { win ? execFile('taskkill', ['/pid', String(p.pid), '/T', '/F'], { windowsHide: true }, () => {}) : process.kill(-p.pid, 'SIGKILL'); } catch {} }, delai);
+    let t = ''; const tt = setTimeout(() => stopper(p), delai);
     for (const s of [p.stdout, p.stderr]) { s.setEncoding('utf8'); s.on('data', d => { t = (t + d).slice(-4000); }); }
     p.on('error', () => { clearTimeout(tt); non(new Error('absent')); }); p.on('close', c => { clearTimeout(tt); c === 0 ? ok(t) : non(new Error('absent')); });
     p.stdin.end();
   });
   const aGit = async id => { const r = await racine(id); if (!dossiers()[id].git || !await suivi(r)) refus('sansgit'); return r; };
 
+  const numero = c => Object.keys(dossiers()).find(k => connus[k].c === c) || '';
+  const inscrire = c => { const id = numero(c) || randomUUID(); connus[id] = { c, git: true, le: Date.now() }; noter(); return id; };
+  const bras = machine({ L, dire, ou: () => app.getPath('userData'), demander: async ({ message, detail, oui }) => (await demander({ type: 'question', message, detail, buttons: [oui, L`Annuler`], defaultId: 1 })).response === 0 });
   const gh = githubPC({ ou: () => app.getPath('userData'), ouvrir: u => shell.openExternal(u), dire: d => dire({ gh: d }),
     demander: async () => (await demander({ type: 'question', message: L`Utiliser le compte GitHub de cet ordinateur ?`, detail: L`Thanks Bob pourra lire vos projets GitHub. Il n’y change rien sans votre accord.`, buttons: [L`Utiliser`, L`Annuler`] })).response === 0 });
 
@@ -96,6 +116,12 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone }) {
   const chez = async (h, p) => { adresse(h, p); if (heb.conf(h)) return true; const u = h + (p ? ':' + p : ''); return accords.demande('nuit-' + u, L`Confier des travaux au serveur ${u} ?`, L`Working Bob s’y connecte avec votre clé SSH, y envoie une copie des projets que vous choisissez et y lance Claude Code ou Codex. Acceptez seulement si ce serveur est à vous.`, L`Autoriser`); };
 
   const F = {
+    ...bras.F, ...copies({ git, aGit, inscrire, numero, oublier: id => { delete connus[id]; noter(); } }),
+    /** Une discussion dans sa propre fenêtre ; le canal de mise à jour (principal.js). */
+    async detacher(id) { if (!Number.isInteger(+id)) refus('absent'); principal.detacher(+id); },
+    async canal(v) { return principal.canal(v); },
+    /** Ce que la prochaine vidéo montre : un écran ou une fenêtre de la liste (ecrans). */
+    async videosource(id) { if (!accords.permis('ecran') || typeof id !== 'string' || !/^(screen|window):[\w:-]{1,60}$/.test(id)) refus('chemin'); principal.source(id); },
     hebetat: () => heb.etat(), hebrelier: (acces, cle) => heb.relier(acces, cle), hebretirer: async () => heb.oublier(), heboffres: () => heb.offres(), heblouer: type => heb.louer(type),
     hebeteindre: () => heb.eteindre(), heballumer: () => heb.allumer(), hebsupprimer: (id, n) => heb.supprimer(id, +n || 0), hebnettoyer: () => heb.nettoyer(), hebconf: async h => heb.conf(h),
     async nuitvoir(h, p) { return await chez(h, p) ? nuit.voir(h, p) : null; },
@@ -254,6 +280,37 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone }) {
     },
     /** Lance l'outil de la personne. `cmd` : sa commande de lancement, si elle en a écrit une. `dir` : son dossier de configuration. */
     async cliversion(o, cmd, dir) { const t = await unCli(o, cmd, dir, ['--version'], 15000); return t.trim().split('\n')[0].slice(0, 80); },
+    /** Où en est l'outil : { absent }, { lent }, { panne }, ou { v : sa version, ok : connecté, pas connecté, ou null s'il ne sait pas le dire }. */
+    async clietat(o, cmd, dir) {
+      if (!OUTILS[o]) refus('commande');
+      const lance = async (a, delai) => { const p = procCli(o, cmd, dir, a, homedir()); p.stdin.on('error', () => {}); p.stdin.end(); return finCli(p, delai); };
+      let r; try { r = await lance(['--version'], 30000); } catch (e) { if (e.message !== 'absent' || dir && !existsSync(resolve(dir.trim().replace(/^~(?=$|[\\/])/, homedir())))) throw e; return { absent: 1 }; }
+      if (r.lent) return { lent: 1 };
+      if (manque(r)) return { absent: 1 };
+      if (r.c !== 0) return { panne: dernier(r.t) || String(r.c) };
+      const v = r.t.trim().split('\n').at(-1).slice(0, 80), q = await lance(OUTILS[o].compte, 30000).catch(() => null);
+      return { v, ok: q && !q.lent ? connecte(q.c, q.t) : null };
+    },
+    /** Installe l'outil avec l'installateur de son éditeur. La fenêtre de l'ordinateur montre la commande exacte. Rend null sans accord. */
+    async cliinstalle(o) {
+      const u = OUTILS[o]; if (!u) refus('commande'); if (enCours) refus('trop');
+      const cmd = !app.isPackaged && process.env.THANKSBOB_INSTALLE || (win ? u.win : u.unix);
+      if ((await demander({ type: 'question', message: L`Installer ${u.n} sur cet ordinateur ?`, detail: L`C’est l’installation officielle de son éditeur. Working Bob lance cette commande :` + '\n\n' + cmd, buttons: [L`Installer`, L`Annuler`] })).response !== 0) return null;
+      const env = { ...process.env, CODEX_NON_INTERACTIVE: '1', NO_COLOR: '1' }; delete env.ELECTRON_RUN_AS_NODE;
+      const p = enCours = win ? spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', cmd], { cwd: homedir(), env, windowsHide: true }) : spawn(process.env.SHELL && !/(fish|nu|pwsh|xonsh)$/.test(process.env.SHELL) ? process.env.SHELL : '/bin/sh', ['-lc', cmd], { cwd: homedir(), env, detached: true });
+      p.stdin.on('error', () => {}); p.stdin.end();
+      try { const r = await finCli(p, 900000); return r.c === 0 ? { ok: 1 } : { panne: r.lent ? '' : dernier(r.t) }; } finally { if (enCours === p) enCours = null; }
+    },
+    /** Ouvre la page de connexion de l'outil et attend que la personne ait accepté. La page arrive aussi par `dire({ cn })`, si le navigateur ne s'est pas ouvert seul. */
+    async cliconnecte(o, cmd, dir) {
+      const u = OUTILS[o]; if (!u) refus('commande'); if (enCours) refus('trop');
+      const p = enCours = procCli(o, cmd, dir, u.entrer, homedir()); let page = '';
+      try { const r = await finCli(p, 600000, t => { const x = pageDe(t); if (x && x !== page && /\s/.test(t.slice(t.lastIndexOf(x) + x.length, t.lastIndexOf(x) + x.length + 1))) { page = x; dire({ cn: { k: o, page } }); } }); return r.c === 0 ? { ok: 1 } : { panne: r.lent ? '' : dernier(r.t) }; }
+      finally { if (enCours === p) enCours = null; }
+    },
+    /** Le code que la page de connexion donne parfois à recopier. */
+    async clicode(t) { if (typeof t === 'string' && t.length < 2000 && !/[\0-\x1f]/.test(t)) enCours?.stdin.write(t + '\n'); },
+    async clistop() { if (enCours) stopper(enCours); },
     async climaj(o, cmd, dir) { if (!OUTILS[o]?.maj) refus('commande'); const t = await unCli(o, cmd, dir, OUTILS[o].maj, 180000); return t.trim().split('\n').slice(-3).join('\n').slice(0, 400); },
     /** Une demande à Claude Code ou à Codex, avec l'abonnement de la personne. Rend le numéro de la marche ; la suite arrive par `dire({ q })`. */
     async cli(o, id, q = {}) {
@@ -325,9 +382,9 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone }) {
     zoneActive: () => !!zone,
     async faire(f, a) {
       if (!Object.hasOwn(F, f)) return { e: 'inconnu' };
-      try { return { r: await F[f](...a) }; } catch (e) { if (!/^(absent|chemin|large|existe|sansgit|git|nom|commande|trop|ecriture|sansterm|sansgithub|adresse|sansssh|cle|empreinte|injoignable|serveur|gros|sousdossier|heb[a-z]+)$/.test(e.message)) console.error(e); return { e: e.message, dit: e.dit }; }
+      try { return { r: await F[f](...a) }; } catch (e) { if (!/^(absent|chemin|large|existe|sansgit|git|nom|commande|trop|ecriture|sansterm|sansgithub|adresse|sansssh|cle|empreinte|injoignable|serveur|gros|sousdossier|mcp|tunnel|machine|reseau|heb[a-z]+)$/.test(e.message)) console.error(e); return { e: e.message, dit: e.dit }; }
     },
     /** Rien ne continue de tourner quand la page part. */
-    toutArreter() { gh.arreter(); for (const k of [...marches.keys()]) tuer(k); for (const x of ttys.values()) try { x.p.kill(); } catch {} ttys.clear(); for (const s of serveurs.values()) s.close(); serveurs.clear(); },
+    toutArreter() { gh.arreter(); bras.toutArreter(); if (enCours) stopper(enCours); for (const k of [...marches.keys()]) tuer(k); for (const x of ttys.values()) try { x.p.kill(); } catch {} ttys.clear(); for (const s of serveurs.values()) s.close(); serveurs.clear(); },
   };
 }

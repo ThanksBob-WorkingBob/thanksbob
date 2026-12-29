@@ -6,6 +6,7 @@ import { ic } from './images.js';
 import { chercher as chercheWeb, esc, profilNav, profilsNav } from './texte.js';
 import { dues, prochain } from './taches.js';
 import { nuit } from './nuit.js';
+import { outilsWb } from './outils-wb.js';
 import { cotes, differences, sansEspaces } from './depot.js';
 import { TOUS, commande, de, ecrit, prise, touches } from './raccourcis.js';
 import { bord } from './tailles.js';
@@ -309,6 +310,7 @@ export function atelier(o, E) {
   }, true);
   // Les liens des réponses s'ouvrent dans le navigateur du panneau de droite, si la personne l'a choisi.
   document.addEventListener('click', e => { const a = e.target.closest?.('.ai a[href^="http"]'); if (a && la() && regl().liens) { e.preventDefault(); naviguer(a.href); } }, true);
+  document.addEventListener('keydown', e => { if (e.target.id === 'clic' && e.key === 'Enter') { e.preventDefault(); actions.clicode(); } });
   document.addEventListener('input', e => { if (e.target.id === 'palq') $('#pall').innerHTML = palette(e.target.value); });
   document.addEventListener('focusout', e => { if (e.target.id === 'say') setTimeout(() => { if (document.activeElement?.id !== 'say') liste()?.remove(); }, 150); });
 
@@ -329,7 +331,7 @@ export function atelier(o, E) {
     terminal: () => o.X.atterm(), neufterm: () => terminal(), cote: () => actions.atcote(), fermeterm: () => actions.atvideterm(),
     enregistrer: () => vider(true), modifs: () => actions.atvue('git'), version: () => actions.atversion(), nav: () => actions.atvue('nav'), recharger: () => actions.atnavva(0),
     jeu() { const a = regl(); if (document.documentElement.classList.contains('clair')) { delete a.jeu; if (a.theme === 'clair') delete a.theme; } else a.jeu = 'clair'; draw(1); },
-    reporter: () => dans() && conv().ms.length && o.X.reporter(conv().id), capture: () => capturer(), nuit: () => actions.nuitneuf(),
+    reporter: () => dans() && conv().ms.length && o.X.reporter(conv().id), capture: () => capturer(), video: () => actions.video(), copies: () => actions.atcopies(), fenetre: () => dans() && conv().ms.length && o.X.detacher(conv().id), grouper: () => dans() && conv().ms.length && o.X.grouper(conv().id), inviter: () => dans() && conv().ms.length && o.X.inviter(conv().id), nuit: () => actions.nuitneuf(),
   };
 
   // ---------- Captures d'écran (Paramètres, Captures d'écran) ----------
@@ -359,6 +361,7 @@ export function atelier(o, E) {
     if (revenu) draw(1);
   }
   const N = nuit(o, E, { regl, terminal, libre: () => libre(), liste: () => { if (!rec) recents(); return rec || []; }, ouvrir: p => actions.atprojet(p.id, c_(p.d)) });
+  const M = outilsWb(o, E, { regl, terminal, naviguer, libre: () => libre(), projet: () => vu() ? proj : null, rafraichir });
   function partir(t) {
     t.der = Date.now(); t.pr = prochain(t);
     shut(); start('code');
@@ -374,10 +377,43 @@ export function atelier(o, E) {
   // Claude Code et Codex de la personne : la réponse arrive morceau par morceau, par son numéro de marche.
   const clis = new Map(), NOMS = { claude: 'Claude Code', codex: 'Codex' };
   const panneCli = (k, e = '') => { const n = NOMS[k];
-    return /absent|not found|ENOENT|introuvable|n.est pas reconnu|not recognized/i.test(e) ? L`${n} n’est pas installé sur cet ordinateur, ou sa commande de lancement est fausse. Vérifiez dans Paramètres, Fournisseurs.`
-      : /log ?in|logged|auth|401|credential|api key/i.test(e) ? L`${n} n’est pas connecté. Ouvrez-le une fois dans le terminal pour vous connecter avec votre abonnement.`
+    return /absent|not found|ENOENT|introuvable|n.est pas reconnu|not recognized/i.test(e) ? L`${n} n’est pas installé sur cet ordinateur, ou sa commande de lancement est fausse. Touchez « Se connecter » dans Paramètres, Fournisseurs.`
+      : /log ?in|logged|auth|401|credential|api key/i.test(e) ? L`${n} n’est pas connecté à votre abonnement. Touchez « Reconnecter » dans Paramètres, Fournisseurs.`
       : /limit|quota|429/i.test(e) ? L`Votre abonnement ${n} a atteint sa limite. Réessayez plus tard.`
       : L`${n} s’est arrêté : ${e || '?'}`; };
+  // Se connecter : trouver l'outil, l'installer s'il manque, ouvrir la page de son éditeur, puis l'ajouter à la liste des IA.
+  let cliN = 0;
+  const ouCli = k => { const a = regl(); return [k, a['clicmd' + k] || '', a['clidir' + k] || '']; };
+  const fenCli = (k, t, plus = '') => dlg(`<h1 id="dt">${L`Se connecter avec ${NOMS[k]}`}</h1><div id="cliw" role="status"><p>${t}</p></div>${plus}`);
+  const attendCli = (k, t, plus = '') => fenCli(k, t, plus + btn('clistop', L`Annuler`, 'alt'));
+  const ratee = (k, t, detail, b) => fenCli(k, t, (detail ? `<pre class="errcli">${esc(detail)}</pre>` : '') + b + fermerBtn());
+  async function relierCli(k) {
+    const n = ++cliN, a = E.S.at ||= { d: true }; attendCli(k, L`Je cherche ${NOMS[k]} sur cet ordinateur…`);
+    let r; try { r = await pont('clietat', ...ouCli(k)); } catch (e) { console.error(e); if (n === cliN) ratee(k, e.message === 'absent' ? L`Le dossier de configuration écrit dans les réglages n’existe pas.` : L`La commande de lancement écrite dans les réglages n’est pas possible.`, '', ''); return; }
+    if (n !== cliN) return;
+    if (r.absent && a['clicmd' + k]) return ratee(k, L`La commande de lancement écrite dans les réglages ne mène à aucun programme.`, a['clicmd' + k], btn('clinormale:' + k, L`Utiliser la commande normale`));
+    if (r.absent) return fenCli(k, L`${NOMS[k]} n’est pas encore sur cet ordinateur. C’est l’outil gratuit qui permet d’utiliser votre abonnement ici : l’application Claude ou ChatGPT ne suffit pas.`, btn('cliinstalle:' + k, L`Installer`) + fermerBtn());
+    if (r.lent || r.panne) return ratee(k, r.lent ? L`${NOMS[k]} est bien là, mais il ne répond pas.` : L`${NOMS[k]} est bien là, mais il ne démarre pas.`, r.panne, btn('cliactive:' + k, L`Réessayer`));
+    if (r.ok === false) return connecterCli(k);
+    a['cli' + k] = r.v || '1'; shut(); draw(1); toast(L`${NOMS[k]} est prêt : choisissez-le dans la liste des IA.`);
+  }
+  async function installerCli(k) {
+    const n = ++cliN; attendCli(k, L`J’installe ${NOMS[k]}. Cela prend une à deux minutes…`);
+    let r; try { r = await pont('cliinstalle', k); } catch (e) { console.error(e); if (n === cliN) ratee(k, L`L’installation n’a pas marché.`, e.dit, btn('cliinstalle:' + k, L`Réessayer`)); return; }
+    if (n !== cliN) return;
+    if (!r) return shut();
+    if (!r.ok) return ratee(k, L`L’installation n’a pas marché.`, r.panne, btn('cliinstalle:' + k, L`Réessayer`));
+    return relierCli(k);
+  }
+  async function connecterCli(k) {
+    const n = ++cliN; attendCli(k, L`J’ouvre la page de connexion…`);
+    let r; try { r = await pont('cliconnecte', ...ouCli(k)); } catch (e) { console.error(e); r = { panne: e.dit }; }
+    if (n !== cliN) return;
+    if (!r.ok) return ratee(k, L`La connexion n’a pas abouti.`, r.panne, btn('cliconnecte:' + k, L`Réessayer`));
+    return relierCli(k);
+  }
+  /** La page de connexion est ouverte : ce qu'il reste à faire, et de quoi la rouvrir. */
+  const pageCli = d => { if (!$('#cliw')) return; attendCli(d.k, L`Acceptez sur la page qui vient de s’ouvrir, avec le compte de votre abonnement, puis revenez ici.`, `<a class="btn" href="${esc(d.page)}" target="_blank" rel="noopener">${L`Ouvrir la page`}</a>` + (d.k === 'claude' ? `<label><b>${L`Si la page donne un code, collez-le ici`}</b><input type="text" id="clic" autocomplete="off" spellcheck="false" data-seul="clicode"></label>${btn('clicode', L`Valider le code`, 'alt')}` : '')); };
   async function cli(k, c, texte, { ecrire, etape, signal }) {
     const a = regl(); let n;
     try { n = await pont('cli', k, c.gh?.local || null, { texte, session: c.cli?.[k] || '', modele: a['climod' + k] || '', cmd: a['clicmd' + k] || '', dir: a['clidir' + k] || '' }); }
@@ -404,7 +440,7 @@ export function atelier(o, E) {
   let rec = null;
   const recents = async () => { try { rec = await pont('recents'); } catch (e) { rec = []; console.error(e); } if ((E.S.v === 'home' || E.S.v === 'rg') && enWorking(E.S)) draw(1); };
   if (PONT) {
-    thanksbobBureau.suivre(d => { if (d.gh) return o.X.ghattend(d.gh); if (d.y) return recevoirY(d); if (d.q) return clis.get(d.q)?.(d); const m = lignesT.find(x => x.n === d.n); if (!m) return tot.push(d); recevoir(m, d); });
+    thanksbobBureau.suivre(d => { if (d.gh) return o.X.ghattend(d.gh); if (d.cn) return pageCli(d.cn); if (d.tunnel) return M.recevoir(d); if (d.y) return recevoirY(d); if (d.q) return clis.get(d.q)?.(d); const m = lignesT.find(x => x.n === d.n); if (!m) return tot.push(d); recevoir(m, d); });
   }
   // ---------- Page d'ouverture : où part le prochain travail ----------
   const retenir = l => { regl().lieu = { ...l, le: Date.now() }; };
@@ -447,10 +483,13 @@ export function atelier(o, E) {
     async cliactive(k) {
       const a = E.S.at ||= { d: true };
       if (a['cli' + k]) { delete a['cli' + k]; return draw(1); }
-      try { a['cli' + k] = await pont('cliversion', k, a['clicmd' + k] || '', a['clidir' + k] || '') || '1'; toast(L`${NOMS[k]} est prêt : choisissez-le dans la liste des IA.`); }
-      catch (e) { console.error(e); toast(panneCli(k, 'absent')); }
-      draw(1);
+      await relierCli(k);
     },
+    cliinstalle(k) { return installerCli(k); },
+    cliconnecte(k) { return connecterCli(k); },
+    clinormale(k) { delete regl()['clicmd' + k]; return relierCli(k); },
+    clistop() { cliN++; pont('clistop').catch(() => {}); shut(); },
+    clicode() { const v = $('#clic')?.value.trim(); if (v) { pont('clicode', v).catch(() => {}); $('#clic').value = ''; } },
     async climaj(k) {
       const a = E.S.at ||= { d: true }; toast(L`Mise à jour de ${NOMS[k]}…`);
       try { await pont('climaj', k, a['clicmd' + k] || '', a['clidir' + k] || ''); a['cli' + k] = await pont('cliversion', k, a['clicmd' + k] || '', a['clidir' + k] || '') || '1'; toast(L`${NOMS[k]} est à jour.`); }
@@ -515,7 +554,7 @@ export function atelier(o, E) {
     // ---------- Git ----------
     atversion() { if (!git) return toast(L`Ce dossier n’utilise pas Git.`); if (!git.fichiers.length) return toast(L`Rien n’a changé depuis la dernière version.`); dlg(`<h1 id="dt">${L`Enregistrer une version`}</h1><p class="soft">${L`Sur ${esc(git.branche || "?")}. Rien ne part sur Internet.`}</p><div class="details"><p><b>${L`Fichiers`}</b><span>${git.fichiers.slice(0, 40).map(f => esc(f.p)).join('\n')}${git.fichiers.length > 40 ? '\n…' : ''}</span></p></div><label><b>${L`Ce qui change`}</b><input type="text" id="atn" maxlength="200" value="${esc((conv()?.ms.findLast(m => m.me)?.t || '').replace(/\s+/g, ' ').slice(0, 80))}"></label><p class="err" id="atnerr" hidden></p>${btn('atversok', L`Enregistrer`)}${fermerBtn()}`); },
     atversok() { const m = $('#atn').value.trim(); if (m) essaie(async () => { await vider(); await pont('version', proj.id, m); toast(L`Version enregistrée`); }); },
-    atbranches() { if (!git) return; dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Branche`}</h1></div><p class="err" id="atnerr" hidden></p><div class="grp">${git.branches.map(b => `<button class="rang" data-a="atbranche:${c_(b)}" aria-pressed="${b === git.branche}"><span>${esc(b)}</span>${b === git.branche ? ic('ok') : ''}</button>`).join('')}</div><label><b>${L`Nouvelle branche`}</b><input type="text" id="atn" value="${esc(regl().prefixe || '')}" autocomplete="off" spellcheck="false"></label>${btn('atbranche::1', L`Créer`)}`, 'feuille'); },
+    atbranches() { if (!git) return; dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Branche`}</h1></div><p class="err" id="atnerr" hidden></p><div class="grp">${git.branches.map(b => `<button class="rang" data-a="atbranche:${c_(b)}" aria-pressed="${b === git.branche}"><span>${esc(b)}</span>${b === git.branche ? ic('ok') : ''}</button>`).join('')}</div><label><b>${L`Nouvelle branche`}</b><input type="text" id="atn" value="${esc(regl().prefixe || '')}" autocomplete="off" spellcheck="false"></label>${btn('atbranche::1', L`Créer`)}${btn('atcopies', L`Copies de travail`, 'alt')}`, 'feuille'); },
     atbranche(b, n) { if (!libre()) return; const x = n ? $('#atn').value.trim() : d_(b); if (x) essaie(async () => { await vider(); await pont('branche', proj.id, x, !!n); }); },
     // ---------- Scripts et accès ----------
     atscript() { dlg(`<h1 id="dt">${L`Ajouter un script`}</h1><p>${L`Une commande à garder sous la main pour ce projet.`}</p><label><b>${L`Commande`}</b><input type="text" id="atn" autocomplete="off" spellcheck="false" placeholder="npm test"></label>${btn('atscriptok', L`Ajouter`)}${fermerBtn()}`); $('#atn').focus(); },
@@ -527,9 +566,9 @@ export function atelier(o, E) {
     async atecrit() { const c = conv(), g = c?.gh; if (!g?.local || !libre()) return; await vider(); try { await ecrire(g, g.ch); g.ch = {}; for (const p of Object.keys(g.av)) proj?.etats.delete(p); if (proj) proj.vu = ''; await rafraichir(); draw(1); toast(L`Écrit dans vos fichiers`); } catch (e) { dire(e); } },
     async atretour() { const g = conv()?.gh; if (!g?.av || !libre()) return; await vider(); try { await revenir(g); await rafraichir(); draw(1); toast(L`Vos fichiers sont revenus comme avant`); } catch (e) { dire(e); } },
   };
-  Object.assign(actions, N.actions);
+  Object.assign(actions, N.actions, M.actions);
   return {
-    nuit: N, recents, liste() { if (!rec) { rec = []; recents(); } return rec; },
+    nuit: N, outils: M, recents, liste() { if (!rec) { rec = []; recents(); } return rec; },
     lieu,
     /** Sous la saisie de la page d'ouverture : ouvrir autre chose, et ce qui tourne la nuit. Sans IA, celles à relier. */
     suite() {

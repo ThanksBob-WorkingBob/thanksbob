@@ -19,6 +19,7 @@ import { rangee, rangs } from './fenetre.js';
 import { reglages, preferences, compter, avertir, tempsFini, menage } from './reglages.js';
 import { esc, masquer, md as rendre, nu, renvois, extraire } from './texte.js';
 import { reportee } from './taches.js';
+import { ATTENTE as INVITE, deplier } from './partage.js';
 import * as stock from './stock.js';
 import { filet, AIDE, attente } from './enfant.js';
 import { phrase } from './phrases.js';
@@ -98,6 +99,7 @@ let cmp = null, q = '', ms = '', mf = '', tt, panneau, retour = false;
 const images = new Map();                         // photos : { blob, url }, gardées avec les discussions
 
 // Les données sont gardées un instant après chaque changement (stock.js). `sauver` attend que ce soit écrit.
+const SEUL = +(new URLSearchParams(location.search).get('fil') || 0);   // fenêtre à part : le numéro de sa discussion
 const save = () => { stock.garder(); synchro.bientot(); return true; }, sauver = () => stock.vider().catch(() => {});
 // Numéro d'une nouvelle discussion, d'un souvenir ou d'une photo : l'heure, pour que deux onglets ne donnent jamais le même.
 const nid = () => S.nid = Math.max((S.nid || 0) + 1, Date.now());
@@ -271,17 +273,22 @@ const basWb = icones => `<div class="pied bas0${icones ? ' rangee' : ''}">${quat
 const enHaut = ferme => barreH.gauche(S, { local: wb(), ferme });
 const tete = () => `<div class="tete">${barreH.unie() ? enHaut() : `${enseigne(terminal.working(S))}<button data-a="replier" aria-label="${L`Masquer le menu`}" title="${L`Masquer le menu`}">${ic('pan')}</button>`}</div>`;
 const coteWb = () => `<nav class="side" aria-label="${L`Menu`}">${tete()}<div class="find">${ic('loupe')}<input id="q" type="search" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher une discussion`}" value="${esc(q)}"></div><div class="pied">${sansNav('home') ? '' : liens([['home', 'pen', L`Nouveau travail`]])}<button data-a="atdossier">${ic('plus')}<span>${L`Ouvrir un dossier`}</span></button></div><div class="thr">${fils()}</div>${basWb(true)}</nav>`;
+/** Working Bob, même dans un navigateur, où il n'a pas les projets de l'ordinateur. */
+const dansWb = () => terminal.choisi(S) && !kid();
+/** Les groupes de discussions, dans l'ordre de leur nom. `l` : la plus récente d'abord. */
+const groupes = (l, un) => [...new Set(l.map(c => c.grp))].sort((a, b) => a.localeCompare(b)).map(g => `<div class="gpr"><b>${esc(g)}</b><button data-a="grpgere:${encodeURIComponent(g)}" aria-label="${L`Modifier le groupe ${esc(g)}`}" title="${L`Modifier le groupe`}">${ic('points')}</button></div>` + l.filter(c => c.grp === g).map(un).join('')).join('');
 const filsWb = () => {
-  const a = S.at || {}, tous = S.chats.filter(c => c.who === S.cur && c.a === 'code' && c.ms.length && (q || !rangee(c, a) && !reportee(c)) && (c.t + (c.gh?.d || '')).toLowerCase().includes(q.toLowerCase())), ep = tous.filter(c => c.ep).reverse(), { haut, l } = rangs(tous.filter(c => !c.ep), a, busy);
+  const a = S.at || {}, tous = S.chats.filter(c => c.who === S.cur && c.a === 'code' && c.ms.length && (q || !rangee(c, a) && !reportee(c)) && (c.t + (c.gh?.d || '')).toLowerCase().includes(q.toLowerCase())), ep = tous.filter(c => c.ep).reverse(), { haut, l } = rangs(tous.filter(c => !c.ep && !c.grp), a, busy);
   const un = c => { const n = Object.keys(c.gh?.ch || {}).length; return `<button data-a="open:${c.id}" ${S.v === 'chat' && c.id === S.conv ? 'aria-current="page"' : ''}><b>${esc(c.t)}</b><i${busy === c.id ? ' class="act"' : c.nv || n ? ' class="nv"' : ''}>${busy === c.id ? L`En cours` : c.nv ? L`Terminé` : n ? '+' + n : depuis(c.ts)}</i></button>`; };
   const tete = (k, h) => `<div class="gpr"><b>${h ? esc(h.d.split('/').at(-1)) : L`Sans projet`}</b>${h ? `<button data-a="${h.local ? `atprojet:${k}:${encodeURIComponent(h.d)}` : `ghouvre:${esc(h.d)}:${esc(h.b)}`}" aria-label="${L`Nouvelle discussion`}" title="${L`Nouvelle discussion`}">${ic('pen')}</button>` : ''}</div>`;
-  return (ep.length ? `<div class="gpr"><b>${L`Épinglées`}</b></div>` + ep.map(un).join('') : '') + (haut.length ? `<div class="gpr"><b>${L`En cours`}</b></div>` + haut.map(un).join('') : '') + l.map(([k, x]) => (a.aplat ? '' : tete(k, x[0].gh)) + x.map(un).join('')).join('') || `<p class="soft">${q ? L`Aucun résultat.` : L`Vos discussions apparaîtront ici.`}</p>`;
+  return (ep.length ? `<div class="gpr"><b>${L`Épinglées`}</b></div>` + ep.map(un).join('') : '') + groupes(tous.filter(c => !c.ep && c.grp).reverse(), un) + (haut.length ? `<div class="gpr"><b>${L`En cours`}</b></div>` + haut.map(un).join('') : '') + l.map(([k, x]) => (a.aplat ? '' : tete(k, x[0].gh)) + x.map(un).join('')).join('') || `<p class="soft">${q ? L`Aucun résultat.` : L`Vos discussions apparaîtront ici.`}</p>`;
 };
 const fils = () => {
   if (wb()) return filsWb();
   // Une discussion sur un dossier de l'ordinateur ne se lit que dans Working Bob.
   const l = S.chats.filter(c => c.who === S.cur && c.ms.length && !c.gh?.local && (c.t + A[c.a][0] + (c.gh?.d || '')).toLowerCase().includes(q.toLowerCase())).reverse();
-  return l.map(c => `<button data-a="open:${c.id}" ${S.v === 'chat' && c.id === S.conv ? 'aria-current="page"' : ''}><span>${icone(c.a)}${c.gh ? esc(c.gh.d.split('/').at(-1)) : A[c.a][0]}<i${c.nv ? ' class="nv"' : ''}>${busy === c.id ? L`En cours` : c.nv ? L`Terminé` : c.gh && Object.keys(c.gh.ch).length ? L`${Object.keys(c.gh.ch).length} à relire` : depuis(c.ts)}</i></span><b>${esc(c.t)}</b></button>`).join('') || `<p class="soft">${q ? L`Aucun résultat.` : tu() ? L`Tes discussions apparaîtront ici.` : L`Vos discussions apparaîtront ici.`}</p>`;
+  const un = c => `<button data-a="open:${c.id}" ${S.v === 'chat' && c.id === S.conv ? 'aria-current="page"' : ''}><span>${icone(c.a)}${c.gh ? esc(c.gh.d.split('/').at(-1)) : A[c.a][0]}<i${c.nv ? ' class="nv"' : ''}>${busy === c.id ? L`En cours` : c.nv ? L`Terminé` : c.gh && Object.keys(c.gh.ch).length ? L`${Object.keys(c.gh.ch).length} à relire` : depuis(c.ts)}</i></span><b>${esc(c.t)}</b></button>`, g = dansWb() ? l.filter(c => c.grp) : [];
+  return groupes(g, un) + l.filter(c => !g.includes(c)).map(un).join('') || `<p class="soft">${q ? L`Aucun résultat.` : tu() ? L`Tes discussions apparaîtront ici.` : L`Vos discussions apparaîtront ici.`}</p>`;
 };
 const actif = v => v === S.v || v === 'plus' && ['mem', 'cmp'].includes(S.v) || v === 'par' && S.v === 'rg' ? 'aria-current="page"' : '';
 const profil = () => S.people.length > 1 ? [['who', 'swap', me().n]] : [];
@@ -475,7 +482,7 @@ const V = {
     if (!c) return V.home();
     if (c.nv) delete c.nv;
     const uni = barreH.unie() && pc(), x = mod(), a = A[c.a], titre = c.gh ? L`Que voulez-vous changer dans ${esc(c.gh.d.split('/').at(-1))} ?` : tu() ? a[2].replace('voulez-vous', 'veux-tu').replace('vous semble', 'te semble') : a[2];
-    return `<main tabindex="-1"><div class="top">${pc() ? ouvreur() + retourP() : ''}<div class="crumb">${histoire(c) ? bob(busy === c.id ? 'haut think' : 'haut') : icone(c.a)}<span class="soft">${uni && c.gh ? esc(c.gh.d.split('/').at(-1)) : a[0]}</span>${c.t ? `<span class="soft">/</span><b title="${esc(c.t)}">${esc(c.t)}</b>` : ''}</div>${uni && c.ms.length ? `<button class="sq0 plusfil" data-a="filmenu" aria-haspopup="menu" aria-label="${L`Options de la discussion`}" title="${L`Options de la discussion`}">${ic('points')}</button>` : ''}<button class="sq0 tel" data-a="go:home" aria-label="${L`Retour`}">${ic('back')}</button><button class="ia tel" data-a="${x ? 'ia' : 'besoin'}" ${x ? `aria-label="${L`Changer d’IA, actuelle : ${enAuto() ? L`Auto` : esc(nomVu(x))}`}"` : ''}>${x ? (histoire(c) ? bob(busy === c.id ? 'haut think' : 'haut') : pic(x)) + `<span class="nom">${enAuto() ? L`Auto` : esc(nomVu(x))}</span>` : L`Installer Bob`}${x?.serveur ? `<span class="badge">${L`En ligne`}</span>` : ''}</button>${uni ? '' : `<button class="sq0" data-a="del:${c.id}" aria-label="${L`Supprimer la discussion`}" style="${c.ms.length ? '' : 'display:none'}">${ic('del')}</button>`}${!uni && wb() && c.ms.length ? `<button class="sq0" data-a="epingle:${c.id}" aria-pressed="${!!c.ep}" aria-label="${c.ep ? L`Désépingler` : L`Épingler`}" title="${c.ep ? L`Désépingler` : L`Épingler`}">${ic('flag')}</button>` : ''}${!uni && wb() && c.ms.length && busy !== c.id ? `<button class="sq0" data-a="archive:${c.id}" aria-label="${L`Archiver`}" title="${L`Archiver`}">${ic('valise')}</button>` : ''}${!uni && wb() && c.ms.length && busy !== c.id ? `<button class="sq0" data-a="reporter:${c.id}" aria-label="${L`Reporter`}" title="${L`Reporter`}">${ic('horloge')}</button>` : ''}${atl.boutons()}${pc() && (c.ms.length || atl.vu()) ? `<button class="sq0" data-a="pan" aria-label="${L`Afficher ou masquer les détails`}" title="${L`Détails`}" aria-expanded="${aPan()}">${ic(wb() ? 'info' : 'pan')}</button>` : ''}</div><div class="sc" id="log">${c.ms.length ? c.ms.map((g, i) => bulle(c, g, i)).join('') : `<h1>${titre}</h1><div class="ex">${c.a === 'doc' ? `<button data-a="joindre">${L`Ouvrir un document`}</button>${mobile ? `<button data-a="photo">${L`Prendre une photo`}</button>` : ''}` : ''}${c.gh ? [L`Expliquez-moi ce projet`, L`Que peut-on améliorer ?`, L`Corriger les fautes dans les textes`].map(e => `<button data-a="suite:${esc(e)}">${esc(e)}</button>`).join('') : a[5].map((e, i) => `<button data-a="ex:${i}">${e}</button>`).join('')}${c.a === 'code' && !c.gh ? `<button data-a="projetsgh">${L`Ouvrir un projet GitHub`}</button>` : ''}</div>`}</div><div class="ft">${say(c.a)}${c.a === 'code' && !kid() ? `<div class="sousay">${atl.ligne()}<span></span>${jaugeCtx(c)}</div>` : ''}<p class="note">${L`L’IA peut se tromper.`}</p></div></main>`;
+    return `<main tabindex="-1"><div class="top">${pc() ? ouvreur() + retourP() : ''}<div class="crumb">${histoire(c) ? bob(busy === c.id ? 'haut think' : 'haut') : icone(c.a)}<span class="soft">${uni && c.gh ? esc(c.gh.d.split('/').at(-1)) : a[0]}</span>${c.t ? `<span class="soft">/</span><b title="${esc(c.t)}">${esc(c.t)}</b>` : ''}</div>${(uni || dansWb()) && c.ms.length ? `<button class="sq0 plusfil" data-a="filmenu" aria-haspopup="menu" aria-label="${L`Options de la discussion`}" title="${L`Options de la discussion`}">${ic('points')}</button>` : ''}<button class="sq0 tel" data-a="go:home" aria-label="${L`Retour`}">${ic('back')}</button><button class="ia tel" data-a="${x ? 'ia' : 'besoin'}" ${x ? `aria-label="${L`Changer d’IA, actuelle : ${enAuto() ? L`Auto` : esc(nomVu(x))}`}"` : ''}>${x ? (histoire(c) ? bob(busy === c.id ? 'haut think' : 'haut') : pic(x)) + `<span class="nom">${enAuto() ? L`Auto` : esc(nomVu(x))}</span>` : L`Installer Bob`}${x?.serveur ? `<span class="badge">${L`En ligne`}</span>` : ''}</button>${uni ? '' : `<button class="sq0" data-a="del:${c.id}" aria-label="${L`Supprimer la discussion`}" style="${c.ms.length ? '' : 'display:none'}">${ic('del')}</button>`}${!uni && wb() && c.ms.length ? `<button class="sq0" data-a="epingle:${c.id}" aria-pressed="${!!c.ep}" aria-label="${c.ep ? L`Désépingler` : L`Épingler`}" title="${c.ep ? L`Désépingler` : L`Épingler`}">${ic('flag')}</button>` : ''}${!uni && wb() && c.ms.length && busy !== c.id ? `<button class="sq0" data-a="archive:${c.id}" aria-label="${L`Archiver`}" title="${L`Archiver`}">${ic('valise')}</button>` : ''}${!uni && wb() && c.ms.length && busy !== c.id ? `<button class="sq0" data-a="reporter:${c.id}" aria-label="${L`Reporter`}" title="${L`Reporter`}">${ic('horloge')}</button>` : ''}${atl.boutons()}${pc() && (c.ms.length || atl.vu()) ? `<button class="sq0" data-a="pan" aria-label="${L`Afficher ou masquer les détails`}" title="${L`Détails`}" aria-expanded="${aPan()}">${ic(wb() ? 'info' : 'pan')}</button>` : ''}</div><div class="sc" id="log">${c.ms.length ? c.ms.map((g, i) => bulle(c, g, i)).join('') : `<h1>${titre}</h1><div class="ex">${c.a === 'doc' ? `<button data-a="joindre">${L`Ouvrir un document`}</button>${mobile ? `<button data-a="photo">${L`Prendre une photo`}</button>` : ''}` : ''}${c.gh ? [L`Expliquez-moi ce projet`, L`Que peut-on améliorer ?`, L`Corriger les fautes dans les textes`].map(e => `<button data-a="suite:${esc(e)}">${esc(e)}</button>`).join('') : a[5].map((e, i) => `<button data-a="ex:${i}">${e}</button>`).join('')}${c.a === 'code' && !c.gh ? `<button data-a="projetsgh">${L`Ouvrir un projet GitHub`}</button>` : ''}</div>`}</div><div class="ft">${say(c.a)}${c.a === 'code' && !kid() ? `<div class="sousay">${atl.ligne()}<span></span>${jaugeCtx(c)}</div>` : ''}<p class="note">${L`L’IA peut se tromper.`}</p></div></main>`;
   },
 };
 
@@ -924,6 +931,7 @@ const post = (t, extra) => {
     if (s?.manque) return dlg(`<h1 id="dt">${s.manque === 'mail' ? L`Relier vos mails` : L`Relier votre agenda`}</h1><p>${s.manque === 'mail' ? L`L’IA ne peut pas encore lire vos mails.` : L`L’IA ne peut pas encore voir votre agenda.`}</p>${btn('go:cx', L`Relier`)}${btn('quandmeme', L`Répondre sans`, 'alt')}${fermerBtn()}`);
     if (s) c.app = s.id;
   } else if (appli) c.app = appli;
+  if (c.app) cx.prolonger(cx.service(c.app));
   if (!kid() && !p && !extra && !sansWeb && (forcer || S.web !== false && c.a === 'ask' && !appli && !(c.app && cx.choisir(t)) && web.utile(t))) {
     // Sans compte, on le dit une fois, puis Bob répond avec ce qu'il sait.
     if (lim && S.web !== false && !ditWeb) { ditWeb = true; brouillon = t; return X.reserve('web', 'websans'); }
@@ -1094,7 +1102,7 @@ const X = {
   // Barre unie : ce qu'on fait d'une discussion tient dans un petit menu, à côté de son titre.
   filmenu() {
     const c = conv(), r = $('[data-a="filmenu"]')?.getBoundingClientRect(); if (!c || !r) return;
-    const l = [...wb() ? [['epingle', 'flag', c.ep ? L`Désépingler` : L`Épingler`], ...busy === c.id ? [] : [['reporter', 'horloge', L`Reporter`], ['archive', 'valise', L`Archiver`]]] : [], ['del', 'del', L`Supprimer`]];
+    const l = [...wb() ? [['epingle', 'flag', c.ep ? L`Désépingler` : L`Épingler`], ...busy === c.id ? [] : [['reporter', 'horloge', L`Reporter`], ['archive', 'valise', L`Archiver`]]] : [], ...dansWb() ? [['grouper', 'tuiles', L`Ranger dans un groupe`], ...SEUL ? [] : [['detacher', 'big', L`Fenêtre à part`]], ['inviter', 'lien', L`Lien invité`]] : [], ['del', 'del', L`Supprimer`]];
     dlg(`<h1 id="dt" class="sr">${esc(c.t)}</h1>${l.map(([k, i, t]) => `<button data-a="dufil:${k}:${c.id}">${ic(i)}<span>${t}</span></button>`).join('')}`, 'menu');
     D.style.left = Math.max(8, Math.min(r.left, innerWidth - D.offsetWidth - 8)) + 'px'; D.style.top = r.bottom + 6 + 'px';
   },
@@ -1179,7 +1187,7 @@ const E = {
 const o = { wb, resumer, prets: () => prets().filter(permis), pro: pro.PRO, relie: f => !!pro.acces(S.cur, f), $, alerter, besoin, btn, enAuto, chez, choisir, dispo, limite, local, mobile, outils, code, connecteOk, conv, D, dit, dlg, draw, erreur, fermerBtn, fermerSuivi, fixe, entamer, go, go1, hush, images, installer, kid, LOGOS, marque, me, mod, mod_, neuf, nid, pad, patience, pic, post, pourcent, prets, Reco, sauver, save, shut, start, suivi, synchro, toast, trop, transcrire, dicter, moteurDic, enligne: ENLIGNE, tu, X };
 Object.assign(X, actionsCompte(o, E), actionsSynchro(o, E), actionsApplications(o, E), actionsFichiers(o, E), actionsIa(o, E), actionsProfils(o, E), actionsMenu(o, E), actionsGithub(o, E), actionsTraduction(o, E), actionsConso(o, E), actionsModele(o, E));
 const sgh = pageGithub(o, E);
-atl = atelier(o, E); o.acces = atl.acces; Object.assign(X, atl.actions, sgh.actions);
+atl = atelier(o, E); o.acces = atl.acces; Object.assign(X, atl.actions, sgh.actions, { methodesFusion: sgh.METHODES });
 
 // Boutons qui demandent un compte.
 const GARDES = { web: 'web', webok: 'web', webtoujours: 'web', rgweb: 'web', plus: 'ia', mistral: 'ia', app: 'cx', fourn: 'cx', appurl: 'cx', github: 'cx', projetsgh: 'cx' };
@@ -1276,6 +1284,14 @@ stock.ailleurs(async () => {
 });
 for (const c of S.chats) if (c.ms.at(-1)?.t === '' && !c.ms.at(-1).me) c.ms.pop();
 if (['par', 'rg', 'pers', 'cmp'].includes(S.v)) S.v = 'home';
+let voulue = !!SEUL;   // une discussion précise est demandée : pas la page d'ouverture
+// Fenêtre à part : une seule discussion, sans le menu de gauche. Sa vue ne remplace pas celle de la fenêtre principale (stock.js).
+if (SEUL) { document.documentElement.classList.add('seule'); S.replie = true; const c = S.chats.find(c => c.id === SEUL); if (c) { S.conv = c.id; S.v = 'chat'; if (!terminal.choisi(S)) terminal.basculer(S, true); } }
+// Un lien invité, à continuer ici (invite.html).
+if (new URLSearchParams(location.search).has('invite')) {
+  history.replaceState(null, '', location.pathname); const x = await deplier(localStorage.getItem(INVITE)); localStorage.removeItem(INVITE);
+  if (x && !kid()) { const c = { id: nid(), who: S.cur, a: 'code', t: x.t, ts: Date.now() }; S.chats.push(c); c.ms = x.m.map(([m, t]) => m ? { me: 1, t } : { t, m: 'Bob' }); if (S.v !== 'wel') { S.conv = c.id; S.v = 'chat'; terminal.basculer(S, true); voulue = true; } save(); }
+}
 for (const p of S.people) menage(S, p);
 try { const a = await navigator.gpu?.requestAdapter(); puce = !!a && !(a.info?.isFallbackAdapter ?? a.isFallbackAdapter); } catch {}
 cx.profil(S.cur);
@@ -1292,7 +1308,7 @@ await verifier(); moteur.oublier(ANCIENS);
 if (revenu && !revenu.pro) { S.v = 'cx'; touche = true; }
 rester(); if (dossier.PONT && dev() && S.v === 'wel') S.v = 'home';   // Working Bob s'ouvre sans la page d'accueil de Thanks Bob
 // Working Bob s'ouvre toujours sur la page où l'on travaille. Une page rechargée, elle, reste où elle était.
-if (dev() && !kid() && !sessionStorage.getItem('thanksbob-ouvert') && !debordee && !revenu && !entre && !['wel', 'who', 'cnx'].includes(S.v)) S.v = 'home';
+if (!voulue && dev() && !kid() && !sessionStorage.getItem('thanksbob-ouvert') && !debordee && !revenu && !entre && !['wel', 'who', 'cnx'].includes(S.v)) S.v = 'home';
 sessionStorage.setItem('thanksbob-ouvert', '1');
 draw();
 if (debordee) toast(L`Cette IA est trop lourde pour cet appareil. Choisissez-en une plus légère.`);

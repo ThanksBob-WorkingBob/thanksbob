@@ -5,6 +5,7 @@ import { classer, lisibles } from './depot.js';
 export const PONT = !!globalThis.thanksbobBureau?.atelier;
 const DIRE = () => ({
   absent: L`Ce dossier n’est pas sur cet ordinateur, ou il a été déplacé.`, large: L`Choisissez un dossier de projet, pas tout le disque ni tout votre dossier personnel.`, chemin: L`Ce nom de fichier n’est pas possible.`,
+  mcp: L`Ce serveur MCP n’a pas répondu.`, tunnel: L`Le partage n’a pas pu s’ouvrir.`, machine: L`L’appareil n’a pas répondu.`, reseau: L`Pas de réponse. Vérifiez votre connexion.`, commande: L`Cette commande n’est pas possible.`,
   existe: L`Un fichier porte déjà ce nom.`, git: L`Git n’a pas pu le faire.`, nom: L`Ce nom n’est pas possible.`, adresse: L`Cette adresse de serveur n’est pas possible. Écrivez-la comme ceci : bob@203.0.113.10`, sansssh: L`Le programme SSH n’est pas installé sur cet ordinateur.`,
   cle: L`Le serveur refuse votre clé SSH. Ajoutez la clé de cet ordinateur chez votre hébergeur, puis réessayez.`, empreinte: L`Ce serveur n’est plus le même que la dernière fois. Vérifiez auprès de votre hébergeur avant de continuer.`,
   injoignable: L`Le serveur ne répond pas. Vérifiez son adresse, son port, et qu’il est allumé.`, serveur: L`Le serveur n’a pas pu le faire.`, gros: L`Ce projet est trop lourd pour être envoyé.`,

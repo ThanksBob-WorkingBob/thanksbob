@@ -2,7 +2,7 @@
 // Même code que Thanks Bob (package.json), autre nom, autre icône, installée à côté. principal.js reconnaît son nom et l'ouvre sur le code.
 const { build } = require('./package.json');
 // Son propre numéro (docs/js/config.js). Il ne peut que monter : une application installée refuse une version plus basse.
-const version = /VERSION_WB = '([\d.]+)'/.exec(require('node:fs').readFileSync(require('node:path').join(__dirname, '../docs/js/config.js'), 'utf8'))[1];
+const version = /VERSION_WB = '([\d.]+)'/.exec(require('node:fs').readFileSync(require('node:path').join(__dirname, '../docs/js/config.js'), 'utf8'))[1] + (/^\d+$/.test(process.env.AVANCE || '') ? '-avance.' + process.env.AVANCE : '');   // avant-première : version.js
 const icone = '../docs/img/working-bob-512.png', nom = 'WorkingBob-${os}.${ext}';
 module.exports = {
   ...build,
