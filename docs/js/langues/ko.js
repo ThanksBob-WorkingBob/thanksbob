@@ -1082,7 +1082,6 @@ DICO = {
 "gratuit": "무료",
 "Écrire dans les fichiers": "파일에 쓰기",
 "Revenir en arrière": "되돌리기",
-"Working Bob, pour coder": "Working Bob, 코딩용",
 "Fichier ouvert à l’écran : {0}": "화면에 열린 파일: {0}",
 "Lignes {0} à {1}, choisies par la personne :": "사용자가 고른 {0}~{1}행:",
 "Sers-toi des outils pour lire et modifier le projet {0}. Lis un fichier avant de le changer. Quand c’est fini, dis en une ou deux phrases simples ce qui a changé, sans recopier le code.": "도구를 사용해 {0} 프로젝트를 읽고 수정하세요. 파일을 바꾸기 전에 먼저 읽으세요. 끝나면 무엇이 바뀌었는지 쉬운 문장 한두 개로 말하고, 코드는 옮겨 적지 마세요.",

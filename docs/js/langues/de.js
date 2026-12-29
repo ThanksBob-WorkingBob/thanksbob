@@ -1082,7 +1082,6 @@ DICO = {
 "gratuit": "kostenlos",
 "Écrire dans les fichiers": "In die Dateien schreiben",
 "Revenir en arrière": "Rückgängig machen",
-"Working Bob, pour coder": "Working Bob, zum Programmieren",
 "Fichier ouvert à l’écran : {0}": "Auf dem Bildschirm geöffnete Datei: {0}",
 "Lignes {0} à {1}, choisies par la personne :": "Zeilen {0} bis {1}, von der Person ausgewählt:",
 "Sers-toi des outils pour lire et modifier le projet {0}. Lis un fichier avant de le changer. Quand c’est fini, dis en une ou deux phrases simples ce qui a changé, sans recopier le code.": "Nutze die Werkzeuge, um das Projekt {0} zu lesen und zu ändern. Lies eine Datei, bevor du sie änderst. Sag am Ende in ein oder zwei einfachen Sätzen, was sich geändert hat, ohne den Code zu kopieren.",
