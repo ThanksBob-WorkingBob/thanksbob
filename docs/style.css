@@ -402,7 +402,7 @@ dialog.dansrg[open]{position:fixed;margin:0;right:auto;bottom:auto;max-width:non
 .cir .lo{width:24px;height:24px}
 .attty .xterm,.attty .xterm-viewport,.attty .xterm-scrollable-element{background:#050812!important}
 #ated .cm-collapsedLines{background:var(--pill)!important;color:var(--soft);padding:4px 12px}#ated .cm-collapsedLines::before,#ated .cm-collapsedLines::after{color:var(--soft)}
-.conso svg{width:14px;height:14px;vertical-align:-2px;margin-right:4px}.cil>button>span{flex:1;min-width:0}.cil>button>span b,.cil>button>span small{display:block}.cil small{color:var(--soft);font-weight:400}.ciau{list-style:none;margin:0;padding:0 10px;display:grid;gap:12px}.ciau small{display:block;padding:0;margin-bottom:4px}.ciau span{display:flex;align-items:center;gap:8px}
+.conso svg{width:14px;height:14px;vertical-align:-2px;margin-right:4px}.cil>button>span{flex:1;min-width:0}.cil>button>span b,.cil>button>span small{display:block}.cil small{color:var(--soft);font-weight:400}#dlg .cil>button>span small{margin-left:0;padding-left:0}#dlg .cid [data-a=autoregle]{justify-content:flex-start;gap:10px}.ciau{list-style:none;margin:0;padding:0 10px;display:grid;gap:12px}.ciau small{display:block;padding:0;margin-bottom:4px}.ciau span{display:flex;align-items:center;gap:8px}
 .ciau .pic{margin:0!important;width:28px;height:28px;flex:none}
 
 /* Bascule Thanks Bob / Working Bob, en haut des paramètres. Aller : le visage devient terminal, « Thanks » s'efface, « Working » se tape. Retour : l'inverse. */
