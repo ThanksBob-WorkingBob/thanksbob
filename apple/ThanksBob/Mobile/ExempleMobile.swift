@@ -3,7 +3,7 @@ import Foundation
 import Suivi
 
 /// De faux projets, pour voir Working Bob sans compte. Tout se passe dans le téléphone : rien n'est envoyé.
-enum Exemple {
+enum ExempleMobile {
     static let boutique = "vous/boutique", blog = "vous/blog"
     static let projets = [ProjetSuivi(nom: boutique, prive: true), ProjetSuivi(nom: blog)]
 

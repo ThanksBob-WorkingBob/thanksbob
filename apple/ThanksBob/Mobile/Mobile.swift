@@ -81,7 +81,7 @@ final class SuiviMobile {
     var relie: Bool { exemple || (cle != nil && garde.compte != nil) }
     private var github: GitHub? {
         if exemple {
-            if faux == nil { faux = Exemple.creer() }
+            if faux == nil { faux = ExempleMobile.creer() }
             return faux?.github
         }
         return cle.map { GitHub(cle: $0) }
@@ -107,9 +107,9 @@ final class SuiviMobile {
     }
     /// Sans compte : de faux projets, pour voir à quoi sert l'application. Rien n'est envoyé.
     func voirExemple() {
-        let f = Exemple.creer()
+        let f = ExempleMobile.creer()
         faux = f
-        garde = Garde(compte: f.compte, projets: Exemple.projets, exemple: true); copie = Copie()
+        garde = Garde(compte: f.compte, projets: ExempleMobile.projets, exemple: true); copie = Copie()
         Task { await rafraichir() }
     }
 
