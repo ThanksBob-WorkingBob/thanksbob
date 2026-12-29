@@ -1901,8 +1901,6 @@ DICO = {
 "Menu de l’application": "앱 메뉴",
 "Écran d’avant": "이전 화면",
 "Écran d’après": "다음 화면",
-"Passer à Thanks Bob": "Thanks Bob으로 전환",
-"Passer à Working Bob": "Working Bob으로 전환",
 "Options de la discussion": "대화 옵션",
 "Réduire la fenêtre": "창 최소화",
 "Agrandir la fenêtre": "창 최대화",

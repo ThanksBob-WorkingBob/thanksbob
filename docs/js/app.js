@@ -268,7 +268,7 @@ const sansNav = k => (S.at?.sansnav || '').split(',').includes(k);
 // En bas du menu de Working Bob, rien d'autre que ces quatre lignes (demande du propriétaire). Le choix de l'IA est dans la saisie et dans les paramètres.
 const quatre = icones => [['go:prs', 'demande', L`Pull requests`, S.v === 'prs', 'prs'], ['go:tickets', 'ticket', L`Tickets`, S.v === 'tickets', 'tickets'], ['rg:usage', 'jauge', L`Utilisation`, S.v === 'rg' && S.rg === 'usage', 'usage'], ['go:par', 'gear', L`Paramètres`, S.v === 'par' || S.v === 'rg' && S.rg !== 'usage']].filter(x => !sansNav(x[4])).map(([a, i, n, la]) => `<button data-a="${a}" ${icones ? `aria-label="${n}" title="${n}" ` : ''}${la ? 'aria-current="page"' : ''}>${ic(i)}${icones ? '' : `<span>${n}</span>`}</button>`).join('');
 const basWb = icones => `<div class="pied bas0${icones ? ' rangee' : ''}">${quatre(icones)}</div>`;
-const enHaut = ferme => barreH.gauche(S, { local: wb(), ferme }) + (kid() ? '' : barreH.duo(terminal.choisi(S)));
+const enHaut = ferme => barreH.gauche(S, { local: wb(), ferme });
 const tete = () => `<div class="tete">${barreH.unie() ? enHaut() : `${enseigne(terminal.working(S))}<button data-a="replier" aria-label="${L`Masquer le menu`}" title="${L`Masquer le menu`}">${ic('pan')}</button>`}</div>`;
 const coteWb = () => `<nav class="side" aria-label="${L`Menu`}">${tete()}<div class="find">${ic('loupe')}<input id="q" type="search" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher une discussion`}" value="${esc(q)}"></div><div class="pied">${sansNav('home') ? '' : liens([['home', 'pen', L`Nouveau travail`]])}<button data-a="atdossier">${ic('plus')}<span>${L`Ouvrir un dossier`}</span></button></div><div class="thr">${fils()}</div>${basWb(true)}</nav>`;
 const filsWb = () => {
