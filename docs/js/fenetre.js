@@ -71,20 +71,24 @@ export function fenetre(o, P, h) {
   const W = {
     code() {
       const a = at(), S = o.S();
-      const un = (k, n, ed, cmd, dir, ex) => carte(n,
-        choix(a['cli' + k] ? L`Activé` : L`Utiliser ${n}`, a['cli' + k] ? (a['cli' + k] === '1' ? '' : L`Version ${esc(a['cli' + k])}.`) + ' ' + L`Il apparaît dans la liste des IA.` : L`Avec votre abonnement ${ed}, sans clé. Bob installe l’outil s’il manque, puis ouvre la page de connexion.`,
-          `${a['cli' + k] ? `<button class="mini" data-a="climaj:${k}">${L`Mettre à jour`}</button><button class="mini" data-a="cliconnecte:${k}">${L`Reconnecter`}</button>` : ''}<button class="mini" data-a="cliactive:${k}" aria-pressed="${!!a['cli' + k]}">${a['cli' + k] ? L`Retirer` : L`Se connecter`}</button>`),
+      // Le compte d'abord, la clé ensuite. Les réglages de l'outil sont plus bas : presque personne n'en a besoin.
+      const la = k => a['cli' + k], mienne = (k, f, nom, ed, n) => carte(nom,
+        choix(la(k) ? L`Connecté` : L`Avec mon compte ${nom}`, la(k) ? L`Avec votre abonnement.` + (la(k) === '1' ? '' : ' ' + L`Version ${esc(la(k))}.`) : L`Votre abonnement déjà payé, sans rien de plus. La page de ${ed} s’ouvre ; ${n}, son outil gratuit, s’installe s’il manque.`,
+          (la(k) ? `<button class="mini" data-a="cliconnecte:${k}">${L`Reconnecter`}</button>` : '') + `<button class="mini${la(k) ? '' : ' fort'}" data-a="cliactive:${k}">${la(k) ? L`Déconnecter` : L`Se connecter`}</button>`),
+        ligne('procle:' + f, L`Avec une clé API`, o.relieIa(f) ? L`Reliée` : L`Payée à part, selon l’usage`));
+      const outil = (k, n, cmd, dir, ex) => carte(L`Réglages de ${n}`,
         champ('clicmd' + k, L`Commande de lancement`, L`Laissez vide pour « ${cmd} ». Écrivez un chemin entier si l’outil est installé ailleurs.`, cmd),
         champ('clidir' + k, L`Dossier de configuration`, L`Laissez vide pour celui de ${n}. Un autre dossier, c’est un autre compte.`, dir),
         champ('climod' + k, L`Modèle`, L`Laissez vide pour celui que ${n} choisit.`, ex),
         champ('cliargs' + k, L`Options de lancement`, L`Ajoutées à la commande, comme dans un terminal.`, k === 'claude' ? '--add-dir ../commun' : '--search'),
-        PONT ? ligne('clivarsv:' + k, L`Variables d’environnement`, L`Données à ${n} à chaque lancement`) : '',
+        ligne('clivarsv:' + k, L`Variables d’environnement`, L`Données à ${n} à chaque lancement`),
         tog('rgatb:sansusage' + k, !a['sansusage' + k], L`Compter dans Utilisation`, L`Les tokens de ${n} s’ajoutent à vos chiffres.`),
-        PONT && plus().nouvelle(k) ? choix(L`Nouvelle version`, L`${esc(plus().nouvelle(k))} est disponible.`, `<button class="mini" data-a="climaj:${k}">${L`Mettre à jour`}</button>`) : '');
-      return titre(L`Fournisseurs`) + `<p class="sous">${L`Deux façons de brancher une IA en ligne : l’outil que vous avez déjà avec votre abonnement, ou une clé de votre compte. Rien ne passe par Thanks Bob.`}</p>`
-        + `<h2>${L`Avec votre abonnement`}</h2>` + un('claude', 'Claude Code', 'Claude', 'claude', '~/.claude', 'sonnet') + un('codex', 'Codex', 'ChatGPT', 'codex', '~/.codex', '')
+        la(k) || plus().nouvelle(k) ? choix(L`Mise à jour`, plus().nouvelle(k) ? L`${esc(plus().nouvelle(k))} est disponible.` : L`Prend la dernière version de ${n}.`, `<button class="mini" data-a="climaj:${k}">${L`Mettre à jour`}</button>`) : '');
+      return titre(L`Fournisseurs`) + `<p class="sous">${PONT ? L`Claude et ChatGPT se relient avec votre compte, celui de votre abonnement, ou avec une clé API. Rien ne passe par Thanks Bob.` : L`Ici, les IA en ligne se relient avec une clé API. Pour utiliser votre abonnement Claude ou ChatGPT, prenez Working Bob sur ordinateur.`}</p>`
+        + (PONT ? mienne('claude', 'anthropic', 'Claude', 'Anthropic', 'Claude Code') + mienne('codex', 'openai', 'ChatGPT', 'OpenAI', 'Codex') : '')
+        + carte(PONT ? L`Autres IA en ligne` : L`Avec une clé API`, ...pros(PONT)) + carte(L`Autres IA`, ligne('go:mod', L`IA installées et en ligne`), ligne('srv', L`Votre serveur d’IA`, S.srv?.url || ''))
         + carte(L`Petits textes`, choix(L`IA qui écrit les titres et les messages de version`, L`Une petite demande de plus à chaque fois. Prenez la moins chère.`, listeIa('texteia', L`Celle de la discussion`)))
-        + carte(L`Avec une clé de votre compte`, ...pros()) + carte(L`Autres IA`, ligne('go:mod', L`IA installées et en ligne`), ligne('srv', L`Votre serveur d’IA`, S.srv?.url || ''));
+        + (PONT ? outil('claude', 'Claude Code', 'claude', '~/.claude', 'sonnet') + outil('codex', 'Codex', 'codex', '~/.codex', '') : '');
     },
     general() {
       const S = o.S(), a = at();

@@ -87,7 +87,7 @@ export function reglages(o) {
   const zone = (k, t, ex) => `<label><b>${t}</b><textarea class="zone" data-p="${k}" rows="4" maxlength="400" placeholder="${ex}">${esc(moi()[k] || '')}</textarea></label>`;
   const lien = (h, i, t) => `<a class="rang" href="${h}" target="_blank" rel="noopener">${ic(i)}<span>${t}</span><i>${ic('next')}</i></a>`;
   const logos = () => { const S = o.S(); return `<h2>${L`Logo de l’application`}</h2><div class="logos" role="group" aria-label="${L`Logo de l’application`}">${[['thanks', 'Thanks Bob', 'web-192.png?5'], ['working', 'Working Bob', 'working-bob-192.png?2']].map(([v, n, i]) => `<button data-a="logo:${v}" aria-pressed="${terminal.working(S) === (v === 'working')}"><img src="img/${i}" alt="" width="64" height="64"><span>${n}</span></button>`).join('')}</div><p class="sous">${L`Chaque mode arrive avec son logo. Vous pouvez en changer ici.`}</p>`; };
-  const pros = () => Object.entries(pro.PRO).map(([f, x]) => ligne('pro:' + f, x.f, pro.acces(o.S().cur, f) ? L`Relié à ${x.n}` : L`Avec votre compte ${x.n}`));
+  const pros = autres => Object.entries(pro.PRO).filter(([f]) => !autres || !['anthropic', 'openai'].includes(f)).map(([f, x]) => ligne('pro:' + f, x.f, o.parOu(f)));
   /** Les IA branchées et leurs dépenses sont l'affaire de Working Bob. Ailleurs, elles ne se montrent qu'à une personne qui en a déjà une. */
   const branche = () => terminal.choisi(o.S()) || Object.keys(pro.PRO).some(f => pro.acces(o.S().cur, f));
   /** Working Bob n'a ni profils adulte et enfant, ni code parent (demande du propriétaire) : ils se règlent dans Thanks Bob. */

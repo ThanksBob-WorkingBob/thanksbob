@@ -20,16 +20,22 @@ export const actionsConso = (o, E) => { const { $, btn, conv, D, dlg, draw, ferm
   o.champCle = champ;
   return {
     // Le moins de gestes possible : une clé collée se relie toute seule ; OpenRouter se relie sans clé, par sa page de connexion.
+    /** Claude et ChatGPT : d'abord le compte déjà payé, par l'outil de son éditeur ; la clé reste possible. Les autres IA : la clé. */
     pro(f, e = '') {
+      const k = !e && !kid() && o.compteIa(f); if (!k) return X.procle(f, e);
+      const n = { claude: 'Claude', codex: 'ChatGPT' }[k], p = pro.PRO[f], la = E.S.at?.['cli' + k], cle = pro.acces(E.S.cur, f), carte = (a, t, s, x = '') => `<button class="relc${x}" data-a="${a}"><b>${t}</b><span>${s}</span></button>`;
+      dlg(`${pic({ n, e: p.n })}<h1 id="dt">${L`Relier ${n}`}</h1>${la ? `<p>${L`Connecté avec votre abonnement.`}</p>${btn('ciok:cli-' + k, L`Utiliser ${n}`)}${btn('cliconnecte:' + k, L`Reconnecter`, 'alt')}${btn('cliactive:' + k, L`Déconnecter`, 'alt')}` : carte('cliactive:' + k, L`Avec mon compte ${n}`, L`Votre abonnement déjà payé, sans rien de plus. Vous vous connectez sur la page de ${p.n}.`, ' un')}${carte('procle:' + f, cle ? L`Ma clé API est reliée` : L`Avec une clé API`, cle ? L`La voir ou la retirer` : L`Payée à part, selon l’usage`)}${fermerBtn()}`);
+    },
+    procle(f, e = '') {
       if (kid()) return;
       const p = pro.PRO[f], la = pro.acces(E.S.cur, f); if (f === 'openrouter' && !la && !e) return X.openrouter();
-      dlg(`${pic({ n: p.f, e: p.n })}<h1 id="dt">${la ? L`Relié à ${p.n}` : L`Relier ${p.n}`}</h1>${champ(f, e)}<p class="soft">${p.url ? L`${p.n} reçoit vos messages et vous facture selon votre compte. La clé reste sur cet appareil.` + (f === 'openrouter' ? ' ' + L`OpenRouter les transmet à l’hébergeur de l’IA choisie.` : f === 'google' || f === 'mistral' ? ' ' + L`Avec un compte gratuit, vos messages peuvent servir à améliorer ses IA.` : '') : L`${p.n} reçoit vos messages et vous facture au token. Un abonnement ${p.f === 'GPT' ? 'ChatGPT' : 'Claude'} ne suffit pas : la clé a son propre crédit. Elle reste sur cet appareil.`}</p>${f === 'openrouter' ? btn('openrouter', L`Continuer avec ${p.n}`) : `<a class="btn${la ? ' alt' : ''}" data-prend="${f}" href="${p.cles}" target="_blank" rel="noopener">${L`Créer ma clé chez ${p.n}`}</a>`}${la ? btn('pronon:' + f, L`Retirer la clé`, 'alt') : ''}${fermerBtn()}`);
+      dlg(`${pic({ n: p.f, e: p.n })}<h1 id="dt">${la ? L`Relié à ${p.n}` : L`Relier ${p.n}`}</h1>${champ(f, e)}<p class="soft">${p.url ? L`${p.n} reçoit vos messages et vous facture selon votre compte. La clé reste sur cet appareil.` + (f === 'openrouter' ? ' ' + L`OpenRouter les transmet à l’hébergeur de l’IA choisie.` : f === 'google' || f === 'mistral' ? ' ' + L`Avec un compte gratuit, vos messages peuvent servir à améliorer ses IA.` : '') : L`${p.n} reçoit vos messages et vous facture au token. Un abonnement ${p.f === 'GPT' ? 'ChatGPT' : 'Claude'} ne suffit pas : la clé a son propre crédit. Elle reste sur cet appareil.` + (o.compteIa(f) ? '' : ' ' + L`Pour utiliser votre abonnement, prenez Working Bob sur ordinateur.`)}</p>${f === 'openrouter' ? btn('openrouter', L`Continuer avec ${p.n}`) : `<a class="btn${la ? ' alt' : ''}" data-prend="${f}" href="${p.cles}" target="_blank" rel="noopener">${L`Créer ma clé chez ${p.n}`}</a>`}${la ? btn('pronon:' + f, L`Retirer la clé`, 'alt') : ''}${fermerBtn()}`);
       if (innerWidth >= 900) $('#pk').focus();
     },
     /** Sans fournisseur : la clé dit elle-même d'où elle vient. */
     prook(f) {
       const t = $('#pk'), c = t.value.trim(); if (t.disabled || !c) return;
-      const de = f || pro.deviner(c); if (!pro.PRO[de] || !pro.PRO[de].forme.test(c)) return f ? X.pro(f, L`Cette clé n’a pas la bonne forme.`) : X.ciplus(L`Bob ne reconnaît pas cette clé. Choisissez son IA ci-dessous.`);
+      const de = f || pro.deviner(c); if (!pro.PRO[de] || !pro.PRO[de].forme.test(c)) return f ? X.procle(f, L`Cette clé n’a pas la bonne forme.`) : X.ciplus(L`Bob ne reconnaît pas cette clé. Choisissez son IA ci-dessous.`);
       t.disabled = true; $('#pkw').textContent = L`Connexion…`; $('#pkw').hidden = false;
       return X.brancher(de, c);
     },
@@ -37,10 +43,10 @@ export const actionsConso = (o, E) => { const { $, btn, conv, D, dlg, draw, ferm
       const p = pro.PRO[f], t = $('#pk');
       try {
         const l = await pro.verifier(f, c);
-        if (!l.length) return X.pro(f, L`Cette clé ne donne accès à aucune IA.`);
+        if (!l.length) return X.procle(f, L`Cette clé ne donne accès à aucune IA.`);
         pro.poser(qui, f, { cle: c, l }); if (E.S.cur !== qui) return;
         if (me().model !== 'auto') me().model = 'p-' + encodeURIComponent(pro.conseillee(l).id); if (t && D.contains(t)) shut(); draw(1); toast(L`${p.f} est prêt`);
-      } catch (e) { console.error(e.message); if (!t || D.contains(t)) X.pro(f, e.status === 401 ? L`${p.n} a refusé cette clé.` : pro.panne(e, f)); }
+      } catch (e) { console.error(e.message); if (!t || D.contains(t)) X.procle(f, e.status === 401 ? L`${p.n} a refusé cette clé.` : pro.panne(e, f)); }
     },
     async openrouter() {
       if (E.busy || E.inst) { shut(); return toast(E.inst ? L`Attendez la fin de l’installation.` : L`Attendez la fin de la réponse.`); }

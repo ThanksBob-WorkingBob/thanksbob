@@ -412,7 +412,7 @@ export function atelier(o, E) {
   const libre = () => { if (!E.busy) return true; toast(L`Attendez la fin de la réponse.`); return false; };
 
   // Claude Code et Codex de la personne : la réponse arrive morceau par morceau, par son numéro de marche.
-  const clis = new Map(), NOMS = { claude: 'Claude Code', codex: 'Codex' };
+  const clis = new Map(), NOMS = { claude: 'Claude Code', codex: 'Codex' }, COMPTE = { claude: 'Claude', codex: 'ChatGPT' };
   const panneCli = (k, e = '') => { const n = NOMS[k];
     return /absent|not found|ENOENT|introuvable|n.est pas reconnu|not recognized/i.test(e) ? L`${n} n’est pas installé sur cet ordinateur, ou sa commande de lancement est fausse. Touchez « Se connecter » dans Paramètres, Fournisseurs.`
       : /log ?in|logged|auth|401|credential|api key/i.test(e) ? L`${n} n’est pas connecté à votre abonnement. Touchez « Reconnecter » dans Paramètres, Fournisseurs.`
@@ -421,26 +421,27 @@ export function atelier(o, E) {
   // Se connecter : trouver l'outil, l'installer s'il manque, ouvrir la page de son éditeur, puis l'ajouter à la liste des IA.
   let cliN = 0;
   const cmdCli = k => { const a = regl(), x = (a['cliargs' + k] || '').trim(); return (a['clicmd' + k] || (x ? k : '')) + (x ? ' ' + x : ''); }, ouCli = k => { const a = regl(); return [k, a['clicmd' + k] || '', a['clidir' + k] || '']; };
-  const fenCli = (k, t, plus = '') => dlg(`<h1 id="dt">${L`Se connecter avec ${NOMS[k]}`}</h1><div id="cliw" role="status"><p>${t}</p></div>${plus}`);
+  const fenCli = (k, t, plus = '') => dlg(`<h1 id="dt">${L`Votre compte ${COMPTE[k]}`}</h1><div id="cliw" role="status"><p>${t}</p></div>${plus}`);
   const attendCli = (k, t, plus = '') => fenCli(k, t, plus + btn('clistop', L`Annuler`, 'alt'));
   const ratee = (k, t, detail, b) => fenCli(k, t, (detail ? `<pre class="errcli">${esc(detail)}</pre>` : '') + b + fermerBtn());
-  async function relierCli(k) {
+  async function relierCli(k, apres) {
     const n = ++cliN, a = E.S.at ||= { d: true }; attendCli(k, L`Je cherche ${NOMS[k]} sur cet ordinateur…`);
     let r; try { r = await pont('clietat', ...ouCli(k)); } catch (e) { console.error(e); if (n === cliN) ratee(k, e.message === 'absent' ? L`Le dossier de configuration écrit dans les réglages n’existe pas.` : L`La commande de lancement écrite dans les réglages n’est pas possible.`, '', ''); return; }
     if (n !== cliN) return;
     if (r.absent && a['clicmd' + k]) return ratee(k, L`La commande de lancement écrite dans les réglages ne mène à aucun programme.`, a['clicmd' + k], btn('clinormale:' + k, L`Utiliser la commande normale`));
+    if (r.absent && !apres) return installerCli(k);   // l'ordinateur demande l'accord et montre la commande
     if (r.absent) return fenCli(k, L`${NOMS[k]} n’est pas encore sur cet ordinateur. C’est l’outil gratuit qui permet d’utiliser votre abonnement ici : l’application Claude ou ChatGPT ne suffit pas.`, btn('cliinstalle:' + k, L`Installer`) + fermerBtn());
     if (r.lent || r.panne) return ratee(k, r.lent ? L`${NOMS[k]} est bien là, mais il ne répond pas.` : L`${NOMS[k]} est bien là, mais il ne démarre pas.`, r.panne, btn('cliactive:' + k, L`Réessayer`));
     if (r.ok === false) return connecterCli(k);
-    a['cli' + k] = r.v || '1'; shut(); draw(1); toast(L`${NOMS[k]} est prêt : choisissez-le dans la liste des IA.`);
+    a['cli' + k] = r.v || '1'; o.me().model = 'cli-' + k; shut(); draw(1); toast(L`${COMPTE[k]} est prêt, avec votre abonnement.`);
   }
   async function installerCli(k) {
-    const n = ++cliN; attendCli(k, L`J’installe ${NOMS[k]}. Cela prend une à deux minutes…`);
+    const n = ++cliN; attendCli(k, L`J’installe ${NOMS[k]}, l’outil gratuit qui permet d’utiliser votre abonnement ici. Une à deux minutes…`);
     let r; try { r = await pont('cliinstalle', k); } catch (e) { console.error(e); if (n === cliN) ratee(k, L`L’installation n’a pas marché.`, e.dit, btn('cliinstalle:' + k, L`Réessayer`)); return; }
     if (n !== cliN) return;
     if (!r) return shut();
     if (!r.ok) return ratee(k, L`L’installation n’a pas marché.`, r.panne, btn('cliinstalle:' + k, L`Réessayer`));
-    return relierCli(k);
+    return relierCli(k, true);
   }
   async function connecterCli(k) {
     const n = ++cliN; attendCli(k, L`J’ouvre la page de connexion…`);
@@ -534,7 +535,7 @@ export function atelier(o, E) {
     },
     async cliactive(k) {
       const a = E.S.at ||= { d: true };
-      if (a['cli' + k]) { delete a['cli' + k]; return draw(1); }
+      if (a['cli' + k]) { delete a['cli' + k]; shut(); return draw(1); }
       await relierCli(k);
     },
     cliinstalle(k) { return installerCli(k); },
@@ -633,7 +634,7 @@ export function atelier(o, E) {
     lieu,
     /** Sous la saisie de la page d'ouverture : ouvrir autre chose, et ce qui tourne la nuit. Sans IA, celles à relier. */
     suite() {
-      const f = () => Object.entries(o.pro).map(([k, p]) => `<button data-a="pro:${k}">${ic(o.relie(k) ? 'ok' : 'plus')}<span><b>${p.f}</b><em>${o.relie(k) ? L`Relié à ${p.n}` : L`Avec votre compte ${p.n}`}</em></span></button>`).join('');
+      const f = () => Object.entries(o.pro).map(([k, p]) => `<button data-a="pro:${k}">${ic(o.relie(k) ? 'ok' : 'plus')}<span><b>${o.compteIa(k) === 'codex' ? 'ChatGPT' : p.f}</b><em>${o.parOu(k)}</em></span></button>`).join('');
       return `<div class="wba"><div class="wbd">${PONT ? `<button class="btn alt" data-a="atdossier">${ic('projet')}${L`Ouvrir un dossier`}</button>` : ''}<button class="btn alt" data-a="projetsgh">${ic('code')}${L`Projet GitHub`}</button>${PONT && rec?.length ? `<button class="btn alt" data-a="nuitneuf">${ic('horloge')}${L`Confier pour la nuit`}</button>` : ''}</div>${PONT ? N.accueil() : ''}${PONT && !o.mod() ? `<h2>${L`IA pour coder`}</h2><div class="wbi"><button data-a="besoin">${ic('cube')}<span><b>${L`Installer Bob`}</b><em>${L`Gratuit, sur cet appareil`}</em></span></button>${f()}</div>` : ''}</div>`;
     },
     vu, montrer, vider, copieSeule, lancer: (x, b) => b && regl().sanslocal ? Promise.reject(new Error('Commands are turned off on this computer. Do not ask again.')) : lancer(x, b), rafraichir, saisie, actions, fichiers() { regl().d = true; vueD = 'fichiers'; montrer(); }, taille: () => peindre(), direct: () => accesIci() === 'direct', regl,

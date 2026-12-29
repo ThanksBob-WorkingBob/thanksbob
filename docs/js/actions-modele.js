@@ -14,13 +14,13 @@ const mac = /Mac/.test(navigator.platform);
 export const actionsModele = (o, E) => {
   const { enAuto, conv, btn, D, dlg, draw, kid, me, mod, mod_, pic, prets, shut, X } = o;
   let groupe = '', cherche = '', liste = [];
-  const lieu = x => x.pro || (x.id.startsWith('mi-') ? 'mistral' : x.serveur ? 'ligne' : 'ici');
+  const lieu = x => x.pro || x.de || (x.id.startsWith('mi-') ? 'mistral' : x.serveur ? 'ligne' : 'ici');
   const choisissables = () => prets().filter(x => !kid() || (me().allow || []).includes(x.id));
   /** Les favoris de la personne. Sans favori : l'IA actuelle, puis la meilleure de chaque fournisseur. */
   const favoris = () => {
     const l = choisissables(), f = (me().fav || []).map(id => l.find(x => x.id === id)).filter(Boolean); if (f.length) return f;
     const vus = new Set(), t = mod() ? [mod()] : []; if (t[0]) vus.add(lieu(t[0]));
-    for (const f of Object.keys(pro.PRO)) { const c = l.filter(x => x.pro === f); if (c.length && !vus.has(f)) { vus.add(f); const m = pro.conseillee(c.map(x => ({ id: x.api }))); t.push(c.find(x => x.api === m.id)); } }
+    for (const f of Object.keys(pro.PRO)) { const c = l.filter(x => x.pro === f), moi = l.find(x => x.de === f); if (moi && !t.includes(moi)) t.push(moi); if (c.length && !vus.has(f)) { vus.add(f); const m = pro.conseillee(c.map(x => ({ id: x.api }))); t.push(c.find(x => x.api === m.id)); } }
     for (const x of l) if (!vus.has(lieu(x))) { vus.add(lieu(x)); t.push(x); }
     return t;
   };
@@ -33,11 +33,11 @@ export const actionsModele = (o, E) => {
     const q = cherche.trim().toLowerCase(), l = choisissables(), f = me().fav || [];
     liste = q ? l.filter(x => (x.n + ' ' + x.e).toLowerCase().includes(q)) : groupe ? l.filter(x => lieu(x) === groupe) : favoris();
     if (!liste.length) {
-      if (!q && pro.PRO[groupe]) return `<div class="civide"><p>${L`${pro.PRO[groupe].f} répond avec votre compte ${pro.PRO[groupe].n}.`}</p>${btn('pro:' + groupe, L`Relier ${pro.PRO[groupe].n}`)}</div>`;
+      if (!q && pro.PRO[groupe]) return `<div class="civide"><p>${o.parOu(groupe)}</p>${btn('pro:' + groupe, L`Relier ${pro.PRO[groupe].n}`)}</div>`;
       return `<div class="civide"><p>${q ? L`Aucune IA ne porte ce nom.` : L`Aucune IA installée.`}</p>${q || kid() ? '' : btn('citout', L`Voir toutes les IA`)}</div>`;
     }
     const a = l.length > 1 && (q ? 'auto'.startsWith(q) : !groupe) ? `<div class="cil"><button data-a="ciok:auto" aria-pressed="${enAuto()}"><i class="pic" aria-hidden="true">${ic('auto')}</i><span><b>${L`Auto`}</b><small>${L`L’IA la moins chère qui suffit, à chaque demande`}</small></span>${BUREAU ? `<kbd>${mac ? '⌘' : 'Ctrl '}0</kbd>` : ''}</button></div>` : '';
-    return a + liste.map((x, i) => `<div class="cil"><button data-a="ciok:${x.id}" aria-pressed="${!enAuto() && mod()?.id === x.id}">${pic(x)}<b>${esc(x.n)}</b>${BUREAU && i < 9 ? `<kbd>${mac ? '⌘' : 'Ctrl '}${i + 1}</kbd>` : ''}</button><button class="cif" data-a="cifav:${x.id}" aria-pressed="${f.includes(x.id)}" aria-label="${f.includes(x.id) ? L`Retirer ${esc(x.n)} des favoris` : L`Mettre ${esc(x.n)} en favori`}">${ic('favori')}</button></div>`).join('');
+    return a + liste.map((x, i) => `<div class="cil"><button data-a="ciok:${x.id}" aria-pressed="${!enAuto() && mod()?.id === x.id}">${pic(x)}<b>${esc(x.n)}${x.cli ? ` <small>${L`votre abonnement`}</small>` : ''}</b>${BUREAU && i < 9 ? `<kbd>${mac ? '⌘' : 'Ctrl '}${i + 1}</kbd>` : ''}</button><button class="cif" data-a="cifav:${x.id}" aria-pressed="${f.includes(x.id)}" aria-label="${f.includes(x.id) ? L`Retirer ${esc(x.n)} des favoris` : L`Mettre ${esc(x.n)} en favori`}">${ic('favori')}</button></div>`).join('');
   };
   const droite = () => {
     if (enAuto()) return `<p><b>${L`Auto`}</b></p><ul class="ciau">${auto.NIVEAUX().map((t, n) => { const x = auto.choisir(n, choisissables(), { projet: !!conv()?.gh, fav: me().fav }); return `<li><small>${t}</small><span>${pic(x)}${esc(x.n)}</span></li>`; }).join('')}</ul><small>${L`Bob classe votre demande sur cet appareil, sans dépenser de token. Il compare ensuite les prix.`}</small>`;
@@ -70,7 +70,7 @@ export const actionsModele = (o, E) => {
     /** Un cran de réflexion de plus ou de moins, au clavier. */
     effort(n) { const x = mod(), l = !enAuto() && x?.pro ? pro.efforts(x.api) : []; if (!l.length) return o.toast(L`Cette IA n’a pas de réglage de réflexion.`); const k = l[Math.max(0, Math.min(l.length - 1, l.indexOf(pro.effort(me(), x)) + +n))]; (me().eff ||= {})[x.api] = k; draw(1); o.toast(L`Réflexion : ${NIVEAUX().find(y => y[0] === k)[1]}`); },
     cifav(id) { const f = me().fav ||= []; me().fav = f.includes(id) ? f.filter(x => x !== id) : [...f, id]; draw(1); montre(); },
-    ciplus(e = '') { dlg(`<h1 id="dt">${L`Ajouter une IA`}</h1>${o.champCle('', e)}<div class="marques3">${Object.entries(pro.PRO).sort(([a], [b]) => (b === 'openrouter') - (a === 'openrouter')).map(([k, p]) => `<button data-a="pro:${k}">${pic({ n: p.f, e: p.n })}<span><b>${p.f}</b><small>${k === 'openrouter' ? L`Sans clé : toutes les grandes IA, en une connexion` : L`Avec votre compte ${p.n}`}</small></span></button>`).join('')}<button data-a="citout"><i class="pic" aria-hidden="true">${ic('cube')}</i><span><b>${L`Toutes les IA`}</b><small>${L`${CATALOGUE.length} IA gratuites, sur cet appareil`}</small></span></button></div>${o.fermerBtn()}`); },
+    ciplus(e = '') { dlg(`<h1 id="dt">${L`Ajouter une IA`}</h1>${o.champCle('', e)}<div class="marques3">${Object.entries(pro.PRO).sort(([a], [b]) => (b === 'openrouter') - (a === 'openrouter')).sort(([a], [b]) => !!o.compteIa(b) - !!o.compteIa(a)).map(([k, p]) => `<button data-a="pro:${k}">${pic({ n: p.f, e: p.n })}<span><b>${p.f}</b><small>${o.parOu(k)}</small></span></button>`).join('')}<button data-a="citout"><i class="pic" aria-hidden="true">${ic('cube')}</i><span><b>${L`Toutes les IA`}</b><small>${L`${CATALOGUE.length} IA gratuites, sur cet appareil`}</small></span></button></div>${o.fermerBtn()}`); },
     autodit(i) {
       const g = conv()?.ms[i], a = g?.au; if (!a) return;
       const r = (t, v) => `<p><b>${t}</b><span>${v}</span></p>`, fort = i == conv().ms.length - 1 && a.n < 2 && !E.busy;

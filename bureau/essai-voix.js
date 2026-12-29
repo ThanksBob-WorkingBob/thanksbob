@@ -39,7 +39,7 @@ await a.context().route(/api\.(openai|anthropic)\.com/, async r => {
 });
 const agir = x => p.evaluate(x => { const b = document.createElement('button'); b.dataset.a = x; document.body.append(b); b.click(); b.remove(); }, x), vx = x => p.click(`#vx [data-a="vx:${x}"]`), mode = () => p.$eval('#vx', e => e.dataset.mode), say = () => p.$eval('#say', e => e.value);
 const jusque = async (f, ms = 20000) => { for (let t = 0; t < ms; t += 150) { if (await f()) return true; await attends(150); } return false; };
-await agir('pro:anthropic'); await p.fill('#pk', 'sk-ant-essai-' + 'a'.repeat(30)); await p.waitForSelector('#dlg', { state: 'hidden', timeout: 15000 });
+await agir('procle:anthropic'); await p.fill('#pk', 'sk-ant-essai-' + 'a'.repeat(30)); await p.waitForSelector('#dlg', { state: 'hidden', timeout: 15000 });
 // Une voix d'ordinateur qui note ce qu'elle dit : le serveur d'essai n'en a pas.
 await p.evaluate(() => {
   globalThis.dites = []; globalThis.duree = 300; let h = 0, u0 = null;

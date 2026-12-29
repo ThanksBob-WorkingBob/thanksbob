@@ -50,7 +50,7 @@ const champ = async (page, k, v) => { await va('rg:' + page); await p.$eval(`[da
 const fini = n => p.waitForFunction(n => document.querySelectorAll('.tools').length > n && !document.querySelector('#vif'), n, { timeout: 30000 }).then(() => attends(400));
 const dire = async t => { const n = (await p.$$('.tools')).length; await p.fill('#say', t); await p.click('[data-a="send"]'); await fini(n); };
 const dernier = () => p.$$eval('.ai', l => l.at(-1).innerHTML), neuf = () => va(`atprojet:${id}:boutique`, 700), syst = b => JSON.stringify(b.system);
-await va('rgferme'); await va('pro:anthropic'); await p.fill('#pk', 'sk-ant-essai-' + 'a'.repeat(30)); await p.waitForSelector('#dlg', { state: 'hidden', timeout: 15000 });
+await va('rgferme'); await va('procle:anthropic'); await p.fill('#pk', 'sk-ant-essai-' + 'a'.repeat(30)); await p.waitForSelector('#dlg', { state: 'hidden', timeout: 15000 });
 
 // ---------- Formules, étapes ratées, fichiers cités, titre, réflexion ----------
 await regle('titres'); await regle('etapes', 'rate'); await regle('effortvue', 'barres'); await neuf();

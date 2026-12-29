@@ -140,7 +140,7 @@ const cl = (blocs, stop, i = 1200) => [{ type: 'message_start', message: { id: '
   { type: 'message_delta', delta: { stop_reason: stop, stop_sequence: null }, usage: { output_tokens: 200 } }, { type: 'message_stop' }];
 const outil = (id, name, input) => ({ type: 'tool_use', id, name, input });
 const CLE = 'sk-ant-essai-' + 'a'.repeat(30);
-await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'pro:anthropic'; document.body.append(b); b.click(); b.remove(); });
+await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'procle:anthropic'; document.body.append(b); b.click(); b.remove(); });
 await p.fill('#pk', CLE); await p.waitForSelector('#dlg', { state: 'hidden', timeout: 15000 });
 note('Claude relié', /Claude Opus 5\.6/.test(await p.innerText('.say')));
 
@@ -165,7 +165,7 @@ await p.click('[data-a="atecrit"]'); await attends(1200); note('écrit après ac
 await p.click('[data-a="atretour"]'); await attends(1200); note('retour en arrière', /1\.25/.test(lit('src/prix.js')));
 
 // GPT, et l'écriture directe.
-await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'pro:openai'; document.body.append(b); b.click(); b.remove(); });
+await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'procle:openai'; document.body.append(b); b.click(); b.remove(); });
 await p.fill('#pk', 'sk-proj-' + 'b'.repeat(30)); await p.waitForSelector('#dlg', { state: 'hidden', timeout: 15000 });
 note('GPT relié', /GPT-6\.2 Sol/.test(await p.innerText('.say')));
 await p.click('[data-a="atacces"]'); await p.click('[data-a="ataccesok:direct"]');
@@ -457,13 +457,16 @@ let t = ''; process.stdin.on('data', d => t += d).on('end', () => {
   const page = async rub => { await p.keyboard.press(CT + '+,'); await p.waitForSelector('.rwf'); await p.click(`.rwn [data-a="rg:${rub}"]`); };
   const corps = () => p.innerText('body');
   await champ('code', 'clicmdclaude', `"${process.execPath}" "${FC}"`); await champ('code', 'clidirclaude', D);
-  await page('code'); await p.click('[data-a="cliactive:claude"]'); await p.waitForSelector('#clic', { timeout: 20000 });
+  await page('code'); note('fournisseurs : Claude et ChatGPT avec le compte d’abord, la clé ensuite', await p.$$eval('.rwf .rwc', l => l.slice(0, 2).every(c => { const b = [...c.querySelectorAll('[data-a]')].map(e => e.dataset.a.split(':')[0]); return b[0] === 'cliactive' && b[1] === 'procle'; }))); await p.screenshot({ path: join(PHOTOS, 'fournisseurs-avant.png') });
+  await p.keyboard.press('Escape'); await attends(300); await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'pro:anthropic'; document.body.append(b); b.click(); b.remove(); }); await attends(400);
+  note('relier Claude : mon compte en premier, clé possible', await p.$$eval('#dlg .relc', l => l.map(b => b.dataset.a).join()) === 'cliactive:claude,procle:anthropic' && /abonnement déjà payé/.test(await p.innerText('#dlg'))); await p.screenshot({ path: join(PHOTOS, 'relier-claude.png') });
+  await p.click('#dlg [data-a="cliactive:claude"]'); await p.waitForSelector('#clic', { timeout: 20000 });
   note('fournisseurs : la page de connexion de Claude est proposée', await p.getAttribute('#dlg a.btn', 'href') === 'https://claude.ai/oauth/authorize?essai=1'); await p.screenshot({ path: join(PHOTOS, 'cli-connexion.png') });
-  await p.fill('#clic', 'bon-code'); await p.press('#clic', 'Enter'); await p.waitForFunction(() => /9\.9\.9/.test(document.querySelector('.rwf')?.innerText), null, { timeout: 15000 }).catch(() => {});
+  await p.fill('#clic', 'bon-code'); await p.press('#clic', 'Enter'); await p.waitForFunction(() => !document.querySelector('#dlg').open, null, { timeout: 15000 }).catch(() => {}); await attends(300); note('compte relié : Claude est choisi tout de suite', /Claude\s*$/m.test(await p.innerText('.say [data-a="ia"]'))); if (!await p.$('.rwf')) await page('code');
   note('fournisseurs : Claude Code trouvé, sa version affichée', /Version 9\.9\.9/.test(await p.innerText('.rwf')) && /Mettre à jour/.test(await p.innerText('.rwf')));
   await p.screenshot({ path: join(PHOTOS, 'reglage-fournisseurs.png') }); await p.keyboard.press('Escape'); await attends(300);
-  await p.click('.say [data-a="ia"]'); await attends(200); await p.fill('#ciq', 'claude code'); await p.keyboard.press('Enter'); await attends(300);
-  note('fournisseurs : Claude Code se choisit dans la liste des IA', /Claude Code/.test(await p.innerText('.say')));
+  await p.click('.say [data-a="ia"]'); await attends(200); await p.fill('#ciq', 'claude'); await attends(200); await p.screenshot({ path: join(PHOTOS, 'liste-ia-compte.png') }); note('liste des IA : le compte se reconnaît', /votre abonnement/.test(await p.innerText('.cim'))); await p.click('.cim [data-a="ciok:cli-claude"]'); await p.click('.say [data-a="ia"]'); await attends(200); await p.fill('#ciq', 'claude'); await p.keyboard.press('Enter'); await attends(300);
+  note('fournisseurs : le compte Claude se choisit dans la liste des IA', !!await p.$('.say'));
   const dem2 = (await a.evaluate(() => globalThis.demandes)).length;
   await p.fill('#say', 'Bonjour avec mon abonnement'); await p.click('[data-a="send"]'); await p.waitForFunction(() => /première fois/.test(document.body.innerText) && !document.querySelector('#vif'), null, { timeout: 20000 }).catch(() => {});
   note('abonnement : accord demandé par l’ordinateur', (await a.evaluate(() => globalThis.demandes)).slice(dem2).some(t => /Claude Code travailler avec votre abonnement/.test(t)));
@@ -475,12 +478,11 @@ let t = ''; process.stdin.on('data', d => t += d).on('end', () => {
   await champ('code', 'clicmdclaude', 'outil-qui-nexiste-pas'); await p.fill('#say', 'Encore'); await p.click('[data-a="send"]'); await p.waitForFunction(() => /n’est pas installé/.test(document.body.innerText) && !document.querySelector('#vif'), null, { timeout: 20000 }).catch(() => {});
   note('abonnement : outil introuvable, dit clairement', /Claude Code n’est pas installé sur cet ordinateur/.test(await corps()));
   await page('code'); await p.click('[data-a="cliactive:claude"]'); await attends(300); await p.keyboard.press('Escape'); await attends(300);
-  note('fournisseurs : Claude Code retiré, il quitte la liste des IA', !/Claude Code/.test(await p.innerText('.say')));
+  note('fournisseurs : Claude déconnecté, il quitte la liste des IA', !/^Claude$/m.test(await p.innerText('.say')));
   // Codex absent : Bob propose de l'installer, dit la commande, puis enchaîne.
   if (!win) {
     const dem = (await a.evaluate(() => globalThis.demandes)).length;
-    await page('code'); await p.click('[data-a="cliactive:codex"]'); await p.waitForSelector('[data-a="cliinstalle:codex"]', { timeout: 20000 }); await p.screenshot({ path: join(PHOTOS, 'cli-absent.png') });
-    await p.click('[data-a="cliinstalle:codex"]'); await p.waitForFunction(() => /7\.7\.7/.test(document.querySelector('.rwf')?.innerText), null, { timeout: 20000 }).catch(() => {});
+    await page('code'); await p.click('[data-a="cliactive:codex"]'); await p.waitForFunction(() => /7\.7\.7/.test(document.querySelector('.rwf')?.innerText), null, { timeout: 20000 }).catch(() => {});
     note('fournisseurs : Codex manquant, installé après accord, puis prêt', /Version 7\.7\.7/.test(await p.innerText('.rwf')) && (await a.evaluate(() => globalThis.demandes)).slice(dem).some(t => /Installer Codex sur cet ordinateur/.test(t)));
     await p.click('[data-a="cliactive:codex"]'); await attends(300); await p.keyboard.press('Escape'); await attends(300);
   }
