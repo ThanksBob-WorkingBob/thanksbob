@@ -2,6 +2,7 @@
 // États : (rien) repos, think réflexion (l'étoile sur son ventre s'allume), listen écoute, salut accueil, invite montre du bras ce qui est en dessous.
 // De lui-même : un clin d'œil de temps en temps, il s'endort quand rien ne bouge et sursaute au réveil (Thanks Bob). feter() le fait sauter de joie.
 // Working Bob : le même Bob en guerrier (html.terminal, ou la classe « guerrier » sur le site), avec les mêmes mouvements.
+// Poses tenues, pour la visite guidée (classes) : dodo il dort, surprise il s'étonne, clin il fait des clins d'œil, joie il saute. poser() les change en douceur, et ce Bob-là (tenu) ne part jamais au combat.
 // Quand rien ne bouge, le guerrier ne dort pas : il dégaine son katana et tranche le code qui arrive sur lui (bob3d/combat.py). La souris bouge, un clic, une touche : il rengaine aussitôt.
 // Quand on le touche, il rit et se tortille, comme sous des chatouilles.
 const VS = 'attribute vec2 a;varying vec2 p;void main(){p=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}';
@@ -244,19 +245,19 @@ function image_(ms) {
     e.m += ((pense || ecoute ? 1 : 0) - e.m) * (1 - Math.exp(-dt * 4));
     const fige = c.elan === 0, rit = ms < e.fin && !fige ? 1 : 0; // c.elan = 0 : il se fige dans la pose de l'image, visage compris
     e.j = calme.matches ? rit : e.j + (rit - e.j) * (1 - Math.exp(-dt * (rit ? 16 : 5)));
-    const montre = c.classList.contains('invite') ? 1 : 0;
+    const montre = c.classList.contains('invite') ? 1 : 0, a = k => c.classList.contains(k);
     e.i = calme.matches ? montre : e.i + (montre - e.i) * (1 - Math.exp(-dt * 4));
     const age = t - e.ne, salue = c.classList.contains('salut') ? Math.sin(Math.PI * Math.min(Math.max((age % 9) - .5, 0) / 2.2, 1)) : 0;
     // Un seul visage à la fois : le rire passe devant, puis la surprise, la réflexion, le sommeil et le clin d'œil.
-    const libre = !rit && !pense && !ecoute && !montre && !fige, joie = ms < fete && !rit && !fige;
+    const libre = !rit && !pense && !ecoute && !montre && !fige, reste = a('joie') ? 1500 - age * 1000 % 3300 : fete - ms, joie = reste > 0 && !rit && !fige;
     if (libre && !joie && ms - geste > SOMMEIL) dort = true;
-    const lutte = combat.etat && voulue === 'guerrier' && libre && !joie;
+    const lutte = combat.etat && voulue === 'guerrier' && libre && !joie && !a('tenu');
     if (lutte) montrer(c, r); else if (scenes.has(c)) { scenes.get(c).remove(); scenes.delete(c); }
     const clin = libre && !joie && !calme.matches && (age % 19) > 14 && (age % 19) < 14.7;
-    const but = [libre && dort && !lutte && !(voulue === 'guerrier' && combat.v), libre && ms < reveil && voulue === 'bob', clin, pense && !rit && (calme.matches || age % 7 > 1.2)];
+    const but = [libre && (a('dodo') || dort && !lutte && !(voulue === 'guerrier' && combat.v)), libre && (ms < reveil && voulue === 'bob' || a('surprise') && age % 4 < 1.7), clin || libre && a('clin') && (calme.matches || age % 2.6 > .5 && age % 2.6 < 1.4), pense && !rit && (calme.matches || age % 7 > 1.2)];
     e.V = e.V.map((v, k) => calme.matches ? +but[k] : v + (but[k] - v) * (1 - Math.exp(-dt * (k || fige ? 18 : 3))));
     e.J += ((joie ? 1 : 0) - e.J) * (1 - Math.exp(-dt * 10));
-    const pas = joie ? (1500 - (fete - ms)) / 500 % 1 : 0, saut = joie && !calme.matches ? pas < .7 ? Math.sin(Math.PI * pas / .7) * .085 : -Math.sin(Math.PI * (pas - .7) / .3) * .10 : 0;
+    const pas = joie ? (1500 - reste) / 500 % 1 : 0, saut = joie && !calme.matches ? pas < .7 ? Math.sin(Math.PI * pas / .7) * .085 : -Math.sin(Math.PI * (pas - .7) / .3) * .10 : 0;
     const mine = Math.max(e.V[0], e.V[1], e.V[2]);
     const g = c.getContext('2d');
     g.clearRect(0, 0, n, n);
@@ -292,4 +293,6 @@ const chatouille = ev => {
 for (const n of ['pointerdown', 'pointermove']) document.addEventListener(n, chatouille, { passive: true });
 // Sur iPhone, un appui long ouvrirait la loupe et surlignerait la page : le toucher reste à la mascotte (sauf « libre », sur le site, où il fait aussi défiler la page).
 document.addEventListener('touchstart', e => { if (e.target.matches?.('canvas.bob:not(.libre)') && !e.target.closest('button') && e.cancelable) e.preventDefault(); }, { passive: false });
+/** Change la pose d'un Bob déjà affiché : le mouvement repart de son début, sans que Bob disparaisse. */
+export const poser = (c, pose) => { c.className = 'bob tenu ' + pose; const e = etats.get(c); if (e) e.ne = calme.matches ? 0 : performance.now() / 1000; geste = performance.now(); dort = false; };
 export const bob = (c = '') => `<canvas class="bob ${c}" width="2" height="2" aria-hidden="true"></canvas>`;

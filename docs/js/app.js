@@ -1287,7 +1287,7 @@ Object.assign(X, actionsCompte(o, E), actionsSynchro(o, E), actionsApplications(
 const sgh = pageGithub(o, E);
 vx = o.vx = voixWb(o, E);
 o.rep = reperes(o, E);
-atl = atelier(o, E); Object.assign(X, visite({ pont: dossier.PONT, regl: atl.regl, accueil() { shut(); go('home'); }, garder: () => save(), dessiner: () => draw(1), peindre: () => barreH.peindre(), btn })); o.acces = atl.acces; Object.assign(X, atl.actions, vx.actions, sgh.actions, { methodesFusion: sgh.METHODES });
+atl = atelier(o, E); Object.assign(X, visite({ pont: dossier.PONT, regl: atl.regl, aller(v) { shut(); if (v.startsWith('rg:')) X.rg(v.slice(3)); else go(v); }, panneau: v => atl.panneau(v), garder: () => save(), peindre: () => barreH.peindre(), btn })); o.acces = atl.acces; Object.assign(X, atl.actions, vx.actions, sgh.actions, { methodesFusion: sgh.METHODES });
 
 // Boutons qui demandent un compte.
 const GARDES = { web: 'web', webok: 'web', webtoujours: 'web', rgweb: 'web', plus: 'ia', mistral: 'ia', app: 'cx', fourn: 'cx', appurl: 'cx', github: 'cx', projetsgh: 'cx' };
