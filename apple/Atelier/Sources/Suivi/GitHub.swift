@@ -146,15 +146,15 @@ public struct GitHub: Sendable {
                 g.addTask {
                     do {
                         async let e = essais(p.nom, branche: p.branche)
-                        let t: [Travail]? = try await travaux(p, de: compte, depuis: depuis)
+                        let t: [Travail]? = try await self.travaux(p, de: compte, depuis: depuis)
                         let bilan = try await Essais.bilan(e)
                         return (p.nom, t, bilan)
                     } catch PanneGitHub.introuvable { return (p.nom, nil, Essais.aucun) }
                 }
             }
-            var travaux: [Travail] = [], branches: [String: Essais] = [:], perdus: [String] = []
-            for try await (nom, t, e) in g { if let t { travaux += t; branches[nom] = e } else { perdus.append(nom) } }
-            return (travaux: travaux, branches: branches, perdus: perdus.sorted())
+            var trouves: [Travail] = [], branches: [String: Essais] = [:], perdus: [String] = []
+            for try await (nom, t, e) in g { if let t { trouves += t; branches[nom] = e } else { perdus.append(nom) } }
+            return (travaux: trouves, branches: branches, perdus: perdus.sorted())
         }
     }
 
