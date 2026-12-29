@@ -2683,5 +2683,8 @@ DICO = {
 "À télécharger, 0,2 Mo": "未ダウンロード（0.2 MB）",
 "Téléchargement…": "ダウンロード中…",
 "Cette langue n’a pas pu être téléchargée. Vérifiez votre connexion à Internet.": "この言語をダウンロードできませんでした。インターネット接続を確認してください。",
+"Voir les étapes": "手順を見る",
+"Aucune étape pour l’instant.": "まだ手順はありません。",
+"J’écris la réponse…": "回答を書いています…",
 "Copie hors ligne, peut-être pas à jour": "オフラインの保存版です。最新でない場合があります"
 }

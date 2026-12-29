@@ -96,7 +96,7 @@ const neuf = () => ({ v: 'wel', step: 0, cur: 1, big: false, memOn: true, mem: [
 let S = neuf();
 let have = new Set(), havueSet = new Set();       // modèles et compléments photo installés
 let inst = null;                                  // installation en cours : { id, n, stop }
-let busy = 0, etat = '', stop = null;             // réponse en cours
+let busy = 0, etat = '', stop = null, tDebut = 0, faits = false;             // réponse en cours
 let suivant = null;                                                             // message écrit pendant que Bob répond : { c, t }, envoyé ensuite (Working Bob, Discussion, Relances)
 let brouillon = '', piece = null, appli = null, surWeb = false;                 // message en préparation : { nom, texte | image }
 let cmp = null, q = '', ms = '', mf = '', tt, panneau, retour = false;
@@ -349,8 +349,13 @@ addEventListener('message', e => {
   if (h) e.source.postMessage({ apercu: nette(h) }, '*');
 });
 // Dès qu'il y a de l'historique, la mascotte passe dans le bandeau du haut.
-const histoire = c => c.ms.length > 2 || c.ms.length > 0 && busy !== c.id;
+const histoire = c => c.ms.length > (wb() ? 0 : 2) || c.ms.length > 0 && busy !== c.id;
 // Ce que Bob a fait pendant la réponse : fichiers ouverts, recherches, modifications, commandes.
+// Working Bob dit ce qu'il fait sous sa réponse, sur une ligne : le katana (bob3d/katana.py), l'action, sa durée. Un clic montre les étapes.
+const unite = (n, unit) => new Intl.NumberFormat(REGION, { style: 'unit', unit, unitDisplay: 'narrow' }).format(n);
+const duree = ms => { const s = Math.max(0, Math.floor(ms / 1000)), m = Math.floor(s / 60), h = Math.floor(m / 60); return h ? `${unite(h, 'hour')} ${unite(m % 60, 'minute')}` : m ? `${unite(m, 'minute')} ${unite(s % 60, 'second')}` : unite(s, 'second'); };
+const ligneFait = g => `<div class="fait"><button data-a="faits" aria-expanded="${faits}" aria-controls="faits" title="${L`Voir les étapes`}"><i class="kat" aria-hidden="true"></i><span id="etat" role="status">${esc(etat)}</span><span id="duree" aria-hidden="true">${duree(Date.now() - tDebut)}</span>${ic('next')}</button><div id="faits"${faits ? '' : ' hidden'}>${etapesVues(g, 1) || `<p class="soft">${L`Aucune étape pour l’instant.`}</p>`}</div></div>`;
+setInterval(() => { const e = busy && $('#duree'); if (e) e.textContent = duree(Date.now() - tDebut); }, 1000);
 const ETAPES = () => ({ liste: L`Regarde`, lu: L`Lit le fichier`, cherche: L`Cherche`, ecrit: L`Modifie`, lance: L`Lance`, page: L`Essaie`, pense: '' });
 const ICO = { liste: 'projet', lu: 'doc', cherche: 'loupe', ecrit: 'pen', lance: 'code', page: 'globe', pense: 'ai' };
 const etapesVues = (g, vif) => {
@@ -373,6 +378,7 @@ const jaugeCtx = c => { const x = c.ctx, t = x && x.sy + x.dis + x.fic; if (x &&
 const bulle = (c, g, i) => {
   if (g.me) return `${g.im && images.has(g.im) ? `<img class="ph" src="${images.get(g.im).url}" alt="${L`Votre photo`}">` : ''}<div class="wrap"><div class="me">${g.f ? `${esc(g.f)}\n` : ''}${esc(voile(g.t))}</div></div>`;
   const der = i === c.ms.length - 1, vif = der && busy === c.id;
+  if (vif && wb()) return `<div class="ai" id="vif">${c.a === 'code' && (!c.gh || /```/.test(g.t)) ? '' : md(g.t)}</div>${ligneFait(g)}`;
   if (vif) return `<div class="say1" role="status">${histoire(c) ? '' : bob('think')}<span id="etat">${esc(etat)}</span></div><div class="ai" id="vif">${c.a === 'code' && (!c.gh || /```/.test(g.t)) ? '' : etapesVues(g, 1) + md(g.t)}</div>`;
   const code = g.v !== undefined && c.vs[g.v];
   // Le reste (plus simple, plus court, suites) passe dans « Plus… ». Pour une arnaque, les suites restent visibles : elles pressent.
@@ -829,7 +835,7 @@ const reponse = async (c, extra = '', plus = false, secours = '') => {
   const d = c.ms.at(-1), im = d.im && images.get(d.im)?.blob, tri = !secours && enAuto() && trier(c, d.t, { photo: !!im, joint: d.d?.length, plus });
   if (tri) enCours = tri.id;
   const x = mod(), g = { t: '', m: x.n, ...tri ? { au: tri } : {}, ...secours ? { sec: 1 } : {} };
-  let panneIA = null;
+  let panneIA = null; tDebut = Date.now(); faits = false;
   delete c.ko;
   c.ms.push(g); if (wb()) c.vif = 1;
   const place = x.serveur ? mobile ? 7000 : 12000 : puce && S.gpu ? mobile ? 4500 : 12000 : 3200; // sans carte graphique, lire est lent
@@ -849,7 +855,7 @@ const reponse = async (c, extra = '', plus = false, secours = '') => {
   let prevu = 0, lit = 0, mot = 0, projet = null;
   const dire = t => { etat = t; const e = S.conv === c.id && $('#etat'); if (e) e.textContent = t; };
   const decode = c.a === 'code' && !c.gh;
-  const peindre = () => { prevu = 0; const e = S.conv === c.id && $('#vif'); if (!e) return; if (decode || c.gh && /```/.test(g.t)) { e.innerHTML = ''; $('#etat').textContent = L`J’écris le code… ${g.t.length} caractères`; } else e.innerHTML = etapesVues(g, 1) + md(g.t); espace(); };
+  const peindre = () => { prevu = 0; const e = S.conv === c.id && $('#vif'); if (!e) return; if (decode || c.gh && /```/.test(g.t)) { e.innerHTML = ''; $('#etat').textContent = L`J’écris le code… ${g.t.length} caractères`; } else e.innerHTML = (wb() ? '' : etapesVues(g, 1)) + md(g.t); const f = $('#faits'); if (f && g.et?.length) f.innerHTML = etapesVues(g, 1); espace(); };
   try {
     if (d.w) {
       g.r = { q: d.w };
@@ -869,7 +875,7 @@ const reponse = async (c, extra = '', plus = false, secours = '') => {
     const base = {
       modele: x, image: im, audio: sons.get(d.so), max, gpu: S.gpu, ctx: local(x), signal: s.signal, effort: x.pro ? tri && auto.effort(tri.n, x) || pro.effort(me(), x) : undefined, temperature: d.w || c.a === 'code' || c.a === 'doc' || c.a === 'tr' ? .2 : .6,
       etat: n => { if (n === 'lit') lit = Date.now(); etat = im && n === 'lit' ? L`Je regarde la photo…` : etapes(c.gh ? 'ask' : c.a)[n]; const e = S.conv === c.id && $('#etat'); if (e) e.textContent = etat; },
-      texte: t => { mot ||= Date.now(); g.t = t; prevu ||= setTimeout(peindre, 60); },
+      texte: t => { mot ||= Date.now(); if (wb() && t !== g.t && t.trim() && !decode) dire(L`J’écris la réponse…`); g.t = t; prevu ||= setTimeout(peindre, 60); },
       note: t => { (g.et ||= []).push(['pense', t.slice(0, 300)]); prevu ||= setTimeout(peindre, 60); },
       dire: (k, t) => { dire(ETAPES()[k] + ' ' + t); prevu ||= setTimeout(peindre, 60); },
       permis: () => !(me().bud > 0) || pro.depense(me()) < me().bud,
@@ -1187,6 +1193,7 @@ const X = {
   sansrelance() { if (suivant && !brouillon.trim()) brouillon = suivant.t; suivant = null; draw(1); },
   stop() { stop?.abort(); }, refaire() { const c = conv(); if (busy || besoin()) return; c.ms.pop(); reponse(c); }, refaireplus() { const c = conv(); if (busy || besoin()) return; shut(); c.ms.pop(); reponse(c, '', true); },
   autres() { const c = conv(), i = c.ms.length - 1; dlg(`<h1 id="dt">${tu() ? L`Que veux-tu faire ?` : L`Que voulez-vous faire ?`}</h1>${autres(c, c.ms[i], i).map(([a, t]) => btn(a, t, 'alt')).join('')}${fermerBtn(L`Fermer`)}`); const h = $('#dt'); h.tabIndex = -1; h.focus(); }, // le titre prend le focus : aucun choix n'a l'air déjà pris
+  faits(x, b) { faits = !faits; $('#faits').hidden = !faits; $('[data-a="faits"]').setAttribute('aria-expanded', faits); espace(); },
   var(k) { if (busy) return; shut(); hush(); post(k === '0' ? L`Explique plus simplement` : L`Plus court`, k === '0' ? L`Redis ta dernière réponse avec des mots très simples.` : L`Redis ta dernière réponse en une ou deux phrases seulement.`); },
   copy(i) { copier(nu(conv().ms[i].t), L`Texte copié`); },
   menuapp() { barreH.menu(); }, ecran(n) { if (barreH.aller(S, +n, wb())) { hush(); draw(); } else if (n < 0) X.go('home'); }, dret() { FN.retour(); }, dfin() { FN.fin(); },
