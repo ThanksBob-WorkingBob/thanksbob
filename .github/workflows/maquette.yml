@@ -1,0 +1,30 @@
+name: Maquette iPhone
+# La proposition de Working Bob pour iPhone (apple/Maquette) : la compile, l'ouvre dans un simulateur
+# et range une capture de chaque écran dans apple/Maquette/captures, sur la branche qui l'a envoyée.
+permissions:
+  contents: write
+on:
+  push:
+    branches-ignore: [main]
+    paths: ['apple/Maquette/**', '!apple/Maquette/captures/**', 'apple/ThanksBob/Enseigne.swift', '.github/workflows/maquette.yml']
+  workflow_dispatch:
+concurrency: { group: "maquette-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  captures:
+    runs-on: macos-26
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apple/Maquette
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compiler pour le simulateur
+        run: |
+          xcodebuild -project WorkingBobMobile.xcodeproj -scheme WorkingBobMobile -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build build > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head -10 | sed 's/^/::error::/'; tail -5 build.log; exit 1; }
+      - name: Une capture par écran
+        run: ./captures.sh
+      - name: Ranger les captures dans la branche
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add captures; git diff --cached --quiet && exit 0
+          git commit -qm "Maquette : captures des écrans"; git push
