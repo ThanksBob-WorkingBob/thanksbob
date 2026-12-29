@@ -9,13 +9,38 @@ on:
 jobs:
   construire:
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: apple
     steps:
       - uses: actions/checkout@v4
-      - name: Compiler pour iPhone
-        # Pour un vrai iPhone, sans signature : la bibliothèque d'IA n'existe pas pour le simulateur.
+      - name: Essayer le suivi de GitHub (Working Bob sur iPhone)
+        # Le code qui parle à GitHub, face à un faux GitHub et à de vraies réponses gardées : sans téléphone.
+        id: suivi
+        continue-on-error: true
         run: |
-          xcodebuild -project ThanksBob.xcodeproj -scheme ThanksBob -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head -20 | sed 's/^/::error::/'; tail -5 build.log; exit 1; }
+          swift test --package-path Atelier --filter SuiviTests > suivi.log 2>&1 || { grep -E "error:|failed" suivi.log | sort -u | head -60 | sed 's/^/::error::/'; tail -15 suivi.log; exit 1; }
+          tail -3 suivi.log
+      - name: Compiler pour iPhone
+        # Pour un vrai iPhone, sans signature.
+        run: |
+          xcodebuild -project ThanksBob.xcodeproj -scheme ThanksBob -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head -40 | sed 's/^/::error::/'; tail -5 build.log; exit 1; }
+      - name: Vérifier ce que l'iPhone autorise
+        # Sans ces lignes, l'iPhone ne rouvre pas l'application pour regarder GitHub, et la dictée la ferme.
+        run: |
+          P=build/Build/Products/Debug-iphoneos/ThanksBob.app/Info.plist
+          [ "$(/usr/libexec/PlistBuddy -c 'Print :BGTaskSchedulerPermittedIdentifiers:0' "$P")" = app.thanksbob.ThanksBob.suivi ] || { echo "::error::Le regard en arrière-plan n'est pas déclaré."; exit 1; }
+          /usr/libexec/PlistBuddy -c 'Print :UIBackgroundModes' "$P" | grep -q fetch || { echo "::error::Le mode d'arrière-plan manque."; exit 1; }
+          for c in NSMicrophoneUsageDescription NSSpeechRecognitionUsageDescription CFBundleDisplayName; do /usr/libexec/PlistBuddy -c "Print :$c" "$P" > /dev/null || { echo "::error::$c manque."; exit 1; }; done
+      - name: Compiler pour le simulateur
+        run: |
+          xcodebuild -project ThanksBob.xcodeproj -scheme ThanksBob -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build > simulateur.log 2>&1 || { grep -E "error:" simulateur.log | sort -u | head -40 | sed 's/^/::error::/'; tail -5 simulateur.log; exit 1; }
+      - name: Ouvrir Working Bob dans le simulateur, écran par écran
+        run: bash essai-mobile.sh build/Build/Products/Debug-iphonesimulator/ThanksBob.app
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: iphone, path: 'apple/sortie/mobile/*.png', if-no-files-found: ignore }
+      - name: Le suivi de GitHub doit avoir réussi
+        if: steps.suivi.outcome == 'failure'
+        run: exit 1

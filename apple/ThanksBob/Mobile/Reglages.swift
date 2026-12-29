@@ -119,6 +119,15 @@ enum EssaiMobile {
         guard actif else { return }
         etat.donnees.bienvenueVue = true; etat.donnees.workingBob = ecran == "accueil" ? nil : true
         if ecran == "relier" || ecran == "accueil" { SuiviMobile.commun.oublier() } else { SuiviMobile.commun.voirExemple() }
+        print("ESSAI mobile, écran \(ecran.isEmpty ? "travaux" : ecran), langue \(Locale.current.language.languageCode?.identifier ?? "?")")
+        guard SuiviMobile.commun.exemple else { return }
+        // L'exemple passe par le même code que GitHub : s'il se range en trois parties ici, le vrai le fera aussi.
+        Task {
+            let s = SuiviMobile.commun
+            for _ in 0..<50 where s.copie.maj == nil { try? await Task.sleep(for: .milliseconds(200)) }
+            let n = [Travail.Rang.decider, .enCours, .termine].map { s.partie($0).count }
+            print("ESSAI mobile : \(n[0]) à décider, \(n[1]) en cours, \(n[2]) terminés\(n.contains(0) ? " RATÉ" : "")")
+        }
     }
 }
 #endif

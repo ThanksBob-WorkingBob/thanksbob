@@ -93,7 +93,7 @@ struct TravauxMobile: View {
         .refreshable { await suivi.rafraichir() }
         .safeAreaBar(edge: .bottom) { if suivi.relie, !suivi.garde.projets.isEmpty { Confier() } }
         .navigationDestination(item: $montre) { DetailMobile(depart: $0) }
-        .onChange(of: suivi.copie.maj) { if EssaiMobile.ecran == "detail", montre == nil { montre = suivi.partie(.decider).first } }
+        .onChange(of: suivi.copie.maj, initial: true) { if EssaiMobile.ecran == "detail", montre == nil { montre = suivi.partie(.decider).first } }
     }
 }
 

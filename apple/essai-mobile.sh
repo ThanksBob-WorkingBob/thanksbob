@@ -1,0 +1,30 @@
+#!/bin/bash
+# Ouvre Working Bob pour iPhone dans le simulateur, sur ses projets d'exemple, et photographie chaque écran.
+# bash essai-mobile.sh chemin/vers/ThanksBob.app
+APP="$1"; ID=app.thanksbob.ThanksBob; mkdir -p sortie/mobile
+SIM=$(xcrun simctl list devices available | grep -E "^ +iPhone [0-9]+ Pro \(" | head -1 | grep -oE "[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}")
+[ -n "$SIM" ] || SIM=$(xcrun simctl list devices available | grep -E "^ +iPhone" | head -1 | grep -oE "[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}")
+[ -n "$SIM" ] || { echo "::error::Pas de simulateur d'iPhone ici."; exit 1; }
+xcrun simctl boot "$SIM"; xcrun simctl bootstatus "$SIM" -b > /dev/null
+xcrun simctl install "$SIM" "$APP" || { echo "::error::L'application ne s'installe pas dans le simulateur."; exit 1; }
+RATE=0
+photo() { # écran, langue, secondes
+  SIMCTL_CHILD_THANKSBOB_ESSAI=mobile SIMCTL_CHILD_THANKSBOB_ECRAN=$1 xcrun simctl launch --console-pty "$SIM" $ID -AppleLanguages "($2)" > sortie/mobile/$1-$2.log 2>&1 &
+  sleep "${3:-9}"; xcrun simctl io "$SIM" screenshot sortie/mobile/$1-$2.png > /dev/null 2>&1
+  # Une application tombée ne se laisse pas arrêter.
+  xcrun simctl terminate "$SIM" $ID 2> /dev/null || { echo "::error::iPhone, $1 ($2) : l'application s'est fermée seule."; RATE=1; }
+  wait; grep -a "ESSAI" sortie/mobile/$1-$2.log | sed "s/^ESSAI /::notice::iPhone, $1 ($2) : /"
+  grep -aq "ESSAI mobile, écran" sortie/mobile/$1-$2.log || { echo "::error::iPhone, $1 ($2) : l'essai n'a pas démarré. $(tail -3 sortie/mobile/$1-$2.log | tr '\n' ' ')"; RATE=1; }
+  grep -aq "RATÉ" sortie/mobile/$1-$2.log && RATE=1
+}
+photo travaux fr 30
+for e in detail projets reglages relier accueil; do photo $e fr; done
+for l in en es de ja ko; do photo travaux $l; done
+[ "$(grep -ah "ESSAI mobile :" sortie/mobile/travaux-*.log | wc -l)" -eq 6 ] || { echo "::error::iPhone : les travaux d'exemple ne se rangent pas dans toutes les langues."; RATE=1; }
+xcrun simctl shutdown "$SIM"
+# Les photos, en petit, dans le journal : elles se relisent sans télécharger l'archive.
+for f in sortie/mobile/*.png; do
+  sips -Z 1100 -s format jpeg -s formatOptions 55 "$f" --out "${f%.png}.jpg" > /dev/null 2>&1 || continue
+  echo "PHOTO DEBUT $(basename "${f%.png}")"; base64 -i "${f%.png}.jpg" | fold -w 160; echo "PHOTO FIN"
+done
+exit $RATE
