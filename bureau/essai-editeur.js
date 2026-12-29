@@ -1,5 +1,5 @@
 // L'éditeur de Working Bob dans la vraie application : la suite avec Tab, la modification sur place, les erreurs soulignées, la correction vérifiée.
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { attends, dossier, jusqua, note, ouvrir } from './banc.js';
 
@@ -40,4 +40,17 @@ await commande('node verifie.js'); note('erreurs : la commande les met dans la l
 await action('atacces'); await p.click('[data-a="ataccesok:direct"]'); await attends(300);
 R.push([['modifier', { chemin: 'prix.js', avant: 'a - c', apres: 'a * c' }]], ['Corrigé.'], [['modifier', { chemin: 'prix.js', avant: 'a * c', apres: 'a + c' }]], ['Cette fois, oui.']);
 await p.click('[data-a^="atrepare:"]'); note('corriger : Bob relance la commande, puis recommence tant qu’elle échoue', await jusqua(async () => /Cette fois, oui/.test(await p.innerText('#log')) && /échoue encore après votre correction/.test(await p.innerText('#log')), 120)); note('corriger : la dernière fois passe', await jusqua(async () => /bon\s*Terminée/.test((await p.innerText('#atsor')).replace(/\n/g, ' ')) && !await p.$('#atlig .fautes'))); await photo('editeur-corrige');
+
+// ---------- Avec le compte Claude seulement : ni clé, ni IA installée ----------
+await action('pronon:anthropic'); await action('go:home'); await photo('depart-sans-ia');
+note('sans IA : la saisie propose d’en choisir une, sans imposer d’installer', /Choisissez une IA/.test(await p.getAttribute('#say', 'placeholder')) && await p.$eval('.wbi button', b => b.dataset.a) !== 'besoin');
+await p.fill('#say', 'bonjour'); await p.click('[data-a="send"]'); await p.waitForSelector('#dlg[open]'); note('sans IA : Claude et ChatGPT d’abord, l’installation ensuite', await p.$$eval('#dlg .btn', l => l.map(b => b.dataset.a.split(':')[0]).join()) === 'pro,pro,vite,shut'); await photo('depart-choix'); await p.keyboard.press('Escape'); await p.fill('#say', '');
+const FC = join(D, '..', 'faux.cjs');
+writeFileSync(FC, `const a = process.argv.slice(2); if (a.includes('--version')) { console.log('9.9.9 (Faux)'); process.exit(0); } if (a[0] === 'auth') { console.log('{"loggedIn":true}'); process.exit(0); }
+let t = ''; process.stdin.on('data', d => t += d).on('end', () => { const o = x => console.log(JSON.stringify(x)), d = /en majuscules/.test(t) ? '\`\`\`js\\nexport const TAUX = 0.2;\\n\`\`\`' : 'Bonjour du compte'; o({ type: 'system', subtype: 'init', session_id: 's-1' }); o({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: d } } }); o({ type: 'result', is_error: false, result: d, session_id: 's-1', usage: { input_tokens: 1, output_tokens: 1 } }); });`);
+await p.keyboard.press((process.platform === 'darwin' ? 'Meta' : 'Control') + '+,'); await p.waitForSelector('.rwf'); await p.click('.rwn [data-a="rg:code"]'); await p.fill('[data-at="clicmdclaude"]', `"${process.execPath}" "${FC}"`); await p.press('[data-at="clicmdclaude"]', 'Tab'); await attends(300); await p.keyboard.press('Escape'); await attends(400);
+await action('pro:anthropic'); await p.click('#dlg [data-a="cliactive:claude"]'); note('compte Claude relié : prêt tout de suite', await jusqua(async () => /Claude/.test(await p.innerText('.say .ia')) && !await p.$('[data-a^="besoin"]')));
+await dire('bonjour'); note('compte Claude : il répond, rien d’installé', await jusqua(async () => /Bonjour du compte/.test(await p.innerText('#log'))));
+await action('atouvre:prix.js'); await p.waitForSelector('#ated .cm-content'); await p.locator('#ated .cm-line', { hasText: 'taux' }).first().click(); await p.keyboard.press('Control+i'); await p.waitForSelector('.cm-surplace input'); await p.keyboard.type('en majuscules'); await p.keyboard.press('Enter');
+note('compte Claude : la modification sur place marche aussi', await jusqua(async () => /TAUX/.test(await p.innerText('#ated')) && !!await p.$('[data-a="revuefin:1"]'))); await photo('editeur-surplace-compte');
 await fin();

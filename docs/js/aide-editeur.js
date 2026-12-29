@@ -11,7 +11,7 @@ const c_ = encodeURIComponent;
 /** `h` : { regl, proj() (le dossier ouvert), ed() (l'éditeur), lancer, peindre } */
 export function aideEditeur(o, E, h) {
   const { btn, conv, dlg, toast } = o; let verif = null;
-  /** L'IA de l'éditeur : celle des réglages, sinon celle des petits textes, sinon celle de la discussion. Jamais un abonnement : il répond trop lentement pour ça. */
+  /** L'IA de l'éditeur : celle des réglages, sinon celle des petits textes, sinon celle de la discussion. Jamais un abonnement : il répond trop lentement pour ça. Une modification demandée, elle, peut l'attendre. */
   const ia = (cle = 'tabia') => { const l = o.prets().filter(x => !x.cli); return l.find(x => x.id === h.regl()[cle]) || o.petiteIa(); };
   const occupee = x => !x.serveur && E.travail;   // une IA de l'appareil ne fait qu'une chose à la fois
   const etat = () => { const p = h.proj(), t = p?.etats.get(p.actif); return t && t.fige === undefined ? { p: p.actif, t } : null; };
@@ -23,9 +23,9 @@ export function aideEditeur(o, E, h) {
   }
   async function surplace({ consigne, texte, from, to, signal }) {
     const e = etat(); if (!e || secret(e.p)) throw Object.assign(new Error('secret'), { dit: L`Fichier secret : jamais montré à une IA` });
-    const m = o.mod(), x = m && !m.cli ? m : ia(); if (!x) throw Object.assign(new Error('ia'), { dit: L`Reliez d’abord une IA avec une clé API, ou installez Bob.` });
+    const m = o.mod(), x = m && !m.cli ? m : ia() || m; if (!x) throw Object.assign(new Error('ia'), { dit: L`Reliez d’abord une IA avec une clé API, ou installez Bob.` });
     if (occupee(x)) throw Object.assign(new Error('occupe'), { dit: L`Attendez la fin de la réponse.` });
-    const [s, d] = demandePlace(e.p, texte, from, to, consigne), rep = await o.courte(x, s, d, 12000, signal, 'medium'), non = refusDe(rep, e.p); if (non) throw Object.assign(new Error('refus'), { dit: L`L’IA a répondu : ${non}` });
+    const [s, d] = demandePlace(e.p, texte, from, to, consigne), rep = x.cli ? (await h.cli(x.cli, { gh: { local: h.proj().id } }, s + '\n\n' + d, { modele: x.mo, lecture: true, ecrire() {}, etape() {}, signal })).t : await o.courte(x, s, d, 12000, signal, 'medium'), non = refusDe(rep, e.p); if (non) throw Object.assign(new Error('refus'), { dit: L`L’IA a répondu : ${non}` });
     const r = codeDe(rep); if (r === null) throw Object.assign(new Error('vide'), { dit: L`L’IA n’a pas rendu de code. Réessayez.` });
     return r;
   }

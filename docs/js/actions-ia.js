@@ -30,7 +30,7 @@ export const actionsIa = (o, E) => { const { $, besoin, btn, chez, conv, D, dit,
     });
   },
   vite(id) { if (E.travail) return toast(L`Attendez la fin de la réponse.`); X.dl(id); if (E.inst?.id === id) suivi(); },
-  besoin() { besoin(); },
+  besoin(k) { besoin(!k); },
   arret() { shut(); E.inst?.stop.abort(); },
   voirimg() { X.go('mod'); E.mf = 'img'; draw(1); },
   toutes() { E.tv = true; draw(); },
