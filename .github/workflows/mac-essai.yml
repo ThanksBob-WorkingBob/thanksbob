@@ -1,0 +1,37 @@
+name: Mac, essai de la branche
+# Compile l'application Mac de cette branche, l'essaie et range ses photos dans GitHub (objets Git, sans branche ni publication).
+# Rien n'est publié ici. La fabrication à installer reste dans bureau.yml, travail « mac ».
+on:
+  push:
+    branches: ['claude/gifted-euler-ymr2an']
+    paths: ['apple/**', '.github/workflows/mac-essai.yml']
+concurrency: { group: 'mac-essai-${{ github.ref }}', cancel-in-progress: true }
+permissions: { contents: write }
+jobs:
+  essai:
+    runs-on: macos-26
+    timeout-minutes: 40
+    defaults: { run: { working-directory: apple } }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compiler
+        run: |
+          mkdir -p sortie/photos; V=$(node ../bureau/version.js)
+          xcodebuild -project ThanksBob.xcodeproj -scheme ThanksBob -configuration Release -destination 'platform=macOS,arch=arm64' -derivedDataPath build ONLY_ACTIVE_ARCH=YES MARKETING_VERSION=$V CURRENT_PROJECT_VERSION=$V CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- build > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head -9 | sed 's/^/::error::/'; grep -E "error:" build.log | sort -u > sortie/photos/erreurs.txt; tail -40 build.log >> sortie/photos/erreurs.txt; exit 1; }
+          cp -R "build/Build/Products/Release/ThanksBob.app" "/Applications/Thanks Bob.app"
+      - name: Essayer les règles de Working Bob
+        run: swift test --package-path Atelier 2>&1 | tail -30
+      - name: Essayer Working Bob
+        run: ./essai-code.sh
+      - name: Ranger les photos
+        if: always()
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cp sortie/*.log sortie/photos/ 2>/dev/null || true; cd sortie/photos; for f in *.png; do [ -f "$f" ] && sips -Z 1800 -s format jpeg -s formatOptions 80 "$f" --out "${f%.png}.jpg" > /dev/null && rm "$f"; done
+          python3 - <<'P'
+          import base64, json, os, subprocess
+          R = os.environ['GITHUB_REPOSITORY']
+          def api(ou, d): return json.loads(subprocess.run(['gh', 'api', f'repos/{R}/git/{ou}', '--input', '-'], input=json.dumps(d).encode(), check=True, capture_output=True).stdout)['sha']
+          t = [{'path': f, 'mode': '100644', 'type': 'blob', 'sha': api('blobs', {'encoding': 'base64', 'content': base64.b64encode(open(f, 'rb').read()).decode()})} for f in sorted(os.listdir('.')) if os.path.isfile(f)]
+          if t: print('::notice::PHOTOS ' + api('trees', {'tree': t}))
+          P
