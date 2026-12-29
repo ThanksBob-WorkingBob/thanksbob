@@ -96,7 +96,7 @@ function ouvrir(working = WORKING, fil = 0) {
     // Une seule barre en haut : la page la dessine, Windows y pose ses boutons ; sur Linux, qui les entoure d'un rond, la page dessine les siens (docs/js/barre.js).
     ...UNIE ? { titleBarStyle: 'hidden', ...WIN ? { titleBarOverlay: { color: working ? '#171717' : '#080a17', symbolColor: working ? '#ffffff' : '#dde3ff', height: HAUT } } : {} } : {},
     // Une réponse continue de s'écrire quand la fenêtre est cachée.
-    webPreferences: { preload: join(import.meta.dirname, 'pont.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, additionalArguments: [...working ? ['--working-bob'] : [], ...UNIE ? ['--barre-unie'] : [], ...fil ? ['--fenetre-seule'] : []],
+    webPreferences: { preload: join(import.meta.dirname, 'pont.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, additionalArguments: [...working ? ['--working-bob'] : [], ...UNIE ? ['--barre-unie'] : []],
       webviewTag: true, // le navigateur de WorkingBob, tenu à l'écart par will-attach-webview
       spellcheck: false }, // le correcteur téléchargerait ses dictionnaires chez Google
   });

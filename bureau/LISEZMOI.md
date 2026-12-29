@@ -34,6 +34,8 @@ Changez `VERSION` dans `docs/js/config.js` et envoyez sur `main`. GitHub fabriqu
 - **Windows et Linux** : `electron-updater` lit `latest.yml` et `latest-linux.yml`, publiés avec les paquets. Linux demande le mot de passe de l'ordinateur.
 - **Mac** : Sparkle lit `appcast.xml`. L'image est signée avec la clé privée rangée dans le secret GitHub `SPARKLE_CLE` ; la clé publique est dans `apple/Mac-Info.plist`. Sans ce secret, les Mac installés ne voient pas la nouvelle version. Gardez une copie de la clé : perdue, il faut réinstaller l'application à la main une fois.
 
+Pour faire essayer avant tout le monde : « Actions », « Application de bureau », « Run workflow », case « avant-première », sur `main` ou sur une branche. Seules les personnes qui ont choisi « Avant-première » dans les paramètres de Working Bob (« Maintenance ») la reçoivent ; le site garde la version stable.
+
 ## Avertissements à l'ouverture
 
 L'application n'est pas signée. Pour qu'elle s'ouvre sans avertissement :

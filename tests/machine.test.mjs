@@ -25,8 +25,6 @@ test('canal : l’avant-première passe avant la version finale, et après celle
   const l = [v('v2.4.9-wb3.0.0', ...deux), v('v2.4.9-wb3.1.0-avance.2', ...deux), v('v2.6.0-wb3.6.0'), { ...v('v3.0.0-wb4.0.0', ...deux), draft: true }, v('v9.0.0', ...deux)];
   assert.equal(plusHaute(l, 'latest.yml'), 'v2.4.9-wb3.0.0', 'Thanks Bob n’a rien de neuf'); assert.equal(plusHaute(l, 'workingbob.yml'), 'v2.4.9-wb3.1.0-avance.2'); assert.equal(plusHaute([], 'latest.yml'), '');
 });
-  assert.equal(plusHaute([v('v2.4.9', 'latest.yml'), v('v2.5.0-avance.2', 'latest.yml'), v('v2.6.0'), { ...v('v3.0.0', 'latest.yml'), draft: true }], 'latest.yml'), 'v2.5.0-avance.2'); assert.equal(plusHaute([], 'latest.yml'), '');
-});
 const faux = `let r='';process.stdin.on('data',d=>{const l=(r+d).split('\\n');r=l.pop();for(const x of l){const m=JSON.parse(x);if(!m.id)continue;const o=m.method==='initialize'?{protocolVersion:'2025-06-18',capabilities:{},serverInfo:{name:'f',version:'1'}}:m.method==='tools/list'?{tools:[{name:'dire',inputSchema:{type:'object'}}]}:{content:[{type:'text',text:process.env.MOT+' '+m.params.arguments.q}]};console.log('du bruit');console.log(JSON.stringify({jsonrpc:'2.0',id:m.id,result:o}))}})`;
 test('serveur MCP local : l’accord d’abord, puis ses outils, et il se retire', { skip: process.platform === 'win32' }, async () => {
   const ou = mkdtempSync(join(tmpdir(), 'mcp-')), f = join(ou, 'serveur.cjs'); writeFileSync(f, faux); let oui = false; const vus = [];
