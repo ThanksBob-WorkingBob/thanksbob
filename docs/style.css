@@ -544,3 +544,9 @@ html[data-ap=haut] .ai iframe,html[data-ap=haut] .cadre{height:min(70vh,720px)!i
 html.wb.verre :is(dialog[open]:not(.dansrg),.liste,#film){background:color-mix(in srgb,var(--card) var(--verre),transparent)!important;-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5)}
 @media(prefers-reduced-transparency:reduce){html.wb.verre :is(dialog[open]:not(.dansrg),.liste,#film){background:var(--card)!important}}
 html.wb dialog .rang+.btn{margin-top:12px}
+/* Paramètres de Working Bob sur un téléphone : les rubriques, puis une page à la fois, en plein écran */
+@media(max-width:899px){.wb #app main.rw{position:fixed;inset:0;z-index:20;display:block;margin:0;padding:0;border-radius:0;max-width:none;max-height:none;background:var(--bg)}.rwv,.rwf .bord{display:none}
+.rwf{display:flex;flex-direction:column;width:100%;height:100%;border-radius:0;box-shadow:none;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}.rwf .rwt{order:-1;flex:none;min-height:60px}.rwf .sc{flex:1;min-height:0;padding:20px 16px 32px}.rwf .rwt .sq0{width:44px;min-height:44px;flex:none}
+.wb #app .rwf .rwn{display:none}.wb #app .rwl0 .rwn{position:static;display:flex;flex-direction:column;flex:1;width:auto;min-height:0;margin:0;padding:0!important;gap:0;background:none!important;box-shadow:none;border:0}.rwl0 .sc{display:none}
+.wb #app .rwn section button{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:14px;width:100%;min-height:48px;margin:0;padding:0 12px;border-radius:10px;font-size:1.05rem;font-weight:400;text-align:left;color:var(--ink);background:none}.rwn .bascule{margin:4px 0 16px}
+.rwl:has(.seg,input,select,textarea){flex-wrap:wrap}.rwl:has(input,select,textarea)>span:first-child{flex:1 0 100%}.rwl:has(.sw)>span:first-child{flex:1 1 0}.rwl input[type=text],.rwl textarea{width:100%}.rk .choixliste{margin-left:-12px}}

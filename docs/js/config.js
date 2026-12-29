@@ -1,7 +1,7 @@
 // A.B.C : A grand changement, B nouvelle fonction, C corrections seulement (voir CLAUDE.md).
 // Thanks Bob et Working Bob ont chacune la leur, et chacune avance de son côté.
 export const VERSION = '2.5.0';
-export const VERSION_WB = '4.0.0';
+export const VERSION_WB = '4.1.0';
 
 // Identifiants publics de l'application chez Google et Microsoft. Ce ne sont pas des secrets.
 // Marche à suivre : voir CONNEXIONS.md. Vide : l'écran Applications propose de coller un identifiant.
