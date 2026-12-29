@@ -10,13 +10,14 @@ if (B) H.classList.add('unie');
 // ---------- L'écran d'avant, l'écran d'après ----------
 const pile = []; let ici = -1;
 const SANS = ['wel', 'who', 'cnx', 'pers', 'par', 'rg'], de = S => ({ v: S.v, c: S.v === 'chat' ? S.conv : null, q: S.cur }), meme = (a, b) => a && a.v === b.v && a.c === b.c && a.q === b.q;
-// Les pages vues depuis que les paramètres sont ouverts. « Paramètres » et « Général » sont la même page.
-const pages = [], nomP = x => x.v === 'par' || x.v === 'rg' && x.rg === 'general' ? 'general' : x.v === 'rg' ? 'rg:' + x.rg : x.v, pareil = (a, b) => !!a && nomP(a) === nomP(b);
+// Les pages vues depuis que les paramètres sont ouverts. « Paramètres » et « Général » sont la même page, sauf sur un petit écran, où « Paramètres » est la liste des rubriques et le point de départ.
+const pages = [], nomP = x => x.v === 'par' && innerWidth < 900 ? 'par' : x.v === 'par' || x.v === 'rg' && x.rg === 'general' ? 'general' : x.v === 'rg' ? 'rg:' + x.rg : x.v, pareil = (a, b) => !!a && nomP(a) === nomP(b);
 /** La page d'avant dans les paramètres, ou rien s'il n'y en a pas. */
 export const pageAvant = () => { if (pages.length < 2) return null; pages.pop(); return pages.at(-1); };
 /** Retient l'écran montré. Appelée à chaque dessin : le même écran ne compte qu'une fois. */
 export const noter = (S, dans) => {
-  if (!dans) pages.length = 0; else if (!pareil(pages.at(-1), S)) pages.push({ v: S.v, rg: S.rg });
+  if (!dans || S.v === 'par' && innerWidth < 900) pages.length = 0;
+  if (dans && !pareil(pages.at(-1), S)) pages.push({ v: S.v, rg: S.rg });
   if (dans || SANS.includes(S.v)) return;
   const e = de(S); if (meme(pile[ici], e)) return;
   pile.splice(ici + 1); pile.push(e); if (pile.length > 60) pile.shift(); ici = pile.length - 1;

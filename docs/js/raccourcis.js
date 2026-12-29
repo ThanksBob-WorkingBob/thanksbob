@@ -17,8 +17,12 @@ const NOMS = () => ({ espace: L`Espace`, enter: L`Entrée`, escape: L`Échap`, a
 /** Le raccourci tel qu'il s'écrit sur les touches. */
 export const ecrit = (c, mac = MAC) => c ? c.split('+').map(k => k === 'ctrl' ? mac ? '⌘' : 'Ctrl' : k === 'alt' ? mac ? '⌥' : 'Alt' : k === 'shift' ? mac ? '⇧' : L`Maj` : NOMS()[k] || (k.length === 1 ? k.toUpperCase() : k[0].toUpperCase() + k.slice(1))).join(mac ? ' ' : ' + ') : '';
 
+/** Dans un navigateur : ce qui demande l'application pour ordinateur, un dossier ou un terminal n'y est pas, et Ctrl + N appartient au navigateur. */
+const WEB = typeof window !== 'undefined' && !window.thanksbobBureau, ORDI = 'dossier droite grand terminal neufterm cote fermeterm nuit nav recharger adresse navcherche navarriere navavant navdehors reglecopies'.split(' ');
+const ici = l => !WEB ? l : l.map(([g, x]) => [g, x.filter(y => y[3] !== 'projet' && !ORDI.includes(y[0])).map(y => y[0] === 'neuve' ? [y[0], y[1], 'alt+n'] : y)]).filter(([, x]) => x.length);
+
 /** [nom du groupe, [[clé, nom, touches du début, « projet » si un dossier doit être ouvert]]] */
-export const GROUPES = () => [
+export const GROUPES = () => ici([
   [L`Navigation`, [['palette', L`Toutes les commandes`, 'ctrl+k'], ['dossier', L`Ouvrir un dossier`, 'ctrl+o'], ['fichier', L`Chercher un fichier`, 'ctrl+p', 'projet'], ['cherche', L`Chercher dans le projet`, 'ctrl+shift+f', 'projet'],
     ['droite', L`Panneau de droite`, 'ctrl+b'], ['grand', L`Agrandir le panneau de droite`, ''], ['menu', L`Menu de gauche`, 'ctrl+shift+h'], ['param', L`Paramètres`, 'ctrl+,'], ['usage', L`Utilisation`, 'ctrl+shift+u'], ['details', L`Détails de la discussion`, 'ctrl+shift+b'], ['zone', L`Zone suivante`, 'f6'], ['zoneprec', L`Zone précédente`, 'shift+f6'], ['prs', L`Pull requests`, ''], ['tickets', L`Tickets`, ''], ['reglecopies', L`Réglages des copies de travail`, ''], ['reglepartage', L`Partage et tunnels`, '']]],
   [L`Utilisation`, [['consojour', L`Voir les dernières 24 heures`, ''], ['consosem', L`Voir 7 jours`, ''], ['consomois', L`Voir 30 jours`, '']]],
@@ -29,7 +33,7 @@ export const GROUPES = () => [
   [L`Fichiers et modifications`, [['enregistrer', L`Enregistrer`, 'ctrl+s', 'projet'], ['modifs', L`Voir les modifications`, 'ctrl+shift+e', 'projet'], ['version', L`Enregistrer une version`, '', 'projet'], ['copies', L`Copies de travail`, '', 'projet'], ['nav', L`Ouvrir le navigateur`, ''], ['recharger', L`Recharger la page du navigateur`, ''], ['rouvrir', L`Rouvrir le dernier onglet fermé`, 'ctrl+shift+t', 'projet'], ['fermer', L`Fermer l’onglet`, '', 'projet'], ['explorer', L`Ouvrir le dossier`, '', 'projet']]],
   [L`Navigateur`, [['adresse', L`Aller à la barre d’adresse`, ''], ['navcherche', L`Chercher dans la page`, ''], ['navarriere', L`Page précédente`, ''], ['navavant', L`Page suivante`, ''], ['navdehors', L`Ouvrir dans votre navigateur`, '']]],
   [L`Apparence`, [['jeu', L`Passer du sombre au clair`, ''], ['themesuiv', L`Thème suivant`, ''], ['zoomplus', L`Agrandir le texte`, 'ctrl+='], ['zoommoins', L`Réduire le texte`, 'ctrl+-'], ['zoomzero', L`Taille normale du texte`, 'ctrl+0']]],
-];
+]);
 export const TOUS = () => GROUPES().flatMap(g => g[1]);
 /** Les touches d'une commande : celles choisies, sinon celles du début. '' : aucune. */
 export const de = (x, a = {}) => a.touches?.[x[0]] ?? x[2];
