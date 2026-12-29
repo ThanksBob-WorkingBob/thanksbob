@@ -7,6 +7,8 @@ enum Theme {
     static let encre = Color.white, doux = c(0xA6A6A6), eteint = c(0x6E6E6E), trait = Color.white.opacity(0.09)
     static let bleu = c(0x8AB8FF), vert = c(0x9FD8A8), ambre = c(0xF0B98A), rouge = c(0xFF9A94)
     static let plus = c(0x1C3324), moins = c(0x3B2021)
+    /// La couleur d'une limite selon la part déjà prise.
+    static func niveau(_ pris: Double) -> Color { pris > 0.8 ? rouge : pris > 0.5 ? ambre : vert }
     /// Le code : mot-clé, texte entre guillemets, nombre.
     static let mot = c(0x8AB8FF), texte = c(0x9FD8A8), nombre = c(0xF0B98A)
 }

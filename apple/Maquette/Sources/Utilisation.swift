@@ -1,24 +1,23 @@
 import SwiftUI
 
-/// Ce qu'il reste : les limites de chaque abonnement, ce que coûte le serveur, et quelle session a pris quoi.
+/// Le détail de ce qu'il reste : les deux limites de chaque abonnement et leur rythme, le coût du serveur, et ce que chaque session a pris.
+/// Une feuille, pas un onglet : on la regarde dix secondes, depuis la ligne d'état de l'accueil ou les réglages.
 struct Utilisation: View {
     @Environment(Maquette.self) private var maquette
+    @Environment(\.dismiss) private var fermer
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Pas.xl) {
-                bloc("Claude Code", "Abonnement Max") {
-                    Limite(nom: "Session de 5 h", pris: 0.38, suite: "repart dans 2 h 10")
-                    Trait(retrait: Pas.l)
-                    Limite(nom: "Semaine", pris: 0.54, suite: "repart lundi à 9 h")
-                }
-                bloc("Codex", "Abonnement Plus") {
-                    Limite(nom: "Session de 5 h", pris: 0.06, suite: "repart dans 4 h 40")
-                    Trait(retrait: Pas.l)
-                    Limite(nom: "Semaine", pris: 0.87, suite: "repart jeudi à 14 h")
+                ForEach(Exemples.abonnements) { a in
+                    bloc(a.outil.nom, a.offre) {
+                        Limite(nom: "Session de 5 h", pris: a.session, suite: a.repartSession)
+                        Trait(retrait: Pas.l)
+                        Limite(nom: "Semaine", pris: a.semaine, suite: a.repartSemaine + " · " + a.rythme)
+                    }
                 }
                 bloc("Serveur de Paris", maquette.serveur ? "En marche depuis 6 h 12" : "Éteint") {
-                    Limite(nom: "Ce mois-ci", pris: 14.2 / 30, suite: "0,03 € de l’heure", valeur: "14,20 € sur 30 €")
+                    Limite(nom: "Ce mois-ci", pris: 14.2 / 30, suite: "0,03 € de l’heure · à ce rythme, 22 € en fin de mois", valeur: "14,20 € sur 30 €")
                 }
                 VStack(alignment: .leading, spacing: Pas.s) {
                     Rubrique("Pris par chaque session")
@@ -43,7 +42,15 @@ struct Utilisation: View {
             .padding(.horizontal, Pas.bord).padding(.bottom, Pas.xl)
         }
         .background(Theme.fond)
-        .safeAreaInset(edge: .top, spacing: 0) { Entete(boutons: false) { Text("Usage") } }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            HStack {
+                Text("Usage").font(.title2.weight(.bold)).foregroundStyle(Theme.encre)
+                Spacer()
+                Button("Fermer", systemImage: "xmark") { fermer() }.labelStyle(.iconOnly).buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.large)
+            }
+            .padding(.horizontal, Pas.bord).padding(.top, Pas.bord).padding(.bottom, Pas.l).background(Theme.fond)
+        }
+        .presentationBackground(Theme.fond)
     }
 
     private func bloc<C: View>(_ titre: String, _ note: String, @ViewBuilder contenu: () -> C) -> some View {
@@ -58,13 +65,13 @@ struct Utilisation: View {
     }
 }
 
-/// Une limite : ce qui reste en gros, la barre de ce qui est pris, et quand elle repart.
+/// Une limite : ce qui reste en gros, la barre de ce qui est pris, puis quand elle repart et à quel rythme elle se vide.
 struct Limite: View {
     let nom: String, pris: Double, suite: String
     var valeur = ""
 
     var body: some View {
-        let teinte = pris > 0.8 ? Theme.rouge : pris > 0.5 ? Theme.ambre : Theme.vert
+        let teinte = Theme.niveau(pris)
         VStack(alignment: .leading, spacing: Pas.m) {
             HStack(alignment: .firstTextBaseline) {
                 Text(nom).font(.subheadline).foregroundStyle(Theme.encre)
@@ -79,7 +86,7 @@ struct Limite: View {
                 }
             }
             .frame(height: 6)
-            Text(suite).font(.caption).foregroundStyle(Theme.eteint)
+            Text(suite).font(.caption).foregroundStyle(Theme.eteint).lineLimit(1)
         }
         .padding(Pas.l)
         .accessibilityElement(children: .combine)

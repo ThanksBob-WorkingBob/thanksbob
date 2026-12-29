@@ -16,7 +16,7 @@ xcrun simctl install "$T" "$APP"
 rm -rf captures; mkdir -p captures
 # Le premier lancement d'un simulateur tout neuf est lent : une ouverture pour rien d'abord.
 xcrun simctl launch "$T" $ID > /dev/null; sleep 45; xcrun simctl terminate "$T" $ID
-for e in sessions accord relire diff nouveau prs pr usage reglages; do
+for e in sessions finies accord relire diff suivi prs pr nouveau usage reglages; do
   xcrun simctl launch "$T" $ID -ecran $e -AppleLanguages "(fr)" -AppleLocale fr_FR > /dev/null
   sleep 10
   xcrun simctl io "$T" screenshot captures/$e.png > /dev/null 2>&1

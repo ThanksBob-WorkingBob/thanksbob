@@ -47,8 +47,10 @@ struct Nouveau: View {
                     }
                     Trait(retrait: Pas.l + 30)
                     choix("IA", "sparkles", outil.nom, code: false) {
-                        Picker("IA", selection: $outil) { ForEach(Outil.allCases) { Text($0.nom).tag($0) } }
+                        Picker("IA", selection: $outil) { ForEach(Outil.allCases) { Text(reste($0)).tag($0) } }
                     }
+                    Text(note).font(.caption).foregroundStyle(Theme.eteint).fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, Pas.l + 30).padding(.trailing, Pas.l).padding(.bottom, Pas.m)
                     Trait(retrait: Pas.l + 30)
                     choix("Machine", lieu.image, lieu.nom, code: false) {
                         Picker("Machine", selection: $lieu) {
@@ -95,6 +97,22 @@ struct Nouveau: View {
         .scrollDismissesKeyboard(.interactively)
         .background(Theme.fond)
         .safeAreaInset(edge: .top, spacing: 0) { Entete(boutons: false) { Text("Nouvelle session") } }
+    }
+
+    /// Le nom de l'IA dans le menu, avec ce qu'il lui reste.
+    private func reste(_ o: Outil) -> String {
+        if let a = Exemples.abonnements.first(where: { $0.outil == o }) { return "\(o.nom) · \(a.pourcent) % restant" }
+        return o == .libre ? o.nom + " · sans limite, sur le serveur" : o.nom
+    }
+    /// Sous le choix : pourquoi cette IA, ou ce qu'il lui reste.
+    private var note: String {
+        switch outil {
+        case .auto: return "Auto prendra Claude Code : il reste 13 % à Codex cette semaine."
+        case .libre: return "IA libre, sur le serveur de Paris. Aucune limite d’abonnement."
+        default:
+            guard let a = Exemples.abonnements.first(where: { $0.outil == outil }) else { return "" }
+            return "\(a.pourcent) % restant · " + a.repartSemaine.lowercased() + " · " + a.rythme
+        }
     }
 
     private func choix<M: View>(_ titre: String, _ image: String, _ valeur: String, code: Bool, @ViewBuilder menu: () -> M) -> some View {

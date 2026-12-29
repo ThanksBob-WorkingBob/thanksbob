@@ -21,6 +21,10 @@ struct Diff: View {
                 ForEach(s.fichiers) { f in
                     Section {
                         if !fermes.contains(f.id) {
+                            if !f.resume.isEmpty {
+                                Text(f.resume).font(.footnote).foregroundStyle(Theme.doux).fixedSize(horizontal: false, vertical: true)
+                                    .padding(.horizontal, Pas.l).padding(.vertical, Pas.m).frame(maxWidth: .infinity, alignment: .leading)
+                            }
                             ForEach(f.lignes) { l in
                                 Button { cible = "\(f.chemin):\(l.numero)"; commente = true } label: { LigneDiff(l: l) }.buttonStyle(.plain)
                             }
@@ -61,7 +65,7 @@ struct Diff: View {
                 }
                 HStack(spacing: Pas.s) {
                     Button("Commenter") { cible = ""; commente = true }.buttonStyle(Creux()).fixedSize()
-                    Button { maquette.ouvrirDemande(s); chemin.removeAll() } label: { Text("Ouvrir la pull request").frame(maxWidth: .infinity) }.buttonStyle(Plein())
+                    Button { maquette.ouvrirDemande(s); if !chemin.isEmpty { chemin.removeLast() } } label: { Text("Ouvrir la pull request").frame(maxWidth: .infinity) }.buttonStyle(Plein())
                 }
             }
             .padding(.horizontal, Pas.l).padding(.top, Pas.m).padding(.bottom, Pas.s)

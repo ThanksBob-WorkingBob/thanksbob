@@ -8,8 +8,8 @@ struct Demandes: View {
     init(tickets: Bool) { _tickets = State(initialValue: tickets) }
 
     var body: some View {
-        let aVous = maquette.demandes.filter { [.prete, .rate, .conflit].contains($0.etat) }
-        let attente = maquette.demandes.filter { [.essais, .brouillon].contains($0.etat) }
+        let aVous = maquette.demandes.filter { $0.aVous }
+        let attente = maquette.demandes.filter { !$0.aVous }
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: Pas.s) {
@@ -100,25 +100,16 @@ struct LigneDemande: View {
                         EtatDemande(d: d)
                     }
                 }
-                .padding(.horizontal, Pas.bord).padding(.top, 14).padding(.bottom, action == nil ? 14 : Pas.s).contentShape(.rect)
+                .padding(.horizontal, Pas.bord).padding(.top, 14).padding(.bottom, d.action == nil ? 14 : Pas.s).contentShape(.rect)
             }
             .buttonStyle(.plain)
-            if let action {
+            if let action = d.action {
                 Group {
-                    if d.etat == .prete { Button(action) { maquette.fusionner(d) }.buttonStyle(Plein(petit: true)) }
-                    else { Button(action) { maquette.corriger(d) }.buttonStyle(Creux(petit: true)) }
+                    if d.etat == .prete { Button(action) { maquette.agir(d) }.buttonStyle(Plein(petit: true)) }
+                    else { Button(action) { maquette.agir(d) }.buttonStyle(Creux(petit: true)) }
                 }
                 .padding(.leading, Pas.bord + 32).padding(.bottom, 14)
             }
-        }
-    }
-
-    private var action: String? {
-        switch d.etat {
-        case .prete: return "Fusionner"
-        case .rate: return "Corriger avec Bob"
-        case .conflit: return "Régler le conflit avec Bob"
-        default: return nil
         }
     }
 }
@@ -220,16 +211,11 @@ struct DemandeVue: View {
     }
 
     @ViewBuilder private func bas(_ d: Demande) -> some View {
-        if [.prete, .rate, .conflit].contains(d.etat) {
+        if let action = d.action {
             VStack(spacing: Pas.m) {
-                Text(d.etat == .prete ? "Fusion en un seul commit dans main. La branche est supprimée." : "Bob ouvre une session sur cette branche, avec la sortie des vérifications.")
+                Text(d.etat == .prete ? "Fusion en un seul commit dans main. La branche est supprimée." : "Bob reprend cette branche, avec la sortie des vérifications.")
                     .font(.caption).foregroundStyle(Theme.doux).frame(maxWidth: .infinity, alignment: .leading)
-                Button {
-                    if d.etat == .prete { maquette.fusionner(d) } else { maquette.corriger(d) }
-                    chemin.removeAll()
-                } label: {
-                    Text(d.etat == .prete ? "Fusionner" : d.etat == .rate ? "Corriger avec Bob" : "Régler le conflit avec Bob").frame(maxWidth: .infinity)
-                }
+                Button { maquette.agir(d); if !chemin.isEmpty { chemin.removeLast() } } label: { Text(action).frame(maxWidth: .infinity) }
                 .buttonStyle(Plein())
             }
             .padding(.horizontal, Pas.l).padding(.top, Pas.m).padding(.bottom, Pas.s)

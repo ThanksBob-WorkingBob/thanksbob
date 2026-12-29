@@ -13,9 +13,9 @@ struct MaquetteApp: App {
     }
 }
 
-enum Onglet: Hashable { case sessions, demandes, usage, reglages, nouveau }
+enum Onglet: Hashable { case sessions, demandes, reglages, nouveau }
 
-/// Quatre onglets, et « Nouvelle session » à part, à droite, sous le pouce.
+/// Trois onglets, et « Nouvelle session » à part, à droite, sous le pouce.
 struct Racine: View {
     @Environment(Maquette.self) private var maquette
     @State private var onglet = Onglet.sessions
@@ -25,19 +25,20 @@ struct Racine: View {
     private let ecran = UserDefaults.standard.string(forKey: "ecran") ?? ""
 
     var body: some View {
+        @Bindable var maquette = maquette
         TabView(selection: $onglet) {
             Tab("Sessions", systemImage: "text.bubble", value: Onglet.sessions) {
                 NavigationStack(path: $cheminSessions) {
-                    Sessions().navigationDestination(for: Route.self) { Destination(route: $0, chemin: $cheminSessions) }
+                    Sessions(finies: ecran == "finies").navigationDestination(for: Route.self) { Destination(route: $0, chemin: $cheminSessions) }
                 }
             }
-            .badge(maquette.celles(.accord, .relire).count)
-            Tab("PR", systemImage: "arrow.triangle.pull", value: Onglet.demandes) {
+            .badge(maquette.rangees(0).count)
+            Tab("GitHub", systemImage: "arrow.triangle.pull", value: Onglet.demandes) {
                 NavigationStack(path: $cheminDemandes) {
                     Demandes(tickets: ecran == "tickets").navigationDestination(for: Route.self) { Destination(route: $0, chemin: $cheminDemandes) }
                 }
             }
-            Tab("Usage", systemImage: "chart.bar", value: Onglet.usage) { Utilisation() }
+            .badge(maquette.seules)
             Tab("Réglages", systemImage: "gearshape", value: Onglet.reglages) { Reglages() }
             Tab("Nouvelle session", systemImage: "square.and.pencil", value: Onglet.nouveau, role: .search) {
                 Nouveau(texte: ecran == "nouveau" ? "Ajoute le paiement en trois fois sur la page du panier, avec ses essais." : "") { id in
@@ -45,15 +46,17 @@ struct Racine: View {
                 }
             }
         }
+        .sheet(isPresented: $maquette.usageOuvert) { Utilisation() }
         .onAppear {
             let accord = maquette.celles(.accord).first?.id, relire = maquette.celles(.relire).first?.id
             switch ecran {
             case "accord": if let accord { cheminSessions = [.session(accord)] }
             case "relire": if let relire { cheminSessions = [.session(relire)] }
             case "diff": if let relire { cheminSessions = [.session(relire), .diff(relire)] }
+            case "suivi": if let s = maquette.sessions.first(where: { $0.pr != nil }) { cheminSessions = [.session(s.id)] }
             case "prs", "tickets": onglet = .demandes
             case "pr": onglet = .demandes; if let d = maquette.demandes.first { cheminDemandes = [.demande(d.id)] }
-            case "usage": onglet = .usage
+            case "usage": maquette.usageOuvert = true
             case "reglages": onglet = .reglages
             case "nouveau": onglet = .nouveau
             default: break

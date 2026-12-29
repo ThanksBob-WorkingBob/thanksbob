@@ -59,6 +59,7 @@ struct SessionVue: View {
         VStack(spacing: Pas.m) {
             if s.etat == .accord { Accord(s: s) }
             if s.etat == .relire { Relire(s: s) { chemin.append(.diff(s.id)) } }
+            if let d = maquette.suivie(s) { Suivi(d: d) { chemin.append(.demande(d.id)) } }
             HStack(alignment: .bottom, spacing: Pas.s) {
                 TextField(s.etat == .fini || s.etat == .arrete ? "Reprendre avec un message…" : "Répondre à Bob…", text: $message, axis: .vertical)
                     .lineLimit(1...4).font(.callout).foregroundStyle(Theme.encre).padding(.vertical, 9)
@@ -148,7 +149,12 @@ struct Accord: View {
         VStack(alignment: .leading, spacing: Pas.m) {
             Label("Bob demande votre accord", systemImage: "exclamationmark.circle.fill").font(.footnote.weight(.semibold)).foregroundStyle(Theme.ambre)
             Bloc(lignes: [s.ligne], invite: true)
-            if !s.raison.isEmpty { Text(s.raison).font(.footnote).foregroundStyle(Theme.doux).fixedSize(horizontal: false, vertical: true) }
+            VStack(alignment: .leading, spacing: 6) {
+                if !s.raison.isEmpty { Text(s.raison).font(.footnote).foregroundStyle(Theme.encre).fixedSize(horizontal: false, vertical: true) }
+                ForEach(s.touche, id: \.self) { t in
+                    Label(t, systemImage: t.hasPrefix("Télécharge") ? "network" : "doc.badge.gearshape").font(.caption).foregroundStyle(Theme.doux).lineLimit(1)
+                }
+            }
             HStack(spacing: Pas.s) {
                 Button { maquette.refuser(s) } label: { Text("Refuser").frame(maxWidth: .infinity) }.buttonStyle(Creux())
                 Button { maquette.accepter(s) } label: { Text("Accepter").frame(maxWidth: .infinity) }.buttonStyle(Plein())
@@ -160,6 +166,32 @@ struct Accord: View {
         }
         .padding(Pas.l).background(Theme.carte, in: .rect(cornerRadius: 20))
         .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.ambre.opacity(0.35)))
+    }
+}
+
+/// La pull request de la session : son état, ses vérifications, et le geste qui la fait avancer.
+struct Suivi: View {
+    @Environment(Maquette.self) private var maquette
+    let d: Demande
+    let ouvrir: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Pas.m) {
+            HStack {
+                Text(verbatim: "Pull request #\(d.numero)").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.encre)
+                Spacer(minLength: Pas.s)
+                Button(action: ouvrir) {
+                    HStack(spacing: 4) { Text("Vérifications"); Image(systemName: "chevron.right").font(.caption2.weight(.bold)) }.font(.footnote).foregroundStyle(Theme.bleu)
+                }
+                .buttonStyle(.plain)
+            }
+            EtatDemande(d: d)
+            if let action = d.action {
+                Button { maquette.agir(d) } label: { Text(action).frame(maxWidth: .infinity) }.buttonStyle(Plein())
+            }
+        }
+        .padding(Pas.l).background(Theme.carte, in: .rect(cornerRadius: 20))
+        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(d.etat == .rate ? Theme.rouge.opacity(0.35) : Theme.trait))
     }
 }
 
