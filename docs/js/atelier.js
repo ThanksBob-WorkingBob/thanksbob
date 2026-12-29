@@ -644,6 +644,8 @@ export function atelier(o, E) {
     /** Ce que la personne a sous les yeux : fichier ouvert et passage choisi. */
     contexte() { if (!vu() || !regl().d || vueD !== 'fichiers' || !proj?.actif || !ed || secret(proj.actif)) return null; const c = ed.choix(); return { p: proj.actif, sel: c.t.slice(0, 6000), a: c.a, b: c.b }; },
     retour: () => ed?.retour(!!regl().retour),
+    /** Ouvre ou ferme le panneau de droite. Rend son état d'avant. */
+    panneau(v) { const k = cleD(), a = !!regl()[k]; if (a !== v) { regl()[k] = v; draw(1); } return a; },
     boutons: () => la() ? bt('atterm', 'bas', L`Terminal`, !!regl().t && (vu() || ttys.length > 0)) + bt('atd', 'droite', L`Panneau de droite`, droit()) : '',
     /** Sous la zone d'écriture : dossier, branche, accès. */
     cli,

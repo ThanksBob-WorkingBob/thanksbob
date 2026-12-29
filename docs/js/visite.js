@@ -1,44 +1,102 @@
-// La visite guidée de Working Bob. L'écran s'assombrit, sauf l'endroit dont Bob parle, et une carte l'explique à côté.
-// Thanks Bob n'en a pas (demande du propriétaire). Une étape dont l'endroit n'est pas affiché est sautée.
+// La visite guidée de Working Bob, en chapitres. L'écran s'assombrit, sauf l'endroit dont Bob parle, et une carte l'explique à côté.
+// Elle va d'elle-même d'un écran à l'autre (accueil, panneau de droite, utilisation, paramètres), puis revient à l'accueil.
+// Thanks Bob n'en a pas (demande du propriétaire). À l'accueil, une étape dont l'endroit n'est pas affiché est sautée.
 import { L } from './langue.js';
-import { bob } from './bob.js';
+import { bob, poser } from './bob.js';
+import { ic } from './images.js';
 
-const ETAPES = pont => [
-  ['.ouv .lieu [data-a="lieux"]', L`Choisissez votre projet`, pont ? L`Un dossier de votre ordinateur ou un projet GitHub. Sans projet, vous posez simplement une question.` : L`Un projet GitHub. Sans projet, vous posez simplement une question.`],
-  ['.say', L`Dites ce que vous voulez`, L`Écrivez-le avec vos mots, ou dictez-le. Avec +, vous joignez une image ou un fichier.`],
-  ['.say .ia, .ouv .lieu [data-a="ia"], .ouv .wbi', L`Choisissez l’IA`, L`Celle de cet appareil est gratuite. Reliez Claude, GPT ou une autre pour les gros travaux. Avec Auto, Bob prend la moins chère qui suffit.`],
-  ['.wbh [data-a="atd"]', L`Regardez ce que Bob change`, L`Ce panneau montre les fichiers, chaque modification et votre site en direct. Vous pouvez toujours revenir en arrière.`],
-  ['.wbh [data-a="atterm"]', L`Ouvrez le terminal`, L`Vos commandes, sans quitter Bob. Si l’une échoue, il peut la corriger.`],
-  ['nav.side .rangee, #app nav:not(.side):not(.rwn)', L`Suivez le reste`, L`Pull requests, tickets, dépenses et paramètres. La visite se revoit dans Paramètres, À propos.`],
+/** Une étape : l'écran, l'endroit éclairé ('' : la carte au milieu), le titre, le texte, la pose de Bob. Sans pose, il reste calme : il ne joue pas à chaque étape (demande du propriétaire). */
+const CHAPITRES = ({ pont, large }) => [
+  [L`Pour commencer`, [
+    ['home', '', L`Bienvenue chez Working Bob`, L`Je suis Bob. Je vous montre l’essentiel, écran par écran.`, 'salut'],
+    ['home', '.ouv .lieu [data-a="lieux"]', L`Choisissez votre projet`, pont ? L`Un dossier de votre ordinateur ou un projet GitHub. Sans projet, vous posez simplement une question.` : L`Un projet GitHub. Sans projet, vous posez simplement une question.`, 'cherche'],
+    ['home', '.ouv .lieu [data-a="atacces"]', L`Gardez la main`, L`Bob demande votre accord avant d’écrire dans vos fichiers. Vous pouvez aussi le laisser écrire directement.`],
+    ['home', '.say', L`Dites ce que vous voulez`, L`Écrivez-le avec vos mots : une idée, une panne à réparer, une question. Inutile de parler comme un développeur.`],
+    ['home', '.say [data-a="plusmenu"]', L`Montrez au lieu d’expliquer`, L`Une photo d’écran, un fichier, une application reliée : ajoutez-les à votre message.`, 'surprise'],
+    ['home', '.say [data-a^="mic"]', L`Parlez, Bob écoute`, L`Dictez votre message. Vous le relisez avant de l’envoyer.`, 'listen'],
+    ['home', '.say .ia, .ouv .lieu [data-a="ia"], .ouv .wbi, .ouv .premier', L`Choisissez l’IA`, L`Celle de cet appareil est gratuite. Reliez Claude, GPT ou une autre pour les gros travaux. Avec Auto, Bob prend la moins chère qui suffit.`, 'think'],
+  ]],
+  [L`Travailler avec Bob`, [
+    ['home', 'nav.side .find', L`Retrouvez vos discussions`, L`Elles se rangent toutes seules par projet, juste en dessous. Cherchez un mot pour en retrouver une.`],
+    ['panneau', '#atd', L`Regardez ce que Bob change`, L`Ce panneau montre les fichiers, chaque modification et votre site en direct. Vous pouvez toujours revenir en arrière.`],
+    ['panneau', '.wbh [data-a="atterm"]', L`Ouvrez le terminal`, L`Vos commandes, sans quitter Bob. Si l’une échoue, il peut la corriger.`, 'sabre'],
+    ['home', '[data-a="go:prs"]', L`Suivez vos pull requests`, L`Relisez-les et fusionnez-les ici, une fois GitHub relié. Les tickets sont juste à côté.`, 'court'],
+    ['usage', '.sc :has(> [data-a="consovue:m:cout"])', L`Surveillez vos dépenses`, L`Le coût estimé de chaque IA, jour par jour, et les limites de vos abonnements.`],
+  ]],
+  [L`À votre façon`, [
+    ['rg:apparence', '.rwf .sc .cartes', L`Changez de décor`, L`Clair, sombre, et plusieurs thèmes. Le changement se voit tout de suite.`, 'tourne'],
+    ...large ? [['rg:clavier', '.rwf .sc .rkh', L`Allez plus vite au clavier`, L`Cherchez une action, cliquez sur son raccourci et choisissez vos touches.`, 'tape']] : [],
+    ['rg:mcp', '.rwf .sc .rwc', L`Donnez-lui des outils`, L`Avec les serveurs MCP, Bob se sert de vos autres applications. Vous choisissez lesquelles.`],
+    ['rg:taches', '.rwf .sc .rwc', L`Planifiez ses tâches`, L`Un résumé le matin, des essais chaque soir : Bob s’en charge à l’heure dite, tant que l’application est ouverte.`, 'clin'],
+    ...pont ? [['rg:nuit', '.rwf .sc .rwc', L`Dormez, Bob travaille`, L`Confiez un travail à une machine en ligne et fermez l’ordinateur. Le résultat vous attend au matin.`, 'dodo']] : [],
+    ...pont && large ? [['rg:projets', '.rwn section:has([data-a="rg:projets"])', L`Voyez plus grand`, L`Copies de travail pour essayer sans risque, téléphones simulés, machines à distance, partage de votre site : tout est dans ce groupe.`, 'gonfle']] : [],
+    ['rg:prive', large ? '.rwf .sc .sorties' : '.rwf .sc .sorties li', L`Sachez où vont vos données`, L`Cette page dit ce qui reste sur votre appareil et ce qui en sort.`],
+    ['rg:propos', '.rwf .sc [data-a="visite:0"]', L`Un trou de mémoire ?`, L`La visite vous attend ici, dans Paramètres, À propos.`],
+    ['home', '', L`À vous de jouer`, L`Ouvrez un projet, ou posez votre première question. Bob s’occupe du reste.`, 'joie'],
+  ]],
 ];
 
-/** o : pont, sur l'ordinateur ; regl(), les réglages de Working Bob ; accueil(), va à la page d'ouverture ; garder(), enregistre ; dessiner() ; peindre(), accorde les boutons de la fenêtre ; btn. */
+/** o : pont, sur l'ordinateur ; regl(), les réglages de Working Bob ; aller(écran), y va et le dessine ; panneau(v), ouvre ou ferme celui de droite et rend son état d'avant ; garder(), enregistre ; peindre(), accorde les boutons de la fenêtre ; btn. */
 export function visite(o) {
-  let d = null, l = [], i = 0, ou = '';
-  const vu = s => [...document.querySelectorAll(s)].find(e => e.getClientRects().length);
+  let d = null, l = [], i = 0, ou = '', panneau = null;
+  const vu = s => !s ? null : [...document.querySelectorAll(s)].find(e => e.getClientRects().length);
+  /** L'endroit éclairé, sans ce qui dépasse de la partie qui défile. */
+  const cadre = e => {
+    const r = e.getBoundingClientRect(), s = e.parentElement.closest('.sc, .rwn')?.getBoundingClientRect(), W = innerWidth, H = innerHeight, m = 6;
+    const x = Math.max(2, r.left - m), y = Math.max(2, r.top - m, s ? s.top : 0); return { x, y, w: Math.min(W - 2, r.right + m) - x, h: Math.min(H - 2, r.bottom + m, s ? s.bottom : H) - y };
+  };
   const placer = () => {
-    const e = d?.open && vu(l[i][0]); if (!e) return;
-    const W = innerWidth, H = innerHeight, r = e.getBoundingClientRect(), k0 = [i, r.left, r.top, r.width, r.height, innerWidth, innerHeight].join(); if (k0 === ou) return; ou = k0;
-    const m = 6, x = Math.max(2, r.left - m), y = Math.max(2, r.top - m), w = Math.min(W - 2, r.right + m) - x, h = Math.min(H - 2, r.bottom + m) - y, k = Math.min(12, w / 2, h / 2);
-    d.style.setProperty('--trou', `path(evenodd,"M0 0H${W}V${H}H0ZM${x + k} ${y}h${w - 2 * k}a${k} ${k} 0 0 1 ${k} ${k}v${h - 2 * k}a${k} ${k} 0 0 1 ${-k} ${k}h${2 * k - w}a${k} ${k} 0 0 1 ${-k} ${-k}v${2 * k - h}a${k} ${k} 0 0 1 ${k} ${-k}z")`);
-    // En dessous, sinon au-dessus, sinon là où il reste de la place.
-    const c = d.getBoundingClientRect(), g = 14, bas = y + h + g, haut = y - g - c.height, t = bas + c.height <= H - g ? bas : haut >= g ? haut : Math.max(g, H - g - c.height);
-    d.style.left = Math.min(Math.max(g, x + w / 2 - c.width / 2), W - g - c.width) + 'px'; d.style.top = t + 'px';
+    if (!d?.open) return;
+    const e = vu(l[i][2]), W = innerWidth, H = innerHeight, r = e && cadre(e), c = d.getBoundingClientRect(), g = 14, k0 = [i, W, H, c.width, c.height, ...r ? [r.x, r.y, r.w, r.h] : []].join(); if (k0 === ou) return; ou = k0;
+    const borne = (v, t, T) => Math.min(Math.max(g, v), Math.max(g, T - g - t));
+    let X = (W - c.width) / 2, Y = (H - c.height) / 2;
+    if (r) {
+      const { x, y, w, h } = r, k = Math.max(0, Math.min(12, w / 2, h / 2));
+      d.style.setProperty('--trou', `path(evenodd,"M0 0H${W}V${H}H0ZM${x + k} ${y}h${w - 2 * k}a${k} ${k} 0 0 1 ${k} ${k}v${h - 2 * k}a${k} ${k} 0 0 1 ${-k} ${k}h${2 * k - w}a${k} ${k} 0 0 1 ${-k} ${-k}v${2 * k - h}a${k} ${k} 0 0 1 ${k} ${-k}z")`);
+      // En dessous, au-dessus, à gauche, à droite : le premier côté où elle tient. Sinon, dans le coin du bas.
+      const mx = borne(x + w / 2 - c.width / 2, c.width, W), my = borne(y + h / 2 - c.height / 2, c.height, H);
+      [X, Y] = [[mx, y + h + g], [mx, y - g - c.height], [x - g - c.width, my], [x + w + g, my]].find(([X, Y]) => X >= g && Y >= g && X + c.width <= W - g && Y + c.height <= H - g) || [W - g - c.width, H - g - c.height];
+    } else d.style.setProperty('--trou', 'none');
+    d.style.left = X + 'px'; d.style.top = Y + 'px';
   };
   // L'endroit montré peut bouger (police chargée, réponse qui arrive, fenêtre redimensionnée) : le cadre le suit.
   const suivre = () => { if (!d) return; placer(); requestAnimationFrame(suivre); };
-  const fin = () => { if (!d) return; const x = d; d = null; x.close(); x.remove(); o.regl().visite = 1; o.garder(); o.dessiner(); };
+  const ouvrir = v => { if (panneau === null) panneau = o.panneau(v); else o.panneau(v); };
+  const rendre = () => { if (panneau !== null) o.panneau(panneau); panneau = null; };
+  const fin = () => { if (!d) return; const x = d; d = null; removeEventListener('keydown', clavier, true); x.close(); x.remove(); o.regl().visite = 1; rendre(); o.aller('home'); o.garder(); };
+  const aller = n => {
+    const avant = d && l[i]?.[1]; i = n; const [, ecran, s] = l[i];
+    if (ecran !== avant) { if (ecran === 'panneau') { if (avant !== 'home') o.aller('home'); ouvrir(true); } else { if (avant === 'panneau') rendre(); if (!(avant === 'panneau' && ecran === 'home')) o.aller(ecran); } }
+    const e = vu(s); if (e?.closest('.sc, .rwn')) e.scrollIntoView({ block: 'nearest' });
+  };
+  // Les flèches passent d'une étape à l'autre, Échap quitte. Rien n'arrive aux raccourcis de l'application.
+  const clavier = e => {
+    const n = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (e.key !== 'Escape' && !n) return;
+    e.preventDefault(); e.stopPropagation(); if (!n) fin(); else if (l[i + n]) montrer(i + n);
+  };
+  const montrer = n => {
+    if (!l[n]) return fin();
+    aller(n); const [chap, , , titre, texte, pose = ''] = l[i], der = i === l.length - 1;
+    if (!d) {
+      d = document.createElement('dialog'); d.className = 'vis'; d.setAttribute('aria-labelledby', 'vist');
+      // Bob reste le même d'une étape à l'autre : il passe d'une pose à la suivante sans disparaître.
+      d.innerHTML = `<div class="vish"><div class="visc">${bob()}<i class="kat" aria-hidden="true"></i></div><div class="visn"><b></b><span class="soft"></span></div></div><div class="visp" aria-hidden="true"><i></i></div><div class="vist" aria-live="polite"><h1 id="vist"></h1><p></p></div><div class="visb"></div>`;
+      d.addEventListener('cancel', e => { e.preventDefault(); fin(); }); addEventListener('keydown', clavier, true); document.body.append(d);
+    }
+    const q = s => d.querySelector(s);
+    q('.visn b').textContent = chap; q('.visn span').textContent = L`${i + 1} sur ${l.length}`; q('.visp i').style.width = (i + 1) / l.length * 100 + '%';
+    q('h1').textContent = titre; q('p').textContent = texte;
+    q('.visb').innerHTML = (der ? '' : o.btn('visitefin', L`Passer`, 'alt')) + '<span></span>' + (i ? `<button class="btn alt" data-a="visite:${i - 1}" aria-label="${L`Précédent`}" title="${L`Précédent`}">${ic('back')}</button>` : '') + o.btn('visite:' + (i + 1), der ? L`Commencer` : L`Suivant`);
+    poser(q('canvas'), pose); q('.visc').dataset.pose = pose;
+    ou = ''; if (d.open) placer(); else { d.showModal(); suivre(); } q('.visb .btn:not(.alt)').focus(); o.peindre();
+  };
   return {
     visite(n) {
-      if (!d) { o.accueil(); l = ETAPES(o.pont).filter(e => vu(e[0])); if (!l.length) return; }
-      i = +n || 0; if (!l[i]) return fin();
       if (!d) {
-        d = document.createElement('dialog'); d.className = 'vis'; d.setAttribute('aria-labelledby', 'vist');
-        d.addEventListener('cancel', e => { e.preventDefault(); fin(); }); document.body.append(d);
+        o.aller('home');
+        l = CHAPITRES({ pont: o.pont, large: innerWidth >= 900 }).flatMap(([c, e]) => e.map(x => [c, ...x])).filter(([, ecran, s]) => ecran === 'panneau' ? vu('.wbh [data-a="atd"]') : ecran !== 'home' || !s || vu(s));
       }
-      const der = i === l.length - 1;
-      d.innerHTML = `<div class="vish">${bob('')}<span class="soft">${L`${i + 1} sur ${l.length}`}</span></div><h1 id="vist">${l[i][1]}</h1><p>${l[i][2]}</p><div class="visb">${der ? '' : o.btn('visitefin', L`Passer`, 'alt')}${o.btn('visite:' + (i + 1), der ? L`Commencer` : L`Suivant`)}</div>`;
-      ou = ''; if (d.open) placer(); else { d.showModal(); suivre(); } d.querySelector('.btn:not(.alt)').focus(); o.peindre();
+      montrer(+n || 0);
     },
     visitefin: fin,
   };
