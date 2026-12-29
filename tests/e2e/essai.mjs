@@ -623,6 +623,16 @@ await etape('chaque page a un bouton « Retour », chaque fenêtre se ferme', as
     assert.deepEqual(soucis, []); await ctx.close();
   }
 });
+await etape('interrupteurs : petits, le rond reste dedans, la ligne se touche partout', async () => {
+  for (const mode of ['', 'terminal']) for (const tel of [false, true]) {
+    const { p, ctx, soucis } = await ouvrir({ avant: avant + `;(${m => { const x = JSON.parse(localStorage.getItem('thanksbob1')); if (x && m && !x.swEssai) { x.theme = m; x.swEssai = 1; localStorage.setItem('thanksbob1', JSON.stringify(x)); } }})('${mode}')`, tel });
+    await p.evaluate(() => { for (const a of ['rg:apparence']) { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); } }); await pause(300);
+    const l = p.locator('[role=switch][data-a="big"]'), mesure = () => l.evaluate(e => { const s = e.querySelector('.sw'), c = getComputedStyle(s), r = getComputedStyle(s, '::after'), n = x => parseFloat(x); return { w: s.offsetWidth, h: s.offsetHeight, fin: n(c.paddingLeft) + n(r.marginLeft) + n(r.width), rond: r.width === r.height, ligne: e.offsetHeight }; });
+    const a = await mesure(); assert.deepEqual([a.w, a.h, a.fin, a.rond], [42, 24, 21, true]); assert.ok(a.ligne >= 44, 'assez haut pour un doigt');
+    await l.click({ position: { x: 20, y: 20 } }); await pause(400); const b = await mesure(); assert.deepEqual([b.w, b.h, b.fin], [42, 24, 39], 'allumé');
+    assert.deepEqual(soucis, []); await ctx.close();
+  }
+});
 await etape('Working Bob s’ouvre sur la saisie : une phrase de Bob, le dernier projet, et le travail part dedans', async () => {
   const pose = `(${() => { const x = JSON.parse(localStorage.getItem('thanksbob1')); if (x && !x.ouvEssai) { x.theme = 'terminal'; x.ouvEssai = 1; x.v = 'mod'; x.dic = 'non'; x.chats = [{ id: 501, who: x.cur, a: 'code', t: 'Vieux', ts: 1000, gh: { d: 'lea/vieux', b: 'main', ch: {} }, ms: [{ me: 1, t: 'Vieux' }] }, { id: 502, who: x.cur, a: 'code', t: 'Les horaires', ts: 2000, gh: { d: 'lea/boulangerie', b: 'main', ch: {} }, ms: [{ me: 1, t: 'Les horaires' }] }]; x.nid = 600; localStorage.setItem('thanksbob1', JSON.stringify(x)); } }})()`;
   for (const tel of [false, true]) {
