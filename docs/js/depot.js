@@ -171,3 +171,8 @@ export function cotes(l) {
   }
   return r;
 }
+const uni = t => t.replace(/\r\n/g, '\n');
+/** Le même texte, quelles que soient ses fins de ligne : sous Windows, Git les réécrit dans la copie de travail de chaque IA. */
+export const memeTexte = (a, b) => a === b || typeof a === 'string' && typeof b === 'string' && uni(a) === uni(b);
+/** `t` avec les fins de ligne de `modele`, le fichier de la personne. */
+export const finsDe = (t, modele) => typeof t !== 'string' || typeof modele !== 'string' || !modele.includes('\n') ? t : modele.includes('\r\n') ? uni(t).replace(/\n/g, '\r\n') : uni(t);

@@ -5,6 +5,7 @@ import { basename, join } from 'node:path';
 import { attends, dossier, git, jusqua, note, ouvrir } from './banc.js';
 
 const D = dossier('atelier', { 'a.js': 'const a = 1;\n', 'b.js': 'const b = 2;\n', 'LISEZ.md': '# Atelier\n' }); writeFileSync(join(D, 'b.js'), 'const b = 22;\n');
+git(D, 'config', 'core.autocrlf', 'true');   // comme Git pour Windows : la copie de chaque IA a d'autres fins de ligne que le dossier
 const { a, p, maison, action, vus, R, ia, dire, envoie, calme, corps, photo, projet, fin } = await ouvrir(D), lit = f => readFileSync(join(D, f), 'utf8');
 await projet();
 
