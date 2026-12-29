@@ -12,6 +12,8 @@ mkdirSync(PHOTOS, { recursive: true });
 let rates = 0;
 const note = (t, c = true) => { if (!c) rates++; const m = `${process.platform} : ${c ? 'ok' : 'RATÉ'} ${t}`; console.log(ci ? `::${c ? 'notice' : 'error'}::${m}` : m); };
 const attends = ms => new Promise(r => setTimeout(r, ms));
+/** Attend que `f` soit vrai, 20 s au plus : une machine lente n'a pas de temps fixe. Une page qui se recharge fait échouer la question, on la repose. */
+const jusqua = async f => { for (let i = 0; i < 80; i++) { if (await Promise.resolve().then(f).catch(() => 0)) return true; await attends(250); } return false; };
 // Ouvre un menu déroulant à la souris, en prend une photo et compte ses choix.
 const deroule = async (s, nom) => { const l = p.locator(s); await l.scrollIntoViewIfNeeded(); const b = await l.boundingBox(); await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await attends(200); await p.screenshot({ path: join(PHOTOS, nom + '.png') }); return p.locator('.liste [role=option]').count(); };
 process.on('unhandledRejection', e => { note(String(e?.message || e).slice(0, 700), false); process.exit(1); });
@@ -116,7 +118,7 @@ const taper = async t => { await p.fill('#atcmd', t); await p.press('#atcmd', 'E
 await a.evaluate(() => { globalThis.accord = 1; globalThis.demandes.length = 0; }); await taper('echo tapee'); note('commande tapée : sans question', /tapee/.test(await p.innerText('#atsor')) && !(await a.evaluate(() => globalThis.demandes.length)));
 note('commande de Bob refusée : rien ne part', await p.evaluate(async () => { const x = await thanksbobBureau.atelier('recents'), r = await thanksbobBureau.atelier('lancer', x.r[0].id, 'echo refuse', true); return r.r === null; }) && (await a.evaluate(() => globalThis.demandes.length)) === 1);
 await a.evaluate(() => { globalThis.accord = 0; }); await taper('node -e "console.log(6*7)"'); note('commande lancée', /42/.test(await p.innerText('#atsor')));
-await p.click('#atscr [data-a^="atlance"]'); await attends(3000); note('script du projet', /npm run essai[\s\S]*42/.test(await p.innerText('#atsor')));
+await p.click('#atscr [data-a^="atlance"]'); note('script du projet', await jusqua(async () => /npm run essai[\s\S]*42/.test(await p.innerText('#atsor')))); await attends(500);
 await taper('node -e "process.exit(3)"'); note('échec signalé, Bob peut corriger', /\(3\)/.test(await p.innerText('#atsor')) && !!await p.$('[data-a^="atrepare"]'));
 
 // Menu de droite et navigateur.
@@ -124,7 +126,7 @@ const site = createServer((q, r) => { r.setHeader('Content-Type', 'text/html'); 
 await p.click('[data-a="atvue:menu"]'); note('menu de droite', (await p.$$('#atmenu > button:not(:disabled)')).length === 4); await p.screenshot({ path: join(PHOTOS, 'workingbob-menu.png') });
 await p.click('#atmenu h2'); await p.keyboard.press('n'); await p.waitForSelector('#atadr:visible'); await p.fill('#atadr', '127.0.0.1:' + site.address().port); await p.press('#atadr', 'Enter'); await attends(2500);
 const guest = (f = '') => a.evaluate(async ({ webContents }, f) => { const w = webContents.getAllWebContents().find(x => x.getType() === 'webview'); return w ? { t: await w.executeJavaScript('document.body.innerText'), titre: w.getTitle(), prefs: w.getLastWebPreferences().nodeIntegration } : null; }, f);
-{ const g = await guest(); note('navigateur : le site local s’affiche, sans accès à l’application', !!g && /Mon site local/.test(g.t) && g.titre === 'undefinedundefined' && !g.prefs); }
+{ await jusqua(async () => /Mon site local/.test((await guest())?.t)); const g = await guest(); note('navigateur : le site local s’affiche, sans accès à l’application', !!g && /Mon site local/.test(g.t) && g.titre === 'undefinedundefined' && !g.prefs); }
 await p.screenshot({ path: join(PHOTOS, 'workingbob-navigateur.png') });
 { const l = await taille('#atd'); await tirer('projet', 120, 0); note('tailles : le bord se tire aussi au-dessus d’une page web', await taille('#atd') === l - 120); await p.dblclick('[data-bord="projet"]'); await attends(300); }
 await p.fill('#atadr', 'file:///etc/passwd'); await p.press('#atadr', 'Enter'); await attends(300); note('navigateur : fichiers de l’ordinateur refusés', /pas possible/.test(await p.innerText('#toast')));
@@ -258,8 +260,8 @@ await dire('Quelle est la capitale du Pérou ?'); { const c = vus.at(-1).b; note
   const allee = new URL((await a.evaluate(() => globalThis.dehors)).findLast(u => u.startsWith('https://openrouter.ai/auth')) || 'https://x.fr'), etatO = new URL(allee.searchParams.get('callback_url') || 'https://x.fr').searchParams.get('state');
   note('OpenRouter : page de connexion ouverte', allee.searchParams.get('code_challenge_method') === 'S256' && /^apple\./.test(etatO));
   await a.context().route('https://openrouter.ai/api/v1/auth/keys', r => r.fulfill({ status: r.request().method() === 'OPTIONS' ? 204 : 200, headers: { ...tetes, 'access-control-allow-headers': '*' }, body: r.request().method() === 'OPTIONS' ? '' : JSON.stringify({ key: 'sk-or-v1-' + 'd'.repeat(40) }) }));
-  await a.evaluate(({ app }, u) => { app.emit('second-instance', {}, [u]); }, `thanksbob://retour?state=${etatO}&code=abc`); await attends(2500);
-  note('OpenRouter : relié au retour, sans clé', await p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('thanksbob-cles'))).some(x => x.openrouter?.cle.endsWith('dddd'))));
+  await a.evaluate(({ app }, u) => { app.emit('second-instance', {}, [u]); }, `thanksbob://retour?state=${etatO}&code=abc`);
+  note('OpenRouter : relié au retour, sans clé', await jusqua(() => p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('thanksbob-cles'))).some(x => x.openrouter?.cle.endsWith('dddd'))))); await p.waitForSelector('.thr [data-a^="open"]'); await attends(1200);
   await p.click('.thr [data-a^="open"]'); await attends(600);
   await p.click('.say [data-a="ia"]'); await attends(200); note('fournisseurs dans la colonne du choix', !!await p.$('.cir [data-a="cigr:google"] img') && !!await p.$('.cir [data-a="cigr:openrouter"] .l-openrouter')); await p.screenshot({ path: join(PHOTOS, 'workingbob-ia-plus.png') }); await p.keyboard.press('Escape'); await attends(200);
   await p.click('nav.side [data-a="go:usage"]'); await attends(200); await p.click('[data-a="consovue:m:cout"]'); await attends(300);
@@ -461,9 +463,7 @@ await p.click('nav.side .thr [data-a^="open:"] >> nth=0'); await p.waitForSelect
   execFileSync('git', ['clone', '-q', '--bare', D, R]); git('remote', 'add', 'origin', R); git('fetch', '-q', 'origin'); git('branch', '-q', '-u', 'origin/' + br);
   execFileSync('git', ['clone', '-q', '-b', br, R, D2]); writeFileSync(join(D2, 'nouveau.txt'), 'Venu d’ailleurs\n'); g2(D2, 'add', '-A'); g2(D2, 'commit', '-qm', 'Ailleurs'); g2(D2, 'push', '-q', 'origin', br);
   await reg('versions', 'rgatb:tirer'); await p.keyboard.press(CT + '+n');
-  for (let i = 0; i < 80 && !existsSync(join(D, 'nouveau.txt')); i++) await attends(250);   // une machine lente met plus de 3 s
-  await attends(600);
-  note('projet mis à jour à l’ouverture', existsSync(join(D, 'nouveau.txt')));
+  note('projet mis à jour à l’ouverture', await jusqua(() => existsSync(join(D, 'nouveau.txt')))); await attends(600);
   // Fournisseurs : Claude Code de la personne, avec son abonnement. Ici, un faux outil qui parle comme le vrai.
   const FC = join(mkdtempSync(join(tmpdir(), 'cli-')), 'faux.cjs');
   writeFileSync(FC, `const a = process.argv.slice(2);
@@ -592,7 +592,7 @@ let t = ''; process.stdin.on('data', d => t += d).on('end', () => {
     // Une autre machine, par SSH (le faux ssh garde ses appels).
     await page('distants'); await p.click('.rwf .sc [data-a="distneuf"]'); await p.fill('#di-n', 'Serveur'); await p.fill('#di-h', "x'; id"); await p.click('[data-a="distok:"]'); note('environnement distant : une adresse douteuse est refusée', await p.isVisible('#die'));
     await p.fill('#di-h', 'bob@203.0.113.7'); await p.fill('#di-d', '~'); await p.click('[data-a="distok:"]'); await attends(300); await p.screenshot({ path: join(PHOTOS, 'distants.png') }); await p.click('.rwf .sc [data-a^="distva:"]'); await attends(2500);
-    note('environnement distant : le terminal s’ouvre dessus', /-t bob@203\.0\.113\.7 cd ~ && exec/.test(readFileSync(join(NUIT, 'appels'), 'utf8'))); await p.keyboard.press(CJ).catch(() => {}); await attends(300);
+    note('environnement distant : le terminal s’ouvre dessus', await jusqua(() => /-t bob@203\.0\.113\.7 cd ~ && exec/.test(readFileSync(join(NUIT, 'appels'), 'utf8')))); await p.keyboard.press(CJ).catch(() => {}); await attends(300);
   }
   // Vidéo de la fenêtre.
   await action('video'); await p.waitForSelector('[data-a^="videook:"]', { timeout: 15000 }).catch(() => {}); if (await p.$('[data-a^="videook:"]')) {
