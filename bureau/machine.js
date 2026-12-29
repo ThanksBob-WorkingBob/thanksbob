@@ -25,6 +25,9 @@ export const lireAdb = t => t.split('\n').slice(1).map(l => /^(\S+)\s+(device|of
 /** « xcrun simctl list devices available --json ». */
 export const lireSimctl = t => Object.entries(JSON.parse(t).devices || {}).flatMap(([os, l]) => l.filter(x => x.isAvailable !== false).map(x => ({ id: x.udid, n: x.name, os: os.split('.').at(-1).replace(/-/, ' ').replace(/-/g, '.'), e: x.state === 'Booted' ? 'pret' : 'arrete' })));
 /** L'adresse publique qu'un tunnel annonce. */
+/** « uiautomator dump » : une ligne par élément qui a un nom, avec le milieu de sa place. Les champs de mot de passe ne donnent pas leur texte. */
+export const lireEcran = t => { const l = [], net = x => x.replace(/&(#\d+|amp|lt|gt|quot|apos);/g, (m, c) => c[0] === '#' ? String.fromCodePoint(+c.slice(1) || 32) : { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }[c]).replace(/\s+/g, ' ').trim();
+  for (const [, n] of String(t).matchAll(/<node\s([^>]*)>/g)) { const a = k => new RegExp(`(?:^|\\s)${k}="([^"]*)"`).exec(n)?.[1] || '', b = /^\[(\d+),(\d+)\]\[(\d+),(\d+)\]$/.exec(a('bounds')); if (!b) continue; const x = a('password') === 'true' ? '(password)' : net(a('text') || a('content-desc')); if (!x && a('clickable') !== 'true') continue; l.push(`${x || '(' + (a('resource-id').split('/').at(-1) || a('class').split('.').at(-1)) + ')'} [${(+b[1] + +b[3]) >> 1},${(+b[2] + +b[4]) >> 1}]${a('clickable') === 'true' ? ' clickable' : ''}`); if (l.length >= 200) break; } return l.join('\n'); };
 export const lireTunnel = t => /https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:trycloudflare\.com|lhr\.life|localhost\.run)\b/.exec(t.replace(/https:\/\/(?:admin|api|www)\.[a-z.]+/g, ''))?.[0] || '';
 /** Le programme de tunnel et ses arguments. */
 export const commandeTunnel = (port, cf) => cf ? [cf, 'tunnel', '--no-autoupdate', '--url', 'http://localhost:' + port] : ['ssh', '-o', 'StrictHostKeyChecking=accept-new', '-o', 'ServerAliveInterval=30', '-o', 'BatchMode=yes', '-o', 'ExitOnForwardFailure=yes', '-R', '80:localhost:' + port, 'nokey@localhost.run'];
@@ -62,7 +65,9 @@ export function machine({ L, ou, demander, dire }) {
   }
 
   // ---------- Tunnels ----------
-  const tunnels = new Map(); let n = 0;
+  const tunnels = new Map(), pilotes = new Set(); let n = 0;
+  /** L'accord de piloter un appareil, demandé une fois par ouverture. */
+  const pilote = async id => { if (!pilotes.has(id)) { if (!await demander({ message: L`Laisser l’IA piloter cet appareil ?`, detail: id + '\n\n' + L`Elle pourra toucher l’écran, écrire et ouvrir des pages jusqu’à la fermeture de Working Bob. Préférez un simulateur ou un appareil de test.`, oui: L`Autoriser` })) return false; pilotes.add(id); } return true; };
   const cloudflared = async () => { for (const c of ['cloudflared', ...WIN ? [] : ['/opt/homebrew/bin/cloudflared', '/usr/local/bin/cloudflared']]) if (await dire1(c, ['--version']).then(() => 1, () => 0)) return c; return ''; };
 
   const adb = (...a) => dire1(outil('platform-tools', 'adb'), a), sim = (...a) => dire1('xcrun', ['simctl', ...a], { timeout: 60000 });
@@ -104,6 +109,24 @@ export function machine({ L, ou, demander, dire }) {
         else if (k === 'ios' && MAC && UDID.test(id)) await sim('openurl', id, x.href); else refus('nom'); return true;
       },
 
+      /** Un geste sur un appareil Android : toucher, glisser, écrire, une touche. Demandé une fois par appareil. Les simulateurs d'iPhone n'ont pas de commande pour cela. */
+      /** Ce qui est écrit sur l'écran d'un appareil Android, avec sa place : « texte [x,y] ». */
+      async appareilecran(id) {
+        if (!IDA.test(id)) refus('nom'); if (!await pilote(id)) return null;
+        const t = await adb('-s', id, 'exec-out', 'uiautomator', 'dump', '/dev/tty'); return lireEcran(t);
+      },
+      async appareilgeste(id, g = {}) {
+        if (!IDA.test(id)) refus('nom'); const e = v => Number.isInteger(v) && v >= 0 && v < 10000;
+        const TOUCHES = { retour: 4, accueil: 3, recents: 187, entree: 66, effacer: 67 };
+        const a = g.k === 'touche' && Object.hasOwn(TOUCHES, g.t) ? ['keyevent', String(TOUCHES[g.t])] : g.k === 'tape' && e(g.x) && e(g.y) ? ['tap', String(g.x), String(g.y)] : g.k === 'glisse' && [g.x, g.y, g.x2, g.y2].every(e) ? ['swipe', ...[g.x, g.y, g.x2, g.y2, 300].map(String)]
+          // « input text » passe par le terminal du téléphone : seulement des signes sans effet, l'espace s'écrit %s.
+          : g.k === 'ecrit' && typeof g.t === 'string' && /^[\w .,:@/+=-]{1,500}$/.test(g.t) ? ['text', g.t.replace(/ /g, '%s')] : refus('commande');
+        if (!await pilote(id)) return null;
+        await adb('-s', id, 'shell', 'input', ...a); return true;
+      },
+      /** Un appareil du réseau, par son adresse (débogage sans fil d'Android). */
+      async appareilrelie(a, v = true) { if (!/^[\w.-]{1,80}:\d{2,5}$/.test(a)) refus('adresse'); const t = await adb(v ? 'connect' : 'disconnect', a); if (v && !/connected to/.test(t)) refus('machine', t.trim().slice(0, 300)); return true; },
+
       /** Rend un site de cet ordinateur visible sur Internet, le temps qu'on le laisse ouvert. */
       async tunnel(port) {
         port = +port; if (!Number.isInteger(port) || port < 1 || port > 65535) refus('nom'); if (tunnels.size >= 4) refus('trop');
@@ -120,6 +143,27 @@ export function machine({ L, ou, demander, dire }) {
       async tunnels() { return [...tunnels.values()].filter(x => x.u).map(({ k, port, chez, u }) => ({ k, port, chez, u })); },
       async tunnelfin(k) { const x = tunnels.get(k); if (x) { tunnels.delete(k); tuer(x.p); } },
 
+      /** Un serveur Forgejo, Gitea ou Bitbucket Data Center de la personne : le navigateur n'y a souvent pas accès. Chemins de leur API seulement ; écrire se limite à fusionner et à commenter. */
+      async forge(base, cle, chemin, corps) {
+        let u; try { u = new URL(base); } catch { refus('adresse'); } const ici = /^(localhost|127\.0\.0\.1)$/.test(u.hostname);
+        if (u.protocol !== 'https:' && !(u.protocol === 'http:' && ici) || typeof cle !== 'string' || /[\r\n]/.test(cle) || typeof chemin !== 'string' || !/^\/(api\/v1|rest\/api\/1\.0|rest\/api\/latest)\/[\w./~?=&%:+-]*$/.test(chemin) || chemin.split('?')[0].includes('..')) refus('adresse');
+        const tan = u.hostname === 'source.tanstack.com', gitea = !tan && chemin.startsWith('/api/v1'); if (corps !== undefined && !/\/(merge|comments)(\?[\w=&]*)?$/.test(chemin)) refus('commande');
+        let r; try { r = await fetch(u.origin + u.pathname.replace(/\/$/, '') + chemin, { method: corps === undefined ? 'GET' : tan && /\/merge$/.test(chemin) ? 'PUT' : 'POST', headers: { Authorization: (gitea ? 'token ' : 'Bearer ') + cle, Accept: 'application/json', ...corps === undefined ? {} : { 'Content-Type': 'application/json', 'X-Atlassian-Token': 'no-check' } }, ...corps === undefined ? {} : { body: JSON.stringify(corps) }, redirect: 'error', signal: AbortSignal.timeout(20000) }); } catch { refus('reseau'); }
+        const t = await r.text(); let d = null; try { d = JSON.parse(t); } catch { d = /\.diff(\?|$)/.test(chemin) ? t.slice(0, 2e6) : null; } return { s: r.status, d };
+      },
+      /** Cursor Origin, par son propre outil, avec le compte déjà connecté sur cet ordinateur. Trois demandes seulement : les espaces, une recherche, une fusion. */
+      async origin(chemin, corps) {
+        const lit = /^\/(namespaces\?pageSize=\d+|search\/pulls\?[\w=&%.~!'()*-]+)$/, fusion = /^\/repos\/[\w-][\w.-]*\/[\w-][\w.-]*\/pulls\/\d+\/merge$/;
+        if (typeof chemin !== 'string' || !(corps === undefined ? lit : fusion).test(chemin)) refus('commande');
+        const { mergeMethod: m, expectedHeadSha: h } = corps || {}; if (corps && (!['merge', 'squash'].includes(m) || h !== undefined && !/^[0-9a-f]{40,64}$/.test(h))) refus('commande');
+        if (!pilotes.has('origin')) { if (!await demander({ message: L`Utiliser votre compte Cursor Origin ?`, detail: L`Working Bob lira vos pull requests avec l’outil « origin » de cet ordinateur, et fusionnera celles que vous choisissez, jusqu’à sa fermeture.`, oui: L`Utiliser` })) return null; pilotes.add('origin'); }
+        const args = ['api', '-X', corps ? 'POST' : 'GET', chemin, ...corps ? ['-f', 'mergeMethod=' + m, ...h ? ['-f', 'expectedHeadSha=' + h] : []] : []];
+        for (const p of [process.env.THANKSBOB_ORIGIN, 'origin', join(homedir(), '.local', 'bin', WIN ? 'origin.exe' : 'origin')].filter(Boolean)) {
+          try { return { s: 200, d: JSON.parse(await dire1(p, args, { timeout: 30000 }) || '{}') }; }
+          catch (e) { if (e.absent) continue; if (!e.dit) return { s: 500, d: null }; return { s: /log ?in|sign ?in|unauthenticated|\b401\b/i.test(e.dit) ? 401 : +/\b([45]\d\d)\b/.exec(e.dit)?.[1] || 400, d: null }; }
+        }
+        refus('machine', L`L’outil « origin » n’est pas installé sur cet ordinateur.`);
+      },
       /** Une lecture de Jira : le navigateur n'y a pas accès, l'application la fait pour lui. Seulement les sites d'Atlassian, seulement lire. */
       async jira(site, mail, cle, quoi, q = '') {
         if (!/^[a-z0-9][a-z0-9-]{0,62}\.atlassian\.net$/.test(site) || typeof mail !== 'string' || typeof cle !== 'string' || !['moi', 'tickets'].includes(quoi)) refus('commande');

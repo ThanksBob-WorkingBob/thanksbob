@@ -2,7 +2,8 @@
 // Ce sont des actions de boutons (data-a). app.js les réunit dans X et leur passe `o`, ses fonctions,
 // et `E`, ses variables qui changent (E.S : les données ; E.busy : la discussion qui répond…).
 import { L, REGION } from './langue.js';
-import { lire } from './fichiers.js';
+import { lire, wav } from './fichiers.js';
+import { entend } from './pro.js';
 import { bob } from './bob.js';
 import { phrase } from './reglages.js';
 import { dictionnaire, nettoyer, nu } from './texte.js';
@@ -21,11 +22,13 @@ export const actionsFichiers = (o, E) => { const { $, alerter, besoin, btn, choi
     if (E.lecture || E.busy) return toast(E.busy ? L`Attendez la fin de la réponse.` : L`Un fichier est déjà en cours de lecture.`);
     E.lecture = true;
     const lus = [], rates = [];
-    let image, parle = false;
+    let image, parle = false, son = '';
+    // L'enregistrement part tel quel à l'IA si elle sait l'écouter et si la personne l'a choisi : dix minutes au plus, un seul.
+    const brut = async s => { if (!son && o.wb() && E.S.at?.audio && entend(mod()) && s.length <= 16000 * 600) { son = wav(s); return L`(enregistrement joint)`; } return transcrire(s); };
     for (const f of l.slice(0, 10)) {
       fixe(L`Lecture de ${f.name}`);
       try {
-        const d = await lire(f, cote(), transcrire);
+        const d = await lire(f, cote(), brut);
         if (d.image) image ||= [f.name, d.image]; else if (d.texte?.trim()) { lus.push([f.name, d.texte.trim()]); parle ||= d.parle; } else throw new Error('vide');
         if (d.image && image[1] !== d.image) rates.push([f.name, 'une']);
       } catch (e) { console.error(e); if (e.message !== 'annule') rates.push([f.name, e.message]); }
@@ -33,7 +36,7 @@ export const actionsFichiers = (o, E) => { const { $, alerter, besoin, btn, choi
     E.lecture = false; $('#toast').hidden = true;
     const n = lus.length + (image ? 1 : 0);
     if (n) {
-      E.piece = { nom: n > 1 ? n + ' fichiers' : lus[0]?.[0] || image[0], parle };
+      E.piece = { nom: n > 1 ? n + ' fichiers' : lus[0]?.[0] || image[0], parle, ...son ? { son } : {} };
       if (lus.length) E.piece.texte = lus.length > 1 ? lus.map(x => `${L`Fichier « ${x[0]} »\n`}${x[1]}`).join('\n\n') : lus[0][1];
       if (image) E.piece.image = image[1];
       if (E.S.v !== 'chat') { const p = E.piece; start('doc'); E.piece = p; }

@@ -1,7 +1,7 @@
 // Page Utilisation : les chiffres montrés sont ceux du journal.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-globalThis.localStorage ||= { getItem: () => null, setItem() {}, removeItem() {} };
+const garde = {}; globalThis.localStorage = { getItem: k => garde[k] ?? null, setItem(k, v) { garde[k] = String(v); }, removeItem(k) { delete garde[k]; } };
 const pro = await import('../docs/js/pro.js'), { bilan, cases, courbe, echelle } = await import('../docs/js/conso.js');
 const pres = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, a + ' ≠ ' + b);
 
@@ -22,4 +22,12 @@ test('la courbe ne dépasse jamais les valeurs', () => { const y = courbe([1, 1,
 test('prix inconnu : dit, jamais compté comme zéro', () => {
   const k = new Date().toLocaleDateString('sv'), b = bilan({ conso: { [k]: { 'groq~x': [1, 10, 0, 0, 5, 0, 0, 0], 'claude-opus-5-6': [1, 10, 0, 0, 5, .1, 1, 0] } } }, '7');
   assert.equal(b.chez.groq.connu, false); assert.equal(b.chez.anthropic.connu, true); assert.equal(b.inconnu, true);
+});
+
+test('un son part tel quel, à la façon de chaque fournisseur, et seulement chez ceux qui l’écoutent', async () => {
+  const { entend, poser, repondre } = await import('../docs/js/pro.js'), avant = globalThis.fetch, vus = [];
+  assert.deepEqual([entend({ pro: 'openai', api: 'gpt-6.3-astra' }), entend({ pro: 'openai', api: 'gpt-6-sol' }), entend({ pro: 'anthropic', api: 'claude-opus-5-6' }), entend({ pro: 'google', api: 'gemini-4-hydrogen' })], [true, false, false, true]);
+  poser('son', 'openai', { cle: 'k', l: [] }); globalThis.fetch = async (u, o) => { vus.push([String(u), JSON.parse(o.body)]); return new Response('{"error":{"message":"non"}}', { status: 400 }); };
+  try { await assert.rejects(repondre({ modele: { pro: 'openai', api: 'gpt-6.3-astra', qui: 'son' }, messages: [{ role: 'system', content: 's' }, { role: 'user', content: 'Écoute' }], audio: 'QUJD', max: 1000, signal: new AbortController().signal, texte() {}, mesure() {} }), { status: 400 }); } finally { globalThis.fetch = avant; poser('son', 'openai', ''); }
+  assert.match(vus[0][0], /\/responses$/); assert.deepEqual(vus[0][1].input.at(-1).content, [{ type: 'input_text', text: 'Écoute' }, { type: 'input_audio', audio_url: 'data:audio/wav;base64,QUJD' }]);
 });

@@ -9,6 +9,7 @@ import { bascule, fondu } from './bascule.js';
 import { consoVues } from './conso.js';
 import { COMPOSANTS, EXEMPLES, REMIS, fenetre, quand } from './fenetre.js';
 import { plusTard, prochain } from './taches.js';
+import { moment, moments } from './regles-wb.js';
 import { prise } from './raccourcis.js';
 import { ETAPES, SOURCE, bilan, litres } from './eau.js';
 import { coul } from './images.js';
@@ -171,7 +172,7 @@ export function reglages(o) {
     },
     voix() {
       const S = o.S(), v = voix(), n = v.find(x => x.voiceURI === S.vx);
-      return page(`<h1>${L`Voix et dictée`}</h1><h2>${L`Lecture`}</h2>${tog('rgs:lire', S.lire, L`Lire les réponses à voix haute`)}${v.length ? ligne('voix', L`Voix`, n?.name || L`Automatique`) : ''}<h2>${L`Vitesse`}</h2>${seg('rgvit', [['0.8', L`Lente`], ['', L`Normale`], ['1.2', L`Rapide`]], S.vit || '', L`Vitesse`)}${btn('essai', L`Écouter un exemple`, 'alt')}${o.enregistre ? dictee(S) : ''}${o.Reco || o.enregistre ? `${tog('rgpb:net', moi().net, L`Nettoyer ce que vous dictez`, L`Sans « euh », sans mot répété, avec une majuscule et un point.`)}<label><b>${L`Votre dictionnaire`}</b><textarea class="zone" data-p="dico" rows="3" maxlength="1500" placeholder="${L`Des mots à écrire comme vous, séparés par des virgules : Anthropic, TypeScript, Maëlys`}">${esc(moi().dico || '')}</textarea></label><p class="sous">${L`Quand la dictée entend un de ces mots, à une lettre près, elle l’écrit comme ici.`}</p>` : ''}`);
+      return page(`<h1>${L`Voix et dictée`}</h1><h2>${L`Lecture`}</h2>${tog('rgs:lire', S.lire, L`Lire les réponses à voix haute`)}${v.length ? ligne('voix', L`Voix`, n?.name || L`Automatique`) : ''}<h2>${L`Vitesse`}</h2>${seg('rgvit', [['0.8', L`Lente`], ['', L`Normale`], ['1.2', L`Rapide`]], S.vit || '', L`Vitesse`)}${btn('essai', L`Écouter un exemple`, 'alt')}${o.enregistre ? dictee(S) : ''}${o.Reco || o.enregistre ? `${tog('rgpb:net', moi().net, L`Nettoyer ce que vous dictez`, L`Sans « euh », sans mot répété, avec une majuscule et un point.`)}<label><b>${L`Votre dictionnaire`}</b><textarea class="zone" data-p="dico" rows="3" maxlength="1500" placeholder="${L`Des mots à écrire comme vous, séparés par des virgules : Anthropic, TypeScript, Maëlys`}">${esc(moi().dico || '')}</textarea></label><p class="sous">${L`Quand la dictée entend un de ces mots, à une lettre près, elle l’écrit comme ici.`}</p>` : ''}${o.wb() ? tog('rgatb:audio', S.at?.audio, L`Joindre l’enregistrement tel quel`, L`Un fichier son ajouté à un message part directement à l’IA, sans être transcrit. Gemini et GPT-6.3 Astra le permettent avec votre clé ; les autres IA reçoivent le texte.`) : ''}`);
     },
     infos() {
       const p = moi(), c = !o.kid() && cpt.pret();
@@ -186,7 +187,7 @@ export function reglages(o) {
     },
   };
 
-  const F = fenetre(o, P, { info, zone, rang, grp, logos, version, place, pros, uc, argent: pro.argent, support: SUPPORT });
+  const F = fenetre(o, P, { info, zone, rang, grp, logos, version, place, pros, uc, argent: pro.argent, support: SUPPORT, lien, VITRINE });
   const V = {
     par() {
       if (o.wb()) return F.cadre(F.W.general());
@@ -202,6 +203,8 @@ export function reglages(o) {
     rgferme() { prise.id = ''; o.quitter(); },
     /** La page d'avant dans les paramètres ; à la première, on en sort. */
     rgretour() { prise.id = ''; const e = pageAvant(); if (!e) return o.quitter(); if (e.v === 'rg') X.rg(e.rg); else o.aller(e.v); },
+    /** Une case d'une liste gardée dans un seul réglage : « a,b ». */
+    rgcase(k, v) { const a = o.S().at ||= { d: true }, l = new Set((a[k] || '').split(',').filter(Boolean)); l.has(v) ? l.delete(v) : l.add(v); if (l.size) a[k] = [...l].join(); else delete a[k]; draw(1); },
     rgnav(k) { const a = o.S().at ||= { d: true }, l = new Set((a.sansnav || '').split(',').filter(Boolean)); l.has(k) ? l.delete(k) : l.add(k); if (l.size) a.sansnav = [...l].join(); else delete a.sansnav; draw(1); },
     rgpb(k) { const p = moi(); if (p[k]) delete p[k]; else p[k] = 1; draw(1); },
     // Raccourcis clavier : le suivant à choisir, ou le retour à ceux du début.
@@ -212,9 +215,11 @@ export function reglages(o) {
     // Reporter une discussion : elle quitte le menu et revient à l'heure choisie (Paramètres, Archives, pour la reprendre avant).
     reporter(i, k) {
       const S = o.S(), c = S.chats.find(c => c.id == i), m = +S.at?.matin || 9; if (!c || o.occupe() === c.id) return;
-      if (!k) return dlg(`<h1 id="dt">${L`Reporter cette discussion`}</h1><p>${L`Elle quitte le menu et revient à l’heure choisie.`}</p>${[['h1', L`Dans 1 heure`], ['h3', L`Dans 3 heures`], ['demain', L`Demain matin`], ['lundi', L`Lundi matin`]].map(([x, t]) => `<button class="rang" data-a="reporter:${i}:${x}"><span>${t}</span><span class="soft">${quand(plusTard(x, Date.now(), m))}</span></button>`).join('')}${fermerBtn()}`);
-      shut(); c.rp = plusTard(k, Date.now(), m); S.conv = null; o.aller('home'); toast(L`Discussion reportée`, () => { delete c.rp; draw(1); });
+      if (!k) return dlg(`<h1 id="dt">${L`Reporter cette discussion`}</h1><p>${L`Elle quitte le menu et revient à l’heure choisie.`}</p>${(moments(S.at?.reports, m).map(x => ['m' + encodeURIComponent(x), esc(x), moment(x, Date.now(), m)]).concat(moments(S.at?.reports, m).length ? [] : [['h1', L`Dans 1 heure`], ['h3', L`Dans 3 heures`], ['demain', L`Demain matin`], ['lundi', L`Lundi matin`]].map(([x, t]) => [x, t, plusTard(x, Date.now(), m)])).concat(Object.entries(S.at?.lims || {}).filter(([, d]) => d > Date.now()).map(([k, d]) => ['f' + k, L`Fin de la limite de ${{ 'cli-claude': 'Claude Code', 'cli-codex': 'Codex' }[k] || pro.PRO[k]?.f || k}`, d + 60000]))).map(([x, t, d]) => `<button class="rang" data-a="reporter:${i}:${x}"><span>${t}</span><span class="soft">${quand(d)}</span></button>`).join('')}${fermerBtn()}`);
+      shut(); c.rp = k[0] === 'f' ? (S.at?.lims?.[k.slice(1)] || Date.now() + 36e5) + 60000 : k[0] === 'm' ? moment(decodeURIComponent(k.slice(1)), Date.now(), m) || plusTard('h1') : plusTard(k, Date.now(), m); S.conv = null; o.aller('home'); toast(L`Discussion reportée`, () => { delete c.rp; draw(1); });
     },
+    renommer(i) { const c = o.S().chats.find(c => c.id == i); if (!c) return; dlg(`<h1 id="dt">${L`Renommer la discussion`}</h1><label><b>${L`Titre`}</b><input type="text" id="rnt" maxlength="70" value="${esc(c.t)}" autocomplete="off"></label>${btn('renommerok:' + i, L`Enregistrer`)}${fermerBtn()}`); document.querySelector('#rnt').select(); },
+    renommerok(i) { const c = o.S().chats.find(c => c.id == i), t = document.querySelector('#rnt').value.trim(); if (c && t) c.t = t; shut(); draw(1); },
     revient(i) { const c = o.S().chats.find(c => c.id == i); if (c) delete c.rp; draw(1); },
     // Tâches planifiées : un message envoyé à Bob à heure fixe (taches.js calcule les dates, atelier.js les lance).
     tacheneuve(i = '') {
@@ -222,7 +227,7 @@ export function reglages(o) {
       const ici = t.p ? [{ id: t.p.id, nom: t.p.d }, ...l.filter(d => d.id !== t.p.id)] : l;
       dlg(`<h1 id="dt">${t.id ? L`Modifier la tâche` : L`Nouvelle tâche`}</h1><label><b>${L`Nom`}</b><input type="text" id="tn" value="${esc(t.n || '')}" maxlength="80" autocomplete="off"></label>
 <label><b>${L`Message pour Bob`}</b><textarea id="tm" rows="4" maxlength="4000">${esc(t.m || '')}</textarea></label>
-<label><b>${L`Projet`}</b><select id="tp"><option value="">${L`Sans projet`}</option>${ici.map(d => `<option value="${esc(d.id)}" data-n="${esc(d.nom)}"${t.p?.id === d.id ? ' selected' : ''}>${esc(d.nom)}</option>`).join('')}</select></label>
+<label><b>${L`Projet`}</b><select id="tp"><option value="">${L`Sans projet`}</option>${ici.map(d => `<option value="${esc(d.id)}" data-n="${esc(d.nom)}"${t.p?.id === d.id ? ' selected' : ''}>${esc(d.nom)}</option>`).join('')}</select></label><label class="coche"><input type="checkbox" id="tc"${t.cw ? ' checked' : ''}><span>${L`Dans une copie de travail neuve, si un projet est choisi`}</span></label>
 <label><b>${L`Quand`}</b><select id="tq">${[['jour', L`Tous les jours`], ['semaine', L`Du lundi au vendredi`], ['heures', L`Toutes les quelques heures`]].map(([k, n]) => `<option value="${k}"${(t.q || 'jour') === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
 <label><b>${L`Heure de départ`}</b><input type="time" id="th" value="${esc(t.h || '09:00')}"></label>
 <label><b>${L`Nombre d’heures entre deux départs`}</b><input type="number" id="tx" min="1" max="168" value="${+t.x || 6}"></label>
@@ -232,7 +237,7 @@ export function reglages(o) {
       const v = k => document.querySelector('#' + k), a = o.S().at ||= { d: true }, n = v('tn').value.trim(), m = v('tm').value.trim(), z = v('terr');
       if (!n || !m) { z.textContent = L`Donnez un nom à la tâche et écrivez le message pour Bob.`; z.hidden = false; return; }
       const d = v('tp').selectedOptions[0], q = v('tq').value, l = a.taches ||= [];
-      const t = { id: +i || Date.now(), n, m, q, h: /^\d\d:\d\d$/.test(v('th').value) ? v('th').value : '09:00', x: Math.min(168, Math.max(1, Math.round(+v('tx').value) || 6)), on: 1, ...d.value ? { p: { id: d.value, d: d.dataset.n } } : {} };
+      const t = { id: +i || Date.now(), n, m, q, h: /^\d\d:\d\d$/.test(v('th').value) ? v('th').value : '09:00', x: Math.min(168, Math.max(1, Math.round(+v('tx').value) || 6)), on: 1, ...d.value ? { p: { id: d.value, d: d.dataset.n }, ...v('tc').checked ? { cw: 1 } : {} } : {} };
       t.pr = prochain(t); const j = l.findIndex(x => x.id === t.id); j < 0 ? l.push(t) : l[j] = t;
       shut(); draw(1);
     },
@@ -245,8 +250,7 @@ export function reglages(o) {
       dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Licence`}</h1></div><pre class="lic" tabindex="0">${esc(t.slice(0, 400000))}</pre>`, 'feuille');
     },
     rgallege() {
-      const S = o.S(), vieux = Date.now() - 30 * 864e5; let n = 0;
-      for (const c of S.chats) if (c.who === S.cur && c.a === 'code' && (c.ts || 0) < vieux) for (const g of c.ms) if (g.et?.length) { n += g.et.length; delete g.et; }
+      const n = o.alleger(30);
       draw(1); toast(n ? L`${n} étapes retirées des anciennes discussions` : L`Rien à retirer : aucune discussion de plus de 30 jours ne garde d’étapes.`);
     },
     desarchive(i) { const c = o.S().chats.find(c => c.id == i); if (c) c.ar = 0; draw(1); },

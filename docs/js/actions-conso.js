@@ -58,12 +58,12 @@ export const actionsConso = (o, E) => { const { $, btn, conv, D, dlg, draw, ferm
     },
     async compacter() {
       const c = conv(), x = mod(), n = c.ms.length; if (E.busy || !x) return;
-      const b = $('[data-a="compacter"]'); b.disabled = true; b.textContent = L`Je résume…`; E.busy = c.id; const s = E.stop = new AbortController();
+      const b = $('[data-a="compacter"]'); if (b) { b.disabled = true; b.textContent = L`Je résume…`; } else toast(L`Je résume…`); E.busy = c.id; const s = E.stop = new AbortController();
       try {
         await o.resumer(c, x, n, s.signal);
         toast(L`Discussion résumée`);
       } catch (e) { console.error(e.message); if (!s.signal.aborted) toast(x.pro ? pro.panne(e, x.pro) : L`Le résumé n’a pas marché. Réessayez.`); }
-      E.busy = 0; E.stop = null; if (D.contains(b)) shut(); draw(1);
+      E.busy = 0; E.stop = null; if (b && D.contains(b)) shut(); draw(1);
     },
     budget(e = '', v = me().bud || '') { dlg(`<h1 id="dt">${L`Limite du mois`}</h1><p>${L`Bob s’arrête avant d’envoyer une nouvelle demande quand l’estimation atteint ce montant.`}</p><label><b>${L`Montant en dollars`}</b><input type="text" inputmode="decimal" id="bu" value="${esc(v)}" placeholder="20"></label>${e ? `<p class="err" role="alert">${e}</p>` : ''}<p class="soft">${L`C’est une estimation faite sur cet appareil. Fixez aussi une limite chez Anthropic ou OpenAI.`}</p>${btn('budok', L`Enregistrer`)}${me().bud ? btn('budok:0', L`Retirer la limite`, 'alt') : ''}${fermerBtn()}`); $('#bu').focus(); },
     budok(z) { const v = z === '0' ? '0' : $('#bu').value.trim().replace(/[\s$]/g, '').replace(',', '.'), n = /^\d+(\.\d+)?$/.test(v) ? +v : NaN; if (!(n >= 0) || !n && z !== '0') return X.budget(v ? L`Écrivez un montant plus grand que zéro, par exemple 20.` : L`Écrivez d’abord un montant, par exemple 20.`, $('#bu').value); if (n) me().bud = Math.round(n * 100) / 100; else delete me().bud; shut(); draw(1); },

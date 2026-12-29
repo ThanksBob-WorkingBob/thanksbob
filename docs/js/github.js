@@ -31,7 +31,11 @@ export const chercher = q => api('/search/issues?' + new URLSearchParams({ q, so
 export const demande = (d, n) => api(`${chem(d)}/pulls/${n}`);
 
 /** Fusionne une pull request, avec la méthode choisie dans les paramètres : merge, squash ou rebase. */
-export const fusionner = (d, n, m) => api(`${chem(d)}/pulls/${n}/merge`, { method: 'PUT', body: { merge_method: m || 'merge' } });
+/** `net` : retire du message les lignes ajoutées par les IA pour se nommer. Seule la fusion en une version réécrit ce message. */
+export const fusionner = async (d, n, m, net) => {
+  let dit = {}; if (net && m === 'squash') { const l = await api(`${chem(d)}/pulls/${n}/commits?per_page=100`); dit = { commit_message: l.length > 1 ? l.map(x => '* ' + net(x.commit.message)).join('\n\n') : net(l[0]?.commit.message || '').split('\n').slice(1).join('\n').trim() }; }
+  return api(`${chem(d)}/pulls/${n}/merge`, { method: 'PUT', body: { merge_method: m || 'merge', ...dit } });
+};
 
 const chem = d => '/repos/' + d.split('/').map(encodeURIComponent).join('/'), ref = b => b.split('/').map(encodeURIComponent).join('/');
 /** Dernier état du projet : { tete, base, fichiers, tous }. */

@@ -20,7 +20,7 @@ const NOMS = () => ({ menu: L`Largeur du menu`, details: L`Largeur des détails`
 
 let t = {};
 try { const x = JSON.parse(localStorage.getItem(LIEU)) || {}; for (const k in BORDS) if (x[k] > 0 && x[k] < 5000) t[k] = Math.round(x[k]); } catch {}
-const garder = () => { try { if (Object.keys(t).length) localStorage.setItem(LIEU, JSON.stringify(t)); else localStorage.removeItem(LIEU); } catch {} };
+const garder = () => { noterFil(); try { if (Object.keys(t).length) localStorage.setItem(LIEU, JSON.stringify(t)); else localStorage.removeItem(LIEU); } catch {} };
 const borner = (k, v) => { const [, , , , min, max] = BORDS[k]; return Math.round(Math.max(min(), Math.min(max(), v))); };
 /** Applique les tailles gardées. Une fenêtre devenue plus petite les réduit à l'écran, sans oublier celles que la personne a choisies. */
 export const appliquer = () => {
@@ -32,6 +32,10 @@ export const appliquer = () => {
 /** Le bord à tirer, à poser à côté de la section. */
 export const bord = k => `<div class="bord ${BORDS[k][2] ? 'debout' : 'couche'}" data-bord="${k}" role="separator" tabindex="0" aria-orientation="${BORDS[k][2] ? 'vertical' : 'horizontal'}" aria-label="${NOMS()[k]}" title="${L`Tirez pour changer la taille. Deux clics : taille d’origine.`}"></div>`;
 export const oublier = (...l) => { for (const k of l.length ? l : Object.keys(BORDS)) delete t[k]; garder(); appliquer(); };
+/** Le panneau de droite garde une largeur par discussion : celle de `fil` prend la place de l'actuelle ('' : la largeur commune). */
+const parFil = (() => { try { return JSON.parse(localStorage.getItem(LIEU + '-fils')) || {}; } catch { return {}; } })(); let filIci = '';
+const noterFil = () => { if (!filIci) return; if (t.projet) { delete parFil[filIci]; parFil[filIci] = t.projet; } else delete parFil[filIci]; for (const k of Object.keys(parFil).slice(0, -200)) delete parFil[k]; try { localStorage.setItem(LIEU + '-fils', JSON.stringify(parFil)); } catch {} };
+let commune; export const pourFil = fil => { if (fil === filIci) return; if (!filIci) commune = t.projet; filIci = fil; const v = fil ? +parFil[fil] || commune : commune; if (v > 0) t.projet = v; else delete t.projet; appliquer(); };
 export const changees = () => Object.keys(t).length > 0;
 
 let attend = 0;
