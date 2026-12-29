@@ -134,7 +134,7 @@ struct InfosLegales: View {
     var body: some View {
         NavigationStack {
             Form {
-                Link("Politique de confidentialité", destination: URL(string: "https://thanksbob.app/site/confidentialite.html")!)
+                Link("Politique de confidentialité", destination: URL(string: "https://thanksbob.app/confidentialite.html")!)
                 Section("Les IA") { Text("Les IA proposées sont open source : chacune indique son éditeur et sa licence.") }
                 #if os(macOS)
                 Section { Text(verbatim: Self.swiftTerm).font(.caption).textSelection(.enabled) } header: { Text(verbatim: "SwiftTerm (MIT)") }

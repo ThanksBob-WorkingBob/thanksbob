@@ -11,7 +11,7 @@ const nommer = on => {
   marque.dataset.duo = +on; marque.querySelector('.bouche').setAttribute('d', BOUCHE(on)); marque.setAttribute('aria-label', on ? 'Working Bob' : 'Thanks Bob');
 };
 
-// La planche img/guerrier-pieces.webp : x, y, largeur, hauteur, puis la place sur Bob (sur 1000). Écrit par bob3d/guerrier_images.py.
+// La planche img/guerrier-planche.webp : x, y, largeur, hauteur, puis la place sur Bob (sur 1000). Écrit par bob3d/guerrier_images.py.
 const PLACES = {sabre: [0, 0, 734, 799, 139, 87], bras_nus: [0, 801, 704, 323, 157, 437], bandeau: [0, 1126, 481, 147, 203, 319], pans: [483, 1126, 255, 139, 659, 284], etoile: [740, 1126, 124, 138, 478, 560], brassard_d: [0, 1275, 165, 138, 692, 455], rang2: [167, 1275, 682, 119, 128, 666], rang1: [0, 1415, 691, 116, 123, 608], rang0: [0, 1533, 687, 110, 124, 556], brassard_g: [689, 1533, 149, 102, 152, 628]};
 const VENTRE = [.538, .630], YEUX = [[.393, .491], [.608, .435]], NOIR = 1.15; // NOIR : quand la vague part de l'étoile
 // Chaque pièce : t le choc, d la durée du vol, de : d'où elle vient, r : tours, z : grossissement au départ, f : force du choc.
@@ -116,7 +116,7 @@ function jouer([bleu, nu, planche], fin, sens) {
   });
 }
 
-const images = () => Promise.all(['../img/bob.webp', 'img/guerrier-nu.webp', 'img/guerrier-pieces.webp'].map(image));
+const images = () => Promise.all(['../img/bob.webp', 'img/guerrier-nu.webp', 'img/guerrier-planche.webp'].map(image));
 let vivant; // le Bob du haut de la page, figé (elan 0) tant qu'il n'a pas la place
 /** Pose le Bob de l'application dans une boîte, invisible et figé dans la pose de l'image. */
 async function vivre(b, classe) {
