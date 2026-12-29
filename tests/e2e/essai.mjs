@@ -96,6 +96,16 @@ await etape('commencer avec Claude, sans installer d’IA', async () => {
   assert.deepEqual(soucis, []); await ctx.close();
 });
 
+await etape('affichage : rien ne se recouvre en haut d’une discussion, un mot très long ne fait pas défiler la page', async () => {
+  const { p, ctx, soucis } = await ouvrir({ avant, tel: 1 });
+  await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'theme:terminal'; document.querySelector('#app').append(b); b.click(); }); await pause(400);
+  await dire(p, 'Un' + 'mottrèslong'.repeat(20));
+  const v = await p.evaluate(() => { const l = document.querySelector('#log'), b = [...document.querySelectorAll('.top > *')].map(e => e.getBoundingClientRect()).filter(r => r.width).sort((a, b) => a.left - b.left); return { large: l.scrollWidth - l.clientWidth, dessus: b.some((r, i) => i && r.left < b[i - 1].right - 1), nom: document.querySelector('.top .nom')?.offsetWidth }; });
+  assert.ok(v.large <= 1, 'la page ne défile pas sur le côté'); assert.equal(v.dessus, false, 'les boutons du haut ne se recouvrent pas'); assert.ok(v.nom > 30, 'le nom de l’IA se lit');
+  await toucher(p, 'filmenu'); assert.match(await p.locator('#dlg').innerText(), /Épingler[\s\S]*Archiver[\s\S]*Supprimer/);
+  assert.deepEqual(soucis, []); await ctx.close();
+});
+
 await etape('bas des Paramètres : infos, pages légales, version et taille de l’écran', async () => {
   const { p, ctx, soucis } = await ouvrir({ avant, tel: 1 });
   const aller = async a => { await p.evaluate(a => document.querySelector(`[data-a="${a}"]`).click(), a); await pause(300); };
