@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Les numéros de version, de l’application et du site, suivent ceux de la branche visée
+      - name: Le numéro de version suit celui de la branche visée
         if: github.event_name == 'pull_request'
         env:
           VISEE: ${{ github.base_ref }}
