@@ -7,6 +7,8 @@ struct ReglagesMobile: View {
     @Environment(Etat.self) private var etat
     @Environment(SuiviMobile.self) private var suivi
     @State private var question: Question?
+    /// Pour les photos d'essai : la page « Relier GitHub », ouverte.
+    @State private var relier = EssaiMobile.ecran == "relier"
 
     var body: some View {
         Form {
@@ -49,6 +51,7 @@ struct ReglagesMobile: View {
         .formStyle(.grouped)
         .fondMobile()
         .navigationTitle(L("Réglages"))
+        .navigationDestination(isPresented: $relier) { RelierGitHub() }
         .question($question)
     }
 

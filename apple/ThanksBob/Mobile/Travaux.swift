@@ -91,7 +91,7 @@ struct TravauxMobile: View {
         .navigationTitle(L("Travaux"))
         .toolbar { ToolbarItem(placement: .topBarTrailing) { if suivi.charge { ProgressView() } } }
         .refreshable { await suivi.rafraichir() }
-        .safeAreaBar(edge: .bottom) { if suivi.relie, !suivi.garde.projets.isEmpty { Confier() } }
+        .safeAreaBar(edge: .bottom) { if suivi.relie, !suivi.garde.projets.isEmpty { Confier().voileBas() } }
         .navigationDestination(item: $montre) { DetailMobile(depart: $0) }
         .onChange(of: suivi.copie.maj, initial: true) { if EssaiMobile.ecran == "detail", montre == nil { montre = suivi.partie(.decider).first } }
     }
@@ -197,7 +197,7 @@ extension Travail.Action {
         switch self {
         case .fusionner: L("Fusionner")
         case .refuser: L("Refuser")
-        case .changer: L("Demander un changement")
+        case .changer: L("Faire corriger")
         case .arreter: L("Arrêter")
         }
     }

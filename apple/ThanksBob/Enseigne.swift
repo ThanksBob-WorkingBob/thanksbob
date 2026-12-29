@@ -147,7 +147,7 @@ struct Bascule: View {
                         #if os(macOS)
                         Text(working ? "Thème sombre, pensé pour coder" : "Passer à Working Bob, pour coder").font(.subheadline).foregroundStyle(.secondary)
                         #else
-                        Text(working ? "Suivre, décider, confier" : "Passer à Working Bob, pour suivre vos projets").font(.subheadline).foregroundStyle(.secondary)
+                        Text(working ? "Suivre, décider, confier" : "Passer à Working Bob, pour suivre vos projets").font(.subheadline).foregroundStyle(.secondary).frame(width: 172, alignment: .leading)
                         #endif
                     }
                 }

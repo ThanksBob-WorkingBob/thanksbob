@@ -5,19 +5,26 @@ APP="$1"; ID=app.thanksbob.ThanksBob; mkdir -p sortie/mobile
 SIM=$(xcrun simctl list devices available | grep -E "^ +iPhone [0-9]+ Pro \(" | head -1 | grep -oE "[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}")
 [ -n "$SIM" ] || SIM=$(xcrun simctl list devices available | grep -E "^ +iPhone" | head -1 | grep -oE "[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}")
 [ -n "$SIM" ] || { echo "::error::Pas de simulateur d'iPhone ici."; exit 1; }
-xcrun simctl boot "$SIM"; xcrun simctl bootstatus "$SIM" -b > /dev/null
+xcrun simctl boot "$SIM"; xcrun simctl bootstatus "$SIM" -b > /dev/null & B=$!
+# Sur une machine lente, le simulateur met plusieurs minutes à démarrer. Au-delà de dix, on renonce.
+for _ in $(seq 120); do kill -0 $B 2> /dev/null || break; sleep 5; done
+kill -0 $B 2> /dev/null && { kill $B; echo "::error::Le simulateur d'iPhone ne démarre pas."; exit 1; }
+echo "Simulateur prêt : $(xcrun simctl list devices booted | grep -E "^ +iPhone" | head -1)"
 xcrun simctl install "$SIM" "$APP" || { echo "::error::L'application ne s'installe pas dans le simulateur."; exit 1; }
 RATE=0
 photo() { # écran, langue, secondes
-  SIMCTL_CHILD_THANKSBOB_ESSAI=mobile SIMCTL_CHILD_THANKSBOB_ECRAN=$1 xcrun simctl launch --console-pty "$SIM" $ID -AppleLanguages "($2)" > sortie/mobile/$1-$2.log 2>&1 &
-  sleep "${3:-9}"; xcrun simctl io "$SIM" screenshot sortie/mobile/$1-$2.png > /dev/null 2>&1
+  SIMCTL_CHILD_THANKSBOB_ESSAI=mobile SIMCTL_CHILD_THANKSBOB_ECRAN=$1 xcrun simctl launch --console-pty "$SIM" $ID -AppleLanguages "($2)" > sortie/mobile/$1-$2.log 2>&1 & P=$!
+  # L'essai dit quand l'écran est prêt. Le premier démarrage est lent.
+  for _ in $(seq "${3:-30}"); do sleep 1; grep -aq "ESSAI mobile, écran" sortie/mobile/$1-$2.log && break; kill -0 $P 2> /dev/null || break; done
+  sleep 6; xcrun simctl io "$SIM" screenshot sortie/mobile/$1-$2.png > /dev/null 2>&1
   # Une application tombée ne se laisse pas arrêter.
   xcrun simctl terminate "$SIM" $ID 2> /dev/null || { echo "::error::iPhone, $1 ($2) : l'application s'est fermée seule."; RATE=1; }
-  wait; grep -a "ESSAI" sortie/mobile/$1-$2.log | sed "s/^ESSAI /::notice::iPhone, $1 ($2) : /"
+  sleep 1; kill $P 2> /dev/null; wait $P 2> /dev/null
+  grep -a "ESSAI" sortie/mobile/$1-$2.log | sed "s/^ESSAI /::notice::iPhone, $1 ($2) : /"
   grep -aq "ESSAI mobile, écran" sortie/mobile/$1-$2.log || { echo "::error::iPhone, $1 ($2) : l'essai n'a pas démarré. $(tail -3 sortie/mobile/$1-$2.log | tr '\n' ' ')"; RATE=1; }
   grep -aq "RATÉ" sortie/mobile/$1-$2.log && RATE=1
 }
-photo travaux fr 30
+photo travaux fr 240
 for e in detail projets reglages relier accueil; do photo $e fr; done
 for l in en es de ja ko; do photo travaux $l; done
 [ "$(grep -ah "ESSAI mobile :" sortie/mobile/travaux-*.log | wc -l)" -eq 6 ] || { echo "::error::iPhone : les travaux d'exemple ne se rangent pas dans toutes les langues."; RATE=1; }

@@ -109,7 +109,7 @@ struct ProjetMobile: View {
                 }
             }
         }
-        .safeAreaBar(edge: .bottom) { if projet != nil { Confier(projet: nom) } }
+        .safeAreaBar(edge: .bottom) { if projet != nil { Confier(projet: nom).voileBas() } }
         // Recharge quand les travaux du projet bougent : un ticket confié apparaît tout de suite.
         .task(id: l.count) { tickets = await suivi.tickets(nom) }
         .refreshable { await suivi.rafraichir(); tickets = await suivi.tickets(nom) }

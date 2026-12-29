@@ -34,7 +34,7 @@ struct DetailMobile: View {
         .navigationTitle(Text(verbatim: "#" + String(t.numero)))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .topBarTrailing) { menu(t) } }
-        .safeAreaBar(edge: .bottom) { bas(t) }
+        .safeAreaBar(edge: .bottom) { bas(t).voileBas() }
         // Recharge quand le travail bouge : essais finis, commentaire ajouté, fusion.
         .task(id: t.maj) { await charger() }
         .refreshable { await charger() }

@@ -268,6 +268,15 @@ extension View {
             .background(Palette.carte, in: .rect(cornerRadius: 20))
             .overlay { RoundedRectangle(cornerRadius: 20).strokeBorder(Palette.trait) }
     }
+    /// Sous la saisie du bas, la liste s'efface : rien ne se lit à travers.
+    func voileBas() -> some View {
+        background {
+            LinearGradient(stops: [.init(color: Palette.fond.opacity(0), location: 0), .init(color: Palette.fond.opacity(0.95), location: 0.4), .init(color: Palette.fond, location: 1)], startPoint: .top, endPoint: .bottom)
+                .padding(.top, -28)
+                .ignoresSafeArea(edges: .bottom)
+                .allowsHitTesting(false)
+        }
+    }
     func question(_ q: Binding<Question?>) -> some View {
         alert(q.wrappedValue?.titre ?? "", isPresented: Binding { q.wrappedValue != nil } set: { if !$0 { q.wrappedValue = nil } }, presenting: q.wrappedValue) { x in
             Button(x.oui, role: x.danger ? .destructive : nil) { Task { await x.faire() } }
