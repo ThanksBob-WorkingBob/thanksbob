@@ -6,15 +6,22 @@ on:
   push:
     paths: ['apple/**', '.github/workflows/xcode.yml']
   workflow_dispatch:
+    inputs:
+      machine: { type: string, default: macos-26, description: 'Machine de GitHub. macos-26-intel quand les Mac Apple Silicon manquent.' }
 jobs:
   construire:
-    runs-on: macos-26
+    runs-on: ${{ inputs.machine || 'macos-26' }}
     timeout-minutes: 60
     defaults:
       run:
         working-directory: apple
     steps:
       - uses: actions/checkout@v4
+      - name: Prendre Xcode 26
+        # Sur une machine plus ancienne, Xcode 26 est installé à côté d'un autre.
+        run: |
+          xcodebuild -version | head -1 | grep -q "Xcode 26" || sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          xcodebuild -version | head -1
       - name: Essayer le suivi de GitHub (Working Bob sur iPhone)
         # Le code qui parle à GitHub, face à un faux GitHub et à de vraies réponses gardées : sans téléphone.
         id: suivi
@@ -35,7 +42,7 @@ jobs:
           for c in NSMicrophoneUsageDescription NSSpeechRecognitionUsageDescription CFBundleDisplayName; do /usr/libexec/PlistBuddy -c "Print :$c" "$P" > /dev/null || { echo "::error::$c manque."; exit 1; }; done
       - name: Compiler pour le simulateur
         run: |
-          xcodebuild -project ThanksBob.xcodeproj -scheme ThanksBob -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO build > simulateur.log 2>&1 || { grep -E "error:" simulateur.log | sort -u | head -40 | sed 's/^/::error::/'; tail -5 simulateur.log; exit 1; }
+          xcodebuild -project ThanksBob.xcodeproj -scheme ThanksBob -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=$(uname -m) ONLY_ACTIVE_ARCH=NO build > simulateur.log 2>&1 || { grep -E "error:" simulateur.log | sort -u | head -40 | sed 's/^/::error::/'; tail -5 simulateur.log; exit 1; }
       - name: Ouvrir Working Bob dans le simulateur, écran par écran
         run: bash essai-mobile.sh build/Build/Products/Debug-iphonesimulator/ThanksBob.app
       - uses: actions/upload-artifact@v4
