@@ -21,7 +21,19 @@ jobs:
       - uses: actions/checkout@v4
       - name: Compiler pour le simulateur
         run: |
-          xcodebuild -project WorkingBobMobile.xcodeproj -scheme WorkingBobMobile -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build build > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head -10 | sed 's/^/::error::/'; tail -5 build.log; exit 1; }
+          # Compiler prend 2 à 3 minutes. Au bout de 8, c'est coincé : on arrête, on dit où, et on réessaie une fois.
+          for essai in 1 2; do
+            xcodebuild -project WorkingBobMobile.xcodeproj -scheme WorkingBobMobile -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build OTHER_SWIFT_FLAGS='$(inherited) -Xfrontend -solver-expression-time-threshold=60' build > build.log 2>&1 &
+            P=$!; for n in $(seq 96); do kill -0 $P 2> /dev/null || break; sleep 5; done
+            if kill -0 $P 2> /dev/null; then
+              echo "::warning::Compilation coincée (essai $essai) : $(tail -1 build.log | cut -c1-300)"
+              ps -Ao etime,time,command | grep -E 'swift-frontend|actool|swift-build' | grep -v grep | cut -c1-200 | head -5
+              kill -9 $P; pkill -9 swift-frontend || true; wait $P 2> /dev/null || true; rm -rf build; continue
+            fi
+            wait $P && exit 0
+            grep -E "error:" build.log | sort -u | head -10 | sed 's/^/::error::/'; tail -5 build.log; exit 1
+          done
+          exit 1
       - name: Une capture par écran
         run: ./captures.sh
       - name: Ranger les captures dans la branche

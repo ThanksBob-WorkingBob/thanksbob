@@ -71,10 +71,17 @@ struct Carre: ButtonStyle {
     var cote = Forme.icone, fort = false, nu = false
     @Environment(\.isEnabled) private var actif
     func makeBody(configuration: Configuration) -> some View {
-        let fond = fort ? Color.white.opacity(!actif ? 0.25 : configuration.isPressed ? 0.85 : 1) : Color.white.opacity(nu && configuration.isPressed ? 0.15 : 0)
+        let forme = RoundedRectangle(cornerRadius: Forme.bouton)
+        let matiere: Glass = fort || nu ? Glass.identity : Glass.regular.interactive()
         return configuration.label.labelStyle(.iconOnly).font(.system(size: 16, weight: .medium)).foregroundStyle(fort ? Color.black : Theme.encre)
-            .frame(width: cote, height: cote).background(fond, in: .rect(cornerRadius: Forme.bouton))
-            .glassEffect(fort || nu ? .identity : .regular.interactive(), in: .rect(cornerRadius: Forme.bouton)).doigt(cote)
+            .frame(width: cote, height: cote)
+            .background(Color.white.opacity(clarte(configuration.isPressed)), in: forme)
+            .glassEffect(matiere, in: forme)
+            .doigt(cote)
+    }
+    private func clarte(_ appui: Bool) -> Double {
+        if fort { return !actif ? 0.25 : appui ? 0.85 : 1 }
+        return nu && appui ? 0.15 : 0
     }
 }
 
