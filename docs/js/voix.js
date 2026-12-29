@@ -66,7 +66,7 @@ export const voixWb = (o, E) => {
     barre.dataset.mode = mode; animer();
   };
 
-  // Où elle se pose : sur la ligne des boutons du haut, au bord gauche de la zone d'écriture, et jusqu'au-dessus d'elle quand tout est ouvert.
+  // Où elle se pose : sous la barre du haut, qu'elle ne coupe jamais, au bord gauche de la zone d'écriture, et jusqu'au-dessus d'elle quand tout est ouvert.
   const ECART = 12, MIN = 156, BAS = 162;
   let haute = 0;
   const la = () => o.wb() && reg().voix && o.pc() && o.enregistre && E.S.dic !== 'non' && ['chat', 'home'].includes(E.S.v);
@@ -75,7 +75,7 @@ export const voixWb = (o, E) => {
     H.classList.remove('vxs');
     if (!z || z.width < 340) return cacher();
     barre.hidden = false;   // avant de mesurer : une barre cachée n'a pas de taille
-    const rep = $('main [data-a="atterm"]')?.getBoundingClientRect(), y = rep?.height ? rep.top : 6, x = z.left + 32, say = E.S.v === 'chat' && $('.say')?.getBoundingClientRect(), t = $('#atb')?.offsetHeight || mesT.offsetHeight;
+    const y = Math.round(Math.max($('main .top')?.getBoundingClientRect().bottom || 40, z.top)) + ECART, x = z.left + 32, say = E.S.v === 'chat' && $('.say')?.getBoundingClientRect(), t = $('#atb')?.offsetHeight || mesT.offsetHeight;
     // La même taille que les sections soient ouvertes ou fermées. Une longue dictée agrandit la zone d'écriture : la barre lui laisse la place.
     const place = innerHeight - t - BAS - (mesS.offsetHeight - 56) - y - ECART; if (place < MIN) return cacher();
     haute = Math.round(Math.max($('#toast').hidden ? MIN : MIN - 48, Math.min(place, say ? say.top - y - ECART - (o.rep?.besoin() || 0) : place)));

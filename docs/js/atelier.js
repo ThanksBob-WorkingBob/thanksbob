@@ -279,7 +279,7 @@ export function atelier(o, E) {
     $('#atttys').dataset.vide = ttys.length ? '' : L`Appuyez sur + pour ouvrir un terminal.`;
   }
 
-  const aide = aideEditeur(o, E, { regl, proj: () => proj, ed: () => ed, lancer: c => lancer(c), peindre: () => { if (vu()) etatLigne(); } });
+  const aide = aideEditeur(o, E, { regl, cli: (...x) => cli(...x), proj: () => proj, ed: () => ed, lancer: c => lancer(c), peindre: () => { if (vu()) etatLigne(); } });
 
   const relit = relecture(o, E, { libre: () => libre(), vider: () => vider(), rafraichir, ecrire: () => actions.atecrit(), oublier: l => { if (!proj) return; for (const p of l || [...proj.etats.keys()]) proj.etats.delete(p); proj.vu = ''; } });
 
@@ -679,7 +679,7 @@ export function atelier(o, E) {
     /** Sous la saisie de la page d'ouverture : ouvrir autre chose, et ce qui tourne la nuit. Sans IA, celles à relier. */
     suite() {
       const f = () => Object.entries(o.pro).map(([k, p]) => `<button data-a="pro:${k}">${ic(o.relie(k) ? 'ok' : 'plus')}<span><b>${o.compteIa(k) === 'codex' ? 'ChatGPT' : p.f}</b><em>${o.parOu(k)}</em></span></button>`).join('');
-      return `<div class="wba"><div class="wbd">${PONT ? `<button class="btn alt" data-a="atdossier">${ic('projet')}${L`Ouvrir un dossier`}</button>` : ''}<button class="btn alt" data-a="projetsgh">${ic('code')}${L`Projet GitHub`}</button>${PONT && rec?.length ? `<button class="btn alt" data-a="nuitneuf">${ic('horloge')}${L`Confier pour la nuit`}</button>` : ''}${regl().visite ? '' : `<button class="btn alt" data-a="visite:0">${ic('etoiles')}${L`Visite guidée`}</button>`}</div>${PONT ? N.accueil() : ''}${PONT && !o.mod() ? `<h2>${L`IA pour coder`}</h2><div class="wbi"><button data-a="besoin">${ic('cube')}<span><b>${L`Installer Bob`}</b><em>${L`Gratuit, sur cet appareil`}</em></span></button>${f()}</div>` : ''}</div>`;
+      return `<div class="wba"><div class="wbd">${PONT ? `<button class="btn alt" data-a="atdossier">${ic('projet')}${L`Ouvrir un dossier`}</button>` : ''}<button class="btn alt" data-a="projetsgh">${ic('code')}${L`Projet GitHub`}</button>${PONT && rec?.length ? `<button class="btn alt" data-a="nuitneuf">${ic('horloge')}${L`Confier pour la nuit`}</button>` : ''}${regl().visite ? '' : `<button class="btn alt" data-a="visite:0">${ic('etoiles')}${L`Visite guidée`}</button>`}</div>${PONT ? N.accueil() : ''}${PONT && !o.mod() ? `<h2>${L`IA pour coder`}</h2><div class="wbi">${f()}<button data-a="besoin">${ic('cube')}<span><b>${L`Installer Bob`}</b><em>${L`Gratuit, sur cet appareil`}</em></span></button></div>` : ''}</div>`;
     },
     relit, ctx, apres: aide.apres, faire: a => FAIRE[a]?.(), vu, vif, montrer, vider, libre, copieSeule, ouvertIci: id => vu() && !!id && proj?.id === id, lancer: (x, b, autre, fil) => b && regl().sanslocal ? Promise.reject(new Error('Commands are turned off on this computer. Do not ask again.')) : lancer(x, b, autre, fil), rafraichir, saisie, actions, fichiers() { regl().d = true; vueD = 'fichiers'; montrer(); }, taille: () => peindre(), direct: id => (id ? accesDe(id) : accesIci()) === 'direct', regl, lieux,
     chercher: (q, id) => pont('chercher', id || proj.id, q),

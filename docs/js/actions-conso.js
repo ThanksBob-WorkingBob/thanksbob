@@ -45,7 +45,7 @@ export const actionsConso = (o, E) => { const { $, btn, conv, D, dlg, draw, ferm
         const l = await pro.verifier(f, c);
         if (!l.length) return X.procle(f, L`Cette clé ne donne accès à aucune IA.`);
         pro.poser(qui, f, { cle: c, l }); if (E.S.cur !== qui) return;
-        if (me().model !== 'auto') me().model = 'p-' + encodeURIComponent(pro.conseillee(l).id); if (t && D.contains(t)) shut(); draw(1); toast(L`${p.f} est prêt`);
+        if (me().model !== 'auto') me().model = 'p-' + encodeURIComponent(pro.conseillee(l).id); if (t && D.contains(t)) shut(); if (E.S.v === 'wel') X.entrer(); else draw(1); toast(L`${p.f} est prêt`);
       } catch (e) { console.error(e.message); if (!t || D.contains(t)) X.procle(f, e.status === 401 ? L`${p.n} a refusé cette clé.` : pro.panne(e, f)); }
     },
     async openrouter() {

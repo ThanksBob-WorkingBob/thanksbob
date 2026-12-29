@@ -77,12 +77,23 @@ await etape('premiers écrans : l’IA se choisit avant la connexion', async () 
   // Sans IA : une seule action mise en avant, la saisie sous les cartes, rien à chercher tant qu'il n'y a rien.
   assert.equal(await p.locator('[data-a="besoin"]').count(), 1, 'un seul « Installer Bob »');
   assert.match(await p.locator('.acc .premier').textContent(), /^Installer Bob · /);
-  assert.equal(await p.locator('.acc .saisie #say').getAttribute('placeholder'), 'Installez Bob pour poser une question');
+  assert.equal(await p.locator('.acc .saisie #say').getAttribute('placeholder'), 'Choisissez une IA pour commencer');
   assert.equal(await p.locator('nav.side #q').count(), 0);
   assert.match(await p.locator('nav.side').innerText(), /Accueil[\s\S]*Outils[\s\S]*Vos discussions apparaîtront ici\./);
   await toucher(p, 'go:plus'); assert.equal(await titre(p), 'Outils');
   assert.deepEqual(soucis, []);
   await ctx.close();
+});
+
+await etape('commencer avec Claude, sans installer d’IA', async () => {
+  const routes = ctx => ctx.route(/api\.anthropic\.com/, r => r.fulfill({ status: r.request().method() === 'OPTIONS' ? 204 : 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, contentType: 'application/json', body: r.request().method() === 'OPTIONS' ? '' : JSON.stringify({ data: [{ type: 'model', id: 'claude-opus-5-6', display_name: 'Claude Opus 5.6', max_input_tokens: 1000000 }], has_more: false }) }));
+  const { p, ctx, soucis } = await ouvrir({ routes });
+  await toucher(p, 'next'); assert.equal(await p.locator('#app [data-a="pro:openai"]').count(), 1); await toucher(p, 'pro:anthropic');
+  await p.fill('#pk', 'sk-ant-essai-' + 'a'.repeat(30)); await p.waitForSelector('#dlg', { state: 'hidden' }); await pause(300);
+  if (await p.locator('#app main [data-a="entrer"]').count()) await toucher(p, 'entrer');
+  assert.equal(await titre(p), 'Bonjour'); assert.equal(await p.locator('[data-a^="besoin"], .installer').count(), 0, 'plus rien à installer');
+  assert.equal(await p.locator('#say').getAttribute('placeholder'), 'Poser une question'); assert.match(await p.locator('.say .ia').innerText(), /Claude/);
+  assert.deepEqual(soucis, []); await ctx.close();
 });
 
 await etape('bas des Paramètres : infos, pages légales, version et taille de l’écran', async () => {
