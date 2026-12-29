@@ -1,5 +1,6 @@
 // Paramètres de Working Bob : une fenêtre, les rubriques à gauche, les réglages à droite. Elle n'existe que dans ce mode.
 // Les réglages propres au code sont dans S.at. Ceux que les deux modes partagent (compte, voix…) reprennent les pages de reglages.js.
+import { apercu, carte as dessinee, cartes } from './cartes.js';
 import { PONT } from './dossier.js';
 import { profilsNav } from './texte.js';
 import { HM, L, LANGUE, LANGUES, REGION } from './langue.js';
@@ -14,7 +15,7 @@ export const REMIS = ['besoin', 'nappli', 'aplat', 'ordre', 'encours', 'taille',
 /** Composants open source livrés avec l'application : nom, version, licence, fichier du texte. Les versions sont celles de docs/moteur/VERSIONS.md. */
 export const COMPOSANTS = [
   ['wllama (llama.cpp)', '4.1.0', 'MIT', 'moteur/LICENCE-wllama.txt'], ['PDF.js', '6.5.438', 'Apache 2.0', 'moteur/LICENCE-pdfjs.txt'], ['Tesseract.js', '7.0.0', 'Apache 2.0', 'moteur/LICENCE-tesseract.txt'],
-  ['fflate', '0.8.4', 'MIT', 'moteur/LICENCE-fflate.txt'], ['libheif', '1.23.7', 'LGPL 3.0', 'moteur/LICENCE-libheif.txt'], ['Atkinson Hyperlegible Next', '', 'SIL Open Font License 1.1', 'polices/OFL-atkinson.txt'], ['Electron', '', 'MIT', '']];
+  ['fflate', '0.8.4', 'MIT', 'moteur/LICENCE-fflate.txt'], ['libheif', '1.23.7', 'LGPL 3.0', 'moteur/LICENCE-libheif.txt'], ['Atkinson Hyperlegible Next', '', 'SIL Open Font License 1.1', 'polices/OFL-atkinson.txt'], ['ONNX Runtime Web', '1.31.0', 'MIT', 'moteur/ecoute/LICENCE-onnxruntime.txt'], ['Parakeet TDT 0.6B v3 (NVIDIA)', '', 'CC BY 4.0', ''], ['Electron', '', 'MIT', '']];
 /** Tâches planifiées proposées en exemple. */
 export const EXEMPLES = () => [
   { n: L`Résumé du matin`, m: L`Résumez ce qui a changé dans ce projet depuis hier et proposez la suite.`, q: 'semaine', h: '09:00' },
@@ -38,11 +39,11 @@ export function rangs(chats, a = {}, occupe = 0) {
 }
 
 export function fenetre(o, P, h) {
-  const { btn, ligne, tog, seg, ic, esc, cpt } = o, { info, zone, rang, grp, logos, bascule, version, place, pros } = h;
+  const { btn, ligne, tog, ic, esc, cpt } = o, seg = cartes, { info, zone, rang, grp, logos, bascule, version, place, pros } = h;
   const at = () => o.S().at || {}, moi = () => o.moi();
   const RUB = () => [
     ['', [['general', 'droite', L`Général`], ['apparence', 'palette', L`Apparence`], ['discussion', 'chat', L`Discussion`], ['clavier', 'menu', L`Raccourcis clavier`], ['voix', 'mic', L`Voix et dictée`], ['captures', 'cam', L`Captures d’écran`]]],
-    [L`IA`, [['code', 'ai', L`Fournisseurs`], ['capacites', 'prise', L`Outils`], ['convs', 'relire', L`Conversations`], ['navigateur', 'globe', L`Navigateur`], ['taches', 'horloge', L`Tâches planifiées`]]],
+    [L`IA`, [['code', 'ai', L`Fournisseurs`], ['capacites', 'prise', L`Outils`], ['convs', 'relire', L`Conversations`], ['navigateur', 'globe', L`Navigateur`], ['taches', 'horloge', L`Tâches planifiées`], ...PONT ? [['nuit', 'srv', L`Travail de nuit`]] : []]],
     [L`Code`, [['projets', 'projet', L`Projets`], ['versions', 'swap', L`Modifications et GitHub`], ['usage', 'jauge', L`Utilisation`]]],
     [L`Compte`, [['compte', 'moi', L`Compte`], ...cpt.vend() ? [['facture', 'carte', L`Facturation`]] : [], ['prive', 'cadenas', L`Confidentialité`], ['bien', 'coeur', L`Bien-être`]]],
     ['', [['appli', 'down', L`Maintenance`], ['labo', 'etoiles', L`À l’essai`], ['propos', 'info', L`À propos`], ['archives', 'valise', L`Archives`]]],
@@ -78,7 +79,7 @@ export function fenetre(o, P, h) {
         tog('rgatb:aplat', !a.aplat, L`Regrouper par projet`, L`Les discussions d’un même dossier restent ensemble.`),
         choix(L`Ordre des projets`, '', seg('rgat:ordre', [['', L`Dernier message`], ['nom', L`Nom`]], a.ordre || '', L`Ordre des projets`)),
         tog('rgatb:encours', a.encours, L`Section En cours`, L`Les discussions où Bob travaille, ou qui vous attendent, passent en haut.`),
-        ...[['home', L`Lien Projets`], ['mod', L`Bouton IA`], ['usage', L`Bouton Utilisation`]].map(([k, t]) => tog('rgnav:' + k, !(a.sansnav || '').split(',').includes(k), t))) + carte(L`Confirmations`,
+        ...[['home', L`Nouveau travail`], ['prs', L`Pull requests`], ['tickets', L`Tickets`], ['usage', L`Utilisation`]].map(([k, t]) => tog('rgnav:' + k, !(a.sansnav || '').split(',').includes(k), t))) + carte(L`Confirmations`,
         tog('rgatb:csup', a.csup, L`Avant de supprimer une discussion`, L`Sans cela, un bouton Annuler reste affiché quelques secondes.`),
         tog('rgatb:carch', a.carch, L`Avant d’archiver une discussion`),
         tog('rgatb:cepingle', a.cepingle, L`Avant de désépingler une discussion`),
@@ -88,10 +89,10 @@ export function fenetre(o, P, h) {
     },
     apparence() {
       const S = o.S(), a = at();
-      const clair = document.documentElement.classList.contains('clair'), perso = couleurs({ ...a, theme: 'perso' }, clair).v, pastille = t => { const c = t == null ? perso : palette(t, clair); return `<i class="past" style="background:${c['--bg']};border-color:${c['--trait'] || c['--main']}"><i style="background:${c['--main']}"></i></i>`; };
+      const clair = document.documentElement.classList.contains('clair'), perso = couleurs({ ...a, theme: 'perso' }, clair).v;
       return titre(L`Apparence`) + carte(L`Couleurs`,
         choix(L`Jeu de couleurs`, '', seg('rgat:jeu', [['', L`Sombre`], ['clair', L`Clair`], ['sys', L`Comme l’ordinateur`]], a.theme === 'perso' && a.fond ? clair ? 'clair' : '' : a.jeu || '', L`Jeu de couleurs`)),
-        `<div class="rwl"><span><b>${L`Thème`}</b></span><div class="seg themes" role="group" aria-label="${L`Thème`}">${THEMES().map(([k, n, t]) => `<button data-a="rgat:theme:${k}" aria-pressed="${(a.theme || '') === k}">${pastille(t)}${n}</button>`).join('')}</div></div>`,
+        `<div class="rwl"><span><b>${L`Thème`}</b></span><div class="cartes themes" role="group" aria-label="${L`Thème`}">${THEMES().map(([k, n, t]) => dessinee('rgat:theme', k, (a.theme || '') === k, n, `<svg viewBox="0 0 160 90" aria-hidden="true">${apercu(t == null ? perso : palette(t, clair))}</svg>`)).join('')}</div></div>`,
         ...(a.theme === 'perso' ? [['couleur', '--main', L`Couleur principale`, L`Les boutons et ce qui est choisi.`], ['fond', '--bg', L`Fond`, L`Clair ou foncé : le reste s’y adapte.`], ['menu', '--cote', L`Menu`, L`La colonne de gauche.`], ['encre', '--ink', L`Texte`, L`Un peu éclairci ou foncé s’il devenait illisible.`]] : []).map(([k, v, n, t]) =>
           `<div class="rwl"><span><b>${n}</b><span class="soft">${t}</span></span><span class="teinte"><button class="mini" data-a="rgat:${k}:" aria-label="${L`Couleur automatique : ${n}`}" ${a[k] ? '' : 'disabled'}>${L`Automatique`}</button><input type="color" data-at="${k}" aria-label="${n}" value="${a[k] || perso[v]}"></span></div>`),
         glisse('contraste', L`Contraste`, L`Plus haut, le texte ressort davantage.`, 60, 160, 10, 100, ' %')) + carte(L`Interface`, ligne('langue', L`Langue`, LANGUES[LANGUE]), tog('rgs:calme', !S.calme, L`Animations`, L`La mascotte et les transitions`),
@@ -162,6 +163,7 @@ export function fenetre(o, P, h) {
         (l.length ? carte('', ...l.map(t => `<div class="rwl tache"><span><b>${esc(t.n)}</b><span class="soft">${rythme(t)} · ${t.p ? esc(t.p.d) : L`Sans projet`}${t.on ? ' · ' + L`Prochain départ : ${quand(t.pr)}` : ''}</span></span><button class="mini" data-a="tacheon:${t.id}" aria-pressed="${!!t.on}" aria-label="${L`Activer ${esc(t.n)}`}">${t.on ? L`Active` : L`En pause`}</button><button class="mini" data-a="tachelance:${t.id}">${L`Lancer`}</button><button class="mini" data-a="tacheneuve:${t.id}">${L`Modifier`}</button><button class="mini" data-a="tachesup:${t.id}" aria-label="${L`Supprimer ${esc(t.n)}`}">${L`Supprimer`}</button></div>`)) : `<p>${L`Pas encore de tâche planifiée.`}</p>`) +
         carte('', ligne('tacheneuve', L`Nouvelle tâche`)) + carte(L`Partir d’un exemple`, ...EXEMPLES().map((e, i) => ligne('tacheneuve:ex' + i, e.n, rythme(e))));
     },
+    nuit: () => o.atelier().nuit.page({ titre, carte, choix, champ, ligne }),
     labo() {
       const a = at();
       return titre(L`À l’essai`) + `<p class="sous">${L`Des fonctions encore jeunes. Elles peuvent changer.`}</p>` + carte('',

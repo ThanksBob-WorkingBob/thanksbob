@@ -5,6 +5,7 @@ import { L } from './langue.js';
 import { ic } from './images.js';
 import { chercher as chercheWeb, esc, profilNav, profilsNav } from './texte.js';
 import { dues, prochain } from './taches.js';
+import { nuit } from './nuit.js';
 import { cotes, differences, sansEspaces } from './depot.js';
 import { TOUS, commande, de, ecrit, prise, touches } from './raccourcis.js';
 import { PONT, pont, revenir, ecrire, secret } from './dossier.js';
@@ -212,18 +213,19 @@ export function atelier(o, E) {
   };
   function fermerY(y) { const i = ttys.indexOf(y); if (i < 0) return; ttys.splice(i, 1); y.t.fermer(); y.el.remove(); if (ta === y.k) ta = ttys.at(-1)?.k ?? 'cmd'; if (!ttys.length && ta === 'cmd' && !lignesT.length) regl().t = false; draw(1); }
   let ouvreY = false;
-  async function terminal() {
+  /** `x`, pour un travail confié à une IA en ligne : { id (projet), tache (message), outil, dir, ligne (commande écrite dans le terminal) }. */
+  async function terminal(x = {}) {
     if (ouvreY) return; ouvreY = true;
     try {
       regl().t = true; montrer();
-      const m = await import('../atelier/terminal.js'), r = await pont('tty', vu() ? proj.id : '', 80, 24);
+      const m = await import('../atelier/terminal.js'), r = await pont('tty', x.id || (vu() ? proj.id : ''), 80, 24, { tache: x.tache || '', outil: x.outil || '', dir: x.dir || '' });
       if (!r) { if (!ttys.length && !lignesT.length) regl().t = false; return draw(1); }
       const el = document.createElement('div'); el.className = 'attty'; ta = r.k; $('#atttys').append(el);
       const y = { ...r, el }; ttys.push(y); tetT();
       y.t = m.creer(el, { corps: regl().taille || 13, taper: t => pont('ttydit', r.k, t).catch(() => {}), taille: (c, l) => pont('ttytaille', r.k, c, l).catch(() => {}), lien: u => /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])[:/]/.test(u) ? naviguer(u.replace('0.0.0.0', 'localhost')) : open(u) });
       pont('ttytaille', r.k, ...y.t.taille()).catch(() => {});
       for (const d of attente.splice(0)) if (d.y === r.k) recevoirY(d);
-      draw(1); y.t.focus();
+      draw(1); y.t.focus(); if (x.ligne) pont('ttydit', r.k, x.ligne).catch(dire);
     } catch (e) { if (e.message === 'sansterm') { ta = 'cmd'; toast(L`Le terminal ne s’ouvre pas sur cet ordinateur. Vous pouvez lancer des commandes une par une.`); draw(1); } else dire(e); }
     finally { ouvreY = false; }
   }
@@ -326,7 +328,7 @@ export function atelier(o, E) {
     terminal: () => o.X.atterm(), neufterm: () => terminal(), cote: () => actions.atcote(), fermeterm: () => actions.atvideterm(),
     enregistrer: () => vider(true), modifs: () => actions.atvue('git'), version: () => actions.atversion(), nav: () => actions.atvue('nav'), recharger: () => actions.atnavva(0),
     jeu() { const a = regl(); for (const x of ['fond', 'menu', 'encre']) delete a[x]; if (document.documentElement.classList.contains('clair')) delete a.jeu; else a.jeu = 'clair'; draw(1); },
-    reporter: () => dans() && conv().ms.length && o.X.reporter(conv().id), capture: () => capturer(),
+    reporter: () => dans() && conv().ms.length && o.X.reporter(conv().id), capture: () => capturer(), nuit: () => actions.nuitneuf(),
   };
 
   // ---------- Captures d'écran (Paramètres, Captures d'écran) ----------
@@ -347,6 +349,7 @@ export function atelier(o, E) {
     const a = regl(), veut = { eveil: !!(a.eveil && E.busy), zone: !!a.zone };
     for (const k of ['eveil', 'zone']) if (veut[k] !== dit[k]) { dit[k] = veut[k]; pont(k, veut[k]).catch(e => console.error(e)); }
     if (!prive) { prive = true; if (a.navprive) for (const x of ['', ...profilsNav(a.profils).map(profilNav)]) pont('navvide', x).catch(e => console.error(e)); }
+    N.suivre();
     // Tâches planifiées : une à la fois, quand Bob est libre et que rien n'est en train de s'écrire.
     const t = dues(a.taches)[0];
     if (t && !E.busy && !document.querySelector('dialog[open]') && !$('#say')?.value.trim()) partir(t);
@@ -354,6 +357,7 @@ export function atelier(o, E) {
     let revenu = false; for (const c of E.S.chats) if (c.rp && c.rp <= Date.now()) { delete c.rp; c.ts = Date.now(); revenu = true; }
     if (revenu) draw(1);
   }
+  const N = nuit(o, E, { regl, terminal, libre: () => libre(), liste: () => { if (!rec) recents(); return rec || []; }, ouvrir: p => actions.atprojet(p.id, c_(p.d)) });
   function partir(t) {
     t.der = Date.now(); t.pr = prochain(t);
     shut(); versWorking(E.S, true); start('code');
@@ -401,7 +405,30 @@ export function atelier(o, E) {
   if (PONT) {
     thanksbobBureau.suivre(d => { if (d.gh) return o.X.ghattend(d.gh); if (d.y) return recevoirY(d); if (d.q) return clis.get(d.q)?.(d); const m = lignesT.find(x => x.n === d.n); if (!m) return tot.push(d); recevoir(m, d); });
   }
+  // ---------- Page d'ouverture : où part le prochain travail ----------
+  const retenir = l => { regl().lieu = { ...l, le: Date.now() }; };
+  const memeLieu = (x, y) => (x?.local || '') === (y?.local || '') && (x?.local ? true : x?.d === y?.d);
+  /** Un dossier retiré de l'ordinateur, ou ouvert sur un autre, n'est plus proposé. */
+  const present = l => !l.local || PONT && (!rec || rec.some(x => x.id === l.local));
+  /** Projets de la personne, le dernier utilisé d'abord : ses discussions, les dossiers ouverts, les projets GitHub. */
+  function lieux() {
+    const l = E.S.chats.filter(c => c.who === E.S.cur && c.a === 'code' && c.gh && c.ms.length).map(c => ({ d: c.gh.d, local: c.gh.local, b: c.gh.b, le: c.ts || 0 }));
+    const r = regl().lieu; if (r && !r.sans) l.push(r);
+    return [...l.sort((x, y) => y.le - x.le), ...(rec || []).map(x => ({ d: x.nom, local: x.id, le: 0 }))].filter((x, i, t) => present(x) && t.findIndex(y => memeLieu(x, y)) === i);
+  }
+  /** Le lieu montré au-dessus de la saisie : le dernier utilisé, sauf si la personne vient d'en choisir un autre. */
+  function lieu() {
+    if (PONT && !rec) { rec = []; recents().then(() => {}); return null; }
+    const l = lieux()[0], r = regl().lieu;
+    return r?.sans && !(l?.le > r.le) ? null : l || null;
+  }
   const actions = {
+    lieux() {
+      const u = lieu(), l = lieux().slice(0, 12), ou = x => x.local ? rec?.find(y => y.id === x.local)?.ou || '' : 'GitHub' + (x.b ? ' · ' + x.b : '');
+      const un = (a, i, t, s, on) => `<button class="rang" data-a="${a}" aria-pressed="${on}">${ic(i)}<span>${esc(t)}${s ? `<small>${esc(s)}</small>` : ''}</span>${on ? ic('ok') : ''}</button>`;
+      dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Où travailler ?`}</h1></div><div class="grp">${l.map(x => un(`lieu:${x.local || ''}:${c_(x.d)}:${c_(x.b || '')}`, x.local ? 'projet' : 'code', x.d.split('/').at(-1), ou(x), !!u && memeLieu(x, u))).join('')}${un('lieu', 'chat', L`Sans projet`, '', !u)}</div>${PONT ? btn('atdossier', L`Ouvrir un dossier`) : ''}${btn('projetsgh', L`Projet GitHub`, PONT ? 'alt' : '')}`);
+    },
+    lieu(id = '', d = '', b = '') { d ? retenir(id ? { d: d_(d), local: id } : { d: d_(d), b: d_(b) }) : retenir({ sans: 1 }); shut(); draw(1); $('#say')?.focus(); },
     raccfait(id) { shut(); FAIRE[id]?.(); },
     async atcode() {
       if (!libre()) return;
@@ -431,7 +458,7 @@ export function atelier(o, E) {
     },
     tachelance(i) { const t = (regl().taches || []).find(x => x.id == i); if (t && libre()) { o.X.rgferme?.(); partir(t); } },
     async atdossier() { if (!libre()) return; try { const d = await pont('choisir', regl().depart || ''); if (d) actions.atprojet(d.id, c_(d.nom)); } catch (e) { dire(e); } },
-    atprojet(id, nom) { shut(); if (!libre()) return; versWorking(E.S, true); start('code'); conv().gh = { d: d_(nom), local: id, b: '', ch: {} }; rec = null; draw(); $('#say')?.focus();
+    atprojet(id, nom) { shut(); if (!libre()) return; versWorking(E.S, true); retenir({ d: d_(nom), local: id }); start('code'); conv().gh = { d: d_(nom), local: id, b: '', ch: {} }; rec = null; draw(); $('#say')?.focus();
       if (regl().tirer) pont('tirer', id).then(r => { if (r === 'neuf') { toast(L`Projet mis à jour avec les dernières versions.`); rafraichir().then(() => draw(1), () => {}); } }, e => { if (e.message !== 'sansgit') console.error(e); }); },
     atautor: () => pont('autorisations').catch(dire),
     async atoublie(id) { try { await pont('oublier', id); await recents(); } catch (e) { dire(e); } },
@@ -499,12 +526,14 @@ export function atelier(o, E) {
     async atecrit() { const c = conv(), g = c?.gh; if (!g?.local || !libre()) return; await vider(); try { await ecrire(g, g.ch); g.ch = {}; for (const p of Object.keys(g.av)) proj?.etats.delete(p); if (proj) proj.vu = ''; await rafraichir(); draw(1); toast(L`Écrit dans vos fichiers`); } catch (e) { dire(e); } },
     async atretour() { const g = conv()?.gh; if (!g?.av || !libre()) return; await vider(); try { await revenir(g); await rafraichir(); draw(1); toast(L`Vos fichiers sont revenus comme avant`); } catch (e) { dire(e); } },
   };
+  Object.assign(actions, N.actions);
   return {
-    recents, liste() { if (!rec) { rec = []; recents(); } return rec; },
-    accueil() {
-      if (!rec) { rec = []; recents(); }
-      const f = Object.entries(o.pro).map(([k, p]) => `<button data-a="pro:${k}">${ic(o.relie(k) ? 'ok' : 'plus')}<span><b>${p.f}</b><em>${o.relie(k) ? L`Relié à ${p.n}` : L`Avec votre compte ${p.n}`}</em></span></button>`).join('');
-      return `<div class="wba"><div class="wbd"><button class="btn" data-a="atdossier">${ic('projet')}${L`Ouvrir un dossier`}</button><button class="btn alt" data-a="projetsgh">${L`Projet GitHub`}</button><button class="btn alt" data-a="new:code">${L`Sans projet`}</button></div><h2>${L`Récents`}</h2>${rec.length ? `<div class="wbl">${rec.map(d => `<button data-a="atprojet:${d.id}:${c_(d.nom)}">${ic('projet')}<b>${esc(d.nom)}</b><em>${esc(d.ou)}</em></button>`).join('')}</div>` : `<p class="soft">${L`Ouvrez un dossier : Bob le lit, le modifie avec votre accord et lance vos essais.`}</p>`}<h2>${L`IA pour coder`}</h2><div class="wbi">${o.mod() ? `<button data-a="go:mod">${ic('cube')}<span><b>${esc(o.mod().n)}</b><em>${L`IA actuelle`}</em></span></button>` : `<button data-a="besoin">${ic('cube')}<span><b>${L`Installer Bob`}</b><em>${L`Gratuit, sur cet appareil`}</em></span></button>`}${f}</div><h2>${L`Raccourcis clavier`}</h2><p class="wbk">${[['palette', L`Toutes les commandes`], ['fichier', L`Chercher un fichier`], ['terminal', L`Terminal`], ['droite', L`Panneau de droite`], ['ecrire', L`Écrire à Bob`], ['enregistrer', L`Enregistrer`]].map(([k, t]) => [de(TOUS().find(x => x[0] === k), regl()), t]).filter(x => x[0]).map(([k, t]) => `<span><kbd>${ecrit(k)}</kbd>${t}</span>`).join('')}</p></div>`;
+    nuit: N, recents, liste() { if (!rec) { rec = []; recents(); } return rec; },
+    lieu,
+    /** Sous la saisie de la page d'ouverture : ouvrir autre chose, et ce qui tourne la nuit. Sans IA, celles à relier. */
+    suite() {
+      const f = () => Object.entries(o.pro).map(([k, p]) => `<button data-a="pro:${k}">${ic(o.relie(k) ? 'ok' : 'plus')}<span><b>${p.f}</b><em>${o.relie(k) ? L`Relié à ${p.n}` : L`Avec votre compte ${p.n}`}</em></span></button>`).join('');
+      return `<div class="wba"><div class="wbd">${PONT ? `<button class="btn alt" data-a="atdossier">${ic('projet')}${L`Ouvrir un dossier`}</button>` : ''}<button class="btn alt" data-a="projetsgh">${ic('code')}${L`Projet GitHub`}</button>${PONT && rec?.length ? `<button class="btn alt" data-a="nuitneuf">${ic('horloge')}${L`Confier pour la nuit`}</button>` : ''}</div>${PONT ? N.accueil() : ''}${PONT && !o.mod() ? `<h2>${L`IA pour coder`}</h2><div class="wbi"><button data-a="besoin">${ic('cube')}<span><b>${L`Installer Bob`}</b><em>${L`Gratuit, sur cet appareil`}</em></span></button>${f()}</div>` : ''}</div>`;
     },
     vu, montrer, vider, lancer, rafraichir, saisie, actions, fichiers() { regl().d = true; vueD = 'fichiers'; montrer(); }, taille: () => peindre(), direct: () => regl().acces === 'direct', regl,
     chercher: q => pont('chercher', proj.id, q), large: () => la() && droit() && innerWidth < 1400,
