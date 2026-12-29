@@ -1,6 +1,7 @@
 // Mode Auto : le tri des demandes et le choix de l'IA la moins chère qui suffit.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { classer, choisir, effort } from '../docs/js/auto.js';
 
 const p = (api, k = 'anthropic', c = 1e6) => ({ id: 'p-' + api, api, pro: k, serveur: {}, vue: true, fenetre: c, chez: k });
@@ -22,6 +23,14 @@ test('les demandes de tous les jours tombent au bon niveau', () => {
 [['salut ça va ?','il est quelle heure à Tokyo','comment on dit merci en japonais','combien font 18% de 240','change la police du titre','enlève le logo du pied de page','c’est quoi la différence entre let et const','raconte une blague','quel fichier contient le menu ?','augmente un peu la marge','montre-moi le dernier commit','Rename this variable to total','what is a closure?','remove the console.log','¿Qué significa API?','cambia el color del botón','Was ist ein Hook?','ändere die Farbe des Knopfs','ボタンの色を変えて','이 단어 무슨 뜻이야?','résume ce texte en une phrase','ok merci'],
 ['ajoute un bouton pour exporter en PDF','la page reste blanche quand je clique sur valider','écris une lettre de résiliation pour ma salle de sport','j’ai une erreur 500 sur la page produit','fais une fonction qui trie les commandes par date','le menu se ferme tout seul sur iPhone','propose-moi un programme de sport sur 4 semaines','je voudrais un mode sombre','explique-moi les impôts sur les plus-values','relis mon code et dis-moi ce qui ne va pas','the search bar returns nothing','write unit tests for cart.js','why is my build failing?','can you make the header sticky','crea un formulario de contacto','la página no carga en el móvil','schreib eine Bewerbung als Koch','der Login geht nicht mehr','検索機能を追加してください','ログイン画面が表示されない','장바구니 기능을 만들어줘','저장 버튼이 안 돼요'],
 ['développe un clone de Airbnb avec réservation, paiement et messagerie','réécris tout le backend en Go','il y a une fuite mémoire, trouve d’où elle vient et corrige','mets en place l’authentification, les rôles admin, les tests et le déploiement','fais un audit de sécurité complet de l’application','conçois l’architecture d’une appli de livraison','crée un jeu de plateforme complet avec niveaux, sons et sauvegarde','migre la base de données vers Postgres sans perdre les données et ajoute les tests','rewrite the whole app using Svelte','design a scalable architecture for a chat app','the server crashes randomly in production, investigate and fix','build an online store with payments, accounts and admin panel','rediseña toda la aplicación desde cero','entwickle einen kompletten Onlineshop mit Zahlung, Konten und Admin-Bereich','アプリ全体を設計して、決済とログインを実装して','쇼핑몰 전체를 설계하고 결제, 로그인, 관리자 페이지를 구현해줘']]]) l.forEach((x, n) => { for (const d of x) assert.equal(classer(d).n, n, d); });
+});
+// 800 demandes dans six langues, dont 480 écrites sans connaître les règles (tests/demandes.json). Quelques-unes se discutent : on veut 97 %, et jamais une grosse demande prise pour une petite.
+test('au moins 97 % des 800 demandes tombent au bon niveau, sans erreur de deux niveaux', () => {
+  const l = Object.values(JSON.parse(readFileSync(new URL('./demandes.json', import.meta.url), 'utf8'))), rates = l.flatMap((x, n) => x.map(d => [n, classer(d).n, d]).filter(([a, b]) => a !== b)), t = l.flat().length;
+  assert.ok(rates.length / t <= .03, rates.map(r => r.join(' ')).join('\n')); assert.deepEqual(rates.filter(([a, b]) => Math.abs(a - b) > 1), []);
+});
+test('un complément garde le niveau du travail en cours, une vraie question non', () => {
+  assert.equal(classer('et aussi sur mobile', { avant: 2, projet: true }).n, 2); assert.equal(classer('non, plutôt à gauche', { avant: 1 }).n, 1); assert.equal(classer('et c’est quoi un hook ?', { avant: 2, projet: true }).n, 0);
 });
 test('« oui » garde le niveau d’avant, « ça ne marche pas » monte d’un cran', () => {
   assert.equal(classer('Oui', { avant: 2 }).n, 2); assert.equal(classer('vas-y', { avant: 1 }).n, 1); assert.equal(classer('Continue.', { avant: 2 }).n, 2);

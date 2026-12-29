@@ -648,6 +648,7 @@ const fit = () => {
 let hLog = 0, finLog = false;
 const basLog = new ResizeObserver(([{ target: e }]) => { const h = e.clientHeight, m = hLog; hLog = h; if (h < m && finLog && !e.closest('.tuile')) { espace(); e.scrollTop = e.scrollHeight; } });
 document.addEventListener('scroll', e => { if (e.target.id === 'log' && e.target.clientHeight === hLog) finLog = e.target.scrollTop + hLog > e.target.scrollHeight - 24; }, true);
+document.addEventListener('focusin', e => { if (e.target.id === 'say' && enAuto()) setTimeout(auto.chauffer, 50); });
 // Une rangée d'options qui continue hors de l'écran le montre.
 const debord = e => e.classList.toggle('suite', e.scrollWidth - e.clientWidth - e.scrollLeft > 4);
 document.addEventListener('scroll', e => { if (e.target.classList?.contains('seg')) debord(e.target); }, true);
