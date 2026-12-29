@@ -42,4 +42,10 @@ Le katana qui tranche, sur la ligne « ce que fait l'IA » de Working Bob (`docs
 python katana.py couches katana.blend
 ```
 
+L'armure posée par terre et le katana planté, en bas des mails de compte (`site/img/mail/armure.jpg`, dépôt `thanksbob-site`, environ une minute) :
+
+```bash
+python armure_au_sol.py armure.png 1560 56 armure.blend && python armure_fondre.py armure.png armure.jpg 500
+```
+
 L'app anime ensuite ces couches avec la carte graphique : voir `docs/js/bob.js`. L'arrivée de l'armure sur le site est dans `site/guerrier.js`, dépôt `thanksbob-site`.
