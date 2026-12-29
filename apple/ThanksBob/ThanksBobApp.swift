@@ -66,27 +66,14 @@ final class Delegue: NSObject, NSApplicationDelegate {
 
 struct Racine: View {
     @Environment(Etat.self) private var etat
-    #if os(iOS)
-    @Environment(\.scenePhase) private var phase
-    @Environment(\.openURL) private var ouvrir
-    #else
     @Environment(Chantier.self) private var chantier: Chantier?
-    #endif
 
     var body: some View {
         @Bindable var etat = etat
         Group {
-            #if os(macOS)
             if etat.donnees.workingBob == true, let chantier { AtelierVue().environment(chantier) } else if etat.donnees.bienvenueVue { Navigation() } else { Bienvenue() }
-            #else
-            if etat.donnees.bienvenueVue { Navigation() } else { Bienvenue() }
-            #endif
         }
             .sheet(isPresented: $etat.besoinIA) { PremiereIA() }
-            #if os(iOS)
-            .onOpenURL { if let u = etat.ouvrir($0) { ouvrir(u) } }
-            .onChange(of: phase, initial: true) { if phase == .active { etat.rafraichirWidgets() } else if phase == .background { etat.ecriture?.cancel() } }
-            #endif
             #if os(macOS)
             .task { if await !Essai.lancer(etat) { MiseAJour.commune.demarrer() } }
             #endif

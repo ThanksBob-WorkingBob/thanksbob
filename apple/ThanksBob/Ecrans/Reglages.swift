@@ -31,10 +31,6 @@ struct Reglages: View {
                 Toggle("Lire les réponses à voix haute", isOn: Binding { etat.donnees.lire == true } set: { etat.donnees.lire = $0 })
             }
             LabeledContent("Vos discussions", value: String(localized: "Restent sur cet appareil"))
-            #if os(iOS)
-            NavigationLink("Mémoire") { MemoireVue() }
-            NavigationLink("Widgets") { WidgetsVue() }
-            #endif
             Section {
                 Button("Revoir la visite guidée", systemImage: "sparkles") { visite = true }
                 Button("Informations légales", systemImage: "doc.text") { legal = true }
@@ -61,11 +57,7 @@ struct Reglages: View {
     }
 
     private static var appareil: String {
-        #if os(macOS)
         "app Mac"
-        #else
-        "app \(UIDevice.current.model)"
-        #endif
     }
 }
 

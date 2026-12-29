@@ -35,6 +35,6 @@ for (const [n, c] of Object.entries(F)) fs.writeFileSync(`${D}${n}.svg`, c);
   // Copies servies par l'application, et par l'application Apple.
   const I = D + '../../docs/img/', X = D + '../../apple/ThanksBob/Assets.xcassets/';
   for (const [a, z] of [['icone-180.png', I + 'working-bob-180.png'], ['plein-512.png', I + 'working-bob-plein-512.png'], ['onglet.svg', I + 'working-bob-onglet.svg'], ['icone-arrondie-192.png', I + 'working-bob-192.png'], ['icone-arrondie-512.png', I + 'working-bob-512.png'], ['nom-sur-fonce.svg', I + 'working-bob.svg'],
-    ['icone-1024.png', X + 'AppIconWorking.appiconset/icone.png'], ['icone-arrondie-512.png', X + 'IconeWorking.imageset/icone.png']]) fs.copyFileSync(D + a, z);
+    ['icone-arrondie-512.png', X + 'IconeWorking.imageset/icone.png']]) fs.copyFileSync(D + a, z);
   await b.close();
 })();

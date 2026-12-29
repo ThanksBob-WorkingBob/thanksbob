@@ -42,10 +42,7 @@ public actor Moteur {
         if ouvert == fichier { return }
         fermer()
         llama_backend_init()
-        var p = llama_model_default_params(), sansCarte = ProcessInfo.processInfo.environment["THANKSBOB_CPU"] != nil
-        #if targetEnvironment(simulator)
-        sansCarte = true
-        #endif
+        var p = llama_model_default_params(); let sansCarte = ProcessInfo.processInfo.environment["THANKSBOB_CPU"] != nil
         var aucune: [ggml_backend_dev_t?] = [nil]
         modele = aucune.withUnsafeMutableBufferPointer { b in
             if sansCarte { p.n_gpu_layers = 0; p.devices = b.baseAddress }

@@ -37,10 +37,6 @@ struct DiscussionVue: View {
                 }
             }
             .navigationTitle(d.outil.nom)
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbarVisibility(.hidden, for: .tabBar)
-            #endif
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button(etat.modele?.nom ?? String(localized: "Installer une IA")) { if etat.modele == nil { etat.besoinIA = true } else { choixModele = true } }.accessibilityHint("Changer d’IA")
@@ -99,7 +95,7 @@ struct DiscussionVue: View {
             if derniere, etat.enCours != id { Mascotte(cote: 76) } else { Symbole() }
             Text(miseEnForme(m.texte)).font(.title3)
                 #if os(macOS)
-                .textSelection(.enabled) // sur iPhone, un appui long surlignerait la page : « Partager » permet de copier
+                .textSelection(.enabled)
                 #endif
             HStack(spacing: 8) {
                 if m.panne != true { Button("Écouter", systemImage: "speaker.wave.2") { ecouter(m.texte) } }

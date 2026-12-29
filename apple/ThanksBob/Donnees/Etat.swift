@@ -84,15 +84,6 @@ final class Etat {
     /// Ouvre Découvrir sur les IA.
     var rayonIA = false
 
-    /// Widgets de l'écran d'accueil, sur iPhone et iPad (voir EtatWidgets).
-    var widgets = Coffre.widgets()
-    var contenus: [UUID: Contenu] = [:]
-    var widgetEnCours: UUID?
-    var ouvreWidgets = false
-    /// « Fais-moi un widget… » écrit dans une discussion.
-    var demandeWidget: String?
-    var ecriture: Task<Void, Never>?
-
     private var reponse: Task<Void, Never>?
     private var telechargement: Task<Void, Never>?
     private var enAttente: (demande: String, piece: String?, id: UUID)?
@@ -142,10 +133,6 @@ final class Etat {
                 besoinIA = false
                 Humeur.commune.feter()
                 if let a = enAttente { enAttente = nil; envoyer(a.demande, piece: a.piece, dans: a.id) }
-                #if os(iOS)
-                installation = nil
-                rafraichirWidgets()
-                #endif
             } catch PanneInstallation.place {
                 panneInstallation = String(localized: "Il n’y a pas assez de place. Libérez \(m.taille), puis réessayez.")
             } catch {
@@ -201,11 +188,7 @@ final class Etat {
         return c
     }
 
-    #if os(iOS)
-    nonisolated static let lecture = 4096
-    #else
     nonisolated static let lecture = 8192
-    #endif
 
     func demander(_ m: Modele, outil: Outil, echanges: [Echange]) -> AsyncThrowingStream<String, Error> {
         Moteur.commun.repondre(fichier: m.place, gabarit: m.gabarit, consigne: consigne(outil), echanges: echanges, taille: Self.lecture)
@@ -214,13 +197,7 @@ final class Etat {
     func envoyer(_ texte: String, piece: String? = nil, dans id: UUID) {
         let demande = texte.trimmingCharacters(in: .whitespacesAndNewlines)
         guard enCours == nil, !demande.isEmpty, let outil = discussion(id)?.outil else { return }
-        #if os(iOS)
-        if outil == .question, piece == nil, Comprendre.veutWidget(demande) { demandeWidget = demande; return }
-        #endif
         guard let m = modele else { enAttente = (demande, piece, id); besoinIA = true; return }
-        #if os(iOS)
-        ecriture?.cancel() // la personne passe avant ses widgets
-        #endif
         ajouter(Message(deMoi: true, texte: demande, piece: piece), a: id)
         let echanges = (discussion(id)?.messages ?? []).filter { $0.panne != true }.map { x in
             Echange(deMoi: x.deMoi, texte: x.piece.map { x.texte + "\n\n" + String(localized: "Document :") + "\n" + $0 } ?? x.texte)
