@@ -25,7 +25,7 @@ export const APPLE = !!window.webkit?.messageHandlers?.thanksbob;
 export const BUREAU = !!window.thanksbobBureau;
 // Dans une application, les services renvoient vers le site, qui fait suivre la réponse à l'application.
 export const NATIF = APPLE || BUREAU;
-// L'application en ligne, et le site qui la présente (publié par le dépôt thanksbob-app).
+// L'application en ligne, et le site qui la présente (publié par le dépôt thanksbob-site).
 export const SITE = 'https://app.thanksbob.app/', VITRINE = 'https://thanksbob.app/';
 // Adresse mail du support, publique : elle s'affiche dans Paramètres, « Contacter le support ». Vide : la ligne n'apparaît pas.
 export const SUPPORT = '';
