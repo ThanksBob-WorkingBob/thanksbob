@@ -143,3 +143,7 @@ html:not(.arrivee) .wb .haut .logo img,.retour .haut .logo img{content:url(../im
 /* À propos : le récit à côté du titre, Bob sur fond de nuit, puis les valeurs. */
 .recit p{font-size:clamp(1.15rem,1.5vw,1.3rem)}.recit p+p,.recit h2+p{margin-top:1.2rem}.qui{align-items:center}.qui img{width:min(100%,440px);margin-inline:auto}.qui dd{color:inherit}.valeurs{margin-top:clamp(28px,4vw,48px)}.valeurs .plus{margin-top:1rem}
 @media(max-width:900px){.deux:has(.recit){grid-template-columns:minmax(0,1fr)}.qui figure{order:-1}.qui img{width:min(70%,300px)}}
+/* Working Bob : huit affirmations, sur deux colonnes. Le sujet en petit, ce que fait Bob en dessous. */
+.freins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(32px,5vw,72px);margin-top:2rem}.freins li{padding:26px 0 28px;border-top:1px solid #4d68ff3d}
+.freins h3{color:#8f9bd6;font:500 1rem/1.3 inherit;font-family:inherit;letter-spacing:0;margin-bottom:.6rem}.wb main .freins p{color:#dde3ff;font-size:clamp(1.15rem,1.5vw,1.3rem);line-height:1.45;max-width:none}
+@media(max-width:800px){.freins{grid-template-columns:minmax(0,1fr)}}
