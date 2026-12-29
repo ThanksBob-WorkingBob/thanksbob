@@ -326,7 +326,7 @@ export function atelier(o, E) {
     chercherfil() { if (!$('#q')) o.X.replier(); $('#q')?.focus(); }, suiv: () => voisin(1), prec: () => voisin(-1), fil: n => filsVus()[n - 1]?.click(),
     epingler: () => dans() && o.X.epingle(conv().id), archiver: () => dans() && conv().ms.length && o.X.archive(conv().id), arreter: () => E.busy && o.X.stop(),
     refaire: () => dans() && conv().ms.length > 1 && !conv().ms.at(-1).me && o.X.refaire(), copier() { const c = dans(), i = c ? c.ms.findLastIndex(g => !g.me) : -1; if (i >= 0) o.X.copy(i); },
-    ecrire: () => $('#say')?.focus(), dictee: () => o.X.mic(dans() ? conv().a : 'code'), ia: () => o.X.ia(), branche: () => actions.atbranches(),
+    ecrire: () => $('#say')?.focus(), dictee: () => o.vx.dicter() || o.X.mic(dans() ? conv().a : 'code'), appel: () => o.vx.faire('appel'), raconte: () => o.vx.faire('lire'), yaps: () => o.vx.faire('boite'), ia: () => o.X.ia(), branche: () => actions.atbranches(),
     acces() { const a = regl(); if (a.acces) delete a.acces; else a.acces = 'direct'; draw(1); toast(a.acces ? L`Écrit directement` : L`Demande avant d’écrire`); },
     terminal: () => o.X.atterm(), neufterm: () => terminal(), cote: () => actions.atcote(), fermeterm: () => actions.atvideterm(),
     enregistrer: () => vider(true), modifs: () => actions.atvue('git'), version: () => actions.atversion(), nav: () => actions.atvue('nav'), recharger: () => actions.atnavva(0),

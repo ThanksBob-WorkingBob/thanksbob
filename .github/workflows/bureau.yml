@@ -79,6 +79,7 @@ jobs:
         run: |
           ${{ matrix.nom == 'Linux' && 'xvfb-run -a' || '' }} node essai.js
           ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-code.js
+          ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-voix.js
           ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-accord.js
       - name: Essayer l'application installée, avec une vraie IA
         env: { IA: 1 }

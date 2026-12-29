@@ -36,6 +36,7 @@ import * as github from './github.js';
 import * as dossier from './dossier.js';
 import * as pro from './pro.js';
 import { atelier, difVue } from './atelier.js';
+import { voixWb } from './voix.js';
 import * as themes from './themes.js';
 import * as tailles from './tailles.js';
 import * as barreH from './barre.js';
@@ -521,7 +522,7 @@ const enfants = (a, b) => {
   }
   while (x) { const z = x.nextSibling; if (x.id !== 'sp') x.remove(); x = z; }
 };
-let vue = '';
+let vue = '', vx = null;                         // vx : la barre de voix de Working Bob (voix.js), posée plus bas
 // Réglages d'apparence de Working Bob (S.at) : polices, tailles, largeurs, format de l'heure. Hors de Working Bob, tout revient comme avant.
 const police = t => '"' + t.replace(/["\\;{}<>]/g, '').slice(0, 60) + '"';
 const habiller = a => {
@@ -556,7 +557,7 @@ const draw = garde => {
   // L'option choisie reste visible quand la rangée dépasse de l'écran.
   for (const b of document.querySelectorAll('.seg [aria-pressed=true]')) { const s = b.parentNode, d = b.offsetLeft - s.offsetLeft; if (d + b.offsetWidth > s.clientWidth) s.scrollLeft = d + b.offsetWidth - s.clientWidth; }
   for (const e of document.querySelectorAll('.seg')) debord(e);
-  tailles.appliquer(); fit(); FN.placer(); barreH.peindre();
+  tailles.appliquer(); fit(); FN.placer(); barreH.peindre(); vx?.placer();
   const log = $('#log'), k = log && conv()?.ms.length && [...log.querySelectorAll('.wrap')].at(-1);
   if (k) espace();
   if (garde) { $('.sc').scrollTop = haut; if (foc) $('#say')?.focus(); }
@@ -602,6 +603,7 @@ const consigne = c => {
     L`Tu es Bob, un assistant chaleureux et clair. Réponds en français, sauf si on te demande une autre langue. ${k ? '' : me().tu ? `${L`Tutoie la personne.`} ` : `${L`Vouvoie la personne.`} `}Utilise des mots simples et des phrases courtes. Va droit au but. Si tu n’es pas sûr, dis-le. Nous sommes le ${new Date().toLocaleDateString(REGION, { dateStyle: 'long' })}.`,
     c.gh ? PROJET : A[c.a][4],
     preferences(me(), c.a === 'code'),
+    vx.enAppel(c.id) ? L`La personne t’écoute à voix haute : réponds en quelques phrases courtes, sans tableau ni liste.` : '',
     k ? L`Tu parles à un enfant d’environ 11 ans : tutoie-le et reste bienveillant. Refuse tout sujet violent, sexuel, dangereux ou haineux en expliquant simplement pourquoi, et conseille d’en parler à un adulte de confiance.` : '',
     m.length ? `${L`À savoir sur la personne ou le projet, à utiliser seulement si c’est utile :`}\n` + m.map(x => '- ' + x.t).join('\n') : '',
   ].filter(Boolean).join('\n\n');
@@ -880,7 +882,8 @@ const reponse = async (c, extra = '', plus = false, secours = '') => {
     if (S.nrep && (g.e || attend || !S.at?.besoin)) avertir(g.e ? L`Bob n’a pas pu répondre` : attend ? L`Bob attend votre accord` : L`Votre réponse est prête`);
     if (S.at?.nappli && (S.conv !== c.id || S.v !== 'chat')) toast(g.e ? L`« ${c.t} » a échoué` : L`« ${c.t} » est terminé`);
   } else if (S.nrep) avertir(L`Votre réponse est prête`);
-  if (S.lire && !c.oral && !g.e && (c.a !== 'code' || c.gh && !g.gh) && S.v === 'chat' && S.conv === c.id) setTimeout(() => X.hear(c.ms.length - 1), 200);
+  const auTel = vx.repondu(c, g);
+  if (S.lire && !auTel && !c.oral && !g.e && (c.a !== 'code' || c.gh && !g.gh) && S.v === 'chat' && S.conv === c.id) setTimeout(() => X.hear(c.ms.length - 1), 200);
   if (c.oral && !g.e && S.v === 'chat' && S.conv === c.id) setTimeout(() => X.hear(c.ms.length - 1, true), 200);
   // Un message écrit pendant la réponse part maintenant. Si la personne est ailleurs, il revient dans la zone d'écriture.
   const sv2 = suivant?.c === c.id ? suivant.t : ''; if (sv2) suivant = null;
@@ -1000,7 +1003,7 @@ const choisir = photo => { const f = document.createElement('input'); f.type = '
 // Transcription : le modèle Whisper s'installe une fois, au premier enregistrement.
 const VOIX = mobile ? { m: 'onnx-community/whisper-base', mo: 77 } : { m: 'onnx-community/whisper-small', mo: 249 };
 let fil = null;
-const fixe = t => { toast(t); clearTimeout(tt); };
+const fixe = t => { toast(t); clearTimeout(tt); }, fixeur = fixe;
 /** Le moteur de dictée choisi : '' (navigateur), 'ici' (Whisper), 'parakeet', un fournisseur en ligne, ou 'non'. Un enfant reste sur l'appareil. */
 const moteurDic = () => { const k = S.dic || (Reco ? '' : 'ici'); return kid() && ENLIGNE[k] || k === 'parakeet' && mobile ? 'ici' : k; };
 /** Parakeet, une fois téléchargé : le fil reste ouvert pour les dictées suivantes. `son` vide : seulement le télécharger. */
@@ -1015,12 +1018,18 @@ const parakeet = (son, vu) => new Promise((ok, non) => {
 });
 const EUROPE = ['french', 'english', 'spanish', 'german', 'italian', 'portuguese', 'dutch', 'polish', 'ukrainian', 'russian'];
 /** Une dictée : la voix part en ligne seulement si la personne a choisi un fournisseur en ligne. */
-const dicter = async (son, langue = PARLEE) => {
-  const k = moteurDic(); if (!ENLIGNE[k]) return transcrire(son, langue);
+const dicter = async (son, langue = PARLEE, doux) => {
+  const k = moteurDic(); if (!ENLIGNE[k]) return transcrire(son, langue, doux);
   const c = pro.acces(S.cur, k)?.cle; if (!c) throw Object.assign(new Error('cle'), { dit: L`Reliez ${ENLIGNE[k].n} dans Paramètres, Voix et dictée.` });
-  fixe(L`${ENLIGNE[k].n} transcrit votre voix…`); return transcrireEnLigne(k, c, son, langue);
+  if (!doux) fixe(L`${ENLIGNE[k].n} transcrit votre voix…`); return transcrireEnLigne(k, c, son, langue);
 };
-const transcrire = async (son, langue = PARLEE) => {
+/** Ce qui manque avant d'écouter : '' (rien), 'installer' (l'écoute de cet appareil), ou une phrase à montrer. */
+const dicManque = () => { const k = moteurDic(); return ENLIGNE[k] ? pro.acces(S.cur, k)?.cle ? '' : L`Reliez ${ENLIGNE[k].n} dans Paramètres, Voix et dictée.` : localStorage.getItem('thanksbob-voix') || k === 'parakeet' && EUROPE.includes(PARLEE) && localStorage.getItem('thanksbob-parakeet') ? '' : 'installer'; };
+// Une écoute à la fois : le fil ne sait répondre qu'à la dernière demande. `doux` : sans message à l'écran, sauf une installation.
+let ecoutes = Promise.resolve();
+const transcrire = (...a) => { const r = ecoutes.then(() => transcrireUn(...a)); ecoutes = r.catch(() => {}); return r; };
+const transcrireUn = async (son, langue = PARLEE, doux) => {
+  const fixe = doux ? () => {} : fixeur;
   if (S.dic === 'parakeet' && !mobile && EUROPE.includes(langue) && localStorage.getItem('thanksbob-parakeet')) { await moteur.fermer(); fixe(L`Je prépare l’écoute…`); return parakeet(son, d => d.part && d.part < 1 && fixe(L`J’écoute : ${Math.round(d.part * 100)} %`)); }
   if (!localStorage.getItem('thanksbob-voix') && !await new Promise(ok => { dlg(`<h1 id="dt">${L`Écouter un enregistrement`}</h1><p>${L`Un complément de ${VOIX.mo} Mo s’installe une seule fois. L’enregistrement reste sur cet appareil.`}</p>${btn('accorder', L`Installer`)}${fermerBtn()}`); accord = r => { accord = null; ok(r); }; })) throw new Error('annule');
   await moteur.fermer(); // libère la mémoire
@@ -1031,7 +1040,7 @@ const transcrire = async (son, langue = PARLEE) => {
     const rate = e => { fil?.terminate(); fil = null; non(new Error('voix ' + e)); };
     fil.onerror = e => rate(e.message);
     fil.onmessage = ({ data: d }) => {
-      if (d.recu) fixe(L`Installation du complément : ${go1(d.recu / 1e6)} sur ${go1(VOIX.mo)}`);
+      if (d.recu) fixeur(L`Installation du complément : ${go1(d.recu / 1e6)} sur ${go1(VOIX.mo)}`);
       else if (d.part) fixe(s > 60 ? L`J’écoute : ${Math.round(d.part * 100)} % de ${Math.round(s / 60)} min` : L`J’écoute : ${Math.round(d.part * 100)} %`);
       else if (d.erreur) rate(d.erreur);
       else { localStorage.setItem('thanksbob-voix', 1); ok(d.texte); }
@@ -1184,10 +1193,11 @@ const E = {
   get surWeb() { return surWeb; }, set surWeb(v) { surWeb = v; },
   get tv() { return tv; }, set tv(v) { tv = v; },
 };
-const o = { wb, resumer, prets: () => prets().filter(permis), pro: pro.PRO, relie: f => !!pro.acces(S.cur, f), $, alerter, besoin, btn, enAuto, chez, choisir, dispo, limite, local, mobile, outils, code, connecteOk, conv, D, dit, dlg, draw, erreur, fermerBtn, fermerSuivi, fixe, entamer, go, go1, hush, images, installer, kid, LOGOS, marque, me, mod, mod_, neuf, nid, pad, patience, pic, post, pourcent, prets, Reco, sauver, save, shut, start, suivi, synchro, toast, trop, transcrire, dicter, moteurDic, enligne: ENLIGNE, tu, X };
+const o = { wb, pc, enregistre, annoncer, dicManque, resumer, prets: () => prets().filter(permis), pro: pro.PRO, relie: f => !!pro.acces(S.cur, f), $, alerter, besoin, btn, enAuto, chez, choisir, dispo, limite, local, mobile, outils, code, connecteOk, conv, D, dit, dlg, draw, erreur, fermerBtn, fermerSuivi, fixe, entamer, go, go1, hush, images, installer, kid, LOGOS, marque, me, mod, mod_, neuf, nid, pad, patience, pic, post, pourcent, prets, Reco, sauver, save, shut, start, suivi, synchro, toast, trop, transcrire, dicter, moteurDic, enligne: ENLIGNE, tu, X };
 Object.assign(X, actionsCompte(o, E), actionsSynchro(o, E), actionsApplications(o, E), actionsFichiers(o, E), actionsIa(o, E), actionsProfils(o, E), actionsMenu(o, E), actionsGithub(o, E), actionsTraduction(o, E), actionsConso(o, E), actionsModele(o, E));
 const sgh = pageGithub(o, E);
-atl = atelier(o, E); o.acces = atl.acces; Object.assign(X, atl.actions, sgh.actions, { methodesFusion: sgh.METHODES });
+vx = o.vx = voixWb(o, E);
+atl = atelier(o, E); o.acces = atl.acces; Object.assign(X, atl.actions, vx.actions, sgh.actions, { methodesFusion: sgh.METHODES });
 
 // Boutons qui demandent un compte.
 const GARDES = { web: 'web', webok: 'web', webtoujours: 'web', rgweb: 'web', plus: 'ia', mistral: 'ia', app: 'cx', fourn: 'cx', appurl: 'cx', github: 'cx', projetsgh: 'cx' };
