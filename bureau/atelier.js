@@ -1,6 +1,6 @@
 // Mode code : ce que l'application de bureau peut faire dans un dossier que la personne a choisi, et nulle part ailleurs.
 // La page ne connaît que le numéro d'un dossier. Aucune commande ne part sans une fenêtre de l'ordinateur, que la page ne peut pas toucher.
-import { app, desktopCapturer, dialog, Menu, nativeImage, powerSaveBlocker, session, shell, Tray } from 'electron';
+import { app, desktopCapturer, dialog, Menu, nativeImage, powerSaveBlocker, safeStorage, session, shell, Tray } from 'electron';
 import { execFile, spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream, existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -9,6 +9,7 @@ import { createServer } from 'node:http';
 import { homedir, hostname } from 'node:os';
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { githubPC } from './github.js';
+import { hebergeur } from './hebergeur.js';
 import { adresse, serveur } from './serveur.js';
 
 const CACHES = new Set(['.git', 'node_modules', '.venv', 'venv', '__pycache__', '.next', '.nuxt', '.gradle', 'Pods', '.cache']);
@@ -86,10 +87,17 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone }) {
     demander: async () => (await demander({ type: 'question', message: L`Utiliser le compte GitHub de cet ordinateur ?`, detail: L`Thanks Bob pourra lire vos projets GitHub. Il n’y change rien sans votre accord.`, buttons: [L`Utiliser`, L`Annuler`] })).response === 0 });
 
   // Travail de nuit : chaque serveur est accepté une fois, dans une fenêtre de l'ordinateur. La page ne peut pas en choisir un autre seule.
-  const nuit = serveur({ git });
-  const chez = async (h, p) => { adresse(h, p); const u = h + (p ? ':' + p : ''); return accords.demande('nuit-' + u, L`Confier des travaux au serveur ${u} ?`, L`Working Bob s’y connecte avec votre clé SSH, y envoie une copie des projets que vous choisissez et y lance Claude Code ou Codex. Acceptez seulement si ce serveur est à vous.`, L`Autoriser`); };
+  // Un serveur loué d'ici, sur le compte Scaleway de la personne : elle a déjà dit oui en le louant. Les essais ont un faux hébergeur.
+  const essaiHeb = !app.isPackaged && /^http:\/\/127\.0\.0\.1:\d+$/.exec(process.env.THANKSBOB_HEBERGEUR || '')?.[0];
+  const heb = hebergeur({ L, ou: () => app.getPath('userData'), ...essaiHeb ? { base: essaiHeb, pas: 200 } : {},
+    coffre: { sur: () => safeStorage.isEncryptionAvailable() && (process.platform !== 'linux' || safeStorage.getSelectedStorageBackend() !== 'basic_text'), chiffrer: t => safeStorage.encryptString(t).toString('base64'), lire: t => safeStorage.decryptString(Buffer.from(t, 'base64')) },
+    demander: async (message, detail, oui) => (await demander({ type: 'warning', message, detail, buttons: [oui, L`Annuler`], defaultId: 1 })).response === 0 });
+  const nuit = serveur({ git, conf: heb.conf });
+  const chez = async (h, p) => { adresse(h, p); if (heb.conf(h)) return true; const u = h + (p ? ':' + p : ''); return accords.demande('nuit-' + u, L`Confier des travaux au serveur ${u} ?`, L`Working Bob s’y connecte avec votre clé SSH, y envoie une copie des projets que vous choisissez et y lance Claude Code ou Codex. Acceptez seulement si ce serveur est à vous.`, L`Autoriser`); };
 
   const F = {
+    hebetat: () => heb.etat(), hebrelier: (acces, cle) => heb.relier(acces, cle), hebretirer: async () => heb.oublier(), heboffres: () => heb.offres(), heblouer: type => heb.louer(type),
+    hebeteindre: () => heb.eteindre(), heballumer: () => heb.allumer(), hebsupprimer: (id, n) => heb.supprimer(id, +n || 0), hebnettoyer: () => heb.nettoyer(), hebconf: async h => heb.conf(h),
     async nuitvoir(h, p) { return await chez(h, p) ? nuit.voir(h, p) : null; },
     async nuitconfier(h, p, id, outil, d, message, modele) { const r = await aGit(d); if (!await chez(h, p)) return null; await nuit.confier(h, p, id, outil, r, message, modele || ''); return true; },
     async nuitetat(h, p, l) { return await chez(h, p) ? nuit.etat(h, p, l) : null; },
@@ -319,7 +327,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone }) {
     zoneActive: () => !!zone,
     async faire(f, a) {
       if (!Object.hasOwn(F, f)) return { e: 'inconnu' };
-      try { return { r: await F[f](...a) }; } catch (e) { if (!/^(absent|chemin|large|existe|sansgit|git|nom|commande|trop|ecriture|sansterm|sansgithub|adresse|sansssh|cle|empreinte|injoignable|serveur|gros|sousdossier)$/.test(e.message)) console.error(e); return { e: e.message, dit: e.dit }; }
+      try { return { r: await F[f](...a) }; } catch (e) { if (!/^(absent|chemin|large|existe|sansgit|git|nom|commande|trop|ecriture|sansterm|sansgithub|adresse|sansssh|cle|empreinte|injoignable|serveur|gros|sousdossier|heb[a-z]+)$/.test(e.message)) console.error(e); return { e: e.message, dit: e.dit }; }
     },
     /** Rien ne continue de tourner quand la page part. */
     toutArreter() { gh.arreter(); for (const k of [...marches.keys()]) tuer(k); for (const x of ttys.values()) try { x.p.kill(); } catch {} ttys.clear(); for (const s of serveurs.values()) s.close(); serveurs.clear(); },
