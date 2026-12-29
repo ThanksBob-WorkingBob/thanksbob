@@ -50,7 +50,8 @@ await attends(500); await p.screenshot({ path: join(PHOTOS, 'workingbob-accueil.
 // Une seule barre en haut : les boutons de la fenêtre sont dedans, et rien ne passe dessous.
 const dufil = async k => { await p.click('[data-a="filmenu"]'); if (k === 'epingle') await p.screenshot({ path: join(PHOTOS, 'workingbob-filmenu.png') }); await p.click(`#dlg [data-a^="dufil:${k}:"]`); };
 { const b = await p.evaluate(() => { const g = [...document.querySelectorAll('.tete button')].map(x => x.dataset.a), fen = document.querySelector('#fen'), z = fen ? { width: fen.getBoundingClientRect().left, height: fen.offsetHeight } : navigator.windowControlsOverlay?.getTitlebarAreaRect(), d = Math.max(...[...document.querySelectorAll('.wbh button')].map(x => x.getBoundingClientRect().right)); return { g: g.join(), w: z?.width, h: z?.height, l: innerWidth, d }; });
-  note('barre unie : menu, discussions, avant, après, Thanks ou Working ' + JSON.stringify(b), b.g === 'menuapp,replier,ecran:-1,ecran:1,bascule' && b.w > 0 && b.w < b.l && b.d <= b.w);
+  note('barre unie : menu, discussions, avant, après, sans passage à Thanks Bob ' + JSON.stringify(b), b.g === 'menuapp,replier,ecran:-1,ecran:1' && b.w > 0 && b.w < b.l && b.d <= b.w);
+  note('barre unie : boutons serrés à gauche', await p.evaluate(() => { const l = [...document.querySelectorAll('.tete button')].map(x => x.getBoundingClientRect()); return l.every((r, i) => !i || r.left - l[i - 1].right < 8); }));
   const f = await a.evaluate(({ BrowserWindow }) => { const f = BrowserWindow.getAllWindows()[0]; return f.getContentBounds().height - f.getBounds().height; }); note('barre unie : plus de barre de titre au-dessus de la page', f === 0);
   if (process.platform === 'linux') { await a.evaluate(({ BrowserWindow }) => { const f = BrowserWindow.getAllWindows()[0]; globalThis.fen = []; for (const k of ['minimize', 'maximize', 'close']) { f['_' + k] = f[k]; f[k] = () => globalThis.fen.push(k); } }); for (const k of ['min', 'max', 'fin']) await p.click(`#fen [data-f="${k}"]`); await attends(300); note('barre unie : réduire, agrandir, fermer', (await a.evaluate(({ BrowserWindow }) => { const f = BrowserWindow.getAllWindows()[0]; for (const k of ['minimize', 'maximize', 'close']) f[k] = f['_' + k]; return globalThis.fen.join(); })) === 'minimize,maximize,close'); }
   await p.click('nav.side [data-a="go:prs"]'); await attends(300); await p.click('[data-a="ecran:-1"]'); await attends(300); const x = !!await p.$('.wbh'), y = await p.isDisabled('[data-a="ecran:-1"]'); await p.click('[data-a="ecran:1"]'); await attends(300);
@@ -259,11 +260,11 @@ if (!win) {
   await a.evaluate((_, x) => { process.env.PATH = x; }, PATH); await p.evaluate(() => localStorage.removeItem('thanksbob-compte'));
 }
 
-// Paramètres : la même bascule animée que sur le web.
+// Paramètres : une fenêtre, sans passage à Thanks Bob.
 { const l = await p.$$eval('.rangee button', l => l.map(b => [Math.round(b.getBoundingClientRect().top), b.innerText.trim(), b.getAttribute('aria-label')])); note('quatre icônes sur une ligne, sans texte', l.map(x => x[2]).join() === 'Pull requests,Tickets,Utilisation,Paramètres' && l.every(x => x[0] === l[0][0] && !x[1])); }
 await p.click('nav [data-a="go:prs"]'); await attends(300); note('pull requests : la page s’ouvre dans Working Bob', /Pull requests/.test(await p.innerText('main h1')) && await p.isVisible('nav.side')); await p.screenshot({ path: join(PHOTOS, 'pull-requests.png') });
 await p.click('nav [data-a="go:home"]'); await p.waitForSelector('.ouv #say'); await attends(600); note('page d’ouverture : le dernier projet est choisi et montré', /projet-/.test(await p.innerText('.ouv [data-a="lieux"]')) && /projet-/.test(await p.getAttribute('#say', 'placeholder'))); await p.screenshot({ path: join(PHOTOS, 'ouverture.png') });
-await p.click('nav.side .thr [data-a^="open:"] >> nth=0'); await p.waitForSelector('#say'); await p.click('nav [data-a="go:par"]'); await p.waitForSelector('.rwf', { timeout: 8000 }); note('paramètres : fenêtre de Working Bob, bascule animée', !!await p.$('.rwf .bascule[aria-checked="true"]')); await p.screenshot({ path: join(PHOTOS, 'bascule.png') });
+await p.click('nav.side .thr [data-a^="open:"] >> nth=0'); await p.waitForSelector('#say'); await p.click('nav [data-a="go:par"]'); await p.waitForSelector('.rwf', { timeout: 8000 }); note('paramètres : fenêtre de Working Bob, sans interrupteur', !await p.$('.bascule')); await p.screenshot({ path: join(PHOTOS, 'parametres.png') });
 {
   const l = await p.$$eval('.rwn button', l => l.map(b => b.dataset.a)), vides = [];
   for (const k of l) { await p.click(`.rwn [data-a="${k}"]`); await attends(120); const t = await p.$eval('.rwf .sc', e => [e.innerText.trim().length, e.scrollWidth - e.clientWidth]); if (t[0] < 10 || t[1] > 1 || await p.getAttribute(`.rwn [data-a="${k}"]`, 'aria-current') !== 'page') vides.push(k + ':' + t); await p.screenshot({ path: join(PHOTOS, 'param-' + k.slice(3) + '.png') }); }
@@ -527,8 +528,10 @@ let t = ''; process.stdin.on('data', d => t += d).on('end', () => {
   await p.keyboard.press(CT + '+,'); await p.click('.rwn [data-a="rg:convs"]'); await p.click('[data-a="rgremet"]'); await p.click('[data-a="rgremetok"]'); await p.keyboard.press('Escape'); await attends(300);
 }
 
-// Retour à l'application classique : ni le dossier ni la discussion n'y sont montrés ; la clé n'est jamais dans les données.
-await p.click('nav [data-a="go:par"]'); await p.click('.rwf [data-a="bascule"]'); await attends(1200); await p.keyboard.press('Escape'); if (!await p.$('.acc')) { await p.click('nav [data-a="go:home"]'); await attends(300); } note('retour à Thanks Bob', !!await p.$('.acc') && !await p.isVisible('#atd') && !/TVA/.test(await p.innerText('body')));
-await p.click('nav [data-a="go:par"]'); await attends(400); note('paramètres de Working Bob absents de Thanks Bob', !await p.$('.rwf') && !!await p.$('.bascule[aria-checked="false"]')); await p.click('nav [data-a="go:home"]'); await attends(300);
-await p.screenshot({ path: join(PHOTOS, 'classique.png') });
+// Thanks Bob, ouverte à côté : ni le dossier ni la discussion n'y sont montrés ; la clé n'est jamais dans les données.
+const [t] = await Promise.all([a.waitForEvent('window'), a.evaluate(({ app }) => { app.emit('second-instance', {}, [], '', { working: false }); })]);
+await t.waitForSelector('[data-a]', { timeout: 30000 }); await attends(1500); await t.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'go:home'; document.body.append(b); b.click(); b.remove(); }); await attends(500);
+note('Thanks Bob à côté : rien des projets', !await t.isVisible('#atd') && !await t.$('.wbd') && !/TVA/.test(await t.innerText('body')));
+await t.click('nav [data-a="go:par"]'); await attends(400); note('paramètres de Working Bob absents de Thanks Bob', !await t.$('.rwf') && !await t.$('.bascule'));
+await t.click('nav [data-a="go:home"]'); await attends(300); await t.screenshot({ path: join(PHOTOS, 'classique.png') });
 await a.close(); console.log(rates ? rates + ' ratés' : 'tout passe'); process.exit(rates ? 1 : 0);

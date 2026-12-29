@@ -752,58 +752,6 @@ await etape('bascule en haut des paramètres : Thanks Bob, Working Bob, et retou
   }
 });
 
-await etape('site : rien ne passe devant le menu ouvert, sur téléphone et sur ordinateur', async () => {
-  for (const tel of [1, 0]) for (const page of ['site/index.html', 'site/workingbob.html', 'site/abonnements.html', 'site/a-propos.html']) {
-    const { p, ctx, soucis } = await ouvrir({ tel, page });
-    await p.locator('.menu summary:visible').click(); await pause(200);
-    const caches = await p.evaluate(() => [...document.querySelectorAll('.menu[open] nav a')].filter(a => {
-      a.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = a.getBoundingClientRect();
-      return [.1, .5, .9].some(x => a !== document.elementFromPoint(r.left + r.width * x, r.top + r.height / 2)?.closest('a'));
-    }).map(a => a.textContent));
-    assert.deepEqual(caches, [], `${page}, ${tel ? 'téléphone' : 'ordinateur'} : liens recouverts`);
-    assert.deepEqual(soucis, []); await ctx.close();
-  }
-});
-await etape('site : Bob et le logo passent de Thanks Bob à Working Bob et retour, sans coupure et sans rejouer sur place', async () => {
-  for (const tel of [false, true]) {
-    const { p, ctx, soucis } = await ouvrir({ tel, page: 'site/index.html' });
-    const nom = () => p.locator('.marque .enseigne').getAttribute('aria-label'), place = () => p.evaluate(() => { const r = document.querySelector('#arme').getBoundingClientRect(); return [r.x, r.y, r.width].map(Math.round); });
-    const bouche = () => p.locator('.marque .bouche').getAttribute('d');
-    const joue = () => p.waitForSelector('.epique'), fini = () => p.waitForFunction(() => !document.querySelector('.epique'), null, { timeout: 60000 }), opaque = s => p.evaluate(s => getComputedStyle(document.querySelector(s)).opacity, s);
-    const accueil = await place();
-    const aller = async () => { if (tel) await p.locator('.menu summary').first().click(); await p.locator('header a[href$="workingbob"]:visible').first().click(); await p.waitForURL(/workingbob/); };
-    await aller(); await joue(); assert.equal(await nom(), 'Thanks Bob', 'la page s’ouvre sur le logo que l’on quitte'); assert.deepEqual(await place(), accueil, 'Bob ne bouge pas d’une page à l’autre');
-    await fini(); assert.equal(await nom(), 'Working Bob'); assert.equal(await bouche(), 'M104 190Q128 190 152 190', 'la bouche du logo devient droite'); assert.equal(await opaque('#arme canvas.bob'), '1', 'le Bob vivant a pris la place');
-    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'rien ne dépasse');
-    // Rechargée, la page ne rejoue rien. Il faut la quitter et y revenir.
-    await p.reload(); await p.waitForSelector('#arme.joue canvas.bob'); await pause(300); assert.equal(await p.locator('.epique').count(), 0); assert.equal(await nom(), 'Working Bob');
-    await p.locator('header .marque').click(); await joue(); assert.equal(await nom(), 'Working Bob'); await fini(); assert.equal(await nom(), 'Thanks Bob'); assert.equal(await bouche(), 'M94 152Q128 196 162 152', 'et sourit de nouveau'); await p.waitForSelector('#arme.joue');
-    await aller(); await joue();
-    await p.emulateMedia({ reducedMotion: 'reduce' }); await p.goto(ICI + 'site/index.html'); await p.goto(ICI + 'site/workingbob.html'); await p.waitForSelector('.marque .enseigne');
-    assert.equal(await nom(), 'Working Bob'); await p.waitForSelector('#arme.joue canvas.guerrier'); assert.equal(await p.locator('.epique').count(), 0);
-    assert.deepEqual(soucis, []); await ctx.close();
-  }
-});
-
-await etape('site : les mascottes, en haut et en bas des pages, rient quand on les touche et s’endorment', async () => {
-  // Le nombre de points qui changent dans le visage, d'une prise à l'autre.
-  const visage = (p, b) => p.evaluate(b => { const c = document.querySelector(b + ' canvas.bob'), n = c.width; return [...c.getContext('2d').getImageData(n * .3, n * .38, n * .4, n * .3).data]; }, b);
-  const ecart = (a, b) => a.reduce((s, x, i) => s + (Math.abs(x - b[i]) > 60 ? 1 : 0), 0) / a.length;
-  for (const tel of [false, true]) {
-    const { p, ctx, soucis } = await ouvrir({ tel, page: 'site/index.html' });
-    for (const b of ['#arme', '.mascotte']) {
-      await p.locator(b).scrollIntoViewIfNeeded(); await p.waitForSelector(b + '.joue'); await pause(600);
-      const avant = await visage(p, b), r = await p.locator(b).boundingBox(), x = r.x + r.width / 2, y = r.y + r.height * .6;
-      if (tel) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y);
-      await pause(500); assert.ok(ecart(avant, await visage(p, b)) > .01, b + ' ne rit pas'); await pause(1500);
-    }
-    // Vingt secondes sans geste, sans les attendre vraiment.
-    await p.evaluate(() => import('../js/bob.js').then(m => m.dormirApres(300))); await pause(300);
-    const eveille = await visage(p, '.mascotte'); await pause(2500); assert.ok(ecart(eveille, await visage(p, '.mascotte')) > .003, 'il ne dort pas');
-    assert.deepEqual(soucis, []); await ctx.close();
-  }
-});
-
 await etape('IA installée : « Arrêter » marche pendant l’ouverture, et un téléphone prévient avant une IA d’ordinateur', async () => {
   // Le fichier de l'IA vient d'ici, et le moteur ne reçoit jamais le sien : l'ouverture ne finit pas, comme sur un appareil débordé.
   const routes = async ctx => {

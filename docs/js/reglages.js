@@ -2,7 +2,7 @@
 import { cartes } from './cartes.js';
 import * as pro from './pro.js';
 import { PONT } from './dossier.js';
-import { APPLE, BUREAU, NATIF, SUPPORT, VERSION, VITRINE } from './config.js';
+import { APPLE, BUREAU, NATIF, SUPPORT, VERSION, VERSION_WB, VITRINE } from './config.js';
 import { L, LANGUE, LANGUES, REGION, changerLangue, enumerer } from './langue.js';
 import * as terminal from './terminal.js';
 import { bascule, fondu } from './bascule.js';
@@ -51,7 +51,9 @@ const appareil = () => {
   const u = navigator.userAgent, n = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) || /Macintosh/.test(u) && navigator.maxTouchPoints > 1 ? 'iPad' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Macintosh/.test(u) ? 'Mac' : 'Linux';
   return NATIF || matchMedia('(display-mode: standalone)').matches || navigator.standalone ? L`app ${n}` : L`site sur ${n}`;
 };
-const version = () => `Thanks Bob ${VERSION} · ${appareil()}`;
+/** L'application ouverte et son numéro. Dans le navigateur, il suit le mode. */
+const numero = () => terminal.actif() ? `Working Bob ${VERSION_WB}` : `Thanks Bob ${VERSION}`;
+const version = () => `${numero()} · ${appareil()}`;
 const place = () => L`Écran ${`${screen.width} × ${screen.height}`} · Affichage ${`${innerWidth} × ${innerHeight}`}`;
 /** Le détail complet, pour le support. */
 const mesures = () => {
@@ -127,7 +129,7 @@ export function reglages(o) {
     },
     apparence() {
       const S = o.S();
-      return page(`<h1>${L`Apparence`}</h1>${ligne('langue', L`Langue`, LANGUES[LANGUE])}<h2>${L`Thème`}</h2>${seg('theme', [['', L`Automatique`], ['light', L`Clair`], ['dark', L`Sombre`], ...o.kid() ? [] : [['terminal', 'Working Bob']]], S.theme, L`Thème`)}${logos()}${tog('big', S.big, L`Texte plus grand`)}${tog('rgs:calme', !S.calme, L`Animations`, L`La mascotte et les transitions`)}`);
+      return page(`<h1>${L`Apparence`}</h1>${ligne('langue', L`Langue`, LANGUES[LANGUE])}<h2>${L`Thème`}</h2>${seg('theme', [['', L`Automatique`], ['light', L`Clair`], ['dark', L`Sombre`], ...o.kid() || PONT ? [] : [['terminal', 'Working Bob']]], S.theme, L`Thème`)}${logos()}${tog('big', S.big, L`Texte plus grand`)}${tog('rgs:calme', !S.calme, L`Animations`, L`La mascotte et les transitions`)}`);
     },
     bob() {
       const p = moi(), s = (k, t, l) => `<h2>${t}</h2>${seg('rgp:' + k, l, p[k] || '', t)}`;
@@ -184,12 +186,12 @@ export function reglages(o) {
     },
   };
 
-  const F = fenetre(o, P, { info, zone, rang, grp, logos, bascule, version, place, pros, uc, argent: pro.argent, support: SUPPORT });
+  const F = fenetre(o, P, { info, zone, rang, grp, logos, version, place, pros, uc, argent: pro.argent, support: SUPPORT });
   const V = {
     par() {
       if (o.wb()) return F.cadre(F.W.general());
       const S = o.S(), p = moi(), k = o.kid(), t = (a, i, n, v) => rang('rg:' + a, i, n, v);
-      return page(`<h1>${L`Paramètres`}</h1>${k ? '' : bascule(terminal.choisi(S))}${grp(`<button class="rang moi" data-a="${sansProfils() ? 'rg:compte' : S.people.length > 1 ? 'go:who' : 'pers:' + p.id}"><b class="pic" aria-hidden="true">${esc(p.n[0].toUpperCase())}</b><span>${esc(p.n)}${sansProfils() ? '' : `<small>${roles[p.r]}</small>`}</span><i>${ic('next')}</i></button>`)}<button class="eau" data-a="rg:eau">${eau()}</button>${grp(t('compte', 'moi', L`Compte`), k || !cpt.vend() ? '' : t('facture', 'carte', L`Facturation`, cpt.etatCompte()?.actif ? L`Abonnement` : L`Gratuit`), t('usage', 'jauge', L`Utilisation`))}${grp(t('apparence', 'palette', L`Apparence`), t('bob', 'sonnette', L`Votre Bob`), t('capacites', 'valise', L`Capacités`), t('notifs', 'cloche', L`Notifications`), t('prive', 'cadenas', L`Confidentialité`), t('bien', 'coeur', L`Bien-être`))}${k ? '' : grp(terminal.choisi(S) ? rang('go:mod', 'cube', L`IA`) : '', rang('go:cx', 'prise', L`Applications`), t('code', 'code', L`Code`))}${grp(t('appli', 'tel', L`Application`), t('voix', 'onde', L`Voix et dictée`), t('widgets', 'tuiles', L`Raccourcis`))}${grp(t('infos', 'moi', L`Modifier mes infos`), rang('visite:0', 'etoiles', L`Revoir la visite guidée`), k || !SUPPORT ? '' : rang('support', 'chat', L`Contacter le support`), t('legal', 'doc', L`Informations légales`))}${k || !cpt.pret() ? '' : cpt.connecte() ? grp(rang('deco', 'sortie', L`Se déconnecter`, '', 'rouge'), rang('effcompte', 'corbeille', L`Supprimer mon compte`, '', 'rouge')) : grp(rang('compte', 'sortie', L`Se connecter`))}<p class="vers">${version()}</p><button class="vers" data-a="mesures" title="${L`Copier ces informations`}" id="place">${place()}</button>`);
+      return page(`<h1>${L`Paramètres`}</h1>${k || PONT ? '' : bascule(terminal.choisi(S))}${grp(`<button class="rang moi" data-a="${sansProfils() ? 'rg:compte' : S.people.length > 1 ? 'go:who' : 'pers:' + p.id}"><b class="pic" aria-hidden="true">${esc(p.n[0].toUpperCase())}</b><span>${esc(p.n)}${sansProfils() ? '' : `<small>${roles[p.r]}</small>`}</span><i>${ic('next')}</i></button>`)}<button class="eau" data-a="rg:eau">${eau()}</button>${grp(t('compte', 'moi', L`Compte`), k || !cpt.vend() ? '' : t('facture', 'carte', L`Facturation`, cpt.etatCompte()?.actif ? L`Abonnement` : L`Gratuit`), t('usage', 'jauge', L`Utilisation`))}${grp(t('apparence', 'palette', L`Apparence`), t('bob', 'sonnette', L`Votre Bob`), t('capacites', 'valise', L`Capacités`), t('notifs', 'cloche', L`Notifications`), t('prive', 'cadenas', L`Confidentialité`), t('bien', 'coeur', L`Bien-être`))}${k ? '' : grp(terminal.choisi(S) ? rang('go:mod', 'cube', L`IA`) : '', rang('go:cx', 'prise', L`Applications`), t('code', 'code', L`Code`))}${grp(t('appli', 'tel', L`Application`), t('voix', 'onde', L`Voix et dictée`), t('widgets', 'tuiles', L`Raccourcis`))}${grp(t('infos', 'moi', L`Modifier mes infos`), rang('visite:0', 'etoiles', L`Revoir la visite guidée`), k || !SUPPORT ? '' : rang('support', 'chat', L`Contacter le support`), t('legal', 'doc', L`Informations légales`))}${k || !cpt.pret() ? '' : cpt.connecte() ? grp(rang('deco', 'sortie', L`Se déconnecter`, '', 'rouge'), rang('effcompte', 'corbeille', L`Supprimer mon compte`, '', 'rouge')) : grp(rang('compte', 'sortie', L`Se connecter`))}<p class="vers">${version()}</p><button class="vers" data-a="mesures" title="${L`Copier ces informations`}" id="place">${place()}</button>`);
     },
     rg: () => o.wb() && F.W[o.S().rg] ? F.cadre(F.W[o.S().rg]()) : (P[o.S().rg] || V.par)(),
   };
@@ -347,7 +349,7 @@ export function reglages(o) {
       o.aller(e[0]);
       dlg(`<div class="etape">${coul(e[1])}<p class="soft">${L`${i + 1} sur ${l.length}`}</p><h1 id="dt">${e[2]}</h1><p>${e[3]}</p></div>${btn('visite:' + (i + 1), i === l.length - 1 ? L`Terminer` : L`Suivant`)}${i === l.length - 1 ? '' : fermerBtn(L`Arrêter la visite`)}`, 'feuille visite');
     },
-    support() { dlg(`<h1 id="dt">${L`Contacter le support`}</h1><p>${L`Votre application de mails s’ouvre. La version et la taille de l’écran sont déjà écrites, pour vous aider plus vite.`}</p><a class="btn" data-a="shut" href="mailto:${SUPPORT}?subject=${encodeURIComponent('Thanks Bob ' + VERSION)}&body=${encodeURIComponent('\r\n\r\n\r\n---\r\n' + mesures().replace(/\n/g, '\r\n'))}">${L`Écrire un mail`}</a>${btn('adresse', L`Copier l’adresse`, 'alt')}${fermerBtn(L`Fermer`)}`); },
+    support() { dlg(`<h1 id="dt">${L`Contacter le support`}</h1><p>${L`Votre application de mails s’ouvre. La version et la taille de l’écran sont déjà écrites, pour vous aider plus vite.`}</p><a class="btn" data-a="shut" href="mailto:${SUPPORT}?subject=${encodeURIComponent(numero())}&body=${encodeURIComponent('\r\n\r\n\r\n---\r\n' + mesures().replace(/\n/g, '\r\n'))}">${L`Écrire un mail`}</a>${btn('adresse', L`Copier l’adresse`, 'alt')}${fermerBtn(L`Fermer`)}`); },
     adresse() { shut(); o.copier(SUPPORT, L`Adresse copiée`); },
     mesures() { o.copier(mesures(), L`Informations copiées`); },
     async deco() { if (o.occupe()) return toast(L`Attendez la fin de la réponse.`); await cpt.sortir(); o.aller('home'); toast(L`Vous êtes déconnecté`); },

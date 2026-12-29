@@ -15,9 +15,9 @@ const im = fs.readFileSync(R + 'docs/js/images.js', 'utf8'), mots = /<\/g>(<path
 const nom = (t, b, c) => `<svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="-10 0 6237 885" role="img" aria-label="Thanks Bob"><g transform="translate(-262 -230) scale(5.1)">${visage(c, '')}</g>${(i => mots.replace(/<path fill="[^"]*"/g, () => `<path fill="${i++ ? b : t}"`))(0)}</svg>`;
 const surBleu = nom('#C9D3FF', '#FFFFFF', '#FFFFFF'), surBlanc = nom('#4a5790', BLEU, BLEU);
 fs.writeFileSync(R + 'docs/js/images.js', im.replace(/export const logo = '.*?';/, () => `export const logo = '${nom('var(--l1,#C9D3FF)', 'var(--l2,#FFFFFF)', 'var(--l2,#FFFFFF)')}';`).replace(/\nexport const logo3 = '.*?';/, ''));
-const site = surBleu.replace(' class="logo"', ''); fs.writeFileSync(R + 'docs/site/img/logo.svg', site);
+const surFonce = surBleu.replace(' class="logo"', '');
 fs.mkdirSync(R + 'logo/bob', { recursive: true });
-for (const [n, c] of Object.entries({ icone: app, 'visage-blanc': svg(visage('#fff', '')), 'visage-bleu': svg(visage(BLEU, '')), 'nom-sur-fonce': site, 'nom-sur-clair': surBlanc.replace(' class="logo"', '') })) fs.writeFileSync(`${R}logo/bob/${n}.svg`, c);
+for (const [n, c] of Object.entries({ icone: app, 'visage-blanc': svg(visage('#fff', '')), 'visage-bleu': svg(visage(BLEU, '')), 'nom-sur-fonce': surFonce, 'nom-sur-clair': surBlanc.replace(' class="logo"', '') })) fs.writeFileSync(`${R}logo/bob/${n}.svg`, c);
 (async () => {
   const b = await chromium.launch(), p = await b.newPage(), png = async (s, l, h = l) => { await p.setViewportSize({ width: l, height: h }); await p.setContent(`<style>*{margin:0}svg{display:block;width:${l}px;height:${h}px}svg svg{width:206px;height:206px}</style>` + s); return p.screenshot({ omitBackground: true }); };
   const T = [16, 24, 32, 48, 64, 128, 256], P = {}; for (const t of T) P[t] = await png(t < 32 ? petit : app, t);
@@ -30,8 +30,8 @@ for (const [n, c] of Object.entries({ icone: app, 'visage-blanc': svg(visage('#f
   W(R + 'docs/img/plein-512.png', await png(plein(.8), 512)); W(I + 'google-play-512.png', await png(plein(1), 512));
   const ios = await png(plein(1), 1024); W(I + 'ios-1024.png', ios); W(A + 'AppIcon.appiconset/icone.png', ios);
   for (const t of [16, 32, 64, 128, 256, 512, 1024]) W(`${A}AppIcon.appiconset/mac-${t}.png`, await png(t < 64 ? macPetit : mac, t));
-  W(A + 'Logo.imageset/logo.png', await png(surBlanc, 2400, 341)); W(A + 'Logo.imageset/logo-sombre.png', await png(site, 2400, 341));
-  W(R + 'logo/bob/nom.png', await png(site.replace(/viewBox="[^"]*"[^>]*>/, m => m + `<path fill="${BLEU}" d="M-900 -900H7200V1800H-900Z"/>`).replace('viewBox="-10 0 6237 885"', 'viewBox="-600 -600 7417 2085"'), 1600, 450));
+  W(A + 'Logo.imageset/logo.png', await png(surBlanc, 2400, 341)); W(A + 'Logo.imageset/logo-sombre.png', await png(surFonce, 2400, 341));
+  W(R + 'logo/bob/nom.png', await png(surFonce.replace(/viewBox="[^"]*"[^>]*>/, m => m + `<path fill="${BLEU}" d="M-900 -900H7200V1800H-900Z"/>`).replace('viewBox="-10 0 6237 885"', 'viewBox="-600 -600 7417 2085"'), 1600, 450));
   W(I + 'android-fond.png', await png(svg(`<path fill="${BLEU}" d="M0 0H256V256H0Z"/>`), 1080)); W(I + 'android-premier-plan.png', await png(svg(zoom(.6, visage())), 1080)); W(I + 'android-monochrome.png', await png(svg(zoom(.6, visage('#fff', ''))), 1080));
   await b.close();
 })();

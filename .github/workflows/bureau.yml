@@ -1,6 +1,6 @@
 name: Application de bureau
 # Fabrique, installe et essaie l'application : Electron pour Windows et Linux (bureau/), Xcode pour Mac (apple/).
-# Sur main, une nouvelle version dans docs/js/config.js la publie dans les « Releases ».
+# Sur main, une nouvelle version de l'une ou de l'autre dans docs/js/config.js les publie dans les « Releases ».
 # Signature : elle se fait seule dès que les secrets de bureau/SIGNATURE.md existent. Sans eux, rien ne change.
 permissions:
   contents: read
@@ -182,7 +182,7 @@ jobs:
           [ -n "$CLE" ] || { echo "::warning::Pas de secret SPARKLE_CLE : pas de mise à jour automatique pour Mac"; exit 0; }
           V=$(node ../bureau/version.js); umask 077; printf %s "$CLE" > "$RUNNER_TEMP/cle"
           node -e 'const c=require("crypto"),f=require("fs"),d=Buffer.from(f.readFileSync(process.argv[1],"utf8").trim(),"base64"),k=c.createPrivateKey({key:Buffer.concat([Buffer.from("302e020100300506032b657004220420","hex"),d]),format:"der",type:"pkcs8"}),x=Buffer.from(c.createPublicKey(k).export({format:"jwk"}).x,"base64url").toString("base64");if(!f.readFileSync("Mac-Info.plist","utf8").includes(x)){console.log("::error::SPARKLE_CLE ne correspond pas à Mac-Info.plist");process.exit(1)}' "$RUNNER_TEMP/cle"
-          ./flux.sh sortie/ThanksBob-Mac.dmg "$V" "https://github.com/mcofirty/thanksbob/releases/download/v$V/ThanksBob-Mac.dmg" "$RUNNER_TEMP/cle" > sortie/appcast.xml; rm "$RUNNER_TEMP/cle"
+          ./flux.sh sortie/ThanksBob-Mac.dmg "$V" "https://github.com/mcofirty/thanksbob/releases/download/$(node ../bureau/version.js marque)/ThanksBob-Mac.dmg" "$RUNNER_TEMP/cle" > sortie/appcast.xml; rm "$RUNNER_TEMP/cle"
       - uses: actions/upload-artifact@v4
         with:
           name: ThanksBob-Mac
@@ -206,7 +206,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { pattern: 'ThanksBob-*', merge-multiple: true, path: paquets }
       - run: |
-          V=v$(node bureau/version.js)
+          # Une seule publication porte les deux applications et leurs deux numéros.
+          T=$(node bureau/version.js); W=$(node bureau/version.js wb); V=$(node bureau/version.js marque)
           AVANT="Fichier Mac : version"; NOTES="Application pour Windows, Mac et Linux (Debian, Ubuntu). Comment l’ouvrir la première fois : https://thanksbob.app/#bureau"
           if N=$(gh release view "$V" --json body --jq .body 2>/dev/null); then
             # Déjà publiée. Il ne manque que le Mac, et il vient du même code : on l'ajoute.
@@ -218,11 +219,15 @@ jobs:
           if [ "$MAC" != success ]; then
             echo "::warning::Pas de nouveau fichier Mac : celui de la version d'avant est gardé."
             rm -f paquets/ThanksBob-Mac.dmg paquets/appcast.xml
-            # Le site lit cette ligne (docs/site/site.js). Une version d'avant peut elle-même porter un fichier Mac plus ancien.
-            A=$(gh release view --json tagName,body --jq '((.body | capture("Fichier Mac : version (?<v>[0-9.]+[0-9])").v) // (.tagName | ltrimstr("v")))'); NOTES="$NOTES"$'\n\n'"$AVANT $A"
+            # Le site lit cette ligne (dépôt thanksbob-app, site/site.js). Une version d'avant peut elle-même porter un fichier Mac plus ancien.
+            A=$(gh release view --json tagName,body --jq '((.body | capture("Fichier Mac : version (?<v>[0-9.]+[0-9])").v) // (.tagName | ltrimstr("v") | split("-wb")[0]))'); NOTES="$NOTES"$'\n\n'"$AVANT $A"
             gh release download --pattern ThanksBob-Mac.dmg --dir paquets; gh release download --pattern appcast.xml --dir paquets || true
           fi
+          D=$(gh release view --json tagName --jq .tagName 2>/dev/null || true); DT=${D#v}; DT=${DT%-wb*}; DW=${D##*wb}; DW=${DW#v}
+          # L'application dont le numéro n'a pas bougé garde ses fichiers : un numéro, un seul contenu.
+          [ "$T" != "$DT" ] || { rm -f paquets/latest*.yml paquets/ThanksBob-{Windows.exe,Linux.deb}; gh release download "$D" --dir paquets --pattern 'latest*.yml' --pattern ThanksBob-Windows.exe --pattern ThanksBob-Linux.deb; }
+          [ "$W" != "$DW" ] || { rm -f paquets/workingbob*.yml paquets/WorkingBob-*; gh release download "$D" --dir paquets --pattern 'workingbob*.yml' --pattern 'WorkingBob-*'; }
           cd paquets && sha256sum ThanksBob-* WorkingBob-* > SHA256.txt
           # Une fabrication relancée en retard ne doit pas passer devant une version plus récente.
-          D=$(gh release view --json tagName --jq .tagName 2>/dev/null || true); [ "$(printf '%s\n' "$D" "$V" | sort -V | tail -1)" = "$V" ] && TETE=true || TETE=false
-          gh release create "$V" --latest=$TETE ThanksBob-* WorkingBob-* *.yml $(ls appcast.xml 2>/dev/null) SHA256.txt --target "$GITHUB_SHA" --title "Thanks Bob ${V#v}" --notes "$NOTES"
+          [ "$(printf '%s\n' "$D" "$V" | sort -V | tail -1)" = "$V" ] && TETE=true || TETE=false
+          gh release create "$V" --latest=$TETE ThanksBob-* WorkingBob-* *.yml $(ls appcast.xml 2>/dev/null) SHA256.txt --target "$GITHUB_SHA" --title "Thanks Bob $T, Working Bob $W" --notes "$NOTES"
