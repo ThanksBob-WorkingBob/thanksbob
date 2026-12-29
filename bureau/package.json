@@ -1,7 +1,7 @@
 {
   "name": "thanks-bob",
   "productName": "Thanks Bob",
-  "version": "2.7.0",
+  "version": "2.7.1",
   "private": true,
   "description": "L’IA open source, pour tous",
   "homepage": "https://thanksbob.app/",
@@ -117,8 +117,8 @@
     },
     "publish": {
       "provider": "github",
-      "owner": "mcofirty",
-      "repo": "thanksbob"
+      "owner": "ThanksBob-WorkingBob",
+      "repo": "workingbob-appPC"
     },
     "asarUnpack": [
       "node_modules/node-pty/**"

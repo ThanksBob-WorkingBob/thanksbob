@@ -65,7 +65,7 @@ async function charger(suite) {
     if (t !== tour) return;
     if (e.message !== 'compte') console.error(e);
     if (e.message === 'compte') entrer();
-    else if (/HTTP 404/.test(e.message)) plein('Une étape à terminer', 'Le back office n’est pas encore installé dans Supabase.', '<p><a href="https://github.com/mcofirty/thanksbob/blob/main/BACKOFFICE.md">Voir les étapes</a></p>', 1);
+    else if (/HTTP 404/.test(e.message)) plein('Une étape à terminer', 'Le back office n’est pas encore installé dans Supabase.', '<p><a href="https://github.com/ThanksBob-WorkingBob/workingbob-appPC/blob/main/BACKOFFICE.md">Voir les étapes</a></p>', 1);
     else if (/interdit/.test(e.message)) plein('Accès réservé', 'Ce compte n’est pas administrateur.', '', 1);
     else if (/HTTP 401|HTTP 403/.test(e.message) && facteur) code2();
     else plein('Les comptes ne se chargent pas', 'Vérifiez votre connexion.', btn('encore', 'Réessayer'), 1);

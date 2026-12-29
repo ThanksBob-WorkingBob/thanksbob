@@ -2,7 +2,7 @@
 
 Chaque session de Claude Code lit ce fichier. Il dit comment travailler ici à plusieurs sans se gêner.
 
-Le site https://thanksbob.app/ n'est plus ici (demande du propriétaire) : pages, traductions, images et publication sont dans le dépôt `mcofirty/thanksbob-site`, qui a ses propres consignes. N'en remettez rien dans ce dépôt, même en réunissant une branche plus ancienne (`docs/site/`, `outils/site/`).
+Le site https://thanksbob.app/ n'est plus ici (demande du propriétaire) : pages, traductions, images et publication sont dans le dépôt `ThanksBob-WorkingBob/thanksbob-site`, qui a ses propres consignes. N'en remettez rien dans ce dépôt, même en réunissant une branche plus ancienne (`docs/site/`, `outils/site/`).
 
 ## Une session, une branche
 

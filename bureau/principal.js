@@ -204,14 +204,14 @@ autoUpdater.on('download-progress', p => { if (!fenetre) return; fenetre.setProg
 const demander = async (message, detail, oui, non) => ESSAI_MAJ ? true : (await dialog.showMessageBox(...fenetre ? [fenetre] : [], { type: 'info', message, detail, buttons: non ? [oui, non] : [oui], defaultId: 0, cancelId: non ? 1 : 0 })).response === 0;
 let majEnCours = false;
 // Le canal : stable, ou avant-première. Choisi dans les paramètres, gardé ici pour la recherche faite à l'ouverture.
-const CANAL = () => join(app.getPath('userData'), 'canal.json'), PUBLIE = 'https://github.com/mcofirty/thanksbob/releases/', FICHE = WORKING ? 'workingbob' : 'latest';
+const CANAL = () => join(app.getPath('userData'), 'canal.json'), PUBLIE = 'https://github.com/ThanksBob-WorkingBob/workingbob-appPC/releases/', FICHE = WORKING ? 'workingbob' : 'latest';
 const canal = v => { if (v !== undefined) writeFileSync(CANAL(), JSON.stringify({ avance: v === 'avance' })); try { return JSON.parse(readFileSync(CANAL(), 'utf8')).avance ? 'avance' : ''; } catch { return ''; } };
 let change = false;
 async function flux() {
   if (ESSAI_MAJ) return;
   let ou = '';
   if (canal()) {
-    const r = await fetch('https://api.github.com/repos/mcofirty/thanksbob/releases?per_page=20', { signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error('HTTP ' + r.status);
+    const r = await fetch('https://api.github.com/repos/ThanksBob-WorkingBob/workingbob-appPC/releases?per_page=20', { signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error('HTTP ' + r.status);
     const t = plusHaute(await r.json(), FICHE + (process.platform === 'win32' ? '' : process.platform === 'darwin' ? '-mac' : '-linux') + '.yml'); if (t) ou = PUBLIE + 'download/' + t + '/';
   }
   if (ou || change) { change = true; autoUpdater.setFeedURL({ provider: 'generic', url: ou || PUBLIE + 'latest/download/', channel: FICHE }); }

@@ -62,8 +62,8 @@ test('mentions légales : pas de lien vers la page du site, encore à compléter
 
 test('pas de lien vers le dépôt dans l’application', async () => {
   for (const f of ['index.html', 'js/app.js', 'js/reglages.js'])
-    assert.doesNotMatch((await lire(f)).replace(/github\.com\/mcofirty\/thanksbob\/(releases\/|blob\/main\/CONNEXIONS\.md)[^"]*/g, '')   // téléchargements, et l'aide pour relier Google ou Microsoft
-     , /github\.com\/mcofirty\/thanksbob/, f + ' renvoie vers le dépôt');
+    assert.doesNotMatch((await lire(f)).replace(/github\.com\/ThanksBob-WorkingBob\/workingbob-appPC\/(releases\/|blob\/main\/CONNEXIONS\.md)[^"]*/g, '')   // téléchargements, et l'aide pour relier Google ou Microsoft
+     , /github\.com\/ThanksBob-WorkingBob\/workingbob-appPC/, f + ' renvoie vers le dépôt');
 });
 
 test('WorkingBob pour Mac : chaque texte est traduit dans les six langues', async () => {
