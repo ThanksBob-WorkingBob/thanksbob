@@ -209,6 +209,8 @@ await etape('le bouton « + » : son menu, la feuille « Plus » et la traductio
   assert.equal(await menu.locator('[aria-selected=true]').innerText(), 'English');
   await menu.getByRole('option', { name: 'Español' }).click();
   assert.equal(await p.locator('#tvers').inputValue(), 'es'); assert.equal(await menu.count(), 0);
+  // Un défilement annoncé en retard ne ferme pas la liste.
+  await appuyer(); await p.evaluate(() => document.querySelector('#dlg').dispatchEvent(new Event('scroll'))); assert.equal(await menu.count(), 1); await p.keyboard.press('Escape'); assert.equal(await menu.count(), 0);
   await appuyer(); await p.keyboard.press('Escape');
   assert.equal(await menu.count(), 0); assert.equal(await p.locator('#dlg[open]').count(), 1);
   await p.locator('#tvers').focus(); await p.keyboard.press('Enter'); await p.keyboard.type('en'); await p.keyboard.press('Enter');

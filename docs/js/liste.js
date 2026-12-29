@@ -44,7 +44,7 @@ const ouvrir = s => {
   l.style.maxHeight = Math.min(400, dessous ? bas : haut) + 'px';
   l.style.left = Math.max(8, Math.min(r.left, innerWidth - l.offsetWidth - 8)) + 'px';
   l.style.top = (dessous ? r.bottom + 6 : r.top - l.offsetHeight - 6) + 'px';
-  ouverte = { l, s }; s.setAttribute('aria-expanded', 'true');
+  ouverte = { l, s, y: r.top }; s.setAttribute('aria-expanded', 'true');
   viser(s.selectedIndex);
 };
 
@@ -87,6 +87,7 @@ if (HTMLElement.prototype.showPopover) {
     const { clientX: x, clientY: y } = e, s = e.detail && [...e.target.querySelectorAll?.(':scope>select') || []].find(s => { const r = s.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; });
     if (s) { e.preventDefault(); e.stopPropagation(); ouvrir(s); }
   }, true);
-  addEventListener('scroll', e => { if (ouverte && !ouverte.l.contains(e.target)) fermer(); }, true);
+  // Un défilement fini juste avant le clic s'annonce après : la liste ne se ferme que si son menu a bougé.
+  addEventListener('scroll', e => { if (ouverte && !ouverte.l.contains(e.target) && Math.abs(ouverte.s.getBoundingClientRect().top - ouverte.y) > 1) fermer(); }, true);
   addEventListener('resize', () => fermer());
 }
