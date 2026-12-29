@@ -365,7 +365,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
       p.stderr.setEncoding('utf8'); p.stderr.on('data', d => { err = (err + d).slice(-2000); });
       const fin = c => { if (clos) return; clos = true; ligne(reste); marches.delete(k); dire({ q: k, fin: c, s, r: fini?.r || dernier, u: fini?.u, e: fini?.e || (c && !fini ? err.trim().split('\n').slice(-3).join(' ').slice(0, 400) || 'absent' : '') }); };
       p.on('error', e => { err += e.message; fin(1); }); p.on('close', c => fin(c ?? 1));
-      p.stdin.on('error', () => {}); p.stdin.end((autres.length ? `[Other project folders open in this discussion, which you can also read${q.lecture ? '' : ' and change'}: ${autres.join(' ; ')}]\n\n` : '') + q.texte);
+      p.stdin.on('error', () => {}); p.stdin.end((autres.length ? `[Other repository folders open in this discussion, which you can also read${q.lecture ? '' : ' and change'}: ${autres.join(' ; ')}]\n\n` : '') + q.texte);
       return k;
     },
     async repondre(k, t) { if (typeof t === 'string') marches.get(k)?.stdin.write(t.slice(0, 5000) + '\n'); },

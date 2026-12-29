@@ -4,15 +4,15 @@ import test from 'node:test';
 import { nomBranche, ordre, proche } from '../docs/js/ordres-voix.js';
 
 const CAS = [
-  ['Bob, nouvelle session.', { k: 'neuve', projet: '', branche: '' }],
-  ['Bob, crée une nouvelle session dans le projet Working Bob sur la branche main.', { k: 'neuve', projet: 'working bob', branche: 'main' }],
-  ['Dis Bob, ouvre une nouvelle discussion sur la branche feature slash paiement', { k: 'neuve', projet: '', branche: 'feature slash paiement' }],
-  ['OK Bob, lance une session dans boutique', { k: 'neuve', projet: 'boutique', branche: '' }],
-  ['Bob, new session in the project shop on the branch dev', { k: 'neuve', projet: 'shop', branche: 'dev' }],
+  ['Bob, nouvelle session.', { k: 'neuve', depot: '', branche: '' }],
+  ['Bob, crée une nouvelle session dans le dépôt Working Bob sur la branche main.', { k: 'neuve', depot: 'working bob', branche: 'main' }],
+  ['Dis Bob, ouvre une nouvelle discussion sur la branche feature slash paiement', { k: 'neuve', depot: '', branche: 'feature slash paiement' }],
+  ['OK Bob, lance une session dans boutique', { k: 'neuve', depot: 'boutique', branche: '' }],
+  ['Bob, new session in the repository shop on the branch dev', { k: 'neuve', depot: 'shop', branche: 'dev' }],
   ['Bob, va sur la branche développement', { k: 'branche', branche: 'developpement' }],
   ['Bob, crée une branche correction des prix', { k: 'branche', branche: 'correction des prix', neuve: 1 }],
-  ['Bob, ouvre le repo api', { k: 'projet', projet: 'api' }], ['Bob, passe sur le dépôt du site', { k: 'projet', projet: 'du site' }],
-  ['Bob, ajoute le projet api', { k: 'ajoute', projet: 'api' }], ['Bob, ouvre la discussion panier', { k: 'fil', titre: 'panier' }],
+  ['Bob, ouvre le repo api', { k: 'depot', depot: 'api' }], ['Bob, passe sur le dépôt du site', { k: 'depot', depot: 'du site' }],
+  ['Bob, ajoute le dépôt api', { k: 'ajoute', depot: 'api' }], ['Bob, ouvre la discussion panier', { k: 'fil', titre: 'panier' }],
   ['Bob, prends Opus 5.6', { k: 'ia', ia: 'opus 5.6' }], ['Bob, session suivante', { k: 'faire', a: 'suiv' }],
   ['Bob, ouvre les paramètres', { k: 'page', page: 'par' }], ['Bob, montre les pull requests', { k: 'page', page: 'prs' }], ['Bob, terminal', { k: 'page', page: 'atterm' }],
   ['Bob, envoie !', { k: 'envoie' }], ['Bob, retour', { k: 'retour' }], ['Bob, arrête', { k: 'faire', a: 'arreter' }], ['Bob, aide', { k: 'aide' }],
@@ -28,4 +28,8 @@ test('un nom de branche se dicte', () => { assert.equal(nomBranche('Feature slas
 test('les exemples montrés dans chaque langue sont compris', async () => {
   const { readFileSync } = await import('node:fs'), { runInNewContext } = await import('node:vm');
   for (const l of ['en', 'de', 'es', 'ja', 'ko']) { const d = runInNewContext(readFileSync(new URL(`../docs/js/langues/${l}.js`, import.meta.url), 'utf8') + ';DICO', {}); for (const [k, v] of Object.entries(d)) if (/^Bob, /.test(k)) assert.equal(ordre(v)?.k, ordre(k)?.k, `${l} : ${v}`); }
+});
+test('un projet n’est pas un dépôt : le mot est réservé', () => {
+  for (const x of ['Bob, ouvre le projet boutique', 'Bob, ajoute le projet api', 'Bob, crée un projet', 'Bob, nouvelle session dans le projet boutique', 'Bob, open the project shop']) assert.deepEqual(ordre(x), { k: 'projet' }, x);
+  assert.deepEqual(ordre('Bob, ouvre le dépôt mon projet'), { k: 'depot', depot: 'mon projet' }); assert.equal(ordre('Bob, ouvre la discussion projet panier').k, 'fil'); assert.equal(ordre('Bob, va sur la branche projet').k, 'branche');
 });

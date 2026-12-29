@@ -1,4 +1,4 @@
-// Working Bob dans la vraie application : plusieurs projets dans une discussion, des discussions qui se parlent, toutes les IA d'un compte. Fausses IA, aucun envoi.
+// Working Bob dans la vraie application : plusieurs dépôts dans une discussion, des discussions qui se parlent, toutes les IA d'un compte. Fausses IA, aucun envoi.
 import { _electron } from 'playwright-core';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -35,21 +35,21 @@ await action('procle:anthropic'); await p.fill('#pk', 'sk-ant-essai-' + 'a'.repe
 const calme = () => jusqua(() => p.evaluate(() => !document.querySelector('#vif'))), dire = async t => { await p.fill('#say', t); await p.click('[data-a="send"]'); await attends(700); await calme(); await attends(300); }, corps = () => p.innerText('body');
 const recu = () => JSON.stringify(vus.at(-1).messages);   // tout ce que l'IA a sous les yeux
 
-// ---------- Plusieurs projets dans une discussion ----------
-await p.click('[data-a="atdossier"]'); await p.waitForSelector('.sousay [data-a="projplus"]', { timeout: 15000 });
-await a.evaluate((_, d) => { globalThis.choisi = d; }, API); await p.click('.sousay [data-a="projplus"]'); await p.click('[data-a="projdos"]'); await jusqua(() => p.evaluate(() => /api/.test(document.querySelector('.sousay').innerText))); await attends(300);
-await p.screenshot({ path: join(PHOTOS, 'ensemble-projets.png') }); note('projets : un second dossier s’ajoute à la discussion', /api/.test(await p.innerText('.sousay')) && await p.$$eval('#dlg [aria-pressed="true"]', l => l.length) === 1); await p.click('#dlg .btn[data-a="shut"]');
+// ---------- Plusieurs dépôts dans une discussion ----------
+await p.click('[data-a="atdossier"]'); await p.waitForSelector('.sousay [data-a="depotplus"]', { timeout: 15000 });
+await a.evaluate((_, d) => { globalThis.choisi = d; }, API); await p.click('.sousay [data-a="depotplus"]'); await p.click('[data-a="depotdossier"]'); await jusqua(() => p.evaluate(() => /api/.test(document.querySelector('.sousay').innerText))); await attends(300);
+await p.screenshot({ path: join(PHOTOS, 'ensemble-projets.png') }); note('dépôts : un second dépôt s’ajoute à la discussion', /api/.test(await p.innerText('.sousay')) && await p.$$eval('#dlg [aria-pressed="true"]', l => l.length) === 1); await p.click('#dlg .btn[data-a="shut"]');
 R.push([['lister', { texte: '' }], ['lire', { chemin: '@api/serveur.js' }]], [['modifier', { chemin: '@api/serveur.js', avant: '3000', apres: '4000' }], ['modifier', { chemin: 'accueil.js', avant: '80', apres: '4000' }]], ['Les deux projets ont le même port.']);
-await dire('Mets le même port dans les deux projets');
-note('projets : l’IA voit les fichiers des deux', /accueil\.js\\n@api\/serveur\.js/.test(recu()) && /port = 3000/.test(recu())); note('projets : rien n’est écrit sans accord', /3000/.test(readFileSync(join(API, 'serveur.js'), 'utf8')) && /@api\/serveur\.js/.test(await corps()));
+await dire('Mets le même port dans les deux dépôts');
+note('dépôts : l’IA voit les fichiers des deux', /accueil\.js\\n@api\/serveur\.js/.test(recu()) && /port = 3000/.test(recu())); note('dépôts : rien n’est écrit sans accord', /3000/.test(readFileSync(join(API, 'serveur.js'), 'utf8')) && /@api\/serveur\.js/.test(await corps()));
 await p.screenshot({ path: join(PHOTOS, 'ensemble-modifs.png') }); await p.click('[data-a="atecrit"]'); await jusqua(() => /4000/.test(readFileSync(join(API, 'serveur.js'), 'utf8')));
-note('projets : un seul accord écrit dans les deux', /4000/.test(readFileSync(join(API, 'serveur.js'), 'utf8')) && /4000/.test(readFileSync(join(SITE, 'accueil.js'), 'utf8')));
-await jusqua(() => p.isVisible('[data-a="atretour"]')); await p.click('[data-a="atretour"]'); await jusqua(() => /3000/.test(readFileSync(join(API, 'serveur.js'), 'utf8'))); note('projets : un retour en arrière remet les deux', /3000/.test(readFileSync(join(API, 'serveur.js'), 'utf8')) && /80/.test(readFileSync(join(SITE, 'accueil.js'), 'utf8')));
+note('dépôts : un seul accord écrit dans les deux', /4000/.test(readFileSync(join(API, 'serveur.js'), 'utf8')) && /4000/.test(readFileSync(join(SITE, 'accueil.js'), 'utf8')));
+await jusqua(() => p.isVisible('[data-a="atretour"]')); await p.click('[data-a="atretour"]'); await jusqua(() => /3000/.test(readFileSync(join(API, 'serveur.js'), 'utf8'))); note('dépôts : un retour en arrière remet les deux', /3000/.test(readFileSync(join(API, 'serveur.js'), 'utf8')) && /80/.test(readFileSync(join(SITE, 'accueil.js'), 'utf8')));
 
 // ---------- Des discussions qui se parlent ----------
 await action('go:home'); await action('atdossier'); await attends(900);   // une discussion dans l'autre projet
 R.push([['discussions_lister', {}]], ['Je connais les autres discussions.']); await dire('Quel est le port de l’API ?');
-const liste = recu(), num = /(\d+) \| Mets le même port[^|]*\| site \+ api/.exec(liste)?.[1]; note('discussions : l’IA voit celles des autres projets', !!num);
+const liste = recu(), num = /(\d+) \| Mets le même port[^|]*\| site \+ api/.exec(liste)?.[1]; note('discussions : l’IA voit celles des autres dépôts', !!num);
 R.push([['discussion_ecrire', { numero: num, texte: 'Quel port utilises-tu dans accueil.js ?' }]], ['J’ai posé la question à l’autre discussion.'], ['Le port est 80.'], ['L’autre discussion répond : port 80.']);
 await dire('Demande à la discussion du site son port'); note('discussions : la réponse revient toute seule', await jusqua(async () => /port 80/.test(await p.innerText('#log')) && !await p.$('#vif')));
 await p.screenshot({ path: join(PHOTOS, 'ensemble-fils.png') }); note('discussions : d’où vient le message est dit à la personne et à l’IA', /Réponse de « Mets le même port/.test(await corps()) && /Another AI wrote it, not the person/.test(recu()));
@@ -91,11 +91,11 @@ let t = ''; process.stdin.on('data', d => t += d).on('end', () => { const i = a.
   o({ type: 'system', subtype: 'init', session_id: 's-1' }); o({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: d } } }); o({ type: 'result', is_error: false, result: 'x', session_id: 's-1', usage: { input_tokens: 1, output_tokens: 1 } }); });`);
 await p.keyboard.press((process.platform === 'darwin' ? 'Meta' : 'Control') + '+,'); await p.waitForSelector('.rwf'); await p.click('.rwn [data-a="rg:code"]'); await p.fill('[data-at="clicmdclaude"]', `"${process.execPath}" "${FC}"`); await p.press('[data-at="clicmdclaude"]', 'Tab'); await attends(300);
 await p.click('.rwf .sc [data-a="cliactive:claude"]'); await jusqua(() => p.evaluate(() => /Version 9\.9\.9/.test(document.querySelector('.rwf')?.innerText))); await p.keyboard.press('Escape'); await attends(300);
-await action('go:home'); await action('atdossier'); await attends(900); await p.click('.sousay [data-a="projplus"]'); await p.locator('#dlg [data-a^="projbas:"]', { hasText: 'site' }).first().click(); await p.click('#dlg .btn[data-a="shut"]');
+await action('go:home'); await action('atdossier'); await attends(900); await p.click('.sousay [data-a="depotplus"]'); await p.locator('#dlg [data-a^="depotbas:"]', { hasText: 'site' }).first().click(); await p.click('#dlg .btn[data-a="shut"]');
 await p.click('.say [data-a="ia"]'); await p.waitForSelector('.cim'); await p.fill('#ciq', 'claude'); await attends(200);
 { const t = await p.innerText('.cim'); note('IA : tous les modèles du compte Claude sont proposés', /Opus 5\.6/.test(t) && /Sonnet 5\.6/.test(t) && /Haiku 5\.5/.test(t)); }
 await p.click('.cim [data-a="ciok:cli-claude~claude-opus-5-6"]'); await attends(300); if (!await p.$('dialog.cia[open]')) await p.click('.say [data-a="ia"]'); await attends(300); await p.click('[data-a="ciultra"]'); await attends(200); await p.screenshot({ path: join(PHOTOS, 'ensemble-ultracode.png') }); await p.keyboard.press('Escape'); await attends(300);
 await dire('Va lire et lis l’autre discussion'); const lus = existsSync(FC + '.vu') ? readFileSync(FC + '.vu', 'utf8').trim().split('\n').map(l => JSON.parse(l)) : [], un = lus[0] || { a: [], t: '' };
-note('Claude Code : le modèle, l’Ultracode et l’autre projet lui sont donnés', un.a.join(' ').includes('--model claude-opus-5-6') && /"ultracode":true/.test(un.r) && un.a[un.a.indexOf('--add-dir') + 1]?.endsWith('site') && /Other project folders/.test(un.t));
+note('Claude Code : le modèle, l’Ultracode et l’autre dépôt lui sont donnés', un.a.join(' ').includes('--model claude-opus-5-6') && /"ultracode":true/.test(un.r) && un.a[un.a.indexOf('--add-dir') + 1]?.endsWith('site') && /Other repository folders/.test(un.t));
 note('Claude Code : il lit une autre discussion', lus.length === 2 && /J’ai lu/.test(await corps()) && !/@lire/.test(await p.innerText('#log')));
 await a.close(); web.close(); console.log(rates ? rates + ' ratés' : 'tout passe'); process.exit(rates ? 1 : 0);

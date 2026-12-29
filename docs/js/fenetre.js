@@ -50,7 +50,7 @@ export function fenetre(o, P, h) {
     ['', [['general', 'droite', L`Général`], ['apparence', 'palette', L`Apparence`], ['clavier', 'menu', L`Raccourcis clavier`]]],
     [L`IA`, [['code', 'ai', L`Fournisseurs`], ['usage', 'jauge', L`Utilisation`], ['capacites', 'cube', L`Outils`], ['mcp', 'prise', L`Serveurs MCP`], ['navigateur', 'globe', L`Navigateur`]]],
     [L`Discussions`, [['discussion', 'chat', L`Discussion`], ['convs', 'relire', L`Conversations`], ['voix', 'mic', L`Voix et dictée`], ['captures', 'cam', L`Captures d’écran`], ['archives', 'valise', L`Archives`]]],
-    [L`Projets et code`, [['projets', 'projet', L`Projets`], ['versions', 'swap', L`Modifications et GitHub`], ['copies', 'copy', L`Copies de travail`]]],
+    [L`Code`, [['projets', 'projet', L`Projets`], ['versions', 'swap', L`Modifications et GitHub`], ['copies', 'copy', L`Copies de travail`]]],
     [L`Travail automatique`, [['taches', 'horloge', L`Tâches planifiées`], ...PONT ? [['nuit', 'srv', L`Travail de nuit`], ['flux', 'next', L`Suites d’étapes`]] : []]],
     [L`Autres appareils`, [['appareils', 'appareils', L`Appareils et simulateurs`], ['distants', 'term', L`Environnements distants`], ['partage', 'lien', L`Partage et tunnels`]]],
     [L`Compte`, [['compte', 'moi', L`Compte`], ...cpt.vend() ? [['facture', 'carte', L`Facturation`]] : [], ['prive', 'cadenas', L`Confidentialité`], ['bien', 'coeur', L`Bien-être`]]],
@@ -139,13 +139,13 @@ export function fenetre(o, P, h) {
     discussion() {
       const a = at(), p = moi(), s = (k, t, l) => choix(t, '', seg('rgp:' + k, l, p[k] || '', t));
       return titre(L`Discussion`) + carte('', choix(L`Envoyer avec`, L`Maj + Entrée va toujours à la ligne.`, seg('rgat:envoi', [['', L`Entrée`], ['ctrl', mac + L`Entrée`]], a.envoi || '', L`Envoyer avec`)),
-        tog('rgatb:sansregles', !a.sansregles, L`Suivre les règles du projet`, L`Bob lit les fichiers AGENTS.md, CLAUDE.md et .cursorrules du projet. Ils ne donnent jamais un accord à votre place.`),
+        tog('rgatb:sansregles', !a.sansregles, L`Suivre les règles du dépôt`, L`Bob lit les fichiers AGENTS.md, CLAUDE.md et .cursorrules du dépôt. Ils ne donnent jamais un accord à votre place.`),
         choix(L`Pendant que Bob répond`, L`Ce que devient un message envoyé avant la fin de la réponse.`, seg('rgat:relance', [['', L`Ne rien envoyer`], ['file', L`Mettre en attente`], ['stop', L`Arrêter Bob et envoyer`]], a.relance || '', L`Pendant que Bob répond`)),
         a.relance && a.envoi !== 'ctrl' ? tog('rgatb:ctrlinverse', a.ctrlinverse, L`Faire l’inverse avec ${mac}Entrée`, a.relance === 'file' ? L`Arrête Bob et envoie, juste pour ce message.` : L`Met en attente, juste pour ce message.`) : '',
         tog('rgatb:riche', a.riche, L`Mise en forme pendant l’écriture`, L`Le gras, le code et les listes se voient dans la zone d’écriture.`),
         choix(L`Images jointes`, L`Une grande image est lue plus finement, et plus lentement.`, seg('rgat:img', [['640', L`Petites`], ['', L`Normales`], ['2000', L`Grandes`]], String(a.img || ''), L`Images jointes`)),
         tog('rgatb:fin', !a.fin, L`Ouvrir les discussions à votre dernier message`, L`Sinon, tout en bas de la discussion.`)) + carte(L`Discussions entre elles`,
-        choix(L`Messages d’une discussion à l’autre`, L`L’IA peut lire vos autres discussions et leur écrire, même si le projet n’est pas le même. Une discussion interrogée ne modifie rien sans votre accord. Celles restées sur l’appareil ne partent pas vers une IA en ligne.`, seg('rgat:fils', [['', L`Toutes seules`], ['demande', L`Avec mon accord`], ['non', L`Jamais`]], a.fils || '', L`Messages d’une discussion à l’autre`))) + carte(L`Activité de Bob`,
+        choix(L`Messages d’une discussion à l’autre`, L`L’IA peut lire vos autres discussions et leur écrire, même si le dépôt n’est pas le même. Une discussion interrogée ne modifie rien sans votre accord. Celles restées sur l’appareil ne partent pas vers une IA en ligne.`, seg('rgat:fils', [['', L`Toutes seules`], ['demande', L`Avec mon accord`], ['non', L`Jamais`]], a.fils || '', L`Messages d’une discussion à l’autre`))) + carte(L`Activité de Bob`,
         choix(L`Étapes de Bob`, L`Les fichiers lus, les recherches et les commandes.`, seg('rgat:etapes', [['', L`Repliées`], ['1', L`Ouvertes`], ['rate', L`Seulement les ratées`], ['zen', L`Masquées`]], ['zen', 'rate'].includes(a.etapes) ? a.etapes : a.etapes ? '1' : '', L`Étapes de Bob`)),
         tog('rgatb:sanscout', !a.sanscout, L`Tokens et coût`, L`Sous chaque réponse`),
         PONT ? choix(L`Fichiers cités par Bob`, L`Un clic sur leur nom les ouvre.`, seg('rgat:oufichier', [['', L`Dans le panneau`], ['grand', L`En grand`], ['non', L`Pas de lien`]], a.oufichier || '', L`Fichiers cités par Bob`)) : '') + carte(L`Lecteur d’écran`,
@@ -189,7 +189,7 @@ export function fenetre(o, P, h) {
         champ('profils', L`Profils`, L`Des noms séparés par des virgules. Chaque profil garde ses propres connexions : un pour le travail, un pour vous.`, L`Travail, Perso`),
         profilsNav(a.profils).length ? choix(L`Profil utilisé`, L`Le navigateur se rouvre avec les connexions de ce profil.`, seg('rgat:profil', [['', L`Par défaut`], ...profilsNav(a.profils).map(n => [n, esc(n)])], profilsNav(a.profils).includes(a.profil) ? a.profil : '', L`Profil utilisé`)) : '',
         PONT ? tog('rgatb:navflotte', a.navflotte, L`Garder un aperçu flottant`, L`Panneau fermé, la page reste visible en petit, dans un coin.`) : '',
-        PONT ? tog('rgatb:sansvif', !a.sansvif, L`Voir l’application pendant qu’elle se construit`, L`La page du projet s’ouvre à côté de la discussion, et se recharge à chaque fichier modifié.`) : '',
+        PONT ? tog('rgatb:sansvif', !a.sansvif, L`Voir l’application pendant qu’elle se construit`, L`Sa page s’ouvre à côté de la discussion, et se recharge à chaque fichier modifié.`) : '',
         PONT ? tog('rgatb:navia', a.navia, L`Laisser l’IA utiliser le navigateur`, L`Elle ouvre, lit et essaie les sites de cet ordinateur (localhost). Avec votre clé ou votre abonnement.`) : '',
         PONT && a.navia ? tog('rgatb:navsites', a.navsites, L`Aussi sur les vrais sites`, L`Pour les services sans MCP. Bob demande votre accord pour chaque site, puis avant d’envoyer, de payer ou de supprimer.`) : '',
         PONT && a.navia && a.navsites ? champ('sitesia', L`Sites toujours autorisés`, L`Séparés par des virgules. Retirez-en un pour que Bob redemande.`, 'exemple.fr') : '',
@@ -231,7 +231,7 @@ export function fenetre(o, P, h) {
         tog('rgatb:etapesvieux', a.etapesvieux, L`Oublier les anciennes étapes`, L`Les étapes de Bob quittent toutes seules les discussions de plus de 30 jours. Les messages et les réponses restent.`))
         + (PONT ? carte(L`Voix et yap`,
           tog('rgatb:voix', a.voix, L`Barre de voix`, L`Une barre de boutons à gauche de la discussion. Parlez sans vous arrêter : le texte s’écrit, et vous relisez avant d’envoyer.`),
-          ...a.voix ? [tog('rgatb:sansordres', !a.sansordres, L`Commander à la voix`, L`Dites « Bob, nouvelle session dans le projet boutique sur la branche main ». Projets, branches, IA et écrans. Un accord reste toujours un clic.`), a.sansordres ? '' : ligne('ordresvoix', L`Ce que vous pouvez dire`), tog('rgatb:sansappel', !a.sansappel, L`Appeler Bob`, L`Vous parlez, il répond à voix haute, puis il écoute de nouveau.`),
+          ...a.voix ? [tog('rgatb:sansordres', !a.sansordres, L`Commander à la voix`, L`Dites « Bob, nouvelle session dans le dépôt boutique sur la branche main ». Dépôts, branches, IA et écrans. Un accord reste toujours un clic.`), a.sansordres ? '' : ligne('ordresvoix', L`Ce que vous pouvez dire`), tog('rgatb:sansappel', !a.sansappel, L`Appeler Bob`, L`Vous parlez, il répond à voix haute, puis il écoute de nouveau.`),
             tog('rgatb:sansraconte', !a.sansraconte, L`Raconte-moi`, L`Bob lit sa dernière réponse à voix haute, avec les fichiers changés.`),
             tog('rgatb:sansyaps', !a.sansyaps, L`Mes yaps`, L`Garde sur cet appareil le texte de chaque yap, pour le reprendre plus tard.`)] : [],
           ligne('rg:voix', L`Voix et dictée`, L`Ce qui écoute votre voix, et la voix de Bob`)) + (a.voix && o.S().dic === 'non' ? `<p class="soft">${L`La dictée est désactivée. Réactivez-la dans Paramètres, Voix et dictée.`}</p>` : '') : '');
