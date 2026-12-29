@@ -61,7 +61,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone }) {
   const demander = async o => (await dialog.showMessageBox(...fenetre() ? [fenetre()] : [], { noLink: true, defaultId: 0, cancelId: 1, ...o }));
   const marches = new Map(), sures = new Set(), serveurs = new Map();
   const ttys = new Map();   // vrais terminaux, ouverts et tapés par la personne seulement : l'IA n'a aucun moyen d'y écrire
-  let n = 0, voulu = '';
+  let n = 0;
   const tuer = k => { const p = marches.get(k); if (!p) return; if (win) execFile('taskkill', ['/pid', String(p.pid), '/T', '/F'], { windowsHide: true }, () => {}); else try { process.kill(-p.pid, 'SIGTERM'); setTimeout(() => { try { if (marches.has(k)) process.kill(-p.pid, 'SIGKILL'); } catch {} }, 2000).unref(); } catch {} };
   // Les outils en ligne de commande passent par le terminal de la personne : c'est là que se trouvent son PATH et sa connexion.
   const procCli = (o, cmd, dir, a, cwd) => {
@@ -108,7 +108,6 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone }) {
     async autorisations() { accords.ouvrir(); },
     async githubfin() { gh.arreter(); },
     /** Ce que la fenêtre doit montrer à son ouverture : « working » ou « thanks ». Ensuite, l'interrupteur décide. */
-    async mode() { const m = voulu; voulu = ''; return m; },
     async choisir(depart) {
       // Dossier de départ choisi dans les paramètres (Conversations) : il doit exister, sinon l'ordinateur propose le sien.
       let ici; if (typeof depart === 'string' && depart.trim()) { const d = depart.trim().replace(/^~(?=$|[\\/])/, homedir()); if (isAbsolute(d) && existsSync(d)) ici = d; }
@@ -323,7 +322,6 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone }) {
     },
   };
   return {
-    mode(working) { voulu = working ? 'working' : 'thanks'; },
     zoneActive: () => !!zone,
     async faire(f, a) {
       if (!Object.hasOwn(F, f)) return { e: 'inconnu' };
