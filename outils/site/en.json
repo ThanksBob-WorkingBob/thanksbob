@@ -242,10 +242,6 @@
 "Comment l’installer": "How to install it",
 "Accueil": "Home",
 "À propos": "About",
-"Working Bob, l’IA qui code sous votre contrôle": "Working Bob, the AI that codes under your control",
-"Working Bob écrit et corrige votre code avec l’IA de votre choix. Vous voyez le coût de chaque réponse et relisez chaque modification. Pour Windows, Mac et Linux.": "Working Bob writes and fixes your code with the AI of your choice. You see the cost of each answer and review every change. For Windows, Mac and Linux.",
-"Bob code, vous décidez": "Bob codes, you decide",
-"Working Bob écrit et corrige votre code avec l’IA de votre choix. Il affiche le coût de chaque réponse et, par défaut, attend votre accord avant de modifier un fichier.": "Working Bob writes and fixes your code with the AI of your choice. It shows the cost of each answer and, by default, waits for your approval before changing a file.",
 "Votre IA, ou celle que Bob choisit": "Your AI, or the one Bob picks",
 "Branchez les IA que vous voulez. En mode Auto, Bob classe chaque demande, simple, moyenne ou complexe, puis prend l’IA la moins chère qui suffit. Ce tri se fait sur votre ordinateur et ne coûte aucun token.": "Connect the AIs you want. In Auto mode, Bob sorts each request as simple, medium or complex, then picks the cheapest AI that is good enough. This happens on your computer and costs no tokens.",
 "Avec votre abonnement Claude ou ChatGPT": "With your Claude or ChatGPT subscription",
@@ -279,5 +275,9 @@
 "Pour tous les jours : écrire, traduire, comprendre un courrier. Sur téléphone et sur ordinateur.": "For every day: writing, translating, understanding a letter. On your phone and on your computer.",
 "Découvrir Thanks Bob": "Discover Thanks Bob",
 "Pour écrire du code avec l’IA de votre choix, sur ordinateur.": "For writing code with the AI of your choice, on your computer.",
-"Découvrir Working Bob": "Discover Working Bob"
+"Découvrir Working Bob": "Discover Working Bob",
+"Working Bob, le meilleur pour coder avec l’IA": "Working Bob, the best for coding with AI",
+"Claude Code, Codex et les IA open source dans une seule fenêtre, avec le terminal, vos fichiers, Git et le navigateur. Pour Windows, Mac et Linux.": "Claude Code, Codex and open source AIs in a single window, with the terminal, your files, Git and the browser. For Windows, Mac and Linux.",
+"Bob a réuni le meilleur pour coder avec l’IA": "Bob has brought together the best for coding with AI",
+"Claude Code, Codex et les IA open source dans une seule fenêtre, avec le terminal, vos fichiers, Git et le navigateur. Bob affiche le coût de chaque réponse et, par défaut, attend votre accord avant de modifier un fichier.": "Claude Code, Codex and open source AIs in a single window, with the terminal, your files, Git and the browser. Bob shows the cost of each answer and, by default, waits for your approval before changing a file."
 }

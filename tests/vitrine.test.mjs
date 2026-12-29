@@ -9,7 +9,7 @@ test('site publié à la racine : chaque lien, image, style et script y est', ()
   const d = mkdtempSync(join(tmpdir(), 'vitrine-')), manque = [];
   try {
     publier(d);
-    const voir = (f, l) => { const u = new URL(l, 'https://thanksbob.app/' + f); if (u.origin !== 'https://thanksbob.app') return; if (!existsSync(join(d, decodeURIComponent(u.pathname), u.pathname.endsWith('/') ? 'index.html' : ''))) manque.push(f + ' : ' + l); };
+    const voir = (f, l) => { const u = new URL(l, 'https://thanksbob.app/' + f); if (u.origin !== 'https://thanksbob.app') return; const la = join(d, decodeURIComponent(u.pathname), u.pathname.endsWith('/') ? 'index.html' : ''); if (!existsSync(la) && !existsSync(la + '.html')) manque.push(f + ' : ' + l); };   // /a-propos sert a-propos.html
     for (const f of readdirSync(d, { recursive: true }).filter(f => /\.(html|css|js)$/.test(f))) {
       const t = readFileSync(join(d, f), 'utf8');
       if (f.endsWith('.html')) for (const m of t.matchAll(/(?:href|src)="([^"#]+)"/g)) voir(f, m[1]);

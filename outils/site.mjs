@@ -20,7 +20,7 @@ export function fabriquer() {
   const d = l === 'fr' ? {} : JSON.parse(readFileSync(`${R}outils/site/${l}.json`, 'utf8')), manque = new Set();
   for (const p of PAGES) {
     let h = readFileSync(D + p, 'utf8');
-    const fin = p === 'index.html' ? '' : p, adresse = x => BASE + (x === 'fr' ? '' : x + '/') + fin;
+    const fin = p === 'index.html' ? '' : p.replace('.html', ''), adresse = x => BASE + (x === 'fr' ? '' : x + '/') + fin;
     // Liens entre les langues, réécrits à chaque fois.
     h = h.replace(/<link rel="canonical"[^>]*>(\n<link rel="alternate"[^>]*>)*/, `<link rel="canonical" href="${adresse(l)}">\n` + [...Object.keys(LANGUES), 'x-default'].map(x => `<link rel="alternate" hreflang="${x}" href="${adresse(x === 'x-default' ? 'en' : x)}">`).join('\n'))
       .replace(/(property="og:locale" content=")[^"]+/, `$1${LANGUES[l][1]}`).replace(/(property="og:url" content=")[^"]+/, `$1${adresse(l)}`)
@@ -32,7 +32,7 @@ export function fabriquer() {
         .replace('<html lang="fr">', `<html lang="${l}">`)
         .replace(/(href|src)="(\.\.\/|img\/|site\.css|site\.js|guerrier\.js|passage\.js|enseigne\.css|outfit\.woff2)/g, '$1="../$2')
         .replace('\n<script src="langue.js?3"></script>', '')
-        .replace(/href="(confidentialite\.html)"/g, 'href="../$1" hreflang="fr"')   // page en français seulement
+        .replace(/href="(confidentialite)"/g, 'href="../$1" hreflang="fr"')   // page en français seulement
         .replace(/(["/])((?:iphone|mac|workingbob)-[a-z]+)\.webp/g, `$1$2-${l}.webp`)
         .replace(/<nav class="langues" n="(\d)"><\/nav>/g, (m, i) => langues[i]);
     }

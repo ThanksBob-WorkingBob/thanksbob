@@ -242,10 +242,6 @@
 "Comment l’installer": "インストール方法",
 "Accueil": "ホーム",
 "À propos": "私たちについて",
-"Working Bob, l’IA qui code sous votre contrôle": "Working Bob、あなたの管理のもとでコードを書くAI",
-"Working Bob écrit et corrige votre code avec l’IA de votre choix. Vous voyez le coût de chaque réponse et relisez chaque modification. Pour Windows, Mac et Linux.": "Working Bobは、あなたが選んだAIでコードを書き、直します。回答ごとの費用が見え、変更はすべて確認できます。Windows、Mac、Linuxに対応。",
-"Bob code, vous décidez": "書くのはBob、決めるのはあなた",
-"Working Bob écrit et corrige votre code avec l’IA de votre choix. Il affiche le coût de chaque réponse et, par défaut, attend votre accord avant de modifier un fichier.": "Working Bobは、あなたが選んだAIでコードを書き、直します。回答ごとの費用を表示し、初期設定ではファイルを変更する前にあなたの承認を待ちます。",
 "Votre IA, ou celle que Bob choisit": "あなたが選ぶAI、またはBobが選ぶAI",
 "Branchez les IA que vous voulez. En mode Auto, Bob classe chaque demande, simple, moyenne ou complexe, puis prend l’IA la moins chère qui suffit. Ce tri se fait sur votre ordinateur et ne coûte aucun token.": "使いたいAIをつなげます。自動モードでは、Bobが依頼を簡単・普通・複雑に分け、十分な能力で最も安いAIを選びます。この判断はパソコン上で行われ、トークンはかかりません。",
 "Avec votre abonnement Claude ou ChatGPT": "ClaudeやChatGPTの定額プランで",
@@ -279,5 +275,9 @@
 "Pour tous les jours : écrire, traduire, comprendre un courrier. Sur téléphone et sur ordinateur.": "毎日のために。書く、訳す、届いた手紙を理解する。スマートフォンでもパソコンでも。",
 "Découvrir Thanks Bob": "Thanks Bobを見る",
 "Pour écrire du code avec l’IA de votre choix, sur ordinateur.": "あなたが選んだAIでコードを書くために。パソコン用です。",
-"Découvrir Working Bob": "Working Bobを見る"
+"Découvrir Working Bob": "Working Bobを見る",
+"Working Bob, le meilleur pour coder avec l’IA": "Working Bob、AIでコードを書くための最良の道具",
+"Claude Code, Codex et les IA open source dans une seule fenêtre, avec le terminal, vos fichiers, Git et le navigateur. Pour Windows, Mac et Linux.": "Claude Code、Codex、オープンソースのAIを、ターミナル、ファイル、Git、ブラウザと一緒にひとつのウィンドウで。Windows、Mac、Linuxに対応。",
+"Bob a réuni le meilleur pour coder avec l’IA": "AIでコードを書くための最良の道具を、Bobがひとつに",
+"Claude Code, Codex et les IA open source dans une seule fenêtre, avec le terminal, vos fichiers, Git et le navigateur. Bob affiche le coût de chaque réponse et, par défaut, attend votre accord avant de modifier un fichier.": "Claude Code、Codex、オープンソースのAIを、ターミナル、ファイル、Git、ブラウザと一緒にひとつのウィンドウで。Bobは回答ごとの費用を表示し、初期設定ではファイルを変更する前にあなたの承認を待ちます。"
 }

@@ -242,10 +242,6 @@
 "Comment l’installer": "So installieren Sie es",
 "Accueil": "Startseite",
 "À propos": "Über uns",
-"Working Bob, l’IA qui code sous votre contrôle": "Working Bob, die KI, die unter Ihrer Kontrolle programmiert",
-"Working Bob écrit et corrige votre code avec l’IA de votre choix. Vous voyez le coût de chaque réponse et relisez chaque modification. Pour Windows, Mac et Linux.": "Working Bob schreibt und korrigiert Ihren Code mit der KI Ihrer Wahl. Sie sehen die Kosten jeder Antwort und prüfen jede Änderung. Für Windows, Mac und Linux.",
-"Bob code, vous décidez": "Bob programmiert, Sie entscheiden",
-"Working Bob écrit et corrige votre code avec l’IA de votre choix. Il affiche le coût de chaque réponse et, par défaut, attend votre accord avant de modifier un fichier.": "Working Bob schreibt und korrigiert Ihren Code mit der KI Ihrer Wahl. Er zeigt die Kosten jeder Antwort und wartet standardmäßig auf Ihre Zustimmung, bevor er eine Datei ändert.",
 "Votre IA, ou celle que Bob choisit": "Ihre KI, oder die, die Bob wählt",
 "Branchez les IA que vous voulez. En mode Auto, Bob classe chaque demande, simple, moyenne ou complexe, puis prend l’IA la moins chère qui suffit. Ce tri se fait sur votre ordinateur et ne coûte aucun token.": "Verbinden Sie die KIs, die Sie möchten. Im Modus „Automatisch“ stuft Bob jede Anfrage als einfach, mittel oder komplex ein und nimmt dann die günstigste KI, die ausreicht. Das geschieht auf Ihrem Computer und kostet keine Token.",
 "Avec votre abonnement Claude ou ChatGPT": "Mit Ihrem Claude- oder ChatGPT-Abo",
@@ -279,5 +275,9 @@
 "Pour tous les jours : écrire, traduire, comprendre un courrier. Sur téléphone et sur ordinateur.": "Für jeden Tag: schreiben, übersetzen, einen Brief verstehen. Auf dem Handy und auf dem Computer.",
 "Découvrir Thanks Bob": "Thanks Bob entdecken",
 "Pour écrire du code avec l’IA de votre choix, sur ordinateur.": "Zum Programmieren mit der KI Ihrer Wahl, auf dem Computer.",
-"Découvrir Working Bob": "Working Bob entdecken"
+"Découvrir Working Bob": "Working Bob entdecken",
+"Working Bob, le meilleur pour coder avec l’IA": "Working Bob, das Beste zum Programmieren mit KI",
+"Claude Code, Codex et les IA open source dans une seule fenêtre, avec le terminal, vos fichiers, Git et le navigateur. Pour Windows, Mac et Linux.": "Claude Code, Codex und Open-Source-KIs in einem Fenster, mit Terminal, Ihren Dateien, Git und Browser. Für Windows, Mac und Linux.",
+"Bob a réuni le meilleur pour coder avec l’IA": "Bob hat das Beste zum Programmieren mit KI vereint",
+"Claude Code, Codex et les IA open source dans une seule fenêtre, avec le terminal, vos fichiers, Git et le navigateur. Bob affiche le coût de chaque réponse et, par défaut, attend votre accord avant de modifier un fichier.": "Claude Code, Codex und Open-Source-KIs in einem Fenster, mit Terminal, Ihren Dateien, Git und Browser. Bob zeigt die Kosten jeder Antwort und wartet standardmäßig auf Ihre Zustimmung, bevor er eine Datei ändert."
 }
