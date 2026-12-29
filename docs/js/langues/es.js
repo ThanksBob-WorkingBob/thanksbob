@@ -2682,5 +2682,6 @@ DICO = {
 "Merci Bob. Pardon, réflexe.": "Gracias, Bob. Perdón, es un reflejo.",
 "À télécharger, 0,2 Mo": "Por descargar, 0,2 MB",
 "Téléchargement…": "Descargando…",
-"Cette langue n’a pas pu être téléchargée. Vérifiez votre connexion à Internet.": "No se ha podido descargar este idioma. Compruebe su conexión a Internet."
+"Cette langue n’a pas pu être téléchargée. Vérifiez votre connexion à Internet.": "No se ha podido descargar este idioma. Compruebe su conexión a Internet.",
+"Copie hors ligne, peut-être pas à jour": "Copia sin conexión, puede no estar actualizada"
 }

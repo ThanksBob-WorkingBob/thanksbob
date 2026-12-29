@@ -2682,5 +2682,6 @@ DICO = {
 "Merci Bob. Pardon, réflexe.": "고마워요, Bob. 아, 습관이라서요.",
 "À télécharger, 0,2 Mo": "내려받기 필요, 0.2MB",
 "Téléchargement…": "내려받는 중…",
-"Cette langue n’a pas pu être téléchargée. Vérifiez votre connexion à Internet.": "이 언어를 내려받지 못했습니다. 인터넷 연결을 확인하세요."
+"Cette langue n’a pas pu être téléchargée. Vérifiez votre connexion à Internet.": "이 언어를 내려받지 못했습니다. 인터넷 연결을 확인하세요.",
+"Copie hors ligne, peut-être pas à jour": "오프라인 사본이며 최신이 아닐 수 있습니다"
 }

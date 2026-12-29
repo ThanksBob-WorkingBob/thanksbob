@@ -2682,5 +2682,6 @@ DICO = {
 "Merci Bob. Pardon, réflexe.": "ありがとう、Bob。すみません、つい。",
 "À télécharger, 0,2 Mo": "未ダウンロード（0.2 MB）",
 "Téléchargement…": "ダウンロード中…",
-"Cette langue n’a pas pu être téléchargée. Vérifiez votre connexion à Internet.": "この言語をダウンロードできませんでした。インターネット接続を確認してください。"
+"Cette langue n’a pas pu être téléchargée. Vérifiez votre connexion à Internet.": "この言語をダウンロードできませんでした。インターネット接続を確認してください。",
+"Copie hors ligne, peut-être pas à jour": "オフラインの保存版です。最新でない場合があります"
 }

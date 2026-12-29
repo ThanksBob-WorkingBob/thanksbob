@@ -47,14 +47,16 @@ export const phrase = (texte, S) => {
 };
 
 // ---------- Bas de la page Paramètres : version, et place réelle à l'écran ----------
+/** Le site ne répond pas : la page vient de la copie gardée par sw.js, qui peut être ancienne. */
+export const COPIE = L`Copie hors ligne, peut-être pas à jour`;
 // Sert à corriger l'affichage sur un téléphone précis : la personne lit ces nombres ou les envoie au support.
 const appareil = () => {
   const u = navigator.userAgent, n = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) || /Macintosh/.test(u) && navigator.maxTouchPoints > 1 ? 'iPad' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Macintosh/.test(u) ? 'Mac' : 'Linux';
   return NATIF || matchMedia('(display-mode: standalone)').matches || navigator.standalone ? L`app ${n}` : L`site sur ${n}`;
 };
-/** L'application ouverte et son numéro. Dans le navigateur, il suit le mode. */
-const numero = () => terminal.actif() ? `Working Bob ${VERSION_WB}` : `Thanks Bob ${VERSION}`;
-const version = () => `${numero()} · ${appareil()}`;
+/** L'application ouverte et son numéro. Le navigateur contient les deux : le mode ouvert vient en premier. */
+const numero = () => { const l = [`Thanks Bob ${VERSION}`, `Working Bob ${VERSION_WB}`]; if (terminal.actif()) l.reverse(); return NATIF ? l[0] : l.join(' · '); };
+const version = () => `${numero()} · ${appareil()}${document.documentElement.dataset.copie ? ' · ' + COPIE : ''}`;
 const place = () => L`Écran ${`${screen.width} × ${screen.height}`} · Affichage ${`${innerWidth} × ${innerHeight}`}`;
 /** Le détail complet, pour le support. */
 const mesures = () => {
