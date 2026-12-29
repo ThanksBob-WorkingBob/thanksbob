@@ -1,5 +1,5 @@
 // Le numéro de version d'une branche suit celui de main : A.B.C, avec un seul chiffre augmenté de 1 et ceux de droite à 0.
-// A : refonte de l'application. B : nouvelle fonction. C : corrections seulement.
+// A : grand changement, jugé par la session (voir CLAUDE.md). B : nouvelle fonction. C : corrections seulement.
 //   git show origin/main:docs/js/config.js | node outils/version.mjs
 import { readFileSync } from 'node:fs';
 /** Rend [A, B, C]. Avant décembre 2026, les versions n'avaient que deux chiffres : 0.70 se lit 0.70.0. */
@@ -11,5 +11,5 @@ if (process.argv[1]?.endsWith('version.mjs')) {
   if (!ici || !la) { console.error('Numéro de version introuvable.'); process.exit(2); }
   const [c, b, a] = suivantes(la), v = ici.join('.');
   if ([a, b, c].includes(v)) console.log(`Version ${v}, main est à ${la.join('.')} : bon.`);
-  else { console.error(`Version ${v}, alors que main est à ${la.join('.')}. Réunissez la branche avec main, puis passez VERSION (docs/js/config.js) et V (docs/sw.js) à ${c} (corrections seulement), ${b} (nouvelle fonction) ou ${a} (refonte).`); process.exit(1); }
+  else { console.error(`Version ${v}, alors que main est à ${la.join('.')}. Réunissez la branche avec main, puis passez VERSION (docs/js/config.js) et V (docs/sw.js) à ${c} (corrections seulement), ${b} (nouvelle fonction) ou ${a} (grand changement).`); process.exit(1); }
 }
