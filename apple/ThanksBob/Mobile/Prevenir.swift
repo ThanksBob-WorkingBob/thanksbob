@@ -12,12 +12,15 @@ enum Prevenir {
     /// Demande le droit de prévenir. Rend faux si la personne a dit non.
     static func demander() async -> Bool { (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) == true }
     /// Demande à l'iPhone de rouvrir l'application plus tard, en arrière-plan.
+    /// Hors du fil principal, ici comme pour `oublier` : l'iPhone peut tarder à répondre, et l'écran ne doit pas l'attendre.
     static func prevoir() {
-        let d = BGAppRefreshTaskRequest(identifier: tache)
-        d.earliestBeginDate = Date(timeIntervalSinceNow: 15 * 60)
-        try? BGTaskScheduler.shared.submit(d)
+        Task.detached(priority: .utility) {
+            let d = BGAppRefreshTaskRequest(identifier: tache)
+            d.earliestBeginDate = Date(timeIntervalSinceNow: 15 * 60)
+            try? BGTaskScheduler.shared.submit(d)
+        }
     }
-    static func oublier() { BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: tache) }
+    static func oublier() { Task.detached(priority: .utility) { BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: tache) } }
     /// Le chiffre sur l'icône : ce qui attend une décision.
     static func pastille(_ n: Int) { UNUserNotificationCenter.current().setBadgeCount(n, withCompletionHandler: nil) }
 

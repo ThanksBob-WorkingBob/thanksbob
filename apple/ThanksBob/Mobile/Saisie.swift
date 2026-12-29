@@ -4,12 +4,30 @@ import Observation
 import Speech
 import SwiftUI
 
+/// Le micro n'est proposé que si l'iPhone sait transcrire seul cette langue.
+/// La question lui est posée une fois, hors du fil principal : la réponse peut tarder, et l'écran ne doit pas l'attendre.
+@MainActor @Observable
+final class Micro {
+    static let commun = Micro()
+    private(set) var possible = false
+    @ObservationIgnored fileprivate var reco: SFSpeechRecognizer?
+    @ObservationIgnored private var demande = false
+    private struct Boite: @unchecked Sendable { let reco: SFSpeechRecognizer? }
+
+    func verifier() {
+        guard !demande else { return }
+        demande = true
+        let langue = Langue.voix
+        Task.detached(priority: .utility) {
+            let b = Boite(reco: SFSpeechRecognizer(locale: Locale(identifier: langue))), oui = b.reco?.supportsOnDeviceRecognition == true
+            await MainActor.run { Micro.commun.reco = b.reco; Micro.commun.possible = oui }
+        }
+    }
+}
+
 /// La dictée, faite par l'iPhone lui-même : la voix ne part nulle part.
 @MainActor @Observable
 final class Dictee {
-    private static let reco = SFSpeechRecognizer(locale: Locale(identifier: Langue.voix))
-    /// Le micro n'est proposé que si l'iPhone sait transcrire seul cette langue.
-    static var possible: Bool { reco?.supportsOnDeviceRecognition == true }
 
     private(set) var ecoute = false
     var panne: String?
@@ -23,7 +41,7 @@ final class Dictee {
     }
 
     private func demarrer(_ depart: String, _ ecrire: @escaping @MainActor (String) -> Void) async {
-        guard let reco = Self.reco, reco.isAvailable else { panne = L("La dictée n’est pas disponible pour l’instant."); return }
+        guard let reco = Micro.commun.reco, reco.isAvailable else { panne = L("La dictée n’est pas disponible pour l’instant."); return }
         guard await Self.permis() else { panne = L("Autorisez le micro et la dictée pour Thanks Bob, dans les réglages de l’iPhone."); return }
         guard !ecoute else { return }
         do {
@@ -92,7 +110,7 @@ struct SaisieMobile: View {
     var body: some View {
         GlassEffectContainer(spacing: 8) {
             HStack(alignment: .bottom, spacing: 8) {
-                if Dictee.possible {
+                if Micro.commun.possible {
                     Button(dictee.ecoute ? L("Arrêter la dictée") : L("Dicter"), systemImage: dictee.ecoute ? "waveform" : "mic") {
                         dictee.basculer(depart: texte) { texte = $0 }
                     }
@@ -123,6 +141,7 @@ struct SaisieMobile: View {
         .frame(maxWidth: 760)
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
+        .task { Micro.commun.verifier() }
         .onChange(of: dictee.panne) { if let p = dictee.panne { suivi.annonce = p; dictee.panne = nil } }
         .onDisappear { dictee.arreter() }
     }

@@ -11,18 +11,28 @@ func L(_ t: String.LocalizationValue) -> String { String(localized: t) }
 
 /// La clé GitHub, dans le trousseau de l'iPhone. Elle n'en sort que pour aller à GitHub : ni sauvegarde, ni synchronisation.
 enum CleGitHub {
-    private static let fiche: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrService: "app.thanksbob.github", kSecAttrAccount: "cle"]
+    private static var base: [CFString: Any] { [kSecClass: kSecClassGenericPassword, kSecAttrService: "app.thanksbob.github", kSecAttrAccount: "cle"] }
     static func lire() -> String? {
         var r: CFTypeRef?
-        guard SecItemCopyMatching(fiche.merging([kSecReturnData: true]) { $1 } as CFDictionary, &r) == errSecSuccess, let d = r as? Data else { return nil }
+        var f = base
+        f[kSecReturnData] = true
+        guard SecItemCopyMatching(f as CFDictionary, &r) == errSecSuccess, let d = r as? Data else { return nil }
         return String(decoding: d, as: UTF8.self)
     }
+    /// Écrire et effacer se font l'un après l'autre, hors du fil principal : l'écran n'attend pas le trousseau.
+    private static let file = DispatchQueue(label: "app.thanksbob.github.cle")
     /// Lisible écran verrouillé, pour regarder GitHub en arrière-plan, mais jamais sur un autre appareil.
-    @discardableResult static func poser(_ cle: String?) -> Bool {
-        SecItemDelete(fiche as CFDictionary)
-        guard let cle else { return true }
-        return SecItemAdd(fiche.merging([kSecValueData: Data(cle.utf8), kSecAttrAccessible: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]) { $1 } as CFDictionary, nil) == errSecSuccess
+    static func poser(_ cle: String) async -> Bool {
+        await withCheckedContinuation { k in
+            file.async {
+                SecItemDelete(base as CFDictionary)
+                var f = base
+                f[kSecValueData] = Data(cle.utf8); f[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+                k.resume(returning: SecItemAdd(f as CFDictionary, nil) == errSecSuccess)
+            }
+        }
     }
+    static func effacer() { file.async { SecItemDelete(base as CFDictionary) } }
 }
 
 /// Working Bob sur le téléphone : suivre, décider, confier. Il parle à GitHub et à rien d'autre.
@@ -92,7 +102,7 @@ final class SuiviMobile {
         guard !c.isEmpty else { return false }
         do {
             let nom = try await GitHub(cle: c).compte()
-            guard CleGitHub.poser(c) else { annonce = L("L’iPhone n’a pas pu garder la clé. Réessayez."); return false }
+            guard await CleGitHub.poser(c) else { annonce = L("L’iPhone n’a pas pu garder la clé. Réessayez."); return false }
             cle = c; faux = nil
             // Une clé renouvelée garde ses projets. Un autre compte repart de zéro.
             if exemple || garde.compte != nom { garde = Garde(compte: nom, prevenir: garde.prevenir); copie = Copie() }
@@ -101,7 +111,7 @@ final class SuiviMobile {
         } catch { dire(error); return false }
     }
     func oublier() {
-        CleGitHub.poser(nil); cle = nil; faux = nil
+        CleGitHub.effacer(); cle = nil; faux = nil
         garde = Garde(); copie = Copie()
         Prevenir.oublier(); Prevenir.pastille(0)
     }
