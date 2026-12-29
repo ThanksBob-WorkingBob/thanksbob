@@ -14,7 +14,7 @@ import { bord, changees } from './tailles.js';
 /** Réglages remis à zéro par « Rétablir ». Les projets, les scripts et les panneaux ouverts restent. */
 export const REMIS = ['besoin', 'nappli', 'aplat', 'ordre', 'encours', 'taille', 'retour', 'envoi', 'etapes', 'sanscout', 'acces', 'prefixe', 'clos', 'accueil',
   'sansnav', 'cepingle', 'carch', 'csup', 'cterm', 'reste', 'heure', 'jeu', 'theme', 'couleur', 'contraste', 'largeur', 'pd', 'police', 'corps', 'mono', 'img', 'relance', 'fin', 'annonce', 'titrefil', 'difcote', 'difesp', 'difouvert', 'difcoul', 'difpan', 'liens', 'touches',
-  'moteur', 'navprive', 'depart', 'closgarde', 'matin', 'tirer', 'eveil', 'diffusion', 'zone', 'sanscap', 'capmuet', 'capsansflash', 'secours', 'reprise', 'fils', 'sansvif', 'navsites', 'sitesia', 'compact', 'suite', 'revue', 'profils', 'profil', 'fusion', 'vidvoix', 'apppage', 'canal',
+  'moteur', 'navprive', 'depart', 'closgarde', 'matin', 'tirer', 'eveil', 'diffusion', 'zone', 'sanscap', 'capmuet', 'capsansflash', 'secours', 'reprise', 'fils', 'sansregles', 'sansvif', 'navsites', 'sitesia', 'compact', 'suite', 'revue', 'profils', 'profil', 'fusion', 'vidvoix', 'apppage', 'canal',
   'quitter', 'panfil', 'apercuh', 'sanscarte', 'lignefil', 'lignefilplus', 'effortvue', 'sansmaths', 'riche', 'verre', 'ctrlinverse', 'oufichier', 'prici', 'quand', 'audio', 'capson', 'captexte', 'capglobal', 'cliargsclaude', 'cliargscodex', 'sansusageclaude', 'sansusagecodex', 'climajauto', 'climajint', 'texteia', 'titres', 'reports', 'closfusion', 'iadef', 'effdef', 'lieudef', 'clonehote',
   'navia', 'navflotte', 'vidfps', 'vidtouches', 'appia', 'convcommit', 'sanscredit', 'guides', 'copou', 'copdistant', 'copvite', 'copfils', 'copfusion', 'copjours', 'sanslocal', 'reprendre', 'fond', 'menage', 'groupefond', 'compactfond', 'etapesvieux', 'voix', 'sansordres', 'sansappel', 'sansraconte', 'sansyaps'];
 /** Composants open source livrés avec l'application : nom, version, licence, fichier du texte. Les versions sont celles de docs/moteur/VERSIONS.md. */
@@ -47,11 +47,14 @@ export function fenetre(o, P, h) {
   const { btn, ligne, tog, ic, esc, cpt } = o, seg = cartes, { info, zone, rang, grp, logos, version, place, pros } = h;
   const at = () => o.S().at || {}, moi = () => o.moi();
   const RUB = () => [
-    ['', [['general', 'droite', L`Général`], ['apparence', 'palette', L`Apparence`], ['discussion', 'chat', L`Discussion`], ['clavier', 'menu', L`Raccourcis clavier`], ['voix', 'mic', L`Voix et dictée`], ['captures', 'cam', L`Captures d’écran`]]],
-    [L`IA`, [['code', 'ai', L`Fournisseurs`], ['capacites', 'prise', L`Outils`], ['convs', 'relire', L`Conversations`], ['mcp', 'prise', L`Serveurs MCP`], ['navigateur', 'globe', L`Navigateur`], ['taches', 'horloge', L`Tâches planifiées`], ...PONT ? [['nuit', 'srv', L`Travail de nuit`]] : []]],
-    [L`Code`, [['projets', 'projet', L`Projets`], ['versions', 'swap', L`Modifications et GitHub`], ['copies', 'copy', L`Copies de travail`], ['appareils', 'appareils', L`Appareils et simulateurs`], ['distants', 'term', L`Environnements distants`], ['partage', 'lien', L`Partage et tunnels`], ['usage', 'jauge', L`Utilisation`]]],
+    ['', [['general', 'droite', L`Général`], ['apparence', 'palette', L`Apparence`], ['clavier', 'menu', L`Raccourcis clavier`]]],
+    [L`IA`, [['code', 'ai', L`Fournisseurs`], ['usage', 'jauge', L`Utilisation`], ['capacites', 'cube', L`Outils`], ['mcp', 'prise', L`Serveurs MCP`], ['navigateur', 'globe', L`Navigateur`]]],
+    [L`Discussions`, [['discussion', 'chat', L`Discussion`], ['convs', 'relire', L`Conversations`], ['voix', 'mic', L`Voix et dictée`], ['captures', 'cam', L`Captures d’écran`], ['archives', 'valise', L`Archives`]]],
+    [L`Projets et code`, [['projets', 'projet', L`Projets`], ['versions', 'swap', L`Modifications et GitHub`], ['copies', 'copy', L`Copies de travail`]]],
+    [L`Travail automatique`, [['taches', 'horloge', L`Tâches planifiées`], ...PONT ? [['nuit', 'srv', L`Travail de nuit`], ['flux', 'next', L`Suites d’étapes`]] : []]],
+    [L`Autres appareils`, [['appareils', 'appareils', L`Appareils et simulateurs`], ['distants', 'term', L`Environnements distants`], ['partage', 'lien', L`Partage et tunnels`]]],
     [L`Compte`, [['compte', 'moi', L`Compte`], ...cpt.vend() ? [['facture', 'carte', L`Facturation`]] : [], ['prive', 'cadenas', L`Confidentialité`], ['bien', 'coeur', L`Bien-être`]]],
-    ['', [['appli', 'down', L`Maintenance`], ['labo', 'toque', L`En cuisine`], ['propos', 'info', L`À propos`], ['archives', 'valise', L`Archives`]]],
+    [L`Aide et maintenance`, [['appli', 'down', L`Maintenance`], ['labo', 'toque', L`En cuisine`], ['propos', 'info', L`À propos`]]],
   ];
   const carte = (t, ...l) => `${t ? `<h2>${t}</h2>` : ''}<div class="rwc">${l.join('')}</div>`;
   const choix = (t, s, z) => `<div class="rwl"><span><b>${t}</b>${s ? `<span class="soft">${s}</span>` : ''}</span>${z}</div>`;
@@ -136,6 +139,7 @@ export function fenetre(o, P, h) {
     discussion() {
       const a = at(), p = moi(), s = (k, t, l) => choix(t, '', seg('rgp:' + k, l, p[k] || '', t));
       return titre(L`Discussion`) + carte('', choix(L`Envoyer avec`, L`Maj + Entrée va toujours à la ligne.`, seg('rgat:envoi', [['', L`Entrée`], ['ctrl', mac + L`Entrée`]], a.envoi || '', L`Envoyer avec`)),
+        tog('rgatb:sansregles', !a.sansregles, L`Suivre les règles du projet`, L`Bob lit les fichiers AGENTS.md, CLAUDE.md et .cursorrules du projet. Ils ne donnent jamais un accord à votre place.`),
         choix(L`Pendant que Bob répond`, L`Ce que devient un message envoyé avant la fin de la réponse.`, seg('rgat:relance', [['', L`Ne rien envoyer`], ['file', L`Mettre en attente`], ['stop', L`Arrêter Bob et envoyer`]], a.relance || '', L`Pendant que Bob répond`)),
         a.relance && a.envoi !== 'ctrl' ? tog('rgatb:ctrlinverse', a.ctrlinverse, L`Faire l’inverse avec ${mac}Entrée`, a.relance === 'file' ? L`Arrête Bob et envoie, juste pour ce message.` : L`Met en attente, juste pour ce message.`) : '',
         tog('rgatb:riche', a.riche, L`Mise en forme pendant l’écriture`, L`Le gras, le code et les listes se voient dans la zone d’écriture.`),

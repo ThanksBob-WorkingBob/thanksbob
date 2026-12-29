@@ -84,6 +84,15 @@ Pour l'installer : dans Supabase, « SQL Editor », collez le contenu de [`supab
 
 Le code est dans `docs/js/synchro.js`. `node essais/synchro.mjs` le vérifie.
 
+## 9. Mot de passe et double authentification
+
+Tout se passe dans « Paramètres », « Compte ». Les deux sont facultatifs : la connexion par mail reste.
+
+- **Mot de passe** : la personne en choisit un une fois connectée, dix caractères au moins. Dans Supabase, « Authentication », « Sign In / Providers », « Email » : laissez le fournisseur activé, mettez « Minimum password length » à 10, et activez « Secure password change » (un code par mail est alors demandé si la connexion a plus de 24 heures). Pour ce code, le modèle de mail **Reauthentication** doit contenir `{{ .Token }}`.
+- **Double authentification** : le code d'une application du téléphone. Dans « Authentication », « Multi-Factor », activez « TOTP ».
+- Pour que la base refuse aussi une session sans ce code, collez de nouveau [`supabase/installer.sql`](supabase/installer.sql) dans « SQL Editor », puis « Run ».
+- Une personne a perdu son téléphone et sa clé : vérifiez que c'est bien elle, puis, dans « SQL Editor » : `delete from auth.mfa_factors where user_id = (select id from auth.users where email = '…');`. Elle se reconnecte par mail et peut réactiver la protection.
+
 ## L'abonnement
 
 Il reste caché tant que `ABONNEMENT` vaut `false` dans `docs/js/config.js`. Pour le vendre : [ABONNEMENT.md](ABONNEMENT.md).

@@ -447,7 +447,7 @@ await etape('langues à la demande : celle du site d’abord, une seule gardée 
 // Faux Supabase, pour le back office : comptes, codes par mail et validation en deux étapes.
 function fauxComptes(etat) {
   const jwt = aal => 'x.' + Buffer.from(JSON.stringify({ aal })).toString('base64url') + '.x';
-  const session = aal => ({ access_token: jwt(aal), refresh_token: 'r', expires_in: 3600, user: { email: 'admin@exemple.fr' } });
+  const session = aal => ({ access_token: jwt(aal), refresh_token: 'r', expires_in: 3600, user: { email: 'admin@exemple.fr', ...etat.facteur ? { factors: [{ id: 'f1', factor_type: 'totp', status: etat.facteur }] } : {} } });
   return ctx => ctx.route(u => new URL(u).hostname.endsWith('.supabase.co'), async r => {
     const q = r.request(), c = new URL(q.url()).pathname, json = (o, status = 200) => r.fulfill({ status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' }, body: JSON.stringify(o) });
     if (q.method() === 'OPTIONS') return json({});
@@ -455,6 +455,9 @@ function fauxComptes(etat) {
     if (c === '/auth/v1/settings') return json({ external: {} });
     if (c === '/auth/v1/otp') return json({});
     if (c === '/auth/v1/verify') return json(session('aal1'));
+    if (c === '/auth/v1/token' && q.postDataJSON().password) return etat.mdp && q.postDataJSON().password === etat.mdp ? json(session('aal1')) : json({ error_code: 'invalid_credentials' }, 400);
+    if (c === '/auth/v1/reauthenticate') { etat.nonce = '246810'; return json({}); }
+    if (c === '/auth/v1/user' && q.method() === 'PUT') { const b = q.postDataJSON(); if (etat.ancienne && (!etat.nonce || b.nonce !== etat.nonce)) return json({ error_code: 'reauthentication_needed' }, 400); etat.mdp = b.password; return json({}); }
     if (c === '/auth/v1/user') return json({ email: 'admin@exemple.fr', factors: etat.facteur ? [{ id: 'f1', factor_type: 'totp', status: etat.facteur }] : [] });
     if (c === '/auth/v1/factors' && q.method() === 'POST') { etat.facteur = 'unverified'; return json({ id: 'f1', type: 'totp', totp: { qr_code: 'data:image/svg+xml;utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>'), secret: 'JBSWY3DPEHPK3PXP' } }); }
     if (c === '/auth/v1/factors/f1' && q.method() === 'DELETE') { etat.facteur = ''; return json({}); }
@@ -480,6 +483,25 @@ await etape('compte : une adresse, un code, et le code part tout seul', async ()
   await p.locator('#cc').pressSequentially('123456'); await p.waitForSelector('#dlg', { state: 'hidden' });
   assert.match(await p.locator('#toast').textContent(), /connecté/);
   await ctx.close();
+});
+
+await etape('compte : choisir un mot de passe, activer la double authentification, puis se reconnecter avec les deux', async () => {
+  const etat = { facteur: '', ancienne: 1 }, un = await ouvrir({ routes: fauxComptes(etat) }), agir = (p, a) => p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.querySelector('#app').append(b); b.click(); b.remove(); }, a);
+  let p = un.p; await agir(p, 'compte'); await p.fill('#cm', 'lea@exemple.fr'); await p.press('#cm', 'Enter'); await p.waitForSelector('#cc'); await p.locator('#cc').pressSequentially('123456'); await p.waitForSelector('#dlg', { state: 'hidden' });
+  await agir(p, 'rg:compte'); assert.match(await p.innerText('#app main'), /Mot de passe[\s\S]*Double authentification/);
+  await toucher(p, 'mdp'); await p.fill('#md1', 'court'); await p.fill('#md2', 'court'); await toucher(p, 'mdpgarde'); assert.match(await p.innerText('#dlg .err'), /dix caractères/); assert.equal(etat.mdp, undefined);
+  await p.fill('#md1', 'trois petits chats'); await p.fill('#md2', 'trois petits chat'); await toucher(p, 'mdpgarde'); assert.match(await p.innerText('#dlg .err'), /pas les mêmes/);
+  await p.fill('#md1', 'trois petits chats'); await p.fill('#md2', 'trois petits chats'); await toucher(p, 'mdpgarde'); await p.waitForSelector('#mdc', { timeout: 5000 });   // connexion ancienne : un code par mail d'abord
+  assert.equal(await p.inputValue('#md2'), 'trois petits chats', 'le mot de passe déjà tapé est gardé'); await p.fill('#mdc', '246810'); await toucher(p, 'mdpgarde'); await p.waitForSelector('#dlg', { state: 'hidden' }); assert.equal(etat.mdp, 'trois petits chats');
+  await toucher(p, 'deux'); await p.waitForSelector('[data-a="deuxva"]'); await toucher(p, 'deuxva'); await p.waitForSelector('#c2'); assert.equal(await p.innerText('#dxk'), 'JBSWY3DPEHPK3PXP'); if (process.env.PHOTO) await p.screenshot({ path: process.env.PHOTO + '-deux.png' });
+  await p.locator('#c2').pressSequentially('111111'); await p.waitForSelector('#dxe:not([hidden])'); await p.locator('#c2').pressSequentially('123456'); await p.waitForSelector('#dlg', { state: 'hidden' }); assert.equal(etat.facteur, 'verified');
+  assert.ok(!(await p.evaluate(() => JSON.stringify({ ...localStorage }))).includes('trois petits chats'), 'le mot de passe n’est gardé nulle part'); await un.ctx.close();
+  // Ailleurs : un mauvais mot de passe, puis le bon ; sans le code du téléphone, la personne n'est pas connectée.
+  const deux = await ouvrir({ routes: fauxComptes(etat) }); p = deux.p; await agir(p, 'compte'); await p.fill('#cm', 'lea@exemple.fr'); await toucher(p, 'mdpform'); assert.equal(await p.inputValue('#cm'), 'lea@exemple.fr');
+  await p.fill('#md', 'mauvais'); await p.press('#md', 'Enter'); await p.waitForSelector('#dlg .err'); await p.fill('#md', 'trois petits chats'); await toucher(p, 'mdpok'); await p.waitForSelector('#c2');
+  await toucher(p, 'shut'); await agir(p, 'rg:compte'); assert.match(await p.innerText('#app main'), /Mode limité/); await toucher(p, 'compte'); await p.waitForSelector('#c2');
+  await p.locator('#c2').pressSequentially('123456'); await p.waitForSelector('#dlg', { state: 'hidden' }); await agir(p, 'rg:compte'); assert.match(await p.innerText('#app main'), /Activée/);
+  await toucher(p, 'deux'); await p.waitForSelector('[data-a="deuxretire:f1"]'); await toucher(p, 'deuxretire:f1'); await toucher(p, 'deuxretireok:f1'); await p.waitForSelector('#dlg', { state: 'hidden' }); assert.equal(etat.facteur, ''); await deux.ctx.close();
 });
 
 await etape('back office : activer la validation en deux étapes, puis la demander à la connexion', async () => {

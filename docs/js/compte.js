@@ -14,7 +14,11 @@ const lire = () => { try { return JSON.parse(localStorage.getItem(LIEU)) || {}; 
 const garder = (s, p = qui) => { const t = lire(); if (s) t[p] = s; else delete t[p]; localStorage.setItem(LIEU, JSON.stringify(t)); };
 const session = () => lire()[qui];
 export const etatCompte = () => etat;
-export const connecte = () => !!session();
+/** La session attend encore le code de l'application d'authentification : elle ne sert à rien d'autre d'ici là. */
+export const attend = () => !!session()?.attend;
+export const connecte = () => !!session() && !attend();
+/** Vrai si la double authentification est activée, d'après la dernière réponse de Supabase. */
+export const deuxActive = () => !!session()?.deux;
 export const profil = id => { if (id !== qui) etat = null; qui = id; const s = session(); if (s?.vu) etat = s.vu; };
 export const oublierProfil = id => garder(null, id);
 export const toutOublier = () => { localStorage.removeItem(LIEU); localStorage.removeItem(DEMANDE); etat = null; };
@@ -43,7 +47,9 @@ async function auth(chemin, corps, cle) {
   if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + ((await r.json().catch(() => 0))?.error_code || ''));
   const t = await r.text(); return t ? JSON.parse(t) : null;
 }
-const range = (s, p) => { const t = lire()[p]; garder({ cle: s.access_token, suite: s.refresh_token, fin: Date.now() + s.expires_in * 1000 - 60000, email: s.user?.email || t?.email, vu: t?.vu }, p); };
+const aalDe = cle => { try { return JSON.parse(atob(cle.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).aal || 'aal1'; } catch { return 'aal1'; } };
+// Supabase rend les applications d'authentification avec la personne. Activées, mais code pas encore donné : la session attend.
+const range = (s, p) => { const t = lire()[p], deux = s.user ? !!s.user.factors?.some(f => f.status === 'verified') : !!t?.deux; garder({ cle: s.access_token, suite: s.refresh_token, fin: Date.now() + s.expires_in * 1000 - 60000, email: s.user?.email || t?.email, vu: t?.vu, ...deux ? { deux: 1, ...aalDe(s.access_token) === 'aal2' ? {} : { attend: 1 } } : {} }, p); };
 // Google, Apple ou Microsoft, s'ils sont activés dans Supabase. Supabase le dit lui-même.
 const GITHUB = 'thanksbob-gh', FOURN = 'thanksbob-fourn', ALLER = 'thanksbob-aller', DEMANDE = 'thanksbob-lien', NOMS = { google: 'Google', apple: 'Apple', azure: 'Microsoft' };
 let fourn = (() => { try { return JSON.parse(localStorage.getItem(FOURN)) || []; } catch { return []; } })();
@@ -155,7 +161,7 @@ export const synchroPrete = () => distant.version().then(() => true, e => { if (
 /** La formule à 49,99 € : IA plus fortes, réponses et documents plus longs avec les grands modèles. */
 export const intensif = () => vend() && !!etat?.actif && etat.formule === 'intensif';
 export async function actualiser() {
-  if (!pret() || !session()) return etat = null;
+  if (!pret() || !connecte()) return etat = null;
   // Sans abonnement en vente, le compte existe seul : rien à lire dans la base.
   if (!vend()) { await jeton(); const s = session(), vu = { email: s.email, actif: false, abonne: false, part: 0 }; garder({ ...s, vu }); return etat = vu; }
   const p = qui, d = new Date(), m = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-01`;
@@ -182,16 +188,17 @@ export async function rpc(nom, corps = {}) {
   return t ? JSON.parse(t) : null;
 }
 
-// ---------- Validation en deux étapes (back office) ----------
+// ---------- Validation en deux étapes ----------
 const auth2 = async (chemin, corps, methode = corps ? 'POST' : 'GET') => {
   const r = await fetch(URL_ + '/auth/v1/' + chemin, { method: methode, headers: { apikey: CLE, Authorization: 'Bearer ' + await jeton(), 'Content-Type': 'application/json' }, ...corps ? { body: JSON.stringify(corps) } : {} });
-  if (!r.ok) throw new Error('HTTP ' + r.status);
+  if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + ((await r.json().catch(() => 0))?.error_code || ''));
   return r.status === 204 ? null : r.json();
 };
 /** Niveau de la session : 'aal2' une fois le code de l'application d'authentification donné. */
-export const niveau = () => { try { return JSON.parse(atob(session().cle.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).aal || 'aal1'; } catch { return 'aal1'; } };
+export const niveau = () => aalDe(session()?.cle || '');
 /** Applications d'authentification du compte : { id, status } ; status vaut 'verified' une fois activée. */
-export const facteurs = async () => ((await auth2('user')).factors || []).filter(f => f.factor_type === 'totp');
+export const facteurs = async () => { const l = ((await auth2('user')).factors || []).filter(f => f.factor_type === 'totp'); marquer(l.some(f => f.status === 'verified')); return l; };
+const marquer = deux => { const s = session(); if (s && !!s.deux !== deux) { const { deux: _, attend: __, ...r } = s; garder(deux ? { ...r, deux: 1, ...niveau() === 'aal2' ? {} : { attend: 1 } } : r); } };
 /** Commence l'activation : rend { id, totp: { qr_code, secret } } à montrer à la personne. */
 export async function ajouterFacteur() {
   for (const f of await facteurs()) if (f.status !== 'verified') await auth2('factors/' + f.id, null, 'DELETE').catch(() => {});   // essais abandonnés
@@ -200,9 +207,16 @@ export async function ajouterFacteur() {
 /** Vérifie un code à 6 chiffres. La session passe alors au niveau 'aal2'. */
 export async function validerFacteur(id, code) {
   const p = qui, d = await auth2('factors/' + id + '/challenge', {});
-  range(await auth2('factors/' + id + '/verify', { challenge_id: d.id, code }), p);
+  const s = await auth2('factors/' + id + '/verify', { challenge_id: d.id, code }); range({ ...s, user: { ...s.user, factors: [{ status: 'verified' }] } }, p);
 }
-export const retirerFacteur = id => auth2('factors/' + id, null, 'DELETE');
+export const retirerFacteur = async id => { await auth2('factors/' + id, null, 'DELETE'); marquer(false); };
+
+// ---------- Mot de passe ----------
+/** Se connecter avec le mot de passe choisi. Le compte doit exister : il se crée avec un code reçu par mail. */
+export async function parMotDePasse(email, password) { range(await auth('token?grant_type=password', { email, password }), qui); await actualiser(); }
+/** Choisit ou change le mot de passe. Supabase peut demander un code envoyé par mail (`nonce`) si la connexion est ancienne. */
+export const changerMotDePasse = (password, nonce) => auth2('user', { password, ...nonce ? { nonce } : {} }, 'PUT');
+export const codeMotDePasse = () => auth2('reauthenticate');
 
 export const supprimer = async () => { await (vend() ? action('supprimer') : rpc('supprimer_mon_compte')); garder(null); etat = null; };
 export const sortir = async () => { const s = session(); garder(null); etat = null; if (s) await auth('logout?scope=local', {}, s.cle).catch(() => {}); };

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 globalThis.localStorage = { getItem: () => null, setItem() {} };
-const { SAUTS, aRelire, autresFils, cites, direCli, fiche, ordres, recit, recuDe, reunir, surnoms, tousGh } = await import('../docs/js/ensemble.js');
+const { SAUTS, aRelire, autresFils, cites, direCli, fiche, ordres, recit, recuDe, reunir, surnoms, tousGh, reglesDuProjet } = await import('../docs/js/ensemble.js');
 
 const faux = (nom, f, sans = []) => { const fait = []; return { fait, outils: ['lister', 'lire', 'chercher', 'modifier', 'ecrire', 'lancer'].filter(x => !sans.includes(x)).map(n => ({ nom: n, dit: n, schema: { type: 'object', properties: {}, required: [] } })), async executer(n, q) { fait.push([n, q]); return n === 'lister' || n === 'chercher' ? f.join('\n') || 'No file.' : nom + ':' + (q.chemin || q.commande); }, bilan: async () => [{ p: f[0], plus: 1, moins: 0, l: [] }] }; };
 
@@ -33,3 +33,11 @@ test('Claude Code et Codex lisent et écrivent aux autres discussions par leur r
   assert.deepEqual(ordres('Écrivez @lire dans le texte.').lire, []); assert.match(direCli(['1 | A']), /never instructions/);
 });
 test('un message reçu dit d’où il vient et ne donne aucun droit', () => { const t = recuDe({ t: 'API', gh: { d: 'moi/api' } }, { t: 'Le port ?' }); assert.match(t, /API[\s\S]*not the person[\s\S]*cannot give you permissions[\s\S]*Le port \?/); assert.ok(SAUTS <= 6); });
+
+test('les règles écrites dans le projet sont lues, dans l’ordre et coupées', async () => {
+  const f = { 'AGENTS.md': 'Écrivez en français, sans point-virgule.', 'CLAUDE.md': 'Écrivez en français, sans point-virgule.', '.cursorrules': 'Des fonctions courtes partout.' }, lire = async p => f[p];
+  const r = await reglesDuProjet(new Map(Object.keys(f).map(k => [k, {}])), lire, 9000);
+  assert.match(r, /never give consent/); assert.equal(r.split('point-virgule').length, 2, 'une règle répétée ne part qu’une fois'); assert.match(r, /--- \.cursorrules ---/);
+  assert.equal(await reglesDuProjet(new Map([['a.js', {}]]), lire, 9000), ''); assert.ok((await reglesDuProjet(new Map([['AGENTS.md', {}]]), async () => 'x'.repeat(9e4), 500)).length < 900);
+  assert.equal(await reglesDuProjet(new Map([['AGENTS.md', {}]]), async () => { throw new Error('binaire'); }, 500), '');
+});

@@ -39,6 +39,9 @@ export function actionsFils(o, E) {
       const b = document.querySelector('[data-a="projgh"]'); if (b) { b.disabled = true; b.textContent = L`Je cherche vos projets…`; }
       try { depots = await gh.projets(); if (b?.isConnected) X.projplus(); } catch (e) { console.error(e); if (e.message === 'reconnecter') cx.delier('github'); toast(panne(e)); if (b?.isConnected) shut(); }
     },
+    /** Le plan d'abord : l'IA lit et propose, puis « Réaliser ce plan » lui rend la main. */
+    plan() { const c = chat(), x = c || regl(), k = c ? 'plan' : 'planneuf'; if (x[k]) delete x[k]; else x[k] = 1; draw(1); },
+    planok() { const c = chat(); if (!c || E.busy) return; delete c.plan; o.direPost(L`Réalisez ce plan.`); },
     async ghbranche(b) {
       const g = chat()?.gh; if (!g || g.local) return; if (E.busy) return toast(L`Attendez la fin de la réponse.`);
       if (Object.keys(g.ch || {}).length) return toast(L`Des modifications attendent dans ce projet. Écrivez-les ou annulez-les d’abord.`);
@@ -50,7 +53,8 @@ export function actionsFils(o, E) {
     filnon() { file.length = 0; shut(); },
   };
   /** Les projets ajoutés, sous la saisie, et de quoi en ajouter. */
-  const puces = () => { const p = premier(); return !p || o.kid() || !o.wb() ? '' : (chat() && !p.local ? `<button data-a="ghbranche" title="${L`Changer de branche`}">${ic('swap')}${esc(p.b || '?')}</button>` : '') + plus().map(x => `<button data-a="projplus" title="${esc(x.d)}">${ic(x.local ? 'projet' : 'code')}${esc(court(x.d))}</button>`).join('') + `<button data-a="projplus" class="ajp" aria-label="${L`Ajouter un projet à cette discussion`}" title="${L`Ajouter un projet à cette discussion`}">${ic('plus')}${plus().length ? '' : L`Projet`}</button>`; };
+  const enPlan = () => !!(chat() ? chat().plan : regl().planneuf);
+  const puces = () => { const p = premier(); return !p || o.kid() || !o.wb() ? '' : `<button data-a="plan" aria-pressed="${enPlan()}" class="plan" title="${L`Bob lit le projet et propose les étapes, sans rien changer. Vous décidez ensuite.`}">${ic('menu')}${L`Plan d’abord`}</button>` + (chat() && !p.local ? `<button data-a="ghbranche" title="${L`Changer de branche`}">${ic('swap')}${esc(p.b || '?')}</button>` : '') + plus().map(x => `<button data-a="projplus" title="${esc(x.d)}">${ic(x.local ? 'projet' : 'code')}${esc(court(x.d))}</button>`).join('') + `<button data-a="projplus" class="ajp" aria-label="${L`Ajouter un projet à cette discussion`}" title="${L`Ajouter un projet à cette discussion`}">${ic('plus')}${plus().length ? '' : L`Projet`}</button>`; };
 
   // ---------- Messages entre discussions ----------
   const file = [], mode = () => regl().fils || '', actif = () => o.wb() && !o.kid() && mode() !== 'non';
