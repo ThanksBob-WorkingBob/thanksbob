@@ -33,11 +33,11 @@ ecrire(carre(lire('corps'), 0, -.05, 1.05, 1200), 'docs/img/bob-corps.webp', **w
 p = Image.new('RGBa', (800, 400)); p.paste(carre(lire('bras'), .60, .37, .32, 400), (0, 0)); p.paste(carre(lire('rire'), .335, .30, .32, 400), (400, 0))
 ecrire(p, 'docs/img/bob-pieces.webp', **w); apple('bob-corps', 'bob-pieces')
 ecrire(entier.resize((720, 720), Image.LANCZOS), 'apple/ThanksBob/Assets.xcassets/Bob.imageset/bob.png', optimize=True)
-# image de partage du site, dans son dépôt (thanksbob-app, cloné à côté de celui-ci, ou SITE=dossier) : Bob à droite du logo, dans une lueur bleue sur fond nuit
+# image de partage du site, dans son dépôt (thanksbob-site, cloné à côté de celui-ci, ou SITE=dossier) : Bob à droite du logo, dans une lueur bleue sur fond nuit
 def nuit(l, h, cx, cy):
     y, x = np.mgrid[:h, :l]; d = np.hypot((x - cx) / 560, (y - cy) / 400).clip(0, 1); e = [0, .4, .7, 1]; c = [(49, 72, 196), (28, 41, 112), (15, 21, 56), (8, 10, 23)]
     a = np.stack([np.interp(d, e, [k[i] for k in c]) for i in range(3)], 2) + np.random.default_rng(1).uniform(-.5, .5, (h, l, 1))
     return Image.fromarray(a.round().clip(0, 255).astype('uint8'))
-f = os.path.join(os.environ.get('SITE') or os.path.join(R, '..', 'thanksbob-app', 'site'), 'img/partage.png'); im = Image.open(f).convert('RGB'); im.paste(nuit(1200, 630, 900, 315), (0, 0))
+f = os.path.join(os.environ.get('SITE') or os.path.join(R, '..', 'thanksbob-site', 'site'), 'img/partage.png'); im = Image.open(f).convert('RGB'); im.paste(nuit(1200, 630, 900, 315), (0, 0))
 nom = Image.open(os.path.join(R, 'apple/ThanksBob/Assets.xcassets/Logo.imageset/logo-sombre.png')).convert('RGBA').resize((560, 80), Image.LANCZOS); im.paste(nom, (60, 275), nom)
 b = entier.resize((570, 570), Image.LANCZOS).convert('RGBA'); im.paste(b, (650, 45), b); im.save(f, optimize=True)
