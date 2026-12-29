@@ -106,6 +106,10 @@ jobs:
         if: always()
         with: { name: 'photos-${{ matrix.nom }}', path: bureau/sortie/photos }
   mac:
+    # En pause (demande du propriétaire) tant que le compte Apple Developer n'est pas payé : attendre un Mac libre retarde tout le reste.
+    # Windows et Linux sortent sans lui, avec le dernier fichier Mac publié. À la main : « Run workflow », case « Mac seulement ».
+    # Pour reprendre à chaque version : retirer la ligne « if » qui suit.
+    if: ${{ inputs.mac_seul }}
     runs-on: macos-26
     timeout-minutes: 45
     defaults: { run: { working-directory: apple } }
