@@ -51,7 +51,7 @@ test('aperçu de code : les mêmes règles dans la page et dans le service worke
 });
 
 test('aucun script ni gestionnaire écrit dans les pages', async () => {
-  for (const f of ['index.html', 'admin/index.html', 'site/index.html', 'site/abonnements.html', 'site/workingbob.html', 'site/confidentialite.html', 'site/mentions-legales.html', ...['en', 'es', 'de', 'ja', 'ko'].flatMap(l => [`site/${l}/index.html`, `site/${l}/abonnements.html`, `site/${l}/workingbob.html`])]) {
+  for (const f of ['index.html', 'admin/index.html', 'site/index.html', 'site/abonnements.html', 'site/workingbob.html', 'site/a-propos.html', 'site/confidentialite.html', 'site/mentions-legales.html', ...['en', 'es', 'de', 'ja', 'ko'].flatMap(l => [`site/${l}/index.html`, `site/${l}/abonnements.html`, `site/${l}/workingbob.html`, `site/${l}/a-propos.html`])]) {
     const h = await lire(f);
     assert.match(h, /http-equiv="Content-Security-Policy"/, f + ' n’a pas de politique de sécurité');
     assert.doesNotMatch(h, /<script(?![^>]*\bsrc=)[^>]*>|\son[a-z]+="/i, f);
@@ -82,7 +82,7 @@ test('abonnement : tant qu’il est fermé, le site l’annonce et ne vend rien'
 });
 
 test('pas de lien vers le dépôt dans le site ni dans l’application', async () => {
-  for (const f of ['index.html', 'js/app.js', 'js/reglages.js', 'site/index.html', 'site/abonnements.html', 'site/workingbob.html', 'site/confidentialite.html', 'site/mentions-legales.html'])
+  for (const f of ['index.html', 'js/app.js', 'js/reglages.js', 'site/index.html', 'site/abonnements.html', 'site/workingbob.html', 'site/a-propos.html', 'site/confidentialite.html', 'site/mentions-legales.html'])
     assert.doesNotMatch((await lire(f)).replace(/github\.com\/mcofirty\/thanksbob\/(releases\/|blob\/main\/CONNEXIONS\.md)[^"]*/g, '')   // téléchargements, et l'aide pour relier Google ou Microsoft
      , /github\.com\/mcofirty\/thanksbob/, f + ' renvoie vers le dépôt');
 });
