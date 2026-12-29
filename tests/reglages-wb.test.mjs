@@ -1,6 +1,7 @@
 // Réglages de Working Bob : raccourcis clavier, thèmes, modifications côte à côte, dictée.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { TOUS, commande, de, donner, ecrit, possible, touches } from '../docs/js/raccourcis.js';
 import { THEMES, couleurs, ecart, palette, teinte } from '../docs/js/themes.js';
 import { cotes, sansEspaces } from '../docs/js/depot.js';
@@ -25,10 +26,15 @@ test('raccourcis : en changer un retire les mêmes touches à l’autre', () => 
 test('thèmes : lisibles en clair et en sombre, rien de posé au début', () => {
   for (const [, , t] of THEMES()) for (const clair of [false, true]) for (const c of [60, 100, 160]) {
     const p = palette(t ?? 40, clair, c);
+    // Texte blanc sur fond sombre, noir sur fond clair, bien lisible partout où il s'écrit.
+    if (c >= 100) { assert.equal(p['--ink'], clair ? '#000000' : '#ffffff'); for (const f of ['--bg', '--cote', '--fill', '--sel', '--hit']) assert.ok(ecart(p['--ink'], p[f]) >= 9 && ecart(p['--soft'], p[f]) >= 5.5, `${f} ${t} ${clair} ${c} : ${ecart(p['--ink'], p[f]).toFixed(1)} ${ecart(p['--soft'], p[f]).toFixed(1)}`); }
     assert.ok(ecart(p['--ink'], p['--bg']) >= 7, `texte ${t} ${clair} ${c}`); assert.ok(ecart(p['--soft'], p['--bg']) >= 3.5); assert.ok(ecart(p['--on'], p['--main']) >= 4.3, `bouton ${t} ${clair}`);
   }
   assert.deepEqual(couleurs({}), { clair: false, v: {} }); assert.deepEqual(Object.keys(couleurs({ contraste: '140' }).v), ['--ink', '--soft', '--rule', '--line']);
   assert.equal(couleurs({ jeu: 'sys' }, true).clair, true); assert.equal(couleurs({ jeu: 'sys' }, false).clair, false); assert.ok(Object.keys(couleurs({ jeu: 'clair' }).v).length > 20);
+  assert.equal(couleurs({ theme: 'clair' }).clair, true);
+  // Graphite est écrit deux fois : dans terminal.css (rien n'est posé au début) et dans themes.js (l'aperçu, le contraste).
+  { const css = readFileSync(new URL('../docs/terminal.css', import.meta.url), 'utf8'), g = palette('graphite', false); for (const k of ['--bg', '--cote', '--fill', '--sel', '--hit', '--ink', '--soft', '--main', '--on', '--bad', '--ok', '--plus', '--moins', '--c-mot', '--c-texte', '--c-nombre']) assert.equal(css.match(new RegExp(k + ':(#[0-9a-f]+)'))[1], g[k], k); }
   assert.equal(teinte('#ff0000'), 0); assert.equal(teinte('#00ff00'), 120); assert.equal(teinte('pas une couleur'), 232);
   assert.notEqual(couleurs({ theme: 'perso', couleur: '#ff8800' }).v['--bleu'], couleurs({ theme: 'ocean' }).v['--bleu']);
 });

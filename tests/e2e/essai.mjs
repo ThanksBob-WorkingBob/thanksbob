@@ -607,6 +607,22 @@ await etape('Working Bob : quatre lignes en bas du menu, pull requests et ticket
   assert.deepEqual(soucis, []); await ctx.close();
 });
 
+await etape('chaque page a un bouton « Retour », chaque fenêtre se ferme', async () => {
+  for (const tel of [false, true]) {
+    const { p, ctx, soucis } = await ouvrir({ avant, tel });
+    const va = async a => { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); }, a); await pause(200); }, retour = p.locator('.top [aria-label="Retour"]:visible');
+    assert.equal(await retour.count(), 0, 'rien avant l’accueil');
+    for (const e of tel ? ['go:mem', 'go:cmp', 'rg:voix', 'rg:usage'] : ['go:mod', 'go:cx', 'go:plus', 'go:mem', 'go:cmp', 'go:par', 'rg:voix', 'rg:usage']) { await va('go:home'); await va(e); assert.equal(await retour.count(), 1, e + (tel ? ', téléphone' : '')); await retour.click(); await pause(150); assert.equal(await retour.count(), e.startsWith('rg:') && !tel ? 1 : 0, 'après ' + e); }
+    // Page après page, puis l'accueil.
+    await va('go:home'); await va('go:plus'); await va('go:mem'); await retour.click(); await pause(150); assert.equal(await titre(p), 'Outils');
+    // Le choix de l'IA : un bouton, Échap, un clic à côté.
+    await va('go:home'); await dire(p, 'Bonjour'); const ouvert = () => p.locator('#dlg[open]').count(), cia = async () => { await va('ia'); assert.equal(await ouvert(), 1); };
+    await cia(); await p.locator('#dlg .cix').click(); await pause(150); assert.equal(await ouvert(), 0, 'le bouton'); await cia(); await p.keyboard.press('Escape'); await pause(150); assert.equal(await ouvert(), 0, 'Échap'); await cia(); await p.mouse.click(5, 5); await pause(150); assert.equal(await ouvert(), 0, 'un clic à côté');
+    // Une fenêtre qui en remplace une autre permet d'y revenir ; ce qui était écrit reste.
+    await cia(); await p.fill('#ciq', 'bob'); await toucher(p, 'cigr:openai'); await p.locator('#dlg [data-a="pro:openai"]').click(); await pause(200); assert.match(await p.locator('#dt').innerText(), /Relier/); await p.locator('#dlg [data-a="dret"]').click(); await pause(150); assert.equal(await p.locator('dialog.cia[open]').count(), 1); assert.equal(await p.getAttribute('#dlg [data-a="cigr:openai"]', 'aria-pressed'), 'true');
+    assert.deepEqual(soucis, []); await ctx.close();
+  }
+});
 await etape('Working Bob s’ouvre sur la saisie : une phrase de Bob, le dernier projet, et le travail part dedans', async () => {
   const pose = `(${() => { const x = JSON.parse(localStorage.getItem('thanksbob1')); if (x && !x.ouvEssai) { x.theme = 'terminal'; x.ouvEssai = 1; x.v = 'mod'; x.dic = 'non'; x.chats = [{ id: 501, who: x.cur, a: 'code', t: 'Vieux', ts: 1000, gh: { d: 'lea/vieux', b: 'main', ch: {} }, ms: [{ me: 1, t: 'Vieux' }] }, { id: 502, who: x.cur, a: 'code', t: 'Les horaires', ts: 2000, gh: { d: 'lea/boulangerie', b: 'main', ch: {} }, ms: [{ me: 1, t: 'Les horaires' }] }]; x.nid = 600; localStorage.setItem('thanksbob1', JSON.stringify(x)); } }})()`;
   for (const tel of [false, true]) {
@@ -663,15 +679,18 @@ await etape('dictée : le choix du moteur en cartes, une clé gardée ici, Parak
   assert.deepEqual(soucis.filter(x => !/parakeet|Error/.test(x)), []); await ctx.close();
 });
 
-await etape('Working Bob garde la police, les boutons et les formes de Thanks Bob', async () => {
+await etape('Working Bob garde la police, les tailles et les places de Thanks Bob, sans aucun bouton ovale', async () => {
   for (const tel of [false, true]) {
     const { p, ctx, soucis } = await ouvrir({ avant, tel });
     const aller = async a => { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); }, a); await pause(250); };
-    const formes = () => p.evaluate(() => [...document.querySelectorAll('#app main :is(button,input,textarea,h1,h2,p,.grp,.item)')].map(e => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return [e.tagName, e.dataset.a || '', c.fontFamily, c.fontSize, c.fontWeight, c.borderRadius, c.padding, Math.round(r.width), Math.round(r.height)].join(' '); }));
+    const formes = () => p.evaluate(() => [...document.querySelectorAll('#app main :is(button,input,textarea,h1,h2,p,.grp,.item)')].map(e => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return [e.tagName, e.dataset.a || '', c.fontFamily, c.fontSize, c.fontWeight, c.padding, Math.round(r.width), Math.round(r.height)].join(' '); }));
+    // Demande du propriétaire : des carrés aux coins arrondis. Ovale : le coin prend presque la moitié du plus petit côté. En courbe continue (squircle), le même rayon arrondit moins.
+    const ovales = () => p.evaluate(() => [...document.querySelectorAll('#app :is(button,select,.btn)')].filter(e => { const c = getComputedStyle(e), r = e.getBoundingClientRect(), m = Math.min(r.width, r.height), v = parseFloat(c.borderTopLeftRadius) * (c.borderTopLeftRadius.includes('%') ? m / 100 : 1); return m > 16 && v > m * (/squircle|superellipse/.test(c.cornerShape) ? .5 : .4); }).map(e => e.className + ' ' + (e.dataset.a || e.id) + ' ' + getComputedStyle(e).borderRadius));
     // Le menu et l'accueil de Working Bob sont à lui (demande du propriétaire) : on compare les pages communes.
     for (const ecran of [['go:plus'], ['go:mod'], ['go:par'], ['go:par', 'rg:apparence'], ['go:par', 'rg:voix']]) {
       const vus = [];
       for (const t of ['dark', 'terminal']) { await aller('theme:' + t); for (const a of ecran) await aller(a); await p.mouse.move(0, 0); vus.push(await formes()); }
+      assert.deepEqual(await ovales(), [], ecran.join());
       // Working Bob n'a ni les profils, ni les mêmes lignes de menu : on compare tout ce que les deux montrent.
       const cle = x => x.split(' ').slice(0, 2).join(' '), commun = (l, autre) => { const k = new Set(autre.map(cle)); return l.filter(x => !/ (theme|logo|pers|go:who|rg:compte):?/.test(x) && !x.includes('bascule') && !x.startsWith('DIV ') && k.has(cle(x))); };
       assert.ok(commun(vus[0], vus[1]).length > 3, ecran.join()); assert.deepEqual(commun(vus[1], vus[0]), commun(vus[0], vus[1]), ecran.join());
