@@ -22,7 +22,7 @@
 <link rel="icon" href="../../img/working-bob-onglet.svg" sizes="any"><link rel="icon" type="image/png" sizes="192x192" href="../../img/working-bob-192.png"><link rel="apple-touch-icon" href="../../img/working-bob-180.png">
 <link rel="preload" href="../outfit.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../../img/bob.webp" as="image">
-<link rel="stylesheet" href="../../enseigne.css"><link rel="stylesheet" href="../site.css?13">
+<link rel="stylesheet" href="../../enseigne.css"><link rel="stylesheet" href="../site.css?14">
 <script src="../passage.js?3"></script>
 </head><body class="wb">
 <a class="saut" href="#contenu">Zum Inhalt</a>
@@ -59,6 +59,7 @@
 <section class="bande">
   <div class="large deux">
     <div>
+      <p class="souci">„Ein Werkzeug für Claude, ein anderes für GPT, ein drittes für die kostenlosen KIs.“</p>
       <h2>Ihre KI, oder die, die Bob wählt</h2>
       <p>Verbinden Sie die KIs, die Sie möchten. Im Modus „Automatisch“ stuft Bob jede Anfrage als einfach, mittel oder komplex ein und nimmt dann die günstigste KI, die ausreicht. Das geschieht auf Ihrem Computer und kostet keine Token.</p>
       <dl>
@@ -72,22 +73,22 @@
 </section>
 
 <section class="bande">
-  <div class="large deux">
-    <div>
-      <h2>Der Preis jeder Antwort, direkt vor Augen</h2>
-      <p>Jede Antwort zeigt ihre Token und die geschätzten Kosten. Klicken Sie darauf, um zu sehen, welche KI geantwortet hat und warum.</p>
-      <p>Legen Sie ein Monatslimit fest: Bob hält an, wenn die Schätzung es erreicht.</p>
-    </div>
-    <div>
-      <h2>Nichts ändert sich ohne Ihre Zustimmung</h2>
-      <p>Standardmäßig prüfen Sie jede Änderung, bevor sie geschrieben wird. Bob zeigt auch jeden Befehl, bevor er ihn ausführt.</p>
-      <p>Passwortdateien wie .env werden nicht an die KI gesendet. Und Sie können Änderungen rückgängig machen.</p>
-    </div>
+  <div class="large">
+    <h2>Was Sie ausbremst, übernimmt Bob</h2>
+    <ul class="soucis">
+      <li><p class="souci">„Das Limit kommt mitten in der Aufgabe, oder die Rechnung steigt ohne Vorwarnung.“</p><h3>Die Kosten vor Augen, und eine Ersatz-KI</h3><p>Jede Antwort zeigt ihre geschätzten Kosten. Legen Sie ein Monatslimit fest: Bob hört auf, sobald die Schätzung es erreicht. Und wenn eine KI ausfällt oder ihr Limit erreicht, übernimmt die von Ihnen bestimmte KI die Anfrage.</p></li>
+      <li><p class="souci">„Die KI hat Code kaputt gemacht, der funktioniert hat.“</p><h3>Nichts ändert sich ohne Ihre Zustimmung</h3><p>Standardmäßig prüfen Sie jede Änderung, bevor sie geschrieben wird. Bob zeigt auch jeden Befehl, bevor er ihn ausführt. Und Sie können Änderungen rückgängig machen.</p></li>
+      <li><p class="souci">„Mein Code und meine Passwörter landen im Netz.“</p><h3>Ihr Code kann bei Ihnen bleiben</h3><p>Mit einer installierten KI bleibt Ihr Code auf Ihrem Computer. Bei einer Online-KI sendet Bob keine Passwortdateien wie .env.</p></li>
+      <li><p class="souci">„Nach einer Stunde hat die KI den Anfang vergessen.“</p><h3>Bob fasst zusammen, bevor es überläuft</h3><p>Wenn Sie es einschalten, fasst Bob den Anfang eines fast vollen Gesprächs zusammen, bevor er antwortet. Und Sie können die KI wechseln und das Gespräch behalten.</p></li>
+      <li><p class="souci">„Der Code sieht gut aus, läuft aber nicht.“</p><h3>Sie prüfen, ohne das Fenster zu wechseln</h3><p>Starten Sie Ihre Tests im Terminal und sehen Sie sich Ihre Website im Browser an, direkt neben dem Code. Stimmt etwas auf dem Bildschirm nicht? Hängen Sie einen Screenshot an Ihre Nachricht an.</p></li>
+      <li><p class="souci">„Ich muss vor dem Bildschirm sitzen bleiben, während die KI arbeitet.“</p><h3>Bob arbeitet, während Sie weg sind</h3><p>Planen Sie eine Anfrage zu einer festen Uhrzeit: Sie startet, solange Working Bob geöffnet ist. Eine Benachrichtigung meldet, wenn Bob fertig ist oder auf Ihre Zustimmung wartet.</p></li>
+    </ul>
   </div>
 </section>
 
 <section class="bande">
   <div class="large">
+    <p class="souci">„Der Editor hier, das Terminal dort, der Browser woanders.“</p>
     <h2>Alles zum Programmieren, in einem Fenster</h2>
     <dl class="outils">
       <div><dt>Dateien</dt><dd>Ein Editor mit Farben, Suche und automatischem Speichern.</dd></div>
@@ -96,7 +97,7 @@
       <div><dt>Browser</dt><dd>Ihre Website erscheint neben dem Code, auch wenn sie auf Ihrem Computer läuft.</dd></div>
     </dl>
   </div>
-  <div class="large"><p class="franc"><b>Gut zu wissen:</b> Die Werkzeuge zum Programmieren gibt es für Windows, Mac und Linux, aber nicht fürs Handy. Im Browser ändern sich nur die Farben, das Logo und Bob. Mit Claude oder GPT wird der für die Anfrage nötige Code an Anthropic oder OpenAI gesendet. Claude Code und Codex folgen ihren eigenen Einstellungen: In einem Projekt schreiben sie in Ihre Dateien, ohne die Prüfung abzuwarten.</p></div>
+  <div class="large"><p class="franc"><b>Gut zu wissen:</b> Die Werkzeuge zum Programmieren gibt es für Windows, Mac und Linux, aber nicht fürs Handy. Im Browser ändern sich nur die Farben, das Logo und Bob. Mit Claude oder GPT wird der für die Anfrage nötige Code an Anthropic oder OpenAI gesendet. Claude Code und Codex folgen ihren eigenen Einstellungen: Sie lesen das geöffnete Projekt und können darin schreiben, ohne die Prüfung abzuwarten.</p></div>
 </section>
 
 </main>

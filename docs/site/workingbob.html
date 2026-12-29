@@ -22,7 +22,7 @@
 <link rel="icon" href="../img/working-bob-onglet.svg" sizes="any"><link rel="icon" type="image/png" sizes="192x192" href="../img/working-bob-192.png"><link rel="apple-touch-icon" href="../img/working-bob-180.png">
 <link rel="preload" href="outfit.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../img/bob.webp" as="image">
-<link rel="stylesheet" href="../enseigne.css"><link rel="stylesheet" href="site.css?13">
+<link rel="stylesheet" href="../enseigne.css"><link rel="stylesheet" href="site.css?14">
 <script src="langue.js?3"></script>
 <script src="passage.js?3"></script>
 </head><body class="wb">
@@ -60,6 +60,7 @@
 <section class="bande">
   <div class="large deux">
     <div>
+      <p class="souci">« Un outil pour Claude, un autre pour GPT, un troisième pour les IA gratuites. »</p>
       <h2>Votre IA, ou celle que Bob choisit</h2>
       <p>Branchez les IA que vous voulez. En mode Auto, Bob classe chaque demande, simple, moyenne ou complexe, puis prend l’IA la moins chère qui suffit. Ce tri se fait sur votre ordinateur et ne coûte aucun token.</p>
       <dl>
@@ -73,22 +74,22 @@
 </section>
 
 <section class="bande">
-  <div class="large deux">
-    <div>
-      <h2>Le prix de chaque réponse, sous vos yeux</h2>
-      <p>Chaque réponse affiche ses tokens et son coût estimé. Cliquez dessus pour voir quelle IA a répondu, et pourquoi.</p>
-      <p>Fixez une limite pour le mois : Bob s’arrête quand l’estimation l’atteint.</p>
-    </div>
-    <div>
-      <h2>Rien ne change sans votre accord</h2>
-      <p>Par défaut, vous relisez chaque modification avant qu’elle soit écrite. Bob montre aussi chaque commande avant de la lancer.</p>
-      <p>Les fichiers de mots de passe, comme .env, ne sont pas envoyés à l’IA. Et vous pouvez revenir en arrière.</p>
-    </div>
+  <div class="large">
+    <h2>Ce qui vous freine, Bob s’en occupe</h2>
+    <ul class="soucis">
+      <li><p class="souci">« La limite tombe en pleine tâche, ou la facture grimpe sans prévenir. »</p><h3>Le coût sous vos yeux, et une IA de secours</h3><p>Chaque réponse affiche son coût estimé. Fixez une limite pour le mois : Bob s’arrête quand l’estimation l’atteint. Et si une IA tombe en panne ou atteint sa limite, celle que vous avez désignée reprend la demande.</p></li>
+      <li><p class="souci">« L’IA a cassé du code qui marchait. »</p><h3>Rien ne change sans votre accord</h3><p>Par défaut, vous relisez chaque modification avant qu’elle soit écrite. Bob montre aussi chaque commande avant de la lancer. Et vous pouvez revenir en arrière.</p></li>
+      <li><p class="souci">« Mon code et mes mots de passe partent en ligne. »</p><h3>Votre code peut rester chez vous</h3><p>Avec une IA installée, votre code reste sur votre ordinateur. Avec une IA en ligne, Bob n’envoie pas les fichiers de mots de passe, comme .env.</p></li>
+      <li><p class="souci">« Au bout d’une heure, l’IA a oublié le début. »</p><h3>Bob résume avant que ça déborde</h3><p>Si vous l’activez, Bob résume le début d’une discussion presque pleine avant de répondre. Et vous pouvez changer d’IA en gardant la discussion.</p></li>
+      <li><p class="souci">« Le code a l’air bon, mais il ne tourne pas. »</p><h3>Vous vérifiez sans changer de fenêtre</h3><p>Lancez vos essais dans le terminal et regardez votre site dans le navigateur, à côté du code. Un souci à l’écran ? Joignez une capture à votre message.</p></li>
+      <li><p class="souci">« Je dois rester devant l’écran pendant que l’IA travaille. »</p><h3>Bob travaille pendant votre absence</h3><p>Planifiez une demande à heure fixe : elle part tant que Working Bob est ouvert. Une notification vous prévient quand Bob a fini ou attend votre accord.</p></li>
+    </ul>
   </div>
 </section>
 
 <section class="bande">
   <div class="large">
+    <p class="souci">« L’éditeur ici, le terminal là, le navigateur ailleurs. »</p>
     <h2>Tout pour coder, dans une seule fenêtre</h2>
     <dl class="outils">
       <div><dt>Fichiers</dt><dd>Un éditeur avec couleurs, recherche et enregistrement automatique.</dd></div>
@@ -97,7 +98,7 @@
       <div><dt>Navigateur</dt><dd>Votre site s’affiche à côté du code, même quand il tourne sur votre ordinateur.</dd></div>
     </dl>
   </div>
-  <div class="large"><p class="franc"><b>Bon à savoir :</b> les outils pour coder existent pour Windows, Mac et Linux, mais pas pour téléphone. Dans le navigateur, seuls les couleurs, le logo et Bob changent. Avec Claude ou GPT, le code utile à la demande est envoyé à Anthropic ou OpenAI. Claude Code et Codex suivent leurs propres réglages : dans un projet, ils écrivent dans vos fichiers sans attendre la relecture.</p></div>
+  <div class="large"><p class="franc"><b>Bon à savoir :</b> les outils pour coder existent pour Windows, Mac et Linux, mais pas pour téléphone. Dans le navigateur, seuls les couleurs, le logo et Bob changent. Avec Claude ou GPT, le code utile à la demande est envoyé à Anthropic ou OpenAI. Claude Code et Codex suivent leurs propres réglages : ils lisent le projet ouvert et peuvent y écrire sans attendre la relecture.</p></div>
 </section>
 
 </main>
