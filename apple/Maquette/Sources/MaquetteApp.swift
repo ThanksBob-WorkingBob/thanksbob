@@ -1,12 +1,12 @@
 import SwiftUI
 
-/// Proposition de Working Bob pour iPhone : des écrans à toucher, avec des exemples. Rien n'est relié à un vrai projet.
+/// Proposition de Working Bob pour iPhone, une application à elle seule : des écrans à toucher, avec des exemples. Rien n'est relié à un vrai projet.
 /// Trois gestes seulement : suivre, décider, confier. Le code s'écrit ailleurs (ordinateur, serveur ou en ligne).
 @main
 struct MaquetteApp: App {
     @State private var maquette = Maquette()
 
-    init() { Duo.logo.aller(true, anime: false); Duo.mode.aller(true, anime: false) }
+    init() { Duo.logo.aller(true, anime: false) }
 
     var body: some Scene {
         WindowGroup { Racine().environment(maquette).preferredColorScheme(.dark).tint(Palette.bleu) }

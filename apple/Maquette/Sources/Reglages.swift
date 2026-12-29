@@ -3,15 +3,11 @@ import SwiftUI
 /// Les réglages du téléphone seulement : où Bob travaille, ce qu'il reste, et cinq entrées. Le reste se règle sur l'ordinateur.
 struct Reglages: View {
     @Environment(Maquette.self) private var maquette
-    @State private var working = true
 
     var body: some View {
         @Bindable var maquette = maquette
         NavigationStack {
             List {
-                Section { Bascule(working: $working) }
-                    .listRowBackground(Palette.carte)
-
                 Section {
                     lieu("laptopcomputer", "Mon ordinateur", "Éteint depuis 22 h 14")
                     Toggle(isOn: $maquette.serveur) {
@@ -42,7 +38,6 @@ struct Reglages: View {
             .scrollContentBackground(.hidden)
             .background(Palette.fond)
             .navigationTitle("Réglages")
-            .onChange(of: working) { Duo.mode.aller(working, anime: true); Duo.logo.aller(working, anime: true) }
         }
     }
 

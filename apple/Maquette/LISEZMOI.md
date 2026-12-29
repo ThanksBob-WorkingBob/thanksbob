@@ -2,7 +2,7 @@
 
 Une maquette à toucher, pas l'application. Les travaux, les pull requests et les chiffres sont des exemples : rien n'est relié à un vrai projet, et rien ne sort du téléphone.
 
-Elle est à part de l'application (`ThanksBob.xcodeproj`), qui ne change pas. Elle lui emprunte seulement son logo (`ThanksBob/Enseigne.swift`) et ses images.
+C’est Working Bob seul, une application à elle seule : on n’y trouve ni Thanks Bob ni de passage de l’un à l’autre. Le projet est à part de `ThanksBob.xcodeproj`, qui ne change pas : il lui emprunte seulement le dessin du logo Working Bob (`ThanksBob/Enseigne.swift`) et son icône.
 
 ## L'idée
 
