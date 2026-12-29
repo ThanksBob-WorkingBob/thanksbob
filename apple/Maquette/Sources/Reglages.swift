@@ -41,7 +41,7 @@ struct Reglages: View {
                     valeur("arrow.triangle.merge", "Fusion", "Un seul commit")
                 }
                 groupe("Compte") {
-                    Button { maquette.usageOuvert = true } label: { valeur("gauge.with.needle", "Usage", "Claude Code 46 % · Codex 13 %").contentShape(.rect) }
+                    Button { maquette.usageOuvert = true } label: { valeur("gauge.with.needle", "Usage", "Limites et coût").contentShape(.rect) }
                     Trait(retrait: Pas.l + 30)
                     valeur("chevron.left.forwardslash.chevron.right", "GitHub", "3 dépôts")
                     Trait(retrait: Pas.l + 30)
