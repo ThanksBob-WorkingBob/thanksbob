@@ -9,6 +9,7 @@ import { createServer } from 'node:http';
 import { homedir, hostname } from 'node:os';
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { githubPC } from './github.js';
+import { adresse, serveur } from './serveur.js';
 
 const CACHES = new Set(['.git', 'node_modules', '.venv', 'venv', '__pycache__', '.next', '.nuxt', '.gradle', 'Pods', '.cache']);
 const MAX = 2e6, win = process.platform === 'win32';
@@ -48,7 +49,7 @@ async function texte(f) {
 }
 
 const git = (r, args, o = {}) => new Promise((ok, non) => execFile('git', ['-C', r, '-c', 'core.quotepath=off', '-c', 'core.fsmonitor=false', ...args],
-  { cwd: app.getPath('userData'), maxBuffer: 2e7, timeout: o.long ? 120000 : 20000, windowsHide: true, env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0' } },
+  { cwd: app.getPath('userData'), maxBuffer: 2e7, timeout: o.long ? 120000 : 20000, windowsHide: true, env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0', ...o.env } },
   (e, out, err) => e ? non(Object.assign(new Error('git'), { dit: String(err || out || e.message).trim().slice(0, 600) })) : ok(out)));
 const suivi = async r => { for (let d = r; ; d = dirname(d)) { if (existsSync(join(d, '.git'))) return true; if (dirname(d) === d) return false; } };
 
@@ -84,7 +85,16 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone }) {
   const gh = githubPC({ ou: () => app.getPath('userData'), ouvrir: u => shell.openExternal(u), dire: d => dire({ gh: d }),
     demander: async () => (await demander({ type: 'question', message: L`Utiliser le compte GitHub de cet ordinateur ?`, detail: L`Thanks Bob pourra lire vos projets GitHub. Il n’y change rien sans votre accord.`, buttons: [L`Utiliser`, L`Annuler`] })).response === 0 });
 
+  // Travail de nuit : chaque serveur est accepté une fois, dans une fenêtre de l'ordinateur. La page ne peut pas en choisir un autre seule.
+  const nuit = serveur({ git });
+  const chez = async (h, p) => { adresse(h, p); const u = h + (p ? ':' + p : ''); return accords.demande('nuit-' + u, L`Confier des travaux au serveur ${u} ?`, L`Working Bob s’y connecte avec votre clé SSH, y envoie une copie des projets que vous choisissez et y lance Claude Code ou Codex. Acceptez seulement si ce serveur est à vous.`, L`Autoriser`); };
+
   const F = {
+    async nuitvoir(h, p) { return await chez(h, p) ? nuit.voir(h, p) : null; },
+    async nuitconfier(h, p, id, outil, d, message, modele) { const r = await aGit(d); if (!await chez(h, p)) return null; await nuit.confier(h, p, id, outil, r, message, modele || ''); return true; },
+    async nuitetat(h, p, l) { return await chez(h, p) ? nuit.etat(h, p, l) : null; },
+    async nuitrapporter(h, p, id, d) { const r = await aGit(d); return await chez(h, p) ? nuit.rapporter(h, p, id, r) : null; },
+    async nuiteffacer(h, p, id, d) { const r = await aGit(d).catch(() => ''); return await chez(h, p) ? nuit.effacer(h, p, id, r) : null; },
     /** Connexion à GitHub, avec celle de l'ordinateur ou dans le navigateur. */
     github: () => gh.connecter(),
     async autorisations() { accords.ouvrir(); },
@@ -259,13 +269,15 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone }) {
     async repondre(k, t) { if (typeof t === 'string') marches.get(k)?.stdin.write(t.slice(0, 5000) + '\n'); },
     async arreter(k) { tuer(k); },
 
-    /** Un vrai terminal de l'ordinateur, dans le dossier du projet ou, sans projet, dans le dossier personnel. */
-    async tty(id, c, l) {
+    /** Un vrai terminal de l'ordinateur, dans le dossier du projet ou, sans projet, dans le dossier personnel. `plus` : le travail à confier à une IA en ligne (nuit.js), lu par la commande dans BOB_TACHE. */
+    async tty(id, c, l, plus = {}) {
       const r = id ? await racine(id) : homedir(); if (ttys.size >= 8) refus('trop');
       let pty; try { pty = (await import('node-pty')).default; } catch (e) { console.error(e); refus('sansterm'); }
       // Demandé une seule fois : la réponse est gardée, et se change dans les paramètres.
       if (!await accords.demande('terminal', L`Ouvrir le terminal de votre ordinateur ?`, L`Ce que vous y tapez agit sur tout l’ordinateur, pas seulement sur un projet. Bob ne peut pas y écrire.`, L`Ouvrir`)) return null;
       const env = { ...process.env, TERM_PROGRAM: 'WorkingBob', COLORTERM: 'truecolor' }; for (const k of Object.keys(env)) if (/^(ELECTRON_|THANKSBOB_|NO_COLOR$)/.test(k)) delete env[k];
+      if (typeof plus?.tache === 'string' && plus.tache && plus.tache.length <= 20000) env.BOB_TACHE = plus.tache;
+      if (OUTILS[plus?.outil] && typeof plus.dir === 'string' && plus.dir.trim()) env[OUTILS[plus.outil].dossier] = resolve(plus.dir.trim().replace(/^~(?=$|[\\/])/, homedir()));
       const prog = win ? 'powershell.exe' : process.env.SHELL || (existsSync('/bin/bash') ? '/bin/bash' : '/bin/sh');
       const p = pty.spawn(prog, process.platform === 'darwin' ? ['-l'] : [], { name: 'xterm-256color', cwd: r, env, cols: taille(c, 80), rows: taille(l, 24) }), k = ++n, x = { p, du: 0 };
       ttys.set(k, x);
@@ -307,7 +319,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone }) {
     zoneActive: () => !!zone,
     async faire(f, a) {
       if (!Object.hasOwn(F, f)) return { e: 'inconnu' };
-      try { return { r: await F[f](...a) }; } catch (e) { if (!/^(absent|chemin|large|existe|sansgit|git|nom|commande|trop|ecriture|sansterm|sansgithub)$/.test(e.message)) console.error(e); return { e: e.message, dit: e.dit }; }
+      try { return { r: await F[f](...a) }; } catch (e) { if (!/^(absent|chemin|large|existe|sansgit|git|nom|commande|trop|ecriture|sansterm|sansgithub|adresse|sansssh|cle|empreinte|injoignable|serveur|gros|sousdossier)$/.test(e.message)) console.error(e); return { e: e.message, dit: e.dit }; }
     },
     /** Rien ne continue de tourner quand la page part. */
     toutArreter() { gh.arreter(); for (const k of [...marches.keys()]) tuer(k); for (const x of ttys.values()) try { x.p.kill(); } catch {} ttys.clear(); for (const s of serveurs.values()) s.close(); serveurs.clear(); },

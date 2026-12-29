@@ -12,9 +12,11 @@ Ces fichiers viennent tels quels des paquets publiés sur npm. Les versions ci-d
 | `ocr/fra.traineddata.gz` | données du français pour Tesseract | origine non notée | |
 | `zip.js` | `fflate` | 0.8.4 | `esm/browser.js` |
 | `heic.js` | `libheif-js` | 1.23.7 | `libheif-wasm/libheif-bundle.mjs` |
-| `ecoute/ort-wasm-simd-threaded.*` | `onnxruntime-web` | 1.31.0-dev.20260914-8d85527a0 | `dist/`, la version demandée par `@huggingface/transformers` 4.3.2 |
+| `ecoute/ort-wasm-simd-threaded.*`, `ecoute/ort.wasm.min.mjs` | `onnxruntime-web` | 1.31.0-dev.20260914-8d85527a0 | `dist/` (le second sans la ligne de carte du code source), la version demandée par `@huggingface/transformers` 4.3.2 |
 
 Transformers.js lui-même (4.3.2) n'est pas dans le dépôt : `docs/js/ecoute.js` le télécharge chez jsDelivr au premier enregistrement, et le refuse si son empreinte a changé.
+
+Parakeet TDT 0.6B v3 (NVIDIA, CC BY 4.0) n'est pas dans le dépôt non plus : `docs/js/parakeet.js` le télécharge chez Hugging Face (`istupakov/parakeet-tdt-0.6b-v3-onnx`, version figée) quand la personne le demande, et vérifie ses empreintes.
 
 ## Mettre un fichier à jour
 

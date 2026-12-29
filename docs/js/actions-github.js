@@ -70,7 +70,7 @@ export const actionsGithub = (o, E) => { const { $, btn, conv, D, dlg, draw, fer
       const t = $('#dt'); t.tabIndex = -1; t.focus();
       $('#ghq')?.addEventListener('input', e => { const q = e.target.value.toLowerCase(); for (const b of D.querySelectorAll('.rang')) b.hidden = !b.dataset.a.toLowerCase().includes(q); });
     },
-    ghouvre(d, b) { shut(); start('code'); conv().gh = { d, b, ch: {} }; draw(); $('#say')?.focus(); },
+    ghouvre(d, b) { shut(); (E.S.at ||= { d: true }).lieu = { d, b, le: Date.now() }; start('code'); conv().gh = { d, b, ch: {} }; draw(); $('#say')?.focus(); },
 
     // Rien ne part sur GitHub avant cette fenêtre.
     ghenv() {

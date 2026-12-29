@@ -25,7 +25,14 @@ const git = (...a) => execFileSync('git', ['-C', D, '-c', 'user.name=Essai', '-c
 git('init', '-q', '-b', 'main'); git('config', 'user.name', 'Essai'); git('config', 'user.email', 'essai@exemple.fr'); git('config', 'core.autocrlf', 'false'); git('add', '-A'); git('commit', '-qm', 'Début');
 if (!win) symlinkSync('/etc', join(D, 'dehors'));
 
-const a = await _electron.launch({ args: [ICI, ...process.platform === 'linux' ? ['--no-sandbox'] : [], 'thanksbob://workingbob'], env: { ...process.env, THANKSBOB_DONNEES: mkdtempSync(join(tmpdir(), 'bob-')) }, timeout: 60000 });
+// Travail de nuit : un faux ssh, qui lance ses commandes ici, dans un autre dossier personnel. Le vrai ssh a son essai (tests/serveur.test.mjs).
+const NUIT = mkdtempSync(join(tmpdir(), 'nuit-')), NB = join(NUIT, 'bin'), NC = join(NUIT, 'chez', '.local', 'bin');
+if (!win) {
+  mkdirSync(NB, { recursive: true }); mkdirSync(NC, { recursive: true });
+  writeFileSync(join(NB, 'ssh'), `#!/bin/sh\necho "$*" | cut -c1-300 >> ${NUIT}/appels\nfor x; do :; done\nHOME=${NUIT}/chez exec sh -c "$x"\n`, { mode: 0o755 });
+  writeFileSync(join(NC, 'claude'), `#!/bin/sh\n[ "$1" = --version ] && { echo '9.9.9 (Serveur)'; exit; }\n[ "$1" = auth ] && exit 0\ncat > fait-la-nuit.txt\nsleep 1\necho '{"type":"result","is_error":false,"result":"Les prix sont prêts.","session_id":"s"}'\n`, { mode: 0o755 });
+}
+const a = await _electron.launch({ args: [ICI, ...process.platform === 'linux' ? ['--no-sandbox'] : [], 'thanksbob://workingbob'], env: { ...process.env, ...win ? {} : { PATH: NB + ':' + process.env.PATH }, THANKSBOB_DONNEES: mkdtempSync(join(tmpdir(), 'bob-')) }, timeout: 60000 });
 const p = await a.firstWindow(); p.on('pageerror', e => note('page : ' + e.message, false)); p.on('console', m => m.type() === 'error' && console.log('   ', m.text().slice(0, 300)));
 await a.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1600, 940));
 await a.evaluate(({ dialog, shell }, D) => {
@@ -36,7 +43,7 @@ await a.evaluate(({ dialog, shell }, D) => {
 }, D);
 
 await p.waitForSelector('.wbd', { timeout: 30000 }); note('ouvert en WorkingBob par le lien du site');
-await attends(800); await p.evaluate(() => { localStorage['thanksbob-langue'] = 'fr'; location.reload(); }); await attends(1500); await p.waitForSelector('.wbd', { timeout: 15000 }); note('mode gardé après un rechargement, en français', /Projets/.test(await p.innerText('main')));
+await attends(800); await p.evaluate(() => { localStorage['thanksbob-langue'] = 'fr'; location.reload(); }); await attends(1500); await p.waitForSelector('.wbd', { timeout: 15000 }); note('mode gardé après un rechargement, en français : une phrase de Bob, et de quoi écrire', /Bob/.test(await p.innerText('.ouv h1')) && await p.isVisible('.ouv #say') && /Sans projet/.test(await p.innerText('.ouv [data-a="lieux"]')));
 await attends(500); await p.screenshot({ path: join(PHOTOS, 'workingbob-accueil.png') });
 await p.click('.wbh [data-a="atd"]'); await attends(300); note('menu de droite sans projet', (await p.$$('#atmenu > button:not(:disabled)')).length >= 2 && await p.isDisabled('#atmenu [data-a="atvue:git"]')); await p.screenshot({ path: join(PHOTOS, 'workingbob-sans-projet.png') }); await p.click('.wbh [data-a="atd"]');
 await p.click('.wbd [data-a="atdossier"]'); await p.waitForSelector('#ated .cm-content', { timeout: 20000 }); await attends(600);
@@ -232,8 +239,10 @@ if (!win) {
 }
 
 // Paramètres : la même bascule animée que sur le web.
-{ const l = await p.$$eval('.rangee button', l => l.map(b => [Math.round(b.getBoundingClientRect().top), b.innerText.trim(), b.getAttribute('aria-label')])); note('quatre icônes sur une ligne, sans texte', l.length === 4 && l.every(x => x[0] === l[0][0] && !x[1] && x[2])); }
-await p.click('nav [data-a="go:par"]'); await p.waitForSelector('.rwf', { timeout: 8000 }); note('paramètres : fenêtre de Working Bob, bascule animée', !!await p.$('.rwf .bascule[aria-checked="true"]')); await p.screenshot({ path: join(PHOTOS, 'bascule.png') });
+{ const l = await p.$$eval('.rangee button', l => l.map(b => [Math.round(b.getBoundingClientRect().top), b.innerText.trim(), b.getAttribute('aria-label')])); note('quatre icônes sur une ligne, sans texte', l.map(x => x[2]).join() === 'Pull requests,Tickets,Utilisation,Paramètres' && l.every(x => x[0] === l[0][0] && !x[1])); }
+await p.click('nav [data-a="go:prs"]'); await attends(300); note('pull requests : la page s’ouvre dans Working Bob', /Pull requests/.test(await p.innerText('main h1')) && await p.isVisible('nav.side')); await p.screenshot({ path: join(PHOTOS, 'pull-requests.png') });
+await p.click('nav [data-a="go:home"]'); await p.waitForSelector('.ouv #say'); await attends(600); note('page d’ouverture : le dernier projet est choisi et montré', /projet-/.test(await p.innerText('.ouv [data-a="lieux"]')) && /projet-/.test(await p.getAttribute('#say', 'placeholder'))); await p.screenshot({ path: join(PHOTOS, 'ouverture.png') });
+await p.click('nav.side .thr [data-a^="open:"] >> nth=0'); await p.waitForSelector('#say'); await p.click('nav [data-a="go:par"]'); await p.waitForSelector('.rwf', { timeout: 8000 }); note('paramètres : fenêtre de Working Bob, bascule animée', !!await p.$('.rwf .bascule[aria-checked="true"]')); await p.screenshot({ path: join(PHOTOS, 'bascule.png') });
 {
   const l = await p.$$eval('.rwn button', l => l.map(b => b.dataset.a)), vides = [];
   for (const k of l) { if (k === 'rg:usage') { await p.click(`.rwn [data-a="${k}"]`); await attends(120); if (!await p.$('.ue .us') || !await p.$eval('.ue .sc', e => e.scrollWidth <= e.clientWidth + 1)) vides.push(k); await p.screenshot({ path: join(PHOTOS, 'param-usage.png') }); await p.click('.ue [data-a="rg:general"]'); continue; } await p.click(`.rwn [data-a="${k}"]`); await attends(120); const t = await p.$eval('.rwf .sc', e => [e.innerText.trim().length, e.scrollWidth - e.clientWidth]); if (t[0] < 10 || t[1] > 1 || await p.getAttribute(`.rwn [data-a="${k}"]`, 'aria-current') !== 'page') vides.push(k + ':' + t); await p.screenshot({ path: join(PHOTOS, 'param-' + k.slice(3) + '.png') }); }
@@ -405,6 +414,28 @@ let t = ''; process.stdin.on('data', d => t += d).on('end', () => {
   note('abonnement : outil introuvable, dit clairement', /Claude Code n’est pas installé sur cet ordinateur/.test(await corps()));
   await page('code'); await p.click('[data-a="cliactive:claude"]'); await attends(300); await p.keyboard.press('Escape'); await attends(300);
   note('fournisseurs : Claude Code retiré, il quitte la liste des IA', !/Claude Code/.test(await p.innerText('.say')));
+  // Travail de nuit : le serveur vérifié, un travail confié, suivi, repris dans les fichiers.
+  if (!win) {
+    const dem3 = (await a.evaluate(() => globalThis.demandes)).length, rwf = () => p.innerText('.rwf');
+    await champ('nuit', 'nuith', '-oProxyCommand=x'); await page('nuit'); await p.click('[data-a="nuitverifie"]'); await p.waitForSelector('#dlg[open]', { timeout: 10000 });
+    note('travail de nuit : une adresse piégée est refusée', /adresse de serveur n’est pas possible/.test(await p.innerText('#dlg')) && !existsSync(join(NUIT, 'appels'))); await p.click('#dlg [data-a="shut"]');
+    await champ('nuit', 'nuith', 'bob@serveur.exemple'); await page('nuit'); await p.click('[data-a="nuitverifie"]'); await p.waitForFunction(() => /9\.9\.9 \(Serveur\)/.test(document.querySelector('.rwf')?.innerText), null, { timeout: 20000 }).catch(() => {});
+    note('travail de nuit : accord demandé par l’ordinateur pour ce serveur', (await a.evaluate(() => globalThis.demandes)).slice(dem3).filter(t => /Confier des travaux au serveur bob@serveur\.exemple/.test(t)).length === 1);
+    note('travail de nuit : ce qui est sur le serveur', /Connecté à/.test(await rwf()) && /Prêt : 9\.9\.9/.test(await rwf()) && /Installer/.test(await rwf()));
+    await p.click('[data-a="nuitneuf"]'); await p.fill('#nm', 'Préparez les prix "de demain"'); await p.selectOption('#no', 's-claude', { force: true }); await p.screenshot({ path: join(PHOTOS, 'nuit-confier.png') });
+    await p.click('[data-a="nuitok"]'); await p.waitForSelector('.tache', { timeout: 20000 }).catch(() => {}); await p.screenshot({ path: join(PHOTOS, 'reglage-nuit.png') });
+    note('travail de nuit : parti, l’ordinateur peut être fermé', /Bob travaille depuis|Terminé/.test(await rwf()) && !existsSync(join(D, 'fait-la-nuit.txt')) && !/Préparez/.test(readFileSync(join(NUIT, 'appels'), 'utf8')));
+    await attends(9000); await p.keyboard.press('Escape'); await page('nuit'); await p.waitForSelector('[data-a^="nuitreprendre:"]', { timeout: 15000 }).catch(() => {});
+    note('travail de nuit : terminé, à reprendre', /Terminé, à reprendre/.test(await rwf())); await p.screenshot({ path: join(PHOTOS, 'nuit-fini.png') });
+    await p.click('[data-a^="nuitreprendre:"]'); await p.waitForFunction(() => /Les prix sont prêts/.test(document.querySelector('#log')?.innerText || ''), null, { timeout: 20000 }).catch(() => {}); await attends(800); await p.screenshot({ path: join(PHOTOS, 'nuit-repris.png') });
+    note('travail de nuit : le résultat est dans les fichiers et dans une discussion', existsSync(join(D, 'fait-la-nuit.txt')) && lit('fait-la-nuit.txt') === 'Préparez les prix "de demain"' && /fait-la-nuit\.txt/.test(await corps()));
+    // En ligne : la commande part dans un terminal du projet, le message par l'environnement.
+    writeFileSync(join(NB, 'codex'), `#!/bin/sh\nprintf '%s|' "$@" > ${NUIT}/codex.txt\n`, { mode: 0o755 });
+    await page('nuit'); await p.click('[data-a="nuitneuf"]'); await p.fill('#nm', 'Relis "tout" ; $(id)'); await p.selectOption('#no', 'l-codex', { force: true }); await p.click('[data-a="nuitok"]');
+    for (let i = 0; i < 50 && !existsSync(join(NUIT, 'codex.txt')); i++) await attends(200);
+    note('travail en ligne : confié à ChatGPT depuis un terminal du projet, message intact', existsSync(join(NUIT, 'codex.txt')) && readFileSync(join(NUIT, 'codex.txt'), 'utf8') === 'exec|--cloud|Relis "tout" ; $(id)|'); await p.screenshot({ path: join(PHOTOS, 'nuit-en-ligne.png') });
+    await p.keyboard.press(CJ).catch(() => {}); await attends(300);
+  }
   // Conversations : IA de secours, reprise après une limite, suite proposée, consignes de relecture, résumé automatique.
   const opus = async () => { await p.click('.say [data-a="ia"]'); await attends(200); await p.fill('#ciq', 'opus'); await p.keyboard.press('Enter'); await attends(300); };
   const texte = t => [{ type: 'text', text: t }];
@@ -442,7 +473,7 @@ let t = ''; process.stdin.on('data', d => t += d).on('end', () => {
 }
 
 // Retour à l'application classique : ni le dossier ni la discussion n'y sont montrés ; la clé n'est jamais dans les données.
-await p.click('nav [data-a="wb:"]'); await attends(800); note('retour à Thanks Bob', !!await p.$('.acc') && !await p.isVisible('#atd') && !/TVA/.test(await p.innerText('body')));
+await p.click('nav [data-a="go:par"]'); await p.click('.rwf [data-a="bascule"]'); await attends(1200); await p.keyboard.press('Escape'); if (!await p.$('.acc')) { await p.click('nav [data-a="go:home"]'); await attends(300); } note('retour à Thanks Bob', !!await p.$('.acc') && !await p.isVisible('#atd') && !/TVA/.test(await p.innerText('body')));
 await p.click('nav [data-a="go:par"]'); await attends(400); note('paramètres de Working Bob absents de Thanks Bob', !await p.$('.rwf') && !!await p.$('.bascule[aria-checked="false"]')); await p.click('nav [data-a="go:home"]'); await attends(300);
 await p.screenshot({ path: join(PHOTOS, 'classique.png') });
 await a.close(); console.log(rates ? rates + ' ratés' : 'tout passe'); process.exit(rates ? 1 : 0);

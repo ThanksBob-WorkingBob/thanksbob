@@ -5,7 +5,7 @@ const BIBLIO = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dis
 const EMPREINTE = 'sha384-xFDNfwR3J/vPYzGjMr1VSM8LHIcA+ii2Ha4x+6WAuISKpT9I0dxgF/mVQW+I0kSd';
 let biblio;
 const charger = () => biblio ||= (async () => {
-  const c = await caches.open('thanksbob-moteur-1');
+  const c = await caches.open('thanksbob-moteur-2');
   let r = await c.match(BIBLIO);
   if (!r) { r = await fetch(BIBLIO, { integrity: EMPREINTE, credentials: 'omit' }); if (!r.ok) throw new Error('HTTP ' + r.status); await c.put(BIBLIO, r.clone()); }
   const u = URL.createObjectURL(new Blob([await r.arrayBuffer()], { type: 'text/javascript' }));
