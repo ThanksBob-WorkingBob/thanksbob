@@ -39,3 +39,17 @@ export function colorer(t) {
   const un = s => e(s).replace(/`[^`]+`/g, x => `<code>${x}</code>`).replace(/\*\*[^*]+\*\*/g, x => `<b>${x}</b>`).replace(/(^|[\s(])(\*[^*\s][^*]*\*)(?!\*)/g, '$1<i>$2</i>').replace(/https?:\/\/[^\s<]+/g, x => `<u>${x}</u>`);
   let bloc = false; return String(t).split('\n').map(l => { if (/^\s*```/.test(l)) { bloc = !bloc; return `<code>${e(l)}</code>`; } return bloc ? `<code>${e(l)}</code>` : /^#{1,6}\s/.test(l) ? `<b>${e(l)}</b>` : /^(\s*)([-*•]|\d+[.)])(\s)/.test(l) ? l.replace(/^(\s*)([-*•]|\d+[.)])(\s)([\s\S]*)$/, (m, a, b, c, d) => `${a}<em>${b}</em>${c}${un(d)}`) : un(l); }).join('\n') + '\n';
 }
+
+/** Quand une limite d'utilisation prend fin, d'après ce que dit l'IA : « resets 3pm », « try again in 2 hours 5 minutes », « …|1790578200 ». 0 si ce n'est pas dit. */
+export function finLimite(texte, t = Date.now()) {
+  const q = String(texte || ''); let m = /\|\s*(\d{10}|\d{13})\b/.exec(q); if (m) return enMs(m[1]);
+  m = /\b(?:again|resets?|retry)\s+in\s+((?:(?:about|and)?\s*\d+\s*(?:days?|d|hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s)\b[\s,]*)+)/i.exec(q);
+  if (m) return t + [...m[1].matchAll(/(\d+)\s*([dhms])/gi)].reduce((n, [, v, u]) => n + v * { d: 864e5, h: 36e5, m: 6e4, s: 1e3 }[u.toLowerCase()], 0);
+  m = /\b(?:again|resets?)\s+(?:at\s+|on\s+)?(?:(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s*(\d{4}))?,?\s*(?:at\s+)?)?(\d{1,2})(?::(\d\d))?\s*([ap]m)?\b/i.exec(q); if (!m || !m[5] && !m[6]) return 0;
+  const h = m[6] ? +m[4] % 12 + (/p/i.test(m[6]) ? 12 : 0) : +m[4], d = new Date(t); if (h > 23) return 0;
+  if (m[1]) { d.setMonth('janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(m[1].toLowerCase()) / 3, +m[2]); if (m[3]) d.setFullYear(+m[3]); }
+  d.setHours(h, +m[5] || 0, 0, 0); if (d.getTime() <= t) { if (!m[1]) d.setDate(d.getDate() + 1); else if (!m[3]) d.setFullYear(d.getFullYear() + 1); else return 0; }
+  return d.getTime();
+}
+/** Une date en secondes ou en millisecondes → millisecondes. */
+export const enMs = v => { const n = +v || 0; return n > 1e12 ? n : n * 1000; };

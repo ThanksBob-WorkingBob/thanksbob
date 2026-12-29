@@ -95,3 +95,14 @@ test('appareils et serveurs de la personne : ce qui est refusé', async () => {
     await assert.rejects(m.F.forge(b, 'k', '/api/v1/admin/users', {}), /commande/); await assert.rejects(m.F.forge('http://exemple.fr', 'k', '/api/v1/user'), /adresse/); await assert.rejects(m.F.forge(b, 'k', '/autre'), /adresse/); await assert.rejects(m.F.forge(b, 'k', '/api/v1/../../x'), /adresse/);
   } finally { srv.close(); }
 });
+
+test('Cursor Origin : seulement les trois demandes prévues, après accord, par l’outil de la personne', { skip: process.platform === 'win32' }, async () => {
+  const d = ici('o-'), f = join(d, 'origin'); writeFileSync(f, `#!${process.execPath}\nconst a=process.argv.slice(2);if(a[3].startsWith('/search')){console.error('HTTP 401: run origin auth login');process.exit(1)}console.log(JSON.stringify({a}))`, { mode: 0o755 });
+  let oui = false, n = 0; const m = machine({ L, ou: () => d, dire() {}, demander: async () => { n++; return oui; } }); process.env.THANKSBOB_ORIGIN = f;
+  try {
+    assert.equal(await m.F.origin('/namespaces?pageSize=50'), null, 'refusé : rien ne part'); oui = true;
+    assert.deepEqual((await m.F.origin('/namespaces?pageSize=50')).d.a, ['api', '-X', 'GET', '/namespaces?pageSize=50']); assert.equal((await m.F.origin('/search/pulls?pageSize=100&q=org%3Aeq%20is%3Aopen')).s, 401);
+    assert.deepEqual((await m.F.origin('/repos/eq/site/pulls/3/merge', { mergeMethod: 'squash', expectedHeadSha: 'a'.repeat(40) })).d.a.slice(4), ['-f', 'mergeMethod=squash', '-f', 'expectedHeadSha=' + 'a'.repeat(40)]); assert.equal(n, 2, 'accord demandé une fois');
+    for (const [c, x] of [['/repos/eq/site'], ['/repos/eq/site/pulls/3/merge'], ['/namespaces?pageSize=50', {}], ['/repos/../x/pulls/3/merge', { mergeMethod: 'squash' }], ['/repos/eq/site/pulls/3/merge', { mergeMethod: 'x' }], ['--help']]) await assert.rejects(m.F.origin(c, x), /commande/, c);
+  } finally { delete process.env.THANKSBOB_ORIGIN; }
+});

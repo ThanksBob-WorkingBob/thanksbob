@@ -868,7 +868,7 @@ const reponse = async (c, extra = '', plus = false, secours = '') => {
     if (projet) { await rangerProjet(c, g, projet.e, projet.coupes, s.signal.aborted); if (c.gh.local && atl.direct() && g.gh) { await dossier.ecrire(c.gh, c.gh.ch); c.gh.ch = {}; g.fait = 1; await atl.rafraichir(); } }
     if (!g.t.trim()) { g.t = L`Je n’ai pas trouvé de réponse. Posez la question autrement.`; g.e = 1; }
   } catch (e) {
-    if (x.pro && !['AbortError', 'WllamaAbortError'].includes(e.name) && e.message !== 'reconnecter' && !/^(web|projet)/.test(e.message)) { e.pro = x.pro; if ([401, 402, 429].includes(e.status) || e.status >= 500) { c.ko = x.pro; panneIA = e; } }
+    if (x.pro && !['AbortError', 'WllamaAbortError'].includes(e.name) && e.message !== 'reconnecter' && !/^(web|projet)/.test(e.message)) { e.pro = x.pro; if ([401, 402, 429].includes(e.status) || e.status >= 500) { c.ko = x.pro; panneIA = e; const ra = +e.headers?.get?.('retry-after'); if (e.status === 429 && ra > 60) { e.fin = Date.now() + ra * 1000; if (wb()) ((S.at ||= { d: true }).lims ||= {})[x.pro] = e.fin; } } }
     if (e.message === 'cli') panneIA = e;
     const m = e.dit ? e.dit : e.message === 'web' ? L`La recherche ne répond pas. Vérifiez votre connexion et réessayez.` : e.message === 'web vide' ? L`Je n’ai rien trouvé. Posez la question autrement.` : e.message === 'reconnecter' && !sv ? panne(e) : e.message === 'reconnecter' ? cx.COMPTES[sv.type] ? L`${cx.COMPTES[sv.type].n} redemande votre accord.` : L`Votre accès à ${sv.n} a expiré. Reliez-le à nouveau dans Applications.` : sv && /HTTP|fetch|Failed/i.test(e.message) && !x.serveur ? L`${sv.n} ne répond pas. Réessayez plus tard.` : erreur(e);
     if (e.message === 'reconnecter' && !sv) cx.delier('github');
@@ -907,8 +907,9 @@ const reponse = async (c, extra = '', plus = false, secours = '') => {
     const sec = !secours && S.at?.secours && S.at.secours !== x.id && prets().filter(permis).find(y => y.id === S.at.secours);
     if (sec) { c.ms.pop(); toast(L`${x.n} ne répond pas : ${sec.n} prend le relais.`); return reponse(c, extra, plus, sec.id); }
     // Limite atteinte : Bob réessaie seul, trois fois au plus, de plus en plus tard.
-    if (S.at?.reprise && (panneIA.status === 429 || panneIA.limite) && (c.rn = (c.rn || 0) + 1) <= 3) {
-      const dans = [1, 5, 15][c.rn - 1] * 60000;
+    if (S.at?.reprise && (panneIA.status === 429 || panneIA.limite) && !(panneIA.fin > Date.now() + 864e5) && (c.rn = (c.rn || 0) + 1) <= 3) {
+      // Quand l'IA dit la fin de sa limite, Bob attend jusque-là, plus une demi-minute.
+      const dans = Math.max([1, 5, 15][c.rn - 1] * 60000, (panneIA.fin || 0) - Date.now() + 30000);
       g.t += ' ' + L`Bob réessaiera à ${new Date(Date.now() + dans).toLocaleTimeString(REGION, HM())}.`;
       setTimeout(() => { if (!busy && S.chats.includes(c) && c.ms.at(-1) === g) { c.ms.pop(); reponse(c, extra, plus); } }, dans);
     }

@@ -86,7 +86,7 @@ export function pageGithub(o, E) {
     // ---------- Fusionner ----------
     fusion(u) {
       const x = lus[cle(ici())]?.l?.find(x => x.url === decodeURIComponent(u)); if (!x) return; choisie = x;
-      const m = E.S.at?.fusion === 'derniere' ? E.S.at.fusionder || '' : E.S.at?.fusion || '', l = METHODES().filter(([v]) => !(x.s === 'gitlab' && v === 'rebase'));
+      const m = E.S.at?.fusion === 'derniere' ? E.S.at.fusionder || '' : E.S.at?.fusion || '', l = METHODES().filter(([v]) => !(['gitlab', 'origin'].includes(x.s) && v === 'rebase'));
       dlg(`<h1 id="dt">${L`Fusionner cette pull request ?`}</h1><div class="details"><p><b>${L`Titre`}</b><span>${esc(x.t)}</span></p><p><b>${L`Projet`}</b><span>${esc(x.d)}${x.vers ? ' → ' + esc(x.vers) : ''}</span></p></div><label><b>${L`Méthode`}</b><select id="fum">${l.map(([v, t]) => `<option value="${v}" ${v === m ? 'selected' : ''}>${t}</option>`).join('')}</select></label><p class="err" id="fue" hidden></p>${btn('fusionok', L`Fusionner`)}${fermerBtn()}`);
     },
     async fusionok() {
@@ -105,10 +105,10 @@ export function pageGithub(o, E) {
       const f = fg.FORGES()[k], c = conf(k); if (!f) return;
       if (f.bureau && !PONT) return dlg(`<h1 id="dt">${f.n}</h1><p>${L`${f.n} ne répond pas aux navigateurs. Reliez-le depuis l’application pour ordinateur.`}</p>${fermerBtn(L`Fermer`)}`);
       if (fg.relie(k) && !e) return dlg(`<h1 id="dt">${f.n}</h1><p>${L`Relié.`} ${esc(c.u || c.org || c.mail || '')}</p>${btn('forgeoter:' + k, L`Déconnecter`, 'alt')}${fermerBtn(L`Fermer`)}`);
-      dlg(`<h1 id="dt">${L`Relier ${f.n}`}</h1><p>${f.aide}</p><a class="btn alt" href="${f.page}" target="_blank" rel="noopener">${L`Ouvrir la page de ${f.n}`}</a>${f.champs.map(([i, t, ex, d]) => `<label><b>${t}</b><input type="text" id="fg-${i}" value="${esc(c[i] || d)}" placeholder="${ex}" autocomplete="off" spellcheck="false"></label>`).join('')}<label><b>${L`Clé`}</b><input type="password" id="fg-cle" autocomplete="off"></label><p class="err" id="fge" ${e ? '' : 'hidden'}>${esc(e)}</p>${btn('forgeok:' + k, L`Relier`)}<p class="soft">${L`La clé reste sur cet appareil et ne part que chez ${f.n}.`}</p>${fermerBtn()}`);
+      dlg(`<h1 id="dt">${L`Relier ${f.n}`}</h1><p>${f.aide}</p><a class="btn alt" href="${f.page}" target="_blank" rel="noopener">${L`Ouvrir la page de ${f.n}`}</a>${f.champs.map(([i, t, ex, d]) => `<label><b>${t}</b><input type="text" id="fg-${i}" value="${esc(c[i] || d)}" placeholder="${ex}" autocomplete="off" spellcheck="false"></label>`).join('')}${f.outil ? '' : `<label><b>${L`Clé`}</b><input type="password" id="fg-cle" autocomplete="off"></label>`}<p class="err" id="fge" ${e ? '' : 'hidden'}>${esc(e)}</p>${btn('forgeok:' + k, L`Relier`)}${f.outil ? '' : `<p class="soft">${L`La clé reste sur cet appareil et ne part que chez ${f.n}.`}</p>`}${fermerBtn()}`);
     },
     async forgeok(k) {
-      const f = fg.FORGES()[k], b = $(`[data-a="forgeok:${k}"]`), e0 = $('#fge'), cleF = $('#fg-cle').value.trim(), dit = t => { if (e0.isConnected) { e0.textContent = t; e0.hidden = false; b.disabled = false; } };
+      const f = fg.FORGES()[k], b = $(`[data-a="forgeok:${k}"]`), e0 = $('#fge'), cleF = f.outil ? 'outil' : $('#fg-cle').value.trim(), dit = t => { if (e0.isConnected) { e0.textContent = t; e0.hidden = false; b.disabled = false; } };
       if (b.disabled) return; const c = fg.propre(k, Object.fromEntries(f.champs.map(([i]) => [i, $('#fg-' + i).value]))); if (!c) return dit(['gitlab', 'jira', 'forgejo', 'bitbucketdc'].includes(k) ? L`Vérifiez l’adresse et l’e-mail.` : k === 'azure' ? L`Écrivez le nom de votre organisation, tel qu’il est dans l’adresse dev.azure.com/…` : L`Vérifiez l’e-mail.`); if (!cleF) return $('#fg-cle').focus();
       b.disabled = true; e0.hidden = true;
       try { moiF[k] = await fg.relier(k, c, cleF); ((E.S.at ||= { d: true }).forges ||= {})[k] = c; oublier(); shut(); draw(1); toast(L`${f.n} est relié`); } catch (e) { console.error(e); dit(fg.dite(e, f.n)); }

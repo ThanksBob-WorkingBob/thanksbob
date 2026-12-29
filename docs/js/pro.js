@@ -1,6 +1,6 @@
 // IA branchées avec la clé de la personne : Claude, GPT, et celles qui parlent comme GPT (`url`) : Gemini, Mistral, Grok, DeepSeek, Groq, OpenRouter.
 // La clé reste sur cet appareil : ni dans la synchronisation, ni dans une sauvegarde. Elle ne part que chez son fournisseur.
-import { L, REGION } from './langue.js';
+import { HM, L, REGION } from './langue.js';
 
 export const PRO = {
   anthropic: { n: 'Anthropic', f: 'Claude', cles: 'https://platform.claude.com/settings/keys', facture: 'https://platform.claude.com/usage', forme: /^sk-ant-[\w-]{20,}$/ },
@@ -49,7 +49,9 @@ export const deviner = c => /^sk-ant-[\w-]{20,}$/.test(c) ? 'anthropic' : /^sk-o
 export const modeles = qui => Object.keys(PRO).flatMap(f => { const a = acces(qui, f); return a ? a.l.map(m => (m.p && DITS.set(m.id, m.p), { id: 'p-' + encodeURIComponent(m.id), api: m.id, n: m.n, e: PRO[f].n, t: L`Avec votre clé`, vue: true, chez: PRO[f].n, pro: f, qui, fenetre: m.c, mien: 1, serveur: { url: '', cle: '' } })) : []; });
 
 let sdk = null;
-const claude = async cle => { sdk ||= import('../atelier/claude.js'); const { Anthropic } = await sdk.catch(e => { sdk = null; throw e; }); return new Anthropic({ apiKey: cle, dangerouslyAllowBrowser: true, maxRetries: 2 }); };
+/** Une longue limite se dit tout de suite. Sinon, l'outil de Claude attend en silence jusqu'à sa fin, parfois des heures. */
+const sansAttente = async (u, o) => { const r = await fetch(u, o); if (r.status !== 429 || !(+r.headers.get('retry-after') > 60)) return r; const h = new Headers(r.headers); h.set('x-should-retry', 'false'); return new Response(r.body, { status: 429, statusText: r.statusText, headers: h }); };
+const claude = async cle => { sdk ||= import('../atelier/claude.js'); const { Anthropic } = await sdk.catch(e => { sdk = null; throw e; }); return new Anthropic({ apiKey: cle, dangerouslyAllowBrowser: true, maxRetries: 2, fetch: sansAttente }); };
 const openai = async (cle, chemin, o = {}, base = 'https://api.openai.com/v1') => {
   const r = await fetch(base + chemin, { ...o, headers: { Authorization: 'Bearer ' + cle, ...o.body ? { 'Content-Type': 'application/json' } : {} } });
   if (r.ok) return r;
@@ -101,6 +103,7 @@ export function panne(e, f) {
   if (e.message === 'budget') return L`Votre limite de dépense est atteinte. Changez-la dans Paramètres, Utilisation.`;
   if (e.status === 401) return L`${n} a refusé votre clé. Reliez-la à nouveau.`;
   if (e.status === 402 || /credit balance|insufficient_quota|exceeded your current quota/i.test(m + e.code)) return L`Votre compte ${n} n’a plus de crédit. Ajoutez-en sur son site.`;
+  if (e.fin) return L`Votre limite chez ${n} se termine ${new Date(e.fin).toLocaleString(REGION, { weekday: 'long', ...HM() })}.`;
   if (e.status === 429) return L`${n} reçoit trop de demandes de votre compte. Attendez une minute.`;
   if (e.status >= 500) return L`${n} est surchargé. Réessayez dans un instant.`;
   if (e.status) return L`${n} a refusé la demande : ${m.replace(/^\d+ /, '').slice(0, 300)}`;
@@ -205,15 +208,15 @@ async function tourAutre({ f, cle, api, systeme, fil, outils, signal, texte }) {
   };
 }
 
-/** Les IA qui écoutent un enregistrement sans passer par une transcription. Claude et GPT ne le font pas ici. */
-export const entend = x => x?.pro === 'google';
+/** Les IA qui écoutent un enregistrement sans passer par une transcription. Chez OpenAI, un seul modèle le fait ; Claude ne le fait pas. */
+export const entend = x => x?.pro === 'google' || x?.pro === 'openai' && /^gpt-6\.3-astra/.test(x.api || '');
 /** Répond, en se servant d'outils tant qu'il le faut. `executer(nom, args)` rend un texte ; `mesure(id, u)` reçoit les tokens de chaque échange ; `permis()` dit si le budget suffit. */
 export async function repondre({ modele, messages, image, audio, max, effort = 'medium', outils = [], executer, signal, texte, note = () => {}, mesure, permis = () => true }) {
   if (/xhigh|max/.test(effort)) max = Math.max(max, 64000);   // la réflexion compte dans la longueur de la réponse
   const { cle } = acces(modele.qui, modele.pro) || {}; if (!cle) throw Object.assign(new Error('cle'), { status: 401 });
   const cl = modele.pro === 'anthropic', f = modele.pro, tour = cl ? tourClaude : PRO[f].url ? tourAutre : tourGPT, systeme = messages[0].content, fil = messages.slice(1).map(m => ({ role: m.role, content: m.content }));
   if (image) { const d = fil.at(-1), i = await b64(image), k = image.type || 'image/jpeg'; d.content = cl ? [{ type: 'image', source: { type: 'base64', media_type: k, data: i } }, { type: 'text', text: d.content }] : PRO[f].url ? [{ type: 'text', text: d.content }, { type: 'image_url', image_url: { url: `data:${k};base64,${i}` } }] : [{ type: 'input_image', image_url: `data:${k};base64,${i}` }, { type: 'input_text', text: d.content }]; }
-  if (audio && entend(modele)) { const d = fil.at(-1); d.content = [...Array.isArray(d.content) ? d.content : [{ type: 'text', text: d.content }], { type: 'input_audio', input_audio: { data: audio, format: 'wav' } }]; }
+  if (audio && entend(modele)) { const d = fil.at(-1), gpt = !PRO[f].url; d.content = [...Array.isArray(d.content) ? d.content : [{ type: gpt ? 'input_text' : 'text', text: d.content }], gpt ? { type: 'input_audio', audio_url: 'data:audio/wav;base64,' + audio } : { type: 'input_audio', input_audio: { data: audio, format: 'wav' } }]; }
   for (let n = 0; n < 60; n++) {
     signal.throwIfAborted();
     if (!permis()) throw new Error('budget');

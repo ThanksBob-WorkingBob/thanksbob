@@ -147,9 +147,22 @@ export function machine({ L, ou, demander, dire }) {
       async forge(base, cle, chemin, corps) {
         let u; try { u = new URL(base); } catch { refus('adresse'); } const ici = /^(localhost|127\.0\.0\.1)$/.test(u.hostname);
         if (u.protocol !== 'https:' && !(u.protocol === 'http:' && ici) || typeof cle !== 'string' || /[\r\n]/.test(cle) || typeof chemin !== 'string' || !/^\/(api\/v1|rest\/api\/1\.0|rest\/api\/latest)\/[\w./~?=&%:+-]*$/.test(chemin) || chemin.split('?')[0].includes('..')) refus('adresse');
-        const gitea = chemin.startsWith('/api/v1'); if (corps !== undefined && !/\/(merge|comments)(\?[\w=&]*)?$/.test(chemin)) refus('commande');
-        let r; try { r = await fetch(u.origin + u.pathname.replace(/\/$/, '') + chemin, { method: corps === undefined ? 'GET' : 'POST', headers: { Authorization: (gitea ? 'token ' : 'Bearer ') + cle, Accept: 'application/json', ...corps === undefined ? {} : { 'Content-Type': 'application/json', 'X-Atlassian-Token': 'no-check' } }, ...corps === undefined ? {} : { body: JSON.stringify(corps) }, redirect: 'error', signal: AbortSignal.timeout(20000) }); } catch { refus('reseau'); }
+        const tan = u.hostname === 'source.tanstack.com', gitea = !tan && chemin.startsWith('/api/v1'); if (corps !== undefined && !/\/(merge|comments)(\?[\w=&]*)?$/.test(chemin)) refus('commande');
+        let r; try { r = await fetch(u.origin + u.pathname.replace(/\/$/, '') + chemin, { method: corps === undefined ? 'GET' : tan && /\/merge$/.test(chemin) ? 'PUT' : 'POST', headers: { Authorization: (gitea ? 'token ' : 'Bearer ') + cle, Accept: 'application/json', ...corps === undefined ? {} : { 'Content-Type': 'application/json', 'X-Atlassian-Token': 'no-check' } }, ...corps === undefined ? {} : { body: JSON.stringify(corps) }, redirect: 'error', signal: AbortSignal.timeout(20000) }); } catch { refus('reseau'); }
         const t = await r.text(); let d = null; try { d = JSON.parse(t); } catch { d = /\.diff(\?|$)/.test(chemin) ? t.slice(0, 2e6) : null; } return { s: r.status, d };
+      },
+      /** Cursor Origin, par son propre outil, avec le compte déjà connecté sur cet ordinateur. Trois demandes seulement : les espaces, une recherche, une fusion. */
+      async origin(chemin, corps) {
+        const lit = /^\/(namespaces\?pageSize=\d+|search\/pulls\?[\w=&%.~!'()*-]+)$/, fusion = /^\/repos\/[\w-][\w.-]*\/[\w-][\w.-]*\/pulls\/\d+\/merge$/;
+        if (typeof chemin !== 'string' || !(corps === undefined ? lit : fusion).test(chemin)) refus('commande');
+        const { mergeMethod: m, expectedHeadSha: h } = corps || {}; if (corps && (!['merge', 'squash'].includes(m) || h !== undefined && !/^[0-9a-f]{40,64}$/.test(h))) refus('commande');
+        if (!pilotes.has('origin')) { if (!await demander({ message: L`Utiliser votre compte Cursor Origin ?`, detail: L`Working Bob lira vos pull requests avec l’outil « origin » de cet ordinateur, et fusionnera celles que vous choisissez, jusqu’à sa fermeture.`, oui: L`Utiliser` })) return null; pilotes.add('origin'); }
+        const args = ['api', '-X', corps ? 'POST' : 'GET', chemin, ...corps ? ['-f', 'mergeMethod=' + m, ...h ? ['-f', 'expectedHeadSha=' + h] : []] : []];
+        for (const p of [process.env.THANKSBOB_ORIGIN, 'origin', join(homedir(), '.local', 'bin', WIN ? 'origin.exe' : 'origin')].filter(Boolean)) {
+          try { return { s: 200, d: JSON.parse(await dire1(p, args, { timeout: 30000 }) || '{}') }; }
+          catch (e) { if (e.absent) continue; if (!e.dit) return { s: 500, d: null }; return { s: /log ?in|sign ?in|unauthenticated|\b401\b/i.test(e.dit) ? 401 : +/\b([45]\d\d)\b/.exec(e.dit)?.[1] || 400, d: null }; }
+        }
+        refus('machine', L`L’outil « origin » n’est pas installé sur cet ordinateur.`);
       },
       /** Une lecture de Jira : le navigateur n'y a pas accès, l'application la fait pour lui. Seulement les sites d'Atlassian, seulement lire. */
       async jira(site, mail, cle, quoi, q = '') {

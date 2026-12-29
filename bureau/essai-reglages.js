@@ -39,7 +39,7 @@ const vus = [], REP = [], tetes = { 'access-control-allow-origin': '*', 'cross-o
 await a.context().route(/api\.anthropic\.com/, async r => {
   const q = r.request(), u = q.url(); if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { ...tetes, 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
   if (u.includes('/models')) return r.fulfill({ headers: tetes, json: { data: [['claude-opus-5-6', 'Claude Opus 5.6'], ['claude-haiku-5-5', 'Claude Haiku 5.5']].map(([id, display_name]) => ({ type: 'model', id, display_name, max_input_tokens: 1000000 })), has_more: false } });
-  const b = q.postDataJSON(); vus.push(b); await attends(120 + lent); const x = REP.shift() || 'Fait.', blocs = typeof x === 'string' ? [{ type: 'text', text: x }] : x, l = [{ type: 'message_start', message: { id: 'm' + ++tour, type: 'message', role: 'assistant', model: b.model, content: [], stop_reason: null, usage: { input_tokens: 1200, output_tokens: 1 } } },
+  const b = q.postDataJSON(); vus.push(b); await attends(120 + lent); const x = REP.shift() || 'Fait.'; if (x.limite) return r.fulfill({ status: 429, headers: { ...tetes, 'access-control-expose-headers': 'retry-after', 'retry-after': x.limite }, json: { type: 'error', error: { type: 'rate_limit_error', message: 'limite' } } }); const blocs = typeof x === 'string' ? [{ type: 'text', text: x }] : x, l = [{ type: 'message_start', message: { id: 'm' + ++tour, type: 'message', role: 'assistant', model: b.model, content: [], stop_reason: null, usage: { input_tokens: 1200, output_tokens: 1 } } },
     ...blocs.flatMap((y, n) => y.text ? [{ type: 'content_block_start', index: n, content_block: { type: 'text', text: '' } }, { type: 'content_block_delta', index: n, delta: { type: 'text_delta', text: y.text } }, { type: 'content_block_stop', index: n }] : [{ type: 'content_block_start', index: n, content_block: { type: 'tool_use', id: 't' + tour + n, name: y.nom, input: {} } }, { type: 'content_block_delta', index: n, delta: { type: 'input_json_delta', partial_json: JSON.stringify(y.q) } }, { type: 'content_block_stop', index: n }]),
     { type: 'message_delta', delta: { stop_reason: blocs.some(y => y.nom) ? 'tool_use' : 'end_turn', stop_sequence: null }, usage: { output_tokens: 20 } }, { type: 'message_stop' }];
   return r.fulfill({ headers: { ...tetes, 'content-type': 'text/event-stream' }, body: l.map(e => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join('') });
@@ -103,5 +103,22 @@ note('message de version écrit par l’IA', /change le prix/.test(await p.input
 // ---------- Report, tâche dans une copie, diagnostics ----------
 await champ('convs', 'reports', '45 min, vendredi, nimporte'); await va('go:home', 300); await va(await p.$eval('.thr [data-a^="open"]', b => b.dataset.a), 400); await va('reporter:' + (await p.$eval('.thr [data-a^="open"]', b => b.dataset.a.slice(5)))); note('report : les moments de la personne', /45 min/.test(await dlg()) && /vendredi/.test(await dlg()) && !/nimporte/.test(await dlg())); await p.keyboard.press('Escape');
 await p.keyboard.press('Control+='); await attends(300); note('texte agrandi au clavier', await p.evaluate(() => parseFloat(document.documentElement.style.fontSize) > 90)); await p.keyboard.press('Control+0');
+
+// ---------- Limite d'utilisation : le report jusqu'à sa fin ----------
+await neuf(); REP.push({ limite: '7200' }); await p.fill('#say', 'Demande de trop'); await p.click('[data-a="send"]'); await attends(2500);
+{ const q = await p.evaluate(() => document.querySelector('.thr [data-a^="open"]')?.dataset.a.slice(5) || ''); await va('reporter:' + q, 400); const t = await dlg(); note('report : jusqu’à la fin de la limite', /Fin de la limite de Claude/.test(t)); note('limite : l’heure de fin est dite tout de suite', /Votre limite chez Anthropic se termine \S+ \d\d:\d\d/.test(await dernier())); await p.screenshot({ path: join(PHOTOS, 'limite.png') });
+  const b = await p.$eval('#dlg [data-a*=":f"]', b => b.dataset.a).catch(() => ''); if (b) await va(b, 600); note('report : la discussion quitte le menu', !!b && !await p.$(`.thr [data-a="open:${q}"]`)); }
+
+// ---------- Verre ----------
+await va('rg:apparence', 500); note('verre : réglage présent', !!await p.$('[data-at="verre"]')); await va('rgferme', 400); await champ('apparence', 'verre', '60');
+for (const [m, n] of [['clair', 'clair'], ['sombre', '']]) {
+  await regle('theme', n); await neuf(); await va('ia', 500); const c = await p.evaluate(() => { const d = [...document.querySelectorAll('dialog[open],.liste')].at(-1), s = d && getComputedStyle(d); return s ? [s.backgroundColor, s.backdropFilter] : []; });
+  note(`verre ${m} : fenêtre translucide et floutée`, /0\.6\b/.test(c[0]) && /blur/.test(c[1])); if (!/0\.6\b/.test(c[0])) console.log(c); await p.screenshot({ path: join(PHOTOS, `verre-${m}.png`) }); await p.keyboard.press('Escape'); await attends(300);
+}
+await champ('apparence', 'verre', '100'); note('verre : à 100 %, rien ne change', !await p.evaluate(() => document.documentElement.classList.contains('verre')));
+
+// ---------- Services de code ajoutés ----------
+await va('go:home', 300); await va('forges', 400); note('services : GitCafe, TanStack Source et Cursor Origin proposés', /GitCafe[\s\S]*TanStack Source[\s\S]*Cursor Origin/.test(await dlg())); await va('forge:origin', 400); note('Cursor Origin : aucune clé demandée', !await p.$('#fg-cle')); await p.screenshot({ path: join(PHOTOS, 'origin.png') });
+await va('forgeok:origin', 1500); note('Cursor Origin absent : c’est dit', /n’est pas installé/.test(await dlg())); await p.keyboard.press('Escape');
 
 await a.close(); console.log(rate ? rate + ' RATÉ' : 'tout va'); process.exit(rate ? 1 : 0);

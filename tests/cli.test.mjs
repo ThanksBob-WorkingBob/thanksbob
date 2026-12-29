@@ -53,3 +53,8 @@ test('l’outil est cherché là où son éditeur l’installe', () => {
   assert.ok(lieux('/home/a').includes('/home/a/.local/bin'));
   assert.deepEqual(lieux('C:\\Users\\a', { LOCALAPPDATA: 'C:\\L', APPDATA: 'C:\\R' }, true), ['C:\\Users\\a\\.local\\bin', 'C:\\L\\Programs\\OpenAI\\Codex\\bin', 'C:\\R\\npm']);
 });
+
+test('Claude Code : la fin de la limite, en secondes ou en millisecondes', () => {
+  const l = x => lireClaude(JSON.stringify({ type: 'rate_limit_event', rate_limit_info: x }));
+  assert.deepEqual(l({ status: 'rejected', resetsAt: 1798560000, rateLimitType: 'seven_day' }), { lim: 1798560000000 }); assert.deepEqual(l({ status: 'allowed', resetsAt: 1798560000000, rateLimitType: 'five_hour' }), { lim: 1798560000000 }); assert.equal(l({ status: 'allowed', resetsAt: 1798560000, rateLimitType: 'seven_day' }), null); assert.equal(l({}), null);
+});

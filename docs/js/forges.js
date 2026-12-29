@@ -12,6 +12,9 @@ export const FORGES = () => ({
   azure: { n: 'Azure DevOps', prs: 1, tickets: 1, champs: [['org', L`Organisation`, 'mon-equipe', '']], page: 'https://dev.azure.com/', aide: L`Dans « User settings », « Personal access tokens », créez un jeton avec les droits « Code » (lire et écrire) et « Work Items » (lire).` },
   forgejo: { n: 'Forgejo', prs: 1, tickets: 1, bureau: 1, champs: [['u', L`Adresse`, 'https://codeberg.org', 'https://codeberg.org']], page: 'https://codeberg.org/user/settings/applications', aide: L`Marche aussi avec Gitea et votre propre serveur. Dans « Paramètres », « Applications », créez un jeton : dépôts et tickets en lecture et écriture, compte en lecture.` },
   bitbucketdc: { n: 'Bitbucket Data Center', prs: 1, bureau: 1, champs: [['u', L`Adresse`, 'https://bitbucket.mon-equipe.fr', '']], page: 'https://confluence.atlassian.com/bitbucketserver/http-access-tokens-939515499.html', aide: L`Le Bitbucket installé chez votre équipe. Dans votre compte, « HTTP access tokens », créez un jeton avec le droit d’écrire dans les dépôts.` },
+  gitcafe: { n: 'GitCafe', prs: 1, tickets: 1, champs: [], page: 'https://git.cafe/settings/tokens', aide: L`Dans « Settings », « Tokens », créez un jeton avec le modèle « Agent / CLI ».` },
+  tanstack: { n: 'TanStack Source', prs: 1, tickets: 1, bureau: 1, champs: [], page: 'https://source.tanstack.com/settings/tokens', aide: L`Créez un jeton personnel. TanStack Source ouvre encore ses comptes sur liste d’attente.` },
+  origin: { n: 'Cursor Origin', prs: 1, bureau: 1, outil: 1, champs: [], page: 'https://cursor.com/docs/origin/cli', aide: L`Installez l’outil « origin » de Cursor, puis lancez « origin auth login » dans un terminal. Working Bob s’en sert avec votre compte : aucune clé à copier.` },
   linear: { n: 'Linear', tickets: 1, champs: [], page: 'https://linear.app/settings/account/security', aide: L`Dans « Security & access », créez une clé d’API personnelle. Le droit de lire suffit.` },
   jira: { n: 'Jira', tickets: 1, bureau: 1, champs: [['u', L`Adresse de votre Jira`, 'mon-equipe.atlassian.net', ''], ['mail', L`E-mail de votre compte Atlassian`, 'vous@exemple.com', '']], page: 'https://id.atlassian.com/manage-profile/security/api-tokens', aide: L`Créez un jeton d’API, puis collez-le ici.` },
 });
@@ -30,7 +33,7 @@ const json = async (u, o = {}) => {
   return r.status === 204 ? null : r.json();
 };
 /** Une panne d'un de ces services, dite simplement. */
-export const dite = (e, n) => e.message === 'cle' || e.status === 403 ? L`${n} refuse votre clé. Vérifiez ses droits, ou créez-en une autre.` : e.status === 404 ? L`${n} ne trouve pas cette adresse. Vérifiez-la.` : e.status === 429 ? L`${n} reçoit trop de demandes. Réessayez dans quelques minutes.`
+export const dite = (e, n) => e.outil ? e.dit : e.message === 'cle' || e.status === 403 ? L`${n} refuse votre clé. Vérifiez ses droits, ou créez-en une autre.` : e.status === 404 ? L`${n} ne trouve pas cette adresse. Vérifiez-la.` : e.status === 429 ? L`${n} reçoit trop de demandes. Réessayez dans quelques minutes.`
   : e.status === 405 || e.status === 409 || e.status === 422 || e.status === 400 ? L`${n} refuse cette fusion : une relecture ou une vérification manque peut-être, ou cette méthode n’est pas permise dans ce projet.` : L`${n} ne répond pas. Vérifiez votre connexion et l’adresse.`;
 
 const vide = { img: '', labels: [], mots: 0, pour: [], brouillon: false, ferme: false, fusion: false };
@@ -79,6 +82,34 @@ const FAIRE = {
     return { async moi() { const l = await api('/dashboard/pull-requests?limit=1&role=AUTHOR'); return l.values?.[0]?.author?.user?.displayName || 'Bitbucket'; },
       prs: async f => unSeul((await parmi(['AUTHOR', 'REVIEWER', 'PARTICIPANT'], 3, async q => (await Promise.all((f ? ['MERGED', 'DECLINED'] : ['OPEN']).map(e => api(`/dashboard/pull-requests?limit=100&role=${q}&state=${e}`)))).flatMap(x => x.values))).map(x => { const d = x.toRef.repository; return { ...vide, n: x.id, t: x.title, d: d.project.key + '/' + d.slug, qui: x.author?.user?.displayName || '', url: x.links?.self?.[0]?.href || '', mots: x.properties?.commentCount || 0, maj: x.updatedDate, cree: x.createdDate, brouillon: !!x.draft, ferme: x.state !== 'OPEN', fusion: x.state === 'MERGED', vers: x.toRef.displayId, conflit: x.properties?.mergeResult ? x.properties.mergeResult.outcome === 'CONFLICTED' : undefined, ref: { p: d.project.key, r: d.slug, n: x.id, v: x.version } }; })),
       fusionner: (r, m) => api(`/projects/${encodeURIComponent(r.p)}/repos/${encodeURIComponent(r.r)}/pull-requests/${r.n}/merge?version=${r.v}`, { ...m ? { strategyId: { squash: 'squash', rebase: 'rebase-ff-only' }[m] } : {} }) };
+  },
+  gitcafe(c, cle) {
+    const site = 'https://git.cafe', api = (p, o = {}) => json(site + '/api' + p, { ...o, headers: { Authorization: 'Bearer ' + cle } }), nom = a => a?.handle || a?.login || '', d = r => encodeURIComponent(r.owner) + '/' + encodeURIComponent(r.name);
+    const tout = async suite => { const reps = (await api('/repos?affiliation=member&sort=updated&limit=25')).items.filter(r => !r.archivedAt); return parmi(reps, 5, async r => (await api(`/repos/${d(r)}/${suite}`).catch(e => { if (e.message === 'cle') throw e; return { items: [] }; })).items.map(x => [r, x])); };
+    const lu = (r, x) => ({ ...vide, n: x.number, t: x.title, d: r.owner + '/' + r.name, qui: nom(x.author), labels: (x.labels || []).map(y => y.name), maj: Date.parse(x.updatedAt), cree: Date.parse(x.createdAt), pour: (x.assignees || []).map(y => y.handle || '').filter(Boolean) });
+    return { moi: async () => (await api('/auth/principal')).handle,
+      prs: async f => (await parmi(f ? ['merged', 'closed'] : ['open'], 2, e => tout(`pulls/?state=${e}&limit=50`))).map(([r, x]) => ({ ...lu(r, x), url: `${site}/${d(r)}/pull/${x.number}`, brouillon: !!x.draft, ferme: x.state !== 'open', fusion: x.state === 'merged', vers: x.targetBranch, conflit: { conflicting: true, mergeable: false }[x.providerConflictCheck?.state], ref: { d: d(r), n: x.number } })),
+      tickets: async f => (await tout(`issues/?statuses=${f ? 'closed' : 'open'}&limit=50`)).map(([r, x]) => ({ ...lu(r, x), url: `${site}/${d(r)}/issues/${x.number}`, ferme: !!f })),
+      // GitCafe veut savoir exactement ce qui est fusionné : la version, la tête et la base du moment.
+      async fusionner(r, m) { const s = await api(`/repos/${r.d}/pulls/${r.n}/status`), x = await api(`/repos/${r.d}/pulls/${r.n}/merge`, { method: 'POST', body: JSON.stringify({ requestId: crypto.randomUUID(), expectedVersion: s.version, headOid: s.headOid, baseOid: s.baseOid, strategy: m || 'merge' }) }); if (x?.state === 'failed') throw panne(409); return x; } };
+  },
+  tanstack(c, cle) {
+    const site = 'https://source.tanstack.com', api = async (p, corps) => { const r = await pont('forge', site, cle, '/api/v1' + p, corps); if (r.s >= 300) throw panne(r.s); if (r.d === null) throw panne(404); return r.d; };
+    let nom = ''; const moi = async () => nom ||= (u => u.username || u.login || u.name || '')(await api('/user'));
+    const tout = async (kind, f) => { await moi(); const l = await parmi(['assigned', ...kind === 'pull' ? ['review-requested'] : [], 'mentioned', 'author'], 4, async role => (await api(`/user/items?role=${role}&kind=${kind}&state=${f ? 'closed' : 'open'}&limit=100`)).items.map(x => ({ x, role }))), m = new Map();
+      for (const { x, role } of l) { const d = (typeof x.repo === 'string' ? x.repo : x.repo?.fullName || [x.repo?.owner, x.repo?.name].filter(Boolean).join('/')).replace(/^@/, ''), url = new URL(x.url || `/@${d}/${kind === 'pull' ? 'pulls' : 'issues'}/${x.number}`, site).href, y = m.get(url) || { ...vide, n: x.number, t: x.title, d, url, qui: '', maj: +new Date(x.updatedAt), cree: +new Date(x.createdAt || x.updatedAt), ferme: x.state !== 'open', pour: [], ...kind === 'pull' ? { fusion: x.state === 'merged', brouillon: !!x.draft, ref: { d, n: x.number } } : {} }; if (role === 'author') y.qui = nom; if (role === 'assigned') y.pour = [nom]; m.set(url, y); }
+      return [...m.values()]; };
+    return { moi, prs: f => tout('pull', f), tickets: f => tout('issue', f), fusionner: (r, m) => api(`/repos/${r.d}/pulls/${r.n}/merge`, { merge_method: m || 'merge' }) };
+  },
+  origin() {
+    const api = async (p, corps) => { const r = await pont('origin', p, corps).catch(e => { throw Object.assign(e, { outil: 1 }); }); if (!r) throw panne(401); if (r.s >= 300) throw panne(r.s); return r.d; };
+    const espaces = async () => ((await api('/namespaces?pageSize=50')).namespaces || []).map(x => x.namespace.slug); let mail = '';
+    return { async moi() { await espaces(); return mail || 'Cursor'; },
+      async prs(f) {
+        const l = await parmi(await espaces(), 3, async e => { const q = x => api('/search/pulls?pageSize=100&q=' + encodeURIComponent(`org:${e} ${x}`)); const [tout, miennes] = await Promise.all([q(f ? 'is:closed' : 'is:open'), q((f ? 'is:closed' : 'is:open') + ' author:@me')]); mail ||= miennes.pullRequests?.[0]?.author?.user?.email || ''; return tout.pullRequests || []; });
+        return unSeul(l.map(x => { const d = /\/codebase\/([^/]+\/[^/]+)\/pull\//.exec(x.webUrl || '')?.[1] || ''; return { ...vide, n: +x.number, t: x.title, d, qui: x.author?.user?.email || x.author?.app?.name || '', url: x.webUrl, labels: (x.labels || []).map(y => y.name), maj: Date.parse(x.updatedAt), cree: Date.parse(x.createdAt), brouillon: !!x.draft, ferme: x.state !== 'open', fusion: !!x.merged, vers: x.base?.ref, plus: x.additions, moins: x.deletions, ref: { d, n: +x.number, tete: x.head?.sha } }; }));
+      },
+      fusionner: (r, m) => api(`/repos/${r.d}/pulls/${r.n}/merge`, { mergeMethod: m === 'squash' ? 'squash' : 'merge', ...r.tete ? { expectedHeadSha: r.tete } : {} }) };
   },
   linear(c, cle) {
     const ask = async query => { const r = await json('https://api.linear.app/graphql', { method: 'POST', body: JSON.stringify({ query }), headers: { Authorization: cle } }); if (r.errors) throw panne(/auth/i.test(JSON.stringify(r.errors)) ? 401 : 500); return r.data; };

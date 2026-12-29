@@ -9,7 +9,7 @@ import { nuit } from './nuit.js';
 import { outilsWb } from './outils-wb.js';
 import { plusWb } from './plus-wb.js';
 import { effetsWb } from './effets-wb.js';
-import { global, guides, sansCredit } from './regles-wb.js';
+import { finLimite, global, guides, sansCredit } from './regles-wb.js';
 import { THEMES } from './themes.js';
 import { cotes, differences, sansEspaces } from './depot.js';
 import { TOUS, commande, de, ecrit, prise, touches } from './raccourcis.js';
@@ -451,6 +451,9 @@ export function atelier(o, E) {
   }
   /** La page de connexion est ouverte : ce qu'il reste à faire, et de quoi la rouvrir. */
   const pageCli = d => { if (!$('#cliw')) return; attendCli(d.k, L`Acceptez sur la page qui vient de s’ouvrir, avec le compte de votre abonnement, puis revenez ici.`, `<a class="btn" href="${esc(d.page)}" target="_blank" rel="noopener">${L`Ouvrir la page`}</a>` + (d.k === 'claude' ? `<label><b>${L`Si la page donne un code, collez-le ici`}</b><input type="text" id="clic" autocomplete="off" spellcheck="false" data-seul="clicode"></label>${btn('clicode', L`Valider le code`, 'alt')}` : '')); };
+  /** La fin de la limite d'utilisation de chaque IA, quand elle l'a dite (S.at.lims). */
+  const limites = () => Object.fromEntries(Object.entries(regl().lims || {}).filter(([, t]) => t > Date.now()));
+  const noteLimite = (k, t) => { if (t > Date.now()) ((E.S.at ||= { d: true }).lims ||= {})[k] = t; return t > Date.now() ? t : 0; };
   async function cli(k, c, texte, { ecrire, etape, signal }) {
     const a = regl(); let n;
     try { n = await pont('cli', k, c.gh?.local || null, { texte, session: c.cli?.[k] || '', modele: a['climod' + k] || '', cmd: cmdCli(k), dir: a['clidir' + k] || '' }); }
@@ -464,11 +467,12 @@ export function atelier(o, E) {
         if (d.neuf && t && !t.endsWith('\n\n')) t += '\n\n';
         if (d.t) { t += d.t; ecrire(t); }
         d.o?.forEach(etape);
+        if (d.lim) noteLimite('cli-' + k, d.lim);
         if (d.fin === undefined) return;
         clis.delete(n); signal?.removeEventListener('abort', arret);
         if (d.s) (c.cli ||= {})[k] = d.s;
         if (signal?.aborted) return non(Object.assign(new Error('arret'), { name: 'AbortError' }));
-        if (d.e || !t.trim() && !d.r) return non(Object.assign(new Error('cli'), { dit: panneCli(k, d.e), limite: /limit|quota|429/i.test(d.e || '') }));
+        if (d.e || !t.trim() && !d.r) return non(Object.assign(new Error('cli'), { dit: panneCli(k, d.e), limite: /limit|quota|429/i.test(d.e || ''), fin: noteLimite('cli-' + k, finLimite(d.e)) || limites()['cli-' + k] || 0 }));
         ok({ t: t.trim() || d.r, u: d.u });
       });
     });

@@ -86,6 +86,7 @@ export function effetsWb(o, E, { regl, web, naviguer, montrer }, base) {
     const a = regl(), c = E.S.v === 'chat' && conv(), r = document.documentElement, on = o.wb();
     riche(document.querySelector('#say'));
     const g = on && a.groupefond && c && (c.grp || c.gh?.d); r.classList.toggle('grpfond', !!g); if (g) r.style.setProperty('--grpt', teinteDe(g)); else r.style.removeProperty('--grpt');
+    const v = on && +a.verre || 100; r.classList.toggle('verre', v < 100); if (v < 100) r.style.setProperty('--verre', Math.max(50, v) + '%'); else r.style.removeProperty('--verre');
     if (on && a.apercuh) r.dataset.ap = a.apercuh; else delete r.dataset.ap;
     // La largeur du panneau de droite : celle de cette discussion, si la personne le veut.
     if (on && a.panfil) { const k = c ? String(c.id) : ''; if (k !== filVu) { filVu = k; tailles.pourFil(k); } } else if (filVu !== null) { filVu = null; tailles.pourFil(''); }
