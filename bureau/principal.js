@@ -105,7 +105,7 @@ function habiller(f, working) {
 
 // Le navigateur et ses profils (Paramètres, Navigateur) : chacun a ses propres connexions, aucun n'a de permission.
 const NAVIGATEUR = /^persist:navigateur(-[a-z0-9]{1,24})?$/, durcir = p => { const nav = session.fromPartition(p); nav.setPermissionRequestHandler((w, x, ok) => ok(false)); nav.setPermissionCheckHandler(() => false); }, web = u => /^https?:\/\//i.test(u);
-const UNIE = process.platform !== 'darwin', WIN = process.platform === 'win32', HAUT = 51; // --barre (style.css), moins le trait du bas
+const UNIE = process.platform !== 'darwin', WIN = process.platform === 'win32', haut = working => working ? 39 : 51; // --barre (style.css), moins le trait du bas
 const PLACE = working => join(app.getPath('userData'), working ? 'fenetre-working.json' : 'fenetre.json');
 /** `fil` : une discussion montrée seule, dans une fenêtre de plus. */
 function ouvrir(working = WORKING, fil = 0) {
@@ -114,7 +114,7 @@ function ouvrir(working = WORKING, fil = 0) {
   const f = new BrowserWindow({
     width: fil ? 760 : p.width || 1180, height: fil ? 820 : p.height || 780, minWidth: 380, minHeight: 560, title: working ? 'Working Bob' : 'Thanks Bob', backgroundColor: working ? '#212121' : '#080a17', autoHideMenuBar: true,
     // Une seule barre en haut : la page la dessine, Windows y pose ses boutons ; sur Linux, qui les entoure d'un rond, la page dessine les siens (docs/js/barre.js).
-    ...UNIE ? { titleBarStyle: 'hidden', ...WIN ? { titleBarOverlay: { color: working ? '#171717' : '#080a17', symbolColor: working ? '#ffffff' : '#dde3ff', height: HAUT } } : {} } : {},
+    ...UNIE ? { titleBarStyle: 'hidden', ...WIN ? { titleBarOverlay: { color: working ? '#171717' : '#080a17', symbolColor: working ? '#ffffff' : '#dde3ff', height: haut(working) } } : {} } : {},
     // Une réponse continue de s'écrire quand la fenêtre est cachée.
     webPreferences: { preload: join(import.meta.dirname, 'pont.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, additionalArguments: [...working ? ['--working-bob'] : [], ...UNIE ? ['--barre-unie'] : []],
       webviewTag: true, // le navigateur de WorkingBob, tenu à l'écart par will-attach-webview
@@ -258,7 +258,7 @@ else {
     ipcMain.handle('atelier', (e, f, ...a) => e.senderFrame === e.sender.mainFrame && nous(e.senderFrame?.url) && ateliers.has(e.sender) ? ateliers.get(e.sender).faire(String(f), a) : { e: 'inconnu' });
     // Barre du haut : la page ne donne que deux couleurs et une place.
     const COULEUR = /^#[\da-f]{6}$/, celle = e => nous(e.senderFrame?.url) && e.senderFrame === e.sender.mainFrame ? BrowserWindow.fromWebContents(e.sender) : null;
-    ipcMain.on('barre', (e, color, symbolColor) => { const f = celle(e); if (f && WIN && COULEUR.test(color) && COULEUR.test(symbolColor)) f.setTitleBarOverlay({ color, symbolColor, height: Math.round(HAUT * e.sender.getZoomFactor()) }); });
+    ipcMain.on('barre', (e, color, symbolColor) => { const f = celle(e); if (f && WIN && COULEUR.test(color) && COULEUR.test(symbolColor)) f.setTitleBarOverlay({ color, symbolColor, height: Math.round(haut(f.working) * e.sender.getZoomFactor()) }); });
     ipcMain.on('barre-fenetre', (e, k) => { const f = celle(e); if (!f || WIN) return; if (k === 'min') f.minimize(); else if (k === 'max') f.isMaximized() ? f.unmaximize() : f.maximize(); else if (k === 'fin') f.close(); });
     ipcMain.on('barre-menu', (e, x, y) => { const f = celle(e), z = e.sender.getZoomFactor(); if (f && Number.isFinite(x) && Number.isFinite(y)) Menu.getApplicationMenu()?.popup({ window: f, x: Math.round(x * z), y: Math.round(y * z) }); });
     ipcMain.on('langue', (e, l) => { if (nous(e.senderFrame?.url)) parler(String(l)); });
