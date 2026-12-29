@@ -153,6 +153,3 @@ html:not(.arrivee) .wb .haut .logo img,.retour .haut .logo img{content:url(img/w
 .wb .haut,.wb .scene .hero,.retour body:has(.scene) .haut,.retour .scene .hero{color:#fff}.wb .marque .enseigne,.retour body:has(.scene) .marque .enseigne{--l1:var(--pale);--l2:#fff}
 .arrivee .wb .haut,.arrivee .wb .scene .hero,.arrivee .wb .scene .mots :is(p,a:not(.btn)){color:var(--encre)}.arrivee .wb .scene .trait{color:var(--encre);box-shadow:inset 0 0 0 2px var(--encre)}.arrivee .wb .marque .enseigne{--l1:#4a5790;--l2:var(--marque)}
 .scene::after{transition:opacity .9s}.arrivee .wb .scene::after{opacity:0}.wb .creux:hover,.retour .creux:hover{background:#fff;color:#111}
-/* Sur le site, le logo de Working Bob n'a ni terminal ni fond : seulement les yeux et la bouche, à la taille du visage de Thanks Bob. Les paupières prennent la couleur du décor. */
-.marque .enseigne[data-duo="1"] :is(.fond,.cerne,.barre-b){opacity:0}.marque .enseigne[data-duo="1"] .tete-b{transform:translateY(-13%)}
-.marque .enseigne .paupieres{fill:var(--clair)}.wb .marque .enseigne .paupieres,.retour body:has(.scene) .marque .enseigne .paupieres{fill:#070a18}
