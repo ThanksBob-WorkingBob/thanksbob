@@ -1,5 +1,6 @@
 // Pull requests et tickets de Working Bob : tout ce qui est ouvert dans les projets GitHub de la personne, sur une page.
 // Le navigateur parle directement à GitHub (github.js). Rien n'est gardé, sauf le tri, les filtres et les vues : S.suivi = { prs: { tri, etat, genre, projet, vues: [{ n, q, tri, etat, genre, projet }] }, tickets: {…} }.
+import { sansCredit } from './regles-wb.js';
 import { L } from './langue.js';
 import { ic } from './images.js';
 import { esc } from './texte.js';
@@ -85,12 +86,14 @@ export function pageGithub(o, E) {
     // ---------- Fusionner ----------
     fusion(u) {
       const x = lus[cle(ici())]?.l?.find(x => x.url === decodeURIComponent(u)); if (!x) return; choisie = x;
-      const m = E.S.at?.fusion || '', l = METHODES().filter(([v]) => !(x.s === 'gitlab' && v === 'rebase'));
+      const m = E.S.at?.fusion === 'derniere' ? E.S.at.fusionder || '' : E.S.at?.fusion || '', l = METHODES().filter(([v]) => !(x.s === 'gitlab' && v === 'rebase'));
       dlg(`<h1 id="dt">${L`Fusionner cette pull request ?`}</h1><div class="details"><p><b>${L`Titre`}</b><span>${esc(x.t)}</span></p><p><b>${L`Projet`}</b><span>${esc(x.d)}${x.vers ? ' → ' + esc(x.vers) : ''}</span></p></div><label><b>${L`Méthode`}</b><select id="fum">${l.map(([v, t]) => `<option value="${v}" ${v === m ? 'selected' : ''}>${t}</option>`).join('')}</select></label><p class="err" id="fue" hidden></p>${btn('fusionok', L`Fusionner`)}${fermerBtn()}`);
     },
     async fusionok() {
       const x = choisie, b = $('[data-a="fusionok"]'), e0 = $('#fue'), m = $('#fum').value; if (!x || b.disabled) return; b.disabled = true; e0.hidden = true;
-      try { if (x.s) await fg.forge(x.s, conf(x.s)).fusionner(x.ref, m); else await gh.fusionner(x.d, x.n, m); choisie = null; shut(); toast(L`Pull request fusionnée`); for (const k of Object.keys(lus)) if (lus[k].l) lus[k].l = lus[k].l.filter(y => y.url !== x.url); montrer(); setTimeout(() => charger(true), 1500); }
+      try { if (x.s) await fg.forge(x.s, conf(x.s)).fusionner(x.ref, m); else await gh.fusionner(x.d, x.n, m, E.S.at?.sanscredit && sansCredit); if (E.S.at?.fusion === 'derniere') E.S.at.fusionder = m; choisie = null;
+        if (E.S.at?.closfusion) for (const c of E.S.chats) if (c.who === E.S.cur && c.id !== E.busy && c.ms.some(g => !g.me && g.t.includes(x.url))) c.ar = 1;
+        shut(); toast(L`Pull request fusionnée`); for (const k of Object.keys(lus)) if (lus[k].l) lus[k].l = lus[k].l.filter(y => y.url !== x.url); montrer(); setTimeout(() => charger(true), 1500); }
       catch (e) { console.error(e); if (e0.isConnected) { e0.textContent = x.s ? fg.dite(e, nomS(x.s)) : [405, 409, 422].includes(e.status) ? L`${'GitHub'} refuse cette fusion : une relecture ou une vérification manque peut-être, ou cette méthode n’est pas permise dans ce projet.` : panne(e); e0.hidden = false; b.disabled = false; } }
     },
     // ---------- Les autres services de code ----------
@@ -106,7 +109,7 @@ export function pageGithub(o, E) {
     },
     async forgeok(k) {
       const f = fg.FORGES()[k], b = $(`[data-a="forgeok:${k}"]`), e0 = $('#fge'), cleF = $('#fg-cle').value.trim(), dit = t => { if (e0.isConnected) { e0.textContent = t; e0.hidden = false; b.disabled = false; } };
-      if (b.disabled) return; const c = fg.propre(k, Object.fromEntries(f.champs.map(([i]) => [i, $('#fg-' + i).value]))); if (!c) return dit(k === 'gitlab' || k === 'jira' ? L`Vérifiez l’adresse et l’e-mail.` : k === 'azure' ? L`Écrivez le nom de votre organisation, tel qu’il est dans l’adresse dev.azure.com/…` : L`Vérifiez l’e-mail.`); if (!cleF) return $('#fg-cle').focus();
+      if (b.disabled) return; const c = fg.propre(k, Object.fromEntries(f.champs.map(([i]) => [i, $('#fg-' + i).value]))); if (!c) return dit(['gitlab', 'jira', 'forgejo', 'bitbucketdc'].includes(k) ? L`Vérifiez l’adresse et l’e-mail.` : k === 'azure' ? L`Écrivez le nom de votre organisation, tel qu’il est dans l’adresse dev.azure.com/…` : L`Vérifiez l’e-mail.`); if (!cleF) return $('#fg-cle').focus();
       b.disabled = true; e0.hidden = true;
       try { moiF[k] = await fg.relier(k, c, cleF); ((E.S.at ||= { d: true }).forges ||= {})[k] = c; oublier(); shut(); draw(1); toast(L`${f.n} est relié`); } catch (e) { console.error(e); dit(fg.dite(e, f.n)); }
     },

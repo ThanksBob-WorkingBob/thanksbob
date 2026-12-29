@@ -18,7 +18,7 @@ export function commandeDistante({ h, p, d }, quoi = '') {
   return `${ssh}-t ${h} '${va}${IAS[quoi] ? `PATH=$HOME/.local/bin:$PATH ${quoi}` : 'exec $SHELL -l'}'`;
 }
 
-export function outilsWb(o, E, { regl, terminal, naviguer, libre, projet, rafraichir }) {
+export function outilsWb(o, E, { regl, terminal, naviguer, libre, projet, rafraichir, plus, filmweb }) {
   const { $, btn, conv, D, dlg, draw, fermerBtn, shut, toast, save } = o;
   const dire = e => { console.error(e); toast(e.dit || L`L’ordinateur n’a pas pu le faire.`); };
   const mini = (a, t, dit = '', plus = '') => `<button class="mini" data-a="${a}"${dit ? ` aria-label="${dit}"` : ''}${plus}>${t}</button>`;
@@ -43,7 +43,7 @@ export function outilsWb(o, E, { regl, terminal, naviguer, libre, projet, rafrai
   const mcp = ({ titre, carte, ligne }) => { const l = serveurs();
     return titre(L`Serveurs MCP`) + `<p class="sous">${L`MCP est la prise commune des outils d’IA : chaque serveur donne à Bob de nouveaux outils, dans une discussion où vous le choisissez avec le bouton +.`}</p>`
       + (l.length ? carte(L`Reliés`, ...l.map(s => rangee(esc(s.n), esc(s.local ? L`Sur cet ordinateur : ${s.d}` : s.d || ''), mini('mcpoutils:' + s.id, L`Outils`, L`Outils de ${esc(s.n)}`), mini('mcpretire:' + s.id, L`Retirer`, L`Retirer ${esc(s.n)}`)))) : '')
-      + carte(L`Ajouter`, ligne('appurl', L`Par son adresse`, L`Un serveur en ligne`), PONT ? ligne('mcpcmd', L`Par sa commande`, L`Un programme de cet ordinateur`) : '', ligne('go:cx', L`Applications prêtes à relier`)) + (PONT ? '' : sansOrdi(L`Les serveurs lancés par une commande demandent l’application pour ordinateur.`)); };
+      + carte(L`Ajouter`, ligne('appurl', L`Par son adresse`, L`Un serveur en ligne`), PONT ? ligne('mcpcmd', L`Par sa commande`, L`Un programme de cet ordinateur`) : '', ligne('go:cx', L`Applications prêtes à relier`)) + (PONT ? '' : sansOrdi(L`Les serveurs lancés par une commande demandent l’application pour ordinateur.`)) + plus.mcp({ carte, ligne }); };
 
   // ---------- Appareils et simulateurs ----------
   let app = null, cherche = false;
@@ -53,7 +53,8 @@ export function outilsWb(o, E, { regl, terminal, naviguer, libre, projet, rafrai
     if (!app) { setTimeout(chercher); return h + `<p class="soft" role="status">${L`Je cherche…`}</p>`; }
     const etat = { pret: L`Prêt`, absent: L`Ne répond pas`, accord: L`Acceptez la connexion sur le téléphone`, arrete: L`Éteint` }, vifs = (k, x) => x.e === 'pret' ? [mini(`appphoto:${k}:${c_(x.id)}`, L`Montrer à Bob`), mini(`appva:${k}:${c_(x.id)}`, L`Ouvrir la page`)] : [];
     const a = app.android.map(x => rangee(esc(x.n), etat[x.e], ...vifs('android', x), x.sim ? mini(`appferme:android:${c_(x.id)}`, L`Éteindre`) : '')), v = app.avd.map(x => rangee(esc(x.replace(/_/g, ' ')), L`Émulateur Android`, mini(`appouvre:avd:${c_(x)}`, L`Démarrer`))), i = app.ios.map(x => rangee(esc(x.n), esc(x.os) + ' · ' + etat[x.e], ...x.e === 'pret' ? [...vifs('ios', x), mini(`appferme:ios:${x.id}`, L`Éteindre`)] : [mini(`appouvre:ios:${x.id}`, L`Démarrer`)]));
-    return h + carte('', champ('apppage', L`Page à ouvrir`, L`L’adresse de votre site en cours d’essai.`, 'http://localhost:3000'), ligne('appcherche', L`Actualiser la liste`))
+    return h + carte('', champ('apppage', L`Page à ouvrir`, L`L’adresse de votre site en cours d’essai.`, 'http://localhost:3000'), ligne('appreseau', L`Ajouter un appareil du réseau`, L`Avec le débogage sans fil d’Android`), ligne('appcherche', L`Actualiser la liste`),
+        o.tog('rgatb:appia', regl().appia, L`Laisser l’IA piloter un appareil Android`, L`Elle lit l’écran, touche et écrit. L’ordinateur vous demande encore votre accord pour chaque appareil. Pour les IA reliées avec votre clé.`))
       + (a.length || v.length ? carte('Android', ...a, ...v) : `<h2>Android</h2>` + sansOrdi(app.outils.adb ? L`Aucun téléphone branché, aucun émulateur. Sur le téléphone, activez le « débogage USB » dans les options pour les développeurs.` : L`Installez Android Studio pour utiliser un téléphone Android ou un émulateur.`))
       + (app.outils.mac ? i.length ? carte('iPhone et iPad', ...i) : `<h2>iPhone et iPad</h2>` + sansOrdi(L`Installez Xcode pour utiliser ses simulateurs.`) : '');
   };
@@ -61,34 +62,34 @@ export function outilsWb(o, E, { regl, terminal, naviguer, libre, projet, rafrai
   // ---------- Environnements distants ----------
   const lieux = () => regl().distants || [];
   const distants = ({ titre, carte, ligne }) => { const l = lieux(), h = titre(L`Environnements distants`) + `<p class="sous">${L`Vos autres machines, par SSH : un terminal, Claude Code ou Codex y travaillent comme ici, et leurs ports s’ouvrent dans votre navigateur.`}</p>`; if (!PONT) return h + sansOrdi(L`Il faut l’application pour ordinateur.`);
-    return h + (l.length ? carte('', ...l.map(x => rangee(esc(x.n), esc(x.h) + (x.p ? ':' + esc(x.p) : '') + (x.d ? ' · ' + esc(x.d) : ''), mini(`distva:${x.id}`, L`Terminal`), ...Object.entries(IAS).map(([k, n]) => mini(`distva:${x.id}:${k}`, n)), mini(`distport:${x.id}`, L`Voir un port`), mini(`distneuf:${x.id}`, L`Modifier`), mini(`distoter:${x.id}`, L`Supprimer`, L`Supprimer ${esc(x.n)}`)))) : '')
+    return h + carte(L`Cet ordinateur`, o.tog('rgatb:sanslocal', !regl().sanslocal, L`Commandes de Bob sur cet ordinateur`, L`Coupé, Bob ne lance rien ici. Vos terminaux ne changent pas. Claude Code et Codex gardent leurs propres règles.`)) + (l.length ? carte(L`Autres machines`, ...l.map(x => rangee(esc(x.n), esc(x.h) + (x.p ? ':' + esc(x.p) : '') + (x.d ? ' · ' + esc(x.d) : ''), mini(`distva:${x.id}`, L`Terminal`), ...Object.entries(IAS).map(([k, n]) => mini(`distva:${x.id}:${k}`, n)), mini(`distport:${x.id}`, L`Voir un port`), mini(`distneuf:${x.id}`, L`Modifier`), mini(`distoter:${x.id}`, L`Supprimer`, L`Supprimer ${esc(x.n)}`)))) : '')
       + carte('', ligne('distneuf', L`Ajouter un environnement`), ligne('rg:nuit', L`Travail de nuit`, L`Confier un travail et fermer l’ordinateur`)) + sansOrdi(L`La connexion utilise les clés SSH de cet ordinateur. Aucun mot de passe n’est gardé ici.`); };
 
   // ---------- Partage et tunnels ----------
   let tun = null;
   const lireTunnels = async () => { try { tun = await pont('tunnels'); } catch { tun = []; } if (page('partage')) draw(1); };
   const partage = ({ titre, carte }) => { if (PONT && !tun) setTimeout(lireTunnels);
-    return titre(L`Partage et tunnels`) + `<h2>${L`Montrer un site de cet ordinateur`}</h2><p class="sous">${L`Une adresse publique, le temps du partage, pour montrer un site en cours ou l’ouvrir sur votre téléphone.`}</p>` + (PONT ? carte('', ...(tun || []).map(x => rangee(`localhost:${x.port}`, `<a class="ln" href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.u)}</a>`, mini('tuncopie:' + x.k, L`Copier`), mini('tunfin:' + x.k, L`Arrêter`))),
+    return titre(L`Partage et tunnels`) + plus.partage({ carte }) + `<h2>${L`Montrer un site de cet ordinateur`}</h2><p class="sous">${L`Une adresse publique, le temps du partage, pour montrer un site en cours ou l’ouvrir sur votre téléphone.`}</p>` + (PONT ? carte('', ...(tun || []).map(x => rangee(`localhost:${x.port}`, `<a class="ln" href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.u)}</a>`, mini('tuncopie:' + x.k, L`Copier`), mini('tunfin:' + x.k, L`Arrêter`))),
       `<div class="rwl"><span><b>${L`Port`}</b><span class="soft">${L`Le nombre après « localhost: » dans l’adresse de votre site.`}</span></span><input type="text" id="tunp" inputmode="numeric" maxlength="5" placeholder="3000" value="${esc(regl().tunp || '')}" aria-label="${L`Port`}">${mini('tunnel', L`Partager`)}</div>`) + sansOrdi(L`Le trajet passe par Cloudflare si son outil « cloudflared » est installé, sinon par localhost.run.`) : sansOrdi(L`Il faut l’application pour ordinateur.`))
       + `<h2>${L`Inviter à lire une discussion`}</h2><p class="sous">${L`Dans une discussion, ouvrez le menu à côté de son titre, puis « Lien invité ». La copie est dans le lien lui-même : aucun serveur ne la garde, et la personne n’a pas besoin de compte.`}</p>`; };
 
   // ---------- Vidéos ----------
-  let film = null, ecrans = [];
+  let film = null, ecrans = [], vus = false;
   const duree = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
   async function filmer(source) {
     let flux, voix = null;
-    try { if (source) await pont('videosource', source); flux = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: false }); }
+    try { if (source) await pont('videosource', source); flux = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: +regl().vidfps || 30 }, audio: false }); }
     catch (e) { if (e.name !== 'NotAllowedError' || source) dire(e); return; }
     if (regl().vidvoix) try { voix = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { console.error(e); toast(L`Sans micro : la vidéo n’aura pas de son.`); }
-    const type = ['video/mp4;codecs=avc1.640028,opus', 'video/webm;codecs=vp9,opus', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)) || '', m = new MediaRecorder(new MediaStream([...flux.getVideoTracks(), ...voix?.getAudioTracks() || []]), { ...type ? { mimeType: type } : {}, videoBitsPerSecond: 6e6 }), p = [], de = Date.now();
+    const type = ['video/mp4;codecs=avc1.640028,opus', 'video/webm;codecs=vp9,opus', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)) || '', m = new MediaRecorder(new MediaStream([...flux.getVideoTracks(), ...voix?.getAudioTracks() || []]), { ...type ? { mimeType: type } : {}, videoBitsPerSecond: regl().vidfps === '60' ? 1e7 : 6e6 }), p = [], de = Date.now();
     const b = document.createElement('div'); b.id = 'film'; b.setAttribute('role', 'status'); b.innerHTML = `<i></i><span>0:00</span><button class="mini" data-a="filmfin">${L`Arrêter la vidéo`}</button>`; document.body.append(b);
     const t = setInterval(() => { b.querySelector('span').textContent = duree((Date.now() - de) / 1000); }, 500);
     m.ondataavailable = e => { if (e.data.size) p.push(e.data); };
     m.onstop = () => {
-      clearInterval(t); b.remove(); film = null; for (const x of [flux, voix]) x?.getTracks().forEach(y => y.stop()); if (!p.length) return toast(L`La vidéo est vide.`);
+      clearInterval(t); b.remove(); film = null; if (regl().vidtouches || vus) { vus = false; filmweb(false); } for (const x of [flux, voix]) x?.getTracks().forEach(y => y.stop()); if (!p.length) return toast(L`La vidéo est vide.`);
       const a = document.createElement('a'), mp4 = /mp4/.test(m.mimeType); a.href = URL.createObjectURL(new Blob(p, { type: m.mimeType })); a.download = `working-bob-${new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-')}.${mp4 ? 'mp4' : 'webm'}`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); toast(L`Vidéo enregistrée`);
     };
-    flux.getVideoTracks()[0].addEventListener('ended', () => film?.stop()); film = { stop: () => m.state !== 'inactive' && m.stop() }; m.start(1000);
+    flux.getVideoTracks()[0].addEventListener('ended', () => film?.stop()); film = { stop: () => m.state !== 'inactive' && m.stop() }; m.start(1000); if (PONT && regl().vidtouches) { vus = true; filmweb(true); }
   }
 
   const actions = {
@@ -104,6 +105,8 @@ export function outilsWb(o, E, { regl, terminal, naviguer, libre, projet, rafrai
       if (b.isConnected) { b.disabled = false; b.textContent = L`Ajouter`; }
     },
 
+    appreseau() { dlg(`<h1 id="dt">${L`Ajouter un appareil du réseau`}</h1><p>${L`Sur le téléphone, dans les options pour les développeurs, ouvrez « Débogage sans fil ». Il affiche une adresse et un port.`}</p><label><b>${L`Adresse`}</b><input type="text" id="apr" placeholder="192.168.1.20:37015" autocomplete="off" spellcheck="false"></label><p class="err" id="ape" hidden></p>${btn('appreseauok', L`Relier`)}${fermerBtn()}`); $('#apr').focus(); },
+    async appreseauok() { const u = $('#apr').value.trim(), z = $('#ape'); if (!u) return; try { await pont('appareilrelie', u, true); shut(); app = null; draw(1); toast(L`Appareil relié`); } catch (e) { console.error(e); if (z.isConnected) { z.textContent = e.dit; z.hidden = false; } } },
     appcherche() { app = null; draw(1); },
     async appouvre(k, id) { toast(L`Démarrage. Cela prend une minute…`); try { await pont('appareilouvre', k, d_(id)); } catch (e) { return dire(e); } for (const t of [4000, 20000, 45000]) setTimeout(() => page('appareils') && chercher(), t); },
     async appferme(k, id) { try { await pont('appareilferme', k, d_(id)); } catch (e) { dire(e); } setTimeout(chercher, 1500); },
@@ -130,10 +133,10 @@ export function outilsWb(o, E, { regl, terminal, naviguer, libre, projet, rafrai
       let l; try { l = await pont('copies', p.id); } catch (e) { return e.message === 'sansgit' ? toast(L`Ce dossier n’utilise pas Git.`) : dire(e); }
       dlg(`${tete(L`Copies de travail`)}<p class="soft">${L`Chaque copie est un dossier à part, sur sa propre branche. Bob peut y travailler sans toucher à celui-ci, et plusieurs discussions avancent en même temps.`}</p><div class="grp">${l.map(x => `<div class="copie"><button class="rang" data-a="copieva:${c_(x.ou)}"${x.ici || x.perdu ? ' disabled' : ''}>${ic('projet')}<span>${esc(x.b || x.nom)}<small>${x.perdu ? L`Dossier disparu` : esc(x.ou)}</small></span>${x.ici ? ic('ok') : ''}</button>${x.principal || x.ici ? '' : `<button class="sq0" data-a="copieoter:${c_(x.ou)}" aria-label="${L`Retirer la copie ${esc(x.b || x.nom)}`}" title="${L`Retirer`}">${ic('del')}</button>`}</div>`).join('')}</div>${btn('copieneuve', L`Nouvelle copie`)}`, 'feuille');
     },
-    copieneuve() { dlg(`<h1 id="dt">${L`Nouvelle copie de travail`}</h1><label><b>${L`Nom de la branche`}</b><input type="text" id="cob" value="${esc(regl().prefixe || '')}" autocomplete="off" spellcheck="false"></label><p class="soft">${L`Le dossier est créé à côté du projet. Une branche qui n’existe pas encore est créée aussi.`}</p><p class="err" id="coe" hidden></p>${btn('copieok', L`Créer`)}${fermerBtn()}`); $('#cob').focus(); },
+    copieneuve() { dlg(`<h1 id="dt">${L`Nouvelle copie de travail`}</h1><label><b>${L`Nom de la branche`}</b><input type="text" id="cob" value="${esc(regl().prefixe || '')}" autocomplete="off" spellcheck="false"></label><p class="soft">${regl().copou ? L`Le dossier est créé dans ${esc(regl().copou)}. Une branche qui n’existe pas encore est créée aussi.` : L`Le dossier est créé à côté du projet. Une branche qui n’existe pas encore est créée aussi.`}</p><p class="err" id="coe" hidden></p>${btn('copieok', L`Créer`)}${fermerBtn()}`); $('#cob').focus(); },
     async copieok() {
       const p = projet(), b = $('#cob').value.trim(), k = $('[data-a="copieok"]'); if (!p || !b || k.disabled || !libre()) return; k.disabled = true;
-      try { const g = await pont('git', p.id), d = await pont('copieneuve', p.id, b, !g.branches.includes(b)); shut(); o.X.atprojet(d.id, c_(d.nom)); toast(L`Copie ouverte sur ${b}`); } catch (e) { console.error(e); if (k.isConnected) { $('#coe').textContent = e.message === 'existe' ? L`Un dossier porte déjà ce nom.` : e.dit; $('#coe').hidden = false; k.disabled = false; } }
+      try { const g = await pont('git', p.id), d = await pont('copieneuve', p.id, b, !g.branches.includes(b), { ou: regl().copou || '', distant: !!regl().copdistant, vite: !!regl().copvite }); shut(); o.X.atprojet(d.id, c_(d.nom)); toast(L`Copie ouverte sur ${b}`); } catch (e) { console.error(e); if (k.isConnected) { $('#coe').textContent = e.message === 'existe' ? L`Un dossier porte déjà ce nom.` : e.dit; $('#coe').hidden = false; k.disabled = false; } }
     },
     async copieva(c) { if (!libre()) return; try { const d = await pont('copieouvre', projet().id, d_(c)); o.X.atprojet(d.id, c_(d.nom)); } catch (e) { dire(e); } },
     async copieoter(c, ok) {
@@ -173,5 +176,5 @@ export function outilsWb(o, E, { regl, terminal, naviguer, libre, projet, rafrai
     },
     invcopie() { const z = $('#invu'); z.select(); copier(z.value, L`Lien copié`); },
   };
-  return { mcp, appareils, distants, partage, actions, recevoir(d) { if (d.tunnel) { lireTunnels(); toast(L`Un partage s’est arrêté.`); } } };
+  return { mcp, appareils, distants, partage, plus, actions, recevoir(d) { if (d.tunnel) { lireTunnels(); toast(L`Un partage s’est arrêté.`); } } };
 }

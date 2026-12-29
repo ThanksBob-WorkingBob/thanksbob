@@ -25,6 +25,9 @@ export const lireAdb = t => t.split('\n').slice(1).map(l => /^(\S+)\s+(device|of
 /** « xcrun simctl list devices available --json ». */
 export const lireSimctl = t => Object.entries(JSON.parse(t).devices || {}).flatMap(([os, l]) => l.filter(x => x.isAvailable !== false).map(x => ({ id: x.udid, n: x.name, os: os.split('.').at(-1).replace(/-/, ' ').replace(/-/g, '.'), e: x.state === 'Booted' ? 'pret' : 'arrete' })));
 /** L'adresse publique qu'un tunnel annonce. */
+/** « uiautomator dump » : une ligne par élément qui a un nom, avec le milieu de sa place. Les champs de mot de passe ne donnent pas leur texte. */
+export const lireEcran = t => { const l = [], net = x => x.replace(/&(#\d+|amp|lt|gt|quot|apos);/g, (m, c) => c[0] === '#' ? String.fromCodePoint(+c.slice(1) || 32) : { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }[c]).replace(/\s+/g, ' ').trim();
+  for (const [, n] of String(t).matchAll(/<node\s([^>]*)>/g)) { const a = k => new RegExp(`(?:^|\\s)${k}="([^"]*)"`).exec(n)?.[1] || '', b = /^\[(\d+),(\d+)\]\[(\d+),(\d+)\]$/.exec(a('bounds')); if (!b) continue; const x = a('password') === 'true' ? '(password)' : net(a('text') || a('content-desc')); if (!x && a('clickable') !== 'true') continue; l.push(`${x || '(' + (a('resource-id').split('/').at(-1) || a('class').split('.').at(-1)) + ')'} [${(+b[1] + +b[3]) >> 1},${(+b[2] + +b[4]) >> 1}]${a('clickable') === 'true' ? ' clickable' : ''}`); if (l.length >= 200) break; } return l.join('\n'); };
 export const lireTunnel = t => /https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:trycloudflare\.com|lhr\.life|localhost\.run)\b/.exec(t.replace(/https:\/\/(?:admin|api|www)\.[a-z.]+/g, ''))?.[0] || '';
 /** Le programme de tunnel et ses arguments. */
 export const commandeTunnel = (port, cf) => cf ? [cf, 'tunnel', '--no-autoupdate', '--url', 'http://localhost:' + port] : ['ssh', '-o', 'StrictHostKeyChecking=accept-new', '-o', 'ServerAliveInterval=30', '-o', 'BatchMode=yes', '-o', 'ExitOnForwardFailure=yes', '-R', '80:localhost:' + port, 'nokey@localhost.run'];
@@ -63,6 +66,8 @@ export function machine({ L, ou, demander, dire }) {
 
   // ---------- Tunnels ----------
   const tunnels = new Map(), pilotes = new Set(); let n = 0;
+  /** L'accord de piloter un appareil, demandé une fois par ouverture. */
+  const pilote = async id => { if (!pilotes.has(id)) { if (!await demander({ message: L`Laisser l’IA piloter cet appareil ?`, detail: id + '\n\n' + L`Elle pourra toucher l’écran, écrire et ouvrir des pages jusqu’à la fermeture de Working Bob. Préférez un simulateur ou un appareil de test.`, oui: L`Autoriser` })) return false; pilotes.add(id); } return true; };
   const cloudflared = async () => { for (const c of ['cloudflared', ...WIN ? [] : ['/opt/homebrew/bin/cloudflared', '/usr/local/bin/cloudflared']]) if (await dire1(c, ['--version']).then(() => 1, () => 0)) return c; return ''; };
 
   const adb = (...a) => dire1(outil('platform-tools', 'adb'), a), sim = (...a) => dire1('xcrun', ['simctl', ...a], { timeout: 60000 });
@@ -105,13 +110,18 @@ export function machine({ L, ou, demander, dire }) {
       },
 
       /** Un geste sur un appareil Android : toucher, glisser, écrire, une touche. Demandé une fois par appareil. Les simulateurs d'iPhone n'ont pas de commande pour cela. */
+      /** Ce qui est écrit sur l'écran d'un appareil Android, avec sa place : « texte [x,y] ». */
+      async appareilecran(id) {
+        if (!IDA.test(id)) refus('nom'); if (!await pilote(id)) return null;
+        const t = await adb('-s', id, 'exec-out', 'uiautomator', 'dump', '/dev/tty'); return lireEcran(t);
+      },
       async appareilgeste(id, g = {}) {
         if (!IDA.test(id)) refus('nom'); const e = v => Number.isInteger(v) && v >= 0 && v < 10000;
         const TOUCHES = { retour: 4, accueil: 3, recents: 187, entree: 66, effacer: 67 };
         const a = g.k === 'touche' && Object.hasOwn(TOUCHES, g.t) ? ['keyevent', String(TOUCHES[g.t])] : g.k === 'tape' && e(g.x) && e(g.y) ? ['tap', String(g.x), String(g.y)] : g.k === 'glisse' && [g.x, g.y, g.x2, g.y2].every(e) ? ['swipe', ...[g.x, g.y, g.x2, g.y2, 300].map(String)]
           // « input text » passe par le terminal du téléphone : seulement des signes sans effet, l'espace s'écrit %s.
           : g.k === 'ecrit' && typeof g.t === 'string' && /^[\w .,:@/+=-]{1,500}$/.test(g.t) ? ['text', g.t.replace(/ /g, '%s')] : refus('commande');
-        if (!pilotes.has(id)) { if (!await demander({ message: L`Laisser l’IA piloter cet appareil ?`, detail: id + '\n\n' + L`Elle pourra toucher l’écran, écrire et ouvrir des pages jusqu’à la fermeture de Working Bob. Préférez un simulateur ou un appareil de test.`, oui: L`Autoriser` })) return null; pilotes.add(id); }
+        if (!await pilote(id)) return null;
         await adb('-s', id, 'shell', 'input', ...a); return true;
       },
       /** Un appareil du réseau, par son adresse (débogage sans fil d'Android). */

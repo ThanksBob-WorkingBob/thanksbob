@@ -1,5 +1,6 @@
 // Texte des réponses : du Markdown des IA vers du HTML sûr. Rien ici ne touche à la page : tout se teste seul (tests/texte.test.mjs).
 import { L } from './langue.js';
+import { formule, maths } from './maths.js';
 
 export const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 
@@ -14,25 +15,31 @@ const lien = (texte, u, liens) => {
   return `<a class="ln" href="${u.replace(/"/g, '&#34;').replace(/'/g, '&#39;')}" target="_blank" rel="noopener noreferrer">${texte === u ? h : texte + `<i>${esc(h)}</i>`}</a>`;
 };
 // Les passages entre `…` sont mis de côté pour que rien n'y soit transformé.
-const inl = (s, liens) => {
-  const codes = [];
-  return s.replace(/`([^`]+)`/g, (m, c) => `\u0001${codes.push(c) - 1}\u0001`)
+const brut = s => s.replace(/&#(\d+);/g, (m, c) => String.fromCharCode(c));
+const inl = (s, liens, mats = true) => {
+  const codes = [], met = h => `\u0001${codes.push(h) - 1}\u0001`, si = f => mats ? f : m => m;
+  return s.replace(/`([^`]+)`/g, (m, c) => met(`<code>${c}</code>`))
+    .replace(/\\\((.+?)\\\)/g, si((m, f) => met(maths(brut(f))))).replace(/\$\$(.+?)\$\$/g, si((m, f) => met(maths(brut(f), true)))).replace(/(^|[^\\$\w])\$([^$\n]{1,400}?)\$(?![\d$])/g, si((m, a, f) => formule(brut(f)) ? a + met(maths(brut(f))) : m))
     .replace(/\[([^\]\n]{1,200})\]\((https?:\/\/[^\s)"'<>]{1,500})\)/g, (m, t, u) => lien(t, u, liens))
     .replace(/(^|[\s(«])(https?:\/\/[^\s<>)»"']{4,500}?)(?=[.,;:!?]?(?:[\s)»]|$))/g, (m, a, u) => a + lien(u, u, liens))
     .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[\s(])\*(?!\s)([^*]+?)\*(?=[\s).,;:!?]|$)/g, '$1<i>$2</i>')
-    .replace(/\u0001(\d+)\u0001/g, (m, i) => `<code>${codes[i]}</code>`);
+    .replace(/\u0001(\d+)\u0001/g, (m, i) => codes[i]);
 };
 const bloc = l => `<pre><button class="cop" data-a="copie" aria-label="${L`Copier ce code`}">${L`Copier`}</button><code>${l.join('\n')}</code></pre>`;
 
 /** `liens: false` : les adresses restent du texte, pour un enfant ou un message douteux. */
-export const md = (t, { liens = true } = {}) => {
-  let h = '', l = '', p = [], pre = null, tab = null;
+export const md = (t, { liens = true, formules = true } = {}) => {
+  let h = '', l = '', p = [], pre = null, tab = null, mat = null;
   const ftab = () => { if (tab) h += '<div class="tab"><table>' + tab.map((c, i) => '<tr>' + c.map(y => i ? `<td>${y}</td>` : `<th>${y}</th>`).join('') + '</tr>').join('') + '</table></div>'; tab = null; };
   const vide = () => { if (p.length) h += '<p>' + p.join('<br>') + '</p>'; p = []; }, fin = () => { if (l) h += `</${l}>`; l = ''; };
   for (const r of t.split('\n')) {
     if (/^\s*```/.test(r)) { if (pre) { h += bloc(pre); pre = null; } else { vide(); fin(); ftab(); pre = []; } continue; }
     if (pre) { pre.push(esc(r)); continue; }
-    const x = inl(esc(r.replace(/\u0001/g, '')).replace(/&#(39|34);/g, (m, c) => String.fromCharCode(c)), liens), li = /^\s*(?:[-*•]|(\d+)[.)])\s+(.*)$/.exec(x), ti = /^\s*#{1,6}\s+(.*)$/.exec(x);
+    // Une formule sur plusieurs lignes : \[ … \] ou $$ … $$.
+    if (mat) { const f = mat[0], i = r.indexOf(f); if (i < 0) { mat.push(r); continue; } h += maths(mat.slice(1).join('\n') + '\n' + r.slice(0, i), true); mat = null; continue; }
+    const deb = formules && /^\s*(\\\[|\$\$)(.*)$/.exec(r);
+    if (deb) { const f = deb[1] === '$$' ? '$$' : '\\]', i = deb[2].indexOf(f); if (i >= 0 && /^[\s.,;:]*$/.test(deb[2].slice(i + 2))) { vide(); fin(); ftab(); h += maths(deb[2].slice(0, i), true); continue; } if (i < 0) { vide(); fin(); ftab(); mat = [f, deb[2]]; continue; } }
+    const x = inl(esc(r.replace(/\u0001/g, '')).replace(/&#(39|34);/g, (m, c) => String.fromCharCode(c)), liens, formules), li = /^\s*(?:[-*•]|(\d+)[.)])\s+(.*)$/.exec(x), ti = /^\s*#{1,6}\s+(.*)$/.exec(x);
     if (/^\s*\|.*\|/.test(r)) { vide(); fin(); if (!/^[\s|:-]+$/.test(r)) (tab ||= []).push(x.trim().replace(/^\||\|$/g, '').split('|').map(y => y.trim())); continue; }
     ftab();
     if (li) { vide(); const g = li[1] ? 'ol' : 'ul'; if (l !== g) { fin(); h += li[1] && li[1] !== '1' ? `<ol start="${li[1]}">` : `<${g}>`; l = g; } h += `<li>${li[2]}</li>`; }
@@ -42,6 +49,7 @@ export const md = (t, { liens = true } = {}) => {
     else { fin(); p.push(x); }
   }
   if (pre) h += bloc(pre);
+  if (mat) p.push(esc(mat.slice(1).join(' ')));
   vide(); fin(); ftab();
   return h;
 };

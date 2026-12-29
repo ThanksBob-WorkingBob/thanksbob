@@ -67,6 +67,8 @@ export const actionsModele = (o, E) => {
     cigr(k) { groupe = k; cherche = ''; D.querySelector('#ciq').value = ''; montre(); },
     ciok(id) { if (id === 'auto' ? choisissables().length < 2 : !mod_(id)) return; me().model = id; draw(1); shut(); },
     cinv(k) { const x = mod(); (me().eff ||= {})[x.api] = k; draw(1); montre(); },
+    /** Un cran de réflexion de plus ou de moins, au clavier. */
+    effort(n) { const x = mod(), l = !enAuto() && x?.pro ? pro.efforts(x.api) : []; if (!l.length) return o.toast(L`Cette IA n’a pas de réglage de réflexion.`); const k = l[Math.max(0, Math.min(l.length - 1, l.indexOf(pro.effort(me(), x)) + +n))]; (me().eff ||= {})[x.api] = k; draw(1); o.toast(L`Réflexion : ${NIVEAUX().find(y => y[0] === k)[1]}`); },
     cifav(id) { const f = me().fav ||= []; me().fav = f.includes(id) ? f.filter(x => x !== id) : [...f, id]; draw(1); montre(); },
     ciplus(e = '') { dlg(`<h1 id="dt">${L`Ajouter une IA`}</h1>${o.champCle('', e)}<div class="marques3">${Object.entries(pro.PRO).sort(([a], [b]) => (b === 'openrouter') - (a === 'openrouter')).map(([k, p]) => `<button data-a="pro:${k}">${pic({ n: p.f, e: p.n })}<span><b>${p.f}</b><small>${k === 'openrouter' ? L`Sans clé : toutes les grandes IA, en une connexion` : L`Avec votre compte ${p.n}`}</small></span></button>`).join('')}<button data-a="citout"><i class="pic" aria-hidden="true">${ic('cube')}</i><span><b>${L`Toutes les IA`}</b><small>${L`${CATALOGUE.length} IA gratuites, sur cet appareil`}</small></span></button></div>${o.fermerBtn()}`); },
     autodit(i) {

@@ -141,6 +141,13 @@ async function imageVideo(fichier) {
   } finally { URL.revokeObjectURL(u); }
 }
 
+/** Le même son en fichier WAV, écrit en base64, pour une IA qui l'écoute elle-même. */
+export function wav(s) {
+  const b = new DataView(new ArrayBuffer(44 + s.length * 2)), m = (i, t) => [...t].forEach((c, k) => b.setUint8(i + k, c.charCodeAt(0)));
+  m(0, 'RIFF'); b.setUint32(4, 36 + s.length * 2, true); m(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, 16000, true); b.setUint32(28, 32000, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); m(36, 'data'); b.setUint32(40, s.length * 2, true);
+  s.forEach((v, i) => b.setInt16(44 + i * 2, Math.max(-1, Math.min(1, v)) * 32767, true));
+  const o = new Uint8Array(b.buffer); let t = ''; for (let i = 0; i < o.length; i += 32768) t += String.fromCharCode(...o.subarray(i, i + 32768)); return btoa(t);
+}
 /** `cote` : taille maximale d'une photo donnée à l'IA. `transcrire(son)` renvoie le texte parlé. Renvoie { texte } ou { image }. */
 export async function lire(fichier, cote, transcrire) {
   const n = fichier.name.toLowerCase(), ext = n.split('.').pop(), type = fichier.type;

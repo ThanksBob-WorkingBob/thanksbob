@@ -10,6 +10,8 @@ export const FORGES = () => ({
   gitlab: { n: 'GitLab', prs: 1, tickets: 1, champs: [['u', L`Adresse`, 'https://gitlab.com', 'https://gitlab.com']], page: 'https://gitlab.com/-/user_settings/personal_access_tokens?name=Working+Bob&scopes=api', aide: L`Créez un jeton avec le droit « api ».` },
   bitbucket: { n: 'Bitbucket', prs: 1, champs: [['mail', L`E-mail de votre compte Atlassian`, 'vous@exemple.com', '']], page: 'https://id.atlassian.com/manage-profile/security/api-tokens', aide: L`Créez un jeton d’API avec des droits pour Bitbucket : lire le compte, les espaces, les dépôts et les pull requests, et écrire dans les pull requests pour les fusionner.` },
   azure: { n: 'Azure DevOps', prs: 1, tickets: 1, champs: [['org', L`Organisation`, 'mon-equipe', '']], page: 'https://dev.azure.com/', aide: L`Dans « User settings », « Personal access tokens », créez un jeton avec les droits « Code » (lire et écrire) et « Work Items » (lire).` },
+  forgejo: { n: 'Forgejo', prs: 1, tickets: 1, bureau: 1, champs: [['u', L`Adresse`, 'https://codeberg.org', 'https://codeberg.org']], page: 'https://codeberg.org/user/settings/applications', aide: L`Marche aussi avec Gitea et votre propre serveur. Dans « Paramètres », « Applications », créez un jeton : dépôts et tickets en lecture et écriture, compte en lecture.` },
+  bitbucketdc: { n: 'Bitbucket Data Center', prs: 1, bureau: 1, champs: [['u', L`Adresse`, 'https://bitbucket.mon-equipe.fr', '']], page: 'https://confluence.atlassian.com/bitbucketserver/http-access-tokens-939515499.html', aide: L`Le Bitbucket installé chez votre équipe. Dans votre compte, « HTTP access tokens », créez un jeton avec le droit d’écrire dans les dépôts.` },
   linear: { n: 'Linear', tickets: 1, champs: [], page: 'https://linear.app/settings/account/security', aide: L`Dans « Security & access », créez une clé d’API personnelle. Le droit de lire suffit.` },
   jira: { n: 'Jira', tickets: 1, bureau: 1, champs: [['u', L`Adresse de votre Jira`, 'mon-equipe.atlassian.net', ''], ['mail', L`E-mail de votre compte Atlassian`, 'vous@exemple.com', '']], page: 'https://id.atlassian.com/manage-profile/security/api-tokens', aide: L`Créez un jeton d’API, puis collez-le ici.` },
 });
@@ -65,6 +67,19 @@ const FAIRE = {
       },
       fusionner: (r, m) => api(`/${e_(r.p)}/_apis/git/repositories/${r.r}/pullrequests/${r.n}?api-version=7.1`, { method: 'PATCH', body: JSON.stringify({ status: 'completed', lastMergeSourceCommit: { commitId: r.c }, completionOptions: { mergeStrategy: { squash: 'squash', rebase: 'rebase' }[m] || 'noFastForward' } }) }) };
   },
+  forgejo(c, cle) {
+    const api = async (p, corps) => { const r = await pont('forge', c.u, cle, '/api/v1' + p, corps); if (r.s >= 300) throw panne(r.s); if (r.d === null && corps === undefined) throw panne(404); return r.d; };
+    const lu = (x, pr) => ({ ...vide, n: x.number, t: x.title, d: x.repository?.full_name || '', qui: x.user?.login || '', url: x.html_url, labels: (x.labels || []).map(y => y.name), mots: x.comments || 0, maj: Date.parse(x.updated_at), cree: Date.parse(x.created_at), pour: (x.assignees || []).map(y => y.login), ferme: x.state === 'closed', ...pr ? { brouillon: !!x.pull_request?.draft || /^(wip:|\[wip\]|draft:)/i.test(x.title), fusion: !!x.pull_request?.merged, ref: { d: x.repository?.full_name, n: x.number } } : {} });
+    const tout = async (t, f) => unSeul((await parmi(['created=true', 'assigned=true', ...t === 'pulls' ? ['review_requested=true'] : [], 'mentioned=true'], 4, q => api(`/repos/issues/search?type=${t}&state=${f ? 'closed' : 'open'}&limit=50&${q}`))));
+    return { moi: async () => (await api('/user')).login, prs: async f => (await tout('pulls', f)).map(x => lu(x, 1)), tickets: async f => (await tout('issues', f)).map(x => lu(x)),
+      fusionner: (r, m) => api(`/repos/${r.d}/pulls/${r.n}/merge`, { Do: { squash: 'squash', rebase: 'rebase' }[m] || 'merge' }) };
+  },
+  bitbucketdc(c, cle) {
+    const api = async (p, corps) => { const r = await pont('forge', c.u, cle, '/rest/api/latest' + p, corps); if (r.s >= 300) throw panne(r.s); if (r.d === null) throw panne(404); return r.d; };
+    return { async moi() { const l = await api('/dashboard/pull-requests?limit=1&role=AUTHOR'); return l.values?.[0]?.author?.user?.displayName || 'Bitbucket'; },
+      prs: async f => unSeul((await parmi(['AUTHOR', 'REVIEWER', 'PARTICIPANT'], 3, async q => (await Promise.all((f ? ['MERGED', 'DECLINED'] : ['OPEN']).map(e => api(`/dashboard/pull-requests?limit=100&role=${q}&state=${e}`)))).flatMap(x => x.values))).map(x => { const d = x.toRef.repository; return { ...vide, n: x.id, t: x.title, d: d.project.key + '/' + d.slug, qui: x.author?.user?.displayName || '', url: x.links?.self?.[0]?.href || '', mots: x.properties?.commentCount || 0, maj: x.updatedDate, cree: x.createdDate, brouillon: !!x.draft, ferme: x.state !== 'OPEN', fusion: x.state === 'MERGED', vers: x.toRef.displayId, conflit: x.properties?.mergeResult ? x.properties.mergeResult.outcome === 'CONFLICTED' : undefined, ref: { p: d.project.key, r: d.slug, n: x.id, v: x.version } }; })),
+      fusionner: (r, m) => api(`/projects/${encodeURIComponent(r.p)}/repos/${encodeURIComponent(r.r)}/pull-requests/${r.n}/merge?version=${r.v}`, { ...m ? { strategyId: { squash: 'squash', rebase: 'rebase-ff-only' }[m] } : {} }) };
+  },
   linear(c, cle) {
     const ask = async query => { const r = await json('https://api.linear.app/graphql', { method: 'POST', body: JSON.stringify({ query }), headers: { Authorization: cle } }); if (r.errors) throw panne(/auth/i.test(JSON.stringify(r.errors)) ? 401 : 500); return r.data; };
     return { moi: async () => (await ask('{viewer{displayName}}')).viewer.displayName,
@@ -82,7 +97,7 @@ export const forge = (k, reglages = {}, cle = cx.cleDe(ID(k))) => FAIRE[k](regla
 export async function relier(k, reglages, cle) { const m = await forge(k, reglages, cle).moi(); cx.poserCle(ID(k), cle); return m; }
 /** Ce qui a été écrit, remis en forme ; null si c'est impossible. */
 export function propre(k, v) {
-  if (k === 'gitlab') { try { const u = new URL(/^https?:\/\//.test(v.u) ? v.u : 'https://' + (v.u || 'gitlab.com')); return u.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(u.hostname) ? { u: u.origin + u.pathname.replace(/\/+$/, '') } : null; } catch { return null; } }
+  if (['gitlab', 'forgejo', 'bitbucketdc'].includes(k)) { try { const d = v.u || { gitlab: 'gitlab.com', forgejo: 'codeberg.org' }[k] || '', u = new URL(/^https?:\/\//.test(d) ? d : 'https://' + d); return u.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(u.hostname) ? { u: u.origin + u.pathname.replace(/\/+$/, '') } : null; } catch { return null; } }
   if (k === 'azure') { const o = v.org.trim().replace(/^https?:\/\/(dev\.azure\.com\/)?/, '').replace(/(\.visualstudio\.com)?\/?$/, ''); return /^[\w.-]{1,80}$/.test(o) ? { org: o } : null; }
   const mail = (v.mail || '').trim(); if ('mail' in v && !/^\S+@\S+\.\S+$/.test(mail)) return null;
   if (k === 'jira') { const u = v.u.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '').toLowerCase(), s = u.includes('.') ? u : u + '.atlassian.net'; return /^[a-z0-9][a-z0-9-]{0,62}\.atlassian\.net$/.test(s) ? { u: s, mail } : null; }

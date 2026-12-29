@@ -205,12 +205,15 @@ async function tourAutre({ f, cle, api, systeme, fil, outils, signal, texte }) {
   };
 }
 
+/** Les IA qui écoutent un enregistrement sans passer par une transcription. Claude et GPT ne le font pas ici. */
+export const entend = x => x?.pro === 'google';
 /** Répond, en se servant d'outils tant qu'il le faut. `executer(nom, args)` rend un texte ; `mesure(id, u)` reçoit les tokens de chaque échange ; `permis()` dit si le budget suffit. */
-export async function repondre({ modele, messages, image, max, effort = 'medium', outils = [], executer, signal, texte, note = () => {}, mesure, permis = () => true }) {
+export async function repondre({ modele, messages, image, audio, max, effort = 'medium', outils = [], executer, signal, texte, note = () => {}, mesure, permis = () => true }) {
   if (/xhigh|max/.test(effort)) max = Math.max(max, 64000);   // la réflexion compte dans la longueur de la réponse
   const { cle } = acces(modele.qui, modele.pro) || {}; if (!cle) throw Object.assign(new Error('cle'), { status: 401 });
   const cl = modele.pro === 'anthropic', f = modele.pro, tour = cl ? tourClaude : PRO[f].url ? tourAutre : tourGPT, systeme = messages[0].content, fil = messages.slice(1).map(m => ({ role: m.role, content: m.content }));
   if (image) { const d = fil.at(-1), i = await b64(image), k = image.type || 'image/jpeg'; d.content = cl ? [{ type: 'image', source: { type: 'base64', media_type: k, data: i } }, { type: 'text', text: d.content }] : PRO[f].url ? [{ type: 'text', text: d.content }, { type: 'image_url', image_url: { url: `data:${k};base64,${i}` } }] : [{ type: 'input_image', image_url: `data:${k};base64,${i}` }, { type: 'input_text', text: d.content }]; }
+  if (audio && entend(modele)) { const d = fil.at(-1); d.content = [...Array.isArray(d.content) ? d.content : [{ type: 'text', text: d.content }], { type: 'input_audio', input_audio: { data: audio, format: 'wav' } }]; }
   for (let n = 0; n < 60; n++) {
     signal.throwIfAborted();
     if (!permis()) throw new Error('budget');

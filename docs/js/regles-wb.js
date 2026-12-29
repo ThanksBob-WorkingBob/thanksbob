@@ -1,0 +1,41 @@
+// Règles de Working Bob qui ne touchent pas à la page : tout se teste seul (tests/regles-wb.test.mjs).
+import { L } from './langue.js';
+
+/** Une durée en secondes, en clair. */
+export const duree = s => s < 3600 ? L`${Math.max(1, Math.round(s / 60))} min` : s < 86400 ? L`${Math.floor(s / 3600)} h` : L`${Math.floor(s / 86400)} j`;
+
+/** Les étapes d'une suite écrite en Markdown : le texte sous chaque titre « ## ». Un titre sans texte est lui-même la demande. */
+export const etapesFlux = t => String(t || '').replace(/\r\n/g, '\n').split(/^##\s+/m).slice(1).map(x => { const [n, ...l] = x.split('\n'), c = l.join('\n').trim(); return c || n.trim(); }).filter(Boolean).slice(0, 20);
+
+const JOURS = { lundi: 1, mardi: 2, mercredi: 3, jeudi: 4, vendredi: 5, samedi: 6, dimanche: 0 };
+/** Un moment écrit par la personne : « 45 min », « 2 h », « 3 j », « 18:30 », « vendredi », « vendredi 14:00 ». 0 si ce n'est pas clair. */
+export function moment(q, t = Date.now(), matin = 9) {
+  q = String(q || '').trim().toLowerCase(); let m = /^(\d{1,3})\s*(min|m|h|j|d)$/.exec(q);
+  if (m) return +m[1] ? t + m[1] * { min: 6e4, m: 6e4, h: 36e5, j: 864e5, d: 864e5 }[m[2]] : 0;
+  m = /^(?:([a-zé]+)\s*)?(?:(\d{1,2})(?:[:h]([0-5]\d)?))?$/.exec(q); if (!m || !m[1] && !m[2] || m[1] && !(m[1] in JOURS) || +m[2] > 23) return 0;
+  const d = new Date(t); d.setHours(m[2] ? +m[2] : +matin || 9, +m[3] || 0, 0, 0);
+  if (d.getTime() <= t || m[1] && d.getDay() !== JOURS[m[1]]) do d.setDate(d.getDate() + 1); while (m[1] && d.getDay() !== JOURS[m[1]]);
+  return d.getTime();
+}
+/** Les moments proposés pour reporter une discussion, écrits par la personne : « 30 min, 2 h, vendredi ». */
+export const moments = (l, matin) => [...new Set(String(l || '').split(',').map(x => x.trim()).filter(x => moment(x, Date.now(), matin)))].slice(0, 8);
+
+/** Où un raccourci répond : [clé, nom]. */
+export const QUAND = () => [['', L`Toujours`], ['sansterm', L`Hors du terminal`], ['term', L`Dans le terminal`], ['nav', L`Navigateur affiché`], ['discussion', L`Dans une discussion`]];
+export const quandOk = (q, ici = {}) => !q || (q === 'sansterm' ? !ici.term : !!ici[q]);
+
+/** Un message d'enregistrement sans les lignes que les IA ajoutent pour se nommer. */
+export const sansCredit = t => String(t || '').split('\n').filter(l => !/^\s*(co-authored-by:.*\b(claude|codex|copilot|chatgpt|openai|anthropic|cursor|gemini)\b|(🤖\s*)?generated (with|by)\b.*(claude|codex|copilot|chatgpt|cursor|gemini)|claude-session:)/i.test(l)).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+
+/** Les guides de relecture de la personne : « # Sécurité » puis son texte. Rend [{ n, t }]. */
+export const guides = t => String(t || '').split(/^#\s+/m).slice(1).map(x => { const [n, ...l] = x.split('\n'); return { n: n.trim().slice(0, 40), t: l.join('\n').trim() }; }).filter(g => g.n && g.t).slice(0, 12);
+
+/** Raccourci de la page (« ctrl+shift+x ») → raccourci de l'ordinateur. '' si l'ordinateur ne sait pas le prendre. */
+export const global = c => { const l = String(c || '').split('+'), k = l.pop(); if (!l.length || !/^([a-z0-9]|f\d{1,2})$/.test(k)) return ''; return [...l.map(x => ({ ctrl: 'CommandOrControl', alt: 'Alt', shift: 'Shift' })[x]), k.toUpperCase()].join('+'); };
+
+/** Bouts d'un message pour l'écriture mise en forme : du HTML sûr, avec exactement les mêmes caractères. */
+export function colorer(t) {
+  const e = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+  const un = s => e(s).replace(/`[^`]+`/g, x => `<code>${x}</code>`).replace(/\*\*[^*]+\*\*/g, x => `<b>${x}</b>`).replace(/(^|[\s(])(\*[^*\s][^*]*\*)(?!\*)/g, '$1<i>$2</i>').replace(/https?:\/\/[^\s<]+/g, x => `<u>${x}</u>`);
+  let bloc = false; return String(t).split('\n').map(l => { if (/^\s*```/.test(l)) { bloc = !bloc; return `<code>${e(l)}</code>`; } return bloc ? `<code>${e(l)}</code>` : /^#{1,6}\s/.test(l) ? `<b>${e(l)}</b>` : /^(\s*)([-*•]|\d+[.)])(\s)/.test(l) ? l.replace(/^(\s*)([-*•]|\d+[.)])(\s)([\s\S]*)$/, (m, a, b, c, d) => `${a}<em>${b}</em>${c}${un(d)}`) : un(l); }).join('\n') + '\n';
+}
