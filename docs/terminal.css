@@ -1,38 +1,51 @@
-/* Mode « Working Bob » : les couleurs, et rien d'autre. Même police, mêmes boutons, mêmes formes que Thanks Bob (style.css) ; un essai le vérifie.
-   Chargé après style.css, actif seulement avec la classe « terminal ». Deux couleurs, celles du logo : un noir bleuté et un bleu. Le reste en est une nuance ;
-   le rouge et le vert ne servent qu'à dire « erreur », « retiré » et « ajouté ». */
+/* Mode « Working Bob » : les couleurs, et rien d'autre ; un essai le vérifie. Les formes propres à l'application de bureau sont dans style.css (« Finitions »).
+   Chargé après style.css, actif seulement avec la classe « terminal ». Le thème de départ est Graphite : des gris neutres, le texte blanc, l'action principale en blanc.
+   Les autres viennent de themes.js, qui pose les mêmes variables. Le rouge et le vert ne servent qu'à dire « erreur », « retiré » et « ajouté ». */
 html.terminal{
---nuit:#0b1026;--bleu:#4d68ff;
---bg:#070a18;--card:var(--nuit);--fill:#111836;--cote:#050812;--plat:#111836;--sel:#17204a;--hit:#1b2656;--pill:#7f93ff1f;
---ink:#dde3ff;--soft:#8f9bcb;--rule:#4d68ff3d;--line:#5468c9;--dark:var(--bleu);--sh:#0000;
---main:var(--bleu);--on:#040712;--br:var(--bleu);--doux:#151e47;--mot:#a9b7ff;--net:#151e47;--netk:#a9b7ff;--bad:#ff938c;
---c-mot:#7f95ff;--c-texte:#b6e0ff;--c-note:#7380b8;--c-nombre:#c9b8ff;--c-action:#a9b7ff;--c-type:#8fc7ff;--c-nom:#dde3ff;
-& ::selection{background:var(--bleu);color:var(--on)}
+--nuit:#212121;--bleu:#ffffff;
+--bg:#212121;--card:var(--nuit);--fill:#303030;--cote:#171717;--plat:#303030;--sel:#3a3a3a;--hit:#474747;--pill:#3a3a3a;
+--ink:#ffffff;--soft:#d2d2d2;--rule:#ffffff1a;--line:#909090;--dark:var(--main);--sh:#0006;
+--main:#ffffff;--on:#000000;--br:var(--main);--doux:#3a3a3a;--mot:#8ab8ff;--net:#3a3a3a;--netk:#ffffff;--bad:#ffa8a0;--ok:#8be8b3;--plus:#173f2a;--moins:#522124;--eteint:#6f6f6f;
+--c-mot:#8ab8ff;--c-texte:#9fd8a8;--c-note:#d2d2d2;--c-nombre:#f0b98a;--c-action:#8ab8ff;--c-type:#9fd8a8;--c-nom:#ffffff;
+& ::selection{background:var(--main);color:var(--on)}
 
-/* Le bleu est réservé à ce qui agit */
-& .btn:not(.alt,.bad),& .ft .btn:not(.alt,.bad){background:var(--bleu);color:var(--on)}
-& .env,& .nouv,& nav .find button{background:var(--bleu)!important;color:var(--on)!important}
-& .say .sq[aria-pressed=true],& .seg [aria-pressed=true],& .seg.glisse .vise{background:var(--bleu);color:var(--on)}
+/* Ce qui agit */
+& .btn:not(.alt,.bad),& .ft .btn:not(.alt,.bad){background:var(--main);color:var(--on)}
+& .env,& .nouv,& nav .find button{background:var(--main)!important;color:var(--on)!important}
+& .say .sq[aria-pressed=true],& .seg [aria-pressed=true],& .seg.glisse .vise{background:var(--main);color:var(--on)}
 & #toast{color:var(--on)}
-& .sw{background:#2a356b}& [aria-checked=true] .sw{background:var(--bleu)}
+& .sw{background:var(--eteint)}& [aria-checked=true] .sw{background:var(--main)}& [aria-checked=true] .sw::after{background:var(--on)!important}
 & :is(nav.side,nav:not(.side)) button[aria-current],& .tiroir :is(.thr,.gros) button[aria-current],& .pan [aria-current]{background:var(--doux);color:var(--ink)}
-& .eau{background:var(--doux)}& .eau small{color:var(--soft)}& .eau .jauge{background:var(--nuit)}& .eau .jauge i{background:var(--bleu)}& button.eau:hover{background:var(--hit)}
-& body:has(.wel){background:radial-gradient(620px 460px at 50% 34%,#131c4b 0,#0b1026 55%,#070a18 100%) #070a18}
+& .eau{background:var(--doux)}& .eau small{color:var(--soft)}& .eau .jauge{background:var(--nuit)}& .eau .jauge i{background:var(--main)}& button.eau:hover{background:var(--hit)}
+& body:has(.wel){background:var(--cote)}
+& .me{background:var(--fill);color:var(--ink)}
 
 /* Icônes de couleur ramenées au bleu ; les marques des autres gardent les leurs */
 & .col{filter:grayscale(1) brightness(.72) sepia(1) hue-rotate(196deg) saturate(3.2)}
 
 /* Code et modifications */
 & .ai pre{background:var(--cote)}& .ai :not(pre)>code{background:var(--doux);color:var(--mot)}& .ai .ln{color:var(--mot)}
-& .dif{background:var(--cote)}& .dif .p{color:#9be8bd;background:#1b7a4a2b}& .dif .m{background:#b3261e2b}
-@media(prefers-contrast:more){--rule:var(--line);--soft:#c3ccf5}
+& .dif{background:var(--cote)}& .dif .p{color:var(--ink);background:var(--plus)}& .dif .m{color:var(--ink);background:var(--moins)}
+@media(prefers-contrast:more){--rule:var(--line);--soft:var(--ink)}
 }
-/* Thème choisi dans les paramètres (themes.js) : les couleurs écrites en dur plus haut suivent la teinte */
-html.terminal.teint{& .sw{background:var(--sw)}& .eau .jauge{background:var(--card)}
-&::highlight(code-mot){color:var(--c-mot)}&::highlight(code-texte){color:var(--c-texte)}&::highlight(code-nombre){color:var(--c-nombre)}&::highlight(code-note){color:var(--c-note)}}
-html.terminal.clair{& .dif .p{color:#0b5c33;background:#1b7a4a26}& .dif .m{color:#8c1d18;background:#b3261e1f}& [aria-checked=true] .sw::after{background:#fff}}
+/* Le logo et la mascotte, bleus, sont éclaircis sur les fonds sombres */
+html.terminal.wb.clair .seg [aria-pressed=true]{background:#fff}
+html.terminal:not(.clair) :is(.logo,.bob){filter:brightness(1.5) saturate(.9)}
 /* Modifications en orange et bleu, pour qui distingue mal le rouge du vert */
 html.terminal[data-dif=bo]{& .dif .p{color:#a9cbff;background:#2f6fe02e}& .dif .m{color:#ffc48a;background:#d9740026}}
 html.terminal.clair[data-dif=bo]{& .dif .p{color:#0b3f8f;background:#2f6fe024}& .dif .m{color:#8a4300;background:#d9740024}}
-/* Coloration du code : quatre nuances du même bleu (terminal.js) */
-::highlight(code-mot){color:#7f95ff}::highlight(code-texte){color:#b6e0ff}::highlight(code-nombre){color:#c9b8ff}::highlight(code-note){color:#7380b8}
+/* Coloration du code (terminal.js) */
+html.terminal{&::highlight(code-mot){color:var(--c-mot)}&::highlight(code-texte){color:var(--c-texte)}&::highlight(code-nombre){color:var(--c-nombre)}&::highlight(code-note){color:var(--c-note)}}
+/* Dans l'application de bureau : des fonds pleins à la place des contours */
+html.terminal.wb{
+--verre:color-mix(in srgb,var(--ink) 9%,transparent);--verre2:color-mix(in srgb,var(--ink) 15%,transparent);
+& .btn.alt{background:var(--verre)}& .btn.alt:hover{background:var(--verre2)}& .tools button:not(.conso){background:none;color:var(--soft)}& .tools button:not(.conso):hover{background:var(--verre);color:var(--ink)}
+& .btn:not(.alt,.bad){background:linear-gradient(#ffffff12,#ffffff00) var(--main)}& .btn:not(.alt,.bad):hover{background:linear-gradient(#ffffff24,#ffffff12) var(--main)}
+& .seg:not(.themes){background:var(--bg)}& .seg [aria-pressed=true]{background:var(--hit);color:var(--ink)}& .seg button:not([aria-pressed=true]){background:none;color:var(--soft)}& .seg button:not([aria-pressed=true]):hover{background:var(--verre);color:var(--ink)}
+& :is(.top,.att,.wbh,#atb,.atbar) .sq0{background:none;color:var(--soft)}& :is(.top,.att,.wbh,#atb,.atbar) .sq0:is(:hover,[aria-pressed=true]){background:var(--sel)!important;color:var(--ink)}
+& .say{background:var(--fill)!important}& .enreg,& #atq,& .wbl,& .wbi button,& kbd,& .dif{background:var(--fill)}& .wbi button:hover{background:var(--hit)}
+& .say button:not(.env){background:none}& .say button:not(.env):hover{background:var(--hit)}
+& #atttys{background:var(--bg)}& #ated .cm-changedLine{background:var(--plus)!important}& #ated .cm-deletedChunk{background:var(--moins)!important}
+& .thr i.nv,& #atarbre .e.n{color:var(--ok)}& ::placeholder{color:var(--soft)}
+& :is(.rwl,label) select{background:var(--fill)}
+}
