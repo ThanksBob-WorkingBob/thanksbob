@@ -5,6 +5,7 @@ import { execFile, execFileSync, spawn } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir, userInfo } from 'node:os';
 import { join } from 'node:path';
+import { reglages } from '../bureau/hebergeur.js';
 import { adresse, lireEtat, panne, programme, serveur } from '../bureau/serveur.js';
 
 const attends = ms => new Promise(r => setTimeout(r, ms));
@@ -65,6 +66,10 @@ const refs = async () => (await git(r, ['for-each-ref', '--format=%(refname)']))
 const o = { skip: !possible && 'pas de serveur ssh sur cet ordinateur' };
 
 test('le serveur dit ce qu’il a', o, async () => { const v = await S.voir(H, PORT); assert.ok(v.nom && v.git === '1' && v.claude === '9.9.9 (Faux)' && v.claudeok === '1'); });
+test('un serveur loué : sa clé et son empreinte à part, même dans un dossier avec une espace', o, async () => {
+  const d = join(D, 'Jean Luc'), f = join(d, 'ssh.conf'), bin = process.env.PATH; mkdirSync(d); writeFileSync(join(d, 'cle'), readFileSync(join(D, 'cle')), { mode: 0o600 }); writeFileSync(f, reglages(d));
+  process.env.PATH = avant; try { const v = await serveur({ git, conf: h => h === H ? f : '' }).voir(H, PORT); assert.ok(v.nom); assert.ok(existsSync(join(d, 'connus'))); } finally { process.env.PATH = bin; }
+});
 test('un travail part, continue seul et revient dans les fichiers', o, async () => {
   const id = 'aaaaaaaaaaa1', etat = await git(r, ['status', '--porcelain']);
   await S.confier(H, PORT, id, 'claude', r, 'Écris "ça" ; $(touch pirate) `id`');

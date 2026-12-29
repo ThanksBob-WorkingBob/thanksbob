@@ -27,6 +27,8 @@ const VOIR = `echo nom=$(uname -n); command -v git >/dev/null && echo git=1
 command -v claude >/dev/null && echo claude=$(claude --version </dev/null 2>/dev/null | head -n 1) && claude auth status </dev/null >/dev/null 2>&1 && echo claudeok=1
 command -v codex >/dev/null && echo codex=$(codex --version </dev/null 2>/dev/null | head -n 1) && codex login status </dev/null >/dev/null 2>&1 && echo codexok=1
 [ -r /proc/meminfo ] && echo mem=$(awk '/MemTotal/ { print $2 }' /proc/meminfo)
+# Un serveur tout neuf installe encore ses outils
+[ -d /var/lib/cloud/instance ] && [ ! -f /var/lib/cloud/instance/boot-finished ] && echo prepare=1
 exit 0`;
 const q = t => `'${String(t).replace(/'/g, `'\\''`)}'`;
 /** Le programme qui travaille sur le serveur, sans l'ordinateur. Le message arrive par l'entrée, jamais dans la ligne de commande. */
@@ -59,12 +61,12 @@ export function lireEtat(ligne, outil) {
   return { id, e: rate ? 'rate' : e, change: change === '1', r: r.slice(0, 6000), o: e === 'marche' ? o : '', m: rate || e === 'coupe' ? (m || clair(x[p + 1]).trim().split('\n').slice(-3).join(' ')).slice(0, 400) : '' };
 }
 
-/** `git(dossier, arguments, options)` est celui d'atelier.js. */
-export function serveur({ git }) {
+/** `git(dossier, arguments, options)` est celui d'atelier.js. `conf(h)` : le fichier de réglages SSH d'un serveur loué depuis Working Bob, sinon rien. */
+export function serveur({ git, conf = () => '' }) {
   const ssh = (h, p, script, { entree, sortie, delai = 40000 } = {}) => new Promise((ok, non) => {
     // Le script voyage en base 64 : aucun interpréteur, des deux côtés, n'y change une lettre.
     const cmd = `sh -c 'eval "$(echo ${Buffer.from(DEBUT + script).toString('base64')} | base64 -d)"'`;
-    const s = spawn('ssh', ['-T', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15', '-o', 'ServerAliveInterval=15', '-o', 'StrictHostKeyChecking=accept-new', '-o', 'ForwardAgent=no', '-o', 'ClearAllForwardings=yes', ...adresse(h, p), cmd], { windowsHide: true });
+    const s = spawn('ssh', ['-T', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15', '-o', 'ServerAliveInterval=15', '-o', 'StrictHostKeyChecking=accept-new', '-o', 'ForwardAgent=no', '-o', 'ClearAllForwardings=yes', ...conf(h) ? ['-F', conf(h)] : [], ...adresse(h, p), cmd], { windowsHide: true });
     let t = '', err = '', n = 0, f = null, clos = false;
     const fin = e => { if (clos) return; clos = true; clearTimeout(tt); e ? non(e) : ok(t); };
     const rate = (m, dit) => { s.kill(); fin(Object.assign(new Error(m), { dit })); };
@@ -95,10 +97,10 @@ export function serveur({ git }) {
   const oublier = async (r, id) => { for (const x of [id, id + '-fait']) await git(r, ['update-ref', '-d', 'refs/bob/' + x]).catch(() => {}); };
 
   return {
-    /** Ce qu'il y a sur le serveur : { nom, git, claude, claudeok, codex, codexok, mem }. */
+    /** Ce qu'il y a sur le serveur : { nom, git, claude, claudeok, codex, codexok, mem, prepare }. */
     async voir(h, p) {
       const t = await ssh(h, p, VOIR), r = {};
-      for (const l of t.split('\n')) { const m = /^(nom|git|claude|claudeok|codex|codexok|mem)=(.*)$/.exec(l.trim()); if (m) r[m[1]] = m[2].slice(0, 80); }
+      for (const l of t.split('\n')) { const m = /^(nom|git|claude|claudeok|codex|codexok|mem|prepare)=(.*)$/.exec(l.trim()); if (m) r[m[1]] = m[2].slice(0, 80); }
       if (!r.nom) refus('serveur'); return r;
     },
     /** Envoie la copie du projet et le message, puis lance l'IA. Rend dès qu'elle travaille. */
