@@ -12,6 +12,8 @@ let rate = 0; const note = (t, ok = true) => { if (!ok) rate++; console.log(`${p
 const D = mkdtempSync(join(tmpdir(), 'projet-')), M = mkdtempSync(join(tmpdir(), 'maison-')), git = (...a) => execFileSync('git', ['-C', D, ...a], { encoding: 'utf8' });
 mkdirSync(join(D, 'src')); writeFileSync(join(D, 'README.md'), '# Boutique\n'); writeFileSync(join(D, 'src', 'prix.js'), 'export const prix = 1;\n');
 git('init', '-q', '-b', 'main'); git('config', 'user.name', 'Essai'); git('config', 'user.email', 'essai@exemple.fr'); git('add', '-A'); git('commit', '-qm', 'Début');
+// Sans ces dossiers, Windows ne donne pas à Electron la place de ses données.
+if (win) for (const d of ['Roaming', 'Local']) mkdirSync(join(M, 'AppData', d), { recursive: true });
 // Ce que Claude Code et Codex ont déjà sur cet ordinateur.
 mkdirSync(join(M, '.claude', 'projects', 'x'), { recursive: true }); mkdirSync(join(M, '.codex'));
 writeFileSync(join(M, '.claude.json'), JSON.stringify({ mcpServers: { notes: { command: 'node', args: ['notes.js'], env: { CLE: 'x' } } } }));
