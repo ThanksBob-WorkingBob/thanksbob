@@ -73,13 +73,6 @@ struct Decouvrir: View {
         }
         .searchable(text: $recherche, prompt: "Rechercher une IA")
         .overlay { if trouves.isEmpty { ContentUnavailableView("Aucune IA trouvée", systemImage: "magnifyingglass") } }
-        #if os(iOS)
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                NavigationLink { Comparer() } label: { Label("Comparer", systemImage: "arrow.left.arrow.right") }
-            }
-        }
-        #endif
     }
 
     @ViewBuilder

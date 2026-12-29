@@ -16,7 +16,7 @@ L'IA s'installe dans le navigateur et répond sur l'appareil, même sans Interne
 | `hebergement` | Votre propre serveur de grandes IA |
 | `tests`, `outils` | Essais automatiques, petits outils |
 | `bureau` | Application pour Windows et Linux |
-| `apple` | Application iPhone, iPad et Mac (iOS 26, macOS 26) |
+| `apple` | Application Mac (macOS 26) |
 | `logo` | Logo, icônes et guide |
 
 ## Composants
@@ -49,7 +49,7 @@ Essayer en local : `python3 -m http.server -d docs`, puis ouvrir `http://localho
 Français, anglais, espagnol, allemand, japonais et coréen. Les textes s'écrivent en français dans le code, puis se traduisent :
 
 - application web et menus de bureau : L`texte` dans le code, traductions dans `docs/js/langues/`. `node outils/langues.mjs` dit ce qui manque.
-- application Mac et iPhone : `apple/ThanksBob/Localizable.xcstrings`.
+- application Mac : `apple/ThanksBob/Localizable.xcstrings`.
 
 Le site https://thanksbob.app/ est dans un autre dépôt, `thanksbob-site`.
 

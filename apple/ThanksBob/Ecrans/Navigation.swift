@@ -4,39 +4,6 @@ import SwiftUI
 struct Navigation: View {
     @Environment(Etat.self) private var etat
 
-    #if os(iOS)
-    @State private var onglet = Ecran.accueil
-
-    var body: some View {
-        @Bindable var etat = etat
-        TabView(selection: $onglet) {
-            Tab("Accueil", systemImage: "house", value: Ecran.accueil) {
-                NavigationStack(path: $etat.chemin) {
-                    Accueil().navigationDestination(for: UUID.self) { DiscussionVue(id: $0) }
-                }
-            }
-            Tab("Discussions", systemImage: "bubble.left", value: Ecran.discussions) {
-                NavigationStack {
-                    Discussions().navigationDestination(for: UUID.self) { DiscussionVue(id: $0) }
-                }
-            }
-            Tab("Découvrir", systemImage: "square.grid.2x2", value: Ecran.decouvrir) {
-                NavigationStack { Decouvrir() }
-            }
-            Tab("Réglages", image: "Ecrou", value: Ecran.reglages) {
-                NavigationStack {
-                    Reglages().navigationDestination(isPresented: $etat.ouvreWidgets) { WidgetsVue() }
-                        .navigationDestination(item: $etat.demandeWidget) { CreerWidget(demande: $0) }
-                }
-            }
-        }
-        .tabBarMinimizeBehavior(.onScrollDown)
-        .onChange(of: etat.rayonIA) { if etat.rayonIA { onglet = .decouvrir } }
-        .onChange(of: etat.ouvreWidgets, initial: true) { if etat.ouvreWidgets { onglet = .reglages } }
-        .onChange(of: etat.demandeWidget) { if etat.demandeWidget != nil { etat.chemin = []; onglet = .reglages } }
-        .onChange(of: etat.chemin, initial: true) { if !etat.chemin.isEmpty { onglet = .accueil } }
-    }
-    #else
     @State private var recherche = ""
 
     private var trouvees: [Discussion] {
@@ -77,7 +44,6 @@ struct Navigation: View {
             }
         }
     }
-    #endif
 }
 
 struct LigneDiscussion: View {

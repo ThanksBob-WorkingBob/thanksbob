@@ -49,10 +49,6 @@ struct Modele: Identifiable, Hashable {
 
     /// Celle proposée au premier lancement : Mistral dès que la mémoire suffit.
     static var conseille: Modele {
-        #if os(iOS)
-        trouver(memoireAppareil < 6 ? "q08" : "m3")!
-        #else
         trouver(memoireAppareil < 8 ? "q2" : memoireAppareil < 16 ? "m3" : "m8")!
-        #endif
     }
 }

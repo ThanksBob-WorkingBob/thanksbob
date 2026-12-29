@@ -48,9 +48,6 @@ struct Accueil: View {
         }
         .fondApp()
         .navigationTitle("Accueil")
-        #if os(iOS)
-        .toolbarVisibility(.hidden, for: .navigationBar)
-        #endif
         .safeAreaBar(edge: .bottom) {
             Composeur(invite: String(localized: "Message")) { etat.commencer(.question, demande: $0) }
         }
