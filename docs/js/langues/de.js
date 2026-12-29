@@ -1928,7 +1928,7 @@ DICO = {
 "Bloqué par Scaleway": "Von Scaleway gesperrt",
 "Avec votre propre compte Scaleway": "Mit Ihrem eigenen Scaleway-Konto",
 "Un hébergeur français, avec des serveurs à Paris. Vous le payez directement, à l’heure. Working Bob prépare le serveur, et le supprime quand vous n’en voulez plus.": "Ein französischer Anbieter mit Servern in Paris. Sie bezahlen ihn direkt, pro Stunde. Working Bob richtet den Server ein und löscht ihn, wenn Sie ihn nicht mehr möchten.",
-"loué depuis {0}": "gemietet seit {0}",
+"loué depuis le {0}": "gemietet seit {0}",
 "Éteindre": "Ausschalten",
 "Allumer": "Einschalten",
 "Choisissez un serveur": "Wählen Sie einen Server",

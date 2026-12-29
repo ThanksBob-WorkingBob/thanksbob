@@ -1928,7 +1928,7 @@ DICO = {
 "Bloqué par Scaleway": "Scaleway によりロックされています",
 "Avec votre propre compte Scaleway": "ご自身の Scaleway アカウントで",
 "Un hébergeur français, avec des serveurs à Paris. Vous le payez directement, à l’heure. Working Bob prépare le serveur, et le supprime quand vous n’en voulez plus.": "パリにサーバーを持つフランスの事業者です。料金は時間単位で直接お支払いいただきます。Working Bob がサーバーを準備し、不要になれば削除します。",
-"loué depuis {0}": "借りてから {0}",
+"loué depuis le {0}": "{0} から利用",
 "Éteindre": "停止",
 "Allumer": "起動",
 "Choisissez un serveur": "サーバーを選んでください",

@@ -3,10 +3,9 @@
 import { L } from './langue.js';
 import { esc } from './texte.js';
 import { PONT, pont } from './dossier.js';
-import { quand } from './fenetre.js';
 
 const COMPTE = 'https://account.scaleway.com/register', CLES = 'https://console.scaleway.com/iam/api-keys';
-export function loue(o, { regl, ecran, travaux }) {
+export function loue(o, { regl, ecran, page, travaux }) {
   const { $, btn, dlg, draw, fermerBtn, shut, toast } = o;
   let e = null, offres = null, occupe = '', err = '', vu = 0, essai = 0;
   const moi = () => e?.l?.find(s => s.moi), prix = n => n.toLocaleString(document.documentElement.lang, { style: 'currency', currency: 'EUR', maximumFractionDigits: 4 }), euros = n => n.toLocaleString(document.documentElement.lang, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
@@ -27,17 +26,17 @@ export function loue(o, { regl, ecran, travaux }) {
   }
   /** Relit l'état chez Scaleway : souvent pendant qu'un serveur démarre, rarement sinon, et seulement si la page est ouverte ou qu'un serveur est loué. */
   async function suivre(vite) {
-    const bouge = moi() && (!['running', 'stopped'].includes(moi().e) || moi().e === 'running' && !regl().nuitv), page = ecran() && o.S().v === 'rg';
-    if (!PONT || occupe || !page && !regl().nuitl || Date.now() - vu < (bouge && page ? 6000 : vite ? 15000 : 300000)) return;
+    const bouge = moi() && (!['running', 'stopped'].includes(moi().e) || moi().e === 'running' && !regl().nuitv), la = ecran() && page();
+    if (!PONT || occupe || !la && !regl().nuitl || Date.now() - vu < (bouge && la ? 6000 : vite ? 15000 : 300000)) return;
     vu = Date.now(); const av = JSON.stringify([e, err, regl().nuitv]);
     try {
       e = await pont('hebetat'); err = ''; poser();
-      if (e.relie && !moi() && !offres && page) offres = await pont('heboffres');
+      if (e.relie && !moi() && !offres && la) offres = await pont('heboffres');
       const a = regl(); if (moi()?.e === 'running' && moi().ip && !a.nuitv) { essai ||= Date.now(); const v = await pont('nuitvoir', a.nuith, '').catch(x => { if (!['injoignable', 'cle', 'serveur'].includes(x.message) || Date.now() - essai > 900000) throw x; }); if (v && !v.prepare) { a.nuitv = v; toast(L`Votre serveur est prêt.`); } }
     } catch (x) { console.error(x); err = x.dit || ''; }
     if (av !== JSON.stringify([e, err, regl().nuitv])) redessiner();
   }
-  setInterval(() => { if (PONT && ecran() && o.S().v === 'rg') suivre(); }, 6000);
+  setInterval(() => { if (PONT && ecran() && page()) suivre(); }, 6000);
   const faire = async (k, f, ...a) => { if (occupe) return; occupe = k; err = ''; draw(1); let r; try { r = await pont(f, ...a); } catch (x) { console.error(x); err = x.dit; } occupe = ''; vu = 0; draw(1); await suivre(true); draw(1); return r; };
 
   const attend = (k, t) => occupe === k ? L`Un instant…` : t, ETATS = () => ({ running: regl().nuitv ? L`En marche` : L`Installation des outils, encore quelques minutes`, starting: L`Démarrage`, stopping: L`Arrêt en cours`, stopped: L`Éteint. Le disque reste facturé.`, 'stopped in place': L`Éteint. Le disque reste facturé.`, locked: L`Bloqué par Scaleway` });
@@ -45,7 +44,7 @@ export function loue(o, { regl, ecran, travaux }) {
     if (!PONT) return '';
     const s = moi(), autres = e?.l?.filter(x => !x.moi) || [], l = [];
     if (!e?.relie) l.push(choix(L`Avec votre propre compte Scaleway`, L`Un hébergeur français, avec des serveurs à Paris. Vous le payez directement, à l’heure. Working Bob prépare le serveur, et le supprime quand vous n’en voulez plus.`, bouton('hebcle', L`Relier`)));
-    else if (s) l.push(choix(esc(s.type) + (s.ip ? ' · ' + esc(s.ip) : ''), (ETATS()[s.e] || esc(s.e)) + (s.le ? ' · ' + L`loué depuis ${quand(s.le)}` : ''), (s.e === 'running' ? bouton('hebpause', attend('pause', L`Éteindre`)) : s.e === 'stopped' ? bouton('hebmarche', attend('pause', L`Allumer`)) : '') + bouton('hebfin:' + s.id, attend('fin', L`Supprimer`))));
+    else if (s) l.push(choix(esc(s.type) + (s.ip ? ' · ' + esc(s.ip) : ''), (ETATS()[s.e] || esc(s.e)) + (s.le ? ' · ' + L`loué depuis le ${new Date(s.le).toLocaleDateString(document.documentElement.lang, { day: 'numeric', month: 'long' })}` : ''), (s.e === 'running' ? bouton('hebpause', attend('pause', L`Éteindre`)) : s.e === 'stopped' ? bouton('hebmarche', attend('pause', L`Allumer`)) : '') + bouton('hebfin:' + s.id, attend('fin', L`Supprimer`))));
     else {
       l.push(choix(L`Choisissez un serveur`, L`Prix donné par Scaleway, sans l’adresse Internet, le disque ni les taxes. 4 Go suffisent pour un projet courant.`, ''));
       if (offres) for (const x of offres) l.push(choix(L`${x.ram} Go de mémoire`, `${L`${x.coeurs} cœurs`} · ${L`disque de ${x.disque} Go`} · ${esc(x.type)}<br>${L`${prix(x.heure)} de l’heure, environ ${euros(x.heure * 730)} par mois`}`, bouton('hebloue:' + x.type, attend(x.type, L`Louer`)))); else l.push(`<div class="rwl"><span class="soft">${err ? '' : L`Un instant…`}</span></div>`);

@@ -19,7 +19,7 @@ export function nuit(o, E, { regl, terminal, liste, ouvrir, libre }) {
   const { $, btn, conv, dlg, draw, fermerBtn, toast, shut } = o;
   const travaux = () => regl().nuit || [], un = id => travaux().find(x => x.id === id), hote = () => (regl().nuith || '').trim();
   let vu = 0, occupe = '', panne = '';
-  const heb = loue(o, { regl, ecran: () => ecran(), travaux: () => travaux() });
+  const heb = loue(o, { regl, ecran: () => ecran(), page: () => E.S.v === 'rg', travaux: () => travaux() });
   const ecran = () => E.S.v === 'rg' && E.S.rg === 'nuit' || E.S.v === 'home';
   const oter = id => { const a = regl(); a.nuit = travaux().filter(x => x.id !== id); if (!a.nuit.length) delete a.nuit; };
 
