@@ -1,17 +1,16 @@
 /* Thanks Bob devient Working Bob : les pièces du dessin et leurs mouvements, pour la bascule des paramètres, le logo du menu et celui du site (js/enseigne.js).
-   data-duo="1" : Working Bob. Aller : le visage devient terminal, « Thanks » s'efface, « Working » se tape. Retour : l'inverse. */
-[data-duo] .fond,[data-duo] .paupieres{fill:#1433ff}[data-duo] :is(.yeux,.barre-b){fill:#fff}[data-duo] .bouche{fill:none;stroke:#fff;stroke-width:16;stroke-linecap:round}[data-duo] .joues{fill:#6f86ff}
-[data-duo] .cerne{fill:none;stroke:#4d68ff;stroke-width:12;opacity:0;transform:scale(.955);transform-origin:128px 128px}
-[data-duo] .yeux ellipse{transform-box:fill-box;transform-origin:center}[data-duo] .paupieres{transform:translateY(-46px)}[data-duo] .barre-b{opacity:0;transform:translateY(-40px)}
+   data-duo="1" : Working Bob. Aller : le visage se concentre, « Thanks » s'efface, « Working » se tape. Retour : l'inverse. */
+[data-duo] .fond,[data-duo] .paupieres{fill:#1433ff}[data-duo] .yeux{fill:#fff}[data-duo] .bouche{fill:none;stroke:#fff;stroke-width:16;stroke-linecap:round}[data-duo] .joues{fill:#6f86ff}
+[data-duo] .traits{transform-origin:128px 159px}
+[data-duo] .yeux ellipse{transform-box:fill-box;transform-origin:center}[data-duo] .paupieres{transform:translateY(-46px)}
 [data-duo] .m-thanks{fill:light-dark(#4a5790,#c9d3ff);clip-path:inset(0)}[data-duo] .m-working{fill:#4d68ff;clip-path:inset(0 100% 0 0)}[data-duo] .m-bob{fill:light-dark(#1433ff,#fff)}
-[data-duo="1"] :is(.fond,.paupieres){fill:#0b1026}[data-duo="1"] :is(.yeux,.barre-b){fill:#4d68ff}[data-duo="1"] .bouche{stroke:#4d68ff}
-[data-duo="1"] .joues{opacity:0}[data-duo="1"] .cerne{opacity:1}[data-duo="1"] .barre-b{opacity:1;transform:none}
+[data-duo="1"] :is(.fond,.paupieres){fill:#0b1026}[data-duo="1"] .yeux{fill:#4d68ff}[data-duo="1"] .bouche{stroke:#4d68ff}
+[data-duo="1"] .joues{opacity:0}[data-duo="1"] .traits{transform:translateY(-31px) scale(1.15)}
 [data-duo="1"] .yeux ellipse{transform:translateY(16px) scale(1.13)}[data-duo="1"] .paupieres{transform:none}
 [data-duo="1"] .m-thanks{clip-path:inset(0 100% 0 0)}[data-duo="1"] .m-working{clip-path:inset(0)}[data-duo="1"] .m-bob{fill:#4d68ff;transform:translateX(9.91%)}
 @media(prefers-reduced-motion:no-preference){
-[data-duo] :is(.fond,.yeux,.bouche,.joues,.cerne){transition:fill .45s,stroke .45s,opacity .3s,d .45s cubic-bezier(.5,0,.2,1) .15s}
-[data-duo] .yeux ellipse{transition:transform .45s cubic-bezier(.5,0,.2,1) .15s}
-[data-duo] .barre-b{transition:transform .4s cubic-bezier(.3,1.5,.5,1),opacity .2s,fill .45s}[data-duo="1"] .barre-b{transition-delay:.3s}
+[data-duo] :is(.fond,.yeux,.bouche,.joues){transition:fill .45s,stroke .45s,opacity .3s,d .45s cubic-bezier(.5,0,.2,1) .15s}
+[data-duo] .yeux ellipse,[data-duo] .traits{transition:transform .45s cubic-bezier(.5,0,.2,1) .15s}
 [data-duo] .paupieres{transition:transform .2s ease-in,fill .45s}[data-duo="1"] .paupieres{transition:transform .28s cubic-bezier(.5,0,.3,1.4) .62s,fill .45s}
 /* Six lettres s'effacent, puis sept se tapent */
 [data-duo] .m-thanks{transition:clip-path .36s steps(6) .34s}[data-duo] .m-working{transition:clip-path .3s steps(7)}[data-duo] .m-bob{transition:transform .36s ease-in-out .3s,fill .45s}
@@ -19,8 +18,7 @@
 }
 /* Le logo du menu : les mêmes pièces, posées à la place exacte de chaque logo */
 .enseigne{grid-template:auto/100%}.enseigne svg{grid-area:1/1;display:block;width:100%;overflow:visible;transform-origin:0 0}
-.enseigne :is(.fond,.paupieres){fill:#0b1026;opacity:0}.enseigne :is(.yeux,.m-bob){fill:var(--l2)}.enseigne .barre-b{fill:#4d68ff}.enseigne .bouche{stroke:var(--l2)}.enseigne .m-thanks{fill:var(--l1);clip-path:inset(-20% 27% -20% 0)}.enseigne .m-working{clip-path:inset(-20% 84.5% -20% 0)}
-.enseigne .cerne{stroke-width:6.2;transform:scale(.976)}
-.enseigne[data-duo="1"] :is(.fond,.paupieres){opacity:1}.enseigne[data-duo="1"] :is(.yeux,.m-bob){fill:#4d68ff}.enseigne[data-duo="1"] .bouche{stroke:#4d68ff}.enseigne[data-duo="1"] .tete-b{transform:translate(2.54%,12.63%) scale(.642)}
+.enseigne .paupieres{fill:#000}.enseigne :is(.yeux,.m-bob){fill:var(--l2)}.enseigne .bouche{stroke:var(--l2)}.enseigne .m-thanks{fill:var(--l1);clip-path:inset(-20% 27% -20% 0)}.enseigne .m-working{clip-path:inset(-20% 84.5% -20% 0)}
+.enseigne[data-duo="1"] :is(.yeux,.m-bob){fill:#4d68ff}.enseigne[data-duo="1"] .bouche{stroke:#4d68ff}.enseigne[data-duo="1"] .tete-b{transform:translateY(-13%)}
 .enseigne[data-duo="1"] .m-thanks{clip-path:inset(-20% 83.6% -20% 0)}.enseigne[data-duo="1"] .m-working{clip-path:inset(-20% 27% -20% 0)}.enseigne[data-duo="1"] .m-bob{transform:translate(8.79%,-3.44%) scale(.9094)}
-@media(prefers-reduced-motion:no-preference){.enseigne .tete-b{transition:transform .45s cubic-bezier(.5,0,.2,1)}.enseigne :is(.fond,.cerne){transition:opacity .15s}.enseigne[data-duo="1"] :is(.fond,.cerne){transition:opacity .25s .22s}.enseigne .paupieres{transition:transform .2s ease-in,opacity .1s .1s}.enseigne[data-duo="1"] .paupieres{transition:transform .28s cubic-bezier(.5,0,.3,1.4) .62s,opacity .1s .5s}}
+@media(prefers-reduced-motion:no-preference){.enseigne .tete-b{transition:transform .45s cubic-bezier(.5,0,.2,1)}}
