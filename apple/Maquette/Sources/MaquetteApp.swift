@@ -27,8 +27,8 @@ struct Racine: View {
     var body: some View {
         TabView(selection: $onglet) {
             Tab("Travaux", systemImage: "checklist", value: Onglet.travaux) { Travaux(relu: $relu, suite: ecran == "suite") }
-                .badge(maquette.ceux(.accord, .relire).count)
-            Tab("Projets", systemImage: "arrow.triangle.pull", value: Onglet.projets) { Projets(tickets: ecran == "tickets") }
+                .badge(maquette.ceux(.accord, .relire).count + maquette.demandes.filter { $0.etat == .prete }.count)
+            Tab("Projets", systemImage: "folder", value: Onglet.projets) { Projets(tickets: ecran == "tickets") }
             Tab("Réglages", systemImage: "gearshape", value: Onglet.reglages) { Reglages() }
         }
         .tabBarMinimizeBehavior(.onScrollDown)

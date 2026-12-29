@@ -46,18 +46,18 @@ struct Relecture: View {
                     } label: { Label("Autres choix", systemImage: "ellipsis") }
                 }
             }
-            .safeAreaInset(edge: .bottom) {
-                VStack(spacing: 8) {
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                VStack(spacing: 10) {
+                    Text("Garder ouvre une pull request dans \(travail.projet).").font(.footnote).foregroundStyle(Palette.doux)
                     HStack(spacing: 10) {
-                        Button { demande = true } label: { Text("Demander un changement").lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity) }
+                        Button { demande = true } label: { Text("Demander un changement").fixedSize() }
                             .buttonStyle(.glass)
                         Button { maquette.garder(travail); fermer() } label: { Text("Garder").frame(maxWidth: .infinity) }
                             .buttonStyle(.glassProminent)
                     }
                     .controlSize(.large).buttonBorderShape(.capsule)
-                    Text("Garder ouvre une pull request dans \(travail.projet).").font(.footnote).foregroundStyle(Palette.doux)
                 }
-                .padding(.horizontal, 16).padding(.vertical, 10)
+                .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 8).frame(maxWidth: .infinity).background(Palette.fond)
             }
             .alert("Que faut-il changer ?", isPresented: $demande) {
                 TextField("Votre demande", text: $message)

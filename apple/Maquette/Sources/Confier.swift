@@ -18,24 +18,23 @@ struct Confier: View {
                     VStack(alignment: .leading, spacing: 10) {
                         TextField("Dites ce qui doit être prêt.", text: $maquette.brouillon, axis: .vertical)
                             .lineLimit(4...8).font(.body).foregroundStyle(Palette.encre)
-                        HStack {
-                            Button("Dicter", systemImage: "mic.fill") {}.buttonStyle(Petit())
-                            Spacer()
-                            Text("Bob peut poser une question avant de partir.").font(.footnote).foregroundStyle(Palette.doux).multilineTextAlignment(.trailing)
-                        }
+                        Button("Dicter", systemImage: "mic.fill") {}.buttonStyle(Petit())
                     }
                     .padding(16).carte(Palette.champ)
 
-                    VStack(spacing: 0) {
-                        Menu {
-                            Picker("Projet", selection: $projet) { ForEach(Exemples.projets, id: \.self) { Text($0).tag($0) } }
-                        } label: { rangee("folder", "Projet", projet) }
-                        Rectangle().fill(Palette.trait).frame(height: 1).padding(.leading, 54)
-                        Menu {
-                            Picker("Qui travaille", selection: $outil) { ForEach(Outil.allCases) { Text($0.nom).tag($0) } }
-                        } label: { rangee("sparkles", "Qui travaille", outil == .auto ? "Auto : la moins chère qui suffit" : outil.nom) }
+                    VStack(alignment: .leading, spacing: 8) {
+                        VStack(spacing: 0) {
+                            Menu {
+                                Picker("Projet", selection: $projet) { ForEach(Exemples.projets, id: \.self) { Text($0).tag($0) } }
+                            } label: { rangee("folder", "Projet", projet) }
+                            Rectangle().fill(Palette.trait).frame(height: 1).padding(.leading, 54)
+                            Menu {
+                                Picker("Qui travaille", selection: $outil) { ForEach(Outil.allCases) { Text($0.nom).tag($0) } }
+                            } label: { rangee("sparkles", "Qui travaille", outil.nom) }
+                        }
+                        .carte()
+                        if outil == .auto { Text("Auto : Bob prend l’IA la moins chère qui suffit.").font(.footnote).foregroundStyle(Palette.doux).padding(.leading, 16) }
                     }
-                    .carte()
 
                     VStack(alignment: .leading, spacing: 12) {
                         Titre("Où")
@@ -54,15 +53,15 @@ struct Confier: View {
             .navigationTitle("Confier un travail")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Annuler") { fermer() } } }
-            .safeAreaInset(edge: .bottom) {
-                VStack(spacing: 8) {
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                VStack(spacing: 10) {
                     Text("Vous relirez les changements avant qu’ils soient gardés.").font(.footnote).foregroundStyle(Palette.doux)
                     Button {
                         maquette.confier(maquette.brouillon, projet: projet, outil: outil, lieu: lieu); maquette.brouillon = ""; fermer()
                     } label: { Text("Confier à Bob").frame(maxWidth: .infinity) }
                         .buttonStyle(.glassProminent).controlSize(.large).buttonBorderShape(.capsule).disabled(vide)
                 }
-                .padding(.horizontal, 16).padding(.vertical, 10)
+                .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 8).frame(maxWidth: .infinity).background(Palette.fond)
             }
         }
     }

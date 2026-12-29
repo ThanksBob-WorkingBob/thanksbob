@@ -16,7 +16,6 @@ struct Travaux: View {
             ScrollViewReader { defile in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 26) {
-                        Enseigne().frame(height: 30).padding(.top, 8)
                         Bandeau()
                         if !decider.isEmpty || !pretes.isEmpty {
                             VStack(alignment: .leading, spacing: 12) {
@@ -48,7 +47,12 @@ struct Travaux: View {
                             if ouvert { ForEach(finis) { LigneFinie(travail: $0) } }
                         }
                     }
-                    .padding(.horizontal, 16).padding(.bottom, 24)
+                    .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 24)
+                }
+                // Le logo reste en haut : rien ne passe sous l'heure et la batterie.
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    HStack { Enseigne().frame(height: 30); Spacer() }
+                        .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 12).background(Palette.fond)
                 }
                 .onAppear { if suite { ouvert = true; defile.scrollTo("encours", anchor: .top) } }
             }
@@ -169,13 +173,15 @@ struct LigneEnCours: View {
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             ProgressView().controlSize(.small).tint(Palette.accent).padding(.top, 2)
-            VStack(alignment: .leading, spacing: 5) {
+            VStack(alignment: .leading, spacing: 6) {
                 Text(travail.titre).font(.headline).foregroundStyle(Palette.encre)
                 Text(verbatim: "\(travail.etape) · \(travail.quand)").font(.subheadline).foregroundStyle(Palette.accent)
-                Origine(travail)
+                HStack(spacing: 8) {
+                    Label("\(travail.projet) · \(travail.lieu.nom)", systemImage: travail.lieu.image).font(.footnote).foregroundStyle(Palette.doux).lineLimit(1)
+                    Spacer(minLength: 8)
+                    Button("Arrêter") { maquette.arreter(travail) }.buttonStyle(Petit())
+                }
             }
-            Spacer(minLength: 8)
-            Button("Arrêter") { maquette.arreter(travail) }.buttonStyle(Petit())
         }
         .padding(16).carte()
     }
