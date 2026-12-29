@@ -42,13 +42,13 @@ struct Utilisation: View {
             .padding(.horizontal, Pas.bord).padding(.bottom, Pas.xl)
         }
         .background(Theme.fond)
-        .safeAreaInset(edge: .top, spacing: 0) {
+        .safeAreaBar(edge: .top, spacing: 0) {
             HStack {
                 Text("Usage").font(.title2.weight(.bold)).foregroundStyle(Theme.encre)
                 Spacer()
                 Button("Fermer", systemImage: "xmark") { fermer() }.buttonStyle(Carre())
             }
-            .padding(.horizontal, Pas.bord).padding(.top, Pas.bord).padding(.bottom, Pas.l).background(Theme.fond)
+            .padding(.horizontal, Pas.bord).padding(.top, Pas.bord).padding(.bottom, Pas.l)
         }
         .presentationBackground(Theme.fond)
     }

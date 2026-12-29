@@ -47,7 +47,7 @@ struct Diff: View {
         }
         .background(Theme.fond)
         .toolbar(.hidden, for: .navigationBar, .tabBar)
-        .safeAreaInset(edge: .top, spacing: 0) {
+        .safeAreaBar(edge: .top, spacing: 0) {
             BarreHaut {
                 HStack(spacing: Pas.s) {
                     Text("\(s.fichiers.count) fichiers").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.encre)
@@ -55,7 +55,7 @@ struct Diff: View {
                 }
             } actions: {}
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        .safeAreaBar(edge: .bottom, spacing: 0) {
             VStack(spacing: Pas.m) {
                 HStack(spacing: Pas.s) {
                     Text(verbatim: "✓ \(s.essais)").font(.code(12, .medium)).foregroundStyle(Theme.vert)
@@ -67,8 +67,8 @@ struct Diff: View {
                     Button { maquette.ouvrirDemande(s); if !chemin.isEmpty { chemin.removeLast() } } label: { Text("Ouvrir la pull request").frame(maxWidth: .infinity) }.buttonStyle(Plein())
                 }
             }
-            .padding(.horizontal, Pas.l).padding(.top, Pas.m).padding(.bottom, Pas.s)
-            .background(Theme.fond).overlay(alignment: .top) { Trait() }
+            .padding(Pas.m).verre()
+            .padding(.horizontal, Pas.l).padding(.vertical, Pas.s)
         }
         .onAppear { if fermes.isEmpty { fermes = Set(s.fichiers.dropFirst(2).map(\.id)) } }
         .alert(cible.isEmpty ? "Demander un changement" : cible, isPresented: $commente) {

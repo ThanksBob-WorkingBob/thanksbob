@@ -93,7 +93,7 @@ struct Nouveau: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .background(Theme.fond)
-        .safeAreaInset(edge: .top, spacing: 0) { Entete(boutons: false) { Text("Nouvelle session") } }
+        .safeAreaBar(edge: .top, spacing: 0) { Entete(boutons: false) { Text("Nouvelle session") } }
     }
 
     /// Le nom de l'IA dans le menu, avec ce qu'il lui reste.

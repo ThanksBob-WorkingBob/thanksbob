@@ -56,7 +56,7 @@ struct Reglages: View {
         }
         .buttonStyle(.plain)
         .background(Theme.fond)
-        .safeAreaInset(edge: .top, spacing: 0) { Entete(boutons: false) { Text("Réglages") } }
+        .safeAreaBar(edge: .top, spacing: 0) { Entete(boutons: false) { Text("Réglages") } }
     }
 
     private func groupe<C: View>(_ titre: String, @ViewBuilder contenu: () -> C) -> some View {

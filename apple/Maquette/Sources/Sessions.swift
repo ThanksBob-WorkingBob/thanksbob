@@ -31,7 +31,7 @@ struct Sessions: View {
         }
         .background(Theme.fond)
         .toolbar(.hidden, for: .navigationBar)
-        .safeAreaInset(edge: .top, spacing: 0) { Entete { Enseigne().frame(height: 26) } }
+        .safeAreaBar(edge: .top, spacing: 0) { Entete { Enseigne().frame(height: 26) } }
     }
 
     private func groupe(_ titre: String, _ liste: [Session]) -> some View {

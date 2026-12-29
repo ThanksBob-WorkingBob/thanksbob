@@ -37,6 +37,8 @@ enum Forme {
     static let haut: CGFloat = 36, choix: CGFloat = 30, icone: CGFloat = 38, envoi: CGFloat = 40
 }
 extension View {
+    /// Liquid Glass, dans la forme de l'application PC. Réservé à ce qui flotte au-dessus de la page : barres, boutons à icône, champ de réponse.
+    func verre() -> some View { glassEffect(.regular, in: .rect(cornerRadius: Forme.carte)) }
     /// Le doigt a besoin de 44 points : la zone à toucher dépasse le bouton, son dessin ne change pas.
     func doigt(_ hauteur: CGFloat) -> some View { contentShape(Rectangle().inset(by: min(0, (hauteur - 44) / 2))) }
 }
@@ -64,14 +66,15 @@ private struct Dessin: View {
     }
 }
 
-/// Un bouton à icône : un carré aux coins arrondis.
+/// Un bouton à icône : un carré aux coins arrondis, en verre. Plein (fort) pour envoyer, sans fond (nu) quand il est déjà posé sur du verre.
 struct Carre: ButtonStyle {
     var cote = Forme.icone, fort = false, nu = false
     @Environment(\.isEnabled) private var actif
     func makeBody(configuration: Configuration) -> some View {
-        let fond = fort ? Color.white.opacity(!actif ? 0.25 : configuration.isPressed ? 0.85 : 1) : Color.white.opacity(configuration.isPressed ? 0.15 : nu ? 0 : 0.09)
+        let fond = fort ? Color.white.opacity(!actif ? 0.25 : configuration.isPressed ? 0.85 : 1) : Color.white.opacity(nu && configuration.isPressed ? 0.15 : 0)
         return configuration.label.labelStyle(.iconOnly).font(.system(size: 16, weight: .medium)).foregroundStyle(fort ? Color.black : Theme.encre)
-            .frame(width: cote, height: cote).background(fond, in: .rect(cornerRadius: Forme.bouton)).doigt(cote)
+            .frame(width: cote, height: cote).background(fond, in: .rect(cornerRadius: Forme.bouton))
+            .glassEffect(fort || nu ? .identity : .regular.interactive(), in: .rect(cornerRadius: Forme.bouton)).doigt(cote)
     }
 }
 

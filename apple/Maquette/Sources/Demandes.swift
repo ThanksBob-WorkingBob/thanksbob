@@ -26,7 +26,7 @@ struct Demandes: View {
         }
         .background(Theme.fond)
         .toolbar(.hidden, for: .navigationBar)
-        .safeAreaInset(edge: .top, spacing: 0) { Entete { Text("GitHub") } }
+        .safeAreaBar(edge: .top, spacing: 0) { Entete { Text("GitHub") } }
     }
 
     private func groupe(_ titre: String, _ liste: [Demande]) -> some View {
@@ -191,7 +191,7 @@ struct DemandeVue: View {
         }
         .background(Theme.fond)
         .toolbar(.hidden, for: .navigationBar, .tabBar)
-        .safeAreaInset(edge: .top, spacing: 0) {
+        .safeAreaBar(edge: .top, spacing: 0) {
             BarreHaut {
                 Text(verbatim: "\(d.projet) #\(d.numero)").font(.code(13, .medium)).foregroundStyle(Theme.encre)
             } actions: {
@@ -202,7 +202,7 @@ struct DemandeVue: View {
                 .menuStyle(.button).buttonStyle(Carre())
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) { bas(d) }
+        .safeAreaBar(edge: .bottom, spacing: 0) { bas(d) }
     }
 
     @ViewBuilder private func bas(_ d: Demande) -> some View {
@@ -213,8 +213,8 @@ struct DemandeVue: View {
                 Button { maquette.agir(d); if !chemin.isEmpty { chemin.removeLast() } } label: { Text(action).frame(maxWidth: .infinity) }
                 .buttonStyle(Plein())
             }
-            .padding(.horizontal, Pas.l).padding(.top, Pas.m).padding(.bottom, Pas.s)
-            .background(Theme.fond).overlay(alignment: .top) { Trait() }
+            .padding(Pas.m).verre()
+            .padding(.horizontal, Pas.l).padding(.vertical, Pas.s)
         }
     }
 }

@@ -82,27 +82,30 @@ struct Destination: View {
 }
 
 struct AvecBarre: ViewModifier {
-    func body(content: Content) -> some View { content.safeAreaInset(edge: .bottom, spacing: 0) { BarreBas() } }
+    func body(content: Content) -> some View { content.safeAreaBar(edge: .bottom, spacing: 0) { BarreBas() } }
 }
 
-/// La barre du bas : l'onglet ouvert est un carré aux coins arrondis, comme la ligne choisie dans le menu de l'application PC.
+/// La barre du bas, en verre : la liste passe dessous. L'onglet ouvert est un carré aux coins arrondis, comme la ligne choisie dans le menu de l'application PC.
 struct BarreBas: View {
     @Environment(Maquette.self) private var maquette
 
     var body: some View {
-        HStack(spacing: Pas.xs) {
-            onglet("Sessions", "text.bubble", .sessions, maquette.rangees(0).count)
-            onglet("GitHub", "arrow.triangle.pull", .demandes, maquette.seules)
-            onglet("Réglages", "gearshape", .reglages, 0)
-            Button { maquette.onglet = .nouveau } label: {
-                Image(systemName: "square.and.pencil").font(.system(size: 19, weight: .medium)).foregroundStyle(Theme.encre).frame(width: 52, height: 48)
-                    .background(maquette.onglet == .nouveau ? Theme.releve : Color.white.opacity(0.09), in: .rect(cornerRadius: Forme.bouton)).contentShape(.rect)
+        HStack(spacing: Pas.s) {
+            HStack(spacing: Pas.xs) {
+                onglet("Sessions", "text.bubble", .sessions, maquette.rangees(0).count)
+                onglet("GitHub", "arrow.triangle.pull", .demandes, maquette.seules)
+                onglet("Réglages", "gearshape", .reglages, 0)
             }
-            .padding(.leading, Pas.s).accessibilityLabel("Nouvelle session").accessibilityAddTraits(maquette.onglet == .nouveau ? .isSelected : [])
+            .padding(Pas.xs).verre()
+            Button { maquette.onglet = .nouveau } label: {
+                Image(systemName: "square.and.pencil").font(.system(size: 19, weight: .medium)).foregroundStyle(Theme.encre).frame(width: 56, height: 56)
+                    .background(Color.white.opacity(maquette.onglet == .nouveau ? 0.16 : 0), in: .rect(cornerRadius: Forme.carte))
+                    .glassEffect(.regular.interactive(), in: .rect(cornerRadius: Forme.carte)).contentShape(.rect)
+            }
+            .accessibilityLabel("Nouvelle session").accessibilityAddTraits(maquette.onglet == .nouveau ? .isSelected : [])
         }
         .buttonStyle(.plain)
-        .padding(.horizontal, Pas.l).padding(.vertical, Pas.s)
-        .background(Theme.fond).overlay(alignment: .top) { Trait() }
+        .padding(.horizontal, Pas.l).padding(.vertical, Pas.xs)
     }
 
     private func onglet(_ nom: String, _ image: String, _ valeur: Onglet, _ nombre: Int) -> some View {
@@ -119,7 +122,7 @@ struct BarreBas: View {
                 Text(nom).font(.caption2.weight(.medium))
             }
             .foregroundStyle(ouvert ? Theme.encre : Theme.doux).frame(maxWidth: .infinity, minHeight: 48)
-            .background(ouvert ? Theme.choisi : Color.clear, in: .rect(cornerRadius: Forme.bouton)).contentShape(.rect)
+            .background(Color.white.opacity(ouvert ? 0.16 : 0), in: .rect(cornerRadius: Forme.bouton)).contentShape(.rect)
         }
         .accessibilityLabel(nombre > 0 ? "\(nom), \(nombre) à traiter" : nom).accessibilityAddTraits(ouvert ? .isSelected : [])
     }
@@ -137,7 +140,7 @@ struct BarreHaut<Titre: View, Actions: View>: View {
             titre.frame(maxWidth: .infinity)
             HStack { actions }.frame(minWidth: Forme.icone)
         }
-        .padding(.horizontal, Pas.l).padding(.top, Pas.xs).padding(.bottom, Pas.s).background(Theme.fond)
+        .padding(.horizontal, Pas.l).padding(.top, Pas.xs).padding(.bottom, Pas.s)
     }
 }
 
@@ -162,6 +165,6 @@ struct Entete<Titre: View>: View {
             }
         }
         .buttonStyle(Carre())
-        .frame(minHeight: 44).padding(.horizontal, Pas.bord).padding(.top, Pas.xs).padding(.bottom, Pas.m).background(Theme.fond)
+        .frame(minHeight: 44).padding(.horizontal, Pas.bord).padding(.top, Pas.xs).padding(.bottom, Pas.m)
     }
 }

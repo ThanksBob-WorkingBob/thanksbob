@@ -30,7 +30,7 @@ struct SessionVue: View {
         .defaultScrollAnchor(.bottom, for: .initialOffset)
         .background(Theme.fond)
         .toolbar(.hidden, for: .navigationBar, .tabBar)
-        .safeAreaInset(edge: .top, spacing: 0) {
+        .safeAreaBar(edge: .top, spacing: 0) {
             BarreHaut {
                 VStack(spacing: 2) {
                     Text(s.titre).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.encre).lineLimit(1)
@@ -50,7 +50,7 @@ struct SessionVue: View {
                 .menuStyle(.button).buttonStyle(Carre())
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) { bas(s) }
+        .safeAreaBar(edge: .bottom, spacing: 0) { bas(s) }
     }
 
     private func bas(_ s: Session) -> some View {
@@ -71,11 +71,9 @@ struct SessionVue: View {
                 }
             }
             .padding(.leading, Pas.l).padding(.trailing, 6).padding(.vertical, 6)
-            .background(Theme.carte, in: .rect(cornerRadius: Forme.carte))
-            .overlay(RoundedRectangle(cornerRadius: Forme.carte).strokeBorder(Theme.trait))
+            .verre()
         }
         .padding(.horizontal, Pas.l).padding(.top, Pas.m).padding(.bottom, Pas.s)
-        .background(Theme.fond)
     }
 }
 
