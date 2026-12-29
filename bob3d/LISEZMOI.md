@@ -48,4 +48,16 @@ L'armure posée par terre et le katana planté, en bas des mails de compte (`sit
 python armure_au_sol.py armure.png 1560 56 armure.blend && python armure_fondre.py armure.png armure.jpg 500
 ```
 
+Bob guerrier au combat, quand personne ne touche à Working Bob (`docs/img/combat.webm`, quatorze secondes en boucle, environ une heure ; interrompu, il reprend où il en était) :
+
+```bash
+python combat.py couches && python combat.py couches film
+```
+
+La même scène, à ouvrir dans Blender, sur une image (ici la 68) :
+
+```bash
+python combat.py couches 68 combat.blend
+```
+
 L'app anime ensuite ces couches avec la carte graphique : voir `docs/js/bob.js`. L'arrivée de l'armure sur le site est dans `site/guerrier.js`, dépôt `thanksbob-site`.

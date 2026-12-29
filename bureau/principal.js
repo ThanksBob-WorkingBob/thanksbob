@@ -15,7 +15,7 @@ const ORIGINE = 'bob://thanksbob', ACCUEIL = ORIGINE + '/';
 const SITE = 'https://app.thanksbob.app';
 // Deux applications sortent de ce dossier : Thanks Bob, et Working Bob (workingbob.cjs), qui s'ouvre sur le code.
 const WORKING = app.getName() === 'Working Bob' || !app.isPackaged && process.argv.includes('--working'), NOM = WORKING ? 'Working Bob' : 'Thanks Bob';
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.ico': 'image/x-icon', '.wasm': 'application/wasm', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8', '.gz': 'application/gzip' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.webm': 'video/webm', '.png': 'image/png', '.ico': 'image/x-icon', '.wasm': 'application/wasm', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8', '.gz': 'application/gzip' };
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'bob', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true, codeCache: true } }]);
 // Un seul dossier de données pour les deux : même compte, et une IA installée une fois sert aux deux.
