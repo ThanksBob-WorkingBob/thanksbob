@@ -673,7 +673,7 @@ export function atelier(o, E) {
     /** Sous la zone d'écriture : dossier, branche, accès. */
     cli,
     acces: () => vu() && PONT ? { direct: !!accesIci(), t: accesIci() ? L`Écrit directement` : L`Demande avant d’écrire` } : null,
-    ligne: () => vu() ? `<button data-a="atcode">${ic('projet')}${esc(conv().gh.d)}</button>${git ? `<button data-a="atbranches">${ic('swap')}${esc(git.branche || '?')}</button>` : ''}<button data-a="atacces">${ic(accesIci() ? 'droit' : 'cadenas')}${accesIci() ? L`Écrit directement` : L`Demande avant d’écrire`}</button>` : '',
+    ligne: () => vu() ? `<button data-a="atcode">${ic('projet')}${esc(conv().gh.d)}</button>${git ? `<button data-a="atbranches">${ic('swap')}${esc(git.branche || '?')}</button>` : ''}<button data-a="atacces" title="${accesIci() ? L`Écrit directement` : L`Demande avant d’écrire`}">${ic(accesIci() ? 'droit' : 'cadenas')}${accesIci() ? L`Écrit directement` : L`Demande avant d’écrire`}</button>` : '',
     /** Carte du projet, dans les détails. */
     carte() {
       if (!vu() || !proj) return '';

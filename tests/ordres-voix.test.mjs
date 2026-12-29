@@ -25,3 +25,7 @@ test('un nom entendu de travers retrouve le bon projet', () => {
   assert.equal(proche('working bob app pc', l), 1); assert.equal(proche('boutiques', l), 2); assert.equal(proche('api tiret prix', l), 3); assert.equal(proche('jardinage', l), null); assert.equal(proche('', l), null);
 });
 test('un nom de branche se dicte', () => { assert.equal(nomBranche('Feature slash paiement tiret deux.'), 'feature/paiement-deux'); assert.equal(nomBranche('correction des prix'), 'correction-des-prix'); assert.equal(nomBranche('../../x; rm'), 'x-rm'); });
+test('les exemples montrés dans chaque langue sont compris', async () => {
+  const { readFileSync } = await import('node:fs'), { runInNewContext } = await import('node:vm');
+  for (const l of ['en', 'de', 'es', 'ja', 'ko']) { const d = runInNewContext(readFileSync(new URL(`../docs/js/langues/${l}.js`, import.meta.url), 'utf8') + ';DICO', {}); for (const [k, v] of Object.entries(d)) if (/^Bob, /.test(k)) assert.equal(ordre(v)?.k, ordre(k)?.k, `${l} : ${v}`); }
+});

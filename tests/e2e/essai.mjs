@@ -634,6 +634,8 @@ await etape('Working Bob : quatre icônes en bas du menu, pull requests et ticke
   await toucher(p, 'go:par'); assert.doesNotMatch(await p.locator('main').innerText(), /Principal/); await toucher(p, 'rg:compte'); assert.doesNotMatch(await p.locator('main').innerText(), /Profils|adulte|enfant/i); assert.equal(await p.locator('[data-a^="add:"], [data-a^="pers:"]').count(), 0); /*photo compte*/
   await p.keyboard.press('Escape'); await pause(250); await toucher(p, 'go:prs'); await toucher(p, 'github');
   await p.fill('#gk', 'github_pat_' + 'a'.repeat(30)); await pause(700); await p.keyboard.press('Escape'); await pause(200);
+  // Sur ces pages, un seul bouton « Retour » remplace les quatre icônes ; il les ramène.
+  assert.equal(await p.locator('nav.side .bas0 button').count(), 1); assert.match(await p.locator('nav.side .bas0').innerText(), /Retour/); await p.locator('nav.side .basr').click(); await pause(250); assert.equal(await p.locator('nav.side .bas0 button').count(), 4);
   await toucher(p, 'go:prs'); await p.waitForSelector('.sui strong');
   const lignes = () => p.locator('.sui b').allInnerTexts();
   assert.deepEqual(await p.locator('.sug').allInnerTexts().then(l => l.map(x => x.replace(/\s+/g, ' '))), ['Créées par moi 2', 'Autres 1']);
@@ -654,7 +656,7 @@ await etape('Working Bob : quatre icônes en bas du menu, pull requests et ticke
   await toucher(p, 'suivues'); await toucher(p, 'suivue:-1'); assert.equal((await lignes()).length, 3);
   await toucher(p, 'suivues'); await toucher(p, 'suivue:0'); assert.equal((await lignes()).length, 1);
   await pause(400); await p.reload(); await p.waitForSelector('.sui'); assert.equal((await lignes()).length, 1, 'le filtre reste après rechargement');
-  await toucher(p, 'go:tickets'); await p.waitForSelector('.sui'); assert.deepEqual(await lignes(), ['Le bouton Payer est trop petit', 'Traduire la page contact']);
+  await p.locator('nav.side .basr').click(); await pause(250); await toucher(p, 'go:tickets'); await p.waitForSelector('.sui'); assert.deepEqual(await lignes(), ['Le bouton Payer est trop petit', 'Traduire la page contact']);
   /*photo tickets*/
   await toucher(p, 'suifiltre'); await toucher(p, 'suimet:genre:moi'); assert.deepEqual(await lignes(), ['Le bouton Payer est trop petit']);
   await toucher(p, 'suifiltre'); await toucher(p, 'suimet:etat:ferme'); await pause(400); assert.match(await p.locator('#suil').innerText(), /Aucun ticket/);

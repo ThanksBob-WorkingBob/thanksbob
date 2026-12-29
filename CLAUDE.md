@@ -27,6 +27,7 @@ Le site https://thanksbob.app/ n'est plus ici (demande du propriétaire) : pages
     (cd bureau && xvfb-run -a node essai-code.js)    # si Working Bob a changé
     (cd bureau && xvfb-run -a node essai-voix.js)    # si la voix de Working Bob a changé
     (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-reglages.js)   # si ses réglages ont changé
+    (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-ensemble.js)   # si plusieurs projets, les discussions entre elles, le mode plan ou l'aperçu en direct ont changé
     (cd bureau && xvfb-run -a node essai-wb.js)      # si le démarrage de l'une des deux applications a changé
 
 `npm run essai` demande Playwright (`npm install`). Ne retirez pas un essai pour passer au vert : corrigez, ou dites ce qui ne passe pas.
