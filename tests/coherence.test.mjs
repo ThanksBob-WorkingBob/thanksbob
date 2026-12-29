@@ -97,3 +97,6 @@ test('installeur : ses conditions d’utilisation sont celles de l’application
   assert.equal(await readFile(new URL('../bureau/conditions.txt', import.meta.url), 'utf8'), installeur(), 'lancez : node bureau/conditions.js');
   assert.ok((await readFile(new URL('../bureau/installeur.nsh', import.meta.url), 'utf8')).includes(`conditions-${EDITION}"`));
 });
+test('traductions : des dictionnaires que l’application peut relire comme du JSON', () => {
+  for (const f of readdirSync(new URL('../docs/js/langues/', import.meta.url))) { const t = readFileSync(new URL('../docs/js/langues/' + f, import.meta.url), 'utf8'); assert.doesNotThrow(() => JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)), f); }
+});

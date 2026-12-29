@@ -15,7 +15,7 @@ test('le message ne passe jamais par la ligne de commande', () => {
   assert.deepEqual(a.slice(0, 2), ['-p', '--output-format']);
   assert.ok(a.includes('acceptEdits') && a.join(' ').includes('--resume abc-123') && a.join(' ').includes('--model sonnet'));
   assert.ok(args('claude').includes('default'), 'sans projet : rien ne s’écrit');
-  assert.deepEqual(args('codex', { session: 't1', ecrit: true }), ['exec', 'resume', 't1', '--json', '--skip-git-repo-check', '--full-auto', '-']);
+  assert.deepEqual(args('codex', { session: 't1', ecrit: true }), ['exec', '--sandbox', 'workspace-write', 'resume', 't1', '--json', '--skip-git-repo-check', '-']);
   assert.throws(() => args('claude', { session: 'x; rm -rf /' }));
   assert.throws(() => args('claude', { modele: '$(id)' }));
   assert.throws(() => args('autre'));

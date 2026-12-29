@@ -5,6 +5,7 @@ import { L } from './langue.js';
 import { ic } from './images.js';
 import { chercher as chercheWeb, esc, profilNav, profilsNav } from './texte.js';
 import { dues, prochain } from './taches.js';
+import { nuit } from './nuit.js';
 import { cotes, differences, sansEspaces } from './depot.js';
 import { TOUS, commande, de, ecrit, prise, touches } from './raccourcis.js';
 import { PONT, pont, revenir, ecrire, secret } from './dossier.js';
@@ -212,18 +213,19 @@ export function atelier(o, E) {
   };
   function fermerY(y) { const i = ttys.indexOf(y); if (i < 0) return; ttys.splice(i, 1); y.t.fermer(); y.el.remove(); if (ta === y.k) ta = ttys.at(-1)?.k ?? 'cmd'; if (!ttys.length && ta === 'cmd' && !lignesT.length) regl().t = false; draw(1); }
   let ouvreY = false;
-  async function terminal() {
+  /** `x`, pour un travail confié à une IA en ligne : { id (projet), tache (message), outil, dir, ligne (commande écrite dans le terminal) }. */
+  async function terminal(x = {}) {
     if (ouvreY) return; ouvreY = true;
     try {
       regl().t = true; montrer();
-      const m = await import('../atelier/terminal.js'), r = await pont('tty', vu() ? proj.id : '', 80, 24);
+      const m = await import('../atelier/terminal.js'), r = await pont('tty', x.id || (vu() ? proj.id : ''), 80, 24, { tache: x.tache || '', outil: x.outil || '', dir: x.dir || '' });
       if (!r) { if (!ttys.length && !lignesT.length) regl().t = false; return draw(1); }
       const el = document.createElement('div'); el.className = 'attty'; ta = r.k; $('#atttys').append(el);
       const y = { ...r, el }; ttys.push(y); tetT();
       y.t = m.creer(el, { corps: regl().taille || 13, taper: t => pont('ttydit', r.k, t).catch(() => {}), taille: (c, l) => pont('ttytaille', r.k, c, l).catch(() => {}), lien: u => /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])[:/]/.test(u) ? naviguer(u.replace('0.0.0.0', 'localhost')) : open(u) });
       pont('ttytaille', r.k, ...y.t.taille()).catch(() => {});
       for (const d of attente.splice(0)) if (d.y === r.k) recevoirY(d);
-      draw(1); y.t.focus();
+      draw(1); y.t.focus(); if (x.ligne) pont('ttydit', r.k, x.ligne).catch(dire);
     } catch (e) { if (e.message === 'sansterm') { ta = 'cmd'; toast(L`Le terminal ne s’ouvre pas sur cet ordinateur. Vous pouvez lancer des commandes une par une.`); draw(1); } else dire(e); }
     finally { ouvreY = false; }
   }
@@ -326,7 +328,7 @@ export function atelier(o, E) {
     terminal: () => o.X.atterm(), neufterm: () => terminal(), cote: () => actions.atcote(), fermeterm: () => actions.atvideterm(),
     enregistrer: () => vider(true), modifs: () => actions.atvue('git'), version: () => actions.atversion(), nav: () => actions.atvue('nav'), recharger: () => actions.atnavva(0),
     jeu() { const a = regl(); if (document.documentElement.classList.contains('clair')) delete a.jeu; else a.jeu = 'clair'; draw(1); },
-    reporter: () => dans() && conv().ms.length && o.X.reporter(conv().id), capture: () => capturer(),
+    reporter: () => dans() && conv().ms.length && o.X.reporter(conv().id), capture: () => capturer(), nuit: () => actions.nuitneuf(),
   };
 
   // ---------- Captures d'écran (Paramètres, Captures d'écran) ----------
@@ -347,6 +349,7 @@ export function atelier(o, E) {
     const a = regl(), veut = { eveil: !!(a.eveil && E.busy), zone: !!a.zone };
     for (const k of ['eveil', 'zone']) if (veut[k] !== dit[k]) { dit[k] = veut[k]; pont(k, veut[k]).catch(e => console.error(e)); }
     if (!prive) { prive = true; if (a.navprive) for (const x of ['', ...profilsNav(a.profils).map(profilNav)]) pont('navvide', x).catch(e => console.error(e)); }
+    N.suivre();
     // Tâches planifiées : une à la fois, quand Bob est libre et que rien n'est en train de s'écrire.
     const t = dues(a.taches)[0];
     if (t && !E.busy && !document.querySelector('dialog[open]') && !$('#say')?.value.trim()) partir(t);
@@ -354,6 +357,7 @@ export function atelier(o, E) {
     let revenu = false; for (const c of E.S.chats) if (c.rp && c.rp <= Date.now()) { delete c.rp; c.ts = Date.now(); revenu = true; }
     if (revenu) draw(1);
   }
+  const N = nuit(o, E, { regl, terminal, libre: () => libre(), liste: () => { if (!rec) recents(); return rec || []; }, ouvrir: p => actions.atprojet(p.id, c_(p.d)) });
   function partir(t) {
     t.der = Date.now(); t.pr = prochain(t);
     shut(); versWorking(E.S, true); start('code');
@@ -499,12 +503,13 @@ export function atelier(o, E) {
     async atecrit() { const c = conv(), g = c?.gh; if (!g?.local || !libre()) return; await vider(); try { await ecrire(g, g.ch); g.ch = {}; for (const p of Object.keys(g.av)) proj?.etats.delete(p); if (proj) proj.vu = ''; await rafraichir(); draw(1); toast(L`Écrit dans vos fichiers`); } catch (e) { dire(e); } },
     async atretour() { const g = conv()?.gh; if (!g?.av || !libre()) return; await vider(); try { await revenir(g); await rafraichir(); draw(1); toast(L`Vos fichiers sont revenus comme avant`); } catch (e) { dire(e); } },
   };
+  Object.assign(actions, N.actions);
   return {
-    recents, liste() { if (!rec) { rec = []; recents(); } return rec; },
+    nuit: N, recents, liste() { if (!rec) { rec = []; recents(); } return rec; },
     accueil() {
       if (!rec) { rec = []; recents(); }
       const f = Object.entries(o.pro).map(([k, p]) => `<button data-a="pro:${k}">${ic(o.relie(k) ? 'ok' : 'plus')}<span><b>${p.f}</b><em>${o.relie(k) ? L`Relié à ${p.n}` : L`Avec votre compte ${p.n}`}</em></span></button>`).join('');
-      return `<div class="wba"><div class="wbd"><button class="btn" data-a="atdossier">${ic('projet')}${L`Ouvrir un dossier`}</button><button class="btn alt" data-a="projetsgh">${L`Projet GitHub`}</button><button class="btn alt" data-a="new:code">${L`Sans projet`}</button></div><h2>${L`Récents`}</h2>${rec.length ? `<div class="wbl">${rec.map(d => `<button data-a="atprojet:${d.id}:${c_(d.nom)}">${ic('projet')}<b>${esc(d.nom)}</b><em>${esc(d.ou)}</em></button>`).join('')}</div>` : `<p class="soft">${L`Ouvrez un dossier : Bob le lit, le modifie avec votre accord et lance vos essais.`}</p>`}<h2>${L`IA pour coder`}</h2><div class="wbi">${o.mod() ? `<button data-a="go:mod">${ic('cube')}<span><b>${esc(o.mod().n)}</b><em>${L`IA actuelle`}</em></span></button>` : `<button data-a="besoin">${ic('cube')}<span><b>${L`Installer Bob`}</b><em>${L`Gratuit, sur cet appareil`}</em></span></button>`}${f}</div><h2>${L`Raccourcis clavier`}</h2><p class="wbk">${[['palette', L`Toutes les commandes`], ['fichier', L`Chercher un fichier`], ['terminal', L`Terminal`], ['droite', L`Panneau de droite`], ['ecrire', L`Écrire à Bob`], ['enregistrer', L`Enregistrer`]].map(([k, t]) => [de(TOUS().find(x => x[0] === k), regl()), t]).filter(x => x[0]).map(([k, t]) => `<span><kbd>${ecrit(k)}</kbd>${t}</span>`).join('')}</p></div>`;
+      return `<div class="wba"><div class="wbd"><button class="btn" data-a="atdossier">${ic('projet')}${L`Ouvrir un dossier`}</button><button class="btn alt" data-a="projetsgh">${L`Projet GitHub`}</button><button class="btn alt" data-a="new:code">${L`Sans projet`}</button>${rec.length ? `<button class="btn alt" data-a="nuitneuf">${L`Confier pour la nuit`}</button>` : ''}</div>${N.accueil()}<h2>${L`Récents`}</h2>${rec.length ? `<div class="wbl">${rec.map(d => `<button data-a="atprojet:${d.id}:${c_(d.nom)}">${ic('projet')}<b>${esc(d.nom)}</b><em>${esc(d.ou)}</em></button>`).join('')}</div>` : `<p class="soft">${L`Ouvrez un dossier : Bob le lit, le modifie avec votre accord et lance vos essais.`}</p>`}<h2>${L`IA pour coder`}</h2><div class="wbi">${o.mod() ? `<button data-a="go:mod">${ic('cube')}<span><b>${esc(o.mod().n)}</b><em>${L`IA actuelle`}</em></span></button>` : `<button data-a="besoin">${ic('cube')}<span><b>${L`Installer Bob`}</b><em>${L`Gratuit, sur cet appareil`}</em></span></button>`}${f}</div><h2>${L`Raccourcis clavier`}</h2><p class="wbk">${[['palette', L`Toutes les commandes`], ['fichier', L`Chercher un fichier`], ['terminal', L`Terminal`], ['droite', L`Panneau de droite`], ['ecrire', L`Écrire à Bob`], ['enregistrer', L`Enregistrer`]].map(([k, t]) => [de(TOUS().find(x => x[0] === k), regl()), t]).filter(x => x[0]).map(([k, t]) => `<span><kbd>${ecrit(k)}</kbd>${t}</span>`).join('')}</p></div>`;
     },
     vu, montrer, vider, lancer, rafraichir, saisie, actions, fichiers() { regl().d = true; vueD = 'fichiers'; montrer(); }, taille: () => peindre(), direct: () => regl().acces === 'direct', regl,
     chercher: q => pont('chercher', proj.id, q), large: () => la() && droit() && innerWidth < 1400,
