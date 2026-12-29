@@ -1,5 +1,5 @@
 // Thanks Bob et Working Bob ont chacun leur numéro A.B.C, qui avance de son côté :
-//   Thanks Bob : VERSION, Working Bob : VERSION_WB (docs/js/config.js). Le site a le sien, dans son dépôt (thanksbob-app).
+//   Thanks Bob : VERSION, Working Bob : VERSION_WB (docs/js/config.js). Le site a le sien, dans son dépôt (thanksbob-site).
 // Les deux applications partagent leur code : un changement commun fait avancer celle qu'il change, ou les deux. La session en juge ; ici, on vérifie qu'au moins une a bougé.
 // Ce qui change dans une branche fait avancer son numéro, et lui seul : un seul chiffre augmenté de 1, ceux de droite à 0.
 // A : grand changement, jugé par la session (voir CLAUDE.md). B : nouvelle fonction. C : corrections seulement.
