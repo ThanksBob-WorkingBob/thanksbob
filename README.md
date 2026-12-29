@@ -51,7 +51,7 @@ Français, anglais, espagnol, allemand, japonais et coréen. Les textes s'écriv
 - application web et menus de bureau : L`texte` dans le code, traductions dans `docs/js/langues/`. `node outils/langues.mjs` dit ce qui manque.
 - application Mac et iPhone : `apple/ThanksBob/Localizable.xcstrings`.
 
-Le site https://thanksbob.app/ est dans un autre dépôt, `thanksbob-app`.
+Le site https://thanksbob.app/ est dans un autre dépôt, `thanksbob-site`.
 
 ## Droits
 

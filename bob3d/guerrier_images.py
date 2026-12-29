@@ -23,9 +23,9 @@ p = Image.new('RGBa', (800, 400)); p.paste(carre('bras', .60, .37, .32, 400), (0
 p = Image.new('RGBa', (800, 800))
 for i, n in enumerate(('dodo', 'surprise', 'clin', 'pense')): p.paste(carre(n, .335, .30, .32, 400), (i % 2 * 400, i // 2 * 400))
 ecrire(p, 'docs/img/guerrier-visages.webp')
-# --- le site, dans son dépôt (thanksbob-app, cloné à côté de celui-ci, ou SITE=dossier) : Bob sans équipement, puis une planche avec chaque pièce, rognée. Sa place est notée dans guerrier.js.
-SITE = os.path.abspath(os.environ.get('SITE') or os.path.join(R, '..', 'thanksbob-app', 'site'))
-if not os.path.isdir(SITE): sys.exit('images du site non refaites : clonez thanksbob-app à côté de ce dépôt')
+# --- le site, dans son dépôt (thanksbob-site, cloné à côté de celui-ci, ou SITE=dossier) : Bob sans équipement, puis une planche avec chaque pièce, rognée. Sa place est notée dans guerrier.js.
+SITE = os.path.abspath(os.environ.get('SITE') or os.path.join(R, '..', 'thanksbob-site', 'site'))
+if not os.path.isdir(SITE): sys.exit('images du site non refaites : clonez thanksbob-site à côté de ce dépôt')
 T = 1000; ecrire(carre('nu', *ENTIER, T), SITE + '/img/guerrier-nu.webp')
 places, x, y, haut, l = {}, 0, 0, 0, 1024; planche = Image.new('RGBa', (l, 2048)); bas = 0
 for nom, im in sorted(((n, carre(n, *ENTIER, T)) for n in ('sabre', 'bras_nus', 'pans', 'rang2', 'rang1', 'rang0', 'etoile', 'bandeau', 'brassard_g', 'brassard_d')), key=lambda c: -(lambda b: b[3] - b[1])(c[1].getbbox())):
