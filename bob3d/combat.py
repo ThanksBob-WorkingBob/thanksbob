@@ -1,42 +1,49 @@
 """Bob guerrier au combat, pour Working Bob : quand personne ne touche à l'application, il dégaine son katana et tranche du code.
 Le code arrive par la droite et tout le décor défile vers la gauche : Bob lévite sans changer de place, et semble avancer (demande du propriétaire).
 
-    python combat.py dossier [images] [scène.blend]     # images : « 0-105 », « 12,40 »… ; toutes par défaut. La scène gardée est la dernière image
-    python combat.py dossier planches                   # les images déjà rendues deviennent docs/img/combat-0.webp, combat-1.webp…
+    python combat.py dossier [images] [scène.blend]     # images : « 0-357 », « 12,40 »… ; toutes par défaut. La scène gardée est la dernière image
+    python combat.py dossier film                       # les images déjà rendues deviennent docs/img/combat.webm (il faut ffmpeg)
 
 Le corps, le pelage et l'armure sont ceux de guerrier.py : ils sont construits une fois, puis chaque point est déplacé à chaque image.
 Les effets sont ceux de l'arrivée du guerrier sur le site (guerrier.js, dépôt thanksbob-site) : lumière et rayons derrière lui, anneaux de choc, traînée bleue, étincelles, braises, éclat en croix.
-D'abord DEBUT images où il dégaine depuis sa pose de repos (jouées à l'envers, il rengaine), puis BOUCLE images qui tournent en rond. IPS images par seconde.
+D'abord DEBUT images où il dégaine depuis sa pose de repos (jouées à l'envers, il rengaine), puis NOMBRE séquences de BOUCLE images, qui se suivent et tournent en rond sans raccord. IPS images par seconde.
 Repères : ceux de Blender, x vers la droite, z vers le haut, y vers le fond. Bob tient entre -1 et 1.
 """
-import glob, math, os, sys
+import math, os, subprocess, sys
 import numpy as np
 from PIL import Image, ImageFilter
 
 IPS, DEBUT, BOUCLE = 24, 22, 84                                # à recopier dans docs/js/bob.js (COMBAT)
-L, H, COL, LIG = 640, 488, 6, 5                                # une case, et les cases d'une planche
+NOMBRE, SUITE, FIN = 4, 8, 9                                   # combien de séquences dans la boucle ; images répétées pour le relais ; images où il rengaine
+L, H = 640, 488                                                # la taille du film
 E, DX, DY = .9751, .0126, -.0029                               # comme images.py : la place du dessin dans l'image de l'app
 X0, X1, Y0 = -.42, 1.74, -.50                                  # le cadre, dans les repères u de docs/js/bob.js ; sa hauteur suit H / L
 monde_x, monde_z = lambda u: ((u - DX) / E - .5) * 2, lambda v: -((v - DY) / E - .5) * 2
 D = sys.argv[1]; os.makedirs(D, exist_ok=True)
 
 
-def planches():
-    """La lueur, puis les planches."""
-    n = DEBUT + BOUCLE; R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'docs', 'img'); tot = 0
-    for f in glob.glob(R + '/combat-*.webp'): os.remove(f)
-    for p in range(math.ceil(n / (COL * LIG))):
-        l = range(p * COL * LIG, min(n, (p + 1) * COL * LIG)); s = Image.new('RGBA', (L * COL, H * math.ceil(len(l) / COL)))
-        for k, i in enumerate(l):
-            a = np.asarray(Image.open(f'{D}/c{i:03d}.png').convert('RGBa'), np.float32) / 255
-            vif = np.clip(a[..., 2] - .62, 0, 1) * 1.7; w = Image.fromarray((np.clip(vif, 0, 1) * 255).astype(np.uint8)); h = sum(np.asarray(w.filter(ImageFilter.GaussianBlur(r * a.shape[1] / 640)), np.float32) / 255 * f for r, f in ((4, .30), (13, .34)))[..., None]
-            h *= min(1, i / 6)                                 # la première image est celle du repos : aucun saut quand elle prend la place
-            o = a + np.concatenate([h * np.array([77, 108, 255]) / 255, h], -1) * (1 - a[..., 3:]); s.paste(Image.fromarray((np.clip(o, 0, 1) * 255).round().astype(np.uint8), 'RGBa').resize((L, H), Image.LANCZOS).convert('RGBA'), (k % COL * L, k // COL * H))
-        f = f'{R}/combat-{p}.webp'; s.save(f, quality=74, alpha_quality=80, method=6); tot += os.path.getsize(f); print(os.path.basename(f), s.size, os.path.getsize(f) // 1024, 'ko')
-    print('en tout', tot // 1024, 'ko')
+def film():
+    """La lueur, puis le film : les couleurs en haut, la transparence en bas."""
+    R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'docs', 'img', 'combat.webm'); n = DEBUT + BOUCLE * NOMBRE
+    rang = [round((DEBUT - 1) * (1 - (k + 1) / FIN)) for k in range(FIN)]; ordre = [*range(n), *range(DEBUT, DEBUT + SUITE), *rang, 0, 0, 0] # il rengaine : le début à l'envers, plus vite ; la dernière image tient un instant
+    cle = ','.join(str((k + .001) / IPS) for k in (DEBUT + 3, n + SUITE))
+    p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{L}x{H * 2}', '-r', str(IPS), '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
+                          '-c:v', 'libvpx-vp9', '-crf', os.environ.get('CRF') or '30', '-b:v', '0', '-row-mt', '1', '-cpu-used', '2', '-auto-alt-ref', '1', '-g', '96', '-force_key_frames', cle, '-an', R], stdin=subprocess.PIPE)
+    faites = {}
+    def faire(i):
+        a = np.asarray(Image.open(f'{D}/c{i:03d}.png').convert('RGBa'), np.float32) / 255
+        vif = np.clip(a[..., 2] - .62, 0, 1) * 1.7; w = Image.fromarray((np.clip(vif, 0, 1) * 255).astype(np.uint8)); h = sum(np.asarray(w.filter(ImageFilter.GaussianBlur(r * a.shape[1] / 640)), np.float32) / 255 * f for r, f in ((4, .30), (13, .34)))[..., None]
+        h = h * min(1, i / 6)                                  # la première image est celle du repos : aucun saut quand elle prend la place
+        o = a + np.concatenate([h * np.array([77, 108, 255]) / 255, h], -1) * (1 - a[..., 3:]); o = np.asarray(Image.fromarray((np.clip(o, 0, 1) * 255).round().astype(np.uint8), 'RGBa').resize((L, H), Image.LANCZOS))
+        return np.concatenate([o[..., :3], np.repeat(o[..., 3:], 3, -1)]).tobytes()
+    for i in ordre:
+        if i < DEBUT + SUITE: f = faites.get(i) or faites.setdefault(i, faire(i))
+        else: f = faire(i)
+        p.stdin.write(f)
+    p.stdin.close(); assert p.wait() == 0; print('combat.webm', len(ordre), 'images', os.path.getsize(R) // 1024, 'ko')
 
 
-if len(sys.argv) > 2 and sys.argv[2] == 'planches': planches(); sys.exit()
+if len(sys.argv) > 2 and sys.argv[2] == 'film': film(); sys.exit()
 
 import bpy, bmesh
 from mathutils import Matrix, Vector
@@ -84,6 +91,39 @@ VITE = 2.7                                                     # la vitesse du d
 CODE = [('</>', O + 11.2, (1.30, .50), .46, -58), ('bug', O + 24.8, (1.34, .06), .46, 62), ('{ }', O + 44.3, (1.36, .88), .46, -60), ('404', O + 49.4, (1.42, .30), .42, -75), ('null', O + 54.5, (1.40, -.24), .42, -62)]
 CHOCS = [(11.6, 1.0, (-.50, .52)), *[(c, f, p) for (_, c, p, *_), f in zip(CODE, (1.2, 1.2, 1., 1., 2.4))]] # image, force, place
 hasard = lambda n: (lambda x: x - math.floor(x))(math.sin(n * 127.1 + 11.7) * 43758.5453) # le même que sur le site
+CHARGE, DECHARGE = O + 35, O + 43                               # l'énergie rentre dans l'étoile, puis part
+VAGUES = []                                                    # les lames de lumière : image du départ, hauteur, inclinaison, taille
+
+# Les autres séquences. Chacune commence et finit dans la même garde, sans vitesse, avec le même dernier grand coup : elles se suivent sans raccord.
+def suite(main, angle, ecrase, penche, elan, houppe, bras, code, chocs=(), charge=(O + 40, O + 50), vagues=()):
+    m = lambda l, a, b=None: piste((O, a), *[(O + k[0], *k[1:]) for k in l], (O + BOUCLE, a if b is None else b))
+    return dict(MAIN=m(main, GARDE_), ANGLE=m(angle, 100, 100 + 360 * round((angle[-1][1] - 100) / 360)), ECRASE=m(ecrase, 0), PENCHE=m(penche, .05), DECALE=m([(k, .5 * (v - .05), *f) for k, v, *f in penche], 0), ELAN=m(elan, 0), HOUPPE=m(houppe, -.08), BRAS=m(bras, -.10),
+                CODE=[(x, O + c, *q) for x, c, *q in code], CHOCS=[(O + c, f, p) for c, f, p in chocs], CHARGE=charge[0], DECHARGE=charge[1], VAGUES=[(O + v[0], *v[1:]) for v in vagues])
+fin_main, fin_angle = [(68, (.20, -.24)), (78, (-.62, -.08))], lambda a: [(68, a - 6), (79, a + 132)]
+SEQUENCES = [{k: globals()[k] for k in ('MAIN', 'ANGLE', 'ECRASE', 'PENCHE', 'DECALE', 'ELAN', 'HOUPPE', 'BRAS', 'CODE', 'CHOCS', 'CHARGE', 'DECHARGE', 'VAGUES')},
+    # la rafale : trois coups qui s'enchaînent, une estocade, et le coup de grâce
+    suite([(7, (-.56, .10)), (10, (.08, -.10), 'v'), (13, (.06, -.26)), (17, (-.02, -.02), 'v'), (19, (-.02, .04)), (23, (.10, -.20), 'v'), (32, (-.52, -.16)), (35, (.34, -.12), 'v'), (43, (.32, -.12)), (50, (-.44, .30)), (53.2, (-.48, .34)), (57, (.18, -.22), 'v')] + fin_main,
+          [(7, 132), (10, -14, 'v'), (13, -34), (17, 74, 'v'), (19, 84), (23, -36, 'v'), (32, -4), (35, 1, 'v'), (43, 3), (50, 146), (53.2, 150), (57, -40, 'v')] + fin_angle(-40),
+          [(7, -.07), (9, .06, 'v'), (13, -.05), (16, .06, 'v'), (19, -.03), (22, .05, 'v'), (31, -.12), (35, .05, 'v'), (43, 0), (52, -.15), (55, .09, 'v'), (59, -.06), (66, 0)], [(7, -.05), (10, .14, 'v'), (17, .02, 'v'), (23, .15, 'v'), (32, -.10), (35, .20, 'v'), (43, .16), (52, -.10), (57, .16, 'v'), (68, .12)],
+          [(8, .02), (16, .06), (24, 0), (31, -.05), (36, .04, 'v'), (44, .02), (52, .13), (57, -.03, 'v'), (68, 0)], [(7, .04), (11, -.22, 'v'), (17, .02, 'v'), (24, -.22, 'v'), (32, .06), (36, -.28, 'v'), (44, -.08), (52, .06), (58, -.26, 'v'), (68, -.06)], [(7, .3), (10, -.4, 'v'), (17, .2, 'v'), (23, -.4, 'v'), (32, .35), (36, -.55, 'v'), (44, -.3), (52, .55), (57, -.35, 'v'), (68, 0)],
+          [('if(', 8.0, (1.32, .46), .42, -58), ('NaN', 14.6, (1.36, .10), .42, 62), ('&&', 20.4, (1.30, .62), .46, -50), ('null', 34.0, (1.56, -.02), .42, 8), ('void', 54.5, (1.36, .24), .50, -62)], [(8.0, 1.2, (1.32, .46)), (14.6, 1.1, (1.36, .10)), (20.4, 1.1, (1.30, .62)), (34.0, 1.5, (1.56, -.02)), (54.5, 2.4, (1.36, .24))], (O + 41, O + 52)),
+    # les vagues : la lame chargée lance des croissants de lumière qui tranchent au loin
+    suite([(8, (-.50, .22)), (11, (.10, -.14), 'v'), (17, (.08, -.20)), (26, (-.34, .42)), (31, (-.36, .46)), (34, (.16, -.18), 'v'), (39, (.12, -.32)), (43, (-.40, .20), 'v'), (50, (-.40, .42)), (53.2, (-.42, .46)), (57, (.18, -.22), 'v')] + fin_main,
+          [(8, 138), (11, -22, 'v'), (17, -28), (26, 128), (31, 134), (34, -30, 'v'), (39, -52), (43, 150, 'v'), (50, 138), (53.2, 142), (57, -40, 'v')] + fin_angle(-40),
+          [(8, -.08), (10, .06, 'v'), (17, 0), (30, -.15), (33, .09, 'v'), (39, -.09), (42, .08, 'v'), (52, -.15), (55, .10, 'v'), (59, -.06), (66, 0)], [(8, -.06), (11, .14, 'v'), (17, .10), (30, -.09), (34, .17, 'v'), (39, .13), (43, -.06, 'v'), (52, -.10), (57, .17, 'v'), (68, .12)],
+          [(9, .03), (18, 0), (30, .14), (35, -.02, 'v'), (39, -.04), (43, .10, 'v'), (52, .15), (57, -.03, 'v'), (68, 0)], [(8, .04), (12, -.22, 'v'), (20, -.08), (30, .06), (35, -.28, 'v'), (43, .10, 'v'), (52, .04), (58, -.28, 'v'), (68, -.06)], [(8, .3), (11, -.45, 'v'), (18, -.1), (30, .55), (34, -.4, 'v'), (43, .4, 'v'), (52, .55), (57, -.35, 'v'), (68, 0)],
+          [('=>', 8.9, (1.32, .40), .46, -58), ('[ ]', 35.4, (1.36, .44), .42, -70), ('var', 37.2, (1.72, -.06), .38, 74), ('++', 44.6, (1.62, .30), .46, 66), ('404', 54.5, (1.38, .22), .46, -62)], [(8.9, 1.2, (1.32, .40)), (35.4, 1.3, (1.36, .44)), (37.2, .9, (1.72, -.06)), (44.6, 1.1, (1.62, .30)), (54.5, 2.4, (1.38, .22))], (O + 20, O + 31), [(33, .16, -.10, .80), (41.6, .22, .16, .74), (54.6, .16, -.10, .92)]),
+    # le bouclier : le sabre tourne devant lui et brise une pluie de caractères
+    suite([(6, (-.40, .02)), (12, (.10, -.02)), (40, (.12, -.02)), (46, (-.44, .20)), (53.2, (-.48, .30)), (57, (.18, -.22), 'v')] + fin_main,
+          [(6, 124), (10, 40, 'a'), (39, -1670, 'l'), (46, -1646, 'v'), (53.2, -1642), (57, -1840, 'v')] + fin_angle(-1840),
+          [(8, -.05), (14, .03), (24, .01), (36, .03), (50, -.15), (55, .09, 'v'), (59, -.06), (66, 0)], [(8, .02), (14, .12), (38, .12), (50, -.10), (57, .16, 'v'), (68, .12)],
+          [(8, 0), (16, .08), (28, .05), (38, .08), (50, .02), (54, .12), (59, -.03), (68, 0)], [(8, 0), (14, -.22), (26, -.16), (38, -.24), (48, .06), (53, .04), (58, -.28, 'v'), (68, -.06)], [(8, .1), (14, -.45), (26, -.30), (38, -.45), (50, .55), (57, -.35, 'v'), (68, 0)],
+          [('0', 14.0, (1.42, .52), .40, -50), ('1', 17.0, (1.50, -.10), .40, 60), (';', 20.0, (1.40, .74), .42, -60), ('x', 23.0, (1.48, .20), .40, 50), ('1', 26.0, (1.36, -.40), .40, -40), ('0', 29.0, (1.46, .58), .40, 55), ('#', 32.0, (1.50, .02), .40, -55), ('?', 35.0, (1.42, .66), .42, 40), ('error', 54.5, (1.40, .20), .46, -62)], [*[(14 + 3 * i, .7, p) for i, p in enumerate([(1.42, .52), (1.50, -.10), (1.40, .74), (1.48, .20), (1.36, -.40), (1.46, .58), (1.50, .02), (1.42, .66)])], (54.5, 2.4, (1.40, .20))], (O + 40, O + 52))]
+TOTAL = DEBUT + BOUCLE * NOMBRE; assert len(SEQUENCES) == NOMBRE
+def placer(i):
+    """La séquence de l'image i devient la courante ; renvoie l'instant dans cette séquence."""
+    if i < DEBUT: globals().update(SEQUENCES[0]); return i
+    n, k = divmod(i - DEBUT, BOUCLE); globals().update(SEQUENCES[n]); return DEBUT + k
 
 
 # ---------- Le corps, construit une fois ----------
@@ -150,7 +190,9 @@ def lumineux(nom, force):
     return m
 
 
+RANG = [0]
 def feu(nom, V, F, T):
+    RANG[0] = RANG[0] % 400 + 1; V = [(x, y - RANG[0] * .0004, z) for x, y, z in V] # jamais deux lumières dans le même plan : elles se mangeraient
     me = bpy.data.meshes.new(nom); me.from_pydata([tuple(map(float, v)) for v in V], [], F); me.update(); a = me.color_attributes.new('teinte', 'FLOAT_COLOR', 'POINT'); a.data.foreach_set('color', np.clip(np.array(T, np.float32), 0, 1).ravel()); me.materials.append(FEU)
     o = bpy.data.objects.new(nom, me); bpy.context.collection.objects.link(o); o.visible_shadow = o.visible_diffuse = o.visible_glossy = o.visible_transmission = False; return o
 
@@ -219,7 +261,7 @@ def effets(t):
         if c < DEBUT: return e * 1.5
         return e + BOUCLE if en_boucle and c >= DEBUT and e < -BOUCLE / 2 else e
     # derrière lui : la lumière, qui respire, et les rayons du grand choc
-    grand = math.exp(-max(depuis(O + 54.5), 0) / 24 * 2.4) if depuis(O + 54.5) > 0 else 0; charge = douce((t - O - 35) / 7) * (1 - douce((t - O - 43) / 3)); tire = math.exp(-(t - 12) / 24 * 3) * (1 - douce((t - 14) / 7)) if t > 12 else 0
+    grand = math.exp(-max(depuis(O + 54.5), 0) / 24 * 2.4) if depuis(O + 54.5) > 0 else 0; charge = douce((t - CHARGE) / 7) * (1 - douce((t - DECHARGE) / 3)); tire = math.exp(-(t - 12) / 24 * 3) * (1 - douce((t - 14) / 7)) if t > 12 else 0
     lueur(-.05, .10, 1.55, BLEU_, brille * (.30 + .03 * math.sin(w * 6 * math.pi)) + .30 * grand + .14 * charge + .22 * tire, 1.6)
     if grand > .04:
         for i in range(18):
@@ -251,6 +293,17 @@ def effets(t):
             s = k * 100 + i; a = hasard(s) * 2 * math.pi; v = (1.1 + 3.0 * hasard(s + .3)) * (.55 + .30 * f); vie = .25 + .5 * hasard(s + .6); o = e / vie
             pos = lambda q: (x + math.cos(a) * v * (1 - math.exp(-5 * q)) / 5 - 1.1 * q, z + math.sin(a) * v * (1 - math.exp(-5 * q)) / 5 - .9 * q * q)
             if o < 1: trait(pos(max(e - .05, 0)), pos(e), .016 * (1 - o) + .004, PALE_ if i % 3 else BLANC, 1 - o * o, -1.95)
+    # les lames de lumière qu'il lance
+    for d, z, incl, taille in VAGUES:
+        e = (t - d) / 24
+        if not 0 <= e < .42: continue
+        x = .55 + 4.2 * e; g = taille * (.75 + .9 * e); a = min(1, e / .05) * (1 - douce((e - .20) / .20)); V, T, F, n, m = [], [], [], 40, 7
+        for i in range(n + 1):
+            w = -1.15 + 2.3 * i / n; ep = .34 * math.cos(w / 1.15 * math.pi / 2) ** .8 + .004
+            for j in range(m):
+                q = j / (m - 1); r_ = g * (1 - ep * (1 - q)); u, v = math.cos(w) * r_ - g * .8, math.sin(w) * r_ * 1.12; c = np.array(BLEU_) * (1 - q ** 3) + np.array(BLANC) * q ** 3
+                V.append((x + u * math.cos(incl) - v * math.sin(incl), -1.72, z + u * math.sin(incl) + v * math.cos(incl))); T.append((*c, a * (.06 + .94 * q ** 1.6)))
+        F = [(i * m + j, i * m + j + 1, (i + 1) * m + j + 1, (i + 1) * m + j) for i in range(n) for j in range(m - 1)]; feu('vague', V, F, T); lueur(x, z, g * .9, BLEU_, .45 * a, -1.70)
     # les braises bleues qui montent
     for i in range(24):
         p = (hasard(i + 7) + w * (1 + i % 2)) % 1; x = 2.3 - 4.2 * p; lueur(x, -.95 + 2.1 * hasard(i + 40) + .5 * p + .05 * math.sin(2 * math.pi * (w * 2 + hasard(i))), .030 + .026 * hasard(i + 2), PALE_, brille * math.sin(p * math.pi) * .95, .9 if i % 3 else -1.8, 5, 16)
@@ -297,7 +350,7 @@ def code(t):
         for i, me in enumerate(LOINS):
             p = ((i * 7 % len(LOINS) + .6 * hasard(i + 500)) / len(LOINS) + (t - DEBUT) / BOUCLE * 2) % 1; mettre(me, 2.35 - 4.5 * p, 1.4, -.85 + 2.35 * ((i * 5 % len(LOINS) + .5 * hasard(i + 520)) / len(LOINS)), .15 * math.sin(6.28 * (p + i)), douce((t - 9) / 8) * douce(p / .08) * douce((1 - p) / .12) * (.7 + .5 * hasard(i + 540)), .4 * math.sin(6.28 * (p * 2 + i)))
     for i, (texte, c, p, taille, coupe) in enumerate(CODE):
-        me, m1, m2 = MOTS[i]; e = (t - c) / 24; p = np.array(p)
+        me, m1, m2 = MOTS[texte, taille, coupe]; e = (t - c) / 24; p = np.array(p)
         if -.42 < e < 0: mettre(me, p[0] - VITE * e, -1.5, p[1] + .05 * math.sin(e * 14 + i), .10 * math.sin(e * 20 + i), douce((e + .42) / .14), .35 * math.sin(e * 11 + i)) # il fonce sur Bob
         elif 0 <= e < .95:                                     # tranché : les deux moitiés s'écartent et filent derrière lui
             a = math.radians(coupe); f = 1 - douce((e - .62) / .33)
@@ -305,7 +358,9 @@ def code(t):
 
 
 # ---------- Une image ----------
-def image(t):
+def image(i):
+    RANG[0] = 0
+    t = placer(i)
     for o in [o for o in bpy.data.objects if o not in NEUFS]: bpy.data.objects.remove(o)
     for me in [m for m in bpy.data.meshes if not m.users]: bpy.data.meshes.remove(me)
     for o, partie, P in SUJETS:
@@ -322,7 +377,7 @@ def image(t):
         if partie == 'sabre': o.matrix_world = M_ @ repos.inverted()
     for o in ACIERS: o.matrix_world = M_; o.hide_render = not dehors
     # les yeux et l'étoile s'allument à chaque coup
-    vif = max([math.exp(-(t - c) / 24 * (5 if c >= DEBUT else 9)) * min(f, 1.4) for c, f, _ in CHOCS if t >= c] + [0]); ch = douce((t - O - 35) / 7) * (1 - douce((t - O - 54) / 6)); allume = max(vif, ch)
+    vif = max([math.exp(-(t - c) / 24 * (5 if c >= DEBUT else 9)) * min(f, 1.4) for c, f, _ in CHOCS if t >= c] + [0]); ch = douce((t - CHARGE) / 7) * (1 - douce((t - DECHARGE - 11) / 6)); allume = max(vif, ch)
     for n, b in (('oeil', .95), ('etoile', .85), ('vif', 1.1), ('trait', .9)): G.M[n].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = b * (1 + (1.5 if n in ('oeil', 'etoile') else .5) * allume)
     # la secousse de l'écran
     x = z = 0
@@ -337,16 +392,16 @@ if __name__ == '__main__':
     qualite, poils = int(os.environ.get('QUALITE') or 14), float(os.environ.get('POILS') or 1)
     construire(qualite, poils); ACIERS = forger(); FEU = lumineux('feu', 1.)
     FACE, FLANC, COUPE, LOIN = G.acier('code', (104, 134, 255), .4, 0, 1.0), G.acier('flanc', (30, 42, 130), .4, .2, .25), G.acier('coupe', (226, 234, 255), .4, 0, 1.6), G.acier('loin', (52, 72, 200), .6, 0, .45)
-    MOTS = []
-    for texte, _, _, taille, coupe in CODE: me = lettres(texte, taille); MOTS.append((me, moitie(me, math.radians(coupe), 1), moitie(me, math.radians(coupe), -1)))
+    MOTS = {}
+    for texte, _, _, taille, coupe in [c for q in SEQUENCES for c in q['CODE']]: me = lettres(texte, taille); MOTS[texte, taille, coupe] = (me, moitie(me, math.radians(coupe), 1), moitie(me, math.radians(coupe), -1))
     LOINS = [lettres(x, .20) for x in ('0', ';', '</', '1', '{', '=>', '01', '}', '#', '()', '!=', '/*')]
     for me in LOINS:
         me.materials[0] = me.materials[1] = LOIN
-    for l in MOTS + [LOINS]:
+    for l in [*MOTS.values(), LOINS]:
         for m in l: m.use_fake_user = True
     CAM = bpy.context.scene.camera; CX, _, CZ = CAM.location; r = bpy.context.scene.render
     r.resolution_percentage = int(os.environ.get('ECHELLE') or 100)
-    l = range(DEBUT + BOUCLE); ch = sys.argv[2] if len(sys.argv) > 2 else ''
+    l = range(TOTAL); ch = sys.argv[2] if len(sys.argv) > 2 else ''
     if ch: l = [i for p in ch.split(',') for i in (range(int(p.split('-')[0]), int(p.split('-')[1]) + 1) if '-' in p else [int(p)])]
     for i in l:
         f = f'{D}/c{i:03d}.png'

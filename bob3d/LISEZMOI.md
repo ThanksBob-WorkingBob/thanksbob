@@ -42,10 +42,10 @@ Le katana qui tranche, sur la ligne « ce que fait l'IA » de Working Bob (`docs
 python katana.py couches katana.blend
 ```
 
-Bob guerrier au combat, quand personne ne touche à Working Bob (`docs/img/combat-*.webp`, environ vingt minutes ; interrompu, il reprend où il en était) :
+Bob guerrier au combat, quand personne ne touche à Working Bob (`docs/img/combat.webm`, quatorze secondes en boucle, environ une heure ; interrompu, il reprend où il en était) :
 
 ```bash
-python combat.py couches && python combat.py couches planches
+python combat.py couches && python combat.py couches film
 ```
 
 La même scène, à ouvrir dans Blender, sur une image (ici la 68) :

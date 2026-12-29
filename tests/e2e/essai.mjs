@@ -805,7 +805,7 @@ await etape('logo de l’application : il suit le mode, se change à part, et ti
   assert.deepEqual(soucis, []); await ctx.close();
 });
 
-await etape('sans activité : Bob guerrier dégaine et combat, un clic le ramène à sa place ; Thanks Bob, lui, s’endort', async () => {
+await etape('sans activité : Bob guerrier dégaine et combat, la souris ou un appui le ramène à sa place ; Thanks Bob, lui, s’endort', async () => {
   for (const [theme, tel, calme] of [['terminal', false, false], ['terminal', true, false], ['terminal', false, true], ['dark', false, false]]) {
     const { p, ctx, soucis } = await ouvrir({ avant: avant + `;(${t => { const x = JSON.parse(localStorage.getItem('thanksbob1')); if (x && !x.combatEssai) { x.theme = t; x.combatEssai = 1; localStorage.setItem('thanksbob1', JSON.stringify(x)); } }})(${JSON.stringify(theme)})`, tel });
     if (calme) await p.emulateMedia({ reducedMotion: 'reduce' });
@@ -816,9 +816,11 @@ await etape('sans activité : Bob guerrier dégaine et combat, un clic le ramèn
     const s = await scene(); assert.ok(s.plein > .1, 'Bob se voit : ' + s.plein); assert.equal(s.prend, 'none', 'la scène ne prend aucun clic');
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'rien ne dépasse');
     if (process.env.PHOTOS) await p.screenshot({ path: `${process.env.PHOTOS}/combat-${tel ? 'tel' : 'pc'}${calme ? '-calme' : ''}.png` });
-    await p.mouse.move(320, 340); await pause(200); assert.ok(await scene(), 'un passage de la souris ne l’arrête pas');
     await p.evaluate(async () => (await import('./js/bob.js')).dormirApres(60000));
-    await p.mouse.click(5, 5); await p.waitForFunction(() => !document.querySelector('canvas.combat'), null, { timeout: 5000 }); await pause(300);
+    // À la souris, un simple mouvement suffit ; au doigt, un appui. Il est revenu en un court instant.
+    await p.evaluate(() => { for (const n of ['pointermove', 'pointerdown']) document.addEventListener(n, () => { window.t0 ??= performance.now(); }, true); (function voir() { if (window.t0 && !document.querySelector('canvas.combat')) window.duree = performance.now() - window.t0; else requestAnimationFrame(voir); })(); });
+    if (tel) await p.touchscreen.tap(5, 5); else await p.mouse.move(320, 340);
+    await p.waitForFunction(() => window.duree, null, { timeout: 5000 }); const duree = await p.evaluate(() => window.duree); console.log(`     retour en ${Math.round(duree)} ms`); assert.ok(duree < 1500, 'retour trop long : ' + duree); await pause(300);
     assert.ok(await p.evaluate(() => { const c = document.querySelector('canvas.bob'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; return d.some((v, i) => i % 4 === 3 && v > 200); }), 'il a repris sa place');
     assert.deepEqual(soucis, []); await ctx.close();
   }
