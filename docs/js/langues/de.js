@@ -2685,5 +2685,6 @@ DICO = {
 "Cette langue n’a pas pu être téléchargée. Vérifiez votre connexion à Internet.": "Diese Sprache konnte nicht heruntergeladen werden. Prüfen Sie Ihre Internetverbindung.",
 "Voir les étapes": "Schritte ansehen",
 "Aucune étape pour l’instant.": "Noch keine Schritte.",
-"J’écris la réponse…": "Ich schreibe die Antwort…"
+"J’écris la réponse…": "Ich schreibe die Antwort…",
+"Copie hors ligne, peut-être pas à jour": "Offline-Kopie, eventuell nicht aktuell"
 }

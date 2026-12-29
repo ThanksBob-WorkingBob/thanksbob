@@ -7,10 +7,11 @@ self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.o
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k.startsWith('thanksbob-') && k !== V && k !== M).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 // Aperçu de code : la page reçoit une origine à part et aucun accès à Internet (mêmes règles que dans apercu.html).
 const FERME = "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; form-action 'none'; base-uri 'none'";
-const isoler = (r, ferme) => {
+const isoler = (r, ferme, copie) => {
   if (!r || r.type === 'opaque' || !r.status) return r;
   const h = new Headers(r.headers);
   if (ferme) h.set('Content-Security-Policy', FERME);
+  if (copie) h.set('X-Copie', '1');   // le site ne répond pas : l'application le dit (app.js)
   h.set('Cross-Origin-Opener-Policy', 'same-origin');
   h.set('Cross-Origin-Embedder-Policy', 'require-corp');
   h.set('Cross-Origin-Resource-Policy', 'same-origin');
@@ -32,7 +33,7 @@ self.addEventListener('fetch', e => {
       return isoler(r, ferme);
     } catch (x) {
       const g = await garde() || page && await c.match('./');
-      if (g) return isoler(g, ferme);
+      if (g) return isoler(g, ferme, true);
       throw x;
     }
   })());

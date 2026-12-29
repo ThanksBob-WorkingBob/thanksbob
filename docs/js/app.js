@@ -19,7 +19,7 @@ import { bob, chatouilleSi, feter } from './bob.js';
 import { economiser } from './eau.js';
 import { quand, rangee, rangs } from './fenetre.js';
 import { visite } from './visite.js';
-import { reglages, preferences, compter, avertir, tempsFini, menage } from './reglages.js';
+import { COPIE, reglages, preferences, compter, avertir, tempsFini, menage } from './reglages.js';
 import { esc, masquer, md as rendre, nu, renvois, extraire } from './texte.js';
 import { reportee } from './taches.js';
 import { ATTENTE as INVITE, deplier } from './partage.js';
@@ -1442,6 +1442,16 @@ if (location.protocol.startsWith('http') && 'serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('controllerchange', () => { garderLangue(); if (avait) { neuve = true; maj(); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; maj(); navigator.serviceWorker.getRegistration().then(r => r?.update()).catch(() => {}); });
   setInterval(maj, 20000);
+  // Le site ne répond pas (pas d'Internet, ou un Wi-Fi qui le bloque) : la page vient de la copie gardée. On le dit à l'ouverture, puis à côté du numéro.
+  const H = document.documentElement.dataset, voir = async () => {
+    const r = await fetch('js/config.js').catch(() => null), c = !r || !!r.headers.get('X-Copie');
+    if (c === !!H.copie) return; if (c) H.copie = '1'; else delete H.copie;
+    if ($('.vers') && !D.open) draw(1);
+    if (!c) navigator.serviceWorker.getRegistration().then(r => r?.update()).catch(() => {});
+    return c;
+  };
+  if (avait) voir().then(c => { if (c && !MANQUE) toast(COPIE); });
+  addEventListener('online', voir); document.addEventListener('visibilitychange', () => { if (!document.hidden) voir(); });
 }
 // La langue choisie reste disponible sans Internet : sw.js garde ce qui passe par lui. Les autres se téléchargent quand on les choisit.
 const garderLangue = () => { if (navigator.serviceWorker.controller) recevoir(LANGUE); };

@@ -2685,5 +2685,6 @@ DICO = {
 "Cette langue n’a pas pu être téléchargée. Vérifiez votre connexion à Internet.": "이 언어를 내려받지 못했습니다. 인터넷 연결을 확인하세요.",
 "Voir les étapes": "단계 보기",
 "Aucune étape pour l’instant.": "아직 단계가 없습니다.",
-"J’écris la réponse…": "답변을 쓰는 중…"
+"J’écris la réponse…": "답변을 쓰는 중…",
+"Copie hors ligne, peut-être pas à jour": "오프라인 사본이며 최신이 아닐 수 있습니다"
 }
