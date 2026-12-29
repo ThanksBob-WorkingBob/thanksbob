@@ -620,7 +620,7 @@ await etape('bascule en haut des paramètres : Thanks Bob, Working Bob, et retou
 });
 
 await etape('site : rien ne passe devant le menu ouvert, sur téléphone et sur ordinateur', async () => {
-  for (const tel of [1, 0]) for (const page of ['site/index.html', 'site/workingbob.html', 'site/abonnements.html']) {
+  for (const tel of [1, 0]) for (const page of ['site/index.html', 'site/workingbob.html', 'site/abonnements.html', 'site/a-propos.html']) {
     const { p, ctx, soucis } = await ouvrir({ tel, page });
     await p.locator('.menu summary:visible').click(); await pause(200);
     const caches = await p.evaluate(() => [...document.querySelectorAll('.menu[open] nav a')].filter(a => {
@@ -638,7 +638,7 @@ await etape('site : Bob et le logo passent de Thanks Bob à Working Bob et retou
     const bouche = () => p.locator('.marque .bouche').getAttribute('d');
     const joue = () => p.waitForSelector('.epique'), fini = () => p.waitForFunction(() => !document.querySelector('.epique'), null, { timeout: 60000 }), opaque = s => p.evaluate(s => getComputedStyle(document.querySelector(s)).opacity, s);
     const accueil = await place();
-    const aller = async () => { if (tel) await p.locator('.menu summary').first().click(); await p.locator('header a[href$="workingbob.html"]:visible').first().click(); await p.waitForURL(/workingbob/); };
+    const aller = async () => { if (tel) await p.locator('.menu summary').first().click(); await p.locator('header a[href$="workingbob"]:visible').first().click(); await p.waitForURL(/workingbob/); };
     await aller(); await joue(); assert.equal(await nom(), 'Thanks Bob', 'la page s’ouvre sur le logo que l’on quitte'); assert.deepEqual(await place(), accueil, 'Bob ne bouge pas d’une page à l’autre');
     await fini(); assert.equal(await nom(), 'Working Bob'); assert.equal(await bouche(), 'M104 190Q128 190 152 190', 'la bouche du logo devient droite'); assert.equal(await opaque('#arme canvas.bob'), '1', 'le Bob vivant a pris la place');
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'rien ne dépasse');
