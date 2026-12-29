@@ -541,7 +541,7 @@ const fauxGithub = vu => ctx => ctx.route('https://api.github.com/**', async r =
   if (m !== 'GET') vu.ecrit.push([m, c, q.postDataJSON()]);
   const rep = { '/user': { login: 'lea' }, '/user/repos': [{ full_name: 'lea/boulangerie', private: true, default_branch: 'main' }], '/git/ref/heads/main': { object: { sha: 'tete' } }, '/git/commits/tete': { tree: { sha: 'base' } },
     '/git/trees/base': { tree: [{ path: 'index.html', type: 'blob', sha: vu.sha, size: 60, mode: '100644' }, { path: 'photo.png', type: 'blob', sha: 'p', size: 9, mode: '100644' }] },
-    ['/git/blobs/' + vu.sha]: { content: b64('<!DOCTYPE html>\n<h1>Bienvenue</h1>\n<p>Ouvert</p>\n') }, '/git/trees': { sha: 'arbre' }, '/git/commits': { sha: 'nouveau', html_url: 'https://github.com/lea/boulangerie/commit/nouveau' }, '/git/refs': {}, '/pulls': { html_url: 'https://github.com/lea/boulangerie/pull/7' }, '/git/refs/heads/main': {} }[c];
+    ['/git/blobs/' + vu.sha]: { content: b64('<!DOCTYPE html>\n<h1>Bienvenue</h1>\n<p>Ouvert</p>\n') }, '/git/trees': { sha: 'arbre' }, '/git/commits': { sha: 'nouveau', html_url: 'https://github.com/lea/boulangerie/commit/nouveau' }, '/git/refs': {}, '/pulls': { html_url: 'https://github.com/lea/boulangerie/pull/7' }, '/git/refs/heads/main': {}, '/pulls/7': vu.pr }[c];
   return r.fulfill(rep ? { status: 200, headers: h, json: rep } : { status: 404, headers: h, body: '{}' });
 });
 await etape('GitHub : relier, lire un projet, proposer une modification, rien sans accord', async () => {
@@ -577,6 +577,11 @@ await etape('GitHub : relier, lire un projet, proposer une modification, rien sa
   await dire(p, 'Change le titre'); await toucher(p, 'ghenv'); await p.locator('[data-a="ghok:1"]').click(); await pause(700);
   assert.deepEqual(vu.ecrit.at(-1), ['PATCH', '/git/refs/heads/main', { sha: 'nouveau', force: false }]);
   assert.deepEqual(soucis.filter(x => !/40[14]|Error: (HTTP|change|reconnecter)/.test(x)), []);
+  // Dans Working Bob, le logo à gauche du nom suit la pull request.
+  await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'theme:terminal'; document.body.append(b); b.click(); b.remove(); }); await pause(400);
+  const suit = async (pr, k) => { vu.pr = pr; await pause(5100); await dire(p, 'Explique ce projet'); await p.waitForSelector(`nav.side .thr .sig[data-k="${k}"]`, { timeout: 8000 }); };
+  await suit({ state: 'open', mergeable: false, mergeable_state: 'dirty' }, 'conflit'); await suit({ state: 'closed', merged: true }, 'fusion');
+  assert.match(await p.locator('nav.side .thr .sig[data-k="fusion"]').getAttribute('aria-label'), /Fusionnée : lea\/boulangerie #7/);
   if (process.env.PHOTOS) for (const [n, w, h] of [['pc', 1366, 850], ['tel', 390, 844]]) { await p.setViewportSize({ width: w, height: h }); }
   await ctx.close();
 });

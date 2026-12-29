@@ -271,8 +271,10 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
 
     async git(id) {
       const r = await aGit(id), pre = (await git(r, ['rev-parse', '--show-prefix'])).trim();
-      const [b, l, s] = await Promise.all([git(r, ['branch', '--show-current']), git(r, ['branch', '--sort=-committerdate', '--format=%(refname:short)']), git(r, ['status', '--porcelain=v1', '-z', '-uall', '--no-renames', '--', '.'])]);
-      return { branche: b.trim(), branches: l.split('\n').filter(x => x && !x.startsWith('(')).slice(0, 100), fichiers: s.split('\0').filter(Boolean).map(x => ({ e: x.slice(0, 2).trim(), p: x.slice(3 + pre.length) })).slice(0, 2000) };
+      const [b, l, s, o] = await Promise.all([git(r, ['branch', '--show-current']), git(r, ['branch', '--sort=-committerdate', '--format=%(refname:short)']), git(r, ['status', '--porcelain=v1', '-z', '-uall', '--no-renames', '--', '.']), git(r, ['config', '--get', 'remote.origin.url']).catch(() => '')]);
+      // Le dépôt GitHub d'où vient ce dossier, sans rien d'autre de l'adresse : elle peut contenir une clé.
+      const origine = /^(?:https?:\/\/(?:[^/@]*@)?|ssh:\/\/git@|git@)github\.com[/:]([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/.exec(o.trim())?.[1] || '';
+      return { origine, branche: b.trim(), branches: l.split('\n').filter(x => x && !x.startsWith('(')).slice(0, 100), fichiers: s.split('\0').filter(Boolean).map(x => ({ e: x.slice(0, 2).trim(), p: x.slice(3 + pre.length) })).slice(0, 2000) };
     },
     /** Le fichier tel que la dernière version enregistrée le contient. */
     async base(id, p) { const r = await aGit(id); await place(r, p); try { return await git(r, ['show', '--no-textconv', 'HEAD:./' + p]); } catch { return null; } },

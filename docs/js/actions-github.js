@@ -88,7 +88,7 @@ export const actionsGithub = (o, E) => { const { $, btn, conv, D, dlg, draw, fer
         const r = await gh.envoyer(p, m, !!direct);
         p.ch = {};
         c.ms.push({ t: (r.direct ? L`C’est enregistré sur GitHub.` : L`La proposition est sur GitHub. Le projet changera quand vous l’accepterez.`) + `\n\n[${r.direct ? L`Voir la modification` : L`Relire et accepter`}](${r.url})`, m: 'Bob' }); c.ts = Date.now();
-        if (e0.isConnected) shut();
+        o.suivrePrs(); if (e0.isConnected) shut();
         if (E.S.conv === c.id && E.S.v === 'chat') draw(); else o.save();
       } catch (e) {
         console.error(e);

@@ -45,7 +45,7 @@ export function effetsWb(o, E, { regl, web, naviguer, montrer }, base) {
   /** Une question à la personne. Fermer la fenêtre, c'est refuser. */
   const demande = async h => {
     for (let i = 0; i < 240 && document.querySelector('dialog[open]'); i++) await attend(500);
-    return new Promise(ok => { dlg(h); const d = document.querySelector('dialog[open]'), f = () => { d?.removeEventListener('close', f); const r = repondre; repondre = null; r?.(0); }; repondre = v => { d?.removeEventListener('close', f); repondre = null; ok(v); }; d?.addEventListener('close', f); });
+    return o.attendre(new Promise(ok => { dlg(h); const d = document.querySelector('dialog[open]'), f = () => { d?.removeEventListener('close', f); const r = repondre; repondre = null; r?.(0); }; repondre = v => { d?.removeEventListener('close', f); repondre = null; ok(v); }; d?.addEventListener('close', f); }));
   };
   async function permis(u) {
     if (iciMeme(u)) return; const h = hote(u);

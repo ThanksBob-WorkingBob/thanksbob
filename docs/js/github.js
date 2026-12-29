@@ -30,6 +30,8 @@ export const moi = async () => (await api('/user')).login;
 export const branches = async d => (await api(`${chem(d)}/branches?per_page=100`)).map(b => b.name);
 export const chercher = q => api('/search/issues?' + new URLSearchParams({ q, sort: 'updated', order: 'desc', per_page: 100 }));
 /** Une pull request entière : lignes ajoutées, conflit. */
+/** La dernière pull request partie d'une branche du dépôt, ou rien. */
+export const demandeDe = async (d, b) => (await api(`${chem(d)}/pulls?state=all&per_page=1&head=${encodeURIComponent(d.split('/')[0] + ':' + b)}`))[0];
 export const demande = (d, n) => api(`${chem(d)}/pulls/${n}`);
 
 /** Fusionne une pull request, avec la méthode choisie dans les paramètres : merge, squash ou rebase. */

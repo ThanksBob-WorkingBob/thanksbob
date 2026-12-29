@@ -587,10 +587,10 @@ html.wb dialog .rang+.btn{margin-top:12px}
 @media(prefers-reduced-motion:no-preference){html:not(.calme) .kat::before{animation:kat 2s steps(40) infinite}@keyframes kat{to{transform:translateX(-1440px)}}html:not(.calme) .fait svg{transition:transform .2s}}
 .wb #app .say .sq[data-a="stop"]{color:var(--ink)}
 
-/* Le petit logo d'une discussion, son point d'état, et le bouton Retour en bas du menu. */
-.wb nav .thr .sig{position:relative;display:grid;place-items:center;flex:none;width:18px;height:18px;color:var(--soft)}.sig :is(img,.lo,svg.i){width:16px;height:16px;margin:0;object-fit:contain}
-.sig:is(.marche,.rate,.attend,.fini)::after{content:"";position:absolute;right:-3px;bottom:-2px;width:7px;height:7px;border-radius:50%;background:var(--main);box-shadow:0 0 0 2px var(--card)}.sig.rate::after{background:#e5484d}.sig.attend::after{background:#e9a23b}.sig.fini::after{background:#35b87a}
-html:not(.calme) .sig.marche::after{animation:sig 1.2s ease-in-out infinite}@keyframes sig{50%{transform:scale(.55);opacity:.6}}@media(prefers-reduced-motion:reduce){.sig.marche::after{animation:none!important}}
+/* Les logos d'une session, à côté de son nom (signes.js), et le bouton Retour en bas du menu. */
+.sig{display:grid;place-items:center;flex:none;width:18px;height:18px;color:var(--soft)}.rang>.sig{flex:none!important;width:26px;min-width:0}.rang>.sig .sg{width:20px;height:20px}.sig :is(img,.lo,svg.i){width:16px;height:16px;margin:0;object-fit:contain}
+.sg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.sg-gris{color:light-dark(#6b6b6b,#a0a0a0)}.sg-bleu{color:light-dark(#2456e6,#6d9bff)}.sg-orange{color:light-dark(#b45f06,#f5a524)}.sg-vert{color:light-dark(#18794e,#4cc38a)}.sg-rouge{color:light-dark(#cd2b31,#ff6b6f)}.sg-violet{color:light-dark(#7440d8,#b794ff)}
+.sg.tourne{animation:sg 1.1s linear infinite}.calme .sg.tourne{animation:none}@keyframes sg{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){.sg.tourne{animation:none!important}}
 .ciul{align-items:flex-start!important;height:auto!important;text-align:left;margin-top:8px;padding-block:8px!important;white-space:normal}.ciul small{display:block;font-weight:400;padding:0!important}.ultra{font-weight:600}
 
 /* Les anciennes réponses hors de l'écran ne sont pas mises en page : une longue discussion s'ouvre plus vite. */

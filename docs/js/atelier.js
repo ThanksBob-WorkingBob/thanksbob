@@ -64,6 +64,7 @@ export function atelier(o, E) {
     const [x] = await pont('lire', p.id, ['package.json']); p.scripts = [];
     if (x.h) try { const g = p.l.some(f => f.p === 'pnpm-lock.yaml') ? 'pnpm' : p.l.some(f => f.p === 'yarn.lock') ? 'yarn' : 'npm'; p.scripts = Object.keys(JSON.parse(x.h).scripts || {}).filter(k => /^[\w:.-]+$/.test(k)).slice(0, 12).map(k => `${g} run ${k}`); } catch {}
     git = await pont('git', p.id).catch(e => { if (e.message !== 'sansgit') console.error(e); return null; });
+    const g = E.S.v === 'chat' && conv()?.gh; if (g?.local === p.id) { const av = g.br; g.br = git?.branche || (git ? '?' : ''); if (git?.origine) g.og = git.origine; else delete g.og; if (av !== g.br) { o.peindreFils(); o.suivrePrs(); } }
   }
   /** Relit ce qui a pu changer hors de l'éditeur. */
   async function rafraichir() {
@@ -285,7 +286,7 @@ export function atelier(o, E) {
   async function lancer(cmd, bob, autre) {
     cmd = cmd.trim(); const q = autre ? { id: autre } : proj; if (!cmd || !q) return null;
     await vider();
-    let n; try { n = await pont('lancer', q.id, cmd, !!bob); } catch (e) { if (bob) throw e; dire(e); return null; }
+    let n; try { const x = pont('lancer', q.id, cmd, !!bob); n = await (bob ? o.attendre(x) : x); } catch (e) { if (bob) throw e; dire(e); return null; }
     if (!n) { if (!bob) $('#atcmd').value = cmd; return null; }
     if (!bob) { if (histo.at(-1) !== cmd) histo.push(cmd); pos = histo.length; }
     const m = { n, cmd, t: '', bob }; lignesT.push(m); lignesT = lignesT.slice(-30); regl().t = true; ta = 'cmd'; montrer();
