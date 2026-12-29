@@ -202,7 +202,7 @@ export function reglages(o) {
     rgat(k, v) { const a = o.S().at ||= { d: true }; if (k === 'pd') tailles.oublier('projet'); if (v) a[k] = v; else delete a[k]; draw(1); }, rgatb(k) { const a = o.S().at ||= { d: true }; if (a[k]) delete a[k]; else a[k] = true; draw(1); o.atelier().retour(); },
     rgferme() { prise.id = ''; o.quitter(); },
     /** La page d'avant dans les paramètres ; à la première, on en sort. */
-    rgretour() { prise.id = ''; const e = pageAvant(); if (!e) return o.quitter(); if (e.v === 'rg') X.rg(e.rg); else o.aller(e.v); },
+    rgretour() { prise.id = ''; const e = pageAvant(); if (!e) return innerWidth < 900 && o.wb() && o.S().v !== 'par' ? o.aller('par') : o.quitter(); if (e.v === 'rg') X.rg(e.rg); else o.aller(e.v); },
     /** Une case d'une liste gardée dans un seul réglage : « a,b ». */
     rgcase(k, v) { const a = o.S().at ||= { d: true }, l = new Set((a[k] || '').split(',').filter(Boolean)); l.has(v) ? l.delete(v) : l.add(v); if (l.size) a[k] = [...l].join(); else delete a[k]; draw(1); },
     rgnav(k) { const a = o.S().at ||= { d: true }, l = new Set((a.sansnav || '').split(',').filter(Boolean)); l.has(k) ? l.delete(k) : l.add(k); if (l.size) a.sansnav = [...l].join(); else delete a.sansnav; draw(1); },
@@ -259,7 +259,10 @@ export function reglages(o) {
       if (!ok && o.S().at?.carch) return dlg(`<h1 id="dt">${L`Archiver cette discussion ?`}</h1><p>${L`Elle quitte le menu. Vous la retrouvez dans Paramètres, Archives.`}</p>${btn(`archive:${i}:1`, L`Archiver`)}${fermerBtn()}`);
       shut(); c.ar = 1; o.S().conv = null; o.aller('home'); toast(L`Discussion archivée`, () => { c.ar = 0; draw(1); }); },
     rg(n) { if (['projets', 'taches'].includes(n) && o.wb()) o.atelier().recents(); o.S().rg = n; o.aller('rg'); }, retourrg() { o.aller('par'); },
-    bascule() { if (o.passer(!terminal.choisi(o.S()))) fondu(() => draw(1)); },
+    bascule() { if (o.passer(!terminal.choisi(o.S()))) fondu(() => {
+      const q = () => document.querySelector('.bascule'), avant = q(); draw(1); const b = q(); if (!b || b === avant) return;
+      const n = b.dataset.duo; b.dataset.duo = +!+n; b.getBoundingClientRect(); b.dataset.duo = n;   // la page change avec le mode : le nouveau bouton joue le passage
+    }); },
     rgs(k) { const S = o.S(); S[k] = !S[k]; draw(1); },
     rgp(k, v) { moi()[k] = v; draw(1); },
     rgweb(v) { o.S().web = v ? v === 'oui' : undefined; draw(1); },

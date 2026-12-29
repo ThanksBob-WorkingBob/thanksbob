@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { site, ia } from './serveurs.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
-const PORT = 8770, IA = 8771, ICI = `http://127.0.0.1:${PORT}/`;
+const PORT = +process.env.PORT_ESSAI || 8770, IA = PORT + 1, ICI = `http://127.0.0.1:${PORT}/`;
 const serveur = await site(PORT), faux = await ia(IA);
 const nav = await chromium.launch();
 let rates = 0;
@@ -560,7 +560,7 @@ await etape('thème Working Bob : il s’applique, survit au rechargement, color
     });
     assert.deepEqual(vu, [[1, 1, 1], '<pre><code>const a = "1"; // fin</code></pre>']);
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'rien ne dépasse');
-    await aller('go:par'); await aller('rg:apparence'); await toucher(p, 'theme:');
+    await aller('go:par'); await toucher(p, 'bascule'); await pause(700);
     assert.equal(await classe(), false); assert.equal(await p.title(), 'Thanks Bob'); assert.ok((await icones()).every(u => !u.includes('working'))); await pause(200); assert.equal(await p.evaluate(() => CSS.highlights.size), 0);
     assert.deepEqual(soucis, []); await ctx.close();
   }
@@ -581,13 +581,13 @@ const demandesGithub = ctx => ctx.route(/^https:\/\/(api\.github\.com|avatars\.g
     '/repos/lea/boulangerie/pulls/37': { additions: 3320, deletions: 407, mergeable: false, base: { ref: 'main' } }, '/repos/lea/boulangerie/pulls/41': { additions: 22, deletions: 0, mergeable: true, base: { ref: 'main' } }, '/repos/atelier/site/pulls/6': { additions: 1, deletions: 1, mergeable: true, base: { ref: 'main' } } }[u.pathname];
   return r.fulfill(rep ? { status: 200, headers: h, json: rep } : { status: 404, headers: h, body: '{}' });
 });
-await etape('Working Bob : quatre lignes en bas du menu, pull requests et tickets de tous les projets', async () => {
+await etape('Working Bob : quatre icônes en bas du menu, pull requests et tickets de tous les projets', async () => {
   const { p, ctx, soucis } = await ouvrir({ avant: avant + ';' + compte + `;(${() => { const x = JSON.parse(localStorage.getItem('thanksbob1')); if (x && !x.suiviEssai) { x.theme = 'terminal'; x.suiviEssai = 1; localStorage.setItem('thanksbob1', JSON.stringify(x)); } }})()`, routes: async c => { await fausseCopie({})(c); await demandesGithub(c); } });
-  assert.deepEqual(await p.locator('nav.side .bas0 button').allInnerTexts(), ['Pull requests', 'Tickets', 'Utilisation', 'Paramètres']);
+  assert.deepEqual(await p.locator('nav.side .bas0 button').evaluateAll(l => l.map(b => b.getAttribute('aria-label'))), ['Pull requests', 'Tickets', 'Utilisation', 'Paramètres']);
   assert.equal(await p.locator('nav.side [data-a="go:mod"], nav.side [data-a="go:cx"]').count(), 0, 'ni choix des IA, ni applications');
   // Ni profil adulte, ni profil enfant, ni code parent dans Working Bob.
   await toucher(p, 'go:par'); assert.doesNotMatch(await p.locator('main').innerText(), /Principal/); await toucher(p, 'rg:compte'); assert.doesNotMatch(await p.locator('main').innerText(), /Profils|adulte|enfant/i); assert.equal(await p.locator('[data-a^="add:"], [data-a^="pers:"]').count(), 0); /*photo compte*/
-  await toucher(p, 'go:prs'); await toucher(p, 'github');
+  await p.keyboard.press('Escape'); await pause(250); await toucher(p, 'go:prs'); await toucher(p, 'github');
   await p.fill('#gk', 'github_pat_' + 'a'.repeat(30)); await pause(700); await p.keyboard.press('Escape'); await pause(200);
   await toucher(p, 'go:prs'); await p.waitForSelector('.sui strong');
   const lignes = () => p.locator('.sui b').allInnerTexts();
@@ -679,8 +679,8 @@ await etape('Google : l’accès d’une heure se prolonge au message suivant, s
 await etape('interrupteurs : petits, le rond reste dedans, la ligne se touche partout', async () => {
   for (const mode of ['', 'terminal']) for (const tel of [false, true]) {
     const { p, ctx, soucis } = await ouvrir({ avant: avant + `;(${m => { const x = JSON.parse(localStorage.getItem('thanksbob1')); if (x && m && !x.swEssai) { x.theme = m; x.swEssai = 1; localStorage.setItem('thanksbob1', JSON.stringify(x)); } }})('${mode}')`, tel });
-    await p.evaluate(() => { for (const a of ['rg:apparence']) { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); } }); await pause(300);
-    const l = p.locator('[role=switch][data-a="big"]'), mesure = () => l.evaluate(e => { const s = e.querySelector('.sw'), c = getComputedStyle(s), r = getComputedStyle(s, '::after'), n = x => parseFloat(x); return { w: s.offsetWidth, h: s.offsetHeight, fin: n(c.paddingLeft) + n(r.marginLeft) + n(r.width), rond: r.width === r.height, ligne: e.offsetHeight }; });
+    await p.evaluate(() => { for (const a of [document.documentElement.classList.contains('terminal') ? 'rg:general' : 'rg:apparence']) { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); } }); await pause(300);
+    const l = p.locator(`[role=switch][data-a="${mode ? 'rgatb:nappli' : 'big'}"]`), mesure = () => l.evaluate(e => { const s = e.querySelector('.sw'), c = getComputedStyle(s), r = getComputedStyle(s, '::after'), n = x => parseFloat(x); return { w: s.offsetWidth, h: s.offsetHeight, fin: n(c.paddingLeft) + n(r.marginLeft) + n(r.width), rond: r.width === r.height, ligne: e.offsetHeight }; });
     const a = await mesure(); assert.deepEqual([a.w, a.h, a.fin, a.rond], [42, 24, 21, true]); assert.ok(a.ligne >= 44, 'assez haut pour un doigt');
     await l.click({ position: { x: 20, y: 20 } }); await pause(400); const b = await mesure(); assert.deepEqual([b.w, b.h, b.fin], [42, 24, 39], 'allumé');
     assert.deepEqual(soucis, []); await ctx.close();
@@ -698,7 +698,7 @@ await etape('Working Bob s’ouvre sur la saisie : une phrase de Bob, le dernier
     await p.fill('#say', 'Changez le titre'); await toucher(p, 'send');
     await p.waitForFunction(() => document.querySelector('main .me')); assert.match(await p.locator('main').innerText(), /Changez le titre/);
     await pause(500); await p.reload(); await p.waitForSelector('main .me'); assert.equal(await p.locator('.ouv').count(), 0, 'une page rechargée reste où elle était');
-    if (!tel) assert.match(await p.locator('nav.side .thr [aria-current="page"]').innerText(), /vieux[^]*Changez le titre/, 'le travail est dans le projet choisi');
+    if (!tel) assert.match(await p.locator('nav.side .thr').innerText(), /vieux\s+Changez le titre/, 'le travail est dans le projet choisi');
     await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'go:home'; document.body.append(b); b.click(); b.remove(); }); await toucher(p, 'lieux'); await toucher(p, 'lieu'); assert.match(await ou(), /Sans projet/);
     const n = await ctx.newPage(); await n.goto(p.url()); await n.waitForSelector('.ouv h1'); assert.match(await n.locator('.ouv h1').innerText(), /Bob/); assert.notEqual(await n.locator('.ouv h1').innerText(), await titre(), 'une autre phrase à l’ouverture suivante'); await n.close();
     assert.deepEqual(soucis.filter(x => !/api\.github|Error: projet/.test(x)), [], 'sans clé GitHub, seul le projet ne se lit pas'); await ctx.close();
@@ -749,11 +749,12 @@ await etape('Working Bob garde la police, les tailles et les places de Thanks Bo
     const formes = () => p.evaluate(() => [...document.querySelectorAll('#app main :is(button,input,textarea,h1,h2,p,.grp,.item)')].map(e => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return [e.tagName, e.dataset.a || '', c.fontFamily, c.fontSize, c.fontWeight, c.padding, Math.round(r.width), Math.round(r.height)].join(' '); }));
     // Demande du propriétaire : des carrés aux coins arrondis. Ovale : le coin prend presque la moitié du plus petit côté. En courbe continue (squircle), le même rayon arrondit moins.
     const ovales = () => p.evaluate(() => [...document.querySelectorAll('#app :is(button,select,.btn)')].filter(e => { const c = getComputedStyle(e), r = e.getBoundingClientRect(), m = Math.min(r.width, r.height), v = parseFloat(c.borderTopLeftRadius) * (c.borderTopLeftRadius.includes('%') ? m / 100 : 1); return m > 16 && v > m * (/squircle|superellipse/.test(c.cornerShape) ? .5 : .4); }).map(e => e.className + ' ' + (e.dataset.a || e.id) + ' ' + getComputedStyle(e).borderRadius));
-    // Le menu et l'accueil de Working Bob sont à lui (demande du propriétaire) : on compare les pages communes.
+    // Le menu, l'accueil et les paramètres de Working Bob sont à lui (demande du propriétaire) : on compare la page commune. Aucun bouton ovale, nulle part.
     for (const ecran of [['go:plus'], ['go:mod'], ['go:par'], ['go:par', 'rg:apparence'], ['go:par', 'rg:voix']]) {
       const vus = [];
       for (const t of ['dark', 'terminal']) { await aller('theme:' + t); for (const a of ecran) await aller(a); await p.mouse.move(0, 0); vus.push(await formes()); }
       assert.deepEqual(await ovales(), [], ecran.join());
+      if (ecran[0] !== 'go:plus') continue;
       // Working Bob n'a ni les profils, ni les mêmes lignes de menu : on compare tout ce que les deux montrent.
       const cle = x => x.split(' ').slice(0, 2).join(' '), commun = (l, autre) => { const k = new Set(autre.map(cle)); return l.filter(x => !/ (theme|logo|pers|go:who|rg:compte):?/.test(x) && !x.includes('bascule') && !x.startsWith('DIV ') && k.has(cle(x))); };
       assert.ok(commun(vus[0], vus[1]).length > 3, ecran.join()); assert.deepEqual(commun(vus[1], vus[0]), commun(vus[0], vus[1]), ecran.join());
@@ -789,18 +790,34 @@ await etape('bascule en haut des paramètres : Thanks Bob, Working Bob, et retou
     await aller('go:par'); await aller('rg:apparence'); await toucher(p, 'theme:light'); if (calme) await toucher(p, 'rgs:calme'); await aller('go:par');
     assert.equal(await p.evaluate(() => document.querySelector('.sc h1, .top h1, h1') && document.querySelector('.sc>button,.sc>.grp').className), 'bascule', 'tout en haut');
     assert.deepEqual(await etat(), ['false', false, 'Thanks Bob']);
-    // Le bouton n'est pas reconstruit : sans cela, l'animation ne partirait pas.
-    await b.evaluate(e => { e.temoin = 1; e.parties = 0; e.addEventListener('transitionrun', () => e.parties++); });
+    // Les paramètres changent avec le mode : le nouveau bouton joue quand même le passage.
+    await p.evaluate(() => { window.parties = 0; document.addEventListener('transitionrun', e => { if (e.target.closest?.('.bascule')) parties++; }); });
     const l = p.locator('nav.side .logo'); if (!tel) await l.evaluate(e => { e.temoin = 1; e.parties = 0; e.addEventListener('transitionrun', () => e.parties++); });
     await b.click(); await pause(1300);
     // Le logo du menu change en même temps, avec la même animation.
     if (!tel) assert.deepEqual(await l.evaluate(e => [e.temoin, e.parties > 0, e.getAttribute('aria-label'), getComputedStyle(e.querySelector('.m-bob')).fill]), [1, true, 'Working Bob', 'rgb(77, 104, 255)']);
     assert.deepEqual(await etat(), ['true', true, 'Working Bob']);
-    const [t, n] = await b.evaluate(e => [e.temoin, e.parties]); assert.equal(t, 1); assert.equal(n > 0, !calme, 'animations : ' + n);
+    const n = await p.evaluate(() => parties); assert.equal(n > 0, !calme, 'animations : ' + n);
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'rien ne dépasse');
     // Deux appuis rapprochés ne se perdent pas, et le thème clair est retrouvé.
     await b.click(); await pause(60); await p.evaluate(() => document.querySelector('.bascule').click()); await p.evaluate(() => document.querySelector('.bascule').click()); await pause(900);
     assert.deepEqual(await etat(), ['false', false, 'Thanks Bob']); assert.equal(await p.evaluate(() => document.documentElement.style.colorScheme), 'light');
+    assert.deepEqual(soucis, []); await ctx.close();
+  }
+});
+
+await etape('Working Bob dans un navigateur : le même menu et les mêmes paramètres que son application', async () => {
+  for (const tel of [false, true]) {
+    const { p, ctx, soucis } = await ouvrir({ avant, tel });
+    const aller = async a => { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); }, a); await pause(200); };
+    await aller('theme:terminal'); await aller('go:home'); if (!tel) assert.match(await p.locator('nav.side').innerText(), /Nouveau travail\s+Projet GitHub/);
+    await aller('go:par'); const l = await p.locator('.rwn [data-a^="rg:"]').evaluateAll(l => l.map(b => b.dataset.a)); assert.ok(l.length >= 25 && l.includes('rg:copies') && l.includes('rg:mcp'), l.join());
+    assert.equal(await p.locator('.rwf .bascule').count(), 1, 'le retour à Thanks Bob');
+    for (const a of l) { await aller(a); const t = await p.locator('.rwf .sc').innerText(); assert.ok(t.length > 15 && !/undefined|\[object|NaN/.test(t), a + ' ' + t.slice(0, 80)); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('.rwf .sc').scrollWidth <= document.querySelector('.rwf .sc').clientWidth + 1), 'rien ne dépasse : ' + a); }
+    // Sur un téléphone : une page à la fois, et le retour ramène aux rubriques.
+    if (tel) { await aller('go:par'); await toucher(p, 'rg:versions'); assert.equal(await p.locator('.rwn').isVisible(), false); await toucher(p, 'rgretour'); assert.equal(await p.locator('.rwn').isVisible(), true); await toucher(p, 'rg:general'); await toucher(p, 'rgretour'); assert.equal(await p.locator('.rwn').isVisible(), true); }
+    await p.click('.rwt [data-a="rgferme"]'); await pause(250); assert.equal(await p.locator('.rwf').count(), 0);
+    if (!tel) { await p.keyboard.press('Control+,'); await pause(300); assert.equal(await p.locator('.rwf').count(), 1, 'raccourci'); await aller('rg:clavier'); assert.doesNotMatch(await p.locator('.rwf .sc').innerText(), /terminal|Ouvrir un dossier/i); }
     assert.deepEqual(soucis, []); await ctx.close();
   }
 });
