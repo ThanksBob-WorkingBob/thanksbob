@@ -1,6 +1,6 @@
 // Mode code : ce que l'application de bureau peut faire dans un dossier que la personne a choisi, et nulle part ailleurs.
 // La page ne connaît que le numéro d'un dossier. Aucune commande ne part sans une fenêtre de l'ordinateur, que la page ne peut pas toucher.
-import { app, desktopCapturer, dialog, nativeImage, powerSaveBlocker, safeStorage, session, shell } from 'electron';
+import { app, desktopCapturer, dialog, nativeImage, powerSaveBlocker, safeStorage, session, shell, webContents } from 'electron';
 import { execFile, spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -185,6 +185,12 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
       const c = await dialog.showOpenDialog(...fenetre() ? [fenetre()] : [], { properties: ['openDirectory', 'createDirectory'], title: L`Ouvrir un dossier`, ...ici ? { defaultPath: ici } : {} });
       if (c.canceled || !c.filePaths[0]) return null;
       return accepter(c.filePaths[0]);
+    },
+    /** Une image de la page montrée dans le navigateur de cette fenêtre, ou d'un morceau. Rien d'autre ne se photographie ainsi. */
+    async photopage(n, r) {
+      const w = Number.isInteger(n) && webContents.fromId(n); if (!w || w.getType() !== 'webview' || w.hostWebContents !== fenetre()?.webContents) refus('absent');
+      const k = r && Object.fromEntries(['x', 'y', 'width', 'height'].map(y => [y, Math.round(+r[y]) || 0])), i = await w.capturePage(...k && k.width > 0 && k.height > 0 && k.width < 20000 && k.height < 20000 ? [k] : []);
+      if (i.isEmpty()) refus('absent'); const l = i.getSize().width; return new Uint8Array((l > 1600 ? i.resize({ width: 1600, quality: 'best' }) : i).toPNG());
     },
     /** Le dossier donné par la commande « workingbob ». */
     async depuisterminal() { const c = principal.dossier(); return c && existsSync(c) ? accepter(c) : null; },

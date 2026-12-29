@@ -18,6 +18,7 @@ import { TOUS, commande, de, ecrit, prise, touches } from './raccourcis.js';
 import { bord } from './tailles.js';
 import { aideEditeur } from './aide-editeur.js';
 import { relecture } from './relecture.js';
+import { designWb } from './design.js';
 import { PONT, pont, revenir, ecrire, secret } from './dossier.js';
 
 const c_ = encodeURIComponent, d_ = decodeURIComponent, nomDe = p => p.split('/').at(-1);
@@ -135,7 +136,7 @@ export function atelier(o, E) {
   function poser() {
     if (boite) return;
     boite = document.createElement('div'); boite.id = 'atelier';
-    boite.innerHTML = `<section id="atd" aria-label="${L`Fichiers du projet`}">${bord('projet')}<div class="att"></div><div class="atc"><div id="atarbre"></div><div class="ate">${bord('arbre')}<div id="atong" role="tablist"></div><div id="ated"></div><div id="atvide"></div><div id="atlig"></div></div></div><div id="atmenu"></div><div id="atnav"><form class="atbar">${bt('atnavva:-1', 'back', L`Page précédente`)}${bt('atnavva:1', 'next', L`Page suivante`)}${bt('atnavva:0', 'relire', L`Recharger la page`)}<input id="atadr" type="text" inputmode="url" autocomplete="off" spellcheck="false" aria-label="${L`Adresse`}" placeholder="localhost:3000">${bt('atnavdehors', 'big', L`Ouvrir dans votre navigateur`)}</form><div id="atweb"></div></div></section>
+    boite.innerHTML = `<section id="atd" aria-label="${L`Fichiers du projet`}">${bord('projet')}<div class="att"></div><div class="atc"><div id="atarbre"></div><div class="ate">${bord('arbre')}<div id="atong" role="tablist"></div><div id="ated"></div><div id="atvide"></div><div id="atlig"></div></div></div><div id="atmenu"></div><div id="atnav"><form class="atbar">${bt('atnavva:-1', 'back', L`Page précédente`)}${bt('atnavva:1', 'next', L`Page suivante`)}${bt('atnavva:0', 'relire', L`Recharger la page`)}<input id="atadr" type="text" inputmode="url" autocomplete="off" spellcheck="false" aria-label="${L`Adresse`}" placeholder="localhost:3000">${bt('atnavdehors', 'big', L`Ouvrir dans votre navigateur`)}${G.boutons(bt)}</form><div id="atdes" hidden></div><div id="atweb"></div></div></section>
       <section id="atb" aria-label="${L`Terminal`}">${bord('terminal')}<div class="att"><div id="attab" role="tablist"></div><span id="atscr"></span><span id="atout"></span></div><div id="atttys"></div><pre id="atsor" tabindex="0"></pre><label class="atcmd"><span aria-hidden="true">❯</span><input id="atcmd" autocomplete="off" spellcheck="false" aria-label="${L`Commande`}" placeholder="${L`Tapez une commande, puis Entrée`}"></label></section>`;
     document.body.append(boite);
     boite.addEventListener('submit', e => e.preventDefault());
@@ -214,7 +215,7 @@ export function atelier(o, E) {
     else {
       webProfil = profil(); web = document.createElement('webview'); web.setAttribute('partition', 'persist:navigateur' + (webProfil ? '-' + webProfil : '')); web.setAttribute('allowpopups', ''); web.src = u; $('#atweb').append(web);
       for (const n of ['did-navigate', 'did-navigate-in-page']) web.addEventListener(n, e => { if (e.isMainFrame !== false && document.activeElement?.id !== 'atadr') $('#atadr').value = e.url; });
-      webPret = false; web.addEventListener('dom-ready', () => { webPret = true; M.pageWeb(web); });
+      webPret = false; web.addEventListener('dom-ready', () => { webPret = true; M.pageWeb(web); G.page(); });
       web.addEventListener('did-fail-load', e => { if (e.isMainFrame && e.errorCode !== -3) toast(L`Cette page ne répond pas.`); });
     }
     $('#atadr').value = u; $('#atadr').blur(); montrer();
@@ -365,7 +366,7 @@ export function atelier(o, E) {
     epingler: () => dans() && o.X.epingle(conv().id), archiver: () => dans() && conv().ms.length && o.X.archive(conv().id), arreter: () => E.busy && o.X.stop(),
     refaire: () => dans() && conv().ms.length > 1 && !conv().ms.at(-1).me && o.X.refaire(), copier() { const c = dans(), i = c ? c.ms.findLastIndex(g => !g.me) : -1; if (i >= 0) o.X.copy(i); },
     ecrire: () => $('#say')?.focus(), dictee: () => o.vx.dicter() || o.X.mic(dans() ? conv().a : 'code'), appel: () => o.vx.faire('appel', 'sansappel'), raconte: () => o.vx.faire('lire', 'sansraconte'), yaps: () => o.vx.faire('boite', 'sansyaps'), ia: () => o.X.ia(), branche: () => actions.atbranches(),
-    mode: () => o.X.modesuiv(), relire: () => dans() && actions.relire(),
+    mode: () => o.X.modesuiv(), relire: () => dans() && actions.relire(), choisirel: () => { actions.atvue('nav'); actions.deschoisir(); }, annoter: () => actions.desannoter(),
     acces() { const a = regl(); if (a.acces) delete a.acces; else a.acces = 'direct'; draw(1); toast(a.acces ? L`Écrit directement` : L`Demande avant d’écrire`); },
     terminal: () => o.X.atterm(), neufterm: () => terminal(), cote: () => actions.atcote(), fermeterm: () => actions.atvideterm(),
     surplace: () => { if (ed && proj?.actif && regl().d && vueD === 'fichiers') ed.surPlace(); else toast(L`Ouvrez d’abord un fichier.`); }, tab: () => aide.actions.tab(), fautes: () => aide.actions.fautes(), enregistrer: () => vider(true), modifs: () => actions.atvue('git'), version: () => actions.atversion(), nav: () => actions.atvue('nav'), recharger: () => actions.atnavva(0),
@@ -423,7 +424,8 @@ export function atelier(o, E) {
   }
   const N = nuit(o, E, { regl, terminal, libre: () => libre(), liste: () => { if (!rec) recents(); return rec || []; }, ouvrir: p => actions.atprojet(p.id, c_(p.d)) });
   const P = plusWb(o, E, { regl, libre: () => libre(), liste: () => { if (!rec) recents(); return rec || []; }, partir: t => partir(t), ouvrir: { projet: () => { if (vu()) return proj; const l = E.S.v === 'chat' ? null : lieu(); return l?.local ? { id: l.local, nom: l.d.split('/').at(-1) } : null; } } });
-  const M = effetsWb(o, E, { regl, web: () => webPret ? web : null, naviguer, montrer: () => { regl()[cleD()] = true; vueD = 'nav'; montrer(); } }, outilsWb(o, E, { regl, terminal, naviguer, libre: () => libre(), projet: () => vu() ? proj : null, rafraichir, plus: P, filmweb: v => M.montreClics(v) }));
+  const G = designWb(o, E, { web: () => webPret ? web : null, montrer: () => { regl()[cleD()] = true; vueD = 'nav'; montrer(); } });
+  const M = effetsWb(o, E, { photo: r => G.photo(r), regl, web: () => webPret ? web : null, naviguer, montrer: () => { regl()[cleD()] = true; vueD = 'nav'; montrer(); } }, outilsWb(o, E, { regl, terminal, naviguer, libre: () => libre(), projet: () => vu() ? proj : null, rafraichir, plus: P, filmweb: v => M.montreClics(v) }));
   async function partir(t) {
     t.der = Date.now(); if (t.q) t.pr = prochain(t);
     let p = t.p; if (p?.id && t.cw) try { p = await copieSeule(p, t.n); } catch (e) { console.error(e); return toast(L`« ${t.n} » n’a pas pu créer sa copie de travail.`); }
@@ -664,7 +666,7 @@ export function atelier(o, E) {
     async atecrit() { const c = conv(), g = c?.gh; if (!g?.local || !libre()) return; await vider(); try { for (const x of tousGh(g)) if (x.local && Object.keys(x.ch).length) { await ecrire(x, x.ch); x.ch = {}; } for (const p of Object.keys(g.av || {})) proj?.etats.delete(p); if (proj) proj.vu = ''; const ecrits = Object.keys(g.av || {}); await rafraichir(); draw(1); toast(L`Écrit dans vos fichiers`); vif(ecrits.find(p => /\.html?$/i.test(p)) || ecrits[0]); aide.ecrit(); } catch (e) { dire(e); } },
     async atretour() { const g = conv()?.gh; if (!tousGh(g).some(x => x.av) || !libre()) return; await vider(); try { for (const x of tousGh(g)) if (x.av) await revenir(x); await rafraichir(); draw(1); toast(L`Vos fichiers sont revenus comme avant`); } catch (e) { dire(e); } },
   };
-  Object.assign(actions, N.actions, P.actions, M.actions, aide.actions, relit.actions);
+  Object.assign(actions, N.actions, P.actions, M.actions, aide.actions, relit.actions, G.actions);
   return {
     nuit: N, outils: M, recents, liste() { if (!rec) { rec = []; recents(); } return rec; },
     lieu,

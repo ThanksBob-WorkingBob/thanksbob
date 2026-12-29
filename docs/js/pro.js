@@ -149,7 +149,7 @@ async function tourClaude({ cle, api, systeme, fil, outils, max, effort, signal,
     texte: m.content.filter(b => b.type === 'text').map(b => b.text).join(''), appels: m.stop_reason === 'tool_use' ? m.content.filter(b => b.type === 'tool_use').map(b => ({ id: b.id, nom: b.name, args: b.input })) : [],
     suite: m.stop_reason === 'pause_turn', fin: m.stop_reason === 'refusal' ? 'refus' : /max_tokens|context_window/.test(m.stop_reason) ? 'coupe' : '',
     par: m.model, u: compte(m.usage),
-    rendre: l => fil.push({ role: 'user', content: l.map(r => ({ type: 'tool_result', tool_use_id: r.id, content: r.t, ...r.e ? { is_error: true } : {} })) }),
+    rendre: l => fil.push({ role: 'user', content: l.map(r => ({ type: 'tool_result', tool_use_id: r.id, content: r.im ? [{ type: 'image', source: { type: 'base64', media_type: r.im.k, data: r.im.d } }, { type: 'text', text: r.t }] : r.t, ...r.e ? { is_error: true } : {} })) }),
   };
 }
 /** Un échange avec GPT. `store: false` : OpenAI ne garde pas la discussion pour la reprendre. */
@@ -177,7 +177,7 @@ async function tourGPT({ cle, api, systeme, fil, outils, max, effort, signal, te
   return {
     texte: t, appels: fin.status === 'completed' ? fin.output.filter(o => o.type === 'function_call').map(o => { let args = null; try { args = JSON.parse(o.arguments); } catch {} return { id: o.call_id, nom: o.name, args }; }) : [],
     fin: refus && !t ? 'refus' : fin.status === 'incomplete' ? 'coupe' : '', par: fin.model || api, u: { i: Math.max(0, (u.input_tokens || 0) - c), c, w: 0, o: u.output_tokens || 0 },
-    rendre: a => fil.push(...a.map(x => ({ type: 'function_call_output', call_id: x.id, output: x.t }))),
+    rendre: a => fil.push(...a.map(x => ({ type: 'function_call_output', call_id: x.id, output: x.im ? [{ type: 'input_image', image_url: `data:${x.im.k};base64,${x.im.d}` }, { type: 'input_text', text: x.t }] : x.t }))),
   };
 }
 
@@ -217,7 +217,8 @@ async function tourAutre({ f, cle, api, systeme, fil, outils, signal, texte }) {
     // La réflexion est facturée comme du texte reçu, même quand elle est comptée à part.
     u: { i: e - c, c, w: 0, o: Math.max(u?.completion_tokens ?? Math.ceil(t.length / 3.5), (u?.total_tokens || 0) - e), ...f === 'openrouter' && u?.cost >= 0 ? { d: u.cost } : {} },
     appels: fin === 'length' ? [] : appels.map(a => { let args = null; try { args = JSON.parse(a.function.arguments || '{}'); } catch {} return { id: a.id, nom: a.function.name, args }; }),
-    rendre: l => fil.push(...l.map(x => ({ role: 'tool', tool_call_id: x.id, content: x.t }))),
+    // Ces IA ne reçoivent que du texte en retour d'un outil : l'image suit, dans un message à part.
+    rendre: l => { fil.push(...l.map(x => ({ role: 'tool', tool_call_id: x.id, content: x.t }))); const v = l.filter(x => x.im); if (v.length) fil.push({ role: 'user', content: [{ type: 'text', text: 'The image given by the tool:' }, ...v.map(x => ({ type: 'image_url', image_url: { url: `data:${x.im.k};base64,${x.im.d}` } }))] }); },
   };
 }
 
@@ -243,7 +244,7 @@ export async function repondre({ modele, messages, image, audio, max, effort = '
     const faits = [];
     for (const a of r.appels) {     // l'un après l'autre : deux modifications du même fichier ne se croisent pas
       signal.throwIfAborted();
-      try { const o = outils.find(x => x.nom === a.nom); if (!o || !valide(o, a.args)) throw new Error('Arguments invalides.'); faits.push({ id: a.id, t: String(await executer(a.nom, a.args)) || '(vide)' }); }
+      try { const o = outils.find(x => x.nom === a.nom); if (!o || !valide(o, a.args)) throw new Error('Arguments invalides.'); const z = await executer(a.nom, a.args), im = z?.im && modele.vue ? { k: z.im.type || 'image/png', d: await b64(z.im) } : null; faits.push({ id: a.id, t: String(z?.im ? z.t : z) || '(vide)', ...im ? { im } : {} }); }
       catch (e) { if (e.name === 'AbortError' || e.message === 'reconnecter') throw e; faits.push({ id: a.id, t: e.message, e: 1 }); }
     }
     r.rendre(faits);
