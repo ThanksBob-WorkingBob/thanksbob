@@ -6,23 +6,26 @@ import { ic } from './images.js';
 import { esc } from './texte.js';
 import { PONT, pont } from './dossier.js';
 import { quand } from './fenetre.js';
+import { loue } from './loue.js';
 
 const WIN = /Win/.test(navigator.platform), IAS = { claude: 'Claude Code', codex: 'Codex' };
 /** La commande qui confie un travail à Claude ou à ChatGPT en ligne. Le message est dans l'environnement du terminal : ses guillemets ne sont lus par personne. */
 export const commandeEnLigne = (k, perso = '', win = WIN) => `${perso ? (win ? '& ' : '') + perso : k} ${k === 'claude' ? '--cloud' : 'exec --cloud'} ${win ? '"$env:BOB_TACHE"' : '"$BOB_TACHE"'}`;
 /** Installer ou connecter une IA sur le serveur, depuis un terminal d'ici. */
-export const commandeServeur = (quoi, h, p) => `ssh -t ${+p ? `-p ${+p} ` : ''}${h} ` + { claude: `'curl -fsSL https://claude.ai/install.sh | bash'`, codex: `'npm install -g --prefix ~/.local @openai/codex'`,
+export const commandeServeur = (quoi, h, p, conf = '') => `ssh ${conf ? `-F "${conf}" ` : ''}-t ${+p ? `-p ${+p} ` : ''}${h} ` + { claude: `'curl -fsSL https://claude.ai/install.sh | bash'`, codex: `'npm install -g --prefix ~/.local @openai/codex'`,
   claudeok: `'~/.local/bin/claude auth login || claude auth login'`, codexok: `'PATH=$HOME/.local/bin:$PATH codex login --device-auth'` }[quoi];
 
 export function nuit(o, E, { regl, terminal, liste, ouvrir, libre }) {
   const { $, btn, conv, dlg, draw, fermerBtn, toast, shut } = o;
   const travaux = () => regl().nuit || [], un = id => travaux().find(x => x.id === id), hote = () => (regl().nuith || '').trim();
   let vu = 0, occupe = '', panne = '';
+  const heb = loue(o, { regl, ecran: () => ecran(), travaux: () => travaux() });
   const ecran = () => E.S.v === 'rg' && E.S.rg === 'nuit' || E.S.v === 'home';
   const oter = id => { const a = regl(); a.nuit = travaux().filter(x => x.id !== id); if (!a.nuit.length) delete a.nuit; };
 
   /** Demande au serveur où en sont les travaux : toutes les deux minutes, et tout de suite quand la page s'ouvre. */
   async function suivre(vite) {
+    heb.suivre(vite);
     const l = travaux().filter(x => x.e === 'marche'); if (!PONT || !l.length || occupe || Date.now() - vu < (vite ? 8000 : 120000)) return;
     vu = Date.now(); let change = false;
     const lieux = new Map(); for (const x of l) { const k = x.h + ' ' + (x.pt || ''); lieux.has(k) || lieux.set(k, []); lieux.get(k).push(x); }
@@ -51,16 +54,18 @@ export function nuit(o, E, { regl, terminal, liste, ouvrir, libre }) {
     const ia = k => choix(IAS[k], v[k] ? (v[k + 'ok'] ? L`Prêt : ${esc(v[k])}` : L`Installé, pas encore connecté à votre abonnement.`) : L`Pas installé sur ce serveur.`, v[k + 'ok'] ? ic('ok') : v[k] ? bouton('nuitprepare:' + k + 'ok', L`Se connecter`) : bouton('nuitprepare:' + k, L`Installer`));
     return titre(L`Travail de nuit`) + `<p class="sous">${L`Confiez un travail à une machine en ligne et fermez l’ordinateur : elle continue. Au matin, vous reprenez le résultat dans votre projet.`}</p>`
       + (l.length ? carte(L`Travaux`, ...l.map(rangee)) : '') + (panne && l.some(x => x.e === 'marche') ? `<p class="soft">${esc(panne)}</p>` : '') + carte('', ligne('nuitneuf', L`Confier un travail`))
-      + carte(L`Votre serveur`, choix(L`Chez l’hébergeur que vous payez déjà`, L`Un serveur Linux avec au moins 4 Go de mémoire, ouvert par une clé SSH. Un hébergeur français convient très bien. Votre projet reste entre cet ordinateur, votre serveur et l’IA que vous choisissez.`, ''),
-        champ('nuith', L`Adresse`, L`Le nom d’utilisateur, puis l’adresse donnée par l’hébergeur.`, 'bob@203.0.113.10'), champ('nuitp', L`Port`, L`Laissez vide si l’hébergeur n’en donne pas.`, '22'),
+      + heb.carte({ carte, choix, ligne, bouton })
+      + (heb.prepare() ? '' : carte(heb.sien() ? L`Sur ce serveur` : L`Votre serveur`, ...heb.sien() ? [] : [choix(L`Chez l’hébergeur que vous payez déjà`, L`Un serveur Linux avec au moins 4 Go de mémoire, ouvert par une clé SSH. Un hébergeur français convient très bien. Votre projet reste entre cet ordinateur, votre serveur et l’IA que vous choisissez.`, ''),
+        champ('nuith', L`Adresse`, L`Le nom d’utilisateur, puis l’adresse donnée par l’hébergeur.`, 'bob@203.0.113.10'), champ('nuitp', L`Port`, L`Laissez vide si l’hébergeur n’en donne pas.`, '22')],
         choix(L`Connexion`, v ? L`Connecté à ${esc(v.nom)}` + (v.mem && +v.mem < 3.6e6 ? ' · ' + L`moins de 4 Go de mémoire, l’IA peut s’arrêter` : '') : L`Vérifie l’accès et ce qui est installé.`, bouton('nuitverifie', occupe === 'verifie' ? L`Un instant…` : v ? L`Vérifier encore` : L`Vérifier`)),
-        ...v ? [v.git ? '' : choix('Git', L`Pas installé sur ce serveur. Demandez-le à votre hébergeur, ou installez-le.`, ''), ia('claude'), ia('codex')] : [])
+        ...v ? [v.git ? '' : choix('Git', L`Pas installé sur ce serveur. Demandez-le à votre hébergeur, ou installez-le.`, ''), ia('claude'), ia('codex')] : []))
       + carte(L`Claude ou ChatGPT`, choix(L`Avec l’abonnement que vous avez déjà`, L`Le travail tourne chez Claude ou ChatGPT. Working Bob l’envoie avec Claude Code ou Codex, installé sur cet ordinateur. Vous le suivez ensuite chez eux, même depuis le téléphone. Le mieux est un projet rangé sur GitHub et relié à leur service.`, ''));
   }
   const ou = () => { const v = regl().nuitv, l = []; for (const k of ['claude', 'codex']) if (hote() && v?.git && v[k + 'ok']) l.push(['s-' + k, L`Votre serveur, avec ${IAS[k]}`]); return [...l, ['l-claude', L`Claude en ligne`], ['l-codex', L`ChatGPT en ligne`]]; };
   const dit = (z, t) => { const p = $('#nerr'); if (p) { p.textContent = t; p.hidden = false; } else toast(t); };
 
   const actions = {
+    ...heb.actions,
     async nuitverifie() {
       const a = regl(); if (occupe) return; if (!hote()) return toast(L`Écrivez d’abord l’adresse du serveur.`);
       occupe = 'verifie'; delete a.nuitv; draw(1);
@@ -68,7 +73,7 @@ export function nuit(o, E, { regl, terminal, liste, ouvrir, libre }) {
       occupe = ''; draw(1);
     },
     /** Ouvre un terminal d'ici avec la commande déjà écrite : la personne la lit et la lance elle-même. */
-    async nuitprepare(k) { const a = regl(); if (!libre()) return; o.X.rgferme?.(); o.aller('home'); await terminal({ ligne: commandeServeur(k, hote(), a.nuitp) }); toast(L`Appuyez sur Entrée pour lancer la commande, puis revenez vérifier le serveur.`); },
+    async nuitprepare(k) { const a = regl(); if (!libre()) return; o.X.rgferme?.(); o.aller('home'); await terminal({ ligne: commandeServeur(k, hote(), a.nuitp, await pont('hebconf', hote())) }); toast(L`Appuyez sur Entrée pour lancer la commande, puis revenez vérifier le serveur.`); },
     nuitneuf(id = '') {
       const d = conv()?.gh, l = liste(), ici = d?.local && !l.some(x => x.id === d.local) ? [{ id: d.local, nom: d.d }, ...l] : l;
       dlg(`<h1 id="dt">${L`Confier un travail`}</h1><label><b>${L`Projet`}</b><select id="np">${ici.map(x => `<option value="${esc(x.id)}" data-n="${esc(x.nom)}"${(id || d?.local) === x.id ? ' selected' : ''}>${esc(x.nom)}</option>`).join('')}</select></label>

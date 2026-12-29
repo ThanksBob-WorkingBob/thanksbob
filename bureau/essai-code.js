@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFil
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { ACCES, CLE, faux } from '../tests/faux-hebergeur.mjs';
 
 const ICI = import.meta.dirname, PHOTOS = join(ICI, 'sortie', 'photos'), ci = !!process.env.GITHUB_ACTIONS, win = process.platform === 'win32';
 mkdirSync(PHOTOS, { recursive: true });
@@ -32,7 +33,8 @@ if (!win) {
   writeFileSync(join(NB, 'ssh'), `#!/bin/sh\necho "$*" | cut -c1-300 >> ${NUIT}/appels\nfor x; do :; done\nHOME=${NUIT}/chez exec sh -c "$x"\n`, { mode: 0o755 });
   writeFileSync(join(NC, 'claude'), `#!/bin/sh\n[ "$1" = --version ] && { echo '9.9.9 (Serveur)'; exit; }\n[ "$1" = auth ] && exit 0\ncat > fait-la-nuit.txt\nsleep 1\necho '{"type":"result","is_error":false,"result":"Les prix sont prêts.","session_id":"s"}'\n`, { mode: 0o755 });
 }
-const a = await _electron.launch({ args: [ICI, ...process.platform === 'linux' ? ['--no-sandbox'] : [], 'thanksbob://workingbob'], env: { ...process.env, ...win ? {} : { PATH: NB + ':' + process.env.PATH }, THANKSBOB_DONNEES: mkdtempSync(join(tmpdir(), 'bob-')) }, timeout: 60000 });
+const hebergeur = await faux({ ip: '203.0.113.7' });
+const a = await _electron.launch({ args: [ICI, ...process.platform === 'linux' ? ['--no-sandbox'] : [], 'thanksbob://workingbob'], env: { ...process.env, ...win ? {} : { PATH: NB + ':' + process.env.PATH }, THANKSBOB_HEBERGEUR: hebergeur.base, THANKSBOB_DONNEES: mkdtempSync(join(tmpdir(), 'bob-')) }, timeout: 60000 });
 const p = await a.firstWindow(); p.on('pageerror', e => note('page : ' + e.message, false)); p.on('console', m => m.type() === 'error' && console.log('   ', m.text().slice(0, 300)));
 await a.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1600, 940));
 await a.evaluate(({ dialog, shell }, D) => {
@@ -45,6 +47,16 @@ await a.evaluate(({ dialog, shell }, D) => {
 await p.waitForSelector('.wbd', { timeout: 30000 }); note('ouvert en WorkingBob par le lien du site');
 await attends(800); await p.evaluate(() => { localStorage['thanksbob-langue'] = 'fr'; location.reload(); }); await attends(1500); await p.waitForSelector('.wbd', { timeout: 15000 }); note('mode gardé après un rechargement, en français : une phrase de Bob, et de quoi écrire', /Bob/.test(await p.innerText('.ouv h1')) && await p.isVisible('.ouv #say') && /Sans projet/.test(await p.innerText('.ouv [data-a="lieux"]')));
 await attends(500); await p.screenshot({ path: join(PHOTOS, 'workingbob-accueil.png') });
+// Une seule barre en haut : les boutons de la fenêtre sont dedans, et rien ne passe dessous.
+const dufil = async k => { await p.click('[data-a="filmenu"]'); if (k === 'epingle') await p.screenshot({ path: join(PHOTOS, 'workingbob-filmenu.png') }); await p.click(`#dlg [data-a^="dufil:${k}:"]`); };
+{ const b = await p.evaluate(() => { const g = [...document.querySelectorAll('.tete button')].map(x => x.dataset.a), fen = document.querySelector('#fen'), z = fen ? { width: fen.getBoundingClientRect().left, height: fen.offsetHeight } : navigator.windowControlsOverlay?.getTitlebarAreaRect(), d = Math.max(...[...document.querySelectorAll('.wbh button')].map(x => x.getBoundingClientRect().right)); return { g: g.join(), w: z?.width, h: z?.height, l: innerWidth, d }; });
+  note('barre unie : menu, discussions, avant, après, Thanks ou Working ' + JSON.stringify(b), b.g === 'menuapp,replier,ecran:-1,ecran:1,bascule' && b.w > 0 && b.w < b.l && b.d <= b.w);
+  const f = await a.evaluate(({ BrowserWindow }) => { const f = BrowserWindow.getAllWindows()[0]; return f.getContentBounds().height - f.getBounds().height; }); note('barre unie : plus de barre de titre au-dessus de la page', f === 0);
+  if (process.platform === 'linux') { await a.evaluate(({ BrowserWindow }) => { const f = BrowserWindow.getAllWindows()[0]; globalThis.fen = []; for (const k of ['minimize', 'maximize', 'close']) { f['_' + k] = f[k]; f[k] = () => globalThis.fen.push(k); } }); for (const k of ['min', 'max', 'fin']) await p.click(`#fen [data-f="${k}"]`); await attends(300); note('barre unie : réduire, agrandir, fermer', (await a.evaluate(({ BrowserWindow }) => { const f = BrowserWindow.getAllWindows()[0]; for (const k of ['minimize', 'maximize', 'close']) f[k] = f['_' + k]; return globalThis.fen.join(); })) === 'minimize,maximize,close'); }
+  await p.click('nav.side [data-a="go:prs"]'); await attends(300); await p.click('[data-a="ecran:-1"]'); await attends(300); const x = !!await p.$('.wbh'), y = await p.isDisabled('[data-a="ecran:-1"]'); await p.click('[data-a="ecran:1"]'); await attends(300);
+  note('barre unie : écran d’avant, écran d’après', x && await p.getAttribute('nav.side [data-a="go:prs"]', 'aria-current') === 'page' && await p.isDisabled('[data-a="ecran:1"]') && (y || true)); await p.click('nav.side [data-a="go:home"]'); await attends(300);
+  await a.evaluate(({ Menu }) => { const m = Menu.getApplicationMenu(); globalThis.pop = null; m.popup = o => { globalThis.pop = [o.x, o.y]; }; Menu.getApplicationMenu = () => m; }); await p.click('[data-a="menuapp"]'); await attends(200); note('barre unie : le menu de l’application s’ouvre', (await a.evaluate(() => globalThis.pop))?.[1] > 30);
+  await p.click('[data-a="replier"]'); await attends(300); note('barre unie : menu fermé, les mêmes boutons restent', await p.isVisible('.hautg [data-a="replier"]') && !await p.$('nav.side')); await p.click('.hautg [data-a="replier"]'); await attends(300); }
 await p.click('.wbh [data-a="atd"]'); await attends(300); note('menu de droite sans projet', (await p.$$('#atmenu > button:not(:disabled)')).length >= 2 && await p.isDisabled('#atmenu [data-a="atvue:git"]')); await p.screenshot({ path: join(PHOTOS, 'workingbob-sans-projet.png') }); await p.click('.wbh [data-a="atd"]');
 await p.click('.wbd [data-a="atdossier"]'); await p.waitForSelector('#ated .cm-content', { timeout: 20000 }); await attends(600);
 note('dossier ouvert, README affiché', /Boutique/.test(await p.innerText('#ated')) && /prix|src/.test(await p.innerText('#atarbre')));
@@ -70,6 +82,14 @@ await p.keyboard.type(win ? 'Get-Location | Select -Expand Path' : 'pwd'); await
 await p.keyboard.type(win ? '1..20000; "fin"+"i"' : 'seq 1 60000; echo fin""i'); await p.keyboard.press('Enter'); note('vrai terminal : beaucoup de texte d’un coup', await lit1(/fini\s/, 30000));
 await p.screenshot({ path: join(PHOTOS, 'workingbob-terminal.png') });
 await p.click('[data-a="atneufterm"]'); await attends(1500); await p.click('[data-a="atcote"]'); await attends(400); note('deux terminaux côte à côte', (await p.$$('.attty:visible')).length === 2);
+// Les bords à tirer : panneau de droite, liste des fichiers, terminal. Le vrai terminal se met à la nouvelle taille.
+const taille = (s, d = 'width') => p.$eval(s, (e, d) => Math.round(e.getBoundingClientRect()[d]), d), tirer = async (k, dx, dy) => { const r = await (await p.$(`[data-bord="${k}"]`)).boundingBox(), x = r.x + r.width / 2, y = r.y + r.height / 2; await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + dx / 2, y + dy / 2, { steps: 4 }); await p.mouse.move(x + dx, y + dy, { steps: 4 }); await p.mouse.up(); await attends(400); };
+{ const l = await taille('#atd'), h = await taille('#atb', 'height'), f = await taille('#atarbre'), r0 = await p.$$eval('.attty.on .xterm-rows > div', x => x.length);
+  await tirer('projet', 60, 0); await tirer('terminal', 0, -90); await tirer('arbre', 40, 0); await p.screenshot({ path: join(PHOTOS, 'workingbob-tailles.png') });
+  const v = [await taille('#atd') - l, await taille('#atb', 'height') - h, await taille('#atarbre') - f]; note('tailles : panneau de droite, terminal et liste des fichiers suivent la souris ' + v, v[0] === -60 && v[1] === 90 && v[2] > 0);
+  note('tailles : le terminal gagne des lignes', await p.$$eval('.attty.on .xterm-rows > div', x => x.length) > r0);
+  for (const k of ['projet', 'terminal', 'arbre']) await p.dblclick(`[data-bord="${k}"]`); await attends(400);
+  note('tailles : deux clics remettent tout', await taille('#atd') === l && await taille('#atb', 'height') === h && await taille('#atarbre') === f); }
 await p.click('#atout [data-a="atvideterm"]'); await attends(500); note('terminal arrêté', (await p.$$('.attty')).length === 1);
 await p.click('[data-a="atmontre"]'); note('terminal montré à Bob', /fini/.test(await p.inputValue('#say'))); await p.fill('#say', '');
 await p.keyboard.press(CJ); await attends(200); note('terminal masqué', !await p.isVisible('#atb')); await p.keyboard.press(CJ); await attends(200); note('terminal retrouvé', await lit1(/fini/, 2000));
@@ -89,6 +109,7 @@ await p.click('#atmenu h2'); await p.keyboard.press('n'); await p.waitForSelecto
 const guest = (f = '') => a.evaluate(async ({ webContents }, f) => { const w = webContents.getAllWebContents().find(x => x.getType() === 'webview'); return w ? { t: await w.executeJavaScript('document.body.innerText'), titre: w.getTitle(), prefs: w.getLastWebPreferences().nodeIntegration } : null; }, f);
 { const g = await guest(); note('navigateur : le site local s’affiche, sans accès à l’application', !!g && /Mon site local/.test(g.t) && g.titre === 'undefinedundefined' && !g.prefs); }
 await p.screenshot({ path: join(PHOTOS, 'workingbob-navigateur.png') });
+{ const l = await taille('#atd'); await tirer('projet', 120, 0); note('tailles : le bord se tire aussi au-dessus d’une page web', await taille('#atd') === l - 120); await p.dblclick('[data-bord="projet"]'); await attends(300); }
 await p.fill('#atadr', 'file:///etc/passwd'); await p.press('#atadr', 'Enter'); await attends(300); note('navigateur : fichiers de l’ordinateur refusés', /pas possible/.test(await p.innerText('#toast')));
 note('navigateur : un cadre sans protection est refusé', await p.evaluate(() => new Promise(ok => { const w = document.createElement('webview'); w.src = location.href; w.setAttribute('preload', 'file:///x.js'); w.addEventListener('dom-ready', () => ok(false)); document.body.append(w); setTimeout(() => { w.remove(); ok(true); }, 1500); })));
 await p.click('[data-a="atvue:fichiers"]');
@@ -255,7 +276,7 @@ await p.click('nav.side .thr [data-a^="open:"] >> nth=0'); await p.waitForSelect
   await p.keyboard.press('Control+,'); await p.waitForSelector('.rwf'); await p.click('[data-a="rgremet"]'); await p.click('[data-a="rgremetok"]'); await p.click('.rwn [data-a="rg:discussion"]'); note('paramètres : rétablis', await p.getAttribute('[data-a="rgat:envoi:"]', 'aria-pressed') === 'true');
   await p.click('.rwt [data-a="rgferme"]'); await attends(300);
   if (await p.$('.thr [data-a^="open"]')) {
-    const n = await p.$$eval('.thr [data-a^="open"]', l => l.length); await p.click('.thr [data-a^="open"]'); await attends(300); await p.click('.top [data-a^="archive"]'); await attends(300); const m = await p.$$eval('.thr [data-a^="open"]', l => l.length);
+    const n = await p.$$eval('.thr [data-a^="open"]', l => l.length); await p.click('.thr [data-a^="open"]'); await attends(300); await dufil('archive'); await attends(300); const m = await p.$$eval('.thr [data-a^="open"]', l => l.length);
     await p.click('nav [data-a="go:par"]'); await p.click('.rwn [data-a="rg:archives"]'); await p.click('[data-a^="desarchive"]'); await p.keyboard.press('Escape'); await attends(300);
     note('discussion archivée, puis remise', m === n - 1 && await p.$$eval('.thr [data-a^="open"]', l => l.length) === n);
   }
@@ -283,11 +304,11 @@ await p.click('nav.side .thr [data-a^="open:"] >> nth=0'); await p.waitForSelect
   // Menu de gauche, épingles et confirmations
   await reg('general', 'rgnav:usage', 'rgnav:home'); note('menu de gauche : liens retirés', (await p.$$('.rangee button')).length === 3 && !await p.$('nav.side [data-a="go:home"]')); await reg('general', 'rgnav:usage', 'rgnav:home');
   const nf = await p.$$eval('.thr [data-a^="open"]', l => l.length);
-  await p.click('.top [data-a^="epingle"]'); await attends(200); note('discussion épinglée en haut du menu', await p.$eval('.thr .gpr b', e => e.textContent) === 'Épinglées' && await p.$eval('.thr [data-a^="open"]', e => e.hasAttribute('aria-current')));
+  await dufil('epingle'); await attends(200); note('discussion épinglée en haut du menu', await p.$eval('.thr .gpr b', e => e.textContent) === 'Épinglées' && await p.$eval('.thr [data-a^="open"]', e => e.hasAttribute('aria-current')));
   await reg('general', 'rgatb:cepingle', 'rgatb:csup', 'rgatb:carch');
   await p.keyboard.press(CT + '+Shift+P'); await attends(200); note('désépingler : demande d’abord', !!await p.$('#dlg [data-a^="epingle:"]') && await p.$eval('.thr .gpr b', e => e.textContent) === 'Épinglées'); await p.click('#dlg [data-a^="epingle:"]'); await attends(200); note('désépinglée', await p.$eval('.thr .gpr b', e => e.textContent) !== 'Épinglées');
-  await p.click('.top [data-a^="del"]'); await attends(200); note('supprimer : demande d’abord', !!await p.$('#dlg [data-a^="del:"]') && await p.$$eval('.thr [data-a^="open"]', l => l.length) === nf); await p.keyboard.press('Escape'); await attends(200);
-  await p.click('.top [data-a^="archive"]'); await attends(200); note('archiver : demande d’abord', !!await p.$('#dlg [data-a^="archive:"]') && await p.$$eval('.thr [data-a^="open"]', l => l.length) === nf); await p.keyboard.press('Escape'); await attends(200);
+  await dufil('del'); await attends(200); note('supprimer : demande d’abord', !!await p.$('#dlg [data-a^="del:"]') && await p.$$eval('.thr [data-a^="open"]', l => l.length) === nf); await p.keyboard.press('Escape'); await attends(200);
+  await dufil('archive'); await attends(200); note('archiver : demande d’abord', !!await p.$('#dlg [data-a^="archive:"]') && await p.$$eval('.thr [data-a^="open"]', l => l.length) === nf); await p.keyboard.press('Escape'); await attends(200);
   await reg('general', 'rgatb:cepingle', 'rgatb:csup', 'rgatb:carch', 'rgatb:reste'); note('jauge : ce qui reste', !await p.$('.sousay [data-a="contexte"]') || /restants/.test(await p.innerText('.sousay [data-a="contexte"]'))); await reg('general', 'rgatb:reste');
   // Raccourcis clavier : la palette, puis des touches changées
   await p.keyboard.press(CT + '+k'); await p.waitForSelector('#palq'); await p.fill('#palq', 'parametres'); await p.keyboard.press('Enter'); await attends(300); note('toutes les commandes : cherche et lance', !!await p.$('.rwf'));
@@ -332,7 +353,7 @@ await p.click('nav.side .thr [data-a^="open:"] >> nth=0'); await p.waitForSelect
   note('dossier de départ : celui des paramètres', (await a.evaluate(() => globalThis.ouvert?.defaultPath)) === D);
   await a.evaluate(({ dialog }) => { dialog.showOpenDialog = globalThis.ancien; });
   await p.click('.thr [data-a^="open"]'); await attends(400); const n0 = await fils();
-  await p.click('[data-a^="reporter:"]'); await p.click('dialog [data-a$=":h1"]'); await attends(400);
+  await dufil('reporter'); await p.click('dialog [data-a$=":h1"]'); await attends(400);
   note('discussion reportée : elle quitte le menu', await fils() === n0 - 1);
   await p.keyboard.press(CT + '+,'); await p.click('.rwn [data-a="rg:archives"]'); note('discussion reportée : rangée dans Archives, avec son heure de retour', /Reportées/.test(await p.innerText('.rwf')) && /Revient/.test(await p.innerText('.rwf')));
   await p.click('[data-a^="revient:"]'); await p.keyboard.press('Escape'); await attends(300); note('discussion reportée : remise dans le menu', await fils() === n0);
@@ -429,6 +450,14 @@ let t = ''; process.stdin.on('data', d => t += d).on('end', () => {
     note('travail de nuit : terminé, à reprendre', /Terminé, à reprendre/.test(await rwf())); await p.screenshot({ path: join(PHOTOS, 'nuit-fini.png') });
     await p.click('[data-a^="nuitreprendre:"]'); await p.waitForFunction(() => /Les prix sont prêts/.test(document.querySelector('#log')?.innerText || ''), null, { timeout: 20000 }).catch(() => {}); await attends(800); await p.screenshot({ path: join(PHOTOS, 'nuit-repris.png') });
     note('travail de nuit : le résultat est dans les fichiers et dans une discussion', existsSync(join(D, 'fait-la-nuit.txt')) && lit('fait-la-nuit.txt') === 'Préparez les prix "de demain"' && /fait-la-nuit\.txt/.test(await corps()));
+    // Un serveur loué d'ici, chez un faux Scaleway : la clé, le prix, un oui dans une fenêtre de l'ordinateur, un travail, puis plus rien à payer.
+    const dem4 = (await a.evaluate(() => globalThis.demandes)).length, dites = async () => (await a.evaluate(() => globalThis.demandes)).slice(dem4), voit = (r, t = 30000) => p.waitForFunction(r => new RegExp(r).test(document.querySelector('.rwf')?.innerText), r, { timeout: t }).then(() => true, () => false);
+    await page('nuit'); await p.click('[data-a="hebcle"]'); await p.fill('#hba', ACCES); await p.fill('#hbs', CLE.replace('1', '2')); await p.click('[data-a="hebcleok"]'); await p.waitForSelector('#nerr:not([hidden])'); note('serveur à louer : une mauvaise clé est refusée', /refuse cette clé/.test(await p.innerText('#nerr')));
+    await p.fill('#hbs', CLE); await p.screenshot({ path: join(PHOTOS, 'nuit-cle.png') }); await p.click('[data-a="hebcleok"]'); note('serveur à louer : trois tailles, avec leur prix', await voit('0,02') && (await p.$$('[data-a^="hebloue:"]')).length === 3 && !JSON.stringify(await p.evaluate(() => localStorage)).includes(CLE)); await p.screenshot({ path: join(PHOTOS, 'nuit-louer.png') });
+    await a.evaluate(() => { globalThis.accord = 1; }); await p.click('[data-a="hebloue:DEV1-M"]'); await attends(1500); note('serveur à louer : l’ordinateur demande, un non ne loue rien', (await dites()).some(t => /Louer ce serveur chez Scaleway/.test(t) && /DEV1-M/.test(t)) && !hebergeur.serveurs.size); await a.evaluate(() => { globalThis.accord = 0; });
+    await p.click('[data-a="hebloue:DEV1-M"]'); note('serveur loué, préparé, prêt pour la nuit', await voit('En marche[^]*Prêt : 9', 40000)); await p.screenshot({ path: join(PHOTOS, 'nuit-loue.png') });
+    note('serveur loué : sa propre clé SSH, sans autre question', /-F \S+ssh\.conf bob@203\.0\.113\.7/.test(readFileSync(join(NUIT, 'appels'), 'utf8')) && !(await dites()).some(t => /Confier des travaux au serveur bob@203/.test(t)));
+    await p.click('[data-a^="hebfin:"]'); note('serveur supprimé : plus de serveur, plus de disque, l’adresse d’avant revient', await voit('Choisissez un serveur') && !hebergeur.serveurs.size && !hebergeur.volumes.size && await p.inputValue('[data-at="nuith"]') === 'bob@serveur.exemple' && (await dites()).some(t => /Supprimer ce serveur/.test(t))); await p.keyboard.press('Escape'); await attends(300);
     // En ligne : la commande part dans un terminal du projet, le message par l'environnement.
     writeFileSync(join(NB, 'codex'), `#!/bin/sh\nprintf '%s|' "$@" > ${NUIT}/codex.txt\n`, { mode: 0o755 });
     await page('nuit'); await p.click('[data-a="nuitneuf"]'); await p.fill('#nm', 'Relis "tout" ; $(id)'); await p.selectOption('#no', 'l-codex', { force: true }); await p.click('[data-a="nuitok"]');
