@@ -169,6 +169,22 @@ note('étapes et tokens visibles', /étapes/.test(await p.innerText('#log')) && 
 await p.click('.say [data-a="ia"]'); await attends(300); note('choix : IA, logo et réflexion', /Claude Opus 5\.6/.test(await p.innerText('.cim')) && await p.$eval('.cim img', i => i.naturalWidth > 0) && /Moyenne/.test(await p.innerText('.cid')));
 await p.click('[data-a="cinv:high"]'); await p.screenshot({ path: join(PHOTOS, 'workingbob-ia.png') }); await p.click('[data-a="cigr:openai"]'); note('IA à relier proposée', !!await p.$('.cim [data-a="pro:openai"]')); await p.click('[data-a="cigr:"]'); await p.keyboard.press('Escape'); await attends(200);
 await p.click('.etps summary'); await attends(300); await p.screenshot({ path: join(PHOTOS, 'workingbob.png') });
+
+// Ce que fait l'IA, sur une ligne sous la réponse : le katana, l'action, la durée ; un clic montre les étapes.
+{
+  const avant = vus.length, a = await p.evaluate(() => document.querySelectorAll('.tools').length); lent = 1700;
+  REPONSES.claude.push(cl([{ type: 'text', text: 'Je regarde où le prix est calculé avant de répondre.' }, outil('f1', 'lire', { chemin: 'src/prix.js' })], 'tool_use'), cl([outil('f2', 'chercher', { texte: 'taux' })], 'tool_use'), cl([{ type: 'text', text: 'Le taux est lu dans prix.js.' }], 'end_turn'));
+  await p.fill('#say', 'Où est lu le taux ?'); await p.click('[data-a="send"]'); await p.waitForFunction(() => /prix\.js/.test(document.querySelector('.fait #etat')?.textContent || ''), null, { timeout: 20000 });
+  const f = await p.evaluate(() => { const r = e => document.querySelector(e).getBoundingClientRect(), b = r('.fait>button'), v = r('#vif'), k = getComputedStyle(document.querySelector('.kat'), '::before'); return { h: b.height, sous: b.top >= v.bottom - 1, texte: document.querySelector('.fait>button').innerText.replace(/\s+/g, ' '), anim: k.animationName, img: k.backgroundImage, ferme: document.querySelector('#faits').hidden, vif: document.querySelector('#vif').innerText }; });
+  note('ce que fait l’IA, sur une ligne sous le texte : ' + f.texte, f.h <= 34 && f.sous && /^Lit le fichier src\/prix\.js \d+ ?s$/.test(f.texte.trim()) && f.ferme && !/Lit le fichier/.test(f.vif));
+  note('katana animé', f.anim === 'kat' && /katana\.webp/.test(f.img) && await p.evaluate(async () => { const i = new Image(); i.src = 'img/katana.webp'; await i.decode(); return i.naturalWidth === 5760; }));
+  await p.screenshot({ path: join(PHOTOS, 'katana.png') });
+  note('bouton « arrêter » lisible', await p.evaluate(() => getComputedStyle(document.querySelector('[data-a="stop"]')).color === getComputedStyle(document.querySelector('#say')).color));
+  await p.click('[data-a="faits"]'); await p.waitForFunction(() => /taux/.test(document.querySelector('#faits:not([hidden])')?.innerText || ''), null, { timeout: 15000 });
+  await p.screenshot({ path: join(PHOTOS, 'katana-etapes.png') }); note('étapes dépliées pendant le travail', await p.$$eval('#faits li', l => l.map(x => x.className).join()) === 'pense,lu,cherche');
+  await p.waitForFunction(n => document.querySelectorAll('.tools').length > n && !document.querySelector('#vif'), a, { timeout: 20000 }); lent = 0; await attends(400);
+  note('la ligne disparaît avec la réponse finie', !await p.$('.fait') && vus.length === avant + 3);
+}
 { const [e, z] = await Promise.all(['.enreg', '.say'].map(async q => (await p.$(q)).boundingBox())); note('l’accord ne recouvre pas la zone d’écriture', e.y + e.height <= z.y + 1); }
 await p.click('[data-a="atecrit"]'); await attends(1200); note('écrit après accord, fins de ligne gardées', lit('src/prix.js').includes('prix(ht, taux = 0.2) {\r\n  return ht * (1 + taux);\r\n'));
 await p.click('[data-a="atretour"]'); await attends(1200); note('retour en arrière', /1\.25/.test(lit('src/prix.js')));
