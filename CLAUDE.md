@@ -11,9 +11,10 @@ Chaque session de Claude Code lit ce fichier. Il dit comment travailler ici à p
 
 ## Numéro de version
 
-- `VERSION` (`docs/js/config.js`) et `V` (`docs/sw.js`) vont ensemble. Un essai le vérifie.
+- L'application et le site ont chacun leur numéro, et chacun avance de son côté (demande du propriétaire). Application : `VERSION` (`docs/js/config.js`) et `V` (`docs/sw.js`), qui vont ensemble, un essai le vérifie. Site : `docs/site/version.json`.
+- Un changement dans `docs/site/` ou `outils/site/` ne fait avancer que le numéro du site ; un changement dans le reste de `docs/`, `bureau/` ou `apple/`, que celui de l'application. Les essais, les outils et les notes n'en font avancer aucun.
 - Il s'écrit A.B.C (demande du propriétaire). **A** : grand changement (application refaite, nouvelle application, façon de s'en servir qui change). **B** : nouvelle fonction. **C** : corrections seulement. Quand un chiffre monte de 1, ceux de droite reviennent à 0 : après 0.70.1, une fonction donne 0.71.0, une correction 0.70.2.
-- Le numéro se choisit au moment de la réunion avec `main` : celui de `main`, avec A, B ou C augmenté de 1. C'est la session qui juge si le changement est grand, sans demander au propriétaire (sa décision) : elle dit pourquoi dans la pull request. Plusieurs B qui, ensemble, changent l'application valent un A. Deux contenus différents ne portent jamais le même numéro. Sur une pull request, `outils/version.mjs` le vérifie.
+- Le numéro se choisit au moment de la réunion avec `main` : celui de `main`, avec A, B ou C augmenté de 1. C'est la session qui juge si le changement est grand, sans demander au propriétaire (sa décision) : elle dit pourquoi dans la pull request. Plusieurs B qui, ensemble, changent l'application valent un A. Deux contenus différents ne portent jamais le même numéro. Sur une pull request, `outils/version.mjs` vérifie les deux ; avant : `node outils/version.mjs origin/main`.
 
 ## Avant d'envoyer
 
@@ -32,6 +33,7 @@ Chaque session de Claude Code lit ce fichier. Il dit comment travailler ici à p
 - Textes : en français dans le code, entre L`…`. Leurs traductions sont dans `docs/js/langues/` ; `node outils/langues.mjs` dit ce qui manque.
 - Site : pages françaises dans `docs/site/`, traductions dans `outils/site/`. `node outils/site.mjs` refait les pages des autres langues ; `npm run site` remet la liste des IA à jour après un changement du catalogue. Les images du site montrent l'application Xcode, en Liquid Glass, dans un MacBook (demande du propriétaire) : la branche `claude/photos-mac` les refait dans les six langues (`apple/photos-site/`), à chaque envoi sur cette branche. N'y remettez pas de captures de l'application web.
 - Deux adresses : l'application est sur `app.thanksbob.app` (ce dépôt, dossier `docs/`, adresse dans `docs/CNAME`), le site sur `thanksbob.app`. Le site reste écrit ici, dans `docs/site/` ; le dépôt `thanksbob-app` le prépare avec `outils/vitrine.mjs` et le publie, dans l'heure qui suit un changement sur `main`. Pour aller plus vite : dans ce dépôt, « Actions », « Site », « Run workflow ». Du site vers l'application, écrivez l'adresse complète. Deux fichiers de `docs/img/` et `docs/site/img/` ne portent pas le même nom : un essai le vérifie.
+- La version Mac à installer est en pause (demande du propriétaire) tant que le compte Apple Developer n'est pas payé : elle ne se fabrique plus à chaque version, et ne se relance que si le propriétaire le demande. `.github/workflows/bureau.yml`, travail « mac », dit comment reprendre.
 - Sur l'ordinateur, Working Bob est une application à part, installée à côté de Thanks Bob (`bureau/workingbob.cjs`, `bureau/essai-wb.js`). Dans le navigateur, c'est un mode, avec son interrupteur (choix du propriétaire).
 - Aucun script écrit dans une page HTML, aucun `onclick` : les pages n'acceptent que des fichiers de script.
 
