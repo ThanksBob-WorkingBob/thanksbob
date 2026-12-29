@@ -89,7 +89,7 @@ await etape('bas des Paramètres : infos, pages légales, version et taille de l
   const { p, ctx, soucis } = await ouvrir({ avant, tel: 1 });
   const aller = async a => { await p.evaluate(a => document.querySelector(`[data-a="${a}"]`).click(), a); await pause(300); };
   await aller('go:plus'); await aller('go:par');
-  assert.match(await p.locator('p.vers').textContent(), /^Thanks Bob \d+\.\d+\.\d+ · /);
+  assert.match(await p.locator('p.vers').textContent(), /^Thanks Bob \d+\.\d+\.\d+ · Working Bob \d+\.\d+\.\d+ · /, 'le navigateur montre les deux numéros');
   assert.equal(await p.locator('#place').textContent(), 'Écran 390 × 844 · Affichage 390 × 844');
   await p.setViewportSize({ width: 390, height: 700 }); await pause(200);
   assert.match(await p.locator('#place').textContent(), /Affichage 390 × 700$/, 'la taille suit l’écran');
@@ -417,6 +417,31 @@ await etape('hors ligne et isolée : l’aperçu marche aussi avec le service wo
   assert.equal(await p.locator('.me').first().textContent(), 'Une page d’essai', 'l’application s’ouvre sans Internet');
   assert.deepEqual(soucis, []);
   await ctx.close();
+});
+
+await etape('site injoignable : la copie gardée le dit, et le mot part au retour du réseau', async () => {
+  const { p, ctx, soucis } = await ouvrir({ sw: true, avant }), vers = async () => { const l = p.locator('p.vers'); if (!await l.count()) { await p.evaluate(() => document.querySelector('[data-a="go:par"]').click()); await pause(400); } return l.textContent(); };
+  await p.waitForFunction(() => crossOriginIsolated && navigator.serviceWorker.controller, null, { timeout: 15000 }); await p.waitForSelector('#app main'); await pause(1200);
+  await p.reload(); await p.waitForSelector('#app main'); await pause(600);
+  assert.equal(await p.locator('html[data-copie]').count(), 0, 'à jour : rien à dire');
+  await ctx.setOffline(true); await p.reload(); await p.waitForFunction(() => /Copie hors ligne/.test(document.querySelector('#toast').textContent));
+  assert.match(await vers(), /Working Bob [\d.]+ · .*Copie hors ligne, peut-être pas à jour$/); if (process.env.PHOTO) await p.screenshot({ path: process.env.PHOTO });
+  await ctx.setOffline(false); await p.waitForFunction(() => !document.documentElement.dataset.copie); assert.doesNotMatch(await vers(), /Copie hors ligne/);
+  assert.deepEqual(soucis.filter(x => !/Failed to load|ERR_INTERNET/.test(x)), []); await ctx.close();
+});
+
+await etape('langues à la demande : celle du site d’abord, une seule gardée hors ligne, une autre se télécharge', async () => {
+  const { p, ctx, soucis } = await ouvrir({ sw: true, langue: 'en-US' }), lang = () => p.evaluate(() => document.documentElement.lang);
+  const gardees = () => p.evaluate(async () => { const l = []; for (const k of await caches.keys()) for (const q of await (await caches.open(k)).keys()) if (q.url.includes('/js/langues/')) l.push(/(\w+)\.js/.exec(q.url)[1]); return [...new Set(l)].sort().join(); });
+  await p.goto(new URL('?langue=es', p.url()).href); await p.waitForSelector('[data-a="langue"]'); assert.equal(await lang(), 'es', 'la langue de la page du site');
+  await p.waitForFunction(() => crossOriginIsolated && navigator.serviceWorker.controller, null, { timeout: 15000 }); await p.waitForSelector('[data-a="langue"]'); await pause(1200);
+  assert.ok(!/de|ja|ko/.test(await gardees()) && /es/.test(await gardees()), 'gardées : ' + await gardees());
+  await ctx.setOffline(true); await p.reload(); await p.waitForSelector('[data-a="langue"]');
+  assert.equal(await lang(), 'es'); assert.equal((await p.innerText('[data-a="next"]')).trim(), 'Empezar', 'traduite sans Internet');
+  await toucher(p, 'langue'); await p.waitForSelector('.langues .item[lang="de"] .soft'); assert.equal(await p.locator('.langues .item[lang="es"] .soft').count(), 0);
+  await toucher(p, 'parler_:de'); await p.waitForFunction(() => /No se ha podido descargar/.test(document.querySelector('#toast').textContent)); assert.equal(await lang(), 'es');
+  await ctx.setOffline(false); await toucher(p, 'parler_:de'); await p.waitForFunction(() => document.documentElement.lang === 'de' && document.querySelector('[data-a="next"]'));
+  assert.equal((await p.innerText('[data-a="next"]')).trim(), 'Los geht’s'); assert.deepEqual(soucis.filter(x => !/Failed to load|ERR_INTERNET/.test(x)), []); await ctx.close();
 });
 
 // Faux Supabase, pour le back office : comptes, codes par mail et validation en deux étapes.

@@ -3,7 +3,7 @@ import { cartes } from './cartes.js';
 import * as pro from './pro.js';
 import { PONT } from './dossier.js';
 import { APPLE, BUREAU, NATIF, SUPPORT, VERSION, VERSION_WB, VITRINE } from './config.js';
-import { L, LANGUE, LANGUES, REGION, changerLangue, enumerer } from './langue.js';
+import { L, LANGUE, LANGUES, MANQUE, REGION, changerLangue, enumerer, recevoir, recues } from './langue.js';
 import * as terminal from './terminal.js';
 import { bascule, fondu } from './bascule.js';
 import { consoVues } from './conso.js';
@@ -47,14 +47,16 @@ export const phrase = (texte, S) => {
 };
 
 // ---------- Bas de la page Paramètres : version, et place réelle à l'écran ----------
+/** Le site ne répond pas : la page vient de la copie gardée par sw.js, qui peut être ancienne. */
+export const COPIE = L`Copie hors ligne, peut-être pas à jour`;
 // Sert à corriger l'affichage sur un téléphone précis : la personne lit ces nombres ou les envoie au support.
 const appareil = () => {
   const u = navigator.userAgent, n = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) || /Macintosh/.test(u) && navigator.maxTouchPoints > 1 ? 'iPad' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Macintosh/.test(u) ? 'Mac' : 'Linux';
   return NATIF || matchMedia('(display-mode: standalone)').matches || navigator.standalone ? L`app ${n}` : L`site sur ${n}`;
 };
-/** L'application ouverte et son numéro. Dans le navigateur, il suit le mode. */
-const numero = () => terminal.actif() ? `Working Bob ${VERSION_WB}` : `Thanks Bob ${VERSION}`;
-const version = () => `${numero()} · ${appareil()}`;
+/** L'application ouverte et son numéro. Le navigateur contient les deux : le mode ouvert vient en premier. */
+const numero = () => { const l = [`Thanks Bob ${VERSION}`, `Working Bob ${VERSION_WB}`]; if (terminal.actif()) l.reverse(); return NATIF ? l[0] : l.join(' · '); };
+const version = () => `${numero()} · ${appareil()}${document.documentElement.dataset.copie ? ' · ' + COPIE : ''}`;
 const place = () => L`Écran ${`${screen.width} × ${screen.height}`} · Affichage ${`${innerWidth} × ${innerHeight}`}`;
 /** Le détail complet, pour le support. */
 const mesures = () => {
@@ -337,8 +339,13 @@ export function reglages(o) {
     codenv() { code(() => code(() => toast(L`Code changé`), true)); },
     voix() { const S = o.S(); dlg(`<h1 id="dt">${L`Voix`}</h1><div class="ex">${[['', L`Automatique`], ...voix().map(v => [v.voiceURI, v.name])].map(([u, n]) => `<button data-v="${esc(u)}" data-a="voixok" aria-pressed="${(S.vx || '') === u}">${esc(n)}</button>`).join('')}</div>${fermerBtn()}`); },
     voixok() { const b = document.activeElement?.dataset; o.S().vx = b?.v || ''; shut(); draw(1); X.essai(); },
-    langue() { dlg(`<h1 id="dt">${L`Langue`}</h1><div class="langues">${Object.entries(LANGUES).map(([k, n]) => `<button class="item" lang="${k}" data-a="parler_:${k}" aria-pressed="${k === LANGUE}"><span><b>${n}</b></span><span class="end">${k === LANGUE ? ic('ok') : ''}</span></button>`).join('')}</div>${fermerBtn()}`); },
-    parler_(l) { if (o.occupe()) return toast(L`Attendez la fin de la réponse.`); if (l === LANGUE) return shut(); o.sauver().then(() => changerLangue(l)); },
+    async langue() { const la = [LANGUE, ...await recues()]; dlg(`<h1 id="dt">${L`Langue`}</h1><div class="langues">${Object.entries(LANGUES).map(([k, n]) => `<button class="item" lang="${k}" data-a="parler_:${k}" aria-pressed="${k === LANGUE}"><span><b>${n}</b>${la.includes(k) ? '' : `<span class="soft">${L`À télécharger, 0,2 Mo`}</span>`}</span><span class="end">${k === LANGUE ? ic('ok') : ''}</span></button>`).join('')}</div>${fermerBtn()}`); },
+    async parler_(l) {
+      if (o.occupe()) return toast(L`Attendez la fin de la réponse.`); if (l === LANGUE && !MANQUE) return shut();
+      const b = document.querySelector(`[data-a="parler_:${l}"]`), s = b?.querySelector('.soft'); if (b?.disabled) return; if (s) { b.disabled = true; s.textContent = L`Téléchargement…`; }
+      if (!await recevoir(l)) { if (s) { b.disabled = false; s.textContent = L`À télécharger, 0,2 Mo`; } return toast(L`Cette langue n’a pas pu être téléchargée. Vérifiez votre connexion à Internet.`); }
+      o.sauver().then(() => changerLangue(l));
+    },
     essai() { try { speechSynthesis.cancel(); speechSynthesis.speak(phrase(L`Bonjour, je suis Bob. Voici ma voix.`, o.S())); } catch { toast(L`La lecture à voix haute n’est pas disponible ici.`); } },
     poser() { dlg(`<h1 id="dt">${L`Ajouter à l’écran d’accueil`}</h1><p>${L`Touchez Partager dans Safari, puis « Sur l’écran d’accueil ».`}</p>${fermerBtn(L`Fermer`)}`); },
     maj() { o.sauver().then(() => BUREAU ? thanksbobBureau.maj() : location.reload()); },

@@ -36,4 +36,10 @@ Refaire ses images pour l'app et pour l'animation du site (environ vingt minutes
 mkdir -p couches && python guerrier.py couches couches && python guerrier_images.py couches
 ```
 
+Le katana qui tranche, sur la ligne « ce que fait l'IA » de Working Bob (`docs/img/katana.webp`, moins d'une minute) :
+
+```bash
+python katana.py couches katana.blend
+```
+
 L'app anime ensuite ces couches avec la carte graphique : voir `docs/js/bob.js`. L'arrivée de l'armure sur le site est dans `site/guerrier.js`, dépôt `thanksbob-site`.

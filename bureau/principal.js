@@ -1,13 +1,13 @@
 // Application de bureau : une fenêtre qui affiche la version web embarquée (dossier docs/), sans Internet.
-import { app, BrowserWindow, desktopCapturer, dialog, globalShortcut, ipcMain, Menu, nativeImage, protocol, session, shell, systemPreferences, Tray, webContents } from 'electron';
+import { app, BrowserWindow, desktopCapturer, dialog, globalShortcut, ipcMain, Menu, nativeImage, net, protocol, session, shell, systemPreferences, Tray, webContents } from 'electron';
 import paquetMaj from 'electron-updater';
-import { createReadStream, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { extname, join, normalize, sep } from 'node:path';
+import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, extname, join, normalize, sep } from 'node:path';
 import { Readable } from 'node:stream';
-import { runInNewContext } from 'node:vm';
 import { accords as faireAccords } from './accords.js';
 import { atelier } from './atelier.js';
 import { plusHaute } from './canal.js';
+import { dictionnaire, langues, releve } from './langues.js';
 
 const DOCS = app.isPackaged ? join(process.resourcesPath, 'docs') : join(import.meta.dirname, '..', 'docs');
 // Ne jamais changer cette adresse : les IA installées et les discussions y sont rattachées.
@@ -26,10 +26,22 @@ if (process.env.THANKSBOB_DONNEES) app.setPath('userData', process.env.THANKSBOB
 const ouvertes = new Map(), ateliers = new Map(), sources = new WeakMap();   // sources : l'écran choisi pour une vidéo, une fois
 let fenetre = null, enAttente = '', quitte = false;
 
+// Les langues : téléchargées depuis la version publiée dont l'application vient, sinon depuis l'application web. Essais : un dossier servi ici.
+const ESSAI_LANGUES = process.env.THANKSBOB_DONNEES && /^http:\/\/127\.0\.0\.1:\d+\/$/.exec(process.env.THANKSBOB_LANGUES || '')?.[0];
+const LG = langues({ docs: ESSAI_LANGUES ? '' : DOCS, lieu: join(app.getPath('userData'), 'langues'), fetch: (...a) => net.fetch(...a),
+  empreintes: app.isPackaged ? JSON.parse(readFileSync(join(import.meta.dirname, 'langues.json'), 'utf8')) : releve(DOCS),
+  sources: l => ESSAI_LANGUES ? [ESSAI_LANGUES + `langue-${l}.js`] : [`${PUBLIE}download/${marque()}/langue-${l}.js`, `${SITE}/js/langues/${l}.js`] });
+const marque = () => { const t = readFileSync(join(DOCS, 'js', 'config.js'), 'utf8'), n = k => new RegExp(k + " = '([\\d.]+)'").exec(t)[1]; return `v${n('VERSION')}-wb${n('VERSION_WB')}${/-avance\.\d+$/.exec(app.getVersion())?.[0] || ''}`; };
+const lireMot = f => { try { return /^[a-z]{2}/.exec(readFileSync(f, 'utf8'))?.[0] || ''; } catch { return ''; } };
+/** La langue du site d'où vient l'installeur (installeur.nsh, variantes.js), et la dernière choisie dans l'application. */
+const INSTALLEE = process.env.THANKSBOB_DONNEES && process.env.THANKSBOB_LANGUE || lireMot(join(dirname(process.execPath), 'langue')), CHOISIE = join(app.getPath('userData'), 'langues', 'choisie');
+
 /** Donne à la page les fichiers embarqués, et eux seuls. */
-function fichier(demande) {
+async function fichier(demande) {
   const u = new URL(demande.url);
   let chemin; try { chemin = decodeURIComponent(u.pathname); } catch { return new Response('', { status: 400 }); }
+  const l = u.host === 'thanksbob' && /^\/js\/langues\/([a-z]{2})\.js$/.exec(chemin)?.[1];
+  if (l) { await LG.pret(l); const t = LG.lire(l); return new Response(t || 'Introuvable', { status: t ? 200 : 404, headers: { 'Content-Type': TYPES['.js'], 'Cache-Control': 'no-store', 'Cross-Origin-Resource-Policy': 'same-origin' } }); }
   const f = normalize(join(DOCS, chemin === '/' ? 'index.html' : chemin));
   if (u.origin !== ORIGINE && u.host !== 'thanksbob' || !f.startsWith(DOCS + sep) || !existsSync(f) || !statSync(f).isFile()) return new Response('Introuvable', { status: 404 });
   return new Response(Readable.toWeb(createReadStream(f)), { headers: {
@@ -130,7 +142,7 @@ function ouvrir(working = WORKING, fil = 0) {
     // Une seule barre en haut : la page la dessine, Windows y pose ses boutons ; sur Linux, qui les entoure d'un rond, la page dessine les siens (docs/js/barre.js).
     ...UNIE ? { titleBarStyle: 'hidden', ...WIN ? { titleBarOverlay: { color: working ? '#171717' : '#080a17', symbolColor: working ? '#ffffff' : '#dde3ff', height: haut(working) } } : {} } : {},
     // Une réponse continue de s'écrire quand la fenêtre est cachée.
-    webPreferences: { preload: join(import.meta.dirname, 'pont.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, additionalArguments: [...working ? ['--working-bob'] : [], ...UNIE ? ['--barre-unie'] : []],
+    webPreferences: { preload: join(import.meta.dirname, 'pont.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, additionalArguments: [...working ? ['--working-bob'] : [], ...UNIE ? ['--barre-unie'] : [], ...LANGUES.includes(INSTALLEE) ? ['--langue=' + INSTALLEE] : []],
       webviewTag: true, // le navigateur de WorkingBob, tenu à l'écart par will-attach-webview
       spellcheck: false }, // le correcteur téléchargerait ses dictionnaires chez Google
   });
@@ -169,12 +181,12 @@ function ouvrir(working = WORKING, fil = 0) {
   f.loadURL(enAttente || ACCUEIL); enAttente = '';
 }
 
-/** Langue des menus : celle que la page annonce, sinon celle de l'ordinateur. Les textes sont dans docs/js/langues/. */
+/** Langue des menus : celle que la page annonce, sinon celle de l'ordinateur. Les textes viennent des langues téléchargées (langues.js). */
 const LANGUES = ['fr', 'en', 'es', 'de', 'ja', 'ko'];
 let dico = {};
 function parler(l) {
   l = LANGUES.includes(l) ? l : 'en'; dico = {};
-  if (l !== 'fr') try { const x = {}; runInNewContext(readFileSync(join(DOCS, 'js', 'langues', l + '.js'), 'utf8'), x); dico = x.DICO; } catch (e) { console.error(e); }
+  if (l !== 'fr') dico = dictionnaire(LG.lire(l));
   menu(); if (mini) pres();
 }
 const L = (t, ...v) => { const k = t.reduce((a, x, i) => a + '{' + (i - 1) + '}' + x); return (dico[k] || k).replace(/\{(\d)\}/g, (m, i) => v[i]); };
@@ -247,7 +259,7 @@ else {
   app.on('before-quit', () => { quitte = true; if (app.isReady()) globalShortcut.unregisterAll(); for (const c of ateliers.values()) { c.faire('zone', [false]); c.toutArreter(); } });
   app.on('will-quit', () => { mini?.destroy(); mini = null; });
   app.on('activate', () => { if (app.isReady()) montrer(); });
-  app.whenReady().then(() => {
+  app.whenReady().then(async () => {
     const s = session.defaultSession, nous = u => typeof u === 'string' && (u === ORIGINE || u.startsWith(ACCUEIL));
     protocol.handle('bob', fichier);
     presenter(s);
@@ -279,8 +291,10 @@ else {
     // Le même menu, dessiné par la page : elle en lit les noms, puis donne le rang de la ligne choisie.
     ipcMain.handle('barre-menus', e => celle(e) ? Menu.getApplicationMenu()?.items.map(m => ({ t: m.label, l: m.submenu.items.map(i => i.type === 'separator' ? null : { t: i.label, k: i.accelerator || '', non: !i.enabled }) })) || [] : []);
     ipcMain.on('barre-choix', (e, i, j) => { const f = celle(e), x = f && Number.isInteger(i) && Number.isInteger(j) && Menu.getApplicationMenu()?.items[i]?.submenu?.items[j]; if (!x || x.type === 'separator' || !x.enabled) return; const w = webContents.getFocusedWebContents(); x.click({}, f, w?.hostWebContents === e.sender ? w : e.sender); });
-    ipcMain.on('langue', (e, l) => { if (nous(e.senderFrame?.url)) parler(String(l)); });
-    parler(app.getLocale().slice(0, 2));
+    ipcMain.on('langue', (e, l) => { if (nous(e.senderFrame?.url)) { parler(String(l)); if (LANGUES.includes(l)) try { mkdirSync(dirname(CHOISIE), { recursive: true }); writeFileSync(CHOISIE, l); } catch (x) { console.error(x); } } });
+    ipcMain.handle('langues', e => nous(e.senderFrame?.url) ? LG.presentes() : []);
+    // La première fenêtre (accords.js) est déjà dans la bonne langue.
+    const lg = [lireMot(CHOISIE), INSTALLEE, app.getLocale().slice(0, 2)].find(x => LANGUES.includes(x)) || 'en'; await LG.pret(lg); parler(lg);
     const l = lien(process.argv); if (l) retour(l); if (depuisTerminal(process.argv)) debut = true;
     if (!fenetre) ouvrir(debut);
     pret = true;

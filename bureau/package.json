@@ -1,7 +1,7 @@
 {
   "name": "thanks-bob",
   "productName": "Thanks Bob",
-  "version": "2.5.1",
+  "version": "2.7.0",
   "private": true,
   "description": "L’IA open source, pour tous",
   "homepage": "https://thanksbob.app/",
@@ -43,6 +43,8 @@
       "portail.js",
       "reprises.js",
       "canal.js",
+      "langues.js",
+      "langues.json",
       "serveur.js",
       "hebergeur.js",
       "github.js",
@@ -65,6 +67,8 @@
           "!site",
           "!site/**",
           "!sw.js",
+          "!js/langues",
+          "!js/langues/**",
           "!.nojekyll"
         ]
       }
