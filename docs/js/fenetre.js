@@ -6,13 +6,16 @@ import { profilsNav } from './texte.js';
 import { HM, L, LANGUE, LANGUES, REGION } from './langue.js';
 import { reportee } from './taches.js';
 import { GROUPES, de, donner, ecrit, possible, prise, touches } from './raccourcis.js';
+import { guides, moments, QUAND } from './regles-wb.js';
 import { THEMES, palette, teinte } from './themes.js';
 import { bord, changees } from './tailles.js';
 
 /** Réglages remis à zéro par « Rétablir ». Les projets, les scripts et les panneaux ouverts restent. */
 export const REMIS = ['besoin', 'nappli', 'aplat', 'ordre', 'encours', 'taille', 'retour', 'envoi', 'etapes', 'sanscout', 'acces', 'prefixe', 'clos', 'accueil',
   'sansnav', 'cepingle', 'carch', 'csup', 'cterm', 'reste', 'heure', 'jeu', 'theme', 'couleur', 'contraste', 'largeur', 'pd', 'police', 'corps', 'mono', 'img', 'relance', 'fin', 'annonce', 'titrefil', 'difcote', 'difesp', 'difouvert', 'difcoul', 'difpan', 'liens', 'touches',
-  'moteur', 'navprive', 'depart', 'closgarde', 'matin', 'tirer', 'eveil', 'diffusion', 'zone', 'sanscap', 'capmuet', 'capsansflash', 'secours', 'reprise', 'compact', 'suite', 'revue', 'profils', 'profil', 'fusion', 'vidvoix', 'apppage', 'canal', 'voix', 'sansappel', 'sansraconte', 'sansyaps'];
+  'moteur', 'navprive', 'depart', 'closgarde', 'matin', 'tirer', 'eveil', 'diffusion', 'zone', 'sanscap', 'capmuet', 'capsansflash', 'secours', 'reprise', 'compact', 'suite', 'revue', 'profils', 'profil', 'fusion', 'vidvoix', 'apppage', 'canal',
+  'quitter', 'panfil', 'apercuh', 'sanscarte', 'lignefil', 'lignefilplus', 'effortvue', 'sansmaths', 'riche', 'verre', 'ctrlinverse', 'oufichier', 'prici', 'quand', 'audio', 'capson', 'captexte', 'capglobal', 'cliargsclaude', 'cliargscodex', 'sansusageclaude', 'sansusagecodex', 'climajauto', 'climajint', 'texteia', 'titres', 'reports', 'closfusion', 'iadef', 'effdef', 'lieudef', 'clonehote',
+  'navia', 'navflotte', 'vidfps', 'vidtouches', 'appia', 'convcommit', 'sanscredit', 'guides', 'copou', 'copdistant', 'copvite', 'copfils', 'copfusion', 'copjours', 'sanslocal', 'reprendre', 'fond', 'menage', 'groupefond', 'compactfond', 'etapesvieux', 'voix', 'sansappel', 'sansraconte', 'sansyaps'];
 /** Composants open source livrés avec l'application : nom, version, licence, fichier du texte. Les versions sont celles de docs/moteur/VERSIONS.md. */
 export const COMPOSANTS = [
   ['wllama (llama.cpp)', '4.1.0', 'MIT', 'moteur/LICENCE-wllama.txt'], ['PDF.js', '6.5.438', 'Apache 2.0', 'moteur/LICENCE-pdfjs.txt'], ['Tesseract.js', '7.0.0', 'Apache 2.0', 'moteur/LICENCE-tesseract.txt'],
@@ -45,7 +48,7 @@ export function fenetre(o, P, h) {
   const RUB = () => [
     ['', [['general', 'droite', L`Général`], ['apparence', 'palette', L`Apparence`], ['discussion', 'chat', L`Discussion`], ['clavier', 'menu', L`Raccourcis clavier`], ['voix', 'mic', L`Voix et dictée`], ['captures', 'cam', L`Captures d’écran`]]],
     [L`IA`, [['code', 'ai', L`Fournisseurs`], ['capacites', 'prise', L`Outils`], ['convs', 'relire', L`Conversations`], ['mcp', 'prise', L`Serveurs MCP`], ['navigateur', 'globe', L`Navigateur`], ['taches', 'horloge', L`Tâches planifiées`], ...PONT ? [['nuit', 'srv', L`Travail de nuit`]] : []]],
-    [L`Code`, [['projets', 'projet', L`Projets`], ['versions', 'swap', L`Modifications et GitHub`], ['appareils', 'appareils', L`Appareils et simulateurs`], ['distants', 'term', L`Environnements distants`], ['partage', 'lien', L`Partage et tunnels`], ['usage', 'jauge', L`Utilisation`]]],
+    [L`Code`, [['projets', 'projet', L`Projets`], ['versions', 'swap', L`Modifications et GitHub`], ['copies', 'copy', L`Copies de travail`], ['appareils', 'appareils', L`Appareils et simulateurs`], ['distants', 'term', L`Environnements distants`], ['partage', 'lien', L`Partage et tunnels`], ['usage', 'jauge', L`Utilisation`]]],
     [L`Compte`, [['compte', 'moi', L`Compte`], ...cpt.vend() ? [['facture', 'carte', L`Facturation`]] : [], ['prive', 'cadenas', L`Confidentialité`], ['bien', 'coeur', L`Bien-être`]]],
     ['', [['appli', 'down', L`Maintenance`], ['labo', 'toque', L`En cuisine`], ['propos', 'info', L`À propos`], ['archives', 'valise', L`Archives`]]],
   ];
@@ -58,6 +61,12 @@ export function fenetre(o, P, h) {
   const glisse = (k, t, s, min, max, pas, d, u) => `<label class="rwl"><span><b>${t}</b>${s ? `<span class="soft">${s}</span>` : ''}</span><input type="range" data-at="${k}" data-d="${d}" min="${min}" max="${max}" step="${pas}" value="${+at()[k] || d}"><output>${+at()[k] || d}${u}</output></label>`;
   const nomPolice = t => esc(String(t).replace(/["\\;{}<>]/g, ''));
 
+  const plus = () => o.atelier().outils.plus, kit = () => ({ titre, carte, choix, champ, ligne });
+  const zoneAt = (k, t, s, ex, n = 4) => `<label class="rwl haut"><span><b>${t}</b><span class="soft">${s}</span></span><textarea data-at="${k}" rows="${n}" maxlength="4000" placeholder="${ex}">${esc(at()[k] || '')}</textarea></label>`;
+  /** Plusieurs éléments à montrer ou non : ceux qui sont cachés sont écrits dans S.at[k]. */
+  const cases = (k, l) => l.map(([x, t, s]) => tog(`rgcase:${k}:${x}`, !(at()[k] || '').split(',').includes(x), t, s));
+  const listeIa = (k, vide, l = o.prets().filter(x => k === 'iadef' || !x.cli)) => `<select data-at="${k}" aria-label="${vide}"><option value="">${vide}</option>${l.map(x => `<option value="${esc(x.id)}" ${at()[k] === x.id ? 'selected' : ''}>${esc(x.n)}</option>`).join('')}</select>`;
+
   const W = {
     code() {
       const a = at(), S = o.S();
@@ -66,9 +75,14 @@ export function fenetre(o, P, h) {
           `${a['cli' + k] ? `<button class="mini" data-a="climaj:${k}">${L`Mettre à jour`}</button><button class="mini" data-a="cliconnecte:${k}">${L`Reconnecter`}</button>` : ''}<button class="mini" data-a="cliactive:${k}" aria-pressed="${!!a['cli' + k]}">${a['cli' + k] ? L`Retirer` : L`Se connecter`}</button>`),
         champ('clicmd' + k, L`Commande de lancement`, L`Laissez vide pour « ${cmd} ». Écrivez un chemin entier si l’outil est installé ailleurs.`, cmd),
         champ('clidir' + k, L`Dossier de configuration`, L`Laissez vide pour celui de ${n}. Un autre dossier, c’est un autre compte.`, dir),
-        champ('climod' + k, L`Modèle`, L`Laissez vide pour celui que ${n} choisit.`, ex));
+        champ('climod' + k, L`Modèle`, L`Laissez vide pour celui que ${n} choisit.`, ex),
+        champ('cliargs' + k, L`Options de lancement`, L`Ajoutées à la commande, comme dans un terminal.`, k === 'claude' ? '--add-dir ../commun' : '--search'),
+        PONT ? ligne('clivarsv:' + k, L`Variables d’environnement`, L`Données à ${n} à chaque lancement`) : '',
+        tog('rgatb:sansusage' + k, !a['sansusage' + k], L`Compter dans Utilisation`, L`Les tokens de ${n} s’ajoutent à vos chiffres.`),
+        PONT && plus().nouvelle(k) ? choix(L`Nouvelle version`, L`${esc(plus().nouvelle(k))} est disponible.`, `<button class="mini" data-a="climaj:${k}">${L`Mettre à jour`}</button>`) : '');
       return titre(L`Fournisseurs`) + `<p class="sous">${L`Deux façons de brancher une IA en ligne : l’outil que vous avez déjà avec votre abonnement, ou une clé de votre compte. Rien ne passe par Thanks Bob.`}</p>`
         + `<h2>${L`Avec votre abonnement`}</h2>` + un('claude', 'Claude Code', 'Claude', 'claude', '~/.claude', 'sonnet') + un('codex', 'Codex', 'ChatGPT', 'codex', '~/.codex', '')
+        + carte(L`Petits textes`, choix(L`IA qui écrit les titres et les messages de version`, L`Une petite demande de plus à chaque fois. Prenez la moins chère.`, listeIa('texteia', L`Celle de la discussion`)))
         + carte(L`Avec une clé de votre compte`, ...pros()) + carte(L`Autres IA`, ligne('go:mod', L`IA installées et en ligne`), ligne('srv', L`Votre serveur d’IA`, S.srv?.url || ''));
     },
     general() {
@@ -87,7 +101,7 @@ export function fenetre(o, P, h) {
         tog('rgatb:cepingle', a.cepingle, L`Avant de désépingler une discussion`),
         tog('rgatb:cterm', a.cterm, L`Avant d’arrêter un terminal`, L`Ce qui tourne dedans s’arrête avec lui.`)) + carte(L`Affichage`,
         tog('rgatb:reste', a.reste, L`Montrer ce qui reste`, L`Les jauges du contexte et de la limite du mois se vident au lieu de se remplir.`),
-        choix(L`Format de l’heure`, '', seg('rgat:heure', [['', L`Celui de l’ordinateur`], ['12', L`12 h`], ['24', L`24 h`]], a.heure || '', L`Format de l’heure`)));
+        choix(L`Format de l’heure`, '', seg('rgat:heure', [['', L`Celui de l’ordinateur`], ['12', L`12 h`], ['24', L`24 h`]], a.heure || '', L`Format de l’heure`))) + (PONT ? carte(L`Fermer l’application`, choix(L`Quitter avec ${mac}Q`, L`Pour ne pas tout fermer par erreur.`, seg('rgat:quitter', [['', L`Tout de suite`], ['double', L`Deux appuis`], ['long', L`Appui long`]], a.quitter || '', L`Quitter au clavier`))) : '');
     },
     apparence() {
       const S = o.S(), a = at();
@@ -96,10 +110,16 @@ export function fenetre(o, P, h) {
         a.theme === 'clair' ? '' : choix(L`Jeu de couleurs`, '', seg('rgat:jeu', [['', L`Sombre`], ['clair', L`Clair`], ['sys', L`Comme l’ordinateur`]], a.jeu || '', L`Jeu de couleurs`)),
         `<div class="rwl"><span><b>${L`Thème`}</b></span><div class="cartes themes" role="group" aria-label="${L`Thème`}">${THEMES().map(([k, n, t]) => dessinee('rgat:theme', k, (a.theme || '') === k, n, `<svg viewBox="0 0 160 90" aria-hidden="true">${apercu(palette(t ?? teinte(a.couleur), k === 'clair' || a.theme !== 'clair' && clair))}</svg>`)).join('')}</div></div>`,
         a.theme === 'perso' ? `<label class="rwl"><span><b>${L`Votre couleur`}</b><span class="soft">${L`Tout le thème en découle, en clair comme en sombre.`}</span></span><input type="color" data-at="couleur" value="${/^#[0-9a-f]{6}$/i.test(a.couleur || '') ? a.couleur : '#4d68ff'}"></label>` : '',
-        glisse('contraste', L`Contraste`, L`Plus haut, le texte ressort davantage.`, 60, 160, 10, 100, ' %')) + carte(L`Interface`, ligne('langue', L`Langue`, LANGUES[LANGUE]), tog('rgs:calme', !S.calme, L`Animations`, L`La mascotte et les transitions`),
+        glisse('contraste', L`Contraste`, L`Plus haut, le texte ressort davantage.`, 60, 160, 10, 100, ' %'), glisse('verre', L`Opacité du verre`, L`Plus bas, les menus et les fenêtres laissent voir ce qui est derrière, flouté.`, 50, 100, 5, 100, ' %')) + carte(L`Interface`, ligne('langue', L`Langue`, LANGUES[LANGUE]), tog('rgs:calme', !S.calme, L`Animations`, L`La mascotte et les transitions`),
         choix(L`Largeur de la discussion`, '', seg('rgat:largeur', [['', L`Confortable`], ['large', L`Large`], ['pleine', L`Toute la place`]], a.largeur || '', L`Largeur de la discussion`)),
         choix(L`Largeur du panneau de droite`, L`Fichiers, modifications et navigateur.`, seg('rgat:pd', [['etroit', L`Étroit`], ['', L`Normal`], ['large', L`Large`]], a.pd || '', L`Largeur du panneau de droite`)),
-        choix(L`Taille des sections`, L`Tirez le bord d’une section : menu, panneau de droite, liste des fichiers, terminal, zone d’écriture.`, changees() ? `<button class="mini" data-a="tailles">${L`Remettre`}</button>` : '')) + carte(L`Typographie`,
+        choix(L`Taille des sections`, L`Tirez le bord d’une section : menu, panneau de droite, liste des fichiers, terminal, zone d’écriture.`, changees() ? `<button class="mini" data-a="tailles">${L`Remettre`}</button>` : ''),
+        choix(L`Largeurs du panneau de droite`, L`Quand vous tirez son bord.`, seg('rgat:panfil', [['', L`La même partout`], ['1', L`Une par discussion`]], a.panfil || '', L`Largeurs du panneau de droite`)),
+        choix(L`Aperçu des pages`, L`La hauteur des pages que Bob crée dans la discussion.`, seg('rgat:apercuh', [['', L`Normale`], ['haut', L`Haute`], ['plein', L`Toute la hauteur`]], a.apercuh || '', L`Aperçu des pages`)),
+        choix(L`Réflexion de l’IA`, L`Sous la zone d’écriture.`, seg('rgat:effortvue', [['', L`Masquée`], ['mot', L`En un mot`], ['barres', L`En barres`]], a.effortvue || '', L`Réflexion de l’IA`)),
+        tog('rgatb:sansmaths', !a.sansmaths, L`Formules mathématiques`, L`Ce que l’IA écrit en LaTeX s’affiche comme dans un livre.`))
+        + carte(L`Lignes du menu`, ...cases('lignefil', [['etat', L`État`, L`En cours, Terminé, fichiers à relire`], ['heure', L`Dernier message`]]), ...[['branche', L`Branche`], ['ia', L`IA`]].map(([x, t]) => tog('rgcase:lignefilplus:' + x, (a.lignefilplus || '').split(',').includes(x), t)))
+        + carte(L`Détails de la discussion`, ...cases('sanscarte', [['ia', L`IA et confidentialité`], ['projet', L`Projet`], ['scripts', L`Scripts`], ['versions', L`Versions`], ['documents', L`Documents`], ['memoire', L`Mémoire`]])) + carte(L`Typographie`,
         champ('police', L`Police de l’interface`, L`Le nom d’une police installée sur cet ordinateur. Vide : celle de Working Bob.`, 'Atkinson Hyperlegible Next'),
         glisse('corps', L`Taille du texte`, L`Celle des menus. Les discussions suivent.`, 12, 20, 1, 14, ' px'),
         `<div class="rwl apercu"><p>${L`Bob lit votre projet, propose une modification et attend votre accord.`}</p></div>`,
@@ -112,10 +132,13 @@ export function fenetre(o, P, h) {
       const a = at(), p = moi(), s = (k, t, l) => choix(t, '', seg('rgp:' + k, l, p[k] || '', t));
       return titre(L`Discussion`) + carte('', choix(L`Envoyer avec`, L`Maj + Entrée va toujours à la ligne.`, seg('rgat:envoi', [['', L`Entrée`], ['ctrl', mac + L`Entrée`]], a.envoi || '', L`Envoyer avec`)),
         choix(L`Pendant que Bob répond`, L`Ce que devient un message envoyé avant la fin de la réponse.`, seg('rgat:relance', [['', L`Ne rien envoyer`], ['file', L`Mettre en attente`], ['stop', L`Arrêter Bob et envoyer`]], a.relance || '', L`Pendant que Bob répond`)),
+        a.relance && a.envoi !== 'ctrl' ? tog('rgatb:ctrlinverse', a.ctrlinverse, L`Faire l’inverse avec ${mac}Entrée`, a.relance === 'file' ? L`Arrête Bob et envoie, juste pour ce message.` : L`Met en attente, juste pour ce message.`) : '',
+        tog('rgatb:riche', a.riche, L`Mise en forme pendant l’écriture`, L`Le gras, le code et les listes se voient dans la zone d’écriture.`),
         choix(L`Images jointes`, L`Une grande image est lue plus finement, et plus lentement.`, seg('rgat:img', [['640', L`Petites`], ['', L`Normales`], ['2000', L`Grandes`]], String(a.img || ''), L`Images jointes`)),
         tog('rgatb:fin', !a.fin, L`Ouvrir les discussions à votre dernier message`, L`Sinon, tout en bas de la discussion.`)) + carte(L`Activité de Bob`,
-        choix(L`Étapes de Bob`, L`Les fichiers lus, les recherches et les commandes.`, seg('rgat:etapes', [['', L`Repliées`], ['1', L`Ouvertes`], ['zen', L`Masquées`]], a.etapes === 'zen' ? 'zen' : a.etapes ? '1' : '', L`Étapes de Bob`)),
-        tog('rgatb:sanscout', !a.sanscout, L`Tokens et coût`, L`Sous chaque réponse`)) + carte(L`Lecteur d’écran`,
+        choix(L`Étapes de Bob`, L`Les fichiers lus, les recherches et les commandes.`, seg('rgat:etapes', [['', L`Repliées`], ['1', L`Ouvertes`], ['rate', L`Seulement les ratées`], ['zen', L`Masquées`]], ['zen', 'rate'].includes(a.etapes) ? a.etapes : a.etapes ? '1' : '', L`Étapes de Bob`)),
+        tog('rgatb:sanscout', !a.sanscout, L`Tokens et coût`, L`Sous chaque réponse`),
+        PONT ? choix(L`Fichiers cités par Bob`, L`Un clic sur leur nom les ouvre.`, seg('rgat:oufichier', [['', L`Dans le panneau`], ['grand', L`En grand`], ['non', L`Pas de lien`]], a.oufichier || '', L`Fichiers cités par Bob`)) : '') + carte(L`Lecteur d’écran`,
         choix(L`Annonce à la fin d’une réponse`, '', seg('rgat:annonce', [['statut', L`« Bob a répondu »`], ['', L`Avec le texte de la réponse`]], a.annonce || '', L`Annonce à la fin d’une réponse`)),
         tog('rgatb:titrefil', a.titrefil, L`Nom de la discussion dans le titre de la fenêtre`)) + carte(L`Réponses de Bob`,
         s('lg', L`Longueur des réponses`, [['court', L`Courtes`], ['', L`Normales`], ['long', L`Détaillées`]]), s('ton', L`Ton`, [['', L`Chaleureux`], ['doux', L`Doux`], ['direct', L`Direct`]]),
@@ -124,7 +147,7 @@ export function fenetre(o, P, h) {
     clavier() {
       const a = at(), n = Object.keys(a.touches || {}).length;
       return titre(L`Raccourcis clavier`) + `<p class="sous">${L`Cliquez sur un raccourci, puis appuyez sur les nouvelles touches. Échap annule, Retour arrière retire le raccourci.`}</p><div class="rkh"><label class="rwq">${ic('loupe')}<input id="rkq" type="search" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher un raccourci`}"></label>${n ? `<button class="mini" data-a="raccremet">${L`Rétablir les raccourcis`}</button>` : ''}</div>` +
-        GROUPES().map(([g, l]) => `<section class="rkg">` + carte(g, ...l.map(x => { const c = de(x, a), pris = prise.id === x[0]; return `<div class="rwl rk"><span><b>${x[1]}</b>${x[3] ? `<span class="soft">${L`Quand un dossier est ouvert`}</span>` : ''}</span>${x[0] in (a.touches || {}) && !pris ? `<button class="mini" data-a="raccremet:${x[0]}" aria-label="${L`Rétablir le raccourci de ${x[1]}`}">${L`Rétablir`}</button>` : ''}<button class="touche${c || pris ? '' : ' sans'}" data-a="raccprend:${x[0]}" aria-pressed="${pris}" aria-label="${L`Changer le raccourci de ${x[1]}`}">${pris ? L`Appuyez sur les touches…` : c ? `<kbd>${ecrit(c)}</kbd>` : L`Non attribué`}</button></div>`; })) + `</section>`).join('') +
+        GROUPES().map(([g, l]) => `<section class="rkg">` + carte(g, ...l.map(x => { const c = de(x, a), pris = prise.id === x[0]; return `<div class="rwl rk"><span><b>${x[1]}</b>${x[3] ? `<span class="soft">${L`Quand un dossier est ouvert`}</span>` : ''}</span>${x[0] in (a.touches || {}) && !pris ? `<button class="mini" data-a="raccremet:${x[0]}" aria-label="${L`Rétablir le raccourci de ${x[1]}`}">${L`Rétablir`}</button>` : ''}${c ? `<select data-quand="${x[0]}" aria-label="${L`Quand : ${x[1]}`}">${QUAND().map(([k, t]) => `<option value="${k}" ${(a.quand?.[x[0]] || '') === k ? 'selected' : ''}>${t}</option>`).join('')}</select>` : ''}<button class="touche${c || pris ? '' : ' sans'}" data-a="raccprend:${x[0]}" aria-pressed="${pris}" aria-label="${L`Changer le raccourci de ${x[1]}`}">${pris ? L`Appuyez sur les touches…` : c ? `<kbd>${ecrit(c)}</kbd>` : L`Non attribué`}</button></div>`; })) + `</section>`).join('') +
         `<section class="rkg">` + carte(L`Toujours là`, ...[[mac + '1 … 9', L`Ouvrir la discussion de ce rang dans le menu`], ['1 … 9', L`Choisir une IA, quand la liste est ouverte`], ['N, T, F, M', L`Ouvrir un panneau, quand le menu de droite est affiché`], ['/', L`Rechercher dans les paramètres`]].map(([k, t]) => `<div class="rwl rk"><span><b>${t}</b></span><kbd>${k}</kbd></div>`)) + `</section>`;
     },
     convs() {
@@ -132,8 +155,15 @@ export function fenetre(o, P, h) {
       return titre(L`Conversations`) + carte('', ligne('ia', L`IA qui répond`, o.nomIA() || L`Aucune IA disponible`), ligne('budget', L`Limite du mois`, p.bud ? h.argent(p.bud) : L`Aucune`)) + carte(L`Rangement`,
         choix(L`Archiver toute seule`, L`Une discussion sans message depuis ce temps. Rien n’est effacé.`, seg('rgat:clos', [['', L`Jamais`], ['7', L`7 jours`], ['30', L`30 jours`], ['90', L`90 jours`]], String(a.clos || ''), L`Archiver toute seule`)),
         tog('rgatb:closgarde', a.closgarde, L`Garder les discussions épinglées et celles qui vous attendent`, L`Elles ne sont jamais archivées toutes seules.`),
+        tog('rgatb:closfusion', a.closfusion, L`Archiver après la fusion`, L`Quand vous fusionnez ici la pull request d’une discussion.`),
         choix(L`Effacer mes discussions après`, '', seg('rggarde', [['0', L`Jamais`], ['30', L`30 jours`], ['90', L`90 jours`]], String(p.garde || 0), L`Effacer mes discussions`))) + carte(L`Reporter`,
-        choix(L`Le matin commence à`, L`Pour « Demain matin » et « Lundi matin », quand vous reportez une discussion.`, seg('rgat:matin', [['7', L`7 h`], ['8', L`8 h`], ['', L`9 h`], ['10', L`10 h`]], String(a.matin || ''), L`Le matin commence à`))) + carte(L`Nouveaux projets`,
+        choix(L`Le matin commence à`, L`Pour « Demain matin » et « Lundi matin », quand vous reportez une discussion.`, seg('rgat:matin', [['7', L`7 h`], ['8', L`8 h`], ['', L`9 h`], ['10', L`10 h`]], String(a.matin || ''), L`Le matin commence à`)),
+        champ('reports', L`Moments proposés`, moments(a.reports).length || !a.reports ? L`Séparés par des virgules. Vide : 1 heure, 3 heures, demain, lundi.` : L`Bob n’a pas compris. Écrivez par exemple : 30 min, 2 h, vendredi, 18:30.`, '30 min, 2 h, vendredi')) + carte(L`Nouvelles discussions`,
+        choix(L`IA de départ`, L`Vide : la dernière choisie.`, listeIa('iadef', L`La dernière choisie`)),
+        choix(L`Réflexion de départ`, L`Pour les IA qui ont ce réglage.`, liste('effdef', [['', L`La dernière choisie`], ['low', L`Faible`], ['medium', L`Moyenne`], ['high', L`Élevée`], ['xhigh', L`Très élevée`], ['max', L`Maximale`]], a.effdef || '', L`Réflexion de départ`)),
+        PONT ? choix(L`Où travailler`, L`Dans une copie, le dossier ouvert ne change pas tant que vous ne fusionnez pas.`, seg('rgat:lieudef', [['', L`Dans le dossier`], ['copie', L`Dans une copie neuve`]], a.lieudef || '', L`Où travailler`)) : '',
+        tog('rgatb:titres', a.titres, L`Titre écrit par l’IA`, L`Sinon, le début de votre premier message.`)) + carte(L`Nouveaux projets`,
+        PONT ? tog('rgatb:clonehote', a.clonehote, L`Ranger les dépôts clonés par site`, L`Par exemple Projets/github.com/equipe/projet.`) : '',
         champ('depart', L`Dossier de départ`, L`Celui qui s’ouvre quand vous choisissez un dossier. Vide : celui de l’ordinateur.`, '~/Projets'))
         + carte(L`Quand une IA ne répond pas`,
           `<label class="rwl"><span><b>${L`IA de secours`}</b><span class="soft">${L`Elle reprend la même demande, une fois, si l’IA choisie est en panne, à sa limite ou sans crédit.`}</span></span><select data-at="secours" aria-label="${L`IA de secours`}"><option value="">${L`Aucune`}</option>${o.prets().filter(x => x.serveur).map(x => `<option value="${esc(x.id)}" ${a.secours === x.id ? 'selected' : ''}>${esc(x.n)}</option>`).join('')}</select></label>`,
@@ -148,6 +178,8 @@ export function fenetre(o, P, h) {
         choix(L`Ouvrir les liens des réponses dans`, L`Les adresses de votre ordinateur (localhost) s’ouvrent toujours dans Working Bob.`, seg('rgat:liens', [['', L`Le navigateur de l’ordinateur`], ['1', 'Working Bob']], a.liens ? '1' : '', L`Ouvrir les liens des réponses dans`))) + carte(L`Données`,
         champ('profils', L`Profils`, L`Des noms séparés par des virgules. Chaque profil garde ses propres connexions : un pour le travail, un pour vous.`, L`Travail, Perso`),
         profilsNav(a.profils).length ? choix(L`Profil utilisé`, L`Le navigateur se rouvre avec les connexions de ce profil.`, seg('rgat:profil', [['', L`Par défaut`], ...profilsNav(a.profils).map(n => [n, esc(n)])], profilsNav(a.profils).includes(a.profil) ? a.profil : '', L`Profil utilisé`)) : '',
+        PONT ? tog('rgatb:navflotte', a.navflotte, L`Garder un aperçu flottant`, L`Panneau fermé, la page reste visible en petit, dans un coin.`) : '',
+        PONT ? tog('rgatb:navia', a.navia, L`Laisser l’IA utiliser le navigateur`, L`Elle ouvre, lit et essaie les sites de cet ordinateur (localhost), et seulement ceux-là. Pour les IA reliées avec votre clé.`) : '',
         tog('rgatb:navprive', a.navprive, L`Navigation sans traces`, L`Connexions, cookies et pages gardées sont effacés à chaque ouverture de Working Bob.`),
         ligne('atnavvide', L`Effacer les données du navigateur`, L`Connexions, cookies et pages gardées. Vos projets ne changent pas.`));
     },
@@ -156,10 +188,15 @@ export function fenetre(o, P, h) {
       return titre(L`Captures d’écran`) + `<p class="sous">${L`Montrez à Bob ce que vous voyez : l’image d’une fenêtre ou de tout l’écran se joint à votre message.`}</p>` + carte('',
         tog('rgatb:sanscap', !a.sanscap, L`Captures d’écran`, L`Rien n’est capturé sans votre clic. L’ordinateur demande votre accord la première fois.`),
         `<div class="rwl"><span><b>${L`Raccourci de capture`}</b><span class="soft">${L`Aussi dans la liste de toutes les commandes.`}</span></span>${c ? `<kbd>${ecrit(c)}</kbd>` : ''}<button class="mini" data-a="rg:clavier">${L`Modifier`}</button></div>`,
+        PONT ? tog('capglobale', a.capglobal, L`Depuis toutes les applications`, L`Le même raccourci marche quand Working Bob est derrière : il prend la fenêtre devant.`) : '',
+        PONT && /Win/.test(navigator.platform) ? tog('rgatb:captexte', a.captexte, L`Joindre aussi le texte de la fenêtre`, L`Ce que Windows sait lire dans la fenêtre. Plus fidèle que l’image pour un long texte.`) : '',
         tog('rgatb:capmuet', !a.capmuet, L`Son de capture`, L`Un son bref quand l’image est prise.`),
+        a.capmuet ? '' : choix(L`Choix du son`, '', seg('capbip', [['', L`Clic`], ['doux', L`Doux`], ['cloche', L`Cloche`]], a.capson || '', L`Choix du son`)),
         tog('rgatb:capsansflash', !a.capsansflash, L`Flash de capture`, L`Un bref éclair à l’écran quand l’image est prise.`)) + carte(L`Vidéos`,
         ligne('video', L`Enregistrer une vidéo de l’écran`, L`Une fenêtre ou tout l’écran, gardé dans un fichier sur votre ordinateur.`),
-        tog('rgatb:vidvoix', a.vidvoix, L`Avec votre voix`, L`Le micro est enregistré avec l’image.`));
+        tog('rgatb:vidvoix', a.vidvoix, L`Avec votre voix`, L`Le micro est enregistré avec l’image.`),
+        choix(L`Fluidité`, L`60 images par seconde donnent un fichier plus lourd.`, seg('rgat:vidfps', [['', '30'], ['60', '60']], a.vidfps || '', L`Fluidité`)),
+        PONT ? tog('rgatb:vidtouches', a.vidtouches, L`Montrer les clics et les touches`, L`Dans le navigateur de Working Bob et dans ses fenêtres. Ce qui est tapé dans un mot de passe n’apparaît jamais.`) : '');
     },
     taches() {
       const l = at().taches || [];
@@ -168,12 +205,17 @@ export function fenetre(o, P, h) {
         carte('', ligne('tacheneuve', L`Nouvelle tâche`)) + carte(L`Partir d’un exemple`, ...EXEMPLES().map((e, i) => ligne('tacheneuve:ex' + i, e.n, rythme(e))));
     },
     nuit: () => o.atelier().nuit.page({ titre, carte, choix, champ, ligne }),
-    ...Object.fromEntries(['mcp', 'appareils', 'distants', 'partage'].map(k => [k, () => o.atelier().outils[k]({ titre, carte, choix, champ, ligne })])),
+    ...Object.fromEntries(['mcp', 'appareils', 'distants', 'partage'].map(k => [k, () => o.atelier().outils[k](kit())])),
+    copies: () => plus().copies(kit()), diag: () => plus().diag(kit()), flux: () => plus().flux(kit()), projets: () => plus().projets(kit()),
     labo() {
       const a = at();
       return titre(L`En cuisine`) + `<div class="cuis" role="note">${ic('toque')}<span><b>${L`Fonctionnalités en bêta et en test`}</b><span class="soft">${L`Bob les teste encore : elles peuvent changer, ou rater de temps en temps. Allumez celles que vous voulez goûter.`}</span></span></div>` + carte('',
         tog('rgatb:diffusion', a.diffusion, L`Mode diffusion`, L`Masque à l’écran les adresses e-mail, les adresses IP et les clés reconnues, pour partager votre écran. Certaines peuvent rester visibles. Le texte envoyé et copié ne change pas.`),
-        /Mac/.test(navigator.platform) ? '' : tog('rgatb:zone', a.zone, L`Rester dans la zone de notification`, L`Fermer la fenêtre laisse Working Bob ouvert, pour que Bob finisse son travail. Rouvrez-le ou quittez-le depuis son icône.`))
+        /Mac/.test(navigator.platform) ? '' : tog('rgatb:zone', a.zone, L`Rester dans la zone de notification`, L`Fermer la fenêtre laisse Working Bob ouvert, pour que Bob finisse son travail. Rouvrez-le ou quittez-le depuis son icône.`),
+        ligne('rg:flux', L`Suites d’étapes`, L`Plusieurs demandes préparées d’avance, envoyées l’une après l’autre`),
+        tog('rgatb:groupefond', a.groupefond, L`Couleur du groupe`, L`Le haut d’une discussion prend une teinte propre à son groupe ou à son projet.`),
+        tog('rgatb:compactfond', a.compactfond, L`Résumer en arrière-plan`, L`Juste après une réponse, si la discussion est presque pleine : la demande suivante n’attend pas. Une petite demande de plus.`),
+        tog('rgatb:etapesvieux', a.etapesvieux, L`Oublier les anciennes étapes`, L`Les étapes de Bob quittent toutes seules les discussions de plus de 30 jours. Les messages et les réponses restent.`))
         + (PONT ? carte(L`Voix et yap`,
           tog('rgatb:voix', a.voix, L`Barre de voix`, L`Une barre de boutons à gauche de la discussion. Parlez sans vous arrêter : le texte s’écrit, et vous relisez avant d’envoyer.`),
           ...a.voix ? [tog('rgatb:sansappel', !a.sansappel, L`Appeler Bob`, L`Vous parlez, il répond à voix haute, puis il écoute de nouveau.`),
@@ -181,29 +223,29 @@ export function fenetre(o, P, h) {
             tog('rgatb:sansyaps', !a.sansyaps, L`Mes yaps`, L`Garde sur cet appareil le texte de chaque yap, pour le reprendre plus tard.`)] : [],
           ligne('rg:voix', L`Voix et dictée`, L`Ce qui écoute votre voix, et la voix de Bob`)) + (a.voix && o.S().dic === 'non' ? `<p class="soft">${L`La dictée est désactivée. Réactivez-la dans Paramètres, Voix et dictée.`}</p>` : '') : '');
     },
-    projets() {
-      const l = o.atelier().liste();
-      return titre(L`Projets`) + carte('', ligne('atdossier', L`Ouvrir un dossier`), ligne('projetsgh', L`Ouvrir un projet GitHub`)) + (l.length ? carte(L`Récents`, ...l.map(d => `<div class="rwl"><span><b>${esc(d.nom)}</b><span class="soft">${esc(d.ou)}</span></span><button class="mini" data-a="atprojet:${d.id}:${encodeURIComponent(d.nom)}">${L`Ouvrir`}</button><button class="mini" data-a="atoublie:${d.id}" aria-label="${L`Retirer ${esc(d.nom)}`}">${L`Retirer`}</button></div>`)) + `<p class="soft">${L`Retirer un projet de cette liste n’efface aucun fichier.`}</p>` : '');
-    },
     versions() {
       const a = at();
       return titre(L`Modifications et GitHub`) + carte('', choix(L`Accès de Bob`, L`Une nouvelle commande demande toujours votre accord.`, seg('rgat:acces', [['', L`Demander`], ['direct', L`Écrire directement`]], a.acces || '', L`Accès de Bob`)),
         champ('prefixe', L`Début du nom des branches`, L`Proposé quand vous créez une branche.`, 'bob/'),
         tog('rgatb:tirer', a.tirer, L`Mettre le projet à jour à l’ouverture`, L`Reprend les dernières versions avec Git, seulement si rien n’a changé sur cet ordinateur.`),
-        `<label class="rwl haut"><span><b>${L`Consignes de relecture`}</b><span class="soft">${L`Ce que Bob doit regarder quand vous lui demandez de relire ou de vérifier du code.`}</span></span><textarea data-at="revue" rows="4" maxlength="2000" placeholder="${L`Par exemple : chercher les fautes de sécurité, vérifier que chaque fonction a un essai`}">${esc(a.revue || '')}</textarea></label>`) + carte(L`Modifications`,
+        PONT ? tog('rgatb:sanslocal', !a.sanslocal, L`Commandes sur cet ordinateur`, L`Sinon, Bob lit et modifie les fichiers, mais ne lance rien. Vos terminaux ne changent pas. Claude Code et Codex gardent leurs propres règles.`) : '') + carte(L`Relecture`,
+        zoneAt('revue', L`Consignes de relecture`, L`Ce que Bob doit regarder quand vous lui demandez de relire ou de vérifier du code.`, L`Par exemple : chercher les fautes de sécurité, vérifier que chaque fonction a un essai`),
+        zoneAt('guides', L`Guides de relecture`, guides(a.guides).length ? L`Tapez / dans un message pour en choisir un : ${guides(a.guides).map(g => esc(g.n)).join(', ')}.` : L`Un titre « # » par guide, puis ses consignes. Tapez / dans un message pour en choisir un.`, L`# Sécurité`, 6)) + carte(L`Messages de version`,
+        choix(L`Style`, L`Quand Bob écrit pour vous le message d’une version ou d’une pull request.`, seg('rgat:convcommit', [['', L`Comme le projet`], ['conv', 'feat: …'], ['simple', L`Une phrase`]], a.convcommit || '', L`Style des messages`)),
+        tog('rgatb:sanscredit', a.sanscredit, L`Retirer la signature des IA`, L`Les lignes « Co-Authored-By: Claude » et semblables ne sont pas gardées dans vos versions ni dans la fusion.`)) + carte(L`Modifications`,
         tog('rgatb:difcote', a.difcote, L`Avant et après côte à côte`, L`L’ancien texte à gauche, le nouveau à droite.`),
         tog('rgatb:difesp', a.difesp, L`Masquer les changements d’espaces`, L`Une ligne où seuls les espaces changent n’est plus signalée.`),
         tog('rgatb:difouvert', a.difouvert, L`Montrer les modifications dépliées`, L`Dans la discussion, sous chaque réponse.`),
         choix(L`Couleurs des modifications`, '', seg('rgat:difcoul', [['', L`Rouge et vert`], ['bo', L`Orange et bleu`]], a.difcoul || '', L`Couleurs des modifications`)),
         tog('rgatb:difpan', a.difpan, L`Ouvrir les fichiers après une grosse modification`, L`Dès 3 fichiers ou 50 lignes changés.`)) + carte('GitHub', ligne(o.relieGh() ? 'app:github' : 'github', o.relieGh() ? L`Compte GitHub` : L`Se connecter à GitHub`, o.relieGh() ? L`Connecté` : L`Avec la connexion de cet ordinateur, ou dans votre navigateur`), ligne('projetsgh', L`Ouvrir un projet GitHub`))
-        + carte(L`Pull requests et tickets`, choix(L`Méthode de fusion`, L`Celle qui est choisie d’avance quand vous fusionnez une pull request.`, liste('fusion', o.X().methodesFusion(), a.fusion || '', L`Méthode de fusion`)), ligne('forges', L`GitLab, Bitbucket, Azure, Linear, Jira`, L`Relier un autre service`));
+        + carte(L`Pull requests et tickets`, tog('rgatb:prici', a.prici, L`Ouvrir les pull requests ici`, L`Dans le navigateur de Working Bob. Sinon, dans le vôtre.`), choix(L`Méthode de fusion`, L`Celle qui est choisie d’avance quand vous fusionnez une pull request.`, liste('fusion', [...o.X().methodesFusion(), ['derniere', L`La dernière utilisée`]], a.fusion || '', L`Méthode de fusion`)), ligne('forges', L`GitLab, Bitbucket, Azure, Forgejo, Linear, Jira`, L`Relier un autre service`));
     },
-    appli: () => titre(L`Maintenance`) + carte(L`Pendant que Bob travaille`, tog('rgatb:eveil', at().eveil, L`Garder l’ordinateur éveillé`, L`Il ne se met pas en veille avant la fin de la réponse. Fermer le capot d’un portable le met quand même en veille.`)) + carte(L`Discussions`, ligne('rgallege', L`Alléger les anciennes discussions`, L`Retire les étapes de Bob des discussions de plus de 30 jours. Les messages et les réponses restent.`)) + carte(L`Application`, ligne('maj', L`Chercher une mise à jour`, version()), PONT ? choix(L`Canal de mise à jour`, L`En avant-première, vous recevez les nouveautés plus tôt, avec plus de défauts. Le choix vaut aussi pour Thanks Bob.`, liste('canal', [['', L`Stable`], ['avance', L`Avant-première`]], at().canal || '', L`Canal de mise à jour`)) : '', ligne('export', L`Télécharger mes données`), ligne('import', L`Restaurer mes données`, L`Depuis un fichier téléchargé ici ou sur un autre appareil`), ligne('rgeff', L`Effacer toutes mes discussions`)) + `<button class="vers" data-a="mesures" title="${L`Copier ces informations`}" id="place">${place()}</button>`,
+    appli: () => titre(L`Maintenance`) + carte(L`Pendant que Bob travaille`, tog('rgatb:eveil', at().eveil, L`Garder l’ordinateur éveillé`, L`Il ne se met pas en veille avant la fin de la réponse. Fermer le capot d’un portable le met quand même en veille.`)) + plus().entretien(kit()) + carte(L`Discussions`, ligne('rgallege', L`Alléger les anciennes discussions`, L`Retire les étapes de Bob des discussions de plus de 30 jours. Les messages et les réponses restent.`)) + carte(L`Application`, ligne('maj', L`Chercher une mise à jour`, version()), PONT ? choix(L`Canal de mise à jour`, L`En avant-première, vous recevez les nouveautés plus tôt, avec plus de défauts. Le choix vaut aussi pour Thanks Bob.`, liste('canal', [['', L`Stable`], ['avance', L`Avant-première`]], at().canal || '', L`Canal de mise à jour`)) : '', ligne('export', L`Télécharger mes données`), ligne('import', L`Restaurer mes données`, L`Depuis un fichier téléchargé ici ou sur un autre appareil`), ligne('rgeff', L`Effacer toutes mes discussions`)) + `<button class="vers" data-a="mesures" title="${L`Copier ces informations`}" id="place">${place()}</button>`,
     licences: () => titre(L`Licences des composants`) + `<p class="sous">${L`Thanks Bob et Working Bob s’appuient sur ces composants open source. Merci à celles et ceux qui les écrivent. L’application elle-même n’est pas open source.`}</p>`
       + carte('', ...COMPOSANTS.map(([n, v, l, f]) => `<div class="rwl"><span><b>${n}</b><span class="soft">${v ? L`Version ${v}` + ' · ' : ''}${l}</span></span>${f ? `<button class="mini" data-a="licence:${f}" aria-label="${L`Lire la licence de ${n}`}">${L`Lire`}</button>` : ''}</div>`),
         `<div class="rwl"><span><b>${L`Éditeur, terminal et outils de code`}</b><span class="soft">${L`Plusieurs composants, chacun avec sa licence`}</span></span><button class="mini" data-a="licence:atelier/LICENCES.txt">${L`Lire`}</button></div>`)
       + `<p class="soft">${L`Chaque IA du catalogue indique son éditeur et sa licence dans sa fiche.`}</p>`,
-    propos: () => titre(L`À propos`) + `<div class="rwa"><img src="img/working-bob-192.png" alt="" width="72" height="72"><b>Working Bob</b><span class="soft">${version()}</span></div>` + carte('', ligne('rg:legal', L`Informations légales`), ligne('rg:licences', L`Licences des composants`), ligne('visite:0', L`Revoir la visite guidée`), h.support ? ligne('support', L`Contacter le support`) : ''),
+    propos: () => titre(L`À propos`) + `<div class="rwa"><img src="img/working-bob-192.png" alt="" width="72" height="72"><b>Working Bob</b><span class="soft">${version()}</span></div>` + carte('', ligne('rg:legal', L`Informations légales`), ligne('rg:licences', L`Licences des composants`), ligne('visite:0', L`Revoir la visite guidée`), plus().commande(), h.lien(h.VITRINE, 'home', L`Page d’accueil`), h.lien(h.VITRINE + 'confidentialite.html', 'cadenas', L`Politique de confidentialité`), h.lien('https://app.thanksbob.app/', 'tel', L`Sur votre téléphone`), h.support ? ligne('support', L`Contacter le support`) : ''),
     archives() {
       const S = o.S(), l = S.chats.filter(c => c.who === S.cur && c.a === 'code' && c.ms.length && rangee(c, at())).reverse();
       const rp = S.chats.filter(c => c.who === S.cur && c.a === 'code' && c.ms.length && reportee(c));
@@ -217,7 +259,7 @@ export function fenetre(o, P, h) {
   const cadre = (b, f = '') => {
     const x = la(), r = RUB(); let t = '';
     b = b.replace(/^<h1[^>]*>(.*?)<\/h1>/, (_, y) => { t = y; return ''; });
-    return `<main tabindex="-1" class="rw"><button class="rwv" data-a="rgferme" tabindex="-1" aria-hidden="true"></button><div class="rwf" role="dialog" aria-label="${L`Paramètres`}"><nav class="rwn" aria-label="${L`Rubriques`}"><label class="rwq">${ic('loupe')}<input id="rwq" type="search" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher un réglage`}"></label><div>${r.map(([n, l]) => `<section>${n ? `<h2>${n}</h2>` : ''}${l.map(([k, i, n]) => `<button data-a="rg:${k}" ${k === x ? 'aria-current="page"' : ''}>${ic(i)}<span>${n}</span></button>`).join('')}</section>`).join('')}</div></nav>${bord('rubriques')}<header class="rwt"><button class="sq0" data-a="rgretour" aria-label="${L`Retour`}" title="${L`Retour`}">${ic('back')}</button><h1><span class="soft">${L`Paramètres`} /</span> ${t}</h1>${['general', 'discussion', 'apparence', 'versions', 'convs', 'navigateur', 'captures', 'labo'].includes(x) && ['par', 'rg'].includes(o.S().v) ? `<button class="mini" data-a="rgremet">${L`Rétablir les réglages`}</button>` : ''}<button class="sq0" data-a="rgferme" aria-label="${L`Fermer`}" title="${L`Fermer`}">${ic('x')}</button></header><div class="sc">${b}</div>${f ? `<div class="ft">${f}</div>` : ''}</div></main>`;
+    return `<main tabindex="-1" class="rw"><button class="rwv" data-a="rgferme" tabindex="-1" aria-hidden="true"></button><div class="rwf" role="dialog" aria-label="${L`Paramètres`}"><nav class="rwn" aria-label="${L`Rubriques`}"><label class="rwq">${ic('loupe')}<input id="rwq" type="search" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher un réglage`}"></label><div>${r.map(([n, l]) => `<section>${n ? `<h2>${n}</h2>` : ''}${l.map(([k, i, n]) => `<button data-a="rg:${k}" ${k === x ? 'aria-current="page"' : ''}>${ic(i)}<span>${n}</span></button>`).join('')}</section>`).join('')}</div></nav>${bord('rubriques')}<header class="rwt"><button class="sq0" data-a="rgretour" aria-label="${L`Retour`}" title="${L`Retour`}">${ic('back')}</button><h1><span class="soft">${L`Paramètres`} /</span> ${t}</h1>${['general', 'discussion', 'apparence', 'versions', 'convs', 'navigateur', 'captures', 'labo', 'copies'].includes(x) && ['par', 'rg'].includes(o.S().v) ? `<button class="mini" data-a="rgremet">${L`Rétablir les réglages`}</button>` : ''}<button class="sq0" data-a="rgferme" aria-label="${L`Fermer`}" title="${L`Fermer`}">${ic('x')}</button></header><div class="sc">${b}</div>${f ? `<div class="ft">${f}</div>` : ''}</div></main>`;
   };
   // La recherche lit aussi le contenu de chaque rubrique : « branche » trouve Modifications et GitHub.
   const plat = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -232,10 +274,10 @@ export function fenetre(o, P, h) {
     for (const s of document.querySelectorAll('.rwn section')) s.hidden = ![...s.querySelectorAll('button')].some(b => !b.hidden);
   });
   document.addEventListener('input', e => {
-    if (e.target.id === 'rkq') { const q = plat(e.target.value.trim()); for (const r of document.querySelectorAll('.rk')) r.hidden = !!q && !plat(r.textContent).includes(q); for (const g of document.querySelectorAll('.rkg')) g.hidden = ![...g.querySelectorAll('.rk')].some(r => !r.hidden); }
+    if (e.target.id === 'rkq') { const q = plat(e.target.value.trim()); for (const r of document.querySelectorAll('.rk')) { const z = r.cloneNode(true); z.querySelectorAll('select,.choixliste,[aria-haspopup=listbox]').forEach(x => x.remove()); r.hidden = !!q && !plat(z.textContent).includes(q); }; for (const g of document.querySelectorAll('.rkg')) g.hidden = ![...g.querySelectorAll('.rk')].some(r => !r.hidden); }
     if (e.target.type === 'range' && e.target.dataset.at) e.target.nextElementSibling.textContent = e.target.value + e.target.nextElementSibling.textContent.replace(/^[\d.]+/, '');
   });
-  document.addEventListener('change', e => { const k = e.target.dataset?.at; if (k) { const a = o.S().at ||= { d: true }, v = e.target.value.trim(); if (v && v !== e.target.dataset.d) a[k] = v; else delete a[k]; if (k === 'canal') pont('canal', v || 'stable').catch(console.error); o.draw(1); o.atelier().taille?.(); } });
+  document.addEventListener('change', e => { const w = e.target.dataset?.quand; if (w) { const a = o.S().at ||= { d: true }, q = a.quand ||= {}; if (e.target.value) q[w] = e.target.value; else delete q[w]; if (!Object.keys(q).length) delete a.quand; return o.draw(1); } const k = e.target.dataset?.at; if (k) { const a = o.S().at ||= { d: true }, v = e.target.value.trim(); if (v && v !== e.target.dataset.d) a[k] = v; else delete a[k]; if (k === 'canal') pont('canal', v || 'stable').catch(console.error); o.draw(1); o.atelier().taille?.(); } });
   document.addEventListener('keydown', e => {
     if (prise.id) {   // les touches reviennent au raccourci en cours de choix
       if (!document.querySelector('.rk')) { prise.id = ''; return; }

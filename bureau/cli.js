@@ -53,6 +53,8 @@ export function lireClaude(ligne) {
     const o = (d.message?.content || []).filter(b => b.type === 'tool_use').map(b => court(b.name + ' ' + (b.input?.file_path || b.input?.command || b.input?.pattern || b.input?.description || '')));
     return o.length ? { o } : null;
   }
+  // La limite de l'abonnement : quand elle se termine. Seule la fenêtre courte est annoncée tant que rien n'est bloqué.
+  if (d.type === 'rate_limit_event') { const x = d.rate_limit_info || {}, n = +x.resetsAt || 0; return n && (x.status === 'rejected' || !x.rateLimitType || x.rateLimitType === 'five_hour') ? { lim: n > 1e12 ? n : n * 1000 } : null; }
   if (d.type === 'result') return { fin: 1, r: d.is_error ? '' : String(d.result ?? ''), e: d.is_error ? court(d.result || d.subtype, 400) : '', s: d.session_id, u: usage(d.usage), prix: d.total_cost_usd };
   return null;
 }

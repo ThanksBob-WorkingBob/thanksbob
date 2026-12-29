@@ -7,6 +7,10 @@ import { chercher as chercheWeb, esc, profilNav, profilsNav } from './texte.js';
 import { dues, prochain } from './taches.js';
 import { nuit } from './nuit.js';
 import { outilsWb } from './outils-wb.js';
+import { plusWb } from './plus-wb.js';
+import { effetsWb } from './effets-wb.js';
+import { finLimite, global, guides, sansCredit } from './regles-wb.js';
+import { THEMES } from './themes.js';
 import { cotes, differences, sansEspaces } from './depot.js';
 import { TOUS, commande, de, ecrit, prise, touches } from './raccourcis.js';
 import { bord } from './tailles.js';
@@ -96,7 +100,7 @@ export function atelier(o, E) {
   }
   function fermerOnglet(p) {
     const i = proj.onglets.indexOf(p); if (i < 0) return;
-    proj.onglets.splice(i, 1); proj.etats.delete(p);
+    proj.onglets.splice(i, 1); proj.etats.delete(p); (proj.fermes ||= []).push(p);
     if (proj.actif === p) { proj.actif = proj.vu = ''; const s = proj.onglets[Math.min(i, proj.onglets.length - 1)]; if (s) ouvrir(s); }
     peindre();
   }
@@ -128,6 +132,7 @@ export function atelier(o, E) {
       <section id="atb" aria-label="${L`Terminal`}">${bord('terminal')}<div class="att"><div id="attab" role="tablist"></div><span id="atscr"></span><span id="atout"></span></div><div id="atttys"></div><pre id="atsor" tabindex="0"></pre><label class="atcmd"><span aria-hidden="true">❯</span><input id="atcmd" autocomplete="off" spellcheck="false" aria-label="${L`Commande`}" placeholder="${L`Tapez une commande, puis Entrée`}"></label></section>`;
     document.body.append(boite);
     boite.addEventListener('submit', e => e.preventDefault());
+    boite.querySelector('#atnav').addEventListener('click', e => { if (document.documentElement.classList.contains('atf') && !e.target.closest('button,input')) { regl()[cleD()] = true; draw(1); } });
     boite.addEventListener('input', e => { if (e.target.id === 'atq') { rech = e.target.value; trouves = null; arbre(); } });
     boite.addEventListener('keydown', e => {
       if (e.target.id === 'atq' && e.key === 'Enter') { e.preventDefault(); chercher(rech); }
@@ -188,7 +193,7 @@ export function atelier(o, E) {
   // ---------- Panneau de droite ----------
   const SURFACES = () => [['nav', 'globe', L`Navigateur`, 'N', 1], ['term', 'term', L`Terminal`, 'T', 1], ['fichiers', 'doc', L`Fichiers`, 'F'], ['git', 'swap', L`Modifications`, 'M']];
   // Le navigateur est une page à part (webview) : elle ne voit rien de l'application.
-  let web = null, webProfil = '';
+  let web = null, webProfil = '', webPret = false;
   /** Le profil choisi, s'il existe encore dans la liste des paramètres. */
   const profil = () => { const a = regl(), n = profilsNav(a.profils).find(x => x === a.profil); return n ? profilNav(n) : ''; };
   const adresse = t => { t = t.trim(); if (/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(t)) t = 'http://' + t; else if (/^[\w-]+(\.[\w-]+)+(:\d+)?([/?#]|$)/.test(t)) t = 'https://' + t; try { const u = new URL(t); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch { return ''; } };
@@ -201,6 +206,7 @@ export function atelier(o, E) {
     else {
       webProfil = profil(); web = document.createElement('webview'); web.setAttribute('partition', 'persist:navigateur' + (webProfil ? '-' + webProfil : '')); web.setAttribute('allowpopups', ''); web.src = u; $('#atweb').append(web);
       for (const n of ['did-navigate', 'did-navigate-in-page']) web.addEventListener(n, e => { if (e.isMainFrame !== false && document.activeElement?.id !== 'atadr') $('#atadr').value = e.url; });
+      webPret = false; web.addEventListener('dom-ready', () => { webPret = true; M.pageWeb(web); });
       web.addEventListener('did-fail-load', e => { if (e.isMainFrame && e.errorCode !== -3) toast(L`Cette page ne répond pas.`); });
     }
     $('#atadr').value = u; $('#atadr').blur(); montrer();
@@ -272,7 +278,7 @@ export function atelier(o, E) {
   function montrer() {
     const on = la(), r = document.documentElement.classList, a = on ? regl() : {};
     if (on) { poser(); if (!vu() && ta === 'cmd' && ttys.length) ta = ttys[0].k; const id = vu() && conv().gh.local; if (id && proj?.id !== id) charger(id); else peindre(); }
-    r.toggle('at', on); r.toggle('atd', on && droit()); r.toggle('atb', !!a.t && (vu() || ttys.length > 0 || ouvreY)); r.toggle('atg', on && !!a.g);
+    r.toggle('at', on); r.toggle('atd', on && droit()); r.toggle('atb', !!a.t && (vu() || ttys.length > 0 || ouvreY)); r.toggle('atg', on && !!a.g); r.toggle('atf', on && !droit() && !!web && !!a.navflotte && vueD === 'nav');
     if (on && a.t) term();
   }
 
@@ -283,7 +289,7 @@ export function atelier(o, E) {
     const c = conv(); liste()?.remove(); choix = []; if (!z || !vu() || !proj) return;
     const t = z.value.slice(0, z.selectionStart), a = /(^|\s)@([^\s@]*)$/.exec(t), b = /^\/(\S*)$/.exec(t);
     if (a) { const q = a[2].toLowerCase(); choix = proj.l.filter(f => f.p.toLowerCase().includes(q)).sort((x, y) => !nomDe(x.p).toLowerCase().startsWith(q) - !nomDe(y.p).toLowerCase().startsWith(q) || x.p.length - y.p.length).slice(0, 8).map(f => ({ t: nomDe(f.p), s: f.p, f: () => mettre(z, t.slice(0, -a[2].length - 1) + f.p + ' ' + z.value.slice(z.selectionStart)) })); }
-    else if (b) choix = COMMANDES().filter(x => x[0].startsWith(b[1].toLowerCase())).map(x => ({ t: '/' + x[0], s: x[1], f: () => /^(at\w+|contexte)$/.test(x[2]) ? (mettre(z, ''), o.X[x[2]]()) : mettre(z, x[2]) }));
+    else if (b) choix = [...COMMANDES(), ...guides(regl().guides).map(g => ['relire-' + plat(g.n).replace(/[^a-z0-9]+/g, '-'), L`Relit avec le guide « ${g.n} »`, L`Relis les modifications de ce projet en suivant ce guide. Ne modifie rien.` + '\n\n' + g.t + '\n'])].filter(x => x[0].startsWith(b[1].toLowerCase())).map(x => ({ t: '/' + x[0], s: x[1], f: () => /^(at\w+|contexte)$/.test(x[2]) ? (mettre(z, ''), o.X[x[2]]()) : mettre(z, x[2]) }));
     if (!choix.length || !c) return;
     ici = 0; const r = z.closest('.say').getBoundingClientRect(), e = document.createElement('div'); e.id = 'atprop'; e.setAttribute('role', 'listbox'); e.style.cssText = `left:${r.left}px;width:${r.width}px;bottom:${innerHeight - r.top + 6}px`;
     document.body.append(e); prop();
@@ -299,8 +305,8 @@ export function atelier(o, E) {
     if (e.target.id === 'palq' && e.key === 'Enter') { e.preventDefault(); return $('#pall button')?.click(); }
     if (!PONT || prise.id || document.querySelector('dialog[open]') || !o.wb()) return;
     // Les raccourcis (raccourcis.js) : ceux du début, ou ceux choisis dans les paramètres.
-    const c = document.querySelector('.rw') ? '' : touches(e), x = commande(c, regl());
-    if (x && !(x[3] === 'projet' && !vu()) && !(e.target.closest?.('.attty') && !e.metaKey && x[0] !== 'terminal' && /^ctrl\+([a-z]|shift\+[cv])$/.test(c))) {   // dans le terminal, Ctrl + une lettre lui appartient
+    const c = document.querySelector('.rw') ? '' : touches(e), term = !!e.target.closest?.('.attty'), x = commande(c, regl(), { term, nav: droit() && surface() === 'nav' && !!web, discussion: E.S.v === 'chat' });
+    if (x && !(x[3] === 'projet' && !vu()) && !(term && !regl().quand?.[x[0]] && !e.metaKey && x[0] !== 'terminal' && /^ctrl\+([a-z]|shift\+[cv])$/.test(c))) {   // dans le terminal, Ctrl + une lettre lui appartient
       e.preventDefault(); e.stopPropagation(); return x[0] === 'fil' ? FAIRE.fil(x[4]) : FAIRE[x[0]]();
     }
     if (!la() || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -332,7 +338,25 @@ export function atelier(o, E) {
     enregistrer: () => vider(true), modifs: () => actions.atvue('git'), version: () => actions.atversion(), nav: () => actions.atvue('nav'), recharger: () => actions.atnavva(0),
     jeu() { const a = regl(); if (document.documentElement.classList.contains('clair')) { delete a.jeu; if (a.theme === 'clair') delete a.theme; } else a.jeu = 'clair'; draw(1); },
     reporter: () => dans() && conv().ms.length && o.X.reporter(conv().id), capture: () => capturer(), video: () => actions.video(), copies: () => actions.atcopies(), fenetre: () => dans() && conv().ms.length && o.X.detacher(conv().id), grouper: () => dans() && conv().ms.length && o.X.grouper(conv().id), inviter: () => dans() && conv().ms.length && o.X.inviter(conv().id), nuit: () => actions.nuitneuf(),
+    zone: () => zone(1), zoneprec: () => zone(-1), prs: () => o.X.go('prs'), tickets: () => o.X.go('tickets'), reglecopies: () => o.X.rg('copies'), reglepartage: () => o.X.rg('partage'),
+    consojour: () => conso('1'), consosem: () => conso('7'), consomois: () => conso('30'),
+    citer() { const t = getSelection().toString().trim() || (ed && vu() ? ed.choix().t : ''); if (!t) return toast(L`Choisissez d’abord un passage.`); const z = $('#say'); if (z) mettre(z, (z.value.trim() ? z.value.trimEnd() + '\n\n' : '') + t.split('\n').map(l => '> ' + l).join('\n') + '\n\n'); },
+    lu() { const c = dans(); if (c?.ms.length) { c.nv = 1; E.S.conv = null; o.X.go('home'); } }, retitrer: () => dans() && conv().ms.length && o.titrer(conv(), 1), renommer: () => dans() && conv().ms.length && o.X.renommer(conv().id),
+    nomfil() { const c = dans(); if (c) navigator.clipboard.writeText(String(c.id)).then(() => toast(L`Numéro copié`), () => {}); },
+    effortplus: () => o.X.effort(1), effortmoins: () => o.X.effort(-1), fond: () => fond(), fondsuiv: () => fond(1), joindre: () => o.X.joindre(), compacter: () => dans() && conv().ms.length > 2 && o.X.compacter(),
+    rouvrir() { const p = proj?.fermes?.pop(); if (p) actions.atouvre(c_(p)); }, fermer: () => proj?.actif && actions.atferme(c_(proj.actif)), explorer: () => actions.atexplorer(),
+    adresse() { actions.atvue('nav'); setTimeout(() => { $('#atadr').focus(); $('#atadr').select(); }, 50); }, navarriere: () => actions.atnavva(-1), navavant: () => actions.atnavva(1), navdehors: () => actions.atnavdehors(),
+    navcherche() { if (!web) return actions.atvue('nav'); dlg(`<h1 id="dt">${L`Chercher dans la page`}</h1><label><b>${L`Texte`}</b><input type="text" id="nvq" autocomplete="off"></label>${btn('navtrouve', L`Chercher`)}${fermerBtn(L`Fermer`)}`); $('#nvq').focus(); },
+    themesuiv() { const a = regl(), l = THEMES().map(x => x[0]), k = l[(l.indexOf(a.theme || '') + 1) % l.length]; if (k) a.theme = k; else delete a.theme; draw(1); },
+    zoomplus: () => zoom(1), zoommoins: () => zoom(-1), zoomzero() { delete regl().corps; draw(1); },
   };
+  const zoom = n => { const a = regl(), v = Math.max(12, Math.min(20, (+a.corps || 14) + n)); if (v === 14) delete a.corps; else a.corps = String(v); draw(1); };
+  const conso = k => { o.X.rg('usage'); document.querySelector(`[data-a="consovue:p:${k}"]`)?.click(); };
+  /** F6 : du menu à la discussion, puis au panneau de droite et au terminal. */
+  function zone(n) { const l = ['nav.side', '#say', '#atd', '#atb'].map(s => document.querySelector(s)).filter(x => x?.offsetWidth), i = l.findIndex(x => x.contains(document.activeElement)), x = l[(i + n + l.length) % l.length]; if (!x) return; (x.matches('textarea') ? x : x.querySelector('.xterm-helper-textarea,button:not([disabled]),input,[tabindex="0"]'))?.focus(); }
+  /** Envoie, puis laisse la place : la page d'ouverture, ou la discussion suivante. Bob continue derrière. */
+  function fond(suiv) { if (E.busy || !$('#say')?.value.trim()) return; o.X.send(); setTimeout(() => { if (!E.busy || D_()) return; if (suiv) voisin(1); else o.X.go('home'); }, 300); }
+  const D_ = () => !!document.querySelector('dialog[open]');
 
   // ---------- Captures d'écran (Paramètres, Captures d'écran) ----------
   let ecrans = [];
@@ -342,13 +366,17 @@ export function atelier(o, E) {
     if (!ecrans.length) return toast(L`Aucune fenêtre à capturer.`);
     dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Que voulez-vous capturer ?`}</h1></div><div class="caps">${ecrans.map((x, i) => `<button data-a="atcapture:${i}"><img src="${x.v}" alt=""><span>${x.ecran ? L`Tout l’écran` : esc(x.nom)}</span></button>`).join('')}</div>`, 'feuille');
   }
-  const bip = () => { try { const c = new AudioContext(), o1 = c.createOscillator(), g = c.createGain(); o1.frequency.setValueAtTime(880, c.currentTime); o1.frequency.exponentialRampToValueAtTime(440, c.currentTime + .12); g.gain.setValueAtTime(.08, c.currentTime); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + .15); o1.connect(g).connect(c.destination); o1.start(); o1.stop(c.currentTime + .16); setTimeout(() => c.close(), 400); } catch (e) { console.error(e); } };
+  const bip = () => { const k = regl().capson; if (k) return M.son(k); try { const c = new AudioContext(), o1 = c.createOscillator(), g = c.createGain(); o1.frequency.setValueAtTime(880, c.currentTime); o1.frequency.exponentialRampToValueAtTime(440, c.currentTime + .12); g.gain.setValueAtTime(.08, c.currentTime); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + .15); o1.connect(g).connect(c.destination); o1.start(); o1.stop(c.currentTime + .16); setTimeout(() => c.close(), 400); } catch (e) { console.error(e); } };
   const eclair = () => { const d = document.createElement('div'); d.className = 'eclair'; document.body.append(d); setTimeout(() => d.remove(), 450); };
 
   // ---------- Ce qui suit les réglages, tant que l'application est ouverte ----------
-  let dit = { eveil: false, zone: false }, prive = false;
+  let dit = { eveil: false, zone: false }, prive = false, tour = 0, quitte = '', prend = '';
   function veiller() {
     if (!PONT || !enWorking(E.S)) return;
+    if (tour++ % ({ eco: 10, vif: 1 }[regl().fond] || 2)) return;
+    if (quitte !== (regl().quitter || '')) { quitte = regl().quitter || ''; pont('quitter', quitte).catch(e => console.error(e)); }
+    { const g = regl().capglobal && !regl().sanscap ? global(de(TOUS().find(x => x[0] === 'capture'), regl())) : ''; if (g !== prend) { prend = g; pont('captureglobale', g).then(ok => { if (g && !ok) { delete regl().capglobal; prend = ''; toast(L`Une autre application utilise déjà ce raccourci.`); draw(1); } }, e => console.error(e)); } }
+    P.suivre();
     const a = regl(), veut = { eveil: !!(a.eveil && E.busy), zone: !!a.zone };
     for (const k of ['eveil', 'zone']) if (veut[k] !== dit[k]) { dit[k] = veut[k]; pont(k, veut[k]).catch(e => console.error(e)); }
     if (!prive) { prive = true; if (a.navprive) for (const x of ['', ...profilsNav(a.profils).map(profilNav)]) pont('navvide', x).catch(e => console.error(e)); }
@@ -361,14 +389,23 @@ export function atelier(o, E) {
     if (revenu) draw(1);
   }
   const N = nuit(o, E, { regl, terminal, libre: () => libre(), liste: () => { if (!rec) recents(); return rec || []; }, ouvrir: p => actions.atprojet(p.id, c_(p.d)) });
-  const M = outilsWb(o, E, { regl, terminal, naviguer, libre: () => libre(), projet: () => vu() ? proj : null, rafraichir });
-  function partir(t) {
-    t.der = Date.now(); t.pr = prochain(t);
-    shut(); start('code');
-    if (t.p?.id) conv().gh = { d: t.p.d, local: t.p.id, b: '', ch: {} };
-    rec = null; draw(); toast(L`Tâche planifiée : ${t.n}`); post(t.m);
+  const P = plusWb(o, E, { regl, libre: () => libre(), liste: () => { if (!rec) recents(); return rec || []; }, partir: t => partir(t), ouvrir: { projet: () => { if (vu()) return proj; const l = E.S.v === 'chat' ? null : lieu(); return l?.local ? { id: l.local, nom: l.d.split('/').at(-1) } : null; } } });
+  const M = effetsWb(o, E, { regl, web: () => webPret ? web : null, naviguer, montrer: () => { regl()[cleD()] = true; vueD = 'nav'; montrer(); } }, outilsWb(o, E, { regl, terminal, naviguer, libre: () => libre(), projet: () => vu() ? proj : null, rafraichir, plus: P, filmweb: v => M.montreClics(v) }));
+  async function partir(t) {
+    t.der = Date.now(); if (t.q) t.pr = prochain(t);
+    let p = t.p; if (p?.id && t.cw) try { p = await copieSeule(p, t.n); } catch (e) { console.error(e); return toast(L`« ${t.n} » n’a pas pu créer sa copie de travail.`); }
+    if (E.busy) { if (t.q) t.pr = Date.now(); return; }
+    shut(); start('code'); const c = conv();
+    if (p?.id) c.gh = { d: p.d, local: p.id, b: '', ch: {} };
+    if (t.suite?.length) c.file = t.suite;
+    rec = null; draw(); toast(t.q ? L`Tâche planifiée : ${t.n}` : t.n); post(t.m);
   }
-  if (PONT) setInterval(veiller, 3000);
+  /** Une copie de travail neuve, sur une branche à son nom. */
+  async function copieSeule(p, n) {
+    const a = regl(), b = (a.prefixe || 'bob/') + (plat(n).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'travail') + '-' + Date.now().toString(36).slice(-5), d = await pont('copieneuve', p.id, b, true, { ou: a.copou || '', distant: !!a.copdistant, vite: !!a.copvite });
+    return { id: d.id, d: p.d.split('/').at(-1) + ' · ' + b.split('/').at(-1) };
+  }
+  if (PONT) setInterval(veiller, 1500);
 
   const nommer = (t, v, a, b) => dlg(`<h1 id="dt">${t}</h1><label><b>${L`Nom`}</b><input type="text" id="atn" value="${esc(v)}" autocomplete="off" spellcheck="false"></label><p class="err" id="atnerr" hidden></p>${btn(a, b)}${fermerBtn()}`);
   const essaie = async f => { try { await f(); shut(); await rafraichir(); draw(1); } catch (e) { console.error(e); const z = $('#atnerr'); if (z) { z.textContent = e.dit || L`L’ordinateur n’a pas pu le faire.`; z.hidden = false; } else dire(e); } };
@@ -383,7 +420,7 @@ export function atelier(o, E) {
       : L`${n} s’est arrêté : ${e || '?'}`; };
   // Se connecter : trouver l'outil, l'installer s'il manque, ouvrir la page de son éditeur, puis l'ajouter à la liste des IA.
   let cliN = 0;
-  const ouCli = k => { const a = regl(); return [k, a['clicmd' + k] || '', a['clidir' + k] || '']; };
+  const cmdCli = k => { const a = regl(), x = (a['cliargs' + k] || '').trim(); return (a['clicmd' + k] || (x ? k : '')) + (x ? ' ' + x : ''); }, ouCli = k => { const a = regl(); return [k, a['clicmd' + k] || '', a['clidir' + k] || '']; };
   const fenCli = (k, t, plus = '') => dlg(`<h1 id="dt">${L`Se connecter avec ${NOMS[k]}`}</h1><div id="cliw" role="status"><p>${t}</p></div>${plus}`);
   const attendCli = (k, t, plus = '') => fenCli(k, t, plus + btn('clistop', L`Annuler`, 'alt'));
   const ratee = (k, t, detail, b) => fenCli(k, t, (detail ? `<pre class="errcli">${esc(detail)}</pre>` : '') + b + fermerBtn());
@@ -414,9 +451,12 @@ export function atelier(o, E) {
   }
   /** La page de connexion est ouverte : ce qu'il reste à faire, et de quoi la rouvrir. */
   const pageCli = d => { if (!$('#cliw')) return; attendCli(d.k, L`Acceptez sur la page qui vient de s’ouvrir, avec le compte de votre abonnement, puis revenez ici.`, `<a class="btn" href="${esc(d.page)}" target="_blank" rel="noopener">${L`Ouvrir la page`}</a>` + (d.k === 'claude' ? `<label><b>${L`Si la page donne un code, collez-le ici`}</b><input type="text" id="clic" autocomplete="off" spellcheck="false" data-seul="clicode"></label>${btn('clicode', L`Valider le code`, 'alt')}` : '')); };
+  /** La fin de la limite d'utilisation de chaque IA, quand elle l'a dite (S.at.lims). */
+  const limites = () => Object.fromEntries(Object.entries(regl().lims || {}).filter(([, t]) => t > Date.now()));
+  const noteLimite = (k, t) => { if (t > Date.now()) ((E.S.at ||= { d: true }).lims ||= {})[k] = t; return t > Date.now() ? t : 0; };
   async function cli(k, c, texte, { ecrire, etape, signal }) {
     const a = regl(); let n;
-    try { n = await pont('cli', k, c.gh?.local || null, { texte, session: c.cli?.[k] || '', modele: a['climod' + k] || '', cmd: a['clicmd' + k] || '', dir: a['clidir' + k] || '' }); }
+    try { n = await pont('cli', k, c.gh?.local || null, { texte, session: c.cli?.[k] || '', modele: a['climod' + k] || '', cmd: cmdCli(k), dir: a['clidir' + k] || '' }); }
     catch (e) { throw Object.assign(new Error('cli'), { dit: panneCli(k, e.message) }); }
     if (n === null) throw Object.assign(new Error('cli'), { dit: L`Sans votre accord, ${NOMS[k]} ne peut pas répondre.` });
     return new Promise((ok, non) => {
@@ -427,11 +467,12 @@ export function atelier(o, E) {
         if (d.neuf && t && !t.endsWith('\n\n')) t += '\n\n';
         if (d.t) { t += d.t; ecrire(t); }
         d.o?.forEach(etape);
+        if (d.lim) noteLimite('cli-' + k, d.lim);
         if (d.fin === undefined) return;
         clis.delete(n); signal?.removeEventListener('abort', arret);
         if (d.s) (c.cli ||= {})[k] = d.s;
         if (signal?.aborted) return non(Object.assign(new Error('arret'), { name: 'AbortError' }));
-        if (d.e || !t.trim() && !d.r) return non(Object.assign(new Error('cli'), { dit: panneCli(k, d.e), limite: /limit|quota|429/i.test(d.e || '') }));
+        if (d.e || !t.trim() && !d.r) return non(Object.assign(new Error('cli'), { dit: panneCli(k, d.e), limite: /limit|quota|429/i.test(d.e || ''), fin: noteLimite('cli-' + k, finLimite(d.e)) || limites()['cli-' + k] || 0 }));
         ok({ t: t.trim() || d.r, u: d.u });
       });
     });
@@ -440,8 +481,16 @@ export function atelier(o, E) {
   let rec = null;
   const recents = async () => { try { rec = await pont('recents'); } catch (e) { rec = []; console.error(e); } if ((E.S.v === 'home' || E.S.v === 'rg') && enWorking(E.S)) draw(1); };
   if (PONT) {
-    thanksbobBureau.suivre(d => { if (d.gh) return o.X.ghattend(d.gh); if (d.cn) return pageCli(d.cn); if (d.tunnel) return M.recevoir(d); if (d.y) return recevoirY(d); if (d.q) return clis.get(d.q)?.(d); const m = lignesT.find(x => x.n === d.n); if (!m) return tot.push(d); recevoir(m, d); });
+    thanksbobBureau.suivre(d => { if (d.gh) return o.X.ghattend(d.gh); if (d.cn) return pageCli(d.cn); if (d.tunnel) return M.recevoir(d); if (d.portail) return P.invite(d); if (d.quitter) return toast(d.quitter === 'long' ? L`Gardez les touches enfoncées pour quitter.` : L`Appuyez encore une fois pour quitter.`); if ('capture' in d) return recue(d.capture); if (d.terminal) return duTerminal(); if (d.y) return recevoirY(d); if (d.q) return clis.get(d.q)?.(d); const m = lignesT.find(x => x.n === d.n); if (!m) return tot.push(d); recevoir(m, d); });
   }
+  /** Une capture prise depuis une autre application. */
+  async function recue(x) {
+    if (!x || E.busy || D_()) return; if (['par', 'rg'].includes(E.S.v)) o.X.rgferme();
+    try { const f = new File([await (await fetch(x.image)).blob()], (x.nom || L`Fenêtre`).replace(/[\\/:*?"<>|]/g, ' ').trim().slice(0, 60) + '.png', { type: 'image/png' }); if (!regl().capmuet) bip(); const mots = regl().captexte ? await pont('textefenetre', x.id).catch(() => '') : ''; await o.X.fichier([f, ...mots ? [new File([mots], L`Texte de la fenêtre` + '.txt', { type: 'text/plain' })] : []]); } catch (e) { dire(e); }
+  }
+  /** « workingbob . » dans un terminal. */
+  const duTerminal = async () => { try { const d = await pont('depuisterminal'); if (d) actions.atprojet(d.id, c_(d.nom)); } catch (e) { dire(e); } };
+  if (PONT) setTimeout(duTerminal, 1500);
   // ---------- Page d'ouverture : où part le prochain travail ----------
   const retenir = l => { regl().lieu = { ...l, le: Date.now() }; };
   const memeLieu = (x, y) => (x?.local || '') === (y?.local || '') && (x?.local ? true : x?.d === y?.d);
@@ -459,6 +508,8 @@ export function atelier(o, E) {
     const l = lieux()[0], r = regl().lieu;
     return r?.sans && !(l?.le > r.le) ? null : l || null;
   }
+  /** L'accès de Bob : celui du projet s'il en a un, sinon celui de partout. */
+  const accesIci = () => { const x = regl().projs?.[conv()?.gh?.local]?.acces; return x ? x === 'demande' ? '' : x : regl().acces || ''; };
   const actions = {
     lieux() {
       const u = lieu(), l = lieux().slice(0, 12), ou = x => x.local ? rec?.find(y => y.id === x.local)?.ou || '' : 'GitHub' + (x.b ? ' · ' + x.b : '');
@@ -477,7 +528,8 @@ export function atelier(o, E) {
       try {
         const r = await pont('capture', x.id), f = new File([await (await fetch(r.image)).blob()], (x.ecran ? L`Écran` : r.nom || L`Fenêtre`).replace(/[\\/:*?"<>|]/g, ' ').trim().slice(0, 60) + '.png', { type: 'image/png' });
         if (!regl().capmuet) bip(); if (!regl().capsansflash) eclair();
-        await o.X.fichier([f]);
+        const mots = regl().captexte && !x.ecran ? await pont('textefenetre', x.id).catch(e => { console.error(e); return ''; }) : '';
+        await o.X.fichier([f, ...mots ? [new File([mots], L`Texte de la fenêtre` + '.txt', { type: 'text/plain' })] : []]);
       } catch (e) { dire(e); }
     },
     async cliactive(k) {
@@ -498,6 +550,8 @@ export function atelier(o, E) {
     },
     tachelance(i) { const t = (regl().taches || []).find(x => x.id == i); if (t && libre()) { o.X.rgferme?.(); partir(t); } },
     async atdossier() { if (!libre()) return; try { const d = await pont('choisir', regl().depart || ''); if (d) actions.atprojet(d.id, c_(d.nom)); } catch (e) { dire(e); } },
+    navtrouve() { const t = $('#nvq').value; if (t && web) web.findInPage(t, { findNext: false }); },
+    async capglobale() { const a = regl(); if (a.capglobal) delete a.capglobal; else { if (!global(de(TOUS().find(x => x[0] === 'capture'), a))) return toast(L`Choisissez d’abord un raccourci avec Ctrl et une lettre.`); a.capglobal = true; } draw(1); veiller(); }, capbip(k = '') { const a = regl(); if (k) a.capson = k; else delete a.capson; draw(1); bip(); },
     atprojet(id, nom) { shut(); if (!libre()) return; retenir({ d: d_(nom), local: id }); start('code'); conv().gh = { d: d_(nom), local: id, b: '', ch: {} }; rec = null; draw(); $('#say')?.focus();
       if (regl().tirer) pont('tirer', id).then(r => { if (r === 'neuf') { toast(L`Projet mis à jour avec les dernières versions.`); rafraichir().then(() => draw(1), () => {}); } }, e => { if (e.message !== 'sansgit') console.error(e); }); },
     atautor: () => pont('autorisations').catch(dire),
@@ -550,23 +604,30 @@ export function atelier(o, E) {
         dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${esc(nomDe(p))}</h1></div><p class="soft">${esc(p)} · +${d.plus} −${d.moins}</p><div class="dif large">${d.h}</div>${b.h === undefined ? '' : btn('atouvre2:' + c_(p), L`Ouvrir le fichier`)}`, 'grandd');
       } catch (e) { dire(e); }
     },
+    atcite(p, n) { if (regl().oufichier === 'grand') regl().g = true; actions.atouvre(p, n); draw(1); },
     atouvre2(p) { shut(); actions.atouvre(p); },
     // ---------- Git ----------
-    atversion() { if (!git) return toast(L`Ce dossier n’utilise pas Git.`); if (!git.fichiers.length) return toast(L`Rien n’a changé depuis la dernière version.`); dlg(`<h1 id="dt">${L`Enregistrer une version`}</h1><p class="soft">${L`Sur ${esc(git.branche || "?")}. Rien ne part sur Internet.`}</p><div class="details"><p><b>${L`Fichiers`}</b><span>${git.fichiers.slice(0, 40).map(f => esc(f.p)).join('\n')}${git.fichiers.length > 40 ? '\n…' : ''}</span></p></div><label><b>${L`Ce qui change`}</b><input type="text" id="atn" maxlength="200" value="${esc((conv()?.ms.findLast(m => m.me)?.t || '').replace(/\s+/g, ' ').slice(0, 80))}"></label><p class="err" id="atnerr" hidden></p>${btn('atversok', L`Enregistrer`)}${fermerBtn()}`); },
-    atversok() { const m = $('#atn').value.trim(); if (m) essaie(async () => { await vider(); await pont('version', proj.id, m); toast(L`Version enregistrée`); }); },
+    atversion() { if (!git) return toast(L`Ce dossier n’utilise pas Git.`); if (!git.fichiers.length) return toast(L`Rien n’a changé depuis la dernière version.`); dlg(`<h1 id="dt">${L`Enregistrer une version`}</h1><p class="soft">${L`Sur ${esc(git.branche || "?")}. Rien ne part sur Internet.`}</p><div class="details"><p><b>${L`Fichiers`}</b><span>${git.fichiers.slice(0, 40).map(f => esc(f.p)).join('\n')}${git.fichiers.length > 40 ? '\n…' : ''}</span></p></div><label><b>${L`Ce qui change`}</b><input type="text" id="atn" maxlength="200" value="${esc((conv()?.ms.findLast(m => m.me)?.t || '').replace(/\s+/g, ' ').slice(0, 80))}"></label><p class="err" id="atnerr" hidden></p>${btn('atversok', L`Enregistrer`)}${o.redacteur() ? btn('atredige', L`Écrire le message avec l’IA`, 'alt') : ''}${fermerBtn()}`); },
+    atversok() { const m = $('#atn').value.trim(); if (m) essaie(async () => { await vider(); await pont('version', proj.id, regl().sanscredit ? sansCredit(m) || m : m); toast(L`Version enregistrée`); }); },
+    async atredige() {
+      const b = $('[data-a="atredige"]'), z = $('#atn'); if (!b || b.disabled) return; b.disabled = true; b.textContent = L`J’écris…`;
+      try { await vider(); const l = git.fichiers.filter(f => !secret(f.p)).slice(0, 25), h = await Promise.all(l.map(async f => { const [a, [x]] = await Promise.all([pont('base', proj.id, f.p), pont('lire', proj.id, [f.p])]); return f.p + '\n' + differences(a ?? undefined, x.h ?? '', 1).l.map(([k, t]) => k + t).join('\n').slice(0, 3000); })); const t = await o.rediger(h.join('\n\n').slice(0, 24000)); if (t && z.isConnected) z.value = t.slice(0, 200); }
+      catch (e) { console.error(e); toast(L`L’IA n’a pas pu écrire ce message.`); }
+      if (b.isConnected) { b.disabled = false; b.textContent = L`Écrire le message avec l’IA`; }
+    },
     atbranches() { if (!git) return; dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Branche`}</h1></div><p class="err" id="atnerr" hidden></p><div class="grp">${git.branches.map(b => `<button class="rang" data-a="atbranche:${c_(b)}" aria-pressed="${b === git.branche}"><span>${esc(b)}</span>${b === git.branche ? ic('ok') : ''}</button>`).join('')}</div><label><b>${L`Nouvelle branche`}</b><input type="text" id="atn" value="${esc(regl().prefixe || '')}" autocomplete="off" spellcheck="false"></label>${btn('atbranche::1', L`Créer`)}${btn('atcopies', L`Copies de travail`, 'alt')}`, 'feuille'); },
     atbranche(b, n) { if (!libre()) return; const x = n ? $('#atn').value.trim() : d_(b); if (x) essaie(async () => { await vider(); await pont('branche', proj.id, x, !!n); }); },
     // ---------- Scripts et accès ----------
     atscript() { dlg(`<h1 id="dt">${L`Ajouter un script`}</h1><p>${L`Une commande à garder sous la main pour ce projet.`}</p><label><b>${L`Commande`}</b><input type="text" id="atn" autocomplete="off" spellcheck="false" placeholder="npm test"></label>${btn('atscriptok', L`Ajouter`)}${fermerBtn()}`); $('#atn').focus(); },
     atscriptok() { const x = $('#atn').value.trim(); if (!x) return; const s = regl().scripts ||= {}; s[proj.id] = [...new Set([x, ...s[proj.id] || []])].slice(0, 12); shut(); draw(1); },
     atscriptnon(x) { const s = regl().scripts; s[proj.id] = s[proj.id].filter(y => y !== d_(x)); draw(1); },
-    atacces() { const a = regl().acces || ''; dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Accès de Bob`}</h1></div><div class="grp">${[['', L`Demander`, L`Vous relisez chaque modification avant qu’elle soit écrite`], ['direct', L`Écrire directement`, L`Bob modifie les fichiers tout seul ; vous pouvez revenir en arrière`]].map(([k, t, s]) => `<button class="rang" data-a="ataccesok:${k}" aria-pressed="${a === k}"><span>${t}<small>${s}</small></span>${a === k ? ic('ok') : ''}</button>`).join('')}</div><p class="soft">${L`Une nouvelle commande demande toujours votre accord. Les fichiers de clés et de mots de passe ne sont jamais montrés à une IA.`}</p>`, 'feuille'); },
-    ataccesok(k) { regl().acces = k; shut(); draw(1); },
+    atacces() { const a = accesIci(); dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Accès de Bob`}</h1></div><div class="grp">${[['', L`Demander`, L`Vous relisez chaque modification avant qu’elle soit écrite`], ['direct', L`Écrire directement`, L`Bob modifie les fichiers tout seul ; vous pouvez revenir en arrière`]].map(([k, t, s]) => `<button class="rang" data-a="ataccesok:${k}" aria-pressed="${a === k}"><span>${t}<small>${s}</small></span>${a === k ? ic('ok') : ''}</button>`).join('')}</div><p class="soft">${L`Une nouvelle commande demande toujours votre accord. Les fichiers de clés et de mots de passe ne sont jamais montrés à une IA.`}</p>`, 'feuille'); },
+    ataccesok(k) { const p = regl().projs?.[conv()?.gh?.local]; if (p?.acces) p.acces = k || 'demande'; else regl().acces = k; shut(); draw(1); },
     // ---------- Accepter ou annuler ce que Bob propose ----------
     async atecrit() { const c = conv(), g = c?.gh; if (!g?.local || !libre()) return; await vider(); try { await ecrire(g, g.ch); g.ch = {}; for (const p of Object.keys(g.av)) proj?.etats.delete(p); if (proj) proj.vu = ''; await rafraichir(); draw(1); toast(L`Écrit dans vos fichiers`); } catch (e) { dire(e); } },
     async atretour() { const g = conv()?.gh; if (!g?.av || !libre()) return; await vider(); try { await revenir(g); await rafraichir(); draw(1); toast(L`Vos fichiers sont revenus comme avant`); } catch (e) { dire(e); } },
   };
-  Object.assign(actions, N.actions, M.actions);
+  Object.assign(actions, N.actions, P.actions, M.actions);
   return {
     nuit: N, outils: M, recents, liste() { if (!rec) { rec = []; recents(); } return rec; },
     lieu,
@@ -575,21 +636,23 @@ export function atelier(o, E) {
       const f = () => Object.entries(o.pro).map(([k, p]) => `<button data-a="pro:${k}">${ic(o.relie(k) ? 'ok' : 'plus')}<span><b>${p.f}</b><em>${o.relie(k) ? L`Relié à ${p.n}` : L`Avec votre compte ${p.n}`}</em></span></button>`).join('');
       return `<div class="wba"><div class="wbd">${PONT ? `<button class="btn alt" data-a="atdossier">${ic('projet')}${L`Ouvrir un dossier`}</button>` : ''}<button class="btn alt" data-a="projetsgh">${ic('code')}${L`Projet GitHub`}</button>${PONT && rec?.length ? `<button class="btn alt" data-a="nuitneuf">${ic('horloge')}${L`Confier pour la nuit`}</button>` : ''}</div>${PONT ? N.accueil() : ''}${PONT && !o.mod() ? `<h2>${L`IA pour coder`}</h2><div class="wbi"><button data-a="besoin">${ic('cube')}<span><b>${L`Installer Bob`}</b><em>${L`Gratuit, sur cet appareil`}</em></span></button>${f()}</div>` : ''}</div>`;
     },
-    vu, montrer, vider, lancer, rafraichir, saisie, actions, fichiers() { regl().d = true; vueD = 'fichiers'; montrer(); }, taille: () => peindre(), direct: () => regl().acces === 'direct', regl,
-    chercher: q => pont('chercher', proj.id, q), large: () => la() && droit() && innerWidth < 1400,
+    vu, montrer, vider, copieSeule, lancer: (x, b) => b && regl().sanslocal ? Promise.reject(new Error('Commands are turned off on this computer. Do not ask again.')) : lancer(x, b), rafraichir, saisie, actions, fichiers() { regl().d = true; vueD = 'fichiers'; montrer(); }, taille: () => peindre(), direct: () => accesIci() === 'direct', regl,
+    chercher: q => pont('chercher', proj.id, q),
+    /** Un nom de fichier cité par Bob : son chemin dans le projet ouvert, s'il n'y en a qu'un. */
+    fichierDe(p) { if (!vu() || !proj?.l) return ''; const q = p.replace(/^\.?\//, ''), l = proj.l.filter(x => x.p === q || x.p.endsWith('/' + q)); const e = l.find(x => x.p === q) || (l.length === 1 ? l[0] : null); return e && !secret(e.p) ? e.p : ''; }, large: () => la() && droit() && innerWidth < 1400,
     /** Ce que la personne a sous les yeux : fichier ouvert et passage choisi. */
     contexte() { if (!vu() || !regl().d || vueD !== 'fichiers' || !proj?.actif || !ed || secret(proj.actif)) return null; const c = ed.choix(); return { p: proj.actif, sel: c.t.slice(0, 6000), a: c.a, b: c.b }; },
     retour: () => ed?.retour(!!regl().retour),
     boutons: () => la() ? bt('atterm', 'bas', L`Terminal`, !!regl().t && (vu() || ttys.length > 0)) + bt('atd', 'droite', L`Panneau de droite`, droit()) : '',
     /** Sous la zone d'écriture : dossier, branche, accès. */
     cli,
-    acces: () => vu() && PONT ? { direct: !!regl().acces, t: regl().acces ? L`Écrit directement` : L`Demande avant d’écrire` } : null,
-    ligne: () => vu() ? `<button data-a="atcode">${ic('projet')}${esc(conv().gh.d)}</button>${git ? `<button data-a="atbranches">${ic('swap')}${esc(git.branche || '?')}</button>` : ''}<button data-a="atacces">${ic(regl().acces ? 'droit' : 'cadenas')}${regl().acces ? L`Écrit directement` : L`Demande avant d’écrire`}</button>` : '',
+    acces: () => vu() && PONT ? { direct: !!accesIci(), t: accesIci() ? L`Écrit directement` : L`Demande avant d’écrire` } : null,
+    ligne: () => vu() ? `<button data-a="atcode">${ic('projet')}${esc(conv().gh.d)}</button>${git ? `<button data-a="atbranches">${ic('swap')}${esc(git.branche || '?')}</button>` : ''}<button data-a="atacces">${ic(accesIci() ? 'droit' : 'cadenas')}${accesIci() ? L`Écrit directement` : L`Demande avant d’écrire`}</button>` : '',
     /** Carte du projet, dans les détails. */
     carte() {
       if (!vu() || !proj) return '';
-      const s = regl().scripts?.[proj.id] || [];
-      return `<section><h2>${L`Projet`}</h2>${proj.machine ? `<p>${ic('srv')}<span>${esc(proj.machine)}</span></p>` : ''}<p title="${esc(proj.chemin)}">${ic('projet')}<span>${esc(proj.chemin || proj.nom)}</span></p><button data-a="atexplorer">${ic('big')}<span>${L`Ouvrir le dossier`}</span></button>${git ? `<button data-a="atbranches">${ic('swap')}<span>${esc(git.branche || '?')}</span>${git.fichiers.length ? `<em>${git.fichiers.length}</em>` : ''}</button>` : ''}</section><section><h2>${L`Scripts`}</h2>${s.map(x => `<button data-a="atlance:${c_(x)}">${ic('next')}<span>${esc(x)}</span><i class="sup" role="button" data-a="atscriptnon:${c_(x)}" aria-label="${L`Retirer`}">${ic('x')}</i></button>`).join('')}${proj.scripts.map(x => `<button data-a="atlance:${c_(x)}">${ic('next')}<span>${esc(x)}</span></button>`).join('')}<button data-a="atscript">${ic('plus')}<span>${L`Ajouter un script`}</span></button></section>`;
+      const s = regl().scripts?.[proj.id] || [], sans = k => (regl().sanscarte || '').split(',').includes(k);
+      return `${sans('projet') ? '' : `<section><h2>${L`Projet`}</h2>${proj.machine ? `<p>${ic('srv')}<span>${esc(proj.machine)}</span></p>` : ''}<p title="${esc(proj.chemin)}">${ic('projet')}<span>${esc(proj.chemin || proj.nom)}</span></p><button data-a="atexplorer">${ic('big')}<span>${L`Ouvrir le dossier`}</span></button>${git ? `<button data-a="atbranches">${ic('swap')}<span>${esc(git.branche || '?')}</span>${git.fichiers.length ? `<em>${git.fichiers.length}</em>` : ''}</button>` : ''}<button data-a="projregle:${proj.id}">${ic('gear')}<span>${L`Régler ce projet`}</span></button></section>`}${sans('scripts') ? '' : `<section><h2>${L`Scripts`}</h2>${s.map(x => `<button data-a="atlance:${c_(x)}">${ic('next')}<span>${esc(x)}</span><i class="sup" role="button" data-a="atscriptnon:${c_(x)}" aria-label="${L`Retirer`}">${ic('x')}</i></button>`).join('')}${proj.scripts.map(x => `<button data-a="atlance:${c_(x)}">${ic('next')}<span>${esc(x)}</span></button>`).join('')}<button data-a="atscript">${ic('plus')}<span>${L`Ajouter un script`}</span></button></section>`}`;
     },
   };
 }
