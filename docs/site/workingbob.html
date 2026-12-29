@@ -22,7 +22,7 @@
 <link rel="icon" href="../img/working-bob-onglet.svg" sizes="any"><link rel="icon" type="image/png" sizes="192x192" href="../img/working-bob-192.png"><link rel="apple-touch-icon" href="../img/working-bob-180.png">
 <link rel="preload" href="outfit.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../img/bob.webp" as="image">
-<link rel="stylesheet" href="../enseigne.css"><link rel="stylesheet" href="site.css?13">
+<link rel="stylesheet" href="../enseigne.css"><link rel="stylesheet" href="site.css?18">
 <script src="langue.js?3"></script>
 <script src="passage.js?3"></script>
 </head><body class="wb">
@@ -42,7 +42,7 @@
 <div class="scene"><section class="hero bande">
   <div class="mots" id="telecharger">
     <h1>Bob a réuni le meilleur pour coder avec l’IA</h1>
-    <p>Claude Code, Codex et les IA open source dans une seule fenêtre, avec le terminal, vos fichiers, Git et le navigateur. Bob affiche le coût de chaque réponse et, par défaut, attend votre accord avant de modifier un fichier.</p>
+    <p>Claude Code, Codex et les IA open source, dans une seule fenêtre.</p>
     <p class="surtel">Ouvrez cette page sur votre ordinateur pour télécharger Working Bob.</p>
     <ul class="tele surpc" id="tele">
       <li data-os="win"><a class="btn trait" href="https://github.com/mcofirty/thanksbob/releases/latest/download/WorkingBob-Windows.exe">Télécharger pour Windows</a><p class="ver" hidden>Version <b></b></p></li>
@@ -58,46 +58,20 @@
 <section class="bande vitrine"><div class="large"><img class="mac" src="img/workingbob-atelier.webp" alt="Working Bob : la discussion avec l’IA, le terminal, les fichiers du projet et une modification à relire" width="2000" height="1144" loading="lazy"></div></section>
 
 <section class="bande">
-  <div class="large deux">
-    <div>
-      <h2>Votre IA, ou celle que Bob choisit</h2>
-      <p>Branchez les IA que vous voulez. En mode Auto, Bob classe chaque demande, simple, moyenne ou complexe, puis prend l’IA la moins chère qui suffit. Ce tri se fait sur votre ordinateur et ne coûte aucun token.</p>
-      <dl>
-        <dt>Gratuitement</dt><dd>Avec une IA open source installée sur votre ordinateur.</dd>
-        <dt>Avec votre abonnement Claude ou ChatGPT</dt><dd>Working Bob lance Claude Code ou Codex, déjà installés sur votre ordinateur. Aucune clé à donner.</dd>
-        <dt>Avec votre propre clé</dt><dd>Vous payez Anthropic ou OpenAI directement, selon ce que vous utilisez.</dd>
-      </dl>
-    </div>
-    <figure><img class="mac" src="img/workingbob-choix.webp" alt="Le choix de l’IA dans Working Bob, sur un MacBook" width="2000" height="1144" loading="lazy"></figure>
-  </div>
-</section>
-
-<section class="bande">
-  <div class="large deux">
-    <div>
-      <h2>Le prix de chaque réponse, sous vos yeux</h2>
-      <p>Chaque réponse affiche ses tokens et son coût estimé. Cliquez dessus pour voir quelle IA a répondu, et pourquoi.</p>
-      <p>Fixez une limite pour le mois : Bob s’arrête quand l’estimation l’atteint.</p>
-    </div>
-    <div>
-      <h2>Rien ne change sans votre accord</h2>
-      <p>Par défaut, vous relisez chaque modification avant qu’elle soit écrite. Bob montre aussi chaque commande avant de la lancer.</p>
-      <p>Les fichiers de mots de passe, comme .env, ne sont pas envoyés à l’IA. Et vous pouvez revenir en arrière.</p>
-    </div>
-  </div>
-</section>
-
-<section class="bande">
   <div class="large">
-    <h2>Tout pour coder, dans une seule fenêtre</h2>
-    <dl class="outils">
-      <div><dt>Fichiers</dt><dd>Un éditeur avec couleurs, recherche et enregistrement automatique.</dd></div>
-      <div><dt>Terminal</dt><dd>Le vrai terminal de votre ordinateur. Bob ne peut pas y écrire ; vous choisissez ce que vous lui montrez.</dd></div>
-      <div><dt>Git</dt><dd>Les modifications ligne par ligne, les branches et l’enregistrement d’une version.</dd></div>
-      <div><dt>Navigateur</dt><dd>Votre site s’affiche à côté du code, même quand il tourne sur votre ordinateur.</dd></div>
-    </dl>
+    <h2>Ce qui vous freine, Bob s’en occupe</h2>
+    <ul class="freins">
+      <li><h3>Limites et coût</h3><p>Bob affiche le coût de chaque réponse et s’arrête à votre limite du mois. Quand une IA atteint sa limite, l’IA de secours que vous avez choisie reprend la demande.</p></li>
+      <li><h3>Dépendance à un fournisseur</h3><p>Claude Code, Codex, vos clés et les IA installées sont dans la même fenêtre. En mode Auto, Bob prend l’IA la moins chère qui suffit.</p></li>
+      <li><h3>Confiance</h3><p>Par défaut, vous relisez chaque modification avant qu’elle soit écrite. Une nouvelle commande demande toujours votre accord, et vous pouvez revenir en arrière.</p></li>
+      <li><h3>Confidentialité du code</h3><p>Avec une IA installée, votre code reste sur votre ordinateur. Les fichiers de clés et de mots de passe, comme .env, ne sont jamais montrés à une IA.</p></li>
+      <li><h3>Mémoire de la discussion</h3><p>À 80 % de ce que l’IA peut garder en tête, Bob résume le début de la discussion avant de répondre. C’est un réglage à activer.</p></li>
+      <li><h3>Vérifier que ça marche</h3><p>Le terminal et le navigateur sont à côté du code. Une capture d’écran se joint à votre message.</p></li>
+      <li><h3>Dispersion</h3><p>L’éditeur, le terminal, Git, le navigateur et la discussion tiennent dans une seule fenêtre.</p></li>
+      <li><h3>Tâches longues</h3><p>Une tâche planifiée part à heure fixe, tant que Working Bob est ouvert. Une notification vous prévient quand Bob a fini ou attend votre accord.</p></li>
+    </ul>
   </div>
-  <div class="large"><p class="franc"><b>Bon à savoir :</b> les outils pour coder existent pour Windows, Mac et Linux, mais pas pour téléphone. Dans le navigateur, seuls les couleurs, le logo et Bob changent. Avec Claude ou GPT, le code utile à la demande est envoyé à Anthropic ou OpenAI. Claude Code et Codex suivent leurs propres réglages : dans un projet, ils écrivent dans vos fichiers sans attendre la relecture.</p></div>
+  <div class="large"><p class="franc"><b>Bon à savoir :</b> les outils pour coder existent sur Windows, Mac et Linux, pas sur téléphone ni dans le navigateur. Une IA en ligne reçoit le code utile à la demande. Claude Code et Codex suivent leurs propres réglages et peuvent écrire dans vos fichiers sans relecture.</p></div>
 </section>
 
 </main>

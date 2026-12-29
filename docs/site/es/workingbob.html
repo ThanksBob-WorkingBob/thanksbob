@@ -22,7 +22,7 @@
 <link rel="icon" href="../../img/working-bob-onglet.svg" sizes="any"><link rel="icon" type="image/png" sizes="192x192" href="../../img/working-bob-192.png"><link rel="apple-touch-icon" href="../../img/working-bob-180.png">
 <link rel="preload" href="../outfit.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../../img/bob.webp" as="image">
-<link rel="stylesheet" href="../../enseigne.css"><link rel="stylesheet" href="../site.css?13">
+<link rel="stylesheet" href="../../enseigne.css"><link rel="stylesheet" href="../site.css?18">
 <script src="../passage.js?3"></script>
 </head><body class="wb">
 <a class="saut" href="#contenu">Ir al contenido</a>
@@ -41,7 +41,7 @@
 <div class="scene"><section class="hero bande">
   <div class="mots" id="telecharger">
     <h1>Bob ha reunido lo mejor para programar con IA</h1>
-    <p>Claude Code, Codex y las IA open source en una sola ventana, con el terminal, sus archivos, Git y el navegador. Bob muestra el coste de cada respuesta y, por defecto, espera su aprobación antes de modificar un archivo.</p>
+    <p>Claude Code, Codex y las IA open source, en una sola ventana.</p>
     <p class="surtel">Abra esta página en su ordenador para descargar Working Bob.</p>
     <ul class="tele surpc" id="tele">
       <li data-os="win"><a class="btn trait" href="https://github.com/mcofirty/thanksbob/releases/latest/download/WorkingBob-Windows.exe">Descargar para Windows</a><p class="ver" hidden>Versión <b></b></p></li>
@@ -57,46 +57,20 @@
 <section class="bande vitrine"><div class="large"><img class="mac" src="../img/workingbob-atelier-es.webp" alt="Working Bob: la conversación con la IA, el terminal, los archivos del proyecto y un cambio por revisar" width="2000" height="1144" loading="lazy"></div></section>
 
 <section class="bande">
-  <div class="large deux">
-    <div>
-      <h2>Su IA, o la que elija Bob</h2>
-      <p>Conecte las IA que quiera. En modo Auto, Bob clasifica cada petición como sencilla, media o compleja, y después elige la IA más barata que basta. Esto se hace en su ordenador y no cuesta ningún token.</p>
-      <dl>
-        <dt>Gratis</dt><dd>Con una IA de código abierto instalada en su ordenador.</dd>
-        <dt>Con su suscripción a Claude o ChatGPT</dt><dd>Working Bob ejecuta Claude Code o Codex, ya instalados en su ordenador. No hay que dar ninguna clave.</dd>
-        <dt>Con su propia clave</dt><dd>Usted paga directamente a Anthropic u OpenAI, según lo que use.</dd>
-      </dl>
-    </div>
-    <figure><img class="mac" src="../img/workingbob-choix-es.webp" alt="La elección de la IA en Working Bob, en un MacBook" width="2000" height="1144" loading="lazy"></figure>
-  </div>
-</section>
-
-<section class="bande">
-  <div class="large deux">
-    <div>
-      <h2>El precio de cada respuesta, a la vista</h2>
-      <p>Cada respuesta muestra sus tokens y su coste estimado. Haga clic para ver qué IA respondió y por qué.</p>
-      <p>Fije un límite mensual: Bob se detiene cuando la estimación lo alcanza.</p>
-    </div>
-    <div>
-      <h2>Nada cambia sin su aprobación</h2>
-      <p>Por defecto, usted revisa cada cambio antes de que se escriba. Bob también muestra cada comando antes de ejecutarlo.</p>
-      <p>Los archivos de contraseñas, como .env, no se envían a la IA. Y puede deshacer los cambios.</p>
-    </div>
-  </div>
-</section>
-
-<section class="bande">
   <div class="large">
-    <h2>Todo para programar, en una sola ventana</h2>
-    <dl class="outils">
-      <div><dt>Archivos</dt><dd>Un editor con colores, búsqueda y guardado automático.</dd></div>
-      <div><dt>Terminal</dt><dd>El terminal real de su ordenador. Bob no puede escribir en él; usted elige qué mostrarle.</dd></div>
-      <div><dt>Git</dt><dd>Los cambios línea por línea, las ramas y el guardado de una versión.</dd></div>
-      <div><dt>Navegador</dt><dd>Su sitio aparece junto al código, incluso cuando funciona en su ordenador.</dd></div>
-    </dl>
+    <h2>Lo que le frena, Bob se encarga</h2>
+    <ul class="freins">
+      <li><h3>Límites y coste</h3><p>Bob muestra el coste de cada respuesta y se detiene en su límite del mes. Cuando una IA llega a su límite, la IA de reserva que usted eligió retoma la petición.</p></li>
+      <li><h3>Dependencia de un proveedor</h3><p>Claude Code, Codex, sus claves y las IA instaladas están en la misma ventana. En modo Auto, Bob elige la IA más barata que basta.</p></li>
+      <li><h3>Confianza</h3><p>Por defecto, usted revisa cada cambio antes de que se escriba. Un comando nuevo siempre pide su aprobación, y usted puede volver atrás.</p></li>
+      <li><h3>Privacidad del código</h3><p>Con una IA instalada, su código se queda en su ordenador. Los archivos de claves y contraseñas, como .env, nunca se muestran a una IA.</p></li>
+      <li><h3>Memoria de la conversación</h3><p>Al 80 % de lo que la IA puede retener, Bob resume el principio de la conversación antes de responder. Es un ajuste que hay que activar.</p></li>
+      <li><h3>Comprobar que funciona</h3><p>El terminal y el navegador están junto al código. Una captura de pantalla se adjunta a su mensaje.</p></li>
+      <li><h3>Dispersión</h3><p>El editor, el terminal, Git, el navegador y la conversación caben en una sola ventana.</p></li>
+      <li><h3>Tareas largas</h3><p>Una tarea programada sale a una hora fija, mientras Working Bob esté abierto. Una notificación le avisa cuando Bob ha terminado o espera su aprobación.</p></li>
+    </ul>
   </div>
-  <div class="large"><p class="franc"><b>Conviene saberlo:</b> las herramientas para programar existen para Windows, Mac y Linux, pero no para teléfono. En el navegador solo cambian los colores, el logotipo y Bob. Con Claude o GPT, el código necesario para la petición se envía a Anthropic u OpenAI. Claude Code y Codex siguen sus propios ajustes: en un proyecto, escriben en sus archivos sin esperar la revisión.</p></div>
+  <div class="large"><p class="franc"><b>Conviene saberlo:</b> las herramientas para programar existen en Windows, Mac y Linux, no en el teléfono ni en el navegador. Una IA en línea recibe el código necesario para la petición. Claude Code y Codex siguen sus propios ajustes y pueden escribir en sus archivos sin revisión.</p></div>
 </section>
 
 </main>
