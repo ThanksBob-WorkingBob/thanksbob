@@ -298,6 +298,7 @@ if (!win) {
 }
 
 // Paramètres : une fenêtre, sans passage à Thanks Bob.
+await p.waitForSelector('.rangee button', { timeout: 5000 }).catch(() => {});   // les paramètres se ferment, puis le menu se redessine
 { const l = await p.$$eval('.rangee button', l => l.map(b => [Math.round(b.getBoundingClientRect().top), b.innerText.trim(), b.getAttribute('aria-label')])); note('quatre icônes sur une ligne, sans texte', l.map(x => x[2]).join() === 'Pull requests,Tickets,Utilisation,Paramètres' && l.every(x => x[0] === l[0][0] && !x[1])); }
 await coin('prs'); await attends(300); note('pull requests : la page s’ouvre dans Working Bob', /Pull requests/.test(await p.innerText('main h1')) && await p.isVisible('nav.side')); await p.screenshot({ path: join(PHOTOS, 'pull-requests.png') });
 await p.click('nav [data-a="go:home"]'); await p.waitForSelector('.ouv #say'); await attends(600); note('page d’ouverture : le dernier projet est choisi et montré', /projet-/.test(await p.innerText('.ouv [data-a="lieux"]')) && /projet-/.test(await p.getAttribute('#say', 'placeholder'))); await p.screenshot({ path: join(PHOTOS, 'ouverture.png') });
