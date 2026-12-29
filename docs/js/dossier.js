@@ -8,6 +8,10 @@ const DIRE = () => ({
   existe: L`Un fichier porte déjà ce nom.`, git: L`Git n’a pas pu le faire.`, nom: L`Ce nom n’est pas possible.`, adresse: L`Cette adresse de serveur n’est pas possible. Écrivez-la comme ceci : bob@203.0.113.10`, sansssh: L`Le programme SSH n’est pas installé sur cet ordinateur.`,
   cle: L`Le serveur refuse votre clé SSH. Ajoutez la clé de cet ordinateur chez votre hébergeur, puis réessayez.`, empreinte: L`Ce serveur n’est plus le même que la dernière fois. Vérifiez auprès de votre hébergeur avant de continuer.`,
   injoignable: L`Le serveur ne répond pas. Vérifiez son adresse, son port, et qu’il est allumé.`, serveur: L`Le serveur n’a pas pu le faire.`, gros: L`Ce projet est trop lourd pour être envoyé.`,
+  hebforme: L`La clé d’accès commence par SCW, et la clé secrète est une suite de lettres et de chiffres avec des tirets. Copiez les deux depuis Scaleway.`, hebcle: L`Scaleway refuse cette clé. Vérifiez-la, ou créez-en une autre.`,
+  hebdroit: L`Cette clé n’a pas le droit de le faire, ou votre compte Scaleway n’est pas encore validé.`, hebreseau: L`Scaleway ne répond pas. Vérifiez votre connexion et réessayez.`, hebquota: L`Votre compte Scaleway ne permet pas ce serveur pour l’instant. Un compte tout neuf doit d’abord être validé chez eux.`,
+  hebstock: L`Ce serveur n’est plus disponible. Choisissez-en un autre.`, hebabsent: L`Ce serveur n’existe plus chez Scaleway.`, hebdeja: L`Vous louez déjà un serveur depuis cet ordinateur.`, heboccupe: L`Un instant : Scaleway termine la demande d’avant.`, hebattend: L`Le serveur change d’état. Réessayez dans une minute.`,
+  hebreste: L`Le serveur est supprimé, mais un disque ou une adresse reste chez Scaleway et peut être facturé. Réessayez, ou supprimez-le depuis leur site.`, heberreur: L`Scaleway n’a pas pu le faire.`,
   sousdossier: L`Ouvrez le dossier principal du projet, celui qui contient tout le dépôt Git.`, trop: L`Trop de commandes tournent déjà. Arrêtez-en une.`, ecriture: L`L’ordinateur refuse d’écrire dans ce dossier. Rien n’a changé.`,
 });
 /** Demande quelque chose à l'application. Une erreur porte `dit`, une phrase à montrer. */

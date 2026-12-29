@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { TOUS, commande, de, donner, ecrit, possible, touches } from '../docs/js/raccourcis.js';
-import { THEMES, couleurs, ecart, palette, teinte, votre } from '../docs/js/themes.js';
+import { THEMES, couleurs, ecart, palette, teinte } from '../docs/js/themes.js';
 import { cotes, sansEspaces } from '../docs/js/depot.js';
 import { dictionnaire, nettoyer } from '../docs/js/texte.js';
 
@@ -37,21 +37,6 @@ test('thèmes : lisibles en clair et en sombre, rien de posé au début', () => 
   { const css = readFileSync(new URL('../docs/terminal.css', import.meta.url), 'utf8'), g = palette('graphite', false); for (const k of ['--bg', '--cote', '--fill', '--sel', '--hit', '--ink', '--soft', '--main', '--on', '--bad', '--ok', '--plus', '--moins', '--c-mot', '--c-texte', '--c-nombre']) assert.equal(css.match(new RegExp(k + ':(#[0-9a-f]+)'))[1], g[k], k); }
   assert.equal(teinte('#ff0000'), 0); assert.equal(teinte('#00ff00'), 120); assert.equal(teinte('pas une couleur'), 232);
   assert.notEqual(couleurs({ theme: 'perso', couleur: '#ff8800' }).v['--bleu'], couleurs({ theme: 'ocean' }).v['--bleu']);
-});
-test('« Le vôtre » : la couleur choisie est posée telle quelle, et tout reste lisible', () => {
-  const C = ['#ffffff', '#000000', '#808080', '#777777', '#4d68ff', '#ffe600', '#102010', '#ffc0cb', '#7a0019', '#00ff66', '#fdf6e3', '#bcbcbc'];
-  for (const couleur of C) for (const jeu of ['', 'clair']) for (const contraste of [60, 100, 160]) {
-    const { v } = couleurs({ theme: 'perso', couleur, jeu, contraste }); assert.equal(v['--main'], couleur);
-    assert.ok(ecart(v['--main'], v['--bg']) >= 1.3, `bouton ${couleur} ${jeu} sur ${v['--bg']}`); assert.ok(ecart(v['--on'], couleur) >= 4.5); assert.ok(ecart(v['--ink'], v['--bg']) >= 7);
-    for (const x of Object.values(v)) assert.ok(!/NaN|undefined/.test(x));
-    for (const fond of C) for (const menu of C) {
-      const { clair, v } = votre({ couleur, fond, menu }, false, contraste); assert.equal(v['--bg'], fond); assert.equal(v['--cote'], menu);
-      if (fond === '#ffffff') assert.ok(clair); if (fond === '#000000') assert.ok(!clair);
-      for (const [a, b] of [['ink', 'bg'], ['soft', 'bg'], ['ink', 'doux'], ['mot', 'doux'], ['ink', 'sel'], ['bad', 'bg'], ['m-ink', 'cote'], ['m-soft', 'cote'], ['m-ink', 'm-sel']]) assert.ok(ecart(v['--' + a], v['--' + b]) >= 3, `${a} sur ${b} : ${couleur} ${fond} ${menu}`);
-    }
-  }
-  assert.equal(couleurs({ theme: 'perso', couleur: '#ffffff' }).v['--vif'], '0'); assert.equal(couleurs({ theme: 'perso', fond: '#ffffff', encre: '#7a0019' }).v['--ink'], '#7a0019');
-  assert.ok(ecart(couleurs({ theme: 'perso', fond: '#ffffff', encre: '#ffffff' }).v['--ink'], '#ffffff') >= 3);
 });
 test('modifications : espaces masqués, côte à côte', () => {
   const l = [[' ', 'a'], ['-', '  b'], ['-', 'c'], ['+', 'b'], ['+', 'c '], ['-', 'x'], ['+', 'y'], ['+', 'z']];

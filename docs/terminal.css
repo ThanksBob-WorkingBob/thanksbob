@@ -14,14 +14,14 @@ html.terminal{
 & .env,& .nouv,& nav .find button{background:var(--main)!important;color:var(--on)!important}
 & .say .sq[aria-pressed=true],& .seg [aria-pressed=true],& .seg.glisse .vise{background:var(--main);color:var(--on)}
 & #toast{color:var(--on)}
-& .sw{background:var(--eteint)}& [aria-checked=true] .sw{background:var(--main)}& [aria-checked=true] .sw::after{background:var(--pouce,var(--on))!important}
+& .sw{background:var(--eteint)}& [aria-checked=true] .sw{background:var(--main)}& [aria-checked=true] .sw::after{background:var(--on)!important}
 & :is(nav.side,nav:not(.side)) button[aria-current],& .tiroir :is(.thr,.gros) button[aria-current],& .pan [aria-current]{background:var(--doux);color:var(--ink)}
 & .eau{background:var(--doux)}& .eau small{color:var(--soft)}& .eau .jauge{background:var(--nuit)}& .eau .jauge i{background:var(--main)}& button.eau:hover{background:var(--hit)}
 & body:has(.wel){background:var(--cote)}
 & .me{background:var(--fill);color:var(--ink)}
 
 /* Icônes de couleur ramenées au bleu ; les marques des autres gardent les leurs */
-& .col{filter:grayscale(1) brightness(.72) sepia(1) hue-rotate(var(--vire,196deg)) saturate(var(--vif,3.2))}
+& .col{filter:grayscale(1) brightness(.72) sepia(1) hue-rotate(196deg) saturate(3.2)}
 
 /* Code et modifications */
 & .ai pre{background:var(--cote)}& .ai :not(pre)>code{background:var(--doux);color:var(--mot)}& .ai .ln{color:var(--mot)}
@@ -31,9 +31,6 @@ html.terminal{
 /* Le logo et la mascotte, bleus, sont éclaircis sur les fonds sombres */
 html.terminal.wb.clair .seg [aria-pressed=true]{background:#fff}
 html.terminal:not(.clair) :is(.logo,.bob){filter:brightness(1.5) saturate(.9)}
-/* « Le vôtre » : le bouton d'un interrupteur reste visible sur une couleur claire, et le menu a ses propres couleurs */
-html.terminal.teint{& canvas.bob.grand{background:none}}
-html.terminal.votre{& :is(nav.side,.rwn){--card:var(--m-card);--fill:var(--m-fill);--plat:var(--m-plat);--sel:var(--m-sel);--hit:var(--m-hit);--doux:var(--m-doux);--pill:var(--m-pill);--ink:var(--m-ink);--soft:var(--m-soft);--mot:var(--m-mot);--rule:var(--m-rule);--line:var(--m-line);--eteint:var(--m-eteint);--trait:var(--m-trait);color:var(--m-ink)}}
 /* Modifications en orange et bleu, pour qui distingue mal le rouge du vert */
 html.terminal[data-dif=bo]{& .dif .p{color:#a9cbff;background:#2f6fe02e}& .dif .m{color:#ffc48a;background:#d9740026}}
 html.terminal.clair[data-dif=bo]{& .dif .p{color:#0b3f8f;background:#2f6fe024}& .dif .m{color:#8a4300;background:#d9740024}}

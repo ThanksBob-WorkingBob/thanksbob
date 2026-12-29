@@ -626,6 +626,25 @@ await etape('Working Bob s’ouvre sur la saisie : une phrase de Bob, le dernier
   }
 });
 
+await etape('taille des sections : on tire leur bord, la taille tient, deux clics la remettent', async () => {
+  for (const tel of [true, false]) {
+    const { p, soucis } = await ouvrir({ tel }), w = 1440, h = 900; await entrer(p);
+    if (tel) { assert.equal(await p.locator('.bord:visible').count(), 0, 'pas de bord à tirer sur téléphone'); await p.context().close(); continue; }
+    const large = () => p.locator('nav.side').evaluate(e => e.offsetWidth), haut = () => p.locator('#say').evaluate(e => e.offsetHeight);
+    const tirer = async (k, dx, dy) => { const r = await p.locator(`[data-bord="${k}"]`).boundingBox(), x = r.x + r.width / 2, y = r.y + r.height / 2; await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + dx / 2, y + dy / 2); await p.mouse.move(x + dx, y + dy); await p.mouse.up(); await pause(100); };
+    const l0 = await large(), h0 = await haut();
+    await tirer('menu', 90, 0); assert.equal(await large(), l0 + 90); assert.equal(await p.locator('main').evaluate(e => parseFloat(getComputedStyle(e).paddingLeft)), l0 + 90, 'la page suit le menu');
+    await tirer('message', 0, -120); assert.equal(await haut(), h0 + 120);
+    await p.fill('#say', 'Bonjour'); assert.equal(await haut(), h0 + 120, 'écrire ne rétrécit pas la zone'); await p.fill('#say', '');
+    await tirer('menu', 2000, 0); const max = await large(); assert.ok(max <= 520 && max > l0, 'il reste de la place pour écrire'); await tirer('menu', l0 + 90 - max, 0); /*photo tailles*/
+    await p.reload(); await p.waitForSelector('nav.side'); assert.equal(await large(), l0 + 90, 'la taille est retenue'); assert.equal(await haut(), h0 + 120);
+    await p.setViewportSize({ width: 940, height: 700 }); await pause(200); assert.ok(await p.locator('main').evaluate(e => e.clientWidth - parseFloat(getComputedStyle(e).paddingLeft)) >= 379); await p.setViewportSize({ width: w, height: h }); await pause(200); assert.equal(await large(), l0 + 90, 'une fenêtre réduite n’oublie rien');
+    const b = p.locator('[data-bord="menu"]'); await b.focus(); await p.keyboard.press('ArrowLeft'); assert.equal(await large(), l0 + 74); assert.equal(await b.getAttribute('aria-valuenow'), String(l0 + 74));
+    await b.dblclick(); assert.equal(await large(), l0); await p.locator('[data-bord="message"]').focus(); await p.keyboard.press('Home'); assert.equal(await haut(), h0); assert.equal(await p.evaluate(() => localStorage.getItem('thanksbob-tailles')), null);
+    assert.deepEqual(soucis, []); await p.context().close();
+  }
+});
+
 await etape('dictée : le choix du moteur en cartes, une clé gardée ici, Parakeet à télécharger', async () => {
   const { p, ctx, soucis } = await ouvrir({ avant });
   await toucher(p, 'go:par'); await toucher(p, 'rg:voix');
