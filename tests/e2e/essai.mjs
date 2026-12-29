@@ -609,7 +609,7 @@ await etape('bascule en haut des paramètres : Thanks Bob, Working Bob, et retou
 });
 
 await etape('site : rien ne passe devant le menu ouvert, sur téléphone et sur ordinateur', async () => {
-  for (const tel of [1, 0]) for (const page of ['site/index.html', 'site/workingbob.html', 'site/abonnements.html']) {
+  for (const tel of [1, 0]) for (const page of ['site/index.html', 'site/workingbob.html', 'site/abonnements.html', 'site/a-propos.html']) {
     const { p, ctx, soucis } = await ouvrir({ tel, page });
     await p.locator('.menu summary:visible').click(); await pause(200);
     const caches = await p.evaluate(() => [...document.querySelectorAll('.menu[open] nav a')].filter(a => {

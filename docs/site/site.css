@@ -67,7 +67,7 @@ figure{margin:0}figcaption{text-align:center;font-size:1rem;margin-top:1.4rem;te
 dt{font-weight:700;font-size:1.2rem}dd{margin-bottom:1.3rem;color:#d5d9ea;max-width:52ch}dd:last-child{margin:0}
 
 footer{color:#fff;background:radial-gradient(30% 48% at 80% 50%,#1c2970 0,#0f1538 55%,var(--nuit) 100%) var(--nuit);padding-bottom:28px!important}.pied{display:flex;align-items:center;justify-content:space-between;gap:24px}.pied h2{margin-bottom:1.6rem}.pied>img,.mascotte{width:min(38%,300px);transform:scaleX(-1)}.mascotte{flex:none;aspect-ratio:1}.mascotte img{width:100%}
-.fin{margin-top:40px;font-size:1rem}.fin a{margin-right:1.2rem}
+.fin{margin-top:40px;font-size:1rem}.fin a{display:inline-block;margin-right:1.2rem}
 
 #memoire .deux{align-items:center}#memoire .deux>div>p{margin-top:1.2rem}#memoire dl{margin-top:2rem}#memoire dd{color:inherit}
 .relais{background:var(--nuit);color:#fff;border-radius:32px;padding:clamp(24px,3.4vw,44px)}#memoire .relais .titre{font:600 clamp(1.4rem,2.2vw,1.8rem)/1.2 Outfit,sans-serif;margin:0}
@@ -92,7 +92,8 @@ footer{color:#fff;background:radial-gradient(30% 48% at 80% 50%,#1c2970 0,#0f153
 .haut .menu nav .langues{position:static;width:auto;box-shadow:none;padding:14px 0 0;margin-top:14px;border-top:1px solid #e3e5ee;border-radius:0;grid-template-columns:1fr 1fr;column-gap:16px}.haut .menu nav .langues a{border:0!important;padding:.6rem 0;font-size:1.05rem}
 :lang(ja) body,:lang(ja) :is(h1,h2,h3,.prix,.gros li,.ia em,.ia small){font-family:"Atkinson Hyperlegible Next","Hiragino Sans","Yu Gothic UI","Noto Sans JP","Noto Sans CJK JP",sans-serif}:lang(ko) body,:lang(ko) :is(h1,h2,h3,.prix,.gros li,.ia em,.ia small){font-family:"Atkinson Hyperlegible Next","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans CJK KR",sans-serif}
 :lang(ja){line-break:strict}:lang(ja) :is(h1,h2,h3,p,li,dd,dt,b,a){word-break:auto-phrase}:lang(ko) body{word-break:keep-all}:is(:lang(ja),:lang(ko)) :is(h1,h2){letter-spacing:0;line-height:1.2}:lang(ja) h1{font-size:clamp(2.1rem,5vw,4.2rem)}:lang(de) :is(p,li,dd,dt){hyphens:auto}@media(max-width:640px){:lang(de) :is(h1,h2,h3){hyphens:auto}}
-@media(max-width:1400px){.haut{gap:18px}.haut nav{gap:15px}.haut .btn{padding-inline:1rem}}@media(max-width:1180px){.haut>nav,.haut>.menu.lang{display:none!important}.menu{display:block}}@media(max-width:900px){.offres{grid-template-columns:1fr}.offres article+article{border-left:0!important;border-top:1px solid #dcdee8}.prix{min-height:0}}
+/* Sept liens dans la barre : elle se resserre, laisse partir le second bouton, puis devient un menu. */
+@media(max-width:1680px){.haut{gap:18px}.haut nav{gap:15px}.haut .btn{padding-inline:1rem}}@media(min-width:1401px) and (max-width:1560px){.haut .tl{display:none}.haut>nav,.haut>.btn{font-size:1rem}}@media(max-width:1400px){.haut>nav,.haut>.menu.lang{display:none!important}.menu{display:block}}@media(max-width:900px){.offres{grid-template-columns:1fr}.offres article+article{border-left:0!important;border-top:1px solid #dcdee8}.prix{min-height:0}}
 @media(max-width:900px){
   .intro{grid-template-columns:minmax(0,1fr)}
   #essayer .deux,#bureau .deux{grid-template-columns:minmax(0,1fr)}
@@ -139,3 +140,6 @@ html:not(.arrivee) .wb .haut .logo img,.retour .haut .logo img{content:url(../im
 .scene .mots{view-transition-name:mots}::view-transition-group(mots){animation:none}::view-transition-old(mots){height:auto;animation:part .16s ease-in both}::view-transition-new(mots){height:auto;animation:vient .34s ease-out .16s both}}
 @keyframes part{to{opacity:0;transform:translateX(-14px)}}@keyframes vient{from{opacity:0;transform:translateX(14px)}}
 .wb h1{font-size:clamp(2.4rem,4.7vw,4rem)}#telecharger{scroll-margin-top:110px}@media(max-width:640px){#famille .deux{grid-template-columns:minmax(0,1fr)}}
+/* À propos : le récit à côté du titre, Bob sur fond de nuit, puis les valeurs. */
+.recit p{font-size:clamp(1.15rem,1.5vw,1.3rem)}.recit p+p,.recit h2+p{margin-top:1.2rem}.qui{align-items:center}.qui img{width:min(100%,440px);margin-inline:auto}.qui dd{color:inherit}.valeurs{margin-top:clamp(28px,4vw,48px)}.valeurs .plus{margin-top:1rem}
+@media(max-width:900px){.deux:has(.recit){grid-template-columns:minmax(0,1fr)}.qui figure{order:-1}.qui img{width:min(70%,300px)}}
