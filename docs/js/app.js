@@ -266,20 +266,21 @@ const say = a => {
 const depuis = t => { if (!t) return ''; const m = (Date.now() - t) / 6e4; return m < 1 ? L`À l’instant` : m < 60 ? L`${Math.floor(m)} min` : m < 1440 ? L`${Math.floor(m / 60)} h` : L`${Math.floor(m / 1440)} j`; };
 const icone = a => coul(a === 'ask' ? 'chat' : a);
 // Working Bob ne tient qu'à un réglage, S.theme : partout, l'apparence ; sur l'ordinateur, aussi le mode code (projets, éditeur, terminal). Les discussions et les IA restent les mêmes.
-const wb = () => dossier.PONT && dev() && !kid() && !['wel', 'who', 'cnx'].includes(S.v);
+/** Working Bob, dans son application ou dans un navigateur : le même menu, les mêmes paramètres (demande du propriétaire). */
+const wb = () => dev() && !kid() && !['wel', 'who', 'cnx'].includes(S.v);
 const sansNav = k => (S.at?.sansnav || '').split(',').includes(k);
 // En bas du menu de Working Bob, rien d'autre que ces quatre lignes (demande du propriétaire). Le choix de l'IA est dans la saisie et dans les paramètres.
 const quatre = icones => [['go:prs', 'demande', L`Pull requests`, S.v === 'prs', 'prs'], ['go:tickets', 'ticket', L`Tickets`, S.v === 'tickets', 'tickets'], ['rg:usage', 'jauge', L`Utilisation`, S.v === 'rg' && S.rg === 'usage', 'usage'], ['go:par', 'gear', L`Paramètres`, S.v === 'par' || S.v === 'rg' && S.rg !== 'usage']].filter(x => !sansNav(x[4])).map(([a, i, n, la]) => `<button data-a="${a}" ${icones ? `aria-label="${n}" title="${n}" ` : ''}${la ? 'aria-current="page"' : ''}>${ic(i)}${icones ? '' : `<span>${n}</span>`}</button>`).join('');
 const basWb = icones => `<div class="pied bas0${icones ? ' rangee' : ''}">${quatre(icones)}</div>`;
 const enHaut = ferme => barreH.gauche(S, { local: wb(), ferme });
 const tete = () => `<div class="tete">${barreH.unie() ? enHaut() : `${enseigne(terminal.working(S))}<button data-a="replier" aria-label="${L`Masquer le menu`}" title="${L`Masquer le menu`}">${ic('pan')}</button>`}</div>`;
-const coteWb = () => `<nav class="side" aria-label="${L`Menu`}">${tete()}<div class="find">${ic('loupe')}<input id="q" type="search" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher une discussion`}" value="${esc(q)}"></div><div class="pied">${sansNav('home') ? '' : liens([['home', 'pen', L`Nouveau travail`]])}<button data-a="atdossier">${ic('plus')}<span>${L`Ouvrir un dossier`}</span></button></div><div class="thr">${fils()}</div>${basWb(true)}</nav>`;
+const coteWb = () => `<nav class="side" aria-label="${L`Menu`}">${tete()}<div class="find">${ic('loupe')}<input id="q" type="search" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher une discussion`}" value="${esc(q)}"></div><div class="pied">${sansNav('home') ? '' : liens([['home', 'pen', L`Nouveau travail`]])}${dossier.PONT ? `<button data-a="atdossier">${ic('plus')}<span>${L`Ouvrir un dossier`}</span></button>` : `<button data-a="projetsgh">${ic('plus')}<span>${L`Projet GitHub`}</span></button>`}</div><div class="thr">${fils()}</div>${basWb(true)}</nav>`;
 /** Working Bob, même dans un navigateur, où il n'a pas les projets de l'ordinateur. */
 const dansWb = () => terminal.choisi(S) && !kid();
 /** Les groupes de discussions, dans l'ordre de leur nom. `l` : la plus récente d'abord. */
 const groupes = (l, un) => [...new Set(l.map(c => c.grp))].sort((a, b) => a.localeCompare(b)).map(g => `<div class="gpr"><b>${esc(g)}</b><button data-a="grpgere:${encodeURIComponent(g)}" aria-label="${L`Modifier le groupe ${esc(g)}`}" title="${L`Modifier le groupe`}">${ic('points')}</button></div>` + l.filter(c => c.grp === g).map(un).join('')).join('');
 const filsWb = () => {
-  const a = S.at || {}, tous = S.chats.filter(c => c.who === S.cur && c.a === 'code' && c.ms.length && (q || !rangee(c, a) && !reportee(c)) && (c.t + (c.gh?.d || '')).toLowerCase().includes(q.toLowerCase())), ep = tous.filter(c => c.ep).reverse(), { haut, l } = rangs(tous.filter(c => !c.ep && !c.grp), a, busy);
+  const a = S.at || {}, tous = S.chats.filter(c => c.who === S.cur && (dossier.PONT ? c.a === 'code' : !c.gh?.local) && c.ms.length && (q || !rangee(c, a) && !reportee(c)) && (c.t + (c.gh?.d || '')).toLowerCase().includes(q.toLowerCase())), ep = tous.filter(c => c.ep).reverse(), { haut, l } = rangs(tous.filter(c => !c.ep && !c.grp), a, busy);
   const sansL = (a.lignefil || '').split(','), plusL = (a.lignefilplus || '').split(',').filter(Boolean);
   const un = c => {
     const n = Object.keys(c.gh?.ch || {}).length, e = !sansL.includes('etat') && (busy === c.id ? L`En cours` : c.nv ? L`Terminé` : n ? '+' + n : ''), bas = [plusL.includes('branche') && c.gh?.b, plusL.includes('ia') && c.ms.findLast(g => !g.me && g.m && g.m !== 'Bob')?.m].filter(Boolean).join(' · ');
@@ -1251,10 +1252,10 @@ const E = {
   get surWeb() { return surWeb; }, set surWeb(v) { surWeb = v; },
   get tv() { return tv; }, set tv(v) { tv = v; },
 };
-const o = { wb, pc, tog, ligne, quand, alleger, titrer, rediger, redacteur: () => !!petiteIa(), fichierDe: p => atl.fichierDe(p), trierImages: stock.trierImages, resumer, prets: () => prets().filter(permis), pro: pro.PRO, relie: f => !!pro.acces(S.cur, f), $, alerter, besoin, btn, enAuto, chez, choisir, dispo, limite, local, mobile, outils, code, connecteOk, conv, D, dit, dlg, draw, erreur, fermerBtn, fermerSuivi, fixe, entamer, go, go1, hush, images, installer, kid, LOGOS, marque, me, mod, mod_, neuf, nid, pad, patience, pic, post, pourcent, prets, Reco, sauver, save, shut, start, suivi, synchro, toast, trop, transcrire, dicter, moteurDic, enligne: ENLIGNE, tu, X };
+const o = { wb, tog, ligne, quand, alleger, titrer, rediger, redacteur: () => !!petiteIa(), fichierDe: p => atl.fichierDe(p), trierImages: stock.trierImages, resumer, prets: () => prets().filter(permis), pro: pro.PRO, relie: f => !!pro.acces(S.cur, f), $, alerter, besoin, btn, enAuto, chez, choisir, dispo, limite, local, mobile, outils, code, connecteOk, conv, D, dit, dlg, draw, erreur, fermerBtn, fermerSuivi, fixe, entamer, go, go1, hush, images, installer, kid, LOGOS, marque, me, mod, mod_, neuf, nid, pad, patience, pic, post, pourcent, prets, Reco, sauver, save, shut, start, suivi, synchro, toast, trop, transcrire, dicter, moteurDic, enligne: ENLIGNE, tu, X };
 Object.assign(X, actionsCompte(o, E), actionsSynchro(o, E), actionsApplications(o, E), actionsFichiers(o, E), actionsIa(o, E), actionsProfils(o, E), actionsMenu(o, E), actionsGithub(o, E), actionsTraduction(o, E), actionsConso(o, E), actionsModele(o, E));
 const sgh = pageGithub(o, E);
-atl = atelier(o, E); Object.assign(X, visite({ regl: atl.regl, accueil() { shut(); go('home'); }, garder: () => save(), dessiner: () => draw(1), peindre: () => barreH.peindre(), btn })); o.acces = atl.acces; Object.assign(X, atl.actions, sgh.actions, { methodesFusion: sgh.METHODES });
+atl = atelier(o, E); Object.assign(X, visite({ pont: dossier.PONT, regl: atl.regl, accueil() { shut(); go('home'); }, garder: () => save(), dessiner: () => draw(1), peindre: () => barreH.peindre(), btn })); o.acces = atl.acces; Object.assign(X, atl.actions, sgh.actions, { methodesFusion: sgh.METHODES });
 
 // Boutons qui demandent un compte.
 const GARDES = { web: 'web', webok: 'web', webtoujours: 'web', rgweb: 'web', plus: 'ia', mistral: 'ia', app: 'cx', fourn: 'cx', appurl: 'cx', github: 'cx', projetsgh: 'cx' };

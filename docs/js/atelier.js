@@ -303,7 +303,7 @@ export function atelier(o, E) {
       e.preventDefault(); e.stopPropagation(); return;
     }
     if (e.target.id === 'palq' && e.key === 'Enter') { e.preventDefault(); return $('#pall button')?.click(); }
-    if (!PONT || prise.id || document.querySelector('dialog[open]') || !o.wb()) return;
+    if (prise.id || document.querySelector('dialog[open]') || !o.wb()) return;
     // Les raccourcis (raccourcis.js) : ceux du début, ou ceux choisis dans les paramètres.
     const c = document.querySelector('.rw') ? '' : touches(e), term = !!e.target.closest?.('.attty'), x = commande(c, regl(), { term, nav: droit() && surface() === 'nav' && !!web, discussion: E.S.v === 'chat' });
     if (x && !(x[3] === 'projet' && !vu()) && !(term && !regl().quand?.[x[0]] && !e.metaKey && x[0] !== 'terminal' && /^ctrl\+([a-z]|shift\+[cv])$/.test(c))) {   // dans le terminal, Ctrl + une lettre lui appartient
@@ -479,7 +479,7 @@ export function atelier(o, E) {
   }
   // Dossiers déjà ouverts, montrés à l'accueil de Working Bob.
   let rec = null;
-  const recents = async () => { try { rec = await pont('recents'); } catch (e) { rec = []; console.error(e); } if ((E.S.v === 'home' || E.S.v === 'rg') && enWorking(E.S)) draw(1); };
+  const recents = async () => { if (!PONT) return void (rec = []); try { rec = await pont('recents'); } catch (e) { rec = []; console.error(e); } if ((E.S.v === 'home' || E.S.v === 'rg') && enWorking(E.S)) draw(1); };
   if (PONT) {
     thanksbobBureau.suivre(d => { if (d.gh) return o.X.ghattend(d.gh); if (d.cn) return pageCli(d.cn); if (d.tunnel) return M.recevoir(d); if (d.portail) return P.invite(d); if (d.quitter) return toast(d.quitter === 'long' ? L`Gardez les touches enfoncées pour quitter.` : L`Appuyez encore une fois pour quitter.`); if ('capture' in d) return recue(d.capture); if (d.terminal) return duTerminal(); if (d.y) return recevoirY(d); if (d.q) return clis.get(d.q)?.(d); const m = lignesT.find(x => x.n === d.n); if (!m) return tot.push(d); recevoir(m, d); });
   }
@@ -634,7 +634,7 @@ export function atelier(o, E) {
     /** Sous la saisie de la page d'ouverture : ouvrir autre chose, et ce qui tourne la nuit. Sans IA, celles à relier. */
     suite() {
       const f = () => Object.entries(o.pro).map(([k, p]) => `<button data-a="pro:${k}">${ic(o.relie(k) ? 'ok' : 'plus')}<span><b>${p.f}</b><em>${o.relie(k) ? L`Relié à ${p.n}` : L`Avec votre compte ${p.n}`}</em></span></button>`).join('');
-      return `<div class="wba"><div class="wbd">${PONT ? `<button class="btn alt" data-a="atdossier">${ic('projet')}${L`Ouvrir un dossier`}</button>` : ''}<button class="btn alt" data-a="projetsgh">${ic('code')}${L`Projet GitHub`}</button>${PONT && rec?.length ? `<button class="btn alt" data-a="nuitneuf">${ic('horloge')}${L`Confier pour la nuit`}</button>` : ''}${regl().visite || !o.pc() ? '' : `<button class="btn alt" data-a="visite:0">${ic('etoiles')}${L`Visite guidée`}</button>`}</div>${PONT ? N.accueil() : ''}${PONT && !o.mod() ? `<h2>${L`IA pour coder`}</h2><div class="wbi"><button data-a="besoin">${ic('cube')}<span><b>${L`Installer Bob`}</b><em>${L`Gratuit, sur cet appareil`}</em></span></button>${f()}</div>` : ''}</div>`;
+      return `<div class="wba"><div class="wbd">${PONT ? `<button class="btn alt" data-a="atdossier">${ic('projet')}${L`Ouvrir un dossier`}</button>` : ''}<button class="btn alt" data-a="projetsgh">${ic('code')}${L`Projet GitHub`}</button>${PONT && rec?.length ? `<button class="btn alt" data-a="nuitneuf">${ic('horloge')}${L`Confier pour la nuit`}</button>` : ''}${regl().visite ? '' : `<button class="btn alt" data-a="visite:0">${ic('etoiles')}${L`Visite guidée`}</button>`}</div>${PONT ? N.accueil() : ''}${PONT && !o.mod() ? `<h2>${L`IA pour coder`}</h2><div class="wbi"><button data-a="besoin">${ic('cube')}<span><b>${L`Installer Bob`}</b><em>${L`Gratuit, sur cet appareil`}</em></span></button>${f()}</div>` : ''}</div>`;
     },
     vu, montrer, vider, copieSeule, lancer: (x, b) => b && regl().sanslocal ? Promise.reject(new Error('Commands are turned off on this computer. Do not ask again.')) : lancer(x, b), rafraichir, saisie, actions, fichiers() { regl().d = true; vueD = 'fichiers'; montrer(); }, taille: () => peindre(), direct: () => accesIci() === 'direct', regl,
     chercher: q => pont('chercher', proj.id, q),
