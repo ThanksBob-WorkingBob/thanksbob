@@ -169,7 +169,7 @@ final class SuiviTests: XCTestCase {
     func testVraiesReponses() throws {
         let lire = { (t: String) in Data(t.utf8) }
         let pulls = try GitHub.lecteur.decode([RDemande].self, from: lire(Self.pulls)), t = pulls[0].travail("a/b")
-        XCTAssertEqual(t.numero, 39); XCTAssertEqual(t.branche, "claude/logo-yeux"); XCTAssertEqual(t.base, "main"); XCTAssertEqual(t.tete?.count, 40); XCTAssertEqual(t.auteur, "mcofirty")
+        XCTAssertEqual(t.numero, 40); XCTAssertEqual(t.branche, "claude/sleepy-volta-m17x7e"); XCTAssertEqual(t.base, "main"); XCTAssertEqual(t.tete?.count, 40); XCTAssertEqual(t.auteur, "mcofirty")
         let pull = try GitHub.lecteur.decode(RDemande.self, from: lire(Self.pull))
         XCTAssertEqual(pull.additions, 69); XCTAssertEqual(pull.changedFiles, 39); XCTAssertNil(pull.mergeable); XCTAssertTrue(pull.travail("a/b").fusionne); XCTAssertNotNil(pull.travail("a/b").fin)
         let issues = try GitHub.lecteur.decode([RTicket].self, from: lire(Self.issues))
