@@ -268,7 +268,7 @@ export function fenetre(o, P, h) {
     for (const s of document.querySelectorAll('.rwn section')) s.hidden = ![...s.querySelectorAll('button')].some(b => !b.hidden);
   });
   document.addEventListener('input', e => {
-    if (e.target.id === 'rkq') { const q = plat(e.target.value.trim()); for (const r of document.querySelectorAll('.rk')) r.hidden = !!q && !plat(r.textContent).includes(q); for (const g of document.querySelectorAll('.rkg')) g.hidden = ![...g.querySelectorAll('.rk')].some(r => !r.hidden); }
+    if (e.target.id === 'rkq') { const q = plat(e.target.value.trim()); for (const r of document.querySelectorAll('.rk')) { const z = r.cloneNode(true); z.querySelectorAll('select,.choixliste,[aria-haspopup=listbox]').forEach(x => x.remove()); r.hidden = !!q && !plat(z.textContent).includes(q); }; for (const g of document.querySelectorAll('.rkg')) g.hidden = ![...g.querySelectorAll('.rk')].some(r => !r.hidden); }
     if (e.target.type === 'range' && e.target.dataset.at) e.target.nextElementSibling.textContent = e.target.value + e.target.nextElementSibling.textContent.replace(/^[\d.]+/, '');
   });
   document.addEventListener('change', e => { const w = e.target.dataset?.quand; if (w) { const a = o.S().at ||= { d: true }, q = a.quand ||= {}; if (e.target.value) q[w] = e.target.value; else delete q[w]; if (!Object.keys(q).length) delete a.quand; return o.draw(1); } const k = e.target.dataset?.at; if (k) { const a = o.S().at ||= { d: true }, v = e.target.value.trim(); if (v && v !== e.target.dataset.d) a[k] = v; else delete a[k]; if (k === 'canal') pont('canal', v || 'stable').catch(console.error); o.draw(1); o.atelier().taille?.(); } });
