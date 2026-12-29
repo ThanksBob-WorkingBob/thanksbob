@@ -41,6 +41,7 @@
       "copies.js",
       "points.js",
       "documentation.js",
+      "vscode.js",
       "entretien.js",
       "portail.js",
       "reprises.js",

@@ -39,6 +39,8 @@ export const points = ({ ou, racine, liste, caches }) => {
     point: async id => { const r = await racine(id); return seul(id, async () => { const { l, plein } = await liste(id); if (plein || l.length > 15000) return ''; try { const c = await prendre(id, r); ranger(id, r).catch(e => console.error(e.message)); return c; } catch (e) { console.error('point : ' + (e.dit || e.message)); return ''; } }); },
     /** Ce que changerait un retour : [{ p, e }] ('A' : le fichier reviendrait, 'D' : il serait retiré, 'M' : il redeviendrait comme avant). */
     pointvoir: async (id, c) => { const r = await racine(id); return seul(id, async () => { await connu(id, r, c); return ecarts(id, r, await prendre(id, r), c); }); },
+    /** Le texte d'un fichier à ce point, ou null s'il n'y était pas ou n'est pas du texte. */
+    pointlire: async (id, c, p) => { const r = await racine(id); if (typeof p !== 'string' || !p || p.includes('\0')) refus('chemin'); return seul(id, async () => { await connu(id, r, c); const t = await git(id, r, ['cat-file', 'blob', c + ':' + p]).catch(() => null); return t === null || t.includes('\0') ? null : t; }); },
     /** Remet les fichiers comme à ce point. L'état d'avant est gardé : rend { avant, l }. */
     pointva: async (id, c) => { const r = await racine(id); return seul(id, async () => { await connu(id, r, c); const avant = await prendre(id, r), l = await ecarts(id, r, avant, c); if (l.length) await git(id, r, ['read-tree', '-u', '--reset', c], 1); return { avant, l }; }); },
   };

@@ -12,6 +12,7 @@ import { githubPC } from './github.js';
 import { copies } from './copies.js';
 import { points } from './points.js';
 import { documentation } from './documentation.js';
+import { vscode } from './vscode.js';
 import { entretien, journal } from './entretien.js';
 import { hebergeur } from './hebergeur.js';
 import { machine } from './machine.js';
@@ -142,6 +143,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
   const chez = async (h, p) => { adresse(h, p); if (heb.conf(h)) return true; const u = h + (p ? ':' + p : ''); return accords.demande('nuit-' + u, L`Confier des travaux au serveur ${u} ?`, L`Working Bob s’y connecte avec votre clé SSH, y envoie une copie des projets que vous choisissez et y lance Claude Code ou Codex. Acceptez seulement si ce serveur est à vous.`, L`Autoriser`); };
 
   const F = {
+    ...vscode({ oui, L }),
     ...documentation({ ou: () => app.getPath('userData'), aller: u => session.fromPartition('documentation').fetch(u, { credentials: 'omit', redirect: 'follow', signal: AbortSignal.timeout(20000) }) }),
     ...points({ ou: () => app.getPath('userData'), racine, liste: id => F.liste(id), caches: CACHES }), ...bras.F, ...porte.F, ...soin, ...reprise, ...copies({ git, aGit, inscrire, numero, dossiers, oublier: id => { delete connus[id]; noter(); } }),
     /** Raccourci Quitter et capture sans changer d'application (principal.js). */

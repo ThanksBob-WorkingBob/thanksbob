@@ -49,6 +49,8 @@ export function atelier(o, E) {
   /** Les panneaux de Working Bob, avec ou sans projet. `vu` : un dossier est ouvert. */
   const la = () => PONT && innerWidth >= 900 && ['home', 'chat'].includes(E.S.v) && enWorking(E.S) && !o.kid();
   const cleD = () => vu() ? 'd' : 'dh', droit = () => !!regl()[cleD()], surface = () => vu() || vueD === 'nav' ? vueD : 'menu';
+  /** Disposition « éditeur » : le code au milieu, la discussion à droite. */
+  const ide = () => !!regl().ide && vu() && droit();
   const vu = () => PONT && innerWidth >= 900 && E.S.v === 'chat' && !!conv()?.gh?.local && enWorking(E.S);
   const dire = e => { console.error(e); toast(e.dit || L`L’ordinateur n’a pas pu le faire.`); };
 
@@ -314,7 +316,7 @@ export function atelier(o, E) {
   function montrer() {
     const on = la(), r = document.documentElement.classList, a = on ? regl() : {};
     if (on) { poser(); if (!vu() && ta === 'cmd' && ttys.length) ta = ttys[0].k; const id = vu() && conv().gh.local; if (id && proj?.id !== id) charger(id); else peindre(); }
-    r.toggle('at', on); r.toggle('atd', on && droit()); r.toggle('atb', !!a.t && (vu() || ttys.length > 0 || ouvreY)); r.toggle('atg', on && !!a.g); r.toggle('atf', on && !droit() && !!web && !!a.navflotte && vueD === 'nav');
+    r.toggle('at', on); r.toggle('atd', on && droit()); r.toggle('ide', ide()); r.toggle('atb', !!a.t && (vu() || ttys.length > 0 || ouvreY)); r.toggle('atg', on && !!a.g); r.toggle('atf', on && !droit() && !!web && !!a.navflotte && vueD === 'nav');
     if (on && a.t) term();
   }
 
@@ -369,7 +371,7 @@ export function atelier(o, E) {
     epingler: () => dans() && o.X.epingle(conv().id), archiver: () => dans() && conv().ms.length && o.X.archive(conv().id), arreter: () => E.busy && o.X.stop(),
     refaire: () => dans() && conv().ms.length > 1 && !conv().ms.at(-1).me && o.X.refaire(), copier() { const c = dans(), i = c ? c.ms.findLastIndex(g => !g.me) : -1; if (i >= 0) o.X.copy(i); },
     ecrire: () => $('#say')?.focus(), dictee: () => o.vx.dicter() || o.X.mic(dans() ? conv().a : 'code'), appel: () => o.vx.faire('appel', 'sansappel'), raconte: () => o.vx.faire('lire', 'sansraconte'), yaps: () => o.vx.faire('boite', 'sansyaps'), ia: () => o.X.ia(), branche: () => actions.atbranches(),
-    mode: () => o.X.modesuiv(), relire: () => dans() && actions.relire(), sens: () => actions.sens(), choisirel: () => { actions.atvue('nav'); actions.deschoisir(); }, annoter: () => actions.desannoter(),
+    mode: () => o.X.modesuiv(), cotefils: () => o.X.tuiles(), concours: () => o.X.concours(), dispo: () => actions.atdispo(), vscode: () => o.X.vscode(), relire: () => dans() && actions.relire(), sens: () => actions.sens(), choisirel: () => { actions.atvue('nav'); actions.deschoisir(); }, annoter: () => actions.desannoter(),
     acces() { const a = regl(); if (a.acces) delete a.acces; else a.acces = 'direct'; draw(1); toast(a.acces ? L`Écrit directement` : L`Demande avant d’écrire`); },
     terminal: () => o.X.atterm(), neufterm: () => terminal(), cote: () => actions.atcote(), fermeterm: () => actions.atvideterm(),
     surplace: () => { if (ed && proj?.actif && regl().d && vueD === 'fichiers') ed.surPlace(); else toast(L`Ouvrez d’abord un fichier.`); }, tab: () => aide.actions.tab(), fautes: () => aide.actions.fautes(), enregistrer: () => vider(true), modifs: () => actions.atvue('git'), version: () => actions.atversion(), nav: () => actions.atvue('nav'), recharger: () => actions.atnavva(0),
@@ -618,6 +620,7 @@ export function atelier(o, E) {
       if (E.S.v !== 'chat') { start('code'); draw(); }
       const z = $('#say'); mettre(z, (z.value.trim() ? z.value.trimEnd() + '\n\n' : '') + L`Voici ce que montre mon terminal :` + '\n```\n' + t + '\n```\n');
     }, atcherche: () => chercher(rech), atrelire: () => rafraichir(),
+    atdispo() { if (!vu()) return toast(L`Ouvrez d’abord un dossier.`); const a = regl(); if (ide()) delete a.ide; else { a.ide = 1; a.d = true; if (vueD === 'menu') vueD = 'fichiers'; } draw(1); toast(a.ide ? L`L’éditeur au milieu, Bob à droite` : L`Bob au milieu, l’éditeur à droite`); },
     atd() { const k = cleD(); regl()[k] = !regl()[k]; draw(1); },
     atterm() {
       const ouvert = document.documentElement.classList.contains('atb'); if (ouvert) { regl().t = false; draw(1); return $('#say')?.focus(); }
@@ -678,7 +681,7 @@ export function atelier(o, E) {
       const f = () => Object.entries(o.pro).map(([k, p]) => `<button data-a="pro:${k}">${ic(o.relie(k) ? 'ok' : 'plus')}<span><b>${o.compteIa(k) === 'codex' ? 'ChatGPT' : p.f}</b><em>${o.parOu(k)}</em></span></button>`).join('');
       return `<div class="wba"><div class="wbd">${PONT ? `<button class="btn alt" data-a="atdossier">${ic('projet')}${L`Ouvrir un dossier`}</button>` : ''}<button class="btn alt" data-a="projetsgh">${ic('code')}${L`Projet GitHub`}</button>${PONT && rec?.length ? `<button class="btn alt" data-a="nuitneuf">${ic('horloge')}${L`Confier pour la nuit`}</button>` : ''}${regl().visite ? '' : `<button class="btn alt" data-a="visite:0">${ic('etoiles')}${L`Visite guidée`}</button>`}</div>${PONT ? N.accueil() : ''}${PONT && !o.mod() ? `<h2>${L`IA pour coder`}</h2><div class="wbi"><button data-a="besoin">${ic('cube')}<span><b>${L`Installer Bob`}</b><em>${L`Gratuit, sur cet appareil`}</em></span></button>${f()}</div>` : ''}</div>`;
     },
-    relit, ctx, apres: aide.apres, faire: a => FAIRE[a]?.(), vu, vif, montrer, vider, copieSeule, ouvertIci: id => vu() && !!id && proj?.id === id, lancer: (x, b, autre, fil) => b && regl().sanslocal ? Promise.reject(new Error('Commands are turned off on this computer. Do not ask again.')) : lancer(x, b, autre, fil), rafraichir, saisie, actions, fichiers() { regl().d = true; vueD = 'fichiers'; montrer(); }, taille: () => peindre(), direct: id => (id ? accesDe(id) : accesIci()) === 'direct', regl, lieux,
+    relit, ctx, apres: aide.apres, faire: a => FAIRE[a]?.(), vu, vif, montrer, vider, libre, copieSeule, ouvertIci: id => vu() && !!id && proj?.id === id, lancer: (x, b, autre, fil) => b && regl().sanslocal ? Promise.reject(new Error('Commands are turned off on this computer. Do not ask again.')) : lancer(x, b, autre, fil), rafraichir, saisie, actions, fichiers() { regl().d = true; vueD = 'fichiers'; montrer(); }, taille: () => peindre(), direct: id => (id ? accesDe(id) : accesIci()) === 'direct', regl, lieux,
     chercher: (q, id) => pont('chercher', id || proj.id, q),
     /** Un nom de fichier cité par Bob : son chemin dans le projet ouvert, s'il n'y en a qu'un. */
     fichierDe(p) { if (!vu() || !proj?.l) return ''; const q = p.replace(/^\.?\//, ''), l = proj.l.filter(x => x.p === q || x.p.endsWith('/' + q)); const e = l.find(x => x.p === q) || (l.length === 1 ? l[0] : null); return e && !secret(e.p) ? e.p : ''; }, large: () => la() && droit() && innerWidth < 1400,
@@ -687,7 +690,7 @@ export function atelier(o, E) {
     retour: () => ed?.retour(!!regl().retour),
     /** Ouvre ou ferme le panneau de droite. Rend son état d'avant. */
     panneau(v) { const k = cleD(), a = !!regl()[k]; if (a !== v) { regl()[k] = v; draw(1); } return a; },
-    boutons: () => la() ? bt('atterm', 'bas', L`Terminal`, !!regl().t && (vu() || ttys.length > 0)) + bt('atd', 'droite', L`Panneau de droite`, droit()) : '',
+    ide, boutons: () => la() ? (vu() ? bt('atdispo', 'swap', ide() ? L`Mettre Bob au milieu` : L`Mettre l’éditeur au milieu`, ide()) : '') + bt('atterm', 'bas', L`Terminal`, !!regl().t && (vu() || ttys.length > 0)) + bt('atd', 'droite', L`Panneau de droite`, droit()) : '',
     /** Sous la zone d'écriture : dossier, branche, accès. */
     cli,
     acces: () => vu() && PONT ? { direct: !!accesIci(), t: accesIci() ? L`Écrit directement` : L`Demande avant d’écrire` } : null,
