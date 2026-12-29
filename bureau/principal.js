@@ -1,5 +1,5 @@
 // Application de bureau : une fenêtre qui affiche la version web embarquée (dossier docs/), sans Internet.
-import { app, BrowserWindow, desktopCapturer, dialog, ipcMain, Menu, protocol, session, shell, systemPreferences } from 'electron';
+import { app, BrowserWindow, desktopCapturer, dialog, ipcMain, Menu, protocol, session, shell, systemPreferences, webContents } from 'electron';
 import paquetMaj from 'electron-updater';
 import { createReadStream, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join, normalize, sep } from 'node:path';
@@ -240,6 +240,9 @@ else {
     ipcMain.on('barre', (e, color, symbolColor) => { const f = celle(e); if (f && WIN && COULEUR.test(color) && COULEUR.test(symbolColor)) f.setTitleBarOverlay({ color, symbolColor, height: Math.round(HAUT * e.sender.getZoomFactor()) }); });
     ipcMain.on('barre-fenetre', (e, k) => { const f = celle(e); if (!f || WIN) return; if (k === 'min') f.minimize(); else if (k === 'max') f.isMaximized() ? f.unmaximize() : f.maximize(); else if (k === 'fin') f.close(); });
     ipcMain.on('barre-menu', (e, x, y) => { const f = celle(e), z = e.sender.getZoomFactor(); if (f && Number.isFinite(x) && Number.isFinite(y)) Menu.getApplicationMenu()?.popup({ window: f, x: Math.round(x * z), y: Math.round(y * z) }); });
+    // Le même menu, dessiné par la page : elle en lit les noms, puis donne le rang de la ligne choisie.
+    ipcMain.handle('barre-menus', e => celle(e) ? Menu.getApplicationMenu()?.items.map(m => ({ t: m.label, l: m.submenu.items.map(i => i.type === 'separator' ? null : { t: i.label, k: i.accelerator || '', non: !i.enabled }) })) || [] : []);
+    ipcMain.on('barre-choix', (e, i, j) => { const f = celle(e), x = f && Number.isInteger(i) && Number.isInteger(j) && Menu.getApplicationMenu()?.items[i]?.submenu?.items[j]; if (!x || x.type === 'separator' || !x.enabled) return; const w = webContents.getFocusedWebContents(); x.click({}, f, w?.hostWebContents === e.sender ? w : e.sender); });
     ipcMain.on('langue', (e, l) => { if (nous(e.senderFrame?.url)) parler(String(l)); });
     parler(app.getLocale().slice(0, 2));
     const l = lien(process.argv); if (l) retour(l);

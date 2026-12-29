@@ -372,7 +372,7 @@ export function reglages(o) {
     if (S.soir && h >= 22 && S.soirvu !== jour()) { S.soirvu = jour(); dlg(`${bob('grand salut')}<h1 id="dt">${L`Il est tard`}</h1><p>${L`Tout sera encore là demain.`}</p>${fermerBtn(L`Continuer`)}`); }
   }, 15000);
   X.fini = () => dlg(`${bob('grand salut')}<h1 id="dt">${L`C’est fini pour aujourd’hui`}</h1><p>${L`On se retrouve demain !`}</p>${fermerBtn(L`Fermer`)}`);
-  return { V, X, cadre: F.cadre };
+  return { V, X, cadre: F.cadre, usage: P.usage };
 }
 
 /** Efface les discussions plus vieilles que la durée choisie par la personne. Rend le nombre restant. */

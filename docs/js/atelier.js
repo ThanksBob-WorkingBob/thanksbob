@@ -321,7 +321,7 @@ export function atelier(o, E) {
   const FAIRE = {
     palette() { dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Toutes les commandes`}</h1></div><input id="palq" type="search" autocomplete="off" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher une commande`}"><div class="grp" id="pall">${palette('')}</div>`, 'feuille'); $('#palq').focus(); },
     dossier: () => actions.atdossier(), fichier() { regl().d = true; vueD = 'fichiers'; montrer(); $('#atq').focus(); $('#atq').select(); }, cherche() { regl().d = true; vueD = 'fichiers'; montrer(); $('#atq').focus(); },
-    droite: () => o.X.atd(), grand: () => actions.atgrand(), menu: () => o.X.replier(), param: () => o.X.go('par'), usage: () => o.X.rg('usage'), details: () => dans() && o.X.pan(),
+    droite: () => o.X.atd(), grand: () => actions.atgrand(), menu: () => o.X.replier(), param: () => o.X.go('par'), usage: () => o.X.go('usage'), details: () => dans() && o.X.pan(),
     neuve() { if (vu()) return actions.atneuf(); if (libre()) { start('code'); draw(); $('#say')?.focus(); } }, sansprojet() { if (libre()) { start('code'); draw(); $('#say')?.focus(); } },
     chercherfil() { if (!$('#q')) o.X.replier(); $('#q')?.focus(); }, suiv: () => voisin(1), prec: () => voisin(-1), fil: n => filsVus()[n - 1]?.click(),
     epingler: () => dans() && o.X.epingle(conv().id), archiver: () => dans() && conv().ms.length && o.X.archive(conv().id), arreter: () => E.busy && o.X.stop(),

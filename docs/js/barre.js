@@ -48,7 +48,58 @@ export function peindre() {
   const fond = lu(); poser(s.color); const encre = lu(), k = fond + encre + devicePixelRatio;
   if (k !== vu) { vu = k; B.couleurs(fond, encre); }
 }
-export const menu = () => { const r = document.querySelector('[data-a="menuapp"]')?.getBoundingClientRect(); B?.menu(r ? r.left : 8, r ? r.bottom + 4 : 52); };
+
+// ---------- Le menu de l'application ----------
+// Dessiné ici, dans la police de l'application : celui de Windows garde la sienne. Une version installée plus ancienne montre encore celui du système.
+let ouvert = null, avant = null;
+const boutonM = () => document.querySelector('[data-a="menuapp"]');
+// Ouvrir le menu à la souris ne fait pas perdre la place du curseur : « Coller » va là où la personne écrivait.
+if (B) document.addEventListener('pointerdown', e => { if (e.target.closest?.('[data-a="menuapp"]')) { if (!ouvert) avant = document.activeElement; } else if (ouvert && !e.target.closest?.('.mapp')) fermerM(); }, true);
+const touches = k => k.split(/\+(?!$)/).map(x => x === 'CommandOrControl' ? 'Ctrl' : x === 'Shift' ? L`Maj` : x === 'Plus' ? '+' : x).sort((a, b) => (b === 'Ctrl') - (a === 'Ctrl')).join(' + ');
+const fermerM = (rendre = false) => {
+  if (!ouvert) return; const { l, s } = ouvert; ouvert = null; s?.remove(); l.remove(); removeEventListener('keydown', auClavier, true); removeEventListener('blur', fermerM); removeEventListener('resize', fermerM);
+  const b = boutonM(); b?.setAttribute('aria-expanded', 'false'); if (rendre === true) (avant?.isConnected && avant !== document.body ? avant : b)?.focus({ preventScroll: true });
+};
+const boite = (nom, x, y, l) => {
+  const e = document.createElement('div'); e.className = 'liste mapp'; e.popover = 'manual'; e.setAttribute('role', 'menu'); e.setAttribute('aria-label', nom); e.append(...l);
+  e.addEventListener('pointerdown', e => e.preventDefault()); document.body.append(e); e.showPopover();
+  e.style.left = Math.max(8, Math.min(x, innerWidth - e.offsetWidth - 8)) + 'px'; e.style.top = Math.max(8, Math.min(y, innerHeight - e.offsetHeight - 8)) + 'px'; return e;
+};
+const rangM = (t, bout, non) => { const e = document.createElement('div'), n = document.createElement('span'); e.setAttribute('role', 'menuitem'); e.tabIndex = -1; if (non) e.setAttribute('aria-disabled', 'true'); n.textContent = t; e.append(n); e.insertAdjacentHTML('beforeend', bout); return e; };
+const visee = e => e?.focus({ preventScroll: true });
+const choisir = (i, j) => { fermerM(true); B.choisir(i, j); };
+const deplier = (i, entrer) => {
+  const { l, m } = ouvert, r = l.children[i];
+  if (ouvert.i !== i) {
+    ouvert.s?.remove(); [...l.children].forEach((x, n) => x.setAttribute('aria-expanded', n === i)); const q = r.getBoundingClientRect();
+    ouvert.i = i; ouvert.s = boite(m[i].t, l.getBoundingClientRect().right + 4, q.top - 6, m[i].l.map((x, j) => {
+      if (!x) { const h = document.createElement('div'); h.setAttribute('role', 'separator'); return h; }
+      const e = rangM(x.t, x.k ? '<kbd></kbd>' : '', x.non); if (x.k) e.lastChild.textContent = touches(x.k);
+      e.addEventListener('pointermove', () => visee(e)); if (!x.non) e.addEventListener('click', () => choisir(i, j)); return e;
+    }));
+  }
+  visee(entrer ? ouvert.s.querySelector('[role=menuitem]') : r);
+};
+const auClavier = e => {
+  if (!ouvert) return; const { l, s, i } = ouvert, a = document.activeElement, dans = s?.contains(a), c = [...(dans ? s : l).querySelectorAll('[role=menuitem]')], n = c.indexOf(a), k = e.key;
+  if (e.ctrlKey || e.altKey || e.metaKey) return fermerM(true);
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (k === 'Escape' || k === 'Tab') fermerM(true);
+  else if (k === 'ArrowDown') visee(c[(n + 1) % c.length]); else if (k === 'ArrowUp') visee(c[(n - 1 + c.length) % c.length]);
+  else if (k === 'Home') visee(c[0]); else if (k === 'End') visee(c.at(-1));
+  else if (k === 'ArrowLeft') { if (dans) visee(l.children[i]); }
+  else if (dans ? k === 'Enter' || k === ' ' : ['Enter', ' ', 'ArrowRight'].includes(k)) dans ? a.click() : n >= 0 && deplier(n, true);
+};
+export const menu = async () => {
+  if (ouvert) return fermerM(true);
+  const b = boutonM(), r = b?.getBoundingClientRect(), x = r ? r.left : 8, y = r ? r.bottom + 4 : 52;
+  if (!B?.menus) return B?.menu(x, y);
+  if (avant === b) avant = null;
+  const m = await B.menus(); if (ouvert || !m.length) return;
+  const l = boite(L`Menu de l’application`, x, y, m.map((g, i) => { const e = rangM(g.t, ic('next')); e.setAttribute('aria-haspopup', 'menu'); e.addEventListener('pointermove', () => { if (ouvert?.i !== i) deplier(i); }); e.addEventListener('click', () => deplier(i, true)); return e; }));
+  ouvert = { l, m, s: null, i: -1 }; b?.setAttribute('aria-expanded', 'true'); visee(l.firstChild);
+  addEventListener('keydown', auClavier, true); addEventListener('blur', fermerM); addEventListener('resize', fermerM);
+};
 // Linux : les trois boutons de la fenêtre, plats comme ceux de Windows. L'appui est lu à sa place, pour marcher aussi devant une fenêtre de l'application.
 if (B?.fenetre) {
   H.classList.add('siens');

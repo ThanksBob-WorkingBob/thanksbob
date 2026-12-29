@@ -76,11 +76,11 @@ export const voixWb = (o, E) => {
     const rep = $('main [data-a="atterm"]')?.getBoundingClientRect(), y = rep?.height ? rep.top : 6, x = z.left + 32, say = E.S.v === 'chat' && $('.say')?.getBoundingClientRect(), t = $('#atb')?.offsetHeight || mesT.offsetHeight;
     // La même taille que les sections soient ouvertes ou fermées. Une longue dictée agrandit la zone d'écriture : la barre lui laisse la place.
     const place = innerHeight - t - BAS - (mesS.offsetHeight - 56) - y - ECART; if (place < MIN) return cacher();
-    haute = Math.round(Math.max(MIN, Math.min(place, say ? say.top - y - ECART : place)));
+    haute = Math.round(Math.max($('#toast').hidden ? MIN : MIN - 48, Math.min(place, say ? say.top - y - ECART : place)));
     H.classList.add('vx'); barre.style.cssText = `left:${x}px;top:${y}px;height:${haute}px`;
     // Le texte ne se décale que là où il passerait dessous.
     const e = [...sc.querySelectorAll('.wrap,.ex,.ouv .saisie,.ouv h1,h1')].find(e => e.offsetWidth); if (e && e.getBoundingClientRect().left < x + LARGE + 24) H.classList.add('vxs');
-    if (say) oeil.observe($('.say'));
+    if (say) oeil.observe($('.say'), { box: 'border-box' });
     if (mode === 'appel' && fil && (E.S.v !== 'chat' || E.S.conv !== fil)) raccrocher();
     peindre();
   };
@@ -237,5 +237,5 @@ export const voixWb = (o, E) => {
   };
   return { placer, repondu, montree: () => !barre.hidden, enAppel: c => mode === 'appel' && c === fil, actions: { vx: (a, x) => FAIRE[a]?.(x) },
     /** Le raccourci du clavier : commencer un yap, ou le finir. Faux si la barre n'est pas là. */
-    dicter() { if (barre.hidden) return false; mode === 'yap' ? finir() : commencer('yap'); return true; }, faire: (a, sans) => { if (reg().voix && !reg()[sans]) { if (!barre.hidden) FAIRE[a](); } else toast(L`Cette option s’allume dans Paramètres, En cuisine.`); } };
+    dicter() { if (barre.hidden) return false; mode === 'yap' ? finir() : commencer('yap'); return true; }, faire: (a, sans) => { if (reg().voix && !reg()[sans]) { if (!barre.hidden) FAIRE[a](); } else toast(L`Cette option s’allume dans Paramètres, En cuisine.`, () => X.rg('labo'), L`Ouvrir`, 'toque'); } };
 };

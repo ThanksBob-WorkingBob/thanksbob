@@ -50,6 +50,8 @@ await p.evaluate(() => {
 // Éteinte au début : elle s'allume dans Paramètres, En cuisine.
 await attends(500); note('au début : pas de barre, le bouton micro habituel', !await p.isVisible('#vx') && await p.$$eval('.say [data-a^="mic:"]', l => l.some(b => getComputedStyle(b).display !== 'none')));
 await p.keyboard.press('Control+Shift+Y'); note('raccourci sans la barre : il dit où l’allumer', await jusque(async () => /En cuisine/.test(await p.innerText('#toast')), 3000));
+{ const m = await p.$eval('#toast', e => { const r = e.getBoundingClientRect(), s = document.querySelector('.say').getBoundingClientRect(), t = document.querySelector('#say').getBoundingClientRect(); return [r.x - s.x, r.y - s.y, r.width - s.width, t.y - r.bottom, getComputedStyle(e).backgroundColor]; }); note('message : bleu, en haut de la zone d’écriture, sans rien cacher ' + JSON.stringify(m), Math.abs(m[0]) < 1 && Math.abs(m[1]) < 1 && Math.abs(m[2]) < 1 && m[3] >= 0 && m[4] === 'rgb(20, 51, 255)'); await p.screenshot({ path: join(PHOTOS, 'message-ouverture.png') }); }
+await p.click('#toast button'); note('message : son bouton ouvre « En cuisine »', await jusque(async () => !!await p.$('.rwf .cuis'), 3000) && !await p.isVisible('#toast')); await p.keyboard.press('Escape'); await attends(300);
 const labo = async (...l) => { await p.keyboard.press('Control+,'); await p.waitForSelector('.rwf'); await p.click('.rwn [data-a="rg:labo"]'); for (const k of l) await p.click(`.rwf .sc [data-a="rgatb:${k}"]`); await attends(200); };
 await labo('voix'); note('En cuisine : la page dit que c’est en bêta et en test', /bêta/.test(await p.innerText('.rwf .cuis')) && /teste/.test(await p.innerText('.rwf .cuis')) && await p.isVisible('.rwn [data-a="rg:labo"] svg')); note('En cuisine : la barre s’allume, ses trois options avec', await p.$$eval('.rwf .sc [data-a^="rgatb:sans"]', l => l.map(b => b.getAttribute('aria-checked')).join()) === 'true,true,true'); await p.locator('.rwf .sc [data-a="rgatb:sansyaps"]').scrollIntoViewIfNeeded(); await attends(300); await p.screenshot({ path: join(PHOTOS, 'en-cuisine.png') });
 await p.click('.rwf .sc [data-a="rgatb:sansappel"]'); await p.click('.rwf .sc [data-a="rgatb:sansyaps"]'); await p.keyboard.press('Escape'); await attends(400);
@@ -69,9 +71,13 @@ await agir('rgdic:openai'); await attends(300); await p.fill('#dck, #pk', 'sk-es
 await p.click('.wbd [data-a="atdossier"]'); await p.waitForSelector('#ated .cm-content', { timeout: 20000 }); await attends(600);
 await p.keyboard.press('Control+j'); await p.waitForSelector('.attty.on', { timeout: 20000 }); await attends(800);
 await p.fill('#say', 'Où est le panier ?'); await p.click('[data-a="send"]'); await jusque(async () => (await p.$$('.tools')).length === 1); await attends(500);
+await p.waitForSelector('#toast', { state: 'hidden', timeout: 9000 }); await attends(300);
 const v = await cadre('#vx'), s = await cadre('.say'), t = await cadre('[data-a="atterm"]'), c = await cadre('.crumb'), txt = await cadre('#log .wrap');
 note('alignée : bord gauche de la saisie, ligne des boutons du haut, 12 au-dessus de la saisie ' + JSON.stringify([v, s.y]), Math.abs(v.x - s.x) < 1 && Math.abs(v.y - t.y) < 1 && v.l === 40 && Math.abs(s.y - v.b - 12) <= 2);
 note('rien dessous : ni le titre, ni le texte', c.x >= v.d + 11 && txt.x >= v.d + 11);
+await p.evaluate(async () => { const b = document.querySelector('.tools [data-a^="copy"]') || [...document.querySelectorAll('.tools button')].find(b => /Copier/.test(b.textContent)); b.click(); }); await p.waitForSelector('#toast:not([hidden])'); await attends(400);
+{ const m = await cadre('#toast'), z = await cadre('.say'), b = await cadre('#vx'); note('message : la barre de voix lui laisse la place ' + JSON.stringify([m.y, z.y, b.b]), Math.abs(m.y - z.y) < 1 && z.y < s.y - 20 && z.y - b.b >= 8); await p.screenshot({ path: join(PHOTOS, 'message-discussion.png') }); }
+await p.waitForSelector('#toast', { state: 'hidden', timeout: 9000 }); await attends(300); { const z = await cadre('.say'), b = await cadre('#vx'); note('message parti : tout reprend sa place', Math.abs(z.y - s.y) < 1 && Math.abs(b.b - v.b) < 1); }
 note('même taille, sections ouvertes ou fermées', Math.abs(libre.h - v.h) <= 2);
 await p.screenshot({ path: join(PHOTOS, 'voix-repos.png') });
 

@@ -38,7 +38,7 @@ export function fenetres(o) {
 
   /** Ouvre une fenêtre, ou remplace celle qui est ouverte. */
   function ouvrir(h, c = '') {
-    const ouverte = D.open, sur = !!o.accord(), a = clic || attend, k = o.wb() && o.pc() && !LIBRE.test(c) && c !== 'cia' && OU[a];
+    const ouverte = D.open, sur = !!o.accord(), a = clic || attend, k = o.wb() && o.pc() && !LIBRE.test(c) && c !== 'cia' && !(a === 'budget' && o.S().v === 'usage') && OU[a];   // la page Utilisation garde sa fenêtre
     const avant = ouverte && { t: titre(), c: D.className, s: D.getAttribute('style'), n: [...D.childNodes], l: lieu(), non: sur || LIBRE.test(D.className) || !!D.querySelector(VIF) };
     if (k && !o.dans()) { venu = { de: lieu(), a: cible(k) }; o.montrer(venu.a); }
     D.className = c; D.removeAttribute('style'); D.innerHTML = h;
