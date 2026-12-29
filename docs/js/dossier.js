@@ -25,7 +25,7 @@ export async function pont(f, ...a) {
 export const secret = p => /(^|\/)(\.env(\.(?!example|sample)[^/]*)?|[^/]*\.(pem|key|p12|pfx|keystore|jks)|id_(rsa|dsa|ecdsa|ed25519)[^/]*|\.(npmrc|netrc|pypirc|git-credentials)|credentials(\.json)?|secrets?\.(json|ya?ml|toml))$/i.test(p);
 
 export async function etat(gh) {
-  const { l } = await pont('liste', gh.local), f = l.map(x => ({ path: x.p, type: 'blob', size: x.t, sha: '' }));
+  const { l } = await pont('liste', gh.local), f = l.map(x => ({ path: x.p, type: 'blob', size: x.t, sha: '', le: x.m }));
   return { tete: 'local', base: '', fichiers: lisibles(f).filter(x => !secret(x.p)), tous: new Map(f.map(x => [x.path, x])) };
 }
 export async function lire(gh, e, demande, deja) {

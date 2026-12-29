@@ -708,18 +708,19 @@ const agir = async (c, g, d, liste, base, cite = '') => {
   const permis = d.plan ? l => l.filter(x => /^(lister|lire|chercher)$/.test(x.nom)) : l => l;
   const autres = []; for (const [nom, p] of surnoms(c.gh)) autres.push({ nom, t: await outilsDe(p, nom) });
   const seul = await outilsDe(c.gh), t = autres.length ? reunir(seul, autres) : seul, plus = wb() && libre && atl.outils ? atl.outils.outilsIa(etape, c.id) : null, fil = relais.visibles(c, base.modele).length ? relais.outil(c, base.modele, etape) : null;
+  const sup = wb() ? await atl.ctx.outils(c, c.gh, loc ? dossier : github, e0, etape, base.signal) : null; if (sup) liste[0].content += sup.dit;
   if (autres.length) liste[0].content += '\n\n' + DIT_DEPOTS(surnoms(c.gh));
   /** Une étape qui échoue le garde écrit : la personne peut ne voir que celles-là. */
   const executer = async (n, q) => {
-    const a = g.et?.length || 0, rate = () => { const e = g.et?.length > a ? g.et.at(-1) : null; if (e) e[2] = 1; else (g.et ||= []).push([{ lister: 'liste', lire: 'lu', chercher: 'cherche', lancer: 'lance' }[n] || (/^(page|appareil)_/.test(n) ? 'page' : /^discussion/.test(n) ? 'fil' : 'ecrit'), String(q.chemin || q.commande || q.texte || q.adresse || n).slice(0, 200), 1]); };
-    if (d.plan && !/^(lister|lire|chercher|discussion)/.test(n)) return 'Read-only mode: nothing can be changed or run now.';
-    try { const r = await (fil && /^discussion/.test(n) ? fil(n, q) : plus?.sait(n) ? plus.executer(n, q) : t.executer(n, q)); if (r?.im) garderPhoto(g, r); if (n === 'lancer' && /^(Warning.*\n)?Exit code (?!0\n)/.test(r)) rate(); return r; } catch (e) { if (e.name !== 'AbortError') rate(); throw e; }
+    const a = g.et?.length || 0, rate = () => { const e = g.et?.length > a ? g.et.at(-1) : null; if (e) e[2] = 1; else (g.et ||= []).push([{ lister: 'liste', lire: 'lu', chercher: 'cherche', chercher_sens: 'cherche', relations: 'cherche', documentation: 'cherche', competence: 'lu', lancer: 'lance' }[n] || (/^(page|appareil)_/.test(n) ? 'page' : /^discussion/.test(n) ? 'fil' : 'ecrit'), String(q.chemin || q.commande || q.texte || q.adresse || n).slice(0, 200), 1]); };
+    if (d.plan && !/^(lister|lire|chercher|relations|documentation|competence|discussion)/.test(n)) return 'Read-only mode: nothing can be changed or run now.';
+    try { const r = await (fil && /^discussion/.test(n) ? fil(n, q) : sup?.sait(n) ? sup.executer(n, q) : plus?.sait(n) ? plus.executer(n, q) : t.executer(n, q)); if (r?.im) garderPhoto(g, r); if (n === 'lancer' && /^(Warning.*\n)?Exit code (?!0\n)/.test(r)) rate(); return r; } catch (e) { if (e.name !== 'AbortError') rate(); throw e; }
   };
   liste[0].content += await regles(c, loc ? dossier : github, e0, base.signal);
   liste[0].content += '\n\n' + (d.plan ? ditPlan(d) : L`Sers-toi des outils pour lire et modifier le projet ${c.gh.d}. Lis un fichier avant de le changer. Quand c’est fini, dis en une ou deux phrases simples ce qui a changé, sans recopier le code.`);
   liste.at(-1).content = ouvert(c) + (d.d ? `${L`Document « ${d.f} » :`}\n${d.d}\n\n` : '') + texteDe(d) + cite;
   const avant = tousGh(c.gh).map(p => [p, { ...p.ch }]);
-  try { return await moteur.repondre({ ...base, messages: liste, max: 60000, outils: [...permis(t.outils), ...plus?.outils || [], ...fil ? OUTILS_FILS : []], executer }); }
+  try { return await moteur.repondre({ ...base, messages: liste, max: 60000, outils: [...permis(t.outils), ...sup?.outils || [], ...plus?.outils || [], ...fil ? OUTILS_FILS : []], executer }); }
   finally { const l = await t.bilan().catch(() => []); if (l.length) { g.gh = l; g.q = d.t.slice(0, 100); if (loc && libre && atl.direct(loc)) g.fait = 1; } else for (const [p, ch] of avant) if (!Object.keys(p.ch).length) p.ch = ch; }
 };
 /** Range les fichiers écrits par l'IA dans les modifications en attente. Rien ne part sur GitHub ici. */
@@ -944,7 +945,7 @@ const reponse = async (c, extra = '', plus = false, secours = '') => {
       ({ liste, max } = projet);
     }
     liste[0].content += relecture(c, d.t);
-    const cite = relais.citees(c, x, d.t); if (cite) liste.at(-1).content += cite;
+    const cite = relais.citees(c, x, d.t) + (wb() && !d.de ? await atl.ctx.cites(c, d.t, s.signal, (k, t) => { (g.et ||= []).push([k, t]); dire(ETAPES()[k] + ' ' + t); }) : ''); if (cite) liste.at(-1).content += cite;
     const base = {
       modele: x, image: im, audio: sons.get(d.so), max, gpu: S.gpu, ctx: local(x), signal: s.signal, effort: x.pro ? tri && auto.effort(tri.n, x) || pro.effort(me(), x) : undefined, temperature: d.w || c.a === 'code' || c.a === 'doc' || c.a === 'tr' ? .2 : .6,
       etat: n => { if (n === 'lit') lit = Date.now(); dire(im && n === 'lit' ? L`Je regarde la photo…` : etapes(c.gh ? 'ask' : c.a)[n]); },

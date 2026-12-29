@@ -8,6 +8,7 @@ import { HM, L, LANGUE, LANGUES, REGION } from './langue.js';
 import { reportee } from './taches.js';
 import { GROUPES, de, donner, ecrit, possible, prise, touches } from './raccourcis.js';
 import { guides, moments, QUAND } from './regles-wb.js';
+import { docsDe, nomme } from './indexe.js';
 import { THEMES, palette, teinte } from './themes.js';
 import { bord, changees } from './tailles.js';
 
@@ -16,7 +17,7 @@ export const REMIS = ['besoin', 'nappli', 'aplat', 'ordre', 'encours', 'taille',
   'sansnav', 'cepingle', 'carch', 'csup', 'cterm', 'reste', 'heure', 'jeu', 'theme', 'couleur', 'contraste', 'largeur', 'pd', 'police', 'corps', 'mono', 'img', 'relance', 'fin', 'annonce', 'titrefil', 'difcote', 'difesp', 'difouvert', 'difcoul', 'difpan', 'liens', 'touches',
   'moteur', 'navprive', 'depart', 'closgarde', 'matin', 'tirer', 'eveil', 'diffusion', 'zone', 'sanscap', 'capmuet', 'capsansflash', 'secours', 'reprise', 'fils', 'sansregles', 'sansvif', 'navsites', 'sitesia', 'compact', 'suite', 'revue', 'profils', 'profil', 'fusion', 'vidvoix', 'apppage', 'canal',
   'quitter', 'panfil', 'apercuh', 'sanscarte', 'lignefil', 'lignefilplus', 'effortvue', 'sansmaths', 'riche', 'verre', 'ctrlinverse', 'oufichier', 'prici', 'quand', 'audio', 'capson', 'captexte', 'capglobal', 'cliargsclaude', 'cliargscodex', 'sansusageclaude', 'sansusagecodex', 'climajauto', 'climajint', 'texteia', 'titres', 'reports', 'closfusion', 'iadef', 'effdef', 'lieudef', 'clonehote',
-  'navia', 'navflotte', 'vidfps', 'vidtouches', 'appia', 'convcommit', 'sanscredit', 'guides', 'copou', 'copdistant', 'copvite', 'copfils', 'copfusion', 'copjours', 'sanslocal', 'reprendre', 'fond', 'menage', 'groupefond', 'compactfond', 'etapesvieux', 'voix', 'sansordres', 'sansappel', 'sansraconte', 'sansyaps', 'tab', 'tabia', 'sanspoints'];
+  'navia', 'navflotte', 'vidfps', 'vidtouches', 'appia', 'convcommit', 'sanscredit', 'guides', 'copou', 'copdistant', 'copvite', 'copfils', 'copfusion', 'copjours', 'sanslocal', 'reprendre', 'fond', 'menage', 'groupefond', 'compactfond', 'etapesvieux', 'voix', 'sansordres', 'sansappel', 'sansraconte', 'sansyaps', 'tab', 'tabia', 'sanspoints', 'sansindex', 'docs', 'compet'];
 /** Composants open source livrés avec l'application : nom, version, licence, fichier du texte. Les versions sont celles de docs/moteur/VERSIONS.md. */
 export const COMPOSANTS = [
   ['wllama (llama.cpp)', '4.1.0', 'MIT', 'moteur/LICENCE-wllama.txt'], ['PDF.js', '6.5.438', 'Apache 2.0', 'moteur/LICENCE-pdfjs.txt'], ['Tesseract.js', '7.0.0', 'Apache 2.0', 'moteur/LICENCE-tesseract.txt'],
@@ -139,7 +140,8 @@ export function fenetre(o, P, h) {
     discussion() {
       const a = at(), p = moi(), s = (k, t, l) => choix(t, '', seg('rgp:' + k, l, p[k] || '', t));
       return titre(L`Discussion`) + carte('', choix(L`Envoyer avec`, L`Maj + Entrée va toujours à la ligne.`, seg('rgat:envoi', [['', L`Entrée`], ['ctrl', mac + L`Entrée`]], a.envoi || '', L`Envoyer avec`)),
-        tog('rgatb:sansregles', !a.sansregles, L`Suivre les règles du dépôt`, L`Bob lit les fichiers AGENTS.md, CLAUDE.md et .cursorrules du dépôt. Ils ne donnent jamais un accord à votre place.`),
+        tog('rgatb:sansregles', !a.sansregles, L`Suivre les règles du dépôt`, L`Bob lit les fichiers AGENTS.md, CLAUDE.md, .cursorrules et .cursor/rules du dépôt. Ils ne donnent jamais un accord à votre place.`),
+        tog('rgatb:sansindex', !a.sansindex, L`Chercher par le sens`, L`Bob trouve un passage par ce qu’il fait, et voit quels fichiers dépendent les uns des autres. L’index se fait sur cet ordinateur, sans rien envoyer.`),
         choix(L`Pendant que Bob répond`, L`Ce que devient un message envoyé avant la fin de la réponse.`, seg('rgat:relance', [['', L`Ne rien envoyer`], ['file', L`Mettre en attente`], ['stop', L`Arrêter Bob et envoyer`]], a.relance || '', L`Pendant que Bob répond`)),
         a.relance && a.envoi !== 'ctrl' ? tog('rgatb:ctrlinverse', a.ctrlinverse, L`Faire l’inverse avec ${mac}Entrée`, a.relance === 'file' ? L`Arrête Bob et envoie, juste pour ce message.` : L`Met en attente, juste pour ce message.`) : '',
         tog('rgatb:riche', a.riche, L`Mise en forme pendant l’écriture`, L`Le gras, le code et les listes se voient dans la zone d’écriture.`),
@@ -225,6 +227,10 @@ export function fenetre(o, P, h) {
         tog('tab', a.tab, L`Compléter avec Tab`, L`L’IA propose la suite pendant que vous écrivez. Tab l’accepte, Échap l’ignore.`),
         choix(L`IA de l’éditeur`, L`Pour la touche Tab. Prenez une IA rapide et peu chère : elle répond à chaque pause.`, listeIa('tabia', L`Celle des petits textes`)),
         choix(L`Modifier sur place`, L`Choisissez un passage, appuyez sur ces touches et dites ce que vous voulez.`, `<kbd>${ecrit(de(GROUPES().flatMap(g => g[1]).find(x => x[0] === 'surplace'), a))}</kbd>`))
+        + carte(L`Ce que Bob peut consulter`,
+          PONT ? zoneAt('docs', L`Documentations`, docsDe(a.docs).length ? L`Tapez @docs dans un message pour en citer une : ${docsDe(a.docs).map(x => esc(x.n)).join(', ')}. Bob les consulte aussi seul.` : L`Une par ligne : un nom, puis son adresse. Bob lit cette page et celles rangées dessous, 25 au plus.`, 'React https://react.dev/reference/react', 4) : '',
+          PONT && docsDe(a.docs).length ? choix(L`Relire les documentations`, L`Elles sont gardées trois jours sur cet ordinateur.`, `<button class="mini" data-a="docessai">${L`Relire`}</button>`) : '',
+          zoneAt('compet', L`Compétences`, guides(a.compet).length ? L`Tapez / dans un message pour en choisir une : ${guides(a.compet).map(g => '/' + esc(nomme(g.n))).join(', ')}. Bob s’en sert aussi seul.` : L`Un titre « # » par compétence, puis la façon de faire. Celles du dépôt, dans .claude/skills, .cursor/skills ou .agents/skills, sont prises aussi.`, L`# Notes de version`, 6))
         + carte(L`Points de retour`, tog('rgatb:sanspoints', !a.sanspoints, L`Garder l’état des fichiers avant chaque demande`, L`Sous chacun de vos messages, « Revenir ici » remet les fichiers comme avant. Les copies restent sur cet ordinateur, hors de votre dépôt ; les fichiers de clés n’en font pas partie.`));
     },
     copies: () => plus().copies(kit()), diag: () => plus().diag(kit()), flux: () => plus().flux(kit()), projets: () => plus().projets(kit()),

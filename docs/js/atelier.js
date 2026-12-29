@@ -19,6 +19,7 @@ import { bord } from './tailles.js';
 import { aideEditeur } from './aide-editeur.js';
 import { relecture } from './relecture.js';
 import { designWb } from './design.js';
+import { contexteCode } from './contexte-code.js';
 import { PONT, pont, revenir, ecrire, secret } from './dossier.js';
 
 const c_ = encodeURIComponent, d_ = decodeURIComponent, nomDe = p => p.split('/').at(-1);
@@ -179,7 +180,7 @@ export function atelier(o, E) {
     $('#atmenu').innerHTML = `<h2>${L`Ouvrir un panneau`}</h2>${SURFACES().map(([k, i, t, l, sans]) => `<button data-a="atvue:${k}"${on || sans ? '' : ' disabled'}>${ic(i)}<span>${t}</span><kbd>${l}</kbd></button>`).join('')}${on ? '' : `<p class="soft">${L`Ouvrez un dossier pour voir ses fichiers et ses modifications.`}</p>${btn('atdossier', L`Ouvrir un dossier`, 'alt')}`}`;
     tetT();
     if (!proj || !on) return;
-    if (vueD === 'fichiers' && !$('#atq')) $('#atarbre').insertAdjacentHTML('beforebegin', `<input id="atq" type="search" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher dans le projet`}">`);
+    if (vueD === 'fichiers' && !$('#atq')) $('#atarbre').insertAdjacentHTML('beforebegin', `<input id="atq" type="search" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher dans le projet`}"><button class="mini sensb" data-a="sens">${ic('ai')}${L`Chercher par le sens`}</button>`);
     if (vueD !== 'fichiers') $('#atq')?.remove(); else if ($('#atq').value !== rech) $('#atq').value = rech;
     arbre();
     $('#atong').innerHTML = proj.onglets.map(p => `<span class="${p === proj.actif ? 'on' : ''}"><button role="tab" aria-selected="${p === proj.actif}" data-a="atouvre:${c_(p)}" title="${esc(p)}">${esc(nomDe(p))}</button><button data-a="atferme:${c_(p)}" aria-label="${L`Fermer ${esc(nomDe(p))}`}">${ic('x')}</button></span>`).join('');
@@ -280,6 +281,8 @@ export function atelier(o, E) {
 
   const relit = relecture(o, E, { libre: () => libre(), vider: () => vider(), rafraichir, ecrire: () => actions.atecrit(), oublier: l => { if (!proj) return; for (const p of l || [...proj.etats.keys()]) proj.etats.delete(p); proj.vu = ''; } });
 
+  const ctx = contexteCode(o, E, { regl, projet: () => { const c = E.S.v === 'chat' && conv()?.gh; return c || null; } });
+
   // ---------- Commandes ----------
   const tot = [], net = t => t.replace(/\x1b\][^\x07\x1b]*(\x07|\x1b\\)|\x1b\[[0-?]*[ -/]*[@-~]|\x1b[@-Z\\-_]/g, '').replace(/\r\n/g, '\n').replace(/[^\n]*\r(?!\n)/g, '');
   const recevoir = (m, d) => { if (d.t) { m.t = (m.t + net(d.t)).slice(-300000); serveurVu(m); } if (d.fin !== undefined) { m.fin = d.fin; m.fini?.(); aide.lue(m); rafraichir(); } term(); };
@@ -321,8 +324,8 @@ export function atelier(o, E) {
   function saisie(z) {
     const c = conv(); liste()?.remove(); choix = []; if (!z || !c || !o.wb() || E.S.v !== 'chat') return; const lf = vu() && proj?.l || [];
     const t = z.value.slice(0, z.selectionStart), a = /(^|\s)@([^\s@]*)$/.exec(t), b = /^\/(\S*)$/.exec(t);
-    if (a) { const q = a[2].toLowerCase(); choix = lf.filter(f => f.p.toLowerCase().includes(q)).sort((x, y) => !nomDe(x.p).toLowerCase().startsWith(q) - !nomDe(y.p).toLowerCase().startsWith(q) || x.p.length - y.p.length).slice(0, 8).map(f => ({ t: nomDe(f.p), s: f.p, f: () => mettre(z, t.slice(0, -a[2].length - 1) + f.p + ' ' + z.value.slice(z.selectionStart)) })); choix.push(...autresFils(E.S.chats, c).filter(x => titreCite(x.t) && plat(x.t).includes(plat(q))).slice(0, 4).map(x => ({ t: titreCite(x.t), s: L`Discussion` + (x.gh ? ' · ' + nomDe(x.gh.d) : ''), f: () => mettre(z, t.slice(0, -a[2].length - 1) + `@[${titreCite(x.t)}] ` + z.value.slice(z.selectionStart)) }))); }
-    else if (b) choix = [...COMMANDES(), ...guides(regl().guides).map(g => ['relire-' + plat(g.n).replace(/[^a-z0-9]+/g, '-'), L`Relit avec le guide « ${g.n} »`, L`Relis les modifications de ce projet en suivant ce guide. Ne modifie rien.` + '\n\n' + g.t + '\n'])].filter(x => x[0].startsWith(b[1].toLowerCase())).map(x => ({ t: '/' + x[0], s: x[1], f: () => /^(at\w+|contexte)$/.test(x[2]) ? (mettre(z, ''), o.X[x[2]]()) : mettre(z, x[2]) }));
+    if (a) { const q = a[2].toLowerCase(), met = x => mettre(z, t.slice(0, -a[2].length - 1) + x + ' ' + z.value.slice(z.selectionStart)); const dos = [...new Set(lf.flatMap(f => f.p.split('/').slice(0, -1).map((_, i, l) => l.slice(0, i + 1).join('/') + '/')))].filter(x => q && x.toLowerCase().includes(q)).sort((x, y) => !nomDe(x.slice(0, -1)).toLowerCase().startsWith(q) - !nomDe(y.slice(0, -1)).toLowerCase().startsWith(q) || x.length - y.length).slice(0, 3); choix = lf.filter(f => f.p.toLowerCase().includes(q)).sort((x, y) => !nomDe(x.p).toLowerCase().startsWith(q) - !nomDe(y.p).toLowerCase().startsWith(q) || x.p.length - y.p.length).slice(0, 8).map(f => ({ t: nomDe(f.p), s: f.p, f: () => mettre(z, t.slice(0, -a[2].length - 1) + f.p + ' ' + z.value.slice(z.selectionStart)) })); choix.unshift(...ctx.docs().filter(x => q && ('docs:' + x.n).toLowerCase().includes(q)).slice(0, 4).map(x => ({ t: '@docs:' + x.n, s: L`Documentation`, f: () => met('@docs:' + x.n) })), ...dos.map(x => ({ t: nomDe(x.slice(0, -1)) + '/', s: L`Dossier` + ' · ' + x, f: () => met(x) }))); choix.push(...autresFils(E.S.chats, c).filter(x => titreCite(x.t) && plat(x.t).includes(plat(q))).slice(0, 4).map(x => ({ t: titreCite(x.t), s: L`Discussion` + (x.gh ? ' · ' + nomDe(x.gh.d) : ''), f: () => mettre(z, t.slice(0, -a[2].length - 1) + `@[${titreCite(x.t)}] ` + z.value.slice(z.selectionStart)) }))); }
+    else if (b) choix = [...COMMANDES(), ...guides(regl().guides).map(g => ['relire-' + plat(g.n).replace(/[^a-z0-9]+/g, '-'), L`Relit avec le guide « ${g.n} »`, L`Relis les modifications de ce projet en suivant ce guide. Ne modifie rien.` + '\n\n' + g.t + '\n']), ...ctx.noms(lf.map(f => f.p)).map(([n, s]) => [n, s, `/${n} `])].filter(x => x[0].startsWith(b[1].toLowerCase())).map(x => ({ t: '/' + x[0], s: x[1], f: () => /^(at\w+|contexte)$/.test(x[2]) ? (mettre(z, ''), o.X[x[2]]()) : mettre(z, x[2]) }));
     if (!choix.length || !c) return;
     ici = 0; const r = z.closest('.say').getBoundingClientRect(), e = document.createElement('div'); e.id = 'atprop'; e.setAttribute('role', 'listbox'); e.style.cssText = `left:${r.left}px;width:${r.width}px;bottom:${innerHeight - r.top + 6}px`;
     document.body.append(e); prop();
@@ -366,7 +369,7 @@ export function atelier(o, E) {
     epingler: () => dans() && o.X.epingle(conv().id), archiver: () => dans() && conv().ms.length && o.X.archive(conv().id), arreter: () => E.busy && o.X.stop(),
     refaire: () => dans() && conv().ms.length > 1 && !conv().ms.at(-1).me && o.X.refaire(), copier() { const c = dans(), i = c ? c.ms.findLastIndex(g => !g.me) : -1; if (i >= 0) o.X.copy(i); },
     ecrire: () => $('#say')?.focus(), dictee: () => o.vx.dicter() || o.X.mic(dans() ? conv().a : 'code'), appel: () => o.vx.faire('appel', 'sansappel'), raconte: () => o.vx.faire('lire', 'sansraconte'), yaps: () => o.vx.faire('boite', 'sansyaps'), ia: () => o.X.ia(), branche: () => actions.atbranches(),
-    mode: () => o.X.modesuiv(), relire: () => dans() && actions.relire(), choisirel: () => { actions.atvue('nav'); actions.deschoisir(); }, annoter: () => actions.desannoter(),
+    mode: () => o.X.modesuiv(), relire: () => dans() && actions.relire(), sens: () => actions.sens(), choisirel: () => { actions.atvue('nav'); actions.deschoisir(); }, annoter: () => actions.desannoter(),
     acces() { const a = regl(); if (a.acces) delete a.acces; else a.acces = 'direct'; draw(1); toast(a.acces ? L`Écrit directement` : L`Demande avant d’écrire`); },
     terminal: () => o.X.atterm(), neufterm: () => terminal(), cote: () => actions.atcote(), fermeterm: () => actions.atvideterm(),
     surplace: () => { if (ed && proj?.actif && regl().d && vueD === 'fichiers') ed.surPlace(); else toast(L`Ouvrez d’abord un fichier.`); }, tab: () => aide.actions.tab(), fautes: () => aide.actions.fautes(), enregistrer: () => vider(true), modifs: () => actions.atvue('git'), version: () => actions.atversion(), nav: () => actions.atvue('nav'), recharger: () => actions.atnavva(0),
@@ -666,7 +669,7 @@ export function atelier(o, E) {
     async atecrit() { const c = conv(), g = c?.gh; if (!g?.local || !libre()) return; await vider(); try { for (const x of tousGh(g)) if (x.local && Object.keys(x.ch).length) { await ecrire(x, x.ch); x.ch = {}; } for (const p of Object.keys(g.av || {})) proj?.etats.delete(p); if (proj) proj.vu = ''; const ecrits = Object.keys(g.av || {}); await rafraichir(); draw(1); toast(L`Écrit dans vos fichiers`); vif(ecrits.find(p => /\.html?$/i.test(p)) || ecrits[0]); aide.ecrit(); } catch (e) { dire(e); } },
     async atretour() { const g = conv()?.gh; if (!tousGh(g).some(x => x.av) || !libre()) return; await vider(); try { for (const x of tousGh(g)) if (x.av) await revenir(x); await rafraichir(); draw(1); toast(L`Vos fichiers sont revenus comme avant`); } catch (e) { dire(e); } },
   };
-  Object.assign(actions, N.actions, P.actions, M.actions, aide.actions, relit.actions, G.actions);
+  Object.assign(actions, N.actions, P.actions, M.actions, aide.actions, relit.actions, G.actions, ctx.actions);
   return {
     nuit: N, outils: M, recents, liste() { if (!rec) { rec = []; recents(); } return rec; },
     lieu,
@@ -675,7 +678,7 @@ export function atelier(o, E) {
       const f = () => Object.entries(o.pro).map(([k, p]) => `<button data-a="pro:${k}">${ic(o.relie(k) ? 'ok' : 'plus')}<span><b>${o.compteIa(k) === 'codex' ? 'ChatGPT' : p.f}</b><em>${o.parOu(k)}</em></span></button>`).join('');
       return `<div class="wba"><div class="wbd">${PONT ? `<button class="btn alt" data-a="atdossier">${ic('projet')}${L`Ouvrir un dossier`}</button>` : ''}<button class="btn alt" data-a="projetsgh">${ic('code')}${L`Projet GitHub`}</button>${PONT && rec?.length ? `<button class="btn alt" data-a="nuitneuf">${ic('horloge')}${L`Confier pour la nuit`}</button>` : ''}${regl().visite ? '' : `<button class="btn alt" data-a="visite:0">${ic('etoiles')}${L`Visite guidée`}</button>`}</div>${PONT ? N.accueil() : ''}${PONT && !o.mod() ? `<h2>${L`IA pour coder`}</h2><div class="wbi"><button data-a="besoin">${ic('cube')}<span><b>${L`Installer Bob`}</b><em>${L`Gratuit, sur cet appareil`}</em></span></button>${f()}</div>` : ''}</div>`;
     },
-    relit, apres: aide.apres, faire: a => FAIRE[a]?.(), vu, vif, montrer, vider, copieSeule, ouvertIci: id => vu() && !!id && proj?.id === id, lancer: (x, b, autre, fil) => b && regl().sanslocal ? Promise.reject(new Error('Commands are turned off on this computer. Do not ask again.')) : lancer(x, b, autre, fil), rafraichir, saisie, actions, fichiers() { regl().d = true; vueD = 'fichiers'; montrer(); }, taille: () => peindre(), direct: id => (id ? accesDe(id) : accesIci()) === 'direct', regl, lieux,
+    relit, ctx, apres: aide.apres, faire: a => FAIRE[a]?.(), vu, vif, montrer, vider, copieSeule, ouvertIci: id => vu() && !!id && proj?.id === id, lancer: (x, b, autre, fil) => b && regl().sanslocal ? Promise.reject(new Error('Commands are turned off on this computer. Do not ask again.')) : lancer(x, b, autre, fil), rafraichir, saisie, actions, fichiers() { regl().d = true; vueD = 'fichiers'; montrer(); }, taille: () => peindre(), direct: id => (id ? accesDe(id) : accesIci()) === 'direct', regl, lieux,
     chercher: (q, id) => pont('chercher', id || proj.id, q),
     /** Un nom de fichier cité par Bob : son chemin dans le projet ouvert, s'il n'y en a qu'un. */
     fichierDe(p) { if (!vu() || !proj?.l) return ''; const q = p.replace(/^\.?\//, ''), l = proj.l.filter(x => x.p === q || x.p.endsWith('/' + q)); const e = l.find(x => x.p === q) || (l.length === 1 ? l[0] : null); return e && !secret(e.p) ? e.p : ''; }, large: () => la() && droit() && innerWidth < 1400,
