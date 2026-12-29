@@ -15,15 +15,11 @@ final class Humeur {
     static var heure: Double { CACurrentMediaTime() - debut }
 
     private init() {
-        #if os(iOS)
-        let signaux = [UIApplication.didBecomeActiveNotification, UITextField.textDidChangeNotification, UITextView.textDidChangeNotification]
-        #else
         let signaux = [NSApplication.didBecomeActiveNotification]
         NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved, .leftMouseDown, .leftMouseDragged, .keyDown, .scrollWheel]) { e in
             MainActor.assumeIsolated { Humeur.commune.bouge() }
             return e
         }
-        #endif
         for n in signaux {
             NotificationCenter.default.addObserver(forName: n, object: nil, queue: .main) { _ in MainActor.assumeIsolated { Humeur.commune.bouge() } }
         }
@@ -102,13 +98,8 @@ private final class BobMetal: MTKView {
         colorPixelFormat = .bgra8Unorm
         clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
         preferredFramesPerSecond = 60
-        #if os(iOS)
-        isOpaque = false
-        backgroundColor = .clear
-        #else
         layer?.isOpaque = false
         colorspace = CGColorSpace(name: CGColorSpace.sRGB)
-        #endif
     }
 
     required init(coder: NSCoder) { fatalError() }
@@ -160,49 +151,15 @@ private final class BobMetal: MTKView {
         fin = Humeur.heure + 1.3
     }
 
-    #if os(iOS)
-    override func didMoveToWindow() {
-        super.didMoveToWindow()
-        guard let window, !(window.gestureRecognizers ?? []).contains(where: { $0 is Guetteur }) else { return }
-        window.addGestureRecognizer(Guetteur())
-    }
-
-    private func toucher(_ l: Set<UITouch>) { if let p = l.first?.location(in: self) { chatouiller(p.x, p.y) } }
-    override func touchesBegan(_ l: Set<UITouch>, with e: UIEvent?) { toucher(l) }
-    override func touchesMoved(_ l: Set<UITouch>, with e: UIEvent?) { toucher(l) }
-    #else
     override var isOpaque: Bool { false }
     override func hitTest(_ p: NSPoint) -> NSView? { chatouilles ? super.hitTest(p) : nil }
     private func toucher(_ e: NSEvent) { let p = convert(e.locationInWindow, from: nil); chatouiller(p.x, isFlipped ? p.y : bounds.height - p.y) }
     override func mouseDown(with e: NSEvent) { toucher(e) }
     override func mouseDragged(with e: NSEvent) { toucher(e) }
-    #endif
 }
 
-#if os(iOS)
-/// Voit chaque toucher de la fenêtre, sans jamais en retenir un : c'est ce qui réveille Bob.
-private final class Guetteur: UIGestureRecognizer {
-    init() {
-        super.init(target: nil, action: nil)
-        cancelsTouchesInView = false
-        delaysTouchesEnded = false
-    }
-
-    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
-        Humeur.commune.bouge()
-        state = .failed
-    }
-}
-
-private struct BobVue: UIViewRepresentable {
-    let geste: Mascotte.Geste, calme: Bool, chatouilles: Bool
-    func makeUIView(context: Context) -> BobMetal { BobMetal() }
-    func updateUIView(_ v: BobMetal, context: Context) { v.bob = geste; v.calme = calme; v.chatouilles = chatouilles; v.isUserInteractionEnabled = chatouilles }
-}
-#else
 private struct BobVue: NSViewRepresentable {
     let geste: Mascotte.Geste, calme: Bool, chatouilles: Bool
     func makeNSView(context: Context) -> BobMetal { BobMetal() }
     func updateNSView(_ v: BobMetal, context: Context) { v.bob = geste; v.calme = calme; v.chatouilles = chatouilles }
 }
-#endif

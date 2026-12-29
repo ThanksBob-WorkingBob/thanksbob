@@ -28,7 +28,7 @@ for (const [n, c] of Object.entries({ icone: app, 'visage-blanc': svg(visage('#f
   for (const t of [192, 512]) { const d = await png(app, t); W(`${I}web-${t}.png`, d); W(`${R}docs/img/web-${t}.png`, d); }
   const at = await png(plein(1), 180); W(I + 'apple-touch-180.png', at); W(R + 'docs/apple-touch-180.png', at);
   W(R + 'docs/img/plein-512.png', await png(plein(.8), 512)); W(I + 'google-play-512.png', await png(plein(1), 512));
-  const ios = await png(plein(1), 1024); W(I + 'ios-1024.png', ios); W(A + 'AppIcon.appiconset/icone.png', ios);
+  const ios = await png(plein(1), 1024); W(I + 'ios-1024.png', ios);
   for (const t of [16, 32, 64, 128, 256, 512, 1024]) W(`${A}AppIcon.appiconset/mac-${t}.png`, await png(t < 64 ? macPetit : mac, t));
   W(A + 'Logo.imageset/logo.png', await png(surBlanc, 2400, 341)); W(A + 'Logo.imageset/logo-sombre.png', await png(surFonce, 2400, 341));
   W(R + 'logo/bob/nom.png', await png(surFonce.replace(/viewBox="[^"]*"[^>]*>/, m => m + `<path fill="${BLEU}" d="M-900 -900H7200V1800H-900Z"/>`).replace('viewBox="-10 0 6237 885"', 'viewBox="-600 -600 7417 2085"'), 1600, 450));
