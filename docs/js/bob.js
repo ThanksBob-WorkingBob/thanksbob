@@ -140,7 +140,7 @@ const instant = i => (i + .5) / COMBAT.ips, RENGAINE = COMBAT.debut + COMBAT.bou
 const combat = { etat: '', a: 0, d: 0, n: 0, v: null, rate: -1e9, url: '', image: 0 }, scenes = new Map();
 const pret = (v, i) => new Promise((o, n) => { v.onerror = n; v.onseeked = () => { v.onseeked = null; o(); }; v.pause(); v.currentTime = instant(i); });
 async function apprendre() {
-  if (combat.v || !gl) return;
+  if (combat.v) return;
   const l = combat.v = []; l.prets = false;
   try {
     const f = await fetch(new URL('../img/combat.webm', import.meta.url)); if (!f.ok) throw Error('combat.webm ' + f.status);
@@ -154,7 +154,7 @@ function oublier() { for (const v of combat.v || []) if (v) { v.onerror = null; 
 const jouer = v => { if (v.paused) v.play().catch(() => {}); };
 /** Fait avancer le combat, le même pour tous les Bob de l'écran. */
 function combattre(dt, guerrier) {
-  const c = combat, veut = guerrier && dort && gl;
+  const c = combat, veut = guerrier && dort;
   if (!c.v?.prets) return;
   if (!c.etat) { if (veut) { c.etat = 'lutte'; c.a = 0; c.d = 0; } else { if (!dort && performance.now() - geste < 1000) oublier(); return; } }
   c.image++;
@@ -188,14 +188,31 @@ function filmer(n, h) {
   });
   gl.uniform1f(film.d, c.d); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.useProgram(film.bob);
 }
+/** La même image sans carte graphique, calculée point par point, seulement quand elle change. */
+let brouillon;
+function filmerSansCarte(o, n, h) {
+  const l = [combat.v[combat.n], combat.d ? combat.v[2] : null].filter(Boolean), etat = l.map(v => Math.floor(v.currentTime * COMBAT.ips)) + ' ' + combat.d + ' ' + n;
+  if (o.etat === etat || l.some(v => v.readyState < 2)) return;
+  o.etat = etat; brouillon ||= document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  const b = brouillon, [f, g] = l.map(v => { if (b.canvas.width !== n || b.canvas.height !== 2 * h) { b.canvas.width = n; b.canvas.height = 2 * h; } b.drawImage(v, 0, 0, n, 2 * h); return b.getImageData(0, 0, n, 2 * h).data; });
+  const x = new ImageData(n, h), t = x.data, bas = t.length, d = combat.d;
+  for (let i = 0; i < bas; i += 4) {
+    let a = f[bas + i + 1], r = f[i], v = f[i + 1], u = f[i + 2];
+    if (g) { a = a * (1 - d) + g[bas + i + 1] * d; r = r * (1 - d) + g[i] * d; v = v * (1 - d) + g[i + 1] * d; u = u * (1 - d) + g[i + 2] * d; }
+    if (a < 4) continue;
+    const k = 255 / a; t[i] = r * k; t[i + 1] = v * k; t[i + 2] = u * k; t[i + 3] = a;
+  }
+  o.getContext('2d').putImageData(x, 0, 0);
+}
 /** La scène déborde de la mascotte : elle a sa propre toile, posée par-dessus, qui ne gêne aucun bouton. */
 function montrer(c, r) {
   let o = scenes.get(c);
   if (!o) { o = document.createElement('canvas'); o.className = 'combat'; o.setAttribute('aria-hidden', 'true'); document.body.append(o); scenes.set(c, o); }
   const { l, h, x0, x1, y0 } = COMBAT, L = (x1 - x0) * .86 * r.width, x = (x0 - .5) * .86 + .5, n = Math.min(l, Math.round(L * Math.min(devicePixelRatio, 2))), m = Math.round(n * h / l);
   o.style.cssText = `left:${r.left + (c.miroir ? 1 - x - L / r.width : x) * r.width}px;top:${r.top + ((y0 - .955) * .86 + .965) * r.height}px;width:${L}px;height:${L * h / l}px;opacity:${combat.a};filter:${getComputedStyle(c).filter};${c.miroir ? 'transform:scaleX(-1)' : ''}`;
-  if (n > N) N = toile.width = toile.height = n;
-  if (o.width !== n || o.height !== m) { o.width = n; o.height = m; }
+  if (gl && n > N) N = toile.width = toile.height = n;
+  if (o.width !== n || o.height !== m) { o.width = n; o.height = m; o.etat = ''; }
+  if (!gl) return filmerSansCarte(o, n, m);
   filmer(n, m);
   const g = o.getContext('2d'); g.globalCompositeOperation = 'copy'; g.drawImage(toile, 0, 0, n, m, 0, 0, n, m);
 }
@@ -233,7 +250,7 @@ function image_(ms) {
     // Un seul visage à la fois : le rire passe devant, puis la surprise, la réflexion, le sommeil et le clin d'œil.
     const libre = !rit && !pense && !ecoute && !montre && !fige, joie = ms < fete && !rit && !fige;
     if (libre && !joie && ms - geste > SOMMEIL) dort = true;
-    const lutte = combat.etat && voulue === 'guerrier' && libre && !joie && gl;
+    const lutte = combat.etat && voulue === 'guerrier' && libre && !joie;
     if (lutte) montrer(c, r); else if (scenes.has(c)) { scenes.get(c).remove(); scenes.delete(c); }
     const clin = libre && !joie && !calme.matches && (age % 19) > 14 && (age % 19) < 14.7;
     const but = [libre && dort && !lutte && !(voulue === 'guerrier' && combat.v), libre && ms < reveil && voulue === 'bob', clin, pense && !rit && (calme.matches || age % 7 > 1.2)];
