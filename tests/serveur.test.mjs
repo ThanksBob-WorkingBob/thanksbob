@@ -49,7 +49,7 @@ if (possible) {
 [ "$1" = --version ] && { echo '9.9.9 (Faux)'; exit; }
 [ "$1" = auth ] && exit 0
 M=$(cat)
-case "$M" in *lent*) sleep 61.25;; *panne*) echo "boum" >&2; exit 3;; esac
+case "$M" in *lent*) echo $$ > "$HOME/lent"; exec sleep 60;; *panne*) echo "boum" >&2; exit 3;; esac
 case "$M" in *rien*) ;; *) echo "$M" > nuit.txt; sed 's/un/UN/' a.txt > a.neuf && mv a.neuf a.txt; rm -f vieux.txt; ls -A > vu.txt; mkdir -p node_modules && echo x > node_modules/x;; esac
 echo '{"type":"result","is_error":false,"result":"Fait cette nuit","session_id":"s"}'
 `); chmodSync(join(chez, '.local/bin/claude'), 0o755);
@@ -92,7 +92,7 @@ test('rien de changé, une panne, un arrêt', o, async () => {
   await S.confier(H, PORT, 'aaaaaaaaaaa5', 'claude', r, 'lent'); await attends(500); assert.equal((await S.etat(H, PORT, [['aaaaaaaaaaa5', 'claude']]))[0].e, 'marche');
   for (const i of [3, 4, 5]) await S.effacer(H, PORT, 'aaaaaaaaaaa' + i, r);
   assert.equal((await S.etat(H, PORT, [['aaaaaaaaaaa5', 'claude']]))[0].e, 'absent'); assert.ok(!(await refs()).some(x => x.startsWith('refs/bob/')));
-  assert.throws(() => execFileSync('pgrep', ['-f', 'sleep 61.25']), 'plus rien ne tourne');
+  const n = +readFileSync(join(D, 'chez/lent'), 'utf8'); assert.ok(n > 1); assert.throws(() => process.kill(n, 0), /ESRCH/, 'plus rien ne tourne');
 });
 test('mauvaise clé, serveur éteint', o, async () => {
   writeFileSync(join(D, 'permises'), ''); await assert.rejects(S.voir(H, PORT), /cle/);
