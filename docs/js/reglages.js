@@ -78,7 +78,7 @@ export function reglages(o) {
   const zone = (k, t, ex) => `<label><b>${t}</b><textarea class="zone" data-p="${k}" rows="4" maxlength="400" placeholder="${ex}">${esc(moi()[k] || '')}</textarea></label>`;
   const lien = (h, i, t) => `<a class="rang" href="${h}" target="_blank" rel="noopener">${ic(i)}<span>${t}</span><i>${ic('next')}</i></a>`;
   const logos = () => { const S = o.S(); return `<h2>${L`Logo de l’application`}</h2><div class="logos" role="group" aria-label="${L`Logo de l’application`}">${[['thanks', 'Thanks Bob', 'web-192.png?5'], ['working', 'Working Bob', 'working-bob-192.png?2']].map(([v, n, i]) => `<button data-a="logo:${v}" aria-pressed="${terminal.working(S) === (v === 'working')}"><img src="img/${i}" alt="" width="64" height="64"><span>${n}</span></button>`).join('')}</div><p class="sous">${L`Chaque mode arrive avec son logo. Vous pouvez en changer ici.`}</p>`; };
-  const pros = () => Object.entries(pro.PRO).map(([f, x]) => ligne('pro:' + f, x.f, pro.acces(o.S().cur, f) ? L`Relié à ${x.n}` : L`Avec votre compte ${x.n}`));
+  const pros = autres => Object.entries(pro.PRO).filter(([f]) => !autres || !['anthropic', 'openai'].includes(f)).map(([f, x]) => ligne('pro:' + f, x.f, o.parOu(f)));
   /** Les IA branchées et leurs dépenses sont l'affaire de Working Bob. Ailleurs, elles ne se montrent qu'à une personne qui en a déjà une. */
   const branche = () => terminal.choisi(o.S()) || Object.keys(pro.PRO).some(f => pro.acces(o.S().cur, f));
   /** Working Bob n'a ni profils adulte et enfant, ni code parent (demande du propriétaire) : ils se règlent dans Thanks Bob. */
@@ -115,9 +115,10 @@ export function reglages(o) {
     facture() {
       return page(`<h1>${L`Facturation`}</h1>${info(L`Formule`, cpt.etatCompte()?.actif ? L`Abonnement` : L`Gratuite`)}${abo()}<p class="sous">${L`Les IA installées sur cet appareil sont gratuites et sans limite.`}</p>`);
     },
-    usage() {
+    /** cadre : celui des paramètres, ou une page ordinaire quand on vient du menu de gauche. */
+    usage(cadre = page) {
       const S = o.S(), p = moi(), u = p.us?.mo === mois() ? p.us : { n: 0, m: {} }, l = o.installes();
-      return page(`<h1>${L`Utilisation`}</h1>${o.kid() || !branche() ? '' : `<div class="uo">${uc.outils()}<button class="sq0" data-a="consomaj" aria-label="${L`Actualiser`}" title="${L`Actualiser`}">${ic('relire')}</button></div>${uc.page()}`}${o.wb() ? '' : `<h2>${L`Ce mois-ci`}</h2>${info(L`Réponses`, u.n)}${Object.entries(u.m).sort((a, b) => b[1] - a[1]).map(([n, v]) => info(n, v)).join('')}<h2>${L`Sur cet appareil`}</h2>${info(L`Discussions`, S.chats.filter(c => c.who === S.cur && c.ms.length).length)}${info(L`Souvenirs`, S.mem.filter(m => m.who === S.cur).length)}${l.length ? ligne('go:mod', L`IA installées`, `${l.length} · ${go1(taille(l))}`) : info(L`IA installées`, 0)}${cpt.etatCompte()?.actif ? `<h2>${L`En ligne`}</h2>` + abo() : ''}`}`);
+      return cadre(`<h1>${L`Utilisation`}</h1>${o.kid() || !branche() ? '' : `<div class="uo">${uc.outils()}<button class="sq0" data-a="consomaj" aria-label="${L`Actualiser`}" title="${L`Actualiser`}">${ic('relire')}</button></div>${uc.page()}`}${o.wb() ? '' : `<h2>${L`Ce mois-ci`}</h2>${info(L`Réponses`, u.n)}${Object.entries(u.m).sort((a, b) => b[1] - a[1]).map(([n, v]) => info(n, v)).join('')}<h2>${L`Sur cet appareil`}</h2>${info(L`Discussions`, S.chats.filter(c => c.who === S.cur && c.ms.length).length)}${info(L`Souvenirs`, S.mem.filter(m => m.who === S.cur).length)}${l.length ? ligne('go:mod', L`IA installées`, `${l.length} · ${go1(taille(l))}`) : info(L`IA installées`, 0)}${cpt.etatCompte()?.actif ? `<h2>${L`En ligne`}</h2>` + abo() : ''}`}`);
     },
     apparence() {
       const S = o.S();
@@ -364,7 +365,7 @@ export function reglages(o) {
     if (S.soir && h >= 22 && S.soirvu !== jour()) { S.soirvu = jour(); dlg(`${bob('grand salut')}<h1 id="dt">${L`Il est tard`}</h1><p>${L`Tout sera encore là demain.`}</p>${fermerBtn(L`Continuer`)}`); }
   }, 15000);
   X.fini = () => dlg(`${bob('grand salut')}<h1 id="dt">${L`C’est fini pour aujourd’hui`}</h1><p>${L`On se retrouve demain !`}</p>${fermerBtn(L`Fermer`)}`);
-  return { V, X, cadre: F.cadre };
+  return { V, X, cadre: F.cadre, usage: () => P.usage(o.page) };
 }
 
 /** Efface les discussions plus vieilles que la durée choisie par la personne. Rend le nombre restant. */

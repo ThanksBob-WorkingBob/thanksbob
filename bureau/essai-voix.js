@@ -1,0 +1,133 @@
+// La barre de voix de Working Bob, dans la vraie application : un faux micro (des sons et des silences), une fausse écoute, une fausse IA. Rien ne part.
+import { _electron } from 'playwright-core';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const ICI = import.meta.dirname, PHOTOS = join(ICI, 'sortie', 'photos'), ci = !!process.env.GITHUB_ACTIONS;
+mkdirSync(PHOTOS, { recursive: true });
+let rates = 0;
+const note = (t, c = true) => { if (!c) rates++; const m = `${process.platform} : ${c ? 'ok' : 'RATÉ'} ${t}`; console.log(ci ? `::${c ? 'notice' : 'error'}::${m}` : m); };
+const attends = ms => new Promise(r => setTimeout(r, ms));
+process.on('unhandledRejection', e => { note(String(e?.message || e).slice(0, 700), false); process.exit(1); });
+
+const D = mkdtempSync(join(tmpdir(), 'projet-')); mkdirSync(join(D, 'src')); writeFileSync(join(D, 'README.md'), '# Boulangerie\n'); writeFileSync(join(D, 'src', 'panier.js'), 'export const total = l => l.length;\n');
+const git = (...a) => execFileSync('git', ['-C', D, '-c', 'user.name=Essai', '-c', 'user.email=essai@exemple.fr', ...a]); git('init', '-q', '-b', 'main'); git('add', '-A'); git('commit', '-qm', 'Début');
+// Une seconde et demie de « voix », deux secondes et demie de silence, en boucle.
+const son = join(D, '..', `voix-${process.pid}.wav`), n = 48000 * 4, w = Buffer.alloc(44 + n * 2);
+w.write('RIFF', 0); w.writeUInt32LE(36 + n * 2, 4); w.write('WAVEfmt ', 8); w.writeUInt32LE(16, 16); w.writeUInt16LE(1, 20); w.writeUInt16LE(1, 22); w.writeUInt32LE(48000, 24); w.writeUInt32LE(96000, 28); w.writeUInt16LE(2, 32); w.writeUInt16LE(16, 34); w.write('data', 36); w.writeUInt32LE(n * 2, 40);
+for (let i = 0; i < 48000 * 1.5; i++) { const t = i / 48000, e = .55 + .45 * Math.sin(t * 25); w.writeInt16LE(Math.round(9000 * e * (Math.sin(t * 2 * Math.PI * 180) + .6 * Math.sin(t * 2 * Math.PI * 720) + .4 * Math.sin(t * 2 * Math.PI * 1650))), 44 + i * 2); }
+writeFileSync(son, w);
+
+const a = await _electron.launch({ args: [ICI, ...process.platform === 'linux' ? ['--no-sandbox'] : [], ...process.env.ECH ? ['--force-device-scale-factor=' + process.env.ECH] : [], '--use-fake-device-for-media-stream', '--use-file-for-fake-audio-capture=' + son, 'thanksbob://workingbob'], env: { ...process.env, THANKSBOB_DONNEES: mkdtempSync(join(tmpdir(), 'bob-')) }, timeout: 60000 });
+const p = await a.firstWindow(); p.on('pageerror', e => note('page : ' + e.message, false)); p.on('console', m => m.type() === 'error' && !/ERR_|Failed to load/.test(m.text()) && console.log('   ', m.text().slice(0, 300)));
+await a.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1600, 940));
+await a.evaluate(({ dialog }, D) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [D] }); dialog.showMessageBox = async () => ({ response: 0, checkboxChecked: false }); }, D);
+await p.waitForSelector('.wbd', { timeout: 30000 }); await attends(800); await p.evaluate(() => { localStorage['thanksbob-langue'] = 'fr'; location.reload(); }); await attends(1500); await p.waitForSelector('.wbd', { timeout: 15000 });
+
+// Les réponses de la fausse écoute et de la fausse IA.
+const DITS = [], POSTES = []; let ecoutes = 0, lent = 0;
+const tetes = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'cross-origin-resource-policy': 'cross-origin' };
+await a.context().route(/api\.(openai|anthropic)\.com/, async r => {
+  const q = r.request(), u = q.url(); if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: tetes });
+  if (/transcriptions/.test(u)) { ecoutes++; return r.fulfill({ headers: tetes, json: { text: DITS.shift() ?? '' } }); }
+  if (/models/.test(u)) return r.fulfill({ headers: tetes, json: { data: [{ type: 'model', id: 'claude-opus-5-6', display_name: 'Claude', max_input_tokens: 1000000 }], has_more: false } });
+  POSTES.push(q.postData() || ''); await attends(lent);
+  const ev = [{ type: 'message_start', message: { id: 'm', type: 'message', role: 'assistant', model: 'claude-opus-5-6', content: [], stop_reason: null, usage: { input_tokens: 10, output_tokens: 1 } } }, { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } }, { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: (q.postData() || '').includes('Montre le code') ? 'Voici le calcul du panier.\n\n```js\nconst total = prix * (1 + tva);\nreturn arrondi(total);\n```\n\nIl garde les centimes.' : 'Le panier garde bien ce qu’on y met. Douze essais passent.' } }, { type: 'content_block_stop', index: 0 }, { type: 'message_delta', delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { output_tokens: 20 } }, { type: 'message_stop' }];
+  return r.fulfill({ headers: { ...tetes, 'content-type': 'text/event-stream' }, body: ev.map(e => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join('') });
+});
+const agir = x => p.evaluate(x => { const b = document.createElement('button'); b.dataset.a = x; document.body.append(b); b.click(); b.remove(); }, x), vx = x => p.click(`#vx [data-a="vx:${x}"]`), mode = () => p.$eval('#vx', e => e.dataset.mode), say = () => p.$eval('#say', e => e.value);
+const jusque = async (f, ms = 20000) => { for (let t = 0; t < ms; t += 150) { if (await f()) return true; await attends(150); } return false; };
+await agir('procle:anthropic'); await p.fill('#pk', 'sk-ant-essai-' + 'a'.repeat(30)); await p.waitForSelector('#dlg', { state: 'hidden', timeout: 15000 });
+// Une voix d'ordinateur qui note ce qu'elle dit : le serveur d'essai n'en a pas.
+await p.evaluate(() => {
+  globalThis.dites = []; globalThis.duree = 300; let h = 0, u0 = null;
+  Object.defineProperty(globalThis, 'speechSynthesis', { configurable: true, value: { speaking: false, getVoices: () => [{ name: 'Essai', voiceURI: 'essai', lang: 'fr-FR' }], pause() {}, resume() {}, cancel() { clearTimeout(h); const u = u0; u0 = null; u?.onerror?.({ error: 'interrupted' }); }, speak(u) { globalThis.dites.push(u.text); u0 = u; u.onstart?.({}); h = setTimeout(() => { u0 = null; u.onend?.({}); }, globalThis.duree); } } });
+  globalThis.SpeechSynthesisUtterance = function (text) { this.text = text; };
+});
+
+// Éteinte au début : elle s'allume dans Paramètres, En cuisine.
+await attends(500); note('au début : pas de barre, le bouton micro habituel', !await p.isVisible('#vx') && await p.$$eval('.say [data-a^="mic:"]', l => l.some(b => getComputedStyle(b).display !== 'none')));
+await p.keyboard.press('Control+Shift+Y'); note('raccourci sans la barre : il dit où l’allumer', await jusque(async () => /En cuisine/.test(await p.innerText('#toast')), 3000));
+await attends(600); { const m = await p.$eval('#toast', e => { const r = e.getBoundingClientRect(), s = document.querySelector('.say').getBoundingClientRect(), t = document.querySelector('#say').getBoundingClientRect(); return [r.x - s.x, r.y - s.y, r.width - s.width, t.y - r.bottom, getComputedStyle(e, '::before').clipPath.slice(0, 5)]; }); note('message : dans une flaque, en haut de la zone d’écriture, sans rien cacher ' + JSON.stringify(m), Math.abs(m[0]) < 1 && Math.abs(m[1]) < 1 && Math.abs(m[2]) < 1 && m[3] >= 0 && m[4] === 'path('); await p.screenshot({ path: join(PHOTOS, 'message-ouverture.png') }); }
+await p.click('#toast button'); note('message : son bouton ouvre « En cuisine »', await jusque(async () => !!await p.$('.rwf .cuis'), 3000) && !await p.isVisible('#toast')); await p.keyboard.press('Escape'); await attends(300);
+const labo = async (...l) => { await p.keyboard.press('Control+,'); await p.waitForSelector('.rwf'); await p.click('.rwn [data-a="rg:labo"]'); for (const k of l) await p.click(`.rwf .sc [data-a="rgatb:${k}"]`); await attends(200); };
+await labo('voix'); note('En cuisine : la page dit que c’est en bêta et en test', /bêta/.test(await p.innerText('.rwf .cuis')) && /teste/.test(await p.innerText('.rwf .cuis')) && await p.isVisible('.rwn [data-a="rg:labo"] svg')); note('En cuisine : la barre s’allume, ses trois options avec', await p.$$eval('.rwf .sc [data-a^="rgatb:sans"]', l => l.map(b => b.getAttribute('aria-checked')).join()) === 'true,true,true'); await p.locator('.rwf .sc [data-a="rgatb:sansyaps"]').scrollIntoViewIfNeeded(); await attends(300); await p.screenshot({ path: join(PHOTOS, 'en-cuisine.png') });
+await p.click('.rwf .sc [data-a="rgatb:sansappel"]'); await p.click('.rwf .sc [data-a="rgatb:sansyaps"]'); await p.keyboard.press('Escape'); await attends(400);
+note('options coupées : leurs boutons s’en vont', await p.$$eval('#vx button', l => l.map(b => b.dataset.a).join()) === 'vx:yap,vx:lire'); await labo('sansappel', 'sansyaps'); await p.keyboard.press('Escape'); await attends(300);
+// La barre, à la page d'ouverture.
+await p.waitForSelector('#vx', { timeout: 15000 }); await attends(500);
+const cadre = s => p.$eval(s, e => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, d: r.right, b: r.bottom, l: r.width, h: r.height }; });
+note('page d’ouverture : quatre boutons, sans texte', await p.isVisible('#vx') && await p.$$eval('#vx button', l => l.length === 4 && l.every(b => !b.textContent.trim() && b.title && b.getAttribute('aria-label'))));
+note('le bouton micro de la saisie laisse la place à la barre', !await p.isVisible('.say [data-a^="mic:"]') && await p.isVisible('.say .env'));
+const libre = await cadre('#vx'); await p.screenshot({ path: join(PHOTOS, 'voix-ouverture.png') });
+await vx('lire'); note('Raconte-moi : rien encore, et il le dit', await jusque(async () => /Rien à raconter/.test(await p.innerText('#toast')), 3000));
+
+// L'écoute en ligne, avec une fausse clé.
+await agir('rgdic:openai'); await attends(300); await p.fill('#dck, #pk', 'sk-essai-' + 'b'.repeat(40)).catch(() => {}); await p.keyboard.press('Enter'); await attends(700); if (await p.$('#dlg[open]')) await p.click('#dlg .btn:not(.alt)'); await attends(500); await agir('go:home'); await attends(400);
+
+// Le dossier, puis toutes les sections ouvertes.
+await p.click('.wbd [data-a="atdossier"]'); await p.waitForSelector('#ated .cm-content', { timeout: 20000 }); await attends(600);
+await p.keyboard.press('Control+j'); await p.waitForSelector('.attty.on', { timeout: 20000 }); await attends(800);
+await p.fill('#say', 'Où est le panier ?'); await p.click('[data-a="send"]'); await jusque(async () => (await p.$$('.tools')).length === 1); await attends(500);
+await p.waitForSelector('#toast', { state: 'hidden', timeout: 9000 }); await attends(300);
+const v = await cadre('#vx'), s = await cadre('.say'), t = await cadre('[data-a="atterm"]'), c = await cadre('.crumb'), txt = await cadre('#log .wrap');
+note('alignée : bord gauche de la saisie, ligne des boutons du haut, 12 au-dessus de la saisie ' + JSON.stringify([v, s.y]), Math.abs(v.x - s.x) < 1 && Math.abs(v.y - t.y) < 1 && v.l === 40 && Math.abs(s.y - v.b - 12) <= 2);
+note('rien dessous : ni le titre, ni le texte', c.x >= v.d + 11 && txt.x >= v.d + 11);
+await p.evaluate(async () => { const b = document.querySelector('.tools [data-a^="copy"]') || [...document.querySelectorAll('.tools button')].find(b => /Copier/.test(b.textContent)); b.click(); }); await p.waitForSelector('#toast:not([hidden])'); await attends(400);
+{ const m = await cadre('#toast'), z = await cadre('.say'), b = await cadre('#vx'); note('message : la barre de voix lui laisse la place ' + JSON.stringify([m.y, z.y, b.b]), Math.abs(m.y - z.y) < 1 && z.y < s.y - 20 && z.y - b.b >= 8); await p.screenshot({ path: join(PHOTOS, 'message-discussion.png') }); }
+await p.waitForSelector('#toast', { state: 'hidden', timeout: 9000 }); await attends(300); { const z = await cadre('.say'), b = await cadre('#vx'); note('message parti : tout reprend sa place', Math.abs(z.y - s.y) < 1 && Math.abs(b.b - v.b) < 1); }
+note('même taille, sections ouvertes ou fermées', Math.abs(libre.h - v.h) <= 2);
+await p.screenshot({ path: join(PHOTOS, 'voix-repos.png') });
+
+// Un yap : le texte s'écrit pendant que ça parle, rien ne part, et il est gardé.
+DITS.push('Je veux que le panier garde son contenu,', 'même quand on ferme la page.', 'Et préviens-moi.');
+await p.fill('#say', 'Note :'); await vx('yap'); note('yap : le micro s’ouvre', await jusque(async () => await mode() === 'yap', 8000));
+await jusque(async () => /panier/.test(await say())); const avant = POSTES.length;
+await p.screenshot({ path: join(PHOTOS, 'voix-yap.png') });
+note('yap : le texte arrive au fil de la voix, à la suite', /^Note : Je veux que le panier garde/.test(await say()) && await mode() === 'yap');
+const couleurs = () => p.$eval('#vx canvas', e => { const d = e.getContext('2d').getImageData(0, 0, e.width, e.height).data; let n = 0, c = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 60) { n++; c += Math.max(d[i], d[i + 1]) > d[i + 2] + 3; } return { n, autres: c / (n || 1) }; });   // autres : ce qui n'est pas bleu
+const multi = await couleurs();
+await jusque(async () => /ferme la page/.test(await say())); await vx('pause'); await attends(200); const e0 = ecoutes; await attends(4500); note('pause : plus rien n’est écouté', ecoutes - e0 <= 1); await vx('pause');
+await jusque(async () => /préviens/.test(await say())); await vx('fin'); await attends(600);
+note('yap fini : à relire, rien n’est parti', await mode() === 'repos' && POSTES.length === avant && /préviens-moi/.test(await say()));
+note('micro refermé', await p.evaluate(() => navigator.mediaDevices.enumerateDevices().then(() => !document.querySelector('#vx .vif'))));
+await p.fill('#say', ''); await vx('boite'); await attends(300); note('mes yaps : gardé', (await p.$$('.yp')).length === 1 && /^Je veux que le panier garde/.test(await p.innerText('.yp span'))); await p.screenshot({ path: join(PHOTOS, 'voix-yaps.png') });
+await p.click('.yp > button'); await attends(300); note('mes yaps : remis dans la saisie', /^Je veux que le panier/.test(await say()) && !await p.$('#dlg[open]')); await p.fill('#say', '');
+
+// Un appel : la personne parle, Bob répond à voix haute, puis il écoute de nouveau.
+DITS.push('Est-ce que le panier tient le coup ?', '', ''); lent = 1200; await p.evaluate(() => { globalThis.duree = 2500; }); await vx('appel'); await jusque(async () => await mode() === 'appel');
+note('appel : la question part seule, à la fin de la phrase', await jusque(() => POSTES.length > avant) && /tient le coup/.test(POSTES.at(-1)) && /à voix haute/.test(POSTES.at(-1)));
+note('appel : Bob répond à voix haute', await jusque(async () => (await p.evaluate(() => globalThis.dites)).some(x => /Le panier garde bien/.test(x))));
+await attends(1200); const bleu = await couleurs(); await p.screenshot({ path: join(PHOTOS, 'voix-appel-bob.png') }); note('ruban : de toutes les couleurs pour la personne, bleu pour Bob ' + JSON.stringify([multi, bleu]), multi.n > 100 && bleu.n > 100 && multi.autres > .05 && bleu.autres < .01);
+const e1 = ecoutes, parle = await p.$('#vx .bleu'); await vx('coupe'); await attends(300); note('appel : couper Bob rend la parole', !!parle && await mode() === 'appel' && !!await p.$('#vx .vif') && ecoutes === e1 && !(await p.evaluate(() => globalThis.dites)).some(x => /Douze/.test(x)));
+await p.screenshot({ path: join(PHOTOS, 'voix-appel-vous.png') });
+note('appel : un bruit sans mot n’envoie rien', await jusque(() => ecoutes > e1, 9000) && (await attends(500), POSTES.length === avant + 1));
+await agir('go:prs'); await attends(400); note('autre écran : l’appel se termine, la barre s’en va', await mode() === 'repos' && !await p.isVisible('#vx')); await agir('ecran:-1'); await attends(500);
+// Un changement en attente : la voix dit de cliquer, et ne valide rien.
+await p.evaluate(() => { globalThis.duree = 200; globalThis.dites = []; }); await vx('lire'); await jusque(async () => await mode() === 'repos' && (await p.evaluate(() => globalThis.dites.length)) >= 3, 6000);
+note('Raconte-moi : la dernière réponse, phrase par phrase ' + JSON.stringify(await p.evaluate(() => globalThis.dites)), (await p.evaluate(() => globalThis.dites)).join(' ').includes('Douze essais passent.'));
+// La graduation : un trait par échange, sous la barre de voix. Au survol, sans cliquer : la question, la réponse et le code.
+await p.fill('#say', 'Montre le code du panier'); await p.press('#say', 'Enter'); note('graduation : la réponse avec du code est arrivée', await jusque(() => p.evaluate(() => document.querySelector('#log')?.textContent.includes('Il garde les centimes')), 9000)); await attends(900);
+{ const n = await p.$$eval('#log .wrap', l => l.length), t = await p.$$eval('#rep i', l => l.length), r = await cadre('#rep'), x = await cadre('#vx'), y = await cadre('.say');
+  note(`graduation : un trait par échange (${t}), entre la barre et la saisie ${[x.b, r.y, r.b, y.y].map(Math.round)}`, n > 1 && t === n && r.y >= x.b + 8 && r.b <= y.y - 8 && Math.abs(r.x + r.l / 2 - x.x - x.l / 2) < 2);
+  note('graduation : les échanges à l’écran sont en clair', await p.$$eval('#rep i', l => l.at(-1).classList.contains('vu')));
+  await p.mouse.move(r.x + r.l / 2, r.b - 5); await attends(300); const c = await p.$eval('#repc', e => ({ v: !e.hidden, b: e.querySelector('b')?.textContent, p: e.querySelector('p')?.textContent, k: e.querySelector('pre')?.innerText, r: e.getBoundingClientRect().toJSON() }));
+  note('graduation : au survol, la question, la réponse et le code ' + JSON.stringify(c), c.v && c.b === 'Montre le code du panier' && c.p === 'Voici le calcul du panier. Il garde les centimes.' && /const total[^]*return arrondi/.test(c.k) && c.r.left >= r.x + r.l && c.r.bottom <= await p.evaluate(() => innerHeight));
+  await p.screenshot({ path: join(PHOTOS, 'graduation.png') });
+  await p.mouse.move(r.x + r.l / 2, r.y + 3); await attends(200); note('graduation : un autre trait, un autre échange', await p.$eval('#repc b', e => e.textContent) !== 'Montre le code du panier');
+  await p.mouse.move(900, 300); await attends(200); note('graduation : la souris partie, la carte aussi', !await p.isVisible('#repc'));
+  await p.focus('#rep'); await p.keyboard.press('End'); await attends(100); note('graduation : au clavier aussi', await p.isVisible('#repc') && await p.getAttribute('#rep', 'aria-valuenow') === String(n)); await p.keyboard.press('Escape'); note('graduation : Échap la ferme', !await p.isVisible('#repc')); }
+// Une longue conversation : les traits se resserrent sans toucher la saisie, et un clic y mène.
+{ await p.evaluate(() => { const g = document.querySelector('#log'), m = g.innerHTML; globalThis.avantLong = m; const w = g.querySelector('.wrap').parentElement; for (let i = 0; i < 30; i++) w.insertAdjacentHTML('beforeend', `<div class="wrap long"><div class="me">Question ${i}</div></div><div class="ai long">Réponse ${i}<br><br><br><br><br></div>`); dispatchEvent(new Event('resize')); }); await attends(400);
+  const r = await cadre('#rep'), y = await cadre('.say'), x = await cadre('#vx'); note(`graduation : 30 échanges de plus tiennent (${Math.round(r.h)} px), la barre de voix garde sa place (${Math.round(x.h)} px)`, r.b <= y.y - 8 && r.y >= x.b + 8 && x.h >= 100);
+  await p.screenshot({ path: join(PHOTOS, 'graduation-longue.png') }); await p.mouse.click(r.x + r.l / 2, r.y + 2); await attends(900); note('graduation : un clic sur le premier trait remonte au début', await p.$eval('#log .wrap', e => e.getBoundingClientRect().top) > 0); await p.mouse.move(900, 300);
+  await p.evaluate(() => { document.querySelectorAll('#log .long').forEach(e => e.remove()); dispatchEvent(new Event('resize')); }); await attends(300); }
+// Un long texte : la barre laisse la place à la saisie. Une petite fenêtre : la barre s'en va, la saisie reprend son bouton.
+await p.fill('#say', 'une ligne\n'.repeat(14)); await attends(400); { const x = await cadre('#vx'), y = await cadre('.say'); note('longue dictée : la barre laisse la place ' + [x.h, y.h], x.h < v.h && x.b <= y.y - 8); } await p.fill('#say', ''); await attends(300);
+await a.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1200, 480)); await attends(700); const petite = await p.isVisible('#vx'); note('petite fenêtre : la barre ou le bouton micro, jamais les deux ni aucun', petite !== await p.$$eval('.say [data-a^="mic:"]', l => l.some(b => getComputedStyle(b).display !== 'none')));
+await p.screenshot({ path: join(PHOTOS, 'voix-petite.png') }); await a.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1600, 940)); await attends(500);
+// Dictée désactivée : plus de barre.
+await agir('rgdic:non'); await agir('go:home'); await attends(400); note('dictée désactivée : pas de barre', !await p.isVisible('#vx'));
+await a.close(); console.log(rates ? rates + ' ratés' : 'tout passe'); process.exit(rates ? 1 : 0);

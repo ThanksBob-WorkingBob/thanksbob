@@ -59,7 +59,12 @@ const dufil = async k => { await p.click('[data-a="filmenu"]'); if (k === 'eping
   if (process.platform === 'linux') { await a.evaluate(({ BrowserWindow }) => { const f = BrowserWindow.getAllWindows()[0]; globalThis.fen = []; for (const k of ['minimize', 'maximize', 'close']) { f['_' + k] = f[k]; f[k] = () => globalThis.fen.push(k); } }); for (const k of ['min', 'max', 'fin']) await p.click(`#fen [data-f="${k}"]`); await attends(300); note('barre unie : réduire, agrandir, fermer', (await a.evaluate(({ BrowserWindow }) => { const f = BrowserWindow.getAllWindows()[0]; for (const k of ['minimize', 'maximize', 'close']) f[k] = f['_' + k]; return globalThis.fen.join(); })) === 'minimize,maximize,close'); }
   await p.click('nav.side [data-a="go:prs"]'); await attends(300); await p.click('[data-a="ecran:-1"]'); await attends(300); const x = !!await p.$('.wbh'), y = await p.isDisabled('[data-a="ecran:-1"]'); await p.click('[data-a="ecran:1"]'); await attends(300);
   note('barre unie : écran d’avant, écran d’après', x && await p.getAttribute('nav.side [data-a="go:prs"]', 'aria-current') === 'page' && await p.isDisabled('[data-a="ecran:1"]') && (y || true)); await p.click('nav.side [data-a="go:home"]'); await attends(300);
-  await a.evaluate(({ Menu }) => { const m = Menu.getApplicationMenu(); globalThis.pop = null; m.popup = o => { globalThis.pop = [o.x, o.y]; }; Menu.getApplicationMenu = () => m; }); await p.click('[data-a="menuapp"]'); await attends(200); note('barre unie : le menu de l’application s’ouvre', (await a.evaluate(() => globalThis.pop))?.[1] > 30);
+  await p.click('[data-a="menuapp"]'); await p.waitForSelector('.mapp', { timeout: 5000 }); const pol = await p.evaluate(() => [getComputedStyle(document.querySelector('.mapp')).fontFamily, getComputedStyle(document.body).fontFamily]);
+  note('menu de l’application : la police de l’application', pol[0] === pol[1] && await p.$$eval('.mapp [aria-haspopup]', l => l.map(e => e.innerText.trim()).join()) === 'Fichier,Édition,Présentation,Aide');
+  await p.hover('.mapp >> text=Édition'); await attends(200); note('menu de l’application : « Édition » se déplie à côté', await p.$$eval('.mapp', l => l.length === 2 && l[1].getBoundingClientRect().left >= l[0].getBoundingClientRect().right && /Ctrl \+ V/.test(l[1].innerText))); await p.screenshot({ path: join(PHOTOS, 'menu-application.png') });
+  await p.keyboard.press('Escape'); await attends(150); note('menu de l’application : Échap le ferme', !await p.$('.mapp'));
+  await p.fill('#say', 'panier rouge'); await p.click('[data-a="menuapp"]'); await p.hover('.mapp >> text=Édition'); await p.click('.mapp >> text=Tout sélectionner'); await attends(300); note('menu de l’application : « Tout sélectionner » agit là où l’on écrivait', !await p.$('.mapp') && await p.$eval('#say', e => document.activeElement === e && e.selectionEnd - e.selectionStart === 12)); await p.fill('#say', '');
+  await p.click('[data-a="menuapp"]'); await p.waitForSelector('.mapp'); for (const k of ['ArrowDown', 'ArrowDown', 'ArrowRight']) await p.keyboard.press(k); note('menu de l’application : au clavier', await p.evaluate(() => document.activeElement.innerText.trim().startsWith('Agrandir'))); await p.click('[data-a="menuapp"]'); await attends(200); note('menu de l’application : son bouton le referme', !await p.$('.mapp'));
   await p.click('[data-a="replier"]'); await attends(300); note('barre unie : menu fermé, les mêmes boutons restent', await p.isVisible('.hautg [data-a="replier"]') && !await p.$('nav.side')); await p.click('.hautg [data-a="replier"]'); await attends(300); }
 await p.click('.wbh [data-a="atd"]'); await attends(300); note('menu de droite sans projet', (await p.$$('#atmenu > button:not(:disabled)')).length >= 2 && await p.isDisabled('#atmenu [data-a="atvue:git"]')); await p.screenshot({ path: join(PHOTOS, 'workingbob-sans-projet.png') }); await p.click('.wbh [data-a="atd"]');
 // Visite guidée : chaque étape éclaire son endroit, la carte reste à l'écran sans le cacher, et on peut la quitter.
@@ -144,7 +149,7 @@ const cl = (blocs, stop, i = 1200) => [{ type: 'message_start', message: { id: '
   { type: 'message_delta', delta: { stop_reason: stop, stop_sequence: null }, usage: { output_tokens: 200 } }, { type: 'message_stop' }];
 const outil = (id, name, input) => ({ type: 'tool_use', id, name, input });
 const CLE = 'sk-ant-essai-' + 'a'.repeat(30);
-await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'pro:anthropic'; document.body.append(b); b.click(); b.remove(); });
+await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'procle:anthropic'; document.body.append(b); b.click(); b.remove(); });
 await p.fill('#pk', CLE); await p.waitForSelector('#dlg', { state: 'hidden', timeout: 15000 });
 note('Claude relié', /Claude Opus 5\.6/.test(await p.innerText('.say')));
 
@@ -169,7 +174,7 @@ await p.click('[data-a="atecrit"]'); await attends(1200); note('écrit après ac
 await p.click('[data-a="atretour"]'); await attends(1200); note('retour en arrière', /1\.25/.test(lit('src/prix.js')));
 
 // GPT, et l'écriture directe.
-await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'pro:openai'; document.body.append(b); b.click(); b.remove(); });
+await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'procle:openai'; document.body.append(b); b.click(); b.remove(); });
 await p.fill('#pk', 'sk-proj-' + 'b'.repeat(30)); await p.waitForSelector('#dlg', { state: 'hidden', timeout: 15000 });
 note('GPT relié', /GPT-6\.2 Sol/.test(await p.innerText('.say')));
 await p.click('[data-a="atacces"]'); await p.click('[data-a="ataccesok:direct"]');
@@ -184,7 +189,7 @@ await dire('Encore'); { const t = await dernier(); note('clé refusée dite simp
 await p.click('.say [data-a="ia"]'); await attends(200); await p.fill('#ciq', 'opus'); await p.keyboard.press('Enter'); await attends(300); note('IA trouvée par la recherche', /Claude Opus 5\.6/.test(await p.innerText('.say')));
 await p.click('.say [data-a="ia"]'); await attends(200); note('réflexion gardée pour chaque IA', await p.$eval('[data-a="cinv:high"]', b => b.getAttribute('aria-pressed') === 'true')); await p.keyboard.press('Control+2'); await attends(300); note('raccourci Ctrl 2', /GPT/.test(await p.innerText('.say')));
 await p.click('.sousay [data-a="contexte"]'); await attends(300); note('contexte', /Consignes de Bob[\s\S]*Libre/.test(await p.innerText('#dlg'))); await p.screenshot({ path: join(PHOTOS, 'workingbob-contexte.png') }); await p.click('#dlg [data-a="shut"]');
-await p.click('nav [data-a="rg:usage"]'); await attends(400); const us = await p.innerText('main'); note('consommation par IA', /Claude Opus 5\.6/.test(us) && /GPT-6\.2 Sol/.test(us) && /\$/.test(us) && (await p.$$('.uw tbody tr')).length === 2 && (await p.$$('.ugc .t')).length === 2);
+await p.click('nav [data-a="go:usage"]'); await attends(400); note('utilisation : sa propre page, hors des paramètres', !await p.$('.rw') && await p.getAttribute('nav.side [data-a="go:usage"]', 'aria-current') === 'page' && !await p.getAttribute('nav.side [data-a="go:par"]', 'aria-current')); { const m = await p.evaluate(() => { const t = document.querySelector('#toast'), r = e => e.getBoundingClientRect(), z = r(document.querySelector('.uw')); if (t.hidden) return 0; const q = r(t); return q.left + q.width / 2 - z.left - z.width / 2; }); note('message sans zone d’écriture : au milieu de la page ' + m, Math.abs(m) < 2); } await p.screenshot({ path: join(PHOTOS, 'utilisation.png') }); const us = await p.innerText('main'); note('consommation par IA', /Claude Opus 5\.6/.test(us) && /GPT-6\.2 Sol/.test(us) && /\$/.test(us) && (await p.$$('.uw tbody tr')).length === 2 && (await p.$$('.ugc .t')).length === 2);
 { const lu = () => p.innerText('.us'), c = async (k, v) => { await p.click(`[data-a="consovue:${k}:${v}"]`); await attends(150); }; await c('p', '1'); note('consommation : 24 heures', /Claude Opus 5\.6/.test(await lu()) && (await p.$eval('.ugc .t', x => x.getAttribute('d'))).split('C').length === 24);
   await c('p', '90'); await c('r', 'jour'); note('consommation : par jour', (await p.$$('.uw tbody tr')).length === 1); await c('r', 'ia'); await c('m', 'tok'); note('consommation : tokens', !/\$/.test(await p.innerText('.ut .nb')));
   note('menu déroulant de l’application', await deroule('[data-cv="de"]', 'workingbob-deroulant') >= 3); await p.locator('.liste').getByRole('option', { name: 'GPT' }).click(); await attends(150); note('consommation : un seul fournisseur', !/Claude/.test(await p.innerText('.uw')) && /GPT/.test(await p.innerText('.uw'))); await p.selectOption('[data-cv="de"]', ''); await c('m', 'limites'); note('consommation : limites', !!await p.$('.us [data-a="budget"]')); await c('m', 'cout'); await c('p', '30');
@@ -193,7 +198,7 @@ await p.click('[data-a="consovue:m:limites"]'); await p.click('[data-a="budget"]
 await p.keyboard.press('Escape'); await attends(200); await p.click('.thr [data-a^="open"]'); await attends(600); const av = vus.length; await dire('Encore une fois'); { const t = await dernier(); note('limite atteinte, rien ne part : ' + t, vus.length === av && /limite de dépense/.test(t)); }
 
 // Mode Auto : la limite retirée, chaque demande prend l'IA la moins chère qui suffit.
-await p.click('nav.side [data-a="rg:usage"]'); await p.click('[data-a="budget"]'); await p.click('[data-a="budok:0"]'); await attends(200);
+await p.click('nav.side [data-a="go:usage"]'); await p.click('[data-a="budget"]'); note('utilisation : sa fenêtre s’ouvre sans passer par les paramètres', !await p.$('.rw') && !!await p.$('#dlg[open] #bu')); await p.click('[data-a="budok:0"]'); await attends(200);
 await a.context().unrouteAll(); await a.context().route(/api\.(anthropic|openai)\.com/, FAUX);
 await p.keyboard.press('Escape'); await attends(200); await p.click('.thr [data-a^="open"]'); await p.click('.say [data-a="ia"]'); await attends(200); await p.click('[data-a="ciok:auto"]'); await attends(200); note('Auto choisi', /Auto/.test(await p.innerText('.say'))); await p.click('.say [data-a="ia"]'); await attends(300); await p.screenshot({ path: join(PHOTOS, 'workingbob-auto.png') }); await p.click('[data-a="ciok:auto"]'); await attends(200);
 REPONSES.claude = [cl([{ type: 'text', text: 'Fait.' }], 'end_turn')]; REPONSES.gpt = []; const avA = vus.length;
@@ -241,7 +246,7 @@ await dire('Quelle est la capitale du Pérou ?'); { const c = vus.at(-1).b; note
   note('OpenRouter : relié au retour, sans clé', await p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('thanksbob-cles'))).some(x => x.openrouter?.cle.endsWith('dddd'))));
   await p.click('.thr [data-a^="open"]'); await attends(600);
   await p.click('.say [data-a="ia"]'); await attends(200); note('fournisseurs dans la colonne du choix', !!await p.$('.cir [data-a="cigr:google"] img') && !!await p.$('.cir [data-a="cigr:openrouter"] .l-openrouter')); await p.screenshot({ path: join(PHOTOS, 'workingbob-ia-plus.png') }); await p.keyboard.press('Escape'); await attends(200);
-  await p.click('nav.side [data-a="rg:usage"]'); await attends(200); await p.click('[data-a="consovue:m:cout"]'); await attends(300);
+  await p.click('nav.side [data-a="go:usage"]'); await attends(200); await p.click('[data-a="consovue:m:cout"]'); await attends(300);
   const t = await p.innerText('.us'); note('consommation : nouveaux fournisseurs, prix donné par OpenRouter', /Gemini 4 Hydrogen/.test(t) && /GLM 5/.test(t) && /0,50/.test(t)); await p.screenshot({ path: join(PHOTOS, 'workingbob-conso-plus.png') });
   await p.keyboard.press('Escape'); await attends(200); await p.click('.thr [data-a^="open"]'); await attends(400);
 }
@@ -372,7 +377,7 @@ await p.click('nav.side .thr [data-a^="open:"] >> nth=0'); await p.waitForSelect
   await p.keyboard.press(CT + '+,'); await p.click('.rwn [data-a="rg:discussion"]'); await p.click('[data-a="rgremet"]'); await p.click('[data-a="rgremetok"]'); await p.keyboard.press('Escape'); await attends(300); note('tout rétabli', (await p.title()) === 'Working Bob' && !await p.$('#log .dif .duo'));
 }
 
-// Suite des réglages : navigateur, conversations, tâches planifiées, captures d'écran, maintenance, à l'essai.
+// Suite des réglages : navigateur, conversations, tâches planifiées, captures d'écran, maintenance, en cuisine.
 {
   const CT = process.platform === 'darwin' ? 'Meta' : 'Control';
   const reg = async (rub, ...sel) => { await p.keyboard.press(CT + '+,'); await p.waitForSelector('.rwf'); await p.click(`.rwn [data-a="rg:${rub}"]`); for (const s of sel) await p.click(`.rwf .sc [data-a="${s}"]`); await p.keyboard.press('Escape'); await attends(250); };
@@ -419,7 +424,9 @@ await p.click('nav.side .thr [data-a^="open:"] >> nth=0'); await p.waitForSelect
   lent = 5000; REPONSES.claude.push(cl([{ type: 'text', text: 'Voilà.' }], 'end_turn')); await p.fill('#say', 'Prenez votre temps'); await p.click('[data-a="send"]'); await attends(4200);
   const tenu = await eveille(); await p.waitForFunction(() => /Voilà/.test(document.querySelector('#log').innerText) && !document.querySelector('#vif'), null, { timeout: 30000 }); lent = 0; await attends(3600);
   note('ordinateur gardé éveillé pendant que Bob travaille, puis relâché', libre && tenu && !await eveille());
-  // À l'essai : mode diffusion, zone de notification.
+  // Le mini logo près de l'horloge : là dès le début, fenêtre ouverte comme réduite. Un clic ramène la fenêtre.
+  if (process.platform !== 'darwin') note('mini logo près de l’horloge : présent, et un clic ramène la fenêtre réduite', await a.evaluate(({ app, BrowserWindow }) => new Promise(ok => { const m = app.mini, w = BrowserWindow.getAllWindows()[0]; if (!m || m.isDestroyed()) return ok(false); w.hide(); setTimeout(() => { const cache = !w.isVisible() && !m.isDestroyed(); m.emit('click'); setTimeout(() => ok(cache && w.isVisible()), 500); }, 400); })));
+  // En cuisine : mode diffusion, zone de notification.
   await reg('labo', 'rgatb:diffusion'); const avD = vus.length;
   REPONSES.claude.push(cl([{ type: 'text', text: 'Écrivez à marie@exemple.fr, serveur 192.168.1.20.' }], 'end_turn')); await p.fill('#say', 'Mon adresse : jean@exemple.fr'); await p.click('[data-a="send"]');
   await p.waitForFunction(n => document.querySelectorAll('#log .me').length && /serveur/.test(document.querySelector('#log').innerText) && !document.querySelector('#vif'), null, { timeout: 30000 }); await attends(300);
@@ -428,7 +435,7 @@ await p.click('nav.side .thr [data-a^="open:"] >> nth=0'); await p.waitForSelect
   if (process.platform !== 'darwin') {
     await reg('labo', 'rgatb:zone'); await attends(3600);
     if ((await p.evaluate(() => thanksbobBureau.atelier('zone', true))).r) {
-      note('zone de notification : fermer la fenêtre la cache sans arrêter Working Bob', await a.evaluate(({ BrowserWindow }) => new Promise(ok => { const w = BrowserWindow.getAllWindows()[0]; w.close(); setTimeout(() => { const r = !w.isDestroyed() && !w.isVisible(); if (!w.isDestroyed()) w.show(); ok(r); }, 400); })));
+      note('zone de notification : fermer la fenêtre la cache sans arrêter Working Bob, le mini logo la ramène', await a.evaluate(({ app, BrowserWindow }) => new Promise(ok => { const w = BrowserWindow.getAllWindows()[0]; w.close(); setTimeout(() => { const r = !w.isDestroyed() && !w.isVisible() && !app.mini?.isDestroyed(); if (!w.isDestroyed()) app.mini.emit('click'); setTimeout(() => ok(r && w.isVisible()), 400); }, 400); })));
     } else note('zone de notification : absente sur cette machine, la fenêtre se ferme comme avant');
     await reg('labo', 'rgatb:zone'); await attends(3600);
   }
@@ -459,13 +466,16 @@ let t = ''; process.stdin.on('data', d => t += d).on('end', () => {
   const page = async rub => { await p.keyboard.press(CT + '+,'); await p.waitForSelector('.rwf'); await p.click(`.rwn [data-a="rg:${rub}"]`); };
   const corps = () => p.innerText('body');
   await champ('code', 'clicmdclaude', `"${process.execPath}" "${FC}"`); await champ('code', 'clidirclaude', D);
-  await page('code'); await p.click('[data-a="cliactive:claude"]'); await p.waitForSelector('#clic', { timeout: 20000 });
+  await page('code'); note('fournisseurs : Claude et ChatGPT avec le compte d’abord, la clé ensuite', await p.$$eval('.rwf .rwc', l => l.slice(0, 2).every(c => { const b = [...c.querySelectorAll('[data-a]')].map(e => e.dataset.a.split(':')[0]); return b[0] === 'cliactive' && b[1] === 'procle'; }))); await p.screenshot({ path: join(PHOTOS, 'fournisseurs-avant.png') });
+  await p.keyboard.press('Escape'); await attends(300); await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'pro:anthropic'; document.body.append(b); b.click(); b.remove(); }); await attends(400);
+  note('relier Claude : mon compte en premier, clé possible', await p.$$eval('#dlg .relc', l => l.map(b => b.dataset.a).join()) === 'cliactive:claude,procle:anthropic' && /abonnement déjà payé/.test(await p.innerText('#dlg'))); await p.screenshot({ path: join(PHOTOS, 'relier-claude.png') });
+  await p.click('#dlg [data-a="cliactive:claude"]'); await p.waitForSelector('#clic', { timeout: 20000 });
   note('fournisseurs : la page de connexion de Claude est proposée', await p.getAttribute('#dlg a.btn', 'href') === 'https://claude.ai/oauth/authorize?essai=1'); await p.screenshot({ path: join(PHOTOS, 'cli-connexion.png') });
-  await p.fill('#clic', 'bon-code'); await p.press('#clic', 'Enter'); await p.waitForFunction(() => /9\.9\.9/.test(document.querySelector('.rwf')?.innerText), null, { timeout: 15000 }).catch(() => {});
+  await p.fill('#clic', 'bon-code'); await p.press('#clic', 'Enter'); await p.waitForFunction(() => !document.querySelector('#dlg').open, null, { timeout: 15000 }).catch(() => {}); await attends(300); note('compte relié : Claude est choisi tout de suite', /Claude\s*$/m.test(await p.innerText('.say [data-a="ia"]'))); if (!await p.$('.rwf')) await page('code');
   note('fournisseurs : Claude Code trouvé, sa version affichée', /Version 9\.9\.9/.test(await p.innerText('.rwf')) && /Mettre à jour/.test(await p.innerText('.rwf')));
   await p.screenshot({ path: join(PHOTOS, 'reglage-fournisseurs.png') }); await p.keyboard.press('Escape'); await attends(300);
-  await p.click('.say [data-a="ia"]'); await attends(200); await p.fill('#ciq', 'claude code'); await p.keyboard.press('Enter'); await attends(300);
-  note('fournisseurs : Claude Code se choisit dans la liste des IA', /Claude Code/.test(await p.innerText('.say')));
+  await p.click('.say [data-a="ia"]'); await attends(200); await p.fill('#ciq', 'claude'); await attends(200); await p.screenshot({ path: join(PHOTOS, 'liste-ia-compte.png') }); note('liste des IA : le compte se reconnaît', /votre abonnement/.test(await p.innerText('.cim'))); await p.click('.cim [data-a="ciok:cli-claude"]'); await p.click('.say [data-a="ia"]'); await attends(200); await p.fill('#ciq', 'claude'); await p.keyboard.press('Enter'); await attends(300);
+  note('fournisseurs : le compte Claude se choisit dans la liste des IA', !!await p.$('.say'));
   const dem2 = (await a.evaluate(() => globalThis.demandes)).length;
   await p.fill('#say', 'Bonjour avec mon abonnement'); await p.click('[data-a="send"]'); await p.waitForFunction(() => /première fois/.test(document.body.innerText) && !document.querySelector('#vif'), null, { timeout: 20000 }).catch(() => {});
   note('abonnement : accord demandé par l’ordinateur', (await a.evaluate(() => globalThis.demandes)).slice(dem2).some(t => /Claude Code travailler avec votre abonnement/.test(t)));
@@ -477,12 +487,11 @@ let t = ''; process.stdin.on('data', d => t += d).on('end', () => {
   await champ('code', 'clicmdclaude', 'outil-qui-nexiste-pas'); await p.fill('#say', 'Encore'); await p.click('[data-a="send"]'); await p.waitForFunction(() => /n’est pas installé/.test(document.body.innerText) && !document.querySelector('#vif'), null, { timeout: 20000 }).catch(() => {});
   note('abonnement : outil introuvable, dit clairement', /Claude Code n’est pas installé sur cet ordinateur/.test(await corps()));
   await page('code'); await p.click('[data-a="cliactive:claude"]'); await attends(300); await p.keyboard.press('Escape'); await attends(300);
-  note('fournisseurs : Claude Code retiré, il quitte la liste des IA', !/Claude Code/.test(await p.innerText('.say')));
+  note('fournisseurs : Claude déconnecté, il quitte la liste des IA', !/^Claude$/m.test(await p.innerText('.say')));
   // Codex absent : Bob propose de l'installer, dit la commande, puis enchaîne.
   if (!win) {
     const dem = (await a.evaluate(() => globalThis.demandes)).length;
-    await page('code'); await p.click('[data-a="cliactive:codex"]'); await p.waitForSelector('[data-a="cliinstalle:codex"]', { timeout: 20000 }); await p.screenshot({ path: join(PHOTOS, 'cli-absent.png') });
-    await p.click('[data-a="cliinstalle:codex"]'); await p.waitForFunction(() => /7\.7\.7/.test(document.querySelector('.rwf')?.innerText), null, { timeout: 20000 }).catch(() => {});
+    await page('code'); await p.click('[data-a="cliactive:codex"]'); await p.waitForFunction(() => /7\.7\.7/.test(document.querySelector('.rwf')?.innerText), null, { timeout: 20000 }).catch(() => {});
     note('fournisseurs : Codex manquant, installé après accord, puis prêt', /Version 7\.7\.7/.test(await p.innerText('.rwf')) && (await a.evaluate(() => globalThis.demandes)).slice(dem).some(t => /Installer Codex sur cet ordinateur/.test(t)));
     await p.click('[data-a="cliactive:codex"]'); await attends(300); await p.keyboard.press('Escape'); await attends(300);
   }

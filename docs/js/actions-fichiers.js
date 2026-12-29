@@ -10,7 +10,7 @@ import { dictionnaire, nettoyer, nu } from './texte.js';
 
 export const actionsFichiers = (o, E) => { const { $, alerter, besoin, btn, choisir, conv, D, dlg, draw, fixe, hush, mod, post, Reco, shut, start, toast, transcrire, dicter, moteurDic, enligne, tu, X } = o;
   // Ce qui a été entendu, puis écrit comme la personne le veut (Paramètres, Voix et dictée).
-  const entendu = t => { const p = E.S.people.find(p => p.id === E.S.cur) || {}; t = dictionnaire(t, p.dico); return p.net ? nettoyer(t) : t.trim(); };
+  const entendu = t => { const p = E.S.people.find(p => p.id === E.S.cur) || {}; t = dictionnaire(t, p.dico); return p.net ? nettoyer(t) : t.trim(); }; o.entendu = entendu;
   const cote = () => { const n = o.wb() && +E.S.at?.img; return n || (E.puce && E.S.gpu || mod()?.serveur ? 1280 : 320); };
   return {
   hear(i, oral) { try { if (speechSynthesis.speaking) { conv().oral = false; return hush(); } const u = phrase(nu(conv().ms[i].t), E.S); const c = conv(); if (oral === true) u.onend = () => { if (c.oral && !E.busy && !D.open && E.S.v === 'chat' && E.S.conv === c.id) X.mic(c.a, true); }; u.onerror = e => { if (!/cancel|interrupt/.test(e.error)) toast(L`La lecture à voix haute n’est pas disponible ici.`); }; speechSynthesis.speak(u); } catch { toast(L`La lecture à voix haute n’est pas disponible ici.`); } },

@@ -16,7 +16,7 @@ export const REMIS = ['besoin', 'nappli', 'aplat', 'ordre', 'encours', 'taille',
   'sansnav', 'cepingle', 'carch', 'csup', 'cterm', 'reste', 'heure', 'jeu', 'theme', 'couleur', 'contraste', 'largeur', 'pd', 'police', 'corps', 'mono', 'img', 'relance', 'fin', 'annonce', 'titrefil', 'difcote', 'difesp', 'difouvert', 'difcoul', 'difpan', 'liens', 'touches',
   'moteur', 'navprive', 'depart', 'closgarde', 'matin', 'tirer', 'eveil', 'diffusion', 'zone', 'sanscap', 'capmuet', 'capsansflash', 'secours', 'reprise', 'compact', 'suite', 'revue', 'profils', 'profil', 'fusion', 'vidvoix', 'apppage', 'canal',
   'quitter', 'panfil', 'apercuh', 'sanscarte', 'lignefil', 'lignefilplus', 'effortvue', 'sansmaths', 'riche', 'verre', 'ctrlinverse', 'oufichier', 'prici', 'quand', 'audio', 'capson', 'captexte', 'capglobal', 'cliargsclaude', 'cliargscodex', 'sansusageclaude', 'sansusagecodex', 'climajauto', 'climajint', 'texteia', 'titres', 'reports', 'closfusion', 'iadef', 'effdef', 'lieudef', 'clonehote',
-  'navia', 'navflotte', 'vidfps', 'vidtouches', 'appia', 'convcommit', 'sanscredit', 'guides', 'copou', 'copdistant', 'copvite', 'copfils', 'copfusion', 'copjours', 'sanslocal', 'reprendre', 'fond', 'menage', 'groupefond', 'compactfond', 'etapesvieux'];
+  'navia', 'navflotte', 'vidfps', 'vidtouches', 'appia', 'convcommit', 'sanscredit', 'guides', 'copou', 'copdistant', 'copvite', 'copfils', 'copfusion', 'copjours', 'sanslocal', 'reprendre', 'fond', 'menage', 'groupefond', 'compactfond', 'etapesvieux', 'voix', 'sansappel', 'sansraconte', 'sansyaps'];
 /** Composants open source livrés avec l'application : nom, version, licence, fichier du texte. Les versions sont celles de docs/moteur/VERSIONS.md. */
 export const COMPOSANTS = [
   ['wllama (llama.cpp)', '4.1.0', 'MIT', 'moteur/LICENCE-wllama.txt'], ['PDF.js', '6.5.438', 'Apache 2.0', 'moteur/LICENCE-pdfjs.txt'], ['Tesseract.js', '7.0.0', 'Apache 2.0', 'moteur/LICENCE-tesseract.txt'],
@@ -51,7 +51,7 @@ export function fenetre(o, P, h) {
     [L`IA`, [['code', 'ai', L`Fournisseurs`], ['capacites', 'prise', L`Outils`], ['convs', 'relire', L`Conversations`], ['mcp', 'prise', L`Serveurs MCP`], ['navigateur', 'globe', L`Navigateur`], ['taches', 'horloge', L`Tâches planifiées`], ...PONT ? [['nuit', 'srv', L`Travail de nuit`]] : []]],
     [L`Code`, [['projets', 'projet', L`Projets`], ['versions', 'swap', L`Modifications et GitHub`], ['copies', 'copy', L`Copies de travail`], ['appareils', 'appareils', L`Appareils et simulateurs`], ['distants', 'term', L`Environnements distants`], ['partage', 'lien', L`Partage et tunnels`], ['usage', 'jauge', L`Utilisation`]]],
     [L`Compte`, [['compte', 'moi', L`Compte`], ...cpt.vend() ? [['facture', 'carte', L`Facturation`]] : [], ['prive', 'cadenas', L`Confidentialité`], ['bien', 'coeur', L`Bien-être`]]],
-    ['', [['appli', 'down', L`Maintenance`], ['labo', 'etoiles', L`À l’essai`], ['propos', 'info', L`À propos`], ['archives', 'valise', L`Archives`]]],
+    ['', [['appli', 'down', L`Maintenance`], ['labo', 'toque', L`En cuisine`], ['propos', 'info', L`À propos`], ['archives', 'valise', L`Archives`]]],
   ];
   const carte = (t, ...l) => `${t ? `<h2>${t}</h2>` : ''}<div class="rwc">${l.join('')}</div>`;
   const choix = (t, s, z) => `<div class="rwl"><span><b>${t}</b>${s ? `<span class="soft">${s}</span>` : ''}</span>${z}</div>`;
@@ -71,20 +71,24 @@ export function fenetre(o, P, h) {
   const W = {
     code() {
       const a = at(), S = o.S();
-      const un = (k, n, ed, cmd, dir, ex) => carte(n,
-        choix(a['cli' + k] ? L`Activé` : L`Utiliser ${n}`, a['cli' + k] ? (a['cli' + k] === '1' ? '' : L`Version ${esc(a['cli' + k])}.`) + ' ' + L`Il apparaît dans la liste des IA.` : L`Avec votre abonnement ${ed}, sans clé. Bob installe l’outil s’il manque, puis ouvre la page de connexion.`,
-          `${a['cli' + k] ? `<button class="mini" data-a="climaj:${k}">${L`Mettre à jour`}</button><button class="mini" data-a="cliconnecte:${k}">${L`Reconnecter`}</button>` : ''}<button class="mini" data-a="cliactive:${k}" aria-pressed="${!!a['cli' + k]}">${a['cli' + k] ? L`Retirer` : L`Se connecter`}</button>`),
+      // Le compte d'abord, la clé ensuite. Les réglages de l'outil sont plus bas : presque personne n'en a besoin.
+      const la = k => a['cli' + k], mienne = (k, f, nom, ed, n) => carte(nom,
+        choix(la(k) ? L`Connecté` : L`Avec mon compte ${nom}`, la(k) ? L`Avec votre abonnement.` + (la(k) === '1' ? '' : ' ' + L`Version ${esc(la(k))}.`) : L`Votre abonnement déjà payé, sans rien de plus. La page de ${ed} s’ouvre ; ${n}, son outil gratuit, s’installe s’il manque.`,
+          (la(k) ? `<button class="mini" data-a="cliconnecte:${k}">${L`Reconnecter`}</button>` : '') + `<button class="mini${la(k) ? '' : ' fort'}" data-a="cliactive:${k}">${la(k) ? L`Déconnecter` : L`Se connecter`}</button>`),
+        ligne('procle:' + f, L`Avec une clé API`, o.relieIa(f) ? L`Reliée` : L`Payée à part, selon l’usage`));
+      const outil = (k, n, cmd, dir, ex) => carte(L`Réglages de ${n}`,
         champ('clicmd' + k, L`Commande de lancement`, L`Laissez vide pour « ${cmd} ». Écrivez un chemin entier si l’outil est installé ailleurs.`, cmd),
         champ('clidir' + k, L`Dossier de configuration`, L`Laissez vide pour celui de ${n}. Un autre dossier, c’est un autre compte.`, dir),
         champ('climod' + k, L`Modèle`, L`Laissez vide pour celui que ${n} choisit.`, ex),
         champ('cliargs' + k, L`Options de lancement`, L`Ajoutées à la commande, comme dans un terminal.`, k === 'claude' ? '--add-dir ../commun' : '--search'),
-        PONT ? ligne('clivarsv:' + k, L`Variables d’environnement`, L`Données à ${n} à chaque lancement`) : '',
+        ligne('clivarsv:' + k, L`Variables d’environnement`, L`Données à ${n} à chaque lancement`),
         tog('rgatb:sansusage' + k, !a['sansusage' + k], L`Compter dans Utilisation`, L`Les tokens de ${n} s’ajoutent à vos chiffres.`),
-        PONT && plus().nouvelle(k) ? choix(L`Nouvelle version`, L`${esc(plus().nouvelle(k))} est disponible.`, `<button class="mini" data-a="climaj:${k}">${L`Mettre à jour`}</button>`) : '');
-      return titre(L`Fournisseurs`) + `<p class="sous">${L`Deux façons de brancher une IA en ligne : l’outil que vous avez déjà avec votre abonnement, ou une clé de votre compte. Rien ne passe par Thanks Bob.`}</p>`
-        + `<h2>${L`Avec votre abonnement`}</h2>` + un('claude', 'Claude Code', 'Claude', 'claude', '~/.claude', 'sonnet') + un('codex', 'Codex', 'ChatGPT', 'codex', '~/.codex', '')
+        la(k) || plus().nouvelle(k) ? choix(L`Mise à jour`, plus().nouvelle(k) ? L`${esc(plus().nouvelle(k))} est disponible.` : L`Prend la dernière version de ${n}.`, `<button class="mini" data-a="climaj:${k}">${L`Mettre à jour`}</button>`) : '');
+      return titre(L`Fournisseurs`) + `<p class="sous">${PONT ? L`Claude et ChatGPT se relient avec votre compte, celui de votre abonnement, ou avec une clé API. Rien ne passe par Thanks Bob.` : L`Ici, les IA en ligne se relient avec une clé API. Pour utiliser votre abonnement Claude ou ChatGPT, prenez Working Bob sur ordinateur.`}</p>`
+        + (PONT ? mienne('claude', 'anthropic', 'Claude', 'Anthropic', 'Claude Code') + mienne('codex', 'openai', 'ChatGPT', 'OpenAI', 'Codex') : '')
+        + carte(PONT ? L`Autres IA en ligne` : L`Avec une clé API`, ...pros(PONT)) + carte(L`Autres IA`, ligne('go:mod', L`IA installées et en ligne`), ligne('srv', L`Votre serveur d’IA`, S.srv?.url || ''))
         + carte(L`Petits textes`, choix(L`IA qui écrit les titres et les messages de version`, L`Une petite demande de plus à chaque fois. Prenez la moins chère.`, listeIa('texteia', L`Celle de la discussion`)))
-        + carte(L`Avec une clé de votre compte`, ...pros()) + carte(L`Autres IA`, ligne('go:mod', L`IA installées et en ligne`), ligne('srv', L`Votre serveur d’IA`, S.srv?.url || ''));
+        + (PONT ? outil('claude', 'Claude Code', 'claude', '~/.claude', 'sonnet') + outil('codex', 'Codex', 'codex', '~/.codex', '') : '');
     },
     general() {
       const S = o.S(), a = at();
@@ -210,13 +214,19 @@ export function fenetre(o, P, h) {
     copies: () => plus().copies(kit()), diag: () => plus().diag(kit()), flux: () => plus().flux(kit()), projets: () => plus().projets(kit()),
     labo() {
       const a = at();
-      return titre(L`À l’essai`) + `<p class="sous">${L`Des fonctions encore jeunes. Elles peuvent changer.`}</p>` + carte('',
+      return titre(L`En cuisine`) + `<div class="cuis" role="note">${ic('toque')}<span><b>${L`Fonctionnalités en bêta et en test`}</b><span class="soft">${L`Bob les teste encore : elles peuvent changer, ou rater de temps en temps. Allumez celles que vous voulez goûter.`}</span></span></div>` + carte('',
         tog('rgatb:diffusion', a.diffusion, L`Mode diffusion`, L`Masque à l’écran les adresses e-mail, les adresses IP et les clés reconnues, pour partager votre écran. Certaines peuvent rester visibles. Le texte envoyé et copié ne change pas.`),
         /Mac/.test(navigator.platform) ? '' : tog('rgatb:zone', a.zone, L`Rester dans la zone de notification`, L`Fermer la fenêtre laisse Working Bob ouvert, pour que Bob finisse son travail. Rouvrez-le ou quittez-le depuis son icône.`),
         ligne('rg:flux', L`Suites d’étapes`, L`Plusieurs demandes préparées d’avance, envoyées l’une après l’autre`),
         tog('rgatb:groupefond', a.groupefond, L`Couleur du groupe`, L`Le haut d’une discussion prend une teinte propre à son groupe ou à son projet.`),
         tog('rgatb:compactfond', a.compactfond, L`Résumer en arrière-plan`, L`Juste après une réponse, si la discussion est presque pleine : la demande suivante n’attend pas. Une petite demande de plus.`),
-        tog('rgatb:etapesvieux', a.etapesvieux, L`Oublier les anciennes étapes`, L`Les étapes de Bob quittent toutes seules les discussions de plus de 30 jours. Les messages et les réponses restent.`));
+        tog('rgatb:etapesvieux', a.etapesvieux, L`Oublier les anciennes étapes`, L`Les étapes de Bob quittent toutes seules les discussions de plus de 30 jours. Les messages et les réponses restent.`))
+        + (PONT ? carte(L`Voix et yap`,
+          tog('rgatb:voix', a.voix, L`Barre de voix`, L`Une barre de boutons à gauche de la discussion. Parlez sans vous arrêter : le texte s’écrit, et vous relisez avant d’envoyer.`),
+          ...a.voix ? [tog('rgatb:sansappel', !a.sansappel, L`Appeler Bob`, L`Vous parlez, il répond à voix haute, puis il écoute de nouveau.`),
+            tog('rgatb:sansraconte', !a.sansraconte, L`Raconte-moi`, L`Bob lit sa dernière réponse à voix haute, avec les fichiers changés.`),
+            tog('rgatb:sansyaps', !a.sansyaps, L`Mes yaps`, L`Garde sur cet appareil le texte de chaque yap, pour le reprendre plus tard.`)] : [],
+          ligne('rg:voix', L`Voix et dictée`, L`Ce qui écoute votre voix, et la voix de Bob`)) + (a.voix && o.S().dic === 'non' ? `<p class="soft">${L`La dictée est désactivée. Réactivez-la dans Paramètres, Voix et dictée.`}</p>` : '') : '');
     },
     versions() {
       const a = at();

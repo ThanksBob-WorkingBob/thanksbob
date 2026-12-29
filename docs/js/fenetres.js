@@ -6,7 +6,7 @@ import { L } from './langue.js';
 import { ic } from './images.js';
 
 /** Les actions qui ouvrent une fenêtre des paramètres, et la page où elle a sa place : une rubrique, ou un écran (« cx » : Applications). */
-const OU = { pro: 'code', ciplus: 'code', srv: 'code', mcpcmd: 'mcp', mcpoutils: 'mcp', distneuf: 'distants', distport: 'distants', forges: 'versions', forge: 'versions', plus: 'code', mistral: 'code', compte: 'compte', moncompte: 'compte', abo: 'compte', offre: 'compte', sync: 'compte', budget: 'usage', diccle: 'voix', voix: 'voix', langue: 'apparence', github: 'versions', ghcle: 'versions', ghpc: 'versions', app: '=cx', appurl: '=cx', fourn: '=cx', mem: '=mem' };
+const OU = { pro: 'code', procle: 'code', ciplus: 'code', srv: 'code', mcpcmd: 'mcp', mcpoutils: 'mcp', distneuf: 'distants', distport: 'distants', forges: 'versions', forge: 'versions', plus: 'code', mistral: 'code', compte: 'compte', moncompte: 'compte', abo: 'compte', offre: 'compte', sync: 'compte', budget: 'usage', diccle: 'voix', voix: 'voix', langue: 'apparence', github: 'versions', ghcle: 'versions', ghpc: 'versions', app: '=cx', appurl: '=cx', fourn: '=cx', mem: '=mem' };
 const LIBRE = /\b(menu|tiroir|plein)\b/;   // ni bouton ajouté, ni retour
 // Une écoute, une installation, un code : on n'y revient pas, et un clic à côté ne les coupe pas.
 const VIF = '#pb,.listen,.pin,progress';
@@ -38,7 +38,7 @@ export function fenetres(o) {
 
   /** Ouvre une fenêtre, ou remplace celle qui est ouverte. */
   function ouvrir(h, c = '') {
-    const ouverte = D.open, sur = !!o.accord(), a = clic || attend, k = o.wb() && o.pc() && !LIBRE.test(c) && c !== 'cia' && OU[a];
+    const ouverte = D.open, sur = !!o.accord(), a = clic || attend, k = o.wb() && o.pc() && !LIBRE.test(c) && c !== 'cia' && !(a === 'budget' && o.S().v === 'usage') && OU[a];   // la page Utilisation garde sa fenêtre
     const avant = ouverte && { t: titre(), c: D.className, s: D.getAttribute('style'), n: [...D.childNodes], l: lieu(), non: sur || LIBRE.test(D.className) || !!D.querySelector(VIF) };
     if (k && !o.dans()) { venu = { de: lieu(), a: cible(k) }; o.montrer(venu.a); }
     D.className = c; D.removeAttribute('style'); D.innerHTML = h;

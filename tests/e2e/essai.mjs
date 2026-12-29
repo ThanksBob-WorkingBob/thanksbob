@@ -804,6 +804,22 @@ await etape('bascule en haut des paramètres : Thanks Bob, Working Bob, et retou
   }
 });
 
+await etape('Working Bob dans un navigateur : graduation, message en flaque, page Utilisation', async () => {
+  const deux = `(${port => { if (origin !== 'null' && !localStorage.getItem('essai')) { localStorage.setItem('essai', 1); localStorage.setItem('thanksbob1', JSON.stringify({ v: 'chat', step: 1, cur: 1, memOn: true, mem: [], perso: [], srv: { url: 'http://127.0.0.1:' + port, cle: '', l: ['bob-essai'] }, conv: 5, nid: 10, code: '', gpu: true, people: [{ id: 1, n: 'Moi', r: 'parent', sans: 1, model: 's-bob-essai' }], chats: [{ id: 5, who: 1, a: 'code', t: 'Panier', ms: [{ me: 1, t: 'Où est le panier ?' }, { t: 'Dans src.' }, { me: 1, t: 'Montre le code' }, { t: 'Voici :\n\n```js\nconst total = 1;\n```' }] }] })); } }})(${IA})`;
+  for (const tel of [false, true]) {
+    const { p, ctx, soucis } = await ouvrir({ avant: deux, tel });
+    const aller = async a => { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); }, a); await pause(300); };
+    await aller('theme:terminal'); await aller('open:5'); await pause(400);
+    if (tel) assert.equal(await p.locator('#rep').isVisible(), false, 'pas de graduation sur un téléphone');
+    else {
+      assert.equal(await p.locator('#rep i').count(), 2); await p.locator('#rep').hover({ position: { x: 12, y: 18 } }); await pause(250);
+      assert.match(await p.locator('#repc').innerText(), /Montre le code[^]*const total = 1/); await p.mouse.move(700, 200);
+      await aller('copy:1'); await p.waitForSelector('#toast:not([hidden])'); assert.match(await p.locator('#toast').evaluate(e => getComputedStyle(e, '::before').clipPath), /^path\(/);
+    }
+    await aller('go:usage'); assert.equal(await p.locator('.rwf').count(), 0, 'hors des paramètres'); assert.match(await p.locator('main').innerText(), /Utilisation|Coût/);
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'rien ne dépasse'); assert.deepEqual(soucis, []); await ctx.close();
+  }
+});
 await etape('Working Bob : la visite guidée marche aussi dans un navigateur et sur un téléphone', async () => {
   for (const tel of [0, 1]) {
     const { p, ctx, soucis } = await ouvrir({ avant, tel }); let n = 0;
