@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Aperçu des projets Working Bob</title>
-<meta name="claude:search" content="Page d'explication en français des vingt recommandations pour la fonction « projets » de Working Bob, une application de code avec IA. Chaque point a une phrase simple, le problème qu'il règle, son état actuel dans l'application et un croquis de l'écran possible. Les points sont classés en trois temps : le socle, le contexte partagé et les vues, puis plus tard. Maquette expliquée, guide illustré, feuille de route de fonctionnalités.">
+<title>Aperçu des classeurs Working Bob</title>
+<meta name="claude:search" content="Page d'explication en français des vingt recommandations pour les classeurs de Working Bob, une application de code avec IA : un classeur réunit des dépôts, des discussions, des consignes, des souvenirs et des fichiers. Chaque point a une phrase simple, le problème qu'il règle, son état actuel dans l'application et un croquis de l'écran possible. Un tableau donne un seul mot pour chaque chose. Maquette expliquée, guide illustré, feuille de route de fonctionnalités.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&display=swap">
 <style>
@@ -127,6 +127,15 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
 .fl .tr{width:2px;height:12px;background:var(--soft)}
 .tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .tri .zn{display:grid;gap:4px}
+.pt.lg{grid-template-columns:minmax(0,1fr)}.pt.lg .tx{max-width:65ch}
+.defile{overflow-x:auto;display:block}
+.voc{width:100%;min-width:560px;border-collapse:separate;border-spacing:0 4px;font-size:.875rem;line-height:1.4}
+.voc th{text-align:left;font-size:.8125rem;color:var(--soft);padding:4px 10px;font-weight:700}
+.voc td{background:var(--card);padding:8px 10px;vertical-align:top}
+.voc td:first-child{border-radius:10px 0 0 10px}.voc td:last-child{border-radius:0 10px 10px 0;color:var(--soft)}
+.voc .mot{font-weight:700;color:var(--mot);white-space:nowrap}
+.prop{display:grid;gap:4px}.choix{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.et.bon{background:var(--ok-f);color:var(--ok)}.et.gris{background:var(--plat);color:var(--soft)}.ray{text-decoration:line-through;color:var(--soft)}
 
 /* Règles et décisions */
 .cartes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
@@ -166,8 +175,9 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
 
 <header class="tete">
   <p class="sur">Working Bob · étude du 30 décembre 2026</p>
-  <h1>Les projets, point par point</h1>
-  <p class="lire">Aujourd'hui, Working Bob range votre travail par dossier. Un projet serait un classeur placé au-dessus : il porte un nom et contient vos dépôts, vos discussions, vos consignes, vos souvenirs et vos fichiers. Cette page reprend les vingt recommandations du rapport, une par une, avec le problème réglé et un croquis de ce que vous pourriez voir à l'écran.</p>
+  <h1>Les classeurs, point par point</h1>
+  <p class="lire">Aujourd'hui, Working Bob range votre travail par dossier. Un classeur se place au-dessus : il porte un nom et contient vos dépôts, vos discussions, vos consignes, vos souvenirs et vos fichiers. Cette page reprend les vingt recommandations du rapport, une par une, avec le problème réglé et un croquis de ce que vous pourriez voir à l'écran.</p>
+  <p class="avis"><b>Vos décisions, reprises ici.</b> Le conteneur s'appelle « classeur ». Chaque chose a son propre mot, et aucun mot ne sert à deux choses (point 4). Un classeur n'a aucune consigne tant que vous n'en donnez pas, et l'IA peut en proposer d'après les discussions déjà tenues (point 5).</p>
   <p class="avis">Les croquis servent à comprendre l'idée : ce ne sont pas des écrans définitifs. « Boutique Lila », « Blog de voyage » et tous les chiffres dans les croquis sont des exemples inventés.</p>
 </header>
 
@@ -189,22 +199,22 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
       <figcaption>Rien ne dit que ces blocs vont ensemble. Une copie de travail forme son propre bloc, sans les consignes du dossier d'origine.</figcaption>
     </figure>
     <figure>
-      <div class="lab">Avec les projets : un classeur</div>
-      <div class="mk cote" role="img" aria-label="Menu de gauche avec un projet Boutique Lila qui contient trois dépôts, des discussions, des consignes, une mémoire et des fichiers.">
+      <div class="lab">Avec les classeurs : un classeur</div>
+      <div class="mk cote" role="img" aria-label="Menu de gauche avec un classeur Boutique Lila qui contient trois dépôts, des discussions, des consignes, des souvenirs et des fichiers.">
         <div class="r on"><span class="pj a">BL</span><b>Boutique Lila</b><span class="fin">4 discussions</span></div>
         <div class="r in"><svg class="ic"><use href="#i-code"/></svg><span class="dp">boutique-site</span><span class="dp">boutique-api</span><span class="dp">boutique-mobile</span></div>
         <div class="r in"><svg class="ic"><use href="#i-chat"/></svg><span>Refaire la page d'accueil</span></div>
         <div class="r in"><svg class="ic"><use href="#i-chat"/></svg><span>Corriger le panier</span><span class="pa" title="Attend votre réponse"></span></div>
         <div class="r in"><svg class="ic"><use href="#i-chat"/></svg><span>Ajouter les codes promo</span></div>
         <div class="r in"><svg class="ic"><use href="#i-chat"/></svg><span>Panier, deuxième essai</span></div>
-        <div class="r in soft"><svg class="ic"><use href="#i-doc"/></svg><span>Consignes · Mémoire · 3 fichiers</span></div>
+        <div class="r in soft"><svg class="ic"><use href="#i-doc"/></svg><span>Consignes · Souvenirs · 3 fichiers</span></div>
       </div>
       <figcaption>Un seul nom, trois dépôts, toutes les discussions, et ce que l'IA doit savoir, rangés au même endroit.</figcaption>
     </figure>
   </div>
   <div class="mots">
     <div><b>Dépôt</b>Le code d'une application, avec son histoire. C'est le mot pour tout ce qui est du code.</div>
-    <div><b>Projet</b>Le classeur au-dessus. Il peut contenir plusieurs dépôts, ou aucun.</div>
+    <div><b>Classeur</b>Ce qui réunit vos dépôts, vos discussions et ce que l'IA doit savoir. Il peut contenir plusieurs dépôts, ou aucun.</div>
     <div><b>Discussion</b>Un échange avec l'IA sur une tâche.</div>
     <div><b>Copie de travail</b>Une copie d'un dépôt sur sa propre branche, pour qu'une discussion ne gêne pas les autres.</div>
   </div>
@@ -229,41 +239,41 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
 
   <article class="pt">
     <div class="tx">
-      <header><span class="n">1</span><h3>Un projet qui a sa propre identité</h3></header>
-      <p class="une">Le projet a un nom, une icône et une couleur que vous choisissez. Ce n'est pas un dossier : les dossiers lui sont rattachés.</p>
+      <header><span class="n">1</span><h3>Un classeur qui a sa propre identité</h3></header>
+      <p class="une">Le classeur a un nom, une icône et une couleur que vous choisissez. Ce n'est pas un dossier : les dossiers lui sont rattachés.</p>
       <dl>
         <dt>Le problème</dt><dd>Dans les autres outils, le « projet » est reconnu par l'adresse de son dossier sur le disque. Vous renommez ou déplacez le dossier, et l'outil croit voir un autre projet : les discussions semblent perdues. Chez Codex, 52 personnes ont appuyé ce signalement.</dd>
-        <dt>Ce que ça change</dt><dd>Si un dossier bouge, le projet reste entier. Vous montrez seulement où le dossier est passé.</dd>
+        <dt>Ce que ça change</dt><dd>Si un dossier bouge, le classeur reste entier. Vous montrez seulement où le dossier est passé.</dd>
       </dl>
       <ul class="meta"><li class="st non">Manque</li><li class="dem">Demande forte <span class="jg" data-n="3"><i></i><i></i><i></i><i></i></span></li></ul>
-      <p class="petit soft">Aujourd'hui, aucun objet « projet » n'existe dans Working Bob.</p>
+      <p class="petit soft">Aujourd'hui, rien de tel n'existe dans Working Bob.</p>
     </div>
     <figure>
-      <div class="mk" role="img" aria-label="Fiche d'un projet : nom, icône, couleur, et un dossier déplacé à retrouver.">
+      <div class="mk" role="img" aria-label="Fiche d'un classeur : nom, icône, couleur, et un dossier déplacé à retrouver.">
         <div class="r c"><span class="pj a">BL</span><b>Boutique Lila</b><span class="fin">Changer le nom, l'icône, la couleur</span></div>
-        <div class="gh">Dépôts du projet</div>
+        <div class="gh">Dépôts du classeur</div>
         <div class="r c"><svg class="ic"><use href="#i-dos"/></svg><span class="dp">boutique-site</span><span class="fin al">Dossier introuvable</span></div>
         <div class="r"><span class="soft">Le dossier a peut-être été déplacé ou renommé.</span><span class="bt">Retrouver le dossier</span></div>
         <div class="r c"><svg class="ic"><use href="#i-code"/></svg><span class="dp">boutique-api</span><span class="fin">GitHub</span></div>
-        <div class="zn soft">Les 12 discussions, les consignes et la mémoire du projet sont toujours là.</div>
+        <div class="zn soft">Les 12 discussions, les consignes et les souvenirs du classeur sont toujours là.</div>
       </div>
-      <figcaption>Le dossier a bougé, le projet n'a rien perdu.</figcaption>
+      <figcaption>Le dossier a bougé, le classeur n'a rien perdu.</figcaption>
     </figure>
   </article>
 
   <article class="pt">
     <div class="tx">
-      <header><span class="n">2</span><h3>Plusieurs dépôts dans un même projet</h3></header>
-      <p class="une">Un projet réunit tous les dépôts d'un même produit : le site, le serveur, l'application mobile. Chacun garde sa branche, ses fichiers à relire et ses propositions.</p>
+      <header><span class="n">2</span><h3>Plusieurs dépôts dans un même classeur</h3></header>
+      <p class="une">Un classeur réunit tous les dépôts d'un même produit : le site, le serveur, l'application mobile. Chacun garde sa branche, ses fichiers à relire et ses propositions.</p>
       <dl>
         <dt>Le problème</dt><dd>Un produit tient rarement dans un seul dépôt. Les autres outils laissent l'IA lire plusieurs dépôts, mais les branches, la relecture et les propositions ne marchent bien que pour le premier. C'est la demande la plus votée : 177 votes chez T3 Code, 88 réactions chez Codex.</dd>
-        <dt>Ce que ça change</dt><dd>Les dépôts sont choisis une fois pour le projet, et chaque dépôt se relit et s'enregistre à part.</dd>
+        <dt>Ce que ça change</dt><dd>Les dépôts sont choisis une fois pour le classeur, et chaque dépôt se relit et s'enregistre à part.</dd>
       </dl>
       <ul class="meta"><li class="st mi">En partie</li><li class="dem">Demande très forte <span class="jg" data-n="4"><i></i><i></i><i></i><i></i></span></li></ul>
-      <p class="petit soft">Aujourd'hui, une session tient jusqu'à sept dépôts, mais ce choix appartient à la session, pas à un projet.</p>
+      <p class="petit soft">Aujourd'hui, une discussion tient jusqu'à sept dépôts, mais ce choix appartient à la discussion, pas à un classeur.</p>
     </div>
     <figure>
-      <div class="mk" role="img" aria-label="Trois dépôts d'un projet, chacun avec sa branche, ses fichiers à relire et son bouton Proposer.">
+      <div class="mk" role="img" aria-label="Trois dépôts d'un classeur, chacun avec sa branche, ses fichiers à relire et son bouton Proposer.">
         <div class="gh">Boutique Lila · 3 dépôts</div>
         <div class="r c"><svg class="ic"><use href="#i-code"/></svg><span class="dp">boutique-site</span><span class="et">bob/panier</span><span class="fin">3 fichiers à relire</span></div>
         <div class="r"><span class="soft">Panier.js, prix.js, panier.css</span><span class="bt">Proposer</span></div>
@@ -278,22 +288,22 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
   <article class="pt">
     <div class="tx">
       <header><span class="n">3</span><h3>Des discussions qui entrent et sortent librement</h3></header>
-      <p class="une">Une discussion appartient à un projet. Vous pouvez la déplacer vers un autre, ou la sortir, et toujours annuler.</p>
+      <p class="une">Une discussion appartient à un classeur. Vous pouvez la déplacer vers un autre, ou la sortir, et toujours annuler.</p>
       <dl>
         <dt>Le problème</dt><dd>On commence souvent une discussion sans savoir où elle ira. Dans les nouveaux « Projects » de Claude, une discussion qui entre ne peut plus ressortir : des utilisateurs s'y sont retrouvés coincés après une erreur.</dd>
-        <dt>Ce que ça change</dt><dd>Une discussion sans projet reste permise. On la range après coup, et une erreur se rattrape.</dd>
+        <dt>Ce que ça change</dt><dd>Une discussion sans classeur reste permise. On la range après coup, et une erreur se rattrape.</dd>
       </dl>
       <ul class="meta"><li class="st mi">En partie</li><li class="dem">Demande forte <span class="jg" data-n="3"><i></i><i></i><i></i><i></i></span></li></ul>
       <p class="petit soft">Aujourd'hui, les groupes de discussions savent déjà faire entrer et sortir une discussion.</p>
     </div>
     <figure>
-      <div class="mk" role="img" aria-label="Menu Déplacer vers, avec la liste des projets, puis un message avec un bouton Annuler.">
+      <div class="mk" role="img" aria-label="Menu Déplacer vers, avec la liste des classeurs, puis un message avec un bouton Annuler.">
         <div class="r on"><svg class="ic"><use href="#i-chat"/></svg><b>Article sur Lisbonne</b></div>
         <div class="zn">
           <div class="gh" style="padding-top:0">Déplacer vers…</div>
           <div class="r"><span class="pj a">BL</span><span>Boutique Lila</span></div>
           <div class="r on"><span class="pj b">BV</span><span>Blog de voyage</span></div>
-          <div class="r"><svg class="ic"><use href="#i-chat"/></svg><span>Sans projet</span></div>
+          <div class="r"><svg class="ic"><use href="#i-chat"/></svg><span>Sans classeur</span></div>
         </div>
         <div class="r c"><span>Déplacée dans Blog de voyage.</span><span class="bt alt">Annuler</span></div>
       </div>
@@ -301,69 +311,86 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
     </figure>
   </article>
 
-  <article class="pt">
+  <article class="pt lg">
     <div class="tx">
-      <header><span class="n">4</span><h3>Deux mots nets : dépôt et projet</h3></header>
-      <p class="une">« Dépôt » pour le code, « projet » pour le classeur. Rien d'autre sous ces deux noms.</p>
+      <header><span class="n">4</span><h3>Un mot par chose, une chose par mot</h3></header>
+      <p class="une">Chaque chose a son propre mot, et aucun mot ne sert à deux choses. Le conteneur s'appelle « classeur ».</p>
       <dl>
-        <dt>Le problème</dt><dd>Dans Working Bob, « projet » veut dire quatre choses selon l'écran : un dépôt GitHub, un dossier de l'ordinateur, l'un ou l'autre, ou une discussion de code. 109 textes sont concernés. Claude, Codex et Cursor ont le même défaut, et leurs utilisateurs s'y perdent.</dd>
-        <dt>Ce que ça change</dt><dd>Le jour où les vrais projets arrivent, le mot est libre et ne prête plus à confusion.</dd>
+        <dt>Le problème</dt><dd>Aujourd'hui, « projet » veut dire quatre choses selon l'écran. À l'inverse, un échange avec l'IA porte quatre noms : discussion, session, conversation, travail. « Copie » et « mémoire » ont aussi deux sens chacun.</dd>
+        <dt>Ce que ça change</dt><dd>On sait toujours de quoi parle un bouton. Le mot « projet » quitte Working Bob : personne ne le confondra avec un classeur.</dd>
       </dl>
-      <ul class="meta"><li class="st af">À faire</li><li class="dem">Confusion constatée chez les autres <span class="jg" data-n="3"><i></i><i></i><i></i><i></i></span></li></ul>
-      <p class="petit soft">Ce changement touche tout le code et cinq traductions : il se fait seul, d'une traite.</p>
+      <ul class="meta"><li class="st af">À faire</li><li class="dem">Règle fixée par vous</li></ul>
+      <p class="petit soft">« Classeur » et « dépôt » sont vos mots. Les autres sont des propositions à valider. Ce changement touche tout le code et cinq traductions : il se fait seul, d'une traite.</p>
     </div>
     <figure>
-      <div class="mk" role="img" aria-label="Quatre textes actuels de Working Bob avec le mot projet, et le texte proposé à la place.">
-        <div class="tab">
-          <div class="lab" style="margin:0">Texte actuel</div><span></span><div class="lab" style="margin:0">Texte possible</div>
-          <div class="av">« Nouveau projet »<small>crée une discussion de code</small></div><svg class="ic"><use href="#i-next"/></svg><div class="ap">Nouvelle discussion de code</div>
-          <div class="av">« Ouvrir un projet »<small>ouvre la liste des dépôts GitHub</small></div><svg class="ic"><use href="#i-next"/></svg><div class="ap">Ouvrir un dépôt</div>
-          <div class="av">« Régler ce projet »<small>règle un dossier de l'ordinateur</small></div><svg class="ic"><use href="#i-next"/></svg><div class="ap">Régler ce dépôt</div>
-          <div class="av">« Je cherche vos projets… »<small>cherche vos dépôts GitHub</small></div><svg class="ic"><use href="#i-next"/></svg><div class="ap">Je cherche vos dépôts…</div>
-        </div>
+      <div class="mk defile">
+        <table class="voc">
+          <thead><tr><th scope="col">La chose</th><th scope="col">Son seul mot</th><th scope="col">Aujourd'hui, on lit aussi</th></tr></thead>
+          <tbody>
+            <tr><td>Ce qui réunit des dépôts, des discussions, des consignes, des souvenirs et des fichiers</td><td class="mot">classeur</td><td>Rien : c'est nouveau</td></tr>
+            <tr><td>Le code sur lequel on travaille, sur l'ordinateur ou sur GitHub</td><td class="mot">dépôt</td><td>« projet » : « Régler ce projet », « Ouvrir un projet », « Je cherche vos projets… »</td></tr>
+            <tr><td>L'endroit du disque où se trouve un dépôt</td><td class="mot">dossier</td><td>« projet » : « le dossier du projet »</td></tr>
+            <tr><td>Un échange avec l'IA</td><td class="mot">discussion</td><td>« session » (13 textes), « conversation » (3 textes), « Nouveau travail »</td></tr>
+            <tr><td>Une application ou une page que Bob écrit, dans Thanks Bob</td><td class="mot">création</td><td>« projet » : « Nouveau projet »</td></tr>
+            <tr><td>La copie d'un dépôt sur sa propre branche</td><td class="mot">copie de travail</td><td>« copie » tout court</td></tr>
+            <tr><td>Un double de vos données, à garder ou à reprendre</td><td class="mot">sauvegarde</td><td>« copie » : « Téléchargez d'abord une copie »</td></tr>
+            <tr><td>Ce que l'IA retient d'une fois sur l'autre</td><td class="mot">souvenirs</td><td>« mémoire » : le titre de l'écran</td></tr>
+            <tr><td>La place dont l'ordinateur dispose pour faire tourner une IA</td><td class="mot">mémoire</td><td>Rien d'autre</td></tr>
+            <tr><td>Ce que vous demandez à l'IA de respecter</td><td class="mot">consignes</td><td>« souhaits », dans Thanks Bob</td></tr>
+            <tr><td>Un rangement de discussions à l'intérieur d'un classeur</td><td class="mot">groupe</td><td>Rien d'autre</td></tr>
+            <tr><td>Ce qu'on confie à une machine, qui le fait sans vous</td><td class="mot">travail</td><td>« Nouveau travail », qui ouvre en fait une discussion</td></tr>
+            <tr><td>Ce qui revient tout seul à heure fixe</td><td class="mot">tâche planifiée</td><td>Rien d'autre</td></tr>
+            <tr><td>Le rangement au-dessus des classeurs (point 16)</td><td class="mot">armoire</td><td>Rien : « espace » sert déjà pour les espaces dans le code</td></tr>
+            <tr><td>Le mot « projet »</td><td class="mot">plus employé</td><td>108 textes. À décider : le garder quand c'est le nom qu'un autre service donne à ses propres objets (Supabase, Scaleway, Linear)</td></tr>
+          </tbody>
+        </table>
       </div>
-      <figcaption>Les textes de gauche existent aujourd'hui. Ceux de droite sont des propositions.</figcaption>
+      <figcaption>Les textes cités dans la colonne de droite existent aujourd'hui dans l'application.</figcaption>
     </figure>
   </article>
 
   <article class="pt">
     <div class="tx">
-      <header><span class="n">5</span><h3>Des consignes pour tout le projet</h3></header>
-      <p class="une">Vous écrivez une fois ce que l'IA doit savoir. Elle le lit dans toutes les discussions du projet, pour tous ses dépôts.</p>
+      <header><span class="n">5</span><h3>Des consignes de classeur, seulement si vous en donnez</h3></header>
+      <p class="une">Un classeur n'a aucune consigne tant que vous n'en avez pas donné. Quand vous voulez en écrire et que des discussions ont déjà eu lieu, l'IA en propose : vous validez, refusez ou modifiez chacune.</p>
       <dl>
-        <dt>Le problème</dt><dd>Aujourd'hui, les consignes sont attachées à un seul dossier de l'ordinateur. Un dépôt ouvert depuis GitHub n'en a pas. Et d'après le code, une copie de travail ne reçoit pas celles de son dossier d'origine.</dd>
-        <dt>Ce que ça change</dt><dd>Plus besoin de répéter les mêmes règles à chaque discussion ni dans chaque dépôt.</dd>
+        <dt>Le problème</dt><dd>Aujourd'hui, les consignes sont attachées à un seul dossier de l'ordinateur. Un dépôt ouvert depuis GitHub n'en a pas, et d'après le code une copie de travail ne reçoit pas celles de son dossier d'origine. Et devant une page blanche, on ne sait pas quoi écrire.</dd>
+        <dt>Ce que ça change</dt><dd>Rien n'est donné à l'IA sans que vous l'ayez écrit ou accepté. Les propositions viennent de ce que vous avez déjà dit dans les discussions du classeur, et valent ensuite pour tous ses dépôts.</dd>
       </dl>
-      <ul class="meta"><li class="st mi">En partie</li><li class="dem">Demande forte <span class="jg" data-n="3"><i></i><i></i><i></i><i></i></span></li></ul>
-      <p class="petit soft">688 réactions demandent à Claude Code de reprendre les consignes et les fichiers des projets de claude.ai.</p>
+      <ul class="meta"><li class="st mi">En partie</li><li class="dem">Règle fixée par vous</li><li class="dem">Demande forte <span class="jg" data-n="3"><i></i><i></i><i></i><i></i></span></li></ul>
+      <p class="petit soft">Une proposition ne compte que si vous la validez. Les propositions de l'IA n'existent pas aujourd'hui ; les consignes par dossier, si.</p>
     </div>
     <figure>
-      <div class="mk" role="img" aria-label="Champ Consignes du projet, avec trois règles écrites par la personne.">
-        <div class="r"><span class="pj a">BL</span><b>Consignes du projet</b></div>
-        <div class="zn">Le site est en français. Les prix sont en euros, taxes comprises.<br>Ne touche jamais au dossier « paiement » sans me demander.<br>Chaque changement du site doit aussi marcher sur téléphone.</div>
-        <div class="r soft"><svg class="ic"><use href="#i-code"/></svg><span>Lues dans toutes les discussions, pour les 3 dépôts.</span></div>
+      <div class="mk" role="img" aria-label="Consignes d'un classeur : aucune au départ, puis trois propositions de l'IA, à valider, modifier ou refuser.">
+        <div class="r"><span class="pj a">BL</span><b>Consignes du classeur</b></div>
+        <div class="zn soft">Aucune consigne pour l'instant. L'IA ne reçoit rien de plus.</div>
+        <div class="gh">L'IA propose, d'après vos 12 discussions</div>
+        <div class="zn prop"><span>Les prix sont en euros, taxes comprises.</span><small class="soft">Dit dans 3 discussions</small><span class="choix"><span class="bt">Valider</span><span class="bt alt">Modifier</span><span class="bt alt">Refuser</span></span></div>
+        <div class="zn prop"><span>Ne jamais toucher au dossier « paiement » sans demander.</span><small class="soft">Dit dans 2 discussions</small><span class="choix"><span class="et bon">Validée</span></span></div>
+        <div class="zn prop"><span class="ray">Écrire les commentaires en anglais.</span><small class="soft">Dit dans 1 discussion</small><span class="choix"><span class="et gris">Refusée</span></span></div>
+        <div class="r"><span class="bt alt">Écrire une consigne moi-même</span></div>
       </div>
-      <figcaption>Elles s'ajoutent aux fichiers de règles que chaque dépôt contient déjà.</figcaption>
+      <figcaption>Chaque proposition attend votre choix. « Modifier » ouvre le texte pour le changer avant de le valider.</figcaption>
     </figure>
   </article>
 
   <article class="pt">
     <div class="tx">
-      <header><span class="n">6</span><h3>Des réglages de projet, avec repli</h3></header>
-      <p class="une">Chaque projet peut avoir son IA de départ, son niveau d'accès et sa façon de travailler. Ce que vous ne réglez pas suit vos réglages généraux.</p>
+      <header><span class="n">6</span><h3>Des réglages de classeur, avec repli</h3></header>
+      <p class="une">Chaque classeur peut avoir son IA de départ, son niveau d'accès et sa façon de travailler. Ce que vous ne réglez pas suit vos réglages généraux.</p>
       <dl>
-        <dt>Le problème</dt><dd>Sans repli, il faut tout régler pour chaque projet, ou subir le même réglage partout. T3 Code le fait bien : réglage du projet, sinon réglage de la machine, sinon valeur d'origine.</dd>
-        <dt>Ce que ça change</dt><dd>Un projet sensible peut demander avant d'écrire, sans changer vos habitudes ailleurs.</dd>
+        <dt>Le problème</dt><dd>Sans repli, il faut tout régler pour chaque classeur, ou subir le même réglage partout. T3 Code le fait bien : réglage du « projet », sinon réglage de la machine, sinon valeur d'origine.</dd>
+        <dt>Ce que ça change</dt><dd>Un classeur sensible peut demander avant d'écrire, sans changer vos habitudes ailleurs.</dd>
       </dl>
       <ul class="meta"><li class="st mi">En partie</li><li class="dem">Demande moyenne <span class="jg" data-n="2"><i></i><i></i><i></i><i></i></span></li></ul>
       <p class="petit soft">Aujourd'hui, l'IA de départ, l'accès et les scripts se règlent par dossier de l'ordinateur ; rien pour un dépôt GitHub en ligne.</p>
     </div>
     <figure>
-      <div class="mk" role="img" aria-label="Réglages d'un projet : deux réglés pour ce projet, un qui suit le réglage général.">
+      <div class="mk" role="img" aria-label="Réglages d'un classeur : deux réglés pour ce classeur, un qui suit le réglage général.">
         <div class="gh">Réglages de Boutique Lila</div>
-        <div class="r c"><span>IA de départ</span><span class="fin"><b>Claude</b><br>réglé pour ce projet</span></div>
-        <div class="r c"><span>Accès de Bob</span><span class="fin"><b>Demande avant d'écrire</b><br>réglé pour ce projet</span></div>
-        <div class="r c"><span>Où travaille une discussion</span><span class="fin"><b>Dans une copie</b><br>comme le réglage général</span></div>
+        <div class="r c"><span>IA de départ</span><span class="fin"><b>Claude</b><br>réglé pour ce classeur</span></div>
+        <div class="r c"><span>Accès de Bob</span><span class="fin"><b>Demande avant d'écrire</b><br>réglé pour ce classeur</span></div>
+        <div class="r c"><span>Où travaille une discussion</span><span class="fin"><b>Dans une copie de travail</b><br>comme le réglage général</span></div>
         <div class="r"><span class="bt alt">Revenir aux réglages généraux</span></div>
       </div>
       <figcaption>On voit d'où vient chaque réglage.</figcaption>
@@ -374,12 +401,12 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
 <!-- ================= DEUXIÈME TEMPS ================= -->
 <section class="partie" id="contexte" aria-labelledby="t-contexte">
   <header><h2 id="t-contexte">Deuxième temps : le contexte partagé et les vues</h2>
-  <p class="lire soft">Sept points qui rendent le classeur utile au quotidien : ce que l'IA sait du projet, et comment vous vous y retrouvez.</p></header>
+  <p class="lire soft">Sept points qui rendent le classeur utile au quotidien : ce que l'IA sait du classeur, et comment vous vous y retrouvez.</p></header>
 
   <article class="pt">
     <div class="tx">
-      <header><span class="n">7</span><h3>Une mémoire de projet</h3></header>
-      <p class="une">Ce que l'IA retient d'un projet sert à toutes ses discussions, et pas aux autres projets. Un interrupteur décide si vos souvenirs généraux s'y ajoutent.</p>
+      <header><span class="n">7</span><h3>Des souvenirs de classeur</h3></header>
+      <p class="une">Ce que l'IA retient d'un classeur sert à toutes ses discussions, et pas aux autres classeurs. Un interrupteur décide si vos souvenirs généraux s'y ajoutent.</p>
       <dl>
         <dt>Le problème</dt><dd>Aujourd'hui, un souvenir dit « de projet » est en fait attaché à une seule discussion. La discussion suivante sur le même dépôt ne le voit pas.</dd>
         <dt>Ce que ça change</dt><dd>L'IA n'oublie plus d'une discussion à l'autre, et un client reste séparé d'un autre.</dd>
@@ -388,21 +415,21 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
       <p class="petit soft">Les projets de claude.ai ont déjà cet interrupteur.</p>
     </div>
     <figure>
-      <div class="mk" role="img" aria-label="Souvenirs du projet et interrupteur pour y joindre les souvenirs généraux.">
+      <div class="mk" role="img" aria-label="Souvenirs du classeur et interrupteur pour y joindre les souvenirs généraux.">
         <div class="gh">Souvenirs de Boutique Lila</div>
         <div class="r c"><span>La cliente veut ouvrir la boutique avant le 15 mars.</span></div>
         <div class="r c"><span>Les photos des produits arrivent par courriel le lundi.</span></div>
         <div class="r c"><span>Le serveur tourne en France.</span></div>
         <div class="r"><span>Utiliser aussi mes souvenirs généraux</span><span class="fin"><span class="sw off"></span></span></div>
       </div>
-      <figcaption>Interrupteur éteint : ce projet ne voit que ses propres souvenirs.</figcaption>
+      <figcaption>Interrupteur éteint : ce classeur ne voit que ses propres souvenirs.</figcaption>
     </figure>
   </article>
 
   <article class="pt">
     <div class="tx">
       <header><span class="n">8</span><h3>Des fichiers de référence</h3></header>
-      <p class="une">Vous déposez une fois le cahier des charges, une maquette, une grille de prix. Toutes les discussions du projet peuvent les lire.</p>
+      <p class="une">Vous déposez une fois le cahier des charges, une maquette, une grille de prix. Toutes les discussions du classeur peuvent les lire.</p>
       <dl>
         <dt>Le problème</dt><dd>Sinon il faut joindre le même document à chaque nouvelle discussion. C'est ce que les utilisateurs envient le plus aux projets de claude.ai.</dd>
         <dt>Ce que ça change</dt><dd>Les documents qui ne sont pas du code ont enfin leur place à côté des dépôts.</dd>
@@ -411,30 +438,30 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
       <p class="petit soft">Aujourd'hui, les documentations et les compétences sont générales, ou lues dans le dépôt.</p>
     </div>
     <figure>
-      <div class="mk" role="img" aria-label="Trois fichiers de référence d'un projet et un bouton Ajouter un fichier.">
+      <div class="mk" role="img" aria-label="Trois fichiers de référence d'un classeur et un bouton Ajouter un fichier.">
         <div class="gh">Fichiers de Boutique Lila</div>
         <div class="r c"><svg class="ic"><use href="#i-doc"/></svg><span>Cahier des charges.pdf</span><span class="fin">12 pages</span></div>
         <div class="r c"><svg class="ic"><use href="#i-doc"/></svg><span>Maquette accueil.png</span><span class="fin">Image</span></div>
         <div class="r c"><svg class="ic"><use href="#i-doc"/></svg><span>Tarifs 2027.xlsx</span><span class="fin">Tableau</span></div>
         <div class="r"><span class="bt">Ajouter un fichier</span></div>
       </div>
-      <figcaption>Déposés une fois, lus par toutes les discussions du projet.</figcaption>
+      <figcaption>Déposés une fois, lus par toutes les discussions du classeur.</figcaption>
     </figure>
   </article>
 
   <article class="pt">
     <div class="tx">
-      <header><span class="n">9</span><h3>Une page du projet</h3></header>
+      <header><span class="n">9</span><h3>Une page du classeur</h3></header>
       <p class="une">Un seul écran pour tout voir : dépôts, discussions (même archivées), consignes, fichiers, réglages, propositions en attente.</p>
       <dl>
         <dt>Le problème</dt><dd>Un utilisateur de Codex le dit ainsi : il passe son temps à naviguer au lieu de travailler. Dans Working Bob, ces éléments sont répartis entre plusieurs écrans.</dd>
-        <dt>Ce que ça change</dt><dd>On ouvre le projet, on voit où il en est, on reprend.</dd>
+        <dt>Ce que ça change</dt><dd>On ouvre le classeur, on voit où il en est, on reprend.</dd>
       </dl>
       <ul class="meta"><li class="st non">Manque</li><li class="dem">Peu de votes, bien argumentée <span class="jg" data-n="1"><i></i><i></i><i></i><i></i></span></li></ul>
       <p class="petit soft">Des pièces existent : les pages Pull requests et Tickets filtrent déjà par dépôt.</p>
     </div>
     <figure>
-      <div class="mk" role="img" aria-label="Page d'un projet avec des onglets : discussions, dépôts, consignes, fichiers, réglages.">
+      <div class="mk" role="img" aria-label="Page d'un classeur avec des onglets : discussions, dépôts, consignes, fichiers, réglages.">
         <div class="r"><span class="pj a">BL</span><b>Boutique Lila</b><span class="fin">2 vous attendent</span></div>
         <div class="onglets"><span class="on">Discussions 12</span><span>Dépôts 3</span><span>Consignes</span><span>Fichiers 3</span><span>Réglages</span></div>
         <div class="r c"><span class="pa"></span><span>Corriger le panier</span><span class="fin">Attend votre réponse</span></div>
@@ -448,10 +475,10 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
 
   <article class="pt">
     <div class="tx">
-      <header><span class="n">10</span><h3>L'état du projet d'un coup d'œil</h3></header>
-      <p class="une">Un projet replié montre combien de discussions il contient et si l'une d'elles vous attend. Une vue « À vous » réunit ce qui vous attend, tous projets confondus.</p>
+      <header><span class="n">10</span><h3>L'état du classeur d'un coup d'œil</h3></header>
+      <p class="une">Un classeur replié montre combien de discussions il contient et si l'une d'elles vous attend. Une vue « À vous » réunit ce qui vous attend, tous classeurs confondus.</p>
       <dl>
-        <dt>Le problème</dt><dd>Avec plusieurs IA au travail en même temps, on finit par ouvrir chaque projet pour savoir ce qui est fini et ce qui bloque.</dd>
+        <dt>Le problème</dt><dd>Avec plusieurs IA au travail en même temps, on finit par ouvrir chaque classeur pour savoir ce qui est fini et ce qui bloque.</dd>
         <dt>Ce que ça change</dt><dd>Deux questions, deux vues : « où est mon travail ? » et « qu'est-ce qui m'attend ? ».</dd>
       </dl>
       <ul class="meta"><li class="st mi">En partie</li><li class="dem">Demande moyenne, en hausse <span class="jg" data-n="2"><i></i><i></i><i></i><i></i></span></li></ul>
@@ -459,13 +486,13 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
     </div>
     <figure>
       <div class="duo">
-        <div class="mk cote" role="img" aria-label="Projets repliés avec leur nombre de discussions et une pastille quand une discussion attend.">
-          <div class="gh">Par projet</div>
+        <div class="mk cote" role="img" aria-label="Classeurs repliés avec leur nombre de discussions et une pastille quand une discussion attend.">
+          <div class="gh">Par classeur</div>
           <div class="r"><svg class="ic"><use href="#i-next"/></svg><span class="pj a">BL</span><b>Boutique Lila</b><span class="fin">12</span><span class="pa"></span></div>
           <div class="r"><svg class="ic"><use href="#i-next"/></svg><span class="pj b">BV</span><b>Blog de voyage</b><span class="fin">4</span></div>
           <div class="r"><svg class="ic"><use href="#i-next"/></svg><span class="pj c">CP</span><b>Compta perso</b><span class="fin">2</span><span class="pa"></span></div>
         </div>
-        <div class="mk cote" role="img" aria-label="Vue À vous : trois discussions de projets différents qui attendent la personne.">
+        <div class="mk cote" role="img" aria-label="Vue À vous : trois discussions de classeurs différents qui attendent la personne.">
           <div class="gh">À vous · 3</div>
           <div class="r"><span class="pa"></span><span>Corriger le panier<br><small class="soft">Boutique Lila</small></span></div>
           <div class="r"><span class="pa"></span><span>Ajouter les codes promo<br><small class="soft">Boutique Lila</small></span></div>
@@ -479,30 +506,30 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
   <article class="pt">
     <div class="tx">
       <header><span class="n">11</span><h3>Un menu de gauche qui ne bouge pas tout seul</h3></header>
-      <p class="une">Vous choisissez le rangement (par projet ou à plat) et l'ordre (dernier message, nom, ou à la main). Il reste tel que vous l'avez mis.</p>
+      <p class="une">Vous choisissez le rangement (par classeur ou à plat) et l'ordre (dernier message, nom, ou à la main). Il reste tel que vous l'avez mis.</p>
       <dl>
-        <dt>Le problème</dt><dd>Les plus fortes colères viennent de là. Quand Claude a retiré le rangement par dossier, un utilisateur a vu 261 sessions de 31 dossiers devenir une seule liste. Le rangement a été rétabli en cinq jours.</dd>
-        <dt>Ce que ça change</dt><dd>On retrouve chaque projet à sa place, d'un jour à l'autre.</dd>
+        <dt>Le problème</dt><dd>Les plus fortes colères viennent de là. Quand Claude a retiré le rangement par dossier, un utilisateur a vu 261 discussions de 31 dossiers devenir une seule liste. Le rangement a été rétabli en cinq jours.</dd>
+        <dt>Ce que ça change</dt><dd>On retrouve chaque classeur à sa place, d'un jour à l'autre.</dd>
       </dl>
       <ul class="meta"><li class="st mi">En partie</li><li class="dem">Demande forte <span class="jg" data-n="3"><i></i><i></i><i></i><i></i></span></li></ul>
       <p class="petit soft">Aujourd'hui : rangement par dépôt, ordre par dernier message ou par nom, épingle sur une discussion. Pas d'ordre à la main, pas de bloc repliable.</p>
     </div>
     <figure>
-      <div class="mk cote" role="img" aria-label="Menu de gauche avec choix du rangement et de l'ordre, un projet épinglé et des poignées pour déplacer.">
-        <div class="r c"><span>Ranger</span><span class="fin"><b>Par projet</b></span><svg class="ic"><use href="#i-bas"/></svg></div>
+      <div class="mk cote" role="img" aria-label="Menu de gauche avec choix du rangement et de l'ordre, un classeur épinglé et des poignées pour déplacer.">
+        <div class="r c"><span>Ranger</span><span class="fin"><b>Par classeur</b></span><svg class="ic"><use href="#i-bas"/></svg></div>
         <div class="r c"><span>Ordre</span><span class="fin"><b>À la main</b></span><svg class="ic"><use href="#i-bas"/></svg></div>
         <div class="r"><svg class="ic"><use href="#i-flag"/></svg><span class="pj a">BL</span><b>Boutique Lila</b><span class="fin">Épinglé</span></div>
         <div class="r"><svg class="ic"><use href="#i-poi"/></svg><span class="pj c">CP</span><b>Compta perso</b></div>
         <div class="r"><svg class="ic"><use href="#i-poi"/></svg><span class="pj b">BV</span><b>Blog de voyage</b></div>
       </div>
-      <figcaption>Les trois traits : une poignée pour placer un projet où vous voulez.</figcaption>
+      <figcaption>Les trois traits : une poignée pour placer un classeur où vous voulez.</figcaption>
     </figure>
   </article>
 
   <article class="pt">
     <div class="tx">
       <header><span class="n">12</span><h3>Une recherche qui trouve vraiment</h3></header>
-      <p class="une">Chercher par nom de projet, à l'intérieur d'un projet, et dans le texte des messages.</p>
+      <p class="une">Chercher par nom de classeur, à l'intérieur d'un classeur, et dans le texte des messages.</p>
       <dl>
         <dt>Le problème</dt><dd>Dans Working Bob, la recherche ne regarde que le titre de la discussion et le nom du dépôt. Si vous vous souvenez d'un mot dit dans la conversation, vous ne retrouvez rien.</dd>
         <dt>Ce que ça change</dt><dd>On retrouve une vieille discussion par ce qui s'y est dit.</dd>
@@ -525,25 +552,25 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
 
   <article class="pt">
     <div class="tx">
-      <header><span class="n">13</span><h3>Des copies de travail rattachées au projet</h3></header>
-      <p class="une">Une discussion qui travaille dans sa propre copie du dépôt reste rangée sous le projet, reçoit ses consignes et ses réglages, et vous choisissez de quelle branche elle part.</p>
+      <header><span class="n">13</span><h3>Des copies de travail rattachées au classeur</h3></header>
+      <p class="une">Une discussion qui travaille dans sa propre copie du dépôt reste rangée sous le classeur, reçoit ses consignes et ses réglages, et vous choisissez de quelle branche elle part.</p>
       <dl>
-        <dt>Le problème</dt><dd>C'est la famille de plaintes la plus votée : 109 réactions chez Claude, 101 chez Codex. Chez Claude Code, chaque copie redemande les permissions et oublie la mémoire. Dans Working Bob, d'après le code, une copie forme son propre bloc dans le menu, sans les réglages du dossier d'origine.</dd>
-        <dt>Ce que ça change</dt><dd>Travailler dans une copie ne fait plus sortir la discussion de son projet.</dd>
+        <dt>Le problème</dt><dd>C'est la famille de plaintes la plus votée : 109 réactions chez Claude, 101 chez Codex. Chez Claude Code, chaque copie de travail redemande les permissions et oublie les souvenirs. Dans Working Bob, d'après le code, une copie de travail forme son propre bloc dans le menu, sans les réglages du dossier d'origine.</dd>
+        <dt>Ce que ça change</dt><dd>Travailler dans une copie de travail ne fait plus sortir la discussion de son classeur.</dd>
       </dl>
       <ul class="meta"><li class="st mi">En partie</li><li class="dem">Demande très forte <span class="jg" data-n="4"><i></i><i></i><i></i><i></i></span></li></ul>
-      <p class="petit soft">La copie elle-même existe déjà, avec son ménage automatique. Il manque le lien avec le projet.</p>
+      <p class="petit soft">La copie de travail elle-même existe déjà, avec son ménage automatique. Il manque le lien avec le classeur.</p>
     </div>
     <figure>
-      <div class="mk cote" role="img" aria-label="Discussions d'un projet, dont deux travaillent dans une copie, et le choix de la branche de départ.">
+      <div class="mk cote" role="img" aria-label="Discussions d'un classeur, dont deux travaillent dans une copie de travail, et le choix de la branche de départ.">
         <div class="r on"><span class="pj a">BL</span><b>Boutique Lila</b></div>
-        <div class="r in"><svg class="ic"><use href="#i-chat"/></svg><span>Refaire la page d'accueil</span><span class="et">copie · bob/accueil</span></div>
-        <div class="r in"><svg class="ic"><use href="#i-chat"/></svg><span>Corriger le panier</span><span class="et">copie · bob/panier</span></div>
+        <div class="r in"><svg class="ic"><use href="#i-chat"/></svg><span>Refaire la page d'accueil</span><span class="et">copie de travail · bob/accueil</span></div>
+        <div class="r in"><svg class="ic"><use href="#i-chat"/></svg><span>Corriger le panier</span><span class="et">copie de travail · bob/panier</span></div>
         <div class="r in"><svg class="ic"><use href="#i-chat"/></svg><span>Question sur les prix</span><span class="fin">dans le dossier</span></div>
-        <div class="r c"><span>Nouvelle copie : partir de</span><span class="fin"><b>main</b></span><svg class="ic"><use href="#i-bas"/></svg></div>
-        <div class="r soft"><span>Mêmes consignes, mêmes réglages, même mémoire que le projet.</span></div>
+        <div class="r c"><span>Nouvelle copie de travail : partir de</span><span class="fin"><b>main</b></span><svg class="ic"><use href="#i-bas"/></svg></div>
+        <div class="r soft"><span>Mêmes consignes, mêmes réglages, mêmes souvenirs que le classeur.</span></div>
       </div>
-      <figcaption>Les copies restent sous le projet, avec leur branche affichée.</figcaption>
+      <figcaption>Les copies de travail restent sous le classeur, avec leur branche affichée.</figcaption>
     </figure>
   </article>
 </section>
@@ -555,10 +582,10 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
 
   <article class="pt">
     <div class="tx">
-      <header><span class="n">14</span><h3>Le projet vous suit d'un appareil à l'autre</h3></header>
-      <p class="une">Le nom, l'icône, les consignes, les dépôts GitHub et les discussions se retrouvent sur votre autre ordinateur. Vous pouvez refuser un projet sur un appareil.</p>
+      <header><span class="n">14</span><h3>Le classeur vous suit d'un appareil à l'autre</h3></header>
+      <p class="une">Le nom, l'icône, les consignes, les dépôts GitHub et les discussions se retrouvent sur votre autre ordinateur. Vous pouvez refuser un classeur sur un appareil.</p>
       <dl>
-        <dt>Le problème</dt><dd>Codex et T3 Code gardent tout sur une seule machine : 75 réactions le regrettent chez Codex. À l'inverse, certains ne veulent pas voir les projets d'un client sur leur ordinateur personnel, d'où le refus par appareil.</dd>
+        <dt>Le problème</dt><dd>Codex et T3 Code gardent tout sur une seule machine : 75 réactions le regrettent chez Codex. À l'inverse, certains ne veulent pas voir les classeurs d'un client sur leur ordinateur personnel, d'où le refus par appareil.</dd>
         <dt>Ce que ça change</dt><dd>Vous reprenez sur le portable ce que vous avez commencé au bureau.</dd>
       </dl>
       <ul class="meta"><li class="st non">Manque</li><li class="dem">Demande moyenne <span class="jg" data-n="2"><i></i><i></i><i></i><i></i></span></li></ul>
@@ -566,34 +593,34 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
     </div>
     <figure>
       <div class="duo">
-        <div class="mk" role="img" aria-label="Ordinateur du bureau : deux projets.">
+        <div class="mk" role="img" aria-label="Ordinateur du bureau : deux classeurs.">
           <div class="r"><svg class="ic"><use href="#i-ecran"/></svg><b>Ordinateur du bureau</b></div>
           <div class="r c"><span class="pj a">BL</span><span>Boutique Lila</span></div>
           <div class="r c"><span class="pj c">CP</span><span>Compta perso</span></div>
         </div>
-        <div class="mk" role="img" aria-label="Portable : le même projet Boutique Lila, et Compta perso refusé sur cet appareil.">
+        <div class="mk" role="img" aria-label="Portable : le même classeur Boutique Lila, et Compta perso refusé sur cet appareil.">
           <div class="r"><svg class="ic"><use href="#i-ecran"/></svg><b>Portable</b></div>
           <div class="r c"><span class="pj a">BL</span><span>Boutique Lila</span></div>
           <div class="r soft"><span>Compta perso : pas sur cet appareil</span></div>
         </div>
       </div>
-      <figcaption>Le même projet des deux côtés ; un autre gardé sur un seul appareil.</figcaption>
+      <figcaption>Le même classeur des deux côtés ; un autre gardé sur un seul appareil.</figcaption>
     </figure>
   </article>
 
   <article class="pt">
     <div class="tx">
-      <header><span class="n">15</span><h3>Des sous-groupes dans un projet</h3></header>
-      <p class="une">Pour un long chantier, ranger les discussions d'un projet par sujet.</p>
+      <header><span class="n">15</span><h3>Des sous-groupes dans un classeur</h3></header>
+      <p class="une">Pour un long chantier, ranger les discussions d'un classeur par sujet.</p>
       <dl>
-        <dt>Le problème</dt><dd>Un projet qui dure accumule des dizaines de discussions. 82 votes chez T3 Code demandent des groupes faits à la main.</dd>
-        <dt>Ce que ça change</dt><dd>Les discussions d'un même chantier restent ensemble, à l'intérieur du projet.</dd>
+        <dt>Le problème</dt><dd>Un classeur qui dure accumule des dizaines de discussions. 82 votes chez T3 Code demandent des groupes faits à la main.</dd>
+        <dt>Ce que ça change</dt><dd>Les discussions d'un même chantier restent ensemble, à l'intérieur du classeur.</dd>
       </dl>
       <ul class="meta"><li class="st ok">Déjà là, autrement</li><li class="dem">Demande moyenne <span class="jg" data-n="2"><i></i><i></i><i></i><i></i></span></li></ul>
-      <p class="petit soft">Les groupes de discussions existent. Mais aujourd'hui, une discussion groupée quitte le bloc de son dépôt : il faudrait que les groupes vivent dans le projet.</p>
+      <p class="petit soft">Les groupes de discussions existent. Mais aujourd'hui, une discussion groupée quitte le bloc de son dépôt : il faudrait que les groupes vivent dans le classeur.</p>
     </div>
     <figure>
-      <div class="mk cote" role="img" aria-label="Un projet avec deux sous-groupes de discussions.">
+      <div class="mk cote" role="img" aria-label="Un classeur avec deux sous-groupes de discussions.">
         <div class="r on"><span class="pj a">BL</span><b>Boutique Lila</b></div>
         <div class="r in"><svg class="ic"><use href="#i-bas"/></svg><b>Refonte du panier</b><span class="fin">5</span></div>
         <div class="r in" style="margin-left:36px"><svg class="ic"><use href="#i-chat"/></svg><span>Corriger le panier</span></div>
@@ -606,78 +633,78 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
 
   <article class="pt">
     <div class="tx">
-      <header><span class="n">16</span><h3>Un niveau au-dessus des projets</h3></header>
-      <p class="une">Ranger les projets par client, ou séparer le travail de la vie privée.</p>
+      <header><span class="n">16</span><h3>Un niveau au-dessus des classeurs</h3></header>
+      <p class="une">Ranger les classeurs par client, ou séparer le travail de la vie privée.</p>
       <dl>
         <dt>Le problème</dt><dd>Aucun des quatre outils ne le fait. 93 votes le demandent chez T3 Code. Une raison revient : en partage d'écran, ne pas montrer les titres des discussions d'un autre client.</dd>
-        <dt>Ce que ça change</dt><dd>On ne voit qu'un client à la fois, et on change d'espace en un clic.</dd>
+        <dt>Ce que ça change</dt><dd>On ne voit qu'un client à la fois, et on change d'armoire en un clic.</dd>
       </dl>
       <ul class="meta"><li class="st non">Manque</li><li class="dem">Demande forte <span class="jg" data-n="3"><i></i><i></i><i></i><i></i></span></li></ul>
-      <p class="petit soft">À garder pour plus tard : il vaut mieux voir d'abord comment les projets sont utilisés.</p>
+      <p class="petit soft">« Armoire » est une proposition : « espace » sert déjà pour les espaces dans le code. À garder pour plus tard.</p>
     </div>
     <figure>
-      <div class="mk cote" role="img" aria-label="Sélecteur d'espace en haut du menu : client Lila, client Dupont, personnel.">
+      <div class="mk cote" role="img" aria-label="Sélecteur d'armoire en haut du menu : client Lila, client Dupont, personnel.">
         <div class="r c"><b>Cliente Lila</b><svg class="ic" style="margin-left:auto"><use href="#i-bas"/></svg></div>
         <div class="zn">
-          <div class="r on"><span>Cliente Lila</span><span class="fin">2 projets</span></div>
-          <div class="r"><span>Client Dupont</span><span class="fin">3 projets</span></div>
-          <div class="r"><span>Personnel</span><span class="fin">2 projets</span></div>
+          <div class="r on"><span>Cliente Lila</span><span class="fin">2 classeurs</span></div>
+          <div class="r"><span>Client Dupont</span><span class="fin">3 classeurs</span></div>
+          <div class="r"><span>Personnel</span><span class="fin">2 classeurs</span></div>
         </div>
         <div class="r"><span class="pj a">BL</span><b>Boutique Lila</b></div>
         <div class="r"><span class="pj b">NL</span><b>Lettre d'information</b></div>
       </div>
-      <figcaption>Seuls les projets de l'espace choisi sont affichés.</figcaption>
+      <figcaption>Seuls les classeurs de l'armoire choisie sont affichés.</figcaption>
     </figure>
   </article>
 
   <article class="pt">
     <div class="tx">
-      <header><span class="n">17</span><h3>Le travail planifié rattaché au projet</h3></header>
-      <p class="une">Une tâche qui revient (chaque lundi, vérifier les liens) appartient au projet. Ses passages sont rangés à part pour ne pas encombrer la liste.</p>
+      <header><span class="n">17</span><h3>Les tâches planifiées rattachées au classeur</h3></header>
+      <p class="une">Une tâche qui revient (chaque lundi, vérifier les liens) appartient au classeur. Ses passages sont rangés à part pour ne pas encombrer la liste.</p>
       <dl>
         <dt>Le problème</dt><dd>Ailleurs, chaque passage d'une tâche planifiée crée une ligne de plus dans la liste des discussions, qui devient illisible.</dd>
-        <dt>Ce que ça change</dt><dd>On voit ce qui tourne tout seul pour un projet, sans le mélanger au travail du jour.</dd>
+        <dt>Ce que ça change</dt><dd>On voit ce qui tourne tout seul pour un classeur, sans le mélanger au travail du jour.</dd>
       </dl>
       <ul class="meta"><li class="st mi">En partie</li><li class="dem">Demande faible à moyenne <span class="jg" data-n="1"><i></i><i></i><i></i><i></i></span></li></ul>
       <p class="petit soft">Les tâches planifiées, les suites d'étapes et le travail de nuit existent déjà ; chacun vise un dossier.</p>
     </div>
     <figure>
-      <div class="mk" role="img" aria-label="Travail planifié d'un projet : deux tâches, leurs passages repliés.">
-        <div class="gh">Travail planifié · Boutique Lila</div>
+      <div class="mk" role="img" aria-label="Tâches planifiées d'un classeur : deux tâches, leurs passages repliés.">
+        <div class="gh">Tâches planifiées · Boutique Lila</div>
         <div class="r c"><svg class="ic"><use href="#i-hor"/></svg><span>Vérifier les liens cassés<br><small class="soft">Chaque lundi à 8 h</small></span><span class="fin">12 passages</span></div>
         <div class="r c"><svg class="ic"><use href="#i-hor"/></svg><span>Mettre à jour les prix<br><small class="soft">Le 1er du mois</small></span><span class="fin">3 passages</span></div>
         <div class="r soft"><span>Les passages sont repliés ici, hors de la liste des discussions.</span></div>
       </div>
-      <figcaption>Les tâches du projet, et leur historique à part.</figcaption>
+      <figcaption>Les tâches du classeur, et leur historique à part.</figcaption>
     </figure>
   </article>
 
   <article class="pt">
     <div class="tx">
-      <header><span class="n">18</span><h3>L'utilisation et le coût par projet</h3></header>
-      <p class="une">Voir ce que chaque projet a consommé.</p>
+      <header><span class="n">18</span><h3>L'utilisation et le coût par classeur</h3></header>
+      <p class="une">Voir ce que chaque classeur a consommé.</p>
       <dl>
-        <dt>Le problème</dt><dd>Utile pour refacturer un client ou repérer un projet qui coûte trop. Mais peu de gens le demandent, et des outils tiers le font déjà.</dd>
-        <dt>Ce que ça change</dt><dd>Un total par projet, à côté du total général qui existe déjà.</dd>
+        <dt>Le problème</dt><dd>Utile pour refacturer un client ou repérer un classeur qui coûte trop. Mais peu de gens le demandent, et des outils tiers le font déjà.</dd>
+        <dt>Ce que ça change</dt><dd>Un total par classeur, à côté du total général qui existe déjà.</dd>
       </dl>
       <ul class="meta"><li class="st non">Manque</li><li class="dem">Demande faible <span class="jg" data-n="1"><i></i><i></i><i></i><i></i></span></li></ul>
       <p class="petit soft">Simple à ajouter le moment venu : la consommation de chaque message est déjà gardée.</p>
     </div>
     <figure>
-      <div class="mk" role="img" aria-label="Utilisation du mois par projet, avec des barres. Chiffres inventés.">
+      <div class="mk" role="img" aria-label="Utilisation du mois par classeur, avec des barres. Chiffres inventés.">
         <div class="gh">Ce mois-ci · chiffres inventés</div>
         <div class="r c" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px"><span>Boutique Lila</span><b>14,20 €</b><span class="bar" style="width:88%"></span><span></span></div>
         <div class="r c" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px"><span>Compta perso</span><b>4,60 €</b><span class="bar" style="width:29%"></span><span></span></div>
         <div class="r c" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px"><span>Blog de voyage</span><b>2,10 €</b><span class="bar" style="width:13%"></span><span></span></div>
       </div>
-      <figcaption>Un total par projet.</figcaption>
+      <figcaption>Un total par classeur.</figcaption>
     </figure>
   </article>
 
   <article class="pt">
     <div class="tx">
-      <header><span class="n">19</span><h3>Partager un projet</h3></header>
-      <p class="une">Inviter d'autres personnes dans un projet, avec des droits : lire, ou modifier.</p>
+      <header><span class="n">19</span><h3>Partager un classeur</h3></header>
+      <p class="une">Inviter d'autres personnes dans un classeur, avec des droits : lire, ou modifier.</p>
       <dl>
         <dt>Le problème</dt><dd>Les projets de claude.ai se partagent en équipe, avec deux rôles. Les nouveaux « Projects » de Claude, eux, appartiennent à une seule personne.</dd>
         <dt>Ce que ça change</dt><dd>Un collègue retrouve les mêmes consignes, les mêmes fichiers et les discussions partagées.</dd>
@@ -686,7 +713,7 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
       <p class="petit soft">Aujourd'hui, seul existe le lien invité d'une discussion. Le partage demande d'abord la synchronisation (point 14).</p>
     </div>
     <figure>
-      <div class="mk" role="img" aria-label="Personnes d'un projet avec leurs droits et un bouton Inviter.">
+      <div class="mk" role="img" aria-label="Personnes d'un classeur avec leurs droits et un bouton Inviter.">
         <div class="gh">Personnes de Boutique Lila</div>
         <div class="r c"><svg class="ic"><use href="#i-pers"/></svg><span>Vous</span><span class="fin">Propriétaire</span></div>
         <div class="r c"><svg class="ic"><use href="#i-pers"/></svg><span>Camille</span><span class="fin">Peut modifier</span></div>
@@ -700,7 +727,7 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
   <article class="pt">
     <div class="tx">
       <header><span class="n">20</span><h3>Un répartiteur, en option</h3></header>
-      <p class="une">Une IA qui découpe une grosse demande et la confie à plusieurs discussions du projet. En option, et sous un autre nom que « projet ».</p>
+      <p class="une">Une IA qui découpe une grosse demande et la confie à plusieurs discussions du classeur. En option, et sous son propre nom.</p>
       <dl>
         <dt>Le problème</dt><dd>Claude a appelé cela « Projects » et l'a mis à la place du classeur (Cursor aussi, d'après des sources non vérifiées). Les utilisateurs le trouvent utile, mais refusent qu'il remplace le simple rangement : l'un d'eux parle d'« une île fermée ».</dd>
         <dt>Ce que ça change</dt><dd>Pour un gros chantier, vous parlez à un seul interlocuteur ; pour le reste, rien ne change.</dd>
@@ -733,22 +760,22 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
   <p class="lire soft">Tirées des faux pas des autres outils en 2026. Elles valent pour chacun des vingt points.</p></header>
   <div class="cartes">
     <div><h3>Aucun passage sans retour</h3><p>Une discussion rangée par erreur doit pouvoir ressortir. Les nouveaux « Projects » de Claude l'interdisent, et c'est ce qu'on leur reproche le plus.</p></div>
-    <div><h3>Aucun rangement ne disparaît</h3><p>Le jour où les projets arrivent, le rangement actuel par dépôt reste disponible. Son retrait chez Claude a été vécu comme une perte de données.</p></div>
-    <div><h3>Deux vues, pas une</h3><p>La vue par projet et la vue de ce qui vous attend se complètent. T3 Code a remplacé la première par la seconde, puis a dû la remettre.</p></div>
-    <div><h3>Ce qui est partagé se voit</h3><p>On sait toujours qu'une discussion est dans un projet, et quels fichiers, quelles consignes et quels souvenirs elle reçoit.</p></div>
+    <div><h3>Aucun rangement ne disparaît</h3><p>Le jour où les classeurs arrivent, le rangement actuel par dépôt reste disponible. Son retrait chez Claude a été vécu comme une perte de données.</p></div>
+    <div><h3>Deux vues, pas une</h3><p>La vue par classeur et la vue de ce qui vous attend se complètent. T3 Code a remplacé la première par la seconde, puis a dû la remettre.</p></div>
+    <div><h3>Ce qui est partagé se voit</h3><p>On sait toujours qu'une discussion est dans un classeur, et quels fichiers, quelles consignes et quels souvenirs elle reçoit.</p></div>
   </div>
 
   <header style="margin-top:14px"><h2>Par où commencer</h2></header>
   <div class="cartes">
-    <div><h3>D'abord les mots (point 4)</h3><p>Le changement de vocabulaire passe avant le classeur, seul et d'une traite, pour que le mot « projet » soit libre le jour où l'objet arrive.</p></div>
-    <div><h3>Reprendre ce qui existe</h3><p>Les consignes et réglages déjà écrits par dossier deviennent la première matière des projets. Leur reprise se prévoit dès le départ, pour que personne ne perde ses consignes.</p></div>
+    <div><h3>D'abord les mots (point 4)</h3><p>Le changement de vocabulaire passe avant tout le reste, seul et d'une traite : chaque chose a son mot avant l'arrivée des classeurs.</p></div>
+    <div><h3>Reprendre ce qui existe</h3><p>Les consignes et réglages déjà écrits par dossier deviennent la première matière des classeurs. Leur reprise se prévoit dès le départ, pour que personne ne perde ses consignes.</p></div>
   </div>
 </section>
 
 <footer class="pied">
   <p><b>D'où viennent les chiffres.</b> Les votes et réactions ont été relevés sur GitHub le 30 décembre 2026, dans les demandes faites à T3 Code, Claude Code et Codex. Ils mesurent une demande répétée chez des utilisateurs assidus, pas l'avis de tous.</p>
   <p><b>Ce qui reste à confirmer.</b> Cursor, la documentation d'OpenAI, Reddit et Hacker News n'ont pas pu être lus à la source. L'état de Working Bob vient d'une lecture du code de la version 6.1.1, sans lancer l'application.</p>
-  <p>Le détail, avec les sources, est dans le rapport « Gestion des projets code IA ».</p>
+  <p>Le détail, avec les sources, est dans le rapport, écrit avant vos décisions : il dit encore « projet » pour le classeur. Son nom : « Gestion des projets code IA ».</p>
 </footer>
 
 </div>
