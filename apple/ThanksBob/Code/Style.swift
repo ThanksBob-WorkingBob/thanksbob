@@ -40,7 +40,8 @@ enum Palette {
     /// Le terminal reste sombre : les programmes y choisissent leurs couleurs pour un fond noir.
     static var terminal: Color { t.clair ? couleur(0x171717) : nuit }
     static func code(_ g: Coloration.Genre) -> NSColor {
-        NSColor(couleur(switch g { case .mot: t.mot; case .texte: t.texte; case .note: t.note; case .nombre: t.nombre; case .action: t.geste; case .type: t.type }))
+        let c = switch g { case .mot: t.mot; case .texte: t.texte; case .note: t.note; case .nombre: t.nombre; case .action: t.geste; case .type: t.type }
+        return NSColor(couleur(c))
     }
 }
 

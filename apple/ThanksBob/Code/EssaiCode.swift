@@ -1,6 +1,6 @@
 #if os(macOS)
+import AppKit
 import Atelier
-import Foundation
 
 /// Essai automatique de Working Bob (THANKSBOB_ESSAI=workingbob, THANKSBOB_PROJET=dossier) : de vrais fichiers, Git et un vrai terminal ; seule l'IA est jouée.
 @MainActor

@@ -40,7 +40,7 @@ struct IA: Identifiable, Hashable {
     let id: String, nom: String, api: String?, chez: Fournisseur?, mo: Int, fenetre: Int
     var candidate: Candidate { Candidate(id: id, nom: nom, api: api, chez: chez, mo: mo, fenetre: fenetre) }
     /// Place de lecture, en tokens.
-    var lecture: Int { chez == nil ? Etat.lecture : min(fenetre > 0 ? fenetre : 200_000, 200_000) }
+    var lecture: Int { chez == nil ? 8192 : min(fenetre > 0 ? fenetre : 200_000, 200_000) }
 }
 
 @MainActor @Observable

@@ -59,7 +59,7 @@ struct BobQuiMontre: View {
         let calme = reduire || etat.donnees.sansAnimations == true
         TimelineView(.animation(paused: calme || film == nil)) { t in
             let p = calme ? Cle(a: 0) : ici(t.date), pied = UnitPoint(x: 0.5, y: 0.92)
-            Mascotte(geste: geste, cote: cote, chatouilles: false, tenue: .guerrier, tenu: true)
+            Mascotte(geste: geste, cote: cote, tenue: .guerrier, tenu: true, chatouilles: false)
                 .scaleEffect(x: p.l, y: p.h, anchor: pied).rotationEffect(.degrees(p.tour), anchor: pied).offset(x: p.x, y: p.y)
         }
         .overlay(alignment: .leading) { if pose == .sabre { Katana(hauteur: 46).offset(x: cote * 0.9) } }
