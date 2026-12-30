@@ -23,6 +23,8 @@ public enum Demande: Codable, Sendable {
     case abonnements([String: ReglagesOutil]), abonne(Int, Abonnement, String, AbonneDit, String)
     /// Téléphones, simulateurs, Tailscale ; un message gardé dans un fichier le temps d'une commande ; la clé du serveur loué.
     case outillage(Outillage, [String]), message(String), louePaire, loueAdresse(String), loueConf(String), loueOublie
+    /// La commande « workingbob » du terminal.
+    case commandeWB(String?)
     /// Travail de nuit sur un serveur de la personne.
     case nuitVoir(String, String?), nuitConfier(Travail, String), nuitSuivre([Travail]), nuitReprendre(Travail, String), nuitEffacer(Travail, String?)
     /// Terminal : numéro, dossier (nil : dossier personnel), commande (nil : session de la personne), colonnes, lignes.
@@ -98,6 +100,7 @@ public final class Serviteur: NSObject, ServiceAtelier, @unchecked Sendable {
             case .captureFenetre(let n): rendre { try Machine.capture(n) }
             case .outillage(let o, let a): rendre { try Machine.outillage(o, a) }
             case .message(let t): rendre { try Machine.message(t) }
+            case .commandeWB(let j): rendre { try Machine.commandeWB(j) }
             case .louePaire: rendre { try Loue.paire() }
             case .loueAdresse(let ip): rendre { try Loue.adresse(ip); return Rien() }
             case .loueConf(let h): rendre { Loue.conf(h) ?? "" }

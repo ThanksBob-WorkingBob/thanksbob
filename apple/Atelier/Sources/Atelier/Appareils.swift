@@ -10,6 +10,7 @@ public struct Appareil: Hashable, Sendable, Identifiable {
     public enum Sorte: Sendable { case android, avd, ios }
     public enum Etat: Sendable { case pret, absent, accord, arrete }
     public var id: String, nom: String, sorte: Sorte, etat: Etat, os = "", simule = false
+    public init(id: String, nom: String, sorte: Sorte, etat: Etat, os: String = "", simule: Bool = false) { self.id = id; self.nom = nom; self.sorte = sorte; self.etat = etat; self.os = os; self.simule = simule }
 }
 public enum Appareils {
     static func bon(_ m: String, _ t: String) -> Bool { R("^" + m + "$", []).trouve(t) && !t.contains("\n") }
