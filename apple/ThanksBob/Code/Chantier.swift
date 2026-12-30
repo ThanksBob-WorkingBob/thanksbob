@@ -37,6 +37,9 @@ struct Fil: Codable, Identifiable, Hashable {
     var contexte: Contexte?, resume: String?, resumeA: Int?, dernierModele: String?, dernierAppel: Date?, niveau: Int?
     /// Les autres dépôts de cette discussion, son mode, ses demandes en attente, et la discussion d'où part un essai entre plusieurs IA.
     var plus: [UUID]?, mode: Mode?, suite: [String]?, essaiDe: UUID?, modele: String?
+    /// Ce que Claude Code ou Codex a déjà vu de cette discussion.
+    struct Memoire: Codable, Hashable { var id: String, jusqua: Int }
+    var sessions: [String: Memoire]?
     var titre: String { messages.first?.texte ?? L("Nouvelle discussion") }
 }
 
@@ -50,14 +53,20 @@ struct SauvegardeCode: Codable, Equatable {
     var regles: String?, docs: String?, mcp: [ServeurMCP]?, taches: [Tache]?
     /// La suite proposée dans l'éditeur, l'IA des petites demandes, et la lecture des réponses à voix haute.
     var completion: Bool?, petite: String?, voixHaute: Bool?
+    /// Travail de nuit : les travaux confiés, l'adresse et le port du serveur.
+    var nuit: [Travail]?, nuitHote: String?, nuitPort: String?
 }
 
 /// Une IA que l'on peut choisir : installée sur ce Mac, ou branchée avec la clé de la personne.
 struct IA: Identifiable, Hashable {
     let id: String, nom: String, api: String?, chez: Fournisseur?, mo: Int, fenetre: Int
+    /// L'abonnement qui répond, et son modèle s'il est choisi.
+    var abo: Abonnement?
+    var modele: String?
+    var surCeMac: Bool { chez == nil && abo == nil }
     var candidate: Candidate { Candidate(id: id, nom: nom, api: api, chez: chez, mo: mo, fenetre: fenetre) }
     /// Place de lecture, en tokens.
-    var lecture: Int { chez == nil ? 8192 : min(fenetre > 0 ? fenetre : 200_000, 200_000) }
+    var lecture: Int { surCeMac ? 8192 : min(fenetre > 0 ? fenetre : 200_000, 200_000) }
 }
 
 @MainActor @Observable
@@ -126,6 +135,7 @@ final class Chantier {
     var ligne: Ligne?
     struct Ligne: Equatable { var p: String, n: Int }
     var reprises: Reprises?
+    var abonnements: [Abonnement.Etat] = []
     @ObservationIgnored var verifie: (ligne: String, fil: UUID, n: Int)?
     @ObservationIgnored var index: [String: Indexe] = [:]
     @ObservationIgnored var docsLues: [String: (le: Date, pages: [String: String], index: Indexe)] = [:]
@@ -352,7 +362,7 @@ final class Chantier {
     var ias: [IA] {
         var l = Modele.catalogue.filter(etat.installe).map { IA(id: $0.id, nom: $0.nom, api: nil, chez: nil, mo: $0.mo, fenetre: 0) }
         for f in Fournisseur.allCases { l += (donnees.ouvertes[f.rawValue] ?? []).map { IA(id: "p-" + $0.id, nom: $0.nom, api: $0.id, chez: f, mo: 0, fenetre: $0.fenetre) } }
-        return l
+        return l + iasAbonnees
     }
     var auto: Bool { donnees.modele == "auto" && !ias.isEmpty }
     func ia(_ id: String?) -> IA? { id.flatMap { i in ias.first { $0.id == i } } }
@@ -395,6 +405,7 @@ final class Chantier {
         case "trop": L("Trop de terminaux sont ouverts. Fermez-en un.")
         case "point": L("Ce point de retour n’est plus gardé.")
         case "cle": L("GitHub a refusé la connexion. Reliez votre compte à nouveau.")
+        case "outil": L("Cet outil n’est plus installé sur ce Mac.")
         case "mcp": L("Ce serveur ne répond pas.")
         case "mcpcle": L("Ce service demande de vous connecter.")
         case "attendre": L("GitHub reçoit trop de demandes de votre compte. Attendez une minute.")

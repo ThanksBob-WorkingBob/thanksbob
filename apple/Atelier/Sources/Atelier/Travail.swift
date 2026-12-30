@@ -36,6 +36,10 @@ extension Machine {
         let l = try git(r, ["diff", "--name-status", "--no-renames", "--relative", "-z", try arbre(r), n, "--", "."], delai: 60).split(separator: "\0").map(String.init)
         return stride(from: 0, to: l.count - 1, by: 2).map { .init(e: String(l[$0].prefix(1)), p: l[$0 + 1]) }
     }
+    /// Le contenu de fichiers à ce point. nil : absent, ou pas du texte.
+    public static func pointLire(_ c: String, _ n: String, _ l: [String]) throws -> [String?] {
+        let r = try racine(c); try connu(r, n); return l.prefix(400).map { p in (try? place(r, p)).flatMap { _ in try? git(r, ["show", "--no-textconv", n + ":./" + p]) }.flatMap { $0.contains("\0") ? nil : $0 } }
+    }
     /// Remet les fichiers comme à ce point. Rend un point fait juste avant, pour annuler.
     public static func pointVa(_ c: String, _ n: String) throws -> String {
         let r = try racine(c), l = try pointVoir(c, n); guard let avant = try point(c) else { throw Panne("sansgit") }

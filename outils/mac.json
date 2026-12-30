@@ -1153,5 +1153,803 @@
   "Ansehen",
   "見る",
   "보기"
+ ],
+ "Outils de Bob": [
+  "Bob’s tools",
+  "Herramientas de Bob",
+  "Bobs Werkzeuge",
+  "Bobのツール",
+  "Bob의 도구"
+ ],
+ "Autres…": [
+  "Others…",
+  "Otros…",
+  "Andere…",
+  "その他…",
+  "기타…"
+ ],
+ "Image jointe": [
+  "Attached image",
+  "Imagen adjunta",
+  "Angehängtes Bild",
+  "添付画像",
+  "첨부한 이미지"
+ ],
+ "Arrêter la lecture": [
+  "Stop reading",
+  "Detener la lectura",
+  "Vorlesen beenden",
+  "読み上げを停止",
+  "읽기 중지"
+ ],
+ "Lire à voix haute": [
+  "Read aloud",
+  "Leer en voz alta",
+  "Vorlesen",
+  "読み上げる",
+  "소리 내어 읽기"
+ ],
+ "Retirer l’image": [
+  "Remove the image",
+  "Quitar la imagen",
+  "Bild entfernen",
+  "画像を削除",
+  "이미지 제거"
+ ],
+ "Un document ou une image": [
+  "A document or an image",
+  "Un documento o una imagen",
+  "Ein Dokument oder ein Bild",
+  "書類または画像",
+  "문서 또는 이미지"
+ ],
+ "L’image copiée": [
+  "The copied image",
+  "La imagen copiada",
+  "Das kopierte Bild",
+  "コピーした画像",
+  "복사한 이미지"
+ ],
+ "Parler à Bob": [
+  "Talk to Bob",
+  "Hablar con Bob",
+  "Mit Bob sprechen",
+  "Bobに話す",
+  "Bob에게 말하기"
+ ],
+ "Arrêter d’écouter": [
+  "Stop listening",
+  "Dejar de escuchar",
+  "Zuhören beenden",
+  "聞き取りを停止",
+  "듣기 중지"
+ ],
+ "Dites « envoie » à la fin pour envoyer.": [
+  "Say “send” at the end to send.",
+  "Diga «enviar» al final para enviar.",
+  "Sagen Sie am Ende „senden“, um abzuschicken.",
+  "最後に「送信」と言うと送信します。",
+  "끝에 “보내기”라고 말하면 전송됩니다."
+ ],
+ "Ce serveur ne répond pas.": [
+  "This server is not responding.",
+  "Este servidor no responde.",
+  "Dieser Server antwortet nicht.",
+  "このサーバーは応答しません。",
+  "이 서버가 응답하지 않습니다."
+ ],
+ "Ce service demande de vous connecter.": [
+  "This service asks you to sign in.",
+  "Este servicio le pide que inicie sesión.",
+  "Dieser Dienst verlangt eine Anmeldung.",
+  "このサービスはログインが必要です。",
+  "이 서비스는 로그인이 필요합니다."
+ ],
+ "%@ reçoit vos messages et les fichiers utiles, et compte ce que vous utilisez selon ses prix. La clé reste dans le trousseau de ce Mac.": [
+  "%@ receives your messages and the useful files, and charges your usage at its own prices. The key stays in this Mac’s keychain.",
+  "%@ recibe sus mensajes y los archivos útiles, y cobra el uso según sus precios. La clave se queda en el llavero de este Mac.",
+  "%@ erhält Ihre Nachrichten und die nötigen Dateien und berechnet die Nutzung nach eigenen Preisen. Der Schlüssel bleibt im Schlüsselbund dieses Macs.",
+  "%@はあなたのメッセージと必要なファイルを受け取り、独自の料金で利用分を計算します。キーはこのMacのキーチェーンに残ります。",
+  "%@이(가) 메시지와 필요한 파일을 받고, 자체 요금에 따라 사용량을 계산합니다. 키는 이 Mac의 키체인에 남습니다."
+ ],
+ "C’est une estimation faite sur cet appareil. Fixez aussi une limite chez votre fournisseur.": [
+  "This is an estimate made on this device. Set a limit with your provider too.",
+  "Es una estimación hecha en este dispositivo. Fije también un límite con su proveedor.",
+  "Das ist eine Schätzung auf diesem Gerät. Legen Sie auch bei Ihrem Anbieter ein Limit fest.",
+  "この端末での推定値です。提供元でも上限を設定してください。",
+  "이 기기에서 계산한 추정치입니다. 제공업체에서도 한도를 설정하세요."
+ ],
+ "Tablette": [
+  "Tablet",
+  "Tableta",
+  "Tablet",
+  "タブレット",
+  "태블릿"
+ ],
+ "Élément choisi dans la page %@ :": [
+  "Element chosen in the page %@:",
+  "Elemento elegido en la página %@:",
+  "Ausgewähltes Element auf der Seite %@:",
+  "ページ %@ で選んだ要素：",
+  "%@ 페이지에서 선택한 요소:"
+ ],
+ "Dessin sur la page": [
+  "Drawing on the page",
+  "Dibujo sobre la página",
+  "Zeichnung auf der Seite",
+  "ページへの書き込み",
+  "페이지에 그린 그림"
+ ],
+ "L’image montre la page %@. Ce que la personne veut changer est entouré ou dessiné en rouge.": [
+  "The image shows the page %@. What the person wants to change is circled or drawn in red.",
+  "La imagen muestra la página %@. Lo que la persona quiere cambiar está rodeado o dibujado en rojo.",
+  "Das Bild zeigt die Seite %@. Was die Person ändern möchte, ist rot eingekreist oder eingezeichnet.",
+  "画像はページ %@ です。変更したい部分が赤で囲まれるか描かれています。",
+  "이미지는 %@ 페이지입니다. 바꾸고 싶은 부분이 빨간색으로 표시되어 있습니다."
+ ],
+ "Taille de l’écran": [
+  "Screen size",
+  "Tamaño de pantalla",
+  "Bildschirmgröße",
+  "画面サイズ",
+  "화면 크기"
+ ],
+ "Choisir un élément": [
+  "Pick an element",
+  "Elegir un elemento",
+  "Element auswählen",
+  "要素を選ぶ",
+  "요소 선택"
+ ],
+ "La page %@ écrit ces erreurs. Trouvez la cause et corrigez-la :": [
+  "The page %@ writes these errors. Find the cause and fix it:",
+  "La página %@ escribe estos errores. Busque la causa y corríjala:",
+  "Die Seite %@ meldet diese Fehler. Finden Sie die Ursache und beheben Sie sie:",
+  "ページ %@ で次のエラーが出ています。原因を見つけて直してください：",
+  "%@ 페이지에서 다음 오류가 발생합니다. 원인을 찾아 고쳐 주세요:"
+ ],
+ "Joindre à la demande": [
+  "Attach to the request",
+  "Adjuntar a la petición",
+  "An die Anfrage anhängen",
+  "依頼に添付",
+  "요청에 첨부"
+ ],
+ "Règles": [
+  "Rules",
+  "Reglas",
+  "Regeln",
+  "ルール",
+  "규칙"
+ ],
+ "Savoir": [
+  "Knowledge",
+  "Saber",
+  "Wissen",
+  "知識",
+  "지식"
+ ],
+ "Programmé": [
+  "Scheduled",
+  "Programado",
+  "Geplant",
+  "予約",
+  "예약"
+ ],
+ "Bob suit ces règles dans toutes ses réponses. Il lit aussi celles que chaque dépôt écrit pour les IA (AGENTS.md, CLAUDE.md).": [
+  "Bob follows these rules in all his answers. He also reads the ones each repository writes for AIs (AGENTS.md, CLAUDE.md).",
+  "Bob sigue estas reglas en todas sus respuestas. También lee las que cada repositorio escribe para las IA (AGENTS.md, CLAUDE.md).",
+  "Bob befolgt diese Regeln in allen Antworten. Er liest auch die Regeln, die jedes Repository für KIs enthält (AGENTS.md, CLAUDE.md).",
+  "Bobはすべての回答でこのルールに従います。各リポジトリのAI向けルール（AGENTS.md、CLAUDE.md）も読みます。",
+  "Bob은 모든 답변에서 이 규칙을 따릅니다. 각 저장소가 AI용으로 작성한 규칙(AGENTS.md, CLAUDE.md)도 읽습니다."
+ ],
+ "Exemple : écris toujours un essai avec une nouvelle fonction.": [
+  "Example: always write a test with a new function.",
+  "Ejemplo: escribe siempre una prueba con cada función nueva.",
+  "Beispiel: Schreibe zu jeder neuen Funktion einen Test.",
+  "例：新しい関数には必ずテストを書く。",
+  "예: 새 함수에는 항상 테스트를 작성해."
+ ],
+ "Proposer la suite dans l’éditeur": [
+  "Suggest what comes next in the editor",
+  "Proponer la continuación en el editor",
+  "Fortsetzung im Editor vorschlagen",
+  "エディタで続きを提案",
+  "편집기에서 이어질 내용 제안"
+ ],
+ "Pendant que vous écrivez, l’IA propose la suite. Tab la garde. Chaque proposition consomme quelques tokens.": [
+  "While you type, the AI suggests what comes next. Tab keeps it. Each suggestion uses a few tokens.",
+  "Mientras escribe, la IA propone la continuación. Tab la conserva. Cada propuesta consume algunos tokens.",
+  "Während Sie schreiben, schlägt die KI die Fortsetzung vor. Tab übernimmt sie. Jeder Vorschlag verbraucht einige Tokens.",
+  "入力中にAIが続きを提案します。Tabで採用します。提案ごとに少しトークンを使います。",
+  "입력하는 동안 AI가 이어질 내용을 제안합니다. Tab으로 적용합니다. 제안마다 토큰이 조금 사용됩니다."
+ ],
+ "La voix est celle de votre Mac. Rien ne part sur Internet.": [
+  "The voice is your Mac’s own. Nothing goes over the Internet.",
+  "La voz es la de su Mac. Nada sale a Internet.",
+  "Die Stimme ist die Ihres Macs. Nichts geht ins Internet.",
+  "声はMacのものです。インターネットには何も送られません。",
+  "Mac의 음성을 사용합니다. 인터넷으로 아무것도 전송되지 않습니다."
+ ],
+ "La moins chère": [
+  "The cheapest one",
+  "La más barata",
+  "Die günstigste",
+  "一番安いもの",
+  "가장 저렴한 것"
+ ],
+ "IA des petites demandes": [
+  "AI for small requests",
+  "IA de las peticiones pequeñas",
+  "KI für kleine Anfragen",
+  "小さな依頼用のAI",
+  "작은 요청용 AI"
+ ],
+ "La suite dans l’éditeur.": [
+  "Suggestions in the editor.",
+  "La continuación en el editor.",
+  "Vorschläge im Editor.",
+  "エディタでの提案。",
+  "편집기의 제안."
+ ],
+ "Une par ligne : un nom, puis son adresse. Bob y cherche les réponses au lieu de deviner.": [
+  "One per line: a name, then its address. Bob looks there for answers instead of guessing.",
+  "Una por línea: un nombre y su dirección. Bob busca ahí las respuestas en vez de adivinar.",
+  "Eine pro Zeile: ein Name, dann die Adresse. Bob sucht dort nach Antworten, statt zu raten.",
+  "1行に1つ：名前とアドレス。Bobは推測せず、そこで答えを探します。",
+  "한 줄에 하나씩: 이름과 주소. Bob이 추측하지 않고 거기서 답을 찾습니다."
+ ],
+ "Des façons de faire écrites dans le projet, comme .claude/skills. Bob les lit quand la tâche s’y prête.": [
+  "Ways of working written in the project, such as .claude/skills. Bob reads them when the task calls for it.",
+  "Formas de trabajar escritas en el proyecto, como .claude/skills. Bob las lee cuando la tarea lo pide.",
+  "Im Projekt beschriebene Arbeitsweisen, etwa .claude/skills. Bob liest sie, wenn die Aufgabe dazu passt.",
+  ".claude/skillsなど、プロジェクトに書かれた作業方法です。必要なときにBobが読みます。",
+  ".claude/skills처럼 프로젝트에 적힌 작업 방식입니다. 작업에 맞을 때 Bob이 읽습니다."
+ ],
+ "Aucune dans le projet ouvert.": [
+  "None in the open project.",
+  "Ninguna en el proyecto abierto.",
+  "Keine im geöffneten Projekt.",
+  "開いているプロジェクトにはありません。",
+  "열려 있는 프로젝트에 없습니다."
+ ],
+ "Bob retrouve un passage par ce qu’il fait, même sans connaître son nom. L’index se calcule sur ce Mac et ne part nulle part.": [
+  "Bob finds a passage by what it does, even without knowing its name. The index is built on this Mac and goes nowhere.",
+  "Bob encuentra un pasaje por lo que hace, aunque no sepa su nombre. El índice se calcula en este Mac y no sale de él.",
+  "Bob findet eine Stelle anhand ihrer Funktion, auch ohne ihren Namen. Der Index entsteht auf diesem Mac und bleibt dort.",
+  "Bobは名前を知らなくても、働きから該当箇所を見つけます。索引はこのMacで作られ、外に出ません。",
+  "Bob은 이름을 몰라도 하는 일로 코드를 찾습니다. 색인은 이 Mac에서 만들어지며 밖으로 나가지 않습니다."
+ ],
+ "Un serveur MCP donne de nouveaux outils à Bob : vos notes, vos tickets, votre base de données. Bob demande votre accord avant de s’en servir.": [
+  "An MCP server gives Bob new tools: your notes, your tickets, your database. Bob asks for your approval before using them.",
+  "Un servidor MCP da nuevas herramientas a Bob: sus notas, sus tickets, su base de datos. Bob le pide permiso antes de usarlas.",
+  "Ein MCP-Server gibt Bob neue Werkzeuge: Ihre Notizen, Tickets, Ihre Datenbank. Bob fragt Sie, bevor er sie nutzt.",
+  "MCPサーバーはBobに新しいツールを与えます：メモ、チケット、データベースなど。使う前に必ず許可を求めます。",
+  "MCP 서버는 Bob에게 메모, 티켓, 데이터베이스 같은 새 도구를 줍니다. 사용하기 전에 허락을 구합니다."
+ ],
+ "Une adresse, une commande, ou une configuration JSON": [
+  "An address, a command, or a JSON configuration",
+  "Una dirección, un comando o una configuración JSON",
+  "Eine Adresse, ein Befehl oder eine JSON-Konfiguration",
+  "アドレス、コマンド、またはJSON設定",
+  "주소, 명령 또는 JSON 설정"
+ ],
+ "ou collez une clé": [
+  "or paste a key",
+  "o pegue una clave",
+  "oder einen Schlüssel einfügen",
+  "またはキーを貼り付け",
+  "또는 키 붙여넣기"
+ ],
+ "Laisser Bob s’en servir sans demander": [
+  "Let Bob use it without asking",
+  "Dejar que Bob lo use sin preguntar",
+  "Bob ohne Nachfrage nutzen lassen",
+  "確認なしでBobに使わせる",
+  "묻지 않고 Bob이 사용하도록 허용"
+ ],
+ "Services connus": [
+  "Known services",
+  "Servicios conocidos",
+  "Bekannte Dienste",
+  "おなじみのサービス",
+  "알려진 서비스"
+ ],
+ "Collez une adresse en https, une commande comme « npx … », ou une configuration JSON.": [
+  "Paste an https address, a command such as “npx …”, or a JSON configuration.",
+  "Pegue una dirección https, un comando como «npx …» o una configuración JSON.",
+  "Fügen Sie eine https-Adresse, einen Befehl wie „npx …“ oder eine JSON-Konfiguration ein.",
+  "httpsのアドレス、「npx …」のようなコマンド、またはJSON設定を貼り付けてください。",
+  "https 주소, “npx …” 같은 명령 또는 JSON 설정을 붙여넣으세요."
+ ],
+ "%@ outils": [
+  "%@ tools",
+  "%@ herramientas",
+  "%@ Werkzeuge",
+  "ツール %@ 個",
+  "도구 %@개"
+ ],
+ "Connexion nécessaire": [
+  "Sign-in needed",
+  "Hay que iniciar sesión",
+  "Anmeldung nötig",
+  "ログインが必要",
+  "로그인 필요"
+ ],
+ "Une fois": [
+  "Once",
+  "Una vez",
+  "Einmal",
+  "1回だけ",
+  "한 번"
+ ],
+ "Toutes les… heures": [
+  "Every… hours",
+  "Cada… horas",
+  "Alle… Stunden",
+  "…時間ごと",
+  "…시간마다"
+ ],
+ "Bob fait ce travail tout seul, à l’heure choisie. Working Bob doit être ouvert et le Mac allumé ; il ne s’endort pas pendant que Bob travaille. Une demande manquée part à la prochaine ouverture.": [
+  "Bob does this work on his own at the chosen time. Working Bob must be open and the Mac on; it does not sleep while Bob is working. A missed request starts the next time you open the app.",
+  "Bob hace este trabajo solo, a la hora elegida. Working Bob debe estar abierto y el Mac encendido; no se duerme mientras Bob trabaja. Una petición perdida sale en la próxima apertura.",
+  "Bob erledigt diese Arbeit allein zur gewählten Zeit. Working Bob muss offen und der Mac eingeschaltet sein; er schläft nicht ein, solange Bob arbeitet. Eine verpasste Anfrage startet beim nächsten Öffnen.",
+  "選んだ時刻にBobが自動で作業します。Working Bobを開き、Macの電源を入れておいてください。Bobの作業中はスリープしません。逃した依頼は次に開いたときに始まります。",
+  "선택한 시간에 Bob이 스스로 작업합니다. Working Bob이 열려 있고 Mac이 켜져 있어야 하며, Bob이 일하는 동안 잠자기에 들어가지 않습니다. 놓친 요청은 다음에 열 때 시작됩니다."
+ ],
+ "Exemple : lance les essais et corrige ce qui échoue.": [
+  "Example: run the tests and fix what fails.",
+  "Ejemplo: ejecuta las pruebas y corrige lo que falle.",
+  "Beispiel: Führe die Tests aus und behebe, was fehlschlägt.",
+  "例：テストを実行して、失敗したものを直して。",
+  "예: 테스트를 실행하고 실패한 것을 고쳐 줘."
+ ],
+ "Programmer": [
+  "Schedule",
+  "Programar",
+  "Planen",
+  "予約する",
+  "예약하기"
+ ],
+ "prochaine fois : %@": [
+  "next time: %@",
+  "próxima vez: %@",
+  "nächstes Mal: %@",
+  "次回：%@",
+  "다음 실행: %@"
+ ],
+ "terminée": [
+  "finished",
+  "terminada",
+  "beendet",
+  "終了",
+  "완료됨"
+ ],
+ "Retrouvez ce que vous avez déjà dans Claude Code, Codex, VS Code ou Cursor. Bob lit leurs fichiers et n’y change rien.": [
+  "Find what you already have in Claude Code, Codex, VS Code or Cursor. Bob reads their files and changes nothing in them.",
+  "Recupere lo que ya tiene en Claude Code, Codex, VS Code o Cursor. Bob lee sus archivos y no cambia nada.",
+  "Finden Sie wieder, was Sie schon in Claude Code, Codex, VS Code oder Cursor haben. Bob liest deren Dateien und ändert nichts daran.",
+  "Claude Code、Codex、VS Code、Cursorにあるものを引き継げます。Bobはファイルを読むだけで変更しません。",
+  "Claude Code, Codex, VS Code, Cursor에 이미 있는 것을 가져오세요. Bob은 파일을 읽기만 하고 바꾸지 않습니다."
+ ],
+ "Rien trouvé sur ce Mac.": [
+  "Nothing found on this Mac.",
+  "No se encontró nada en este Mac.",
+  "Auf diesem Mac wurde nichts gefunden.",
+  "このMacには見つかりませんでした。",
+  "이 Mac에서 찾지 못했습니다."
+ ],
+ "Dossiers": [
+  "Folders",
+  "Carpetas",
+  "Ordner",
+  "フォルダ",
+  "폴더"
+ ],
+ "Recherche…": [
+  "Searching…",
+  "Buscando…",
+  "Suche…",
+  "検索中…",
+  "검색 중…"
+ ],
+ "Chercher sur ce Mac": [
+  "Search this Mac",
+  "Buscar en este Mac",
+  "Auf diesem Mac suchen",
+  "このMacを検索",
+  "이 Mac에서 검색"
+ ],
+ "Refaire la réponse": [
+  "Redo the answer",
+  "Rehacer la respuesta",
+  "Antwort neu erstellen",
+  "回答をやり直す",
+  "답변 다시 만들기"
+ ],
+ "Discussion d’avant": [
+  "Previous conversation",
+  "Conversación anterior",
+  "Vorherige Unterhaltung",
+  "前の会話",
+  "이전 대화"
+ ],
+ "Discussion d’après": [
+  "Next conversation",
+  "Conversación siguiente",
+  "Nächste Unterhaltung",
+  "次の会話",
+  "다음 대화"
+ ],
+ "Corriger": [
+  "Fix",
+  "Corregir",
+  "Beheben",
+  "直す",
+  "고치기"
+ ],
+ "Modifier avec Bob": [
+  "Edit with Bob",
+  "Modificar con Bob",
+  "Mit Bob ändern",
+  "Bobと編集",
+  "Bob과 수정"
+ ],
+ "Modifier le passage choisi : ⌘ I": [
+  "Edit the selected passage: ⌘ I",
+  "Modificar el pasaje elegido: ⌘ I",
+  "Ausgewählte Stelle ändern: ⌘ I",
+  "選択した部分を編集：⌘ I",
+  "선택한 부분 수정: ⌘ I"
+ ],
+ "Proposer la suite": [
+  "Suggest what comes next",
+  "Proponer la continuación",
+  "Fortsetzung vorschlagen",
+  "続きを提案",
+  "이어질 내용 제안"
+ ],
+ "Que faut-il écrire ici ?": [
+  "What should be written here?",
+  "¿Qué hay que escribir aquí?",
+  "Was soll hier stehen?",
+  "ここに何を書きますか？",
+  "여기에 무엇을 쓸까요?"
+ ],
+ "Que faut-il changer dans ce passage ?": [
+  "What should change in this passage?",
+  "¿Qué hay que cambiar en este pasaje?",
+  "Was soll sich an dieser Stelle ändern?",
+  "この部分の何を変えますか？",
+  "이 부분에서 무엇을 바꿀까요?"
+ ],
+ "Abandonner": [
+  "Discard",
+  "Descartar",
+  "Verwerfen",
+  "破棄",
+  "버리기"
+ ],
+ "Lancer ce serveur MCP sur votre Mac ?": [
+  "Start this MCP server on your Mac?",
+  "¿Iniciar este servidor MCP en su Mac?",
+  "Diesen MCP-Server auf Ihrem Mac starten?",
+  "このMCPサーバーをMacで起動しますか？",
+  "이 MCP 서버를 Mac에서 실행할까요?"
+ ],
+ "Ce programme aura les mêmes droits que vous. Acceptez seulement si vous connaissez son auteur. Il se relancera quand Bob en aura besoin.": [
+  "This program will have the same rights as you. Accept only if you know its author. It will start again whenever Bob needs it.",
+  "Este programa tendrá los mismos derechos que usted. Acepte solo si conoce a su autor. Se volverá a iniciar cuando Bob lo necesite.",
+  "Dieses Programm hat dieselben Rechte wie Sie. Stimmen Sie nur zu, wenn Sie den Autor kennen. Es startet erneut, wenn Bob es braucht.",
+  "このプログラムはあなたと同じ権限を持ちます。作者を知っている場合だけ許可してください。Bobが必要なときに再び起動します。",
+  "이 프로그램은 사용자와 같은 권한을 갖습니다. 만든 사람을 아는 경우에만 허용하세요. Bob이 필요할 때 다시 실행됩니다."
+ ],
+ "Ce service demande une clé : créez-la sur son site, puis collez-la ici.": [
+  "This service needs a key: create it on its website, then paste it here.",
+  "Este servicio pide una clave: créela en su sitio web y péguela aquí.",
+  "Dieser Dienst braucht einen Schlüssel: Erstellen Sie ihn auf dessen Website und fügen Sie ihn hier ein.",
+  "このサービスにはキーが必要です。サイトで作成し、ここに貼り付けてください。",
+  "이 서비스에는 키가 필요합니다. 해당 사이트에서 만든 뒤 여기에 붙여넣으세요."
+ ],
+ "La connexion n’a pas marché. Réessayez.": [
+  "The sign-in did not work. Try again.",
+  "La conexión no funcionó. Inténtelo de nuevo.",
+  "Die Anmeldung hat nicht geklappt. Versuchen Sie es erneut.",
+  "ログインできませんでした。もう一度お試しください。",
+  "로그인하지 못했습니다. 다시 시도하세요."
+ ],
+ "Le texte a changé entre-temps. Redemandez.": [
+  "The text changed in the meantime. Ask again.",
+  "El texto cambió mientras tanto. Vuelva a pedirlo.",
+  "Der Text hat sich inzwischen geändert. Fragen Sie erneut.",
+  "その間に文章が変わりました。もう一度依頼してください。",
+  "그 사이에 텍스트가 바뀌었습니다. 다시 요청하세요."
+ ],
+ "Règles de la personne :": [
+  "The person’s rules:",
+  "Reglas de la persona:",
+  "Regeln der Person:",
+  "ユーザーのルール：",
+  "사용자의 규칙:"
+ ],
+ "Règles écrites dans le dépôt %@%@ :": [
+  "Rules written in the repository %@%@:",
+  "Reglas escritas en el repositorio %@%@:",
+  "Im Repository %@%@ festgelegte Regeln:",
+  "リポジトリ %@%@ に書かれたルール：",
+  "저장소 %@%@에 적힌 규칙:"
+ ],
+ "Laisser Bob utiliser %@ ?": [
+  "Let Bob use %@?",
+  "¿Dejar que Bob use %@?",
+  "Darf Bob %@ nutzen?",
+  "Bobに%@を使わせますか？",
+  "Bob이 %@을(를) 사용하도록 할까요?"
+ ],
+ "Demande programmée lancée : %@": [
+  "Scheduled request started: %@",
+  "Petición programada iniciada: %@",
+  "Geplante Anfrage gestartet: %@",
+  "予約した依頼を開始：%@",
+  "예약한 요청 시작: %@"
+ ],
+ "Le micro est refusé. Autorisez Working Bob dans Réglages Système, Confidentialité et sécurité, Microphone.": [
+  "The microphone is denied. Allow Working Bob in System Settings, Privacy & Security, Microphone.",
+  "El micrófono está denegado. Autorice Working Bob en Ajustes del Sistema, Privacidad y seguridad, Micrófono.",
+  "Das Mikrofon ist gesperrt. Erlauben Sie Working Bob in Systemeinstellungen, Datenschutz & Sicherheit, Mikrofon.",
+  "マイクが許可されていません。システム設定の「プライバシーとセキュリティ」、「マイク」でWorking Bobを許可してください。",
+  "마이크가 거부되었습니다. 시스템 설정의 개인정보 보호 및 보안, 마이크에서 Working Bob을 허용하세요."
+ ],
+ "La dictée est refusée. Autorisez Working Bob dans Réglages Système, Confidentialité et sécurité, Reconnaissance vocale.": [
+  "Dictation is denied. Allow Working Bob in System Settings, Privacy & Security, Speech Recognition.",
+  "El dictado está denegado. Autorice Working Bob en Ajustes del Sistema, Privacidad y seguridad, Reconocimiento de voz.",
+  "Das Diktieren ist gesperrt. Erlauben Sie Working Bob in Systemeinstellungen, Datenschutz & Sicherheit, Spracherkennung.",
+  "音声入力が許可されていません。システム設定の「プライバシーとセキュリティ」、「音声認識」でWorking Bobを許可してください。",
+  "받아쓰기가 거부되었습니다. 시스템 설정의 개인정보 보호 및 보안, 음성 인식에서 Working Bob을 허용하세요."
+ ],
+ "La dictée n’est pas disponible dans cette langue sur ce Mac.": [
+  "Dictation is not available in this language on this Mac.",
+  "El dictado no está disponible en este idioma en este Mac.",
+  "Das Diktieren ist auf diesem Mac in dieser Sprache nicht verfügbar.",
+  "このMacでは、この言語の音声入力を利用できません。",
+  "이 Mac에서는 이 언어로 받아쓰기를 사용할 수 없습니다."
+ ],
+ "Aucun micro trouvé.": [
+  "No microphone found.",
+  "No se encontró ningún micrófono.",
+  "Kein Mikrofon gefunden.",
+  "マイクが見つかりません。",
+  "마이크를 찾을 수 없습니다."
+ ],
+ "Gardez ou refusez d’abord les modifications qui attendent : %@ écrit directement dans le dossier.": [
+  "Keep or refuse the pending changes first: %@ writes directly in the folder.",
+  "Conserve o rechace primero los cambios pendientes: %@ escribe directamente en la carpeta.",
+  "Behalten oder verwerfen Sie zuerst die offenen Änderungen: %@ schreibt direkt in den Ordner.",
+  "先に保留中の変更を採用するか破棄してください。%@はフォルダに直接書き込みます。",
+  "먼저 대기 중인 변경을 적용하거나 거절하세요. %@은(는) 폴더에 직접 씁니다."
+ ],
+ "Laisser %@ écrire dans ce dossier ?": [
+  "Let %@ write in this folder?",
+  "¿Dejar que %@ escriba en esta carpeta?",
+  "Darf %@ in diesen Ordner schreiben?",
+  "%@にこのフォルダへの書き込みを許可しますか？",
+  "%@이(가) 이 폴더에 쓰도록 할까요?"
+ ],
+ "Ce projet n’utilise pas Git : aucun point de retour ne peut être gardé avant.": [
+  "This project does not use Git: no restore point can be kept beforehand.",
+  "Este proyecto no usa Git: no se puede guardar antes un punto de retorno.",
+  "Dieses Projekt nutzt kein Git: Vorher kann kein Rückkehrpunkt gesichert werden.",
+  "このプロジェクトはGitを使っていないため、事前に復元ポイントを残せません。",
+  "이 프로젝트는 Git을 사용하지 않아 미리 복원 지점을 남길 수 없습니다."
+ ],
+ "Les autres dépôts de cette discussion :": [
+  "The other repositories of this conversation:",
+  "Los otros repositorios de esta conversación:",
+  "Die anderen Repositories dieser Unterhaltung:",
+  "この会話のほかのリポジトリ：",
+  "이 대화의 다른 저장소:"
+ ],
+ "La limite de votre abonnement est atteinte. Elle se termine à %@.": [
+  "Your subscription limit is reached. It ends at %@.",
+  "Ha alcanzado el límite de su suscripción. Termina a las %@.",
+  "Das Limit Ihres Abos ist erreicht. Es endet um %@.",
+  "サブスクリプションの上限に達しました。%@に解除されます。",
+  "구독 한도에 도달했습니다. %@에 풀립니다."
+ ],
+ "%@ s’est arrêté.": [
+  "%@ stopped.",
+  "%@ se detuvo.",
+  "%@ wurde beendet.",
+  "%@が停止しました。",
+  "%@이(가) 중지되었습니다."
+ ],
+ "Cette adresse n’a pas la bonne forme. Exemple : bob@203.0.113.10": [
+  "This address is not in the right form. Example: bob@203.0.113.10",
+  "Esta dirección no tiene la forma correcta. Ejemplo: bob@203.0.113.10",
+  "Diese Adresse hat nicht die richtige Form. Beispiel: bob@203.0.113.10",
+  "アドレスの形式が正しくありません。例：bob@203.0.113.10",
+  "주소 형식이 올바르지 않습니다. 예: bob@203.0.113.10"
+ ],
+ "Le serveur a refusé votre clé SSH. Ajoutez la clé de ce Mac chez votre hébergeur.": [
+  "The server refused your SSH key. Add this Mac’s key at your host.",
+  "El servidor rechazó su clave SSH. Añada la clave de este Mac en su proveedor.",
+  "Der Server hat Ihren SSH-Schlüssel abgelehnt. Fügen Sie den Schlüssel dieses Macs bei Ihrem Hoster hinzu.",
+  "サーバーがSSHキーを拒否しました。このMacのキーをホスト側に追加してください。",
+  "서버가 SSH 키를 거부했습니다. 호스팅 업체에 이 Mac의 키를 추가하세요."
+ ],
+ "Ce serveur n’est plus celui que ce Mac connaît. Vérifiez auprès de votre hébergeur avant de continuer.": [
+  "This server is no longer the one this Mac knows. Check with your host before going on.",
+  "Este servidor ya no es el que este Mac conoce. Compruébelo con su proveedor antes de continuar.",
+  "Dieser Server ist nicht mehr der, den dieser Mac kennt. Fragen Sie Ihren Hoster, bevor Sie fortfahren.",
+  "このサーバーは、このMacが知っているものと違います。続ける前にホストに確認してください。",
+  "이 서버는 이 Mac이 알던 서버가 아닙니다. 계속하기 전에 호스팅 업체에 확인하세요."
+ ],
+ "Ce serveur ne répond pas. Vérifiez l’adresse et qu’il est allumé.": [
+  "This server is not responding. Check the address and that it is on.",
+  "Este servidor no responde. Compruebe la dirección y que esté encendido.",
+  "Dieser Server antwortet nicht. Prüfen Sie die Adresse und ob er eingeschaltet ist.",
+  "サーバーが応答しません。アドレスと電源を確認してください。",
+  "서버가 응답하지 않습니다. 주소와 전원을 확인하세요."
+ ],
+ "Ce projet est trop gros pour être envoyé : 500 Mo au plus.": [
+  "This project is too big to send: 500 MB at most.",
+  "Este proyecto es demasiado grande para enviarlo: 500 MB como máximo.",
+  "Dieses Projekt ist zu groß zum Senden: höchstens 500 MB.",
+  "プロジェクトが大きすぎて送れません（最大500 MB）。",
+  "프로젝트가 너무 커서 보낼 수 없습니다. 최대 500MB입니다."
+ ],
+ "Ouvrez le dossier principal du dépôt, pas un dossier dedans.": [
+  "Open the main folder of the repository, not a folder inside it.",
+  "Abra la carpeta principal del repositorio, no una carpeta dentro.",
+  "Öffnen Sie den Hauptordner des Repositorys, nicht einen Unterordner.",
+  "リポジトリのメインフォルダを開いてください。中のフォルダではありません。",
+  "하위 폴더가 아니라 저장소의 기본 폴더를 여세요."
+ ],
+ "Le serveur a répondu une erreur.": [
+  "The server answered with an error.",
+  "El servidor respondió con un error.",
+  "Der Server hat einen Fehler gemeldet.",
+  "サーバーがエラーを返しました。",
+  "서버가 오류로 응답했습니다."
+ ],
+ "Vos fichiers ont changé entre-temps. Le travail est rangé dans la branche %@.": [
+  "Your files changed in the meantime. The work is kept in the branch %@.",
+  "Sus archivos cambiaron mientras tanto. El trabajo está en la rama %@.",
+  "Ihre Dateien haben sich inzwischen geändert. Die Arbeit liegt im Branch %@.",
+  "その間にファイルが変わりました。作業はブランチ %@ にあります。",
+  "그 사이에 파일이 바뀌었습니다. 작업은 %@ 브랜치에 보관되어 있습니다."
+ ],
+ "Fichiers changés :": [
+  "Changed files:",
+  "Archivos cambiados:",
+  "Geänderte Dateien:",
+  "変更されたファイル：",
+  "변경된 파일:"
+ ],
+ "Le serveur ne répond pas. Retirer quand même de la liste ?": [
+  "The server is not responding. Remove it from the list anyway?",
+  "El servidor no responde. ¿Quitarlo de la lista de todos modos?",
+  "Der Server antwortet nicht. Trotzdem aus der Liste entfernen?",
+  "サーバーが応答しません。それでも一覧から削除しますか？",
+  "서버가 응답하지 않습니다. 그래도 목록에서 제거할까요?"
+ ],
+ "Le travail peut continuer sur le serveur.": [
+  "The work may go on on the server.",
+  "El trabajo puede seguir en el servidor.",
+  "Die Arbeit kann auf dem Server weiterlaufen.",
+  "サーバー上で作業が続くことがあります。",
+  "서버에서 작업이 계속될 수 있습니다."
+ ],
+ "Cette discussion ne peut pas être partagée.": [
+  "This conversation cannot be shared.",
+  "Esta conversación no se puede compartir.",
+  "Diese Unterhaltung kann nicht geteilt werden.",
+  "この会話は共有できません。",
+  "이 대화는 공유할 수 없습니다."
+ ],
+ "Copier un lien vers cette discussion ?": [
+  "Copy a link to this conversation?",
+  "¿Copiar un enlace a esta conversación?",
+  "Link zu dieser Unterhaltung kopieren?",
+  "この会話へのリンクをコピーしますか？",
+  "이 대화의 링크를 복사할까요?"
+ ],
+ "La personne qui a ce lien lit une copie de la discussion, sans compte. Tout est dans le lien : il ne peut pas être repris. Vérifiez qu’elle ne contient ni mot de passe ni clé.": [
+  "Anyone with this link reads a copy of the conversation, without an account. Everything is in the link: it cannot be taken back. Check that it contains no password or key.",
+  "Quien tenga este enlace lee una copia de la conversación, sin cuenta. Todo está en el enlace: no se puede retirar. Compruebe que no contenga contraseñas ni claves.",
+  "Wer diesen Link hat, liest eine Kopie der Unterhaltung, ohne Konto. Alles steckt im Link: Er lässt sich nicht zurücknehmen. Prüfen Sie, dass kein Passwort und kein Schlüssel darin steht.",
+  "リンクを持つ人は、アカウントなしで会話のコピーを読めます。内容はすべてリンクに含まれ、取り消せません。パスワードやキーがないか確認してください。",
+  "이 링크가 있으면 계정 없이 대화 사본을 읽을 수 있습니다. 모든 내용이 링크에 들어 있어 되돌릴 수 없습니다. 비밀번호나 키가 없는지 확인하세요."
+ ],
+ "Lien copié. Le début de la discussion n’a pas tenu dans le lien.": [
+  "Link copied. The beginning of the conversation did not fit in the link.",
+  "Enlace copiado. El principio de la conversación no cabía en el enlace.",
+  "Link kopiert. Der Anfang der Unterhaltung passte nicht in den Link.",
+  "リンクをコピーしました。会話の最初の部分は入りませんでした。",
+  "링크를 복사했습니다. 대화의 앞부분은 링크에 들어가지 않았습니다."
+ ],
+ "Lien copié.": [
+  "Link copied.",
+  "Enlace copiado.",
+  "Link kopiert.",
+  "リンクをコピーしました。",
+  "링크를 복사했습니다."
+ ],
+ "Copier un lien à partager": [
+  "Copy a link to share",
+  "Copiar un enlace para compartir",
+  "Link zum Teilen kopieren",
+  "共有リンクをコピー",
+  "공유 링크 복사"
+ ],
+ "Cet outil n’est plus installé sur ce Mac.": [
+  "This tool is no longer installed on this Mac.",
+  "Esta herramienta ya no está instalada en este Mac.",
+  "Dieses Werkzeug ist auf diesem Mac nicht mehr installiert.",
+  "このツールはこのMacにもうありません。",
+  "이 도구가 이 Mac에 더 이상 설치되어 있지 않습니다."
+ ],
+ "Ou avec une clé, payée au token :": [
+  "Or with a key, paid per token:",
+  "O con una clave, pagada por token:",
+  "Oder mit einem Schlüssel, pro Token bezahlt:",
+  "またはキーで（トークンごとの支払い）：",
+  "또는 키로(토큰당 결제):"
+ ],
+ "Avec votre abonnement %@": [
+  "With your %@ subscription",
+  "Con su suscripción a %@",
+  "Mit Ihrem %@-Abo",
+  "%@のサブスクリプションで",
+  "%@ 구독으로"
+ ],
+ "Installez %@, l’outil officiel. Il répond ici, sans clé.": [
+  "Install %@, the official tool. It answers here, without a key.",
+  "Instale %@, la herramienta oficial. Responde aquí, sin clave.",
+  "Installieren Sie %@, das offizielle Werkzeug. Es antwortet hier, ohne Schlüssel.",
+  "公式ツールの%@をインストールします。キーなしでここで答えます。",
+  "공식 도구인 %@을(를) 설치하세요. 키 없이 여기서 답합니다."
+ ],
+ "%@ est installé. Connectez-le à votre compte.": [
+  "%@ is installed. Connect it to your account.",
+  "%@ está instalado. Conéctelo a su cuenta.",
+  "%@ ist installiert. Verbinden Sie es mit Ihrem Konto.",
+  "%@はインストール済みです。アカウントに接続してください。",
+  "%@이(가) 설치되어 있습니다. 계정에 연결하세요."
+ ],
+ "Prêt. Choisissez %@ dans la liste des IA.": [
+  "Ready. Choose %@ in the list of AIs.",
+  "Listo. Elija %@ en la lista de IA.",
+  "Bereit. Wählen Sie %@ in der KI-Liste.",
+  "準備完了。AIの一覧で%@を選んでください。",
+  "준비되었습니다. AI 목록에서 %@을(를) 선택하세요."
+ ],
+ "Confiez un travail à votre serveur et fermez le Mac : il continue. Au matin, vous reprenez le résultat dans votre projet.": [
+  "Hand work to your server and close the Mac: it goes on. In the morning, you take the result back into your project.",
+  "Confíe un trabajo a su servidor y cierre el Mac: continúa. Por la mañana, recupera el resultado en su proyecto.",
+  "Geben Sie Ihrem Server eine Arbeit und schließen Sie den Mac: Sie läuft weiter. Am Morgen holen Sie das Ergebnis in Ihr Projekt.",
+  "サーバーに作業を任せてMacを閉じても、作業は続きます。朝、結果をプロジェクトに取り込めます。",
+  "서버에 작업을 맡기고 Mac을 닫아도 계속됩니다. 아침에 결과를 프로젝트로 가져오세요."
+ ],
+ "Un serveur Linux avec au moins 4 Go de mémoire, ouvert par une clé SSH. Votre projet reste entre ce Mac, votre serveur et l’IA que vous choisissez.": [
+  "A Linux server with at least 4 GB of memory, opened by an SSH key. Your project stays between this Mac, your server and the AI you choose.",
+  "Un servidor Linux con al menos 4 GB de memoria, abierto con una clave SSH. Su proyecto queda entre este Mac, su servidor y la IA que elija.",
+  "Ein Linux-Server mit mindestens 4 GB Speicher und SSH-Schlüssel. Ihr Projekt bleibt zwischen diesem Mac, Ihrem Server und der gewählten KI.",
+  "SSHキーで入れる、メモリ4 GB以上のLinuxサーバー。プロジェクトはこのMac、サーバー、選んだAIの間だけで扱われます。",
+  "SSH 키로 접속하는 메모리 4GB 이상의 Linux 서버. 프로젝트는 이 Mac, 서버, 선택한 AI 사이에만 있습니다."
+ ],
+ "Git n’est pas installé sur ce serveur : il en faut un.": [
+  "Git is not installed on this server: it is needed.",
+  "Git no está instalado en este servidor: es necesario.",
+  "Git ist auf diesem Server nicht installiert, wird aber gebraucht.",
+  "このサーバーにはGitがありません。Gitが必要です。",
+  "이 서버에 Git이 없습니다. Git이 필요합니다."
+ ],
+ "Une copie du projet part sur votre serveur, sans les fichiers de mots de passe. L’IA y travaille sans demander, douze heures au plus.": [
+  "A copy of the project goes to your server, without the password files. The AI works there without asking, for twelve hours at most.",
+  "Una copia del proyecto va a su servidor, sin los archivos de contraseñas. La IA trabaja allí sin preguntar, doce horas como máximo.",
+  "Eine Kopie des Projekts geht an Ihren Server, ohne die Passwortdateien. Die KI arbeitet dort ohne Rückfrage, höchstens zwölf Stunden.",
+  "パスワードのファイルを除いたプロジェクトのコピーがサーバーに送られます。AIは確認なしで最長12時間作業します。",
+  "비밀번호 파일을 뺀 프로젝트 사본이 서버로 전송됩니다. AI는 묻지 않고 최대 12시간 작업합니다."
  ]
 }

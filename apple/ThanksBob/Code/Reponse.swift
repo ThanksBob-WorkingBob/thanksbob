@@ -146,7 +146,9 @@ extension Chantier {
         if plus { r = (min(2, max(r.n, avant ?? 0) + 1), .plus) }
         let chaud = f.dernierAppel.map { Date().timeIntervalSince($0) < 300 } ?? false, l = ias
         let o = Auto.Contexte(projet: true, contexte: f.contexte?.pris ?? 2000, nouveau: Self.jetons(t), depense: reste, avec: f.dernierModele, chaud: chaud)
-        guard let c = Auto.choisir(r.n, l.map(\.candidate), o), let x = l.first(where: { $0.id == c.id }) else { return nil }
+        // Un abonnement ne se choisit pas tout seul : il écrit directement et sa limite est partagée. Il répond s'il est seul.
+        guard l.contains(where: { $0.abo == nil }) else { return l.first.map { ($0, .medium, nil) } }
+        guard let c = Auto.choisir(r.n, l.filter { $0.abo == nil }.map(\.candidate), o), let x = l.first(where: { $0.id == c.id }) else { return nil }
         return (x, Auto.effort(r.n, c) ?? effort(x), .init(n: r.n, p: r.p))
     }
 
@@ -156,7 +158,7 @@ extension Chantier {
         var m = MessageCode(deMoi: false, texte: "", modele: x.nom); m.choix = choix
         if let c = choix { changer(id) { $0.niveau = c.n } }
         do {
-            if let chez = x.chez { try await avecOutils(id, p, x, chez, eff, &m, k) } else {
+            if let o = x.abo { try await parAbonnement(id, p, o, x, eff, &m, k) } else if let chez = x.chez { try await avecOutils(id, p, x, chez, eff, &m, k) } else {
                 // Une IA de ce Mac ne fait qu'une chose à la fois : les autres discussions attendent leur tour.
                 while cours.contains(where: { $0.key != id && $0.value.surMac }) { try await Task.sleep(for: .milliseconds(200)) }
                 k.surMac = true; defer { k.surMac = false }; try await surMac(id, p, x, t, &m, k)
@@ -165,7 +167,7 @@ extension Chantier {
             if m.texte.isEmpty, m.bilan == nil { m.texte = L("\(x.nom) n’a rien répondu. Reformulez ou choisissez une autre IA."); m.panne = true }
         } catch {
             if Task.isCancelled || error is CancellationError { m.texte = m.texte.isEmpty ? L("Réponse arrêtée.") : m.texte } else {
-                m.panne = true; m.texte = [m.texte, x.chez.map { Self.panne(error, $0) } ?? (Modele.trouver(x.id).flatMap { Etat.dire(error, $0) } ?? "")].filter { !$0.isEmpty }.joined(separator: "\n\n")
+                m.panne = true; m.texte = [m.texte, x.abo.map { _ in Self.motif((error as? Atelier.Panne)?.code ?? "") } ?? x.chez.map { Self.panne(error, $0) } ?? (Modele.trouver(x.id).flatMap { Etat.dire(error, $0) } ?? "")].filter { !$0.isEmpty }.joined(separator: "\n\n")
             }
         }
         m.etapes = k.gestes.isEmpty ? nil : k.gestes
@@ -297,7 +299,7 @@ extension Chantier {
 
     /// Remplace le début d'une longue discussion par un résumé : les demandes suivantes coûtent moins.
     func resumer(_ id: UUID) async {
-        guard !occupe(id), let f = donnees.fils.first(where: { $0.id == id }), let x = ia else { return }
+        guard !occupe(id), let f = donnees.fils.first(where: { $0.id == id }), let x = ia.flatMap({ $0.abo == nil ? $0 : nil }) ?? petite else { return }
         if x.chez == nil, cours.values.contains(where: \.surMac) { annonce = L("Attendez la fin de la réponse."); return }
         let co = Cours(); co.surMac = x.chez == nil; cours[id] = co; defer { cours[id] = nil }
         let place = x.chez == nil ? 9000 : 400_000

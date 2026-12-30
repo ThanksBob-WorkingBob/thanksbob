@@ -50,6 +50,11 @@ final class Liaison: NSObject, EcouteAtelier, @unchecked Sendable {
         do { try await faire(.ouvrir(n, dossier, commande, colonnes, lignes)) } catch { oublier(n); throw error }
         return n
     }
+    /// Un programme qui parle au fil de l'eau. Rend son numéro.
+    func suivre(_ recu: @escaping @MainActor (Data) -> Void, _ fini: @escaping @MainActor (Int) -> Void, _ d: (Int) -> Demande) async throws -> Int {
+        let n = noter({ x in DispatchQueue.main.async { MainActor.assumeIsolated { recu(x) } } }, { c in DispatchQueue.main.async { MainActor.assumeIsolated { fini(c) } } })
+        do { try await faire(d(n)) } catch { oublier(n); throw error }; return n
+    }
     private func noter(_ r: @escaping (Data) -> Void, _ f: @escaping (Int) -> Void) -> Int { verrou.lock(); defer { verrou.unlock() }; dernier += 1; ecoutes[dernier] = (r, f); return dernier }
     private func oublier(_ n: Int) { verrou.lock(); ecoutes[n] = nil; verrou.unlock() }
     private func ecoute(_ n: Int) -> (recu: (Data) -> Void, fini: (Int) -> Void)? { verrou.lock(); defer { verrou.unlock() }; return ecoutes[n] }

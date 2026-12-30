@@ -101,7 +101,7 @@ extension Chantier {
 
     /// L'IA la moins chère parmi celles qui sont branchées, sinon celle du Mac.
     var petite: IA? {
-        ia(donnees.petite) ?? ias.filter { $0.api != nil }.min { a, b in (Prix.de(a.api!)?.recus ?? 1e9) < (Prix.de(b.api!)?.recus ?? 1e9) } ?? ias.first
+        ia(donnees.petite) ?? ias.filter { $0.api != nil }.min { a, b in (Prix.de(a.api!)?.recus ?? 1e9) < (Prix.de(b.api!)?.recus ?? 1e9) } ?? ias.first { $0.abo == nil }
     }
     func courte(_ x: IA, _ s: String, _ t: String, max: Int, effort: Effort = .low) async throws -> String {
         if let chez = x.chez, let api = x.api {
@@ -124,7 +124,7 @@ extension Chantier {
     }
     /// Modifie le passage choisi, sur place. Rien n'est changé avant l'accord de la personne.
     func retoucher() async {
-        guard let k = retouche, !k.consigne.trimmingCharacters(in: .whitespaces).isEmpty, let t = textes[k.p]?.h, let x = ia ?? petite else { return }
+        guard let k = retouche, !k.consigne.trimmingCharacters(in: .whitespaces).isEmpty, let t = textes[k.p]?.h, let x = ia.flatMap({ $0.abo == nil ? $0 : nil }) ?? petite else { return }
         guard !Depot.secret(k.p) else { annonce = L("Ce fichier peut contenir un mot de passe : il n’est jamais montré à une IA."); return }
         retouche?.attend = true; retouche?.apres = nil; defer { retouche?.attend = false }
         let (s, d) = Proposer.place(k.p, t, k.r, k.consigne)

@@ -152,6 +152,16 @@ enum EssaiCode {
         // Une demande programmée part à l'heure, et les autres outils se lisent.
         if let p = c.donnees.projets.first { var t = Tache(projet: p.id, demande: "Bonjour", rythme: .jour, heure: 9, minute: 0); t.prochain = Date().addingTimeInterval(-60); c.donnees.taches = [t]; let n = c.donnees.fils.count; c.partir(); await attendre(20) { c.cours.isEmpty }; voir("demande programmée", c.donnees.fils.count == n + 1 && (c.donnees.taches?.first?.prochain ?? .distantPast) > Date()); if let f = c.donnees.fils.last { c.supprimer(f.id) }; c.donnees.taches = nil }
         await c.chercherReprises(); voir("autres outils cherchés", c.reprises != nil, c.annonce ?? "")
+        // Un abonnement : un faux « claude », rangé où l'outil officiel s'installe, change un fichier du dossier.
+        let bin = (dossier as NSString).deletingLastPathComponent + "/.local/bin"; _ = try? await c.lancer("mkdir -p '\(bin)' && [ ! -e '\(bin)/claude' ] && cp '\(dossier)/../faux-claude' '\(bin)/claude' && chmod +x '\(bin)/claude'", dossier: dossier)
+        await c.chercherAbonnements(); let abo = c.iasAbonnees.first; voir("abonnement trouvé", abo?.abo == .claude, "\(c.abonnements)")
+        if let abo, let p = c.donnees.projets.first {
+            let f = Fil(projet: p.id); c.donnees.fils.append(f); c.changer(f.id) { $0.modele = abo.id }; c.aller(f.id); c.envoyer("Ajoute une ligne", dans: f.id); await attendre(30) { !c.occupe(f.id) }
+            let r = c.fil?.messages.last; voir("réponse de l’abonnement", r?.texte == "C’est fait." && r?.bilan?.map(\.p) == ["note.txt"] && r?.suite == .ecrit && c.fil?.sessions?["claude"]?.id == "s-1", "\(String(describing: r))"); await photo("abonnement")
+            c.changer(f.id) { $0.mode = .plan }; c.envoyer("Et ensuite ?", dans: f.id); await attendre(30) { !c.occupe(f.id) }; voir("mode plan de l’abonnement", c.fil?.messages.last?.bilan == nil && c.fil?.messages.last?.plan == true, "\(String(describing: c.fil?.messages.last))")
+            if let f = c.fil { let l = Chantier.lien(f); voir("lien à partager", l?.url.hasPrefix("https://app.thanksbob.app/invite.html#") == true && l?.coupe == 0); print("ESSAI LIEN \(l?.url ?? "")") }
+            _ = try? await c.lancer("rm -f note.txt '\(bin)/claude'", dossier: dossier); c.supprimer(f.id); c.abonnements = []
+        }
         voir("ordre « envoie »", Voix.ordre("Ajoute un bouton, envoie.") == ("Ajoute un bouton", true) && Voix.ordre("J’envoie un colis") == ("J’envoie un colis", false))
         if let f = c.donnees.fils.first(where: { !$0.messages.isEmpty }) { c.aller(f.id); await c.relire() }
     }

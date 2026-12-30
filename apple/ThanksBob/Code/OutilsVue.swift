@@ -5,8 +5,8 @@ import SwiftUI
 /// Ce que Bob peut faire de plus, réglé à un seul endroit.
 struct OutilsVue: View {
     @Environment(Chantier.self) private var c
-    enum Partie: String, CaseIterable { case regles, docs, mcp, taches, reprendre
-        var nom: String { switch self { case .regles: L("Règles"); case .docs: L("Savoir"); case .mcp: L("Serveurs MCP"); case .taches: L("Programmé"); case .reprendre: L("Reprendre") } }
+    enum Partie: String, CaseIterable { case regles, docs, mcp, taches, nuit, reprendre
+        var nom: String { switch self { case .regles: L("Règles"); case .docs: L("Savoir"); case .mcp: L("Serveurs MCP"); case .taches: L("Programmé"); case .nuit: L("Travail de nuit"); case .reprendre: L("Reprendre") } }
     }
     @State var partie = Partie.regles
     var body: some View {
@@ -14,7 +14,7 @@ struct OutilsVue: View {
             VStack(alignment: .leading, spacing: 16) {
                 Text(L("Outils de Bob")).font(.title.bold())
                 HStack(spacing: 2) { ForEach(Partie.allCases, id: \.self) { p in Onglet(titre: p.nom, actif: partie == p) { partie = p } } }
-                switch partie { case .regles: ReglesVue(); case .docs: SavoirVue(); case .mcp: McpVue(); case .taches: TachesVue(); case .reprendre: ReprendreVue() }
+                switch partie { case .regles: ReglesVue(); case .docs: SavoirVue(); case .mcp: McpVue(); case .taches: TachesVue(); case .nuit: NuitVue(); case .reprendre: ReprendreVue() }
             }
             .frame(maxWidth: 760, alignment: .leading).padding(28).frame(maxWidth: .infinity)
         }
@@ -154,6 +154,87 @@ private struct TachesVue: View {
         c.donnees.taches = (c.donnees.taches ?? []) + [t]; demande = ""
     }
 }
+private struct NuitVue: View {
+    @Environment(Chantier.self) private var c
+    @State private var vu: ServeurNuit?
+    @State private var panne: String?
+    @State private var attend = false
+    @State private var occupe: String?
+    @State private var demande = ""
+    @State private var projet: UUID?
+    @State private var outil = Abonnement.claude
+    private var hote: String { (c.donnees.nuitHote ?? "").trimmingCharacters(in: .whitespaces) }
+    private var port: String? { let p = (c.donnees.nuitPort ?? "").trimmingCharacters(in: .whitespaces); return p.isEmpty ? nil : p }
+    var body: some View {
+        Text(L("Confiez un travail à votre serveur et fermez le Mac : il continue. Au matin, vous reprenez le résultat dans votre projet.")).foregroundStyle(Palette.doux)
+        if let l = c.donnees.nuit, !l.isEmpty {
+            VStack(spacing: 0) {
+                ForEach(l) { t in
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) { Text(t.demande).lineLimit(2); Text("\(c.donnees.projets.first { $0.id == t.projet }?.nom ?? "") · \(t.outil.nom) · \(etat(t))").font(.callout).foregroundStyle(Palette.doux).lineLimit(2) }
+                        Spacer()
+                        if t.etape != .marche, t.change || !t.reponse.isEmpty { Button(L("Reprendre")) { faire(t.id) { await c.reprendreNuit(t) } }.buttonStyle(Premier()).disabled(occupe != nil) }
+                        Button(t.etape == .marche ? L("Arrêter") : L("Retirer")) { faire(t.id) { await c.retirerNuit(t) } }.buttonStyle(Second()).disabled(occupe != nil)
+                    }
+                    .padding(12)
+                    if t.id != l.last?.id { Trait() }
+                }
+            }
+            .cadre()
+        }
+        VStack(alignment: .leading, spacing: 10) {
+            Text(L("Votre serveur")).bold()
+            Text(L("Un serveur Linux avec au moins 4 Go de mémoire, ouvert par une clé SSH. Votre projet reste entre ce Mac, votre serveur et l’IA que vous choisissez.")).font(.callout).foregroundStyle(Palette.doux)
+            HStack {
+                TextField("bob@203.0.113.10", text: Binding { c.donnees.nuitHote ?? "" } set: { c.donnees.nuitHote = $0; vu = nil }).textFieldStyle(.plain).padding(.horizontal, 10).frame(height: 32).cadre(Palette.champ, coins: 8).onSubmit(verifier).accessibilityLabel(L("Adresse"))
+                TextField("22", text: Binding { c.donnees.nuitPort ?? "" } set: { c.donnees.nuitPort = $0; vu = nil }).textFieldStyle(.plain).padding(.horizontal, 10).frame(width: 70, height: 32).cadre(Palette.champ, coins: 8).accessibilityLabel(L("Port"))
+                Button(attend ? L("Un instant…") : L("Vérifier"), action: verifier).buttonStyle(Second()).disabled(hote.isEmpty || attend)
+            }
+            if let panne { Text(panne).foregroundStyle(Palette.rouge) }
+            if let v = vu {
+                Text(L("Connecté à \(v.nom)") + (v.memoire > 0 && v.memoire < 3_600_000 ? " · " + L("moins de 4 Go de mémoire, l’IA peut s’arrêter") : "")).foregroundStyle(Palette.vert)
+                if !v.git { Text(L("Git n’est pas installé sur ce serveur : il en faut un.")).foregroundStyle(Palette.rouge) }
+                ForEach(Abonnement.allCases) { o in
+                    HStack {
+                        Text(o.nom); Spacer()
+                        switch v.prets[o] {
+                        case true?: Label(L("Prêt"), systemImage: "checkmark.circle.fill").foregroundStyle(Palette.vert)
+                        case false?: Button(L("Se connecter")) { aDistance(o == .claude ? "~/.local/bin/claude auth login || claude auth login" : "PATH=$HOME/.local/bin:$PATH codex login --device-auth") }.buttonStyle(Second())
+                        case nil: Button(L("Installer")) { aDistance(o == .claude ? "curl -fsSL https://claude.ai/install.sh | bash" : "npm install -g --prefix ~/.local @openai/codex") }.buttonStyle(Second())
+                        }
+                    }
+                }
+            }
+        }
+        .padding(14).frame(maxWidth: .infinity, alignment: .leading).cadre()
+        if let v = vu, v.git, v.prets.values.contains(true) {
+            VStack(alignment: .leading, spacing: 12) {
+                Zone(vide: L("Exemple : lance les essais et corrige ce qui échoue."), t: $demande, haut: 90)
+                HStack {
+                    Picker(L("Projet"), selection: $projet) { ForEach(c.donnees.projets.reversed()) { Text($0.nom).tag(Optional($0.id)) } }.fixedSize()
+                    Picker("", selection: $outil) { ForEach(Abonnement.allCases.filter { v.prets[$0] == true }) { Text($0.nom).tag($0) } }.labelsHidden().fixedSize()
+                    Spacer()
+                    Button(attend ? L("Envoi…") : L("Confier")) { confier() }.buttonStyle(Premier()).disabled(attend || projet == nil || demande.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+                Text(L("Une copie du projet part sur votre serveur, sans les fichiers de mots de passe. L’IA y travaille sans demander, douze heures au plus.")).font(.callout).foregroundStyle(Palette.doux)
+            }
+            .padding(14).cadre().onAppear { projet = projet ?? c.donnees.projets.last?.id; if v.prets[outil] != true { outil = outil == .claude ? .codex : .claude } }
+        }
+        Color.clear.frame(height: 0).task { while !Task.isCancelled { await c.suivreNuit(); try? await Task.sleep(for: .seconds(60)) } }
+    }
+    private func etat(_ t: Travail) -> String {
+        switch t.etape {
+        case .marche: L("Bob travaille depuis \(t.le.formatted(date: .omitted, time: .shortened))") + (t.geste.isEmpty ? "" : " · " + t.geste)
+        case .fini: t.change ? L("Terminé, à reprendre") : L("Terminé, aucun fichier changé")
+        case .absent: L("Le serveur n’a plus ce travail")
+        case .rate, .coupe: L("Arrêté avant la fin") + (t.erreur.isEmpty ? "" : " : " + t.erreur)
+        }
+    }
+    private func faire(_ id: String, _ f: @escaping () async -> Void) { occupe = id; Task { await f(); occupe = nil } }
+    private func verifier() { guard !hote.isEmpty, !attend else { return }; attend = true; panne = nil; Task { do { vu = try await Liaison.commune.faire(.nuitVoir(hote, port)) } catch { vu = nil; panne = Chantier.motifNuit(error) }; attend = false } }
+    private func aDistance(_ k: String) { guard let a = try? Nuit.adresse(hote, port) else { return }; c.auTerminal("ssh -t " + a.joined(separator: " ") + " '" + k + "'") }
+    private func confier() { guard let projet else { return }; attend = true; panne = nil; let t = Travail(demande: demande.trimmingCharacters(in: .whitespacesAndNewlines), outil: outil, projet: projet, hote: hote, port: port); Task { panne = await c.confier(t); if panne == nil { demande = "" }; attend = false } }
+}
 private struct ReprendreVue: View {
     @Environment(Chantier.self) private var c
     @State private var attend = false
@@ -161,14 +242,16 @@ private struct ReprendreVue: View {
         Text(L("Retrouvez ce que vous avez déjà dans Claude Code, Codex, VS Code ou Cursor. Bob lit leurs fichiers et n’y change rien.")).foregroundStyle(Palette.doux)
         if let r = c.reprises {
             if r.discussions.isEmpty, r.dossiers.isEmpty, r.serveurs.isEmpty { Text(L("Rien trouvé sur ce Mac.")).foregroundStyle(Palette.doux) }
-            if !r.dossiers.isEmpty { titre(L("Dossiers")); liste(r.dossiers.prefix(12).map { d in ((d.chemin as NSString).lastPathComponent, d.source + " · " + (d.chemin as NSString).abbreviatingWithTildeInPath, L("Ouvrir"), { Task { await c.ouvrir(dossier: d.chemin) } }) }) }
-            if !r.discussions.isEmpty { titre(L("Discussions")); liste(r.discussions.prefix(20).map { d in (d.titre, "\(d.source) · \((d.dossier as NSString).lastPathComponent) · \(d.le.formatted(date: .abbreviated, time: .shortened))", L("Reprendre"), { Task { await c.reprendre(d) } }) }) }
+            if !r.dossiers.isEmpty { titre(L("Dossiers")); liste(r.dossiers.prefix(12).map { d in ((d.chemin as NSString).lastPathComponent, d.source + " · " + (d.chemin as NSString).abbreviatingWithTildeInPath, L("Ouvrir"), { ouvrir(d.chemin) }) }) }
+            if !r.discussions.isEmpty { titre(L("Discussions")); liste(r.discussions.prefix(20).map { d in (d.titre, "\(d.source) · \((d.dossier as NSString).lastPathComponent) · \(d.le.formatted(date: .abbreviated, time: .shortened))", L("Reprendre"), { reprendre(d) }) }) }
             let s = r.serveurs.filter { x in !c.serveurs.liste.contains { $0.nom == x.s.nom && $0.url == x.s.url && $0.commande == x.s.commande } }
             if !s.isEmpty { titre(L("Serveurs MCP")); liste(s.map { x in (x.s.nom, x.source + " · " + (x.s.url ?? x.s.commande ?? ""), L("Ajouter"), { c.serveurs.ajouter(x.s, cle: x.cle) }) }) }
         } else {
             Button(attend ? L("Recherche…") : L("Chercher sur ce Mac")) { attend = true; Task { await c.chercherReprises(); attend = false } }.buttonStyle(Premier()).disabled(attend)
         }
     }
+    private func ouvrir(_ d: String) { Task { await c.ouvrir(dossier: d) } }
+    private func reprendre(_ d: Reprises.Discussion) { Task { await c.reprendre(d) } }
     private func titre(_ t: String) -> some View { Text(t).font(.headline).padding(.top, 6) }
     private func liste(_ l: [(String, String, String, () -> Void)]) -> some View {
         VStack(spacing: 0) { ForEach(Array(l.enumerated()), id: \.offset) { i, x in HStack { VStack(alignment: .leading, spacing: 2) { Text(x.0).bold().lineLimit(1); Text(x.1).font(.callout).foregroundStyle(Palette.doux).lineLimit(1).truncationMode(.middle) }; Spacer(); Button(x.2, action: x.3).buttonStyle(Second()) }.padding(12); if i < l.count - 1 { Trait() } } }.cadre()
@@ -192,6 +275,7 @@ struct MenusBob: Commands {
             Divider()
             Button(L("La même demande à plusieurs IA")) { c.concours = true }.disabled(c.projet == nil || c.occupe(c.fil?.id))
             Button(L("Parler à Bob")) { NotificationCenter.default.post(name: .parler, object: nil) }.keyboardShortcut("d", modifiers: [.command, .shift])
+            Button(L("Copier un lien à partager")) { if let f = c.fil { c.partager(f.id) } }.disabled(c.fil?.messages.isEmpty != false)
             Divider()
             Button(L("Discussion d’avant")) { passer(-1) }.keyboardShortcut("[", modifiers: [.command, .shift])
             Button(L("Discussion d’après")) { passer(1) }.keyboardShortcut("]", modifiers: [.command, .shift])

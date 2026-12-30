@@ -15,7 +15,7 @@ final class Session: NSObject, Identifiable, @preconcurrency TerminalViewDelegat
     @ObservationIgnored private var n = 0
     @ObservationIgnored private var attente: [Data] = []
 
-    init(_ c: Chantier, _ dossier: String?) {
+    init(_ c: Chantier, _ dossier: String?, commande: String? = nil, fini: @escaping () -> Void = {}) {
         super.init()
         if let dossier { titre = (dossier as NSString).lastPathComponent }
         vue.terminalDelegate = self
@@ -24,9 +24,9 @@ final class Session: NSObject, Identifiable, @preconcurrency TerminalViewDelegat
         let t = vue.getTerminal(), l = (t.cols, t.rows)
         Task {
             do {
-                let k = try await Liaison.commune.terminal(dossier: dossier, commande: nil, colonnes: l.0, lignes: l.1,
+                let k = try await Liaison.commune.terminal(dossier: dossier, commande: commande, colonnes: l.0, lignes: l.1,
                     recu: { [weak self] d in guard let self else { return }; vue.feed(byteArray: ArraySlice(d)); Liaison.commune.dire(.lu(n, d.count)) },
-                    fini: { [weak self] x in self?.fin = x; self?.vue.feed(text: "\r\n" + L("Terminal fermé.") + "\r\n") })
+                    fini: { [weak self] x in self?.fin = x; fini(); self?.vue.feed(text: "\r\n" + L("Terminal fermé.") + "\r\n") })
                 n = k
                 // La fenêtre a pu changer de taille et la personne a pu taper pendant l'ouverture.
                 Liaison.commune.dire(.taille(k, vue.getTerminal().cols, vue.getTerminal().rows))

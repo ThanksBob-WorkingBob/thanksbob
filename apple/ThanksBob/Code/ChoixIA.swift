@@ -10,13 +10,14 @@ struct ChoixIA: View {
     @State private var cherche = ""
     @FocusState private var saisie: Bool
 
-    private func lieu(_ x: IA) -> String { x.chez?.rawValue ?? "ici" }
+    private func lieu(_ x: IA) -> String { x.abo != nil ? "abo" : x.chez?.rawValue ?? "ici" }
     /// Les favoris de la personne. Sans favori : l'IA actuelle, puis la meilleure de chaque fournisseur.
     private var favoris: [IA] {
         let l = c.ias, f = c.donnees.favoris.compactMap { id in l.first { $0.id == id } }; if !f.isEmpty { return f }
         var t = c.ia.map { [$0] } ?? [], vus = Set(t.map(lieu))
         for f in Fournisseur.allCases where !vus.contains(f.rawValue) { let k = l.filter { $0.chez == f }; if let a = Prix.conseillee(k.compactMap(\.api)), let x = k.first(where: { $0.api == a }) { t.append(x); vus.insert(f.rawValue) } }
-        if !vus.contains("ici"), let x = l.last(where: { $0.chez == nil }) { t.append(x) }
+        if !vus.contains("ici"), let x = l.last(where: \.surCeMac) { t.append(x) }
+        for o in Abonnement.allCases { if let x = l.first(where: { $0.abo == o }), !t.contains(x) { t.append(x) } }
         return t
     }
     private var liste: [IA] {
@@ -31,6 +32,7 @@ struct ChoixIA: View {
             ScrollView { VStack(spacing: 6) {
                 rail("favoris", L("Favoris")) { Image(systemName: "star") }
                 rail("ici", L("Sur cet appareil")) { Image(systemName: "laptopcomputer") }
+                if c.ias.contains(where: { $0.abo != nil }) { rail("abo", L("Avec votre abonnement")) { Image(systemName: "person.crop.circle.badge.checkmark") } }
                 ForEach(Fournisseur.allCases) { f in rail(f.rawValue, f.famille) { LogoIA(nom: f.famille, cote: 24) } }
             }
             .font(.system(size: 16)).padding(.vertical, 10).frame(width: 60) }.scrollIndicators(.never).frame(width: 60)
@@ -123,6 +125,7 @@ struct RelierVue: View {
         VStack(alignment: .leading, spacing: 14) {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 118), spacing: 6)], alignment: .leading, spacing: 6) { ForEach(Fournisseur.allCases) { f in Button { chez = f; panne = nil } label: { HStack { LogoIA(nom: f.famille, cote: 22); Text(f.nom) }.padding(.horizontal, 10).frame(height: 38).background(chez == f ? Palette.touche : .clear, in: .capsule) }.buttonStyle(.plain).accessibilityAddTraits(chez == f ? .isSelected : []) } }
             Text(L("Relier \(chez.nom)")).font(.title2.bold())
+            if let o: Abonnement = chez == .anthropic ? .claude : chez == .openai ? .codex : nil { abonnement(o); Text(L("Ou avec une clé, payée au token :")).bold() }
             Link(L("1. Créez une clé chez \(chez.nom)"), destination: chez.pageCles).foregroundStyle(Palette.accent)
             Text(L("2. Copiez-la, puis collez-la ici."))
             SecureField(L("Clé \(chez.nom)"), text: $cle).textFieldStyle(.plain).padding(.horizontal, 12).frame(height: 38).cadre(Palette.champ).onSubmit(relier)
@@ -131,6 +134,19 @@ struct RelierVue: View {
             HStack { Spacer(); Button(L("Fermer")) { fermer() }.buttonStyle(Second()).keyboardShortcut(.cancelAction); Button(attend ? L("Connexion…") : L("Relier"), action: relier).buttonStyle(Premier()).disabled(attend || cle.isEmpty) }
         }
         .fixedSize(horizontal: false, vertical: true).environment(\.surVerre, true).padding(22).frame(width: 440).foregroundStyle(Palette.encre).preferredColorScheme(Palette.schema)
+    }
+    /// L'abonnement passe par l'outil officiel de l'éditeur, lancé sur ce Mac.
+    private func abonnement(_ o: Abonnement) -> some View {
+        let e = c.abonnements.first { $0.outil == o }
+        return HStack {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(L("Avec votre abonnement \(o.chez)")).bold()
+                Text(e == nil ? L("Installez \(o.nom), l’outil officiel. Il répond ici, sans clé.") : e!.connecte == false ? L("\(o.nom) est installé. Connectez-le à votre compte.") : L("Prêt. Choisissez \(o.nom) dans la liste des IA.")).font(.callout).foregroundStyle(Palette.doux)
+            }
+            Spacer()
+            if e == nil { Button(L("Installer")) { fermer(); c.auTerminal(o.installer) }.buttonStyle(Premier()) } else if e!.connecte == false { Button(L("Se connecter")) { fermer(); c.auTerminal(o.connecter) }.buttonStyle(Premier()) } else { Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.vert) }
+        }
+        .padding(12).cadre().task { await c.chercherAbonnements() }
     }
     private func relier() {
         guard !attend else { return }; attend = true; panne = nil

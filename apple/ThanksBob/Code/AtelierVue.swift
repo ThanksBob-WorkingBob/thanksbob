@@ -42,6 +42,7 @@ struct AtelierVue: View {
         .task { await c.relire() }
         .task { await c.serveurs.toutOuvrir() }
         .task { await c.surveiller() }
+        .task { await c.chercherAbonnements() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in Task { await c.relire() } }
     }
     /// Le contenu défile sous la barre du haut.
@@ -93,7 +94,7 @@ private struct Cote: View {
                             HStack { Text(p.nom).font(.system(size: 12, weight: .medium)).foregroundStyle(Palette.doux).lineLimit(1); Spacer(); Bouton("square.and.pencil", L("Nouvelle discussion dans \(p.nom)")) { c.nouveau(p.id) } }.padding(.leading, 10).padding(.top, 10)
                             ForEach(Array(l)) { f in
                                 LigneMenu("", f.titre, choisie: c.page == .fil(f.id), action: { c.aller(f.id) }) { if c.occupe(f.id) || c.donnees.fils.contains(where: { $0.essaiDe == f.id && c.occupe($0.id) }) { ProgressView().controlSize(.mini) } else if !f.attente.isEmpty { Text("+\(f.attente.count)").font(.system(size: 11)).foregroundStyle(Palette.vert) } }
-                                    .contextMenu { Button(L("Ouvrir à côté")) { c.acote(f.id) }.disabled(c.page == .fil(f.id)); Button(L("Supprimer"), role: .destructive) { c.demander(L("Supprimer cette discussion ?"), L("Les fichiers du projet ne changent pas."), oui: L("Supprimer"), danger: true) { if $0 { c.supprimer(f.id) } } } }
+                                    .contextMenu { Button(L("Ouvrir à côté")) { c.acote(f.id) }.disabled(c.page == .fil(f.id)); Button(L("Copier un lien à partager")) { c.partager(f.id) }.disabled(f.messages.isEmpty); Button(L("Supprimer"), role: .destructive) { c.demander(L("Supprimer cette discussion ?"), L("Les fichiers du projet ne changent pas."), oui: L("Supprimer"), danger: true) { if $0 { c.supprimer(f.id) } } } }
                             }
                         }
                     }
@@ -136,7 +137,7 @@ private struct AccueilWB: View {
                 VStack(spacing: 14) {
                     Mascotte(geste: .salut, cote: min(190, max(120, g.size.height * 0.28))).zIndex(1)
                     Text(PhrasesBob.dire(c.phrase)).font(.system(size: 26, weight: .bold)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).frame(maxWidth: 560)
-                    if c.ias.allSatisfy({ $0.chez == nil }) {
+                    if c.ias.allSatisfy(\.surCeMac) {
                         HStack { ForEach([Fournisseur.anthropic, .openai, .google]) { f in Button { c.relier = f } label: { HStack { LogoIA(nom: f.famille, cote: 20); Text(L("Relier \(f.nom)")) } }.buttonStyle(Second()) }; Button(L("Autres…")) { c.relier = .mistral }.buttonStyle(Second()) }
                     }
                     VStack(alignment: .leading, spacing: 8) {
