@@ -150,7 +150,7 @@ extension Chantier {
         case "modifs", "branche", "version": if fil != nil { montrer(.modifications) }
         case "nav": if fil != nil { montrer(.navigateur) }
         case "adresse", "navcherche": guard fil != nil else { return true }; montrer(.navigateur); Task { try? await Task.sleep(for: .milliseconds(80)); dire(k) }
-        case "recharger": navigateur.vue.reload()
+        case "recharger": navigateur.actualiser()
         case "navarriere": navigateur.vue.goBack()
         case "navavant": navigateur.vue.goForward()
         case "navdehors": if let u = navigateur.vue.url, ["http", "https"].contains(u.scheme ?? "") { NSWorkspace.shared.open(u) }

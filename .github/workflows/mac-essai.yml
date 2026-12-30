@@ -31,9 +31,14 @@ jobs:
         run: |
           cp sortie/*.log sortie/photos/ 2>/dev/null || true; cd sortie/photos; for f in *.png; do [ -f "$f" ] && sips -Z 1800 -s format jpeg -s formatOptions 80 "$f" --out "${f%.png}.jpg" > /dev/null && rm "$f"; done
           python3 - <<'P'
-          import base64, json, os, subprocess
+          import base64, json, os, subprocess, time
           R = os.environ['GITHUB_REPOSITORY']
-          def api(ou, d): return json.loads(subprocess.run(['gh', 'api', f'repos/{R}/git/{ou}', '--input', '-'], input=json.dumps(d).encode(), check=True, capture_output=True).stdout)['sha']
+          def api(ou, d):
+              for n in range(5): # GitHub refuse parfois un envoi sur cent
+                  r = subprocess.run(['gh', 'api', f'repos/{R}/git/{ou}', '--input', '-'], input=json.dumps(d).encode(), capture_output=True)
+                  if r.returncode == 0: return json.loads(r.stdout)['sha']
+                  time.sleep(5 * (n + 1))
+              raise SystemExit(r.stderr.decode())
           t = [{'path': f, 'mode': '100644', 'type': 'blob', 'sha': api('blobs', {'encoding': 'base64', 'content': base64.b64encode(open(f, 'rb').read()).decode()})} for f in sorted(os.listdir('.')) if os.path.isfile(f)]
           if t: print('::notice::PHOTOS ' + api('trees', {'tree': t}))
           P

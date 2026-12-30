@@ -61,7 +61,9 @@ final class Navigateur: NSObject, WKNavigationDelegate, WKUIDelegate, WKURLSchem
     func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction) async -> WKNavigationActionPolicy { a.request.url.map(Self.permis) == true ? .allow : .cancel }
     func webView(_ w: WKWebView, didStartProvisionalNavigation n: WKNavigation!) { panne = nil; erreurs = []; choix?(nil); etat() }
     func webView(_ w: WKWebView, didFinish n: WKNavigation!) { etat() }
-    func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) { etat(); if (e as NSError).code != NSURLErrorCancelled { panne = L("Cette page ne répond pas. Votre serveur est-il lancé ?") } }
+    func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) { etat(); if (e as NSError).code != NSURLErrorCancelled { panne = L("Cette page ne répond pas. Votre serveur est-il lancé ?"); if let u = (e as NSError).userInfo[NSURLErrorFailingURLErrorKey] as? URL { adresse = Self.montre(u) } } }
+    /// Recharge la page. Si elle ne répondait pas, l'adresse demandée se rouvre, et non la page d'avant.
+    func actualiser() { if panne != nil, !adresse.isEmpty { aller(adresse) } else { vue.reload() } }
     func webView(_ w: WKWebView, didFail n: WKNavigation!, withError e: Error) { etat() }
     func webView(_ w: WKWebView, createWebViewWith c: WKWebViewConfiguration, for a: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? { if let u = a.request.url, Self.permis(u) { chantier?.nouvellePage(u.absoluteString) }; return nil }
 
@@ -162,7 +164,7 @@ struct NavigateurVue: View {
             HStack(spacing: 4) {
                 Bouton("chevron.left", L("Page d’avant")) { n.vue.goBack() }.disabled(!n.recule)
                 Bouton("chevron.right", L("Page d’après")) { n.vue.goForward() }.disabled(!n.avance)
-                Bouton("arrow.clockwise", L("Actualiser")) { n.vue.reload() }.disabled(n.adresse.isEmpty)
+                Bouton("arrow.clockwise", L("Actualiser")) { n.actualiser() }.disabled(n.adresse.isEmpty)
                 TextField(L("Adresse, port ou page du projet"), text: $saisie).vise("adresse").textFieldStyle(.plain).font(.wb(size: 13)).padding(.horizontal, 10).frame(height: 30).cadre(Palette.champ, coins: 8).onSubmit { n.aller(saisie) }
                 Menu { ForEach(Navigateur.Taille.allCases, id: \.self) { t in Button { n.taille = t } label: { Label(t.nom, systemImage: t.image) } } } label: { Image(systemName: n.taille.image).accessibilityLabel(L("Taille de l’écran")) }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().help(L("Taille de l’écran"))
                 Bouton("cursorarrow.rays", L("Choisir un élément"), actif: n.choisit) { Task { await n.pointer() } }.disabled(n.adresse.isEmpty)
