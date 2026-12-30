@@ -37,7 +37,7 @@ enum EssaiCode {
         let l = EtapeVisite.toutes; c.visiter(0); await photo("visite-1")
         for (i, e) in l.enumerated().dropFirst() {
             c.visiter(i); try? await Task.sleep(for: .milliseconds(700))
-            if let r = e.repere { let q = Reperes.cadre(r); voir("visite, \(e.titre)", q != nil && q == Reperes.eclaire && NSApp.windows.contains { $0.isVisible && $0.frame.height >= (q?.maxY ?? 0) - 2 }, "\(String(describing: q)), éclairé \(String(describing: Reperes.eclaire))") }
+            if let r = e.repere { let q = Reperes.cadre(r); voir("visite, \(e.titre)", q != nil && q == Reperes.eclaire && (e.ecran != .accueil || (q?.height ?? 999) < 160) && NSApp.windows.contains { $0.isVisible && $0.frame.height >= (q?.maxY ?? 0) - 2 }, "\(String(describing: q)), éclairé \(String(describing: Reperes.eclaire))") }
             if [2, 5, 7, 8, 10, 13].contains(i) { await photo("visite-\(i + 1)") }
         }
         c.visiter(l.count); voir("fin de la visite", c.visite == nil && !c.visitePanneau && c.page == .accueil && c.donnees.visiteVue == true)

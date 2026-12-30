@@ -20,7 +20,7 @@ enum Reperes {
     /// Sa place dans la fenêtre, sans ce qui dépasse de la partie qui défile. Le haut est à 0.
     static func cadre(_ r: Repere) -> CGRect? {
         guard let v = vue(r), let h = v.window?.contentView?.bounds.height else { return nil }
-        let q = v.convert(v.visibleRect, to: nil); return q.width > 4 && q.height > 4 ? CGRect(x: q.minX, y: h - q.maxY, width: q.width, height: q.height) : nil
+        let q = v.convert(v.visibleRect.intersection(v.bounds), to: nil) // sur macOS, la partie visible peut dépasser la vue; return q.width > 4 && q.height > 4 ? CGRect(x: q.minX, y: h - q.maxY, width: q.width, height: q.height) : nil
     }
     static func montrer(_ r: Repere) { if let v = vue(r) { v.scrollToVisible(v.bounds.insetBy(dx: 0, dy: -20)) } }
 }
