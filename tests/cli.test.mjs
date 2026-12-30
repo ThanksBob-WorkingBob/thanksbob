@@ -47,7 +47,7 @@ test('Codex : texte, étapes, fin', () => {
   assert.deepEqual(lireCodex('{"type":"thread.started","thread_id":"t1"}'), { s: 't1' });
   assert.equal(lireCodex('{"type":"item.completed","item":{"type":"agent_message","text":"Voilà"}}').dernier, 'Voilà');
   assert.deepEqual(lireCodex('{"type":"item.started","item":{"type":"command_execution","command":"npm test"}}'), { o: ['npm test'] });
-  assert.deepEqual(lireCodex('{"type":"turn.completed","usage":{"input_tokens":9,"cached_input_tokens":1,"output_tokens":2}}'), { fin: 1, u: { i: 9, c: 1, w: 0, o: 2 } });
+  assert.deepEqual(lireCodex('{"type":"turn.completed","usage":{"input_tokens":9,"cached_input_tokens":1,"output_tokens":2}}'), { fin: 1, u: { i: 8, c: 1, w: 0, o: 2 } });
   assert.equal(lireCodex('{"type":"turn.failed","error":{"message":"usage limit reached"}}').e, 'usage limit reached');
 });
 

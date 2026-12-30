@@ -105,7 +105,7 @@ extension Chantier {
         let k = Cours(); cours[f.id] = k; changer(f.id) { $0.travaille = true }
         k.tache = Task {
             if f.mode ?? .agent == .agent, f.essaiDe == nil, aise.sanspoints != true || (ia(avec) ?? ia(f.modele) ?? (auto ? nil : ia))?.abo != nil { await garderPoint(f, numero) }
-            if aise.resume == true, let q = f.contexte, Double(q.pris) / Double(max(1, q.max)) > 0.8 { cours[f.id] = nil; await resumer(f.id); cours[f.id] = k }
+            if aise.resume == true, let q = f.contexte, q.part > 0.8 { await resumer(f.id, k); if Task.isCancelled { cours[f.id] = nil; changer(f.id) { $0.travaille = nil; $0.arret = true }; return } }
             await repondre(f.id, p, t, plus: plus, avec: avec, k); let coupe = Task.isCancelled, enchaine = k.enchaine; cours[f.id] = nil; changer(f.id) { $0.travaille = nil }
             if coupe, !enchaine { changer(f.id) { $0.arret = true } } else if !coupe, page != .fil(f.id), !cotes.contains(f.id) { changer(f.id) { $0.neuf = true } }
             if let e: EtatGit = try? await Liaison.commune.faire(.git(p.chemin)) { changer(f.id) { $0.surBranche = e.branche } }
@@ -340,12 +340,20 @@ extension Chantier {
     }
 
     /// Remplace le début d'une longue discussion par un résumé : les demandes suivantes coûtent moins.
-    func resumer(_ id: UUID) async {
-        guard !occupe(id), let f = donnees.fils.first(where: { $0.id == id }), let x = ia.flatMap({ $0.abo == nil ? $0 : nil }) ?? petite else { return }
+    /// `k` : la réponse en route, quand le résumé se fait juste avant elle.
+    func resumer(_ id: UUID, _ k: Cours? = nil) async {
+        guard k != nil || !occupe(id), let f = donnees.fils.first(where: { $0.id == id }) else { return }
+        let co = k ?? Cours(); if k == nil { cours[id] = co }; defer { co.surMac = false; if k == nil { cours[id] = nil } }
+        // Un abonnement garde sa propre mémoire de la discussion : c'est lui qui la résume.
+        if let o = f.contexte?.outil, let x = [ia(f.modele), auto ? nil : ia].compactMap({ $0 }).first(where: { $0.abo == o }) ?? ias.first(where: { $0.abo == o }) {
+            do { try await resumerAbonne(f, o, x, co); annonce = L("Discussion résumée") } catch { if !Task.isCancelled, !(error is CancellationError) { annonce = L("Le résumé n’a pas marché. Réessayez.") } }
+            return
+        }
+        guard let x = ia.flatMap({ $0.abo == nil ? $0 : nil }) ?? petite else { return }
         if x.chez == nil, cours.values.contains(where: \.surMac) { annonce = L("Attendez la fin de la réponse."); return }
-        let co = Cours(); co.surMac = x.chez == nil; cours[id] = co; defer { cours[id] = nil }
+        co.surMac = x.chez == nil
         let place = x.chez == nil ? 9000 : 400_000
-        let t = String(((f.resume.map { $0 + "\n\n" } ?? "") + f.messages[(f.resumeA ?? 0)...].filter { $0.panne != true }.map { ($0.deMoi ? "> " : "") + $0.texte }.joined(separator: "\n\n")).suffix(place))
+        let t = String(((f.resume.map { $0 + "\n\n" } ?? "") + f.messages.dropFirst(f.resumeA ?? 0).filter { $0.panne != true }.map { ($0.deMoi ? "> " : "") + $0.texte }.joined(separator: "\n\n")).suffix(place))
         let s = L("Résume cette discussion pour pouvoir la continuer : ce qui est demandé, ce qui est décidé, ce qui est fait et ce qui reste. Garde les noms de fichiers. Quinze lignes au plus.")
         do {
             var r = "", k = MessageCode.Compte()
@@ -362,6 +370,13 @@ extension Chantier {
             annonce = L("Discussion résumée")
         } catch { annonce = x.chez.map { Self.panne(error, $0) } ?? L("Le résumé n’a pas marché. Réessayez.") }
     }
+    /// Le résumé demandé par la personne : il s'arrête comme une réponse.
+    func compacter(_ id: UUID) {
+        guard !occupe(id) else { return }; let co = Cours(); cours[id] = co
+        co.tache = Task { await resumer(id, co); cours[id] = nil }
+    }
+    /// Sans le résumé automatique, il se demande d'un bouton.
+    func aCompacter(_ f: Fil) -> Bool { aise.resume != true && f.contexte != nil && f.messages.count > 2 && (f.resumeA ?? 0) < f.messages.count && !occupe(f.id) }
     func cleDe(_ f: Fournisseur) -> String? { Trousseau.lire(f) ?? cleEssai }
     /// Seulement pendant un essai automatique.
     private var cleEssai: String? { ProcessInfo.processInfo.environment["THANKSBOB_ESSAI"] == "workingbob" ? "essai" : nil }

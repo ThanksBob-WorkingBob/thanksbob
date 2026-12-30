@@ -518,7 +518,7 @@ export function atelier(o, E) {
         if (d.s) (c.cli ||= {})[k] = d.s;
         if (signal?.aborted) return non(Object.assign(new Error('arret'), { name: 'AbortError' }));
         if (d.e || !t.trim() && !d.r) return non(Object.assign(new Error('cli'), { dit: panneCli(k, d.e), limite: /limit|quota|429/i.test(d.e || ''), fin: noteLimite('cli-' + k, finLimite(d.e)) || limites()['cli-' + k] || 0 }));
-        ok({ t: t.trim() || d.r, u: d.u });
+        ok({ t: t.trim() || d.r, u: d.u, ctx: d.ctx });
       });
     });
   }
@@ -681,7 +681,7 @@ export function atelier(o, E) {
       const f = () => Object.entries(o.pro).map(([k, p]) => `<button data-a="pro:${k}">${ic(o.relie(k) ? 'ok' : 'plus')}<span><b>${o.compteIa(k) === 'codex' ? 'ChatGPT' : p.f}</b><em>${o.parOu(k)}</em></span></button>`).join('');
       return `<div class="wba"><div class="wbd">${PONT ? `<button class="btn alt" data-a="atdossier">${ic('projet')}${L`Ouvrir un dossier`}</button>` : ''}<button class="btn alt" data-a="projetsgh">${ic('code')}${L`Projet GitHub`}</button>${PONT && rec?.length ? `<button class="btn alt" data-a="nuitneuf">${ic('horloge')}${L`Confier pour la nuit`}</button>` : ''}${regl().visite ? '' : `<button class="btn alt" data-a="visite:0">${ic('etoiles')}${L`Visite guidée`}</button>`}</div>${PONT ? N.accueil() : ''}${PONT && !o.mod() ? `<h2>${L`IA pour coder`}</h2><div class="wbi">${f()}<button data-a="besoin">${ic('cube')}<span><b>${L`Installer Bob`}</b><em>${L`Gratuit, sur cet appareil`}</em></span></button></div>` : ''}</div>`;
     },
-    relit, ctx, apres: aide.apres, faire: a => FAIRE[a]?.(), vu, vif, montrer, vider, libre, copieSeule, ouvertIci: id => vu() && !!id && proj?.id === id, lancer: (x, b, autre, fil) => b && regl().sanslocal ? Promise.reject(new Error('Commands are turned off on this computer. Do not ask again.')) : lancer(x, b, autre, fil), rafraichir, saisie, actions, fichiers() { regl().d = true; vueD = 'fichiers'; montrer(); }, taille: () => peindre(), direct: id => (id ? accesDe(id) : accesIci()) === 'direct', regl, lieux,
+    relit, ctx, cmdCli, apres: aide.apres, faire: a => FAIRE[a]?.(), vu, vif, montrer, vider, libre, copieSeule, ouvertIci: id => vu() && !!id && proj?.id === id, lancer: (x, b, autre, fil) => b && regl().sanslocal ? Promise.reject(new Error('Commands are turned off on this computer. Do not ask again.')) : lancer(x, b, autre, fil), rafraichir, saisie, actions, fichiers() { regl().d = true; vueD = 'fichiers'; montrer(); }, taille: () => peindre(), direct: id => (id ? accesDe(id) : accesIci()) === 'direct', regl, lieux,
     chercher: (q, id) => pont('chercher', id || proj.id, q),
     /** Un nom de fichier cité par Bob : son chemin dans le projet ouvert, s'il n'y en a qu'un. */
     fichierDe(p) { if (!vu() || !proj?.l) return ''; const q = p.replace(/^\.?\//, ''), l = proj.l.filter(x => x.p === q || x.p.endsWith('/' + q)); const e = l.find(x => x.p === q) || (l.length === 1 ? l[0] : null); return e && !secret(e.p) ? e.p : ''; }, large: () => la() && droit() && innerWidth < 1400,

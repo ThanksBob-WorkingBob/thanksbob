@@ -9,10 +9,12 @@ struct Utilisation: View {
 
     var body: some View {
         @Bindable var c = c
-        let t = c.donnees.journal.total(c.periode)
+        let t = c.journalTotal.total(c.periode)
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 HStack { Text(L("Utilisation")).font(.title.bold()); Spacer(); Picker("", selection: $c.periode) { Text(L("Jour")).tag(Journal.Periode.jour); Text(L("Semaine")).tag(Journal.Periode.semaine); Text(L("Mois")).tag(Journal.Periode.mois) }.pickerStyle(.segmented).labelsHidden().fixedSize() }
+                AbonnementsVue()
+                AilleursVue()
                 HStack(spacing: 10) {
                     chiffre(L("Dépense estimée"), (t.tout.connu ? "" : "≥ ") + Chiffres.argent(t.tout.dollars)); chiffre(L("Tokens envoyés"), Chiffres.nombre(t.tout.u.i + t.tout.u.w))
                     chiffre(L("Tokens relus"), Chiffres.nombre(t.tout.u.c)); chiffre(L("Tokens reçus"), Chiffres.nombre(t.tout.u.o))
@@ -33,7 +35,7 @@ struct Utilisation: View {
                 }
                 .frame(maxWidth: .infinity).cadre()
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(L("Limite du mois")).font(.headline)
+                    Text(L("Limite du mois") + " · " + L("dans Bob seulement")).font(.headline)
                     if let m = c.donnees.limite { ProgressView(value: c.aise.reste == true ? max(0, 1 - c.donnees.journal.depense / max(m, 0.01)) : min(1, c.donnees.journal.depense / max(m, 0.01))) { Text("\(Chiffres.argent(c.donnees.journal.depense)) / \(Chiffres.argent(m))").monospacedDigit() }.tint(c.reste ? Palette.accent : Palette.rouge) }
                     Text(L("Bob s’arrête avant d’envoyer une nouvelle demande quand l’estimation atteint ce montant.")).foregroundStyle(Palette.doux)
                     HStack {
@@ -44,6 +46,7 @@ struct Utilisation: View {
                     Text(L("C’est une estimation faite sur cet appareil. Fixez aussi une limite chez votre fournisseur.")).font(.callout).foregroundStyle(Palette.doux)
                 }
                 .padding(16).frame(maxWidth: .infinity, alignment: .leading).cadre()
+                ComptesVue()
                 VStack(alignment: .leading, spacing: 8) {
                     Text(L("Prix pour un million de tokens")).font(.headline)
                     ForEach(c.ias.filter { $0.api != nil }) { x in HStack { Text(x.nom); Spacer(); Text(Prix.de(x.api!).map { "\(Chiffres.argent($0.envoyes)) / \(Chiffres.argent($0.relus)) / \(Chiffres.argent($0.recus))" } ?? L("Prix inconnu")).monospacedDigit().foregroundStyle(Palette.doux) } }
@@ -68,15 +71,22 @@ struct ContexteVue: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(L("Contexte")).font(.headline)
             if let x = fil.contexte {
-                let libre = max(0, x.max - x.pris - x.reserve), l: [(String, Int, Color)] = [(L("Discussion et demande"), x.discussion, Palette.accent), (L("Fichiers et outils"), x.fichiers, Palette.vert), (L("Consignes de Bob"), x.consignes, Color.orange), (L("Place gardée pour la réponse"), x.reserve, Palette.doux), (L("Libre"), libre, Palette.survol)]
+                let libre = max(0, x.max - x.pris - x.reserve), l = parts(x, libre), p = x.part.formatted(.percent.precision(.fractionLength(0)))
                 Text(L("Ce que l’IA avait en tête à sa dernière réponse, environ.")).foregroundStyle(Palette.doux)
-                Text("\(Chiffres.nombre(x.pris)) / \(Chiffres.nombre(x.max))").monospacedDigit().bold()
+                HStack { Text(L("\(p) utilisés")).bold(); Spacer(); Text("\(Chiffres.nombre(x.pris)) / \(Chiffres.nombre(x.max))") }.monospacedDigit()
                 GeometryReader { g in HStack(spacing: 0) { ForEach(l, id: \.0) { _, n, k in k.frame(width: g.size.width * Double(n) / Double(max(1, l.reduce(0) { $0 + $1.1 }))) } } }.frame(height: 9).clipShape(.capsule).accessibilityHidden(true)
                 ForEach(l, id: \.0) { t, n, k in HStack { Circle().fill(k).frame(width: 8, height: 8); Text(t); Spacer(); Text(Chiffres.nombre(n)).monospacedDigit() } }
-                if fil.messages.count > 3 { Button(L("Résumer la discussion")) { Task { await c.resumer(fil.id) } }.buttonStyle(Second()).disabled(c.occupe(fil.id)); Text(L("L’IA garde un résumé. Les demandes suivantes coûtent moins.")).font(.callout).foregroundStyle(Palette.doux) }
+                if fil.messages.count > 3 { Button(L("Résumer la discussion")) { c.compacter(fil.id) }.buttonStyle(Second()).disabled(c.occupe(fil.id)); Text(L("L’IA garde un résumé. Les demandes suivantes coûtent moins.")).font(.callout).foregroundStyle(Palette.doux) }
+                Toggle(isOn: Binding { c.aise.resume == true } set: { c.aise.resume = $0 ? true : nil }) { VStack(alignment: .leading, spacing: 2) { Text(L("Résumer toute seule une discussion presque pleine")); Text(L("À 80 % de ce que l’IA peut garder en tête, Bob résume le début avant de répondre. Cela coûte une petite demande de plus.")).font(.callout).foregroundStyle(Palette.doux) } }.toggleStyle(.switch).controlSize(.small)
             } else { Text(L("Posez d’abord une question.")).foregroundStyle(Palette.doux) }
         }
         .font(.wb(size: 13)).padding(16).environment(\.surVerre, true).frame(width: 330).foregroundStyle(Palette.encre).preferredColorScheme(Palette.schema)
+    }
+    /// Un abonnement ne dit pas la part de ses consignes : elles comptent avec les fichiers.
+    private func parts(_ x: Fil.Contexte, _ libre: Int) -> [(String, Int, Color)] {
+        var l: [(String, Int, Color)] = [(L("Discussion et demande"), x.discussion, Palette.accent), (x.outil == nil ? L("Fichiers et outils") : L("Fichiers, outils et consignes"), x.fichiers, Palette.vert)]
+        if x.outil == nil { l.append((L("Consignes de Bob"), x.consignes, Color.orange)); l.append((L("Place gardée pour la réponse"), x.reserve, Palette.doux)) }
+        l.append((L("Libre"), libre, Palette.survol)); return l
     }
 }
 struct CompteVue: View {

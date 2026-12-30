@@ -45,10 +45,14 @@ export function modelesCodex(texte) {
 }
 
 const court = (t, n = 160) => String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
-const usage = (u = {}) => ({ i: u.input_tokens || 0, c: u.cache_read_input_tokens || u.cached_input_tokens || 0, w: u.cache_creation_input_tokens || 0, o: u.output_tokens || 0 });
+const usage = (u = {}) => ({ i: u.input_tokens || 0, c: u.cache_read_input_tokens || 0, w: u.cache_creation_input_tokens || 0, o: u.output_tokens || 0 });
+/** Codex compte les tokens relus dans les tokens envoyés : on les sépare, sinon ils comptent deux fois. */
+const usageCodex = (u = {}) => { const c = u.cached_input_tokens || 0, w = u.cache_write_input_tokens || 0; return { i: Math.max(0, (u.input_tokens || 0) - c - w), c, w, o: u.output_tokens || 0 }; };
+/** Ce que l'IA peut garder en tête, dit par Claude Code IA par IA. `m` : celle qui a répondu. */
+const fenetre = (l, m) => { const e = Object.entries(l || {}).filter(([, x]) => x?.contextWindow > 0); return (e.find(([k, x]) => m && (k === m || k.startsWith(m) || x.canonicalModel === m)) || e.sort((a, b) => b[1].contextWindow - a[1].contextWindow)[0])?.[1].contextWindow || 0; };
 
-/** Une ligne de Claude Code (stream-json) → ce que Working Bob montre : { s } session, { t } texte ajouté, { o } étape, { fin }. */
-export function lireClaude(ligne) {
+/** Une ligne de Claude Code (stream-json) → ce que Working Bob montre : { s } session, { t } texte ajouté, { o } étape, { lu, m } tokens lus à cette étape et par quelle IA, { fin }. */
+export function lireClaude(ligne, ia = '') {
   let d; try { d = JSON.parse(ligne); } catch { return null; }
   if (d.type === 'system' && d.subtype === 'init') return { s: d.session_id };
   if (d.type === 'stream_event') {
@@ -59,11 +63,13 @@ export function lireClaude(ligne) {
   }
   if (d.type === 'assistant') {
     const o = (d.message?.content || []).filter(b => b.type === 'tool_use').map(b => court(b.name + ' ' + (b.input?.file_path || b.input?.command || b.input?.pattern || b.input?.description || '')));
-    return o.length ? { o } : null;
+    // Un agent lancé à côté a sa propre mémoire : elle ne compte pas dans celle de la discussion.
+    const x = d.message?.usage && !d.parent_tool_use_id ? usage(d.message.usage) : null, lu = x ? x.i + x.c + x.w + x.o : 0;
+    return o.length || lu ? { ...o.length ? { o } : {}, ...lu ? { lu, m: d.message.model || '' } : {} } : null;
   }
   // La limite de l'abonnement : quand elle se termine. Seule la fenêtre courte est annoncée tant que rien n'est bloqué.
   if (d.type === 'rate_limit_event') { const x = d.rate_limit_info || {}, n = +x.resetsAt || 0; return n && (x.status === 'rejected' || !x.rateLimitType || x.rateLimitType === 'five_hour') ? { lim: n > 1e12 ? n : n * 1000 } : null; }
-  if (d.type === 'result') return { fin: 1, r: d.is_error ? '' : String(d.result ?? ''), e: d.is_error ? court(d.result || d.subtype, 400) : '', s: d.session_id, u: usage(d.usage), prix: d.total_cost_usd };
+  if (d.type === 'result') return { fin: 1, r: d.is_error ? '' : String(d.result ?? ''), e: d.is_error ? court(d.result || d.subtype, 400) : '', s: d.session_id, u: usage(d.usage), max: fenetre(d.modelUsage, ia), prix: d.total_cost_usd };
   return null;
 }
 
@@ -75,7 +81,7 @@ export function lireCodex(ligne) {
   if (d.type === 'item.completed' && x?.type === 'agent_message') return { t: x.text + '\n\n', dernier: x.text };
   if (d.type === 'item.started' && x?.type === 'command_execution') return { o: [court(x.command)] };
   if (d.type === 'item.completed' && x?.type === 'file_change') return { o: (x.changes || []).map(c => court((c.kind || '') + ' ' + (c.path || ''))) };
-  if (d.type === 'turn.completed') return { fin: 1, u: usage(d.usage) };
+  if (d.type === 'turn.completed') return { fin: 1, u: usageCodex(d.usage) };
   if (d.type === 'turn.failed' || d.type === 'error') return { fin: 1, e: court(d.error?.message || d.message, 400) };
   return null;
 }

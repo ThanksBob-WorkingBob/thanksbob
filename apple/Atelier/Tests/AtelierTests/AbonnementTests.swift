@@ -16,6 +16,12 @@ final class AbonnementTests: XCTestCase {
         XCTAssertEqual(Abonnement.connecte(1, "Not logged in"), false); XCTAssertEqual(Abonnement.connecte(0, "Logged in using ChatGPT"), true); XCTAssertNil(Abonnement.connecte(2, "unknown command"))
         XCTAssertEqual(Abonnement.modelesCodex(#"{"models":[{"slug":"m1","display_name":"M1"},{"slug":"m2","visibility":"hide"}]}"#).map(\.id), ["m1"])
     }
+    func testMemoire() {
+        let c = Abonnement.claude, e = c.lire(#"{"type":"assistant","message":{"model":"claude-x","content":[],"usage":{"input_tokens":4,"cache_read_input_tokens":160000,"cache_creation_input_tokens":3000,"output_tokens":996}}}"#); XCTAssertEqual(e?.lu, 164_000); XCTAssertEqual(e?.par, "claude-x")
+        XCTAssertNil(c.lire(#"{"type":"assistant","parent_tool_use_id":"t","message":{"model":"claude-h","content":[],"usage":{"input_tokens":9}}}"#))
+        let f = c.lire(#"{"type":"result","result":"Oui","usage":{"input_tokens":5},"modelUsage":{"claude-h":{"contextWindow":1000000},"claude-x":{"contextWindow":200000}}}"#, par: "claude-x"); XCTAssertEqual(f?.max, 200_000); XCTAssertNil(c.lire(#"{"type":"result","result":"Oui"}"#)?.max)
+        XCTAssertEqual(Abonnement.codex.lire(#"{"type":"turn.completed","usage":{"input_tokens":10,"cached_input_tokens":2,"output_tokens":5}}"#)?.u, Tokens(i: 8, c: 2, o: 5))
+    }
     func testCoureur() { let r = Coureur.court("/bin/sh", ["-c", "cat; exit 3"], [:], entree: Data("salut".utf8), delai: 10); XCTAssertEqual(r.code, 3); XCTAssertEqual(r.texte, "salut") }
     func testAdresse() {
         XCTAssertEqual(try Nuit.adresse("bob@exemple.fr", "2222"), ["-p", "2222", "bob@exemple.fr"]); XCTAssertThrowsError(try Nuit.adresse("-oProxyCommand=x", nil)); XCTAssertThrowsError(try Nuit.adresse("a b", nil)); XCTAssertThrowsError(try Nuit.adresse("a", "70000"))

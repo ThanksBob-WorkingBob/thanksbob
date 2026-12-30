@@ -190,7 +190,7 @@ extension Chantier {
         case "cotefils": if cotes.isEmpty { if let x = vues.first(where: { $0.id != f.id }) { acote(x.id) } } else { cotes = [] }
         case "details": details.toggle()
         case "relire": if !f.attente.isEmpty { Task { await relirePassages(f.id) } }
-        default: Task { await resumer(f.id) }
+        default: compacter(f.id)
         }
         return true
     }

@@ -14,10 +14,15 @@ final class MiseAJour: NSObject, SPUUpdaterDelegate {
     /// À chaque ouverture. Une application lancée depuis Xcode ne se remplace pas.
     func demarrer() {
         #if !DEBUG
+        // La recherche suit l'ouverture de Sparkle sans attendre : un instant plus tard, il aurait déjà commencé la sienne et refuserait celle-ci.
+        if Alerte.commune.chantier?.aise.canal == "avance", essai == nil { Task { await flux(); ouvrir() } } else { ouvrir() }
+        #endif
+    }
+
+    private func ouvrir() {
         sparkle.startUpdater()
         if essai != nil { sparkle.updater.automaticallyDownloadsUpdates = true }
-        Task { await flux(); sparkle.updater.checkForUpdatesInBackground() }
-        #endif
+        sparkle.updater.checkForUpdatesInBackground()
     }
 
     func chercher() { Task { await flux(); sparkle.checkForUpdates(nil) } }

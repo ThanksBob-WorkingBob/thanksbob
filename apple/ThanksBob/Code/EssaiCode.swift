@@ -171,6 +171,18 @@ enum EssaiCode {
             let r = c.fil?.messages.last; voir("réponse de l’abonnement", r?.texte == "C’est fait." && r?.bilan?.map(\.p) == ["note.txt"] && r?.suite == .ecrit && c.fil?.sessions?["claude"]?.id == "s-1", "\(String(describing: r))"); await photo("abonnement")
             c.changer(f.id) { $0.mode = .plan }; c.envoyer("Et ensuite ?", dans: f.id); await attendre(30) { !c.occupe(f.id) }; voir("mode plan de l’abonnement", c.fil?.messages.last?.bilan == nil && c.fil?.messages.last?.plan == true, "occupé \(c.occupe(f.id)) direct \(c.cours[f.id]?.direct ?? "-") prévu \(c.cours[f.id]?.prevu?.ia ?? "-") ias \(c.iasAbonnees.count) \(String(describing: c.fil?.messages.last))")
             if let f = c.fil { let l = Chantier.lien(f); voir("lien à partager", l?.url.hasPrefix("https://app.thanksbob.app/invite.html#") == true && l?.coupe == 0); print("ESSAI LIEN \(l?.url ?? "")") }
+            // Le compteur dit la dernière étape, avec la vraie limite ; le résumé se fait dans l'outil, d'un bouton puis tout seul.
+            voir("contexte d’un abonnement", c.fil?.contexte?.pris == 164_000 && c.fil?.contexte?.max == 200_000 && c.fil.map(c.aCompacter) == true, "\(String(describing: c.fil?.contexte))"); await photo("compacter")
+            c.compacter(f.id); await attendre(30) { !c.occupe(f.id) }; voir("compacter avec un abonnement", c.fil?.resume == "Résumé : une ligne ajoutée." && c.fil?.sessions?["claude"] == nil && c.fil?.contexte?.fichiers == 0 && c.fil.map(c.aCompacter) == false, "\(c.fil?.resume ?? "-") \(c.annonce ?? "")")
+            c.envoyer("Encore ?", dans: f.id); await attendre(30) { !c.occupe(f.id) }; voir("suite après le résumé", c.fil?.messages.last?.texte == "Repris.", c.fil?.messages.last?.texte ?? "-")
+            c.aise.resume = true; let n = c.fil?.messages.count ?? 0; c.envoyer("Et après ?", dans: f.id); await attendre(40) { !c.occupe(f.id) }; voir("résumé automatique avec un abonnement", c.fil?.resumeA == n + 1 && c.fil?.messages.count == n + 2 && c.fil?.messages.last?.texte == "Repris." && c.fil.map(c.aCompacter) == false, "\(c.fil?.resumeA ?? -1) \(c.fil?.messages.count ?? 0) \(c.fil?.messages.last?.texte ?? "-")"); c.aise.resume = nil
+            // Toute l'utilisation, même hors de Bob.
+            c.aise.outils = ["claude": ReglagesOutil(dossier: (dossier as NSString).deletingLastPathComponent + "/claude-essai")]; c.page = .usage; await attendre(30) { c.dehors.limites[.claude] != nil && !c.dehors.en }
+            voir("limites de l’abonnement", c.dehors.limites[.claude]?.l.map(\.pc) == [13, 92], "\(c.dehors.limites)"); let avantU = c.journalTotal.total(.mois).tout.u
+            c.compterReste(); voir("accord avant de lire les journaux", c.question != nil && c.donnees.releves == nil); c.repondre(true); await attendre(30) { c.donnees.releves != nil && !c.dehors.en }
+            let apresU = c.journalTotal.total(.mois).tout.u; voir("utilisation hors de Bob", apresU.c == avantU.c + 2_400_000 && c.donnees.journal.jours.values.allSatisfy { $0["cli-claude~claude-opus-5-6"] == nil }, "\(avantU) \(apresU)"); await photo("utilisation-totale")
+            let refus = await c.relierCompte(.anthropic, "sk-ant-api03-" + String(repeating: "a", count: 30)); voir("clé ordinaire refusée pour un compte entier", refus != nil)
+            c.neplusCompter(); c.aise.outils = nil; c.aller(f.id)
             _ = try? await c.lancer("rm -f note.txt '\(bin)/claude'", dossier: dossier); c.supprimer(f.id); c.abonnements = []
         }
         await confort(c); await yap(c)

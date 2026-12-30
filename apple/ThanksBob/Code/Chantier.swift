@@ -37,7 +37,8 @@ struct MessageCode: Codable, Identifiable, Hashable {
 }
 /// Une discussion dans un projet.
 struct Fil: Codable, Identifiable, Hashable {
-    struct Contexte: Codable, Hashable { var consignes = 0, discussion = 0, fichiers = 0, reserve = 0, max = 1; var pris: Int { consignes + discussion + fichiers } }
+    struct Contexte: Codable, Hashable { var consignes = 0, discussion = 0, fichiers = 0, reserve = 0, max = 1; /// L'abonnement qui a donné ces chiffres.
+        var outil: Abonnement?; var part: Double { max > 1 ? Double(pris) / Double(max) : 0 }; var pris: Int { consignes + discussion + fichiers } }
     var id = UUID()
     var projet: UUID
     var messages: [MessageCode] = [], attente: [String: Attente] = [:]
@@ -82,6 +83,8 @@ struct SauvegardeCode: Codable, Equatable {
     var nuit: [Travail]?, nuitHote: String?, nuitPort: String?
     /// Les autres machines, en SSH, et le serveur loué d'ici.
     var distants: [Distant]?, loue: Loueur.Garde?
+    /// La personne permet de lire les nombres de tokens dans les journaux de Claude Code et de Codex, et ce qui a été compté.
+    var lectureUsage: Bool?, releves: [String: Releve]?
 }
 
 /// Une IA que l'on peut choisir : installée sur ce Mac, ou branchée avec la clé de la personne.
@@ -168,6 +171,7 @@ final class Chantier {
     var relecture: Relecture?
     var retour: Retour?
     var concours: Bool = false
+    let dehors = Dehors()
     let github = GitHubMac()
     let serveurs = ServeursMac()
     let portail = PortailMac()

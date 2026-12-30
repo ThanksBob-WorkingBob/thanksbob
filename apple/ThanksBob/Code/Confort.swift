@@ -147,7 +147,7 @@ extension Chantier {
             let t = try? await courte(x, L("Voici une demande et la réponse reçue. Écris la prochaine demande que la personne enverrait sans doute, en une phrase courte, à sa place. Réponds seulement cette phrase. S’il n’y a rien d’utile à demander, réponds : rien"), String((f.messages.last { $0.deMoi }?.texte ?? "").prefix(2000)) + "\n\n---\n\n" + String(r.texte.prefix(4000)), max: 100)
             if let t = t?.trimmingCharacters(in: .whitespacesAndNewlines), t.count > 4, t.count < 300, !t.contains("\n"), donnees.fils.first(where: { $0.id == id })?.messages.last?.id == r.id { proposees[id] = t }
         }
-        if aise.compactfond == true, let k = donnees.fils.first(where: { $0.id == id })?.contexte, k.max > 1, Double(k.pris) / Double(k.max) > 0.7, !occupe(id), f.suite?.isEmpty != false { await resumer(id) }
+        if aise.compactfond == true, let k = donnees.fils.first(where: { $0.id == id })?.contexte, k.part > 0.7, !occupe(id), f.suite?.isEmpty != false { await resumer(id) }
     }
     /// Un titre court écrit par l'IA. `sur` : la personne l'a demandé, il remplace celui d'avant.
     func titrer(_ id: UUID, sur: Bool = false) async {

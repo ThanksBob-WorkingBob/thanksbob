@@ -21,6 +21,8 @@ public enum Demande: Codable, Sendable {
     case capture, captureFenetre(Int)
     /// Claude Code et Codex de la personne : ce qu'il y a, puis une réponse (numéro, outil, dossier, valeurs, message). Elle arrive comme un terminal.
     case abonnements([String: ReglagesOutil]), abonne(Int, Abonnement, String, AbonneDit, String)
+    /// L'utilisation totale : les limites de l'abonnement, ses journaux sur ce Mac, la mémoire d'une discussion de Codex.
+    case limites(Abonnement, ReglagesOutil?), journaux(Abonnement, ReglagesOutil?), memoire(Abonnement, String, ReglagesOutil?)
     /// Téléphones, simulateurs, Tailscale ; un message gardé dans un fichier le temps d'une commande ; la clé du serveur loué.
     case outillage(Outillage, [String]), message(String), louePaire, loueAdresse(String), loueConf(String), loueOublie
     /// La commande « workingbob » du terminal.
@@ -92,6 +94,9 @@ public final class Serviteur: NSObject, ServiceAtelier, @unchecked Sendable {
             case .reprises: rendre { Reprises.chercher() }
             case .reprise(let f): rendre { try Reprises.discussion(f) }
             case .abonnements(let r): rendre { Abonnement.etats(r) }
+            case .limites(let o, let r): rendre { o.limites(r).map { [$0] } ?? [] }
+            case .journaux(let o, let r): rendre { o.releve(r) }
+            case .memoire(let o, let s, let r): rendre { o.contexte(s, r) ?? [] }
             case .abonne(let n, let o, let c, let v, let m): rendre { try self.repondre(n, o, c, v, m); return Rien() }
             case .nuitVoir(let h, let p): rendre { try Nuit.regarder(h, p) }
             case .nuitConfier(let t, let c): rendre { try Nuit.confier(t, c); return Rien() }

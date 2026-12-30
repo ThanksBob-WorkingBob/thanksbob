@@ -2917,5 +2917,26 @@
   "Angehängter Ton",
   "添付した音声",
   "첨부된 소리"
+ ],
+ "%@ utilisés": [
+  "%@ used",
+  "%@ usados",
+  "%@ genutzt",
+  "%@ 使用済み",
+  "%@ 사용"
+ ],
+ "%@ restants": [
+  "%@ left",
+  "%@ restantes",
+  "%@ übrig",
+  "残り %@",
+  "%@ 남음"
+ ],
+ "Ne plus compter le reste": [
+  "Stop counting the rest",
+  "Dejar de contar lo demás",
+  "Den Rest nicht mehr zählen",
+  "残りを数えない",
+  "나머지는 더 이상 세지 않기"
  ]
 }

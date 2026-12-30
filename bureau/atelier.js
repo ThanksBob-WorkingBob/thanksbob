@@ -18,6 +18,7 @@ import { hebergeur } from './hebergeur.js';
 import { machine } from './machine.js';
 import { portail } from './portail.js';
 import { reprises } from './reprises.js';
+import { dossierOutil, usage } from './usage.js';
 import { adresse, serveur } from './serveur.js';
 
 const CACHES = new Set(['.git', 'node_modules', '.venv', 'venv', '__pycache__', '.next', '.nuxt', '.gradle', 'Pods', '.cache']);
@@ -130,6 +131,11 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
   const porte = portail({ L, ou, demander: oui, dire, tunnel: p => bras.F.tunnel(p) }), bras = machine({ L, ou, demander: oui, dire: d => { if (d.tunnel) porte.tunnelFini(d.tunnel); dire(d); } });
   const soin = entretien({ L, app, shell, ou, demander: oui, permis: () => accords.permis('ecran'), marches: () => ({ ia: marches.size, terminaux: ttys.size, sites: serveurs.size }) });
   const reprise = reprises({ mcpajoute: bras.F.mcpajoute, accepter, accord: () => accords.demande('reprises', L`Lire les réglages de Claude Code et de Codex ?`, L`Pour retrouver vos serveurs MCP, vos projets et vos discussions. Working Bob ne change rien à leurs fichiers.`, L`Autoriser`) });
+  /** Le chiffrement de l'ordinateur, pour les clés que la page ne doit pas relire. */
+  const coffrePC = { sur: () => safeStorage.isEncryptionAvailable() && (process.platform !== 'linux' || safeStorage.getSelectedStorageBackend() !== 'basic_text'), chiffrer: t => safeStorage.encryptString(t).toString('base64'), lire: t => safeStorage.decryptString(Buffer.from(t, 'base64')) };
+  const essaiConso = !app.isPackaged && /^http:\/\/127\.0\.0\.1:\d+$/.exec(process.env.THANKSBOB_COMPTES || '')?.[0];
+  const conso = usage({ ou: () => app.getPath('userData'), stopper, essai: essaiConso, coffre: coffrePC, lancer: (o, cmd, dir, a) => procCli(o, cmd, dir, a, homedir()), dossierDe: (o, dir) => dossierOutil(o, dir, { ...process.env, ...varsCli()[o] }), permis: () => accords.permis('usage'),
+    accord: () => accords.demande('usage', L`Compter toute votre utilisation de Claude Code et de Codex ?`, L`Working Bob lit les nombres de tokens dans leurs journaux, sur cet ordinateur, même pour ce que vous faites hors de Working Bob. Vos messages ne sont ni gardés ni envoyés.`, L`Compter`) });
   const gh = githubPC({ ou: () => app.getPath('userData'), ouvrir: u => shell.openExternal(u), dire: d => dire({ gh: d }),
     demander: async () => (await demander({ type: 'question', message: L`Utiliser le compte GitHub de cet ordinateur ?`, detail: L`Thanks Bob pourra lire vos projets GitHub. Il n’y change rien sans votre accord.`, buttons: [L`Utiliser`, L`Annuler`] })).response === 0 });
 
@@ -137,7 +143,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
   // Un serveur loué d'ici, sur le compte Scaleway de la personne : elle a déjà dit oui en le louant. Les essais ont un faux hébergeur.
   const essaiHeb = !app.isPackaged && /^http:\/\/127\.0\.0\.1:\d+$/.exec(process.env.THANKSBOB_HEBERGEUR || '')?.[0];
   const heb = hebergeur({ L, ou: () => app.getPath('userData'), ...essaiHeb ? { base: essaiHeb, pas: 200 } : {},
-    coffre: { sur: () => safeStorage.isEncryptionAvailable() && (process.platform !== 'linux' || safeStorage.getSelectedStorageBackend() !== 'basic_text'), chiffrer: t => safeStorage.encryptString(t).toString('base64'), lire: t => safeStorage.decryptString(Buffer.from(t, 'base64')) },
+    coffre: coffrePC,
     demander: async (message, detail, oui) => (await demander({ type: 'warning', message, detail, buttons: [oui, L`Annuler`], defaultId: 1 })).response === 0 });
   const nuit = serveur({ git, conf: heb.conf });
   const chez = async (h, p) => { adresse(h, p); if (heb.conf(h)) return true; const u = h + (p ? ':' + p : ''); return accords.demande('nuit-' + u, L`Confier des travaux au serveur ${u} ?`, L`Working Bob s’y connecte avec votre clé SSH, y envoie une copie des projets que vous choisissez et y lance Claude Code ou Codex. Acceptez seulement si ce serveur est à vous.`, L`Autoriser`); };
@@ -145,7 +151,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
   const F = {
     ...vscode({ oui, L }),
     ...documentation({ ou: () => app.getPath('userData'), aller: u => session.fromPartition('documentation').fetch(u, { credentials: 'omit', redirect: 'follow', signal: AbortSignal.timeout(20000) }) }),
-    ...points({ ou: () => app.getPath('userData'), racine, liste: id => F.liste(id), caches: CACHES }), ...bras.F, ...porte.F, ...soin, ...reprise, ...copies({ git, aGit, inscrire, numero, dossiers, oublier: id => { delete connus[id]; noter(); } }),
+    ...points({ ou: () => app.getPath('userData'), racine, liste: id => F.liste(id), caches: CACHES }), ...bras.F, ...porte.F, ...soin, ...reprise, ...conso.F, ...copies({ git, aGit, inscrire, numero, dossiers, oublier: id => { delete connus[id]; noter(); } }),
     /** Raccourci Quitter et capture sans changer d'application (principal.js). */
     async quitter(v) { principal.quitter(['', 'double', 'long'].includes(v) ? v : ''); },
     async captureglobale(t) { if (t && !await accords.demande('ecran', L`Capturer l’écran ?`, L`Pour joindre à votre message l’image d’une fenêtre ou de l’écran. Rien n’est capturé sans votre clic.`, L`Autoriser`)) return false; return principal.raccourci(t); },
@@ -372,11 +378,14 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
       if (!await accords.demande('cli-' + o, L`Laisser ${u.n} travailler avec votre abonnement ?`, L`Working Bob lance ${u.n}, installé sur cet ordinateur. Il lit le projet ouvert, peut y modifier des fichiers et lancer des commandes, selon ses propres réglages. Vos messages partent chez son éditeur.`, L`Autoriser`)) return null;
       const k = ++n, p = procCli(o, q.cmd, q.dir, a, r), lire = o === 'claude' ? lireClaude : lireCodex;
       marches.set(k, p);
-      let reste = '', err = '', clos = false, s = q.session || '', dernier = '', fini = null;
-      const ligne = l => { const d = l.trim() && lire(l); if (!d) return; if (d.s) s = d.s; if (d.dernier) dernier = d.dernier; if (d.fin) { fini = d; return; } dire({ q: k, t: d.t, o: d.o, neuf: d.neuf }); };
+      let reste = '', err = '', clos = false, s = q.session || '', dernier = '', fini = null, lu = 0, ia = '';
+      const ligne = l => { const d = l.trim() && lire(l, ia); if (!d) return; if (d.lu) { lu = d.lu; ia = d.m; if (!d.o) return; } if (d.s) s = d.s; if (d.dernier) dernier = d.dernier; if (d.fin) { fini = d; return; } dire({ q: k, t: d.t, o: d.o, neuf: d.neuf }); };
       p.stdout.setEncoding('utf8'); p.stdout.on('data', d => { const l = (reste + d).split('\n'); reste = l.pop(); l.forEach(ligne); });
       p.stderr.setEncoding('utf8'); p.stderr.on('data', d => { err = (err + d).slice(-2000); });
-      const fin = c => { if (clos) return; clos = true; ligne(reste); marches.delete(k); dire({ q: k, fin: c, s, r: fini?.r || dernier, u: fini?.u, e: fini?.e || (c && !fini ? err.trim().split('\n').slice(-3).join(' ').slice(0, 400) || 'absent' : '') }); };
+      const fin = async c => { if (clos) return; clos = true; ligne(reste); marches.delete(k);
+        // Ce que l'outil avait en tête à sa dernière étape, et sa vraie limite. S'il ne le dit pas, rien n'est montré.
+        const ctx = o === 'codex' ? await conso.contexte(q.dir, s) : lu && fini?.max ? { n: lu, max: fini.max } : null;
+        dire({ q: k, fin: c, s, ctx, r: fini?.r || dernier, u: fini?.u, e: fini?.e || (c && !fini ? err.trim().split('\n').slice(-3).join(' ').slice(0, 400) || 'absent' : '') }); };
       p.on('error', e => { err += e.message; fin(1); }); p.on('close', c => fin(c ?? 1));
       p.stdin.on('error', () => {}); p.stdin.end((autres.length ? `[Other repository folders open in this discussion, which you can also read${q.lecture ? '' : ' and change'}: ${autres.join(' ; ')}]\n\n` : '') + q.texte);
       return k;
@@ -433,7 +442,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
     zoneActive: () => zone,
     async faire(f, a) {
       if (!Object.hasOwn(F, f)) return { e: 'inconnu' };
-      try { return { r: await F[f](...a) }; } catch (e) { if (!/^(absent|chemin|large|existe|sansgit|git|nom|commande|trop|ecriture|sansterm|sansgithub|adresse|sansssh|cle|empreinte|injoignable|serveur|gros|sousdossier|point|mcp|tunnel|machine|reseau|heb[a-z]+)$/.test(e.message)) console.error(e); return { e: e.message, dit: e.dit }; }
+      try { return { r: await F[f](...a) }; } catch (e) { if (!/^(absent|chemin|large|existe|sansgit|git|nom|commande|trop|ecriture|sansterm|sansgithub|adresse|sansssh|cle|empreinte|injoignable|serveur|gros|sousdossier|point|mcp|tunnel|machine|reseau|heb[a-z]+|compte[a-z]+)$/.test(e.message)) console.error(e); return { e: e.message, dit: e.dit }; }
     },
     /** Rien ne continue de tourner quand la page part. */
     toutArreter() { gh.arreter(); porte.toutArreter(); bras.toutArreter(); if (enCours) stopper(enCours); for (const k of [...marches.keys()]) tuer(k); for (const x of ttys.values()) try { x.p.kill(); } catch {} ttys.clear(); for (const s of serveurs.values()) s.close(); serveurs.clear(); },

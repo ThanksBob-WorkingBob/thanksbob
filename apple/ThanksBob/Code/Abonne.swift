@@ -6,7 +6,7 @@ import Observation
 // L'abonnement Claude ou ChatGPT de la personne, le travail de nuit sur son serveur, et le lien qui partage une discussion.
 
 /// Les lignes d'un outil qui travaille, dans l'ordre.
-private final class Lecteur: @unchecked Sendable { var reste = Data(), session: String?, texte = "", reponse: String?, erreur: String?, limite: Date?, u: Tokens?, fin: Int?, suite: CheckedContinuation<Void, Never>?
+private final class Lecteur: @unchecked Sendable { var reste = Data(), session: String?, texte = "", reponse: String?, erreur: String?, limite: Date?, u: Tokens?, lu: Int?, par: String?, max: Int?, fin: Int?, suite: CheckedContinuation<Void, Never>?
     func finir(_ c: Int) { fin = c; suite?.resume(); suite = nil }
 }
 extension Chantier {
@@ -34,27 +34,17 @@ extension Chantier {
         if vieille == nil { let s = souhaits; if !s.isEmpty { t += s + "\n\n" } }
         if vieille == nil, let r = donnees.regles, !r.isEmpty { t += L("Règles de la personne :"); t += "\n\(r.prefix(8000))\n\n" }
         if vieille == nil, !autres.isEmpty { let l = autres.map(\.projet.chemin).joined(separator: "\n"); t += L("Les autres dépôts de cette discussion :"); t += "\n\(l)\n\n" }
-        var passe: [String] = []; for g in f.messages.dropFirst(vieille?.jusqua ?? 0).dropLast() where g.panne != true && !g.texte.isEmpty { passe.append((g.deMoi ? "> " : "") + g.texte) }
-        let avant = passe.joined(separator: "\n\n")
-        if !avant.isEmpty { t += L("Notre discussion jusqu’ici :"); t += "\n\n\(avant.suffix(30000))\n\n"; t += L("Nouvelle demande :"); t += "\n" }
+        var passe: [String] = []; for g in f.messages.dropFirst(vieille?.jusqua ?? (f.resume == nil ? 0 : f.resumeA ?? 0)).dropLast() where g.panne != true && !g.texte.isEmpty { passe.append((g.deMoi ? "> " : "") + g.texte) }
+        var avant = String(passe.joined(separator: "\n\n").suffix(30000)); if vieille == nil, let r = f.resume { avant = r + (avant.isEmpty ? "" : "\n\n" + avant) }
+        if !avant.isEmpty { t += L("Notre discussion jusqu’ici :"); t += "\n\n\(avant)\n\n"; t += L("Nouvelle demande :"); t += "\n" }
         t += regarde(id); if let y = d.piece { t += L("Document « \(d.nomPiece ?? "") » :"); t += "\n\(y)\n\n" }; t += d.texte
         for n in d.images ?? [] { let ou = Images.place.appending(path: n).path(percentEncoded: false); t += "\n\n"; t += L("Image jointe"); t += " : \(ou)" }
 
-        let l = Lecteur(), dit = AbonneDit(session: vieille?.id, modele: x.modele, ecrit: ecrit, effort: donnees.efforts[x.id] == nil ? nil : eff.rawValue, plus: autres.map(\.projet.chemin), reglages: reglagesOutils[o.rawValue])
-        let n = try await Liaison.commune.abonne(o, p.chemin, dit, t, recu: { b in
-            l.reste.append(b)
-            while let i = l.reste.firstIndex(of: 10) {
-                let s = String(decoding: l.reste[l.reste.startIndex..<i], as: UTF8.self); l.reste = Data(l.reste[l.reste.index(after: i)...])
-                if let e = J.lire(s)?["bob_erreur"]?.string { l.erreur = l.erreur ?? e; continue }
-                guard let y = o.lire(s) else { continue }
-                l.session = y.session ?? l.session; l.erreur = y.erreur ?? l.erreur; l.limite = y.limite ?? l.limite; l.reponse = y.reponse ?? y.dernier ?? l.reponse; l.u = y.u ?? l.u
-                if y.neuf, !l.texte.isEmpty { l.texte += "\n\n" }; if let z = y.texte { l.texte += z; k.direct = l.texte }
-                for g in y.gestes { k.gestes.append(Etape(.lance, g)) }
-            }
-        }, fini: { l.finir($0) })
-        await withTaskCancellationHandler { await withCheckedContinuation { c in if l.fin != nil { c.resume() } else { l.suite = c } } } onCancel: { Liaison.commune.dire(.arreter(n)) }
+        let dit = AbonneDit(session: vieille?.id, modele: x.modele, ecrit: ecrit, effort: donnees.efforts[x.id] == nil ? nil : eff.rawValue, plus: autres.map(\.projet.chemin), reglages: reglagesOutils[o.rawValue])
+        let l = try await tourner(o, p.chemin, dit, t, k)
         // Ce qui a changé se relit dans tous les cas, même après un arrêt.
         if ecrit { await changements(f, d, &m) }
+        await tenir(id, o, l, x, passe: f.messages.map(\.texte).joined())
         if let u = l.u { var c = MessageCode.Compte(); c.u = u; c.dollars = 0; m.compte = c; if !(aise.sansusage ?? []).contains(o.rawValue) { _ = donnees.journal.noter(x.id, u, gratuit: true, estime: false) } }
         if let s = l.session { let i = f.messages.count + 1; changer(id) { $0.sessions = ($0.sessions ?? [:]).merging([o.rawValue: .init(id: s, jusqua: i)]) { $1 } } }
         m.texte = (l.reponse ?? l.texte).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -63,6 +53,42 @@ extension Chantier {
             m.panne = true; changer(id) { $0.sessions?[o.rawValue] = nil }
             let quoi = l.limite.map { L("La limite de votre abonnement est atteinte. Elle se termine à \(Heures.heure($0)).") } ?? (e.isEmpty ? L("\(o.nom) s’est arrêté.") : "\(o.nom) : \(e)"); m.texte = [m.texte == e ? "" : m.texte, quoi].filter { !$0.isEmpty }.joined(separator: "\n\n")
         }
+    }
+    /// Lance l'outil et lit tout ce qu'il dit, jusqu'à la fin. `k` : où montrer le texte et les gestes.
+    private func tourner(_ o: Abonnement, _ chemin: String, _ dit: AbonneDit, _ t: String, _ k: Cours?) async throws -> Lecteur {
+        let l = Lecteur()
+        let n = try await Liaison.commune.abonne(o, chemin, dit, t, recu: { b in
+            l.reste.append(b)
+            while let i = l.reste.firstIndex(of: 10) {
+                let s = String(decoding: l.reste[l.reste.startIndex..<i], as: UTF8.self); l.reste = Data(l.reste[l.reste.index(after: i)...])
+                if let e = J.lire(s)?["bob_erreur"]?.string { l.erreur = l.erreur ?? e; continue }
+                guard let y = o.lire(s, par: l.par) else { continue }
+                l.session = y.session ?? l.session; l.erreur = y.erreur ?? l.erreur; l.limite = y.limite ?? l.limite; l.reponse = y.reponse ?? y.dernier ?? l.reponse; l.u = y.u ?? l.u; l.lu = y.lu ?? l.lu; l.par = y.par ?? l.par; l.max = y.max ?? l.max
+                if y.neuf, !l.texte.isEmpty { l.texte += "\n\n" }; if let z = y.texte { l.texte += z; k?.direct = l.texte }
+                for g in y.gestes { k?.gestes.append(Etape(.lance, g)) }
+            }
+        }, fini: { l.finir($0) })
+        await withTaskCancellationHandler { await withCheckedContinuation { c in if l.fin != nil { c.resume() } else { l.suite = c } } } onCancel: { Liaison.commune.dire(.arreter(n)) }
+        return l
+    }
+    /// Ce que l'IA avait en tête à sa dernière étape, dit par l'outil. S'il ne le dit pas, rien ne s'affiche plutôt qu'un faux chiffre.
+    private func tenir(_ id: UUID, _ o: Abonnement, _ l: Lecteur, _ x: IA, passe: String) async {
+        var n = l.lu ?? 0, max = l.max ?? 0
+        if o == .codex, let s = l.session, let y: [Int] = try? await Liaison.commune.faire(.memoire(o, s, reglagesOutils[o.rawValue])), y.count == 2 { n = y[0]; max = y[1] }
+        guard n > 0, max > 1 else { return changer(id) { $0.contexte = nil } }
+        let dis = min(n, Self.jetons(passe)); changer(id) { $0.contexte = .init(discussion: dis, fichiers: n - dis, max: max, outil: o) }
+    }
+    /// L'outil garde lui-même la discussion : il la résume sans rien changer, puis repart dans une session neuve avec ce résumé.
+    func resumerAbonne(_ f: Fil, _ o: Abonnement, _ x: IA, _ k: Cours) async throws {
+        guard let p = donnees.projets.first(where: { $0.id == f.projet }) else { throw CancellationError() }
+        let suit = f.sessions?[o.rawValue].flatMap { $0.jusqua <= f.messages.count ? $0 : nil }
+        var t = L("Résume notre discussion pour pouvoir la continuer sans la relire : ce qui est demandé, ce qui est décidé, ce qui est fait et ce qui reste. Garde les noms de fichiers, les commandes et les valeurs exactes. Soixante lignes au plus. Ne lance aucun outil et ne change aucun fichier.")
+        if suit == nil { t += "\n\n" + String(((f.resume.map { $0 + "\n\n" } ?? "") + f.messages.dropFirst(f.resumeA ?? 0).filter { $0.panne != true }.map { ($0.deMoi ? "> " : "") + $0.texte }.joined(separator: "\n\n")).suffix(300_000)) }
+        let l = try await tourner(o, p.chemin, AbonneDit(session: suit?.id, modele: x.modele, ecrit: false, effort: nil, plus: [], reglages: reglagesOutils[o.rawValue]), t, nil)
+        if let u = l.u, !(aise.sansusage ?? []).contains(o.rawValue) { _ = donnees.journal.noter(x.id, u, gratuit: true, estime: false) }
+        try Task.checkCancellation()
+        let r = (l.reponse ?? l.texte).trimmingCharacters(in: .whitespacesAndNewlines); guard l.erreur == nil, l.fin == 0, !r.isEmpty else { throw Atelier.Panne("resume") }
+        changer(f.id) { $0.resume = r; $0.resumeA = f.messages.count; $0.sessions?[o.rawValue] = nil; $0.contexte?.discussion = Self.jetons(r); $0.contexte?.fichiers = 0 }
     }
     /// Compare les fichiers au point gardé avant la demande.
     private func changements(_ f: Fil, _ d: MessageCode, _ m: inout MessageCode) async {

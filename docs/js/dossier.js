@@ -13,6 +13,7 @@ const DIRE = () => ({
   hebdroit: L`Cette clé n’a pas le droit de le faire, ou votre compte Scaleway n’est pas encore validé.`, hebreseau: L`Scaleway ne répond pas. Vérifiez votre connexion et réessayez.`, hebquota: L`Votre compte Scaleway ne permet pas ce serveur pour l’instant. Un compte tout neuf doit d’abord être validé chez eux.`,
   hebstock: L`Ce serveur n’est plus disponible. Choisissez-en un autre.`, hebabsent: L`Ce serveur n’existe plus chez Scaleway.`, hebdeja: L`Vous louez déjà un serveur depuis cet ordinateur.`, heboccupe: L`Un instant : Scaleway termine la demande d’avant.`, hebattend: L`Le serveur change d’état. Réessayez dans une minute.`,
   hebreste: L`Le serveur est supprimé, mais un disque ou une adresse reste chez Scaleway et peut être facturé. Réessayez, ou supprimez-le depuis leur site.`, heberreur: L`Scaleway n’a pas pu le faire.`,
+  compteforme: L`Ce n’est pas une clé d’administration. Chez Anthropic, elle commence par sk-ant-admin ; chez OpenAI, par sk-admin.`, comptecle: L`Le fournisseur refuse cette clé d’administration.`, comptepanne: L`Le fournisseur ne donne pas ces chiffres pour l’instant.`,
   sousdossier: L`Ouvrez le dossier principal du projet, celui qui contient tout le dépôt Git.`, trop: L`Trop de commandes tournent déjà. Arrêtez-en une.`, ecriture: L`L’ordinateur refuse d’écrire dans ce dossier. Rien n’a changé.`,
 });
 /** Demande quelque chose à l'application. Une erreur porte `dit`, une phrase à montrer. */

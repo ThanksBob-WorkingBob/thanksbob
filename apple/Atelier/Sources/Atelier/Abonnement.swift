@@ -33,10 +33,18 @@ public enum Abonnement: String, Codable, CaseIterable, Sendable, Identifiable {
     }
 
     /// Ce qu'une ligne de l'outil apprend.
-    public struct Ligne: Equatable, Sendable { public var session: String?, texte: String?, neuf = false, gestes: [String] = [], fin = false, reponse: String?, erreur: String?, u: Tokens?, dernier: String?, limite: Date?; public init() {} }
+    public struct Ligne: Equatable, Sendable { public var session: String?, texte: String?, neuf = false, gestes: [String] = [], fin = false, reponse: String?, erreur: String?, u: Tokens?, dernier: String?, limite: Date?
+        /// Ce que l'IA avait en tête à cette étape, quelle IA, et tout ce qu'elle peut garder.
+        public var lu: Int?, par: String?, max: Int?; public init() {} }
     private static func court(_ t: String?, _ n: Int = 160) -> String { String((t ?? "").split(whereSeparator: \.isWhitespace).joined(separator: " ").prefix(n)) }
-    private static func usage(_ u: J?) -> Tokens { Tokens(i: u?["input_tokens"]?.int ?? 0, c: u?["cache_read_input_tokens"]?.int ?? u?["cached_input_tokens"]?.int ?? 0, w: u?["cache_creation_input_tokens"]?.int ?? 0, o: u?["output_tokens"]?.int ?? 0) }
-    public func lire(_ ligne: String) -> Ligne? {
+    private static func usage(_ u: J?) -> Tokens { Tokens(i: u?["input_tokens"]?.int ?? 0, c: u?["cache_read_input_tokens"]?.int ?? 0, w: u?["cache_creation_input_tokens"]?.int ?? 0, o: u?["output_tokens"]?.int ?? 0) }
+    /// La mémoire de l'IA, dite par Claude Code IA par IA. `m` : celle qui a répondu.
+    static func fenetre(_ l: J?, _ m: String?) -> Int? {
+        guard case .objet(let o)? = l else { return nil }; let e = o.compactMap { k, x in x["contextWindow"]?.int.map { (k: k, nom: x["canonicalModel"]?.string, n: $0) } }.filter { $0.n > 0 }
+        return (m.flatMap { m in m.isEmpty ? nil : e.first { $0.k == m || $0.k.hasPrefix(m) || $0.nom == m } } ?? e.max { $0.n < $1.n })?.n
+    }
+    /// `par` : l'IA qui a répondu à l'étape d'avant.
+    public func lire(_ ligne: String, par: String? = nil) -> Ligne? {
         guard let d = J.lire(ligne), let g = d["type"]?.string else { return nil }; var r = Ligne()
         if self == .claude {
             switch g {
@@ -48,11 +56,13 @@ public enum Abonnement: String, Codable, CaseIterable, Sendable, Identifiable {
                     var sur = ""; for k in ["description", "pattern", "command", "file_path"] { if let t = b["input"]?[k]?.string { sur = t } }
                     r.gestes.append(Self.court((b["name"]?.string ?? "") + " " + sur))
                 }
-                if r.gestes.isEmpty { return nil }
+                // Un agent lancé à côté a sa propre mémoire : elle ne compte pas dans celle de la discussion.
+                if d["parent_tool_use_id"]?.string == nil, let u = d["message"]?["usage"] { let x = Self.usage(u), n = x.i + x.c + x.w + x.o; if n > 0 { r.lu = n; r.par = d["message"]?["model"]?.string } }
+                if r.gestes.isEmpty, r.lu == nil { return nil }
             case "rate_limit_event":
                 let x = d["rate_limit_info"]; guard let n = x?["resetsAt"]?.int.map(Double.init), n > 0, x?["status"] == "rejected" else { return nil }; r.limite = Date(timeIntervalSince1970: n > 1e12 ? n / 1000 : n)
             case "result":
-                r.fin = true; r.session = d["session_id"]?.string; r.u = Self.usage(d["usage"]); let t = d["result"]?.string
+                r.fin = true; r.session = d["session_id"]?.string; r.u = Self.usage(d["usage"]); r.max = Self.fenetre(d["modelUsage"], par); let t = d["result"]?.string
                 if d["is_error"] == true { r.erreur = Self.court(t ?? d["subtype"]?.string, 400) } else { r.reponse = t }
             default: return nil
             }
@@ -64,7 +74,7 @@ public enum Abonnement: String, Codable, CaseIterable, Sendable, Identifiable {
         case "item.completed" where k == "agent_message": let t = x?["text"]?.string ?? ""; r.texte = t + "\n\n"; r.dernier = t
         case "item.started" where k == "command_execution": r.gestes = [Self.court(x?["command"]?.string)]
         case "item.completed" where k == "file_change": for c in x?["changes"]?.array ?? [] { let k = c["kind"]?.string ?? "", p = c["path"]?.string ?? ""; r.gestes.append(Self.court(k + " " + p)) }
-        case "turn.completed": r.fin = true; r.u = Self.usage(d["usage"])
+        case "turn.completed": r.fin = true; r.u = Usage.tokensCodex(d["usage"])
         case "turn.failed", "error": r.fin = true; r.erreur = Self.court(d["error"]?["message"]?.string ?? d["message"]?.string, 400)
         default: return nil
         }
@@ -109,16 +119,18 @@ extension Abonnement {
 
 /// Un programme qui parle pendant qu'il travaille.
 public final class Coureur: @unchecked Sendable {
-    private let p = Process(), v = NSLock(); private var fini = false
+    private let p = Process(), v = NSLock(), vers: FileHandle; private var fini = false
+    /// Pour une conversation avec le programme : son entrée est restée ouverte.
+    func ecrire(_ d: Data) { try? vers.write(contentsOf: d) }
     /// `recu` rend la sortie au fil de l'eau, `fin` le code et les derniers mots de la sortie d'erreur.
-    init(_ prog: String, _ a: [String], dossier: String?, env: [String: String], entree: Data, recu: @escaping (Data) -> Void, fin: @escaping (Int32, String) -> Void) throws {
-        let i = Pipe(), o = Pipe(), e = Pipe(); p.executableURL = URL(fileURLWithPath: prog); p.arguments = a; p.environment = env; p.standardInput = i; p.standardOutput = o; p.standardError = e
+    init(_ prog: String, _ a: [String], dossier: String?, env: [String: String], entree: Data, ouverte: Bool = false, recu: @escaping (Data) -> Void, fin: @escaping (Int32, String) -> Void) throws {
+        let i = Pipe(), o = Pipe(), e = Pipe(); vers = i.fileHandleForWriting; p.executableURL = URL(fileURLWithPath: prog); p.arguments = a; p.environment = env; p.standardInput = i; p.standardOutput = o; p.standardError = e
         if let dossier { p.currentDirectoryURL = URL(fileURLWithPath: dossier) }
         do { try p.run() } catch { throw Panne("outil") }
         #if os(macOS)
         _ = fcntl(i.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1)
         #endif
-        DispatchQueue.global().async { try? i.fileHandleForWriting.write(contentsOf: entree); try? i.fileHandleForWriting.close() }
+        DispatchQueue.global().async { try? i.fileHandleForWriting.write(contentsOf: entree); if !ouverte { try? i.fileHandleForWriting.close() } }
         DispatchQueue.global().async { [self] in
             nonisolated(unsafe) var err = Data(); let g = DispatchGroup()
             DispatchQueue.global().async(group: g) { while true { let d = e.fileHandleForReading.availableData; if d.isEmpty { break }; err = Data((err + d).suffix(4000)) } }
