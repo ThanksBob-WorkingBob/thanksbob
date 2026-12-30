@@ -20,9 +20,7 @@ final class Session: NSObject, Identifiable, @preconcurrency TerminalViewDelegat
         if let dossier { titre = (dossier as NSString).lastPathComponent }
         vue.terminalDelegate = self
         vue.font = .monospacedSystemFont(ofSize: 12.5, weight: .regular)
-        vue.nativeBackgroundColor = NSColor(srgbRed: 0.027, green: 0.035, blue: 0.047, alpha: 1)
-        vue.nativeForegroundColor = NSColor(srgbRed: 0.894, green: 0.91, blue: 0.933, alpha: 1)
-        vue.caretColor = NSColor(srgbRed: 0.557, green: 0.635, blue: 1, alpha: 1)
+        habiller()
         let t = vue.getTerminal(), l = (t.cols, t.rows)
         Task {
             do {
@@ -36,6 +34,7 @@ final class Session: NSObject, Identifiable, @preconcurrency TerminalViewDelegat
             } catch { fin = -1; vue.feed(text: Chantier.motif((error as? Atelier.Panne)?.code ?? "") + "\r\n") }
         }
     }
+    func habiller() { vue.nativeBackgroundColor = NSColor(Palette.terminal); vue.nativeForegroundColor = NSColor(Palette.couleur(0xe4e8ee)); vue.caretColor = NSColor(Palette.couleur(0x8ab8ff)) }
     func arreter() { if n > 0, fin == nil { Liaison.commune.dire(.arreter(n)) } }
     func taper(_ d: Data) { if n > 0 { Liaison.commune.dire(.taper(n, d)) } else { attente.append(d) } }
     /// Tout le texte affiché, pour les essais.
@@ -54,8 +53,9 @@ final class Session: NSObject, Identifiable, @preconcurrency TerminalViewDelegat
 
 struct TerminalVue: NSViewRepresentable {
     let session: Session
+    var teintes = Palette.t
     func makeNSView(context: Context) -> TerminalView { DispatchQueue.main.async { session.vue.window?.makeFirstResponder(session.vue) }; return session.vue }
-    func updateNSView(_ v: TerminalView, context: Context) {}
+    func updateNSView(_ v: TerminalView, context: Context) { session.habiller() }
 }
 
 /// Une commande lancée dans le projet, et ce qu'elle a dit.
@@ -95,7 +95,7 @@ struct PanneauBas: View {
             }
             .padding(.horizontal, 10).frame(height: 42)
             Trait()
-            if let s = c.sessions.first(where: { $0.id == c.session }) { TerminalVue(session: s).id(s.id).padding(8).background(Palette.nuit) } else { commandes }
+            if let s = c.sessions.first(where: { $0.id == c.session }) { TerminalVue(session: s).id(s.id).padding(8).background(Palette.terminal) } else { commandes }
         }
         .background(Palette.nuit)
         .onAppear { if c.sessions.isEmpty, c.commandes.isEmpty { c.terminal() } }

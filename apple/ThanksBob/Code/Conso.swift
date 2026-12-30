@@ -16,7 +16,7 @@ struct Utilisation: View {
                 HStack(spacing: 10) {
                     chiffre(L("Dépense estimée"), (t.tout.connu ? "" : "≥ ") + Chiffres.argent(t.tout.dollars)); chiffre(L("Tokens envoyés"), Chiffres.nombre(t.tout.u.i + t.tout.u.w))
                     chiffre(L("Tokens relus"), Chiffres.nombre(t.tout.u.c)); chiffre(L("Tokens reçus"), Chiffres.nombre(t.tout.u.o))
-                }
+                }.repere(.usage)
                 VStack(spacing: 0) {
                     if t.ia.isEmpty { Text(L("Rien pour l’instant.")).foregroundStyle(Palette.doux).padding(16) }
                     ForEach(t.ia, id: \.id) { id, l in
@@ -76,7 +76,7 @@ struct ContexteVue: View {
                 if fil.messages.count > 3 { Button(L("Résumer la discussion")) { Task { await c.resumer(fil.id) } }.buttonStyle(Second()).disabled(c.enCours != nil); Text(L("L’IA garde un résumé. Les demandes suivantes coûtent moins.")).font(.callout).foregroundStyle(Palette.doux) }
             } else { Text(L("Posez d’abord une question.")).foregroundStyle(Palette.doux) }
         }
-        .font(.system(size: 13)).padding(16).frame(width: 330).background(Palette.carte).foregroundStyle(Palette.encre).preferredColorScheme(.dark)
+        .font(.system(size: 13)).padding(16).frame(width: 330).background(Palette.carte).foregroundStyle(Palette.encre).preferredColorScheme(Palette.schema)
     }
 }
 struct CompteVue: View {
@@ -88,7 +88,7 @@ struct CompteVue: View {
             rang(L("Coût estimé"), k.dollars.map { $0 == 0 ? L("Gratuit") : Chiffres.argent($0) } ?? L("Prix inconnu"))
             if k.estime { Text(L("Cette IA ne donne pas ses chiffres : ils sont estimés d’après la longueur du texte.")).font(.callout).foregroundStyle(Palette.doux) }
         }
-        .font(.system(size: 13)).padding(16).frame(width: 300).background(Palette.carte).foregroundStyle(Palette.encre).preferredColorScheme(.dark)
+        .font(.system(size: 13)).padding(16).frame(width: 300).background(Palette.carte).foregroundStyle(Palette.encre).preferredColorScheme(Palette.schema)
     }
     private func rang(_ t: String, _ v: String) -> some View { HStack { Text(t).foregroundStyle(Palette.doux); Spacer(); Text(v).monospacedDigit() } }
 }

@@ -663,5 +663,68 @@
   "Dunkles Design, gemacht fürs Programmieren",
   "コーディング向けのダークテーマ",
   "코딩에 맞춘 어두운 테마"
+ ],
+ "Choisir un projet": [
+  "Choose a project",
+  "Elegir un proyecto",
+  "Projekt auswählen",
+  "プロジェクトを選ぶ",
+  "프로젝트 선택"
+ ],
+ "Pensé pour coder": [
+  "Made for coding",
+  "Pensado para programar",
+  "Zum Programmieren gemacht",
+  "コードを書くためのモード",
+  "코딩을 위한 모드"
+ ],
+ "C’est le dossier de votre Mac où se trouve votre code. Bob travaille dans ce dossier.": [
+  "It is the folder on your Mac where your code lives. Bob works in that folder.",
+  "Es la carpeta de su Mac donde está su código. Bob trabaja en esa carpeta.",
+  "Das ist der Ordner auf Ihrem Mac, in dem Ihr Code liegt. Bob arbeitet in diesem Ordner.",
+  "コードが入っている Mac のフォルダです。Bob はそのフォルダの中で作業します。",
+  "코드가 있는 Mac 폴더입니다. Bob은 그 폴더에서 작업합니다."
+ ],
+ "Un document ou un fichier de code : ajoutez-le à votre message.": [
+  "A document or a code file: add it to your message.",
+  "Un documento o un archivo de código: añádalo a su mensaje.",
+  "Ein Dokument oder eine Codedatei: Fügen Sie es Ihrer Nachricht hinzu.",
+  "文書やコードのファイルを、メッセージに追加できます。",
+  "문서나 코드 파일을 메시지에 추가하세요."
+ ],
+ "Celle de ce Mac est gratuite. Reliez Claude ou GPT pour les gros travaux. Avec Auto, Bob prend la moins chère qui suffit.": [
+  "The one on this Mac is free. Connect Claude or GPT for big jobs. With Auto, Bob picks the cheapest one that is good enough.",
+  "La de este Mac es gratis. Conecte Claude o GPT para los trabajos grandes. Con Auto, Bob elige la más barata que baste.",
+  "Die KI auf diesem Mac ist kostenlos. Verbinden Sie Claude oder GPT für große Aufgaben. Mit Auto nimmt Bob die günstigste, die ausreicht.",
+  "この Mac の AI は無料です。大きな作業には Claude や GPT をつなげます。「自動」なら、Bob が十分な中で一番安いものを選びます。",
+  "이 Mac의 AI는 무료입니다. 큰 작업에는 Claude나 GPT를 연결하세요. 자동을 쓰면 Bob이 충분한 것 중 가장 저렴한 AI를 고릅니다."
+ ],
+ "Le coût estimé de chaque IA, par jour, par semaine ou par mois. Vous pouvez fixer une limite.": [
+  "The estimated cost of each AI, by day, week or month. You can set a limit.",
+  "El coste estimado de cada IA, por día, semana o mes. Puede fijar un límite.",
+  "Die geschätzten Kosten jeder KI, pro Tag, Woche oder Monat. Sie können ein Limit festlegen.",
+  "AI ごとの費用の目安を、日、週、月で確認できます。上限も決められます。",
+  "AI별 예상 비용을 일, 주, 월 단위로 보여 줍니다. 한도도 정할 수 있습니다."
+ ],
+ "Vos discussions restent sur ce Mac. Si vous reliez Claude ou GPT, vos messages et les fichiers utiles leur sont envoyés.": [
+  "Your chats stay on this Mac. If you connect Claude or GPT, your messages and the files they need are sent to them.",
+  "Sus conversaciones se quedan en este Mac. Si conecta Claude o GPT, se les envían sus mensajes y los archivos necesarios.",
+  "Ihre Chats bleiben auf diesem Mac. Wenn Sie Claude oder GPT verbinden, werden Ihre Nachrichten und die nötigen Dateien dorthin gesendet.",
+  "会話はこの Mac に残ります。Claude や GPT をつなぐと、メッセージと必要なファイルがそこへ送られます。",
+  "대화는 이 Mac에 남습니다. Claude나 GPT를 연결하면 메시지와 필요한 파일이 그곳으로 전송됩니다."
+ ],
+ "La visite vous attend ici, dans les réglages.": [
+  "The tour is waiting for you here, in Settings.",
+  "La visita le espera aquí, en los ajustes.",
+  "Die Tour finden Sie jederzeit hier in den Einstellungen.",
+  "ツアーはいつでも、この設定から見られます。",
+  "둘러보기는 언제든 여기 설정에서 볼 수 있습니다."
+ ],
+ "Ouvrez un projet et posez votre première question. Bob s’occupe du reste.": [
+  "Open a project and ask your first question. Bob takes care of the rest.",
+  "Abra un proyecto y haga su primera pregunta. Bob se encarga del resto.",
+  "Öffnen Sie ein Projekt und stellen Sie Ihre erste Frage. Bob kümmert sich um den Rest.",
+  "プロジェクトを開いて、最初の質問をしてください。あとは Bob に任せましょう。",
+  "프로젝트를 열고 첫 질문을 해 보세요. 나머지는 Bob이 맡습니다."
  ]
 }

@@ -25,12 +25,41 @@ enum EssaiCode {
         return l
     }
 
+    /// L'accueil, les thèmes, la visite guidée et le combat du guerrier.
+    private static func visuel(_ c: Chantier) async {
+        c.accueillir(); await photo("accueil")
+        voir("phrase de Bob", PhrasesBob.toutes.count > 100 && !PhrasesBob.dire(c.phrase).isEmpty && (0..<200).allSatisfy { _ in PhrasesBob.autre(3) != 3 })
+        // Les thèmes : chacun change vraiment les couleurs.
+        c.page = .reglages; var vus: Set<UInt32> = []
+        for (id, j) in [("graphite", Couleurs.Jeu.clair), ("bleu", .sombre), ("braise", .sombre), ("graphite", .sombre)] { c.donnees.couleurs = Couleurs(id, j); vus.insert(Palette.t.fond); if id != "braise" { await photo("theme-\(id)-\(j.rawValue)") } }
+        voir("thèmes", vus.count == 4 && Palette.t == Teintes(Couleurs())); c.donnees.couleurs = nil
+        // La visite : chaque étape trouve l'endroit dont elle parle.
+        let l = EtapeVisite.toutes; c.visiter(0); await photo("visite-1")
+        for (i, e) in l.enumerated().dropFirst() {
+            c.visiter(i); try? await Task.sleep(for: .milliseconds(700))
+            if let r = e.repere { let q = Reperes.cadre(r); voir("visite, \(e.titre)", q != nil && NSApp.windows.contains { $0.isVisible && $0.frame.height >= (q?.maxY ?? 0) - 2 }, "\(String(describing: q))") }
+            if [2, 5, 7, 8, 10, 13].contains(i) { await photo("visite-\(i + 1)") }
+        }
+        c.visiter(l.count); voir("fin de la visite", c.visite == nil && !c.visitePanneau && c.page == .accueil && c.donnees.visiteVue == true)
+        // Le combat : personne ne touche à rien, puis quelqu'un bouge.
+        guard Peintre.commun != nil else { return dire("sans combat : pas de puce graphique") }
+        Humeur.commune.delaisser(); await attendre(15) { Combat.commun.visible && Combat.commun.part == 1 }
+        voir("Bob part au combat", Combat.commun.visible && Combat.commun.part == 1); await photo("combat"); await photo("combat-2")
+        voir("le film avance", Combat.commun.temps > 2, "\(Combat.commun.temps)")
+        Humeur.commune.bouge(); await attendre(4) { !Combat.commun.visible }; voir("il rengaine quand on bouge", !Combat.commun.visible)
+    }
+
     static func lancer(_ etat: Etat) async {
         guard let dossier = ProcessInfo.processInfo.environment["THANKSBOB_PROJET"] else { return dire("RATÉ pas de projet") }
         etat.donnees.bienvenueVue = true; etat.donnees.workingBob = true
         await attendre(10) { Delegue.actuel?.chantier != nil }
         guard let c = Delegue.actuel?.chantier else { return dire("RATÉ Working Bob ne s’ouvre pas") }
         c.donnees = SauvegardeCode(); c.donnees.efforts = [:]
+        // Le script photographie cette fenêtre, même là où elle dépasse du petit écran de la machine d'essai.
+        NSApp.activate(); if let w = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }) { w.setFrame(NSRect(x: 0, y: 0, width: 1280, height: 820), display: true); dire("FENETRE \(w.windowNumber)") }
+        let ancienne = Data(#"{"projets":[],"fils":[],"modele":"auto","efforts":{},"favoris":[],"ouvertes":{},"journal":{"l":[]},"cote":true,"droite":true,"bas":false}"#.utf8)
+        voir("sauvegarde d’avant relue", (try? JSONDecoder().decode(SauvegardeCode.self, from: ancienne)) != nil || (try? JSONEncoder().encode(SauvegardeCode())).map { !String(decoding: $0, as: UTF8.self).contains("couleurs") } == true)
+        await visuel(c)
         nonisolated(unsafe) var tour = 0
         c.transport = { q in
             if q.httpMethod == "GET" { return (200, AsyncThrowingStream { k in k.yield(#"{"data":[{"id":"claude-opus-5-6","display_name":"Claude Opus 5.6","max_input_tokens":1000000},{"id":"claude-haiku-5-5","display_name":"Claude Haiku 5.5","max_input_tokens":1000000}]}"#); k.finish() }) }

@@ -6,11 +6,11 @@ printf '<!doctype html><meta charset="utf-8"><title>Boutique</title><h1>Boutique
 git -C "$D" init -q -b main; git -C "$D" config user.name Essai; git -C "$D" config user.email essai@exemple.fr; git -C "$D" config commit.gpgsign false; git -C "$D" add -A; git -C "$D" commit -qm Début
 env THANKSBOB_ESSAI=workingbob THANKSBOB_PROJET="$D" "$APP" -AppleLanguages "(fr)" > sortie/code.log 2>&1 & P=$!
 vues=""
-for _ in $(seq 360); do
-  sleep 0.5; for n in $(sed -n 's/^ESSAI PHOTO //p' sortie/code.log); do [[ "$vues" == *" $n "* ]] || { screencapture -x "sortie/photos/code-$n.png"; vues="$vues $n "; }; done
+for _ in $(seq 480); do
+  sleep 0.5; for n in $(sed -n 's/^ESSAI PHOTO //p' sortie/code.log); do [[ "$vues" == *" $n "* ]] || { W=$(sed -n 's/^ESSAI FENETRE //p' sortie/code.log | head -1); screencapture -x -o -l"$W" "sortie/photos/code-$n.png" 2>/dev/null || screencapture -x "sortie/photos/code-$n.png"; vues="$vues $n "; }; done
   grep -q "ESSAI FIN" sortie/code.log && break; kill -0 $P 2>/dev/null || break
 done
 screencapture -x sortie/photos/code-fin.png; kill $P 2>/dev/null; wait $P 2>/dev/null
-grep "ESSAI" sortie/code.log | grep -v PHOTO | sed "s/^ESSAI RATÉ/::error::Working Bob, RATÉ/;s/^ESSAI /::notice::Working Bob : /"
+grep "ESSAI" sortie/code.log | grep -v 'PHOTO\|FENETRE' | sed "s/^ESSAI RATÉ/::error::Working Bob, RATÉ/;s/^ESSAI /::notice::Working Bob : /"
 grep -q "ESSAI FIN" sortie/code.log || { echo "::error::Working Bob s'est arrêté : $(tail -5 sortie/code.log | tr '\n' ' ')"; exit 1; }
 ! grep -q "RATÉ" sortie/code.log

@@ -2,15 +2,45 @@
 import Atelier
 import SwiftUI
 
-/// Les couleurs de Working Bob : toujours sombres, les mêmes que sur Windows et Linux.
+/// Le thème choisi dans les réglages, et le clair ou le sombre du Mac.
+@Observable
+final class TeinteMac: @unchecked Sendable {
+    static let commun = TeinteMac()
+    private(set) var t = Teintes(Couleurs())
+    @ObservationIgnored private var choix = Couleurs()
+    private static var macClair: Bool { UserDefaults.standard.string(forKey: "AppleInterfaceStyle") != "Dark" }
+    private init() {
+        DistributedNotificationCenter.default().addObserver(forName: Notification.Name("AppleInterfaceThemeChangedNotification"), object: nil, queue: .main) { [weak self] _ in self.map { $0.poser($0.choix) } }
+    }
+    func poser(_ c: Couleurs) { choix = c; let n = Teintes(c, systemeClair: Self.macClair); if n != t { t = n } }
+}
+
+/// Les couleurs de Working Bob, les mêmes que sur Windows et Linux : Atelier/Themes.swift.
 enum Palette {
-    private static func c(_ h: UInt32) -> Color { Color(.sRGB, red: Double(h >> 16 & 255) / 255, green: Double(h >> 8 & 255) / 255, blue: Double(h & 255) / 255) }
-    static let fond = c(0x070A18), carte = c(0x0B1026), champ = c(0x111836), nuit = c(0x050812), choisi = c(0x17204A), pastille = c(0x151E47), trait = c(0x1C2659), survol = c(0x1B2656)
-    static let encre = c(0xDDE3FF), doux = c(0x8F9BCB), bleu = c(0x4D68FF), surBleu = c(0x040712), accent = c(0xA9B7FF), rouge = c(0xFF938C), vert = c(0x9BE8BD)
-    static let plus = c(0x13331F), moins = c(0x3D1A1D)
+    static func couleur(_ h: UInt32) -> Color { Color(.sRGB, red: Double(h >> 16 & 255) / 255, green: Double(h >> 8 & 255) / 255, blue: Double(h & 255) / 255) }
+    static var t: Teintes { TeinteMac.commun.t }
+    static var schema: ColorScheme { t.clair ? .light : .dark }
+    static var fond: Color { couleur(t.fond) }
+    static var carte: Color { couleur(t.carte) }
+    static var champ: Color { couleur(t.champ) }
+    static var nuit: Color { couleur(t.cote) }
+    static var choisi: Color { couleur(t.choisi) }
+    static var pastille: Color { couleur(t.choisi) }
+    static var trait: Color { couleur(t.trait) }
+    static var survol: Color { couleur(t.survol) }
+    static var encre: Color { couleur(t.encre) }
+    static var doux: Color { couleur(t.doux) }
+    static var bleu: Color { couleur(t.action) }
+    static var surBleu: Color { couleur(t.surAction) }
+    static var accent: Color { couleur(t.vif) }
+    static var rouge: Color { couleur(t.rouge) }
+    static var vert: Color { couleur(t.vert) }
+    static var plus: Color { couleur(t.plus) }
+    static var moins: Color { couleur(t.moins) }
+    /// Le terminal reste sombre : les programmes y choisissent leurs couleurs pour un fond noir.
+    static var terminal: Color { t.clair ? couleur(0x171717) : nuit }
     static func code(_ g: Coloration.Genre) -> NSColor {
-        let k: Color = switch g { case .mot: c(0x7F95FF); case .texte: c(0xB6E0FF); case .note: c(0x7380B8); case .nombre: c(0xC9B8FF); case .action: c(0xA9B7FF); case .type: c(0x8FC7FF) }
-        return NSColor(k)
+        NSColor(couleur(switch g { case .mot: t.mot; case .texte: t.texte; case .note: t.note; case .nombre: t.nombre; case .action: t.geste; case .type: t.type }))
     }
 }
 

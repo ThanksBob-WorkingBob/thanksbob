@@ -7,6 +7,7 @@ import SwiftUI
 struct Editeur: NSViewRepresentable {
     let nom: String
     @Binding var texte: String
+    var teintes = Palette.t
     let choix: (Int, Int, String) -> Void
     let enregistrer: () -> Void
 
@@ -45,7 +46,7 @@ struct Editeur: NSViewRepresentable {
     }
 
     @MainActor final class Suivi: NSObject, NSTextViewDelegate {
-        var e: Editeur, plan: Task<Void, Never>?
+        var e: Editeur, teintes: Teintes?, plan: Task<Void, Never>?
         /// Le texte n'est gardé par personne d'autre.
         var stock: NSTextStorage?
         weak var regle: Regle?
@@ -78,23 +79,29 @@ struct Editeur: NSViewRepresentable {
         let z = Zone(frame: .zero, textContainer: c)
         z.isRichText = false; z.allowsUndo = true; z.usesFindBar = true; z.isIncrementalSearchingEnabled = true
         z.isAutomaticQuoteSubstitutionEnabled = false; z.isAutomaticDashSubstitutionEnabled = false; z.isAutomaticTextReplacementEnabled = false; z.isAutomaticSpellingCorrectionEnabled = false; z.isContinuousSpellCheckingEnabled = false; z.isAutomaticLinkDetectionEnabled = false
-        z.font = .monospacedSystemFont(ofSize: 13, weight: .regular); z.textColor = NSColor(Palette.encre); z.backgroundColor = NSColor(Palette.fond); z.insertionPointColor = NSColor(Palette.accent)
-        z.selectedTextAttributes = [.backgroundColor: NSColor(Palette.survol)]
+        z.font = .monospacedSystemFont(ofSize: 13, weight: .regular)
         let p = NSMutableParagraphStyle(); p.lineHeightMultiple = 1.25; z.defaultParagraphStyle = p; z.typingAttributes = [.font: z.font!, .foregroundColor: NSColor(Palette.encre), .paragraphStyle: p]
         z.isHorizontallyResizable = true; z.isVerticallyResizable = true; z.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude); z.autoresizingMask = [.width]
         c.widthTracksTextView = false; c.lineFragmentPadding = 8; z.textContainerInset = NSSize(width: 0, height: 8)
         z.delegate = context.coordinator; z.enregistrer = enregistrer; z.setAccessibilityLabel(nom)
-        z.string = texte; context.coordinator.colorer(z)
-        s.documentView = z; s.hasVerticalScroller = true; s.hasHorizontalScroller = true; s.autohidesScrollers = true; s.scrollerStyle = .overlay; s.drawsBackground = true; s.backgroundColor = NSColor(Palette.fond)
+        z.string = texte; habiller(z, s, context.coordinator)
+        s.documentView = z; s.hasVerticalScroller = true; s.hasHorizontalScroller = true; s.autohidesScrollers = true; s.scrollerStyle = .overlay; s.drawsBackground = true
         let r = Regle(z, s); s.verticalRulerView = r; s.hasVerticalRuler = true; s.rulersVisible = true; context.coordinator.regle = r
         s.contentView.postsBoundsChangedNotifications = true
         NotificationCenter.default.addObserver(context.coordinator, selector: #selector(Suivi.defile), name: NSView.boundsDidChangeNotification, object: s.contentView)
         return s
     }
+    /// Les couleurs du thème, posées à l'ouverture puis à chaque changement.
+    private func habiller(_ z: Zone, _ s: NSScrollView, _ q: Suivi) {
+        q.teintes = teintes; z.backgroundColor = NSColor(Palette.fond); s.backgroundColor = NSColor(Palette.fond); z.insertionPointColor = NSColor(Palette.accent)
+        z.selectedTextAttributes = [.backgroundColor: NSColor(Palette.survol)]; z.typingAttributes[.foregroundColor] = NSColor(Palette.encre)
+        q.colorer(z); q.regle?.needsDisplay = true
+    }
     func updateNSView(_ s: NSScrollView, context: Context) {
         context.coordinator.e = self
         guard let z = s.documentView as? Zone else { return }
         z.enregistrer = enregistrer
+        if context.coordinator.teintes != teintes { habiller(z, s, context.coordinator) }
         if z.string != texte { let r = z.selectedRange(); z.string = texte; context.coordinator.colorer(z); z.setSelectedRange(NSRange(location: min(r.location, (texte as NSString).length), length: 0)); context.coordinator.regle?.needsDisplay = true }
     }
 }

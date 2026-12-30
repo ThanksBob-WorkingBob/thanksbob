@@ -31,6 +31,8 @@ struct SauvegardeCode: Codable, Equatable {
     var projets: [Projet] = [], fils: [Fil] = [], modele = "auto", efforts: [String: Effort] = [:], favoris: [String] = []
     var ouvertes: [String: [IAOuverte]] = [:], limite: Double?, journal = Journal()
     var cote = true, droite = true, bas = false
+    // Facultatifs : une sauvegarde d'avant ne les a pas.
+    var couleurs: Couleurs?, phrase: Int?, visiteVue: Bool?
 }
 
 /// Une IA que l'on peut choisir : installée sur ce Mac, ou branchée avec la clé de la personne.
@@ -48,12 +50,19 @@ final class Chantier {
     struct Question: Identifiable { let id = UUID(); let titre: String, dit: String, oui: String, danger: Bool, rendre: (Bool) -> Void }
 
     let etat: Etat
-    var donnees: SauvegardeCode { didSet { if donnees != oldValue { garder() } } }
+    var donnees: SauvegardeCode { didSet { if donnees != oldValue { garder(); if donnees.couleurs != oldValue.couleurs { TeinteMac.commun.poser(donnees.couleurs ?? Couleurs()) } } } }
     var page = Page.accueil
     var volet = Volet.fichiers
     var question: Question?
     var annonce: String?
     var relier: Fournisseur?
+    /// L'étape montrée par la visite guidée, et si elle montre le panneau de droite.
+    var visite: Int?
+    var visitePanneau = false
+    /// Le projet choisi à l'accueil, pour la prochaine demande.
+    private(set) var lieu: UUID?
+    /// La phrase de Bob, la même tant que l'application est ouverte.
+    @ObservationIgnored private(set) var phrase = 0
     // Le projet ouvert.
     private(set) var fichiers: [Fichier] = []
     private(set) var plein = false
@@ -89,6 +98,9 @@ final class Chantier {
         self.etat = etat; self.place = place
         donnees = (try? JSONDecoder().decode(SauvegardeCode.self, from: Data(contentsOf: place))) ?? SauvegardeCode()
         navigateur.chantier = self
+        TeinteMac.commun.poser(donnees.couleurs ?? Couleurs())
+        phrase = PhrasesBob.autre(donnees.phrase); donnees.phrase = phrase
+        if let p = donnees.projets.last { choisir(p.id) }
     }
     private func garder() {
         ecriture?.cancel()
@@ -102,7 +114,7 @@ final class Chantier {
     // MARK: Projets et discussions
 
     var fil: Fil? { if case .fil(let id) = page { donnees.fils.first { $0.id == id } } else { nil } }
-    var projet: Projet? { fil.flatMap { f in donnees.projets.first { $0.id == f.projet } } }
+    var projet: Projet? { let id = fil?.projet ?? (page == .accueil ? lieu : nil); return donnees.projets.first { $0.id == id } }
     func changer(_ id: UUID, _ f: (inout Fil) -> Void) { if let i = donnees.fils.firstIndex(where: { $0.id == id }) { f(&donnees.fils[i]) } }
     func changerProjet(_ id: UUID, _ f: (inout Projet) -> Void) { if let i = donnees.projets.firstIndex(where: { $0.id == id }) { f(&donnees.projets[i]) } }
 
@@ -115,7 +127,7 @@ final class Chantier {
         do {
             let c: String = try await Liaison.commune.faire(.racine(dossier.count > 1 && dossier.hasSuffix("/") ? String(dossier.dropLast()) : dossier))
             let p = donnees.projets.first { $0.chemin == c } ?? { let p = Projet(nom: (c as NSString).lastPathComponent, chemin: c); donnees.projets.append(p); return p }()
-            nouveau(p.id)
+            if visite == nil, !donnees.fils.contains(where: { $0.projet == p.id }), page == .accueil { choisir(p.id) } else { nouveau(p.id) }
         } catch { dire(error) }
     }
     func nouveau(_ projet: UUID) {
@@ -124,9 +136,18 @@ final class Chantier {
     }
     func aller(_ id: UUID) {
         guard let f = donnees.fils.first(where: { $0.id == id }) else { return }
-        page = .fil(id)
-        if charge != f.projet { charge = f.projet; fichiers = []; onglets = []; actif = nil; textes = [:]; deplies = []; git = nil; suivi = false; selection = nil }
+        page = .fil(id); lieu = f.projet; changerDossier(f.projet)
         Task { await relire(); if actif == nil, donnees.droite, let d = ["README.md", "index.html", "package.json", "src/index.js", "main.py"].first(where: { p in fichiers.contains { $0.p == p } }) { await montrer(d) } }
+    }
+    private func changerDossier(_ p: UUID) { if charge != p { charge = p; fichiers = []; onglets = []; actif = nil; textes = [:]; deplies = []; git = nil; suivi = false; selection = nil } }
+    /// Le projet de la prochaine demande, choisi à l'accueil.
+    func choisir(_ p: UUID) { lieu = p; changerDossier(p); if page == .accueil { Task { await relire() } } }
+    func accueillir() { page = .accueil; if let lieu { choisir(lieu) } }
+    /// La première demande, écrite à l'accueil : une nouvelle discussion dans le projet choisi.
+    func commencer(_ t: String, piece: String? = nil, nomPiece: String? = nil) {
+        guard let p = projet else { return ouvrirDossier() }
+        guard !ias.isEmpty else { relier = .anthropic; return }
+        nouveau(p.id); envoyer(t, piece: piece, nomPiece: nomPiece)
     }
     func supprimer(_ id: UUID) {
         if enCours == id { arreter() }
@@ -138,6 +159,7 @@ final class Chantier {
         for f in donnees.fils where f.projet == p.id { supprimer(f.id) }
         donnees.projets.removeAll { $0.id == p.id }
         if charge == p.id { charge = nil }
+        if lieu == p.id { lieu = nil; if let d = donnees.projets.last { choisir(d.id) } }
     }
 
     // MARK: Fichiers

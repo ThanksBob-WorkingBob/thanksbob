@@ -8406,88 +8406,6 @@
         }
       }
     },
-    "Une IA installée reste sur votre appareil. Elle répond ensuite sans Internet.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eine installierte KI bleibt auf Ihrem Gerät und antwortet danach ohne Internet."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Once installed, an AI stays on your device and answers without the internet."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Una IA instalada se queda en su dispositivo y luego responde sin Internet."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Une IA installée reste sur votre appareil. Elle répond ensuite sans Internet."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "インストールしたAIは端末に残り、その後はインターネットなしで答えます。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "설치한 AI는 기기에 남아 있으며, 이후 인터넷 없이 답합니다."
-          }
-        }
-      }
-    },
-    "Régler Bob à votre goût": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bob nach Ihrem Geschmack einstellen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Set Bob up your way"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajustar Bob a su gusto"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Régler Bob à votre goût"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bobを好みに合わせる"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bob을 취향에 맞게 설정하기"
-          }
-        }
-      }
-    },
     "Suivant": {
       "extractionState": "manual",
       "localizations": {
@@ -8525,88 +8443,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "다음"
-          }
-        }
-      }
-    },
-    "Terminer": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fertig"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Finish"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Terminar"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Terminer"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "完了"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "완료"
-          }
-        }
-      }
-    },
-    "Arrêter la visite": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tour beenden"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stop the tour"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Detener la visita"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arrêter la visite"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ガイドを終了"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "둘러보기 중지"
           }
         }
       }
@@ -8775,47 +8611,6 @@
         }
       }
     },
-    "%lld sur %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld von %2$lld"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld of %2$lld"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld de %2$lld"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld sur %lld"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld / %2$lld"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld / %2$lld"
-          }
-        }
-      }
-    },
     "Affichage %lld × %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -8853,88 +8648,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "표시 %lld × %lld"
-          }
-        }
-      }
-    },
-    "Écrivez votre message. Bob répond juste en dessous.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Schreiben Sie Ihre Nachricht. Bob antwortet direkt darunter."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Type your message. Bob answers just below."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Escriba su mensaje. Bob responde justo debajo."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Écrivez votre message. Bob répond juste en dessous."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "メッセージを入力してください。Bobがすぐ下に答えます。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "메시지를 입력하세요. Bob이 바로 아래에 답합니다."
-          }
-        }
-      }
-    },
-    "Thème, langue, voix, mémoire : tout est dans Réglages. Vous pouvez revoir cette visite quand vous voulez.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Design, Sprache, Stimme, Gedächtnis: Alles steht in den Einstellungen. Sie können diese Tour jederzeit wiederholen."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Theme, language, voice, memory: it’s all in Settings. You can take this tour again whenever you like."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tema, idioma, voz, memoria: todo está en Ajustes. Puede volver a ver esta visita cuando quiera."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Thème, langue, voix, mémoire : tout est dans Réglages. Vous pouvez revoir cette visite quand vous voulez."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "テーマ、言語、声、メモリはすべて設定にあります。このガイドはいつでも見直せます。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "테마, 언어, 음성, 메모리가 모두 설정에 있습니다. 이 둘러보기는 언제든 다시 볼 수 있습니다."
           }
         }
       }
@@ -9513,47 +9226,6 @@
         }
       }
     },
-    "Sur quoi travaillez-vous ?": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Woran arbeiten Sie?"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "What are you working on?"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¿En qué está trabajando?"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sur quoi travaillez-vous ?"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "何に取り組みますか？"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "무슨 작업을 하시나요?"
-          }
-        }
-      }
-    },
     "Ouvrez le dossier d’un projet. Bob lit le code, le modifie et lance vos commandes, toujours avec votre accord.": {
       "extractionState": "manual",
       "localizations": {
@@ -9673,47 +9345,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Claude 또는 GPT 연결"
-          }
-        }
-      }
-    },
-    "Ces IA lisent le projet elles-mêmes et réussissent les tâches difficiles. Il faut une clé, payée au token.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diese KIs lesen das Projekt selbst und schaffen schwierige Aufgaben. Sie brauchen einen Schlüssel, abgerechnet pro Token."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "These AIs read the project themselves and handle difficult tasks. You need a key, billed per token."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estas IA leen el proyecto por sí mismas y resuelven tareas difíciles. Hace falta una clave, que se paga por token."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ces IA lisent le projet elles-mêmes et réussissent les tâches difficiles. Il faut une clé, payée au token."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "これらの AI は自分でプロジェクトを読み、難しい作業もこなします。トークン課金のキーが必要です。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "이 AI들은 스스로 프로젝트를 읽고 어려운 작업도 해냅니다. 토큰당 요금이 부과되는 키가 필요합니다."
           }
         }
       }
@@ -18615,43 +18246,6644 @@
         }
       }
     },
-    "Thème sombre, pensé pour coder": {
+    "Ardoise": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dunkles Design, gemacht fürs Programmieren"
+            "value": "Schiefer"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dark theme, made for coding"
+            "value": "Slate"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tema oscuro, pensado para programar"
+            "value": "Pizarra"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thème sombre, pensé pour coder"
+            "value": "Ardoise"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "コーディング向けのダークテーマ"
+            "value": "スレート"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "코딩에 맞춘 어두운 테마"
+            "value": "슬레이트"
+          }
+        }
+      }
+    },
+    "Sable": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sand"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sand"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arena"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sable"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サンド"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "샌드"
+          }
+        }
+      }
+    },
+    "Bleu nuit": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachtblau"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Midnight blue"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Azul noche"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bleu nuit"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ミッドナイトブルー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "미드나이트 블루"
+          }
+        }
+      }
+    },
+    "Océan": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ozean"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocean"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Océano"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Océan"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オーシャン"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "바다"
+          }
+        }
+      }
+    },
+    "Forêt": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wald"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forest"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bosque"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forêt"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フォレスト"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "숲"
+          }
+        }
+      }
+    },
+    "Braise": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glut"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ember"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brasa"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Braise"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エンバー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잉걸불"
+          }
+        }
+      }
+    },
+    "Iris": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iris"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iris"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iris"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iris"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アイリス"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아이리스"
+          }
+        }
+      }
+    },
+    "Le vôtre": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigenes"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yours"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El suyo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le vôtre"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カスタム"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내 색상"
+          }
+        }
+      }
+    },
+    "Graphite": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Graphit"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Graphite"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grafito"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Graphite"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "グラファイト"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그래파이트"
+          }
+        }
+      }
+    },
+    "Couleurs": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farben"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colors"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colores"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couleurs"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "色"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "색상"
+          }
+        }
+      }
+    },
+    "Jeu de couleurs": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farbschema"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Color scheme"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Combinación de colores"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeu de couleurs"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配色"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "색상 조합"
+          }
+        }
+      }
+    },
+    "Comme l’ordinateur": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie der Computer"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same as the computer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Como el ordenador"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comme l’ordinateur"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パソコンに合わせる"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "컴퓨터와 같게"
+          }
+        }
+      }
+    },
+    "Votre couleur": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ihre Farbe"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your color"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su color"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre couleur"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなたの色"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내 색상"
+          }
+        }
+      }
+    },
+    "Contraste": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontrast"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contrast"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contraste"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contraste"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コントラスト"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "대비"
+          }
+        }
+      }
+    },
+    "Plus haut, le texte ressort davantage.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je höher, desto deutlicher tritt der Text hervor."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Higher makes the text stand out more."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuanto más alto, más resalta el texto."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus haut, le texte ressort davantage."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高くすると、文字がよりはっきりします。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "높을수록 글자가 더 또렷해집니다."
+          }
+        }
+      }
+    },
+    "Nouveau travail": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Aufgabe"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New task"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuevo trabajo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouveau travail"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しい作業"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새 작업"
+          }
+        }
+      }
+    },
+    "Visite guidée": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rundgang"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guided tour"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visita guiada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visite guidée"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ガイドツアー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "둘러보기"
+          }
+        }
+      }
+    },
+    "Pour commencer": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erste Schritte"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Getting started"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para empezar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour commencer"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "はじめに"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시작하기"
+          }
+        }
+      }
+    },
+    "Bienvenue chez Working Bob": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Willkommen bei Working Bob"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welcome to Working Bob"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bienvenido a Working Bob"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bienvenue chez Working Bob"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Working Bobへようこそ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Working Bob에 오신 것을 환영합니다"
+          }
+        }
+      }
+    },
+    "Je suis Bob. Je vous montre l’essentiel, écran par écran.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ich bin Bob. Ich zeige Ihnen das Wichtigste, Bildschirm für Bildschirm."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I’m Bob. I’ll show you the essentials, screen by screen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soy Bob. Le enseño lo esencial, pantalla por pantalla."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je suis Bob. Je vous montre l’essentiel, écran par écran."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bobです。大事なところを画面ごとにご案内します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "저는 Bob입니다. 중요한 기능을 화면별로 보여 드릴게요."
+          }
+        }
+      }
+    },
+    "Choisissez votre projet": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wählen Sie Ihr Projekt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose your project"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elija su proyecto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisissez votre projet"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プロジェクトを選ぶ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로젝트 선택하기"
+          }
+        }
+      }
+    },
+    "Gardez la main": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Behalten Sie die Kontrolle"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stay in control"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantenga el control"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gardez la main"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "決めるのはあなたです"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "결정은 직접 하세요"
+          }
+        }
+      }
+    },
+    "Bob demande votre accord avant d’écrire dans vos fichiers. Vous pouvez aussi le laisser écrire directement.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob fragt um Ihre Zustimmung, bevor er in Ihre Dateien schreibt. Sie können ihn auch direkt schreiben lassen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob asks for your approval before writing to your files. You can also let him write directly."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob le pide permiso antes de escribir en sus archivos. También puede dejar que escriba directamente."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob demande votre accord avant d’écrire dans vos fichiers. Vous pouvez aussi le laisser écrire directement."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bobはファイルに書き込む前に確認します。直接書き込ませることもできます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 파일에 쓰기 전에 동의를 구합니다. 바로 쓰게 할 수도 있습니다."
+          }
+        }
+      }
+    },
+    "Dites ce que vous voulez": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sagen Sie, was Sie möchten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Say what you want"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diga lo que quiere"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dites ce que vous voulez"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "やりたいことを伝える"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "원하는 것을 말하기"
+          }
+        }
+      }
+    },
+    "Écrivez-le avec vos mots : une idée, une panne à réparer, une question. Inutile de parler comme un développeur.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schreiben Sie es in Ihren Worten: eine Idee, ein Fehler, eine Frage. Sie müssen nicht wie ein Entwickler reden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write it in your own words: an idea, a bug to fix, a question. No need to talk like a developer."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escríbalo con sus palabras: una idea, un fallo que arreglar, una pregunta. No hace falta hablar como un desarrollador."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écrivez-le avec vos mots : une idée, une panne à réparer, une question. Inutile de parler comme un développeur."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アイデア、直したい不具合、質問。自分の言葉で書いてください。開発者のように話す必要はありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아이디어, 고칠 문제, 질문을 편한 말로 쓰세요. 개발자처럼 말할 필요는 없습니다."
+          }
+        }
+      }
+    },
+    "Montrez au lieu d’expliquer": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigen statt erklären"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show instead of explaining"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestre en vez de explicar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Montrez au lieu d’expliquer"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "説明するより見せる"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설명 대신 보여 주세요"
+          }
+        }
+      }
+    },
+    "Choisissez l’IA": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wählen Sie die KI"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the AI"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elija la IA"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisissez l’IA"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI を選ぶ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 선택하기"
+          }
+        }
+      }
+    },
+    "Travailler avec Bob": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Bob arbeiten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Working with Bob"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trabajar con Bob"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Travailler avec Bob"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bobと働く"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob과 일하기"
+          }
+        }
+      }
+    },
+    "Retrouvez vos discussions": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finden Sie Ihre Unterhaltungen wieder"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find your chats"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encuentre sus conversaciones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retrouvez vos discussions"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会話を見つける"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "대화 찾기"
+          }
+        }
+      }
+    },
+    "Elles se rangent toutes seules par projet, juste en dessous. Cherchez un mot pour en retrouver une.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sie ordnen sich direkt darunter von selbst nach Projekt. Suchen Sie ein Wort, um eine wiederzufinden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "They sort themselves by project, just below. Search for a word to find one."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se ordenan solas por proyecto, justo debajo. Busque una palabra para encontrar una."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elles se rangent toutes seules par projet, juste en dessous. Cherchez un mot pour en retrouver une."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すぐ下に、プロジェクトごとに自動で並びます。言葉で検索して見つけられます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "바로 아래에 프로젝트별로 자동 정리됩니다. 단어를 검색해 찾으세요."
+          }
+        }
+      }
+    },
+    "Regardez ce que Bob change": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sehen Sie, was Bob ändert"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See what Bob changes"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mire lo que cambia Bob"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regardez ce que Bob change"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob の変更を見る"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob이 바꾼 내용 보기"
+          }
+        }
+      }
+    },
+    "Ce panneau montre les fichiers, chaque modification et votre site en direct. Vous pouvez toujours revenir en arrière.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Bereich zeigt die Dateien, jede Änderung und Ihre Website live. Sie können immer zurück."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This panel shows the files, every change and your site live. You can always go back."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este panel muestra los archivos, cada cambio y su sitio en directo. Siempre puede volver atrás."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce panneau montre les fichiers, chaque modification et votre site en direct. Vous pouvez toujours revenir en arrière."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このパネルには、ファイル、すべての変更、サイトのプレビューが表示されます。いつでも元に戻せます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 패널에는 파일, 모든 변경 사항, 사이트 미리보기가 표시됩니다. 언제든 되돌릴 수 있습니다."
+          }
+        }
+      }
+    },
+    "Ouvrez le terminal": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnen Sie das Terminal"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the terminal"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abra el terminal"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrez le terminal"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ターミナルを開く"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "터미널 열기"
+          }
+        }
+      }
+    },
+    "Vos commandes, sans quitter Bob. Si l’une échoue, il peut la corriger.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ihre Befehle, ohne Bob zu verlassen. Schlägt einer fehl, kann er ihn korrigieren."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your commands, without leaving Bob. If one fails, he can fix it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sus comandos, sin salir de Bob. Si uno falla, él puede corregirlo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos commandes, sans quitter Bob. Si l’une échoue, il peut la corriger."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob を離れずにコマンドを使えます。失敗したら、Bob が直せます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob을 떠나지 않고 명령을 실행합니다. 실패하면 Bob이 고칠 수 있습니다."
+          }
+        }
+      }
+    },
+    "Surveillez vos dépenses": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Behalten Sie Ihre Ausgaben im Blick"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watch your spending"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vigile sus gastos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Surveillez vos dépenses"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支出を確認する"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지출 확인하기"
+          }
+        }
+      }
+    },
+    "À votre façon": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganz nach Ihrem Geschmack"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your way"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A su manera"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À votre façon"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自分好みに"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "나에게 맞게"
+          }
+        }
+      }
+    },
+    "Changez de décor": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wechseln Sie die Kulisse"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change the scenery"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambie de decorado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changez de décor"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "見た目を変える"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "분위기 바꾸기"
+          }
+        }
+      }
+    },
+    "Clair, sombre, et plusieurs thèmes. Le changement se voit tout de suite.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hell, dunkel und mehrere Designs. Die Änderung sehen Sie sofort."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light, dark, and several themes. You see the change right away."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claro, oscuro y varios temas. El cambio se ve al instante."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clair, sombre, et plusieurs thèmes. Le changement se voit tout de suite."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライト、ダーク、いくつものテーマ。変更はすぐに反映されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "밝게, 어둡게, 그리고 여러 테마. 변경은 바로 보입니다."
+          }
+        }
+      }
+    },
+    "Sachez où vont vos données": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wissen, wohin Ihre Daten gehen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Know where your data goes"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sepa adónde van sus datos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sachez où vont vos données"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "データの行き先を知る"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "데이터가 어디로 가는지 알기"
+          }
+        }
+      }
+    },
+    "Un trou de mémoire ?": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwas vergessen?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forgot something?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Se le ha olvidado algo?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un trou de mémoire ?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "忘れてしまったら"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잊어버리셨나요?"
+          }
+        }
+      }
+    },
+    "À vous de jouer": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt sind Sie dran"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your turn"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le toca a usted"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À vous de jouer"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "さあ、あなたの番です"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이제 직접 해 보세요"
+          }
+        }
+      }
+    },
+    "%@ sur %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ von %2$@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ of %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ de %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ sur %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ / %2$@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ / %2$@"
+          }
+        }
+      }
+    },
+    "Passer": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überspringen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Omitir"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passer"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スキップ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "건너뛰기"
+          }
+        }
+      }
+    },
+    "Précédent": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurück"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anterior"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Précédent"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前へ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이전"
+          }
+        }
+      }
+    },
+    "Choisir un projet": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekt auswählen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a project"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir un proyecto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir un projet"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プロジェクトを選ぶ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로젝트 선택"
+          }
+        }
+      }
+    },
+    "Bob a compilé son café : 0 erreur, 2 sucres.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob hat seinen Kaffee kompiliert: 0 Fehler, 2 Stück Zucker."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob compiled his coffee: 0 errors, 2 sugars."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob ha compilado su café: 0 errores, 2 azúcares."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob a compilé son café : 0 erreur, 2 sucres."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob がコーヒーをコンパイルしました。エラー 0、砂糖 2。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob이 커피를 컴파일했습니다. 오류 0개, 설탕 2개."
+          }
+        }
+      }
+    },
+    "« Ça marche sur ma machine », dit Bob. Bob est la machine.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Auf meinem Rechner läuft’s“, sagt Bob. Bob ist der Rechner."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“Works on my machine,” says Bob. Bob is the machine."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«En mi máquina funciona», dice Bob. Bob es la máquina."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« Ça marche sur ma machine », dit Bob. Bob est la machine."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「自分のマシンでは動く」と Bob。Bob がそのマシンです。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“내 컴퓨터에서는 되는데요.” Bob이 말합니다. Bob이 바로 그 컴퓨터입니다."
+          }
+        }
+      }
+    },
+    "Bob a dit bonjour au bug. Le bug est parti.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob hat den Bug begrüßt. Der Bug ist gegangen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob said hello to the bug. The bug left."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob saludó al bug. El bug se fue."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob a dit bonjour au bug. Le bug est parti."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob がバグにあいさつしたら、バグは帰りました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob이 버그에게 인사했더니 버그가 떠났습니다."
+          }
+        }
+      }
+    },
+    "Bob compte jusqu’à trois : 0, 1, 2.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob zählt bis drei: 0, 1, 2."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob counts to three: 0, 1, 2."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob cuenta hasta tres: 0, 1, 2."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob compte jusqu’à trois : 0, 1, 2."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob が三つ数えます：0、1、2。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob이 셋까지 셉니다: 0, 1, 2."
+          }
+        }
+      }
+    },
+    "Bob a voulu quitter Vim. Il est de retour.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob wollte Vim beenden. Er ist wieder da."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob tried to quit Vim. He’s back."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob quiso salir de Vim. Ya está de vuelta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob a voulu quitter Vim. Il est de retour."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob は Vim を終了しようとして、戻ってきました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob이 Vim을 종료하려다 돌아왔습니다."
+          }
+        }
+      }
+    },
+    "Bob n’a pas peur du noir : il code en thème sombre.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob hat keine Angst im Dunkeln: Er programmiert im dunklen Design."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob isn’t afraid of the dark: he codes in dark mode."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob no teme a la oscuridad: programa en tema oscuro."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob n’a pas peur du noir : il code en thème sombre."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob は暗闇が怖くありません。ダークテーマで書いています。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 어둠이 무섭지 않습니다. 어두운 테마로 코딩하니까요."
+          }
+        }
+      }
+    },
+    "Bob a lu toute la documentation. Oui, même celle-là.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob hat die ganze Dokumentation gelesen. Ja, auch diese Seite."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob read all the documentation. Yes, even that page."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob ha leído toda la documentación. Sí, esa también."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob a lu toute la documentation. Oui, même celle-là."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob はドキュメントを全部読みました。ええ、あのページも。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 문서를 전부 읽었습니다. 네, 그 페이지도요."
+          }
+        }
+      }
+    },
+    "Il y a 10 sortes de gens. Bob parle aux deux.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es gibt 10 Arten von Menschen. Bob spricht mit beiden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There are 10 kinds of people. Bob talks to both."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hay 10 tipos de personas. Bob habla con los dos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il y a 10 sortes de gens. Bob parle aux deux."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "人間は 10 種類。Bob はどちらとも話せます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "세상에는 10종류의 사람이 있습니다. Bob은 둘 다와 대화합니다."
+          }
+        }
+      }
+    },
+    "Bob a retrouvé le point-virgule. Il était sous le canapé.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob hat das Semikolon gefunden. Es lag unter dem Sofa."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob found the missing semicolon. It was under the couch."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob encontró el punto y coma. Estaba debajo del sofá."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob a retrouvé le point-virgule. Il était sous le canapé."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob が行方不明のセミコロンを発見。ソファの下でした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob이 세미콜론을 찾았습니다. 소파 밑에 있었네요."
+          }
+        }
+      }
+    },
+    "sudo Bob, au travail !": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sudo Bob, an die Arbeit!"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sudo Bob, get to work!"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sudo Bob, ¡a trabajar!"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sudo Bob, au travail !"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sudo Bob、仕事開始！"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sudo Bob, 일할 시간!"
+          }
+        }
+      }
+    },
+    "Bob ne fait pas de bugs. Il crée des fonctions que personne n’a osé demander.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob macht keine Bugs. Er baut Funktionen, die niemand zu verlangen wagte."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob doesn’t write bugs. He builds features nobody dared to ask for."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob no crea errores. Crea funciones que nadie se atrevió a pedir."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob ne fait pas de bugs. Il crée des fonctions que personne n’a osé demander."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob はバグを作りません。誰も頼む勇気がなかった機能を作ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 버그를 만들지 않습니다. 아무도 감히 부탁하지 못한 기능을 만듭니다."
+          }
+        }
+      }
+    },
+    "Bob peut diviser par zéro. Zéro s’excuse.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob kann durch null teilen. Die Null entschuldigt sich."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob can divide by zero. Zero apologizes."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob puede dividir entre cero. El cero se disculpa."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob peut diviser par zéro. Zéro s’excuse."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob はゼロで割れます。ゼロのほうが謝ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 0으로 나눌 수 있습니다. 0이 사과합니다."
+          }
+        }
+      }
+    },
+    "Bob a compté jusqu’à l’infini. Deux fois. En binaire.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob hat bis unendlich gezählt. Zweimal. Binär."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob counted to infinity. Twice. In binary."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob contó hasta el infinito. Dos veces. En binario."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob a compté jusqu’à l’infini. Deux fois. En binaire."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob は無限まで数えました。二回。二進数で。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 무한대까지 셌습니다. 두 번. 이진수로."
+          }
+        }
+      }
+    },
+    "Les boucles infinies finissent quand Bob le leur demande.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endlosschleifen enden, wenn Bob sie darum bittet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Infinite loops end when Bob tells them to."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los bucles infinitos terminan cuando Bob se lo pide."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les boucles infinies finissent quand Bob le leur demande."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無限ループは、Bob に言われると終わります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "무한 루프도 Bob이 말하면 끝납니다."
+          }
+        }
+      }
+    },
+    "Bob ne lit pas les messages d’erreur. Ce sont eux qui le lisent.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob liest keine Fehlermeldungen. Sie lesen ihn."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob doesn’t read error messages. They read him."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob no lee los mensajes de error. Ellos lo leen a él."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob ne lit pas les messages d’erreur. Ce sont eux qui le lisent."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob はエラーメッセージを読みません。向こうが Bob を読みます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 오류 메시지를 읽지 않습니다. 오류 메시지가 Bob을 읽습니다."
+          }
+        }
+      }
+    },
+    "Le code de Bob compile avant d’être écrit.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bobs Code kompiliert, bevor er geschrieben ist."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob’s code compiles before it’s written."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El código de Bob compila antes de estar escrito."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le code de Bob compile avant d’être écrit."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob のコードは、書く前にコンパイルが通ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob의 코드는 쓰기도 전에 컴파일됩니다."
+          }
+        }
+      }
+    },
+    "Bob met en production le vendredi à 18 h. Lundi, tout marche encore.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob geht freitags um 18 Uhr live. Montag läuft noch alles."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob ships to production on Friday at 6 pm. On Monday, it all still works."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob publica los viernes a las 18 h. El lunes todo sigue funcionando."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob met en production le vendredi à 18 h. Lundi, tout marche encore."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob は金曜の18時に本番へ出します。月曜も全部動いています。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 금요일 오후 6시에 배포합니다. 월요일에도 다 잘 돌아갑니다."
+          }
+        }
+      }
+    },
+    "Quand Bob fait « git push », le serveur recule d’un pas.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn Bob „git push“ macht, geht der Server einen Schritt zurück."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When Bob does “git push”, the server takes a step back."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando Bob hace «git push», el servidor da un paso atrás."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quand Bob fait « git push », le serveur recule d’un pas."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob が「git push」すると、サーバーが一歩下がります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob이 “git push”를 하면 서버가 한 걸음 물러섭니다."
+          }
+        }
+      }
+    },
+    "Git ne propose jamais de conflit à Bob. Il tient à la vie.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Git macht Bob nie einen Konflikt. Es hängt am Leben."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Git never gives Bob a conflict. It values its life."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Git nunca le da conflictos a Bob. Aprecia su vida."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Git ne propose jamais de conflit à Bob. Il tient à la vie."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Git は Bob に衝突を起こしません。命が惜しいのです。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Git은 Bob에게 충돌을 내지 않습니다. 목숨이 아까우니까요."
+          }
+        }
+      }
+    },
+    "Bob n’a pas de mot de passe. Les ordinateurs le reconnaissent à sa façon d’entrer.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob hat kein Passwort. Computer erkennen ihn an seinem Auftritt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob has no password. Computers know him by the way he walks in."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob no tiene contraseña. Los ordenadores lo reconocen por cómo entra."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob n’a pas de mot de passe. Les ordinateurs le reconnaissent à sa façon d’entrer."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob にパスワードはありません。入り方でコンピューターにわかります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 비밀번호가 없습니다. 컴퓨터가 들어오는 모습만 보고 알아봅니다."
+          }
+        }
+      }
+    },
+    "Le Wi-Fi demande à Bob son code pour se connecter.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das WLAN fragt Bob nach dem Passwort."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Wi-Fi asks Bob for his password."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El wifi le pide la contraseña a Bob."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le Wi-Fi demande à Bob son code pour se connecter."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi のほうが Bob にパスワードを聞きます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "와이파이가 Bob에게 비밀번호를 물어봅니다."
+          }
+        }
+      }
+    },
+    "Bob n’attend pas les réponses du serveur. Le serveur attend les questions de Bob.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob wartet nicht auf den Server. Der Server wartet auf Bob."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob doesn’t wait for the server. The server waits for Bob."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob no espera al servidor. El servidor espera a Bob."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob n’attend pas les réponses du serveur. Le serveur attend les questions de Bob."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob はサーバーを待ちません。サーバーが Bob を待ちます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 서버를 기다리지 않습니다. 서버가 Bob을 기다립니다."
+          }
+        }
+      }
+    },
+    "Bob a fini Internet. Il attend la suite.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob hat das Internet durchgespielt. Er wartet auf Teil zwei."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob finished the Internet. He’s waiting for the sequel."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob se terminó Internet. Espera la segunda parte."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob a fini Internet. Il attend la suite."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob はインターネットをクリアしました。続編を待っています。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 인터넷을 끝까지 깼습니다. 속편을 기다리는 중입니다."
+          }
+        }
+      }
+    },
+    "Bob n’utilise pas la touche Retour arrière. Il n’en voit pas l’intérêt.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob benutzt keine Rücktaste. Er sieht keinen Sinn darin."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob doesn’t use Backspace. He doesn’t see the point."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob no usa la tecla de borrar. No le ve sentido."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob n’utilise pas la touche Retour arrière. Il n’en voit pas l’intérêt."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob はバックスペースを使いません。必要を感じないのです。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 백스페이스를 쓰지 않습니다. 쓸 이유를 모르겠답니다."
+          }
+        }
+      }
+    },
+    "Le clavier de Bob n’a pas de touche Échap. Personne n’échappe à Bob.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bobs Tastatur hat keine Escape-Taste. Niemand entkommt Bob."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob’s keyboard has no Escape key. Nobody escapes Bob."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El teclado de Bob no tiene tecla Escape. Nadie escapa de Bob."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le clavier de Bob n’a pas de touche Échap. Personne n’échappe à Bob."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob のキーボードに Esc はありません。誰も逃げられません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob의 키보드에는 Esc 키가 없습니다. 아무도 Bob에게서 못 벗어납니다."
+          }
+        }
+      }
+    },
+    "Bob a gagné au démineur en un clic. Les mines se sont rendues.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob gewann Minesweeper mit einem Klick. Die Minen ergaben sich."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob won Minesweeper in one click. The mines surrendered."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob ganó al buscaminas con un clic. Las minas se rindieron."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob a gagné au démineur en un clic. Les mines se sont rendues."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob はマインスイーパーを1クリックでクリア。地雷が降参しました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 지뢰찾기를 클릭 한 번에 이겼습니다. 지뢰가 항복했습니다."
+          }
+        }
+      }
+    },
+    "Bob a battu les échecs. Pas l’adversaire, le jeu.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob hat Schach besiegt. Nicht den Gegner, das Spiel."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob beat chess. Not the opponent, the game."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob venció al ajedrez. No al rival, al juego."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob a battu les échecs. Pas l’adversaire, le jeu."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob はチェスに勝ちました。相手ではなく、チェスそのものに。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 체스를 이겼습니다. 상대가 아니라 체스 자체를요."
+          }
+        }
+      }
+    },
+    "Tetris envoie à Bob uniquement des barres.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tetris schickt Bob nur lange Balken."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tetris only sends Bob long bars."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tetris solo le manda barras largas a Bob."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tetris envoie à Bob uniquement des barres."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "テトリスは Bob に長い棒しか出しません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "테트리스는 Bob에게 긴 막대만 줍니다."
+          }
+        }
+      }
+    },
+    "Bob n’a jamais perdu de sauvegarde. Les fichiers n’osent pas partir.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob hat nie eine Sicherung verloren. Dateien trauen sich nicht weg."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob has never lost a backup. Files don’t dare leave."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob nunca ha perdido una copia. Los archivos no se atreven a irse."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob n’a jamais perdu de sauvegarde. Les fichiers n’osent pas partir."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob はバックアップを失くしたことがありません。ファイルが逃げる勇気を持てません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 백업을 잃은 적이 없습니다. 파일이 감히 떠나지 못합니다."
+          }
+        }
+      }
+    },
+    "Quand Bob vide la corbeille, elle dit merci.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn Bob den Papierkorb leert, bedankt der sich."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When Bob empties the trash, it says thank you."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando Bob vacía la papelera, ella da las gracias."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quand Bob vide la corbeille, elle dit merci."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob がゴミ箱を空にすると、ゴミ箱がお礼を言います。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob이 휴지통을 비우면 휴지통이 고맙다고 합니다."
+          }
+        }
+      }
+    },
+    "Bob n’a pas besoin de cookies. Les sites lui en offrent des vrais.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob akzeptiert keine Cookies. Websites backen ihm echte."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob doesn’t accept cookies. Websites bake him real ones."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob no acepta cookies. Las webs le hornean galletas de verdad."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob n’a pas besoin de cookies. Les sites lui en offrent des vrais."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob は Cookie を受け入れません。サイトが本物を焼いてくれます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 쿠키를 수락하지 않습니다. 사이트가 진짜 쿠키를 구워 줍니다."
+          }
+        }
+      }
+    },
+    "Les captchas demandent à Bob de prouver qu’ils ne sont pas des robots.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Captchas bitten Bob zu bestätigen, dass sie keine Roboter sind."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Captchas ask Bob to confirm that they aren’t robots."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los captchas le piden a Bob que confirme que ellos no son robots."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les captchas demandent à Bob de prouver qu’ils ne sont pas des robots."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CAPTCHA は「自分はロボットではない」と Bob に認めてもらいます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캡차는 자기가 로봇이 아니라는 걸 Bob에게 확인받습니다."
+          }
+        }
+      }
+    },
+    "Bob a trouvé la page 404. Elle n’était pas perdue, elle se cachait.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob hat die Seite 404 gefunden. Sie war nicht weg, sie versteckte sich."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob found page 404. It wasn’t lost, it was hiding."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob encontró la página 404. No estaba perdida, se escondía."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob a trouvé la page 404. Elle n’était pas perdue, elle se cachait."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob は404ページを見つけました。迷子ではなく、隠れていたのです。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 404 페이지를 찾았습니다. 사라진 게 아니라 숨어 있었습니다."
+          }
+        }
+      }
+    },
+    "L’erreur 500 devient 200 quand Bob fronce les sourcils.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fehler 500 wird zu 200, wenn Bob die Stirn runzelt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Error 500 turns into 200 when Bob frowns."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El error 500 pasa a 200 cuando Bob frunce el ceño."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’erreur 500 devient 200 quand Bob fronce les sourcils."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob が眉をひそめると、エラー500は200になります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob이 눈살을 찌푸리면 오류 500이 200이 됩니다."
+          }
+        }
+      }
+    },
+    "Bob tutoie le processeur.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob duzt den Prozessor."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob is on first-name terms with the processor."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob tutea al procesador."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob tutoie le processeur."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob はプロセッサーとタメ口です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 프로세서와 말을 놓는 사이입니다."
+          }
+        }
+      }
+    },
+    "Le ventilateur ne tourne pas pour refroidir. Il applaudit Bob.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Lüfter kühlt nicht. Er applaudiert Bob."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The fan isn’t cooling anything. It’s applauding Bob."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El ventilador no enfría. Aplaude a Bob."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le ventilateur ne tourne pas pour refroidir. Il applaudit Bob."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファンは冷やしているのではありません。Bob に拍手しています。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "팬은 열을 식히는 게 아닙니다. Bob에게 박수를 보내는 중입니다."
+          }
+        }
+      }
+    },
+    "Bob n’a pas de latence. Le temps lui fait de l’avance.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob hat keine Latenz. Die Zeit gibt ihm Vorsprung."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob has no lag. Time runs ahead for him."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob no tiene latencia. El tiempo se le adelanta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob n’a pas de latence. Le temps lui fait de l’avance."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob に遅延はありません。時間のほうが先に進んでくれます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob에게는 지연이 없습니다. 시간이 먼저 가 줍니다."
+          }
+        }
+      }
+    },
+    "Bob a fermé tous ses onglets. Volontairement.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob hat alle Tabs geschlossen. Mit Absicht."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob closed all his tabs. On purpose."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob cerró todas sus pestañas. A propósito."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob a fermé tous ses onglets. Volontairement."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob はタブを全部閉じました。わざと。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 탭을 전부 닫았습니다. 일부러요."
+          }
+        }
+      }
+    },
+    "Bob sort de Vim par la porte principale.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob verlässt Vim durch den Haupteingang."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob leaves Vim through the front door."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob sale de Vim por la puerta principal."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob sort de Vim par la porte principale."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob は Vim を正面玄関から出ます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 Vim을 정문으로 나갑니다."
+          }
+        }
+      }
+    },
+    "Bob indente avec des tabulations et des espaces. Personne ne dit rien.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob rückt mit Tabs und Leerzeichen ein. Niemand sagt etwas."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob indents with tabs and spaces. Nobody says a word."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob sangra con tabuladores y espacios. Nadie dice nada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob indente avec des tabulations et des espaces. Personne ne dit rien."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob はタブとスペースを混ぜて字下げします。誰も何も言いません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 탭과 공백을 섞어 들여씁니다. 아무도 뭐라 하지 않습니다."
+          }
+        }
+      }
+    },
+    "Les parenthèses de Bob se ferment toutes seules, par respect.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bobs Klammern schließen sich von selbst, aus Respekt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob’s parentheses close themselves, out of respect."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los paréntesis de Bob se cierran solos, por respeto."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les parenthèses de Bob se ferment toutes seules, par respect."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob の括弧は、敬意を込めて自分で閉じます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob의 괄호는 존경의 뜻으로 스스로 닫힙니다."
+          }
+        }
+      }
+    },
+    "Bob a oublié un point-virgule. Le langage a changé ses règles.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob vergaß ein Semikolon. Die Sprache änderte ihre Regeln."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob forgot a semicolon. The language changed its rules."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob olvidó un punto y coma. El lenguaje cambió sus reglas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob a oublié un point-virgule. Le langage a changé ses règles."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob がセミコロンを忘れたので、言語のほうが規則を変えました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob이 세미콜론을 빠뜨리자 언어가 규칙을 바꿨습니다."
+          }
+        }
+      }
+    },
+    "Bob ne cherche pas sur Internet. Internet lui envoie les réponses.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob sucht nicht im Netz. Das Netz schickt ihm die Antworten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob doesn’t search the web. The web sends him the answers."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob no busca en Internet. Internet le manda las respuestas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob ne cherche pas sur Internet. Internet lui envoie les réponses."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob は検索しません。ネットのほうから答えが届きます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 검색하지 않습니다. 인터넷이 답을 보내옵니다."
+          }
+        }
+      }
+    },
+    "Quand Bob pose une question sur un forum, le forum ferme. Tout a été dit.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fragt Bob in einem Forum, schließt das Forum. Alles ist gesagt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When Bob asks a forum a question, the forum closes. All has been said."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando Bob pregunta en un foro, el foro cierra. Ya está todo dicho."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quand Bob pose une question sur un forum, le forum ferme. Tout a été dit."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob がフォーラムで質問すると、フォーラムは閉じます。もう言うことがありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob이 포럼에 질문하면 포럼이 문을 닫습니다. 더 할 말이 없으니까요."
+          }
+        }
+      }
+    },
+    "Bob a corrigé un bug d’hier. Hier va mieux.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob hat einen Bug im Gestern behoben. Dem Gestern geht es besser."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob fixed a bug in yesterday. Yesterday feels better."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob corrigió un error de ayer. Ayer ya está mejor."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob a corrigé un bug d’hier. Hier va mieux."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob は昨日のバグを直しました。昨日は元気になりました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob이 어제의 버그를 고쳤습니다. 어제가 좋아졌습니다."
+          }
+        }
+      }
+    },
+    "Les bugs vérifient sous leur lit que Bob n’y est pas.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugs schauen unter dem Bett nach, ob Bob da ist."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugs check under the bed for Bob."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los errores miran debajo de la cama por si está Bob."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les bugs vérifient sous leur lit que Bob n’y est pas."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バグは寝る前に、ベッドの下に Bob がいないか確かめます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "버그들은 자기 전에 침대 밑에 Bob이 있는지 확인합니다."
+          }
+        }
+      }
+    },
+    "Bob n’a pas peur des bugs. Les bugs ont un groupe de soutien.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob hat keine Angst vor Bugs. Die Bugs haben eine Selbsthilfegruppe."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob isn’t afraid of bugs. The bugs have a support group."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob no teme a los errores. Los errores tienen un grupo de apoyo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob n’a pas peur des bugs. Les bugs ont un groupe de soutien."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob はバグを恐れません。バグのほうに相談会があります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 버그가 두렵지 않습니다. 버그들에게는 상담 모임이 있습니다."
+          }
+        }
+      }
+    },
+    "Un bug a voulu négocier avec Bob. Il est devenu un commentaire.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Bug wollte mit Bob verhandeln. Jetzt ist er ein Kommentar."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A bug tried to negotiate with Bob. It’s now a comment."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un error quiso negociar con Bob. Ahora es un comentario."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un bug a voulu négocier avec Bob. Il est devenu un commentaire."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あるバグが Bob と交渉しようとしました。今はコメントです。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "어떤 버그가 Bob과 협상하려 했습니다. 지금은 주석입니다."
+          }
+        }
+      }
+    },
+    "Bob ne commente pas son code. Son code commente Bob.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob kommentiert seinen Code nicht. Sein Code kommentiert Bob."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob doesn’t comment his code. His code comments on Bob."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob no comenta su código. Su código comenta a Bob."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob ne commente pas son code. Son code commente Bob."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob はコードにコメントを書きません。コードが Bob にコメントします。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 코드에 주석을 달지 않습니다. 코드가 Bob에 대해 논평합니다."
+          }
+        }
+      }
+    },
+    "Les tests de Bob passent avant d’être lancés.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bobs Tests bestehen, bevor sie laufen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob’s tests pass before they run."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las pruebas de Bob pasan antes de ejecutarse."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les tests de Bob passent avant d’être lancés."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob のテストは、実行する前に通ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob의 테스트는 실행하기도 전에 통과합니다."
+          }
+        }
+      }
+    },
+    "Bob n’a pas de dette technique. C’est la technique qui lui doit.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob hat keine technischen Schulden. Die Technik schuldet ihm was."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob has no technical debt. Technology owes him."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob no tiene deuda técnica. La técnica le debe a él."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob n’a pas de dette technique. C’est la technique qui lui doit."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob に技術的負債はありません。技術のほうが Bob に借りがあります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob에게 기술 부채는 없습니다. 기술이 Bob에게 빚졌습니다."
+          }
+        }
+      }
+    },
+    "Bob a relu sa pull request. Elle s’est mise au garde-à-vous.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob prüfte seinen Pull Request. Der stand stramm."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob reviewed his pull request. It stood to attention."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob revisó su pull request. Se puso firme."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob a relu sa pull request. Elle s’est mise au garde-à-vous."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob がプルリクエストを見直すと、気をつけの姿勢になりました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob이 풀 리퀘스트를 검토하자 차렷 자세를 했습니다."
+          }
+        }
+      }
+    },
+    "Les réunions de Bob tiennent en un e-mail. L’e-mail est vide.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bobs Meetings passen in eine E-Mail. Die E-Mail ist leer."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob’s meetings fit in one email. The email is empty."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las reuniones de Bob caben en un correo. El correo está vacío."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les réunions de Bob tiennent en un e-mail. L’e-mail est vide."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob の会議はメール1通で済みます。本文は空です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob의 회의는 이메일 한 통이면 됩니다. 내용은 비어 있습니다."
+          }
+        }
+      }
+    },
+    "Bob estime une tâche à deux jours. Elle est déjà finie.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob schätzt eine Aufgabe auf zwei Tage. Sie ist schon fertig."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob estimates a task at two days. It’s already done."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob calcula dos días para una tarea. Ya está hecha."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob estime une tâche à deux jours. Elle est déjà finie."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob の見積もりは2日。もう終わっています。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob이 이틀 걸린다고 한 일은 이미 끝났습니다."
+          }
+        }
+      }
+    },
+    "Bob a redémarré le cloud. Il a plu un peu.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob hat die Cloud neu gestartet. Es hat kurz geregnet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob rebooted the cloud. It rained a little."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob reinició la nube. Llovió un poco."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob a redémarré le cloud. Il a plu un peu."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob がクラウドを再起動しました。少し雨が降りました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob이 클라우드를 재시작했습니다. 비가 조금 왔습니다."
+          }
+        }
+      }
+    },
+    "Il n’y a pas de cloud. Il y a juste Bob, un peu plus haut.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es gibt keine Cloud. Nur Bob, etwas weiter oben."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no cloud. There’s just Bob, a bit higher up."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay nube. Solo está Bob, un poco más arriba."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il n’y a pas de cloud. Il y a juste Bob, un peu plus haut."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クラウドなんてありません。少し高い所に Bob がいるだけです。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "클라우드는 없습니다. 조금 높은 곳에 Bob이 있을 뿐입니다."
+          }
+        }
+      }
+    },
+    "Bob a éteint et rallumé. Même les autres ordinateurs marchent mieux.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob hat aus- und eingeschaltet. Sogar die anderen Computer laufen besser."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob turned it off and on again. Even the other computers got better."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob apagó y encendió. Hasta los demás ordenadores van mejor."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob a éteint et rallumé. Même les autres ordinateurs marchent mieux."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob が電源を入れ直しました。ほかのパソコンまで調子が良くなりました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob이 껐다 켰습니다. 다른 컴퓨터들까지 좋아졌습니다."
+          }
+        }
+      }
+    },
+    "La mémoire vive de Bob n’oublie rien. Même débranchée.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bobs Arbeitsspeicher vergisst nichts. Nicht mal ohne Strom."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob’s RAM forgets nothing. Even unplugged."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La memoria RAM de Bob no olvida nada. Ni desenchufada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La mémoire vive de Bob n’oublie rien. Même débranchée."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob のメモリーは何も忘れません。電源を抜いても。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob의 메모리는 아무것도 잊지 않습니다. 전원을 뽑아도요."
+          }
+        }
+      }
+    },
+    "Bob a compressé un fichier jusqu’à zéro octet. Tout y est encore.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob hat eine Datei auf null Byte komprimiert. Alles ist noch drin."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob compressed a file to zero bytes. It’s all still there."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob comprimió un archivo a cero bytes. Sigue todo ahí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob a compressé un fichier jusqu’à zéro octet. Tout y est encore."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob はファイルを0バイトに圧縮しました。中身は全部あります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 파일을 0바이트로 압축했습니다. 내용은 그대로입니다."
+          }
+        }
+      }
+    },
+    "Bob connaît la dernière décimale de pi. Il garde le secret.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob kennt die letzte Stelle von Pi. Er verrät sie nicht."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob knows the last digit of pi. He’s keeping it to himself."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob conoce el último decimal de pi. Guarda el secreto."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob connaît la dernière décimale de pi. Il garde le secret."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob は円周率の最後の桁を知っています。秘密です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 원주율의 마지막 자리를 압니다. 비밀이랍니다."
+          }
+        }
+      }
+    },
+    "Bob génère des nombres vraiment au hasard. Ils sortent dans l’ordre.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob erzeugt echte Zufallszahlen. Sie kommen der Reihe nach."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob generates truly random numbers. They come out in order."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob genera números de verdad al azar. Salen en orden."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob génère des nombres vraiment au hasard. Ils sortent dans l’ordre."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob は本物の乱数を作ります。順番どおりに出てきます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 진짜 난수를 만듭니다. 순서대로 나옵니다."
+          }
+        }
+      }
+    },
+    "Bob trie une liste en la regardant.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob sortiert eine Liste, indem er sie ansieht."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob sorts a list by looking at it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob ordena una lista con solo mirarla."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob trie une liste en la regardant."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob は見るだけでリストを並べ替えます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 쳐다보기만 해도 목록이 정렬됩니다."
+          }
+        }
+      }
+    },
+    "Les algorithmes de Bob sont en temps constant. Constamment bons.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bobs Algorithmen laufen in konstanter Zeit. Konstant gut."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob’s algorithms run in constant time. Constantly right."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los algoritmos de Bob son de tiempo constante. Constantemente buenos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les algorithmes de Bob sont en temps constant. Constamment bons."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob のアルゴリズムは定数時間。つねに正解です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob의 알고리즘은 상수 시간입니다. 늘 정답이고요."
+          }
+        }
+      }
+    },
+    "La récursivité s’arrête quand elle rencontre Bob. Qui rencontre Bob.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rekursion endet, wenn sie Bob trifft. Der Bob trifft."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recursion stops when it meets Bob. Who meets Bob."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La recursividad se detiene al encontrar a Bob. Que encuentra a Bob."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La récursivité s’arrête quand elle rencontre Bob. Qui rencontre Bob."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再帰は Bob に会うと止まります。その Bob も Bob に会います。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "재귀는 Bob을 만나면 멈춥니다. 그 Bob도 Bob을 만납니다."
+          }
+        }
+      }
+    },
+    "Pour comprendre Bob, il faut d’abord comprendre Bob.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um Bob zu verstehen, muss man zuerst Bob verstehen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To understand Bob, you must first understand Bob."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para entender a Bob, primero hay que entender a Bob."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour comprendre Bob, il faut d’abord comprendre Bob."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob を理解するには、まず Bob を理解しましょう。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob을 이해하려면 먼저 Bob을 이해해야 합니다."
+          }
+        }
+      }
+    },
+    "Bob a deux états : allumé, et déjà fini.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob kennt zwei Zustände: an und schon fertig."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob has two states: on, and already done."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob tiene dos estados: encendido y ya terminado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob a deux états : allumé, et déjà fini."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob の状態は二つ。起動中か、もう完了か。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob의 상태는 둘뿐입니다. 켜짐, 그리고 이미 끝남."
+          }
+        }
+      }
+    },
+    "null a peur de Bob. undefined aussi, mais on ne sait pas trop.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "null hat Angst vor Bob. undefined auch, aber genau weiß man es nicht."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "null is afraid of Bob. So is undefined, but nobody’s sure."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "null le teme a Bob. undefined también, pero no está claro."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "null a peur de Bob. undefined aussi, mais on ne sait pas trop."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "null は Bob が怖い。undefined もたぶん怖い。よくわかりません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "null은 Bob을 무서워합니다. undefined도요. 확실하진 않지만."
+          }
+        }
+      }
+    },
+    "Bob a rangé le tableau à partir de 1. L’ordinateur a dit oui.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob zählt das Array ab 1. Der Computer hat Ja gesagt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob numbered the array from 1. The computer said yes."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob numeró la lista desde 1. El ordenador dijo que sí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob a rangé le tableau à partir de 1. L’ordinateur a dit oui."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob は配列を1から数えました。コンピューターは「はい」と言いました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob이 배열을 1부터 셌습니다. 컴퓨터가 알겠다고 했습니다."
+          }
+        }
+      }
+    },
+    "Bob comprend les expressions régulières. À la première lecture.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob versteht reguläre Ausdrücke. Beim ersten Lesen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob understands regular expressions. On the first read."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob entiende las expresiones regulares. A la primera."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob comprend les expressions régulières. À la première lecture."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob は正規表現がわかります。一目で。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 정규 표현식을 이해합니다. 한 번만 읽고요."
+          }
+        }
+      }
+    },
+    "Bob a centré une div du premier coup. Il y a eu des témoins.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob hat ein div beim ersten Versuch zentriert. Es gab Zeugen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob centred a div on the first try. There were witnesses."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob centró un div a la primera. Hubo testigos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob a centré une div du premier coup. Il y a eu des témoins."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob は div を一発で中央に置きました。目撃者がいます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 div를 한 번에 가운데 맞췄습니다. 목격자도 있습니다."
+          }
+        }
+      }
+    },
+    "Bob ne met jamais « !important ». Tout ce qu’il écrit l’est.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob schreibt nie „!important“. Alles von ihm ist es."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob never writes “!important”. Everything he writes is."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob nunca pone «!important». Todo lo que escribe lo es."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob ne met jamais « !important ». Tout ce qu’il écrit l’est."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob は「!important」を書きません。書くことすべてが重要だからです。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 “!important”를 쓰지 않습니다. 쓰는 게 전부 중요하니까요."
+          }
+        }
+      }
+    },
+    "Le CSS obéit à Bob. On ne sait pas comment.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CSS gehorcht Bob. Niemand weiß, wie."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CSS obeys Bob. Nobody knows how."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El CSS obedece a Bob. No se sabe cómo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le CSS obéit à Bob. On ne sait pas comment."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CSS は Bob の言うことを聞きます。理由は不明です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CSS는 Bob의 말을 듣습니다. 이유는 아무도 모릅니다."
+          }
+        }
+      }
+    },
+    "Bob a lu les conditions d’utilisation. Elles ont accepté Bob.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob hat die Nutzungsbedingungen gelesen. Sie haben Bob akzeptiert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob read the terms of service. They accepted Bob."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob leyó las condiciones de uso. Ellas aceptaron a Bob."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob a lu les conditions d’utilisation. Elles ont accepté Bob."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob は利用規約を読みました。規約のほうが Bob に同意しました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob이 이용 약관을 읽었습니다. 약관이 Bob에게 동의했습니다."
+          }
+        }
+      }
+    },
+    "Les mises à jour demandent à Bob si c’est le bon moment.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updates fragen Bob, ob es gerade passt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updates ask Bob if now is a good time."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las actualizaciones le preguntan a Bob si es buen momento."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les mises à jour demandent à Bob si c’est le bon moment."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アップデートは Bob に「今よろしいですか」と聞きます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "업데이트는 Bob에게 지금 괜찮은지 물어봅니다."
+          }
+        }
+      }
+    },
+    "Bob retire sa clé USB sans prévenir. Elle dit « pardon ».": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob zieht den USB-Stick ohne Warnung ab. Der entschuldigt sich."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob pulls out his USB stick without warning. It says sorry."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob saca el USB sin avisar. El USB pide perdón."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob retire sa clé USB sans prévenir. Elle dit « pardon »."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob は USB メモリーを黙って抜きます。USB のほうが謝ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 USB를 그냥 뽑습니다. USB가 미안하다고 합니다."
+          }
+        }
+      }
+    },
+    "Bob branche l’USB du bon côté. Toujours.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob steckt USB richtig herum ein. Immer."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob plugs USB in the right way up. Always."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob conecta el USB del lado bueno. Siempre."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob branche l’USB du bon côté. Toujours."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob は USB を一発で正しい向きに挿します。いつも。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 USB를 한 번에 맞게 꽂습니다. 언제나요."
+          }
+        }
+      }
+    },
+    "Bob imprime. Du premier coup. Sans prière.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob druckt. Beim ersten Mal. Ohne Gebet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob prints. First try. No prayers."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob imprime. A la primera. Sin rezar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob imprime. Du premier coup. Sans prière."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob は印刷します。一回で。祈らずに。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 인쇄합니다. 한 번에. 기도 없이."
+          }
+        }
+      }
+    },
+    "L’imprimante a de l’encre quand Bob la regarde.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Drucker hat Tinte, wenn Bob hinschaut."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The printer has ink when Bob looks at it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La impresora tiene tinta cuando Bob la mira."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’imprimante a de l’encre quand Bob la regarde."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob が見つめると、プリンターにインクが戻ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob이 쳐다보면 프린터에 잉크가 생깁니다."
+          }
+        }
+      }
+    },
+    "La batterie de Bob se recharge en le voyant travailler.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bobs Akku lädt sich auf, wenn er ihm beim Arbeiten zusieht."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob’s battery charges by watching him work."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La batería de Bob se carga viéndolo trabajar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La batterie de Bob se recharge en le voyant travailler."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob のバッテリーは、働く姿を見て充電されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob의 배터리는 일하는 모습만 봐도 충전됩니다."
+          }
+        }
+      }
+    },
+    "Bob tape si vite que le curseur prend le taxi.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob tippt so schnell, dass der Cursor ein Taxi nimmt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob types so fast that the cursor takes a taxi."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob teclea tan rápido que el cursor va en taxi."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob tape si vite que le curseur prend le taxi."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob のタイピングが速すぎて、カーソルがタクシーに乗ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob의 타자가 너무 빨라서 커서가 택시를 탑니다."
+          }
+        }
+      }
+    },
+    "Bob a un seul écran. Les autres sont venus pour regarder.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob hat einen Bildschirm. Die anderen sind zum Zuschauen da."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob has one screen. The others came to watch."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob tiene una sola pantalla. Las demás vinieron a mirar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob a un seul écran. Les autres sont venus pour regarder."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob の画面は一つ。ほかの画面は見学に来ています。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob의 화면은 하나입니다. 나머지는 구경 온 겁니다."
+          }
+        }
+      }
+    },
+    "Bob ne dort pas. Il se met en veille, un œil ouvert.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob schläft nicht. Er geht in Standby, ein Auge offen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob doesn’t sleep. He goes on standby, one eye open."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob no duerme. Se pone en reposo, con un ojo abierto."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob ne dort pas. Il se met en veille, un œil ouvert."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob は眠りません。片目を開けてスリープします。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 자지 않습니다. 한쪽 눈을 뜬 채 절전 모드에 들어갑니다."
+          }
+        }
+      }
+    },
+    "Bob rêve en ASCII. Les cauchemars sont en COBOL.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob träumt in ASCII. Albträume sind in COBOL."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob dreams in ASCII. His nightmares are in COBOL."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob sueña en ASCII. Las pesadillas son en COBOL."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob rêve en ASCII. Les cauchemars sont en COBOL."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob は ASCII で夢を見ます。悪夢は COBOL です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 ASCII로 꿈을 꿉니다. 악몽은 COBOL이고요."
+          }
+        }
+      }
+    },
+    "Le café boit du Bob pour rester éveillé.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaffee trinkt Bob, um wach zu bleiben."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coffee drinks Bob to stay awake."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El café toma Bob para mantenerse despierto."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le café boit du Bob pour rester éveillé."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コーヒーは眠気覚ましに Bob を飲みます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "커피가 잠을 깨려고 Bob을 마십니다."
+          }
+        }
+      }
+    },
+    "Bob a hacké sa cafetière. Elle fait aussi les pull requests.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob hat seine Kaffeemaschine gehackt. Sie macht jetzt auch Pull Requests."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob hacked his coffee maker. It does pull requests too."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob hackeó su cafetera. También hace pull requests."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob a hacké sa cafetière. Elle fait aussi les pull requests."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob はコーヒーメーカーを改造しました。プルリクエストも出します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob이 커피 머신을 해킹했습니다. 이제 풀 리퀘스트도 올립니다."
+          }
+        }
+      }
+    },
+    "Bob a un sabre et un terminal. Il se sert surtout du terminal.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob hat einen Säbel und ein Terminal. Meist nimmt er das Terminal."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob has a sabre and a terminal. He mostly uses the terminal."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob tiene un sable y una terminal. Usa sobre todo la terminal."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob a un sabre et un terminal. Il se sert surtout du terminal."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob は刀とターミナルを持っています。使うのはほとんどターミナルです。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob에게는 검과 터미널이 있습니다. 주로 터미널을 씁니다."
+          }
+        }
+      }
+    },
+    "Bob a tranché un bug en deux. Il a fermé les deux tickets.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob hat einen Bug halbiert. Er hat beide Tickets geschlossen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob sliced a bug in two. He closed both tickets."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob partió un error en dos. Cerró los dos tickets."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob a tranché un bug en deux. Il a fermé les deux tickets."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob はバグを真っ二つにしました。チケットも二つ閉じました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob이 버그를 두 동강 냈습니다. 티켓도 두 개 닫았습니다."
+          }
+        }
+      }
+    },
+    "Les hackers changent leur mot de passe quand Bob passe.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hacker ändern ihr Passwort, wenn Bob vorbeikommt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hackers change their passwords when Bob walks by."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los hackers cambian su contraseña cuando pasa Bob."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les hackers changent leur mot de passe quand Bob passe."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob が通ると、ハッカーたちがパスワードを変えます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob이 지나가면 해커들이 비밀번호를 바꿉니다."
+          }
+        }
+      }
+    },
+    "Le pare-feu de Bob est un simple panneau : « Bob est là ».": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bobs Firewall ist nur ein Schild: „Bob ist da“."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob’s firewall is just a sign: “Bob is here”."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El cortafuegos de Bob es un simple cartel: «Bob está aquí»."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le pare-feu de Bob est un simple panneau : « Bob est là »."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob のファイアウォールはただの看板。「Bob がいます」。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob의 방화벽은 팻말 하나입니다. “Bob 있음”."
+          }
+        }
+      }
+    },
+    "Bob a chiffré un message. Même le message a oublié ce qu’il disait.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob hat eine Nachricht verschlüsselt. Sogar sie weiß nicht mehr, was drinstand."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob encrypted a message. Even the message forgot what it said."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob cifró un mensaje. Hasta el mensaje olvidó lo que decía."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob a chiffré un message. Même le message a oublié ce qu’il disait."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob がメッセージを暗号化しました。本人も中身を忘れました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob이 메시지를 암호화했습니다. 메시지조차 내용을 잊었습니다."
+          }
+        }
+      }
+    },
+    "Bob a une seule adresse IP : ici.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob hat nur eine IP-Adresse: hier."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob has only one IP address: here."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob tiene una sola dirección IP: aquí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob a une seule adresse IP : ici."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob の IP アドレスは一つだけ。「ここ」です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob의 IP 주소는 하나뿐입니다. 여기."
+          }
+        }
+      }
+    },
+    "127.0.0.1, c’est chez Bob. Essuyez vos pieds.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "127.0.0.1 ist bei Bob zu Hause. Bitte Füße abtreten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "127.0.0.1 is Bob’s place. Wipe your feet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "127.0.0.1 es la casa de Bob. Límpiese los pies."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "127.0.0.1, c’est chez Bob. Essuyez vos pieds."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "127.0.0.1 は Bob の家です。足を拭いてからどうぞ。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "127.0.0.1은 Bob의 집입니다. 발 닦고 들어오세요."
+          }
+        }
+      }
+    },
+    "Bob ne fait pas de copier-coller. Le code vient de lui-même.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob macht kein Copy-and-paste. Der Code kommt von selbst."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob doesn’t copy and paste. The code comes by itself."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob no copia y pega. El código viene solo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob ne fait pas de copier-coller. Le code vient de lui-même."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob はコピペしません。コードのほうから来ます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 복사해서 붙여넣지 않습니다. 코드가 알아서 옵니다."
+          }
+        }
+      }
+    },
+    "Bob a un seul défaut. Il l’a déjà corrigé.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob hat nur einen Fehler. Er hat ihn schon behoben."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob has one flaw. He’s already fixed it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob tiene un solo defecto. Ya lo corrigió."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob a un seul défaut. Il l’a déjà corrigé."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob の欠点は一つだけ。もう直しました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob의 단점은 하나뿐입니다. 이미 고쳤습니다."
+          }
+        }
+      }
+    },
+    "La version 1.0 de Bob était déjà la dernière. Il en a fait d’autres par politesse.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bobs Version 1.0 war schon die letzte. Die anderen machte er aus Höflichkeit."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob’s version 1.0 was already the last. He made more to be polite."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La versión 1.0 de Bob ya era la definitiva. Hizo más por educación."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La version 1.0 de Bob était déjà la dernière. Il en a fait d’autres par politesse."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob はバージョン1.0で完成でした。続きは礼儀で作りました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob의 1.0 버전은 이미 완성이었습니다. 나머지는 예의상 만들었습니다."
+          }
+        }
+      }
+    },
+    "Bob a supprimé la branche main. Elle est revenue s’excuser.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob hat den main-Branch gelöscht. Er kam zurück und entschuldigte sich."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob deleted the main branch. It came back to apologize."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob borró la rama main. Volvió para disculparse."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob a supprimé la branche main. Elle est revenue s’excuser."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob が main ブランチを消したら、謝りながら戻ってきました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob이 main 브랜치를 지웠더니 사과하러 돌아왔습니다."
+          }
+        }
+      }
+    },
+    "« rm -rf » demande l’avis de Bob avant de partir.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„rm -rf“ fragt Bob um Rat, bevor es loslegt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“rm -rf” asks for Bob’s opinion before it goes."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«rm -rf» le pide opinión a Bob antes de empezar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« rm -rf » demande l’avis de Bob avant de partir."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「rm -rf」は、始める前に Bob の意見を聞きます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“rm -rf”는 시작하기 전에 Bob의 의견을 묻습니다."
+          }
+        }
+      }
+    },
+    "Bob n’a pas besoin de sudo. Il dit « s’il te plaît ».": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob braucht kein sudo. Er sagt „bitte“."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob doesn’t need sudo. He says “please”."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob no necesita sudo. Dice «por favor»."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob n’a pas besoin de sudo. Il dit « s’il te plaît »."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob に sudo はいりません。「お願いします」と言うだけです。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 sudo가 필요 없습니다. “부탁해요”라고 하면 됩니다."
+          }
+        }
+      }
+    },
+    "Le terminal finit les phrases de Bob. Elles étaient déjà justes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Terminal beendet Bobs Sätze. Sie waren schon richtig."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The terminal finishes Bob’s sentences. They were already right."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La terminal termina las frases de Bob. Ya eran correctas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le terminal finit les phrases de Bob. Elles étaient déjà justes."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ターミナルは Bob の言葉を最後まで補います。もともと正解でした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "터미널이 Bob의 문장을 마저 완성합니다. 원래 맞는 문장이었습니다."
+          }
+        }
+      }
+    },
+    "Bob a appris un langage pendant sa pause. Celui des dauphins.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob hat in der Pause eine Sprache gelernt. Die der Delfine."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob learned a language on his break. Dolphin."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob aprendió un lenguaje en su descanso. El de los delfines."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob a appris un langage pendant sa pause. Celui des dauphins."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob は休憩中に言語を一つ覚えました。イルカ語です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 쉬는 시간에 언어 하나를 배웠습니다. 돌고래어요."
+          }
+        }
+      }
+    },
+    "Bob parle Java, Python et chat. Le chat ne répond pas non plus.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob spricht Java, Python und Katze. Die Katze antwortet auch nicht."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob speaks Java, Python and cat. The cat doesn’t answer either."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob habla Java, Python y gato. El gato tampoco contesta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob parle Java, Python et chat. Le chat ne répond pas non plus."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob は Java と Python と猫語を話します。猫も返事をしません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 Java와 Python, 고양이 말을 합니다. 고양이도 대답은 없습니다."
+          }
+        }
+      }
+    },
+    "Le canard en plastique de Bob a trouvé un poste d’ingénieur.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bobs Quietscheente hat eine Stelle als Ingenieurin bekommen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob’s rubber duck got a job as an engineer."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El pato de goma de Bob consiguió trabajo de ingeniero."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le canard en plastique de Bob a trouvé un poste d’ingénieur."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob のラバーダックは、エンジニアとして就職しました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob의 고무 오리가 엔지니어로 취직했습니다."
+          }
+        }
+      }
+    },
+    "Le chat de Schrödinger va bien. Bob a vérifié.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schrödingers Katze geht es gut. Bob hat nachgesehen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schrödinger’s cat is fine. Bob checked."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El gato de Schrödinger está bien. Bob lo comprobó."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le chat de Schrödinger va bien. Bob a vérifié."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シュレーディンガーの猫は元気です。Bob が確認しました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "슈뢰딩거의 고양이는 잘 있습니다. Bob이 확인했습니다."
+          }
+        }
+      }
+    },
+    "Bob a réussi le test de Turing. Il a noté l’examinateur.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob hat den Turing-Test bestanden. Und den Prüfer benotet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob passed the Turing test. He graded the examiner."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob aprobó el test de Turing. Le puso nota al examinador."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob a réussi le test de Turing. Il a noté l’examinateur."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob はチューリングテストに合格し、試験官に点をつけました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob은 튜링 테스트를 통과하고 시험관에게 점수를 매겼습니다."
+          }
+        }
+      }
+    },
+    "42 a demandé à Bob quelle était la question.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "42 fragte Bob, wie die Frage lautet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "42 asked Bob what the question was."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "42 le preguntó a Bob cuál era la pregunta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "42 a demandé à Bob quelle était la question."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "42 は Bob に「問いは何でしたか」と聞きました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "42가 Bob에게 질문이 뭐였는지 물었습니다."
+          }
+        }
+      }
+    },
+    "Bob a refait le planning. Le lundi est facultatif.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob hat den Zeitplan überarbeitet. Montage sind freiwillig."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob redid the schedule. Mondays are optional."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob rehízo el calendario. Los lunes son opcionales."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob a refait le planning. Le lundi est facultatif."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob が予定を組み直しました。月曜は自由参加です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob이 일정을 다시 짰습니다. 월요일은 선택입니다."
+          }
+        }
+      }
+    },
+    "Bob a dit « deux minutes ». Ça a pris deux minutes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob sagte „zwei Minuten“. Es dauerte zwei Minuten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob said “two minutes”. It took two minutes."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob dijo «dos minutos». Tardó dos minutos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob a dit « deux minutes ». Ça a pris deux minutes."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob は「2分で」と言いました。2分で終わりました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob이 “2분”이라고 했습니다. 2분 걸렸습니다."
+          }
+        }
+      }
+    },
+    "Le stagiaire de Bob s’appelle Bob. C’est Bob, en plus jeune.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bobs Praktikant heißt Bob. Es ist Bob, nur jünger."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob’s intern is called Bob. It’s Bob, but younger."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El becario de Bob se llama Bob. Es Bob, más joven."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le stagiaire de Bob s’appelle Bob. C’est Bob, en plus jeune."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob のインターンの名前は Bob。若いころの Bob です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob의 인턴 이름은 Bob입니다. 더 젊은 Bob이죠."
+          }
+        }
+      }
+    },
+    "Merci Bob. Pardon, réflexe.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Danke, Bob. Verzeihung, Reflex."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thanks, Bob. Sorry, reflex."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gracias, Bob. Perdón, es un reflejo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merci Bob. Pardon, réflexe."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ありがとう、Bob。すみません、つい。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "고마워요, Bob. 아, 습관이라서요."
+          }
+        }
+      }
+    },
+    "C’est le dossier de votre Mac où se trouve votre code. Bob travaille dans ce dossier.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ist der Ordner auf Ihrem Mac, in dem Ihr Code liegt. Bob arbeitet in diesem Ordner."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is the folder on your Mac where your code lives. Bob works in that folder."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es la carpeta de su Mac donde está su código. Bob trabaja en esa carpeta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C’est le dossier de votre Mac où se trouve votre code. Bob travaille dans ce dossier."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コードが入っている Mac のフォルダです。Bob はそのフォルダの中で作業します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "코드가 있는 Mac 폴더입니다. Bob은 그 폴더에서 작업합니다."
+          }
+        }
+      }
+    },
+    "Un document ou un fichier de code : ajoutez-le à votre message.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Dokument oder eine Codedatei: Fügen Sie es Ihrer Nachricht hinzu."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A document or a code file: add it to your message."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un documento o un archivo de código: añádalo a su mensaje."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un document ou un fichier de code : ajoutez-le à votre message."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文書やコードのファイルを、メッセージに追加できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "문서나 코드 파일을 메시지에 추가하세요."
+          }
+        }
+      }
+    },
+    "Celle de ce Mac est gratuite. Reliez Claude ou GPT pour les gros travaux. Avec Auto, Bob prend la moins chère qui suffit.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die KI auf diesem Mac ist kostenlos. Verbinden Sie Claude oder GPT für große Aufgaben. Mit Auto nimmt Bob die günstigste, die ausreicht."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The one on this Mac is free. Connect Claude or GPT for big jobs. With Auto, Bob picks the cheapest one that is good enough."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La de este Mac es gratis. Conecte Claude o GPT para los trabajos grandes. Con Auto, Bob elige la más barata que baste."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Celle de ce Mac est gratuite. Reliez Claude ou GPT pour les gros travaux. Avec Auto, Bob prend la moins chère qui suffit."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この Mac の AI は無料です。大きな作業には Claude や GPT をつなげます。「自動」なら、Bob が十分な中で一番安いものを選びます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 Mac의 AI는 무료입니다. 큰 작업에는 Claude나 GPT를 연결하세요. 자동을 쓰면 Bob이 충분한 것 중 가장 저렴한 AI를 고릅니다."
+          }
+        }
+      }
+    },
+    "Le coût estimé de chaque IA, par jour, par semaine ou par mois. Vous pouvez fixer une limite.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die geschätzten Kosten jeder KI, pro Tag, Woche oder Monat. Sie können ein Limit festlegen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The estimated cost of each AI, by day, week or month. You can set a limit."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El coste estimado de cada IA, por día, semana o mes. Puede fijar un límite."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le coût estimé de chaque IA, par jour, par semaine ou par mois. Vous pouvez fixer une limite."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI ごとの費用の目安を、日、週、月で確認できます。上限も決められます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI별 예상 비용을 일, 주, 월 단위로 보여 줍니다. 한도도 정할 수 있습니다."
+          }
+        }
+      }
+    },
+    "Vos discussions restent sur ce Mac. Si vous reliez Claude ou GPT, vos messages et les fichiers utiles leur sont envoyés.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ihre Chats bleiben auf diesem Mac. Wenn Sie Claude oder GPT verbinden, werden Ihre Nachrichten und die nötigen Dateien dorthin gesendet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your chats stay on this Mac. If you connect Claude or GPT, your messages and the files they need are sent to them."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sus conversaciones se quedan en este Mac. Si conecta Claude o GPT, se les envían sus mensajes y los archivos necesarios."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos discussions restent sur ce Mac. Si vous reliez Claude ou GPT, vos messages et les fichiers utiles leur sont envoyés."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会話はこの Mac に残ります。Claude や GPT をつなぐと、メッセージと必要なファイルがそこへ送られます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "대화는 이 Mac에 남습니다. Claude나 GPT를 연결하면 메시지와 필요한 파일이 그곳으로 전송됩니다."
+          }
+        }
+      }
+    },
+    "La visite vous attend ici, dans les réglages.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Tour finden Sie jederzeit hier in den Einstellungen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The tour is waiting for you here, in Settings."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La visita le espera aquí, en los ajustes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La visite vous attend ici, dans les réglages."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ツアーはいつでも、この設定から見られます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "둘러보기는 언제든 여기 설정에서 볼 수 있습니다."
+          }
+        }
+      }
+    },
+    "Ouvrez un projet et posez votre première question. Bob s’occupe du reste.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnen Sie ein Projekt und stellen Sie Ihre erste Frage. Bob kümmert sich um den Rest."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open a project and ask your first question. Bob takes care of the rest."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abra un proyecto y haga su primera pregunta. Bob se encarga del resto."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrez un projet et posez votre première question. Bob s’occupe du reste."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プロジェクトを開いて、最初の質問をしてください。あとは Bob に任せましょう。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로젝트를 열고 첫 질문을 해 보세요. 나머지는 Bob이 맡습니다."
+          }
+        }
+      }
+    },
+    "Pensé pour coder": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Programmieren gemacht"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Made for coding"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pensado para programar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pensé pour coder"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コードを書くためのモード"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "코딩을 위한 모드"
           }
         }
       }
