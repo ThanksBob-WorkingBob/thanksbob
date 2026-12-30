@@ -90,7 +90,7 @@ struct ReglagesWB: View {
         case .distants: DistantsVue()
         case .partage: PartageVue()
         case .maintenance: MaintenanceVue()
-        case .compte: CompteVue()
+        case .compte: ComptePage()
         case .bien: BienVue()
         default:
             VStack(alignment: .leading, spacing: 0) {

@@ -249,6 +249,7 @@ private extension Array {
 /// Les questions posées à la fin d'un plan, avec leurs réponses proposées. Même règle que docs/js/ensemble.js.
 public struct QuestionPlan: Codable, Hashable, Sendable {
     public var q: String, o: [String]
+    public init(q: String, o: [String]) { self.q = q; self.o = o }
     /// Le plan sans elles, puis les questions.
     public static func lire(_ t: String) -> (t: String, q: [QuestionPlan]) {
         let bloc = R("```questions[ \\t]*\\n([\\s\\S]*?)\\n?```"); guard let m = bloc.parts(t) else { return (R("```questions[\\s\\S]*$").remplacer(t, par: "").trimmingCharacters(in: .whitespacesAndNewlines), []) }

@@ -114,7 +114,7 @@ final class CompteMac: NSObject, ASWebAuthenticationPresentationContextProviding
     /// Laisse une copie vide : les autres appareils comprennent qu'il faut s'arrêter.
     func vider() async throws { for _ in 0..<4 { guard let l = try await ligne() else { return }; if try await ecrire("", l.version) { return } }; throw Atelier.Panne("occupe") }
     func arreter() { copie = nil; erreur = ""; ailleurs = [] }
-    func activer(_ code: String) async throws -> Bool { copie = Copie(code: code, uid: Self.dedans(try await jeton())["sub"]?.string ?? ""); await echanger(); if erreur == "code" { copie = nil; erreur = ""; return false }; return true }
+    func activer(_ code: String) async throws -> Bool { copie = Copie(code: code, uid: Self.dedans(try await jeton())["sub"]?.string ?? "", base: nil, le: nil); await echanger(); if erreur == "code" { copie = nil; erreur = ""; return false }; return true }
 
     private static let vide: Set<String> = ["\"\"", "null", "false"]
     private func ici(_ e: Etat) -> (r: [String: String], m: [Synchro.Memoire]) {
@@ -124,7 +124,7 @@ final class CompteMac: NSObject, ASWebAuthenticationPresentationContextProviding
     }
     /// Un échange complet, à la fois.
     func echanger() async {
-        guard !occupe, let k = copie, connecte, let c, let e = c.etat else { return }; occupe = true; vu = Date(); defer { occupe = false }
+        guard !occupe, let k = copie, connecte, let c else { return }; let e = c.etat; occupe = true; vu = Date(); defer { occupe = false }
         do {
             guard Self.dedans(try await jeton())["sub"]?.string == k.uid else { erreur = "compte"; return }
             for _ in 0..<4 {
@@ -173,7 +173,7 @@ extension Chantier {
 
 // MARK: Les pages
 
-struct CompteVue: View {
+struct ComptePage: View {
     @Environment(Chantier.self) private var c
     @State private var feuille: Quoi?
     enum Quoi: String, Identifiable { case mdp, deux, sync, ailleurs; var id: String { rawValue } }
@@ -386,7 +386,7 @@ extension Chantier {
     /// Le temps passé ne compte que quand l'application est devant.
     func veiller(_ d: Date = Date()) {
         guard NSApp.isActive else { if d.timeIntervalSince(presentVu) > 300 { presentDepuis = d }; return }
-        if d.timeIntervalSince(presentVu) > 300 { presentDepuis = d }; presentVu = d; guard !occupe, question == nil, pause == nil else { return }
+        if d.timeIntervalSince(presentVu) > 300 { presentDepuis = d }; presentVu = d; guard cours.isEmpty, question == nil, pause == nil else { return }
         if let m = aise.pause, d.timeIntervalSince(presentDepuis) >= Double(m) * 60 { presentDepuis = d; pause = Pause(titre: L("Une petite pause ?"), dit: m == 60 ? L("Vous êtes là depuis une heure.") : L("Vous êtes là depuis \(String(m)) minutes.")); return }
         let j = d.formatted(.iso8601.year().month().day()); if aise.soir == true, Calendar.current.component(.hour, from: d) >= 22, aise.soirvu != j { aise.soirvu = j; pause = Pause(titre: L("Il est tard"), dit: L("Tout sera encore là demain.")) }
     }

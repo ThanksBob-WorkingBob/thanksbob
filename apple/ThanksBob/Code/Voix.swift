@@ -82,7 +82,7 @@ final class Voix: NSObject, AVSpeechSynthesizerDelegate {
         func suivre(_ f: AVAudioFormat, _ d: (@Sendable ([Float]) -> Void)?) { v.withLock { dire = d; vers = d == nil ? nil : AVAudioConverter(from: f, to: AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16000, channels: 1, interleaved: false)!) } }
         private func passer(_ b: AVAudioPCMBuffer) {
             guard let c = vers, let d = dire, let o = AVAudioPCMBuffer(pcmFormat: c.outputFormat, frameCapacity: AVAudioFrameCount(Double(b.frameLength) * 16000 / b.format.sampleRate) + 32) else { return }
-            var donne = false; c.convert(to: o, error: nil) { _, e in if donne { e.pointee = .noDataNow; return nil }; donne = true; e.pointee = .haveData; return b }
+            nonisolated(unsafe) var donne = false; c.convert(to: o, error: nil) { _, e in if donne { e.pointee = .noDataNow; return nil }; donne = true; e.pointee = .haveData; return b }
             if let p = o.floatChannelData?[0], o.frameLength > 0 { d(Array(UnsafeBufferPointer(start: p, count: Int(o.frameLength)))) }
         }
         func poser(_ x: SFSpeechAudioBufferRecognitionRequest?) { v.withLock { q?.endAudio(); q = x } }

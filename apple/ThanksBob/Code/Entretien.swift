@@ -79,7 +79,7 @@ extension Chantier {
     func mettreANiveau(_ o: Abonnement) async {
         guard let p = try? await Liaison.commune.faire(.racine(NSHomeDirectoryForUser(NSUserName()) ?? "/")) as String else { return }
         let r = try? await lancer(o == .claude ? "claude update" : "codex update", dossier: p); outilsNeufs.removeAll { $0 == o }
-        annonce = r?.code == 0 ? L("\(o.nom) est à jour.") : L("La mise à jour de \(o.nom) n’a pas abouti. Regardez le terminal."); await chercherAbonnements()
+        annonce = r?.fin == 0 ? L("\(o.nom) est à jour.") : L("La mise à jour de \(o.nom) n’a pas abouti. Regardez le terminal."); await chercherAbonnements()
     }
     /// Une fois par jour, ou au rythme choisi : versions des outils, journaux et images.
     func menager(_ d: Date = Date()) {
