@@ -203,7 +203,7 @@ final class Chantier {
     var navigateur: Navigateur { pages[min(ongletPage, pages.count - 1)] }
     func nouvellePage(_ a: String? = nil) { guard pages.count < 12 else { return }; let n = Navigateur(); n.chantier = self; pages.append(n); ongletPage = pages.count - 1; if let a { n.aller(a) } }
     /// Un autre profil, ou plus aucune trace : les onglets se rouvrent avec les bonnes connexions.
-    func renouvelerPages() { let a = navigateur.adresse; for p in pages { p.vue.stopLoading() }; let n = Navigateur(); n.chantier = self; pages = [n]; ongletPage = 0; if !a.isEmpty { n.aller(a) } }
+    func renouvelerPages() { let a = navigateur.vue.url?.absoluteString ?? navigateur.adresse; for p in pages { p.vue.stopLoading() }; let n = Navigateur(); n.chantier = self; pages = [n]; ongletPage = 0; if !a.isEmpty { n.aller(a) } }
     func fermerPage(_ i: Int) { guard pages.indices.contains(i) else { return }; pages.remove(at: i).vue.stopLoading(); if pages.isEmpty { nouvellePage() }; if ongletPage > i || ongletPage >= pages.count { ongletPage = max(0, ongletPage - 1) } }
     /// Les vrais sites que la personne a permis ou refusés à l'IA, tant que l'application est ouverte.
     @ObservationIgnored var sites: [String: Bool] = [:]

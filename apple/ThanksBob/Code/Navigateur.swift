@@ -59,7 +59,7 @@ final class Navigateur: NSObject, WKNavigationDelegate, WKUIDelegate, WKURLSchem
     private func etat() { recule = vue.canGoBack; avance = vue.canGoForward; charge = vue.isLoading; titre = vue.title ?? ""; if let u = vue.url { adresse = Self.montre(u) } }
 
     func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction) async -> WKNavigationActionPolicy { a.request.url.map(Self.permis) == true ? .allow : .cancel }
-    func webView(_ w: WKWebView, didStartProvisionalNavigation n: WKNavigation!) { panne = nil; erreurs = []; choisit = false; etat() }
+    func webView(_ w: WKWebView, didStartProvisionalNavigation n: WKNavigation!) { panne = nil; erreurs = []; choix?(nil); etat() }
     func webView(_ w: WKWebView, didFinish n: WKNavigation!) { etat() }
     func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) { etat(); if (e as NSError).code != NSURLErrorCancelled { panne = L("Cette page ne répond pas. Votre serveur est-il lancé ?") } }
     func webView(_ w: WKWebView, didFail n: WKNavigation!, withError e: Error) { etat() }
@@ -88,12 +88,19 @@ final class Navigateur: NSObject, WKNavigationDelegate, WKUIDelegate, WKURLSchem
     """
     /// Pourquoi le dernier choix n'a pas marché.
     @ObservationIgnored private(set) var echec = ""
+    /// Rend la main une seule fois : la page a répondu, ou elle s'est rechargée et ne répondra plus.
+    @ObservationIgnored private var choix: (([String: Any]?) -> Void)?
     func pointer() async {
         guard !choisit else { choisit = false; _ = try? await vue.callAsyncJavaScript("window.__bobFin?.()", arguments: [:], in: nil, contentWorld: .defaultClient); return }
-        choisit = true; defer { choisit = false }; let r: Any?
-        do { r = try await vue.callAsyncJavaScript(Self.pointer, arguments: [:], in: nil, contentWorld: .defaultClient) } catch { Carnet.noter("choix d’un élément : \(error)"); echec = "\(error)"; return }
-        choisit = false
-        guard let d = r as? [String: Any], let ou = d["ou"] as? String else { return }
+        choisit = true
+        let d: [String: Any]? = await withCheckedContinuation { k in
+            choix = { [weak self] v in self?.choix = nil; self?.choisit = false; k.resume(returning: v) }
+            vue.callAsyncJavaScript(Self.pointer, arguments: [:], in: nil, in: .defaultClient) { [weak self] r in
+                switch r { case .success(let v): self?.choix?(v as? [String: Any])
+                case .failure(let e): Carnet.noter("choix d’un élément : \(e)"); self?.echec = "\(e)"; self?.choix?(nil) }
+            }
+        }
+        guard let d, let ou = d["ou"] as? String else { return }
         let v = { (k: String) in (d[k] as? NSNumber)?.doubleValue ?? 0 }, t = L("Élément choisi dans la page \(adresse) :") + "\n\(ou)\n\n```html\n\(d["html"] as? String ?? "")\n```\n\(d["style"] as? String ?? "")"
         let c = WKSnapshotConfiguration(); c.rect = CGRect(x: v("x"), y: v("y"), width: v("l"), height: v("h")).insetBy(dx: -24, dy: -24).intersection(vue.bounds)
         var im: Data?; if c.rect.width > 4, c.rect.height > 4, let i = try? await vue.takeSnapshot(configuration: c) { im = Images.reduire(i, max: 900) }
@@ -192,7 +199,7 @@ struct NavigateurVue: View {
     private func dessin(_ n: Navigateur) -> some View {
         Canvas { x, _ in for t in n.traces { var p = Path(); p.addLines(t.l); x.stroke(p, with: .color(.red), style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round)) } }
             .contentShape(.rect).gesture(DragGesture(minimumDistance: 0).onChanged { g in if g.translation == .zero || n.traces.isEmpty { n.traces.append(.init(l: [g.location])) } else { n.traces[n.traces.count - 1].l.append(g.location) } })
-            .overlay(alignment: .bottom) { HStack { Button(L("Effacer")) { n.traces = [] }.buttonStyle(Second()); Button(L("Joindre à la demande")) { Task { await n.joindreDessin() } }.buttonStyle(Premier()).disabled(n.traces.isEmpty) }.padding(10).verre(24).padding(14) }
+            .overlay(alignment: .bottom) { HStack { Button(L("Effacer")) { n.traces = [] }.buttonStyle(Second()); Button(L("Joindre à la demande")) { Task { await n.joindreDessin() } }.buttonStyle(Premier()).disabled(n.traces.isEmpty) }.padding(10).verre(24, teinte: Palette.nuit.opacity(0.6)).padding(14) }
     }
     private func vide(_ t: String) -> some View {
         VStack(spacing: 8) {

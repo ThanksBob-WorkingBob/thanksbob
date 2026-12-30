@@ -20,7 +20,7 @@ struct Utilisation: View {
                 VStack(spacing: 0) {
                     if t.ia.isEmpty { Text(L("Rien pour l’instant.")).foregroundStyle(Palette.doux).padding(16) }
                     ForEach(t.ia, id: \.id) { id, l in
-                        let nom = c.ias.first { ($0.api.map(Prix.sansDate) ?? $0.id) == id }?.nom ?? Modele.trouver(id)?.nom ?? id
+                        let nom = c.ias.first { ($0.api.map(Prix.sansDate) ?? $0.id) == id }?.nom ?? Modele.trouver(id)?.nom ?? Abonnement.allCases.first { id.hasPrefix("cli-\($0.rawValue)~") }.map { let m = id.dropFirst("cli-\($0.rawValue)~".count); return m.isEmpty ? $0.nom : "\($0.nom) · \(m)" } ?? id
                         HStack(spacing: 11) {
                             LogoIA(nom: nom)
                             VStack(alignment: .leading, spacing: 2) { Text(nom).bold(); Text(L("\(Chiffres.nombre(l.u.i + l.u.w)) envoyés, \(Chiffres.nombre(l.u.c)) relus, \(Chiffres.nombre(l.u.o)) reçus") + (l.estime ? " · " + L("estimé") : "")).font(.callout).foregroundStyle(Palette.doux) }

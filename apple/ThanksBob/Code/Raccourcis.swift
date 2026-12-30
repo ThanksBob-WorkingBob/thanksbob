@@ -108,7 +108,7 @@ extension Chantier {
             let e = l[i + (k == "effortplus" ? 1 : -1)]; donnees.efforts[x.id] = e; annonce = L("Réflexion : \(e.nom)")
         case "terminal": donnees.bas.toggle(); if donnees.bas, sessions.isEmpty { terminal() }
         case "neufterm": terminal()
-        case "cote": aise.termcote = aise.termcote == true ? nil : true; donnees.bas = true; if aise.termcote == true, sessions.count < 2 { terminal() }
+        case "cote": aise.termcote = aise.termcote == true ? nil : true; donnees.bas = true; if aise.termcote == true { while sessions.count < 2 { terminal() } }
         case "sansprojet": Task { await sansDossier() }
         case "sens": sens = true
         case "copies": copiesVues = true

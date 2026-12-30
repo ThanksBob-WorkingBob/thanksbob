@@ -104,6 +104,11 @@ struct LigneFil: View {
     @Environment(Chantier.self) private var c
     let f: Fil
     @State private var dessus = false
+    /// Le temps passé, comme sur PC.
+    static func depuis(_ d: Date) -> String {
+        let m = Int(Date().timeIntervalSince(d) / 60)
+        return m < 1 ? L("À l’instant") : m < 60 ? L("\(String(m)) min") : m < 1440 ? L("\(String(m / 60)) h") : L("\(String(m / 1440)) j")
+    }
     var body: some View {
         let sans = c.aise.lignefil ?? [], plus = c.aise.lignefilplus ?? [], ia = c.ia(f.dernierModele)?.nom, e = sans.contains("etat") ? nil : c.etat(f), choisie = c.page == .fil(f.id)
         let bas = [plus.contains("branche") ? f.surBranche : nil, plus.contains("ia") ? ia : nil].compactMap { $0 }.joined(separator: " · ")
@@ -113,7 +118,7 @@ struct LigneFil: View {
                 if plus.contains("logoia"), let ia { LogoIA(nom: ia, cote: 18) }
                 VStack(alignment: .leading, spacing: 0) { Text(c.voile(f.titre)).lineLimit(1); if !bas.isEmpty { Text(bas).font(.wb(size: 11)).foregroundStyle(Palette.doux).lineLimit(1) } }
                 Spacer(minLength: 0)
-                if let e { SigneVue(s: e).id(e) } else if !sans.contains("heure"), let d = f.dernierAppel { Text(d, format: .relative(presentation: .numeric, unitsStyle: .narrow)).font(.wb(size: 11)).foregroundStyle(Palette.doux).lineLimit(1).fixedSize() }
+                if let e { SigneVue(s: e).id(e) } else if !sans.contains("heure"), let d = f.dernierAppel { Text(Self.depuis(d)).font(.wb(size: 11)).foregroundStyle(Palette.doux).lineLimit(1).fixedSize() }
             }
             .font(.wb(size: 13.5)).padding(.horizontal, 10).frame(minHeight: bas.isEmpty ? 34 : 42).background(choisie ? Palette.touche : dessus ? Palette.touche.opacity(0.5) : .clear, in: .rect(cornerRadius: 11, style: .continuous)).contentShape(.rect)
         }

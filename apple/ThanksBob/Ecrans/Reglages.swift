@@ -88,7 +88,7 @@ struct Souvenirs: View {
                             .buttonStyle(.borderless)
                     }
                 }
-                TextField("Ajouter un souvenir", text: $nouveau).labelsHidden().onSubmit(ajouter)
+                TextField("Ajouter un souvenir", text: $nouveau, prompt: Text("Ajouter un souvenir")).labelsHidden().onSubmit(ajouter)
             }
         }
     }

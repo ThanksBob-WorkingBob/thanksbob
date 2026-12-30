@@ -18,7 +18,7 @@ struct AtelierVue: View {
                     Poignee(taille: menu, sens: 1, nom: L("Largeur du menu")) { c.aise.tailles = avec { $0.menu = min(420, max(200, $1)) }($0) }.padding(.leading, -3).padding(.trailing, -5).zIndex(2)
                 }
                 if panneau, c.aise.ide == true { panneauDroit(droite, reste, inverse: true) }
-                milieu(g, bas)
+                milieu(g, bas).environment(\.etroit, (panneau ? reste - droite : reste) / Double(1 + c.cotes.count) < 620)
                 if panneau, c.aise.ide != true { panneauDroit(droite, reste, inverse: false) }
             }
         }
@@ -34,7 +34,7 @@ struct AtelierVue: View {
         .accessibilityHidden(c.visite != nil)
         .overlay { if let n = c.visite { VisiteVue(n: n) } }
         .ignoresSafeArea(.container, edges: .top).toolbar(removing: .title).toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
-        .overlay(alignment: .top) { if let a = c.annonce { HStack(spacing: 14) { Text(a); if let d = c.defaire { Button(L("Annuler")) { c.annonce = nil; d() }.buttonStyle(.plain).foregroundStyle(Palette.accent).bold() } }.foregroundStyle(Palette.encre).padding(.horizontal, 16).padding(.vertical, 11).verre(20).padding(.top, 58).task(id: a) { try? await Task.sleep(for: .seconds(c.defaire == nil ? 5 : 12)); if !Task.isCancelled, c.annonce == a { c.annonce = nil } } } }
+        .overlay(alignment: .top) { if let a = c.annonce { HStack(spacing: 14) { Text(a); if let d = c.defaire { Button(L("Annuler")) { c.annonce = nil; d() }.buttonStyle(.plain).foregroundStyle(Palette.accent).bold() } }.foregroundStyle(Palette.encre).padding(.horizontal, 16).padding(.vertical, 11).verre(20, teinte: Palette.nuit.opacity(0.6)).padding(.top, 58).task(id: a) { try? await Task.sleep(for: .seconds(c.defaire == nil ? 5 : 12)); if !Task.isCancelled, c.annonce == a { c.annonce = nil } } } }
         .sheet(item: $c.relier) { RelierVue(chez: $0) }
         .sheet(item: Binding { c.question } set: { if $0 == nil { c.repondre(false) } }) { q in
             VStack(alignment: .leading, spacing: 14) {
@@ -76,7 +76,7 @@ struct AtelierVue: View {
     @ViewBuilder private func panneauDroit(_ droite: Double, _ reste: Double, inverse: Bool) -> some View {
         let p = PanneauDroit().repere(.panneau).ignoresSafeArea(.container, edges: .top).frame(width: droite)
         let t = Poignee(taille: droite, sens: inverse ? 1 : -1, nom: L("Largeur du panneau de droite")) { v in
-            c.grand = false; let w = max(300, min(v, reste - 380))
+            c.grand = false; let w = max(300, min(v, reste - 430))
             if c.aise.panfil == "1", let f = c.fil { c.changer(f.id) { $0.droite = w } } else { c.aise.tailles = avec { $0.droite = $1 }(w) }
         }
         .padding(.horizontal, -3).zIndex(2)
@@ -85,9 +85,9 @@ struct AtelierVue: View {
     private func avec(_ f: @escaping (inout Confort.Tailles, Double) -> Void) -> (Double) -> Confort.Tailles { { v in var t = c.aise.tailles ?? .init(); f(&t, v); return t } }
     /// Le panneau de droite : ce que la personne a tiré, sinon le réglage. Il laisse toujours de la place à la discussion.
     private func largeurDroite(_ reste: Double) -> Double {
-        if c.grand { return max(300, reste - 380) }
+        if c.grand { return max(300, reste - 430) }
         let a = c.aise, voulu = (a.panfil == "1" ? c.fil?.droite : nil) ?? a.tailles?.droite ?? (a.pd == "etroit" ? 440 : a.pd == "large" ? 780 : a.ide == true ? max(600, reste * 0.6) : 600)
-        return max(300, min(c.cotes.isEmpty ? voulu : min(voulu, 340), reste - (c.cotes.isEmpty ? 380 : 520)))
+        return max(300, min(c.cotes.isEmpty ? voulu : min(voulu, 340), reste - (c.cotes.isEmpty ? 430 : 520)))
     }
     /// Le contenu défile sous la barre du haut.
     private var centreHaut: some View { centre.frame(maxWidth: .infinity, maxHeight: .infinity).modifier(AvecVoix()).safeAreaInset(edge: .top, spacing: 0) { Haut() }.scrollEdgeEffectStyle(.soft, for: .all) }
@@ -153,7 +153,7 @@ private struct Haut: View {
         @Bindable var c = c
         HStack(spacing: 6) {
             if !c.donnees.cote { Bouton("sidebar.left", L("Montrer le menu")) { c.donnees.cote = true }.padding(3).verre(18).padding(.leading, 84) }
-            if c.fil != nil, let p = c.projet { HStack(spacing: 6) { Text(p.nom).foregroundStyle(Palette.doux).lineLimit(1); Text(verbatim: "/").foregroundStyle(Palette.doux); Text(c.voile(c.fil?.titre ?? "")).fontWeight(.semibold).lineLimit(1) }.padding(.horizontal, 14).frame(height: 36).verre(18) }
+            if c.fil != nil, let p = c.projet { HStack(spacing: 6) { Text(p.nom).foregroundStyle(Palette.doux).lineLimit(1); Text(verbatim: "/").foregroundStyle(Palette.doux); Text(c.voile(c.fil?.titre ?? "")).fontWeight(.semibold).lineLimit(1) }.padding(.horizontal, 14).frame(height: 36).verre(18, teinte: Palette.nuit.opacity(0.35)) }
             Spacer()
             HStack(spacing: 2) {
             Bouton("rectangle.bottomthird.inset.filled", L("Terminal"), actif: c.donnees.bas) { c.donnees.bas.toggle() }.repere(.terminal)
@@ -244,7 +244,11 @@ struct FilVue: View {
                 }
                 .frame(maxWidth: c.aise.largeur, alignment: .leading).padding(24).frame(maxWidth: .infinity)
             }
+            // La discussion s'efface sous la zone de texte, sans bande sombre.
+            .scrollEdgeEffectHidden(true, for: .bottom).mask { VStack(spacing: 0) { Color.black; LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 64) }.ignoresSafeArea() }
             .defaultScrollAnchor(.bottom)
+            // Un message envoyé se voit toujours, même si on relisait plus haut.
+            .onChange(of: fil.messages.last(where: \.deMoi)?.id) { _, m in if let m { DispatchQueue.main.async { withAnimation { s.scrollTo(m, anchor: .top) } } } }
             .onAppear { if c.aise.fin != true, !ici, let m = fil.messages.last(where: \.deMoi) { DispatchQueue.main.async { s.scrollTo(m.id, anchor: .top) } } }
             .background(alignment: .top) { if c.aise.groupefond == true { LinearGradient(colors: [teinte.opacity(0.22), .clear], startPoint: .top, endPoint: .bottom).frame(height: 170).ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true) } }
             .safeAreaInset(edge: .bottom, spacing: 0) { VStack(spacing: 0) { // la discussion défile sous la zone de texte
@@ -378,7 +382,7 @@ private struct ReponseVue: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if let e = m.etapes?.filter({ c.aise.etapes != "rate" || $0.rate == true }), !e.isEmpty, c.aise.etapes != "zen" { DisclosureGroup(isExpanded: Binding { etapes != (c.aise.etapes == "1" || c.aise.etapes == "rate") } set: { etapes = $0 != (c.aise.etapes == "1" || c.aise.etapes == "rate") }) { VStack(alignment: .leading, spacing: 7) { ForEach(Array(e.enumerated()), id: \.offset) { _, x in EtapeVue(e: x) } }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8) } label: { Text(L("\(String(e.count)) étapes")).foregroundStyle(Palette.doux).font(.wb(size: 13)) } }
+            if let e = m.etapes?.filter({ c.aise.etapes != "rate" || $0.rate == true }), !e.isEmpty, c.aise.etapes != "zen" { DisclosureGroup(isExpanded: Binding { etapes != (c.aise.etapes == "1" || c.aise.etapes == "rate") } set: { etapes = $0 != (c.aise.etapes == "1" || c.aise.etapes == "rate") }) { VStack(alignment: .leading, spacing: 7) { ForEach(Array(e.enumerated()), id: \.offset) { _, x in EtapeVue(e: x) } }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8) } label: { Text(c.aise.etapes == "rate" ? e.count > 1 ? L("\(String(e.count)) étapes ratées") : L("Une étape ratée") : e.count > 1 ? L("\(String(e.count)) étapes") : L("Une étape")).foregroundStyle(Palette.doux).font(.wb(size: 13)) } }
             if !m.texte.isEmpty { TexteIA(t: m.texte).foregroundStyle(m.panne == true ? Palette.rouge : Palette.encre) }
             ForEach(Array((m.images ?? []).enumerated()), id: \.offset) { i, n in photo(n, m.legendes.flatMap { $0.indices.contains(i) ? $0[i] : nil } ?? "") }
             ForEach(m.bilan ?? []) { b in
@@ -413,11 +417,13 @@ private struct ReflexionVue: View {
     let e: Effort, barres: Bool
     var body: some View { let n = (Effort.allCases.firstIndex(of: e) ?? 0) + 1; Group { if barres { HStack(alignment: .bottom, spacing: 2) { ForEach(1...5, id: \.self) { i in RoundedRectangle(cornerRadius: 1).fill(i <= n ? Palette.accent : Palette.doux.opacity(0.35)).frame(width: 3, height: 3 + CGFloat(i) * 2) } } } else { Text(e.nom) } }.help(L("Réflexion de l’IA")).accessibilityElement().accessibilityLabel(L("Réflexion de l’IA") + " : " + e.nom) }
 }
-extension EnvironmentValues { @Entry var fichiersCites: Set<String> = [] }
+extension EnvironmentValues { @Entry var fichiersCites: Set<String> = []; /** La colonne de la discussion est étroite : ses boutons gardent leur seul dessin. */ @Entry var etroit = false }
 private struct Saisie: View {
     @Environment(Chantier.self) private var c
+    @Environment(\.etroit) private var etroit
     /// Vide à l'accueil : la demande ouvre alors une nouvelle discussion.
     let fil: Fil?
+    private var serre: Bool { etroit || !c.cotes.isEmpty }
     @State private var texte = ""
     @State private var choixIA = false
     @State private var contexte = false
@@ -491,14 +497,14 @@ private struct Saisie: View {
                         if !l.isEmpty { Menu(L("Un autre dépôt")) { ForEach(l) { p in Button { basculer(p.id) } label: { if autres.contains(p.id) { Label(p.nom, systemImage: "checkmark") } else { Text(p.nom) } } } } }
                         Divider()
                         Button(L("La même demande à plusieurs IA")) { c.concours = true }.disabled(c.projet == nil || c.occupe(fil?.id))
-                    } label: { Label(L("Ajouter"), systemImage: "plus").labelStyle(Serre(oui: !c.cotes.isEmpty)) }.menuStyle(.button).buttonStyle(Second()).menuIndicator(.hidden).fixedSize().repere(.ajouter)
-                    Menu { ForEach(Mode.allCases, id: \.self) { m in Button { poser(m) } label: { Label(m.dit, systemImage: m.image) } } } label: { Label(mode.nom, systemImage: mode.image).labelStyle(Serre(oui: !c.cotes.isEmpty)) }.menuStyle(.button).buttonStyle(Second()).fixedSize().help(L("Mode suivant : ⇧ Tab"))
+                    } label: { Label(L("Ajouter"), systemImage: "plus").labelStyle(Serre(oui: serre)) }.menuStyle(.button).buttonStyle(Second()).menuIndicator(.hidden).fixedSize().repere(.ajouter)
+                    Menu { ForEach(Mode.allCases, id: \.self) { m in Button { poser(m) } label: { Label(m.dit, systemImage: m.image) } } } label: { Label(mode.nom, systemImage: mode.image).labelStyle(Serre(oui: serre)) }.menuStyle(.button).buttonStyle(Second()).fixedSize().help(L("Mode suivant : ⇧ Tab"))
                     Spacer()
                     // La barre de voix a déjà le micro.
                     if c.donnees.voix?.barre == false, fil?.id == c.fil?.id { let y = Voix.commune.moment == .yap; Bouton(y ? "mic.fill" : "mic", y ? L("J’ai fini") : L("Parler sans s’arrêter"), actif: y) { Voix.commune.dicter() } }
                     Button { if c.ias.isEmpty { c.relier = .anthropic } else { choixIA = true } } label: {
                         HStack(spacing: 7) {
-                            if c.auto { Image(systemName: "wand.and.sparkles"); Text(L("Auto")) } else if let x = c.ia { LogoIA(nom: x.nom, cote: 22); if c.cotes.isEmpty { Text(x.nom) }; if c.cotes.isEmpty, let a = x.api, !Prix.efforts(a).isEmpty { Text(c.effort(x).nom).foregroundStyle(Palette.doux) } } else { Text(L("Choisir une IA")) }
+                            if c.auto { Image(systemName: "wand.and.sparkles"); Text(L("Auto")) } else if let x = c.ia { LogoIA(nom: x.nom, cote: 22); if c.cotes.isEmpty { Text(x.nom).lineLimit(1) }; if !serre, let a = x.api, !Prix.efforts(a).isEmpty { Text(c.effort(x).nom).foregroundStyle(Palette.doux) } } else { Text(L("Choisir une IA")) }
                         }
                         .contentShape(.rect).accessibilityLabel(c.auto ? L("Auto") : c.ia?.nom ?? L("Choisir une IA"))
                     }

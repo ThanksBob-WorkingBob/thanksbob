@@ -28,8 +28,9 @@ public enum Appareils {
     /// « simctl list devices available --json ».
     public static func lireSimctl(_ t: String) -> [Appareil] {
         guard case .objet(let o)? = J.lire(t)?["devices"] else { return [] }
-        return o.flatMap { k, l in
-            let p = (k.split(separator: ".").last.map(String.init) ?? "").split(separator: "-"), os = p.isEmpty ? "" : p[0] + " " + p.dropFirst().joined(separator: ".")
+        return o.flatMap { k, l -> [Appareil] in
+            let p = (k.split(separator: ".").last.map(String.init) ?? "").split(separator: "-"); guard p.first == "iOS" else { return [] } // ni montre, ni télévision
+            let os = p.isEmpty ? "" : p[0] + " " + p.dropFirst().joined(separator: ".")
             return (l.array ?? []).compactMap { x -> Appareil? in guard x["isAvailable"]?.bool != false, let id = x["udid"]?.string, ios(id) else { return nil }; return Appareil(id: id, nom: x["name"]?.string ?? id, sorte: .ios, etat: x["state"]?.string == "Booted" ? .pret : .arrete, os: String(os), simule: true) }
         }
     }

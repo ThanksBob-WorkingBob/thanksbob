@@ -136,7 +136,7 @@ enum EssaiCode {
         let debut = String(avant.prefix(12)); c.transport = { _ in (200, sse(claude([#"{"type":"text_delta","text":"\#(("```\n" + debut + " + 1\n```").replacingOccurrences(of: "\n", with: "\\n"))"}"#], fin: "end_turn"))) }
         let s = await c.suite("x.js", debut, debut.utf16.count); voir("suite proposée", s == " + 1", s ?? "rien")
         // La page : choisir un élément, dessiner, montrer à l'IA, écran de téléphone.
-        c.volet = .navigateur; let n = c.navigateur; n.aller("index.html"); await attendre(15) { n.titre == "Boutique" }
+        c.volet = .navigateur; let n = c.navigateur; n.titre = ""; n.aller("index.html"); await attendre(15) { n.titre == "Boutique" } // la page était peut-être déjà là
         nonisolated(unsafe) var recue: Jointe?; let o = NotificationCenter.default.addObserver(forName: .joindre, object: nil, queue: .main) { recue = $0.object as? Jointe }; defer { NotificationCenter.default.removeObserver(o) }
         await attendre(8) { !n.charge }; dire("page prête, \(c.pages.count) onglet, même page \(c.navigateur === n)")
         nonisolated(unsafe) var rendu = false; Task { await n.pointer(); rendu = true }; try? await Task.sleep(for: .milliseconds(700)); dire("choix lancé \(n.choisit) \(rendu) \(n.echec)")
@@ -199,7 +199,7 @@ enum EssaiCode {
     /// Descend dans la page la plus longue de la fenêtre.
     private static func defiler(_ y: CGFloat) {
         func toutes(_ v: NSView) -> [NSScrollView] { ((v as? NSScrollView).map { [$0] } ?? []) + v.subviews.flatMap(toutes) }
-        guard let w = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }), let r = w.contentView, let s = toutes(r).max(by: { ($0.documentView?.frame.height ?? 0) < ($1.documentView?.frame.height ?? 0) }) else { return }
+        guard let w = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }), let r = w.contentView, let s = toutes(r).filter({ ($0.documentView?.frame.height ?? 0) > $0.frame.height + 4 }).max(by: { $0.frame.width < $1.frame.width }) else { return }
         s.contentView.scroll(to: NSPoint(x: 0, y: y)); s.reflectScrolledClipView(s.contentView)
     }
     /// Chaque rubrique des réglages s'ouvre, et les réglages changent vraiment l'application.
@@ -236,8 +236,9 @@ enum EssaiCode {
     /// Un plan avec ses questions, puis changé et lancé ; un fichier changé par un autre programme.
     private static func planifier(_ c: Chantier, _ id: UUID, _ p: Projet) async {
         c.changer(id) { f in var m = MessageCode(deMoi: false, texte: "1. Ajouter un taux\n2. Écrire un essai"); m.plan = true; m.questions = [.init(q: "Quel taux par défaut ?", o: ["20 %", "10 %"])]; f.messages.append(m) }
-        c.page = .fil(id); await photo("plan-questions"); c.changer(id) { $0.messages.removeLast() }
-        c.changer(id) { $0.messages.append(MessageCode(deMoi: false, texte: "Voici la page :\n```html\n<!doctype html><body style='font:40px system-ui;background:#fde'>Bonjour</body>\n```")) }; await photo("page-creee"); c.changer(id) { $0.messages.removeLast() }; voir("page reconnue", PageCreee.html("html\n<!doctype html><p>") != nil && PageCreee.html("css\na{}") == nil)
+        // La discussion s'ouvre tout en bas, sur la dernière réponse.
+        let fin = c.aise.fin; c.aise.fin = true; defer { c.aise.fin = fin }; c.donnees.bas = false; c.page = .accueil; try? await Task.sleep(for: .milliseconds(400)); c.page = .fil(id); await photo("plan-questions"); c.changer(id) { $0.messages.removeLast() }; c.page = .accueil
+        c.changer(id) { $0.messages.append(MessageCode(deMoi: false, texte: "Voici la page :\n```html\n<!doctype html><body style='font:40px system-ui;background:#fde'>Bonjour</body>\n```")) }; try? await Task.sleep(for: .milliseconds(400)); c.page = .fil(id); await photo("page-creee"); c.changer(id) { $0.messages.removeLast() }; voir("page reconnue", PageCreee.html("html\n<!doctype html><p>") != nil && PageCreee.html("css\na{}") == nil)
         await c.nouveauFichier("ecart.txt"); let place = p.chemin + "/ecart.txt"; voir("fichier neuf ouvert", c.textes["ecart.txt"] != nil)
         let x: Lecture? = (try? await Liaison.commune.faire(.lire(p.chemin, ["ecart.txt"]), [Lecture].self))?.first; c.textes["ecart.txt"]?.h = "à moi"
         let _: Ecrits? = try? await Liaison.commune.faire(.ecrire(p.chemin, [Ecriture(p: "ecart.txt", h: "ailleurs", s: x?.s ?? "")])); await c.enregistrer("ecart.txt")
@@ -267,11 +268,11 @@ enum EssaiCode {
             let t = Task { try await c.navigateur.agir("page_ouvrir", ["adresse": "https://exemple.invalid"], f.id) }; await attendre(5) { c.question != nil }; voir("un vrai site se demande", c.question != nil); c.repondre(false); voir("site refusé", (try? await t.value) == nil && c.sites["exemple.invalid"] == false)
             let ph = try await c.navigateur.photo(); voir("la page se photographie", ph != nil)
         } catch { voir("navigateur de l’IA", false, "\(error)") }
-        c.nouvellePage(); voir("deux onglets", c.pages.count == 2); c.ongletPage = 0; voir("trouvé dans la page", await c.navigateur.trouver("Merci")); await photo("navigateur-onglets"); c.fermerPage(1); let _: Ecrits? = try? await Liaison.commune.faire(.ecrire(p.chemin, [Ecriture(p: "essai-ia.html", h: nil, s: Machine.empreinte(h))])); await c.relire(); c.aise.navia = nil
+        c.nouvellePage(); voir("deux onglets", c.pages.count == 2); c.ongletPage = 0; voir("trouvé dans la page", await c.navigateur.trouver("Merci")); await photo("navigateur-onglets"); c.fermerPage(1); c.aise.navia = nil
         // Le navigateur : aperçu flottant, profils, page qui s'ouvre seule. Et les captures.
         c.aise.navsites = nil; c.aise.navflotte = true; c.donnees.droite = true; c.volet = .navigateur; await photo("navigateur-onglets"); c.donnees.droite = false; await photo("apercu-flottant"); c.aise.navflotte = nil
-        c.aise.profils = "Travail, Perso"; c.aise.profil = "Travail"; voir("profil du navigateur", c.profil == "Travail" && c.magasinVoulu == "Travail"); c.aise.profils = nil; voir("profil retiré", c.profil == nil); c.aise.profil = nil; c.renouvelerPages(); voir("onglets neufs", c.pages.count == 1 && c.navigateur.adresse.isEmpty)
-        c.voirNaitre(["essai-ia.html"]); await attendre(8) { !c.navigateur.adresse.isEmpty }; voir("la page s’ouvre pendant la construction", c.navigateur.adresse == "essai-ia.html" && c.donnees.droite, c.navigateur.adresse); await photo("page-en-direct")
+        c.aise.profils = "Travail, Perso"; c.aise.profil = "Travail"; voir("profil du navigateur", c.profil == "Travail" && c.magasinVoulu == "Travail"); c.aise.profils = nil; voir("profil retiré", c.profil == nil); c.aise.profil = nil; c.renouvelerPages(); voir("onglets neufs", c.pages.count == 1 && c.navigateur.adresse == "essai-ia.html", c.navigateur.adresse); c.fermerPage(0); await c.relire()
+        c.voirNaitre(["essai-ia.html"]); await attendre(8) { !c.navigateur.adresse.isEmpty }; voir("la page s’ouvre pendant la construction", c.navigateur.adresse == "essai-ia.html" && c.donnees.droite, c.navigateur.adresse); await photo("page-en-direct"); let _: Ecrits? = try? await Liaison.commune.faire(.ecrire(p.chemin, [Ecriture(p: "essai-ia.html", h: nil, s: Machine.empreinte(h))])); await c.relire()
         let k0 = Commande("npm run dev", true); k0.ajouter(Data("Local: http://localhost:59999/\n".utf8)); c.serveurVu(k0); await attendre(5) { c.navigateur.adresse.contains("59999") }; voir("serveur annoncé", c.navigateur.adresse.contains("59999")); c.renouvelerPages()
         voir("lien des réponses", !c.ouvrirLien(URL(string: "https://exemple.fr")!) && c.ouvrirLien(URL(string: "http://localhost:59999/")!)); c.renouvelerPages(); voir("raccourci global possible", Captures.possible("ctrl+shift+x") && !Captures.possible("f6"))
         c.aise.vidtouches = true; c.aise.navia = true; c.aise.navsites = true; c.page = .reglages; c.rubrique = .navigateur; await photo("navigateur-reglages"); c.aise.vidtouches = nil; c.aise.navia = nil; c.aise.navsites = nil; c.page = .fil(f.id)
