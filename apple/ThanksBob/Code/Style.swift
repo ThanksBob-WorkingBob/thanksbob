@@ -93,7 +93,7 @@ extension EnvironmentValues {
 }
 extension View {
     /// Liquid Glass, pour ce qui flotte au-dessus du contenu : le menu, les barres, la zone de texte, les cartes.
-    func verre(_ coins: CGFloat = 20, teinte: Color? = nil) -> some View { environment(\.surVerre, true).glassEffect(.regular.tint(teinte), in: .rect(cornerRadius: coins, style: .continuous)) }
+    func verre(_ coins: CGFloat = 20, teinte: Color? = nil) -> some View { environment(\.surVerre, true).glassEffect(.regular.tint(teinte ?? (Palette.t.clair ? nil : Color.white.opacity(0.07))), in: .rect(cornerRadius: coins, style: .continuous)).overlay { RoundedRectangle(cornerRadius: coins, style: .continuous).strokeBorder(Palette.encre.opacity(0.09)).allowsHitTesting(false) } }
     /// Une carte du contenu, ou un champ : jamais en verre, juste un voile.
     func cadre(_ fond: Color = Palette.carte, coins: CGFloat = 14) -> some View { background(fond.opacity(0.72), in: .rect(cornerRadius: coins, style: .continuous)).overlay { RoundedRectangle(cornerRadius: coins, style: .continuous).strokeBorder(Palette.trait.opacity(0.6)) } }
 }
@@ -125,12 +125,16 @@ struct Feux: NSViewRepresentable {
             for n in [NSWindow.didResizeNotification, NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification, NSWindow.didExitFullScreenNotification] {
                 ecoutes.append(NotificationCenter.default.addObserver(forName: n, object: w, queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.placer() } })
             }
+            // Le système les remet à leur place d'origine quand la fenêtre se redessine : on les suit.
+            if let f = w.standardWindowButton(.closeButton), let barre = f.superview?.superview {
+                for v in [f, barre] as [NSView] { v.postsFrameChangedNotifications = true; ecoutes.append(NotificationCenter.default.addObserver(forName: NSView.frameDidChangeNotification, object: v, queue: .main) { [weak self] _ in DispatchQueue.main.async { self?.placer() } }) }
+            }
             placer(); DispatchQueue.main.async { [weak self] in self?.placer() }
         }
         func placer() {
             guard let w = window, !w.styleMask.contains(.fullScreen), let f = w.standardWindowButton(.closeButton), let barre = f.superview?.superview else { return }
-            let haut = 52.0; barre.frame = NSRect(x: barre.frame.minX, y: w.frame.height - haut, width: barre.frame.width, height: haut)
-            for (i, k) in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton].enumerated() { if let b = w.standardWindowButton(k) { b.setFrameOrigin(NSPoint(x: 22 + Double(i) * 21, y: (haut - b.frame.height) / 2)) } }
+            let haut = 52.0, cadre = NSRect(x: barre.frame.minX, y: w.frame.height - haut, width: barre.frame.width, height: haut); if barre.frame != cadre { barre.frame = cadre }
+            for (i, k) in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton].enumerated() { if let b = w.standardWindowButton(k) { let o = NSPoint(x: 22 + Double(i) * 21, y: (haut - b.frame.height) / 2); if abs(b.frame.minX - o.x) > 0.5 || abs(b.frame.minY - o.y) > 0.5 { b.setFrameOrigin(o) } } }
         }
     }
     func makeNSView(context: Context) -> Vue { Vue() }
