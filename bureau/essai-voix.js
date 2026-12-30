@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { repondeur } from './banc.js';
 
 const ICI = import.meta.dirname, PHOTOS = join(ICI, 'sortie', 'photos'), ci = !!process.env.GITHUB_ACTIONS;
 mkdirSync(PHOTOS, { recursive: true });
@@ -23,7 +24,7 @@ writeFileSync(son, w);
 const a = await _electron.launch({ args: [ICI, ...process.platform === 'linux' ? ['--no-sandbox'] : [], ...process.env.ECH ? ['--force-device-scale-factor=' + process.env.ECH] : [], '--use-fake-device-for-media-stream', '--use-file-for-fake-audio-capture=' + son, 'thanksbob://workingbob'], env: { ...process.env, THANKSBOB_DONNEES: mkdtempSync(join(tmpdir(), 'bob-')) }, timeout: 60000 });
 const p = await a.firstWindow(); p.on('pageerror', e => note('page : ' + e.message, false)); p.on('console', m => m.type() === 'error' && !/ERR_|Failed to load/.test(m.text()) && console.log('   ', m.text().slice(0, 300)));
 await a.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1600, 940));
-await a.evaluate(({ dialog }, D) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [D] }); dialog.showMessageBox = async () => ({ response: 0, checkboxChecked: false }); }, D);
+await a.evaluate(({ dialog }, D) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [D] }); dialog.showMessageBox = async () => ({ response: 0, checkboxChecked: false }); }, D); repondeur(a, p);
 await p.waitForSelector('.wbd', { timeout: 30000 }); await attends(800); await p.evaluate(() => { localStorage['thanksbob-langue'] = 'fr'; location.reload(); }); await attends(1500); await p.waitForSelector('.wbd', { timeout: 15000 });
 
 // Les réponses de la fausse écoute et de la fausse IA.

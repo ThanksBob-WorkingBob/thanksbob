@@ -1,4 +1,6 @@
 DICO = {
+"1 sur {0}": "1 de {0}",
+"Fichiers de clés et de mots de passe exclus": "Archivos de claves y contraseñas excluidos",
 "File en pause : {0}": "Cola en pausa: {0}",
 "Tout retirer": "Quitar todo",
 "Envoyer en premier": "Enviar primero",

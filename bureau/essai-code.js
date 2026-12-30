@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFil
 import { createServer } from 'node:http';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { repondeur } from './banc.js';
 import { ACCES, CLE as CLEH, faux } from '../tests/faux-hebergeur.mjs';
 
 const ICI = import.meta.dirname, PHOTOS = join(ICI, 'sortie', 'photos'), ci = !!process.env.GITHUB_ACTIONS, win = process.platform === 'win32';
@@ -46,7 +47,7 @@ await a.evaluate(({ dialog, shell }, D) => {
   dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [D] });
   dialog.showMessageBox = async (...x) => { const o = x.at(-1); globalThis.demandes.push(o.message + ' ' + (o.detail || '')); return { response: globalThis.accord, checkboxChecked: false }; };
   shell.openExternal = async u => { globalThis.dehors.push(u); }; shell.openPath = async () => ''; shell.trashItem = async f => { (await import('node:fs')).rmSync(f); };
-}, D);
+}, D); repondeur(a, p, 'accord');
 
 await p.waitForSelector('.wbd', { timeout: 30000 }); note('ouvert en WorkingBob par le lien du site');
 await attends(800); await p.evaluate(() => { localStorage['thanksbob-langue'] = 'fr'; location.reload(); }); await attends(1500); await p.waitForSelector('.wbd', { timeout: 15000 }); note('mode gardé après un rechargement, en français : une phrase de Bob, et de quoi écrire', /Bob/.test(await p.innerText('.ouv h1')) && await p.isVisible('.ouv #say') && /Sans dépôt/.test(await p.innerText('.ouv [data-a="lieux"]')));

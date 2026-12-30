@@ -1,4 +1,6 @@
 DICO = {
+"1 sur {0}": "{0}개 중 1번째",
+"Fichiers de clés et de mots de passe exclus": "키와 비밀번호 파일 제외됨",
 "File en pause : {0}": "대기열 일시 중지: {0}",
 "Tout retirer": "모두 빼기",
 "Envoyer en premier": "먼저 보내기",

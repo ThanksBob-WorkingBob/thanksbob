@@ -1,4 +1,6 @@
 DICO = {
+"1 sur {0}": "{0} 件中 1 件目",
+"Fichiers de clés et de mots de passe exclus": "鍵とパスワードのファイルは除外",
 "File en pause : {0}": "キューは一時停止中：{0}",
 "Tout retirer": "すべて取り消す",
 "Envoyer en premier": "最初に送る",

@@ -57,6 +57,7 @@ import { concoursWb } from './concours.js';
 import { reprendreWb } from './reprendre.js';
 import { BRANCHES, ETATS, brancheDe, dessin, etatDe, finie, prCitee, suivrePr } from './signes.js';
 import { avecCitation, sousReponse } from './sous-reponse.js';
+import { cartesAccord } from './accord-carte.js';
 import { fileAttente, MAX_ATTENTE } from './attente.js';
 import { DIRE_PAGE, DIT_PLAN, DIT_QUESTION, questionsDe, DIT_DEPOTS, OUTILS_FILS, aRelire, direCli, ordres, recoller, recuDe, reglesDuDepot, reunir, surnoms, tousGh } from './ensemble.js';
 import { actionsModele } from './actions-modele.js';
@@ -124,6 +125,7 @@ const zoneDe = (id, s) => S.v === 'chat' ? document.querySelector(`[data-fil="${
 const suivants = fileAttente();   // messages écrits pendant que Bob répond, envoyés ensuite un par un (attente.js)
 // Sans réglage choisi, un message envoyé trop tôt attend son tour.
 const relance = () => S.at?.relance === 'file' ? '' : S.at?.relance || '', titreAtt = e => e.t.slice(0, 80) + (e.p ? (e.t ? ' · ' : '') + e.p.nom : '');
+let carteAcc = { vue: () => '', placer() {} };   // demandes d'accord de l'ordinateur, posées plus bas (accord-carte.js)
 let devance = 0;   // « Arrêter Bob et envoyer » : la discussion dont la file ne se met pas en pause
 let brouillon = '', piece = null, appli = null, surWeb = false;                 // message en préparation : { nom, texte | image }
 let cmp = null, q = '', ms = '', mf = '', tt, panneau, retour = false;
@@ -315,7 +317,7 @@ const say = a => {
   const champ = `<textarea id="say" rows="1" aria-label="${L`Message`}" placeholder="${sans && !cmp ? ch ? L`Choisissez une IA pour commencer` : L`Choisir une IA` : S.v === 'home' && pc() && dev() && !kid() && atl.lieu() ? L`Que voulez-vous faire dans ${esc(atl.lieu().d.split('/').at(-1))} ?` : S.v === 'chat' && !conv()?.ms.length && (a === 'code' && wb() ? L`Votre demande` : CHAMPS[a]) || L`Poser une question`}">${esc(brouillon)}</textarea>`;
   const sv = !cmp && appli && cx.service(appli);
   const enAtt = S.v === 'chat' ? suivants.liste(S.conv) : [], att = enAtt.length ? `<div class="pj fat">${enAtt.length > 1 || suivants.enPause(S.conv) ? `<div class="fath"><span>${suivants.enPause(S.conv) ? L`File en pause : ${enAtt.length}` : L`En attente : ${enAtt.length}`}</span>${suivants.enPause(S.conv) && !occupe(S.conv) ? `<button data-a="filereprend">${L`Reprendre`}</button>` : ''}<button data-a="filevide">${L`Tout retirer`}</button></div>` : ''}${enAtt.map((e, i) => `<div class="piece"><b>${enAtt.length > 1 ? i + 1 + '. ' + esc(titreAtt(e)) : L`En attente : ${esc(titreAtt(e))}`}</b>${i ? `<button data-a="filepremier:${i}" aria-label="${L`Envoyer en premier`}" title="${L`Envoyer en premier`}">${ic('send')}</button>` : ''}<button data-a="filemodif:${i}" aria-label="${L`Modifier ce message`}" title="${L`Modifier ce message`}">${ic('pen')}</button><button data-a="sansrelance:${i}" aria-label="${L`Ne pas envoyer ce message`}" title="${L`Ne pas envoyer ce message`}">${ic('x')}</button></div>`).join('')}</div>` : '';
-  return `${att}${cmp || !wb() ? '' : sr.puce()}${surWeb && !limite() && !ch && !cmp && !kid() ? `<div class="pj"><div class="piece"><b>${L`Internet`}</b><button data-a="web" aria-label="${L`Ne pas chercher sur Internet`}">${ic('x')}</button></div></div>` : ''}${sv ? `<div class="pj"><div class="piece">${marque(sv)}<b>${esc(sv.n)}</b><button data-a="sansapp" aria-label="${L`Ne pas utiliser ${esc(sv.n)}`}">${ic('x')}</button></div></div>` : ''}${piece ? `<div class="pj"><div class="piece"><b>${esc(piece.nom)}</b><button data-a="oter" aria-label="${L`Retirer ${esc(piece.nom)}`}">${ic('x')}</button></div></div>` : ''}<div class="say${brouillon.trim() || piece || !micro || cmp ? ' ecrit' : ''}">${ch ? tailles.bord('message') + champ + `<div class="bas">` + plus + glb + `<span></span>` + ia + fin + '</div>' : plus + champ + fin}</div>`;
+  return `${cmp ? '' : carteAcc.vue()}${att}${cmp || !wb() ? '' : sr.puce()}${surWeb && !limite() && !ch && !cmp && !kid() ? `<div class="pj"><div class="piece"><b>${L`Internet`}</b><button data-a="web" aria-label="${L`Ne pas chercher sur Internet`}">${ic('x')}</button></div></div>` : ''}${sv ? `<div class="pj"><div class="piece">${marque(sv)}<b>${esc(sv.n)}</b><button data-a="sansapp" aria-label="${L`Ne pas utiliser ${esc(sv.n)}`}">${ic('x')}</button></div></div>` : ''}${piece ? `<div class="pj"><div class="piece"><b>${esc(piece.nom)}</b><button data-a="oter" aria-label="${L`Retirer ${esc(piece.nom)}`}">${ic('x')}</button></div></div>` : ''}<div class="say${brouillon.trim() || piece || !micro || cmp ? ' ecrit' : ''}">${ch ? tailles.bord('message') + champ + `<div class="bas">` + plus + glb + `<span></span>` + ia + fin + '</div>' : plus + champ + fin}</div>`;
 };
 const depuis = t => { if (!t) return ''; const m = (Date.now() - t) / 6e4; return m < 1 ? L`À l’instant` : m < 60 ? L`${Math.floor(m)} min` : m < 1440 ? L`${Math.floor(m / 60)} h` : L`${Math.floor(m / 1440)} j`; };
 const icone = a => coul(a === 'ask' ? 'chat' : a);
@@ -681,7 +683,7 @@ const draw = garde => {
   // L'option choisie reste visible quand la rangée dépasse de l'écran.
   for (const b of document.querySelectorAll('.seg [aria-pressed=true]')) { const s = b.parentNode, d = b.offsetLeft - s.offsetLeft; if (d + b.offsetWidth > s.clientWidth) s.scrollLeft = d + b.offsetWidth - s.clientWidth; }
   for (const e of document.querySelectorAll('.seg')) debord(e);
-  tailles.appliquer(); fit(); FN.placer(); barreH.peindre(); vx?.placer(); o.rep?.placer();
+  carteAcc.placer(); tailles.appliquer(); fit(); FN.placer(); barreH.peindre(); vx?.placer(); o.rep?.placer();
   const log = $('#log'), k = log && conv()?.ms.length && [...log.querySelectorAll('.wrap')].at(-1);
   if (k) espace();
   basLog.disconnect(); if (log) basLog.observe(log);
@@ -1705,6 +1707,7 @@ tuiles = tuilesWb(o, E, { choisie, signe: signeBr, ia: c => { const k = iaDe(c);
 sr = sousReponse(o, E, tuiles); Object.assign(X, sr.actions);
 conc = concoursWb(o, E, { nid, pic, md, difs: l => difVue(l, S.at || {}), cout: g => g.u?.d ? pro.argent(g.u.d) : '', reponse: c => reponse(c), joindre: g => { if (piece) { joindreA(g, piece, { serveur: 1, cli: 1 }); piece = null; } return g; }, copie: (p, n) => atl.copieSeule(p, n), vider: () => atl.vider(), libre: () => atl.libre(), montrer: l => tuiles.montrer(l) });
 Object.assign(X, tuiles.actions, conc.actions, reprendreWb(o, E));
+carteAcc = cartesAccord({ pont: dossier.pont, ouvert: () => D.open || !wb(), draw: () => draw(1), attendre, avertir: () => { if (S.nrep) avertir(L`Bob attend votre accord`); }, mac: /Mac/.test(navigator.platform) }); o.carte = carteAcc.recu;
 atl = atelier(o, E); relais = actionsFils(o, E); Object.assign(X, relais.actions); Object.assign(X, visite({ pont: dossier.PONT, regl: atl.regl, aller(v) { shut(); if (v.startsWith('rg:')) X.rg(v.slice(3)); else go(v); }, panneau: v => atl.panneau(v), garder: () => save(), peindre: () => barreH.peindre(), btn })); o.acces = atl.acces; Object.assign(X, atl.actions, vx.actions, sgh.actions, { methodesFusion: sgh.METHODES });
 
 /** Où en sont les pull requests des sessions récentes. GitHub n'est interrogé qu'avec le compte relié, fenêtre visible, au plus toutes les deux minutes par session. */
