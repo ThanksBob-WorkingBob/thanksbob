@@ -12,6 +12,7 @@ test('Thanks Bob et Working Bob ont chacun leur numéro', () => {
   assert.deepEqual(touche(['CLAUDE.md', 'tests/version.test.mjs', 'outils/version.mjs', 'docs/js/config.js']), { app: false, wb: false });
   assert.deepEqual(touche(['bureau/essai.js', 'bureau/essai-code.js']), { app: false, wb: false });
   assert.deepEqual(touche(['docs/js/nuit.js', 'bureau/serveur.js']), { app: false, wb: true });
+  assert.deepEqual(touche(['apple/ThanksBob/Essai.swift', 'apple/LISEZMOI.md']), { app: false, wb: true });   // sur Mac, Working Bob seul
   const c = "VERSION = '2.4.4';\nexport const VERSION_WB = '3.0.0';"; assert.deepEqual([lue(c), lueWB(c)], [[2, 4, 4], [3, 0, 0]]);
   const j = (change, ici, la) => !juger('Thanks Bob', 'x', change, ici, la);
   assert.ok(j(false, [1, 0, 0], [1, 0, 0]), 'rien ne change : le numéro reste'); assert.ok(!j(true, [1, 0, 0], [1, 0, 0]), 'un changement le fait avancer');

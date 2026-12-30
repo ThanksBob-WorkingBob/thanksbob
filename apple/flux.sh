@@ -5,7 +5,7 @@ S=$("$(dirname "$0")/build/SourcePackages/artifacts/sparkle/Sparkle/bin/sign_upd
 [[ "$S" == *edSignature* ]]
 cat <<X
 <?xml version="1.0" encoding="utf-8"?>
-<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle"><channel><title>Thanks Bob</title><item>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle"><channel><title>Working Bob</title><item>
 <title>$2</title><sparkle:version>$2</sparkle:version><sparkle:shortVersionString>$2</sparkle:shortVersionString><sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
 <enclosure url="$3" type="application/octet-stream" $S/>
 </item></channel></rss>

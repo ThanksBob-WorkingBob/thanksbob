@@ -3,41 +3,33 @@ import SwiftUI
 struct Reglages: View {
     @Environment(Etat.self) private var etat
     @State private var langue = Langue.ici
-    @Environment(Chantier.self) private var chantier: Chantier?
+    @Environment(Chantier.self) private var chantier
     @State private var legal = false
     @State private var taille = CGSize.zero
 
     var body: some View {
         @Bindable var etat = etat
         Form {
-            #if os(macOS)
-            Section { Bascule(working: Binding { etat.donnees.workingBob == true } set: { etat.passer(working: $0, reglages: true) }) }
-            #endif
-            if etat.donnees.workingBob == true, let chantier { ApparenceWB(c: chantier) }
+            ApparenceWB(c: chantier)
             CompteurEau(litres: etat.donnees.eau ?? 0)
-            if etat.donnees.workingBob != true { Section("Thème") {
-                Picker("Thème", selection: $etat.donnees.theme) { ForEach(Theme.allCases) { Text($0.nom).tag($0) } }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-            } }
-            Section("Logo de l’application") { ChoixLogo() }
             Picker("Langue", selection: $langue) { ForEach(Langue.toutes, id: \.self) { Text(verbatim: Langue.nom($0)).tag($0) } }
                 .onChange(of: langue) { Langue.choisir(langue) }
-            if langue != Langue.ici { Text("Fermez Thanks Bob, puis rouvrez-le pour changer de langue.").foregroundStyle(.secondary) }
+            if langue != Langue.ici { Text("Fermez Working Bob, puis rouvrez-le pour changer de langue.").foregroundStyle(.secondary) }
             Section {
                 Toggle(isOn: Binding { etat.donnees.sansAnimations != true } set: { etat.donnees.sansAnimations = !$0 }) {
                     Text("Animations")
                     Text("La mascotte")
                 }
-                Toggle("Lire les réponses à voix haute", isOn: Binding { etat.donnees.lire == true } set: { etat.donnees.lire = $0 })
             }
+            Souvenirs()
             LabeledContent("Vos discussions", value: String(localized: "Restent sur cet appareil")).repere(.prive)
             Section {
-                if etat.donnees.workingBob == true, let chantier { Button("Revoir la visite guidée", systemImage: "sparkles") { chantier.visiter(0) }.repere(.revoir) }
+                Button("Revoir la visite guidée", systemImage: "sparkles") { chantier.visiter(0) }.repere(.revoir)
+                Button("Choisir une IA", systemImage: "square.and.arrow.down") { etat.listeIA = true }
                 Button("Informations légales", systemImage: "doc.text") { legal = true }
             } footer: {
                 VStack(spacing: 4) {
-                    Text(verbatim: "Thanks Bob \(Version.ici) · \(Self.appareil)")
+                    Text(verbatim: "Working Bob \(Version.ici) · \(Self.appareil)")
                     Text("Affichage \(Int(taille.width)) × \(Int(taille.height))").monospacedDigit()
                 }
                 .font(.footnote)
@@ -49,7 +41,6 @@ struct Reglages: View {
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
-        .background(etat.donnees.workingBob == true ? Color.clear : Color.fond, ignoresSafeAreaEdges: .all) // Working Bob a son propre fond
         .navigationTitle("Réglages")
         // La place réelle de la page, marges du système comprises : elle sert à corriger l'affichage sur un appareil précis.
         .onGeometryChange(for: CGSize.self) { CGSize(width: $0.size.width + $0.safeAreaInsets.leading + $0.safeAreaInsets.trailing, height: $0.size.height + $0.safeAreaInsets.top + $0.safeAreaInsets.bottom) } action: { taille = $0 }
@@ -62,7 +53,6 @@ struct Reglages: View {
 }
 
 struct InfosLegales: View {
-    #if os(macOS)
     /// Le terminal de Working Bob : sa licence demande de reproduire ce texte.
     private static let swiftTerm = """
     Copyright (c) 2019-2026 Miguel de Icaza (https://github.com/migueldeicaza)
@@ -90,7 +80,6 @@ struct InfosLegales: View {
     OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
     WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     """
-    #endif
     @Environment(\.dismiss) private var fermer
 
     var body: some View {
@@ -98,18 +87,14 @@ struct InfosLegales: View {
             Form {
                 Link("Politique de confidentialité", destination: URL(string: "https://thanksbob.app/confidentialite.html")!)
                 Section("Les IA") { Text("Les IA proposées sont open source : chacune indique son éditeur et sa licence.") }
-                #if os(macOS)
                 Section { Text(verbatim: Self.swiftTerm).font(.caption).textSelection(.enabled) } header: { Text(verbatim: "SwiftTerm (MIT)") }
-                #endif
                 Section("Les marques") { Text("Les logos et les noms des IA et des applications appartiennent à leurs propriétaires.") }
             }
             .formStyle(.grouped)
             .navigationTitle("Informations légales")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fermer") { fermer() } } }
         }
-        #if os(macOS)
         .frame(width: 460, height: 380)
-        #endif
     }
 }
 
@@ -133,13 +118,14 @@ struct CompteurEau: View {
     }
 }
 
-struct MemoireVue: View {
+/// Ce que Bob retient de la personne, pour toutes ses réponses.
+struct Souvenirs: View {
     @Environment(Etat.self) private var etat
     @State private var nouveau = ""
 
     var body: some View {
         @Bindable var etat = etat
-        Form {
+        Group {
             Section {
                 Toggle("Utiliser les souvenirs", isOn: $etat.donnees.memoireActive)
             } footer: {
@@ -157,9 +143,6 @@ struct MemoireVue: View {
                 TextField("Ajouter un souvenir", text: $nouveau).labelsHidden().onSubmit(ajouter)
             }
         }
-        .formStyle(.grouped)
-        .fondApp()
-        .navigationTitle("Mémoire")
     }
 
     private func ajouter() {

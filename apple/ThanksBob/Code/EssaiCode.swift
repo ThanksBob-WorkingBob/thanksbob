@@ -51,7 +51,6 @@ enum EssaiCode {
 
     static func lancer(_ etat: Etat) async {
         guard let dossier = ProcessInfo.processInfo.environment["THANKSBOB_PROJET"] else { return dire("RATÉ pas de projet") }
-        etat.donnees.bienvenueVue = true; etat.donnees.workingBob = true
         await attendre(10) { Delegue.actuel?.chantier != nil }
         guard let c = Delegue.actuel?.chantier else { return dire("RATÉ Working Bob ne s’ouvre pas") }
         c.donnees = SauvegardeCode(); c.donnees.efforts = [:]
@@ -71,7 +70,8 @@ enum EssaiCode {
             }
         }
         // Le projet, par le service.
-        await c.ouvrir(dossier: dossier); await attendre(15) { !c.fichiers.isEmpty && c.actif != nil }
+        await c.ouvrir(dossier: dossier); await attendre(15) { !c.fichiers.isEmpty }; await photo("accueil-projet")
+        if let p = c.projet { c.nouveau(p.id) }; await attendre(15) { !c.fichiers.isEmpty && c.actif != nil }
         voir("projet ouvert", c.fichiers.contains { $0.p == "src/prix.js" }, c.annonce ?? "aucun fichier")
         voir("Git lu", c.git?.branche == "main" && c.git?.fichiers.isEmpty == true, "\(String(describing: c.git))")
         voir("bac à sable gardé", !FileManager.default.isReadableFile(atPath: dossier + "/README.md"))
@@ -105,9 +105,10 @@ enum EssaiCode {
         c.volet = .navigateur; c.navigateur.aller("index.html"); await attendre(15) { c.navigateur.titre == "Boutique" }; voir("page du projet affichée", c.navigateur.titre == "Boutique", c.navigateur.panne ?? c.navigateur.titre)
         await photo("navigateur")
         c.page = .usage; await photo("utilisation"); c.page = .projets; await photo("projets")
-        // La bascule des réglages, dans les deux sens : on reste dans les réglages, et le logo suit.
-        etat.passer(working: false, reglages: true); try? await Task.sleep(for: .seconds(1.5)); voir("bascule vers Thanks Bob", etat.ecran == .reglages && !Duo.mode.working && !Duo.logo.working); await photo("reglages-thanks")
-        etat.passer(working: true, reglages: true); try? await Task.sleep(for: .seconds(1.5)); voir("bascule vers Working Bob", c.page == .reglages && Duo.mode.working && Duo.logo.working); await photo("reglages-working")
+        // L'application est Working Bob seul : aucun retour vers Thanks Bob, et la liste des IA s'ouvre depuis les réglages.
+        c.page = .reglages; await photo("reglages")
+        voir("nom de l’application", Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String == "Working Bob")
+        etat.listeIA = true; await photo("liste-ia"); etat.listeIA = false
         c.debrancher(.anthropic); voir("clé retirée", Trousseau.lire(.anthropic) == nil)
         dire("FIN")
     }

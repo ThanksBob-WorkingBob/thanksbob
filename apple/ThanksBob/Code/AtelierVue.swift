@@ -6,7 +6,6 @@ import UniformTypeIdentifiers
 /// Working Bob : les projets à gauche, la discussion au milieu, les fichiers à droite, le terminal en bas.
 struct AtelierVue: View {
     @Environment(Chantier.self) private var c
-    @Environment(Etat.self) private var etat
 
     var body: some View {
         @Bindable var c = c
@@ -38,7 +37,6 @@ struct AtelierVue: View {
             .padding(22).frame(width: 440).background(Palette.carte).foregroundStyle(Palette.encre).preferredColorScheme(Palette.schema)
         }
         .task { await c.relire() }
-        .onAppear { if etat.ouvreReglages { etat.ouvreReglages = false; c.page = .reglages } }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in Task { await c.relire() } }
     }
     @ViewBuilder private var centre: some View {
@@ -54,7 +52,6 @@ struct AtelierVue: View {
 
 private struct Cote: View {
     @Environment(Chantier.self) private var c
-    @Environment(Etat.self) private var etat
     @State private var cherche = ""
 
     var body: some View {
@@ -82,7 +79,6 @@ private struct Cote: View {
             HStack(spacing: 4) {
                 Bouton("gauge.with.dots.needle.33percent", L("Utilisation"), actif: c.page == .usage) { c.page = .usage }
                 Bouton("gearshape", L("Réglages"), actif: c.page == .reglages) { c.page = .reglages }.keyboardShortcut(",", modifiers: .command)
-                Bouton("rectangle.portrait.and.arrow.right", L("Revenir à Thanks Bob")) { etat.passer(working: false) }
                 Spacer()
             }
         }

@@ -120,6 +120,7 @@ jobs:
         if: always()
         with: { name: 'photos-${{ matrix.nom }}', path: bureau/sortie/photos }
   mac:
+    # Sur Mac, l'application est Working Bob seul : elle porte son numéro (VERSION_WB). Le fichier garde son nom, ThanksBob-Mac.dmg : les boutons du site le lisent.
     # En pause (demande du propriétaire) tant que le compte Apple Developer n'est pas payé : attendre un Mac libre retarde tout le reste.
     # Windows et Linux sortent sans lui, avec le dernier fichier Mac publié. À la main : « Run workflow », case « Mac seulement ».
     # Pour reprendre à chaque version : retirer la ligne « if » qui suit.
@@ -149,7 +150,7 @@ jobs:
           rm "$RUNNER_TEMP/certificat.p12"
       - name: Compiler avec Xcode
         run: |
-          V=$(node ../bureau/version.js)
+          V=$(node ../bureau/version.js wb)
           if [ -n "$MAC_CERTIFICAT" ]; then SIGNATURE=("CODE_SIGN_IDENTITY=Developer ID Application" "DEVELOPMENT_TEAM=$MAC_EQUIPE" ENABLE_HARDENED_RUNTIME=YES OTHER_CODE_SIGN_FLAGS=--timestamp CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO); else SIGNATURE=(CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=); fi
           xcodebuild -project ThanksBob.xcodeproj -scheme ThanksBob -configuration Release -destination 'generic/platform=macOS' -derivedDataPath build MARKETING_VERSION=$V CURRENT_PROJECT_VERSION=$V CODE_SIGN_STYLE=Manual "${SIGNATURE[@]}" build > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head -80 | sed 's/^/::error::/'; tail -5 build.log; exit 1; }
           grep -E "warning:.*\.swift|\.swift.*warning:" build.log | sort -u | head -8 | sed 's/^/::warning::/' || true
@@ -161,13 +162,13 @@ jobs:
             codesign --force --options runtime --timestamp --sign "Developer ID Application" "$A/Contents/Frameworks/Sparkle.framework"
             codesign --force --options runtime --timestamp --entitlements "$DROITS" --sign "Developer ID Application" "$A"
           fi
-          mkdir -p sortie/image && cp -R "build/Build/Products/Release/ThanksBob.app" "sortie/image/Thanks Bob.app" && ln -s /Applications sortie/image/Applications
-          hdiutil create -volname "Thanks Bob" -srcfolder sortie/image -format UDZO -ov sortie/ThanksBob-Mac.dmg > /dev/null
-          hdiutil attach sortie/ThanksBob-Mac.dmg -nobrowse -mountpoint /tmp/bob; cp -R "/tmp/bob/Thanks Bob.app" /Applications/; hdiutil detach /tmp/bob
-          codesign --verify --deep --strict "/Applications/Thanks Bob.app"
-          echo "::notice::Mac : $(du -m sortie/ThanksBob-Mac.dmg | cut -f1) Mo, $(lipo -archs "/Applications/Thanks Bob.app/Contents/MacOS/ThanksBob"), signature locale valide"
-          D=$(codesign -d --entitlements - "/Applications/Thanks Bob.app" 2>/dev/null)
-          X="/Applications/Thanks Bob.app/Contents/XPCServices/Service.xpc"; [ -d "$X" ] || { echo "::error::service de Working Bob absent"; exit 1; }
+          mkdir -p sortie/image && cp -R "build/Build/Products/Release/ThanksBob.app" "sortie/image/Working Bob.app" && ln -s /Applications sortie/image/Applications
+          hdiutil create -volname "Working Bob" -srcfolder sortie/image -format UDZO -ov sortie/ThanksBob-Mac.dmg > /dev/null
+          hdiutil attach sortie/ThanksBob-Mac.dmg -nobrowse -mountpoint /tmp/bob; cp -R "/tmp/bob/Working Bob.app" /Applications/; hdiutil detach /tmp/bob
+          codesign --verify --deep --strict "/Applications/Working Bob.app"
+          echo "::notice::Mac : $(du -m sortie/ThanksBob-Mac.dmg | cut -f1) Mo, $(lipo -archs "/Applications/Working Bob.app/Contents/MacOS/ThanksBob"), signature locale valide"
+          D=$(codesign -d --entitlements - "/Applications/Working Bob.app" 2>/dev/null)
+          X="/Applications/Working Bob.app/Contents/XPCServices/Service.xpc"; [ -d "$X" ] || { echo "::error::service de Working Bob absent"; exit 1; }
           codesign -d --entitlements - "$X" 2>/dev/null | grep -q app-sandbox && { echo "::error::le service ne doit pas être dans le bac à sable"; exit 1; }
           for e in app-sandbox network.client files.user-selected.read-only mach-lookup; do [[ "$D" == *$e* ]] || { echo "::error::droit manquant : $e"; exit 1; }; done
       - name: Essayer les règles de Working Bob
@@ -194,7 +195,7 @@ jobs:
         env: { CLE: '${{ secrets.SPARKLE_CLE }}' }
         run: |
           [ -n "$CLE" ] || { echo "::warning::Pas de secret SPARKLE_CLE : pas de mise à jour automatique pour Mac"; exit 0; }
-          V=$(node ../bureau/version.js); umask 077; printf %s "$CLE" > "$RUNNER_TEMP/cle"
+          V=$(node ../bureau/version.js wb); umask 077; printf %s "$CLE" > "$RUNNER_TEMP/cle"
           node -e 'const c=require("crypto"),f=require("fs"),d=Buffer.from(f.readFileSync(process.argv[1],"utf8").trim(),"base64"),k=c.createPrivateKey({key:Buffer.concat([Buffer.from("302e020100300506032b657004220420","hex"),d]),format:"der",type:"pkcs8"}),x=Buffer.from(c.createPublicKey(k).export({format:"jwk"}).x,"base64url").toString("base64");if(!f.readFileSync("Mac-Info.plist","utf8").includes(x)){console.log("::error::SPARKLE_CLE ne correspond pas à Mac-Info.plist");process.exit(1)}' "$RUNNER_TEMP/cle"
           ./flux.sh sortie/ThanksBob-Mac.dmg "$V" "https://github.com/mcofirty/thanksbob/releases/download/$(node ../bureau/version.js marque)/ThanksBob-Mac.dmg" "$RUNNER_TEMP/cle" > sortie/appcast.xml; rm "$RUNNER_TEMP/cle"
       - uses: actions/upload-artifact@v4
@@ -239,8 +240,8 @@ jobs:
           if [ "$MAC" != success ]; then
             echo "::warning::Pas de nouveau fichier Mac : celui de la version d'avant est gardé."
             rm -f paquets/ThanksBob-Mac.dmg paquets/appcast.xml
-            # Le site lit cette ligne (dépôt thanksbob-site, site/site.js). Une version d'avant peut elle-même porter un fichier Mac plus ancien.
-            A=$(gh release view --json tagName,body --jq '((.body | capture("Fichier Mac : version (?<v>[0-9.]+[0-9])").v) // (.tagName | ltrimstr("v") | split("-wb")[0]))'); NOTES="$NOTES"$'\n\n'"$AVANT $A"
+            # Le numéro du fichier Mac est celui de Working Bob. Le site lit cette ligne (dépôt thanksbob-site, site/site.js). Une version d'avant peut elle-même porter un fichier Mac plus ancien.
+            A=$(gh release view --json tagName,body --jq '((.body | capture("Fichier Mac : version (?<v>[0-9.]+[0-9])").v) // (.tagName | ltrimstr("v") | split("-wb") | .[1]))'); NOTES="$NOTES"$'\n\n'"$AVANT $A"
             gh release download --pattern ThanksBob-Mac.dmg --dir paquets; gh release download --pattern appcast.xml --dir paquets || true
           fi
           D=$(gh release view --json tagName --jq .tagName 2>/dev/null || true); DT=${D#v}; DT=${DT%-wb*}; DW=${D##*wb}; DW=${DW#v}

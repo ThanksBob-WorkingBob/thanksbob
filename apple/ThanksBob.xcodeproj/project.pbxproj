@@ -256,7 +256,7 @@
 				ENABLE_USER_SELECTED_FILES = readonly;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Thanks Bob";
+				INFOPLIST_KEY_CFBundleDisplayName = "Working Bob";
 				MARKETING_VERSION = 2.5.1;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks @executable_path/../Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = app.thanksbob.ThanksBob;
@@ -282,7 +282,7 @@
 				ENABLE_USER_SELECTED_FILES = readonly;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Thanks Bob";
+				INFOPLIST_KEY_CFBundleDisplayName = "Working Bob";
 				MARKETING_VERSION = 2.5.1;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks @executable_path/../Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = app.thanksbob.ThanksBob;

@@ -169,6 +169,7 @@ extension Chantier {
         defer {
             let u = Tokens(i: Self.jetons(s + regle) + l.reduce(0) { $0 + Self.jetons($1.texte) }, o: Self.jetons(r)); var k = MessageCode.Compte()
             compter(x, x.id, u, estime: true, &k); m.compte = k
+            etat.donnees.eau = (etat.donnees.eau ?? 0) + Eau.litres(pour: r)
             changer(id) { $0.contexte = .init(consignes: Self.jetons(s + regle), discussion: Self.jetons(t) + passe.reduce(0) { $0 + Self.jetons($1.texte) }, fichiers: Self.jetons(demande), reserve: maxi, max: x.lecture) }
         }
         do { for try await d in Moteur.commun.repondre(fichier: modele.place, gabarit: modele.gabarit, consigne: s + "\n\n" + regle, echanges: l.map { Echange(deMoi: $0.deMoi, texte: $0.texte) }, taille: x.lecture, max: maxi) { r = d; enDirect = Depot.decouper(d).reste } } catch { m.texte = Depot.decouper(r).reste; throw error }

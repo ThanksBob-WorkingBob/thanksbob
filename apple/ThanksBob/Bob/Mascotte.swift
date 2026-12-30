@@ -60,7 +60,7 @@ struct Mascotte: View {
     @Environment(Etat.self) private var etat
     @Environment(\.accessibilityReduceMotion) private var reduire
     private var calme: Bool { reduire || etat.donnees.sansAnimations == true }
-    private var guerrier: Bool { (tenue ?? (etat.donnees.workingBob == true ? .guerrier : .bob)) == .guerrier }
+    private var guerrier: Bool { (tenue ?? .guerrier) == .guerrier }
     private var ronfle: Bool { cote > 60 && (geste == .dodo || !guerrier && Humeur.commune.dort && ![.pense, .invite, .ecoute].contains(geste)) }
     /// Seul le grand Bob au repos se bat.
     private var combat: Bool { guerrier && !tenu && cote > 60 && (geste == .repos || geste == .salut) }

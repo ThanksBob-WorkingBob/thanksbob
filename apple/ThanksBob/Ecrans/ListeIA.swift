@@ -1,56 +1,23 @@
 import SwiftUI
 
-struct Decouvrir: View {
-    enum Rayon: String, CaseIterable { case applications = "Applications", modeles = "IA" }
+/// Les IA de ce Mac : installer, choisir, désinstaller.
+struct ListeIA: View {
     enum Filtre: String, CaseIterable { case toutes = "Toutes", installes = "Installées" }
 
     @Environment(Etat.self) private var etat
-    @State private var rayon = Rayon.applications
+    @Environment(\.dismiss) private var fermer
     @State private var filtre = Filtre.toutes
     @State private var recherche = ""
     @State private var fiche: Modele?
 
     var body: some View {
-        Group {
-            if rayon == .applications { applications } else { modeles }
+        NavigationStack {
+            modeles
+                .navigationTitle("Les IA")
+                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Fermer") { fermer() } } }
         }
-        .fondApp()
-        .navigationTitle("Découvrir")
-        .safeAreaBar(edge: .top) {
-            Picker("Rayon", selection: $rayon) { ForEach(Rayon.allCases, id: \.self) { Text(LocalizedStringKey($0.rawValue)) } }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .controlSize(.large)
-                .frame(maxWidth: 420)
-                .padding(.horizontal, 20)
-                .padding(.vertical, 8)
-        }
-        .onAppear { ouvrirIA() }
-        .onChange(of: etat.rayonIA) { ouvrirIA() }
+        .frame(width: 560, height: 560)
         .sheet(item: $fiche) { FicheModele(modele: $0) }
-    }
-
-    private func ouvrirIA() { if etat.rayonIA { rayon = .modeles; etat.rayonIA = false } }
-
-    private var applications: some View {
-        ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 280), spacing: 12)], spacing: 12) {
-                ForEach(Outil.allCases) { o in
-                    Button { etat.commencer(o) } label: {
-                        HStack(spacing: 16) {
-                            Image(systemName: o.icone).font(.title2).frame(width: 32)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(o.nom).font(.headline)
-                                Text(o.detail).font(.subheadline).foregroundStyle(.secondary)
-                            }
-                        }
-                        .carte()
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .colonne()
-        }
     }
 
     private var trouves: [Modele] {
@@ -89,6 +56,7 @@ struct Decouvrir: View {
 
 struct LigneModele: View {
     let modele: Modele
+    @Environment(Chantier.self) private var c
     @Environment(Etat.self) private var etat
 
     var body: some View {
@@ -99,7 +67,7 @@ struct LigneModele: View {
                 Text("\(modele.editeur) · \(modele.usage)").font(.subheadline).foregroundStyle(.secondary)
             }
             Spacer()
-            if etat.modele == modele {
+            if !c.auto, c.ia?.id == modele.id {
                 Image(systemName: "checkmark").accessibilityLabel("Utilisée")
             } else if let i = etat.installation, i.id == modele.id {
                 Text(i.part, format: .percent.precision(.fractionLength(0))).monospacedDigit().foregroundStyle(.secondary)
@@ -116,6 +84,8 @@ struct FicheModele: View {
     let modele: Modele
     @Environment(Etat.self) private var etat
     @Environment(\.dismiss) private var fermer
+    @Environment(Chantier.self) private var c
+    private var choisie: Bool { !c.auto && c.ia?.id == modele.id }
     private var enInstallation: Bool { etat.installation?.id == modele.id }
 
     var body: some View {
@@ -131,16 +101,16 @@ struct FicheModele: View {
                     if let p = etat.panneInstallation { Text(p) } else if modele.lourde { Text("Cet appareil a \(String(Modele.memoireAppareil)) Go de mémoire. Cette IA risque d’être lente ou de ne pas s’ouvrir.") }
                 }
                 if etat.installe(modele) {
-                    Button("Désinstaller", role: .destructive) { etat.desinstaller(modele); fermer() }
+                    Button("Désinstaller", role: .destructive) { etat.desinstaller(modele); fermer() }.disabled(c.enCours != nil)
                 }
             }
             .formStyle(.grouped)
             .navigationTitle(modele.nom)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Fermer") { fermer() } } }
             .safeAreaBar(edge: .bottom) {
-                if etat.modele != modele {
+                if !choisie {
                     Button {
-                        if etat.installe(modele) { etat.utiliser(modele); fermer() } else if enInstallation { etat.annulerInstallation() } else { etat.installer(modele) }
+                        if etat.installe(modele) { c.donnees.modele = modele.id; fermer() } else if enInstallation { etat.annulerInstallation() } else { etat.installer(modele) }
                     } label: {
                         Text(etat.installe(modele) ? "Utiliser" : enInstallation ? "Arrêter (\(etat.installation?.part ?? 0, format: .percent.precision(.fractionLength(0))))" : "Installer")
                             .font(.title3.bold()).frame(maxWidth: .infinity).padding(.vertical, 4)
@@ -152,9 +122,6 @@ struct FicheModele: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
-        #if os(macOS)
         .frame(width: 440, height: 420)
-        #endif
     }
 }

@@ -1,11 +1,4 @@
 {
- "Vous codez ? Ouvrez Working Bob": [
-  "Do you code? Open Working Bob",
-  "¿Programa? Abra Working Bob",
-  "Sie programmieren? Working Bob öffnen",
-  "コードを書く方は Working Bob へ",
-  "코딩하시나요? Working Bob 열기"
- ],
  "Cacher le menu": [
   "Hide the menu",
   "Ocultar el menú",
@@ -643,20 +636,6 @@
   "このコマンドが失敗します。原因を見つけて直してください：",
   "이 명령이 실패합니다. 원인을 찾아 고치세요:"
  ],
- "Mode Working Bob": [
-  "Working Bob mode",
-  "Modo Working Bob",
-  "Working-Bob-Modus",
-  "Working Bobモード",
-  "Working Bob 모드"
- ],
- "Passer à Working Bob, pour coder": [
-  "Switch to Working Bob, for coding",
-  "Pasar a Working Bob, para programar",
-  "Zu Working Bob wechseln, zum Programmieren",
-  "コーディング用のWorking Bobに切り替える",
-  "코딩용 Working Bob으로 전환"
- ],
  "Thème sombre, pensé pour coder": [
   "Dark theme, made for coding",
   "Tema oscuro, pensado para programar",
@@ -670,13 +649,6 @@
   "Projekt auswählen",
   "プロジェクトを選ぶ",
   "프로젝트 선택"
- ],
- "Pensé pour coder": [
-  "Made for coding",
-  "Pensado para programar",
-  "Zum Programmieren gemacht",
-  "コードを書くためのモード",
-  "코딩을 위한 모드"
  ],
  "C’est le dossier de votre Mac où se trouve votre code. Bob travaille dans ce dossier.": [
   "It is the folder on your Mac where your code lives. Bob works in that folder.",
