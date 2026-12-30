@@ -21,7 +21,7 @@ const adresse = l => `js/langues/${l}.js`;
 export const recevoir = async l => l === 'fr' || await fetch(adresse(l)).then(async r => r.ok && !!await r.text(), () => false);
 /** Les langues déjà sur l'appareil. */
 export const recues = async () => { try { if (globalThis.thanksbobBureau) return await thanksbobBureau.langues(); const l = await Promise.all(Object.keys(LANGUES).map(async l => (l === 'fr' || await caches.match(adresse(l))) && l)); return l.filter(Boolean); } catch { return ['fr']; } };
-export const changerLangue = l => { localStorage.setItem('thanksbob-langue', l); location.reload(); };
+export const changerLangue = l => { try { localStorage.setItem('thanksbob-langue', l); } catch {} location.reload(); };
 
 // Noms donnés d'office aux profils, dans toutes les langues : ils suivent la langue choisie.
 const NOMS = { moi: ['Moi', 'Me', 'Yo', 'Ich', '自分', '나'], adulte: ['Adulte', 'Adult', 'Adulto', 'Erwachsene', '大人', '성인'], enfant: ['Enfant', 'Child', 'Niño', 'Kind', '子ども', '어린이'] };

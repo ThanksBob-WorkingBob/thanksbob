@@ -19,6 +19,7 @@ import { machine } from './machine.js';
 import { portail } from './portail.js';
 import { reprises } from './reprises.js';
 import { adresse, serveur } from './serveur.js';
+import { coder, decoder } from './codage.js';
 
 const CACHES = new Set(['.git', 'node_modules', '.venv', 'venv', '__pycache__', '.next', '.nuxt', '.gradle', 'Pods', '.cache']);
 const MAX = 2e6, win = process.platform === 'win32';
@@ -53,12 +54,12 @@ async function texte(f) {
   let i; try { i = await stat(f); } catch { return { e: 'absent' }; }
   if (!i.isFile()) return { e: 'absent' };
   if (i.size > MAX) return { e: 'gros' };
-  const o = await readFile(f);
-  try { const h = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(o); if (h.includes('\0')) return { e: 'binaire' }; return { h, s: empreinte(h) }; } catch { return { e: 'binaire' }; }
+  const d = decoder(await readFile(f));
+  return d.e ? d : { h: d.h, s: empreinte(d.h), c: d.c };
 }
 
 const git = (r, args, o = {}) => new Promise((ok, non) => execFile('git', ['-C', r, '-c', 'core.quotepath=off', '-c', 'core.fsmonitor=false', ...args],
-  { cwd: app.getPath('userData'), maxBuffer: 2e7, timeout: o.long ? 120000 : 20000, windowsHide: true, env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0', ...o.env } },
+  { cwd: app.getPath('userData'), maxBuffer: 2e7, ...o.brut ? { encoding: 'buffer' } : {}, timeout: o.long ? 120000 : 20000, windowsHide: true, env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0', ...o.env } },
   (e, out, err) => e ? non(Object.assign(new Error('git'), { dit: String(err || out || e.message).trim().slice(0, 600) })) : ok(out)));
 const suivi = async r => { for (let d = r; ; d = dirname(d)) { if (existsSync(join(d, '.git'))) return true; if (dirname(d) === d) return false; } };
 
@@ -148,6 +149,8 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
     ...points({ ou: () => app.getPath('userData'), racine, liste: id => F.liste(id), caches: CACHES }), ...bras.F, ...porte.F, ...soin, ...reprise, ...copies({ git, aGit, inscrire, numero, dossiers, oublier: id => { delete connus[id]; noter(); } }),
     /** Raccourci Quitter et capture sans changer d'application (principal.js). */
     async quitter(v) { principal.quitter(['', 'double', 'long'].includes(v) ? v : ''); },
+    /** L'éditeur a du texte pas encore écrit (`sale`), puis l'a écrit ou non (`range`) : la fenêtre attend avant de se fermer (principal.js). */
+    async sale(v) { principal.sale(!!v); }, async range(v) { principal.range(!!v); },
     async captureglobale(t) { if (t && !await accords.demande('ecran', L`Capturer l’écran ?`, L`Pour joindre à votre message l’image d’une fenêtre ou de l’écran. Rien n’est capturé sans votre clic.`, L`Autoriser`)) return false; return principal.raccourci(t); },
     /** Les variables d'environnement d'un outil : NOM=valeur, une par ligne. Sans texte : seulement leurs noms. */
     async clivars(o, t) {
@@ -247,7 +250,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
       await lire(r, '');
       return { l, plein };
     },
-    async lire(id, ps) { const r = await racine(id); if (!Array.isArray(ps) || ps.length > 500) refus('chemin'); return Promise.all(ps.map(async p => { try { return { p, ...await texte(await place(r, p)) }; } catch { return { p, e: 'absent' }; } })); },
+    async lire(id, ps) { const r = await racine(id); if (!Array.isArray(ps) || ps.length > 500) refus('chemin'); return Promise.all(ps.map(async p => { try { const { c, ...t } = await texte(await place(r, p)); return { p, ...t }; } catch { return { p, e: 'absent' }; } })); },
     /** Écrit plusieurs fichiers, ou aucun : `s` est l'empreinte attendue (vide : le fichier n'existe pas encore), `h` nul le retire. */
     async ecrire(id, l) {
       const r = await racine(id); if (!Array.isArray(l) || l.length > 500) refus('chemin');
@@ -256,18 +259,19 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
         if (x.h !== null && (typeof x.h !== 'string' || x.h.length > MAX * 2)) refus('chemin');
         const f = await place(r, x.p), t = await texte(f);
         if (t.e && t.e !== 'absent' || (t.s || '') !== (x.s || '') || t.e === 'absent' && existsSync(f)) change.push(x.p);
-        vus.push([f, t.h ?? null, x]);
+        vus.push([f, t.h ?? null, x, t.c]);
       }
       if (change.length) return { change };
-      const faits = [];
-      try { for (const [f, av, { h }] of vus) { faits.push([f, av]); if (h === null) await rm(f, { force: true }); else { await mkdir(dirname(f), { recursive: true }); await writeFile(f, h); } } }
-      catch (e) { console.error(e); for (const [f, av] of faits) await (av === null ? rm(f, { force: true }) : writeFile(f, av)).catch(() => {}); refus('ecriture'); }
-      return { avant: vus.map(([, h, x]) => ({ p: x.p, h, s: x.h === null ? '' : empreinte(x.h) })) };
+      // Chaque fichier garde son codage. Un caractère que le sien ne sait pas écrire : il passe en UTF-8, et la page le dit.
+      const faits = [], convertis = [];
+      try { for (const [f, av, { h, p }, c] of vus) { faits.push([f, av, c]); if (h === null) await rm(f, { force: true }); else { await mkdir(dirname(f), { recursive: true }); const o = coder(h, c); if (!o) convertis.push(p); await writeFile(f, o || h); } } }
+      catch (e) { console.error(e); for (const [f, av, c] of faits) await (av === null ? rm(f, { force: true }) : writeFile(f, coder(av, c))).catch(() => {}); refus('ecriture'); }
+      return { avant: vus.map(([, h, x]) => ({ p: x.p, h, s: x.h === null ? '' : empreinte(x.h) })), ...convertis.length ? { convertis } : {} };
     },
     async renommer(id, a, b) { const r = await racine(id), x = await place(r, a), y = await place(r, b); if (existsSync(y)) refus('existe'); await mkdir(dirname(y), { recursive: true }); await rename(x, y); },
     async jeter(id, p) { await shell.trashItem(await place(await racine(id), p)); },
     async chercher(id, q) {
-      if (typeof q !== 'string' || q.length < 2 || q.length > 200) return [];
+      if (typeof q !== 'string' || !q.trim() || q.length > 200) return [];
       const r = await racine(id), { l } = await F.liste(id), k = q.toLowerCase(), res = [];
       for (const f of l) {
         if (res.length >= 200) break;
@@ -285,16 +289,27 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
       const [b, l, s, o] = await Promise.all([git(r, ['branch', '--show-current']), git(r, ['branch', '--sort=-committerdate', '--format=%(refname:short)']), git(r, ['status', '--porcelain=v1', '-z', '-uall', '--no-renames', '--', '.']), git(r, ['config', '--get', 'remote.origin.url']).catch(() => '')]);
       // Le dépôt GitHub d'où vient ce dossier, sans rien d'autre de l'adresse : elle peut contenir une clé.
       const origine = /^(?:https?:\/\/(?:[^/@]*@)?|ssh:\/\/git@|git@)github\.com[/:]([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/.exec(o.trim())?.[1] || '';
-      return { origine, branche: b.trim(), branches: l.split('\n').filter(x => x && !x.startsWith('(')).slice(0, 100), fichiers: s.split('\0').filter(Boolean).map(x => ({ e: x.slice(0, 2).trim(), p: x.slice(3 + pre.length) })).slice(0, 2000) };
+      // Hors de toute branche (« detached HEAD ») : le numéro court de la version, pour le dire.
+      return { origine, branche: b.trim(), tete: b.trim() ? '' : (await git(r, ['rev-parse', '--short', 'HEAD']).catch(() => '')).trim(), branches: l.split('\n').filter(x => x && !x.startsWith('(')).slice(0, 100), fichiers: s.split('\0').filter(Boolean).map(x => ({ e: x.slice(0, 2).trim(), p: x.slice(3 + pre.length) })).slice(0, 2000) };
     },
     /** Le fichier tel que la dernière version enregistrée le contient. */
-    async base(id, p) { const r = await aGit(id); await place(r, p); try { return await git(r, ['show', '--no-textconv', 'HEAD:./' + p]); } catch { return null; } },
+    async base(id, p) { const r = await aGit(id); await place(r, p); try { return decoder(await git(r, ['show', '--no-textconv', 'HEAD:./' + p], { brut: 1 })).h ?? null; } catch { return null; } },
     async branche(id, b, neuve) {
       const r = await aGit(id);
       if (typeof b !== 'string' || !/^[^\s~^:?*[\\\0-\x1f-][^\s~^:?*[\\\0-\x1f]{0,99}$/.test(b)) refus('nom');
       await git(r, neuve ? ['switch', '-c', b] : ['switch', '--no-guess', b], { long: 1 });
     },
-    async version(id, m) { const r = await aGit(id); if (typeof m !== 'string' || !m.trim()) refus('nom'); await git(r, ['add', '-A', '--', '.'], { long: 1 }); await git(r, ['commit', '-m', m.slice(0, 2000), '--', '.'], { long: 1 }); },
+    /** Enregistre une version. `qui` : { nom, mel }, gardés pour ce dépôt quand Git ne sait pas qui enregistre. */
+    async version(id, m, qui) {
+      const r = await aGit(id); if (typeof m !== 'string' || !m.trim()) refus('nom');
+      if (qui) { const bon = x => typeof x === 'string' && !!x.trim() && x.length <= 200 && !/[\0-\x1f<>]/.test(x); if (!bon(qui.nom) || !bon(qui.mel) || !/^[^\s@]+@[^\s@]+$/.test(qui.mel.trim())) refus('identite'); await git(r, ['config', '--local', 'user.name', qui.nom.trim()]); await git(r, ['config', '--local', 'user.email', qui.mel.trim()]); }
+      // Sans nom ni adresse, Git refuserait après avoir préparé les fichiers : la page les demande d'abord (« identite »).
+      try { await git(r, ['var', 'GIT_AUTHOR_IDENT']); await git(r, ['var', 'GIT_COMMITTER_IDENT']); } catch { refus('identite'); }
+      // Si l'enregistrement rate, ce qui était préparé redevient comme avant.
+      const avant = (await git(r, ['write-tree']).catch(() => '')).trim();
+      try { await git(r, ['add', '-A', '--', '.'], { long: 1 }); await git(r, ['commit', '-m', m.slice(0, 2000), '--', '.'], { long: 1 }); }
+      catch (e) { if (avant) await git(r, ['read-tree', avant]).catch(() => {}); throw e; }
+    },
 
     /** Lance une commande tapée ou choisie par la personne, après son accord dans une fenêtre de l'ordinateur. */
     async lancer(id, cmd, bob) {
@@ -433,7 +448,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
     zoneActive: () => zone,
     async faire(f, a) {
       if (!Object.hasOwn(F, f)) return { e: 'inconnu' };
-      try { return { r: await F[f](...a) }; } catch (e) { if (!/^(absent|chemin|large|existe|sansgit|git|nom|commande|trop|ecriture|sansterm|sansgithub|adresse|sansssh|cle|empreinte|injoignable|serveur|gros|sousdossier|point|mcp|tunnel|machine|reseau|heb[a-z]+)$/.test(e.message)) console.error(e); return { e: e.message, dit: e.dit }; }
+      try { return { r: await F[f](...a) }; } catch (e) { if (!/^(absent|chemin|large|existe|sansgit|identite|git|nom|commande|trop|ecriture|sansterm|sansgithub|adresse|sansssh|cle|empreinte|injoignable|serveur|gros|sousdossier|point|mcp|tunnel|machine|reseau|heb[a-z]+)$/.test(e.message)) console.error(e); return { e: e.message, dit: e.dit }; }
     },
     /** Rien ne continue de tourner quand la page part. */
     toutArreter() { gh.arreter(); porte.toutArreter(); bras.toutArreter(); if (enCours) stopper(enCours); for (const k of [...marches.keys()]) tuer(k); for (const x of ttys.values()) try { x.p.kill(); } catch {} ttys.clear(); for (const s of serveurs.values()) s.close(); serveurs.clear(); },

@@ -277,6 +277,18 @@ await p.click('[data-a="atvue:git"]'); await attends(800); note('modifications G
 await p.click('[data-a="atdif:src%2Fprix.js"]'); await attends(500); note('différences', /1\.25/.test(await p.innerText('#dlg'))); await p.click('#dlg [data-a="shut"]');
 await p.click('[data-a="atversion"]'); await p.fill('#atn', 'Ajoute la remise'); await p.click('[data-a="atversok"]'); await attends(1500); note('version enregistrée', /Ajoute la remise/.test(git('log', '--oneline')) && git('status', '--porcelain').trim() === '');
 await p.click('.sousay [data-a="atbranches"]'); await p.fill('#atn', 'essai/remise'); await p.click('[data-a="atbranche::1"]'); await attends(1200); note('nouvelle branche', git('branch', '--show-current').trim() === 'essai/remise');
+// Enregistrer une version quand Git ne sait pas qui enregistre : le nom et l'adresse se demandent ici, rien n'est préparé avant. Un message vide dit pourquoi rien ne se passe.
+{ const brut = (...x) => execFileSync('git', ['-C', D, ...x], { encoding: 'utf8' }).trim(), vu = () => p.evaluate(() => dispatchEvent(new Event('focus')));
+  // Un nom vide dans le dépôt : Git ne sait plus qui enregistre, même si l'ordinateur des essais a une identité pour tous ses dépôts.
+  git('config', 'user.name', ''); git('config', 'user.email', ''); writeFileSync(join(D, 'src', 'note.js'), '// note\n'); await vu(); await p.waitForSelector('[data-a="atversion"]');
+  await p.click('[data-a="atversion"]'); await p.fill('#atn', '   '); await p.click('[data-a="atversok"]'); note('version : un message vide dit pourquoi rien ne se passe', await jusqua(async () => /porte un message/.test(await p.innerText('#atnerr'))));
+  await p.fill('#atn', 'Ajoute une note'); await p.click('[data-a="atversok"]'); note('version sans identité : nom et adresse demandés en français, rien de préparé', await jusqua(() => p.$('#atqn')) && !brut('diff', '--cached', '--name-only') && !/unknown|Please tell/.test(await p.innerText('#dlg')));
+  await p.click('[data-a="atquiok"]'); note('version : sans nom ni adresse, c’est dit', await jusqua(async () => /un nom et une adresse/.test(await p.innerText('#atnerr'))));
+  await p.fill('#atqn', 'Ada Essai'); await p.fill('#atqm', 'ada@exemple.fr'); await p.click('[data-a="atquiok"]');
+  note('version : enregistrée avec eux, gardés pour ce dépôt', await jusqua(() => brut('log', '-1', '--format=%an <%ae> %s') === 'Ada Essai <ada@exemple.fr> Ajoute une note') && brut('config', '--local', 'user.email') === 'ada@exemple.fr');
+  // Hors de toute branche : le bouton sous la saisie le dit, avec la version.
+  await attends(800); git('checkout', '-q', '--detach'); await vu(); note('hors branche : le bouton le dit', await jusqua(async () => /hors branche · [0-9a-f]{7}/.test(await p.innerText('.sousay [data-a="atbranches"]'))));
+  git('checkout', '-q', 'essai/remise'); await vu(); note('hors branche : de retour, il redit la branche', await jusqua(async () => /essai\/remise/.test(await p.innerText('.sousay [data-a="atbranches"]')))); }
 
 // Le site du projet, sans ses fichiers cachés.
 await pont('voir', id, 'index.html'); const url = (await pont('voir', id, 'index.html')).r, port = new URL(url).port;

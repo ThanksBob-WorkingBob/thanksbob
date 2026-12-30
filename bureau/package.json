@@ -46,6 +46,7 @@
       "portail.js",
       "reprises.js",
       "canal.js",
+      "codage.js",
       "langues.js",
       "langues.json",
       "serveur.js",

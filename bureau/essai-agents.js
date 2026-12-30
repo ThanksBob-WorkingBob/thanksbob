@@ -40,4 +40,26 @@ await action('atneuf'); note('agents : une discussion neuve pendant que l’autr
 note('agents : deux travaillent en même temps', await p.$$eval('nav.side .thr .sig', l => l.filter(x => x.dataset.k === 'run').length) === 2 || (console.log(await p.$$eval('nav.side .thr .sig', l => l.map(x => x.dataset.k).join())), false)); await photo('agents-deux'); await calme(); await jusqua(async () => (await p.$$eval('nav.side .thr .sig', l => l.filter(x => x.dataset.k === 'run').length)) === 0);
 note('agents : chacun sa réponse', /Réponse à : EUX/.test(await corps()) && !/Réponse à :\s+UN/.test(await p.innerText('#log'))); note('agents : chacun son IA', new Set(vus.slice(-2).map(x => x.model)).size === 2);
 await p.locator('nav.side .thr [data-a^="open:"]:not([aria-current])').first().click(); await attends(400); note('agents : la première a la sienne, et son IA revient', /Réponse à :\s+UN/.test(await p.innerText('#log')) && /Opus/.test(await p.innerText('.say'))); ia.lent = 120;
+
+// ---------- Arrêter une commande lancée par Bob ----------
+const ouvrirFil = t => p.evaluate(t => [...document.querySelectorAll('.thr button')].find(b => b.innerText.includes(t)).click(), t);
+await action('atneuf'); R.length = 0; R.push([['lancer', { commande: 'node -e "setTimeout(()=>{},600000)"' }]], ['Jamais dit.']); await envoie('Lance une commande sans fin');
+note('arrêter : la commande de Bob tourne', await jusqua(() => p.$('#atsor [data-a^="atarrete"]')) && !!await p.$('#vif')); await attends(500); await p.click('[data-a="stop"]');
+note('arrêter : le bouton de la discussion arrête la commande et rend la main', await jusqua(async () => !await p.$('#vif') && !await p.$('#atsor [data-a^="atarrete"]'), 16) && !/Jamais dit/.test(await corps())); R.length = 0; await action('atterm');
+
+// ---------- Deux discussions, le même fichier ----------
+// Écriture directe, en même temps : chaque carte ne compte que ce que sa discussion a changé.
+{ const f = d => { const m = JSON.stringify(d.messages); return m.includes('tool_result') ? ['Fait.'] : m.includes('agent UN') ? [['modifier', { chemin: 'a.js', avant: 'a = 11', apres: 'a = 111' }]] : [['modifier', { chemin: 'a.js', avant: 'b = 2', apres: 'b = 222' }]]; }; R.push(f, f, f, f); }
+await action('atneuf'); ia.lent = 1500; await envoie('agent UN change a'); await attends(250); await action('atneuf'); await attends(250); await envoie('agent DEUX change b');
+note('même fichier, deux agents : les deux changements sont écrits', await jusqua(() => /a = 111/.test(lit('a.js')) && /b = 222/.test(lit('a.js'))) || (console.log(lit('a.js'), await corps()), false)); await attends(2500); await calme(); await attends(600); ia.lent = 120;
+note('même fichier : la carte de la seconde compte sa ligne', /a\.js\s+\+1 −1/.test(await p.innerText('#log'))); await ouvrirFil('agent UN'); await attends(600);
+note('même fichier : la carte de la première aussi, pas celle de l’autre', /a\.js\s+\+1 −1/.test(await p.innerText('#log')) || (console.log(await p.innerText('#log')), false));
+// Avec accord : deux propositions à deux endroits du fichier. La seconde acceptée se réunit avec la première ; au même endroit, elle est refusée.
+await action('atacces'); await p.click('[data-a="ataccesok:"]'); await attends(300); R.length = 0;
+await action('atneuf'); R.push([['modifier', { chemin: 'a.js', avant: 'a = 111', apres: 'a = 1000' }]], ['A prêt.']); await dire('proposition A sur a');
+await action('atneuf'); R.push([['modifier', { chemin: 'a.js', avant: 'b = 222', apres: 'b = 5000' }]], ['B prêt.']); await dire('proposition B sur b');
+await action('atneuf'); R.push([['modifier', { chemin: 'a.js', avant: 'b = 222', apres: 'b = 7' }]], ['C prêt.']); await dire('proposition C sur b');
+await ouvrirFil('proposition B'); await attends(500); await p.click('[data-a="atecrit"]'); note('deux propositions : la première acceptée est écrite', await jusqua(() => /a = 111;/.test(lit('a.js')) && /b = 5000/.test(lit('a.js')))); await attends(600);
+await ouvrirFil('proposition A'); await attends(500); await p.click('[data-a="atecrit"]'); note('deux propositions : la seconde se réunit avec elle', await jusqua(() => /a = 1000;/.test(lit('a.js')) && /b = 5000/.test(lit('a.js'))) || (console.log(lit('a.js'), await p.innerText('#toast')), false)); await attends(600);
+await ouvrirFil('proposition C'); await attends(500); await p.click('[data-a="atecrit"]'); note('deux propositions : au même endroit, rien n’est écrit et c’est dit', await jusqua(async () => /a changé entre-temps/.test(await p.innerText('#toast'))) && /b = 5000/.test(lit('a.js')) && !/b = 7/.test(lit('a.js')));
 await fin();

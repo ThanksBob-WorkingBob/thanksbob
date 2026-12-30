@@ -1,9 +1,9 @@
 // Ce qu'une vraie journée de travail demande aux fonctions de Working Bob : supprimer un fichier, choisir entre plusieurs IA, revenir en arrière sur deux dépôts,
 // une IA qui refuse, une application fermée en pleine réponse, une petite fenêtre. À lancer : node essai-retours.js
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
-import { attends, dossier, jusqua, note, ouvrir } from './banc.js';
+import { attends, dossier, jusqua, note, ouvrir, win } from './banc.js';
 
 const D = dossier('atelier', { 'a.js': 'const a = 1;\nconst b = 2;\n\n\n\n\n\nconst c = 3;\n', 'vieux.js': 'const v = 1;\nconst w = 2;\n', 'win.js': 'const x = 1;\r\nconst y = 2;\r\n' }), API = dossier('api', { 's.js': 'const s = 3000;\n' });
 const lit = (d, f) => readFileSync(join(d, f), 'utf8'), la = (f, d = D) => existsSync(join(d, f)), fait = d => JSON.stringify(d.messages.at(-1).content).includes('tool_result');
@@ -45,4 +45,21 @@ await action('atdispo'); await taille(1000, 700); await attends(600);
 // Fermée en pleine réponse : la discussion le dit, et « Réessayer » reprend la demande.
 await action('atneuf'); ia.lent = 6000; R.length = 0; R.push(['Trop tard.']); await envoie('Coupé net'); await attends(900); await p.reload(); await p.waitForSelector('nav.side', { timeout: 15000 }); await attends(1000); await ouvrirFil('Coupé net'); await attends(400);
 note('fermée en pleine réponse : c’est dit', /Réponse interrompue/.test(await corps()) && await p.isVisible('[data-a="refaire"]')); ia.lent = 100; R.length = 0; R.push(['Repris.']); await p.click('[data-a="refaire"]'); await attends(500); await calme(); note('fermée en pleine réponse : Réessayer répond', await jusqua(async () => /Repris\./.test(await corps())) && !/interrompue/.test(await corps()));
+// Petite fenêtre : après la réponse, la fin de la discussion est sous les yeux, et la boîte « Écrire dans les fichiers » ne cache aucun fichier modifié.
+const QUATRE = ['un', 'deux', 'trois', 'quatre'], vue = () => p.evaluate(() => { const e = document.querySelector('.enreg').getBoundingClientRect(), z = document.querySelector('#log'), l = [...document.querySelectorAll('#log details.dif')].map(d => d.getBoundingClientRect()); return { n: l.length, caches: l.filter(r => r.bottom > e.top + 2 && r.top < e.bottom - 2).length, bas: z.scrollTop + z.clientHeight >= z.scrollHeight - 30, boite: e.top >= z.getBoundingClientRect().top && e.bottom <= z.getBoundingClientRect().bottom + 2 }; });
+for (const n of QUATRE) writeFileSync(join(D, n + '.txt'), 'x\n');
+if (await p.evaluate(() => document.documentElement.classList.contains('ide'))) await action('atdispo'); await taille(1000, 650); await action('atneuf'); await attends(500); R.length = 0; R.push(QUATRE.map(n => ['modifier', { chemin: n + '.txt', avant: 'x', apres: 'y' }]), ['Fini.']); await dire('Change quatre fichiers'); await attends(500); await photo('retours-petite');
+{ const v = await vue(); note('petite fenêtre : la réponse finit sur ses boutons, aucun fichier sous la boîte ' + JSON.stringify(v), v.n === 4 && !v.caches && v.bas && v.boite); }
+await p.evaluate(() => { document.querySelector('#log').scrollTop -= 120; }); await attends(400); note('petite fenêtre : en remontant non plus', !(await vue()).caches);
+await action('atterm'); await attends(900); await p.evaluate(() => { const z = document.querySelector('#log'); z.scrollTop = z.scrollHeight; }); await attends(300); await p.evaluate(() => { document.querySelector('#log').scrollTop -= 60; }); await attends(400); await photo('retours-petite-terminal'); note('petite fenêtre, terminal ouvert : aucun fichier sous la boîte', !(await vue()).caches); await action('atterm'); await attends(400);
+await taille(1600, 940); await attends(500); await p.click('.enreg [data-a="ghannule"]'); await attends(300); R.push(QUATRE.map(n => ['modifier', { chemin: n + '.txt', avant: 'x', apres: 'y' }]), ['Fini.']); await dire('Encore les quatre'); await attends(500); await photo('retours-grande');
+{ const v = await vue(); note('grande fenêtre : pareil ' + JSON.stringify(v), v.n >= 4 && !v.caches && v.bas && v.boite); } await p.click('.enreg [data-a="ghannule"]'); await attends(300);
+
+// Fenêtre fermée juste après la frappe : ce qui vient d'être tapé s'écrit d'abord. Si l'écriture rate, c'est dit et la fenêtre reste, sans jamais bloquer.
+await action('atouvre:a.js'); await jusqua(async () => /const a/.test(await p.innerText('#ated'))); await attends(400); let partie = false; a.on('close', () => { partie = true; });
+const fermer = () => a.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].close(); }).catch(() => {});
+await p.click('#ated .cm-line:first-child'); await p.keyboard.press('End'); await p.keyboard.type(' // tapé avant de fermer'); await attends(150); const avantF = lit(D, 'a.js');
+if (!win) { renameSync(D, D + '-parti'); await fermer(); note('fermer quand l’écriture rate : c’est dit, la fenêtre reste', await jusqua(() => a.evaluate(() => globalThis.demandes.some(x => /n’a pas pu être enregistré/.test(x)))) && !partie && a.windows().length === 1); renameSync(D + '-parti', D); await attends(300); }
+await fermer(); note('fermer juste après la frappe : le texte est sur le disque, puis la fenêtre part', !/avant de fermer/.test(avantF) && await jusqua(() => /avant de fermer/.test(lit(D, 'a.js')), 40) && await jusqua(() => partie, 40));
+
 s.close(); await fin();

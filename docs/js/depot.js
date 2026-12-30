@@ -43,9 +43,13 @@ export const montrer = l => l.map(f => `FILE: ${f.p}\n\`\`\`\n${f.h}\n\`\`\``).j
 
 /** Un chemin écrit par l'IA, seulement s'il reste dans le projet. Un nom seul retrouve son dossier. */
 export function chemin(p, connus) {
+  const sur = x => !!x && x.length <= 200 && !/[\0-\x1f]/.test(x) && !x.split('/').some(y => !y || y === '.' || y === '..' || /^\.git$/i.test(y));
+  // Un fichier du projet se retrouve sous son nom exact : sur Mac et Linux, il peut contenir < > | ? * ou finir par une espace.
+  if (typeof p === 'string' && connus.includes(p) && sur(p)) return p;
   p = p.trim().replace(/^[`*"']+|[`*"':]+$/g, '').replace(/\\/g, '/').replace(/^(\.?\/)+/, '');
-  if (!p || p.length > 200 || /[\0-\x1f<>|?*]/.test(p) || p.split('/').some(x => !x || x === '.' || x === '..' || /^\.git$/i.test(x))) return '';
+  if (!sur(p)) return '';
   if (connus.includes(p)) return p;
+  if (/[<>|?*]/.test(p)) return '';   // un fichier neuf : ces signes viennent d'un modèle de chemin, et Windows les refuse
   const l = p.includes('/') ? [] : connus.filter(x => x.split('/').at(-1) === p);
   return l.length === 1 ? l[0] : p;
 }
@@ -138,6 +142,16 @@ export function morceaux(avant, apres) {
     un(d + a, i - a, d + b, j - b);
   }
   return r;
+}
+/** Réunit deux textes partis du même (`base`), quand les passages qu'ils changent ne se touchent pas. null : ils se recouvrent, quelqu'un doit choisir. */
+export function reunir(base, nous, eux) {
+  if (nous === eux || eux === base) return nous;
+  if (nous === base) return eux;
+  const A = morceaux(base, nous), B = morceaux(base, eux);
+  if (A.some(x => B.some(y => x.a <= y.a + y.n && y.a <= x.a + x.n))) return null;
+  const l = base.split('\n'), r = []; let i = 0;
+  for (const m of [...A, ...B].sort((x, y) => x.a - y.a)) { r.push(...l.slice(i, m.a), ...m.plus); i = m.a + m.n; }
+  return [...r, ...l.slice(i)].join('\n');
 }
 /** Le texte où seuls les passages dont le numéro est dans `gardes` sont appliqués. */
 export function assembler(avant, l, gardes) {

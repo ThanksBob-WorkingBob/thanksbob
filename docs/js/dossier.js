@@ -1,6 +1,6 @@
 // Un dossier de l'ordinateur, vu comme un projet : mêmes fonctions que github.js. L'application de bureau fait le travail (bureau/atelier.js).
 import { L } from './langue.js';
-import { classer, lisibles } from './depot.js';
+import { classer, lisibles, reunir } from './depot.js';
 
 export const PONT = !!globalThis.thanksbobBureau?.atelier;
 const DIRE = () => ({
@@ -46,10 +46,15 @@ export async function contenu(gh, e, p) {
 }
 /** Écrit des modifications dans le dossier : { p: { h, s } }. `gh.av` garde de quoi revenir en arrière. */
 export async function ecrire(gh, ch, suite) {
-  const l = Object.entries(ch).map(([p, x]) => ({ p, h: x.h, s: x.s || '' })), r = await pont('ecrire', gh.local, l);
+  const l = Object.entries(ch).map(([p, x]) => ({ p, h: x.h, s: x.s || '' })); let r = await pont('ecrire', gh.local, l);
+  // Un fichier a changé depuis la proposition (`b` : le texte d'où elle est partie) : si les passages ne se touchent pas, les deux se réunissent. Sinon rien n'est écrit.
+  if (r.change) { const lus = await pont('lire', gh.local, r.change); if (lus.every(x => { const c = ch[x.p], m = typeof c?.h === 'string' && typeof c.b === 'string' && typeof x.h === 'string' ? reunir(c.b, x.h, c.h) : null; if (m !== null) Object.assign(l.find(y => y.p === x.p), { h: m, s: x.s }); return m !== null; })) r = await pont('ecrire', gh.local, l); }
   if (r.change) throw Object.assign(new Error('change'), { dit: L`${r.change.join(', ')} a changé entre-temps. Annulez, puis redemandez la modification.` });
   const av = suite && gh.av || {};
-  for (const x of r.avant) av[x.p] = { h: x.p in av ? av[x.p].h : x.h, s: x.s };
+  for (const x of r.avant) { av[x.p] = { h: x.p in av ? av[x.p].h : x.h, s: x.s }; deBob.set(gh.local + '\n' + x.p, x.s); }
   gh.av = av;
 }
+/** Ce que Bob vient d'écrire dans chaque fichier : l'éditeur dit qui a changé un fichier pendant la frappe. */
+const deBob = new Map();
+export const parBob = (id, p, s) => !!s && deBob.get(id + '\n' + p) === s;
 export async function revenir(gh) { const av = gh.av; await ecrire(gh, av); gh.av = null; }

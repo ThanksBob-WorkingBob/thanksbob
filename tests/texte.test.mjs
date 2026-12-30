@@ -36,8 +36,45 @@ test('listes, titres et tableaux', () => {
   assert.equal(md('Un **mot** et *un autre*.'), '<p>Un <b>mot</b> et <i>un autre</i>.</p>');
 });
 
+test('citations, listes imbriquées, cases à cocher', () => {
+  assert.equal(md('> Une citation.\n> Suite **forte**\n\naprès'), '<blockquote><p>Une citation.<br>Suite <b>forte</b></p></blockquote><p>après</p>');
+  assert.equal(md('> a\n>\n> - b'), '<blockquote><p>a</p><ul><li>b</li></ul></blockquote>');
+  // La liste numérotée reprend son compte après les points imbriqués.
+  assert.equal(md('1. Premier\n2. Deuxième\n   - sous-point\n   - autre\n3. Trois'), '<ol><li>Premier</li><li>Deuxième<ul><li>sous-point</li><li>autre</li></ul></li><li>Trois</li></ol>');
+  assert.equal(md('- a\n  - b\n    1. c\n- d\n\nfin'), '<ul><li>a<ul><li>b<ol><li>c</li></ol></li></ul></li><li>d</li></ul><p>fin</p>');
+  assert.equal(md('- a\n  suite'), '<ul><li>a<br>suite</li></ul>');
+  assert.equal(md('- [ ] acheter\n- [x] payer\n- reste'), '<ul><li class="tache"><span class="case" role="img" aria-label="À faire">☐</span> acheter</li><li class="tache"><span class="case" role="img" aria-label="Fait">☑</span> payer</li><li>reste</li></ul>');
+  // Pendant que la réponse arrive : une liste ou une citation pas encore finie se ferme proprement.
+  assert.equal(md('1. a\n   - b'), '<ol><li>a<ul><li>b</li></ul></li></ol>');
+  assert.equal(md('> en cours'), '<blockquote><p>en cours</p></blockquote>');
+  // Rien de dangereux ne passe par une citation, et des milliers de « > » ne bloquent rien.
+  assert.ok(!/<(img|script)/i.test(md('> <img src=x onerror=alert(1)>\n> - <script>x</script>')));
+  assert.match(md('>'.repeat(20000) + ' x'), /^(<blockquote>){5}<p>x<\/p>/);
+  // Dans un bloc de code, « > » reste du code.
+  assert.match(md('```\n> pas une citation\n```'), /<code>&#62; pas une citation<\/code>/);
+});
+
+test('barré, gras et italique soulignés, sans toucher aux noms ni aux adresses', () => {
+  assert.equal(md('~~barré~~ __gras__ _italique_'), '<p><s>barré</s> <b>gras</b> <i>italique</i></p>');
+  assert.equal(md('snake_case_nom, a_b_c, été_ok_x et __init__.py'), '<p>snake_case_nom, a_b_c, été_ok_x et __init__.py</p>');
+  assert.equal(md('`_code_ ~~x~~`'), '<p><code>_code_ ~~x~~</code></p>');
+  assert.match(md('Voir https://a.fr/x_y_z/_k_/ ici'), /href="https:\/\/a\.fr\/x_y_z\/_k_\/"[^>]*>a\.fr<\/a> ici/);
+  assert.equal(md('https://a.fr/_a_/~~b~~', { liens: false }), '<p>https://a.fr/_a_/~~b~~</p>');
+  assert.match(md('[un _mot_](https://a.fr/a_b_)'), /href="https:\/\/a\.fr\/a_b_"[^>]*>un <i>mot<\/i><i>a\.fr<\/i><\/a>/);
+  assert.ok(!/<(img|script|u>)/i.test(md('~~<img src=x>~~ __<script>__ _<u>x</u>_')));
+});
+
+test('une adresse garde sa parenthèse quand elle en ouvre une', () => {
+  const u = 'https://fr.wikipedia.org/wiki/Paris_(homonymie)';
+  assert.match(md(`Voir ${u}.`), /href="https:\/\/fr\.wikipedia\.org\/wiki\/Paris_\(homonymie\)"[^>]*>fr\.wikipedia\.org<\/a>\.<\/p>$/);
+  assert.match(md(`(voir ${u})`), /Paris_\(homonymie\)"[^>]*>fr\.wikipedia\.org<\/a>\)<\/p>$/);
+  assert.match(md(`[Paris](${u}) !`), /href="https:\/\/fr\.wikipedia\.org\/wiki\/Paris_\(homonymie\)"[^>]*>Paris<i>fr\.wikipedia\.org<\/i><\/a> !/);
+  assert.match(md('(https://a.fr/x). Puis https://a.fr/?a=1&b=2; fin'), /\(<a class="ln" href="https:\/\/a\.fr\/x"[^>]*>a\.fr<\/a>\)\. Puis <a class="ln" href="https:\/\/a\.fr\/\?a=1&#38;b=2"[^>]*>a\.fr<\/a>; fin/);
+});
+
 test('texte nu pour la voix', () => {
   assert.equal(nu('**Bonjour** [1] voir [ici](https://a.fr/x).'), 'Bonjour  voir ici.');
+  assert.equal(nu('> cité\n- [x] payé ~~non~~'), 'cité\n- payé non');
 });
 
 test('renvois vers les sources', () => {

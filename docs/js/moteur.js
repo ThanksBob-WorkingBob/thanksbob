@@ -1,5 +1,6 @@
 // Moteur d'IA : llama.cpp dans le navigateur (wllama), ou serveur compatible OpenAI choisi par l'utilisateur.
 import { Wllama, LoggerWithoutDebug } from '../moteur/wllama.js';
+import { lireFlux } from './flux.js';
 
 const chemin = n => new URL('../moteur/' + n, import.meta.url).href;
 const w = new Wllama({ default: chemin('wllama.wasm') }, { logger: LoggerWithoutDebug, allowOffline: true });
@@ -77,10 +78,10 @@ const sansReflexion = t => t.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').replac
 const ajouter = (l, d) => { for (const x of d || []) { const a = l[x.index ?? 0] ||= { id: '', nom: '', args: '' }; a.id = x.id || a.id; a.nom += x.function?.name || ''; a.args += x.function?.arguments || ''; } };
 const enOutils = l => l?.length ? { tools: l.map(o => ({ type: 'function', function: { name: o.name, description: o.description, parameters: o.schema } })), tool_choice: 'auto' } : {};
 
-/** `outils` : proposés à l'IA. Les appels demandés arrivent dans `appels`. Répond en direct. `texte(t)` reçoit la réponse complète à chaque ajout. */
-export async function repondre({ modele, messages, image, max, temperature = 0.6, gpu, ctx, signal, etat, texte, outils, appels = [], mesure = () => {}, delai, ...plus }) {
+/** `outils` : proposés à l'IA. Les appels demandés arrivent dans `appels`. Répond en direct. `texte(t)` reçoit la réponse complète à chaque ajout. `coupe()` : le serveur dit s'être arrêté parce que la réponse était trop longue. */
+export async function repondre({ modele, messages, image, max, temperature = 0.6, gpu, ctx, signal, etat, texte, outils, appels = [], mesure = () => {}, delai, coupe = () => {}, ...plus }) {
   if (modele.pro) { etat('lit'); return (await import('./pro.js')).repondre({ modele, messages, image, max: Math.max(max, 16000), signal, texte, mesure, outils, ...plus }); }
-  if (modele.serveur) return serveur({ modele, messages, image, max, temperature, signal, etat, texte, outils, appels, mesure });
+  if (modele.serveur) return serveur({ modele, messages, image, max, temperature, signal, etat, texte, outils, appels, mesure, coupe });
   if (!(charge?.id === modele.id && (charge.vue || !image))) etat('ouvre');
   await ouvrir(modele, !!image, gpu, ctx, signal, delai);
   signal.throwIfAborted();
@@ -115,7 +116,7 @@ export async function modelesServeur(url, cle) {
   return (await r.json()).data.map(x => x.id).filter(x => !/embed|whisper|rerank|tts|bge/i.test(x));
 }
 
-async function serveur({ modele, messages, image, max, temperature, signal, etat, texte, outils, appels, mesure }) {
+async function serveur({ modele, messages, image, max, temperature, signal, etat, texte, outils, appels, mesure, coupe }) {
   etat('lit');
   if (image) {
     const url = await new Promise((ok, non) => { const l = new FileReader(); l.onload = () => ok(l.result); l.onerror = non; l.readAsDataURL(image); });
@@ -130,22 +131,32 @@ async function serveur({ modele, messages, image, max, temperature, signal, etat
   let r = await envoyer(jeton ? await jeton() : modele.serveur.cle);
   if (r.status === 401 && jeton) r = await envoyer(await jeton(true));
   if ((r.status === 400 || r.status === 422) && effort) { effort = ''; r = await envoyer(modele.serveur.cle); }
-  if (!r.ok) throw new Error('HTTP ' + r.status);
-  const lecteur = r.body.pipeThrough(new TextDecoderStream()).getReader();
-  let t = '', reste = '', u = null;
-  for (;;) {
-    const { done, value } = await lecteur.read();
-    if (done) break;
-    const lignes = (reste + value).split('\n');
-    reste = lignes.pop();
-    for (const l of lignes) {
-      if (!l.startsWith('data:') || l.includes('[DONE]')) continue;
-      const j = JSON.parse(l.slice(5)), x = j.choices?.[0]?.delta, d = Array.isArray(x?.content) ? x.content.map(y => y.type === 'text' ? y.text : '').join('') : x?.content;
+  if (!r.ok) throw await refus(r);
+  const genre = r.headers.get('content-type') || '';
+  let t = '', u = null, fin = '';
+  if (/json/i.test(genre)) {   // un serveur qui répond d'un bloc, sans flux
+    const j = await r.json().catch(() => null), m = j?.choices?.[0]?.message;
+    if (!m) throw Object.assign(new Error('pas une IA'), j?.error ? { recu: dit(j) } : {});
+    t = typeof m.content === 'string' ? m.content : ''; if (j.usage?.prompt_tokens) u = j.usage; fin = j.choices[0].finish_reason || ''; ajouter(appels, (Array.isArray(m.tool_calls) ? m.tool_calls : []).map((a, index) => ({ ...a, index })));
+    if (t) texte(sansReflexion(t));
+  } else {
+    // Un morceau illisible est passé (flux.js) : le reste de la réponse arrive quand même.
+    const { vus } = await lireFlux(r.body, j => {
+      if (j.error) throw Object.assign(new Error('HTTP 500'), { status: 500, recu: dit(j) });
+      const c = j.choices?.[0], x = c?.delta, d = Array.isArray(x?.content) ? x.content.map(y => y?.type === 'text' ? y.text : '').join('') : typeof x?.content === 'string' ? x.content : '';
       if (j.usage?.prompt_tokens) u = j.usage;
-      ajouter(appels, x?.tool_calls);
+      if (c?.finish_reason) fin = c.finish_reason;
+      ajouter(appels, Array.isArray(x?.tool_calls) ? x.tool_calls.filter(Boolean) : []);
       if (d) { t += d; texte(sansReflexion(t)); }
-    }
+    });
+    // Rien qui ressemble à une réponse d'IA : une page de connexion au Wi-Fi, ou une adresse qui n'est pas un serveur d'IA.
+    if (!vus) throw new Error('pas une IA');
   }
   if (u) { const c = u.prompt_tokens_details?.cached_tokens || 0; mesure(modele.n, { i: u.prompt_tokens - c, c, w: 0, o: u.completion_tokens || 0 }); } else environ(mesure, modele, messages, t);
+  if (fin === 'length' && !appels.length) coupe();
   return sansReflexion(t);
 }
+/** Ce que le serveur dit de son erreur, s'il le dit en peu de mots. */
+const dit = j => { const m = j?.error?.message ?? (typeof j?.error === 'string' ? j.error : j?.message ?? j?.detail); return typeof m === 'string' && m.trim().length < 300 ? m.trim() : ''; };
+/** Le serveur a répondu par une erreur : son numéro, ce qu'il en dit, et le délai qu'il demande. */
+const refus = async r => { const j = await r.json().catch(() => null), a = +r.headers.get('retry-after'); return Object.assign(new Error('HTTP ' + r.status), { status: r.status, recu: dit(j), ...a > 0 ? { apres: a } : {} }); };

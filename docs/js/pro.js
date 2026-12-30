@@ -1,6 +1,9 @@
 // IA branchées avec la clé de la personne : Claude, GPT, et celles qui parlent comme GPT (`url`) : Gemini, Mistral, Grok, DeepSeek, Groq, OpenRouter.
 // La clé reste sur cet appareil : ni dans la synchronisation, ni dans une sauvegarde. Elle ne part que chez son fournisseur.
 import { HM, L, REGION } from './langue.js';
+import { ranger } from './rangement.js';
+import { reparerCles } from './reparer.js';
+import { evenement } from './flux.js';
 
 export const PRO = {
   anthropic: { n: 'Anthropic', f: 'Claude', cles: 'https://platform.claude.com/settings/keys', facture: 'https://platform.claude.com/usage', forme: /^sk-ant-[\w-]{20,}$/ },
@@ -37,11 +40,11 @@ export function cout(id, u) {
 }
 
 const COFFRE = 'thanksbob-cles';
-export const oublier = qui => { const t = lireCles(); delete t[qui]; localStorage.setItem(COFFRE, JSON.stringify(t)); };
+export const oublier = qui => { const t = lireCles(); delete t[qui]; ranger(COFFRE, JSON.stringify(t)); };
 export const toutOublier = () => localStorage.removeItem(COFFRE);
-const lireCles = () => { try { return JSON.parse(localStorage.getItem(COFFRE)) || {}; } catch { return {}; } };
+const lireCles = () => { try { return reparerCles(JSON.parse(localStorage.getItem(COFFRE))); } catch { return {}; } };
 export const acces = (qui, f) => lireCles()[qui]?.[f];
-export function poser(qui, f, v) { const t = lireCles(); t[qui] ||= {}; if (v) t[qui][f] = v; else delete t[qui][f]; localStorage.setItem(COFFRE, JSON.stringify(t)); }
+export function poser(qui, f, v) { const t = lireCles(); t[qui] ||= {}; if (v) t[qui][f] = v; else delete t[qui][f]; ranger(COFFRE, JSON.stringify(t)); }
 /** Les IA branchées par ce profil, prêtes à être choisies. */
 /** À qui est cette clé, d'après sa forme. Une clé n'est jamais essayée chez un autre fournisseur que le sien. */
 export const deviner = c => /^sk-ant-[\w-]{20,}$/.test(c) ? 'anthropic' : /^sk-or-[\w-]{20,}$/.test(c) ? 'openrouter' : /^gsk_\w{20,}$/.test(c) ? 'groq' : /^xai-[\w-]{20,}$/.test(c) ? 'xai' : /^(AIza|AQ\.)[\w.-]{30,}$/.test(c) ? 'google'
@@ -55,7 +58,7 @@ const claude = async cle => { sdk ||= import('../atelier/claude.js'); const { An
 const openai = async (cle, chemin, o = {}, base = 'https://api.openai.com/v1') => {
   const r = await fetch(base + chemin, { ...o, headers: { Authorization: 'Bearer ' + cle, ...o.body ? { 'Content-Type': 'application/json' } : {} } });
   if (r.ok) return r;
-  const j = await r.json().catch(() => null), m = [j].flat()[0]; throw Object.assign(new Error(m?.error?.message || (typeof m?.error === 'string' ? m.error : typeof m?.message === 'string' ? m.message : '') || 'HTTP ' + r.status), { status: r.status, code: m?.error?.code });
+  const j = await r.json().catch(() => null), m = [j].flat()[0]; throw Object.assign(new Error(m?.error?.message || (typeof m?.error === 'string' ? m.error : typeof m?.message === 'string' ? m.message : '') || 'HTTP ' + r.status), { status: r.status, code: m?.error?.code, headers: r.headers });
 };
 
 /** Vérifie une clé et rend les IA qu'elle ouvre, la plus récente d'abord. */
@@ -105,7 +108,9 @@ export function panne(e, f) {
   if (e.status === 402 || /credit balance|insufficient_quota|exceeded your current quota/i.test(m + e.code)) return L`Votre compte ${n} n’a plus de crédit. Ajoutez-en sur son site.`;
   if (e.fin) return L`Votre limite chez ${n} se termine ${new Date(e.fin).toLocaleString(REGION, { weekday: 'long', ...HM() })}.`;
   if (e.status === 429) return L`${n} reçoit trop de demandes de votre compte. Attendez une minute.`;
-  if (e.status >= 500) return L`${n} est surchargé. Réessayez dans un instant.`;
+  // « overloaded » peut arriver au milieu d'une réponse, sans numéro d'erreur : ce n'est pas la connexion.
+  if (e.status >= 500 || !e.status && /overload|server_error|unavailable/i.test(m + e.code + (e.error?.error?.type || e.error?.type || ''))) return L`${n} est surchargé. Réessayez dans un instant.`;
+  if (e.coupee) return L`La réponse de ${n} s’est interrompue avant la fin.`;
   if (e.status) return L`${n} a refusé la demande : ${m.replace(/^\d+ /, '').slice(0, 300)}`;
   return L`${n} ne répond pas. Vérifiez votre connexion.`;
 }
@@ -127,8 +132,8 @@ export const ultra = x => x?.cli === 'claude' && !/haiku/.test(x.mo || '');
 
 // Les IA de chaque abonnement. Codex donne sa vraie liste (bureau/cli.js, modelesCodex) ; sans elle, celles qu'on connaît.
 const LISTES = 'thanksbob-cli-ia'; let vues = null;
-const lues = () => { if (!vues) try { vues = JSON.parse(localStorage.getItem(LISTES)) || {}; } catch { vues = {}; } return vues; };
-export function retenirCli(k, l) { if (Array.isArray(l) && l.length) { lues()[k] = l; localStorage.setItem(LISTES, JSON.stringify(vues)); } }
+const lues = () => { if (!vues) try { vues = JSON.parse(localStorage.getItem(LISTES)); if (!vues || typeof vues !== 'object') vues = {}; for (const k of Object.keys(vues)) if (!Array.isArray(vues[k]) || !vues[k].every(m => m && typeof m.id === 'string' && typeof m.n === 'string')) delete vues[k]; } catch { vues = {}; } return vues; };
+export function retenirCli(k, l) { if (Array.isArray(l) && l.length) { lues()[k] = l; ranger(LISTES, JSON.stringify(vues)); } }
 const connus = {}, nomCli = id => id.startsWith('gpt') ? id.replace(/^gpt-([\d.]+)-?/, 'GPT-$1 ').replace(/ \w/, x => x.toUpperCase()).trim() : beau(id).replace(/(\d) (?=\d)/, '$1.');
 export const modelesCli = k => lues()[k] || (connus[k] ||= Object.keys(PRIX).filter(id => id.startsWith(k === 'claude' ? 'claude-' : 'gpt-')).map(id => ({ id, n: nomCli(id) })));
 
@@ -164,14 +169,15 @@ async function tourGPT({ cle, api, systeme, fil, outils, max, effort, signal, te
     const x = (reste + value).split('\n'); reste = x.pop();
     for (const y of x) {
       if (!y.startsWith('data:') || y.includes('[DONE]')) continue;
-      const e = JSON.parse(y.slice(5));
-      if (e.type === 'response.output_text.delta') texte(t += e.delta);
+      const e = evenement(y); if (!e) continue;
+      if (e.type === 'response.output_text.delta' && typeof e.delta === 'string') texte(t += e.delta);
       else if (/^response\.(completed|incomplete)$/.test(e.type)) fin = e.response;
       else if (e.type === 'response.failed' || e.type === 'error') throw Object.assign(new Error(e.response?.error?.message || e.message || 'HTTP 500'), { status: 500, code: e.response?.error?.code || e.code });
     }
   }
-  if (!fin) throw new Error('fetch'); }
+  if (!fin) throw Object.assign(new Error('fetch'), { coupee: !!t }); }
   catch (e) { e.u = { i: Math.ceil((systeme.length + JSON.stringify(fil).length) / 3.5), c: 0, w: 0, o: Math.ceil(t.length / 3.5) }; throw e; }
+  if (!Array.isArray(fin.output)) fin.output = [];
   fil.push(...fin.output);
   const u = fin.usage || {}, c = u.input_tokens_details?.cached_tokens || 0, refus = fin.output.some(o => o.content?.some?.(b => b.type === 'refusal'));
   return {
@@ -193,13 +199,14 @@ async function tourAutre({ f, cle, api, systeme, fil, outils, signal, texte }) {
     const { done, value } = await l.read(), x = (reste + (value || '')).split('\n'); reste = done ? '' : x.pop();
     for (const y of x) {
       if (!y.startsWith('data:') || y.includes('[DONE]')) continue;
-      const e = JSON.parse(y.slice(5)), c = e.choices?.[0], d = c?.delta || {}, z = Array.isArray(d.content) ? d.content.map(b => b.type === 'text' ? b.text : '').join('') : d.content;
+      const e = evenement(y); if (!e) continue;
+      const c = e.choices?.[0], d = c?.delta || {}, z = Array.isArray(d.content) ? d.content.map(b => b?.type === 'text' ? b.text : '').join('') : typeof d.content === 'string' ? d.content : '';
       if (e.error) throw Object.assign(new Error(e.error.message || 'HTTP 500'), { status: +e.error.code || 500 });
       if (e.usage || e.x_groq?.usage) u = e.usage || e.x_groq.usage;
       if (z) texte(propre(t += z));
-      if (d.reasoning_content) plus.reasoning_content = (plus.reasoning_content || '') + d.reasoning_content;
-      if (d.reasoning_details) (plus.reasoning_details ||= []).push(...d.reasoning_details);
-      for (const a of d.tool_calls || []) {
+      if (typeof d.reasoning_content === 'string') plus.reasoning_content = (plus.reasoning_content || '') + d.reasoning_content;
+      if (Array.isArray(d.reasoning_details)) (plus.reasoning_details ||= []).push(...d.reasoning_details);
+      for (const a of Array.isArray(d.tool_calls) ? d.tool_calls.filter(Boolean) : []) {
         const k = a.index ?? 0; let o = places[k]; if (!o || a.id && o.id && a.id !== o.id) appels.push(o = places[k] = { id: '', type: 'function', function: { name: '', arguments: '' } });
         const { index, function: fn, ...autres } = a; for (const [n, v] of Object.entries(autres)) if (v) o[n] = v; o.function.name += fn?.name || ''; o.function.arguments += fn?.arguments || '';
       }
@@ -207,7 +214,7 @@ async function tourAutre({ f, cle, api, systeme, fil, outils, signal, texte }) {
     }
     if (done) break;
   }
-  if (!fin) throw new Error('fetch'); }
+  if (!fin) throw Object.assign(new Error('fetch'), { coupee: !!t }); }
   catch (e) { e.u = { i: Math.ceil((systeme.length + JSON.stringify(fil).length) / 3.5), c: 0, w: 0, o: Math.ceil(t.length / 3.5) }; throw e; }
   const net = propre(t), estime = !u, e = u?.prompt_tokens ?? Math.ceil((systeme.length + JSON.stringify(fil).length) / 3.5), c = Math.min(e, u?.prompt_tokens_details?.cached_tokens ?? u?.prompt_cache_hit_tokens ?? 0);
   appels.forEach((a, i) => { a.id ||= 'appel' + i; });

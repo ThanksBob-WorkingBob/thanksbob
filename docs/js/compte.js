@@ -1,5 +1,6 @@
 // Compte et abonnement (Supabase). Une session par profil, jamais partagée entre les membres.
 import { L, REGION, enumerer, traduit } from './langue.js';
+import { ranger } from './rangement.js';
 import { SUPABASE as URL_, SUPABASE_CLE as CLE, PRIX as P1, PRIX_INTENSIF as P2, APPLE, BUREAU, SITE, ABONNEMENT, COMPTE_OBLIGATOIRE } from './config.js';
 export const oblige = COMPTE_OBLIGATOIRE;
 const euros = p => parseFloat(p.replace(',', '.')).toLocaleString(REGION, { style: 'currency', currency: 'EUR' });
@@ -11,7 +12,7 @@ export const pret = () => !APPLE && !!(URL_ && CLE);
 /** L'abonnement est en vente. */
 export const vend = () => pret() && ABONNEMENT;
 const lire = () => { try { return JSON.parse(localStorage.getItem(LIEU)) || {}; } catch { return {}; } };
-const garder = (s, p = qui) => { const t = lire(); if (s) t[p] = s; else delete t[p]; localStorage.setItem(LIEU, JSON.stringify(t)); };
+const garder = (s, p = qui) => { const t = lire(); if (s) t[p] = s; else delete t[p]; ranger(LIEU, JSON.stringify(t)); };
 const session = () => lire()[qui];
 export const etatCompte = () => etat;
 /** La session attend encore le code de l'application d'authentification : elle ne sert à rien d'autre d'ici là. */
@@ -38,8 +39,8 @@ export async function catalogue() {
   const r = await fetch(URL_ + '/functions/v1/ia', { headers: { apikey: CLE } });
   if (!r.ok) throw new Error('HTTP ' + r.status);
   const j = await r.json(), l = j.modeles;
-  if (j.plafonds?.simple > 0 && j.plafonds.intensif > 0) { plafonds.simple = +j.plafonds.simple; plafonds.intensif = +j.plafonds.intensif; localStorage.setItem(PLAFOND, JSON.stringify(plafonds)); }
-  if (Array.isArray(l)) { liste = l.filter(x => x && typeof x.api === 'string' && typeof x.n === 'string').map(x => ({ api: x.api, n: x.n, t: String(x.t || ''), vue: !!x.vue, formule: x.formule === 'intensif' ? 'intensif' : 'simple', chez: String(x.chez || 'Thanks Bob') })); localStorage.setItem(LISTE, JSON.stringify(liste)); }
+  if (j.plafonds?.simple > 0 && j.plafonds.intensif > 0) { plafonds.simple = +j.plafonds.simple; plafonds.intensif = +j.plafonds.intensif; ranger(PLAFOND, JSON.stringify(plafonds)); }
+  if (Array.isArray(l)) { liste = l.filter(x => x && typeof x.api === 'string' && typeof x.n === 'string').map(x => ({ api: x.api, n: x.n, t: String(x.t || ''), vue: !!x.vue, formule: x.formule === 'intensif' ? 'intensif' : 'simple', chez: String(x.chez || 'Thanks Bob') })); ranger(LISTE, JSON.stringify(liste)); }
 }
 
 async function auth(chemin, corps, cle) {
@@ -59,15 +60,15 @@ export async function reglages() {
   const r = await fetch(URL_ + '/auth/v1/settings', { headers: { apikey: CLE } });
   if (!r.ok) throw new Error('HTTP ' + r.status);
   const e = (await r.json()).external || {};
-  localStorage.setItem(GITHUB, e.github === true ? 1 : '');
-  fourn = Object.keys(NOMS).filter(k => e[k] === true); localStorage.setItem(FOURN, JSON.stringify(fourn));
+  ranger(GITHUB, e.github === true ? 1 : '');
+  fourn = Object.keys(NOMS).filter(k => e[k] === true); ranger(FOURN, JSON.stringify(fourn));
 }
 const b64 = o => btoa(String.fromCharCode(...new Uint8Array(o))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 /** Part sur la page de connexion de Google, Apple ou Microsoft. Le retour se finit dans revenir(). */
 export async function avec(id) {
   if (!NOMS[id]) throw new Error('fournisseur');
   const verif = b64(crypto.getRandomValues(new Uint8Array(48))), ici = BUREAU ? SITE + '?state=apple.compte' : location.origin + location.pathname;
-  localStorage.setItem(ALLER, JSON.stringify({ verif, p: qui, le: Date.now() }));
+  ranger(ALLER, JSON.stringify({ verif, p: qui, le: Date.now() }));
   const u = new URL(URL_ + '/auth/v1/authorize');
   for (const [k, v] of Object.entries({ provider: id, redirect_to: ici, code_challenge: b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verif))), code_challenge_method: 's256' })) u.searchParams.set(k, v);
   location.assign(u.href);
@@ -80,7 +81,7 @@ export async function avecGithub() {
   const q = new URLSearchParams({ provider: 'github', scopes: 'repo', redirect_to: BUREAU ? SITE + '?state=apple.compte' : location.origin + location.pathname, code_challenge: b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verif))), code_challenge_method: 's256' });
   // GitHub s'ajoute au compte ouvert ici. Déjà ajouté : une nouvelle connexion suffit, elle ramène au même compte.
   const url = deja ? URL_ + '/auth/v1/authorize?' + q : (await auth2('user/identities/authorize?skip_http_redirect=true&' + q)).url;
-  localStorage.setItem(ALLER, JSON.stringify({ verif, p: qui, le: Date.now(), github: moi.id }));
+  ranger(ALLER, JSON.stringify({ verif, p: qui, le: Date.now(), github: moi.id }));
   location.assign(url);
 }
 /** À l'ouverture : termine une connexion commencée par avec(). Renvoie { ok }, { erreur } ou null. */
@@ -123,7 +124,7 @@ export async function revenir() {
 }
 /** Envoie un code par mail. À une adresse nouvelle, il crée aussi le compte. */
 export function demander(email, creer = true) {
-  localStorage.setItem(DEMANDE, JSON.stringify({ email: email.trim().toLowerCase(), p: qui, le: Date.now() }));
+  ranger(DEMANDE, JSON.stringify({ email: email.trim().toLowerCase(), p: qui, le: Date.now() }));
   return auth('otp?redirect_to=' + encodeURIComponent(BUREAU ? SITE : location.origin + location.pathname), { email, create_user: !!creer });
 }
 export async function verifier(email, token) { range(await auth('verify', { type: 'email', email, token }), qui); localStorage.removeItem(DEMANDE); await actualiser(); }

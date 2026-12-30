@@ -19,14 +19,14 @@ const LANCER = { nom: 'lancer', dit: 'Run one shell command in the project folde
 
 /** `depot` : github.js ou dossier.js ; `e` : état du projet ; `gh` : le projet de la discussion ; `etape(genre, texte)` montre ce qui se passe. */
 export function outilsCode({ depot, gh, e, direct, etape, lancer, chercher, ecrit }) {
-  const avant = new Map(), connus = () => [...new Set([...e.tous.keys(), ...Object.keys(gh.ch)])].filter(p => gh.ch[p]?.h !== null);   // null : à supprimer
+  const avant = new Map(), ecrits = new Map(), connus = () => [...new Set([...e.tous.keys(), ...Object.keys(gh.ch)])].filter(p => gh.ch[p]?.h !== null);   // null : à supprimer
   const cible = p => { const c = chemin(p, connus()); if (!c) throw new Error('This path is not possible.'); if (secret(c)) throw new Error('This file may hold secrets: it is never shown to an AI.'); return c; };
   const poser = async (p, a, h) => {
-    if (!avant.has(p)) avant.set(p, a);
+    if (!avant.has(p)) avant.set(p, a); ecrits.set(p, h);
     const s = gh.ch[p] ? gh.ch[p].s : e.tous.get(p)?.sha || '';
     if (direct) { await depot.ecrire(gh, { [p]: { h, s } }, true); if (h === null) e.tous.delete(p); else e.tous.set(p, { path: p, sha: gh.av[p].s }); await ecrit?.(p); }
     else if (h === null && !s && gh.ch[p]) { delete gh.ch[p]; e.tous.delete(p); }   // créé dans cette discussion, jamais écrit
-    else { gh.ch[p] = { h, s }; if (!e.tous.has(p)) e.tous.set(p, { path: p, sha: '' }); }
+    else { const b = gh.ch[p] ? gh.ch[p].b : a; gh.ch[p] = { h, s, ...h !== null && typeof b === 'string' ? { b } : {} }; if (!e.tous.has(p)) e.tous.set(p, { path: p, sha: '' }); }
     const d = differences(a, h ?? '', 0); etape(h === null ? 'retire' : 'ecrit', p + (a === undefined ? '' : ` +${d.plus} −${d.moins}`));
     return direct ? 'Done, written on disk.' : 'Done. The change waits for the approval of the person: it is not on disk yet.';
   };
@@ -56,6 +56,9 @@ export function outilsCode({ depot, gh, e, direct, etape, lancer, chercher, ecri
   return {
     outils: [...LIRE, ...chercher ? [CHERCHER] : [], ...ECRIRE, ...lancer ? [LANCER] : []], executer: (n, a) => F[n](a),
     /** Ce qui a changé pendant cette réponse, ligne par ligne. */
-    async bilan() { const l = []; for (const [p, a] of avant) { const h = await depot.contenu(gh, e, p); if (h !== a) l.push({ p, n: a === undefined, ...h === undefined ? { r: 1 } : {}, ...differences(a, h) }); } return l; },
+    async bilan() { const l = []; for (const [p, a] of avant) { let h = await depot.contenu(gh, e, p);
+      // Une autre discussion a écrit dans le même fichier depuis : la carte ne compte que ce que celle-ci a changé.
+      if (h !== (ecrits.get(p) ?? undefined) && depot.parBob?.(gh.local, p, e.tous.get(p)?.sha)) h = ecrits.get(p) ?? undefined;
+      if (h !== a) l.push({ p, n: a === undefined, ...h === undefined ? { r: 1 } : {}, ...differences(a, h) }); } return l; },
   };
 }

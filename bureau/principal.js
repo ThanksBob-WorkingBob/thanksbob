@@ -25,6 +25,23 @@ if (process.env.THANKSBOB_DONNEES) app.setPath('userData', process.env.THANKSBOB
 // Une fenêtre par application, dans un seul programme : la première ouverte montre aussi la fenêtre de l'autre. « fenetre » est la dernière utilisée.
 const ouvertes = new Map(), ateliers = new Map(), sources = new WeakMap();   // sources : l'écran choisi pour une vidéo, une fois
 let fenetre = null, enAttente = '', quitte = false;
+// Ce qui vient d'être tapé dans l'éditeur s'écrit avant qu'une fenêtre parte. La page dit quand il lui reste à écrire (« sale »), puis quand c'est fait (« range »).
+const sales = new Set(), rangements = new Map();
+function ranger(f) {
+  const w = f.isDestroyed() ? null : f.webContents; if (!w || w.isDestroyed() || !sales.has(w)) return Promise.resolve(true);
+  if (!rangements.has(w)) {
+    let fin; const p = new Promise(ok => { const t = setTimeout(() => ok(false), 5000); fin = v => { clearTimeout(t); ok(v); }; w.once('destroyed', () => fin(true)); w.send('atelier', { ferme: 1 }); }).then(async fait => {
+      rangements.delete(w); if (fait || f.isDestroyed()) { sales.delete(w); return true; }
+      // L'écriture a raté, ou la page ne répond plus : la personne choisit, la fenêtre ne reste jamais bloquée.
+      if (f.isMinimized()) f.restore(); f.show();
+      const r = await dialog.showMessageBox(f, { type: 'warning', noLink: true, message: L`Ce que vous venez d’écrire n’a pas pu être enregistré.`, detail: L`Revenez à la fenêtre pour le copier ou réessayer. Si vous fermez maintenant, ce texte est perdu.`, buttons: [L`Revenir à la fenêtre`, L`Fermer sans enregistrer`], defaultId: 0, cancelId: 0 });
+      if (r.response !== 1) return false; sales.delete(w); return true;
+    });
+    p.fin = fin; rangements.set(w, p);
+  }
+  return rangements.get(w);
+}
+const toutRanger = async () => (await Promise.all(BrowserWindow.getAllWindows().map(ranger))).every(Boolean);
 
 // Les langues : téléchargées depuis la version publiée dont l'application vient, sinon depuis l'application web. Essais : un dossier servi ici.
 const ESSAI_LANGUES = process.env.THANKSBOB_DONNEES && /^http:\/\/127\.0\.0\.1:\d+\/$/.exec(process.env.THANKSBOB_LANGUES || '')?.[0];
@@ -148,7 +165,7 @@ function ouvrir(working = WORKING, fil = 0) {
   });
   pres(); fenetre = f; f.working = working; if (!fil) ouvertes.set(working, f); f.on('focus', () => { fenetre = f; });
   if (p.max && !fil) f.maximize();
-  const w = f.webContents, code = atelier({ accords, L, fenetre: () => f.isDestroyed() ? null : f, TYPES, montrer: () => montrer(working), principal: { pres: () => !!pres(), detacher: id => ouvrir(working, id), canal, source: id => sources.set(w, id), quitter: v => { modeQuitter = v; }, raccourci: t => raccourci(t, d => { if (!f.isDestroyed()) f.webContents.send('atelier', d); }), dossier: () => { const d = duTerminal; duTerminal = ''; return d; } }, icone: () => join(DOCS, 'img', 'working-bob-192.png'), dire: d => { if (!f.isDestroyed()) f.webContents.send('atelier', d); } });
+  const w = f.webContents, code = atelier({ accords, L, fenetre: () => f.isDestroyed() ? null : f, TYPES, montrer: () => montrer(working), principal: { pres: () => !!pres(), detacher: id => ouvrir(working, id), canal, source: id => sources.set(w, id), quitter: v => { modeQuitter = v; }, sale: v => { v ? sales.add(w) : sales.delete(w); }, range: v => rangements.get(w)?.fin(v), raccourci: t => raccourci(t, d => { if (!f.isDestroyed()) f.webContents.send('atelier', d); }), dossier: () => { const d = duTerminal; duTerminal = ''; return d; } }, icone: () => join(DOCS, 'img', 'working-bob-192.png'), dire: d => { if (!f.isDestroyed()) f.webContents.send('atelier', d); } });
   ateliers.set(w, code);
   w.on('before-input-event', (e, i) => { if ((process.platform === 'darwin' ? i.meta : i.control) && !i.shift && !i.alt && i.key.toLowerCase() === 'q') { e.preventDefault(); if (i.type === 'keyDown') toucheQuitter(f, i.isAutoRepeat); } else if (i.type === 'keyUp' && i.key.toLowerCase() === 'q') appui = 0; });
   w.setWindowOpenHandler(({ url }) => { dehors(url); return { action: 'deny' }; });
@@ -168,15 +185,16 @@ function ouvrir(working = WORKING, fil = 0) {
   w.on('render-process-gone', (e, d) => { if (d.reason !== 'clean-exit') if (!f.isDestroyed()) f.loadURL(ACCUEIL + '?memoire=1'); });
   f.on('close', e => {
     // Réglage « Rester dans la zone de notification » : la fenêtre se cache, Bob continue.
+    if (!fil && code.zoneActive() && !quitte) { e.preventDefault(); f.hide(); return; }
+    if (sales.has(w)) { e.preventDefault(); const q = quitte; ranger(f).then(ok => { if (!ok || f.isDestroyed()) return; q ? app.quit() : f.close(); }); return; }
     if (fil) return;
-    if (code.zoneActive() && !quitte) { e.preventDefault(); f.hide(); return; }
     try { const { width, height } = f.getNormalBounds(); writeFileSync(PLACE(working), JSON.stringify({ width, height, max: f.isMaximized() })); } catch {}
   });
   // Le logo choisi (Thanks Bob ou Working Bob) : la page change son titre, l'icône de la fenêtre et du Dock suit.
   w.on('page-title-updated', (e, titre) => habiller(f, /Working Bob$/.test(titre)));
   habiller(f, working);
-  w.on('did-finish-load', () => code.toutArreter());
-  f.on('closed', () => { if (!fil) ouvertes.delete(working); ateliers.delete(w); if (fenetre === f) fenetre = BrowserWindow.getAllWindows().find(x => x !== f && 'working' in x) || null; code.toutArreter(); });
+  w.on('did-finish-load', () => { sales.delete(w); code.toutArreter(); });
+  f.on('closed', () => { sales.delete(w); if (!fil) ouvertes.delete(working); ateliers.delete(w); if (fenetre === f) fenetre = BrowserWindow.getAllWindows().find(x => x !== f && 'working' in x) || null; code.toutArreter(); });
   if (fil) return f.loadURL(ACCUEIL + '?fil=' + fil);
   f.loadURL(enAttente || ACCUEIL); enAttente = '';
 }
@@ -228,7 +246,7 @@ async function chercherMaj(dire) {
     debut = true;
     await autoUpdater.downloadUpdate();
     fini();
-    if (await demander(L`La version ${v} est prête.`, L`${NOM} va se fermer, puis se rouvrir.`, L`Redémarrer`, L`Plus tard`)) autoUpdater.quitAndInstall(true, true);
+    if (await demander(L`La version ${v} est prête.`, L`${NOM} va se fermer, puis se rouvrir.`, L`Redémarrer`, L`Plus tard`) && await toutRanger()) autoUpdater.quitAndInstall(true, true);
   } catch (e) {
     console.error(e); fini();
     if (dire || debut) await demander(debut ? L`La mise à jour n’a pas pu être téléchargée.` : L`La recherche de mise à jour ne répond pas.`, L`Vérifiez votre connexion et réessayez.`, L`Fermer`);
@@ -256,7 +274,10 @@ else {
   app.on('open-url', (e, url) => { e.preventDefault(); retour(url); });
   app.on('second-instance', (e, args, ou, autre) => { const l = lien(args); if (l) retour(l); else montrer(depuisTerminal(args) || !!autre?.working); });
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
-  app.on('before-quit', () => { quitte = true; if (app.isReady()) globalShortcut.unregisterAll(); for (const c of ateliers.values()) { c.faire('zone', [false]); c.toutArreter(); } });
+  app.on('before-quit', e => {
+    // Rien ne s'arrête avant que le texte en attente soit sur le disque ; si la personne revient à sa fenêtre, rien ne s'est arrêté.
+    if (BrowserWindow.getAllWindows().some(f => sales.has(f.webContents))) { e.preventDefault(); toutRanger().then(ok => { if (ok) app.quit(); }); return; }
+    quitte = true; if (app.isReady()) globalShortcut.unregisterAll(); for (const c of ateliers.values()) { c.faire('zone', [false]); c.toutArreter(); } });
   app.on('will-quit', () => { mini?.destroy(); mini = null; });
   app.on('activate', () => { if (app.isReady()) montrer(); });
   app.whenReady().then(async () => {

@@ -52,6 +52,11 @@ export function ia(port) {
           : 'Réponse à : ' + question.slice(0, 80);
         r.writeHead(200, { ...cors, 'Content-Type': 'text/event-stream' });
         const l = texte.match(/[\s\S]{1,12}/g).map(m => 'data: ' + JSON.stringify({ choices: [{ delta: { content: m } }] }) + '\n\n'), fin = () => r.end('data: [DONE]\n\n');
+        // Pannes jouées sur demande : « panne-silence » ne répond jamais, « panne-coupure » lâche en route, « panne-longue » écrit très lentement.
+        const panne = /panne-(\w+)/.exec(question)?.[1];
+        if (panne === 'silence') return r.write(': ping\n\n');
+        if (panne === 'coupure') { r.write(l[0]); r.write(l[1]); return setTimeout(() => r.destroy(), 400); }
+        if (panne === 'longue') { const t = setInterval(() => { if (r.destroyed) return clearInterval(t); if (l.length) r.write(l.shift()); else { clearInterval(t); fin(); } }, 350); return; }
         if (!/lentement/i.test(question)) { for (const m of l) r.write(m); return fin(); }
         const t = setInterval(() => { if (l.length) r.write(l.shift()); else { clearInterval(t); fin(); } }, 60);
       });

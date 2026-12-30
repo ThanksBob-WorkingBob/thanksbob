@@ -116,6 +116,110 @@ await etape('mode Auto : une IA par niveau, dans les paramètres', async () => {
   assert.deepEqual(soucis, []); await ctx.close();
 });
 
+// Faux fournisseurs à clé pour le mode Auto. `regle(f, modele)` rend { status, headers } ou { coupe: 1 } pour faire tomber une IA.
+const GPT = [['gpt-6-luna', 'GPT-6 Luna'], ['gpt-6.1-terra', 'GPT-6.1 Terra'], ['gpt-6.3-astra', 'GPT-6.3 Astra']].map(([id, n]) => ({ id, n, c: 1050000 }));
+const DS = [['deepseek~deepseek-v4-flash', 'DeepSeek V4 Flash'], ['deepseek~deepseek-v4-pro', 'DeepSeek V4 Pro']].map(([id, n]) => ({ id, n, c: 128000 }));
+const avecCles = (cles, p1 = {}) => `(${(cles, p1) => {
+  if (origin === 'null' || localStorage.getItem('essai')) return; localStorage.setItem('essai', 1);
+  localStorage.setItem('thanksbob-cles', JSON.stringify({ 1: Object.fromEntries(Object.entries(cles).map(([f, l]) => [f, { cle: 'sk-' + (f === 'openai' ? 'a' : '0').repeat(32), l }])) }));
+  localStorage.setItem('thanksbob1', JSON.stringify({ v: 'home', step: 1, cur: 1, memOn: true, mem: [], perso: [], conv: null, nid: 10, code: '', gpu: true, people: [{ id: 1, n: 'Moi', r: 'parent', sans: 1, model: 'auto', ...p1 }], chats: [] }));
+}})(${JSON.stringify(cles)}, ${JSON.stringify(p1)})`;
+const fournisseurs = (vus, regle = () => null) => async ctx => {
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-expose-headers': '*' }, sse = l => l.map(e => 'data: ' + JSON.stringify(e) + '\n\n').join('');
+  const h = f => async r => {
+    const q = r.request(); if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+    const modele = q.postDataJSON()?.model, t = `Réponse de ${modele}.`, x = regle(f, modele); vus.push(f + ':' + modele);
+    if (x?.coupe) return r.abort('connectionreset');
+    if (x) return r.fulfill({ status: x.status, headers: { ...cors, 'content-type': 'application/json', ...x.headers }, body: JSON.stringify({ error: { message: 'faux ' + x.status } }) });
+    r.fulfill({ status: 200, headers: { ...cors, 'content-type': 'text/event-stream' }, body: f === 'openai'
+      ? sse([{ type: 'response.output_text.delta', delta: t }, { type: 'response.completed', response: { status: 'completed', model: modele, output: [{ type: 'message', role: 'assistant', content: [{ type: 'output_text', text: t }] }], usage: { input_tokens: 5000, output_tokens: 2000 } } }])
+      : sse([{ choices: [{ delta: { content: t } }] }, { choices: [{ delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 5000, completion_tokens: 2000, total_tokens: 7000 } }]) + 'data: [DONE]\n\n' });
+  };
+  await ctx.route('https://api.openai.com/**', h('openai')); await ctx.route('https://api.deepseek.com/**', h('deepseek'));
+};
+const agis = async (p, a) => { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.querySelector('#app').append(b); b.click(); b.remove(); }, a); await pause(300); };
+const GROS = 'Crée une architecture pour gérer les paiements et la sécurisation', derniere = p => p.locator('.ai').last();
+const pourquoi = async p => { await p.locator('[data-a^="autodit"]').last().click(); await pause(300); return p.locator('#dlg').innerText(); };
+
+await etape('mode Auto : une IA qui ne répond pas est remplacée aussitôt, puis laissée de côté', async () => {
+  for (const [nom, panne] of [['401', { status: 401 }], ['429', { status: 429, headers: { 'retry-after': '3600' } }], ['500', { status: 500 }], ['coupure', { coupe: 1 }]]) {
+    const vus = [], { p, ctx } = await ouvrir({ avant: avecCles({ openai: GPT, deepseek: DS }), routes: fournisseurs(vus, f => f === 'openai' ? panne : null) });
+    await dire(p, GROS);
+    assert.equal(vus[0], 'openai:gpt-6.3-astra', nom); assert.equal(vus.length, 2, nom + ' : une autre IA reprend seule, ' + vus); assert.match(vus[1], /^deepseek:/, nom + ' : d’abord un autre fournisseur');
+    assert.equal(await p.locator('.ai.err').count(), 0, nom + ' : aucune erreur à l’écran'); assert.match(await derniere(p).innerText(), /Réponse de deepseek/);
+    assert.match(await p.locator('p.rel').innerText(), /^GPT-6\.3 Astra ne répondait pas : DeepSeek V4 \w+ a répondu\.$/, nom + ' : le remplacement est dit');
+    assert.match(await pourquoi(p), /Remplace\s+GPT-6\.3 Astra, qui ne répondait pas/); await toucher(p, 'shut');
+    // La demande suivante, puis une autre discussion : l'IA en panne n'est pas reprise.
+    await dire(p, 'Refactor the entire codebase and fix the race condition'); assert.equal(vus.length, 3, nom + ' : ' + vus); assert.notEqual(vus[2], 'openai:gpt-6.3-astra', nom + ' : la demande suivante ne retourne pas à l’IA en panne');
+    await agis(p, 'go:home'); await dire(p, GROS); assert.equal(vus.length, 4, nom + ' : ' + vus); assert.notEqual(vus[3], 'openai:gpt-6.3-astra', nom + ' : une autre discussion non plus');
+    if (nom !== '500') assert.ok(vus.slice(1).every(v => v.startsWith('deepseek:')), nom + ' : tout le fournisseur est laissé de côté, ' + vus);
+    assert.equal(await p.locator('.ai.err').count(), 0); await ctx.close();
+  }
+});
+
+await etape('mode Auto : sans autre IA possible, ou avec une IA choisie exprès, l’erreur reste et rien ne change en silence', async () => {
+  // Un seul fournisseur, clé refusée par une limite d'une heure : l'erreur dit la fin de la limite, et propose de réessayer.
+  let vus = [], { p, ctx } = await ouvrir({ avant: avecCles({ openai: GPT }), routes: fournisseurs(vus, () => ({ status: 429, headers: { 'retry-after': '3600' } })) });
+  await dire(p, GROS); assert.deepEqual(vus, ['openai:gpt-6.3-astra'], 'aucune autre IA du même compte n’est essayée');
+  assert.match(await derniere(p).innerText(), /Votre limite chez OpenAI se termine/, 'le délai donné par le fournisseur est lu'); assert.equal(await p.locator('[data-a="refaire"]').count(), 1); assert.equal(await p.locator('p.rel').count(), 0);
+  await ctx.close();
+  // Une IA seule est surchargée : une autre du même fournisseur répond.
+  vus = []; ({ p, ctx } = await ouvrir({ avant: avecCles({ openai: GPT }), routes: fournisseurs(vus, (f, m) => m === 'gpt-6.3-astra' ? { status: 503 } : null) }));
+  await dire(p, GROS); assert.deepEqual(vus, ['openai:gpt-6.3-astra', 'openai:gpt-6.1-terra']); assert.match(await p.locator('p.rel').innerText(), /GPT-6\.3 Astra ne répondait pas : GPT-6\.1 Terra a répondu\./);
+  await ctx.close();
+  // Une demande refusée (400) : une autre IA ne ferait pas mieux.
+  vus = []; ({ p, ctx } = await ouvrir({ avant: avecCles({ openai: GPT, deepseek: DS }), routes: fournisseurs(vus, f => f === 'openai' ? { status: 400 } : null) }));
+  await dire(p, GROS); assert.deepEqual(vus, ['openai:gpt-6.3-astra']); assert.equal(await p.locator('.ai.err').count(), 1);
+  await ctx.close();
+  // L'IA choisie par la personne, hors du mode Auto : jamais remplacée.
+  vus = []; ({ p, ctx } = await ouvrir({ avant: avecCles({ openai: GPT, deepseek: DS }, { model: 'p-gpt-6.3-astra' }), routes: fournisseurs(vus, f => f === 'openai' ? { status: 500 } : null) }));
+  await dire(p, GROS); assert.deepEqual(vus, ['openai:gpt-6.3-astra']); assert.match(await derniere(p).innerText(), /OpenAI est surchargé/); assert.equal(await p.locator('[data-a="refaire"]').count(), 1);
+  await toucher(p, 'refaire'); await p.waitForSelector('#vif', { state: 'detached' }); await pause(300); assert.deepEqual(vus, ['openai:gpt-6.3-astra', 'openai:gpt-6.3-astra'], '« Réessayer » garde l’IA choisie');
+  await ctx.close();
+});
+
+await etape('mode Auto : « Refaire avec une IA plus forte » prend une IA plus forte, ou ne se propose pas', async () => {
+  const plus = async p => { await pourquoi(p); const b = p.locator('#dlg [data-a="refaireplus"]'); if (!await b.count()) { await toucher(p, 'shut'); return false; } await b.click(); await p.waitForSelector('#vif', { state: 'detached' }); await pause(400); return true; };
+  // Après une demande simple, une demande moyenne : c'est la réponse refaite qui compte, pas l'échange d'avant.
+  let vus = [], { p, ctx, soucis } = await ouvrir({ avant: avecCles({ openai: GPT }), routes: fournisseurs(vus) });
+  await dire(p, 'Bonjour'); await dire(p, 'Corrige cette erreur dans le panier'); assert.deepEqual(vus, ['openai:gpt-6-luna', 'openai:gpt-6.1-terra']);
+  assert.ok(await plus(p)); assert.equal(vus[2], 'openai:gpt-6.3-astra'); assert.match(await pourquoi(p), /Vous avez demandé une IA plus forte/);
+  assert.equal(await p.locator('#dlg [data-a="refaireplus"]').count(), 0, 'la plus forte a répondu : le bouton n’est plus proposé');
+  assert.deepEqual(soucis, []); await ctx.close();
+  // Deux IA, la demande simple est allée à la moins forte.
+  vus = []; ({ p, ctx } = await ouvrir({ avant: avecCles({ openai: GPT.slice(1) }), routes: fournisseurs(vus) }));
+  await dire(p, 'Bonjour'); assert.deepEqual(vus, ['openai:gpt-6.1-terra']); assert.ok(await plus(p)); assert.equal(vus[1], 'openai:gpt-6.3-astra');
+  await ctx.close();
+  // Le niveau Simple confié à la plus forte : rien de plus fort à proposer.
+  vus = []; ({ p, ctx } = await ouvrir({ avant: avecCles({ openai: GPT }, { niv: { 0: 'p-gpt-6.3-astra' } }), routes: fournisseurs(vus) }));
+  await dire(p, 'Bonjour'); assert.deepEqual(vus, ['openai:gpt-6.3-astra']); assert.equal(await plus(p), false); assert.equal(vus.length, 1);
+  await ctx.close();
+});
+
+await etape('mode Auto : l’IA montrée est celle qui sera prise, et un choix devenu indisponible est dit', async () => {
+  // Une IA notée lente ici est évitée : les paramètres, le choix d'IA et l'envoi disent la même chose.
+  let vus = [], { p, ctx, soucis } = await ouvrir({ avant: avecCles({ openai: GPT, deepseek: DS }, { lent: ['p-gpt-6-luna', 'p-deepseek~deepseek-v4-flash'] }), routes: fournisseurs(vus) });
+  await agis(p, 'rg:auto'); const dit = (await p.locator('[data-niv="0"] option').first().textContent()).replace('Automatique : ', '');
+  await agis(p, 'go:home'); await toucher(p, 'ia'); assert.equal((await p.locator('.ciau li span').first().innerText()).trim(), dit, 'le choix d’IA montre la même'); await toucher(p, 'shut');
+  await dire(p, 'Bonjour'); assert.equal(vus.length, 1); assert.ok(!/luna|flash/.test(vus[0]), vus[0]); assert.match(await p.locator('[data-a^="autodit"]').last().innerText(), new RegExp(dit.replace(/[.]/g, '\\.') + '$'), 'et c’est elle qui répond');
+  // Une IA choisie pour un niveau, puis sa clé retirée : le choix reste, montré comme indisponible.
+  await agis(p, 'rg:auto'); await p.selectOption('[data-niv="0"]', 'p-deepseek~deepseek-v4-pro'); await pause(1000);
+  await p.evaluate(() => { const t = JSON.parse(localStorage.getItem('thanksbob-cles')); delete t[1].deepseek; localStorage.setItem('thanksbob-cles', JSON.stringify(t)); });
+  await p.reload(); await p.waitForSelector('#app main'); await agis(p, 'rg:auto');
+  assert.equal(await p.locator('[data-niv="0"]').evaluate(s => s.selectedOptions[0].textContent), 'DeepSeek V4 Pro (indisponible)'); assert.equal(await p.locator('[data-a="autoremet"]').count(), 1);
+  await agis(p, 'go:home'); await dire(p, 'Merci'); assert.match(vus.at(-1), /^openai:/, 'une autre IA répond en attendant');
+  await agis(p, 'rg:auto'); await toucher(p, 'autoremet'); await pause(300); assert.equal(await p.inputValue('[data-niv="0"]'), ''); assert.equal(await p.locator('[data-niv="0"] option').count(), 4, 'le choix indisponible est parti');
+  assert.deepEqual(soucis, []); await ctx.close();
+});
+
+await etape('mode Auto : « Pourquoi cette IA ? » dit l’économie, et tout y est traduit', async () => {
+  const vus = [], { p, ctx, soucis } = await ouvrir({ avant: avecCles({ openai: GPT }), langue: 'en-US', routes: fournisseurs(vus) });
+  await dire(p, 'Hello'); assert.deepEqual(vus, ['openai:gpt-6-luna']);
+  const t = await pourquoi(p); assert.match(t, /Why this AI\?[\s\S]*Request\s+Simple[\s\S]*AI that answered\s+GPT-6 Luna[\s\S]*Estimated cost[\s\S]*Estimated saving\s+\$?[\d.,]+ ?\$? less than with GPT-6\.3 Astra/);
+  assert.ok(!/\bIA\b|Demande|Raison|Coût|Économie/.test(t), 'rien ne reste en français : ' + t);
+  assert.deepEqual(soucis, []); await ctx.close();
+});
+
 await etape('bas des Paramètres : infos, pages légales, version et taille de l’écran', async () => {
   const { p, ctx, soucis } = await ouvrir({ avant, tel: 1 });
   const aller = async a => { await p.evaluate(a => document.querySelector(`[data-a="${a}"]`).click(), a); await pause(300); };
@@ -734,6 +838,190 @@ await etape('chaque page a un bouton « Retour », chaque fenêtre se ferme', as
     assert.deepEqual(soucis, []); await ctx.close();
   }
 });
+// ---------- Interface : « Retour » du navigateur, clavier, barre du bas, messages, recherche ----------
+const sansIa = () => { if (origin !== 'null' && !localStorage.getItem('essai')) { localStorage.setItem('essai', 1); localStorage.setItem('thanksbob1', JSON.stringify({ v: 'home', step: 1, cur: 1, memOn: true, mem: [], perso: [], conv: null, nid: 10, code: '', gpu: true, people: [{ id: 1, n: 'Moi', r: 'parent', sans: 1 }], chats: [] })); } };
+// Une action lancée sans toucher l'écran : le curseur du clavier ne bouge pas.
+const agir = async (p, a) => { await p.evaluate(a => { const b = document.querySelector(`[data-a="${a}"]`) || Object.assign(document.querySelector('#app').appendChild(document.createElement('button')), { hidden: true }); b.dataset.a = a; b.click(); }, a); await pause(300); };
+const foyer = p => p.evaluate(() => { const a = document.activeElement; return a.id || a.dataset?.a || a.tagName; });
+
+await etape('« Retour » du navigateur : il ferme ce qui est ouvert, étage par étage, sans quitter l’application', async () => {
+  for (const tel of [true, false]) {
+    const { p, ctx, soucis } = await ouvrir({ tel, avant, page: '?langue=fr' }), u0 = p.url(), ou = (tel ? 'téléphone' : 'ordinateur') + ' : ';
+    const vu = () => p.evaluate(() => (document.querySelector('#dlg').open ? 'fenêtre sur ' : '') + (document.querySelector('#log .wrap') ? 'discussion' : document.querySelector('#app h1')?.textContent));
+    const retour = async () => { await p.goBack(); await pause(350); return vu(); };
+    assert.match(u0, /\?langue=fr$/);
+    await dire(p, 'Bonjour');
+    await agir(p, 'go:plus'); await agir(p, 'go:par'); await agir(p, 'rg:apparence'); await agir(p, 'langue');
+    assert.equal(await vu(), 'fenêtre sur Apparence');
+    assert.equal(await retour(), 'Apparence', ou + 'la fenêtre se ferme');
+    // « Suivant » ne rouvre rien et ne casse rien.
+    await p.goForward(); await pause(350); assert.equal(await vu(), 'Apparence');
+    assert.equal(await retour(), 'Paramètres', ou + 'la page des paramètres');
+    assert.equal(await retour(), 'Outils', ou + 'les paramètres');
+    assert.equal(await retour(), 'discussion', ou + 'l’écran d’avant');
+    // Un rechargement en chemin ne perd pas le fil.
+    await p.reload(); await p.waitForSelector('#app main'); await pause(500); assert.equal(await vu(), 'discussion');
+    assert.match(await retour(), /Ravi de vous revoir/, ou + 'la discussion');
+    assert.equal(p.url(), u0, 'l’adresse n’a pas changé');
+    // Un menu compte aussi, et les boutons « Retour » de l'application gardent le compte.
+    await toucher(p, 'plusmenu'); assert.equal(await p.locator('#dlg[open]').count(), 1);
+    await p.goBack(); await pause(350); assert.equal(await p.locator('#dlg[open]').count(), 0); assert.match(await vu(), /Ravi de vous revoir/);
+    await agir(p, 'go:par'); await agir(p, 'rg:apparence'); await agir(p, 'retourrg'); assert.equal(await vu(), 'Paramètres');
+    assert.match(await retour(), /Ravi de vous revoir/, ou + 'après un « Retour » de l’application');
+    assert.equal(await p.evaluate(() => history.state.n), 0); assert.equal(p.url(), u0);
+    assert.deepEqual(soucis, []);
+    await ctx.close();
+  }
+});
+
+await etape('clavier : on écrit sans cliquer, le curseur revient d’où il vient, « Annuler » d’abord', async () => {
+  const { p, ctx, soucis } = await ouvrir({ avant });
+  assert.equal(await foyer(p), 'say', 'à l’ouverture');
+  await p.keyboard.type('Bonjour'); assert.equal(await p.inputValue('#say'), 'Bonjour');
+  await p.keyboard.press('Enter'); await p.waitForSelector('#vif', { state: 'detached', timeout: 20000 }); await pause(500);
+  assert.equal(await foyer(p), 'say', 'après la réponse');
+  // Une lettre tapée hors de toute zone va dans le message.
+  await p.evaluate(() => document.activeElement.blur()); assert.equal(await foyer(p), 'BODY');
+  await p.keyboard.type('abc'); assert.equal(await p.inputValue('#say'), 'abc'); await p.fill('#say', '');
+  // Un texte sélectionné le reste : le curseur n'est pas repris pendant qu'on lit.
+  await p.evaluate(() => { document.activeElement.blur(); const r = document.createRange(); r.selectNodeContents(document.querySelector('.ai')); getSelection().removeAllRanges(); getSelection().addRange(r); });
+  await agir(p, 'big'); await agir(p, 'big');
+  assert.match(await p.evaluate(() => getSelection().toString()), /Réponse à : Bonjour/); assert.notEqual(await foyer(p), 'say');
+  await p.evaluate(() => getSelection().removeAllRanges());
+  // Le menu « Ajouter », fermé par Échap, rend le curseur à son bouton.
+  await p.focus('[data-a="plusmenu"]'); await p.keyboard.press('Enter'); await pause(300); assert.equal(await p.locator('#dlg[open]').count(), 1);
+  await p.keyboard.press('Escape'); await pause(300); assert.equal(await foyer(p), 'plusmenu');
+  // Les poignées de taille se voient quand le clavier les prend.
+  for (const k of ['menu', 'message']) {
+    await p.keyboard.press('Tab'); await p.focus(`.bord[data-bord="${k}"]`); await pause(350);
+    const s = await p.evaluate(k => { const e = document.querySelector(`.bord[data-bord="${k}"]`), a = getComputedStyle(e, '::after'); return { vise: e.matches(':focus-visible'), o: a.opacity, ombre: a.boxShadow, l: e.getAttribute('aria-label') }; }, k);
+    assert.ok(s.vise && s.o === '1' && s.ombre !== 'none', `la poignée « ${s.l} » se voit : ${JSON.stringify(s)}`);
+  }
+  // Une confirmation : le curseur est sur « Annuler », Entrée n'efface rien.
+  await agir(p, 'reset'); assert.equal(await p.locator('#dlg h1').textContent(), 'Effacer mes données ?');
+  assert.equal(await p.evaluate(() => document.activeElement.textContent), 'Annuler');
+  await p.keyboard.press('Enter'); await pause(300);
+  assert.equal(await p.locator('#dlg[open]').count(), 0); assert.match(await p.locator('#log').innerText(), /Réponse à : Bonjour/);
+  await agir(p, 'go:par'); await agir(p, 'rg:profils').catch(() => {});
+  assert.deepEqual(soucis, []);
+  await ctx.close();
+  // Sur un téléphone, rien ne prend le curseur : le clavier de l'écran ne sort pas tout seul.
+  const t = await ouvrir({ tel: true, avant });
+  assert.notEqual(await foyer(t.p), 'say'); await dire(t.p, 'Bonjour'); await t.p.evaluate(() => document.activeElement.blur());
+  await toucher(t.p, 'plusmenu'); await t.p.goBack(); await pause(350); assert.notEqual(await foyer(t.p), 'say');
+  await t.ctx.close();
+});
+
+await etape('barre d’écriture : rien ne passe dessous, à trois tailles de téléphone, et la page finit au-dessus', async () => {
+  // Ce que la page montre en bas : la fin du fondu (plus rien n'est visible au-delà), le haut de la barre, le bas du dernier élément une fois tout en bas.
+  const mesure = p => p.evaluate(() => {
+    const sc = document.querySelector('main .sc'), say = document.querySelector('.say'), r = sc.getBoundingClientRect();
+    const m = /rgba\(0, 0, 0, 0\) calc\(100% - ([\d.]+)px\)\)$/.exec(getComputedStyle(sc).maskImage || getComputedStyle(sc).webkitMaskImage);
+    sc.scrollTop = sc.scrollHeight;
+    const bas = Math.max(...[...sc.querySelectorAll('*')].filter(e => !e.children.length && e.getBoundingClientRect().height).map(e => e.getBoundingClientRect().bottom));
+    return { fondu: m ? r.bottom - m[1] : null, barre: say.getBoundingClientRect().top, bas, defile: sc.scrollHeight > sc.clientHeight };
+  });
+  const bon = (m, ou) => { assert.ok(m.fondu !== null && m.fondu <= m.barre + .5, `${ou} : le contenu disparaît avant la barre ${JSON.stringify(m)}`); assert.ok(m.bas <= m.barre + .5, `${ou} : le dernier élément finit au-dessus de la barre ${JSON.stringify(m)}`); };
+  for (const [l, h] of [[320, 568], [390, 844], [844, 390]]) for (const sombre of [false, true]) {
+    const neuf = () => nav.newContext({ viewport: { width: l, height: h }, isMobile: true, hasTouch: true, serviceWorkers: 'block', locale: 'fr-FR', colorScheme: sombre ? 'dark' : 'light' }), ou = `${l}×${h}${sombre ? ' sombre' : ''}`;
+    let { p, ctx } = await ouvrir({ ctx: await neuf(), avant: sansIa }); await pause(300);
+    const a = await mesure(p); bon(a, ou + ', accueil sans IA'); if (h < 600) assert.ok(a.defile, ou + ' : l’accueil défile');
+    await ctx.close();
+    ({ p, ctx } = await ouvrir({ ctx: await neuf(), avant }));
+    for (const t of ['Un', 'Deux', 'Trois']) await dire(p, t);
+    bon(await mesure(p), ou + ', discussion');
+    // La barre grandit avec le message : la page suit.
+    await p.fill('#say', 'un\ndeux\ntrois\nquatre\ncinq'); await pause(200);
+    bon(await mesure(p), ou + ', message de cinq lignes');
+    await ctx.close();
+  }
+});
+
+await etape('petit téléphone : pas de « ? » seul sur une ligne', async () => {
+  for (const l of [320, 360]) {
+    const { p, ctx } = await ouvrir({ ctx: await nav.newContext({ viewport: { width: l, height: 640 }, isMobile: true, hasTouch: true, serviceWorkers: 'block', locale: 'fr-FR' }), avant });
+    for (const a of ['go:home', 'go:plus']) {
+      await agir(p, a);
+      if (a === 'go:home' && l === 320) assert.ok(await p.evaluate(() => [...document.querySelectorAll('.idees b')].some(e => e.getBoundingClientRect().height > parseFloat(getComputedStyle(e).lineHeight) * 1.5)), 'à 320, une carte tient sur deux lignes : l’essai regarde bien un texte coupé');
+      // Dernière ligne de chaque texte qui finit par un signe : combien de lettres avec lui ?
+      const seuls = await p.evaluate(() => [...document.querySelectorAll('#app :is(b,em,h1,h2,p,span)')].filter(e => !e.children.length && /\S\s[?!:;»]$/.test(e.textContent) && e.getBoundingClientRect().width).map(e => {
+        const n = e.firstChild, t = n.data, r = document.createRange(), haut = i => { r.setStart(n, i); r.setEnd(n, i + 1); return Math.round(r.getBoundingClientRect().top); }, d = haut(t.length - 1);
+        let k = 0; for (let i = t.length - 1; i >= 0 && haut(i) === d; i--) k++;
+        return k < 4 && k < t.length ? t : '';
+      }).filter(Boolean));
+      assert.deepEqual(seuls, [], `largeur ${l}, ${a}`);
+    }
+    await ctx.close();
+  }
+});
+
+await etape('hors ligne : les logos des IA et les icônes de l’application restent', async () => {
+  const { p, ctx } = await ouvrir({ sw: true, avant });
+  await p.waitForFunction(() => crossOriginIsolated && navigator.serviceWorker.controller, null, { timeout: 15000 }); await p.waitForSelector('#app main'); await pause(1200);
+  await ctx.setOffline(true); await p.reload(); await p.waitForSelector('#app main'); await pause(600);
+  const recus = await p.evaluate(() => Promise.all(['img/ia/gemini.svg', 'img/ia/grok.svg', 'img/ia/groq.svg', 'img/ia/openrouter.svg', 'img/ia/claude.svg', 'img/web-192.png', 'img/web-512.png', 'img/plein-512.png', 'apple-touch-180.png', 'manifest.webmanifest'].map(u => fetch(u).then(r => r.ok ? '' : u, () => u))));
+  assert.deepEqual(recus.filter(Boolean), [], 'gardés pour le hors ligne');
+  await agir(p, 'go:mod'); await pause(400); if (await p.locator('[data-a="toutes"]').count()) await agir(p, 'toutes');
+  await pause(600);
+  const vides = await p.evaluate(() => Promise.all([...document.images].filter(i => /img\/ia\//.test(i.src)).map(i => i.decode().then(() => i.naturalWidth ? '' : i.src, () => i.src))));
+  assert.ok(vides.length > 3, 'la page des IA montre des logos'); assert.deepEqual(vides.filter(Boolean), [], 'chaque logo s’affiche sans Internet');
+  await ctx.close();
+});
+
+await etape('discussion supprimée : pas de corbeille sous le pouce, « Annuler » dix secondes, au clavier aussi, sans rien couvrir', async () => {
+  // Téléphone : la corbeille est dans le menu de la discussion, et le message ne couvre ni la barre ni un bouton.
+  let { p, ctx, soucis } = await ouvrir({ tel: true, avant });
+  await dire(p, 'Bonjour');
+  assert.equal(await p.locator('.top [data-a^="del:"]').count(), 0, 'plus de corbeille à côté du nom de l’IA');
+  await toucher(p, 'filmenu'); assert.match(await p.locator('#dlg').innerText(), /Supprimer/);
+  await p.locator('#dlg [data-a^="dufil:del"]').click(); await pause(400);
+  const libre = () => p.evaluate(() => {
+    const t = document.querySelector('#toast').getBoundingClientRect(), sc = document.querySelector('main .sc'), r = sc.getBoundingClientRect(), say = document.querySelector('.say')?.getBoundingClientRect();
+    const m = /rgba\(0, 0, 0, 0\) calc\(100% - ([\d.]+)px\)\)$/.exec(getComputedStyle(sc).maskImage);
+    // Les boutons encore visibles (au-dessus du fondu) que le message toucherait.
+    const dessous = [...document.querySelectorAll('#app :is(button,a,input,textarea,[role=switch])')].filter(e => { const b = e.getBoundingClientRect(); return b.width && !e.closest('.sc') && b.bottom > t.top + 1 && b.top < t.bottom - 1 && b.right > t.left && b.left < t.right; }).map(e => e.dataset.a || e.id || e.tagName);
+    return { texte: document.querySelector('#toast').hidden ? '' : document.querySelector('#toast').innerText, haut: t.top, bas: t.bottom, fondu: m ? r.bottom - m[1] : null, barre: say ? say.top : null, dessous, couvre: !!say && say.bottom > t.top + 1 && say.top < t.bottom - 1 };
+  });
+  let m = await libre(); assert.match(m.texte, /Discussion supprimée\s*Annuler/);
+  assert.ok(m.fondu !== null && m.fondu <= m.haut + .5 && m.bas <= m.barre + .5 && !m.couvre && !m.dessous.length, 'accueil : ' + JSON.stringify(m));
+  await agir(p, 'go:par'); await agir(p, 'rg:apparence'); await p.evaluate(() => { const s = document.querySelector('main .sc'); s.scrollTop = s.scrollHeight / 3; });
+  m = await libre(); assert.ok(m.texte && m.fondu !== null && m.fondu <= m.haut + .5 && !m.dessous.length, 'paramètres : ' + JSON.stringify(m));
+  await pause(6500); assert.match((await libre()).texte, /Annuler/, 'encore là après sept secondes');
+  await p.locator('#toast button').click(); await pause(300); await agir(p, 'go:home'); await toucher(p, 'menu');
+  assert.match(await p.locator('#dlg .thr').innerText(), /Bonjour/, 'la discussion est revenue');
+  assert.deepEqual(soucis, []); await ctx.close();
+  // Ordinateur : Tab va d'abord sur « Annuler », et Ctrl + Z annule.
+  ({ p, ctx, soucis } = await ouvrir({ avant }));
+  await dire(p, 'Bonjour'); const liste = () => p.locator('nav.side .thr').innerText();
+  await p.locator('.top [data-a^="del:"]').click(); await pause(400); assert.doesNotMatch(await liste(), /Bonjour/);
+  assert.equal(await p.locator('#toast').getAttribute('role'), 'status');
+  await p.keyboard.press('Tab'); assert.equal(await p.evaluate(() => document.activeElement.textContent), 'Annuler');
+  await p.keyboard.press('Enter'); await pause(300); assert.match(await liste(), /Bonjour/, 'Tab puis Entrée');
+  await p.locator('nav.side .thr button').first().click(); await pause(300); await p.locator('.top [data-a^="del:"]').click(); await pause(400); assert.doesNotMatch(await liste(), /Bonjour/);
+  m = await libre(); assert.ok(m.fondu !== null && m.fondu <= m.haut + .5 && !m.couvre && !m.dessous.length, 'ordinateur : ' + JSON.stringify(m));
+  await p.keyboard.press('Control+z'); await pause(300); assert.match(await liste(), /Bonjour/, 'Ctrl + Z');
+  assert.equal(await p.locator('#toast').isHidden(), true);
+  assert.deepEqual(soucis, []); await ctx.close();
+});
+
+await etape('recherche des discussions : dans le texte des messages aussi, sans accent ni majuscule, avec le passage trouvé', async () => {
+  const { p, ctx, soucis } = await ouvrir({ avant });
+  await dire(p, 'Bonjour'); await agir(p, 'go:home'); await dire(p, 'Quel été à Orléans');
+  const liste = p.locator('nav.side .thr'), chercher = async t => { await p.fill('nav.side #q', t); await pause(200); };
+  await chercher('REPONSE'); assert.equal(await liste.locator('button').count(), 2, 'le mot des réponses');
+  assert.deepEqual(await liste.locator('.ext mark').allTextContents(), ['Réponse', 'Réponse']);
+  assert.match(await liste.locator('.ext').first().innerText(), /^Réponse à : /);
+  await chercher('ete a orleans'); assert.equal(await liste.locator('button').count(), 1); assert.match(await liste.innerText(), /Quel été à Orléans/);
+  await chercher('introuvable'); assert.match(await liste.innerText(), /Aucun résultat\./);
+  await chercher(''); assert.equal(await liste.locator('button').count(), 2); assert.equal(await liste.locator('.ext').count(), 0);
+  // Sur téléphone, la recherche du menu trouve pareil.
+  await p.setViewportSize({ width: 390, height: 844 }); await pause(400); await agir(p, 'go:home'); await toucher(p, 'menu'); await toucher(p, 'chercher');
+  await p.fill('#dlg #q', 'reponse a : bonjour'); await pause(200);
+  assert.equal(await p.locator('#dlg .thr button').count(), 1); assert.equal(await p.locator('#dlg .thr .ext mark').textContent(), 'Réponse à : Bonjour');
+  assert.deepEqual(soucis, []);
+  await ctx.close();
+});
+
 await etape('Working Bob : groupes, lien invité, fenêtre à part, pages des outils', async () => {
   const { p, ctx, soucis } = await ouvrir({ avant: avant + `;(${() => { const x = JSON.parse(localStorage.getItem('thanksbob1')); if (x && !x.outilsEssai) { x.theme = 'terminal'; x.outilsEssai = 1; x.chats = [{ id: 901, who: x.cur, a: 'code', t: 'Panier du site', ms: [{ me: 1, t: 'Écris à lea@exemple.fr' }, { t: 'Voici **le panier** : [ici](https://exemple.fr/x)', m: 'Bob' }] }, { id: 902, who: x.cur, a: 'code', t: 'Autre sujet', ms: [{ me: 1, t: 'Bonjour' }, { t: 'Salut', m: 'Bob' }] }]; localStorage.setItem('thanksbob1', JSON.stringify(x)); } }})()` });
   const agir = async a => { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); }, a); await pause(250); };
@@ -1008,6 +1296,179 @@ await etape('IA installée : « Arrêter » marche pendant l’ouverture, et un 
   await p.waitForSelector('#vif', { state: 'detached', timeout: 5000 });
   assert.match(await p.locator('#log').innerText(), /Réponse arrêtée\./);
   assert.equal(await p.locator('[data-a="stop"]').count(), 0, 'le bouton Arrêter a disparu');
+  await ctx.close();
+});
+
+// ---------- Fiabilité des réponses et du démarrage ----------
+const gardes = p => p.evaluate(() => new Promise(ok => { const r = indexedDB.open('thanksbob', 1); r.onsuccess = () => { const d = r.result, t = d.transaction(['etat', 'chats']), o = {}; t.objectStore('etat').get('etat').onsuccess = e => o.etat = e.target.result; t.objectStore('chats').getAll().onsuccess = e => o.chats = e.target.result; t.oncomplete = () => { d.close(); ok(o); }; }; }));
+const boutonsFil = async p => (await p.locator('#log .tools').last().locator('button').allInnerTexts()).map(x => x.trim());
+const corsIa = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-expose-headers': '*' };
+/** Remplace les réponses du serveur d'IA de la personne : `rep()` rend { status, headers, body }. */
+const iaJouee = rep => c => c.route(`http://127.0.0.1:${IA}/v1/chat/completions`, r => r.request().method() === 'OPTIONS' ? r.fulfill({ status: 204, headers: corsIa }) : (x => x.coupe ? r.abort('connectionreset') : r.fulfill({ status: x.status || 200, headers: { ...corsIa, 'content-type': 'text/event-stream', ...x.headers }, body: x.body ?? '' }))(rep()));
+
+await etape('réponse coupée : après un rechargement ou « Arrêter », le début reste, marqué, avec « Continuer » et « Réessayer »', async () => {
+  const { p, ctx, soucis } = await ouvrir({ avant });
+  const ecrit = mot => p.waitForFunction(m => (document.querySelector('#vif')?.innerText || '').includes(m), mot);
+  // La page est rechargée en pleine réponse.
+  await p.fill('#say', 'Racontez panne-longue une longue histoire de marin breton parti pêcher au large'); await p.keyboard.press('Enter'); await ecrit('Réponse à : Racontez'); await pause(1500);
+  await p.reload(); await p.waitForSelector('#app main'); await pause(600);
+  let t = await p.locator('#log').innerText();
+  assert.match(t, /Réponse à : Racontez/, 'le début reçu est gardé'); assert.match(t, /Réponse interrompue\./); assert.equal(await p.locator('#vif').count(), 0);
+  assert.deepEqual(await boutonsFil(p), ['Continuer', 'Réessayer', 'Copier'], 'ni « Écouter » ni « Plus… » sur une réponse coupée');
+  assert.equal((await gardes(p)).chats[0].ms.at(-1).nf, 1, 'la marque est gardée avec le message');
+  // « Continuer » : le début reste dans la discussion, l'IA le reçoit et reprend.
+  await toucher(p, 'continuer'); await p.waitForSelector('#vif', { state: 'detached', timeout: 20000 }); await pause(400);
+  const m = faux.vus.demandes.at(-1).messages; assert.deepEqual(m.map(x => x.role), ['system', 'user', 'assistant', 'user']); assert.match(m[2].content, /^Réponse à : Racontez/); assert.match(m[3].content, /^Continuer la réponse/);
+  assert.match(await derniere(p).innerText(), /Réponse à : Continuer la réponse/); assert.deepEqual((await boutonsFil(p)).slice(0, 2), ['Écouter', 'Copier']);
+  assert.equal((await p.locator('#log').innerText()).match(/Réponse interrompue\./g).length, 1, 'l’ancien début garde sa marque, sans boutons');
+  // « Arrêter » au milieu du texte.
+  await p.fill('#say', 'Décrivez panne-longue la mer du Nord'); await p.keyboard.press('Enter'); await ecrit('Réponse à : Décrivez'); await toucher(p, 'stop');
+  await p.waitForSelector('#vif', { state: 'detached' }); await pause(300);
+  assert.match(await derniere(p).innerText(), /^Réponse à : Décrivez/); assert.deepEqual(await boutonsFil(p), ['Continuer', 'Réessayer', 'Copier']); assert.equal((await p.locator('#log').innerText()).match(/Réponse interrompue\./g).length, 2);
+  await toucher(p, 'refaire'); await p.waitForSelector('#vif', { state: 'detached', timeout: 20000 }); await pause(400);
+  assert.equal((await derniere(p).innerText()).trim(), 'Réponse à : Décrivez panne-longue la mer du Nord'); assert.equal((await p.locator('#log').innerText()).match(/Réponse interrompue\./g).length, 1, '« Réessayer » remplace le début par une réponse entière');
+  // Un second message pendant une réponse : il attend dans la zone d'écriture, et la première réponse arrive entière.
+  const n = faux.vus.demandes.length;
+  await p.fill('#say', 'Expliquez panne-longue le vent'); await p.keyboard.press('Enter'); await ecrit('Réponse à : Expliquez');
+  await p.fill('#say', 'Deuxième question'); await p.keyboard.press('Enter'); await pause(300);
+  assert.match(await p.locator('#toast').innerText(), /Attendez la fin de la réponse\./); assert.equal(await p.inputValue('#say'), 'Deuxième question');
+  await p.waitForSelector('#vif', { state: 'detached', timeout: 20000 }); await pause(400);
+  assert.equal((await derniere(p).innerText()).trim(), 'Réponse à : Expliquez panne-longue le vent'); assert.equal(faux.vus.demandes.length, n + 1, 'rien d’autre n’est parti'); assert.equal(await p.inputValue('#say'), 'Deuxième question');
+  // Rechargée avant le premier mot : la question reste, avec « Réessayer ».
+  await p.fill('#say', 'Question panne-silence restée sans réponse'); await p.keyboard.press('Enter'); await p.waitForSelector('#vif', { state: 'attached' }); await pause(700);
+  await p.reload(); await p.waitForSelector('#app main'); await pause(600);
+  assert.match(await p.locator('#log .me').last().innerText(), /restée sans réponse/); assert.deepEqual(await boutonsFil(p), ['Réessayer']);
+  await toucher(p, 'refaire'); await p.waitForSelector('#vif', { state: 'attached' }); assert.equal(await p.locator('#log .me').count(), 5, 'la question n’est ni perdue ni doublée'); await toucher(p, 'stop');
+  assert.deepEqual(soucis, []);
+  await ctx.close();
+});
+
+await etape('flux abîmé ou coupé : un morceau illisible est passé, et le début d’une réponse coupée n’est jamais jeté', async () => {
+  const ev = t => 'data: ' + JSON.stringify({ choices: [{ delta: { content: t } }] }) + '\n\n';
+  // Serveur de la personne : des événements illisibles au milieu du flux.
+  let { p, ctx } = await ouvrir({ avant, routes: iaJouee(() => ({ body: ev('Avant. ') + 'data: {"choices":[{"delta":{"content":"cass\n\n' + 'data: null\n\ndata: 42\n\ndata: {"choices":[]}\n\n' + 'data: {"choices":[{"delta":{"content":{"x":1}}}]}\n\n' + ev('Après.') + 'data: [DONE]\n\n' })) });
+  await dire(p, 'Bonjour'); assert.equal((await derniere(p).innerText()).trim(), 'Avant. Après.'); assert.equal(await p.locator('.ai.err').count(), 0); assert.doesNotMatch(await p.locator('#log').innerText(), /interrompue/);
+  await ctx.close();
+  // La connexion lâche en route : le début reste, la raison est dite.
+  ({ p, ctx } = await ouvrir({ avant }));
+  await dire(p, 'Parlez panne-coupure de la pluie et du beau temps'); assert.match(await derniere(p).innerText(), /^Réponse à : Parlez/); assert.equal(await p.locator('.ai.err').count(), 0);
+  assert.match(await p.locator('#log').innerText(), /Réponse interrompue\. Le serveur ne répond pas\. Vérifiez votre connexion/); assert.deepEqual(await boutonsFil(p), ['Continuer', 'Réessayer', 'Copier']);
+  await ctx.close();
+  // Une IA reliée par une clé s'arrête parce que la réponse est trop longue, une autre sans dire qu'elle a fini.
+  const sse = l => l.map(e => 'data: ' + JSON.stringify(e) + '\n\n').join(''); let corps = sse([{ type: 'response.output_text.delta', delta: 'Un long début de réponse' }, { type: 'response.incomplete', response: { status: 'incomplete', model: 'gpt-6-luna', output: [], usage: { input_tokens: 5, output_tokens: 9 } } }]);
+  ({ p, ctx } = await ouvrir({ avant: avecCles({ openai: GPT }, { model: 'p-gpt-6-luna' }), routes: c => c.route('https://api.openai.com/**', r => r.request().method() === 'OPTIONS' ? r.fulfill({ status: 204, headers: corsIa }) : r.fulfill({ status: 200, headers: { ...corsIa, 'content-type': 'text/event-stream' }, body: corps })) }));
+  await dire(p, 'Bonjour'); assert.equal((await derniere(p).innerText()).trim(), 'Un long début de réponse');
+  assert.match(await p.locator('#log').innerText(), /Réponse interrompue\. La réponse était trop longue/); assert.deepEqual((await boutonsFil(p)).slice(0, 3), ['Continuer', 'Réessayer', 'Copier']);
+  corps = sse([{ type: 'response.output_text.delta', delta: 'Début utile, puis plus rien' }]); await toucher(p, 'refaire'); await p.waitForSelector('#vif', { state: 'detached' }); await pause(400);
+  assert.equal((await derniere(p).innerText()).trim(), 'Début utile, puis plus rien'); assert.match(await p.locator('#log').innerText(), /Réponse interrompue\. La réponse de OpenAI s’est interrompue avant la fin\./);
+  await ctx.close();
+});
+
+await etape('deux onglets sur la même discussion : chacun envoie pendant la réponse de l’autre, rien n’est perdu', async () => {
+  const { p, ctx, soucis } = await ouvrir({ avant });
+  await dire(p, 'Message un de A'); await pause(900);
+  const b = await ctx.newPage(); b.on('pageerror', e => soucis.push('B : ' + e.message)); await b.goto(ICI); await b.waitForSelector('#app main'); await pause(500);
+  await agis(b, 'open:' + (await gardes(p)).chats[0].id); assert.match(await b.locator('#log').innerText(), /Réponse à : Message un de A/);
+  await p.fill('#say', 'Ensemble A panne-longue'); await b.fill('#say', 'Ensemble B panne-longue');
+  await p.keyboard.press('Enter'); await pause(800); await b.keyboard.press('Enter'); await pause(900);
+  assert.doesNotMatch(await p.locator('#log').innerText() + await b.locator('#log').innerText(), /interrompue/, 'la réponse qui s’écrit dans l’autre onglet n’est pas dite interrompue');
+  await p.waitForSelector('#vif', { state: 'detached', timeout: 20000 }); await b.waitForSelector('#vif', { state: 'detached', timeout: 20000 }); await pause(2000);
+  const tout = /Message un de A[\s\S]*Réponse à : Message un de A[\s\S]*Réponse à : Ensemble A panne-longue[\s\S]*Réponse à : Ensemble B panne-longue/;
+  for (const x of [p, b]) { const t = await x.locator('#log').innerText(); assert.match(t, tout); assert.doesNotMatch(t, /interrompue/); assert.equal(await x.locator('#log .me').count(), 3); }
+  const ms = (await gardes(p)).chats[0].ms; assert.deepEqual(ms.map(g => g.t), ['Message un de A', 'Réponse à : Message un de A', 'Ensemble A panne-longue', 'Réponse à : Ensemble A panne-longue', 'Ensemble B panne-longue', 'Réponse à : Ensemble B panne-longue']); assert.ok(ms.every(g => !g.nf));
+  await p.reload(); await p.waitForSelector('#app main'); await pause(500); assert.match(await p.locator('#log').innerText(), tout);
+  assert.deepEqual(soucis, []);
+  await ctx.close();
+});
+
+await etape('appareil plein : l’application s’ouvre quand même, et le dit une fois', async () => {
+  const plein = () => { Storage.prototype.setItem = function () { throw new DOMException('The quota has been exceeded.', 'QuotaExceededError'); }; };
+  const { p, ctx, soucis } = await ouvrir({ avant: avant + `;(${plein})()` });
+  assert.equal(await titre(p), 'Bonjour'); await pause(600);
+  assert.match(await p.locator('#toast').innerText(), /Cet appareil n’a plus de place : vos derniers réglages ne sont pas gardés/);
+  await dire(p, 'Bonjour'); assert.match(await derniere(p).innerText(), /Réponse à : Bonjour/);
+  await agis(p, 'go:par'); assert.equal(await titre(p), 'Paramètres');
+  assert.deepEqual(soucis, []);
+  await ctx.close();
+});
+
+await etape('données abîmées : l’application s’ouvre, garde ce qui est sain ; sinon un écran simple propose de réessayer ou de repartir de zéro', async () => {
+  const abime = port => { if (origin === 'null' || localStorage.getItem('essai')) return; localStorage.setItem('essai', 1);
+    localStorage.setItem('thanksbob-cles', '{"1":{"openai":{"cle":"sk-aaaaaaaaaaaaaaaaaaaaaaaaaaaa","l":[null,5,{}]},"mistral":null},"2":7}');
+    localStorage.setItem('thanksbob1', JSON.stringify({ v: 'chat', conv: 6, cur: 9, step: 'x', mem: [null, 5, { t: 7 }], perso: [null, 5, { id: 1 }], theme: 5, at: 'non', nid: 'abc', srv: { url: 'http://127.0.0.1:' + port, l: ['bob-essai', null] },
+      people: [null, { id: 1, n: '', r: 'parent', sans: 1, model: 12345, niv: 'abc', fav: 'x', lent: 'y', allow: 7, conso: 'x', heures: [1] }],
+      chats: [null, 'texte', { id: 'x' }, { id: 5, ms: null }, { id: 6, who: 1, a: 'inconnu', t: 'Vieille discussion', ts: 'hier', ms: [null, { me: 1, t: 'Ancienne question' }, { t: 7 }, {}] }] })); };
+  let { p, ctx, soucis } = await ouvrir({ avant: `(${abime})(${IA})` });
+  assert.match(await p.locator('#log').innerText(), /Ancienne question/, 'la discussion saine est gardée et ouverte');
+  await dire(p, 'Bonjour'); assert.match(await derniere(p).innerText(), /Réponse à : Bonjour/, 'on peut envoyer, et les tokens se comptent sans erreur');
+  await agis(p, 'go:par'); assert.equal(await titre(p), 'Paramètres', 'un prénom vide n’empêche pas d’ouvrir les paramètres'); await pause(600);
+  // Une entrée abîmée parmi les discussions gardées dans la base du navigateur : les autres restent.
+  await p.goto(ICI + 'manifest.webmanifest');
+  await p.evaluate(() => new Promise(ok => { const r = indexedDB.open('thanksbob', 1); r.onsuccess = () => { const t = r.result.transaction(['chats', 'images'], 'readwrite'); t.objectStore('chats').put(null, 2); t.objectStore('chats').put('texte', 3); t.objectStore('images').put('pas une image', 'i1'); t.oncomplete = () => { r.result.close(); ok(); }; }; }));
+  await p.goto(ICI); await p.waitForSelector('#app main'); await pause(400);
+  assert.notEqual(await titre(p), 'L’IA open source, pour tous', 'pas de retour à la page de bienvenue'); await agis(p, 'open:6'); assert.match(await p.locator('#log').innerText(), /Ancienne question[\s\S]*Réponse à : Bonjour/);
+  assert.deepEqual(soucis, []);
+  await ctx.close();
+  // Dernier recours : l'application tombe avant son premier écran (ici, un fichier qui lève une erreur).
+  const casse = c => c.route('**/js/phrases.js', r => r.fulfill({ contentType: 'text/javascript', body: 'export const PHRASES_BOB = [], phrase = () => "", autre = () => 0; throw new Error("essai du dernier recours");' }));
+  ({ p, ctx, soucis } = await ouvrir({ avant, routes: casse }));
+  assert.equal(await titre(p), 'L’application n’a pas pu s’ouvrir'); assert.match(await p.locator('#app').innerText(), /Rien n’a été effacé/);
+  assert.deepEqual(await p.locator('#app button').allInnerTexts(), ['Réessayer', 'Repartir de zéro']); assert.ok(soucis.some(x => /essai du dernier recours/.test(x)), 'l’erreur reste visible dans la console');
+  await p.getByText('Repartir de zéro').click(); assert.equal(await titre(p), 'Repartir de zéro ?');
+  const [copie] = await Promise.all([p.waitForEvent('download'), p.getByText('Télécharger une copie').click()]);
+  const lu = JSON.parse(await (await import('node:fs/promises')).readFile(await copie.path(), 'utf8')); assert.match(copie.suggestedFilename(), /^thanksbob-donnees-.*\.json$/); assert.match(lu.thanksbob1, /bob-essai/); assert.ok(!/thanksbob-cles|sk-/.test(JSON.stringify(lu)), 'la copie ne contient aucune clé');
+  await p.getByText('Annuler').click(); assert.equal(await titre(p), 'L’application n’a pas pu s’ouvrir'); assert.equal(await p.evaluate(() => !!localStorage.getItem('thanksbob1')), true, 'rien n’est effacé sans le demander');
+  await p.getByText('Repartir de zéro').click(); await p.getByText('Tout effacer et repartir').click(); await p.waitForLoadState('load'); await p.waitForSelector('#app main');
+  assert.equal(await p.evaluate(() => localStorage.getItem('thanksbob1')), null);
+  await ctx.close();
+  // Un fichier de l'application ne se charge pas : ce n'est pas une donnée abîmée, on ne propose pas d'effacer.
+  ({ p, ctx } = await ouvrir({ avant, routes: c => c.route('**/js/phrases.js', r => r.abort()) }));
+  assert.equal(await titre(p), 'L’application n’a pas pu s’ouvrir'); assert.match(await p.locator('#app').innerText(), /n’a pas pu être chargé/); assert.deepEqual(await p.locator('#app button').allInnerTexts(), ['Réessayer']);
+  await ctx.close();
+});
+
+await etape('erreurs du serveur d’IA : chaque cas a son message, avec ce que le serveur en dit', async () => {
+  let rep = {};
+  const { p, ctx } = await ouvrir({ avant, routes: iaJouee(() => rep) }), json = { 'content-type': 'application/json' };
+  const cas = async (r, attendu) => { rep = r; await dire(p, 'Bonjour'); assert.match(await derniere(p).innerText(), attendu); assert.equal(await derniere(p).evaluate(e => e.classList.contains('err')), true); assert.deepEqual(await boutonsFil(p), ['Réessayer']); };
+  await cas({ status: 500, headers: json, body: JSON.stringify({ error: { message: 'Le modèle est en panne' } }) }, /^Le serveur a répondu par une erreur \(500\) : Le modèle est en panne$/);
+  await cas({ status: 404, headers: { 'content-type': 'text/plain' }, body: '<html>Not Found</html>' }, /^Le serveur a répondu par une erreur \(404\)\. Réessayez, ou choisissez une autre IA\.$/);
+  await cas({ status: 400, headers: json, body: JSON.stringify({ error: 'modèle inconnu' }) }, /erreur \(400\) : modèle inconnu/);
+  await cas({ status: 503, headers: json, body: '{}' }, /^Le serveur est surchargé\. Réessayez dans un instant\.$/);
+  await cas({ status: 429, headers: json, body: '{}' }, /^Le serveur reçoit trop de demandes\. Réessayez dans un instant\.$/);
+  await cas({ status: 429, headers: { ...json, 'retry-after': '3600' }, body: '{}' }, /^La limite est atteinte jusqu’à \d\d:\d\d\. Réessayez ensuite\.$/);
+  await cas({ status: 401, headers: json, body: '{}' }, /Le serveur a refusé la clé/);
+  await cas({ status: 200, headers: { 'content-type': 'text/html' }, body: '<html><body>Portail captif : connectez-vous</body></html>' }, /^Cette adresse ne répond pas comme un serveur d’IA\. Sur un Wi-Fi public/);
+  await cas({ coupe: 1 }, /^Le serveur ne répond pas\. Vérifiez votre connexion/);
+  // Un serveur qui répond d'un bloc, sans flux, est compris aussi.
+  rep = { status: 200, headers: json, body: JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'Réponse d’un seul bloc.' }, finish_reason: 'stop' }] }) }; await dire(p, 'Bonjour'); assert.equal((await derniere(p).innerText()).trim(), 'Réponse d’un seul bloc.');
+  await ctx.close();
+});
+
+await etape('une IA qui ne répond pas : après un silence, c’est dit et « Arrêter » est mis en avant, sans couper une réponse qui avance', async () => {
+  const { p, ctx, soucis } = await ouvrir({ avant: avant + ';window.thanksbobSilence = 1200' });   // le délai réel : 30 secondes, 1 à 2 minutes pour les IA qui réfléchissent longtemps
+  await p.fill('#say', 'Dites panne-silence quelque chose'); await p.keyboard.press('Enter'); await p.waitForSelector('#vif', { state: 'attached' }); await pause(500);
+  assert.equal(await p.locator('#long').count(), 0, 'rien n’est dit avant le délai');
+  await p.waitForSelector('#long', { timeout: 5000 }); assert.match(await p.locator('#long').innerText(), /C’est long\. Vous pouvez attendre encore, ou arrêter et réessayer\./);
+  assert.equal(await p.locator('[data-a="stop"].insiste').count(), 1); assert.equal(await p.locator('#vif').count(), 1, 'la réponse n’est pas coupée d’office');
+  await toucher(p, 'stop'); await p.waitForSelector('#vif', { state: 'detached' }); assert.match(await p.locator('#log').innerText(), /Réponse arrêtée\./); assert.equal(await p.locator('#long').count(), 0);
+  // Une réponse lente mais qui avance : jamais d'alerte.
+  let vu = 0; await p.fill('#say', 'Racontez panne-longue une histoire'); await p.keyboard.press('Enter');
+  for (let i = 0; i < 40 && (i < 3 || await p.locator('#vif').count()); i++) { vu += await p.locator('#long').count(); await pause(150); }
+  assert.equal(vu, 0); assert.equal((await derniere(p).innerText()).trim(), 'Réponse à : Racontez panne-longue une histoire');
+  assert.deepEqual(soucis, []);
+  await ctx.close();
+});
+
+await etape('un message écrit mais pas envoyé revient après un rechargement, dans sa discussion', async () => {
+  const { p, ctx } = await ouvrir({ avant });
+  await p.fill('#say', 'Écrit à l’accueil, pas envoyé'); await pause(700);
+  await p.reload(); await p.waitForSelector('#app main'); assert.equal(await p.inputValue('#say'), 'Écrit à l’accueil, pas envoyé');
+  await p.fill('#say', ''); await dire(p, 'Bonjour');
+  await p.fill('#say', 'Une suite pas encore envoyée'); await pause(700);
+  await p.reload(); await p.waitForSelector('#app main'); assert.match(await p.locator('#log').innerText(), /Réponse à : Bonjour/); assert.equal(await p.inputValue('#say'), 'Une suite pas encore envoyée');
+  await p.locator('#say').focus(); await p.keyboard.press('Enter'); await p.waitForSelector('#vif', { state: 'detached', timeout: 20000 }); await pause(700);
+  await p.reload(); await p.waitForSelector('#app main'); assert.equal(await p.inputValue('#say'), '', 'une fois envoyé, il ne revient plus'); assert.match(await p.locator('#log').innerText(), /Réponse à : Une suite pas encore envoyée/);
   await ctx.close();
 });
 
