@@ -53,11 +53,14 @@ private struct Ruban: View {
 }
 /// La barre de voix, à gauche de la discussion : que des boutons, avec un ruban entre eux.
 struct BarreVoix: View {
+    /// Couchée, sans son ruban, quand la fenêtre est trop basse.
+    var couche = false
     @Environment(Chantier.self) private var c
     private let v = Voix.commune
     var body: some View {
         let r = c.donnees.voix ?? ReglagesVoix()
-        VStack(spacing: 4) {
+        let rang = couche ? AnyLayout(HStackLayout(spacing: 4)) : AnyLayout(VStackLayout(spacing: 4))
+        rang {
             switch v.moment {
             case .repos:
                 b("mic", L("Parler sans s’arrêter")) { v.dicter() }; ruban
@@ -80,10 +83,9 @@ struct BarreVoix: View {
                 b("checkmark", L("Terminer")) { v.taire() }
             }
         }
-        .padding(4).frame(width: 40).frame(minHeight: 156, maxHeight: 460).verre(15).accessibilityElement(children: .contain).accessibilityLabel(L("Voix"))
-        .onDisappear { v.quitter() }
+        .padding(4).frame(width: couche ? nil : 40).frame(minHeight: couche ? 40 : 156, maxHeight: couche ? 40 : 460).verre(15).accessibilityElement(children: .contain).accessibilityLabel(L("Voix"))
     }
-    private var ruban: some View { Ruban(v: v).padding(.horizontal, -4).frame(maxHeight: .infinity) }
+    @ViewBuilder private var ruban: some View { if !couche { Ruban(v: v).padding(.horizontal, -4).frame(maxHeight: .infinity) } }
     private enum Genre { case simple, vif, oui, non, bleu }
     private func b(_ i: String, _ n: String, _ g: Genre = .simple, _ f: @escaping () -> Void) -> some View {
         Button(action: f) {
@@ -139,10 +141,13 @@ struct AvecVoix: ViewModifier {
     @State private var taille = CGSize(width: 1000, height: 700)
     func body(content: Content) -> some View {
         @Bindable var v = Voix.commune
-        let la = c.donnees.voix?.barre != false && c.voixIci && taille.height > 156 + 174 && taille.width > 340, etroit = taille.width / CGFloat(1 + c.cotes.count) < 900
-        content.padding(.leading, la && etroit ? 56 : 0)
+        // Une fenêtre basse couche la barre au lieu de la cacher : jamais de micro ouvert sans elle.
+        let la = c.donnees.voix?.barre != false && c.voixIci, bas = taille.height <= 156 + 174, etroit = taille.width / CGFloat(1 + c.cotes.count) < 900
+        content.padding(.leading, la && !bas && etroit ? 56 : 0)
+            .safeAreaInset(edge: .top, spacing: 0) { if la && bas { HStack { BarreVoix(couche: true); Spacer() }.padding(.leading, 16).padding(.top, 6) } }
+            .overlay(alignment: .topLeading) { if la && !bas { BarreVoix().padding(.leading, 16).padding(.top, 12).padding(.bottom, 162) } }
             .onGeometryChange(for: CGSize.self) { $0.size } action: { taille = $0 }
-            .overlay(alignment: .topLeading) { if la { BarreVoix().padding(.leading, 16).padding(.top, 12).padding(.bottom, 162) } }
+            .onChange(of: la) { if !la { v.quitter() } }
             .sheet(isPresented: $v.boite) { MesYaps() }.sheet(isPresented: $v.aide) { AideVoix() }
             .onAppear { v.chantier = c }.onChange(of: c.voixIci) { if !c.voixIci { v.quitter() } }
     }

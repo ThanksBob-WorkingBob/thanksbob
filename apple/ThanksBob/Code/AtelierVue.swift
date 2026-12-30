@@ -369,9 +369,9 @@ private struct Saisie: View {
                     if c.donnees.voix?.barre == false, fil?.id == c.fil?.id { let y = Voix.commune.moment == .yap; Bouton(y ? "mic.fill" : "mic", y ? L("J’ai fini") : L("Parler sans s’arrêter"), actif: y) { Voix.commune.dicter() } }
                     Button { if c.ias.isEmpty { c.relier = .anthropic } else { choixIA = true } } label: {
                         HStack(spacing: 7) {
-                            if c.auto { Image(systemName: "wand.and.sparkles"); Text(L("Auto")) } else if let x = c.ia { LogoIA(nom: x.nom, cote: 22); Text(x.nom); if let a = x.api, !Prix.efforts(a).isEmpty { Text(c.effort(x).nom).foregroundStyle(Palette.doux) } } else { Text(L("Choisir une IA")) }
+                            if c.auto { Image(systemName: "wand.and.sparkles"); Text(L("Auto")) } else if let x = c.ia { LogoIA(nom: x.nom, cote: 22); if c.cotes.isEmpty { Text(x.nom) }; if c.cotes.isEmpty, let a = x.api, !Prix.efforts(a).isEmpty { Text(c.effort(x).nom).foregroundStyle(Palette.doux) } } else { Text(L("Choisir une IA")) }
                         }
-                        .contentShape(.rect)
+                        .contentShape(.rect).accessibilityLabel(c.auto ? L("Auto") : c.ia?.nom ?? L("Choisir une IA"))
                     }
                     .buttonStyle(.plain).font(.system(size: 13.5, weight: .medium)).keyboardShortcut("m", modifiers: [.command, .shift]).repere(.ia)
                     .popover(isPresented: $choixIA, arrowEdge: .top) { ChoixIA { choixIA = false } }

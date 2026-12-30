@@ -45,6 +45,8 @@ final class Voix: NSObject, AVSpeechSynthesizerDelegate {
     /// Pour les essais : ce que la voix fait à cet instant.
     var etatEssai: String { "\(moment) écoute \(ecoute) pause \(pause) bob \(bob) pense \(pense) partiel « \(partiel) » tours \(tours) chantier \(chantier != nil) question \(chantier?.question?.titre ?? "-") immobile \(Int(Date().timeIntervalSince(change)))" }
     @ObservationIgnored private var tours = 0
+    /// Une commande a été comprise : le silence qui suit n'est pas une erreur.
+    @ObservationIgnored private var obeie = false
 
     // MARK: Le micro
 
@@ -65,7 +67,7 @@ final class Voix: NSObject, AVSpeechSynthesizerDelegate {
     }
     /// Ce qui suit l'ouverture du micro. Les essais commencent ici, sans micro.
     func demarrer(_ m: Moment) {
-        dits = []; partiel = ""; pause = false; bob = false; pense = false; moment = m; fil = m == .appel ? chantier?.fil?.id : nil; ecouter()
+        obeie = false; dits = []; partiel = ""; pause = false; bob = false; pense = false; moment = m; fil = m == .appel ? chantier?.fil?.id : nil; ecouter()
         guet = Task { [weak self] in while !Task.isCancelled { try? await Task.sleep(for: .milliseconds(100)); self?.guetter() } }
     }
     private func pret() async -> String? {
@@ -119,7 +121,7 @@ final class Voix: NSObject, AVSpeechSynthesizerDelegate {
     private func phrase(_ brut: String) {
         let t = brut.trimmingCharacters(in: .whitespacesAndNewlines); guard t.contains(where: { $0.isLetter || $0.isNumber }) else { return }
         if chantier?.donnees.voix?.ordres != false, let o = Ordre.lire(t) {
-            montrer("", fini: true); let appel = moment == .appel
+            obeie = true; montrer("", fini: true); let appel = moment == .appel
             if appel { pense = true }
             Task { let r = await chantier?.obeir(o) ?? ""; guard appel, moment == .appel else { return }; pense = false; fil = chantier?.fil?.id; if !r.isEmpty, !sansVoix { parler(r) {} } }
             return
@@ -136,7 +138,7 @@ final class Voix: NSObject, AVSpeechSynthesizerDelegate {
     func finir() {
         guard moment == .yap else { return }; let r = partiel; partiel = ""; if !r.isEmpty { phrase(r) }
         fermer(); moment = .repos; pause = false; let t = dits.joined(separator: " "); dits = []
-        guard !t.isEmpty else { if r.isEmpty { chantier?.annonce = L("Je n’ai rien entendu.") }; return }
+        guard !t.isEmpty else { if r.isEmpty, !obeie { chantier?.annonce = L("Je n’ai rien entendu.") }; return }
         if chantier?.donnees.voix?.yaps != false { chantier?.donnees.yaps = Yap.garder(t, dans: chantier?.donnees.yaps) }
     }
     func basculerPause() {

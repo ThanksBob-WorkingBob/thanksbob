@@ -180,9 +180,9 @@ enum EssaiCode {
         v.compris("Bob, accepte"); await attendre(5) { c.annonce == L("La voix ne peut pas le faire : c’est à vous de cliquer.") }; voir("yap : pas d’accord à la voix", c.annonce == L("La voix ne peut pas le faire : c’est à vous de cliquer."), "\(v.etatEssai) annonce \(c.annonce ?? "-")"); v.finir()
         // Un appel : la demande part après un silence, Bob répond, puis il écoute de nouveau.
         c.transport = { _ in (200, sse(claude([#"{"type":"text_delta","text":"Oui, je vous entends."}"#], fin: "end_turn"))) }
-        v.demarrer(.appel); v.compris("Tu m’entends ?"); await attendre(20) { v.bob || c.fil?.messages.last?.texte == "Oui, je vous entends." }; await photo("appel")
+        voir("barre de voix visible", c.donnees.voix?.barre != false && c.voixIci); v.demarrer(.appel); v.compris("Tu m’entends ?"); await attendre(20) { v.bob || c.fil?.messages.last?.texte == "Oui, je vous entends." }; await photo("appel")
         voir("appel : Bob répond", c.fil?.messages.last?.texte == "Oui, je vous entends.", "\(v.etatEssai) occupé \(c.occupe(f.id)) dernier \(c.fil?.messages.last?.texte.prefix(80) ?? "-")"); await attendre(25) { !v.bob && !v.pense }; voir("appel : il écoute de nouveau", v.moment == .appel && !v.bob && !v.pense); v.raccrocher()
-        voir("raconte", Voix.recit(f)?.isEmpty == false); c.partieOutils = .voix; c.page = .outils; await photo("outils-voix"); voir("la voix s’arrête ailleurs", v.moment == .repos); c.partieOutils = .regles; c.aller(f.id)
+        voir("raconte", Voix.recit(f)?.isEmpty == false); c.donnees.bas = false; await photo("voix-haute"); c.partieOutils = .voix; c.page = .outils; await photo("outils-voix"); c.donnees.bas = true; voir("la voix s’arrête ailleurs", v.moment == .repos); c.partieOutils = .regles; c.aller(f.id)
     }
 
     /// Descend dans la page la plus longue de la fenêtre.
