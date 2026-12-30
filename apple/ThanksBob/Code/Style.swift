@@ -26,6 +26,8 @@ enum Palette {
     static var nuit: Color { couleur(t.cote) }
     static var choisi: Color { couleur(t.choisi) }
     static var pastille: Color { couleur(t.choisi) }
+    /// Ce qui est choisi, sur du verre : un voile, pour que le verre reste visible.
+    static var touche: Color { encre.opacity(t.clair ? 0.09 : 0.13) }
     static var trait: Color { couleur(t.trait) }
     static var survol: Color { couleur(t.survol) }
     static var encre: Color { couleur(t.encre) }
@@ -53,7 +55,7 @@ struct Bouton: View {
     @State private var dessus = false
     init(_ i: String, _ n: String, actif: Bool = false, _ a: @escaping () -> Void) { image = i; nom = n; self.actif = actif; action = a }
     var body: some View {
-        Button(action: action) { Image(systemName: image).font(.system(size: 13, weight: .medium)).frame(width: 32, height: 30).background(actif || dessus ? Palette.pastille : .clear, in: .rect(cornerRadius: 8)).contentShape(.rect) }
+        Button(action: action) { Image(systemName: image).font(.system(size: 13, weight: .medium)).frame(width: 32, height: 30).background(actif || dessus ? Palette.touche : .clear, in: .capsule).contentShape(.rect) }
             .buttonStyle(.plain).foregroundStyle(actif ? Palette.encre : Palette.doux).help(nom).accessibilityLabel(nom).onHover { dessus = $0 }
     }
 }
@@ -65,7 +67,7 @@ struct Onglet: View {
             Button(action: action) { Text(titre).font(.system(size: 13, weight: actif ? .semibold : .regular)).lineLimit(1).padding(.vertical, 6).contentShape(.rect) }.buttonStyle(.plain)
             if let fermer { Button(action: fermer) { Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).frame(width: 18, height: 18).contentShape(.rect) }.buttonStyle(.plain).foregroundStyle(Palette.doux).accessibilityLabel(L("Fermer \(titre)")) }
         }
-        .padding(.horizontal, 10).foregroundStyle(actif ? Palette.encre : Palette.doux).background(actif ? Palette.pastille : .clear, in: .rect(cornerRadius: 8)).fixedSize()
+        .padding(.horizontal, 10).foregroundStyle(actif ? Palette.encre : Palette.doux).background(actif ? Palette.touche : .clear, in: .capsule).fixedSize()
         .accessibilityAddTraits(actif ? .isSelected : [])
     }
 }
@@ -77,7 +79,7 @@ struct LigneMenu<Droite: View>: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 10) { if !image.isEmpty { Image(systemName: image).frame(width: 18).foregroundStyle(Palette.doux) }; Text(titre).lineLimit(1); Spacer(minLength: 0); droite }
-                .font(.system(size: 13.5)).padding(.horizontal, 10).frame(height: 34).background(choisie ? Palette.choisi : dessus ? Palette.champ : .clear, in: .rect(cornerRadius: 8)).contentShape(.rect)
+                .font(.system(size: 13.5)).padding(.horizontal, 10).frame(height: 34).background(choisie ? Palette.touche : dessus ? Palette.touche.opacity(0.5) : .clear, in: .rect(cornerRadius: 11, style: .continuous)).contentShape(.rect)
         }
         .buttonStyle(.plain).onHover { dessus = $0 }.accessibilityAddTraits(choisie ? .isSelected : [])
     }
@@ -85,17 +87,46 @@ struct LigneMenu<Droite: View>: View {
 extension LigneMenu where Droite == EmptyView {
     init(_ i: String, _ t: String, choisie: Bool = false, action: @escaping () -> Void) { self.init(i, t, choisie: choisie, action: action) { EmptyView() } }
 }
+extension EnvironmentValues {
+    /// Vrai pour ce qui est posé sur une plaque de verre : pas de verre sur du verre, comme le demande Apple.
+    @Entry var surVerre = false
+}
+extension View {
+    /// Liquid Glass, pour ce qui flotte au-dessus du contenu : le menu, les barres, la zone de texte, les cartes.
+    func verre(_ coins: CGFloat = 20, teinte: Color? = nil) -> some View { environment(\.surVerre, true).glassEffect(.regular.tint(teinte), in: .rect(cornerRadius: coins, style: .continuous)) }
+    /// Une carte du contenu, ou un champ : jamais en verre, juste un voile.
+    func cadre(_ fond: Color = Palette.carte, coins: CGFloat = 14) -> some View { background(fond.opacity(0.72), in: .rect(cornerRadius: coins, style: .continuous)).overlay { RoundedRectangle(cornerRadius: coins, style: .continuous).strokeBorder(Palette.trait.opacity(0.6)) } }
+}
+/// Le bouton principal : du verre teinté. Sur une plaque de verre, il est plein.
 struct Premier: ButtonStyle {
     @Environment(\.isEnabled) private var ouvert
-    func makeBody(configuration: Configuration) -> some View { configuration.label.font(.system(size: 13.5, weight: .semibold)).lineLimit(1).fixedSize().foregroundStyle(Palette.surBleu).padding(.horizontal, 15).frame(minHeight: 34).background(Palette.bleu.opacity(configuration.isPressed ? 0.8 : 1), in: .rect(cornerRadius: 8)).opacity(ouvert ? 1 : 0.45) }
+    @Environment(\.surVerre) private var surVerre
+    func makeBody(configuration: Configuration) -> some View {
+        let l = configuration.label.font(.system(size: 13.5, weight: .semibold)).lineLimit(1).fixedSize().foregroundStyle(Palette.surBleu).padding(.horizontal, 16).frame(minHeight: 34)
+        Group { if surVerre { l.background(Palette.bleu.opacity(configuration.isPressed ? 0.8 : 1), in: .capsule) } else { l.glassEffect(.regular.tint(Palette.bleu).interactive(), in: .capsule) } }.contentShape(.capsule).opacity(ouvert ? 1 : 0.45)
+    }
 }
 struct Second: ButtonStyle {
     @Environment(\.isEnabled) private var ouvert
-    func makeBody(configuration: Configuration) -> some View { configuration.label.font(.system(size: 13, weight: .medium)).lineLimit(1).fixedSize().foregroundStyle(Palette.encre).padding(.horizontal, 13).frame(minHeight: 30).background(configuration.isPressed ? Palette.survol : Palette.pastille, in: .rect(cornerRadius: 8)).opacity(ouvert ? 1 : 0.45) }
+    @Environment(\.surVerre) private var surVerre
+    func makeBody(configuration: Configuration) -> some View {
+        let l = configuration.label.font(.system(size: 13, weight: .medium)).lineLimit(1).fixedSize().foregroundStyle(Palette.encre).padding(.horizontal, 14).frame(minHeight: 32)
+        Group { if surVerre { l.background(Palette.touche.opacity(configuration.isPressed ? 0.6 : 1), in: .capsule) } else { l.glassEffect(.regular.interactive(), in: .capsule) } }.contentShape(.capsule).opacity(ouvert ? 1 : 0.45)
+    }
 }
-extension View {
-    /// Un cadre discret, pour une carte ou un champ.
-    func cadre(_ fond: Color = Palette.carte, coins: CGFloat = 10) -> some View { background(fond, in: .rect(cornerRadius: coins)).overlay { RoundedRectangle(cornerRadius: coins).strokeBorder(Palette.trait) } }
+/// Le fond de la fenêtre : la couleur du thème et deux lueurs douces. Sans elles, le verre n'aurait rien à laisser voir.
+struct Decor: View {
+    var body: some View {
+        GeometryReader { g in
+            let r = max(g.size.width, g.size.height), f = Palette.t.clair ? 0.16 : 0.2
+            ZStack {
+                Palette.fond
+                RadialGradient(colors: [Palette.accent.opacity(f), .clear], center: .topLeading, startRadius: 0, endRadius: r * 0.7)
+                RadialGradient(colors: [Palette.accent.opacity(f * 0.8), .clear], center: .bottomTrailing, startRadius: 0, endRadius: r * 0.6)
+            }
+        }
+        .ignoresSafeArea().accessibilityHidden(true)
+    }
 }
 
 enum Chiffres {

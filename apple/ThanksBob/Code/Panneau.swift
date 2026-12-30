@@ -17,14 +17,13 @@ struct PanneauDroit: View {
                 Bouton("xmark", L("Fermer")) { c.donnees.droite = false }
             }
             .padding(.horizontal, 10).frame(height: 46)
-            Trait()
             switch c.volet {
             case .fichiers: FichiersVue()
             case .modifications: ModificationsVue()
             case .navigateur: NavigateurVue()
             }
         }
-        .background(Palette.fond)
+        .clipShape(.rect(cornerRadius: 22, style: .continuous)).verre(22).padding([.trailing, .vertical], 8).padding(.leading, 4)
     }
 }
 
@@ -92,7 +91,7 @@ struct FichiersVue: View {
                 Text(r.nom).lineLimit(1); Spacer(minLength: 0)
                 if attend { Text(L("à relire")).font(.system(size: 11)).foregroundStyle(Palette.vert) } else if let etat { Text(etat == "??" ? "N" : etat).font(.system(size: 11, design: .monospaced)).foregroundStyle(Palette.vert).accessibilityLabel(L("modifié")) }
             }
-            .font(.system(size: 13)).padding(.leading, CGFloat(r.niveau) * 13 + 6).padding(.trailing, 8).frame(height: 28).background(c.actif == r.p ? Palette.choisi : .clear, in: .rect(cornerRadius: 7)).contentShape(.rect)
+            .font(.system(size: 13)).padding(.leading, CGFloat(r.niveau) * 13 + 6).padding(.trailing, 8).frame(height: 28).background(c.actif == r.p ? Palette.touche : .clear, in: .rect(cornerRadius: 9, style: .continuous)).contentShape(.rect)
         }
         .buttonStyle(.plain)
         .contextMenu {

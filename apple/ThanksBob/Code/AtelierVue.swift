@@ -10,22 +10,20 @@ struct AtelierVue: View {
     var body: some View {
         @Bindable var c = c
         HStack(spacing: 0) {
-            if c.donnees.cote { Cote().frame(width: 250); Trait(debout: true) }
+            if c.donnees.cote { Cote().frame(width: 250).verre(22).padding([.leading, .vertical], 8) }
             HSplitView {
                 VStack(spacing: 0) {
-                    Haut()
-                    Trait()
-                    if c.donnees.bas { VSplitView { centre.frame(minHeight: 220, maxHeight: .infinity); PanneauBas().frame(minHeight: 140, idealHeight: 250, maxHeight: .infinity) } } else { centre }
+                    if c.donnees.bas { VSplitView { centreHaut.frame(minHeight: 220, maxHeight: .infinity); PanneauBas().frame(minHeight: 140, idealHeight: 250, maxHeight: .infinity) } } else { centreHaut }
                 }
                 .frame(minWidth: 420, maxWidth: .infinity).ignoresSafeArea(.container, edges: .top)
                 if c.donnees.droite && c.fil != nil || c.visitePanneau { PanneauDroit().repere(.panneau).ignoresSafeArea(.container, edges: .top).frame(minWidth: 440, idealWidth: 620, maxWidth: .infinity) }
             }
         }
-        .background(Palette.fond).foregroundStyle(Palette.encre).tint(Palette.accent).preferredColorScheme(Palette.schema)
+        .background { Decor() }.foregroundStyle(Palette.encre).tint(Palette.accent).preferredColorScheme(Palette.schema)
         .accessibilityHidden(c.visite != nil)
         .overlay { if let n = c.visite { VisiteVue(n: n) } }
         .ignoresSafeArea(.container, edges: .top).toolbar(removing: .title).toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
-        .overlay(alignment: .bottom) { if let a = c.annonce { Text(a).foregroundStyle(Palette.encre).padding(.horizontal, 16).padding(.vertical, 10).cadre(Palette.pastille).padding(20).task(id: a) { try? await Task.sleep(for: .seconds(5)); if c.annonce == a { c.annonce = nil } } } }
+        .overlay(alignment: .bottom) { if let a = c.annonce { Text(a).foregroundStyle(Palette.encre).padding(.horizontal, 16).padding(.vertical, 11).verre(20).padding(20).task(id: a) { try? await Task.sleep(for: .seconds(5)); if c.annonce == a { c.annonce = nil } } } }
         .sheet(item: $c.relier) { RelierVue(chez: $0) }
         .sheet(item: Binding { c.question } set: { if $0 == nil { c.repondre(false) } }) { q in
             VStack(alignment: .leading, spacing: 14) {
@@ -34,11 +32,13 @@ struct AtelierVue: View {
                 // La touche Entrée ne valide pas : une commande se lit avant d'être lancée.
                 HStack { Spacer(); Button(L("Annuler")) { c.repondre(false) }.buttonStyle(Second()).keyboardShortcut(.cancelAction); Button(q.oui, role: q.danger ? .destructive : nil) { c.repondre(true) }.buttonStyle(Premier()) }
             }
-            .padding(22).frame(width: 440).background(Palette.carte).foregroundStyle(Palette.encre).preferredColorScheme(Palette.schema)
+            .environment(\.surVerre, true).padding(22).frame(width: 440).foregroundStyle(Palette.encre).preferredColorScheme(Palette.schema)
         }
         .task { await c.relire() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in Task { await c.relire() } }
     }
+    /// Le contenu défile sous la barre du haut.
+    private var centreHaut: some View { centre.frame(maxWidth: .infinity, maxHeight: .infinity).safeAreaInset(edge: .top, spacing: 0) { Haut() }.scrollEdgeEffectStyle(.soft, for: .all) }
     @ViewBuilder private var centre: some View {
         switch c.page {
         case .accueil: AccueilWB()
@@ -56,8 +56,8 @@ private struct Cote: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 8) { Enseigne().frame(width: 148).padding(.leading, 8); Spacer(); Bouton("sidebar.left", L("Cacher le menu")) { c.donnees.cote = false } }.padding(.top, 34).padding(.bottom, 8)
-            HStack { Image(systemName: "magnifyingglass").foregroundStyle(Palette.doux); TextField(L("Rechercher"), text: $cherche).textFieldStyle(.plain) }.font(.system(size: 13.5)).padding(.horizontal, 10).frame(height: 34).cadre(Palette.champ, coins: 8).repere(.recherche).padding(.bottom, 4)
+            HStack(spacing: 8) { Enseigne().frame(width: 148).padding(.leading, 8); Spacer(); Bouton("sidebar.left", L("Cacher le menu")) { c.donnees.cote = false } }.padding(.top, 32).padding(.bottom, 8)
+            HStack { Image(systemName: "magnifyingglass").foregroundStyle(Palette.doux); TextField(L("Rechercher"), text: $cherche).textFieldStyle(.plain) }.font(.system(size: 13.5)).padding(.horizontal, 10).frame(height: 34).background(Palette.touche.opacity(0.7), in: .capsule).repere(.recherche).padding(.bottom, 4)
             LigneMenu("square.and.pencil", L("Nouveau travail"), choisie: c.page == .accueil) { c.accueillir() }
             LigneMenu("plus", L("Ouvrir un dossier")) { c.ouvrirDossier() }
             LigneMenu("folder", L("Projets"), choisie: c.page == .projets) { c.page = .projets }
@@ -82,7 +82,7 @@ private struct Cote: View {
                 Spacer()
             }
         }
-        .padding(.horizontal, 10).padding(.bottom, 10).background(Palette.nuit)
+        .padding(.horizontal, 10).padding(.bottom, 10)
     }
 }
 
@@ -90,13 +90,16 @@ private struct Haut: View {
     @Environment(Chantier.self) private var c
     var body: some View {
         HStack(spacing: 6) {
-            if !c.donnees.cote { Bouton("sidebar.left", L("Montrer le menu")) { c.donnees.cote = true }.padding(.leading, 72) }
-            if c.fil != nil, let p = c.projet { Text(p.nom).foregroundStyle(Palette.doux).lineLimit(1); Text(verbatim: "/").foregroundStyle(Palette.doux); Text(c.fil?.titre ?? "").fontWeight(.semibold).lineLimit(1) }
+            if !c.donnees.cote { Bouton("sidebar.left", L("Montrer le menu")) { c.donnees.cote = true }.padding(3).verre(18).padding(.leading, 72) }
+            if c.fil != nil, let p = c.projet { HStack(spacing: 6) { Text(p.nom).foregroundStyle(Palette.doux).lineLimit(1); Text(verbatim: "/").foregroundStyle(Palette.doux); Text(c.fil?.titre ?? "").fontWeight(.semibold).lineLimit(1) }.padding(.horizontal, 14).frame(height: 36).verre(18) }
             Spacer()
+            HStack(spacing: 2) {
             Bouton("rectangle.bottomthird.inset.filled", L("Terminal"), actif: c.donnees.bas) { c.donnees.bas.toggle() }.keyboardShortcut("j", modifiers: .command).repere(.terminal)
             if c.fil != nil { Bouton("sidebar.right", L("Fichiers"), actif: c.donnees.droite) { c.donnees.droite.toggle() }.keyboardShortcut("b", modifiers: [.command, .option]) }
+            }
+            .padding(3).verre(18)
         }
-        .font(.system(size: 13.5)).padding(.horizontal, 12).frame(height: 46)
+        .font(.system(size: 13.5)).padding(.horizontal, 12).frame(height: 54)
     }
 }
 
@@ -176,11 +179,13 @@ private struct FilVue: View {
                 .frame(maxWidth: 760, alignment: .leading).padding(24).frame(maxWidth: .infinity)
             }
             .defaultScrollAnchor(.bottom)
+            .safeAreaInset(edge: .bottom, spacing: 0) { VStack(spacing: 0) { // la discussion défile sous la zone de texte
             if !fil.attente.isEmpty, !ici {
                 HStack { Button(L("Écrire dans les fichiers")) { Task { await c.accepter(fil.id) } }.buttonStyle(Premier()); Button(L("Tout annuler")) { c.refuser(fil.id) }.buttonStyle(Second()); Spacer(); Button(L("Relire")) { c.donnees.droite = true; c.volet = .modifications }.buttonStyle(Second()) }
-                    .padding(8).cadre().frame(maxWidth: 760).padding(.horizontal, 24).padding(.bottom, 8)
+                    .padding(10).verre(24).frame(maxWidth: 760).padding(.horizontal, 24).padding(.bottom, 8)
             }
             Saisie(fil: fil)
+            } }
         }
     }
     private var debut: some View {
@@ -191,7 +196,7 @@ private struct FilVue: View {
     }
     private func demande(_ m: MessageCode) -> some View {
         VStack(alignment: .leading, spacing: 6) { Text(m.texte).textSelection(.enabled); if let n = m.nomPiece { Label(n, systemImage: "paperclip").font(.callout).foregroundStyle(Palette.doux) } }
-            .font(.system(size: 14)).padding(.horizontal, 13).padding(.vertical, 9).background(Palette.choisi, in: .rect(cornerRadius: 10)).frame(maxWidth: .infinity, alignment: .trailing).padding(.leading, 60)
+            .font(.system(size: 14)).padding(.horizontal, 13).padding(.vertical, 9).background(Palette.touche, in: .rect(cornerRadius: 18, style: .continuous)).frame(maxWidth: .infinity, alignment: .trailing).padding(.leading, 60)
     }
     private var enCours: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -243,7 +248,7 @@ private struct ReponseVue: View {
             HStack(spacing: 8) {
                 if m.suite == .ecrit { Text(L("Écrit dans les fichiers")).foregroundStyle(Palette.vert).lineLimit(1); if m.avant != nil { Button(L("Revenir en arrière")) { Task { await c.revenir(fil.id, m) } }.buttonStyle(Second()) } }
                 if m.suite == .annule { Text(L("Modifications annulées")).foregroundStyle(Palette.doux) }
-                if let x = m.modele { Button { choix = m.choix != nil } label: { HStack(spacing: 6) { LogoIA(nom: x, cote: 16); Text(x + (m.choix.map { " · Auto · " + Auto.niveaux[$0.n] } ?? "")).lineLimit(1) } }.buttonStyle(.plain).popover(isPresented: $choix) { if let k = m.choix { Text(Auto.dire(k.p)).padding(14).background(Palette.carte).foregroundStyle(Palette.encre) } } }
+                if let x = m.modele { Button { choix = m.choix != nil } label: { HStack(spacing: 6) { LogoIA(nom: x, cote: 16); Text(x + (m.choix.map { " · Auto · " + Auto.niveaux[$0.n] } ?? "")).lineLimit(1) } }.buttonStyle(.plain).popover(isPresented: $choix) { if let k = m.choix { Text(Auto.dire(k.p)).padding(14).foregroundStyle(Palette.encre) } } }
                 if let k = m.compte { Button(L("\(Chiffres.nombre(k.u.i + k.u.c + k.u.w + k.u.o)) tokens") + (k.dollars.map { $0 > 0 ? " · " + Chiffres.argent($0) : "" } ?? "")) { compte = true }.buttonStyle(.plain).popover(isPresented: $compte) { CompteVue(nom: m.modele ?? "", k: k) } }
                 Spacer()
                 Bouton("doc.on.doc", L("Copier")) { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(m.texte, forType: .string) }
@@ -284,7 +289,7 @@ private struct Saisie: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            if !propose.isEmpty { VStack(spacing: 0) { ForEach(Array(propose.enumerated()), id: \.offset) { _, x in LigneMenu("", x.0, action: { x.2(); ici = true }) { Text(x.1).foregroundStyle(Palette.doux).lineLimit(1) } } }.padding(5).cadre(Palette.champ) }
+            if !propose.isEmpty { VStack(spacing: 0) { ForEach(Array(propose.enumerated()), id: \.offset) { _, x in LigneMenu("", x.0, action: { x.2(); ici = true }) { Text(x.1).foregroundStyle(Palette.doux).lineLimit(1) } } }.padding(6).verre(18) }
             VStack(alignment: .leading, spacing: 8) {
                 if let p = piece { HStack { Label(p.nom, systemImage: "paperclip"); Bouton("xmark", L("Retirer \(p.nom)")) { piece = nil } }.font(.callout).foregroundStyle(Palette.doux) }
                 TextField(L("Poser une question"), text: $texte, axis: .vertical).textFieldStyle(.plain).font(.system(size: 14)).lineLimit(1...10).focused($ici)
@@ -307,7 +312,7 @@ private struct Saisie: View {
                     else { Button(action: envoyer) { Image(systemName: "arrow.up").accessibilityLabel(L("Envoyer")) }.buttonStyle(Premier()).disabled(c.enCours != nil || texte.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) }
                 }
             }
-            .padding(12).cadre(Palette.champ, coins: 12).repere(.saisie)
+            .padding(14).verre(24).repere(.saisie)
             HStack(spacing: 14) {
                 if let g = c.git { Button { c.donnees.droite = true; c.volet = .modifications } label: { Label(g.branche.isEmpty ? "?" : g.branche, systemImage: "arrow.triangle.branch") } }
                 if let p = c.projet {

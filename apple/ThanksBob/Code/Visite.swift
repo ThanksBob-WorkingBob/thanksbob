@@ -89,7 +89,7 @@ struct VisiteVue: View {
         GeometryReader { g in
             let t = trou.map { $0.insetBy(dx: -6, dy: -6).intersection(CGRect(origin: .zero, size: g.size).insetBy(dx: 2, dy: 2)) }.flatMap { $0.isNull ? nil : $0 }
             ZStack(alignment: .topLeading) {
-                Path { p in p.addRect(CGRect(origin: .zero, size: g.size)); if let t { p.addRoundedRect(in: t, cornerSize: CGSize(width: 12, height: 12)) } }.fill(.black.opacity(0.65), style: FillStyle(eoFill: true))
+                Path { p in p.addRect(CGRect(origin: .zero, size: g.size)); if let t { p.addRoundedRect(in: t, cornerSize: CGSize(width: 18, height: 18)) } }.fill(.black.opacity(0.65), style: FillStyle(eoFill: true))
                 Color.clear.contentShape(.rect).onTapGesture {} // rien ne se clique derrière
                 contenu(e).onGeometryChange(for: CGSize.self) { $0.size } action: { carte = $0 }.offset(place(t, g.size))
             }
@@ -119,7 +119,7 @@ struct VisiteVue: View {
     private func contenu(_ e: EtapeVisite) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack { BobQuiMontre(pose: e.pose, cote: 104); Spacer(); VStack(alignment: .trailing, spacing: 3) { Text(e.chapitre).bold(); Text(L("\(String(n + 1)) sur \(String(etapes.count))")).monospacedDigit().foregroundStyle(Palette.doux) } }
-            GeometryReader { g in ZStack(alignment: .leading) { Capsule().fill(Palette.champ); Capsule().fill(Palette.bleu).frame(width: g.size.width * Double(n + 1) / Double(etapes.count)).animation(reduire ? nil : .easeOut(duration: 0.3), value: n) } }.frame(height: 4).accessibilityHidden(true)
+            GeometryReader { g in ZStack(alignment: .leading) { Capsule().fill(Palette.touche); Capsule().fill(Palette.bleu).frame(width: g.size.width * Double(n + 1) / Double(etapes.count)).animation(reduire ? nil : .easeOut(duration: 0.3), value: n) } }.frame(height: 4).accessibilityHidden(true)
             Text(e.titre).font(.system(size: 17, weight: .bold)).accessibilityAddTraits(.isHeader)
             Text(e.texte).font(.system(size: 14)).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
@@ -130,7 +130,7 @@ struct VisiteVue: View {
             }
             .padding(.top, 4)
         }
-        .foregroundStyle(Palette.encre).padding(18).frame(width: 370).background(Palette.fond, in: .rect(cornerRadius: 12)).overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Palette.trait) }.shadow(color: .black.opacity(0.5), radius: 24, y: 12)
+        .foregroundStyle(Palette.encre).padding(18).frame(width: 370).verre(26, teinte: Palette.fond.opacity(0.7)).shadow(color: .black.opacity(0.35), radius: 24, y: 12)
         .accessibilityElement(children: .contain).accessibilityAddTraits(.isModal)
     }
 }

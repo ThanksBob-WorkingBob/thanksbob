@@ -93,11 +93,10 @@ struct PanneauBas: View {
                 if c.session == nil, !c.commandes.isEmpty { Bouton("trash", L("Effacer")) { c.commandes.removeAll { $0.fin != nil } } }
                 Bouton("xmark", L("Fermer")) { c.donnees.bas = false }
             }
-            .padding(.horizontal, 10).frame(height: 42)
-            Trait()
+            .padding(.horizontal, 10).frame(height: 44)
             if let s = c.sessions.first(where: { $0.id == c.session }) { TerminalVue(session: s).id(s.id).padding(8).background(Palette.terminal) } else { commandes }
         }
-        .background(Palette.nuit)
+        .clipShape(.rect(cornerRadius: 22, style: .continuous)).verre(22).padding(8)
         .onAppear { if c.sessions.isEmpty, c.commandes.isEmpty { c.terminal() } }
     }
 

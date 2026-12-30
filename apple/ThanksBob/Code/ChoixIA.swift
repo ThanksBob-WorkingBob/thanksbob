@@ -44,11 +44,11 @@ struct ChoixIA: View {
             Trait(debout: true)
             droite.frame(width: 215)
         }
-        .frame(width: 700, height: 420).background(Palette.carte).foregroundStyle(Palette.encre).preferredColorScheme(Palette.schema)
+        .environment(\.surVerre, true).frame(width: 700, height: 420).foregroundStyle(Palette.encre).preferredColorScheme(Palette.schema)
         .onAppear { saisie = true }
     }
     private func rail(_ k: String, _ nom: String, @ViewBuilder _ i: () -> some View) -> some View {
-        Button { groupe = k; cherche = "" } label: { i().frame(width: 42, height: 42).background(groupe == k && cherche.isEmpty ? Palette.choisi : .clear, in: .rect(cornerRadius: 10)).contentShape(.rect) }.buttonStyle(.plain).help(nom).accessibilityLabel(nom)
+        Button { groupe = k; cherche = "" } label: { i().frame(width: 42, height: 42).background(groupe == k && cherche.isEmpty ? Palette.touche : .clear, in: .rect(cornerRadius: 10)).contentShape(.rect) }.buttonStyle(.plain).help(nom).accessibilityLabel(nom)
     }
     @ViewBuilder private var milieu: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -84,7 +84,7 @@ struct ChoixIA: View {
     private func ligne(choisie: Bool, touche: String?, _ a: @escaping () -> Void, @ViewBuilder contenu: () -> some View) -> some View {
         Button(action: a) {
             HStack(spacing: 11) { contenu(); Spacer(minLength: 0); if let touche { Text("⌘" + touche).font(.system(size: 11)).foregroundStyle(Palette.doux) } }
-                .font(.system(size: 13.5)).padding(.horizontal, 9).frame(minHeight: 44).background(choisie ? Palette.choisi : .clear, in: .rect(cornerRadius: 9)).contentShape(.rect)
+                .font(.system(size: 13.5)).padding(.horizontal, 9).frame(minHeight: 44).background(choisie ? Palette.touche : .clear, in: .rect(cornerRadius: 9)).contentShape(.rect)
         }
         .buttonStyle(.plain).keyboardShortcut(touche.map { KeyboardShortcut(KeyEquivalent(Character($0)), modifiers: .command) }).accessibilityAddTraits(choisie ? .isSelected : [])
     }
@@ -101,7 +101,7 @@ struct ChoixIA: View {
                 Text(L("Bob classe votre demande sur cet appareil, sans dépenser de token. Il compare ensuite les prix.")).font(.system(size: 11.5)).foregroundStyle(Palette.doux)
             } else if let x = c.ia, let a = x.api, !Prix.efforts(a).isEmpty {
                 ForEach(Prix.efforts(a)) { e in
-                    Button { c.donnees.efforts[x.id] = e } label: { HStack { Text(e.nom); Spacer(); if c.effort(x) == e { Image(systemName: "checkmark") } }.padding(.horizontal, 9).frame(height: 34).background(c.effort(x) == e ? Palette.choisi : .clear, in: .rect(cornerRadius: 8)).contentShape(.rect) }.buttonStyle(.plain).accessibilityAddTraits(c.effort(x) == e ? .isSelected : [])
+                    Button { c.donnees.efforts[x.id] = e } label: { HStack { Text(e.nom); Spacer(); if c.effort(x) == e { Image(systemName: "checkmark") } }.padding(.horizontal, 9).frame(height: 34).background(c.effort(x) == e ? Palette.touche : .clear, in: .rect(cornerRadius: 8)).contentShape(.rect) }.buttonStyle(.plain).accessibilityAddTraits(c.effort(x) == e ? .isSelected : [])
                 }
                 Text(L("Plus elle réfléchit, plus la réponse prend de temps et de tokens.")).font(.system(size: 11.5)).foregroundStyle(Palette.doux)
             } else { Text(L("Cette IA n’a pas de réglage de réflexion.")).font(.system(size: 11.5)).foregroundStyle(Palette.doux) }
@@ -122,7 +122,7 @@ struct RelierVue: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 8) { ForEach(Fournisseur.allCases) { f in Button { chez = f; panne = nil } label: { HStack { LogoIA(nom: f.famille, cote: 22); Text(f.nom) }.padding(.horizontal, 10).frame(height: 38).background(chez == f ? Palette.choisi : Palette.champ, in: .rect(cornerRadius: 9)) }.buttonStyle(.plain).accessibilityAddTraits(chez == f ? .isSelected : []) } }
+            HStack(spacing: 8) { ForEach(Fournisseur.allCases) { f in Button { chez = f; panne = nil } label: { HStack { LogoIA(nom: f.famille, cote: 22); Text(f.nom) }.padding(.horizontal, 10).frame(height: 38).background(chez == f ? Palette.touche : .clear, in: .capsule) }.buttonStyle(.plain).accessibilityAddTraits(chez == f ? .isSelected : []) } }
             Text(L("Relier \(chez.nom)")).font(.title2.bold())
             Link(L("1. Créez une clé chez \(chez.nom)"), destination: chez.pageCles).foregroundStyle(Palette.accent)
             Text(L("2. Copiez-la, puis collez-la ici."))
@@ -131,7 +131,7 @@ struct RelierVue: View {
             Text(chez == .anthropic ? L("Anthropic reçoit vos messages et les fichiers utiles, et vous facture au token. Un abonnement Claude ne suffit pas : la clé a son propre crédit. Elle reste dans le trousseau de ce Mac.") : L("OpenAI reçoit vos messages et les fichiers utiles, et vous facture au token. Un abonnement ChatGPT ne suffit pas : la clé a son propre crédit. Elle reste dans le trousseau de ce Mac.")).font(.callout).foregroundStyle(Palette.doux)
             HStack { Spacer(); Button(L("Fermer")) { fermer() }.buttonStyle(Second()).keyboardShortcut(.cancelAction); Button(attend ? L("Connexion…") : L("Relier"), action: relier).buttonStyle(Premier()).disabled(attend || cle.isEmpty) }
         }
-        .fixedSize(horizontal: false, vertical: true).padding(22).frame(width: 440).background(Palette.carte).foregroundStyle(Palette.encre).preferredColorScheme(Palette.schema)
+        .fixedSize(horizontal: false, vertical: true).environment(\.surVerre, true).padding(22).frame(width: 440).foregroundStyle(Palette.encre).preferredColorScheme(Palette.schema)
     }
     private func relier() {
         guard !attend else { return }; attend = true; panne = nil
