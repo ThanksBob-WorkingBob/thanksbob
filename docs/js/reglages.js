@@ -6,7 +6,6 @@ import { PONT } from './dossier.js';
 import { APPLE, BETA, BUREAU, NATIF, SUPPORT, VERSION, VERSION_WB, VITRINE } from './config.js';
 import { L, LANGUE, LANGUES, MANQUE, REGION, changerLangue, enumerer, recevoir, recues } from './langue.js';
 import * as terminal from './terminal.js';
-import { bascule, fondu } from './bascule.js';
 import { consoVues } from './conso.js';
 import { COMPOSANTS, EXEMPLES, REMIS, fenetre, quand } from './fenetre.js';
 import { plusTard, prochain } from './taches.js';
@@ -56,7 +55,7 @@ const appareil = () => {
   return NATIF || matchMedia('(display-mode: standalone)').matches || navigator.standalone ? L`app ${n}` : L`site sur ${n}`;
 };
 /** L'application ouverte et son numéro. Le navigateur contient les deux : le mode ouvert vient en premier. */
-const numero = () => { const l = [['Thanks Bob', VERSION], ['Working Bob', VERSION_WB]].map(([n, v]) => n + (BETA && ` (${BETA})`) + ' ' + v); if (terminal.actif()) l.reverse(); return NATIF ? l[0] : l.join(' · '); };
+const numero = () => { const l = [['Thanks Bob', VERSION], ['Working Bob', VERSION_WB]].map(([n, v]) => n + (BETA && ` (${BETA})`) + ' ' + v); if (terminal.actif()) l.reverse(); return l[0]; };
 const version = () => `${numero()} · ${appareil()}${document.documentElement.dataset.copie ? ' · ' + COPIE : ''}`;
 const place = () => L`Écran ${`${screen.width} × ${screen.height}`} · Affichage ${`${innerWidth} × ${innerHeight}`}`;
 /** Le détail complet, pour le support. */
@@ -80,7 +79,7 @@ export function reglages(o) {
   const info = (t, v) => `<div class="item info"><span><b>${esc(t)}</b></span><span class="soft">${esc(v)}</span></div>`;
   const zone = (k, t, ex) => `<label><b>${t}</b><textarea class="zone" data-p="${k}" rows="4" maxlength="400" placeholder="${ex}">${esc(moi()[k] || '')}</textarea></label>`;
   const lien = (h, i, t) => `<a class="rang" href="${h}" target="_blank" rel="noopener">${ic(i)}<span>${t}</span><i>${ic('next')}</i></a>`;
-  const logos = () => { const S = o.S(); return `<h2>${L`Logo de l’application`}</h2><div class="logos" role="group" aria-label="${L`Logo de l’application`}">${[['thanks', 'Thanks Bob', 'web-192.png?5'], ['working', 'Working Bob', 'working-bob-192.png?2']].map(([v, n, i]) => `<button data-a="logo:${v}" aria-pressed="${terminal.working(S) === (v === 'working')}"><img src="img/${i}" alt="" width="64" height="64"><span>${n}</span></button>`).join('')}</div><p class="sous">${L`Chaque mode arrive avec son logo. Vous pouvez en changer ici.`}</p>`; };
+  const logos = () => { const S = o.S(); return !PONT && !terminal.permis() ? '' : `<h2>${L`Logo de l’application`}</h2><div class="logos" role="group" aria-label="${L`Logo de l’application`}">${[['thanks', 'Thanks Bob', 'web-192.png?5'], ['working', 'Working Bob', 'working-bob-192.png?2']].map(([v, n, i]) => `<button data-a="logo:${v}" aria-pressed="${terminal.working(S) === (v === 'working')}"><img src="img/${i}" alt="" width="64" height="64"><span>${n}</span></button>`).join('')}</div><p class="sous">${L`Chaque mode arrive avec son logo. Vous pouvez en changer ici.`}</p>`; };
   const pros = autres => Object.entries(pro.PRO).filter(([f]) => !autres || !['anthropic', 'openai'].includes(f)).map(([f, x]) => ligne('pro:' + f, x.f, o.parOu(f)));
   /** Les IA branchées et leurs dépenses sont l'affaire de Working Bob. Ailleurs, elles ne se montrent qu'à une personne qui en a déjà une. */
   const branche = () => terminal.choisi(o.S()) || Object.keys(pro.PRO).some(f => pro.acces(o.S().cur, f));
@@ -140,7 +139,7 @@ export function reglages(o) {
     },
     apparence() {
       const S = o.S();
-      return page(`<h1>${L`Apparence`}</h1>${ligne('langue', L`Langue`, LANGUES[LANGUE])}<h2>${L`Thème`}</h2>${seg('theme', [['', L`Automatique`], ['light', L`Clair`], ['dark', L`Sombre`], ...o.kid() || PONT ? [] : [['terminal', 'Working Bob']]], S.theme, L`Thème`)}${logos()}${tog('big', S.big, L`Texte plus grand`)}${tog('rgs:calme', !S.calme, L`Animations`, L`La mascotte et les transitions`)}`);
+      return page(`<h1>${L`Apparence`}</h1>${ligne('langue', L`Langue`, LANGUES[LANGUE])}<h2>${L`Thème`}</h2>${seg('theme', [['', L`Automatique`], ['light', L`Clair`], ['dark', L`Sombre`]], S.theme, L`Thème`)}${logos()}${tog('big', S.big, L`Texte plus grand`)}${tog('rgs:calme', !S.calme, L`Animations`, L`La mascotte et les transitions`)}`);
     },
     bob() {
       const p = moi(), s = (k, t, l) => `<h2>${t}</h2>${seg('rgp:' + k, l, p[k] || '', t)}`;
@@ -202,7 +201,7 @@ export function reglages(o) {
     par() {
       if (o.wb()) return F.cadre(F.W.general());
       const S = o.S(), p = moi(), k = o.kid(), t = (a, i, n, v) => rang('rg:' + a, i, n, v);
-      return page(`<h1>${L`Paramètres`}</h1>${k || PONT ? '' : bascule(terminal.choisi(S))}${grp(`<button class="rang moi" data-a="${sansProfils() ? 'rg:compte' : S.people.length > 1 ? 'go:who' : 'pers:' + p.id}"><b class="pic" aria-hidden="true">${esc((String(p.n || '')[0] || '?').toUpperCase())}</b><span>${esc(p.n)}${sansProfils() ? '' : `<small>${roles[p.r]}</small>`}</span><i>${ic('next')}</i></button>`)}<button class="eau" data-a="rg:eau">${eau()}</button>${grp(t('compte', 'moi', L`Compte`), k || !cpt.vend() ? '' : t('facture', 'carte', L`Facturation`, cpt.etatCompte()?.actif ? L`Abonnement` : L`Gratuit`), t('usage', 'jauge', L`Utilisation`))}${grp(t('apparence', 'palette', L`Apparence`), t('bob', 'sonnette', L`Votre Bob`), !k && o.prets().length > 1 ? t('auto', 'auto', L`Mode Auto`) : '', t('capacites', 'valise', L`Capacités`), t('notifs', 'cloche', L`Notifications`), t('prive', 'cadenas', L`Confidentialité`), t('bien', 'coeur', L`Bien-être`))}${k ? '' : grp(terminal.choisi(S) ? rang('go:mod', 'cube', L`IA`) : '', rang('go:cx', 'prise', L`Applications`), t('code', 'code', L`Code`))}${grp(t('appli', 'info', L`À propos`), t('voix', 'onde', L`Voix et dictée`), t('widgets', 'tuiles', L`Raccourcis`))}${grp(t('infos', 'moi', L`Modifier mes infos`), k || !SUPPORT ? '' : rang('support', 'chat', L`Contacter le support`), t('legal', 'doc', L`Informations légales`))}${k || !cpt.pret() ? '' : cpt.connecte() ? grp(rang('deco', 'sortie', L`Se déconnecter`, '', 'rouge'), rang('effcompte', 'corbeille', L`Supprimer mon compte`, '', 'rouge')) : grp(rang('compte', 'sortie', L`Se connecter`))}<p class="vers">${version()}</p><button class="vers" data-a="mesures" title="${L`Copier ces informations`}" id="place">${place()}</button>`);
+      return page(`<h1>${L`Paramètres`}</h1>${grp(`<button class="rang moi" data-a="${sansProfils() ? 'rg:compte' : S.people.length > 1 ? 'go:who' : 'pers:' + p.id}"><b class="pic" aria-hidden="true">${esc((String(p.n || '')[0] || '?').toUpperCase())}</b><span>${esc(p.n)}${sansProfils() ? '' : `<small>${roles[p.r]}</small>`}</span><i>${ic('next')}</i></button>`)}<button class="eau" data-a="rg:eau">${eau()}</button>${grp(t('compte', 'moi', L`Compte`), k || !cpt.vend() ? '' : t('facture', 'carte', L`Facturation`, cpt.etatCompte()?.actif ? L`Abonnement` : L`Gratuit`), t('usage', 'jauge', L`Utilisation`))}${grp(t('apparence', 'palette', L`Apparence`), t('bob', 'sonnette', L`Votre Bob`), !k && o.prets().length > 1 ? t('auto', 'auto', L`Mode Auto`) : '', t('capacites', 'valise', L`Capacités`), t('notifs', 'cloche', L`Notifications`), t('prive', 'cadenas', L`Confidentialité`), t('bien', 'coeur', L`Bien-être`))}${k ? '' : grp(terminal.choisi(S) ? rang('go:mod', 'cube', L`IA`) : '', rang('go:cx', 'prise', L`Applications`), t('code', 'code', L`Code`))}${grp(t('appli', 'info', L`À propos`), t('voix', 'onde', L`Voix et dictée`), t('widgets', 'tuiles', L`Raccourcis`))}${grp(t('infos', 'moi', L`Modifier mes infos`), k || !SUPPORT ? '' : rang('support', 'chat', L`Contacter le support`), t('legal', 'doc', L`Informations légales`))}${k || !cpt.pret() ? '' : cpt.connecte() ? grp(rang('deco', 'sortie', L`Se déconnecter`, '', 'rouge'), rang('effcompte', 'corbeille', L`Supprimer mon compte`, '', 'rouge')) : grp(rang('compte', 'sortie', L`Se connecter`))}<p class="vers">${version()}</p><button class="vers" data-a="mesures" title="${L`Copier ces informations`}" id="place">${place()}</button>`);
     },
     rg: () => o.wb() && F.W[o.S().rg] ? F.cadre(F.W[o.S().rg]()) : (P[o.S().rg] || V.par)(),
   };
@@ -269,10 +268,6 @@ export function reglages(o) {
       if (!ok && o.S().at?.carch) return dlg(`<h1 id="dt">${L`Archiver cette discussion ?`}</h1><p>${L`Elle quitte le menu. Vous la retrouvez dans Paramètres, Archives.`}</p>${btn(`archive:${i}:1`, L`Archiver`)}${fermerBtn()}`);
       shut(); c.ar = 1; o.S().conv = null; o.aller('home'); toast(L`Discussion archivée`, () => { c.ar = 0; draw(1); }); },
     rg(n) { if (['projets', 'taches'].includes(n) && o.wb()) o.atelier().recents(); if (n === 'code' && o.wb()) o.atelier().verifieClis?.(); o.S().rg = n; o.aller('rg'); }, retourrg() { o.aller('par'); },
-    bascule() { if (o.passer(!terminal.choisi(o.S()))) fondu(() => {
-      const q = () => document.querySelector('.bascule'), avant = q(); draw(1); const b = q(); if (!b || b === avant) return;
-      const n = b.dataset.duo; b.dataset.duo = +!+n; b.getBoundingClientRect(); b.dataset.duo = n;   // la page change avec le mode : le nouveau bouton joue le passage
-    }); },
     rgs(k) { const S = o.S(); S[k] = !S[k]; draw(1); },
     rgp(k, v) { moi()[k] = v; draw(1); },
     rgweb(v) { o.S().web = v ? v === 'oui' : undefined; draw(1); },

@@ -5,6 +5,8 @@ export const TERMINAL = 'terminal';
 export const actif = () => R.classList.contains(TERMINAL);
 export const logo = '<img class="logo" src="img/working-bob.svg" alt="Working Bob">';
 export const choisi = S => S.theme === TERMINAL;
+/** Working Bob n'existe que sur l'ordinateur, dans son application (demande du propriétaire) : l'application web est Thanks Bob seul. `essaiWorking` sert aux essais (tests/e2e). */
+export const permis = () => !!(globalThis.thanksbobBureau ? thanksbobBureau.working : globalThis.essaiWorking);
 /** Passe d'un mode à l'autre. Au retour, on retrouve le thème d'avant. Chaque mode arrive avec son logo. */
 export const basculer = (S, on) => { if (on === choisi(S)) return; if (on) S.avant = S.theme; S.theme = on ? TERMINAL : S.avant || ''; delete S.logo; };
 // Le logo suit le mode, sauf choix contraire (S.logo : « thanks » ou « working ») dans Paramètres, Apparence.
@@ -47,7 +49,7 @@ const onglet = () => {
   document.title = nom();
   for (const l of document.querySelectorAll('link:is([rel=icon],[rel=manifest],[rel=apple-touch-icon])')) {
     l.dataset.bob ??= l.getAttribute('href');
-    l.setAttribute('href', !marque ? l.dataset.bob : l.rel === 'manifest' ? 'working.webmanifest' : l.rel === 'apple-touch-icon' ? 'img/working-bob-180.png' : l.type === 'image/png' ? icone() : 'img/working-bob-onglet.svg');
+    l.setAttribute('href', !marque || l.rel === 'manifest' ? l.dataset.bob : l.rel === 'apple-touch-icon' ? 'img/working-bob-180.png' : l.type === 'image/png' ? icone() : 'img/working-bob-onglet.svg');
   }
 };
 export const appliquer = S => {

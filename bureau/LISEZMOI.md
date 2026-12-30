@@ -23,7 +23,7 @@ Ce dossier fabrique **Thanks Bob** (`npm run paquet`) et **Working Bob** (`npm r
 - Ouvertes ensemble, elles tournent dans un seul programme, avec une fenêtre chacune : deux programmes ne peuvent pas écrire dans le même dossier.
 - Aucune ne se change en l'autre (demande du propriétaire) : ni interrupteur, ni thème « Working Bob », ni bouton. L'écran suit la fenêtre (`rester`, dans `docs/js/app.js`).
 - Une publication porte les deux : `v2.4.4-wb3.0.0`. Celle dont le numéro n'a pas bougé y garde ses fichiers d'avant.
-- Dans le navigateur, Working Bob reste un mode de Thanks Bob, avec son interrupteur.
+- En ligne, il n'y a que Thanks Bob (demande du propriétaire) : Working Bob ne s'ouvre jamais dans un navigateur (`permis`, dans `docs/js/terminal.js`).
 
 Pour l'essayer sans installer : `npm start -- --working`.
 

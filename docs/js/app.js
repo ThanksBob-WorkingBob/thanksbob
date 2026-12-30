@@ -652,8 +652,8 @@ const habiller = a => {
 };
 themes.suivre(() => { if (wb() && S.at?.jeu === 'sys') draw(1); });
 let quitte = 'home';                             // écran retrouvé en fermant les paramètres de Working Bob
-/** Sur l'ordinateur, Thanks Bob et Working Bob sont deux applications : l'écran suit toujours celle qui est ouverte (demande du propriétaire). */
-const rester = () => { if (dossier.PONT) terminal.basculer(S, thanksbobBureau.working && !kid()); };
+/** Sur l'ordinateur, Thanks Bob et Working Bob sont deux applications : l'écran suit toujours celle qui est ouverte. Dans un navigateur, c'est Thanks Bob, même pour qui utilisait Working Bob en ligne (demande du propriétaire). */
+const rester = () => { const la = terminal.permis(); if (dossier.PONT || !la) terminal.basculer(S, la && !kid()); if (!dossier.PONT && !la) delete S.logo; };
 // Un message écrit mais pas encore envoyé revient après un rechargement, dans sa discussion (`S.br`, gardé avec la vue de cet onglet).
 let brVu = false; const lieuBr = () => S.v === 'chat' ? S.conv : 0, noterBr = () => { if (brouillon.trim()) S.br = { c: lieuBr(), t: brouillon.slice(0, 20000) }; else delete S.br; };
 const draw = garde => {
@@ -1523,10 +1523,10 @@ let lecture = false, partira = false;   // partira : la personne a envoyé penda
 // Après la connexion au compte : retour à l'abonnement si on en venait, sinon aux paramètres.
 let ensuite = '';
 const connecteOk = nv => { if (cpt.attend()) return X.deuxform(); synchro.voir(); const s = ensuite; ensuite = ''; if (s === 'abo' && cpt.vend()) return X.abo(); shut(); draw(1); toast(nv ? L`Compte créé` : L`Vous êtes connecté`); };
-/** Change de mode, dans le navigateur : l'interrupteur ou Apparence. Sur l'ordinateur, chaque application reste ce qu'elle est (rester). */
+/** Choisir un thème ne fait jamais passer d'une application à l'autre (rester). Seuls les essais le peuvent, dans un navigateur. */
 const passer = on => {
   if (on === dev()) return true;
-  if (dossier.PONT || on && kid()) return false;   // Working Bob n'a pas de profil enfant
+  if (dossier.PONT || on && (kid() || !terminal.permis())) return false;   // Working Bob n'a pas de profil enfant
   terminal.basculer(S, on);
   if (!on && conv()?.gh?.local) S.conv = null;
   return true;
@@ -1812,11 +1812,11 @@ if (aReprendre) setTimeout(() => { const c = aReprendre; if (travaille() || !wb(
 if (['par', 'rg', 'pers', 'cmp'].includes(S.v)) S.v = 'home';
 let voulue = !!SEUL;   // une discussion précise est demandée : pas la page d'ouverture
 // Fenêtre à part : une seule discussion, sans le menu de gauche. Sa vue ne remplace pas celle de la fenêtre principale (stock.js).
-if (SEUL) { document.documentElement.classList.add('seule'); S.replie = true; const c = S.chats.find(c => c.id === SEUL); if (c) { S.conv = c.id; S.v = 'chat'; if (!terminal.choisi(S)) terminal.basculer(S, true); } }
+if (SEUL) { document.documentElement.classList.add('seule'); S.replie = true; const c = S.chats.find(c => c.id === SEUL); if (c) { S.conv = c.id; S.v = 'chat'; if (terminal.permis()) terminal.basculer(S, true); } }
 // Un lien invité, à continuer ici (invite.html).
 if (new URLSearchParams(location.search).has('invite')) {
   history.replaceState(null, '', location.pathname); const x = await deplier(localStorage.getItem(INVITE)); localStorage.removeItem(INVITE);
-  if (x && !kid()) { const c = { id: nid(), who: S.cur, a: 'code', t: x.t, ts: Date.now() }; S.chats.push(c); c.ms = x.m.map(([m, t]) => m ? { me: 1, t } : { t, m: 'Bob' }); if (S.v !== 'wel') { S.conv = c.id; S.v = 'chat'; terminal.basculer(S, true); voulue = true; } save(); }
+  if (x && !kid()) { const c = { id: nid(), who: S.cur, a: 'code', t: x.t, ts: Date.now() }; S.chats.push(c); c.ms = x.m.map(([m, t]) => m ? { me: 1, t } : { t, m: 'Bob' }); if (S.v !== 'wel') { S.conv = c.id; S.v = 'chat'; if (terminal.permis()) terminal.basculer(S, true); voulue = true; } save(); }
 }
 for (const p of S.people) menage(S, p);
 try { const a = await navigator.gpu?.requestAdapter(); puce = !!a && !(a.info?.isFallbackAdapter ?? a.isFallbackAdapter); } catch {}
