@@ -95,9 +95,9 @@ final class Peintre {
     /// Une image du combat : les couleurs en haut, la transparence en bas. d : combien il a rengainé. a : combien la scène se voit.
     func filmer(_ scene: MTLTexture, _ range: MTLTexture?, d: Double, a: Double, _ passe: MTLRenderPassDescriptor, montrer: MTLDrawable? = nil, garder: [Any] = [], attendre: Bool = false) {
         guard let c = file.makeCommandBuffer(), let e = c.makeRenderCommandEncoder(descriptor: passe) else { return }
-        var r = SIMD2(Float(range == nil ? 0 : d), Float(a))
+        var r = SIMD4(Float(range == nil ? 0 : d), Float(a), Palette.t.clair ? 0 : 1, 0)
         e.setRenderPipelineState(film)
-        e.setFragmentBytes(&r, length: MemoryLayout<SIMD2<Float>>.stride, index: 0)
+        e.setFragmentBytes(&r, length: MemoryLayout<SIMD4<Float>>.stride, index: 0)
         e.setFragmentTexture(scene, index: 0)
         e.setFragmentTexture(range ?? scene, index: 1)
         e.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
@@ -134,6 +134,8 @@ final class Peintre {
     struct Pose{float4 a,c,v,d,k;};
     constexpr sampler S(filter::linear,mip_filter::linear,address::clamp_to_edge);
     vertex Coin coin(uint i[[vertex_id]]){float2 a=float2(i==1?3.:-1.,i==2?3.:-1.);return {float4(a,0.,1.),float2(a.x*.5+.5,.5-a.y*.5)};}
+    /// brightness(1.5) saturate(.9), comme docs/terminal.css
+    static float3 eclat(float3 c){c*=1.5;return mix(float3(dot(c,float3(.213,.715,.072))),c,.9);}
     static float doux(float a,float b,float x){x=saturate((x-a)/(b-a));return x*x*(3.-2.*x);}
     static float2x2 r(float x){float c=cos(x),d=sin(x);return float2x2(float2(c,-d),float2(d,c));}
     static float2 plier(float2 u,float2 c,float x,float w){return mix(u,c+r(x)*(u-c),w);}
@@ -186,9 +188,10 @@ final class Peintre {
      float halo=saturate(exp(-l*l*170.)*.55+exp(-l*l*32.)*.26+ray*.5);
      c.rgb=mix(c.rgb,mix(float3(1.,.86,.46),float3(.36,.52,1.),K)*c.a,halo*f*(1.-et));
      c.rgb=mix(c.rgb,mix(float3(1.,.985,.86),float3(.86,.92,1.),K)*c.a*(.9+.1*c.r),et*f*.85);
+     if(P.k.z>.5)c.rgb=eclat(c.rgb);
      return float4(min(c.rgb,float3(c.a)),c.a);
     }
     static float4 lire(texture2d<float> x,float2 p){float2 u=float2(p.x,clamp(p.y,.002,.998)*.5);float a=x.sample(S,u+float2(0.,.5)).g;a=doux(.008,.03,a)*a;return float4(min(x.sample(S,u).rgb,float3(a)),a);}
-    fragment float4 scene(Coin in[[stage_in]],constant float2 &R[[buffer(0)]],texture2d<float> f[[texture(0)]],texture2d<float> r[[texture(1)]]){float4 c=lire(f,in.p)*(1.-R.x);if(R.x>0.)c+=lire(r,in.p)*R.x;return c*R.y;}
+    fragment float4 scene(Coin in[[stage_in]],constant float4 &R[[buffer(0)]],texture2d<float> f[[texture(0)]],texture2d<float> r[[texture(1)]]){float4 c=lire(f,in.p)*(1.-R.x);if(R.x>0.)c+=lire(r,in.p)*R.x;if(R.z>.5)c.rgb=min(eclat(c.rgb),float3(1.));return c*R.y;}
     """
 }

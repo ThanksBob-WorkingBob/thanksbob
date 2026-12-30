@@ -13,6 +13,8 @@ enum Repere: Int { case projet, accord, saisie, ajouter, ia, recherche, panneau,
 enum Reperes {
     fileprivate final class Marque: NSView { override func hitTest(_ p: NSPoint) -> NSView? { nil } }
     private static let vues = NSMapTable<NSNumber, Marque>.strongToWeakObjects()
+    /// L'endroit que la visite éclaire en ce moment, pour les essais.
+    fileprivate(set) static var eclaire: CGRect?
     fileprivate static func noter(_ r: Repere, _ v: Marque) { vues.setObject(v, forKey: r.rawValue as NSNumber) }
     private static func vue(_ r: Repere) -> Marque? { vues.object(forKey: r.rawValue as NSNumber).flatMap { $0.window != nil && !$0.isHiddenOrHasHiddenAncestor && $0.bounds.width > 0 ? $0 : nil } }
     /// Sa place dans la fenêtre, sans ce qui dépasse de la partie qui défile. Le haut est à 0.
@@ -94,7 +96,7 @@ struct VisiteVue: View {
         }
         .ignoresSafeArea()
         .task { // l'endroit montré peut bouger : le cadre le suit
-            while !Task.isCancelled { let x = etapes[n].repere.flatMap(Reperes.cadre); if x != trou { trou = x }; try? await Task.sleep(for: .milliseconds(33)) }
+            while !Task.isCancelled { let x = c.visite.flatMap { etapes[$0].repere }.flatMap(Reperes.cadre); if x != trou { trou = x; Reperes.eclaire = x }; try? await Task.sleep(for: .milliseconds(33)) }
         }
         .onAppear { ecoute = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { v in MainActor.assumeIsolated { clavier(v) } } }
         .onDisappear { if let ecoute { NSEvent.removeMonitor(ecoute) }; ecoute = nil }

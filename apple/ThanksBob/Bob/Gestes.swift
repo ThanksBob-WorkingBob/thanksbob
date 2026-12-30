@@ -12,7 +12,7 @@ struct Katana: View {
     }()
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 0.05, paused: reduire || etat.donnees.sansAnimations == true)) { t in
+        TimelineView(.animation(minimumInterval: 0.05, paused: reduire && !Humeur.commune.force || etat.donnees.sansAnimations == true)) { t in
             if !Self.images.isEmpty { Image(decorative: Self.images[Int(t.date.timeIntervalSinceReferenceDate / 0.05) % Self.images.count], scale: 1).resizable() }
         }
         .frame(width: hauteur * 2, height: hauteur).accessibilityHidden(true)
@@ -56,7 +56,7 @@ struct BobQuiMontre: View {
     }
 
     var body: some View {
-        let calme = reduire || etat.donnees.sansAnimations == true
+        let calme = reduire && !Humeur.commune.force || etat.donnees.sansAnimations == true
         TimelineView(.animation(paused: calme || film == nil)) { t in
             let p = calme ? Cle(a: 0) : ici(t.date), pied = UnitPoint(x: 0.5, y: 0.92)
             Mascotte(geste: geste, cote: cote, tenue: .guerrier, tenu: true, chatouilles: false)

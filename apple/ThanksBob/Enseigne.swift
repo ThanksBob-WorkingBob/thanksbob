@@ -35,9 +35,11 @@ private enum Trace {
 
 /// Le logo du menu : le visage du guerrier et le nom.
 struct Enseigne: View {
+    @Environment(\.colorScheme) private var theme
+
     var body: some View {
         Canvas { g, taille in
-            let e = taille.width / 6237, bleu = GraphicsContext.Shading.color(Color(.sRGB, red: 77 / 255, green: 104 / 255, blue: 1))
+            let e = taille.width / 6237, bleu = GraphicsContext.Shading.color(theme == .dark ? Color(.sRGB, red: 119 / 255, green: 156 / 255, blue: 245 / 255) : Color(.sRGB, red: 77 / 255, green: 104 / 255, blue: 1)) // plus clair sur fond sombre, comme sur le web
             var g = g; g.scaleBy(x: e, y: e); g.translateBy(x: 0, y: 40) // le visage et le « g » dépassent un peu
             // Le visage, dans un carré de 256. Les paupières sont découpées : le fond se voit à travers.
             var tete = g; tete.translateBy(x: -252, y: -345); tete.scaleBy(x: 5.1, y: 5.1)

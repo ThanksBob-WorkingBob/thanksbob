@@ -37,16 +37,20 @@ enum EssaiCode {
         let l = EtapeVisite.toutes; c.visiter(0); await photo("visite-1")
         for (i, e) in l.enumerated().dropFirst() {
             c.visiter(i); try? await Task.sleep(for: .milliseconds(700))
-            if let r = e.repere { let q = Reperes.cadre(r); voir("visite, \(e.titre)", q != nil && NSApp.windows.contains { $0.isVisible && $0.frame.height >= (q?.maxY ?? 0) - 2 }, "\(String(describing: q))") }
+            if let r = e.repere { let q = Reperes.cadre(r); voir("visite, \(e.titre)", q != nil && q == Reperes.eclaire && NSApp.windows.contains { $0.isVisible && $0.frame.height >= (q?.maxY ?? 0) - 2 }, "\(String(describing: q)), éclairé \(String(describing: Reperes.eclaire))") }
             if [2, 5, 7, 8, 10, 13].contains(i) { await photo("visite-\(i + 1)") }
         }
         c.visiter(l.count); voir("fin de la visite", c.visite == nil && !c.visitePanneau && c.page == .accueil && c.donnees.visiteVue == true)
         // Le combat : personne ne touche à rien, puis quelqu'un bouge.
         guard Peintre.commun != nil else { return dire("sans combat : pas de puce graphique") }
+        // Les Mac de GitHub réduisent les animations : d'abord comme eux (il reste en garde), puis en mouvement.
+        for bouge in [false, true] {
+        Humeur.commune.force = bouge; try? await Task.sleep(for: .milliseconds(300))
         Humeur.commune.delaisser(); await attendre(15) { Combat.commun.visible && Combat.commun.part == 1 }
-        voir("Bob part au combat", Combat.commun.visible && Combat.commun.part == 1); await photo("combat"); await photo("combat-2")
-        voir("le film avance", Combat.commun.temps > 2, "\(Combat.commun.temps)")
+        voir("Bob part au combat", Combat.commun.visible && Combat.commun.part == 1); await photo(bouge ? "combat" : "garde"); if bouge { await photo("combat-2"); voir("le film avance", Combat.commun.temps > 2, "\(Combat.commun.temps)") }
         Humeur.commune.bouge(); await attendre(4) { !Combat.commun.visible }; voir("il rengaine quand on bouge", !Combat.commun.visible)
+        }
+        Humeur.commune.force = false
     }
 
     static func lancer(_ etat: Etat) async {
