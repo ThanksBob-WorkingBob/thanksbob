@@ -170,7 +170,7 @@ note('Claude : réponse', /taux de TVA/.test(await dernier())); note('la modific
 note('réflexion moyenne par défaut', vus.at(-1).b.output_config?.effort === 'medium');
 const m = vus.filter(v => v.u.includes('anthropic')), res = JSON.stringify(m.at(-1)?.b.messages || '');
 note('fichier de mots de passe jamais envoyé', m.length === 3 && !JSON.stringify(vus).includes('tres-secret')); note('fil gardé tel quel entre les étapes', res.includes('"signature":"sig"') && m[1].b.messages.length === 3 && m[2].b.messages.length === 5);
-note('commande de Bob montrée avant', (await a.evaluate(() => globalThis.demandes)).some(x => /Bob veut lancer.*console\.log\(1\)/.test(x)));
+note('commande de Bob montrée avant', (await a.evaluate(() => globalThis.demandes)).some(x => /Bob veut lancer[\s\S]*console\.log\(1\)/.test(x)));
 note('étapes et tokens visibles', /étapes/.test(await p.innerText('#log')) && /↑.*↓.*\$/.test(await p.innerText('.conso')));
 await p.click('.say [data-a="ia"]'); await attends(300); note('choix : IA, logo et réflexion', /Claude Opus 5\.6/.test(await p.innerText('.cim')) && await p.$eval('.cim img', i => i.naturalWidth > 0) && /Moyenne/.test(await p.innerText('.cid')));
 await p.click('[data-a="cinv:high"]'); await p.screenshot({ path: join(PHOTOS, 'workingbob-ia.png') }); await p.click('[data-a="cigr:openai"]'); note('IA à relier proposée', !!await p.$('.cim [data-a="pro:openai"]')); await p.click('[data-a="cigr:"]'); await p.keyboard.press('Escape'); await attends(200);
@@ -285,7 +285,7 @@ await dire('Quelle est la capitale du Pérou ?'); { const c = vus.at(-1).b; note
 // Git.
 await p.click('[data-a="atvue:git"]'); await attends(800); note('modifications Git', /remise\.js/.test(await p.innerText('#atarbre')));
 await p.click('[data-a="atdif:src%2Fprix.js"]'); await attends(500); note('différences', /1\.25/.test(await p.innerText('#dlg'))); await p.click('#dlg [data-a="shut"]');
-await p.click('[data-a="atversion"]'); await p.fill('#atn', 'Ajoute la remise'); await p.click('[data-a="atversok"]'); await attends(1500); note('version enregistrée', /Ajoute la remise/.test(git('log', '--oneline')) && git('status', '--porcelain').trim() === '');
+await p.click('[data-a="atversion"]'); await p.fill('#atn', 'Ajoute la remise'); await p.click('[data-a="atversok"]'); note('version enregistrée', await jusqua(() => /Ajoute la remise/.test(git('log', '--oneline')) && git('status', '--porcelain').trim() === '')); await attends(500);
 await p.click('.sousay [data-a="atbranches"]'); await p.fill('#atn', 'essai/remise'); await p.click('[data-a="atbranche::1"]'); await attends(1200); note('nouvelle branche', git('branch', '--show-current').trim() === 'essai/remise');
 // Enregistrer une version quand Git ne sait pas qui enregistre : le nom et l'adresse se demandent ici, rien n'est préparé avant. Un message vide dit pourquoi rien ne se passe.
 { const brut = (...x) => execFileSync('git', ['-C', D, ...x], { encoding: 'utf8' }).trim(), vu = () => p.evaluate(() => dispatchEvent(new Event('focus')));
