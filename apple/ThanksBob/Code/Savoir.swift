@@ -84,7 +84,7 @@ extension Notification.Name { static let joindre = Notification.Name("workingbob
 enum Images {
     static let place = URL.applicationSupportDirectory.appending(path: "images")
     /// Assez grande pour être lue par une IA, pas plus : une image coûte des tokens.
-    static func reduire(_ i: NSImage, max: CGFloat? = nil) -> Data? {
+    @MainActor static func reduire(_ i: NSImage, max: CGFloat? = nil) -> Data? {
         let choix = Alerte.commune.chantier?.aise.img ?? 0; let max = max ?? CGFloat(choix > 0 ? choix : 1400)
         guard let c = i.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
         let k = min(1, max / CGFloat(Swift.max(c.width, c.height))), l = Int(CGFloat(c.width) * k), h = Int(CGFloat(c.height) * k); guard l > 0, h > 0 else { return nil }
@@ -184,6 +184,7 @@ extension Chantier {
         if !docs.isEmpty { l.append(OutilIA(nom: "documentation", dit: "Read the documentation chosen by the person: \(docs.map(\.nom).joined(separator: ", ")). Returns the closest extracts.", valeurs: [("nom", "string", "Name from the list."), ("question", "string", "What to look for.")], voulues: ["nom", "question"])) }
         if !competences.isEmpty { l.append(OutilIA(nom: "competence", dit: "Read a skill written for this project before doing the task it covers:\n" + competences.map { "- \($0.c.nom): \($0.dit)" }.joined(separator: "\n"), valeurs: [("nom", "string", "Name from the list.")], voulues: ["nom"])) }
         if aise.navia == true, f.mode ?? .agent == .agent, page == .fil(f.id) { l += Navigateur.outils } else if !navigateur.adresse.isEmpty, page == .fil(f.id) { l.append(OutilIA(nom: "regarder_page", dit: "See the page open in the browser of the app: its text, its console errors" + (x.chez?.voit == true ? ", and a picture." : "."), valeurs: [], voulues: [])) }
+        if aise.appia == true, f.mode ?? .agent == .agent { l += AppareilsMac.outils }
         for y in serveurs.prets.prefix(80) { l.append(OutilIA(nom: y.nom, dit: "[\(y.s.nom)] " + y.o.dit, schema: J.lire(y.o.schema) ?? ["type": "object", "properties": [:]])) }
         return l
     }
@@ -202,6 +203,7 @@ extension Chantier {
         case "page_ouvrir", "page_lire", "page_cliquer", "page_ecrire":
             guard aise.navia == true, page == .fil(f.id) else { throw Atelier.Panne("The person is not looking at this conversation. The browser is not available.") }
             note(Etape(.lu, a["adresse"]?.string ?? navigateur.adresse)); return try await navigateur.agir(n, a, f.id)
+        case "appareil_lire", "appareil_geste": note(Etape(.lu, L("Téléphone"))); return try await appareils.agir(n, a, f.id)
         case "regarder_page": note(Etape(.lu, navigateur.adresse)); return await navigateur.montrer()
         default:
             guard let y = serveurs.prets.first(where: { $0.nom == n }) else { return nil }
@@ -250,6 +252,8 @@ extension Chantier {
     func surveiller() async {
         while !Task.isCancelled { partir(); entretenir(); try? await Task.sleep(for: .seconds(30)) }
     }
+    /// Une tâche lancée tout de suite, sans changer son prochain départ.
+    func lancerTache(_ t: Tache) { guard donnees.projets.contains(where: { $0.id == t.projet }) else { return }; let f = Fil(projet: t.projet); donnees.fils.append(f); envoyer(t.demande, dans: f.id); aller(f.id) }
     func partir(_ d: Date = Date()) {
         for i in (donnees.taches ?? []).indices where donnees.taches![i].due(d) {
             let t = donnees.taches![i]; donnees.taches![i].partie(d)

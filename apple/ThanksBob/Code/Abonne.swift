@@ -98,6 +98,16 @@ extension Chantier {
         guard let p = donnees.projets.first(where: { $0.id == t.projet }) else { return L("Ce fichier ou ce dossier n’existe plus.") }
         do { try await Liaison.commune.faire(.nuitConfier(t, p.chemin)); donnees.nuit = [t] + (donnees.nuit ?? []); return nil } catch { return Self.motifNuit(error) }
     }
+    /// Confie un travail à Claude ou à ChatGPT en ligne, avec leur outil installé ici. Le message passe par un fichier : aucun terminal n'en lit les guillemets.
+    func enLigne(_ m: String, _ o: Abonnement, _ projet: UUID) async -> String? {
+        guard let p = donnees.projets.first(where: { $0.id == projet }) else { return L("Ce fichier ou ce dossier n’existe plus.") }
+        do {
+            let f: String = try await Liaison.commune.faire(.message(m), String.self), r = aise.outils?[o.rawValue], q = { (t: String) in "'" + t.replacingOccurrences(of: "'", with: "'\\''") + "'" }
+            let env = r?.dossier.map { (o == .claude ? "CLAUDE_CONFIG_DIR=" : "CODEX_HOME=") + q(($0 as NSString).expandingTildeInPath) + " " } ?? "", prog = r?.commande.map(q) ?? o.rawValue
+            choisir(p.id); accueillir(); donnees.bas = true
+            let s = Session(self, p.chemin, commande: "T=\"$(cat \(q(f)))\"; rm -f \(q(f)); \(env)\(prog) \(o == .claude ? "--cloud" : "exec --cloud") \"$T\""); sessions.append(s); session = s.id; return nil
+        } catch { return Self.motifNuit(error) }
+    }
     /// Où en sont les travaux. Les pannes de réseau se taisent : la prochaine visite réessaie.
     func suivreNuit() async {
         let l = (donnees.nuit ?? []).filter { $0.etape == .marche }

@@ -51,6 +51,8 @@ struct Fil: Codable, Identifiable, Hashable {
     var arret: Bool?, neuf: Bool?, surBranche: String?
     /// Sa largeur du panneau de droite, si la personne en veut une par discussion.
     var droite: Double?
+    /// Le webhook qui écrit dans cette discussion.
+    var hook: String?
     var titre: String { nom ?? messages.first?.texte ?? L("Nouvelle discussion") }
 }
 
@@ -72,6 +74,8 @@ struct SauvegardeCode: Codable, Equatable {
     /// Travail de nuit : les travaux confiés, l'adresse et le port du serveur.
     var suivi: [String: VueSujets]?, vues: [String: [VueSujets]]?
     var nuit: [Travail]?, nuitHote: String?, nuitPort: String?
+    /// Les autres machines, en SSH, et le serveur loué d'ici.
+    var distants: [Distant]?, loue: Loueur.Garde?
 }
 
 /// Une IA que l'on peut choisir : installée sur ce Mac, ou branchée avec la clé de la personne.
@@ -115,7 +119,7 @@ final class Chantier {
     @ObservationIgnored var tires: Set<UUID> = []
     var volet = Volet.fichiers
     /// Les questions passent l'une après l'autre : deux discussions peuvent en poser en même temps.
-    private var questions: [Question] = []
+    private(set) var questions: [Question] = []
     var question: Question? { questions.first }
     var annonce: String? { didSet { defaire = nil } }
     /// Le bouton « Annuler » de l'annonce. À poser après elle.
@@ -160,6 +164,9 @@ final class Chantier {
     var concours: Bool = false
     let github = GitHubMac()
     let serveurs = ServeursMac()
+    let portail = PortailMac()
+    let appareils = AppareilsMac()
+    let loueur = Loueur()
     /// Le passage que l'IA modifie sur place, dans l'éditeur.
     struct Retouche: Equatable { var p: String, r: NSRange, avant: String, consigne = "", apres: String? = nil, attend = false }
     var retouche: Retouche?
@@ -182,6 +189,8 @@ final class Chantier {
     var ongletPage = 0
     var navigateur: Navigateur { pages[min(ongletPage, pages.count - 1)] }
     func nouvellePage(_ a: String? = nil) { guard pages.count < 12 else { return }; let n = Navigateur(); n.chantier = self; pages.append(n); ongletPage = pages.count - 1; if let a { n.aller(a) } }
+    /// Un autre profil, ou plus aucune trace : les onglets se rouvrent avec les bonnes connexions.
+    func renouvelerPages() { let a = navigateur.adresse; for p in pages { p.vue.stopLoading() }; let n = Navigateur(); n.chantier = self; pages = [n]; ongletPage = 0; if !a.isEmpty { n.aller(a) } }
     func fermerPage(_ i: Int) { guard pages.indices.contains(i) else { return }; pages.remove(at: i).vue.stopLoading(); if pages.isEmpty { nouvellePage() }; if ongletPage > i || ongletPage >= pages.count { ongletPage = max(0, ongletPage - 1) } }
     /// Les vrais sites que la personne a permis ou refusés à l'IA, tant que l'application est ouverte.
     @ObservationIgnored var sites: [String: Bool] = [:]
@@ -195,6 +204,7 @@ final class Chantier {
     var prise: String?
     var details = false
     var reprendVS = false
+    var partageDe: Fil?
     var reporte: UUID?
     var periode = Journal.Periode.jour
     @ObservationIgnored var choixOuvert = false
@@ -215,7 +225,7 @@ final class Chantier {
     init(_ etat: Etat, place: URL = .applicationSupportDirectory.appending(path: "workingbob.json")) {
         self.etat = etat; self.place = place
         donnees = (try? JSONDecoder().decode(SauvegardeCode.self, from: Data(contentsOf: place))) ?? SauvegardeCode()
-        pages[0].chantier = self; Alerte.commune.chantier = self; github.chantier = self; serveurs.chantier = self
+        pages[0].chantier = self; Alerte.commune.chantier = self; github.chantier = self; serveurs.chantier = self; portail.c = self; appareils.c = self; loueur.c = self; portail.reprendre()
         TeinteMac.commun.poser(donnees.couleurs ?? Couleurs()); TeinteMac.commun.poser(aise)
         phrase = PhrasesBob.autre(donnees.phrase); donnees.phrase = phrase
         if let p = donnees.projets.last { choisir(p.id) }
@@ -294,7 +304,6 @@ final class Chantier {
         if let f = fil { changer(f.id) { $0.mode = m == .agent ? nil : m; $0.plus = l.isEmpty ? nil : l } }
         envoyer(t, piece: piece, nomPiece: nomPiece, images: images)
     }
-    func changerProjet(_ id: UUID, _ f: (inout Projet) -> Void) { if let i = donnees.projets.firstIndex(where: { $0.id == id }) { f(&donnees.projets[i]) } }
     func supprimer(_ id: UUID) {
         arreter(id); cotes.removeAll { $0 == id }; Images.jeter(donnees.fils.first { $0.id == id }?.messages.flatMap { $0.images ?? [] } ?? [])
         for e in donnees.fils where e.essaiDe == id { arreter(e.id); donnees.fils.removeAll { $0.id == e.id } }
@@ -409,7 +418,7 @@ final class Chantier {
                 f.attente = [:]; var garde = false
                 for i in f.messages.indices.reversed() where f.messages[i].suite == .attente { f.messages[i].suite = .ecrit; if !garde { f.messages[i].avant = r.avant; garde = true } }
             }
-            await relire(); navigateur.rafraichir(); if let g = donnees.fils.first(where: { $0.id == id }) { verifier(g) }
+            await relire(); voirNaitre(Array(f.attente.keys).sorted()); if let g = donnees.fils.first(where: { $0.id == id }) { verifier(g) }
         } catch { dire(error) }
     }
     func refuser(_ id: UUID) { changer(id) { f in f.attente = [:]; for i in f.messages.indices where f.messages[i].suite == .attente { f.messages[i].suite = .annule } } }
@@ -435,7 +444,7 @@ final class Chantier {
         let k = Commande(c, deBob); commandes.append(k); if commandes.count > 60 { commandes.removeFirst() }
         donnees.bas = true; session = nil
         do {
-            k.n = try await Liaison.commune.terminal(dossier: dossier, commande: c, colonnes: 160, lignes: 40, recu: { d in k.ajouter(d); Liaison.commune.dire(.lu(k.n, d.count)) }, fini: { k.fin = $0; Task { await self.relire(); self.lireFautes(k) } })
+            k.n = try await Liaison.commune.terminal(dossier: dossier, commande: c, colonnes: 160, lignes: 40, recu: { [weak self] d in k.ajouter(d); self?.serveurVu(k); Liaison.commune.dire(.lu(k.n, d.count)) }, fini: { k.fin = $0; Task { await self.relire(); self.lireFautes(k) } })
         } catch { k.fin = -1; k.texte = Self.motif((error as? Atelier.Panne)?.code ?? ""); throw error }
         // Un programme qui ne s'arrête pas, comme un serveur, continue ; Bob n'attend pas plus de deux minutes.
         let debut = Date(); while k.fin == nil, Date().timeIntervalSince(debut) < 120 {

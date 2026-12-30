@@ -77,7 +77,7 @@ extension Nuit {
         // Le script voyage en base 64 : aucun interpréteur, des deux côtés, n'y change une lettre.
         let c = "sh -c 'eval \"$(echo \(Data((debut + script).utf8).base64EncodedString()) | base64 -d)\"'", x = Process(), o = Pipe(), e = Pipe()
         x.executableURL = URL(fileURLWithPath: "/usr/bin/ssh"); x.environment = Machine.environnement()
-        x.arguments = ["-T"] + ["BatchMode=yes", "ConnectTimeout=15", "ServerAliveInterval=15", "StrictHostKeyChecking=accept-new", "ForwardAgent=no", "ClearAllForwardings=yes"].flatMap { ["-o", $0] } + (try adresse(h, p)) + [c]
+        x.arguments = (Loue.conf(h).map { ["-F", $0] } ?? []) + ["-T"] + ["BatchMode=yes", "ConnectTimeout=15", "ServerAliveInterval=15", "StrictHostKeyChecking=accept-new", "ForwardAgent=no", "ClearAllForwardings=yes"].flatMap { ["-o", $0] } + (try adresse(h, p)) + [c]
         x.standardInput = try entree.map { try FileHandle(forReadingFrom: URL(fileURLWithPath: $0)) } ?? FileHandle.nullDevice; x.standardError = e
         var f: FileHandle?; if let sortie { guard FileManager.default.createFile(atPath: sortie, contents: nil), let y = FileHandle(forWritingAtPath: sortie) else { throw Panne("ecriture") }; f = y }; defer { try? f?.close() }
         x.standardOutput = o; do { try x.run() } catch { throw Panne("sansssh") }

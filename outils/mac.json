@@ -2574,5 +2574,110 @@
   "Keine bekannten Fehler.",
   "既知のエラーはありません。",
   "알려진 오류가 없어요."
+ ],
+ "Les captures d’écran sont éteintes dans Réglages.": [
+  "Screenshots are turned off in Settings.",
+  "Las capturas de pantalla están desactivadas en Ajustes.",
+  "Bildschirmfotos sind in den Einstellungen ausgeschaltet.",
+  "スクリーンショットは設定でオフになっています。",
+  "스크린샷이 설정에서 꺼져 있어요."
+ ],
+ "La vidéo n’a pas pu commencer.": [
+  "The video could not start.",
+  "El vídeo no ha podido empezar.",
+  "Das Video konnte nicht starten.",
+  "ビデオを開始できませんでした。",
+  "영상을 시작하지 못했어요."
+ ],
+ "La vidéo s’est arrêtée avant la fin.": [
+  "The video stopped before the end.",
+  "El vídeo se ha parado antes del final.",
+  "Das Video wurde vorzeitig beendet.",
+  "ビデオは途中で止まりました。",
+  "영상이 끝나기 전에 멈췄어요."
+ ],
+ "Vidéo": [
+  "Video",
+  "Vídeo",
+  "Video",
+  "ビデオ",
+  "영상"
+ ],
+ "La vidéo n’a pas pu être enregistrée.": [
+  "The video could not be saved.",
+  "El vídeo no se ha podido guardar.",
+  "Das Video konnte nicht gesichert werden.",
+  "ビデオを保存できませんでした。",
+  "영상을 저장하지 못했어요."
+ ],
+ "Ouvrir les liens des réponses dans Working Bob": [
+  "Open links in replies in Working Bob",
+  "Abrir los enlaces de las respuestas en Working Bob",
+  "Links in Antworten in Working Bob öffnen",
+  "回答のリンクをWorking Bobで開く",
+  "답변의 링크를 Working Bob에서 열기"
+ ],
+ "Choisissez d’abord un raccourci avec ⌘ et une lettre.": [
+  "First choose a shortcut with ⌘ and a letter.",
+  "Elija primero un atajo con ⌘ y una letra.",
+  "Wählen Sie zuerst ein Kürzel mit ⌘ und einem Buchstaben.",
+  "まず ⌘ と文字を使うショートカットを選んでください。",
+  "먼저 ⌘와 글자가 들어간 단축키를 골라 주세요."
+ ],
+ "Partager en direct…": [
+  "Share live…",
+  "Compartir en directo…",
+  "Live teilen…",
+  "ライブで共有…",
+  "실시간 공유…"
+ ],
+ "Le trousseau de ce Mac n’a pas gardé la clé.": [
+  "This Mac’s keychain did not save the key.",
+  "El llavero de este Mac no ha guardado la clave.",
+  "Der Schlüsselbund dieses Macs hat den Schlüssel nicht gespeichert.",
+  "このMacのキーチェーンにキーを保存できませんでした。",
+  "이 Mac의 키체인에 키가 저장되지 않았습니다."
+ ],
+ "et ajoutez votre moyen de paiement.": [
+  "and add your payment method.",
+  "y añada su método de pago.",
+  "und fügen Sie Ihre Zahlungsmethode hinzu.",
+  "そして支払い方法を追加してください。",
+  "그리고 결제 수단을 추가하세요."
+ ],
+ "iPhone et iPad": [
+  "iPhone and iPad",
+  "iPhone y iPad",
+  "iPhone und iPad",
+  "iPhoneとiPad",
+  "iPhone 및 iPad"
+ ],
+ "Choisir": [
+  "Choose",
+  "Elegir",
+  "Auswählen",
+  "選択",
+  "선택"
+ ],
+ "Toute personne qui a l’adresse verra ce qui tourne sur ce port, jusqu’à ce que vous arrêtiez le partage. Le trajet passe par Cloudflare si son outil « cloudflared » est installé, sinon par localhost.run.": [
+  "Anyone with the address will see what runs on this port until you stop sharing. Traffic goes through Cloudflare if its “cloudflared” tool is installed, otherwise through localhost.run.",
+  "Cualquier persona con la dirección verá lo que funciona en este puerto hasta que deje de compartir. El trayecto pasa por Cloudflare si su herramienta «cloudflared» está instalada; si no, por localhost.run.",
+  "Jeder mit der Adresse sieht, was auf diesem Port läuft, bis Sie die Freigabe beenden. Der Weg führt über Cloudflare, wenn dessen Werkzeug „cloudflared“ installiert ist, sonst über localhost.run.",
+  "アドレスを知っている人は誰でも、共有を停止するまでこのポートで動いているものを見ることができます。「cloudflared」がインストールされていればCloudflare、なければlocalhost.runを経由します。",
+  "주소를 아는 사람은 누구나 공유를 중지할 때까지 이 포트에서 실행 중인 것을 볼 수 있습니다. ‘cloudflared’ 도구가 설치되어 있으면 Cloudflare를, 아니면 localhost.run을 거칩니다."
+ ],
+ "Le tunnel ne s’est pas ouvert.": [
+  "The tunnel did not open.",
+  "El túnel no se ha abierto.",
+  "Der Tunnel wurde nicht geöffnet.",
+  "トンネルを開けませんでした。",
+  "터널이 열리지 않았습니다."
+ ],
+ "Au clic droit sur une discussion, « Copier un lien à partager ». La copie est dans le lien lui-même : aucun serveur ne la garde, et la personne n’a pas besoin de compte.": [
+  "Right-click a conversation and choose “Copy a link to share”. The copy is in the link itself: no server keeps it, and the person does not need an account.",
+  "Haga clic derecho en una conversación y elija «Copiar un enlace para compartir». La copia está en el propio enlace: ningún servidor la guarda y la persona no necesita cuenta.",
+  "Klicken Sie mit der rechten Maustaste auf ein Gespräch und wählen Sie „Link zum Teilen kopieren“. Die Kopie steckt im Link selbst: Kein Server speichert sie, und die Person braucht kein Konto.",
+  "会話を右クリックして「共有リンクをコピー」を選びます。コピーはリンク自体に含まれます。サーバーには保存されず、相手のアカウントも不要です。",
+  "대화를 마우스 오른쪽 버튼으로 클릭하고 ‘공유할 링크 복사’를 선택하세요. 사본은 링크 자체에 들어 있어 서버에 저장되지 않으며, 상대방은 계정이 필요 없습니다."
  ]
 }

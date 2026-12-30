@@ -235,20 +235,40 @@ enum EssaiCode {
             let a = try await c.navigateur.agir("page_ouvrir", ["adresse": "essai-ia.html"], f.id) ?? ""; voir("l’IA lit la page", a.contains("Bonjour") && a.contains("0: input"), a)
             _ = try await c.navigateur.agir("page_ecrire", ["numero": 0, "texte": "Bob"], f.id); let b = try await c.navigateur.agir("page_cliquer", ["numero": 2], f.id) ?? ""; voir("l’IA écrit et clique", b.contains("Merci Bob"), b)
             do { _ = try await c.navigateur.agir("page_ecrire", ["numero": 1, "texte": "x"], f.id); voir("pas de mot de passe", false) } catch { voir("pas de mot de passe", true) }
+            do { _ = try await c.navigateur.agir("page_ouvrir", ["adresse": "https://exemple.invalid"], f.id); voir("vrais sites fermés", false) } catch { voir("vrais sites fermés", c.question == nil) }; c.aise.navsites = true
             let t = Task { try await c.navigateur.agir("page_ouvrir", ["adresse": "https://exemple.invalid"], f.id) }; await attendre(5) { c.question != nil }; voir("un vrai site se demande", c.question != nil); c.repondre(false); voir("site refusé", (try? await t.value) == nil && c.sites["exemple.invalid"] == false)
         } catch { voir("navigateur de l’IA", false, "\(error)") }
         c.nouvellePage(); voir("deux onglets", c.pages.count == 2); c.ongletPage = 0; voir("trouvé dans la page", await c.navigateur.trouver("Merci")); await photo("navigateur-onglets"); c.fermerPage(1); let _: Ecrits? = try? await Liaison.commune.faire(.ecrire(p.chemin, [Ecriture(p: "essai-ia.html", h: nil, s: Machine.empreinte(h))])); await c.relire(); c.aise.navia = nil
+        // Le navigateur : aperçu flottant, profils, page qui s'ouvre seule. Et les captures.
+        c.aise.navsites = nil; c.aise.navflotte = true; c.donnees.droite = true; c.volet = .navigateur; await photo("navigateur-onglets"); c.donnees.droite = false; await photo("apercu-flottant"); c.aise.navflotte = nil
+        c.aise.profils = "Travail, Perso"; c.aise.profil = "Travail"; voir("profil du navigateur", c.profil == "Travail" && c.magasinVoulu == "Travail"); c.aise.profils = nil; voir("profil retiré", c.profil == nil); c.aise.profil = nil; c.renouvelerPages(); voir("onglets neufs", c.pages.count == 1 && c.navigateur.adresse.isEmpty)
+        c.voirNaitre(["essai-ia.html"]); await attendre(8) { !c.navigateur.adresse.isEmpty }; voir("la page s’ouvre pendant la construction", c.navigateur.adresse == "essai-ia.html" && c.donnees.droite, c.navigateur.adresse); await photo("page-en-direct")
+        let k0 = Commande("npm run dev", true); k0.ajouter(Data("Local: http://localhost:59999/\n".utf8)); c.serveurVu(k0); await attendre(5) { c.navigateur.adresse.contains("59999") }; voir("serveur annoncé", c.navigateur.adresse.contains("59999")); c.renouvelerPages()
+        voir("lien des réponses", !c.ouvrirLien(URL(string: "https://exemple.fr")!) && c.ouvrirLien(URL(string: "http://localhost:59999/")!)); c.renouvelerPages(); voir("raccourci global possible", Captures.possible("ctrl+shift+x") && !Captures.possible("f6"))
+        c.aise.vidtouches = true; c.aise.navia = true; c.aise.navsites = true; c.page = .reglages; c.rubrique = .navigateur; await photo("navigateur-reglages"); c.aise.vidtouches = nil; c.aise.navia = nil; c.aise.navsites = nil; c.page = .fil(f.id)
         // Les raccourcis : ceux du début, un qui change de main, un endroit, et la reprise de VS Code.
         voir("raccourci du début", c.commande("ctrl+k", terminal: false) == "palette" && c.commande("ctrl+3", terminal: false) == "fil:3"); let perdu = c.donner("yaps", "ctrl+k"); voir("raccourci qui change de main", !perdu.isEmpty && c.commande("ctrl+k", terminal: false) == "yaps")
         c.aise.quand = ["yaps": "term"]; voir("raccourci selon l’endroit", c.commande("ctrl+k", terminal: false) == nil && c.commande("ctrl+k", terminal: true) == "yaps"); c.aise.touches = nil; c.aise.quand = nil
         if let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [.command, .shift], timestamp: 0, windowNumber: 0, context: nil, characters: "H", charactersIgnoringModifiers: "H", isARepeat: false, keyCode: 4) { let avant = c.donnees.cote; voir("touches lues", Raccourci.touches(e) == "ctrl+shift+h"); voir("raccourci servi", c.appui(e) && c.donnees.cote != avant); c.donnees.cote = avant }
         c.reprendre(VSCode(nom: "Cursor", reglages: #"{"editor.fontSize":16,}"#, touches: #"[{"key":"cmd+shift+l","command":"inlineChat.start"}]"#, theme: nil, extensions: 3).traduire()); voir("réglages repris", c.aise.tcode == 16 && c.aise.touches?["surplace"] == "ctrl+shift+l"); await photo("clavier-repris"); c.defaire?(); c.annonce = nil; voir("reprise annulée", c.aise.tcode == nil && c.aise.touches == nil)
-        c.reprendVS = true; await photo("reprendre-vscode"); c.reprendVS = false; try? await Task.sleep(for: .milliseconds(500)); c.rubrique = .clavier; c.page = .reglages; await photo("clavier"); c.page = .fil(id)
+        c.reprendVS = true; await photo("reprendre-vscode"); c.reprendVS = false; try? await Task.sleep(for: .milliseconds(500)); c.rubrique = .clavier; c.page = .reglages; await photo("clavier"); c.page = .fil(f.id)
         c.palette = true; await photo("commandes"); c.palette = false; try? await Task.sleep(for: .milliseconds(500))
         c.aise.taille = 125; c.aise.police = 2; c.proposees[f.id] = "Ajoute un essai pour le panier"; await photo("lecture"); c.donnees.confort = nil; c.proposees = [:]
         ForgesVue.envoi = { _ in (200, Data(#"[{"iid":4,"project_id":7,"title":"Corriger la TVA du panier","web_url":"https://gitlab.com/b/shop/-/merge_requests/4","references":{"full":"b/shop!4"},"author":{"username":"lea"},"updated_at":"2026-01-02"}]"#.utf8)) }
         Trousseau.poser("forge-gitlab", "essai"); c.donnees.forges = ["gitlab": .init(u: "https://gitlab.com", nom: "lea")]; c.page = .github; c.github.onglet = .autres; await photo("forges")
         voir("GitLab répond", (try? await ForgesVue.client(.gitlab, c).sujets(demandes: true))?.first?.titre == "Corriger la TVA du panier"); Trousseau.poser("forge-gitlab", nil); c.donnees.forges = nil; ForgesVue.envoi = ClientForge.internet; c.github.onglet = .depots
+        // Le partage en direct : un lien, un invité qui attend, puis lit ; son message ne part pas seul.
+        if let l = try? c.portail.p.creer(.invite, fil: f.id.uuidString, nom: "Essai", repondre: true) {
+            c.portail.ouvrir(); await attendre(10) { c.portail.port != nil }; voir("portail ouvert", c.portail.port != nil)
+            if let n = c.portail.port, let u = URL(string: "http://127.0.0.1:\(n)" + l.chemin) {
+                let r = try? await URLSession(configuration: .ephemeral).data(from: u); voir("page de l’invité", (r?.1 as? HTTPURLResponse)?.statusCode == 200, "\((r?.1 as? HTTPURLResponse)?.statusCode ?? 0)")
+                let faux = try? await URLSession(configuration: .ephemeral).data(from: URL(string: "http://127.0.0.1:\(n)/v/faux")!); voir("lien inventé refusé", (faux?.1 as? HTTPURLResponse)?.statusCode != 200)
+                voir("l’invité attend l’accord", c.portail.p.clients.first?.ok == false)
+            }
+            c.page = .reglages; c.rubrique = .partage; await photo("partage"); c.portail.retirer(l); voir("portail fermé", c.portail.port == nil && c.portail.p.clients.isEmpty)
+        }
+        c.donnees.distants = [Distant(nom: "Mon serveur", hote: "bob@203.0.113.10", port: "", dossier: "~/projet")]; c.page = .reglages
+        c.rubrique = .distants; await photo("distants"); c.rubrique = .appareils; await photo("appareils"); c.rubrique = .nuit; await photo("nuit-louer"); c.donnees.distants = nil; c.page = .fil(f.id)
         c.donnees.bas = false; await reglages(c, f.id); c.partieOutils = .flux; c.aise.flux = [.init(nom: "Avant de publier", etapes: ["Relis le code", "Écris les essais qui manquent"])]; c.page = .outils; await photo("suites"); c.donnees.bas = true; c.aise.flux = nil; c.partieOutils = .regles; c.renommer(f.id, ""); c.changer(f.id) { $0.epingle = nil }; c.aller(f.id)
     }
 

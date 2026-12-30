@@ -6,12 +6,13 @@ import SwiftUI
 // Les réglages de Working Bob, rangés comme sur PC : les rubriques à gauche, les réglages à droite.
 
 enum Rubrique: String, CaseIterable {
-    case general, apparence, clavier, fournisseurs, usage, savoir, mcp, navigateur, discussion, convs, voix, captures, archives, projets, editeur, versions, copies, taches, nuit, flux, prive, maintenance, labo, propos
+    case general, apparence, clavier, fournisseurs, usage, savoir, mcp, navigateur, discussion, convs, voix, captures, archives, projets, editeur, versions, copies, taches, nuit, flux, appareils, distants, partage, prive, maintenance, labo, propos
     var nom: String {
         switch self {
         case .general: L("Général"); case .apparence: L("Apparence"); case .clavier: L("Raccourcis clavier"); case .fournisseurs: L("Fournisseurs"); case .usage: L("Utilisation"); case .savoir: L("Savoir"); case .mcp: L("Serveurs MCP"); case .navigateur: L("Navigateur")
         case .discussion: L("Discussion"); case .convs: L("Conversations"); case .voix: L("Voix et yap"); case .captures: L("Captures d’écran"); case .archives: L("Archives")
         case .projets: L("Projets"); case .editeur: L("Éditeur"); case .versions: L("Modifications et GitHub"); case .copies: L("Copies de travail"); case .taches: L("Tâches planifiées"); case .nuit: L("Travail de nuit"); case .flux: L("Suites d’étapes")
+        case .appareils: L("Appareils et simulateurs"); case .distants: L("Environnements distants"); case .partage: L("Partage et tunnels")
         case .prive: L("Confidentialité"); case .maintenance: L("Maintenance"); case .labo: L("En cuisine"); case .propos: L("À propos")
         }
     }
@@ -20,10 +21,11 @@ enum Rubrique: String, CaseIterable {
         case .general: "switch.2"; case .apparence: "paintpalette"; case .clavier: "keyboard"; case .fournisseurs: "sparkles"; case .usage: "gauge.with.dots.needle.33percent"; case .savoir: "books.vertical"; case .mcp: "powerplug"; case .navigateur: "globe"
         case .discussion: "bubble.left"; case .convs: "bubble.left.and.bubble.right"; case .voix: "mic"; case .captures: "camera.viewfinder"; case .archives: "archivebox"
         case .projets: "folder"; case .editeur: "pencil"; case .versions: "arrow.triangle.branch"; case .copies: "square.on.square"; case .taches: "clock"; case .nuit: "moon"; case .flux: "forward"
+        case .appareils: "iphone"; case .distants: "terminal"; case .partage: "link"
         case .prive: "lock"; case .maintenance: "wrench.and.screwdriver"; case .labo: "frying.pan"; case .propos: "info.circle"
         }
     }
-    static var groupes: [(nom: String, l: [Rubrique])] { [("", [.general, .apparence, .clavier]), (L("IA"), [.fournisseurs, .usage, .savoir, .mcp, .navigateur]), (L("Discussions"), [.discussion, .convs, .voix, .captures, .archives]), (L("Code"), [.projets, .editeur, .versions, .copies]), (L("Travail automatique"), [.taches, .nuit, .flux]), (L("Compte"), [.prive]), (L("Aide et maintenance"), [.maintenance, .labo, .propos])] }
+    static var groupes: [(nom: String, l: [Rubrique])] { [("", [.general, .apparence, .clavier]), (L("IA"), [.fournisseurs, .usage, .savoir, .mcp, .navigateur]), (L("Discussions"), [.discussion, .convs, .voix, .captures, .archives]), (L("Code"), [.projets, .editeur, .versions, .copies]), (L("Travail automatique"), [.taches, .nuit, .flux]), (L("Autres appareils"), [.appareils, .distants, .partage]), (L("Compte"), [.prive]), (L("Aide et maintenance"), [.maintenance, .labo, .propos])] }
 }
 /// Un réglage, retrouvé par son nom dans la recherche.
 struct Rang: Identifiable { let titre: String, vue: AnyView; var id: String { titre }; init<V: View>(_ t: String, @ViewBuilder _ v: () -> V) { titre = t; vue = AnyView(v()) } }
@@ -80,9 +82,12 @@ struct ReglagesWB: View {
         case .nuit: OutilsVue(seule: .nuit)
         case .flux: OutilsVue(seule: .flux)
         case .archives: ArchivesVue()
+        case .appareils: AppareilsVue()
+        case .distants: DistantsVue()
+        case .partage: PartageVue()
         default:
             VStack(alignment: .leading, spacing: 0) {
-                HStack { Text(c.rubrique.nom).font(.wb(size: 20, weight: .semibold)); Spacer(); if [.general, .apparence, .discussion, .convs, .versions, .copies, .navigateur, .labo].contains(c.rubrique) { Button(L("Rétablir les réglages")) { retablir() }.buttonStyle(Second()) } }.padding(.top, 16).padding(.horizontal, 20)
+                HStack { Text(c.rubrique.nom).font(.wb(size: 20, weight: .semibold)); Spacer(); if [.general, .apparence, .discussion, .convs, .versions, .copies, .navigateur, .captures, .labo].contains(c.rubrique) { Button(L("Rétablir les réglages")) { retablir() }.buttonStyle(Second()) } }.padding(.top, 16).padding(.horizontal, 20)
                 Form {
                     if c.rubrique == .apparence { ApparenceWB(c: c) }
                     ForEach(cartes(c.rubrique)) { x in Section { ForEach(x.rangs) { $0.vue } } header: { if !x.titre.isEmpty { Text(x.titre) } } }
@@ -134,12 +139,10 @@ struct ReglagesWB: View {
         case .general: general
         case .apparence: apparence
         case .fournisseurs: fournisseurs
-        case .navigateur: [Carte("", [champ(L("Page d’accueil"), L("Ouverte avec le navigateur du panneau de droite."), \.accueil, "localhost:3000"),
-            oui(L("Laisser l’IA utiliser le navigateur"), L("Elle lit la page, clique et écrit, pour essayer votre site. Sur un vrai site, elle vous demande d’abord."), \.navia)])]
+        case .navigateur: pagesWeb
         case .discussion: discussion
         case .convs: convs
-        case .captures: [Carte("", [bouton(L("Raccourci de capture"), Raccourci.tous.first { $0.id == "capture" }.map { Touches.ecrit(c.touches($0)) } ?? "", L("Modifier")) { c.rubrique = .clavier },
-            bouton(L("Joindre une capture d’écran"), L("Montrez à Bob ce que vous voyez : l’image d’une fenêtre ou de tout l’écran se joint à votre message."), L("Essayer")) { Task { await c.capturer() } }, bouton(L("Enregistrer une vidéo de l’écran"), L("Une fenêtre ou tout l’écran, gardé dans un fichier sur votre ordinateur."), L("Ouvrir")) { c.filmer() }])]
+        case .captures: captures
         case .editeur: editeur
         case .versions: versions
         case .copies: copies
@@ -155,8 +158,38 @@ struct ReglagesWB: View {
         case .propos: [Carte("", [Rang("Working Bob") { LabeledContent("Working Bob", value: Version.ici) }, Rang(L("Informations légales")) { Button(L("Informations légales")) { legal = true }.buttonStyle(.link) },
             Rang(L("Revoir la visite guidée")) { Button(L("Revoir la visite guidée"), systemImage: "sparkles") { c.visiter(0) }.buttonStyle(.link).repere(.revoir) }, Rang(L("Page d’accueil du site")) { Link(L("Page d’accueil du site"), destination: URL(string: "https://thanksbob.app/")!) }])]
         case .clavier: [Carte("", Raccourci.tous.map { x in Rang(x.nom) { EmptyView() } })]
-        case .usage, .savoir, .mcp, .voix, .archives, .projets, .taches, .nuit, .flux: []
+        case .usage, .savoir, .mcp, .voix, .archives, .projets, .taches, .nuit, .flux, .appareils, .distants, .partage: []
         }
+    }
+    private var pagesWeb: [Carte] {
+        let l = Pages.profils(c.aise.profils)
+        var d: [Rang] = [champ(L("Profils"), L("Des noms séparés par des virgules. Chaque profil garde ses propres connexions : un pour le travail, un pour vous."), \.profils, L("Travail, Perso"))]
+        if !l.isEmpty { d.append(choix(L("Profil utilisé"), L("Le navigateur se rouvre avec les connexions de ce profil."), \.profil, [("", L("Par défaut"))] + l.map { ($0, $0) })) }
+        d.append(oui(L("Garder un aperçu flottant"), L("Panneau fermé, la page reste visible en petit, dans un coin."), \.navflotte))
+        d.append(oui(L("Voir l’application pendant qu’elle se construit"), L("Sa page s’ouvre à côté de la discussion, et se recharge à chaque fichier modifié."), \.sansvif, inverse: true))
+        d.append(oui(L("Laisser l’IA utiliser le navigateur"), L("Elle ouvre, lit et essaie les sites de cet ordinateur (localhost). Avec votre clé ou votre abonnement."), \.navia))
+        if c.aise.navia == true {
+            d.append(oui(L("Aussi sur les vrais sites"), L("Pour les services sans MCP. Bob demande votre accord pour chaque site, puis avant d’envoyer, de payer ou de supprimer."), \.navsites))
+            if c.aise.navsites == true { d.append(champ(L("Sites toujours autorisés"), L("Séparés par des virgules. Retirez-en un pour que Bob redemande."), \.sitesia, "exemple.fr")) }
+        }
+        d.append(oui(L("Navigation sans traces"), L("Connexions, cookies et pages gardées sont effacés à chaque ouverture de Working Bob."), \.navprive))
+        d.append(bouton(L("Effacer les données du navigateur"), L("Connexions, cookies et pages gardées. Vos projets ne changent pas."), L("Effacer")) { c.demander(L("Effacer les données du navigateur"), L("Connexions, cookies et pages gardées. Vos projets ne changent pas."), oui: L("Effacer"), danger: true) { if $0 { Task { await c.viderNavigateur() } } } })
+        return [Carte("", [champ(L("Page d’accueil"), L("Ouverte avec le navigateur du panneau de droite."), \.accueil, "localhost:3000"),
+            choix(L("Moteur de recherche"), L("Ce que la barre d’adresse cherche quand vous n’y écrivez pas une adresse."), \.moteur, [("", "DuckDuckGo"), ("google", "Google"), ("bing", "Bing"), ("qwant", "Qwant"), ("ecosia", "Ecosia"), ("brave", "Brave")]),
+            oui(L("Ouvrir les liens des réponses dans Working Bob"), L("Les adresses de votre ordinateur (localhost) s’ouvrent toujours dans Working Bob."), \.liens)]), Carte(L("Données"), d)]
+    }
+    private var captures: [Carte] {
+        let touche = Raccourci.tous.first { $0.id == "capture" }.map(c.touches) ?? ""
+        var l: [Rang] = [oui(L("Captures d’écran"), L("Rien n’est capturé sans votre clic. L’ordinateur demande votre accord la première fois."), \.sanscap, inverse: true),
+            bouton(L("Joindre une capture d’écran"), L("Montrez à Bob ce que vous voyez : l’image d’une fenêtre ou de tout l’écran se joint à votre message."), L("Essayer")) { Task { await c.capturer() } },
+            bouton(L("Raccourci de capture"), Touches.ecrit(touche), L("Modifier")) { c.rubrique = .clavier },
+            lie(L("Depuis toutes les applications"), L("Le même raccourci marche quand Working Bob est derrière : il prend la fenêtre devant."), Binding { c.aise.capglobal == true } set: { v in if v, !Captures.possible(touche) { c.annonce = L("Choisissez d’abord un raccourci avec ⌘ et une lettre.") } else { c.aise.capglobal = v ? true : nil } }),
+            oui(L("Son de capture"), L("Un son bref quand l’image est prise."), \.capmuet, inverse: true)]
+        if c.aise.capmuet != true { l.append(Rang(L("Choix du son")) { Picker(L("Choix du son"), selection: Binding { c.aise.capson ?? "" } set: { c.aise.capson = $0.isEmpty ? nil : $0; Captures.son($0) }) { Text(L("Clic")).tag(""); Text(L("Doux")).tag("doux"); Text(L("Cloche")).tag("cloche") } }) }
+        l.append(oui(L("Flash de capture"), L("Un bref éclair à l’écran quand l’image est prise."), \.capsansflash, inverse: true))
+        return [Carte("", l), Carte(L("Vidéos"), [bouton(L("Enregistrer une vidéo de l’écran"), L("Une fenêtre ou tout l’écran, gardé dans un fichier sur votre ordinateur."), Film.commun.debut == nil ? L("Commencer") : L("Arrêter")) { c.filmer() },
+            oui(L("Avec votre voix"), L("Le micro est enregistré avec l’image."), \.vidvoix), choix(L("Fluidité"), L("60 images par seconde donnent un fichier plus lourd."), \.vidfps, [("", "30"), ("60", "60")]),
+            oui(L("Montrer les clics et les touches"), L("Dans le navigateur de Working Bob et dans ses fenêtres. Ce qui est tapé dans un mot de passe n’apparaît jamais."), \.vidtouches)])]
     }
     private var general: [Carte] {
         var menu: [Rang] = [oui(L("Regrouper par projet"), L("Les discussions d’un même dossier restent ensemble."), \.aplat, inverse: true), choix(L("Ordre des projets"), "", \.ordre, [("", L("Dernier message")), ("nom", L("Nom"))])]

@@ -18,9 +18,11 @@ public enum Demande: Codable, Sendable {
     /// Ce que la personne a déjà dans d'autres outils, puis une de leurs discussions.
     case reprises, reprise(String), vscodeListe, vscodeLire(String)
     /// Une capture choisie par la personne. Rien si elle abandonne.
-    case capture
+    case capture, captureFenetre(Int)
     /// Claude Code et Codex de la personne : ce qu'il y a, puis une réponse (numéro, outil, dossier, valeurs, message). Elle arrive comme un terminal.
     case abonnements([String: ReglagesOutil]), abonne(Int, Abonnement, String, AbonneDit, String)
+    /// Téléphones, simulateurs, Tailscale ; un message gardé dans un fichier le temps d'une commande ; la clé du serveur loué.
+    case outillage(Outillage, [String]), message(String), louePaire, loueAdresse(String), loueConf(String), loueOublie
     /// Travail de nuit sur un serveur de la personne.
     case nuitVoir(String, String?), nuitConfier(Travail, String), nuitSuivre([Travail]), nuitReprendre(Travail, String), nuitEffacer(Travail, String?)
     /// Terminal : numéro, dossier (nil : dossier personnel), commande (nil : session de la personne), colonnes, lignes.
@@ -93,6 +95,13 @@ public final class Serviteur: NSObject, ServiceAtelier, @unchecked Sendable {
             case .nuitReprendre(let t, let c): rendre { try Nuit.rapporter(t, c) }
             case .nuitEffacer(let t, let c): rendre { try Nuit.effacer(t, c); return Rien() }
             case .capture: rendre { try Machine.capture() }
+            case .captureFenetre(let n): rendre { try Machine.capture(n) }
+            case .outillage(let o, let a): rendre { try Machine.outillage(o, a) }
+            case .message(let t): rendre { try Machine.message(t) }
+            case .louePaire: rendre { try Loue.paire() }
+            case .loueAdresse(let ip): rendre { try Loue.adresse(ip); return Rien() }
+            case .loueConf(let h): rendre { Loue.conf(h) ?? "" }
+            case .loueOublie: rendre { Loue.oublier(); return Rien() }
             case .cleGit: rendre { Machine.cleGit() }
             default: rep(nil, "inconnu", nil)
             }

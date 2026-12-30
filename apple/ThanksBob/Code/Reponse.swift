@@ -119,7 +119,7 @@ extension Chantier {
                 annonce = L("\(s.nom) reprend la demande."); envoyer(q.texte, piece: q.piece, nomPiece: q.nomPiece, images: (q.images ?? []).compactMap(Images.lire), dans: f.id, avec: s.id); return Images.jeter(q.images ?? [])
             }
             if !coupe, aise.difpan == true, page == .fil(f.id), let b = g.messages.last?.bilan, b.count > 2 || b.reduce(0, { $0 + $1.d.plus + $1.d.moins }) >= 50 { donnees.droite = true; volet = .modifications }
-            if !coupe, let r = g.messages.last, r.suite == .ecrit { navigateur.rafraichir(); verifier(g) }
+            if !coupe, let r = g.messages.last, r.suite == .ecrit { voirNaitre(r.bilan?.map(\.p) ?? []); verifier(g) }
             if !coupe || enchaine, let x = g.suite?.first { changer(f.id) { $0.suite?.removeFirst() }; envoyer(x, dans: f.id) }
             else if !coupe, page != .fil(f.id), !cotes.contains(f.id), f.essaiDe == nil, aise.sansappli != true { annonce = L("Bob a fini : \(String(g.titre.prefix(50)))") }
             if !coupe { await apres(f.id); await github.suivre(f.id) }

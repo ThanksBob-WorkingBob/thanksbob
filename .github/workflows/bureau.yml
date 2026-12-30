@@ -170,7 +170,7 @@ jobs:
           D=$(codesign -d --entitlements - "/Applications/Working Bob.app" 2>/dev/null)
           X="/Applications/Working Bob.app/Contents/XPCServices/Service.xpc"; [ -d "$X" ] || { echo "::error::service de Working Bob absent"; exit 1; }
           codesign -d --entitlements - "$X" 2>/dev/null | grep -q app-sandbox && { echo "::error::le service ne doit pas être dans le bac à sable"; exit 1; }
-          for e in app-sandbox network.client files.user-selected.read-only mach-lookup; do [[ "$D" == *$e* ]] || { echo "::error::droit manquant : $e"; exit 1; }; done
+          for e in app-sandbox network.client network.server files.user-selected.read-write mach-lookup; do [[ "$D" == *$e* ]] || { echo "::error::droit manquant : $e"; exit 1; }; done
       - name: Essayer les règles de Working Bob
         run: swift test --package-path Atelier
       - name: Essayer Working Bob

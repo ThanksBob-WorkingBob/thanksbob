@@ -31,7 +31,7 @@ final class Navigateur: NSObject, WKNavigationDelegate, WKUIDelegate, WKURLSchem
     @ObservationIgnored private var suivi: NSKeyValueObservation?
     @ObservationIgnored private var finies: Set<ObjectIdentifier> = []
     @ObservationIgnored lazy var vue: WKWebView = {
-        let c = WKWebViewConfiguration(); c.websiteDataStore = .nonPersistent(); c.setURLSchemeHandler(self, forURLScheme: "projet")
+        let c = WKWebViewConfiguration(); c.websiteDataStore = chantier?.magasin ?? .nonPersistent(); c.setURLSchemeHandler(self, forURLScheme: "projet")
         c.userContentController.addUserScript(WKUserScript(source: Self.console, injectionTime: .atDocumentStart, forMainFrameOnly: true)); c.userContentController.add(Faible(self), name: "bob")
         let v = WKWebView(frame: .zero, configuration: c); v.navigationDelegate = self; v.uiDelegate = self; v.allowsBackForwardNavigationGestures = true; v.isInspectable = true
         // Le titre arrive parfois après la page.
@@ -40,7 +40,8 @@ final class Navigateur: NSObject, WKNavigationDelegate, WKUIDelegate, WKURLSchem
     }()
     func aller(_ t: String) {
         guard !t.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-        guard let u = Self.lien(t, chantier?.fichiers.map(\.p) ?? []) else { panne = L("Cette adresse n’est pas possible."); return }
+        let l = chantier?.fichiers.map(\.p) ?? []
+        guard let u = Self.lien(l.contains(t) ? t : Pages.recherche(t, moteur: chantier?.aise.moteur) ?? t, l) else { panne = L("Cette adresse n’est pas possible."); return }
         panne = nil; adresse = Self.montre(u); vue.load(URLRequest(url: u))
     }
     static func lien(_ t: String, _ fichiers: [String]) -> URL? {
@@ -136,7 +137,6 @@ struct NavigateurVue: View {
     @State private var saisie = ""
     @State private var cherche: String?
     @State private var absent = false
-    private struct Page: NSViewRepresentable { let vue: WKWebView; func makeNSView(context: Context) -> WKWebView { vue }; func updateNSView(_ v: WKWebView, context: Context) {} }
 
     var body: some View {
         let n = c.navigateur
@@ -182,7 +182,7 @@ struct NavigateurVue: View {
         .onReceive(NotificationCenter.default.publisher(for: .geste)) { if $0.object as? String == "navcherche", !n.adresse.isEmpty { cherche = cherche ?? "" } }
     }
     @ViewBuilder private func page(_ n: Navigateur) -> some View {
-        let p = Page(vue: n.vue).id(ObjectIdentifier(n)).overlay { if n.dessine { dessin(n) } }
+        let p = PageWeb(vue: n.vue).id(ObjectIdentifier(n)).overlay { if n.dessine { dessin(n) } }
         if let t = n.taille.cote { GeometryReader { g in p.frame(width: min(t.width, g.size.width - 24), height: min(t.height, g.size.height - 24)).clipShape(.rect(cornerRadius: 26, style: .continuous)).overlay { RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Palette.trait, lineWidth: 3).allowsHitTesting(false) }.frame(maxWidth: .infinity, maxHeight: .infinity) } } else { p }
     }
     private func dessin(_ n: Navigateur) -> some View {

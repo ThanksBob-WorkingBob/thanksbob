@@ -205,7 +205,7 @@ extension View {
     func vise(_ n: String...) -> some View { modifier(Vise(noms: n)) }
     /// Les touches choisies par la personne, montrées dans la barre des menus.
     @MainActor func touche(_ c: Chantier, _ id: String) -> some View {
-        guard let x = Raccourci.tous.first(where: { $0.id == id }), c.aise.quand?[id] == nil, let k = Self.clavier(c.touches(x)) else { return keyboardShortcut(nil) }
+        let x = Raccourci.tous.first { $0.id == id }, k: KeyboardShortcut? = c.aise.quand?[id] == nil ? x.flatMap { Self.clavier(c.touches($0)) } : nil
         return keyboardShortcut(k)
     }
     private static func clavier(_ t: String) -> KeyboardShortcut? {

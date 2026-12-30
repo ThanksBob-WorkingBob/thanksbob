@@ -38,9 +38,11 @@ struct AtelierVue: View {
         .sheet(item: $c.relecture) { RelectureVue(r: $0) }
         .sheet(item: $c.retour) { RetourVue(r: $0) }
         .sheet(isPresented: $c.concours) { ConcoursVue() }
+        .sheet(item: $c.partageDe) { PartagerFil(f: $0) }
         .sheet(isPresented: Binding { c.github.relier } set: { c.github.relier = $0 }) { RelierGitHub() }
         .sheet(isPresented: Binding { c.github.proposer } set: { c.github.proposer = $0 }) { ProposerVue() }
         .background { Decor(); Feux().accessibilityHidden(true) }.foregroundStyle(Palette.encre).tint(Palette.accent).preferredColorScheme(Palette.schema)
+        .overlay(alignment: .bottomTrailing) { ApercuFlottant() }.overlay(alignment: .bottom) { FilmVue() }
         .accessibilityHidden(c.visite != nil)
         .overlay { if let n = c.visite { VisiteVue(n: n) } }
         .ignoresSafeArea(.container, edges: .top).toolbar(removing: .title).toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
@@ -237,6 +239,7 @@ struct FilVue: View {
             } }
             .environment(\.fichiersCites, c.aise.oufichier == "non" ? [] : c.noms)
             .environment(\.openURL, OpenURLAction { u in
+                if c.ouvrirLien(u) { return .handled }
                 guard u.scheme == "bob-fichier", let k = URLComponents(url: u, resolvingAgainstBaseURL: false), let p = k.queryItems?.first(where: { $0.name == "p" })?.value else { return .systemAction }
                 if c.page != .fil(fil.id) { c.aller(fil.id) }; if c.aise.oufichier == "grand" { c.grand = true }
                 Task { await c.montrer(p, ligne: k.queryItems?.first { $0.name == "l" }?.value.flatMap(Int.init)) }; return .handled
@@ -418,7 +421,7 @@ private struct Saisie: View {
                     Menu {
                         Button(L("Un document ou une image")) { fichier = true }
                         Button(L("L’image copiée")) { if let i = NSImage(pasteboard: .general), let d = Images.reduire(i) { images.append(d) } }.disabled(!NSPasteboard.general.canReadObject(forClasses: [NSImage.self], options: nil) || images.count > 5)
-                        Button(L("Une capture d’écran")) { Task { await c.capturer() } }
+                        if c.aise.sanscap != true { Button(L("Une capture d’écran")) { Task { await c.capturer() } } }
                         if let l = c.aise.flux, !l.isEmpty { Menu(L("Une suite d’étapes")) { ForEach(l) { x in Button(x.nom) { c.derouler(x) } } } }
                         let l = c.donnees.projets.reversed().filter { $0.id != projet?.id }
                         if !l.isEmpty { Menu(L("Un autre dépôt")) { ForEach(l) { p in Button { basculer(p.id) } label: { if autres.contains(p.id) { Label(p.nom, systemImage: "checkmark") } else { Text(p.nom) } } } } }

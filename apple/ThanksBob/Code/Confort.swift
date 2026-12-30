@@ -38,6 +38,12 @@ struct Confort: Codable, Equatable {
     var tabia: String?, compet: String?, sanspoints: Bool?, outils: [String: ReglagesOutil]?, sansusage: [String]?, groupefond: Bool?, compactfond: Bool?, etapesvieux: Bool?
     /// Les touches choisies par la personne, par commande, et l'endroit où elles répondent.
     var touches: [String: String]?, quand: [String: String]?
+    /// Navigateur : moteur, liens des réponses, profils, aperçus, vrais sites, traces.
+    var moteur: String?, liens: Bool?, profils: String?, profil: String?, navflotte: Bool?, sansvif: Bool?, navsites: Bool?, sitesia: String?, navprive: Bool?
+    /// Captures et vidéos.
+    var sanscap: Bool?, capglobal: Bool?, capmuet: Bool?, capson: String?, capsansflash: Bool?, vidvoix: Bool?, vidfps: String?, vidtouches: Bool?
+    /// Téléphones : la page à y ouvrir, et l'IA qui pilote un appareil Android.
+    var apppage: String?, appia: Bool?
     /// La taille des sections, quand la personne a tiré leur bord.
     struct Tailles: Codable, Equatable { var menu: Double?, droite: Double?, fichiers: Double?, bas: Double?, ecrire: Double? }
     struct Flux: Codable, Equatable, Identifiable { var id = UUID(), nom: String, etapes: [String] }
@@ -163,19 +169,6 @@ extension Chantier {
         guard let premiere = x.etapes.first else { return }
         if let f = fil { for e in x.etapes { envoyer(e, dans: f.id) } } else { commencer(premiere); if let f = fil { for e in x.etapes.dropFirst() { envoyer(e, dans: f.id) } } }
     }
-
-    // MARK: Captures d'écran
-
-    /// La personne choisit une zone ou une fenêtre. L'image se joint à la demande, elle ne part pas toute seule.
-    func capturer() async {
-        do {
-            let d: Data? = try await Liaison.commune.faire(.capture); guard let d else { return }
-            guard let i = NSImage(data: d), let r = Images.reduire(i) else { annonce = L("La capture n’a pas marché. Autorisez Working Bob dans Réglages Système, Confidentialité et sécurité, Enregistrement de l’écran."); return }
-            if !voixIci { accueillir(); try? await Task.sleep(for: .milliseconds(300)) }; NSApp.activate(); NotificationCenter.default.post(name: .joindre, object: Jointe(nom: L("Capture d’écran"), texte: nil, image: r))
-        } catch { annonce = L("La capture n’a pas marché. Autorisez Working Bob dans Réglages Système, Confidentialité et sécurité, Enregistrement de l’écran.") }
-    }
-    /// L'outil du Mac sait filmer l'écran, avec ou sans la voix.
-    func filmer() { NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Utilities/Screenshot.app")) }
 }
 
 // MARK: Le menu de gauche
@@ -200,6 +193,7 @@ struct GestesFil: View {
         Button(f.range == true ? L("Sortir des archives") : L("Archiver")) { c.ranger(f.id) }.disabled(c.occupe(f.id))
         Divider()
         Button(L("Copier un lien à partager")) { c.partager(f.id) }.disabled(f.messages.isEmpty)
+        Button(L("Partager en direct…")) { c.partageDe = f }.disabled(f.messages.isEmpty)
         Button(L("Supprimer"), role: .destructive) { c.confirmerSupprimer(f.id) }
     }
 }
@@ -269,6 +263,8 @@ struct FenetresConfort: ViewModifier {
             .onChange(of: c.nomme) { if let n = c.nomme { t = c.donnees.fils.first { $0.id == n }?.titre ?? "" } }.onChange(of: c.groupeNeuf) { if c.groupeNeuf != nil { t = "" } }
             .sheet(isPresented: $c.palette) { ToutesCommandes() }.sheet(isPresented: $c.clone) { ClonerVue() }.sheet(isPresented: $c.legende) { LegendeSignes() }.sheet(item: $c.regle) { RegleProjet(p: $0) }.sheet(isPresented: $c.reprendVS) { ReprendreVS() }
             .confirmationDialog(L("Reporter la discussion"), isPresented: Binding { c.reporte != nil } set: { if !$0 { c.reporte = nil } }) { [id = c.reporte] in ForEach(c.moments, id: \.0) { n, d in Button(n) { if let id { c.reporter(id, d) } } } }
+            .onChange(of: c.aise.capglobal, initial: true) { c.veillerCapture() }.onChange(of: c.aise.sanscap) { c.veillerCapture() }.onChange(of: c.aise.touches) { c.veillerCapture() }
+            .onChange(of: c.magasinVoulu) { c.renouvelerPages() }
             .onAppear { c.ecouterClavier(); let o = ouvrir; c.ouvrirFenetre = { o(value: $0) } }
     }
 }

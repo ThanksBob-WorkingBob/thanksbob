@@ -67,6 +67,8 @@ final class Commande: Identifiable {
     var texte = ""
     var fin: Int?
     @ObservationIgnored var n = 0
+    /// L'adresse du site annoncé a déjà été ouverte.
+    @ObservationIgnored var vu = false
     @ObservationIgnored private var reste = Data()
     init(_ l: String, _ b: Bool) { ligne = l; deBob = b }
     private static let couleurs = try! NSRegularExpression(pattern: "\u{1B}(?:\\[[0-?]*[ -/]*[@-~]|\\][^\u{07}\u{1B}]*(?:\u{07}|\u{1B}\\\\)|[@-Z\\\\-_])")

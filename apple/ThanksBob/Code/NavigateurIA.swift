@@ -22,7 +22,8 @@ extension Navigateur {
     private func permis(_ u: URL?, _ fil: UUID) async throws {
         if Self.ici(u) { return }
         guard let u, u.scheme == "https", let h = u.host, let c = chantier else { throw Panne("Only pages of this project, of this computer, or https websites can be used.") }
-        if c.sites[h] == true { return }; if c.sites[h] == false { throw Panne("The person refused this website. Do not ask again.") }
+        guard c.aise.navsites == true else { throw Panne("Only pages of this project or of this computer can be used. The person can allow real websites in the settings of the browser.") }
+        if c.sites[h] == true || Pages.permis(h, c.aise.sitesia) { return }; if c.sites[h] == false { throw Panne("The person refused this website. Do not ask again.") }
         let r = await c.demander(L("Laisser l’IA utiliser \(h) ?"), L("Elle lira la page, et pourra y cliquer et y écrire. Elle vous demandera avant d’envoyer, de payer ou de supprimer. Vos mots de passe restent à vous."), oui: L("Autoriser"), fil: fil)
         c.sites[h] = r; if !r { throw Panne("The person refused this website. Do not ask again.") }
     }
