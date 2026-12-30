@@ -3,7 +3,7 @@ import Foundation
 // Téléphones branchés, émulateurs Android et simulateurs iPhone ; tunnels et machines en SSH. Mêmes règles que bureau/machine.js.
 
 /// Les programmes que l'application peut demander au service, avec des valeurs vérifiées ici.
-public enum Outillage: String, Codable, Sendable { case adb, simctl, emulateur, tailscale }
+public enum Outillage: String, Codable, Sendable { case adb, simctl, emulateur, tailscale, origin }
 public struct Rendu: Codable, Sendable { public var code: Int, sortie: Data, erreur: String; public init(code: Int, sortie: Data, erreur: String) { self.code = code; self.sortie = sortie; self.erreur = erreur }; public var texte: String { String(decoding: sortie, as: UTF8.self) } }
 
 public struct Appareil: Hashable, Sendable, Identifiable {
@@ -97,6 +97,7 @@ extension Machine {
         case .adb: sdk.map { $0 + "/platform-tools/adb" } + ["/opt/homebrew/bin/adb", "/usr/local/bin/adb"]
         case .emulateur: sdk.map { $0 + "/emulator/emulator" }
         case .simctl: ["/Applications/Xcode.app/Contents/Developer/usr/bin/simctl"]
+        case .origin: [NSHomeDirectory() + "/.local/bin/origin", "/opt/homebrew/bin/origin", "/usr/local/bin/origin"]
         case .tailscale: ["/Applications/Tailscale.app/Contents/MacOS/Tailscale", "/opt/homebrew/bin/tailscale", "/usr/local/bin/tailscale"]
         }
         return l.first { FileManager.default.isExecutableFile(atPath: $0) }

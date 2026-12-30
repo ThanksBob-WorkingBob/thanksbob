@@ -2,6 +2,7 @@
 import Atelier
 import SwiftUI
 import UniformTypeIdentifiers
+import WebKit
 
 /// Working Bob : les projets à gauche, la discussion au milieu, les fichiers à droite, le terminal en bas.
 struct AtelierVue: View {
@@ -40,7 +41,7 @@ struct AtelierVue: View {
                 Text(q.titre).font(.title3.bold())
                 ScrollView { Text(q.dit).font(.wb(size: 13, design: q.oui == L("Lancer") ? .monospaced : .default)).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading) }.frame(maxHeight: 220).fixedSize(horizontal: false, vertical: true)
                 // La touche Entrée ne valide pas : une commande se lit avant d'être lancée.
-                HStack { Spacer(); Button(L("Annuler")) { c.repondre(false) }.buttonStyle(Second()).keyboardShortcut(.cancelAction); Button(q.oui, role: q.danger ? .destructive : nil) { c.repondre(true) }.buttonStyle(Premier()) }
+                HStack { Spacer(); Button(L("Annuler")) { c.repondre(false) }.buttonStyle(Second()).keyboardShortcut(.cancelAction); if let t = q.toujours { Button(t.0) { t.1() }.buttonStyle(Second()) }; Button(q.oui, role: q.danger ? .destructive : nil) { c.repondre(true) }.buttonStyle(Premier()) }
             }
             .environment(\.surVerre, true).padding(22).frame(width: 440).foregroundStyle(Palette.encre).preferredColorScheme(Palette.schema)
         }
@@ -50,6 +51,11 @@ struct AtelierVue: View {
         .task { await c.surveiller() }
         .task { c.reprendreCoupees(); await c.compte.echanger() }
         .onOpenURL { c.ouvrirLien($0) }
+        .sheet(item: Binding { c.ecart.map { Ecart(id: $0) } } set: { c.ecart = $0?.id }) { x in
+            Feuille(L("\((x.id as NSString).lastPathComponent) a changé ailleurs"), large: 460) { Text(L("Un autre programme a modifié ce fichier pendant que vous l’écriviez.")) } bas: {
+                Button(L("Prendre l’autre")) { Task { await c.trancher(x.id, garder: false) } }.buttonStyle(Second()); Button(L("Garder ma version")) { Task { await c.trancher(x.id, garder: true) } }.buttonStyle(Premier())
+            }
+        }
         .sheet(isPresented: $c.sens) { SensVue() }
         .sheet(isPresented: $c.copiesVues) { CopiesVue() }
         .sheet(item: $c.pause) { PauseVue(p: $0) }
@@ -285,6 +291,41 @@ struct EtapeVue: View {
     var body: some View { HStack(alignment: .firstTextBaseline, spacing: 9) { Image(systemName: dit.0).font(.wb(size: 11)).foregroundStyle(Palette.doux).frame(width: 16); if !dit.1.isEmpty { Text(dit.1).bold() }; Text(e.t).foregroundStyle(Palette.doux).lineLimit(e.g == .note ? 4 : 1).truncationMode(.middle); if e.rate == true { Text(L("N’a pas marché")).foregroundStyle(Palette.rouge) } }.font(.wb(size: 13)).accessibilityElement(children: .combine) }
 }
 /// Texte de l'IA : gras, italique et blocs de code.
+/// Une page écrite dans la réponse : elle se voit, à part du reste de l'application.
+struct PageCreee: View {
+    @Environment(\.confort) private var a
+    let html: String
+    @State private var code = false
+    /// Seulement une page entière, dans un bloc fini.
+    static func html(_ bloc: String) -> String? {
+        let l = bloc.split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false); guard l.count == 2, l[0].trimmingCharacters(in: .whitespaces).lowercased() == "html" else { return nil }
+        let d = l[1].prefix(400).lowercased(); return d.contains("<!doctype html") || d.contains("<html") ? String(l[1]) : nil
+    }
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack { Label(L("Aperçu"), systemImage: "macwindow").font(.callout); Spacer(); Bouton("chevron.left.forwardslash.chevron.right", L("Voir le code"), actif: code) { code.toggle() } }.padding(.horizontal, 10).frame(height: 36)
+            Trait()
+            if code { ScrollView([.horizontal, .vertical]) { Text(html).font(.wb(size: 12.5 * a.k, design: .monospaced)).padding(12).frame(maxWidth: .infinity, alignment: .leading) }.frame(height: haut) } else { Cadre(html: html).frame(height: haut) }
+        }
+        .clipShape(.rect(cornerRadius: 12, style: .continuous)).cadre()
+    }
+    private var haut: CGFloat { a.apercuh == "plein" ? 820 : a.apercuh == "haut" ? 600 : 360 }
+    private struct Cadre: NSViewRepresentable {
+        let html: String
+        final class Garde: NSObject, WKNavigationDelegate {
+            var vu = ""
+            // La page reste chez elle : un lien s'ouvre dans le navigateur de la personne, après son clic.
+            func webView(_ w: WKWebView, decidePolicyFor n: WKNavigationAction) async -> WKNavigationActionPolicy {
+                guard let u = n.request.url, u.absoluteString != "about:blank", n.targetFrame?.isMainFrame != false else { return .allow }
+                if n.navigationType == .linkActivated, u.scheme == "https" { NSWorkspace.shared.open(u) }; return u.scheme == "about" ? .allow : .cancel
+            }
+        }
+        func makeCoordinator() -> Garde { Garde() }
+        func makeNSView(context: Context) -> WKWebView { let g = WKWebViewConfiguration(); g.websiteDataStore = .nonPersistent(); let w = WKWebView(frame: .zero, configuration: g); w.navigationDelegate = context.coordinator; return w }
+        func updateNSView(_ w: WKWebView, context: Context) { if context.coordinator.vu != html { context.coordinator.vu = html; w.loadHTMLString(html, baseURL: nil) } }
+    }
+}
+
 struct TexteIA: View {
     let brut: String
     @Environment(\.confort) private var a
@@ -307,7 +348,8 @@ struct TexteIA: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             ForEach(Array(t.components(separatedBy: "```").enumerated()), id: \.offset) { i, x in
-                if i % 2 == 1 { ScrollView(.horizontal) { Text(x.drop { $0 != "\n" }.trimmingCharacters(in: .newlines)).font(.wb(size: 12.5 * a.k, design: .monospaced)).padding(12) }.frame(maxWidth: .infinity, alignment: .leading).cadre(Palette.nuit) }
+                if i % 2 == 1, i < t.components(separatedBy: "```").count - 1, let h = PageCreee.html(x) { PageCreee(html: h) }
+                else if i % 2 == 1 { ScrollView(.horizontal) { Text(x.drop { $0 != "\n" }.trimmingCharacters(in: .newlines)).font(.wb(size: 12.5 * a.k, design: .monospaced)).padding(12) }.frame(maxWidth: .infinity, alignment: .leading).cadre(Palette.nuit) }
                 else if !x.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { let y = x.trimmingCharacters(in: .whitespacesAndNewlines); Text(riche(y)).font(.wb(size: 14 * a.k, design: a.dessin)).lineSpacing(3) }
             }
         }
@@ -347,7 +389,7 @@ private struct ReponseVue: View {
                 .cadre()
             }
             if let l = m.lot { LotVue(lot: l) }
-            if m.plan == true, derniere, !c.occupe(fil.id) { Button(L("Réaliser ce plan")) { c.changer(fil.id) { $0.mode = nil }; c.envoyer(L("Réalisez ce plan."), dans: fil.id) }.buttonStyle(Premier()) }
+            if m.plan == true, derniere, !c.occupe(fil.id) { PlanVue(fil: fil.id, m: m) }
             HStack(spacing: 8) {
                 if m.suite == .ecrit { Text(L("Écrit dans les fichiers")).foregroundStyle(Palette.vert).lineLimit(1); if m.avant != nil { Button(L("Relire")) { Task { await c.relirePassages(fil.id, m) } }.buttonStyle(Second()); Button(L("Revenir en arrière")) { Task { await c.revenir(fil.id, m) } }.buttonStyle(Second()) } }
                 if m.suite == .annule { Text(L("Modifications annulées")).foregroundStyle(Palette.doux) }

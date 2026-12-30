@@ -231,6 +231,17 @@ enum EssaiCode {
         c.sens = true; await photo("sens"); c.sens = false; try? await Task.sleep(for: .milliseconds(500)); let r = await c.chercherSens("calcul de la TVA"); voir("trouvé par le sens", r.contains { $0.p.hasSuffix("prix.js") }, r.map(\.p).joined(separator: " "))
         c.donnees.confort = avant
     }
+    /// Un plan avec ses questions, puis changé et lancé ; un fichier changé par un autre programme.
+    private static func planifier(_ c: Chantier, _ id: UUID, _ p: Projet) async {
+        c.changer(id) { f in var m = MessageCode(deMoi: false, texte: "1. Ajouter un taux\n2. Écrire un essai"); m.plan = true; m.questions = [.init(q: "Quel taux par défaut ?", o: ["20 %", "10 %"])]; f.messages.append(m) }
+        c.page = .fil(id); await photo("plan-questions"); c.changer(id) { $0.messages.removeLast() }
+        c.changer(id) { $0.messages.append(MessageCode(deMoi: false, texte: "Voici la page :\n```html\n<!doctype html><body style='font:40px system-ui;background:#fde'>Bonjour</body>\n```")) }; await photo("page-creee"); c.changer(id) { $0.messages.removeLast() }; voir("page reconnue", PageCreee.html("html\n<!doctype html><p>") != nil && PageCreee.html("css\na{}") == nil)
+        await c.nouveauFichier("ecart.txt"); let place = p.chemin + "/ecart.txt"; voir("fichier neuf ouvert", c.textes["ecart.txt"] != nil)
+        let x: Lecture? = (try? await Liaison.commune.faire(.lire(p.chemin, ["ecart.txt"]), [Lecture].self))?.first; c.textes["ecart.txt"]?.h = "à moi"
+        let _: Ecrits? = try? await Liaison.commune.faire(.ecrire(p.chemin, [Ecriture(p: "ecart.txt", h: "ailleurs", s: x?.s ?? "")])); await c.enregistrer("ecart.txt")
+        voir("écart vu", c.ecart == "ecart.txt", place); await photo("ecart"); await c.trancher("ecart.txt", garder: true); let y = try? await c.lire("ecart.txt"); voir("ma version gardée", y?.h == "à moi", y?.h ?? "")
+        c.fermer("ecart.txt"); let _: Ecrits? = try? await Liaison.commune.faire(.ecrire(p.chemin, [Ecriture(p: "ecart.txt", h: nil, s: Machine.empreinte("à moi"))])); await c.relire()
+    }
     /// Le rangement des discussions, les notifications, le navigateur de l'IA et la recherche de commandes.
     private static func confort(_ c: Chantier) async {
         guard let f = c.donnees.fils.first(where: { !$0.messages.isEmpty && $0.essaiDe == nil }), let p = c.donnees.projets.first(where: { $0.id == f.projet }) else { return voir("confort : une discussion", false) }
@@ -285,7 +296,7 @@ enum EssaiCode {
         }
         c.donnees.distants = [Distant(nom: "Mon serveur", hote: "bob@203.0.113.10", port: "", dossier: "~/projet")]; c.page = .reglages
         c.rubrique = .distants; await photo("distants"); c.rubrique = .appareils; await photo("appareils"); c.rubrique = .nuit; await photo("nuit-louer"); c.donnees.distants = nil; c.page = .fil(f.id)
-        c.donnees.bas = false; await reglages(c, f.id); await entretien(c, f.id); c.donnees.bas = false; c.partieOutils = .flux; c.aise.flux = [.init(nom: "Avant de publier", etapes: ["Relis le code", "Écris les essais qui manquent"])]; c.page = .outils; await photo("suites"); c.donnees.bas = true; c.aise.flux = nil; c.partieOutils = .regles; c.renommer(f.id, ""); c.changer(f.id) { $0.epingle = nil }; c.aller(f.id)
+        c.donnees.bas = false; await reglages(c, f.id); await entretien(c, f.id); await planifier(c, f.id, p); c.donnees.bas = false; c.partieOutils = .flux; c.aise.flux = [.init(nom: "Avant de publier", etapes: ["Relis le code", "Écris les essais qui manquent"])]; c.page = .outils; await photo("suites"); c.donnees.bas = true; c.aise.flux = nil; c.partieOutils = .regles; c.renommer(f.id, ""); c.changer(f.id) { $0.epingle = nil }; c.aller(f.id)
     }
 
     static func lancer(_ etat: Etat) async {

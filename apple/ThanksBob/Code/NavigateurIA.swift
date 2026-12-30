@@ -25,8 +25,8 @@ extension Navigateur {
         guard let u, u.scheme == "https", let h = u.host, let c = chantier else { throw Panne("Only pages of this project, of this computer, or https websites can be used.") }
         guard c.aise.navsites == true else { throw Panne("Only pages of this project or of this computer can be used. The person can allow real websites in the settings of the browser.") }
         if c.sites[h] == true || Pages.permis(h, c.aise.sitesia) { return }; if c.sites[h] == false { throw Panne("The person refused this website. Do not ask again.") }
-        let r = await c.demander(L("Laisser l’IA utiliser \(h) ?"), L("Elle lira la page, et pourra y cliquer et y écrire. Elle vous demandera avant d’envoyer, de payer ou de supprimer. Vos mots de passe restent à vous."), oui: L("Autoriser"), fil: fil)
-        c.sites[h] = r; if !r { throw Panne("The person refused this website. Do not ask again.") }
+        let (r, garde) = await c.demander(L("Laisser l’IA utiliser \(h) ?"), L("Elle lira la page, et pourra y cliquer et y écrire. Elle vous demandera avant d’envoyer, de payer ou de supprimer. Vos mots de passe restent à vous."), oui: L("Autoriser cette fois"), toujours: L("Toujours pour ce site"), fil: fil)
+        if r, garde { c.aise.sitesia = [c.aise.sitesia ?? "", h].filter { !$0.isEmpty }.joined(separator: ", ") }; c.sites[h] = r; if !r { throw Panne("The person refused this website. Do not ask again.") }
     }
     private func calme() async throws { try await Task.sleep(for: .milliseconds(400)); let d = Date(); while vue.isLoading, Date().timeIntervalSince(d) < 10 { try await Task.sleep(for: .milliseconds(200)) }; try await Task.sleep(for: .milliseconds(300)) }
     private func lue(_ fil: UUID) async throws -> String {

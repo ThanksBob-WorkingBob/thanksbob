@@ -162,6 +162,51 @@ struct Feuille<Dedans: View, Bas: View>: View {
     }
 }
 
+/// Un fichier qui a changé ailleurs.
+struct Ecart: Identifiable { let id: String }
+
+/// Sous un plan : les questions de Bob, puis de quoi le changer ou le lancer.
+struct PlanVue: View {
+    @Environment(Chantier.self) private var c
+    let fil: UUID, m: MessageCode
+    @State private var choix: [Int: String] = [:]
+    @State private var libre: [Int: String] = [:]
+    @State private var texte: String?
+    var body: some View {
+        let q = m.questions ?? []
+        VStack(alignment: .leading, spacing: 12) {
+            ForEach(Array(q.enumerated()), id: \.offset) { i, x in
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(x.q).bold()
+                    ForEach(x.o, id: \.self) { o in Button { choix[i] = choix[i] == o ? nil : o } label: { Label(o, systemImage: choix[i] == o ? "largecircle.fill.circle" : "circle").contentShape(.rect) }.buttonStyle(.plain).accessibilityAddTraits(choix[i] == o ? .isSelected : []) }
+                    TextField(L("Autre réponse"), text: Binding { libre[i] ?? "" } set: { libre[i] = $0 }).textFieldStyle(.plain).padding(.horizontal, 10).frame(height: 32).cadre(Palette.champ, coins: 8).onSubmit { repondre(q) }
+                }
+                .padding(12).frame(maxWidth: .infinity, alignment: .leading).cadre()
+            }
+            HStack {
+                if !q.isEmpty { Button(L("Répondre à Bob")) { repondre(q) }.buttonStyle(Premier()) }
+                if q.isEmpty { Button(L("Réaliser ce plan"), action: realiser).buttonStyle(Premier()) } else { Button(L("Réaliser ce plan"), action: realiser).buttonStyle(Second()) }
+                Button(L("Modifier le plan")) { texte = m.texte }.buttonStyle(Second())
+            }
+        }
+        .sheet(isPresented: Binding { texte != nil } set: { if !$0 { texte = nil } }) {
+            Feuille(L("Modifier le plan"), large: 640) {
+                Text(L("Bob réalisera ce que vous laissez ici.")).foregroundStyle(Palette.doux)
+                TextEditor(text: Binding { texte ?? "" } set: { texte = $0 }).font(.wb(size: 13)).scrollContentBackground(.hidden).padding(8).frame(height: 340).cadre(Palette.champ)
+            } bas: { Button(L("Annuler")) { texte = nil }.buttonStyle(Second()).keyboardShortcut(.cancelAction); Button(L("Enregistrer"), action: garder).buttonStyle(Premier()) }
+        }
+    }
+    private func garder() {
+        let t = (texte ?? "").trimmingCharacters(in: .whitespacesAndNewlines); texte = nil; guard !t.isEmpty, t != m.texte else { return }
+        c.changer(fil) { f in if let i = f.messages.lastIndex(where: { $0.id == m.id }) { f.messages[i].texte = t; f.messages[i].planChange = true } }
+    }
+    private func realiser() { c.changer(fil) { $0.mode = nil }; c.envoyer(L("Réalisez ce plan.") + (m.planChange == true ? "\n\n" + m.texte : ""), dans: fil) }
+    private func repondre(_ q: [QuestionPlan]) {
+        let l = q.enumerated().compactMap { i, x -> String? in let t = (libre[i] ?? "").trimmingCharacters(in: .whitespacesAndNewlines), r = t.isEmpty ? choix[i] : t; return r.map { x.q + "\n→ " + $0 } }
+        guard !l.isEmpty else { c.annonce = L("Choisissez au moins une réponse."); return }; c.envoyer(l.joined(separator: "\n\n"), dans: fil)
+    }
+}
+
 struct RelectureVue: View {
     @Environment(Chantier.self) private var c
     @State var r: Relecture

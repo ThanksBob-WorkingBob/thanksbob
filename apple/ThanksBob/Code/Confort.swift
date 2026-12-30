@@ -45,7 +45,7 @@ struct Confort: Codable, Equatable {
     /// Téléphones : la page à y ouvrir, et l'IA qui pilote un appareil Android.
     var apppage: String?, appia: Bool?
     /// Entretien, mise à jour, bien-être, prénom.
-    var reprendre: Bool?, fond: String?, climajauto: Bool?, climajint: String?, clivu: Date?, menage: Int?, canal: String?, ide: Bool?, termcote: Bool?, pause: Int?, soir: Bool?, soirvu: String?, prenom: String?
+    var reprendre: Bool?, fond: String?, climajauto: Bool?, climajint: String?, clivu: Date?, menage: Int?, canal: String?, apercuh: String?, ide: Bool?, termcote: Bool?, pause: Int?, soir: Bool?, soirvu: String?, prenom: String?
     /// La taille des sections, quand la personne a tiré leur bord.
     struct Tailles: Codable, Equatable { var menu: Double?, droite: Double?, fichiers: Double?, bas: Double?, ecrire: Double? }
     struct Flux: Codable, Equatable, Identifiable { var id = UUID(), nom: String, etapes: [String] }

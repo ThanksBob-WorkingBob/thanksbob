@@ -30,6 +30,8 @@ struct MessageCode: Codable, Identifiable, Hashable {
     var plan: Bool?, lot: [UUID]?
     /// Ce que montrent les images prises par l'IA.
     var legendes: [String]?
+    /// Les questions d'un plan, et s'il a été changé par la personne.
+    var questions: [QuestionPlan]?, planChange: Bool?
     /// Les images jointes, dans des fichiers à part.
     var images: [String]?
 }
@@ -98,7 +100,7 @@ struct IA: Identifiable, Hashable {
 final class Chantier {
     enum Page: Hashable { case accueil, projets, github, outils, usage, reglages, fil(UUID) }
     enum Volet: Hashable { case fichiers, modifications, navigateur }
-    struct Question: Identifiable { let id = UUID(); let titre: String, dit: String, oui: String, danger: Bool, fil: UUID?, rendre: (Bool) -> Void }
+    struct Question: Identifiable { let id = UUID(); let titre: String, dit: String, oui: String, danger: Bool, fil: UUID?, rendre: (Bool) -> Void; var toujours: (String, () -> Void)? = nil }
     /// Une réponse en train de se faire. Plusieurs discussions peuvent travailler en même temps.
     @MainActor @Observable final class Cours { var direct = ""; var gestes: [Etape] = []; var prevu: (ia: String, choix: MessageCode.Choix?)?; var surMac = false; var photos: [(String, String)] = []; /// Arrêtée pour laisser passer une autre demande.
         var enchaine = false; /// L'IA a trop de demandes : la suite repart seule plus tard.
@@ -205,6 +207,18 @@ final class Chantier {
     func fermerPage(_ i: Int) { guard pages.indices.contains(i) else { return }; pages.remove(at: i).vue.stopLoading(); if pages.isEmpty { nouvellePage() }; if ongletPage > i || ongletPage >= pages.count { ongletPage = max(0, ongletPage - 1) } }
     /// Les vrais sites que la personne a permis ou refusés à l'IA, tant que l'application est ouverte.
     @ObservationIgnored var sites: [String: Bool] = [:]
+    @ObservationIgnored var origine = false
+    /// L'accord pour l'outil de Cursor vaut jusqu'à la fermeture de l'application.
+    func accordOrigine() async -> Bool { if !origine { origine = await demander(L("Utiliser votre compte Cursor Origin ?"), L("Working Bob lira vos pull requests avec l’outil « origin » de cet ordinateur, et fusionnera celles que vous choisissez, jusqu’à sa fermeture."), oui: L("Utiliser")) }; return origine }
+    /// Un fichier changé par un autre programme pendant que la personne l'écrivait.
+    var ecart: String?
+    func trancher(_ p: String, garder: Bool) async {
+        ecart = nil; guard let (c, q) = ou(p) else { return }
+        do {
+            let l: [Lecture] = try await Liaison.commune.faire(.lire(c, [q])); guard let h = l.first?.h else { annonce = L("Ce fichier n’existe plus."); return }
+            textes[p]?.garde = h; if garder { await enregistrer(p) } else { textes[p]?.h = h }
+        } catch { dire(error) }
+    }
     /// La demande proposée après une réponse, par discussion.
     var proposees: [UUID: String] = [:]
     /// Les petites fenêtres : renommer, nouveau groupe, toutes les commandes.
@@ -380,7 +394,7 @@ final class Chantier {
         guard let (c, q) = ou(p), let t = textes[p], t.change else { return }
         do {
             let r: Ecrits = try await Liaison.commune.faire(.ecrire(c, [Ecriture(p: q, h: t.h, s: Machine.empreinte(t.garde))]))
-            guard r.change.isEmpty else { annonce = L("Ce fichier a changé sur le Mac. Rouvrez-le avant d’enregistrer."); return }
+            guard r.change.isEmpty else { ecart = p; return }
             textes[p]?.garde = t.h; await relireGit()
         } catch { dire(error) }
     }
@@ -497,6 +511,10 @@ final class Chantier {
     // MARK: Dire et demander
 
     func demander(_ titre: String, _ dit: String, oui: String, danger: Bool = false, fil: UUID? = nil, _ f: @escaping (Bool) -> Void) { questions.append(Question(titre: titre, dit: dit, oui: oui, danger: danger, fil: fil, rendre: f)); Alerte.commune.dire(L("Bob a besoin de vous"), titre, fil) }
+    /// Avec un troisième choix, qui accepte et se retient.
+    func demander(_ titre: String, _ dit: String, oui: String, toujours: String, fil: UUID? = nil) async -> (Bool, Bool) {
+        var retenu = false; let r = await withCheckedContinuation { c in demander(titre, dit, oui: oui, fil: fil) { c.resume(returning: $0) }; if let i = questions.indices.last { questions[i].toujours = (toujours, { retenu = true; self.repondre(true) }) } }; return (r, retenu)
+    }
     func demander(_ titre: String, _ dit: String, oui: String, fil: UUID? = nil) async -> Bool { await withCheckedContinuation { c in demander(titre, dit, oui: oui, fil: fil) { c.resume(returning: $0) } } }
     /// Une discussion s'arrête : ses questions n'attendent plus de réponse.
     func taire(_ id: UUID) { let l = questions.filter { $0.fil == id }; questions.removeAll { $0.fil == id }; l.forEach { $0.rendre(false) } }

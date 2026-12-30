@@ -149,9 +149,11 @@ extension Chantier {
         if let s = a.souhaits, !s.isEmpty { l.append(L("Souhaits pour ses projets :") + "\n" + s.prefix(4000)) }
         return l.joined(separator: "\n")
     }
+    /// La même consigne que sur PC, avec ses questions à choix.
+    static let consignePlan = "Plan mode. Do not change any file and do not run commands that change anything. Read what you need, then answer with a short plan: the goal in one sentence, the steps in order, the files concerned, and what could go wrong. If decisions are really needed from the person, end with one block ```questions holding only JSON: [{\"q\":\"The question\",\"o\":[\"First answer\",\"Second answer\"]}], four questions at most, two to four answers each, in the language of the person. The person answers, may edit the plan, then asks you to carry it out."
     /// Les consignes des modes qui ne changent rien.
     static func sansEcrire(_ m: Mode) -> String {
-        m == .plan ? L("Mode plan : ne modifie rien. Lis ce qu’il faut, puis propose un plan court, en étapes numérotées. Dis quels fichiers changent et comment tu vérifieras. Termine par les questions qui restent, s’il y en a.") : L("Mode question : réponds sans rien modifier. Appuie-toi sur les fichiers du projet.")
+        m == .plan ? Self.consignePlan : L("Mode question : réponds sans rien modifier. Appuie-toi sur les fichiers du projet.")
     }
     /// Ce que la personne regarde dans l'éditeur. Un fichier de mots de passe n'est jamais montré.
     func regarde(_ id: UUID) -> String {
@@ -188,7 +190,7 @@ extension Chantier {
                 k.surMac = true; defer { k.surMac = false }; try await surMac(id, p, x, t, &m, k)
             }
             if !k.photos.isEmpty { m.images = k.photos.map(\.0); m.legendes = k.photos.map(\.1) }
-            if f.mode == .plan, m.panne != true { m.plan = true }
+            if f.mode == .plan, m.panne != true { let r = QuestionPlan.lire(m.texte); m.texte = r.t; m.questions = r.q.isEmpty ? nil : r.q; m.plan = true }
             if m.texte.isEmpty, m.bilan == nil { m.texte = L("\(x.nom) n’a rien répondu. Reformulez ou choisissez une autre IA."); m.panne = true }
         } catch {
             if Task.isCancelled || error is CancellationError { m.texte = m.texte.isEmpty ? L("Réponse arrêtée.") : m.texte } else {

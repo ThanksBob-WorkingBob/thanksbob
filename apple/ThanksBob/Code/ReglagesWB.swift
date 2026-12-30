@@ -223,6 +223,7 @@ struct ReglagesWB: View {
             choix(L("Largeur du panneau de droite"), L("Fichiers, modifications et navigateur."), \.pd, [("etroit", L("Étroit")), ("", L("Normal")), ("large", L("Large"))]),
             Rang(L("Taille des sections")) { LabeledContent { if c.aise.tailles != nil { Button(L("Remettre")) { c.aise.tailles = nil } } } label: { Text(L("Taille des sections")); Text(L("Tirez le bord d’une section : menu, panneau de droite, liste des fichiers, terminal, zone d’écriture.")) } },
             choix(L("Largeurs du panneau de droite"), L("Quand vous tirez son bord."), \.panfil, [("", L("La même partout")), ("1", L("Une par discussion"))]),
+            choix(L("Aperçu des pages"), L("La hauteur des pages que Bob crée dans la discussion."), \.apercuh, [("", L("Normale")), ("haut", L("Haute")), ("plein", L("Toute la hauteur"))]),
             choix(L("Réflexion de l’IA"), L("Sous la zone d’écriture."), \.effortvue, [("", L("Masquée")), ("mot", L("En un mot")), ("barres", L("En barres"))]),
             oui(L("Formules mathématiques"), L("Ce que l’IA écrit en LaTeX s’affiche comme dans un livre."), \.sansmaths, inverse: true)]),
         Carte(L("Typographie"), [
