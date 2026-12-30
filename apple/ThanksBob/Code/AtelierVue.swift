@@ -289,7 +289,7 @@ private struct ReponseVue: View {
 
 /// La zone de texte : « / » pour une demande toute prête, « @ » pour citer un fichier.
 /// Quand la place manque, un bouton ne garde que son image.
-private struct Serre: LabelStyle { let oui: Bool; func makeBody(configuration k: Configuration) -> some View { if oui { k.icon.accessibilityElement(children: .ignore).accessibilityLabel(k.title) } else { HStack(spacing: 6) { k.icon; k.title } } } }
+private struct Serre: LabelStyle { let oui: Bool; func makeBody(configuration k: Configuration) -> some View { if oui { Label(k).labelStyle(.iconOnly) } else { Label(k).labelStyle(.titleAndIcon) } } }
 private struct Saisie: View {
     @Environment(Chantier.self) private var c
     /// Vide à l'accueil : la demande ouvre alors une nouvelle discussion.
