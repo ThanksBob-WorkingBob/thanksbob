@@ -58,6 +58,8 @@ struct SauvegardeCode: Codable, Equatable {
     /// La barre de voix et ce qui a été dit.
     var voix: ReglagesVoix?, yaps: [Yap]?
     var confort: Confort?
+    /// Les autres services reliés : adresse et compte. Leur clé est dans le trousseau.
+    var forges: [String: ClientForge.Acces]?
     /// Travail de nuit : les travaux confiés, l'adresse et le port du serveur.
     var nuit: [Travail]?, nuitHote: String?, nuitPort: String?
 }

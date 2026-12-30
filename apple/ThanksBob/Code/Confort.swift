@@ -73,7 +73,11 @@ extension Chantier {
     /// Les discussions reportées qui reviennent, celles à ranger, et celles à effacer. Une discussion épinglée, au travail ou qui attend un accord ne bouge pas.
     func entretenir(_ d: Date = Date()) {
         for f in donnees.fils where f.revient.map({ $0 <= d }) == true { changer(f.id) { $0.revient = nil }; annonce = L("Discussion revenue : \(String(f.titre.prefix(50)))"); Alerte.commune.dire(L("Discussion revenue"), f.titre, f.id) }
-        let vieille = { [self] (f: Fil, j: Int) in f.essaiDe == nil && f.epingle != true && f.attente.isEmpty && f.revient == nil && !occupe(f.id) && page != .fil(f.id) && !cotes.contains(f.id) && (f.dernierAppel.map { d.timeIntervalSince($0) > Double(j) * 86400 } ?? false) }
+        func vieille(_ f: Fil, _ j: Int) -> Bool {
+            guard f.essaiDe == nil, f.epingle != true, f.attente.isEmpty, f.revient == nil else { return false }
+            guard !occupe(f.id), page != .fil(f.id), !cotes.contains(f.id), let q = f.dernierAppel else { return false }
+            return d.timeIntervalSince(q) > Double(j) * 86400
+        }
         if let j = aise.efface { for f in donnees.fils where vieille(f, j) { supprimer(f.id) } }
         if let j = aise.archive { for f in donnees.fils where f.range != true && vieille(f, j) { changer(f.id) { $0.range = true } } }
     }
@@ -193,7 +197,8 @@ struct ListeFils: View {
             if archives || !cherche.isEmpty { ForEach(Array(vieux)) { ligne($0) } }
         }
     }
-    private func titre(_ t: String, @ViewBuilder _ d: () -> some View = { EmptyView() }) -> some View { HStack { Text(c.voile(t)).font(.system(size: 12, weight: .medium)).foregroundStyle(Palette.doux).lineLimit(1); Spacer(); d() }.frame(minHeight: 30).padding(.leading, 10).padding(.top, 10) }
+    private func titre(_ t: String, @ViewBuilder _ d: () -> some View) -> some View { HStack { Text(c.voile(t)).font(.system(size: 12, weight: .medium)).foregroundStyle(Palette.doux).lineLimit(1); Spacer(); d() }.frame(minHeight: 30).padding(.leading, 10).padding(.top, 10) }
+    private func titre(_ t: String) -> some View { titre(t) { EmptyView() } }
     private func ligne(_ f: Fil) -> some View {
         LigneMenu("", c.voile(f.titre), choisie: c.page == .fil(f.id), action: { c.changer(f.id) { $0.revient = nil }; c.aller(f.id) }) { if c.occupe(f.id) || c.donnees.fils.contains(where: { $0.essaiDe == f.id && c.occupe($0.id) }) { ProgressView().controlSize(.mini) } else if !f.attente.isEmpty { Text("+\(f.attente.count)").font(.system(size: 11)).foregroundStyle(Palette.vert) } }
             .contextMenu { GestesFil(f: f) }

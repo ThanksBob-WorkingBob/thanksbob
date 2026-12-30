@@ -209,6 +209,9 @@ enum EssaiCode {
         c.nouvellePage(); voir("deux onglets", c.pages.count == 2); c.ongletPage = 0; voir("trouvé dans la page", await c.navigateur.trouver("Merci")); await photo("navigateur-onglets"); c.fermerPage(1); let _: Ecrits? = try? await Liaison.commune.faire(.ecrire(p.chemin, [Ecriture(p: "essai-ia.html", h: nil, s: Machine.empreinte(h))])); await c.relire(); c.aise.navia = nil
         c.palette = true; await photo("commandes"); c.palette = false; try? await Task.sleep(for: .milliseconds(500))
         c.aise.taille = 125; c.aise.police = 2; c.proposees[f.id] = "Ajoute un essai pour le panier"; await photo("lecture"); c.donnees.confort = nil; c.proposees = [:]
+        ForgesVue.envoi = { _ in (200, Data(#"[{"iid":4,"project_id":7,"title":"Corriger la TVA du panier","web_url":"https://gitlab.com/b/shop/-/merge_requests/4","references":{"full":"b/shop!4"},"author":{"username":"lea"},"updated_at":"2026-01-02"}]"#.utf8)) }
+        Trousseau.poser("forge-gitlab", "essai"); c.donnees.forges = ["gitlab": .init(u: "https://gitlab.com", nom: "lea")]; c.page = .github; c.github.onglet = .autres; await photo("forges")
+        voir("GitLab répond", (try? await ForgesVue.client(.gitlab, c).sujets(demandes: true))?.first?.titre == "Corriger la TVA du panier"); Trousseau.poser("forge-gitlab", nil); c.donnees.forges = nil; ForgesVue.envoi = ClientForge.internet; c.github.onglet = .depots
         c.page = .reglages; await photo("reglages-confort"); c.partieOutils = .flux; c.aise.flux = [.init(nom: "Avant de publier", etapes: ["Relis le code", "Écris les essais qui manquent"])]; c.page = .outils; await photo("suites"); c.aise.flux = nil; c.partieOutils = .regles; c.renommer(f.id, ""); c.changer(f.id) { $0.epingle = nil }; c.aller(f.id)
     }
 

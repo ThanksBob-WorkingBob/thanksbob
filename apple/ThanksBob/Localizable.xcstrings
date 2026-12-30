@@ -40344,6 +40344,785 @@
           }
         }
       }
+    },
+    "%@ refuse votre clé. Vérifiez ses droits, ou créez-en une autre.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ lehnt Ihren Schlüssel ab. Prüfen Sie seine Rechte oder erstellen Sie einen neuen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ refuses your key. Check its rights, or create another one."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ rechaza su clave. Compruebe sus permisos o cree otra."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ refuse votre clé. Vérifiez ses droits, ou créez-en une autre."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@がキーを拒否しました。権限を確認するか、別のキーを作成してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@이(가) 키를 거부했습니다. 권한을 확인하거나 새 키를 만드세요."
+          }
+        }
+      }
+    },
+    "%@ reçoit trop de demandes. Réessayez dans quelques minutes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ erhält zu viele Anfragen. Versuchen Sie es in ein paar Minuten erneut."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ is getting too many requests. Try again in a few minutes."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ recibe demasiadas peticiones. Inténtelo de nuevo en unos minutos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ reçoit trop de demandes. Réessayez dans quelques minutes."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@へのリクエストが多すぎます。数分後にもう一度お試しください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@에 요청이 너무 많습니다. 몇 분 뒤에 다시 시도하세요."
+          }
+        }
+      }
+    },
+    "%@ ne répond pas. Vérifiez votre connexion et l’adresse.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ antwortet nicht. Prüfen Sie Ihre Verbindung und die Adresse."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ is not answering. Check your connection and the address."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ no responde. Compruebe su conexión y la dirección."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ne répond pas. Vérifiez votre connexion et l’adresse."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@が応答しません。接続とアドレスを確認してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@이(가) 응답하지 않습니다. 연결과 주소를 확인하세요."
+          }
+        }
+      }
+    },
+    "%@ refuse cette fusion : une relecture ou une vérification manque peut-être, ou cette méthode n’est pas permise dans ce projet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ lehnt diesen Merge ab: Vielleicht fehlt ein Review oder eine Prüfung, oder diese Methode ist in diesem Projekt nicht erlaubt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ refuses this merge: a review or a check may be missing, or this method is not allowed in this project."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ rechaza esta fusión: quizá falte una revisión o una comprobación, o este método no está permitido en este proyecto."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ refuse cette fusion : une relecture ou une vérification manque peut-être, ou cette méthode n’est pas permise dans ce projet."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@がこのマージを拒否しました。レビューやチェックが足りないか、この方法がこのプロジェクトで許可されていない可能性があります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@이(가) 이 병합을 거부했습니다. 검토나 확인이 빠졌거나 이 프로젝트에서 허용되지 않는 방식일 수 있습니다."
+          }
+        }
+      }
+    },
+    "Créez un jeton avec le droit « api ».": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erstellen Sie ein Token mit dem Recht „api“."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create a token with the “api” right."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cree un token con el permiso «api»."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Créez un jeton avec le droit « api »."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「api」権限のあるトークンを作成してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“api” 권한이 있는 토큰을 만드세요."
+          }
+        }
+      }
+    },
+    "Dans « Security & access », créez une clé d’API personnelle. Le droit de lire suffit.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erstellen Sie unter „Security & access“ einen persönlichen API-Schlüssel. Leserechte genügen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In “Security & access”, create a personal API key. Read access is enough."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En «Security & access», cree una clave de API personal. Basta con el permiso de lectura."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans « Security & access », créez une clé d’API personnelle. Le droit de lire suffit."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「Security & access」で個人用APIキーを作成してください。読み取り権限で十分です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“Security & access”에서 개인 API 키를 만드세요. 읽기 권한이면 충분합니다."
+          }
+        }
+      }
+    },
+    "Créez un jeton d’API, puis collez-le ici.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erstellen Sie ein API-Token und fügen Sie es hier ein."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create an API token, then paste it here."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cree un token de API y péguelo aquí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Créez un jeton d’API, puis collez-le ici."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "APIトークンを作成し、ここに貼り付けてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API 토큰을 만든 뒤 여기에 붙여 넣으세요."
+          }
+        }
+      }
+    },
+    "Créez un jeton d’API avec des droits pour Bitbucket : lire le compte, les espaces, les dépôts et les pull requests, et écrire dans les pull requests pour les fusionner.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erstellen Sie ein API-Token mit Rechten für Bitbucket: Konto, Arbeitsbereiche, Repositorys und Pull Requests lesen, und Pull Requests schreiben, um sie zu mergen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create an API token with Bitbucket rights: read the account, workspaces, repositories and pull requests, and write to pull requests to merge them."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cree un token de API con permisos para Bitbucket: leer la cuenta, los espacios, los repositorios y las pull requests, y escribir en las pull requests para fusionarlas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Créez un jeton d’API avec des droits pour Bitbucket : lire le compte, les espaces, les dépôts et les pull requests, et écrire dans les pull requests pour les fusionner."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitbucket用の権限を持つAPIトークンを作成してください：アカウント、ワークスペース、リポジトリ、プルリクエストの読み取りと、マージするためのプルリクエストへの書き込み。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitbucket 권한이 있는 API 토큰을 만드세요: 계정, 작업 공간, 저장소, 풀 리퀘스트 읽기와 병합을 위한 풀 리퀘스트 쓰기."
+          }
+        }
+      }
+    },
+    "Dans « User settings », « Personal access tokens », créez un jeton avec les droits « Code » (lire et écrire) et « Work Items » (lire).": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erstellen Sie unter „User settings“, „Personal access tokens“ ein Token mit den Rechten „Code“ (lesen und schreiben) und „Work Items“ (lesen)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In “User settings”, “Personal access tokens”, create a token with the “Code” (read and write) and “Work Items” (read) rights."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En «User settings», «Personal access tokens», cree un token con los permisos «Code» (leer y escribir) y «Work Items» (leer)."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans « User settings », « Personal access tokens », créez un jeton avec les droits « Code » (lire et écrire) et « Work Items » (lire)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「User settings」の「Personal access tokens」で、「Code」（読み取りと書き込み）と「Work Items」（読み取り）の権限を持つトークンを作成してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“User settings”의 “Personal access tokens”에서 “Code”(읽기 및 쓰기)와 “Work Items”(읽기) 권한이 있는 토큰을 만드세요."
+          }
+        }
+      }
+    },
+    "Marche aussi avec Gitea et votre propre serveur. Dans « Paramètres », « Applications », créez un jeton : dépôts et tickets en lecture et écriture, compte en lecture.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funktioniert auch mit Gitea und Ihrem eigenen Server. Erstellen Sie unter „Einstellungen“, „Anwendungen“ ein Token: Repositorys und Issues mit Lese- und Schreibrecht, Konto mit Leserecht."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Also works with Gitea and your own server. In “Settings”, “Applications”, create a token: repositories and issues with read and write, user with read."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También funciona con Gitea y su propio servidor. En «Configuración», «Aplicaciones», cree un token: repositorios e incidencias en lectura y escritura, cuenta en lectura."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marche aussi avec Gitea et votre propre serveur. Dans « Paramètres », « Applications », créez un jeton : dépôts et tickets en lecture et écriture, compte en lecture."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gitea やご自分のサーバーでも使えます。「設定」の「アプリケーション」でトークンを作成してください：リポジトリとイシューは読み書き、ユーザーは読み取り。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gitea와 자체 서버에서도 됩니다. ‘설정’의 ‘애플리케이션’에서 토큰을 만드세요: 저장소와 이슈는 읽기와 쓰기, 사용자는 읽기."
+          }
+        }
+      }
+    },
+    "Organisation": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Organisation"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Organization"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Organización"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Organisation"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "組織"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "조직"
+          }
+        }
+      }
+    },
+    "E-mail de votre compte Atlassian": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "E-Mail Ihres Atlassian-Kontos"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Email of your Atlassian account"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Correo de su cuenta de Atlassian"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "E-mail de votre compte Atlassian"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atlassianアカウントのメールアドレス"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atlassian 계정 이메일"
+          }
+        }
+      }
+    },
+    "Clé": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schlüssel"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Key"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clave"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clé"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "키"
+          }
+        }
+      }
+    },
+    "Débrancher %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ trennen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disconnect %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desconectar %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Débrancher %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@の接続を解除"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 연결 해제"
+          }
+        }
+      }
+    },
+    "Relier un service": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dienst verbinden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect a service"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectar un servicio"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relier un service"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サービスを接続"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "서비스 연결"
+          }
+        }
+      }
+    },
+    "Voir sur %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf %@ ansehen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View on %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver en %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir sur %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@で見る"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에서 보기"
+          }
+        }
+      }
+    },
+    "Créer la clé": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schlüssel erstellen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create the key"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crear la clave"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Créer la clé"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーを作成"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "키 만들기"
+          }
+        }
+      }
+    },
+    "La clé reste dans le trousseau de ce Mac.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Schlüssel bleibt im Schlüsselbund dieses Macs."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The key stays in this Mac’s keychain."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La clave se queda en el llavero de este Mac."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La clé reste dans le trousseau de ce Mac."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーはこのMacのキーチェーンに残ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "키는 이 Mac의 키체인에만 보관돼요."
+          }
+        }
+      }
+    },
+    "Autres services": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere Dienste"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other services"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otros servicios"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autres services"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほかのサービス"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다른 서비스"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

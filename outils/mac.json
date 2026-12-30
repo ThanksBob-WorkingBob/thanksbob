@@ -2280,5 +2280,47 @@
   "Zu viele Anfragen: Ich versuche es in einer Minute erneut.",
   "依頼が多すぎます。1分後に再試行します。",
   "요청이 너무 많아요. 1분 후에 다시 시도할게요."
+ ],
+ "Débrancher %@": [
+  "Disconnect %@",
+  "Desconectar %@",
+  "%@ trennen",
+  "%@の接続を解除",
+  "%@ 연결 해제"
+ ],
+ "Relier un service": [
+  "Connect a service",
+  "Conectar un servicio",
+  "Dienst verbinden",
+  "サービスを接続",
+  "서비스 연결"
+ ],
+ "Voir sur %@": [
+  "View on %@",
+  "Ver en %@",
+  "Auf %@ ansehen",
+  "%@で見る",
+  "%@에서 보기"
+ ],
+ "Créer la clé": [
+  "Create the key",
+  "Crear la clave",
+  "Schlüssel erstellen",
+  "キーを作成",
+  "키 만들기"
+ ],
+ "La clé reste dans le trousseau de ce Mac.": [
+  "The key stays in this Mac’s keychain.",
+  "La clave se queda en el llavero de este Mac.",
+  "Der Schlüssel bleibt im Schlüsselbund dieses Macs.",
+  "キーはこのMacのキーチェーンに残ります。",
+  "키는 이 Mac의 키체인에만 보관돼요."
+ ],
+ "Autres services": [
+  "Other services",
+  "Otros servicios",
+  "Andere Dienste",
+  "ほかのサービス",
+  "다른 서비스"
  ]
 }

@@ -6,7 +6,7 @@ import SwiftUI
 /// Le compte GitHub de la personne. Sa clé reste dans le trousseau de ce Mac.
 @MainActor @Observable
 final class GitHubMac {
-    enum Onglets: CaseIterable { case depots, demandes, tickets; var nom: String { switch self { case .depots: L("Dépôts"); case .demandes: L("Pull requests"); case .tickets: L("Tickets") } } }
+    enum Onglets: CaseIterable { case depots, demandes, tickets, autres; var nom: String { switch self { case .depots: L("Dépôts"); case .demandes: L("Pull requests"); case .tickets: L("Tickets"); case .autres: L("Autres services") } } }
     @ObservationIgnored weak var chantier: Chantier?
     /// Pour les essais : de quoi répondre sans Internet.
     @ObservationIgnored var envoi: GitHub.Envoi = GitHub.internet
@@ -45,7 +45,7 @@ final class GitHubMac {
         guard relie, !attend else { return }; attend = true; defer { attend = false }
         do {
             let g = try client()
-            switch onglet { case .depots: depots = try await g.depots(); case .demandes: demandes = try await g.sujets(demandes: true); case .tickets: tickets = try await g.sujets(demandes: false) }
+            switch onglet { case .depots: depots = try await g.depots(); case .demandes: demandes = try await g.sujets(demandes: true); case .tickets: tickets = try await g.sujets(demandes: false); case .autres: break }
         } catch { chantier?.dire(error) }
     }
     func voir(_ s: SujetGH) async { attend = true; defer { attend = false }; do { ouverte = try await client().demande(s.depot, s.numero) } catch { chantier?.dire(error) } }
@@ -152,12 +152,15 @@ struct GitHubVue: View {
                 if !g.relie {
                     Text(L("Reliez votre compte pour ouvrir vos dépôts, suivre vos pull requests et confier un ticket à Bob.")).foregroundStyle(Palette.doux)
                     Button(L("Relier GitHub")) { g.relier = true }.buttonStyle(Premier())
+                    Text(L("Autres services")).font(.title3.bold()).padding(.top, 10); ForgesVue()
                 } else if let d = g.ouverte { DemandeVue(d: d) }
                 else if let t = g.ticket { ticket(t) }
                 else {
                     HStack { ForEach(GitHubMac.Onglets.allCases, id: \.self) { o in Onglet(titre: o.nom, actif: g.onglet == o) { g.onglet = o; Task { await g.charger() } } }; Spacer(); if g.attend { ProgressView().controlSize(.small) }; Bouton("arrow.clockwise", L("Actualiser")) { Task { await g.charger() } } }
-                    TextField(L("Rechercher"), text: $cherche).textFieldStyle(.plain).padding(.horizontal, 12).frame(height: 36).cadre(Palette.champ)
-                    liste
+                    if g.onglet == .autres { ForgesVue() } else {
+                        TextField(L("Rechercher"), text: $cherche).textFieldStyle(.plain).padding(.horizontal, 12).frame(height: 36).cadre(Palette.champ)
+                        liste
+                    }
                 }
             }
             .frame(maxWidth: 820).padding(28).frame(maxWidth: .infinity)
