@@ -1514,7 +1514,8 @@ await etape('données abîmées : l’application s’ouvre, garde ce qui est sa
   const [copie] = await Promise.all([p.waitForEvent('download'), p.getByText('Télécharger une copie').click()]);
   const lu = JSON.parse(await (await import('node:fs/promises')).readFile(await copie.path(), 'utf8')); assert.match(copie.suggestedFilename(), /^thanksbob-donnees-.*\.json$/); assert.match(lu.thanksbob1, /bob-essai/); assert.ok(!/thanksbob-cles|sk-/.test(JSON.stringify(lu)), 'la copie ne contient aucune clé');
   await p.getByText('Annuler').click(); assert.equal(await titre(p), 'L’application n’a pas pu s’ouvrir'); assert.equal(await p.evaluate(() => !!localStorage.getItem('thanksbob1')), true, 'rien n’est effacé sans le demander');
-  await p.getByText('Repartir de zéro').click(); await p.getByText('Tout effacer et repartir').click(); await p.waitForLoadState('load'); await p.waitForSelector('#app main');
+  await p.getByText('Repartir de zéro').click(); await Promise.all([p.waitForEvent('load'), p.getByText('Tout effacer et repartir').click()]);   // la page rechargée, pas celle qui part
+  await p.waitForSelector('#app main');
   assert.equal(await p.evaluate(() => localStorage.getItem('thanksbob1')), null);
   await ctx.close();
   // Un fichier de l'application ne se charge pas : ce n'est pas une donnée abîmée, on ne propose pas d'effacer.
