@@ -200,7 +200,7 @@ extension Chantier {
             guard let c = await competences(f).first(where: { $0.c.nom == a["nom"]?.string }), let p = donnees.projets.first(where: { $0.id == f.projet }) else { throw Atelier.Panne("No skill has this name.") }
             note(Etape(.lu, c.c.nom)); if c.c.p.isEmpty { return Preferences.guides(aise.compet ?? "").first { Preferences.mot($0.nom) == c.c.nom }?.texte }
             let l: [Lecture] = try await Liaison.commune.faire(.lire(p.chemin, [c.c.p])); return Savoir.entete(l.first?.h ?? "").reste
-        case "page_ouvrir", "page_lire", "page_cliquer", "page_ecrire":
+        case "page_ouvrir", "page_lire", "page_cliquer", "page_ecrire", "page_photo":
             guard aise.navia == true, page == .fil(f.id) else { throw Atelier.Panne("The person is not looking at this conversation. The browser is not available.") }
             note(Etape(.lu, a["adresse"]?.string ?? navigateur.adresse)); return try await navigateur.agir(n, a, f.id)
         case "appareil_lire", "appareil_geste": note(Etape(.lu, L("Téléphone"))); return try await appareils.agir(n, a, f.id)
@@ -210,6 +210,14 @@ extension Chantier {
             note(Etape(.lance, "\(y.s.nom) : \(y.o.nom)"))
             if y.s.libre != true { guard await demander(L("Laisser Bob utiliser \(y.s.nom) ?"), "\(y.o.nom)\n\n\(a.ecrit.prefix(3000))", oui: L("Autoriser"), fil: f.id) else { return "The person refused. Do not ask again." } }
             return try Mcp.texte(try await serveurs.demander(y.s, "tools/call", ["name": .texte(y.o.nom), "arguments": a]))
+        }
+    }
+    /// La recherche par le sens, pour la personne : le fichier, sa ligne et le début du passage.
+    func chercherSens(_ q: String) async -> [(p: String, l: Int, t: String)] {
+        guard let f = fil ?? projet.map({ Fil(projet: $0.id) }), let r = try? await passages(f, q) else { return [] }
+        return r.components(separatedBy: "\n\n--- ").compactMap { b in
+            let l = b.split(separator: "\n", maxSplits: 1).map(String.init); guard l.count == 2, let i = l[0].lastIndex(of: ":") else { return nil }
+            let p = String(l[0][..<i]).replacingOccurrences(of: "--- ", with: ""); return (p, Int(l[0][l[0].index(after: i)...].split(separator: "-").first ?? "") ?? 1, String(l[1].prefix(300)))
         }
     }
     /// L'index se met à jour tout seul : seuls les fichiers changés sont relus.
@@ -250,7 +258,7 @@ extension Chantier {
 
     /// Regarde toutes les trente secondes si une demande doit partir. L'application doit être ouverte.
     func surveiller() async {
-        while !Task.isCancelled { partir(); entretenir(); try? await Task.sleep(for: .seconds(30)) }
+        while !Task.isCancelled { partir(); entretenir(); try? await Task.sleep(for: souffle) }
     }
     /// Une tâche lancée tout de suite, sans changer son prochain départ.
     func lancerTache(_ t: Tache) { guard donnees.projets.contains(where: { $0.id == t.projet }) else { return }; let f = Fil(projet: t.projet); donnees.fils.append(f); envoyer(t.demande, dans: f.id); aller(f.id) }

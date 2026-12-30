@@ -50,11 +50,43 @@ final class Voix: NSObject, AVSpeechSynthesizerDelegate {
 
     // MARK: Le micro
 
+    /// Le son coupé aux silences, et ce qui reste à transcrire, dans l'ordre.
+    @ObservationIgnored private let coupe = Coupe()
+    @ObservationIgnored private var file: Task<Void, Never>?
+    @ObservationIgnored private var reste = 0
+    /// Ce Mac écrit au fil des mots ; les autres moteurs, à chaque silence.
+    private var duMac: Bool { Dictee.commune.moteur.isEmpty }
+    private func recevoir(_ b: [Float]) { guard ecoute else { coupe.vider(); return }; if coupe.parle { change = Date() }; if let s = coupe.pousser(b) { transcrire(s) } }
+    private func transcrire(_ s: [Float]) {
+        let avant = file, m = moment; reste += 1; if m == .appel { pense = true }
+        file = Task { [weak self] in
+            await avant?.value; guard let self else { return }; defer { self.reste -= 1 }
+            do { let t = try await Dictee.commune.ecrire(s); if m == .appel { self.pense = false; guard self.moment == .appel else { return } }; if !t.isEmpty { self.phrase(t, m) } }
+            catch { if m == .appel { self.pense = false }; self.chantier?.annonce = (error as? Atelier.Panne)?.dit ?? L("Je n’ai rien entendu.") }
+        }
+    }
+    /// Un fichier son, écrit par la dictée du Mac.
+    static func lire(_ u: URL) async throws -> String {
+        guard await droit() == .authorized, let r = SFSpeechRecognizer(locale: Locale(identifier: Langue.voix)), r.isAvailable else { throw Atelier.Panne("dictee", L("La dictée n’est pas disponible dans cette langue sur ce Mac.")) }
+        let q = SFSpeechURLRecognitionRequest(url: u); q.shouldReportPartialResults = false; q.addsPunctuation = true; q.requiresOnDeviceRecognition = r.supportsOnDeviceRecognition
+        return try await ecrit(r, q)
+    }
+    nonisolated private static func ecrit(_ r: SFSpeechRecognizer, _ q: SFSpeechURLRecognitionRequest) async throws -> String {
+        try await withCheckedThrowingContinuation { k in nonisolated(unsafe) var fini = false; r.recognitionTask(with: q) { x, e in guard !fini else { return }; if let x, x.isFinal { fini = true; k.resume(returning: x.bestTranscription.formattedString) } else if let e { fini = true; k.resume(throwing: e) } } }
+    }
+
     /// La demande en cours, partagée avec le fil du son.
     private final class Prise: @unchecked Sendable {
-        private let v = NSLock(); private var q: SFSpeechAudioBufferRecognitionRequest?
+        private let v = NSLock(); private var q: SFSpeechAudioBufferRecognitionRequest?, vers: AVAudioConverter?, dire: (@Sendable ([Float]) -> Void)?
+        /// Pour Parakeet et les services en ligne : le son à 16 kHz.
+        func suivre(_ f: AVAudioFormat, _ d: (@Sendable ([Float]) -> Void)?) { v.withLock { dire = d; vers = d == nil ? nil : AVAudioConverter(from: f, to: AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16000, channels: 1, interleaved: false)!) } }
+        private func passer(_ b: AVAudioPCMBuffer) {
+            guard let c = vers, let d = dire, let o = AVAudioPCMBuffer(pcmFormat: c.outputFormat, frameCapacity: AVAudioFrameCount(Double(b.frameLength) * 16000 / b.format.sampleRate) + 32) else { return }
+            var donne = false; c.convert(to: o, error: nil) { _, e in if donne { e.pointee = .noDataNow; return nil }; donne = true; e.pointee = .haveData; return b }
+            if let p = o.floatChannelData?[0], o.frameLength > 0 { d(Array(UnsafeBufferPointer(start: p, count: Int(o.frameLength)))) }
+        }
         func poser(_ x: SFSpeechAudioBufferRecognitionRequest?) { v.withLock { q?.endAudio(); q = x } }
-        func recevoir(_ b: AVAudioPCMBuffer) { v.withLock { q?.append(b) } }
+        func recevoir(_ b: AVAudioPCMBuffer) { v.withLock { q?.append(b); passer(b) } }
     }
     /// Commence un yap ou un appel. La première fois, le Mac demande le droit d'écouter.
     func commencer(_ m: Moment) async {
@@ -63,6 +95,7 @@ final class Voix: NSObject, AVSpeechSynthesizerDelegate {
         let n = moteur.inputNode, forme = n.outputFormat(forBus: 0); guard forme.sampleRate > 0 else { chantier?.annonce = L("Aucun micro trouvé."); return }
         n.removeTap(onBus: 0); Self.brancher(n, forme, prise) { [weak self] f in DispatchQueue.main.async { MainActor.assumeIsolated { self?.entendre(f) } } }
         moteur.prepare(); do { try moteur.start() } catch { n.removeTap(onBus: 0); chantier?.annonce = L("Aucun micro trouvé."); return }
+        coupe.vider(); if duMac { prise.suivre(forme, nil) } else { prise.suivre(forme) { [weak self] b in DispatchQueue.main.async { MainActor.assumeIsolated { self?.recevoir(b) } } } }
         demarrer(m)
     }
     /// Ce qui suit l'ouverture du micro. Les essais commencent ici, sans micro.
@@ -72,6 +105,7 @@ final class Voix: NSObject, AVSpeechSynthesizerDelegate {
     }
     private func pret() async -> String? {
         guard await AVCaptureDevice.requestAccess(for: .audio) else { return L("Le micro est refusé. Autorisez Working Bob dans Réglages Système, Confidentialité et sécurité, Microphone.") }
+        if chantier?.donnees.voix?.moteur == "non" { return L("La dictée est désactivée. Réactivez-la dans Réglages, Voix et yap.") }; if !duMac { return nil }
         guard await Self.droit() == .authorized else { return L("La dictée est refusée. Autorisez Working Bob dans Réglages Système, Confidentialité et sécurité, Reconnaissance vocale.") }
         guard let r = SFSpeechRecognizer(locale: Locale(identifier: Langue.voix)), r.isAvailable else { return L("La dictée n’est pas disponible dans cette langue sur ce Mac.") }
         return nil
@@ -90,7 +124,7 @@ final class Voix: NSObject, AVSpeechSynthesizerDelegate {
     /// Une nouvelle phrase. L'écoute repart à chaque silence : rien ne la limite dans le temps.
     private func ecouter() {
         numero += 1; let n = numero; partiel = ""; change = Date(); tache?.cancel(); tache = nil; prise.poser(nil)
-        guard ecoute, moteur.isRunning, let r = SFSpeechRecognizer(locale: Locale(identifier: Langue.voix)) else { return }
+        guard ecoute, duMac, moteur.isRunning, let r = SFSpeechRecognizer(locale: Locale(identifier: Langue.voix)) else { return }
         let q = SFSpeechAudioBufferRecognitionRequest(); q.shouldReportPartialResults = true; q.addsPunctuation = true; q.requiresOnDeviceRecognition = r.supportsOnDeviceRecognition; prise.poser(q)
         tache = Self.reconnaitre(r, q) { [weak self] t, fin in DispatchQueue.main.async { MainActor.assumeIsolated { guard let self, self.numero == n else { return }; if let t { self.compris(t) }; if fin { self.clore(relance: 0.4) } } } }
     }
@@ -105,7 +139,7 @@ final class Voix: NSObject, AVSpeechSynthesizerDelegate {
     private func guetter() {
         tours += 1
         guard ecoute else { if !partiel.isEmpty || tache != nil { partiel = ""; ecouter() }; return }
-        if tache == nil, moteur.isRunning, Date().timeIntervalSince(change) > 0.5 { return ecouter() }
+        if tache == nil, duMac, moteur.isRunning, Date().timeIntervalSince(change) > 0.5 { return ecouter() }
         let tu = Date().timeIntervalSince(max(change, fort)), immobile = Date().timeIntervalSince(change), assez = moment == .appel ? 1.3 : 0.9
         if !partiel.isEmpty, tu > assez || immobile > 3 { clore() }
     }
@@ -115,15 +149,15 @@ final class Voix: NSObject, AVSpeechSynthesizerDelegate {
         // Sans rien d'entendu, le Mac a fini de lui-même : le guetteur relance l'écoute un instant plus tard.
         if relance == 0 || !t.isEmpty { ecouter() }
     }
-    private func fermer() { guet?.cancel(); guet = nil; numero += 1; tache?.cancel(); tache = nil; prise.poser(nil); if moteur.isRunning { moteur.stop(); moteur.inputNode.removeTap(onBus: 0) }; partiel = ""; onde.vider() }
+    private func fermer() { coupe.vider(); prise.suivre(AVAudioFormat(standardFormatWithSampleRate: 16000, channels: 1)!, nil); guet?.cancel(); guet = nil; numero += 1; tache?.cancel(); tache = nil; prise.poser(nil); if moteur.isRunning { moteur.stop(); moteur.inputNode.removeTap(onBus: 0) }; partiel = ""; onde.vider() }
 
     /// Une phrase est finie : une commande à Bob, du texte à écrire, ou une demande pendant un appel.
-    private func phrase(_ brut: String) {
-        let t = brut.trimmingCharacters(in: .whitespacesAndNewlines); guard t.contains(where: { $0.isLetter || $0.isNumber }) else { return }
+    private func phrase(_ brut: String, _ quand: Moment? = nil) {
+        let moment = quand ?? self.moment, t = Dictee.commune.entendu(brut); guard t.contains(where: { $0.isLetter || $0.isNumber }) else { return }
         if chantier?.donnees.voix?.ordres != false, let o = Ordre.lire(t) {
             obeie = true; montrer("", fini: true); let appel = moment == .appel
             if appel { pense = true }
-            Task { let r = await chantier?.obeir(o) ?? ""; guard appel, moment == .appel else { return }; pense = false; fil = chantier?.fil?.id; if !r.isEmpty, !sansVoix { parler(r) {} } }
+            Task { let r = await chantier?.obeir(o) ?? ""; guard appel, self.moment == .appel else { return }; pense = false; fil = chantier?.fil?.id; if !r.isEmpty, !sansVoix { parler(r) {} } }
             return
         }
         if moment == .yap { dits.append(t); montrer(t, fini: true) } else if moment == .appel { demander(t) }
@@ -137,13 +171,20 @@ final class Voix: NSObject, AVSpeechSynthesizerDelegate {
     /// Rien ne part : la personne relit et envoie. Le texte est gardé dans « Mes yaps ».
     func finir() {
         guard moment == .yap else { return }; let r = partiel; partiel = ""; if !r.isEmpty { phrase(r) }
-        fermer(); moment = .repos; pause = false; let t = dits.joined(separator: " "); dits = []
+        if !duMac, let s = coupe.finir() { transcrire(s) }
+        fermer(); moment = .repos; pause = false
+        // Les derniers mots s'écrivent encore : le yap se range après eux.
+        if reste > 0 { let f = file; Task { await f?.value; ranger(r) } } else { ranger(r) }
+    }
+    private func ranger(_ r: String) {
+        let t = dits.joined(separator: " "); dits = []
         guard !t.isEmpty else { if r.isEmpty, !obeie { chantier?.annonce = L("Je n’ai rien entendu.") }; return }
         if chantier?.donnees.voix?.yaps != false { chantier?.donnees.yaps = Yap.garder(t, dans: chantier?.donnees.yaps) }
     }
     func basculerPause() {
         if moment == .lit { pause.toggle(); if pause { bouche.pauseSpeaking(at: .word) } else { bouche.continueSpeaking() }; return }
         if !pause, moment == .yap, !partiel.isEmpty { let r = partiel; partiel = ""; phrase(r) }
+        if !pause, moment == .yap, !duMac, let s = coupe.finir() { transcrire(s) }
         pause.toggle(); ecouter()
     }
 
@@ -172,9 +213,10 @@ final class Voix: NSObject, AVSpeechSynthesizerDelegate {
 
     private func parler(_ t: String, _ apres: @escaping () -> Void) {
         bouche.stopSpeaking(at: .immediate); guard !t.isEmpty else { return apres() }
-        let u = AVSpeechUtterance(string: t), l = AVSpeechSynthesisVoice.speechVoices().filter { $0.language == Langue.voix }; u.voice = chantier?.aise.voix.flatMap(AVSpeechSynthesisVoice.init(identifier:)) ?? l.max { $0.quality.rawValue < $1.quality.rawValue } ?? AVSpeechSynthesisVoice(language: Langue.voix)
+        let u = AVSpeechUtterance(string: t), l = AVSpeechSynthesisVoice.speechVoices().filter { $0.language == Langue.voix }; u.rate = AVSpeechUtteranceDefaultSpeechRate * Float(chantier?.donnees.voix?.vitesse ?? 1); u.voice = chantier?.aise.voix.flatMap(AVSpeechSynthesisVoice.init(identifier:)) ?? l.max { $0.quality.rawValue < $1.quality.rawValue } ?? AVSpeechSynthesisVoice(language: Langue.voix)
         suite = apres; bob = true; pause = false; bouche.speak(u)
     }
+    func exemple() { quitter(); moment = .lit; parler(L("Bonjour, je suis Bob. Voici ma voix.")) { [weak self] in self?.moment = .repos } }
     /// Lit une réponse, sans son code.
     func lire(_ t: String, _ id: UUID) {
         if lue == id { return taire() }; quitter(); let x = Ordre.dire(t); guard !x.isEmpty else { return }
@@ -205,7 +247,11 @@ extension Notification.Name {
     /// Envoyer ou effacer ce qui est écrit, à la voix. L'objet dit lequel.
     static let ecrit = Notification.Name("workingbob.ecrit")
 }
-struct ReglagesVoix: Codable, Equatable { var barre = true, ordres = true, appel = true, raconte = true, yaps = true }
+struct ReglagesVoix: Codable, Equatable {
+    var barre = true, ordres = true, appel = true, raconte = true, yaps = true
+    /// Qui écrit la dictée (rien : ce Mac), le nettoyage, le dictionnaire, la vitesse de la voix, et l'enregistrement envoyé tel quel.
+    var moteur: String?, net: Bool?, dico: String?, vitesse: Double?, audio: Bool?
+}
 
 extension Chantier {
     var voixIci: Bool { if case .fil = page { true } else { page == .accueil } }

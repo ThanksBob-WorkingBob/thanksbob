@@ -7,6 +7,16 @@ final class EntretienTests: XCTestCase {
         XCTAssertTrue(Entretien.plusNeuve("1.2.9 (Claude Code)", "1.2.10")); XCTAssertFalse(Entretien.plusNeuve("1.2.10", "1.2.10")); XCTAssertFalse(Entretien.plusNeuve("x", "1.2.3"))
         XCTAssertEqual(Entretien.vieux(["2026-01-01.log", "2026-02-01.log", "autre.txt"], 7, Date(timeIntervalSince1970: 1_769_990_400)), ["2026-01-01.log"])
     }
+    func testCanal() {
+        let x = { (t: String, a: String) -> J in ["tag_name": .texte(t), "draft": false, "assets": [["name": .texte(a), "browser_download_url": .texte("https://github.com/" + t)]]] }
+        XCTAssertEqual(Entretien.plusHaute([x("v2.9.1-wb6.0.1", "appcast.xml"), x("v2.9.1-wb6.1.0-avance.3", "appcast.xml"), x("v2.9.1-wb7.0.0", "autre")]), "https://github.com/v2.9.1-wb6.1.0-avance.3")
+        XCTAssertEqual(Entretien.plusHaute([x("v2.9.1-wb6.1.0", "appcast.xml"), x("v2.9.1-wb6.1.0-avance.3", "appcast.xml")]), "https://github.com/v2.9.1-wb6.1.0"); XCTAssertNil(Entretien.plusHaute([]))
+    }
+    func testLiensMcp() {
+        XCTAssertEqual(ServeurMCP.lire("[mcp_servers.essai]\ncommand = \"npx\"\nargs = [\"-y\", \"outil\"]").first?.s.commande, "npx -y outil")
+        let c = Data(#"{"command":"npx -y outil"}"#.utf8).base64EncodedString(); XCTAssertEqual(ServeurMCP.lire("cursor://anysphere.cursor-deeplink/mcp/install?name=Outil&config=\(c)").first?.s.commande, "npx -y outil")
+        XCTAssertEqual(ServeurMCP.lire("vscode:mcp/install?%7B%22name%22%3A%22Docs%22%2C%22url%22%3A%22https%3A%2F%2Fa.dev%2Fmcp%22%7D").first?.s.url, "https://a.dev/mcp")
+    }
     func testSuites() {
         let t = "# Titre\n{{sujet}} au départ\n\n## Un\nLis {{ sujet }}.\n\n## Seul titre\n"
         XCTAssertEqual(Entretien.etapes(t), ["Lis {{ sujet }}.", "Seul titre"]); XCTAssertEqual(Entretien.trous(t), ["sujet"]); XCTAssertEqual(Entretien.remplir("Lis {{ sujet }}.", ["sujet": "la TVA"]), "Lis la TVA.")
@@ -15,6 +25,16 @@ final class EntretienTests: XCTestCase {
         XCTAssertEqual(Entretien.nettoyer("euh je je voudrais , un bouton"), "Je voudrais, un bouton."); XCTAssertEqual(Entretien.nettoyer("nous nous levons"), "Nous nous levons.")
         XCTAssertEqual(Entretien.dictionnaire("avec antropic et type script", "Anthropic, TypeScript, type script"), "avec Anthropic et type script")
         XCTAssertEqual(Entretien.wav([0, 1]).count, 48)
+    }
+    func testCoupe() {
+        let c = Coupe(), calme = [Float](repeating: 0.001, count: 1600), fort = (0..<1600).map { sin(Float($0) / 5) * 0.2 }; for _ in 0..<5 { XCTAssertNil(c.pousser(calme)) }; for _ in 0..<8 { XCTAssertNil(c.pousser(fort)) }
+        var r: [Float]?; for _ in 0..<9 where r == nil { r = c.pousser(calme) }; XCTAssertGreaterThan(r?.count ?? 0, 12800); XCTAssertNil(c.finir()); XCTAssertEqual(Coupe.vraie("[musique] Bonjour"), "Bonjour"); XCTAssertEqual(Coupe.vraie("Sous-titres réalisés par la communauté d'Amara.org"), "")
+    }
+    func testEnLigne() async throws {
+        nonisolated(unsafe) var vus: [String] = []
+        let t = try await EnLigne.openai.transcrire([0], cle: "cle", langue: "fr") { q in let c = String(decoding: q.httpBody!, as: UTF8.self); vus.append(c.contains("languages[]") ? "un" : "deux"); return vus.count == 1 ? (Data(), 404) : (Data(#"{"text":" Bonjour "}"#.utf8), 200) }
+        XCTAssertEqual(t, "Bonjour"); XCTAssertEqual(vus, ["un", "deux"])
+        do { _ = try await EnLigne.elevenlabs.transcrire([0], cle: "x", langue: "") { q in XCTAssertEqual(q.value(forHTTPHeaderField: "xi-api-key"), "x"); return (Data(), 401) }; XCTFail() } catch { XCTAssertEqual(error as? EnLigne.Refus, .cle) }
     }
     func testCommande() {
         XCTAssertEqual(Entretien.dossier(URL(string: "thanksbob://dossier?j=abc&h=2f746d70")!, jeton: "abc"), "/tmp"); XCTAssertNil(Entretien.dossier(URL(string: "thanksbob://dossier?j=faux&h=2f746d70")!, jeton: "abc")); XCTAssertNil(Entretien.dossier(URL(string: "thanksbob://dossier?j=&h=2f746d70")!, jeton: nil))

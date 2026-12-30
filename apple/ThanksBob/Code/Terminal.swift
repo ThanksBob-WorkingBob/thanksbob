@@ -93,12 +93,15 @@ struct PanneauBas: View {
                 Onglet(titre: L("Commandes"), actif: c.session == nil) { c.session = nil }
                 ForEach(c.sessions) { s in Onglet(titre: s.titre, actif: c.session == s.id, fermer: { c.fermer(s) }) { c.session = s.id } }
                 Bouton("plus", L("Nouveau terminal")) { c.terminal() }
+                if c.sessions.count > 1 { Bouton("rectangle.split.2x1", L("Terminaux côte à côte"), actif: c.aise.termcote == true) { c.faire("cote") } }
                 Spacer()
                 if c.session == nil, !c.commandes.isEmpty { Bouton("trash", L("Effacer")) { c.commandes.removeAll { $0.fin != nil } } }
                 Bouton("xmark", L("Fermer")) { c.donnees.bas = false }
             }
             .padding(.horizontal, 10).frame(height: 44)
-            if let s = c.sessions.first(where: { $0.id == c.session }) { TerminalVue(session: s).id(s.id).padding(8).background(Palette.terminal) } else { commandes }
+            if c.aise.termcote == true, c.session != nil, c.sessions.count > 1 {
+                HStack(spacing: 1) { ForEach(c.sessions.suffix(3)) { s in TerminalVue(session: s).id(s.id).padding(8).background(Palette.terminal).overlay(alignment: .top) { if c.session == s.id { Rectangle().fill(Palette.accent).frame(height: 2) } } } }
+            } else if let s = c.sessions.first(where: { $0.id == c.session }) { TerminalVue(session: s).id(s.id).padding(8).background(Palette.terminal) } else { commandes }
         }
         .clipShape(.rect(cornerRadius: 22, style: .continuous)).verre(22).padding(8)
         .onAppear { if c.sessions.isEmpty, c.commandes.isEmpty { c.terminal() } }

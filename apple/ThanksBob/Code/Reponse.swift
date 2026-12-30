@@ -102,11 +102,11 @@ extension Chantier {
         if occupe(f.id) { let y = piece.map { t + "\n\n" + L("Document « \(nomPiece ?? "") » :") + "\n" + $0 } ?? t; changer(f.id) { $0.suite = arrete ? [y] + ($0.suite ?? []) : ($0.suite ?? []) + [y] }; if arrete { cours[f.id]?.enchaine = true; arreter(f.id) }; return }
         proposees[f.id] = nil; changer(f.id) { $0.arret = nil; $0.neuf = nil }
         var m = MessageCode(deMoi: true, texte: t, piece: piece, nomPiece: nomPiece); let vues = images.compactMap(Images.garder); if !vues.isEmpty { m.images = vues }; let numero = m.id; changer(f.id) { $0.messages.append(m) }
-        let k = Cours(); cours[f.id] = k
+        let k = Cours(); cours[f.id] = k; changer(f.id) { $0.travaille = true }
         k.tache = Task {
             if f.mode ?? .agent == .agent, f.essaiDe == nil, aise.sanspoints != true || (ia(avec) ?? ia(f.modele) ?? (auto ? nil : ia))?.abo != nil { await garderPoint(f, numero) }
             if aise.resume == true, let q = f.contexte, Double(q.pris) / Double(max(1, q.max)) > 0.8 { cours[f.id] = nil; await resumer(f.id); cours[f.id] = k }
-            await repondre(f.id, p, t, plus: plus, avec: avec, k); let coupe = Task.isCancelled, enchaine = k.enchaine; cours[f.id] = nil
+            await repondre(f.id, p, t, plus: plus, avec: avec, k); let coupe = Task.isCancelled, enchaine = k.enchaine; cours[f.id] = nil; changer(f.id) { $0.travaille = nil }
             if coupe, !enchaine { changer(f.id) { $0.arret = true } } else if !coupe, page != .fil(f.id), !cotes.contains(f.id) { changer(f.id) { $0.neuf = true } }
             if let e: EtatGit = try? await Liaison.commune.faire(.git(p.chemin)) { changer(f.id) { $0.surBranche = e.branche } }
             guard let g = donnees.fils.first(where: { $0.id == f.id }) else { return }
@@ -187,6 +187,7 @@ extension Chantier {
                 while cours.contains(where: { $0.key != id && $0.value.surMac }) { try await Task.sleep(for: .milliseconds(200)) }
                 k.surMac = true; defer { k.surMac = false }; try await surMac(id, p, x, t, &m, k)
             }
+            if !k.photos.isEmpty { m.images = k.photos.map(\.0); m.legendes = k.photos.map(\.1) }
             if f.mode == .plan, m.panne != true { m.plan = true }
             if m.texte.isEmpty, m.bilan == nil { m.texte = L("\(x.nom) n’a rien répondu. Reformulez ou choisissez une autre IA."); m.panne = true }
         } catch {
@@ -239,7 +240,7 @@ extension Chantier {
             if boite.lu > 0 { changer(id) { $0.contexte = .init(consignes: sy, discussion: dis, fichiers: max(0, boite.lu - sy - dis), reserve: min(60000, x.lecture / 3), max: x.lecture) } }
         }
         do {
-            m.texte = try await IAEnLigne(chez, cle: cle, envoyer: patient(k)).repondre(api, systeme: s, messages: l, max: 60000, effort: Prix.efforts(api).contains(eff) ? eff : .medium, images: chez.voit ? (d.images ?? []).compactMap(Images.lire) : [], outils: (mode == .agent ? OutilsCode.liste.filter { aise.sanslocal != true || $0.nom != "lancer" } : OutilsCode.lecture) + (ailleurs ? Self.outilsEntreElles : []) + outilsPlus(f, x, sait), vue: { n in ["regarder_page", "page_ouvrir", "page_cliquer"].contains(n) && chez.voit ? await qui.navigateur.photo() : nil }, executer: { n, a in
+            m.texte = try await IAEnLigne(chez, cle: cle, envoyer: patient(k)).repondre(api, systeme: s, messages: l, max: 60000, effort: Prix.efforts(api).contains(eff) ? eff : .medium, images: chez.voit ? (d.images ?? []).compactMap(Images.lire).filter { !$0.starts(with: Data("RIFF".utf8)) || chez.entend(api) } : [], outils: (mode == .agent ? OutilsCode.liste.filter { aise.sanslocal != true || $0.nom != "lancer" } : OutilsCode.lecture) + (ailleurs ? Self.outilsEntreElles : []) + outilsPlus(f, x, sait), vue: { n in ["regarder_page", "page_ouvrir", "page_cliquer", "page_photo"].contains(n) && chez.voit ? await qui.navigateur.photo() : nil }, executer: { n, a in
                 do {
                     if ailleurs, n.hasPrefix("discussion") { return try await qui.entreElles(id, n, a) }
                     if let r = try await qui.outilPlus(f, n, a, note: { e in Task { @MainActor in k.gestes.append(e) } }) { return r }

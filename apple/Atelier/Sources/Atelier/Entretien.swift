@@ -68,6 +68,7 @@ public enum Entretien {
 
 #if os(macOS) || os(Linux)
 extension Machine {
+    static func sansProjet() throws -> String { let u = FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library/Application Support/Working Bob/Discussions"); try FileManager.default.createDirectory(at: u, withIntermediateDirectories: true); return try racine(u.path) }
     private static var lieuCommande: URL { FileManager.default.homeDirectoryForCurrentUser.appending(path: ".local/bin/workingbob") }
     private static let marque = "thanksbob://dossier"
     /// La commande « workingbob ». Rien : où elle en est ; un jeton : la pose ; vide : la retire. Rend « 1 chemin » si elle est là, « 0 chemin » sinon.
@@ -92,5 +93,16 @@ extension Entretien {
         guard u.scheme == "thanksbob", u.host == "dossier", let q = URLComponents(url: u, resolvingAgainstBaseURL: false)?.queryItems, let j = jeton, !j.isEmpty, q.first(where: { $0.name == "j" })?.value == j, let h = q.first(where: { $0.name == "h" })?.value, h.count % 2 == 0, h.count < 8000 else { return nil }
         var d = Data(), x = h[...]; while !x.isEmpty { guard let o = UInt8(x.prefix(2), radix: 16) else { return nil }; d.append(o); x = x.dropFirst(2) }
         let t = String(data: d, encoding: .utf8); return t?.hasPrefix("/") == true ? t : nil
+    }
+}
+extension Entretien {
+    /// Parmi les publications, l'adresse de la fiche Mac qui porte la plus haute version de Working Bob, avant-premières comprises. Comme bureau/canal.js.
+    public static func plusHaute(_ l: J, fiche: String = "appcast.xml") -> String? {
+        let r = R(#"^v\d+\.\d+\.\d+-wb(\d+)\.(\d+)\.(\d+)(?:-avance\.(\d+))?$"#); var mieux: ([Int], String)?
+        for x in l.array ?? [] where x["draft"]?.bool != true {
+            guard let t = x["tag_name"]?.string, let p = r.parts(t), let u = x["assets"]?.array?.first(where: { $0["name"]?.string == fiche })?["browser_download_url"]?.string, u.hasPrefix("https://github.com/") else { continue }
+            let avance = p.count > 4 && !p[4].isEmpty, n = p[1...3].compactMap { Int($0) } + [avance ? 0 : 1, avance ? Int(p[4]) ?? 0 : 0]; if mieux == nil || mieux!.0.lexicographicallyPrecedes(n) { mieux = (n, u) }
+        }
+        return mieux?.1
     }
 }

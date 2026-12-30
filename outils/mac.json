@@ -2679,5 +2679,243 @@
   "Klicken Sie mit der rechten Maustaste auf ein Gespräch und wählen Sie „Link zum Teilen kopieren“. Die Kopie steckt im Link selbst: Kein Server speichert sie, und die Person braucht kein Konto.",
   "会話を右クリックして「共有リンクをコピー」を選びます。コピーはリンク自体に含まれます。サーバーには保存されず、相手のアカウントも不要です。",
   "대화를 마우스 오른쪽 버튼으로 클릭하고 ‘공유할 링크 복사’를 선택하세요. 사본은 링크 자체에 들어 있어 서버에 저장되지 않으며, 상대방은 계정이 필요 없습니다."
+ ],
+ "Discussions de vos autres appareils": [
+  "Discussions from your other devices",
+  "Conversaciones de tus otros dispositivos",
+  "Unterhaltungen von Ihren anderen Geräten",
+  "他のデバイスの会話",
+  "다른 기기의 대화"
+ ],
+ "%@ à lire et à reprendre ici": [
+  "%@ to read and continue here",
+  "%@ para leer y continuar aquí",
+  "%@ zum Lesen und Weiterführen hier",
+  "ここで読んで続けられます：%@",
+  "여기서 읽고 이어갈 수 있음: %@"
+ ],
+ "Working Bob marche sans compte. Il sert à retrouver votre mémoire et vos réglages sur vos autres appareils.": [
+  "Working Bob works without an account. An account brings your memory and settings to your other devices.",
+  "Working Bob funciona sin cuenta. La cuenta sirve para tener tu memoria y tus ajustes en tus otros dispositivos.",
+  "Working Bob funktioniert ohne Konto. Mit einem Konto finden Sie Ihr Gedächtnis und Ihre Einstellungen auf Ihren anderen Geräten wieder.",
+  "Working Bob はアカウントなしで使えます。アカウントがあると、記憶と設定を他のデバイスでも使えます。",
+  "Working Bob은 계정 없이도 작동합니다. 계정이 있으면 다른 기기에서도 기억과 설정을 사용할 수 있습니다."
+ ],
+ "La connexion a été annulée.": [
+  "Sign-in was cancelled.",
+  "Se canceló el inicio de sesión.",
+  "Die Anmeldung wurde abgebrochen.",
+  "ログインはキャンセルされました。",
+  "로그인이 취소되었습니다."
+ ],
+ "Une discussion sur un dossier de ce Mac reste sur ce Mac. Vos IA installées, vos images et vos clés ne sont pas copiées.": [
+  "A conversation about a folder on this Mac stays on this Mac. Your installed AIs, images and keys are not copied.",
+  "Una conversación sobre una carpeta de este Mac se queda en este Mac. Tus IA instaladas, tus imágenes y tus claves no se copian.",
+  "Eine Unterhaltung über einen Ordner auf diesem Mac bleibt auf diesem Mac. Ihre installierten KIs, Bilder und Schlüssel werden nicht kopiert.",
+  "この Mac のフォルダについての会話は、この Mac に残ります。インストール済みの AI、画像、キーはコピーされません。",
+  "이 Mac의 폴더에 관한 대화는 이 Mac에 남습니다. 설치된 AI, 이미지, 키는 복사되지 않습니다."
+ ],
+ "Ouvrir en fait une copie dans le projet choisi. L’original ne change pas.": [
+  "Opening one makes a copy in the chosen project. The original does not change.",
+  "Al abrirla se crea una copia en el proyecto elegido. El original no cambia.",
+  "Beim Öffnen entsteht eine Kopie im gewählten Projekt. Das Original bleibt unverändert.",
+  "開くと、選んだプロジェクトにコピーが作られます。元の会話は変わりません。",
+  "열면 선택한 프로젝트에 사본이 만들어집니다. 원본은 바뀌지 않습니다."
+ ],
+ "Parakeet n’a pas répondu. Réessayez.": [
+  "Parakeet did not respond. Try again.",
+  "Parakeet no ha respondido. Inténtalo de nuevo.",
+  "Parakeet hat nicht geantwortet. Versuchen Sie es erneut.",
+  "Parakeet が応答しませんでした。もう一度お試しください。",
+  "Parakeet이 응답하지 않았습니다. 다시 시도하세요."
+ ],
+ "Dictée d’Apple": [
+  "Apple Dictation",
+  "Dictado de Apple",
+  "Apple-Diktat",
+  "Apple の音声入力",
+  "Apple 받아쓰기"
+ ],
+ "Elle travaille sur ce Mac quand il connaît votre langue ; sinon, Apple reçoit le son.": [
+  "It works on this Mac when it knows your language; otherwise Apple receives the audio.",
+  "Funciona en este Mac cuando conoce tu idioma; si no, Apple recibe el audio.",
+  "Es arbeitet auf diesem Mac, wenn er Ihre Sprache kennt; sonst erhält Apple den Ton.",
+  "この Mac があなたの言語に対応していれば Mac 上で動きます。対応していない場合は、音声が Apple に送られます。",
+  "이 Mac이 사용자의 언어를 알면 Mac에서 작동하고, 그렇지 않으면 Apple이 소리를 받습니다."
+ ],
+ "Le registre des versions ne répond pas. Vérifiez votre connexion.": [
+  "The version registry is not responding. Check your connection.",
+  "El registro de versiones no responde. Comprueba tu conexión.",
+  "Das Versionsverzeichnis antwortet nicht. Prüfen Sie Ihre Verbindung.",
+  "バージョン一覧が応答しません。接続を確認してください。",
+  "버전 목록이 응답하지 않습니다. 연결을 확인하세요."
+ ],
+ "Une mise à jour est prête pour %@ : Réglages, Fournisseurs.": [
+  "An update is ready for %@: Settings, Providers.",
+  "Hay una actualización lista para %@: Ajustes, Proveedores.",
+  "Ein Update ist bereit für %@: Einstellungen, Anbieter.",
+  "%@ のアップデートがあります：設定、プロバイダ。",
+  "%@ 업데이트가 준비되었습니다: 설정, 제공업체."
+ ],
+ "La mise à jour de %@ n’a pas abouti. Regardez le terminal.": [
+  "The update of %@ did not finish. Check the terminal.",
+  "La actualización de %@ no se completó. Mira el terminal.",
+  "Das Update von %@ ist nicht gelungen. Sehen Sie im Terminal nach.",
+  "%@ のアップデートが完了しませんでした。ターミナルを確認してください。",
+  "%@ 업데이트가 완료되지 않았습니다. 터미널을 확인하세요."
+ ],
+ "Vos données sont enregistrées.": [
+  "Your data is saved.",
+  "Tus datos se han guardado.",
+  "Ihre Daten sind gespeichert.",
+  "データを保存しました。",
+  "데이터가 저장되었습니다."
+ ],
+ "Le fichier n’a pas pu être écrit.": [
+  "The file could not be written.",
+  "No se pudo escribir el archivo.",
+  "Die Datei konnte nicht geschrieben werden.",
+  "ファイルを書き込めませんでした。",
+  "파일을 쓸 수 없었습니다."
+ ],
+ "Restaurer ces données ?": [
+  "Restore this data?",
+  "¿Restaurar estos datos?",
+  "Diese Daten wiederherstellen?",
+  "このデータを復元しますか？",
+  "이 데이터를 복원할까요?"
+ ],
+ "Décrivez ce que fait le code : « calcule la TVA »": [
+  "Describe what the code does: “computes the VAT”",
+  "Describe lo que hace el código: «calcula el IVA»",
+  "Beschreiben Sie, was der Code tut: „berechnet die MwSt.“",
+  "コードの働きを書いてください：「消費税を計算する」",
+  "코드가 하는 일을 설명하세요: “부가세를 계산한다”"
+ ],
+ "Aucune copie de travail.": [
+  "No working copies.",
+  "Ninguna copia de trabajo.",
+  "Keine Arbeitskopien.",
+  "作業コピーはありません。",
+  "작업 사본이 없습니다."
+ ],
+ "Une nouvelle version est prête.": [
+  "A new version is ready.",
+  "Hay una nueva versión lista.",
+  "Eine neue Version ist bereit.",
+  "新しいバージョンがあります。",
+  "새 버전이 준비되었습니다."
+ ],
+ "Rien à supprimer.": [
+  "Nothing to delete.",
+  "Nada que eliminar.",
+  "Nichts zu löschen.",
+  "削除するものはありません。",
+  "삭제할 항목이 없습니다."
+ ],
+ "Fichiers supprimés : %@": [
+  "Files deleted: %@",
+  "Archivos eliminados: %@",
+  "Gelöschte Dateien: %@",
+  "削除したファイル：%@",
+  "삭제한 파일: %@"
+ ],
+ "En avant-première, vous recevez les nouveautés plus tôt, avec plus de défauts.": [
+  "With the preview channel, you get new features earlier, with more bugs.",
+  "En el canal previo recibes las novedades antes, con más fallos.",
+  "Im Vorschaukanal erhalten Sie Neues früher, mit mehr Fehlern.",
+  "先行版では新機能を早く使えますが、不具合も多くなります。",
+  "미리보기 채널에서는 새 기능을 더 빨리 받지만 결함도 더 많습니다."
+ ],
+ "Vos discussions et vos souvenirs, dans un fichier": [
+  "Your conversations and memories, in one file",
+  "Tus conversaciones y recuerdos, en un archivo",
+  "Ihre Unterhaltungen und Erinnerungen in einer Datei",
+  "会話と記憶を 1 つのファイルに",
+  "대화와 기억을 하나의 파일로"
+ ],
+ "Working Bob utilise": [
+  "Working Bob uses",
+  "Working Bob utiliza",
+  "Working Bob verwendet",
+  "Working Bob の使用量",
+  "Working Bob 사용량"
+ ],
+ "Copié, sans vos clés ni vos messages": [
+  "Copied, without your keys or messages",
+  "Copiado, sin tus claves ni tus mensajes",
+  "Kopiert, ohne Ihre Schlüssel und Nachrichten",
+  "コピーしました（キーとメッセージは含まれません）",
+  "복사됨 (키와 메시지는 제외)"
+ ],
+ "Working Bob s’appuie sur ces composants open source. Merci à celles et ceux qui les écrivent. L’application elle-même n’est pas open source.": [
+  "Working Bob relies on these open source components. Thank you to the people who write them. The app itself is not open source.",
+  "Working Bob se apoya en estos componentes de código abierto. Gracias a quienes los escriben. La aplicación en sí no es de código abierto.",
+  "Working Bob nutzt diese Open-Source-Komponenten. Danke an alle, die sie schreiben. Die App selbst ist nicht Open Source.",
+  "Working Bob はこれらのオープンソース部品を使っています。作者の皆さんに感謝します。アプリ自体はオープンソースではありません。",
+  "Working Bob은 이 오픈 소스 구성 요소를 사용합니다. 작성해 주신 분들께 감사드립니다. 앱 자체는 오픈 소스가 아닙니다."
+ ],
+ "Une autre commande porte déjà ce nom.": [
+  "Another command already has this name.",
+  "Otro comando ya tiene este nombre.",
+  "Ein anderer Befehl hat bereits diesen Namen.",
+  "同じ名前のコマンドがすでにあります。",
+  "이미 같은 이름의 명령이 있습니다."
+ ],
+ "La commande n’a pas pu être installée.": [
+  "The command could not be installed.",
+  "No se pudo instalar el comando.",
+  "Der Befehl konnte nicht installiert werden.",
+  "コマンドをインストールできませんでした。",
+  "명령을 설치할 수 없었습니다."
+ ],
+ "Suites écrites en fichiers": [
+  "Sequences written as files",
+  "Secuencias escritas en archivos",
+  "Abläufe als Dateien",
+  "ファイルに書いた手順",
+  "파일로 작성한 순서"
+ ],
+ "Des fichiers Markdown : chaque titre « ## » est une étape, et {{sujet}} est demandé au départ.": [
+  "Markdown files: each “##” heading is a step, and {{sujet}} is asked for at the start.",
+  "Archivos Markdown: cada título «##» es un paso, y {{sujet}} se pide al empezar.",
+  "Markdown-Dateien: Jede Überschrift „##“ ist ein Schritt, und {{sujet}} wird am Anfang abgefragt.",
+  "Markdown ファイル：「##」見出しごとに 1 ステップで、{{sujet}} は最初に尋ねられます。",
+  "Markdown 파일: “##” 제목마다 한 단계이며, {{sujet}}은 시작할 때 묻습니다."
+ ],
+ "Voir les copies de travail": [
+  "See the working copies",
+  "Ver las copias de trabajo",
+  "Arbeitskopien anzeigen",
+  "作業コピーを見る",
+  "작업 사본 보기"
+ ],
+ "Réglages du partage": [
+  "Sharing settings",
+  "Ajustes de uso compartido",
+  "Einstellungen für das Teilen",
+  "共有の設定",
+  "공유 설정"
+ ],
+ "Partager en direct": [
+  "Share live",
+  "Compartir en directo",
+  "Live teilen",
+  "ライブで共有",
+  "실시간 공유"
+ ],
+ "La dictée est désactivée. Réactivez-la dans Réglages, Voix et yap.": [
+  "Dictation is turned off. Turn it back on in Settings, Voice and yap.",
+  "El dictado está desactivado. Actívalo de nuevo en Ajustes, Voz y yap.",
+  "Das Diktat ist ausgeschaltet. Schalten Sie es in den Einstellungen unter Stimme und Yap wieder ein.",
+  "音声入力はオフです。設定の「音声と yap」でオンにしてください。",
+  "받아쓰기가 꺼져 있습니다. 설정의 음성 및 yap에서 다시 켜세요."
+ ],
+ "Son joint": [
+  "Attached audio",
+  "Audio adjunto",
+  "Angehängter Ton",
+  "添付した音声",
+  "첨부된 소리"
  ]
 }

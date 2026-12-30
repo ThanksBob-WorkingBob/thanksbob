@@ -216,6 +216,21 @@ enum EssaiCode {
         c.changer(id) { $0.pr = "https://github.com/a/b/pull/1" }; c.aise.closfusion = true; c.fusionnee("https://github.com/a/b/pull/1", "rebase"); voir("archivée après la fusion", c.donnees.fils.first { $0.id == id }?.range == true && c.aise.fusionDer == "rebase"); c.changer(id) { $0.range = nil; $0.pr = nil }
         c.donnees.confort = avant; voir("réglages remis", TeinteMac.commun.police == Police() && c.souhaits.isEmpty)
     }
+    /// La copie des données, les suites, les diagnostics, le compte, la dictée, et les dernières commandes.
+    private static func entretien(_ c: Chantier, _ id: UUID) async {
+        let avant = c.donnees.confort, voix = c.donnees.voix, copie = c.mesDonnees, n = c.donnees.fils.count
+        voir("données déjà là : rien à ajouter", c.relire(copie)?.fils.isEmpty == true); let gardes = c.donnees.fils; c.donnees.fils = []; let lues = c.relire(J.lire(copie.ecrit) ?? .nul)?.fils ?? []; c.donnees.fils = gardes
+        voir("données relues", !lues.isEmpty && lues.contains { $0.titre == gardes.first { $0.id == id }?.titre } && c.donnees.fils.count == n, "\(lues.count)"); voir("autre fichier refusé", c.relire(["bonjour": 1]) == nil)
+        Carnet.noter("essai lea@exemple.fr"); c.page = .reglages; c.rubrique = .maintenance; await photo("maintenance"); defiler(900); await photo("maintenance-2")
+        c.rubrique = .compte; await photo("compte"); c.compte.connecter = true; await photo("connexion"); c.compte.connecter = false; try? await Task.sleep(for: .milliseconds(500)); voir("pas de compte sans le demander", !c.compte.connecte)
+        c.rubrique = .bien; await photo("bien"); c.pause = Pause(titre: "Une pause ?", dit: "Vous travaillez depuis une heure."); await photo("pause"); c.pause = nil; try? await Task.sleep(for: .milliseconds(500))
+        c.rubrique = .voix; await photo("dictee"); defiler(900); await photo("dictee-2"); voir("fichiers de Parakeet", ["parakeet.js", "tdt.js", "ort.wasm.min.mjs", "ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm"].allSatisfy { Bundle.main.url(forResource: $0, withExtension: nil) != nil })
+        c.donnees.voix = ReglagesVoix(); c.donnees.voix?.dico = "TVA"; voir("dictionnaire de la dictée", Dictee.commune.entendu("la tva est là").contains("TVA"), Dictee.commune.entendu("la tva est là")); c.donnees.voix = voix
+        c.page = .fil(id); c.donnees.droite = true; c.volet = .fichiers; c.faire("dispo"); voir("éditeur au milieu", c.aise.ide == true); await photo("editeur-milieu"); c.faire("dispo"); c.annonce = nil
+        c.donnees.bas = true; c.faire("cote"); await attendre(5) { c.sessions.count > 1 }; voir("terminaux côte à côte", c.aise.termcote == true && c.sessions.count > 1); await photo("terminaux-cote"); c.aise.termcote = nil; for s in c.sessions.dropFirst() { c.fermer(s, sur: true) }
+        c.sens = true; await photo("sens"); c.sens = false; try? await Task.sleep(for: .milliseconds(500)); let r = await c.chercherSens("calcul de la TVA"); voir("trouvé par le sens", r.contains { $0.p.hasSuffix("prix.js") }, r.map(\.p).joined(separator: " "))
+        c.donnees.confort = avant
+    }
     /// Le rangement des discussions, les notifications, le navigateur de l'IA et la recherche de commandes.
     private static func confort(_ c: Chantier) async {
         guard let f = c.donnees.fils.first(where: { !$0.messages.isEmpty && $0.essaiDe == nil }), let p = c.donnees.projets.first(where: { $0.id == f.projet }) else { return voir("confort : une discussion", false) }
@@ -237,6 +252,7 @@ enum EssaiCode {
             do { _ = try await c.navigateur.agir("page_ecrire", ["numero": 1, "texte": "x"], f.id); voir("pas de mot de passe", false) } catch { voir("pas de mot de passe", true) }
             do { _ = try await c.navigateur.agir("page_ouvrir", ["adresse": "https://exemple.invalid"], f.id); voir("vrais sites fermés", false) } catch { voir("vrais sites fermés", c.question == nil) }; c.aise.navsites = true
             let t = Task { try await c.navigateur.agir("page_ouvrir", ["adresse": "https://exemple.invalid"], f.id) }; await attendre(5) { c.question != nil }; voir("un vrai site se demande", c.question != nil); c.repondre(false); voir("site refusé", (try? await t.value) == nil && c.sites["exemple.invalid"] == false)
+            let ph = try await c.navigateur.photo(); voir("la page se photographie", ph != nil)
         } catch { voir("navigateur de l’IA", false, "\(error)") }
         c.nouvellePage(); voir("deux onglets", c.pages.count == 2); c.ongletPage = 0; voir("trouvé dans la page", await c.navigateur.trouver("Merci")); await photo("navigateur-onglets"); c.fermerPage(1); let _: Ecrits? = try? await Liaison.commune.faire(.ecrire(p.chemin, [Ecriture(p: "essai-ia.html", h: nil, s: Machine.empreinte(h))])); await c.relire(); c.aise.navia = nil
         // Le navigateur : aperçu flottant, profils, page qui s'ouvre seule. Et les captures.
@@ -269,7 +285,7 @@ enum EssaiCode {
         }
         c.donnees.distants = [Distant(nom: "Mon serveur", hote: "bob@203.0.113.10", port: "", dossier: "~/projet")]; c.page = .reglages
         c.rubrique = .distants; await photo("distants"); c.rubrique = .appareils; await photo("appareils"); c.rubrique = .nuit; await photo("nuit-louer"); c.donnees.distants = nil; c.page = .fil(f.id)
-        c.donnees.bas = false; await reglages(c, f.id); c.partieOutils = .flux; c.aise.flux = [.init(nom: "Avant de publier", etapes: ["Relis le code", "Écris les essais qui manquent"])]; c.page = .outils; await photo("suites"); c.donnees.bas = true; c.aise.flux = nil; c.partieOutils = .regles; c.renommer(f.id, ""); c.changer(f.id) { $0.epingle = nil }; c.aller(f.id)
+        c.donnees.bas = false; await reglages(c, f.id); await entretien(c, f.id); c.donnees.bas = false; c.partieOutils = .flux; c.aise.flux = [.init(nom: "Avant de publier", etapes: ["Relis le code", "Écris les essais qui manquent"])]; c.page = .outils; await photo("suites"); c.donnees.bas = true; c.aise.flux = nil; c.partieOutils = .regles; c.renommer(f.id, ""); c.changer(f.id) { $0.epingle = nil }; c.aller(f.id)
     }
 
     static func lancer(_ etat: Etat) async {

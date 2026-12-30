@@ -13,6 +13,12 @@ public struct ServeurMCP: Codable, Hashable, Sendable, Identifiable {
     /// Ce que la personne colle : une adresse, une commande, une ligne « claude mcp add », ou une configuration JSON. La clé trouvée est rendue à part.
     public static func lire(_ texte: String) -> [(s: ServeurMCP, cle: String?)] {
         let t = texte.trimmingCharacters(in: .whitespacesAndNewlines); guard !t.isEmpty else { return [] }
+        // La configuration de Codex, et les liens « Ajouter à Cursor » ou « Ajouter à VS Code ».
+        if R(#"(?m)^\s*\[mcp_servers\."#).trouve(t) { return Array(Reprises.codex(t).map { ($0.s, $0.cle) }.prefix(30)) }
+        if let u = URLComponents(string: t), let q = u.scheme?.lowercased() {
+            if q == "cursor" || q == "https" && (u.host == "cursor.com" || u.host?.hasSuffix(".cursor.com") == true), let k = u.queryItems?.first(where: { $0.name == "config" })?.value, let d = Data(base64Encoded: k.replacingOccurrences(of: " ", with: "+")), let j = J.lire(String(decoding: d, as: UTF8.self)) { return un(String((u.queryItems?.first { $0.name == "name" }?.value ?? "").prefix(40)), eclater(j)).map { [$0] } ?? [] }
+            if q == "vscode" || q == "vscode-insiders", t.contains("mcp/install"), let j = u.query.flatMap(J.lire) { return un(String((j["name"]?.string ?? "").prefix(40)), eclater(j)).map { [$0] } ?? [] }
+        }
         if t.hasPrefix("{"), let j = J.lire(t) {
             let o = j["mcpServers"] ?? j["servers"] ?? j; if o["command"] != nil || o["url"] != nil { return un(o["name"]?.string ?? "", o).map { [$0] } ?? [] }
             guard case .objet(let l) = o else { return [] }; return l.compactMap { un($0.0, $0.1) }
@@ -40,6 +46,8 @@ public struct ServeurMCP: Codable, Hashable, Sendable, Identifiable {
         guard R(#"^(npx|uvx|bunx|pnpm|pnpx|yarn|node|bun|deno|uv|python3?|docker|podman|java|dotnet|go|cargo)$|^(~|\.{0,2})?/"#).trouve(f) else { return [] }
         return [(ServeurMCP(nom: nom.isEmpty ? nomCmd(m) : nom, commande: m.map(citer).joined(separator: " "), env: env.isEmpty ? nil : env), nil)]
     }
+    /// Cursor écrit parfois toute la commande dans « command » : les mots sont remis à leur place.
+    private static func eclater(_ j: J) -> J { guard let c = j["command"]?.string, j["args"] == nil, R(#"^\w+ "#).trouve(c) else { return j }; var l = mots(c), r = j; r["command"] = .texte(l.removeFirst()); r["args"] = .liste(l.map { .texte($0) }); return r }
     static func adresse(_ t: String) -> Bool { guard let u = URL(string: t), let h = u.host else { return false }; return u.scheme == "https" || u.scheme == "http" && ["localhost", "127.0.0.1"].contains(h) }
     private static func cleDe(_ t: String) -> String? { R(#"^(?:authorization|x-api-key|api-key):\s*(?:Bearer\s+)?(\S+)$"#).parts(t)?[1] }
     private static func un(_ n: String, _ x: J) -> (s: ServeurMCP, cle: String?)? {

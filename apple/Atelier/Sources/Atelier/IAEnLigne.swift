@@ -230,6 +230,8 @@ public struct IAEnLigne: Sendable {
     }
 
     private func image(_ d: Data) -> J {
+        // Un enregistrement voyage avec les images : son début le dit.
+        if d.starts(with: Data("RIFF".utf8)) { let b = d.base64EncodedString(); return chez == .openai ? ["type": "input_audio", "audio_url": .texte("data:audio/wav;base64," + b)] : ["type": "input_audio", "input_audio": ["data": .texte(b), "format": "wav"]] }
         let k = d.first == 0xFF ? "image/jpeg" : "image/png", b = d.base64EncodedString()
         return chez == .anthropic ? ["type": "image", "source": ["type": "base64", "media_type": .texte(k), "data": .texte(b)]] : chez == .openai ? ["type": "input_image", "image_url": .texte("data:\(k);base64,\(b)")] : ["type": "image_url", "image_url": ["url": .texte("data:\(k);base64,\(b)")]]
     }

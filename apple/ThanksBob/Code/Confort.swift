@@ -44,6 +44,8 @@ struct Confort: Codable, Equatable {
     var sanscap: Bool?, capglobal: Bool?, capmuet: Bool?, capson: String?, capsansflash: Bool?, vidvoix: Bool?, vidfps: String?, vidtouches: Bool?
     /// Téléphones : la page à y ouvrir, et l'IA qui pilote un appareil Android.
     var apppage: String?, appia: Bool?
+    /// Entretien, mise à jour, bien-être, prénom.
+    var reprendre: Bool?, fond: String?, climajauto: Bool?, climajint: String?, clivu: Date?, menage: Int?, canal: String?, ide: Bool?, termcote: Bool?, pause: Int?, soir: Bool?, soirvu: String?, prenom: String?
     /// La taille des sections, quand la personne a tiré leur bord.
     struct Tailles: Codable, Equatable { var menu: Double?, droite: Double?, fichiers: Double?, bas: Double?, ecrire: Double? }
     struct Flux: Codable, Equatable, Identifiable { var id = UUID(), nom: String, etapes: [String] }
@@ -121,7 +123,7 @@ extension Chantier {
         }
         if let j = aise.efface { for f in donnees.fils where vieille(f, j) { supprimer(f.id) } }
         if let j = aise.archive { for f in donnees.fils where f.range != true && vieille(f, j, toutes: aise.closToutes == true) { changer(f.id) { $0.range = true } } }
-        if aise.etapesvieux == true { alleger(d) }
+        if aise.etapesvieux == true { alleger(d) }; menager(d); veiller(d); Task { await compte.suivre() }
         if d.timeIntervalSince(menageLe) > 6 * 3600 { menageLe = d; Task { await menageCopies() } }
     }
     /// Les étapes des discussions de plus de 30 jours s'en vont. Les messages et les réponses restent.
@@ -312,6 +314,7 @@ struct FluxVue: View {
     @State private var etapes = ""
     var body: some View {
         Text(L("Plusieurs demandes préparées d’avance, envoyées l’une après l’autre")).foregroundStyle(Palette.doux)
+        SuitesFichiers()
         ForEach(c.aise.flux ?? []) { x in
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) { Text(x.nom).bold(); ForEach(Array(x.etapes.enumerated()), id: \.offset) { i, e in Text("\(i + 1). \(e)").foregroundStyle(Palette.doux).lineLimit(2) } }

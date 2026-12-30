@@ -16,22 +16,9 @@ struct AtelierVue: View {
                     Cote().frame(width: menu).verre(22).padding([.leading, .vertical], 8)
                     Poignee(taille: menu, sens: 1, nom: L("Largeur du menu")) { c.aise.tailles = avec { $0.menu = min(420, max(200, $1)) }($0) }.padding(.leading, -3).padding(.trailing, -5).zIndex(2)
                 }
-                VStack(spacing: 0) {
-                    centreHaut.frame(maxHeight: .infinity)
-                    if c.donnees.bas {
-                        Poignee(debout: false, taille: bas, sens: -1, nom: L("Hauteur du terminal")) { c.aise.tailles = avec { $0.bas = max(140, $1) }($0) }.padding(.vertical, -4).zIndex(2)
-                        PanneauBas().frame(height: bas)
-                    }
-                }
-                .frame(maxWidth: .infinity).ignoresSafeArea(.container, edges: .top)
-                if panneau {
-                    Poignee(taille: droite, sens: -1, nom: L("Largeur du panneau de droite")) { v in
-                        c.grand = false; let w = max(300, min(v, reste - 380))
-                        if c.aise.panfil == "1", let f = c.fil { c.changer(f.id) { $0.droite = w } } else { c.aise.tailles = avec { $0.droite = $1 }(w) }
-                    }
-                    .padding(.horizontal, -3).zIndex(2)
-                    PanneauDroit().repere(.panneau).ignoresSafeArea(.container, edges: .top).frame(width: droite)
-                }
+                if panneau, c.aise.ide == true { panneauDroit(droite, reste, inverse: true) }
+                milieu(g, bas)
+                if panneau, c.aise.ide != true { panneauDroit(droite, reste, inverse: false) }
             }
         }
         .modifier(FenetresConfort()).navigationTitle(c.aise.titrefil == true ? c.fil?.titre ?? "Working Bob" : "Working Bob")
@@ -61,14 +48,39 @@ struct AtelierVue: View {
         .task { await c.relire() }
         .task { await c.serveurs.toutOuvrir() }
         .task { await c.surveiller() }
+        .task { c.reprendreCoupees(); await c.compte.echanger() }
+        .onOpenURL { c.ouvrirLien($0) }
+        .sheet(isPresented: $c.sens) { SensVue() }
+        .sheet(isPresented: $c.copiesVues) { CopiesVue() }
+        .sheet(item: $c.pause) { PauseVue(p: $0) }
         .task { await c.chercherAbonnements() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in Task { await c.relire() } }
+    }
+    private func milieu(_ g: GeometryProxy, _ bas: Double) -> some View {
+        VStack(spacing: 0) {
+            centreHaut.frame(maxHeight: .infinity)
+            if c.donnees.bas {
+                Poignee(debout: false, taille: bas, sens: -1, nom: L("Hauteur du terminal")) { c.aise.tailles = avec { $0.bas = max(140, $1) }($0) }.padding(.vertical, -4).zIndex(2)
+                PanneauBas().frame(height: bas)
+            }
+        }
+        .frame(maxWidth: .infinity).ignoresSafeArea(.container, edges: .top)
+    }
+    /// Le panneau de droite et sa poignée. Avec l'éditeur au milieu, il passe à gauche de la discussion.
+    @ViewBuilder private func panneauDroit(_ droite: Double, _ reste: Double, inverse: Bool) -> some View {
+        let p = PanneauDroit().repere(.panneau).ignoresSafeArea(.container, edges: .top).frame(width: droite)
+        let t = Poignee(taille: droite, sens: inverse ? 1 : -1, nom: L("Largeur du panneau de droite")) { v in
+            c.grand = false; let w = max(300, min(v, reste - 380))
+            if c.aise.panfil == "1", let f = c.fil { c.changer(f.id) { $0.droite = w } } else { c.aise.tailles = avec { $0.droite = $1 }(w) }
+        }
+        .padding(.horizontal, -3).zIndex(2)
+        if inverse { p; t } else { t; p }
     }
     private func avec(_ f: @escaping (inout Confort.Tailles, Double) -> Void) -> (Double) -> Confort.Tailles { { v in var t = c.aise.tailles ?? .init(); f(&t, v); return t } }
     /// Le panneau de droite : ce que la personne a tiré, sinon le réglage. Il laisse toujours de la place à la discussion.
     private func largeurDroite(_ reste: Double) -> Double {
         if c.grand { return max(300, reste - 380) }
-        let a = c.aise, voulu = (a.panfil == "1" ? c.fil?.droite : nil) ?? a.tailles?.droite ?? (a.pd == "etroit" ? 440 : a.pd == "large" ? 780 : 600)
+        let a = c.aise, voulu = (a.panfil == "1" ? c.fil?.droite : nil) ?? a.tailles?.droite ?? (a.pd == "etroit" ? 440 : a.pd == "large" ? 780 : a.ide == true ? max(600, reste * 0.6) : 600)
         return max(300, min(c.cotes.isEmpty ? voulu : min(voulu, 340), reste - (c.cotes.isEmpty ? 380 : 520)))
     }
     /// Le contenu défile sous la barre du haut.
@@ -254,7 +266,7 @@ struct FilVue: View {
         }
     }
     private func demande(_ m: MessageCode) -> some View {
-        VStack(alignment: .leading, spacing: 6) { Text(c.voile(m.texte)).textSelection(.enabled); if let n = m.nomPiece { Label(n, systemImage: "paperclip").font(.callout).foregroundStyle(Palette.doux) }; ForEach(m.images ?? [], id: \.self) { n in if let i = Images.lire(n).flatMap(NSImage.init(data:)) { Image(nsImage: i).resizable().scaledToFit().frame(maxWidth: 320, maxHeight: 220).clipShape(.rect(cornerRadius: 10, style: .continuous)).accessibilityLabel(L("Image jointe")) } } }
+        VStack(alignment: .leading, spacing: 6) { Text(c.voile(m.texte)).textSelection(.enabled); if let n = m.nomPiece { Label(n, systemImage: "paperclip").font(.callout).foregroundStyle(Palette.doux) }; ForEach(m.images ?? [], id: \.self) { n in if let i = Images.lire(n).flatMap(NSImage.init(data:)) { Image(nsImage: i).resizable().scaledToFit().frame(maxWidth: 320, maxHeight: 220).clipShape(.rect(cornerRadius: 10, style: .continuous)).accessibilityLabel(L("Image jointe")) } else { Label(L("Son joint"), systemImage: "waveform").font(.callout).foregroundStyle(Palette.doux) } } }
             .font(.wb(size: 14 * c.aise.k)).padding(.horizontal, 13).padding(.vertical, 9).background(Palette.touche, in: .rect(cornerRadius: 18, style: .continuous)).frame(maxWidth: .infinity, alignment: .trailing).padding(.leading, 60)
             .overlay(alignment: .bottomTrailing) { if m.points != nil, !ici { Button { Task { await c.voirRetour(fil.id, m) } } label: { Label(L("Revenir ici"), systemImage: "arrow.uturn.backward").font(.wb(size: 11.5)).foregroundStyle(Palette.doux).contentShape(.rect) }.buttonStyle(.plain).help(L("Remettre les fichiers comme avant ce message")).offset(y: 18) } }
     }
@@ -307,6 +319,15 @@ private struct ReponseVue: View {
     @Environment(Chantier.self) private var c
     let fil: Fil, m: MessageCode, derniere: Bool
     @State private var etapes = false
+    /// Une image prise par l'IA, avec ce qu'elle montre.
+    @ViewBuilder private func photo(_ n: String, _ dit: String) -> some View {
+        if let x = Images.lire(n).flatMap(NSImage.init(data:)) {
+            VStack(alignment: .leading, spacing: 4) {
+                Image(nsImage: x).resizable().scaledToFit().frame(maxWidth: 520, maxHeight: 360, alignment: .leading).clipShape(.rect(cornerRadius: 10, style: .continuous)).accessibilityLabel(dit.isEmpty ? L("Image jointe") : dit)
+                if !dit.isEmpty { Text(c.voile(dit)).font(.callout).foregroundStyle(Palette.doux) }
+            }
+        }
+    }
     /// Les fichiers changés d'état par la personne : ouverts si le réglage les ferme, fermés s'il les ouvre.
     @State private var ouverts: Set<String> = []
     private func deplie(_ p: String) -> Bool { ouverts.contains(p) != (c.aise.difouvert == true) }
@@ -317,6 +338,7 @@ private struct ReponseVue: View {
         VStack(alignment: .leading, spacing: 10) {
             if let e = m.etapes?.filter({ c.aise.etapes != "rate" || $0.rate == true }), !e.isEmpty, c.aise.etapes != "zen" { DisclosureGroup(isExpanded: Binding { etapes != (c.aise.etapes == "1" || c.aise.etapes == "rate") } set: { etapes = $0 != (c.aise.etapes == "1" || c.aise.etapes == "rate") }) { VStack(alignment: .leading, spacing: 7) { ForEach(Array(e.enumerated()), id: \.offset) { _, x in EtapeVue(e: x) } }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8) } label: { Text(L("\(String(e.count)) étapes")).foregroundStyle(Palette.doux).font(.wb(size: 13)) } }
             if !m.texte.isEmpty { TexteIA(t: m.texte).foregroundStyle(m.panne == true ? Palette.rouge : Palette.encre) }
+            ForEach(Array((m.images ?? []).enumerated()), id: \.offset) { i, n in photo(n, m.legendes.flatMap { $0.indices.contains(i) ? $0[i] : nil } ?? "") }
             ForEach(m.bilan ?? []) { b in
                 VStack(spacing: 0) {
                     Button { if ouverts.contains(b.p) { ouverts.remove(b.p) } else { ouverts.insert(b.p) } } label: { HStack { Image(systemName: deplie(b.p) ? "chevron.down" : "chevron.right").font(.wb(size: 10)); Text(b.p).bold().lineLimit(1); Text("+\(b.d.plus) −\(b.d.moins)").foregroundStyle(Palette.doux); Spacer(); if b.retire == true { Text(L("Retiré")).foregroundStyle(Palette.rouge) } else if b.neuf { Text(L("nouveau")).foregroundStyle(Palette.vert) } }.font(.wb(size: 13)).padding(11).contentShape(.rect) }.buttonStyle(.plain)
@@ -411,7 +433,7 @@ private struct Saisie: View {
             VStack(alignment: .leading, spacing: 8) {
                 if !autres.isEmpty { HStack(spacing: 6) { ForEach(autres, id: \.self) { id in if let p = c.donnees.projets.first(where: { $0.id == id }) { HStack(spacing: 2) { Label(p.nom, systemImage: "shippingbox"); Bouton("xmark", L("Retirer \(p.nom)")) { basculer(id) } }.padding(.leading, 10).background(Palette.touche, in: .capsule) } } }.font(.callout) }
                 if let p = piece { HStack { Label(p.nom, systemImage: "paperclip"); Bouton("xmark", L("Retirer \(p.nom)")) { piece = nil } }.font(.callout).foregroundStyle(Palette.doux) }
-                if !images.isEmpty { HStack { ForEach(Array(images.enumerated()), id: \.offset) { i, d in if let n = NSImage(data: d) { Image(nsImage: n).resizable().scaledToFill().frame(width: 64, height: 48).clipShape(.rect(cornerRadius: 8, style: .continuous)).overlay(alignment: .topTrailing) { Bouton("xmark.circle.fill", L("Retirer l’image")) { images.remove(at: i) }.scaleEffect(0.8).offset(x: 8, y: -8) } } } } }
+                if !images.isEmpty { HStack { ForEach(Array(images.enumerated()), id: \.offset) { i, d in if let n = NSImage(data: d) { Image(nsImage: n).resizable().scaledToFill().frame(width: 64, height: 48).clipShape(.rect(cornerRadius: 8, style: .continuous)).overlay(alignment: .topTrailing) { Bouton("xmark.circle.fill", L("Retirer l’image")) { images.remove(at: i) }.scaleEffect(0.8).offset(x: 8, y: -8) } } else { Image(systemName: "waveform").font(.title2).frame(width: 64, height: 48).background(Palette.touche, in: .rect(cornerRadius: 8, style: .continuous)).accessibilityLabel(L("Son joint")).overlay(alignment: .topTrailing) { Bouton("xmark.circle.fill", L("Retirer")) { images.remove(at: i); piece = nil }.scaleEffect(0.8).offset(x: 8, y: -8) } } } } }
                 ChampTexte(texte: $texte, vide: L("Poser une question"), riche: c.aise.riche == true, haut: c.aise.tailles?.ecrire ?? 0, appel: appel, entree: { cmd in
                     if let p = propose.first { p.2(); return true }
                     if !cmd, c.aise.envoi == "ctrl" { return false }
@@ -478,11 +500,24 @@ private struct Saisie: View {
         .onDrop(of: [.image], isTargeted: nil) { l in for p in l { _ = p.loadDataRepresentation(for: .image) { d, _ in if let d { Task { @MainActor in if let i = NSImage(data: d), let r = Images.reduire(i), images.count < 6 { images.append(r) } } } } }; return !l.isEmpty }
         .onReceive(NotificationCenter.default.publisher(for: .reprendre)) { n in if texte.isEmpty, fil?.id == c.fil?.id, let t = n.object as? String { texte = t } }
         .onReceive(NotificationCenter.default.publisher(for: .citer)) { n in if fil?.id == c.fil?.id, let p = n.object as? String { texte += (texte.isEmpty || texte.hasSuffix(" ") ? "" : " ") + (p.hasPrefix("@") ? "\(p) " : "@\(p) "); appel += 1 } }
-        .fileImporter(isPresented: $fichier, allowedContentTypes: Document.types + [.sourceCode, .json, .text]) { r in
+        .fileImporter(isPresented: $fichier, allowedContentTypes: Document.types + [.sourceCode, .json, .text, .audio]) { r in
             guard let u = try? r.get() else { return }
             guard !Depot.secret(u.lastPathComponent) else { c.annonce = L("Ce fichier peut contenir un mot de passe : il n’est jamais montré à une IA."); return }
             if UTType(filenameExtension: u.pathExtension)?.conforms(to: .image) == true, c.auto || c.ia?.chez?.voit == true { let a = u.startAccessingSecurityScopedResource(); defer { if a { u.stopAccessingSecurityScopedResource() } }; if let i = NSImage(contentsOf: u), let d = Images.reduire(i) { images.append(d) }; return }
+            if UTType(filenameExtension: u.pathExtension)?.conforms(to: .audio) == true { ecouter(u); return }
             Task { if let t = await Document.lire(u) { piece = (u.lastPathComponent, String(t.prefix(200_000))) } else { c.annonce = L("Aucun texte trouvé dans ce document") } }
+        }
+    }
+    /// Un fichier son : envoyé tel quel si la personne l'a choisi et si l'IA sait écouter, sinon écrit par la dictée.
+    private func ecouter(_ u: URL) {
+        c.annonce = L("Lecture de \(u.lastPathComponent)")
+        Task { let a = u.startAccessingSecurityScopedResource(); defer { if a { u.stopAccessingSecurityScopedResource() } }
+            do {
+                if c.donnees.voix?.audio == true, !c.auto, let x = c.ia, let k = x.chez, let api = x.api, k.entend(api), images.count < 6 {
+                    let s = try await Task.detached { try Dictee.son(u) }.value; if s.count <= 16000 * 600 { images.append(Entretien.wav(s)); piece = (u.lastPathComponent, L("(enregistrement joint)")); c.annonce = nil; return }
+                }
+                let t = try await Dictee.commune.fichier(u); if t.isEmpty { c.annonce = L("Aucune parole trouvée dans \(u.lastPathComponent).") } else { piece = (u.lastPathComponent, String(t.prefix(200_000))); c.annonce = nil }
+            } catch { c.annonce = (error as? Atelier.Panne).flatMap { $0.dit.isEmpty ? nil : $0.dit } ?? L("\(u.lastPathComponent) ne peut pas être lu.") }
         }
     }
     /// Une commande du clavier ou de la liste, qui agit ici.

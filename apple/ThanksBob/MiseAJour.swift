@@ -1,4 +1,5 @@
 #if os(macOS)
+import Atelier
 import Sparkle
 
 /// Mises à jour du Mac, sans quitter l'application : Sparkle demande l'accord, télécharge, vérifie la signature, remplace l'application et la rouvre.
@@ -15,13 +16,20 @@ final class MiseAJour: NSObject, SPUUpdaterDelegate {
         #if !DEBUG
         sparkle.startUpdater()
         if essai != nil { sparkle.updater.automaticallyDownloadsUpdates = true }
-        sparkle.updater.checkForUpdatesInBackground()
+        Task { await flux(); sparkle.updater.checkForUpdatesInBackground() }
         #endif
     }
 
-    func chercher() { sparkle.checkForUpdates(nil) }
+    func chercher() { Task { await flux(); sparkle.checkForUpdates(nil) } }
 
-    nonisolated func feedURLString(for updater: SPUUpdater) -> String? { MainActor.assumeIsolated { essai } }
+    /// En avant-première, la fiche vient de la plus haute version publiée, essais compris. Sinon, de la dernière version stable.
+    private var avance: String?
+    private func flux() async {
+        avance = nil; guard essai == nil, Alerte.commune.chantier?.aise.canal == "avance", let u = URL(string: "https://api.github.com/repos/mcofirty/thanksbob/releases?per_page=20") else { return }
+        if let (d, r) = try? await URLSession.shared.data(for: URLRequest(url: u, timeoutInterval: 15)), (r as? HTTPURLResponse)?.statusCode == 200, let j = J.lire(String(decoding: d, as: UTF8.self)) { avance = Entretien.plusHaute(j) }
+    }
+
+    nonisolated func feedURLString(for updater: SPUUpdater) -> String? { MainActor.assumeIsolated { essai ?? avance } }
 
     nonisolated func updater(_ updater: SPUUpdater, willInstallUpdateOnQuit item: SUAppcastItem, immediateInstallationBlock installer: @escaping () -> Void) -> Bool {
         guard MainActor.assumeIsolated({ essai != nil }) else { return false }
@@ -29,6 +37,6 @@ final class MiseAJour: NSObject, SPUUpdaterDelegate {
         return true
     }
 
-    nonisolated func updater(_ updater: SPUUpdater, didAbortWithError error: Error) { print("Mise à jour : \(error)") }
+    nonisolated func updater(_ updater: SPUUpdater, didAbortWithError error: Error) { print("Mise à jour : \(error)"); Carnet.noter("Mise à jour : \(error)") }
 }
 #endif

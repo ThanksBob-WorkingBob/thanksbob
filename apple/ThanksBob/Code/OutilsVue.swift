@@ -59,7 +59,7 @@ private struct VoixVue: View {
             Toggle(isOn: Binding { c.donnees.voixHaute == true } set: { c.donnees.voixHaute = $0; if !$0 { Voix.commune.taire() } }) { Text(L("Lire les réponses à voix haute")).frame(maxWidth: .infinity, alignment: .leading); Text(L("La voix est celle de votre Mac.")) }
         }
         .toggleStyle(.switch).padding(16).frame(maxWidth: .infinity, alignment: .leading).cadre()
-        Text(L("Votre voix est écrite par la dictée d’Apple. Elle travaille sur ce Mac quand il connaît votre langue ; sinon, Apple reçoit le son.")).font(.callout).foregroundStyle(Palette.doux)
+        DicteeVue()
     }
 }
 private struct SavoirVue: View {

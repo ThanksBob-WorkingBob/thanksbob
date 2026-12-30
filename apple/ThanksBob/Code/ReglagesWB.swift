@@ -6,13 +6,14 @@ import SwiftUI
 // Les réglages de Working Bob, rangés comme sur PC : les rubriques à gauche, les réglages à droite.
 
 enum Rubrique: String, CaseIterable {
-    case general, apparence, clavier, fournisseurs, usage, savoir, mcp, navigateur, discussion, convs, voix, captures, archives, projets, editeur, versions, copies, taches, nuit, flux, appareils, distants, partage, prive, maintenance, labo, propos
+    case general, apparence, clavier, fournisseurs, usage, savoir, mcp, navigateur, discussion, convs, voix, captures, archives, projets, editeur, versions, copies, taches, nuit, flux, appareils, distants, partage, compte, prive, bien, maintenance, labo, propos
     var nom: String {
         switch self {
         case .general: L("Général"); case .apparence: L("Apparence"); case .clavier: L("Raccourcis clavier"); case .fournisseurs: L("Fournisseurs"); case .usage: L("Utilisation"); case .savoir: L("Savoir"); case .mcp: L("Serveurs MCP"); case .navigateur: L("Navigateur")
         case .discussion: L("Discussion"); case .convs: L("Conversations"); case .voix: L("Voix et yap"); case .captures: L("Captures d’écran"); case .archives: L("Archives")
         case .projets: L("Projets"); case .editeur: L("Éditeur"); case .versions: L("Modifications et GitHub"); case .copies: L("Copies de travail"); case .taches: L("Tâches planifiées"); case .nuit: L("Travail de nuit"); case .flux: L("Suites d’étapes")
         case .appareils: L("Appareils et simulateurs"); case .distants: L("Environnements distants"); case .partage: L("Partage et tunnels")
+        case .compte: L("Compte"); case .bien: L("Bien-être")
         case .prive: L("Confidentialité"); case .maintenance: L("Maintenance"); case .labo: L("En cuisine"); case .propos: L("À propos")
         }
     }
@@ -22,10 +23,11 @@ enum Rubrique: String, CaseIterable {
         case .discussion: "bubble.left"; case .convs: "bubble.left.and.bubble.right"; case .voix: "mic"; case .captures: "camera.viewfinder"; case .archives: "archivebox"
         case .projets: "folder"; case .editeur: "pencil"; case .versions: "arrow.triangle.branch"; case .copies: "square.on.square"; case .taches: "clock"; case .nuit: "moon"; case .flux: "forward"
         case .appareils: "iphone"; case .distants: "terminal"; case .partage: "link"
+        case .compte: "person.crop.circle"; case .bien: "heart"
         case .prive: "lock"; case .maintenance: "wrench.and.screwdriver"; case .labo: "frying.pan"; case .propos: "info.circle"
         }
     }
-    static var groupes: [(nom: String, l: [Rubrique])] { [("", [.general, .apparence, .clavier]), (L("IA"), [.fournisseurs, .usage, .savoir, .mcp, .navigateur]), (L("Discussions"), [.discussion, .convs, .voix, .captures, .archives]), (L("Code"), [.projets, .editeur, .versions, .copies]), (L("Travail automatique"), [.taches, .nuit, .flux]), (L("Autres appareils"), [.appareils, .distants, .partage]), (L("Compte"), [.prive]), (L("Aide et maintenance"), [.maintenance, .labo, .propos])] }
+    static var groupes: [(nom: String, l: [Rubrique])] { [("", [.general, .apparence, .clavier]), (L("IA"), [.fournisseurs, .usage, .savoir, .mcp, .navigateur]), (L("Discussions"), [.discussion, .convs, .voix, .captures, .archives]), (L("Code"), [.projets, .editeur, .versions, .copies]), (L("Travail automatique"), [.taches, .nuit, .flux]), (L("Autres appareils"), [.appareils, .distants, .partage]), (L("Compte"), [.compte, .prive, .bien]), (L("Aide et maintenance"), [.maintenance, .labo, .propos])] }
 }
 /// Un réglage, retrouvé par son nom dans la recherche.
 struct Rang: Identifiable { let titre: String, vue: AnyView; var id: String { titre }; init<V: View>(_ t: String, @ViewBuilder _ v: () -> V) { titre = t; vue = AnyView(v()) } }
@@ -36,6 +38,7 @@ struct ReglagesWB: View {
     @Environment(Etat.self) private var etat
     @State private var cherche = ""
     @State private var legal = false
+    @State private var licences = false
     @State private var langue = Langue.ici
     @State private var variables: Abonnement?
     @FocusState private var loupe: Bool
@@ -68,6 +71,7 @@ struct ReglagesWB: View {
             page.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .sheet(isPresented: $legal) { InfosLegales() }
+        .sheet(isPresented: $licences) { LicencesVue() }
         .sheet(item: $variables) { VariablesOutil(o: $0) }
     }
     @ViewBuilder private var page: some View {
@@ -85,6 +89,9 @@ struct ReglagesWB: View {
         case .appareils: AppareilsVue()
         case .distants: DistantsVue()
         case .partage: PartageVue()
+        case .maintenance: MaintenanceVue()
+        case .compte: CompteVue()
+        case .bien: BienVue()
         default:
             VStack(alignment: .leading, spacing: 0) {
                 HStack { Text(c.rubrique.nom).font(.wb(size: 20, weight: .semibold)); Spacer(); if [.general, .apparence, .discussion, .convs, .versions, .copies, .navigateur, .captures, .labo].contains(c.rubrique) { Button(L("Rétablir les réglages")) { retablir() }.buttonStyle(Second()) } }.padding(.top, 16).padding(.horizontal, 20)
@@ -100,7 +107,7 @@ struct ReglagesWB: View {
     }
     private func retablir() {
         c.demander(L("Rétablir les réglages ?"), L("Tous les réglages de Working Bob reviennent à ceux du début. Vos dépôts, vos discussions et vos clés restent."), oui: L("Rétablir")) { oui in
-            guard oui else { return }; let v = c.aise; var n = Confort(); n.flux = v.flux; n.outils = v.outils; n.guides = v.guides; n.compet = v.compet; n.revue = v.revue; n.souhaits = v.souhaits; n.touches = v.touches; n.quand = v.quand; c.aise = n; c.donnees.couleurs = nil
+            guard oui else { return }; let v = c.aise; var n = Confort(); n.flux = v.flux; n.outils = v.outils; n.guides = v.guides; n.compet = v.compet; n.revue = v.revue; n.souhaits = v.souhaits; n.touches = v.touches; n.quand = v.quand; n.prenom = v.prenom; n.pause = v.pause; n.soir = v.soir; c.aise = n; c.donnees.couleurs = nil
         }
     }
 
@@ -147,18 +154,17 @@ struct ReglagesWB: View {
         case .versions: versions
         case .copies: copies
         case .prive: [Carte("", [Rang(L("Vos discussions")) { LabeledContent(L("Vos discussions"), value: L("Restent sur cet appareil")).repere(.prive) }])]
-        case .maintenance: [Carte(L("Pendant que Bob travaille"), [oui(L("Garder l’ordinateur éveillé"), L("Il ne se met pas en veille avant la fin de la réponse. Fermer le capot d’un portable le met quand même en veille."), \.sanseveil, inverse: true)]),
-            Carte(L("Discussions"), [bouton(L("Alléger les anciennes discussions"), L("Retire les étapes de Bob des discussions de plus de 30 jours. Les messages et les réponses restent."), L("Alléger")) { let n = c.alleger(); c.annonce = n == 0 ? L("Rien à alléger.") : L("\(String(n)) discussions allégées") }]),
-            Carte(L("Application"), [bouton(L("Chercher une mise à jour"), "Working Bob \(Version.ici)", L("Chercher")) { MiseAJour.commune.chercher() }])]
+        case .maintenance: [L("Reprendre après un redémarrage"), L("Activité en arrière-plan"), L("Outils en ligne de commande"), L("Garder les journaux et les images jointes"), L("Diagnostics"), L("Canal de mise à jour"), L("Télécharger mes données"), L("Restaurer mes données"), L("Effacer toutes mes discussions"), L("Alléger les anciennes discussions"), L("Garder l’ordinateur éveillé")].map { t in Carte("", [Rang(t) { EmptyView() }]) }
+        case .compte: [Carte("", [L("Synchronisation"), L("Mot de passe"), L("Double authentification"), L("Prénom")].map { t in Rang(t) { EmptyView() } })]
         case .labo: [Carte("", [Rang(L("Fonctionnalités en bêta et en test")) { VStack(alignment: .leading, spacing: 3) { Text(L("Fonctionnalités en bêta et en test")).bold(); Text(L("Bob les teste encore : elles peuvent changer, ou rater de temps en temps. Allumez celles que vous voulez goûter.")).foregroundStyle(.secondary) } },
             oui(L("Mode diffusion"), L("Masque à l’écran les adresses e-mail, les adresses IP et les clés reconnues, pour partager votre écran. Certaines peuvent rester visibles. Le texte envoyé et copié ne change pas."), \.diffusion),
             oui(L("Couleur du groupe"), L("Le haut d’une discussion prend une teinte propre à son groupe ou à son projet."), \.groupefond),
             oui(L("Résumer en arrière-plan"), L("Juste après une réponse, si la discussion est presque pleine : la demande suivante n’attend pas. Une petite demande de plus."), \.compactfond),
             oui(L("Oublier les anciennes étapes"), L("Les étapes de Bob quittent toutes seules les discussions de plus de 30 jours. Les messages et les réponses restent."), \.etapesvieux)])]
-        case .propos: [Carte("", [Rang("Working Bob") { LabeledContent("Working Bob", value: Version.ici) }, Rang(L("Informations légales")) { Button(L("Informations légales")) { legal = true }.buttonStyle(.link) },
+        case .propos: [Carte("", [Rang("Working Bob") { LabeledContent("Working Bob", value: Version.ici) }, Rang(L("Informations légales")) { Button(L("Informations légales")) { legal = true }.buttonStyle(.link) }, Rang(L("Licences des composants")) { Button(L("Licences des composants")) { licences = true }.buttonStyle(.link) }, Rang(L("Commande « workingbob »")) { CommandeVue() },
             Rang(L("Revoir la visite guidée")) { Button(L("Revoir la visite guidée"), systemImage: "sparkles") { c.visiter(0) }.buttonStyle(.link).repere(.revoir) }, Rang(L("Page d’accueil du site")) { Link(L("Page d’accueil du site"), destination: URL(string: "https://thanksbob.app/")!) }])]
         case .clavier: [Carte("", Raccourci.tous.map { x in Rang(x.nom) { EmptyView() } })]
-        case .usage, .savoir, .mcp, .voix, .archives, .projets, .taches, .nuit, .flux, .appareils, .distants, .partage: []
+        case .usage, .savoir, .mcp, .voix, .archives, .projets, .taches, .nuit, .flux, .appareils, .distants, .partage, .bien: []
         }
     }
     private var pagesWeb: [Carte] {

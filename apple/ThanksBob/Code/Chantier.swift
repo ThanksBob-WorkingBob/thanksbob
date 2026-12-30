@@ -28,6 +28,8 @@ struct MessageCode: Codable, Identifiable, Hashable {
     var points: [String: String]?
     /// Réponse d'un mode plan, ou demande partie vers plusieurs IA (leurs discussions).
     var plan: Bool?, lot: [UUID]?
+    /// Ce que montrent les images prises par l'IA.
+    var legendes: [String]?
     /// Les images jointes, dans des fichiers à part.
     var images: [String]?
 }
@@ -53,6 +55,8 @@ struct Fil: Codable, Identifiable, Hashable {
     var droite: Double?
     /// Le webhook qui écrit dans cette discussion.
     var hook: String?
+    /// Bob y répondait : vrai encore à l'ouverture, l'application s'est fermée en route.
+    var travaille: Bool?
     var titre: String { nom ?? messages.first?.texte ?? L("Nouvelle discussion") }
 }
 
@@ -96,7 +100,7 @@ final class Chantier {
     enum Volet: Hashable { case fichiers, modifications, navigateur }
     struct Question: Identifiable { let id = UUID(); let titre: String, dit: String, oui: String, danger: Bool, fil: UUID?, rendre: (Bool) -> Void }
     /// Une réponse en train de se faire. Plusieurs discussions peuvent travailler en même temps.
-    @MainActor @Observable final class Cours { var direct = ""; var gestes: [Etape] = []; var prevu: (ia: String, choix: MessageCode.Choix?)?; var surMac = false; /// Arrêtée pour laisser passer une autre demande.
+    @MainActor @Observable final class Cours { var direct = ""; var gestes: [Etape] = []; var prevu: (ia: String, choix: MessageCode.Choix?)?; var surMac = false; var photos: [(String, String)] = []; /// Arrêtée pour laisser passer une autre demande.
         var enchaine = false; /// L'IA a trop de demandes : la suite repart seule plus tard.
         var dort = false; @ObservationIgnored var tache: Task<Void, Never>?
         /// Le dernier geste n'a pas marché.
@@ -167,6 +171,13 @@ final class Chantier {
     let portail = PortailMac()
     let appareils = AppareilsMac()
     let loueur = Loueur()
+    let compte = CompteMac()
+    /// Claude Code ou Codex ont une version plus neuve.
+    var outilsNeufs: [Abonnement] = []
+    var pause: Pause?
+    @ObservationIgnored var nettoyeLe = Date.distantPast
+    @ObservationIgnored var presentDepuis = Date()
+    @ObservationIgnored var presentVu = Date()
     /// Le passage que l'IA modifie sur place, dans l'éditeur.
     struct Retouche: Equatable { var p: String, r: NSRange, avant: String, consigne = "", apres: String? = nil, attend = false }
     var retouche: Retouche?
@@ -200,6 +211,8 @@ final class Chantier {
     var nomme: UUID?
     var groupeNeuf: UUID?
     var palette = false
+    var sens = false
+    var copiesVues = false
     /// Le raccourci en train d'être choisi : la prochaine touche lui revient. Et la liste des IA ouverte, qui garde les chiffres.
     var prise: String?
     var details = false
@@ -225,7 +238,7 @@ final class Chantier {
     init(_ etat: Etat, place: URL = .applicationSupportDirectory.appending(path: "workingbob.json")) {
         self.etat = etat; self.place = place
         donnees = (try? JSONDecoder().decode(SauvegardeCode.self, from: Data(contentsOf: place))) ?? SauvegardeCode()
-        pages[0].chantier = self; Alerte.commune.chantier = self; github.chantier = self; serveurs.chantier = self; portail.c = self; appareils.c = self; loueur.c = self; portail.reprendre()
+        pages[0].chantier = self; Alerte.commune.chantier = self; github.chantier = self; serveurs.chantier = self; portail.c = self; appareils.c = self; loueur.c = self; compte.c = self; Dictee.commune.c = self; portail.reprendre()
         TeinteMac.commun.poser(donnees.couleurs ?? Couleurs()); TeinteMac.commun.poser(aise)
         phrase = PhrasesBob.autre(donnees.phrase); donnees.phrase = phrase
         if let p = donnees.projets.last { choisir(p.id) }
@@ -435,6 +448,10 @@ final class Chantier {
 
     // MARK: Terminal
 
+    /// Une discussion qui ne touche à aucun de vos dossiers.
+    func sansDossier() async {
+        do { let d: String = try await Liaison.commune.faire(.sansProjet); let p = donnees.projets.first { $0.chemin == d } ?? { let p = Projet(nom: L("Sans projet"), chemin: d); donnees.projets.append(p); return p }(); nouveau(p.id) } catch { dire(error) }
+    }
     func terminal() { donnees.bas = true; let s = Session(self, projet?.chemin); sessions.append(s); session = s.id }
     func fermer(_ s: Session, sur: Bool = false) { if !sur, aise.cterm == true, s.fin == nil { return demander(L("Arrêter ce terminal ?"), L("Ce qui tourne dedans s’arrête avec lui."), oui: L("Arrêter"), danger: true) { if $0 { self.fermer(s, sur: true) } } }; s.arreter(); sessions.removeAll { $0.id == s.id }; if session == s.id { session = sessions.last?.id } }
     /// Lance une commande dans le projet et garde ce qu'elle dit. Rend nil si la personne refuse.
