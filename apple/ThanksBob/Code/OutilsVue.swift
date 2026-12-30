@@ -5,8 +5,8 @@ import SwiftUI
 /// Ce que Bob peut faire de plus, réglé à un seul endroit.
 struct OutilsVue: View {
     @Environment(Chantier.self) private var c
-    enum Partie: String, CaseIterable { case regles, voix, docs, mcp, taches, nuit, reprendre
-        var nom: String { switch self { case .regles: L("Règles"); case .voix: L("Voix et yap"); case .docs: L("Savoir"); case .mcp: L("Serveurs MCP"); case .taches: L("Programmé"); case .nuit: L("Travail de nuit"); case .reprendre: L("Reprendre") } }
+    enum Partie: String, CaseIterable { case regles, voix, docs, mcp, flux, taches, nuit, reprendre
+        var nom: String { switch self { case .regles: L("Règles"); case .voix: L("Voix et yap"); case .docs: L("Savoir"); case .mcp: L("Serveurs MCP"); case .flux: L("Suites"); case .taches: L("Programmé"); case .nuit: L("Travail de nuit"); case .reprendre: L("Reprendre") } }
     }
     var body: some View {
         let partie = c.partieOutils
@@ -14,7 +14,7 @@ struct OutilsVue: View {
             VStack(alignment: .leading, spacing: 16) {
                 Text(L("Outils de Bob")).font(.title.bold())
                 HStack(spacing: 2) { ForEach(Partie.allCases, id: \.self) { p in Onglet(titre: p.nom, actif: partie == p) { c.partieOutils = p } } }
-                switch partie { case .regles: ReglesVue(); case .voix: VoixVue(); case .docs: SavoirVue(); case .mcp: McpVue(); case .taches: TachesVue(); case .nuit: NuitVue(); case .reprendre: ReprendreVue() }
+                switch partie { case .regles: ReglesVue(); case .voix: VoixVue(); case .docs: SavoirVue(); case .mcp: McpVue(); case .flux: FluxVue(); case .taches: TachesVue(); case .nuit: NuitVue(); case .reprendre: ReprendreVue() }
             }
             .frame(maxWidth: 760, alignment: .leading).padding(28).frame(maxWidth: .infinity)
         }
@@ -285,6 +285,13 @@ struct MenusBob: Commands {
             Button(L("Nouvelle discussion")) { if let p = c.projet ?? c.donnees.projets.last { c.nouveau(p.id) } }.keyboardShortcut("t").disabled(c.donnees.projets.isEmpty)
             Button(L("Ouvrir un dossier")) { c.ouvrirDossier() }.keyboardShortcut("o")
         }
+        CommandGroup(after: .toolbar) {
+            Button(L("Toutes les commandes")) { c.palette = true }.keyboardShortcut("p", modifiers: [.command, .shift])
+            Button(L("Agrandir le texte")) { c.aise.taille = min(160, (c.aise.taille ?? 100) + 10) }.keyboardShortcut("+")
+            Button(L("Réduire le texte")) { c.aise.taille = max(80, (c.aise.taille ?? 100) - 10) }.keyboardShortcut("-")
+            Button(L("Taille normale du texte")) { c.aise.taille = nil }.keyboardShortcut("0")
+            Divider()
+        }
         CommandMenu(L("Discussion")) {
             Button(L("Arrêter la réponse")) { if let f = c.fil { c.arreter(f.id) } }.keyboardShortcut(".").disabled(!c.occupe(c.fil?.id))
             Button(L("Refaire la réponse")) { if let f = c.fil { c.refuser(f.id); c.refaire(f.id) } }.keyboardShortcut("r", modifiers: [.command, .shift]).disabled(c.fil?.messages.isEmpty != false || c.occupe(c.fil?.id))
@@ -296,6 +303,10 @@ struct MenusBob: Commands {
             Button(L("Appeler Bob")) { Task { await Voix.commune.commencer(.appel) } }.keyboardShortcut("y", modifiers: [.command, .shift]).disabled(!c.voixIci || c.donnees.voix?.barre == false)
             Button(L("Raconte-moi")) { Voix.commune.raconter() }.disabled(!c.voixIci)
             Button(L("Mes yaps")) { Voix.commune.boite = true }.disabled(!c.voixIci)
+            Button(L("Joindre une capture d’écran")) { Task { await c.capturer() } }.keyboardShortcut("6", modifiers: [.command, .option])
+            Button(L("Enregistrer une vidéo de l’écran")) { c.filmer() }
+            Button(L("Renommer la discussion")) { c.nomme = c.fil?.id }.disabled(c.fil == nil)
+            Button(L("Archiver")) { if let f = c.fil { c.ranger(f.id) } }.keyboardShortcut("e", modifiers: [.command, .shift]).disabled(c.fil?.messages.isEmpty != false || c.occupe(c.fil?.id))
             Button(L("Copier un lien à partager")) { if let f = c.fil { c.partager(f.id) } }.disabled(c.fil?.messages.isEmpty != false)
             Divider()
             Button(L("Discussion d’avant")) { passer(-1) }.keyboardShortcut("[", modifiers: [.command, .shift])

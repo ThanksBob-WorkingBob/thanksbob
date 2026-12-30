@@ -71,7 +71,7 @@ final class GitHubMac {
     func confier(_ s: SujetGH, _ d: DemandeGH? = nil) async {
         guard await ouvrir(s.depot) != nil, let c = chantier else { return }
         let source = "GitHub \(s.depot) #\(s.numero) : \(s.titre)\n\n\(s.dit.prefix(20000))" + (d.map { "\n\n" + $0.fichiers.map { f in "--- \(f.p)\n" + f.l.map { $0.g + $0.t }.joined(separator: "\n") }.joined(separator: "\n\n").prefix(120_000) } ?? "")
-        c.envoyer(d == nil ? L("Occupez-vous de ce ticket : cherchez la cause dans le code et proposez une correction.") : L("Relisez cette pull request. Dites ce qui peut poser problème, du plus grave au moins grave. Ne modifiez rien."), piece: source, nomPiece: "#\(s.numero)")
+        c.envoyer(d == nil ? L("Occupez-vous de ce ticket : cherchez la cause dans le code et proposez une correction.") : L("Relisez cette pull request. Dites ce qui peut poser problème, du plus grave au moins grave. Ne modifiez rien.") + Saisie.revue, piece: source, nomPiece: "#\(s.numero)")
     }
 
     // MARK: Envoyer son travail

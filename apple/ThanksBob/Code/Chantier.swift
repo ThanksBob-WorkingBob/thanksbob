@@ -40,7 +40,9 @@ struct Fil: Codable, Identifiable, Hashable {
     /// Ce que Claude Code ou Codex a déjà vu de cette discussion.
     struct Memoire: Codable, Hashable { var id: String, jusqua: Int }
     var sessions: [String: Memoire]?
-    var titre: String { messages.first?.texte ?? L("Nouvelle discussion") }
+    /// Son nom choisi, son rangement, et quand elle revient si elle est reportée.
+    var nom: String?, epingle: Bool?, range: Bool?, revient: Date?, groupe: String?
+    var titre: String { nom ?? messages.first?.texte ?? L("Nouvelle discussion") }
 }
 
 struct SauvegardeCode: Codable, Equatable {
@@ -55,6 +57,7 @@ struct SauvegardeCode: Codable, Equatable {
     var completion: Bool?, petite: String?, voixHaute: Bool?
     /// La barre de voix et ce qui a été dit.
     var voix: ReglagesVoix?, yaps: [Yap]?
+    var confort: Confort?
     /// Travail de nuit : les travaux confiés, l'adresse et le port du serveur.
     var nuit: [Travail]?, nuitHote: String?, nuitPort: String?
 }
@@ -146,7 +149,20 @@ final class Chantier {
     var sessions: [Session] = []
     var session: UUID?
     var commandes: [Commande] = []
-    let navigateur = Navigateur()
+    /// Les onglets du navigateur, et celui qui est montré.
+    private(set) var pages = [Navigateur()]
+    var ongletPage = 0
+    var navigateur: Navigateur { pages[min(ongletPage, pages.count - 1)] }
+    func nouvellePage(_ a: String? = nil) { guard pages.count < 12 else { return }; let n = Navigateur(); n.chantier = self; pages.append(n); ongletPage = pages.count - 1; if let a { n.aller(a) } }
+    func fermerPage(_ i: Int) { guard pages.indices.contains(i) else { return }; pages.remove(at: i).vue.stopLoading(); if pages.isEmpty { nouvellePage() }; if ongletPage > i || ongletPage >= pages.count { ongletPage = max(0, ongletPage - 1) } }
+    /// Les vrais sites que la personne a permis ou refusés à l'IA, tant que l'application est ouverte.
+    @ObservationIgnored var sites: [String: Bool] = [:]
+    /// La demande proposée après une réponse, par discussion.
+    var proposees: [UUID: String] = [:]
+    /// Les petites fenêtres : renommer, nouveau groupe, toutes les commandes.
+    var nomme: UUID?
+    var groupeNeuf: UUID?
+    var palette = false
     @ObservationIgnored private var ecriture: Task<Void, Never>?
     @ObservationIgnored private var charge: UUID?
     @ObservationIgnored private let place: URL
@@ -159,7 +175,7 @@ final class Chantier {
     init(_ etat: Etat, place: URL = .applicationSupportDirectory.appending(path: "workingbob.json")) {
         self.etat = etat; self.place = place
         donnees = (try? JSONDecoder().decode(SauvegardeCode.self, from: Data(contentsOf: place))) ?? SauvegardeCode()
-        navigateur.chantier = self; github.chantier = self; serveurs.chantier = self
+        pages[0].chantier = self; Alerte.commune.chantier = self; github.chantier = self; serveurs.chantier = self
         TeinteMac.commun.poser(donnees.couleurs ?? Couleurs())
         phrase = PhrasesBob.autre(donnees.phrase); donnees.phrase = phrase
         if let p = donnees.projets.last { choisir(p.id) }
@@ -386,7 +402,7 @@ final class Chantier {
 
     // MARK: Dire et demander
 
-    func demander(_ titre: String, _ dit: String, oui: String, danger: Bool = false, fil: UUID? = nil, _ f: @escaping (Bool) -> Void) { questions.append(Question(titre: titre, dit: dit, oui: oui, danger: danger, fil: fil, rendre: f)) }
+    func demander(_ titre: String, _ dit: String, oui: String, danger: Bool = false, fil: UUID? = nil, _ f: @escaping (Bool) -> Void) { questions.append(Question(titre: titre, dit: dit, oui: oui, danger: danger, fil: fil, rendre: f)); Alerte.commune.dire(L("Bob a besoin de vous"), titre, fil) }
     func demander(_ titre: String, _ dit: String, oui: String, fil: UUID? = nil) async -> Bool { await withCheckedContinuation { c in demander(titre, dit, oui: oui, fil: fil) { c.resume(returning: $0) } } }
     /// Une discussion s'arrête : ses questions n'attendent plus de réponse.
     func taire(_ id: UUID) { let l = questions.filter { $0.fil == id }; questions.removeAll { $0.fil == id }; l.forEach { $0.rendre(false) } }

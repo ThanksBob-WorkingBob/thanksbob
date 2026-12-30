@@ -180,7 +180,7 @@ struct ModificationsVue: View {
         } else if let g = c.git {
             if let f = c.fil, c.lieux(f).count > 1 { HStack { ForEach(c.lieux(f), id: \.projet.id) { x in Onglet(titre: x.projet.nom, actif: c.projetGit?.id == x.projet.id) { c.depotGit = x.projet.id; ouverts = [:]; Task { await c.relireGit() } } }; Spacer() }.padding(.horizontal, 10).padding(.top, 8) }
             HStack {
-                Menu { ForEach(g.branches, id: \.self) { b in Button(b) { Task { await c.branche(b, neuve: false) } }.disabled(b == g.branche) }; Divider(); Button(L("Nouvelle branche…")) { nom = ""; neuve = true } } label: { Label(g.branche.isEmpty ? "?" : g.branche, systemImage: "arrow.triangle.branch") }.menuStyle(.button).buttonStyle(Second()).fixedSize()
+                Menu { ForEach(g.branches, id: \.self) { b in Button(b) { Task { await c.branche(b, neuve: false) } }.disabled(b == g.branche) }; Divider(); Button(L("Nouvelle branche…")) { nom = c.aise.prefixe ?? ""; neuve = true } } label: { Label(g.branche.isEmpty ? "?" : g.branche, systemImage: "arrow.triangle.branch") }.menuStyle(.button).buttonStyle(Second()).fixedSize()
                 Menu {
                     Button(L("Recevoir les nouveautés")) { Task { await c.github.recevoir() } }
                     Button(L("Envoyer sur GitHub")) { Task { _ = await c.github.envoyer() } }
@@ -205,7 +205,7 @@ struct ModificationsVue: View {
             }
             if !g.fichiers.isEmpty {
                 Trait()
-                HStack { TextField(L("Qu’est-ce qui a changé ?"), text: $message).textFieldStyle(.plain).padding(.horizontal, 10).frame(height: 34).cadre(Palette.champ, coins: 8); Button(L("Enregistrer une version")) { attend = true; Task { if await c.version(message) { message = ""; ouverts = [:] }; attend = false } }.buttonStyle(Premier()).disabled(attend || message.trimmingCharacters(in: .whitespaces).isEmpty) }.padding(10)
+                HStack { TextField(L("Qu’est-ce qui a changé ?"), text: $message).textFieldStyle(.plain).padding(.horizontal, 10).frame(height: 34).cadre(Palette.champ, coins: 8); Bouton("wand.and.sparkles", L("Écrire le message avec l’IA")) { attend = true; Task { if let t = await c.rediger() { message = t }; attend = false } }.disabled(attend || c.petite == nil); Button(L("Enregistrer une version")) { attend = true; Task { if await c.version(message) { message = ""; ouverts = [:] }; attend = false } }.buttonStyle(Premier()).disabled(attend || message.trimmingCharacters(in: .whitespaces).isEmpty) }.padding(10)
             }
         } else {
             Text(c.projet == nil ? L("Ouvrez un projet pour voir ses modifications.") : L("Ce projet n’utilise pas Git, ou Git n’est pas installé.")).foregroundStyle(Palette.doux).multilineTextAlignment(.center).padding(24).frame(maxWidth: .infinity, maxHeight: .infinity)

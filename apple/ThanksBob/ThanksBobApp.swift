@@ -26,6 +26,8 @@ struct ThanksBobApp: App {
             MenusBob(c: chantier)
             CommandGroup(after: .appInfo) { Button("Chercher une mise à jour…") { MiseAJour.commune.chercher() } }
         }
+        // Une discussion dans sa propre fenêtre.
+        WindowGroup(for: UUID.self) { id in FenetreFil(id: id.wrappedValue).environment(etat).environment(chantier) }.defaultSize(width: 620, height: 720)
     }
 }
 

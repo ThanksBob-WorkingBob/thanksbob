@@ -19,6 +19,7 @@ struct AtelierVue: View {
                 if c.donnees.droite && c.fil != nil || c.visitePanneau { PanneauDroit().repere(.panneau).ignoresSafeArea(.container, edges: .top).frame(minWidth: c.cotes.isEmpty ? 440 : 300, idealWidth: c.cotes.isEmpty ? 620 : 340, maxWidth: .infinity) }
             }
         }
+        .environment(\.confort, c.aise).modifier(FenetresConfort())
         .sheet(item: $c.relecture) { RelectureVue(r: $0) }
         .sheet(item: $c.retour) { RetourVue(r: $0) }
         .sheet(isPresented: $c.concours) { ConcoursVue() }
@@ -88,16 +89,7 @@ private struct Cote: View {
             LigneMenu("wrench.and.screwdriver", L("Outils de Bob"), choisie: c.page == .outils) { c.page = .outils }
             ScrollView {
                 VStack(alignment: .leading, spacing: 2) {
-                    ForEach(c.donnees.projets.reversed()) { p in
-                        let l = c.donnees.fils.filter { $0.projet == p.id && $0.essaiDe == nil && (!$0.messages.isEmpty || c.page == .fil($0.id)) && (cherche.isEmpty || $0.titre.localizedCaseInsensitiveContains(cherche)) }.reversed()
-                        if cherche.isEmpty || !l.isEmpty {
-                            HStack { Text(p.nom).font(.system(size: 12, weight: .medium)).foregroundStyle(Palette.doux).lineLimit(1); Spacer(); Bouton("square.and.pencil", L("Nouvelle discussion dans \(p.nom)")) { c.nouveau(p.id) } }.padding(.leading, 10).padding(.top, 10)
-                            ForEach(Array(l)) { f in
-                                LigneMenu("", f.titre, choisie: c.page == .fil(f.id), action: { c.aller(f.id) }) { if c.occupe(f.id) || c.donnees.fils.contains(where: { $0.essaiDe == f.id && c.occupe($0.id) }) { ProgressView().controlSize(.mini) } else if !f.attente.isEmpty { Text("+\(f.attente.count)").font(.system(size: 11)).foregroundStyle(Palette.vert) } }
-                                    .contextMenu { Button(L("Ouvrir à côté")) { c.acote(f.id) }.disabled(c.page == .fil(f.id)); Button(L("Copier un lien à partager")) { c.partager(f.id) }.disabled(f.messages.isEmpty); Button(L("Supprimer"), role: .destructive) { c.demander(L("Supprimer cette discussion ?"), L("Les fichiers du projet ne changent pas."), oui: L("Supprimer"), danger: true) { if $0 { c.supprimer(f.id) } } } }
-                            }
-                        }
-                    }
+                    ListeFils(cherche: cherche)
                 }
             }
             Trait().padding(.vertical, 6)
@@ -116,7 +108,7 @@ private struct Haut: View {
     var body: some View {
         HStack(spacing: 6) {
             if !c.donnees.cote { Bouton("sidebar.left", L("Montrer le menu")) { c.donnees.cote = true }.padding(3).verre(18).padding(.leading, 84) }
-            if c.fil != nil, let p = c.projet { HStack(spacing: 6) { Text(p.nom).foregroundStyle(Palette.doux).lineLimit(1); Text(verbatim: "/").foregroundStyle(Palette.doux); Text(c.fil?.titre ?? "").fontWeight(.semibold).lineLimit(1) }.padding(.horizontal, 14).frame(height: 36).verre(18) }
+            if c.fil != nil, let p = c.projet { HStack(spacing: 6) { Text(p.nom).foregroundStyle(Palette.doux).lineLimit(1); Text(verbatim: "/").foregroundStyle(Palette.doux); Text(c.voile(c.fil?.titre ?? "")).fontWeight(.semibold).lineLimit(1) }.padding(.horizontal, 14).frame(height: 36).verre(18) }
             Spacer()
             HStack(spacing: 2) {
             Bouton("rectangle.bottomthird.inset.filled", L("Terminal"), actif: c.donnees.bas) { c.donnees.bas.toggle() }.keyboardShortcut("j", modifiers: .command).repere(.terminal)
@@ -190,7 +182,7 @@ private struct ProjetsVue: View {
     }
 }
 
-private struct FilVue: View {
+struct FilVue: View {
     @Environment(Chantier.self) private var c
     let fil: Fil
     private var ici: Bool { c.occupe(fil.id) }
@@ -203,13 +195,13 @@ private struct FilVue: View {
                     ForEach(fil.messages) { m in if m.deMoi { demande(m) } else { ReponseVue(fil: fil, m: m, derniere: m.id == fil.messages.last?.id) } }
                     if let k = c.cours[fil.id] { enCours(k) }
                 }
-                .frame(maxWidth: 760, alignment: .leading).padding(24).frame(maxWidth: .infinity)
+                .frame(maxWidth: c.aise.largeur, alignment: .leading).padding(24).frame(maxWidth: .infinity)
             }
             .defaultScrollAnchor(.bottom)
             .safeAreaInset(edge: .bottom, spacing: 0) { VStack(spacing: 0) { // la discussion défile sous la zone de texte
             if !fil.attente.isEmpty, !ici {
                 HStack { Button(L("Écrire dans les fichiers")) { Task { await c.accepter(fil.id) } }.buttonStyle(Premier()); Button(L("Tout annuler")) { c.refuser(fil.id) }.buttonStyle(Second()); Spacer(); Button(L("Relire")) { Task { await c.relirePassages(fil.id) } }.buttonStyle(Second()) }
-                    .padding(10).verre(24).frame(maxWidth: 760).padding(.horizontal, 24).padding(.bottom, 8)
+                    .padding(10).verre(24).frame(maxWidth: c.aise.largeur).padding(.horizontal, 24).padding(.bottom, 8)
             }
             Saisie(fil: fil)
             } }
@@ -222,8 +214,8 @@ private struct FilVue: View {
         }
     }
     private func demande(_ m: MessageCode) -> some View {
-        VStack(alignment: .leading, spacing: 6) { Text(m.texte).textSelection(.enabled); if let n = m.nomPiece { Label(n, systemImage: "paperclip").font(.callout).foregroundStyle(Palette.doux) }; ForEach(m.images ?? [], id: \.self) { n in if let i = Images.lire(n).flatMap(NSImage.init(data:)) { Image(nsImage: i).resizable().scaledToFit().frame(maxWidth: 320, maxHeight: 220).clipShape(.rect(cornerRadius: 10, style: .continuous)).accessibilityLabel(L("Image jointe")) } } }
-            .font(.system(size: 14)).padding(.horizontal, 13).padding(.vertical, 9).background(Palette.touche, in: .rect(cornerRadius: 18, style: .continuous)).frame(maxWidth: .infinity, alignment: .trailing).padding(.leading, 60)
+        VStack(alignment: .leading, spacing: 6) { Text(c.voile(m.texte)).textSelection(.enabled); if let n = m.nomPiece { Label(n, systemImage: "paperclip").font(.callout).foregroundStyle(Palette.doux) }; ForEach(m.images ?? [], id: \.self) { n in if let i = Images.lire(n).flatMap(NSImage.init(data:)) { Image(nsImage: i).resizable().scaledToFit().frame(maxWidth: 320, maxHeight: 220).clipShape(.rect(cornerRadius: 10, style: .continuous)).accessibilityLabel(L("Image jointe")) } } }
+            .font(.system(size: 14 * c.aise.k)).padding(.horizontal, 13).padding(.vertical, 9).background(Palette.touche, in: .rect(cornerRadius: 18, style: .continuous)).frame(maxWidth: .infinity, alignment: .trailing).padding(.leading, 60)
             .overlay(alignment: .bottomTrailing) { if m.points != nil, !ici { Button { Task { await c.voirRetour(fil.id, m) } } label: { Label(L("Revenir ici"), systemImage: "arrow.uturn.backward").font(.system(size: 11.5)).foregroundStyle(Palette.doux).contentShape(.rect) }.buttonStyle(.plain).help(L("Remettre les fichiers comme avant ce message")).offset(y: 18) } }
     }
     private func enCours(_ k: Chantier.Cours) -> some View {
@@ -242,12 +234,17 @@ struct EtapeVue: View {
 }
 /// Texte de l'IA : gras, italique et blocs de code.
 struct TexteIA: View {
-    let t: String
+    let brut: String
+    @Environment(\.confort) private var a
+    init(t: String) { brut = t }
+    private var t: String { a.diffusion == true ? Affiche.voiler(brut) : brut }
+    /// Hors du code, les formules se lisent en signes.
+    private static func riche(_ x: String) -> AttributedString { let y = Affiche.formules(x); return (try? AttributedString(markdown: y, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(y) }
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             ForEach(Array(t.components(separatedBy: "```").enumerated()), id: \.offset) { i, x in
-                if i % 2 == 1 { ScrollView(.horizontal) { Text(x.drop { $0 != "\n" }.trimmingCharacters(in: .newlines)).font(.system(size: 12.5, design: .monospaced)).padding(12) }.frame(maxWidth: .infinity, alignment: .leading).cadre(Palette.nuit) }
-                else if !x.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { let y = x.trimmingCharacters(in: .whitespacesAndNewlines); Text((try? AttributedString(markdown: y, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(y)).font(.system(size: 14)).lineSpacing(3) }
+                if i % 2 == 1 { ScrollView(.horizontal) { Text(x.drop { $0 != "\n" }.trimmingCharacters(in: .newlines)).font(.system(size: 12.5 * a.k, design: .monospaced)).padding(12) }.frame(maxWidth: .infinity, alignment: .leading).cadre(Palette.nuit) }
+                else if !x.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { let y = x.trimmingCharacters(in: .whitespacesAndNewlines); Text(Self.riche(y)).font(.system(size: 14 * a.k, design: a.dessin)).lineSpacing(3) }
             }
         }
         .textSelection(.enabled)
@@ -316,9 +313,11 @@ private struct Saisie: View {
         if let fil { c.changer(fil.id) { $0.plus = l.isEmpty ? nil : l }; Task { await c.relire() } } else { c.plusNeuf = l }
     }
 
+    /// Ce que la personne veut qu'une relecture regarde.
+    static var revue: String { Alerte.commune.chantier?.aise.revue.map { "\n\n" + $0 } ?? "" }
     static var modeles: [(String, String, String)] { [
         ("expliquer", L("Explique ce projet"), L("Explique ce projet : à quoi il sert, comment il est rangé et par où commencer.")),
-        ("revue", L("Relit le code et signale les problèmes"), L("Relis le code et dis ce qui peut poser problème, du plus grave au moins grave. Ne modifie rien.")),
+        ("revue", L("Relit le code et signale les problèmes"), L("Relis le code et dis ce qui peut poser problème, du plus grave au moins grave. Ne modifie rien.") + revue),
         ("tester", L("Écrit des essais"), L("Écris des essais pour ")),
         ("corriger", L("Cherche et corrige une erreur"), L("Cherche l’erreur suivante, trouve sa cause et corrige-la : ")),
         ("nettoyer", L("Simplifie sans rien changer"), L("Simplifie ce code sans changer ce qu’il fait : ")),
@@ -338,6 +337,9 @@ private struct Saisie: View {
             if let fil, let l = fil.suite, !l.isEmpty {
                 VStack(spacing: 4) { ForEach(Array(l.enumerated()), id: \.offset) { i, t in HStack { Image(systemName: "clock").foregroundStyle(Palette.doux); Text(t).lineLimit(1); Spacer(); Text(L("Attend son tour")).foregroundStyle(Palette.doux); Bouton("xmark", L("Retirer cette demande")) { c.changer(fil.id) { if $0.suite?.indices.contains(i) == true { $0.suite?.remove(at: i) } } } } } }.font(.system(size: 12.5)).padding(.horizontal, 12).padding(.vertical, 4).verre(18)
             }
+            if let fil, texte.isEmpty, !c.occupe(fil.id), let p = c.proposees[fil.id] {
+                HStack(spacing: 4) { Button { texte = p; c.proposees[fil.id] = nil; ici = true } label: { Label(p, systemImage: "sparkles").lineLimit(1) }.buttonStyle(Second()).help(L("Reprendre cette demande proposée")); Bouton("xmark", L("Fermer")) { c.proposees[fil.id] = nil }; Spacer() }
+            }
             VStack(alignment: .leading, spacing: 8) {
                 if !autres.isEmpty { HStack(spacing: 6) { ForEach(autres, id: \.self) { id in if let p = c.donnees.projets.first(where: { $0.id == id }) { HStack(spacing: 2) { Label(p.nom, systemImage: "shippingbox"); Bouton("xmark", L("Retirer \(p.nom)")) { basculer(id) } }.padding(.leading, 10).background(Palette.touche, in: .capsule) } } }.font(.callout) }
                 if let p = piece { HStack { Label(p.nom, systemImage: "paperclip"); Bouton("xmark", L("Retirer \(p.nom)")) { piece = nil } }.font(.callout).foregroundStyle(Palette.doux) }
@@ -352,6 +354,8 @@ private struct Saisie: View {
                     Menu {
                         Button(L("Un document ou une image")) { fichier = true }
                         Button(L("L’image copiée")) { if let i = NSImage(pasteboard: .general), let d = Images.reduire(i) { images.append(d) } }.disabled(!NSPasteboard.general.canReadObject(forClasses: [NSImage.self], options: nil) || images.count > 5)
+                        Button(L("Une capture d’écran")) { Task { await c.capturer() } }
+                        if let l = c.aise.flux, !l.isEmpty { Menu(L("Une suite d’étapes")) { ForEach(l) { x in Button(x.nom) { c.derouler(x) } } } }
                         let l = c.donnees.projets.reversed().filter { $0.id != projet?.id }
                         if !l.isEmpty { Menu(L("Un autre dépôt")) { ForEach(l) { p in Button { basculer(p.id) } label: { if autres.contains(p.id) { Label(p.nom, systemImage: "checkmark") } else { Text(p.nom) } } } } }
                         Divider()
@@ -378,7 +382,7 @@ private struct Saisie: View {
                 if let g = c.git, let p = projet, p.id == c.projet?.id {
                     Menu {
                         Button(L("Voir les modifications")) { c.donnees.droite = true; c.volet = .modifications }.disabled(c.fil == nil)
-                        Button(L("Travailler dans une copie…")) { nomCopie = ""; copie = true }
+                        Button(L("Travailler dans une copie…")) { nomCopie = c.aise.prefixe ?? ""; copie = true }
                     } label: { Label(g.branche.isEmpty ? "?" : g.branche, systemImage: "arrow.triangle.branch") }.menuStyle(.button).menuIndicator(.hidden).fixedSize()
                         .alert(L("Travailler dans une copie"), isPresented: $copie) { TextField(L("Nom de la branche"), text: $nomCopie); Button(L("Annuler"), role: .cancel) {}; Button(L("Créer")) { let b = nomCopie; Task { await c.copie(de: p, branche: b) } } } message: { Text(L("Bob travaille sur une nouvelle branche, dans un dossier voisin. Votre dossier ne bouge pas.")) }
                 }
@@ -391,7 +395,7 @@ private struct Saisie: View {
             }
             .buttonStyle(.plain).font(.system(size: 12)).foregroundStyle(Palette.doux).lineLimit(1)
         }
-        .frame(maxWidth: 760).padding(.horizontal, 24).padding(.bottom, 14)
+        .frame(maxWidth: fil == nil ? 760 : c.aise.largeur).padding(.horizontal, 24).padding(.bottom, 14)
         .onAppear { if fil == nil || fil?.id == c.fil?.id { ici = true } }
         .onReceive(NotificationCenter.default.publisher(for: .dicte)) { n in if fil?.id == c.fil?.id, let d = n.object as? Voix.Dit { dicter(d) } }
         .onReceive(NotificationCenter.default.publisher(for: .ecrit)) { n in

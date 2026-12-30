@@ -180,7 +180,7 @@ extension Chantier {
         let docs = Savoir.docs(donnees.docs ?? "")
         if !docs.isEmpty { l.append(OutilIA(nom: "documentation", dit: "Read the documentation chosen by the person: \(docs.map(\.nom).joined(separator: ", ")). Returns the closest extracts.", valeurs: [("nom", "string", "Name from the list."), ("question", "string", "What to look for.")], voulues: ["nom", "question"])) }
         if !competences.isEmpty { l.append(OutilIA(nom: "competence", dit: "Read a skill written for this project before doing the task it covers:\n" + competences.map { "- \($0.c.nom): \($0.dit)" }.joined(separator: "\n"), valeurs: [("nom", "string", "Name from the list.")], voulues: ["nom"])) }
-        if !navigateur.adresse.isEmpty, page == .fil(f.id) { l.append(OutilIA(nom: "regarder_page", dit: "See the page open in the browser of the app: its text, its console errors" + (x.chez?.voit == true ? ", and a picture." : "."), valeurs: [], voulues: [])) }
+        if aise.navia == true, f.mode ?? .agent == .agent, page == .fil(f.id) { l += Navigateur.outils } else if !navigateur.adresse.isEmpty, page == .fil(f.id) { l.append(OutilIA(nom: "regarder_page", dit: "See the page open in the browser of the app: its text, its console errors" + (x.chez?.voit == true ? ", and a picture." : "."), valeurs: [], voulues: [])) }
         for y in serveurs.prets.prefix(80) { l.append(OutilIA(nom: y.nom, dit: "[\(y.s.nom)] " + y.o.dit, schema: J.lire(y.o.schema) ?? ["type": "object", "properties": [:]])) }
         return l
     }
@@ -195,6 +195,9 @@ extension Chantier {
         case "competence":
             guard let c = await competences(f).first(where: { $0.c.nom == a["nom"]?.string }), let p = donnees.projets.first(where: { $0.id == f.projet }) else { throw Atelier.Panne("No skill has this name.") }
             note(Etape(.lu, c.c.nom)); let l: [Lecture] = try await Liaison.commune.faire(.lire(p.chemin, [c.c.p])); return Savoir.entete(l.first?.h ?? "").reste
+        case "page_ouvrir", "page_lire", "page_cliquer", "page_ecrire":
+            guard aise.navia == true, page == .fil(f.id) else { throw Atelier.Panne("The person is not looking at this conversation. The browser is not available.") }
+            note(Etape(.lu, a["adresse"]?.string ?? navigateur.adresse)); return try await navigateur.agir(n, a, f.id)
         case "regarder_page": note(Etape(.lu, navigateur.adresse)); return await navigateur.montrer()
         default:
             guard let y = serveurs.prets.first(where: { $0.nom == n }) else { return nil }
@@ -241,7 +244,7 @@ extension Chantier {
 
     /// Regarde toutes les trente secondes si une demande doit partir. L'application doit être ouverte.
     func surveiller() async {
-        while !Task.isCancelled { partir(); try? await Task.sleep(for: .seconds(30)) }
+        while !Task.isCancelled { partir(); entretenir(); try? await Task.sleep(for: .seconds(30)) }
     }
     func partir(_ d: Date = Date()) {
         for i in (donnees.taches ?? []).indices where donnees.taches![i].due(d) {

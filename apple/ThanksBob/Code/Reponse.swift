@@ -99,6 +99,7 @@ extension Chantier {
         guard !ias.isEmpty else { relier = .anthropic; return }
         // Bob travaille déjà ici : la demande attend son tour.
         if occupe(f.id) { let y = piece.map { t + "\n\n" + L("Document « \(nomPiece ?? "") » :") + "\n" + $0 } ?? t; changer(f.id) { $0.suite = ($0.suite ?? []) + [y] }; return }
+        proposees[f.id] = nil
         var m = MessageCode(deMoi: true, texte: t, piece: piece, nomPiece: nomPiece); let vues = images.compactMap(Images.garder); if !vues.isEmpty { m.images = vues }; let numero = m.id; changer(f.id) { $0.messages.append(m) }
         let k = Cours(); cours[f.id] = k
         k.tache = Task {
@@ -106,9 +107,11 @@ extension Chantier {
             await repondre(f.id, p, t, plus: plus, k); let coupe = Task.isCancelled; cours[f.id] = nil
             guard let g = donnees.fils.first(where: { $0.id == f.id }) else { return }
             if Voix.commune.repondu(g.id, coupe ? nil : g.messages.last) {} else if !coupe, donnees.voixHaute == true, page == .fil(g.id), let r = g.messages.last, !r.deMoi { Voix.commune.lire(r.texte, r.id) }
+            if !coupe, let r = g.messages.last { Alerte.commune.dire(r.panne == true ? L("Bob n’a pas pu répondre") : L("Bob a fini"), g.titre, g.id) }
             if !coupe, let r = g.messages.last, r.suite == .ecrit { navigateur.rafraichir(); verifier(g) }
             if !coupe, let x = g.suite?.first { changer(f.id) { $0.suite?.removeFirst() }; envoyer(x, dans: f.id) }
             else if !coupe, page != .fil(f.id), !cotes.contains(f.id), f.essaiDe == nil { annonce = L("Bob a fini : \(String(g.titre.prefix(50)))") }
+            if !coupe { await apres(f.id) }
         }
     }
     func arreter(_ id: UUID) { taire(id); cours[id]?.tache?.cancel() }
@@ -215,7 +218,7 @@ extension Chantier {
             if boite.lu > 0 { changer(id) { $0.contexte = .init(consignes: sy, discussion: dis, fichiers: max(0, boite.lu - sy - dis), reserve: min(60000, x.lecture / 3), max: x.lecture) } }
         }
         do {
-            m.texte = try await IAEnLigne(chez, cle: cle, envoyer: transport).repondre(api, systeme: s, messages: l, max: 60000, effort: Prix.efforts(api).contains(eff) ? eff : .medium, images: chez.voit ? (d.images ?? []).compactMap(Images.lire) : [], outils: (mode == .agent ? OutilsCode.liste : OutilsCode.lecture) + (ailleurs ? Self.outilsEntreElles : []) + outilsPlus(f, x, sait), vue: { n in n == "regarder_page" && chez.voit ? await qui.navigateur.photo() : nil }, executer: { n, a in
+            m.texte = try await IAEnLigne(chez, cle: cle, envoyer: patient(k)).repondre(api, systeme: s, messages: l, max: 60000, effort: Prix.efforts(api).contains(eff) ? eff : .medium, images: chez.voit ? (d.images ?? []).compactMap(Images.lire) : [], outils: (mode == .agent ? OutilsCode.liste : OutilsCode.lecture) + (ailleurs ? Self.outilsEntreElles : []) + outilsPlus(f, x, sait), vue: { n in ["regarder_page", "page_ouvrir", "page_cliquer"].contains(n) && chez.voit ? await qui.navigateur.photo() : nil }, executer: { n, a in
                 if ailleurs, n.hasPrefix("discussion") { return try await qui.entreElles(id, n, a) }
                 if let r = try await qui.outilPlus(f, n, a, note: { e in Task { @MainActor in k.gestes.append(e) } }) { return r }
                 return try await outils.executer(n, a)
@@ -226,6 +229,17 @@ extension Chantier {
                 permis: { Self.surPrincipal { qui.reste } })
         } catch { await finir(outils, terrain, id, &m); throw error }
         await finir(outils, terrain, id, &m)
+    }
+    /// Une IA surchargée est redemandée après une minute, trois fois au plus, si la personne l'a choisi.
+    private func patient(_ k: Cours) -> Transport {
+        let t = transport; guard aise.reprise == true else { return t }
+        return { q in
+            for _ in 0..<3 {
+                let r = try await t(q); guard [429, 503, 529].contains(r.0) else { return r }
+                await MainActor.run { k.gestes.append(Etape(.note, L("Trop de demandes : je réessaie dans une minute."))) }; try await Task.sleep(for: .seconds(60))
+            }
+            return try await t(q)
+        }
     }
     private final class Boite_: @unchecked Sendable { var compte = MessageCode.Compte(), lu = 0 }
     /// L'IA répond hors du fil principal ; les comptes se font dessus, tout de suite.

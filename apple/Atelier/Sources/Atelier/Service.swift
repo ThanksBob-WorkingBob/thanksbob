@@ -17,6 +17,8 @@ public enum Demande: Codable, Sendable {
     case mcp(String, String, [String: String], String, String), mcpFermer(String)
     /// Ce que la personne a déjà dans d'autres outils, puis une de leurs discussions.
     case reprises, reprise(String)
+    /// Une capture choisie par la personne. Rien si elle abandonne.
+    case capture
     /// Claude Code et Codex de la personne : ce qu'il y a, puis une réponse (numéro, outil, dossier, valeurs, message). Elle arrive comme un terminal.
     case abonnements, abonne(Int, Abonnement, String, AbonneDit, String)
     /// Travail de nuit sur un serveur de la personne.
@@ -86,6 +88,7 @@ public final class Serviteur: NSObject, ServiceAtelier, @unchecked Sendable {
             case .nuitSuivre(let l): rendre { try Nuit.suivre(l) }
             case .nuitReprendre(let t, let c): rendre { try Nuit.rapporter(t, c) }
             case .nuitEffacer(let t, let c): rendre { try Nuit.effacer(t, c); return Rien() }
+            case .capture: rendre { try Machine.capture() }
             case .cleGit: rendre { Machine.cleGit() }
             default: rep(nil, "inconnu", nil)
             }

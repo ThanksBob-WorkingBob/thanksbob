@@ -52,6 +52,11 @@ extension Machine {
 
     // MARK: Copies de travail
 
+    /// L'outil de capture du Mac : une zone, ou une fenêtre avec Espace.
+    static func capture() throws -> Data? {
+        let f = FileManager.default.temporaryDirectory.appendingPathComponent("bob-\(UUID().uuidString).png"), p = Process(); defer { try? FileManager.default.removeItem(at: f) }
+        p.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture"); p.arguments = ["-i", "-x", "-o", f.path]; try p.run(); p.waitUntilExit(); return try? Data(contentsOf: f)
+    }
     public static func copies(_ c: String) throws -> [Copie] {
         let r = try racine(c); guard suivi(r) else { throw Panne("sansgit") }
         let haut = net(try git(r, ["rev-parse", "--show-toplevel"]))

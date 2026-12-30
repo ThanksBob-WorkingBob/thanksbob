@@ -39,14 +39,20 @@ final class Navigateur: NSObject, WKNavigationDelegate, WKUIDelegate, WKURLSchem
         return v
     }()
     func aller(_ t: String) {
-        var a = t.trimmingCharacters(in: .whitespacesAndNewlines); guard !a.isEmpty else { return }
-        if let f = chantier?.fichiers.first(where: { $0.p == a }) { a = "projet://site/" + (f.p.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? f.p) }
+        guard !t.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        guard let u = Self.lien(t, chantier?.fichiers.map(\.p) ?? []) else { panne = L("Cette adresse n’est pas possible."); return }
+        panne = nil; adresse = Self.montre(u); vue.load(URLRequest(url: u))
+    }
+    static func lien(_ t: String, _ fichiers: [String]) -> URL? {
+        var a = t.trimmingCharacters(in: .whitespacesAndNewlines); guard !a.isEmpty else { return nil }
+        if fichiers.contains(a) { a = "projet://site/" + (a.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? a) }
         else if a.range(of: #"^\d{2,5}$"#, options: .regularExpression) != nil { a = "http://localhost:" + a }
         else if a.hasPrefix("localhost") || a.hasPrefix("127.0.0.1") { a = "http://" + a }
         else if !a.contains("://") { a = "https://" + a }
-        guard let u = URL(string: a), Self.permis(u) else { panne = L("Cette adresse n’est pas possible."); return }
-        panne = nil; adresse = Self.montre(u); vue.load(URLRequest(url: u))
+        guard let u = URL(string: a), permis(u) else { return nil }; return u
     }
+    /// Chercher un mot dans la page. Faux : il n'y est pas.
+    func trouver(_ t: String, avant: Bool = false) async -> Bool { let c = WKFindConfiguration(); c.backwards = avant; return (try? await vue.find(t, configuration: c))?.matchFound ?? false }
     nonisolated private static func permis(_ u: URL) -> Bool { ["http", "https", "projet", "about", "blob", "data"].contains(u.scheme?.lowercased() ?? "") }
     private static func montre(_ u: URL) -> String { u.scheme == "projet" ? String(u.path(percentEncoded: false).dropFirst()) : u.absoluteString }
     private func etat() { recule = vue.canGoBack; avance = vue.canGoForward; charge = vue.isLoading; titre = vue.title ?? ""; if let u = vue.url { adresse = Self.montre(u) } }
@@ -56,7 +62,7 @@ final class Navigateur: NSObject, WKNavigationDelegate, WKUIDelegate, WKURLSchem
     func webView(_ w: WKWebView, didFinish n: WKNavigation!) { etat() }
     func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) { etat(); if (e as NSError).code != NSURLErrorCancelled { panne = L("Cette page ne répond pas. Votre serveur est-il lancé ?") } }
     func webView(_ w: WKWebView, didFail n: WKNavigation!, withError e: Error) { etat() }
-    func webView(_ w: WKWebView, createWebViewWith c: WKWebViewConfiguration, for a: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? { if let u = a.request.url, Self.permis(u) { w.load(URLRequest(url: u)) }; return nil }
+    func webView(_ w: WKWebView, createWebViewWith c: WKWebViewConfiguration, for a: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? { if let u = a.request.url, Self.permis(u) { chantier?.nouvellePage(u.absoluteString) }; return nil }
 
     // MARK: Choisir, dessiner, montrer
 
@@ -128,11 +134,20 @@ final class Navigateur: NSObject, WKNavigationDelegate, WKUIDelegate, WKURLSchem
 struct NavigateurVue: View {
     @Environment(Chantier.self) private var c
     @State private var saisie = ""
+    @State private var cherche: String?
+    @State private var absent = false
     private struct Page: NSViewRepresentable { let vue: WKWebView; func makeNSView(context: Context) -> WKWebView { vue }; func updateNSView(_ v: WKWebView, context: Context) {} }
 
     var body: some View {
         let n = c.navigateur
         VStack(spacing: 0) {
+            if c.pages.count > 1 {
+                HStack(spacing: 2) {
+                    ScrollView(.horizontal) { HStack(spacing: 2) { ForEach(Array(c.pages.enumerated()), id: \.offset) { i, x in Onglet(titre: String((x.titre.isEmpty ? x.adresse.isEmpty ? L("Nouvel onglet") : x.adresse : x.titre).prefix(24)), actif: i == c.ongletPage, fermer: { c.fermerPage(i) }) { c.ongletPage = i } } } }
+                    Bouton("plus", L("Nouvel onglet")) { c.nouvellePage() }
+                }
+                .padding(.horizontal, 6).padding(.top, 4)
+            }
             HStack(spacing: 4) {
                 Bouton("chevron.left", L("Page d’avant")) { n.vue.goBack() }.disabled(!n.recule)
                 Bouton("chevron.right", L("Page d’après")) { n.vue.goForward() }.disabled(!n.avance)
@@ -141,9 +156,24 @@ struct NavigateurVue: View {
                 Menu { ForEach(Navigateur.Taille.allCases, id: \.self) { t in Button { n.taille = t } label: { Label(t.nom, systemImage: t.image) } } } label: { Image(systemName: n.taille.image).accessibilityLabel(L("Taille de l’écran")) }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().help(L("Taille de l’écran"))
                 Bouton("cursorarrow.rays", L("Choisir un élément"), actif: n.choisit) { Task { await n.pointer() } }.disabled(n.adresse.isEmpty)
                 Bouton("scribble", L("Dessiner sur la page"), actif: n.dessine) { n.traces = []; n.dessine.toggle() }.disabled(n.adresse.isEmpty)
+                Menu {
+                    Button(L("Nouvel onglet")) { c.nouvellePage() }
+                    Button(L("Chercher dans la page")) { cherche = "" }.disabled(n.adresse.isEmpty)
+                    if let a = c.aise.accueil { Button(L("Page d’accueil")) { n.aller(a) } }
+                } label: { Image(systemName: "ellipsis").accessibilityLabel(L("Plus")) }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
                 Bouton("safari", L("Ouvrir dans votre navigateur")) { if let u = n.vue.url, ["http", "https"].contains(u.scheme ?? "") { NSWorkspace.shared.open(u) } }.disabled(!n.adresse.hasPrefix("http"))
             }
             .padding(6)
+            if cherche != nil {
+                HStack(spacing: 4) {
+                    TextField(L("Chercher dans la page"), text: Binding { cherche ?? "" } set: { cherche = $0; absent = false }).textFieldStyle(.plain).padding(.horizontal, 10).frame(height: 28).cadre(Palette.champ, coins: 8).onSubmit { Task { absent = await !n.trouver(cherche ?? "") } }
+                    if absent { Text(L("Rien trouvé.")).font(.callout).foregroundStyle(Palette.rouge) }
+                    Bouton("chevron.up", L("Résultat d’avant")) { Task { absent = await !n.trouver(cherche ?? "", avant: true) } }
+                    Bouton("chevron.down", L("Résultat d’après")) { Task { absent = await !n.trouver(cherche ?? "") } }
+                    Bouton("xmark", L("Fermer")) { cherche = nil; absent = false }
+                }
+                .padding(.horizontal, 6).padding(.bottom, 6)
+            }
             Trait()
             if let p = n.panne { vide(p) } else if n.adresse.isEmpty { vide(L("Tapez l’adresse de votre site, ou ouvrez une page du projet.")) } else { page(n) }
             if !n.erreurs.isEmpty { Trait(); HStack { Image(systemName: "exclamationmark.triangle").foregroundStyle(Palette.rouge); Text(n.erreurs.last ?? "").lineLimit(1).truncationMode(.tail); Spacer(); Button(L("Corriger avec Bob")) { c.envoyer(L("La page \(n.adresse) écrit ces erreurs. Trouvez la cause et corrigez-la :") + "\n\n```\n\(n.erreurs.suffix(12).joined(separator: "\n"))\n```") }.buttonStyle(Second()).disabled(c.fil == nil) }.font(.system(size: 12)).padding(8) }
@@ -151,7 +181,7 @@ struct NavigateurVue: View {
         .onChange(of: n.adresse, initial: true) { saisie = n.adresse }
     }
     @ViewBuilder private func page(_ n: Navigateur) -> some View {
-        let p = Page(vue: n.vue).overlay { if n.dessine { dessin(n) } }
+        let p = Page(vue: n.vue).id(ObjectIdentifier(n)).overlay { if n.dessine { dessin(n) } }
         if let t = n.taille.cote { GeometryReader { g in p.frame(width: min(t.width, g.size.width - 24), height: min(t.height, g.size.height - 24)).clipShape(.rect(cornerRadius: 26, style: .continuous)).overlay { RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Palette.trait, lineWidth: 3).allowsHitTesting(false) }.frame(maxWidth: .infinity, maxHeight: .infinity) } } else { p }
     }
     private func dessin(_ n: Navigateur) -> some View {
@@ -162,6 +192,7 @@ struct NavigateurVue: View {
     private func vide(_ t: String) -> some View {
         VStack(spacing: 8) {
             Text(t).foregroundStyle(Palette.doux).multilineTextAlignment(.center)
+            if let a = c.aise.accueil { Button(a) { c.navigateur.aller(a) }.buttonStyle(Premier()) }
             HStack { ForEach(["3000", "5173", "8080"], id: \.self) { p in Button("localhost:" + p) { c.navigateur.aller(p) }.buttonStyle(Second()) } }
             ForEach(c.fichiers.map(\.p).filter { $0.hasSuffix(".html") }.prefix(4), id: \.self) { p in Button(p) { c.navigateur.aller(p) }.buttonStyle(Second()) }
         }

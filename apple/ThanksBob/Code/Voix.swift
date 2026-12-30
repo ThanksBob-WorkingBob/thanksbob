@@ -170,7 +170,7 @@ final class Voix: NSObject, AVSpeechSynthesizerDelegate {
 
     private func parler(_ t: String, _ apres: @escaping () -> Void) {
         bouche.stopSpeaking(at: .immediate); guard !t.isEmpty else { return apres() }
-        let u = AVSpeechUtterance(string: t), l = AVSpeechSynthesisVoice.speechVoices().filter { $0.language == Langue.voix }; u.voice = l.max { $0.quality.rawValue < $1.quality.rawValue } ?? AVSpeechSynthesisVoice(language: Langue.voix)
+        let u = AVSpeechUtterance(string: t), l = AVSpeechSynthesisVoice.speechVoices().filter { $0.language == Langue.voix }; u.voice = chantier?.aise.voix.flatMap(AVSpeechSynthesisVoice.init(identifier:)) ?? l.max { $0.quality.rawValue < $1.quality.rawValue } ?? AVSpeechSynthesisVoice(language: Langue.voix)
         suite = apres; bob = true; pause = false; bouche.speak(u)
     }
     /// Lit une réponse, sans son code.

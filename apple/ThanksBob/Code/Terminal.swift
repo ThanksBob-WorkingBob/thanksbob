@@ -108,7 +108,7 @@ struct PanneauBas: View {
                     ForEach(c.commandes) { k in
                         VStack(alignment: .leading, spacing: 4) {
                             HStack { Text("❯ " + k.ligne).bold(); if k.deBob { Text(L("demandé par Bob")).foregroundStyle(Palette.doux) } }
-                            if !k.texte.isEmpty { Text(k.texte.trimmingCharacters(in: .newlines)).textSelection(.enabled) }
+                            if !k.texte.isEmpty { Text(c.voile(k.texte.trimmingCharacters(in: .newlines))).textSelection(.enabled) }
                             switch k.fin {
                             case nil: HStack { ProgressView().controlSize(.small); Button(L("Arrêter")) { Liaison.commune.dire(.arreter(k.n)) }.buttonStyle(Second()) }
                             case 0: Text(L("Terminée")).foregroundStyle(Palette.doux)

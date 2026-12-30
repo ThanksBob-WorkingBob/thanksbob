@@ -1965,5 +1965,320 @@
   "Apples Diktierfunktion schreibt Ihre Stimme auf. Sie arbeitet auf diesem Mac, wenn er Ihre Sprache kennt; sonst erhält Apple den Ton.",
   "声はAppleの音声入力で文字になります。このMacが言語に対応していればMac上で処理され、対応していない場合は音声がAppleに送られます。",
   "Apple 받아쓰기가 목소리를 글로 옮깁니다. 이 Mac이 언어를 지원하면 Mac에서 처리하고, 그렇지 않으면 소리가 Apple로 전송됩니다."
+ ],
+ "Reprendre cette demande proposée": [
+  "Use this suggested request",
+  "Usar esta petición propuesta",
+  "Diesen Vorschlag übernehmen",
+  "提案された依頼を使う",
+  "제안된 요청 사용"
+ ],
+ "Une capture d’écran": [
+  "A screenshot",
+  "Una captura de pantalla",
+  "Ein Bildschirmfoto",
+  "スクリーンショット",
+  "스크린샷"
+ ],
+ "Une suite d’étapes": [
+  "A series of steps",
+  "Una serie de pasos",
+  "Eine Schrittfolge",
+  "一連のステップ",
+  "단계 모음"
+ ],
+ "Bob a besoin de vous": [
+  "Bob needs you",
+  "Bob te necesita",
+  "Bob braucht Sie",
+  "Bobが確認を待っています",
+  "Bob이 확인을 기다려요"
+ ],
+ "Discussion sortie des archives": [
+  "Conversation unarchived",
+  "Conversación sacada del archivo",
+  "Unterhaltung aus dem Archiv geholt",
+  "会話をアーカイブから戻しました",
+  "대화를 보관함에서 꺼냈어요"
+ ],
+ "La discussion reviendra %@": [
+  "The conversation will come back %@",
+  "La conversación volverá %@",
+  "Die Unterhaltung kommt zurück: %@",
+  "会話は%@に戻ります",
+  "대화가 %@에 돌아와요"
+ ],
+ "Dans une heure": [
+  "In an hour",
+  "En una hora",
+  "In einer Stunde",
+  "1時間後",
+  "한 시간 후"
+ ],
+ "Ce soir": [
+  "This evening",
+  "Esta tarde",
+  "Heute Abend",
+  "今晩",
+  "오늘 저녁"
+ ],
+ "Dans une semaine": [
+  "In a week",
+  "En una semana",
+  "In einer Woche",
+  "1週間後",
+  "일주일 후"
+ ],
+ "Discussion revenue : %@": [
+  "Conversation back: %@",
+  "Conversación de vuelta: %@",
+  "Unterhaltung wieder da: %@",
+  "会話が戻りました：%@",
+  "대화가 돌아왔어요: %@"
+ ],
+ "Discussion revenue": [
+  "Conversation back",
+  "Conversación de vuelta",
+  "Unterhaltung wieder da",
+  "会話が戻りました",
+  "대화가 돌아왔어요"
+ ],
+ "Donne un titre court à cette discussion : six mots au plus, sans guillemets ni point. Réponds seulement le titre.": [
+  "Give this conversation a short title: six words at most, no quotes and no period. Answer only with the title.",
+  "Pon un título corto a esta conversación: seis palabras como máximo, sin comillas ni punto. Responde solo con el título.",
+  "Gib dieser Unterhaltung einen kurzen Titel: höchstens sechs Wörter, ohne Anführungszeichen und Punkt. Antworte nur mit dem Titel.",
+  "この会話に短いタイトルを付けてください。6語以内、引用符や句点なし。タイトルだけを答えてください。",
+  "이 대화에 짧은 제목을 붙여 줘. 여섯 단어 이내, 따옴표와 마침표 없이. 제목만 답해 줘."
+ ],
+ "Voici une demande et la réponse reçue. Écris la prochaine demande que la personne enverrait sans doute, en une phrase courte, à sa place. Réponds seulement cette phrase. S’il n’y a rien d’utile à demander, réponds : rien": [
+  "Here is a request and the answer received. Write the next request the person would probably send, in one short sentence, in their place. Answer only with that sentence. If there is nothing useful to ask, answer: no",
+  "Aquí hay una petición y la respuesta recibida. Escribe la próxima petición que la persona enviaría seguramente, en una frase corta, en su lugar. Responde solo con esa frase. Si no hay nada útil que pedir, responde: no",
+  "Hier sind eine Anfrage und die erhaltene Antwort. Schreibe an ihrer Stelle die nächste Anfrage, die die Person wohl senden würde, in einem kurzen Satz. Antworte nur mit diesem Satz. Gibt es nichts Sinnvolles zu fragen, antworte: no",
+  "依頼とその回答です。この人が次に送りそうな依頼を、本人の代わりに短い一文で書いてください。その一文だけを答えてください。役立つ依頼がなければ「no」と答えてください。",
+  "요청과 받은 답변이야. 이 사람이 다음에 보낼 만한 요청을 짧은 한 문장으로 대신 써 줘. 그 문장만 답해 줘. 물어볼 만한 것이 없으면 no 라고 답해 줘."
+ ],
+ "L’IA n’a pas répondu. Réessayez.": [
+  "The AI didn’t answer. Try again.",
+  "La IA no respondió. Inténtalo de nuevo.",
+  "Die KI hat nicht geantwortet. Versuchen Sie es erneut.",
+  "AIが応答しませんでした。もう一度お試しください。",
+  "AI가 답하지 않았어요. 다시 시도해 주세요."
+ ],
+ "La capture n’a pas marché. Autorisez Working Bob dans Réglages Système, Confidentialité et sécurité, Enregistrement de l’écran.": [
+  "The capture didn’t work. Allow Working Bob in System Settings, Privacy & Security, Screen Recording.",
+  "La captura no funcionó. Autoriza Working Bob en Ajustes del Sistema, Privacidad y seguridad, Grabación de pantalla.",
+  "Die Aufnahme hat nicht geklappt. Erlauben Sie Working Bob unter Systemeinstellungen, Datenschutz & Sicherheit, Bildschirmaufnahme.",
+  "撮影できませんでした。「システム設定」の「プライバシーとセキュリティ」の「画面収録」でWorking Bobを許可してください。",
+  "캡처하지 못했어요. 시스템 설정, 개인정보 보호 및 보안, 화면 기록에서 Working Bob을 허용해 주세요."
+ ],
+ "Capture d’écran": [
+  "Screenshot",
+  "Captura de pantalla",
+  "Bildschirmfoto",
+  "スクリーンショット",
+  "스크린샷"
+ ],
+ "Renommer…": [
+  "Rename…",
+  "Renombrar…",
+  "Umbenennen …",
+  "名前を変更…",
+  "이름 변경…"
+ ],
+ "Nouveau groupe…": [
+  "New group…",
+  "Nuevo grupo…",
+  "Neue Gruppe …",
+  "新しいグループ…",
+  "새 그룹…"
+ ],
+ "Sortir du groupe": [
+  "Remove from group",
+  "Sacar del grupo",
+  "Aus der Gruppe nehmen",
+  "グループから外す",
+  "그룹에서 빼기"
+ ],
+ "Sortir des archives": [
+  "Unarchive",
+  "Sacar del archivo",
+  "Aus dem Archiv holen",
+  "アーカイブから戻す",
+  "보관함에서 꺼내기"
+ ],
+ "Cette discussion n’existe plus.": [
+  "This conversation no longer exists.",
+  "Esta conversación ya no existe.",
+  "Diese Unterhaltung gibt es nicht mehr.",
+  "この会話はもうありません。",
+  "이 대화는 더 이상 없어요."
+ ],
+ "Une commande, une discussion, un fichier": [
+  "A command, a conversation, a file",
+  "Un comando, una conversación, un archivo",
+  "Ein Befehl, eine Unterhaltung, eine Datei",
+  "コマンド、会話、ファイル",
+  "명령, 대화, 파일"
+ ],
+ "Police des réponses": [
+  "Answer font",
+  "Letra de las respuestas",
+  "Schrift der Antworten",
+  "回答のフォント",
+  "답변 글꼴"
+ ],
+ "Celle du Mac": [
+  "The Mac’s own",
+  "La del Mac",
+  "Die vom Mac",
+  "Macの標準",
+  "Mac 기본"
+ ],
+ "Ronde": [
+  "Rounded",
+  "Redonda",
+  "Rund",
+  "丸ゴシック",
+  "둥근 글꼴"
+ ],
+ "À empattements": [
+  "Serif",
+  "Con serifa",
+  "Mit Serifen",
+  "セリフ体",
+  "세리프"
+ ],
+ "Voix de Bob": [
+  "Bob’s voice",
+  "Voz de Bob",
+  "Bobs Stimme",
+  "Bobの声",
+  "Bob의 목소리"
+ ],
+ "La meilleure de ce Mac": [
+  "The best one on this Mac",
+  "La mejor de este Mac",
+  "Die beste auf diesem Mac",
+  "このMacで最良の声",
+  "이 Mac에서 가장 좋은 목소리"
+ ],
+ "Un message du Mac quand Bob a fini ou a besoin de vous, si vous regardez ailleurs.": [
+  "A Mac message when Bob is done or needs you, if you are looking elsewhere.",
+  "Un mensaje del Mac cuando Bob termina o te necesita, si miras otra cosa.",
+  "Eine Mitteilung vom Mac, wenn Bob fertig ist oder Sie braucht, falls Sie gerade woanders sind.",
+  "ほかの画面を見ているとき、Bobが終わったか確認が必要ならMacが知らせます。",
+  "다른 화면을 보고 있을 때 Bob이 끝났거나 확인이 필요하면 Mac이 알려 줘요."
+ ],
+ "Demander confirmation": [
+  "Ask for confirmation",
+  "Pedir confirmación",
+  "Nachfragen",
+  "確認する",
+  "확인 요청"
+ ],
+ "Après %@ jours": [
+  "After %@ days",
+  "Después de %@ días",
+  "Nach %@ Tagen",
+  "%@日後",
+  "%@일 후"
+ ],
+ "Les demandes suivantes coûtent moins.": [
+  "The next requests cost less.",
+  "Las siguientes peticiones cuestan menos.",
+  "Die nächsten Anfragen kosten weniger.",
+  "次の依頼の費用が下がります。",
+  "다음 요청의 비용이 줄어요."
+ ],
+ "Une petite demande de plus à la première réponse.": [
+  "One more small request at the first answer.",
+  "Una pequeña petición más en la primera respuesta.",
+  "Eine kleine Anfrage mehr bei der ersten Antwort.",
+  "最初の回答時に小さな依頼が1回増えます。",
+  "첫 답변 때 작은 요청이 하나 늘어요."
+ ],
+ "Une petite demande de plus après chaque réponse.": [
+  "One more small request after each answer.",
+  "Una pequeña petición más después de cada respuesta.",
+  "Eine kleine Anfrage mehr nach jeder Antwort.",
+  "回答のたびに小さな依頼が1回増えます。",
+  "답변마다 작은 요청이 하나 늘어요."
+ ],
+ "Si l’IA reçoit trop de demandes, Bob attend une minute et recommence, trois fois au plus.": [
+  "If the AI gets too many requests, Bob waits a minute and tries again, three times at most.",
+  "Si la IA recibe demasiadas peticiones, Bob espera un minuto y vuelve a intentarlo, tres veces como máximo.",
+  "Bekommt die KI zu viele Anfragen, wartet Bob eine Minute und versucht es erneut, höchstens dreimal.",
+  "AIへの依頼が多すぎるとき、Bobは1分待って再試行します（最大3回）。",
+  "AI에 요청이 너무 많으면 Bob이 1분 기다렸다가 최대 세 번 다시 시도해요."
+ ],
+ "Elle lit la page, clique et écrit, pour essayer votre site. Sur un vrai site, elle vous demande d’abord.": [
+  "It reads the page, clicks and types to try your site. On a real website, it asks you first.",
+  "Lee la página, hace clic y escribe para probar tu sitio. En un sitio real, te pregunta antes.",
+  "Sie liest die Seite, klickt und schreibt, um Ihre Website zu testen. Auf einer echten Website fragt sie zuerst.",
+  "ページを読み、クリックや入力をしてサイトを試します。実際のサイトでは先に確認します。",
+  "페이지를 읽고 클릭하고 입력해 사이트를 시험해요. 실제 사이트에서는 먼저 물어봐요."
+ ],
+ "Nom de la suite": [
+  "Name of the series",
+  "Nombre de la serie",
+  "Name der Schrittfolge",
+  "ステップの名前",
+  "모음 이름"
+ ],
+ "Une étape par ligne": [
+  "One step per line",
+  "Un paso por línea",
+  "Ein Schritt pro Zeile",
+  "1行に1ステップ",
+  "한 줄에 한 단계"
+ ],
+ "Nouvel onglet": [
+  "New tab",
+  "Nueva pestaña",
+  "Neuer Tab",
+  "新しいタブ",
+  "새 탭"
+ ],
+ "Résultat d’avant": [
+  "Previous result",
+  "Resultado anterior",
+  "Voriges Ergebnis",
+  "前の結果",
+  "이전 결과"
+ ],
+ "Résultat d’après": [
+  "Next result",
+  "Resultado siguiente",
+  "Nächstes Ergebnis",
+  "次の結果",
+  "다음 결과"
+ ],
+ "Elle lira la page, et pourra y cliquer et y écrire. Elle vous demandera avant d’envoyer, de payer ou de supprimer. Vos mots de passe restent à vous.": [
+  "It will read the page, and can click and type in it. It will ask you before sending, paying or deleting. Your passwords stay yours.",
+  "Leerá la página y podrá hacer clic y escribir en ella. Te preguntará antes de enviar, pagar o eliminar. Tus contraseñas siguen siendo tuyas.",
+  "Sie liest die Seite und kann dort klicken und schreiben. Vor dem Senden, Bezahlen oder Löschen fragt sie. Ihre Passwörter bleiben bei Ihnen.",
+  "ページを読み、クリックや入力ができます。送信、支払い、削除の前には確認します。パスワードはあなただけのものです。",
+  "페이지를 읽고 클릭하고 입력할 수 있어요. 보내기, 결제, 삭제 전에는 물어봐요. 비밀번호는 건드리지 않아요."
+ ],
+ "Suites": [
+  "Series",
+  "Series",
+  "Abläufe",
+  "ステップ",
+  "단계"
+ ],
+ "Bob a fini": [
+  "Bob is done",
+  "Bob ha terminado",
+  "Bob ist fertig",
+  "Bobが終わりました",
+  "Bob이 끝났어요"
+ ],
+ "Trop de demandes : je réessaie dans une minute.": [
+  "Too many requests: I’ll try again in a minute.",
+  "Demasiadas peticiones: vuelvo a intentarlo en un minuto.",
+  "Zu viele Anfragen: Ich versuche es in einer Minute erneut.",
+  "依頼が多すぎます。1分後に再試行します。",
+  "요청이 너무 많아요. 1분 후에 다시 시도할게요."
  ]
 }

@@ -11,6 +11,7 @@ struct Reglages: View {
         @Bindable var etat = etat
         Form {
             ApparenceWB(c: chantier)
+            ReglagesConfort(c: chantier)
             CompteurEau(litres: etat.donnees.eau ?? 0)
             Picker("Langue", selection: $langue) { ForEach(Langue.toutes, id: \.self) { Text(verbatim: Langue.nom($0)).tag($0) } }
                 .onChange(of: langue) { Langue.choisir(langue) }

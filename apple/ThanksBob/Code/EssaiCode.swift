@@ -162,7 +162,7 @@ enum EssaiCode {
             if let f = c.fil { let l = Chantier.lien(f); voir("lien à partager", l?.url.hasPrefix("https://app.thanksbob.app/invite.html#") == true && l?.coupe == 0); print("ESSAI LIEN \(l?.url ?? "")") }
             _ = try? await c.lancer("rm -f note.txt '\(bin)/claude'", dossier: dossier); c.supprimer(f.id); c.abonnements = []
         }
-        await yap(c)
+        await confort(c); await yap(c)
         if let f = c.donnees.fils.first(where: { !$0.messages.isEmpty }) { c.aller(f.id); await c.relire() }
     }
 
@@ -183,6 +183,33 @@ enum EssaiCode {
         v.demarrer(.appel); v.compris("Tu m’entends ?"); await attendre(20) { v.bob || c.fil?.messages.last?.texte == "Oui, je vous entends." }; await photo("appel")
         voir("appel : Bob répond", c.fil?.messages.last?.texte == "Oui, je vous entends.", "\(v.etatEssai) occupé \(c.occupe(f.id)) dernier \(c.fil?.messages.last?.texte.prefix(80) ?? "-")"); await attendre(25) { !v.bob && !v.pense }; voir("appel : il écoute de nouveau", v.moment == .appel && !v.bob && !v.pense); v.raccrocher()
         voir("raconte", Voix.recit(f)?.isEmpty == false); c.partieOutils = .voix; c.page = .outils; await photo("outils-voix"); voir("la voix s’arrête ailleurs", v.moment == .repos); c.partieOutils = .regles; c.aller(f.id)
+    }
+
+    /// Le rangement des discussions, les notifications, le navigateur de l'IA et la recherche de commandes.
+    private static func confort(_ c: Chantier) async {
+        guard let f = c.donnees.fils.first(where: { !$0.messages.isEmpty && $0.essaiDe == nil }), let p = c.donnees.projets.first(where: { $0.id == f.projet }) else { return voir("confort : une discussion", false) }
+        c.aller(f.id); await c.relire(); var essai = Fil(projet: f.projet); essai.messages = [MessageCode(deMoi: true, texte: "Une autre demande")]; c.donnees.fils.append(essai)
+        c.renommer(f.id, "Panier et TVA"); c.changer(f.id) { $0.epingle = true }; c.changer(essai.id) { $0.groupe = "Boutique" }; await photo("rangement")
+        voir("discussion renommée", c.donnees.fils.first { $0.id == f.id }?.titre == "Panier et TVA" && c.groupes == ["Boutique"])
+        func e() -> Fil { c.donnees.fils.first { $0.id == essai.id } ?? essai }
+        c.ranger(essai.id); voir("archivée", !c.visible(e())); c.defaire?(); voir("archive annulée", c.visible(e()))
+        c.reporter(essai.id, Date().addingTimeInterval(60)); voir("reportée", !c.visible(e())); c.entretenir(Date().addingTimeInterval(120)); voir("elle revient", c.visible(e()) && e().revient == nil)
+        c.changer(essai.id) { $0.dernierAppel = Date().addingTimeInterval(-40 * 86400) }; c.aise.efface = 30; c.entretenir(); voir("effacée après le délai, l’épinglée reste", !c.donnees.fils.contains { $0.id == essai.id } && c.donnees.fils.contains { $0.id == f.id }); c.aise.efface = nil
+        Alerte.commune.dire("Bob a fini", "x", f.id, essai: true); voir("notification", Alerte.commune.dernier == "Bob a fini"); c.aise.sansNotif = true; Alerte.commune.dire("Autre", "x", f.id, essai: true); voir("notifications coupées", Alerte.commune.dernier == "Bob a fini"); c.aise.sansNotif = nil
+        c.aise.diffusion = true; voir("mode diffusion", c.voile("lea@exemple.fr") == "•••@•••"); c.aise.diffusion = nil
+        // Le navigateur de l'IA, sur une page du projet.
+        let h = "<title>Essai</title><h1>Bonjour</h1><input placeholder=Nom><input type=password><button onclick=\"document.querySelector('h1').textContent='Merci '+document.querySelector('input').value\">Valider</button>"
+        let _: Ecrits? = try? await Liaison.commune.faire(.ecrire(p.chemin, [Ecriture(p: "essai-ia.html", h: h, s: "")])); await c.relire(); c.aise.navia = true
+        do {
+            let a = try await c.navigateur.agir("page_ouvrir", ["adresse": "essai-ia.html"], f.id) ?? ""; voir("l’IA lit la page", a.contains("Bonjour") && a.contains("0: input"), a)
+            _ = try await c.navigateur.agir("page_ecrire", ["numero": 0, "texte": "Bob"], f.id); let b = try await c.navigateur.agir("page_cliquer", ["numero": 2], f.id) ?? ""; voir("l’IA écrit et clique", b.contains("Merci Bob"), b)
+            do { _ = try await c.navigateur.agir("page_ecrire", ["numero": 1, "texte": "x"], f.id); voir("pas de mot de passe", false) } catch { voir("pas de mot de passe", true) }
+            let t = Task { try await c.navigateur.agir("page_ouvrir", ["adresse": "https://exemple.invalid"], f.id) }; await attendre(5) { c.question != nil }; voir("un vrai site se demande", c.question != nil); c.repondre(false); voir("site refusé", (try? await t.value) == nil && c.sites["exemple.invalid"] == false)
+        } catch { voir("navigateur de l’IA", false, "\(error)") }
+        c.nouvellePage(); voir("deux onglets", c.pages.count == 2); c.ongletPage = 0; voir("trouvé dans la page", await c.navigateur.trouver("Merci")); await photo("navigateur-onglets"); c.fermerPage(1); let _: Ecrits? = try? await Liaison.commune.faire(.ecrire(p.chemin, [Ecriture(p: "essai-ia.html", h: nil, s: Machine.empreinte(h))])); await c.relire(); c.aise.navia = nil
+        c.palette = true; await photo("commandes"); c.palette = false; try? await Task.sleep(for: .milliseconds(500))
+        c.aise.taille = 125; c.aise.police = 2; c.proposees[f.id] = "Ajoute un essai pour le panier"; await photo("lecture"); c.donnees.confort = nil; c.proposees = [:]
+        c.page = .reglages; await photo("reglages-confort"); c.partieOutils = .flux; c.aise.flux = [.init(nom: "Avant de publier", etapes: ["Relis le code", "Écris les essais qui manquent"])]; c.page = .outils; await photo("suites"); c.aise.flux = nil; c.partieOutils = .regles; c.renommer(f.id, ""); c.changer(f.id) { $0.epingle = nil }; c.aller(f.id)
     }
 
     static func lancer(_ etat: Etat) async {
