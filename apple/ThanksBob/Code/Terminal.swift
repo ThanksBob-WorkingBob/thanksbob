@@ -86,17 +86,21 @@ final class Commande: Identifiable {
 struct PanneauBas: View {
     @Environment(Chantier.self) private var c
     @State private var saisie = ""
+    private var onglets: some View {
+        HStack(spacing: 4) {
+            Onglet(titre: L("Commandes"), actif: c.session == nil) { c.session = nil }
+            ForEach(c.sessions) { s in Onglet(titre: s.titre, actif: c.session == s.id, fermer: { c.fermer(s) }) { c.session = s.id } }
+        }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 4) {
                 // Beaucoup de terminaux : les onglets défilent, la discussion garde sa place.
-                ScrollView(.horizontal) { HStack(spacing: 4) {
-                    Onglet(titre: L("Commandes"), actif: c.session == nil) { c.session = nil }
-                    ForEach(c.sessions) { s in Onglet(titre: s.titre, actif: c.session == s.id, fermer: { c.fermer(s) }) { c.session = s.id } }
-                } }.scrollIndicators(.hidden).fixedSize(horizontal: false, vertical: true)
+                ViewThatFits(in: .horizontal) { onglets; ScrollView(.horizontal) { onglets }.scrollIndicators(.never) }.fixedSize(horizontal: false, vertical: true).layoutPriority(1)
                 Bouton("plus", L("Nouveau terminal")) { c.terminal() }
                 if c.sessions.count > 1 { Bouton("rectangle.split.2x1", L("Terminaux côte à côte"), actif: c.aise.termcote == true) { c.faire("cote") } }
+                Spacer(minLength: 0)
                 if c.session == nil, !c.commandes.isEmpty { Bouton("trash", L("Effacer")) { c.commandes.removeAll { $0.fin != nil } } }
                 Bouton("xmark", L("Fermer")) { c.donnees.bas = false }
             }

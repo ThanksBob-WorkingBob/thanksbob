@@ -245,7 +245,7 @@ struct FilVue: View {
                 .frame(maxWidth: c.aise.largeur, alignment: .leading).padding(24).frame(maxWidth: .infinity)
             }
             // La discussion s'efface sous la zone de texte, sans bande sombre.
-            .scrollEdgeEffectHidden(true, for: .bottom).mask { VStack(spacing: 0) { Color.black; LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 64) }.ignoresSafeArea() }
+            .scrollEdgeEffectHidden(true, for: .bottom).mask { VStack(spacing: 0) { Color.black; LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .init(x: 0.5, y: 0.6)).frame(height: 100) }.ignoresSafeArea() }
             .defaultScrollAnchor(.bottom)
             // Un message envoyé se voit toujours, même si on relisait plus haut.
             .onChange(of: fil.messages.last(where: \.deMoi)?.id) { _, m in if let m { DispatchQueue.main.async { withAnimation { s.scrollTo(m, anchor: .top) } } } }
