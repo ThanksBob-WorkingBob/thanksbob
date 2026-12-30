@@ -27,7 +27,7 @@ struct Utilisation: View {
                             LogoIA(nom: nom)
                             VStack(alignment: .leading, spacing: 2) { Text(nom).bold(); Text(L("\(Chiffres.nombre(l.u.i + l.u.w)) envoyés, \(Chiffres.nombre(l.u.c)) relus, \(Chiffres.nombre(l.u.o)) reçus") + (l.estime ? " · " + L("estimé") : "")).font(.callout).foregroundStyle(Palette.doux) }
                             Spacer()
-                            Text(!l.connu ? L("Prix inconnu") : l.dollars == 0 ? L("Gratuit") : Chiffres.argent(l.dollars)).monospacedDigit()
+                            Text(id.hasPrefix("cli-") ? L("Compris") : !l.connu ? L("Prix inconnu") : l.dollars == 0 ? L("Gratuit") : Chiffres.argent(l.dollars)).monospacedDigit()
                         }
                         .padding(12)
                         if id != t.ia.last?.id { Trait() }
