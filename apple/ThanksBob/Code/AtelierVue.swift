@@ -288,6 +288,8 @@ private struct ReponseVue: View {
 }
 
 /// La zone de texte : « / » pour une demande toute prête, « @ » pour citer un fichier.
+/// Quand la place manque, un bouton ne garde que son image.
+private struct Serre: LabelStyle { let oui: Bool; func makeBody(configuration k: Configuration) -> some View { if oui { k.icon.accessibilityElement(children: .ignore).accessibilityLabel(k.title) } else { HStack(spacing: 6) { k.icon; k.title } } } }
 private struct Saisie: View {
     @Environment(Chantier.self) private var c
     /// Vide à l'accueil : la demande ouvre alors une nouvelle discussion.
@@ -360,8 +362,8 @@ private struct Saisie: View {
                         if !l.isEmpty { Menu(L("Un autre dépôt")) { ForEach(l) { p in Button { basculer(p.id) } label: { if autres.contains(p.id) { Label(p.nom, systemImage: "checkmark") } else { Text(p.nom) } } } } }
                         Divider()
                         Button(L("La même demande à plusieurs IA")) { c.concours = true }.disabled(c.projet == nil || c.occupe(fil?.id))
-                    } label: { Label(L("Ajouter"), systemImage: "plus") }.menuStyle(.button).buttonStyle(Second()).menuIndicator(.hidden).fixedSize().repere(.ajouter)
-                    Menu { ForEach(Mode.allCases, id: \.self) { m in Button { poser(m) } label: { Label(m.dit, systemImage: m.image) } } } label: { Label(mode.nom, systemImage: mode.image) }.menuStyle(.button).buttonStyle(Second()).fixedSize().help(L("Mode suivant : ⇧ Tab"))
+                    } label: { Label(L("Ajouter"), systemImage: "plus").labelStyle(Serre(oui: !c.cotes.isEmpty)) }.menuStyle(.button).buttonStyle(Second()).menuIndicator(.hidden).fixedSize().repere(.ajouter)
+                    Menu { ForEach(Mode.allCases, id: \.self) { m in Button { poser(m) } label: { Label(m.dit, systemImage: m.image) } } } label: { Label(mode.nom, systemImage: mode.image).labelStyle(Serre(oui: !c.cotes.isEmpty)) }.menuStyle(.button).buttonStyle(Second()).fixedSize().help(L("Mode suivant : ⇧ Tab"))
                     Spacer()
                     // La barre de voix a déjà le micro.
                     if c.donnees.voix?.barre == false, fil?.id == c.fil?.id { let y = Voix.commune.moment == .yap; Bouton(y ? "mic.fill" : "mic", y ? L("J’ai fini") : L("Parler sans s’arrêter"), actif: y) { Voix.commune.dicter() } }
@@ -395,7 +397,9 @@ private struct Saisie: View {
             }
             .buttonStyle(.plain).font(.system(size: 12)).foregroundStyle(Palette.doux).lineLimit(1)
         }
-        .frame(maxWidth: fil == nil ? 760 : c.aise.largeur).padding(.horizontal, 24).padding(.bottom, 14)
+        .frame(maxWidth: fil == nil ? 760 : c.aise.largeur).padding(.horizontal, c.cotes.isEmpty || fil == nil ? 24 : 10).padding(.bottom, 14)
+        // La discussion s'efface sous la dernière ligne : elle reste lisible.
+        .background(alignment: .bottom) { if fil != nil { LinearGradient(colors: [Palette.fond.opacity(0), Palette.fond.opacity(0.96)], startPoint: .top, endPoint: .init(x: 0.5, y: 0.45)).frame(height: 62).allowsHitTesting(false) } }
         .onAppear { if fil == nil || fil?.id == c.fil?.id { ici = true } }
         .onReceive(NotificationCenter.default.publisher(for: .dicte)) { n in if fil?.id == c.fil?.id, let d = n.object as? Voix.Dit { dicter(d) } }
         .onReceive(NotificationCenter.default.publisher(for: .ecrit)) { n in

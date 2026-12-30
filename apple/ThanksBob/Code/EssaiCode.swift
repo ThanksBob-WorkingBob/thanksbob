@@ -158,7 +158,7 @@ enum EssaiCode {
         if let abo, let p = c.donnees.projets.first {
             let f = Fil(projet: p.id); c.donnees.fils.append(f); c.changer(f.id) { $0.modele = abo.id }; c.aller(f.id); c.envoyer("Ajoute une ligne", dans: f.id); await attendre(30) { !c.occupe(f.id) }
             let r = c.fil?.messages.last; voir("réponse de l’abonnement", r?.texte == "C’est fait." && r?.bilan?.map(\.p) == ["note.txt"] && r?.suite == .ecrit && c.fil?.sessions?["claude"]?.id == "s-1", "\(String(describing: r))"); await photo("abonnement")
-            c.changer(f.id) { $0.mode = .plan }; c.envoyer("Et ensuite ?", dans: f.id); await attendre(30) { !c.occupe(f.id) }; voir("mode plan de l’abonnement", c.fil?.messages.last?.bilan == nil && c.fil?.messages.last?.plan == true, "\(String(describing: c.fil?.messages.last))")
+            c.changer(f.id) { $0.mode = .plan }; c.envoyer("Et ensuite ?", dans: f.id); await attendre(30) { !c.occupe(f.id) }; voir("mode plan de l’abonnement", c.fil?.messages.last?.bilan == nil && c.fil?.messages.last?.plan == true, "occupé \(c.occupe(f.id)) direct \(c.cours[f.id]?.direct ?? "-") prévu \(c.cours[f.id]?.prevu?.ia ?? "-") ias \(c.iasAbonnees.count) \(String(describing: c.fil?.messages.last))")
             if let f = c.fil { let l = Chantier.lien(f); voir("lien à partager", l?.url.hasPrefix("https://app.thanksbob.app/invite.html#") == true && l?.coupe == 0); print("ESSAI LIEN \(l?.url ?? "")") }
             _ = try? await c.lancer("rm -f note.txt '\(bin)/claude'", dossier: dossier); c.supprimer(f.id); c.abonnements = []
         }
@@ -185,6 +185,12 @@ enum EssaiCode {
         voir("raconte", Voix.recit(f)?.isEmpty == false); c.partieOutils = .voix; c.page = .outils; await photo("outils-voix"); voir("la voix s’arrête ailleurs", v.moment == .repos); c.partieOutils = .regles; c.aller(f.id)
     }
 
+    /// Descend dans la page la plus longue de la fenêtre.
+    private static func defiler(_ y: CGFloat) {
+        func toutes(_ v: NSView) -> [NSScrollView] { ((v as? NSScrollView).map { [$0] } ?? []) + v.subviews.flatMap(toutes) }
+        guard let w = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }), let r = w.contentView, let s = toutes(r).max(by: { ($0.documentView?.frame.height ?? 0) < ($1.documentView?.frame.height ?? 0) }) else { return }
+        s.contentView.scroll(to: NSPoint(x: 0, y: y)); s.reflectScrolledClipView(s.contentView)
+    }
     /// Le rangement des discussions, les notifications, le navigateur de l'IA et la recherche de commandes.
     private static func confort(_ c: Chantier) async {
         guard let f = c.donnees.fils.first(where: { !$0.messages.isEmpty && $0.essaiDe == nil }), let p = c.donnees.projets.first(where: { $0.id == f.projet }) else { return voir("confort : une discussion", false) }
@@ -212,7 +218,7 @@ enum EssaiCode {
         ForgesVue.envoi = { _ in (200, Data(#"[{"iid":4,"project_id":7,"title":"Corriger la TVA du panier","web_url":"https://gitlab.com/b/shop/-/merge_requests/4","references":{"full":"b/shop!4"},"author":{"username":"lea"},"updated_at":"2026-01-02"}]"#.utf8)) }
         Trousseau.poser("forge-gitlab", "essai"); c.donnees.forges = ["gitlab": .init(u: "https://gitlab.com", nom: "lea")]; c.page = .github; c.github.onglet = .autres; await photo("forges")
         voir("GitLab répond", (try? await ForgesVue.client(.gitlab, c).sujets(demandes: true))?.first?.titre == "Corriger la TVA du panier"); Trousseau.poser("forge-gitlab", nil); c.donnees.forges = nil; ForgesVue.envoi = ClientForge.internet; c.github.onglet = .depots
-        c.page = .reglages; await photo("reglages-confort"); c.partieOutils = .flux; c.aise.flux = [.init(nom: "Avant de publier", etapes: ["Relis le code", "Écris les essais qui manquent"])]; c.page = .outils; await photo("suites"); c.aise.flux = nil; c.partieOutils = .regles; c.renommer(f.id, ""); c.changer(f.id) { $0.epingle = nil }; c.aller(f.id)
+        c.donnees.bas = false; c.page = .reglages; try? await Task.sleep(for: .seconds(1)); defiler(1100); await photo("reglages-confort"); defiler(1700); await photo("reglages-confort-2"); c.partieOutils = .flux; c.aise.flux = [.init(nom: "Avant de publier", etapes: ["Relis le code", "Écris les essais qui manquent"])]; c.page = .outils; await photo("suites"); c.donnees.bas = true; c.aise.flux = nil; c.partieOutils = .regles; c.renommer(f.id, ""); c.changer(f.id) { $0.epingle = nil }; c.aller(f.id)
     }
 
     static func lancer(_ etat: Etat) async {

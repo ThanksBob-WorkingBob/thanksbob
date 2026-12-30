@@ -191,6 +191,7 @@ public final class Pseudo: @unchecked Sendable {
     public init(dossier: String?, commande: String? = nil, colonnes: Int, lignes: Int, recu: @escaping (Data) -> Void, fini: @escaping (Int) -> Void) throws {
         let c = Machine.coquille(), nom = (c as NSString).lastPathComponent
         var env = Machine.environnement(); env["TERM"] = commande == nil ? "xterm-256color" : "dumb"; env["COLORTERM"] = commande == nil ? "truecolor" : nil; env["TERM_PROGRAM"] = "Working Bob"; if commande != nil { env["NO_COLOR"] = "1"; env["PAGER"] = "cat"; env["GIT_PAGER"] = "cat" }
+        // Rien de ce que le service a d'ouvert ne passe au programme : un tuyau gardé là empêcherait un autre outil de finir.
         // Tout est prêt avant de se dédoubler : ensuite, le nouveau programme ne fait que démarrer.
         func c_(_ l: [String]) -> UnsafeMutablePointer<UnsafeMutablePointer<CChar>?> { let p = UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>.allocate(capacity: l.count + 1); for (i, x) in l.enumerated() { p[i] = strdup(x) }; p[l.count] = nil; return p }
         func libre(_ p: UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>) { var i = 0; while let x = p[i] { free(x); i += 1 }; p.deallocate() }
@@ -198,7 +199,7 @@ public final class Pseudo: @unchecked Sendable {
         defer { libre(a); libre(e); free(prog); free(ou) }
         var m: Int32 = -1, t = winsize(ws_row: UInt16(clamping: max(2, lignes)), ws_col: UInt16(clamping: max(2, colonnes)), ws_xpixel: 0, ws_ypixel: 0)
         let p = forkpty(&m, nil, nil, &t)
-        if p == 0 { if chdir(ou) != 0 { _exit(126) }; for s in 1..<32 { signal(Int32(s), SIG_DFL) }; execve(prog, a, e); _exit(127) }
+        if p == 0 { if chdir(ou) != 0 { _exit(126) }; for s in 1..<32 { signal(Int32(s), SIG_DFL) }; for x in 3..<Int32(256) { close(x) }; execve(prog, a, e); _exit(127) }
         guard p > 0 else { throw Panne("sansterm") }
         pid = p; fd = m; self.recu = recu; self.fini = fini
         _ = fcntl(m, F_SETFD, FD_CLOEXEC)

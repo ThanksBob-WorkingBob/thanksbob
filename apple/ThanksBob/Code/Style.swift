@@ -103,7 +103,7 @@ struct Premier: ButtonStyle {
     @Environment(\.surVerre) private var surVerre
     func makeBody(configuration: Configuration) -> some View {
         let l = configuration.label.font(.system(size: 13.5, weight: .semibold)).lineLimit(1).fixedSize().foregroundStyle(Palette.surBleu).padding(.horizontal, 16).frame(minHeight: 34)
-        Group { if surVerre { l.background(Palette.bleu.opacity(configuration.isPressed ? 0.8 : 1), in: .capsule) } else { l.glassEffect(.regular.tint(Palette.bleu).interactive(), in: .capsule) } }.contentShape(.capsule).opacity(ouvert ? 1 : 0.45)
+        Group { if surVerre { l.background(Palette.bleu.opacity(configuration.isPressed ? 0.8 : 1), in: .capsule) } else { l.background(Palette.bleu, in: .capsule).glassEffect(.regular.interactive(), in: .capsule) } }.contentShape(.capsule).opacity(ouvert ? 1 : 0.45)
     }
 }
 struct Second: ButtonStyle {

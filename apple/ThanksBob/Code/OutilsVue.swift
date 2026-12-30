@@ -45,15 +45,15 @@ private struct VoixVue: View {
     private func un(_ k: WritableKeyPath<ReglagesVoix, Bool>) -> Binding<Bool> { Binding { (c.donnees.voix ?? ReglagesVoix())[keyPath: k] } set: { var r = c.donnees.voix ?? ReglagesVoix(); r[keyPath: k] = $0; c.donnees.voix = r } }
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Toggle(isOn: un(\.barre)) { Text(L("Barre de voix")); Text(L("Une barre de boutons à gauche de la discussion. Parlez sans vous arrêter : le texte s’écrit, et vous relisez avant d’envoyer.")) }
+            Toggle(isOn: un(\.barre)) { Text(L("Barre de voix")).frame(maxWidth: .infinity, alignment: .leading); Text(L("Une barre de boutons à gauche de la discussion. Parlez sans vous arrêter : le texte s’écrit, et vous relisez avant d’envoyer.")) }
             if c.donnees.voix?.barre != false {
-                Toggle(isOn: un(\.appel)) { Text(L("Appeler Bob")); Text(L("Vous parlez, il répond à voix haute, puis il écoute de nouveau.")) }
-                Toggle(isOn: un(\.raconte)) { Text(L("Raconte-moi")); Text(L("Bob lit sa dernière réponse à voix haute, avec les fichiers changés.")) }
+                Toggle(isOn: un(\.appel)) { Text(L("Appeler Bob")).frame(maxWidth: .infinity, alignment: .leading); Text(L("Vous parlez, il répond à voix haute, puis il écoute de nouveau.")) }
+                Toggle(isOn: un(\.raconte)) { Text(L("Raconte-moi")).frame(maxWidth: .infinity, alignment: .leading); Text(L("Bob lit sa dernière réponse à voix haute, avec les fichiers changés.")) }
             }
-            Toggle(isOn: un(\.yaps)) { Text(L("Mes yaps")); Text(L("Garde sur cet appareil le texte de chaque yap, pour le reprendre plus tard.")) }
-            Toggle(isOn: un(\.ordres)) { Text(L("Commander à la voix")); Text(L("Dites « Bob, nouvelle session dans le dépôt boutique sur la branche main ». Dépôts, branches, IA et écrans. Un accord reste toujours un clic.")) }
+            Toggle(isOn: un(\.yaps)) { Text(L("Mes yaps")).frame(maxWidth: .infinity, alignment: .leading); Text(L("Garde sur cet appareil le texte de chaque yap, pour le reprendre plus tard.")) }
+            Toggle(isOn: un(\.ordres)) { Text(L("Commander à la voix")).frame(maxWidth: .infinity, alignment: .leading); Text(L("Dites « Bob, nouvelle session dans le dépôt boutique sur la branche main ». Dépôts, branches, IA et écrans. Un accord reste toujours un clic.")) }
             if c.donnees.voix?.ordres != false { Button(L("Ce que vous pouvez dire")) { Voix.commune.aide = true }.buttonStyle(Second()) }
-            Toggle(isOn: Binding { c.donnees.voixHaute == true } set: { c.donnees.voixHaute = $0; if !$0 { Voix.commune.taire() } }) { Text(L("Lire les réponses à voix haute")); Text(L("La voix est celle de votre Mac.")) }
+            Toggle(isOn: Binding { c.donnees.voixHaute == true } set: { c.donnees.voixHaute = $0; if !$0 { Voix.commune.taire() } }) { Text(L("Lire les réponses à voix haute")).frame(maxWidth: .infinity, alignment: .leading); Text(L("La voix est celle de votre Mac.")) }
         }
         .toggleStyle(.switch).padding(16).frame(maxWidth: .infinity, alignment: .leading).cadre()
         Text(L("Votre voix est écrite par la dictée d’Apple. Elle travaille sur ce Mac quand il connaît votre langue ; sinon, Apple reçoit le son.")).font(.callout).foregroundStyle(Palette.doux)

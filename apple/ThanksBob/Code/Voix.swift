@@ -90,7 +90,7 @@ final class Voix: NSObject, AVSpeechSynthesizerDelegate {
         numero += 1; let n = numero; partiel = ""; change = Date(); tache?.cancel(); tache = nil; prise.poser(nil)
         guard ecoute, moteur.isRunning, let r = SFSpeechRecognizer(locale: Locale(identifier: Langue.voix)) else { return }
         let q = SFSpeechAudioBufferRecognitionRequest(); q.shouldReportPartialResults = true; q.addsPunctuation = true; q.requiresOnDeviceRecognition = r.supportsOnDeviceRecognition; prise.poser(q)
-        tache = Self.reconnaitre(r, q) { [weak self] t, fin in DispatchQueue.main.async { MainActor.assumeIsolated { guard let self, self.numero == n else { return }; if let t { self.compris(t) }; if fin { self.couper(relance: 0.4) } } } }
+        tache = Self.reconnaitre(r, q) { [weak self] t, fin in DispatchQueue.main.async { MainActor.assumeIsolated { guard let self, self.numero == n else { return }; if let t { self.compris(t) }; if fin { self.clore(relance: 0.4) } } } }
     }
     /// Le texte de la phrase en cours. Après un souffle, le Mac peut repartir de zéro : ce qui précède est alors gardé.
     func compris(_ t: String) {
@@ -105,9 +105,9 @@ final class Voix: NSObject, AVSpeechSynthesizerDelegate {
         guard ecoute else { if !partiel.isEmpty || tache != nil { partiel = ""; ecouter() }; return }
         if tache == nil, moteur.isRunning, Date().timeIntervalSince(change) > 0.5 { return ecouter() }
         let tu = Date().timeIntervalSince(max(change, fort)), immobile = Date().timeIntervalSince(change), assez = moment == .appel ? 1.3 : 0.9
-        if !partiel.isEmpty, tu > assez || immobile > 3 { couper() }
+        if !partiel.isEmpty, tu > assez || immobile > 3 { clore() }
     }
-    private func couper(relance: Double = 0) {
+    private func clore(relance: Double = 0) {
         let t = partiel; partiel = ""; numero += 1; tache?.cancel(); tache = nil; prise.poser(nil); change = Date()
         if !t.isEmpty { phrase(t) }
         // Sans rien d'entendu, le Mac a fini de lui-même : le guetteur relance l'écoute un instant plus tard.
