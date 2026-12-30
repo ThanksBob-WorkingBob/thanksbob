@@ -129,11 +129,11 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
 .tri .zn{display:grid;gap:4px}
 .pt.lg{grid-template-columns:minmax(0,1fr)}.pt.lg .tx{max-width:65ch}
 .defile{overflow-x:auto;display:block}
-.voc{width:100%;min-width:560px;border-collapse:separate;border-spacing:0 4px;font-size:.875rem;line-height:1.4}
+.voc{width:100%;min-width:980px;border-collapse:separate;border-spacing:0 4px;font-size:.875rem;line-height:1.4}
 .voc th{text-align:left;font-size:.8125rem;color:var(--soft);padding:4px 10px;font-weight:700}
 .voc td{background:var(--card);padding:8px 10px;vertical-align:top}
-.voc td:first-child{border-radius:10px 0 0 10px}.voc td:last-child{border-radius:0 10px 10px 0;color:var(--soft)}
-.voc .mot{font-weight:700;color:var(--mot);white-space:nowrap}
+.voc td:first-child{border-radius:10px 0 0 10px;width:25%}.voc td:last-child{border-radius:0 10px 10px 0}.voc td:nth-child(n+3){color:var(--soft)}.voc small{display:block;color:var(--soft);margin-top:2px}
+.voc .mot{font-weight:700;color:var(--mot);width:13%}
 .prop{display:grid;gap:4px}.choix{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
 .et.bon{background:var(--ok-f);color:var(--ok)}.et.gris{background:var(--plat);color:var(--soft)}.ray{text-decoration:line-through;color:var(--soft)}
 
@@ -177,8 +177,8 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
   <p class="sur">Working Bob · étude du 30 décembre 2026</p>
   <h1>Les classeurs, point par point</h1>
   <p class="lire">Aujourd'hui, Working Bob range votre travail par dossier. Un classeur se place au-dessus : il porte un nom et contient vos dépôts, vos discussions, vos consignes, vos souvenirs et vos fichiers. Cette page reprend les vingt recommandations du rapport, une par une, avec le problème réglé et un croquis de ce que vous pourriez voir à l'écran.</p>
-  <p class="avis"><b>Vos décisions, reprises ici.</b> Le conteneur s'appelle « classeur ». Chaque chose a son propre mot, et aucun mot ne sert à deux choses (point 4). Un classeur n'a aucune consigne tant que vous n'en donnez pas, et l'IA peut en proposer d'après les discussions déjà tenues (point 5).</p>
-  <p class="avis">Les croquis servent à comprendre l'idée : ce ne sont pas des écrans définitifs. « Boutique Lila », « Blog de voyage » et tous les chiffres dans les croquis sont des exemples inventés.</p>
+  <p class="avis"><b>Vos décisions, reprises ici.</b> Le conteneur s'appelle « classeur ». Chaque chose a son propre mot, et aucun mot ne sert à deux choses (point 4). Un classeur n'a aucune consigne tant que vous n'en donnez pas, et l'IA peut en proposer d'après les discussions déjà tenues (point 5).</p>
+  <p class="avis">Les croquis servent à comprendre l'idée : ce ne sont pas des écrans définitifs. « Boutique Lila », « Blog de voyage » et tous les chiffres dans les croquis sont des exemples inventés.</p>
 </header>
 
 <section class="partie" aria-labelledby="t-idee">
@@ -242,7 +242,7 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
       <header><span class="n">1</span><h3>Un classeur qui a sa propre identité</h3></header>
       <p class="une">Le classeur a un nom, une icône et une couleur que vous choisissez. Ce n'est pas un dossier : les dossiers lui sont rattachés.</p>
       <dl>
-        <dt>Le problème</dt><dd>Dans les autres outils, le « projet » est reconnu par l'adresse de son dossier sur le disque. Vous renommez ou déplacez le dossier, et l'outil croit voir un autre projet : les discussions semblent perdues. Chez Codex, 52 personnes ont appuyé ce signalement.</dd>
+        <dt>Le problème</dt><dd>Dans les autres outils, le « projet » est reconnu par l'adresse de son dossier sur le disque. Vous renommez ou déplacez le dossier, et l'outil croit voir un autre projet : les discussions semblent perdues. Chez Codex, 52 personnes ont appuyé ce signalement.</dd>
         <dt>Ce que ça change</dt><dd>Si un dossier bouge, le classeur reste entier. Vous montrez seulement où le dossier est passé.</dd>
       </dl>
       <ul class="meta"><li class="st non">Manque</li><li class="dem">Demande forte <span class="jg" data-n="3"><i></i><i></i><i></i><i></i></span></li></ul>
@@ -290,7 +290,7 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
       <header><span class="n">3</span><h3>Des discussions qui entrent et sortent librement</h3></header>
       <p class="une">Une discussion appartient à un classeur. Vous pouvez la déplacer vers un autre, ou la sortir, et toujours annuler.</p>
       <dl>
-        <dt>Le problème</dt><dd>On commence souvent une discussion sans savoir où elle ira. Dans les nouveaux « Projects » de Claude, une discussion qui entre ne peut plus ressortir : des utilisateurs s'y sont retrouvés coincés après une erreur.</dd>
+        <dt>Le problème</dt><dd>On commence souvent une discussion sans savoir où elle ira. Dans les nouveaux « Projects » de Claude, une discussion qui entre ne peut plus ressortir : des utilisateurs s'y sont retrouvés coincés après une erreur.</dd>
         <dt>Ce que ça change</dt><dd>Une discussion sans classeur reste permise. On la range après coup, et une erreur se rattrape.</dd>
       </dl>
       <ul class="meta"><li class="st mi">En partie</li><li class="dem">Demande forte <span class="jg" data-n="3"><i></i><i></i><i></i><i></i></span></li></ul>
@@ -314,38 +314,40 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
   <article class="pt lg">
     <div class="tx">
       <header><span class="n">4</span><h3>Un mot par chose, une chose par mot</h3></header>
-      <p class="une">Chaque chose a son propre mot, et aucun mot ne sert à deux choses. Le conteneur s'appelle « classeur ».</p>
+      <p class="une">Chaque chose a son propre mot, et aucun mot ne sert à deux choses. Le conteneur s'appelle « classeur ».</p>
       <dl>
-        <dt>Le problème</dt><dd>Aujourd'hui, « projet » veut dire quatre choses selon l'écran. À l'inverse, un échange avec l'IA porte quatre noms : discussion, session, conversation, travail. « Copie » et « mémoire » ont aussi deux sens chacun.</dd>
-        <dt>Ce que ça change</dt><dd>On sait toujours de quoi parle un bouton. Le mot « projet » quitte Working Bob : personne ne le confondra avec un classeur.</dd>
+        <dt>Le problème</dt><dd>Aujourd'hui, « projet » veut dire quatre choses selon l'écran. À l'inverse, un échange avec l'IA porte quatre noms : discussion, session, conversation, travail. « Copie » et « mémoire » ont aussi deux sens chacun. Chez les autres, « memory » veut dire ce que l'IA retient, et « environment » la machine où elle travaille : ce sont deux choses.</dd>
+        <dt>Ce que ça change</dt><dd>On sait toujours de quoi parle un bouton. Le mot « projet » quitte Working Bob : personne ne le confondra avec un classeur.</dd>
       </dl>
       <ul class="meta"><li class="st af">À faire</li><li class="dem">Règle fixée par vous</li></ul>
-      <p class="petit soft">« Classeur » et « dépôt » sont vos mots. Les autres sont des propositions à valider. Ce changement touche tout le code et cinq traductions : il se fait seul, d'une traite.</p>
+      <p class="petit soft">Le tableau donne, pour chaque chose, le mot proposé et celui des autres outils. Ce changement touche tout le code et cinq traductions : il se fait seul, d'une traite.</p>
     </div>
     <figure>
       <div class="mk defile">
         <table class="voc">
-          <thead><tr><th scope="col">La chose</th><th scope="col">Son seul mot</th><th scope="col">Aujourd'hui, on lit aussi</th></tr></thead>
+          <thead><tr><th scope="col">La chose</th><th scope="col">Mot proposé</th><th scope="col">Claude</th><th scope="col">Codex et ChatGPT</th><th scope="col">T3 Code</th><th scope="col">Cursor</th></tr></thead>
           <tbody>
-            <tr><td>Ce qui réunit des dépôts, des discussions, des consignes, des souvenirs et des fichiers</td><td class="mot">classeur</td><td>Rien : c'est nouveau</td></tr>
-            <tr><td>Le code sur lequel on travaille, sur l'ordinateur ou sur GitHub</td><td class="mot">dépôt</td><td>« projet » : « Régler ce projet », « Ouvrir un projet », « Je cherche vos projets… »</td></tr>
-            <tr><td>L'endroit du disque où se trouve un dépôt</td><td class="mot">dossier</td><td>« projet » : « le dossier du projet »</td></tr>
-            <tr><td>Un échange avec l'IA</td><td class="mot">discussion</td><td>« session » (13 textes), « conversation » (3 textes), « Nouveau travail »</td></tr>
-            <tr><td>Une application ou une page que Bob écrit, dans Thanks Bob</td><td class="mot">création</td><td>« projet » : « Nouveau projet »</td></tr>
-            <tr><td>La copie d'un dépôt sur sa propre branche</td><td class="mot">copie de travail</td><td>« copie » tout court</td></tr>
-            <tr><td>Un double de vos données, à garder ou à reprendre</td><td class="mot">sauvegarde</td><td>« copie » : « Téléchargez d'abord une copie »</td></tr>
-            <tr><td>Ce que l'IA retient d'une fois sur l'autre</td><td class="mot">souvenirs</td><td>« mémoire » : le titre de l'écran</td></tr>
-            <tr><td>La place dont l'ordinateur dispose pour faire tourner une IA</td><td class="mot">mémoire</td><td>Rien d'autre</td></tr>
-            <tr><td>Ce que vous demandez à l'IA de respecter</td><td class="mot">consignes</td><td>« souhaits », dans Thanks Bob</td></tr>
-            <tr><td>Un rangement de discussions à l'intérieur d'un classeur</td><td class="mot">groupe</td><td>Rien d'autre</td></tr>
-            <tr><td>Ce qu'on confie à une machine, qui le fait sans vous</td><td class="mot">travail</td><td>« Nouveau travail », qui ouvre en fait une discussion</td></tr>
-            <tr><td>Ce qui revient tout seul à heure fixe</td><td class="mot">tâche planifiée</td><td>Rien d'autre</td></tr>
-            <tr><td>Le rangement au-dessus des classeurs (point 16)</td><td class="mot">armoire</td><td>Rien : « espace » sert déjà pour les espaces dans le code</td></tr>
-            <tr><td>Le mot « projet »</td><td class="mot">plus employé</td><td>108 textes. À décider : le garder quand c'est le nom qu'un autre service donne à ses propres objets (Supabase, Scaleway, Linear)</td></tr>
+            <tr><td>Ce qui réunit des dépôts, des discussions, des consignes, des souvenirs et des fichiers<small>Rien : c'est nouveau</small></td><td class="mot">classeur</td><td>« Project » (quatre sortes)</td><td>« Project »</td><td>« Project »</td><td>« Workspace » ; « Projects » désigne autre chose</td></tr>
+            <tr><td>Le code sur lequel on travaille, sur l'ordinateur ou sur GitHub<small>Aujourd'hui aussi : « projet »</small></td><td class="mot">dépôt</td><td>« Repository »</td><td>« Repository », « primary folder »</td><td>« Repository »</td><td>« Repository »</td></tr>
+            <tr><td>L'endroit du disque où se trouve un dépôt<small>Aujourd'hui aussi : « projet »</small></td><td class="mot">dossier</td><td>« Folder », « project directory »</td><td>« Folder »</td><td>« Project folder »</td><td>« Folder »</td></tr>
+            <tr><td>Un échange avec l'IA<small>Aujourd'hui aussi : « session », « conversation », « Nouveau travail »</small></td><td class="mot">discussion</td><td>« Session » (Claude Code), « Chat » (claude.ai), « Thread » (nouveaux Projects)</td><td>« Chat », « Thread »</td><td>« Thread »</td><td>« Chat », « Agent »</td></tr>
+            <tr><td>Une application ou une page que Bob écrit, dans Thanks Bob<small>Aujourd'hui aussi : « projet »</small></td><td class="mot">création</td><td>« Artifact » (claude.ai)</td><td>« Canvas » (ChatGPT)</td><td>—</td><td>—</td></tr>
+            <tr><td>La copie d'un dépôt sur sa propre branche<small>Aujourd'hui aussi : « copie » tout court</small></td><td class="mot">copie de travail</td><td>« Worktree »</td><td>« Worktree »</td><td>« Worktree »</td><td>« Worktree »</td></tr>
+            <tr><td>Un double de vos données, à garder ou à reprendre<small>Aujourd'hui aussi : « copie »</small></td><td class="mot">sauvegarde</td><td>« Export »</td><td>—</td><td>— (pas d'export)</td><td>« Export Chat »</td></tr>
+            <tr><td>Ce que l'IA retient d'une fois sur l'autre<small>Aujourd'hui aussi : « mémoire »</small></td><td class="mot">souvenirs</td><td>« Memory »</td><td>« Memories »</td><td>—</td><td>« Memories » (retirées fin 2025)</td></tr>
+            <tr><td>La place dont l'ordinateur dispose pour faire tourner une IA</td><td class="mot">mémoire</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+            <tr><td>La machine où l'IA travaille, et ce qui la prépare (commandes, variables)<small>Déjà « environnement » : « Environnements distants »</small></td><td class="mot">environnement</td><td>« Environment »</td><td>« Environment »</td><td>« Environment » (une machine)</td><td>« Environment »</td></tr>
+            <tr><td>Ce que vous demandez à l'IA de respecter<small>Aujourd'hui aussi : « souhaits », dans Thanks Bob</small></td><td class="mot">consignes</td><td>« Instructions » ; fichier CLAUDE.md</td><td>Fichier AGENTS.md</td><td>— (laisse les fichiers du dépôt)</td><td>« Rules »</td></tr>
+            <tr><td>Un rangement de discussions à l'intérieur d'un classeur</td><td class="mot">groupe</td><td>« Group » (application de bureau)</td><td>— (demandé)</td><td>« Thread groups » (à l'essai)</td><td>— (demandé)</td></tr>
+            <tr><td>Ce qu'on confie à une machine, qui le fait sans vous<small>Aujourd'hui aussi : « Nouveau travail » ouvre en fait une discussion</small></td><td class="mot">travail</td><td>« Cloud session »</td><td>« Cloud »</td><td>—</td><td>« Cloud agent », « Background agent »</td></tr>
+            <tr><td>Ce qui revient tout seul à heure fixe</td><td class="mot">tâche planifiée</td><td>« Scheduled task » (avant : « Routine »)</td><td>« Scheduled task » (avant : « Automation »)</td><td>—</td><td>« Automations »</td></tr>
+            <tr><td>L'IA qui découpe une grosse demande entre plusieurs discussions (point 20)</td><td class="mot">répartiteur</td><td>« Coordinator », dans « Projects »</td><td>—</td><td>—</td><td>« Coordinator », dans « Projects »</td></tr>
+            <tr><td>Le rangement au-dessus des classeurs (point 16)</td><td class="mot">à choisir : étagère, collection, rayon, bibliothèque, domaine, univers</td><td>—</td><td>—</td><td>— (demandé sous le nom « Spaces »)</td><td>—</td></tr>
+            <tr><td>Le mot « projet »<small>108 textes aujourd'hui</small></td><td class="mot">plus employé</td><td></td><td></td><td></td><td></td></tr>
           </tbody>
         </table>
       </div>
-      <figcaption>Les textes cités dans la colonne de droite existent aujourd'hui dans l'application.</figcaption>
+      <figcaption>« Classeur » et « dépôt » sont fixés ; les autres mots sont des propositions. Un tiret : l'outil n'a rien de tel, ou rien n'a été relevé. La colonne Cursor et une partie de la colonne Codex viennent de sources non vérifiées. « Canvas » et « Export » de Claude viennent de ma connaissance de ces produits, pas de l'étude.</figcaption>
     </figure>
   </article>
 
@@ -366,11 +368,11 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
         <div class="zn soft">Aucune consigne pour l'instant. L'IA ne reçoit rien de plus.</div>
         <div class="gh">L'IA propose, d'après vos 12 discussions</div>
         <div class="zn prop"><span>Les prix sont en euros, taxes comprises.</span><small class="soft">Dit dans 3 discussions</small><span class="choix"><span class="bt">Valider</span><span class="bt alt">Modifier</span><span class="bt alt">Refuser</span></span></div>
-        <div class="zn prop"><span>Ne jamais toucher au dossier « paiement » sans demander.</span><small class="soft">Dit dans 2 discussions</small><span class="choix"><span class="et bon">Validée</span></span></div>
+        <div class="zn prop"><span>Ne jamais toucher au dossier « paiement » sans demander.</span><small class="soft">Dit dans 2 discussions</small><span class="choix"><span class="et bon">Validée</span></span></div>
         <div class="zn prop"><span class="ray">Écrire les commentaires en anglais.</span><small class="soft">Dit dans 1 discussion</small><span class="choix"><span class="et gris">Refusée</span></span></div>
         <div class="r"><span class="bt alt">Écrire une consigne moi-même</span></div>
       </div>
-      <figcaption>Chaque proposition attend votre choix. « Modifier » ouvre le texte pour le changer avant de le valider.</figcaption>
+      <figcaption>Chaque proposition attend votre choix. « Modifier » ouvre le texte pour le changer avant de le valider.</figcaption>
     </figure>
   </article>
 
@@ -379,7 +381,7 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
       <header><span class="n">6</span><h3>Des réglages de classeur, avec repli</h3></header>
       <p class="une">Chaque classeur peut avoir son IA de départ, son niveau d'accès et sa façon de travailler. Ce que vous ne réglez pas suit vos réglages généraux.</p>
       <dl>
-        <dt>Le problème</dt><dd>Sans repli, il faut tout régler pour chaque classeur, ou subir le même réglage partout. T3 Code le fait bien : réglage du « projet », sinon réglage de la machine, sinon valeur d'origine.</dd>
+        <dt>Le problème</dt><dd>Sans repli, il faut tout régler pour chaque classeur, ou subir le même réglage partout. T3 Code le fait bien : réglage du « projet », sinon réglage de la machine, sinon valeur d'origine.</dd>
         <dt>Ce que ça change</dt><dd>Un classeur sensible peut demander avant d'écrire, sans changer vos habitudes ailleurs.</dd>
       </dl>
       <ul class="meta"><li class="st mi">En partie</li><li class="dem">Demande moyenne <span class="jg" data-n="2"><i></i><i></i><i></i><i></i></span></li></ul>
@@ -408,7 +410,7 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
       <header><span class="n">7</span><h3>Des souvenirs de classeur</h3></header>
       <p class="une">Ce que l'IA retient d'un classeur sert à toutes ses discussions, et pas aux autres classeurs. Un interrupteur décide si vos souvenirs généraux s'y ajoutent.</p>
       <dl>
-        <dt>Le problème</dt><dd>Aujourd'hui, un souvenir dit « de projet » est en fait attaché à une seule discussion. La discussion suivante sur le même dépôt ne le voit pas.</dd>
+        <dt>Le problème</dt><dd>Aujourd'hui, un souvenir dit « de projet » est en fait attaché à une seule discussion. La discussion suivante sur le même dépôt ne le voit pas.</dd>
         <dt>Ce que ça change</dt><dd>L'IA n'oublie plus d'une discussion à l'autre, et un client reste séparé d'un autre.</dd>
       </dl>
       <ul class="meta"><li class="st mi">En partie</li><li class="dem">Demande moyenne <span class="jg" data-n="2"><i></i><i></i><i></i><i></i></span></li></ul>
@@ -476,13 +478,13 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
   <article class="pt">
     <div class="tx">
       <header><span class="n">10</span><h3>L'état du classeur d'un coup d'œil</h3></header>
-      <p class="une">Un classeur replié montre combien de discussions il contient et si l'une d'elles vous attend. Une vue « À vous » réunit ce qui vous attend, tous classeurs confondus.</p>
+      <p class="une">Un classeur replié montre combien de discussions il contient et si l'une d'elles vous attend. Une vue « À vous » réunit ce qui vous attend, tous classeurs confondus.</p>
       <dl>
         <dt>Le problème</dt><dd>Avec plusieurs IA au travail en même temps, on finit par ouvrir chaque classeur pour savoir ce qui est fini et ce qui bloque.</dd>
-        <dt>Ce que ça change</dt><dd>Deux questions, deux vues : « où est mon travail ? » et « qu'est-ce qui m'attend ? ».</dd>
+        <dt>Ce que ça change</dt><dd>Deux questions, deux vues : « où est mon travail ? » et « qu'est-ce qui m'attend ? ».</dd>
       </dl>
       <ul class="meta"><li class="st mi">En partie</li><li class="dem">Demande moyenne, en hausse <span class="jg" data-n="2"><i></i><i></i><i></i><i></i></span></li></ul>
-      <p class="petit soft">Aujourd'hui, chaque discussion a déjà dix états (« Attend votre réponse », « Fichiers à relire »…). Rien n'est résumé par bloc.</p>
+      <p class="petit soft">Aujourd'hui, chaque discussion a déjà dix états (« Attend votre réponse », « Fichiers à relire »…). Rien n'est résumé par bloc.</p>
     </div>
     <figure>
       <div class="duo">
@@ -543,8 +545,8 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
         <div class="gh">Titres</div>
         <div class="r c"><svg class="ic"><use href="#i-chat"/></svg><span>Page de <mark>remboursement</mark></span></div>
         <div class="gh">Dans les messages</div>
-        <div class="r c"><svg class="ic"><use href="#i-chat"/></svg><span>Corriger le panier<br><small class="soft">« …le <mark>remboursement</mark> partiel n'est pas encore géré… »</small></span></div>
-        <div class="r c"><svg class="ic"><use href="#i-chat"/></svg><span>Ajouter les codes promo<br><small class="soft">« …en cas de <mark>remboursement</mark>, le code redevient utilisable… »</small></span></div>
+        <div class="r c"><svg class="ic"><use href="#i-chat"/></svg><span>Corriger le panier<br><small class="soft">« …le <mark>remboursement</mark> partiel n'est pas encore géré… »</small></span></div>
+        <div class="r c"><svg class="ic"><use href="#i-chat"/></svg><span>Ajouter les codes promo<br><small class="soft">« …en cas de <mark>remboursement</mark>, le code redevient utilisable… »</small></span></div>
       </div>
       <figcaption>Les deux derniers résultats sont introuvables aujourd'hui.</figcaption>
     </figure>
@@ -637,14 +639,14 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
       <p class="une">Ranger les classeurs par client, ou séparer le travail de la vie privée.</p>
       <dl>
         <dt>Le problème</dt><dd>Aucun des quatre outils ne le fait. 93 votes le demandent chez T3 Code. Une raison revient : en partage d'écran, ne pas montrer les titres des discussions d'un autre client.</dd>
-        <dt>Ce que ça change</dt><dd>On ne voit qu'un client à la fois, et on change d'armoire en un clic.</dd>
+        <dt>Ce que ça change</dt><dd>On ne voit qu'un client à la fois, et on change d'étagère en un clic.</dd>
       </dl>
       <ul class="meta"><li class="st non">Manque</li><li class="dem">Demande forte <span class="jg" data-n="3"><i></i><i></i><i></i><i></i></span></li></ul>
-      <p class="petit soft">« Armoire » est une proposition : « espace » sert déjà pour les espaces dans le code. À garder pour plus tard.</p>
+      <p class="petit soft">Le mot reste à choisir : étagère, collection, rayon, bibliothèque, domaine ou univers. « Espace » sert déjà pour les espaces dans le code. Le croquis dit « étagère » pour l'exemple.</p>
     </div>
     <figure>
-      <div class="mk cote" role="img" aria-label="Sélecteur d'armoire en haut du menu : client Lila, client Dupont, personnel.">
-        <div class="r c"><b>Cliente Lila</b><svg class="ic" style="margin-left:auto"><use href="#i-bas"/></svg></div>
+      <div class="mk cote" role="img" aria-label="Sélecteur d'étagère en haut du menu : client Lila, client Dupont, personnel.">
+        <div class="r c"><span class="soft">Étagère</span><b>Cliente Lila</b><svg class="ic" style="margin-left:auto"><use href="#i-bas"/></svg></div>
         <div class="zn">
           <div class="r on"><span>Cliente Lila</span><span class="fin">2 classeurs</span></div>
           <div class="r"><span>Client Dupont</span><span class="fin">3 classeurs</span></div>
@@ -653,7 +655,7 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
         <div class="r"><span class="pj a">BL</span><b>Boutique Lila</b></div>
         <div class="r"><span class="pj b">NL</span><b>Lettre d'information</b></div>
       </div>
-      <figcaption>Seuls les classeurs de l'armoire choisie sont affichés.</figcaption>
+      <figcaption>Seuls les classeurs de l'étagère choisie sont affichés.</figcaption>
     </figure>
   </article>
 
@@ -706,7 +708,7 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
       <header><span class="n">19</span><h3>Partager un classeur</h3></header>
       <p class="une">Inviter d'autres personnes dans un classeur, avec des droits : lire, ou modifier.</p>
       <dl>
-        <dt>Le problème</dt><dd>Les projets de claude.ai se partagent en équipe, avec deux rôles. Les nouveaux « Projects » de Claude, eux, appartiennent à une seule personne.</dd>
+        <dt>Le problème</dt><dd>Les projets de claude.ai se partagent en équipe, avec deux rôles. Les nouveaux « Projects » de Claude, eux, appartiennent à une seule personne.</dd>
         <dt>Ce que ça change</dt><dd>Un collègue retrouve les mêmes consignes, les mêmes fichiers et les discussions partagées.</dd>
       </dl>
       <ul class="meta"><li class="st non">Manque</li><li class="dem">Demande faible à moyenne <span class="jg" data-n="1"><i></i><i></i><i></i><i></i></span></li></ul>
@@ -729,7 +731,7 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
       <header><span class="n">20</span><h3>Un répartiteur, en option</h3></header>
       <p class="une">Une IA qui découpe une grosse demande et la confie à plusieurs discussions du classeur. En option, et sous son propre nom.</p>
       <dl>
-        <dt>Le problème</dt><dd>Claude a appelé cela « Projects » et l'a mis à la place du classeur (Cursor aussi, d'après des sources non vérifiées). Les utilisateurs le trouvent utile, mais refusent qu'il remplace le simple rangement : l'un d'eux parle d'« une île fermée ».</dd>
+        <dt>Le problème</dt><dd>Claude a appelé cela « Projects » et l'a mis à la place du classeur (Cursor aussi, d'après des sources non vérifiées). Les utilisateurs le trouvent utile, mais refusent qu'il remplace le simple rangement : l'un d'eux parle d'« une île fermée ».</dd>
         <dt>Ce que ça change</dt><dd>Pour un gros chantier, vous parlez à un seul interlocuteur ; pour le reste, rien ne change.</dd>
       </dl>
       <ul class="meta"><li class="st non">Manque</li><li class="dem">Avis partagés <span class="jg" data-n="2"><i></i><i></i><i></i><i></i></span></li></ul>
@@ -738,7 +740,7 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
     <figure>
       <div class="mk" role="img" aria-label="Une demande confiée à un répartiteur, qui ouvre trois discussions avec chacune son état.">
         <div class="fl">
-          <div class="zn" style="justify-self:stretch"><b>Vous :</b> « Ajoute le paiement en trois fois. »</div>
+          <div class="zn" style="justify-self:stretch"><b>Vous :</b> « Ajoute le paiement en trois fois. »</div>
           <span class="tr"></span>
           <div class="r on" style="justify-self:stretch"><b>Répartiteur</b><span class="fin">découpe en 3 tâches</span></div>
           <span class="tr"></span>
@@ -759,7 +761,7 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
   <header><h2 id="t-regles">Quatre règles de prudence</h2>
   <p class="lire soft">Tirées des faux pas des autres outils en 2026. Elles valent pour chacun des vingt points.</p></header>
   <div class="cartes">
-    <div><h3>Aucun passage sans retour</h3><p>Une discussion rangée par erreur doit pouvoir ressortir. Les nouveaux « Projects » de Claude l'interdisent, et c'est ce qu'on leur reproche le plus.</p></div>
+    <div><h3>Aucun passage sans retour</h3><p>Une discussion rangée par erreur doit pouvoir ressortir. Les nouveaux « Projects » de Claude l'interdisent, et c'est ce qu'on leur reproche le plus.</p></div>
     <div><h3>Aucun rangement ne disparaît</h3><p>Le jour où les classeurs arrivent, le rangement actuel par dépôt reste disponible. Son retrait chez Claude a été vécu comme une perte de données.</p></div>
     <div><h3>Deux vues, pas une</h3><p>La vue par classeur et la vue de ce qui vous attend se complètent. T3 Code a remplacé la première par la seconde, puis a dû la remettre.</p></div>
     <div><h3>Ce qui est partagé se voit</h3><p>On sait toujours qu'une discussion est dans un classeur, et quels fichiers, quelles consignes et quels souvenirs elle reçoit.</p></div>
@@ -775,7 +777,7 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
 <footer class="pied">
   <p><b>D'où viennent les chiffres.</b> Les votes et réactions ont été relevés sur GitHub le 30 décembre 2026, dans les demandes faites à T3 Code, Claude Code et Codex. Ils mesurent une demande répétée chez des utilisateurs assidus, pas l'avis de tous.</p>
   <p><b>Ce qui reste à confirmer.</b> Cursor, la documentation d'OpenAI, Reddit et Hacker News n'ont pas pu être lus à la source. L'état de Working Bob vient d'une lecture du code de la version 6.1.1, sans lancer l'application.</p>
-  <p>Le détail, avec les sources, est dans le rapport, écrit avant vos décisions : il dit encore « projet » pour le classeur. Son nom : « Gestion des projets code IA ».</p>
+  <p>Le détail, avec les sources, est dans le rapport, écrit avant vos décisions : il dit encore « projet » pour le classeur. Son nom : « Gestion des projets code IA ».</p>
 </footer>
 
 </div>
