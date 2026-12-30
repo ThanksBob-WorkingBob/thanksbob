@@ -2,6 +2,8 @@
 // Thanks Bob et Working Bob ont chacune la leur, et chacune avance de son côté.
 export const VERSION = '2.10.0';
 export const VERSION_WB = '6.1.0';
+/** Les deux applications sont en bêta (demande du propriétaire) : ce mot suit leur nom dans « À propos », sur les fichiers à télécharger et les raccourcis (bureau/version.js). Vide, il disparaît partout. */
+export const BETA = 'Beta';
 
 // Identifiants publics de l'application chez Google et Microsoft. Ce ne sont pas des secrets.
 // Marche à suivre : voir CONNEXIONS.md. Vide : l'écran Applications propose de coller un identifiant.

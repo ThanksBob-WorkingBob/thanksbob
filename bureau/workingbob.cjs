@@ -6,10 +6,11 @@ const version = /VERSION_WB = '([\d.]+)'/.exec(require('node:fs').readFileSync(r
 const icone = '../docs/img/working-bob-512.png', nom = 'WorkingBob-${os}.${ext}';
 module.exports = {
   ...build,
-  appId: 'app.thanksbob.workingbob', productName: 'Working Bob',
+  appId: 'app.thanksbob.workingbob', productName: 'Working Bob',   // ce nom ne prend pas « Beta » : il dit où sont les réglages et les discussions, et ce que la mise à jour remplace
   extraMetadata: { version, name: 'working-bob', productName: 'Working Bob', description: 'L’IA qui code avec vous', desktopName: 'working-bob.desktop' },
   win: { ...build.win, icon: icone, artifactName: nom.replace('${os}', 'Windows') },
-  linux: { ...build.linux, icon: icone, artifactName: nom.replace('${os}', 'Linux'), category: 'Development' },
+  linux: { ...build.linux, icon: icone, artifactName: nom.replace('${os}', 'Linux'), category: 'Development', desktop: { entry: { Name: 'Working Bob (Beta)' } } },
+  nsis: { ...build.nsis, shortcutName: 'Working Bob (Beta)', uninstallDisplayName: 'Working Bob (Beta) ${version}' },
   // Ses mises à jour ont leur propre fiche (workingbob.yml), à côté de celle de Thanks Bob (latest.yml).
   publish: { provider: 'generic', url: 'https://github.com/mcofirty/thanksbob/releases/latest/download/', channel: 'workingbob' },
 };

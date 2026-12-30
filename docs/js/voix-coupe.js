@@ -2,6 +2,7 @@
 import { L } from './langue.js';
 import { nu } from './texte.js';
 import { aRelire } from './ensemble.js';
+export { vraie } from './parole.js';
 
 const TAUX = 16000;
 export const force = b => { let s = 0; for (const x of b) s += x * x; return Math.sqrt(s / (b.length || 1)); };
@@ -35,8 +36,6 @@ export class Coupe {
     return s;
   }
 }
-/** Un texte entendu, sans ce que les moteurs inventent dans un silence. */
-export const vraie = t => { t = String(t || '').replace(/[[(♪][^\])♪]{0,60}[\])♪]/g, ' ').replace(/\s+/g, ' ').trim(); return !/[\p{L}\p{N}]/u.test(t) || t.length < 90 && /amara\.org|sous-titr(es|age)\b.*(par|fr|soci)|^merci d.avoir regard|^thanks? (you )?for watching/i.test(t) ? '' : t; };
 /** Des phrases courtes : la voix de l'ordinateur s'arrête au milieu d'un texte trop long, et se coupe mieux entre deux phrases. */
 export function phrases(t, max = 220) {
   const l = [];

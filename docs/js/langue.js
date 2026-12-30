@@ -13,6 +13,8 @@ export const PARLEE = { fr: 'french', en: 'english', es: 'spanish', de: 'german'
 export const traduit = t => dico[t] ?? t;
 export const L = (t, ...v) => traduit(t.reduce((a, x, i) => a + '{' + (i - 1) + '}' + x)).replace(/\{(\d)\}/g, (m, i) => v[i]);
 /** « A, B et C » ou « A, B ou C ». */
+/** « de Anthropic » → « d’Anthropic » : en français, « de » s'élide devant le nom `n` quand il commence par une voyelle. Les autres langues ne changent pas. */
+export const elider = (t, n) => LANGUE === 'fr' && /^[aeiouyhàâéèêëîïôöùûœ]/i.test(String(n)) ? t.replace('de ' + n, 'd’' + n).replace('De ' + n, 'D’' + n) : t;
 export const enumerer = (l, ou) => new Intl.ListFormat(REGION, { type: ou ? 'disjunction' : 'conjunction' }).format(l);
 /** Chaque langue se télécharge quand on la choisit, puis reste sur l'appareil. Ici, celle de la page n'a pas pu venir : les textes sont en français. */
 export const MANQUE = !!LANGUES[page] && page !== 'fr' && !globalThis.DICO;
@@ -45,7 +47,7 @@ export const retenir = t => RETIENS[LANGUE].exec(t)?.[1];
 
 // Une information récente, qu'il faut chercher sur Internet.
 const FRAIS = {
-  fr: /\b(meteo|temps fait-il|actualites?|nouvelles du|prix|tarifs?|combien (coute|valent|vaut)|(pas|moins) chere?s?|(meilleure?s?|quel(le)?s?) .{0,40}(acheter|choisir|marque|modele)|meilleure?s? .{2,}(20\d\d|euros?|€|qualite|marche)|comparatif|comparaison|benchmark|compare[rz]?|avis sur|test de|horaires?|ouverte?s? (le|ce|a)|derniere?s? (nouvelle|version|modele)|en ce moment|cette semaine|score du|resultat du|(sur|dans) (internet|le web|google)|202[6-9]|203\d)\b|\b(quel(le)?s? est le |les? |la )?meilleure?s? (?!facon|maniere|ami|moyen|solution|voeux)/,
+  fr: /\b(meteo|temps fait-il|actualites?|nouvelles du|prix|tarifs?|combien (coute|valent|vaut)|(pas|moins) chere?s?|(meilleure?s?|quel(le)?s?) .{0,40}(acheter|choisir|marque|modele)|meilleure?s? .{2,}(20\d\d|euros?|€|qualite|marche)|comparatif|comparaison|benchmark|compare[rz]?|avis sur|test de|horaires?|ouverte?s? (le|ce|a)|derniere?s? (nouvelle|version|modele|score|resultat|match)s?|en ce moment|cette semaine|score du|resultat du|(sur|dans) (internet|le web|google)|202[6-9]|203\d)\b|\b(quel(le)?s? est le |les? |la )?meilleure?s? (?!facon|maniere|ami|moyen|solution|voeux)/,
   en: /\b(weather|forecast|news|headlines|prices?|cost of|how much (is|are|does|do)|cheap(est|er)?|best .{0,40}(buy|brand|model|20\d\d|under|for)|comparison|benchmark|compare|reviews? of|opening hours|open (on|today|now)|latest|newest|right now|currently|this week|today's|score of|who won|(on|search) the (internet|web)|google|202[6-9]|203\d)\b/,
   es: /\b(tiempo (hace|hara)|pronostico|noticias|precios?|tarifas?|cuanto (cuesta|cuestan|vale|valen)|barat[oa]s?|mejor(es)? (?!manera|forma|amig|modo|deseos)|comparativa|comparacion|compara[r]?|opiniones (de|sobre)|horarios?|abiert[oa]s? (el|hoy|ahora)|ultim[oa]s? (noticia|version|modelo)|ahora mismo|esta semana|resultado del?|(en|por) (internet|la web|google)|202[6-9]|203\d)\b/,
   de: /\b(wetter|vorhersage|nachrichten|preise?|was kostet|was kosten|wie viel kostet|gunstig(e|er|en|ste|sten|es)?|billig(e|er|en|ste|sten|es)?|beste[nrs]? (?!freund|weg|art|wunsche)|vergleich(e|en)?|testbericht|bewertung(en)?|offnungszeiten|geoffnet|neueste[nrs]?|aktuell(e|en|er)?|gerade jetzt|diese woche|ergebnis (von|des)|im (internet|web|netz)|google|202[6-9]|203\d)\b/,
@@ -61,6 +63,15 @@ const ACHAT = {
   ja: /比較|おすすめ|オススメ|買い|買う|選び|選ぶ|口コミ|レビュー|安い/, ko: /비교|추천|사고 싶|구매|구입|고르|후기|리뷰|저렴/,
 };
 export const achat = t => ACHAT[LANGUE].test(plat(t));
+// Une demande de création ou de modification, dans l'outil Coder : elle ne lance pas d'elle-même une recherche sur Internet.
+const CREATION = {
+  fr: /\b(sites?|pages?|outils?|applis?|applications?|jeux?|formulaires?|boutons?|minuteurs?|calculatrices?|html|css|couleurs?)\b|^\s*(cree[rz]?|fabrique[rz]?|ajoute[rz]?|modifie[rz]?|agrandi[sr]|corrige[rz]?|code[rz]?)\b/,
+  en: /\b(websites?|sites?|web ?pages?|pages?|tools?|apps?|games?|forms?|buttons?|timers?|calculators?|html|css|colou?rs?)\b|^\s*(create|build|make|add|change|modify|fix|code)\b/,
+  es: /\b(sitios?|paginas?|herramientas?|aplicacion(es)?|apps?|juegos?|formularios?|boton(es)?|html|css|colores?)\b|^\s*(crea[r]?|haz|anade|cambia|modifica|corrige)\b/,
+  de: /\b(webseiten?|websites?|seiten?|werkzeuge?|tools?|apps?|spiele?|formulare?|buttons?|schaltflachen?|html|css|farben?)\b|^\s*(erstelle|baue|fuge|andere|korrigiere)\b/,
+  ja: /サイト|ページ|ツール|アプリ|ゲーム|フォーム|ボタン|html|css|色を|作って|作成|追加して|変更して|直して/, ko: /사이트|페이지|도구|앱|게임|양식|버튼|html|css|색을|만들어|추가해|바꿔|수정해|고쳐/,
+};
+export const creation = t => CREATION[LANGUE].test(plat(t)) || CREATION[LANGUE].test(String(t).toLowerCase());   // sans plat pour le japonais et le coréen, qu'il décompose
 
 // Mails, agenda, fichiers ; un ordre à faire ; « mes mails », « mon agenda ».
 const SERVICES = {

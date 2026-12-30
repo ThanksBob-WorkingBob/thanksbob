@@ -623,10 +623,8 @@ html.wb dialog .rang+.btn{margin-top:12px}
 .rwl.mcpc{flex-wrap:wrap}.rwl.mcpc>span:first-child{flex:1 1 100%}.mcpc textarea{font-family:var(--mono,monospace);font-size:.88rem}.mcpc .mini{align-self:flex-start}.mcpk{display:flex;flex-wrap:wrap;gap:8px}.mcpk .mini{display:inline-flex;align-items:center;gap:6px}.mcpk .i{width:1em;height:1em}
 .sousay .plan[aria-pressed=true]{color:var(--accent,var(--text));font-weight:600;background:var(--pill)}
 .qrc{display:block;margin:12px auto;background:#fff;padding:10px;border-radius:12px;box-sizing:content-box}.qrk{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px}.qrk b{font-family:monospace;overflow-wrap:anywhere;user-select:all}.qrk .mini{display:inline-flex;align-items:center;gap:6px}.qrk .i{width:1em;height:1em}
-/* Discussion étroite, à côté du navigateur : l'accès et le plan ne gardent que leur icône ; leur nom reste lu par un lecteur d'écran. */
-@container (max-width:640px){.sousay :is([data-a=atacces],.plan,[data-a=concours],.ajp){font-size:0;gap:0;flex:none}.sousay :is([data-a=atacces],.plan,[data-a=concours],.ajp) svg.i{width:16px;height:16px}}
-/* Un nom de dossier ou de branche trop long s'efface vers la droite ; les autres boutons gardent leur texte entier. */
-.sousay button{flex:none;padding-inline:.42rem}.sousay :is([data-a=atcode],[data-a=atbranches],[data-a=ghbranche],[data-a=depotplus]:not(.ajp)){flex:0 1 auto;min-width:3.6rem;mask-image:linear-gradient(90deg,#000 calc(100% - .9rem),transparent)}
+/* Une seule ligne : la branche et l'environnement en toutes lettres, les autres en logos. Leur nom reste au survol et pour un lecteur d'écran. Une branche trop longue se coupe. */
+.sousay button{flex:none;padding-inline:.42rem}.sousay :is([data-a=atbranches],[data-a=ghbranche]){flex:0 1 auto;min-width:3rem}.sousay :is([data-a=atcode],[data-a=projetsgh],[data-a=atacces],[data-a=depotplus],.plan,[data-a=concours]){font-size:0;gap:0;min-width:32px;justify-content:center}.sousay :is([data-a=atcode],[data-a=projetsgh],[data-a=atacces],[data-a=depotplus],.plan,[data-a=concours]) svg.i{width:17px;height:17px}
 
 /* Bob dans l'éditeur : la suite proposée, la modification sur place, les erreurs */
 #ated .cm-fantome{opacity:.5;white-space:pre}#ated .cm-fantome.cm-neuf{opacity:1;background:var(--plus);border-radius:4px;padding:0 2px}#ated .cm-retire{background:var(--moins);text-decoration:line-through}
@@ -668,3 +666,13 @@ html.wb dialog .rang+.btn{margin-top:12px}
 .pastille{display:inline-block;width:1em;height:1em;border-radius:50%;vertical-align:-.12em;margin-right:.5rem}.repk{margin:0 4px 14px}.repk p{display:flex;justify-content:space-between;gap:1rem;margin:.35rem 0}.repk kbd{font:inherit;font-size:.9rem;color:var(--soft)}
 /* Réponse coupée, et réponse qui tarde : le bouton « Arrêter » est mis en avant. */
 .coupee,#long{margin:0 0 .5rem;padding:0 .8rem}.coupee{font-style:italic}.sq.insiste{outline:3px solid var(--main);outline-offset:3px}
+/* Fenêtre « Je vous écoute » : le niveau du micro, pour voir que Bob entend. */
+.niv{height:6px;border-radius:3px;background:var(--hit);overflow:hidden;margin:0 0 .6rem}.niv i{display:block;height:100%;width:0;border-radius:3px;background:var(--main);transition:width .1s linear}
+
+/* Working Bob : le bouton d'envoi garde le bleu de Bob dans tous les thèmes, et reste petit (demande du propriétaire). */
+.wb #app .say .sq.env{background:light-dark(#1433ff,#3d57ff)!important;color:#fff!important}
+.wb #app.pc .say .bas .sq:is(.env,[data-a=stop],[data-a^="mic:"]){width:32px;height:32px;min-height:32px}.wb #app.pc .say .bas .sq:is(.env,[data-a=stop],[data-a^="mic:"]) svg.i{width:16px;height:16px}
+/* Où la session travaille, sous la saisie. */
+.sousay button>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@container (max-width:500px){.sousay :is([data-a=atcode],[data-a=projetsgh],[data-a=atacces],[data-a=depotplus],.plan,[data-a=concours]){min-width:26px;padding-inline:4px}.sousay :is([data-a=environ],[data-a=contexte],[data-a=effort]){padding-inline:.25rem;gap:.3rem}}
+.envq{display:flex;align-items:center;gap:.6rem;font-size:1.1rem;margin:.4rem 0 .2rem}.envq svg.i{width:1.3em;height:1.3em}.envl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.5rem 1.2rem;margin:1rem 0 1.2rem}.envl dt{color:var(--soft)}.envl dd{margin:0;overflow-wrap:anywhere}

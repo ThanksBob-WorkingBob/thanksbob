@@ -6,6 +6,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { CODES } from './langues.js';
 
+const BETA = /BETA = '(\w*)'/.exec(readFileSync(new URL('../docs/js/config.js', import.meta.url), 'utf8'))[1];
+
 const TOUTES = ['fr', ...CODES], D = resolve(process.argv[2] || 'sortie');
 for (const [app, dossier] of [['ThanksBob', '/opt/Thanks Bob'], ['WorkingBob', '/opt/Working Bob']]) {
   const exe = join(D, app + '-Windows.exe'), deb = join(D, app + '-Linux.deb');
@@ -19,4 +21,6 @@ for (const [app, dossier] of [['ThanksBob', '/opt/Thanks Bob'], ['WorkingBob', '
     rmSync(join(t, tar)); va('tar', '--owner=0', '--group=0', '--numeric-owner', '--mtime=@0', '--sort=name', '-caf', tar, '-C', c, '.');
     copyFileSync(deb, sortie); va('ar', 'rD', sortie, tar); rmSync(t, { recursive: true });
   }
+  // En bêta, les fichiers à télécharger portent aussi ce mot : WorkingBob-Beta-Windows-fr.exe. Les noms sans lui restent : le site et les mises à jour les demandent.
+  if (BETA) for (const f of readdirSync(D)) if (f.startsWith(app + '-Windows') || f.startsWith(app + '-Linux')) if (/\.(exe|deb)$/.test(f)) copyFileSync(join(D, f), join(D, f.replace(app, app + '-' + BETA)));
 }

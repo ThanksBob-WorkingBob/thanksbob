@@ -55,6 +55,12 @@ await action('atterm'); await attends(900); await p.evaluate(() => { const z = d
 await taille(1600, 940); await attends(500); await p.click('.enreg [data-a="ghannule"]'); await attends(300); R.push(QUATRE.map(n => ['modifier', { chemin: n + '.txt', avant: 'x', apres: 'y' }]), ['Fini.']); await dire('Encore les quatre'); await attends(500); await photo('retours-grande');
 { const v = await vue(); note('grande fenêtre : pareil ' + JSON.stringify(v), v.n >= 4 && !v.caches && v.bas && v.boite); } await p.click('.enreg [data-a="ghannule"]'); await attends(300);
 
+// Sous la saisie : branche, dépôt, environnement. Lisibles en grand comme en petit, sans dépôt aussi. Le bouton d'envoi est petit et du bleu de Bob.
+{ const ou = () => p.evaluate(() => { const l = document.querySelector('.sousay'), t = a => l.querySelector(`[data-a="${a}"]`)?.innerText.trim(), b = l.querySelector('[data-a="atbranches"] span'); return { br: t('atbranches'), depot: t('atcode'), env: t('environ'), coupe: !!b && b.scrollWidth > b.clientWidth, sort: l.scrollWidth > l.clientWidth, lignes: new Set([...l.querySelectorAll('button')].map(b => Math.round(b.getBoundingClientRect().top + b.offsetHeight / 2))).size }; }), bon = v => v.br === 'main' && v.depot === 'atelier' && v.env === 'Cet ordinateur' && !v.coupe && !v.sort && v.lignes === 1;
+  for (const [l, h] of [[1000, 650], [1600, 940]]) { await taille(l, h); await attends(500); const v = await ou(); await photo('retours-ou-' + l); note(`sous la saisie, ${l} : branche, dépôt et environnement ` + JSON.stringify(v), bon(v)); }
+  await p.fill('#say', 'x'); const e = await p.$eval('.say .env', b => [getComputedStyle(b).backgroundColor, b.offsetWidth]); note('envoyer : petit, du bleu de Bob ' + e, /^rgb\((61, 87|20, 51), 255\)$/.test(e[0]) && e[1] <= 32); await p.fill('#say', '');
+  await p.click('.sousay [data-a="environ"]'); await attends(300); note('environnement : le dossier et l’ordinateur sont dits', /Dossier[\s\S]*atelier[\s\S]*Ordinateur/.test(await p.innerText('#dlg'))); await action('shut'); }
+
 // Fenêtre fermée juste après la frappe : ce qui vient d'être tapé s'écrit d'abord. Si l'écriture rate, c'est dit et la fenêtre reste, sans jamais bloquer.
 await action('atouvre:a.js'); await jusqua(async () => /const a/.test(await p.innerText('#ated'))); await attends(400); let partie = false; a.on('close', () => { partie = true; });
 const fermer = () => a.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].close(); }).catch(() => {});

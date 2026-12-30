@@ -1,6 +1,7 @@
 // Essai de bout en bout, dans un vrai navigateur, avec un serveur d'IA factice : node tests/e2e/essai.mjs
 // Rien ne sort de la machine : toute adresse extérieure est coupée.
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { site, ia } from './serveurs.mjs';
 
@@ -224,7 +225,7 @@ await etape('bas des Paramètres : infos, pages légales, version et taille de l
   const { p, ctx, soucis } = await ouvrir({ avant, tel: 1 });
   const aller = async a => { await p.evaluate(a => document.querySelector(`[data-a="${a}"]`).click(), a); await pause(300); };
   await aller('go:plus'); await aller('go:par');
-  assert.match(await p.locator('p.vers').textContent(), /^Thanks Bob \d+\.\d+\.\d+ · Working Bob \d+\.\d+\.\d+ · /, 'le navigateur montre les deux numéros');
+  assert.match(await p.locator('p.vers').textContent(), /^Thanks Bob \(Beta\) \d+\.\d+\.\d+ · Working Bob \(Beta\) \d+\.\d+\.\d+ · /, 'le navigateur montre les deux numéros, et la bêta');
   assert.equal(await p.locator('#place').textContent(), 'Écran 390 × 844 · Affichage 390 × 844');
   await p.setViewportSize({ width: 390, height: 700 }); await pause(200);
   assert.match(await p.locator('#place').textContent(), /Affichage 390 × 700$/, 'la taille suit l’écran');
@@ -293,6 +294,83 @@ await etape('outil Coder : un fichier trop long n’est plus coupé en silence',
   assert.equal(faux.vus.demandes.length, n, 'rien n’est envoyé');
   await toucher(p, 'shut');
   assert.equal(await p.inputValue('#say'), 'Change la couleur', 'la demande n’est pas perdue');
+  await ctx.close();
+});
+
+await etape('outil Coder : une question reçoit une réponse en mots, la page reste, la discussion est suivie', async () => {
+  const { p, ctx, soucis } = await ouvrir({ avant });
+  await p.evaluate(() => document.querySelector('[data-a="go:plus"]').click()); await pause(300);
+  await toucher(p, 'new:code');
+  assert.equal(await p.locator('[data-a="web"]').count(), 1, 'le bouton Internet est proposé');
+  // Une question : la réponse s'écrit en mots sous les yeux, sans page ni version.
+  await p.fill('#say', 'Qui a gagné hier, lentement ?'); await p.keyboard.press('Enter');
+  await p.waitForFunction(() => /Réponse en mots/.test(document.querySelector('#vif')?.textContent || ''), null, { timeout: 8000 });
+  assert.equal(await p.locator('#vif iframe').count(), 0, 'aucun cadre de page pendant une réponse en mots');
+  assert.doesNotMatch(await p.locator('#etat').textContent(), /J’écris le code/);
+  await p.waitForSelector('#vif', { state: 'detached', timeout: 20000 }); await pause(400);
+  assert.match(await p.locator('.ai').last().textContent(), /Réponse en mots.*Rien n’est inventé\./s);
+  assert.equal(await p.locator('.ai').last().locator('b').count(), 1, 'le Markdown est mis en forme');
+  assert.equal(await p.locator('iframe.vue').count(), 0, 'aucun aperçu');
+  assert.equal(await p.locator('[data-a^="grand:"]').count(), 0, 'aucune version');
+  assert.equal(await p.locator('[data-a^="hear:"]').count(), 1, 'une réponse comme les autres');
+  let d = faux.vus.demandes.at(-1).messages;
+  assert.match(d[0].content, /UN SEUL fichier HTML/); assert.match(d[0].content, /Pour tout le reste.*réponds normalement avec des mots, sans fichier HTML/);
+  assert.match(d[0].content, /Sans extraits de pages Internet.*n’invente rien.*« Internet »/);
+  // Une création : du texte, la page, une phrase. Les deux textes restent, et la question d'avant est envoyée avec.
+  await p.fill('#say', 'Une page d’essai, lentement'); await p.keyboard.press('Enter');
+  await p.waitForSelector('#vif iframe', { timeout: 8000 });
+  assert.match(await p.locator('#vif .av').textContent(), /Voici la page\./, 'le texte d’avant la page reste visible');
+  assert.match(await p.locator('#etat').textContent(), /J’écris le code… \d+ caractères/);
+  assert.doesNotMatch(await p.locator('#vif').textContent(), /DOCTYPE/, 'le code ne s’affiche pas en texte');
+  await p.waitForSelector('#vif', { state: 'detached', timeout: 20000 }); await pause(400);
+  d = faux.vus.demandes.at(-1).messages;
+  assert.deepEqual(d.map(m => m.role), ['system', 'user', 'assistant', 'user']);
+  assert.equal(d[1].content, 'Qui a gagné hier, lentement ?'); assert.match(d[2].content, /Réponse en mots/); assert.equal(d[3].content, 'Une page d’essai, lentement');
+  assert.match(await p.locator('.ai').last().textContent(), /Voici la page\..*La page est prête\./s);
+  const cadre = p.frameLocator('iframe.vue').last();
+  await cadre.locator('#t').waitFor({ timeout: 8000 });
+  assert.equal(await cadre.locator('#t').textContent(), 'Le script a tourné');
+  assert.equal(await p.locator('iframe.vue').count(), 1);
+  // Une modification : le fichier actuel part en entier, une nouvelle version arrive.
+  await dire(p, 'Change le titre');
+  d = faux.vus.demandes.at(-1).messages;
+  assert.match(d.at(-1).content, /^Voici le fichier actuel :\n```html\n<!DOCTYPE html>[\s\S]*<\/html>\n```\n\nDemande : Change le titre$/);
+  assert.equal(d.length, 6, 'toute la discussion est envoyée');
+  assert.equal(await p.locator('iframe.vue').count(), 2);
+  // Une question quand une page existe : elle reste affichée, aucune version de plus.
+  await dire(p, 'Et à quoi sert ce bouton ?');
+  d = faux.vus.demandes.at(-1).messages;
+  assert.match(d.at(-1).content, /Voici le fichier actuel[\s\S]*Demande : Et à quoi sert ce bouton \?$/);
+  assert.match(await p.locator('.ai').last().textContent(), /Réponse en mots/);
+  assert.equal(await p.locator('iframe.vue').count(), 2, 'les pages sont toujours là');
+  assert.equal(await p.locator('[data-a^="grand:"]').count(), 2, 'aucune version de plus');
+  await p.frameLocator('iframe.vue').last().locator('#t').waitFor({ timeout: 8000 });
+  assert.equal(await p.locator('.ai.err').count(), 0);
+  // Dans Working Bob, l'écran vide n'annonce pas seulement une création.
+  for (const x of ['new:code', 'theme:terminal', 'new:code']) { if (x === 'theme:terminal') assert.equal(await p.locator('#log h1').textContent(), 'Que voulez-vous créer ?'); await p.evaluate(x => { const b = document.createElement('button'); b.dataset.a = x; document.body.append(b); b.click(); b.remove(); }, x); await pause(400); }
+  assert.equal(await p.locator('#log h1').textContent(), 'Que voulez-vous faire ?');
+  assert.equal(await p.locator('#say').getAttribute('placeholder'), 'Votre demande');
+  // Working Bob n'impose rien à l'IA : ni personnage, ni style, ni format. Des faits, et toute la discussion.
+  const ordres = /Tu es Bob|UN SEUL fichier HTML|mots simples|phrases courtes|Va droit au but|Vouvoie|Tutoie|Réponds en français|réponds normalement|n’invente rien/;
+  await dire(p, 'Qui a gagné hier ?');
+  d = faux.vus.demandes.at(-1).messages;
+  assert.doesNotMatch(d[0].content, ordres);
+  assert.match(d[0].content, /^Nous sommes le .*\. La personne écrit en français\.\n\nCette discussion n’a pas d’accès à Internet\.$/);
+  assert.equal(d.at(-1).content, 'Qui a gagné hier ?');
+  assert.match(await p.locator('.ai').last().textContent(), /Réponse à : Qui a gagné hier/);
+  assert.equal(await p.locator('iframe.vue').count(), 0);
+  // Une page que l'IA écrit d'elle-même est montrée ; elle est ensuite jointe comme un fait, sans rien autour du message.
+  await dire(p, 'Fais une page libre');
+  d = faux.vus.demandes.at(-1).messages;
+  assert.deepEqual(d.map(m => m.role), ['system', 'user', 'assistant', 'user']); assert.equal(d[1].content, 'Qui a gagné hier ?'); assert.equal(d[3].content, 'Fais une page libre');
+  assert.equal(await p.locator('iframe.vue').count(), 1);
+  await dire(p, 'Et ensuite ?');
+  d = faux.vus.demandes.at(-1).messages;
+  assert.equal(d.length, 6); assert.equal(d.at(-1).content, 'Et ensuite ?');
+  assert.doesNotMatch(d[0].content, ordres); assert.match(d[0].content, /Page HTML actuelle de cette discussion :\n```html\n<!DOCTYPE html>[\s\S]*<\/html>\n```$/);
+  assert.doesNotMatch(JSON.stringify(d), /Voici le fichier actuel|Demande :/);
+  assert.equal(await p.locator('iframe.vue').count(), 1); assert.equal(await p.locator('.ai.err').count(), 0);
+  assert.deepEqual(soucis, []);
   await ctx.close();
 });
 
@@ -446,6 +524,24 @@ await etape('autorisation d’aller sur Internet : demander à chaque fois, puis
   await ctx.close();
 });
 
+await etape('outil Coder : la recherche sur Internet est proposée pour une question, pas pour une création', async () => {
+  const { p, ctx } = await ouvrir({ avant: avant + ';' + compte, routes: fausseCopie({}) });
+  await p.evaluate(() => document.querySelector('[data-a="go:plus"]').click()); await pause(300);
+  await toucher(p, 'new:code');
+  const n = faux.vus.demandes.length;
+  await p.fill('#say', 'Les derniers scores de Lyon ?'); await p.keyboard.press('Enter'); await pause(600);
+  assert.equal(await p.locator('#dlg[open] h1').textContent(), 'Chercher sur Internet');
+  assert.equal(faux.vus.demandes.length, n, 'rien ne part avant le choix');
+  await toucher(p, 'websans'); await p.waitForSelector('#vif', { state: 'detached', timeout: 20000 }); await pause(400);
+  assert.match(await p.locator('.ai').last().textContent(), /Réponse en mots/);
+  assert.equal(await p.locator('iframe.vue').count(), 0);
+  // « prix » ferait chercher une question ; une demande de création part telle quelle.
+  await dire(p, 'Un site pour comparer les prix du marché');
+  assert.equal(await p.locator('#dlg[open]').count(), 0);
+  assert.equal(await p.locator('iframe.vue').count(), 1);
+  await ctx.close();
+});
+
 await etape('lien de connexion non demandé ici : l’adresse est montrée, et rien ne se connecte sans accord', async () => {
   const routes = ctx => ctx.route(u => new URL(u).hostname.endsWith('.supabase.co'), r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }, body: JSON.stringify(new URL(r.request().url()).pathname === '/auth/v1/user' ? { id: 'u2', email: 'inconnu@exemple.fr' } : {}) }));
   const lien = '#access_token=a.b.c&refresh_token=r&expires_in=3600&type=magiclink', session = p => p.evaluate(() => localStorage.getItem('thanksbob-compte'));
@@ -560,7 +656,7 @@ await etape('site injoignable : la copie gardée le dit, et le mot part au retou
   await p.reload(); await p.waitForSelector('#app main'); await pause(600);
   assert.equal(await p.locator('html[data-copie]').count(), 0, 'à jour : rien à dire');
   await ctx.setOffline(true); await p.reload(); await p.waitForFunction(() => /Copie hors ligne/.test(document.querySelector('#toast').textContent));
-  assert.match(await vers(), /Working Bob [\d.]+ · .*Copie hors ligne, peut-être pas à jour$/); if (process.env.PHOTO) await p.screenshot({ path: process.env.PHOTO });
+  assert.match(await vers(), /Working Bob \(Beta\) [\d.]+ · .*Copie hors ligne, peut-être pas à jour$/); if (process.env.PHOTO) await p.screenshot({ path: process.env.PHOTO });
   await ctx.setOffline(false); await p.waitForFunction(() => !document.documentElement.dataset.copie); assert.doesNotMatch(await vers(), /Copie hors ligne/);
   assert.deepEqual(soucis.filter(x => !/Failed to load|ERR_INTERNET/.test(x)), []); await ctx.close();
 });
@@ -1088,7 +1184,7 @@ await etape('Working Bob s’ouvre sur la saisie : une phrase de Bob, le dernier
     await p.waitForFunction(() => document.querySelector('main .me')); assert.match(await p.locator('main').innerText(), /Changez le titre/);
     await pause(500); await p.reload(); await p.waitForSelector('main .me'); assert.equal(await p.locator('.ouv').count(), 0, 'une page rechargée reste où elle était');
     if (!tel) assert.match(await p.locator('nav.side .thr').innerText(), /vieux\s+Changez le titre/, 'le travail est dans le projet choisi');
-    await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'go:home'; document.body.append(b); b.click(); b.remove(); }); await toucher(p, 'lieux'); await toucher(p, 'lieu'); assert.match(await ou(), /Sans projet/);
+    await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'go:home'; document.body.append(b); b.click(); b.remove(); }); await toucher(p, 'lieux'); await toucher(p, 'lieu'); assert.match(await ou(), /Sans dépôt/);
     const n = await ctx.newPage(); await n.goto(p.url()); await n.waitForSelector('.ouv h1'); assert.match(await n.locator('.ouv h1').innerText(), /Bob/); assert.notEqual(await n.locator('.ouv h1').innerText(), await titre(), 'une autre phrase à l’ouverture suivante'); await n.close();
     assert.deepEqual(soucis.filter(x => !/api\.github|Error: projet/.test(x)), [], 'sans clé GitHub, seul le projet ne se lit pas'); await ctx.close();
   }
@@ -1255,7 +1351,7 @@ await etape('Working Bob dans un navigateur : le même menu et les mêmes param�
   for (const tel of [false, true]) {
     const { p, ctx, soucis } = await ouvrir({ avant, tel });
     const aller = async a => { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); }, a); await pause(200); };
-    await aller('theme:terminal'); await aller('go:home'); if (!tel) assert.match(await p.locator('nav.side').innerText(), /Nouveau travail\s+Projet GitHub/);
+    await aller('theme:terminal'); await aller('go:home'); if (!tel) assert.match(await p.locator('nav.side').innerText(), /Nouveau travail\s+Dépôt GitHub/);
     await aller('go:par'); const l = await p.locator('.rwn [data-a^="rg:"]').evaluateAll(l => l.map(b => b.dataset.a)); assert.ok(l.length >= 25 && l.includes('rg:copies') && l.includes('rg:mcp'), l.join());
     assert.equal(await p.locator('.rwf .bascule').count(), 1, 'le retour à Thanks Bob');
     for (const a of l) { await aller(a); const t = await p.locator('.rwf .sc').innerText(); assert.ok(t.length > 15 && !/undefined|\[object|NaN/.test(t), a + ' ' + t.slice(0, 80)); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('.rwf .sc').scrollWidth <= document.querySelector('.rwf .sc').clientWidth + 1), 'rien ne dépasse : ' + a); }
@@ -1470,6 +1566,244 @@ await etape('un message écrit mais pas envoyé revient après un rechargement, 
   await p.locator('#say').focus(); await p.keyboard.press('Enter'); await p.waitForSelector('#vif', { state: 'detached', timeout: 20000 }); await pause(700);
   await p.reload(); await p.waitForSelector('#app main'); assert.equal(await p.inputValue('#say'), '', 'une fois envoyé, il ne revient plus'); assert.match(await p.locator('#log').innerText(), /Réponse à : Une suite pas encore envoyée/);
   await ctx.close();
+});
+
+// ---------- Images et documents joints ----------
+/** Faux fournisseurs qui gardent tout ce qu'ils reçoivent. `regle(hote, corps)` rend une réponse d'erreur. */
+const guetteurs = (vus, regle = () => null) => async ctx => {
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, sse = l => l.map(e => (e.type ? `event: ${e.type}\n` : '') + 'data: ' + JSON.stringify(e) + '\n\n').join('');
+  for (const h of ['api.anthropic.com', 'api.openai.com', 'generativelanguage.googleapis.com', 'api.mistral.ai', 'api.x.ai', 'api.deepseek.com', 'api.groq.com', 'openrouter.ai', 'moi.exemple']) await ctx.route(`https://${h}/**`, async r => {
+    const q = r.request(); if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors }); const b = q.postDataJSON(), x = regle(h, b); vus.push({ h, b }); await pause(60);
+    if (x) return r.fulfill({ status: x.status, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify({ error: { message: x.dit } }) });
+    r.fulfill({ status: 200, headers: { ...cors, 'content-type': 'text/event-stream' }, body: h === 'api.anthropic.com'
+      ? sse([{ type: 'message_start', message: { id: 'm', type: 'message', role: 'assistant', model: b.model, content: [], stop_reason: null, usage: { input_tokens: 9, output_tokens: 1 } } }, { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } }, { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'Je vois.' } }, { type: 'content_block_stop', index: 0 }, { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 3 } }, { type: 'message_stop' }])
+      : h === 'api.openai.com' ? sse([{ type: 'response.output_text.delta', delta: 'Je vois.' }, { type: 'response.completed', response: { status: 'completed', model: b.model, output: [{ type: 'message', role: 'assistant', content: [{ type: 'output_text', text: 'Je vois.' }] }], usage: { input_tokens: 9, output_tokens: 3 } } }])
+      : sse([{ choices: [{ delta: { content: 'Je vois.' } }] }, { choices: [{ delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 9, completion_tokens: 3, total_tokens: 12 } }]) + 'data: [DONE]\n\n' });
+  });
+};
+/** Les images de chaque message de la personne : [[type, base64]…] par message. La forme de chaque fournisseur est vérifiée ici. */
+const recues = ({ h, b }) => (b.messages || b.input).filter(m => m.role === 'user').map(m => (Array.isArray(m.content) ? m.content : []).filter(x => !/text$/.test(x.type)).map(x => {
+  if (h === 'api.anthropic.com') { assert.equal(x.type, 'image'); assert.equal(x.source.type, 'base64'); return [x.source.media_type, x.source.data]; }
+  const u = h === 'api.openai.com' ? (assert.equal(x.type, 'input_image'), x.image_url) : (assert.equal(x.type, 'image_url'), x.image_url.url), m = /^data:([^;]+);base64,(.+)$/.exec(u); assert.ok(m, 'une adresse data: ' + String(u).slice(0, 40)); return [m[1], m[2]];
+}));
+const ecritDe = m => typeof m.content === 'string' ? m.content : m.content.find(x => /text$/.test(x.type)).text;
+/** Largeur et hauteur d'une image reçue, lue par un vrai navigateur, avec la couleur d'un point (x, y entre 0 et 1). */
+const decoder = (p, [type, b64], x = .5, y = .5) => p.evaluate(async ([type, b64, x, y]) => { const i = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], { type })), c = new OffscreenCanvas(i.width, i.height), g = c.getContext('2d'); g.drawImage(i, 0, 0); return [i.width, i.height, ...g.getImageData(x * i.width | 0, y * i.height | 0, 1, 1).data].slice(0, 5); }, [type, b64, x, y]);
+/** Une image faite dans la page : une couleur, et du texte lisible si `t`. */
+const peinte = async (p, { l = 600, h = 400, c = 'red', t = '', type = 'image/png' } = {}) => Buffer.from(await p.evaluate(async ([l, h, c, t, type]) => { const o = new OffscreenCanvas(l, h), g = o.getContext('2d'); g.fillStyle = c; g.fillRect(0, 0, l, h); if (t) { g.fillStyle = '#fff'; g.fillRect(0, 0, l, h * .7); g.fillStyle = '#000'; g.font = '30px sans-serif'; t.split('\n').forEach((x, i) => g.fillText(x, 20, 50 + i * 45)); } const b = new Uint8Array(await (await o.convertToBlob({ type })).arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 9999) s += String.fromCharCode(...b.subarray(i, i + 9999)); return btoa(s); }, [l, h, c, t, type]), 'base64');
+/** Joint des fichiers [[nom, octets, type]] en les déposant sur la page, ou en les collant. */
+const joindre = async (p, l, voie = 'drop', plus = {}) => { await p.evaluate(([l, voie, plus]) => { const d = new DataTransfer(); for (const [n, b, t] of l) d.items.add(new File([Uint8Array.from(atob(b), c => c.charCodeAt(0))], n, { type: t || '' })); for (const [k, v] of Object.entries(plus)) d.setData(k, v); dispatchEvent(voie === 'paste' ? new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true }) : new DragEvent('drop', { dataTransfer: d, bubbles: true, cancelable: true })); }, [l.map(([n, b, t]) => [n, b.toString('base64'), t]), voie, plus]); };
+const jointe = p => p.waitForSelector('.piece', { timeout: 20000 });
+const IAS = { openai: ['gpt-6.2-sol', 'GPT-6.2 Sol'], anthropic: ['claude-opus-5-6', 'Claude Opus 5.6'], google: ['google~gemini-4-neon', 'Gemini 4 Neon'], mistral: ['mistral~mistral-5-flash', 'Mistral 5 Flash'], xai: ['xai~grok-4.7', 'Grok 4.7'], groq: ['groq~meta-llama/llama-4-scout-17b-16e-instruct', 'Llama 4 Scout'], openrouter: ['openrouter~qwen/qwen3-vl-235b', 'Qwen3 VL'], deepseek: ['deepseek~deepseek-v4-pro', 'DeepSeek V4 Pro'] };
+const cle = (...f) => Object.fromEntries(f.map(f => [f, [{ id: IAS[f][0], n: IAS[f][1], c: 200000 }]])), idDe = f => 'p-' + encodeURIComponent(IAS[f][0]);
+const PAROLES = 'Le bouton Enregistrer ne marche pas\nErreur 404 sur la page des tarifs\nTotal de la facture : 128 euros';
+
+await etape('images : une capture en .png, avec du texte dessus, arrive entière chez chaque IA qui voit, dans la forme qu’elle attend', async () => {
+  for (const f of ['openai', 'anthropic', 'google', 'mistral', 'xai', 'groq', 'openrouter', 'serveur', 'openai-wb']) {
+    const vus = [], q = f.split('-')[0], sien = q === 'serveur'; const { p, ctx, soucis } = await ouvrir({ avant: sien ? avant.replace(/http:\/\/127\.0\.0\.1:' \+ port/, "https://moi.exemple'") : avecCles(cle(q), { model: idDe(q) }), routes: guetteurs(vus) });
+    if (/wb/.test(f)) { await agis(p, 'theme:terminal'); await agis(p, 'go:home'); }
+    const png = await peinte(p, { l: 900, h: 600, c: 'red', t: PAROLES }); await joindre(p, [['capture.png', png, 'image/png']]); await jointe(p); await dire(p, 'Que vois-tu ?');
+    assert.equal(vus.length, 1, f); const [im] = recues(vus[0]).at(-1); assert.ok(im, f + ' : l’image est partie, pas seulement son texte'); assert.equal(im[0], 'image/jpeg', f);
+    const [l, h, r, v] = await decoder(p, im, .5, .9); assert.deepEqual([l, h], [900, 600], f); assert.ok(r > 240 && v < 20, f + ' : les bonnes couleurs ' + r + ' ' + v);
+    // La question suivante parle encore de l'image : elle repart, avec son premier message.
+    await dire(p, 'Et en bas à gauche ?'); const s = recues(vus[1]); assert.deepEqual(s.map(x => x.length), [1, 0], f + ' : l’image d’avant est encore là'); assert.equal(s[0][0][1], im[1]);
+    assert.deepEqual(soucis, [], f); await ctx.close();
+  }
+});
+
+await etape('images : plusieurs à la fois, envoyées pendant la lecture, collées l’une après l’autre, dans une discussion passée d’une IA à l’autre', async () => {
+  const vus = [], { p, ctx, soucis } = await ouvrir({ avant: avecCles(cle('openai', 'anthropic', 'deepseek'), { model: idDe('anthropic') }), routes: guetteurs(vus) });
+  const im = async c => ['i-' + c + '.png', await peinte(p, { c }), 'image/png'];
+  await joindre(p, [await im('red'), await im('blue')]); await jointe(p); assert.equal(await p.locator('.piece b').innerText(), '2 fichiers');
+  await dire(p, 'Compare'); assert.deepEqual(recues(vus[0]).map(x => x.length), [2]); assert.ok((await decoder(p, recues(vus[0])[0][1]))[4] > 200, 'dans l’ordre'); assert.equal(await p.locator('img.ph').count(), 2);
+  // Deux captures collées à la suite : la seconde s'ajoute à la première. Un message vide suffit.
+  await joindre(p, [await im('lime')], 'paste'); await jointe(p); await joindre(p, [await im('yellow')], 'paste'); await p.waitForFunction(() => /2 fichiers/.test(document.querySelector('.piece')?.innerText || ''));
+  await dire(p, ''); assert.deepEqual(recues(vus[1]).map(x => x.length), [2, 2]);
+  // La discussion passe à ChatGPT : les images déjà envoyées suivent toutes.
+  await agis(p, 'ciok:' + idDe('openai')); await joindre(p, [await im('black'), await im('white'), await im('gray')], 'drop'); await jointe(p); await dire(p, 'Et celles-ci ?');
+  assert.equal(vus[2].h, 'api.openai.com'); assert.deepEqual(recues(vus[2]).map(x => x.length), [2, 2, 3]);
+  // Envoyé pendant la lecture d'un grand fichier : le message attend l'image.
+  const grande = await peinte(p, { l: 5000, h: 4000, c: 'green' }); await joindre(p, [['grande.png', grande, 'image/png']]); await p.fill('#say', 'Envoyé tout de suite'); await p.keyboard.press('Enter');
+  await p.waitForFunction(() => /Envoyé tout de suite/.test(document.querySelector('#log')?.innerText || ''), null, { timeout: 20000 }); await p.waitForSelector('#vif', { state: 'detached' }); await pause(300);
+  const g = recues(vus[3]).at(-1); assert.equal(g.length, 1, 'le message est parti avec son image'); assert.deepEqual((await decoder(p, g[0])).slice(0, 2), [1568, 1254]);
+  // Des cellules copiées d'un tableur arrivent avec leur dessin : c'est le texte qui se colle.
+  await joindre(p, [['image.png', await peinte(p), 'image/png']], 'paste', { 'text/plain': 'a\tb', 'text/html': '<table><tr><td>a</td><td>b</td></tr></table>' }); await pause(400); assert.equal(await p.locator('.piece').count(), 0);
+  assert.deepEqual(soucis, []); await ctx.close();
+});
+
+await etape('images : une IA qui ne lit que du texte n’en reçoit jamais ; une autre est proposée d’un bouton, ou prise en mode Auto', async () => {
+  let vus = [], { p, ctx, soucis } = await ouvrir({ avant: avecCles(cle('deepseek', 'openai'), { model: idDe('deepseek') }), routes: guetteurs(vus) });
+  const png = ['photo.png', await peinte(p, { t: PAROLES, l: 900, h: 600 }), 'image/png'];
+  await joindre(p, [png]); await jointe(p); await p.fill('#say', 'Que vois-tu ?'); await p.keyboard.press('Enter'); await p.waitForSelector('#dlg[open]');
+  assert.match(await p.locator('#dlg').innerText(), /DeepSeek V4 Pro ne lit que du texte\. GPT-6\.2 Sol lit aussi les images\./); assert.equal(vus.length, 0, 'rien n’est parti');
+  await p.locator('#dlg [data-a^="voiravec:"]').click(); await p.waitForFunction(() => /Je vois/.test(document.querySelector('#log')?.innerText || '')); await pause(300);
+  assert.equal(vus[0].h, 'api.openai.com'); assert.equal(recues(vus[0])[0].length, 1); assert.equal(ecritDe(vus[0].b.input[0]), 'Que vois-tu ?', 'le message est gardé');
+  // De retour chez DeepSeek, l'image d'avant ne part pas, et l'IA le sait.
+  await agis(p, 'ciok:' + idDe('deepseek')); await dire(p, 'Et la suite ?'); assert.equal(vus[1].h, 'api.deepseek.com'); assert.doesNotMatch(JSON.stringify(vus[1].b), /image_url|base64/); assert.match(ecritDe(vus[1].b.messages[1]), /non transmises : 1\. Cette IA ne lit que du texte/);
+  // Seulement le texte de l'image, lu ici.
+  await joindre(p, [png]); await jointe(p); await p.fill('#say', 'Et ici ?'); await p.keyboard.press('Enter'); await p.waitForSelector('#dlg[open]'); await toucher(p, 'voirtexte');
+  await p.waitForFunction(() => document.querySelectorAll('.ai').length === 3 && !document.querySelector('#vif'), null, { timeout: 30000 }); assert.match(ecritDe(vus[2].b.messages.at(-1)), /Erreur 404 sur la page des tarifs/); assert.doesNotMatch(JSON.stringify(vus[2].b), /image_url/);
+  assert.deepEqual(soucis, []); await ctx.close();
+  // Mode Auto : l'IA qui voit est prise, pour la question suivante aussi.
+  vus = []; ({ p, ctx } = await ouvrir({ avant: avecCles(cle('deepseek', 'openai')), routes: guetteurs(vus) }));
+  await dire(p, 'Bonjour'); assert.equal(vus[0].h, 'api.deepseek.com'); await joindre(p, [png]); await jointe(p); await dire(p, 'Que vois-tu ?'); await dire(p, 'Et en bas ?');
+  assert.deepEqual(vus.slice(1).map(v => v.h), ['api.openai.com', 'api.openai.com']); assert.deepEqual(vus.slice(1).map(v => recues(v).map(x => x.length)), [[0, 1], [0, 1, 0]]); await ctx.close();
+});
+
+await etape('images : trente par message, trente en tout dans la discussion, et la suite est dite', async () => {
+  const vus = [], { p, ctx } = await ouvrir({ avant: avecCles(cle('openai', 'groq'), { model: idDe('openai') }), routes: guetteurs(vus) }), r = await peinte(p);
+  await joindre(p, Array.from({ length: 31 }, (_, i) => [i + '.png', r, 'image/png'])); await jointe(p); await pause(200); assert.match(await p.locator('#toast').innerText(), /^30 fichiers au plus/); await dire(p, 'Compare'); assert.equal(recues(vus[0]).at(-1).length, 30);
+  await joindre(p, [['de-plus.png', r, 'image/png']]); await jointe(p); await dire(p, 'Et elle ?'); assert.deepEqual(recues(vus[1]).map(x => x.length), [29, 1]); assert.match(ecritDe(vus[1].b.input.filter(m => m.role === 'user')[0]), /non renvoyées : 1\. Seules les plus récentes repartent/); await ctx.close();
+});
+
+await etape('images : une IA inconnue qui refuse l’image rend le message et l’image, et ce refus est retenu', async () => {
+  const vus = [], { p, ctx } = await ouvrir({ avant: avecCles({ ...cle('openai'), groq: [{ id: 'groq~nouvelle-ia', n: 'Nouvelle IA', c: 128000 }] }, { model: 'p-groq~nouvelle-ia' }), routes: guetteurs(vus, (h, b) => h === 'api.groq.com' && /image_url/.test(JSON.stringify(b)) ? { status: 400, dit: 'messages[1].content must be a string: this model does not support image input' } : null) });
+  await joindre(p, [['photo.png', await peinte(p), 'image/png']]); await jointe(p); await p.fill('#say', 'Que vois-tu ?'); await p.keyboard.press('Enter'); await p.waitForSelector('#dlg[open]', { timeout: 10000 });
+  assert.match(await p.locator('#dlg').innerText(), /Nouvelle IA ne lit que du texte\. GPT-6\.2 Sol lit aussi les images/); assert.equal(await p.locator('.ai').count(), 0, 'aucune réponse en erreur'); assert.equal(await p.locator('.piece').count(), 1);
+  await p.locator('#dlg [data-a^="voiravec:"]').click(); await p.waitForFunction(() => /Je vois/.test(document.querySelector('#log')?.innerText || '')); assert.deepEqual(vus.map(v => v.h), ['api.groq.com', 'api.openai.com']); assert.equal(recues(vus[1]).at(-1).length, 1);
+  await agis(p, 'ciok:p-groq~nouvelle-ia'); await dire(p, 'Merci'); assert.equal(vus.length, 3); assert.doesNotMatch(JSON.stringify(vus[2].b), /image_url/); await ctx.close();
+  // Plus d'images que ce fournisseur n'en accepte : rien ne part, le message et les images restent.
+  const v2 = [], { p: q, ctx: c2 } = await ouvrir({ avant: avecCles(cle('groq'), { model: idDe('groq') }), routes: guetteurs(v2) }), r = await peinte(q);
+  await joindre(q, [1, 2, 3, 4, 5, 6].map(i => [i + '.png', r, 'image/png'])); await jointe(q); await q.fill('#say', 'Compare'); await q.keyboard.press('Enter'); await pause(500); assert.match(await q.locator('#toast').innerText(), /Llama 4 Scout accepte 5 images au plus par message/); assert.equal(v2.length, 0); assert.equal(await q.locator('.piece').count(), 1); assert.equal(await q.locator('#say').inputValue(), 'Compare'); await c2.close();
+});
+
+await etape('images : une IA de l’appareil reçoit une petite image, une seule, et le texte lu ici quand il y en a', async () => {
+  // Le moteur est remplacé par un faux, qui garde ce qu'il reçoit : aucun modèle n'est téléchargé.
+  const faux = `export class LoggerWithoutDebug {} export class Wllama { setCompat() {} exit() { return Promise.resolve(); } cacheManager = { getMetadata: async () => ({ originalSize: 5 }), getNameFromURL: async u => u, getSize: async () => 5, download: async () => {}, delete: async () => {} };
+    async loadModelFromUrl(s) { (window.recu ||= []).push({ vue: !!s.mmprojUrl }); } async createChatCompletion({ messages }) { window.recu.push(messages); return (async function* () { yield { choices: [{ delta: { content: 'Je vois.' } }] }; })(); } }`;
+  const { p, ctx, soucis } = await ouvrir({ avant: avecCles({}, { model: 'm3' }), routes: ctx => ctx.route(u => new URL(u).pathname.endsWith('/moteur/wllama.js'), r => r.fulfill({ contentType: 'text/javascript', body: faux })) });
+  await joindre(p, [['a.png', await peinte(p, { l: 900, h: 600 }), 'image/png'], ['b.png', await peinte(p, { c: 'blue' }), 'image/png']]); await jointe(p); await dire(p, 'Que vois-tu ?');
+  const vu = () => p.evaluate(async () => { const l = window.recu.filter(Array.isArray).at(-1); return Promise.all(l.map(async m => typeof m.content === 'string' ? m.content : await Promise.all(m.content.map(async x => x.type === 'image' ? await createImageBitmap(new Blob([x.data])).then(i => [i.width, i.height]) : x.text)))); });
+  assert.equal(await p.evaluate(() => window.recu[0].vue), true, 'ouverte avec de quoi voir'); assert.deepEqual((await vu()).at(-1), [[320, 213], 'Que vois-tu ?']); assert.match(await p.locator('#toast').innerText(), /ne lit qu’une image à la fois/);
+  await dire(p, 'Et en bas ?'); const s = await vu(); assert.deepEqual(s.at(-3)[0], [320, 213], 'la question suivante la voit encore'); assert.equal(s.at(-1), 'Et en bas ?');
+  await joindre(p, [['capture.png', await peinte(p, { l: 900, h: 600, t: PAROLES }), 'image/png']]); await jointe(p); await dire(p, 'Lis'); const t = (await vu()).at(-1); assert.equal(typeof t, 'string'); assert.match(t, /Erreur 404 sur la page des tarifs/, 'le texte de la capture est lu ici');
+  assert.deepEqual(soucis, []); await ctx.close();
+});
+
+await etape('documents : le contenu compte, pas le nom ; un fichier vide, abîmé ou protégé le dit ; les pages scannées partent en images', async () => {
+  const vus = [], { p, ctx } = await ouvrir({ avant: avecCles(cle('openai'), { model: idDe('openai') }), routes: guetteurs(vus) }), lire = n => readFile(new URL('fichiers/' + n, import.meta.url));
+  const refuse = async (n, o, motif, t) => { await joindre(p, [[n, o, t]]); await p.waitForFunction(() => { const t = document.querySelector('#toast'); return t && !t.hidden && !/^Lecture/.test(t.innerText); }); assert.match(await p.locator('#toast').innerText(), motif); assert.equal(await p.locator('.piece').count(), 0, n); await pause(100); };
+  const png = await peinte(p);
+  await refuse('vide.png', Buffer.alloc(0), /^vide\.png est vide/); await refuse('abime.png', png.subarray(0, 60), /abîmé ou incomplet/, 'image/png'); await refuse('texte.png', Buffer.from('pas une image'), /abîmé ou incomplet/);
+  await refuse('abime.pdf', Buffer.from('%PDF-1.4\nrien'), /abîmé ou incomplet/); await refuse('protege.pdf', await lire('protege.pdf'), /protégé par un mot de passe/); await refuse('photo.tif', Buffer.from('II*\0rienrienrien'), /TIFF/);
+  const envoie = async (n, o, t) => { await joindre(p, [[n, o, t]]); await jointe(p); await dire(p, 'Lis'); return recues(vus.at(-1)).at(-1); };
+  assert.equal((await envoie('sans-extension', png)).length, 1, 'un PNG sans extension ni type'); assert.equal((await envoie('photo.PNG', await peinte(p, { type: 'image/jpeg' }), 'application/octet-stream')).length, 1, 'un JPEG nommé .PNG');
+  const [h] = await envoie('IMG_0001.HEIC', await lire('iphone.heic')); assert.deepEqual((await decoder(p, h)).slice(0, 2), [96, 64], 'une photo d’iPhone');
+  const [mini] = await envoie('point.png', await peinte(p, { l: 1, h: 1 }), 'image/png'); assert.deepEqual((await decoder(p, mini)).slice(0, 2), [32, 32], 'une image minuscule est agrandie : plusieurs IA la refuseraient');
+  await joindre(p, [['scan.pdf', await lire('scan.pdf'), 'application/pdf']]); await jointe(p); await dire(p, 'Lis'); assert.equal(recues(vus.at(-1)).at(-1).length, 12, 'toutes les pages scannées');
+  await joindre(p, [['long.txt', Buffer.from('Une ligne assez longue.\n'.repeat(4000))], ['court.md', Buffer.from('# La fin')]]); await jointe(p); await dire(p, 'Lis'); const t = ecritDe(vus.at(-1).b.input.at(-1)); assert.match(t, /Seul le début est joint : \d+ caractères sur 95999/); assert.match(t, /# La fin$/, 'le petit fichier n’est pas mangé par le grand');
+  await ctx.close();
+});
+
+// ---------- La dictée de l'appareil ----------
+// Un faux micro (du son fabriqué : une voix imitée, un souffle, ou les deux) et une fausse écoute, qui « entend » ce que l'essai lui dit,
+// même dans un bruit : comme le vrai moteur, qui invente une phrase quand personne ne parle. `scene` règle le tout depuis l'essai.
+const fauxMicro = () => {
+  if (origin === 'null') return;
+  const o = JSON.parse(localStorage.getItem('thanksbob1') || 'null'); if (o && !sessionStorage.getItem('dic')) { sessionStorage.setItem('dic', 1); o.dic = 'ici'; localStorage.setItem('thanksbob1', JSON.stringify(o)); }
+  const sc = globalThis.scene = { son: 'voix', dit: 'Bonjour Bob.', doute: false, panne: '', installe: false, recu: 0, delai: 150, micro: '', flux: [], demandes: [], ouverts: 0 };
+  if (!navigator.mediaDevices) Object.defineProperty(navigator, 'mediaDevices', { value: {} });
+  navigator.mediaDevices.getUserMedia = async () => {
+    sc.ouverts++; if (sc.micro) throw Object.assign(new Error(sc.micro), { name: sc.micro });
+    const c = new AudioContext({ sampleRate: 16000 }), n = 16000 * 4, b = c.createBuffer(1, n, 16000), d = b.getChannelData(0); let g = 7, r = 0;
+    for (let i = 0; i < n; i++) { const t = i / 16000, syl = t % .25, env = syl < .18 ? Math.sin(Math.PI * syl / .18) ** 2 : 0; g = (g * 1664525 + 1013904223) >>> 0; r = .96 * r + (g / 2 ** 32 * 2 - 1) * .1; d[i] = (sc.son !== 'bruit' && t > .4 && t < 2.6 ? .25 * env * (Math.sin(880 * t) + .5 * Math.sin(1760 * t)) : 0) + (sc.son === 'bruit' ? r * .15 : sc.son === 'longue' ? r * .04 : 0); }
+    // La voix se tait après 2,6 s, et recommence toutes les quatre secondes si `sc.son` est « longue ».
+    const s = c.createBufferSource(), dest = c.createMediaStreamDestination(); s.buffer = b; s.loop = sc.son !== 'voix'; s.connect(dest); s.start(); sc.flux.push(dest.stream); return dest.stream;
+  };
+  const W = globalThis.Worker;
+  globalThis.Worker = class extends W {
+    constructor(u, x) {
+      if (!String(u).includes('ecoute.js')) return super(u, x);
+      super(URL.createObjectURL(new Blob([''], { type: 'text/javascript' })));
+      this.postMessage = m => { sc.demandes.push(m.son ? Math.round(m.son.length / 1600) / 10 : 'prêt'); const dire = d => setTimeout(() => this.onmessage?.({ data: d }), 0);
+        if (!sc.installe) { dire({ prepare: 1 }); if (sc.recu) dire({ recu: sc.recu }); }
+        setTimeout(() => { if (sc.panne) return dire({ erreur: 'essai', cause: sc.panne }); sc.installe = true; if (m.son) dire({ part: 1 }); dire(m.son ? { texte: sc.dit, doute: sc.doute, langue: 'fr' } : { texte: '', pret: 1 }); }, sc.delai); };
+    }
+  };
+};
+const micro = `;(${fauxMicro})()`, installee = `;if (origin !== 'null') localStorage.setItem('thanksbob-voix-base', 1)`;
+const vifs = p => p.evaluate(() => scene.flux.flatMap(f => f.getTracks().map(t => t.readyState)).filter(x => x === 'live').length);
+const bulle = p => p.evaluate(() => { const t = document.querySelector('#toast'); return t.hidden ? '' : t.textContent; });
+const jusqua = (p, re, ms = 15000) => p.waitForFunction(r => { const t = document.querySelector('#toast'); return !t.hidden && new RegExp(r).test(t.textContent); }, re.source, { timeout: ms });
+
+await etape('dictée : un bruit sans voix n’envoie rien, une phrase part, deux appuis n’ouvrent qu’un micro', async () => {
+  const { p, ctx, soucis } = await ouvrir({ avant: avant + micro + installee }), n = faux.vus.demandes.length, mic = p.locator('[data-a^="mic:"]').first();
+  // Le souffle d'une pièce, sans personne qui parle : la fausse écoute inventerait une phrase, comme la vraie.
+  await p.evaluate(() => { scene.son = 'bruit'; scene.dit = 'Je vous invite à vous faire une autre vidéo.'; });
+  await mic.dispatchEvent('click'); await mic.dispatchEvent('click'); await p.waitForSelector('#dlg[open] #ouï'); await pause(2500);
+  assert.equal(await p.evaluate(() => scene.ouverts), 1, 'un seul micro, même en appuyant deux fois'); assert.equal(await vifs(p), 1);
+  assert.match(await p.locator('#dur').innerText(), /^0:0[1-3]$/, 'le temps passe à l’écran'); assert.notEqual(await p.locator('#dlg .niv i').evaluate(e => e.style.width), '0%', 'le niveau du micro se voit');
+  await toucher(p, 'dit:ask'); await jusqua(p, /rien entendu/); assert.equal(faux.vus.demandes.length, n, 'rien n’est parti à l’IA'); assert.equal(await vifs(p), 0, 'le micro est rendu');
+  assert.deepEqual(await p.evaluate(() => scene.demandes.filter(x => x !== 'prêt')), [], 'un bruit n’est même pas donné à l’écoute');
+  // Une vraie phrase : elle s'écrit pendant qu'on écoute encore, et part à « Terminé ».
+  await p.evaluate(() => { scene.son = 'voix'; scene.dit = 'Écris un poème court.'; });
+  await toucher(p, 'mic:ask'); await p.waitForFunction(() => document.querySelector('#ouï')?.textContent === 'Écris un poème court.', null, { timeout: 12000 });
+  await toucher(p, 'dit:ask'); await p.waitForSelector('.me', { timeout: 8000 }).catch(async () => { throw new Error('rien n’est parti : ' + await bulle(p) + ' / ' + await p.inputValue('#say').catch(() => '?') + ' / ' + soucis.join()); }); assert.equal(await p.locator('.me').first().innerText(), 'Écris un poème court.'); assert.equal(await vifs(p), 0);
+  assert.equal(await p.evaluate(() => scene.demandes.filter(x => x !== 'prêt').length), 1, 'écrit une seule fois, pendant qu’on parlait');
+  await p.waitForSelector('#vif', { state: 'detached', timeout: 20000 });
+  // Annuler, ou Échap : le micro est rendu, et le bouton marche encore.
+  for (const sortie of ['muet', 'Escape']) { await toucher(p, 'mic:ask'); await p.waitForSelector('#dlg[open] #ouï'); await pause(400); assert.equal(await vifs(p), 1); sortie === 'muet' ? await toucher(p, 'muet') : await p.keyboard.press('Escape'); await pause(300); assert.equal(await vifs(p), 0, sortie); }
+  assert.deepEqual(soucis, []); await ctx.close();
+});
+
+await etape('dictée : un texte douteux, ou long, attend dans la zone d’écriture au lieu de partir', async () => {
+  const { p, ctx, soucis } = await ouvrir({ avant: avant + micro + installee }), n = faux.vus.demandes.length;
+  await p.evaluate(() => { scene.doute = true; scene.dit = 'Peut-être autre chose.'; });
+  await toucher(p, 'mic:ask'); await pause(3800); await toucher(p, 'dit:ask'); await jusqua(p, /Relisez avant d’envoyer/);
+  assert.equal(await p.inputValue('#say'), 'Peut-être autre chose.'); assert.equal(faux.vus.demandes.length, n, 'rien n’est parti');
+  // Plus de vingt secondes : même sûr, le texte se relit. Le souffle continue, la voix revient toutes les quatre secondes.
+  await p.fill('#say', ''); await p.evaluate(() => { scene.doute = false; scene.son = 'longue'; scene.dit = 'Une phrase.'; });
+  await toucher(p, 'mic:ask'); await pause(21500); assert.match(await p.locator('#ouï').innerText(), /Une phrase\./, 'le texte s’écrit pendant qu’on parle');
+  await toucher(p, 'dit:ask'); await jusqua(p, /Relisez avant d’envoyer/); assert.match(await p.inputValue('#say'), /^Une phrase\.( Une phrase\.)+$/); assert.equal(faux.vus.demandes.length, n);
+  assert.deepEqual(soucis, []); await ctx.close();
+});
+
+await etape('dictée : elle s’installe avant d’écouter, dit pourquoi elle échoue, et garde l’enregistrement', async () => {
+  const { p, ctx, soucis } = await ouvrir({ avant: avant + micro }), n = faux.vus.demandes.length;
+  // Première fois, sans connexion : la raison est dite, et le micro ne s'est pas ouvert pour rien.
+  await p.evaluate(() => { scene.panne = 'reseau'; });
+  await toucher(p, 'mic:ask'); assert.match(await p.locator('#dlg').innerText(), /77 Mo/); await toucher(p, 'accorder'); await jusqua(p, /Pas de connexion Internet/);
+  assert.equal(await p.evaluate(() => scene.ouverts), 0, 'on ne fait pas parler pour rien');
+  for (const [c, re] of [['occupe', /occupé\. Réessayez dans une minute/], ['empreinte', /n’a pas pu être vérifié/], ['abime', /abîmée/]]) { await p.evaluate(c => { scene.panne = c; }, c); await toucher(p, 'mic:ask'); await toucher(p, 'accorder'); await jusqua(p, re); }
+  // Les octets arrivent d'Internet : l'installation s'annonce, puis l'écoute s'ouvre toute seule.
+  await p.evaluate(() => { scene.panne = ''; scene.recu = 40e6; scene.delai = 900; }); const vus = [];
+  await toucher(p, 'mic:ask'); await toucher(p, 'accorder'); for (let i = 0; i < 30 && !await p.locator('#dlg[open] #ouï').count(); i++) { vus.push(await bulle(p)); await pause(100); }
+  assert.ok(vus.some(t => /Installation du complément : 40 Mo sur 77 Mo/.test(t)), vus.join('|')); await p.waitForSelector('#dlg[open] #ouï'); await toucher(p, 'muet');
+  // Déjà installée, la page rouverte : plus un mot d'installation, puisque rien ne se télécharge.
+  await p.reload(); await p.waitForSelector('#app main'); await p.evaluate(() => { scene.delai = 700; scene.dit = 'Bonjour Bob.'; }); vus.length = 0;
+  await toucher(p, 'mic:ask'); for (let i = 0; i < 12; i++) { vus.push(await bulle(p)); await pause(100); }
+  assert.ok(!vus.some(t => /Installation/.test(t)), vus.join('|'));
+  // Une panne pendant qu'on dicte : l'enregistrement est gardé, « Réessayer » l'écrit sans reparler.
+  await p.evaluate(() => { scene.panne = 'occupe'; }); await pause(3200); await toucher(p, 'dit:ask'); await jusqua(p, /occupé.*Votre enregistrement est gardé/); assert.equal(faux.vus.demandes.length, n);
+  const ouverts = await p.evaluate(() => { scene.panne = ''; return scene.ouverts; });
+  await p.locator('#toast button').click(); await p.waitForSelector('.me'); assert.equal(await p.locator('.me').first().innerText(), 'Bonjour Bob.'); assert.equal(await p.evaluate(() => scene.ouverts), ouverts, 'sans rouvrir le micro');
+  assert.deepEqual(soucis.filter(x => !/essai/.test(x)), []); await ctx.close();
+});
+
+await etape('dictée : pas de micro, micro refusé ou pris, chacun a son message ; l’exemple de voix dit quand il ne peut pas parler', async () => {
+  const { p, ctx, soucis } = await ouvrir({ avant: avant + micro + installee });
+  for (const [nom, re] of [['NotFoundError', /Aucun micro n’est branché/], ['NotAllowedError', /Autorisez le micro pour dicter/], ['NotReadableError', /utilisé par une autre application/]]) {
+    await p.evaluate(n => { scene.micro = n; }, nom); await toucher(p, 'mic:ask'); await jusqua(p, re); assert.equal(await p.locator('#dlg[open]').count(), 0, 'la fenêtre se referme');
+  }
+  // Paramètres, « Écouter un exemple », dans un navigateur sans voix : le même message que sous une réponse.
+  await p.evaluate(() => { Object.defineProperty(globalThis, 'speechSynthesis', { configurable: true, value: { getVoices: () => [], cancel() {}, speak() {} } }); });
+  await toucher(p, 'go:par'); await toucher(p, 'rg:voix'); await toucher(p, 'essai'); await jusqua(p, /La lecture à voix haute n’est pas disponible ici/);
+  // La langue de la dictée et sa précision se règlent ici, tailles comprises.
+  assert.deepEqual(await p.locator('[data-a^="rgdl:"]').allInnerTexts(), ['Automatique', 'Français', 'English', 'Español', 'Deutsch', '日本語', '한국어']);
+  assert.deepEqual(await p.locator('[data-a^="rgdm:"]').allInnerTexts(), ['Éclair · 41 Mo', 'Rapide · 77 Mo', 'Précise · 249 Mo']); assert.equal(await p.locator('[data-a="rgdm:base"]').getAttribute('aria-pressed'), 'true', '« Rapide » d’abord');
+  await toucher(p, 'rgdl:en'); assert.equal(await p.locator('[data-a="rgdl:en"]').getAttribute('aria-pressed'), 'true');
+  assert.deepEqual(soucis, []); await ctx.close();
+});
+
+await etape('dictée du navigateur : quand elle ne marche pas, celle de l’appareil se propose d’un bouton et le choix est retenu', async () => {
+  const faussePanne = () => { if (origin === 'null') return; globalThis.panneReco = 'network'; const R = class { start() { setTimeout(() => globalThis.panneReco && this.onerror?.({ error: globalThis.panneReco }), 50); } stop() {} abort() {} }; globalThis.SpeechRecognition = globalThis.webkitSpeechRecognition = R; };
+  const { p, ctx, soucis } = await ouvrir({ avant: avant + micro + installee + `;(${faussePanne})();if (origin !== 'null') { const o = JSON.parse(localStorage.getItem('thanksbob1')); delete o.dic; localStorage.setItem('thanksbob1', JSON.stringify(o)); }` });
+  await toucher(p, 'mic:ask'); await jusqua(p, /La dictée du navigateur ne marche pas ici/); assert.equal(await p.locator('#toast button').innerText(), 'Dicter sur cet appareil');
+  await p.locator('#toast button').click(); await p.waitForSelector('#dlg[open] .niv'); assert.match(await p.locator('#dlg').innerText(), /Votre voix reste sur cet appareil/); await toucher(p, 'muet');
+  await toucher(p, 'go:par'); await toucher(p, 'rg:voix'); assert.equal(await p.locator('[data-a^="rgdic:"][aria-pressed="true"]').getAttribute('data-a'), 'rgdic:ici', 'le choix est retenu');
+  // Le navigateur écoute mais ne rend rien : même proposition.
+  await toucher(p, 'rgdic:'); await toucher(p, 'go:home'); await p.evaluate(() => { globalThis.panneReco = ''; }); await toucher(p, 'mic:ask'); await pause(300); await toucher(p, 'dit:ask'); await jusqua(p, /Je n’ai rien entendu/); assert.equal(await p.locator('#toast button').innerText(), 'Dicter sur cet appareil');
+  assert.deepEqual(soucis, []); await ctx.close();
 });
 
 await nav.close(); serveur.close(); faux.s.close();

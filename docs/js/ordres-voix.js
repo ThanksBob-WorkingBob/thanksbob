@@ -17,8 +17,13 @@ const S = '(?:session|discussion|conversation|travail|tache|chat|task|thread|sit
 const re = t => new RegExp('^' + t + '$', 'u');
 const PAGES = [['par', /^(parametres|reglages|settings|preferences|einstellungen|ajustes|configuracion)$/], ['prs', /^(pull requests?|demandes de fusion|prs?)$/], ['tickets', /^(tickets?|issues?)$/], ['usage', /^(utilisation|usage|consommation|nutzung|uso)$/], ['atvue:nav', /^(navigateur|browser|navegador)$/], ['atvue:fichiers', /^(fichiers|files|dateien|archivos)$/], ['atvue:git', /^(modifications|changements|changes|anderungen|cambios)$/], ['atterm', /^(terminal|terminale)$/], ['ia', /^(liste des ia|ia|modeles?|models?|modelle|modelos?)$/], ['home', /^(accueil|home|startseite|inicio)$/]];
 /** Ce que la phrase commande : { k, … }, ou null si elle n'en est pas une. */
-export function ordre(t) {
-  const m = /^(?:(?:ok|okay|dis|hey|he|eh|salut|hola|hallo)[ ,]+)?bobb?[ ,.:!]+(.+)$/.exec(plat(t).replace(/-(toi|moi|tu|vous|nous|la|le|les)\b/g, ' $1')); if (!m) return null;
+export const ordre = t => { const x = lu(t); return souple && (!x || x.k === 'accord' || x.k === 'projet') ? null : x; };
+// « Bob » s'entend souvent de travers (« bud », « but », « dog »…) : ces mots proches sont acceptés au tout début d'une phrase, jamais au milieu,
+// et seulement si la suite est une vraie commande. Un refus (« la voix ne peut pas ») ne se dit que pour un « Bob » bien entendu.
+let souple = false;
+function lu(t) {
+  const m = /^(?:(?:ok|okay|dis|hey|he|eh|salut|hola|hallo)[ ,]+)?(bobb?|bobe|bobby|bop|bab|bub|bud|bod|but|dob|dog|bog|baub|pop|vob)[ ,.:!]+(.+)$/.exec(plat(t).replace(/-(toi|moi|tu|vous|nous|la|le|les)\b/g, ' $1')); if (!m) return null;
+  souple = !/^bobb?$/.test(m[1]); m.splice(1, 1);
   const q = m[1].replace(/[.!?。]+$/, '').replace(/,/g, ' ').replace(/^(s il te plait|s il vous plait|peux tu|pouvez vous|tu peux|please|can you|could you|bitte|por favor) /, '').replace(/ (s il te plait|s il vous plait|please|bitte|por favor)$/, '').replace(/\s+/g, ' ').trim(); let x;
   // Un projet n'est pas un dépôt : le mot est gardé pour une fonction à venir, et Bob le dit au lieu de se tromper.
   { const V = '(?:va|vas|passe|change|choisis|prends|ouvre|ouvrir|cree|creer|ajoute|ajouter|create|new|add|open|go|switch|use|erstelle|fuge|offne|wechsle|nimm|crea|anade|agrega|abre|cambia|usa|ve)', D = '(?:dans|sur|a|de|avec|to|in|on|im|zu|zum|auf|en)', N = '(?:nouveau |new |neues |nuevo )?';

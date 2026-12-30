@@ -80,13 +80,17 @@ export const nu = t => t.replace(/```[\s\S]*?```/g, '').replace(/^[\s|:-]+$/gm, 
 /** Renvois [1] vers les sources d'une recherche. */
 export const renvois = (h, s) => s ? h.replace(/\[(\d)\]/g, (m, n) => s[n - 1] ? `<a class="rv" href="${esc(s[n - 1].u)}" target="_blank" rel="noopener noreferrer" aria-label="${L`Source ${n}`}">${n}</a>` : '') : h;
 
-/** Fichier HTML d'une réponse de l'outil « Coder ». `entier` est faux si l'IA s'est arrêtée avant la fin du fichier. */
-export const extraire = t => {
-  const m = /```(?:html)?\s*\n([\s\S]*?)(```|$)/i.exec(t), d = t.search(/<!doctype|<html/i), brut = m && /<\w/.test(m[1]) ? m[1] : d < 0 ? '' : t.slice(d);
-  const h = brut.replace(/<\/html>[\s\S]*$/i, '</html>').trim();
+/** Fichier HTML d'une réponse de l'outil « Coder », s'il y en a un : une réponse en mots n'en a pas. `entier` est faux si l'IA s'est arrêtée avant la fin du fichier.
+ * `debut` : un fichier a commencé ; `avant`, `apres` : le texte autour. Un bloc de code d'un autre langage, ou « <html> » cité dans une phrase, n'est pas une page. */
+export const pageDe = t => {
+  const re = /```([\w-]*)[^\S\n]*\n([\s\S]*?)(```|$)/g; let m;
+  while ((m = re.exec(t)) && !(/^html?$/i.test(m[1]) || !m[1] && /^\s*</.test(m[2])));
+  const d = m ? -1 : t.search(/(^|\n)[^\S\n]*(<!doctype\s+html|<html[\s>])/i), brut = m ? m[2] : d < 0 ? '' : t.slice(d).trimStart();
+  const h = brut.replace(/<\/html>[\s\S]*$/i, '</html>').trim(), a = m ? m.index : d, f = /<\/html>/i.exec(brut);
   // Un fichier complet se termine par </html>, ou au moins par la fin du bloc de code.
-  return { h, entier: /<\/html>\s*$/i.test(h) || !!m?.[2] && !/<html/i.test(h) };
+  return { h, entier: !!h && (/<\/html>\s*$/i.test(h) || !!m?.[3] && !/<html/i.test(h)), debut: a >= 0, avant: a < 0 ? t : t.slice(0, a), apres: m ? t.slice(m.index + m[0].length) : f ? brut.slice(f.index + 7) : '' };
 };
+export const extraire = t => { const { h, entier } = pageDe(t); return { h, entier }; };
 
 // ---------- Recherche dans les discussions ----------
 /** Sans accent ni majuscule : « Réponse » se trouve en écrivant « reponse ». */

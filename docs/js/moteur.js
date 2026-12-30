@@ -1,6 +1,7 @@
 // Moteur d'IA : llama.cpp dans le navigateur (wllama), ou serveur compatible OpenAI choisi par l'utilisateur.
 import { Wllama, LoggerWithoutDebug } from '../moteur/wllama.js';
 import { lireFlux } from './flux.js';
+import { vueDite } from './photo.js';
 
 const chemin = n => new URL('../moteur/' + n, import.meta.url).href;
 const w = new Wllama({ default: chemin('wllama.wasm') }, { logger: LoggerWithoutDebug, allowOffline: true });
@@ -79,17 +80,15 @@ const ajouter = (l, d) => { for (const x of d || []) { const a = l[x.index ?? 0]
 const enOutils = l => l?.length ? { tools: l.map(o => ({ type: 'function', function: { name: o.name, description: o.description, parameters: o.schema } })), tool_choice: 'auto' } : {};
 
 /** `outils` : proposés à l'IA. Les appels demandés arrivent dans `appels`. Répond en direct. `texte(t)` reçoit la réponse complète à chaque ajout. `coupe()` : le serveur dit s'être arrêté parce que la réponse était trop longue. */
-export async function repondre({ modele, messages, image, max, temperature = 0.6, gpu, ctx, signal, etat, texte, outils, appels = [], mesure = () => {}, delai, coupe = () => {}, ...plus }) {
-  if (modele.pro) { etat('lit'); return (await import('./pro.js')).repondre({ modele, messages, image, max: Math.max(max, 16000), signal, texte, mesure, outils, ...plus }); }
-  if (modele.serveur) return serveur({ modele, messages, image, max, temperature, signal, etat, texte, outils, appels, mesure, coupe });
+export async function repondre({ modele, messages, max, temperature = 0.6, gpu, ctx, signal, etat, texte, outils, appels = [], mesure = () => {}, delai, coupe = () => {}, ...plus }) {
+  if (modele.pro) { etat('lit'); return (await import('./pro.js')).repondre({ modele, messages, max: Math.max(max, 16000), signal, texte, mesure, outils, ...plus }); }
+  if (modele.serveur) return serveur({ modele, messages, max, temperature, signal, etat, texte, outils, appels, mesure, coupe });
+  const image = messages.some(m => m.ims?.length);
   if (!(charge?.id === modele.id && (charge.vue || !image))) etat('ouvre');
-  await ouvrir(modele, !!image, gpu, ctx, signal, delai);
+  await ouvrir(modele, image, gpu, ctx, signal, delai);
   signal.throwIfAborted();
   etat('lit');
-  if (image) {
-    const d = messages.at(-1);
-    messages = [...messages.slice(0, -1), { role: 'user', content: [{ type: 'image', data: await image.arrayBuffer() }, { type: 'text', text: d.content }] }];
-  }
+  messages = await Promise.all(messages.map(async ({ ims, note, ...m }) => ims?.length ? { ...m, content: [...await Promise.all(ims.map(async b => ({ type: 'image', data: await b.arrayBuffer() }))), { type: 'text', text: m.content }] } : m));
   let t = '';
   const flux = await w.createChatCompletion({ messages, stream: true, max_tokens: max, temperature, top_p: 0.9, top_k: 40, penalty_repeat: 1.05, abortSignal: signal, chat_template_kwargs: { enable_thinking: false }, ...enOutils(outils) });
   for await (const m of flux) {
@@ -113,15 +112,15 @@ const entetes = cle => cle ? { Authorization: 'Bearer ' + cle } : {};
 export async function modelesServeur(url, cle) {
   const r = await fetch(base(url) + '/models', { headers: entetes(cle), signal: AbortSignal.timeout(12000) });
   if (!r.ok) throw new Error('HTTP ' + r.status);
-  return (await r.json()).data.map(x => x.id).filter(x => !/embed|whisper|rerank|tts|bge/i.test(x));
+  const d = (await r.json()).data, l = d.map(x => x.id).filter(x => !/embed|whisper|rerank|tts|bge/i.test(x));
+  l.vues = Object.fromEntries(d.map(x => [x.id, vueDite(x)]).filter(x => x[1] !== undefined));   // les IA dont le serveur dit si elles voient
+  return l;
 }
 
-async function serveur({ modele, messages, image, max, temperature, signal, etat, texte, outils, appels, mesure, coupe }) {
+const enUrl = b => new Promise((ok, non) => { const l = new FileReader(); l.onload = () => ok(l.result); l.onerror = () => non(l.error); l.readAsDataURL(b); });
+async function serveur({ modele, messages, max, temperature, signal, etat, texte, outils, appels, mesure, coupe }) {
   etat('lit');
-  if (image) {
-    const url = await new Promise((ok, non) => { const l = new FileReader(); l.onload = () => ok(l.result); l.onerror = non; l.readAsDataURL(image); });
-    messages = [...messages.slice(0, -1), { role: 'user', content: [{ type: 'text', text: messages.at(-1).content }, { type: 'image_url', image_url: { url } }] }];
-  }
+  messages = await Promise.all(messages.map(async ({ ims, note, ...m }) => ims?.length ? { ...m, content: [{ type: 'text', text: m.content }, ...await Promise.all(ims.map(async b => ({ type: 'image_url', image_url: { url: await enUrl(b) } })))] } : m));
   // Une IA qui réfléchit d'abord a besoin de place en plus : ses réflexions comptent dans la longueur.
   let { effort } = modele;
   const { jeton } = modele.serveur, envoyer = cle => fetch(base(modele.serveur.url) + '/chat/completions', {
