@@ -12,7 +12,7 @@ jobs:
     # Les Mac récents manquent souvent chez GitHub : chaque sorte essaie de son côté.
     strategy: { fail-fast: false, matrix: { mac: [macos-26, macos-26-intel] } }
     runs-on: ${{ matrix.mac }}
-    timeout-minutes: 40
+    timeout-minutes: 60
     defaults: { run: { working-directory: apple } }
     steps:
       - uses: actions/checkout@v4

@@ -6,7 +6,8 @@ import Atelier
 @MainActor
 enum EssaiCode {
     private static func dire(_ t: String) { print("ESSAI " + t); fflush(stdout) }
-    private static func voir(_ nom: String, _ ok: Bool, _ detail: String = "") { dire((ok ? "ok " : "RATÉ ") + nom + (ok || detail.isEmpty ? "" : " : " + detail)) }
+    private static let debut = Date()
+    private static func voir(_ nom: String, _ ok: Bool, _ detail: String = "") { dire((ok ? "ok " : "RATÉ ") + nom + " (\(Int(Date().timeIntervalSince(debut))) s)" + (ok || detail.isEmpty ? "" : " : " + detail)) }
     private static func attendre(_ s: Double, _ fini: () -> Bool) async { let d = Date(); while !fini(), Date().timeIntervalSince(d) < s { try? await Task.sleep(for: .milliseconds(100)) } }
     /// Un temps pour l'écran, puis le script prend une photo.
     private static func photo(_ nom: String) async { try? await Task.sleep(for: .seconds(1.5)); dire("PHOTO " + nom); try? await Task.sleep(for: .seconds(2)) }

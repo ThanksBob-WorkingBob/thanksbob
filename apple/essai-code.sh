@@ -15,8 +15,10 @@ F
 # Le verre se voit seulement si la transparence n'est pas réduite.
 defaults write com.apple.universalaccess reduceTransparency -bool false 2>/dev/null || sudo defaults write com.apple.universalaccess reduceTransparency -bool false 2>/dev/null; echo "Réduire la transparence : $(defaults read com.apple.universalaccess reduceTransparency 2>&1 | tail -1)"
 env THANKSBOB_ESSAI=workingbob THANKSBOB_PROJET="$D" "$APP" -AppleLanguages "(fr)" > sortie/code.log 2>&1 & P=$!
-vues=""
-for _ in $(seq 960); do
+vues=""; bouge=$(date +%s); taille=0
+for _ in $(seq 2400); do
+  # Rien de neuf depuis trois minutes : on note où elle attend, puis on arrête.
+  t=$(stat -f %z sortie/code.log); [ "$t" != "$taille" ] && { taille=$t; bouge=$(date +%s); }; [ $(( $(date +%s) - bouge )) -gt 180 ] && { sample $P 3 -file sortie/attente.log > /dev/null 2>&1; echo "Rien depuis trois minutes" >> sortie/code.log; break; }
   sleep 0.5; for n in $(sed -n 's/^ESSAI PHOTO //p' sortie/code.log); do [[ "$vues" == *" $n "* ]] || { W=$(sed -n 's/^ESSAI FENETRE //p' sortie/code.log | head -1); screencapture -x -o -l"$W" "sortie/photos/code-$n.png" 2>/dev/null || screencapture -x "sortie/photos/code-$n.png"; vues="$vues $n "; }; done
   grep -q "ESSAI FIN" sortie/code.log && break; kill -0 $P 2>/dev/null || break
 done
