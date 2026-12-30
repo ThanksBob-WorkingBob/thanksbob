@@ -18,7 +18,7 @@ struct AtelierVue: View {
                     Poignee(taille: menu, sens: 1, nom: L("Largeur du menu")) { c.aise.tailles = avec { $0.menu = min(420, max(200, $1)) }($0) }.padding(.leading, -3).padding(.trailing, -5).zIndex(2)
                 }
                 if panneau, c.aise.ide == true { panneauDroit(droite, reste, inverse: true) }
-                milieu(g, bas).frame(width: panneau ? max(240, reste - droite - 2) : nil).environment(\.etroit, (panneau ? reste - droite : reste) / Double(1 + c.cotes.count) < 620)
+                milieu(g, bas).frame(width: panneau ? max(240, reste - droite - 2) : nil, alignment: .leading).environment(\.etroit, (panneau ? reste - droite : reste) / Double(1 + c.cotes.count) < 620)
                 if panneau, c.aise.ide != true { panneauDroit(droite, reste, inverse: false) }
             }
         }
@@ -87,7 +87,7 @@ struct AtelierVue: View {
     private func largeurDroite(_ reste: Double) -> Double {
         if c.grand { return max(300, reste - 430) }
         let a = c.aise, voulu = (a.panfil == "1" ? c.fil?.droite : nil) ?? a.tailles?.droite ?? (a.pd == "etroit" ? 440 : a.pd == "large" ? 780 : a.ide == true ? max(600, reste * 0.6) : 600)
-        return max(300, min(c.cotes.isEmpty ? voulu : min(voulu, 340), reste - (c.cotes.isEmpty ? 430 : 520)))
+        return max(300, min(c.cotes.isEmpty ? voulu : min(voulu, 440), reste - (c.cotes.isEmpty ? 430 : 520)))
     }
     /// Le contenu défile sous la barre du haut.
     private var centreHaut: some View { centre.frame(maxWidth: .infinity, maxHeight: .infinity).modifier(AvecVoix()).safeAreaInset(edge: .top, spacing: 0) { Haut() }.scrollEdgeEffectStyle(.soft, for: .all) }

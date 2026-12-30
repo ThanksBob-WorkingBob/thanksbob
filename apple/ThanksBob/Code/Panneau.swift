@@ -68,7 +68,7 @@ struct FichiersVue: View {
                     .padding(6)
                 }
             }
-            .frame(width: min(420, max(140, c.aise.tailles?.fichiers ?? 215)))
+            .frame(minWidth: 120, maxWidth: min(420, max(140, c.aise.tailles?.fichiers ?? 215)))
             Trait(debout: true).overlay { Poignee(taille: c.aise.tailles?.fichiers ?? 215, sens: 1, nom: L("Largeur de la liste des fichiers")) { v in var t = c.aise.tailles ?? .init(); t.fichiers = min(420, max(140, v)); c.aise.tailles = t }.frame(width: 8) }.zIndex(2)
             VStack(spacing: 0) {
                 ScrollView(.horizontal) { HStack(spacing: 2) { ForEach(c.onglets, id: \.self) { p in Onglet(titre: (p as NSString).lastPathComponent + (c.textes[p]?.change == true ? " •" : ""), actif: c.actif == p, fermer: { c.fermer(p) }) { c.actif = p } } }.padding(.horizontal, 6) }.scrollIndicators(.never).frame(height: 38)

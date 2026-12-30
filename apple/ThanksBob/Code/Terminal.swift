@@ -90,11 +90,13 @@ struct PanneauBas: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 4) {
-                Onglet(titre: L("Commandes"), actif: c.session == nil) { c.session = nil }
-                ForEach(c.sessions) { s in Onglet(titre: s.titre, actif: c.session == s.id, fermer: { c.fermer(s) }) { c.session = s.id } }
+                // Beaucoup de terminaux : les onglets défilent, la discussion garde sa place.
+                ScrollView(.horizontal) { HStack(spacing: 4) {
+                    Onglet(titre: L("Commandes"), actif: c.session == nil) { c.session = nil }
+                    ForEach(c.sessions) { s in Onglet(titre: s.titre, actif: c.session == s.id, fermer: { c.fermer(s) }) { c.session = s.id } }
+                } }.scrollIndicators(.hidden).fixedSize(horizontal: false, vertical: true)
                 Bouton("plus", L("Nouveau terminal")) { c.terminal() }
                 if c.sessions.count > 1 { Bouton("rectangle.split.2x1", L("Terminaux côte à côte"), actif: c.aise.termcote == true) { c.faire("cote") } }
-                Spacer()
                 if c.session == nil, !c.commandes.isEmpty { Bouton("trash", L("Effacer")) { c.commandes.removeAll { $0.fin != nil } } }
                 Bouton("xmark", L("Fermer")) { c.donnees.bas = false }
             }
