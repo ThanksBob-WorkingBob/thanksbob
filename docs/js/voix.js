@@ -128,11 +128,20 @@ export const voixWb = (o, E) => {
   };
   // Une IA de cet appareil et l'écoute ne tiennent pas ensemble en mémoire : on attend qu'elle ait fini de répondre.
   const libre = async () => { while (E.travail && !o.mod()?.serveur) await new Promise(ok => setTimeout(ok, 300)); };
+  // Un yap sur un appareil lent : les phrases qui se suivent de près, en attente, s'écrivent d'un seul passage. Après une vraie pause
+  // (une seconde et demie), une phrase reste à part : c'est là qu'on dit « Bob, … ».
+  const attente = [];
   const morceau = son => {
-    const t0 = tour, m = mode, l = dits; reste++; if (m === 'appel') { pense = true; peindre(); }
+    const t0 = tour, m = mode, l = dits, moi = { son, l, fin: performance.now(), dur: son.length / 16 }; reste++; if (m === 'appel') { pense = true; peindre(); } else attente.push(moi);
     file = file.then(async () => {
       if (t0 !== tour) return;
-      await libre(); const t = o.entendu(vraie(await o.dicter(son, undefined, true)));
+      await libre();
+      if (m === 'yap') {
+        await o.ecouteLibre?.(); const i = attente.indexOf(moi); if (i < 0) return; let k = i + 1, n = son.length;
+        while (k < attente.length && attente[k].l === l && attente[k].fin - attente[k].dur - attente[k - 1].fin < 1500 && n + attente[k].son.length <= 28 * 16000) n += attente[k++].son.length;
+        const pris = attente.splice(0, k).slice(i); if (pris.length > 1) { son = new Float32Array(n); let j = 0; for (const x of pris) { son.set(x.son, j); j += x.son.length; } }
+      }
+      const t = o.entendu(vraie(await o.dicter(son, undefined, true)));
       if (t0 !== tour) return;
       // « Bob, … » commande l'application. En appel, une nouvelle session devient celle de l'appel, et Bob répond en un mot.
       if (t) {
@@ -160,13 +169,13 @@ export const voixWb = (o, E) => {
     if (mode !== 'repos' || ouvre || barre.hidden) return; ouvre = true;
     try {
       if (m === 'appel' && o.besoin() || !await pret()) return;
-      o.hush(); coupe = new Coupe({ silence: m === 'appel' ? 1.2 : .6 }); if (m === 'yap') dits = [];
+      o.hush(); o.chauffer?.(); coupe = new Coupe(m === 'appel' ? { silence: 1.2 } : { silence: .6, long: 8 }); if (m === 'yap') dits = [];
       // Le texte d'un yap qui vient de finir s'écrit encore : le suivant attend son tour dans la même file.
       await ouvrir(); mode = m; pause = bob = pense = false; fil = m === 'appel' && E.S.v === 'chat' ? E.S.conv : null;
       if (barre.hidden) return arreter(true); peindre(); o.annoncer(m === 'appel' ? L`Bob vous écoute. Parlez, il répond quand vous vous arrêtez.` : L`Bob écoute. Parlez sans vous arrêter.`);
       // La voix de l'ordinateur met un instant à donner sa liste : on la demande avant d'en avoir besoin.
       try { speechSynthesis.getVoices(); } catch {}
-    } catch (e) { console.error(e); fermer(); toast(e.name === 'NotAllowedError' ? L`Autorisez le micro pour dicter.` : L`Le micro n’est pas disponible.`); peindre(); } finally { ouvre = false; }
+    } catch (e) { console.error(e); fermer(); toast(o.ditMicro(e)); peindre(); } finally { ouvre = false; }
   };
   const arreter = panne => mode === 'appel' ? raccrocher() : mode === 'yap' ? finir(panne) : taire();
 
@@ -174,7 +183,7 @@ export const voixWb = (o, E) => {
   const finir = panne => {
     if (mode !== 'yap') return;
     const m = coupe.finir(); fermer(); if (m) morceau(m); mode = 'repos'; pause = false; peindre();
-    const l = dits, qui = E.S.cur; if (reste && panne !== true) toast(L`J’écris la fin…`); const attendu = reste;
+    const l = dits, qui = E.S.cur; if (reste && panne !== true) o.fixe(L`J’écris la fin…`); const attendu = reste;
     file = file.then(() => {
       if (panne !== true && attendu && mode === 'repos') $('#toast').hidden = true;
       const t = l.join(' '); if (!t) return panne !== true && mode === 'repos' && toast(L`Je n’ai rien entendu.`);

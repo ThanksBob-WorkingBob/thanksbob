@@ -1,6 +1,6 @@
 // Recherche sur Internet, directement depuis l'appareil. Seuls les mots cherchés partent :
 // ni la discussion, ni les documents. Exa d'abord, Parallel s'il ne répond pas. Sans compte ni clé.
-import { L, REGION, achat, recent } from './langue.js';
+import { L, REGION, achat, creation, recent } from './langue.js';
 import { mcp } from './connexions.js';
 import { lire, lireExa, lireParallel } from './resultats.js';
 
@@ -9,7 +9,7 @@ const MOTEURS = [
   { id: 'web-parallel', n: 'Parallel', url: 'https://search.parallel.ai/mcp', libre: 1, outil: 'web_search', args: (q, but) => ({ objective: but, search_queries: [q.slice(0, 120)] }), lire: lireParallel },
 ];
 /** La question demande-t-elle une information récente ? Est-ce un choix de produit ? */
-export { recent as utile, achat };
+export { recent as utile, achat, creation };
 
 /** Mots envoyés : jamais d'adresse mail, de lien ni de long numéro. Une question courte reprend la précédente. */
 export function mots(t, avant) {

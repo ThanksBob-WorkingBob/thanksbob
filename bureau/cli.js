@@ -15,6 +15,44 @@ export const connecte = (code, t) => { if (/not logged in|"loggedIn"\s*:\s*false
 export const pageDe = t => { for (const [u] of String(t).matchAll(/https:\/\/[^\s"'<>\x1b]+/g)) try { const h = new URL(u).hostname; if (/(^|\.)(claude\.ai|claude\.com|anthropic\.com|openai\.com|chatgpt\.com)$/.test(h) && /auth|login|device/.test(u)) return u; } catch {} return ''; };
 const SUR = /^[\w.:\-[\]/]{1,80}$/, NIVEAU = /^[a-z]{2,10}$/;
 
+// Clés et mots de passe : la liste des IA à clé (docs/js/dossier.js, `secret`), tenue aussi pour les outils d'abonnement. Un essai vérifie que les deux ne s'écartent pas.
+export const SECRET = /(^|\/)(\.env(\.(?!example|sample)[^/]*)?|[^/]*\.(pem|key|p12|pfx|keystore|jks)|id_(rsa|dsa|ecdsa|ed25519)[^/]*|\.(npmrc|netrc|pypirc|git-credentials)|credentials(\.json)?|secrets?\.(json|ya?ml|toml))$/i;
+export const secret = p => SECRET.test(String(p ?? '').replace(/\\/g, '/'));
+/** Les mêmes fichiers, écrits comme l'outil les attend. `.env.*` couvre aussi `.env.example` : l'outil refuse un peu plus que la liste, jamais moins. */
+export const GLOBES = ['.env', '.env.*', '*.pem', '*.key', '*.p12', '*.pfx', '*.keystore', '*.jks', 'id_rsa*', 'id_dsa*', 'id_ecdsa*', 'id_ed25519*', '.npmrc', '.netrc', '.pypirc', '.git-credentials', 'credentials', 'credentials.json', 'secret.json', 'secrets.json', 'secret.yml', 'secrets.yml', 'secret.yaml', 'secrets.yaml', 'secret.toml', 'secrets.toml'];
+const INTERDITS = GLOBES.map(g => `Read(**/${g})`), EXEMPLES = ['.env', '.env.local', '.env.production', 'a.pem', 'a.key', 'a.p12', 'a.pfx', 'a.keystore', 'a.jks', 'id_rsa', 'id_rsa.pub', 'id_dsa', 'id_ecdsa', 'id_ed25519', '.npmrc', '.netrc', '.pypirc', '.git-credentials', 'credentials', 'credentials.json', 'secret.json', 'secrets.json', 'secrets.yml', 'secrets.yaml', 'secrets.toml'];
+/** Les réglages que Working Bob donne à Claude Code pour une demande : chaque lecture, écriture et commande revient lui demander, les fichiers secrets sont refusés par l'outil lui-même. */
+export const reglagesClaude = ({ ultra = false } = {}) => ({ ...ultra ? { ultracode: true } : {}, permissions: { ask: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'Read', 'Grep', 'Glob'], deny: [...INTERDITS, ...GLOBES.map(g => `Edit(**/${g})`)] } });
+const globe = m => new RegExp('^' + m.replace(/[.+^$()|\\]/g, '\\$&').replace(/\*+/g, '.*').replace(/\?/g, '.') + '$', 'i');
+const DIT_SECRET = 'This may show a file of keys or passwords: Working Bob shows them to no AI.';
+/**
+ * Une commande qui montrerait un secret : rend la raison du refus, en anglais pour l'outil, ou ''.
+ * Un terminal sait toujours lire un fichier d'une façon qu'on ne devine pas : c'est pourquoi chaque commande passe aussi sous les yeux de la personne.
+ */
+export function commandeSecrete(cmd) {
+  const c = String(cmd || ''), nu = c.replace(/["'`\\]/g, '');
+  for (const m of nu.split(/[\s;|&<>(){}=,:$]+/)) {
+    if (!m) continue;
+    if (secret(m)) return DIT_SECRET;
+    const b = m.split('/').at(-1);
+    if (/[*?[]/.test(b)) try { const r = globe(b); if (EXEMPLES.some(x => r.test(x))) return DIT_SECRET; } catch { return DIT_SECRET; }
+  }
+  for (const s of nu.split(/[;|&\n()]+/)) {
+    const m = s.trim().split(/\s+/); while (/^[A-Za-z_]\w*=/.test(m[0] || '')) m.shift();
+    if (/^(printenv|compgen)$/.test(m[0]) || /^(env|set|export)$/.test(m[0]) && m.length === 1 || m[0] === 'export' && m[1] === '-p' || /^(declare|typeset)$/.test(m[0]) && /^-[a-z]*[px]/.test(m[1] || '') || /^(gci|dir|ls|get-childitem|get-item)$/i.test(m[0]) && /^env:/i.test(m[1] || '')) return 'This would print the environment variables, which may hold keys: refused. A single variable named in the command is possible.';
+  }
+  if (/\/proc\/[^\s/]+\/environ/.test(nu)) return DIT_SECRET;
+  if (/\bfind\b[^|;&]*-exec\s+(cat|head|tail|less|more|e?grep|sed|awk|strings|xxd|od|base64)\b|\bxargs\b[^|;&]*\b(cat|head|tail|strings|xxd|od|base64)\b|\b(ag|ack|findstr\s+\/s|select-string)\b/i.test(nu)) return 'This reads many files at once and could print a file of keys or passwords: refused. Named files and folders are possible.';
+  return '';
+}
+/** Une recherche dans tout le dépôt saute les fichiers secrets : la commande est complétée avant d'être montrée à la personne. */
+export function sansSecrets(cmd) {
+  const hors = GLOBES.map(g => `--exclude='${g}'`).join(' '), rg = GLOBES.map(g => `-g '!${g}'`).join(' ');
+  return String(cmd).replace(/(^|[;&|(]\s*)((?:[A-Za-z_]\w*=\S*\s+)*)(e?grep|fgrep)(?=[^|;&]*\s(?:-[A-Za-z]*[rR]|--(?:dereference-)?recursive))/g, `$1$2$3 ${hors}`).replace(/(^|[;&|(]\s*)((?:[A-Za-z_]\w*=\S*\s+)*)(rg)(?=\s)/g, `$1$2$3 ${rg}`);
+}
+/** Une commande git qui montre le contenu des fichiers suivis : refusée quand un fichier secret est suivi ou préparé. */
+export const gitMontre = cmd => /\bgit\b[^|;&]*\s(diff|show|grep|blame|cat-file|archive|format-patch|bundle|difftool|log\s[^|;&]*(-p\b|--patch|-S|-G)|stash\s+show)\b/.test(String(cmd));
+
 /** Coupe une commande en mots, guillemets compris : `"C:\Mes outils\claude.exe" --debug`. */
 export function mots(cmd) {
   const l = []; let m = '', g = '', plein = false;
@@ -29,11 +67,16 @@ export function mots(cmd) {
 }
 
 /** Ce qui suit le nom du programme. Le message, lui, part par l'entrée : jamais dans la ligne de commande. */
-// `effort` : le niveau de réflexion. `reglages` : un fichier de réglages de Claude Code, écrit par Working Bob (Ultracode). `plus` : les dossiers des autres projets de la discussion.
-export function args(outil, { session = '', modele = '', ecrit = false, effort = '', reglages = '', plus = [] } = {}) {
+// `effort` : le niveau de réflexion. `reglages` : le fichier de réglages écrit par Working Bob (reglagesClaude). `plus` : les dossiers des autres dépôts de la discussion.
+// Claude Code : la demande part par l'entrée en JSON, et chaque permission revient par la sortie (`control_request`), comme avec l'Agent SDK. Aucun mode n'écrit seul.
+// Codex n'a pas ce canal : `ecrit` (le réglage « Écrire directement ») lui ouvre l'écriture dans le dépôt, sinon il reste en lecture seule.
+// Codex, images jointes : `--image` prend un fichier après `resume`, et tous les mots qui suivent avant ; chacune est donc écrite juste devant `--json`, jamais devant `resume` ni devant le `-` final.
+// Une virgule sépare deux fichiers pour lui : un chemin qui en contient une est refusé.
+export function args(outil, { session = '', modele = '', ecrit = false, effort = '', reglages = '', ultra = false, plus = [], images = [] } = {}) {
   if (session && !SUR.test(session) || modele && !SUR.test(modele) || effort && !NIVEAU.test(effort)) throw new Error('commande');
-  if (outil === 'claude') return ['-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', '--permission-mode', ecrit ? 'acceptEdits' : 'default', ...modele ? ['--model', modele] : [], ...effort ? ['--effort', effort] : [], ...reglages ? ['--settings', reglages, '--allowedTools', 'Workflow'] : [], ...plus.length ? ['--add-dir', ...plus] : [], ...session ? ['--resume', session] : []];
-  if (outil === 'codex') return ['exec', ...ecrit ? ['--sandbox', 'workspace-write'] : [], ...plus.flatMap(d => ['--add-dir', d]), ...session ? ['resume', session] : [], '--json', '--skip-git-repo-check', ...modele ? ['-m', modele] : [], ...effort ? ['-c', 'model_reasoning_effort=' + effort] : [], '-'];
+  if (outil === 'claude') return ['-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', '--input-format', 'stream-json', '--permission-prompt-tool', 'stdio', '--permission-mode', 'default', ...modele ? ['--model', modele] : [], ...effort ? ['--effort', effort] : [], ...reglages ? ['--settings', reglages] : [], ...ultra ? ['--allowedTools', 'Workflow'] : [], '--disallowedTools', ...INTERDITS, ...plus.length ? ['--add-dir', ...plus] : [], ...session ? ['--resume', session] : []];
+  if (outil === 'codex' && images.some(f => /[,\n]/.test(f) || f.startsWith('-'))) throw new Error('commande');
+  if (outil === 'codex') return ['exec', '--sandbox', ecrit ? 'workspace-write' : 'read-only', ...plus.flatMap(d => ['--add-dir', d]), ...session ? ['resume', session] : [], ...images.flatMap(f => ['--image', f]), '--json', '--skip-git-repo-check', ...modele ? ['-m', modele] : [], ...effort ? ['-c', 'model_reasoning_effort=' + effort] : [], '-'];
   throw new Error('commande');
 }
 
@@ -41,7 +84,7 @@ export function args(outil, { session = '', modele = '', ecrit = false, effort =
 export function modelesCodex(texte) {
   let d; try { d = JSON.parse(texte); } catch { return []; }
   return (Array.isArray(d?.models) ? d.models : []).filter(m => m && SUR.test(m.slug || '') && !['hide', 'none'].includes(m.visibility)).slice(0, 40)
-    .map(m => ({ id: m.slug, n: String(m.display_name || m.slug).slice(0, 60), eff: (m.supported_reasoning_levels || []).map(x => x?.effort || x).filter(x => typeof x === 'string' && NIVEAU.test(x)) }));
+    .map(m => ({ id: m.slug, n: String(m.display_name || m.slug).slice(0, 60), ...Array.isArray(m.input_modalities) && !m.input_modalities.includes('image') ? { texte: 1 } : {}, eff: (m.supported_reasoning_levels || []).map(x => x?.effort || x).filter(x => typeof x === 'string' && NIVEAU.test(x)) }));
 }
 
 const court = (t, n = 160) => String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -51,25 +94,53 @@ const usageCodex = (u = {}) => { const c = u.cached_input_tokens || 0, w = u.cac
 /** Ce que l'IA peut garder en tête, dit par Claude Code IA par IA. `m` : celle qui a répondu. */
 const fenetre = (l, m) => { const e = Object.entries(l || {}).filter(([, x]) => x?.contextWindow > 0); return (e.find(([k, x]) => m && (k === m || k.startsWith(m) || x.canonicalModel === m)) || e.sort((a, b) => b[1].contextWindow - a[1].contextWindow)[0])?.[1].contextWindow || 0; };
 
-/** Une ligne de Claude Code (stream-json) → ce que Working Bob montre : { s } session, { t } texte ajouté, { o } étape, { lu, m } tokens lus à cette étape et par quelle IA, { fin }. */
+/** Ce que fait l'outil, avec les mots des étapes de Working Bob : [genre, texte, chemin d'un fichier]. */
+export const fichierDe = e => e?.file_path || e?.notebook_path || e?.path || '';
+function etapeDe(b) {
+  const e = b.input || {}, f = fichierDe(e);
+  if (/^(Read|NotebookRead)$/.test(b.name)) return ['lu', '', f];
+  if (/^(Edit|Write|MultiEdit|NotebookEdit)$/.test(b.name)) return ['ecrit', '', f];
+  if (/^(Bash|PowerShell)$/.test(b.name)) return ['lance', court(e.command)];
+  if (/^(Grep|WebSearch)$/.test(b.name)) return ['cherche', court(e.pattern || e.query)];
+  if (/^(Glob|LS)$/.test(b.name)) return ['liste', court(e.pattern || ''), e.pattern ? '' : f];
+  if (b.name === 'WebFetch') return ['page', court(e.url)];
+  return ['pense', court(b.name + (e.description ? ' : ' + e.description : ''))];
+}
+/** La demande, telle que Claude Code la lit sur son entrée. */
+/** Les images jointes qu'un outil peut recevoir : `[{ type, data }]`, en base64. Rien d'autre ne passe. */
+export const TYPES_IMAGE = { 'image/png': '.png', 'image/jpeg': '.jpg', 'image/gif': '.gif', 'image/webp': '.webp' };
+export const imagesSures = l => (Array.isArray(l) ? l : []).filter(x => x && TYPES_IMAGE[x.type] && typeof x.data === 'string' && x.data.length <= 14e6 && /^[A-Za-z0-9+/]+=*$/.test(x.data)).slice(-30);
+/** La demande, telle que Claude Code la lit sur son entrée. Les images jointes passent devant le texte, comme dans une demande à l'IA. */
+export const demandeClaude = (texte, images = []) => JSON.stringify({ type: 'user', message: { role: 'user', content: images.length ? [...images.map(x => ({ type: 'image', source: { type: 'base64', media_type: x.type, data: x.data } })), { type: 'text', text: texte }] : texte }, parent_tool_use_id: null, session_id: '' });
+/** La réponse à une demande de permission : `r` vaut { behavior: 'allow', updatedInput } ou { behavior: 'deny', message }. Sans `r`, une demande que Working Bob ne connaît pas. */
+export const reponseClaude = (id, r) => JSON.stringify({ type: 'control_response', response: r ? { subtype: 'success', request_id: id, response: r } : { subtype: 'error', request_id: id, error: 'Not supported by Working Bob.' } });
+
+/**
+ * Une ligne de Claude Code (stream-json) → ce que Working Bob en retient : { s } session, { m } l'IA qui répond, { t } texte ajouté, { o } étapes, { ids } outils demandés, { res } outils finis,
+ * { perm } permission demandée, { u } tokens d'une réponse qui commence, { ud } quand elle finit, { fin }. `sous` : cela vient d'un sous-agent.
+ */
 export function lireClaude(ligne, ia = '') {
   let d; try { d = JSON.parse(ligne); } catch { return null; }
-  if (d.type === 'system' && d.subtype === 'init') return { s: d.session_id };
+  const sous = d.parent_tool_use_id ? { sous: 1 } : {};
+  if (d.type === 'system' && d.subtype === 'init') return { s: d.session_id, ...d.model ? { m: d.model } : {} };
+  if (d.type === 'control_request') { const r = d.request || {}; return r.subtype === 'can_use_tool' ? { perm: { id: d.request_id, outil: String(r.tool_name || ''), e: r.input && typeof r.input === 'object' ? r.input : {}, tu: r.tool_use_id || '' } } : { ctl: d.request_id }; }
   if (d.type === 'stream_event') {
     const e = d.event || {};
-    if (e.type === 'content_block_delta' && e.delta?.type === 'text_delta') return { t: e.delta.text };
-    if (e.type === 'message_start') return { neuf: 1 };
+    if (e.type === 'content_block_delta' && e.delta?.type === 'text_delta') return d.parent_tool_use_id ? null : { t: e.delta.text };
+    if (e.type === 'message_start') return { neuf: 1, ...e.message?.usage ? { u: usage(e.message.usage), ...e.message.model ? { m: e.message.model } : {} } : {}, ...sous };
+    if (e.type === 'message_delta' && e.usage) return { ud: usage(e.usage), ...sous };
     return null;
   }
   if (d.type === 'assistant') {
-    const o = (d.message?.content || []).filter(b => b.type === 'tool_use').map(b => court(b.name + ' ' + (b.input?.file_path || b.input?.command || b.input?.pattern || b.input?.description || '')));
-    // Un agent lancé à côté a sa propre mémoire : elle ne compte pas dans celle de la discussion.
-    const x = d.message?.usage && !d.parent_tool_use_id ? usage(d.message.usage) : null, lu = x ? x.i + x.c + x.w + x.o : 0;
-    return o.length || lu ? { ...o.length ? { o } : {}, ...lu ? { lu, m: d.message.model || '' } : {} } : null;
+    const l = (d.message?.content || []).filter(b => b.type === 'tool_use');
+    return l.length ? { o: l.map(etapeDe), ids: l.map(b => [b.id || '', b.name, fichierDe(b.input)]) } : null;
   }
+  if (d.type === 'user') { const l = (Array.isArray(d.message?.content) ? d.message.content : []).filter(b => b.type === 'tool_result' && !b.is_error).map(b => b.tool_use_id || ''); return l.length ? { res: l } : null; }
   // La limite de l'abonnement : quand elle se termine. Seule la fenêtre courte est annoncée tant que rien n'est bloqué.
   if (d.type === 'rate_limit_event') { const x = d.rate_limit_info || {}, n = +x.resetsAt || 0; return n && (x.status === 'rejected' || !x.rateLimitType || x.rateLimitType === 'five_hour') ? { lim: n > 1e12 ? n : n * 1000 } : null; }
-  if (d.type === 'result') return { fin: 1, r: d.is_error ? '' : String(d.result ?? ''), e: d.is_error ? court(d.result || d.subtype, 400) : '', s: d.session_id, u: usage(d.usage), max: fenetre(d.modelUsage, ia), prix: d.total_cost_usd };
+  // `fen` : la limite de l'IA qui menait la discussion (`ia`), pas celle d'un agent lancé à côté.
+  if (d.type === 'result') { const fen = fenetre(d.modelUsage, ia), mu = d.modelUsage && typeof d.modelUsage === 'object' ? Object.entries(d.modelUsage).sort((a, b) => (b[1]?.outputTokens || 0) - (a[1]?.outputTokens || 0))[0] : null;
+    return { fin: 1, r: d.is_error ? '' : String(d.result ?? ''), e: d.is_error ? court(d.result || d.subtype, 400) : '', s: d.session_id, u: usage(d.usage), prix: d.total_cost_usd, ...mu && SUR.test(mu[0]) ? { m: mu[0], } : {}, ...fen ? { fen } : {} }; }
   return null;
 }
 
@@ -79,8 +150,8 @@ export function lireCodex(ligne) {
   if (d.type === 'thread.started') return { s: d.thread_id };
   const x = d.item;
   if (d.type === 'item.completed' && x?.type === 'agent_message') return { t: x.text + '\n\n', dernier: x.text };
-  if (d.type === 'item.started' && x?.type === 'command_execution') return { o: [court(x.command)] };
-  if (d.type === 'item.completed' && x?.type === 'file_change') return { o: (x.changes || []).map(c => court((c.kind || '') + ' ' + (c.path || ''))) };
+  if (d.type === 'item.started' && x?.type === 'command_execution') return { o: [['lance', court(x.command)]] };
+  if (d.type === 'item.completed' && x?.type === 'file_change') return { o: (x.changes || []).map(c => [c.kind === 'delete' ? 'retire' : 'ecrit', '', String(c.path || '')]) };
   if (d.type === 'turn.completed') return { fin: 1, u: usageCodex(d.usage) };
   if (d.type === 'turn.failed' || d.type === 'error') return { fin: 1, e: court(d.error?.message || d.message, 400) };
   return null;

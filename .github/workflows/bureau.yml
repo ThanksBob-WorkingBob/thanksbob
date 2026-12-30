@@ -69,7 +69,7 @@ jobs:
         run: |
           case "${{ matrix.nom }}" in
             # Par l'installeur japonais, comme depuis la page japonaise du site : il doit noter sa langue.
-            Windows) node variantes.js; powershell -Command "Start-Process -Wait sortie/ThanksBob-Windows-ja.exe -ArgumentList '/S'"
+            Windows) node variantes.js; powershell -Command "Start-Process -Wait sortie/ThanksBob-Beta-Windows-ja.exe -ArgumentList '/S'"
               A=$(find "$LOCALAPPDATA/Programs" -name "Thanks Bob.exe" | head -1); L="$(dirname "$A")/langue"; test "$(cat "$L")" = ja; rm "$L"; A=$(cygpath -w "$A") ;;
             Linux) node variantes.js; sudo apt-get update -qq; sudo apt-get install -y -qq ./sortie/ThanksBob-Linux-ja.deb xvfb > /dev/null; A="/opt/Thanks Bob/thanks-bob"; L="/opt/Thanks Bob/langue"; test "$(cat "$L")" = ja; sudo rm "$L" ;;
           esac
@@ -91,6 +91,7 @@ jobs:
           ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-contexte.js
           ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-cote.js
           ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-retours.js
+          ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-abonnement.js
       - name: Essayer l'application installée, avec une vraie IA
         env: { IA: 1 }
         run: ${{ matrix.nom == 'Linux' && 'xvfb-run -a' || '' }} node essai.js
@@ -227,9 +228,9 @@ jobs:
           for l in en es de ja ko; do cp "docs/js/langues/$l.js" "paquets/langue-$l.js"; done
           if [ -n "$AVANCE" ]; then # Ni « dernière version » pour le site, ni fichier Mac.
             cd paquets; rm -f ThanksBob-Mac.dmg appcast.xml; sha256sum ThanksBob-* WorkingBob-* > SHA256.txt
-            gh release create "$V" --prerelease --latest=false ThanksBob-* WorkingBob-* langue-*.js *.yml SHA256.txt --target "$GITHUB_SHA" --title "Avant-première : Thanks Bob $T, Working Bob $W" --notes "Pour essayer avant tout le monde. À choisir dans les paramètres de Working Bob, « Maintenance »."; exit 0
+            gh release create "$V" --prerelease --latest=false ThanksBob-* WorkingBob-* langue-*.js *.yml SHA256.txt --target "$GITHUB_SHA" --title "Avant-première : Thanks Bob $T, Working Bob $W" --notes "Pour essayer avant tout le monde. À choisir dans les paramètres de Working Bob, « À propos »."; exit 0
           fi
-          AVANT="Fichier Mac : version"; NOTES="Application pour Windows, Mac et Linux (Debian, Ubuntu). Comment l’ouvrir la première fois : https://thanksbob.app/#bureau"
+          AVANT="Fichier Mac : version"; NOTES="Version bêta : une fonction peut encore mal marcher ou changer. Application pour Windows, Mac et Linux (Debian, Ubuntu). Comment l’ouvrir la première fois : https://thanksbob.app/#bureau"
           if N=$(gh release view "$V" --json body --jq .body 2>/dev/null); then
             # Déjà publiée. Il ne manque que le Mac, et il vient du même code : on l'ajoute.
             if [[ "$N" != *"$AVANT"* || "$MAC" != success || "$(gh api "repos/$GITHUB_REPOSITORY/commits/$V" --jq .sha)" != "$GITHUB_SHA" ]]; then echo "$V est déjà publiée."; exit 0; fi
@@ -253,4 +254,4 @@ jobs:
           cd paquets && sha256sum ThanksBob-* WorkingBob-* > SHA256.txt
           # Une fabrication relancée en retard ne doit pas passer devant une version plus récente.
           [ "$(printf '%s\n' "$D" "$V" | sort -V | tail -1)" = "$V" ] && TETE=true || TETE=false
-          gh release create "$V" --latest=$TETE ThanksBob-* WorkingBob-* langue-*.js *.yml $(ls appcast.xml 2>/dev/null) SHA256.txt --target "$GITHUB_SHA" --title "Thanks Bob $T, Working Bob $W" --notes "$NOTES"
+          gh release create "$V" --latest=$TETE ThanksBob-* WorkingBob-* langue-*.js *.yml $(ls appcast.xml 2>/dev/null) SHA256.txt --target "$GITHUB_SHA" --title "Thanks Bob (Beta) $T, Working Bob (Beta) $W" --notes "$NOTES"

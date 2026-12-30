@@ -13,11 +13,12 @@ const claude = (id, o, u, plus = {}) => J({ type: 'assistant', timestamp: ici, r
 const codex = (tot, i, c, o) => J({ type: 'event_msg', timestamp: ici, payload: { type: 'token_count', info: { total_token_usage: { total_tokens: tot }, last_token_usage: { input_tokens: i, cached_input_tokens: c, output_tokens: o }, model_context_window: 400000 } } });
 
 test('contexte : la dernière étape compte, pas la somme de toutes (917 % affichés)', () => {
-  const pas = n => J({ type: 'assistant', message: { model: 'claude-opus-5-6', content: [], usage: { input_tokens: 2, cache_read_input_tokens: n, output_tokens: 8 } } });
-  assert.deepEqual(lireClaude(pas(29990)), { lu: 30000, m: 'claude-opus-5-6' });
-  assert.equal(lireClaude(J({ type: 'assistant', parent_tool_use_id: 't', message: { content: [], usage: { input_tokens: 9 } } })), null, 'un agent à côté a sa propre mémoire');
-  const f = lireClaude(J({ type: 'result', result: 'x', usage: { input_tokens: 300000 }, modelUsage: { 'claude-haiku-5-5': { contextWindow: 200000 }, 'claude-opus-5-6[1m]': { contextWindow: 1000000 } } }), 'claude-opus-5-6');
-  assert.equal(f.max, 1000000);
+  const pas = (n, x = {}) => J({ type: 'stream_event', event: { type: 'message_start', message: { model: 'claude-opus-5-6', usage: { input_tokens: 2, cache_read_input_tokens: n } } }, ...x });
+  assert.deepEqual(lireClaude(pas(29990)), { neuf: 1, u: { i: 2, c: 29990, w: 0, o: 0 }, m: 'claude-opus-5-6' });
+  assert.equal(lireClaude(pas(5, { parent_tool_use_id: 't' })).sous, 1, 'un agent à côté a sa propre mémoire');
+  const fin = l => lireClaude(J({ type: 'result', result: 'x', usage: { input_tokens: 300000 }, modelUsage: l }), 'claude-opus-5-6').fen;
+  assert.equal(fin({ 'claude-haiku-5-5': { contextWindow: 200000, outputTokens: 900 }, 'claude-opus-5-6[1m]': { contextWindow: 1000000, outputTokens: 5 } }), 1000000, 'la limite de l’IA de la discussion');
+  assert.equal(fin({}), undefined, 'pas de limite connue : rien');
 });
 test('Codex : les tokens relus ne comptent pas deux fois', () => assert.deepEqual(lireCodex(J({ type: 'turn.completed', usage: { input_tokens: 1000, cached_input_tokens: 900, output_tokens: 5 } })).u, { i: 100, c: 900, w: 0, o: 5 }));
 test('limites : lues telles que l’éditeur les donne', () => {

@@ -62,7 +62,7 @@ export const actionsGithub = (o, E) => { const { $, btn, conv, D, dlg, draw, fer
     },
     async projetsgh() {
       if (!cx.relie('github')) return X.github();
-      const tete = `<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Ouvrir un projet GitHub`}</h1></div>`;
+      const tete = `<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Ouvrir un dépôt GitHub`}</h1></div>`;
       dlg(`${tete}<p class="soft" id="ghl">${L`Je cherche vos projets…`}</p>`, 'feuille');
       const ici = $('#ghl');
       let l; try { l = await gh.projets(); } catch (e) { console.error(e); if (e.message === 'reconnecter') cx.delier('github'); if (ici.isConnected) dlg(`${tete}<p>${panne(e)}</p>${btn(e.message === 'reconnecter' ? 'github' : 'projetsgh', e.message === 'reconnecter' ? L`Relier` : L`Réessayer`)}`, 'feuille'); return; }

@@ -70,7 +70,7 @@ export function plusWb(o, E, { regl, libre, liste, partir, ouvrir }) {
   // ---------- Copies de travail ----------
   const copies = ({ titre, carte, choix, champ }) => {
     const a = regl(); if (!PONT) return titre(L`Copies de travail`) + sansOrdi();
-    return titre(L`Copies de travail`) + `<p class="sous">${L`Une copie est un dossier à part, sur sa propre branche : plusieurs discussions avancent sur le même projet sans se gêner.`}</p>`
+    return titre(L`Copies de travail`) + `<p class="sous">${L`Des worktrees Git : une branche par discussion, sans toucher au dossier ouvert.`}</p>`
       + carte(L`Nouvelles copies`, champ('copou', L`Emplacement`, L`Vide : à côté du projet.`, '~/Copies'), champ('prefixe', L`Début du nom des branches`, L`Proposé quand vous créez une branche ou une copie.`, 'bob/'),
         tog('rgatb:copdistant', a.copdistant, L`Partir de la dernière version en ligne`, L`Sinon, la copie part de ce que vous avez sur cet ordinateur.`),
         tog('rgatb:copvite', a.copvite, L`Préparation rapide`, L`Reprend les dépendances déjà installées et les fichiers de réglages du projet, au lieu de tout réinstaller.`))
@@ -88,7 +88,7 @@ export function plusWb(o, E, { regl, libre, liste, partir, ouvrir }) {
   const nomP = p => regl().projs?.[p.id]?.n || p.nom, icoP = id => regl().projs?.[id]?.i || 'projet';
   const projets = ({ titre, carte }) => {
     const l = liste(), v = autres.v;
-    return titre(L`Projets`) + carte('', ligne('atdossier', L`Ouvrir un dossier`), PONT ? ligne('clone', L`Cloner un dépôt`, L`Depuis GitHub, GitLab ou une autre adresse Git`) : '', ligne('projetsgh', L`Ouvrir un projet GitHub`))
+    return titre(L`Projets`) + carte('', ligne('atdossier', L`Ouvrir un dossier`), PONT ? ligne('clone', L`Cloner un dépôt`, L`Depuis GitHub, GitLab ou une autre adresse Git`) : '', ligne('projetsgh', L`Ouvrir un dépôt GitHub`))
       + (l.length ? carte(L`Récents`, ...l.map(d => `<div class="rwl"><i class="pico" aria-hidden="true">${ic(icoP(d.id))}</i><span><b>${esc(nomP(d))}</b><span class="soft">${esc(d.ou)}</span></span>${mini(`atprojet:${d.id}:${c_(d.nom)}`, L`Ouvrir`)}${mini('projregle:' + d.id, L`Régler`, L`Régler ${esc(nomP(d))}`)}${mini('atoublie:' + d.id, L`Retirer`, L`Retirer ${esc(nomP(d))}`)}</div>`)) + ici(L`Retirer un projet de cette liste n’efface aucun fichier.`) : '')
       + (!PONT ? '' : v === undefined ? carte(L`Venir d’une autre application`, ligne('repcherche', L`Retrouver mes projets de Claude Code et Codex`, L`Leurs dossiers, et leurs discussions si vous le voulez`))
         : !v || v.panne ? '' : v.length ? carte(L`Trouvés dans Claude Code et Codex`, ...v.map((x, i) => rangee(esc(x.nom), esc(x.c) + ' · ' + (x.n > 1 ? L`${x.n} discussions` : L`Une discussion`), mini('repouvre:' + i, L`Ouvrir`, L`Ouvrir ${esc(x.nom)}`), mini('repliste:' + i, L`Discussions`, L`Discussions de ${esc(x.nom)}`)))) : ici(L`Aucun projet trouvé dans Claude Code ni dans Codex.`));
@@ -190,7 +190,7 @@ export function plusWb(o, E, { regl, libre, liste, partir, ouvrir }) {
     fluxva(i) {
       const x = flux.v[i], noms = [...new Set([...x.t.matchAll(/\{\{\s*([^{}\n]{1,40}?)\s*\}\}/g)].map(m => m[1]))];
       if (!etapesFlux(x.t).length) return toast(L`Cette suite n’a aucune étape.`);
-      const la = ouvrir.projet()?.id; dlg(`<h1 id="dt">${esc(x.n)}</h1>${noms.map((n, j) => `<label><b>${esc(n)}</b><input type="text" id="flu${j}" data-nom="${esc(n)}" autocomplete="off"></label>`).join('')}<label><b>${L`Projet`}</b><select id="flp"><option value="">${L`Sans projet`}</option>${liste().map(d => `<option value="${esc(d.id)}" data-n="${esc(d.nom)}" ${d.id === la ? 'selected' : ''}>${esc(nomP(d))}</option>`).join('')}</select></label>${btn('fluxgo:' + i, L`Lancer`)}${fermerBtn()}`);
+      const la = ouvrir.projet()?.id; dlg(`<h1 id="dt">${esc(x.n)}</h1>${noms.map((n, j) => `<label><b>${esc(n)}</b><input type="text" id="flu${j}" data-nom="${esc(n)}" autocomplete="off"></label>`).join('')}<label><b>${L`Projet`}</b><select id="flp"><option value="">${L`Sans dépôt`}</option>${liste().map(d => `<option value="${esc(d.id)}" data-n="${esc(d.nom)}" ${d.id === la ? 'selected' : ''}>${esc(nomP(d))}</option>`).join('')}</select></label>${btn('fluxgo:' + i, L`Lancer`)}${fermerBtn()}`);
     },
     fluxgo(i) {
       if (!libre()) return; const x = flux.v[i], v = Object.fromEntries([...D.querySelectorAll('[data-nom]')].map(z => [z.dataset.nom, z.value.trim()])), p = $('#flp').selectedOptions[0];
@@ -201,7 +201,7 @@ export function plusWb(o, E, { regl, libre, liste, partir, ouvrir }) {
   };
   async function creer(genre, q) { const r = await faire('portaillien', genre, q); if (!r) return; const x = r.liens.find(x => x.id === r.id); if (x) copier(adresse(x), L`Adresse copiée. Elle marche sur cet ordinateur ; ouvrez-la à votre réseau ou à Internet dans Partage et tunnels.`); if (E.S.v !== 'rg') o.X.rg('partage'); }
   /** Les images jointes aux messages de plus de `j` jours. Les messages restent. */
-  async function images(j) { let n = 0; const t = Date.now() - j * 864e5; for (const c of E.S.chats) if ((c.ts || 0) < t) for (const g of c.ms) if (g.im) { delete g.im; n++; } if (n) await o.trierImages(); return n; }
+  async function images(j) { let n = 0; const t = Date.now() - j * 864e5; for (const c of E.S.chats) if ((c.ts || 0) < t) for (const g of c.ms) if (g.im) { delete g.im; delete g.imgs; n++; } if (n) await o.trierImages(); return n; }
 
   // ---------- Ce qui se fait tout seul ----------
   let jour = 0;

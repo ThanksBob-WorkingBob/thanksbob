@@ -53,7 +53,7 @@ export function consoVues(o, { ligne, seg }) {
   const nomF = f => ABO[f] ? L`${ABO[f][0]}, abonnement` : f === 'srv' ? L`Votre serveur` : f === 'ici' ? L`Sur cet appareil` : f === 'bob' ? 'Thanks Bob' : NOMS[f] || L`Autres IA`,
     /** Tous les comptes reliés, même sans aucun token : les clés, les abonnements, le serveur. */
     relies = () => { const S = o.S(), p = moi(); return Object.keys(NOMS).filter(f => pro.PRO[f] ? pro.acces(p.id, f) || f === 'mistral' && p.mis : ABO[f] ? o.wb?.() && S.at?.[f.replace('-', '')] : f === 'srv' && S.srv?.l?.length); },
-    nomIa = (id, noms) => { const f = chezQui(id), n = id.split('~').slice(1).join('~'); return !ABO[f] ? esc(noms[id] || id.split('~').at(-1)) : `${n ? esc(pro.modelesCli(f.slice(4)).find(m => m.id === n)?.n || n) : L`Modèle choisi par ${ABO[f][0]}`} <small class="soft">${L`abonnement`}</small>`; },
+    nomIa = (id, noms) => { const f = chezQui(id), n = id.split('~').slice(1).join('~'); return !ABO[f] ? esc(noms[id] || id.split('~').at(-1)) : `${n ? esc(pro.nomCli(f.slice(4), n)) : L`Modèle choisi par ${ABO[f][0]}`} <small class="soft">${L`abonnement`}</small>`; },
      argent = pro.argent, grand = (m, x) => m === 'tok' ? pro.nombre(x.tok) : argent(x.cout);
   let vu = null;   // ce que la bulle du graphique montre
   const seul = () => o.S().people.find(p => p.id === o.S().cur), plein = () => !!o.wb?.();

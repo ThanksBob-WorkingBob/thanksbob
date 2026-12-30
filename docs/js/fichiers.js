@@ -1,20 +1,10 @@
 // Lecture des documents, entièrement sur l'appareil.
 import { HM, L, REGION } from './langue.js';
-
-/** Réduit une image pour que l'IA la lise plus vite. */
-export async function reduire(source, cote) {
-  const i = source instanceof ImageBitmap ? source : await createImageBitmap(source), k = Math.min(1, cote / Math.max(i.width, i.height));
-  const c = document.createElement('canvas');
-  c.width = Math.round(i.width * k); c.height = Math.round(i.height * k);
-  const g = c.getContext('2d');
-  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
-  g.drawImage(i, 0, 0, c.width, c.height);
-  return new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.9));
-}
+import { MAX_IMAGES, dessiner, genre, preparer } from './photo.js';
 
 let ocr;
 /** Lit le texte d'une image. Renvoie '' si elle n'en contient pas vraiment. */
-async function texteDe(image) {
+export async function texteDe(image) {
   ocr ||= import('../moteur/ocr/tesseract.js').then(({ default: T }) => {
     const d = new URL('../moteur/ocr/', import.meta.url).href;
     return T.createWorker('fra', 1, { workerPath: d + 'worker.js', corePath: d.slice(0, -1), langPath: d.slice(0, -1), workerBlobURL: false });
@@ -65,23 +55,27 @@ function tableur(z, lireF) {
   return t;
 }
 
-async function archive(octets, cote, transcrire) {
+async function archive(octets, cote, transcrire, o) {
   const { unzipSync, strFromU8 } = await import('../moteur/zip.js');
   let total = 0;
   const z = unzipSync(octets, { filter: f => (total += f.originalSize) < 4e8 }), l = Object.keys(z), lireF = n => strFromU8(z[n]);
   const tri = re => l.filter(n => re.test(n)).sort((a, b) => rang(a) - rang(b));
-  if (z['word/document.xml']) return { texte: tri(/^word\/(document|footnotes|header\d+|footer\d+)\.xml$/).sort((a, b) => b.includes('document') - a.includes('document')).map(n => paragraphes(xml(lireF(n)), 'p', { tab: '\t', br: '\n' })).join('\n') };
+  const vues = async re => o.photos ? (await Promise.all(tri(re).slice(0, MAX_PAGES).map(n => preparer(new Blob([z[n]]), cote, genre(z[n])).catch(() => null)))).filter(Boolean) : [];
+  // Un document fait seulement d'images (pages scannées collées dans Word) : ce sont elles qui comptent.
+  const ou = async (texte, re) => texte.trim().length > 40 ? { texte: (n => n ? L`[Ce document contient aussi des images, non jointes : ${n}.]` + '\n' : '')(tri(re).length) + texte } : { texte, images: await vues(re) };
+  if (z['word/document.xml']) return ou(tri(/^word\/(document|footnotes|header\d+|footer\d+)\.xml$/).sort((a, b) => b.includes('document') - a.includes('document')).map(n => paragraphes(xml(lireF(n)), 'p', { tab: '\t', br: '\n' })).join('\n'), /^word\/media\/.*\.(png|jpe?g|gif|webp|bmp)$/i);
   if (z['xl/workbook.xml']) return { texte: tableur(z, lireF) };
-  if (z['ppt/presentation.xml']) return { texte: tri(/^ppt\/slides\/slide\d+\.xml$/).map((n, i) => `${L`Diapositive ${i + 1}\n`}${paragraphes(xml(lireF(n)), 'p')}`).join('\n\n') };
+  if (z['ppt/presentation.xml']) return ou(tri(/^ppt\/slides\/slide\d+\.xml$/).map((n, i) => `${L`Diapositive ${i + 1}\n`}${paragraphes(xml(lireF(n)), 'p')}`).join('\n\n'), /^ppt\/media\/.*\.(png|jpe?g|gif|webp|bmp)$/i);
   if (z['content.xml']) return { texte: noms(xml(lireF('content.xml')), 'p', 'h').map(e => e.textContent).join('\n') };
   const livre = tri(/\.x?html?$/i);
   if (z['META-INF/container.xml'] && livre.length) return { texte: livre.map(n => pageHtml(lireF(n))).join('\n\n') };
-  let texte = '';
-  for (const n of l.filter(n => !/\/$|^__MACOSX|(^|\/)\./.test(n)).slice(0, 10)) {
-    try { const r = await lire(new File([z[n]], n), cote, transcrire); if (r.texte) texte += L`Fichier « ${n} »\n${r.texte}\n\n`; else texte += L`Fichier « ${n} » : image\n`; } catch { texte += L`Fichier « ${n} » : illisible\n`; }
+  let texte = ''; const images = [], tout = l.filter(n => !/\/$|^__MACOSX|(^|\/)\./.test(n));
+  for (const n of tout.slice(0, MAX_IMAGES)) {
+    try { const r = await lire(new File([z[n]], n), cote, transcrire, o.photos && o); const t = r.texte || r.lu; if (r.images && !r.lu) images.push(...r.images); if (t) texte += L`Fichier « ${n} »\n${t}\n\n`; else texte += L`Fichier « ${n} » : image\n`; } catch { texte += L`Fichier « ${n} » : illisible\n`; }
     if (texte.length > MAX) break;
   }
-  return { texte };
+  if (tout.length > MAX_IMAGES) texte += L`[Seuls les ${MAX_IMAGES} premiers fichiers sur ${tout.length} sont lus.]`;
+  return { texte, images };
 }
 
 const agenda = t => {
@@ -107,19 +101,11 @@ const mail = t => {
   return { ty: ty.toLowerCase() || 'text/plain', corps, tete: ['From', 'To', 'Date', 'Subject'].map(k => `${{ From: L`De`, To: L`À`, Date: 'Date', Subject: L`Objet` }[k]} : ${entete(v(k))}`).join('\n') };
 };
 
-async function photo(source, cote) {
-  const texte = await texteDe(await reduire(source, 2200));
-  return texte ? { texte } : { image: await reduire(source, cote) };
-}
-async function heic(octets) {
-  const lib = (await import('../moteur/heic.js')).default(), im = new (await lib).HeifDecoder().decode(octets)[0];
-  if (!im) throw new Error('format');
-  const w = im.get_width(), h = im.get_height(), c = document.createElement('canvas');
-  c.width = w; c.height = h;
-  const g = c.getContext('2d'), d = g.createImageData(w, h);
-  await new Promise((ok, non) => im.display(d, r => r ? ok() : non(new Error('format'))));
-  g.putImageData(d, 0, 0);
-  return c;
+/** Une image : prête pour une IA qui voit, avec son texte (`lu`) si `o.ocr` le demande. */
+async function photo(source, cote, o, type) {
+  const de = c => source instanceof Blob ? preparer(source, c, type) : dessiner(source, c);
+  if (o.ocr) { const lu = await texteDe(await de(2200)); return { images: [await de(cote)], lu }; }
+  return { images: [await de(cote)] };
 }
 
 /** Son d'un fichier audio ou vidéo, en mono 16 kHz. */
@@ -129,6 +115,7 @@ async function son(octets) {
   let fort = 0; for (const v of s) if (Math.abs(v) > fort) fort = Math.abs(v);
   return fort > .005 ? s : null;
 }
+export const sonDe = son;
 async function imageVideo(fichier) {
   const v = document.createElement('video'), u = URL.createObjectURL(fichier);
   v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = u;
@@ -148,32 +135,40 @@ export function wav(s) {
   s.forEach((v, i) => b.setInt16(44 + i * 2, Math.max(-1, Math.min(1, v)) * 32767, true));
   const o = new Uint8Array(b.buffer); let t = ''; for (let i = 0; i < o.length; i += 32768) t += String.fromCharCode(...o.subarray(i, i + 32768)); return btoa(t);
 }
-/** `cote` : taille maximale d'une photo donnée à l'IA. `transcrire(son)` renvoie le texte parlé. Renvoie { texte } ou { image }. */
-export async function lire(fichier, cote, transcrire) {
+const MAX_PAGES = MAX_IMAGES;
+const erreur = m => new Error(m);
+/**
+ * Lit un fichier. `cote` : taille maximale d'une image donnée à l'IA. `transcrire(son)` renvoie le texte parlé.
+ * Avec `o` ({ photos: 1, ocr, page(n, m) }) : rend { texte, images, lu, coupe }. `ocr` : l'IA ne voit pas, ou mal : le texte des images est lu ici, dans `lu`.
+ * `coupe` : [pages lues, pages en tout]. Sans `o` : rend { texte } ou { image }, comme pour une IA qui ne voit pas.
+ */
+export async function lire(fichier, cote, transcrire, o) {
+  const r = await ouvrirFichier(fichier, cote, transcrire, o || { ocr: 1 });
+  return o ? r : r.lu ? { texte: r.lu } : r.images?.length && !r.texte ? { image: r.images[0] } : r;
+}
+async function ouvrirFichier(fichier, cote, transcrire, opt) {
   const n = fichier.name.toLowerCase(), ext = n.split('.').pop(), type = fichier.type;
-  if (fichier.size > 6e8) throw new Error('taille');
+  if (fichier.size > 6e8) throw erreur('taille');
+  if (!fichier.size) throw erreur('zero');
   const video = type.startsWith('video/') || /^(mp4|mov|webm|mkv|m4v|avi)$/.test(ext) && !type.startsWith('audio/');
   const o = new Uint8Array(await fichier.arrayBuffer()), debut = String.fromCharCode(...o.subarray(0, 12));
-  if (video || type.startsWith('audio/') || /^(mp3|m4a|wav|ogg|oga|opus|flac|aac|weba)$/.test(ext)) {
+  const image = genre(o);
+  if (!image && (video || type.startsWith('audio/') || /^(mp3|m4a|wav|ogg|oga|opus|flac|aac|weba)$/.test(ext))) {
     let s = null, rate;
     try { s = await son(o); } catch (e) { rate = e; }
     if (rate && !video) throw new Error('format');
     const t = s && await transcrire(s);
     if (t) return { texte: t, parle: true };
     if (!video) throw new Error('muet');
-    return photo(await imageVideo(fichier), cote);
+    return photo(await imageVideo(fichier), cote, opt);
   }
-  if (debut.slice(4, 8) === 'ftyp' && /hei|mif1|msf1|hev/.test(debut.slice(8))) {
-    let i; try { i = await createImageBitmap(fichier); } catch { i = await heic(o); }
-    return photo(i, cote);
-  }
-  if (debut.startsWith('%PDF')) return lirePdf(o, cote);
-  if (debut.startsWith('PK\x03\x04')) return archive(o, cote, transcrire);
-  if (debut.startsWith('\xd0\xcf\x11\xe0')) throw new Error('ancien');
-  if (type.startsWith('image/') || /^(png|jpe?g|gif|webp|bmp|avif|svg)$/.test(ext)) {
-    if (ext === 'svg' || type === 'image/svg+xml') return { texte: decoder(o) };
-    return photo(fichier, cote);
-  }
+  if (image) return photo(new Blob([o]), cote, opt, image).catch(() => { throw erreur(image === 'tiff' ? 'tiff' : 'abime'); });
+  if (debut.startsWith('%PDF')) return lirePdf(o, cote, opt);
+  if (debut.startsWith('PK\x03\x04')) return archive(o, cote, transcrire, opt).catch(e => { throw erreur(/encrypt/i.test(e.message) ? 'mdp' : /zip|data|deflate|undefined|EOF/i.test(e.message) ? 'abime' : e.message); });
+  // Un document Office protégé par un mot de passe se range comme un ancien .doc.
+  if (debut.startsWith('\xd0\xcf\x11\xe0')) throw erreur(new TextDecoder('utf-16le').decode(o.subarray(0, 65536)).includes('EncryptedPackage') || new TextDecoder('utf-16le').decode(o.subarray(-65536 & ~1)).includes('EncryptedPackage') ? 'mdp' : 'ancien');
+  if (ext === 'svg' || type === 'image/svg+xml') { const texte = decoder(o); return { texte, images: opt.photos && !opt.ocr ? [await dessin(texte, cote).catch(() => null)].filter(Boolean) : [] }; }
+  if (type.startsWith('image/') || /^(png|jpe?g|gif|webp|bmp|avif|heic|heif|tiff?)$/.test(ext)) throw erreur('abime');
   const t = decoder(o);
   if (!estTexte(t)) throw new Error('format');
   if (t.includes('BEGIN:VCALENDAR')) return { texte: agenda(t) };
@@ -183,25 +178,43 @@ export async function lire(fichier, cote, transcrire) {
   return { texte: t };
 }
 
-async function lirePdf(octets, cote) {
+/** Un dessin SVG, tel qu'on le voit. Son code part aussi. */
+async function dessin(code, cote) {
+  const i = new Image(), u = URL.createObjectURL(new Blob([code], { type: 'image/svg+xml' }));
+  try { i.src = u; await i.decode(); const l = i.naturalWidth || 800, h = i.naturalHeight || 800, k = Math.max(1, Math.min(800, cote) / Math.max(l, h)); i.width = l * k; i.height = h * k; return await dessiner(i, cote); } finally { URL.revokeObjectURL(u); }
+}
+
+async function lirePdf(octets, cote, o) {
   const pdf = await import('../moteur/pdf.js');
   pdf.GlobalWorkerOptions.workerSrc = new URL('../moteur/pdf-worker.js', import.meta.url).href;
-  const d = await pdf.getDocument({ data: octets, isEvalSupported: false }).promise;
-  let texte = '';
-  for (let n = 1; n <= d.numPages && texte.length < 60000; n++) {
-    const c = await (await d.getPage(n)).getTextContent();
-    texte += c.items.map(i => i.str + (i.hasEOL ? '\n' : '')).join('') + '\n\n';
-  }
-  if (texte.trim().length > 40) return { texte: texte.trim() };
-  // Document scanné : ses pages sont lues comme des photos.
-  let premiere;
-  texte = '';
-  for (let n = 1; n <= Math.min(d.numPages, 8); n++) {
-    const p = await d.getPage(n), v = p.getViewport({ scale: 2.2 }), c = document.createElement('canvas');
-    c.width = v.width; c.height = v.height;
-    await p.render({ canvas: c, canvasContext: c.getContext('2d'), viewport: v }).promise;
-    premiere ||= c;
-    texte += await texteDe(await reduire(c, 2200)) + '\n\n';
-  }
-  return texte.trim() ? { texte: texte.trim() } : { image: await reduire(premiere, cote) };
+  const d = await pdf.getDocument({ data: octets, isEvalSupported: false }).promise.catch(e => { throw erreur(e?.name === 'PasswordException' ? 'mdp' : 'abime'); });
+  try {
+    const tout = d.numPages, pages = []; let taille = 0, fait = 0;
+    for (let n = 1; n <= tout; n++) {
+      const c = await (await d.getPage(n)).getTextContent(), t = c.items.map(i => i.str + (i.hasEOL ? '\n' : '')).join('').trim();
+      if (n > 1 && taille + t.length > MAX - 1000) break;
+      pages.push(t); taille += t.length; fait = n; o.page?.(n, tout);
+    }
+    const vides = pages.map((t, i) => t.length < 20 ? i + 1 : 0).filter(Boolean), ecrit = taille > 40, dite = (n, m) => n < m ? L`[Pages 1 à ${n} sur ${m} : la suite n’est pas jointe.]` + '\n' : '';
+    // Une page sans texte est une page scannée : une IA qui voit la reçoit en image, une autre en reçoit le texte lu ici.
+    const images = [], lus = []; let vu = 0;
+    for (const n of ecrit && o.ocr ? [] : vides.slice(0, o.ocr ? 8 : MAX_PAGES)) {
+      const p = await d.getPage(n), b = p.getViewport({ scale: 1 }), v = p.getViewport({ scale: (o.ocr ? 2200 : cote) / Math.max(b.width, b.height) }), c = document.createElement('canvas');
+      c.width = v.width; c.height = v.height; o.page?.(n, tout);
+      await p.render({ canvas: c, canvasContext: c.getContext('2d'), viewport: v }).promise;
+      if (blanche(c)) { vu = n; continue; }
+      if (o.ocr) lus.push(await texteDe(await dessiner(c, 2200)));
+      if (!o.ocr || !images.length) images.push(await dessiner(c, cote));
+      vu = n; c.width = 0;
+    }
+    if (ecrit) { const hors = o.ocr ? 0 : vides.filter(n => n > vu).length; return { texte: dite(fait, tout) + (images.length ? L`[Pages scannées, jointes en images : ${vides.filter(n => n <= vu).join(', ')}.]` + '\n' : '') + pages.join('\n\n').trim(), images, coupe: fait < tout ? [fait, tout] : hors ? [vu, tout] : null }; }
+    const lu = lus.filter(Boolean).join('\n\n').trim(), coupe = vu < tout ? [vu, tout] : null;
+    if (!images.length) throw erreur('vide');
+    return { images, lu: lu && dite(vu, tout) + lu, texte: lu || o.ocr ? '' : (dite(vu, tout) + pages.join('\n').trim()).trim(), coupe };
+  } finally { d.destroy?.(); }
+}
+/** Une page blanche ne sert à rien à l'IA. */
+function blanche(c) {
+  const t = document.createElement('canvas'); t.width = t.height = 64; const g = t.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 64); g.drawImage(c, 0, 0, 64, 64);
+  return !g.getImageData(0, 0, 64, 64).data.some(v => v < 250);
 }

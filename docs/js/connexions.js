@@ -2,6 +2,7 @@
 // Le navigateur parle directement à chaque service, sans serveur intermédiaire.
 import { HM, L, REGION, VERBES, enumerer, evoque, plat as net } from './langue.js';
 import * as config from './config.js';
+import { ranger } from './rangement.js';
 import { pont } from './dossier.js';
 
 const G = 'https://www.googleapis.com/auth/', MS = 'https://graph.microsoft.com/';
@@ -29,9 +30,9 @@ const CLE = 'thanksbob-acces', ATTENTE = 'thanksbob-retour';
 const lireTout = () => { try { return JSON.parse(localStorage.getItem(CLE)) || {}; } catch { return {}; } };
 let qui = 1;
 const acces = () => lireTout()[qui] || {};
-const ecrire = (id, v, profil = qui) => { const t = lireTout(); t[profil] ||= {}; if (v) t[profil][id] = v; else delete t[profil][id]; localStorage.setItem(CLE, JSON.stringify(t)); };
+const ecrire = (id, v, profil = qui) => { const t = lireTout(); t[profil] ||= {}; if (v) t[profil][id] = v; else delete t[profil][id]; ranger(CLE, JSON.stringify(t)); };
 export const profil = id => { qui = id; };
-export const oublierProfil = id => { const t = lireTout(); delete t[id]; localStorage.setItem(CLE, JSON.stringify(t)); };
+export const oublierProfil = id => { const t = lireTout(); delete t[id]; ranger(CLE, JSON.stringify(t)); };
 export const toutOublier = () => { localStorage.removeItem(CLE); localStorage.removeItem(ATTENTE); sessions.clear(); cache.clear(); };
 export const liste = () => [...SERVICES, ...Object.values(acces()).filter(a => a.perso).map(a => a.perso)];
 /** Clé d'un service, donnée par la personne. */
@@ -54,7 +55,7 @@ const formulaire = (url, o) => json(url, { method: 'POST', headers: { 'Content-T
 
 const partir = (url, params, garde) => {
   const etat = (config.NATIF ? 'apple.' : '') + alea();
-  localStorage.setItem(ATTENTE, JSON.stringify({ ...garde, etat, profil: qui, le: Date.now() }));
+  ranger(ATTENTE, JSON.stringify({ ...garde, etat, profil: qui, le: Date.now() }));
   const u = new URL(sur(url));
   for (const [k, v] of Object.entries({ ...params, state: etat, redirect_uri: retour() })) if (v) u.searchParams.set(k, v);
   aller(u.href);
@@ -64,7 +65,7 @@ const aller = u => config.APPLE ? webkit.messageHandlers.thanksbob.postMessage({
 /** OpenRouter donne lui-même une clé après la connexion : rien à copier. */
 export async function relierOpenRouter() {
   const verif = alea(), etat = (config.NATIF ? 'apple.' : '') + alea();
-  localStorage.setItem(ATTENTE, JSON.stringify({ pro: 'openrouter', verif, etat, profil: qui, le: Date.now() }));
+  ranger(ATTENTE, JSON.stringify({ pro: 'openrouter', verif, etat, profil: qui, le: Date.now() }));
   aller(`https://openrouter.ai/auth?${new URLSearchParams({ callback_url: retour() + '?state=' + etat, code_challenge: await empreinte(verif), code_challenge_method: 'S256' })}`);
 }
 const essayer = async liste => { for (const u of liste) try { return await json(u); } catch {} return null; };
@@ -79,7 +80,7 @@ async function decouvrir(url, www) {
 }
 
 export const identifiant = type => (type === 'google' ? config.GOOGLE || localStorage.getItem('thanksbob-google') : config.MICROSOFT || localStorage.getItem('thanksbob-microsoft')) || '';
-export const donnerIdentifiant = (type, v) => localStorage.setItem('thanksbob-' + type, v);
+export const donnerIdentifiant = (type, v) => ranger('thanksbob-' + type, v);
 
 /** Relie d'un coup les applications d'un compte Google ou Microsoft. `encore` : simple renouvellement de l'accord. */
 /** Un accès Google dure une heure. Au message suivant, une petite fenêtre le renouvelle sans rien demander, puis se ferme. À appeler pendant un clic : le navigateur bloque les fenêtres ouvertes seules. */

@@ -13,7 +13,7 @@ export const actionsMenu = (o, E) => { const { $, btn, conv, D, dispo, dlg, draw
   const titre = t => `<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${t}</h1></div>`;
   // Le titre prend le focus : aucune ligne n'a l'air déjà choisie.
   const ouvrir = (h, c) => { dlg(h, c); const t = $('#dt'); t.tabIndex = -1; t.focus(); };
-  const plusDeRecherche = () => kid() || E.S.v === 'chat' && ['ach', 'code'].includes(conv()?.a);
+  const plusDeRecherche = () => kid() || E.S.v === 'chat' && (conv()?.a === 'ach' || conv()?.a === 'code' && !!conv().gh);
 
   return {
     // Une petite liste posée juste au-dessus du bouton « + ».
@@ -32,7 +32,7 @@ export const actionsMenu = (o, E) => { const { $, btn, conv, D, dispo, dlg, draw
     },
     projets() {
       const l = E.S.chats.filter(c => c.who === E.S.cur && c.a === 'code' && c.ms.length).reverse().slice(0, 6);
-      ouvrir(`${titre(L`Projet`)}<p class="soft">${L`Les applications et les pages que Bob écrit pour vous.`}</p>${grp(...l.map(c => rang('open:' + c.id, 'projet', esc(c.t))))}${btn('new:code', L`Nouveau projet`)}${btn('projetsgh', L`Ouvrir un projet GitHub`, 'alt')}`, 'feuille');
+      ouvrir(`${titre(L`Projet`)}<p class="soft">${L`Les applications et les pages que Bob écrit pour vous.`}</p>${grp(...l.map(c => rang('open:' + c.id, 'projet', esc(c.t))))}${btn('new:code', L`Nouveau projet`)}${btn('projetsgh', L`Ouvrir un dépôt GitHub`, 'alt')}`, 'feuille');
     },
     applis() {
       const l = dispo();
