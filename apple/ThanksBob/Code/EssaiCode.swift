@@ -1,12 +1,13 @@
 #if os(macOS)
+import AppKit
 import Atelier
-import Foundation
 
 /// Essai automatique de Working Bob (THANKSBOB_ESSAI=workingbob, THANKSBOB_PROJET=dossier) : de vrais fichiers, Git et un vrai terminal ; seule l'IA est jouée.
 @MainActor
 enum EssaiCode {
     private static func dire(_ t: String) { print("ESSAI " + t); fflush(stdout) }
-    private static func voir(_ nom: String, _ ok: Bool, _ detail: String = "") { dire((ok ? "ok " : "RATÉ ") + nom + (ok || detail.isEmpty ? "" : " : " + detail)) }
+    private static let debut = Date()
+    private static func voir(_ nom: String, _ ok: Bool, _ detail: String = "") { dire((ok ? "ok " : "RATÉ ") + nom + " (\(Int(Date().timeIntervalSince(debut))) s)" + (ok || detail.isEmpty ? "" : " : " + detail)) }
     private static func attendre(_ s: Double, _ fini: () -> Bool) async { let d = Date(); while !fini(), Date().timeIntervalSince(d) < s { try? await Task.sleep(for: .milliseconds(100)) } }
     /// Un temps pour l'écran, puis le script prend une photo.
     private static func photo(_ nom: String) async { try? await Task.sleep(for: .seconds(1.5)); dire("PHOTO " + nom); try? await Task.sleep(for: .seconds(2)) }
@@ -25,12 +26,309 @@ enum EssaiCode {
         return l
     }
 
+    /// L'accueil, les thèmes, la visite guidée et le combat du guerrier.
+    private static func visuel(_ c: Chantier) async {
+        c.accueillir(); await photo("accueil")
+        voir("phrase de Bob", PhrasesBob.toutes.count > 100 && !PhrasesBob.dire(c.phrase).isEmpty && (0..<200).allSatisfy { _ in PhrasesBob.autre(3) != 3 })
+        // Les thèmes : chacun change vraiment les couleurs.
+        c.page = .reglages; c.rubrique = .apparence; var vus: Set<UInt32> = []
+        for (id, j) in [("graphite", Couleurs.Jeu.clair), ("bleu", .sombre), ("braise", .sombre), ("graphite", .sombre)] { c.donnees.couleurs = Couleurs(id, j); vus.insert(Palette.t.fond); if id != "braise" { await photo("theme-\(id)-\(j.rawValue)") } }
+        voir("thèmes", vus.count == 4 && Palette.t == Teintes(Couleurs())); c.donnees.couleurs = nil
+        // La visite : chaque étape trouve l'endroit dont elle parle.
+        let l = EtapeVisite.toutes; c.visiter(0); await photo("visite-1")
+        for (i, e) in l.enumerated().dropFirst() {
+            c.visiter(i); try? await Task.sleep(for: .milliseconds(700))
+            if let r = e.repere { let q = Reperes.cadre(r); voir("visite, \(e.titre)", q != nil && q == Reperes.eclaire && (e.ecran != .accueil || (q?.height ?? 999) < 160) && NSApp.windows.contains { $0.isVisible && $0.frame.height >= (q?.maxY ?? 0) - 2 }, "\(String(describing: q)), éclairé \(String(describing: Reperes.eclaire))") }
+            if [2, 5, 7, 8, 10, 13].contains(i) { await photo("visite-\(i + 1)") }
+        }
+        c.visiter(l.count); voir("fin de la visite", c.visite == nil && !c.visitePanneau && c.page == .accueil && c.donnees.visiteVue == true)
+        // Le combat : personne ne touche à rien, puis quelqu'un bouge.
+        guard Peintre.commun != nil else { return dire("sans combat : pas de puce graphique") }
+        // Les Mac de GitHub réduisent les animations : d'abord comme eux (il reste en garde), puis en mouvement.
+        for bouge in [false, true] {
+        Humeur.commune.force = bouge; try? await Task.sleep(for: .milliseconds(300))
+        Humeur.commune.delaisser(); await attendre(15) { Combat.commun.visible && Combat.commun.part == 1 }
+        voir("Bob part au combat", Combat.commun.visible && Combat.commun.part == 1); await photo(bouge ? "combat" : "garde"); if bouge { await photo("combat-2"); voir("le film avance", Combat.commun.temps > 2, "\(Combat.commun.temps)") }
+        Humeur.commune.bouge(); await attendre(4) { !Combat.commun.visible }; voir("il rengaine quand on bouge", !Combat.commun.visible)
+        }
+        Humeur.commune.force = false
+        // Après tous ces changements d'écran, les boutons de la fenêtre n'ont pas bougé.
+        if let w = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }) {
+            let f = w.standardWindowButton(.closeButton).map { $0.convert($0.bounds, to: nil) } ?? .zero; voir("boutons de la fenêtre dans le menu", f.minX > 16 && w.frame.height - f.maxY > 14, "\(f)")
+        }
+    }
+
+    /// Modes, points de retour, passages, plusieurs discussions et plusieurs IA en même temps, copies de travail, GitHub.
+    private static func travail(_ c: Chantier, _ dossier: String) async {
+        guard let f0 = c.fil, let p0 = c.projet else { return voir("discussion ouverte", false) }
+        // Mode plan : seulement des outils de lecture, puis « Réaliser ce plan ».
+        nonisolated(unsafe) var corps = ""
+        c.transport = { q in corps = String(decoding: q.httpBody ?? Data(), as: UTF8.self); try await Task.sleep(for: .milliseconds(400)); return (200, sse(claude([#"{"type":"text_delta","text":"1. Ajouter un essai.\n2. Le lancer."}"#], fin: "end_turn"))) }
+        c.changer(f0.id) { $0.mode = .plan }; c.envoyer("Ajoute un essai pour le prix"); c.envoyer("Et ensuite ?")
+        voir("demande en attente", c.fil?.suite?.count == 1); await attendre(20) { !c.occupe(f0.id) && c.fil?.suite?.isEmpty != false }
+        voir("mode plan", c.fil?.messages.last?.plan == true && c.fil?.messages.last?.texte.contains("Ajouter un essai") == true && corps.contains("lister") && !corps.contains("modifier\""), String(corps.prefix(300)))
+        voir("la demande en attente est partie", c.fil?.messages.count { $0.deMoi } == 3); await photo("plan")
+        // Une modification, relue passage par passage, puis un retour en arrière.
+        c.changer(f0.id) { $0.mode = nil }; nonisolated(unsafe) var tour = 0
+        let deux: Transport = { _ in
+            tour += 1
+            return (200, sse(tour % 2 == 1 ? claude([#"{"type":"tool_use","id":"m\#(tour)","name":"ecrire","input":{"chemin":"LISEZ.txt","contenu":"un\n2\ntrois\n4\ncinq\n"}}"#, #"{"type":"tool_use","id":"n\#(tour)","name":"retirer","input":{"chemin":"a-retirer.txt"}}"#], fin: "tool_use") : claude([#"{"type":"text_delta","text":"C’est fait."}"#], fin: "end_turn")))
+        }
+        let _: Ecrits? = try? await Liaison.commune.faire(.ecrire(dossier, [Ecriture(p: "LISEZ.txt", h: "1\n2\n3\n4\n5\n", s: ""), Ecriture(p: "a-retirer.txt", h: "x\n", s: "")])); await c.relire()
+        c.transport = deux; c.envoyer("Écris les nombres en lettres"); await attendre(20) { !c.occupe(f0.id) }
+        voir("point de retour gardé", c.fil?.messages.last { $0.deMoi }?.points?.count == 1); voir("fichier à retirer", c.fil?.attente["a-retirer.txt"].map { $0.h == nil } == true, "\(String(describing: c.fil?.attente.keys))")
+        await c.relirePassages(f0.id); await photo("passages")
+        if var r = c.relecture, let i = r.l.firstIndex(where: { $0.p == "LISEZ.txt" }) { voir("passages", r.l[i].l.count == 3); r.l[i].non = [1]; await c.appliquer(r) } else { voir("passages", false, c.annonce ?? "") }
+        let ecrit = try? await c.lire("LISEZ.txt"), parti = try? await c.lire("a-retirer.txt"); voir("passage refusé, fichier retiré", ecrit?.h == "un\n2\n3\n4\ncinq\n" && parti?.e == "absent", "\(String(describing: ecrit?.h)) \(c.annonce ?? "")")
+        if let m = c.fil?.messages.last(where: { $0.deMoi }) { await c.voirRetour(f0.id, m) }; await photo("retour"); voir("retour montré", c.retour?.l.count == 2, "\(String(describing: c.retour?.l))")
+        if let r = c.retour { await c.allerA(r, reprendre: true) }
+        let remis = try? await c.lire("LISEZ.txt"), revenu = try? await c.lire("a-retirer.txt"); voir("fichiers revenus", remis?.h == "1\n2\n3\n4\n5\n" && revenu?.h == "x\n" && c.fil?.messages.last?.deMoi == false, c.annonce ?? "")
+        // Deux IA sur la même demande, sans rien écrire, puis un choix.
+        tour = 0; c.transport = { q in
+            let vu = String(decoding: q.httpBody ?? Data(), as: UTF8.self).contains("tool_result")
+            return (200, sse(!vu ? claude([#"{"type":"tool_use","id":"z","name":"ecrire","input":{"chemin":"LISEZ.txt","contenu":"choisi\n"}}"#], fin: "tool_use") : claude([#"{"type":"text_delta","text":"Voilà."}"#], fin: "end_turn")))
+        }
+        c.plusieurs("Écris un mot", c.ias.filter { $0.chez == .anthropic }); voir("deux discussions en même temps", c.cours.count == 2); await attendre(30) { c.cours.isEmpty }; await photo("plusieurs-ia")
+        let essais = c.donnees.fils.filter { $0.essaiDe == f0.id }; voir("chaque IA a sa version", essais.count == 2 && essais.allSatisfy { $0.attente["LISEZ.txt"]?.h == "choisi\n" }, "\(essais.map { $0.messages.last?.texte ?? "" })")
+        if let e = essais.first { c.garderEssai(e) }; voir("une seule gardée", c.donnees.fils.allSatisfy { $0.essaiDe == nil } && c.fil?.attente["LISEZ.txt"]?.h == "choisi\n"); c.refuser(f0.id)
+        // Une copie de travail, et deux dépôts dans une discussion montrée à côté.
+        await c.copie(de: p0, branche: "bob/copie"); await attendre(20) { c.git?.branche == "bob/copie" }; let q = c.projet; voir("copie de travail", q?.copieDe == p0.id && c.git?.branche == "bob/copie", c.annonce ?? "")
+        if let f1 = c.fil, let q { c.changer(f1.id) { $0.plus = [p0.id] }; await c.relire(); voir("deux dépôts", c.fichiers.contains { $0.p == "@\(p0.nom)/LISEZ.txt" } && c.ou("@\(p0.nom)/LISEZ.txt")?.0 == p0.chemin); c.envoyer("Bonjour"); await attendre(20) { c.cours.isEmpty }; c.refuser(f1.id); c.acote(f0.id); await photo("a-cote"); c.cotes = []; await c.retirerCopie(q); voir("copie retirée", !c.donnees.projets.contains { $0.id == q.id }, c.annonce ?? "") }
+        // GitHub, joué.
+        c.github.cleEssai = "ghp_" + String(repeating: "a", count: 36)
+        c.github.envoi = { q in
+            let p = q.url?.path ?? ""
+            let t = switch p {
+            case "/user": #"{"login":"lea"}"#
+            case "/user/repos": #"[{"full_name":"lea/boutique","private":true,"default_branch":"main"},{"full_name":"lea/blog","private":false,"default_branch":"main"}]"#
+            case "/search/issues" where q.url?.query?.contains("is%3Aissue") == true: #"{"total_count":1,"items":[{"number":9,"title":"Arrondi du total","body":"","state":"open","comments":2,"labels":[{"name":"bug"}],"updated_at":"2026-02-01T10:00:00Z","html_url":"https://github.com/lea/boutique/issues/9","repository_url":"https://api.github.com/repos/lea/boutique","user":{"login":"tom"}}]}"#
+            case "/search/issues": #"{"items":[{"number":12,"title":"Taux de TVA réglable","body":"Le taux se choisit maintenant.","state":"open","html_url":"https://github.com/lea/boutique/pull/12","repository_url":"https://api.github.com/repos/lea/boutique","user":{"login":"lea"},"pull_request":{}}]}"#
+            case "/repos/lea/boutique/pulls/12/files": #"[{"filename":"src/prix.js","additions":1,"deletions":1,"patch":"@@ -1,2 +1,2 @@\n-const taux = 1.25;\n+const taux = 1.2;\n export {};"}]"#
+            case "/repos/lea/boutique/pulls/12": #"{"number":12,"title":"Taux de TVA réglable","body":"Le taux se choisit maintenant.","state":"open","html_url":"https://github.com/lea/boutique/pull/12","user":{"login":"lea"},"head":{"ref":"taux","sha":"abc"},"base":{"ref":"main"},"additions":1,"deletions":1,"mergeable":true,"mergeable_state":"clean"}"#
+            default: #"{"check_runs":[{"name":"essais","conclusion":"success"}]}"#
+            }
+            return (200, Data(t.utf8))
+        }
+        c.page = .github; await photo("github-relier"); let k = await c.github.brancher(c.github.cleEssai ?? ""); voir("GitHub relié", k == nil && c.github.depots.count == 2, k ?? ""); await photo("github-depots")
+        c.github.onglet = .demandes; await c.github.charger(); if let s = c.github.demandes.first { await c.github.voir(s) }; voir("pull request lue", c.github.ouverte?.essais.first?.etat == "success" && c.github.ouverte?.fichiers.count == 1); await photo("github-demande")
+        // La page des pull requests et des tickets : tri, filtres, vues, et le logo dans le menu.
+        c.github.ouverte = nil; await attendre(8) { c.github.faits["lea/boutique#12"]?.signe == .prete }; voir("pull request prête", c.github.faits["lea/boutique#12"]?.signe == .prete); await photo("github-prs")
+        c.github.vue.q = "auteur:personne"; await photo("github-vide"); c.github.vues = [VueSujets(nom: "Les miennes", q: "auteur:lea")]; c.github.vue = VueSujets(); voir("vue gardée", c.donnees.vues?["prs"]?.first?.q == "auteur:lea" && c.donnees.suivi == nil); c.github.vues = []
+        c.github.onglet = .tickets; await c.github.charger(); voir("ticket lu", c.github.tickets.first?.labels == ["bug"]); await photo("github-tickets")
+        c.changer(f0.id) { $0.pr = "x"; $0.prEtat = .prete; $0.neuf = true }; voir("logos du menu", c.branche(c.donnees.fils.first { $0.id == f0.id }!) == .prete); c.changer(f0.id) { $0.arret = true; $0.dernierAppel = Date() }; voir("arrêt visible", c.etat(c.donnees.fils.first { $0.id == f0.id }!) == .stop); await photo("logos"); c.changer(f0.id) { $0.pr = nil; $0.prEtat = nil; $0.neuf = nil; $0.arret = nil }
+        c.legende = true; await photo("logos-legende"); c.legende = false; c.regle = c.projet; await photo("regle-projet"); c.regle = nil; try? await Task.sleep(for: .milliseconds(500)); c.clone = true; await photo("cloner"); c.clone = false; try? await Task.sleep(for: .milliseconds(500))
+        voir("adresse refusée", (try? await Liaison.commune.faire(.clonerAdresse("ext::sh -c x", dossier, false), String.self)) == nil)
+        c.github.debrancher(); voir("GitHub débranché", !c.github.relie)
+        c.aller(f0.id); let _: Ecrits? = try? await Liaison.commune.faire(.ecrire(dossier, [Ecriture(p: "LISEZ.txt", h: nil, s: Machine.empreinte("1\n2\n3\n4\n5\n")), Ecriture(p: "a-retirer.txt", h: nil, s: Machine.empreinte("x\n"))])); await c.relire()
+    }
+
+    /// L'éditeur, le navigateur, les outils de Bob et les images.
+    private static func aides(_ c: Chantier, _ dossier: String) async {
+        // Les erreurs d'une commande se soulignent, et le passage choisi se modifie sur place.
+        c.volet = .fichiers; await c.montrer("src/prix.js", ligne: 2)
+        _ = try? await c.lancer("echo 'src/prix.js(2,3): error TS1: Type inconnu'; false", dossier: dossier); await attendre(5) { !c.fautes.isEmpty }
+        voir("erreurs lues", c.fautes.values.first?.first == .init(p: "src/prix.js", l: 2, t: "Type inconnu"), "\(c.fautes)")
+        nonisolated(unsafe) var corps = ""
+        c.transport = { q in corps = String(decoding: q.httpBody ?? Data(), as: UTF8.self); return (200, sse(claude([#"{"type":"text_delta","text":"```js\n// Le prix toutes taxes comprises.\n```"}"#], fin: "end_turn"))) }
+        c.retouche = .init(p: "src/prix.js", r: NSRange(location: 0, length: 0), avant: "", consigne: "Ajoute une note au début"); await c.retoucher()
+        voir("modification sur place", c.retouche?.apres == "// Le prix toutes taxes comprises.", c.annonce ?? ""); await photo("editeur")
+        let avant = c.textes["src/prix.js"]?.h ?? ""; c.garderRetouche(); voir("passage gardé", c.textes["src/prix.js"]?.h == "// Le prix toutes taxes comprises." + avant); c.textes["src/prix.js"]?.h = avant; c.fautes = [:]
+        let debut = String(avant.prefix(12)); c.transport = { _ in (200, sse(claude([#"{"type":"text_delta","text":"\#(("```\n" + debut + " + 1\n```").replacingOccurrences(of: "\n", with: "\\n"))"}"#], fin: "end_turn"))) }
+        let s = await c.suite("x.js", debut, debut.utf16.count); voir("suite proposée", s == " + 1", s ?? "rien")
+        // La page : choisir un élément, dessiner, montrer à l'IA, écran de téléphone.
+        c.volet = .navigateur; let n = c.navigateur; n.titre = ""; n.aller("index.html"); await attendre(15) { n.titre == "Boutique" } // la page était peut-être déjà là
+        nonisolated(unsafe) var recue: Jointe?; let o = NotificationCenter.default.addObserver(forName: .joindre, object: nil, queue: .main) { recue = $0.object as? Jointe }; defer { NotificationCenter.default.removeObserver(o) }
+        await attendre(8) { !n.charge }; dire("page prête, \(c.pages.count) onglet, même page \(c.navigateur === n)")
+        nonisolated(unsafe) var rendu = false; Task { await n.pointer(); rendu = true }; try? await Task.sleep(for: .milliseconds(700)); dire("choix lancé \(n.choisit) \(rendu) \(n.echec)")
+        _ = try? await n.vue.evaluateJavaScript("(() => { const e = document.querySelector('h1') || document.body.firstElementChild, r = e.getBoundingClientRect(); e.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: r.left + 4, clientY: r.top + 4 })); })()")
+        await attendre(8) { recue != nil }; dire("choix fini \(n.choisit) \(rendu) \(n.echec)"); if n.choisit { Task { await n.pointer() } }; await attendre(3) { rendu }
+        voir("élément choisi", recue?.texte?.contains("```html") == true && recue?.image != nil, recue?.texte ?? "rien"); await photo("element")
+        _ = try? await n.vue.evaluateJavaScript("console.error('Panier introuvable')"); await attendre(3) { !n.erreurs.isEmpty }; let vu = await n.montrer(); voir("erreurs de la page", n.erreurs == ["Panier introuvable"] && vu.contains("Panier introuvable"), "\(n.erreurs)")
+        let im = await n.photo(); voir("photo de la page", (im?.count ?? 0) > 1000)
+        n.dessine = true; n.traces = [.init(l: (0..<40).map { CGPoint(x: 80 + cos(Double($0) / 6) * 60, y: 70 + sin(Double($0) / 6) * 34) })]; await photo("dessin"); recue = nil; await n.joindreDessin(); voir("dessin joint", recue?.image != nil && !n.dessine)
+        n.taille = .telephone; await attendre(8) { !n.charge }; await photo("telephone"); n.taille = .libre; n.erreurs = []
+        // Une image part avec la demande, les outils de Bob aussi.
+        c.donnees.regles = "Écris court."; c.transport = { q in corps = String(decoding: q.httpBody ?? Data(), as: UTF8.self); return (200, sse(claude([#"{"type":"text_delta","text":"Vu."}"#], fin: "end_turn"))) }
+        if let f = c.fil, let im { c.envoyer("Regarde", images: [im]); await attendre(20) { !c.occupe(f.id) }; voir("image envoyée", corps.contains("image\\/jpeg") || corps.contains("image/jpeg"), String(corps.suffix(200))); voir("règles et outils", corps.contains("Écris court.") && corps.contains("chercher_sens") && corps.contains("regarder_page")); voir("image gardée", c.fil?.messages.last { $0.deMoi }?.images?.count == 1)
+            let r = try? await c.outilPlus(f, "chercher_sens", ["question": "calcule la taxe"], note: { _ in }); voir("recherche par le sens", r?.contains("src/prix.js") == true, r ?? "rien") }
+        c.donnees.regles = nil
+        // Un serveur MCP lancé sur le Mac, après l'accord de la personne.
+        c.page = .outils; await photo("outils")
+        let f = "while read l; do i=$(printf '%s' \"$l\" | sed -n 's/.*\"id\":\\([0-9]*\\).*/\\1/p'); [ -n \"$i\" ] && printf '{\"id\":%s,\"result\":{\"tools\":[{\"name\":\"mot\",\"description\":\"Dit un mot\"}],\"content\":[{\"type\":\"text\",\"text\":\"lune\"}]}}\\n' \"$i\"; done"
+        let _: Ecrits? = try? await Liaison.commune.faire(.ecrire(dossier, [Ecriture(p: "mcp.sh", h: f + "\n", s: "")]))
+        c.serveurs.ajouter(ServeurMCP(nom: "Lune", commande: "sh '\(dossier)/mcp.sh'"), cle: nil); voir("accord avant un serveur", c.question != nil && c.serveurs.liste.isEmpty); c.repondre(true); await attendre(15) { c.serveurs.prets.count == 1 }
+        voir("serveur MCP prêt", c.serveurs.prets.first?.nom == "mcp_lune_mot", "\(c.serveurs.etats)")
+        if let g = c.donnees.fils.first { let q = Task { try await c.outilPlus(g, "mcp_lune_mot", [:], note: { _ in }) }; await attendre(5) { c.question != nil }; c.repondre(true); let r = try? await q.value; voir("outil MCP", r == "lune", r ?? "rien") }
+        if let s = c.serveurs.liste.first { c.serveurs.retirer(s) }; let _: Ecrits? = try? await Liaison.commune.faire(.ecrire(dossier, [Ecriture(p: "mcp.sh", h: nil, s: Machine.empreinte(f + "\n"))]))
+        // Une demande programmée part à l'heure, et les autres outils se lisent.
+        if let p = c.donnees.projets.first { var t = Tache(projet: p.id, demande: "Bonjour", rythme: .jour, heure: 9, minute: 0); t.prochain = Date().addingTimeInterval(-60); c.donnees.taches = [t]; let n = c.donnees.fils.count; c.partir(); await attendre(20) { c.cours.isEmpty }; voir("demande programmée", c.donnees.fils.count == n + 1 && (c.donnees.taches?.first?.prochain ?? .distantPast) > Date()); if let f = c.donnees.fils.last { c.supprimer(f.id) }; c.donnees.taches = nil }
+        await c.chercherReprises(); voir("autres outils cherchés", c.reprises != nil, c.annonce ?? "")
+        // Un abonnement : un faux « claude », rangé où l'outil officiel s'installe, change un fichier du dossier.
+        let bin = (dossier as NSString).deletingLastPathComponent + "/.local/bin"; _ = try? await c.lancer("mkdir -p '\(bin)' && [ ! -e '\(bin)/claude' ] && cp '\(dossier)/../faux-claude' '\(bin)/claude' && chmod +x '\(bin)/claude'", dossier: dossier)
+        await c.chercherAbonnements(); let abo = c.iasAbonnees.first; voir("abonnement trouvé", abo?.abo == .claude, "\(c.abonnements)")
+        if let abo, let p = c.donnees.projets.first {
+            let f = Fil(projet: p.id); c.donnees.fils.append(f); c.changer(f.id) { $0.modele = abo.id }; c.aller(f.id); c.envoyer("Ajoute une ligne", dans: f.id); await attendre(30) { !c.occupe(f.id) }
+            let r = c.fil?.messages.last; voir("réponse de l’abonnement", r?.texte == "C’est fait." && r?.bilan?.map(\.p) == ["note.txt"] && r?.suite == .ecrit && c.fil?.sessions?["claude"]?.id == "s-1", "\(String(describing: r))"); await photo("abonnement")
+            c.changer(f.id) { $0.mode = .plan }; c.envoyer("Et ensuite ?", dans: f.id); await attendre(30) { !c.occupe(f.id) }; voir("mode plan de l’abonnement", c.fil?.messages.last?.bilan == nil && c.fil?.messages.last?.plan == true, "occupé \(c.occupe(f.id)) direct \(c.cours[f.id]?.direct ?? "-") prévu \(c.cours[f.id]?.prevu?.ia ?? "-") ias \(c.iasAbonnees.count) \(String(describing: c.fil?.messages.last))")
+            if let f = c.fil { let l = Chantier.lien(f); voir("lien à partager", l?.url.hasPrefix("https://app.thanksbob.app/invite.html#") == true && l?.coupe == 0); print("ESSAI LIEN \(l?.url ?? "")") }
+            // Le compteur dit la dernière étape, avec la vraie limite ; le résumé se fait dans l'outil, d'un bouton puis tout seul.
+            voir("contexte d’un abonnement", c.fil?.contexte?.pris == 164_000 && c.fil?.contexte?.max == 200_000 && c.fil.map(c.aCompacter) == true, "\(String(describing: c.fil?.contexte))"); await photo("compacter")
+            c.compacter(f.id); await attendre(30) { !c.occupe(f.id) }; voir("compacter avec un abonnement", c.fil?.resume == "Résumé : une ligne ajoutée." && c.fil?.sessions?["claude"] == nil && c.fil?.contexte?.fichiers == 0 && c.fil.map(c.aCompacter) == false, "\(c.fil?.resume ?? "-") \(c.annonce ?? "")")
+            c.envoyer("Encore ?", dans: f.id); await attendre(30) { !c.occupe(f.id) }; voir("suite après le résumé", c.fil?.messages.last?.texte == "Repris.", c.fil?.messages.last?.texte ?? "-")
+            c.aise.resume = true; let n = c.fil?.messages.count ?? 0; c.envoyer("Et après ?", dans: f.id); await attendre(40) { !c.occupe(f.id) }; voir("résumé automatique avec un abonnement", c.fil?.resumeA == n + 1 && c.fil?.messages.count == n + 2 && c.fil?.messages.last?.texte == "Repris." && c.fil.map(c.aCompacter) == false, "\(c.fil?.resumeA ?? -1) \(c.fil?.messages.count ?? 0) \(c.fil?.messages.last?.texte ?? "-")"); c.aise.resume = nil
+            // Toute l'utilisation, même hors de Bob.
+            c.aise.outils = ["claude": ReglagesOutil(dossier: (dossier as NSString).deletingLastPathComponent + "/claude-essai")]; c.page = .usage; await attendre(30) { c.dehors.limites[.claude] != nil && !c.dehors.en }
+            voir("limites de l’abonnement", c.dehors.limites[.claude]?.l.map(\.pc) == [13, 92], "\(c.dehors.limites)"); let avantU = c.journalTotal.total(.mois).tout.u
+            c.compterReste(); voir("accord avant de lire les journaux", c.question != nil && c.donnees.releves == nil); c.repondre(true); await attendre(30) { c.donnees.releves != nil && !c.dehors.en }
+            let apresU = c.journalTotal.total(.mois).tout.u; voir("utilisation hors de Bob", apresU.c == avantU.c + 2_400_000 && c.donnees.journal.jours.values.allSatisfy { $0["cli-claude~claude-opus-5-6"] == nil }, "\(avantU) \(apresU)"); await photo("utilisation-totale")
+            let refus = await c.relierCompte(.anthropic, "sk-ant-api03-" + String(repeating: "a", count: 30)); voir("clé ordinaire refusée pour un compte entier", refus != nil)
+            c.neplusCompter(); c.aise.outils = nil; c.aller(f.id)
+            _ = try? await c.lancer("rm -f note.txt '\(bin)/claude'", dossier: dossier); c.supprimer(f.id); c.abonnements = []
+        }
+        await confort(c); await yap(c)
+        if let f = c.donnees.fils.first(where: { !$0.messages.isEmpty }) { c.aller(f.id); await c.relire() }
+    }
+
+    /// Le yap, l'appel et la barre de voix. Le micro est joué : le texte arrive comme si la dictée d'Apple l'écrivait.
+    private static func yap(_ c: Chantier) async {
+        guard let f = c.donnees.fils.first(where: { !$0.messages.isEmpty }) else { return voir("yap : une discussion", false) }
+        let v = Voix.commune; v.chantier = c; c.aller(f.id); await c.relire(); await photo("voix-repos")
+        nonisolated(unsafe) var recus: [Voix.Dit] = []; let o = NotificationCenter.default.addObserver(forName: .dicte, object: nil, queue: nil) { if let d = $0.object as? Voix.Dit { recus.append(d) } }; defer { NotificationCenter.default.removeObserver(o) }
+        c.donnees.yaps = nil; v.demarrer(.yap); v.compris("Je veux que le"); v.compris("Je veux que le panier garde les articles."); voir("yap : le texte arrive au fil de la voix", recus.last?.texte == "Je veux que le panier garde les articles." && recus.last?.fini == false)
+        await photo("yap"); await attendre(8) { recus.last?.fini == true }; voir("yap : un silence termine la phrase", recus.last?.fini == true, v.etatEssai); v.compris("Et préviens-moi."); let n = c.fil?.messages.count; v.finir()
+        voir("yap : fini, gardé, rien n’est parti", v.moment == .repos && c.donnees.yaps?.first?.texte == "Je veux que le panier garde les articles. Et préviens-moi." && c.fil?.messages.count == n, "\(String(describing: c.donnees.yaps))")
+        v.boite = true; try? await Task.sleep(for: .milliseconds(600)); await photo("yaps"); v.boite = false; try? await Task.sleep(for: .milliseconds(500))
+        // Une commande n'est pas écrite, et un accord ne se dit jamais.
+        v.demarrer(.yap); v.compris("Bob, passe en mode plan"); await attendre(5) { c.fil?.mode == .plan }; voir("yap : commande à Bob", c.fil?.mode == .plan && recus.last?.texte == "", "\(v.etatEssai) mode \(String(describing: c.fil?.mode)) dit \(recus.suffix(3))"); c.changer(f.id) { $0.mode = nil }
+        v.compris("Bob, accepte"); await attendre(5) { c.annonce == L("La voix ne peut pas le faire : c’est à vous de cliquer.") }; voir("yap : pas d’accord à la voix", c.annonce == L("La voix ne peut pas le faire : c’est à vous de cliquer."), "\(v.etatEssai) annonce \(c.annonce ?? "-")"); v.finir()
+        // Un appel : la demande part après un silence, Bob répond, puis il écoute de nouveau.
+        c.transport = { _ in (200, sse(claude([#"{"type":"text_delta","text":"Oui, je vous entends."}"#], fin: "end_turn"))) }
+        voir("barre de voix visible", c.donnees.voix?.barre != false && c.voixIci); v.demarrer(.appel); v.compris("Tu m’entends ?"); await attendre(20) { v.bob || c.fil?.messages.last?.texte == "Oui, je vous entends." }; await photo("appel")
+        voir("appel : Bob répond", c.fil?.messages.last?.texte == "Oui, je vous entends.", "\(v.etatEssai) occupé \(c.occupe(f.id)) dernier \(c.fil?.messages.last?.texte.prefix(80) ?? "-")"); await attendre(25) { !v.bob && !v.pense }; voir("appel : il écoute de nouveau", v.moment == .appel && !v.bob && !v.pense); v.raccrocher()
+        voir("raconte", Voix.recit(f)?.isEmpty == false); c.donnees.bas = false; await photo("voix-haute"); c.partieOutils = .voix; c.page = .outils; await photo("outils-voix"); c.donnees.bas = true; voir("la voix s’arrête ailleurs", v.moment == .repos); c.partieOutils = .regles; c.aller(f.id)
+    }
+
+    /// Descend dans la page la plus longue de la fenêtre.
+    private static func defiler(_ y: CGFloat) {
+        func toutes(_ v: NSView) -> [NSScrollView] { ((v as? NSScrollView).map { [$0] } ?? []) + v.subviews.flatMap(toutes) }
+        guard let w = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }), let r = w.contentView, let s = toutes(r).filter({ ($0.documentView?.frame.height ?? 0) > $0.frame.height + 4 }).max(by: { $0.frame.width < $1.frame.width }) else { return }
+        s.contentView.scroll(to: NSPoint(x: 0, y: y)); s.reflectScrolledClipView(s.contentView)
+    }
+    /// Chaque rubrique des réglages s'ouvre, et les réglages changent vraiment l'application.
+    private static func reglages(_ c: Chantier, _ id: UUID) async {
+        c.page = .reglages
+        for r in Rubrique.allCases { c.rubrique = r; await photo("reglage-\(r.rawValue)"); if [.apparence, .discussion, .convs, .fournisseurs, .versions, .general].contains(r) { defiler(900); await photo("reglage-\(r.rawValue)-2") } }
+        c.rubrique = .general; let avant = c.donnees.confort
+        c.aise.policeNom = "Police qui n’existe pas"; c.aise.corps = 17; voir("police inconnue ignorée, taille suivie", TeinteMac.commun.police.nom == nil && TeinteMac.commun.police.corps == 17); c.aise.policeNom = "Menlo"; voir("police choisie", TeinteMac.commun.police.nom == "Menlo")
+        let onze = Calendar.current.date(bySettingHour: 15, minute: 5, second: 0, of: Date())!; c.aise.heure = 24; let h24 = Heures.heure(onze); c.aise.heure = 12; voir("heures", h24.contains("15") && !Heures.heure(onze).contains("15"), h24 + " " + Heures.heure(onze))
+        c.aise.reports = "30 min, vendredi"; voir("moments proposés", c.moments.count == 2); c.aise.reports = "blabla"; voir("moments illisibles : ceux du début", c.moments.count > 2)
+        c.aise.longueur = "court"; c.aise.souhaits = "Couleurs douces"; voir("souhaits envoyés", c.souhaits.contains("Couleurs douces") && c.souhaits.split(separator: "\n").count > 1)
+        c.aise.guides = "# Sécurité\nCherche les clés"; c.page = .fil(id); c.aise.etapes = "zen"; c.aise.riche = true; c.aise.effortvue = "barres"; c.aise.corps = nil; c.aise.policeNom = nil; c.aise.groupefond = true; c.aise.verre = 60; await photo("reglages-effets")
+        c.donnees.droite = true; c.volet = .modifications; c.aise.difcote = true; c.aise.difcoul = "bo"; c.aise.pd = "large"; await photo("reglages-effets-2")
+        c.aise.ordre = "nom"; c.aise.encours = true; c.aise.aplat = true; c.aise.sansnav = ["outils"]; await photo("reglages-menu")
+        c.aise.carch = true; c.ranger(id); voir("archiver se confirme", c.question != nil && c.donnees.fils.first { $0.id == id }?.range != true); c.repondre(false)
+        c.changer(id) { $0.pr = "https://github.com/a/b/pull/1" }; c.aise.closfusion = true; c.fusionnee("https://github.com/a/b/pull/1", "rebase"); voir("archivée après la fusion", c.donnees.fils.first { $0.id == id }?.range == true && c.aise.fusionDer == "rebase"); c.changer(id) { $0.range = nil; $0.pr = nil }
+        c.donnees.confort = avant; voir("réglages remis", TeinteMac.commun.police == Police() && c.souhaits.isEmpty)
+    }
+    /// La copie des données, les suites, les diagnostics, le compte, la dictée, et les dernières commandes.
+    private static func entretien(_ c: Chantier, _ id: UUID) async {
+        let avant = c.donnees.confort, voix = c.donnees.voix, copie = c.mesDonnees, n = c.donnees.fils.count
+        voir("données déjà là : rien à ajouter", c.relire(copie)?.fils.isEmpty == true); let gardes = c.donnees.fils; c.donnees.fils = []; let lues = c.relire(J.lire(copie.ecrit) ?? .nul)?.fils ?? []; c.donnees.fils = gardes
+        voir("données relues", !lues.isEmpty && lues.contains { $0.titre == gardes.first { $0.id == id }?.titre } && c.donnees.fils.count == n, "\(lues.count)"); voir("autre fichier refusé", c.relire(["bonjour": 1]) == nil)
+        Carnet.noter("essai lea@exemple.fr"); c.page = .reglages; c.rubrique = .maintenance; await photo("maintenance"); defiler(900); await photo("maintenance-2")
+        c.rubrique = .compte; await photo("compte"); c.compte.connecter = true; await photo("connexion"); c.compte.connecter = false; try? await Task.sleep(for: .milliseconds(500)); voir("pas de compte sans le demander", !c.compte.connecte)
+        c.rubrique = .bien; await photo("bien"); c.pause = Pause(titre: "Une pause ?", dit: "Vous travaillez depuis une heure."); await photo("pause"); c.pause = nil; try? await Task.sleep(for: .milliseconds(500))
+        c.rubrique = .voix; await photo("dictee"); defiler(900); await photo("dictee-2"); voir("fichiers de Parakeet", ["parakeet.js", "tdt.js", "ort.wasm.min.mjs", "ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm"].allSatisfy { Bundle.main.url(forResource: $0, withExtension: nil) != nil })
+        c.donnees.voix = ReglagesVoix(); c.donnees.voix?.dico = "TVA"; voir("dictionnaire de la dictée", Dictee.commune.entendu("la tva est là").contains("TVA"), Dictee.commune.entendu("la tva est là")); c.donnees.voix = voix
+        c.page = .fil(id); c.donnees.droite = true; c.volet = .fichiers; c.faire("dispo"); voir("éditeur au milieu", c.aise.ide == true); await photo("editeur-milieu"); c.faire("dispo"); c.annonce = nil
+        c.donnees.bas = true; c.faire("cote"); await attendre(5) { c.sessions.count > 1 }; voir("terminaux côte à côte", c.aise.termcote == true && c.sessions.count > 1); await photo("terminaux-cote"); c.aise.termcote = nil; for s in c.sessions.dropFirst() { c.fermer(s, sur: true) }
+        c.sens = true; await photo("sens"); c.sens = false; try? await Task.sleep(for: .milliseconds(500)); let r = await c.chercherSens("calcul de la TVA"); voir("trouvé par le sens", r.contains { $0.p.hasSuffix("prix.js") }, r.map(\.p).joined(separator: " "))
+        c.donnees.confort = avant
+    }
+    /// Un plan avec ses questions, puis changé et lancé ; un fichier changé par un autre programme.
+    private static func planifier(_ c: Chantier, _ id: UUID, _ p: Projet) async {
+        c.changer(id) { f in var m = MessageCode(deMoi: false, texte: "1. Ajouter un taux\n2. Écrire un essai"); m.plan = true; m.questions = [.init(q: "Quel taux par défaut ?", o: ["20 %", "10 %"])]; f.messages.append(m) }
+        // La discussion s'ouvre tout en bas, sur la dernière réponse.
+        let fin = c.aise.fin; c.aise.fin = true; defer { c.aise.fin = fin }; c.donnees.bas = false; c.page = .accueil; try? await Task.sleep(for: .milliseconds(400)); c.page = .fil(id); await photo("plan-questions"); let trop = Reperes.depasse(.panneau); voir("panneau entier dans la fenêtre", (trop ?? 99) < 1, "\(trop ?? -1)"); c.changer(id) { $0.messages.removeLast() }; c.page = .accueil
+        c.changer(id) { $0.messages.append(MessageCode(deMoi: false, texte: "Voici la page :\n```html\n<!doctype html><body style='font:40px system-ui;background:#fde'>Bonjour</body>\n```")) }; try? await Task.sleep(for: .milliseconds(400)); c.page = .fil(id); await photo("page-creee"); c.changer(id) { $0.messages.removeLast() }; voir("page reconnue", PageCreee.html("html\n<!doctype html><p>") != nil && PageCreee.html("css\na{}") == nil)
+        await c.nouveauFichier("ecart.txt"); let place = p.chemin + "/ecart.txt"; voir("fichier neuf ouvert", c.textes["ecart.txt"] != nil)
+        let x: Lecture? = (try? await Liaison.commune.faire(.lire(p.chemin, ["ecart.txt"]), [Lecture].self))?.first; c.textes["ecart.txt"]?.h = "à moi"
+        let _: Ecrits? = try? await Liaison.commune.faire(.ecrire(p.chemin, [Ecriture(p: "ecart.txt", h: "ailleurs", s: x?.s ?? "")])); await c.enregistrer("ecart.txt")
+        voir("écart vu", c.ecart == "ecart.txt", place); await photo("ecart"); await c.trancher("ecart.txt", garder: true); let y = try? await c.lire("ecart.txt"); voir("ma version gardée", y?.h == "à moi", y?.h ?? "")
+        c.fermer("ecart.txt"); let _: Ecrits? = try? await Liaison.commune.faire(.ecrire(p.chemin, [Ecriture(p: "ecart.txt", h: nil, s: Machine.empreinte("à moi"))])); await c.relire()
+    }
+    /// Le rangement des discussions, les notifications, le navigateur de l'IA et la recherche de commandes.
+    private static func confort(_ c: Chantier) async {
+        guard let f = c.donnees.fils.first(where: { !$0.messages.isEmpty && $0.essaiDe == nil }), let p = c.donnees.projets.first(where: { $0.id == f.projet }) else { return voir("confort : une discussion", false) }
+        c.aller(f.id); await c.relire(); var essai = Fil(projet: f.projet); essai.messages = [MessageCode(deMoi: true, texte: "Une autre demande")]; c.donnees.fils.append(essai)
+        c.renommer(f.id, "Panier et TVA"); c.changer(f.id) { $0.epingle = true }; c.changer(essai.id) { $0.groupe = "Boutique" }; await photo("rangement")
+        voir("discussion renommée", c.donnees.fils.first { $0.id == f.id }?.titre == "Panier et TVA" && c.groupes == ["Boutique"])
+        func e() -> Fil { c.donnees.fils.first { $0.id == essai.id } ?? essai }
+        c.ranger(essai.id); voir("archivée", !c.visible(e())); c.defaire?(); voir("archive annulée", c.visible(e()))
+        c.reporter(essai.id, Date().addingTimeInterval(60)); voir("reportée", !c.visible(e())); c.entretenir(Date().addingTimeInterval(120)); voir("elle revient", c.visible(e()) && e().revient == nil)
+        c.changer(essai.id) { $0.dernierAppel = Date().addingTimeInterval(-40 * 86400) }; c.aise.efface = 30; c.entretenir(); voir("effacée après le délai, l’épinglée reste", !c.donnees.fils.contains { $0.id == essai.id } && c.donnees.fils.contains { $0.id == f.id }); c.aise.efface = nil
+        Alerte.commune.dire("Bob a fini", "x", f.id, essai: true); voir("notification", Alerte.commune.dernier == "Bob a fini"); c.aise.sansNotif = true; Alerte.commune.dire("Autre", "x", f.id, essai: true); voir("notifications coupées", Alerte.commune.dernier == "Bob a fini"); c.aise.sansNotif = nil
+        c.aise.diffusion = true; voir("mode diffusion", c.voile("lea@exemple.fr") == "•••@•••"); c.aise.diffusion = nil
+        // Le navigateur de l'IA, sur une page du projet.
+        let h = "<title>Essai</title><h1>Bonjour</h1><input placeholder=Nom><input type=password><button onclick=\"document.querySelector('h1').textContent='Merci '+document.querySelector('input').value\">Valider</button>"
+        let _: Ecrits? = try? await Liaison.commune.faire(.ecrire(p.chemin, [Ecriture(p: "essai-ia.html", h: h, s: "")])); await c.relire(); c.aise.navia = true
+        do {
+            let a = try await c.navigateur.agir("page_ouvrir", ["adresse": "essai-ia.html"], f.id) ?? ""; voir("l’IA lit la page", a.contains("Bonjour") && a.contains("0: input"), a)
+            _ = try await c.navigateur.agir("page_ecrire", ["numero": 0, "texte": "Bob"], f.id); let b = try await c.navigateur.agir("page_cliquer", ["numero": 2], f.id) ?? ""; voir("l’IA écrit et clique", b.contains("Merci Bob"), b)
+            do { _ = try await c.navigateur.agir("page_ecrire", ["numero": 1, "texte": "x"], f.id); voir("pas de mot de passe", false) } catch { voir("pas de mot de passe", true) }
+            do { _ = try await c.navigateur.agir("page_ouvrir", ["adresse": "https://exemple.invalid"], f.id); voir("vrais sites fermés", false) } catch { voir("vrais sites fermés", c.question == nil) }; c.aise.navsites = true
+            let t = Task { try await c.navigateur.agir("page_ouvrir", ["adresse": "https://exemple.invalid"], f.id) }; await attendre(5) { c.question != nil }; voir("un vrai site se demande", c.question != nil); c.repondre(false); voir("site refusé", (try? await t.value) == nil && c.sites["exemple.invalid"] == false)
+            let ph = try await c.navigateur.photo(); voir("la page se photographie", ph != nil)
+        } catch { voir("navigateur de l’IA", false, "\(error)") }
+        c.nouvellePage(); voir("deux onglets", c.pages.count == 2); c.ongletPage = 0; voir("trouvé dans la page", await c.navigateur.trouver("Merci")); await photo("navigateur-onglets"); c.fermerPage(1); c.aise.navia = nil
+        // Le navigateur : aperçu flottant, profils, page qui s'ouvre seule. Et les captures.
+        c.aise.navsites = nil; c.aise.navflotte = true; c.donnees.droite = true; c.volet = .navigateur; await photo("navigateur-onglets"); c.donnees.droite = false; await photo("apercu-flottant"); c.aise.navflotte = nil
+        c.aise.profils = "Travail, Perso"; c.aise.profil = "Travail"; voir("profil du navigateur", c.profil == "Travail" && c.magasinVoulu == "Travail"); c.aise.profils = nil; voir("profil retiré", c.profil == nil); c.aise.profil = nil; c.renouvelerPages(); voir("onglets neufs", c.pages.count == 1 && c.navigateur.adresse == "essai-ia.html", c.navigateur.adresse); c.fermerPage(0); await c.relire()
+        c.voirNaitre(["essai-ia.html"]); await attendre(8) { !c.navigateur.adresse.isEmpty }; voir("la page s’ouvre pendant la construction", c.navigateur.adresse == "essai-ia.html" && c.donnees.droite, c.navigateur.adresse); await photo("page-en-direct"); let _: Ecrits? = try? await Liaison.commune.faire(.ecrire(p.chemin, [Ecriture(p: "essai-ia.html", h: nil, s: Machine.empreinte(h))])); await c.relire()
+        let k0 = Commande("npm run dev", true); k0.ajouter(Data("Local: http://localhost:59999/\n".utf8)); c.serveurVu(k0); await attendre(5) { c.navigateur.adresse.contains("59999") }; voir("serveur annoncé", c.navigateur.adresse.contains("59999")); await attendre(8) { c.navigateur.panne != nil }; voir("adresse gardée quand le site ne répond pas", c.navigateur.panne != nil && c.navigateur.adresse.contains("59999"), c.navigateur.adresse); c.renouvelerPages()
+        voir("lien des réponses", !c.ouvrirLien(URL(string: "https://exemple.fr")!) && c.ouvrirLien(URL(string: "http://localhost:59999/")!)); c.renouvelerPages(); voir("raccourci global possible", Captures.possible("ctrl+shift+x") && !Captures.possible("f6"))
+        c.aise.vidtouches = true; c.aise.navia = true; c.aise.navsites = true; c.page = .reglages; c.rubrique = .navigateur; await photo("navigateur-reglages"); c.aise.vidtouches = nil; c.aise.navia = nil; c.aise.navsites = nil; c.page = .fil(f.id)
+        // Les raccourcis : ceux du début, un qui change de main, un endroit, et la reprise de VS Code.
+        voir("raccourci du début", c.commande("ctrl+k", terminal: false) == "palette" && c.commande("ctrl+3", terminal: false) == "fil:3"); let perdu = c.donner("yaps", "ctrl+k"); voir("raccourci qui change de main", !perdu.isEmpty && c.commande("ctrl+k", terminal: false) == "yaps")
+        c.aise.quand = ["yaps": "term"]; voir("raccourci selon l’endroit", c.commande("ctrl+k", terminal: false) == nil && c.commande("ctrl+k", terminal: true) == "yaps"); c.aise.touches = nil; c.aise.quand = nil
+        if let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [.command, .shift], timestamp: 0, windowNumber: 0, context: nil, characters: "H", charactersIgnoringModifiers: "H", isARepeat: false, keyCode: 4) { let avant = c.donnees.cote; voir("touches lues", Raccourci.touches(e) == "ctrl+shift+h"); voir("raccourci servi", c.appui(e) && c.donnees.cote != avant); c.donnees.cote = avant }
+        c.reprendre(VSCode(nom: "Cursor", reglages: #"{"editor.fontSize":16,}"#, touches: #"[{"key":"cmd+shift+l","command":"inlineChat.start"}]"#, theme: nil, extensions: 3).traduire()); voir("réglages repris", c.aise.tcode == 16 && c.aise.touches?["surplace"] == "ctrl+shift+l"); await photo("clavier-repris"); c.defaire?(); c.annonce = nil; voir("reprise annulée", c.aise.tcode == nil && c.aise.touches == nil)
+        c.reprendVS = true; await photo("reprendre-vscode"); c.reprendVS = false; try? await Task.sleep(for: .milliseconds(500)); c.rubrique = .clavier; c.page = .reglages; await photo("clavier"); c.page = .fil(f.id)
+        c.palette = true; await photo("commandes"); c.palette = false; try? await Task.sleep(for: .milliseconds(500))
+        c.aise.taille = 125; c.aise.police = 2; c.proposees[f.id] = "Ajoute un essai pour le panier"; await photo("lecture"); c.donnees.confort = nil; c.proposees = [:]
+        ForgesVue.envoi = { _ in (200, Data(#"[{"iid":4,"project_id":7,"title":"Corriger la TVA du panier","web_url":"https://gitlab.com/b/shop/-/merge_requests/4","references":{"full":"b/shop!4"},"author":{"username":"lea"},"updated_at":"2026-01-02"}]"#.utf8)) }
+        Trousseau.poser("forge-gitlab", "essai"); c.donnees.forges = ["gitlab": .init(u: "https://gitlab.com", nom: "lea")]; c.page = .github; c.github.onglet = .autres; await photo("forges")
+        voir("GitLab répond", (try? await ForgesVue.client(.gitlab, c).sujets(demandes: true))?.first?.titre == "Corriger la TVA du panier"); Trousseau.poser("forge-gitlab", nil); c.donnees.forges = nil; ForgesVue.envoi = ClientForge.internet; c.github.onglet = .depots
+        // Le partage en direct : un lien, un invité qui attend, puis lit ; son message ne part pas seul.
+        if let l = try? c.portail.p.creer(.invite, fil: f.id.uuidString, nom: "Essai", repondre: true) {
+            c.portail.ouvrir(); await attendre(10) { c.portail.port != nil }; voir("portail ouvert", c.portail.port != nil)
+            if let n = c.portail.port, let u = URL(string: "http://127.0.0.1:\(n)" + l.chemin) {
+                let r = try? await URLSession(configuration: .ephemeral).data(from: u); voir("page de l’invité", (r?.1 as? HTTPURLResponse)?.statusCode == 200, "\((r?.1 as? HTTPURLResponse)?.statusCode ?? 0)")
+                let faux = try? await URLSession(configuration: .ephemeral).data(from: URL(string: "http://127.0.0.1:\(n)/v/faux")!); voir("lien inventé refusé", (faux?.1 as? HTTPURLResponse)?.statusCode != 200)
+                voir("l’invité attend l’accord", c.portail.p.clients.first?.ok == false)
+            }
+            c.page = .reglages; c.rubrique = .partage; await photo("partage"); c.portail.retirer(l); voir("portail fermé", c.portail.port == nil && c.portail.p.clients.isEmpty)
+        }
+        c.donnees.distants = [Distant(nom: "Mon serveur", hote: "bob@203.0.113.10", port: "", dossier: "~/projet")]; c.page = .reglages
+        c.rubrique = .distants; await photo("distants"); c.rubrique = .appareils; await photo("appareils"); c.rubrique = .nuit; await photo("nuit-louer"); c.donnees.distants = nil; c.page = .fil(f.id)
+        c.donnees.bas = false; await reglages(c, f.id); await entretien(c, f.id); await planifier(c, f.id, p); c.donnees.bas = false; c.partieOutils = .flux; c.aise.flux = [.init(nom: "Avant de publier", etapes: ["Relis le code", "Écris les essais qui manquent"])]; c.page = .outils; await photo("suites"); c.donnees.bas = true; c.aise.flux = nil; c.partieOutils = .regles; c.renommer(f.id, ""); c.changer(f.id) { $0.epingle = nil }; c.aller(f.id)
+    }
+
     static func lancer(_ etat: Etat) async {
         guard let dossier = ProcessInfo.processInfo.environment["THANKSBOB_PROJET"] else { return dire("RATÉ pas de projet") }
-        etat.donnees.bienvenueVue = true; etat.donnees.workingBob = true
         await attendre(10) { Delegue.actuel?.chantier != nil }
         guard let c = Delegue.actuel?.chantier else { return dire("RATÉ Working Bob ne s’ouvre pas") }
         c.donnees = SauvegardeCode(); c.donnees.efforts = [:]
+        // Le script photographie cette fenêtre, même là où elle dépasse du petit écran de la machine d'essai.
+        NSApp.activate(); if let w = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }) { w.setFrame(NSRect(x: 0, y: 0, width: 1280, height: 820), display: true); dire("FENETRE \(w.windowNumber)") }
+        if let w = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }) {
+            try? await Task.sleep(for: .seconds(1)); dire("transparence \(!NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency)")
+            // Les boutons du haut sont dans la barre de titre : un clic doit arriver jusqu'à eux.
+            let p = NSPoint(x: w.frame.width - 28, y: w.frame.height - 27), v = w.contentView?.superview?.hitTest(p); voir("un clic arrive aux boutons du haut", v.map { x in w.contentView.map { x.isDescendant(of: $0) } ?? false } ?? false, "\(String(describing: v))")
+        }
+        let ancienne = Data(#"{"projets":[],"fils":[],"modele":"auto","efforts":{},"favoris":[],"ouvertes":{},"journal":{"l":[]},"cote":true,"droite":true,"bas":false}"#.utf8)
+        voir("sauvegarde d’avant relue", (try? JSONDecoder().decode(SauvegardeCode.self, from: ancienne)) != nil || (try? JSONEncoder().encode(SauvegardeCode())).map { !String(decoding: $0, as: UTF8.self).contains("couleurs") } == true)
+        await visuel(c)
         nonisolated(unsafe) var tour = 0
         c.transport = { q in
             if q.httpMethod == "GET" { return (200, AsyncThrowingStream { k in k.yield(#"{"data":[{"id":"claude-opus-5-6","display_name":"Claude Opus 5.6","max_input_tokens":1000000},{"id":"claude-haiku-5-5","display_name":"Claude Haiku 5.5","max_input_tokens":1000000}]}"#); k.finish() }) }
@@ -42,7 +340,8 @@ enum EssaiCode {
             }
         }
         // Le projet, par le service.
-        await c.ouvrir(dossier: dossier); await attendre(15) { !c.fichiers.isEmpty && c.actif != nil }
+        await c.ouvrir(dossier: dossier); await attendre(15) { !c.fichiers.isEmpty }; await photo("accueil-projet")
+        if let p = c.projet { c.nouveau(p.id) }; await attendre(15) { !c.fichiers.isEmpty && c.actif != nil }
         voir("projet ouvert", c.fichiers.contains { $0.p == "src/prix.js" }, c.annonce ?? "aucun fichier")
         voir("Git lu", c.git?.branche == "main" && c.git?.fichiers.isEmpty == true, "\(String(describing: c.git))")
         voir("bac à sable gardé", !FileManager.default.isReadableFile(atPath: dossier + "/README.md"))
@@ -66,6 +365,8 @@ enum EssaiCode {
         let t = Task { try await c.lancer("echo $((40+2))vrai && pwd", dossier: dossier, deBob: true) }
         await attendre(5) { c.question != nil }; voir("accord demandé avant une commande", c.question != nil && c.commandes.isEmpty); c.repondre(true)
         let s = try? await t.value; voir("commande lancée dans le projet", s?.fin == 0 && s?.t.contains("42vrai") == true && s?.t.contains((dossier as NSString).lastPathComponent) == true, "\(String(describing: s))")
+        await travail(c, dossier)
+        await aides(c, dossier)
         // Terminal.
         c.terminal(); try? await Task.sleep(for: .seconds(3)); c.sessions.last?.taper(Data("echo $((40+3))vrai\n".utf8))
         await attendre(15) { c.sessions.last?.texte.contains("43vrai") == true }; voir("vrai terminal", c.sessions.last?.texte.contains("43vrai") == true, c.sessions.last?.texte.trimmingCharacters(in: .whitespacesAndNewlines) ?? "")
@@ -76,9 +377,10 @@ enum EssaiCode {
         c.volet = .navigateur; c.navigateur.aller("index.html"); await attendre(15) { c.navigateur.titre == "Boutique" }; voir("page du projet affichée", c.navigateur.titre == "Boutique", c.navigateur.panne ?? c.navigateur.titre)
         await photo("navigateur")
         c.page = .usage; await photo("utilisation"); c.page = .projets; await photo("projets")
-        // La bascule des réglages, dans les deux sens : on reste dans les réglages, et le logo suit.
-        etat.passer(working: false, reglages: true); try? await Task.sleep(for: .seconds(1.5)); voir("bascule vers Thanks Bob", etat.ecran == .reglages && !Duo.mode.working && !Duo.logo.working); await photo("reglages-thanks")
-        etat.passer(working: true, reglages: true); try? await Task.sleep(for: .seconds(1.5)); voir("bascule vers Working Bob", c.page == .reglages && Duo.mode.working && Duo.logo.working); await photo("reglages-working")
+        // L'application est Working Bob seul : aucun retour vers Thanks Bob, et la liste des IA s'ouvre depuis les réglages.
+        c.rubrique = .general; c.page = .reglages; await photo("reglages")
+        voir("nom de l’application", Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String == "Working Bob")
+        etat.listeIA = true; await photo("liste-ia"); etat.listeIA = false
         c.debrancher(.anthropic); voir("clé retirée", Trousseau.lire(.anthropic) == nil)
         dire("FIN")
     }

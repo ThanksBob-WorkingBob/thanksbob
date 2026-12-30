@@ -1,4 +1,6 @@
-# Thanks Bob pour Mac
+# Working Bob pour Mac
+
+Sur Mac, l'application est Working Bob, sans Thanks Bob (demande du propriétaire). Elle suit donc `VERSION_WB`. Le projet Xcode, l'identifiant et le fichier publié gardent leur ancien nom : les Mac déjà installés se mettent à jour, et les boutons du site marchent.
 
 L'application native, en Liquid Glass. L'IA tourne sur l'appareil avec [llama.cpp](https://github.com/ggml-org/llama.cpp) et sa puce graphique. Rien n'est envoyé sur Internet, sauf le téléchargement de l'IA et la recherche d'une nouvelle version.
 

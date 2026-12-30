@@ -21,6 +21,13 @@ test('hors ligne : chaque script de l’application est dans la liste', async ()
   for (const f of ['apercu.html', 'style.css']) assert.ok(COQUILLE.includes(f), f);
 });
 
+test('hors ligne : chaque image, chaque police et chaque icône de l’application est dans la liste', async () => {
+  // Hors de la liste : ce que seule l'application de l'ordinateur lit, et les textes de licence.
+  const hors = ['img/working-bob-mini.png', 'polices/OFL-atkinson.txt'], tout = async d => (await Promise.all((await readdir(DOCS + d, { withFileTypes: true })).map(e => e.isDirectory() ? tout(d + e.name + '/') : [d + e.name]))).flat();
+  for (const f of [...await tout('img/'), ...await tout('polices/'), ...(await readdir(DOCS)).filter(f => /\.(png|ico|svg|css|webmanifest)$/.test(f))])
+    if (!hors.includes(f)) assert.ok(COQUILLE.includes(f), `${f} manque dans COQUILLE (docs/sw.js) : sans Internet, l’application le montrerait vide`);
+});
+
 test('hors ligne : tout ce que les scripts importent est dans la liste', async () => {
   for (const f of COQUILLE.filter(f => f.startsWith('js/')))
     for (const [, cible] of (await lire(f)).matchAll(/^import [^'"]*['"](\.\/[^'"]+)['"]/gm))

@@ -1,8 +1,9 @@
 // Pages de réglages. Les choses propres à une personne sont gardées dans son profil (moi()), le reste dans S.
 import { cartes } from './cartes.js';
 import * as pro from './pro.js';
+import * as auto from './auto.js';
 import { PONT } from './dossier.js';
-import { APPLE, BUREAU, NATIF, SUPPORT, VERSION, VERSION_WB, VITRINE } from './config.js';
+import { APPLE, BETA, BUREAU, NATIF, SUPPORT, VERSION, VERSION_WB, VITRINE } from './config.js';
 import { L, LANGUE, LANGUES, MANQUE, REGION, changerLangue, enumerer, recevoir, recues } from './langue.js';
 import * as terminal from './terminal.js';
 import { bascule, fondu } from './bascule.js';
@@ -55,7 +56,7 @@ const appareil = () => {
   return NATIF || matchMedia('(display-mode: standalone)').matches || navigator.standalone ? L`app ${n}` : L`site sur ${n}`;
 };
 /** L'application ouverte et son numéro. Le navigateur contient les deux : le mode ouvert vient en premier. */
-const numero = () => { const l = [`Thanks Bob ${VERSION}`, `Working Bob ${VERSION_WB}`]; if (terminal.actif()) l.reverse(); return NATIF ? l[0] : l.join(' · '); };
+const numero = () => { const l = [['Thanks Bob', VERSION], ['Working Bob', VERSION_WB]].map(([n, v]) => n + (BETA && ` (${BETA})`) + ' ' + v); if (terminal.actif()) l.reverse(); return NATIF ? l[0] : l.join(' · '); };
 const version = () => `${numero()} · ${appareil()}${document.documentElement.dataset.copie ? ' · ' + COPIE : ''}`;
 const place = () => L`Écran ${`${screen.width} × ${screen.height}`} · Affichage ${`${innerWidth} × ${innerHeight}`}`;
 /** Le détail complet, pour le support. */
@@ -93,7 +94,10 @@ export function reglages(o) {
   const dictee = S => {
     const k = S.dic === 'non' ? 'non' : o.moteurDic(), kid = o.kid(), cle = x => !!pro.acces(S.cur, x), en = Object.entries(o.enligne);
     return `<h2>${L`Dictée`}</h2>` + seg('rgdic', [['non', L`Désactivée`, L`Sans bouton micro`], ...o.Reco ? [['', L`Navigateur`, L`Rapide. Peut envoyer votre voix à son éditeur.`]] : [], ['ici', 'Whisper', L`Sur cet appareil. Privé, sans Internet.`], ...o.mobile ? [] : [['parakeet', 'Parakeet', localStorage.getItem('thanksbob-parakeet') ? L`Sur cet appareil. Rapide et privé.` : L`À télécharger. Rapide et privé.`]], ...kid ? [] : en.map(([x, e]) => [x, e.n, cle(x) ? L`En ligne. Clé reliée.` : L`En ligne, avec votre clé.`])], k, L`Dictée`)
-      + (o.mobile ? '' : `<div id="perro" class="perro">${etatPerro()}</div>`) + (o.enligne[k] ? `<div class="perro"><span class="soft">${L`${o.enligne[k].n} reçoit votre voix quand vous dictez.`}</span><button class="mini" data-a="diccle:${k}">${L`Changer la clé`}</button>${pro.PRO[k] ? '' : `<button class="mini" data-a="dicoter:${k}">${L`Retirer la clé`}</button>`}</div>` : '');
+      + (o.mobile ? '' : `<div id="perro" class="perro">${etatPerro()}</div>`) + (o.enligne[k] ? `<div class="perro"><span class="soft">${L`${o.enligne[k].n} reçoit votre voix quand vous dictez.`}</span><button class="mini" data-a="diccle:${k}">${L`Changer la clé`}</button>${pro.PRO[k] ? '' : `<button class="mini" data-a="dicoter:${k}">${L`Retirer la clé`}</button>`}</div>` : '')
+      // La langue qu'on dicte, et la taille de Whisper : le navigateur et Parakeet choisissent seuls.
+      + (k === 'ici' || o.enligne[k] ? `<h2>${L`Langue de la dictée`}</h2>${o.seg('rgdl', [['', L`Automatique`], ...Object.entries(LANGUES)], LANGUES[S.dicl] ? S.dicl : '', L`Langue de la dictée`)}<p class="sous">${L`Automatique : Bob écrit dans la langue que vous parlez, phrase après phrase. Il ne traduit jamais.`}</p>` : '')
+      + (k === 'ici' ? `<h2>${L`Précision de la dictée`}</h2>${o.seg('rgdm', [['tiny', L`Éclair · ${o.voixModeles.tiny.mo} Mo`], ['base', L`Rapide · ${o.voixModeles.base.mo} Mo`], ['small', L`Précise · ${o.voixModeles.small.mo} Mo`]], o.voixM(), L`Précision de la dictée`)}<p class="sous">${L`« Rapide » écrit presque aussitôt. « Précise » se trompe moins et fait attendre plus longtemps. « Éclair » est fait pour un appareil lent.`}${o.voixLa() ? '' : ' ' + L`Ce choix s’installe à la prochaine dictée.`}</p>` : '');
   };
   const uc = consoVues(o, { ligne, seg: o.seg }), seg = cartes;
   const taille = l => l.reduce((n, x) => n + (x.mo || 0), 0);
@@ -105,7 +109,19 @@ export function reglages(o) {
     return `<b class="nb">${litres(l)}</b><span>${L`d’eau économisés, environ`}</span><span class="jauge" role="progressbar" aria-label="${L`Avancement vers ${b.suite ? b.suite[1] : L`la dernière étape`}`}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}"><i style="width:${l ? Math.max(3, pc) : 0}%"></i></span><b>${b.texte || (o.kid() ? L`Pose une question à une IA installée pour commencer` : L`Posez une question à une IA installée pour commencer`)}</b>${b.suite ? `<small>${L`Prochaine étape : ${b.suite[1]}, ${litres(b.suite[0])}`}</small>` : ''}`;
   };
 
+  /** L'IA du mode Auto pour chaque niveau : celle de la personne, sinon la moins chère qui suffit. */
+  const autoNiveaux = () => {
+    const p = moi(), l = o.prets(), n = auto.NIVEAUX(), ex = [L`Une question, une traduction, un petit changement`, L`Créer, corriger, expliquer, écrire`, L`Une application entière, la sécurité, un grand changement`];
+    if (l.length < 2) return [`<p class="sous">${L`Le mode Auto demande au moins deux IA. Reliez-en une autre, ou installez-la.`}</p>`];
+    const parties = new Map(); for (const x of l) { const k = x.cli ? L`${x.e}, avec votre abonnement` : x.pro ? pro.PRO[x.pro].n : x.serveur ? L`En ligne` : L`Sur cet appareil`; parties.set(k, [...parties.get(k) || [], x]); }
+    return n.map((t, i) => { const v = p.niv?.[i], seule = o.autoPrend(i, undefined, { choix: null }), la = l.some(x => x.id === v), parti = v && !la ? p.nivn?.[v] || decodeURIComponent(v.replace(/^(p|s|cli)-/, '')).split('~').pop() : '';
+      return `<label class="rwl niv"><span><b>${t}</b><span class="soft">${ex[i]}</span></span><select data-niv="${i}" aria-label="${t}"><option value="">${L`Automatique : ${esc(seule.n)}`}</option>${parti ? `<option value="${esc(v)}" selected>${L`${esc(parti)} (indisponible)`}</option>` : ''}${[...parties].map(([g, z]) => `<optgroup label="${esc(g)}">${z.map(x => `<option value="${esc(x.id)}"${la && x.id === v ? ' selected' : ''}>${esc(x.n)}</option>`).join('')}</optgroup>`).join('')}</select></label>`; });
+  };
+  const autoDit = () => L`Bob classe chaque demande sur cet appareil, aussitôt et sans dépenser de token, puis prend l’IA de son niveau. Si elle ne peut pas répondre, une autre la remplace.`;
+  document.addEventListener('change', e => { const i = e.target.dataset?.niv; if (!i) return; const p = moi(), v = { ...p.niv }; if (e.target.value) { v[i] = e.target.value; const x = o.prets().find(x => x.id === v[i]); if (x) (p.nivn ||= {})[x.id] = x.n; } else delete v[i]; if (Object.keys(v).length) p.niv = v; else { delete p.niv; delete p.nivn; } draw(1); });
+
   const P = {
+    auto() { return page(`<h1>${L`Mode Auto`}</h1><p class="sous">${autoDit()}</p><div class="rwc nivs">${autoNiveaux().join('')}</div>${moi().niv ? btn('autoremet', L`Tout remettre en automatique`, 'alt') : ''}`); },
     eau() {
       const l = moi().eau || 0;
       return page(`<h1>${L`Eau économisée`}</h1><div class="eau">${eau()}</div><h2>${L`Les étapes`}</h2>${ETAPES.map(e => `<div class="item info${l >= e[0] ? '' : ' avenir'}"><span><b>${e[1][0].toUpperCase() + e[1].slice(1)}</b></span><span class="soft">${l >= e[0] ? L`Atteint` : litres(e[0])}</span></div>`).join('')}<h2>${L`D’où vient ce chiffre ?`}</h2><p>${L`C’est une estimation. Une grande IA en ligne utilise environ 45 mL d’eau pour une réponse d’une page, selon ${`<a href="${SOURCE}" target="_blank" rel="noopener">`}une étude de Mistral avec l’ADEME${'</a>'}. Le compteur ajoute cette eau, selon la longueur du texte, chaque fois qu’une IA installée sur cet appareil répond.`}</p><p>${L`D’autres IA en ligne en utilisent moins. L’électricité de votre appareil demande aussi un peu d’eau, qui n’est pas déduite ici.`}</p>`);
@@ -162,7 +178,7 @@ export function reglages(o) {
     },
     appli() {
       const pose = matchMedia('(display-mode: standalone)').matches || navigator.standalone, ios = /iPhone|iPad/.test(navigator.userAgent);
-      return page(`<h1>${L`Application`}</h1>${NATIF || pose ? '' : o.invite() ? ligne('ajouter', L`Installer sur cet appareil`) : ios ? ligne('poser', L`Ajouter à l’écran d’accueil`) : ''}${info(L`Sans Internet`, NATIF || navigator.serviceWorker?.controller ? L`Prête` : L`Pas encore`)}${APPLE ? '' : ligne('maj', L`Chercher une mise à jour`)}`);
+      return page(`<h1>${L`À propos`}</h1>${info('Thanks Bob' + (BETA && ` (${BETA})`), VERSION)}${NATIF || pose ? '' : o.invite() ? ligne('ajouter', L`Installer sur cet appareil`) : ios ? ligne('poser', L`Ajouter à l’écran d’accueil`) : ''}${info(L`Sans Internet`, NATIF || navigator.serviceWorker?.controller ? L`Prête` : L`Pas encore`)}${APPLE ? '' : ligne('maj', L`Chercher une mise à jour`)}`);
     },
     voix() {
       const S = o.S(), v = voix(), n = v.find(x => x.voiceURI === S.vx);
@@ -186,7 +202,7 @@ export function reglages(o) {
     par() {
       if (o.wb()) return F.cadre(F.W.general());
       const S = o.S(), p = moi(), k = o.kid(), t = (a, i, n, v) => rang('rg:' + a, i, n, v);
-      return page(`<h1>${L`Paramètres`}</h1>${k || PONT ? '' : bascule(terminal.choisi(S))}${grp(`<button class="rang moi" data-a="${sansProfils() ? 'rg:compte' : S.people.length > 1 ? 'go:who' : 'pers:' + p.id}"><b class="pic" aria-hidden="true">${esc(p.n[0].toUpperCase())}</b><span>${esc(p.n)}${sansProfils() ? '' : `<small>${roles[p.r]}</small>`}</span><i>${ic('next')}</i></button>`)}<button class="eau" data-a="rg:eau">${eau()}</button>${grp(t('compte', 'moi', L`Compte`), k || !cpt.vend() ? '' : t('facture', 'carte', L`Facturation`, cpt.etatCompte()?.actif ? L`Abonnement` : L`Gratuit`), t('usage', 'jauge', L`Utilisation`))}${grp(t('apparence', 'palette', L`Apparence`), t('bob', 'sonnette', L`Votre Bob`), t('capacites', 'valise', L`Capacités`), t('notifs', 'cloche', L`Notifications`), t('prive', 'cadenas', L`Confidentialité`), t('bien', 'coeur', L`Bien-être`))}${k ? '' : grp(terminal.choisi(S) ? rang('go:mod', 'cube', L`IA`) : '', rang('go:cx', 'prise', L`Applications`), t('code', 'code', L`Code`))}${grp(t('appli', 'tel', L`Application`), t('voix', 'onde', L`Voix et dictée`), t('widgets', 'tuiles', L`Raccourcis`))}${grp(t('infos', 'moi', L`Modifier mes infos`), k || !SUPPORT ? '' : rang('support', 'chat', L`Contacter le support`), t('legal', 'doc', L`Informations légales`))}${k || !cpt.pret() ? '' : cpt.connecte() ? grp(rang('deco', 'sortie', L`Se déconnecter`, '', 'rouge'), rang('effcompte', 'corbeille', L`Supprimer mon compte`, '', 'rouge')) : grp(rang('compte', 'sortie', L`Se connecter`))}<p class="vers">${version()}</p><button class="vers" data-a="mesures" title="${L`Copier ces informations`}" id="place">${place()}</button>`);
+      return page(`<h1>${L`Paramètres`}</h1>${k || PONT ? '' : bascule(terminal.choisi(S))}${grp(`<button class="rang moi" data-a="${sansProfils() ? 'rg:compte' : S.people.length > 1 ? 'go:who' : 'pers:' + p.id}"><b class="pic" aria-hidden="true">${esc((String(p.n || '')[0] || '?').toUpperCase())}</b><span>${esc(p.n)}${sansProfils() ? '' : `<small>${roles[p.r]}</small>`}</span><i>${ic('next')}</i></button>`)}<button class="eau" data-a="rg:eau">${eau()}</button>${grp(t('compte', 'moi', L`Compte`), k || !cpt.vend() ? '' : t('facture', 'carte', L`Facturation`, cpt.etatCompte()?.actif ? L`Abonnement` : L`Gratuit`), t('usage', 'jauge', L`Utilisation`))}${grp(t('apparence', 'palette', L`Apparence`), t('bob', 'sonnette', L`Votre Bob`), !k && o.prets().length > 1 ? t('auto', 'auto', L`Mode Auto`) : '', t('capacites', 'valise', L`Capacités`), t('notifs', 'cloche', L`Notifications`), t('prive', 'cadenas', L`Confidentialité`), t('bien', 'coeur', L`Bien-être`))}${k ? '' : grp(terminal.choisi(S) ? rang('go:mod', 'cube', L`IA`) : '', rang('go:cx', 'prise', L`Applications`), t('code', 'code', L`Code`))}${grp(t('appli', 'info', L`À propos`), t('voix', 'onde', L`Voix et dictée`), t('widgets', 'tuiles', L`Raccourcis`))}${grp(t('infos', 'moi', L`Modifier mes infos`), k || !SUPPORT ? '' : rang('support', 'chat', L`Contacter le support`), t('legal', 'doc', L`Informations légales`))}${k || !cpt.pret() ? '' : cpt.connecte() ? grp(rang('deco', 'sortie', L`Se déconnecter`, '', 'rouge'), rang('effcompte', 'corbeille', L`Supprimer mon compte`, '', 'rouge')) : grp(rang('compte', 'sortie', L`Se connecter`))}<p class="vers">${version()}</p><button class="vers" data-a="mesures" title="${L`Copier ces informations`}" id="place">${place()}</button>`);
     },
     rg: () => o.wb() && F.W[o.S().rg] ? F.cadre(F.W[o.S().rg]()) : (P[o.S().rg] || V.par)(),
   };
@@ -221,7 +237,7 @@ export function reglages(o) {
       const ici = t.p ? [{ id: t.p.id, nom: t.p.d }, ...l.filter(d => d.id !== t.p.id)] : l;
       dlg(`<h1 id="dt">${t.id ? L`Modifier la tâche` : L`Nouvelle tâche`}</h1><label><b>${L`Nom`}</b><input type="text" id="tn" value="${esc(t.n || '')}" maxlength="80" autocomplete="off"></label>
 <label><b>${L`Message pour Bob`}</b><textarea id="tm" rows="4" maxlength="4000">${esc(t.m || '')}</textarea></label>
-<label><b>${L`Projet`}</b><select id="tp"><option value="">${L`Sans projet`}</option>${ici.map(d => `<option value="${esc(d.id)}" data-n="${esc(d.nom)}"${t.p?.id === d.id ? ' selected' : ''}>${esc(d.nom)}</option>`).join('')}</select></label><label class="coche"><input type="checkbox" id="tc"${t.cw ? ' checked' : ''}><span>${L`Dans une copie de travail neuve, si un projet est choisi`}</span></label>
+<label><b>${L`Projet`}</b><select id="tp"><option value="">${L`Sans dépôt`}</option>${ici.map(d => `<option value="${esc(d.id)}" data-n="${esc(d.nom)}"${t.p?.id === d.id ? ' selected' : ''}>${esc(d.nom)}</option>`).join('')}</select></label><label class="coche"><input type="checkbox" id="tc"${t.cw ? ' checked' : ''}><span>${L`Dans une copie de travail neuve, si un projet est choisi`}</span></label>
 <label><b>${L`Quand`}</b><select id="tq">${[['jour', L`Tous les jours`], ['semaine', L`Du lundi au vendredi`], ['heures', L`Toutes les quelques heures`]].map(([k, n]) => `<option value="${k}"${(t.q || 'jour') === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
 <label><b>${L`Heure de départ`}</b><input type="time" id="th" value="${esc(t.h || '09:00')}"></label>
 <label><b>${L`Nombre d’heures entre deux départs`}</b><input type="number" id="tx" min="1" max="168" value="${+t.x || 6}"></label>
@@ -252,7 +268,7 @@ export function reglages(o) {
       const c = o.S().chats.find(c => c.id == i); if (!c || o.occupe() === c.id) return;
       if (!ok && o.S().at?.carch) return dlg(`<h1 id="dt">${L`Archiver cette discussion ?`}</h1><p>${L`Elle quitte le menu. Vous la retrouvez dans Paramètres, Archives.`}</p>${btn(`archive:${i}:1`, L`Archiver`)}${fermerBtn()}`);
       shut(); c.ar = 1; o.S().conv = null; o.aller('home'); toast(L`Discussion archivée`, () => { c.ar = 0; draw(1); }); },
-    rg(n) { if (['projets', 'taches'].includes(n) && o.wb()) o.atelier().recents(); o.S().rg = n; o.aller('rg'); }, retourrg() { o.aller('par'); },
+    rg(n) { if (['projets', 'taches'].includes(n) && o.wb()) o.atelier().recents(); if (n === 'code' && o.wb()) o.atelier().verifieClis?.(); o.S().rg = n; o.aller('rg'); }, retourrg() { o.aller('par'); },
     bascule() { if (o.passer(!terminal.choisi(o.S()))) fondu(() => {
       const q = () => document.querySelector('.bascule'), avant = q(); draw(1); const b = q(); if (!b || b === avant) return;
       const n = b.dataset.duo; b.dataset.duo = +!+n; b.getBoundingClientRect(); b.dataset.duo = n;   // la page change avec le mode : le nouveau bouton joue le passage
@@ -261,6 +277,7 @@ export function reglages(o) {
     rgp(k, v) { moi()[k] = v; draw(1); },
     rgweb(v) { o.S().web = v ? v === 'oui' : undefined; draw(1); },
     rgvit(v) { o.S().vit = v; draw(1); }, 
+    rgdl(v) { o.S().dicl = v; draw(1); }, rgdm(v) { o.S().dicm = v; draw(1); o.chauffer(); },
     rgdic(v) {
       if (v === 'parakeet' && !localStorage.getItem('thanksbob-parakeet')) return X.perroquet();
       if (o.enligne[v] && !pro.acces(o.S().cur, v)) return X.diccle(v);
@@ -346,7 +363,11 @@ export function reglages(o) {
       if (!await recevoir(l)) { if (s) { b.disabled = false; s.textContent = L`À télécharger, 0,2 Mo`; } return toast(L`Cette langue n’a pas pu être téléchargée. Vérifiez votre connexion à Internet.`); }
       o.sauver().then(() => changerLangue(l));
     },
-    essai() { try { speechSynthesis.cancel(); speechSynthesis.speak(phrase(L`Bonjour, je suis Bob. Voici ma voix.`, o.S())); } catch { toast(L`La lecture à voix haute n’est pas disponible ici.`); } },
+    essai() {
+      // Sans voix dans le navigateur, rien ne se passerait : on le dit, comme sous une réponse.
+      const rate = () => toast(L`La lecture à voix haute n’est pas disponible ici.`);
+      try { const u = phrase(L`Bonjour, je suis Bob. Voici ma voix.`, o.S()); let dit = false; u.onstart = () => { dit = true; }; u.onerror = e => { if (!/cancel|interrupt/.test(e.error)) { dit = true; rate(); } }; speechSynthesis.cancel(); speechSynthesis.speak(u); setTimeout(() => { if (!dit && !speechSynthesis.getVoices().length) rate(); }, 1200); } catch { rate(); }
+    },
     poser() { dlg(`<h1 id="dt">${L`Ajouter à l’écran d’accueil`}</h1><p>${L`Touchez Partager dans Safari, puis « Sur l’écran d’accueil ».`}</p>${fermerBtn(L`Fermer`)}`); },
     maj() { o.sauver().then(() => BUREAU ? thanksbobBureau.maj() : location.reload()); },
     support() { dlg(`<h1 id="dt">${L`Contacter le support`}</h1><p>${L`Votre application de mails s’ouvre. La version et la taille de l’écran sont déjà écrites, pour vous aider plus vite.`}</p><a class="btn" data-a="shut" href="mailto:${SUPPORT}?subject=${encodeURIComponent(numero())}&body=${encodeURIComponent('\r\n\r\n\r\n---\r\n' + mesures().replace(/\n/g, '\r\n'))}">${L`Écrire un mail`}</a>${btn('adresse', L`Copier l’adresse`, 'alt')}${fermerBtn(L`Fermer`)}`); },

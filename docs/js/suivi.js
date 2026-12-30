@@ -67,7 +67,7 @@ export function pageGithub(o, E) {
   /** La page. `ouvreur` : le bouton qui rouvre le menu quand il est masqué. */
   function page(k, ouvreur) {
     const n = k === 'prs' ? L`Pull requests` : L`Tickets`, r = regl(k);
-    if (!sources(k).length) return `<main tabindex="-1">${ouvreur ? `<div class="top">${ouvreur}</div>` : ''}<div class="sc suiv"><h1>${n}</h1><p>${k === 'prs' ? L`Toutes les pull requests de vos projets, au même endroit : celles à relire, celles en conflit, les vôtres.` : L`Tous les tickets de vos projets, au même endroit.`}</p><div class="portes">${btn('github', L`Se connecter à GitHub`)}${btn('forges', L`Un autre service`, 'alt')}</div></div></main>`;
+    if (!sources(k).length) return `<main tabindex="-1">${ouvreur ? `<div class="top">${ouvreur}</div>` : ''}<div class="sc suiv"><h1>${n}</h1><div class="portes">${btn('github', L`Se connecter à GitHub`)}${btn('forges', L`Un autre service`, 'alt')}</div></div></main>`;
     setTimeout(charger);
     const b = (a, i, t, on) => `<button class="sq alt nomme" data-a="${a}" aria-haspopup="dialog" aria-pressed="${!!on}">${ic(i)}<span>${t}</span></button>`;
     return `<main tabindex="-1">${ouvreur ? `<div class="top">${ouvreur}</div>` : ''}<div class="sc suiv"><h1 class="sr">${n}</h1><div class="sub"><label class="suq">${ic('loupe')}<input id="suq" type="search" value="${esc(q)}" placeholder="${k === 'prs' ? L`Rechercher des pull requests, ou label:bug` : L`Rechercher des tickets, ou label:bug`}" aria-label="${L`Rechercher`}" autocomplete="off" spellcheck="false"></label>${b('suitri', 'swap', L`Trier`, r.tri)}${b('suifiltre', 'filtre', L`Filtres`, r.genre || r.etat)}${b('suivues', 'signet', L`Vues`)}${b('forges', 'prise', L`Services`)}${b('suiprojet', 'projet', r.projet ? esc(r.projet.split('/').at(-1)) : L`Tous`, r.projet)}<button class="sq alt" data-a="suimaj" aria-label="${L`Actualiser`}" title="${L`Actualiser`}">${ic('relire')}</button></div><div id="suil">${liste(k)}</div></div></main>`;
@@ -80,7 +80,7 @@ export function pageGithub(o, E) {
   const choix = (k, v, t, on) => `<button data-a="suimet:${k}:${encodeURIComponent(v)}" aria-pressed="${on}"><span>${t}</span>${on ? ic('ok') : ''}</button>`;
   document.addEventListener('input', e => { if (e.target.id === 'suq') { q = e.target.value; montrer(); } });
 
-  const METHODES = () => [['', L`Fusion simple`, L`Garde toutes les versions, plus une qui les réunit.`], ['squash', L`Une seule version`, L`Tout le travail devient une seule version, plus facile à relire.`], ['rebase', L`À la suite`, L`Les versions se posent à la suite, sans version de fusion.`]];
+  const METHODES = () => [['', L`Fusion simple`, 'Merge commit'], ['squash', L`Une seule version`, 'Squash and merge'], ['rebase', L`À la suite`, 'Rebase and merge']];
   let choisie = null;
   return { page, oublier, METHODES, actions: {
     // ---------- Fusionner ----------

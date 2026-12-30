@@ -1,7 +1,7 @@
 // La dictée en ligne : la voix part chez le fournisseur choisi, avec la clé de la personne. Rien ne passe par Thanks Bob.
 import { L } from './langue.js';
 
-const CODES = { french: 'fr', english: 'en', spanish: 'es', german: 'de', japanese: 'ja', korean: 'ko', italian: 'it', portuguese: 'pt', dutch: 'nl', polish: 'pl', ukrainian: 'uk', russian: 'ru', chinese: 'zh', arabic: 'ar', turkish: 'tr', hindi: 'hi' };
+export const CODES = { french: 'fr', english: 'en', spanish: 'es', german: 'de', japanese: 'ja', korean: 'ko', italian: 'it', portuguese: 'pt', dutch: 'nl', polish: 'pl', ukrainian: 'uk', russian: 'ru', chinese: 'zh', arabic: 'ar', turkish: 'tr', hindi: 'hi' };
 /** Du son à 16 kHz en fichier WAV : tous les fournisseurs le lisent. */
 export function wav(son) {
   const b = new ArrayBuffer(44 + son.length * 2), v = new DataView(b), m = (i, t) => [...t].forEach((c, j) => v.setUint8(i + j, c.charCodeAt(0)));
@@ -21,7 +21,7 @@ export const ENLIGNE = {
 };
 /** Fait transcrire un son. Une panne porte `dit`, la phrase à montrer. */
 export async function transcrireEnLigne(k, cle, son, langue, va = fetch) {
-  const e = ENLIGNE[k], f = wav(son), l = CODES[langue] || '', rate = t => Object.assign(new Error(t), { dit: t });
+  const e = ENLIGNE[k], f = wav(son), l = CODES[langue] || (Object.values(CODES).includes(langue) ? langue : ''), rate = t => Object.assign(new Error(t), { dit: t });
   for (const [i, m] of e.m.entries()) {
     const corps = await e.corps(m, f, l); let r;
     try { r = await va(e.url, { method: 'POST', headers: { ...e.tete ? e.tete(cle) : { Authorization: 'Bearer ' + cle }, ...typeof corps === 'string' ? { 'Content-Type': 'application/json' } : {} }, body: corps, credentials: 'omit', signal: AbortSignal.timeout(120000) }); }

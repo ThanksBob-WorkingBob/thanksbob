@@ -1,7 +1,8 @@
 #!/bin/bash
 # Lance l'application installée deux fois : elle installe une IA, répond, puis doit retrouver son IA.
 # D'abord avec la puce graphique. Les Mac virtuels de GitHub ne la prêtent pas toujours : le processeur prend alors le relais.
-APP="/Applications/Thanks Bob.app/Contents/MacOS/ThanksBob"; mkdir -p sortie/photos
+APP="/Applications/Working Bob.app/Contents/MacOS/ThanksBob"; mkdir -p sortie/photos
+export THANKSBOB_PROJET="$HOME/boutique-ia"; mkdir -p "$THANKSBOB_PROJET"; printf '# Boutique\n\nUn petit site qui vend des fleurs.\n' > "$THANKSBOB_PROJET/README.md"
 passe() { # nom, variables, langue
   env THANKSBOB_ESSAI=1 $2 "$APP" -AppleLanguages "($3)" > sortie/$1.log 2>&1 & P=$!
   for _ in $(seq 200); do sleep 2; grep -q "ESSAI FIN" sortie/$1.log && break; kill -0 $P 2>/dev/null || break; done

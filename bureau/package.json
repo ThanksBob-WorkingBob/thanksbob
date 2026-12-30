@@ -1,7 +1,7 @@
 {
   "name": "thanks-bob",
   "productName": "Thanks Bob",
-  "version": "2.9.1",
+  "version": "2.10.0",
   "private": true,
   "description": "L’IA open source, pour tous",
   "homepage": "https://thanksbob.app/",
@@ -45,7 +45,9 @@
       "entretien.js",
       "portail.js",
       "reprises.js",
+      "usage.js",
       "canal.js",
+      "codage.js",
       "langues.js",
       "langues.json",
       "serveur.js",
@@ -102,7 +104,9 @@
       "language": "1036",
       "differentialPackage": false,
       "include": "installeur.nsh",
-      "license": "conditions.txt"
+      "license": "conditions.txt",
+      "shortcutName": "Thanks Bob (Beta)",
+      "uninstallDisplayName": "Thanks Bob (Beta) ${version}"
     },
     "linux": {
       "target": [
@@ -116,6 +120,11 @@
       "icon": "../logo/icones/web-512.png",
       "artifactName": "ThanksBob-Linux.${ext}",
       "category": "Utility",
+      "desktop": {
+        "entry": {
+          "Name": "Thanks Bob (Beta)"
+        }
+      },
       "syncDesktopName": true
     },
     "publish": {

@@ -1,11 +1,12 @@
 #!/bin/bash
+# Comme sur un Mac déjà équipé : l'application installée porte encore l'ancien nom, l'image porte le nouveau.
 # L'application installée doit se remplacer seule par une version 99.0, avec une clé faite pour cet essai. Une image mal signée doit être refusée.
-APP="/Applications/Thanks Bob.app"; T=$(mktemp -d); B=/usr/libexec/PlistBuddy; mkdir -p "$T/image" "$T/site"
+NEUVE="/Applications/Working Bob.app"; APP="/Applications/Thanks Bob.app"; rm -rf "$APP"; cp -R "$NEUVE" "$APP"; T=$(mktemp -d); B=/usr/libexec/PlistBuddy; mkdir -p "$T/image" "$T/site"
 node -e 'const j=require("crypto").generateKeyPairSync("ed25519").privateKey.export({format:"jwk"}),b=x=>Buffer.from(x,"base64url").toString("base64"),f=require("fs");f.writeFileSync(process.argv[1]+"/cle",b(j.d));f.writeFileSync(process.argv[1]+"/pub",b(j.x))' "$T"
 marquer() { $B -c "Set :SUPublicEDKey $(cat "$T/pub")" -c "Set :CFBundleVersion $2" -c "Set :CFBundleShortVersionString $2" "$1/Contents/Info.plist"; codesign --force --sign - --preserve-metadata=entitlements,identifier "$1"; }
 version() { $B -c "Print :CFBundleVersion" "$APP/Contents/Info.plist" 2>/dev/null; }
-cp -R "$APP" "$T/image/"; marquer "$T/image/Thanks Bob.app" 99.0; marquer "$APP" 0.1
-hdiutil create -volname "Thanks Bob" -srcfolder "$T/image" -format UDZO "$T/site/neuve.dmg" > /dev/null
+cp -R "$NEUVE" "$T/image/"; marquer "$T/image/Working Bob.app" 99.0; marquer "$APP" 0.1
+hdiutil create -volname "Working Bob" -srcfolder "$T/image" -format UDZO "$T/site/neuve.dmg" > /dev/null
 ./flux.sh "$T/site/neuve.dmg" 99.0 http://localhost:8765/neuve.dmg "$T/cle" > "$T/bonne.xml" || { echo "::error::signature impossible"; exit 1; }
 sed 's/edSignature="..../edSignature="AAAA/' "$T/bonne.xml" > "$T/site/appcast.xml"
 (cd "$T/site" && exec python3 -m http.server 8765 > "$T/web.log" 2>&1) & W=$!; sleep 1

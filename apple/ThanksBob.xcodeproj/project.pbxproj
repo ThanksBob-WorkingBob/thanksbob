@@ -110,11 +110,37 @@
 			path = ThanksBob;
 			sourceTree = "<group>";
 		};
+		D40000000000000000000010 /* parakeet.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = "parakeet.js"; path = "../docs/js/parakeet.js"; sourceTree = SOURCE_ROOT; };
+		D40000000000000000000011 /* tdt.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = "tdt.js"; path = "../docs/js/tdt.js"; sourceTree = SOURCE_ROOT; };
+		D40000000000000000000012 /* ort.wasm.min.mjs */ = {isa = PBXFileReference; lastKnownFileType = text; name = "ort.wasm.min.mjs"; path = "../docs/moteur/ecoute/ort.wasm.min.mjs"; sourceTree = SOURCE_ROOT; };
+		D40000000000000000000013 /* ort-wasm-simd-threaded.mjs */ = {isa = PBXFileReference; lastKnownFileType = text; name = "ort-wasm-simd-threaded.mjs"; path = "../docs/moteur/ecoute/ort-wasm-simd-threaded.mjs"; sourceTree = SOURCE_ROOT; };
+		D40000000000000000000014 /* ort-wasm-simd-threaded.wasm */ = {isa = PBXFileReference; lastKnownFileType = file; name = "ort-wasm-simd-threaded.wasm"; path = "../docs/moteur/ecoute/ort-wasm-simd-threaded.wasm"; sourceTree = SOURCE_ROOT; };
+		D40000000000000000000015 /* LICENCE-onnxruntime.txt */ = {isa = PBXFileReference; lastKnownFileType = text; name = "LICENCE-onnxruntime.txt"; path = "../docs/moteur/ecoute/LICENCE-onnxruntime.txt"; sourceTree = SOURCE_ROOT; };
+		D40000000000000000000030 /* parakeet.js in Resources */ = {isa = PBXBuildFile; fileRef = D40000000000000000000010 /* parakeet.js */; };
+		D40000000000000000000031 /* tdt.js in Resources */ = {isa = PBXBuildFile; fileRef = D40000000000000000000011 /* tdt.js */; };
+		D40000000000000000000032 /* ort.wasm.min.mjs in Resources */ = {isa = PBXBuildFile; fileRef = D40000000000000000000012 /* ort.wasm.min.mjs */; };
+		D40000000000000000000033 /* ort-wasm-simd-threaded.mjs in Resources */ = {isa = PBXBuildFile; fileRef = D40000000000000000000013 /* ort-wasm-simd-threaded.mjs */; };
+		D40000000000000000000034 /* ort-wasm-simd-threaded.wasm in Resources */ = {isa = PBXBuildFile; fileRef = D40000000000000000000014 /* ort-wasm-simd-threaded.wasm */; };
+		D40000000000000000000035 /* LICENCE-onnxruntime.txt in Resources */ = {isa = PBXBuildFile; fileRef = D40000000000000000000015 /* LICENCE-onnxruntime.txt */; };
+		D40000000000000000000050 /* Dictee */ = {
+			isa = PBXGroup;
+			children = (
+				D40000000000000000000010 /* parakeet.js */,
+				D40000000000000000000011 /* tdt.js */,
+				D40000000000000000000012 /* ort.wasm.min.mjs */,
+				D40000000000000000000013 /* ort-wasm-simd-threaded.mjs */,
+				D40000000000000000000014 /* ort-wasm-simd-threaded.wasm */,
+				D40000000000000000000015 /* LICENCE-onnxruntime.txt */,
+			);
+			name = Dictee;
+			sourceTree = "<group>";
+		};
 		B10000000000000000000002 = {
 			isa = PBXGroup;
 			children = (
 				B10000000000000000000005 /* ThanksBob */,
 				C30000000000000000000009 /* Service */,
+				D40000000000000000000050 /* Dictee */,
 				B10000000000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -213,6 +239,12 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				D40000000000000000000030 /* parakeet.js in Resources */,
+				D40000000000000000000031 /* tdt.js in Resources */,
+				D40000000000000000000032 /* ort.wasm.min.mjs in Resources */,
+				D40000000000000000000033 /* ort-wasm-simd-threaded.mjs in Resources */,
+				D40000000000000000000034 /* ort-wasm-simd-threaded.wasm in Resources */,
+				D40000000000000000000035 /* LICENCE-onnxruntime.txt in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -252,11 +284,12 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_APP_SANDBOX = YES;
+				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
-				ENABLE_USER_SELECTED_FILES = readonly;
+				ENABLE_USER_SELECTED_FILES = readwrite;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Thanks Bob";
+				INFOPLIST_KEY_CFBundleDisplayName = "Working Bob";
 				MARKETING_VERSION = 2.5.1;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks @executable_path/../Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = app.thanksbob.ThanksBob;
@@ -278,11 +311,12 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_APP_SANDBOX = YES;
+				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
-				ENABLE_USER_SELECTED_FILES = readonly;
+				ENABLE_USER_SELECTED_FILES = readwrite;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Thanks Bob";
+				INFOPLIST_KEY_CFBundleDisplayName = "Working Bob";
 				MARKETING_VERSION = 2.5.1;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks @executable_path/../Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = app.thanksbob.ThanksBob;

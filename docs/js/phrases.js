@@ -1,5 +1,6 @@
 // La petite phrase de Bob, en haut de la page d'ouverture de Working Bob. Une autre à chaque ouverture, jamais deux fois la même de suite.
 import { L } from './langue.js';
+import { ranger } from './rangement.js';
 
 export const PHRASES_BOB = [
   L`Bob a compilé son café : 0 erreur, 2 sucres.`,
@@ -124,7 +125,7 @@ export const phrase = () => {
   if (rang < 0) {
     const k = 'thanksbob-phrase', a = localStorage.getItem(k);
     rang = autre(a === null ? -1 : +a, PHRASES_BOB.length, Math.random());
-    localStorage.setItem(k, rang);
+    ranger(k, rang);
   }
   return PHRASES_BOB[rang].replace(/« | (?=[»:!?])/g, x => x.trim() + '\u00a0');   // jamais un signe seul au début d'une ligne
 };

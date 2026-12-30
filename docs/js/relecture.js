@@ -56,8 +56,8 @@ export function relecture(o, E, h) {
   /** Avant une demande : l'état des fichiers, gardé avec le message. */
   async function garder(c, d) {
     if (E.S.at?.sanspoints || !c.gh || d.pt) return; const l = {}, ch = {}; let n = 0;
-    await Promise.all(tousGh(c.gh).filter(g => g.local && dossier.PONT && !sansPoint.has(g.local)).map(async g => { try { const x = await dossier.pont('point', g.local); if (x) l[g.local] = x; else sansPoint.add(g.local); } catch (e) { console.error(e.message); sansPoint.add(g.local); } }));
     for (const g of tousGh(c.gh).filter(g => !g.local)) { ch[g.d] = structuredClone(g.ch || {}); n += JSON.stringify(ch[g.d]).length; }
+    await Promise.all(tousGh(c.gh).filter(g => g.local && dossier.PONT && !sansPoint.has(g.local)).map(async g => { try { const x = await dossier.pont('point', g.local); if (x) l[g.local] = x; else sansPoint.add(g.local); } catch (e) { console.error(e.message); sansPoint.add(g.local); } }));
     if (Object.keys(l).length || Object.keys(ch).length && n < PLACE) d.pt = { ...Object.keys(l).length ? { l } : {}, ...Object.keys(ch).length && n < PLACE ? { ch } : {} };
   }
   async function point(i) {

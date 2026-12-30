@@ -66,7 +66,7 @@ export function extraire(S, p) {
   const g = Object.fromEntries(REGLAGES.map(k => [k, k === 'n' ? defaut(p) : p[k]]).filter(x => x[1] !== undefined));
   return JSON.parse(JSON.stringify({
     reglages: g,
-    chats: chats.map(({ id, who, oral, ...c }) => ({ ...c, ms: c.ms.map(({ im, u, ctx, ...m }) => m) })),
+    chats: chats.map(({ id, who, oral, ...c }) => ({ ...c, ms: c.ms.map(({ im, imgs, u, ctx, ...m }) => m) })),
     mem: mem.map(m => ({ u: m.u, t: m.t, pu: m.p ? S.chats.find(c => c.id === m.p)?.u || m.pu : undefined })),
   }));
 }
@@ -84,7 +84,7 @@ export function poser(S, p, d) {
   const moi = new Map(extraire(S, p).chats.map(c => [c.u, empreinte(c)]));
   range('chats', [...d.chats].sort((a, b) => (a.ts || 0) - (b.ts || 0)), (x, y, b) => {
     if (x && x.u === y.u && moi.get(x.u) === empreinte(y)) { pris.add(x.id); return x; }
-    return { ...y, ...neuf(b), ms: y.ms.map((m, i) => x?.ms[i]?.im && x.ms[i].t === m.t ? { ...m, im: x.ms[i].im } : m) };
+    return { ...y, ...neuf(b), ms: y.ms.map((m, i) => x?.ms[i]?.im && x.ms[i].t === m.t ? { ...m, im: x.ms[i].im, ...x.ms[i].imgs ? { imgs: x.ms[i].imgs } : {} } : m) };
   });
   pris.clear();
   const num = new Map(S.chats.filter(c => c.who === p.id && c.u).map(c => [c.u, c.id]));

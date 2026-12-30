@@ -36,5 +36,5 @@ export async function ouvrir(ouvert) {
   const calme = () => jusqua(() => p.evaluate(() => !document.querySelector('#vif')), 100), envoie = async t => { await p.fill('#say', t); await p.click('[data-a="send"]'); }, dire = async t => { await envoie(t); await attends(700); await calme(); await attends(300); };
   return { a, p, maison, action, vus, R, ia, calme, envoie, dire, corps: () => p.innerText('body'), recu: () => JSON.stringify(vus.at(-1)), photo: n => p.screenshot({ path: join(PHOTOS, n + '.png') }),
     async projet() { await p.click('[data-a="atdossier"]'); await p.waitForSelector('#atarbre button', { timeout: 15000 }); await attends(500); },
-    async fin() { await a.close(); console.log(rates ? `${rates} ratés` : 'tout passe'); process.exit(rates ? 1 : 0); } };
+    async fin() { await a.close().catch(() => {}); console.log(rates ? `${rates} ratés` : 'tout passe'); process.exit(rates ? 1 : 0); } };
 }

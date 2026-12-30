@@ -70,7 +70,7 @@ final class LogiqueTests: XCTestCase {
     // MARK: Prix et journal
     func testMemesPrixQueLeWeb() throws {
         let js = try String(contentsOf: URL(filePath: #filePath).appending(path: "../../../../../docs/js/pro.js").standardized, encoding: .utf8)
-        let l = R(#"'((?:claude|gpt)-[\w.-]+)': \[([^\]]+)\]"#).tous(js); XCTAssertEqual(l.count, Prix.liste.count)
+        let l = R(#"'((?:claude-|gpt-|google~|xai~|deepseek~)[\w.-]+)': \[([^\]]+)\]"#).tous(js); XCTAssertEqual(l.count, Prix.liste.count)
         for m in l { let v = m[2].split(separator: ",").map { Double($0.trimmingCharacters(in: .whitespaces))! }; let x = try XCTUnwrap(Prix.de(m[1])); XCTAssertEqual([x.envoyes, x.relus, x.caches, x.recus], v, m[1]) }
         XCTAssertTrue(js.contains("RELEVE = '\(Prix.releve)'"))
     }
@@ -95,5 +95,10 @@ final class ColorationTests: XCTestCase {
         XCTAssertEqual(vu("{\"a\": \"b\"}", "a.json"), ["\"a\":action", "\"b\":texte"]); XCTAssertEqual(vu("# note\nx = 'a'", "a.py"), ["# note:note", "'a':texte"]); XCTAssertEqual(vu("<!-- x --><p>l'eau</p>", "a.html"), ["<!-- x -->:note", "p:mot", "p:mot"])
         for t in ["\"", "'''", "/*", "`a", "<", "\"\\", "# "] { for n in ["a.js", "a.py", "a.html", "a.md", "a.css"] { for (r, _) in Coloration.genres(t, nom: n) { XCTAssertLessThanOrEqual(r.upperBound, t.utf16.count, t + n) } } }
         let long = String(repeating: "const prix = (ht, taux) => ht * (1 + taux); // TVA\n", count: 2000), d = Date(); _ = Coloration.genres(long, nom: "a.js"); XCTAssertLessThan(Date().timeIntervalSince(d), 2)
+    }
+    func testPassages() {
+        let a = "1\n2\n3\n4\n5\n", b = "1\ndeux\n3\n4\n5\nsix\n", l = Depot.morceaux(a, b)
+        XCTAssertEqual(l, [.init(a: 1, moins: ["2"], plus: ["deux"]), .init(a: 5, moins: [], plus: ["six"])]); XCTAssertEqual(Depot.assembler(a, l, gardes: [0, 1]), b); XCTAssertEqual(Depot.assembler(a, l, gardes: []), a); XCTAssertEqual(Depot.assembler(a, l, gardes: [1]), "1\n2\n3\n4\n5\nsix\n"); XCTAssertEqual(Depot.morceaux(a, a), [])
+        XCTAssertEqual(Depot.assembler("", Depot.morceaux("", "x\ny"), gardes: [0]), "x\ny")
     }
 }

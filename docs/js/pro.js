@@ -1,6 +1,10 @@
 // IA branchées avec la clé de la personne : Claude, GPT, et celles qui parlent comme GPT (`url`) : Gemini, Mistral, Grok, DeepSeek, Groq, OpenRouter.
 // La clé reste sur cet appareil : ni dans la synchronisation, ni dans une sauvegarde. Elle ne part que chez son fournisseur.
 import { HM, L, REGION } from './langue.js';
+import { ranger } from './rangement.js';
+import { reparerCles } from './reparer.js';
+import { evenement } from './flux.js';
+import { voit, vueDite } from './photo.js';
 
 export const PRO = {
   anthropic: { n: 'Anthropic', f: 'Claude', cles: 'https://platform.claude.com/settings/keys', facture: 'https://platform.claude.com/usage', forme: /^sk-ant-[\w-]{20,}$/ },
@@ -37,16 +41,16 @@ export function cout(id, u) {
 }
 
 const COFFRE = 'thanksbob-cles';
-export const oublier = qui => { const t = lireCles(); delete t[qui]; localStorage.setItem(COFFRE, JSON.stringify(t)); };
+export const oublier = qui => { const t = lireCles(); delete t[qui]; ranger(COFFRE, JSON.stringify(t)); };
 export const toutOublier = () => localStorage.removeItem(COFFRE);
-const lireCles = () => { try { return JSON.parse(localStorage.getItem(COFFRE)) || {}; } catch { return {}; } };
+const lireCles = () => { try { return reparerCles(JSON.parse(localStorage.getItem(COFFRE))); } catch { return {}; } };
 export const acces = (qui, f) => lireCles()[qui]?.[f];
-export function poser(qui, f, v) { const t = lireCles(); t[qui] ||= {}; if (v) t[qui][f] = v; else delete t[qui][f]; localStorage.setItem(COFFRE, JSON.stringify(t)); }
+export function poser(qui, f, v) { const t = lireCles(); t[qui] ||= {}; if (v) t[qui][f] = v; else delete t[qui][f]; ranger(COFFRE, JSON.stringify(t)); }
 /** Les IA branchées par ce profil, prêtes à être choisies. */
 /** À qui est cette clé, d'après sa forme. Une clé n'est jamais essayée chez un autre fournisseur que le sien. */
 export const deviner = c => /^sk-ant-[\w-]{20,}$/.test(c) ? 'anthropic' : /^sk-or-[\w-]{20,}$/.test(c) ? 'openrouter' : /^gsk_\w{20,}$/.test(c) ? 'groq' : /^xai-[\w-]{20,}$/.test(c) ? 'xai' : /^(AIza|AQ\.)[\w.-]{30,}$/.test(c) ? 'google'
   : /^sk-[0-9a-f]{32}$/.test(c) ? 'deepseek' : /^sk-[\w-]{20,}$/.test(c) ? 'openai' : /^(github_pat_|gh[a-z]_)\w{20,}$/.test(c) ? 'github' : /^[A-Za-z0-9]{32}$/.test(c) ? 'mistral' : '';
-export const modeles = qui => Object.keys(PRO).flatMap(f => { const a = acces(qui, f); return a ? a.l.map(m => (m.p && DITS.set(m.id, m.p), { id: 'p-' + encodeURIComponent(m.id), api: m.id, n: m.n, e: PRO[f].n, t: L`Avec votre clé`, vue: true, chez: PRO[f].n, pro: f, qui, fenetre: m.c, mien: 1, serveur: { url: '', cle: '' } })) : []; });
+export const modeles = qui => Object.keys(PRO).flatMap(f => { const a = acces(qui, f); return a ? a.l.map(m => (m.p && DITS.set(m.id, m.p), { id: 'p-' + encodeURIComponent(m.id), api: m.id, n: m.n, e: PRO[f].n, t: L`Avec votre clé`, vue: m.v === undefined ? voit(m.id) : !!m.v, chez: PRO[f].n, pro: f, qui, fenetre: m.c, mien: 1, serveur: { url: '', cle: '' } })) : []; });
 
 let sdk = null;
 /** Une longue limite se dit tout de suite. Sinon, l'outil de Claude attend en silence jusqu'à sa fin, parfois des heures. */
@@ -55,7 +59,7 @@ const claude = async cle => { sdk ||= import('../atelier/claude.js'); const { An
 const openai = async (cle, chemin, o = {}, base = 'https://api.openai.com/v1') => {
   const r = await fetch(base + chemin, { ...o, headers: { Authorization: 'Bearer ' + cle, ...o.body ? { 'Content-Type': 'application/json' } : {} } });
   if (r.ok) return r;
-  const j = await r.json().catch(() => null), m = [j].flat()[0]; throw Object.assign(new Error(m?.error?.message || (typeof m?.error === 'string' ? m.error : typeof m?.message === 'string' ? m.message : '') || 'HTTP ' + r.status), { status: r.status, code: m?.error?.code });
+  const j = await r.json().catch(() => null), m = [j].flat()[0]; throw Object.assign(new Error(m?.error?.message || (typeof m?.error === 'string' ? m.error : typeof m?.message === 'string' ? m.message : '') || 'HTTP ' + r.status), { status: r.status, code: m?.error?.code, headers: r.headers });
 };
 
 /** Vérifie une clé et rend les IA qu'elle ouvre, la plus récente d'abord. */
@@ -70,6 +74,8 @@ export async function verifier(f, cle) {
   return l.slice(0, f === 'openrouter' ? 400 : 24);
 }
 const beau = id => id.split('/').at(-1).split('-').map(x => /^(gpt|oss|glm|\d+b)$/i.test(x) ? x.toUpperCase() : x[0].toUpperCase() + x.slice(1)).join(' ').replace(/Deepseek/, 'DeepSeek').replace(/GPT OSS/, 'GPT-OSS');
+/** `v` : cette IA voit les images, quand la liste de son fournisseur le dit. Sinon, son nom le dit (photo.js, `voit`). */
+const oeil = m => { const v = vueDite(m); return v === undefined ? {} : { v }; };
 const version = id => parseFloat(/\d+(\.\d+)?/.exec(id)?.[0] || 0);
 /** Les IA des autres fournisseurs, sans celles qui ne discutent pas (images, voix, tri). */
 async function listeAutre(f, cle) {
@@ -84,14 +90,14 @@ async function listeAutre(f, cle) {
   let l = (await (await openai(cle, f === 'openrouter' ? '/models/user' : '/models', { signal }, PRO[f].url)).json()).data || [];
   if (f === 'openrouter') return l.filter(m => m.supported_parameters?.includes('tools') && !/:batch$/.test(m.id) && !pasLa.test(m.id)).map(m => {
     const p = m.pricing || {}, x = [p.prompt, p.input_cache_read || p.prompt, p.input_cache_write || p.prompt, p.completion].map(v => +(v * 1e6).toFixed(6));
-    return { id: nom(m.id), n: (m.name || m.id).replace(/^[^:]+: /, ''), c: m.context_length || 128000, ...x.every(v => v >= 0) ? { p: x } : {} };
+    return { id: nom(m.id), n: (m.name || m.id).replace(/^[^:]+: /, ''), c: m.context_length || 128000, ...oeil(m), ...x.every(v => v >= 0) ? { p: x } : {} };
   });
   if (f === 'mistral') {   // la même IA porte plusieurs noms : on garde le plus stable
     const g = new Map(); for (const m of l) if (m.capabilities?.completion_chat && m.capabilities.function_calling) { const k = [m.id, ...m.aliases || []].sort().join(), o = g.get(k), v = x => (/-latest$/.test(x.id) ? 0 : 100) + x.id.length; if (!o || v(m) < v(o)) g.set(k, m); }
     l = [...g.values()].sort((a, b) => /^mistral-5/.test(b.id) - /^mistral-5/.test(a.id) || /-latest$/.test(b.id) - /-latest$/.test(a.id));
   }
   if (f === 'xai') l.sort((a, b) => version(b.id) - version(a.id));
-  return l.filter(m => !pasLa.test(m.id) && m.active !== false).map(m => ({ id: nom(m.id), n: beau(m.id.replace(/-latest$/, '')), c: m.max_context_length || m.context_window || m.context_length || 128000 }));
+  return l.filter(m => !pasLa.test(m.id) && m.active !== false).map(m => ({ id: nom(m.id), n: beau(m.id.replace(/-latest$/, '')), c: m.max_context_length || m.context_window || m.context_length || 128000, ...oeil(m) }));
 }
 export const conseillee = l => l.find(m => m.id === 'claude-opus-5-6') || l.find(m => /^gpt-[\d.]+-sol$|^google~gemini-4-hydrogen$|^mistral~mistral-5-flash$/.test(m.id)) || l[0];
 
@@ -105,11 +111,15 @@ export function panne(e, f) {
   if (e.status === 402 || /credit balance|insufficient_quota|exceeded your current quota/i.test(m + e.code)) return L`Votre compte ${n} n’a plus de crédit. Ajoutez-en sur son site.`;
   if (e.fin) return L`Votre limite chez ${n} se termine ${new Date(e.fin).toLocaleString(REGION, { weekday: 'long', ...HM() })}.`;
   if (e.status === 429) return L`${n} reçoit trop de demandes de votre compte. Attendez une minute.`;
-  if (e.status >= 500) return L`${n} est surchargé. Réessayez dans un instant.`;
+  // « overloaded » peut arriver au milieu d'une réponse, sans numéro d'erreur : ce n'est pas la connexion.
+  if (e.status >= 500 || !e.status && /overload|server_error|unavailable/i.test(m + e.code + (e.error?.error?.type || e.error?.type || ''))) return L`${n} est surchargé. Réessayez dans un instant.`;
+  if (e.coupee) return L`La réponse de ${n} s’est interrompue avant la fin.`;
   if (e.status) return L`${n} a refusé la demande : ${m.replace(/^\d+ /, '').slice(0, 300)}`;
   return L`${n} ne répond pas. Vérifiez votre connexion.`;
 }
 
+/** Taille d'un envoi, en signes, pour estimer ses tokens : une image compte pour environ 1 600 tokens, pas pour la longueur de son code. */
+const pese = fil => { let n = 0; const t = JSON.stringify(fil, (k, v) => typeof v === 'string' && v.length > 2000 && (k === 'data' || v.startsWith('data:')) ? (n += 5600, '') : v); return t.length + n; };
 const b64 = async b => { const o = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < o.length; i += 32768) s += String.fromCharCode(...o.subarray(i, i + 32768)); return btoa(s); };
 const EFFORT = /claude-(fable|mythos)-5|claude-opus-(5|4-[678])|claude-sonnet-(5|4-6)|claude-haiku-5/, SECOURS = /claude-fable-5-[12]|claude-opus-5|claude-sonnet-5-[56]/, NOUVELLES = /claude-fable-5|claude-opus-5-[56]|claude-sonnet-5-[56]/;
 const compte = u => ({ i: u?.input_tokens || 0, c: u?.cache_read_input_tokens || 0, w: u?.cache_creation_input_tokens || 0, o: u?.output_tokens || 0 });
@@ -127,10 +137,12 @@ export const ultra = x => x?.cli === 'claude' && !/haiku/.test(x.mo || '');
 
 // Les IA de chaque abonnement. Codex donne sa vraie liste (bureau/cli.js, modelesCodex) ; sans elle, celles qu'on connaît.
 const LISTES = 'thanksbob-cli-ia'; let vues = null;
-const lues = () => { if (!vues) try { vues = JSON.parse(localStorage.getItem(LISTES)) || {}; } catch { vues = {}; } return vues; };
-export function retenirCli(k, l) { if (Array.isArray(l) && l.length) { lues()[k] = l; localStorage.setItem(LISTES, JSON.stringify(vues)); } }
-const connus = {}, nomCli = id => id.startsWith('gpt') ? id.replace(/^gpt-([\d.]+)-?/, 'GPT-$1 ').replace(/ \w/, x => x.toUpperCase()).trim() : beau(id).replace(/(\d) (?=\d)/, '$1.');
-export const modelesCli = k => lues()[k] || (connus[k] ||= Object.keys(PRIX).filter(id => id.startsWith(k === 'claude' ? 'claude-' : 'gpt-')).map(id => ({ id, n: nomCli(id) })));
+const lues = () => { if (!vues) try { vues = JSON.parse(localStorage.getItem(LISTES)); if (!vues || typeof vues !== 'object') vues = {}; for (const k of Object.keys(vues)) if (!Array.isArray(vues[k]) || !vues[k].every(m => m && typeof m.id === 'string' && typeof m.n === 'string')) delete vues[k]; } catch { vues = {}; } return vues; };
+export function retenirCli(k, l) { if (Array.isArray(l) && l.length) { lues()[k] = l; ranger(LISTES, JSON.stringify(vues)); } }
+const connus = {}, nomModele = id => id.startsWith('gpt') ? id.replace(/^gpt-([\d.]+)-?/, 'GPT-$1 ').replace(/ \w/, x => x.toUpperCase()).trim() : beau(id).replace(/(\d) (?=\d)/, '$1.');
+/** Le nom d'une IA d'abonnement, d'après ce que l'outil a dit : « claude-haiku-5-5 » → « Claude Haiku 5.5 ». */
+export const nomCli = (k, id) => modelesCli(k).find(m => m.id === id || m.id === sansDate(id))?.n || nomModele(sansDate(id));
+export const modelesCli = k => lues()[k] || (connus[k] ||= Object.keys(PRIX).filter(id => id.startsWith(k === 'claude' ? 'claude-' : 'gpt-')).map(id => ({ id, n: nomModele(id) })));
 
 /** Un échange avec Claude. `fil` ne fait que s'allonger : les réflexions déjà reçues restent valables. */
 async function tourClaude({ cle, api, systeme, fil, outils, max, effort, signal, texte, note }) {
@@ -164,14 +176,15 @@ async function tourGPT({ cle, api, systeme, fil, outils, max, effort, signal, te
     const x = (reste + value).split('\n'); reste = x.pop();
     for (const y of x) {
       if (!y.startsWith('data:') || y.includes('[DONE]')) continue;
-      const e = JSON.parse(y.slice(5));
-      if (e.type === 'response.output_text.delta') texte(t += e.delta);
+      const e = evenement(y); if (!e) continue;
+      if (e.type === 'response.output_text.delta' && typeof e.delta === 'string') texte(t += e.delta);
       else if (/^response\.(completed|incomplete)$/.test(e.type)) fin = e.response;
       else if (e.type === 'response.failed' || e.type === 'error') throw Object.assign(new Error(e.response?.error?.message || e.message || 'HTTP 500'), { status: 500, code: e.response?.error?.code || e.code });
     }
   }
-  if (!fin) throw new Error('fetch'); }
-  catch (e) { e.u = { i: Math.ceil((systeme.length + JSON.stringify(fil).length) / 3.5), c: 0, w: 0, o: Math.ceil(t.length / 3.5) }; throw e; }
+  if (!fin) throw Object.assign(new Error('fetch'), { coupee: !!t }); }
+  catch (e) { e.u = { i: Math.ceil((systeme.length + pese(fil)) / 3.5), c: 0, w: 0, o: Math.ceil(t.length / 3.5) }; throw e; }
+  if (!Array.isArray(fin.output)) fin.output = [];
   fil.push(...fin.output);
   const u = fin.usage || {}, c = u.input_tokens_details?.cached_tokens || 0, refus = fin.output.some(o => o.content?.some?.(b => b.type === 'refusal'));
   return {
@@ -193,13 +206,14 @@ async function tourAutre({ f, cle, api, systeme, fil, outils, signal, texte }) {
     const { done, value } = await l.read(), x = (reste + (value || '')).split('\n'); reste = done ? '' : x.pop();
     for (const y of x) {
       if (!y.startsWith('data:') || y.includes('[DONE]')) continue;
-      const e = JSON.parse(y.slice(5)), c = e.choices?.[0], d = c?.delta || {}, z = Array.isArray(d.content) ? d.content.map(b => b.type === 'text' ? b.text : '').join('') : d.content;
+      const e = evenement(y); if (!e) continue;
+      const c = e.choices?.[0], d = c?.delta || {}, z = Array.isArray(d.content) ? d.content.map(b => b?.type === 'text' ? b.text : '').join('') : typeof d.content === 'string' ? d.content : '';
       if (e.error) throw Object.assign(new Error(e.error.message || 'HTTP 500'), { status: +e.error.code || 500 });
       if (e.usage || e.x_groq?.usage) u = e.usage || e.x_groq.usage;
       if (z) texte(propre(t += z));
-      if (d.reasoning_content) plus.reasoning_content = (plus.reasoning_content || '') + d.reasoning_content;
-      if (d.reasoning_details) (plus.reasoning_details ||= []).push(...d.reasoning_details);
-      for (const a of d.tool_calls || []) {
+      if (typeof d.reasoning_content === 'string') plus.reasoning_content = (plus.reasoning_content || '') + d.reasoning_content;
+      if (Array.isArray(d.reasoning_details)) (plus.reasoning_details ||= []).push(...d.reasoning_details);
+      for (const a of Array.isArray(d.tool_calls) ? d.tool_calls.filter(Boolean) : []) {
         const k = a.index ?? 0; let o = places[k]; if (!o || a.id && o.id && a.id !== o.id) appels.push(o = places[k] = { id: '', type: 'function', function: { name: '', arguments: '' } });
         const { index, function: fn, ...autres } = a; for (const [n, v] of Object.entries(autres)) if (v) o[n] = v; o.function.name += fn?.name || ''; o.function.arguments += fn?.arguments || '';
       }
@@ -207,9 +221,9 @@ async function tourAutre({ f, cle, api, systeme, fil, outils, signal, texte }) {
     }
     if (done) break;
   }
-  if (!fin) throw new Error('fetch'); }
-  catch (e) { e.u = { i: Math.ceil((systeme.length + JSON.stringify(fil).length) / 3.5), c: 0, w: 0, o: Math.ceil(t.length / 3.5) }; throw e; }
-  const net = propre(t), estime = !u, e = u?.prompt_tokens ?? Math.ceil((systeme.length + JSON.stringify(fil).length) / 3.5), c = Math.min(e, u?.prompt_tokens_details?.cached_tokens ?? u?.prompt_cache_hit_tokens ?? 0);
+  if (!fin) throw Object.assign(new Error('fetch'), { coupee: !!t }); }
+  catch (e) { e.u = { i: Math.ceil((systeme.length + pese(fil)) / 3.5), c: 0, w: 0, o: Math.ceil(t.length / 3.5) }; throw e; }
+  const net = propre(t), estime = !u, e = u?.prompt_tokens ?? Math.ceil((systeme.length + pese(fil)) / 3.5), c = Math.min(e, u?.prompt_tokens_details?.cached_tokens ?? u?.prompt_cache_hit_tokens ?? 0);
   appels.forEach((a, i) => { a.id ||= 'appel' + i; });
   fil.push({ role: 'assistant', content: net || (appels.length ? null : ''), ...appels.length ? { tool_calls: appels, ...plus } : {} });
   return {
@@ -225,11 +239,15 @@ async function tourAutre({ f, cle, api, systeme, fil, outils, signal, texte }) {
 /** Les IA qui écoutent un enregistrement sans passer par une transcription. Chez OpenAI, un seul modèle le fait ; Claude ne le fait pas. */
 export const entend = x => x?.pro === 'google' || x?.pro === 'openai' && /^gpt-6\.3-astra/.test(x.api || '');
 /** Répond, en se servant d'outils tant qu'il le faut. `executer(nom, args)` rend un texte ; `mesure(id, u)` reçoit les tokens de chaque échange ; `permis()` dit si le budget suffit. */
-export async function repondre({ modele, messages, image, audio, max, effort = 'medium', outils = [], executer, signal, texte, note = () => {}, mesure, permis = () => true }) {
+export async function repondre({ modele, messages, audio, max, effort = 'medium', outils = [], executer, signal, texte, note = () => {}, mesure, permis = () => true }) {
   if (/xhigh|max/.test(effort)) max = Math.max(max, 64000);   // la réflexion compte dans la longueur de la réponse
   const { cle } = acces(modele.qui, modele.pro) || {}; if (!cle) throw Object.assign(new Error('cle'), { status: 401 });
   const cl = modele.pro === 'anthropic', f = modele.pro, tour = cl ? tourClaude : PRO[f].url ? tourAutre : tourGPT, systeme = messages[0].content, fil = messages.slice(1).map(m => ({ role: m.role, content: m.content }));
-  if (image) { const d = fil.at(-1), i = await b64(image), k = image.type || 'image/jpeg'; d.content = cl ? [{ type: 'image', source: { type: 'base64', media_type: k, data: i } }, { type: 'text', text: d.content }] : PRO[f].url ? [{ type: 'text', text: d.content }, { type: 'image_url', image_url: { url: `data:${k};base64,${i}` } }] : [{ type: 'input_image', image_url: `data:${k};base64,${i}` }, { type: 'input_text', text: d.content }]; }
+  // Chaque image part avec son message, dans la forme de chaque fournisseur : Claude, Responses d'OpenAI, ou Chat Completions pour les autres.
+  for (const [n, m] of messages.slice(1).entries()) if (m.ims?.length) {
+    const l = await Promise.all(m.ims.map(async i => [i.type || 'image/jpeg', await b64(i)])), t = m.content;
+    fil[n].content = cl ? [...l.map(([k, d]) => ({ type: 'image', source: { type: 'base64', media_type: k, data: d } })), { type: 'text', text: t }] : PRO[f].url ? [{ type: 'text', text: t }, ...l.map(([k, d]) => ({ type: 'image_url', image_url: { url: `data:${k};base64,${d}` } }))] : [...l.map(([k, d]) => ({ type: 'input_image', detail: 'auto', image_url: `data:${k};base64,${d}` })), { type: 'input_text', text: t }];
+  }
   if (audio && entend(modele)) { const d = fil.at(-1), gpt = !PRO[f].url; d.content = [...Array.isArray(d.content) ? d.content : [{ type: gpt ? 'input_text' : 'text', text: d.content }], gpt ? { type: 'input_audio', audio_url: 'data:audio/wav;base64,' + audio } : { type: 'input_audio', input_audio: { data: audio, format: 'wav' } }]; }
   for (let n = 0; n < 60; n++) {
     signal.throwIfAborted();
@@ -268,7 +286,7 @@ export function noter(p, id, u, prixConnu = cout(id, u), estime = 0) {
   return prixConnu;
 }
 /** Le nom d'une IA dans le journal dit aussi d'où elle vient : abonnement, serveur, appareil. Sans cela, tout tomberait dans « Autres IA » (demande du propriétaire). */
-export const nomJournal = (x, id) => x.pro ? id : x.cli ? `cli-${x.cli}${x.mo ? '~' + x.mo : ''}` : (x.nuage ? 'bob~' : !x.serveur ? 'ici~' : x.chez ? 'mistral~' : 'srv~') + id;
+export const nomJournal = (x, id) => x.pro ? id : x.cli ? `cli-${x.cli}${x.mo ? '~' + x.mo : /^(claude|gpt)-[a-z0-9.-]+$/.test(id || '') ? '~' + id : ''}` : (x.nuage ? 'bob~' : !x.serveur ? 'ici~' : x.chez ? 'mistral~' : 'srv~') + id;
 /** Total depuis un jour : { ia: { id: [...] }, t: [...] }. */
 export function total(p, depuis) {
   const ia = {}, t = [0, 0, 0, 0, 0, 0, 1, 0];

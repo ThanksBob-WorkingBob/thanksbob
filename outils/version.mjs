@@ -12,10 +12,10 @@ export const lueWB = t => { const m = /VERSION_WB = '(\d+)\.(\d+)\.(\d+)'/.exec(
 export const suivantes = ([a, b, c]) => [[a, b, c + 1], [a, b + 1, 0], [a + 1, 0, 0]].map(x => x.join('.'));
 
 const NUMEROS = ['docs/js/config.js', 'docs/sw.js'], PARTI = f => f.startsWith('docs/site/');   // l'ancienne place du site, parti dans son dépôt
-// Ce qui ne sert qu'à Working Bob.
+// Ce qui ne sert qu'à Working Bob. L'application Mac (apple/) porte le numéro du PC et doit avoir les mêmes fonctions : la mettre à niveau ne fait avancer aucun numéro (demande du propriétaire).
 const DEWB = f => /^docs\/(js\/(fenetre|nuit|loue|suivi|taches|raccourcis|phrases)\.js|terminal\.css)$|^bureau\/(serveur|hebergeur|cli)\.js$|^bureau\/workingbob\.cjs$/.test(f);
 /** Ce que touchent des fichiers changés (`app` : le code commun aux deux applications ; `wb` : Working Bob seule). Les essais, les outils et les notes ne touchent rien ; un fichier de numéro ne compte pas à lui seul. */
-export const touche = l => { const f = l.filter(x => !NUMEROS.includes(x) && !x.endsWith('.md') && !/^bureau\/essai[\w-]*\.js$/.test(x)); return { app: f.some(x => /^(docs|bureau|apple)\//.test(x) && !PARTI(x) && !DEWB(x)), wb: f.some(DEWB) }; };
+export const touche = l => { const f = l.filter(x => !NUMEROS.includes(x) && !x.endsWith('.md') && !/^bureau\/essai[\w-]*\.js$/.test(x)); return { app: f.some(x => /^(docs|bureau)\//.test(x) && !PARTI(x) && !DEWB(x)), wb: f.some(DEWB) }; };
 /** Compare un numéro à celui de la branche visée. Rend le problème, ou '' si tout va bien. */
 export function juger(nom, ou, change, ici, la) {
   const v = ici.join('.'); if (!la) return '';   // premier numéro
