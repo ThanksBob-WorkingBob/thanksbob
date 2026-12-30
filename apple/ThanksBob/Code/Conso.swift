@@ -73,7 +73,7 @@ struct ContexteVue: View {
                 Text("\(Chiffres.nombre(x.pris)) / \(Chiffres.nombre(x.max))").monospacedDigit().bold()
                 GeometryReader { g in HStack(spacing: 0) { ForEach(l, id: \.0) { _, n, k in k.frame(width: g.size.width * Double(n) / Double(max(1, l.reduce(0) { $0 + $1.1 }))) } } }.frame(height: 9).clipShape(.capsule).accessibilityHidden(true)
                 ForEach(l, id: \.0) { t, n, k in HStack { Circle().fill(k).frame(width: 8, height: 8); Text(t); Spacer(); Text(Chiffres.nombre(n)).monospacedDigit() } }
-                if fil.messages.count > 3 { Button(L("Résumer la discussion")) { Task { await c.resumer(fil.id) } }.buttonStyle(Second()).disabled(c.enCours != nil); Text(L("L’IA garde un résumé. Les demandes suivantes coûtent moins.")).font(.callout).foregroundStyle(Palette.doux) }
+                if fil.messages.count > 3 { Button(L("Résumer la discussion")) { Task { await c.resumer(fil.id) } }.buttonStyle(Second()).disabled(c.occupe(fil.id)); Text(L("L’IA garde un résumé. Les demandes suivantes coûtent moins.")).font(.callout).foregroundStyle(Palette.doux) }
             } else { Text(L("Posez d’abord une question.")).foregroundStyle(Palette.doux) }
         }
         .font(.system(size: 13)).padding(16).environment(\.surVerre, true).frame(width: 330).foregroundStyle(Palette.encre).preferredColorScheme(Palette.schema)

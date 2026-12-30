@@ -84,7 +84,7 @@ struct FichiersVue: View {
         }
     }
     private func rang(_ r: Rang) -> some View {
-        let etat = c.git?.fichiers.first { $0.p == r.p }?.e, attend = c.fil?.attente[r.p] != nil
+        let etat = c.git?.fichiers.first { c.preGit + $0.p == r.p }?.e, attend = c.fil?.attente[r.p] != nil
         return Button { if r.dossier { if c.deplies.contains(r.p) { c.deplies.remove(r.p) } else { c.deplies.insert(r.p) } } else { Task { await c.montrer(r.p) } } } label: {
             HStack(spacing: 6) {
                 Image(systemName: r.dossier ? c.deplies.contains(r.p) ? "chevron.down" : "chevron.right" : "doc").font(.system(size: 10)).foregroundStyle(Palette.doux).frame(width: 14)
@@ -137,10 +137,16 @@ struct ModificationsVue: View {
         if let f = c.fil, !f.attente.isEmpty {
             ScrollView { VStack(alignment: .leading, spacing: 10) { Text(L("Proposé par Bob, pas encore écrit")).foregroundStyle(Palette.doux); ForEach(f.attente.keys.sorted(), id: \.self) { p in LigneMenu("doc", p, action: { Task { await c.montrer(p) } }) { Text(L("à relire")).foregroundStyle(Palette.vert).font(.system(size: 11)) } } }.padding(14) }
             Spacer(minLength: 0); Trait()
-            HStack { Button(L("Écrire dans les fichiers")) { Task { await c.accepter(f.id) } }.buttonStyle(Premier()); Button(L("Tout annuler")) { c.refuser(f.id) }.buttonStyle(Second()); Spacer() }.padding(10).disabled(c.enCours == f.id)
+            HStack { Button(L("Écrire dans les fichiers")) { Task { await c.accepter(f.id) } }.buttonStyle(Premier()); Button(L("Tout annuler")) { c.refuser(f.id) }.buttonStyle(Second()); Spacer() }.padding(10).disabled(c.occupe(f.id))
         } else if let g = c.git {
+            if let f = c.fil, c.lieux(f).count > 1 { HStack { ForEach(c.lieux(f), id: \.projet.id) { x in Onglet(titre: x.projet.nom, actif: c.projetGit?.id == x.projet.id) { c.depotGit = x.projet.id; ouverts = [:]; Task { await c.relireGit() } } }; Spacer() }.padding(.horizontal, 10).padding(.top, 8) }
             HStack {
                 Menu { ForEach(g.branches, id: \.self) { b in Button(b) { Task { await c.branche(b, neuve: false) } }.disabled(b == g.branche) }; Divider(); Button(L("Nouvelle branche…")) { nom = ""; neuve = true } } label: { Label(g.branche.isEmpty ? "?" : g.branche, systemImage: "arrow.triangle.branch") }.menuStyle(.button).buttonStyle(Second()).fixedSize()
+                Menu {
+                    Button(L("Recevoir les nouveautés")) { Task { await c.github.recevoir() } }
+                    Button(L("Envoyer sur GitHub")) { Task { _ = await c.github.envoyer() } }
+                    Divider(); Button(L("Ouvrir une pull request…")) { if c.github.relie { c.github.proposer = true } else { c.github.relier = true } }
+                } label: { Text(verbatim: "GitHub") }.menuStyle(.button).buttonStyle(Second()).fixedSize().disabled(c.github.attend)
                 Spacer(); Text(L("\(String(g.fichiers.count)) fichiers modifiés")).foregroundStyle(Palette.doux).font(.system(size: 12))
             }
             .padding(10)
@@ -168,9 +174,9 @@ struct ModificationsVue: View {
     }
     private func basculer(_ x: EtatGit.F) {
         if ouverts[x.p] != nil { ouverts[x.p] = nil; return }
-        guard let d = c.projet?.chemin else { return }
+        guard let d = c.projetGit?.chemin else { return }
         Task {
-            let a: String? = try? await Liaison.commune.faire(.base(d, x.p), String?.self), b = try? await c.lire(x.p)
+            let a: String? = try? await Liaison.commune.faire(.base(d, x.p), String?.self), b = try? await c.lire(c.preGit + x.p)
             if a == nil, b?.h == nil { ouverts[x.p] = Depot.Differences(l: [.init("…", Chantier.motif(b?.e ?? ""))]) } else { ouverts[x.p] = Depot.differences(a, b?.h) }
         }
     }

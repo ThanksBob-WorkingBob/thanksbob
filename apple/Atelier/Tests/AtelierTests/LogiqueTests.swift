@@ -96,4 +96,9 @@ final class ColorationTests: XCTestCase {
         for t in ["\"", "'''", "/*", "`a", "<", "\"\\", "# "] { for n in ["a.js", "a.py", "a.html", "a.md", "a.css"] { for (r, _) in Coloration.genres(t, nom: n) { XCTAssertLessThanOrEqual(r.upperBound, t.utf16.count, t + n) } } }
         let long = String(repeating: "const prix = (ht, taux) => ht * (1 + taux); // TVA\n", count: 2000), d = Date(); _ = Coloration.genres(long, nom: "a.js"); XCTAssertLessThan(Date().timeIntervalSince(d), 2)
     }
+    func testPassages() {
+        let a = "1\n2\n3\n4\n5\n", b = "1\ndeux\n3\n4\n5\nsix\n", l = Depot.morceaux(a, b)
+        XCTAssertEqual(l, [.init(a: 1, moins: ["2"], plus: ["deux"]), .init(a: 5, moins: [], plus: ["six"])]); XCTAssertEqual(Depot.assembler(a, l, gardes: [0, 1]), b); XCTAssertEqual(Depot.assembler(a, l, gardes: []), a); XCTAssertEqual(Depot.assembler(a, l, gardes: [1]), "1\n2\n3\n4\n5\nsix\n"); XCTAssertEqual(Depot.morceaux(a, a), [])
+        XCTAssertEqual(Depot.assembler("", Depot.morceaux("", "x\ny"), gardes: [0]), "x\ny")
+    }
 }

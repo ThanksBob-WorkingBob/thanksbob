@@ -10,6 +10,9 @@ import XPC
 public enum Demande: Codable, Sendable {
     case liste(String), lire(String, [String]), octets(String, String), ecrire(String, [Ecriture]), renommer(String, String, String), jeter(String, String), chercher(String, String)
     case racine(String), suivi(String), git(String), base(String, String), branche(String, String, Bool), version(String, String)
+    // Points de retour, copies de travail, GitHub : Travail.swift.
+    case point(String), pointVoir(String, String), pointVa(String, String), copies(String), copieNeuve(String, String), copieRetire(String, String)
+    case origine(String), cloner(String, String, String?), pousser(String, String?), tirer(String, String?), courante(String, String?), cleGit
     /// Terminal : numéro, dossier (nil : dossier personnel), commande (nil : session de la personne), colonnes, lignes.
     case ouvrir(Int, String?, String?, Int, Int), taper(Int, Data), taille(Int, Int, Int), lu(Int, Int), arreter(Int)
 }
@@ -51,6 +54,18 @@ public final class Serviteur: NSObject, ServiceAtelier, @unchecked Sendable {
             case .base(let c, let p): rendre { try Machine.base(c, p) }
             case .branche(let c, let b, let neuve): rendre { try Machine.branche(c, b, neuve: neuve); return Rien() }
             case .version(let c, let m): rendre { try Machine.version(c, m); return Rien() }
+            case .point(let c): rendre { try Machine.point(c) }
+            case .pointVoir(let c, let n): rendre { try Machine.pointVoir(c, n) }
+            case .pointVa(let c, let n): rendre { try Machine.pointVa(c, n) }
+            case .copies(let c): rendre { try Machine.copies(c) }
+            case .copieNeuve(let c, let b): rendre { try Machine.copieNeuve(c, b) }
+            case .copieRetire(let c, let d): rendre { try Machine.copieRetire(c, d); return Rien() }
+            case .origine(let c): rendre { try Machine.origine(c) }
+            case .cloner(let d, let ou, let cle): rendre { try Machine.cloner(d, ou, cle: cle) }
+            case .pousser(let c, let cle): rendre { try Machine.pousser(c, cle: cle) }
+            case .tirer(let c, let cle): rendre { try Machine.tirer(c, cle: cle); return Rien() }
+            case .courante(let c, let cle): rendre { try Machine.courante(c, cle: cle); return Rien() }
+            case .cleGit: rendre { Machine.cleGit() }
             default: rep(nil, "inconnu", nil)
             }
         }

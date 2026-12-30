@@ -37,6 +37,33 @@ final class MachineTests: XCTestCase {
         try Machine.branche(D, "essai", neuve: true); XCTAssertEqual(try Machine.etatGit(D).branche, "essai"); XCTAssertEqual(code { try Machine.branche(D, "--x", neuve: false) }, "nom")
         XCTAssertEqual(try Machine.etatGit(D + "/src").fichiers, [])
     }
+    private func depot() throws { for a in [["init", "-q", "-b", "main"], ["config", "user.name", "Essai"], ["config", "user.email", "essai@exemple.fr"], ["config", "commit.gpgsign", "false"]] { try Machine.git(D, a) }; try FileManager.default.removeItem(atPath: D + "/dehors"); try Machine.version(D, "Début") }
+    func testPointsDeRetour() throws {
+        try XCTSkipIf(Machine.git == nil, "pas de Git ici"); XCTAssertNil(try Machine.point(D)); try depot()
+        let ecrire = { (p: String, t: String) in try t.write(toFile: self.D + "/" + p, atomically: true, encoding: .utf8) }
+        try ecrire("README.md", "deux"); try ecrire("[id].js", "a"); let n = try XCTUnwrap(try Machine.point(D)); XCTAssertEqual(try Machine.pointVoir(D, n), [])
+        try ecrire("README.md", "trois"); try ecrire("neuf.txt", "x"); try FileManager.default.removeItem(atPath: D + "/[id].js")
+        XCTAssertEqual(Set(try Machine.pointVoir(D, n)), [.init(e: "M", p: "README.md"), .init(e: "D", p: "neuf.txt"), .init(e: "A", p: "[id].js")])
+        let avant = try Machine.pointVa(D, n); XCTAssertEqual(try Machine.lire(D, ["README.md", "neuf.txt", "[id].js"]).map(\.h), ["deux", nil, "a"])
+        _ = try Machine.pointVa(D, avant); XCTAssertEqual(try Machine.lire(D, ["README.md", "neuf.txt", "[id].js"]).map(\.h), ["trois", "x", nil])
+        // Rien ne se voit dans l'histoire de la personne, et un dossier du dépôt ne touche pas aux autres.
+        XCTAssertEqual(try Machine.git(D, ["log", "--oneline"]).split(separator: "\n").count, 1); XCTAssertEqual(code { _ = try Machine.pointVa(D, "--help") }, "point")
+        let m = try XCTUnwrap(try Machine.point(D + "/src")); try ecrire("src/prix.js", "1"); try ecrire("README.md", "quatre"); XCTAssertEqual(try Machine.pointVoir(D + "/src", m), [.init(e: "M", p: "prix.js")])
+        _ = try Machine.pointVa(D + "/src", m); XCTAssertEqual(try Machine.lire(D, ["README.md", "src/prix.js"]).map(\.h), ["quatre", "prix\r\n"])
+    }
+    func testCopies() throws {
+        try XCTSkipIf(Machine.git == nil, "pas de Git ici"); try depot(); try "CLE=1".write(toFile: D + "/.env", atomically: true, encoding: .utf8)
+        let c = try Machine.copieNeuve(D, "bob/essai"); defer { try? FileManager.default.removeItem(atPath: c) }; XCTAssertTrue(c.hasSuffix("-bob-essai"), c); XCTAssertEqual(try Machine.copies(D).map(\.branche), ["main", "bob/essai"]); XCTAssertEqual(try Machine.lire(c, [".env"])[0].h, "CLE=1")
+        XCTAssertEqual(code { _ = try Machine.copieNeuve(D, "bob/essai") }, "existe"); XCTAssertEqual(code { _ = try Machine.copieNeuve(D, "../x") }, "nom"); XCTAssertEqual(code { try Machine.copieRetire(D, D) }, "absent")
+        try "x".write(toFile: c + "/README.md", atomically: true, encoding: .utf8); XCTAssertEqual(code { try Machine.copieRetire(D, c) }, "git"); try Machine.git(c, ["checkout", "-q", "--", "."]); try FileManager.default.removeItem(atPath: c + "/.env"); try Machine.copieRetire(D, c); XCTAssertEqual(try Machine.copies(D).count, 1)
+    }
+    func testGitHub() throws {
+        for (u, d) in [("https://github.com/a/b.git", "a/b"), ("git@github.com:a/b.c.git", "a/b.c"), ("https://x@github.com/a/b/", "a/b"), ("https://gitlab.com/a/b", nil), ("https://github.com.mechant.fr/a/b", nil)] as [(String, String?)] { XCTAssertEqual(Machine.depotDe(u), d, u) }
+        XCTAssertEqual(code { _ = try Machine.cloner("--upload-pack=x", D, cle: nil) }, "chemin")
+        try XCTSkipIf(Machine.git == nil, "pas de Git ici"); try depot(); let d = D + "-distant"; defer { try? FileManager.default.removeItem(atPath: d) }
+        try Machine.git(D, ["init", "-q", "--bare", d]); try Machine.git(D, ["remote", "add", "origin", d]); XCTAssertNil(try Machine.origine(D)); XCTAssertEqual(try Machine.pousser(D, cle: "secret"), "main")
+        XCTAssertFalse(try Machine.git(D, ["config", "--list"]).contains("extraheader")); try Machine.tirer(D, cle: nil)
+    }
     func testTerminal() throws {
         let v = NSLock(); var t = "", fin: Int?; let clos = expectation(description: "fermé")
         let p = try Pseudo(dossier: D, colonnes: 90, lignes: 30, recu: { d in v.withLock { t += String(decoding: d, as: UTF8.self) } }, fini: { fin = $0; clos.fulfill() })

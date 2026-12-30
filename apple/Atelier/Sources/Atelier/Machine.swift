@@ -134,11 +134,11 @@ public enum Machine {
     static let git: String? = "/usr/bin/git"
     #endif
     public static func suivi(_ c: String) -> Bool { guard var d = vrai(c) else { return false }; while true { if genre(d + "/.git", suivre: false) != nil { return true }; if d == "/" { return false }; d = (d as NSString).deletingLastPathComponent } }
-    @discardableResult static func git(_ r: String, _ a: [String], delai: Double = 20) throws -> String {
+    @discardableResult static func git(_ r: String, _ a: [String], delai: Double = 20, env: [String: String] = [:]) throws -> String {
         guard let git else { throw Panne("sansgit") }
         let p = Process(), s = Pipe(), e = Pipe()
         p.executableURL = URL(fileURLWithPath: git); p.arguments = ["-C", r, "-c", "core.quotepath=off", "-c", "core.fsmonitor=false"] + a
-        p.environment = environnement().merging(["GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0"]) { $1 }
+        p.environment = environnement().merging(["GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0"]) { $1 }.merging(env) { $1 }
         p.standardOutput = s; p.standardError = e; p.standardInput = FileHandle.nullDevice
         do { try p.run() } catch { throw Panne("git") }
         let garde = DispatchWorkItem { p.terminate() }; DispatchQueue.global().asyncAfter(deadline: .now() + delai, execute: garde)

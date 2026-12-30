@@ -59,12 +59,14 @@ final class Liaison: NSObject, EcouteAtelier, @unchecked Sendable {
 
 /// Les clés des fournisseurs, dans le trousseau du Mac.
 enum Trousseau {
-    private static func question(_ f: Fournisseur) -> [CFString: Any] { [kSecClass: kSecClassGenericPassword, kSecAttrService: "app.thanksbob.cles", kSecAttrAccount: f.rawValue] }
-    static func lire(_ f: Fournisseur) -> String? {
+    private static func question(_ f: String) -> [CFString: Any] { [kSecClass: kSecClassGenericPassword, kSecAttrService: "app.thanksbob.cles", kSecAttrAccount: f] }
+    static func lire(_ f: Fournisseur) -> String? { lire(f.rawValue) }
+    @discardableResult static func poser(_ f: Fournisseur, _ cle: String?) -> Bool { poser(f.rawValue, cle) }
+    static func lire(_ f: String) -> String? {
         var q = question(f), r: CFTypeRef?; q[kSecReturnData] = true
         return SecItemCopyMatching(q as CFDictionary, &r) == errSecSuccess ? (r as? Data).map { String(decoding: $0, as: UTF8.self) } : nil
     }
-    @discardableResult static func poser(_ f: Fournisseur, _ cle: String?) -> Bool {
+    @discardableResult static func poser(_ f: String, _ cle: String?) -> Bool {
         SecItemDelete(question(f) as CFDictionary); guard let cle else { return true }
         var q = question(f); q[kSecValueData] = Data(cle.utf8); q[kSecAttrAccessible] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
         return SecItemAdd(q as CFDictionary, nil) == errSecSuccess

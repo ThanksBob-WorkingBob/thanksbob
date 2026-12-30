@@ -57,6 +57,61 @@ enum EssaiCode {
         }
     }
 
+    /// Modes, points de retour, passages, plusieurs discussions et plusieurs IA en même temps, copies de travail, GitHub.
+    private static func travail(_ c: Chantier, _ dossier: String) async {
+        guard let f0 = c.fil, let p0 = c.projet else { return voir("discussion ouverte", false) }
+        // Mode plan : seulement des outils de lecture, puis « Réaliser ce plan ».
+        nonisolated(unsafe) var corps = ""
+        c.transport = { q in corps = String(decoding: q.httpBody ?? Data(), as: UTF8.self); try await Task.sleep(for: .milliseconds(400)); return (200, sse(claude([#"{"type":"text_delta","text":"1. Ajouter un essai.\n2. Le lancer."}"#], fin: "end_turn"))) }
+        c.changer(f0.id) { $0.mode = .plan }; c.envoyer("Ajoute un essai pour le prix"); c.envoyer("Et ensuite ?")
+        voir("demande en attente", c.fil?.suite?.count == 1); await attendre(20) { !c.occupe(f0.id) && c.fil?.suite?.isEmpty != false }
+        voir("mode plan", c.fil?.messages.last?.plan == true && c.fil?.messages.last?.texte.contains("Ajouter un essai") == true && corps.contains("lister") && !corps.contains("modifier\""), String(corps.prefix(300)))
+        voir("la demande en attente est partie", c.fil?.messages.count { $0.deMoi } == 3); await photo("plan")
+        // Une modification, relue passage par passage, puis un retour en arrière.
+        c.changer(f0.id) { $0.mode = nil }; nonisolated(unsafe) var tour = 0
+        let deux: Transport = { _ in
+            tour += 1
+            return (200, sse(tour % 2 == 1 ? claude([#"{"type":"tool_use","id":"m\#(tour)","name":"ecrire","input":{"chemin":"LISEZ.txt","contenu":"un\n2\ntrois\n4\ncinq\n"}}"#, #"{"type":"tool_use","id":"n\#(tour)","name":"retirer","input":{"chemin":"a-retirer.txt"}}"#], fin: "tool_use") : claude([#"{"type":"text_delta","text":"C’est fait."}"#], fin: "end_turn")))
+        }
+        let _: Ecrits? = try? await Liaison.commune.faire(.ecrire(dossier, [Ecriture(p: "LISEZ.txt", h: "1\n2\n3\n4\n5\n", s: ""), Ecriture(p: "a-retirer.txt", h: "x\n", s: "")])); await c.relire()
+        c.transport = deux; c.envoyer("Écris les nombres en lettres"); await attendre(20) { !c.occupe(f0.id) }
+        voir("point de retour gardé", c.fil?.messages.last { $0.deMoi }?.points?.count == 1); voir("fichier à retirer", c.fil?.attente["a-retirer.txt"].map { $0.h == nil } == true, "\(String(describing: c.fil?.attente.keys))")
+        await c.relirePassages(f0.id); await photo("passages")
+        if var r = c.relecture, let i = r.l.firstIndex(where: { $0.p == "LISEZ.txt" }) { voir("passages", r.l[i].l.count == 3); r.l[i].non = [1]; await c.appliquer(r) } else { voir("passages", false, c.annonce ?? "") }
+        let ecrit = try? await c.lire("LISEZ.txt"), parti = try? await c.lire("a-retirer.txt"); voir("passage refusé, fichier retiré", ecrit?.h == "un\n2\n3\n4\ncinq\n" && parti?.e == "absent", "\(String(describing: ecrit?.h)) \(c.annonce ?? "")")
+        if let m = c.fil?.messages.last(where: { $0.deMoi }) { await c.voirRetour(f0.id, m) }; await photo("retour"); voir("retour montré", c.retour?.l.count == 2, "\(String(describing: c.retour?.l))")
+        if let r = c.retour { await c.allerA(r, reprendre: true) }
+        let remis = try? await c.lire("LISEZ.txt"), revenu = try? await c.lire("a-retirer.txt"); voir("fichiers revenus", remis?.h == "1\n2\n3\n4\n5\n" && revenu?.h == "x\n" && c.fil?.messages.last?.deMoi == false, c.annonce ?? "")
+        // Deux IA sur la même demande, sans rien écrire, puis un choix.
+        tour = 0; c.transport = { q in
+            let vu = String(decoding: q.httpBody ?? Data(), as: UTF8.self).contains("tool_result")
+            return (200, sse(!vu ? claude([#"{"type":"tool_use","id":"z","name":"ecrire","input":{"chemin":"LISEZ.txt","contenu":"choisi\n"}}"#], fin: "tool_use") : claude([#"{"type":"text_delta","text":"Voilà."}"#], fin: "end_turn")))
+        }
+        c.plusieurs("Écris un mot", c.ias.filter { $0.chez == .anthropic }); voir("deux discussions en même temps", c.cours.count == 2); await attendre(30) { c.cours.isEmpty }; await photo("plusieurs-ia")
+        let essais = c.donnees.fils.filter { $0.essaiDe == f0.id }; voir("chaque IA a sa version", essais.count == 2 && essais.allSatisfy { $0.attente["LISEZ.txt"]?.h == "choisi\n" }, "\(essais.map { $0.messages.last?.texte ?? "" })")
+        if let e = essais.first { c.garderEssai(e) }; voir("une seule gardée", c.donnees.fils.allSatisfy { $0.essaiDe == nil } && c.fil?.attente["LISEZ.txt"]?.h == "choisi\n"); c.refuser(f0.id)
+        // Une copie de travail, et deux dépôts dans une discussion montrée à côté.
+        await c.copie(de: p0, branche: "bob/copie"); let q = c.projet; voir("copie de travail", q?.copieDe == p0.id && c.git?.branche == "bob/copie", c.annonce ?? "")
+        if let f1 = c.fil, let q { c.changer(f1.id) { $0.plus = [p0.id] }; await c.relire(); voir("deux dépôts", c.fichiers.contains { $0.p == "@\(p0.nom)/LISEZ.txt" } && c.ou("@\(p0.nom)/LISEZ.txt")?.0 == p0.chemin); c.envoyer("Bonjour"); await attendre(20) { c.cours.isEmpty }; c.refuser(f1.id); c.acote(f0.id); await photo("a-cote"); c.cotes = []; await c.retirerCopie(q); voir("copie retirée", !c.donnees.projets.contains { $0.id == q.id }, c.annonce ?? "") }
+        // GitHub, joué.
+        c.github.cleEssai = "ghp_" + String(repeating: "a", count: 36)
+        c.github.envoi = { q in
+            let p = q.url?.path ?? ""
+            let t = switch p {
+            case "/user": #"{"login":"lea"}"#
+            case "/user/repos": #"[{"full_name":"lea/boutique","private":true,"default_branch":"main"},{"full_name":"lea/blog","private":false,"default_branch":"main"}]"#
+            case "/search/issues": #"{"items":[{"number":12,"title":"Taux de TVA réglable","body":"Le taux se choisit maintenant.","state":"open","html_url":"https://github.com/lea/boutique/pull/12","repository_url":"https://api.github.com/repos/lea/boutique","user":{"login":"lea"},"pull_request":{}}]}"#
+            case "/repos/lea/boutique/pulls/12/files": #"[{"filename":"src/prix.js","additions":1,"deletions":1,"patch":"@@ -1,2 +1,2 @@\n-const taux = 1.25;\n+const taux = 1.2;\n export {};"}]"#
+            case "/repos/lea/boutique/pulls/12": #"{"number":12,"title":"Taux de TVA réglable","body":"Le taux se choisit maintenant.","state":"open","html_url":"https://github.com/lea/boutique/pull/12","user":{"login":"lea"},"head":{"ref":"taux","sha":"abc"},"base":{"ref":"main"},"additions":1,"deletions":1,"mergeable":true}"#
+            default: #"{"check_runs":[{"name":"essais","conclusion":"success"}]}"#
+            }
+            return (200, Data(t.utf8))
+        }
+        c.page = .github; await photo("github-relier"); let k = await c.github.brancher(c.github.cleEssai ?? ""); voir("GitHub relié", k == nil && c.github.depots.count == 2, k ?? ""); await photo("github-depots")
+        c.github.onglet = .demandes; await c.github.charger(); if let s = c.github.demandes.first { await c.github.voir(s) }; voir("pull request lue", c.github.ouverte?.essais.first?.etat == "success" && c.github.ouverte?.fichiers.count == 1); await photo("github-demande"); c.github.debrancher(); voir("GitHub débranché", !c.github.relie)
+        c.aller(f0.id); let _: Ecrits? = try? await Liaison.commune.faire(.ecrire(dossier, [Ecriture(p: "LISEZ.txt", h: nil, s: Machine.empreinte("1\n2\n3\n4\n5\n")), Ecriture(p: "a-retirer.txt", h: nil, s: Machine.empreinte("x\n"))])); await c.relire()
+    }
+
     static func lancer(_ etat: Etat) async {
         guard let dossier = ProcessInfo.processInfo.environment["THANKSBOB_PROJET"] else { return dire("RATÉ pas de projet") }
         await attendre(10) { Delegue.actuel?.chantier != nil }
@@ -108,6 +163,7 @@ enum EssaiCode {
         let t = Task { try await c.lancer("echo $((40+2))vrai && pwd", dossier: dossier, deBob: true) }
         await attendre(5) { c.question != nil }; voir("accord demandé avant une commande", c.question != nil && c.commandes.isEmpty); c.repondre(true)
         let s = try? await t.value; voir("commande lancée dans le projet", s?.fin == 0 && s?.t.contains("42vrai") == true && s?.t.contains((dossier as NSString).lastPathComponent) == true, "\(String(describing: s))")
+        await travail(c, dossier)
         // Terminal.
         c.terminal(); try? await Task.sleep(for: .seconds(3)); c.sessions.last?.taper(Data("echo $((40+3))vrai\n".utf8))
         await attendre(15) { c.sessions.last?.texte.contains("43vrai") == true }; voir("vrai terminal", c.sessions.last?.texte.contains("43vrai") == true, c.sessions.last?.texte.trimmingCharacters(in: .whitespacesAndNewlines) ?? "")
