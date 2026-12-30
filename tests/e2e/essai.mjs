@@ -21,6 +21,7 @@ async function ouvrir(o = {}) {
   p.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/ERR_FAILED|net::|Failed to fetch|supabase|GL Driver|default-src 'none'|img-src data: blob:|Refused to (connect|load)|Fetch API cannot load|CSP (img-src|connect-src|default-src)/.test(t)) soucis.push('console : ' + t.slice(0, 300)); });
   await p.addInitScript(() => addEventListener('securitypolicyviolation', e => console.error('CSP ' + e.violatedDirective + ' ' + e.blockedURI)));
   p.on('pageerror', e => { if (/sandboxed/.test(e.message)) soucis.pop(); });   // artefact de l'outil d'essai dans l'aperçu
+  if (o.working || enWorking) await ctx.addInitScript(() => { globalThis.essaiWorking = 1; });
   if (o.avant) await p.addInitScript(o.avant);
   await p.goto(ICI + (o.page || '')); await p.waitForSelector(o.page ? 'main h1' : '#app main');
   return { ctx, p, soucis };
@@ -42,7 +43,10 @@ async function relierServeur(p) {
 async function dire(p, t) { await p.fill('#say', t); await p.keyboard.press('Enter'); await p.waitForSelector('#vif', { state: 'detached', timeout: 20000 }); await pause(400); }
 
 // ETAPES=mot : seulement les étapes dont le nom contient ce mot, pour chercher une panne.
-async function etape(nom, f) {
+// `working` : une étape de Working Bob. L'application web ne l'ouvre plus (demande du propriétaire) ; le navigateur d'essai, oui, pour vérifier ses écrans sans lancer l'application PC.
+let enWorking = false;
+async function etape(nom, f, working = false) {
+  enWorking = working;
   if (process.env.ETAPES && !new RegExp(process.env.ETAPES, 'i').test(nom)) return;
   try { await f(); console.log('ok   ' + nom); }
   catch (e) { rates++; console.log('RATÉ ' + nom + '\n     ' + String(e.message).split('\n').slice(0, 6).join('\n     ')); }
@@ -105,7 +109,7 @@ await etape('affichage : rien ne se recouvre en haut d’une discussion, un mot 
   assert.ok(v.large <= 1, 'la page ne défile pas sur le côté'); assert.equal(v.dessus, false, 'les boutons du haut ne se recouvrent pas'); assert.ok(v.nom > 30, 'le nom de l’IA se lit');
   await toucher(p, 'filmenu'); assert.match(await p.locator('#dlg').innerText(), /Épingler[\s\S]*Archiver[\s\S]*Supprimer/);
   assert.deepEqual(soucis, []); await ctx.close();
-});
+}, true);
 
 await etape('mode Auto : une IA par niveau, dans les paramètres', async () => {
   const { p, ctx, soucis } = await ouvrir({ avant: avant.replace("l: ['bob-essai']", "l: ['bob-essai', 'grand-modele']"), tel: 1 });
@@ -225,7 +229,7 @@ await etape('bas des Paramètres : infos, pages légales, version et taille de l
   const { p, ctx, soucis } = await ouvrir({ avant, tel: 1 });
   const aller = async a => { await p.evaluate(a => document.querySelector(`[data-a="${a}"]`).click(), a); await pause(300); };
   await aller('go:plus'); await aller('go:par');
-  assert.match(await p.locator('p.vers').textContent(), /^Thanks Bob \(Beta\) \d+\.\d+\.\d+ · Working Bob \(Beta\) \d+\.\d+\.\d+ · /, 'le navigateur montre les deux numéros, et la bêta');
+  assert.match(await p.locator('p.vers').textContent(), /^Thanks Bob \(Beta\) \d+\.\d+\.\d+ · (?!.*Working)/, 'le navigateur montre le numéro de Thanks Bob, et la bêta');
   assert.equal(await p.locator('#place').textContent(), 'Écran 390 × 844 · Affichage 390 × 844');
   await p.setViewportSize({ width: 390, height: 700 }); await pause(200);
   assert.match(await p.locator('#place').textContent(), /Affichage 390 × 700$/, 'la taille suit l’écran');
@@ -372,7 +376,7 @@ await etape('outil Coder : une question reçoit une réponse en mots, la page re
   assert.equal(await p.locator('iframe.vue').count(), 1); assert.equal(await p.locator('.ai.err').count(), 0);
   assert.deepEqual(soucis, []);
   await ctx.close();
-});
+}, true);
 
 await etape('les données d’avant passent dans la base du navigateur, et y restent', async () => {
   const { p, ctx, soucis } = await ouvrir({ avant });
@@ -656,7 +660,7 @@ await etape('site injoignable : la copie gardée le dit, et le mot part au retou
   await p.reload(); await p.waitForSelector('#app main'); await pause(600);
   assert.equal(await p.locator('html[data-copie]').count(), 0, 'à jour : rien à dire');
   await ctx.setOffline(true); await p.reload(); await p.waitForFunction(() => /Copie hors ligne/.test(document.querySelector('#toast').textContent));
-  assert.match(await vers(), /Working Bob \(Beta\) [\d.]+ · .*Copie hors ligne, peut-être pas à jour$/); if (process.env.PHOTO) await p.screenshot({ path: process.env.PHOTO });
+  assert.match(await vers(), /^Thanks Bob \(Beta\) [\d.]+ · .*Copie hors ligne, peut-être pas à jour$/); if (process.env.PHOTO) await p.screenshot({ path: process.env.PHOTO });
   await ctx.setOffline(false); await p.waitForFunction(() => !document.documentElement.dataset.copie); assert.doesNotMatch(await vers(), /Copie hors ligne/);
   assert.deepEqual(soucis.filter(x => !/Failed to load|ERR_INTERNET/.test(x)), []); await ctx.close();
 });
@@ -815,7 +819,7 @@ await etape('GitHub : relier, lire un projet, proposer une modification, rien sa
   assert.match(await p.locator('nav.side .thr .sig[data-k="fusion"]').getAttribute('aria-label'), /Fusionnée : lea\/boulangerie #7/);
   if (process.env.PHOTOS) for (const [n, w, h] of [['pc', 1366, 850], ['tel', 390, 844]]) { await p.setViewportSize({ width: w, height: h }); }
   await ctx.close();
-});
+}, true);
 
 await etape('thème Working Bob : il s’applique, survit au rechargement, colore sans changer le code, et se quitte', async () => {
   for (const tel of [false, true]) {
@@ -823,7 +827,7 @@ await etape('thème Working Bob : il s’applique, survit au rechargement, color
     const classe = () => p.evaluate(() => document.documentElement.classList.contains('terminal'));
     const aller = async a => { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); }, a); await pause(250); };
     assert.equal(await classe(), false, 'le thème habituel reste celui de départ');
-    await aller('go:par'); await aller('rg:apparence'); await toucher(p, 'theme:terminal');
+    await aller('go:par'); await aller('rg:apparence'); await aller('theme:terminal');
     assert.equal(await classe(), true);
     await pause(500); await p.reload(); await p.waitForSelector('#app main'); await pause(300);
     assert.equal(await classe(), true);
@@ -841,11 +845,11 @@ await etape('thème Working Bob : il s’applique, survit au rechargement, color
     });
     assert.deepEqual(vu, [[1, 1, 1], '<pre><code>const a = "1"; // fin</code></pre>']);
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'rien ne dépasse');
-    await aller('go:par'); await toucher(p, 'bascule'); await pause(700);
+    await aller('theme:light'); await pause(500);
     assert.equal(await classe(), false); assert.equal(await p.title(), 'Thanks Bob'); assert.ok((await icones()).every(u => !u.includes('working'))); await pause(200); assert.equal(await p.evaluate(() => CSS.highlights.size), 0);
     assert.deepEqual(soucis, []); await ctx.close();
   }
-});
+}, true);
 
 // Les pull requests et les tickets de deux comptes, comme GitHub les rend.
 const fusions = [];
@@ -879,7 +883,7 @@ await etape('Working Bob sur le web : la même demande à deux IA sur un dépôt
   assert.deepEqual(vu.ecrit[0][2].tree, [{ path: 'index.html', mode: '100644', type: 'blob', sha: null }], 'la suppression part avec l’accord');
   await agir('conccote'); assert.equal(await p.locator('.tuile').count(), 2); if (process.env.PHOTO) await p.screenshot({ path: process.env.PHOTO + '-cote.png' });
   assert.deepEqual(soucis.filter(x => !/40[14]/.test(x)), []); await ctx.close();
-});
+}, true);
 await etape('Working Bob : quatre icônes en bas du menu, pull requests et tickets de tous les projets', async () => {
   const { p, ctx, soucis } = await ouvrir({ avant: avant + ';' + compte + `;(${() => { const x = JSON.parse(localStorage.getItem('thanksbob1')); if (x && !x.suiviEssai) { x.theme = 'terminal'; x.suiviEssai = 1; localStorage.setItem('thanksbob1', JSON.stringify(x)); } }})()`, routes: async c => { await fausseCopie({})(c); await demandesGithub(c); } });
   assert.deepEqual(await p.locator('nav.side .bas0 button').evaluateAll(l => l.map(b => b.getAttribute('aria-label'))), ['Pull requests', 'Tickets', 'Utilisation', 'Paramètres']);
@@ -916,7 +920,7 @@ await etape('Working Bob : quatre icônes en bas du menu, pull requests et ticke
   await toucher(p, 'suifiltre'); await toucher(p, 'suimet:etat:ferme'); await pause(400); assert.match(await p.locator('#suil').innerText(), /Aucun ticket/);
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'rien ne dépasse');
   assert.deepEqual(soucis, []); await ctx.close();
-});
+}, true);
 
 await etape('chaque page a un bouton « Retour », chaque fenêtre se ferme', async () => {
   for (const tel of [false, true]) {
@@ -1137,7 +1141,7 @@ await etape('Working Bob : groupes, lien invité, fenêtre à part, pages des ou
   // Le menu d'une discussion les propose, dans un navigateur aussi.
   await agir('open:902'); await toucher(p, 'filmenu'); for (const m of ['Ranger dans un groupe', 'Fenêtre à part', 'Lien invité']) assert.match(await p.locator('#dlg').innerText(), new RegExp(m)); await p.keyboard.press('Escape');
   assert.deepEqual(soucis, []); await ctx.close();
-});
+}, true);
 await etape('clé Mistral et limite de dépense : la fenêtre s’ouvre, un champ vide est expliqué', async () => {
   const { p, ctx, soucis } = await ouvrir({ avant: avant + ';' + compte });
   const agir = a => p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.querySelector('#app').append(b); b.click(); b.remove(); }, a);
@@ -1170,7 +1174,7 @@ await etape('interrupteurs : petits, le rond reste dedans, la ligne se touche pa
     await l.click({ position: { x: 20, y: 20 } }); await pause(400); const b = await mesure(); assert.deepEqual([b.w, b.h, b.fin], [42, 24, 39], 'allumé');
     assert.deepEqual(soucis, []); await ctx.close();
   }
-});
+}, true);
 await etape('Working Bob s’ouvre sur la saisie : une phrase de Bob, le dernier projet, et le travail part dedans', async () => {
   const pose = `(${() => { const x = JSON.parse(localStorage.getItem('thanksbob1')); if (x && !x.ouvEssai) { x.theme = 'terminal'; x.ouvEssai = 1; x.v = 'mod'; x.dic = 'non'; x.chats = [{ id: 501, who: x.cur, a: 'code', t: 'Vieux', ts: 1000, gh: { d: 'lea/vieux', b: 'main', ch: {} }, ms: [{ me: 1, t: 'Vieux' }] }, { id: 502, who: x.cur, a: 'code', t: 'Les horaires', ts: 2000, gh: { d: 'lea/boulangerie', b: 'main', ch: {} }, ms: [{ me: 1, t: 'Les horaires' }] }]; x.nid = 600; localStorage.setItem('thanksbob1', JSON.stringify(x)); } }})()`;
   for (const tel of [false, true]) {
@@ -1188,7 +1192,7 @@ await etape('Working Bob s’ouvre sur la saisie : une phrase de Bob, le dernier
     const n = await ctx.newPage(); await n.goto(p.url()); await n.waitForSelector('.ouv h1'); assert.match(await n.locator('.ouv h1').innerText(), /Bob/); assert.notEqual(await n.locator('.ouv h1').innerText(), await titre(), 'une autre phrase à l’ouverture suivante'); await n.close();
     assert.deepEqual(soucis.filter(x => !/api\.github|Error: projet/.test(x)), [], 'sans clé GitHub, seul le projet ne se lit pas'); await ctx.close();
   }
-});
+}, true);
 
 await etape('taille des sections : on tire leur bord, la taille tient, deux clics la remettent', async () => {
   for (const tel of [true, false]) {
@@ -1241,12 +1245,12 @@ await etape('Working Bob garde la police, les tailles et les places de Thanks Bo
       assert.deepEqual(await ovales(), [], ecran.join());
       if (ecran[0] !== 'go:plus') continue;
       // Working Bob n'a ni les profils, ni les mêmes lignes de menu : on compare tout ce que les deux montrent.
-      const cle = x => x.split(' ').slice(0, 2).join(' '), commun = (l, autre) => { const k = new Set(autre.map(cle)); return l.filter(x => !/ (theme|logo|pers|go:who|rg:compte):?/.test(x) && !x.includes('bascule') && !x.startsWith('DIV ') && k.has(cle(x))); };
+      const cle = x => x.split(' ').slice(0, 2).join(' '), commun = (l, autre) => { const k = new Set(autre.map(cle)); return l.filter(x => !/ (theme|logo|pers|go:who|rg:compte):?/.test(x) && !x.startsWith('DIV ') && k.has(cle(x))); };
       assert.ok(commun(vus[0], vus[1]).length > 3, ecran.join()); assert.deepEqual(commun(vus[1], vus[0]), commun(vus[0], vus[1]), ecran.join());
     }
     assert.deepEqual(soucis, []); await ctx.close();
   }
-});
+}, true);
 
 await etape('logo de l’application : il suit le mode, se change à part, et tient après un rechargement', async () => {
   const { p, ctx, soucis } = await ouvrir({ avant });
@@ -1254,18 +1258,14 @@ await etape('logo de l’application : il suit le mode, se change à part, et ti
   const etat = () => p.evaluate(() => [document.title, document.documentElement.classList.contains('terminal'), document.querySelector('.logos [aria-pressed=true]')?.dataset.a, document.querySelector('nav.side .logo').getAttribute('aria-label'), document.querySelector('link[rel=manifest]').getAttribute('href')]);
   await aller('go:par'); await aller('rg:apparence'); await aller('theme:light');
   assert.deepEqual(await etat(), ['Thanks Bob', false, 'logo:thanks', 'Thanks Bob', 'manifest.webmanifest']);
-  await toucher(p, 'logo:working'); assert.deepEqual(await etat(), ['Working Bob', false, 'logo:working', 'Working Bob', 'working.webmanifest']);
+  await toucher(p, 'logo:working'); assert.deepEqual(await etat(), ['Working Bob', false, 'logo:working', 'Working Bob', 'manifest.webmanifest']);
   await pause(500); await p.reload(); await p.waitForSelector('#app main'); await pause(300); await aller('go:par'); await aller('rg:apparence');
-  assert.deepEqual(await etat(), ['Working Bob', false, 'logo:working', 'Working Bob', 'working.webmanifest']);
-  // Les deux versions sont la même application pour le navigateur, et toutes leurs icônes existent.
-  const lire = async f => (await p.request.get(ICI + f)).json(), [a, b] = [await lire('manifest.webmanifest'), await lire('working.webmanifest')];
-  for (const k of ['id', 'start_url', 'scope', 'display']) assert.equal(a[k], b[k]);
-  for (const i of [...b.icons.map(i => i.src), await p.locator('link[rel=apple-touch-icon]').getAttribute('href')]) assert.equal((await p.request.get(ICI + i)).status(), 200, i);
+  assert.deepEqual(await etat(), ['Working Bob', false, 'logo:working', 'Working Bob', 'manifest.webmanifest']);
   await aller('theme:dark'); assert.equal((await etat())[0], 'Working Bob', 'clair et sombre gardent le logo choisi');
   await aller('theme:terminal'); await toucher(p, 'logo:thanks'); assert.deepEqual((await etat()).slice(0, 4), ['Thanks Bob', true, 'logo:thanks', 'Thanks Bob']);
-  await aller('go:par'); await p.locator('.bascule').click(); await pause(900); await aller('rg:apparence'); assert.deepEqual((await etat()).slice(0, 3), ['Thanks Bob', false, 'logo:thanks']);
+  await aller('theme:dark'); await aller('go:par'); await aller('rg:apparence'); assert.deepEqual((await etat()).slice(0, 3), ['Thanks Bob', false, 'logo:thanks']);
   assert.deepEqual(soucis, []); await ctx.close();
-});
+}, true);
 
 await etape('sans activité : Bob guerrier dégaine et combat, la souris ou un appui le ramène à sa place ; Thanks Bob, lui, s’endort', async () => {
   for (const [theme, tel, calme] of [['terminal', false, false], ['terminal', true, false], ['terminal', false, true], ['dark', false, false]]) {
@@ -1286,30 +1286,32 @@ await etape('sans activité : Bob guerrier dégaine et combat, la souris ou un a
     assert.ok(await p.evaluate(() => { const c = document.querySelector('canvas.bob'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; return d.some((v, i) => i % 4 === 3 && v > 200); }), 'il a repris sa place');
     assert.deepEqual(soucis, []); await ctx.close();
   }
-});
+}, true);
 
-await etape('bascule en haut des paramètres : Thanks Bob, Working Bob, et retour au thème d’avant', async () => {
-  for (const [tel, calme] of [[false, false], [true, true]]) {
-    const { p, ctx, soucis } = await ouvrir({ avant, tel });
+await etape('en ligne, c’est Thanks Bob seul : rien ne mène à Working Bob, et qui l’utilisait retrouve ses discussions', async () => {
+  // Quelqu'un qui avait laissé l'application web dans Working Bob, avec son logo.
+  const ancien = `(${() => { const x = JSON.parse(localStorage.getItem('thanksbob1')); if (x && !x.finEssai) { Object.assign(x, { finEssai: 1, theme: 'terminal', avant: 'light', logo: 'working', v: 'usage', nid: 20, at: { reste: 1 }, chats: [{ id: 11, who: x.cur, a: 'code', t: 'Panier du site', ts: 2000, ms: [{ me: 1, t: 'Où est le panier ?' }, { t: 'Dans panier.js', m: 'Bob' }] }, { id: 12, who: x.cur, a: 'code', t: 'Rangée avant', ts: 1000, ar: 1, grp: 'Boutique', ms: [{ me: 1, t: 'Bonjour' }, { t: 'Salut', m: 'Bob' }] }] }); localStorage.setItem('thanksbob1', JSON.stringify(x)); } }})()`;
+  for (const tel of [false, true]) {
+    const { p, ctx, soucis } = await ouvrir({ avant: avant + ';' + ancien, tel });
     const aller = async a => { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); }, a); await pause(250); };
-    const b = p.locator('.bascule'), etat = async () => [await b.getAttribute('aria-checked'), await p.evaluate(() => document.documentElement.classList.contains('terminal')), await p.title()];
-    await aller('go:par'); await aller('rg:apparence'); await toucher(p, 'theme:light'); if (calme) await toucher(p, 'rgs:calme'); await aller('go:par');
-    assert.equal(await p.evaluate(() => document.querySelector('.sc h1, .top h1, h1') && document.querySelector('.sc>button,.sc>.grp').className), 'bascule', 'tout en haut');
-    assert.deepEqual(await etat(), ['false', false, 'Thanks Bob']);
-    // Les paramètres changent avec le mode : le nouveau bouton joue quand même le passage.
-    await p.evaluate(() => { window.parties = 0; document.addEventListener('transitionrun', e => { if (e.target.closest?.('.bascule')) parties++; }); });
-    const l = p.locator('nav.side .logo'); if (!tel) await l.evaluate(e => { e.temoin = 1; e.parties = 0; e.addEventListener('transitionrun', () => e.parties++); });
-    await b.click(); await pause(1300);
-    // Le logo du menu change en même temps, avec la même animation.
-    if (!tel) assert.deepEqual(await l.evaluate(e => [e.temoin, e.parties > 0, e.getAttribute('aria-label'), getComputedStyle(e.querySelector('.m-bob')).fill]), [1, true, 'Working Bob', 'rgb(77, 104, 255)']);
-    assert.deepEqual(await etat(), ['true', true, 'Working Bob']);
-    const n = await p.evaluate(() => parties); assert.equal(n > 0, !calme, 'animations : ' + n);
-    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'rien ne dépasse');
-    // Deux appuis rapprochés ne se perdent pas, et le thème clair est retrouvé.
-    await b.click(); await pause(60); await p.evaluate(() => document.querySelector('.bascule').click()); await p.evaluate(() => document.querySelector('.bascule').click()); await pause(900);
-    assert.deepEqual(await etat(), ['false', false, 'Thanks Bob']); assert.equal(await p.evaluate(() => document.documentElement.style.colorScheme), 'light');
+    const thanks = async ou => assert.deepEqual(await p.evaluate(() => [document.title, document.documentElement.classList.contains('terminal'), document.documentElement.classList.contains('wb'), document.documentElement.style.colorScheme, document.querySelector('link[rel=manifest]').getAttribute('href')]), ['Thanks Bob', false, false, 'light', 'manifest.webmanifest'], ou);
+    await thanks('à l’ouverture'); if (process.env.PHOTOS) await p.screenshot({ path: `${process.env.PHOTOS}/web-ancien-${tel ? 'tel' : 'pc'}.png` });
+    for (const id of [11, 12]) { await aller('open:' + id); await thanks('discussion'); assert.match(await p.locator('#log').innerText(), id === 11 ? /Dans panier\.js/ : /Salut/); }
+    if (!tel) for (const t of [/Panier du site/, /Rangée avant/]) assert.match(await p.locator('nav.side .thr').innerText(), t, 'même une discussion archivée se retrouve');
+    await dire(p, 'Et ensuite ?'); assert.match(await p.locator('.ai').last().innerText(), /\S/);
+    for (const a of ['go:par', 'rg:apparence', 'rg:propos', 'rg:usage', 'go:plus', 'go:home']) { await aller(a); await thanks(a); assert.doesNotMatch(await p.locator('#app').innerText(), /Working Bob/, a); assert.equal(await p.locator('#app :is(.bascule,[data-a="bascule"],[data-a="theme:terminal"],[data-a="logo:working"])').count(), 0, a); if (process.env.PHOTOS && a === 'rg:apparence') await p.screenshot({ path: `${process.env.PHOTOS}/web-apparence-${tel ? 'tel' : 'pc'}.png` }); }
+    // Même demandés par leur nom, le thème et le logo de Working Bob sont refusés.
+    for (const a of ['theme:terminal', 'logo:working']) { await aller(a); await aller('go:home'); await thanks(a); }
+    await pause(500); await p.reload(); await p.waitForSelector('#app main'); await pause(300); await thanks('après un rechargement');
+    // Une ancienne fenêtre à part s'ouvre, dans Thanks Bob.
+    await p.goto(ICI + '?fil=11'); await p.waitForFunction(() => /panier\.js/.test(document.querySelector('#log')?.innerText || '')); await thanks('fenêtre à part');
+    // Une discussion partagée depuis Working Bob se lit en ligne, puis se continue dans Thanks Bob.
+    const lien = ICI + 'invite.html#' + await p.evaluate(async () => (await (await import('./js/partage.js')).plier({ v: 1, t: 'Le menu', m: [[1, 'Quel plat ?'], [0, 'Voici **la soupe**']] })).s);
+    await p.goto(lien); await p.waitForSelector('.invm'); assert.match(await p.title(), /Thanks Bob$/); assert.doesNotMatch(await p.innerText('body'), /Working Bob/); if (process.env.PHOTOS) await p.screenshot({ path: `${process.env.PHOTOS}/web-invite-${tel ? 'tel' : 'pc'}.png` });
+    await p.click('#inc'); await p.waitForFunction(() => /la soupe/.test(document.querySelector('#log')?.innerText || ''), null, { timeout: 15000 }); await thanks('lien invité');
     assert.deepEqual(soucis, []); await ctx.close();
   }
+  for (const f of ['working.webmanifest', 'js/bascule.js']) assert.equal((await fetch(ICI + f)).status, 404, f);
 });
 
 await etape('Working Bob dans un navigateur : graduation, message en flaque, page Utilisation', async () => {
@@ -1327,7 +1329,7 @@ await etape('Working Bob dans un navigateur : graduation, message en flaque, pag
     await aller('go:usage'); assert.equal(await p.locator('.rwf').count(), 0, 'hors des paramètres'); assert.match(await p.locator('main').innerText(), /Utilisation|Coût/);
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'rien ne dépasse'); assert.deepEqual(soucis, []); await ctx.close();
   }
-});
+}, true);
 await etape('Working Bob : la visite guidée marche aussi dans un navigateur et sur un téléphone', async () => {
   for (const tel of [0, 1]) {
     const { p, ctx, soucis } = await ouvrir({ avant, tel }), poses = []; let n = 0;
@@ -1345,7 +1347,7 @@ await etape('Working Bob : la visite guidée marche aussi dans un navigateur et 
       assert.equal(await p.locator('canvas.combat').count(), 1, 'seul le Bob de l’accueil combat'); assert.ok(await p.evaluate(() => { const c = document.querySelector('.vis canvas.bob'); return c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 200); }), 'Bob reste sur la carte'); await p.keyboard.press('Escape'); }
     assert.ok(n >= 13, n + ' étapes'); assert.ok(new Set(poses).size >= 8 && poses.filter(x => !x).length >= 4, poses.join()); assert.equal(await p.locator('.ouv').count(), 1, 'retour à l’accueil'); assert.deepEqual(soucis, []); await ctx.close();
   }
-});
+}, true);
 
 await etape('Working Bob dans un navigateur : le même menu et les mêmes paramètres que son application', async () => {
   for (const tel of [false, true]) {
@@ -1353,7 +1355,7 @@ await etape('Working Bob dans un navigateur : le même menu et les mêmes param�
     const aller = async a => { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); }, a); await pause(200); };
     await aller('theme:terminal'); await aller('go:home'); if (!tel) assert.match(await p.locator('nav.side').innerText(), /Nouveau travail\s+Dépôt GitHub/);
     await aller('go:par'); const l = await p.locator('.rwn [data-a^="rg:"]').evaluateAll(l => l.map(b => b.dataset.a)); assert.ok(l.length >= 25 && l.includes('rg:copies') && l.includes('rg:mcp'), l.join());
-    assert.equal(await p.locator('.rwf .bascule').count(), 1, 'le retour à Thanks Bob');
+    assert.equal(await p.locator('.rwf .bascule').count(), 0, 'pas de passage à Thanks Bob');
     for (const a of l) { await aller(a); const t = await p.locator('.rwf .sc').innerText(); assert.ok(t.length > 15 && !/undefined|\[object|NaN/.test(t), a + ' ' + t.slice(0, 80)); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('.rwf .sc').scrollWidth <= document.querySelector('.rwf .sc').clientWidth + 1), 'rien ne dépasse : ' + a); }
     // Sur un téléphone : une page à la fois, et le retour ramène aux rubriques.
     if (tel) { await aller('go:par'); await toucher(p, 'rg:versions'); assert.equal(await p.locator('.rwn').isVisible(), false); await toucher(p, 'rgretour'); assert.equal(await p.locator('.rwn').isVisible(), true); await toucher(p, 'rg:general'); await toucher(p, 'rgretour'); assert.equal(await p.locator('.rwn').isVisible(), true); }
@@ -1361,7 +1363,7 @@ await etape('Working Bob dans un navigateur : le même menu et les mêmes param�
     if (!tel) { await p.keyboard.press('Control+,'); await pause(300); assert.equal(await p.locator('.rwf').count(), 1, 'raccourci'); await aller('rg:clavier'); assert.doesNotMatch(await p.locator('.rwf .sc').innerText(), /terminal|Ouvrir un dossier/i); }
     assert.deepEqual(soucis, []); await ctx.close();
   }
-});
+}, true);
 
 await etape('IA installée : « Arrêter » marche pendant l’ouverture, et un téléphone prévient avant une IA d’ordinateur', async () => {
   // Le fichier de l'IA vient d'ici, et le moteur ne reçoit jamais le sien : l'ouverture ne finit pas, comme sur un appareil débordé.
@@ -1610,7 +1612,7 @@ await etape('images : une capture en .png, avec du texte dessus, arrive entière
     await dire(p, 'Et en bas à gauche ?'); const s = recues(vus[1]); assert.deepEqual(s.map(x => x.length), [1, 0], f + ' : l’image d’avant est encore là'); assert.equal(s[0][0][1], im[1]);
     assert.deepEqual(soucis, [], f); await ctx.close();
   }
-});
+}, true);
 
 await etape('images : plusieurs à la fois, envoyées pendant la lecture, collées l’une après l’autre, dans une discussion passée d’une IA à l’autre', async () => {
   const vus = [], { p, ctx, soucis } = await ouvrir({ avant: avecCles(cle('openai', 'anthropic', 'deepseek'), { model: idDe('anthropic') }), routes: guetteurs(vus) });

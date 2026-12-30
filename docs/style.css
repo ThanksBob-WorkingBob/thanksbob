@@ -412,17 +412,6 @@ dialog.dansrg[open]{position:fixed;margin:0;right:auto;bottom:auto;max-width:non
 .conso svg{width:14px;height:14px;vertical-align:-2px;margin-right:4px}.cil>button>span{flex:1;min-width:0}.cil>button>span b,.cil>button>span small{display:block}.cil small{color:var(--soft);font-weight:400}#dlg .cil>button>span small{margin-left:0;padding-left:0}#dlg .cid [data-a=autoregle]{justify-content:flex-start;gap:10px}.ciau{list-style:none;margin:0;padding:0 10px;display:grid;gap:12px}.ciau small{display:block;padding:0;margin-bottom:4px}.ciau span{display:flex;align-items:center;gap:8px}
 .ciau .pic{margin:0!important;width:28px;height:28px;flex:none}
 
-/* Bascule Thanks Bob / Working Bob, en haut des paramètres. Aller : le visage devient terminal, « Thanks » s'efface, « Working » se tape. Retour : l'inverse. */
-.bascule{display:flex;align-items:center;gap:14px;width:100%;max-width:720px;margin:0 auto 22px;padding:14px 18px;border-radius:26px;background:var(--fill);text-align:left;view-transition-name:bascule}
-@media(min-width:900px){.bascule{border-radius:14px;margin-bottom:16px}}@media(hover:hover){.bascule:hover{background:var(--hit)}}
-.bascule .tete-b{flex:none;width:56px;height:56px;overflow:visible}.bascule .nom-b{flex:1}.bascule .mots{display:block;position:relative;max-width:172px;aspect-ratio:5760/1040}.bascule .mots svg{position:absolute;inset:0;width:100%;height:100%}
-.bascule small{display:block;margin-top:2px;font-size:.92rem;line-height:1.35;color:var(--soft)}
-@media(prefers-reduced-motion:no-preference){
-html:not(.calme) .bascule .sw::after{transition:margin .25s}
-}
-::view-transition-old(root),::view-transition-new(root){animation-duration:.4s}
-/* La bascule et le logo du menu ne se fondent pas : l'ancienne image disparaît tout de suite, la vraie joue son animation. */
-nav.side .enseigne{view-transition-name:enseigne}::view-transition-old(bascule),::view-transition-old(enseigne){display:none}::view-transition-new(bascule),::view-transition-new(enseigne){animation:none}::view-transition-group(bascule),::view-transition-group(enseigne){animation-duration:.2s}
 /* Working Bob au combat (js/bob.js) : la scène déborde de la mascotte, sans rien prendre aux boutons */
 canvas.combat{position:fixed;z-index:60;pointer-events:none}
 /* Le guerrier est sombre sur un fond sombre : une lueur le détache */
@@ -542,7 +531,7 @@ pre.lic{max-height:62vh;overflow:auto;white-space:pre-wrap;font-size:.82rem;line
    Les fonds sont dans terminal.css. :not(#_#_) passe devant les règles plus haut. */
 html.terminal:not(#_#_){--rond:10px;--rs:8px;--rc:14px;--co:squircle;@supports(corner-shape:squircle){--rond:15px;--rs:12px;--rc:20px}
 & :is(.btn,.sq,.sq0,.lien,.lieu button,.nouv,.duo2 button,.find button,.find input,nav button,.ia,.tools button,.ex button,.pad button,.suites button,.tabs button,.idees button,.acts button,.gal button,.choix button,.gros button,.logos button,.piece button,.rnd,.langues select,.srcs a,.wbi button,button.pic,button:has(>.pic:only-child)){border-radius:var(--rond)!important;corner-shape:var(--co)}
-& :is(.seg,.tabs,.duo2,.bascule,.crumb,.rech,.zone,.piece,.vue,#toast,input:is([type=text],[type=url],[type=password],[type=email],[type=search]),.ph,.ltr){border-radius:var(--rond);corner-shape:var(--co)}
+& :is(.seg,.tabs,.duo2,.crumb,.rech,.zone,.piece,.vue,#toast,input:is([type=text],[type=url],[type=password],[type=email],[type=search]),.ph,.ltr){border-radius:var(--rond);corner-shape:var(--co)}
 & :is(.seg button,.mini,.touche,.gpr button,.sq0.pt){border-radius:var(--rs)!important;corner-shape:var(--co)}
 & :is(.badge,.beta){border-radius:6px}& .top .pic,& .past{border-radius:6px}& .past i{border-radius:3px}
 & :is(.grp,.say,.eau,.parle,.vs section,.wbl,.enreg,.dif){border-radius:var(--rc);corner-shape:var(--co)}& .me{border-radius:var(--rc);corner-shape:var(--co)}& .say textarea{border-radius:10px}

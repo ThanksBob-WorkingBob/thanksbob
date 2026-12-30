@@ -4,7 +4,6 @@ import { apercu, carte as dessinee, cartes } from './cartes.js';
 import { PONT, pont } from './dossier.js';
 import { BETA } from './config.js';
 import { profilsNav } from './texte.js';
-import { bascule } from './bascule.js';
 import { HM, L, LANGUE, LANGUES, REGION, elider } from './langue.js';
 import { reportee } from './taches.js';
 import { GROUPES, de, donner, ecrit, possible, prise, touches } from './raccourcis.js';
@@ -98,7 +97,7 @@ export function fenetre(o, P, h) {
     },
     general() {
       const S = o.S(), a = at();
-      return titre(L`Général`) + (!PONT && innerWidth >= 900 ? bascule(true) : '') + carte(L`Notifications`,
+      return titre(L`Général`) + carte(L`Notifications`,
         tog('rgn:nrep', S.nrep, L`Notifications`, L`Un message de l’ordinateur quand Bob a fini, échoue ou attend votre accord, si vous êtes dans une autre fenêtre.`),
         tog('rgatb:besoin', a.besoin, L`Seulement quand Bob a besoin de vous`, L`Accords et échecs. Les réponses terminées restent silencieuses.`),
         tog('rgatb:nappli', a.nappli, L`Message dans l’application`, L`Quand une autre discussion se termine pendant que vous travaillez.`),
@@ -292,7 +291,7 @@ export function fenetre(o, P, h) {
     // Sur un téléphone, les rubriques d'abord, seules ; puis une page à la fois.
     const court = innerWidth < 900, liste = court && o.S().v === 'par'; if (liste) t = L`Paramètres`;
     const remet = ['general', 'discussion', 'apparence', 'versions', 'convs', 'navigateur', 'captures', 'labo', 'copies'].includes(x) && !liste && ['par', 'rg'].includes(o.S().v) ? `<button class="mini" data-a="rgremet">${L`Rétablir les réglages`}</button>` : '';
-    return `<main tabindex="-1" class="rw${liste ? ' rwl0' : ''}"><button class="rwv" data-a="rgferme" tabindex="-1" aria-hidden="true"></button><div class="rwf" role="dialog" aria-label="${L`Paramètres`}"><nav class="rwn" aria-label="${L`Rubriques`}"><label class="rwq">${ic('loupe')}<input id="rwq" type="search" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher un réglage`}"></label><div>${liste && !PONT ? bascule(true) : ''}${r.map(([n, l]) => `<section>${n ? `<h2>${n}</h2>` : ''}${l.map(([k, i, n]) => `<button data-a="rg:${k}" ${k === x ? 'aria-current="page"' : ''}>${ic(i)}<span>${n}</span></button>`).join('')}</section>`).join('')}</div></nav>${bord('rubriques')}<header class="rwt"><button class="sq0" data-a="rgretour" aria-label="${L`Retour`}" title="${L`Retour`}">${ic('back')}</button><h1>${court ? '' : `<span class="soft">${L`Paramètres`} /</span> `}${t}</h1>${court ? '' : remet}<button class="sq0" data-a="rgferme" aria-label="${L`Fermer`}" title="${L`Fermer`}">${ic('x')}</button></header><div class="sc">${liste ? '' : b + (court ? remet : '')}</div>${f && !liste ? `<div class="ft">${f}</div>` : ''}</div></main>`;
+    return `<main tabindex="-1" class="rw${liste ? ' rwl0' : ''}"><button class="rwv" data-a="rgferme" tabindex="-1" aria-hidden="true"></button><div class="rwf" role="dialog" aria-label="${L`Paramètres`}"><nav class="rwn" aria-label="${L`Rubriques`}"><label class="rwq">${ic('loupe')}<input id="rwq" type="search" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher un réglage`}"></label><div>${r.map(([n, l]) => `<section>${n ? `<h2>${n}</h2>` : ''}${l.map(([k, i, n]) => `<button data-a="rg:${k}" ${k === x ? 'aria-current="page"' : ''}>${ic(i)}<span>${n}</span></button>`).join('')}</section>`).join('')}</div></nav>${bord('rubriques')}<header class="rwt"><button class="sq0" data-a="rgretour" aria-label="${L`Retour`}" title="${L`Retour`}">${ic('back')}</button><h1>${court ? '' : `<span class="soft">${L`Paramètres`} /</span> `}${t}</h1>${court ? '' : remet}<button class="sq0" data-a="rgferme" aria-label="${L`Fermer`}" title="${L`Fermer`}">${ic('x')}</button></header><div class="sc">${liste ? '' : b + (court ? remet : '')}</div>${f && !liste ? `<div class="ft">${f}</div>` : ''}</div></main>`;
   };
   // La recherche lit aussi le contenu de chaque rubrique : « branche » trouve Modifications et GitHub.
   const plat = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
