@@ -116,7 +116,7 @@ struct AbonnementsVue: View {
     static func quand(_ d: Date) -> String { let h = Heures.heure(d); return d.timeIntervalSinceNow < 86400 ? L("Remise à zéro à \(h)") : L("Remise à zéro \(d.formatted(.dateTime.weekday(.wide).day())) à \(h)") }
 }
 /// D'où viennent les chiffres, et ce qu'il reste à autoriser.
-struct AilleursVue: View {
+struct HorsDeBobVue: View {
     @Environment(Chantier.self) private var c
     var body: some View {
         let l = c.relies.map(\.nom).formatted(.list(type: .and))
@@ -153,7 +153,9 @@ private struct CompteCle: View {
     @Environment(Chantier.self) private var c
     @Environment(\.dismiss) private var fermer
     let f: Usage.Compte
-    @State private var cle = "", panne: String?, attend = false
+    @State private var cle = ""
+    @State private var panne: String?
+    @State private var attend = false
     var body: some View {
         Feuille(L("Compte \(f.nom) entier"), large: 460) {
             Text(L("Pour compter tout ce que vos clés \(f.nom) consomment, même dans d’autres applications, \(f.nom) demande une clé d’administration."))
