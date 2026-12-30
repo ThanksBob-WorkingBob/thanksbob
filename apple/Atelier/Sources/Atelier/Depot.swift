@@ -9,6 +9,8 @@ struct R: @unchecked Sendable {
     func trouve(_ t: String) -> Bool { r.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)) != nil }
     func combien(_ t: String) -> Int { r.numberOfMatches(in: t, range: NSRange(t.startIndex..., in: t)) }
     func groupes(_ t: String) -> [String?]? { r.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)).map { m in (0..<m.numberOfRanges).map { Range(m.range(at: $0), in: t).map { String(t[$0]) } } } }
+    /// Les groupes du premier endroit trouvé ; un groupe absent est vide.
+    func parts(_ t: String) -> [String]? { groupes(t).map { $0.map { $0 ?? "" } } }
     func tous(_ t: String) -> [[String]] { r.matches(in: t, range: NSRange(t.startIndex..., in: t)).map { m in (0..<m.numberOfRanges).map { Range(m.range(at: $0), in: t).map { String(t[$0]) } ?? "" } } }
     func remplacer(_ t: String, par: String) -> String { r.stringByReplacingMatches(in: t, range: NSRange(t.startIndex..., in: t), withTemplate: par) }
 }

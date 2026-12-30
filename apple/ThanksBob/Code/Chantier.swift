@@ -60,7 +60,7 @@ final class Chantier {
     enum Volet: Hashable { case fichiers, modifications, navigateur }
     struct Question: Identifiable { let id = UUID(); let titre: String, dit: String, oui: String, danger: Bool, fil: UUID?, rendre: (Bool) -> Void }
     /// Une réponse en train de se faire. Plusieurs discussions peuvent travailler en même temps.
-    @MainActor @Observable final class Cours { var direct = "", gestes: [Etape] = [], prevu: (ia: String, choix: MessageCode.Choix?)?, surMac = false; @ObservationIgnored var tache: Task<Void, Never>? }
+    @MainActor @Observable final class Cours { var direct = ""; var gestes: [Etape] = []; var prevu: (ia: String, choix: MessageCode.Choix?)?; var surMac = false; @ObservationIgnored var tache: Task<Void, Never>? }
 
     let etat: Etat
     var donnees: SauvegardeCode { didSet { if donnees != oldValue { garder(); if donnees.couleurs != oldValue.couleurs { TeinteMac.commun.poser(donnees.couleurs ?? Couleurs()) } } } }
@@ -73,7 +73,8 @@ final class Chantier {
     /// Le bouton « Annuler » de l'annonce. À poser après elle.
     var defaire: (() -> Void)?
     /// Le mode de la prochaine discussion, choisi à l'accueil, et ses autres dépôts.
-    var modeNeuf = Mode.agent, plusNeuf: [UUID] = []
+    var modeNeuf = Mode.agent
+    var plusNeuf: [UUID] = []
     /// Le dépôt montré dans Modifications, quand la discussion en tient plusieurs.
     var depotGit: UUID?
     var relier: Fournisseur?

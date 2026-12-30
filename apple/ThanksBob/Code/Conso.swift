@@ -41,7 +41,7 @@ struct Utilisation: View {
                         Button(L("Enregistrer"), action: poser).buttonStyle(Premier()).disabled(montant == nil)
                         if c.donnees.limite != nil { Button(L("Retirer la limite")) { c.donnees.limite = nil; limite = "" }.buttonStyle(Second()) }
                     }
-                    Text(L("C’est une estimation faite sur cet appareil. Fixez aussi une limite chez Anthropic ou OpenAI.")).font(.callout).foregroundStyle(Palette.doux)
+                    Text(L("C’est une estimation faite sur cet appareil. Fixez aussi une limite chez votre fournisseur.")).font(.callout).foregroundStyle(Palette.doux)
                 }
                 .padding(16).frame(maxWidth: .infinity, alignment: .leading).cadre()
                 VStack(alignment: .leading, spacing: 8) {

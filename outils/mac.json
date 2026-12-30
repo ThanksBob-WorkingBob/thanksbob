@@ -698,5 +698,460 @@
   "Öffnen Sie ein Projekt und stellen Sie Ihre erste Frage. Bob kümmert sich um den Rest.",
   "プロジェクトを開いて、最初の質問をしてください。あとは Bob に任せましょう。",
   "프로젝트를 열고 첫 질문을 해 보세요. 나머지는 Bob이 맡습니다."
+ ],
+ "Mettre au premier plan": [
+  "Bring to front",
+  "Traer al frente",
+  "In den Vordergrund",
+  "前面に表示",
+  "앞으로 가져오기"
+ ],
+ "Ouvrir à côté": [
+  "Open side by side",
+  "Abrir al lado",
+  "Daneben öffnen",
+  "並べて開く",
+  "나란히 열기"
+ ],
+ "Ouvrir un dépôt GitHub": [
+  "Open a GitHub repository",
+  "Abrir un repositorio de GitHub",
+  "GitHub-Repository öffnen",
+  "GitHubリポジトリを開く",
+  "GitHub 저장소 열기"
+ ],
+ "Retirer la copie": [
+  "Remove the copy",
+  "Quitar la copia",
+  "Kopie entfernen",
+  "コピーを削除",
+  "복사본 제거"
+ ],
+ "Retirer cette copie de travail ?": [
+  "Remove this working copy?",
+  "¿Quitar esta copia de trabajo?",
+  "Diese Arbeitskopie entfernen?",
+  "この作業コピーを削除しますか？",
+  "이 작업 복사본을 제거할까요?"
+ ],
+ "Son dossier disparaît du Mac. Sa branche reste dans le dépôt. Git refuse s’il y reste des modifications.": [
+  "Its folder disappears from the Mac. Its branch stays in the repository. Git refuses if changes remain in it.",
+  "Su carpeta desaparece del Mac. Su rama sigue en el repositorio. Git se niega si quedan cambios.",
+  "Der Ordner verschwindet vom Mac. Der Branch bleibt im Repository. Git verweigert es, wenn noch Änderungen vorhanden sind.",
+  "フォルダはMacから消えます。ブランチはリポジトリに残ります。変更が残っている場合、Gitは拒否します。",
+  "폴더는 Mac에서 사라집니다. 브랜치는 저장소에 남습니다. 변경 사항이 남아 있으면 Git이 거부합니다."
+ ],
+ "Attend son tour": [
+  "Waiting its turn",
+  "Espera su turno",
+  "Wartet",
+  "順番待ち",
+  "차례 대기 중"
+ ],
+ "Retirer cette demande": [
+  "Remove this request",
+  "Quitar esta petición",
+  "Diese Anfrage entfernen",
+  "この依頼を取り消す",
+  "이 요청 제거"
+ ],
+ "Un document": [
+  "A document",
+  "Un documento",
+  "Ein Dokument",
+  "書類",
+  "문서"
+ ],
+ "Un autre dépôt": [
+  "Another repository",
+  "Otro repositorio",
+  "Ein weiteres Repository",
+  "別のリポジトリ",
+  "다른 저장소"
+ ],
+ "Mode suivant : ⇧ Tab": [
+  "Next mode: ⇧ Tab",
+  "Modo siguiente: ⇧ Tab",
+  "Nächster Modus: ⇧ Tab",
+  "次のモード：⇧ Tab",
+  "다음 모드: ⇧ Tab"
+ ],
+ "Travailler dans une copie…": [
+  "Work in a copy…",
+  "Trabajar en una copia…",
+  "In einer Kopie arbeiten…",
+  "コピーで作業…",
+  "복사본에서 작업…"
+ ],
+ "Travailler dans une copie": [
+  "Work in a copy",
+  "Trabajar en una copia",
+  "In einer Kopie arbeiten",
+  "コピーで作業",
+  "복사본에서 작업"
+ ],
+ "Bob travaille sur une nouvelle branche, dans un dossier voisin. Votre dossier ne bouge pas.": [
+  "Bob works on a new branch, in a neighboring folder. Your folder does not change.",
+  "Bob trabaja en una rama nueva, en una carpeta vecina. Tu carpeta no cambia.",
+  "Bob arbeitet auf einem neuen Branch in einem Nachbarordner. Ihr Ordner bleibt unverändert.",
+  "Bobは隣のフォルダの新しいブランチで作業します。あなたのフォルダは変わりません。",
+  "Bob은 옆 폴더의 새 브랜치에서 작업합니다. 내 폴더는 바뀌지 않습니다."
+ ],
+ "GitHub a refusé la connexion. Reliez votre compte à nouveau.": [
+  "GitHub refused the connection. Connect your account again.",
+  "GitHub rechazó la conexión. Vuelve a conectar tu cuenta.",
+  "GitHub hat die Verbindung abgelehnt. Verbinden Sie Ihr Konto erneut.",
+  "GitHubが接続を拒否しました。アカウントを接続し直してください。",
+  "GitHub가 연결을 거부했습니다. 계정을 다시 연결하세요."
+ ],
+ "GitHub reçoit trop de demandes de votre compte. Attendez une minute.": [
+  "GitHub is getting too many requests from your account. Wait a minute.",
+  "GitHub recibe demasiadas peticiones de tu cuenta. Espera un minuto.",
+  "GitHub erhält zu viele Anfragen von Ihrem Konto. Warten Sie eine Minute.",
+  "アカウントからGitHubへのリクエストが多すぎます。1分お待ちください。",
+  "계정에서 GitHub로 보내는 요청이 너무 많습니다. 1분만 기다리세요."
+ ],
+ "Dépôts": [
+  "Repositories",
+  "Repositorios",
+  "Repositorys",
+  "リポジトリ",
+  "저장소"
+ ],
+ "GitHub est relié : %@": [
+  "GitHub is connected: %@",
+  "GitHub está conectado: %@",
+  "GitHub ist verbunden: %@",
+  "GitHubに接続しました：%@",
+  "GitHub 연결됨: %@"
+ ],
+ "GitHub a refusé cette clé.": [
+  "GitHub refused this key.",
+  "GitHub rechazó esta clave.",
+  "GitHub hat diesen Schlüssel abgelehnt.",
+  "GitHubがこのキーを拒否しました。",
+  "GitHub가 이 키를 거부했습니다."
+ ],
+ "GitHub ne répond pas. Vérifiez votre connexion.": [
+  "GitHub is not responding. Check your connection.",
+  "GitHub no responde. Comprueba tu conexión.",
+  "GitHub antwortet nicht. Prüfen Sie Ihre Verbindung.",
+  "GitHubが応答しません。接続を確認してください。",
+  "GitHub가 응답하지 않습니다. 연결을 확인하세요."
+ ],
+ "Ce Mac n’a pas encore de connexion à GitHub. Créez une clé.": [
+  "This Mac has no GitHub connection yet. Create a key.",
+  "Este Mac aún no tiene conexión con GitHub. Crea una clave.",
+  "Dieser Mac hat noch keine GitHub-Verbindung. Erstellen Sie einen Schlüssel.",
+  "このMacにはまだGitHubの接続がありません。キーを作成してください。",
+  "이 Mac에는 아직 GitHub 연결이 없습니다. 키를 만드세요."
+ ],
+ "Copier ici": [
+  "Copy here",
+  "Copiar aquí",
+  "Hierher kopieren",
+  "ここにコピー",
+  "여기에 복사"
+ ],
+ "Choisissez où ranger %@ sur ce Mac.": [
+  "Choose where to put %@ on this Mac.",
+  "Elige dónde guardar %@ en este Mac.",
+  "Wählen Sie, wo %@ auf diesem Mac liegen soll.",
+  "このMacで%@を置く場所を選んでください。",
+  "이 Mac에서 %@을(를) 둘 위치를 선택하세요."
+ ],
+ "Elle entre dans la branche %@ sur GitHub.": [
+  "It goes into the %@ branch on GitHub.",
+  "Entra en la rama %@ en GitHub.",
+  "Sie kommt auf GitHub in den Branch %@.",
+  "GitHubの%@ブランチに入ります。",
+  "GitHub의 %@ 브랜치로 들어갑니다."
+ ],
+ "Occupez-vous de ce ticket : cherchez la cause dans le code et proposez une correction.": [
+  "Take care of this ticket: find the cause in the code and propose a fix.",
+  "Ocúpate de este ticket: busca la causa en el código y propón una corrección.",
+  "Kümmern Sie sich um dieses Ticket: Suchen Sie die Ursache im Code und schlagen Sie eine Korrektur vor.",
+  "このチケットに対応してください。コードから原因を探し、修正を提案してください。",
+  "이 티켓을 처리하세요. 코드에서 원인을 찾고 수정안을 제안하세요."
+ ],
+ "Relisez cette pull request. Dites ce qui peut poser problème, du plus grave au moins grave. Ne modifiez rien.": [
+  "Review this pull request. Say what could be a problem, from most to least serious. Do not change anything.",
+  "Revisa esta pull request. Di qué puede dar problemas, de más a menos grave. No cambies nada.",
+  "Prüfen Sie diese Pull Request. Nennen Sie mögliche Probleme, vom schwersten zum leichtesten. Ändern Sie nichts.",
+  "このプルリクエストをレビューしてください。問題になりそうな点を深刻な順に挙げ、何も変更しないでください。",
+  "이 풀 리퀘스트를 검토하세요. 문제가 될 만한 점을 심각한 순서로 말하고 아무것도 바꾸지 마세요."
+ ],
+ "Envoyé sur GitHub : %@": [
+  "Sent to GitHub: %@",
+  "Enviado a GitHub: %@",
+  "An GitHub gesendet: %@",
+  "GitHubに送信しました：%@",
+  "GitHub로 보냄: %@"
+ ],
+ "Votre dossier est à jour": [
+  "Your folder is up to date",
+  "Tu carpeta está al día",
+  "Ihr Ordner ist aktuell",
+  "フォルダは最新です",
+  "폴더가 최신 상태입니다"
+ ],
+ "Ce dossier ne vient pas de GitHub.": [
+  "This folder does not come from GitHub.",
+  "Esta carpeta no viene de GitHub.",
+  "Dieser Ordner stammt nicht von GitHub.",
+  "このフォルダはGitHubのものではありません。",
+  "이 폴더는 GitHub에서 온 것이 아닙니다."
+ ],
+ "1. Créez une clé chez GitHub": [
+  "1. Create a key at GitHub",
+  "1. Crea una clave en GitHub",
+  "1. Erstellen Sie einen Schlüssel bei GitHub",
+  "1. GitHubでキーを作成します",
+  "1. GitHub에서 키를 만드세요"
+ ],
+ "Choisissez les dépôts que Bob peut voir. La page est déjà remplie.": [
+  "Choose the repositories Bob can see. The page is already filled in.",
+  "Elige los repositorios que Bob puede ver. La página ya está rellena.",
+  "Wählen Sie die Repositorys, die Bob sehen darf. Die Seite ist schon ausgefüllt.",
+  "Bobが見られるリポジトリを選んでください。ページは入力済みです。",
+  "Bob이 볼 수 있는 저장소를 고르세요. 페이지는 이미 채워져 있습니다."
+ ],
+ "Clé GitHub": [
+  "GitHub key",
+  "Clave de GitHub",
+  "GitHub-Schlüssel",
+  "GitHubのキー",
+  "GitHub 키"
+ ],
+ "Utiliser la connexion de ce Mac": [
+  "Use this Mac’s connection",
+  "Usar la conexión de este Mac",
+  "Verbindung dieses Macs verwenden",
+  "このMacの接続を使う",
+  "이 Mac의 연결 사용"
+ ],
+ "Si Git est déjà connecté à GitHub sur ce Mac, Bob reprend cette connexion. La clé reste dans le trousseau de ce Mac.": [
+  "If Git is already connected to GitHub on this Mac, Bob uses that connection. The key stays in this Mac’s keychain.",
+  "Si Git ya está conectado a GitHub en este Mac, Bob usa esa conexión. La clave se queda en el llavero de este Mac.",
+  "Ist Git auf diesem Mac schon mit GitHub verbunden, nutzt Bob diese Verbindung. Der Schlüssel bleibt im Schlüsselbund dieses Macs.",
+  "このMacのGitがGitHubに接続済みなら、Bobはその接続を使います。キーはこのMacのキーチェーンに残ります。",
+  "이 Mac의 Git이 이미 GitHub에 연결되어 있으면 Bob이 그 연결을 씁니다. 키는 이 Mac의 키체인에 남습니다."
+ ],
+ "Ouvrir une pull request": [
+  "Open a pull request",
+  "Abrir una pull request",
+  "Pull Request öffnen",
+  "プルリクエストを作成",
+  "풀 리퀘스트 열기"
+ ],
+ "Ce qui change, et pourquoi": [
+  "What changes, and why",
+  "Qué cambia y por qué",
+  "Was sich ändert und warum",
+  "変更点とその理由",
+  "무엇이 왜 바뀌는지"
+ ],
+ "Bob envoie vos versions enregistrées sur GitHub, dans une branche à part. Rien n’entre dans la branche principale avant la fusion.": [
+  "Bob sends your saved versions to GitHub, in a separate branch. Nothing enters the main branch before the merge.",
+  "Bob envía tus versiones guardadas a GitHub, en una rama aparte. Nada entra en la rama principal antes de la fusión.",
+  "Bob sendet Ihre gespeicherten Versionen in einem eigenen Branch an GitHub. Vor dem Zusammenführen gelangt nichts in den Hauptbranch.",
+  "Bobは保存したバージョンを別のブランチでGitHubに送ります。マージするまでメインブランチには何も入りません。",
+  "Bob이 저장된 버전을 별도 브랜치로 GitHub에 보냅니다. 병합 전에는 메인 브랜치에 아무것도 들어가지 않습니다."
+ ],
+ "Débrancher GitHub": [
+  "Disconnect GitHub",
+  "Desconectar GitHub",
+  "GitHub trennen",
+  "GitHubの接続を解除",
+  "GitHub 연결 해제"
+ ],
+ "Reliez votre compte pour ouvrir vos dépôts, suivre vos pull requests et confier un ticket à Bob.": [
+  "Connect your account to open your repositories, follow your pull requests and give Bob a ticket.",
+  "Conecta tu cuenta para abrir tus repositorios, seguir tus pull requests y confiar un ticket a Bob.",
+  "Verbinden Sie Ihr Konto, um Repositorys zu öffnen, Pull Requests zu verfolgen und Bob ein Ticket zu geben.",
+  "アカウントを接続すると、リポジトリを開き、プルリクエストを追い、チケットをBobに任せられます。",
+  "계정을 연결하면 저장소를 열고 풀 리퀘스트를 확인하고 Bob에게 티켓을 맡길 수 있습니다."
+ ],
+ "Rien à montrer ici.": [
+  "Nothing to show here.",
+  "Nada que mostrar aquí.",
+  "Hier gibt es nichts anzuzeigen.",
+  "表示するものはありません。",
+  "표시할 내용이 없습니다."
+ ],
+ "Confier à Bob": [
+  "Give to Bob",
+  "Confiar a Bob",
+  "Bob überlassen",
+  "Bobに任せる",
+  "Bob에게 맡기기"
+ ],
+ "Voir sur GitHub": [
+  "View on GitHub",
+  "Ver en GitHub",
+  "Auf GitHub ansehen",
+  "GitHubで見る",
+  "GitHub에서 보기"
+ ],
+ "%@ essais ont échoué": [
+  "%@ checks failed",
+  "%@ pruebas han fallado",
+  "%@ Prüfungen fehlgeschlagen",
+  "%@件のチェックが失敗",
+  "검사 %@개 실패"
+ ],
+ "%@ essais en cours": [
+  "%@ checks running",
+  "%@ pruebas en curso",
+  "%@ Prüfungen laufen",
+  "%@件のチェックを実行中",
+  "검사 %@개 진행 중"
+ ],
+ "Les essais passent": [
+  "Checks pass",
+  "Las pruebas pasan",
+  "Prüfungen bestanden",
+  "チェックに合格",
+  "검사 통과"
+ ],
+ "Relire avec Bob": [
+  "Review with Bob",
+  "Revisar con Bob",
+  "Mit Bob prüfen",
+  "Bobとレビュー",
+  "Bob과 검토"
+ ],
+ "Recevoir les nouveautés": [
+  "Get the latest changes",
+  "Recibir las novedades",
+  "Neuerungen holen",
+  "最新の変更を取得",
+  "새 변경 사항 받기"
+ ],
+ "Envoyer sur GitHub": [
+  "Send to GitHub",
+  "Enviar a GitHub",
+  "An GitHub senden",
+  "GitHubに送信",
+  "GitHub로 보내기"
+ ],
+ "Ouvrir une pull request…": [
+  "Open a pull request…",
+  "Abrir una pull request…",
+  "Pull Request öffnen…",
+  "プルリクエストを作成…",
+  "풀 리퀘스트 열기…"
+ ],
+ "Bob a fini : %@": [
+  "Bob is done: %@",
+  "Bob ha terminado: %@",
+  "Bob ist fertig: %@",
+  "Bobが完了しました：%@",
+  "Bob이 마쳤습니다: %@"
+ ],
+ "Mode plan : ne modifie rien. Lis ce qu’il faut, puis propose un plan court, en étapes numérotées. Dis quels fichiers changent et comment tu vérifieras. Termine par les questions qui restent, s’il y en a.": [
+  "Plan mode: change nothing. Read what is needed, then propose a short plan in numbered steps. Say which files change and how you will check. End with the open questions, if any.",
+  "Modo plan: no cambies nada. Lee lo necesario y propón un plan corto, en pasos numerados. Di qué archivos cambian y cómo lo comprobarás. Termina con las preguntas pendientes, si las hay.",
+  "Planmodus: Ändere nichts. Lies, was nötig ist, und schlage einen kurzen Plan in nummerierten Schritten vor. Sage, welche Dateien sich ändern und wie du prüfst. Nenne am Ende offene Fragen, falls es welche gibt.",
+  "プランモード：何も変更しないこと。必要なものを読み、番号付きの短い計画を提案する。変更するファイルと確認方法を述べ、残る質問があれば最後に書く。",
+  "계획 모드: 아무것도 바꾸지 마. 필요한 것을 읽고 번호를 매긴 짧은 계획을 제안해. 어떤 파일이 바뀌고 어떻게 확인할지 말해. 남은 질문이 있으면 마지막에 적어."
+ ],
+ "Mode question : réponds sans rien modifier. Appuie-toi sur les fichiers du projet.": [
+  "Question mode: answer without changing anything. Rely on the project files.",
+  "Modo pregunta: responde sin cambiar nada. Apóyate en los archivos del proyecto.",
+  "Fragemodus: Antworte, ohne etwas zu ändern. Stütze dich auf die Projektdateien.",
+  "質問モード：何も変更せずに答える。プロジェクトのファイルを根拠にする。",
+  "질문 모드: 아무것도 바꾸지 말고 답해. 프로젝트 파일을 근거로 해."
+ ],
+ "Cette discussion tient plusieurs dépôts. Les fichiers des autres commencent par leur nom :": [
+  "This conversation holds several repositories. Files of the others start with their name:",
+  "Esta conversación reúne varios repositorios. Los archivos de los otros empiezan por su nombre:",
+  "Diese Unterhaltung umfasst mehrere Repositorys. Dateien der anderen beginnen mit deren Namen:",
+  "この会話は複数のリポジトリを扱います。他のリポジトリのファイルはその名前で始まります：",
+  "이 대화는 여러 저장소를 다룹니다. 다른 저장소의 파일은 그 이름으로 시작합니다:"
+ ],
+ "Envoyer ce message à une autre discussion ?": [
+  "Send this message to another conversation?",
+  "¿Enviar este mensaje a otra conversación?",
+  "Diese Nachricht an eine andere Unterhaltung senden?",
+  "このメッセージを別の会話に送りますか？",
+  "이 메시지를 다른 대화로 보낼까요?"
+ ],
+ "Agent": [
+  "Agent",
+  "Agente",
+  "Agent",
+  "エージェント",
+  "에이전트"
+ ],
+ "Plan": [
+  "Plan",
+  "Plan",
+  "Plan",
+  "プラン",
+  "계획"
+ ],
+ "Mode plan : Bob propose un plan d’abord.": [
+  "Plan mode: Bob proposes a plan first.",
+  "Modo plan: Bob propone primero un plan.",
+  "Planmodus: Bob schlägt zuerst einen Plan vor.",
+  "プランモード：Bobがまず計画を提案します。",
+  "계획 모드: Bob이 먼저 계획을 제안합니다."
+ ],
+ "Changé entre-temps : %@.": [
+  "Changed in the meantime: %@.",
+  "Cambiado entretanto: %@.",
+  "Zwischenzeitlich geändert: %@.",
+  "その間に変更されました：%@。",
+  "그사이 변경됨: %@."
+ ],
+ "La copie de travail est prête": [
+  "The working copy is ready",
+  "La copia de trabajo está lista",
+  "Die Arbeitskopie ist bereit",
+  "作業コピーの準備ができました",
+  "작업 복사본이 준비되었습니다"
+ ],
+ "Copie de travail retirée": [
+  "Working copy removed",
+  "Copia de trabajo quitada",
+  "Arbeitskopie entfernt",
+  "作業コピーを削除しました",
+  "작업 복사본을 제거했습니다"
+ ],
+ "Appliquer mon choix": [
+  "Apply my choice",
+  "Aplicar mi elección",
+  "Meine Auswahl anwenden",
+  "選択を適用",
+  "내 선택 적용"
+ ],
+ "N’a pas réussi": [
+  "Did not succeed",
+  "No lo logró",
+  "Nicht gelungen",
+  "うまくいきませんでした",
+  "성공하지 못함"
+ ],
+ "%@ fichiers · +%@ −%@": [
+  "%@ files · +%@ −%@",
+  "%@ archivos · +%@ −%@",
+  "%@ Dateien · +%@ −%@",
+  "%@ファイル · +%@ −%@",
+  "파일 %@개 · +%@ −%@"
+ ],
+ "Cacher": [
+  "Hide",
+  "Ocultar",
+  "Ausblenden",
+  "隠す",
+  "숨기기"
+ ],
+ "Voir": [
+  "View",
+  "Ver",
+  "Ansehen",
+  "見る",
+  "보기"
  ]
 }

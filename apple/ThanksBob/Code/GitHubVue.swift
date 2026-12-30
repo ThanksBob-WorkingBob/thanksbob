@@ -12,9 +12,14 @@ final class GitHubMac {
     @ObservationIgnored var envoi: GitHub.Envoi = GitHub.internet
     @ObservationIgnored var cleEssai: String?
     var onglet = Onglets.depots
-    var depots: [DepotGH] = [], demandes: [SujetGH] = [], tickets: [SujetGH] = []
-    var ouverte: DemandeGH?, ticket: SujetGH?
-    var attend = false, relier = false, proposer = false
+    var depots: [DepotGH] = []
+    var demandes: [SujetGH] = []
+    var tickets: [SujetGH] = []
+    var ouverte: DemandeGH?
+    var ticket: SujetGH?
+    var attend = false
+    var relier = false
+    var proposer = false
     /// Le dépôt en train d'être copié.
     var copie: String?
 

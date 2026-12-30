@@ -36,7 +36,7 @@ public struct IAEnLigne: Sendable {
     public init(_ chez: Fournisseur, cle: String, envoyer: @escaping Transport) { self.chez = chez; self.cle = cle; self.envoyer = envoyer }
 
     private func demande(_ chemin: String, _ corps: J? = nil, betas: [String] = []) -> URLRequest {
-        var r = URLRequest(url: URL(string: (chez == .anthropic ? "https://api.anthropic.com/v1" : "https://api.openai.com/v1") + chemin)!, timeoutInterval: corps == nil ? 20 : 900)
+        var r = URLRequest(url: URL(string: (chez == .anthropic ? "https://api.anthropic.com/v1" : chez.base ?? "https://api.openai.com/v1") + chemin)!, timeoutInterval: corps == nil ? 20 : 900)
         if chez == .anthropic {
             r.setValue(cle, forHTTPHeaderField: "x-api-key"); r.setValue("2026-10-21", forHTTPHeaderField: "anthropic-version")
             if !betas.isEmpty { r.setValue(betas.joined(separator: ","), forHTTPHeaderField: "anthropic-beta") }
@@ -58,6 +58,7 @@ public struct IAEnLigne: Sendable {
 
     /// Vérifie une clé et rend les IA qu'elle ouvre, la plus récente d'abord.
     public func verifier() async throws -> [IAOuverte] {
+        if chez.base != nil { return try await listeAutre() }
         var t = ""; for try await x in try await lignes(demande(chez == .anthropic ? "/models?limit=100" : "/models")) { t += x + "\n" }
         let l = J.lire(t)?["data"]?.array ?? []
         if chez == .anthropic { return l.compactMap { m in m["id"]?.string.flatMap { id in id.hasPrefix("claude-") ? IAOuverte(id: id, nom: m["display_name"]?.string ?? id, fenetre: m["max_input_tokens"]?.int ?? 200_000) : nil } }.prefix(24).map { $0 } }
@@ -68,8 +69,35 @@ public struct IAEnLigne: Sendable {
         }
     }
 
+    /// Les IA des autres fournisseurs, sans celles qui ne discutent pas (images, voix, tri). Leur nom commence par « fournisseur~ ».
+    private func listeAutre() async throws -> [IAOuverte] {
+        var q = demande(chez == .openrouter ? "/models/user" : "/models")
+        if chez == .google { q = URLRequest(url: URL(string: "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000")!, timeoutInterval: 20); q.setValue(cle, forHTTPHeaderField: "x-goog-api-key") }
+        var t = ""; do { for try await x in try await lignes(q) { t += x + "\n" } } catch let e as RefusIA where R("api key").trouve(e.dit) { throw RefusIA(statut: 401, dit: e.dit) }
+        let pasLa = R("embed|image|banana|tts|audio|live|voice|voxtral|whisper|orpheus|guard|moderation|ocr|robotics|computer|video|transcri|translate"), l = J.lire(t)?[chez == .google ? "models" : "data"]?.array ?? []
+        let version = { (id: String) in Double(R(#"\d+(\.\d+)?"#).parts(id)?[0] ?? "") ?? 0 }
+        func beau(_ id: String) -> String { (id.split(separator: "/").last.map(String.init) ?? id).split(separator: "-").map { R(#"^(gpt|oss|glm|\d+b)$"#).trouve(String($0)) ? $0.uppercased() : $0.prefix(1).uppercased() + $0.dropFirst() }.joined(separator: " ").replacingOccurrences(of: "Deepseek", with: "DeepSeek") }
+        var r: [(id: String, nom: String, fenetre: Int)] = [], vus: Set<String> = []
+        for m in l {
+            let id = (m["id"]?.string ?? m["name"]?.string ?? "").replacingOccurrences(of: "models/", with: ""); guard !id.isEmpty, !pasLa.trouve(id), m["active"]?.bool != false else { continue }
+            switch chez {
+            case .google: guard id.hasPrefix("gemini-"), !R(#"-latest$|-\d{3}$|customtools"#).trouve(id), m["supportedGenerationMethods"]?.array?.contains("generateContent") == true else { continue }
+            case .openrouter: guard m["supported_parameters"]?.array?.contains("tools") == true, !id.hasSuffix(":batch") else { continue }
+            case .mistral: // la même IA porte plusieurs noms : on garde le premier, « latest » de préférence
+                guard m["capabilities"]?["completion_chat"]?.bool == true, m["capabilities"]?["function_calling"]?.bool == true else { continue }
+                let noms = ([id] + (m["aliases"]?.array ?? []).compactMap(\.string)).sorted(), k = noms.joined(separator: ","); guard vus.insert(k).inserted else { continue }
+                if let x = noms.first(where: { $0.hasSuffix("-latest") }) { r.append((x, beau(String(x.dropLast(7))), m["max_context_length"]?.int ?? 128_000)); continue }
+            default: break
+            }
+            let nom = m["displayName"]?.string ?? (chez == .openrouter ? m["name"]?.string.map { R("^[^:]+: ").remplacer($0, par: "") } : nil) ?? beau(id)
+            r.append((id, nom, m["inputTokenLimit"]?.int ?? m["max_context_length"]?.int ?? m["context_window"]?.int ?? m["context_length"]?.int ?? 128_000))
+        }
+        if chez == .google || chez == .xai { r.sort { a, b in let x = Prix.de(chez.rawValue + "~" + a.id) != nil, y = Prix.de(chez.rawValue + "~" + b.id) != nil; return x != y ? x : version(a.id) > version(b.id) } }
+        return r.prefix(chez == .openrouter ? 400 : 24).map { IAOuverte(id: chez.rawValue + "~" + $0.id, nom: $0.nom, fenetre: $0.fenetre) }
+    }
+
     struct Appel { var id: String, nom: String, args: J? }
-    struct Tour { var texte = "", appels: [Appel] = [], suite = false, fin = "", par = "", u = Tokens() }
+    struct Tour { var texte = "", appels: [Appel] = [], suite = false, fin = "", par = "", u = Tokens(), estime = false }
     /// Un échange coupé en route a quand même coûté.
     struct Coupure: Error { let e: Error, u: Tokens }
 
@@ -155,33 +183,85 @@ public struct IAEnLigne: Sendable {
         return r
     }
 
+    /// Un échange avec une IA qui parle comme GPT. Ce qu'elle ajoute à ses appels (signatures, réflexions) lui est rendu tel quel.
+    private func tourAutre(_ api: String, _ systeme: String, _ fil: inout [J], _ outils: [OutilIA], _ texte: @Sendable (String) -> Void) async throws -> Tour {
+        var c: J = ["model": .texte(String(api.dropFirst(chez.rawValue.count + 1))), "messages": .liste([["role": "system", "content": .texte(systeme)]] + fil), "stream": true]
+        if chez != .mistral { c["stream_options"] = ["include_usage": true] }; if chez == .openrouter { c["usage"] = ["include": true] }
+        if !outils.isEmpty { c["tools"] = .liste(outils.map { ["type": "function", "function": ["name": .texte($0.nom), "description": .texte($0.dit), "parameters": $0.schema]] }); c["tool_choice"] = "auto" }
+        let flux = try await lignes(demande("/chat/completions", c)), pense = R(#"^\s*<think>[\s\S]*?(</think>\s*|$)"#)
+        var t = "", usage: J?, fin = "", appels: [J] = [], places: [Int: Int] = [:], reflexion = "", details: [J] = []
+        let estime = Tokens(i: (systeme.count + fil.reduce(0) { $0 + $1.ecrit.count }) * 2 / 7)
+        do {
+            for try await l in flux {
+                guard let e = Self.donnees(l) else { continue }
+                if let x = e["error"], x != .nul { throw RefusIA(statut: x["code"]?.int ?? 500, dit: x["message"]?.string ?? "") }
+                if let u = e["usage"] ?? e["x_groq"]?["usage"], u.estObjet { usage = u }
+                guard let k = e["choices"]?.array?.first else { continue }; let d = k["delta"] ?? [:]
+                let z = d["content"]?.string ?? d["content"]?.array?.compactMap { $0["type"]?.string == "text" ? $0["text"]?.string : nil }.joined() ?? ""
+                if !z.isEmpty { t += z; texte(pense.remplacer(t, par: "")) }
+                reflexion += d["reasoning_content"]?.string ?? ""; details += d["reasoning_details"]?.array ?? []
+                for a in d["tool_calls"]?.array ?? [] {
+                    let n = a["index"]?.int ?? 0; var i = places[n]
+                    if i == nil || a["id"]?.string.map({ x in !x.isEmpty && appels[i!]["id"]?.string != "" && appels[i!]["id"]?.string != x }) == true { appels.append(["id": "", "type": "function", "function": ["name": "", "arguments": ""]]); i = appels.count - 1; places[n] = i }
+                    var o = appels[i!]; if case .objet(let p) = a { for (k, v) in p where !["index", "function"].contains(k) && v != .nul && v != "" { o[k] = v } }
+                    if var f = o["function"] { for k in ["name", "arguments"] { f[k] = .texte((f[k]?.string ?? "") + (a["function"]?[k]?.string ?? "")) }; o["function"] = f }
+                    appels[i!] = o
+                }
+                if let f = k["finish_reason"]?.string { fin = f }
+            }
+            if fin.isEmpty { throw RefusIA() }
+        } catch { var u = estime; u.o = t.count * 2 / 7; throw Coupure(e: error, u: u) }
+        for i in appels.indices where appels[i]["id"]?.string == "" { appels[i]["id"] = .texte("appel\(fil.count)-\(i)") }
+        var r = Tour(); r.texte = pense.remplacer(t, par: ""); r.par = api; r.fin = fin == "length" ? "coupe" : fin == "content_filter" ? "refus" : ""
+        var m: J = ["role": "assistant", "content": r.texte.isEmpty && !appels.isEmpty ? .nul : .texte(r.texte)]
+        if !appels.isEmpty { m["tool_calls"] = .liste(appels); if !reflexion.isEmpty { m["reasoning_content"] = .texte(reflexion) }; if !details.isEmpty { m["reasoning_details"] = .liste(details) } }
+        fil.append(m)
+        if let u = usage {
+            let e = u["prompt_tokens"]?.int ?? estime.i, lus = min(e, u["prompt_tokens_details"]?["cached_tokens"]?.int ?? u["prompt_cache_hit_tokens"]?.int ?? 0)
+            // La réflexion est facturée comme du texte reçu, même quand elle est comptée à part.
+            r.u = Tokens(i: e - lus, c: lus, o: Swift.max(u["completion_tokens"]?.int ?? t.count * 2 / 7, (u["total_tokens"]?.int ?? 0) - e)); if chez == .openrouter { r.u.d = u["cost"].flatMap { if case .nombre(let n) = $0 { Double(n) } else { nil } } }
+        } else { r.u = estime; r.u.o = t.count * 2 / 7; r.estime = true }
+        if fin != "length" { r.appels = appels.map { Appel(id: $0["id"]?.string ?? "", nom: $0["function"]?["name"]?.string ?? "", args: J.lire({ $0.isEmpty ? "{}" : $0 }($0["function"]?["arguments"]?.string ?? ""))) } }
+        return r
+    }
+
+    private func image(_ d: Data) -> J {
+        let k = d.first == 0xFF ? "image/jpeg" : "image/png", b = d.base64EncodedString()
+        return chez == .anthropic ? ["type": "image", "source": ["type": "base64", "media_type": .texte(k), "data": .texte(b)]] : chez == .openai ? ["type": "input_image", "image_url": .texte("data:\(k);base64,\(b)")] : ["type": "image_url", "image_url": ["url": .texte("data:\(k);base64,\(b)")]]
+    }
+    private func ecrit(_ t: String) -> J { ["type": chez == .openai ? "input_text" : "text", "text": .texte(t)] }
+
     /// Répond, en se servant d'outils tant qu'il le faut. `mesure` reçoit les tokens de chaque échange (vrai : estimés), `permis` dit si le budget suffit.
-    public func repondre(_ api: String, systeme: String, messages: [(deMoi: Bool, texte: String)], max maxi: Int, effort: Effort = .medium, outils: [OutilIA] = [],
+    public func repondre(_ api: String, systeme: String, messages: [(deMoi: Bool, texte: String)], max maxi: Int, effort: Effort = .medium, images: [Data] = [], outils: [OutilIA] = [], vue: @Sendable (String) async -> Data? = { _ in nil },
                          executer: @Sendable (String, J) async throws -> String = { _, _ in "" }, texte: @Sendable (String) -> Void, note: @Sendable (String) -> Void = { _ in }, mesure: @Sendable (String, Tokens, Bool) -> Void, permis: @Sendable () -> Bool = { true }) async throws -> String {
         let max = effort == .xhigh || effort == .max ? Swift.max(maxi, 64000) : maxi // la réflexion compte dans la longueur de la réponse
         var fil: [J] = messages.map { ["role": $0.deMoi ? "user" : "assistant", "content": .texte($0.texte)] }
+        if !images.isEmpty, let d = messages.last { fil[fil.count - 1]["content"] = .liste(images.map(image) + [ecrit(d.texte)]) }
         for _ in 0..<60 {
             try Task.checkCancellation()
             guard permis() else { throw RefusIA(code: "budget") }
             let r: Tour
-            do { r = chez == .anthropic ? try await tourClaude(api, systeme, &fil, outils, max: max, effort, texte, note) : try await tourGPT(api, systeme, &fil, outils, max: max, effort, texte) }
+            do { r = chez == .anthropic ? try await tourClaude(api, systeme, &fil, outils, max: max, effort, texte, note) : chez.base != nil ? try await tourAutre(api, systeme, &fil, outils, texte) : try await tourGPT(api, systeme, &fil, outils, max: max, effort, texte) }
             catch let c as Coupure { mesure(api, c.u, true); try Task.checkCancellation(); throw c.e }
-            mesure(Prix.sansDate(r.par), r.u, false)
+            mesure(chez.base == nil ? Prix.sansDate(r.par) : r.par, r.u, r.estime)
             if !r.fin.isEmpty { throw RefusIA(code: r.fin) }
             if r.appels.isEmpty { if r.suite { continue }; return r.texte }
             let dit = r.texte.trimmingCharacters(in: .whitespacesAndNewlines); if !dit.isEmpty { note(dit) }
             texte("")
-            var faits: [J] = []
+            var faits: [J] = [], vues: [Data] = []
             for a in r.appels { // l'un après l'autre : deux modifications du même fichier ne se croisent pas
                 try Task.checkCancellation()
                 var t: String, rate = false
                 if let o = outils.first(where: { $0.nom == a.nom }), o.valide(a.args) {
                     do { t = try await executer(a.nom, a.args!); if t.isEmpty { t = "(empty)" } } catch is CancellationError { throw CancellationError() } catch { t = (error as? Panne)?.errorDescription ?? "\(error)"; rate = true }
                 } else { t = "Invalid arguments."; rate = true }
-                if chez == .anthropic { var x: J = ["type": "tool_result", "tool_use_id": .texte(a.id), "content": .texte(t)]; if rate { x["is_error"] = true }; faits.append(x) }
-                else { faits.append(["type": "function_call_output", "call_id": .texte(a.id), "output": .texte(t)]) }
+                // Un outil peut montrer une image en plus de son texte.
+                let v = rate ? nil : await vue(a.nom), dit: J = v.map { .liste([image($0), ecrit(t)]) } ?? .texte(t)
+                if chez == .anthropic { var x: J = ["type": "tool_result", "tool_use_id": .texte(a.id), "content": dit]; if rate { x["is_error"] = true }; faits.append(x) }
+                else if chez == .openai { faits.append(["type": "function_call_output", "call_id": .texte(a.id), "output": dit]) }
+                else { faits.append(["role": "tool", "tool_call_id": .texte(a.id), "content": .texte(t)]); if let v { vues.append(v) } }
             }
-            if chez == .anthropic { fil.append(["role": "user", "content": .liste(faits)]) } else { fil += faits }
+            if chez == .anthropic { fil.append(["role": "user", "content": .liste(faits)]) } else { fil += faits; if !vues.isEmpty { fil.append(["role": "user", "content": .liste([ecrit("The image given by the tool:")] + vues.map(image))]) } }
         }
         throw RefusIA(code: "coupe")
     }

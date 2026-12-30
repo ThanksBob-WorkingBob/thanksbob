@@ -70,7 +70,7 @@ final class LogiqueTests: XCTestCase {
     // MARK: Prix et journal
     func testMemesPrixQueLeWeb() throws {
         let js = try String(contentsOf: URL(filePath: #filePath).appending(path: "../../../../../docs/js/pro.js").standardized, encoding: .utf8)
-        let l = R(#"'((?:claude|gpt)-[\w.-]+)': \[([^\]]+)\]"#).tous(js); XCTAssertEqual(l.count, Prix.liste.count)
+        let l = R(#"'((?:claude-|gpt-|google~|xai~|deepseek~)[\w.-]+)': \[([^\]]+)\]"#).tous(js); XCTAssertEqual(l.count, Prix.liste.count)
         for m in l { let v = m[2].split(separator: ",").map { Double($0.trimmingCharacters(in: .whitespaces))! }; let x = try XCTUnwrap(Prix.de(m[1])); XCTAssertEqual([x.envoyes, x.relus, x.caches, x.recus], v, m[1]) }
         XCTAssertTrue(js.contains("RELEVE = '\(Prix.releve)'"))
     }
