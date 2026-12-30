@@ -17,10 +17,10 @@ enum Reperes {
     fileprivate(set) static var eclaire: CGRect?
     fileprivate static func noter(_ r: Repere, _ v: Marque) { vues.setObject(v, forKey: r.rawValue as NSNumber) }
     private static func vue(_ r: Repere) -> Marque? { vues.object(forKey: r.rawValue as NSNumber).flatMap { $0.window != nil && !$0.isHiddenOrHasHiddenAncestor && $0.bounds.width > 0 ? $0 : nil } }
-    /// Sa place dans la fenêtre, sans ce qui dépasse de la partie qui défile. Le haut est à 0.
+    /// Sa place dans la fenêtre, sans ce qui dépasse de la partie qui défile. Le haut est à 0. Sur macOS, la partie visible peut dépasser la vue elle-même.
     static func cadre(_ r: Repere) -> CGRect? {
         guard let v = vue(r), let h = v.window?.contentView?.bounds.height else { return nil }
-        let q = v.convert(v.visibleRect.intersection(v.bounds), to: nil) // sur macOS, la partie visible peut dépasser la vue; return q.width > 4 && q.height > 4 ? CGRect(x: q.minX, y: h - q.maxY, width: q.width, height: q.height) : nil
+        let q = v.convert(v.visibleRect.intersection(v.bounds), to: nil); return q.width > 4 && q.height > 4 ? CGRect(x: q.minX, y: h - q.maxY, width: q.width, height: q.height) : nil
     }
     static func montrer(_ r: Repere) { if let v = vue(r) { v.scrollToVisible(v.bounds.insetBy(dx: 0, dy: -20)) } }
 }
