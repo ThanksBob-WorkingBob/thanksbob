@@ -129,11 +129,11 @@ struct FichiersVue: View {
         }
         Trait()
         HStack(spacing: 14) {
-            Button { c.retouche = .init(p: a, r: NSRange(location: 0, length: 0), avant: ""); if let s = c.choisi { c.retouche?.r = s.r; c.retouche?.avant = s.t } } label: { Label(L("Modifier avec Bob"), systemImage: "wand.and.sparkles") }.help(L("Modifier le passage choisi : ⌘ I"))
+            Button { c.retouche = .init(p: a, r: NSRange(location: 0, length: 0), avant: ""); if let s = c.choisi { c.retouche?.r = s.r; c.retouche?.avant = s.t } } label: { Label(L("Modifier avec Bob"), systemImage: "wand.and.sparkles").lineLimit(1).fixedSize() }.help(L("Modifier le passage choisi : ⌘ I"))
             Toggle(L("Proposer la suite"), isOn: Binding { c.donnees.completion == true } set: { c.donnees.completion = $0 }).toggleStyle(.switch).controlSize(.mini).help(L("Pendant que vous écrivez, l’IA propose la suite. Tab la garde. Chaque proposition consomme quelques tokens."))
-            Spacer()
+            Spacer(minLength: 0)
         }
-        .buttonStyle(.plain).font(.system(size: 12)).foregroundStyle(Palette.doux).padding(.horizontal, 12).frame(height: 32)
+        .lineLimit(1).buttonStyle(.plain).font(.system(size: 12)).foregroundStyle(Palette.doux).padding(.horizontal, 12).frame(height: 32)
     }
     private func vide(_ t: String) -> some View { Text(t).foregroundStyle(Palette.doux).multilineTextAlignment(.center).padding(24).frame(maxWidth: .infinity, maxHeight: .infinity) }
 }

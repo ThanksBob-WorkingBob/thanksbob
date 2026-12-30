@@ -82,6 +82,7 @@ final class Chantier {
     let etat: Etat
     var donnees: SauvegardeCode { didSet { if donnees != oldValue { garder(); if donnees.couleurs != oldValue.couleurs { TeinteMac.commun.poser(donnees.couleurs ?? Couleurs()) } } } }
     var page = Page.accueil
+    var partieOutils = OutilsVue.Partie.regles
     var volet = Volet.fichiers
     /// Les questions passent l'une après l'autre : deux discussions peuvent en poser en même temps.
     private var questions: [Question] = []

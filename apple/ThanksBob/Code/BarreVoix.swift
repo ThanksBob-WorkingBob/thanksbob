@@ -30,7 +30,7 @@ private struct Ruban: View {
     private static let multi: [UInt32] = [0x353799, 0x336cc7, 0x57aeb1, 0x9db98a, 0xc9bd84, 0xc97f95, 0x7d58c9, 0x3c9c96, 0x205a7b], bleus: [UInt32] = [0x24408f, 0x336cc7, 0x5a93d8, 0x8ab8ff, 0x4a7bd0, 0x2f55b4, 0x4287c6, 0x79aee6, 0x29479a]
     private static func meler(_ a: UInt32, _ b: UInt32, _ k: Double) -> Color { let c = { (d: UInt32) in (Double(a >> d & 255) * (1 - k) + Double(b >> d & 255) * k) / 255 }; return Color(red: c(16), green: c(8), blue: c(0)) }
     var body: some View {
-        TimelineView(.animation(minimumInterval: v.moment == .repos ? 0.5 : 1 / 60, paused: calme || v.moment == .repos)) { d in
+        TimelineView(.animation(minimumInterval: v.moment == .repos ? 0.5 : 1 / 30, paused: calme || v.moment == .repos)) { d in
             let t = d.date.timeIntervalSinceReferenceDate
             Canvas { x, s in v.onde.avancer(t, v); dessiner(x, s, calme || v.moment == .repos ? 1.3 : t) }
         }

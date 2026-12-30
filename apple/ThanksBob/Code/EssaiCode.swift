@@ -91,7 +91,7 @@ enum EssaiCode {
         let essais = c.donnees.fils.filter { $0.essaiDe == f0.id }; voir("chaque IA a sa version", essais.count == 2 && essais.allSatisfy { $0.attente["LISEZ.txt"]?.h == "choisi\n" }, "\(essais.map { $0.messages.last?.texte ?? "" })")
         if let e = essais.first { c.garderEssai(e) }; voir("une seule gardée", c.donnees.fils.allSatisfy { $0.essaiDe == nil } && c.fil?.attente["LISEZ.txt"]?.h == "choisi\n"); c.refuser(f0.id)
         // Une copie de travail, et deux dépôts dans une discussion montrée à côté.
-        await c.copie(de: p0, branche: "bob/copie"); let q = c.projet; voir("copie de travail", q?.copieDe == p0.id && c.git?.branche == "bob/copie", c.annonce ?? "")
+        await c.copie(de: p0, branche: "bob/copie"); await attendre(20) { c.git?.branche == "bob/copie" }; let q = c.projet; voir("copie de travail", q?.copieDe == p0.id && c.git?.branche == "bob/copie", c.annonce ?? "")
         if let f1 = c.fil, let q { c.changer(f1.id) { $0.plus = [p0.id] }; await c.relire(); voir("deux dépôts", c.fichiers.contains { $0.p == "@\(p0.nom)/LISEZ.txt" } && c.ou("@\(p0.nom)/LISEZ.txt")?.0 == p0.chemin); c.envoyer("Bonjour"); await attendre(20) { c.cours.isEmpty }; c.refuser(f1.id); c.acote(f0.id); await photo("a-cote"); c.cotes = []; await c.retirerCopie(q); voir("copie retirée", !c.donnees.projets.contains { $0.id == q.id }, c.annonce ?? "") }
         // GitHub, joué.
         c.github.cleEssai = "ghp_" + String(repeating: "a", count: 36)
@@ -172,17 +172,17 @@ enum EssaiCode {
         let v = Voix.commune; v.chantier = c; c.aller(f.id); await c.relire(); await photo("voix-repos")
         nonisolated(unsafe) var recus: [Voix.Dit] = []; let o = NotificationCenter.default.addObserver(forName: .dicte, object: nil, queue: nil) { if let d = $0.object as? Voix.Dit { recus.append(d) } }; defer { NotificationCenter.default.removeObserver(o) }
         c.donnees.yaps = nil; v.demarrer(.yap); v.compris("Je veux que le"); v.compris("Je veux que le panier garde les articles."); voir("yap : le texte arrive au fil de la voix", recus.last?.texte == "Je veux que le panier garde les articles." && recus.last?.fini == false)
-        await photo("yap"); await attendre(5) { recus.last?.fini == true }; v.compris("Et préviens-moi."); let n = c.fil?.messages.count; v.finir()
+        await photo("yap"); await attendre(8) { recus.last?.fini == true }; voir("yap : un silence termine la phrase", recus.last?.fini == true, v.etatEssai); v.compris("Et préviens-moi."); let n = c.fil?.messages.count; v.finir()
         voir("yap : fini, gardé, rien n’est parti", v.moment == .repos && c.donnees.yaps?.first?.texte == "Je veux que le panier garde les articles. Et préviens-moi." && c.fil?.messages.count == n, "\(String(describing: c.donnees.yaps))")
         v.boite = true; try? await Task.sleep(for: .milliseconds(600)); await photo("yaps"); v.boite = false; try? await Task.sleep(for: .milliseconds(500))
         // Une commande n'est pas écrite, et un accord ne se dit jamais.
-        v.demarrer(.yap); v.compris("Bob, passe en mode plan"); await attendre(5) { c.fil?.mode == .plan }; voir("yap : commande à Bob", c.fil?.mode == .plan && recus.last?.texte == ""); c.changer(f.id) { $0.mode = nil }
-        v.compris("Bob, accepte"); await attendre(5) { c.annonce == L("La voix ne peut pas le faire : c’est à vous de cliquer.") }; voir("yap : pas d’accord à la voix", c.annonce == L("La voix ne peut pas le faire : c’est à vous de cliquer.")); v.finir()
+        v.demarrer(.yap); v.compris("Bob, passe en mode plan"); await attendre(5) { c.fil?.mode == .plan }; voir("yap : commande à Bob", c.fil?.mode == .plan && recus.last?.texte == "", "\(v.etatEssai) mode \(String(describing: c.fil?.mode)) dit \(recus.suffix(3))"); c.changer(f.id) { $0.mode = nil }
+        v.compris("Bob, accepte"); await attendre(5) { c.annonce == L("La voix ne peut pas le faire : c’est à vous de cliquer.") }; voir("yap : pas d’accord à la voix", c.annonce == L("La voix ne peut pas le faire : c’est à vous de cliquer."), "\(v.etatEssai) annonce \(c.annonce ?? "-")"); v.finir()
         // Un appel : la demande part après un silence, Bob répond, puis il écoute de nouveau.
         c.transport = { _ in (200, sse(claude([#"{"type":"text_delta","text":"Oui, je vous entends."}"#], fin: "end_turn"))) }
         v.demarrer(.appel); v.compris("Tu m’entends ?"); await attendre(20) { v.bob || c.fil?.messages.last?.texte == "Oui, je vous entends." }; await photo("appel")
-        voir("appel : Bob répond", c.fil?.messages.last?.texte == "Oui, je vous entends."); await attendre(25) { !v.bob && !v.pense }; voir("appel : il écoute de nouveau", v.moment == .appel && !v.bob && !v.pense); v.raccrocher()
-        voir("raconte", Voix.recit(f)?.isEmpty == false); c.page = .outils; await photo("outils-voix"); voir("la voix s’arrête ailleurs", v.moment == .repos); c.aller(f.id)
+        voir("appel : Bob répond", c.fil?.messages.last?.texte == "Oui, je vous entends.", "\(v.etatEssai) occupé \(c.occupe(f.id)) dernier \(c.fil?.messages.last?.texte.prefix(80) ?? "-")"); await attendre(25) { !v.bob && !v.pense }; voir("appel : il écoute de nouveau", v.moment == .appel && !v.bob && !v.pense); v.raccrocher()
+        voir("raconte", Voix.recit(f)?.isEmpty == false); c.partieOutils = .voix; c.page = .outils; await photo("outils-voix"); voir("la voix s’arrête ailleurs", v.moment == .repos); c.partieOutils = .regles; c.aller(f.id)
     }
 
     static func lancer(_ etat: Etat) async {

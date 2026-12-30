@@ -42,6 +42,10 @@ final class Voix: NSObject, AVSpeechSynthesizerDelegate {
     @ObservationIgnored private var suite: (() -> Void)?
     override init() { super.init(); bouche.delegate = self }
 
+    /// Pour les essais : ce que la voix fait à cet instant.
+    var etatEssai: String { "\(moment) écoute \(ecoute) pause \(pause) bob \(bob) pense \(pense) partiel « \(partiel) » tours \(tours) chantier \(chantier != nil) question \(chantier?.question?.titre ?? "-") immobile \(Int(Date().timeIntervalSince(change)))" }
+    @ObservationIgnored private var tours = 0
+
     // MARK: Le micro
 
     /// La demande en cours, partagée avec le fil du son.
@@ -97,6 +101,7 @@ final class Voix: NSObject, AVSpeechSynthesizerDelegate {
     private func entendre(_ f: Double) { let v = onde.mesurer(f, ouvert: ecoute); if v { fort = Date() } }
     /// Un silence termine la phrase. Une pièce bruyante ne l'empêche pas : le texte qui ne bouge plus suffit.
     private func guetter() {
+        tours += 1
         guard ecoute else { if !partiel.isEmpty || tache != nil { partiel = ""; ecouter() }; return }
         if tache == nil, moteur.isRunning, Date().timeIntervalSince(change) > 0.5 { return ecouter() }
         let tu = Date().timeIntervalSince(max(change, fort)), immobile = Date().timeIntervalSince(change), assez = moment == .appel ? 1.3 : 0.9

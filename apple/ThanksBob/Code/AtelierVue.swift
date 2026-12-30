@@ -16,7 +16,7 @@ struct AtelierVue: View {
                     if c.donnees.bas { VSplitView { centreHaut.frame(minHeight: 220, maxHeight: .infinity); PanneauBas().frame(minHeight: 140, idealHeight: 250, maxHeight: .infinity) } } else { centreHaut }
                 }
                 .frame(minWidth: 420, maxWidth: .infinity).ignoresSafeArea(.container, edges: .top)
-                if c.donnees.droite && c.fil != nil || c.visitePanneau { PanneauDroit().repere(.panneau).ignoresSafeArea(.container, edges: .top).frame(minWidth: 440, idealWidth: 620, maxWidth: .infinity) }
+                if c.donnees.droite && c.fil != nil || c.visitePanneau { PanneauDroit().repere(.panneau).ignoresSafeArea(.container, edges: .top).frame(minWidth: c.cotes.isEmpty ? 440 : 300, idealWidth: c.cotes.isEmpty ? 620 : 340, maxWidth: .infinity) }
             }
         }
         .sheet(item: $c.relecture) { RelectureVue(r: $0) }
@@ -65,7 +65,7 @@ struct AtelierVue: View {
                             HStack { Text(x.titre).fontWeight(.semibold).lineLimit(1); Spacer(); Bouton("arrow.up.left.and.arrow.down.right", L("Mettre au premier plan")) { let a = f.id; c.cotes.removeAll { $0 == x.id }; c.aller(x.id); c.acote(a) }; Bouton("xmark", L("Fermer")) { c.cotes.removeAll { $0 == x.id } } }.font(.system(size: 13)).padding(.leading, 14).padding(.trailing, 8).frame(height: 38)
                             FilVue(fil: x)
                         }
-                        .frame(minWidth: 300).id(x.id)
+                        .frame(minWidth: 240).id(x.id)
                     }
                 }
             } else { AccueilWB() }

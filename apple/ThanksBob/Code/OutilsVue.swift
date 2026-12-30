@@ -8,12 +8,12 @@ struct OutilsVue: View {
     enum Partie: String, CaseIterable { case regles, voix, docs, mcp, taches, nuit, reprendre
         var nom: String { switch self { case .regles: L("Règles"); case .voix: L("Voix et yap"); case .docs: L("Savoir"); case .mcp: L("Serveurs MCP"); case .taches: L("Programmé"); case .nuit: L("Travail de nuit"); case .reprendre: L("Reprendre") } }
     }
-    @State var partie = Partie.regles
     var body: some View {
+        let partie = c.partieOutils
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text(L("Outils de Bob")).font(.title.bold())
-                HStack(spacing: 2) { ForEach(Partie.allCases, id: \.self) { p in Onglet(titre: p.nom, actif: partie == p) { partie = p } } }
+                HStack(spacing: 2) { ForEach(Partie.allCases, id: \.self) { p in Onglet(titre: p.nom, actif: partie == p) { c.partieOutils = p } } }
                 switch partie { case .regles: ReglesVue(); case .voix: VoixVue(); case .docs: SavoirVue(); case .mcp: McpVue(); case .taches: TachesVue(); case .nuit: NuitVue(); case .reprendre: ReprendreVue() }
             }
             .frame(maxWidth: 760, alignment: .leading).padding(28).frame(maxWidth: .infinity)
