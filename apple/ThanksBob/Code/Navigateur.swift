@@ -152,7 +152,7 @@ struct NavigateurVue: View {
                 Bouton("chevron.left", L("Page d’avant")) { n.vue.goBack() }.disabled(!n.recule)
                 Bouton("chevron.right", L("Page d’après")) { n.vue.goForward() }.disabled(!n.avance)
                 Bouton("arrow.clockwise", L("Actualiser")) { n.vue.reload() }.disabled(n.adresse.isEmpty)
-                TextField(L("Adresse, port ou page du projet"), text: $saisie).textFieldStyle(.plain).font(.system(size: 13)).padding(.horizontal, 10).frame(height: 30).cadre(Palette.champ, coins: 8).onSubmit { n.aller(saisie) }
+                TextField(L("Adresse, port ou page du projet"), text: $saisie).textFieldStyle(.plain).font(.wb(size: 13)).padding(.horizontal, 10).frame(height: 30).cadre(Palette.champ, coins: 8).onSubmit { n.aller(saisie) }
                 Menu { ForEach(Navigateur.Taille.allCases, id: \.self) { t in Button { n.taille = t } label: { Label(t.nom, systemImage: t.image) } } } label: { Image(systemName: n.taille.image).accessibilityLabel(L("Taille de l’écran")) }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().help(L("Taille de l’écran"))
                 Bouton("cursorarrow.rays", L("Choisir un élément"), actif: n.choisit) { Task { await n.pointer() } }.disabled(n.adresse.isEmpty)
                 Bouton("scribble", L("Dessiner sur la page"), actif: n.dessine) { n.traces = []; n.dessine.toggle() }.disabled(n.adresse.isEmpty)
@@ -176,7 +176,7 @@ struct NavigateurVue: View {
             }
             Trait()
             if let p = n.panne { vide(p) } else if n.adresse.isEmpty { vide(L("Tapez l’adresse de votre site, ou ouvrez une page du projet.")) } else { page(n) }
-            if !n.erreurs.isEmpty { Trait(); HStack { Image(systemName: "exclamationmark.triangle").foregroundStyle(Palette.rouge); Text(n.erreurs.last ?? "").lineLimit(1).truncationMode(.tail); Spacer(); Button(L("Corriger avec Bob")) { c.envoyer(L("La page \(n.adresse) écrit ces erreurs. Trouvez la cause et corrigez-la :") + "\n\n```\n\(n.erreurs.suffix(12).joined(separator: "\n"))\n```") }.buttonStyle(Second()).disabled(c.fil == nil) }.font(.system(size: 12)).padding(8) }
+            if !n.erreurs.isEmpty { Trait(); HStack { Image(systemName: "exclamationmark.triangle").foregroundStyle(Palette.rouge); Text(n.erreurs.last ?? "").lineLimit(1).truncationMode(.tail); Spacer(); Button(L("Corriger avec Bob")) { c.envoyer(L("La page \(n.adresse) écrit ces erreurs. Trouvez la cause et corrigez-la :") + "\n\n```\n\(n.erreurs.suffix(12).joined(separator: "\n"))\n```") }.buttonStyle(Second()).disabled(c.fil == nil) }.font(.wb(size: 12)).padding(8) }
         }
         .onChange(of: n.adresse, initial: true) { saisie = n.adresse }
     }

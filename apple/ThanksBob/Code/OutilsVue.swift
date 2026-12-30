@@ -4,17 +4,20 @@ import SwiftUI
 
 /// Ce que Bob peut faire de plus, réglé à un seul endroit.
 struct OutilsVue: View {
+    /// Une seule partie, pour les réglages.
+    var seule: Partie?
     @Environment(Chantier.self) private var c
     enum Partie: String, CaseIterable { case regles, voix, docs, mcp, flux, taches, nuit, reprendre
         var nom: String { switch self { case .regles: L("Règles"); case .voix: L("Voix et yap"); case .docs: L("Savoir"); case .mcp: L("Serveurs MCP"); case .flux: L("Suites"); case .taches: L("Programmé"); case .nuit: L("Travail de nuit"); case .reprendre: L("Reprendre") } }
     }
     var body: some View {
-        let partie = c.partieOutils
+        let partie = seule ?? c.partieOutils
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text(L("Outils de Bob")).font(.title.bold())
-                HStack(spacing: 2) { ForEach(Partie.allCases, id: \.self) { p in Onglet(titre: p.nom, actif: partie == p) { c.partieOutils = p } } }
+                Text(seule?.nom ?? L("Outils de Bob")).font(.title.bold())
+                if seule == nil { HStack(spacing: 2) { ForEach(Partie.allCases, id: \.self) { p in Onglet(titre: p.nom, actif: partie == p) { c.partieOutils = p } } } }
                 switch partie { case .regles: ReglesVue(); case .voix: VoixVue(); case .docs: SavoirVue(); case .mcp: McpVue(); case .flux: FluxVue(); case .taches: TachesVue(); case .nuit: NuitVue(); case .reprendre: ReprendreVue() }
+                if seule == .regles { SavoirVue() }
             }
             .frame(maxWidth: 760, alignment: .leading).padding(28).frame(maxWidth: .infinity)
         }
@@ -23,8 +26,8 @@ struct OutilsVue: View {
 private struct Zone: View {
     let vide: String; @Binding var t: String; var haut: CGFloat = 180
     var body: some View {
-        TextEditor(text: $t).font(.system(size: 13)).scrollContentBackground(.hidden).padding(8).frame(height: haut).cadre(Palette.champ)
-            .overlay(alignment: .topLeading) { if t.isEmpty { Text(vide).font(.system(size: 13)).foregroundStyle(Palette.doux).padding(.horizontal, 13).padding(.vertical, 8).allowsHitTesting(false) } }
+        TextEditor(text: $t).font(.wb(size: 13)).scrollContentBackground(.hidden).padding(8).frame(height: haut).cadre(Palette.champ)
+            .overlay(alignment: .topLeading) { if t.isEmpty { Text(vide).font(.wb(size: 13)).foregroundStyle(Palette.doux).padding(.horizontal, 13).padding(.vertical, 8).allowsHitTesting(false) } }
     }
 }
 private struct ReglesVue: View {
@@ -95,14 +98,14 @@ private struct McpVue: View {
                 ForEach(m.liste) { s in
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
-                            Button { ouvert = ouvert == s.id ? nil : s.id } label: { HStack { Image(systemName: ouvert == s.id ? "chevron.down" : "chevron.right").font(.system(size: 10)); Text(s.nom).bold(); etat(s) }.contentShape(.rect) }.buttonStyle(.plain)
+                            Button { ouvert = ouvert == s.id ? nil : s.id } label: { HStack { Image(systemName: ouvert == s.id ? "chevron.down" : "chevron.right").font(.wb(size: 10)); Text(s.nom).bold(); etat(s) }.contentShape(.rect) }.buttonStyle(.plain)
                             Spacer()
                             if m.etats[s.id] == .connexion { Button(L("Se connecter")) { Task { await m.connecter(s) } }.buttonStyle(Premier()) } else if case .panne = m.etats[s.id] { Button(L("Réessayer")) { Task { await m.ouvrir(s) } }.buttonStyle(Second()) }
                             Bouton("trash", L("Retirer \(s.nom)")) { m.retirer(s) }
                         }
                         if m.etats[s.id] == .connexion { HStack { SecureField(L("ou collez une clé"), text: Binding { cles[s.id] ?? "" } set: { cles[s.id] = $0 }).textFieldStyle(.plain).padding(.horizontal, 10).frame(height: 32).cadre(Palette.champ, coins: 8); Button(L("Enregistrer")) { m.poserCle(s, cles[s.id] ?? ""); cles[s.id] = nil }.buttonStyle(Second()).disabled((cles[s.id] ?? "").isEmpty) } }
                         if ouvert == s.id {
-                            Text(s.url ?? s.commande ?? "").font(.system(size: 12, design: .monospaced)).foregroundStyle(Palette.doux).textSelection(.enabled)
+                            Text(s.url ?? s.commande ?? "").font(.wb(size: 12, design: .monospaced)).foregroundStyle(Palette.doux).textSelection(.enabled)
                             Toggle(L("Laisser Bob s’en servir sans demander"), isOn: Binding { s.libre == true } set: { v in m.changer(s) { $0.libre = v ? true : nil } }).toggleStyle(.switch).controlSize(.small)
                             ForEach(m.outils[s.id] ?? []) { o in Toggle(isOn: Binding { !(s.coupes ?? []).contains(o.nom) } set: { v in m.changer(s) { x in var l = (x.coupes ?? []).filter { $0 != o.nom }; if !v { l.append(o.nom) }; x.coupes = l.isEmpty ? nil : l } }) { Text(o.nom); if !o.dit.isEmpty { Text(o.dit).lineLimit(2) } }.toggleStyle(.checkbox) }
                         }
@@ -242,7 +245,7 @@ private struct NuitVue: View {
     }
     private func etat(_ t: Travail) -> String {
         switch t.etape {
-        case .marche: L("Bob travaille depuis \(t.le.formatted(date: .omitted, time: .shortened))") + (t.geste.isEmpty ? "" : " · " + t.geste)
+        case .marche: L("Bob travaille depuis \(Heures.heure(t.le))") + (t.geste.isEmpty ? "" : " · " + t.geste)
         case .fini: t.change ? L("Terminé, à reprendre") : L("Terminé, aucun fichier changé")
         case .absent: L("Le serveur n’a plus ce travail")
         case .rate, .coupe: L("Arrêté avant la fin") + (t.erreur.isEmpty ? "" : " : " + t.erreur)

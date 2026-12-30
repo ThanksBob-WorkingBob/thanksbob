@@ -84,7 +84,8 @@ extension Notification.Name { static let joindre = Notification.Name("workingbob
 enum Images {
     static let place = URL.applicationSupportDirectory.appending(path: "images")
     /// Assez grande pour être lue par une IA, pas plus : une image coûte des tokens.
-    static func reduire(_ i: NSImage, max: CGFloat = 1400) -> Data? {
+    static func reduire(_ i: NSImage, max: CGFloat? = nil) -> Data? {
+        let max = max ?? CGFloat(Alerte.commune.chantier?.aise.img.flatMap { $0 > 0 ? $0 : nil } ?? 1400)
         guard let c = i.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
         let k = min(1, max / CGFloat(Swift.max(c.width, c.height))), l = Int(CGFloat(c.width) * k), h = Int(CGFloat(c.height) * k); guard l > 0, h > 0 else { return nil }
         guard let x = CGContext(data: nil, width: l, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
@@ -118,7 +119,7 @@ extension Chantier {
 
     /// La suite proposée au curseur. Rien si la personne ne l'a pas demandée ou si le fichier peut contenir un secret.
     func suite(_ p: String, _ texte: String, _ pos: Int) async -> String? {
-        guard !Depot.secret(p), texte.utf16.count < 400_000, let x = petite else { return nil }
+        guard !Depot.secret(p), texte.utf16.count < 400_000, let x = ia(aise.tabia) ?? petite else { return nil }
         let f = Proposer.fenetre(texte, pos), (s, t) = Proposer.suite(p, texte, pos, f)
         return (try? await courte(x, s, t, max: 1200)).flatMap { Proposer.ajout($0, texte, pos, f) }
     }
@@ -161,22 +162,23 @@ extension Chantier {
     /// Les règles de la personne, puis celles que chaque dépôt écrit pour les IA.
     func regles(_ f: Fil) async -> String {
         var t = (donnees.regles ?? "").trimmingCharacters(in: .whitespacesAndNewlines); if !t.isEmpty { t = "\n\n" + L("Règles de la personne :") + "\n" + String(t.prefix(8000)) }
-        for (pre, p) in lieux(f) {
+        if aise.sansregles != true { for (pre, p) in lieux(f) {
             let l: [Lecture] = (try? await Liaison.commune.faire(.lire(p.chemin, ["AGENTS.md", "CLAUDE.md", ".cursorrules"]))) ?? []
             if let h = l.compactMap(\.h).first(where: { !$0.isEmpty }) { t += "\n\n" + L("Règles écrites dans le dépôt \(p.nom)\(pre.isEmpty ? "" : " (\(pre))") :") + "\n" + String(h.prefix(16000)) }
-        }
+        } }
         return t
     }
     func competences(_ f: Fil) async -> [(c: Savoir.Competence, dit: String)] {
-        guard let p = donnees.projets.first(where: { $0.id == f.projet }) else { return [] }
-        let l: [String] = (try? await Liaison.commune.faire(.liste(p.chemin), Liste.self))?.l.map(\.p) ?? [], c = Savoir.competences(l); guard !c.isEmpty else { return [] }
+        let miennes = Preferences.guides(aise.compet ?? "").map { (c: Savoir.Competence(nom: Preferences.mot($0.nom), p: ""), dit: String($0.texte.split(separator: "\n").first ?? "").prefix(160).description) }
+        guard let p = donnees.projets.first(where: { $0.id == f.projet }) else { return miennes }
+        let l: [String] = (try? await Liaison.commune.faire(.liste(p.chemin), Liste.self))?.l.map(\.p) ?? [], c = Savoir.competences(l); guard !c.isEmpty else { return miennes }
         let t: [Lecture] = (try? await Liaison.commune.faire(.lire(p.chemin, c.map(\.p)))) ?? []
-        return zip(c, t).compactMap { a, b in b.h.map { (a, String(Savoir.entete($0).dit.prefix(200))) } }
+        return miennes + zip(c, t).compactMap { a, b in b.h.map { (a, String(Savoir.entete($0).dit.prefix(200))) } }
     }
 
     /// Les outils ajoutés à ceux des fichiers.
     func outilsPlus(_ f: Fil, _ x: IA, _ competences: [(c: Savoir.Competence, dit: String)]) -> [OutilIA] {
-        var l = [OutilIA(nom: "chercher_sens", dit: "Find the passages of the project that do something, described in plain words, when the exact name is unknown. Returns path:lines and the code.", valeurs: [("question", "string", "What the code does.")], voulues: ["question"])]
+        var l = aise.sansindex == true ? [] : [OutilIA(nom: "chercher_sens", dit: "Find the passages of the project that do something, described in plain words, when the exact name is unknown. Returns path:lines and the code.", valeurs: [("question", "string", "What the code does.")], voulues: ["question"])]
         let docs = Savoir.docs(donnees.docs ?? "")
         if !docs.isEmpty { l.append(OutilIA(nom: "documentation", dit: "Read the documentation chosen by the person: \(docs.map(\.nom).joined(separator: ", ")). Returns the closest extracts.", valeurs: [("nom", "string", "Name from the list."), ("question", "string", "What to look for.")], voulues: ["nom", "question"])) }
         if !competences.isEmpty { l.append(OutilIA(nom: "competence", dit: "Read a skill written for this project before doing the task it covers:\n" + competences.map { "- \($0.c.nom): \($0.dit)" }.joined(separator: "\n"), valeurs: [("nom", "string", "Name from the list.")], voulues: ["nom"])) }
@@ -194,7 +196,8 @@ extension Chantier {
             note(Etape(.lu, d.nom)); return try await lireDoc(d, a["question"]?.string ?? "")
         case "competence":
             guard let c = await competences(f).first(where: { $0.c.nom == a["nom"]?.string }), let p = donnees.projets.first(where: { $0.id == f.projet }) else { throw Atelier.Panne("No skill has this name.") }
-            note(Etape(.lu, c.c.nom)); let l: [Lecture] = try await Liaison.commune.faire(.lire(p.chemin, [c.c.p])); return Savoir.entete(l.first?.h ?? "").reste
+            note(Etape(.lu, c.c.nom)); if c.c.p.isEmpty { return Preferences.guides(aise.compet ?? "").first { Preferences.mot($0.nom) == c.c.nom }?.texte }
+            let l: [Lecture] = try await Liaison.commune.faire(.lire(p.chemin, [c.c.p])); return Savoir.entete(l.first?.h ?? "").reste
         case "page_ouvrir", "page_lire", "page_cliquer", "page_ecrire":
             guard aise.navia == true, page == .fil(f.id) else { throw Atelier.Panne("The person is not looking at this conversation. The browser is not available.") }
             note(Etape(.lu, a["adresse"]?.string ?? navigateur.adresse)); return try await navigateur.agir(n, a, f.id)

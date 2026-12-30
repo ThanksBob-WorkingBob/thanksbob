@@ -1,58 +1,5 @@
 import SwiftUI
 
-struct Reglages: View {
-    @Environment(Etat.self) private var etat
-    @State private var langue = Langue.ici
-    @Environment(Chantier.self) private var chantier
-    @State private var legal = false
-    @State private var taille = CGSize.zero
-
-    var body: some View {
-        @Bindable var etat = etat
-        Form {
-            ApparenceWB(c: chantier)
-            ReglagesConfort(c: chantier)
-            CompteurEau(litres: etat.donnees.eau ?? 0)
-            Picker("Langue", selection: $langue) { ForEach(Langue.toutes, id: \.self) { Text(verbatim: Langue.nom($0)).tag($0) } }
-                .onChange(of: langue) { Langue.choisir(langue) }
-            if langue != Langue.ici { Text("Fermez Working Bob, puis rouvrez-le pour changer de langue.").foregroundStyle(.secondary) }
-            Section {
-                Toggle(isOn: Binding { etat.donnees.sansAnimations != true } set: { etat.donnees.sansAnimations = !$0 }) {
-                    Text("Animations")
-                    Text("La mascotte")
-                }
-            }
-            Souvenirs()
-            LabeledContent("Vos discussions", value: String(localized: "Restent sur cet appareil")).repere(.prive)
-            Section {
-                Button("Revoir la visite guidée", systemImage: "sparkles") { chantier.visiter(0) }.repere(.revoir)
-                Button("Choisir une IA", systemImage: "square.and.arrow.down") { etat.listeIA = true }
-                Button("Informations légales", systemImage: "doc.text") { legal = true }
-            } footer: {
-                VStack(spacing: 4) {
-                    Text(verbatim: "Working Bob \(Version.ici) · \(Self.appareil)")
-                    Text("Affichage \(Int(taille.width)) × \(Int(taille.height))").monospacedDigit()
-                }
-                .font(.footnote)
-                .frame(maxWidth: .infinity)
-                .padding(.top, 20)
-                .textSelection(.enabled)
-            }
-            .buttonStyle(.borderless)
-        }
-        .formStyle(.grouped)
-        .scrollContentBackground(.hidden)
-        .navigationTitle("Réglages")
-        // La place réelle de la page, marges du système comprises : elle sert à corriger l'affichage sur un appareil précis.
-        .onGeometryChange(for: CGSize.self) { CGSize(width: $0.size.width + $0.safeAreaInsets.leading + $0.safeAreaInsets.trailing, height: $0.size.height + $0.safeAreaInsets.top + $0.safeAreaInsets.bottom) } action: { taille = $0 }
-        .sheet(isPresented: $legal) { InfosLegales() }
-    }
-
-    private static var appareil: String {
-        "app Mac"
-    }
-}
-
 struct InfosLegales: View {
     /// Le terminal de Working Bob : sa licence demande de reproduire ce texte.
     private static let swiftTerm = """

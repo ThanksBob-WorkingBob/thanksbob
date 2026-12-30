@@ -89,5 +89,5 @@ public struct GitHub: Sendable {
         return s
     }
     /// `tete` : la version relue. Si quelqu'un a envoyé autre chose depuis, GitHub refuse.
-    public func fusionner(_ d: String, _ n: Int, tete: String) async throws { _ = try await api("\(place(d))/pulls/\(n)/merge", "PUT", ["sha": .texte(tete), "merge_method": "squash"]) }
+    public func fusionner(_ d: String, _ n: Int, tete: String, methode: String = "squash") async throws { _ = try await api("\(place(d))/pulls/\(n)/merge", "PUT", ["sha": .texte(tete), "merge_method": .texte(methode)]) }
 }

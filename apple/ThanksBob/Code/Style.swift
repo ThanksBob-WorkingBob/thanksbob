@@ -7,12 +7,36 @@ import SwiftUI
 final class TeinteMac: @unchecked Sendable {
     static let commun = TeinteMac()
     private(set) var t = Teintes(Couleurs())
+    /// Les polices et l'opacité du verre choisies.
+    private(set) var police = Police()
+    private(set) var opacite = 0.0
     @ObservationIgnored private var choix = Couleurs()
     private static var macClair: Bool { UserDefaults.standard.string(forKey: "AppleInterfaceStyle") != "Dark" }
     private init() {
         DistributedNotificationCenter.default().addObserver(forName: Notification.Name("AppleInterfaceThemeChangedNotification"), object: nil, queue: .main) { [weak self] _ in self.map { $0.poser($0.choix) } }
     }
+    func poser(_ a: Confort) { let p = Police(nom: a.policeNom, mono: a.mono, corps: a.corps ?? 14, code: a.tcode ?? 13); if p != police { police = p }; let o = Double(a.verre ?? 0) / 100; if o != opacite { opacite = o }; Heures.choix = a.heure ?? 0 }
     func poser(_ c: Couleurs) { choix = c; let n = Teintes(c, systemeClair: Self.macClair); if n != t { t = n } }
+}
+
+/// Les polices de l'application : celles du Mac, sauf si la personne en écrit une autre. Un nom inconnu laisse celles du Mac.
+struct Police: Equatable, Sendable {
+    var nom: String?, mono: String?, corps = 14, code = 13
+    init(nom: String? = nil, mono: String? = nil, corps: Int = 14, code: Int = 13) { self.nom = Self.connue(nom); self.mono = Self.connue(mono); self.corps = corps; self.code = code }
+    private static func connue(_ n: String?) -> String? { n.map { $0.trimmingCharacters(in: .whitespaces) }.flatMap { $0.isEmpty || NSFont(name: $0, size: 12) == nil && !NSFontManager.shared.availableFontFamilies.contains($0) ? nil : $0 } }
+    var k: CGFloat { CGFloat(corps) / 14 }
+    private static func ns(_ n: String?, _ t: CGFloat) -> NSFont? { n.flatMap { NSFont(name: $0, size: t) ?? NSFontManager.shared.font(withFamily: $0, traits: [], weight: 5, size: t) } }
+    static func nsTexte(_ t: CGFloat) -> NSFont { let p = TeinteMac.commun.police; return ns(p.nom, t * p.k) ?? .systemFont(ofSize: t * p.k) }
+    static func nsCode(_ t: CGFloat) -> NSFont { ns(TeinteMac.commun.police.mono, t) ?? .monospacedSystemFont(ofSize: t, weight: .regular) }
+}
+extension Font {
+    /// La police de tout l'écran.
+    static func wb(size: CGFloat, weight: Font.Weight = .regular, design: Font.Design = .default) -> Font {
+        let p = TeinteMac.commun.police
+        if design == .monospaced { return p.mono.map { .custom($0, fixedSize: size).weight(weight) } ?? .system(size: size, weight: weight, design: .monospaced) }
+        if design == .default, let n = p.nom { return .custom(n, fixedSize: size * p.k).weight(weight) }
+        return .system(size: size * p.k, weight: weight, design: design)
+    }
 }
 
 /// Les couleurs de Working Bob, les mêmes que sur Windows et Linux : Atelier/Themes.swift.
@@ -55,7 +79,7 @@ struct Bouton: View {
     @State private var dessus = false
     init(_ i: String, _ n: String, actif: Bool = false, _ a: @escaping () -> Void) { image = i; nom = n; self.actif = actif; action = a }
     var body: some View {
-        Button(action: action) { Image(systemName: image).font(.system(size: 13, weight: .medium)).frame(width: 32, height: 30).background(actif || dessus ? Palette.touche : .clear, in: .capsule).contentShape(.rect) }
+        Button(action: action) { Image(systemName: image).font(.wb(size: 13, weight: .medium)).frame(width: 32, height: 30).background(actif || dessus ? Palette.touche : .clear, in: .capsule).contentShape(.rect) }
             .buttonStyle(.plain).foregroundStyle(actif ? Palette.encre : Palette.doux).help(nom).accessibilityLabel(nom).onHover { dessus = $0 }
     }
 }
@@ -64,8 +88,8 @@ struct Onglet: View {
     init(titre: String, actif: Bool, fermer: (() -> Void)? = nil, action: @escaping () -> Void) { self.titre = titre; self.actif = actif; self.fermer = fermer; self.action = action }
     var body: some View {
         HStack(spacing: 4) {
-            Button(action: action) { Text(titre).font(.system(size: 13, weight: actif ? .semibold : .regular)).lineLimit(1).padding(.vertical, 6).contentShape(.rect) }.buttonStyle(.plain)
-            if let fermer { Button(action: fermer) { Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).frame(width: 18, height: 18).contentShape(.rect) }.buttonStyle(.plain).foregroundStyle(Palette.doux).accessibilityLabel(L("Fermer \(titre)")) }
+            Button(action: action) { Text(titre).font(.wb(size: 13, weight: actif ? .semibold : .regular)).lineLimit(1).padding(.vertical, 6).contentShape(.rect) }.buttonStyle(.plain)
+            if let fermer { Button(action: fermer) { Image(systemName: "xmark").font(.wb(size: 9, weight: .bold)).frame(width: 18, height: 18).contentShape(.rect) }.buttonStyle(.plain).foregroundStyle(Palette.doux).accessibilityLabel(L("Fermer \(titre)")) }
         }
         .padding(.horizontal, 10).foregroundStyle(actif ? Palette.encre : Palette.doux).background(actif ? Palette.touche : .clear, in: .capsule).fixedSize()
         .accessibilityAddTraits(actif ? .isSelected : [])
@@ -79,7 +103,7 @@ struct LigneMenu<Droite: View>: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 10) { if !image.isEmpty { Image(systemName: image).frame(width: 18).foregroundStyle(Palette.doux) }; Text(titre).lineLimit(1); Spacer(minLength: 0); droite }
-                .font(.system(size: 13.5)).padding(.horizontal, 10).frame(height: 34).background(choisie ? Palette.touche : dessus ? Palette.touche.opacity(0.5) : .clear, in: .rect(cornerRadius: 11, style: .continuous)).contentShape(.rect)
+                .font(.wb(size: 13.5)).padding(.horizontal, 10).frame(height: 34).background(choisie ? Palette.touche : dessus ? Palette.touche.opacity(0.5) : .clear, in: .rect(cornerRadius: 11, style: .continuous)).contentShape(.rect)
         }
         .buttonStyle(.plain).onHover { dessus = $0 }.accessibilityAddTraits(choisie ? .isSelected : [])
     }
@@ -93,7 +117,7 @@ extension EnvironmentValues {
 }
 extension View {
     /// Liquid Glass, pour ce qui flotte au-dessus du contenu : le menu, les barres, la zone de texte, les cartes.
-    func verre(_ coins: CGFloat = 20, teinte: Color? = nil) -> some View { environment(\.surVerre, true).glassEffect(.regular.tint(teinte ?? (Palette.t.clair ? nil : Color.white.opacity(0.07))), in: .rect(cornerRadius: coins, style: .continuous)).overlay { RoundedRectangle(cornerRadius: coins, style: .continuous).strokeBorder(Palette.encre.opacity(0.09)).allowsHitTesting(false) } }
+    func verre(_ coins: CGFloat = 20, teinte: Color? = nil) -> some View { environment(\.surVerre, true).background { if TeinteMac.commun.opacite > 0 { RoundedRectangle(cornerRadius: coins, style: .continuous).fill(Palette.nuit.opacity(TeinteMac.commun.opacite)) } }.glassEffect(.regular.tint(teinte ?? (Palette.t.clair ? nil : Color.white.opacity(0.07))), in: .rect(cornerRadius: coins, style: .continuous)).overlay { RoundedRectangle(cornerRadius: coins, style: .continuous).strokeBorder(Palette.encre.opacity(0.09)).allowsHitTesting(false) } }
     /// Une carte du contenu, ou un champ : jamais en verre, juste un voile.
     func cadre(_ fond: Color = Palette.carte, coins: CGFloat = 14) -> some View { background(fond.opacity(0.72), in: .rect(cornerRadius: coins, style: .continuous)).overlay { RoundedRectangle(cornerRadius: coins, style: .continuous).strokeBorder(Palette.trait.opacity(0.6)) } }
 }
@@ -102,7 +126,7 @@ struct Premier: ButtonStyle {
     @Environment(\.isEnabled) private var ouvert
     @Environment(\.surVerre) private var surVerre
     func makeBody(configuration: Configuration) -> some View {
-        let l = configuration.label.font(.system(size: 13.5, weight: .semibold)).lineLimit(1).fixedSize().foregroundStyle(Palette.surBleu).padding(.horizontal, 16).frame(minHeight: 34)
+        let l = configuration.label.font(.wb(size: 13.5, weight: .semibold)).lineLimit(1).fixedSize().foregroundStyle(Palette.surBleu).padding(.horizontal, 16).frame(minHeight: 34)
         Group { if surVerre { l.background(Palette.bleu.opacity(configuration.isPressed ? 0.8 : 1), in: .capsule) } else { l.background(Palette.bleu, in: .capsule).glassEffect(.regular.interactive(), in: .capsule) } }.contentShape(.capsule).opacity(ouvert ? 1 : 0.45)
     }
 }
@@ -110,7 +134,7 @@ struct Second: ButtonStyle {
     @Environment(\.isEnabled) private var ouvert
     @Environment(\.surVerre) private var surVerre
     func makeBody(configuration: Configuration) -> some View {
-        let l = configuration.label.font(.system(size: 13, weight: .medium)).lineLimit(1).fixedSize().foregroundStyle(Palette.encre).padding(.horizontal, 14).frame(minHeight: 32)
+        let l = configuration.label.font(.wb(size: 13, weight: .medium)).lineLimit(1).fixedSize().foregroundStyle(Palette.encre).padding(.horizontal, 14).frame(minHeight: 32)
         Group { if surVerre { l.background(Palette.touche.opacity(configuration.isPressed ? 0.6 : 1), in: .capsule) } else { l.glassEffect(.regular.interactive(), in: .capsule) } }.contentShape(.capsule).opacity(ouvert ? 1 : 0.45)
     }
 }

@@ -19,6 +19,23 @@ struct Confort: Codable, Equatable {
     var voix: String?
     /// Suites d'étapes : plusieurs demandes préparées d'avance.
     var flux: [Flux]?
+    // Les mêmes réglages que sur PC : docs/js/fenetre.js. Le réglage du début ne s'écrit pas.
+    /// Général : messages, menu, confirmations, jauges, heure, fermeture.
+    var besoin: Bool?, sansappli: Bool?, nins: Bool?, aplat: Bool?, ordre: String?, encours: Bool?, sansnav: [String]?
+    var carch: Bool?, cepingle: Bool?, cterm: Bool?, reste: Bool?, heure: Int?, quitter: String?, sanseveil: Bool?
+    /// Apparence : verre, largeurs, polices.
+    var verre: Int?, pd: String?, tailles: Tailles?, panfil: String?, effortvue: String?, sansmaths: Bool?
+    var policeNom: String?, corps: Int?, mono: String?, tcode: Int?, retour: Bool?
+    /// Discussion.
+    var envoi: String?, sansregles: Bool?, sansindex: Bool?, relance: String?, ctrlinverse: Bool?, riche: Bool?, img: Int?, fin: Bool?, fils: String?
+    var etapes: String?, sanscout: Bool?, oufichier: String?, annonce: String?, titrefil: Bool?, longueur: String?, ton: String?, tu: Bool?, souhaits: String?
+    /// Conversations.
+    var closToutes: Bool?, closfusion: Bool?, matin: Int?, reports: String?, iadef: String?, effdef: String?, lieudef: String?, clonehote: Bool?, depart: String?, secours: String?
+    /// Modifications et GitHub, éditeur, outils des abonnements, essais.
+    var acces: String?, tirer: Bool?, sanslocal: Bool?, guides: String?, sanscredit: Bool?, difcote: Bool?, difesp: Bool?, difouvert: Bool?, difcoul: String?, difpan: Bool?, fusion: String?, fusionDer: String?
+    var tabia: String?, compet: String?, sanspoints: Bool?, outils: [String: ReglagesOutil]?, sansusage: [String]?, groupefond: Bool?, compactfond: Bool?, etapesvieux: Bool?
+    /// La taille des sections, quand la personne a tiré leur bord.
+    struct Tailles: Codable, Equatable { var menu: Double?, droite: Double?, fichiers: Double?, bas: Double?, ecrire: Double? }
     struct Flux: Codable, Equatable, Identifiable { var id = UUID(), nom: String, etapes: [String] }
 
     var k: CGFloat { CGFloat(min(160, max(80, taille ?? 100))) / 100 }
@@ -34,8 +51,8 @@ final class Alerte: NSObject, UNUserNotificationCenterDelegate {
     private var essai: Bool { ProcessInfo.processInfo.environment["THANKSBOB_ESSAI"] != nil }
     /// Ce qui aurait été montré, pour les essais.
     private(set) var dernier: String?
-    func dire(_ titre: String, _ t: String, _ fil: UUID?, essai force: Bool = false) {
-        guard force || !NSApp.isActive, chantier?.donnees.confort?.sansNotif != true else { return }; dernier = titre; if essai { return }
+    func dire(_ titre: String, _ t: String, _ fil: UUID?, essai force: Bool = false, calme: Bool = false) {
+        guard force || !NSApp.isActive, chantier?.donnees.confort?.sansNotif != true else { return }; if calme, chantier?.donnees.confort?.besoin == true { return }; dernier = titre; if essai { return }
         let c = UNUserNotificationCenter.current(); c.delegate = self
         let n = UNMutableNotificationContent(); n.title = titre; n.body = String(t.prefix(180)); n.sound = .default; if let fil { n.userInfo = ["fil": fil.uuidString] }
         Task { guard (try? await c.requestAuthorization(options: [.alert, .sound])) == true else { return }; try? await c.add(UNNotificationRequest(identifier: UUID().uuidString, content: n, trigger: nil)) }
@@ -58,30 +75,49 @@ extension Chantier {
     func visible(_ f: Fil) -> Bool { f.essaiDe == nil && f.range != true && (f.revient ?? .distantPast) <= Date() && (!f.messages.isEmpty || page == .fil(f.id)) }
     var groupes: [String] { Array(Set(donnees.fils.compactMap(\.groupe))).sorted { $0.localizedStandardCompare($1) == .orderedAscending } }
     func renommer(_ id: UUID, _ n: String) { let x = n.trimmingCharacters(in: .whitespacesAndNewlines); changer(id) { $0.nom = x.isEmpty ? nil : String(x.prefix(120)) } }
-    func ranger(_ id: UUID) {
-        guard let f = donnees.fils.first(where: { $0.id == id }) else { return }; let r = f.range != true
+    func ranger(_ id: UUID, sur: Bool = false) {
+        guard let f = donnees.fils.first(where: { $0.id == id }) else { return }
+        if !sur, f.range != true, aise.carch == true { return demander(L("Archiver cette discussion ?"), L("Elle reste dans les archives. Rien n’est effacé."), oui: L("Archiver")) { if $0 { self.ranger(id, sur: true) } } }
+        let r = f.range != true
         changer(id) { $0.range = r ? true : nil; if r { $0.epingle = nil } }; if r, page == .fil(id) { accueillir() }; cotes.removeAll { $0 == id }
         annonce = r ? L("Discussion archivée") : L("Discussion sortie des archives"); defaire = { [weak self] in self?.changer(id) { $0.range = f.range; $0.epingle = f.epingle } }
     }
+    /// Une pull request vient d'être fusionnée ici : sa discussion se range, si la personne l'a choisi.
+    func fusionnee(_ url: String, _ methode: String) {
+        aise.fusionDer = methode; guard aise.closfusion == true, !url.isEmpty else { return }
+        for f in donnees.fils where f.range != true && !occupe(f.id) && (f.pr == url || f.messages.contains { !$0.deMoi && $0.texte.contains(url) }) { changer(f.id) { $0.range = true } }
+    }
+    func epingler(_ id: UUID) {
+        guard let f = donnees.fils.first(where: { $0.id == id }) else { return }; let faire = { self.changer(id) { $0.epingle = f.epingle == true ? nil : true; $0.range = nil } }
+        if f.epingle == true, aise.cepingle == true { demander(L("Désépingler cette discussion ?"), f.titre, oui: L("Désépingler")) { if $0 { faire() } } } else { faire() }
+    }
     func reporter(_ id: UUID, _ d: Date) {
         changer(id) { $0.revient = d }; if page == .fil(id) { accueillir() }; cotes.removeAll { $0 == id }
-        annonce = L("La discussion reviendra \(d.formatted(.dateTime.weekday(.wide).day().month().hour().minute()))"); defaire = { [weak self] in self?.changer(id) { $0.revient = nil } }
+        annonce = L("La discussion reviendra \(Heures.dire(d))"); defaire = { [weak self] in self?.changer(id) { $0.revient = nil } }
     }
-    static var moments: [(String, Date)] {
-        let c = Calendar.current, d = Date(), matin = { (n: Int) in c.date(bySettingHour: 9, minute: 0, second: 0, of: c.date(byAdding: .day, value: n, to: d)!)! }
+    var moments: [(String, Date)] {
+        let c = Calendar.current, d = Date(), h = aise.matin ?? 9, matin = { (n: Int) in c.date(bySettingHour: h, minute: 0, second: 0, of: c.date(byAdding: .day, value: n, to: d)!)! }
+        if let q = aise.reports { let l = Preferences.moments(q, de: d, matin: h).map { ($0.nom, $0.le) }; if !l.isEmpty { return l } }
         var l = [(L("Dans une heure"), d.addingTimeInterval(3600))]; if let s = c.date(bySettingHour: 18, minute: 0, second: 0, of: d), s > d.addingTimeInterval(3600) { l.append((L("Ce soir"), s)) }
         return l + [(L("Demain matin"), matin(1)), (L("Dans une semaine"), matin(7))]
     }
     /// Les discussions reportées qui reviennent, celles à ranger, et celles à effacer. Une discussion épinglée, au travail ou qui attend un accord ne bouge pas.
     func entretenir(_ d: Date = Date()) {
         for f in donnees.fils where f.revient.map({ $0 <= d }) == true { changer(f.id) { $0.revient = nil }; annonce = L("Discussion revenue : \(String(f.titre.prefix(50)))"); Alerte.commune.dire(L("Discussion revenue"), f.titre, f.id) }
-        func vieille(_ f: Fil, _ j: Int) -> Bool {
-            guard f.essaiDe == nil, f.epingle != true, f.attente.isEmpty, f.revient == nil else { return false }
+        func vieille(_ f: Fil, _ j: Int, toutes: Bool = false) -> Bool {
+            guard f.essaiDe == nil, toutes || f.epingle != true && f.attente.isEmpty, f.revient == nil else { return false }
             guard !occupe(f.id), page != .fil(f.id), !cotes.contains(f.id), let q = f.dernierAppel else { return false }
             return d.timeIntervalSince(q) > Double(j) * 86400
         }
         if let j = aise.efface { for f in donnees.fils where vieille(f, j) { supprimer(f.id) } }
-        if let j = aise.archive { for f in donnees.fils where f.range != true && vieille(f, j) { changer(f.id) { $0.range = true } } }
+        if let j = aise.archive { for f in donnees.fils where f.range != true && vieille(f, j, toutes: aise.closToutes == true) { changer(f.id) { $0.range = true } } }
+        if aise.etapesvieux == true { alleger(d) }
+    }
+    /// Les étapes des discussions de plus de 30 jours s'en vont. Les messages et les réponses restent.
+    @discardableResult func alleger(_ d: Date = Date()) -> Int {
+        var n = 0
+        for f in donnees.fils where !occupe(f.id) && d.timeIntervalSince(f.dernierAppel ?? d) > 30 * 86400 && f.messages.contains(where: { $0.etapes != nil }) { changer(f.id) { g in for i in g.messages.indices { g.messages[i].etapes = nil } }; n += 1 }
+        return n
     }
     func confirmerSupprimer(_ id: UUID) {
         if aise.sansConfirmer == true { return supprimer(id) }
@@ -101,7 +137,7 @@ extension Chantier {
             let t = try? await courte(x, L("Voici une demande et la réponse reçue. Écris la prochaine demande que la personne enverrait sans doute, en une phrase courte, à sa place. Réponds seulement cette phrase. S’il n’y a rien d’utile à demander, réponds : rien"), String((f.messages.last { $0.deMoi }?.texte ?? "").prefix(2000)) + "\n\n---\n\n" + String(r.texte.prefix(4000)), max: 100)
             if let t = t?.trimmingCharacters(in: .whitespacesAndNewlines), t.count > 4, t.count < 300, !t.contains("\n"), donnees.fils.first(where: { $0.id == id })?.messages.last?.id == r.id { proposees[id] = t }
         }
-        if aise.resume == true, let k = donnees.fils.first(where: { $0.id == id })?.contexte, k.max > 1, Double(k.pris) / Double(k.max) > 0.7, !occupe(id), f.suite?.isEmpty != false { await resumer(id) }
+        if aise.compactfond == true, let k = donnees.fils.first(where: { $0.id == id })?.contexte, k.max > 1, Double(k.pris) / Double(k.max) > 0.7, !occupe(id), f.suite?.isEmpty != false { await resumer(id) }
     }
     /// Le message d'une version, écrit par l'IA d'après ce qui a changé. La personne le relit.
     func rediger() async -> String? {
@@ -145,14 +181,14 @@ struct GestesFil: View {
         FenetreAPart(id: f.id)
         Divider()
         Button(L("Renommer…")) { c.nomme = f.id }
-        Button(f.epingle == true ? L("Désépingler") : L("Épingler")) { c.changer(f.id) { $0.epingle = f.epingle == true ? nil : true; $0.range = nil } }
+        Button(f.epingle == true ? L("Désépingler") : L("Épingler")) { c.epingler(f.id) }
         Menu(L("Groupe")) {
             ForEach(c.groupes, id: \.self) { g in Button { c.changer(f.id) { $0.groupe = g } } label: { if f.groupe == g { Label(g, systemImage: "checkmark") } else { Text(g) } } }
             if !c.groupes.isEmpty { Divider() }
             Button(L("Nouveau groupe…")) { c.groupeNeuf = f.id }
             if f.groupe != nil { Button(L("Sortir du groupe")) { c.changer(f.id) { $0.groupe = nil } } }
         }
-        Menu(L("Reporter")) { ForEach(Chantier.moments, id: \.0) { n, d in Button(n) { c.reporter(f.id, d) } } }
+        Menu(L("Reporter")) { ForEach(c.moments, id: \.0) { n, d in Button(n) { c.reporter(f.id, d) } } }
         Button(f.range == true ? L("Sortir des archives") : L("Archiver")) { c.ranger(f.id) }.disabled(c.occupe(f.id))
         Divider()
         Button(L("Copier un lien à partager")) { c.partager(f.id) }.disabled(f.messages.isEmpty)
@@ -170,7 +206,7 @@ struct FenetreFil: View {
     let id: UUID?
     var body: some View {
         Group {
-            if let f = c.donnees.fils.first(where: { $0.id == id }) { VStack(spacing: 0) { Text(f.titre).font(.system(size: 13, weight: .semibold)).lineLimit(1).padding(.horizontal, 80).frame(height: 40); FilVue(fil: f) }.navigationTitle(f.titre) }
+            if let f = c.donnees.fils.first(where: { $0.id == id }) { VStack(spacing: 0) { Text(f.titre).font(.wb(size: 13, weight: .semibold)).lineLimit(1).padding(.horizontal, 80).frame(height: 40); FilVue(fil: f) }.navigationTitle(f.titre) }
             else { Text(L("Cette discussion n’existe plus.")).foregroundStyle(Palette.doux).frame(maxWidth: .infinity, maxHeight: .infinity) }
         }
         .environment(\.confort, c.aise).background { Decor() }.foregroundStyle(Palette.encre).tint(Palette.accent).preferredColorScheme(Palette.schema)
@@ -185,24 +221,32 @@ struct ListeFils: View {
     @State private var archives = false
     private func trouve(_ f: Fil) -> Bool { cherche.isEmpty || f.titre.localizedCaseInsensitiveContains(cherche) || f.messages.contains { $0.texte.localizedCaseInsensitiveContains(cherche) } }
     var body: some View {
-        let l = Array(c.donnees.fils.reversed().filter { c.visible($0) && trouve($0) }), haut = l.filter { $0.epingle == true }, reste = l.filter { $0.epingle != true }
+        let l = Array(c.donnees.fils.reversed().filter { c.visible($0) && trouve($0) }), haut = l.filter { $0.epingle == true }, actives = c.aise.encours == true ? l.filter { $0.epingle != true && (c.occupe($0.id) || !$0.attente.isEmpty) } : [], reste = l.filter { f in f.epingle != true && !actives.contains { $0.id == f.id } }
+        if !actives.isEmpty { titre(L("En cours")); ForEach(actives) { ligne($0) } }
         if !haut.isEmpty { titre(L("Épinglées")); ForEach(haut) { ligne($0) } }
         ForEach(c.groupes, id: \.self) { g in let y = reste.filter { $0.groupe == g }; if !y.isEmpty { titre(g); ForEach(y) { ligne($0) } } }
-        ForEach(c.donnees.projets.reversed()) { p in
+        if c.aise.aplat == true { let y = reste.filter { $0.groupe == nil }; if !y.isEmpty { titre(L("Discussions")); ForEach(y) { ligne($0) } } }
+        ForEach(c.aise.aplat == true ? [] : ranges(l)) { p in
             let y = reste.filter { $0.projet == p.id && $0.groupe == nil }
             if cherche.isEmpty || !y.isEmpty { titre(p.nom) { Bouton("square.and.pencil", L("Nouvelle discussion dans \(p.nom)")) { c.nouveau(p.id) } }; ForEach(y) { ligne($0) } }
         }
         let tard = c.donnees.fils.filter { ($0.revient ?? .distantPast) > Date() && trouve($0) }, vieux = c.donnees.fils.reversed().filter { $0.range == true && trouve($0) }
-        if !tard.isEmpty { titre(L("Reportées")); ForEach(tard) { f in ligne(f).help(f.revient?.formatted(date: .abbreviated, time: .shortened) ?? "") } }
+        if !tard.isEmpty { titre(L("Reportées")); ForEach(tard) { f in ligne(f).help(f.revient.map(Heures.dire) ?? "") } }
         if !vieux.isEmpty {
             LigneMenu("archivebox", L("Archives"), action: { archives.toggle() }) { Text(String(vieux.count)).foregroundStyle(Palette.doux) }.padding(.top, 8)
             if archives || !cherche.isEmpty { ForEach(Array(vieux)) { ligne($0) } }
         }
     }
-    private func titre(_ t: String, @ViewBuilder _ d: () -> some View) -> some View { HStack { Text(c.voile(t)).font(.system(size: 12, weight: .medium)).foregroundStyle(Palette.doux).lineLimit(1); Spacer(); d() }.frame(minHeight: 30).padding(.leading, 10).padding(.top, 10) }
+    /// Le projet du dernier message en haut, ou l'ordre des noms.
+    private func ranges(_ l: [Fil]) -> [Projet] {
+        let p = Array(c.donnees.projets.reversed()); if c.aise.ordre == "nom" { return p.sorted { $0.nom.localizedStandardCompare($1.nom) == .orderedAscending } }
+        var d: [UUID: Date] = [:]; for f in l { if let q = f.dernierAppel, q > d[f.projet] ?? .distantPast { d[f.projet] = q } }
+        return p.enumerated().sorted { a, b in let x = d[a.element.id] ?? .distantPast, y = d[b.element.id] ?? .distantPast; return x == y ? a.offset < b.offset : x > y }.map(\.element)
+    }
+    private func titre(_ t: String, @ViewBuilder _ d: () -> some View) -> some View { HStack { Text(c.voile(t)).font(.wb(size: 12, weight: .medium)).foregroundStyle(Palette.doux).lineLimit(1); Spacer(); d() }.frame(minHeight: 30).padding(.leading, 10).padding(.top, 10) }
     private func titre(_ t: String) -> some View { titre(t) { EmptyView() } }
     private func ligne(_ f: Fil) -> some View {
-        LigneMenu("", c.voile(f.titre), choisie: c.page == .fil(f.id), action: { c.changer(f.id) { $0.revient = nil }; c.aller(f.id) }) { if c.occupe(f.id) || c.donnees.fils.contains(where: { $0.essaiDe == f.id && c.occupe($0.id) }) { ProgressView().controlSize(.mini) } else if !f.attente.isEmpty { Text("+\(f.attente.count)").font(.system(size: 11)).foregroundStyle(Palette.vert) } }
+        LigneMenu("", c.voile(f.titre), choisie: c.page == .fil(f.id), action: { c.changer(f.id) { $0.revient = nil }; c.aller(f.id) }) { if c.occupe(f.id) || c.donnees.fils.contains(where: { $0.essaiDe == f.id && c.occupe($0.id) }) { ProgressView().controlSize(.mini) } else if !f.attente.isEmpty { Text("+\(f.attente.count)").font(.wb(size: 11)).foregroundStyle(Palette.vert) } }
             .contextMenu { GestesFil(f: f) }
     }
 }
@@ -252,10 +296,10 @@ struct ToutesCommandes: View {
     var body: some View {
         let l = trouves
         VStack(spacing: 10) {
-            HStack { Image(systemName: "magnifyingglass").foregroundStyle(Palette.doux); TextField(L("Une commande, une discussion, un fichier"), text: $q).textFieldStyle(.plain).font(.system(size: 16)).focused($saisie).onSubmit { lancer(l) } }.padding(.horizontal, 12).frame(height: 42).cadre(Palette.champ)
+            HStack { Image(systemName: "magnifyingglass").foregroundStyle(Palette.doux); TextField(L("Une commande, une discussion, un fichier"), text: $q).textFieldStyle(.plain).font(.wb(size: 16)).focused($saisie).onSubmit { lancer(l) } }.padding(.horizontal, 12).frame(height: 42).cadre(Palette.champ)
                 .onKeyPress(.downArrow) { ici = min(ici + 1, max(0, l.count - 1)); return .handled }.onKeyPress(.upArrow) { ici = max(0, ici - 1); return .handled }
             ScrollViewReader { s in
-                ScrollView { VStack(spacing: 2) { ForEach(Array(l.enumerated()), id: \.element.id) { i, x in LigneMenu(x.image, x.nom, choisie: i == ici, action: { ici = i; lancer(l) }) { Text(x.dit).font(.system(size: 12)).foregroundStyle(Palette.doux).lineLimit(1).truncationMode(.head) } } } }.frame(height: 380).onChange(of: ici) { if l.indices.contains(ici) { s.scrollTo(l[ici].id) } }
+                ScrollView { VStack(spacing: 2) { ForEach(Array(l.enumerated()), id: \.element.id) { i, x in LigneMenu(x.image, x.nom, choisie: i == ici, action: { ici = i; lancer(l) }) { Text(x.dit).font(.wb(size: 12)).foregroundStyle(Palette.doux).lineLimit(1).truncationMode(.head) } } } }.frame(height: 380).onChange(of: ici) { if l.indices.contains(ici) { s.scrollTo(l[ici].id) } }
             }
             if l.isEmpty { Text(L("Rien trouvé.")).foregroundStyle(Palette.doux) }
         }
@@ -264,44 +308,6 @@ struct ToutesCommandes: View {
     private func lancer(_ l: [Un]) { guard l.indices.contains(ici) else { return }; let f = l[ici].faire; fermer(); Task { try? await Task.sleep(for: .milliseconds(350)); f() } }
 }
 
-// MARK: Réglages
-
-struct ReglagesConfort: View {
-    @Bindable var c: Chantier
-    private func oui(_ k: WritableKeyPath<Confort, Bool?>, inverse: Bool = false) -> Binding<Bool> { Binding { (c.aise[keyPath: k] == true) != inverse } set: { c.aise[keyPath: k] = $0 != inverse ? true : nil } }
-    private func mot(_ k: WritableKeyPath<Confort, String?>) -> Binding<String> { Binding { c.aise[keyPath: k] ?? "" } set: { c.aise[keyPath: k] = $0.isEmpty ? nil : $0 } }
-    private func nombre(_ k: WritableKeyPath<Confort, Int?>, _ d: Int = 0) -> Binding<Int> { Binding { c.aise[keyPath: k] ?? d } set: { c.aise[keyPath: k] = $0 == d ? nil : $0 } }
-    private func un(_ t: String, _ d: String, _ b: Binding<Bool>) -> some View { Toggle(isOn: b) { Text(t); Text(d) } }
-    private static let voix: [AVSpeechSynthesisVoice] = AVSpeechSynthesisVoice.speechVoices().filter { $0.language.prefix(2) == Langue.voix.prefix(2) }
-    var body: some View {
-        Section(L("Lecture")) {
-            Picker(L("Taille du texte"), selection: nombre(\.taille, 100)) { ForEach([80, 90, 100, 110, 125, 140, 160], id: \.self) { Text("\($0) %").tag($0) } }
-            Picker(L("Largeur de la discussion"), selection: nombre(\.large)) { Text(L("Normale")).tag(0); Text(L("Large")).tag(1); Text(L("Toute la place")).tag(2) }
-            Picker(L("Police des réponses"), selection: nombre(\.police)) { Text(L("Celle du Mac")).tag(0); Text(L("Ronde")).tag(1); Text(L("À empattements")).tag(2) }
-            un(L("Mode diffusion"), L("Masque à l’écran les adresses e-mail, les adresses IP et les clés reconnues, pour partager votre écran. Certaines peuvent rester visibles. Le texte envoyé et copié ne change pas."), oui(\.diffusion))
-            Picker(L("Voix de Bob"), selection: mot(\.voix)) { Text(L("La meilleure de ce Mac")).tag(""); ForEach(Self.voix, id: \.identifier) { Text($0.name).tag($0.identifier) } }
-        }
-        Section(L("Discussions")) {
-            un(L("Notifications"), L("Un message du Mac quand Bob a fini ou a besoin de vous, si vous regardez ailleurs."), oui(\.sansNotif, inverse: true))
-            un(L("Avant de supprimer une discussion"), L("Demander confirmation"), oui(\.sansConfirmer, inverse: true))
-            Picker(L("Archiver toute seule"), selection: nombre(\.archive)) { Text(L("Jamais")).tag(0); ForEach([7, 30, 90], id: \.self) { Text(L("Après \(String($0)) jours")).tag($0) } }
-            Picker(L("Effacer mes discussions après"), selection: nombre(\.efface)) { Text(L("Jamais")).tag(0); ForEach([30, 90, 365], id: \.self) { Text(L("Après \(String($0)) jours")).tag($0) } }
-            un(L("Résumer toute seule une discussion presque pleine"), L("Les demandes suivantes coûtent moins."), oui(\.resume))
-            un(L("Titre écrit par l’IA"), L("Une petite demande de plus à la première réponse."), oui(\.titres))
-            un(L("Proposer le message suivant"), L("Une petite demande de plus après chaque réponse."), oui(\.suite))
-            un(L("Réessayer après une limite"), L("Si l’IA reçoit trop de demandes, Bob attend une minute et recommence, trois fois au plus."), oui(\.reprise))
-        }
-        Section(L("Navigateur")) {
-            un(L("Laisser l’IA utiliser le navigateur"), L("Elle lit la page, clique et écrit, pour essayer votre site. Sur un vrai site, elle vous demande d’abord."), oui(\.navia))
-            TextField(L("Page d’accueil"), text: mot(\.accueil), prompt: Text(verbatim: "localhost:3000"))
-        }
-        Section(L("Modifications et GitHub")) {
-            TextField(L("Début du nom des branches"), text: mot(\.prefixe), prompt: Text(verbatim: "bob/"))
-            Picker(L("Messages de version"), selection: mot(\.style)) { Text(L("Comme le projet")).tag(""); Text(verbatim: "feat: …").tag("conv"); Text(L("Une phrase")).tag("simple") }
-            TextField(L("Consignes de relecture"), text: mot(\.revue), prompt: Text(L("Par exemple : chercher les fautes de sécurité, vérifier que chaque fonction a un essai")), axis: .vertical).lineLimit(2...6)
-        }
-    }
-}
 /// Plusieurs demandes préparées d'avance, envoyées l'une après l'autre.
 struct FluxVue: View {
     @Environment(Chantier.self) private var c

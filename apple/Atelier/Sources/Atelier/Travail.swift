@@ -94,9 +94,13 @@ extension Machine {
         guard let cle, !cle.isEmpty else { return [:] }
         return ["GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "http.https://github.com/.extraheader", "GIT_CONFIG_VALUE_0": "Authorization: Basic " + Data("x-access-token:\(cle)".utf8).base64EncodedString()]
     }
-    /// Copie un dépôt de GitHub dans un dossier choisi, et rend sa place.
-    public static func cloner(_ d: String, _ ou: String, cle: String?) throws -> String {
-        guard R(#"^[\w.-]+/[\w.-]+$"#).trouve(d), !d.contains(".."), let p = vrai(ou), genre(p) == S_IFDIR else { throw Panne("chemin") }
+    /// Copie un dépôt de GitHub dans un dossier choisi, et rend sa place. `parSite` : dans github.com/equipe/.
+    public static func cloner(_ d: String, _ ou: String, cle: String?, parSite: Bool = false) throws -> String {
+        guard R(#"^[\w.-]+/[\w.-]+$"#).trouve(d), !d.contains(".."), var p = vrai(ou), genre(p) == S_IFDIR else { throw Panne("chemin") }
+        if parSite {
+            let q = p + "/github.com/" + d.split(separator: "/")[0]; try FileManager.default.createDirectory(atPath: q, withIntermediateDirectories: true)
+            guard vrai(q) == q else { throw Panne("chemin") }; p = q
+        }
         let v = p + "/" + d.split(separator: "/")[1]; guard genre(v, suivre: false) == nil else { throw Panne("existe") }
         try git(p, ["clone", "--quiet", "--", "https://github.com/\(d).git", v], delai: 1800, env: avecCle(cle)); return vrai(v) ?? v
     }

@@ -35,7 +35,7 @@ struct ChoixIA: View {
                 if c.ias.contains(where: { $0.abo != nil }) { rail("abo", L("Avec votre abonnement")) { Image(systemName: "person.crop.circle.badge.checkmark") } }
                 ForEach(Fournisseur.allCases) { f in rail(f.rawValue, f.famille) { LogoIA(nom: f.famille, cote: 24) } }
             }
-            .font(.system(size: 16)).padding(.vertical, 10).frame(width: 60) }.scrollIndicators(.never).frame(width: 60)
+            .font(.wb(size: 16)).padding(.vertical, 10).frame(width: 60) }.scrollIndicators(.never).frame(width: 60)
             Trait(debout: true)
             VStack(spacing: 0) {
                 HStack { Image(systemName: "magnifyingglass").foregroundStyle(Palette.doux); TextField(L("Rechercher une IA"), text: $cherche).textFieldStyle(.plain).focused($saisie).onSubmit { if montreAuto, cherche.isEmpty == false { prendre("auto") } else if let x = liste.first { prendre(x.id) } } }.padding(.horizontal, 14).frame(height: 50)
@@ -56,7 +56,7 @@ struct ChoixIA: View {
             if montreAuto {
                 ligne(choisie: c.auto, touche: "0") { prendre("auto") } contenu: {
                     Image(systemName: "wand.and.sparkles").frame(width: 26, height: 26)
-                    VStack(alignment: .leading, spacing: 1) { Text(L("Auto")).bold(); Text(L("L’IA la moins chère qui suffit, à chaque demande")).font(.system(size: 11.5)).foregroundStyle(Palette.doux) }
+                    VStack(alignment: .leading, spacing: 1) { Text(L("Auto")).bold(); Text(L("L’IA la moins chère qui suffit, à chaque demande")).font(.wb(size: 11.5)).foregroundStyle(Palette.doux) }
                 }
             }
             ForEach(Array(liste.enumerated()), id: \.element.id) { i, x in
@@ -84,8 +84,8 @@ struct ChoixIA: View {
     }
     private func ligne(choisie: Bool, touche: String?, _ a: @escaping () -> Void, @ViewBuilder contenu: () -> some View) -> some View {
         Button(action: a) {
-            HStack(spacing: 11) { contenu(); Spacer(minLength: 0); if let touche { Text("⌘" + touche).font(.system(size: 11)).foregroundStyle(Palette.doux) } }
-                .font(.system(size: 13.5)).padding(.horizontal, 9).frame(minHeight: 44).background(choisie ? Palette.touche : .clear, in: .rect(cornerRadius: 9)).contentShape(.rect)
+            HStack(spacing: 11) { contenu(); Spacer(minLength: 0); if let touche { Text("⌘" + touche).font(.wb(size: 11)).foregroundStyle(Palette.doux) } }
+                .font(.wb(size: 13.5)).padding(.horizontal, 9).frame(minHeight: 44).background(choisie ? Palette.touche : .clear, in: .rect(cornerRadius: 9)).contentShape(.rect)
         }
         .buttonStyle(.plain).keyboardShortcut(touche.map { KeyboardShortcut(KeyEquivalent(Character($0)), modifiers: .command) }).accessibilityAddTraits(choisie ? .isSelected : [])
     }
@@ -96,19 +96,19 @@ struct ChoixIA: View {
             if c.auto {
                 ForEach(0..<3, id: \.self) { n in
                     if let x = Auto.choisir(n, c.ias.map(\.candidate), .init(projet: true)) {
-                        VStack(alignment: .leading, spacing: 4) { Text(Auto.niveaux[n]).font(.system(size: 11.5)).foregroundStyle(Palette.doux); HStack { LogoIA(nom: x.nom, cote: 22); Text(x.nom).lineLimit(1) } }.padding(.bottom, 8)
+                        VStack(alignment: .leading, spacing: 4) { Text(Auto.niveaux[n]).font(.wb(size: 11.5)).foregroundStyle(Palette.doux); HStack { LogoIA(nom: x.nom, cote: 22); Text(x.nom).lineLimit(1) } }.padding(.bottom, 8)
                     }
                 }
-                Text(L("Bob classe votre demande sur cet appareil, sans dépenser de token. Il compare ensuite les prix.")).font(.system(size: 11.5)).foregroundStyle(Palette.doux)
+                Text(L("Bob classe votre demande sur cet appareil, sans dépenser de token. Il compare ensuite les prix.")).font(.wb(size: 11.5)).foregroundStyle(Palette.doux)
             } else if let x = c.ia, let a = x.api, !Prix.efforts(a).isEmpty {
                 ForEach(Prix.efforts(a)) { e in
                     Button { c.donnees.efforts[x.id] = e } label: { HStack { Text(e.nom); Spacer(); if c.effort(x) == e { Image(systemName: "checkmark") } }.padding(.horizontal, 9).frame(height: 34).background(c.effort(x) == e ? Palette.touche : .clear, in: .rect(cornerRadius: 8)).contentShape(.rect) }.buttonStyle(.plain).accessibilityAddTraits(c.effort(x) == e ? .isSelected : [])
                 }
-                Text(L("Plus elle réfléchit, plus la réponse prend de temps et de tokens.")).font(.system(size: 11.5)).foregroundStyle(Palette.doux)
-            } else { Text(L("Cette IA n’a pas de réglage de réflexion.")).font(.system(size: 11.5)).foregroundStyle(Palette.doux) }
+                Text(L("Plus elle réfléchit, plus la réponse prend de temps et de tokens.")).font(.wb(size: 11.5)).foregroundStyle(Palette.doux)
+            } else { Text(L("Cette IA n’a pas de réglage de réflexion.")).font(.wb(size: 11.5)).foregroundStyle(Palette.doux) }
             Spacer()
         }
-        .font(.system(size: 13.5)).padding(.horizontal, 13).padding(.vertical, 5)
+        .font(.wb(size: 13.5)).padding(.horizontal, 13).padding(.vertical, 5)
     }
 }
 

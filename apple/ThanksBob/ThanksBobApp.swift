@@ -40,6 +40,21 @@ final class Delegue: NSObject, NSApplicationDelegate {
     private(set) static weak var actuel: Delegue?
     override init() { super.init(); Self.actuel = self }
     func applicationShouldTerminateAfterLastWindowClosed(_ app: NSApplication) -> Bool { true }
+    /// ⌘Q peut demander deux appuis, ou un appui long : un geste trop rapide ne ferme plus tout.
+    private var premier = Date.distantPast, sur = false
+    func applicationShouldTerminate(_ app: NSApplication) -> NSApplication.TerminateReply {
+        guard !sur, let c = chantier, let q = c.donnees.confort?.quitter, let e = app.currentEvent, e.type == .keyDown, e.modifierFlags.contains(.command) else { return .terminateNow }
+        if q == "double" {
+            if Date().timeIntervalSince(premier) < 2 { return .terminateNow }
+            premier = Date(); c.annonce = L("Appuyez encore une fois pour quitter."); return .terminateCancel
+        }
+        c.annonce = L("Gardez les touches enfoncées pour quitter."); let touche = CGKeyCode(e.keyCode)
+        Task { @MainActor in
+            for _ in 0..<10 { try? await Task.sleep(for: .milliseconds(100)); guard CGEventSource.keyState(.combinedSessionState, key: touche) else { return } }
+            sur = true; app.terminate(nil)
+        }
+        return .terminateCancel
+    }
     // Tout est déjà enregistré. Sortir tout de suite évite que llama.cpp s'arrête pendant un calcul et affiche une erreur.
     func applicationWillTerminate(_ n: Notification) { chantier?.enregistrer(); chantier?.sessions.forEach { $0.arreter() }; _exit(0) }
 }

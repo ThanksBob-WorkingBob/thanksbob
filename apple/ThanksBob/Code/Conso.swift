@@ -34,7 +34,7 @@ struct Utilisation: View {
                 .frame(maxWidth: .infinity).cadre()
                 VStack(alignment: .leading, spacing: 10) {
                     Text(L("Limite du mois")).font(.headline)
-                    if let m = c.donnees.limite { ProgressView(value: min(1, c.donnees.journal.depense / max(m, 0.01))) { Text("\(Chiffres.argent(c.donnees.journal.depense)) / \(Chiffres.argent(m))").monospacedDigit() }.tint(c.reste ? Palette.accent : Palette.rouge) }
+                    if let m = c.donnees.limite { ProgressView(value: c.aise.reste == true ? max(0, 1 - c.donnees.journal.depense / max(m, 0.01)) : min(1, c.donnees.journal.depense / max(m, 0.01))) { Text("\(Chiffres.argent(c.donnees.journal.depense)) / \(Chiffres.argent(m))").monospacedDigit() }.tint(c.reste ? Palette.accent : Palette.rouge) }
                     Text(L("Bob s’arrête avant d’envoyer une nouvelle demande quand l’estimation atteint ce montant.")).foregroundStyle(Palette.doux)
                     HStack {
                         TextField(L("Montant en dollars"), text: $limite).textFieldStyle(.plain).padding(.horizontal, 10).frame(width: 170, height: 34).cadre(Palette.champ, coins: 8).onSubmit(poser)
@@ -76,7 +76,7 @@ struct ContexteVue: View {
                 if fil.messages.count > 3 { Button(L("Résumer la discussion")) { Task { await c.resumer(fil.id) } }.buttonStyle(Second()).disabled(c.occupe(fil.id)); Text(L("L’IA garde un résumé. Les demandes suivantes coûtent moins.")).font(.callout).foregroundStyle(Palette.doux) }
             } else { Text(L("Posez d’abord une question.")).foregroundStyle(Palette.doux) }
         }
-        .font(.system(size: 13)).padding(16).environment(\.surVerre, true).frame(width: 330).foregroundStyle(Palette.encre).preferredColorScheme(Palette.schema)
+        .font(.wb(size: 13)).padding(16).environment(\.surVerre, true).frame(width: 330).foregroundStyle(Palette.encre).preferredColorScheme(Palette.schema)
     }
 }
 struct CompteVue: View {
@@ -88,7 +88,7 @@ struct CompteVue: View {
             rang(L("Coût estimé"), k.dollars.map { $0 == 0 ? L("Gratuit") : Chiffres.argent($0) } ?? L("Prix inconnu"))
             if k.estime { Text(L("Cette IA ne donne pas ses chiffres : ils sont estimés d’après la longueur du texte.")).font(.callout).foregroundStyle(Palette.doux) }
         }
-        .font(.system(size: 13)).padding(16).frame(width: 300).foregroundStyle(Palette.encre).preferredColorScheme(Palette.schema)
+        .font(.wb(size: 13)).padding(16).frame(width: 300).foregroundStyle(Palette.encre).preferredColorScheme(Palette.schema)
     }
     private func rang(_ t: String, _ v: String) -> some View { HStack { Text(t).foregroundStyle(Palette.doux); Spacer(); Text(v).monospacedDigit() } }
 }

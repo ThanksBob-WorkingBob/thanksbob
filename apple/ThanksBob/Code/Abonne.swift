@@ -12,7 +12,13 @@ private final class Lecteur: @unchecked Sendable { var reste = Data(), session: 
 extension Chantier {
     // MARK: L'abonnement
 
-    func chercherAbonnements() async { if let l: [Abonnement.Etat] = try? await Liaison.commune.faire(.abonnements) { abonnements = l } }
+    func chercherAbonnements() async { if let l: [Abonnement.Etat] = try? await Liaison.commune.faire(.abonnements(reglagesOutils)) { abonnements = l } }
+    /// Comment lancer chaque outil, avec ses variables gardées dans le trousseau.
+    var reglagesOutils: [String: ReglagesOutil] {
+        var d = aise.outils ?? [:]
+        for o in Abonnement.allCases { if let v = Trousseau.lire("outil-" + o.rawValue) { var x = d[o.rawValue] ?? ReglagesOutil(); x.env = Preferences.variables(v); d[o.rawValue] = x } }
+        return d
+    }
     /// Les IA d'un abonnement connecté : celle que l'outil choisit seul, puis les autres.
     var iasAbonnees: [IA] {
         abonnements.filter { $0.connecte != false }.flatMap { e in ([Abonnement.Modele(id: "", nom: e.outil.nom)] + e.modeles).map { IA(id: "cli-\(e.outil.rawValue)~\($0.id)", nom: $0.nom, api: nil, chez: nil, mo: 0, fenetre: 200_000, abo: e.outil, modele: $0.id.isEmpty ? nil : $0.id) } }
@@ -25,6 +31,7 @@ extension Chantier {
         if ecrit, d.points == nil, !p.direct { guard await demander(L("Laisser \(o.nom) écrire dans ce dossier ?"), L("Ce projet n’utilise pas Git : aucun point de retour ne peut être gardé avant."), oui: L("Autoriser"), fil: id) else { throw CancellationError() } }
         let vieille = f.sessions?[o.rawValue].flatMap { $0.jusqua < f.messages.count ? $0 : nil }, autres = lieux(f).dropFirst()
         var t = mode == .agent ? "" : Self.sansEcrire(mode) + "\n\n"
+        if vieille == nil { let s = souhaits; if !s.isEmpty { t += s + "\n\n" } }
         if vieille == nil, let r = donnees.regles, !r.isEmpty { t += L("Règles de la personne :"); t += "\n\(r.prefix(8000))\n\n" }
         if vieille == nil, !autres.isEmpty { let l = autres.map(\.projet.chemin).joined(separator: "\n"); t += L("Les autres dépôts de cette discussion :"); t += "\n\(l)\n\n" }
         var passe: [String] = []; for g in f.messages.dropFirst(vieille?.jusqua ?? 0).dropLast() where g.panne != true && !g.texte.isEmpty { passe.append((g.deMoi ? "> " : "") + g.texte) }
@@ -33,7 +40,7 @@ extension Chantier {
         t += regarde(id); if let y = d.piece { t += L("Document « \(d.nomPiece ?? "") » :"); t += "\n\(y)\n\n" }; t += d.texte
         for n in d.images ?? [] { let ou = Images.place.appending(path: n).path(percentEncoded: false); t += "\n\n"; t += L("Image jointe"); t += " : \(ou)" }
 
-        let l = Lecteur(), dit = AbonneDit(session: vieille?.id, modele: x.modele, ecrit: ecrit, effort: donnees.efforts[x.id] == nil ? nil : eff.rawValue, plus: autres.map(\.projet.chemin))
+        let l = Lecteur(), dit = AbonneDit(session: vieille?.id, modele: x.modele, ecrit: ecrit, effort: donnees.efforts[x.id] == nil ? nil : eff.rawValue, plus: autres.map(\.projet.chemin), reglages: reglagesOutils[o.rawValue])
         let n = try await Liaison.commune.abonne(o, p.chemin, dit, t, recu: { b in
             l.reste.append(b)
             while let i = l.reste.firstIndex(of: 10) {
@@ -48,13 +55,13 @@ extension Chantier {
         await withTaskCancellationHandler { await withCheckedContinuation { c in if l.fin != nil { c.resume() } else { l.suite = c } } } onCancel: { Liaison.commune.dire(.arreter(n)) }
         // Ce qui a changé se relit dans tous les cas, même après un arrêt.
         if ecrit { await changements(f, d, &m) }
-        if let u = l.u { var c = MessageCode.Compte(); c.u = u; c.dollars = 0; m.compte = c; _ = donnees.journal.noter(x.id, u, gratuit: true, estime: false) }
+        if let u = l.u { var c = MessageCode.Compte(); c.u = u; c.dollars = 0; m.compte = c; if !(aise.sansusage ?? []).contains(o.rawValue) { _ = donnees.journal.noter(x.id, u, gratuit: true, estime: false) } }
         if let s = l.session { let i = f.messages.count + 1; changer(id) { $0.sessions = ($0.sessions ?? [:]).merging([o.rawValue: .init(id: s, jusqua: i)]) { $1 } } }
         m.texte = (l.reponse ?? l.texte).trimmingCharacters(in: .whitespacesAndNewlines)
         try Task.checkCancellation()
         if let e = l.erreur ?? (l.fin == 0 ? nil : "") {
             m.panne = true; changer(id) { $0.sessions?[o.rawValue] = nil }
-            let quoi = l.limite.map { L("La limite de votre abonnement est atteinte. Elle se termine à \($0.formatted(date: .omitted, time: .shortened)).") } ?? (e.isEmpty ? L("\(o.nom) s’est arrêté.") : "\(o.nom) : \(e)"); m.texte = [m.texte == e ? "" : m.texte, quoi].filter { !$0.isEmpty }.joined(separator: "\n\n")
+            let quoi = l.limite.map { L("La limite de votre abonnement est atteinte. Elle se termine à \(Heures.heure($0)).") } ?? (e.isEmpty ? L("\(o.nom) s’est arrêté.") : "\(o.nom) : \(e)"); m.texte = [m.texte == e ? "" : m.texte, quoi].filter { !$0.isEmpty }.joined(separator: "\n\n")
         }
     }
     /// Compare les fichiers au point gardé avant la demande.

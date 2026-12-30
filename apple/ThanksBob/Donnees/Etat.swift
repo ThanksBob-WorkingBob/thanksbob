@@ -89,7 +89,7 @@ final class Etat {
                 }
                 installes.insert(m.id)
                 besoinIA = false
-                Humeur.commune.feter()
+                Humeur.commune.feter(); if Alerte.commune.chantier?.aise.nins == true { Alerte.commune.dire(L("IA installée"), m.nom, nil) }
             } catch PanneInstallation.place {
                 panneInstallation = String(localized: "Il n’y a pas assez de place. Libérez \(m.taille), puis réessayez.")
             } catch {

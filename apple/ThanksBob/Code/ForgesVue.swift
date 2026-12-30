@@ -32,7 +32,7 @@ struct ForgesVue: View {
                     if attend { ProgressView().controlSize(.small) }; Bouton("arrow.clockwise", L("Actualiser")) { Task { await charger() } }
                 }
                 ForEach(reliees.filter { pannes[$0] != nil }) { f in Text(pannes[f] ?? "").foregroundStyle(Palette.rouge) }
-                if !l.isEmpty { LazyVStack(spacing: 0) { ForEach(l) { s in ligne(s); Trait() } }.font(.system(size: 13.5)).cadre() }
+                if !l.isEmpty { LazyVStack(spacing: 0) { ForEach(l) { s in ligne(s); Trait() } }.font(.wb(size: 13.5)).cadre() }
                 if !attend, l.isEmpty, pannes.isEmpty { Text(L("Rien à montrer ici.")).foregroundStyle(Palette.doux) }
             }
         }

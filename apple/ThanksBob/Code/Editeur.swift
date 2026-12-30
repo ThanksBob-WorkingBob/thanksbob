@@ -7,7 +7,9 @@ import SwiftUI
 struct Editeur: NSViewRepresentable {
     let nom: String
     @Binding var texte: String
-    var teintes = Palette.t
+    var teintes = Palette.t, police = TeinteMac.commun.police
+    /// Les longues lignes reviennent à la ligne.
+    var retour = false
     /// Les erreurs à souligner : ligne et texte. La ligne à montrer, une fois.
     var fautes: [Proposer.Faute] = []
     var ligne: Int?
@@ -74,7 +76,7 @@ struct Editeur: NSViewRepresentable {
     }
 
     @MainActor final class Suivi: NSObject, NSTextViewDelegate {
-        var e: Editeur, teintes: Teintes?, plan: Task<Void, Never>?, attente: Task<Void, Never>?, soulignees: [Proposer.Faute] = []
+        var e: Editeur, teintes: Teintes?, police: Police?, retour = false, plan: Task<Void, Never>?, attente: Task<Void, Never>?, soulignees: [Proposer.Faute] = []
         /// Le texte n'est gardé par personne d'autre.
         var stock: NSTextStorage?
         weak var regle: Regle?
@@ -127,10 +129,10 @@ struct Editeur: NSViewRepresentable {
         let z = Zone(frame: .zero, textContainer: c)
         z.isRichText = false; z.allowsUndo = true; z.usesFindBar = true; z.isIncrementalSearchingEnabled = true
         z.isAutomaticQuoteSubstitutionEnabled = false; z.isAutomaticDashSubstitutionEnabled = false; z.isAutomaticTextReplacementEnabled = false; z.isAutomaticSpellingCorrectionEnabled = false; z.isContinuousSpellCheckingEnabled = false; z.isAutomaticLinkDetectionEnabled = false
-        z.font = .monospacedSystemFont(ofSize: 13, weight: .regular)
+        z.font = Police.nsCode(CGFloat(police.code))
         let p = NSMutableParagraphStyle(); p.lineHeightMultiple = 1.25; z.defaultParagraphStyle = p; z.typingAttributes = [.font: z.font!, .foregroundColor: NSColor(Palette.encre), .paragraphStyle: p]
-        z.isHorizontallyResizable = true; z.isVerticallyResizable = true; z.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude); z.autoresizingMask = [.width]
-        c.widthTracksTextView = false; c.lineFragmentPadding = 8; z.textContainerInset = NSSize(width: 0, height: 8)
+        z.isVerticallyResizable = true; z.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude); z.autoresizingMask = [.width]
+        plier(z); c.lineFragmentPadding = 8; z.textContainerInset = NSSize(width: 0, height: 8)
         z.delegate = context.coordinator; z.enregistrer = enregistrer; z.retoucher = retoucher; z.setAccessibilityLabel(nom)
         z.string = texte; habiller(z, s, context.coordinator)
         s.documentView = z; s.hasVerticalScroller = true; s.hasHorizontalScroller = true; s.autohidesScrollers = true; s.scrollerStyle = .overlay; s.drawsBackground = true
@@ -138,6 +140,14 @@ struct Editeur: NSViewRepresentable {
         s.contentView.postsBoundsChangedNotifications = true
         NotificationCenter.default.addObserver(context.coordinator, selector: #selector(Suivi.defile), name: NSView.boundsDidChangeNotification, object: s.contentView)
         return s
+    }
+    private func plier(_ z: Zone) {
+        guard let c = z.textContainer else { return }; let l = z.enclosingScrollView?.contentSize.width ?? 600
+        z.isHorizontallyResizable = !retour; c.widthTracksTextView = retour; c.size = NSSize(width: retour ? l : .greatestFiniteMagnitude, height: .greatestFiniteMagnitude); if retour { z.setFrameSize(NSSize(width: l, height: z.frame.height)) }
+    }
+    /// La police choisie, quand elle change.
+    private func ecrire(_ z: Zone, _ q: Suivi) {
+        q.police = police; let f = Police.nsCode(CGFloat(police.code)); z.font = f; z.typingAttributes[.font] = f; q.colorer(z); q.regle?.needsDisplay = true
     }
     /// Les couleurs du thème, posées à l'ouverture puis à chaque changement.
     private func habiller(_ z: Zone, _ s: NSScrollView, _ q: Suivi) {
@@ -150,6 +160,8 @@ struct Editeur: NSViewRepresentable {
         guard let z = s.documentView as? Zone else { return }
         z.enregistrer = enregistrer; z.retoucher = retoucher
         if suite == nil { z.fantome = nil }
+        if let p = context.coordinator.police, p != police { ecrire(z, context.coordinator) } else { context.coordinator.police = police }
+        if context.coordinator.retour != retour { context.coordinator.retour = retour; plier(z); context.coordinator.regle?.needsDisplay = true }
         if context.coordinator.teintes != teintes { habiller(z, s, context.coordinator) }
         if z.string != texte { let r = z.selectedRange(); z.string = texte; context.coordinator.colorer(z); z.setSelectedRange(NSRange(location: min(r.location, (texte as NSString).length), length: 0)); context.coordinator.regle?.needsDisplay = true; context.coordinator.soulignees = [] }
         if context.coordinator.soulignees != fautes { context.coordinator.souligner(z) }
@@ -157,22 +169,29 @@ struct Editeur: NSViewRepresentable {
     }
 }
 
-/// Lignes ajoutées en vert, lignes retirées en rouge, avec un signe pour ne pas dépendre de la couleur.
+/// Lignes ajoutées en vert, lignes retirées en rouge, avec un signe pour ne pas dépendre de la couleur. Les réglages changent les couleurs et la disposition.
 struct DifferencesVue: View {
     let d: Depot.Differences
+    @Environment(\.confort) private var a
+    private var ajoute: Color { a.difcoul == "bo" ? .blue : Palette.vert }
+    private var retire: Color { a.difcoul == "bo" ? .orange : Palette.rouge }
+    private func fond(_ g: String) -> Color { g == "+" ? (a.difcoul == "bo" ? Color.blue.opacity(0.16) : Palette.plus) : g == "-" ? (a.difcoul == "bo" ? Color.orange.opacity(0.17) : Palette.moins) : .clear }
     var body: some View {
+        let l = a.difesp == true ? Depot.sansEspaces(d.l) : d.l
         LazyVStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(d.l.enumerated()), id: \.offset) { _, l in
-                HStack(alignment: .top, spacing: 8) {
-                    Text(l.g == "-" ? "−" : l.g).frame(width: 12).foregroundStyle(l.g == "+" ? Palette.vert : l.g == "-" ? Palette.rouge : Palette.doux)
-                    Text(l.t.isEmpty ? " " : l.t).foregroundStyle(l.g == " " ? Palette.doux : Palette.encre).fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
-                }
-                .font(.system(size: 12, design: .monospaced)).padding(.horizontal, 10).padding(.vertical, 1.5)
-                .background(l.g == "+" ? Palette.plus : l.g == "-" ? Palette.moins : .clear)
-            }
+            if a.difcote == true { ForEach(Array(Depot.cote(l).enumerated()), id: \.offset) { _, x in HStack(alignment: .top, spacing: 1) { moitie(x.a); moitie(x.b) } } }
+            else { ForEach(Array(l.enumerated()), id: \.offset) { _, x in ligne(x) } }
         }
         .textSelection(.enabled)
+    }
+    @ViewBuilder private func moitie(_ l: Depot.Ligne?) -> some View { if let l { ligne(l).frame(maxWidth: .infinity, alignment: .leading) } else { Rectangle().fill(Palette.touche.opacity(0.3)).frame(maxWidth: .infinity, maxHeight: .infinity) } }
+    private func ligne(_ l: Depot.Ligne) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Text(l.g == "-" ? "−" : l.g).frame(width: 12).foregroundStyle(l.g == "+" ? ajoute : l.g == "-" ? retire : Palette.doux)
+            Text(l.t.isEmpty ? " " : l.t).foregroundStyle(l.g == " " ? Palette.doux : Palette.encre).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .font(.wb(size: CGFloat(a.tcode ?? 13) - 1, design: .monospaced)).padding(.horizontal, 10).padding(.vertical, 1.5).background(fond(l.g))
     }
 }
 #endif

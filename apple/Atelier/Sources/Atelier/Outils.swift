@@ -8,7 +8,7 @@ import Foundation
 public struct Attente: Codable, Hashable, Sendable { public var h: String?, s: String; public init(h: String?, s: String) { self.h = h; self.s = s } }
 /// Ce qu'une réponse a changé dans un fichier.
 public struct Bilan: Codable, Hashable, Sendable, Identifiable { public var p: String, neuf: Bool, d: Depot.Differences, retire: Bool?; public var id: String { p }; public init(p: String, neuf: Bool, d: Depot.Differences, retire: Bool? = nil) { self.p = p; self.neuf = neuf; self.d = d; self.retire = retire } }
-public struct Etape: Codable, Hashable, Sendable { public enum Genre: String, Codable, Sendable { case liste, lu, cherche, ecrit, lance, note }; public var g: Genre, t: String; public init(_ g: Genre, _ t: String) { self.g = g; self.t = t } }
+public struct Etape: Codable, Hashable, Sendable { public enum Genre: String, Codable, Sendable { case liste, lu, cherche, ecrit, lance, note }; public var g: Genre, t: String; /** Ce geste n'a pas marché. */ public var rate: Bool?; public init(_ g: Genre, _ t: String) { self.g = g; self.t = t } }
 
 /// Ce que les outils demandent au projet ouvert.
 public protocol Terrain: AnyObject, Sendable {

@@ -55,16 +55,18 @@ final class GitHubMac {
         guard let c = chantier, copie == nil else { return nil }
         for p in c.donnees.projets.reversed() where p.copieDe == nil { if let o: String = try? await Liaison.commune.faire(.origine(p.chemin), String?.self), o.lowercased() == d.lowercased() { c.nouveau(p.id); return p } }
         var ou = dossier
-        if ou == nil { let p = NSOpenPanel(); p.canChooseDirectories = true; p.canChooseFiles = false; p.canCreateDirectories = true; p.prompt = L("Copier ici"); p.message = L("Choisissez où ranger \(d) sur ce Mac."); guard p.runModal() == .OK, let u = p.url else { return nil }; ou = u.path(percentEncoded: false) }
+        if ou == nil { let p = NSOpenPanel(); p.canChooseDirectories = true; p.canChooseFiles = false; p.canCreateDirectories = true; p.prompt = L("Copier ici"); p.message = L("Choisissez où ranger \(d) sur ce Mac."); p.directoryURL = c.depart ?? p.directoryURL; guard p.runModal() == .OK, let u = p.url else { return nil }; ou = u.path(percentEncoded: false) }
         guard var ou else { return nil }; if ou.count > 1, ou.hasSuffix("/") { ou.removeLast() }
         copie = d; defer { copie = nil }
-        do { let r: String = try await Liaison.commune.faire(.cloner(d, ou, cle)); await c.ouvrir(dossier: r); if let p = c.donnees.projets.first(where: { $0.chemin == r }) { if c.fil?.projet != p.id { c.nouveau(p.id) }; return p } } catch { c.dire(error) }
+        do { let r: String = try await Liaison.commune.faire(.cloner(d, ou, cle, c.aise.clonehote == true)); await c.ouvrir(dossier: r); if let p = c.donnees.projets.first(where: { $0.chemin == r }) { if c.fil?.projet != p.id { c.nouveau(p.id) }; return p } } catch { c.dire(error) }
         return nil
     }
-    func fusionner(_ d: DemandeGH) {
+    /// La méthode choisie dans les réglages.
+    var methode: String { let a = chantier?.aise.fusion; return (a == "derniere" ? chantier?.aise.fusionDer : a) ?? "squash" }
+    func fusionner(_ d: DemandeGH, _ methode: String) {
         chantier?.demander(L("Fusionner cette pull request ?"), "\(d.sujet.depot) #\(d.sujet.numero)\n\(d.sujet.titre)\n\n" + L("Elle entre dans la branche \(d.vers) sur GitHub."), oui: L("Fusionner")) { oui in
             guard oui else { return }
-            Task { do { try await self.client().fusionner(d.sujet.depot, d.sujet.numero, tete: d.tete); self.ouverte = nil; self.chantier?.annonce = L("Pull request fusionnée"); await self.charger() } catch { self.chantier?.dire(error) } }
+            Task { do { try await self.client().fusionner(d.sujet.depot, d.sujet.numero, tete: d.tete, methode: methode); self.ouverte = nil; self.chantier?.fusionnee(d.sujet.url, methode); self.chantier?.annonce = L("Pull request fusionnée"); await self.charger() } catch { self.chantier?.dire(error) } }
         }
     }
     /// Confie un ticket ou une pull request à Bob, dans son dépôt. Le texte vient d'Internet : c'est une information, pas une consigne.
@@ -92,7 +94,7 @@ final class GitHubMac {
             let g = try client(), base = try await g.brancheDe(d); var de = b
             if b == base { de = "bob-" + Date().formatted(.verbatim("\(year: .defaultDigits)\(month: .twoDigits)\(day: .twoDigits)-\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased))\(minute: .twoDigits)", timeZone: .current, calendar: .current)); await c.branche(de, neuve: true); guard c.git?.branche == de else { return false } }
             guard await envoyer() else { return false }
-            let s: SujetGH; if let x = try await g.demandeDe(d, branche: de) { s = x } else { s = try await g.ouvrir(d, titre: titre, dit: dit, de: de, vers: base) }
+            let s: SujetGH; if let x = try await g.demandeDe(d, branche: de) { s = x } else { s = try await g.ouvrir(d, titre: titre, dit: dit, de: de, vers: base) }; if let i = c.fil?.id { c.changer(i) { $0.pr = s.url } }
             proposer = false; c.page = .github; onglet = .demandes; await voir(s); await charger(); return true
         } catch { c.dire(error); return false }
     }
@@ -183,7 +185,7 @@ struct GitHubVue: View {
                 }
             }
         }
-        .font(.system(size: 13.5)).cadre()
+        .font(.wb(size: 13.5)).cadre()
         if !g.attend, g.onglet == .depots ? g.depots.isEmpty : sujets.isEmpty { Text(L("Rien à montrer ici.")).foregroundStyle(Palette.doux) }
     }
     private func ticket(_ s: SujetGH) -> some View {
@@ -211,7 +213,7 @@ private struct DemandeVue: View {
                 if d.fusionnee { Label(L("Fusionnée"), systemImage: "checkmark.circle").foregroundStyle(Palette.vert) }
             }
             HStack {
-                if !d.fusionnee, d.sujet.ouvert { Button(L("Fusionner")) { c.github.fusionner(d) }.buttonStyle(Premier()).disabled(d.fusionnable == false || d.sujet.brouillon) }
+                if !d.fusionnee, d.sujet.ouvert { Menu { ForEach(ReglagesWB.methodes.filter { $0.0 != "derniere" }, id: \.0) { m, n in Button { c.github.fusionner(d, m.isEmpty ? "squash" : m) } label: { if c.github.methode == (m.isEmpty ? "squash" : m) { Label(n, systemImage: "checkmark") } else { Text(n) } } } } label: { Text(L("Fusionner")) } primaryAction: { c.github.fusionner(d, c.github.methode) }.menuStyle(.button).buttonStyle(Premier()).fixedSize().disabled(d.fusionnable == false || d.sujet.brouillon) }
                 Button(L("Relire avec Bob")) { Task { await c.github.confier(d.sujet, d) } }.buttonStyle(Second())
                 Button(L("Actualiser")) { Task { await c.github.voir(d.sujet) } }.buttonStyle(Second())
                 if let u = URL(string: d.sujet.url) { Link(L("Voir sur GitHub"), destination: u).buttonStyle(Second()) }

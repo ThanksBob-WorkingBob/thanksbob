@@ -42,6 +42,10 @@ struct Fil: Codable, Identifiable, Hashable {
     var sessions: [String: Memoire]?
     /// Son nom choisi, son rangement, et quand elle revient si elle est reportée.
     var nom: String?, epingle: Bool?, range: Bool?, revient: Date?, groupe: String?
+    /// L'adresse de sa pull request.
+    var pr: String?
+    /// Sa largeur du panneau de droite, si la personne en veut une par discussion.
+    var droite: Double?
     var titre: String { nom ?? messages.first?.texte ?? L("Nouvelle discussion") }
 }
 
@@ -82,12 +86,21 @@ final class Chantier {
     enum Volet: Hashable { case fichiers, modifications, navigateur }
     struct Question: Identifiable { let id = UUID(); let titre: String, dit: String, oui: String, danger: Bool, fil: UUID?, rendre: (Bool) -> Void }
     /// Une réponse en train de se faire. Plusieurs discussions peuvent travailler en même temps.
-    @MainActor @Observable final class Cours { var direct = ""; var gestes: [Etape] = []; var prevu: (ia: String, choix: MessageCode.Choix?)?; var surMac = false; @ObservationIgnored var tache: Task<Void, Never>? }
+    @MainActor @Observable final class Cours { var direct = ""; var gestes: [Etape] = []; var prevu: (ia: String, choix: MessageCode.Choix?)?; var surMac = false; /// Arrêtée pour laisser passer une autre demande.
+        var enchaine = false; @ObservationIgnored var tache: Task<Void, Never>?
+        /// Le dernier geste n'a pas marché.
+        func rater() { if let i = gestes.indices.last { gestes[i].rate = true } }
+    }
 
     let etat: Etat
-    var donnees: SauvegardeCode { didSet { if donnees != oldValue { garder(); if donnees.couleurs != oldValue.couleurs { TeinteMac.commun.poser(donnees.couleurs ?? Couleurs()) } } } }
+    var donnees: SauvegardeCode { didSet { if donnees != oldValue { garder(); if donnees.couleurs != oldValue.couleurs { TeinteMac.commun.poser(donnees.couleurs ?? Couleurs()) }; if donnees.confort != oldValue.confort { TeinteMac.commun.poser(aise) } } } }
     var page = Page.accueil
     var partieOutils = OutilsVue.Partie.regles
+    var rubrique = Rubrique.general
+    /// Le panneau de droite prend toute la place, le temps de lire un fichier.
+    var grand = false
+    /// Les dépôts déjà mis à jour depuis l'ouverture de l'application.
+    @ObservationIgnored var tires: Set<UUID> = []
     var volet = Volet.fichiers
     /// Les questions passent l'une après l'autre : deux discussions peuvent en poser en même temps.
     private var questions: [Question] = []
@@ -109,7 +122,8 @@ final class Chantier {
     /// La phrase de Bob, la même tant que l'application est ouverte.
     @ObservationIgnored private(set) var phrase = 0
     // Le projet ouvert.
-    private(set) var fichiers: [Fichier] = []
+    private(set) var fichiers: [Fichier] = [] { didSet { noms = Set(fichiers.map(\.p)) } }
+    private(set) var noms: Set<String> = []
     private(set) var plein = false
     private(set) var git: EtatGit?
     private(set) var suivi = false
@@ -124,7 +138,7 @@ final class Chantier {
     var cours: [UUID: Cours] = [:] { didSet { veiller() } }
     /// Le Mac ne s'endort pas pendant que Bob travaille.
     @ObservationIgnored private var veille: NSObjectProtocol?
-    private func veiller() { if cours.isEmpty { if let v = veille { ProcessInfo.processInfo.endActivity(v); veille = nil } } else if veille == nil { veille = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled], reason: "Bob travaille") } }
+    private func veiller() { if cours.isEmpty { if let v = veille { ProcessInfo.processInfo.endActivity(v); veille = nil } } else if veille == nil, donnees.confort?.sanseveil != true { veille = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled], reason: "Bob travaille") } }
     var enCours: UUID? { cours.keys.first }
     func occupe(_ id: UUID?) -> Bool { id.map { cours[$0] != nil } ?? false }
     /// Les discussions montrées à côté de celle qui est ouverte.
@@ -178,7 +192,7 @@ final class Chantier {
         self.etat = etat; self.place = place
         donnees = (try? JSONDecoder().decode(SauvegardeCode.self, from: Data(contentsOf: place))) ?? SauvegardeCode()
         pages[0].chantier = self; Alerte.commune.chantier = self; github.chantier = self; serveurs.chantier = self
-        TeinteMac.commun.poser(donnees.couleurs ?? Couleurs())
+        TeinteMac.commun.poser(donnees.couleurs ?? Couleurs()); TeinteMac.commun.poser(aise)
         phrase = PhrasesBob.autre(donnees.phrase); donnees.phrase = phrase
         if let p = donnees.projets.last { choisir(p.id) }
     }
@@ -199,25 +213,40 @@ final class Chantier {
     func changerProjet(_ id: UUID, _ f: (inout Projet) -> Void) { if let i = donnees.projets.firstIndex(where: { $0.id == id }) { f(&donnees.projets[i]) } }
 
     func ouvrirDossier() {
-        let p = NSOpenPanel(); p.canChooseDirectories = true; p.canChooseFiles = false; p.canCreateDirectories = true; p.prompt = L("Ouvrir"); p.message = L("Choisissez le dossier de votre projet.")
+        let p = NSOpenPanel(); p.canChooseDirectories = true; p.canChooseFiles = false; p.canCreateDirectories = true; p.prompt = L("Ouvrir"); p.message = L("Choisissez le dossier de votre projet."); p.directoryURL = depart ?? p.directoryURL
         guard p.runModal() == .OK, let u = p.url else { return }
         Task { await ouvrir(dossier: u.path(percentEncoded: false)) }
     }
+    /// Le dossier de départ choisi dans les réglages.
+    var depart: URL? { aise.depart.flatMap { let p = ($0 as NSString).expandingTildeInPath; return p.hasPrefix("/") ? URL(filePath: p.replacingOccurrences(of: NSHomeDirectory(), with: Self.maison), directoryHint: .isDirectory) : nil } }
+    /// Le vrai dossier personnel : celui de l'application fermée est ailleurs.
+    static let maison = getpwuid(getuid()).flatMap { String(validatingCString: $0.pointee.pw_dir) } ?? NSHomeDirectory()
     func ouvrir(dossier: String) async {
         do {
             let c: String = try await Liaison.commune.faire(.racine(dossier.count > 1 && dossier.hasSuffix("/") ? String(dossier.dropLast()) : dossier))
-            let p = donnees.projets.first { $0.chemin == c } ?? { let p = Projet(nom: (c as NSString).lastPathComponent, chemin: c); donnees.projets.append(p); return p }()
+            let p = donnees.projets.first { $0.chemin == c } ?? { let p = Projet(nom: (c as NSString).lastPathComponent, chemin: c, direct: aise.acces == "direct"); donnees.projets.append(p); return p }()
             if visite == nil, !donnees.fils.contains(where: { $0.projet == p.id }), page == .accueil { choisir(p.id) } else { nouveau(p.id) }
         } catch { dire(error) }
     }
     func nouveau(_ projet: UUID) {
         donnees.fils.removeAll { $0.messages.isEmpty && $0.attente.isEmpty && !cotes.contains($0.id) }
-        let f = Fil(projet: projet); donnees.fils.append(f); aller(f.id)
+        let f = Fil(projet: projet); donnees.fils.append(f)
+        if let x = ia(aise.iadef) { donnees.modele = x.id }
+        if let e = aise.effdef.flatMap(Effort.init(rawValue:)), let x = ia, x.api.map({ Prix.efforts($0).contains(e) }) ?? (x.abo != nil) { donnees.efforts[x.id] = e }
+        aller(f.id)
     }
     func aller(_ id: UUID) {
         guard let f = donnees.fils.first(where: { $0.id == id }) else { return }
         cotes.removeAll { $0 == id }; page = .fil(id); lieu = f.projet; changerDossier(f.projet)
-        Task { await relire(); if actif == nil, donnees.droite, let d = ["README.md", "index.html", "package.json", "src/index.js", "main.py"].first(where: { p in fichiers.contains { $0.p == p } }) { await montrer(d) } }
+        Task { await tirer(f.projet); await relire(); if actif == nil, donnees.droite, let d = ["README.md", "index.html", "package.json", "src/index.js", "main.py"].first(where: { p in fichiers.contains { $0.p == p } }) { await montrer(d) } }
+    }
+    /// Reprend les dernières versions à l'ouverture, si la personne l'a choisi et si rien n'a changé ici.
+    private func tirer(_ id: UUID) async {
+        guard aise.tirer == true, tires.insert(id).inserted, let p = donnees.projets.first(where: { $0.id == id }) else { return }
+        guard let g: EtatGit = try? await Liaison.commune.faire(.git(p.chemin)), g.fichiers.isEmpty else { return }
+        let a: String? = try? await Liaison.commune.faire(.point(p.chemin), String?.self)
+        guard (try? await Liaison.commune.faire(.tirer(p.chemin, github.cle))) != nil else { return }
+        if let a, let l: [EtatGit.F] = try? await Liaison.commune.faire(.pointVoir(p.chemin, a)), !l.isEmpty { annonce = L("Projet mis à jour avec les dernières versions.") }
     }
     private func changerDossier(_ p: UUID) { if charge != p { charge = p; fichiers = []; onglets = []; actif = nil; textes = [:]; deplies = []; fautes = [:]; retouche = nil; ligne = nil; choisi = nil; git = nil; depotGit = nil; suivi = false; selection = nil } }
     /// Le projet de la prochaine demande, choisi à l'accueil.
@@ -227,6 +256,15 @@ final class Chantier {
     func commencer(_ t: String, piece: String? = nil, nomPiece: String? = nil, images: [Data] = []) {
         guard let p = projet else { return ouvrirDossier() }
         guard !ias.isEmpty else { relier = .anthropic; return }
+        // Une copie neuve : Bob travaille sur sa propre branche, le dossier ouvert ne bouge pas.
+        if aise.lieudef == "copie", git != nil, p.copieDe == nil {
+            let mots = Preferences.mot(String(t.prefix(40))).split(separator: "-").prefix(4).joined(separator: "-"), b = (aise.prefixe ?? "") + (mots.isEmpty ? "bob" : mots) + "-" + UUID().uuidString.prefix(4).lowercased(), avant = donnees.projets.count
+            Task { await copie(de: p, branche: b); if donnees.projets.count > avant, let q = donnees.projets.last { commencer(t, dans: q, piece: piece, nomPiece: nomPiece, images: images) } }
+            return
+        }
+        commencer(t, dans: p, piece: piece, nomPiece: nomPiece, images: images)
+    }
+    private func commencer(_ t: String, dans p: Projet, piece: String?, nomPiece: String?, images: [Data]) {
         let m = modeNeuf, l = plusNeuf.filter { $0 != p.id }; plusNeuf = []; nouveau(p.id)
         if let f = fil { changer(f.id) { $0.mode = m == .agent ? nil : m; $0.plus = l.isEmpty ? nil : l } }
         envoyer(t, piece: piece, nomPiece: nomPiece, images: images)
@@ -327,6 +365,7 @@ final class Chantier {
 
     func branche(_ b: String, neuve: Bool) async { guard let c = projetGit?.chemin else { return }; do { try await Liaison.commune.faire(.branche(c, b, neuve)); await relire() } catch { dire(error) } }
     func version(_ m: String) async -> Bool {
+        let m = aise.sanscredit == true ? Preferences.sansCredit(m) : m
         guard let c = projetGit?.chemin else { return false }
         do { try await Liaison.commune.faire(.version(c, m)); await relire(); annonce = L("Version enregistrée"); return true } catch { dire(error); return false }
     }
@@ -361,7 +400,7 @@ final class Chantier {
     // MARK: Terminal
 
     func terminal() { donnees.bas = true; let s = Session(self, projet?.chemin); sessions.append(s); session = s.id }
-    func fermer(_ s: Session) { s.arreter(); sessions.removeAll { $0.id == s.id }; if session == s.id { session = sessions.last?.id } }
+    func fermer(_ s: Session, sur: Bool = false) { if !sur, aise.cterm == true, s.fin == nil { return demander(L("Arrêter ce terminal ?"), L("Ce qui tourne dedans s’arrête avec lui."), oui: L("Arrêter"), danger: true) { if $0 { self.fermer(s, sur: true) } } }; s.arreter(); sessions.removeAll { $0.id == s.id }; if session == s.id { session = sessions.last?.id } }
     /// Lance une commande dans le projet et garde ce qu'elle dit. Rend nil si la personne refuse.
     func lancer(_ c: String, dossier: String, deBob: Bool = false, fil: UUID? = nil) async throws -> Sortie? {
         guard Machine.commandeSure(c) else { throw Atelier.Panne("This command must be a single visible line, 2000 characters at most.") }

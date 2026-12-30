@@ -187,7 +187,7 @@ struct RelectureVue: View {
                         }
                     }
                 }
-                .font(.system(size: 13))
+                .font(.wb(size: 13))
             }
             .frame(height: 460)
         } bas: {
@@ -201,7 +201,7 @@ struct RelectureVue: View {
         return a[max(0, m.a - 2)..<min(a.count, m.a)].map { Depot.Ligne(" ", $0) } + m.moins.map { Depot.Ligne("-", $0) } + m.plus.map { Depot.Ligne("+", $0) } + a[min(f, a.count)..<min(a.count, f + 2)].map { Depot.Ligne(" ", $0) }
     }
     private func choix(_ garde: Bool, _ f: @escaping (Bool) -> Void) -> some View {
-        HStack(spacing: 2) { ForEach([true, false], id: \.self) { v in Button { f(v) } label: { Text(v ? L("Garder") : L("Refuser")).font(.system(size: 12.5, weight: .medium)).padding(.horizontal, 12).frame(height: 26).background(garde == v ? Palette.touche : .clear, in: .capsule).contentShape(.capsule) }.buttonStyle(.plain).foregroundStyle(garde == v ? Palette.encre : Palette.doux).accessibilityAddTraits(garde == v ? .isSelected : []) } }.fixedSize()
+        HStack(spacing: 2) { ForEach([true, false], id: \.self) { v in Button { f(v) } label: { Text(v ? L("Garder") : L("Refuser")).font(.wb(size: 12.5, weight: .medium)).padding(.horizontal, 12).frame(height: 26).background(garde == v ? Palette.touche : .clear, in: .capsule).contentShape(.capsule) }.buttonStyle(.plain).foregroundStyle(garde == v ? Palette.encre : Palette.doux).accessibilityAddTraits(garde == v ? .isSelected : []) } }.fixedSize()
     }
 }
 
@@ -211,7 +211,7 @@ struct RetourVue: View {
     var body: some View {
         Feuille(L("Revenir avant ce message ?")) {
             Text(r.l.isEmpty ? L("Les fichiers n’ont pas changé depuis ce message.") : L("Ces fichiers redeviennent comme ils étaient, même ceux que vous avez changés vous-même depuis. Vous pourrez annuler."))
-            if !r.l.isEmpty { ScrollView { VStack(alignment: .leading, spacing: 7) { ForEach(r.l) { x in HStack { Text(x.p).lineLimit(1).truncationMode(.middle); Spacer(); Text(x.e == "A" ? L("Revient") : x.e == "D" ? L("Retiré") : L("Comme avant")).foregroundStyle(Palette.doux) } } }.font(.system(size: 13)).padding(12) }.frame(maxHeight: 220).fixedSize(horizontal: false, vertical: true).cadre() }
+            if !r.l.isEmpty { ScrollView { VStack(alignment: .leading, spacing: 7) { ForEach(r.l) { x in HStack { Text(x.p).lineLimit(1).truncationMode(.middle); Spacer(); Text(x.e == "A" ? L("Revient") : x.e == "D" ? L("Retiré") : L("Comme avant")).foregroundStyle(Palette.doux) } } }.font(.wb(size: 13)).padding(12) }.frame(maxHeight: 220).fixedSize(horizontal: false, vertical: true).cadre() }
         } bas: {
             Button(L("Annuler")) { c.retour = nil }.buttonStyle(Second()).keyboardShortcut(.cancelAction)
             Button(L("Reprendre la discussion d’ici")) { Task { await c.allerA(r, reprendre: true) } }.buttonStyle(Second())
@@ -267,7 +267,7 @@ struct LotVue: View {
                             if r.panne != true { Button(L("Garder")) { c.garderEssai(f) }.buttonStyle(Premier()) }
                         }
                     }
-                    if ouvert == f.id, let r { if !r.texte.isEmpty { TexteIA(t: r.texte) }; ForEach(b) { x in Text(x.p).bold().font(.system(size: 13)); DifferencesVue(d: x.d) } }
+                    if ouvert == f.id, let r { if !r.texte.isEmpty { TexteIA(t: r.texte) }; ForEach(b) { x in Text(x.p).bold().font(.wb(size: 13)); DifferencesVue(d: x.d) } }
                 }
                 .padding(12).cadre()
             }

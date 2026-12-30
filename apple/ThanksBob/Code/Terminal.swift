@@ -55,7 +55,8 @@ struct TerminalVue: NSViewRepresentable {
     let session: Session
     var teintes = Palette.t
     func makeNSView(context: Context) -> TerminalView { DispatchQueue.main.async { session.vue.window?.makeFirstResponder(session.vue) }; return session.vue }
-    func updateNSView(_ v: TerminalView, context: Context) { session.habiller() }
+    var taille = TeinteMac.commun.police.code
+    func updateNSView(_ v: TerminalView, context: Context) { session.habiller(); let t = CGFloat(taille) - 0.5; if v.font.pointSize != t { v.font = .monospacedSystemFont(ofSize: t, weight: .regular) } }
 }
 
 /// Une commande lancée dans le projet, et ce qu'elle a dit.
@@ -121,7 +122,7 @@ struct PanneauBas: View {
                         }
                     }
                 }
-                .font(.system(size: 12, design: .monospaced)).frame(maxWidth: .infinity, alignment: .leading).padding(12)
+                .font(.wb(size: 12, design: .monospaced)).frame(maxWidth: .infinity, alignment: .leading).padding(12)
             }
             .defaultScrollAnchor(.bottom)
             Trait()
@@ -133,7 +134,7 @@ struct PanneauBas: View {
                 }
                 .disabled(c.projet == nil)
             }
-            .font(.system(size: 12, design: .monospaced)).padding(.horizontal, 12).frame(height: 40)
+            .font(.wb(size: 12, design: .monospaced)).padding(.horizontal, 12).frame(height: 40)
         }
     }
 }

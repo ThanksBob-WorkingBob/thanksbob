@@ -30,7 +30,7 @@ enum EssaiCode {
         c.accueillir(); await photo("accueil")
         voir("phrase de Bob", PhrasesBob.toutes.count > 100 && !PhrasesBob.dire(c.phrase).isEmpty && (0..<200).allSatisfy { _ in PhrasesBob.autre(3) != 3 })
         // Les thèmes : chacun change vraiment les couleurs.
-        c.page = .reglages; var vus: Set<UInt32> = []
+        c.page = .reglages; c.rubrique = .apparence; var vus: Set<UInt32> = []
         for (id, j) in [("graphite", Couleurs.Jeu.clair), ("bleu", .sombre), ("braise", .sombre), ("graphite", .sombre)] { c.donnees.couleurs = Couleurs(id, j); vus.insert(Palette.t.fond); if id != "braise" { await photo("theme-\(id)-\(j.rawValue)") } }
         voir("thèmes", vus.count == 4 && Palette.t == Teintes(Couleurs())); c.donnees.couleurs = nil
         // La visite : chaque étape trouve l'endroit dont elle parle.
@@ -191,6 +191,22 @@ enum EssaiCode {
         guard let w = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }), let r = w.contentView, let s = toutes(r).max(by: { ($0.documentView?.frame.height ?? 0) < ($1.documentView?.frame.height ?? 0) }) else { return }
         s.contentView.scroll(to: NSPoint(x: 0, y: y)); s.reflectScrolledClipView(s.contentView)
     }
+    /// Chaque rubrique des réglages s'ouvre, et les réglages changent vraiment l'application.
+    private static func reglages(_ c: Chantier, _ id: UUID) async {
+        c.page = .reglages
+        for r in Rubrique.allCases { c.rubrique = r; await photo("reglage-\(r.rawValue)"); if [.apparence, .discussion, .convs, .fournisseurs, .versions, .general].contains(r) { defiler(900); await photo("reglage-\(r.rawValue)-2") } }
+        c.rubrique = .general; let avant = c.donnees.confort
+        c.aise.policeNom = "Police qui n’existe pas"; c.aise.corps = 17; voir("police inconnue ignorée, taille suivie", TeinteMac.commun.police.nom == nil && TeinteMac.commun.police.corps == 17); c.aise.policeNom = "Menlo"; voir("police choisie", TeinteMac.commun.police.nom == "Menlo")
+        let onze = Calendar.current.date(bySettingHour: 15, minute: 5, second: 0, of: Date())!; c.aise.heure = 24; let h24 = Heures.heure(onze); c.aise.heure = 12; voir("heures", h24.contains("15") && !Heures.heure(onze).contains("15"), h24 + " " + Heures.heure(onze))
+        c.aise.reports = "30 min, vendredi"; voir("moments proposés", c.moments.count == 2); c.aise.reports = "blabla"; voir("moments illisibles : ceux du début", c.moments.count > 2)
+        c.aise.longueur = "court"; c.aise.souhaits = "Couleurs douces"; voir("souhaits envoyés", c.souhaits.contains("Couleurs douces") && c.souhaits.split(separator: "\n").count > 1)
+        c.aise.guides = "# Sécurité\nCherche les clés"; c.page = .fil(id); c.aise.etapes = "zen"; c.aise.riche = true; c.aise.effortvue = "barres"; c.aise.corps = nil; c.aise.policeNom = nil; c.aise.groupefond = true; c.aise.verre = 60; await photo("reglages-effets")
+        c.donnees.droite = true; c.volet = .modifications; c.aise.difcote = true; c.aise.difcoul = "bo"; c.aise.pd = "large"; await photo("reglages-effets-2")
+        c.aise.ordre = "nom"; c.aise.encours = true; c.aise.aplat = true; c.aise.sansnav = ["outils"]; await photo("reglages-menu")
+        c.aise.carch = true; c.ranger(id); voir("archiver se confirme", c.question != nil && c.donnees.fils.first { $0.id == id }?.range != true); c.repondre(false)
+        c.changer(id) { $0.pr = "https://github.com/a/b/pull/1" }; c.aise.closfusion = true; c.fusionnee("https://github.com/a/b/pull/1", "rebase"); voir("archivée après la fusion", c.donnees.fils.first { $0.id == id }?.range == true && c.aise.fusionDer == "rebase"); c.changer(id) { $0.range = nil; $0.pr = nil }
+        c.donnees.confort = avant; voir("réglages remis", TeinteMac.commun.police == Police() && c.souhaits.isEmpty)
+    }
     /// Le rangement des discussions, les notifications, le navigateur de l'IA et la recherche de commandes.
     private static func confort(_ c: Chantier) async {
         guard let f = c.donnees.fils.first(where: { !$0.messages.isEmpty && $0.essaiDe == nil }), let p = c.donnees.projets.first(where: { $0.id == f.projet }) else { return voir("confort : une discussion", false) }
@@ -218,7 +234,7 @@ enum EssaiCode {
         ForgesVue.envoi = { _ in (200, Data(#"[{"iid":4,"project_id":7,"title":"Corriger la TVA du panier","web_url":"https://gitlab.com/b/shop/-/merge_requests/4","references":{"full":"b/shop!4"},"author":{"username":"lea"},"updated_at":"2026-01-02"}]"#.utf8)) }
         Trousseau.poser("forge-gitlab", "essai"); c.donnees.forges = ["gitlab": .init(u: "https://gitlab.com", nom: "lea")]; c.page = .github; c.github.onglet = .autres; await photo("forges")
         voir("GitLab répond", (try? await ForgesVue.client(.gitlab, c).sujets(demandes: true))?.first?.titre == "Corriger la TVA du panier"); Trousseau.poser("forge-gitlab", nil); c.donnees.forges = nil; ForgesVue.envoi = ClientForge.internet; c.github.onglet = .depots
-        c.donnees.bas = false; c.page = .reglages; try? await Task.sleep(for: .seconds(1)); defiler(1100); await photo("reglages-confort"); defiler(1700); await photo("reglages-confort-2"); c.partieOutils = .flux; c.aise.flux = [.init(nom: "Avant de publier", etapes: ["Relis le code", "Écris les essais qui manquent"])]; c.page = .outils; await photo("suites"); c.donnees.bas = true; c.aise.flux = nil; c.partieOutils = .regles; c.renommer(f.id, ""); c.changer(f.id) { $0.epingle = nil }; c.aller(f.id)
+        c.donnees.bas = false; await reglages(c, f.id); c.partieOutils = .flux; c.aise.flux = [.init(nom: "Avant de publier", etapes: ["Relis le code", "Écris les essais qui manquent"])]; c.page = .outils; await photo("suites"); c.donnees.bas = true; c.aise.flux = nil; c.partieOutils = .regles; c.renommer(f.id, ""); c.changer(f.id) { $0.epingle = nil }; c.aller(f.id)
     }
 
     static func lancer(_ etat: Etat) async {
@@ -285,7 +301,7 @@ enum EssaiCode {
         await photo("navigateur")
         c.page = .usage; await photo("utilisation"); c.page = .projets; await photo("projets")
         // L'application est Working Bob seul : aucun retour vers Thanks Bob, et la liste des IA s'ouvre depuis les réglages.
-        c.page = .reglages; await photo("reglages")
+        c.rubrique = .general; c.page = .reglages; await photo("reglages")
         voir("nom de l’application", Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String == "Working Bob")
         etat.listeIA = true; await photo("liste-ia"); etat.listeIA = false
         c.debrancher(.anthropic); voir("clé retirée", Trousseau.lire(.anthropic) == nil)

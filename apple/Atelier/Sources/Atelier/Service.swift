@@ -12,7 +12,7 @@ public enum Demande: Codable, Sendable {
     case racine(String), suivi(String), git(String), base(String, String), branche(String, String, Bool), version(String, String)
     // Points de retour, copies de travail, GitHub : Travail.swift.
     case point(String), pointVoir(String, String), pointVa(String, String), pointLire(String, String, [String]), copies(String), copieNeuve(String, String), copieRetire(String, String)
-    case origine(String), cloner(String, String, String?), pousser(String, String?), tirer(String, String?), courante(String, String?), cleGit
+    case origine(String), cloner(String, String, String?, Bool), pousser(String, String?), tirer(String, String?), courante(String, String?), cleGit
     /// Un serveur MCP lancé ici : numéro, commande, variables, demande, valeurs en JSON. Puis l'arrêt.
     case mcp(String, String, [String: String], String, String), mcpFermer(String)
     /// Ce que la personne a déjà dans d'autres outils, puis une de leurs discussions.
@@ -20,14 +20,14 @@ public enum Demande: Codable, Sendable {
     /// Une capture choisie par la personne. Rien si elle abandonne.
     case capture
     /// Claude Code et Codex de la personne : ce qu'il y a, puis une réponse (numéro, outil, dossier, valeurs, message). Elle arrive comme un terminal.
-    case abonnements, abonne(Int, Abonnement, String, AbonneDit, String)
+    case abonnements([String: ReglagesOutil]), abonne(Int, Abonnement, String, AbonneDit, String)
     /// Travail de nuit sur un serveur de la personne.
     case nuitVoir(String, String?), nuitConfier(Travail, String), nuitSuivre([Travail]), nuitReprendre(Travail, String), nuitEffacer(Travail, String?)
     /// Terminal : numéro, dossier (nil : dossier personnel), commande (nil : session de la personne), colonnes, lignes.
     case ouvrir(Int, String?, String?, Int, Int), taper(Int, Data), taille(Int, Int, Int), lu(Int, Int), arreter(Int)
 }
 public struct Boite<T: Codable>: Codable { public var v: T; public init(_ v: T) { self.v = v } }
-public struct AbonneDit: Codable, Sendable { public var session: String?, modele: String?, ecrit: Bool, effort: String?, plus: [String]; public init(session: String?, modele: String?, ecrit: Bool, effort: String?, plus: [String]) { self.session = session; self.modele = modele; self.ecrit = ecrit; self.effort = effort; self.plus = plus } }
+public struct AbonneDit: Codable, Sendable { public var session: String?, modele: String?, ecrit: Bool, effort: String?, plus: [String], reglages: ReglagesOutil?; public init(session: String?, modele: String?, ecrit: Bool, effort: String?, plus: [String], reglages: ReglagesOutil? = nil) { self.reglages = reglages; self.session = session; self.modele = modele; self.ecrit = ecrit; self.effort = effort; self.plus = plus } }
 public struct Rien: Codable, Sendable { public init() {} }
 
 public final class Serviteur: NSObject, ServiceAtelier, @unchecked Sendable {
@@ -73,7 +73,7 @@ public final class Serviteur: NSObject, ServiceAtelier, @unchecked Sendable {
             case .copieNeuve(let c, let b): rendre { try Machine.copieNeuve(c, b) }
             case .copieRetire(let c, let d): rendre { try Machine.copieRetire(c, d); return Rien() }
             case .origine(let c): rendre { try Machine.origine(c) }
-            case .cloner(let d, let ou, let cle): rendre { try Machine.cloner(d, ou, cle: cle) }
+            case .cloner(let d, let ou, let cle, let site): rendre { try Machine.cloner(d, ou, cle: cle, parSite: site) }
             case .pousser(let c, let cle): rendre { try Machine.pousser(c, cle: cle) }
             case .tirer(let c, let cle): rendre { try Machine.tirer(c, cle: cle); return Rien() }
             case .courante(let c, let cle): rendre { try Machine.courante(c, cle: cle); return Rien() }
@@ -81,7 +81,7 @@ public final class Serviteur: NSObject, ServiceAtelier, @unchecked Sendable {
             case .mcpFermer(let id): rendre { McpLocal.fermer(id); return Rien() }
             case .reprises: rendre { Reprises.chercher() }
             case .reprise(let f): rendre { try Reprises.discussion(f) }
-            case .abonnements: rendre { Abonnement.etats() }
+            case .abonnements(let r): rendre { Abonnement.etats(r) }
             case .abonne(let n, let o, let c, let v, let m): rendre { try self.repondre(n, o, c, v, m); return Rien() }
             case .nuitVoir(let h, let p): rendre { try Nuit.regarder(h, p) }
             case .nuitConfier(let t, let c): rendre { try Nuit.confier(t, c); return Rien() }
@@ -96,10 +96,10 @@ public final class Serviteur: NSObject, ServiceAtelier, @unchecked Sendable {
     }
     private func un(_ n: Int) -> Pseudo? { verrou.withLock { pty[n] } }
     private func repondre(_ n: Int, _ o: Abonnement, _ c: String, _ v: AbonneDit, _ m: String) throws {
-        guard let p = o.programme else { throw Panne("outil") }; let r = try Machine.racine(c), a = try o.valeurs(session: v.session, modele: v.modele, ecrit: v.ecrit, effort: v.effort, plus: v.plus.map(Machine.racine))
+        guard let p = o.programme(v.reglages?.commande) else { throw Panne("outil") }; let r = try Machine.racine(c), a = try o.valeurs(session: v.session, modele: v.modele, ecrit: v.ecrit, effort: v.effort, plus: v.plus.map(Machine.racine), reglages: v.reglages)
         let e = { [weak self] in self?.lien?.remoteObjectProxy as? EcouteAtelier }; xpc_transaction_begin()
         do {
-            let x = try Coureur(p, a, dossier: r, env: Abonnement.environnement(p), entree: Data(m.utf8), recu: { e()?.recu(n, $0) }, fin: { [weak self] code, err in
+            let x = try Coureur(p, a, dossier: r, env: o.environnement(p, v.reglages), entree: Data(m.utf8), recu: { e()?.recu(n, $0) }, fin: { [weak self] code, err in
                 // Une panne s'explique avec les derniers mots de l'outil, dans la même forme que ses lignes.
                 if code != 0, !err.isEmpty, let d = try? JSONEncoder().encode(["bob_erreur": String(err.suffix(600))]) { e()?.recu(n, Data([10]) + d + Data([10])) }
                 self?.verrou.withLock { self?.outils[n] = nil }; e()?.fini(n, Int(code)); xpc_transaction_end()

@@ -17,18 +17,19 @@ public enum Abonnement: String, Codable, CaseIterable, Sendable, Identifiable {
     public struct Etat: Codable, Hashable, Sendable { public var outil: Abonnement, version: String, connecte: Bool?, modeles: [Modele] }
 
     /// Ce qui suit le nom du programme. Le message part par l'entrée, jamais dans la ligne de commande.
-    public func valeurs(session: String? = nil, modele: String? = nil, ecrit: Bool, effort: String? = nil, plus: [String] = []) throws -> [String] {
+    public func valeurs(session: String? = nil, modele: String? = nil, ecrit: Bool, effort: String? = nil, plus: [String] = [], reglages: ReglagesOutil? = nil) throws -> [String] {
+        let modele = modele ?? reglages?.modele.flatMap { $0.isEmpty ? nil : $0 }, libres = Preferences.options(reglages?.options ?? "")
         for x in [session, modele, effort] { if let x, !Self.sur.trouve(x) { throw Panne("commande") } }
         let d = plus.flatMap { ["--add-dir", $0] }
         func option(_ n: String, _ v: String?) -> [String] { v.map { [n, $0] } ?? [] }
         var l: [String]
         if self == .claude {
             l = ["-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--permission-mode", ecrit ? "acceptEdits" : "plan"]
-            l += option("--model", modele); l += option("--effort", effort); l += d; l += option("--resume", session); return l
+            l += option("--model", modele); l += option("--effort", effort); l += d; l += option("--resume", session); return l + libres
         }
         // La lecture seule se dit aussi quand une discussion reprend : sans cela, Codex garderait le droit d'écrire.
         l = ["exec", "--sandbox", ecrit ? "workspace-write" : "read-only"] + d
-        l += option("resume", session); l += ["--json", "--skip-git-repo-check"]; l += option("-m", modele); l += option("-c", effort.map { "model_reasoning_effort=" + $0 }); return l + ["-"]
+        l += option("resume", session); l += ["--json", "--skip-git-repo-check"]; l += option("-m", modele); l += option("-c", effort.map { "model_reasoning_effort=" + $0 }); return l + libres + ["-"]
     }
 
     /// Ce qu'une ligne de l'outil apprend.
@@ -82,16 +83,25 @@ public enum Abonnement: String, Codable, CaseIterable, Sendable, Identifiable {
 #if os(macOS) || os(Linux)
 extension Abonnement {
     /// Où l'outil s'installe d'habitude. Une application ouverte depuis le Finder ne connaît pas ces dossiers.
-    var programme: String? {
+    /// `choisi` : le nom ou le chemin écrit dans les réglages.
+    func programme(_ choisi: String? = nil) -> String? {
+        let voulu = (choisi ?? "").trimmingCharacters(in: .whitespaces)
+        if voulu.contains("/") { let c = (voulu as NSString).expandingTildeInPath; return FileManager.default.isExecutableFile(atPath: c) ? c : nil }
+        let nom = voulu.isEmpty ? rawValue : voulu
         let m = NSHomeDirectory(), l = ["\(m)/.local/bin", "/opt/homebrew/bin", "/usr/local/bin", "\(m)/.npm-global/bin", "\(m)/.volta/bin", "\(m)/.bun/bin"] + (Machine.environnement()["PATH"] ?? "").split(separator: ":").map(String.init)
-        return l.map { $0 + "/" + rawValue }.first { FileManager.default.isExecutableFile(atPath: $0) }
+        return l.map { $0 + "/" + nom }.first { FileManager.default.isExecutableFile(atPath: $0) }
     }
-    static func environnement(_ p: String) -> [String: String] { var e = Machine.environnement(); let d = (p as NSString).deletingLastPathComponent; e["PATH"] = d + ":\(NSHomeDirectory())/.local/bin:" + (e["PATH"] ?? ""); e["NO_COLOR"] = "1"; for k in ["CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT"] { e[k] = nil }; return e }
-    public static func etats() -> [Etat] {
+    func environnement(_ p: String, _ r: ReglagesOutil? = nil) -> [String: String] {
+        var e = Self.environnement(p); e.merge(r?.env ?? [:]) { $1 }
+        if let d = r?.dossier?.trimmingCharacters(in: .whitespaces), !d.isEmpty { e[self == .claude ? "CLAUDE_CONFIG_DIR" : "CODEX_HOME"] = (d as NSString).expandingTildeInPath }
+        return e
+    }
+    private static func environnement(_ p: String) -> [String: String] { var e = Machine.environnement(); let d = (p as NSString).deletingLastPathComponent; e["PATH"] = d + ":\(NSHomeDirectory())/.local/bin:" + (e["PATH"] ?? ""); e["NO_COLOR"] = "1"; for k in ["CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT"] { e[k] = nil }; return e }
+    public static func etats(_ reglages: [String: ReglagesOutil] = [:]) -> [Etat] {
         allCases.compactMap { x in
-            guard let p = x.programme else { return nil }; let v = Coureur.court(p, ["--version"], environnement(p), delai: 15); guard v.code == 0 else { return nil }
-            let c = Coureur.court(p, x == .claude ? ["auth", "status"] : ["login", "status"], environnement(p), delai: 15)
-            let liste = x == .claude ? [Modele(id: "opus", nom: "Claude Opus"), Modele(id: "sonnet", nom: "Claude Sonnet"), Modele(id: "haiku", nom: "Claude Haiku")] : modelesCodex((try? String(contentsOfFile: (ProcessInfo.processInfo.environment["CODEX_HOME"] ?? NSHomeDirectory() + "/.codex") + "/models_cache.json", encoding: .utf8)) ?? "")
+            let r = reglages[x.rawValue]; guard let p = x.programme(r?.commande) else { return nil }; let e = x.environnement(p, r), v = Coureur.court(p, ["--version"], e, delai: 15); guard v.code == 0 else { return nil }
+            let c = Coureur.court(p, x == .claude ? ["auth", "status"] : ["login", "status"], e, delai: 15)
+            let liste = x == .claude ? [Modele(id: "opus", nom: "Claude Opus"), Modele(id: "sonnet", nom: "Claude Sonnet"), Modele(id: "haiku", nom: "Claude Haiku")] : modelesCodex((try? String(contentsOfFile: (e["CODEX_HOME"] ?? NSHomeDirectory() + "/.codex") + "/models_cache.json", encoding: .utf8)) ?? "")
             return Etat(outil: x, version: String(v.texte.trimmingCharacters(in: .whitespacesAndNewlines).prefix(60)), connecte: connecte(c.code, c.texte), modeles: liste)
         }
     }

@@ -69,6 +69,7 @@ extension Chantier {
         let l = EtapeVisite.toutes
         guard let n, l.indices.contains(n) else { visite = nil; visitePanneau = false; donnees.visiteVue = true; page = .accueil; return }
         let e = l[n]; visitePanneau = e.ecran == .panneau
+        if e.ecran == .reglages { rubrique = e.repere == .prive ? .prive : e.repere == .revoir ? .propos : .apparence }
         page = switch e.ecran { case .accueil, .panneau: .accueil; case .usage: .usage; case .reglages: .reglages }
         visite = n
         if let r = e.repere { Task { try? await Task.sleep(for: .milliseconds(120)); Reperes.montrer(r) } }
@@ -121,8 +122,8 @@ struct VisiteVue: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack { BobQuiMontre(pose: e.pose, cote: 104); Spacer(); VStack(alignment: .trailing, spacing: 3) { Text(e.chapitre).bold(); Text(L("\(String(n + 1)) sur \(String(etapes.count))")).monospacedDigit().foregroundStyle(Palette.doux) } }
             GeometryReader { g in ZStack(alignment: .leading) { Capsule().fill(Palette.touche); Capsule().fill(Palette.bleu).frame(width: g.size.width * Double(n + 1) / Double(etapes.count)).animation(reduire ? nil : .easeOut(duration: 0.3), value: n) } }.frame(height: 4).accessibilityHidden(true)
-            Text(e.titre).font(.system(size: 17, weight: .bold)).accessibilityAddTraits(.isHeader)
-            Text(e.texte).font(.system(size: 14)).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
+            Text(e.titre).font(.wb(size: 17, weight: .bold)).accessibilityAddTraits(.isHeader)
+            Text(e.texte).font(.wb(size: 14)).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
                 if n + 1 < etapes.count { Button(L("Passer")) { c.visiter(nil) }.buttonStyle(Second()) }
                 Spacer()
