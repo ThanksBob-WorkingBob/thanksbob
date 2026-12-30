@@ -25,6 +25,8 @@ struct MessageCode: Codable, Identifiable, Hashable {
     var points: [String: String]?
     /// Réponse d'un mode plan, ou demande partie vers plusieurs IA (leurs discussions).
     var plan: Bool?, lot: [UUID]?
+    /// Les images jointes, dans des fichiers à part.
+    var images: [String]?
 }
 /// Une discussion dans un projet.
 struct Fil: Codable, Identifiable, Hashable {
@@ -44,6 +46,10 @@ struct SauvegardeCode: Codable, Equatable {
     var cote = true, droite = true, bas = false
     // Facultatifs : une sauvegarde d'avant ne les a pas.
     var couleurs: Couleurs?, phrase: Int?, visiteVue: Bool?, compteGH: String?
+    /// Règles de la personne, documentations (une par ligne), serveurs MCP sans leurs clés, demandes programmées.
+    var regles: String?, docs: String?, mcp: [ServeurMCP]?, taches: [Tache]?
+    /// La suite proposée dans l'éditeur, l'IA des petites demandes, et la lecture des réponses à voix haute.
+    var completion: Bool?, petite: String?, voixHaute: Bool?
 }
 
 /// Une IA que l'on peut choisir : installée sur ce Mac, ou branchée avec la clé de la personne.
@@ -56,7 +62,7 @@ struct IA: Identifiable, Hashable {
 
 @MainActor @Observable
 final class Chantier {
-    enum Page: Hashable { case accueil, projets, github, usage, reglages, fil(UUID) }
+    enum Page: Hashable { case accueil, projets, github, outils, usage, reglages, fil(UUID) }
     enum Volet: Hashable { case fichiers, modifications, navigateur }
     struct Question: Identifiable { let id = UUID(); let titre: String, dit: String, oui: String, danger: Bool, fil: UUID?, rendre: (Bool) -> Void }
     /// Une réponse en train de se faire. Plusieurs discussions peuvent travailler en même temps.
@@ -96,8 +102,12 @@ final class Chantier {
     var deplies: Set<String> = []
     /// Ce qui est choisi dans l'éditeur : première ligne, dernière ligne, texte.
     @ObservationIgnored var selection: (a: Int, b: Int, t: String)?
+    @ObservationIgnored var choisi: (r: NSRange, t: String)?
     // Les réponses en cours, une par discussion.
-    var cours: [UUID: Cours] = [:]
+    var cours: [UUID: Cours] = [:] { didSet { veiller() } }
+    /// Le Mac ne s'endort pas pendant que Bob travaille.
+    @ObservationIgnored private var veille: NSObjectProtocol?
+    private func veiller() { if cours.isEmpty { if let v = veille { ProcessInfo.processInfo.endActivity(v); veille = nil } } else if veille == nil { veille = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled], reason: "Bob travaille") } }
     var enCours: UUID? { cours.keys.first }
     func occupe(_ id: UUID?) -> Bool { id.map { cours[$0] != nil } ?? false }
     /// Les discussions montrées à côté de celle qui est ouverte.
@@ -106,6 +116,19 @@ final class Chantier {
     var retour: Retour?
     var concours: Bool = false
     let github = GitHubMac()
+    let serveurs = ServeursMac()
+    /// Le passage que l'IA modifie sur place, dans l'éditeur.
+    struct Retouche: Equatable { var p: String, r: NSRange, avant: String, consigne = "", apres: String? = nil, attend = false }
+    var retouche: Retouche?
+    /// Les erreurs lues dans ce qu'écrivent les commandes, une liste par commande.
+    var fautes: [String: [Proposer.Faute]] = [:]
+    /// La ligne à montrer dans l'éditeur.
+    var ligne: Ligne?
+    struct Ligne: Equatable { var p: String, n: Int }
+    var reprises: Reprises?
+    @ObservationIgnored var verifie: (ligne: String, fil: UUID, n: Int)?
+    @ObservationIgnored var index: [String: Indexe] = [:]
+    @ObservationIgnored var docsLues: [String: (le: Date, pages: [String: String], index: Indexe)] = [:]
     // Le terminal et les commandes.
     var sessions: [Session] = []
     var session: UUID?
@@ -123,7 +146,7 @@ final class Chantier {
     init(_ etat: Etat, place: URL = .applicationSupportDirectory.appending(path: "workingbob.json")) {
         self.etat = etat; self.place = place
         donnees = (try? JSONDecoder().decode(SauvegardeCode.self, from: Data(contentsOf: place))) ?? SauvegardeCode()
-        navigateur.chantier = self; github.chantier = self
+        navigateur.chantier = self; github.chantier = self; serveurs.chantier = self
         TeinteMac.commun.poser(donnees.couleurs ?? Couleurs())
         phrase = PhrasesBob.autre(donnees.phrase); donnees.phrase = phrase
         if let p = donnees.projets.last { choisir(p.id) }
@@ -165,20 +188,20 @@ final class Chantier {
         cotes.removeAll { $0 == id }; page = .fil(id); lieu = f.projet; changerDossier(f.projet)
         Task { await relire(); if actif == nil, donnees.droite, let d = ["README.md", "index.html", "package.json", "src/index.js", "main.py"].first(where: { p in fichiers.contains { $0.p == p } }) { await montrer(d) } }
     }
-    private func changerDossier(_ p: UUID) { if charge != p { charge = p; fichiers = []; onglets = []; actif = nil; textes = [:]; deplies = []; git = nil; depotGit = nil; suivi = false; selection = nil } }
+    private func changerDossier(_ p: UUID) { if charge != p { charge = p; fichiers = []; onglets = []; actif = nil; textes = [:]; deplies = []; fautes = [:]; retouche = nil; ligne = nil; choisi = nil; git = nil; depotGit = nil; suivi = false; selection = nil } }
     /// Le projet de la prochaine demande, choisi à l'accueil.
     func choisir(_ p: UUID) { lieu = p; changerDossier(p); if page == .accueil { Task { await relire() } } }
     func accueillir() { page = .accueil; if let lieu { choisir(lieu) } }
     /// La première demande, écrite à l'accueil : une nouvelle discussion dans le projet choisi.
-    func commencer(_ t: String, piece: String? = nil, nomPiece: String? = nil) {
+    func commencer(_ t: String, piece: String? = nil, nomPiece: String? = nil, images: [Data] = []) {
         guard let p = projet else { return ouvrirDossier() }
         guard !ias.isEmpty else { relier = .anthropic; return }
         let m = modeNeuf, l = plusNeuf.filter { $0 != p.id }; plusNeuf = []; nouveau(p.id)
         if let f = fil { changer(f.id) { $0.mode = m == .agent ? nil : m; $0.plus = l.isEmpty ? nil : l } }
-        envoyer(t, piece: piece, nomPiece: nomPiece)
+        envoyer(t, piece: piece, nomPiece: nomPiece, images: images)
     }
     func supprimer(_ id: UUID) {
-        arreter(id); cotes.removeAll { $0 == id }
+        arreter(id); cotes.removeAll { $0 == id }; Images.jeter(donnees.fils.first { $0.id == id }?.messages.flatMap { $0.images ?? [] } ?? [])
         for e in donnees.fils where e.essaiDe == id { arreter(e.id); donnees.fils.removeAll { $0.id == e.id } }
         if page == .fil(id) { page = .accueil }
         donnees.fils.removeAll { $0.id == id }
@@ -223,12 +246,12 @@ final class Chantier {
         guard let l = try? await lire(p) else { return }
         if let h = l.h { textes[p] = Texte(h: h, garde: h) } else { textes[p] = Texte(h: "", garde: "", panne: Self.motif(l.e ?? "")) }
     }
-    func montrer(_ p: String) async {
+    func montrer(_ p: String, ligne n: Int? = nil) async {
         donnees.droite = true; volet = .fichiers
         var d = (p as NSString).deletingLastPathComponent; while !d.isEmpty { deplies.insert(d); d = (d as NSString).deletingLastPathComponent }
         if !onglets.contains(p) { onglets.append(p) }
         if textes[p] == nil { await charger(p) }
-        actif = p
+        actif = p; if let n { ligne = Ligne(p: p, n: n) }
     }
     func fermer(_ p: String) {
         let f = { [self] in if let i = onglets.firstIndex(of: p) { onglets.remove(at: i); textes[p] = nil; if actif == p { actif = onglets.isEmpty ? nil : onglets[min(i, onglets.count - 1)] } } }
@@ -289,7 +312,7 @@ final class Chantier {
                 f.attente = [:]; var garde = false
                 for i in f.messages.indices.reversed() where f.messages[i].suite == .attente { f.messages[i].suite = .ecrit; if !garde { f.messages[i].avant = r.avant; garde = true } }
             }
-            await relire()
+            await relire(); navigateur.rafraichir(); if let g = donnees.fils.first(where: { $0.id == id }) { verifier(g) }
         } catch { dire(error) }
     }
     func refuser(_ id: UUID) { changer(id) { f in f.attente = [:]; for i in f.messages.indices where f.messages[i].suite == .attente { f.messages[i].suite = .annule } } }
@@ -315,7 +338,7 @@ final class Chantier {
         let k = Commande(c, deBob); commandes.append(k); if commandes.count > 60 { commandes.removeFirst() }
         donnees.bas = true; session = nil
         do {
-            k.n = try await Liaison.commune.terminal(dossier: dossier, commande: c, colonnes: 160, lignes: 40, recu: { d in k.ajouter(d); Liaison.commune.dire(.lu(k.n, d.count)) }, fini: { k.fin = $0; Task { await self.relire() } })
+            k.n = try await Liaison.commune.terminal(dossier: dossier, commande: c, colonnes: 160, lignes: 40, recu: { d in k.ajouter(d); Liaison.commune.dire(.lu(k.n, d.count)) }, fini: { k.fin = $0; Task { await self.relire(); self.lireFautes(k) } })
         } catch { k.fin = -1; k.texte = Self.motif((error as? Atelier.Panne)?.code ?? ""); throw error }
         // Un programme qui ne s'arrête pas, comme un serveur, continue ; Bob n'attend pas plus de deux minutes.
         let debut = Date(); while k.fin == nil, Date().timeIntervalSince(debut) < 120 {
@@ -372,6 +395,8 @@ final class Chantier {
         case "trop": L("Trop de terminaux sont ouverts. Fermez-en un.")
         case "point": L("Ce point de retour n’est plus gardé.")
         case "cle": L("GitHub a refusé la connexion. Reliez votre compte à nouveau.")
+        case "mcp": L("Ce serveur ne répond pas.")
+        case "mcpcle": L("Ce service demande de vous connecter.")
         case "attendre": L("GitHub reçoit trop de demandes de votre compte. Attendez une minute.")
         default: L("Le Mac n’a pas pu le faire.")
         }

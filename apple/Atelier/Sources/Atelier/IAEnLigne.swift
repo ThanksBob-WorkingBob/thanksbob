@@ -27,7 +27,11 @@ public struct IAOuverte: Codable, Hashable, Sendable { public var id: String, no
 /// Un outil que l'IA peut demander. `schema` : noms des valeurs, et ce qu'elles disent.
 public struct OutilIA: Sendable {
     public var nom: String, dit: String, valeurs: [(nom: String, type: String, dit: String)], voulues: [String]
-    var schema: J { ["type": "object", "properties": .objet(valeurs.map { ($0.nom, ["type": .texte($0.type), "description": .texte($0.dit)]) }), "required": .liste(voulues.map { .texte($0) }), "additionalProperties": false] }
+    /// Le format donné par un serveur MCP, tel quel.
+    var brut: J?
+    public init(nom: String, dit: String, valeurs: [(nom: String, type: String, dit: String)], voulues: [String]) { self.nom = nom; self.dit = dit; self.valeurs = valeurs; self.voulues = voulues }
+    public init(nom: String, dit: String, schema: J) { self.init(nom: nom, dit: dit, valeurs: [], voulues: []); brut = schema }
+    var schema: J { brut ?? ["type": "object", "properties": .objet(valeurs.map { ($0.nom, ["type": .texte($0.type), "description": .texte($0.dit)]) }), "required": .liste(voulues.map { .texte($0) }), "additionalProperties": false] }
     func valide(_ a: J?) -> Bool { a?.estObjet == true && voulues.allSatisfy { k in a![k] != nil && (valeurs.first { $0.nom == k }?.type != "string" || a![k]!.string != nil) } }
 }
 

@@ -93,18 +93,20 @@ extension Chantier {
     // MARK: Envoyer
 
     /// Les mots en « @chemin » et les petites commandes en « / » sont déjà remplacés par la zone de texte.
-    func envoyer(_ texte: String, piece: String? = nil, nomPiece: String? = nil, plus: Bool = false, dans: UUID? = nil) {
+    func envoyer(_ texte: String, piece: String? = nil, nomPiece: String? = nil, images: [Data] = [], plus: Bool = false, dans: UUID? = nil) {
         let t = texte.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty, let f = dans.flatMap({ id in donnees.fils.first { $0.id == id } }) ?? fil, let p = donnees.projets.first(where: { $0.id == f.projet }) else { return }
         guard !ias.isEmpty else { relier = .anthropic; return }
         // Bob travaille déjà ici : la demande attend son tour.
         if occupe(f.id) { let y = piece.map { t + "\n\n" + L("Document « \(nomPiece ?? "") » :") + "\n" + $0 } ?? t; changer(f.id) { $0.suite = ($0.suite ?? []) + [y] }; return }
-        let m = MessageCode(deMoi: true, texte: t, piece: piece, nomPiece: nomPiece); changer(f.id) { $0.messages.append(m) }
+        var m = MessageCode(deMoi: true, texte: t, piece: piece, nomPiece: nomPiece); let vues = images.compactMap(Images.garder); if !vues.isEmpty { m.images = vues }; let numero = m.id; changer(f.id) { $0.messages.append(m) }
         let k = Cours(); cours[f.id] = k
         k.tache = Task {
-            if f.mode ?? .agent == .agent, f.essaiDe == nil { await garderPoint(f, m.id) }
+            if f.mode ?? .agent == .agent, f.essaiDe == nil { await garderPoint(f, numero) }
             await repondre(f.id, p, t, plus: plus, k); let coupe = Task.isCancelled; cours[f.id] = nil
             guard let g = donnees.fils.first(where: { $0.id == f.id }) else { return }
+            if !coupe, donnees.voixHaute == true, page == .fil(g.id), let r = g.messages.last, !r.deMoi { Voix.commune.lire(r.texte, r.id) }
+            if !coupe, let r = g.messages.last, r.suite == .ecrit { navigateur.rafraichir(); verifier(g) }
             if !coupe, let x = g.suite?.first { changer(f.id) { $0.suite?.removeFirst() }; envoyer(x, dans: f.id) }
             else if !coupe, page != .fil(f.id), !cotes.contains(f.id), f.essaiDe == nil { annonce = L("Bob a fini : \(String(g.titre.prefix(50)))") }
         }
@@ -113,7 +115,7 @@ extension Chantier {
     /// Refait la dernière réponse, avec une IA plus forte en mode Auto.
     func refaire(_ id: UUID) {
         guard !occupe(id), let f = donnees.fils.first(where: { $0.id == id }), let i = f.messages.lastIndex(where: \.deMoi) else { return }
-        let m = f.messages[i]; changer(id) { $0.messages.removeSubrange(i...) }; envoyer(m.texte, piece: m.piece, nomPiece: m.nomPiece, plus: auto, dans: id)
+        let m = f.messages[i]; changer(id) { $0.messages.removeSubrange(i...) }; envoyer(m.texte, piece: m.piece, nomPiece: m.nomPiece, images: (m.images ?? []).compactMap(Images.lire), plus: auto, dans: id); Images.jeter(m.images ?? [])
     }
     static func jetons(_ t: String) -> Int { (t.utf8.count + 3) / 4 + 1 }
 
@@ -194,10 +196,11 @@ extension Chantier {
 
     /// Une IA branchée ouvre les fichiers elle-même. Chaque geste se voit.
     private func avecOutils(_ id: UUID, _ p: Projet, _ x: IA, _ chez: Fournisseur, _ eff: Effort, _ m: inout MessageCode, _ k: Cours) async throws {
-        guard let cle = Trousseau.lire(chez) ?? cleEssai, let f = donnees.fils.first(where: { $0.id == id }), let d = f.messages.last, let api = x.api else { throw RefusIA(statut: 401) }
+        guard let cle = cleDe(chez), let f = donnees.fils.first(where: { $0.id == id }), let d = f.messages.last, let api = x.api else { throw RefusIA(statut: 401) }
         let mode = f.mode ?? .agent, autres = lieux(f).dropFirst().map { "\($0.pre) → \($0.projet.nom)" }.joined(separator: "\n")
         var s = consigne + "\n\n" + (mode == .agent ? L("Sers-toi des outils pour lire et modifier le projet \(p.nom). Lis un fichier avant de le changer. Quand c’est fini, dis en une ou deux phrases simples ce qui a changé, sans recopier le code.") : Self.sansEcrire(mode))
         if !autres.isEmpty { s += "\n\n" + L("Cette discussion tient plusieurs dépôts. Les fichiers des autres commencent par leur nom :") + "\n" + autres }
+        s += await regles(f); let sait = await competences(f)
         let demande = regarde(id) + (d.piece.map { L("Document « \(d.nomPiece ?? "") » :") + "\n\($0)\n\n" } ?? "") + d.texte
         let terrain = TerrainProjet(self, f, p, await fichiersDe(f))
         let outils = OutilsCode(terrain) { e in Task { @MainActor in k.gestes.append(e) } }
@@ -210,7 +213,11 @@ extension Chantier {
             if boite.lu > 0 { changer(id) { $0.contexte = .init(consignes: sy, discussion: dis, fichiers: max(0, boite.lu - sy - dis), reserve: min(60000, x.lecture / 3), max: x.lecture) } }
         }
         do {
-            m.texte = try await IAEnLigne(chez, cle: cle, envoyer: transport).repondre(api, systeme: s, messages: l, max: 60000, effort: Prix.efforts(api).contains(eff) ? eff : .medium, outils: (mode == .agent ? OutilsCode.liste : OutilsCode.lecture) + (ailleurs ? Self.outilsEntreElles : []), executer: { n, a in ailleurs && n.hasPrefix("discussion") ? try await qui.entreElles(id, n, a) : try await outils.executer(n, a) },
+            m.texte = try await IAEnLigne(chez, cle: cle, envoyer: transport).repondre(api, systeme: s, messages: l, max: 60000, effort: Prix.efforts(api).contains(eff) ? eff : .medium, images: chez.voit ? (d.images ?? []).compactMap(Images.lire) : [], outils: (mode == .agent ? OutilsCode.liste : OutilsCode.lecture) + (ailleurs ? Self.outilsEntreElles : []) + outilsPlus(f, x, sait), vue: { n in n == "regarder_page" && chez.voit ? await qui.navigateur.photo() : nil }, executer: { n, a in
+                if ailleurs, n.hasPrefix("discussion") { return try await qui.entreElles(id, n, a) }
+                if let r = try await qui.outilPlus(f, n, a, note: { e in Task { @MainActor in k.gestes.append(e) } }) { return r }
+                return try await outils.executer(n, a)
+            },
                 texte: { t in Task { @MainActor in k.direct = t } },
                 note: { t in Task { @MainActor in k.gestes.append(Etape(.note, String(t.prefix(300)))) } },
                 mesure: { a, u, e in Self.surPrincipal { boite.lu = u.i + u.c + u.w; qui.compter(x, a, u, estime: e, &boite.compte) } },
@@ -220,7 +227,7 @@ extension Chantier {
     }
     private final class Boite_: @unchecked Sendable { var compte = MessageCode.Compte(), lu = 0 }
     /// L'IA répond hors du fil principal ; les comptes se font dessus, tout de suite.
-    nonisolated private static func surPrincipal<T: Sendable>(_ f: @MainActor () -> T) -> T { Thread.isMainThread ? MainActor.assumeIsolated(f) : DispatchQueue.main.sync { MainActor.assumeIsolated(f) } }
+    nonisolated static func surPrincipal<T: Sendable>(_ f: @MainActor () -> T) -> T { Thread.isMainThread ? MainActor.assumeIsolated(f) : DispatchQueue.main.sync { MainActor.assumeIsolated(f) } }
     private func finir(_ o: OutilsCode, _ t: TerrainProjet, _ id: UUID, _ m: inout MessageCode) async {
         let b = await o.bilan(); guard !b.isEmpty else { return }
         m.bilan = b
@@ -244,7 +251,7 @@ extension Chantier {
     private func surMac(_ id: UUID, _ p: Projet, _ x: IA, _ t: String, _ m: inout MessageCode, _ co: Cours) async throws {
         guard let f = donnees.fils.first(where: { $0.id == id }), let modele = Modele.trouver(x.id) else { return }
         let tous = await fichiersDe(f), ecrit = f.mode ?? .agent == .agent
-        let terrain = TerrainProjet(self, f, p, tous), lisibles = Depot.lisibles(tous), s = consigne, maxi = Int(Double(x.lecture) * 0.42)
+        let terrain = TerrainProjet(self, f, p, tous), lisibles = Depot.lisibles(tous), s = consigne + String(await regles(f).prefix(1500)), maxi = Int(Double(x.lecture) * 0.42)
         var textes: [String: String] = [:]
         let premiers = Array(Depot.classer(lisibles, t).prefix(60))
         for (pre, q) in lieux(f) {
@@ -299,7 +306,7 @@ extension Chantier {
         do {
             var r = "", k = MessageCode.Compte()
             if let chez = x.chez, let api = x.api {
-                guard let cle = Trousseau.lire(chez) ?? cleEssai else { throw RefusIA(statut: 401) }
+                guard let cle = cleDe(chez) else { throw RefusIA(statut: 401) }
                 let b = Boite_(), qui = self
                 r = try await IAEnLigne(chez, cle: cle, envoyer: transport).repondre(api, systeme: s, messages: [(true, t)], max: 1500, effort: .low, texte: { _ in }, mesure: { a, u, e in Self.surPrincipal { qui.compter(x, a, u, estime: e, &b.compte) } }, permis: { Self.surPrincipal { qui.reste } })
             } else if let m = Modele.trouver(x.id) {
@@ -311,6 +318,7 @@ extension Chantier {
             annonce = L("Discussion résumée")
         } catch { annonce = x.chez.map { Self.panne(error, $0) } ?? L("Le résumé n’a pas marché. Réessayez.") }
     }
+    func cleDe(_ f: Fournisseur) -> String? { Trousseau.lire(f) ?? cleEssai }
     /// Seulement pendant un essai automatique.
     private var cleEssai: String? { ProcessInfo.processInfo.environment["THANKSBOB_ESSAI"] == "workingbob" ? "essai" : nil }
 }

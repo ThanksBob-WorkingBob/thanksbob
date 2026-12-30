@@ -12,6 +12,10 @@
 	<true/>
 	<key>SUEnableInstallerLauncherService</key>
 	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Pour dicter vos demandes à Bob. Le micro s’éteint dès que vous avez fini.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Pour écrire ce que vous dites à Bob.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

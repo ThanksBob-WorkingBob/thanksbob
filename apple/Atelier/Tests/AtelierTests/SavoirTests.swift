@@ -30,3 +30,26 @@ final class SavoirTests: XCTestCase {
         XCTAssertEqual(Savoir.page("<body><nav>menu</nav><main><h1>Un</h1><p>a &lt; b</p><script>x</script></main></body>"), "# Un\na < b")
     }
 }
+
+final class ReprisesTests: XCTestCase {
+    func testTaches() {
+        var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "Europe/Paris")!
+        let d = c.date(from: DateComponents(year: 2026, month: 12, day: 31, hour: 10))!; var t = Tache(projet: UUID(), demande: "x", rythme: .jour, heure: 9, minute: 30)   // un jeudi
+        XCTAssertEqual(c.dateComponents([.month, .day, .hour, .minute], from: t.suivant(apres: d, c)), DateComponents(month: 1, day: 1, hour: 9, minute: 30))
+        t.rythme = .semaine; XCTAssertEqual(c.component(.day, from: t.suivant(apres: c.date(from: DateComponents(year: 2027, month: 1, day: 1, hour: 10))!, c)), 4)
+        t.rythme = .heures; t.toutes = 2; XCTAssertEqual(t.suivant(apres: d, c), d.addingTimeInterval(7200))
+        t.rythme = .une; t.prochain = d; XCTAssertTrue(t.due(d)); t.partie(d); XCTAssertFalse(t.due(d))
+    }
+    func testReprises() throws {
+        let m = FileManager.default.temporaryDirectory.appendingPathComponent("maison-\(UUID().uuidString)"), p = m.appendingPathComponent(".claude/projects/a"), k = m.appendingPathComponent(".codex"); defer { try? FileManager.default.removeItem(at: m) }
+        for d in [p, k, m.appendingPathComponent("site"), m.appendingPathComponent("Library/Application Support/Code/User/workspaceStorage/x")] { try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true) }
+        let w = { (u: URL, t: String) in try t.write(to: u, atomically: true, encoding: .utf8) }, site = m.appendingPathComponent("site").path
+        try w(m.appendingPathComponent(".claude.json"), #"{"mcpServers":{"a":{"command":"npx","args":["x"]}},"projects":{"/z":{"mcpServers":{"b":{"url":"https://b.fr/mcp"}}}}}"#)
+        try w(k.appendingPathComponent("config.toml"), "model = \"x\"\n[mcp_servers.c]\ncommand = \"node\"\nargs = [\"c.js\", 'd']\n[mcp_servers.c.env]\nK = \"v\"\n[autre]\ncommand = \"non\"\n")
+        try w(p.appendingPathComponent("s.jsonl"), "{\"type\":\"user\",\"cwd\":\"\(site)\",\"message\":{\"content\":\"<command-name>x\"}}\n{\"type\":\"user\",\"cwd\":\"\(site)\",\"message\":{\"content\":\"Ajoute un bouton\"}}\n{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Fait.\"},{\"type\":\"tool_use\"}]}}\n")
+        try w(m.appendingPathComponent("Library/Application Support/Code/User/workspaceStorage/x/workspace.json"), "{\"folder\":\"file://\(site)\"}")
+        let r = Reprises.chercher(m); XCTAssertEqual(r.serveurs.map(\.s.nom), ["a", "b", "c"]); XCTAssertEqual(r.serveurs.last?.s.commande, "node c.js d"); XCTAssertEqual(r.serveurs.last?.s.env, ["K": "v"])
+        XCTAssertEqual(r.dossiers.map(\.chemin), [site]); XCTAssertEqual(r.discussions.map(\.titre), ["Ajoute un bouton"]); XCTAssertEqual(try Reprises.discussion(p.appendingPathComponent("s.jsonl").path, m), [.init(deMoi: true, texte: "Ajoute un bouton"), .init(deMoi: false, texte: "Fait.")])
+        XCTAssertThrowsError(try Reprises.discussion("/etc/passwd", m))
+    }
+}

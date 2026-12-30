@@ -1,0 +1,214 @@
+#if os(macOS)
+import Atelier
+import SwiftUI
+
+/// Ce que Bob peut faire de plus, réglé à un seul endroit.
+struct OutilsVue: View {
+    @Environment(Chantier.self) private var c
+    enum Partie: String, CaseIterable { case regles, docs, mcp, taches, reprendre
+        var nom: String { switch self { case .regles: L("Règles"); case .docs: L("Savoir"); case .mcp: L("Serveurs MCP"); case .taches: L("Programmé"); case .reprendre: L("Reprendre") } }
+    }
+    @State var partie = Partie.regles
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text(L("Outils de Bob")).font(.title.bold())
+                HStack(spacing: 2) { ForEach(Partie.allCases, id: \.self) { p in Onglet(titre: p.nom, actif: partie == p) { partie = p } } }
+                switch partie { case .regles: ReglesVue(); case .docs: SavoirVue(); case .mcp: McpVue(); case .taches: TachesVue(); case .reprendre: ReprendreVue() }
+            }
+            .frame(maxWidth: 760, alignment: .leading).padding(28).frame(maxWidth: .infinity)
+        }
+    }
+}
+private struct Zone: View {
+    let vide: String; @Binding var t: String; var haut: CGFloat = 180
+    var body: some View {
+        TextEditor(text: $t).font(.system(size: 13)).scrollContentBackground(.hidden).padding(8).frame(height: haut).cadre(Palette.champ)
+            .overlay(alignment: .topLeading) { if t.isEmpty { Text(vide).font(.system(size: 13)).foregroundStyle(Palette.doux).padding(.horizontal, 13).padding(.vertical, 8).allowsHitTesting(false) } }
+    }
+}
+private struct ReglesVue: View {
+    @Environment(Chantier.self) private var c
+    var body: some View {
+        @Bindable var c = c
+        Text(L("Bob suit ces règles dans toutes ses réponses. Il lit aussi celles que chaque dépôt écrit pour les IA (AGENTS.md, CLAUDE.md).")).foregroundStyle(Palette.doux)
+        Zone(vide: L("Exemple : écris toujours un essai avec une nouvelle fonction."), t: Binding { c.donnees.regles ?? "" } set: { c.donnees.regles = $0.isEmpty ? nil : $0 })
+        VStack(alignment: .leading, spacing: 12) {
+            Toggle(isOn: Binding { c.donnees.completion == true } set: { c.donnees.completion = $0 }) { Text(L("Proposer la suite dans l’éditeur")); Text(L("Pendant que vous écrivez, l’IA propose la suite. Tab la garde. Chaque proposition consomme quelques tokens.")) }
+            Toggle(isOn: Binding { c.donnees.voixHaute == true } set: { c.donnees.voixHaute = $0; if !$0 { Voix.commune.taire() } }) { Text(L("Lire les réponses à voix haute")); Text(L("La voix est celle de votre Mac. Rien ne part sur Internet.")) }
+            if c.ias.count > 1 { Picker(selection: Binding { c.donnees.petite ?? "" } set: { c.donnees.petite = $0.isEmpty ? nil : $0 }) { Text(L("La moins chère")).tag(""); ForEach(c.ias) { Text($0.nom).tag($0.id) } } label: { Text(L("IA des petites demandes")); Text(L("La suite dans l’éditeur.")) } }
+        }
+        .toggleStyle(.switch).padding(16).frame(maxWidth: .infinity, alignment: .leading).cadre()
+    }
+}
+private struct SavoirVue: View {
+    @Environment(Chantier.self) private var c
+    @State private var competences: [(c: Savoir.Competence, dit: String)] = []
+    var body: some View {
+        Text(L("Documentations")).font(.headline)
+        Text(L("Une par ligne : un nom, puis son adresse. Bob y cherche les réponses au lieu de deviner.")).foregroundStyle(Palette.doux)
+        Zone(vide: "React https://react.dev/reference/react/", t: Binding { c.donnees.docs ?? "" } set: { c.donnees.docs = $0.isEmpty ? nil : $0 }, haut: 110)
+        Text(L("Compétences")).font(.headline).padding(.top, 8)
+        Text(L("Des façons de faire écrites dans le projet, comme .claude/skills. Bob les lit quand la tâche s’y prête.")).foregroundStyle(Palette.doux)
+        VStack(alignment: .leading, spacing: 0) {
+            if competences.isEmpty { Text(L("Aucune dans le projet ouvert.")).foregroundStyle(Palette.doux).padding(14) }
+            ForEach(competences, id: \.c) { x in VStack(alignment: .leading, spacing: 2) { Text(x.c.nom).bold(); if !x.dit.isEmpty { Text(x.dit).font(.callout).foregroundStyle(Palette.doux) } }.padding(12); if x.c != competences.last?.c { Trait() } }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).cadre()
+        .task { if let p = c.donnees.fils.last(where: { !$0.messages.isEmpty }) ?? c.donnees.projets.last.map({ Fil(projet: $0.id) }) { competences = await c.competences(p) } }
+        Text(L("Chercher par le sens")).font(.headline).padding(.top, 8)
+        Text(L("Bob retrouve un passage par ce qu’il fait, même sans connaître son nom. L’index se calcule sur ce Mac et ne part nulle part.")).foregroundStyle(Palette.doux)
+    }
+}
+private struct McpVue: View {
+    @Environment(Chantier.self) private var c
+    @State private var saisie = ""
+    @State private var ouvert: UUID?
+    @State private var cles: [UUID: String] = [:]
+    var body: some View {
+        let m = c.serveurs
+        Text(L("Un serveur MCP donne de nouveaux outils à Bob : vos notes, vos tickets, votre base de données. Bob demande votre accord avant de s’en servir.")).foregroundStyle(Palette.doux)
+        HStack {
+            TextField(L("Une adresse, une commande, ou une configuration JSON"), text: $saisie, axis: .vertical).textFieldStyle(.plain).lineLimit(1...6).padding(10).cadre(Palette.champ).onSubmit(ajouter)
+            Button(L("Ajouter"), action: ajouter).buttonStyle(Premier()).disabled(saisie.isEmpty)
+        }
+        if !m.liste.isEmpty {
+            VStack(spacing: 0) {
+                ForEach(m.liste) { s in
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            Button { ouvert = ouvert == s.id ? nil : s.id } label: { HStack { Image(systemName: ouvert == s.id ? "chevron.down" : "chevron.right").font(.system(size: 10)); Text(s.nom).bold(); etat(s) }.contentShape(.rect) }.buttonStyle(.plain)
+                            Spacer()
+                            if m.etats[s.id] == .connexion { Button(L("Se connecter")) { Task { await m.connecter(s) } }.buttonStyle(Premier()) } else if case .panne = m.etats[s.id] { Button(L("Réessayer")) { Task { await m.ouvrir(s) } }.buttonStyle(Second()) }
+                            Bouton("trash", L("Retirer \(s.nom)")) { m.retirer(s) }
+                        }
+                        if m.etats[s.id] == .connexion { HStack { SecureField(L("ou collez une clé"), text: Binding { cles[s.id] ?? "" } set: { cles[s.id] = $0 }).textFieldStyle(.plain).padding(.horizontal, 10).frame(height: 32).cadre(Palette.champ, coins: 8); Button(L("Enregistrer")) { m.poserCle(s, cles[s.id] ?? ""); cles[s.id] = nil }.buttonStyle(Second()).disabled((cles[s.id] ?? "").isEmpty) } }
+                        if ouvert == s.id {
+                            Text(s.url ?? s.commande ?? "").font(.system(size: 12, design: .monospaced)).foregroundStyle(Palette.doux).textSelection(.enabled)
+                            Toggle(L("Laisser Bob s’en servir sans demander"), isOn: Binding { s.libre == true } set: { v in m.changer(s) { $0.libre = v ? true : nil } }).toggleStyle(.switch).controlSize(.small)
+                            ForEach(m.outils[s.id] ?? []) { o in Toggle(isOn: Binding { !(s.coupes ?? []).contains(o.nom) } set: { v in m.changer(s) { x in var l = (x.coupes ?? []).filter { $0 != o.nom }; if !v { l.append(o.nom) }; x.coupes = l.isEmpty ? nil : l } }) { Text(o.nom); if !o.dit.isEmpty { Text(o.dit).lineLimit(2) } }.toggleStyle(.checkbox) }
+                        }
+                    }
+                    .padding(12)
+                    if s.id != m.liste.last?.id { Trait() }
+                }
+            }
+            .cadre().task { await m.toutOuvrir() }
+        }
+        let reste = ServeursMac.connus.filter { x in !m.liste.contains { $0.url == x.url } }
+        if !reste.isEmpty {
+            Text(L("Services connus")).font(.headline).padding(.top, 8)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 210), spacing: 10)], spacing: 10) { ForEach(reste, id: \.url) { x in Button { m.ajouter(ServeurMCP(nom: x.nom, url: x.url), cle: nil) } label: { VStack(alignment: .leading, spacing: 2) { Text(x.nom).bold(); Text(x.dit).font(.callout).foregroundStyle(Palette.doux) }.frame(maxWidth: .infinity, alignment: .leading).padding(12).cadre().contentShape(.rect) }.buttonStyle(.plain) } }
+        }
+    }
+    private func ajouter() { let l = ServeurMCP.lire(saisie); guard !l.isEmpty else { c.annonce = L("Collez une adresse en https, une commande comme « npx … », ou une configuration JSON."); return }; for x in l { c.serveurs.ajouter(x.s, cle: x.cle) }; saisie = "" }
+    @ViewBuilder private func etat(_ s: ServeurMCP) -> some View {
+        switch c.serveurs.etats[s.id] {
+        case .pret: Text(L("\(String(c.serveurs.outils[s.id]?.count ?? 0)) outils")).foregroundStyle(Palette.vert)
+        case .connexion: Text(L("Connexion nécessaire")).foregroundStyle(Palette.doux)
+        case .panne(let t): Text(t).foregroundStyle(Palette.rouge).lineLimit(1)
+        case .attend, nil: ProgressView().controlSize(.mini)
+        }
+    }
+}
+private struct TachesVue: View {
+    @Environment(Chantier.self) private var c
+    @State private var demande = ""
+    @State private var projet: UUID?
+    @State private var rythme = Tache.Rythme.jour
+    @State private var quand = Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: Date()) ?? Date()
+    @State private var heures = 6
+    private func nom(_ r: Tache.Rythme) -> String { switch r { case .une: L("Une fois"); case .jour: L("Chaque jour"); case .semaine: L("Du lundi au vendredi"); case .heures: L("Toutes les… heures") } }
+    var body: some View {
+        Text(L("Bob fait ce travail tout seul, à l’heure choisie. Working Bob doit être ouvert et le Mac allumé ; il ne s’endort pas pendant que Bob travaille. Une demande manquée part à la prochaine ouverture.")).foregroundStyle(Palette.doux)
+        VStack(alignment: .leading, spacing: 12) {
+            Zone(vide: L("Exemple : lance les essais et corrige ce qui échoue."), t: $demande, haut: 80)
+            HStack {
+                Picker(L("Projet"), selection: $projet) { ForEach(c.donnees.projets.reversed()) { Text($0.nom).tag(Optional($0.id)) } }.fixedSize()
+                Picker("", selection: $rythme) { ForEach(Tache.Rythme.allCases, id: \.self) { Text(nom($0)).tag($0) } }.labelsHidden().fixedSize()
+                if rythme == .heures { Stepper(L("\(String(heures)) h"), value: $heures, in: 1...168).fixedSize() } else { DatePicker("", selection: $quand, displayedComponents: .hourAndMinute).labelsHidden() }
+                Spacer()
+                Button(L("Programmer"), action: ajouter).buttonStyle(Premier()).disabled(projet == nil || demande.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+        }
+        .padding(14).cadre().onAppear { projet = projet ?? c.donnees.projets.last?.id }
+        if let l = c.donnees.taches, !l.isEmpty {
+            VStack(spacing: 0) {
+                ForEach(l) { t in
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) { Text(t.demande).lineLimit(2); Text([c.donnees.projets.first { $0.id == t.projet }?.nom ?? "", nom(t.rythme), t.prochain.map { L("prochaine fois : \($0.formatted(date: .abbreviated, time: .shortened))") } ?? L("terminée")].joined(separator: " · ")).font(.callout).foregroundStyle(Palette.doux) }
+                        Spacer()
+                        if t.prochain != nil { Toggle("", isOn: Binding { t.active } set: { v in if let i = c.donnees.taches?.firstIndex(where: { $0.id == t.id }) { c.donnees.taches![i].active = v; if v { c.donnees.taches![i].prochain = t.suivant(apres: Date()) } } }).labelsHidden().toggleStyle(.switch).controlSize(.small).accessibilityLabel(L("Active")) }
+                        Bouton("trash", L("Supprimer")) { c.donnees.taches?.removeAll { $0.id == t.id } }
+                    }
+                    .padding(12)
+                    if t.id != l.last?.id { Trait() }
+                }
+            }
+            .cadre()
+        }
+    }
+    private func ajouter() {
+        guard let projet else { return }; let d = Calendar.current.dateComponents([.hour, .minute], from: quand)
+        var t = Tache(projet: projet, demande: demande.trimmingCharacters(in: .whitespacesAndNewlines), rythme: rythme, heure: d.hour ?? 9, minute: d.minute ?? 0, toutes: rythme == .heures ? heures : nil); t.prochain = t.suivant(apres: Date())
+        c.donnees.taches = (c.donnees.taches ?? []) + [t]; demande = ""
+    }
+}
+private struct ReprendreVue: View {
+    @Environment(Chantier.self) private var c
+    @State private var attend = false
+    var body: some View {
+        Text(L("Retrouvez ce que vous avez déjà dans Claude Code, Codex, VS Code ou Cursor. Bob lit leurs fichiers et n’y change rien.")).foregroundStyle(Palette.doux)
+        if let r = c.reprises {
+            if r.discussions.isEmpty, r.dossiers.isEmpty, r.serveurs.isEmpty { Text(L("Rien trouvé sur ce Mac.")).foregroundStyle(Palette.doux) }
+            if !r.dossiers.isEmpty { titre(L("Dossiers")); liste(r.dossiers.prefix(12).map { d in ((d.chemin as NSString).lastPathComponent, d.source + " · " + (d.chemin as NSString).abbreviatingWithTildeInPath, L("Ouvrir"), { Task { await c.ouvrir(dossier: d.chemin) } }) }) }
+            if !r.discussions.isEmpty { titre(L("Discussions")); liste(r.discussions.prefix(20).map { d in (d.titre, "\(d.source) · \((d.dossier as NSString).lastPathComponent) · \(d.le.formatted(date: .abbreviated, time: .shortened))", L("Reprendre"), { Task { await c.reprendre(d) } }) }) }
+            let s = r.serveurs.filter { x in !c.serveurs.liste.contains { $0.nom == x.s.nom && $0.url == x.s.url && $0.commande == x.s.commande } }
+            if !s.isEmpty { titre(L("Serveurs MCP")); liste(s.map { x in (x.s.nom, x.source + " · " + (x.s.url ?? x.s.commande ?? ""), L("Ajouter"), { c.serveurs.ajouter(x.s, cle: x.cle) }) }) }
+        } else {
+            Button(attend ? L("Recherche…") : L("Chercher sur ce Mac")) { attend = true; Task { await c.chercherReprises(); attend = false } }.buttonStyle(Premier()).disabled(attend)
+        }
+    }
+    private func titre(_ t: String) -> some View { Text(t).font(.headline).padding(.top, 6) }
+    private func liste(_ l: [(String, String, String, () -> Void)]) -> some View {
+        VStack(spacing: 0) { ForEach(Array(l.enumerated()), id: \.offset) { i, x in HStack { VStack(alignment: .leading, spacing: 2) { Text(x.0).bold().lineLimit(1); Text(x.1).font(.callout).foregroundStyle(Palette.doux).lineLimit(1).truncationMode(.middle) }; Spacer(); Button(x.2, action: x.3).buttonStyle(Second()) }.padding(12); if i < l.count - 1 { Trait() } } }.cadre()
+    }
+}
+
+/// Les gestes courants dans la barre des menus du Mac. Le Mac laisse changer leurs touches : Réglages Système, Clavier, Raccourcis clavier, Raccourcis des apps.
+struct MenusBob: Commands {
+    let c: Chantier
+    var body: some Commands {
+        CommandGroup(replacing: .newItem) {
+            Button(L("Nouveau travail")) { c.accueillir() }.keyboardShortcut("n")
+            Button(L("Nouvelle discussion")) { if let p = c.projet ?? c.donnees.projets.last { c.nouveau(p.id) } }.keyboardShortcut("t").disabled(c.donnees.projets.isEmpty)
+            Button(L("Ouvrir un dossier")) { c.ouvrirDossier() }.keyboardShortcut("o")
+        }
+        CommandMenu(L("Discussion")) {
+            Button(L("Arrêter la réponse")) { if let f = c.fil { c.arreter(f.id) } }.keyboardShortcut(".").disabled(!c.occupe(c.fil?.id))
+            Button(L("Refaire la réponse")) { if let f = c.fil { c.refuser(f.id); c.refaire(f.id) } }.keyboardShortcut("r", modifiers: [.command, .shift]).disabled(c.fil?.messages.isEmpty != false || c.occupe(c.fil?.id))
+            Button(L("Écrire dans les fichiers")) { if let f = c.fil { Task { await c.accepter(f.id) } } }.keyboardShortcut(.return, modifiers: [.command, .shift]).disabled(c.fil?.attente.isEmpty != false)
+            Button(L("Relire")) { if let f = c.fil { Task { await c.relirePassages(f.id) } } }.disabled(c.fil?.attente.isEmpty != false)
+            Divider()
+            Button(L("La même demande à plusieurs IA")) { c.concours = true }.disabled(c.projet == nil || c.occupe(c.fil?.id))
+            Button(L("Parler à Bob")) { NotificationCenter.default.post(name: .parler, object: nil) }.keyboardShortcut("d", modifiers: [.command, .shift])
+            Divider()
+            Button(L("Discussion d’avant")) { passer(-1) }.keyboardShortcut("[", modifiers: [.command, .shift])
+            Button(L("Discussion d’après")) { passer(1) }.keyboardShortcut("]", modifiers: [.command, .shift])
+        }
+        CommandMenu(L("Projet")) {
+            Button(L("Fichiers")) { montrer(.fichiers) }.keyboardShortcut("1").disabled(c.fil == nil)
+            Button(L("Modifications")) { montrer(.modifications) }.keyboardShortcut("2").disabled(c.fil == nil)
+            Button(L("Navigateur")) { montrer(.navigateur) }.keyboardShortcut("3").disabled(c.fil == nil)
+            Divider()
+            Button(L("Ouvrir un terminal")) { c.terminal() }.keyboardShortcut("t", modifiers: [.command, .shift])
+            Button("GitHub") { c.page = .github }
+            Button(L("Outils de Bob")) { c.page = .outils }
+            Button(L("Utilisation")) { c.page = .usage }
+        }
+    }
+    private func montrer(_ v: Chantier.Volet) { c.donnees.droite = true; c.volet = v }
+    private func passer(_ d: Int) { let l = c.donnees.fils.filter { $0.essaiDe == nil && !$0.messages.isEmpty }; guard !l.isEmpty else { return }; let i = l.firstIndex { $0.id == c.fil?.id } ?? 0; c.aller(l[(i + d + l.count) % l.count].id) }
+}
+extension Notification.Name { static let parler = Notification.Name("workingbob.parler") }
+#endif

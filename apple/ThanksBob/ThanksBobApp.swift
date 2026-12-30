@@ -23,6 +23,7 @@ struct ThanksBobApp: App {
         }
         .defaultSize(width: 1180, height: 780)
         .commands {
+            MenusBob(c: chantier)
             CommandGroup(after: .appInfo) { Button("Chercher une mise à jour…") { MiseAJour.commune.chercher() } }
         }
     }

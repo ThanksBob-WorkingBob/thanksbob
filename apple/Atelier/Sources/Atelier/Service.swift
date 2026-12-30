@@ -15,6 +15,8 @@ public enum Demande: Codable, Sendable {
     case origine(String), cloner(String, String, String?), pousser(String, String?), tirer(String, String?), courante(String, String?), cleGit
     /// Un serveur MCP lancé ici : numéro, commande, variables, demande, valeurs en JSON. Puis l'arrêt.
     case mcp(String, String, [String: String], String, String), mcpFermer(String)
+    /// Ce que la personne a déjà dans d'autres outils, puis une de leurs discussions.
+    case reprises, reprise(String)
     /// Terminal : numéro, dossier (nil : dossier personnel), commande (nil : session de la personne), colonnes, lignes.
     case ouvrir(Int, String?, String?, Int, Int), taper(Int, Data), taille(Int, Int, Int), lu(Int, Int), arreter(Int)
 }
@@ -69,6 +71,8 @@ public final class Serviteur: NSObject, ServiceAtelier, @unchecked Sendable {
             case .courante(let c, let cle): rendre { try Machine.courante(c, cle: cle); return Rien() }
             case .mcp(let id, let c, let env, let m, let p): rendre { try McpLocal.ouvrir(id, c, env).demander(m, J.lire(p) ?? [:]).ecrit }
             case .mcpFermer(let id): rendre { McpLocal.fermer(id); return Rien() }
+            case .reprises: rendre { Reprises.chercher() }
+            case .reprise(let f): rendre { try Reprises.discussion(f) }
             case .cleGit: rendre { Machine.cleGit() }
             default: rep(nil, "inconnu", nil)
             }

@@ -115,7 +115,7 @@ struct PanneauBas: View {
                             case let f?:
                                 HStack {
                                     Text(L("Arrêtée avec une erreur (\(String(f)))")).foregroundStyle(Palette.rouge)
-                                    Button(L("Demander à Bob de corriger")) { c.envoyer(L("Cette commande échoue. Trouve pourquoi et corrige :") + "\n\n\(k.ligne)\n\n```\n\(k.texte.suffix(4000))\n```") }.buttonStyle(Second()).disabled(c.projet == nil)
+                                    Button(L("Demander à Bob de corriger")) { c.reparer(k) }.buttonStyle(Second()).disabled(c.projet == nil)
                                 }
                             }
                         }

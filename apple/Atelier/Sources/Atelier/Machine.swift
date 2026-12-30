@@ -16,7 +16,7 @@ public struct Sortie: Codable, Hashable, Sendable { public var fin: Int?, t: Str
 public struct Lecture: Codable, Sendable { public var h: String?, s: String?, e: String?; public init(h: String? = nil, s: String? = nil, e: String? = nil) { self.h = h; self.s = s; self.e = e } }
 public struct Ecriture: Codable, Hashable, Sendable { public var p: String, h: String?, s: String; public init(p: String, h: String?, s: String) { self.p = p; self.h = h; self.s = s } }
 /// `change` : fichiers modifiés entre-temps, rien n'a été écrit. Sinon `avant` : de quoi revenir en arrière.
-public struct Ecrits: Codable, Sendable { public var change: [String] = [], avant: [Ecriture] = [] }
+public struct Ecrits: Codable, Sendable { public var change: [String] = [], avant: [Ecriture] = []; public init() {} }
 public struct EtatGit: Codable, Equatable, Sendable { public struct F: Codable, Hashable, Sendable, Identifiable { public var e: String, p: String; public var id: String { p } }; public var branche = "", branches: [String] = [], fichiers: [F] = []; public init() {} }
 public struct Liste: Codable, Sendable { public var l: [Fichier] = [], plein = false }
 

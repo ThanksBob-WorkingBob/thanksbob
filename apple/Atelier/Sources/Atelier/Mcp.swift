@@ -7,6 +7,8 @@ import FoundationNetworking
 
 public struct ServeurMCP: Codable, Hashable, Sendable, Identifiable {
     public var id = UUID(), nom: String, url: String?, commande: String?, env: [String: String]?, coupes: [String]?
+    /// La personne laisse Bob s'en servir sans demander à chaque fois.
+    public var libre: Bool?
     public init(nom: String, url: String? = nil, commande: String? = nil, env: [String: String]? = nil) { self.nom = nom; self.url = url; self.commande = commande; self.env = env }
     /// Ce que la personne colle : une adresse, une commande, une ligne « claude mcp add », ou une configuration JSON. La clé trouvée est rendue à part.
     public static func lire(_ texte: String) -> [(s: ServeurMCP, cle: String?)] {

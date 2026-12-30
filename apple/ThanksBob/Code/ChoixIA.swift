@@ -28,13 +28,12 @@ struct ChoixIA: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            VStack(spacing: 6) {
+            ScrollView { VStack(spacing: 6) {
                 rail("favoris", L("Favoris")) { Image(systemName: "star") }
                 rail("ici", L("Sur cet appareil")) { Image(systemName: "laptopcomputer") }
                 ForEach(Fournisseur.allCases) { f in rail(f.rawValue, f.famille) { LogoIA(nom: f.famille, cote: 24) } }
-                Spacer()
             }
-            .font(.system(size: 16)).padding(.vertical, 10).frame(width: 60)
+            .font(.system(size: 16)).padding(.vertical, 10).frame(width: 60) }.scrollIndicators(.never).frame(width: 60)
             Trait(debout: true)
             VStack(spacing: 0) {
                 HStack { Image(systemName: "magnifyingglass").foregroundStyle(Palette.doux); TextField(L("Rechercher une IA"), text: $cherche).textFieldStyle(.plain).focused($saisie).onSubmit { if montreAuto, cherche.isEmpty == false { prendre("auto") } else if let x = liste.first { prendre(x.id) } } }.padding(.horizontal, 14).frame(height: 50)
@@ -111,7 +110,7 @@ struct ChoixIA: View {
     }
 }
 
-/// Brancher Anthropic ou OpenAI avec sa propre clé.
+/// Brancher un fournisseur avec sa propre clé.
 struct RelierVue: View {
     @Environment(Chantier.self) private var c
     @Environment(\.dismiss) private var fermer
@@ -122,13 +121,13 @@ struct RelierVue: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 8) { ForEach(Fournisseur.allCases) { f in Button { chez = f; panne = nil } label: { HStack { LogoIA(nom: f.famille, cote: 22); Text(f.nom) }.padding(.horizontal, 10).frame(height: 38).background(chez == f ? Palette.touche : .clear, in: .capsule) }.buttonStyle(.plain).accessibilityAddTraits(chez == f ? .isSelected : []) } }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 118), spacing: 6)], alignment: .leading, spacing: 6) { ForEach(Fournisseur.allCases) { f in Button { chez = f; panne = nil } label: { HStack { LogoIA(nom: f.famille, cote: 22); Text(f.nom) }.padding(.horizontal, 10).frame(height: 38).background(chez == f ? Palette.touche : .clear, in: .capsule) }.buttonStyle(.plain).accessibilityAddTraits(chez == f ? .isSelected : []) } }
             Text(L("Relier \(chez.nom)")).font(.title2.bold())
             Link(L("1. Créez une clé chez \(chez.nom)"), destination: chez.pageCles).foregroundStyle(Palette.accent)
             Text(L("2. Copiez-la, puis collez-la ici."))
             SecureField(L("Clé \(chez.nom)"), text: $cle).textFieldStyle(.plain).padding(.horizontal, 12).frame(height: 38).cadre(Palette.champ).onSubmit(relier)
             if let panne { Text(panne).foregroundStyle(Palette.rouge) }
-            Text(chez == .anthropic ? L("Anthropic reçoit vos messages et les fichiers utiles, et vous facture au token. Un abonnement Claude ne suffit pas : la clé a son propre crédit. Elle reste dans le trousseau de ce Mac.") : L("OpenAI reçoit vos messages et les fichiers utiles, et vous facture au token. Un abonnement ChatGPT ne suffit pas : la clé a son propre crédit. Elle reste dans le trousseau de ce Mac.")).font(.callout).foregroundStyle(Palette.doux)
+            Text(chez != .anthropic && chez != .openai ? L("\(chez.nom) reçoit vos messages et les fichiers utiles, et compte ce que vous utilisez selon ses prix. La clé reste dans le trousseau de ce Mac.") : chez == .anthropic ? L("Anthropic reçoit vos messages et les fichiers utiles, et vous facture au token. Un abonnement Claude ne suffit pas : la clé a son propre crédit. Elle reste dans le trousseau de ce Mac.") : L("OpenAI reçoit vos messages et les fichiers utiles, et vous facture au token. Un abonnement ChatGPT ne suffit pas : la clé a son propre crédit. Elle reste dans le trousseau de ce Mac.")).font(.callout).foregroundStyle(Palette.doux)
             HStack { Spacer(); Button(L("Fermer")) { fermer() }.buttonStyle(Second()).keyboardShortcut(.cancelAction); Button(attend ? L("Connexion…") : L("Relier"), action: relier).buttonStyle(Premier()).disabled(attend || cle.isEmpty) }
         }
         .fixedSize(horizontal: false, vertical: true).environment(\.surVerre, true).padding(22).frame(width: 440).foregroundStyle(Palette.encre).preferredColorScheme(Palette.schema)

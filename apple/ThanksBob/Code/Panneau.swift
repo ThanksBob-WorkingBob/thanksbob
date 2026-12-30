@@ -60,7 +60,7 @@ struct FichiersVue: View {
                     LazyVStack(alignment: .leading, spacing: 1) {
                         if let trouves {
                             if trouves.isEmpty { Text(L("Rien trouvé.")).foregroundStyle(Palette.doux).padding(10) }
-                            ForEach(Array(trouves.enumerated()), id: \.offset) { _, t in Button { Task { await c.montrer(t.p) } } label: { VStack(alignment: .leading) { Text("\(t.p):\(t.n)").font(.system(size: 11)).foregroundStyle(Palette.doux); Text(t.t).font(.system(size: 12, design: .monospaced)).lineLimit(1) }.frame(maxWidth: .infinity, alignment: .leading).padding(6).contentShape(.rect) }.buttonStyle(.plain) }
+                            ForEach(Array(trouves.enumerated()), id: \.offset) { _, t in Button { Task { await c.montrer(t.p, ligne: t.n) } } label: { VStack(alignment: .leading) { Text("\(t.p):\(t.n)").font(.system(size: 11)).foregroundStyle(Palette.doux); Text(t.t).font(.system(size: 12, design: .monospaced)).lineLimit(1) }.frame(maxWidth: .infinity, alignment: .leading).padding(6).contentShape(.rect) }.buttonStyle(.plain) }
                         } else { ForEach(rangs) { r in rang(r) } }
                         if c.plein { Text(L("Ce dossier est très grand : seuls les 20 000 premiers fichiers sont affichés.")).font(.caption).foregroundStyle(Palette.doux).padding(8) }
                     }
@@ -111,12 +111,51 @@ struct FichiersVue: View {
             Text(L("Modification proposée par Bob. Acceptez-la ou annulez-la dans la discussion.")).font(.system(size: 12)).foregroundStyle(Palette.doux).frame(maxWidth: .infinity, alignment: .leading).padding(10)
         } else if let a = c.actif, let t = c.textes[a] {
             if let p = t.panne { vide(p) } else {
-                Editeur(nom: a, texte: Binding { c.textes[a]?.h ?? "" } set: { c.textes[a]?.h = $0 }, choix: { a, b, t in c.selection = t.isEmpty ? nil : (a: a, b: b, t: t) }, enregistrer: { Task { await c.enregistrer(a) } }).id(a)
+                if let k = c.retouche, k.p == a { RetoucheVue(k: k); Trait() }
+                Editeur(nom: a, texte: Binding { c.textes[a]?.h ?? "" } set: { c.textes[a]?.h = $0 }, fautes: fautes(a), ligne: c.ligne?.p == a ? c.ligne?.n : nil, choix: { a, b, t in c.selection = t.isEmpty ? nil : (a: a, b: b, t: t) }, rang: { r, t in c.choisi = (r, t) }, enregistrer: { Task { await c.enregistrer(a) } }, retoucher: { r, t in c.retouche = .init(p: a, r: r, avant: t) }, suite: c.donnees.completion == true ? { t, p in await c.suite(a, t, p) } : nil).id(a)
+                    .task(id: c.ligne) { if c.ligne != nil { try? await Task.sleep(for: .milliseconds(120)); c.ligne = nil } }
+                aide(a)
                 if t.change { Trait(); HStack { Text(L("Pas encore enregistré")).foregroundStyle(Palette.doux); Spacer(); Button(L("Revenir")) { c.textes[a]?.h = t.garde }.buttonStyle(Second()); Button(L("Enregistrer")) { Task { await c.enregistrer(a) } }.buttonStyle(Premier()) }.font(.system(size: 13)).padding(8) }
             }
         } else { vide(c.projet == nil ? L("Ouvrez un projet pour voir ses fichiers.") : L("Choisissez un fichier.")) }
     }
+    private func fautes(_ p: String) -> [Proposer.Faute] { var v: Set<Proposer.Faute> = []; return c.fautes.values.flatMap { $0 }.filter { $0.p == p && v.insert($0).inserted }.sorted { $0.l < $1.l } }
+    /// Sous l'éditeur : les erreurs du fichier, et l'aide de Bob pendant l'écriture.
+    @ViewBuilder private func aide(_ a: String) -> some View {
+        let l = fautes(a)
+        if !l.isEmpty {
+            Trait()
+            ScrollView { VStack(alignment: .leading, spacing: 0) { ForEach(l.prefix(30)) { f in HStack { Button { c.ligne = .init(p: a, n: f.l) } label: { HStack { Image(systemName: f.avis ? "exclamationmark.triangle" : "xmark.octagon").foregroundStyle(f.avis ? Color.orange : Palette.rouge); Text("\(f.l)").monospacedDigit().foregroundStyle(Palette.doux); Text(f.t).lineLimit(2); Spacer(minLength: 0) }.contentShape(.rect) }.buttonStyle(.plain); Button(L("Corriger")) { c.corriger(f) }.buttonStyle(Second()).disabled(c.occupe(c.fil?.id)) }.padding(.horizontal, 10).padding(.vertical, 4) } } }.frame(maxHeight: 130).fixedSize(horizontal: false, vertical: true).font(.system(size: 12))
+        }
+        Trait()
+        HStack(spacing: 14) {
+            Button { c.retouche = .init(p: a, r: NSRange(location: 0, length: 0), avant: ""); if let s = c.choisi { c.retouche?.r = s.r; c.retouche?.avant = s.t } } label: { Label(L("Modifier avec Bob"), systemImage: "wand.and.sparkles") }.help(L("Modifier le passage choisi : ⌘ I"))
+            Toggle(L("Proposer la suite"), isOn: Binding { c.donnees.completion == true } set: { c.donnees.completion = $0 }).toggleStyle(.switch).controlSize(.mini).help(L("Pendant que vous écrivez, l’IA propose la suite. Tab la garde. Chaque proposition consomme quelques tokens."))
+            Spacer()
+        }
+        .buttonStyle(.plain).font(.system(size: 12)).foregroundStyle(Palette.doux).padding(.horizontal, 12).frame(height: 32)
+    }
     private func vide(_ t: String) -> some View { Text(t).foregroundStyle(Palette.doux).multilineTextAlignment(.center).padding(24).frame(maxWidth: .infinity, maxHeight: .infinity) }
+}
+/// Dire à Bob quoi changer dans le passage choisi, puis garder ou non.
+private struct RetoucheVue: View {
+    @Environment(Chantier.self) private var c
+    let k: Chantier.Retouche
+    @FocusState private var ici: Bool
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                TextField(k.avant.isEmpty ? L("Que faut-il écrire ici ?") : L("Que faut-il changer dans ce passage ?"), text: Binding { c.retouche?.consigne ?? "" } set: { c.retouche?.consigne = $0 }).textFieldStyle(.plain).focused($ici).padding(.horizontal, 10).frame(height: 32).cadre(Palette.champ, coins: 8).onSubmit { Task { await c.retoucher() } }
+                if k.attend { ProgressView().controlSize(.small) }
+                Bouton("xmark", L("Fermer")) { c.retouche = nil }
+            }
+            if let n = k.apres {
+                ScrollView { DifferencesVue(d: Depot.differences(k.avant.isEmpty ? nil : k.avant, n, max: 400)).padding(.vertical, 6) }.frame(maxHeight: 240).fixedSize(horizontal: false, vertical: true).cadre()
+                HStack { Button(L("Garder")) { c.garderRetouche() }.buttonStyle(Premier()); Button(L("Abandonner")) { c.retouche = nil }.buttonStyle(Second()) }
+            }
+        }
+        .font(.system(size: 13)).padding(10).onAppear { ici = true }
+    }
 }
 extension Notification.Name { static let citer = Notification.Name("workingbob.citer") }
 

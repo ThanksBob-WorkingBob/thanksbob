@@ -112,6 +112,50 @@ enum EssaiCode {
         c.aller(f0.id); let _: Ecrits? = try? await Liaison.commune.faire(.ecrire(dossier, [Ecriture(p: "LISEZ.txt", h: nil, s: Machine.empreinte("1\n2\n3\n4\n5\n")), Ecriture(p: "a-retirer.txt", h: nil, s: Machine.empreinte("x\n"))])); await c.relire()
     }
 
+    /// L'éditeur, le navigateur, les outils de Bob et les images.
+    private static func aides(_ c: Chantier, _ dossier: String) async {
+        // Les erreurs d'une commande se soulignent, et le passage choisi se modifie sur place.
+        c.volet = .fichiers; await c.montrer("src/prix.js", ligne: 2)
+        _ = try? await c.lancer("echo 'src/prix.js(2,3): error TS1: Type inconnu'; false", dossier: dossier); await attendre(5) { !c.fautes.isEmpty }
+        voir("erreurs lues", c.fautes.values.first?.first == .init(p: "src/prix.js", l: 2, t: "Type inconnu"), "\(c.fautes)")
+        nonisolated(unsafe) var corps = ""
+        c.transport = { q in corps = String(decoding: q.httpBody ?? Data(), as: UTF8.self); return (200, sse(claude([#"{"type":"text_delta","text":"```js\n// Le prix toutes taxes comprises.\n```"}"#], fin: "end_turn"))) }
+        c.retouche = .init(p: "src/prix.js", r: NSRange(location: 0, length: 0), avant: "", consigne: "Ajoute une note au début"); await c.retoucher()
+        voir("modification sur place", c.retouche?.apres == "// Le prix toutes taxes comprises.", c.annonce ?? ""); await photo("editeur")
+        let avant = c.textes["src/prix.js"]?.h ?? ""; c.garderRetouche(); voir("passage gardé", c.textes["src/prix.js"]?.h == "// Le prix toutes taxes comprises." + avant); c.textes["src/prix.js"]?.h = avant; c.fautes = [:]
+        let debut = String(avant.prefix(12)); c.transport = { _ in (200, sse(claude([#"{"type":"text_delta","text":"\#(("```\n" + debut + " + 1\n```").replacingOccurrences(of: "\n", with: "\\n"))"}"#], fin: "end_turn"))) }
+        let s = await c.suite("x.js", debut, debut.utf16.count); voir("suite proposée", s == " + 1", s ?? "rien")
+        // La page : choisir un élément, dessiner, montrer à l'IA, écran de téléphone.
+        c.volet = .navigateur; let n = c.navigateur; n.aller("index.html"); await attendre(15) { n.titre == "Boutique" }
+        nonisolated(unsafe) var recue: Jointe?; let o = NotificationCenter.default.addObserver(forName: .joindre, object: nil, queue: .main) { recue = $0.object as? Jointe }; defer { NotificationCenter.default.removeObserver(o) }
+        let t = Task { await n.pointer() }; try? await Task.sleep(for: .milliseconds(700))
+        _ = try? await n.vue.evaluateJavaScript("(() => { const e = document.querySelector('h1') || document.body.firstElementChild, r = e.getBoundingClientRect(); e.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: r.left + 4, clientY: r.top + 4 })); })()")
+        await attendre(5) { recue != nil }; if recue == nil { await n.pointer() }; await t.value
+        voir("élément choisi", recue?.texte?.contains("```html") == true && recue?.image != nil, recue?.texte ?? "rien"); await photo("element")
+        _ = try? await n.vue.evaluateJavaScript("console.error('Panier introuvable')"); await attendre(3) { !n.erreurs.isEmpty }; let vu = await n.montrer(); voir("erreurs de la page", n.erreurs == ["Panier introuvable"] && vu.contains("Panier introuvable"), "\(n.erreurs)")
+        let im = await n.photo(); voir("photo de la page", (im?.count ?? 0) > 1000)
+        n.dessine = true; n.traces = [.init(l: (0..<40).map { CGPoint(x: 80 + cos(Double($0) / 6) * 60, y: 70 + sin(Double($0) / 6) * 34) })]; await photo("dessin"); recue = nil; await n.joindreDessin(); voir("dessin joint", recue?.image != nil && !n.dessine)
+        n.taille = .telephone; await attendre(8) { !n.charge }; await photo("telephone"); n.taille = .libre; n.erreurs = []
+        // Une image part avec la demande, les outils de Bob aussi.
+        c.donnees.regles = "Écris court."; c.transport = { q in corps = String(decoding: q.httpBody ?? Data(), as: UTF8.self); return (200, sse(claude([#"{"type":"text_delta","text":"Vu."}"#], fin: "end_turn"))) }
+        if let f = c.fil, let im { c.envoyer("Regarde", images: [im]); await attendre(20) { !c.occupe(f.id) }; voir("image envoyée", corps.contains("image\\/jpeg") || corps.contains("image/jpeg"), String(corps.suffix(200))); voir("règles et outils", corps.contains("Écris court.") && corps.contains("chercher_sens") && corps.contains("regarder_page")); voir("image gardée", c.fil?.messages.last { $0.deMoi }?.images?.count == 1)
+            let r = try? await c.outilPlus(f, "chercher_sens", ["question": "calcule la taxe"], note: { _ in }); voir("recherche par le sens", r?.contains("src/prix.js") == true, r ?? "rien") }
+        c.donnees.regles = nil
+        // Un serveur MCP lancé sur le Mac, après l'accord de la personne.
+        c.page = .outils; await photo("outils")
+        let f = "while read l; do i=$(printf '%s' \"$l\" | sed -n 's/.*\"id\":\\([0-9]*\\).*/\\1/p'); [ -n \"$i\" ] && printf '{\"id\":%s,\"result\":{\"tools\":[{\"name\":\"mot\",\"description\":\"Dit un mot\"}],\"content\":[{\"type\":\"text\",\"text\":\"lune\"}]}}\\n' \"$i\"; done"
+        let _: Ecrits? = try? await Liaison.commune.faire(.ecrire(dossier, [Ecriture(p: "mcp.sh", h: f + "\n", s: "")]))
+        c.serveurs.ajouter(ServeurMCP(nom: "Lune", commande: "sh '\(dossier)/mcp.sh'"), cle: nil); voir("accord avant un serveur", c.question != nil && c.serveurs.liste.isEmpty); c.repondre(true); await attendre(15) { c.serveurs.prets.count == 1 }
+        voir("serveur MCP prêt", c.serveurs.prets.first?.nom == "mcp_lune_mot", "\(c.serveurs.etats)")
+        if let g = c.donnees.fils.first { let q = Task { try await c.outilPlus(g, "mcp_lune_mot", [:], note: { _ in }) }; await attendre(5) { c.question != nil }; c.repondre(true); let r = try? await q.value; voir("outil MCP", r == "lune", r ?? "rien") }
+        if let s = c.serveurs.liste.first { c.serveurs.retirer(s) }; let _: Ecrits? = try? await Liaison.commune.faire(.ecrire(dossier, [Ecriture(p: "mcp.sh", h: nil, s: Machine.empreinte(f + "\n"))]))
+        // Une demande programmée part à l'heure, et les autres outils se lisent.
+        if let p = c.donnees.projets.first { var t = Tache(projet: p.id, demande: "Bonjour", rythme: .jour, heure: 9, minute: 0); t.prochain = Date().addingTimeInterval(-60); c.donnees.taches = [t]; let n = c.donnees.fils.count; c.partir(); await attendre(20) { c.cours.isEmpty }; voir("demande programmée", c.donnees.fils.count == n + 1 && (c.donnees.taches?.first?.prochain ?? .distantPast) > Date()); if let f = c.donnees.fils.last { c.supprimer(f.id) }; c.donnees.taches = nil }
+        await c.chercherReprises(); voir("autres outils cherchés", c.reprises != nil, c.annonce ?? "")
+        voir("ordre « envoie »", Voix.ordre("Ajoute un bouton, envoie.") == ("Ajoute un bouton", true) && Voix.ordre("J’envoie un colis") == ("J’envoie un colis", false))
+        if let f = c.donnees.fils.first(where: { !$0.messages.isEmpty }) { c.aller(f.id); await c.relire() }
+    }
+
     static func lancer(_ etat: Etat) async {
         guard let dossier = ProcessInfo.processInfo.environment["THANKSBOB_PROJET"] else { return dire("RATÉ pas de projet") }
         await attendre(10) { Delegue.actuel?.chantier != nil }
@@ -164,6 +208,7 @@ enum EssaiCode {
         await attendre(5) { c.question != nil }; voir("accord demandé avant une commande", c.question != nil && c.commandes.isEmpty); c.repondre(true)
         let s = try? await t.value; voir("commande lancée dans le projet", s?.fin == 0 && s?.t.contains("42vrai") == true && s?.t.contains((dossier as NSString).lastPathComponent) == true, "\(String(describing: s))")
         await travail(c, dossier)
+        await aides(c, dossier)
         // Terminal.
         c.terminal(); try? await Task.sleep(for: .seconds(3)); c.sessions.last?.taper(Data("echo $((40+3))vrai\n".utf8))
         await attendre(15) { c.sessions.last?.texte.contains("43vrai") == true }; voir("vrai terminal", c.sessions.last?.texte.contains("43vrai") == true, c.sessions.last?.texte.trimmingCharacters(in: .whitespacesAndNewlines) ?? "")
