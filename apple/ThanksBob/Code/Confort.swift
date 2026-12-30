@@ -33,7 +33,11 @@ struct Confort: Codable, Equatable {
     var closToutes: Bool?, closfusion: Bool?, matin: Int?, reports: String?, iadef: String?, effdef: String?, lieudef: String?, clonehote: Bool?, depart: String?, secours: String?
     /// Modifications et GitHub, éditeur, outils des abonnements, essais.
     var acces: String?, tirer: Bool?, sanslocal: Bool?, guides: String?, sanscredit: Bool?, difcote: Bool?, difesp: Bool?, difouvert: Bool?, difcoul: String?, difpan: Bool?, fusion: String?, fusionDer: String?
+    /// Lignes du menu, détails de la discussion, copies de travail.
+    var lignefil: [String]?, lignefilplus: [String]?, sanscarte: [String]?, copou: String?, copdistant: Bool?, copvite: Bool?, copfils: Bool?, copfusion: Bool?, copjours: Int?
     var tabia: String?, compet: String?, sanspoints: Bool?, outils: [String: ReglagesOutil]?, sansusage: [String]?, groupefond: Bool?, compactfond: Bool?, etapesvieux: Bool?
+    /// Les touches choisies par la personne, par commande, et l'endroit où elles répondent.
+    var touches: [String: String]?, quand: [String: String]?
     /// La taille des sections, quand la personne a tiré leur bord.
     struct Tailles: Codable, Equatable { var menu: Double?, droite: Double?, fichiers: Double?, bas: Double?, ecrire: Double? }
     struct Flux: Codable, Equatable, Identifiable { var id = UUID(), nom: String, etapes: [String] }
@@ -112,6 +116,7 @@ extension Chantier {
         if let j = aise.efface { for f in donnees.fils where vieille(f, j) { supprimer(f.id) } }
         if let j = aise.archive { for f in donnees.fils where f.range != true && vieille(f, j, toutes: aise.closToutes == true) { changer(f.id) { $0.range = true } } }
         if aise.etapesvieux == true { alleger(d) }
+        if d.timeIntervalSince(menageLe) > 6 * 3600 { menageLe = d; Task { await menageCopies() } }
     }
     /// Les étapes des discussions de plus de 30 jours s'en vont. Les messages et les réponses restent.
     @discardableResult func alleger(_ d: Date = Date()) -> Int {
@@ -129,15 +134,18 @@ extension Chantier {
     /// Le titre écrit par l'IA, la demande suivante proposée, et le résumé d'une discussion presque pleine.
     func apres(_ id: UUID) async {
         guard let f = donnees.fils.first(where: { $0.id == id }), f.essaiDe == nil, let r = f.messages.last, !r.deMoi, r.panne != true, !r.texte.isEmpty else { return }
-        if aise.titres == true, f.nom == nil, let x = petite, let q = f.messages.first?.texte {
-            let t = try? await courte(x, L("Donne un titre court à cette discussion : six mots au plus, sans guillemets ni point. Réponds seulement le titre."), String(q.prefix(2000)) + "\n\n" + String(r.texte.prefix(1500)), max: 60)
-            if let t = t?.split(separator: "\n").first.map({ $0.trimmingCharacters(in: CharacterSet(charactersIn: " «»\"“”.\u{A0}*#")) }), !t.isEmpty { changer(id) { if $0.nom == nil { $0.nom = String(t.prefix(80)) } } }
-        }
+        if aise.titres == true { await titrer(id) }
         if aise.suite == true, r.suite != .attente, let x = petite {
             let t = try? await courte(x, L("Voici une demande et la réponse reçue. Écris la prochaine demande que la personne enverrait sans doute, en une phrase courte, à sa place. Réponds seulement cette phrase. S’il n’y a rien d’utile à demander, réponds : rien"), String((f.messages.last { $0.deMoi }?.texte ?? "").prefix(2000)) + "\n\n---\n\n" + String(r.texte.prefix(4000)), max: 100)
             if let t = t?.trimmingCharacters(in: .whitespacesAndNewlines), t.count > 4, t.count < 300, !t.contains("\n"), donnees.fils.first(where: { $0.id == id })?.messages.last?.id == r.id { proposees[id] = t }
         }
         if aise.compactfond == true, let k = donnees.fils.first(where: { $0.id == id })?.contexte, k.max > 1, Double(k.pris) / Double(k.max) > 0.7, !occupe(id), f.suite?.isEmpty != false { await resumer(id) }
+    }
+    /// Un titre court écrit par l'IA. `sur` : la personne l'a demandé, il remplace celui d'avant.
+    func titrer(_ id: UUID, sur: Bool = false) async {
+        guard let f = donnees.fils.first(where: { $0.id == id }), sur || f.nom == nil, let x = petite, let q = f.messages.first?.texte else { return }
+        let t = try? await courte(x, L("Donne un titre court à cette discussion : six mots au plus, sans guillemets ni point. Réponds seulement le titre."), String(q.prefix(2000)) + "\n\n" + String((f.messages.last { !$0.deMoi }?.texte ?? "").prefix(1500)), max: 60)
+        if let t = t?.split(separator: "\n").first.map({ $0.trimmingCharacters(in: CharacterSet(charactersIn: " «»\"“”.\u{A0}*#")) }), !t.isEmpty { changer(id) { if sur || $0.nom == nil { $0.nom = String(t.prefix(80)) } } }
     }
     /// Le message d'une version, écrit par l'IA d'après ce qui a changé. La personne le relit.
     func rediger() async -> String? {
@@ -221,14 +229,14 @@ struct ListeFils: View {
     @State private var archives = false
     private func trouve(_ f: Fil) -> Bool { cherche.isEmpty || f.titre.localizedCaseInsensitiveContains(cherche) || f.messages.contains { $0.texte.localizedCaseInsensitiveContains(cherche) } }
     var body: some View {
-        let l = Array(c.donnees.fils.reversed().filter { c.visible($0) && trouve($0) }), haut = l.filter { $0.epingle == true }, actives = c.aise.encours == true ? l.filter { $0.epingle != true && (c.occupe($0.id) || !$0.attente.isEmpty) } : [], reste = l.filter { f in f.epingle != true && !actives.contains { $0.id == f.id } }
+        let l = Array(c.donnees.fils.reversed().filter { c.visible($0) && trouve($0) }), haut = l.filter { $0.epingle == true }, actives = c.aise.encours == true ? l.filter { $0.epingle != true && (c.occupe($0.id) || !$0.attente.isEmpty || $0.neuf == true) } : [], reste = l.filter { f in f.epingle != true && !actives.contains { $0.id == f.id } }
         if !actives.isEmpty { titre(L("En cours")); ForEach(actives) { ligne($0) } }
         if !haut.isEmpty { titre(L("Épinglées")); ForEach(haut) { ligne($0) } }
         ForEach(c.groupes, id: \.self) { g in let y = reste.filter { $0.groupe == g }; if !y.isEmpty { titre(g); ForEach(y) { ligne($0) } } }
         if c.aise.aplat == true { let y = reste.filter { $0.groupe == nil }; if !y.isEmpty { titre(L("Discussions")); ForEach(y) { ligne($0) } } }
         ForEach(c.aise.aplat == true ? [] : ranges(l)) { p in
             let y = reste.filter { $0.projet == p.id && $0.groupe == nil }
-            if cherche.isEmpty || !y.isEmpty { titre(p.nom) { Bouton("square.and.pencil", L("Nouvelle discussion dans \(p.nom)")) { c.nouveau(p.id) } }; ForEach(y) { ligne($0) } }
+            if cherche.isEmpty || !y.isEmpty { titre(p.nom, p.icone) { Bouton("square.and.pencil", L("Nouvelle discussion dans \(p.nom)")) { c.nouveau(p.id) } }; ForEach(y) { ligne($0) } }
         }
         let tard = c.donnees.fils.filter { ($0.revient ?? .distantPast) > Date() && trouve($0) }, vieux = c.donnees.fils.reversed().filter { $0.range == true && trouve($0) }
         if !tard.isEmpty { titre(L("Reportées")); ForEach(tard) { f in ligne(f).help(f.revient.map(Heures.dire) ?? "") } }
@@ -243,24 +251,25 @@ struct ListeFils: View {
         var d: [UUID: Date] = [:]; for f in l { if let q = f.dernierAppel, q > d[f.projet] ?? .distantPast { d[f.projet] = q } }
         return p.enumerated().sorted { a, b in let x = d[a.element.id] ?? .distantPast, y = d[b.element.id] ?? .distantPast; return x == y ? a.offset < b.offset : x > y }.map(\.element)
     }
-    private func titre(_ t: String, @ViewBuilder _ d: () -> some View) -> some View { HStack { Text(c.voile(t)).font(.wb(size: 12, weight: .medium)).foregroundStyle(Palette.doux).lineLimit(1); Spacer(); d() }.frame(minHeight: 30).padding(.leading, 10).padding(.top, 10) }
+    private func titre(_ t: String, _ i: String? = nil, @ViewBuilder _ d: () -> some View) -> some View { HStack { if let i { Image(systemName: i).font(.wb(size: 11)).foregroundStyle(Palette.doux) }; Text(c.voile(t)).font(.wb(size: 12, weight: .medium)).foregroundStyle(Palette.doux).lineLimit(1); Spacer(); d() }.frame(minHeight: 30).padding(.leading, 10).padding(.top, 10) }
     private func titre(_ t: String) -> some View { titre(t) { EmptyView() } }
-    private func ligne(_ f: Fil) -> some View {
-        LigneMenu("", c.voile(f.titre), choisie: c.page == .fil(f.id), action: { c.changer(f.id) { $0.revient = nil }; c.aller(f.id) }) { if c.occupe(f.id) || c.donnees.fils.contains(where: { $0.essaiDe == f.id && c.occupe($0.id) }) { ProgressView().controlSize(.mini) } else if !f.attente.isEmpty { Text("+\(f.attente.count)").font(.wb(size: 11)).foregroundStyle(Palette.vert) } }
-            .contextMenu { GestesFil(f: f) }
-    }
+    private func ligne(_ f: Fil) -> some View { LigneFil(f: f) }
+
 }
 /// Les petites fenêtres du menu : renommer, nouveau groupe, toutes les commandes.
 struct FenetresConfort: ViewModifier {
     @Environment(Chantier.self) private var c
     @State private var t = ""
+    @Environment(\.openWindow) private var ouvrir
     func body(content: Content) -> some View {
         @Bindable var c = c
         content
             .alert(L("Renommer la discussion"), isPresented: Binding { c.nomme != nil } set: { if !$0 { c.nomme = nil } }) { TextField(L("Nom"), text: $t); Button(L("Annuler"), role: .cancel) {}; Button(L("Renommer")) { [id = c.nomme] in if let id { c.renommer(id, t) } } }
             .alert(L("Nouveau groupe"), isPresented: Binding { c.groupeNeuf != nil } set: { if !$0 { c.groupeNeuf = nil } }) { TextField(L("Nom"), text: $t); Button(L("Annuler"), role: .cancel) {}; Button(L("Créer")) { [id = c.groupeNeuf] in let g = t.trimmingCharacters(in: .whitespacesAndNewlines); if let id, !g.isEmpty { c.changer(id) { $0.groupe = String(g.prefix(40)) } } } }
             .onChange(of: c.nomme) { if let n = c.nomme { t = c.donnees.fils.first { $0.id == n }?.titre ?? "" } }.onChange(of: c.groupeNeuf) { if c.groupeNeuf != nil { t = "" } }
-            .sheet(isPresented: $c.palette) { ToutesCommandes() }
+            .sheet(isPresented: $c.palette) { ToutesCommandes() }.sheet(isPresented: $c.clone) { ClonerVue() }.sheet(isPresented: $c.legende) { LegendeSignes() }.sheet(item: $c.regle) { RegleProjet(p: $0) }.sheet(isPresented: $c.reprendVS) { ReprendreVS() }
+            .confirmationDialog(L("Reporter la discussion"), isPresented: Binding { c.reporte != nil } set: { if !$0 { c.reporte = nil } }) { [id = c.reporte] in ForEach(c.moments, id: \.0) { n, d in Button(n) { if let id { c.reporter(id, d) } } } }
+            .onAppear { c.ecouterClavier(); let o = ouvrir; c.ouvrirFenetre = { o(value: $0) } }
     }
 }
 
@@ -275,16 +284,8 @@ struct ToutesCommandes: View {
     @FocusState private var saisie: Bool
     private struct Un: Identifiable { let id: String, image: String, nom: String, dit: String, faire: () -> Void }
     private var tout: [Un] {
-        let v = Voix.commune
-        var l = [Un(id: "neuf", image: "square.and.pencil", nom: L("Nouveau travail"), dit: "⌘N") { c.accueillir() }, Un(id: "dossier", image: "plus", nom: L("Ouvrir un dossier"), dit: "⌘O") { c.ouvrirDossier() }, Un(id: "terminal", image: "terminal", nom: L("Ouvrir un terminal"), dit: "⇧⌘T") { c.terminal() },
-                 Un(id: "github", image: "arrow.triangle.pull", nom: "GitHub", dit: "") { c.page = .github }, Un(id: "outils", image: "wrench.and.screwdriver", nom: L("Outils de Bob"), dit: "") { c.page = .outils }, Un(id: "usage", image: "gauge.with.dots.needle.33percent", nom: L("Utilisation"), dit: "") { c.page = .usage }, Un(id: "reglages", image: "gearshape", nom: L("Réglages"), dit: "⌘,") { c.page = .reglages },
-                 Un(id: "capture", image: "camera.viewfinder", nom: L("Joindre une capture d’écran"), dit: "") { Task { await c.capturer() } }, Un(id: "film", image: "record.circle", nom: L("Enregistrer une vidéo de l’écran"), dit: "") { c.filmer() }]
-        if c.voixIci { l += [Un(id: "yap", image: "mic", nom: L("Parler sans s’arrêter"), dit: "⇧⌘D") { v.dicter() }, Un(id: "raconte", image: "speaker.wave.2", nom: L("Raconte-moi"), dit: "") { v.raconter() }, Un(id: "yaps", image: "waveform", nom: L("Mes yaps"), dit: "") { v.boite = true }] }
-        if let f = c.fil {
-            l += [Un(id: "renommer", image: "pencil", nom: L("Renommer la discussion"), dit: "") { c.nomme = f.id }, Un(id: "archiver", image: "archivebox", nom: L("Archiver"), dit: "") { c.ranger(f.id) }, Un(id: "resumer", image: "text.append", nom: L("Résumer la discussion"), dit: "") { Task { await c.resumer(f.id) } }, Un(id: "plusieurs", image: "person.2", nom: L("La même demande à plusieurs IA"), dit: "") { c.concours = true }]
-            for (n, i, w) in [(L("Fichiers"), "doc", Chantier.Volet.fichiers), (L("Modifications"), "plusminus", .modifications), (L("Navigateur"), "globe", .navigateur)] { l.append(Un(id: "v" + i, image: i, nom: n, dit: "") { c.donnees.droite = true; c.volet = w }) }
-        }
-        return l
+        Raccourci.groupes.flatMap { g in g.l.filter { $0.id != "palette" && (!$0.projet || c.projet != nil) }.map { x in Un(id: x.id, image: "command", nom: x.nom, dit: Touches.ecrit(c.touches(x))) { c.faire(x.id) } } }
+            + [Un(id: "github", image: "arrow.triangle.pull", nom: "GitHub", dit: "") { c.page = .github }, Un(id: "outils", image: "wrench.and.screwdriver", nom: L("Outils de Bob"), dit: "") { c.page = .outils }]
     }
     private var trouves: [Un] {
         let m = q.trimmingCharacters(in: .whitespaces).split(separator: " ").map(String.init), va = { (t: String) in m.allSatisfy { t.localizedStandardContains($0) } }

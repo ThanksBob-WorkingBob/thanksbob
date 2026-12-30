@@ -9,6 +9,8 @@ public struct DepotGH: Codable, Hashable, Sendable, Identifiable { public var no
 /// Une pull request ou un ticket, dans une liste.
 public struct SujetGH: Codable, Hashable, Sendable, Identifiable {
     public var depot: String, numero: Int, titre: String, auteur: String, dit: String, url: String, demande: Bool, brouillon: Bool, ouvert: Bool
+    /// Étiquettes, commentaires, dates (« 2026-01-02T… » : elles se trient telles quelles), personnes à qui c'est confié.
+    public var labels: [String] = [], mots = 0, maj = "", cree = "", pour: [String] = [], fusionnee = false
     public var id: String { "\(depot)#\(numero)" }
 }
 /// Une pull request entière.
@@ -57,12 +59,27 @@ public struct GitHub: Sendable {
     }
     static func sujet(_ x: J, depot: String? = nil) -> SujetGH? {
         guard let n = x["number"]?.int, let d = depot ?? x["repository_url"]?.string.map({ $0.split(separator: "/").suffix(2).joined(separator: "/") }) else { return nil }
-        return SujetGH(depot: d, numero: n, titre: x["title"]?.string ?? "", auteur: x["user"]?["login"]?.string ?? "", dit: x["body"]?.string ?? "", url: x["html_url"]?.string ?? "", demande: x["pull_request"] != nil || x["head"] != nil, brouillon: x["draft"]?.bool ?? false, ouvert: x["state"]?.string != "closed")
+        return SujetGH(depot: d, numero: n, titre: x["title"]?.string ?? "", auteur: x["user"]?["login"]?.string ?? "", dit: x["body"]?.string ?? "", url: x["html_url"]?.string ?? "", demande: x["pull_request"] != nil || x["head"] != nil, brouillon: x["draft"]?.bool ?? false, ouvert: x["state"]?.string != "closed",
+            labels: (x["labels"]?.array ?? []).compactMap { $0["name"]?.string ?? $0.string }, mots: x["comments"]?.int ?? 0, maj: x["updated_at"]?.string ?? "", cree: x["created_at"]?.string ?? "", pour: (x["assignees"]?.array ?? []).compactMap { $0["login"]?.string }, fusionnee: x["pull_request"]?["merged_at"]?.string != nil)
     }
     /// Les pull requests ou les tickets ouverts qui concernent la personne, ou ceux d'un dépôt.
     public func sujets(demandes: Bool, depot: String? = nil) async throws -> [SujetGH] {
         let q = "is:open is:\(demandes ? "pr" : "issue") " + (depot.map { "repo:" + $0 } ?? "involves:@me")
         return (try await api("/search/issues?sort=updated&order=desc&per_page=60&q=" + param(q))["items"]?.array ?? []).compactMap { Self.sujet($0) }
+    }
+    /// Tout ce qui est ouvert (ou fermé) dans les dépôts de la personne. GitHub ne mélange pas toujours plusieurs noms dans une demande : une par propriétaire.
+    public func suivis(demandes: Bool, fermes: Bool, depots l: [DepotGH]) async throws -> (l: [SujetGH], manque: Bool) {
+        var noms: [String] = []; for d in l { let n = String(d.nom.split(separator: "/")[0]); if !noms.contains(n) { noms.append(n) } }
+        let miens = Set(l.map { $0.nom.lowercased() }); var r: [SujetGH] = [], total = 0, lus = 0
+        for n in noms.prefix(15) {
+            let x = try await api("/search/issues?sort=updated&order=desc&per_page=100&q=" + param("is:\(demandes ? "pr" : "issue") is:\(fermes ? "closed" : "open") archived:false user:\(n)")), y = x["items"]?.array ?? []
+            total += x["total_count"]?.int ?? y.count; lus += y.count; r += y.compactMap { Self.sujet($0) }
+        }
+        return (r.filter { l.count >= 300 || miens.contains($0.depot.lowercased()) }, total > lus)
+    }
+    /// Où en est une pull request : son logo, ses lignes changées, son conflit et la branche visée.
+    public func etat(_ d: String, _ n: Int) async throws -> (signe: Signe, plus: Int, moins: Int, conflit: Bool?, vers: String) {
+        let x = try await api("\(place(d))/pulls/\(n)"); return (Signe.pr(x), x["additions"]?.int ?? 0, x["deletions"]?.int ?? 0, x["mergeable"]?.bool.map { !$0 }, x["base"]?["ref"]?.string ?? "")
     }
     static func lignes(_ t: String) -> [Depot.Ligne] {
         t.components(separatedBy: "\n").prefix(600).compactMap { l in

@@ -2497,5 +2497,82 @@
   "Du bist Bob, ein freundlicher und klarer Assistent. Antworte auf Deutsch, außer man bittet dich um eine andere Sprache. Verwende einfache Wörter und kurze Sätze. Komm auf den Punkt. Wenn du unsicher bist, sag es. Heute ist der %@.",
   "あなたは Bob という、親しみやすく分かりやすいアシスタントです。別の言語を頼まれない限り、日本語で答えてください。簡単な言葉と短い文を使い、要点を述べてください。確信がないときはそう言ってください。今日は %@ です。",
   "당신은 따뜻하고 명확한 도우미 Bob입니다. 다른 언어를 요청받지 않는 한 한국어로 답하세요. 쉬운 말과 짧은 문장을 쓰고 요점만 말하세요. 확실하지 않으면 그렇다고 말하세요. 오늘은 %@입니다."
+ ],
+ "Écrivez une adresse Git qui commence par https:// ou git@.": [
+  "Enter a Git address that starts with https:// or git@.",
+  "Escribe una dirección Git que empiece por https:// o git@.",
+  "Geben Sie eine Git-Adresse ein, die mit https:// oder git@ beginnt.",
+  "https:// または git@ で始まるGitのアドレスを入力してください。",
+  "https:// 또는 git@로 시작하는 Git 주소를 적어 주세요."
+ ],
+ "Un dossier de ce nom est déjà là.": [
+  "A folder with this name is already there.",
+  "Ya hay una carpeta con ese nombre.",
+  "Ein Ordner mit diesem Namen ist schon da.",
+  "同じ名前のフォルダがすでにあります。",
+  "같은 이름의 폴더가 이미 있어요."
+ ],
+ "L’IA la plus adaptée est choisie à chaque demande.": [
+  "The best-suited AI is chosen for each request.",
+  "En cada petición se elige la IA más adecuada.",
+  "Für jede Anfrage wird die passendste KI gewählt.",
+  "依頼ごとに、いちばん合ったAIが選ばれます。",
+  "요청마다 가장 알맞은 AI를 골라요."
+ ],
+ "Pull request": [
+  "Pull request",
+  "Pull request",
+  "Pull Request",
+  "プルリクエスト",
+  "풀 리퀘스트"
+ ],
+ "Git utilise les accès déjà réglés sur cet ordinateur.": [
+  "Git uses the access already set up on this computer.",
+  "Git usa los accesos ya configurados en este ordenador.",
+  "Git nutzt die auf diesem Computer eingerichteten Zugänge.",
+  "Gitは、このコンピューターで設定済みのアクセスを使います。",
+  "Git은 이 컴퓨터에 이미 설정된 접근 권한을 써요."
+ ],
+ "État": [
+  "State",
+  "Estado",
+  "Status",
+  "状態",
+  "상태"
+ ],
+ "Genre": [
+  "Type",
+  "Tipo",
+  "Art",
+  "種類",
+  "종류"
+ ],
+ "Supprimer une vue": [
+  "Delete a view",
+  "Eliminar una vista",
+  "Ansicht löschen",
+  "ビューを削除",
+  "보기 삭제"
+ ],
+ "Le Mac garde ces touches pour lui.": [
+  "The Mac keeps these keys for itself.",
+  "El Mac se reserva estas teclas.",
+  "Der Mac behält diese Tasten für sich.",
+  "このキーはMacが使っています。",
+  "이 키는 Mac이 직접 사용해요."
+ ],
+ "Ces touches étaient à « %@ », qui n’a plus de raccourci.": [
+  "These keys belonged to “%@”, which no longer has a shortcut.",
+  "Estas teclas eran de «%@», que ya no tiene atajo.",
+  "Diese Tasten gehörten zu „%@“. Dieser Befehl hat jetzt kein Kürzel mehr.",
+  "このキーは「%@」のものでした。そのコマンドのショートカットはなくなりました。",
+  "이 키는 ‘%@’의 단축키였어요. 이제 그 명령에는 단축키가 없어요."
+ ],
+ "Aucune erreur connue.": [
+  "No known errors.",
+  "Ningún error conocido.",
+  "Keine bekannten Fehler.",
+  "既知のエラーはありません。",
+  "알려진 오류가 없어요."
  ]
 }

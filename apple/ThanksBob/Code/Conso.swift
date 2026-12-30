@@ -5,14 +5,14 @@ import SwiftUI
 /// Tokens et dépenses, sans rien cacher.
 struct Utilisation: View {
     @Environment(Chantier.self) private var c
-    @State private var periode = Journal.Periode.jour
     @State private var limite = ""
 
     var body: some View {
-        let t = c.donnees.journal.total(periode)
+        @Bindable var c = c
+        let t = c.donnees.journal.total(c.periode)
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                HStack { Text(L("Utilisation")).font(.title.bold()); Spacer(); Picker("", selection: $periode) { Text(L("Jour")).tag(Journal.Periode.jour); Text(L("Semaine")).tag(Journal.Periode.semaine); Text(L("Mois")).tag(Journal.Periode.mois) }.pickerStyle(.segmented).labelsHidden().fixedSize() }
+                HStack { Text(L("Utilisation")).font(.title.bold()); Spacer(); Picker("", selection: $c.periode) { Text(L("Jour")).tag(Journal.Periode.jour); Text(L("Semaine")).tag(Journal.Periode.semaine); Text(L("Mois")).tag(Journal.Periode.mois) }.pickerStyle(.segmented).labelsHidden().fixedSize() }
                 HStack(spacing: 10) {
                     chiffre(L("Dépense estimée"), (t.tout.connu ? "" : "≥ ") + Chiffres.argent(t.tout.dollars)); chiffre(L("Tokens envoyés"), Chiffres.nombre(t.tout.u.i + t.tout.u.w))
                     chiffre(L("Tokens relus"), Chiffres.nombre(t.tout.u.c)); chiffre(L("Tokens reçus"), Chiffres.nombre(t.tout.u.o))

@@ -110,7 +110,7 @@ extension Chantier {
     /// Une copie du dépôt sur une nouvelle branche : Bob y travaille sans toucher au dossier ouvert.
     func copie(de p: Projet, branche b: String) async {
         do {
-            let d: String = try await Liaison.commune.faire(.copieNeuve(p.chemin, b))
+            let d: String = try await Liaison.commune.faire(.copieNeuve(p.chemin, b, CopieDit(ou: aise.copou.map { $0.hasPrefix("~") ? Self.maison + $0.dropFirst() : $0 }, distant: aise.copdistant, vite: aise.copvite, cle: aise.copdistant == true ? github.cle : nil)))
             let q = Projet(nom: (d as NSString).lastPathComponent, chemin: d, direct: p.direct, copieDe: p.id); donnees.projets.append(q); nouveau(q.id); annonce = L("La copie de travail est prête")
         } catch { dire(error) }
     }

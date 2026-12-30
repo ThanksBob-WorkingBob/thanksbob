@@ -15,6 +15,10 @@ final class GitHubMac {
     var depots: [DepotGH] = []
     var demandes: [SujetGH] = []
     var tickets: [SujetGH] = []
+    /// GitHub n'a pas tout donné. Et ce que l'on sait déjà de chaque pull request.
+    var manque = false
+    struct Fait: Hashable { var signe: Signe, plus: Int, moins: Int, conflit: Bool?, vers: String }
+    var faits: [String: Fait] = [:]
     var ouverte: DemandeGH?
     var ticket: SujetGH?
     var attend = false
@@ -25,7 +29,7 @@ final class GitHubMac {
 
     var cle: String? { cleEssai ?? Trousseau.lire("github") }
     var relie: Bool { chantier?.donnees.compteGH != nil }
-    private func client() throws -> GitHub { guard let cle else { throw Atelier.Panne("cle") }; return GitHub(cle: cle, envoyer: envoi) }
+    func client() throws -> GitHub { guard let cle else { throw Atelier.Panne("cle") }; return GitHub(cle: cle, envoyer: envoi) }
 
     func brancher(_ k: String) async -> String? {
         guard GitHub.forme(k) else { return L("Cette clé n’a pas la bonne forme.") }
@@ -45,7 +49,11 @@ final class GitHubMac {
         guard relie, !attend else { return }; attend = true; defer { attend = false }
         do {
             let g = try client()
-            switch onglet { case .depots: depots = try await g.depots(); case .demandes: demandes = try await g.sujets(demandes: true); case .tickets: tickets = try await g.sujets(demandes: false); case .autres: break }
+            switch onglet { case .depots: depots = try await g.depots(); case .demandes, .tickets:
+                let prs = onglet == .demandes, f = vue.ferme; if depots.isEmpty { depots = try await g.depots() }
+                let r = try await g.suivis(demandes: prs, fermes: f, depots: depots); manque = r.manque
+                if prs { demandes = r.l; if !f { Task { await precisions(r.l) } } } else { tickets = r.l }
+            case .autres: break }
         } catch { chantier?.dire(error) }
     }
     func voir(_ s: SujetGH) async { attend = true; defer { attend = false }; do { ouverte = try await client().demande(s.depot, s.numero) } catch { chantier?.dire(error) } }
@@ -62,7 +70,7 @@ final class GitHubMac {
         return nil
     }
     /// La méthode choisie dans les réglages.
-    var methode: String { let a = chantier?.aise.fusion; return (a == "derniere" ? chantier?.aise.fusionDer : a) ?? "squash" }
+    var methode: String { let a = chantier?.aise.fusion; return (a == "derniere" ? chantier?.aise.fusionDer : a) ?? "merge" }
     func fusionner(_ d: DemandeGH, _ methode: String) {
         chantier?.demander(L("Fusionner cette pull request ?"), "\(d.sujet.depot) #\(d.sujet.numero)\n\(d.sujet.titre)\n\n" + L("Elle entre dans la branche \(d.vers) sur GitHub."), oui: L("Fusionner")) { oui in
             guard oui else { return }
@@ -160,8 +168,7 @@ struct GitHubVue: View {
                 else {
                     HStack { ForEach(GitHubMac.Onglets.allCases, id: \.self) { o in Onglet(titre: o.nom, actif: g.onglet == o) { g.onglet = o; Task { await g.charger() } } }; Spacer(); if g.attend { ProgressView().controlSize(.small) }; Bouton("arrow.clockwise", L("Actualiser")) { Task { await g.charger() } } }
                     if g.onglet == .autres { ForgesVue() } else {
-                        TextField(L("Rechercher"), text: $cherche).textFieldStyle(.plain).padding(.horizontal, 12).frame(height: 36).cadre(Palette.champ)
-                        liste
+                        if g.onglet == .depots { TextField(L("Rechercher"), text: $cherche).textFieldStyle(.plain).padding(.horizontal, 12).frame(height: 36).cadre(Palette.champ); liste } else { SuiviVue() }
                     }
                 }
             }
@@ -171,22 +178,13 @@ struct GitHubVue: View {
     }
     private func garde(_ t: String) -> Bool { cherche.isEmpty || t.localizedCaseInsensitiveContains(cherche) }
     @ViewBuilder private var liste: some View {
-        let sujets = (g.onglet == .demandes ? g.demandes : g.tickets).filter { garde($0.titre + $0.depot) }
         LazyVStack(spacing: 0) {
-            if g.onglet == .depots {
-                ForEach(g.depots.filter { garde($0.nom) }) { d in
+            ForEach(g.depots.filter { garde($0.nom) }) { d in
                     HStack { Image(systemName: d.prive ? "lock" : "book.closed").foregroundStyle(Palette.doux).frame(width: 20); Text(d.nom).lineLimit(1); Spacer(); if g.copie == d.nom { ProgressView().controlSize(.small) } else { Button(L("Ouvrir")) { Task { await g.ouvrir(d.nom) } }.buttonStyle(Second()).disabled(g.copie != nil) } }.padding(10); Trait()
                 }
-            } else {
-                ForEach(sujets) { s in
-                    Button { if s.demande { Task { await g.voir(s) } } else { g.ticket = s } } label: {
-                        HStack { Image(systemName: s.demande ? "arrow.triangle.pull" : "smallcircle.filled.circle").foregroundStyle(s.brouillon ? Palette.doux : Palette.vert).frame(width: 20); VStack(alignment: .leading, spacing: 2) { Text(s.titre).bold().lineLimit(1); Text("\(s.depot) #\(s.numero) · \(s.auteur)").font(.callout).foregroundStyle(Palette.doux) }; Spacer(); if s.brouillon { Text(L("Brouillon")).font(.callout).foregroundStyle(Palette.doux) } }.padding(10).contentShape(.rect)
-                    }.buttonStyle(.plain); Trait()
-                }
-            }
         }
         .font(.wb(size: 13.5)).cadre()
-        if !g.attend, g.onglet == .depots ? g.depots.isEmpty : sujets.isEmpty { Text(L("Rien à montrer ici.")).foregroundStyle(Palette.doux) }
+        if !g.attend, g.depots.isEmpty { Text(L("Rien à montrer ici.")).foregroundStyle(Palette.doux) }
     }
     private func ticket(_ s: SujetGH) -> some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -213,7 +211,7 @@ private struct DemandeVue: View {
                 if d.fusionnee { Label(L("Fusionnée"), systemImage: "checkmark.circle").foregroundStyle(Palette.vert) }
             }
             HStack {
-                if !d.fusionnee, d.sujet.ouvert { Menu { ForEach(ReglagesWB.methodes.filter { $0.0 != "derniere" }, id: \.0) { m, n in Button { c.github.fusionner(d, m.isEmpty ? "squash" : m) } label: { if c.github.methode == (m.isEmpty ? "squash" : m) { Label(n, systemImage: "checkmark") } else { Text(n) } } } } label: { Text(L("Fusionner")) } primaryAction: { c.github.fusionner(d, c.github.methode) }.menuStyle(.button).buttonStyle(Premier()).fixedSize().disabled(d.fusionnable == false || d.sujet.brouillon) }
+                if !d.fusionnee, d.sujet.ouvert { Menu { ForEach(ReglagesWB.methodes.filter { $0.0 != "derniere" }, id: \.0) { m, n in Button { c.github.fusionner(d, m.isEmpty ? "merge" : m) } label: { if c.github.methode == (m.isEmpty ? "merge" : m) { Label(n, systemImage: "checkmark") } else { Text(n) } } } } label: { Text(L("Fusionner")) } primaryAction: { c.github.fusionner(d, c.github.methode) }.menuStyle(.button).buttonStyle(Premier()).fixedSize().disabled(d.fusionnable == false || d.sujet.brouillon) }
                 Button(L("Relire avec Bob")) { Task { await c.github.confier(d.sujet, d) } }.buttonStyle(Second())
                 Button(L("Actualiser")) { Task { await c.github.voir(d.sujet) } }.buttonStyle(Second())
                 if let u = URL(string: d.sujet.url) { Link(L("Voir sur GitHub"), destination: u).buttonStyle(Second()) }

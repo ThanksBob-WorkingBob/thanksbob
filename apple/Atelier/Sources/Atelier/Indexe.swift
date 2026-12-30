@@ -116,7 +116,7 @@ public final class Indexe: @unchecked Sendable {
 
 /// Les compétences et les documentations choisies par la personne.
 public enum Savoir {
-    public struct Competence: Hashable, Sendable, Identifiable { public var nom: String, p: String; public var id: String { nom } }
+    public struct Competence: Hashable, Sendable, Identifiable { public var nom: String, p: String; public var id: String { nom }; public init(nom: String, p: String) { self.nom = nom; self.p = p } }
     public struct Doc: Hashable, Sendable, Identifiable { public var nom: String, url: String; public var id: String { nom } }
     static let ou = R(#"^(?:\.claude|\.cursor|\.agents|\.codex|\.github)/(?:skills/([^/]+)/SKILL\.md|(?:commands|prompts)/([^/]+?)(?:\.prompt)?\.md)$"#, [.caseInsensitive])
     public static func nommer(_ t: String) -> String { R("^-|-$").remplacer(R("[^a-z0-9]+").remplacer(t.folding(options: .diacriticInsensitive, locale: Locale(identifier: "fr")).lowercased(), par: "-"), par: "") }

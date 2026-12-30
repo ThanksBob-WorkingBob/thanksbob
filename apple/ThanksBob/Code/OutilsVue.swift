@@ -279,54 +279,34 @@ private struct ReprendreVue: View {
     }
 }
 
-/// Les gestes courants dans la barre des menus du Mac. Le Mac laisse changer leurs touches : Réglages Système, Clavier, Raccourcis clavier, Raccourcis des apps.
+/// Les gestes courants dans la barre des menus du Mac. Les touches montrées sont celles choisies dans Réglages, Raccourcis clavier.
 struct MenusBob: Commands {
     let c: Chantier
     var body: some Commands {
-        CommandGroup(replacing: .newItem) {
-            Button(L("Nouveau travail")) { c.accueillir() }.keyboardShortcut("n")
-            Button(L("Nouvelle discussion")) { if let p = c.projet ?? c.donnees.projets.last { c.nouveau(p.id) } }.keyboardShortcut("t").disabled(c.donnees.projets.isEmpty)
-            Button(L("Ouvrir un dossier")) { c.ouvrirDossier() }.keyboardShortcut("o")
-        }
-        CommandGroup(after: .toolbar) {
-            Button(L("Toutes les commandes")) { c.palette = true }.keyboardShortcut("p", modifiers: [.command, .shift])
-            Button(L("Agrandir le texte")) { c.aise.taille = min(160, (c.aise.taille ?? 100) + 10) }.keyboardShortcut("+")
-            Button(L("Réduire le texte")) { c.aise.taille = max(80, (c.aise.taille ?? 100) - 10) }.keyboardShortcut("-")
-            Button(L("Taille normale du texte")) { c.aise.taille = nil }.keyboardShortcut("0")
-            Divider()
-        }
+        CommandGroup(replacing: .newItem) { b("neuve"); b("dossier"); b("vscode") }
+        CommandGroup(replacing: .saveItem) { b("enregistrer").disabled(c.actif == nil); b("fermer").disabled(c.actif == nil) }
+        CommandGroup(replacing: .appSettings) { b("param") }
+        CommandGroup(after: .toolbar) { b("palette"); b("menu"); b("droite"); b("zoomplus"); b("zoommoins"); b("zoomzero"); b("jeu"); Divider() }
         CommandMenu(L("Discussion")) {
-            Button(L("Arrêter la réponse")) { if let f = c.fil { c.arreter(f.id) } }.keyboardShortcut(".").disabled(!c.occupe(c.fil?.id))
-            Button(L("Refaire la réponse")) { if let f = c.fil { c.refuser(f.id); c.refaire(f.id) } }.keyboardShortcut("r", modifiers: [.command, .shift]).disabled(c.fil?.messages.isEmpty != false || c.occupe(c.fil?.id))
-            Button(L("Écrire dans les fichiers")) { if let f = c.fil { Task { await c.accepter(f.id) } } }.keyboardShortcut(.return, modifiers: [.command, .shift]).disabled(c.fil?.attente.isEmpty != false)
-            Button(L("Relire")) { if let f = c.fil { Task { await c.relirePassages(f.id) } } }.disabled(c.fil?.attente.isEmpty != false)
+            Group {
+                b("arreter").disabled(!c.occupe(c.fil?.id)); b("refaire").disabled(vide || c.occupe(c.fil?.id))
+                Button(L("Écrire dans les fichiers")) { if let f = c.fil { Task { await c.accepter(f.id) } } }.keyboardShortcut(.return, modifiers: [.command, .shift]).disabled(c.fil?.attente.isEmpty != false)
+                b("relire").disabled(c.fil?.attente.isEmpty != false); b("mode"); b("concours").disabled(c.projet == nil || c.occupe(c.fil?.id))
+            }
             Divider()
-            Button(L("La même demande à plusieurs IA")) { c.concours = true }.disabled(c.projet == nil || c.occupe(c.fil?.id))
-            Button(L("Parler sans s’arrêter")) { Voix.commune.dicter() }.keyboardShortcut("d", modifiers: [.command, .shift]).disabled(!c.voixIci)
-            Button(L("Appeler Bob")) { Task { await Voix.commune.commencer(.appel) } }.keyboardShortcut("y", modifiers: [.command, .shift]).disabled(!c.voixIci || c.donnees.voix?.barre == false)
-            Button(L("Raconte-moi")) { Voix.commune.raconter() }.disabled(!c.voixIci)
-            Button(L("Mes yaps")) { Voix.commune.boite = true }.disabled(!c.voixIci)
-            Button(L("Joindre une capture d’écran")) { Task { await c.capturer() } }.keyboardShortcut("6", modifiers: [.command, .option])
-            Button(L("Enregistrer une vidéo de l’écran")) { c.filmer() }
-            Button(L("Renommer la discussion")) { c.nomme = c.fil?.id }.disabled(c.fil == nil)
-            Button(L("Archiver")) { if let f = c.fil { c.ranger(f.id) } }.keyboardShortcut("e", modifiers: [.command, .shift]).disabled(c.fil?.messages.isEmpty != false || c.occupe(c.fil?.id))
-            Button(L("Copier un lien à partager")) { if let f = c.fil { c.partager(f.id) } }.disabled(c.fil?.messages.isEmpty != false)
+            Group { b("dictee").disabled(!c.voixIci); b("appel").disabled(!c.voixIci || c.donnees.voix?.barre == false); b("raconte").disabled(!c.voixIci); b("yaps"); b("capture"); b("video") }
             Divider()
-            Button(L("Discussion d’avant")) { passer(-1) }.keyboardShortcut("[", modifiers: [.command, .shift])
-            Button(L("Discussion d’après")) { passer(1) }.keyboardShortcut("]", modifiers: [.command, .shift])
+            Group { b("renommer").disabled(c.fil == nil); b("epingler").disabled(c.fil == nil); b("archiver").disabled(vide || c.occupe(c.fil?.id)); b("inviter").disabled(vide); b("details").disabled(c.fil == nil); b("prec"); b("suiv") }
         }
         CommandMenu(L("Projet")) {
-            Button(L("Fichiers")) { montrer(.fichiers) }.keyboardShortcut("1").disabled(c.fil == nil)
-            Button(L("Modifications")) { montrer(.modifications) }.keyboardShortcut("2").disabled(c.fil == nil)
-            Button(L("Navigateur")) { montrer(.navigateur) }.keyboardShortcut("3").disabled(c.fil == nil)
+            Group { b("fichier").disabled(c.fil == nil); b("modifs").disabled(c.fil == nil); b("nav").disabled(c.fil == nil); b("surplace").disabled(c.actif == nil) }
             Divider()
-            Button(L("Ouvrir un terminal")) { c.terminal() }.keyboardShortcut("t", modifiers: [.command, .shift])
-            Button("GitHub") { c.page = .github }
-            Button(L("Outils de Bob")) { c.page = .outils }
-            Button(L("Utilisation")) { c.page = .usage }
+            Group { b("terminal"); b("neufterm") }
+            Divider()
+            Group { b("prs"); b("tickets"); Button(L("Outils de Bob")) { c.page = .outils }; b("usage") }
         }
     }
-    private func montrer(_ v: Chantier.Volet) { c.donnees.droite = true; c.volet = v }
-    private func passer(_ d: Int) { let l = c.donnees.fils.filter { $0.essaiDe == nil && !$0.messages.isEmpty }; guard !l.isEmpty else { return }; let i = l.firstIndex { $0.id == c.fil?.id } ?? 0; c.aller(l[(i + d + l.count) % l.count].id) }
+    private var vide: Bool { c.fil?.messages.isEmpty != false }
+    private func b(_ id: String) -> some View { Button(Raccourci.tous.first { $0.id == id }?.nom ?? id) { c.faire(id) }.touche(c, id) }
 }
 #endif

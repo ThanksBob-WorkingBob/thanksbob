@@ -53,7 +53,7 @@ struct FichiersVue: View {
         HStack(spacing: 0) {
             VStack(spacing: 0) {
                 HStack(spacing: 4) {
-                    TextField(L("Rechercher"), text: $cherche).textFieldStyle(.plain).font(.wb(size: 13)).padding(.horizontal, 10).frame(height: 32).cadre(Palette.champ, coins: 8)
+                    TextField(L("Rechercher"), text: $cherche).vise("fichiers").textFieldStyle(.plain).font(.wb(size: 13)).padding(.horizontal, 10).frame(height: 32).cadre(Palette.champ, coins: 8)
                     Bouton("plus", L("Nouveau fichier")) { nomme = ""; nom = "" }.disabled(c.projet == nil)
                 }
                 .padding(8)

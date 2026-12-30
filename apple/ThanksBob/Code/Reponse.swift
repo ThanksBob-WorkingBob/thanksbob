@@ -100,13 +100,15 @@ extension Chantier {
         guard !ias.isEmpty else { relier = .anthropic; return }
         // Bob travaille déjà ici : la demande attend son tour.
         if occupe(f.id) { let y = piece.map { t + "\n\n" + L("Document « \(nomPiece ?? "") » :") + "\n" + $0 } ?? t; changer(f.id) { $0.suite = arrete ? [y] + ($0.suite ?? []) : ($0.suite ?? []) + [y] }; if arrete { cours[f.id]?.enchaine = true; arreter(f.id) }; return }
-        proposees[f.id] = nil
+        proposees[f.id] = nil; changer(f.id) { $0.arret = nil; $0.neuf = nil }
         var m = MessageCode(deMoi: true, texte: t, piece: piece, nomPiece: nomPiece); let vues = images.compactMap(Images.garder); if !vues.isEmpty { m.images = vues }; let numero = m.id; changer(f.id) { $0.messages.append(m) }
         let k = Cours(); cours[f.id] = k
         k.tache = Task {
             if f.mode ?? .agent == .agent, f.essaiDe == nil, aise.sanspoints != true || (ia(avec) ?? ia(f.modele) ?? (auto ? nil : ia))?.abo != nil { await garderPoint(f, numero) }
             if aise.resume == true, let q = f.contexte, Double(q.pris) / Double(max(1, q.max)) > 0.8 { cours[f.id] = nil; await resumer(f.id); cours[f.id] = k }
             await repondre(f.id, p, t, plus: plus, avec: avec, k); let coupe = Task.isCancelled, enchaine = k.enchaine; cours[f.id] = nil
+            if coupe, !enchaine { changer(f.id) { $0.arret = true } } else if !coupe, page != .fil(f.id), !cotes.contains(f.id) { changer(f.id) { $0.neuf = true } }
+            if let e: EtatGit = try? await Liaison.commune.faire(.git(p.chemin)) { changer(f.id) { $0.surBranche = e.branche } }
             guard let g = donnees.fils.first(where: { $0.id == f.id }) else { return }
             if Voix.commune.repondu(g.id, coupe ? nil : g.messages.last) {} else if !coupe, donnees.voixHaute == true, page == .fil(g.id), let r = g.messages.last, !r.deMoi { Voix.commune.lire(r.texte, r.id) }
             if !coupe, let r = g.messages.last { Alerte.commune.dire(r.panne == true ? L("Bob n’a pas pu répondre") : L("Bob a fini"), g.titre, g.id, calme: r.panne != true) }
@@ -120,7 +122,7 @@ extension Chantier {
             if !coupe, let r = g.messages.last, r.suite == .ecrit { navigateur.rafraichir(); verifier(g) }
             if !coupe || enchaine, let x = g.suite?.first { changer(f.id) { $0.suite?.removeFirst() }; envoyer(x, dans: f.id) }
             else if !coupe, page != .fil(f.id), !cotes.contains(f.id), f.essaiDe == nil, aise.sansappli != true { annonce = L("Bob a fini : \(String(g.titre.prefix(50)))") }
-            if !coupe { await apres(f.id) }
+            if !coupe { await apres(f.id); await github.suivre(f.id) }
         }
     }
     func arreter(_ id: UUID) { taire(id); cours[id]?.tache?.cancel() }
@@ -259,7 +261,7 @@ extension Chantier {
         return { q in
             for n in [1, 5, 15] {
                 let r = try await t(q); guard [429, 503, 529].contains(r.0) else { return r }
-                await MainActor.run { k.gestes.append(Etape(.note, L("Trop de demandes : je réessaie dans \(String(n)) min."))) }; try await Task.sleep(for: .seconds(60 * n))
+                await MainActor.run { k.gestes.append(Etape(.note, L("Trop de demandes : je réessaie dans \(String(n)) min."))); k.dort = true }; try await Task.sleep(for: .seconds(60 * n)); await MainActor.run { k.dort = false }
             }
             return try await t(q)
         }

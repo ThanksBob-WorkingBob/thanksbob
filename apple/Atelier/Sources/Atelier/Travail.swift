@@ -67,16 +67,35 @@ extension Machine {
         }.enumerated().map { Copie(ou: $1.0, branche: $1.1, principale: $0 == 0, ici: $1.0 == haut) }
     }
     /// Une copie du dépôt sur une nouvelle branche, dans un dossier voisin. Le dossier ouvert ne bouge pas.
-    public static func copieNeuve(_ c: String, _ b: String) throws -> String {
+    public static func copieNeuve(_ c: String, _ b: String, _ o: CopieDit = .init()) throws -> String {
         let r = try racine(c); guard suivi(r) else { throw Panne("sansgit") }
         guard R(#"^[^\s~^:?*\[\\\x00-\x1f-][^\s~^:?*\[\\\x00-\x1f]{0,99}$"#).trouve(b), !b.contains("..") else { throw Panne("nom") }
         let haut = net(try git(r, ["rev-parse", "--show-toplevel"])) as NSString, suffixe = R("[^\\p{L}\\p{N}._-]+").remplacer(b, par: "-")
-        let d = haut.deletingLastPathComponent + "/" + haut.lastPathComponent + "-" + suffixe.prefix(60)
+        var place = haut.deletingLastPathComponent
+        if let q = o.ou?.trimmingCharacters(in: .whitespaces), !q.isEmpty {
+            place = ((q as NSString).expandingTildeInPath as NSString).standardizingPath; guard place.hasPrefix("/"), place != "/" else { throw Panne("chemin") }
+            try FileManager.default.createDirectory(atPath: place, withIntermediateDirectories: true)
+        }
+        let d = place + "/" + haut.lastPathComponent + "-" + suffixe.prefix(60)
         guard genre(d, suivre: false) == nil else { throw Panne("existe") }
-        try git(r, ["worktree", "add", "-b", b, "--", d], delai: 300)
+        // La dernière version de la branche principale chez l'hébergeur, si la personne le veut et si le dépôt en a une.
+        var base = ""
+        if o.distant == true {
+            let ici = net(try git(r, ["branch", "--show-current"])), u = ici.isEmpty ? "" : net((try? git(r, ["rev-parse", "--abbrev-ref", ici + "@{u}"])) ?? "")
+            base = u.isEmpty ? net((try? git(r, ["rev-parse", "--abbrev-ref", "origin/HEAD"])) ?? "") : u; if base.hasPrefix("-") || !base.contains("/") { base = "" }
+            if !base.isEmpty { _ = try? git(r, ["fetch", "--quiet", String(base.split(separator: "/")[0])], delai: 300, env: avecCle(o.cle)) }
+        }
+        try git(r, ["worktree", "add", "-b", b] + (base.isEmpty ? [] : ["--no-track"]) + ["--", d] + (base.isEmpty ? [] : [base]), delai: 300)
         // Ce que Git ne copie pas et qu'il faut pour travailler. Sur Mac, le disque partage les fichiers : la copie est immédiate.
-        for n in ["node_modules", ".venv", ".env", ".env.local"] where genre(haut as String + "/" + n) != nil && genre(d + "/" + n) == nil { try? FileManager.default.copyItem(atPath: haut as String + "/" + n, toPath: d + "/" + n) }
+        if o.vite == true { for n in ["node_modules", ".venv", ".env", ".env.local"] where genre(haut as String + "/" + n) != nil && genre(d + "/" + n) == nil { try? FileManager.default.copyItem(atPath: haut as String + "/" + n, toPath: d + "/" + n) } }
         return vrai(d) ?? d
+    }
+    /// Où en est une copie : un travail non enregistré, un travail déjà fusionné, sa dernière visite.
+    public static func copieEtat(_ de: String, _ d: String) throws -> CopieEtat {
+        let l = try copies(de); guard let x = l.first(where: { $0.ou == d }), !x.principale else { throw Panne("absent") }
+        let sale = !net(try git(d, ["status", "--porcelain=v1"])).isEmpty, b = net(try git(d, ["branch", "--show-current"])); var f = false
+        if !b.isEmpty { let base = try net((try? git(d, ["rev-parse", "--verify", "--quiet", "origin/HEAD"])) ?? git(de, ["rev-parse", "HEAD"])); f = !base.isEmpty && (try? git(d, ["merge-base", "--is-ancestor", "HEAD", base])) != nil }
+        return CopieEtat(sale: sale, fusion: f, le: (try? FileManager.default.attributesOfItem(atPath: d)[.modificationDate]) as? Date ?? Date())
     }
     /// Git refuse s'il y reste des modifications : rien ne se perd sans le dire.
     public static func copieRetire(_ c: String, _ d: String) throws {
@@ -104,6 +123,19 @@ extension Machine {
         let v = p + "/" + d.split(separator: "/")[1]; guard genre(v, suivre: false) == nil else { throw Panne("existe") }
         try git(p, ["clone", "--quiet", "--", "https://github.com/\(d).git", v], delai: 1800, env: avecCle(cle)); return vrai(v) ?? v
     }
+    /// Clone n'importe quelle adresse Git, avec les accès déjà réglés sur ce Mac. Seulement https et ssh : une adresse ne lance jamais un programme.
+    public static func clonerAdresse(_ u: String, _ ou: String, parSite: Bool) throws -> String {
+        guard let x = adresseGit(u), var p = vrai(ou), genre(p) == S_IFDIR else { throw Panne("adresse") }
+        if parSite { let q = p + "/" + x.lieu; try FileManager.default.createDirectory(atPath: q, withIntermediateDirectories: true); guard vrai(q) == q else { throw Panne("chemin") }; p = q }
+        let v = p + "/" + x.nom; guard genre(v, suivre: false) == nil else { throw Panne("existe") }
+        try git(p, ["clone", "--quiet", "--", u, v], delai: 1800, env: ["GIT_ALLOW_PROTOCOL": "https:ssh", "GIT_SSH_COMMAND": "ssh -oBatchMode=yes"]); return vrai(v) ?? v
+    }
+    /// « site/equipe » et le nom du dossier. nil : pas une adresse Git sûre.
+    static func adresseGit(_ u: String) -> (lieu: String, nom: String)? {
+        guard u.count < 500, let g = R(#"^(?:https://(?:[\w.%-]+@)?|ssh://(?:[\w.-]+@)?|[\w.-]+@(?=[\w.-]+:))([\w][\w.-]*)(?::\d+)?[/:]((?:[\w.~%+-]+/)*)([\w.~%+-]+?)(?:\.git)?/?$"#).groupes(u), let hote = g[1], let nom = g[3] else { return nil }
+        let l = [hote] + (g[2] ?? "").split(separator: "/").map(String.init); guard !(l + [nom]).contains(where: { $0.hasPrefix(".") || $0.hasPrefix("-") }) else { return nil }
+        return (l.joined(separator: "/"), nom)
+    }
     /// Envoie la branche ouverte, et rend son nom.
     public static func pousser(_ c: String, cle: String?) throws -> String {
         let r = try racine(c), b = net(try git(r, ["branch", "--show-current"])); guard !b.isEmpty else { throw Panne("nom") }
@@ -128,3 +160,14 @@ extension Machine {
     }
 }
 #endif
+
+/// Comment faire une copie de travail : dans quel dossier, depuis la version en ligne, avec les dépendances.
+public struct CopieDit: Codable, Sendable { public var ou: String?, distant: Bool?, vite: Bool?, cle: String?; public init(ou: String? = nil, distant: Bool? = nil, vite: Bool? = nil, cle: String? = nil) { self.ou = ou; self.distant = distant; self.vite = vite; self.cle = cle } }
+public struct CopieEtat: Codable, Sendable {
+    public var sale: Bool, fusion: Bool, le: Date
+    public init(sale: Bool, fusion: Bool, le: Date) { self.sale = sale; self.fusion = fusion; self.le = le }
+    /// Une copie avec des modifications, ou touchée depuis moins d'un jour, reste toujours.
+    public func part(utile: Bool, vides: Bool, fusions: Bool, jours: Int, _ t: Date = Date()) -> Bool {
+        let a = t.timeIntervalSince(le); return !sale && a > 86400 && (vides && !utile || fusions && fusion || jours > 0 && a > Double(jours) * 86400)
+    }
+}

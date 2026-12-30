@@ -1,5 +1,6 @@
 #if os(macOS)
 import AppKit
+import Atelier
 import SwiftUI
 
 /// La zone d'écriture d'une demande. Elle grandit avec le texte, et montre le gras, le code et les listes si la personne le veut.

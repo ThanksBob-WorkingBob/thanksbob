@@ -104,7 +104,7 @@ private struct Cote: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 8) { Enseigne().frame(width: 148).padding(.leading, 8); Spacer(); Bouton("sidebar.left", L("Cacher le menu")) { c.donnees.cote = false } }.padding(.top, 38).padding(.bottom, 8)
-            HStack { Image(systemName: "magnifyingglass").foregroundStyle(Palette.doux); TextField(L("Rechercher"), text: $cherche).textFieldStyle(.plain) }.font(.wb(size: 13.5)).padding(.horizontal, 10).frame(height: 34).background(Palette.touche.opacity(0.7), in: .capsule).repere(.recherche).padding(.bottom, 4)
+            HStack { Image(systemName: "magnifyingglass").foregroundStyle(Palette.doux); TextField(L("Rechercher"), text: $cherche).textFieldStyle(.plain).vise("menu") }.font(.wb(size: 13.5)).padding(.horizontal, 10).frame(height: 34).background(Palette.touche.opacity(0.7), in: .capsule).repere(.recherche).padding(.bottom, 4)
             LigneMenu("square.and.pencil", L("Nouveau travail"), choisie: c.page == .accueil) { c.accueillir() }
             let non = c.aise.sansnav ?? []
             if !non.contains("dossier") { LigneMenu("plus", L("Ouvrir un dossier")) { c.ouvrirDossier() } }
@@ -119,7 +119,7 @@ private struct Cote: View {
             Trait().padding(.vertical, 6)
             HStack(spacing: 4) {
                 if !non.contains("usage") { Bouton("gauge.with.dots.needle.33percent", L("Utilisation"), actif: c.page == .usage) { c.page = .usage } }
-                Bouton("gearshape", L("Réglages"), actif: c.page == .reglages) { c.page = .reglages }.keyboardShortcut(",", modifiers: .command)
+                Bouton("gearshape", L("Réglages"), actif: c.page == .reglages) { c.page = .reglages }
                 Spacer()
             }
         }
@@ -130,13 +130,15 @@ private struct Cote: View {
 private struct Haut: View {
     @Environment(Chantier.self) private var c
     var body: some View {
+        @Bindable var c = c
         HStack(spacing: 6) {
             if !c.donnees.cote { Bouton("sidebar.left", L("Montrer le menu")) { c.donnees.cote = true }.padding(3).verre(18).padding(.leading, 84) }
             if c.fil != nil, let p = c.projet { HStack(spacing: 6) { Text(p.nom).foregroundStyle(Palette.doux).lineLimit(1); Text(verbatim: "/").foregroundStyle(Palette.doux); Text(c.voile(c.fil?.titre ?? "")).fontWeight(.semibold).lineLimit(1) }.padding(.horizontal, 14).frame(height: 36).verre(18) }
             Spacer()
             HStack(spacing: 2) {
-            Bouton("rectangle.bottomthird.inset.filled", L("Terminal"), actif: c.donnees.bas) { c.donnees.bas.toggle() }.keyboardShortcut("j", modifiers: .command).repere(.terminal)
-            if c.fil != nil { Bouton("sidebar.right", L("Fichiers"), actif: c.donnees.droite) { c.donnees.droite.toggle() }.keyboardShortcut("b", modifiers: [.command, .option]) }
+            Bouton("rectangle.bottomthird.inset.filled", L("Terminal"), actif: c.donnees.bas) { c.donnees.bas.toggle() }.repere(.terminal)
+            if let f = c.fil { Bouton("info.circle", L("Détails"), actif: c.details) { c.details.toggle() }.popover(isPresented: $c.details, arrowEdge: .bottom) { DetailsVue(fil: f) { c.details = false } } }
+            if c.fil != nil { Bouton("sidebar.right", L("Fichiers"), actif: c.donnees.droite) { c.donnees.droite.toggle() } }
             }
             .padding(3).verre(18)
         }
@@ -185,13 +187,14 @@ struct ProjetsVue: View {
             VStack(alignment: .leading, spacing: 14) {
                 Text(L("Projets")).font(.title.bold())
                 Text(L("Ouvrez le dossier d’un projet. Bob lit le code, le modifie et lance vos commandes, toujours avec votre accord.")).foregroundStyle(Palette.doux)
-                HStack { Button(L("Ouvrir un dossier")) { c.ouvrirDossier() }.buttonStyle(Premier()); Button(L("Ouvrir un terminal")) { c.terminal() }.buttonStyle(Second()) }
+                HStack { Button(L("Ouvrir un dossier")) { c.ouvrirDossier() }.buttonStyle(Premier()); Button(L("Cloner un dépôt")) { c.clone = true }.buttonStyle(Second()); Button(L("Ouvrir un projet GitHub")) { c.github.onglet = .depots; c.page = .github }.buttonStyle(Second()); Button(L("Retrouver mes projets de Claude Code et Codex")) { c.partieOutils = .reprendre; c.page = .outils }.buttonStyle(Second()) }
                 if !c.donnees.projets.isEmpty {
                     VStack(spacing: 0) {
                         ForEach(c.donnees.projets.reversed()) { p in
                             HStack {
-                                Button { if let f = c.donnees.fils.last(where: { $0.projet == p.id && $0.essaiDe == nil }) { c.aller(f.id) } else { c.nouveau(p.id) } } label: { HStack(spacing: 12) { Image(systemName: "folder").foregroundStyle(Palette.doux); VStack(alignment: .leading, spacing: 2) { Text(p.nom).bold(); Text(p.chemin).font(.callout).foregroundStyle(Palette.doux).lineLimit(1).truncationMode(.middle) }; Spacer() }.contentShape(.rect) }.buttonStyle(.plain)
+                                Button { if let f = c.donnees.fils.last(where: { $0.projet == p.id && $0.essaiDe == nil }) { c.aller(f.id) } else { c.nouveau(p.id) } } label: { HStack(spacing: 12) { Image(systemName: p.image).foregroundStyle(Palette.doux).frame(width: 20); VStack(alignment: .leading, spacing: 2) { Text(p.nom).bold(); Text(p.chemin).font(.callout).foregroundStyle(Palette.doux).lineLimit(1).truncationMode(.middle) }; Spacer() }.contentShape(.rect) }.buttonStyle(.plain)
                                 if p.copieDe != nil { Button(L("Retirer la copie")) { c.demander(L("Retirer cette copie de travail ?"), L("Son dossier disparaît du Mac. Sa branche reste dans le dépôt. Git refuse s’il y reste des modifications."), oui: L("Retirer"), danger: true) { if $0 { Task { await c.retirerCopie(p) } } } }.buttonStyle(Second()) }
+                                Button(L("Régler")) { c.regle = p }.buttonStyle(Second())
                                 Bouton("xmark", L("Retirer \(p.nom) de la liste")) { c.demander(L("Retirer \(p.nom) de la liste ?"), L("Ses discussions seront supprimées. Le dossier reste sur votre Mac."), oui: L("Retirer"), danger: true) { if $0 { c.oublier(p) } } }
                             }
                             .padding(12)
@@ -432,8 +435,8 @@ private struct Saisie: View {
                         }
                         .contentShape(.rect).accessibilityLabel(c.auto ? L("Auto") : c.ia?.nom ?? L("Choisir une IA"))
                     }
-                    .buttonStyle(.plain).font(.wb(size: 13.5, weight: .medium)).keyboardShortcut("m", modifiers: [.command, .shift]).repere(.ia)
-                    .popover(isPresented: $choixIA, arrowEdge: .top) { ChoixIA { choixIA = false } }
+                    .buttonStyle(.plain).font(.wb(size: 13.5, weight: .medium)).repere(.ia)
+                    .popover(isPresented: $choixIA, arrowEdge: .top) { ChoixIA { choixIA = false }.onAppear { c.choixOuvert = true }.onDisappear { c.choixOuvert = false } }
                     if let fil, c.occupe(fil.id) { Button { c.arreter(fil.id) } label: { Image(systemName: "stop.fill").accessibilityLabel(L("Arrêter")) }.buttonStyle(Premier()).keyboardShortcut(.cancelAction) }
                     if !c.occupe(fil?.id) || !texte.isEmpty { Button { envoyer() } label: { Image(systemName: "arrow.up").accessibilityLabel(L("Envoyer")) }.buttonStyle(Premier()).disabled(texte.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) }
                 }
@@ -449,7 +452,7 @@ private struct Saisie: View {
                         .alert(L("Travailler dans une copie"), isPresented: $copie) { TextField(L("Nom de la branche"), text: $nomCopie); Button(L("Annuler"), role: .cancel) {}; Button(L("Créer")) { let b = nomCopie; Task { await c.copie(de: p, branche: b) } } } message: { Text(L("Bob travaille sur une nouvelle branche, dans un dossier voisin. Votre dossier ne bouge pas.")) }
                 }
                 if let p = projet {
-                    Button { if p.direct { c.changerProjet(p.id) { $0.direct = false } } else { c.demander(L("Laisser Bob écrire directement ?"), L("Il modifiera les fichiers de \(p.nom) sans vous demander. Vous pourrez revenir en arrière. Les commandes demandent toujours votre accord."), oui: L("Autoriser")) { if $0 { c.changerProjet(p.id) { $0.direct = true } } } } }
+                    Button { c.changerAcces(p) }
                         label: { Label(p.direct ? L("Écrit directement") : L("Demande avant d’écrire"), systemImage: p.direct ? "bolt" : "lock") }.disabled(c.occupe(fil?.id)).repere(.accord)
                 } else { Label(L("Demande avant d’écrire"), systemImage: "lock").repere(.accord) }
                 Spacer()
@@ -467,6 +470,7 @@ private struct Saisie: View {
             guard fil?.id == c.fil?.id, let o = n.object as? String else { return }
             switch o { case "envoie": if texte.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { c.annonce = L("Il n’y a rien à envoyer.") } else { envoyer() }; case "ia": choixIA = true; default: texte = "" }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .geste)) { n in if fil?.id == c.fil?.id, let g = n.object as? String { geste(g) } }
         .onReceive(NotificationCenter.default.publisher(for: .joindre)) { n in if fil?.id == c.fil?.id, let j = n.object as? Jointe { if let t = j.texte { piece = (j.nom, [piece?.texte, t].compactMap { $0 }.joined(separator: "\n\n")) }; if let d = j.image, images.count < 6 { images.append(d) }; appel += 1 } }
         .onDrop(of: [.image], isTargeted: nil) { l in for p in l { _ = p.loadDataRepresentation(for: .image) { d, _ in if let d { Task { @MainActor in if let i = NSImage(data: d), let r = Images.reduire(i), images.count < 6 { images.append(r) } } } } }; return !l.isEmpty }
         .onReceive(NotificationCenter.default.publisher(for: .reprendre)) { n in if texte.isEmpty, fil?.id == c.fil?.id, let t = n.object as? String { texte = t } }
@@ -476,6 +480,23 @@ private struct Saisie: View {
             guard !Depot.secret(u.lastPathComponent) else { c.annonce = L("Ce fichier peut contenir un mot de passe : il n’est jamais montré à une IA."); return }
             if UTType(filenameExtension: u.pathExtension)?.conforms(to: .image) == true, c.auto || c.ia?.chez?.voit == true { let a = u.startAccessingSecurityScopedResource(); defer { if a { u.stopAccessingSecurityScopedResource() } }; if let i = NSImage(contentsOf: u), let d = Images.reduire(i) { images.append(d) }; return }
             Task { if let t = await Document.lire(u) { piece = (u.lastPathComponent, String(t.prefix(200_000))) } else { c.annonce = L("Aucun texte trouvé dans ce document") } }
+        }
+    }
+    /// Une commande du clavier ou de la liste, qui agit ici.
+    private func geste(_ g: String) {
+        switch g {
+        case "ecrire": appel += 1
+        case "ia": if c.ias.isEmpty { c.relier = .anthropic } else { choixIA = true }
+        case "mode": poser(mode.suivant)
+        case "joindre": fichier = true
+        case "citer":
+            var t = (NSApp.keyWindow?.firstResponder as? NSTextView).map { ($0.string as NSString).substring(with: $0.selectedRange()) } ?? ""; if t.isEmpty { t = c.choisi?.t ?? "" }
+            guard !t.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { c.annonce = L("Choisissez d’abord un passage."); return }
+            texte += (texte.isEmpty ? "" : "\n\n") + t.split(separator: "\n", omittingEmptySubsequences: false).map { "> " + $0 }.joined(separator: "\n") + "\n\n"; appel += 1
+        case "fond", "fondsuiv":
+            guard !texte.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !c.ias.isEmpty else { return }; let avant = c.fil?.id; envoyer(); guard texte.isEmpty else { return }
+            if g == "fondsuiv", let x = c.vues.first(where: { $0.id != avant && $0.id != c.fil?.id }) { c.aller(x.id) } else { c.accueillir() }
+        default: break
         }
     }
     /// Ce qui est dit arrive au bout de ce qui est déjà écrit. Rien ne part : la personne relit et envoie.

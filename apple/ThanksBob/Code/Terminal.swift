@@ -51,6 +51,7 @@ final class Session: NSObject, Identifiable, @preconcurrency TerminalViewDelegat
     func requestOpenLink(source: TerminalView, link: String, params: [String: String]) { if let u = URL(string: link), ["http", "https"].contains(u.scheme ?? "") { NSWorkspace.shared.open(u) } }
 }
 
+extension NSResponder { var estTerminal: Bool { self is TerminalView } }
 struct TerminalVue: NSViewRepresentable {
     let session: Session
     var teintes = Palette.t

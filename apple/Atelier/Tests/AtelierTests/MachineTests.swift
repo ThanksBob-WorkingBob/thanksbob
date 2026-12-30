@@ -53,9 +53,10 @@ final class MachineTests: XCTestCase {
     }
     func testCopies() throws {
         try XCTSkipIf(Machine.git == nil, "pas de Git ici"); try depot(); try "CLE=1".write(toFile: D + "/.env", atomically: true, encoding: .utf8)
-        let c = try Machine.copieNeuve(D, "bob/essai"); defer { try? FileManager.default.removeItem(atPath: c) }; XCTAssertTrue(c.hasSuffix("-bob-essai"), c); XCTAssertEqual(try Machine.copies(D).map(\.branche), ["main", "bob/essai"]); XCTAssertEqual(try Machine.lire(c, [".env"])[0].h, "CLE=1")
+        let c = try Machine.copieNeuve(D, "bob/essai", .init(distant: true, vite: true)); defer { try? FileManager.default.removeItem(atPath: c) }; XCTAssertTrue(c.hasSuffix("-bob-essai"), c); XCTAssertEqual(try Machine.copies(D).map(\.branche), ["main", "bob/essai"]); XCTAssertEqual(try Machine.lire(c, [".env"])[0].h, "CLE=1")
         XCTAssertEqual(code { _ = try Machine.copieNeuve(D, "bob/essai") }, "existe"); XCTAssertEqual(code { _ = try Machine.copieNeuve(D, "../x") }, "nom"); XCTAssertEqual(code { try Machine.copieRetire(D, D) }, "absent")
-        try "x".write(toFile: c + "/README.md", atomically: true, encoding: .utf8); XCTAssertEqual(code { try Machine.copieRetire(D, c) }, "git"); try Machine.git(c, ["checkout", "-q", "--", "."]); try FileManager.default.removeItem(atPath: c + "/.env"); try Machine.copieRetire(D, c); XCTAssertEqual(try Machine.copies(D).count, 1)
+        try "x".write(toFile: c + "/README.md", atomically: true, encoding: .utf8); XCTAssertEqual(code { try Machine.copieRetire(D, c) }, "git"); try Machine.git(c, ["checkout", "-q", "--", "."]); try FileManager.default.removeItem(atPath: c + "/.env"); XCTAssertTrue(try Machine.copieEtat(D, c).fusion); try Machine.copieRetire(D, c); XCTAssertEqual(try Machine.copies(D).count, 1)
+        let ou = D + "-copies"; defer { try? FileManager.default.removeItem(atPath: ou) }; let q = try Machine.copieNeuve(D, "seule", .init(ou: ou)); XCTAssertTrue(q.contains("-copies/"), q); XCTAssertNil(try Machine.lire(q, [".env"])[0].h); try "y".write(toFile: q + "/neuf.txt", atomically: true, encoding: .utf8); XCTAssertTrue(try Machine.copieEtat(D, q).sale); XCTAssertEqual(code { _ = try Machine.copieEtat(D, D) }, "absent")
     }
     func testGitHub() throws {
         for (u, d) in [("https://github.com/a/b.git", "a/b"), ("git@github.com:a/b.c.git", "a/b.c"), ("https://x@github.com/a/b/", "a/b"), ("https://gitlab.com/a/b", nil), ("https://github.com.mechant.fr/a/b", nil)] as [(String, String?)] { XCTAssertEqual(Machine.depotDe(u), d, u) }

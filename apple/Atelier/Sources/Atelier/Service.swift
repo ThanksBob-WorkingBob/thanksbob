@@ -11,12 +11,12 @@ public enum Demande: Codable, Sendable {
     case liste(String), lire(String, [String]), octets(String, String), ecrire(String, [Ecriture]), renommer(String, String, String), jeter(String, String), chercher(String, String)
     case racine(String), suivi(String), git(String), base(String, String), branche(String, String, Bool), version(String, String)
     // Points de retour, copies de travail, GitHub : Travail.swift.
-    case point(String), pointVoir(String, String), pointVa(String, String), pointLire(String, String, [String]), copies(String), copieNeuve(String, String), copieRetire(String, String)
+    case point(String), pointVoir(String, String), pointVa(String, String), pointLire(String, String, [String]), copies(String), copieNeuve(String, String, CopieDit), copieEtat(String, String), clonerAdresse(String, String, Bool), copieRetire(String, String)
     case origine(String), cloner(String, String, String?, Bool), pousser(String, String?), tirer(String, String?), courante(String, String?), cleGit
     /// Un serveur MCP lancé ici : numéro, commande, variables, demande, valeurs en JSON. Puis l'arrêt.
     case mcp(String, String, [String: String], String, String), mcpFermer(String)
     /// Ce que la personne a déjà dans d'autres outils, puis une de leurs discussions.
-    case reprises, reprise(String)
+    case reprises, reprise(String), vscodeListe, vscodeLire(String)
     /// Une capture choisie par la personne. Rien si elle abandonne.
     case capture
     /// Claude Code et Codex de la personne : ce qu'il y a, puis une réponse (numéro, outil, dossier, valeurs, message). Elle arrive comme un terminal.
@@ -70,7 +70,11 @@ public final class Serviteur: NSObject, ServiceAtelier, @unchecked Sendable {
             case .pointVa(let c, let n): rendre { try Machine.pointVa(c, n) }
             case .pointLire(let c, let n, let l): rendre { try Machine.pointLire(c, n, l) }
             case .copies(let c): rendre { try Machine.copies(c) }
-            case .copieNeuve(let c, let b): rendre { try Machine.copieNeuve(c, b) }
+            case .copieNeuve(let c, let b, let o): rendre { try Machine.copieNeuve(c, b, o) }
+            case .vscodeListe: rendre { VSCode.liste() }
+            case .vscodeLire(let k): rendre { try VSCode.lire(k) }
+            case .copieEtat(let c, let d): rendre { try Machine.copieEtat(c, d) }
+            case .clonerAdresse(let u, let ou, let site): rendre { try Machine.clonerAdresse(u, ou, parSite: site) }
             case .copieRetire(let c, let d): rendre { try Machine.copieRetire(c, d); return Rien() }
             case .origine(let c): rendre { try Machine.origine(c) }
             case .cloner(let d, let ou, let cle, let site): rendre { try Machine.cloner(d, ou, cle: cle, parSite: site) }

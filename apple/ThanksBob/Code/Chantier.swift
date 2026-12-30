@@ -6,6 +6,9 @@ import Observation
 struct Projet: Codable, Identifiable, Hashable { var id = UUID(); var nom: String, chemin: String; var direct = false
     /// Une copie de travail : le dépôt d'où elle vient.
     var copieDe: UUID? = nil
+    /// Réglages de ce seul projet : icône, IA de départ, consignes, scripts ajoutés. `sansGit` : son dossier n'a pas de branche.
+    var icone: String? = nil, ia: String? = nil, consignes: String? = nil, scripts: [String]? = nil, sansGit: Bool? = nil
+    var image: String { icone ?? "folder" }
 }
 /// Agent : lit et modifie. Question : répond sans rien changer. Plan : propose d'abord un plan.
 enum Mode: String, Codable, CaseIterable { case agent, question, plan }
@@ -43,7 +46,9 @@ struct Fil: Codable, Identifiable, Hashable {
     /// Son nom choisi, son rangement, et quand elle revient si elle est reportée.
     var nom: String?, epingle: Bool?, range: Bool?, revient: Date?, groupe: String?
     /// L'adresse de sa pull request.
-    var pr: String?
+    var pr: String?, prEtat: Signe?
+    /// Arrêtée par la personne ; finie sans avoir été ouverte ; la branche du dernier travail.
+    var arret: Bool?, neuf: Bool?, surBranche: String?
     /// Sa largeur du panneau de droite, si la personne en veut une par discussion.
     var droite: Double?
     var titre: String { nom ?? messages.first?.texte ?? L("Nouvelle discussion") }
@@ -65,6 +70,7 @@ struct SauvegardeCode: Codable, Equatable {
     /// Les autres services reliés : adresse et compte. Leur clé est dans le trousseau.
     var forges: [String: ClientForge.Acces]?
     /// Travail de nuit : les travaux confiés, l'adresse et le port du serveur.
+    var suivi: [String: VueSujets]?, vues: [String: [VueSujets]]?
     var nuit: [Travail]?, nuitHote: String?, nuitPort: String?
 }
 
@@ -87,7 +93,8 @@ final class Chantier {
     struct Question: Identifiable { let id = UUID(); let titre: String, dit: String, oui: String, danger: Bool, fil: UUID?, rendre: (Bool) -> Void }
     /// Une réponse en train de se faire. Plusieurs discussions peuvent travailler en même temps.
     @MainActor @Observable final class Cours { var direct = ""; var gestes: [Etape] = []; var prevu: (ia: String, choix: MessageCode.Choix?)?; var surMac = false; /// Arrêtée pour laisser passer une autre demande.
-        var enchaine = false; @ObservationIgnored var tache: Task<Void, Never>?
+        var enchaine = false; /// L'IA a trop de demandes : la suite repart seule plus tard.
+        var dort = false; @ObservationIgnored var tache: Task<Void, Never>?
         /// Le dernier geste n'a pas marché.
         func rater() { if let i = gestes.indices.last { gestes[i].rate = true } }
     }
@@ -99,6 +106,11 @@ final class Chantier {
     var rubrique = Rubrique.general
     /// Le panneau de droite prend toute la place, le temps de lire un fichier.
     var grand = false
+    /// Les petites fenêtres : réglages d'un projet, adresse à cloner, sens des logos.
+    var regle: Projet?
+    var clone = false
+    var legende = false
+    @ObservationIgnored var menageLe = Date.distantPast
     /// Les dépôts déjà mis à jour depuis l'ouverture de l'application.
     @ObservationIgnored var tires: Set<UUID> = []
     var volet = Volet.fichiers
@@ -179,6 +191,18 @@ final class Chantier {
     var nomme: UUID?
     var groupeNeuf: UUID?
     var palette = false
+    /// Le raccourci en train d'être choisi : la prochaine touche lui revient. Et la liste des IA ouverte, qui garde les chiffres.
+    var prise: String?
+    var details = false
+    var reprendVS = false
+    var reporte: UUID?
+    var periode = Journal.Periode.jour
+    @ObservationIgnored var choixOuvert = false
+    @ObservationIgnored var guet: Any?
+    @ObservationIgnored var endroit = "ecrire"
+    @ObservationIgnored var fermes: [String] = []
+    @ObservationIgnored var ouvrirFenetre: ((UUID) -> Void)?
+    func changerAcces(_ p: Projet) { if p.direct { changerProjet(p.id) { $0.direct = false } } else { demander(L("Laisser Bob écrire directement ?"), L("Il modifiera les fichiers de \(p.nom) sans vous demander. Vous pourrez revenir en arrière. Les commandes demandent toujours votre accord."), oui: L("Autoriser")) { if $0 { self.changerProjet(p.id) { $0.direct = true } } } } }
     @ObservationIgnored private var ecriture: Task<Void, Never>?
     @ObservationIgnored private var charge: UUID?
     @ObservationIgnored private let place: URL
@@ -231,12 +255,13 @@ final class Chantier {
     func nouveau(_ projet: UUID) {
         donnees.fils.removeAll { $0.messages.isEmpty && $0.attente.isEmpty && !cotes.contains($0.id) }
         let f = Fil(projet: projet); donnees.fils.append(f)
-        if let x = ia(aise.iadef) { donnees.modele = x.id }
+        if let x = ia(donnees.projets.first { $0.id == projet }?.ia) ?? ia(aise.iadef) { donnees.modele = x.id }
         if let e = aise.effdef.flatMap(Effort.init(rawValue:)), let x = ia, x.api.map({ Prix.efforts($0).contains(e) }) ?? (x.abo != nil) { donnees.efforts[x.id] = e }
         aller(f.id)
     }
     func aller(_ id: UUID) {
         guard let f = donnees.fils.first(where: { $0.id == id }) else { return }
+        if f.neuf == true { changer(id) { $0.neuf = nil } }; Task { await github.suivre(id) }
         cotes.removeAll { $0 == id }; page = .fil(id); lieu = f.projet; changerDossier(f.projet)
         Task { await tirer(f.projet); await relire(); if actif == nil, donnees.droite, let d = ["README.md", "index.html", "package.json", "src/index.js", "main.py"].first(where: { p in fichiers.contains { $0.p == p } }) { await montrer(d) } }
     }
@@ -248,7 +273,7 @@ final class Chantier {
         guard (try? await Liaison.commune.faire(.tirer(p.chemin, github.cle))) != nil else { return }
         if let a, let l: [EtatGit.F] = try? await Liaison.commune.faire(.pointVoir(p.chemin, a)), !l.isEmpty { annonce = L("Projet mis à jour avec les dernières versions.") }
     }
-    private func changerDossier(_ p: UUID) { if charge != p { charge = p; fichiers = []; onglets = []; actif = nil; textes = [:]; deplies = []; fautes = [:]; retouche = nil; ligne = nil; choisi = nil; git = nil; depotGit = nil; suivi = false; selection = nil } }
+    private func changerDossier(_ p: UUID) { if charge != p { charge = p; fichiers = []; onglets = []; fermes = []; actif = nil; textes = [:]; deplies = []; fautes = [:]; retouche = nil; ligne = nil; choisi = nil; git = nil; depotGit = nil; suivi = false; selection = nil } }
     /// Le projet de la prochaine demande, choisi à l'accueil.
     func choisir(_ p: UUID) { lieu = p; changerDossier(p); if page == .accueil { Task { await relire() } } }
     func accueillir() { page = .accueil; if let lieu { choisir(lieu) } }
@@ -269,6 +294,7 @@ final class Chantier {
         if let f = fil { changer(f.id) { $0.mode = m == .agent ? nil : m; $0.plus = l.isEmpty ? nil : l } }
         envoyer(t, piece: piece, nomPiece: nomPiece, images: images)
     }
+    func changerProjet(_ id: UUID, _ f: (inout Projet) -> Void) { if let i = donnees.projets.firstIndex(where: { $0.id == id }) { f(&donnees.projets[i]) } }
     func supprimer(_ id: UUID) {
         arreter(id); cotes.removeAll { $0 == id }; Images.jeter(donnees.fils.first { $0.id == id }?.messages.flatMap { $0.images ?? [] } ?? [])
         for e in donnees.fils where e.essaiDe == id { arreter(e.id); donnees.fils.removeAll { $0.id == e.id } }
@@ -306,6 +332,7 @@ final class Chantier {
         suivi = (try? await Liaison.commune.faire(.suivi(p.chemin))) ?? false
         var g: EtatGit?; if suivi { g = try? await Liaison.commune.faire(.git(p.chemin)) }
         if projetGit?.id == p.id { git = g }
+        if (p.sansGit == true) == suivi { let non = !suivi; changerProjet(p.id) { $0.sansGit = non ? true : nil } }
     }
     func lire(_ p: String) async throws -> Lecture {
         guard let (c, q) = ou(p) else { throw Atelier.Panne("absent") }
@@ -323,7 +350,7 @@ final class Chantier {
         actif = p; if let n { ligne = Ligne(p: p, n: n) }
     }
     func fermer(_ p: String) {
-        let f = { [self] in if let i = onglets.firstIndex(of: p) { onglets.remove(at: i); textes[p] = nil; if actif == p { actif = onglets.isEmpty ? nil : onglets[min(i, onglets.count - 1)] } } }
+        let f = { [self] in if let i = onglets.firstIndex(of: p) { onglets.remove(at: i); fermes.append(p); textes[p] = nil; if actif == p { actif = onglets.isEmpty ? nil : onglets[min(i, onglets.count - 1)] } } }
         guard textes[p]?.change == true else { return f() }
         demander(L("Fermer sans enregistrer ?"), L("Vos changements dans \(p) seront perdus."), oui: L("Fermer"), danger: true) { if $0 { f() } }
     }

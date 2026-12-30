@@ -85,7 +85,7 @@ enum Images {
     static let place = URL.applicationSupportDirectory.appending(path: "images")
     /// Assez grande pour être lue par une IA, pas plus : une image coûte des tokens.
     static func reduire(_ i: NSImage, max: CGFloat? = nil) -> Data? {
-        let max = max ?? CGFloat(Alerte.commune.chantier?.aise.img.flatMap { $0 > 0 ? $0 : nil } ?? 1400)
+        let choix = Alerte.commune.chantier?.aise.img ?? 0; let max = max ?? CGFloat(choix > 0 ? choix : 1400)
         guard let c = i.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
         let k = min(1, max / CGFloat(Swift.max(c.width, c.height))), l = Int(CGFloat(c.width) * k), h = Int(CGFloat(c.height) * k); guard l > 0, h > 0 else { return nil }
         guard let x = CGContext(data: nil, width: l, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
@@ -162,6 +162,7 @@ extension Chantier {
     /// Les règles de la personne, puis celles que chaque dépôt écrit pour les IA.
     func regles(_ f: Fil) async -> String {
         var t = (donnees.regles ?? "").trimmingCharacters(in: .whitespacesAndNewlines); if !t.isEmpty { t = "\n\n" + L("Règles de la personne :") + "\n" + String(t.prefix(8000)) }
+        if let q = donnees.projets.first(where: { $0.id == f.projet })?.consignes { t += "\n\n" + L("Consignes de la personne pour ce projet :") + "\n" + q.prefix(2000) }
         if aise.sansregles != true { for (pre, p) in lieux(f) {
             let l: [Lecture] = (try? await Liaison.commune.faire(.lire(p.chemin, ["AGENTS.md", "CLAUDE.md", ".cursorrules"]))) ?? []
             if let h = l.compactMap(\.h).first(where: { !$0.isEmpty }) { t += "\n\n" + L("Règles écrites dans le dépôt \(p.nom)\(pre.isEmpty ? "" : " (\(pre))") :") + "\n" + String(h.prefix(16000)) }

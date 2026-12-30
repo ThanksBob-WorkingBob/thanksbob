@@ -100,15 +100,24 @@ enum EssaiCode {
             let t = switch p {
             case "/user": #"{"login":"lea"}"#
             case "/user/repos": #"[{"full_name":"lea/boutique","private":true,"default_branch":"main"},{"full_name":"lea/blog","private":false,"default_branch":"main"}]"#
+            case "/search/issues" where q.url?.query?.contains("is%3Aissue") == true: #"{"total_count":1,"items":[{"number":9,"title":"Arrondi du total","body":"","state":"open","comments":2,"labels":[{"name":"bug"}],"updated_at":"2026-02-01T10:00:00Z","html_url":"https://github.com/lea/boutique/issues/9","repository_url":"https://api.github.com/repos/lea/boutique","user":{"login":"tom"}}]}"#
             case "/search/issues": #"{"items":[{"number":12,"title":"Taux de TVA réglable","body":"Le taux se choisit maintenant.","state":"open","html_url":"https://github.com/lea/boutique/pull/12","repository_url":"https://api.github.com/repos/lea/boutique","user":{"login":"lea"},"pull_request":{}}]}"#
             case "/repos/lea/boutique/pulls/12/files": #"[{"filename":"src/prix.js","additions":1,"deletions":1,"patch":"@@ -1,2 +1,2 @@\n-const taux = 1.25;\n+const taux = 1.2;\n export {};"}]"#
-            case "/repos/lea/boutique/pulls/12": #"{"number":12,"title":"Taux de TVA réglable","body":"Le taux se choisit maintenant.","state":"open","html_url":"https://github.com/lea/boutique/pull/12","user":{"login":"lea"},"head":{"ref":"taux","sha":"abc"},"base":{"ref":"main"},"additions":1,"deletions":1,"mergeable":true}"#
+            case "/repos/lea/boutique/pulls/12": #"{"number":12,"title":"Taux de TVA réglable","body":"Le taux se choisit maintenant.","state":"open","html_url":"https://github.com/lea/boutique/pull/12","user":{"login":"lea"},"head":{"ref":"taux","sha":"abc"},"base":{"ref":"main"},"additions":1,"deletions":1,"mergeable":true,"mergeable_state":"clean"}"#
             default: #"{"check_runs":[{"name":"essais","conclusion":"success"}]}"#
             }
             return (200, Data(t.utf8))
         }
         c.page = .github; await photo("github-relier"); let k = await c.github.brancher(c.github.cleEssai ?? ""); voir("GitHub relié", k == nil && c.github.depots.count == 2, k ?? ""); await photo("github-depots")
-        c.github.onglet = .demandes; await c.github.charger(); if let s = c.github.demandes.first { await c.github.voir(s) }; voir("pull request lue", c.github.ouverte?.essais.first?.etat == "success" && c.github.ouverte?.fichiers.count == 1); await photo("github-demande"); c.github.debrancher(); voir("GitHub débranché", !c.github.relie)
+        c.github.onglet = .demandes; await c.github.charger(); if let s = c.github.demandes.first { await c.github.voir(s) }; voir("pull request lue", c.github.ouverte?.essais.first?.etat == "success" && c.github.ouverte?.fichiers.count == 1); await photo("github-demande")
+        // La page des pull requests et des tickets : tri, filtres, vues, et le logo dans le menu.
+        c.github.ouverte = nil; await attendre(8) { c.github.faits["lea/boutique#12"]?.signe == .prete }; voir("pull request prête", c.github.faits["lea/boutique#12"]?.signe == .prete); await photo("github-prs")
+        c.github.vue.q = "auteur:personne"; await photo("github-vide"); c.github.vues = [VueSujets(nom: "Les miennes", q: "auteur:lea")]; c.github.vue = VueSujets(); voir("vue gardée", c.donnees.vues?["prs"]?.first?.q == "auteur:lea" && c.donnees.suivi == nil); c.github.vues = []
+        c.github.onglet = .tickets; await c.github.charger(); voir("ticket lu", c.github.tickets.first?.labels == ["bug"]); await photo("github-tickets")
+        c.changer(f0.id) { $0.pr = "x"; $0.prEtat = .prete; $0.neuf = true }; voir("logos du menu", c.branche(c.donnees.fils.first { $0.id == f0.id }!) == .prete); c.changer(f0.id) { $0.arret = true; $0.dernierAppel = Date() }; voir("arrêt visible", c.etat(c.donnees.fils.first { $0.id == f0.id }!) == .stop); await photo("logos"); c.changer(f0.id) { $0.pr = nil; $0.prEtat = nil; $0.neuf = nil; $0.arret = nil }
+        c.legende = true; await photo("logos-legende"); c.legende = false; c.regle = c.projet; await photo("regle-projet"); c.regle = nil; try? await Task.sleep(for: .milliseconds(500)); c.clone = true; await photo("cloner"); c.clone = false; try? await Task.sleep(for: .milliseconds(500))
+        voir("adresse refusée", (try? await Liaison.commune.faire(.clonerAdresse("ext::sh -c x", dossier, false), String.self)) == nil)
+        c.github.debrancher(); voir("GitHub débranché", !c.github.relie)
         c.aller(f0.id); let _: Ecrits? = try? await Liaison.commune.faire(.ecrire(dossier, [Ecriture(p: "LISEZ.txt", h: nil, s: Machine.empreinte("1\n2\n3\n4\n5\n")), Ecriture(p: "a-retirer.txt", h: nil, s: Machine.empreinte("x\n"))])); await c.relire()
     }
 
@@ -229,6 +238,12 @@ enum EssaiCode {
             let t = Task { try await c.navigateur.agir("page_ouvrir", ["adresse": "https://exemple.invalid"], f.id) }; await attendre(5) { c.question != nil }; voir("un vrai site se demande", c.question != nil); c.repondre(false); voir("site refusé", (try? await t.value) == nil && c.sites["exemple.invalid"] == false)
         } catch { voir("navigateur de l’IA", false, "\(error)") }
         c.nouvellePage(); voir("deux onglets", c.pages.count == 2); c.ongletPage = 0; voir("trouvé dans la page", await c.navigateur.trouver("Merci")); await photo("navigateur-onglets"); c.fermerPage(1); let _: Ecrits? = try? await Liaison.commune.faire(.ecrire(p.chemin, [Ecriture(p: "essai-ia.html", h: nil, s: Machine.empreinte(h))])); await c.relire(); c.aise.navia = nil
+        // Les raccourcis : ceux du début, un qui change de main, un endroit, et la reprise de VS Code.
+        voir("raccourci du début", c.commande("ctrl+k", terminal: false) == "palette" && c.commande("ctrl+3", terminal: false) == "fil:3"); let perdu = c.donner("yaps", "ctrl+k"); voir("raccourci qui change de main", !perdu.isEmpty && c.commande("ctrl+k", terminal: false) == "yaps")
+        c.aise.quand = ["yaps": "term"]; voir("raccourci selon l’endroit", c.commande("ctrl+k", terminal: false) == nil && c.commande("ctrl+k", terminal: true) == "yaps"); c.aise.touches = nil; c.aise.quand = nil
+        if let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [.command, .shift], timestamp: 0, windowNumber: 0, context: nil, characters: "H", charactersIgnoringModifiers: "H", isARepeat: false, keyCode: 4) { let avant = c.donnees.cote; voir("touches lues", Raccourci.touches(e) == "ctrl+shift+h"); voir("raccourci servi", c.appui(e) && c.donnees.cote != avant); c.donnees.cote = avant }
+        c.reprendre(VSCode(nom: "Cursor", reglages: #"{"editor.fontSize":16,}"#, touches: #"[{"key":"cmd+shift+l","command":"inlineChat.start"}]"#, theme: nil, extensions: 3).traduire()); voir("réglages repris", c.aise.tcode == 16 && c.aise.touches?["surplace"] == "ctrl+shift+l"); await photo("clavier-repris"); c.defaire?(); c.annonce = nil; voir("reprise annulée", c.aise.tcode == nil && c.aise.touches == nil)
+        c.reprendVS = true; await photo("reprendre-vscode"); c.reprendVS = false; try? await Task.sleep(for: .milliseconds(500)); c.rubrique = .clavier; c.page = .reglages; await photo("clavier"); c.page = .fil(id)
         c.palette = true; await photo("commandes"); c.palette = false; try? await Task.sleep(for: .milliseconds(500))
         c.aise.taille = 125; c.aise.police = 2; c.proposees[f.id] = "Ajoute un essai pour le panier"; await photo("lecture"); c.donnees.confort = nil; c.proposees = [:]
         ForgesVue.envoi = { _ in (200, Data(#"[{"iid":4,"project_id":7,"title":"Corriger la TVA du panier","web_url":"https://gitlab.com/b/shop/-/merge_requests/4","references":{"full":"b/shop!4"},"author":{"username":"lea"},"updated_at":"2026-01-02"}]"#.utf8)) }
