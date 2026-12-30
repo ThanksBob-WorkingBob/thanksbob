@@ -1951,5 +1951,19 @@
   "Eine Kopie des Projekts geht an Ihren Server, ohne die Passwortdateien. Die KI arbeitet dort ohne Rückfrage, höchstens zwölf Stunden.",
   "パスワードのファイルを除いたプロジェクトのコピーがサーバーに送られます。AIは確認なしで最長12時間作業します。",
   "비밀번호 파일을 뺀 프로젝트 사본이 서버로 전송됩니다. AI는 묻지 않고 최대 12시간 작업합니다."
+ ],
+ "La voix est celle de votre Mac.": [
+  "The voice is your Mac’s own.",
+  "La voz es la de su Mac.",
+  "Die Stimme ist die Ihres Mac.",
+  "声はお使いのMacのものです。",
+  "목소리는 사용 중인 Mac의 것입니다."
+ ],
+ "Votre voix est écrite par la dictée d’Apple. Elle travaille sur ce Mac quand il connaît votre langue ; sinon, Apple reçoit le son.": [
+  "Apple’s dictation turns your voice into text. It works on this Mac when it knows your language; otherwise, Apple receives the sound.",
+  "El dictado de Apple convierte su voz en texto. Funciona en este Mac cuando conoce su idioma; si no, Apple recibe el sonido.",
+  "Apples Diktierfunktion schreibt Ihre Stimme auf. Sie arbeitet auf diesem Mac, wenn er Ihre Sprache kennt; sonst erhält Apple den Ton.",
+  "声はAppleの音声入力で文字になります。このMacが言語に対応していればMac上で処理され、対応していない場合は音声がAppleに送られます。",
+  "Apple 받아쓰기가 목소리를 글로 옮깁니다. 이 Mac이 언어를 지원하면 Mac에서 처리하고, 그렇지 않으면 소리가 Apple로 전송됩니다."
  ]
 }

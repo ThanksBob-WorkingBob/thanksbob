@@ -5,8 +5,8 @@ import SwiftUI
 /// Ce que Bob peut faire de plus, réglé à un seul endroit.
 struct OutilsVue: View {
     @Environment(Chantier.self) private var c
-    enum Partie: String, CaseIterable { case regles, docs, mcp, taches, nuit, reprendre
-        var nom: String { switch self { case .regles: L("Règles"); case .docs: L("Savoir"); case .mcp: L("Serveurs MCP"); case .taches: L("Programmé"); case .nuit: L("Travail de nuit"); case .reprendre: L("Reprendre") } }
+    enum Partie: String, CaseIterable { case regles, voix, docs, mcp, taches, nuit, reprendre
+        var nom: String { switch self { case .regles: L("Règles"); case .voix: L("Voix et yap"); case .docs: L("Savoir"); case .mcp: L("Serveurs MCP"); case .taches: L("Programmé"); case .nuit: L("Travail de nuit"); case .reprendre: L("Reprendre") } }
     }
     @State var partie = Partie.regles
     var body: some View {
@@ -14,7 +14,7 @@ struct OutilsVue: View {
             VStack(alignment: .leading, spacing: 16) {
                 Text(L("Outils de Bob")).font(.title.bold())
                 HStack(spacing: 2) { ForEach(Partie.allCases, id: \.self) { p in Onglet(titre: p.nom, actif: partie == p) { partie = p } } }
-                switch partie { case .regles: ReglesVue(); case .docs: SavoirVue(); case .mcp: McpVue(); case .taches: TachesVue(); case .nuit: NuitVue(); case .reprendre: ReprendreVue() }
+                switch partie { case .regles: ReglesVue(); case .voix: VoixVue(); case .docs: SavoirVue(); case .mcp: McpVue(); case .taches: TachesVue(); case .nuit: NuitVue(); case .reprendre: ReprendreVue() }
             }
             .frame(maxWidth: 760, alignment: .leading).padding(28).frame(maxWidth: .infinity)
         }
@@ -35,10 +35,28 @@ private struct ReglesVue: View {
         Zone(vide: L("Exemple : écris toujours un essai avec une nouvelle fonction."), t: Binding { c.donnees.regles ?? "" } set: { c.donnees.regles = $0.isEmpty ? nil : $0 })
         VStack(alignment: .leading, spacing: 12) {
             Toggle(isOn: Binding { c.donnees.completion == true } set: { c.donnees.completion = $0 }) { Text(L("Proposer la suite dans l’éditeur")); Text(L("Pendant que vous écrivez, l’IA propose la suite. Tab la garde. Chaque proposition consomme quelques tokens.")) }
-            Toggle(isOn: Binding { c.donnees.voixHaute == true } set: { c.donnees.voixHaute = $0; if !$0 { Voix.commune.taire() } }) { Text(L("Lire les réponses à voix haute")); Text(L("La voix est celle de votre Mac. Rien ne part sur Internet.")) }
             if c.ias.count > 1 { Picker(selection: Binding { c.donnees.petite ?? "" } set: { c.donnees.petite = $0.isEmpty ? nil : $0 }) { Text(L("La moins chère")).tag(""); ForEach(c.ias) { Text($0.nom).tag($0.id) } } label: { Text(L("IA des petites demandes")); Text(L("La suite dans l’éditeur.")) } }
         }
         .toggleStyle(.switch).padding(16).frame(maxWidth: .infinity, alignment: .leading).cadre()
+    }
+}
+private struct VoixVue: View {
+    @Environment(Chantier.self) private var c
+    private func un(_ k: WritableKeyPath<ReglagesVoix, Bool>) -> Binding<Bool> { Binding { (c.donnees.voix ?? ReglagesVoix())[keyPath: k] } set: { var r = c.donnees.voix ?? ReglagesVoix(); r[keyPath: k] = $0; c.donnees.voix = r } }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Toggle(isOn: un(\.barre)) { Text(L("Barre de voix")); Text(L("Une barre de boutons à gauche de la discussion. Parlez sans vous arrêter : le texte s’écrit, et vous relisez avant d’envoyer.")) }
+            if c.donnees.voix?.barre != false {
+                Toggle(isOn: un(\.appel)) { Text(L("Appeler Bob")); Text(L("Vous parlez, il répond à voix haute, puis il écoute de nouveau.")) }
+                Toggle(isOn: un(\.raconte)) { Text(L("Raconte-moi")); Text(L("Bob lit sa dernière réponse à voix haute, avec les fichiers changés.")) }
+            }
+            Toggle(isOn: un(\.yaps)) { Text(L("Mes yaps")); Text(L("Garde sur cet appareil le texte de chaque yap, pour le reprendre plus tard.")) }
+            Toggle(isOn: un(\.ordres)) { Text(L("Commander à la voix")); Text(L("Dites « Bob, nouvelle session dans le dépôt boutique sur la branche main ». Dépôts, branches, IA et écrans. Un accord reste toujours un clic.")) }
+            if c.donnees.voix?.ordres != false { Button(L("Ce que vous pouvez dire")) { Voix.commune.aide = true }.buttonStyle(Second()) }
+            Toggle(isOn: Binding { c.donnees.voixHaute == true } set: { c.donnees.voixHaute = $0; if !$0 { Voix.commune.taire() } }) { Text(L("Lire les réponses à voix haute")); Text(L("La voix est celle de votre Mac.")) }
+        }
+        .toggleStyle(.switch).padding(16).frame(maxWidth: .infinity, alignment: .leading).cadre()
+        Text(L("Votre voix est écrite par la dictée d’Apple. Elle travaille sur ce Mac quand il connaît votre langue ; sinon, Apple reçoit le son.")).font(.callout).foregroundStyle(Palette.doux)
     }
 }
 private struct SavoirVue: View {
@@ -274,7 +292,10 @@ struct MenusBob: Commands {
             Button(L("Relire")) { if let f = c.fil { Task { await c.relirePassages(f.id) } } }.disabled(c.fil?.attente.isEmpty != false)
             Divider()
             Button(L("La même demande à plusieurs IA")) { c.concours = true }.disabled(c.projet == nil || c.occupe(c.fil?.id))
-            Button(L("Parler à Bob")) { NotificationCenter.default.post(name: .parler, object: nil) }.keyboardShortcut("d", modifiers: [.command, .shift])
+            Button(L("Parler sans s’arrêter")) { Voix.commune.dicter() }.keyboardShortcut("d", modifiers: [.command, .shift]).disabled(!c.voixIci)
+            Button(L("Appeler Bob")) { Task { await Voix.commune.commencer(.appel) } }.keyboardShortcut("y", modifiers: [.command, .shift]).disabled(!c.voixIci || c.donnees.voix?.barre == false)
+            Button(L("Raconte-moi")) { Voix.commune.raconter() }.disabled(!c.voixIci)
+            Button(L("Mes yaps")) { Voix.commune.boite = true }.disabled(!c.voixIci)
             Button(L("Copier un lien à partager")) { if let f = c.fil { c.partager(f.id) } }.disabled(c.fil?.messages.isEmpty != false)
             Divider()
             Button(L("Discussion d’avant")) { passer(-1) }.keyboardShortcut("[", modifiers: [.command, .shift])
@@ -294,5 +315,4 @@ struct MenusBob: Commands {
     private func montrer(_ v: Chantier.Volet) { c.donnees.droite = true; c.volet = v }
     private func passer(_ d: Int) { let l = c.donnees.fils.filter { $0.essaiDe == nil && !$0.messages.isEmpty }; guard !l.isEmpty else { return }; let i = l.firstIndex { $0.id == c.fil?.id } ?? 0; c.aller(l[(i + d + l.count) % l.count].id) }
 }
-extension Notification.Name { static let parler = Notification.Name("workingbob.parler") }
 #endif

@@ -46,7 +46,7 @@ struct AtelierVue: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in Task { await c.relire() } }
     }
     /// Le contenu défile sous la barre du haut.
-    private var centreHaut: some View { centre.frame(maxWidth: .infinity, maxHeight: .infinity).safeAreaInset(edge: .top, spacing: 0) { Haut() }.scrollEdgeEffectStyle(.soft, for: .all) }
+    private var centreHaut: some View { centre.frame(maxWidth: .infinity, maxHeight: .infinity).modifier(AvecVoix()).safeAreaInset(edge: .top, spacing: 0) { Haut() }.scrollEdgeEffectStyle(.soft, for: .all) }
     @ViewBuilder private var centre: some View {
         switch c.page {
         case .accueil: AccueilWB()
@@ -301,8 +301,8 @@ private struct Saisie: View {
     @State private var fichier = false
     @State private var piece: (nom: String, texte: String)?
     @State private var images: [Data] = []
-    /// Ce qui était écrit avant de parler, tant que Bob écoute cette zone.
-    @State private var avantVoix: String?
+    /// La fin du texte, encore en train d'être dite : elle est remplacée au fur et à mesure.
+    @State private var enCours = ""
     @FocusState private var ici: Bool
     @State private var copie = false
     @State private var nomCopie = ""
@@ -359,7 +359,8 @@ private struct Saisie: View {
                     } label: { Label(L("Ajouter"), systemImage: "plus") }.menuStyle(.button).buttonStyle(Second()).menuIndicator(.hidden).fixedSize().repere(.ajouter)
                     Menu { ForEach(Mode.allCases, id: \.self) { m in Button { poser(m) } label: { Label(m.dit, systemImage: m.image) } } } label: { Label(mode.nom, systemImage: mode.image) }.menuStyle(.button).buttonStyle(Second()).fixedSize().help(L("Mode suivant : ⇧ Tab"))
                     Spacer()
-                    Bouton(avantVoix == nil ? "mic" : "mic.fill", avantVoix == nil ? L("Parler à Bob") : L("Arrêter d’écouter"), actif: avantVoix != nil) { parler() }.scaleEffect(avantVoix == nil ? 1 : 1 + Voix.commune.niveau * 0.25).help(L("Dites « envoie » à la fin pour envoyer."))
+                    // La barre de voix a déjà le micro.
+                    if c.donnees.voix?.barre == false, fil?.id == c.fil?.id { let y = Voix.commune.moment == .yap; Bouton(y ? "mic.fill" : "mic", y ? L("J’ai fini") : L("Parler sans s’arrêter"), actif: y) { Voix.commune.dicter() } }
                     Button { if c.ias.isEmpty { c.relier = .anthropic } else { choixIA = true } } label: {
                         HStack(spacing: 7) {
                             if c.auto { Image(systemName: "wand.and.sparkles"); Text(L("Auto")) } else if let x = c.ia { LogoIA(nom: x.nom, cote: 22); Text(x.nom); if let a = x.api, !Prix.efforts(a).isEmpty { Text(c.effort(x).nom).foregroundStyle(Palette.doux) } } else { Text(L("Choisir une IA")) }
@@ -392,9 +393,11 @@ private struct Saisie: View {
         }
         .frame(maxWidth: 760).padding(.horizontal, 24).padding(.bottom, 14)
         .onAppear { if fil == nil || fil?.id == c.fil?.id { ici = true } }
-        .onChange(of: Voix.commune.texte) { if let a = avantVoix, !Voix.commune.texte.isEmpty { texte = a + (a.isEmpty || a.hasSuffix(" ") ? "" : " ") + Voix.commune.texte } }
-        .onChange(of: Voix.commune.ecoute) { if !Voix.commune.ecoute { avantVoix = nil } }
-        .onReceive(NotificationCenter.default.publisher(for: .parler)) { _ in if fil?.id == c.fil?.id { parler() } }
+        .onReceive(NotificationCenter.default.publisher(for: .dicte)) { n in if fil?.id == c.fil?.id, let d = n.object as? Voix.Dit { dicter(d) } }
+        .onReceive(NotificationCenter.default.publisher(for: .ecrit)) { n in
+            guard fil?.id == c.fil?.id, let o = n.object as? String else { return }
+            switch o { case "envoie": if texte.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { c.annonce = L("Il n’y a rien à envoyer.") } else { envoyer() }; case "ia": choixIA = true; default: texte = "" }
+        }
         .onReceive(NotificationCenter.default.publisher(for: .joindre)) { n in if fil?.id == c.fil?.id, let j = n.object as? Jointe { if let t = j.texte { piece = (j.nom, [piece?.texte, t].compactMap { $0 }.joined(separator: "\n\n")) }; if let d = j.image, images.count < 6 { images.append(d) }; ici = true } }
         .onDrop(of: [.image], isTargeted: nil) { l in for p in l { _ = p.loadDataRepresentation(for: .image) { d, _ in if let d { Task { @MainActor in if let i = NSImage(data: d), let r = Images.reduire(i), images.count < 6 { images.append(r) } } } } }; return !l.isEmpty }
         .onReceive(NotificationCenter.default.publisher(for: .reprendre)) { n in if texte.isEmpty, fil?.id == c.fil?.id, let t = n.object as? String { texte = t } }
@@ -406,15 +409,16 @@ private struct Saisie: View {
             Task { if let t = await Document.lire(u) { piece = (u.lastPathComponent, String(t.prefix(200_000))) } else { c.annonce = L("Aucun texte trouvé dans ce document") } }
         }
     }
-    private func parler() {
-        if avantVoix != nil { return Voix.commune.arreter() }
-        let a = texte; Task { if let p = await Voix.commune.ecouter(fini: { envoyer() }) { c.annonce = p } else if Voix.commune.ecoute { avantVoix = a } }
+    /// Ce qui est dit arrive au bout de ce qui est déjà écrit. Rien ne part : la personne relit et envoie.
+    private func dicter(_ d: Voix.Dit) {
+        if !enCours.isEmpty, texte.hasSuffix(enCours) { texte.removeLast(enCours.count) }; enCours = ""
+        guard !d.texte.isEmpty else { return }; let n = (texte.isEmpty || texte.last?.isWhitespace == true ? "" : " ") + d.texte; texte += n; if !d.fini { enCours = n }
     }
     private func envoyer() {
         let t = texte.trimmingCharacters(in: .whitespacesAndNewlines); guard !t.isEmpty else { return }
         guard !c.ias.isEmpty else { c.relier = .anthropic; return }
         if fil == nil { let pret = c.projet != nil; c.commencer(t, piece: piece?.texte, nomPiece: piece?.nom, images: images); if !pret { return } } else { c.envoyer(t, piece: piece?.texte, nomPiece: piece?.nom, images: images, dans: fil?.id) }
-        Voix.commune.arreter(); texte = ""; piece = nil; images = []
+        texte = ""; enCours = ""; piece = nil; images = []
     }
 }
 #endif

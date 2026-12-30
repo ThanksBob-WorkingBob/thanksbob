@@ -25,12 +25,13 @@ extension Chantier {
         if ecrit, d.points == nil, !p.direct { guard await demander(L("Laisser \(o.nom) écrire dans ce dossier ?"), L("Ce projet n’utilise pas Git : aucun point de retour ne peut être gardé avant."), oui: L("Autoriser"), fil: id) else { throw CancellationError() } }
         let vieille = f.sessions?[o.rawValue].flatMap { $0.jusqua < f.messages.count ? $0 : nil }, autres = lieux(f).dropFirst()
         var t = mode == .agent ? "" : Self.sansEcrire(mode) + "\n\n"
-        if vieille == nil, let r = donnees.regles, !r.isEmpty { t += L("Règles de la personne :") + "\n" + r.prefix(8000) + "\n\n" }
-        if vieille == nil, !autres.isEmpty { t += L("Les autres dépôts de cette discussion :") + "\n" + autres.map(\.projet.chemin).joined(separator: "\n") + "\n\n" }
-        let avant = f.messages[(vieille?.jusqua ?? 0)...].dropLast().filter { $0.panne != true && !$0.texte.isEmpty }.map { ($0.deMoi ? "> " : "") + $0.texte }.joined(separator: "\n\n")
-        if !avant.isEmpty { t += L("Notre discussion jusqu’ici :") + "\n\n" + avant.suffix(30000) + "\n\n" + L("Nouvelle demande :") + "\n" }
-        t += regarde(id) + (d.piece.map { L("Document « \(d.nomPiece ?? "") » :") + "\n\($0)\n\n" } ?? "") + d.texte
-        for n in d.images ?? [] { t += "\n\n" + L("Image jointe") + " : " + Images.place.appending(path: n).path(percentEncoded: false) }
+        if vieille == nil, let r = donnees.regles, !r.isEmpty { t += L("Règles de la personne :"); t += "\n\(r.prefix(8000))\n\n" }
+        if vieille == nil, !autres.isEmpty { let l = autres.map(\.projet.chemin).joined(separator: "\n"); t += L("Les autres dépôts de cette discussion :"); t += "\n\(l)\n\n" }
+        var passe: [String] = []; for g in f.messages.dropFirst(vieille?.jusqua ?? 0).dropLast() where g.panne != true && !g.texte.isEmpty { passe.append((g.deMoi ? "> " : "") + g.texte) }
+        let avant = passe.joined(separator: "\n\n")
+        if !avant.isEmpty { t += L("Notre discussion jusqu’ici :"); t += "\n\n\(avant.suffix(30000))\n\n"; t += L("Nouvelle demande :"); t += "\n" }
+        t += regarde(id); if let y = d.piece { t += L("Document « \(d.nomPiece ?? "") » :"); t += "\n\(y)\n\n" }; t += d.texte
+        for n in d.images ?? [] { let ou = Images.place.appending(path: n).path(percentEncoded: false); t += "\n\n"; t += L("Image jointe"); t += " : \(ou)" }
 
         let l = Lecteur(), dit = AbonneDit(session: vieille?.id, modele: x.modele, ecrit: ecrit, effort: donnees.efforts[x.id] == nil ? nil : eff.rawValue, plus: autres.map(\.projet.chemin))
         let n = try await Liaison.commune.abonne(o, p.chemin, dit, t, recu: { b in

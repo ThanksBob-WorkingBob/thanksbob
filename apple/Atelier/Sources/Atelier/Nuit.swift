@@ -9,7 +9,7 @@ public struct Travail: Codable, Hashable, Sendable, Identifiable {
     public init(demande: String, outil: Abonnement, projet: UUID, hote: String, port: String?) { id = String(UUID().uuidString.lowercased().filter { $0 != "-" }.prefix(12)); self.demande = demande; self.outil = outil; self.projet = projet; self.hote = hote; self.port = port; le = Date() }
 }
 public struct ServeurNuit: Codable, Hashable, Sendable { public var nom = "", git = false, prets: [Abonnement: Bool] = [:], memoire = 0; public init() {} }
-public struct RetourNuit: Codable, Sendable { public var fichiers: [String], branche: String? }
+public struct RetourNuit: Codable, Sendable { public var fichiers: [String], branche: String?; public init(fichiers: [String] = [], branche: String? = nil) { self.fichiers = fichiers; self.branche = branche } }
 
 public enum Nuit {
     static let limite = 500_000_000

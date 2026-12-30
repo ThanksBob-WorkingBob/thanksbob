@@ -53,6 +53,8 @@ struct SauvegardeCode: Codable, Equatable {
     var regles: String?, docs: String?, mcp: [ServeurMCP]?, taches: [Tache]?
     /// La suite proposée dans l'éditeur, l'IA des petites demandes, et la lecture des réponses à voix haute.
     var completion: Bool?, petite: String?, voixHaute: Bool?
+    /// La barre de voix et ce qui a été dit.
+    var voix: ReglagesVoix?, yaps: [Yap]?
     /// Travail de nuit : les travaux confiés, l'adresse et le port du serveur.
     var nuit: [Travail]?, nuitHote: String?, nuitPort: String?
 }

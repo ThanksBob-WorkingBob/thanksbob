@@ -105,7 +105,7 @@ extension Chantier {
             if f.mode ?? .agent == .agent, f.essaiDe == nil { await garderPoint(f, numero) }
             await repondre(f.id, p, t, plus: plus, k); let coupe = Task.isCancelled; cours[f.id] = nil
             guard let g = donnees.fils.first(where: { $0.id == f.id }) else { return }
-            if !coupe, donnees.voixHaute == true, page == .fil(g.id), let r = g.messages.last, !r.deMoi { Voix.commune.lire(r.texte, r.id) }
+            if Voix.commune.repondu(g.id, coupe ? nil : g.messages.last) {} else if !coupe, donnees.voixHaute == true, page == .fil(g.id), let r = g.messages.last, !r.deMoi { Voix.commune.lire(r.texte, r.id) }
             if !coupe, let r = g.messages.last, r.suite == .ecrit { navigateur.rafraichir(); verifier(g) }
             if !coupe, let x = g.suite?.first { changer(f.id) { $0.suite?.removeFirst() }; envoyer(x, dans: f.id) }
             else if !coupe, page != .fil(f.id), !cotes.contains(f.id), f.essaiDe == nil { annonce = L("Bob a fini : \(String(g.titre.prefix(50)))") }
@@ -127,11 +127,11 @@ extension Chantier {
         return c
     }
     /// Les consignes des modes qui ne changent rien.
-    private static func sansEcrire(_ m: Mode) -> String {
+    static func sansEcrire(_ m: Mode) -> String {
         m == .plan ? L("Mode plan : ne modifie rien. Lis ce qu’il faut, puis propose un plan court, en étapes numérotées. Dis quels fichiers changent et comment tu vérifieras. Termine par les questions qui restent, s’il y en a.") : L("Mode question : réponds sans rien modifier. Appuie-toi sur les fichiers du projet.")
     }
     /// Ce que la personne regarde dans l'éditeur. Un fichier de mots de passe n'est jamais montré.
-    private func regarde(_ id: UUID) -> String {
+    func regarde(_ id: UUID) -> String {
         guard page == .fil(id), donnees.droite, volet == .fichiers, let a = actif, !Depot.secret(a) else { return "" }
         var t = L("Fichier ouvert à l’écran : \(a)")
         if let s = selection, !s.t.isEmpty { t += "\n" + L("Lignes \(String(s.a)) à \(String(s.b)), choisies par la personne :") + "\n```\n\(s.t.prefix(8000))\n```" }

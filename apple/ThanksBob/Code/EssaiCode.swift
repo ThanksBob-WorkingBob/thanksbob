@@ -162,8 +162,27 @@ enum EssaiCode {
             if let f = c.fil { let l = Chantier.lien(f); voir("lien à partager", l?.url.hasPrefix("https://app.thanksbob.app/invite.html#") == true && l?.coupe == 0); print("ESSAI LIEN \(l?.url ?? "")") }
             _ = try? await c.lancer("rm -f note.txt '\(bin)/claude'", dossier: dossier); c.supprimer(f.id); c.abonnements = []
         }
-        voir("ordre « envoie »", Voix.ordre("Ajoute un bouton, envoie.") == ("Ajoute un bouton", true) && Voix.ordre("J’envoie un colis") == ("J’envoie un colis", false))
+        await yap(c)
         if let f = c.donnees.fils.first(where: { !$0.messages.isEmpty }) { c.aller(f.id); await c.relire() }
+    }
+
+    /// Le yap, l'appel et la barre de voix. Le micro est joué : le texte arrive comme si la dictée d'Apple l'écrivait.
+    private static func yap(_ c: Chantier) async {
+        guard let f = c.donnees.fils.first(where: { !$0.messages.isEmpty }) else { return voir("yap : une discussion", false) }
+        let v = Voix.commune; v.chantier = c; c.aller(f.id); await c.relire(); await photo("voix-repos")
+        nonisolated(unsafe) var recus: [Voix.Dit] = []; let o = NotificationCenter.default.addObserver(forName: .dicte, object: nil, queue: nil) { if let d = $0.object as? Voix.Dit { recus.append(d) } }; defer { NotificationCenter.default.removeObserver(o) }
+        c.donnees.yaps = nil; v.demarrer(.yap); v.compris("Je veux que le"); v.compris("Je veux que le panier garde les articles."); voir("yap : le texte arrive au fil de la voix", recus.last?.texte == "Je veux que le panier garde les articles." && recus.last?.fini == false)
+        await photo("yap"); await attendre(5) { recus.last?.fini == true }; v.compris("Et préviens-moi."); let n = c.fil?.messages.count; v.finir()
+        voir("yap : fini, gardé, rien n’est parti", v.moment == .repos && c.donnees.yaps?.first?.texte == "Je veux que le panier garde les articles. Et préviens-moi." && c.fil?.messages.count == n, "\(String(describing: c.donnees.yaps))")
+        v.boite = true; try? await Task.sleep(for: .milliseconds(600)); await photo("yaps"); v.boite = false; try? await Task.sleep(for: .milliseconds(500))
+        // Une commande n'est pas écrite, et un accord ne se dit jamais.
+        v.demarrer(.yap); v.compris("Bob, passe en mode plan"); await attendre(5) { c.fil?.mode == .plan }; voir("yap : commande à Bob", c.fil?.mode == .plan && recus.last?.texte == ""); c.changer(f.id) { $0.mode = nil }
+        v.compris("Bob, accepte"); await attendre(5) { c.annonce == L("La voix ne peut pas le faire : c’est à vous de cliquer.") }; voir("yap : pas d’accord à la voix", c.annonce == L("La voix ne peut pas le faire : c’est à vous de cliquer.")); v.finir()
+        // Un appel : la demande part après un silence, Bob répond, puis il écoute de nouveau.
+        c.transport = { _ in (200, sse(claude([#"{"type":"text_delta","text":"Oui, je vous entends."}"#], fin: "end_turn"))) }
+        v.demarrer(.appel); v.compris("Tu m’entends ?"); await attendre(20) { v.bob || c.fil?.messages.last?.texte == "Oui, je vous entends." }; await photo("appel")
+        voir("appel : Bob répond", c.fil?.messages.last?.texte == "Oui, je vous entends."); await attendre(25) { !v.bob && !v.pense }; voir("appel : il écoute de nouveau", v.moment == .appel && !v.bob && !v.pense); v.raccrocher()
+        voir("raconte", Voix.recit(f)?.isEmpty == false); c.page = .outils; await photo("outils-voix"); voir("la voix s’arrête ailleurs", v.moment == .repos); c.aller(f.id)
     }
 
     static func lancer(_ etat: Etat) async {
