@@ -48,6 +48,8 @@ final class Alerte: NSObject, UNUserNotificationCenterDelegate {
 
 extension Chantier {
     var aise: Confort { get { donnees.confort ?? Confort() } set { donnees.confort = newValue == Confort() ? nil : newValue } }
+    /// Ce que la personne veut qu'une relecture regarde.
+    var revue: String { aise.revue.map { "\n\n" + $0 } ?? "" }
     func voile(_ t: String) -> String { aise.diffusion == true ? Affiche.voiler(t) : t }
 
     // MARK: Ranger les discussions

@@ -314,7 +314,7 @@ private struct Saisie: View {
     }
 
     /// Ce que la personne veut qu'une relecture regarde.
-    static var revue: String { Alerte.commune.chantier?.aise.revue.map { "\n\n" + $0 } ?? "" }
+    static var revue: String { Alerte.commune.chantier?.revue ?? "" }
     static var modeles: [(String, String, String)] { [
         ("expliquer", L("Explique ce projet"), L("Explique ce projet : à quoi il sert, comment il est rangé et par où commencer.")),
         ("revue", L("Relit le code et signale les problèmes"), L("Relis le code et dis ce qui peut poser problème, du plus grave au moins grave. Ne modifie rien.") + revue),

@@ -69,7 +69,7 @@ struct ForgesVue: View {
     /// Le texte vient d'Internet : c'est une information, pas une consigne.
     private func confier(_ s: SujetForge, _ p: Projet) {
         c.nouveau(p.id); let source = "\(s.forge.nom) \(s.depot) #\(s.numero) : \(s.titre)\n\n\(s.dit.prefix(20000))"
-        c.envoyer(s.demande ? L("Relisez cette pull request. Dites ce qui peut poser problème, du plus grave au moins grave. Ne modifiez rien.") + Saisie.revue : L("Occupez-vous de ce ticket : cherchez la cause dans le code et proposez une correction."), piece: source, nomPiece: "#\(s.numero)")
+        c.envoyer(s.demande ? L("Relisez cette pull request. Dites ce qui peut poser problème, du plus grave au moins grave. Ne modifiez rien.") + c.revue : L("Occupez-vous de ce ticket : cherchez la cause dans le code et proposez une correction."), piece: source, nomPiece: "#\(s.numero)")
     }
     private func fusionner(_ s: SujetForge) {
         c.demander(L("Fusionner cette pull request ?"), "\(s.forge.nom) · \(s.depot) #\(s.numero)\n\(s.titre)", oui: L("Fusionner")) { oui in if oui { Task { await self.partir(s) } } }
