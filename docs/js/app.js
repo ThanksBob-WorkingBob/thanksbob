@@ -11,7 +11,6 @@ import * as ap from './appareil.js';
 import * as cx from './connexions.js';
 import * as web from './web.js';
 import * as cpt from './compte.js';
-import { flaque, reflet } from './flaque.js';
 import { reperes } from './reperes.js';
 import { ic, coul, logo } from './images.js';
 import { MAX_IMAGES, partager, pieceEntiere, porter, preparer, refusVue, voit } from './photo.js';
@@ -723,12 +722,8 @@ document.addEventListener('keydown', e => {
   if (e.key.toLowerCase() === 'z' && (e.ctrlKey || e.metaKey) && !e.shiftKey && !(c.matches?.('input,textarea,[contenteditable]') && (c.value ?? c.textContent))) { e.preventDefault(); b.click(); }
   else if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.metaKey && c !== b && !b.dataset.vu) { e.preventDefault(); b.dataset.vu = 1; b.focus(); }
 }, true);
-// Working Bob pose ses messages dans une flaque, en haut de la zone d'écriture (style.css) : elle s'agrandit le temps du message.
-new ResizeObserver(() => {
-  const e = $('#toast'), l = e.offsetWidth, h = e.offsetHeight, r = document.documentElement.style; r.setProperty('--dit', h + 'px'); if (!wb()) return fit();
-  if (l) { r.setProperty('--flaque', `path("${flaque(l, h)}")`); r.setProperty('--reflet', `path("${reflet(l, h)}")`); }
-  fit(); if (S.at?.riche) dispatchEvent(new Event('resize'));
-}).observe($('#toast'));
+// Dans Thanks Bob, la discussion s'arrête au-dessus du message. Dans Working Bob, il descend de la barre du haut et rien ne bouge (style.css).
+new ResizeObserver(() => fit()).observe($('#toast'));
 let accord = null;                               // réponse attendue à une demande d'accord
 const D = $('#dlg'), FN = fenetres({ D, S: () => S, wb, pc, dans: enRg, accord: () => accord, quitter: () => X.rgferme(), montrer: l => { S.v = l.v; if (l.rg) S.rg = l.rg; if (l.conv !== undefined) S.conv = l.conv; draw(); } });
 const dlg = (h, c = '') => { const f = accord; FN.ouvrir(h, c); if (f === accord) f?.(false); prudent(); }, shut = () => D.open && D.close();
