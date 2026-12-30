@@ -18,7 +18,7 @@ struct AtelierVue: View {
                     Poignee(taille: menu, sens: 1, nom: L("Largeur du menu")) { c.aise.tailles = avec { $0.menu = min(420, max(200, $1)) }($0) }.padding(.leading, -3).padding(.trailing, -5).zIndex(2)
                 }
                 if panneau, c.aise.ide == true { panneauDroit(droite, reste, inverse: true) }
-                milieu(g, bas).environment(\.etroit, (panneau ? reste - droite : reste) / Double(1 + c.cotes.count) < 620)
+                milieu(g, bas).frame(width: panneau ? max(240, reste - droite - 2) : nil).environment(\.etroit, (panneau ? reste - droite : reste) / Double(1 + c.cotes.count) < 620)
                 if panneau, c.aise.ide != true { panneauDroit(droite, reste, inverse: false) }
             }
         }
@@ -34,7 +34,7 @@ struct AtelierVue: View {
         .accessibilityHidden(c.visite != nil)
         .overlay { if let n = c.visite { VisiteVue(n: n) } }
         .ignoresSafeArea(.container, edges: .top).toolbar(removing: .title).toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
-        .overlay(alignment: .top) { if let a = c.annonce { HStack(spacing: 14) { Text(a); if let d = c.defaire { Button(L("Annuler")) { c.annonce = nil; d() }.buttonStyle(.plain).foregroundStyle(Palette.accent).bold() } }.foregroundStyle(Palette.encre).padding(.horizontal, 16).padding(.vertical, 11).verre(20, teinte: Palette.nuit.opacity(0.6)).padding(.top, 58).task(id: a) { try? await Task.sleep(for: .seconds(c.defaire == nil ? 5 : 12)); if !Task.isCancelled, c.annonce == a { c.annonce = nil } } } }
+        .overlay(alignment: .top) { if let a = c.annonce { HStack(spacing: 14) { Text(a); if let d = c.defaire { Button(L("Annuler")) { c.annonce = nil; d() }.buttonStyle(.plain).foregroundStyle(Palette.accent).bold() } }.foregroundStyle(Palette.encre).padding(.horizontal, 16).padding(.vertical, 11).verre(20, plein: 0.8).padding(.top, 58).task(id: a) { try? await Task.sleep(for: .seconds(c.defaire == nil ? 5 : 12)); if !Task.isCancelled, c.annonce == a { c.annonce = nil } } } }
         .sheet(item: $c.relier) { RelierVue(chez: $0) }
         .sheet(item: Binding { c.question } set: { if $0 == nil { c.repondre(false) } }) { q in
             VStack(alignment: .leading, spacing: 14) {
@@ -153,7 +153,7 @@ private struct Haut: View {
         @Bindable var c = c
         HStack(spacing: 6) {
             if !c.donnees.cote { Bouton("sidebar.left", L("Montrer le menu")) { c.donnees.cote = true }.padding(3).verre(18).padding(.leading, 84) }
-            if c.fil != nil, let p = c.projet { HStack(spacing: 6) { Text(p.nom).foregroundStyle(Palette.doux).lineLimit(1); Text(verbatim: "/").foregroundStyle(Palette.doux); Text(c.voile(c.fil?.titre ?? "")).fontWeight(.semibold).lineLimit(1) }.padding(.horizontal, 14).frame(height: 36).verre(18, teinte: Palette.nuit.opacity(0.35)) }
+            if c.fil != nil, let p = c.projet { HStack(spacing: 6) { Text(p.nom).foregroundStyle(Palette.doux).lineLimit(1); Text(verbatim: "/").foregroundStyle(Palette.doux); Text(c.voile(c.fil?.titre ?? "")).fontWeight(.semibold).lineLimit(1) }.padding(.horizontal, 14).frame(height: 36).verre(18, plein: 0.35) }
             Spacer()
             HStack(spacing: 2) {
             Bouton("rectangle.bottomthird.inset.filled", L("Terminal"), actif: c.donnees.bas) { c.donnees.bas.toggle() }.repere(.terminal)
@@ -253,8 +253,8 @@ struct FilVue: View {
             .background(alignment: .top) { if c.aise.groupefond == true { LinearGradient(colors: [teinte.opacity(0.22), .clear], startPoint: .top, endPoint: .bottom).frame(height: 170).ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true) } }
             .safeAreaInset(edge: .bottom, spacing: 0) { VStack(spacing: 0) { // la discussion défile sous la zone de texte
             if !fil.attente.isEmpty, !ici {
-                HStack { Button(L("Écrire dans les fichiers")) { Task { await c.accepter(fil.id) } }.buttonStyle(Premier()); Button(L("Tout annuler")) { c.refuser(fil.id) }.buttonStyle(Second()); Spacer(); Button(L("Relire")) { Task { await c.relirePassages(fil.id) } }.buttonStyle(Second()) }
-                    .padding(10).verre(24).frame(maxWidth: c.aise.largeur).padding(.horizontal, 24).padding(.bottom, 8)
+                Souple { Button(L("Écrire dans les fichiers")) { Task { await c.accepter(fil.id) } }.buttonStyle(Premier()); Button(L("Tout annuler")) { c.refuser(fil.id) }.buttonStyle(Second()); Button(L("Relire")) { Task { await c.relirePassages(fil.id) } }.buttonStyle(Second()) }
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(10).verre(24).frame(maxWidth: c.aise.largeur).padding(.horizontal, 24).padding(.bottom, 8)
             }
             Saisie(fil: fil)
             } }
@@ -379,6 +379,12 @@ private struct ReponseVue: View {
     private func deplie(_ p: String) -> Bool { ouverts.contains(p) != (c.aise.difouvert == true) }
     @State private var compte = false
     @State private var choix = false
+    @Environment(\.etroit) private var etroit
+    /// Ce que sont devenues les modifications de cette réponse.
+    @ViewBuilder private var suite: some View {
+        if m.suite == .ecrit { Text(L("Écrit dans les fichiers")).foregroundStyle(Palette.vert).lineLimit(1); if m.avant != nil { Button(L("Relire")) { Task { await c.relirePassages(fil.id, m) } }.buttonStyle(Second()); Button(L("Revenir en arrière")) { Task { await c.revenir(fil.id, m) } }.buttonStyle(Second()) } }
+        if m.suite == .annule { Text(L("Modifications annulées")).foregroundStyle(Palette.doux) }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -394,11 +400,11 @@ private struct ReponseVue: View {
             }
             if let l = m.lot { LotVue(lot: l) }
             if m.plan == true, derniere, !c.occupe(fil.id) { PlanVue(fil: fil.id, m: m) }
+            if etroit, m.suite == .ecrit || m.suite == .annule { HStack(spacing: 8) { suite }.font(.wb(size: 12)) }
             HStack(spacing: 8) {
-                if m.suite == .ecrit { Text(L("Écrit dans les fichiers")).foregroundStyle(Palette.vert).lineLimit(1); if m.avant != nil { Button(L("Relire")) { Task { await c.relirePassages(fil.id, m) } }.buttonStyle(Second()); Button(L("Revenir en arrière")) { Task { await c.revenir(fil.id, m) } }.buttonStyle(Second()) } }
-                if m.suite == .annule { Text(L("Modifications annulées")).foregroundStyle(Palette.doux) }
+                if !etroit { suite }
                 if let x = m.modele { Button { choix = m.choix != nil } label: { HStack(spacing: 6) { LogoIA(nom: x, cote: 16); Text(x + (m.choix.map { " · Auto · " + Auto.niveaux[$0.n] } ?? "")).lineLimit(1) } }.buttonStyle(.plain).popover(isPresented: $choix) { if let k = m.choix { Text(Auto.dire(k.p)).padding(14).foregroundStyle(Palette.encre) } } }
-                if let k = m.compte, c.aise.sanscout != true { Button(L("\(Chiffres.nombre(k.u.i + k.u.c + k.u.w + k.u.o)) tokens") + (k.dollars.map { $0 > 0 ? " · " + Chiffres.argent($0) : "" } ?? "")) { compte = true }.buttonStyle(.plain).lineLimit(1).fixedSize().popover(isPresented: $compte) { CompteVue(nom: m.modele ?? "", k: k) } }
+                if let k = m.compte, c.aise.sanscout != true { Button(L("\(Chiffres.nombre(k.u.i + k.u.c + k.u.w + k.u.o)) tokens") + (k.dollars.map { $0 > 0 && !etroit ? " · " + Chiffres.argent($0) : "" } ?? "")) { compte = true }.buttonStyle(.plain).lineLimit(1).fixedSize().popover(isPresented: $compte) { CompteVue(nom: m.modele ?? "", k: k) } }
                 Spacer()
                 if !m.texte.isEmpty { Bouton(Voix.commune.lue == m.id ? "stop.circle" : "speaker.wave.2", Voix.commune.lue == m.id ? L("Arrêter la lecture") : L("Lire à voix haute"), actif: Voix.commune.lue == m.id) { Voix.commune.lire(m.texte, m.id) } }
                 Bouton("doc.on.doc", L("Copier")) { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(m.texte, forType: .string) }
@@ -412,6 +418,8 @@ private struct ReponseVue: View {
 /// La zone de texte : « / » pour une demande toute prête, « @ » pour citer un fichier.
 /// Quand la place manque, un bouton ne garde que son image.
 private struct Serre: LabelStyle { let oui: Bool; func makeBody(configuration k: Configuration) -> some View { if oui { Label(k).labelStyle(.iconOnly) } else { Label(k).labelStyle(.titleAndIcon) } } }
+/// Des boutons sur une ligne ; l'un sous l'autre quand la place manque.
+struct Souple<C: View>: View { @ViewBuilder let c: C; var body: some View { ViewThatFits(in: .horizontal) { HStack { c }; VStack(alignment: .leading) { c } } } }
 /// Combien l'IA réfléchit : en un mot, ou en barres.
 private struct ReflexionVue: View {
     let e: Effort, barres: Bool
@@ -536,7 +544,6 @@ private struct Saisie: View {
         }
         .frame(maxWidth: fil == nil ? 760 : c.aise.largeur).padding(.horizontal, c.cotes.isEmpty || fil == nil ? 24 : 10).padding(.bottom, 14)
         // La discussion s'efface sous la dernière ligne : elle reste lisible.
-        .background(alignment: .bottom) { if fil != nil { LinearGradient(colors: [Palette.fond.opacity(0), Palette.fond.opacity(0.96)], startPoint: .top, endPoint: .init(x: 0.5, y: 0.45)).frame(height: 62).allowsHitTesting(false) } }
         .onAppear { if fil == nil || fil?.id == c.fil?.id { appel += 1 } }
         .onReceive(NotificationCenter.default.publisher(for: .dicte)) { n in if fil?.id == c.fil?.id, let d = n.object as? Voix.Dit { dicter(d) } }
         .onReceive(NotificationCenter.default.publisher(for: .ecrit)) { n in

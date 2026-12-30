@@ -23,6 +23,8 @@ enum Reperes {
         guard let v = vue(r), let h = v.window?.contentView?.bounds.height else { return nil }
         let q = v.convert(v.visibleRect.intersection(v.bounds), to: nil); return q.width > 4 && q.height > 4 ? CGRect(x: q.minX, y: h - q.maxY, width: q.width, height: q.height) : nil
     }
+    /// De combien cet endroit dépasse du bord droit de la fenêtre.
+    static func depasse(_ r: Repere) -> CGFloat? { guard let v = vue(r), let l = v.window?.contentView?.bounds.width else { return nil }; return max(0, v.convert(v.bounds, to: nil).maxX - l) }
     static func montrer(_ r: Repere) { if let v = vue(r) { v.scrollToVisible(v.bounds.insetBy(dx: 0, dy: -20)) } }
 }
 private struct MarqueVue: NSViewRepresentable {

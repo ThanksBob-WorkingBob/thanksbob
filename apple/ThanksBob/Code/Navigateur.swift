@@ -199,7 +199,7 @@ struct NavigateurVue: View {
     private func dessin(_ n: Navigateur) -> some View {
         Canvas { x, _ in for t in n.traces { var p = Path(); p.addLines(t.l); x.stroke(p, with: .color(.red), style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round)) } }
             .contentShape(.rect).gesture(DragGesture(minimumDistance: 0).onChanged { g in if g.translation == .zero || n.traces.isEmpty { n.traces.append(.init(l: [g.location])) } else { n.traces[n.traces.count - 1].l.append(g.location) } })
-            .overlay(alignment: .bottom) { HStack { Button(L("Effacer")) { n.traces = [] }.buttonStyle(Second()); Button(L("Joindre à la demande")) { Task { await n.joindreDessin() } }.buttonStyle(Premier()).disabled(n.traces.isEmpty) }.padding(10).verre(24, teinte: Palette.nuit.opacity(0.6)).padding(14) }
+            .overlay(alignment: .bottom) { HStack { Button(L("Effacer")) { n.traces = [] }.buttonStyle(Second()); Button(L("Joindre à la demande")) { Task { await n.joindreDessin() } }.buttonStyle(Premier()).disabled(n.traces.isEmpty) }.padding(10).verre(24, plein: 0.8).padding(14) }
     }
     private func vide(_ t: String) -> some View {
         VStack(spacing: 8) {

@@ -116,8 +116,9 @@ extension EnvironmentValues {
     @Entry var surVerre = false
 }
 extension View {
+    /// `plein` : un fond sous le texte, pour rester lisible au-dessus d'une page ou d'une image blanche.
     /// Liquid Glass, pour ce qui flotte au-dessus du contenu : le menu, les barres, la zone de texte, les cartes.
-    func verre(_ coins: CGFloat = 20, teinte: Color? = nil) -> some View { environment(\.surVerre, true).background { if TeinteMac.commun.opacite > 0 { RoundedRectangle(cornerRadius: coins, style: .continuous).fill(Palette.nuit.opacity(TeinteMac.commun.opacite)) } }.glassEffect(.regular.tint(teinte ?? (Palette.t.clair ? nil : Color.white.opacity(0.07))), in: .rect(cornerRadius: coins, style: .continuous)).overlay { RoundedRectangle(cornerRadius: coins, style: .continuous).strokeBorder(Palette.encre.opacity(0.09)).allowsHitTesting(false) } }
+    func verre(_ coins: CGFloat = 20, teinte: Color? = nil, plein: Double = 0) -> some View { let o = max(plein, TeinteMac.commun.opacite); return environment(\.surVerre, true).background { if o > 0 { RoundedRectangle(cornerRadius: coins, style: .continuous).fill(Palette.nuit.opacity(o)) } }.glassEffect(.regular.tint(teinte ?? (Palette.t.clair ? nil : Color.white.opacity(0.07))), in: .rect(cornerRadius: coins, style: .continuous)).overlay { RoundedRectangle(cornerRadius: coins, style: .continuous).strokeBorder(Palette.encre.opacity(0.09)).allowsHitTesting(false) } }
     /// Une carte du contenu, ou un champ : jamais en verre, juste un voile.
     func cadre(_ fond: Color = Palette.carte, coins: CGFloat = 14) -> some View { background(fond.opacity(0.72), in: .rect(cornerRadius: coins, style: .continuous)).overlay { RoundedRectangle(cornerRadius: coins, style: .continuous).strokeBorder(Palette.trait.opacity(0.6)) } }
 }

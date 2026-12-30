@@ -183,7 +183,7 @@ struct PlanVue: View {
                 }
                 .padding(12).frame(maxWidth: .infinity, alignment: .leading).cadre()
             }
-            HStack {
+            Souple {
                 if !q.isEmpty { Button(L("Répondre à Bob")) { repondre(q) }.buttonStyle(Premier()) }
                 if q.isEmpty { Button(L("Réaliser ce plan"), action: realiser).buttonStyle(Premier()) } else { Button(L("Réaliser ce plan"), action: realiser).buttonStyle(Second()) }
                 Button(L("Modifier le plan")) { texte = m.texte }.buttonStyle(Second())
