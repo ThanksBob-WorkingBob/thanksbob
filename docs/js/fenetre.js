@@ -60,7 +60,7 @@ export function fenetre(o, P, h) {
   ];
   const carte = (t, ...l) => `${t ? `<h2>${t}</h2>` : ''}<div class="rwc">${l.join('')}</div>`;
   const choix = (t, s, z) => `<div class="rwl"><span><b>${t}</b>${s ? `<span class="soft">${s}</span>` : ''}</span>${z}</div>`;
-  const champ = (k, t, s, ex) => `<label class="rwl"><span><b>${t}</b><span class="soft">${s}</span></span><input type="text" data-at="${k}" value="${esc(at()[k] || '')}" placeholder="${ex}" maxlength="200" autocomplete="off" spellcheck="false"></label>`;
+  const champ = (k, t, s, ex) => `<label class="rwl"><span><b>${t}</b>${s ? `<span class="soft">${s}</span>` : ''}</span><input type="text" data-at="${k}" value="${esc(at()[k] || '')}" placeholder="${ex}" maxlength="200" autocomplete="off" spellcheck="false"></label>`;
   const liste = (k, l, v, n) => `<select data-at="${k}" aria-label="${n}">${l.map(([x, t]) => `<option value="${x}" ${x === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
   const titre = t => `<h1>${t}</h1>`, mac = /Mac/.test(navigator.platform) ? '⌘ ' : 'Ctrl + ';
   /** Une réglette : la valeur du début (d) ne s'écrit pas dans les réglages. */
@@ -86,7 +86,7 @@ export function fenetre(o, P, h) {
         champ('clicmd' + k, L`Commande de lancement`, L`Laissez vide pour « ${cmd} ». Écrivez un chemin entier si l’outil est installé ailleurs.`, cmd),
         champ('clidir' + k, L`Dossier de configuration`, L`Laissez vide pour celui de ${n}. Un autre dossier, c’est un autre compte.`, dir),
         champ('climod' + k, L`Modèle`, L`Laissez vide pour celui que ${n} choisit.`, ex),
-        champ('cliargs' + k, L`Options de lancement`, L`Ajoutées à la commande, comme dans un terminal.`, k === 'claude' ? '--add-dir ../commun' : '--search'),
+        champ('cliargs' + k, L`Options de lancement`, '', k === 'claude' ? '--add-dir ../commun' : '--search'),
         ligne('clivarsv:' + k, L`Variables d’environnement`, L`Données à ${n} à chaque lancement`),
         tog('rgatb:sansusage' + k, !a['sansusage' + k], L`Compter dans Utilisation`, L`Les tokens de ${n} s’ajoutent à vos chiffres.`),
         la(k) || plus().nouvelle(k) ? choix(L`Mise à jour`, plus().nouvelle(k) ? L`${esc(plus().nouvelle(k))} est disponible.` : L`Prend la dernière version de ${n}.`, `<button class="mini" data-a="climaj:${k}">${L`Mettre à jour`}</button>`) : '');
@@ -120,15 +120,15 @@ export function fenetre(o, P, h) {
       return titre(L`Apparence`) + carte(L`Couleurs`,
         a.theme === 'clair' ? '' : choix(L`Jeu de couleurs`, '', seg('rgat:jeu', [['', L`Sombre`], ['clair', L`Clair`], ['sys', L`Comme l’ordinateur`]], a.jeu || '', L`Jeu de couleurs`)),
         `<div class="rwl"><span><b>${L`Thème`}</b></span><div class="cartes themes" role="group" aria-label="${L`Thème`}">${THEMES().map(([k, n, t]) => dessinee('rgat:theme', k, (a.theme || '') === k, n, `<svg viewBox="0 0 160 90" aria-hidden="true">${apercu(palette(t ?? teinte(a.couleur), k === 'clair' || a.theme !== 'clair' && clair))}</svg>`)).join('')}</div></div>`,
-        a.theme === 'perso' ? `<label class="rwl"><span><b>${L`Votre couleur`}</b><span class="soft">${L`Tout le thème en découle, en clair comme en sombre.`}</span></span><input type="color" data-at="couleur" value="${/^#[0-9a-f]{6}$/i.test(a.couleur || '') ? a.couleur : '#4d68ff'}"></label>` : '',
-        glisse('contraste', L`Contraste`, L`Plus haut, le texte ressort davantage.`, 60, 160, 10, 100, ' %'), glisse('verre', L`Opacité du verre`, L`Plus bas, les menus et les fenêtres laissent voir ce qui est derrière, flouté.`, 50, 100, 5, 100, ' %')) + carte(L`Interface`, ligne('langue', L`Langue`, LANGUES[LANGUE]), tog('rgs:calme', !S.calme, L`Animations`, L`La mascotte et les transitions`),
+        a.theme === 'perso' ? `<label class="rwl"><span><b>${L`Votre couleur`}</b></span><input type="color" data-at="couleur" value="${/^#[0-9a-f]{6}$/i.test(a.couleur || '') ? a.couleur : '#4d68ff'}"></label>` : '',
+        glisse('contraste', L`Contraste`, L`Plus haut, le texte ressort davantage.`, 60, 160, 10, 100, ' %'), glisse('verre', L`Opacité du verre`, '', 50, 100, 5, 100, ' %')) + carte(L`Interface`, ligne('langue', L`Langue`, LANGUES[LANGUE]), tog('rgs:calme', !S.calme, L`Animations`, L`La mascotte et les transitions`),
         choix(L`Largeur de la discussion`, '', seg('rgat:largeur', [['', L`Confortable`], ['large', L`Large`], ['pleine', L`Toute la place`]], a.largeur || '', L`Largeur de la discussion`)),
         choix(L`Largeur du panneau de droite`, L`Fichiers, modifications et navigateur.`, seg('rgat:pd', [['etroit', L`Étroit`], ['', L`Normal`], ['large', L`Large`]], a.pd || '', L`Largeur du panneau de droite`)),
         choix(L`Taille des sections`, L`Tirez le bord d’une section : menu, panneau de droite, liste des fichiers, terminal, zone d’écriture.`, changees() ? `<button class="mini" data-a="tailles">${L`Remettre`}</button>` : ''),
         choix(L`Largeurs du panneau de droite`, L`Quand vous tirez son bord.`, seg('rgat:panfil', [['', L`La même partout`], ['1', L`Une par discussion`]], a.panfil || '', L`Largeurs du panneau de droite`)),
         choix(L`Aperçu des pages`, L`La hauteur des pages que Bob crée dans la discussion.`, seg('rgat:apercuh', [['', L`Normale`], ['haut', L`Haute`], ['plein', L`Toute la hauteur`]], a.apercuh || '', L`Aperçu des pages`)),
         choix(L`Réflexion de l’IA`, L`Sous la zone d’écriture.`, seg('rgat:effortvue', [['', L`Masquée`], ['mot', L`En un mot`], ['barres', L`En barres`]], a.effortvue || '', L`Réflexion de l’IA`)),
-        tog('rgatb:sansmaths', !a.sansmaths, L`Formules mathématiques`, L`Ce que l’IA écrit en LaTeX s’affiche comme dans un livre.`))
+        tog('rgatb:sansmaths', !a.sansmaths, L`Formules mathématiques`, 'LaTeX'))
         + carte(L`Lignes du menu`, ...cases('lignefil', [['logo', L`Logo de la branche`, L`À gauche du nom, avec l’état de la pull request`], ['etat', L`Logo de l’état`, L`À droite du nom : en cours, attend votre réponse, c’est bon, pas bon…`], ['heure', L`Dernier message`]]), ...[['logoia', L`Logo de l’IA`], ['branche', L`Branche`], ['ia', L`IA`]].map(([x, t]) => tog('rgcase:lignefilplus:' + x, (a.lignefilplus || '').split(',').includes(x), t)), ligne('signes', L`Que veulent dire ces logos ?`))
         + carte(L`Détails de la discussion`, ...cases('sanscarte', [['ia', L`IA et confidentialité`], ['projet', L`Projet`], ['scripts', L`Scripts`], ['versions', L`Versions`], ['documents', L`Documents`], ['memoire', L`Mémoire`]])) + carte(L`Typographie`,
         champ('police', L`Police de l’interface`, L`Le nom d’une police installée sur cet ordinateur. Vide : celle de Working Bob.`, 'Atkinson Hyperlegible Next'),
@@ -146,7 +146,7 @@ export function fenetre(o, P, h) {
         tog('rgatb:sansindex', !a.sansindex, L`Chercher par le sens`, L`Bob trouve un passage par ce qu’il fait, et voit quels fichiers dépendent les uns des autres. L’index se fait sur cet ordinateur, sans rien envoyer.`),
         choix(L`Pendant que Bob répond`, L`Ce que devient un message envoyé avant la fin de la réponse.`, seg('rgat:relance', [['', L`Ne rien envoyer`], ['file', L`Mettre en attente`], ['stop', L`Arrêter Bob et envoyer`]], a.relance || '', L`Pendant que Bob répond`)),
         a.relance && a.envoi !== 'ctrl' ? tog('rgatb:ctrlinverse', a.ctrlinverse, L`Faire l’inverse avec ${mac}Entrée`, a.relance === 'file' ? L`Arrête Bob et envoie, juste pour ce message.` : L`Met en attente, juste pour ce message.`) : '',
-        tog('rgatb:riche', a.riche, L`Mise en forme pendant l’écriture`, L`Le gras, le code et les listes se voient dans la zone d’écriture.`),
+        tog('rgatb:riche', a.riche, L`Mise en forme pendant l’écriture`),
         choix(L`Images jointes`, L`Une grande image est lue plus finement, et plus lentement.`, seg('rgat:img', [['640', L`Petites`], ['', L`Normales`], ['2000', L`Grandes`]], String(a.img || ''), L`Images jointes`)),
         tog('rgatb:fin', !a.fin, L`Ouvrir les discussions à votre dernier message`, L`Sinon, tout en bas de la discussion.`)) + carte(L`Discussions entre elles`,
         choix(L`Messages d’une discussion à l’autre`, L`L’IA peut lire vos autres discussions et leur écrire, même si le dépôt n’est pas le même. Une discussion interrogée ne modifie rien sans votre accord. Celles restées sur l’appareil ne partent pas vers une IA en ligne.`, seg('rgat:fils', [['', L`Toutes seules`], ['demande', L`Avec mon accord`], ['non', L`Jamais`]], a.fils || '', L`Messages d’une discussion à l’autre`))) + carte(L`Activité de Bob`,
@@ -181,14 +181,14 @@ export function fenetre(o, P, h) {
         champ('depart', L`Dossier de départ`, L`Celui qui s’ouvre quand vous choisissez un dossier. Vide : celui de l’ordinateur.`, '~/Projets'))
         + carte(L`Quand une IA ne répond pas`,
           `<label class="rwl"><span><b>${L`IA de secours`}</b><span class="soft">${L`Elle reprend la même demande, une fois, si l’IA choisie est en panne, à sa limite ou sans crédit.`}</span></span><select data-at="secours" aria-label="${L`IA de secours`}"><option value="">${L`Aucune`}</option>${o.prets().filter(x => x.serveur).map(x => `<option value="${esc(x.id)}" ${a.secours === x.id ? 'selected' : ''}>${esc(x.n)}</option>`).join('')}</select></label>`,
-          tog('rgatb:reprise', a.reprise, L`Réessayer après une limite`, L`Quand l’IA dit que vous avez trop demandé, Bob renvoie la demande tout seul : après 1 minute, puis 5, puis 15.`))
-        + carte(L`Longues discussions`, tog('rgatb:compact', a.compact, L`Résumer toute seule une discussion presque pleine`, L`À 80 % de ce que l’IA peut garder en tête, Bob résume le début avant de répondre. Cela coûte une petite demande de plus.`))
+          tog('rgatb:reprise', a.reprise, L`Réessayer après une limite`, L`Après une erreur 429, Bob renvoie la demande : après 1 minute, puis 5, puis 15.`))
+        + carte(L`Longues discussions`, tog('rgatb:compact', a.compact, L`Résumer toute seule une discussion presque pleine`, L`À 80 % du contexte, Bob résume le début avant de répondre. Cela coûte une requête de plus.`))
         + carte(L`Après une réponse`, tog('rgatb:suite', a.suite, L`Proposer le message suivant`, L`Une suite probable, sous la réponse : un clic la met dans votre message. Avec les IA en ligne, pour une petite demande de plus à chaque réponse.`));
     },
     navigateur() {
       const a = at();
       return titre(L`Navigateur`) + carte('', champ('accueil', L`Page d’accueil`, L`Ouverte avec le navigateur du panneau de droite.`, 'localhost:3000'),
-        choix(L`Moteur de recherche`, L`Ce que la barre d’adresse cherche quand vous n’y écrivez pas une adresse.`, seg('rgat:moteur', [['', 'DuckDuckGo'], ['google', 'Google'], ['bing', 'Bing'], ['qwant', 'Qwant'], ['ecosia', 'Ecosia'], ['brave', 'Brave']], a.moteur || '', L`Moteur de recherche`)),
+        choix(L`Moteur de recherche`, '', seg('rgat:moteur', [['', 'DuckDuckGo'], ['google', 'Google'], ['bing', 'Bing'], ['qwant', 'Qwant'], ['ecosia', 'Ecosia'], ['brave', 'Brave']], a.moteur || '', L`Moteur de recherche`)),
         choix(L`Ouvrir les liens des réponses dans`, L`Les adresses de votre ordinateur (localhost) s’ouvrent toujours dans Working Bob.`, seg('rgat:liens', [['', L`Le navigateur de l’ordinateur`], ['1', 'Working Bob']], a.liens ? '1' : '', L`Ouvrir les liens des réponses dans`))) + carte(L`Données`,
         champ('profils', L`Profils`, L`Des noms séparés par des virgules. Chaque profil garde ses propres connexions : un pour le travail, un pour vous.`, L`Travail, Perso`),
         profilsNav(a.profils).length ? choix(L`Profil utilisé`, L`Le navigateur se rouvre avec les connexions de ce profil.`, seg('rgat:profil', [['', L`Par défaut`], ...profilsNav(a.profils).map(n => [n, esc(n)])], profilsNav(a.profils).includes(a.profil) ? a.profil : '', L`Profil utilisé`)) : '',
@@ -209,10 +209,10 @@ export function fenetre(o, P, h) {
         PONT && /Win/.test(navigator.platform) ? tog('rgatb:captexte', a.captexte, L`Joindre aussi le texte de la fenêtre`, L`Ce que Windows sait lire dans la fenêtre. Plus fidèle que l’image pour un long texte.`) : '',
         tog('rgatb:capmuet', !a.capmuet, L`Son de capture`, L`Un son bref quand l’image est prise.`),
         a.capmuet ? '' : choix(L`Choix du son`, '', seg('capbip', [['', L`Clic`], ['doux', L`Doux`], ['cloche', L`Cloche`]], a.capson || '', L`Choix du son`)),
-        tog('rgatb:capsansflash', !a.capsansflash, L`Flash de capture`, L`Un bref éclair à l’écran quand l’image est prise.`)) + carte(L`Vidéos`,
+        tog('rgatb:capsansflash', !a.capsansflash, L`Flash de capture`)) + carte(L`Vidéos`,
         ligne('video', L`Enregistrer une vidéo de l’écran`, L`Une fenêtre ou tout l’écran, gardé dans un fichier sur votre ordinateur.`),
         tog('rgatb:vidvoix', a.vidvoix, L`Avec votre voix`, L`Le micro est enregistré avec l’image.`),
-        choix(L`Fluidité`, L`60 images par seconde donnent un fichier plus lourd.`, seg('rgat:vidfps', [['', '30'], ['60', '60']], a.vidfps || '', L`Fluidité`)),
+        choix(L`Fluidité`, '', seg('rgat:vidfps', [['', '30'], ['60', '60']], a.vidfps || '', L`Fluidité`)),
         PONT ? tog('rgatb:vidtouches', a.vidtouches, L`Montrer les clics et les touches`, L`Dans le navigateur de Working Bob et dans ses fenêtres. Ce qui est tapé dans un mot de passe n’apparaît jamais.`) : '');
     },
     taches() {

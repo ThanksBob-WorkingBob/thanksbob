@@ -11,7 +11,7 @@ const CHAPITRES = ({ pont, large }) => [
     ['home', '', L`Bienvenue chez Working Bob`, L`Je suis Bob. Je vous montre l’essentiel, écran par écran.`, 'salut'],
     ['home', '.ouv .lieu [data-a="lieux"]', L`Choisissez votre projet`, pont ? L`Un dossier de votre ordinateur ou un projet GitHub. Sans projet, vous posez simplement une question.` : L`Un projet GitHub. Sans projet, vous posez simplement une question.`, 'cherche'],
     ['home', '.ouv .lieu [data-a="atacces"]', L`Gardez la main`, L`Bob demande votre accord avant d’écrire dans vos fichiers. Vous pouvez aussi le laisser écrire directement.`],
-    ['home', '.say', L`Dites ce que vous voulez`, L`Écrivez-le avec vos mots : une idée, une panne à réparer, une question. Inutile de parler comme un développeur.`],
+    ['home', '.say', L`Dites ce que vous voulez`, L`Une fonction à écrire, un bug à corriger, une question sur le code.`],
     ['home', '.say [data-a="plusmenu"]', L`Montrez au lieu d’expliquer`, L`Une photo d’écran, un fichier, une application reliée : ajoutez-les à votre message.`, 'surprise'],
     ['home', '.say [data-a^="mic"]', L`Parlez, Bob écoute`, L`Dictez votre message. Vous le relisez avant de l’envoyer.`, 'listen'],
     ['home', '.say .ia, .ouv .lieu [data-a="ia"], .ouv .wbi, .ouv .premier', L`Choisissez l’IA`, L`Celle de cet appareil est gratuite. Reliez Claude, GPT ou une autre pour les gros travaux. Avec Auto, Bob prend la moins chère qui suffit.`, 'think'],

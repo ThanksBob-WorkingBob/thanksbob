@@ -70,7 +70,7 @@ export function plusWb(o, E, { regl, libre, liste, partir, ouvrir }) {
   // ---------- Copies de travail ----------
   const copies = ({ titre, carte, choix, champ }) => {
     const a = regl(); if (!PONT) return titre(L`Copies de travail`) + sansOrdi();
-    return titre(L`Copies de travail`) + `<p class="sous">${L`Une copie est un dossier à part, sur sa propre branche : plusieurs discussions avancent sur le même projet sans se gêner.`}</p>`
+    return titre(L`Copies de travail`) + `<p class="sous">${L`Des worktrees Git : une branche par discussion, sans toucher au dossier ouvert.`}</p>`
       + carte(L`Nouvelles copies`, champ('copou', L`Emplacement`, L`Vide : à côté du projet.`, '~/Copies'), champ('prefixe', L`Début du nom des branches`, L`Proposé quand vous créez une branche ou une copie.`, 'bob/'),
         tog('rgatb:copdistant', a.copdistant, L`Partir de la dernière version en ligne`, L`Sinon, la copie part de ce que vous avez sur cet ordinateur.`),
         tog('rgatb:copvite', a.copvite, L`Préparation rapide`, L`Reprend les dépendances déjà installées et les fichiers de réglages du projet, au lieu de tout réinstaller.`))

@@ -494,7 +494,7 @@ export function atelier(o, E) {
     catch (e) {
       if (e.message !== 'identite') { console.error(e); return erreurN(e.dit || L`L’ordinateur n’a pas pu le faire.`); }
       if (qui) return erreurN(L`Git refuse ce nom ou cette adresse.`);
-      signee = m; dlg(`<h1 id="dt">${L`Qui enregistre cette version ?`}</h1><p>${L`Git note un nom et une adresse mail dans chaque version. Ils sont gardés pour ce dépôt, sur cet ordinateur.`}</p><label><b>${L`Nom`}</b><input type="text" id="atqn" autocomplete="name" maxlength="100"></label><label><b>${L`Adresse mail`}</b><input type="email" id="atqm" autocomplete="email" maxlength="200"></label><p class="err" id="atnerr" hidden></p>${btn('atquiok', L`Enregistrer la version`)}${fermerBtn()}`); return $('#atqn').focus();
+      signee = m; dlg(`<h1 id="dt">${L`Qui enregistre cette version ?`}</h1><p>${L`« user.name » et « user.email » manquent. Ils seront réglés pour ce dépôt seulement.`}</p><label><b>${L`Nom`}</b><input type="text" id="atqn" autocomplete="name" maxlength="100"></label><label><b>${L`Adresse mail`}</b><input type="email" id="atqm" autocomplete="email" maxlength="200"></label><p class="err" id="atnerr" hidden></p>${btn('atquiok', L`Enregistrer la version`)}${fermerBtn()}`); return $('#atqn').focus();
     }
     shut(); toast(L`Version enregistrée`); await rafraichir(); draw(1);
   }
@@ -722,7 +722,7 @@ export function atelier(o, E) {
     atouvre2(p) { shut(); actions.atouvre(p); },
     // ---------- Git ----------
     atversion() { if (!git) return toast(L`Ce dossier n’utilise pas Git.`); if (!git.fichiers.length) return toast(L`Rien n’a changé depuis la dernière version.`); dlg(`<h1 id="dt">${L`Enregistrer une version`}</h1><p class="soft">${L`Sur ${esc(nomBr())}. Rien ne part sur Internet.`}</p><div class="details"><p><b>${L`Fichiers`}</b><span>${git.fichiers.slice(0, 40).map(f => esc(f.p)).join('\n')}${git.fichiers.length > 40 ? '\n…' : ''}</span></p></div><label><b>${L`Ce qui change`}</b><input type="text" id="atn" maxlength="200" value="${esc((conv()?.ms.findLast(m => m.me)?.t || '').replace(/\s+/g, ' ').slice(0, 80))}"></label><p class="err" id="atnerr" hidden></p>${btn('atversok', L`Enregistrer`)}${o.redacteur() ? btn('atredige', L`Écrire le message avec l’IA`, 'alt') : ''}${fermerBtn()}`); },
-    atversok() { const m = $('#atn').value.trim(); if (!m) { erreurN(L`Écrivez d’abord ce qui change : chaque version porte un message.`); return $('#atn').focus(); } versionner(m); },
+    atversok() { const m = $('#atn').value.trim(); if (!m) { erreurN(L`Écrivez d’abord le message du commit.`); return $('#atn').focus(); } versionner(m); },
     atquiok() { const nom = $('#atqn').value.trim(), mel = $('#atqm').value.trim(); if (!nom || !/^[^\s@<>]+@[^\s@<>]+$/.test(mel)) return erreurN(L`Écrivez un nom et une adresse mail.`); versionner(signee, { nom, mel }); },
     async atredige() {
       const b = $('[data-a="atredige"]'), z = $('#atn'); if (!b || b.disabled) return; b.disabled = true; b.textContent = L`J’écris…`;
