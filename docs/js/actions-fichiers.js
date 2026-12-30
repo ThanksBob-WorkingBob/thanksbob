@@ -90,7 +90,9 @@ export const actionsFichiers = (o, E) => { const { $, alerter, besoin, btn, choi
   photo() { shut(); choisir(true); },
   oter() { E.piece = null; draw(1); },
   async fichier(l) {
-    if (E.lecture || E.busy) return toast(E.busy ? L`Attendez la fin de la réponse.` : L`Un fichier est déjà en cours de lecture.`);
+    // Avec la file d'attente, un fichier se joint aussi pendant une réponse, sauf si l'IA de cet appareil est au travail.
+    const pris = E.busy && !(o.wb() && E.S.at?.relance !== 'non' && mod()?.serveur);
+    if (E.lecture || pris) return toast(pris ? L`Attendez la fin de la réponse.` : L`Un fichier est déjà en cours de lecture.`);
     if (!l.length) return;
     E.lecture = true;
     const lus = [], ims = [], dits = [], dire = t => { if (t && !dits.includes(t)) dits.push(t); }, avant = pieceEntiere(E.piece), x = mod();

@@ -411,12 +411,31 @@ await p.click('nav.side .thr [data-a^="open:"] >> nth=0'); await p.waitForSelect
   await reg('discussion', 'rgat:etapes:1'); note('étapes ouvertes', !etapes || await p.$$eval('#log .etps[open]', l => l.length) === etapes);
   await reg('versions', 'rgatb:difcote', 'rgatb:difouvert', 'rgat:difcoul:bo'); note('modifications côte à côte, dépliées, en orange et bleu', !difs || await p.$$eval('#log .dif[open] .duo', l => l.length) > 0 && await p.evaluate(() => document.documentElement.dataset.dif === 'bo')); await p.screenshot({ path: join(PHOTOS, 'reglage-cote.png') });
   await p.click('.say [data-a="ia"]'); await attends(200); await p.fill('#ciq', 'opus'); await p.keyboard.press('Enter'); await attends(300);
-  await reg('discussion', 'rgat:relance:file');
   lent = 1500; REPONSES.claude.push(cl([{ type: 'text', text: 'Première réponse.' }], 'end_turn'), cl([{ type: 'text', text: 'Seconde réponse.' }], 'end_turn')); const av = vus.length, nt = (await p.$$('.tools')).length;
   await p.fill('#say', 'Un'); await p.click('[data-a="send"]'); await attends(400); await p.fill('#say', 'Deux'); await p.keyboard.press('Enter'); await attends(200);
   note('message écrit pendant la réponse : mis en attente', /En attente : Deux/.test(await p.innerText('.ft')) && await p.inputValue('#say') === '');
   await p.waitForFunction(n => document.querySelectorAll('.tools').length >= n + 2 && !document.querySelector('#vif'), nt, { timeout: 30000 }); lent = 0; await attends(400);
   note('message en attente : parti après la réponse', vus.length === av + 2 && /Seconde réponse/.test(await p.innerText('#log')) && JSON.stringify(vus.at(-1).b.messages.at(-1)).includes('Deux'));
+  // File d'attente : plusieurs messages, dans l'ordre choisi, et une pause quand on arrête.
+  { const T = x => cl([{ type: 'text', text: x }], 'end_turn'), dernier = () => JSON.stringify(vus.at(-1).b.messages.at(-1)), fini = n => p.waitForFunction(n => document.querySelectorAll('.tools').length >= n && !document.querySelector('#vif'), n, { timeout: 30000 });
+    lent = 1500; REPONSES.claude.push(T('Réponse A.'), T('Réponse D.'), T('Réponse B.')); const v0 = vus.length, n0 = (await p.$$('.tools')).length;
+    await p.fill('#say', 'File A'); await p.click('[data-a="send"]'); await attends(400);
+    for (const t of ['File B', 'File C', 'File D']) { await p.fill('#say', t); await p.keyboard.press('Enter'); await attends(120); }
+    note('file d’attente : trois messages, numérotés', /En attente : 3/.test(await p.innerText('.fat')) && (await p.$$eval('.fat .piece b', l => l.map(b => b.textContent))).join('|') === '1. File B|2. File C|3. File D');
+    await p.screenshot({ path: join(PHOTOS, 'file-attente.png') });
+    await p.click('[data-a="filepremier:2"]'); await attends(150); await p.click('[data-a="sansrelance:2"]'); await attends(150);
+    note('file d’attente : un message passe devant, un autre est retiré', (await p.$$eval('.fat .piece b', l => l.map(b => b.textContent))).join('|') === '1. File D|2. File B');
+    await p.fill('#say', 'Mon brouillon');
+    await fini(n0 + 3); lent = 0; await attends(500);
+    note('file d’attente : ce que j’écris pendant ce temps reste', await p.inputValue('#say') === 'Mon brouillon'); await p.fill('#say', '');
+    note('file d’attente : partis un par un, dans l’ordre', vus.length === v0 + 3 && dernier().includes('File B') && JSON.stringify(vus.at(-2).b.messages.at(-1)).includes('File D') && !await p.$('.fat') && !/File C/.test(await p.innerText('#log')));
+    lent = 2500; REPONSES.claude.push(T('Réponse E.'), T('Réponse F.')); const v1 = vus.length;
+    await p.fill('#say', 'File E'); await p.click('[data-a="send"]'); await attends(400); await p.fill('#say', 'File F'); await p.keyboard.press('Enter'); await attends(200);
+    await p.click('[data-a="stop"]'); await p.waitForSelector('#vif', { state: 'detached' }); await attends(500);
+    note('file d’attente : « Arrêter » la met en pause, rien ne part', /File en pause : 1/.test(await p.innerText('.fat')) && vus.length === v1 + 1);
+    await p.click('[data-a="filemodif:0"]'); await attends(200); note('file d’attente : un message revient dans la zone d’écriture pour être modifié', await p.inputValue('#say') === 'File F' && !await p.$('.fat'));
+    lent = 0; REPONSES.claude.length = 0; REPONSES.claude.push(T('Réponse F.')); const n1 = (await p.$$('.tools')).length; await p.fill('#say', 'File F bis'); await p.keyboard.press('Enter'); await fini(n1 + 1); await attends(300);
+    note('file d’attente : le message modifié part', dernier().includes('File F bis')); }
   await p.keyboard.press(CT + '+,'); await p.click('.rwn [data-a="rg:discussion"]'); await p.click('[data-a="rgremet"]'); await p.click('[data-a="rgremetok"]'); await p.keyboard.press('Escape'); await attends(300); note('tout rétabli', (await p.title()) === 'Working Bob' && !await p.$('#log .dif .duo'));
 }
 
