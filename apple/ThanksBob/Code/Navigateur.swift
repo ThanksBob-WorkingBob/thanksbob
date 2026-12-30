@@ -86,9 +86,13 @@ final class Navigateur: NSObject, WKNavigationDelegate, WKUIDelegate, WKURLSchem
       const touche = e => { if (e.key === 'Escape') { e.preventDefault(); fin(null); } };
       const l = [['mousemove', bouge], ['mousedown', clic], ['mouseup', clic], ['click', clic], ['keydown', touche]]; for (const [n, f] of l) addEventListener(n, f, true); window.__bobFin = () => fin(null); });
     """
+    /// Pourquoi le dernier choix n'a pas marché.
+    @ObservationIgnored private(set) var echec = ""
     func pointer() async {
         guard !choisit else { choisit = false; _ = try? await vue.callAsyncJavaScript("window.__bobFin?.()", arguments: [:], in: nil, contentWorld: .defaultClient); return }
-        choisit = true; let r = try? await vue.callAsyncJavaScript(Self.pointer, arguments: [:], in: nil, contentWorld: .defaultClient); choisit = false
+        choisit = true; defer { choisit = false }; let r: Any?
+        do { r = try await vue.callAsyncJavaScript(Self.pointer, arguments: [:], in: nil, contentWorld: .defaultClient) } catch { Carnet.noter("choix d’un élément : \(error)"); echec = "\(error)"; return }
+        choisit = false
         guard let d = r as? [String: Any], let ou = d["ou"] as? String else { return }
         let v = { (k: String) in (d[k] as? NSNumber)?.doubleValue ?? 0 }, t = L("Élément choisi dans la page \(adresse) :") + "\n\(ou)\n\n```html\n\(d["html"] as? String ?? "")\n```\n\(d["style"] as? String ?? "")"
         let c = WKSnapshotConfiguration(); c.rect = CGRect(x: v("x"), y: v("y"), width: v("l"), height: v("h")).insetBy(dx: -24, dy: -24).intersection(vue.bounds)

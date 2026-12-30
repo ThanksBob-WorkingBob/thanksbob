@@ -138,9 +138,10 @@ enum EssaiCode {
         // La page : choisir un élément, dessiner, montrer à l'IA, écran de téléphone.
         c.volet = .navigateur; let n = c.navigateur; n.aller("index.html"); await attendre(15) { n.titre == "Boutique" }
         nonisolated(unsafe) var recue: Jointe?; let o = NotificationCenter.default.addObserver(forName: .joindre, object: nil, queue: .main) { recue = $0.object as? Jointe }; defer { NotificationCenter.default.removeObserver(o) }
-        let t = Task { await n.pointer() }; try? await Task.sleep(for: .milliseconds(700))
+        await attendre(8) { !n.charge }; dire("page prête, \(c.pages.count) onglet, même page \(c.navigateur === n)")
+        nonisolated(unsafe) var rendu = false; Task { await n.pointer(); rendu = true }; try? await Task.sleep(for: .milliseconds(700)); dire("choix lancé \(n.choisit) \(rendu) \(n.echec)")
         _ = try? await n.vue.evaluateJavaScript("(() => { const e = document.querySelector('h1') || document.body.firstElementChild, r = e.getBoundingClientRect(); e.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: r.left + 4, clientY: r.top + 4 })); })()")
-        await attendre(5) { recue != nil }; if recue == nil { await n.pointer() }; await t.value
+        await attendre(8) { recue != nil }; dire("choix fini \(n.choisit) \(rendu) \(n.echec)"); if n.choisit { Task { await n.pointer() } }; await attendre(3) { rendu }
         voir("élément choisi", recue?.texte?.contains("```html") == true && recue?.image != nil, recue?.texte ?? "rien"); await photo("element")
         _ = try? await n.vue.evaluateJavaScript("console.error('Panier introuvable')"); await attendre(3) { !n.erreurs.isEmpty }; let vu = await n.montrer(); voir("erreurs de la page", n.erreurs == ["Panier introuvable"] && vu.contains("Panier introuvable"), "\(n.erreurs)")
         let im = await n.photo(); voir("photo de la page", (im?.count ?? 0) > 1000)
