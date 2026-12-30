@@ -60,6 +60,12 @@ enum EssaiCode {
         c.donnees = SauvegardeCode(); c.donnees.efforts = [:]
         // Le script photographie cette fenêtre, même là où elle dépasse du petit écran de la machine d'essai.
         NSApp.activate(); if let w = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }) { w.setFrame(NSRect(x: 0, y: 0, width: 1280, height: 820), display: true); dire("FENETRE \(w.windowNumber)") }
+        if let w = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }) {
+            try? await Task.sleep(for: .seconds(1)); dire("transparence \(!NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency)")
+            // Les boutons du haut sont dans la barre de titre : un clic doit arriver jusqu'à eux.
+            let p = NSPoint(x: w.frame.width - 28, y: w.frame.height - 27), v = w.contentView?.superview?.hitTest(p); voir("un clic arrive aux boutons du haut", v.map { x in w.contentView.map { x.isDescendant(of: $0) } ?? false } ?? false, "\(String(describing: v))")
+            let f = w.standardWindowButton(.closeButton).map { $0.convert($0.bounds, to: nil) } ?? .zero; voir("boutons de la fenêtre dans le menu", f.minX > 16 && w.frame.height - f.maxY > 14, "\(f)")
+        }
         let ancienne = Data(#"{"projets":[],"fils":[],"modele":"auto","efforts":{},"favoris":[],"ouvertes":{},"journal":{"l":[]},"cote":true,"droite":true,"bas":false}"#.utf8)
         voir("sauvegarde d’avant relue", (try? JSONDecoder().decode(SauvegardeCode.self, from: ancienne)) != nil || (try? JSONEncoder().encode(SauvegardeCode())).map { !String(decoding: $0, as: UTF8.self).contains("couleurs") } == true)
         await visuel(c)

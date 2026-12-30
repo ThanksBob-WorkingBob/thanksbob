@@ -114,6 +114,28 @@ struct Second: ButtonStyle {
         Group { if surVerre { l.background(Palette.touche.opacity(configuration.isPressed ? 0.6 : 1), in: .capsule) } else { l.glassEffect(.regular.interactive(), in: .capsule) } }.contentShape(.capsule).opacity(ouvert ? 1 : 0.45)
     }
 }
+/// Les trois boutons de la fenêtre, posés dans la plaque de verre du menu et non sur son bord.
+struct Feux: NSViewRepresentable {
+    final class Vue: NSView {
+        private var ecoutes: [Any] = []
+        override func hitTest(_ p: NSPoint) -> NSView? { nil }
+        override func viewDidMoveToWindow() {
+            ecoutes.forEach(NotificationCenter.default.removeObserver); ecoutes = []
+            guard let w = window else { return }
+            for n in [NSWindow.didResizeNotification, NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification, NSWindow.didExitFullScreenNotification] {
+                ecoutes.append(NotificationCenter.default.addObserver(forName: n, object: w, queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.placer() } })
+            }
+            placer(); DispatchQueue.main.async { [weak self] in self?.placer() }
+        }
+        func placer() {
+            guard let w = window, !w.styleMask.contains(.fullScreen), let f = w.standardWindowButton(.closeButton), let barre = f.superview?.superview else { return }
+            let haut = 52.0; barre.frame = NSRect(x: barre.frame.minX, y: w.frame.height - haut, width: barre.frame.width, height: haut)
+            for (i, k) in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton].enumerated() { if let b = w.standardWindowButton(k) { b.setFrameOrigin(NSPoint(x: 22 + Double(i) * 21, y: (haut - b.frame.height) / 2)) } }
+        }
+    }
+    func makeNSView(context: Context) -> Vue { Vue() }
+    func updateNSView(_ v: Vue, context: Context) { v.placer() }
+}
 /// Le fond de la fenêtre : la couleur du thème et deux lueurs douces. Sans elles, le verre n'aurait rien à laisser voir.
 struct Decor: View {
     var body: some View {

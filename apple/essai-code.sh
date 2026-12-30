@@ -4,6 +4,8 @@ APP="/Applications/Working Bob.app/Contents/MacOS/ThanksBob"; mkdir -p sortie/ph
 printf '# Boutique\n\nUn petit site.\n' > "$D/README.md"; printf '// Prix avec la TVA en France\nexport function prix(ht) {\n  return ht * 1.25;\n}\n' > "$D/src/prix.js"
 printf '<!doctype html><meta charset="utf-8"><title>Boutique</title><h1>Boutique</h1><p>Bienvenue.</p>\n' > "$D/index.html"; printf 'CLE=secret\n' > "$D/.env"
 git -C "$D" init -q -b main; git -C "$D" config user.name Essai; git -C "$D" config user.email essai@exemple.fr; git -C "$D" config commit.gpgsign false; git -C "$D" add -A; git -C "$D" commit -qm Début
+# Le verre se voit seulement si la transparence n'est pas réduite.
+defaults write com.apple.universalaccess reduceTransparency -bool false 2>/dev/null || sudo defaults write com.apple.universalaccess reduceTransparency -bool false 2>/dev/null; echo "Réduire la transparence : $(defaults read com.apple.universalaccess reduceTransparency 2>&1 | tail -1)"
 env THANKSBOB_ESSAI=workingbob THANKSBOB_PROJET="$D" "$APP" -AppleLanguages "(fr)" > sortie/code.log 2>&1 & P=$!
 vues=""
 for _ in $(seq 480); do

@@ -11,12 +11,13 @@ enum Repere: Int { case projet, accord, saisie, ajouter, ia, recherche, panneau,
 /// Où sont ces endroits, à l'instant même : une vue invisible posée derrière chacun donne sa place, même si la page défile.
 @MainActor
 enum Reperes {
-    fileprivate final class Marque: NSView { override func hitTest(_ p: NSPoint) -> NSView? { nil } }
-    private static let vues = NSMapTable<NSNumber, Marque>.strongToWeakObjects()
+    fileprivate final class Marque: NSView { var r = Repere.projet; override func hitTest(_ p: NSPoint) -> NSView? { nil } }
+    /// Un même endroit peut avoir deux marques un court instant, quand l'écran se refait : seule celle qui est affichée compte.
+    private static let vues = NSHashTable<Marque>.weakObjects()
     /// L'endroit que la visite éclaire en ce moment, pour les essais.
     fileprivate(set) static var eclaire: CGRect?
-    fileprivate static func noter(_ r: Repere, _ v: Marque) { vues.setObject(v, forKey: r.rawValue as NSNumber) }
-    private static func vue(_ r: Repere) -> Marque? { vues.object(forKey: r.rawValue as NSNumber).flatMap { $0.window != nil && !$0.isHiddenOrHasHiddenAncestor && $0.bounds.width > 0 ? $0 : nil } }
+    fileprivate static func noter(_ r: Repere, _ v: Marque) { v.r = r; vues.add(v) }
+    private static func vue(_ r: Repere) -> Marque? { vues.allObjects.first { $0.r == r && $0.window != nil && !$0.isHiddenOrHasHiddenAncestor && $0.bounds.width > 0 && !$0.visibleRect.isEmpty } ?? vues.allObjects.first { $0.r == r && $0.window != nil && $0.bounds.width > 0 } }
     /// Sa place dans la fenêtre, sans ce qui dépasse de la partie qui défile. Le haut est à 0. Sur macOS, la partie visible peut dépasser la vue elle-même.
     static func cadre(_ r: Repere) -> CGRect? {
         guard let v = vue(r), let h = v.window?.contentView?.bounds.height else { return nil }

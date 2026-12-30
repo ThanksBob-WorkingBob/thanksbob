@@ -70,7 +70,7 @@ struct FichiersVue: View {
             .frame(width: 215)
             Trait(debout: true)
             VStack(spacing: 0) {
-                ScrollView(.horizontal) { HStack(spacing: 2) { ForEach(c.onglets, id: \.self) { p in Onglet(titre: (p as NSString).lastPathComponent + (c.textes[p]?.change == true ? " •" : ""), actif: c.actif == p, fermer: { c.fermer(p) }) { c.actif = p } } }.padding(.horizontal, 6) }.scrollIndicators(.hidden).frame(height: 38)
+                ScrollView(.horizontal) { HStack(spacing: 2) { ForEach(c.onglets, id: \.self) { p in Onglet(titre: (p as NSString).lastPathComponent + (c.textes[p]?.change == true ? " •" : ""), actif: c.actif == p, fermer: { c.fermer(p) }) { c.actif = p } } }.padding(.horizontal, 6) }.scrollIndicators(.never).frame(height: 38)
                 Trait()
                 contenu
             }
