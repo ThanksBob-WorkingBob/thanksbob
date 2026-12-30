@@ -355,6 +355,7 @@ export function atelier(o, E) {
   // ---------- Place des panneaux ----------
   function montrer() {
     const on = la(), r = document.documentElement.classList, a = on ? regl() : {};
+    if (liste() && !$('#say')?.value) { liste().remove(); choix = []; }   // message parti : sa liste de fichiers ne reste pas devant la carte d'accord
     if (on) { poser(); if (!vu() && ta === 'cmd' && ttys.length) ta = ttys[0].k; const id = vu() && conv().gh.local; if (id && proj?.id !== id) charger(id); else peindre(); }
     r.toggle('at', on); r.toggle('atd', on && droit()); r.toggle('ide', ide()); r.toggle('atb', !!a.t && (vu() || ttys.length > 0 || ouvreY)); r.toggle('atg', on && !!a.g); r.toggle('atf', on && !droit() && !!web && !!a.navflotte && vueD === 'nav');
     if (on && a.t) term();
