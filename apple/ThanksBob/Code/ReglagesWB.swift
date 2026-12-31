@@ -159,7 +159,8 @@ struct ReglagesWB: View {
         case .editeur: editeur
         case .versions: versions
         case .copies: copies
-        case .prive: [Carte("", [Rang(L("Vos discussions")) { LabeledContent(L("Vos discussions"), value: L("Restent sur cet appareil")).repere(.prive) }])]
+        case .prive: [Carte("", [Rang(L("Vos discussions")) { LabeledContent(L("Vos discussions"), value: c.compte.copie != nil ? L("Copiées chiffrées entre vos appareils") : L("Restent sur cet appareil")).repere(.prive) }]),
+            Carte(L("Ce qui sort de l’appareil"), [Rang(L("Ce qui sort de l’appareil")) { VStack(alignment: .leading, spacing: 8) { ForEach(c.sorties, id: \.self) { Text($0).fixedSize(horizontal: false, vertical: true) } } }])]
         case .maintenance: [L("Reprendre après un redémarrage"), L("Activité en arrière-plan"), L("Outils en ligne de commande"), L("Garder les journaux et les images jointes"), L("Diagnostics"), L("Canal de mise à jour"), L("Télécharger mes données"), L("Restaurer mes données"), L("Effacer toutes mes discussions"), L("Alléger les anciennes discussions"), L("Garder l’ordinateur éveillé")].map { t in Carte("", [Rang(t) { EmptyView() }]) }
         case .compte: [Carte("", [L("Synchronisation"), L("Mot de passe"), L("Double authentification"), L("Prénom")].map { t in Rang(t) { EmptyView() } })]
         case .labo: [Carte("", [Rang(L("Fonctionnalités en bêta et en test")) { VStack(alignment: .leading, spacing: 3) { Text(L("Fonctionnalités en bêta et en test")).bold(); Text(L("Bob les teste encore : elles peuvent changer, ou rater de temps en temps. Allumez celles que vous voulez goûter.")).foregroundStyle(.secondary) } },

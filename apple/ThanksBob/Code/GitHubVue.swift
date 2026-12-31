@@ -151,11 +151,12 @@ struct RelierGitHub: View {
     @State private var cle = ""
     @State private var panne: String?
     @State private var attend = false
+    @State private var attendue: String?
     var body: some View {
         Feuille(L("Relier GitHub"), large: 460) {
-            Link(L("1. Créez une clé chez GitHub"), destination: GitHub.pageCle).foregroundStyle(Palette.accent)
+            Link(L("1. Créez une clé chez GitHub"), destination: GitHub.pageCle).foregroundStyle(Palette.accent).simultaneousGesture(TapGesture().onEnded { attendue = "github" })
             Text(L("Choisissez les dépôts que Bob peut voir. La page est déjà remplie.")).font(.callout).foregroundStyle(Palette.doux)
-            Text(L("2. Copiez-la, puis collez-la ici."))
+            Text(L("2. Copiez-la, puis revenez ici : Bob la prend tout seul."))
             SecureField(L("Clé GitHub"), text: $cle).textFieldStyle(.plain).padding(.horizontal, 12).frame(height: 38).cadre(Palette.champ).onSubmit { faire { await c.github.brancher(cle.trimmingCharacters(in: .whitespacesAndNewlines)) } }
             if let panne { Text(panne).foregroundStyle(Palette.rouge) }
             Button(L("Utiliser la connexion de ce Mac")) { faire { await c.github.brancherDuMac() } }.buttonStyle(Second()).disabled(attend)
@@ -164,6 +165,7 @@ struct RelierGitHub: View {
             Button(L("Fermer")) { c.github.relier = false }.buttonStyle(Second()).keyboardShortcut(.cancelAction)
             Button(attend ? L("Connexion…") : L("Relier")) { faire { await c.github.brancher(cle.trimmingCharacters(in: .whitespacesAndNewlines)) } }.buttonStyle(Premier()).disabled(attend || cle.isEmpty)
         }
+        .modifier(PrendCle(attendue: $attendue) { t in cle = t; faire { await c.github.brancher(t) } })
     }
     private func faire(_ f: @escaping () async -> String?) { guard !attend else { return }; attend = true; panne = nil; Task { panne = await f(); attend = false } }
 }

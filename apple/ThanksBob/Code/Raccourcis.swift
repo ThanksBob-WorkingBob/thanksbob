@@ -85,7 +85,7 @@ extension Chantier {
     func ecouterClavier() { guard guet == nil else { return }; guet = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in MainActor.assumeIsolated { self?.appui(e) == true } ? nil : e } }
 
     private func dire(_ g: String) { NotificationCenter.default.post(name: .geste, object: g) }
-    private func montrer(_ v: Volet) { donnees.droite = true; volet = v }
+    func montrer(_ v: Volet) { donnees.droite = true; volet = v }
     private func voisin(_ d: Int) { let l = vues; guard !l.isEmpty else { return }; let i = l.firstIndex { $0.id == fil?.id } ?? (d > 0 ? -1 : 0); aller(l[(i + d + l.count) % l.count].id) }
     /// Les discussions dans l'ordre du menu.
     var vues: [Fil] { let l = donnees.fils.reversed().filter { visible($0) }; return l.filter { $0.epingle == true } + l.filter { $0.epingle != true } }
@@ -117,7 +117,7 @@ extension Chantier {
         case "enregistrer": if let a = actif { Task { await enregistrer(a) } }
         case "surplace": if let a = actif, textes[a] != nil, donnees.droite, volet == .fichiers { retouche = .init(p: a, r: NSRange(location: 0, length: 0), avant: ""); if let s = choisi { retouche?.r = s.r; retouche?.avant = s.t } } else { annonce = L("Ouvrez d’abord un fichier.") }
         case "tab": donnees.completion = donnees.completion == true ? false : true; annonce = donnees.completion == true ? L("Complétion avec Tab allumée") : L("Complétion avec Tab éteinte")
-        case "fautes": if let f = fautes.values.flatMap({ $0 }).first { montrer(.fichiers); Task { await montrer(f.p, ligne: f.l) } } else { annonce = L("Aucune erreur connue.") }
+        case "fautes": listeFautes = true
         case "rouvrir": if let p = fermes.popLast() { Task { await montrer(p) } }
         case "fermer": if let a = actif { fermer(a) }
         case "explorer": if let x = projet?.loin { if let u = URL(string: "https://github.com/" + x.d) { NSWorkspace.shared.open(u) } } else if let p = projet { NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: p.chemin) }

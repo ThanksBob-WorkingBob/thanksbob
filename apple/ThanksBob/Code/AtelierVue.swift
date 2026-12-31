@@ -62,7 +62,7 @@ struct AtelierVue: View {
             }
         }
         .sheet(isPresented: Binding { c.signe != nil } set: { if !$0 { c.signe = nil } }) { SignerVue() }
-        .sheet(isPresented: $c.sens) { SensVue() }
+        .sheet(isPresented: $c.sens) { SensVue() }.sheet(isPresented: $c.listeFautes) { FautesVue() }
         .sheet(isPresented: $c.copiesVues) { CopiesVue() }
         .sheet(item: $c.pause) { PauseVue(p: $0) }
         .task { await c.chercherAbonnements() }

@@ -64,7 +64,7 @@ final class LointainTests: XCTestCase {
         let n = nuage(Vus())
         XCTAssertEqual(Demande.lire(d.chemin, []).lointain, d); XCTAssertNil(Demande.lire("/a", []).lointain)
         do { _ = try await n.repondre(.pousser(d.chemin, nil), d); XCTFail() } catch { XCTAssertEqual((error as? Panne)?.code, "lointain") }
-        XCTAssertEqual(try (await n.repondre(.origine(d.chemin), d)) as? String?, "lea/boutique")
+        let o = try await n.repondre(.origine(d.chemin), d) as? String?; XCTAssertEqual(o, "lea/boutique")
         let p = try await n.repondre(.point(d.chemin), d) as? String?; if case .some(.none) = p {} else { XCTFail() }
     }
     #endif

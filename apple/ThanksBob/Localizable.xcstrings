@@ -123779,6 +123779,990 @@
           }
         }
       }
+    },
+    "Vos discussions n’ont pas pu être lues": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ihre Unterhaltungen konnten nicht gelesen werden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your conversations couldn’t be read"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se han podido leer sus conversaciones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos discussions n’ont pas pu être lues"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会話を読み込めませんでした"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "대화를 읽을 수 없습니다"
+          }
+        }
+      }
+    },
+    "Le fichier qui les garde est abîmé. Bob repart avec un fichier neuf et n’a rien effacé : l’ancien est mis de côté.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Datei, in der sie gespeichert sind, ist beschädigt. Bob beginnt mit einer neuen Datei und hat nichts gelöscht: Die alte wurde beiseitegelegt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file that stores them is damaged. Bob is starting with a new file and hasn’t deleted anything: the old one has been set aside."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo que las guarda está dañado. Bob empieza con un archivo nuevo y no ha borrado nada: el antiguo se ha apartado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier qui les garde est abîmé. Bob repart avec un fichier neuf et n’a rien effacé : l’ancien est mis de côté."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存ファイルが破損しています。Bobは新しいファイルで再開します。何も削除しておらず、古いファイルは別に保管してあります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "대화를 저장한 파일이 손상되었습니다. Bob은 새 파일로 다시 시작하며 아무것도 삭제하지 않았습니다. 이전 파일은 따로 보관했습니다."
+          }
+        }
+      }
+    },
+    "Montrer l’ancien fichier": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alte Datei anzeigen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show the old file"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar el archivo antiguo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Montrer l’ancien fichier"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "古いファイルを表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이전 파일 보기"
+          }
+        }
+      }
+    },
+    "2. Copiez-la, puis revenez ici : Bob la prend tout seul.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. Kopieren Sie ihn und kommen Sie hierher zurück: Bob übernimmt ihn von selbst."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. Copy it, then come back here: Bob picks it up by himself."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. Cópiela y vuelva aquí: Bob la recoge solo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. Copiez-la, puis revenez ici : Bob la prend tout seul."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. コピーしてここに戻ると、Bobが自動で取り込みます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. 복사한 뒤 여기로 돌아오면 Bob이 알아서 가져옵니다."
+          }
+        }
+      }
+    },
+    "Copiées chiffrées entre vos appareils": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verschlüsselt zwischen Ihren Geräten kopiert"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied encrypted between your devices"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiadas cifradas entre sus dispositivos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiées chiffrées entre vos appareils"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暗号化してデバイス間でコピー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "암호화되어 기기 간에 복사됨"
+          }
+        }
+      }
+    },
+    "Ce qui sort de l’appareil": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was das Gerät verlässt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What leaves the device"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que sale del dispositivo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce qui sort de l’appareil"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "機器の外に出るもの"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기기 밖으로 나가는 것"
+          }
+        }
+      }
+    },
+    "L’installation d’une IA ou d’une voix la télécharge chez Hugging Face, qui voit votre adresse Internet, pas vos messages.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beim Installieren einer KI oder Stimme wird sie von Hugging Face heruntergeladen. Dort ist Ihre Internetadresse sichtbar, nicht Ihre Nachrichten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installing an AI or a voice downloads it from Hugging Face, which sees your Internet address, not your messages."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al instalar una IA o una voz, se descarga de Hugging Face, que ve su dirección de Internet, no sus mensajes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’installation d’une IA ou d’une voix la télécharge chez Hugging Face, qui voit votre adresse Internet, pas vos messages."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AIや音声のインストール時はHugging Faceからダウンロードします。相手に見えるのはIPアドレスだけで、メッセージは見えません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI나 음성을 설치하면 Hugging Face에서 다운로드합니다. Hugging Face는 인터넷 주소만 볼 수 있고 메시지는 볼 수 없습니다."
+          }
+        }
+      }
+    },
+    "Une recherche sur Internet envoie les mots cherchés à Exa ou à Parallel.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Internetsuche sendet die Suchwörter an Exa oder Parallel."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An internet search sends the words you search for to Exa or Parallel."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una búsqueda en Internet envía las palabras buscadas a Exa o a Parallel."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une recherche sur Internet envoie les mots cherchés à Exa ou à Parallel."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "インターネット検索をすると、検索の言葉がExaまたはParallelに送られます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "인터넷 검색을 하면 검색어가 Exa나 Parallel로 전송돼요."
+          }
+        }
+      }
+    },
+    "Vos messages partent à votre serveur d’IA quand vous choisissez une de ses IA.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ihre Nachrichten gehen an Ihren KI-Server, wenn Sie eine seiner KIs wählen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your messages go to your AI server when you choose one of its AIs."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sus mensajes van a su servidor de IA cuando elige una de sus IA."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos messages partent à votre serveur d’IA quand vous choisissez une de ses IA."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ご自分のAIサーバーのAIを選ぶと、メッセージはそのサーバーに送られます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내 AI 서버의 AI를 고르면 메시지가 그 서버로 전송돼요."
+          }
+        }
+      }
+    },
+    "Vos messages, et les fichiers du dépôt utiles à la demande, partent chez %@ quand vous choisissez %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ihre Nachrichten und die für die Anfrage nötigen Dateien des Repositorys gehen an %1$@, wenn Sie %2$@ wählen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your messages, and the repository files needed for the request, go to %1$@ when you choose %2$@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sus mensajes, y los archivos del repositorio necesarios para la petición, van a %1$@ cuando elige %2$@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos messages, et les fichiers du dépôt utiles à la demande, partent chez %@ quand vous choisissez %@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$@ を選ぶと、メッセージと依頼に必要なリポジトリのファイルが %1$@ に送られます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$@을(를) 고르면 메시지와 요청에 필요한 저장소 파일이 %1$@(으)로 전송됩니다."
+          }
+        }
+      }
+    },
+    "Avec votre abonnement, %@ lit les fichiers du dépôt utiles à la demande et envoie vos messages chez %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Ihrem Abo liest %@ die für die Anfrage nötigen Dateien des Repositorys und sendet Ihre Nachrichten an %@."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With your subscription, %@ reads the repository files your request needs and sends your messages to %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con su suscripción, %@ lee los archivos del repositorio útiles para la petición y envía sus mensajes a %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avec votre abonnement, %@ lit les fichiers du dépôt utiles à la demande et envoie vos messages chez %@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サブスクリプションを使う場合、%1$@は依頼に必要なリポジトリのファイルを読み、メッセージを%2$@に送信します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "구독을 사용하면 %1$@이(가) 요청에 필요한 저장소 파일을 읽고 메시지를 %2$@(으)로 보냅니다."
+          }
+        }
+      }
+    },
+    "GitHub reçoit le code que vous enregistrez dans vos dépôts en ligne.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub erhält den Code, den Sie in Ihren Online-Repositorys speichern."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub receives the code you save to your online repositories."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub recibe el código que guarda en sus repositorios en línea."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub reçoit le code que vous enregistrez dans vos dépôts en ligne."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オンラインのリポジトリに保存したコードはGitHubに送信されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "온라인 저장소에 저장한 코드는 GitHub로 전송됩니다."
+          }
+        }
+      }
+    },
+    "Une application reliée reçoit les demandes que vous validez, et celles de Bob quand il y lit.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine verbundene App erhält die Anfragen, die Sie bestätigen, und die von Bob, wenn er dort liest."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A connected app receives the requests you approve, and Bob’s when he reads from it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una aplicación conectada recibe las peticiones que usted aprueba y las de Bob cuando lee en ella."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une application reliée reçoit les demandes que vous validez, et celles de Bob quand il y lit."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連携したアプリには、あなたが承認した依頼と、Bobが読み取るときの依頼が送信されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연결된 앱은 사용자가 승인한 요청과 Bob이 읽을 때의 요청을 받습니다."
+          }
+        }
+      }
+    },
+    "Votre voix quand vous dictez : elle part chez %@. Choisissez une dictée sur cet appareil dans Voix et yap pour l’éviter.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ihre Stimme beim Diktieren: Sie geht an %@. Wählen Sie unter Stimme und Yap ein Diktat auf diesem Gerät, um das zu vermeiden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your voice when you dictate: it goes to %@. Choose on-device dictation in Voice and yap to avoid this."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su voz cuando dicta: se envía a %@. Elija un dictado en este dispositivo en Voz y yap para evitarlo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre voix quand vous dictez : elle part chez %@. Choisissez une dictée sur cet appareil dans Voix et yap pour l’éviter."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音声入力時の声は%@に送信されます。避けるには、「音声とヤップ」でこのデバイス上の音声入力を選んでください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "받아쓰기할 때 음성은 %@(으)로 전송됩니다. 이를 피하려면 음성과 얩에서 이 기기의 받아쓰기를 선택하세요."
+          }
+        }
+      }
+    },
+    "La dictée du Mac se fait sur cet appareil quand votre langue le permet. Sinon, votre voix part chez Apple.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Mac-Diktat läuft auf diesem Gerät, wenn Ihre Sprache es zulässt. Andernfalls geht Ihre Stimme an Apple."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac dictation runs on this device when your language allows it. Otherwise, your voice goes to Apple."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El dictado del Mac se hace en este dispositivo cuando su idioma lo permite. Si no, su voz se envía a Apple."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La dictée du Mac se fait sur cet appareil quand votre langue le permet. Sinon, votre voix part chez Apple."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Macの音声入力は、対応言語ならこのデバイス上で処理されます。それ以外の場合、音声はAppleに送信されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac 받아쓰기는 언어가 지원되면 이 기기에서 처리됩니다. 그렇지 않으면 음성이 Apple로 전송됩니다."
+          }
+        }
+      }
+    },
+    "%@ reçoit le texte que Bob lit à voix haute.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ erhält den Text, den Bob vorliest."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ receives the text Bob reads aloud."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ recibe el texto que Bob lee en voz alta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ reçoit le texte que Bob lit à voix haute."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bobが読み上げるテキストは%@に送信されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob이 소리 내어 읽는 텍스트는 %@(으)로 전송됩니다."
+          }
+        }
+      }
+    },
+    "Votre adresse mail est gardée par Supabase, qui gère les comptes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ihre E-Mail-Adresse wird von Supabase gespeichert, das die Konten verwaltet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your email address is kept by Supabase, which manages the accounts."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su dirección de correo la guarda Supabase, que gestiona las cuentas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre adresse mail est gardée par Supabase, qui gère les comptes."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メールアドレスは、アカウントを管理するSupabaseに保存されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메일 주소는 계정을 관리하는 Supabase에 보관돼요."
+          }
+        }
+      }
+    },
+    "La sauvegarde de vos discussions y est gardée chiffrée : sans votre code, personne ne peut la lire.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Sicherung Ihrer Unterhaltungen wird dort verschlüsselt aufbewahrt: Ohne Ihren Code kann sie niemand lesen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The backup of your conversations is stored there encrypted: without your code, no one can read it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La copia de sus conversaciones se guarda allí cifrada: sin su código, nadie puede leerla."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sauvegarde de vos discussions y est gardée chiffrée : sans votre code, personne ne peut la lire."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会話のバックアップは暗号化してそこに保存されます。あなたのコードがなければ誰も読めません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "대화 백업은 그곳에 암호화되어 보관됩니다. 코드가 없으면 아무도 읽을 수 없습니다."
+          }
+        }
+      }
+    },
+    "Aucune discussion n’y est envoyée.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es wird kein Gespräch dorthin gesendet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No chat is sent there."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se envía allí ninguna conversación."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune discussion n’y est envoyée."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会話はそこに送られません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "대화는 그곳으로 전송되지 않아요."
+          }
+        }
+      }
+    },
+    "Vos classeurs partagés, et les discussions que vous y partagez, y sont gardés chiffrés : seules les personnes invitées peuvent les lire.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ihre geteilten Mappen und die Gespräche, die Sie darin teilen, liegen dort verschlüsselt: Nur die eingeladenen Personen können sie lesen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your shared binders, and the chats you share in them, are kept there encrypted: only the people you invite can read them."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sus archivadores compartidos, y las conversaciones que comparte en ellos, se guardan ahí cifrados: solo las personas invitadas pueden leerlos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos classeurs partagés, et les discussions que vous y partagez, y sont gardés chiffrés : seules les personnes invitées peuvent les lire."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共有バインダーと、そこで共有した会話は、暗号化してそこに保存されます。読めるのは招待した人だけです。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "공유 바인더와 거기서 공유한 대화는 암호화되어 그곳에 저장됩니다. 초대한 사람만 읽을 수 있습니다."
+          }
+        }
+      }
+    },
+    "Corrigez ces erreurs :": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beheben Sie diese Fehler:"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fix these errors:"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corrija estos errores:"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corrigez ces erreurs :"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これらのエラーを直してください："
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 오류들을 고치세요:"
+          }
+        }
+      }
+    },
+    "Erreurs": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fehlerliste"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Errors"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Errores"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erreurs"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エラー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오류"
+          }
+        }
+      }
+    },
+    "Effacer la liste": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste leeren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear the list"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vaciar la lista"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effacer la liste"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一覧を消去"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "목록 비우기"
+          }
+        }
+      }
+    },
+    "Tout corriger avec Bob": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles mit Bob beheben"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fix everything with Bob"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corregir todo con Bob"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout corriger avec Bob"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべてBobに直してもらう"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob과 모두 고치기"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

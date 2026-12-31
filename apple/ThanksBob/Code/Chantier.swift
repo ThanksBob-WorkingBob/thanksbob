@@ -363,6 +363,7 @@ final class Chantier {
     @ObservationIgnored var enPanne: [String: Date] = [:]
     var palette = false
     var sens = false
+    var listeFautes = false
     var copiesVues = false
     /// Le raccourci en train d'être choisi : la prochaine touche lui revient. Et la liste des IA ouverte, qui garde les chiffres.
     var prise: String?
@@ -397,11 +398,12 @@ final class Chantier {
 
     init(_ etat: Etat, place: URL = .applicationSupportDirectory.appending(path: "workingbob.json")) {
         self.etat = etat; self.place = place
-        donnees = (try? JSONDecoder().decode(SauvegardeCode.self, from: Data(contentsOf: place))) ?? SauvegardeCode()
+        let (lu, cote) = Abime.lire(place, SauvegardeCode.self); donnees = lu ?? SauvegardeCode()
         pages[0].chantier = self; Alerte.commune.chantier = self; github.chantier = self; Liaison.commune.nuage = Nuage { [weak g = github] in guard let g else { throw Atelier.Panne("cle") }; return try await g.client() }; serveurs.chantier = self; portail.c = self; appareils.c = self; loueur.c = self; compte.c = self; Dictee.commune.c = self; portail.reprendre()
         TeinteMac.commun.poser(donnees.couleurs ?? Couleurs()); TeinteMac.commun.poser(aise)
         menageCopiesPretes(); phrase = PhrasesBob.autre(donnees.phrase); donnees.phrase = phrase
         if let p = donnees.projets.last { choisir(p.id) }
+        if let cote { demander(L("Vos discussions n’ont pas pu être lues"), L("Le fichier qui les garde est abîmé. Bob repart avec un fichier neuf et n’a rien effacé : l’ancien est mis de côté."), oui: L("Montrer l’ancien fichier")) { if $0 { NSWorkspace.shared.activateFileViewerSelecting([cote]) } } }
         // Les mots du mode Auto se préparent d'avance : la première demande n'attend pas.
         Task.detached(priority: .utility) { Auto.chauffer() }
     }

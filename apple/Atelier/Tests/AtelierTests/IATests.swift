@@ -83,4 +83,9 @@ final class IATests: XCTestCase {
         let a = await rate("modifier", ["chemin": "x.txt", "avant": "deux", "apres": "3"]); XCTAssertTrue(a.contains("several times"))
         let b = await rate("lire", ["chemin": "../x"]); XCTAssertTrue(b.contains("not possible")); let c = await rate("ecrire", ["chemin": ".env", "contenu": "x"]); XCTAssertTrue(c.contains("secrets")); let d = await rate("lire", ["chemin": "x.txt", "debut": 9, "fin": 2]); XCTAssertEqual(d, "ok deux deux")
     }
+    func testLaCleDitAQuiElleEst() {
+        let a = String(repeating: "a", count: 32)
+        for (k, f) in [("sk-ant-api03-" + a, "anthropic"), ("sk-or-v1-" + a, "openrouter"), ("sk-" + a, "deepseek"), ("sk-proj-" + a, "openai"), ("gsk_" + a, "groq"), ("xai-" + a, "xai"), ("AIza" + a, "google"), ("ghp_" + a, "github"), (a, "mistral")] { XCTAssertEqual(Fournisseur.deviner(k), f, k) }
+        XCTAssertNil(Fournisseur.deviner("bonjour, voici un texte copié"))
+    }
 }

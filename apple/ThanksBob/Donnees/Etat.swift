@@ -60,7 +60,7 @@ final class Etat {
 
     init(fichier: URL = .applicationSupportDirectory.appending(path: "thanksbob.json")) {
         self.fichier = fichier
-        donnees = (try? JSONDecoder().decode(Sauvegarde.self, from: Data(contentsOf: fichier))) ?? Sauvegarde()
+        donnees = Abime.lire(fichier, Sauvegarde.self).0 ?? Sauvegarde()
         Modele.perso = (donnees.perso ?? []).map(\.modele)
         installes = Set(Modele.toutes.filter { FileManager.default.fileExists(atPath: $0.place.path(percentEncoded: false)) }.map(\.id))
     }

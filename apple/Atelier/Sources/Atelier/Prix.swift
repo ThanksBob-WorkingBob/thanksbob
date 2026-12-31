@@ -10,6 +10,11 @@ public enum Fournisseur: String, Codable, CaseIterable, Sendable, Identifiable {
     var base: String? { switch self { case .anthropic, .openai: nil; case .google: "https://generativelanguage.googleapis.com/v1beta/openai"; case .mistral: "https://api.mistral.ai/v1"; case .xai: "https://api.x.ai/v1"; case .deepseek: "https://api.deepseek.com"; case .groq: "https://api.groq.com/openai/v1"; case .openrouter: "https://openrouter.ai/api/v1" } }
     /// Les images ne sont lues que par certaines IA de ces fournisseurs.
     public var voit: Bool { [.anthropic, .openai, .google].contains(self) }
+    /// À qui est cette clé, d'après sa forme. « github » pour GitHub, rien si on ne sait pas.
+    public static func deviner(_ c: String) -> String? {
+        let l = [(#"^sk-ant-[\w-]{20,}$"#, "anthropic"), (#"^sk-or-[\w-]{20,}$"#, "openrouter"), (#"^gsk_\w{20,}$"#, "groq"), (#"^xai-[\w-]{20,}$"#, "xai"), (#"^(AIza|AQ\.)[\w.-]{30,}$"#, "google"), (#"^sk-[0-9a-f]{32}$"#, "deepseek"), (#"^sk-[\w-]{20,}$"#, "openai"), (#"^(github_pat_|gh[a-z]_)\w{20,}$"#, "github"), (#"^[A-Za-z0-9]{32}$"#, "mistral")]
+        return l.first { R($0.0, []).trouve(c) }?.1
+    }
     /// Une clé de l'autre fournisseur, ou un morceau de clé, ne part jamais.
     public func forme(_ c: String) -> Bool {
         let f = switch self { case .anthropic: #"^sk-ant-[\w-]{20,}$"#; case .openai: #"^sk-(?!ant-|or-)[\w-]{20,}$"#; case .google: #"^[\w.-]{30,}$"#; case .mistral: #"^(?!sk-|gsk_|xai-|gh[a-z]_|github_)[\w-]{20,}$"#; case .xai: #"^xai-[\w-]{20,}$"#; case .deepseek: #"^sk-(?!ant-|or-|proj-)[\w-]{20,}$"#; case .groq: #"^gsk_\w{20,}$"#; case .openrouter: #"^sk-or-[\w-]{20,}$"# }

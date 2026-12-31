@@ -8958,5 +8958,173 @@
   "Apps und MCP-Server",
   "アプリとMCPサーバー",
   "앱 및 MCP 서버"
+ ],
+ "Ce qui sort de l’appareil": [
+  "What leaves the device",
+  "Lo que sale del dispositivo",
+  "Was das Gerät verlässt",
+  "機器の外に出るもの",
+  "기기 밖으로 나가는 것"
+ ],
+ "Une recherche sur Internet envoie les mots cherchés à Exa ou à Parallel.": [
+  "An internet search sends the words you search for to Exa or Parallel.",
+  "Una búsqueda en Internet envía las palabras buscadas a Exa o a Parallel.",
+  "Eine Internetsuche sendet die Suchwörter an Exa oder Parallel.",
+  "インターネット検索をすると、検索の言葉がExaまたはParallelに送られます。",
+  "인터넷 검색을 하면 검색어가 Exa나 Parallel로 전송돼요."
+ ],
+ "Vos messages partent à votre serveur d’IA quand vous choisissez une de ses IA.": [
+  "Your messages go to your AI server when you choose one of its AIs.",
+  "Sus mensajes van a su servidor de IA cuando elige una de sus IA.",
+  "Ihre Nachrichten gehen an Ihren KI-Server, wenn Sie eine seiner KIs wählen.",
+  "ご自分のAIサーバーのAIを選ぶと、メッセージはそのサーバーに送られます。",
+  "내 AI 서버의 AI를 고르면 메시지가 그 서버로 전송돼요."
+ ],
+ "Vos messages, et les fichiers du dépôt utiles à la demande, partent chez %@ quand vous choisissez %@.": [
+  "Your messages, and the repository files needed for the request, go to %1$@ when you choose %2$@.",
+  "Sus mensajes, y los archivos del repositorio necesarios para la petición, van a %1$@ cuando elige %2$@.",
+  "Ihre Nachrichten und die für die Anfrage nötigen Dateien des Repositorys gehen an %1$@, wenn Sie %2$@ wählen.",
+  "%2$@ を選ぶと、メッセージと依頼に必要なリポジトリのファイルが %1$@ に送られます。",
+  "%2$@을(를) 고르면 메시지와 요청에 필요한 저장소 파일이 %1$@(으)로 전송됩니다."
+ ],
+ "Votre adresse mail est gardée par Supabase, qui gère les comptes.": [
+  "Your email address is kept by Supabase, which manages the accounts.",
+  "Su dirección de correo la guarda Supabase, que gestiona las cuentas.",
+  "Ihre E-Mail-Adresse wird von Supabase gespeichert, das die Konten verwaltet.",
+  "メールアドレスは、アカウントを管理するSupabaseに保存されます。",
+  "메일 주소는 계정을 관리하는 Supabase에 보관돼요."
+ ],
+ "Aucune discussion n’y est envoyée.": [
+  "No chat is sent there.",
+  "No se envía allí ninguna conversación.",
+  "Es wird kein Gespräch dorthin gesendet.",
+  "会話はそこに送られません。",
+  "대화는 그곳으로 전송되지 않아요."
+ ],
+ "Vos classeurs partagés, et les discussions que vous y partagez, y sont gardés chiffrés : seules les personnes invitées peuvent les lire.": [
+  "Your shared binders, and the chats you share in them, are kept there encrypted: only the people you invite can read them.",
+  "Sus archivadores compartidos, y las conversaciones que comparte en ellos, se guardan ahí cifrados: solo las personas invitadas pueden leerlos.",
+  "Ihre geteilten Mappen und die Gespräche, die Sie darin teilen, liegen dort verschlüsselt: Nur die eingeladenen Personen können sie lesen.",
+  "共有バインダーと、そこで共有した会話は、暗号化してそこに保存されます。読めるのは招待した人だけです。",
+  "공유 바인더와 거기서 공유한 대화는 암호화되어 그곳에 저장됩니다. 초대한 사람만 읽을 수 있습니다."
+ ],
+ "Corrigez ces erreurs :": [
+  "Fix these errors:",
+  "Corrija estos errores:",
+  "Beheben Sie diese Fehler:",
+  "これらのエラーを直してください：",
+  "이 오류들을 고치세요:"
+ ],
+ "Erreurs": [
+  "Errors",
+  "Errores",
+  "Fehlerliste",
+  "エラー",
+  "오류"
+ ],
+ "Effacer la liste": [
+  "Clear the list",
+  "Vaciar la lista",
+  "Liste leeren",
+  "一覧を消去",
+  "목록 비우기"
+ ],
+ "Tout corriger avec Bob": [
+  "Fix everything with Bob",
+  "Corregir todo con Bob",
+  "Alles mit Bob beheben",
+  "すべてBobに直してもらう",
+  "Bob과 모두 고치기"
+ ],
+ "Vos discussions n’ont pas pu être lues": [
+  "Your conversations couldn’t be read",
+  "No se han podido leer sus conversaciones",
+  "Ihre Unterhaltungen konnten nicht gelesen werden",
+  "会話を読み込めませんでした",
+  "대화를 읽을 수 없습니다"
+ ],
+ "Le fichier qui les garde est abîmé. Bob repart avec un fichier neuf et n’a rien effacé : l’ancien est mis de côté.": [
+  "The file that stores them is damaged. Bob is starting with a new file and hasn’t deleted anything: the old one has been set aside.",
+  "El archivo que las guarda está dañado. Bob empieza con un archivo nuevo y no ha borrado nada: el antiguo se ha apartado.",
+  "Die Datei, in der sie gespeichert sind, ist beschädigt. Bob beginnt mit einer neuen Datei und hat nichts gelöscht: Die alte wurde beiseitegelegt.",
+  "保存ファイルが破損しています。Bobは新しいファイルで再開します。何も削除しておらず、古いファイルは別に保管してあります。",
+  "대화를 저장한 파일이 손상되었습니다. Bob은 새 파일로 다시 시작하며 아무것도 삭제하지 않았습니다. 이전 파일은 따로 보관했습니다."
+ ],
+ "Montrer l’ancien fichier": [
+  "Show the old file",
+  "Mostrar el archivo antiguo",
+  "Alte Datei anzeigen",
+  "古いファイルを表示",
+  "이전 파일 보기"
+ ],
+ "2. Copiez-la, puis revenez ici : Bob la prend tout seul.": [
+  "2. Copy it, then come back here: Bob picks it up by himself.",
+  "2. Cópiela y vuelva aquí: Bob la recoge solo.",
+  "2. Kopieren Sie ihn und kommen Sie hierher zurück: Bob übernimmt ihn von selbst.",
+  "2. コピーしてここに戻ると、Bobが自動で取り込みます。",
+  "2. 복사한 뒤 여기로 돌아오면 Bob이 알아서 가져옵니다."
+ ],
+ "Copiées chiffrées entre vos appareils": [
+  "Copied encrypted between your devices",
+  "Copiadas cifradas entre sus dispositivos",
+  "Verschlüsselt zwischen Ihren Geräten kopiert",
+  "暗号化してデバイス間でコピー",
+  "암호화되어 기기 간에 복사됨"
+ ],
+ "L’installation d’une IA ou d’une voix la télécharge chez Hugging Face, qui voit votre adresse Internet, pas vos messages.": [
+  "Installing an AI or a voice downloads it from Hugging Face, which sees your Internet address, not your messages.",
+  "Al instalar una IA o una voz, se descarga de Hugging Face, que ve su dirección de Internet, no sus mensajes.",
+  "Beim Installieren einer KI oder Stimme wird sie von Hugging Face heruntergeladen. Dort ist Ihre Internetadresse sichtbar, nicht Ihre Nachrichten.",
+  "AIや音声のインストール時はHugging Faceからダウンロードします。相手に見えるのはIPアドレスだけで、メッセージは見えません。",
+  "AI나 음성을 설치하면 Hugging Face에서 다운로드합니다. Hugging Face는 인터넷 주소만 볼 수 있고 메시지는 볼 수 없습니다."
+ ],
+ "Avec votre abonnement, %@ lit les fichiers du dépôt utiles à la demande et envoie vos messages chez %@.": [
+  "With your subscription, %@ reads the repository files your request needs and sends your messages to %@.",
+  "Con su suscripción, %@ lee los archivos del repositorio útiles para la petición y envía sus mensajes a %@.",
+  "Mit Ihrem Abo liest %@ die für die Anfrage nötigen Dateien des Repositorys und sendet Ihre Nachrichten an %@.",
+  "サブスクリプションを使う場合、%1$@は依頼に必要なリポジトリのファイルを読み、メッセージを%2$@に送信します。",
+  "구독을 사용하면 %1$@이(가) 요청에 필요한 저장소 파일을 읽고 메시지를 %2$@(으)로 보냅니다."
+ ],
+ "GitHub reçoit le code que vous enregistrez dans vos dépôts en ligne.": [
+  "GitHub receives the code you save to your online repositories.",
+  "GitHub recibe el código que guarda en sus repositorios en línea.",
+  "GitHub erhält den Code, den Sie in Ihren Online-Repositorys speichern.",
+  "オンラインのリポジトリに保存したコードはGitHubに送信されます。",
+  "온라인 저장소에 저장한 코드는 GitHub로 전송됩니다."
+ ],
+ "Une application reliée reçoit les demandes que vous validez, et celles de Bob quand il y lit.": [
+  "A connected app receives the requests you approve, and Bob’s when he reads from it.",
+  "Una aplicación conectada recibe las peticiones que usted aprueba y las de Bob cuando lee en ella.",
+  "Eine verbundene App erhält die Anfragen, die Sie bestätigen, und die von Bob, wenn er dort liest.",
+  "連携したアプリには、あなたが承認した依頼と、Bobが読み取るときの依頼が送信されます。",
+  "연결된 앱은 사용자가 승인한 요청과 Bob이 읽을 때의 요청을 받습니다."
+ ],
+ "Votre voix quand vous dictez : elle part chez %@. Choisissez une dictée sur cet appareil dans Voix et yap pour l’éviter.": [
+  "Your voice when you dictate: it goes to %@. Choose on-device dictation in Voice and yap to avoid this.",
+  "Su voz cuando dicta: se envía a %@. Elija un dictado en este dispositivo en Voz y yap para evitarlo.",
+  "Ihre Stimme beim Diktieren: Sie geht an %@. Wählen Sie unter Stimme und Yap ein Diktat auf diesem Gerät, um das zu vermeiden.",
+  "音声入力時の声は%@に送信されます。避けるには、「音声とヤップ」でこのデバイス上の音声入力を選んでください。",
+  "받아쓰기할 때 음성은 %@(으)로 전송됩니다. 이를 피하려면 음성과 얩에서 이 기기의 받아쓰기를 선택하세요."
+ ],
+ "La dictée du Mac se fait sur cet appareil quand votre langue le permet. Sinon, votre voix part chez Apple.": [
+  "Mac dictation runs on this device when your language allows it. Otherwise, your voice goes to Apple.",
+  "El dictado del Mac se hace en este dispositivo cuando su idioma lo permite. Si no, su voz se envía a Apple.",
+  "Das Mac-Diktat läuft auf diesem Gerät, wenn Ihre Sprache es zulässt. Andernfalls geht Ihre Stimme an Apple.",
+  "Macの音声入力は、対応言語ならこのデバイス上で処理されます。それ以外の場合、音声はAppleに送信されます。",
+  "Mac 받아쓰기는 언어가 지원되면 이 기기에서 처리됩니다. 그렇지 않으면 음성이 Apple로 전송됩니다."
+ ],
+ "%@ reçoit le texte que Bob lit à voix haute.": [
+  "%@ receives the text Bob reads aloud.",
+  "%@ recibe el texto que Bob lee en voz alta.",
+  "%@ erhält den Text, den Bob vorliest.",
+  "Bobが読み上げるテキストは%@に送信されます。",
+  "Bob이 소리 내어 읽는 텍스트는 %@(으)로 전송됩니다."
+ ],
+ "La sauvegarde de vos discussions y est gardée chiffrée : sans votre code, personne ne peut la lire.": [
+  "The backup of your conversations is stored there encrypted: without your code, no one can read it.",
+  "La copia de sus conversaciones se guarda allí cifrada: sin su código, nadie puede leerla.",
+  "Die Sicherung Ihrer Unterhaltungen wird dort verschlüsselt aufbewahrt: Ohne Ihren Code kann sie niemand lesen.",
+  "会話のバックアップは暗号化してそこに保存されます。あなたのコードがなければ誰も読めません。",
+  "대화 백업은 그곳에 암호화되어 보관됩니다. 코드가 없으면 아무도 읽을 수 없습니다."
  ]
 }

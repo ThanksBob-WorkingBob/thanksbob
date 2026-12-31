@@ -190,6 +190,10 @@ enum EssaiCode {
         // Les erreurs d'une commande se soulignent, et le passage choisi se modifie sur place.
         c.volet = .fichiers; await c.montrer("src/prix.js", ligne: 2)
         _ = try? await c.lancer("echo 'src/prix.js(2,3): error TS1: Type inconnu'; false", dossier: dossier); await attendre(5) { !c.fautes.isEmpty }
+        c.listeFautes = true; await photo("erreurs"); c.listeFautes = false
+        let abime = FileManager.default.temporaryDirectory.appending(path: "abime-\(UUID().uuidString.prefix(4)).json"); try? Data("{coupé".utf8).write(to: abime)
+        let (vide, cote) = Abime.lire(abime, SauvegardeCode.self); voir("une sauvegarde abîmée est mise de côté", vide == nil && cote.flatMap { try? String(contentsOf: $0, encoding: .utf8) } == "{coupé")
+        c.rubrique = .prive; let ou = c.page; c.page = .reglages; await photo("sorties"); c.page = ou
         voir("erreurs lues", c.fautes.values.first?.first == .init(p: "src/prix.js", l: 2, t: "Type inconnu"), "\(c.fautes)")
         nonisolated(unsafe) var corps = ""
         c.transport = { q in corps = String(decoding: q.httpBody ?? Data(), as: UTF8.self); return (200, sse(claude([#"{"type":"text_delta","text":"```js\n// Le prix toutes taxes comprises.\n```"}"#], fin: "end_turn"))) }

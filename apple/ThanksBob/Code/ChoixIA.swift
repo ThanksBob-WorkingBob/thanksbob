@@ -135,20 +135,22 @@ struct RelierVue: View {
     @State private var cle = ""
     @State private var panne: String?
     @State private var attend = false
+    @State private var attendue: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 118), spacing: 6)], alignment: .leading, spacing: 6) { ForEach(Fournisseur.allCases) { f in Button { chez = f; panne = nil } label: { HStack { LogoIA(nom: f.famille, cote: 22); Text(f.nom) }.padding(.horizontal, 10).frame(height: 38).background(chez == f ? Palette.touche : .clear, in: .capsule) }.buttonStyle(.plain).accessibilityAddTraits(chez == f ? .isSelected : []) } }
             Text(L("Relier \(chez.nom)")).font(.title2.bold())
             if let o: Abonnement = chez == .anthropic ? .claude : chez == .openai ? .codex : nil { abonnement(o); Text(L("Ou avec une clé, payée au token :")).bold() }
-            Link(L("1. Créez une clé chez \(chez.nom)"), destination: chez.pageCles).foregroundStyle(Palette.accent)
-            Text(L("2. Copiez-la, puis collez-la ici."))
+            Link(L("1. Créez une clé chez \(chez.nom)"), destination: chez.pageCles).foregroundStyle(Palette.accent).simultaneousGesture(TapGesture().onEnded { attendue = chez.rawValue })
+            Text(L("2. Copiez-la, puis revenez ici : Bob la prend tout seul."))
             SecureField(L("Clé \(chez.nom)"), text: $cle).textFieldStyle(.plain).padding(.horizontal, 12).frame(height: 38).cadre(Palette.champ).onSubmit(relier)
             if let panne { Text(panne).foregroundStyle(Palette.rouge) }
             Text(chez != .anthropic && chez != .openai ? L("\(chez.nom) reçoit vos messages et les fichiers utiles, et compte ce que vous utilisez selon ses prix. La clé reste dans le trousseau de ce Mac.") : chez == .anthropic ? L("Anthropic reçoit vos messages et les fichiers utiles, et vous facture au token. Un abonnement Claude ne suffit pas : la clé a son propre crédit. Elle reste dans le trousseau de ce Mac.") : L("OpenAI reçoit vos messages et les fichiers utiles, et vous facture au token. Un abonnement ChatGPT ne suffit pas : la clé a son propre crédit. Elle reste dans le trousseau de ce Mac.")).font(.callout).foregroundStyle(Palette.doux)
             HStack { Spacer(); Button(L("Fermer")) { fermer() }.buttonStyle(Second()).keyboardShortcut(.cancelAction); Button(attend ? L("Connexion…") : L("Relier"), action: relier).buttonStyle(Premier()).disabled(attend || cle.isEmpty) }
         }
         .fixedSize(horizontal: false, vertical: true).environment(\.surVerre, true).padding(22).frame(width: 440).foregroundStyle(Palette.encre).preferredColorScheme(Palette.schema)
+        .modifier(PrendCle(attendue: $attendue) { t in if let f = Fournisseur.deviner(t).flatMap(Fournisseur.init(rawValue:)), f == chez { cle = t; relier() } })
     }
     /// L'abonnement passe par l'outil officiel de l'éditeur, lancé sur ce Mac.
     private func abonnement(_ o: Abonnement) -> some View {
