@@ -121,7 +121,7 @@ extension Abonnement {
     private static func environnement(_ p: String) -> [String: String] { var e = Machine.environnement(); let d = (p as NSString).deletingLastPathComponent; e["PATH"] = d + ":\(NSHomeDirectory())/.local/bin:" + (e["PATH"] ?? ""); e["NO_COLOR"] = "1"; for k in ["CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT"] { e[k] = nil }; return e }
     public static func etats(_ reglages: [String: ReglagesOutil] = [:]) -> [Etat] {
         allCases.compactMap { x in
-            let r = reglages[x.rawValue]; guard let p = x.programme(r?.commande) else { return nil }; let e = x.environnement(p, r), v = Coureur.court(p, ["--version"], e, delai: 15); guard v.code == 0 else { return nil }
+            let r = reglages[x.rawValue]; guard let p = x.programme(r?.commande) else { return nil }; let e = x.environnement(p, r), v = Coureur.court(p, ["--version"], e, delai: 40); guard v.code == 0 else { return nil }
             let c = Coureur.court(p, x == .claude ? ["auth", "status"] : ["login", "status"], e, delai: 15)
             let liste = x == .claude ? [Modele(id: "opus", nom: "Claude Opus"), Modele(id: "sonnet", nom: "Claude Sonnet"), Modele(id: "haiku", nom: "Claude Haiku")] : modelesCodex((try? String(contentsOfFile: (e["CODEX_HOME"] ?? NSHomeDirectory() + "/.codex") + "/models_cache.json", encoding: .utf8)) ?? "")
             return Etat(outil: x, version: String(v.texte.trimmingCharacters(in: .whitespacesAndNewlines).prefix(60)), connecte: connecte(c.code, c.texte), modeles: liste)

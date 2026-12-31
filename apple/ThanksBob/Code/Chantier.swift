@@ -27,7 +27,8 @@ struct MessageCode: Codable, Identifiable, Hashable {
     enum Suite: String, Codable { case attente, ecrit, annule }
     /// Pourquoi le mode Auto a pris cette IA.
     struct Choix: Codable, Hashable { var n: Int, p: Auto.Raison; /// Ce que la même demande aurait coûté de plus avec l'IA la plus forte.
-        var eco: Double?, contre: String?; /// L'IA qui ne répondait pas, et que celle-ci a remplacée.
+        var eco: Double?, contre: String?; /// La personne a pris elle-même cette IA pour ce niveau.
+        var pris: Bool?; /// L'IA qui ne répondait pas, et que celle-ci a remplacée.
         var rel: String? }
     /// Ce que la réponse a consommé.
     struct Compte: Codable, Hashable { var u = Tokens(), dollars: Double? = 0, estime = false }
@@ -64,6 +65,10 @@ struct MessageCode: Codable, Identifiable, Hashable {
     var venu: Venu?
     /// La réponse s'est arrêtée avant la fin, avec la raison si ce n'est pas la personne ; et une demande qui en veut la suite.
     var coupee: String?, suivre: Bool?
+    /// Les mots cherchés sur Internet pour cette demande ; et, sous la réponse, les pages trouvées.
+    var cherche: String?, trouve: Trouve?
+    struct Trouve: Codable, Hashable { var q: String, n: String, s: [Source] }
+    struct Source: Codable, Hashable { var t: String, u: String, h: String }
 }
 /// Une discussion dans un projet.
 struct Fil: Codable, Identifiable, Hashable {
@@ -118,6 +123,10 @@ struct SauvegardeCode: Codable, Equatable {
     var completion: Bool?, petite: String?, voixHaute: Bool?
     /// Plusieurs Claude ensemble, avec Claude Code.
     var ultra: Bool?
+    /// L'IA prise pour chaque niveau du mode Auto (« 0 » : simple), son nom pour le jour où elle n'est plus là, et le serveur d'IA de la personne.
+    var autoChoix: [String: String]?, autoNoms: [String: String]?, serveur: ServeurIA?
+    /// Chercher sur Internet sans demander, ou jamais. Rien : Bob demande.
+    var web: Bool?
     /// La barre de voix et ce qui a été dit.
     var voix: ReglagesVoix?, yaps: [Yap]?
     var confort: Confort?
@@ -145,12 +154,20 @@ struct IA: Identifiable, Hashable {
     var modele: String?
     /// Ses niveaux de réflexion, quand l'outil les dit.
     var niveaux: [String]?
+    /// Elle est sur le serveur de la personne (Ollama, un hébergeur), et si elle voit, quand il le dit.
+    var serveur = false, vue: Bool?
     /// Ultracode : Claude Code partage le travail entre plusieurs Claude. Les petits Claude ne savent pas le faire.
     var ultra: Bool { abo == .claude && modele?.contains("haiku") != true }
-    var surCeMac: Bool { chez == nil && abo == nil }
-    var candidate: Candidate { Candidate(id: id, nom: nom, api: api, chez: chez, mo: mo, fenetre: fenetre) }
+    var surCeMac: Bool { chez == nil && abo == nil && !serveur }
+    var candidate: Candidate { Candidate(id: id, nom: nom, api: abo == nil ? api : modele.map(Self.entier), chez: chez, mo: mo, fenetre: fenetre, abo: abo != nil, serveur: serveur, voit: voit) }
+    /// Le nom entier d'un modèle de Claude Code : « opus » est le dernier Opus.
+    static func entier(_ m: String) -> String { ["opus": "claude-opus-5-6", "sonnet": "claude-sonnet-5-6", "haiku": "claude-haiku-5-5"][m] ?? m }
+    /// Elle lit les images. Un serveur le dit parfois lui-même.
+    var voit: Bool { abo != nil || chez?.voit == true || serveur && vue != false }
+    /// Ce qu'elle partage avec d'autres : son fournisseur, l'outil de son abonnement ou le serveur. Une panne met tout le groupe de côté.
+    var ensemble: String? { abo.map { "cli-" + $0.rawValue } ?? chez?.rawValue ?? (serveur ? "@serveur" : nil) }
     /// Place de lecture, en tokens.
-    var lecture: Int { surCeMac ? 8192 : min(fenetre > 0 ? fenetre : 200_000, 200_000) }
+    var lecture: Int { surCeMac ? 8192 : serveur ? 32768 : min(fenetre > 0 ? fenetre : 200_000, 200_000) }
 }
 
 @MainActor @Observable
@@ -160,16 +177,22 @@ final class Chantier {
     struct Question: Identifiable { let id = UUID(); let titre: String, dit: String, oui: String, danger: Bool, fil: UUID?, rendre: (Bool) -> Void; var toujours: (String, () -> Void)? = nil; /// Montrée en carte au-dessus de la saisie, pas en fenêtre.
         var carte = false }
     /// Un message qui attend la fin de la réponse, avec ce qui y est joint.
-    struct EnAttente { var t: String, piece: String?, nomPiece: String?, images: [Data] = [], repond: Citation? }
+    struct EnAttente { var t: String, piece: String?, nomPiece: String?, images: [Data] = [], repond: Citation?, net = false }
     /// Le message auquel la personne répond, dans chaque discussion.
     var cites: [UUID: Citation] = [:]
     /// Les messages d'une discussion à l'autre qui attendent leur tour.
-    var plis: [PliFil] = [], livre = false
+    var plis: [PliFil] = []
+    var livre = false
     var files = FileAttente<UUID, EnAttente>()
     /// Une réponse en train de se faire. Plusieurs discussions peuvent travailler en même temps.
     @MainActor @Observable final class Cours { var direct = ""; var gestes: [Etape] = []; var prevu: (ia: String, choix: MessageCode.Choix?)?; var surMac = false; var photos: [(String, String)] = []; /// Arrêtée pour laisser passer une autre demande.
         var skills: [SkillServie] = []; /// Ce que Bob joint à la demande : skills et agents.
         @ObservationIgnored var plus = ""
+        /// Ce que la recherche sur Internet a trouvé : une autre IA qui reprend la demande ne cherche pas de nouveau.
+        @ObservationIgnored var trouvee: Recherche.Trouvee?
+        /// Un abonnement n'a pas répondu : jusqu'à quand il se repose, et s'il n'avait encore rien dit.
+        @ObservationIgnored var tombe: Date?
+        @ObservationIgnored var muet = false
         var enchaine = false; /// L'IA a trop de demandes : la suite repart seule plus tard.
         var dort = false; @ObservationIgnored var tache: Task<Void, Never>?
         /// Le dernier geste n'a pas marché.
@@ -360,6 +383,9 @@ final class Chantier {
     @ObservationIgnored private let place: URL
     /// Pour les essais : de quoi répondre sans Internet.
     @ObservationIgnored var transport: Transport = IAEnLigne.internet
+    /// Vers le moteur de recherche. `webDit` : le compte demandé pour chercher n'est rappelé qu'une fois.
+    @ObservationIgnored var envoiWeb: GitHub.Envoi = GitHub.internet
+    @ObservationIgnored var webDit = false
 
     /// Un fichier ouvert dans l'éditeur. `garde` : le texte sur le disque.
     @ObservationIgnored private var ecrits: [String: Task<Void, Never>] = [:]
@@ -372,6 +398,8 @@ final class Chantier {
         TeinteMac.commun.poser(donnees.couleurs ?? Couleurs()); TeinteMac.commun.poser(aise)
         menageCopiesPretes(); phrase = PhrasesBob.autre(donnees.phrase); donnees.phrase = phrase
         if let p = donnees.projets.last { choisir(p.id) }
+        // Les mots du mode Auto se préparent d'avance : la première demande n'attend pas.
+        Task.detached(priority: .utility) { Auto.chauffer() }
     }
     private func garder() {
         ecriture?.cancel()
@@ -431,11 +459,11 @@ final class Chantier {
     func choisir(_ p: UUID) { lieu = p; changerDossier(p); if page == .accueil { Task { await relire() } } }
     func accueillir() { classeurNeuf = nil; page = .accueil; if let lieu { choisir(lieu) } }
     /// La première demande, écrite à l'accueil : une nouvelle discussion dans le projet choisi.
-    func commencer(_ t: String, piece: String? = nil, nomPiece: String? = nil, images: [Data] = []) {
+    func commencer(_ t: String, piece: String? = nil, nomPiece: String? = nil, images: [Data] = [], net: Bool = false) {
         guard let p = projet else {
             // Un classeur sans dépôt, ou rien de choisi : une simple discussion.
             guard classeurNeuf != nil else { return ouvrirDossier() }
-            Task { if let s = await lieuSans(), let q = projet(s) { commencer(t, dans: q, piece: piece, nomPiece: nomPiece, images: images) } }; return
+            Task { if let s = await lieuSans(), let q = projet(s) { commencer(t, dans: q, piece: piece, nomPiece: nomPiece, images: images, net: net) } }; return
         }
         guard !ias.isEmpty else { relier = .anthropic; return }
         // Le classeur demande un worktree par discussion : il est souvent déjà prêt.
@@ -451,10 +479,10 @@ final class Chantier {
         }
         commencer(t, dans: p, piece: piece, nomPiece: nomPiece, images: images)
     }
-    private func commencer(_ t: String, dans p: Projet, piece: String?, nomPiece: String?, images: [Data]) {
+    private func commencer(_ t: String, dans p: Projet, piece: String?, nomPiece: String?, images: [Data], net: Bool = false) {
         let m = modeNeuf, l = plusNeuf.filter { $0 != p.id }; plusNeuf = []; nouveau(p.id)
         if let f = fil { changer(f.id) { $0.mode = m == .agent ? nil : m; $0.plus = l.isEmpty ? nil : l } }
-        envoyer(t, piece: piece, nomPiece: nomPiece, images: images)
+        envoyer(t, piece: piece, nomPiece: nomPiece, images: images, net: net)
     }
     func supprimer(_ id: UUID) {
         files.vider(id); arreter(id); cotes.removeAll { $0 == id }; Images.jeter(donnees.fils.first { $0.id == id }?.messages.flatMap { $0.images ?? [] } ?? [])
@@ -642,7 +670,7 @@ final class Chantier {
     var ias: [IA] {
         var l = Modele.catalogue.filter(etat.installe).map { IA(id: $0.id, nom: $0.nom, api: nil, chez: nil, mo: $0.mo, fenetre: 0) }
         for f in Fournisseur.allCases { l += (donnees.ouvertes[f.rawValue] ?? []).map { IA(id: "p-" + $0.id, nom: $0.nom, api: $0.id, chez: f, mo: 0, fenetre: $0.fenetre) } }
-        return l + iasAbonnees
+        return l + iasServeur + iasAbonnees
     }
     var auto: Bool { donnees.modele == "auto" && !ias.isEmpty }
     func ia(_ id: String?) -> IA? { id.flatMap { i in ias.first { $0.id == i } } }
@@ -651,9 +679,9 @@ final class Chantier {
     func effort(_ x: IA) -> Effort { donnees.efforts[x.id] ?? .medium }
     /// Les niveaux d'une IA, reliée par une clé ou par un abonnement.
     func efforts(_ x: IA) -> [Effort] {
-        if let a = x.api { return Prix.efforts(a) }; guard let o = x.abo else { return [] }
+        if x.serveur { return [] }; if let a = x.api { return Prix.efforts(a) }; guard let o = x.abo else { return [] }
         if let l = x.niveaux { return Effort.allCases.filter { l.contains($0.rawValue) } }
-        return Prix.efforts(o == .codex ? x.modele ?? "gpt-6.2-sol" : ["opus": "claude-opus-5-6", "sonnet": "claude-sonnet-5-6", "haiku": "claude-haiku-5-5"][x.modele ?? "opus"] ?? x.modele!)
+        return Prix.efforts(o == .codex ? x.modele ?? "gpt-6.2-sol" : IA.entier(x.modele ?? "opus"))
     }
     /// Le niveau choisi pour un abonnement. Rien : l'outil garde son propre réglage.
     func effortVoulu(_ x: IA) -> Effort? { donnees.efforts[x.id].flatMap { efforts(x).contains($0) ? $0 : nil } }

@@ -149,7 +149,7 @@ struct DetailsVue: View {
                 if !sans.contains("ia") {
                     titre(L("IA et confidentialité")); let x = c.ia(fil.modele) ?? c.ia
                     HStack(spacing: 8) { if let x { LogoIA(nom: x.nom, cote: 20); Text(x.nom).bold() } else { Text(L("L’IA la plus adaptée est choisie à chaque demande.")) } }
-                    if let x { Label(x.surCeMac ? L("Reste sur cet appareil") : L("Envoyé à \(x.abo?.chez ?? x.chez?.nom ?? x.nom)"), systemImage: x.surCeMac ? "lock.shield" : "cloud").foregroundStyle(Palette.doux) }
+                    if let x { Label(x.surCeMac ? L("Reste sur cet appareil") : L("Envoyé à \(x.serveur ? L("votre serveur") : x.abo?.chez ?? x.chez?.nom ?? x.nom)"), systemImage: x.surCeMac ? "lock.shield" : "cloud").foregroundStyle(Palette.doux) }
                 }
                 if !sans.contains("projet"), let p {
                     titre(L("Dépôt")); Label { Text(c.voile(p.lieu)).lineLimit(2).truncationMode(.middle) } icon: { Image(systemName: p.image) }.help(p.lieu)

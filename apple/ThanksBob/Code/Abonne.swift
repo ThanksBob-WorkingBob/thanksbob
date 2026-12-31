@@ -89,6 +89,8 @@ extension Chantier {
         try Task.checkCancellation()
         if let e = l.erreur ?? (l.bien ? nil : "") {
             m.panne = true; changer(id) { $0.sessions?[o.rawValue] = nil }
+            // Le mode Auto l'évite le temps qu'il faut, et une autre IA reprend si rien n'est arrivé.
+            if e != "regles" { k.tombe = l.limite ?? Date().addingTimeInterval(300); k.muet = l.texte.isEmpty && l.reponse == nil && k.gestes.isEmpty && m.bilan == nil }
             let quoi = e == "regles" ? L("\(o.nom) n’a pas suivi les règles d’accès de Working Bob : je l’ai arrêté. Mettez-le à jour, puis réessayez.") : e == "lent" ? L("\(o.nom) ne répond pas. Réessayez ; si cela dure, reconnectez-le dans Paramètres, Fournisseurs.") : l.limite.map { L("La limite de votre abonnement est atteinte. Elle se termine à \(Heures.heure($0)).") } ?? (e.isEmpty ? L("\(o.nom) s’est arrêté.") : "\(o.nom) : \(e)"); m.texte = [m.texte == e ? "" : m.texte, quoi].filter { !$0.isEmpty }.joined(separator: "\n\n")
         }
     }

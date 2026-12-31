@@ -42,7 +42,8 @@ final class Navigateur: NSObject, WKNavigationDelegate, WKUIDelegate, WKURLSchem
     var choisit = false
     var dessine = false
     var traces: [Trace] = []
-    var outil = Outil.crayon, encre = Navigateur.encres[0]
+    var outil = Outil.crayon
+    var encre = Navigateur.encres[0]
     /// L'élément choisi, et les réglages essayés dessus.
     var element: ElementPage?
     var ecarts: [String: EcartStyle] = [:]

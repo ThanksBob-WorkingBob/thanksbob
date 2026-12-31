@@ -86,10 +86,10 @@ public enum Mcp {
 
 /// Un serveur MCP à une adresse Internet (« streamable HTTP »).
 public actor McpDistant {
-    let url: URL, cle: String?, envoyer: GitHub.Envoi; private var session: String?, n = 0, pret = false
-    public init(_ u: URL, cle: String?, envoyer: @escaping GitHub.Envoi = GitHub.internet) { url = u; self.cle = cle; self.envoyer = envoyer }
+    let url: URL, cle: String?, envoyer: GitHub.Envoi, delai: Double; private var session: String?, n = 0, pret = false
+    public init(_ u: URL, cle: String?, delai: Double = 120, envoyer: @escaping GitHub.Envoi = GitHub.internet) { url = u; self.cle = cle; self.delai = delai; self.envoyer = envoyer }
     private func poste(_ c: J) async throws -> J {
-        var q = URLRequest(url: url, timeoutInterval: 120); q.httpMethod = "POST"; q.httpBody = Data(c.ecrit.utf8)
+        var q = URLRequest(url: url, timeoutInterval: delai); q.httpMethod = "POST"; q.httpBody = Data(c.ecrit.utf8)
         for (k, v) in ["Content-Type": "application/json", "Accept": "application/json, text/event-stream", "MCP-Protocol-Version": "2025-06-18"] { q.setValue(v, forHTTPHeaderField: k) }
         if let cle { q.setValue("Bearer " + cle, forHTTPHeaderField: "Authorization") }; if let session { q.setValue(session, forHTTPHeaderField: "Mcp-Session-Id") }
         let (s, d) = try await envoyer(q); if s == 401 || s == 403 { throw Panne("mcpcle") }; guard 200..<300 ~= s else { pret = false; session = nil; throw Panne("mcp", "HTTP \(s)") }

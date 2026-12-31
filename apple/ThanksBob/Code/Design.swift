@@ -127,7 +127,7 @@ struct GraduationVue: View {
     @Environment(Chantier.self) private var c
     let fil: Fil, vus: VusFil
     @State private var ici: Int?
-    private struct Echange { var q: MessageCode, r: MessageCode? }
+    private struct Echange { var q: MessageCode; var r: MessageCode? }
     private var echanges: [Echange] {
         var l: [Echange] = []; for m in fil.messages { if m.deMoi { l.append(Echange(q: m)) } else if !l.isEmpty { l[l.count - 1].r = m } }; return l
     }

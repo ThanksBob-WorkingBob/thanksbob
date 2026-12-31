@@ -128,7 +128,7 @@ enum EssaiCode {
         let choisie = c.donnees.modele; c.donnees.modele = "auto"; nonisolated(unsafe) var premier = ""
         c.transport = { q in
             let t = String(decoding: q.httpBody ?? Data(), as: UTF8.self), m = t.range(of: #""model":"[^"]+""#, options: .regularExpression).map { String(t[$0]) } ?? ""; if premier.isEmpty { premier = m }
-            return m == premier ? (529, Data(#"{"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}"#.utf8)) : (200, sse(claude([#"{"type":"text_delta","text":"Une autre IA a pris la suite."}"#], fin: "end_turn")))
+            return m == premier ? (529, sse([#"{"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}"#])) : (200, sse(claude([#"{"type":"text_delta","text":"Une autre IA a pris la suite."}"#], fin: "end_turn")))
         }
         c.nouveau(p0.id); c.envoyer("Explique le prix"); await attendre(20) { c.cours.isEmpty }
         if let a = c.fil, c.ias.filter({ $0.chez == .anthropic }).count > 1 { voir("une autre IA reprend en mode Auto", a.messages.count == 2 && a.messages.last?.choix?.rel != nil && a.messages.last?.panne != true, "\(premier) \(a.messages.last?.texte ?? "") \(a.messages.last?.modele ?? "")"); await photo("relais"); c.donnees.fils.removeAll { $0.id == a.id }; c.aller(f0.id) }
@@ -230,7 +230,7 @@ enum EssaiCode {
         await c.chercherReprises(); voir("autres outils cherchés", c.reprises != nil, c.annonce ?? "")
         // Un abonnement : un faux « claude », rangé où l'outil officiel s'installe, change un fichier du dossier.
         let bin = (dossier as NSString).deletingLastPathComponent + "/.local/bin"; _ = try? await c.lancer("mkdir -p '\(bin)' && [ ! -e '\(bin)/claude' ] && cp '\(dossier)/../faux-claude' '\(bin)/claude' && chmod +x '\(bin)/claude'", dossier: dossier)
-        await c.chercherAbonnements(); let abo = c.iasAbonnees.first; voir("abonnement trouvé", abo?.abo == .claude, "\(c.abonnements)")
+        for _ in 0..<3 where c.iasAbonnees.isEmpty { await c.chercherAbonnements() }; let abo = c.iasAbonnees.first; voir("abonnement trouvé", abo?.abo == .claude, "\(c.abonnements)")
         if let abo, let p = c.donnees.projets.first {
             let f = Fil(projet: p.id); c.donnees.fils.append(f); c.changer(f.id) { $0.modele = abo.id }; c.aller(f.id); c.changerProjet(p.id) { $0.direct = false }; c.aise.outilsVus = nil; c.envoyer("Ajoute une ligne", dans: f.id)
             await attendre(20) { c.question != nil }; voir("accord avant le premier travail de l’abonnement", c.question?.carte == true && c.question?.titre.contains("Claude Code") == true, c.question?.titre ?? "-"); await photo("abonnement-accord"); c.repondre(true)
@@ -321,7 +321,7 @@ enum EssaiCode {
         rep = #"[{"t":"Répondre avec un tableau","n":3},{"t":"Les prix sont en euros, taxes comprises.","n":2}]"#; await c.proposerInstructions(k.id); voir("instructions proposées", c.classeur(k.id)?.propositions?.map(\.t) == ["Répondre avec un tableau"], c.annonce ?? "\(String(describing: c.classeur(k.id)?.propositions))")
         c.ouvrirClasseur(k.id, .instructions); await photo("classeur-propositions"); c.changerClasseur(k.id) { $0.trancher(0, oui: false) }; voir("proposition refusée", c.classeur(k.id)?.refusees == ["Répondre avec un tableau"] && c.classeur(k.id)?.instructions.count == 2)
         // Un worktree par discussion.
-        rep = "Prêt."; c.changerClasseur(k.id) { $0.worktree = true }; await c.nouvelleDans(k.id); c.preparerCopies(); await attendre(20) { c.donnees.prets?.isEmpty == false }; c.envoyer("Ajoute la livraison"); await attendre(30) { c.cours.isEmpty && c.fil?.messages.count == 2 }
+        rep = "Prêt."; c.changerClasseur(k.id) { $0.worktree = true }; await c.nouvelleDans(k.id); c.preparerCopies(); await attendre(20) { c.donnees.prets?.isEmpty == false }; c.commencer("Ajoute la livraison"); await attendre(30) { c.cours.isEmpty && c.fil?.messages.count == 2 }
         let q = c.fil.flatMap { c.projet($0.projet) }; voir("un worktree par discussion", q?.copieDe == p.id && c.fil?.classeur == k.id && c.donnees.prets == nil, "\(q?.chemin ?? "?") \(c.annonce ?? "")"); c.changerClasseur(k.id) { $0.worktree = nil }
         if let f1 = c.fil, let q { c.supprimer(f1.id); await c.retirerCopie(q) }
         // Le répartiteur.
@@ -385,11 +385,39 @@ enum EssaiCode {
         // Une réponse trop rapide ne compte pas : la carte vient d'arriver sous la souris.
         var dit: Bool?; c.demander(L("Lancer cette commande ?"), "npm test", oui: L("Lancer"), fil: f.id, carte: true) { dit = $0 }; c.repondreCarte(true); voir("carte : pas de clic trop tôt", dit == nil && c.question != nil)
         await photo("carte-accord"); c.repondreCarte(true); voir("carte acceptée", dit == true && c.question == nil)
-        c.transport = { _ in try await Task.sleep(for: .seconds(2)); return (200, sse(claude([#"{"type":"text_delta","text":"Fait."}"#], fin: "end_turn"))) }
-        c.envoyer("Un"); c.envoyer("Deux"); c.envoyer("Trois"); voir("deux messages en file", c.files.liste(f.id).map(\.t) == ["Deux", "Trois"]); c.files.premier(f.id, 1); await photo("file"); voir("le deuxième passe devant", c.files.liste(f.id).first?.t == "Trois")
+        // La première réponse dure plus que les photos ; les suivantes sont courtes.
+        nonisolated(unsafe) var long = true
+        c.transport = { _ in let s = long ? 120 : 1; long = false; try await Task.sleep(for: .seconds(s)); return (200, sse(claude([#"{"type":"text_delta","text":"Fait."}"#], fin: "end_turn"))) }
+        c.envoyer("Un"); c.envoyer("Deux"); c.envoyer("Trois"); voir("deux messages en file", c.files.liste(f.id).map(\.t) == ["Deux", "Trois"]); c.files.premier(f.id, 1); voir("le deuxième passe devant", c.files.liste(f.id).first?.t == "Trois"); await photo("file")
         c.arreter(f.id); await attendre(10) { !c.occupe(f.id) }; voir("arrêtée : la file attend", c.files.enPause(f.id) && c.files.liste(f.id).count == 2); await photo("file-pause")
         c.reprendreFile(f.id); await attendre(30) { !c.occupe(f.id) && c.files.liste(f.id).isEmpty }; voir("file reprise dans l’ordre", c.filDe(f.id)?.messages.filter(\.deMoi).map(\.texte) == ["Un", "Trois", "Deux"], "\(c.filDe(f.id)?.messages.filter(\.deMoi).map(\.texte) ?? [])")
         c.annonce = L("Déplacée dans \("Boutique")"); c.defaire = {}; await photo("capsule"); c.annonce = nil; c.defaire = nil
+    }
+    /// Une IA par niveau du mode Auto, un serveur d'IA, puis une recherche sur Internet.
+    private static func internet(_ c: Chantier) async {
+        let avant = c.transport, web = c.donnees.web; defer { c.transport = avant; c.envoiWeb = GitHub.internet; c.donnees.web = web }
+        nonisolated(unsafe) var corps = ""
+        c.transport = { q in
+            guard q.url?.host == "localhost" else { return (500, sse([])) }
+            if q.url?.path == "/v1/models" { return (200, AsyncThrowingStream { k in k.yield(#"{"data":[{"id":"qwen3:32b"},{"id":"nomic-embed-text"}]}"#); k.finish() }) }
+            corps = String(decoding: q.httpBody ?? Data(), as: UTF8.self); return (200, sse([#"{"choices":[{"delta":{"content":"Il fera beau [1]."},"finish_reason":"stop"}]}"#]))
+        }
+        voir("adresse du serveur refusée", await c.relierServeur("exemple", "") != nil && c.donnees.serveur == nil)
+        let e = await c.relierServeur("http://localhost:11434", ""); voir("serveur d’IA relié", e == nil && c.iasServeur.map(\.nom) == ["qwen3:32b"], e ?? "\(c.iasServeur)")
+        guard let x = c.iasServeur.first else { return }
+        let choix = c.donnees.autoChoix; c.donnees.autoChoix = ["0": x.id]; voir("mode Auto : l’IA du niveau", c.autoPrend(0)?.id == x.id); c.page = .reglages; c.rubrique = .auto; await photo("auto-niveaux"); c.donnees.autoChoix = choix
+        c.rubrique = .outils; await photo("outils-internet")
+        guard let s = await c.lieuSans() else { return voir("discussion sans dépôt", false) }
+        c.nouveau(s); guard let f = c.fil, let p = c.projet(s) else { return }; c.changer(f.id) { $0.modele = x.id }; c.aller(f.id); c.donnees.web = true
+        c.envoiWeb = { q in
+            let t = String(decoding: q.httpBody ?? Data(), as: UTF8.self); guard t.contains("tools/call") else { return (200, Data(#"{"jsonrpc":"2.0","id":1,"result":{}}"#.utf8)) }
+            let r = "Title: Météo de Lyon\nURL: https://www.exemple.fr/lyon\nPublished: 2026-12-30\nHighlights:\nGrand soleil demain, 9 degrés."
+            return (200, Data((["jsonrpc": "2.0", "id": J.lire(t)?["id"] ?? .nul, "result": ["content": [["type": "text", "text": .texte(r)]]]] as J).ecrit.utf8))
+        }
+        let sansCompte = await c.motsWeb(f, p, "Écris un poème", false); voir("rien à chercher", sansCompte == nil)
+        c.envoyer("Quel temps fera-t-il à Lyon demain ?", dans: f.id, cherche: "météo Lyon demain"); await attendre(20) { !c.occupe(f.id) }
+        let m = c.filDe(f.id)?.messages.last; voir("recherche sur Internet", m?.trouve?.n == "Exa" && m?.trouve?.s.first?.h == "exemple.fr" && corps.contains("Grand soleil") && corps.contains("qwen3:32b"), "\(m?.texte ?? "-") \(corps.prefix(300))"); await photo("internet")
+        c.supprimer(f.id); c.quitterServeur(); voir("serveur retiré", c.iasServeur.isEmpty)
     }
     /// Des documents joints : leur texte est lu sur ce Mac.
     private static func documents() async {
@@ -579,7 +607,7 @@ enum EssaiCode {
         await attendre(5) { c.question != nil }; voir("accord demandé avant une commande", c.question != nil && c.commandes.isEmpty); c.repondre(true)
         let s = try? await t.value; voir("commande lancée dans le projet", s?.fin == 0 && s?.t.contains("42vrai") == true && s?.t.contains((dossier as NSString).lastPathComponent) == true, "\(String(describing: s))")
         await travail(c, dossier)
-        let transport = c.transport; await classeurs(c); await skills(c); await documents(); dessins(c); await attentes(c); await sousReponse(c); await parlee(c); c.transport = transport
+        let transport = c.transport; await classeurs(c); await skills(c); await documents(); dessins(c); await attentes(c); await internet(c); await sousReponse(c); await parlee(c); c.transport = transport
         await aides(c, dossier)
         // Terminal.
         c.terminal(); try? await Task.sleep(for: .seconds(3)); c.sessions.last?.taper(Data("echo $((40+3))vrai\n".utf8))

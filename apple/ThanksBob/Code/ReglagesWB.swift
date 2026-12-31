@@ -6,10 +6,10 @@ import SwiftUI
 // Les réglages de Working Bob, rangés comme sur PC : les rubriques à gauche, les réglages à droite.
 
 enum Rubrique: String, CaseIterable {
-    case general, apparence, clavier, fournisseurs, usage, savoir, skills, mcp, navigateur, discussion, convs, voix, captures, archives, projets, editeur, versions, copies, taches, nuit, flux, appareils, distants, partage, compte, prive, bien, maintenance, labo, propos
+    case general, apparence, clavier, fournisseurs, auto, usage, outils, savoir, skills, mcp, navigateur, discussion, convs, voix, captures, archives, projets, editeur, versions, copies, taches, nuit, flux, appareils, distants, partage, compte, prive, bien, maintenance, labo, propos
     var nom: String {
         switch self {
-        case .general: L("Général"); case .apparence: L("Apparence"); case .clavier: L("Raccourcis clavier"); case .fournisseurs: L("Fournisseurs"); case .usage: L("Utilisation"); case .savoir: L("Savoir"); case .skills: "Skills"; case .mcp: L("Serveurs MCP"); case .navigateur: L("Navigateur")
+        case .general: L("Général"); case .apparence: L("Apparence"); case .clavier: L("Raccourcis clavier"); case .fournisseurs: L("Fournisseurs"); case .auto: L("Mode Auto"); case .usage: L("Utilisation"); case .outils: L("Outils"); case .savoir: L("Savoir"); case .skills: "Skills"; case .mcp: L("Serveurs MCP"); case .navigateur: L("Navigateur")
         case .discussion: L("Discussion"); case .convs: L("Habitudes"); case .voix: L("Voix et yap"); case .captures: L("Captures d’écran"); case .archives: L("Archives")
         case .projets: L("Dépôts"); case .editeur: L("Éditeur"); case .versions: L("Modifications et GitHub"); case .copies: L("Worktrees"); case .taches: L("Agents"); case .nuit: L("Travail de nuit"); case .flux: L("Suites d’étapes")
         case .appareils: L("Appareils et simulateurs"); case .distants: L("Environnements distants"); case .partage: L("Partage et tunnels")
@@ -19,7 +19,7 @@ enum Rubrique: String, CaseIterable {
     }
     var image: String {
         switch self {
-        case .general: "switch.2"; case .apparence: "paintpalette"; case .clavier: "keyboard"; case .fournisseurs: "sparkles"; case .usage: "gauge.with.dots.needle.33percent"; case .savoir: "books.vertical"; case .skills: "book"; case .mcp: "powerplug"; case .navigateur: "globe"
+        case .general: "switch.2"; case .apparence: "paintpalette"; case .clavier: "keyboard"; case .fournisseurs: "sparkles"; case .auto: "wand.and.sparkles"; case .usage: "gauge.with.dots.needle.33percent"; case .outils: "cube"; case .savoir: "books.vertical"; case .skills: "book"; case .mcp: "powerplug"; case .navigateur: "globe"
         case .discussion: "bubble.left"; case .convs: "bubble.left.and.bubble.right"; case .voix: "mic"; case .captures: "camera.viewfinder"; case .archives: "archivebox"
         case .projets: "folder"; case .editeur: "pencil"; case .versions: "arrow.triangle.branch"; case .copies: "square.on.square"; case .taches: "clock"; case .nuit: "moon"; case .flux: "forward"
         case .appareils: "iphone"; case .distants: "terminal"; case .partage: "link"
@@ -27,7 +27,7 @@ enum Rubrique: String, CaseIterable {
         case .prive: "lock"; case .maintenance: "wrench.and.screwdriver"; case .labo: "frying.pan"; case .propos: "info.circle"
         }
     }
-    static var groupes: [(nom: String, l: [Rubrique])] { [("", [.general, .apparence, .clavier]), (L("IA"), [.fournisseurs, .usage, .savoir, .skills, .mcp, .navigateur]), (L("Discussions"), [.discussion, .convs, .voix, .captures, .archives]), (L("Code"), [.projets, .editeur, .versions, .copies]), (L("Travail automatique"), [.taches, .nuit, .flux]), (L("Autres appareils"), [.appareils, .distants, .partage]), (L("Compte"), [.compte, .prive, .bien]), (L("Aide et maintenance"), [.maintenance, .labo, .propos])] }
+    static var groupes: [(nom: String, l: [Rubrique])] { [("", [.general, .apparence, .clavier]), (L("IA"), [.fournisseurs, .auto, .usage, .outils, .savoir, .skills, .mcp, .navigateur]), (L("Discussions"), [.discussion, .convs, .voix, .captures, .archives]), (L("Code"), [.projets, .editeur, .versions, .copies]), (L("Travail automatique"), [.taches, .nuit, .flux]), (L("Autres appareils"), [.appareils, .distants, .partage]), (L("Compte"), [.compte, .prive, .bien]), (L("Aide et maintenance"), [.maintenance, .labo, .propos])] }
 }
 /// Un réglage, retrouvé par son nom dans la recherche.
 struct Rang: Identifiable { let titre: String, vue: AnyView; var id: String { titre }; init<V: View>(_ t: String, @ViewBuilder _ v: () -> V) { titre = t; vue = AnyView(v()) } }
@@ -41,6 +41,7 @@ struct ReglagesWB: View {
     @State private var licences = false
     @State private var langue = Langue.ici
     @State private var variables: Abonnement?
+    @State private var serveur = false
     @FocusState private var loupe: Bool
 
     private func sans(_ t: String) -> String { t.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil) }
@@ -73,6 +74,7 @@ struct ReglagesWB: View {
         .sheet(isPresented: $legal) { InfosLegales() }
         .sheet(isPresented: $licences) { LicencesVue() }
         .sheet(item: $variables) { VariablesOutil(o: $0) }
+        .sheet(isPresented: $serveur) { ServeurVue() }
     }
     @ViewBuilder private var page: some View {
         switch c.rubrique {
@@ -148,6 +150,8 @@ struct ReglagesWB: View {
         case .general: general
         case .apparence: apparence
         case .fournisseurs: fournisseurs
+        case .auto: niveauxAuto
+        case .outils: outils
         case .navigateur: pagesWeb
         case .discussion: discussion
         case .convs: convs
@@ -317,9 +321,52 @@ struct ReglagesWB: View {
             nombre(L("Retirer les copies inactives"), "", \.copjours, 0, [(0, L("Jamais")), (7, L("7 jours")), (30, L("30 jours")), (90, L("90 jours"))]),
             bouton(L("Faire le ménage maintenant"), L("Seules les copies créées par Working Bob sont retirées, jamais celles qui contiennent un travail non enregistré. La branche reste."), L("Lancer")) { Task { let n = await c.menageCopies(); c.annonce = n == 0 ? L("Rien à retirer.") : L("Copies retirées : \(String(n))") } }]),
     ] }
+    private var rangServeur: Rang {
+        let n = c.donnees.serveur?.l.count ?? 0
+        return bouton(L("Serveur d’IA"), n == 0 ? L("Ollama ou un hébergeur") : n == 1 ? L("Une IA disponible") : L("\(String(n)) IA disponibles"), n == 0 ? L("Relier") : L("Changer")) { serveur = true }
+    }
+    private var outils: [Carte] {
+        [Carte(L("Chercher sur Internet"), [Rang(L("Chercher sur Internet")) {
+            Picker(selection: Binding { c.donnees.web.map { $0 ? "oui" : "non" } ?? "" } set: { c.donnees.web = $0.isEmpty ? nil : $0 == "oui" }) { Text(L("Demander")).tag(""); Text(L("Auto")).tag("oui"); Text(L("Jamais")).tag("non") } label: { Text(L("Chercher sur Internet")); Text(L("Dans une discussion sans dépôt. Seuls vos mots partent, vers Exa, un moteur de recherche.")) }
+        }]), Carte(L("Souvenirs"), [lie(L("Utiliser mes souvenirs"), "", Binding { etat.donnees.memoireActive } set: { etat.donnees.memoireActive = $0 })]), Carte(L("Autres IA"), [rangServeur])]
+    }
+
+    // MARK: Le mode Auto
+
+    /// Les IA rangées comme dans la liste : par fournisseur, abonnement, serveur, puis ce Mac.
+    private var parties: [(nom: String, l: [IA])] {
+        var r: [(nom: String, l: [IA])] = []
+        for x in c.ias {
+            let n = x.abo.map { L("\($0.chez), avec votre abonnement") } ?? x.chez?.nom ?? (x.serveur ? L("Votre serveur") : L("Sur cet appareil"))
+            if let i = r.firstIndex(where: { $0.nom == n }) { r[i].l.append(x) } else { r.append((n, [x])) }
+        }
+        return r
+    }
+    private func niveauAuto(_ n: Int, _ ex: String) -> Rang {
+        let k = String(n), v = c.donnees.autoChoix?[k] ?? "", parti = !v.isEmpty && c.ia(v) == nil
+        let b = Binding<String> { v } set: { x in
+            var d = c.donnees.autoChoix ?? [:]; d[k] = x.isEmpty ? nil : x; c.donnees.autoChoix = d.isEmpty ? nil : d
+            if let y = c.ia(x) { c.donnees.autoNoms = (c.donnees.autoNoms ?? [:]).merging([x: y.nom]) { $1 } } else if d.isEmpty { c.donnees.autoNoms = nil }
+        }
+        return Rang(Auto.niveaux[n]) {
+            Picker(selection: b) {
+                Text(L("Automatique : \(c.autoPrend(n, seul: true)?.nom ?? "-")")).tag("")
+                if parti { Text(L("\(c.donnees.autoNoms?[v] ?? v) (indisponible)")).tag(v) }
+                ForEach(parties, id: \.nom) { p in Section(p.nom) { ForEach(p.l) { x in Text(x.nom).tag(x.id) } } }
+            } label: { Text(Auto.niveaux[n]); Text(ex) }
+        }
+    }
+    private var niveauxAuto: [Carte] {
+        let dit = Rang(L("Mode Auto")) { Text(L("Bob classe chaque demande sur cet appareil, aussitôt et sans dépenser de token, puis prend l’IA de son niveau. Si elle ne peut pas répondre, une autre la remplace.")).foregroundStyle(.secondary) }
+        guard c.ias.count > 1 else { return [Carte("", [dit, Rang(L("Deux IA")) { Text(L("Le mode Auto demande au moins deux IA. Reliez-en une autre, ou installez-la.")) }])] }
+        var l = [niveauAuto(0, L("Une question, une traduction, un petit changement")), niveauAuto(1, L("Créer, corriger, expliquer, écrire")), niveauAuto(2, L("Une application entière, la sécurité, un grand changement"))]
+        if c.donnees.autoChoix != nil { l.append(Rang(L("Tout remettre en automatique")) { Button(L("Tout remettre en automatique")) { c.donnees.autoChoix = nil; c.donnees.autoNoms = nil } }) }
+        return [Carte("", [dit]), Carte(L("L’IA de chaque niveau"), l)]
+    }
+
     private var fournisseurs: [Carte] {
         var r = [Carte(L("Avec une clé API"), Fournisseur.allCases.map { f in Rang(f.nom) { LabeledContent { Button((c.donnees.ouvertes[f.rawValue] ?? []).isEmpty ? L("Relier") : L("Changer")) { c.relier = f }; if !(c.donnees.ouvertes[f.rawValue] ?? []).isEmpty { Button(L("Retirer")) { c.debrancher(f) } } } label: { HStack(spacing: 8) { LogoIA(nom: f.famille, cote: 20); Text(f.nom) }; if !(c.donnees.ouvertes[f.rawValue] ?? []).isEmpty { Text(L("Reliée")) } } } }),
-            Carte(L("Autres IA"), [bouton(L("IA installées et en ligne"), "", L("Ouvrir")) { etat.listeIA = true }]),
+            Carte(L("Autres IA"), [bouton(L("IA installées et en ligne"), "", L("Ouvrir")) { etat.listeIA = true }, rangServeur]),
             Carte(L("Petits textes"), [Rang(L("IA qui écrit les titres et les messages de version")) { Picker(selection: Binding { c.donnees.petite ?? "" } set: { c.donnees.petite = $0.isEmpty ? nil : $0 }) { Text(L("La moins chère")).tag(""); ForEach(c.ias.filter { $0.abo == nil }) { Text($0.nom).tag($0.id) } } label: { Text(L("IA qui écrit les titres et les messages de version")); Text(L("Une petite demande de plus à chaque fois. Prenez la moins chère.")) } }])]
         for (o, cmd, dir, ex, opt) in [(Abonnement.claude, "claude", "~/.claude", "sonnet", "--add-dir ../commun"), (.codex, "codex", "~/.codex", "", "--search")] {
             let e = c.abonnements.first { $0.outil == o }, n = o.nom

@@ -203,6 +203,7 @@ extension Auto {
         case .travail: L("Il faut créer, corriger ou expliquer.")
         case .complexe: L("Gros travail : conception, sécurité, tout un dépôt…")
         case .code: L("Elle contient du code.")
+        case .photo: L("Elle contient une photo.")
         case .etapes: L("Elle a plusieurs étapes ou plusieurs fichiers.")
         case .long: L("Le texte est long.")
         case .suite: L("Suite de la demande d’avant.")

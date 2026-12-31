@@ -424,7 +424,9 @@ private struct ReponseVue: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let e = m.etapes?.filter({ c.aise.etapes != "rate" || $0.rate == true }), !e.isEmpty, c.aise.etapes != "zen" { DisclosureGroup(isExpanded: Binding { etapes != (c.aise.etapes == "1" || c.aise.etapes == "rate") } set: { etapes = $0 != (c.aise.etapes == "1" || c.aise.etapes == "rate") }) { VStack(alignment: .leading, spacing: 7) { ForEach(Array(e.enumerated()), id: \.offset) { _, x in EtapeVue(e: x) } }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8) } label: { Text(c.aise.etapes == "rate" ? e.count > 1 ? L("\(String(e.count)) étapes ratées") : L("Une étape ratée") : e.count > 1 ? L("\(String(e.count)) étapes") : L("Une étape")).foregroundStyle(Palette.doux).font(.wb(size: 13)) } }
-            if !m.texte.isEmpty { TexteIA(t: m.texte).foregroundStyle(m.panne == true ? Palette.rouge : Palette.encre) }
+            if let r = m.trouve { Text(L("Recherche : « \(c.voile(r.q)) »")).font(.callout).foregroundStyle(Palette.doux) }
+            if !m.texte.isEmpty { TexteIA(t: m.trouve.map { Recherche.renvois(m.texte, $0.s.map(\.u)) } ?? m.texte).foregroundStyle(m.panne == true ? Palette.rouge : Palette.encre) }
+            if let l = m.trouve?.s, !l.isEmpty, m.panne != true { SourcesVue(l: l) }
             if let r = m.choix?.rel, m.panne != true { Text(L("\(r) ne répondait pas : \(m.modele ?? "") a répondu.")).font(.callout).foregroundStyle(Palette.doux) }
             if let r = m.coupee { HStack { Text(L("Réponse interrompue.") + (r.isEmpty ? "" : " " + r)).foregroundStyle(Palette.doux); if derniere, !c.occupe(fil.id) { Button(L("Continuer")) { c.envoyer(Chantier.voulue, dans: fil.id, suivre: true) }.buttonStyle(Second()) } }.font(.callout) }
             ForEach(Array((m.images ?? []).enumerated()), id: \.offset) { i, n in photo(n, m.legendes.flatMap { $0.indices.contains(i) ? $0[i] : nil } ?? "") }
@@ -446,7 +448,7 @@ private struct ReponseVue: View {
             if etroit, m.suite == .ecrit || m.suite == .annule { HStack(spacing: 8) { suite }.font(.wb(size: 12)) }
             HStack(spacing: 8) {
                 if !etroit { suite }
-                if let x = m.modele { Button { choix = m.choix != nil } label: { HStack(spacing: 6) { LogoIA(nom: x, cote: 16); Text(x + (m.choix.map { " · Auto · " + Auto.niveaux[$0.n] } ?? "")).lineLimit(1) } }.buttonStyle(.plain).popover(isPresented: $choix) { if let k = m.choix { VStack(alignment: .leading, spacing: 6) { Text(Auto.dire(k.p)); if let e = k.eco, let q = k.contre { Text(L("Économie estimée") + " : " + L("\(Chiffres.argent(e)) de moins qu’avec \(q)")).foregroundStyle(Palette.doux) } }.padding(14).foregroundStyle(Palette.encre) } } }
+                if let x = m.modele { Button { choix = m.choix != nil } label: { HStack(spacing: 6) { LogoIA(nom: x, cote: 16); Text(x + (m.choix.map { " · Auto · " + Auto.niveaux[$0.n] } ?? "")).lineLimit(1) } }.buttonStyle(.plain).popover(isPresented: $choix) { if let k = m.choix { VStack(alignment: .leading, spacing: 6) { Text(Auto.dire(k.p)); if k.pris == true { Text(L("Votre choix, dans les paramètres")).foregroundStyle(Palette.doux) }; if let e = k.eco, let q = k.contre { Text(L("Économie estimée") + " : " + L("\(Chiffres.argent(e)) de moins qu’avec \(q)")).foregroundStyle(Palette.doux) } }.padding(14).foregroundStyle(Palette.encre) } } }
                 if let k = m.compte, c.aise.sanscout != true { Button(L("\(Chiffres.nombre(k.u.i + k.u.c + k.u.w + k.u.o)) tokens") + (k.dollars.map { $0 > 0 && !etroit ? " · " + Chiffres.argent($0) : "" } ?? "")) { compte = true }.buttonStyle(.plain).lineLimit(1).fixedSize().popover(isPresented: $compte) { CompteVue(nom: m.modele ?? "", k: k) } }
                 if let l = m.skills { ForEach(l, id: \.self) { x in Button { c.feuilleSkill = .reponse(fil.id, m.id) } label: { Label(x.n, systemImage: "book").lineLimit(1) }.buttonStyle(.plain).help(x.a == 2 ? L("Lue par l’IA") : x.a == 1 ? L("Choisie par Bob") : L("Demandée par vous")) } }
                 Spacer()
@@ -491,6 +493,9 @@ private struct Saisie: View {
     @State private var environ = false
     @State private var copie = false
     @State private var nomCopie = ""
+    /// Chercher sur Internet pour le prochain message. Sans dépôt seulement : comme sur PC.
+    @State private var net = false
+    private var libre: Bool { projet.map { $0.sans == true } ?? (c.classeurNeuf != nil) }
     /// Le projet de cette discussion, même quand elle est montrée à côté.
     private var projet: Projet? { fil.flatMap { f in c.donnees.projets.first { $0.id == f.projet } } ?? c.projet }
     private var mode: Mode { fil == nil ? c.modeNeuf : fil?.mode ?? .agent }
@@ -569,6 +574,7 @@ private struct Saisie: View {
                         Button(L("La même demande à plusieurs IA")) { c.concours = true }.disabled(c.projet == nil || c.occupe(fil?.id))
                     } label: { Label(L("Ajouter"), systemImage: "plus").labelStyle(Serre(oui: serre)) }.menuStyle(.button).buttonStyle(Second()).menuIndicator(.hidden).fixedSize().repere(.ajouter)
                     Menu { ForEach(Mode.allCases, id: \.self) { m in Button { poser(m) } label: { Label(m.dit, systemImage: m.image) } } } label: { Label(mode.nom, systemImage: mode.image).labelStyle(Serre(oui: serre)) }.menuStyle(.button).buttonStyle(Second()).fixedSize().help(L("Mode suivant : ⇧ Tab"))
+                    if libre { Button { if c.compte.connecte { net.toggle() } else { Task { await c.compteWeb() } } } label: { Label(L("Internet"), systemImage: "globe").labelStyle(Serre(oui: serre)).foregroundStyle(net ? Palette.accent : Palette.encre) }.buttonStyle(Second()).fixedSize().help(L("Chercher sur Internet")).accessibilityLabel(L("Chercher sur Internet")).accessibilityAddTraits(net ? .isSelected : []) }
                     Spacer()
                     // La barre de voix a déjà le micro.
                     if c.donnees.voix?.barre == false, fil?.id == c.fil?.id { let y = Voix.commune.moment == .yap; Bouton(y ? "mic.fill" : "mic", y ? L("J’ai fini") : L("Parler sans s’arrêter"), actif: y) { Voix.commune.dicter() }.repere(.micro) }
@@ -642,7 +648,7 @@ private struct Saisie: View {
                 if type?.conforms(to: .audio) == true { await ecouter(u); continue }
                 c.annonce = L("Lecture de \(n)")
                 do {
-                    let d = try await Document.lire(u, voit: c.auto || c.ia?.chez?.voit == true)
+                    let d = try await Document.lire(u, voit: c.auto || c.ia?.voit == true)
                     images += d.images.prefix(max(0, Papiers.imagesMax - images.count)); if !d.texte.isEmpty { ajouter(n, String(d.texte.prefix(200_000))) }
                     if let k = d.coupe { dits.append(L("\(n) : pages 1 à \(String(k.0)) sur \(String(k.1)) jointes.")) }
                 } catch { dits.append(Document.dit(error, n)) }
@@ -704,10 +710,10 @@ private struct Saisie: View {
             if c.aise.relance == "non" { c.annonce = L("Attendez la fin de la réponse."); return }
             guard c.files.liste(f.id).count < FileAttente<UUID, Chantier.EnAttente>.max else { c.annonce = L("La file d’attente est pleine : \(String(FileAttente<UUID, Chantier.EnAttente>.max)) messages."); return }
             let arrete = (c.aise.relance == "stop") != inverse; if !arrete, c.files.liste(f.id).isEmpty { c.annonce = L("Message en attente : il partira quand Bob aura fini.") }
-            c.envoyer(t, piece: piece?.texte, nomPiece: piece?.nom, images: images, dans: f.id, arrete: arrete, repond: c.cites.removeValue(forKey: f.id)); texte = ""; enCours = ""; piece = nil; images = []; return
+            c.envoyer(t, piece: piece?.texte, nomPiece: piece?.nom, images: images, dans: f.id, arrete: arrete, repond: c.cites.removeValue(forKey: f.id), net: net && libre); texte = ""; enCours = ""; piece = nil; images = []; net = false; return
         }
-        if fil == nil { let pret = c.projet != nil; c.commencer(t, piece: piece?.texte, nomPiece: piece?.nom, images: images); if !pret { return } } else { c.envoyer(t, piece: piece?.texte, nomPiece: piece?.nom, images: images, dans: fil?.id, repond: fil.flatMap { c.cites.removeValue(forKey: $0.id) }) }
-        texte = ""; enCours = ""; piece = nil; images = []
+        if fil == nil { let pret = c.projet != nil; c.commencer(t, piece: piece?.texte, nomPiece: piece?.nom, images: images, net: net && libre); if !pret { return } } else { c.envoyer(t, piece: piece?.texte, nomPiece: piece?.nom, images: images, dans: fil?.id, repond: fil.flatMap { c.cites.removeValue(forKey: $0.id) }, net: net && libre) }
+        texte = ""; enCours = ""; piece = nil; images = []; net = false
     }
 }
 #endif

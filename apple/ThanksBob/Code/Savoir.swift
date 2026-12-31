@@ -105,11 +105,10 @@ extension Chantier {
         ia(donnees.petite) ?? ias.filter { $0.api != nil }.min { a, b in (Prix.de(a.api!)?.recus ?? 1e9) < (Prix.de(b.api!)?.recus ?? 1e9) } ?? ias.first { $0.abo == nil }
     }
     func courte(_ x: IA, _ s: String, _ t: String, max: Int, effort: Effort = .low) async throws -> String {
-        if let chez = x.chez, let api = x.api {
-            guard reste else { throw RefusIA(statut: 0, dit: "budget") }
-            guard let cle = cleDe(chez) else { throw RefusIA(statut: 401) }
-            let qui = self
-            return try await IAEnLigne(chez, cle: cle, envoyer: transport).repondre(api, systeme: s, messages: [(true, t)], max: max, effort: effort, texte: { _ in }, mesure: { a, u, e in Self.surPrincipal { _ = qui.donnees.journal.noter(a, u, estime: e) } }, permis: { Self.surPrincipal { qui.reste } })
+        if let y = try enLigne(x), let api = x.api {
+            guard x.serveur || reste else { throw RefusIA(statut: 0, dit: "budget") }
+            let qui = self, gratuit = x.serveur, nom = x.id
+            return try await y.repondre(api, systeme: s, messages: [(true, t)], max: max, effort: effort, texte: { _ in }, mesure: { a, u, e in Self.surPrincipal { _ = qui.donnees.journal.noter(gratuit ? nom : a, u, gratuit: gratuit, estime: e) } }, permis: { Self.surPrincipal { gratuit || qui.reste } })
         }
         guard let m = Modele.trouver(x.id), !cours.values.contains(where: \.surMac) else { throw CancellationError() }
         var r = ""; for try await d in Moteur.commun.repondre(fichier: m.place, gabarit: m.gabarit, consigne: s, echanges: [Echange(deMoi: true, texte: t)], taille: x.lecture, max: min(max, 3000)) { r = d }; return r
@@ -132,7 +131,7 @@ extension Chantier {
         do {
             guard let n = Proposer.code(try await courte(x, s, d, max: 12000, effort: .medium)) else { annonce = L("L’IA n’a pas rendu de code. Réessayez."); return }
             if retouche?.p == k.p, retouche?.r == k.r { retouche?.apres = n }
-        } catch { annonce = x.chez.map { Self.panne(error, $0) } ?? L("L’IA n’a pas rendu de code. Réessayez.") }
+        } catch { annonce = x.chez != nil || x.serveur ? dire(error, x) : L("L’IA n’a pas rendu de code. Réessayez.") }
     }
     func garderRetouche() {
         guard let k = retouche, let n = k.apres, let t = textes[k.p]?.h as NSString?, k.r.upperBound <= t.length, t.substring(with: k.r) == k.avant else { retouche = nil; annonce = L("Le texte a changé entre-temps. Redemandez."); return }

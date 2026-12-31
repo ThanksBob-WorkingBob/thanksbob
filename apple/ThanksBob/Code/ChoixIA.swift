@@ -10,13 +10,14 @@ struct ChoixIA: View {
     @State private var cherche = ""
     @FocusState private var saisie: Bool
 
-    private func lieu(_ x: IA) -> String { x.abo != nil ? "abo" : x.chez?.rawValue ?? "ici" }
+    private func lieu(_ x: IA) -> String { x.abo != nil ? "abo" : x.serveur ? "serveur" : x.chez?.rawValue ?? "ici" }
     /// Les favoris de la personne. Sans favori : l'IA actuelle, puis la meilleure de chaque fournisseur.
     private var favoris: [IA] {
         let l = c.ias, f = c.donnees.favoris.compactMap { id in l.first { $0.id == id } }; if !f.isEmpty { return f }
         var t = c.ia.map { [$0] } ?? [], vus = Set(t.map(lieu))
         for f in Fournisseur.allCases where !vus.contains(f.rawValue) { let k = l.filter { $0.chez == f }; if let a = Prix.conseillee(k.compactMap(\.api)), let x = k.first(where: { $0.api == a }) { t.append(x); vus.insert(f.rawValue) } }
         if !vus.contains("ici"), let x = l.last(where: \.surCeMac) { t.append(x) }
+        if let x = l.first(where: \.serveur), !t.contains(x) { t.append(x) }
         for o in Abonnement.allCases { if let x = l.first(where: { $0.abo == o }), !t.contains(x) { t.append(x) } }
         return t
     }
@@ -33,6 +34,7 @@ struct ChoixIA: View {
                 rail("favoris", L("Favoris")) { Image(systemName: "star") }
                 rail("ici", L("Sur cet appareil")) { Image(systemName: "laptopcomputer") }
                 if c.ias.contains(where: { $0.abo != nil }) { rail("abo", L("Avec votre abonnement")) { Image(systemName: "person.crop.circle.badge.checkmark") } }
+                if c.ias.contains(where: \.serveur) { rail("serveur", L("Votre serveur")) { Image(systemName: "server.rack") } }
                 ForEach(Fournisseur.allCases) { f in rail(f.rawValue, f.famille) { LogoIA(nom: f.famille, cote: 24) } }
             }
             .font(.wb(size: 16)).padding(.vertical, 10).frame(width: 60) }.scrollIndicators(.never).frame(width: 60)
@@ -99,11 +101,12 @@ struct ChoixIA: View {
             Trait().padding(.bottom, 6)
             if c.auto {
                 ForEach(0..<3, id: \.self) { n in
-                    if let x = Auto.choisir(n, c.ias.map(\.candidate), .init(projet: true)) {
+                    if let x = c.autoPrend(n) {
                         VStack(alignment: .leading, spacing: 4) { Text(Auto.niveaux[n]).font(.wb(size: 11.5)).foregroundStyle(Palette.doux); HStack { LogoIA(nom: x.nom, cote: 22); Text(x.nom).lineLimit(1) } }.padding(.bottom, 8)
                     }
                 }
                 Text(L("Bob classe votre demande sur cet appareil, sans dépenser de token. Il compare ensuite les prix.")).font(.wb(size: 11.5)).foregroundStyle(Palette.doux)
+                Button(L("Choisir l’IA de chaque niveau")) { fermer(); c.rubrique = .auto; c.page = .reglages }.buttonStyle(Second()).padding(.top, 6)
             } else if let x = c.ia {
                 let l = c.efforts(x), ici = x.abo == nil ? c.effort(x) : c.effortVoulu(x)
                 if x.abo != nil, !l.isEmpty { niveau(L("Celle de l’outil"), ici == nil) { c.donnees.efforts[x.id] = nil } }

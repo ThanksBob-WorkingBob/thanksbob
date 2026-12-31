@@ -83,7 +83,7 @@ extension Chantier {
             if l.isEmpty, aise.sansskauto != true, !t.hasPrefix("/"), let y = Skill.choisir(t, toutes.filter { !surAppel($0) && !deja($0, x.abo) }, aise.skapp ?? [:]) { l = [y]; seul = true }
         }
         guard !l.isEmpty else { return "" }
-        let max = x.chez != nil || x.abo != nil ? 20000 : 5000, args = t.replacingOccurrences(of: #"^/[a-z0-9-]+\s*"#, with: "", options: .regularExpression).trimmingCharacters(in: .whitespacesAndNewlines); var r = ""
+        let max = !x.surCeMac ? 20000 : 5000, args = t.replacingOccurrences(of: #"^/[a-z0-9-]+\s*"#, with: "", options: .regularExpression).trimmingCharacters(in: .whitespacesAndNewlines); var r = ""
         for y in l {
             // Une IA sans dépôt ne peut pas ouvrir les fichiers joints : les textes courts partent avec la skill.
             var joints: [Skill.Joint] = [], n = 0; if x.abo == nil, p?.sans == true { for g in y.f { if let h = g.x, !h.isEmpty, !Skill.estScript(g.p), Double(n + h.count) < Double(max) * 0.6 { n += h.count; joints.append(g) } } }

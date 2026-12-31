@@ -37,14 +37,17 @@ public struct OutilIA: Sendable {
 
 public struct IAEnLigne: Sendable {
     let chez: Fournisseur, cle: String, envoyer: Transport
+    /// L'adresse du serveur de la personne (Ollama, un hébergeur). Il parle comme GPT, et son IA porte son propre nom.
+    var serveur: String?
+    public init(serveur: String, cle: String, envoyer: @escaping Transport) { chez = .groq; self.cle = cle; self.envoyer = envoyer; self.serveur = ServeurIA.base(serveur) }
     public init(_ chez: Fournisseur, cle: String, envoyer: @escaping Transport) { self.chez = chez; self.cle = cle; self.envoyer = envoyer }
 
     private func demande(_ chemin: String, _ corps: J? = nil, betas: [String] = []) -> URLRequest {
-        var r = URLRequest(url: URL(string: (chez == .anthropic ? "https://api.anthropic.com/v1" : chez.base ?? "https://api.openai.com/v1") + chemin)!, timeoutInterval: corps == nil ? 20 : 900)
+        var r = URLRequest(url: URL(string: (chez == .anthropic ? "https://api.anthropic.com/v1" : serveur ?? chez.base ?? "https://api.openai.com/v1") + chemin)!, timeoutInterval: corps == nil ? 20 : 900)
         if chez == .anthropic {
             r.setValue(cle, forHTTPHeaderField: "x-api-key"); r.setValue("2026-10-21", forHTTPHeaderField: "anthropic-version")
             if !betas.isEmpty { r.setValue(betas.joined(separator: ","), forHTTPHeaderField: "anthropic-beta") }
-        } else { r.setValue("Bearer " + cle, forHTTPHeaderField: "Authorization") }
+        } else if !cle.isEmpty { r.setValue("Bearer " + cle, forHTTPHeaderField: "Authorization") }
         if let corps { r.httpMethod = "POST"; r.httpBody = Data(corps.ecrit.utf8); r.setValue("application/json", forHTTPHeaderField: "Content-Type") }
         return r
     }
@@ -60,6 +63,14 @@ public struct IAEnLigne: Sendable {
         fatalError()
     }
 
+    /// Les IA du serveur de la personne, sans celles qui ne discutent pas, et ce qu'il dit de leur vue.
+    public func modelesServeur() async throws -> ServeurIA {
+        var q = demande("/models"); q.timeoutInterval = 12; var t = ""; for try await x in try await lignes(q) { t += x + "\n" }
+        guard let l = J.lire(t)?["data"]?.array else { throw Panne("pasuneia") }
+        var r = ServeurIA(url: serveur ?? ""); let pasLa = R("embed|whisper|rerank|tts|bge")
+        for m in l { guard let id = m["id"]?.string, !id.isEmpty, !pasLa.trouve(id) else { continue }; r.l.append(id); if let v = ServeurIA.vueDite(m) { r.vues[id] = v } }
+        return r
+    }
     /// Vérifie une clé et rend les IA qu'elle ouvre, la plus récente d'abord.
     public func verifier() async throws -> [IAOuverte] {
         if chez.base != nil { return try await listeAutre() }
@@ -188,8 +199,9 @@ public struct IAEnLigne: Sendable {
     }
 
     /// Un échange avec une IA qui parle comme GPT. Ce qu'elle ajoute à ses appels (signatures, réflexions) lui est rendu tel quel.
-    private func tourAutre(_ api: String, _ systeme: String, _ fil: inout [J], _ outils: [OutilIA], _ texte: @Sendable (String) -> Void) async throws -> Tour {
-        var c: J = ["model": .texte(String(api.dropFirst(chez.rawValue.count + 1))), "messages": .liste([["role": "system", "content": .texte(systeme)]] + fil), "stream": true]
+    private func tourAutre(_ api: String, _ systeme: String, _ fil: inout [J], _ outils: [OutilIA], max: Int, _ texte: @Sendable (String) -> Void) async throws -> Tour {
+        var c: J = ["model": .texte(serveur == nil ? String(api.dropFirst(chez.rawValue.count + 1)) : api), "messages": .liste([["role": "system", "content": .texte(systeme)]] + fil), "stream": true]
+        if serveur != nil { c["max_tokens"] = .nombre(String(max)) }
         if chez != .mistral { c["stream_options"] = ["include_usage": true] }; if chez == .openrouter { c["usage"] = ["include": true] }
         if !outils.isEmpty { c["tools"] = .liste(outils.map { ["type": "function", "function": ["name": .texte($0.nom), "description": .texte($0.dit), "parameters": $0.schema]] }); c["tool_choice"] = "auto" }
         let flux = try await lignes(demande("/chat/completions", c)), pense = R(#"^\s*<think>[\s\S]*?(</think>\s*|$)"#)
@@ -247,7 +259,7 @@ public struct IAEnLigne: Sendable {
             try Task.checkCancellation()
             guard permis() else { throw RefusIA(code: "budget") }
             let r: Tour
-            do { r = chez == .anthropic ? try await tourClaude(api, systeme, &fil, outils, max: max, effort, texte, note) : chez.base != nil ? try await tourAutre(api, systeme, &fil, outils, texte) : try await tourGPT(api, systeme, &fil, outils, max: max, effort, texte) }
+            do { r = chez == .anthropic ? try await tourClaude(api, systeme, &fil, outils, max: max, effort, texte, note) : chez.base != nil ? try await tourAutre(api, systeme, &fil, outils, max: max, texte) : try await tourGPT(api, systeme, &fil, outils, max: max, effort, texte) }
             catch let c as Coupure { mesure(api, c.u, true); try Task.checkCancellation(); throw c.e }
             mesure(chez.base == nil ? Prix.sansDate(r.par) : r.par, r.u, r.estime)
             if !r.fin.isEmpty { throw RefusIA(code: r.fin) }
