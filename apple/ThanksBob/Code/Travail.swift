@@ -99,7 +99,7 @@ extension Chantier {
         } catch { await remettre(); return dire(error) }
         changer(r.fil) { g in
             g.attente = [:]
-            if reprendre { g.messages.removeSubrange(i...); if (g.resumeA ?? 0) > i { g.resume = nil; g.resumeA = nil }; g.contexte = nil; g.suite = nil } else { for j in g.messages.indices where j > i && g.messages[j].suite != nil { g.messages[j].suite = .annule; g.messages[j].avant = nil } }
+            if reprendre { g.messages.removeSubrange(i...); if (g.resumeA ?? 0) > i { g.resume = nil; g.resumeA = nil }; g.contexte = nil } else { for j in g.messages.indices where j > i && g.messages[j].suite != nil { g.messages[j].suite = .annule; g.messages[j].avant = nil } }
         }
         if reprendre { NotificationCenter.default.post(name: .reprendre, object: f.messages[i].texte) }
         await relire(); annonce = L("Vos fichiers sont revenus comme avant"); defaire = { Task { await remettre() } }
