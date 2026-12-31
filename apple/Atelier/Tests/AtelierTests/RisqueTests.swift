@@ -33,6 +33,19 @@ final class RisqueTests: XCTestCase {
         for c in ["cat src/../b.txt", "cat dedans/a.js", "cd src && cat ../b.txt"] { XCTAssertEqual(j(c).n, 0, c) }
         XCTAssertEqual(j("git config --get\n").n, 2); XCTAssertEqual(j("git reset '--hard\n'").n, 2); XCTAssertEqual(j("").n, 0); XCTAssertEqual(Risque.juger("ls", racines: []).n, 2)
     }
+    func testLiens() throws {
+        let c0 = d; d += "/liens"; defer { d = c0 }
+        for (f, t) in [("b.txt", "x"), ("src/a/c.js", "x"), ("sain/x.js", "x")] { try ecris(f, t) }
+        try FileManager.default.createDirectory(atPath: d + "/seul", withIntermediateDirectories: true)
+        for (a, b) in [("lien", "/etc"), ("interne", "src/a"), ("src/fic", "/etc/passwd"), ("seul/b.txt", "/etc/passwd")] { try FileManager.default.createSymbolicLink(atPath: d + "/" + a, withDestinationPath: b) }
+        for c in ["cat lien/../passwd", "cp b.txt lien/../x", "rm lien/../x", "echo x > lien/../x", "cat ./lien//../passwd", "cat \(d)/lien/../passwd", "cd interne && cat ../../../x", "cat l*/passwd", "cat l*/../passwd", "cat src/*", "cat src/fi?", "cat src/**/*", "cat s[r]c/fic", "bash lien/../x.sh",
+            "grep -R x .", "grep -Rn x src", "egrep -R x .", "rg -L x", "rg --follow x", "find -L . -name x", "ls -LR", "cp -rL src neuf", "diff -r sain src", "cp b.txt seul", "cp *.txt seul", "cp -r sain seul",
+            // Ce que seuls zsh et les outils du Mac font.
+            "grep -rS x .", "cat ***/c.js", "cp -r src neuf", "dir -LR"] { XCTAssertEqual(j(c), .hors, c) }
+        for c in ["cat sain/../b.txt", "cat interne/c.js", "cat *.txt", "cat sain/*.js", "ls sain/**/*.js", "grep -rn x .", "cd sain && cat ../b.txt", "cat src/a/../../b.txt", "cat \"l*/x\"", "ls -la src"] { XCTAssertEqual(j(c), .lit, c) }
+        for c in ["cp b.txt sain", "cp b.txt copie.txt", "cp -r src/a neuf", "cp *.txt sain"] { XCTAssertEqual(j(c), .courant, c) }
+        XCTAssertEqual(j("cp -t seul b.txt").n, 2); XCTAssertEqual(j("mv -t seul b.txt").n, 2)
+    }
     func testMorceaux() {
         let l = Risque.morceaux("a \"b c\" d'e'; f>g 2>&1"); XCTAssertEqual(l?.map { $0.mots.map(\.t) }, [["a", "b c", "de"], ["f"]]); XCTAssertEqual(l?.map { $0.redir.map(\.w.t) }, [[], ["g"]]); XCTAssertNil(Risque.morceaux("a \"b"))
     }

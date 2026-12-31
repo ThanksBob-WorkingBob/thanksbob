@@ -113,6 +113,10 @@ private final class Motifs: @unchecked Sendable {
 }
 private func va(_ s: String, _ t: String, i: Bool = false) -> Bool { Motifs.commun.lire(s, i).va(t) }
 
+/// Ce qui fait suivre les raccourcis à une commande : elle peut alors sortir du dépôt sans qu'aucun mot ne le dise. « grep -S » : celui du Mac.
+private let SUIT: [String: String] = { let g = #"^(-\w*[RS]|--deref)"#, l = #"^(-\w*L|--follow)"#, d = #"^(-\w*L|--deref)"#
+    return ["grep": g, "egrep": g, "fgrep": g, "rg": l, "fd": l, "find": "^(-[HPEXdsx]*L|-follow$)", "ls": d, "dir": d, "du": #"^(-\w*[LD]|--deref)"#, "tree": #"^-\w*l"#, "cp": #"^(-\w*[LH]|--deref)"#, "diff": #"^(-\w*r|--rec)"#] }()
+
 private final class Juge {
     typealias Mot = Risque.Mot
     let racines: [String], vraies: [String], prof: Int; var ici: String
@@ -134,18 +138,48 @@ private final class Juge {
     static func lire(_ f: String) -> String? { var s = stat(); guard stat(f, &s) == 0, s.st_mode & S_IFMT == S_IFREG, s.st_size < 400_000, let d = FileManager.default.contents(atPath: f) else { return nil }; return String(decoding: d, as: UTF8.self) }
     func dans(_ d: String, _ f: String) -> Bool { f == d || f.hasPrefix(d == "/" ? d : d + "/") }
     func ou(_ t: String) -> String { Self.normal(t.hasPrefix("/") ? t : ici + "/" + t) }
-    /// « lien/.. » : le système suit d'abord le raccourci, puis remonte. Le texte du chemin ne dit donc plus où l'on va.
-    func remonteLien(_ t: String) -> Bool {
-        guard t.contains("..") else { return false }; var d = t.hasPrefix("/") ? "/" : ici
-        for x in t.split(separator: "/") where x != "." { if x == ".." { if Machine.genre(d, suivre: false) == S_IFLNK { return true }; d = Self.parent(d) } else { d = Self.normal(d + "/" + x) } }
+    /// Hors des dossiers ouverts, une fois les raccourcis suivis.
+    func dehors(_ f: String) -> Bool { guard let v = Self.vraiDe(f) else { return true }; return !vraies.contains { dans($0, v) } }
+    static func lien(_ f: String) -> Bool { Machine.genre(f, suivre: false) == S_IFLNK }
+    static func contenu(_ d: String) -> [String] { (try? FileManager.default.contentsOfDirectory(atPath: d)) ?? [] }
+    static let assez = 20000
+    /// Un raccourci qui sort du dépôt, quelque part là-dessous : pour les commandes qui les suivent. Trop de fichiers pour le savoir : oui.
+    func fuit(_ l: [String]) -> Bool {
+        var vus: Set<String> = [], pile = l, reste = Self.assez
+        while let x = pile.popLast() {
+            guard let d = Self.vraiDe(x), vraies.contains(where: { dans($0, d) }) else { return true }; if !vus.insert(d).inserted { continue }
+            for e in Self.contenu(d) { reste -= 1; if reste <= 0 { return true }; let g = Self.normal(d + "/" + e), k = Machine.genre(g, suivre: false); if k == S_IFDIR || k == S_IFLNK { pile.append(g) } }
+        }
         return false
+    }
+    /// Une étoile, en règle. Large exprès : au moindre doute, tout correspond.
+    static func motif(_ x: String) -> M {
+        if x.contains("[") || x.filter({ $0 == "*" }).count > 5 { return Motifs.commun.lire("^", true) }
+        var r = "^"; for c in x { r += c == "*" ? #"[\s\S]*"# : c == "?" ? #"[\s\S]{1,8}"# : NSRegularExpression.escapedPattern(for: String(c)) }; return Motifs.commun.lire(r + "$", true)
     }
     /// Un mot qui désigne un endroit hors des dossiers ouverts.
     func sort(_ w: Mot) -> Bool {
         if w.h { return true }; let t = w.t; if t.isEmpty || ADRESSE.va(t) || t == "/dev/null" { return false }
-        let f = ou(t); if !racines.contains(where: { dans($0, f) }) || remonteLien(t) { return true }
-        let net = w.g ? Self.parent(ou(String(t.prefix { !"*?[".contains($0) }) + "x")) : f
-        guard let v = Self.vraiDe(net) else { return true }; return !vraies.contains { dans($0, v) }
+        let f = ou(t); if !racines.contains(where: { dans($0, f) }) { return true }
+        // Morceau par morceau, comme le système : « lien/../x » part de l'endroit où mène le raccourci, pas du dépôt, et une étoile peut tomber sur un raccourci.
+        var ids = [t.hasPrefix("/") ? "/" : ici], reste = Self.assez
+        for y in t.split(separator: "/") where y != "." {
+            let x = String(y); if x == ".." { if ids.contains(where: Self.lien) { return true }; ids = ids.map(Self.parent); continue }
+            guard w.g, x.contains(where: { "*?[".contains($0) }) else { ids = ids.map { Self.normal($0 + "/" + x) }; continue }
+            // zsh : « ***/ » descend aussi dans les raccourcis.
+            if x.contains("***") { return true }
+            let m = Self.motif(x); var suite: Set<String> = [], pile = ids
+            while let d = pile.popLast() {
+                if dehors(d) { return true }; if x == "**" { suite.insert(d) }
+                for e in Self.contenu(d) {
+                    reste -= 1; if reste <= 0 { return true }; let g = Self.normal(d + "/" + e), k = Machine.genre(g, suivre: false)
+                    if x == "**", k == S_IFDIR { pile.append(g) }
+                    if m.va(e) { if k == S_IFLNK, dehors(g) { return true }; suite.insert(g) }
+                }
+            }
+            ids = Array(suite)
+        }
+        return ids.contains(where: dehors)
     }
     func note(_ a: [Mot]) { for w in a where !opt(w) { ecrits.insert(ou(w.t).lowercased()) } }
     /// Un dossier compte pour ce qu'il contient (cp x/a.sh .), et les majuscules pour rien : le Mac les confond.
@@ -261,11 +295,17 @@ private final class Juge {
 
     func rm(_ a: [Mot]) -> Risque {
         let o = a.filter(opt), n = a.filter { !opt($0) }; if n.isEmpty || o.contains(where: { !va("^-[fivdrR]+$|^--$", $0.t) }) { return .efface }
-        if n.contains(where: sort) { return .hors }; let rec = o.contains { va("[rR]", $0.t) }
-        return n.count > 5 || n.contains { w in let f = ou(w.t); return w.g || racines.contains(f) || (rec || Self.lire(f) == nil && Self.existe(f)) && !REFAITS.va(Self.nom(f)) } ? .efface : .courant
+        if n.contains(where: \.g) { return .efface }; if n.contains(where: sort) { return .hors }; let rec = o.contains { va("[rR]", $0.t) }
+        return n.count > 5 || n.contains { w in let f = ou(w.t); return racines.contains(f) || (rec || Self.lire(f) == nil && Self.existe(f)) && !REFAITS.va(Self.nom(f)) } ? .efface : .courant
     }
     func chmod(_ a: [Mot]) -> Risque { a.count > 1 && va(#"^([ugoa]*\+x|[67][0-7][0-7])$"#, a[0].t) && !a.dropFirst().contains { opt($0) || $0.g } ? horsDe(Array(a.dropFirst())) ? .hors : .courant : .inconnue }
     func ecrit(_ a: [Mot]) -> Risque { if a.contains(where: { va("^--(ta|su|ba)", $0.t) }) { return .inconnue }; if horsDe(a) { return .hors }; note(a); return .courant }
+    /// Copier vers un dossier écrit à travers les raccourcis qui y sont déjà ; et « cp -r » du Mac peut suivre ceux qu'il copie.
+    func copieDehors(_ a: [Mot]) -> Bool {
+        let n = a.filter { !opt($0) }; guard n.count > 1, let v = n.last, !sort(v) else { return false }; let l = n.dropLast()
+        if a.contains(where: { va(#"^-\w*r"#, $0.t) }), !l.contains(where: \.g), fuit(l.map { ou($0.t) }) { return true }
+        return a.contains { $0.g || opt($0) && va(#"^(-\w*[aRr]|--(rec|arc))"#, $0.t) } ? fuit([ou(v.t)]) : l.contains { dehors(ou(v.t) + "/" + Self.nom(ou($0.t))) }
+    }
     func sed(_ a: [Mot]) -> Risque {
         var s: [String] = [], n: [Mot] = [], i = false, e = false, k = 0
         while k < a.count {
@@ -321,7 +361,8 @@ private final class Juge {
         let r = programme(w, Array(a.dropFirst())); return r.n == 0 && ecrit ? .courant : r
     }
     func programme(_ w: Mot, _ a: [Mot]) -> Risque {
-        let k = w.t; if k.contains("/") || k.contains("\\") { return sort(w) || horsDe(a) ? .hors : lance(ou(k)) }
+        let k = w.t; if let m = SUIT[k], a.contains(where: { va(m, $0.t) }), fuit([ici] + a.filter { !opt($0) }.map { ou($0.t) }.filter(Self.existe)) { return .hors }
+        if k.contains("/") || k.contains("\\") { return sort(w) || horsDe(a) ? .hors : lance(ou(k)) }
         switch k {
         case "cd", "chdir": guard a.count == 1, !opt(a[0]), a[0].t != "-", !sort(a[0]) else { return .hors }; if a[0].g { return .inconnue }; ici = ou(a[0].t); return .lit
         case "echo", "printf", "true", "false", "sleep", ":": return a.contains(where: \.h) ? .hors : k == "printf" && a.first?.t == "-v" ? .inconnue : .lit
@@ -349,7 +390,8 @@ private final class Juge {
         case "curl": return curl(a)
         case "rm": return rm(a)
         case "chmod": return chmod(a)
-        case "mkdir", "touch", "cp", "mv", "tee": return a.contains(where: git) ? .inconnue : ecrit(a)
+        case "cp", "mv": if a.contains(where: { va(#"^-\w*t"#, $0.t) }) { return .inconnue }; if k == "cp", copieDehors(a) { return .hors }; return a.contains(where: git) ? .inconnue : ecrit(a)
+        case "mkdir", "touch", "tee": return a.contains(where: git) ? .inconnue : ecrit(a)
         case "rmdir", "unlink", "shred", "truncate": return .efface
         case "gh", "glab", "vercel", "netlify", "firebase", "wrangler", "fly", "flyctl", "heroku", "twine", "docker", "aws", "gcloud", "az", "kubectl", "terraform", "ssh", "scp", "rsync": return .publie
         case "wget", "brew", "apt", "apt-get", "dnf", "yum", "pacman", "snap", "gem", "bundle", "composer", "poetry", "uv", "uvx", "pipx", "conda", "rustup", "nvm", "corepack": return .internet
