@@ -121,33 +121,76 @@ extension Chantier {
 
     // MARK: La même demande à plusieurs IA
 
-    /// Chacune prépare ses modifications à part. Rien n'arrive dans les fichiers avant le choix de la personne.
+    /// Chacune travaille dans son worktree, ou à part sans rien écrire quand le dossier n'utilise pas Git. Rien n'arrive dans les fichiers avant le choix de la personne.
     func plusieurs(_ t: String, _ l: [IA]) {
         guard l.count > 1, let p = projet else { return }
         if fil == nil { nouveau(p.id) }; guard let f = fil, !occupe(f.id) else { return }
         var ids: [UUID] = []
-        for x in l.prefix(4) { var e = f; e.id = UUID(); e.essaiDe = f.id; e.modele = x.id; e.mode = nil; donnees.fils.append(e); ids.append(e.id) }
+        for x in l.prefix(4) { var e = f; e.id = UUID(); e.essaiDe = f.id; e.modele = x.id; e.mode = nil; e.plus = nil; e.sessions = nil; e.vu = nil; e.travaille = true; donnees.fils.append(e); ids.append(e.id) }
         changer(f.id) { g in
-            g.messages.append(MessageCode(deMoi: true, texte: t))
-            var m = MessageCode(deMoi: false, texte: L("Plusieurs IA travaillent sur cette demande.")); m.lot = ids; g.messages.append(m)
+            var d = MessageCode(deMoi: true, texte: t); d.quand = Date(); g.messages.append(d)
+            var m = MessageCode(deMoi: false, texte: L("Plusieurs IA travaillent sur cette demande.")); m.quand = Date(); m.lot = ids; g.messages.append(m)
         }
-        for i in ids { envoyer(t, dans: i) }
+        Task { await lancerEssais(p, f, t, ids) }
     }
+    private func lancerEssais(_ p: Projet, _ f: Fil, _ t: String, _ ids: [UUID]) async {
+        // Ce qui n'est pas encore enregistré avec Git part aussi dans chaque copie : les IA voient les mêmes fichiers que la personne.
+        var sales: [(p: String, h: String?)] = f.attente.map { ($0.key, $0.value.h) }
+        if p.sans != true, let g: EtatGit = try? await Liaison.commune.faire(.git(p.chemin)) {
+            let v = g.fichiers.map(\.p).filter { x in !Depot.secret(x) && f.attente[x] == nil }.prefix(500), l: [Lecture] = (try? await Liaison.commune.faire(.lire(p.chemin, Array(v)))) ?? []
+            sales += zip(v, l).filter { $1.e == nil || $1.e == "absent" }.map { ($0, $1.h) }
+        }
+        for i in ids {
+            guard let e = filDe(i), let x = ia(e.modele) else { continue }; let nom = String(Preferences.mot("\(t.prefix(24)) \(x.nom)").prefix(40))
+            do {
+                guard p.sans != true else { throw Atelier.Panne("sansgit") }
+                let d: String = try await Liaison.commune.faire(.copieNeuve(p.chemin, (aise.prefixe ?? "bob/") + nom + "-" + UUID().uuidString.prefix(6).lowercased(), copieDit()))
+                let q = Projet(nom: (d as NSString).lastPathComponent, chemin: d, direct: true, copieDe: souche(p).id); donnees.projets.append(q)
+                let la: [Lecture] = try await Liaison.commune.faire(.lire(d, sales.map(\.p))), l = zip(sales, la).filter { $0.h != $1.h }.map { Ecriture(p: $0.p, h: $0.h, s: $1.s ?? "") }
+                if !l.isEmpty { let _: Ecrits = try await Liaison.commune.faire(.ecrire(d, l)) }
+                changer(i) { $0.projet = q.id; $0.attente = [:] }
+            } catch {
+                // Un abonnement écrit lui-même dans le dossier : sans worktree, il ne part pas.
+                if x.abo != nil { annonce = L("\(x.nom) n’a pas pu avoir son worktree."); donnees.fils.removeAll { $0.id == i }; changer(f.id) { g in for k in g.messages.indices { g.messages[k].lot?.removeAll { $0 == i } } }; continue }
+            }
+            envoyer(t, dans: i)
+        }
+    }
+    /// Cet essai a-t-il son propre dossier ?
+    func enCopie(_ e: Fil) -> Bool { e.essaiDe.flatMap(filDe).map { $0.projet != e.projet } ?? false }
     /// La personne garde la réponse de cette IA. Les autres essais disparaissent.
     func garderEssai(_ e: Fil) {
         guard let de = e.essaiDe, let r = e.messages.last, !r.deMoi, !occupe(e.id) else { return }
         for x in donnees.fils where x.essaiDe == de && x.id != e.id { arreter(x.id) }
+        guard enCopie(e) else { return poserEssai(e, de, r, e.attente) }
+        Task { do { let (a, m) = try await rapporter(e, de, r); poserEssai(e, de, m, a) } catch { dire(error) } }
+    }
+    private func poserEssai(_ e: Fil, _ de: UUID, _ r: MessageCode, _ a: [String: Attente]) {
         changer(de) { g in
-            g.attente = e.attente; if let i = g.messages.lastIndex(where: { $0.lot?.contains(e.id) == true }) { g.messages[i] = r }
+            g.attente = a; if let i = g.messages.lastIndex(where: { $0.lot?.contains(e.id) == true }) { g.messages[i] = r }
             g.dernierModele = e.dernierModele; g.dernierAppel = e.dernierAppel; g.contexte = e.contexte
         }
-        donnees.fils.removeAll { $0.essaiDe == de }
-        if direct(e) { Task { await accepter(de) } }
+        cotes.removeAll { id in filDe(id)?.essaiDe == de }; donnees.fils.removeAll { $0.essaiDe == de }
+        if let f = filDe(de), direct(f) { Task { await accepter(de) } }
+    }
+    /// Le travail d'un worktree revient dans la discussion de départ, en attente comme toute modification. Un fichier changé entre-temps par la personne reste le sien.
+    private func rapporter(_ e: Fil, _ de: UUID, _ r: MessageCode) async throws -> ([String: Attente], MessageCode) {
+        guard let q = projet(e.projet), let f = filDe(de), let p = projet(f.projet), let n = e.messages.last(where: \.deMoi)?.points?[q.id.uuidString] else { throw Atelier.Panne("commande") }
+        let vus: [EtatGit.F] = try await Liaison.commune.faire(.pointVoir(q.chemin, n)), l = vus.map(\.p).filter { !Depot.secret($0) }.prefix(200).map(\.self)
+        let avant: [String?] = try await Liaison.commune.faire(.pointLire(q.chemin, n, l)), apres: [Lecture] = try await Liaison.commune.faire(.lire(q.chemin, l)), ici: [Lecture] = try await Liaison.commune.faire(.lire(p.chemin, l))
+        var a = f.attente, b: [Bilan] = [], rates: [String] = []
+        for (i, c) in l.enumerated() where i < avant.count && i < apres.count && i < ici.count {
+            let mien = f.attente[c].map(\.h) ?? ici[i].h
+            guard apres[i].e == nil || apres[i].e == "absent", ici[i].e == nil || ici[i].e == "absent", mien == avant[i] || mien == apres[i].h else { rates.append(c); continue }
+            guard mien != apres[i].h else { continue }; a[c] = Attente(h: apres[i].h, s: f.attente[c]?.s ?? ici[i].s ?? ""); b.append(Bilan(p: c, neuf: avant[i] == nil, d: Depot.differences(avant[i], apres[i].h), retire: apres[i].h == nil ? true : nil))
+        }
+        var m = r; m.avant = nil; m.points = nil; m.bilan = b.isEmpty ? nil : b; m.suite = b.isEmpty ? nil : .attente
+        m.texte = [r.texte, rates.isEmpty ? "" : L("Ces fichiers n’ont pas pu être repris : \(rates.joined(separator: ", "))."), L("Les worktrees des essais se retirent dans Paramètres, Worktrees.")].filter { !$0.isEmpty }.joined(separator: "\n\n"); return (a, m)
     }
     func acote(_ id: UUID) {
         guard page != .fil(id), !cotes.contains(id) else { return }
         guard fil != nil else { return aller(id) }
-        if cotes.count > 1 { cotes.removeFirst() }; cotes.append(id)
+        guard cotes.count < 3 else { annonce = L("Quatre discussions au plus."); return }; cotes.append(id)
     }
 }
 extension Notification.Name { static let reprendre = Notification.Name("workingbob.reprendre") }
@@ -269,10 +312,11 @@ struct ConcoursVue: View {
     @Environment(Chantier.self) private var c
     @State private var texte = ""
     @State private var choix: Set<String> = []
-    private var ias: [IA] { c.ias.filter { $0.chez != nil } }
+    private var git: Bool { c.git?.branche.isEmpty == false && c.projet?.sans != true }
+    private var ias: [IA] { c.ias.filter { $0.chez != nil || $0.abo != nil && git } }
     var body: some View {
         Feuille(L("La même demande à plusieurs IA")) {
-            Text(L("Chacune prépare ses modifications à part, sans rien écrire. Vous comparez, puis vous gardez la meilleure.")).foregroundStyle(Palette.doux)
+            Text(git ? L("Chacune travaille dans son worktree. Vous comparez, puis vous gardez la meilleure.") : L("Chacune prépare ses modifications à part, sans rien écrire. Vous comparez, puis vous gardez la meilleure.")).foregroundStyle(Palette.doux)
             TextField(L("Votre demande"), text: $texte, axis: .vertical).textFieldStyle(.plain).lineLimit(3...8).padding(12).cadre(Palette.champ)
             if ias.count < 2 { Text(L("Il faut au moins deux IA en ligne reliées.")).foregroundStyle(Palette.rouge) }
             ScrollView {
@@ -298,13 +342,13 @@ struct LotVue: View {
     var body: some View {
         VStack(spacing: 8) {
             ForEach(lot.compactMap { id in c.donnees.fils.first { $0.id == id } }) { f in
-                let r = f.messages.last.flatMap { $0.deMoi || $0.lot != nil ? nil : $0 }, ici = c.occupe(f.id), nom = c.ia(f.modele)?.nom ?? r?.modele ?? "", b = r?.bilan ?? []
+                let r = f.messages.last.flatMap { $0.deMoi || $0.lot != nil ? nil : $0 }, ici = c.occupe(f.id) || f.travaille == true, nom = c.ia(f.modele)?.nom ?? r?.modele ?? "", b = r?.bilan ?? []
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 10) {
                         LogoIA(nom: nom, cote: 24)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(nom).bold()
-                            Text(ici ? L("Travaille…") : r == nil || r?.panne == true ? L("N’a pas réussi") : L("\(String(b.count)) fichiers · +\(String(b.reduce(0) { $0 + $1.d.plus })) −\(String(b.reduce(0) { $0 + $1.d.moins }))") + (r?.compte?.dollars.map { $0 > 0 ? " · " + Chiffres.argent($0) : "" } ?? "")).font(.callout).foregroundStyle(Palette.doux)
+                            Text(ici ? L("Travaille…") : ([r == nil ? L("Interrompu") : r?.panne == true ? L("A échoué") : L("Terminé"), duree(f), r?.panne == true ? "" : b.isEmpty ? L("aucun fichier changé") : (b.count > 1 ? L("\(String(b.count)) fichiers") : L("1 fichier")) + " +\(b.reduce(0) { $0 + $1.d.plus }) −\(b.reduce(0) { $0 + $1.d.moins })", r?.compte?.dollars.map { $0 > 0 ? Chiffres.argent($0) : "" } ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))).font(.callout).foregroundStyle(Palette.doux)
                         }
                         Spacer()
                         if ici { ProgressView().controlSize(.small); Button(L("Arrêter")) { c.arreter(f.id) }.buttonStyle(Second()) } else if let r {
@@ -316,6 +360,28 @@ struct LotVue: View {
                 }
                 .padding(12).cadre()
             }
+            HStack { Button(L("Voir côte à côte")) { c.cotes = Array(lot.filter { c.filDe($0) != nil }.prefix(3)) }.buttonStyle(Second()); Spacer() }
+        }
+    }
+    /// Le temps qu'elle a mis.
+    private func duree(_ f: Fil) -> String {
+        guard let a = f.messages.last(where: \.deMoi)?.quand, let b = f.messages.last?.quand, b > a else { return "" }; let s = Int(b.timeIntervalSince(a).rounded()); return s < 60 ? L("\(String(s)) s") : L("\(String(s / 60)) min \(String(s % 60))")
+    }
+}
+/// Choisir les discussions montrées ensemble : quatre au plus.
+struct CotesVue: View {
+    @Environment(Chantier.self) private var c
+    var body: some View {
+        Feuille(L("Discussions côte à côte")) {
+            Text(L("Quatre au plus. Cliquez dans l’une d’elles pour lui écrire.")).foregroundStyle(Palette.doux)
+            let ici = [c.fil?.id].compactMap { $0 } + c.cotes, l = c.donnees.fils.reversed().filter { ici.contains($0.id) || $0.essaiDe == nil && $0.range != true && !$0.messages.isEmpty }
+            ScrollView { VStack(spacing: 2) { ForEach((l.filter { ici.contains($0.id) } + l.filter { !ici.contains($0.id) }).prefix(40)) { f in
+                let oui = ici.contains(f.id)
+                Button { if oui { c.cotes.removeAll { $0 == f.id } } else { c.acote(f.id) } } label: { HStack(spacing: 10) { Image(systemName: oui ? "checkmark" : "bubble.left").frame(width: 18); VStack(alignment: .leading, spacing: 1) { Text(c.voile(f.titre)).lineLimit(1); Text(c.projet(f.projet)?.nom ?? "").font(.callout).foregroundStyle(Palette.doux).lineLimit(1) }; Spacer() }.padding(.horizontal, 10).frame(height: 44).background(oui ? Palette.touche : .clear, in: .rect(cornerRadius: 9)).contentShape(.rect) }.buttonStyle(.plain).disabled(f.id == c.fil?.id)
+            } } }.frame(height: 300)
+        } bas: {
+            if !c.cotes.isEmpty { Button(L("N’en montrer qu’une")) { c.cotes = []; c.choixCotes = false }.buttonStyle(Second()) }
+            Button(L("Fermer")) { c.choixCotes = false }.buttonStyle(Premier()).keyboardShortcut(.defaultAction)
         }
     }
 }

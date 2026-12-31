@@ -18,7 +18,7 @@ struct AtelierVue: View {
                     Poignee(taille: menu, sens: 1, nom: L("Largeur du menu")) { c.aise.tailles = avec { $0.menu = min(420, max(200, $1)) }($0) }.padding(.leading, -3).padding(.trailing, -5).zIndex(2)
                 }
                 if panneau, c.aise.ide == true { panneauDroit(droite, reste, inverse: true) }
-                milieu(g, bas).frame(width: panneau ? max(240, reste - droite - 2) : nil, alignment: .leading).environment(\.etroit, (panneau ? reste - droite : reste) / Double(1 + c.cotes.count) < 620)
+                milieu(g, bas).frame(width: panneau ? max(240, reste - droite - 2) : nil, alignment: .leading).environment(\.etroit, (panneau ? reste - droite : reste) / Double(c.cotes.isEmpty ? 1 : 2) < 620)
                 if panneau, c.aise.ide != true { panneauDroit(droite, reste, inverse: false) }
             }
         }
@@ -28,6 +28,7 @@ struct AtelierVue: View {
         .sheet(item: $c.relecture) { RelectureVue(r: $0) }
         .sheet(item: $c.retour) { RetourVue(r: $0) }
         .sheet(isPresented: $c.concours) { ConcoursVue() }
+        .sheet(isPresented: $c.choixCotes) { CotesVue() }
         .sheet(item: $c.partageDe) { PartagerFil(f: $0) }
         .sheet(isPresented: Binding { c.github.relier } set: { c.github.relier = $0 }) { RelierGitHub() }
         .sheet(isPresented: Binding { c.github.proposer } set: { c.github.proposer = $0 }) { ProposerVue() }
@@ -106,19 +107,26 @@ struct AtelierVue: View {
         case .reglages: ReglagesWB(c: c)
         case .fil:
             if let f = c.fil {
-                HStack(spacing: 0) {
-                    FilVue(fil: f).id(f.id)
-                    ForEach(c.cotes.compactMap { id in c.donnees.fils.first { $0.id == id } }) { x in
-                        Trait(debout: true)
-                        VStack(spacing: 0) {
-                            HStack { Text(x.titre).fontWeight(.semibold).lineLimit(1); Spacer(); Bouton("arrow.up.left.and.arrow.down.right", L("Mettre au premier plan")) { let a = f.id; c.cotes.removeAll { $0 == x.id }; c.aller(x.id); c.acote(a) }; Bouton("xmark", L("Fermer")) { c.cotes.removeAll { $0 == x.id } } }.font(.wb(size: 13)).padding(.leading, 14).padding(.trailing, 8).frame(height: 38)
-                            FilVue(fil: x)
-                        }
-                        .frame(minWidth: 240).id(x.id)
-                    }
+                // Deux : l'une à côté de l'autre. Trois ou quatre : sur deux rangs, pour rester lisibles.
+                let l = c.cotes.compactMap { c.filDe($0) }
+                VStack(spacing: 0) {
+                    HStack(spacing: 0) { FilVue(fil: f).id(f.id); if let x = l.first { Trait(debout: true); tuile(x, f) } }
+                    if l.count > 1 { Trait(); HStack(spacing: 0) { tuile(l[1], f); if l.count > 2 { Trait(debout: true); tuile(l[2], f) } } }
                 }
             } else { AccueilWB() }
         }
+    }
+    /// Une discussion à côté : son nom, son IA, et ses boutons.
+    private func tuile(_ x: Fil, _ f: Fil) -> some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 4) {
+                VStack(alignment: .leading, spacing: 1) { Text(c.voile(x.titre)).fontWeight(.semibold).lineLimit(1); Text([c.projet(x.projet)?.nom, (c.ia(x.modele) ?? c.ia)?.nom].compactMap { $0 }.joined(separator: " · ")).font(.wb(size: 11)).foregroundStyle(Palette.doux).lineLimit(1) }; Spacer()
+                if c.occupe(x.id) { Bouton("stop.fill", L("Arrêter")) { c.arreter(x.id) } }
+                Bouton("arrow.up.left.and.arrow.down.right", L("Mettre au premier plan")) { let a = f.id; c.cotes.removeAll { $0 == x.id }; c.aller(x.id); c.acote(a) }; Bouton("xmark", L("Fermer")) { c.cotes.removeAll { $0 == x.id } }
+            }.font(.wb(size: 13)).padding(.leading, 14).padding(.trailing, 8).frame(height: 42)
+            FilVue(fil: x)
+        }
+        .frame(minWidth: 240).id(x.id)
     }
 }
 
@@ -538,6 +546,7 @@ private struct Saisie: View {
                         if !l.isEmpty { Menu(L("Un autre dépôt")) { ForEach(l) { p in Button { basculer(p.id) } label: { if autres.contains(p.id) { Label(p.nom, systemImage: "checkmark") } else { Text(p.nom) } } } } }
                         Divider()
                         Button(L("Agents")) { c.listeAgents = true }
+                        Button(L("Discussions côte à côte")) { c.choixCotes = true }.disabled(c.fil == nil)
                         Button(L("La même demande à plusieurs IA")) { c.concours = true }.disabled(c.projet == nil || c.occupe(fil?.id))
                     } label: { Label(L("Ajouter"), systemImage: "plus").labelStyle(Serre(oui: serre)) }.menuStyle(.button).buttonStyle(Second()).menuIndicator(.hidden).fixedSize().repere(.ajouter)
                     Menu { ForEach(Mode.allCases, id: \.self) { m in Button { poser(m) } label: { Label(m.dit, systemImage: m.image) } } } label: { Label(mode.nom, systemImage: mode.image).labelStyle(Serre(oui: serre)) }.menuStyle(.button).buttonStyle(Second()).fixedSize().help(L("Mode suivant : ⇧ Tab"))

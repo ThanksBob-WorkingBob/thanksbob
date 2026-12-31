@@ -225,6 +225,8 @@ final class Chantier {
     func occupe(_ id: UUID?) -> Bool { id.map { cours[$0] != nil } ?? false }
     /// Les discussions montrées à côté de celle qui est ouverte.
     var cotes: [UUID] = []
+    /// Le choix des discussions montrées côte à côte.
+    var choixCotes = false
     var relecture: Relecture?
     var retour: Retour?
     var concours: Bool = false

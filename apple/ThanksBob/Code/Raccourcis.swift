@@ -189,7 +189,7 @@ extension Chantier {
         case "retitrer": if plein { Task { await titrer(f.id, sur: true) } }
         case "renommer": nomme = f.id
         case "nomfil": NSPasteboard.general.clearContents(); NSPasteboard.general.setString(f.id.uuidString, forType: .string); annonce = L("Numéro copié")
-        case "cotefils": if cotes.isEmpty { if let x = vues.first(where: { $0.id != f.id }) { acote(x.id) } } else { cotes = [] }
+        case "cotefils": choixCotes = true
         case "details": details.toggle()
         case "relire": if !f.attente.isEmpty { Task { await relirePassages(f.id) } }
         default: compacter(f.id)

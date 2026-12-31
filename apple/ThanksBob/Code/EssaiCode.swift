@@ -88,9 +88,11 @@ enum EssaiCode {
             let vu = String(decoding: q.httpBody ?? Data(), as: UTF8.self).contains("tool_result")
             return (200, sse(!vu ? claude([#"{"type":"tool_use","id":"z","name":"ecrire","input":{"chemin":"LISEZ.txt","contenu":"choisi\n"}}"#], fin: "tool_use") : claude([#"{"type":"text_delta","text":"Voilà."}"#], fin: "end_turn")))
         }
-        c.plusieurs("Écris un mot", c.ias.filter { $0.chez == .anthropic }); voir("deux discussions en même temps", c.cours.count == 2); await attendre(30) { c.cours.isEmpty }; await photo("plusieurs-ia")
-        let essais = c.donnees.fils.filter { $0.essaiDe == f0.id }; voir("chaque IA a sa version", essais.count == 2 && essais.allSatisfy { $0.attente["LISEZ.txt"]?.h == "choisi\n" }, "\(essais.map { $0.messages.last?.texte ?? "" })")
-        if let e = essais.first { c.garderEssai(e) }; voir("une seule gardée", c.donnees.fils.allSatisfy { $0.essaiDe == nil } && c.fil?.attente["LISEZ.txt"]?.h == "choisi\n"); c.refuser(f0.id)
+        c.plusieurs("Écris un mot", c.ias.filter { $0.chez == .anthropic }); await attendre(30) { c.cours.count == 2 }; voir("deux discussions en même temps", c.cours.count == 2); await attendre(40) { c.cours.isEmpty && c.donnees.fils.allSatisfy { $0.essaiDe != f0.id || $0.messages.last?.deMoi == false && $0.travaille != true } }; await photo("plusieurs-ia")
+        let essais = c.donnees.fils.filter { $0.essaiDe == f0.id }; var versions = 0; for e in essais { if let q = c.projet(e.projet), let l: [Lecture] = try? await Liaison.commune.faire(.lire(q.chemin, ["LISEZ.txt"])), l.first?.h == "choisi\n", q.chemin != p0.chemin { versions += 1 } }
+        let intact = try? await c.lire("LISEZ.txt"); voir("chaque IA a sa version, dans son worktree", essais.count == 2 && versions == 2 && intact?.h != "choisi\n", "\(essais.map { $0.messages.last?.texte ?? "" })")
+        c.cotes = essais.map(\.id) + c.donnees.fils.filter { $0.essaiDe == nil && $0.id != f0.id && !$0.messages.isEmpty }.prefix(1).map(\.id); await photo("quatre-discussions"); c.cotes = []
+        if let e = essais.first { c.garderEssai(e) }; await attendre(20) { c.donnees.fils.allSatisfy { $0.essaiDe == nil } }; voir("une seule gardée", c.donnees.fils.allSatisfy { $0.essaiDe == nil } && c.fil?.attente["LISEZ.txt"]?.h == "choisi\n"); c.refuser(f0.id)
         // Une copie de travail, et deux dépôts dans une discussion montrée à côté.
         await c.copie(de: p0, branche: "bob/copie"); await attendre(20) { c.git?.branche == "bob/copie" }; let q = c.projet; voir("copie de travail", q?.copieDe == p0.id && c.git?.branche == "bob/copie", c.annonce ?? "")
         if let f1 = c.fil, let q { c.changer(f1.id) { $0.plus = [p0.id] }; await c.relire(); voir("deux dépôts", c.fichiers.contains { $0.p == "@\(p0.nom)/LISEZ.txt" } && c.ou("@\(p0.nom)/LISEZ.txt")?.0 == p0.chemin); c.envoyer("Bonjour"); await attendre(20) { c.cours.isEmpty }; c.refuser(f1.id); c.acote(f0.id); await photo("a-cote"); c.cotes = []; await c.retirerCopie(q); voir("copie retirée", !c.donnees.projets.contains { $0.id == q.id }, c.annonce ?? "") }
@@ -490,7 +492,7 @@ enum EssaiCode {
         let v = await c.version("Taux réglable"); voir("version enregistrée", v && c.git?.fichiers.isEmpty == true, c.annonce ?? "")
         c.volet = .navigateur; c.navigateur.aller("index.html"); await attendre(15) { c.navigateur.titre == "Boutique" }; voir("page du projet affichée", c.navigateur.titre == "Boutique", c.navigateur.panne ?? c.navigateur.titre)
         await photo("navigateur")
-        c.page = .usage; await photo("utilisation"); c.page = .projets; await photo("projets")
+        c.page = .usage; c.periode = .jour; await photo("utilisation-jour"); c.periode = .mois; await photo("utilisation"); c.page = .projets; await photo("projets")
         // L'application est Working Bob seul : aucun retour vers Thanks Bob, et la liste des IA s'ouvre depuis les réglages.
         c.rubrique = .general; c.page = .reglages; await photo("reglages")
         voir("nom de l’application", Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String == "Working Bob")

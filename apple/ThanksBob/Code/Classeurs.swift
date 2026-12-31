@@ -56,7 +56,7 @@ extension Chantier {
     var depots: [Projet] { donnees.projets.reversed().filter { $0.copieDe == nil && $0.sans != true } }
     func attendent(_ l: [Fil]) -> Int { l.count { etat($0)?.attend == true } }
     /// Écrit-elle sans demander ? Le classeur décide, sinon le dépôt.
-    func direct(_ f: Fil) -> Bool { classeur(f.classeur)?.acces.map { $0 == "direct" } ?? projet(f.projet)?.direct ?? false }
+    func direct(_ f: Fil) -> Bool { f.essaiDe != nil ? enCopie(f) : classeur(f.classeur)?.acces.map { $0 == "direct" } ?? projet(f.projet)?.direct ?? false }
 
     // MARK: Créer, ranger, supprimer
 

@@ -13,7 +13,7 @@ final class TerrainProjet: Terrain {
     /// En mode direct : comment étaient les fichiers avant.
     private(set) var origine: [String: Ecriture] = [:]
     private var tous: Set<String>
-    init(_ c: Chantier, _ f: Fil, _ p: Projet, _ fichiers: [Fichier]) { self.c = c; fil = f.id; direct = c.direct(f) && f.essaiDe == nil; tous = Set(fichiers.map(\.p)) }
+    init(_ c: Chantier, _ f: Fil, _ p: Projet, _ fichiers: [Fichier]) { self.c = c; fil = f.id; direct = c.direct(f); tous = Set(fichiers.map(\.p)) }
     private var f: Fil? { c.donnees.fils.first { $0.id == fil } }
     private var attente: [String: Attente] { f?.attente ?? [:] }
     var connus: Set<String> { tous.union(attente.filter { $0.value.h != nil }.keys).subtracting(attente.filter { $0.value.h == nil }.keys) }
@@ -104,7 +104,7 @@ extension Chantier {
         var m = MessageCode(deMoi: true, texte: t, piece: piece, nomPiece: nomPiece); m.skill = skill; m.repond = repond; m.quand = Date(); let vues = images.compactMap(Images.garder); if !vues.isEmpty { m.images = vues }; let numero = m.id; changer(f.id) { $0.messages.append(m) }
         let k = Cours(); cours[f.id] = k; changer(f.id) { $0.travaille = true }
         k.tache = Task {
-            if modeDe(f) == .agent, p.sans != true, f.essaiDe == nil, aise.sanspoints != true || (ia(avec) ?? ia(f.modele) ?? (auto ? nil : ia))?.abo != nil { await garderPoint(f, numero) }
+            if modeDe(f) == .agent, p.sans != true, f.essaiDe == nil || enCopie(f), enCopie(f) || aise.sanspoints != true || (ia(avec) ?? ia(f.modele) ?? (auto ? nil : ia))?.abo != nil { await garderPoint(f, numero) }
             if aise.resume == true, let q = f.contexte, q.part > 0.8 { await resumer(f.id, k); if Task.isCancelled { cours[f.id] = nil; changer(f.id) { $0.travaille = nil; $0.arret = k.enchaine ? nil : true }; if k.enchaine { reprendreFile(f.id) } else { files.pause(f.id) }; return } }
             await repondre(f.id, p, t, plus: plus, avec: avec, k); let coupe = Task.isCancelled, enchaine = k.enchaine; cours[f.id] = nil; changer(f.id) { $0.travaille = nil }
             if coupe, !enchaine { changer(f.id) { $0.arret = true } } else if !coupe, page != .fil(f.id), !cotes.contains(f.id) { changer(f.id) { $0.neuf = true } }

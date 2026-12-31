@@ -7047,5 +7047,110 @@
   "%@ genutzt. Wird am 1. des Monats zurückgesetzt.",
   "%@使用済み。毎月1日にリセットされます。",
   "%@ 사용됨. 매월 1일에 초기화됩니다."
+ ],
+ "%@ n’a pas pu avoir son worktree.": [
+  "%1$@ could not get its worktree.",
+  "%1$@ no ha podido tener su worktree.",
+  "%1$@ konnte keinen eigenen Worktree erhalten.",
+  "%1$@用のワークツリーを作れませんでした。",
+  "%1$@의 워크트리를 만들지 못했습니다."
+ ],
+ "Ces fichiers n’ont pas pu être repris : %@.": [
+  "These files could not be brought over: %1$@.",
+  "Estos archivos no se han podido recuperar: %1$@.",
+  "Diese Dateien konnten nicht übernommen werden: %1$@.",
+  "次のファイルは取り込めませんでした：%1$@",
+  "다음 파일은 가져오지 못했습니다: %1$@."
+ ],
+ "Les worktrees des essais se retirent dans Paramètres, Worktrees.": [
+  "You can remove the trial worktrees in Settings, Worktrees.",
+  "Los worktrees de las pruebas se quitan en Ajustes, Worktrees.",
+  "Die Worktrees der Versuche entfernen Sie unter Einstellungen, Worktrees.",
+  "試作のワークツリーは「設定」の「ワークツリー」で削除できます。",
+  "시험용 워크트리는 설정의 워크트리에서 지울 수 있습니다."
+ ],
+ "Quatre discussions au plus.": [
+  "Four chats at most.",
+  "Cuatro conversaciones como máximo.",
+  "Höchstens vier Unterhaltungen.",
+  "会話は最大4つです。",
+  "대화는 최대 네 개입니다."
+ ],
+ "Chacune travaille dans son worktree. Vous comparez, puis vous gardez la meilleure.": [
+  "Each one works in its own worktree. You compare, then keep the best.",
+  "Cada una trabaja en su worktree. Usted compara y se queda con la mejor.",
+  "Jede arbeitet in ihrem eigenen Worktree. Sie vergleichen und behalten die beste.",
+  "それぞれが自分のワークツリーで作業します。比べて、いちばん良いものを残せます。",
+  "각자 자기 워크트리에서 작업합니다. 비교한 뒤 가장 좋은 것을 남기세요."
+ ],
+ "Interrompu": [
+  "Interrupted",
+  "Interrumpida",
+  "Unterbrochen",
+  "中断",
+  "중단됨"
+ ],
+ "A échoué": [
+  "Failed",
+  "Ha fallado",
+  "Fehlgeschlagen",
+  "失敗",
+  "실패"
+ ],
+ "Terminé": [
+  "Done",
+  "Listo",
+  "Fertig",
+  "完了",
+  "완료"
+ ],
+ "aucun fichier changé": [
+  "no files changed",
+  "ningún archivo cambiado",
+  "keine Datei geändert",
+  "変更なし",
+  "바뀐 파일 없음"
+ ],
+ "1 fichier": [
+  "1 file",
+  "1 archivo",
+  "1 Datei",
+  "1ファイル",
+  "파일 1개"
+ ],
+ "Voir côte à côte": [
+  "View side by side",
+  "Ver lado a lado",
+  "Nebeneinander ansehen",
+  "並べて見る",
+  "나란히 보기"
+ ],
+ "%@ s": [
+  "%1$@ s",
+  "%1$@ s",
+  "%1$@ s",
+  "%1$@秒",
+  "%1$@초"
+ ],
+ "%@ min %@": [
+  "%1$@ min %2$@",
+  "%1$@ min %2$@",
+  "%1$@ min %2$@",
+  "%1$@分%2$@",
+  "%1$@분 %2$@"
+ ],
+ "Quatre au plus. Cliquez dans l’une d’elles pour lui écrire.": [
+  "Four at most. Click one of them to write to it.",
+  "Cuatro como máximo. Haga clic en una de ellas para escribirle.",
+  "Höchstens vier. Klicken Sie in eine davon, um ihr zu schreiben.",
+  "最大4つ。書きたい会話をクリックしてください。",
+  "최대 네 개. 글을 쓰려는 대화를 클릭하세요."
+ ],
+ "N’en montrer qu’une": [
+  "Show only one",
+  "Mostrar solo una",
+  "Nur eine zeigen",
+  "1つだけ表示",
+  "하나만 보기"
  ]
 }
