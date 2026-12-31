@@ -34,9 +34,8 @@ struct AtelierVue: View {
         .accessibilityHidden(c.visite != nil)
         .overlay { if let n = c.visite { VisiteVue(n: n) } }
         .ignoresSafeArea(.container, edges: .top).toolbar(removing: .title).toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
-        .overlay(alignment: .top) { if let a = c.annonce { HStack(spacing: 14) { Text(a); if let d = c.defaire { Button(L("Annuler")) { c.annonce = nil; d() }.buttonStyle(.plain).foregroundStyle(Palette.accent).bold() } }.foregroundStyle(Palette.encre).padding(.horizontal, 16).padding(.vertical, 11).verre(20, plein: 0.8).padding(.top, 58).task(id: a) { try? await Task.sleep(for: .seconds(c.defaire == nil ? 5 : 12)); if !Task.isCancelled, c.annonce == a { c.annonce = nil } } } }
         .sheet(item: $c.relier) { RelierVue(chez: $0) }
-        .sheet(item: Binding { c.question } set: { if $0 == nil { c.repondre(false) } }) { q in
+        .sheet(item: Binding { c.question.flatMap { $0.carte ? nil : $0 } } set: { if $0 == nil { c.repondre(false) } }) { q in
             VStack(alignment: .leading, spacing: 14) {
                 Text(q.titre).font(.title3.bold())
                 ScrollView { Text(q.dit).font(.wb(size: 13, design: q.oui == L("Lancer") ? .monospaced : .default)).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading) }.frame(maxHeight: 220).fixedSize(horizontal: false, vertical: true)
@@ -70,6 +69,9 @@ struct AtelierVue: View {
                 PanneauBas().frame(height: bas)
             }
         }
+        .overlay(alignment: .top) { AnnonceVue() }
+        // Hors d'une discussion, la demande d'accord se pose en bas de la page.
+        .overlay(alignment: .bottom) { if c.fil == nil, let q = c.question, q.carte { CarteAccord(q: q).frame(maxWidth: 720).padding(20) } }
         .frame(maxWidth: .infinity).ignoresSafeArea(.container, edges: .top)
     }
     /// Le panneau de droite et sa poignée. Avec l'éditeur au milieu, il passe à gauche de la discussion.
@@ -480,9 +482,8 @@ private struct Saisie: View {
     var body: some View {
         VStack(spacing: 6) {
             if !propose.isEmpty { VStack(spacing: 0) { ForEach(Array(propose.enumerated()), id: \.offset) { _, x in LigneMenu("", x.0, action: { x.2(); appel += 1 }) { Text(x.1).foregroundStyle(Palette.doux).lineLimit(1) } } }.padding(6).verre(18) }
-            if let fil, let l = fil.suite, !l.isEmpty {
-                VStack(spacing: 4) { ForEach(Array(l.enumerated()), id: \.offset) { i, t in HStack { Image(systemName: "clock").foregroundStyle(Palette.doux); Text(t).lineLimit(1); Spacer(); Text(L("Attend son tour")).foregroundStyle(Palette.doux); Bouton("xmark", L("Retirer cette demande")) { c.changer(fil.id) { if $0.suite?.indices.contains(i) == true { $0.suite?.remove(at: i) } } } } } }.font(.wb(size: 12.5)).padding(.horizontal, 12).padding(.vertical, 4).verre(18)
-            }
+            if let fil, fil.id == c.fil?.id, let q = c.question, q.carte { CarteAccord(q: q, ecrit: !texte.isEmpty) }
+            if let fil { FileVue(fil: fil.id, modifier: reprendre) }
             if let fil, texte.isEmpty, !c.occupe(fil.id), let p = c.proposees[fil.id] {
                 HStack(spacing: 4) { Button { texte = p; c.proposees[fil.id] = nil; appel += 1 } label: { Label(p, systemImage: "sparkles").lineLimit(1) }.buttonStyle(Second()).help(L("Reprendre cette demande proposée")); Bouton("xmark", L("Fermer")) { c.proposees[fil.id] = nil }; Spacer() }
             }
@@ -598,13 +599,21 @@ private struct Saisie: View {
         if !enCours.isEmpty, texte.hasSuffix(enCours) { texte.removeLast(enCours.count) }; enCours = ""
         guard !d.texte.isEmpty else { return }; let n = (texte.isEmpty || texte.last?.isWhitespace == true ? "" : " ") + d.texte; texte += n; if !d.fini { enCours = n }
     }
+    /// Un message de la file revient dans la zone d'écriture, avec ce qui y était joint.
+    private func reprendre(_ i: Int) {
+        guard let fil else { return }
+        guard texte.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, piece == nil, images.isEmpty else { c.annonce = L("Envoyez ou effacez d’abord le message en cours."); return }
+        guard let e = c.files.retirer(fil.id, i) else { return }; texte = e.t; images = e.images; piece = e.piece.map { (e.nomPiece ?? "", $0) }; appel += 1
+    }
     /// `inverse` : ⌘ Entrée fait l'autre choix, juste pour ce message.
     private func envoyer(inverse: Bool = false) {
         let t = texte.trimmingCharacters(in: .whitespacesAndNewlines); guard !t.isEmpty else { return }
         guard !c.ias.isEmpty else { c.relier = .anthropic; return }
         if let f = fil, c.occupe(f.id) {
             if c.aise.relance == "non" { c.annonce = L("Attendez la fin de la réponse."); return }
-            c.envoyer(t, piece: piece?.texte, nomPiece: piece?.nom, images: images, dans: f.id, arrete: (c.aise.relance == "stop") != inverse); texte = ""; enCours = ""; piece = nil; images = []; return
+            guard c.files.liste(f.id).count < FileAttente<UUID, Chantier.EnAttente>.max else { c.annonce = L("La file d’attente est pleine : \(String(FileAttente<UUID, Chantier.EnAttente>.max)) messages."); return }
+            let arrete = (c.aise.relance == "stop") != inverse; if !arrete, c.files.liste(f.id).isEmpty { c.annonce = L("Message en attente : il partira quand Bob aura fini.") }
+            c.envoyer(t, piece: piece?.texte, nomPiece: piece?.nom, images: images, dans: f.id, arrete: arrete); texte = ""; enCours = ""; piece = nil; images = []; return
         }
         if fil == nil { let pret = c.projet != nil; c.commencer(t, piece: piece?.texte, nomPiece: piece?.nom, images: images); if !pret { return } } else { c.envoyer(t, piece: piece?.texte, nomPiece: piece?.nom, images: images, dans: fil?.id) }
         texte = ""; enCours = ""; piece = nil; images = []

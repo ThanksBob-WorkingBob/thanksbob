@@ -1,0 +1,105 @@
+#if os(macOS)
+import AppKit
+import Atelier
+import SwiftUI
+
+// Ce qui se pose près de la discussion : la demande d'accord au-dessus de la saisie, la file des messages en attente, et la capsule des annonces.
+
+/// Une commande ou un outil demandé par l'IA attend l'accord de la personne, ici et non dans une fenêtre.
+struct CarteAccord: View {
+    @Environment(Chantier.self) private var c
+    let q: Chantier.Question
+    /// Un message s'écrit : ⌘ Entrée reste alors celle du message.
+    var ecrit = false
+    @State private var toujours = false
+    var body: some View {
+        VStack(alignment: .leading, spacing: 11) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(q.titre).fontWeight(.semibold).fixedSize(horizontal: false, vertical: true)
+                if c.questions.count > 1 { Text(L("1 sur \(String(c.questions.count))")).font(.wb(size: 12)).foregroundStyle(Palette.doux) }
+                Spacer(minLength: 0)
+                Bouton("xmark", L("Refuser")) { c.repondreCarte(false) }
+            }
+            if !q.dit.isEmpty {
+                ScrollView { Text(q.dit).font(.wb(size: 12.5, design: q.oui == L("Lancer") ? .monospaced : .default)).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 12).padding(.vertical, 10) }
+                    .frame(maxHeight: 150).fixedSize(horizontal: false, vertical: true).background(Palette.touche, in: .rect(cornerRadius: 10, style: .continuous))
+            }
+            if let t = q.toujours { Toggle(t.0, isOn: $toujours).toggleStyle(.checkbox).font(.wb(size: 12.5)).foregroundStyle(Palette.doux) }
+            HStack(spacing: 10) {
+                Button { c.repondreCarte(true, toujours: toujours) } label: { HStack(spacing: 7) { Text(q.oui); Text(verbatim: "⌘ ⏎").font(.wb(size: 11)).opacity(0.65).accessibilityHidden(true) } }
+                    .buttonStyle(Premier()).keyboardShortcut(ecrit ? nil : KeyboardShortcut(.return, modifiers: .command))
+                Button(L("Refuser")) { c.repondreCarte(false) }.buttonStyle(Second())
+            }
+        }
+        .font(.wb(size: 13.5)).padding(14).verre(18, plein: 0.55).id(q.id)
+        .accessibilityElement(children: .contain).accessibilityLabel(q.titre)
+        .onAppear { AccessibilityNotification.Announcement(q.titre).post() }
+    }
+}
+
+/// Les messages écrits pendant une réponse : ils partent un par un, se modifient, passent devant ou se retirent.
+struct FileVue: View {
+    @Environment(Chantier.self) private var c
+    let fil: UUID, modifier: (Int) -> Void
+    var body: some View {
+        let l = c.files.liste(fil), pause = c.files.enPause(fil)
+        if !l.isEmpty {
+            VStack(alignment: .leading, spacing: 2) {
+                if l.count > 1 || pause {
+                    HStack(spacing: 12) {
+                        Text(pause ? L("File en pause : \(String(l.count))") : L("En attente : \(String(l.count))"))
+                        if pause, !c.occupe(fil) { Button(L("Reprendre")) { c.reprendreFile(fil) }.underline() }
+                        Button(L("Tout retirer")) { c.files.vider(fil) }.underline()
+                        Spacer(minLength: 0)
+                    }
+                    .buttonStyle(.plain).foregroundStyle(Palette.doux).frame(minHeight: 26)
+                }
+                ScrollView {
+                    VStack(spacing: 2) {
+                        ForEach(Array(l.enumerated()), id: \.offset) { i, e in
+                            HStack(spacing: 2) {
+                                Text(l.count > 1 ? "\(i + 1). \(titre(e))" : L("En attente : \(titre(e))")).lineLimit(1); Spacer(minLength: 8)
+                                if i > 0 { Bouton("arrow.up", L("Envoyer en premier")) { c.files.premier(fil, i) } }
+                                Bouton("pencil", L("Modifier ce message")) { modifier(i) }
+                                Bouton("xmark", L("Ne pas envoyer ce message")) { c.files.retirer(fil, i) }
+                            }
+                        }
+                    }
+                }
+                .frame(maxHeight: 160).fixedSize(horizontal: false, vertical: true)
+            }
+            .font(.wb(size: 12.5)).padding(.leading, 14).padding(.trailing, 6).padding(.vertical, 5).verre(18)
+        }
+    }
+    private func titre(_ e: Chantier.EnAttente) -> String { c.voile(String(e.t.prefix(80)).replacingOccurrences(of: "\n", with: " ")) + ([e.nomPiece, e.images.isEmpty ? nil : L("image")].compactMap { $0 }.first.map { " · " + $0 } ?? "") }
+}
+
+/// Une annonce descend de la barre du haut, au milieu de la discussion, avec une goutte bleue. La zone d'écriture ne bouge pas.
+struct AnnonceVue: View {
+    @Environment(Chantier.self) private var c
+    @Environment(\.accessibilityReduceMotion) private var calme
+    var body: some View {
+        ZStack(alignment: .top) {
+            if let a = c.annonce {
+                HStack(spacing: 10) {
+                    Goutte().frame(width: 20, height: 20).accessibilityHidden(true)
+                    Text(a).lineLimit(4).fixedSize(horizontal: false, vertical: true)
+                    if let d = c.defaire { Trait(debout: true).frame(height: 18); Button(L("Annuler")) { c.annonce = nil; d() }.buttonStyle(.plain).fontWeight(.semibold) }
+                }
+                .font(.wb(size: 13.5)).foregroundStyle(Palette.encre).padding(.leading, 11).padding(.trailing, 16).padding(.vertical, 9).verre(21, plein: 0.8).frame(maxWidth: 560).padding(.horizontal, 16).padding(.top, 58)
+                .id(a).transition(calme ? .opacity : .move(edge: .top).combined(with: .opacity).combined(with: .scale(scale: 0.6, anchor: .top)))
+                .task(id: a) { AccessibilityNotification.Announcement(a).post(); try? await Task.sleep(for: .seconds(c.defaire == nil ? 5 : 12)); if !Task.isCancelled, c.annonce == a { c.annonce = nil } }
+            }
+        }
+        .animation(calme ? .easeOut(duration: 0.15) : .spring(duration: 0.42, bounce: 0.22), value: c.annonce)
+    }
+}
+/// La goutte bleue de Bob, un peu irrégulière, avec son reflet.
+struct Goutte: View {
+    var body: some View {
+        UnevenRoundedRectangle(topLeadingRadius: 11.6, bottomLeadingRadius: 8, bottomTrailingRadius: 10.4, topTrailingRadius: 8.4, style: .continuous)
+            .fill(LinearGradient(colors: [Palette.couleur(0x4d70ff), Palette.couleur(0x1f4bff), Palette.couleur(0x0d27e0)], startPoint: .topLeading, endPoint: .bottomTrailing))
+            .overlay(alignment: .topLeading) { Circle().fill(.white.opacity(0.85)).frame(width: 3.6, height: 3.6).offset(x: 5, y: 4) }
+    }
+}
+#endif

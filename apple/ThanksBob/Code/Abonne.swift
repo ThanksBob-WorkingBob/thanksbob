@@ -28,7 +28,7 @@ extension Chantier {
         guard let f = donnees.fils.first(where: { $0.id == id }), let d = f.messages.last else { return }
         let mode = f.mode ?? .agent, ecrit = mode == .agent
         if ecrit, !f.attente.isEmpty { m.panne = true; m.texte = L("Gardez ou refusez d’abord les modifications qui attendent : \(o.nom) écrit directement dans le dossier."); return }
-        if ecrit, d.points == nil, !p.direct { guard await demander(L("Laisser \(o.nom) écrire dans ce dossier ?"), L("Ce projet n’utilise pas Git : aucun point de retour ne peut être gardé avant."), oui: L("Autoriser"), fil: id) else { throw CancellationError() } }
+        if ecrit, d.points == nil, !p.direct { guard await demander(L("Laisser \(o.nom) écrire dans ce dossier ?"), L("Ce projet n’utilise pas Git : aucun point de retour ne peut être gardé avant."), oui: L("Autoriser"), fil: id, carte: true) else { throw CancellationError() } }
         let vieille = f.sessions?[o.rawValue].flatMap { $0.jusqua < f.messages.count ? $0 : nil }, autres = lieux(f).dropFirst()
         var t = mode == .agent ? "" : Self.sansEcrire(mode) + "\n\n"
         if vieille == nil { let s = souhaits; if !s.isEmpty { t += s + "\n\n" } }

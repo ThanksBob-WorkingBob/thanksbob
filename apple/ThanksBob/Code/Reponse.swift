@@ -99,13 +99,13 @@ extension Chantier {
         guard !t.isEmpty, let f = dans.flatMap({ id in donnees.fils.first { $0.id == id } }) ?? fil, let p = donnees.projets.first(where: { $0.id == f.projet }) else { return }
         guard !ias.isEmpty else { relier = .anthropic; return }
         // Bob travaille déjà ici : la demande attend son tour.
-        if occupe(f.id) { let y = piece.map { t + "\n\n" + L("Document « \(nomPiece ?? "") » :") + "\n" + $0 } ?? t; changer(f.id) { $0.suite = arrete ? [y] + ($0.suite ?? []) : ($0.suite ?? []) + [y] }; if arrete { cours[f.id]?.enchaine = true; arreter(f.id) }; return }
+        if occupe(f.id) { files.ajouter(f.id, EnAttente(t: t, piece: piece, nomPiece: nomPiece, images: images), devant: arrete); if arrete { files.reprendre(f.id); cours[f.id]?.enchaine = true; arreter(f.id) }; return }
         proposees[f.id] = nil; changer(f.id) { $0.arret = nil; $0.neuf = nil }
         var m = MessageCode(deMoi: true, texte: t, piece: piece, nomPiece: nomPiece); let vues = images.compactMap(Images.garder); if !vues.isEmpty { m.images = vues }; let numero = m.id; changer(f.id) { $0.messages.append(m) }
         let k = Cours(); cours[f.id] = k; changer(f.id) { $0.travaille = true }
         k.tache = Task {
             if f.mode ?? .agent == .agent, f.essaiDe == nil, aise.sanspoints != true || (ia(avec) ?? ia(f.modele) ?? (auto ? nil : ia))?.abo != nil { await garderPoint(f, numero) }
-            if aise.resume == true, let q = f.contexte, q.part > 0.8 { await resumer(f.id, k); if Task.isCancelled { cours[f.id] = nil; changer(f.id) { $0.travaille = nil; $0.arret = true }; return } }
+            if aise.resume == true, let q = f.contexte, q.part > 0.8 { await resumer(f.id, k); if Task.isCancelled { cours[f.id] = nil; changer(f.id) { $0.travaille = nil; $0.arret = k.enchaine ? nil : true }; if k.enchaine { reprendreFile(f.id) } else { files.pause(f.id) }; return } }
             await repondre(f.id, p, t, plus: plus, avec: avec, k); let coupe = Task.isCancelled, enchaine = k.enchaine; cours[f.id] = nil; changer(f.id) { $0.travaille = nil }
             if coupe, !enchaine { changer(f.id) { $0.arret = true } } else if !coupe, page != .fil(f.id), !cotes.contains(f.id) { changer(f.id) { $0.neuf = true } }
             if let e: EtatGit = try? await Liaison.commune.faire(.git(p.chemin)) { changer(f.id) { $0.surBranche = e.branche } }
@@ -120,11 +120,15 @@ extension Chantier {
             }
             if !coupe, aise.difpan == true, page == .fil(f.id), let b = g.messages.last?.bilan, b.count > 2 || b.reduce(0, { $0 + $1.d.plus + $1.d.moins }) >= 50 { donnees.droite = true; volet = .modifications }
             if !coupe, let r = g.messages.last, r.suite == .ecrit { voirNaitre(r.bilan?.map(\.p) ?? []); verifier(g) }
-            if !coupe || enchaine, let x = g.suite?.first { changer(f.id) { $0.suite?.removeFirst() }; envoyer(x, dans: f.id) }
+            // Une panne, une question de l'IA ou « Arrêter » : la file attend, avec son bouton « Reprendre ».
+            if !enchaine, coupe || g.messages.last?.panne == true || g.messages.last?.questions != nil { files.pause(f.id) }
+            if let x = files.prendre(f.id) { envoyer(x.t, piece: x.piece, nomPiece: x.nomPiece, images: x.images, dans: f.id) }
             else if !coupe, page != .fil(f.id), !cotes.contains(f.id), f.essaiDe == nil, aise.sansappli != true { annonce = L("Bob a fini : \(String(g.titre.prefix(50)))") }
             if !coupe { await apres(f.id); await github.suivre(f.id) }
         }
     }
+    /// « Reprendre » : la file repart où elle s'était arrêtée.
+    func reprendreFile(_ id: UUID) { guard !occupe(id), !ias.isEmpty else { return }; files.reprendre(id); if let x = files.prendre(id) { envoyer(x.t, piece: x.piece, nomPiece: x.nomPiece, images: x.images, dans: id) } }
     func arreter(_ id: UUID) { taire(id); cours[id]?.tache?.cancel() }
     /// Refait la dernière réponse, avec une IA plus forte en mode Auto.
     func refaire(_ id: UUID) {
@@ -287,7 +291,7 @@ extension Chantier {
         let l = donnees.fils.filter { $0.id != id && $0.essaiDe == nil && !$0.messages.isEmpty }, court = { (f: Fil) in String(f.titre.replacingOccurrences(of: "\n", with: " ").prefix(80)) }
         if n == "discussions" { return l.suffix(40).map { f in "\(court(f)) (\(donnees.projets.first { $0.id == f.projet }?.nom ?? ""))" }.joined(separator: "\n") }
         guard let f = l.last(where: { court($0) == a["titre"]?.string }), let t = a["message"]?.string, !t.isEmpty else { throw Atelier.Panne("No conversation has this title. Use the list.") }
-        if aise.fils != "seule" { guard await demander(L("Envoyer ce message à une autre discussion ?"), "« \(court(f)) »\n\n" + t, oui: L("Envoyer"), fil: id) else { return "The person refused. Do not ask again." } }
+        if aise.fils != "seule" { guard await demander(L("Envoyer ce message à une autre discussion ?"), "« \(court(f)) »\n\n" + t, oui: L("Envoyer"), fil: id, carte: true) else { return "The person refused. Do not ask again." } }
         envoyer(t, dans: f.id); return "Sent. The other conversation works on it."
     }
 

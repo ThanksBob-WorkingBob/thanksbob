@@ -65,7 +65,7 @@ enum EssaiCode {
         nonisolated(unsafe) var corps = ""
         c.transport = { q in corps = String(decoding: q.httpBody ?? Data(), as: UTF8.self); try await Task.sleep(for: .milliseconds(400)); return (200, sse(claude([#"{"type":"text_delta","text":"1. Ajouter un essai.\n2. Le lancer."}"#], fin: "end_turn"))) }
         c.changer(f0.id) { $0.mode = .plan }; c.envoyer("Ajoute un essai pour le prix"); c.envoyer("Et ensuite ?")
-        voir("demande en attente", c.fil?.suite?.count == 1); await attendre(20) { !c.occupe(f0.id) && c.fil?.suite?.isEmpty != false }
+        voir("demande en attente", c.files.liste(f0.id).count == 1); await attendre(20) { !c.occupe(f0.id) && c.files.liste(f0.id).isEmpty }
         voir("mode plan", c.fil?.messages.last?.plan == true && c.fil?.messages.last?.texte.contains("Ajouter un essai") == true && corps.contains("lister") && !corps.contains("modifier\""), String(corps.prefix(300)))
         voir("la demande en attente est partie", c.fil?.messages.count { $0.deMoi } == 3); await photo("plan")
         // Une modification, relue passage par passage, puis un retour en arrière.

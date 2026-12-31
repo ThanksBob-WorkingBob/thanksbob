@@ -60,7 +60,7 @@ extension Chantier {
         if f.arret == true { return recent ? .stop : nil }
         if r.panne == true { return .rate }
         if !f.attente.isEmpty { return .oeil }
-        if f.suite?.isEmpty == false { return .sable }
+        if !files.liste(f.id).isEmpty { return .sable }
         if recent, r.plan == true { return .plan }
         if recent, Preferences.question(r.texte) { return .quest }
         return f.neuf == true ? .ok : nil

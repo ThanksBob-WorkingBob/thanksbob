@@ -126,7 +126,7 @@ extension Chantier {
         guard l.count > 1, let p = projet else { return }
         if fil == nil { nouveau(p.id) }; guard let f = fil, !occupe(f.id) else { return }
         var ids: [UUID] = []
-        for x in l.prefix(4) { var e = f; e.id = UUID(); e.essaiDe = f.id; e.modele = x.id; e.suite = nil; e.mode = nil; donnees.fils.append(e); ids.append(e.id) }
+        for x in l.prefix(4) { var e = f; e.id = UUID(); e.essaiDe = f.id; e.modele = x.id; e.mode = nil; donnees.fils.append(e); ids.append(e.id) }
         changer(f.id) { g in
             g.messages.append(MessageCode(deMoi: true, texte: t))
             var m = MessageCode(deMoi: false, texte: L("Plusieurs IA travaillent sur cette demande.")); m.lot = ids; g.messages.append(m)

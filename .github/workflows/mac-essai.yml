@@ -1,0 +1,31 @@
+# Provisoire : compile et essaie l'application Mac à chaque envoi sur cette branche. À retirer avant la réunion.
+name: Essai Mac provisoire
+on:
+  push:
+    branches: [claude/epic-wright-66h3u3]
+    paths: ['apple/**', '.github/workflows/mac-essai.yml']
+concurrency: { group: mac-essai, cancel-in-progress: true }
+jobs:
+  mac:
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults: { run: { working-directory: apple } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: apple/build/SourcePackages
+          key: paquets-${{ hashFiles('apple/ThanksBob.xcodeproj/**/Package.resolved', 'apple/*/Package.swift') }}
+      - name: Compiler
+        run: |
+          V=$(node ../bureau/version.js wb)
+          xcodebuild -project ThanksBob.xcodeproj -scheme ThanksBob -configuration Release -destination 'platform=macOS,arch=arm64' -derivedDataPath build ONLY_ACTIVE_ARCH=YES ARCHS=arm64 MARKETING_VERSION=$V CURRENT_PROJECT_VERSION=$V CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= build > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head -80; exit 1; }
+          grep -E "\.swift.*warning:" build.log | sort -u | head -20 || true
+          cp -R build/Build/Products/Release/ThanksBob.app "/Applications/Working Bob.app"
+      - name: Essayer les règles
+        run: swift test --package-path Atelier 2>&1 | tail -15
+      - name: Essayer Working Bob
+        run: ./essai-code.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: photos-Mac, path: apple/sortie }

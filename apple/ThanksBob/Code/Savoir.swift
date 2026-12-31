@@ -208,7 +208,7 @@ extension Chantier {
         default:
             guard let y = serveurs.prets.first(where: { $0.nom == n }) else { return nil }
             note(Etape(.lance, "\(y.s.nom) : \(y.o.nom)"))
-            if y.s.libre != true { guard await demander(L("Laisser Bob utiliser \(y.s.nom) ?"), "\(y.o.nom)\n\n\(a.ecrit.prefix(3000))", oui: L("Autoriser"), fil: f.id) else { return "The person refused. Do not ask again." } }
+            if y.s.libre != true { guard await demander(L("Laisser Bob utiliser \(y.s.nom) ?"), "\(y.o.nom)\n\n\(a.ecrit.prefix(3000))", oui: L("Autoriser"), fil: f.id, carte: true) else { return "The person refused. Do not ask again." } }
             return try Mcp.texte(try await serveurs.demander(y.s, "tools/call", ["name": .texte(y.o.nom), "arguments": a]))
         }
     }

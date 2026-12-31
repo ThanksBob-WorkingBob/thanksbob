@@ -43,8 +43,8 @@ struct Fil: Codable, Identifiable, Hashable {
     var projet: UUID
     var messages: [MessageCode] = [], attente: [String: Attente] = [:]
     var contexte: Contexte?, resume: String?, resumeA: Int?, dernierModele: String?, dernierAppel: Date?, niveau: Int?
-    /// Les autres dépôts de cette discussion, son mode, ses demandes en attente, et la discussion d'où part un essai entre plusieurs IA.
-    var plus: [UUID]?, mode: Mode?, suite: [String]?, essaiDe: UUID?, modele: String?
+    /// Les autres dépôts de cette discussion, son mode, et la discussion d'où part un essai entre plusieurs IA.
+    var plus: [UUID]?, mode: Mode?, essaiDe: UUID?, modele: String?
     /// Ce que Claude Code ou Codex a déjà vu de cette discussion.
     struct Memoire: Codable, Hashable { var id: String, jusqua: Int }
     var sessions: [String: Memoire]?
@@ -103,7 +103,11 @@ struct IA: Identifiable, Hashable {
 final class Chantier {
     enum Page: Hashable { case accueil, projets, github, outils, usage, reglages, fil(UUID) }
     enum Volet: Hashable { case fichiers, modifications, navigateur }
-    struct Question: Identifiable { let id = UUID(); let titre: String, dit: String, oui: String, danger: Bool, fil: UUID?, rendre: (Bool) -> Void; var toujours: (String, () -> Void)? = nil }
+    struct Question: Identifiable { let id = UUID(); let titre: String, dit: String, oui: String, danger: Bool, fil: UUID?, rendre: (Bool) -> Void; var toujours: (String, () -> Void)? = nil; /// Montrée en carte au-dessus de la saisie, pas en fenêtre.
+        var carte = false }
+    /// Un message qui attend la fin de la réponse, avec ce qui y est joint.
+    struct EnAttente { var t: String, piece: String?, nomPiece: String?, images: [Data] = [] }
+    var files = FileAttente<UUID, EnAttente>()
     /// Une réponse en train de se faire. Plusieurs discussions peuvent travailler en même temps.
     @MainActor @Observable final class Cours { var direct = ""; var gestes: [Etape] = []; var prevu: (ia: String, choix: MessageCode.Choix?)?; var surMac = false; var photos: [(String, String)] = []; /// Arrêtée pour laisser passer une autre demande.
         var enchaine = false; /// L'IA a trop de demandes : la suite repart seule plus tard.
@@ -130,6 +134,8 @@ final class Chantier {
     /// Les questions passent l'une après l'autre : deux discussions peuvent en poser en même temps.
     private(set) var questions: [Question] = []
     var question: Question? { questions.first }
+    /// Quand la demande du haut est arrivée : un clic déjà parti ne vaut pas accord.
+    @ObservationIgnored private var questionVue = Date.distantPast
     var annonce: String? { didSet { defaire = nil } }
     /// Le bouton « Annuler » de l'annonce. À poser après elle.
     var defaire: (() -> Void)?
@@ -336,7 +342,7 @@ final class Chantier {
         envoyer(t, piece: piece, nomPiece: nomPiece, images: images)
     }
     func supprimer(_ id: UUID) {
-        arreter(id); cotes.removeAll { $0 == id }; Images.jeter(donnees.fils.first { $0.id == id }?.messages.flatMap { $0.images ?? [] } ?? [])
+        files.vider(id); arreter(id); cotes.removeAll { $0 == id }; Images.jeter(donnees.fils.first { $0.id == id }?.messages.flatMap { $0.images ?? [] } ?? [])
         for e in donnees.fils where e.essaiDe == id { arreter(e.id); donnees.fils.removeAll { $0.id == e.id } }
         if page == .fil(id) { page = .accueil }
         donnees.fils.removeAll { $0.id == id }
@@ -475,7 +481,7 @@ final class Chantier {
     /// Lance une commande dans le projet et garde ce qu'elle dit. Rend nil si la personne refuse.
     func lancer(_ c: String, dossier: String, deBob: Bool = false, fil: UUID? = nil) async throws -> Sortie? {
         guard Machine.commandeSure(c) else { throw Atelier.Panne("This command must be a single visible line, 2000 characters at most.") }
-        if deBob { guard await demander(L("Lancer cette commande ?"), c + "\n\n" + L("Bob la demande. Elle s’exécute sur votre Mac, dans le dossier du projet."), oui: L("Lancer"), fil: fil) else { return nil } }
+        if deBob { guard await demander(L("Lancer cette commande ?"), c + "\n\n" + L("Bob la demande. Elle s’exécute sur votre Mac, dans le dossier du projet."), oui: L("Lancer"), fil: fil, carte: true) else { return nil } }
         let k = Commande(c, deBob); commandes.append(k); if commandes.count > 60 { commandes.removeFirst() }
         donnees.bas = true; session = nil
         do {
@@ -514,16 +520,22 @@ final class Chantier {
 
     // MARK: Dire et demander
 
-    func demander(_ titre: String, _ dit: String, oui: String, danger: Bool = false, fil: UUID? = nil, _ f: @escaping (Bool) -> Void) { questions.append(Question(titre: titre, dit: dit, oui: oui, danger: danger, fil: fil, rendre: f)); Alerte.commune.dire(L("Bob a besoin de vous"), titre, fil) }
+    func demander(_ titre: String, _ dit: String, oui: String, danger: Bool = false, fil: UUID? = nil, carte: Bool = false, _ f: @escaping (Bool) -> Void) { if questions.isEmpty { questionVue = Date() }; questions.append(Question(titre: titre, dit: dit, oui: oui, danger: danger, fil: fil, rendre: f, carte: carte)); Alerte.commune.dire(L("Bob a besoin de vous"), titre, fil) }
     /// Avec un troisième choix, qui accepte et se retient.
-    func demander(_ titre: String, _ dit: String, oui: String, toujours: String, fil: UUID? = nil) async -> (Bool, Bool) {
-        var retenu = false; let r = await withCheckedContinuation { c in demander(titre, dit, oui: oui, fil: fil) { c.resume(returning: $0) }; if let i = questions.indices.last { questions[i].toujours = (toujours, { retenu = true; self.repondre(true) }) } }; return (r, retenu)
+    func demander(_ titre: String, _ dit: String, oui: String, toujours: String, fil: UUID? = nil, carte: Bool = false) async -> (Bool, Bool) {
+        var retenu = false; let r = await withCheckedContinuation { c in demander(titre, dit, oui: oui, fil: fil, carte: carte) { c.resume(returning: $0) }; if let i = questions.indices.last { questions[i].toujours = (toujours, { retenu = true; self.repondre(true) }) } }; return (r, retenu)
     }
-    func demander(_ titre: String, _ dit: String, oui: String, fil: UUID? = nil) async -> Bool { await withCheckedContinuation { c in demander(titre, dit, oui: oui, fil: fil) { c.resume(returning: $0) } } }
+    func demander(_ titre: String, _ dit: String, oui: String, fil: UUID? = nil, carte: Bool = false) async -> Bool { await withCheckedContinuation { c in demander(titre, dit, oui: oui, fil: fil, carte: carte) { c.resume(returning: $0) } } }
     /// Une discussion s'arrête : ses questions n'attendent plus de réponse.
-    func taire(_ id: UUID) { let l = questions.filter { $0.fil == id }; questions.removeAll { $0.fil == id }; l.forEach { $0.rendre(false) } }
+    func taire(_ id: UUID) { let l = questions.filter { $0.fil == id }; questions.removeAll { $0.fil == id }; if !l.isEmpty { questionVue = Date() }; l.forEach { $0.rendre(false) } }
     /// Chaque question reçoit une seule réponse.
-    func repondre(_ oui: Bool) { guard !questions.isEmpty else { return }; questions.removeFirst().rendre(oui) }
+    func repondre(_ oui: Bool) { guard !questions.isEmpty else { return }; questionVue = Date(); questions.removeFirst().rendre(oui) }
+    /// La réponse donnée sur la carte. Seul un clic ou une touche de la personne arrive ici : ni la voix, ni l'IA.
+    func repondreCarte(_ oui: Bool, toujours: Bool = false) {
+        if let e = NSApp.currentEvent, e.type == .keyDown, e.isARepeat { return }
+        guard let q = question, q.carte, Date().timeIntervalSince(questionVue) >= 0.4 else { return }
+        if oui, toujours, let t = q.toujours { t.1() } else { repondre(oui) }
+    }
     func dire(_ e: Error) { if !(e is CancellationError) { let p = e as? Atelier.Panne; annonce = p.map { ["git", "github"].contains($0.code) && !$0.dit.isEmpty ? $0.dit : Self.motif($0.code) } ?? Self.motif("") } }
 
     static func motif(_ code: String) -> String {
