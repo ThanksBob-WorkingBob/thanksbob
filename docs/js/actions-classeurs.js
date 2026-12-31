@@ -62,8 +62,8 @@ export function classeursWb(o, E, h) {
     const p = portee(), tiens = new Set(miens().map(k => k.u)), vu = p.k ? c => c.cl === p.k.u : p.sans ? c => !tiens.has(c.cl) : p.col ? c => tiens.has(c.cl) && de(c.cl).col === p.col : null;
     const hors = vu ? tous.filter(c => !vu(c) && (ouvert(c) || M.attend(h.etat(c)))) : []; if (vu) { tous = tous.filter(vu); classes = classes.filter(k => p.k ? k === p.k : !p.sans && k.col === p.col); }
     const la = new Set(classes.map(k => k.u)), dans = c => la.has(c.cl), ailleurs = hors.length ? `<div class="gpr"><b>${p.k ? L`Hors de ce classeur` : p.col ? L`Hors de cette collection` : L`Dans un classeur`}</b></div>` + hors.reverse().map(c => un(c, {})).join('') : '';
-    const blocs = M.ordonner(classes.map(k => { const l = tous.filter(c => c.cl === k.u); return { cle: 'c:' + k.u, n: k.n, ep: k.ep, le: dernier(l) || k.id, k, l }; }).filter(x => x.l.length || !M.filtree(a)), a.ordre, a.main).map(({ cle, k, l }) => bloc(cle, esc(k.n), l, { avant: pastille(k), apres: k.gh.length && k.gh.every(g => !g.local) ? nuage() : '', va: 'clsva:' + k.u, prend: k.u, droite: boutonB('clsneuve:' + k.u, 'pen', L`Nouvelle discussion dans ${esc(k.n)}`) + boutonB('clsmenu:' + k.u, 'points', L`Options du classeur ${esc(k.n)}`) })
-      + (replie(cle) ? l.filter(ouvert).map(c => un(c, { cls: 'cldans' })).join('') : passages(l) + avecGroupes(M.ordreFils(l.filter(c => !c.tache), a.ordrefil), un, k.u, { cls: 'cldans' }) || `<p class="soft cldans">${L`Pas encore de discussion.`}</p>`)).join('');
+    const blocs = M.ordonner(classes.map(k => { const l = tous.filter(c => c.cl === k.u); return { cle: 'c:' + k.u, n: k.n, ep: k.ep, le: dernier(l) || k.id, k, l }; }).filter(x => x.l.length || !M.filtree(a)), a.ordre, a.main).map(({ cle, k, l }) => (p.k ? '<i class="clseul" hidden></i>' : bloc(cle, esc(k.n), l, { avant: pastille(k), apres: k.gh.length && k.gh.every(g => !g.local) ? nuage() : '', va: 'clsva:' + k.u, prend: k.u, droite: boutonB('clsneuve:' + k.u, 'pen', L`Nouvelle discussion dans ${esc(k.n)}`) + boutonB('clsmenu:' + k.u, 'points', L`Options du classeur ${esc(k.n)}`) }))
+      + (replie(cle) && !p.k ? l.filter(ouvert).map(c => un(c, { cls: 'cldans' })).join('') : passages(l) + avecGroupes(M.ordreFils(l.filter(c => !c.tache), a.ordrefil), un, k.u, { cls: 'cldans' }) || `<p class="soft cldans">${L`Pas encore de discussion.`}</p>`)).join('');
     function passages(l) { const t = l.filter(c => c.tache); if (!t.length) return ''; const b = 't:' + t[0].cl, f = plis()[b] !== 0; return `<div class="cldans"><div class="gpr" data-bloc="${c_(b)}"><button class="plie" data-a="clsplie:${c_(b)}:1" aria-expanded="${!f}" aria-label="${f ? L`Déplier ${L`Passages des tâches`}` : L`Replier ${L`Passages des tâches`}`}">${ic('next')}</button><b>${ic('horloge')}${L`Passages des tâches`}</b>${signe(resume(t))}<em>${t.length}</em></div></div>` + (f ? '' : bout(b, t.reverse(), c => un(c, { cls: 'cldans' }), 10)); }
     // Hors des classeurs : le rangement d'avant, par dépôt ou à plat.
     const reste = tous.filter(c => !dans(c));
@@ -86,7 +86,8 @@ export function classeursWb(o, E, h) {
   /** Sous la recherche, une seule ligne : ce que le menu montre, et ce qui attend la personne. */
   const enTete = tous => {
     const a = regl(), n = combien(tous), v = a.vue === 'vous', p = portee(), t = p.k ? p.k.n : p.col || (p.sans ? L`Sans classeur` : L`Classeurs`);
-    return `<div class="clvues"><button class="clou${p.k || p.col || p.sans ? ' choisi' : ''}" data-a="clsou" aria-haspopup="menu" title="${L`Choisir ce que le menu montre`}">${p.k ? pastille(p.k) : ic(p.sans ? 'chat' : 'valise')}<b>${esc(t)}</b>${ic('next')}</button><button class="clav" data-a="clsvue:${v ? '' : 'vous'}" aria-pressed="${v}" title="${L`Ce qui attend une réponse de vous`}">${L`À vous`}${n ? `<i class="clatt">${n}</i>` : ''}</button></div>`;
+    // Un classeur seul : son nom n'est écrit qu'ici, avec ses options au survol (et au clic droit).
+    return `<div class="clvues"><span class="clouw"><button class="clou${p.k || p.col || p.sans ? ' choisi' : ''}" data-a="clsou" aria-haspopup="menu" title="${L`Choisir ce que le menu montre`}">${p.k ? pastille(p.k) : ic(p.sans ? 'chat' : 'valise')}<b>${esc(t)}</b>${ic('next')}</button>${p.k ? `<button class="cloup" data-a="clsmenu:${p.k.u}" aria-label="${L`Options du classeur ${esc(p.k.n)}`}" title="${L`Options du classeur ${esc(p.k.n)}`}">${ic('points')}</button>` : ''}</span><button class="clav" data-a="clsvue:${v ? '' : 'vous'}" aria-pressed="${v}" title="${L`Ce qui attend une réponse de vous`}">${L`À vous`}${n ? `<i class="clatt">${n}</i>` : ''}</button></div>`;
   };
 
   /** Le bouton du rangement et des filtres, à côté de la recherche. Un point dit qu'un filtre est choisi. */
@@ -114,10 +115,15 @@ export function classeursWb(o, E, h) {
   document.addEventListener('change', e => { const k = e.target.dataset?.clrg; if (!k) return; regler(k, e.target.value); draw(1); const z = D.querySelector('.clran0'); if (z) { z.innerHTML = reglages(); z.querySelector(`[data-clrg="${k}"]`)?.focus(); } });
   // La liste des classeurs se resserre pendant qu'on écrit ; Entrée prend le premier.
   document.addEventListener('input', e => { if (e.target.id !== 'clsouq') return; const k = plat(e.target.value.trim()); D.querySelectorAll('.clou0 button').forEach(b => { b.hidden = !!k && !plat(b.querySelector('span').textContent).includes(k); }); });
-  document.addEventListener('keydown', e => { if (e.target.id === 'clsouq' && e.key === 'Enter') { e.preventDefault(); D.querySelector('.clou0 button:not([hidden])')?.click(); } });
+  document.addEventListener('keydown', e => {
+    if (!D.open || !D.classList.contains('clou')) return;
+    if (e.target.id === 'clsouq' && e.key === 'Enter') { e.preventDefault(); return void D.querySelector('.clou0 button:not([hidden])')?.click(); }
+    // Les flèches parcourent la liste, depuis la recherche et jusqu'à elle.
+    const pas = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!pas) return; const l = [...D.querySelectorAll('#clsouq, button:not([hidden])')], i = l.indexOf(document.activeElement); e.preventDefault(); l[Math.max(0, Math.min(l.length - 1, i + pas))]?.focus();
+  });
   // Clic droit (ou la touche du menu) sur une ligne ou un classeur : ses options, sous la main.
   document.addEventListener('contextmenu', e => {
-    const z = o.wb() && e.target.closest?.('nav.side'); if (!z) return; const l = e.target.closest('[data-a^="open:"]'), b = e.target.closest('.clb'); if (!l && !b) return; e.preventDefault();
+    const z = o.wb() && e.target.closest?.('nav.side'); if (!z) return; const l = e.target.closest('[data-a^="open:"]'), b = e.target.closest('.clb'), s = e.target.closest('.clouw') && portee().k; if (!l && !b && !s) return; e.preventDefault(); if (s) return actions.clsmenu(s.u);
     if (l) o.X.filmenu(l.dataset.a.slice(5), e.clientX, e.clientY); else actions.clsmenu(d_(b.dataset.bloc).slice(2));
   });
 
@@ -310,7 +316,7 @@ export function classeursWb(o, E, h) {
         + cl.map(k => { const n = combien(fils(k).filter(c => !h.rangee(c))); return un('clsporte:k:' + k.u, pastille(k), esc(k.n), p.k === k, n ? `<i class="clatt">${n}</i>` : ''); }).join('')
         + `</div><hr>${plus('clsneuf', 'plus', L`Nouveau classeur`)}${PONT ? plus('atdossier', 'dossier', L`Ouvrir un dossier`) : ''}${plus('projetsgh', 'nuage', L`Dépôt GitHub`)}`, 'menu clran clou');
       if (r) { D.style.left = Math.max(8, Math.min(r.left, innerWidth - D.offsetWidth - 8)) + 'px'; D.style.top = Math.max(8, Math.min(r.bottom + 6, innerHeight - D.offsetHeight - 8)) + 'px'; }
-      D.querySelector('#clsouq')?.focus();
+      (D.querySelector('#clsouq') || D.querySelector('[aria-checked="true"]'))?.focus();   // on part de la recherche, ou du choix en cours
     },
     clsporte(t = '', v = '') { const a = regl(); delete a.clf; delete a.col; if (t === 'k') a.clf = v; else if (t === 'sans') a.clf = '-'; else if (t === 'col') a.col = d_(v); delete a.vue; montrer(); },
     clspar(v = '') { regler('par', v); montrer(); }, clsordre(v = '') { regler('ordre', v); montrer(); }, clsfils(v = '') { regler('fils', v); montrer(); },
@@ -431,7 +437,7 @@ export function classeursWb(o, E, h) {
   document.addEventListener('dragover', e => { if (S().v === 'cls' && e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
   document.addEventListener('drop', e => { if (S().v !== 'cls' || !e.dataTransfer?.files.length) return; e.preventDefault(); e.stopImmediatePropagation(); S().clg = 'fich'; ajouterFichiers(de(S().clo), [...e.dataTransfer.files]); }, true);
 
-  return { bouton, bas, actions: Object.assign(entre.garde(actions), entre.actions), partage: entre, menu, enTete, page, puce, plus, avant, menage, outils, vues, pourCli, noms, travaux, avancer,
+  return { bouton, bas, seul: () => portee().k || null, actions: Object.assign(entre.garde(actions), entre.actions), partage: entre, menu, enTete, page, puce, plus, avant, menage, outils, vues, pourCli, noms, travaux, avancer,
     /** Pour une demande sans outils. `cli` : ce qui est court est déjà parti avec la discussion (pourCli). */
     joints: (c, q, max, cli) => cli && (de(c.cl)?.f || []).reduce((n, f) => n + (f.t || 0), 0) <= 12000 ? '' : joints(c, q, max), de, ici, pastille, copies, prise, la,
     /** Le classeur d'une discussion, dans le haut de la page : on sait toujours où elle est et ce qu'elle reçoit. */
