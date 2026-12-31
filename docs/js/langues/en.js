@@ -1845,7 +1845,7 @@ DICO = {
 "Déconnecté": "Signed out",
 "{0} n’est plus sur cet ordinateur, ou sa commande de lancement est fausse. « Reconnecter » le retrouve, ou propose de le réinstaller.": "{0} is no longer on this computer, or its launch command is wrong. “Sign in again” finds it again, or offers to reinstall it.",
 "{0} n’est plus connecté à votre abonnement.": "{0} is no longer connected to your subscription.",
-"Working Bob lance {0}, installé sur cet ordinateur. Il lit le dépôt ouvert et y lance des commandes selon ses propres réglages, sans passer par Working Bob. Il n’y écrit que si le réglage « Accès » est sur « Écrire directement ». Vos messages partent chez son éditeur.": "Working Bob runs {0}, installed on this computer. It reads the open repository and runs commands there by its own settings, without going through Working Bob. It writes there only if the “Access” setting is on “Write directly”. Your messages go to its publisher.",
+"Working Bob lance {0}, installé sur cet ordinateur. Il lit le dépôt ouvert et y lance des commandes selon ses propres réglages, sans passer par Working Bob. Il n’y écrit pas quand l’accès de Bob est sur « Demander ». Vos messages partent chez son éditeur.": "Working Bob runs {0}, installed on this computer. It reads the open repository and runs commands there by its own settings, without going through Working Bob. It does not write there when Bob’s access is on “Ask”. Your messages go to its publisher.",
 "{0} veut lancer cette commande dans « {1} ».": "{0} wants to run this command in “{1}”.",
 "Fichier secret : ChatGPT peut le lire": "Secret file: ChatGPT can read it",
 "{0} peut lire les fichiers de clés et de mots de passe de « {1} ».": "{0} can read the files of keys and passwords in “{1}”.",

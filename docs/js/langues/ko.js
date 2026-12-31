@@ -1845,7 +1845,7 @@ DICO = {
 "Déconnecté": "연결 끊김",
 "{0} n’est plus sur cet ordinateur, ou sa commande de lancement est fausse. « Reconnecter » le retrouve, ou propose de le réinstaller.": "{0}이(가) 이 컴퓨터에 없거나 실행 명령이 잘못되었습니다. ‘다시 로그인’이 다시 찾거나 재설치를 제안합니다.",
 "{0} n’est plus connecté à votre abonnement.": "{0}이(가) 더 이상 구독에 연결되어 있지 않습니다.",
-"Working Bob lance {0}, installé sur cet ordinateur. Il lit le dépôt ouvert et y lance des commandes selon ses propres réglages, sans passer par Working Bob. Il n’y écrit que si le réglage « Accès » est sur « Écrire directement ». Vos messages partent chez son éditeur.": "Working Bob이 이 컴퓨터에 설치된 {0}을(를) 실행합니다. 열린 저장소를 읽고, Working Bob을 거치지 않고 자체 설정에 따라 명령을 실행합니다. ‘접근’ 설정이 ‘바로 쓰기’일 때만 저장소에 씁니다. 메시지는 제공업체로 전송됩니다.",
+"Working Bob lance {0}, installé sur cet ordinateur. Il lit le dépôt ouvert et y lance des commandes selon ses propres réglages, sans passer par Working Bob. Il n’y écrit pas quand l’accès de Bob est sur « Demander ». Vos messages partent chez son éditeur.": "Working Bob이 이 컴퓨터에 설치된 {0}을(를) 실행합니다. 열린 저장소를 읽고, Working Bob을 거치지 않고 자체 설정에 따라 명령을 실행합니다. Bob의 권한이 ‘물어보기’일 때는 저장소에 쓰지 않습니다. 메시지는 제공업체로 전송됩니다.",
 "{0} veut lancer cette commande dans « {1} ».": "{0}이(가) ‘{1}’에서 이 명령을 실행하려고 합니다.",
 "Fichier secret : ChatGPT peut le lire": "비밀 파일: ChatGPT가 읽을 수 있습니다",
 "{0} peut lire les fichiers de clés et de mots de passe de « {1} ».": "{0}이(가) ‘{1}’의 키와 비밀번호 파일을 읽을 수 있습니다.",
