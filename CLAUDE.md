@@ -37,6 +37,8 @@ Le site https://thanksbob.app/ n'est plus ici (demande du propriétaire) : pages
     (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-retours.js)   # si la suppression d’un fichier par l’IA, le choix entre plusieurs IA, les points de retour ou la reprise d’une réponse coupée ont changé
     (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-abonnement.js)   # si le travail avec un abonnement (Claude Code, Codex) a changé
     (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-messages.js)   # si les logos sous une réponse (copier, épingler, répondre, branche, question à part, date) ont changé
+    (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-attente.js)   # si la file d’attente des messages a changé
+    (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-carte.js)   # si les cartes d’accord ont changé
     (cd bureau && xvfb-run -a node essai-wb.js)      # si le démarrage de l'une des deux applications a changé
 
 `npm run essai` demande Playwright (`npm install`). Ne retirez pas un essai pour passer au vert : corrigez, ou dites ce qui ne passe pas.
@@ -49,6 +51,7 @@ Le site https://thanksbob.app/ n'est plus ici (demande du propriétaire) : pages
 - Un classeur n'a aucune instruction tant que la personne n'en a pas donné (demande du propriétaire). Quand elle veut en écrire et que des discussions ont déjà eu lieu, l'IA en propose : chaque proposition se valide, se refuse ou se modifie.
 - Un fichier ajouté à l'application s'ajoute aussi à `COQUILLE` dans `docs/sw.js`.
 - Working Bob n'impose rien à l'IA (demande du propriétaire) : ni personnage, ni style, ni format. Il ne lui donne que des faits (date, langue, fichiers, outils, règles de sécurité) et les instructions écrites par la personne. Thanks Bob garde Bob.
+- Une commande ou un outil demandé par l'IA attend l'accord de la personne dans une carte au-dessus de la saisie (demande du propriétaire, `docs/js/accord-carte.js`), pas dans une fenêtre de Windows. L'ordinateur garde la décision (`demanderIci`, `bureau/atelier.js`) et seul un vrai geste répond. Les accords rares et lourds (louer un serveur, ouvrir à Internet, piloter un appareil) gardent la fenêtre de l'ordinateur.
 - Aucune attente ne doit venir de Bob (demande du propriétaire) : on n'attend que l'IA, un serveur ou une application reliée. Une étape qui prépare quelque chose se fait pendant que la demande part, pas avant (exemple : le point de retour, `bureau/points.js`). Après un changement sur ce chemin, mesurez avec un gros dépôt.
 - Textes : en français dans le code, entre L`…`. Leurs traductions sont dans `docs/js/langues/` ; `node outils/langues.mjs` dit ce qui manque.
 - Les langues ne sont pas dans l'application PC (demande du propriétaire) : elle n'a que le français et télécharge les autres depuis sa version publiée (`bureau/langues.js`, fichiers `langue-en.js`…). Le site donne l'installeur de sa langue (`ThanksBob-Windows-en.exe`, `bureau/variantes.js`), et ouvre l'application web avec `?langue=en`.

@@ -6,6 +6,7 @@ import { createServer } from 'node:http';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { repondeur } from './banc.js';
 
 const PHOTOS = process.env.PHOTOS || mkdtempSync(join(tmpdir(), 'photos-')), win = process.platform === 'win32'; mkdirSync(PHOTOS, { recursive: true });
 let rate = 0; const note = (t, ok = true) => { if (!ok) rate++; console.log(`${process.env.GITHUB_ACTIONS ? `::${ok ? 'notice' : 'error'}::` : ''}${process.platform} : ${ok ? 'ok' : 'RATÉ'} ${t}`); }, attends = ms => new Promise(r => setTimeout(r, ms));
@@ -22,7 +23,7 @@ writeFileSync(join(M, '.claude', 'projects', 'x', 's1.jsonl'), [{ type: 'user', 
 const a = await _electron.launch({ args: [import.meta.dirname, ...process.platform === 'linux' ? ['--no-sandbox'] : [], '--working'], env: { ...process.env, ANDROID_HOME: '', ANDROID_SDK_ROOT: '', HOME: M, USERPROFILE: M, THANKSBOB_DONNEES: mkdtempSync(join(tmpdir(), 'bob-')) } });
 const p = await a.firstWindow(); p.on('pageerror', e => note('page : ' + e.message, false)); p.on('console', m => m.type() === 'error' && console.log('   ', m.text().slice(0, 300)));
 await a.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1600, 940));
-await a.evaluate(({ dialog, shell }, D) => { globalThis.demandes = []; dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [D] }); dialog.showMessageBox = async (...x) => { const o = x.at(-1); globalThis.demandes.push(o.message); return { response: 0, checkboxChecked: false }; }; shell.openExternal = async () => {}; shell.openPath = async () => ''; }, D);
+await a.evaluate(({ dialog, shell }, D) => { globalThis.demandes = []; dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [D] }); dialog.showMessageBox = async (...x) => { const o = x.at(-1); globalThis.demandes.push(o.message); return { response: 0, checkboxChecked: false }; }; shell.openExternal = async () => {}; shell.openPath = async () => ''; }, D); repondeur(a, p);
 await p.waitForSelector('.wbd', { timeout: 30000 }); await p.evaluate(() => { localStorage['thanksbob-langue'] = 'fr'; location.reload(); }); await attends(1500); await p.waitForSelector('.wbd', { timeout: 15000 });
 await p.click('.wbd [data-a="atdossier"]'); await p.waitForSelector('#ated .cm-content', { timeout: 20000 }); await attends(600);
 const id = await p.evaluate(async () => (await thanksbobBureau.atelier('recents')).r[0].id);
