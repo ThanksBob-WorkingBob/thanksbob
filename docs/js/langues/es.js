@@ -3782,5 +3782,14 @@ DICO = {
 "Seulement quand je le lance": "Solo cuando yo lo lance",
 "Donnez un nom à l’agent et écrivez le message pour Bob.": "Dé un nombre al agente y escriba el mensaje para Bob.",
 "Pas encore d’agent dans ce classeur.": "Todavía no hay ningún agente en este archivador.",
-"Passages des agents": "Ejecuciones de los agentes"
+"Passages des agents": "Ejecuciones de los agentes",
+"Préparé par {0} pendant l’attente": "Preparado por {0} durante la espera",
+"Préparé pendant l’attente": "Preparado durante la espera",
+"Une autre IA prépare cette demande, sans rien modifier…": "Otra IA prepara esta petición, sin modificar nada…",
+"Envoyer sans attendre": "Enviar sin esperar",
+"Voir les notes": "Ver las notas",
+"Préparé : {0}": "Preparado: {0}",
+"{0} a lu et cherché, sans rien modifier. Ces notes partiront avec votre message.": "{0} ha leído y buscado, sin modificar nada. Estas notas saldrán con tu mensaje.",
+"Ces notes partiront avec votre message.": "Estas notas saldrán con tu mensaje.",
+"Ne plus demander pour « {0} », jusqu’à la fermeture de Working Bob": "No volver a preguntar por «{0}», hasta cerrar Working Bob"
 }

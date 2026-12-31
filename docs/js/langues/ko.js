@@ -3782,5 +3782,14 @@ DICO = {
 "Seulement quand je le lance": "직접 실행할 때만",
 "Donnez un nom à l’agent et écrivez le message pour Bob.": "에이전트 이름을 정하고 Bob에게 보낼 메시지를 쓰세요.",
 "Pas encore d’agent dans ce classeur.": "이 바인더에는 아직 에이전트가 없습니다.",
-"Passages des agents": "에이전트 실행"
+"Passages des agents": "에이전트 실행",
+"Préparé par {0} pendant l’attente": "대기 중에 {0}이(가) 준비함",
+"Préparé pendant l’attente": "대기 중에 준비됨",
+"Une autre IA prépare cette demande, sans rien modifier…": "다른 AI가 이 요청을 준비하고 있습니다. 아무것도 변경하지 않습니다…",
+"Envoyer sans attendre": "기다리지 않고 보내기",
+"Voir les notes": "메모 보기",
+"Préparé : {0}": "준비됨: {0}",
+"{0} a lu et cherché, sans rien modifier. Ces notes partiront avec votre message.": "{0}이(가) 읽고 검색했으며, 아무것도 변경하지 않았습니다. 이 메모는 메시지와 함께 전송됩니다.",
+"Ces notes partiront avec votre message.": "이 메모는 메시지와 함께 전송됩니다.",
+"Ne plus demander pour « {0} », jusqu’à la fermeture de Working Bob": "Working Bob을 닫을 때까지 «{0}»에 대해 다시 묻지 않기"
 }

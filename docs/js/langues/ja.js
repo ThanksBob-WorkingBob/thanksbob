@@ -3782,5 +3782,14 @@ DICO = {
 "Seulement quand je le lance": "自分で実行したときだけ",
 "Donnez un nom à l’agent et écrivez le message pour Bob.": "エージェントに名前を付け、Bobへのメッセージを書いてください。",
 "Pas encore d’agent dans ce classeur.": "このバインダーにはまだエージェントがありません。",
-"Passages des agents": "エージェントの実行"
+"Passages des agents": "エージェントの実行",
+"Préparé par {0} pendant l’attente": "待機中に{0}が準備しました",
+"Préparé pendant l’attente": "待機中に準備しました",
+"Une autre IA prépare cette demande, sans rien modifier…": "別のAIがこの依頼を準備しています。何も変更しません…",
+"Envoyer sans attendre": "待たずに送信",
+"Voir les notes": "メモを見る",
+"Préparé : {0}": "準備済み：{0}",
+"{0} a lu et cherché, sans rien modifier. Ces notes partiront avec votre message.": "{0}が読み取りと検索を行いました。何も変更していません。このメモはメッセージと一緒に送られます。",
+"Ces notes partiront avec votre message.": "このメモはメッセージと一緒に送られます。",
+"Ne plus demander pour « {0} », jusqu’à la fermeture de Working Bob": "Working Bobを閉じるまで、「{0}」については確認しない"
 }

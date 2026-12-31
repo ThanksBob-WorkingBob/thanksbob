@@ -12,7 +12,7 @@ const lit = f => readFileSync(join(D, f), 'utf8'), humeur = (n, oui = true) => o
 const journal = () => existsSync(join(F, 'journal')) ? readFileSync(join(F, 'journal'), 'utf8').trim().split('\n').map(l => JSON.parse(l)) : [], entrees = () => journal().filter(x => x.entree).map(x => x.entree);
 // Ce que la discussion a envoyé à l'outil. Les questions sur les limites de l'abonnement, posées à part pour l'anneau du menu, n'en font pas partie.
 const messages = () => entrees().filter(l => !l.includes('"control_request"'));
-const { a, p, action, dire, envoie, calme, corps, photo, projet, fin } = await ouvrir(D);
+const { a, p, cartes, action, dire, envoie, calme, corps, photo, projet, fin } = await ouvrir(D);
 const CT = process.platform === 'darwin' ? 'Meta' : 'Control', demandes = () => a.evaluate(() => globalThis.demandes), repond = n => a.evaluate((_, n) => { globalThis.reponse = n; }, n);
 const reglages = async () => { await p.keyboard.press(CT + '+,'); await p.waitForSelector('.rwf'); await p.click('.rwn [data-a="rg:code"]'); await attends(300); }, sortir = async () => { await p.keyboard.press('Escape'); await attends(400); };
 const log = () => p.innerText('#log'), tout = () => p.evaluate(() => document.querySelector('#log').textContent);
@@ -74,6 +74,12 @@ await dire('Et la suite ?'); note('abonnement : la discussion reprend', /reprise
   await dire('commande'); note('commande : le même accord n’est pas redemandé', (await demandes()).length === d0 + 1);
   await repond(1); await dire('commande autre'); d = (await demandes()).slice(d0); await repond(0);
   note('commande : refusée, l’outil le sait et rien n’est lancé', d.length === 2 && /Résultat : refus \(The person refused this command/.test(await log()) && !/Résultat : 42/.test(await log())); }
+// Un outil qui n'est ni une lecture, ni une écriture, ni une commande : « Ne plus demander » vaut pour cet outil jusqu'à la fermeture, jamais pour une commande.
+{ const d0 = (await demandes()).length; cartes.pause = true; await envoie('outil un'); await p.waitForSelector('.carteac label input', { timeout: 20000 });
+  note('outil : la carte propose de ne plus demander pour lui', /Claude Code veut utiliser « Skill »/.test(await p.innerText('.carteac')) && /Ne plus demander pour « Skill », jusqu’à la fermeture de Working Bob/.test(await p.innerText('.carteac label'))); await photo('accord-outil');
+  await p.check('.carteac label input'); await attends(500); await p.click('.accb [data-acc="oui"]'); await p.waitForSelector('.carteac', { state: 'detached' }); cartes.pause = false; await calme(); note('outil : autorisé, il sert', /Outil : Skill faite\./.test(await log()));
+  await dire('outil deux'); note('outil : plus demandé, même pour autre chose', (await demandes()).length === d0 && (await log()).split('Outil : Skill faite.').length === 3);
+  await dire('outil trois puis calcul'); const d = (await demandes()).slice(d0); note('outil : une commande reste demandée', d.length === 1 && /veut lancer cette commande dans « essai »[\s\S]*node -p 6\*7/.test(d[0]) && /Calcul : 42\./.test(await log())); }
 
 // Une réponse arrêtée : ses tokens sont comptés, « Continuer » reprend là où elle s'est arrêtée, en une seule réponse.
 { await envoie('long texte'); await p.waitForFunction(() => /mot8 /.test(document.querySelector('#vif')?.textContent || ''), null, { timeout: 20000 }); await p.click('[data-a="stop"]'); await calme(); await attends(500);
@@ -82,6 +88,15 @@ await dire('Et la suite ?'); note('abonnement : la discussion reprend', /reprise
   await p.click('#log [data-a="continuer"]'); await attends(900); await calme(); await attends(500); const s = await log(), e = JSON.parse(messages().at(-1)).message.content;
   note('continuer : ce qui était déjà écrit repart avec la demande', /<<<\nmot1 mot2[\s\S]*mot8/.test(e) && /Continue this answer/.test(e));
   note('continuer : la suite se colle à la réponse arrêtée, sans rien répéter', s.split('mot1 ').length === 2 && /mot\d+ suite1 suite2 fin\./.test(s) && s.split('mot8 ').length === 2 && !/Continuer la réponse/.test(s) && !await p.$('#log [data-a="continuer"]')); await photo('abonnement-continuer'); }
+
+// La deuxième IA de la file d'attente, avec un abonnement : elle lit, mais ce qui demanderait un accord lui est refusé sans rien montrer.
+{ const d0 = (await demandes()).length, m0 = messages().length; await envoie('long texte'); await p.waitForFunction(() => /mot3 /.test(document.querySelector('#vif')?.textContent || ''), null, { timeout: 20000 });
+  await p.fill('#say', 'outil quatre puis calcul'); await p.keyboard.press('Enter');
+  note('deuxième IA, abonnement : ses notes sous le message qui attend', await jusqua(async () => /Préparé : Outil : refus \(Read-only request: this cannot be run now\.\)/.test(await p.innerText('.fat').catch(() => '')), 30)); await photo('attente-abonnement');
+  note('deuxième IA, abonnement : aucune carte d’accord, rien de lancé', (await demandes()).length === d0 && !await p.$('.carteac'));
+  const texte = l => { const c = JSON.parse(l).message?.content; return Array.isArray(c) ? c.filter(b => b.type === 'text').map(b => b.text).join('') : typeof c === 'string' ? c : ''; }, prepa = messages().slice(m0).map(texte).find(t => /Queued message\. The person wrote/.test(t)) || '';
+  note('deuxième IA, abonnement : elle reçoit la discussion et la demande, en lecture seule', /outil quatre puis calcul$/.test(prepa) && /Bonjour/.test(prepa));
+  await calme(); await attends(500); const der = messages().map(texte).findLast(Boolean) || ''; note('deuxième IA, abonnement : ses notes partent avec le message', /outil quatre puis calcul/.test(der) && /another AI prepared it without changing anything/.test(der) && /Outil : refus/.test(der) && (await demandes()).length === d0); }
 
 // Filet : un outil qui agit sans passer par l'accord est arrêté.
 await dire('triche'); note('règles : un outil qui ne les suit pas est arrêté, et c’est dit', /n’a pas suivi les règles d’accès de Working Bob/.test(await log()) && !/jamais vu/.test(await log()));

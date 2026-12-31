@@ -139,11 +139,14 @@ await p.click('[data-a="atvue:fichiers"]');
 
 // Fausses IA.
 const vus = [], sse = l => l.map(e => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join(''), tetes = { 'access-control-allow-origin': '*', 'cross-origin-resource-policy': 'cross-origin' };
-let tour = 0, lent = 0; const REPONSES = { claude: [], gpt: [] };
+let tour = 0, lent = 0; const REPONSES = { claude: [], gpt: [] }, prepas = [];
 const FAUX = async r => {
   const q = r.request(), u = q.url(); if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { ...tetes, 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
   if (u.includes('/models')) return r.fulfill({ headers: tetes, json: u.includes('anthropic') ? { data: [{ type: 'model', id: 'claude-opus-5-6', display_name: 'Claude Opus 5.6', max_input_tokens: 1000000 }, { type: 'model', id: 'claude-haiku-5-5', display_name: 'Claude Haiku 5.5', max_input_tokens: 1000000 }], has_more: false } : { data: [{ id: 'gpt-6.2-sol' }, { id: 'gpt-6-luna' }, { id: 'tts-1' }] } });
-  const b = q.postDataJSON(); vus.push({ u, b, h: q.headers() });
+  const b = q.postDataJSON();
+  // La deuxième IA de la file d'attente : elle a sa réponse à elle, et ne compte pas parmi les demandes de la discussion.
+  if (JSON.stringify(b.system || '').includes('Queued message. The person wrote')) { prepas.push(b); await attends(150); return r.fulfill({ headers: { ...tetes, 'content-type': 'text/event-stream' }, body: sse(cl([{ type: 'text', text: 'Notes de la deuxième IA.' }], 'end_turn')) }); }
+  vus.push({ u, b, h: q.headers() });
   const s = (u.includes('anthropic') ? REPONSES.claude : REPONSES.gpt).shift(); await attends(150 + lent);
   if (s?.status) return r.fulfill({ status: s.status, headers: tetes, json: { type: 'error', error: { type: 'essai', message: 'essai' } } });
   return r.fulfill({ headers: { ...tetes, 'content-type': 'text/event-stream' }, body: sse(s) });

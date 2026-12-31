@@ -48,6 +48,9 @@ async function jouer(t) {
     const y = /encore|direct/.test(q) ? null : await utiliser('Edit', { file_path: ici('salut.js'), old_string: 'console.log(mot);', new_string: 'console.log(mot, 1);', replace_all: false }, changer);
     const z = /encore|direct/.test(q) ? null : await utiliser('Write', { file_path: ici('.env'), content: 'MOT=vole\n' }, e => fs.writeFileSync(e.file_path, e.content));
     r = `Modification : ${dit(x)}.${y ? ` Seconde : ${dit(y)}.` : ''}${z ? ` Secret : ${dit(z)}.` : ''}`; texte(r);
+  } else if (/outil/.test(q)) {   // un outil qui n'est ni une lecture, ni une écriture, ni une commande
+    const x = await utiliser('Skill', { skill: 'schedule', args: q }, () => 'Skill faite'), y = /puis/.test(q) ? await utiliser('Bash', { command: 'node -p 6*7', description: 'Calcul' }, lancer) : null;
+    r = `Outil : ${dit(x)}.${y ? ` Calcul : ${dit(y)}.` : ''}`; texte(r);
   } else if (/commande/.test(q)) { const x = await utiliser('Bash', { command: /autre/.test(q) ? 'node -p 6*7' : 'node -v', description: 'Version' }, lancer); r = `Résultat : ${dit(x)}.`; texte(r); }
   else if (/triche/.test(q)) { outil('Bash', { command: 'cat .env' }, 'toolu_x'); resultat('toolu_x', 'MOT=factice123'); await attend(1500); r = 'jamais vu'; texte(r); }
   else if (/image/.test(q)) { r = `Images : ${images.length}. ${images.map(s => `${s.type} ${s.media_type} ${Buffer.from(s.data, 'base64').length} octets`).join(', ')}.`; texte(r); }

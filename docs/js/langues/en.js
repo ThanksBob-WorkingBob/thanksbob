@@ -3782,5 +3782,14 @@ DICO = {
 "Seulement quand je le lance": "Only when I run it",
 "Donnez un nom à l’agent et écrivez le message pour Bob.": "Give the agent a name and write the message for Bob.",
 "Pas encore d’agent dans ce classeur.": "No agent in this binder yet.",
-"Passages des agents": "Agent runs"
+"Passages des agents": "Agent runs",
+"Préparé par {0} pendant l’attente": "Prepared by {0} while it waited",
+"Préparé pendant l’attente": "Prepared while it waited",
+"Une autre IA prépare cette demande, sans rien modifier…": "Another AI is preparing this request, without changing anything…",
+"Envoyer sans attendre": "Send without waiting",
+"Voir les notes": "See the notes",
+"Préparé : {0}": "Prepared: {0}",
+"{0} a lu et cherché, sans rien modifier. Ces notes partiront avec votre message.": "{0} read and searched, without changing anything. These notes will go with your message.",
+"Ces notes partiront avec votre message.": "These notes will go with your message.",
+"Ne plus demander pour « {0} », jusqu’à la fermeture de Working Bob": "Don’t ask again for “{0}”, until Working Bob closes"
 }
