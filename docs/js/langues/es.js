@@ -3791,5 +3791,10 @@ DICO = {
 "Préparé : {0}": "Preparado: {0}",
 "{0} a lu et cherché, sans rien modifier. Ces notes partiront avec votre message.": "{0} ha leído y buscado, sin modificar nada. Estas notas saldrán con tu mensaje.",
 "Ces notes partiront avec votre message.": "Estas notas saldrán con tu mensaje.",
-"Ne plus demander pour « {0} », jusqu’à la fermeture de Working Bob": "No volver a preguntar por «{0}», hasta cerrar Working Bob"
+"Ne plus demander pour « {0} », jusqu’à la fermeture de Working Bob": "No volver a preguntar por «{0}», hasta cerrar Working Bob",
+"attend votre accord": "espera tu aprobación",
+"raté": "fallido",
+"Étapes du travail": "Pasos del trabajo",
+"{0} étapes · 1 faite": "{0} pasos · 1 hecho",
+"{0} étapes · {1} faites": "{0} pasos · {1} hechos"
 }

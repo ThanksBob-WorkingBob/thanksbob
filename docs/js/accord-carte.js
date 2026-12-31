@@ -20,6 +20,8 @@ export const cartesAccord = h => {
   document.addEventListener('keydown', e => { if (!l.length || !e.isTrusted || e.repeat || e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || h.ouvert() || e.target.closest?.('input,textarea,[contenteditable]') && (e.target.value ?? e.target.textContent)) return; e.preventDefault(); e.stopPropagation(); repondre(true); }, true);
   return {
     vue,
+    /** Combien de demandes attendent la personne. */
+    nombre: () => l.length,
     /** Hors d'une discussion, la carte se pose en bas de la page. */
     placer() { let z = document.querySelector('#accf'); const t = l.length && !document.querySelector('.ft .carteac') ? vue() : ''; if (!t) return z?.remove(); if (!z) { z = document.createElement('div'); z.id = 'accf'; document.body.append(z); } if (z.dataset.n !== String(l[0].n)) { z.dataset.n = l[0].n; z.innerHTML = t; } },
     async recu(d) {

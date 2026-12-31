@@ -89,6 +89,12 @@ await dire('Et la suite ?'); note('abonnement : la discussion reprend', /reprise
   note('continuer : ce qui était déjà écrit repart avec la demande', /<<<\nmot1 mot2[\s\S]*mot8/.test(e) && /Continue this answer/.test(e));
   note('continuer : la suite se colle à la réponse arrêtée, sans rien répéter', s.split('mot1 ').length === 2 && /mot\d+ suite1 suite2 fin\./.test(s) && s.split('mot8 ').length === 2 && !/Continuer la réponse/.test(s) && !await p.$('#log [data-a="continuer"]')); await photo('abonnement-continuer'); }
 
+// Les étapes que Claude Code tient lui-même : une carte au-dessus de la saisie, pas une ligne parmi ce qu'il a fait.
+{ const d0 = (await demandes()).length, etats = () => p.$$eval('.ft .avance li', l => l.map(x => x.dataset.e).join('')).catch(() => ''); await envoie('donne tes étapes');
+  note('étapes, abonnement : la carte suit la liste de l’outil', await jusqua(async () => await etats() === 'cvv', 20) && /^3 étapes/.test(await p.innerText('.ft .avance .avt')) && await jusqua(async () => await etats() === 'fcv', 10) && /3 étapes · 1 faite/.test(await p.innerText('.ft .avance .avt'))); await photo('etapes-abonnement');
+  await calme(); await attends(400); note('étapes, abonnement : la réponse finie, ce qui reste n’est plus « en cours »', await etats() === 'ffv' && /3 étapes · 2 faites/.test(await p.innerText('.ft .avance .avt')) && !await p.$('.ft .avance .avs.c'));
+  note('étapes, abonnement : ni accord demandé, ni « TodoWrite » parmi ce qu’il a fait', (await demandes()).length === d0 && !/TodoWrite/.test(await tout()) && /Deux étapes faites\./.test(await log())); }
+
 // La deuxième IA de la file d'attente, avec un abonnement : elle lit, mais ce qui demanderait un accord lui est refusé sans rien montrer.
 { const d0 = (await demandes()).length, m0 = messages().length; await envoie('long texte'); await p.waitForFunction(() => /mot3 /.test(document.querySelector('#vif')?.textContent || ''), null, { timeout: 20000 });
   await p.fill('#say', 'outil quatre puis calcul'); await p.keyboard.press('Enter');
