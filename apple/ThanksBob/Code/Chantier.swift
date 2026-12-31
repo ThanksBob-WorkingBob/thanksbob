@@ -294,7 +294,7 @@ final class Chantier {
     var reprendVS = false
     var partageDe: Fil?
     var reporte: UUID?
-    var periode = Journal.Periode.jour
+    var periode = BilanUsage.Periode.mois
     @ObservationIgnored var choixOuvert = false
     @ObservationIgnored var guet: Any?
     @ObservationIgnored var endroit = "ecrire"

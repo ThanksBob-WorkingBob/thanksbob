@@ -6746,5 +6746,306 @@
   "Wiederhergestellte Mappen: %1$@",
   "復元したバインダー：%1$@",
   "복원한 바인더: %1$@"
+ ],
+ "Coût": [
+  "Cost",
+  "Coste",
+  "Kosten",
+  "コスト",
+  "비용"
+ ],
+ "Tokens": [
+  "Tokens",
+  "Tokens",
+  "Token",
+  "トークン",
+  "토큰"
+ ],
+ "Limites": [
+  "Limits",
+  "Límites",
+  "Limits",
+  "上限",
+  "한도"
+ ],
+ "Fournisseur": [
+  "Provider",
+  "Proveedor",
+  "Anbieter",
+  "提供元",
+  "제공업체"
+ ],
+ "Tous les fournisseurs": [
+  "All providers",
+  "Todos los proveedores",
+  "Alle Anbieter",
+  "すべての提供元",
+  "모든 제공업체"
+ ],
+ "Période": [
+  "Period",
+  "Periodo",
+  "Zeitraum",
+  "期間",
+  "기간"
+ ],
+ "Ce qui est montré": [
+  "What is shown",
+  "Qué se muestra",
+  "Was angezeigt wird",
+  "表示する内容",
+  "표시할 내용"
+ ],
+ "%@, abonnement": [
+  "%1$@, subscription",
+  "%1$@, suscripción",
+  "%1$@, Abo",
+  "%1$@（定額プラン）",
+  "%1$@ 구독"
+ ],
+ "Modèle choisi par %@": [
+  "Model chosen by %1$@",
+  "Modelo elegido por %1$@",
+  "Von %1$@ gewähltes Modell",
+  "%1$@が選んだモデル",
+  "%1$@이(가) 고른 모델"
+ ],
+ "abonnement": [
+  "subscription",
+  "suscripción",
+  "Abo",
+  "定額プラン",
+  "구독"
+ ],
+ "1 discussion dans Bob": [
+  "1 conversation in Bob",
+  "1 conversación en Bob",
+  "1 Unterhaltung in Bob",
+  "Bob での会話 1 件",
+  "Bob에서 대화 1개"
+ ],
+ "%@ discussions dans Bob": [
+  "%1$@ conversations in Bob",
+  "%1$@ conversaciones en Bob",
+  "%1$@ Unterhaltungen in Bob",
+  "Bob での会話 %1$@ 件",
+  "Bob에서 대화 %1$@개"
+ ],
+ "estimation": [
+  "estimate",
+  "estimación",
+  "Schätzung",
+  "推定",
+  "추정"
+ ],
+ "%@ des tokens": [
+  "%1$@ of tokens",
+  "%1$@ de los tokens",
+  "%1$@ der Tokens",
+  "トークンの %1$@",
+  "토큰의 %1$@"
+ ],
+ "%@ du coût": [
+  "%1$@ of cost",
+  "%1$@ del coste",
+  "%1$@ der Kosten",
+  "コストの %1$@",
+  "비용의 %1$@"
+ ],
+ "Rien pour cette période.": [
+  "Nothing for this period.",
+  "Nada en este periodo.",
+  "Nichts in diesem Zeitraum.",
+  "この期間の記録はありません。",
+  "이 기간에는 기록이 없습니다."
+ ],
+ "Tokens traités": [
+  "Tokens processed",
+  "Tokens procesados",
+  "Verarbeitete Tokens",
+  "処理したトークン",
+  "처리한 토큰"
+ ],
+ "Entrée en cache": [
+  "Cached input",
+  "Entrada en caché",
+  "Eingabe aus Cache",
+  "キャッシュ済みの入力",
+  "캐시된 입력"
+ ],
+ "Entrée hors cache": [
+  "Uncached input",
+  "Entrada sin caché",
+  "Eingabe ohne Cache",
+  "キャッシュ外の入力",
+  "캐시 외 입력"
+ ],
+ "Sortie": [
+  "Output",
+  "Salida",
+  "Ausgabe",
+  "出力",
+  "출력"
+ ],
+ "Économies du cache": [
+  "Cache savings",
+  "Ahorro por la caché",
+  "Ersparnis durch Cache",
+  "キャッシュによる節約",
+  "캐시 절약액"
+ ],
+ "Le prix d’une IA n’est pas connu : son coût n’est pas compté.": [
+  "The price of one AI is unknown: its cost is not counted.",
+  "El precio de una IA no se conoce: su coste no se cuenta.",
+  "Der Preis einer KI ist unbekannt: Ihre Kosten sind nicht enthalten.",
+  "価格がわからない AI があり、そのコストは含まれていません。",
+  "가격을 알 수 없는 AI가 있어 비용에 포함되지 않습니다."
+ ],
+ "Coûts estimés avec les prix publiés le %@, hors taxes. Seule la facture de votre fournisseur fait foi. ≈ : tokens estimés.": [
+  "Costs estimated from the prices published on %1$@, before tax. Only your provider’s invoice counts. ≈: estimated tokens.",
+  "Costes estimados con los precios publicados el %1$@, sin impuestos. Solo la factura de su proveedor es válida. ≈: tokens estimados.",
+  "Kosten geschätzt nach den am %1$@ veröffentlichten Preisen, ohne Steuern. Maßgeblich ist nur die Rechnung Ihres Anbieters. ≈: geschätzte Token.",
+  "%1$@ 時点の公開料金に基づく推定費用（税別）です。正確な金額は提供元の請求書をご確認ください。≈：推定トークン。",
+  "%1$@ 공개 가격 기준 예상 비용(세금 별도)입니다. 실제 금액은 제공업체의 청구서를 따릅니다. ≈: 추정 토큰."
+ ],
+ "Tokens par heure": [
+  "Tokens per hour",
+  "Tokens por hora",
+  "Tokens pro Stunde",
+  "1時間ごとのトークン",
+  "시간별 토큰"
+ ],
+ "Tokens par jour": [
+  "Tokens per day",
+  "Tokens por día",
+  "Tokens pro Tag",
+  "1日ごとのトークン",
+  "일별 토큰"
+ ],
+ "Coût par heure": [
+  "Cost per hour",
+  "Coste por hora",
+  "Kosten pro Stunde",
+  "1時間ごとのコスト",
+  "시간별 비용"
+ ],
+ "Coût par jour": [
+  "Cost per day",
+  "Coste por día",
+  "Kosten pro Tag",
+  "1日ごとのコスト",
+  "일별 비용"
+ ],
+ "Le détail est dans Répartition, Jour.": [
+  "Details are in Breakdown, Day.",
+  "El detalle está en Reparto, Día.",
+  "Details stehen unter Aufteilung, Tag.",
+  "詳細は「内訳」の「日」にあります。",
+  "자세한 내용은 ‘내역’의 ‘일’에 있습니다."
+ ],
+ "Nouvelle entrée": [
+  "New input",
+  "Entrada nueva",
+  "Neue Eingabe",
+  "新しい入力",
+  "새 입력"
+ ],
+ "Lecture du cache": [
+  "Cache reads",
+  "Lectura de caché",
+  "Cache gelesen",
+  "キャッシュ読み取り",
+  "캐시 읽기"
+ ],
+ "Écriture du cache": [
+  "Cache writes",
+  "Escritura en caché",
+  "Cache geschrieben",
+  "キャッシュ書き込み",
+  "캐시 쓰기"
+ ],
+ "Tokens par type": [
+  "Tokens by type",
+  "Tokens por tipo",
+  "Tokens nach Art",
+  "種類別のトークン",
+  "유형별 토큰"
+ ],
+ "Coût par type": [
+  "Cost by type",
+  "Coste por tipo",
+  "Kosten nach Art",
+  "種類別のコスト",
+  "유형별 비용"
+ ],
+ "Répartition": [
+  "Breakdown",
+  "Reparto",
+  "Aufteilung",
+  "内訳",
+  "내역"
+ ],
+ "Heure": [
+  "Hour",
+  "Hora",
+  "Stunde",
+  "時間",
+  "시간"
+ ],
+ "Part": [
+  "Share",
+  "Parte",
+  "Anteil",
+  "割合",
+  "비율"
+ ],
+ "Par classeur, ce mois-ci": [
+  "By binder, this month",
+  "Por archivador, este mes",
+  "Nach Mappe, diesen Monat",
+  "今月のバインダー別",
+  "바인더별, 이번 달"
+ ],
+ "sur %@": [
+  "of %1$@",
+  "de %1$@",
+  "von %1$@",
+  "/ %1$@",
+  "/ %1$@"
+ ],
+ "Dépenses du mois": [
+  "Spending this month",
+  "Gasto del mes",
+  "Ausgaben diesen Monat",
+  "今月の支出",
+  "이번 달 지출"
+ ],
+ "Limite atteinte : les IA branchées sont en pause.": [
+  "Limit reached: connected AIs are paused.",
+  "Límite alcanzado: las IA conectadas están en pausa.",
+  "Limit erreicht: Verbundene KIs sind pausiert.",
+  "上限に達しました。接続したAIは一時停止中です。",
+  "한도에 도달했습니다. 연결된 AI가 일시 중지되었습니다."
+ ],
+ "Vous approchez de votre limite.": [
+  "You are close to your limit.",
+  "Se acerca a su límite.",
+  "Sie nähern sich Ihrem Limit.",
+  "上限に近づいています。",
+  "한도에 가까워지고 있습니다."
+ ],
+ "%@ restants. Retour à zéro le 1er du mois.": [
+  "%@ left. Resets on the 1st of the month.",
+  "Queda un %@. Vuelve a cero el día 1 del mes.",
+  "Noch %@ übrig. Wird am 1. des Monats zurückgesetzt.",
+  "残り%@。毎月1日にリセットされます。",
+  "%@ 남음. 매월 1일에 초기화됩니다."
+ ],
+ "%@ utilisés. Retour à zéro le 1er du mois.": [
+  "%@ used. Resets on the 1st of the month.",
+  "%@ usado. Vuelve a cero el día 1 del mes.",
+  "%@ genutzt. Wird am 1. des Monats zurückgesetzt.",
+  "%@使用済み。毎月1日にリセットされます。",
+  "%@ 사용됨. 매월 1일에 초기화됩니다."
  ]
 }

@@ -105,6 +105,10 @@ public struct Journal: Codable, Equatable, Sendable {
         mutating func plus(_ l: Ligne) { fois += l.fois; u = u + l.u; dollars += l.dollars; connu = connu && l.connu; estime = estime || l.estime }
     }
     public var jours: [String: [String: Ligne]] = [:]
+    /// Les 24 dernières heures, une case par heure. Absentes d'une sauvegarde plus ancienne.
+    public var heures: [String: [String: Ligne]]?
+    /// La case d'une heure : « 2026-12-31T09 ». Dans un relevé, elle se distingue d'un jour par sa longueur.
+    public static func heure(_ d: Date = Date()) -> String { jour(d) + String(format: "T%02d", Calendar(identifier: .gregorian).component(.hour, from: d)) }
     public init() {}
     public static func jour(_ d: Date = Date(), moins: Int = 0) -> String {
         let c = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: d.addingTimeInterval(-Double(moins) * 86400))
@@ -116,6 +120,7 @@ public struct Journal: Codable, Equatable, Sendable {
     @discardableResult public mutating func noter(_ id: String, _ u: Tokens, gratuit: Bool = false, estime: Bool = false) -> Double? {
         let d = gratuit ? 0 : Prix.cout(id, u); var l = Ligne(); l.fois = 1; l.u = u; l.dollars = d ?? 0; l.connu = d != nil; l.estime = estime
         jours[Journal.jour(), default: [:]][id, default: Ligne()].plus(l)
+        var h = heures ?? [:]; h[Journal.heure(), default: [:]][id, default: Ligne()].plus(l); let hier = Journal.heure(Date(timeIntervalSinceNow: -86400)); heures = h.filter { $0.key >= hier }
         let vieux = Journal.jour(moins: 92); jours = jours.filter { $0.key >= vieux }
         return d
     }

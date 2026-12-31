@@ -57,4 +57,14 @@ final class UsageTests: XCTestCase {
         for f in [x, c] { try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: f) }
         XCTAssertEqual(Abonnement.codex.limites(ReglagesOutil(commande: x), delai: 10)?.l.first?.pc, 12); XCTAssertEqual(Abonnement.claude.limites(ReglagesOutil(commande: c), delai: 10)?.l.first?.pc, 13); XCTAssertNil(Abonnement.codex.limites(ReglagesOutil(commande: d + "/rien")))
     }
+    func testBilan() {
+        var j = Journal(); j.noter("claude-opus-5-6", Tokens(i: 1_000_000, c: 1_000_000, o: 100_000)); j.noter("cli-claude~claude-opus-5-6", Tokens(i: 50), gratuit: true); j.noter("local", Tokens(o: 5), gratuit: true)
+        for p in BilanUsage.Periode.allCases {
+            let b = BilanUsage(j, p, ici: ["local"]); XCTAssertEqual(b.cases.count, p == .jour ? 24 : Int(p.rawValue)!); XCTAssertEqual(b.tout.tokens, 2_100_055, p.rawValue); XCTAssertEqual(b.tout.dollars, 6.2, accuracy: 0.0001)
+            XCTAssertEqual(Set(b.chez.keys), ["anthropic", "cli-claude", "ici"]); XCTAssertEqual(b.coutType.reduce(0, +), 6.2, accuracy: 0.0001); XCTAssertEqual(b.economie, 3.8, accuracy: 0.0001); XCTAssertEqual(b.cases.last?.tout.tokens, 2_100_055)
+        }
+        XCTAssertEqual(BilanUsage(j, .mois, de: "cli-claude").tout.tokens, 50); XCTAssertEqual(j.total(.mois).tout.fois, 3)
+        var n = Journal.Ligne(); n.u = Tokens(i: 700); let h = Journal.heure(), r = j.avec("cli-claude", [h: ["cli-claude~x": n]]); XCTAssertEqual(r.heures?[h]?["cli-claude~x"]?.u.i, 700); XCTAssertNil(r.jours[h])
+        XCTAssertNil(Usage.cumuler(["2020-01-01T10": ["a": n]], [h: ["a": n]])["2020-01-01T10"])
+    }
 }

@@ -81,13 +81,14 @@ public enum Usage {
         for x in m.values where x.quand >= min && x.quand <= max {
             let q = Int(x.quand.timeIntervalSince1970 / 900), j = jours[q] ?? Journal.jour(x.quand); jours[q] = j
             var n = Journal.Ligne(); n.fois = 1; n.u = x.u; r[j, default: [:]][x.ia, default: .init()].plus(n)
+            if x.quand > maintenant.addingTimeInterval(-86400) { r[Journal.heure(x.quand), default: [:]][x.ia, default: .init()].plus(n) }
         }
         return r
     }
     static func poids(_ j: [String: Journal.Ligne]?) -> Int { (j ?? [:]).values.reduce(0) { $0 + $1.u.i + $1.u.c + $1.u.w + $1.u.o } }
     /// Claude Code efface ses vieux journaux : un jour déjà compté ne diminue jamais.
     public static func cumuler(_ avant: Releve?, _ neuf: Releve, _ maintenant: Date = Date()) -> Releve {
-        let min = Journal.jour(maintenant, moins: gardes); return (avant ?? [:]).merging(neuf) { a, b in poids(b) >= poids(a) ? b : a }.filter { $0.key >= min }
+        let min = Journal.jour(maintenant, moins: gardes), hier = Journal.heure(maintenant.addingTimeInterval(-86400)); return (avant ?? [:]).merging(neuf) { a, b in poids(b) >= poids(a) ? b : a }.filter { $0.key >= ($0.key.count > 10 ? hier : min) }
     }
 
     // MARK: Comptes entiers
@@ -99,12 +100,12 @@ public enum Usage {
         public var page: URL { URL(string: self == .anthropic ? "https://platform.claude.com/settings/admin-keys" : "https://platform.openai.com/settings/organization/admin-keys")! }
         public func forme(_ c: String) -> Bool { R(self == .anthropic ? #"^sk-ant-admin[\w-]{20,}$"# : #"^sk-admin-[\w-]{20,}$"#, []).trouve(c) }
         private var base: String { self == .anthropic ? "https://api.anthropic.com" : "https://api.openai.com" }
-        private func adresses(_ maintenant: Date) -> (usage: String, frais: String) {
+        private func adresses(_ maintenant: Date) -> (usage: String, heures: String, frais: String) {
             var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "UTC")!
-            let jour = cal.startOfDay(for: maintenant), de = jour.addingTimeInterval(-91 * 86400), mois = cal.date(from: cal.dateComponents([.year, .month], from: maintenant))!
-            if self == .openai { return ("/v1/organization/usage/completions?start_time=\(Int(de.timeIntervalSince1970))&bucket_width=1d&limit=31&group_by=model", "/v1/organization/costs?start_time=\(Int(mois.timeIntervalSince1970))&bucket_width=1d&limit=31") }
-            let f = { (d: Date) -> String in let x = cal.dateComponents([.year, .month, .day], from: d); return String(format: "%04d-%02d-%02dT00:00:00Z", x.year!, x.month!, x.day!) }
-            return ("/v1/organizations/usage_report/messages?starting_at=\(f(de))&bucket_width=1d&limit=31&group_by[]=model", "/v1/organizations/cost_report?starting_at=\(f(mois))&bucket_width=1d&limit=31")
+            let jour = cal.startOfDay(for: maintenant), de = jour.addingTimeInterval(-91 * 86400), mois = cal.date(from: cal.dateComponents([.year, .month], from: maintenant))!, hier = Date(timeIntervalSince1970: floor(maintenant.timeIntervalSince1970 / 3600) * 3600 - 23 * 3600)
+            if self == .openai { return ("/v1/organization/usage/completions?start_time=\(Int(de.timeIntervalSince1970))&bucket_width=1d&limit=31&group_by=model", "/v1/organization/usage/completions?start_time=\(Int(hier.timeIntervalSince1970))&bucket_width=1h&limit=24&group_by=model", "/v1/organization/costs?start_time=\(Int(mois.timeIntervalSince1970))&bucket_width=1d&limit=31") }
+            let f = { (d: Date) -> String in let x = cal.dateComponents([.year, .month, .day, .hour], from: d); return String(format: "%04d-%02d-%02dT%02d:00:00Z", x.year!, x.month!, x.day!, x.hour!) }
+            return ("/v1/organizations/usage_report/messages?starting_at=\(f(de))&bucket_width=1d&limit=31&group_by[]=model", "/v1/organizations/usage_report/messages?starting_at=\(f(hier))&bucket_width=1h&limit=24&group_by[]=model", "/v1/organizations/cost_report?starting_at=\(f(mois))&bucket_width=1d&limit=31")
         }
         private func pages(_ chemin: String, _ cle: String, _ aller: GitHub.Envoi) async throws -> [J] {
             var l: [J] = [], page = ""
@@ -124,10 +125,10 @@ public enum Usage {
         }
         /// Le compte entier : ses tokens par jour, et les dollars facturés ce mois-ci. Les jours sont ceux du fournisseur, à l'heure de Londres.
         public func releve(_ cle: String, _ aller: GitHub.Envoi, _ maintenant: Date = Date()) async throws -> ReleveCompte {
-            let a = adresses(maintenant); async let u = pages(a.usage, cle, aller); async let f = pages(a.frais, cle, aller); var r: Releve = [:]
-            for b in try await u {
+            let a = adresses(maintenant); async let u = pages(a.usage, cle, aller); async let h = pages(a.heures, cle, aller); async let f = pages(a.frais, cle, aller); var r: Releve = [:]
+            for (b, parHeure) in try await u.map({ ($0, false) }) + h.map({ ($0, true) }) {
                 let quand = self == .anthropic ? b["starting_at"]?.string.flatMap(Usage.date) : b["start_time"]?.int.map { Date(timeIntervalSince1970: Double($0)) }; guard let quand else { continue }
-                var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "UTC")!; let c = cal.dateComponents([.year, .month, .day], from: quand), jour = String(format: "%04d-%02d-%02d", c.year!, c.month!, c.day!)
+                var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "UTC")!; let c = cal.dateComponents([.year, .month, .day], from: quand), jour = parHeure ? Journal.heure(quand) : String(format: "%04d-%02d-%02d", c.year!, c.month!, c.day!)
                 for x in b["results"]?.array ?? [] {
                     let (fois, t) = ligne(x); guard t.i + t.c + t.w + t.o > 0 else { continue }
                     let ia = String(Prix.sansDate(x["model"]?.string ?? rawValue).prefix(80)), sienne = Journal.chez(ia) == rawValue, d = Prix.cout(ia, t)
@@ -146,7 +147,10 @@ extension Journal {
     /// Ce journal complété par un relevé plus large : pour chaque jour, le plus complet des deux. Le relevé contient déjà ce que Bob a fait, rien ne compte deux fois.
     public func avec(_ f: String, _ ailleurs: Releve) -> Journal {
         var r = self
-        for (k, l) in ailleurs { let ici = r.jours[k] ?? [:]; if Usage.poids(l) >= Usage.poids(ici.filter { Self.chez($0.key) == f }) { r.jours[k] = ici.filter { Self.chez($0.key) != f }.merging(l) { $1 } } }
+        func fondre(_ ici: [String: Ligne], _ l: [String: Ligne]) -> [String: Ligne]? { Usage.poids(l) >= Usage.poids(ici.filter { Self.chez($0.key) == f }) ? ici.filter { Self.chez($0.key) != f }.merging(l) { $1 } : nil }
+        var h = r.heures ?? [:]
+        for (k, l) in ailleurs { if k.count > 10 { if let x = fondre(h[k] ?? [:], l) { h[k] = x } } else if let x = fondre(r.jours[k] ?? [:], l) { r.jours[k] = x } }
+        if !h.isEmpty { r.heures = h }
         return r
     }
 }
