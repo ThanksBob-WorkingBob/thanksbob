@@ -25,6 +25,7 @@ enum Essai {
 
     static func lancer(_ etat: Etat) async -> Bool {
         guard let sorte = ProcessInfo.processInfo.environment["THANKSBOB_ESSAI"], sorte != "maj" else { return false }
+        if sorte == "site" { await PhotosSite.lancer(etat); return true }
         if sorte == "workingbob" { await EssaiCode.lancer(etat); return true }
         func dire(_ t: String) { print("ESSAI " + t); fflush(stdout) }
         func attendre(_ s: Int, _ fini: () -> Bool) async { for _ in 0..<(s * 5) where !fini() { try? await Task.sleep(for: .milliseconds(200)) } }
