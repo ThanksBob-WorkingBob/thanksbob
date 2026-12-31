@@ -1,7 +1,7 @@
 // Ce qu'une commande demandée par l'IA peut faire, pour ne demander l'accord que quand il compte (réglage « Accès de Bob », demande du propriétaire).
 // Rien n'est lancé ici. La règle est à sens unique : ce qui n'est pas compris se demande. Une variable, une commande dans une commande ou un programme inconnu ne sont donc jamais « courants ».
 // Limite connue : un programme du dépôt (node x.js, npm test) fait ce qu'il veut une fois lancé. Le point de retour rend les fichiers du dépôt, pas ceux d'ailleurs.
-import { lstatSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { lstatSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 
 /** 0 : lecture seule ; 1 : courante, dans le dépôt ; 2 : à demander. `r` dit pourquoi : efface, publie, internet, hors, inconnue. */
@@ -13,6 +13,10 @@ const DANGER = new RegExp(`\\b(sudo|doas|curl|wget|ssh|scp|sftp|rsync|shutdown|r
 const CODE = /\bfs\b|readFile|createRead|readdir|pathlib|read_text|\bio\b|require\s*\((?!\s*['"]\.\/)|child_process|spawn|exec|fork|system|popen|subprocess|shutil|unlink|\brm\b|rmdir|rmtree|remove|rename|truncate|write|append|copyFile|chmod|symlink|open\s*\(|https?|fetch|socket|\bnet\b|dgram|\bdns\b|urllib|requests|process\s*[.[]\s*['"]?(env|kill|binding|mainModule|dlopen)|environ|getenv|eval|Function|constructor|globalThis|fromCharCode|atob|base64|ctypes|__|importlib|getattr|homedir|\\[xu0-7]|['"`](\/|~|\.\.|[a-z]:)/i;
 // Un programme du dépôt qui nomme un fichier de clés se demande : lancé, il pourrait l'écrire à l'écran, donc à l'IA.
 const CLES = /['"`\/\\]\.env\b(?!\.(example|sample|template))|id_(rsa|dsa|ecdsa|ed25519)|\.(pem|p12|pfx|keystore)\b|\.ssh\b|\.(npmrc|netrc|pypirc|git-credentials)\b/i;
+// Ce qui fait suivre les liens à une commande : elle peut alors sortir du dépôt sans qu'aucun mot ne le dise.
+const SUIT = { grep: /^(-\w*R|--deref)/, rg: /^(-\w*L|--follow)/, fd: /^(-\w*L|--follow)/, find: /^(-[HP]*L|-follow$)/, ls: /^(-\w*L|--deref)/, du: /^(-\w*[LD]|--deref)/, tree: /^-\w*l/, cp: /^(-\w*[LH]|--deref)/, diff: /^(-\w*r|--rec)/ }, MAX = 20000;
+/** Une étoile, en règle. Large exprès : au moindre doute, tout correspond. */
+const motif = x => x.includes('[') || x.split('*').length > 6 ? /^/ : new RegExp('^' + x.replace(/[.+^${}()|\]\\]/g, '\\$&').replace(/\*+/g, '.*').replace(/\?/g, '.') + '$', 'i');
 const LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?([/?#]|$)/i;
 
 /** Coupe une commande en morceaux : { mots: [{ t, g, h, c }], redir: [{ t, e }] }. null : une forme qu'on ne sait pas lire à coup sûr. */
@@ -77,11 +81,32 @@ export function juger(cmd, { racines, dial = 'sh', P = path, lire = lireFichier,
   let ici = racines[0], pire = LIT;
   const dans = (d, f) => { if (!d) return false; const x = P.relative(d, f); return x === '' || x !== '..' && !x.startsWith('..' + P.sep) && !P.isAbsolute(x); };
   const ou = t => P.resolve(ici, t);
+  const dehors = f => { const v = vrai(f); return !v || !vraies.some(d => dans(d, v)); }, lien = f => { try { return lstatSync(f).isSymbolicLink(); } catch { return false; } };
+  const contenu = d => { try { return readdirSync(d, { withFileTypes: true }); } catch { return []; } };
+  /** Un lien qui sort du dépôt, quelque part là-dessous : pour les commandes qui suivent les liens. Trop de fichiers pour le savoir : oui. */
+  const fuit = l => { const vus = new Set(), pile = [...l]; let reste = MAX; while (pile.length) { const d = vrai(pile.pop()); if (!d || !vraies.some(r => dans(r, d))) return true; if (vus.has(d)) continue; vus.add(d); for (const e of contenu(d)) { if (!--reste) return true; if (e.isDirectory() || e.isSymbolicLink()) pile.push(P.join(d, e.name)); } } return false; };
   /** Un mot qui désigne un endroit hors des dossiers ouverts. */
   const sort = w => {
     if (w.h || dial === 'ps' && /^\w{2,}:(?!\/\/)/.test(w.t)) return true; const t = w.t; if (!t || /^[a-z][a-z\d+.-]+:\/\//i.test(t) || t === '/dev/null' || dial !== 'sh' && /^nul$/i.test(t)) return false;
     const f = ou(t); if (!racines.some(d => dans(d, f))) return true;
-    const net = w.g ? P.dirname(ou(t.slice(0, t.search(/[*?[]/)) + 'x')) : f, v = vrai(net); return !v || !vraies.some(d => dans(d, v));
+    // Morceau par morceau, comme le système : « lien/../x » part de l'endroit où mène le lien, pas du dépôt, et une étoile peut tomber sur un lien.
+    let ids = [P.isAbsolute(t) ? P.parse(f).root : ici], reste = MAX;
+    for (const x of t.split(P.sep === '\\' ? /[\\/]+/ : /\/+/)) {
+      if (!x || x === '.' || P.isAbsolute(t) && /^[a-z]:$/i.test(x)) continue;
+      if (x === '..') { if (ids.some(lien)) return true; ids = ids.map(d => P.dirname(d)); continue; }
+      if (!w.g || !/[*?[]/.test(x)) { ids = ids.map(d => P.join(d, x)); continue; }
+      const re = motif(x), suite = [];
+      for (const pile = [...ids]; pile.length;) {
+        const d = pile.pop(); if (dehors(d)) return true; if (x === '**') suite.push(d);
+        for (const e of contenu(d)) {
+          if (!--reste) return true; const g = P.join(d, e.name);
+          if (x === '**' && e.isDirectory()) pile.push(g);
+          if (re.test(e.name)) { if (e.isSymbolicLink() && dehors(g)) return true; suite.push(g); }
+        }
+      }
+      ids = [...new Set(suite)];
+    }
+    return ids.some(dehors);
   };
   // Ce que la commande vient d'écrire elle-même : le lancer ensuite se demande, car le contenu relu serait l'ancien.
   // Un dossier compte pour ce qu'il contient (cp x/a.sh .), et les majuscules pour rien : Windows et Mac les confondent.
@@ -172,8 +197,8 @@ export function juger(cmd, { racines, dial = 'sh', P = path, lire = lireFichier,
     // ---------- Fichiers ----------
     rm(a) {
       const o = a.filter(opt), n = a.filter(w => !opt(w)); if (!n.length || o.some(w => !/^-[fivdrR]+$|^--$/.test(w.t))) return EFFACE;
-      if (n.some(sort)) return HORS; const rec = o.some(w => /[rR]/.test(w.t));
-      return n.some(w => w.g) || n.length > 5 || n.some(w => racines.some(d => ou(w.t) === d) || (rec || lire(ou(w.t)) === null && existe(ou(w.t))) && !REFAITS.test(P.basename(ou(w.t)))) ? EFFACE : COURANT;
+      if (n.some(w => w.g)) return EFFACE; if (n.some(sort)) return HORS; const rec = o.some(w => /[rR]/.test(w.t));
+      return n.length > 5 || n.some(w => racines.some(d => ou(w.t) === d) || (rec || lire(ou(w.t)) === null && existe(ou(w.t))) && !REFAITS.test(P.basename(ou(w.t)))) ? EFFACE : COURANT;
     },
     chmod: a => a.length > 1 && /^([ugoa]*\+x|[67][0-7][0-7])$/.test(a[0].t) && !a.some((w, i) => i && (opt(w) || w.g)) ? horsDe(a.slice(1)) ? HORS : COURANT : INCONNUE,
     ecrit: a => a.some(w => /^--(ta|su|ba)/.test(w.t)) ? INCONNUE : horsDe(a) ? HORS : (note(a), COURANT),
@@ -215,6 +240,7 @@ export function juger(cmd, { racines, dial = 'sh', P = path, lire = lireFichier,
     if (!a.length) return ecrit ? COURANT : LIT; const w = a[0]; if (w.g || w.h || opt(w)) return INCONNUE;
     let k = w.t; a = a.slice(1); if (dial !== 'sh' || P.sep === '\\') k = k.toLowerCase().replace(/\.(exe|cmd|bat)$/, '');
     const r = (() => {
+      const suit = SUIT[/^[ef]grep$/.test(k) ? 'grep' : k]; if (suit && a.some(x => suit.test(x.t)) && fuit([ici, ...a.filter(x => !opt(x)).map(x => ou(x.t)).filter(existe)])) return HORS;
       if (/[\\/]/.test(k)) return sort(w) ? HORS : horsDe(a) ? HORS : lance(ou(w.t));
       if (k === 'cd' || k === 'chdir' || k === 'set-location') { if (dial === 'cmd') a = a.filter(x => !/^\/d$/i.test(x.t)); if (a.length !== 1 || opt(a[0]) || a[0].t === '-' || sort(a[0])) return HORS; if (a[0].g) return INCONNUE; ici = ou(a[0].t); return LIT; }
       if (/^(echo|printf|write-output|write-host|true|false|sleep|start-sleep|:)$/.test(k)) return a.some(x => x.h) ? HORS : k === 'printf' && a[0]?.t === '-v' ? INCONNUE : LIT;
@@ -225,6 +251,10 @@ export function juger(cmd, { racines, dial = 'sh', P = path, lire = lireFichier,
       if (/^(npm|pnpm|yarn|bun)$/.test(k)) return k === 'bun' && /\.\w+$/.test(a[0]?.t || '') ? PROG.script(a) : PROG.npm(a, k); if (/^(npx|bunx)$/.test(k)) return PROG.npx(a);
       if (/^(python[\d.]*|py)$/.test(k)) return PROG.python(a); if (/^pip[\d.]*$/.test(k)) return PROG.pip(a); if (/^(bash|sh|zsh|dash)$/.test(k)) return dial === 'sh' ? PROG.sh(a) : INCONNUE;
       if (/^(tsx|ts-node|ruby|php|perl)$/.test(k)) return PROG.script(a); if (/^(git|node|sed|jq|find|curl|rm|chmod)$/.test(k)) return k === 'find' && dial !== 'sh' ? INCONNUE : PROG[k](a);
+      if (/^(cp|copy)$/.test(k)) {   // copier vers un dossier écrit à travers les liens qui y sont déjà
+        const n = a.filter(x => !opt(x)), v = n.length > 1 ? n.at(-1) : null;
+        if (v && !sort(v) && (a.some(x => x.g || opt(x) && /^(-\w*[aRr]|--(rec|arc))/.test(x.t)) ? fuit([ou(v.t)]) : n.slice(0, -1).some(x => dehors(P.join(ou(v.t), P.basename(ou(x.t))))))) return HORS;
+      }
       if (/^(mkdir|md|touch|cp|copy|mv|move|tee)$/.test(k)) return a.some(git) ? INCONNUE : PROG.ecrit(a);
       if (/^(rmdir|rd|del|erase|unlink|remove-item|ri|shred|truncate)$/.test(k)) return EFFACE;
       if (/^(gh|glab|vercel|netlify|firebase|wrangler|fly|flyctl|heroku|twine|docker|aws|gcloud|az|kubectl|terraform|ssh|scp|rsync)$/.test(k)) return PUBLIE;
