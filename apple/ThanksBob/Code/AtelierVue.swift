@@ -468,6 +468,8 @@ private struct Saisie: View {
     @State private var contexte = false
     @State private var fichier = false
     @State private var piece: (nom: String, texte: String)?
+    /// Un fichier est en cours de lecture.
+    @State private var lit = false
     @State private var images: [Data] = []
     /// La fin du texte, encore en train d'être dite : elle est remplacée au fur et à mesure.
     @State private var enCours = ""
@@ -535,11 +537,11 @@ private struct Saisie: View {
                     if let p = propose.first { p.2(); return true }
                     if !cmd, c.aise.envoi == "ctrl" { return false }
                     envoyer(inverse: cmd && c.aise.envoi != "ctrl" && c.aise.ctrlinverse == true); return true
-                }, majTab: { poser(mode.suivant) }, coller: { i in if images.count < 6, let d = Images.reduire(i) { images.append(d) } })
+                }, majTab: { poser(mode.suivant) }, coller: { i in if images.count < Papiers.imagesMax, let d = Images.reduire(i) { images.append(d) } }, collerFichiers: joindre)
                 HStack {
                     Menu {
                         Button(L("Un document ou une image")) { fichier = true }
-                        Button(L("L’image copiée")) { if let i = NSImage(pasteboard: .general), let d = Images.reduire(i) { images.append(d) } }.disabled(!NSPasteboard.general.canReadObject(forClasses: [NSImage.self], options: nil) || images.count > 5)
+                        Button(L("L’image copiée")) { if let i = NSImage(pasteboard: .general), let d = Images.reduire(i) { images.append(d) } }.disabled(!NSPasteboard.general.canReadObject(forClasses: [NSImage.self], options: nil) || images.count >= Papiers.imagesMax)
                         if c.aise.sanscap != true { Button(L("Une capture d’écran")) { Task { await c.capturer() } } }
                         if let l = c.aise.flux, !l.isEmpty { Menu(L("Une suite d’étapes")) { ForEach(l) { x in Button(x.nom) { c.derouler(x) } } } }
                         let l = c.donnees.projets.reversed().filter { $0.id != projet?.id }
@@ -598,27 +600,51 @@ private struct Saisie: View {
             switch o { case "envoie": if texte.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { c.annonce = L("Il n’y a rien à envoyer.") } else { envoyer() }; case "ia": choixIA = true; default: texte = "" }
         }
         .onReceive(NotificationCenter.default.publisher(for: .geste)) { n in if fil?.id == c.fil?.id, let g = n.object as? String { geste(g) } }
-        .onReceive(NotificationCenter.default.publisher(for: .joindre)) { n in if fil?.id == c.fil?.id, let j = n.object as? Jointe { if let t = j.texte { piece = (j.nom, [piece?.texte, t].compactMap { $0 }.joined(separator: "\n\n")) }; if let d = j.image, images.count < 6 { images.append(d) }; appel += 1 } }
-        .onDrop(of: [.image], isTargeted: nil) { l in for p in l { _ = p.loadDataRepresentation(for: .image) { d, _ in if let d { Task { @MainActor in if let i = NSImage(data: d), let r = Images.reduire(i), images.count < 6 { images.append(r) } } } } }; return !l.isEmpty }
+        .onReceive(NotificationCenter.default.publisher(for: .joindre)) { n in if fil?.id == c.fil?.id, let j = n.object as? Jointe { if let t = j.texte { piece = (j.nom, [piece?.texte, t].compactMap { $0 }.joined(separator: "\n\n")) }; if let d = j.image, images.count < Papiers.imagesMax { images.append(d) }; appel += 1 } }
+        .onDrop(of: [.fileURL, .image], isTargeted: nil) { l in
+            let f = l.filter { $0.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) }, i = l.filter { !$0.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) }
+            if !f.isEmpty { Task { var u: [URL] = []; for p in f { if let x = await Self.fichier(p) { u.append(x) } }; joindre(u) } }
+            for p in i { _ = p.loadDataRepresentation(for: .image) { d, _ in if let d { Task { @MainActor in if let i = NSImage(data: d), let r = Images.reduire(i), images.count < Papiers.imagesMax { images.append(r) } } } } }
+            return !l.isEmpty
+        }
         .onReceive(NotificationCenter.default.publisher(for: .reprendre)) { n in if texte.isEmpty, fil?.id == c.fil?.id, let t = n.object as? String { texte = t } }
         .onReceive(NotificationCenter.default.publisher(for: .citer)) { n in if fil?.id == c.fil?.id, let p = n.object as? String { texte += (texte.isEmpty || texte.hasSuffix(" ") ? "" : " ") + (p.hasPrefix("@") ? "\(p) " : "@\(p) "); appel += 1 } }
-        .fileImporter(isPresented: $fichier, allowedContentTypes: Document.types + [.sourceCode, .json, .text, .audio]) { r in
-            guard let u = try? r.get() else { return }
-            guard !Depot.secret(u.lastPathComponent) else { c.annonce = L("Ce fichier peut contenir un mot de passe : il n’est jamais montré à une IA."); return }
-            if UTType(filenameExtension: u.pathExtension)?.conforms(to: .image) == true, c.auto || c.ia?.chez?.voit == true { let a = u.startAccessingSecurityScopedResource(); defer { if a { u.stopAccessingSecurityScopedResource() } }; if let i = NSImage(contentsOf: u), let d = Images.reduire(i) { images.append(d) }; return }
-            if UTType(filenameExtension: u.pathExtension)?.conforms(to: .audio) == true { ecouter(u); return }
-            Task { if let t = await Document.lire(u) { piece = (u.lastPathComponent, String(t.prefix(200_000))) } else { c.annonce = L("Aucun texte trouvé dans ce document") } }
+        .fileImporter(isPresented: $fichier, allowedContentTypes: Document.types + [.audio, .data], allowsMultipleSelection: true) { r in if let l = try? r.get() { joindre(l) } }
+    }
+    private static func fichier(_ p: NSItemProvider) async -> URL? { await withCheckedContinuation { k in _ = p.loadObject(ofClass: URL.self) { u, _ in k.resume(returning: u) } } }
+    /// Lit des fichiers choisis, collés ou déposés, l'un après l'autre. Rien ne part avant l'envoi du message.
+    private func joindre(_ l: [URL]) {
+        guard !lit else { c.annonce = L("Un fichier est déjà en cours de lecture."); return }; lit = true
+        Task {
+            defer { lit = false }; var dits: [String] = l.count > Papiers.imagesMax ? [L("\(String(Papiers.imagesMax)) fichiers au plus à la fois : les autres n’ont pas été lus.")] : []
+            for u in l.prefix(Papiers.imagesMax) {
+                let n = u.lastPathComponent, type = UTType(filenameExtension: u.pathExtension)
+                guard !Depot.secret(n) else { dits.append(L("Ce fichier peut contenir un mot de passe : il n’est jamais montré à une IA.")); continue }
+                if type?.conforms(to: .audio) == true { await ecouter(u); continue }
+                c.annonce = L("Lecture de \(n)")
+                do {
+                    let d = try await Document.lire(u, voit: c.auto || c.ia?.chez?.voit == true)
+                    images += d.images.prefix(max(0, Papiers.imagesMax - images.count)); if !d.texte.isEmpty { ajouter(n, String(d.texte.prefix(200_000))) }
+                    if let k = d.coupe { dits.append(L("\(n) : pages 1 à \(String(k.0)) sur \(String(k.1)) jointes.")) }
+                } catch { dits.append(Document.dit(error, n)) }
+            }
+            var vus: Set<String> = []; let t = dits.filter { vus.insert($0).inserted }; if !t.isEmpty { c.annonce = t.joined(separator: " ") } else if c.annonce == L("Lecture de \(l.prefix(Papiers.imagesMax).last?.lastPathComponent ?? "")") { c.annonce = nil }; appel += 1
         }
     }
+    /// Plusieurs documents partent ensemble : chacun garde son nom au-dessus de son texte.
+    private func ajouter(_ n: String, _ t: String) {
+        guard let p = piece else { piece = (n, t); return }; let entete = { (n: String) in L("Fichier « \(n) »") + "\n" }
+        piece = (p.nom + ", " + n, (p.nom.contains(", ") ? p.texte : entete(p.nom) + p.texte) + "\n\n" + entete(n) + t)
+    }
     /// Un fichier son : envoyé tel quel si la personne l'a choisi et si l'IA sait écouter, sinon écrit par la dictée.
-    private func ecouter(_ u: URL) {
+    private func ecouter(_ u: URL) async {
         c.annonce = L("Lecture de \(u.lastPathComponent)")
-        Task { let a = u.startAccessingSecurityScopedResource(); defer { if a { u.stopAccessingSecurityScopedResource() } }
+        do { let a = u.startAccessingSecurityScopedResource(); defer { if a { u.stopAccessingSecurityScopedResource() } }
             do {
-                if c.donnees.voix?.audio == true, !c.auto, let x = c.ia, let k = x.chez, let api = x.api, k.entend(api), images.count < 6 {
-                    let s = try await Task.detached { try Dictee.son(u) }.value; if s.count <= 16000 * 600 { images.append(Entretien.wav(s)); piece = (u.lastPathComponent, L("(enregistrement joint)")); c.annonce = nil; return }
+                if c.donnees.voix?.audio == true, !c.auto, let x = c.ia, let k = x.chez, let api = x.api, k.entend(api), images.count < Papiers.imagesMax {
+                    let s = try await Task.detached { try Dictee.son(u) }.value; if s.count <= 16000 * 600 { images.append(Entretien.wav(s)); ajouter(u.lastPathComponent, L("(enregistrement joint)")); c.annonce = nil; return }
                 }
-                let t = try await Dictee.commune.fichier(u); if t.isEmpty { c.annonce = L("Aucune parole trouvée dans \(u.lastPathComponent).") } else { piece = (u.lastPathComponent, String(t.prefix(200_000))); c.annonce = nil }
+                let t = try await Dictee.commune.fichier(u); if t.isEmpty { c.annonce = L("Aucune parole trouvée dans \(u.lastPathComponent).") } else { ajouter(u.lastPathComponent, String(t.prefix(200_000))); c.annonce = nil }
             } catch { c.annonce = (error as? Atelier.Panne).flatMap { $0.dit.isEmpty ? nil : $0.dit } ?? L("\(u.lastPathComponent) ne peut pas être lu.") }
         }
     }

@@ -263,16 +263,16 @@ extension Chantier {
     // MARK: Fichiers de référence
 
     func ajouterFichiers(_ id: UUID, _ l: [URL]) async {
-        var rates: [String] = []
+        var rates: [String] = [], dits: [String] = []
         for u in l.prefix(20) {
             guard let k = classeur(id) else { return }; guard (k.fichiers?.count ?? 0) < Classeur.fichiersMax else { annonce = L("50 fichiers au maximum par classeur."); return }
             annonce = L("Lecture de \(u.lastPathComponent)"); guard !Depot.secret(u.lastPathComponent) else { rates.append(u.lastPathComponent); continue }
             let a = u.startAccessingSecurityScopedResource(); defer { if a { u.stopAccessingSecurityScopedResource() } }
             var f = Classeur.Fichier(n: Classeur.nomLibre(k.fichiers ?? [], u.lastPathComponent)), d: Data?
-            if let i = NSImage(contentsOf: u), !["pdf", "svg"].contains(u.pathExtension.lowercased()) { d = Images.reduire(i, max: 1568); f.image = true } else if let t = await Document.lire(u) { let t = String(t.prefix(2_000_000)); f.t = t.count; d = Data(t.utf8) }
+            if let i = NSImage(contentsOf: u), !["pdf", "svg"].contains(u.pathExtension.lowercased()) { d = Images.reduire(i, max: 1568); f.image = true } else { do { let t = String(try await Document.lire(u, voit: false).texte.prefix(2_000_000)); f.t = t.count; d = Data(t.utf8) } catch { dits.append(Document.dit(error, u.lastPathComponent)); continue } }
             do { guard let d else { throw Atelier.Panne("vide") }; try FichiersClasseur.garder(f, d); let g = f; changerClasseur(id) { $0.fichiers = ($0.fichiers ?? []) + [g] } } catch { rates.append(u.lastPathComponent) }
         }
-        annonce = rates.isEmpty ? L("Fichiers ajoutés au classeur") : L("Pas lus : \(rates.joined(separator: ", "))")
+        annonce = !dits.isEmpty ? dits.joined(separator: " ") : rates.isEmpty ? L("Fichiers ajoutés au classeur") : L("Pas lus : \(rates.joined(separator: ", "))")
     }
 
     // MARK: Les instructions proposées

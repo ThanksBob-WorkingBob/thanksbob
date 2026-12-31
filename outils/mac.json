@@ -7152,5 +7152,33 @@
   "Nur eine zeigen",
   "1つだけ表示",
   "하나만 보기"
+ ],
+ "Un fichier est déjà en cours de lecture.": [
+  "A file is already being read.",
+  "Ya se está leyendo un archivo.",
+  "Es wird gerade schon eine Datei gelesen.",
+  "すでに別のファイルを読んでいます。",
+  "이미 읽고 있는 파일이 있어요."
+ ],
+ "%@ fichiers au plus à la fois : les autres n’ont pas été lus.": [
+  "%1$@ files at most at a time: the others were not read.",
+  "%1$@ archivos como máximo a la vez: los demás no se han leído.",
+  "Höchstens %1$@ Dateien auf einmal: Die übrigen wurden nicht gelesen.",
+  "一度に読めるファイルは%1$@個までです。残りは読まれていません。",
+  "파일은 한 번에 %1$@개까지예요. 나머지는 읽지 않았어요."
+ ],
+ "%@ : pages 1 à %@ sur %@ jointes.": [
+  "%1$@: pages 1 to %2$@ of %3$@ attached.",
+  "%1$@: páginas 1 a %2$@ de %3$@ adjuntas.",
+  "%1$@: Seiten 1 bis %2$@ von %3$@ angehängt.",
+  "%1$@：全%3$@ページのうち1〜%2$@ページを添付しました。",
+  "%1$@: %3$@쪽 중 1~%2$@쪽을 첨부했어요."
+ ],
+ "Fichier « %@ »": [
+  "File “%@”",
+  "Archivo «%@»",
+  "Datei „%@“",
+  "ファイル「%@」",
+  "파일 ‘%@’"
  ]
 }
