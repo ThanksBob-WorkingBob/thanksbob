@@ -308,6 +308,18 @@ enum EssaiCode {
         for x in c.skillsMac ?? [] where x.src == .bob { if let u = try? await Chantier.tiroirSkills.place(x.cle) { try? FileManager.default.removeItem(at: u) } }; c.aise = avant; await c.relireSkills(); c.accueillir()
     }
     /// Sous une réponse : épingler, répondre, partir sur une branche, une question à part.
+    /// Une carte d'accord, la file des messages, puis la capsule des annonces.
+    private static func attentes(_ c: Chantier) async {
+        guard let p = c.donnees.projets.first(where: { $0.sans != true && $0.copieDe == nil }) else { return }; c.nouveau(p.id); guard let f = c.fil else { return }
+        // Une réponse trop rapide ne compte pas : la carte vient d'arriver sous la souris.
+        var dit: Bool?; c.demander(L("Lancer cette commande ?"), "npm test", oui: L("Lancer"), fil: f.id, carte: true) { dit = $0 }; c.repondreCarte(true); voir("carte : pas de clic trop tôt", dit == nil && c.question != nil)
+        await photo("carte-accord"); c.repondreCarte(true); voir("carte acceptée", dit == true && c.question == nil)
+        c.transport = { _ in try await Task.sleep(for: .seconds(2)); return (200, sse(claude([#"{"type":"text_delta","text":"Fait."}"#], fin: "end_turn"))) }
+        c.envoyer("Un"); c.envoyer("Deux"); c.envoyer("Trois"); voir("deux messages en file", c.files.liste(f.id).map(\.t) == ["Deux", "Trois"]); c.files.premier(f.id, 1); await photo("file"); voir("le deuxième passe devant", c.files.liste(f.id).first?.t == "Trois")
+        c.arreter(f.id); await attendre(10) { !c.occupe(f.id) }; voir("arrêtée : la file attend", c.files.enPause(f.id) && c.files.liste(f.id).count == 2); await photo("file-pause")
+        c.reprendreFile(f.id); await attendre(30) { !c.occupe(f.id) && c.files.liste(f.id).isEmpty }; voir("file reprise dans l’ordre", c.filDe(f.id)?.messages.filter(\.deMoi).map(\.texte) == ["Un", "Trois", "Deux"], "\(c.filDe(f.id)?.messages.filter(\.deMoi).map(\.texte) ?? [])")
+        c.annonce = L("Déplacée dans \("Boutique")"); c.defaire = {}; await photo("capsule"); c.annonce = nil; c.defaire = nil
+    }
     /// Des documents joints : leur texte est lu sur ce Mac.
     private static func documents() async {
         let u = FileManager.default.temporaryDirectory.appending(path: "essai-\(UUID().uuidString).pptx"); try? Data(base64Encoded: "UEsDBBQAAAAIADsdn12T1TUcBgAAAAQAAAAUAAAAcHB0L3ByZXNlbnRhdGlvbi54bWyzKdC3AwBQSwMEFAAAAAgAOx2fXaLs5xAWAAAAGQAAABYAAABwcHQvc2xpZGVzL3NsaWRlMTAueG1ss0m0KrCzSbQqsXPJrLDRBzFAZIEdAFBLAwQUAAAACAA7HZ9dbOY0ThcAAAAaAAAAFQAAAHBwdC9zbGlkZXMvc2xpZGUyLnhtbLNJtCqws0m0KrFzSS2tsNEHsUBkgR0AUEsBAhQDFAAAAAgAOx2fXZPVNRwGAAAABAAAABQAAAAAAAAAAAAAAIABAAAAAHBwdC9wcmVzZW50YXRpb24ueG1sUEsBAhQDFAAAAAgAOx2fXaLs5xAWAAAAGQAAABYAAAAAAAAAAAAAAIABOAAAAHBwdC9zbGlkZXMvc2xpZGUxMC54bWxQSwECFAMUAAAACAA7HZ9dbOY0ThcAAAAaAAAAFQAAAAAAAAAAAAAAgAGCAAAAcHB0L3NsaWRlcy9zbGlkZTIueG1sUEsFBgAAAAADAAMAyQAAAMwAAAAAAA==")?.write(to: u); defer { try? FileManager.default.removeItem(at: u) }
@@ -492,7 +504,7 @@ enum EssaiCode {
         await attendre(5) { c.question != nil }; voir("accord demandé avant une commande", c.question != nil && c.commandes.isEmpty); c.repondre(true)
         let s = try? await t.value; voir("commande lancée dans le projet", s?.fin == 0 && s?.t.contains("42vrai") == true && s?.t.contains((dossier as NSString).lastPathComponent) == true, "\(String(describing: s))")
         await travail(c, dossier)
-        let transport = c.transport; await classeurs(c); await skills(c); await documents(); await sousReponse(c); await parlee(c); c.transport = transport
+        let transport = c.transport; await classeurs(c); await skills(c); await documents(); await attentes(c); await sousReponse(c); await parlee(c); c.transport = transport
         await aides(c, dossier)
         // Terminal.
         c.terminal(); try? await Task.sleep(for: .seconds(3)); c.sessions.last?.taper(Data("echo $((40+3))vrai\n".utf8))
