@@ -93,7 +93,7 @@ struct FichiersVue: View {
             HStack(spacing: 6) {
                 Image(systemName: r.dossier ? c.deplies.contains(r.p) ? "chevron.down" : "chevron.right" : "doc").font(.wb(size: 10)).foregroundStyle(Palette.doux).frame(width: 14)
                 Text(r.nom).lineLimit(1); Spacer(minLength: 0)
-                if attend { Text(L("à relire")).font(.wb(size: 11)).foregroundStyle(Palette.vert) } else if let etat { Text(etat == "??" ? "N" : etat).font(.wb(size: 11, design: .monospaced)).foregroundStyle(Palette.vert).accessibilityLabel(L("modifié")) }
+                if attend { Text(L("à relire")).font(.wb(size: 11)).foregroundStyle(Palette.vert).lineLimit(1).fixedSize() } else if let etat { Text(etat == "??" ? "N" : etat).font(.wb(size: 11, design: .monospaced)).foregroundStyle(Palette.vert).accessibilityLabel(L("modifié")) }
             }
             .font(.wb(size: 13)).padding(.leading, CGFloat(r.niveau) * 13 + 6).padding(.trailing, 8).frame(height: 28).background(c.actif == r.p ? Palette.touche : .clear, in: .rect(cornerRadius: 9, style: .continuous)).contentShape(.rect)
         }

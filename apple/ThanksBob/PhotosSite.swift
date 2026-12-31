@@ -79,7 +79,7 @@ enum PhotosSite {
         guard let dossier = env["THANKSBOB_PROJET"], let s = env["THANKSBOB_TEXTES"].flatMap({ try? JSONDecoder().decode(Scene.self, from: Data($0.utf8)) }) else { return dire("RATÉ pas de projet") }
         let film = env["THANKSBOB_SCENE"] == "film", fichier = s.m[0][0]
         c.donnees = SauvegardeCode(); c.donnees.visiteVue = true; c.donnees.voix = ReglagesVoix(barre: false)
-        c.aise.tailles = .init(menu: 236, droite: 640, fichiers: 176, bas: 214)
+        c.aise.tailles = .init(menu: 262, droite: 640, fichiers: 176, bas: 214)
         poser(); c.transport = jouer(s, attente: film ? 0.75 : 0.1, pas: film ? 0.035 : 0)
         for (f, k) in [(Fournisseur.anthropic, "sk-ant-"), (.openai, "sk-"), (.mistral, "")] { if let x = await c.brancher(f, k + String(repeating: "a", count: 40)) { dire("RATÉ \(f) : \(x)") } }
         c.donnees.modele = "p-claude-opus-5-6"; c.annonce = nil
@@ -89,7 +89,7 @@ enum PhotosSite {
         if let f = c.fil { c.changer(f.id) { $0.classeur = ks[0].id; $0.groupe = s.k[3] } }
         await dodo(1); await c.montrer(fichier); c.onglets = [fichier]; c.deplies = ["src", "src/payments"]
         // Le terminal : l'essai qui échoue, comme chez le développeur.
-        c.terminal(); await dodo(3); func taper(_ t: String) { c.sessions.last?.taper(Data(t.utf8)) }
+        for x in c.sessions { c.fermer(x, sur: true) }; c.terminal(); await dodo(3); func taper(_ t: String) { c.sessions.last?.taper(Data(t.utf8)) }
         taper(" PS1=$'\\e[94mcheckout-api\\e[0m $ '; clear\n"); await dodo(1.2); taper("npm test --silent\n"); await attendre(15) { c.sessions.last?.texte.contains("received 2") == true }
         if c.sessions.last?.texte.contains("received 2") != true { dire("RATÉ terminal : \(c.sessions.last?.texte.suffix(300) ?? "")") }
         NotificationCenter.default.post(name: .geste, object: "ecrire")
