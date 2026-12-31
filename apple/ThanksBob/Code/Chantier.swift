@@ -56,6 +56,8 @@ struct MessageCode: Codable, Identifiable, Hashable {
     var images: [String]?
     /// Quand il est arrivé, s'il est épinglé, et le message auquel il répond.
     var quand: Date?, epingle: Bool?, repond: Citation?
+    /// Écrit par l'IA d'une autre discussion, pas par la personne.
+    var venu: Venu?
 }
 /// Une discussion dans un projet.
 struct Fil: Codable, Identifiable, Hashable {
@@ -155,6 +157,8 @@ final class Chantier {
     struct EnAttente { var t: String, piece: String?, nomPiece: String?, images: [Data] = [], repond: Citation? }
     /// Le message auquel la personne répond, dans chaque discussion.
     var cites: [UUID: Citation] = [:]
+    /// Les messages d'une discussion à l'autre qui attendent leur tour.
+    var plis: [Pli] = [], livre = false
     var files = FileAttente<UUID, EnAttente>()
     /// Une réponse en train de se faire. Plusieurs discussions peuvent travailler en même temps.
     @MainActor @Observable final class Cours { var direct = ""; var gestes: [Etape] = []; var prevu: (ia: String, choix: MessageCode.Choix?)?; var surMac = false; var photos: [(String, String)] = []; /// Arrêtée pour laisser passer une autre demande.

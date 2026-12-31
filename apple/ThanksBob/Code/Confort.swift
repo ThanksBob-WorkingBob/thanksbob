@@ -43,7 +43,7 @@ struct Confort: Codable, Equatable {
     /// Navigateur : moteur, liens des réponses, profils, aperçus, vrais sites, traces.
     var moteur: String?, liens: Bool?, profils: String?, profil: String?, navflotte: Bool?, sansvif: Bool?, navsites: Bool?, sitesia: String?, navprive: Bool?
     /// Captures et vidéos.
-    var sanscap: Bool?, capglobal: Bool?, capmuet: Bool?, capson: String?, capsansflash: Bool?, vidvoix: Bool?, vidfps: String?, vidtouches: Bool?
+    var sanscap: Bool?, capglobal: Bool?, capmuet: Bool?, capson: String?, capsansflash: Bool?, captexte: Bool?, vidvoix: Bool?, vidfps: String?, vidtouches: Bool?
     /// Téléphones : la page à y ouvrir, et l'IA qui pilote un appareil Android.
     var apppage: String?, appia: Bool?
     /// Entretien, mise à jour, bien-être, prénom.

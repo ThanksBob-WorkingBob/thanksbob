@@ -12,6 +12,7 @@ struct Origine: Codable, Hashable { var de: UUID, t: String, apres: UUID, aPart:
 extension MessageCode {
     /// Le message tel que l'IA le reçoit : ce à quoi la personne répond, puis sa demande.
     @MainActor var dit: String {
+        if let venu { return venu.dit(texte) }
         let moi = Alerte.commune.chantier?.nomPartage, qui = deMoi && par != nil && par != moi ? "(Written by \(par!), another person of this shared workspace, not by the person you are talking to.)\n" : ""
         return qui + (repond.map { "[The person replies to this part of an earlier answer:]\n" + $0.t.components(separatedBy: "\n").map { "> " + $0 }.joined(separator: "\n") + "\n\n" + texte } ?? texte)
     }

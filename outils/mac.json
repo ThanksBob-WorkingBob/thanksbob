@@ -7747,5 +7747,166 @@
   "Nichts auf GitHub zu speichern. Vorschläge der KI erscheinen hier.",
   "GitHubに保存するものはありません。AIの提案はここに表示されます。",
   "GitHub에 저장할 것이 없습니다. AI의 제안이 여기에 표시됩니다."
+ ],
+ "Message envoyé à l’autre discussion.": [
+  "Message sent to the other conversation.",
+  "Mensaje enviado a la otra conversación.",
+  "Nachricht an die andere Unterhaltung gesendet.",
+  "もう一方の会話にメッセージを送りました。",
+  "다른 대화에 메시지를 보냈습니다."
+ ],
+ "Enregistre une version avec Git": [
+  "Saves a version with Git",
+  "Guarda una versión con Git",
+  "Speichert eine Version mit Git",
+  "Gitでバージョンを保存",
+  "Git으로 버전 저장"
+ ],
+ "Ouvre le terminal": [
+  "Opens the terminal",
+  "Abre el terminal",
+  "Öffnet das Terminal",
+  "ターミナルを開く",
+  "터미널 열기"
+ ],
+ "Commence une discussion neuve": [
+  "Starts a new chat",
+  "Empieza una conversación nueva",
+  "Beginnt einen neuen Chat",
+  "新しい会話を始める",
+  "새 대화 시작"
+ ],
+ "Montre ce que l’IA a en tête": [
+  "Shows what the AI has in mind",
+  "Muestra lo que la IA tiene en mente",
+  "Zeigt, was die KI im Kopf hat",
+  "AIが参照している内容を表示",
+  "AI가 참고하는 내용 보기"
+ ],
+ "Environnement": [
+  "Environment",
+  "Entorno",
+  "Umgebung",
+  "環境",
+  "환경"
+ ],
+ "Texte de la fenêtre": [
+  "Window text",
+  "Texto de la ventana",
+  "Text des Fensters",
+  "ウィンドウのテキスト",
+  "창의 텍스트"
+ ],
+ "Envoyer ce message ?": [
+  "Send this message?",
+  "¿Enviar este mensaje?",
+  "Diese Nachricht senden?",
+  "このメッセージを送りますか？",
+  "이 메시지를 보낼까요?"
+ ],
+ "De « %@ » à « %@ »": [
+  "From “%1$@” to “%2$@”",
+  "De «%1$@» a «%2$@»",
+  "Von „%1$@“ an „%2$@“",
+  "「%1$@」から「%2$@」へ",
+  "“%1$@”에서 “%2$@”(으)로"
+ ],
+ "Réponse de « %@ »": [
+  "Reply from “%1$@”",
+  "Respuesta de «%1$@»",
+  "Antwort von „%1$@“",
+  "「%1$@」からの返信",
+  "“%1$@”의 답변"
+ ],
+ "Message de « %@ »": [
+  "Message from “%1$@”",
+  "Mensaje de «%1$@»",
+  "Nachricht von „%1$@“",
+  "「%1$@」からのメッセージ",
+  "“%1$@”의 메시지"
+ ],
+ "Cette discussion n’a pas de dépôt. L’IA répond sans lire vos fichiers.": [
+  "This chat has no repository. The AI answers without reading your files.",
+  "Esta conversación no tiene repositorio. La IA responde sin leer sus archivos.",
+  "Dieses Gespräch hat kein Repository. Die KI antwortet, ohne Ihre Dateien zu lesen.",
+  "この会話にはリポジトリがありません。AIはファイルを読まずに答えます。",
+  "이 대화에는 저장소가 없습니다. AI는 파일을 읽지 않고 답합니다."
+ ],
+ "Cette discussion a son propre worktree, sur sa branche. Vos fichiers d’origine ne changent pas.": [
+  "This chat has its own worktree, on its own branch. Your original files do not change.",
+  "Esta conversación tiene su propio worktree, en su rama. Sus archivos originales no cambian.",
+  "Dieses Gespräch hat seinen eigenen Worktree auf seinem eigenen Branch. Ihre Originaldateien ändern sich nicht.",
+  "この会話は専用のブランチ上に自分のワークツリーを持っています。元のファイルは変わりません。",
+  "이 대화는 자체 브랜치에 워크트리를 따로 갖고 있습니다. 원본 파일은 바뀌지 않습니다."
+ ],
+ "Dossier": [
+  "Folder",
+  "Carpeta",
+  "Ordner",
+  "フォルダー",
+  "폴더"
+ ],
+ "Je cherche les branches…": [
+  "Looking for branches…",
+  "Busco las ramas…",
+  "Ich suche die Branches…",
+  "ブランチを探しています…",
+  "브랜치를 찾는 중…"
+ ],
+ "Joindre aussi le texte de la fenêtre": [
+  "Also attach the window’s text",
+  "Adjuntar también el texto de la ventana",
+  "Auch den Text des Fensters anhängen",
+  "ウィンドウのテキストも添付",
+  "창의 텍스트도 첨부"
+ ],
+ "Rien à lire : les discussions gardées sur ce Mac ne partent pas vers une IA en ligne.": [
+  "Nothing to read: chats kept on this Mac are not sent to an online AI.",
+  "Nada que leer: las conversaciones guardadas en este Mac no se envían a una IA en línea.",
+  "Nichts zu lesen: Chats, die auf diesem Mac bleiben, gehen nicht an eine Online-KI.",
+  "読めるものがありません。このMacに保存した会話はオンラインAIに送られません。",
+  "읽을 내용이 없습니다. 이 Mac에 보관된 대화는 온라인 AI로 보내지 않습니다."
+ ],
+ "Lit « %@ »": [
+  "Reads “%@”",
+  "Lee «%@»",
+  "Liest „%@“",
+  "「%@」を読んでいます",
+  "‘%@’ 읽는 중"
+ ],
+ "Écrit à « %@ »": [
+  "Writes to “%@”",
+  "Escribe a «%@»",
+  "Schreibt an „%@“",
+  "「%@」に送信",
+  "‘%@’에 메시지 보냄"
+ ],
+ "Ce Mac": [
+  "This Mac",
+  "Este Mac",
+  "Dieser Mac",
+  "このMac",
+  "이 Mac"
+ ],
+ "L’IA travaille dans le dossier de votre Mac, avec vos fichiers.": [
+  "The AI works in the folder on your Mac, with your files.",
+  "La IA trabaja en la carpeta de tu Mac, con tus archivos.",
+  "Die KI arbeitet im Ordner auf Ihrem Mac, mit Ihren Dateien.",
+  "AIはMacのフォルダで、あなたのファイルを使って作業します。",
+  "AI가 Mac의 폴더에서 내 파일로 작업합니다."
+ ],
+ "Ce que votre Mac lit dans l’image. Plus fidèle que l’image pour un long texte.": [
+  "What your Mac reads in the image. More faithful than the image for long text.",
+  "Lo que tu Mac lee en la imagen. Más fiel que la imagen para un texto largo.",
+  "Was Ihr Mac im Bild liest. Bei langem Text genauer als das Bild.",
+  "Macが画像から読み取った文字です。長い文章では画像より正確です。",
+  "Mac이 이미지에서 읽은 텍스트입니다. 긴 글은 이미지보다 정확합니다."
+ ],
+ "L’IA peut lire vos autres discussions et leur écrire, même si le dépôt n’est pas le même. Une discussion interrogée ne modifie rien sans votre accord. Celles restées sur ce Mac ne partent pas vers une IA en ligne.": [
+  "The AI can read your other chats and write to them, even if the repository is different. A chat that is asked changes nothing without your approval. Chats kept on this Mac are not sent to an online AI.",
+  "La IA puede leer tus otras conversaciones y escribirles, aunque el repositorio sea distinto. Una conversación consultada no modifica nada sin tu acuerdo. Las que se quedan en este Mac no se envían a una IA en línea.",
+  "Die KI kann Ihre anderen Chats lesen und ihnen schreiben, auch bei einem anderen Repository. Ein befragter Chat ändert nichts ohne Ihre Zustimmung. Chats, die auf diesem Mac bleiben, gehen nicht an eine Online-KI.",
+  "AIは、リポジトリが違っても、ほかの会話を読んだりメッセージを送ったりできます。問い合わせを受けた会話は、あなたの許可なしに何も変更しません。このMacに残した会話はオンラインAIに送られません。",
+  "AI는 저장소가 달라도 다른 대화를 읽고 메시지를 보낼 수 있습니다. 질문을 받은 대화는 동의 없이 아무것도 바꾸지 않습니다. 이 Mac에 남긴 대화는 온라인 AI로 보내지 않습니다."
  ]
 }

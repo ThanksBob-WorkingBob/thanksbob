@@ -100,6 +100,21 @@ enum EssaiCode {
         // Une copie de travail, et deux dépôts dans une discussion montrée à côté.
         await c.copie(de: p0, branche: "bob/copie"); await attendre(20) { c.git?.branche == "bob/copie" }; let q = c.projet; voir("copie de travail", q?.copieDe == p0.id && c.git?.branche == "bob/copie", c.annonce ?? "")
         if let f1 = c.fil, let q { c.changer(f1.id) { $0.plus = [p0.id] }; await c.relire(); voir("deux dépôts", c.fichiers.contains { $0.p == "@\(p0.nom)/LISEZ.txt" } && c.ou("@\(p0.nom)/LISEZ.txt")?.0 == p0.chemin); c.envoyer("Bonjour"); await attendre(20) { c.cours.isEmpty }; c.refuser(f1.id); c.acote(f0.id); await photo("a-cote"); c.cotes = []; await c.retirerCopie(q); voir("copie retirée", !c.donnees.projets.contains { $0.id == q.id }, c.annonce ?? "") }
+        // Une discussion en interroge une autre : sa réponse revient toute seule, et rien ne s'écrit sans accord.
+        c.transport = { _ in (200, sse(claude([#"{"type":"text_delta","text":"Le prix est dans LISEZ.txt."}"#], fin: "end_turn"))) }
+        c.nouveau(p0.id); c.envoyer("Où est le prix ?"); await attendre(20) { c.cours.isEmpty }
+        if let a = c.fil, let x = c.ia {
+            c.nouveau(p0.id); c.envoyer("Demande à l’autre discussion"); await attendre(20) { c.cours.isEmpty }
+            if let b = c.fil {
+                let l = c.fiches(b.id, x); voir("discussions listées", l.contains { $0.hasPrefix(Chantier.numero(a)) }, "\(l)")
+                voir("discussion lue", (try? c.entreElles(b.id, x, "discussion_lire", ["numero": .texte(Chantier.numero(a))]) { _ in })?.contains("[AI] Le prix est") == true)
+                voir("message envoyé", (try? c.entreElles(b.id, x, "discussion_ecrire", ["numero": .texte(Chantier.numero(a)), "texte": "Où exactement ?"]) { _ in }) != nil); c.livrer()
+                await attendre(30) { c.cours.isEmpty && c.plis.isEmpty && c.filDe(b.id)?.messages.count == 4 }
+                let ma = c.filDe(a.id)?.messages ?? [], mb = c.filDe(b.id)?.messages ?? []
+                voir("la réponse revient", ma.count == 4 && ma[2].venu?.de == b.id && mb.count == 4 && mb[2].venu?.rep == true && mb[2].texte.contains("LISEZ.txt"), "\(ma.count) \(mb.count)"); voir("une discussion interrogée n’écrit pas seule", c.filDe(a.id).map { !c.direct($0) } == true)
+                await photo("entre-elles"); c.donnees.fils.removeAll { $0.id == a.id || $0.id == b.id }; c.aller(f0.id)
+            }
+        }
         // GitHub, joué.
         nonisolated(unsafe) var envoyes: [String] = []
         c.github.cleEssai = "ghp_" + String(repeating: "a", count: 36)
@@ -107,6 +122,8 @@ enum EssaiCode {
             let p = q.url?.path ?? "", m = q.httpMethod ?? "GET"; if m != "GET" { envoyes.append("\(m) \(p) " + String(decoding: q.httpBody ?? Data(), as: UTF8.self)) }
             let t = switch p {
             case "/repos/lea/blog/git/ref/heads/main": #"{"object":{"sha":"tete"}}"#
+            case "/repos/lea/blog/branches": #"[{"name":"main"},{"name":"essai"}]"#
+            case "/repos/lea/blog/git/ref/heads/essai": #"{"object":{"sha":"tete"}}"#
             case "/repos/lea/blog/git/commits/tete": #"{"tree":{"sha":"arbre"}}"#
             case "/repos/lea/blog/git/trees/arbre": #"{"tree":[{"path":"LISEZ.txt","type":"blob","mode":"100644","sha":"b1","size":4},{"path":"a-retirer.txt","type":"blob","mode":"100644","sha":"b2","size":4}]}"#
             case "/repos/lea/blog/git/blobs/b1", "/repos/lea/blog/git/blobs/b2": #"{"content":"MQoyCg=="}"#
@@ -144,7 +161,7 @@ enum EssaiCode {
             if let g = c.fil, let x = c.loinsEnAttente(g).first { c.github.preparer(g, x) }; await photo("sans-copie-envoi")
             if let e = c.github.envoi_ { let r = await c.github.enregistrer(e, "Nombres en lettres", direct: false); voir("proposé sur GitHub", r == nil && c.fil?.attente.isEmpty == true && c.fil?.pr == "https://github.com/lea/blog/pull/4" && envoyes.contains { $0.hasPrefix("POST /repos/lea/blog/git/trees") && $0.contains("\"sha\":null") } && !envoyes.contains { $0.hasPrefix("PATCH") }, "\(r ?? "") \(envoyes)") } else { voir("fenêtre de GitHub", false) }
             await photo("sans-copie-fait"); if let q = c.fil { let m = q.messages.last { $0.pointsGH != nil }; if let m { await c.voirRetour(q.id, m) }; voir("retour sans dossier", c.retour?.l.isEmpty == true); c.retour = nil }
-            voir("aucun terminal dans ce dépôt", (try? await Liaison.commune.faire(.pousser(p.chemin, nil), String.self)) == nil); c.oublier(p)
+            voir("aucun terminal dans ce dépôt", (try? await Liaison.commune.faire(.pousser(p.chemin, nil), String.self)) == nil); await c.changerBranche(f.id, p, "essai"); voir("autre branche", c.projet?.loin?.b == "essai" && c.fichiers.count == 2, c.annonce ?? ""); if let q = c.projet { c.oublier(q) }
         } else { voir("dépôt ouvert sans copie", false, c.annonce ?? "") }
         c.github.debrancher(); voir("GitHub débranché", !c.github.relie)
         c.aller(f0.id); let _: Ecrits? = try? await Liaison.commune.faire(.ecrire(dossier, [Ecriture(p: "LISEZ.txt", h: nil, s: Machine.empreinte("1\n2\n3\n4\n5\n")), Ecriture(p: "a-retirer.txt", h: nil, s: Machine.empreinte("x\n"))])); await c.relire()

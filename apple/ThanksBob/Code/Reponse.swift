@@ -97,14 +97,14 @@ extension Chantier {
     // MARK: Envoyer
 
     /// Les mots en « @chemin » et les petites commandes en « / » sont déjà remplacés par la zone de texte.
-    func envoyer(_ texte: String, piece: String? = nil, nomPiece: String? = nil, images: [Data] = [], plus: Bool = false, dans: UUID? = nil, arrete: Bool = false, avec: String? = nil, skill: String? = nil, repond: Citation? = nil) {
+    func envoyer(_ texte: String, piece: String? = nil, nomPiece: String? = nil, images: [Data] = [], plus: Bool = false, dans: UUID? = nil, arrete: Bool = false, avec: String? = nil, skill: String? = nil, repond: Citation? = nil, venu: Venu? = nil) {
         let t = texte.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty, let f = dans.flatMap({ id in donnees.fils.first { $0.id == id } }) ?? fil, let p = donnees.projets.first(where: { $0.id == f.projet }) else { return }
         guard !ias.isEmpty else { relier = .anthropic; return }
         // Bob travaille déjà ici : la demande attend son tour.
         if occupe(f.id) { files.ajouter(f.id, EnAttente(t: t, piece: piece, nomPiece: nomPiece, images: images, repond: repond), devant: arrete); if arrete { files.reprendre(f.id); cours[f.id]?.enchaine = true; arreter(f.id) }; return }
         proposees[f.id] = nil; changer(f.id) { $0.arret = nil; $0.neuf = nil }
-        var m = MessageCode(deMoi: true, texte: t, piece: piece, nomPiece: nomPiece); m.skill = skill; m.repond = repond; m.quand = Date(); let vues = images.compactMap(Images.garder); if !vues.isEmpty { m.images = vues }; let numero = m.id; changer(f.id) { $0.messages.append(m) }
+        var m = MessageCode(deMoi: true, texte: t, piece: piece, nomPiece: nomPiece); m.skill = skill; m.repond = repond; m.venu = venu; m.quand = Date(); let vues = images.compactMap(Images.garder); if !vues.isEmpty { m.images = vues }; let numero = m.id; changer(f.id) { $0.messages.append(m) }
         let k = Cours(); cours[f.id] = k; changer(f.id) { $0.travaille = true }
         k.tache = Task {
             if modeDe(f) == .agent, p.sans != true, f.essaiDe == nil || enCopie(f), enCopie(f) || aise.sanspoints != true || (ia(avec) ?? ia(f.modele) ?? (auto ? nil : ia))?.abo != nil { await garderPoint(f, numero) }
@@ -119,7 +119,7 @@ extension Chantier {
             // L'IA de secours reprend la demande, une seule fois.
             if !coupe, avec == nil, g.messages.last?.panne == true, let s = ia(aise.secours), s.id != g.dernierModele, let q = g.messages.last(where: \.deMoi), g.messages.last?.bilan == nil {
                 changer(f.id) { $0.messages.removeLast(); if $0.messages.last?.id == q.id { $0.messages.removeLast() } }
-                annonce = L("\(s.nom) reprend la demande."); envoyer(q.texte, piece: q.piece, nomPiece: q.nomPiece, images: (q.images ?? []).compactMap(Images.lire), dans: f.id, avec: s.id, repond: q.repond); return Images.jeter(q.images ?? [])
+                annonce = L("\(s.nom) reprend la demande."); envoyer(q.texte, piece: q.piece, nomPiece: q.nomPiece, images: (q.images ?? []).compactMap(Images.lire), dans: f.id, avec: s.id, repond: q.repond, venu: q.venu); return Images.jeter(q.images ?? [])
             }
             if !coupe, aise.difpan == true, page == .fil(f.id), let b = g.messages.last?.bilan, b.count > 2 || b.reduce(0, { $0 + $1.d.plus + $1.d.moins }) >= 50 { donnees.droite = true; volet = .modifications }
             if !coupe, let r = g.messages.last, r.suite == .ecrit { voirNaitre(r.bilan?.map(\.p) ?? []); verifier(g) }
@@ -127,6 +127,7 @@ extension Chantier {
             if !enchaine, coupe || g.messages.last?.panne == true || g.messages.last?.questions != nil { files.pause(f.id) }
             if let x = files.prendre(f.id) { envoyer(x.t, piece: x.piece, nomPiece: x.nomPiece, images: x.images, dans: f.id, repond: x.repond) }
             else if !coupe, page != .fil(f.id), !cotes.contains(f.id), f.essaiDe == nil, aise.sansappli != true { annonce = L("Bob a fini : \(String(g.titre.prefix(50)))") }
+            if !enchaine { rendre(f.id, arrete: coupe) }
             if !coupe { await apres(f.id); await github.suivre(f.id) }
         }
     }
@@ -136,7 +137,7 @@ extension Chantier {
     /// Refait la dernière réponse, avec une IA plus forte en mode Auto.
     func refaire(_ id: UUID, skill: String? = nil) {
         guard !occupe(id), let f = donnees.fils.first(where: { $0.id == id }), let i = f.messages.lastIndex(where: \.deMoi) else { return }
-        let m = f.messages[i]; changer(id) { $0.messages.removeSubrange(i...) }; envoyer(m.texte, piece: m.piece, nomPiece: m.nomPiece, images: (m.images ?? []).compactMap(Images.lire), plus: auto && skill == nil, dans: id, skill: skill ?? m.skill, repond: m.repond); Images.jeter(m.images ?? [])
+        let m = f.messages[i]; changer(id) { $0.messages.removeSubrange(i...) }; envoyer(m.texte, piece: m.piece, nomPiece: m.nomPiece, images: (m.images ?? []).compactMap(Images.lire), plus: auto && skill == nil, dans: id, skill: skill ?? m.skill, repond: m.repond, venu: m.venu); Images.jeter(m.images ?? [])
     }
     static func jetons(_ t: String) -> Int { (t.utf8.count + 3) / 4 + 1 }
 
@@ -242,10 +243,10 @@ extension Chantier {
         var s = [consigne(f), p.sans == true ? L("Cette discussion ne travaille sur aucun dépôt.") : mode == .agent ? L("Les outils lisent et modifient le dépôt \(p.nom). Un fichier se lit avant d’être changé.") : "", ditMode(f)].filter { !$0.isEmpty }.joined(separator: "\n\n")
         if !autres.isEmpty { s += "\n\n" + L("Cette discussion tient plusieurs dépôts. Les fichiers des autres commencent par leur nom :") + "\n" + autres }
         s += await regles(f); let sait = await skillsAnnoncees(f, d.texte, k.skills)
-        let demande = regarde(id) + (d.piece.map { L("Document « \(d.nomPiece ?? "") » :") + "\n\($0)\n\n" } ?? "") + d.dit + k.plus
+        let demande = regarde(id) + (d.piece.map { L("Document « \(d.nomPiece ?? "") » :") + "\n\($0)\n\n" } ?? "") + d.dit + citees(id, x, d.texte) + k.plus
         let terrain = TerrainProjet(self, f, p, await fichiersDe(f))
         let outils = OutilsCode(terrain) { e in Task { @MainActor in k.gestes.append(e) } }
-        let ailleurs = mode == .agent && f.essaiDe == nil && aise.fils != "non" && donnees.fils.contains { $0.id != id && $0.essaiDe == nil && !$0.messages.isEmpty }
+        let ailleurs = f.essaiDe == nil && !voisines(id, x).isEmpty
         let l = avant(f, place: x.lecture * 2) + [(deMoi: true, texte: demande)]
         let boite = Boite_(), qui = self
         defer {
@@ -254,9 +255,9 @@ extension Chantier {
             if boite.lu > 0 { changer(id) { $0.contexte = .init(consignes: sy, discussion: dis, fichiers: max(0, boite.lu - sy - dis), reserve: min(60000, x.lecture / 3), max: x.lecture) } }
         }
         do {
-            m.texte = try await IAEnLigne(chez, cle: cle, envoyer: patient(k)).repondre(api, systeme: s, messages: l, max: 60000, effort: Prix.efforts(api).contains(eff) ? eff : .medium, images: chez.voit ? ((d.images ?? []).compactMap(Images.lire) + (f.messages.count == 1 ? imagesClasseur(f) : [])).filter { !$0.starts(with: Data("RIFF".utf8)) || chez.entend(api) } : [], outils: (mode == .agent ? OutilsCode.liste.filter { aise.sanslocal != true && p.loin == nil || $0.nom != "lancer" } : OutilsCode.lecture).filter { $0.nom != "chercher" || lieux(f).contains { $0.projet.loin == nil } } + (ailleurs ? Self.outilsEntreElles : []) + outilsPlus(f, x, sait), vue: { n in ["regarder_page", "page_ouvrir", "page_cliquer", "page_photo"].contains(n) && chez.voit ? await qui.navigateur.photo() : nil }, executer: { n, a in
+            m.texte = try await IAEnLigne(chez, cle: cle, envoyer: patient(k)).repondre(api, systeme: s, messages: l, max: 60000, effort: Prix.efforts(api).contains(eff) ? eff : .medium, images: chez.voit ? ((d.images ?? []).compactMap(Images.lire) + (f.messages.count == 1 ? imagesClasseur(f) : [])).filter { !$0.starts(with: Data("RIFF".utf8)) || chez.entend(api) } : [], outils: (mode == .agent ? OutilsCode.liste.filter { aise.sanslocal != true && p.loin == nil || $0.nom != "lancer" } : OutilsCode.lecture).filter { $0.nom != "chercher" || lieux(f).contains { $0.projet.loin == nil } } + (ailleurs ? Self.outilsEntreElles.filter { mode == .agent || $0.nom != "discussion_ecrire" } : []) + outilsPlus(f, x, sait), vue: { n in ["regarder_page", "page_ouvrir", "page_cliquer", "page_photo"].contains(n) && chez.voit ? await qui.navigateur.photo() : nil }, executer: { n, a in
                 do {
-                    if ailleurs, n.hasPrefix("discussion") { return try await qui.entreElles(id, n, a) }
+                    if ailleurs, n.hasPrefix("discussion") { return try await MainActor.run { try qui.entreElles(id, x, n, a) { k.gestes.append($0) } } }
                     if let r = try await qui.outilPlus(f, n, a, note: { e in Task { @MainActor in k.gestes.append(e) } }) { return r }
                     let r = try await outils.executer(n, a)
                     if n == "lancer", r.range(of: #"^(Warning:.*\n)?Exit code [1-9-]"#, options: .regularExpression) != nil { Task { @MainActor in k.rater() } }
@@ -291,17 +292,6 @@ extension Chantier {
     }
 
     /// Une discussion peut en prévenir une autre. La personne voit le message et l'accepte avant qu'il parte.
-    private static var outilsEntreElles: [OutilIA] { [
-        OutilIA(nom: "discussions", dit: "List the other conversations of the person, with their project.", valeurs: [], voulues: []),
-        OutilIA(nom: "discussion_message", dit: "Send a message to another conversation, where another AI will act on it. Only when the person asked for it. The person must accept.", valeurs: [("titre", "string", "Exact title from the list."), ("message", "string", "The message.")], voulues: ["titre", "message"]),
-    ] }
-    private func entreElles(_ id: UUID, _ n: String, _ a: J) async throws -> String {
-        let l = donnees.fils.filter { $0.id != id && $0.essaiDe == nil && !$0.messages.isEmpty }, court = { (f: Fil) in String(f.titre.replacingOccurrences(of: "\n", with: " ").prefix(80)) }
-        if n == "discussions" { return l.suffix(40).map { f in "\(court(f)) (\(donnees.projets.first { $0.id == f.projet }?.nom ?? ""))" }.joined(separator: "\n") }
-        guard let f = l.last(where: { court($0) == a["titre"]?.string }), let t = a["message"]?.string, !t.isEmpty else { throw Atelier.Panne("No conversation has this title. Use the list.") }
-        if aise.fils != "seule" { guard await demander(L("Envoyer ce message à une autre discussion ?"), "« \(court(f)) »\n\n" + t, oui: L("Envoyer"), fil: id, carte: true) else { return "The person refused. Do not ask again." } }
-        envoyer(t, dans: f.id); return "Sent. The other conversation works on it."
-    }
 
     /// Une IA installée lit moins et n'a pas d'outils : Bob choisit les fichiers utiles, puis range ce qu'elle écrit.
     private func surMac(_ id: UUID, _ p: Projet, _ x: IA, _ t: String, _ m: inout MessageCode, _ co: Cours) async throws {

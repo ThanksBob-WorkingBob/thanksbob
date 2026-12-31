@@ -307,7 +307,7 @@ struct FilVue: View {
         }
     }
     private func demande(_ m: MessageCode) -> some View {
-        VStack(alignment: .leading, spacing: 6) { if let n = m.par, n != c.nomPartage { Label(n, systemImage: "person").font(.callout).foregroundStyle(Palette.doux) }; if let r = m.repond { CitationVue(fil: fil.id, r: r) }; Text(c.voile(m.texte)).textSelection(.enabled); if let n = m.nomPiece { Label(n, systemImage: "paperclip").font(.callout).foregroundStyle(Palette.doux) }; ForEach(m.images ?? [], id: \.self) { n in if let i = Images.lire(n).flatMap(NSImage.init(data:)) { Image(nsImage: i).resizable().scaledToFit().frame(maxWidth: 320, maxHeight: 220).clipShape(.rect(cornerRadius: 10, style: .continuous)).accessibilityLabel(L("Image jointe")) } else { Label(L("Son joint"), systemImage: "waveform").font(.callout).foregroundStyle(Palette.doux) } } }
+        VStack(alignment: .leading, spacing: 6) { if let n = m.par, n != c.nomPartage { Label(n, systemImage: "person").font(.callout).foregroundStyle(Palette.doux) }; if let v = m.venu { VenuVue(v: v) }; if let r = m.repond { CitationVue(fil: fil.id, r: r) }; Text(c.voile(m.texte)).textSelection(.enabled); if let n = m.nomPiece { Label(n, systemImage: "paperclip").font(.callout).foregroundStyle(Palette.doux) }; ForEach(m.images ?? [], id: \.self) { n in if let i = Images.lire(n).flatMap(NSImage.init(data:)) { Image(nsImage: i).resizable().scaledToFit().frame(maxWidth: 320, maxHeight: 220).clipShape(.rect(cornerRadius: 10, style: .continuous)).accessibilityLabel(L("Image jointe")) } else { Label(L("Son joint"), systemImage: "waveform").font(.callout).foregroundStyle(Palette.doux) } } }
             .font(.wb(size: 14 * c.aise.k)).padding(.horizontal, 13).padding(.vertical, 9).background(Palette.touche, in: .rect(cornerRadius: 18, style: .continuous)).frame(maxWidth: .infinity, alignment: .trailing).padding(.leading, 60)
             .overlay(alignment: .bottomTrailing) { if m.points != nil, !ici { Button { Task { await c.voirRetour(fil.id, m) } } label: { Label(L("Revenir ici"), systemImage: "arrow.uturn.backward").font(.wb(size: 11.5)).foregroundStyle(Palette.doux).contentShape(.rect) }.buttonStyle(.plain).help(L("Remettre les fichiers comme avant ce message")).offset(y: 18) } }
     }
@@ -478,6 +478,7 @@ private struct Saisie: View {
     @State private var enCours = ""
     /// Change pour rendre le curseur à la zone de texte.
     @State private var appel = 0
+    @State private var environ = false
     @State private var copie = false
     @State private var nomCopie = ""
     /// Le projet de cette discussion, même quand elle est montrée à côté.
@@ -509,6 +510,7 @@ private struct Saisie: View {
     /// Les agents et les skills, dans le menu « / ».
     private var plus: [(String, String, () -> Void)] {
         let q = texte.lowercased().dropFirst(); var l: [(String, String, () -> Void)] = "agents".hasPrefix(q) ? [("/agents", L("Voir, créer ou lancer un agent"), { texte = ""; c.listeAgents = true })] : []
+        for (n, d, f) in [("version", L("Enregistre une version avec Git"), { c.faire("version") }), ("terminal", L("Ouvre le terminal"), { if !c.donnees.bas { c.faire("terminal") } }), ("nouveau", L("Commence une discussion neuve"), { if let p = projet { c.nouveau(p.id) } else { c.accueillir() } }), ("contexte", L("Montre ce que l’IA a en tête"), { if fil?.contexte != nil { contexte = true } })] as [(String, String, () -> Void)] where n.hasPrefix(q) { l.append(("/" + n, d, { texte = ""; f() })) }
         for t in c.donnees.taches ?? [] { let n = "agent-" + Agents.court(t.titre); if n.hasPrefix(q) { l.append(("/" + n, L("Lance l’agent « \(t.titre) »"), { texte = ""; c.lancerTache(t) })) } }
         for x in c.skillsProposees(projet) where x.nom.hasPrefix(q) && x.nom != q { l.append(("/" + x.nom, x.dit, { texte = "/" + x.nom + " " })) }; return Array(l.prefix(14))
     }
@@ -521,7 +523,7 @@ private struct Saisie: View {
         guard mot.hasPrefix("@"), !mot.contains("`") else { return [] }
         let q = mot.dropFirst().lowercased(), l = c.fichiers.map(\.p).filter { q.isEmpty || $0.lowercased().contains(q) }
         if l.count == 1, l[0].lowercased() == q || "@" + q == l[0].lowercased() { return [] }
-        return l.sorted { $0.count < $1.count }.prefix(7).map { p in ("@" + (p as NSString).lastPathComponent, p, { texte = String(texte.dropLast(mot.count)) + (p.hasPrefix("@") ? p : "@" + p) + " " }) }
+        return c.donnees.fils.reversed().filter { !q.isEmpty && $0.id != fil?.id && $0.essaiDe == nil && !$0.messages.isEmpty && $0.titre.lowercased().contains(q) }.prefix(3).map { f in let n = OrdresIA.titre(f.titre); return ("@[\(n)]", L("Discussion"), { texte = String(texte.dropLast(mot.count)) + "@[\(n)] " }) } + l.sorted { $0.count < $1.count }.prefix(7).map { p in ("@" + (p as NSString).lastPathComponent, p, { texte = String(texte.dropLast(mot.count)) + (p.hasPrefix("@") ? p : "@" + p) + " " }) }
     }
 
     var body: some View {
@@ -582,8 +584,8 @@ private struct Saisie: View {
                     } label: { Label(g.branche.isEmpty ? "?" : g.branche, systemImage: "arrow.triangle.branch") }.menuStyle(.button).menuIndicator(.hidden).fixedSize()
                         .alert(L("Travailler dans une copie"), isPresented: $copie) { TextField(L("Nom de la branche"), text: $nomCopie); Button(L("Annuler"), role: .cancel) {}; Button(L("Créer")) { let b = nomCopie; Task { await c.copie(de: p, branche: b) } } } message: { Text(L("Bob travaille sur une nouvelle branche, dans un dossier voisin. Votre dossier ne bouge pas.")) }
                 }
-                if let x = projet?.loin { Label(x.b, systemImage: "cloud").help(L("L’IA lit et modifie ce dépôt directement sur GitHub, sans dossier sur votre Mac.")).accessibilityLabel(L("Sur GitHub") + ", " + x.b) }
-                else if let p = projet {
+                Button { environ = true } label: { let n = EnvironnementVue.nom(projet); Label(projet?.loin.map { "GitHub · " + $0.b } ?? n.1, systemImage: n.0) }.help(L("Environnement")).accessibilityLabel(L("Environnement") + ", " + (projet?.loin.map { "GitHub, " + $0.b } ?? EnvironnementVue.nom(projet).1)).popover(isPresented: $environ, arrowEdge: .top) { EnvironnementVue(fil: fil, p: projet) }
+                if projet?.loin != nil {} else if let p = projet {
                     let k = fil == nil ? c.classeurNeuf : fil?.classeur, direct = c.classeur(k)?.acces.map { $0 == "direct" } ?? p.direct
                     Button { c.changerAcces(p, classeur: k) }
                         label: { Label(direct ? L("Écrit directement") : L("Demande avant d’écrire"), systemImage: direct ? "bolt" : "lock") }.disabled(c.occupe(fil?.id)).repere(.accord)

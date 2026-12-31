@@ -82,6 +82,14 @@ final class Commande: Identifiable {
     }
 }
 
+extension Chantier {
+    /// La fin de ce que montre le terminal se joint à la demande. Rien ne part avant que la personne envoie.
+    func montrerTerminal(_ s: Session) {
+        let t = s.texte.split(separator: "\n", omittingEmptySubsequences: false).map { String($0.replacingOccurrences(of: "\0", with: "").reversed().drop { $0 == " " }.reversed()) }.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines).suffix(6000); guard !t.isEmpty else { return }
+        Task { if !voixIci { accueillir(); try? await Task.sleep(for: .milliseconds(300)) }; NotificationCenter.default.post(name: .joindre, object: Jointe(nom: L("Terminal"), texte: String(t), image: nil)) }
+    }
+}
+
 /// Le bas de l'écran : les commandes du projet, puis un onglet par terminal.
 struct PanneauBas: View {
     @Environment(Chantier.self) private var c
@@ -101,6 +109,7 @@ struct PanneauBas: View {
                 Bouton("plus", L("Nouveau terminal")) { c.terminal() }
                 if c.sessions.count > 1 { Bouton("rectangle.split.2x1", L("Terminaux côte à côte"), actif: c.aise.termcote == true) { c.faire("cote") } }
                 Spacer(minLength: 0)
+                if let s = c.sessions.first(where: { $0.id == c.session }) { Bouton("text.bubble", L("Montrer à Bob")) { c.montrerTerminal(s) } }
                 if c.session == nil, !c.commandes.isEmpty { Bouton("trash", L("Effacer")) { c.commandes.removeAll { $0.fin != nil } } }
                 Bouton("xmark", L("Fermer")) { c.donnees.bas = false }
             }
