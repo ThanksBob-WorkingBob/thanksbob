@@ -379,7 +379,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
         sures.add(x.checkboxChecked && !bob ? id : cle); if (x.checkboxChecked && bob && j.r !== 'efface') accords.autoriser(d, cmd);
       }
       const k = ++n, env = { ...process.env, FORCE_COLOR: '0', NO_COLOR: '1' }; delete env.ELECTRON_RUN_AS_NODE;
-      const p = win ? spawn(`chcp 65001>nul & ${reel}`, { cwd: r, env, shell: true, windowsHide: true }) : spawn(process.env.SHELL || '/bin/sh', ['-lc', reel], { cwd: r, env, detached: true });
+      const p = win ? spawn(`chcp 65001>nul & ${reel}`, { cwd: r, env, shell: true, windowsHide: true }) : spawn(/(^|\/)(ba|z|da|k)?sh$/.test(process.env.SHELL || '') ? process.env.SHELL : '/bin/sh', ['-lc', reel], { cwd: r, env, detached: true });
       marches.set(k, p);
       let gardes = '', tt = null;
       const vider = () => { clearTimeout(tt); tt = null; if (gardes) dire({ n: k, t: gardes.slice(-200000) }); gardes = ''; };
