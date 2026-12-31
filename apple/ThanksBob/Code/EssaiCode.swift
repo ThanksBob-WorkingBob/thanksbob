@@ -302,6 +302,19 @@ enum EssaiCode {
         c.donnees.taches?.removeAll { $0.id == t?.id }; for f in c.donnees.fils where [f1?.id, f2?.id, f3.id].contains(f.id) || f.tache == t?.id { c.supprimer(f.id) }
         for x in c.skillsMac ?? [] where x.src == .bob { if let u = try? await Chantier.tiroirSkills.place(x.cle) { try? FileManager.default.removeItem(at: u) } }; c.aise = avant; await c.relireSkills(); c.accueillir()
     }
+    /// Sous une réponse : épingler, répondre, partir sur une branche, une question à part.
+    private static func sousReponse(_ c: Chantier) async {
+        guard let p = c.donnees.projets.first else { return voir("sous la réponse", false, "aucun dépôt") }; c.nouveau(p.id); guard let f = c.fil?.id else { return voir("sous la réponse", false) }
+        c.changer(f) { g in
+            g.messages = [("Où se calcule le total ?", true), ("Dans **total.js**, ligne 4. La fonction `total` additionne chaque prix.", false), ("Et la remise ?", true), ("Elle n’existe pas encore.", false)].enumerated().map { i, x in var m = MessageCode(deMoi: x.1, texte: x.0); m.quand = Date(timeIntervalSinceNow: Double(i * 60 - 400)); if !x.1 { m.modele = "Claude Opus" }; return m }
+        }
+        guard let l = c.donnees.fils.first(where: { $0.id == f })?.messages else { return }
+        c.epinglerMessage(f, l[1].id); c.repondreA(f, l[1]); voir("message épinglé", c.donnees.fils.first { $0.id == f }?.messages[1].epingle == true); voir("réponse à un message", c.cites[f]?.t.hasPrefix("Dans total.js, ligne 4") == true, c.cites[f]?.t ?? ""); await photo("sous-reponse")
+        let q = { var m = MessageCode(deMoi: true, texte: "Pourquoi ?"); m.repond = c.cites[f]; return m }(); voir("la demande dit à quoi elle répond", q.dit.contains("> Dans total.js") && q.dit.hasSuffix("Pourquoi ?"), q.dit); c.cites[f] = nil
+        c.brancher(f, l[1].id); let b = c.fil; voir("branche", b?.id != f && b?.messages.count == 2 && b?.branche?.de == f && b?.titre.hasSuffix("(2)") == true && b?.messages.allSatisfy { $0.epingle == nil } == true, b?.titre ?? ""); await photo("branche")
+        c.aller(f); c.questionAPart(f, l[3].id); let a = c.donnees.fils.last; voir("question à part", c.cotes.contains(a?.id ?? f) && a?.mode == .question && a?.messages.count == 4); await photo("question-a-part")
+        voir("l’original ne change pas", c.donnees.fils.first { $0.id == f }?.messages.map(\.id) == l.map(\.id)); c.cotes = []; for x in [a?.id, b?.id, f].compactMap({ $0 }) { c.supprimer(x) }; c.accueillir()
+    }
     /// La voix de Bob : la vraie voix gratuite se télécharge, et la page cachée fait du son.
     private static func parlee(_ c: Chantier) async {
         let v = VoixLocale.commune, avant = c.donnees.voix; c.rubrique = .voix; c.page = .reglages; await photo("voix")
@@ -466,7 +479,7 @@ enum EssaiCode {
         await attendre(5) { c.question != nil }; voir("accord demandé avant une commande", c.question != nil && c.commandes.isEmpty); c.repondre(true)
         let s = try? await t.value; voir("commande lancée dans le projet", s?.fin == 0 && s?.t.contains("42vrai") == true && s?.t.contains((dossier as NSString).lastPathComponent) == true, "\(String(describing: s))")
         await travail(c, dossier)
-        let transport = c.transport; await classeurs(c); await skills(c); await parlee(c); c.transport = transport
+        let transport = c.transport; await classeurs(c); await skills(c); await sousReponse(c); await parlee(c); c.transport = transport
         await aides(c, dossier)
         // Terminal.
         c.terminal(); try? await Task.sleep(for: .seconds(3)); c.sessions.last?.taper(Data("echo $((40+3))vrai\n".utf8))

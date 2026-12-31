@@ -37,10 +37,10 @@ extension Chantier {
         if !part.isEmpty, vieille == nil || change { t += part + "\n\n" } else if change { t += "[Working Bob: the instructions and notes given earlier in this discussion no longer apply.]\n\n" }
         if vieille == nil, let r = donnees.regles, !r.isEmpty { t += L("Règles de la personne :"); t += "\n\(r.prefix(8000))\n\n" }
         if vieille == nil, !autres.isEmpty { let l = autres.map(\.projet.chemin).joined(separator: "\n"); t += L("Les autres dépôts de cette discussion :"); t += "\n\(l)\n\n" }
-        var passe: [String] = []; for g in f.messages.dropFirst(vieille?.jusqua ?? (f.resume == nil ? 0 : f.resumeA ?? 0)).dropLast() where g.panne != true && !g.texte.isEmpty { passe.append((g.deMoi ? "> " : "") + g.texte) }
+        var passe: [String] = []; for g in f.messages.dropFirst(vieille?.jusqua ?? (f.resume == nil ? 0 : f.resumeA ?? 0)).dropLast() where g.panne != true && !g.texte.isEmpty { passe.append((g.deMoi ? "> " : "") + g.dit) }
         var avant = String(passe.joined(separator: "\n\n").suffix(30000)); if vieille == nil, let r = f.resume { avant = r + (avant.isEmpty ? "" : "\n\n" + avant) }
         if !avant.isEmpty { t += L("Notre discussion jusqu’ici :"); t += "\n\n\(avant)\n\n"; t += L("Nouvelle demande :"); t += "\n" }
-        t += regarde(id); if let y = d.piece { t += L("Document « \(d.nomPiece ?? "") » :"); t += "\n\(y)\n\n" }; t += d.texte + k.plus
+        t += regarde(id); if let y = d.piece { t += L("Document « \(d.nomPiece ?? "") » :"); t += "\n\(y)\n\n" }; t += d.dit + k.plus
         if vieille == nil { for y in (classeur(f.classeur)?.fichiers ?? []).filter({ $0.image == true }).prefix(5) { let ou = FichiersClasseur.place.appending(path: y.id.uuidString).path(percentEncoded: false); t += "\n\n\(y.n) : \(ou)" } }
         for n in d.images ?? [] { let ou = Images.place.appending(path: n).path(percentEncoded: false); t += "\n\n"; t += L("Image jointe"); t += " : \(ou)" }
 
@@ -94,7 +94,7 @@ extension Chantier {
         guard let p = donnees.projets.first(where: { $0.id == f.projet }) else { throw CancellationError() }
         let suit = f.sessions?[o.rawValue].flatMap { $0.jusqua <= f.messages.count ? $0 : nil }
         var t = L("Résume notre discussion pour pouvoir la continuer sans la relire : ce qui est demandé, ce qui est décidé, ce qui est fait et ce qui reste. Garde les noms de fichiers, les commandes et les valeurs exactes. Soixante lignes au plus. Ne lance aucun outil et ne change aucun fichier.")
-        if suit == nil { t += "\n\n" + String(((f.resume.map { $0 + "\n\n" } ?? "") + f.messages.dropFirst(f.resumeA ?? 0).filter { $0.panne != true }.map { ($0.deMoi ? "> " : "") + $0.texte }.joined(separator: "\n\n")).suffix(300_000)) }
+        if suit == nil { t += "\n\n" + String(((f.resume.map { $0 + "\n\n" } ?? "") + f.messages.dropFirst(f.resumeA ?? 0).filter { $0.panne != true }.map { ($0.deMoi ? "> " : "") + $0.dit }.joined(separator: "\n\n")).suffix(300_000)) }
         let l = try await tourner(o, p.chemin, AbonneDit(session: suit?.id, modele: x.modele, ecrit: false, effort: nil, plus: [], reglages: reglagesOutils[o.rawValue]), t, nil)
         if let u = l.u, !(aise.sansusage ?? []).contains(o.rawValue) { _ = donnees.journal.noter(x.id, u, gratuit: true, estime: false) }
         try Task.checkCancellation()

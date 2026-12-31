@@ -164,6 +164,7 @@ private struct Haut: View {
             Spacer()
             HStack(spacing: 2) {
             Bouton("rectangle.bottomthird.inset.filled", L("Terminal"), actif: c.donnees.bas) { c.donnees.bas.toggle() }.repere(.terminal)
+            if let f = c.fil { EpinglesBouton(fil: f) }
             if let f = c.fil { Bouton("info.circle", L("Détails"), actif: c.details) { c.details.toggle() }.popover(isPresented: $c.details, arrowEdge: .bottom) { DetailsVue(fil: f) { c.details = false } } }
             if c.fil != nil { Bouton("sidebar.right", L("Fichiers"), actif: c.donnees.droite) { c.donnees.droite.toggle() } }
             }
@@ -245,13 +246,16 @@ struct FilVue: View {
     @Environment(Chantier.self) private var c
     let fil: Fil
     private var ici: Bool { c.occupe(fil.id) }
+    /// Le message où l'on vient d'être mené.
+    @State private var vise: UUID?
+    @Environment(\.accessibilityReduceMotion) private var calme
 
     var body: some View {
         VStack(spacing: 0) {
             ScrollViewReader { s in ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     if fil.messages.isEmpty { debut }
-                    ForEach(fil.messages) { m in if m.deMoi { demande(m).id(m.id) } else { ReponseVue(fil: fil, m: m, derniere: m.id == fil.messages.last?.id) } }
+                    ForEach(fil.messages) { m in if m.deMoi { demande(m).id(m.id) } else { ReponseVue(fil: fil, m: m, derniere: m.id == fil.messages.last?.id).padding(6).background(vise == m.id ? Palette.accent.opacity(0.14) : .clear, in: .rect(cornerRadius: 12, style: .continuous)).padding(-6).id(m.id) }; if let o = fil.branche, o.apres == m.id { OrigineVue(o: o) } }
                     if let k = c.cours[fil.id] { enCours(k) }
                 }
                 .frame(maxWidth: c.aise.largeur, alignment: .leading).padding(24).frame(maxWidth: .infinity)
@@ -259,6 +263,10 @@ struct FilVue: View {
             // La discussion s'efface sous la zone de texte, sans bande sombre.
             .scrollEdgeEffectHidden(true, for: .bottom).mask { VStack(spacing: 0) { Color.black; LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .init(x: 0.5, y: 0.6)).frame(height: 100) }.ignoresSafeArea() }
             .defaultScrollAnchor(.bottom)
+            .onReceive(NotificationCenter.default.publisher(for: .versMessage)) { n in
+                guard let m = n.object as? UUID, fil.messages.contains(where: { $0.id == m }) else { return }
+                withAnimation(calme ? nil : .smooth) { s.scrollTo(m, anchor: .top); vise = m }; Task { try? await Task.sleep(for: .seconds(1.6)); if vise == m { withAnimation { vise = nil } } }
+            }
             // Un message envoyé se voit toujours, même si on relisait plus haut.
             .onChange(of: fil.messages.last(where: \.deMoi)?.id) { _, m in if let m { DispatchQueue.main.async { withAnimation { s.scrollTo(m, anchor: .top) } } } }
             .onAppear { if c.aise.fin != true, !ici, let m = fil.messages.last(where: \.deMoi) { DispatchQueue.main.async { s.scrollTo(m.id, anchor: .top) } } }
@@ -288,7 +296,7 @@ struct FilVue: View {
         }
     }
     private func demande(_ m: MessageCode) -> some View {
-        VStack(alignment: .leading, spacing: 6) { Text(c.voile(m.texte)).textSelection(.enabled); if let n = m.nomPiece { Label(n, systemImage: "paperclip").font(.callout).foregroundStyle(Palette.doux) }; ForEach(m.images ?? [], id: \.self) { n in if let i = Images.lire(n).flatMap(NSImage.init(data:)) { Image(nsImage: i).resizable().scaledToFit().frame(maxWidth: 320, maxHeight: 220).clipShape(.rect(cornerRadius: 10, style: .continuous)).accessibilityLabel(L("Image jointe")) } else { Label(L("Son joint"), systemImage: "waveform").font(.callout).foregroundStyle(Palette.doux) } } }
+        VStack(alignment: .leading, spacing: 6) { if let r = m.repond { CitationVue(fil: fil.id, r: r) }; Text(c.voile(m.texte)).textSelection(.enabled); if let n = m.nomPiece { Label(n, systemImage: "paperclip").font(.callout).foregroundStyle(Palette.doux) }; ForEach(m.images ?? [], id: \.self) { n in if let i = Images.lire(n).flatMap(NSImage.init(data:)) { Image(nsImage: i).resizable().scaledToFit().frame(maxWidth: 320, maxHeight: 220).clipShape(.rect(cornerRadius: 10, style: .continuous)).accessibilityLabel(L("Image jointe")) } else { Label(L("Son joint"), systemImage: "waveform").font(.callout).foregroundStyle(Palette.doux) } } }
             .font(.wb(size: 14 * c.aise.k)).padding(.horizontal, 13).padding(.vertical, 9).background(Palette.touche, in: .rect(cornerRadius: 18, style: .continuous)).frame(maxWidth: .infinity, alignment: .trailing).padding(.leading, 60)
             .overlay(alignment: .bottomTrailing) { if m.points != nil, !ici { Button { Task { await c.voirRetour(fil.id, m) } } label: { Label(L("Revenir ici"), systemImage: "arrow.uturn.backward").font(.wb(size: 11.5)).foregroundStyle(Palette.doux).contentShape(.rect) }.buttonStyle(.plain).help(L("Remettre les fichiers comme avant ce message")).offset(y: 18) } }
     }
@@ -422,8 +430,7 @@ private struct ReponseVue: View {
                 if let l = m.skills { ForEach(l, id: \.self) { x in Button { c.feuilleSkill = .reponse(fil.id, m.id) } label: { Label(x.n, systemImage: "book").lineLimit(1) }.buttonStyle(.plain).help(x.a == 2 ? L("Lue par l’IA") : x.a == 1 ? L("Choisie par Bob") : L("Demandée par vous")) } }
                 Spacer()
                 if m.skills == nil, !m.texte.isEmpty, m.panne != true { Bouton("book", "Skills") { c.feuilleSkill = .reponse(fil.id, m.id) } }
-                if !m.texte.isEmpty { Bouton(Voix.commune.lue == m.id ? "stop.circle" : "speaker.wave.2", Voix.commune.lue == m.id ? L("Arrêter la lecture") : L("Lire à voix haute"), actif: Voix.commune.lue == m.id) { Voix.commune.lire(m.texte, m.id) } }
-                Bouton("doc.on.doc", L("Copier")) { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(m.texte, forType: .string) }
+                if !m.texte.isEmpty { GestesReponse(fil: fil.id, m: m) }
                 if derniere, m.suite != .ecrit, m.lot == nil { Bouton("arrow.clockwise", c.auto ? L("Refaire avec une IA plus forte") : L("Refaire")) { c.refuser(fil.id); c.refaire(fil.id) } }
             }
             .font(.wb(size: 12)).foregroundStyle(Palette.doux)
@@ -513,6 +520,7 @@ private struct Saisie: View {
             }
             VStack(alignment: .leading, spacing: 8) {
                 if !autres.isEmpty { HStack(spacing: 6) { ForEach(autres, id: \.self) { id in if let p = c.donnees.projets.first(where: { $0.id == id }) { HStack(spacing: 2) { Label(p.nom, systemImage: "shippingbox"); Bouton("xmark", L("Retirer \(p.nom)")) { basculer(id) } }.padding(.leading, 10).background(Palette.touche, in: .capsule) } } }.font(.callout) }
+                if let fil, let r = c.cites[fil.id] { HStack { Label(MessageCode.bout(r.t), systemImage: "arrowshape.turn.up.left").lineLimit(1); Bouton("xmark", L("Ne plus répondre à ce message")) { c.cites[fil.id] = nil } }.font(.callout).foregroundStyle(Palette.doux) }
                 if let p = piece { HStack { Label(p.nom, systemImage: "paperclip"); Bouton("xmark", L("Retirer \(p.nom)")) { piece = nil } }.font(.callout).foregroundStyle(Palette.doux) }
                 if !images.isEmpty { HStack { ForEach(Array(images.enumerated()), id: \.offset) { i, d in if let n = NSImage(data: d) { Image(nsImage: n).resizable().scaledToFill().frame(width: 64, height: 48).clipShape(.rect(cornerRadius: 8, style: .continuous)).overlay(alignment: .topTrailing) { Bouton("xmark.circle.fill", L("Retirer l’image")) { images.remove(at: i) }.scaleEffect(0.8).offset(x: 8, y: -8) } } else { Image(systemName: "waveform").font(.title2).frame(width: 64, height: 48).background(Palette.touche, in: .rect(cornerRadius: 8, style: .continuous)).accessibilityLabel(L("Son joint")).overlay(alignment: .topTrailing) { Bouton("xmark.circle.fill", L("Retirer")) { images.remove(at: i); piece = nil }.scaleEffect(0.8).offset(x: 8, y: -8) } } } } }
                 ChampTexte(texte: $texte, vide: L("Poser une question"), riche: c.aise.riche == true, haut: c.aise.tailles?.ecrire ?? 0, appel: appel, entree: { cmd in
@@ -573,7 +581,7 @@ private struct Saisie: View {
         .frame(maxWidth: fil == nil ? 760 : c.aise.largeur).padding(.horizontal, c.cotes.isEmpty || fil == nil ? 24 : 10).padding(.bottom, 14)
         // La discussion s'efface sous la dernière ligne : elle reste lisible.
         // Le worktree se prépare pendant que la personne écrit : à l'envoi, rien à attendre.
-        .onChange(of: texte.count > 3) { if fil == nil, texte.count > 3 { c.preparerCopies() } }
+        .onChange(of: texte.count > 3) { if texte.count > 3 { c.chauffer(projet); if fil == nil { c.preparerCopies() } } }
         .onAppear { if fil == nil || fil?.id == c.fil?.id { appel += 1 } }
         .onReceive(NotificationCenter.default.publisher(for: .dicte)) { n in if fil?.id == c.fil?.id, let d = n.object as? Voix.Dit { dicter(d) } }
         .onReceive(NotificationCenter.default.publisher(for: .ecrit)) { n in
@@ -631,7 +639,7 @@ private struct Saisie: View {
     private func reprendre(_ i: Int) {
         guard let fil else { return }
         guard texte.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, piece == nil, images.isEmpty else { c.annonce = L("Envoyez ou effacez d’abord le message en cours."); return }
-        guard let e = c.files.retirer(fil.id, i) else { return }; texte = e.t; images = e.images; piece = e.piece.map { (e.nomPiece ?? "", $0) }; appel += 1
+        guard let e = c.files.retirer(fil.id, i) else { return }; texte = e.t; images = e.images; c.cites[fil.id] = e.repond; piece = e.piece.map { (e.nomPiece ?? "", $0) }; appel += 1
     }
     /// `inverse` : ⌘ Entrée fait l'autre choix, juste pour ce message.
     private func envoyer(inverse: Bool = false) {
@@ -642,9 +650,9 @@ private struct Saisie: View {
             if c.aise.relance == "non" { c.annonce = L("Attendez la fin de la réponse."); return }
             guard c.files.liste(f.id).count < FileAttente<UUID, Chantier.EnAttente>.max else { c.annonce = L("La file d’attente est pleine : \(String(FileAttente<UUID, Chantier.EnAttente>.max)) messages."); return }
             let arrete = (c.aise.relance == "stop") != inverse; if !arrete, c.files.liste(f.id).isEmpty { c.annonce = L("Message en attente : il partira quand Bob aura fini.") }
-            c.envoyer(t, piece: piece?.texte, nomPiece: piece?.nom, images: images, dans: f.id, arrete: arrete); texte = ""; enCours = ""; piece = nil; images = []; return
+            c.envoyer(t, piece: piece?.texte, nomPiece: piece?.nom, images: images, dans: f.id, arrete: arrete, repond: c.cites.removeValue(forKey: f.id)); texte = ""; enCours = ""; piece = nil; images = []; return
         }
-        if fil == nil { let pret = c.projet != nil; c.commencer(t, piece: piece?.texte, nomPiece: piece?.nom, images: images); if !pret { return } } else { c.envoyer(t, piece: piece?.texte, nomPiece: piece?.nom, images: images, dans: fil?.id) }
+        if fil == nil { let pret = c.projet != nil; c.commencer(t, piece: piece?.texte, nomPiece: piece?.nom, images: images); if !pret { return } } else { c.envoyer(t, piece: piece?.texte, nomPiece: piece?.nom, images: images, dans: fil?.id, repond: fil.flatMap { c.cites.removeValue(forKey: $0.id) }) }
         texte = ""; enCours = ""; piece = nil; images = []
     }
 }

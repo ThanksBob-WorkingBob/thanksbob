@@ -44,6 +44,8 @@ struct MessageCode: Codable, Identifiable, Hashable {
     var skills: [SkillServie]?, skill: String?, agents: [Agents.Propose]?
     /// Les images jointes, dans des fichiers à part.
     var images: [String]?
+    /// Quand il est arrivé, s'il est épinglé, et le message auquel il répond.
+    var quand: Date?, epingle: Bool?, repond: Citation?
 }
 /// Une discussion dans un projet.
 struct Fil: Codable, Identifiable, Hashable {
@@ -77,6 +79,8 @@ struct Fil: Codable, Identifiable, Hashable {
     var partagee: String?, genre: String?
     /// Quand elle a été ouverte.
     var cree: Date?, ouverte: Date?
+    /// La discussion d'où elle est partie.
+    var branche: Origine?
     var titre: String { nom ?? messages.first?.texte ?? L("Nouvelle discussion") }
 }
 
@@ -126,7 +130,9 @@ final class Chantier {
     struct Question: Identifiable { let id = UUID(); let titre: String, dit: String, oui: String, danger: Bool, fil: UUID?, rendre: (Bool) -> Void; var toujours: (String, () -> Void)? = nil; /// Montrée en carte au-dessus de la saisie, pas en fenêtre.
         var carte = false }
     /// Un message qui attend la fin de la réponse, avec ce qui y est joint.
-    struct EnAttente { var t: String, piece: String?, nomPiece: String?, images: [Data] = [] }
+    struct EnAttente { var t: String, piece: String?, nomPiece: String?, images: [Data] = [], repond: Citation? }
+    /// Le message auquel la personne répond, dans chaque discussion.
+    var cites: [UUID: Citation] = [:]
     var files = FileAttente<UUID, EnAttente>()
     /// Une réponse en train de se faire. Plusieurs discussions peuvent travailler en même temps.
     @MainActor @Observable final class Cours { var direct = ""; var gestes: [Etape] = []; var prevu: (ia: String, choix: MessageCode.Choix?)?; var surMac = false; var photos: [(String, String)] = []; /// Arrêtée pour laisser passer une autre demande.

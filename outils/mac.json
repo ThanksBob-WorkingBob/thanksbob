@@ -6606,5 +6606,131 @@
   "Stimmen werden abgefragt …",
   "音声を取得しています…",
   "음성을 불러오는 중…"
+ ],
+ "Ne plus répondre à ce message": [
+  "Stop replying to this message",
+  "Dejar de responder a este mensaje",
+  "Nicht mehr auf diese Nachricht antworten",
+  "このメッセージへの返信をやめる",
+  "이 메시지에 답장하지 않기"
+ ],
+ "Message épinglé : il se retrouve en haut de la discussion.": [
+  "Message pinned: you can find it at the top of the chat.",
+  "Mensaje fijado: está arriba, en la conversación.",
+  "Nachricht angeheftet: Sie steht oben in der Unterhaltung.",
+  "メッセージを固定しました。会話の上から開けます。",
+  "메시지를 고정했어요. 대화 위쪽에서 볼 수 있어요."
+ ],
+ "Message désépinglé": [
+  "Message unpinned",
+  "Mensaje ya no fijado",
+  "Nachricht nicht mehr angeheftet",
+  "固定を解除しました",
+  "메시지 고정을 해제했어요"
+ ],
+ "Nouvelle branche de la discussion.": [
+  "New branch of the chat.",
+  "Nueva rama de la conversación.",
+  "Neuer Zweig der Unterhaltung.",
+  "会話の新しい分岐です。",
+  "대화의 새 갈래예요."
+ ],
+ "Nouvelle branche de la discussion. Les fichiers du dossier restent comme ils sont.": [
+  "New branch of the chat. The files in the folder stay as they are.",
+  "Nueva rama de la conversación. Los archivos de la carpeta se quedan como están.",
+  "Neuer Zweig der Unterhaltung. Die Dateien im Ordner bleiben, wie sie sind.",
+  "会話の新しい分岐です。フォルダーのファイルはそのままです。",
+  "대화의 새 갈래예요. 폴더의 파일은 그대로예요."
+ ],
+ "Posez votre question ici : la discussion d’origine ne changera pas.": [
+  "Ask your question here: the original chat will not change.",
+  "Haga aquí su pregunta: la conversación original no cambiará.",
+  "Stellen Sie Ihre Frage hier: Die ursprüngliche Unterhaltung ändert sich nicht.",
+  "ここで質問してください。元の会話は変わりません。",
+  "여기에 질문하세요. 원래 대화는 바뀌지 않아요."
+ ],
+ "Ce message n’est plus là.": [
+  "This message is no longer there.",
+  "Este mensaje ya no está.",
+  "Diese Nachricht ist nicht mehr da.",
+  "このメッセージはもうありません。",
+  "이 메시지는 이제 없어요."
+ ],
+ "Copier le message": [
+  "Copy message",
+  "Copiar el mensaje",
+  "Nachricht kopieren",
+  "メッセージをコピー",
+  "메시지 복사"
+ ],
+ "Ne plus épingler le message": [
+  "Unpin message",
+  "Dejar de fijar el mensaje",
+  "Nachricht nicht mehr anheften",
+  "メッセージの固定を解除",
+  "메시지 고정 해제"
+ ],
+ "Épingler le message": [
+  "Pin message",
+  "Fijar el mensaje",
+  "Nachricht anheften",
+  "メッセージを固定",
+  "메시지 고정"
+ ],
+ "Poser une question à part, avec le contexte de la discussion": [
+  "Ask a side question, with the context of the chat",
+  "Hacer una pregunta aparte, con el contexto de la conversación",
+  "Eine Nebenfrage stellen, mit dem Kontext der Unterhaltung",
+  "会話の内容をふまえて、別に質問する",
+  "대화 내용을 바탕으로 따로 질문하기"
+ ],
+ "Créer une branche depuis cette réponse": [
+  "Create a branch from this answer",
+  "Crear una rama desde esta respuesta",
+  "Ab dieser Antwort einen Zweig erstellen",
+  "この回答から分岐を作る",
+  "이 답변에서 갈래 만들기"
+ ],
+ "Répondre à ce message": [
+  "Reply to this message",
+  "Responder a este mensaje",
+  "Auf diese Nachricht antworten",
+  "このメッセージに返信",
+  "이 메시지에 답장"
+ ],
+ "Question à part de « %@ »": [
+  "Side question from “%1$@”",
+  "Pregunta aparte de «%1$@»",
+  "Nebenfrage zu „%1$@“",
+  "「%1$@」からの別の質問",
+  "“%1$@”에서 따로 한 질문"
+ ],
+ "Branche de « %@ »": [
+  "Branch of “%1$@”",
+  "Rama de «%1$@»",
+  "Zweig von „%1$@“",
+  "「%1$@」の分岐",
+  "“%1$@”의 갈래"
+ ],
+ "Messages épinglés : %@": [
+  "Pinned messages: %1$@",
+  "Mensajes fijados: %1$@",
+  "Angeheftete Nachrichten: %1$@",
+  "固定したメッセージ：%1$@",
+  "고정한 메시지: %1$@"
+ ],
+ "Messages épinglés": [
+  "Pinned messages",
+  "Mensajes fijados",
+  "Angeheftete Nachrichten",
+  "固定したメッセージ",
+  "고정한 메시지"
+ ],
+ "Autres gestes": [
+  "More actions",
+  "Más acciones",
+  "Weitere Aktionen",
+  "その他の操作",
+  "다른 작업"
  ]
 }
