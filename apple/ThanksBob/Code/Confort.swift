@@ -30,22 +30,26 @@ struct Confort: Codable, Equatable {
     var envoi: String?, sansregles: Bool?, sansindex: Bool?, relance: String?, ctrlinverse: Bool?, riche: Bool?, img: Int?, fin: Bool?, fils: String?
     var etapes: String?, sanscout: Bool?, oufichier: String?, annonce: String?, titrefil: Bool?, longueur: String?, ton: String?, tu: Bool?, souhaits: String?
     /// Conversations.
-    var closToutes: Bool?, closfusion: Bool?, matin: Int?, reports: String?, iadef: String?, effdef: String?, lieudef: String?, clonehote: Bool?, depart: String?, secours: String?
+    var closToutes: Bool?, closfusion: Bool?, matin: Int?, reports: String?, iaDites: [String]?, iadef: String?, effdef: String?, lieudef: String?, clonehote: Bool?, depart: String?, secours: String?
     /// Modifications et GitHub, éditeur, outils des abonnements, essais.
-    var acces: String?, tirer: Bool?, sanslocal: Bool?, guides: String?, sanscredit: Bool?, difcote: Bool?, difesp: Bool?, difouvert: Bool?, difcoul: String?, difpan: Bool?, fusion: String?, fusionDer: String?
+    var acces: String?, tirer: Bool?, sanslocal: Bool?, guides: String?, sanscredit: Bool?, difcote: Bool?, difesp: Bool?, difouvert: Bool?, difcoul: String?, difpan: Bool?, fusion: String?, fusionDer: String?, prici: Bool?
     /// Lignes du menu, détails de la discussion, copies de travail.
     var lignefil: [String]?, lignefilplus: [String]?, sanscarte: [String]?, copou: String?, copdistant: Bool?, copvite: Bool?, copfils: Bool?, copfusion: Bool?, copjours: Int?
-    var tabia: String?, compet: String?, sanspoints: Bool?, outils: [String: ReglagesOutil]?, sansusage: [String]?, groupefond: Bool?, compactfond: Bool?, etapesvieux: Bool?
+    var tabia: String?, compet: String?, sanspoints: Bool?, outils: [String: ReglagesOutil]?, outilsVus: [String]?, sansusage: [String]?, sansabo: [String]?, groupefond: Bool?, compactfond: Bool?, etapesvieux: Bool?
+    /// Les skills relues (leur empreinte), éteintes, prises seulement sur appel, et ce que les corrections ont appris.
+    var skok: [String: String]?, skoff: [String: Bool]?, skman: [String: Bool]?, skapp: [String: Skill.Appris]?, sansskauto: Bool?
     /// Les touches choisies par la personne, par commande, et l'endroit où elles répondent.
     var touches: [String: String]?, quand: [String: String]?
     /// Navigateur : moteur, liens des réponses, profils, aperçus, vrais sites, traces.
     var moteur: String?, liens: Bool?, profils: String?, profil: String?, navflotte: Bool?, sansvif: Bool?, navsites: Bool?, sitesia: String?, navprive: Bool?
     /// Captures et vidéos.
-    var sanscap: Bool?, capglobal: Bool?, capmuet: Bool?, capson: String?, capsansflash: Bool?, vidvoix: Bool?, vidfps: String?, vidtouches: Bool?
+    var sanscap: Bool?, capglobal: Bool?, capmuet: Bool?, capson: String?, capsansflash: Bool?, captexte: Bool?, vidvoix: Bool?, vidfps: String?, vidtouches: Bool?
     /// Téléphones : la page à y ouvrir, et l'IA qui pilote un appareil Android.
     var apppage: String?, appia: Bool?
     /// Entretien, mise à jour, bien-être, prénom.
     var reprendre: Bool?, fond: String?, climajauto: Bool?, climajint: String?, clivu: Date?, menage: Int?, canal: String?, apercuh: String?, ide: Bool?, termcote: Bool?, pause: Int?, soir: Bool?, soirvu: String?, prenom: String?
+    /// Le menu : classeurs montrés ou non, ordres, filtres, ce qu'il montre, ce qui est replié. Les mêmes noms que docs/js/actions-classeurs.js.
+    var sanscl: Bool?, main: [String]?, ordrefil: String?, lignes: String?, fet: String?, fde: Int?, clf: String?, col: String?, vue: String?, plis: [String: Bool]?
     /// La taille des sections, quand la personne a tiré leur bord.
     struct Tailles: Codable, Equatable { var menu: Double?, droite: Double?, fichiers: Double?, bas: Double?, ecrire: Double? }
     struct Flux: Codable, Equatable, Identifiable { var id = UUID(), nom: String, etapes: [String] }
@@ -84,8 +88,8 @@ extension Chantier {
     // MARK: Ranger les discussions
 
     /// Celles du menu : ni rangées, ni reportées, ni essais.
-    func visible(_ f: Fil) -> Bool { f.essaiDe == nil && f.range != true && (f.revient ?? .distantPast) <= Date() && (!f.messages.isEmpty || page == .fil(f.id)) }
-    var groupes: [String] { Array(Set(donnees.fils.compactMap(\.groupe))).sorted { $0.localizedStandardCompare($1) == .orderedAscending } }
+    func visible(_ f: Fil) -> Bool { f.essaiDe == nil && f.range != true && !dort(f) && (f.revient ?? .distantPast) <= Date() && (!f.messages.isEmpty || page == .fil(f.id)) }
+    func groupes(_ k: UUID?) -> [String] { Array(Set(donnees.fils.filter { $0.classeur == k }.compactMap(\.groupe))).sorted { $0.localizedStandardCompare($1) == .orderedAscending } }
     func renommer(_ id: UUID, _ n: String) { let x = n.trimmingCharacters(in: .whitespacesAndNewlines); changer(id) { $0.nom = x.isEmpty ? nil : String(x.prefix(120)) } }
     func ranger(_ id: UUID, sur: Bool = false) {
         guard let f = donnees.fils.first(where: { $0.id == id }) else { return }
@@ -103,6 +107,8 @@ extension Chantier {
         guard let f = donnees.fils.first(where: { $0.id == id }) else { return }; let faire = { self.changer(id) { $0.epingle = f.epingle == true ? nil : true; $0.range = nil } }
         if f.epingle == true, aise.cepingle == true { demander(L("Désépingler cette discussion ?"), f.titre, oui: L("Désépingler")) { if $0 { faire() } } } else { faire() }
     }
+    /// Renomme un groupe, ou le défait si `n` est vide. Les discussions restent.
+    func renommerGroupe(_ g: String, _ k: UUID?, _ n: String?) { let m = n.map { String($0.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40)) }; if m == "" { return }; for f in donnees.fils where f.groupe == g && f.classeur == k { changer(f.id) { $0.groupe = m } } }
     func reporter(_ id: UUID, _ d: Date) {
         changer(id) { $0.revient = d }; if page == .fil(id) { accueillir() }; cotes.removeAll { $0 == id }
         annonce = L("La discussion reviendra \(Heures.dire(d))"); defaire = { [weak self] in self?.changer(id) { $0.revient = nil } }
@@ -112,6 +118,10 @@ extension Chantier {
         if let q = aise.reports { let l = Preferences.moments(q, de: d, matin: h).map { ($0.nom, $0.le) }; if !l.isEmpty { return l } }
         var l = [(L("Dans une heure"), d.addingTimeInterval(3600))]; if let s = c.date(bySettingHour: 18, minute: 0, second: 0, of: d), s > d.addingTimeInterval(3600) { l.append((L("Ce soir"), s)) }
         return l + [(L("Demain matin"), matin(1)), (L("Dans une semaine"), matin(7))]
+    }
+    /// Les mêmes, et l'heure où une limite d'abonnement atteinte se termine.
+    var reports: [(String, Date)] {
+        moments + Abonnement.allCases.compactMap { o in dehors.limites[o]?.l.filter { $0.pc >= 100 }.compactMap(\.fin).filter { $0 > Date() }.max().map { (L("Fin de la limite de \(o.nom)"), $0.addingTimeInterval(60)) } }
     }
     /// Les discussions reportées qui reviennent, celles à ranger, et celles à effacer. Une discussion épinglée, au travail ou qui attend un accord ne bouge pas.
     func entretenir(_ d: Date = Date()) {
@@ -134,7 +144,7 @@ extension Chantier {
     }
     func confirmerSupprimer(_ id: UUID) {
         if aise.sansConfirmer == true { return supprimer(id) }
-        demander(L("Supprimer cette discussion ?"), L("Les fichiers du projet ne changent pas."), oui: L("Supprimer"), danger: true) { if $0 { self.supprimer(id) } }
+        demander(L("Supprimer cette discussion ?"), L("Les fichiers du dépôt ne changent pas."), oui: L("Supprimer"), danger: true) { if $0 { self.supprimer(id) } }
     }
 
     // MARK: Après une réponse
@@ -147,7 +157,7 @@ extension Chantier {
             let t = try? await courte(x, L("Voici une demande et la réponse reçue. Écris la prochaine demande que la personne enverrait sans doute, en une phrase courte, à sa place. Réponds seulement cette phrase. S’il n’y a rien d’utile à demander, réponds : rien"), String((f.messages.last { $0.deMoi }?.texte ?? "").prefix(2000)) + "\n\n---\n\n" + String(r.texte.prefix(4000)), max: 100)
             if let t = t?.trimmingCharacters(in: .whitespacesAndNewlines), t.count > 4, t.count < 300, !t.contains("\n"), donnees.fils.first(where: { $0.id == id })?.messages.last?.id == r.id { proposees[id] = t }
         }
-        if aise.compactfond == true, let k = donnees.fils.first(where: { $0.id == id })?.contexte, k.part > 0.7, !occupe(id), f.suite?.isEmpty != false { await resumer(id) }
+        if aise.compactfond == true, let k = donnees.fils.first(where: { $0.id == id })?.contexte, k.part > 0.7, !occupe(id), files.liste(id).isEmpty { await resumer(id) }
     }
     /// Un titre court écrit par l'IA. `sur` : la personne l'a demandé, il remplace celui d'avant.
     func titrer(_ id: UUID, sur: Bool = false) async {
@@ -183,15 +193,18 @@ struct GestesFil: View {
         Button(L("Ouvrir à côté")) { c.acote(f.id) }.disabled(c.page == .fil(f.id))
         FenetreAPart(id: f.id)
         Divider()
+        Button(L("Déplacer vers…")) { c.feuilleClasseur = .deplacer(f.id) }
         Button(L("Renommer…")) { c.nomme = f.id }
         Button(f.epingle == true ? L("Désépingler") : L("Épingler")) { c.epingler(f.id) }
         Menu(L("Groupe")) {
-            ForEach(c.groupes, id: \.self) { g in Button { c.changer(f.id) { $0.groupe = g } } label: { if f.groupe == g { Label(g, systemImage: "checkmark") } else { Text(g) } } }
-            if !c.groupes.isEmpty { Divider() }
+            // Les groupes vivent dans leur classeur.
+            let l = c.groupes(f.classeur)
+            ForEach(l, id: \.self) { g in Button { c.changer(f.id) { $0.groupe = g } } label: { if f.groupe == g { Label(g, systemImage: "checkmark") } else { Text(g) } } }
+            if !l.isEmpty { Divider() }
             Button(L("Nouveau groupe…")) { c.groupeNeuf = f.id }
             if f.groupe != nil { Button(L("Sortir du groupe")) { c.changer(f.id) { $0.groupe = nil } } }
         }
-        Menu(L("Reporter")) { ForEach(c.moments, id: \.0) { n, d in Button(n) { c.reporter(f.id, d) } } }
+        Menu(L("Reporter")) { ForEach(c.reports, id: \.0) { n, d in Button(n) { c.reporter(f.id, d) } } }
         Button(f.range == true ? L("Sortir des archives") : L("Archiver")) { c.ranger(f.id) }.disabled(c.occupe(f.id))
         Divider()
         Button(L("Copier un lien à partager")) { c.partager(f.id) }.disabled(f.messages.isEmpty)
@@ -218,40 +231,6 @@ struct FenetreFil: View {
     }
 }
 
-/// La liste des discussions : épinglées, groupes, puis par dépôt.
-struct ListeFils: View {
-    @Environment(Chantier.self) private var c
-    let cherche: String
-    @State private var archives = false
-    private func trouve(_ f: Fil) -> Bool { cherche.isEmpty || f.titre.localizedCaseInsensitiveContains(cherche) || f.messages.contains { $0.texte.localizedCaseInsensitiveContains(cherche) } }
-    var body: some View {
-        let l = Array(c.donnees.fils.reversed().filter { c.visible($0) && trouve($0) }), haut = l.filter { $0.epingle == true }, actives = c.aise.encours == true ? l.filter { $0.epingle != true && (c.occupe($0.id) || !$0.attente.isEmpty || $0.neuf == true) } : [], reste = l.filter { f in f.epingle != true && !actives.contains { $0.id == f.id } }
-        if !actives.isEmpty { titre(L("En cours")); ForEach(actives) { ligne($0) } }
-        if !haut.isEmpty { titre(L("Épinglées")); ForEach(haut) { ligne($0) } }
-        ForEach(c.groupes, id: \.self) { g in let y = reste.filter { $0.groupe == g }; if !y.isEmpty { titre(g); ForEach(y) { ligne($0) } } }
-        if c.aise.aplat == true { let y = reste.filter { $0.groupe == nil }; if !y.isEmpty { titre(L("Discussions")); ForEach(y) { ligne($0) } } }
-        ForEach(c.aise.aplat == true ? [] : ranges(l)) { p in
-            let y = reste.filter { $0.projet == p.id && $0.groupe == nil }
-            if cherche.isEmpty || !y.isEmpty { titre(p.nom, p.icone) { Bouton("square.and.pencil", L("Nouvelle discussion dans \(p.nom)")) { c.nouveau(p.id) } }; ForEach(y) { ligne($0) } }
-        }
-        let tard = c.donnees.fils.filter { ($0.revient ?? .distantPast) > Date() && trouve($0) }, vieux = c.donnees.fils.reversed().filter { $0.range == true && trouve($0) }
-        if !tard.isEmpty { titre(L("Reportées")); ForEach(tard) { f in ligne(f).help(f.revient.map(Heures.dire) ?? "") } }
-        if !vieux.isEmpty {
-            LigneMenu("archivebox", L("Archives"), action: { archives.toggle() }) { Text(String(vieux.count)).foregroundStyle(Palette.doux) }.padding(.top, 8)
-            if archives || !cherche.isEmpty { ForEach(Array(vieux)) { ligne($0) } }
-        }
-    }
-    /// Le projet du dernier message en haut, ou l'ordre des noms.
-    private func ranges(_ l: [Fil]) -> [Projet] {
-        let p = Array(c.donnees.projets.reversed()); if c.aise.ordre == "nom" { return p.sorted { $0.nom.localizedStandardCompare($1.nom) == .orderedAscending } }
-        var d: [UUID: Date] = [:]; for f in l { if let q = f.dernierAppel, q > d[f.projet] ?? .distantPast { d[f.projet] = q } }
-        return p.enumerated().sorted { a, b in let x = d[a.element.id] ?? .distantPast, y = d[b.element.id] ?? .distantPast; return x == y ? a.offset < b.offset : x > y }.map(\.element)
-    }
-    private func titre(_ t: String, _ i: String? = nil, @ViewBuilder _ d: () -> some View) -> some View { HStack { if let i { Image(systemName: i).font(.wb(size: 11)).foregroundStyle(Palette.doux) }; Text(c.voile(t)).font(.wb(size: 12, weight: .medium)).foregroundStyle(Palette.doux).lineLimit(1); Spacer(); d() }.frame(minHeight: 30).padding(.leading, 10).padding(.top, 10) }
-    private func titre(_ t: String) -> some View { titre(t) { EmptyView() } }
-    private func ligne(_ f: Fil) -> some View { LigneFil(f: f) }
-
-}
 /// Les petites fenêtres du menu : renommer, nouveau groupe, toutes les commandes.
 struct FenetresConfort: ViewModifier {
     @Environment(Chantier.self) private var c
@@ -262,9 +241,13 @@ struct FenetresConfort: ViewModifier {
         content
             .alert(L("Renommer la discussion"), isPresented: Binding { c.nomme != nil } set: { if !$0 { c.nomme = nil } }) { TextField(L("Nom"), text: $t); Button(L("Annuler"), role: .cancel) {}; Button(L("Renommer")) { [id = c.nomme] in if let id { c.renommer(id, t) } } }
             .alert(L("Nouveau groupe"), isPresented: Binding { c.groupeNeuf != nil } set: { if !$0 { c.groupeNeuf = nil } }) { TextField(L("Nom"), text: $t); Button(L("Annuler"), role: .cancel) {}; Button(L("Créer")) { [id = c.groupeNeuf] in let g = t.trimmingCharacters(in: .whitespacesAndNewlines); if let id, !g.isEmpty { c.changer(id) { $0.groupe = String(g.prefix(40)) } } } }
+            .alert(L("Groupe"), isPresented: Binding { c.groupeRegle != nil } set: { if !$0 { c.groupeRegle = nil } }) { [r = c.groupeRegle] in
+                TextField(L("Nom"), text: $t); Button(L("Renommer")) { if let r { c.renommerGroupe(r.g, r.k, t) } }; Button(L("Défaire le groupe")) { if let r { c.renommerGroupe(r.g, r.k, nil) } }; Button(L("Annuler"), role: .cancel) {}
+            } message: { Text(L("Les discussions restent, elles reprennent leur place dans le menu.")) }
+            .onChange(of: c.groupeRegle?.g) { if let r = c.groupeRegle { t = r.g } }
             .onChange(of: c.nomme) { if let n = c.nomme { t = c.donnees.fils.first { $0.id == n }?.titre ?? "" } }.onChange(of: c.groupeNeuf) { if c.groupeNeuf != nil { t = "" } }
-            .sheet(isPresented: $c.palette) { ToutesCommandes() }.sheet(isPresented: $c.clone) { ClonerVue() }.sheet(isPresented: $c.legende) { LegendeSignes() }.sheet(item: $c.regle) { RegleProjet(p: $0) }.sheet(isPresented: $c.reprendVS) { ReprendreVS() }
-            .confirmationDialog(L("Reporter la discussion"), isPresented: Binding { c.reporte != nil } set: { if !$0 { c.reporte = nil } }) { [id = c.reporte] in ForEach(c.moments, id: \.0) { n, d in Button(n) { if let id { c.reporter(id, d) } } } }
+            .sheet(isPresented: $c.palette) { ToutesCommandes() }.sheet(isPresented: $c.clone) { ClonerVue() }.sheet(isPresented: $c.legende) { LegendeSignes() }.sheet(item: $c.regle) { RegleProjet(p: $0) }.sheet(isPresented: $c.reprendVS) { ReprendreVS() }.sheet(isPresented: $c.feuilleCommandes) { CommandesAutorisees() }
+            .confirmationDialog(L("Reporter la discussion"), isPresented: Binding { c.reporte != nil } set: { if !$0 { c.reporte = nil } }) { [id = c.reporte] in ForEach(c.reports, id: \.0) { n, d in Button(n) { if let id { c.reporter(id, d) } } } }
             .onChange(of: c.aise.capglobal, initial: true) { c.veillerCapture() }.onChange(of: c.aise.sanscap) { c.veillerCapture() }.onChange(of: c.aise.touches) { c.veillerCapture() }
             .onChange(of: c.magasinVoulu) { c.renouvelerPages() }
             .onAppear { c.ecouterClavier(); let o = ouvrir; c.ouvrirFenetre = { o(value: $0) } }
@@ -284,6 +267,7 @@ struct ToutesCommandes: View {
     private var tout: [Un] {
         Raccourci.groupes.flatMap { g in g.l.filter { $0.id != "palette" && (!$0.projet || c.projet != nil) }.map { x in Un(id: x.id, image: "command", nom: x.nom, dit: Touches.ecrit(c.touches(x))) { c.faire(x.id) } } }
             + [Un(id: "github", image: "arrow.triangle.pull", nom: "GitHub", dit: "") { c.page = .github }, Un(id: "outils", image: "wrench.and.screwdriver", nom: L("Outils de Bob"), dit: "") { c.page = .outils }]
+            + (c.donnees.taches ?? []).filter { _ in !q.trimmingCharacters(in: .whitespaces).isEmpty }.map { t in Un(id: "agent:" + t.id.uuidString, image: "clock", nom: L("Lancer l’agent « \(t.titre) »"), dit: "") { c.lancerTache(t) } }
     }
     private var trouves: [Un] {
         let m = q.trimmingCharacters(in: .whitespaces).split(separator: " ").map(String.init), va = { (t: String) in m.allSatisfy { t.localizedStandardContains($0) } }

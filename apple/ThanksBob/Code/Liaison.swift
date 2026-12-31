@@ -15,6 +15,8 @@ final class Liaison: NSObject, EcouteAtelier, @unchecked Sendable {
         init(_ c: CheckedContinuation<T, Error>) { self.c = c }
         func rendre(_ r: Result<T, Error>) { v.lock(); let x = c; c = nil; v.unlock(); x?.resume(with: r) }
     }
+    /// Les dépôts GitHub ouverts sans copie : personne ici n'a leur dossier, GitHub répond.
+    var nuage: Nuage?
     private let verrou = NSLock()
     private var lien: NSXPCConnection?, ecoutes: [Int: (recu: (Data) -> Void, fini: (Int) -> Void)] = [:], dernier = 0
 
@@ -32,6 +34,7 @@ final class Liaison: NSObject, EcouteAtelier, @unchecked Sendable {
     private func perdu() { verrou.lock(); lien = nil; let l = ecoutes; ecoutes = [:]; verrou.unlock(); for e in l.values { e.fini(-1) } }
 
     func faire<T: Codable>(_ d: Demande, _: T.Type = T.self) async throws -> T {
+        if let l = d.lointain { guard let nuage, let v = try await nuage.repondre(d, l) as? T else { throw Atelier.Panne("lointain") }; return v }
         let envoi = try JSONEncoder().encode(d), c = connexion()
         let r: Data = try await withCheckedThrowingContinuation { k in
             let une = Une(k)

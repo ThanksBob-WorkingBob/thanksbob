@@ -4,35 +4,42 @@
 import { L } from './langue.js';
 import { bob, poser } from './bob.js';
 import { ic } from './images.js';
+import { GUIDE } from './config.js';
 
-/** Une étape : l'écran, l'endroit éclairé ('' : la carte au milieu), le titre, le texte, la pose de Bob. Sans pose, il reste calme : il ne joue pas à chaque étape (demande du propriétaire). */
+/** Une étape : l'écran, l'endroit éclairé ('' : la carte au milieu), le titre, le texte, la pose de Bob, 1 pour une nouveauté. Sans pose, il reste calme : il ne joue pas à chaque étape (demande du propriétaire). */
 const CHAPITRES = ({ pont, large }) => [
   [L`Pour commencer`, [
     ['home', '', L`Bienvenue chez Working Bob`, L`Je suis Bob. Je vous montre l’essentiel, écran par écran.`, 'salut'],
-    ['home', '.ouv .lieu [data-a="lieux"]', L`Choisissez votre projet`, pont ? L`Un dossier de votre ordinateur ou un projet GitHub. Sans projet, vous posez simplement une question.` : L`Un projet GitHub. Sans projet, vous posez simplement une question.`, 'cherche'],
-    ['home', '.ouv .lieu [data-a="atacces"]', L`Gardez la main`, L`Bob demande votre accord avant d’écrire dans vos fichiers. Vous pouvez aussi le laisser écrire directement.`],
+    ['home', '.ouv .lieu [data-a="lieux"]', L`Choisissez votre dépôt`, pont ? L`Un dossier de votre ordinateur ou un dépôt GitHub. Sans dépôt, vous posez simplement une question.` : L`Un dépôt GitHub. Sans dépôt, vous posez simplement une question.`, 'cherche'],
+    ['home', '.say .ia, .ouv .lieu [data-a="ia"], .ouv .wbi, .ouv .premier', L`Choisissez l’IA`, L`Celle de cet appareil est gratuite. Reliez Claude, GPT ou une autre pour les gros travaux. Avec Auto, Bob prend la moins chère qui suffit.`, 'think'],
     ['home', '.say', L`Dites ce que vous voulez`, L`Une fonction à écrire, un bug à corriger, une question sur le code.`],
     ['home', '.say [data-a="plusmenu"]', L`Montrez au lieu d’expliquer`, L`Une photo d’écran, un fichier, une application reliée : ajoutez-les à votre message.`, 'surprise'],
     ['home', '.say [data-a^="mic"]', L`Parlez, Bob écoute`, L`Dictez votre message. Vous le relisez avant de l’envoyer.`, 'listen'],
-    ['home', '.say .ia, .ouv .lieu [data-a="ia"], .ouv .wbi, .ouv .premier', L`Choisissez l’IA`, L`Celle de cet appareil est gratuite. Reliez Claude, GPT ou une autre pour les gros travaux. Avec Auto, Bob prend la moins chère qui suffit.`, 'think'],
+  ]],
+  [L`Rangez votre travail`, [
+    ['home', '.clvues [data-a="clsou"]', L`Créez un classeur`, L`Il réunit des dépôts, des discussions et ce que l’IA doit savoir. Une collection réunit plusieurs classeurs, par client par exemple.`, 'gonfle', 1],
+    ['home', '.clvues [data-a^="clsvue"]', L`Voyez ce qui vous attend`, L`« À vous » ne montre que les discussions qui attendent votre réponse, votre accord ou votre relecture.`, '', 1],
+    ['home', 'nav.side .find', L`Retrouvez vos discussions`, L`Elles sont juste en dessous, par classeur et par dépôt. Glissez-les où vous voulez, renommez-les ou supprimez-les : vos fichiers ne bougent pas.`, '', 1],
+    ['home', 'nav.side [data-a="agents"]', L`Confiez ce qui revient`, L`Un agent refait une demande à l’heure dite, ou quand vous le lancez : un résumé le matin, des essais chaque soir, tant que l’application est ouverte.`, 'clin'],
   ]],
   [L`Travailler avec Bob`, [
-    ['home', 'nav.side .find', L`Retrouvez vos discussions`, L`Elles se rangent toutes seules par projet, juste en dessous. Cherchez un mot pour en retrouver une.`],
+    ['home', '.say', L`Écrivez sans attendre`, L`Un message envoyé pendant que Bob répond attend son tour. Une autre IA le prépare déjà, sans rien modifier.`, 'tape', 1],
+    ['home', '.say', L`Suivez le travail, étape par étape`, L`Quand l’IA annonce plusieurs étapes, leur liste s’affiche juste au-dessus : vert pour ce qui est fait, violet pour ce qui est en cours.`, '', 1],
     ['panneau', '#atd', L`Regardez ce que Bob change`, L`Ce panneau montre les fichiers, chaque modification et votre site en direct. Vous pouvez toujours revenir en arrière.`],
     ['panneau', '.wbh [data-a="atterm"]', L`Ouvrez le terminal`, L`Vos commandes, sans quitter Bob. Si l’une échoue, il peut la corriger.`, 'sabre'],
     ['home', '[data-a="go:prs"]', L`Suivez vos pull requests`, L`Relisez-les et fusionnez-les ici, une fois GitHub relié. Les tickets sont juste à côté.`, 'court'],
     ['usage', '.sc :has(> [data-a="consovue:m:cout"])', L`Surveillez vos dépenses`, L`Le coût estimé de chaque IA, jour par jour, et les limites de vos abonnements.`],
   ]],
   [L`À votre façon`, [
+    ['rg:versions', '.rwf .sc .cartes', L`Gardez la main`, L`Bob fait le courant sans demander, et s’arrête avant ce qui ne se rattrape pas. Vous pouvez choisir qu’il demande à chaque fois.`, '', 1],
     ['rg:apparence', '.rwf .sc .cartes', L`Changez de décor`, L`Clair, sombre, et plusieurs thèmes. Le changement se voit tout de suite.`, 'tourne'],
-    ...large ? [['rg:clavier', '.rwf .sc .rkh', L`Allez plus vite au clavier`, L`Cherchez une action, cliquez sur son raccourci et choisissez vos touches.`, 'tape']] : [],
+    ...large ? [['rg:clavier', '.rwf .sc .rkh', L`Allez plus vite au clavier`, L`Cherchez une action, cliquez sur son raccourci et choisissez vos touches.`]] : [],
     ['rg:mcp', '.rwf .sc .rwc', L`Donnez-lui des outils`, L`Avec les serveurs MCP, Bob se sert de vos autres applications. Vous choisissez lesquelles.`],
-    ['rg:taches', '.rwf .sc .rwc', L`Planifiez ses tâches`, L`Un résumé le matin, des essais chaque soir : Bob s’en charge à l’heure dite, tant que l’application est ouverte.`, 'clin'],
     ...pont ? [['rg:nuit', '.rwf .sc .rwc', L`Dormez, Bob travaille`, L`Confiez un travail à une machine en ligne et fermez l’ordinateur. Le résultat vous attend au matin.`, 'dodo']] : [],
-    ...pont && large ? [['rg:appareils', '.rwn section:has([data-a="rg:appareils"])', L`Voyez plus grand`, L`Téléphones simulés, machines à distance, partage de votre site : tout est dans ce groupe.`, 'gonfle']] : [],
+    ...pont && large ? [['rg:appareils', '.rwn section:has([data-a="rg:appareils"])', L`Voyez plus grand`, L`Téléphones simulés, machines à distance, partage de votre site : tout est dans ce groupe.`]] : [],
     ['rg:prive', large ? '.rwf .sc .sorties' : '.rwf .sc .sorties li', L`Sachez où vont vos données`, L`Cette page dit ce qui reste sur votre appareil et ce qui en sort.`],
-    ['rg:propos', '.rwf .sc [data-a="visite:0"]', L`Un trou de mémoire ?`, L`La visite vous attend ici, dans Paramètres, À propos.`],
-    ['home', '', L`À vous de jouer`, L`Ouvrez un projet, ou posez votre première question. Bob s’occupe du reste.`, 'joie'],
+    ['rg:propos', '.rwf .sc [data-a="visite:0"]', L`Un oubli ?`, L`La visite vous attend ici, dans Paramètres, À propos.`],
+    ['home', '', L`À vous de jouer`, L`Ouvrez un dépôt, ou posez votre première question. Bob s’occupe du reste.`, 'joie'],
   ]],
 ];
 
@@ -63,7 +70,7 @@ export function visite(o) {
   const suivre = () => { if (!d) return; placer(); requestAnimationFrame(suivre); };
   const ouvrir = v => { if (panneau === null) panneau = o.panneau(v); else o.panneau(v); };
   const rendre = () => { if (panneau !== null) o.panneau(panneau); panneau = null; };
-  const fin = () => { if (!d) return; const x = d; d = null; removeEventListener('keydown', clavier, true); x.close(); x.remove(); o.regl().visite = 1; rendre(); o.aller('home'); o.garder(); };
+  const fin = () => { if (!d) return; const x = d; d = null; removeEventListener('keydown', clavier, true); x.close(); x.remove(); o.regl().visite = GUIDE; rendre(); o.aller('home'); o.garder(); };
   const aller = n => {
     const avant = d && l[i]?.[1]; i = n; const [, ecran, s] = l[i];
     if (ecran !== avant) { if (ecran === 'panneau') { if (avant !== 'home') o.aller('home'); ouvrir(true); } else { if (avant === 'panneau') rendre(); if (!(avant === 'panneau' && ecran === 'home')) o.aller(ecran); } }
@@ -90,14 +97,15 @@ export function visite(o) {
     poser(q('canvas'), pose); q('.visc').dataset.pose = pose;
     ou = ''; if (d.open) placer(); else { d.showModal(); suivre(); } q('.visb .btn:not(.alt)').focus(); o.peindre();
   };
+  const preparer = neuf => {
+    o.aller('home');
+    l = CHAPITRES({ pont: o.pont, large: innerWidth >= 900 }).flatMap(([c, e]) => e.map(x => [c, ...x])).filter(([, ecran, s]) => ecran === 'panneau' ? vu('.wbh [data-a="atd"]') : ecran !== 'home' || !s || vu(s));
+    // Les nouveautés seules : ce qui a changé, entre un bonjour et une fin.
+    if (neuf) l = [[L`Les nouveautés`, 'home', '', L`Voici ce qui change`, L`Je vous montre seulement les nouveautés. La visite entière reste dans Paramètres, À propos.`, 'salut'], ...l.filter(x => x[6]).map(x => [L`Les nouveautés`, ...x.slice(1)]), [L`Les nouveautés`, 'home', '', L`C’est tout pour les nouveautés`, L`Reprenez où vous en étiez. Bob s’occupe du reste.`, 'joie']];
+  };
   return {
-    visite(n) {
-      if (!d) {
-        o.aller('home');
-        l = CHAPITRES({ pont: o.pont, large: innerWidth >= 900 }).flatMap(([c, e]) => e.map(x => [c, ...x])).filter(([, ecran, s]) => ecran === 'panneau' ? vu('.wbh [data-a="atd"]') : ecran !== 'home' || !s || vu(s));
-      }
-      montrer(+n || 0);
-    },
+    visite(n) { if (!d) preparer(); montrer(+n || 0); },
+    visiteneuf() { if (!d) preparer(true); montrer(0); },
     visitefin: fin,
   };
 }

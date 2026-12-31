@@ -5,6 +5,7 @@ import { PONT, pont } from './dossier.js';
 import { BETA } from './config.js';
 import { profilsNav } from './texte.js';
 import { HM, L, LANGUE, LANGUES, REGION, elider } from './langue.js';
+import * as accesB from './acces.js';
 import { reportee } from './taches.js';
 import { GROUPES, de, donner, ecrit, possible, prise, touches } from './raccourcis.js';
 import { guides, moments, QUAND } from './regles-wb.js';
@@ -17,16 +18,16 @@ export const REMIS = ['besoin', 'nappli', 'aplat', 'ordre', 'encours', 'taille',
   'sansnav', 'cepingle', 'carch', 'csup', 'cterm', 'reste', 'heure', 'jeu', 'theme', 'couleur', 'contraste', 'largeur', 'pd', 'police', 'corps', 'mono', 'img', 'relance', 'fin', 'annonce', 'titrefil', 'difcote', 'difesp', 'difouvert', 'difcoul', 'difpan', 'liens', 'touches',
   'moteur', 'navprive', 'depart', 'closgarde', 'matin', 'tirer', 'eveil', 'diffusion', 'zone', 'sanscap', 'capmuet', 'capsansflash', 'secours', 'reprise', 'fils', 'sansregles', 'sansvif', 'navsites', 'sitesia', 'compact', 'suite', 'revue', 'profils', 'profil', 'fusion', 'vidvoix', 'apppage', 'canal',
   'quitter', 'panfil', 'apercuh', 'sanscarte', 'lignefil', 'lignefilplus', 'effortvue', 'sansmaths', 'riche', 'verre', 'ctrlinverse', 'oufichier', 'prici', 'quand', 'audio', 'capson', 'captexte', 'capglobal', 'cliargsclaude', 'cliargscodex', 'sansusageclaude', 'sansusagecodex', 'climajauto', 'climajint', 'texteia', 'titres', 'reports', 'closfusion', 'iadef', 'effdef', 'lieudef', 'clonehote',
-  'navia', 'navflotte', 'vidfps', 'vidtouches', 'appia', 'convcommit', 'sanscredit', 'guides', 'copou', 'copdistant', 'copvite', 'copfils', 'copfusion', 'copjours', 'sanslocal', 'reprendre', 'fond', 'menage', 'groupefond', 'compactfond', 'etapesvieux', 'voix', 'sansordres', 'sansappel', 'sansraconte', 'sansyaps', 'tab', 'tabia', 'sanspoints', 'sansindex', 'docs', 'sansskauto', 'ide'];
+  'navia', 'navflotte', 'vidfps', 'vidtouches', 'appia', 'convcommit', 'sanscredit', 'guides', 'copou', 'copdistant', 'copvite', 'copfils', 'copfusion', 'copjours', 'sanslocal', 'reprendre', 'fond', 'menage', 'groupefond', 'compactfond', 'etapesvieux', 'voix', 'sansordres', 'sansappel', 'sansraconte', 'sansyaps', 'tab', 'tabia', 'sanspoints', 'sansindex', 'docs', 'sansskauto', 'ide', 'sanscl', 'main', 'ordrefil', 'vue', 'lignes', 'fet', 'fou', 'fde'];
 /** Composants open source livrés avec l'application : nom, version, licence, fichier du texte. Les versions sont celles de docs/moteur/VERSIONS.md. */
 export const COMPOSANTS = [
   ['wllama (llama.cpp)', '4.1.0', 'MIT', 'moteur/LICENCE-wllama.txt'], ['PDF.js', '6.5.438', 'Apache 2.0', 'moteur/LICENCE-pdfjs.txt'], ['Tesseract.js', '7.0.0', 'Apache 2.0', 'moteur/LICENCE-tesseract.txt'],
   ['fflate', '0.8.4', 'MIT', 'moteur/LICENCE-fflate.txt'], ['libheif', '1.23.7', 'LGPL 3.0', 'moteur/LICENCE-libheif.txt'], ['Atkinson Hyperlegible Next', '', 'SIL Open Font License 1.1', 'polices/OFL-atkinson.txt'], ['ONNX Runtime Web', '1.31.0', 'MIT', 'moteur/ecoute/LICENCE-onnxruntime.txt'], ['Parakeet TDT 0.6B v3 (NVIDIA)', '', 'CC BY 4.0', ''], ['Pocket TTS (Kyutai)', '', 'CC BY 4.0', ''], ['Phonon 31M (Gradium)', '', 'Apache 2.0', ''], ['Electron', '', 'MIT', '']];
 /** Tâches planifiées proposées en exemple. */
 export const EXEMPLES = () => [
-  { n: L`Résumé du matin`, m: L`Résumez ce qui a changé dans ce projet depuis hier et proposez la suite.`, q: 'semaine', h: '09:00' },
-  { n: L`Vérifier les dépendances`, m: L`Vérifiez si des dépendances de ce projet ont une version plus récente, et dites-moi lesquelles mettre à jour.`, q: 'jour', h: '18:00' },
-  { n: L`Lancer les essais`, m: L`Lancez les essais du projet et dites-moi ceux qui échouent.`, q: 'heures', x: 6 }];
+  { n: L`Résumé du matin`, m: L`Résumez ce qui a changé dans ce dépôt depuis hier et proposez la suite.`, q: 'semaine', h: '09:00' },
+  { n: L`Vérifier les dépendances`, m: L`Vérifiez si des dépendances de ce dépôt ont une version plus récente, et dites-moi lesquelles mettre à jour.`, q: 'jour', h: '18:00' },
+  { n: L`Lancer les essais`, m: L`Lancez les essais du dépôt et dites-moi ceux qui échouent.`, q: 'heures', x: 6 }];
 /** Le nom d'un jour, 0 pour dimanche. */
 export const jourDe = j => new Date(2024, 0, 7 + (+j || 0)).toLocaleDateString(REGION, { weekday: 'long' });
 /** Le rythme d'une tâche, en clair. */
@@ -36,7 +37,7 @@ export const quand = t => new Date(t).toLocaleString(REGION, { weekday: 'short',
 export const rangee = (c, a = {}, t = Date.now()) => c.ar === 1 || !!a.clos && c.ar !== 0 && !(a.closgarde && (c.ep || Object.keys(c.gh?.ch || {}).length)) && !!c.ts && t - c.ts > a.clos * 864e5;
 /** Ordre des projets et des discussions dans le menu : [clé, discussions]. Les plus récentes d'abord. */
 export function rangs(chats, a = {}, occupe = () => false) {
-  const cle = c => a.aplat ? '' : c.gh?.local || c.gh?.d || '', g = new Map(), haut = [];
+  const cle = c => a.aplat ? '' : c.gh?.src || c.gh?.local || c.gh?.d || '', g = new Map(), haut = [];
   for (const c of [...chats].reverse()) {
     if (a.encours && (occupe(c.id) || c.nv || Object.keys(c.gh?.ch || {}).length)) { haut.push(c); continue; }
     const k = cle(c); g.has(k) || g.set(k, []); g.get(k).push(c);
@@ -52,8 +53,8 @@ export function fenetre(o, P, h) {
   const RUB = () => [
     ['', [['general', 'droite', L`Général`], ['apparence', 'palette', L`Apparence`], ['clavier', 'menu', L`Raccourcis clavier`]]],
     [L`IA`, [['code', 'ai', L`Fournisseurs`], ['auto', 'auto', L`Mode Auto`], ['usage', 'jauge', L`Utilisation`], ['capacites', 'cube', L`Outils`], ['skills', 'book', 'Skills'], ['mcp', 'prise', L`Serveurs MCP`], ['navigateur', 'globe', L`Navigateur`]]],
-    [L`Discussions`, [['discussion', 'chat', L`Discussion`], ['convs', 'relire', L`Conversations`], ['voix', 'mic', L`Voix et dictée`], ['captures', 'cam', L`Captures d’écran`], ['archives', 'valise', L`Archives`]]],
-    [L`Code`, [['projets', 'projet', L`Projets`], ...PONT ? [['editeur', 'pen', L`Éditeur`]] : [], ['versions', 'swap', L`Modifications et GitHub`], ['copies', 'copy', L`Copies de travail`]]],
+    [L`Discussions`, [['discussion', 'chat', L`Discussion`], ['convs', 'relire', L`Habitudes`], ['voix', 'mic', L`Voix et dictée`], ['captures', 'cam', L`Captures d’écran`], ['archives', 'valise', L`Archives`]]],
+    [L`Code`, [['projets', 'projet', L`Dépôts`], ...PONT ? [['editeur', 'pen', L`Éditeur`]] : [], ['versions', 'swap', L`Modifications et GitHub`], ['copies', 'copy', L`Worktrees`]]],
     [L`Travail automatique`, [['taches', 'horloge', L`Agents`], ...PONT ? [['nuit', 'srv', L`Travail de nuit`], ['flux', 'next', L`Suites d’étapes`]] : []]],
     [L`Autres appareils`, [['appareils', 'appareils', L`Appareils et simulateurs`], ['distants', 'term', L`Environnements distants`], ['partage', 'lien', L`Partage et tunnels`]]],
     [L`Compte`, [['compte', 'moi', L`Compte`], ...cpt.vend() ? [['facture', 'carte', L`Facturation`]] : [], ['prive', 'cadenas', L`Confidentialité`], ['bien', 'coeur', L`Bien-être`]]],
@@ -104,10 +105,11 @@ export function fenetre(o, P, h) {
         tog('rgatb:besoin', a.besoin, L`Seulement quand Bob a besoin de vous`, L`Accords et échecs. Les réponses terminées restent silencieuses.`),
         tog('rgatb:nappli', a.nappli, L`Message dans l’application`, L`Quand une autre discussion se termine pendant que vous travaillez.`),
         tog('rgn:nins', S.nins, L`IA installée`)) + carte(L`Menu de gauche`,
-        tog('rgatb:aplat', !a.aplat, L`Regrouper par projet`, L`Les discussions d’un même dossier restent ensemble.`),
-        choix(L`Ordre des projets`, '', seg('rgat:ordre', [['', L`Dernier message`], ['nom', L`Nom`]], a.ordre || '', L`Ordre des projets`)),
+        PONT || o.wb() ? tog('rgatb:sanscl', !a.sanscl, L`Regrouper par classeur`, L`Les discussions hors des classeurs suivent le réglage d’après.`) : '',
+        tog('rgatb:aplat', !a.aplat, L`Regrouper par dépôt`, L`Les discussions d’un même dossier restent ensemble.`),
+        choix(L`Ordre des dépôts`, '', seg('rgat:ordre', [['', L`Dernier message`], ['nom', L`Nom`], ['main', L`À la main`]], a.ordre || '', L`Ordre des dépôts`)),
         tog('rgatb:encours', a.encours, L`Section En cours`, L`Les discussions où Bob travaille, ou qui vous attendent, passent en haut.`),
-        ...[['home', L`Nouveau travail`], ['prs', L`Pull requests`], ['tickets', L`Tickets`], ['usage', L`Utilisation`]].map(([k, t]) => tog('rgnav:' + k, !(a.sansnav || '').split(',').includes(k), t))) + carte(L`Confirmations`,
+        ...[['home', L`Nouvelle discussion`], ['prs', L`Pull requests`], ['tickets', L`Tickets`], ['usage', L`Utilisation`]].map(([k, t]) => tog('rgnav:' + k, !(a.sansnav || '').split(',').includes(k), t))) + carte(L`Confirmations`,
         tog('rgatb:csup', a.csup, L`Avant de supprimer une discussion`, L`Sans cela, un bouton Annuler reste affiché quelques secondes.`),
         tog('rgatb:carch', a.carch, L`Avant d’archiver une discussion`),
         tog('rgatb:cepingle', a.cepingle, L`Avant de désépingler une discussion`),
@@ -131,10 +133,10 @@ export function fenetre(o, P, h) {
         choix(L`Réflexion de l’IA`, L`Sous la zone d’écriture.`, seg('rgat:effortvue', [['', L`Masquée`], ['mot', L`En un mot`], ['barres', L`En barres`]], a.effortvue || '', L`Réflexion de l’IA`)),
         tog('rgatb:sansmaths', !a.sansmaths, L`Formules mathématiques`, 'LaTeX'))
         + carte(L`Lignes du menu`, ...cases('lignefil', [['logo', L`Logo de la branche`, L`À gauche du nom, avec l’état de la pull request`], ['etat', L`Logo de l’état`, L`À droite du nom : en cours, attend votre réponse, c’est bon, pas bon…`], ['heure', L`Dernier message`]]), ...[['logoia', L`Logo de l’IA`], ['branche', L`Branche`], ['ia', L`IA`]].map(([x, t]) => tog('rgcase:lignefilplus:' + x, (a.lignefilplus || '').split(',').includes(x), t)), ligne('signes', L`Que veulent dire ces logos ?`))
-        + carte(L`Détails de la discussion`, ...cases('sanscarte', [['ia', L`IA et confidentialité`], ['projet', L`Projet`], ['scripts', L`Scripts`], ['versions', L`Versions`], ['documents', L`Documents`], ['memoire', L`Mémoire`]])) + carte(L`Typographie`,
+        + carte(L`Détails de la discussion`, ...cases('sanscarte', [['ia', L`IA et confidentialité`], ['projet', L`Dépôt`], ['scripts', L`Scripts`], ['versions', L`Versions`], ['documents', L`Documents`], ['memoire', L`Souvenirs`]])) + carte(L`Typographie`,
         champ('police', L`Police de l’interface`, L`Le nom d’une police installée sur cet ordinateur. Vide : celle de Working Bob.`, 'Atkinson Hyperlegible Next'),
         glisse('corps', L`Taille du texte`, L`Celle des menus. Les discussions suivent.`, 12, 20, 1, 14, ' px'),
-        `<div class="rwl apercu"><p>${L`Bob lit votre projet, propose une modification et attend votre accord.`}</p></div>`,
+        `<div class="rwl apercu"><p>${L`Bob lit votre dépôt, propose une modification et attend votre accord.`}</p></div>`,
         champ('mono', L`Police du code`, L`Pour le code, les modifications et les commandes. Le terminal garde la sienne.`, 'Consolas'),
         glisse('taille', L`Taille du code`, L`Dans l’éditeur et le terminal.`, 11, 18, 1, 13, ' px'),
         `<div class="rwl apercu dif"><pre style="font-size:${+a.taille || 13}px"><span class="m">- const total = prix * 1.2;</span><span class="p">+ const total = prix * (1 + tva);</span></pre></div>`,
@@ -157,7 +159,7 @@ export function fenetre(o, P, h) {
         choix(L`Annonce à la fin d’une réponse`, '', seg('rgat:annonce', [['statut', L`« Bob a répondu »`], ['', L`Avec le texte de la réponse`]], a.annonce || '', L`Annonce à la fin d’une réponse`)),
         tog('rgatb:titrefil', a.titrefil, L`Nom de la discussion dans le titre de la fenêtre`)) + carte(L`Réponses de Bob`,
         s('lg', L`Longueur des réponses`, [['court', L`Courtes`], ['', L`Normales`], ['long', L`Détaillées`]]), s('ton', L`Ton`, [['', L`Chaleureux`], ['doux', L`Doux`], ['direct', L`Direct`]]),
-        LANGUE === 'en' ? '' : s('tu', L`Tutoiement`, [['', L`Bob me vouvoie`], ['tu', L`Bob me tutoie`]])) + zone('ncode', L`Vos souhaits pour chaque projet`, L`Par exemple : couleurs douces, gros boutons`);
+        LANGUE === 'en' ? '' : s('tu', L`Tutoiement`, [['', L`Bob me vouvoie`], ['tu', L`Bob me tutoie`]])) + zone('ncode', L`Vos instructions pour le code`, L`Par exemple : couleurs douces, gros boutons`);
     },
     clavier() {
       const a = at(), n = Object.keys(a.touches || {}).length;
@@ -167,7 +169,7 @@ export function fenetre(o, P, h) {
     },
     convs() {
       const a = at(), p = moi();
-      return titre(L`Conversations`) + carte('', ligne('ia', L`IA qui répond`, o.nomIA() || L`Aucune IA disponible`), ligne('budget', L`Limite du mois`, p.bud ? h.argent(p.bud) : L`Aucune`)) + carte(L`Rangement`,
+      return titre(L`Habitudes`) + carte('', ligne('ia', L`IA qui répond`, o.nomIA() || L`Aucune IA disponible`), ligne('budget', L`Limite du mois`, p.bud ? h.argent(p.bud) : L`Aucune`)) + carte(L`Rangement`,
         choix(L`Archiver toute seule`, L`Une discussion sans message depuis ce temps. Rien n’est effacé.`, seg('rgat:clos', [['', L`Jamais`], ['7', L`7 jours`], ['30', L`30 jours`], ['90', L`90 jours`]], String(a.clos || ''), L`Archiver toute seule`)),
         tog('rgatb:closgarde', a.closgarde, L`Garder les discussions épinglées et celles qui vous attendent`, L`Elles ne sont jamais archivées toutes seules.`),
         tog('rgatb:closfusion', a.closfusion, L`Archiver après la fusion`, L`Quand vous fusionnez ici la pull request d’une discussion.`),
@@ -176,10 +178,10 @@ export function fenetre(o, P, h) {
         champ('reports', L`Moments proposés`, moments(a.reports).length || !a.reports ? L`Séparés par des virgules. Vide : 1 heure, 3 heures, demain, lundi.` : L`Bob n’a pas compris. Écrivez par exemple : 30 min, 2 h, vendredi, 18:30.`, '30 min, 2 h, vendredi')) + carte(L`Nouvelles discussions`,
         choix(L`IA de départ`, L`Vide : la dernière choisie.`, listeIa('iadef', L`La dernière choisie`)),
         choix(L`Réflexion de départ`, L`Pour les IA qui ont ce réglage.`, liste('effdef', [['', L`La dernière choisie`], ['low', L`Faible`], ['medium', L`Moyenne`], ['high', L`Élevée`], ['xhigh', L`Très élevée`], ['max', L`Maximale`]], a.effdef || '', L`Réflexion de départ`)),
-        PONT ? choix(L`Où travailler`, L`Dans une copie, le dossier ouvert ne change pas tant que vous ne fusionnez pas.`, seg('rgat:lieudef', [['', L`Dans le dossier`], ['copie', L`Dans une copie neuve`]], a.lieudef || '', L`Où travailler`)) : '',
-        tog('rgatb:titres', a.titres, L`Titre écrit par l’IA`, L`Sinon, le début de votre premier message.`)) + carte(L`Nouveaux projets`,
-        PONT ? tog('rgatb:clonehote', a.clonehote, L`Ranger les dépôts clonés par site`, L`Par exemple Projets/github.com/equipe/projet.`) : '',
-        champ('depart', L`Dossier de départ`, L`Celui qui s’ouvre quand vous choisissez un dossier. Vide : celui de l’ordinateur.`, '~/Projets'))
+        PONT ? choix(L`Où travailler`, L`Dans un worktree, le dossier ouvert ne change pas tant que vous ne fusionnez pas.`, seg('rgat:lieudef', [['', L`Dans le dossier`], ['copie', L`Dans un worktree neuf`]], a.lieudef || '', L`Où travailler`)) : '',
+        tog('rgatb:titres', a.titres, L`Titre écrit par l’IA`, L`Sinon, le début de votre premier message.`)) + carte(L`Nouveaux dépôts`,
+        PONT ? tog('rgatb:clonehote', a.clonehote, L`Ranger les dépôts clonés par site`, L`Par exemple Code/github.com/equipe/boutique.`) : '',
+        champ('depart', L`Dossier de départ`, L`Celui qui s’ouvre quand vous choisissez un dossier. Vide : celui de l’ordinateur.`, '~/Code'))
         + carte(L`Quand une IA ne répond pas`,
           `<label class="rwl"><span><b>${L`IA de secours`}</b><span class="soft">${L`Elle reprend la même demande, une fois, si l’IA choisie est en panne, à sa limite ou sans crédit.`}</span></span><select data-at="secours" aria-label="${L`IA de secours`}"><option value="">${L`Aucune`}</option>${o.prets().filter(x => x.serveur).map(x => `<option value="${esc(x.id)}" ${a.secours === x.id ? 'selected' : ''}>${esc(x.n)}</option>`).join('')}</select></label>`,
           tog('rgatb:reprise', a.reprise, L`Réessayer après une limite`, L`Après une erreur 429, Bob renvoie la demande : après 1 minute, puis 5, puis 15.`))
@@ -199,7 +201,7 @@ export function fenetre(o, P, h) {
         PONT && a.navia ? tog('rgatb:navsites', a.navsites, L`Aussi sur les vrais sites`, L`Pour les services sans MCP. Bob demande votre accord pour chaque site, puis avant d’envoyer, de payer ou de supprimer.`) : '',
         PONT && a.navia && a.navsites ? champ('sitesia', L`Sites toujours autorisés`, L`Séparés par des virgules. Retirez-en un pour que Bob redemande.`, 'exemple.fr') : '',
         tog('rgatb:navprive', a.navprive, L`Navigation sans traces`, L`Connexions, cookies et pages gardées sont effacés à chaque ouverture de Working Bob.`),
-        ligne('atnavvide', L`Effacer les données du navigateur`, L`Connexions, cookies et pages gardées. Vos projets ne changent pas.`));
+        ligne('atnavvide', L`Effacer les données du navigateur`, L`Connexions, cookies et pages gardées. Vos dépôts ne changent pas.`));
     },
     captures() {
       const a = at(), x = GROUPES().flatMap(g => g[1]).find(x => x[0] === 'capture'), c = de(x, a);
@@ -219,7 +221,7 @@ export function fenetre(o, P, h) {
     taches() {
       const l = at().taches || [];
       return titre(L`Agents`) + `<p class="sous">${L`Un agent refait une demande tout seul, à l’heure choisie, ou quand vous le lancez, dans une nouvelle discussion. Il part tant que Working Bob est ouvert ; un départ manqué se rattrape à l’ouverture suivante. Il se crée et se lance aussi depuis une discussion, le menu « / », Ctrl + K ou à la voix.`}</p>` +
-        (l.length ? carte('', ...l.map(t => `<div class="rwl tache"><span><b>${esc(t.n)}</b><span class="soft">${rythme(t)} · ${t.p ? esc(t.p.d) : L`Sans dépôt`}${t.on ? ' · ' + L`Prochain départ : ${quand(t.pr)}` : ''}</span></span>${t.q === 'main' ? '' : `<button class="mini" data-a="tacheon:${t.id}" aria-pressed="${!!t.on}" aria-label="${L`Activer ${esc(t.n)}`}">${t.on ? L`Actif` : L`En pause`}</button>`}<button class="mini" data-a="tachelance:${t.id}">${L`Lancer`}</button><button class="mini" data-a="tacheneuve:${t.id}">${L`Modifier`}</button><button class="mini" data-a="tachesup:${t.id}" aria-label="${L`Supprimer ${esc(t.n)}`}">${L`Supprimer`}</button></div>`)) : `<p>${L`Pas encore d’agent.`}</p>`) +
+        (l.length ? carte('', ...l.map(t => `<div class="rwl tache"><span><b>${esc(t.n)}</b><span class="soft">${rythme(t)} · ${o.S().cls?.find(k => k.u === t.cl) ? esc(o.S().cls.find(k => k.u === t.cl).n) + ' · ' : ''}${t.p ? esc(t.p.d) : L`Sans dépôt`}${t.on ? ' · ' + L`Prochain départ : ${quand(t.pr)}` : ''}</span></span>${t.q === 'main' ? '' : `<button class="mini" data-a="tacheon:${t.id}" aria-pressed="${!!t.on}" aria-label="${L`Activer ${esc(t.n)}`}">${t.on ? L`Actif` : L`En pause`}</button>`}<button class="mini" data-a="tachelance:${t.id}">${L`Lancer`}</button><button class="mini" data-a="tacheneuve:${t.id}">${L`Modifier`}</button><button class="mini" data-a="tachesup:${t.id}" aria-label="${L`Supprimer ${esc(t.n)}`}">${L`Supprimer`}</button></div>`)) : `<p>${L`Pas encore d’agent.`}</p>`) +
         carte('', ligne('tacheneuve', L`Nouvel agent`)) + carte(L`Partir d’un exemple`, ...EXEMPLES().map((e, i) => ligne('tacheneuve:ex' + i, e.n, rythme(e))));
     },
     nuit: () => o.atelier().nuit.page({ titre, carte, choix, champ, ligne }),
@@ -236,7 +238,7 @@ export function fenetre(o, P, h) {
           PONT && docsDe(a.docs).length ? choix(L`Relire les documentations`, L`Elles sont gardées trois jours sur cet ordinateur.`, `<button class="mini" data-a="docessai">${L`Relire`}</button>`) : '',
 ligne('rg:skills', 'Skills', L`Vos façons de faire, pour toutes les IA`))
         + (PONT ? carte(L`Venir d’un autre éditeur`, choix(L`VS Code ou Cursor`, L`Reprend la taille, la police, les couleurs et les raccourcis. Vous voyez ce qui change avant d’accepter.`, `<button class="mini" data-a="vscode">${L`Reprendre`}</button>`)) : '')
-        + carte(L`Points de retour`, tog('rgatb:sanspoints', !a.sanspoints, L`Garder l’état des fichiers avant chaque demande`, L`Sous chacun de vos messages, « Revenir ici » remet les fichiers comme avant. Les copies restent sur cet ordinateur, hors de votre dépôt ; les fichiers de clés n’en font pas partie.`));
+        + carte(L`Points de retour`, tog('rgatb:sanspoints', !a.sanspoints, L`Garder l’état des fichiers avant chaque demande`, L`Sous chacun de vos messages, « Revenir ici » remet les fichiers comme avant. Les points de retour restent sur cet ordinateur, hors de votre dépôt ; les fichiers de clés n’en font pas partie.`));
     },
     copies: () => plus().copies(kit()), diag: () => plus().diag(kit()), flux: () => plus().flux(kit()), projets: () => plus().projets(kit()),
     labo() {
@@ -245,25 +247,26 @@ ligne('rg:skills', 'Skills', L`Vos façons de faire, pour toutes les IA`))
         tog('rgatb:diffusion', a.diffusion, L`Mode diffusion`, L`Masque à l’écran les adresses e-mail, les adresses IP et les clés reconnues, pour partager votre écran. Certaines peuvent rester visibles. Le texte envoyé et copié ne change pas.`),
         /Mac/.test(navigator.platform) ? '' : tog('rgatb:zone', a.zone, L`Rester dans la zone de notification`, L`Fermer la fenêtre laisse Working Bob ouvert, pour que Bob finisse son travail. Rouvrez-le ou quittez-le depuis son icône.`),
         ligne('rg:flux', L`Suites d’étapes`, L`Plusieurs demandes préparées d’avance, envoyées l’une après l’autre`),
-        tog('rgatb:groupefond', a.groupefond, L`Couleur du groupe`, L`Le haut d’une discussion prend une teinte propre à son groupe ou à son projet.`),
+        tog('rgatb:groupefond', a.groupefond, L`Couleur du groupe`, L`Le haut d’une discussion prend une teinte propre à son groupe ou à son dépôt.`),
         tog('rgatb:compactfond', a.compactfond, L`Résumer en arrière-plan`, L`Juste après une réponse, si la discussion est presque pleine : la demande suivante n’attend pas. Une petite demande de plus.`),
         tog('rgatb:etapesvieux', a.etapesvieux, L`Oublier les anciennes étapes`, L`Les étapes de Bob quittent toutes seules les discussions de plus de 30 jours. Les messages et les réponses restent.`))
         + (PONT ? carte(L`Voix et yap`,
           tog('rgatb:voix', a.voix, L`Barre de voix`, L`Une barre de boutons à gauche de la discussion. Parlez sans vous arrêter : le texte s’écrit, et vous relisez avant d’envoyer.`),
-          ...a.voix ? [tog('rgatb:sansordres', !a.sansordres, L`Commander à la voix`, L`Dites « Bob, nouvelle session dans le dépôt boutique sur la branche main ». Dépôts, branches, IA et écrans. Un accord reste toujours un clic.`), a.sansordres ? '' : ligne('ordresvoix', L`Ce que vous pouvez dire`), tog('rgatb:sansappel', !a.sansappel, L`Appeler Bob`, L`Vous parlez, il répond à voix haute, puis il écoute de nouveau.`),
+          ...a.voix ? [tog('rgatb:sansordres', !a.sansordres, L`Commander à la voix`, L`Dites « Bob, nouvelle discussion dans le dépôt boutique sur la branche main ». Dépôts, branches, IA et écrans. Un accord reste toujours un clic.`), a.sansordres ? '' : ligne('ordresvoix', L`Ce que vous pouvez dire`), tog('rgatb:sansappel', !a.sansappel, L`Appeler Bob`, L`Vous parlez, il répond à voix haute, puis il écoute de nouveau.`),
             tog('rgatb:sansraconte', !a.sansraconte, L`Raconte-moi`, L`Bob lit sa dernière réponse à voix haute, avec les fichiers changés.`),
             tog('rgatb:sansyaps', !a.sansyaps, L`Mes yaps`, L`Garde sur cet appareil le texte de chaque yap, pour le reprendre plus tard.`)] : [],
           ligne('rg:voix', L`Voix et dictée`, L`Ce qui écoute votre voix, et la voix de Bob`)) + (a.voix && o.S().dic === 'non' ? `<p class="soft">${L`La dictée est désactivée. Réactivez-la dans Paramètres, Voix et dictée.`}</p>` : '') : '');
     },
     versions() {
       const a = at();
-      return titre(L`Modifications et GitHub`) + carte('', choix(L`Accès de Bob`, L`Une nouvelle commande demande toujours votre accord.`, seg('rgat:acces', [['', L`Demander`], ['direct', L`Écrire directement`]], a.acces || '', L`Accès de Bob`)),
+      return titre(L`Modifications et GitHub`) + carte('', choix(L`Accès de Bob`, accesB.CHOIX().find(x => x[0] === accesB.lu(a.acces))[2], seg('rgacces', accesB.CHOIX().map(x => [x[0], accesB.COURT(x[0])]), accesB.lu(a.acces), L`Accès de Bob`)),
+        PONT ? ligne('atcmds', L`Commandes toujours autorisées`, L`Celles que vous avez cochées sur une demande de Bob, dépôt par dépôt.`) : '',
         champ('prefixe', L`Début du nom des branches`, L`Proposé quand vous créez une branche.`, 'bob/'),
-        tog('rgatb:tirer', a.tirer, L`Mettre le projet à jour à l’ouverture`, L`Reprend les dernières versions avec Git, seulement si rien n’a changé sur cet ordinateur.`),
+        tog('rgatb:tirer', a.tirer, L`Mettre le dépôt à jour à l’ouverture`, L`Reprend les dernières versions avec Git, seulement si rien n’a changé sur cet ordinateur.`),
         PONT ? tog('rgatb:sanslocal', !a.sanslocal, L`Commandes sur cet ordinateur`, L`Sinon, Bob lit et modifie les fichiers, mais ne lance rien. Vos terminaux ne changent pas. Claude Code et Codex gardent leurs propres règles.`) : '') + carte(L`Relecture`,
-        zoneAt('revue', L`Consignes de relecture`, L`Ce que Bob doit regarder quand vous lui demandez de relire ou de vérifier du code.`, L`Par exemple : chercher les fautes de sécurité, vérifier que chaque fonction a un essai`),
-        zoneAt('guides', L`Guides de relecture`, guides(a.guides).length ? L`Tapez / dans un message pour en choisir un : ${guides(a.guides).map(g => esc(g.n)).join(', ')}.` : L`Un titre « # » par guide, puis ses consignes. Tapez / dans un message pour en choisir un.`, L`# Sécurité`, 6)) + carte(L`Messages de version`,
-        choix(L`Style`, L`Quand Bob écrit pour vous le message d’une version ou d’une pull request.`, seg('rgat:convcommit', [['', L`Comme le projet`], ['conv', 'feat: …'], ['simple', L`Une phrase`]], a.convcommit || '', L`Style des messages`)),
+        zoneAt('revue', L`Instructions de relecture`, L`Ce que Bob doit regarder quand vous lui demandez de relire ou de vérifier du code.`, L`Par exemple : chercher les fautes de sécurité, vérifier que chaque fonction a un essai`),
+        zoneAt('guides', L`Guides de relecture`, guides(a.guides).length ? L`Tapez / dans un message pour en choisir un : ${guides(a.guides).map(g => esc(g.n)).join(', ')}.` : L`Un titre « # » par guide, puis ses instructions. Tapez / dans un message pour en choisir un.`, L`# Sécurité`, 6)) + carte(L`Messages de version`,
+        choix(L`Style`, L`Quand Bob écrit pour vous le message d’une version ou d’une pull request.`, seg('rgat:convcommit', [['', L`Comme le dépôt`], ['conv', 'feat: …'], ['simple', L`Une phrase`]], a.convcommit || '', L`Style des messages`)),
         tog('rgatb:sanscredit', a.sanscredit, L`Retirer la signature des IA`, L`Les lignes « Co-Authored-By: Claude » et semblables ne sont pas gardées dans vos versions ni dans la fusion.`)) + carte(L`Modifications`,
         tog('rgatb:difcote', a.difcote, L`Avant et après côte à côte`, L`L’ancien texte à gauche, le nouveau à droite.`),
         tog('rgatb:difesp', a.difesp, L`Masquer les changements d’espaces`, L`Une ligne où seuls les espaces changent n’est plus signalée.`),
@@ -277,7 +280,7 @@ ligne('rg:skills', 'Skills', L`Vos façons de faire, pour toutes les IA`))
       + carte('', ...COMPOSANTS.map(([n, v, l, f]) => `<div class="rwl"><span><b>${n}</b><span class="soft">${v ? L`Version ${v}` + ' · ' : ''}${l}</span></span>${f ? `<button class="mini" data-a="licence:${f}" aria-label="${L`Lire la licence de ${n}`}">${L`Lire`}</button>` : ''}</div>`),
         `<div class="rwl"><span><b>${L`Éditeur, terminal et outils de code`}</b><span class="soft">${L`Plusieurs composants, chacun avec sa licence`}</span></span><button class="mini" data-a="licence:atelier/LICENCES.txt">${L`Lire`}</button></div>`)
       + `<p class="soft">${L`Chaque IA du catalogue indique son éditeur et sa licence dans sa fiche.`}</p>`,
-    propos: () => titre(L`À propos`) + `<div class="rwa"><img src="img/working-bob-192.png" alt="" width="72" height="72"><b>Working Bob${BETA && ` (${BETA})`}</b><span class="soft">${version()}</span></div>` + carte(L`Mise à jour`, ligne('maj', L`Chercher une mise à jour`), PONT ? choix(L`Canal de mise à jour`, L`En avant-première, vous recevez les nouveautés plus tôt, avec plus de défauts. Le choix vaut aussi pour Thanks Bob.`, liste('canal', [['', L`Stable`], ['avance', L`Avant-première`]], at().canal || '', L`Canal de mise à jour`)) : '') + carte('', ligne('rg:legal', L`Informations légales`), ligne('rg:licences', L`Licences des composants`), ligne('visite:0', L`Revoir la visite guidée`), plus().commande(), h.lien(h.VITRINE, 'home', L`Page d’accueil`), h.lien(h.VITRINE + 'confidentialite.html', 'cadenas', L`Politique de confidentialité`), h.lien('https://app.thanksbob.app/', 'tel', L`Sur votre téléphone`), h.support ? ligne('support', L`Contacter le support`) : ''),
+    propos: () => titre(L`À propos`) + `<div class="rwa"><img src="img/working-bob-192.png" alt="" width="72" height="72"><b>Working Bob${BETA && ` (${BETA})`}</b><span class="soft">${version()}</span></div>` + carte(L`Mise à jour`, ligne('maj', L`Chercher une mise à jour`), PONT ? choix(L`Canal de mise à jour`, L`En avant-première, vous recevez les nouveautés plus tôt, avec plus de défauts. Le choix vaut aussi pour Thanks Bob.`, liste('canal', [['', L`Stable`], ['avance', L`Avant-première`]], at().canal || '', L`Canal de mise à jour`)) : '') + carte('', ligne('rg:legal', L`Informations légales`), ligne('rg:licences', L`Licences des composants`), ligne('visite:0', L`Revoir la visite guidée`), ligne('visiteneuf', L`Voir les nouveautés`), plus().commande(), h.lien(h.VITRINE, 'home', L`Page d’accueil`), h.lien(h.VITRINE + 'confidentialite.html', 'cadenas', L`Politique de confidentialité`), h.lien('https://app.thanksbob.app/', 'tel', L`Sur votre téléphone`), h.support ? ligne('support', L`Contacter le support`) : ''),
     archives() {
       const S = o.S(), l = S.chats.filter(c => c.who === S.cur && c.a === 'code' && c.ms.length && rangee(c, at())).reverse();
       const rp = S.chats.filter(c => c.who === S.cur && c.a === 'code' && c.ms.length && reportee(c));

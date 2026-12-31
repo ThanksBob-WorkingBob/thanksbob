@@ -67,14 +67,18 @@ public struct ServeurMCP: Codable, Hashable, Sendable, Identifiable {
     private static func nomCmd(_ l: [String]) -> String { beau((l.dropFirst().first { !$0.hasPrefix("-") && !["run", "exec", "dlx", "tool"].contains($0) } ?? l[0]).split(separator: "/").suffix(1).joined()) }
 }
 
-public struct OutilMCP: Codable, Hashable, Sendable, Identifiable { public var nom: String, dit: String, schema: String; public var id: String { nom } }
+public struct OutilMCP: Codable, Hashable, Sendable, Identifiable {
+    public var nom: String, dit: String, schema: String; public var id: String { nom }
+    /// Il lit seulement : rien n'est envoyé ni modifié.
+    public var lecture: Bool?
+}
 
 /// Les demandes communes aux deux sortes de serveurs.
 public enum Mcp {
     public static let accueil: J = ["protocolVersion": "2025-06-18", "capabilities": [:], "clientInfo": ["name": "Working Bob", "version": "1"]]
     static func question(_ n: Int, _ m: String, _ p: J) -> J { ["jsonrpc": "2.0", "id": .nombre(String(n)), "method": .texte(m), "params": p] }
     static func rendre(_ j: J) throws -> J { if let e = j["error"], e != .nul { throw Panne("mcp", e["message"]?.string ?? "") }; return j["result"] ?? .nul }
-    public static func outils(_ r: J) -> [OutilMCP] { (r["tools"]?.array ?? []).compactMap { x in x["name"]?.string.map { OutilMCP(nom: $0, dit: String((x["description"]?.string ?? "").prefix(1000)), schema: (x["inputSchema"] ?? ["type": "object", "properties": [:]]).ecrit) } } }
+    public static func outils(_ r: J) -> [OutilMCP] { (r["tools"]?.array ?? []).compactMap { x in x["name"]?.string.map { OutilMCP(nom: $0, dit: String((x["description"]?.string ?? "").prefix(1000)), schema: (x["inputSchema"] ?? ["type": "object", "properties": [:]]).ecrit, lecture: x["annotations"]?["readOnlyHint"]?.bool == true && x["annotations"]?["destructiveHint"]?.bool != true ? true : nil) } } }
     /// Le texte rendu par un outil.
     public static func texte(_ r: J) throws -> String {
         let t = (r["content"]?.array ?? []).map { $0["text"]?.string ?? $0["resource"]?["text"]?.string ?? "[\($0["type"]?.string ?? "?")]" }.joined(separator: "\n"), x = t.isEmpty ? r["structuredContent"]?.ecrit ?? "" : t
@@ -86,10 +90,10 @@ public enum Mcp {
 
 /// Un serveur MCP à une adresse Internet (« streamable HTTP »).
 public actor McpDistant {
-    let url: URL, cle: String?, envoyer: GitHub.Envoi; private var session: String?, n = 0, pret = false
-    public init(_ u: URL, cle: String?, envoyer: @escaping GitHub.Envoi = GitHub.internet) { url = u; self.cle = cle; self.envoyer = envoyer }
+    let url: URL, cle: String?, envoyer: GitHub.Envoi, delai: Double; private var session: String?, n = 0, pret = false
+    public init(_ u: URL, cle: String?, delai: Double = 120, envoyer: @escaping GitHub.Envoi = GitHub.internet) { url = u; self.cle = cle; self.delai = delai; self.envoyer = envoyer }
     private func poste(_ c: J) async throws -> J {
-        var q = URLRequest(url: url, timeoutInterval: 120); q.httpMethod = "POST"; q.httpBody = Data(c.ecrit.utf8)
+        var q = URLRequest(url: url, timeoutInterval: delai); q.httpMethod = "POST"; q.httpBody = Data(c.ecrit.utf8)
         for (k, v) in ["Content-Type": "application/json", "Accept": "application/json, text/event-stream", "MCP-Protocol-Version": "2025-06-18"] { q.setValue(v, forHTTPHeaderField: k) }
         if let cle { q.setValue("Bearer " + cle, forHTTPHeaderField: "Authorization") }; if let session { q.setValue(session, forHTTPHeaderField: "Mcp-Session-Id") }
         let (s, d) = try await envoyer(q); if s == 401 || s == 403 { throw Panne("mcpcle") }; guard 200..<300 ~= s else { pret = false; session = nil; throw Panne("mcp", "HTTP \(s)") }
@@ -116,7 +120,7 @@ final class McpLocal: @unchecked Sendable {
     }
     static func fermer(_ id: String) { verrou.withLock { vifs.removeValue(forKey: id) }?.p.terminate() }
     private init(_ id: String, _ c: String, _ env: [String: String]) throws {
-        let sortie = Pipe(), panne = Pipe(); p.executableURL = URL(fileURLWithPath: Machine.coquille()); p.arguments = ["-lc", "exec " + c]
+        let sortie = Pipe(), panne = Pipe(); p.executableURL = URL(fileURLWithPath: Machine.coquille(lue: true)); p.arguments = ["-lc", "exec " + c]
         p.environment = Machine.environnement().merging(env) { $1 }; p.standardInput = entree; p.standardOutput = sortie; p.standardError = panne
         sortie.fileHandleForReading.readabilityHandler = { [weak self] h in let d = h.availableData; if d.isEmpty { h.readabilityHandler = nil } else { self?.lu(d) } }
         panne.fileHandleForReading.readabilityHandler = { [weak self] h in let d = h.availableData; if d.isEmpty { h.readabilityHandler = nil } else { self.map { s in s.v.withLock { s.erreur = Data((s.erreur + d).suffix(2000)) } } } }

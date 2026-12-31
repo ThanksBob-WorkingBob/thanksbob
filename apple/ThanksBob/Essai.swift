@@ -30,7 +30,7 @@ enum Essai {
         func attendre(_ s: Int, _ fini: () -> Bool) async { for _ in 0..<(s * 5) where !fini() { try? await Task.sleep(for: .milliseconds(200)) } }
         await attendre(10) { Delegue.actuel?.chantier != nil }
         guard let c = Delegue.actuel?.chantier else { dire("RATÉ Working Bob ne s’ouvre pas"); return true }
-        dire("langue \(Langue.ici) : \(L("Nouveau travail"))")
+        dire("langue \(Langue.ici) : \(L("Nouvelle discussion"))")
         c.donnees = SauvegardeCode(); c.accueillir()
         if sorte == "accueil" { return true }
         dire("version \(Version.ici), mémoire \(Modele.memoireAppareil) Go, IA conseillée \(Modele.conseille.nom)")

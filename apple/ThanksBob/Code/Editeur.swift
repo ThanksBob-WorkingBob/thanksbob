@@ -33,7 +33,7 @@ struct Editeur: NSViewRepresentable {
             if reste.isEmpty, !f.contains("\n") { s.draw(at: q.origin); return }
             // Plusieurs lignes, ou du texte après le curseur : une petite carte dessous, pour ne rien cacher.
             let b = s.size(), k = NSRect(x: q.minX - 6, y: q.maxY + 2, width: b.width + 12, height: b.height + 8), o = NSBezierPath(roundedRect: k, xRadius: 7, yRadius: 7)
-            NSColor(Palette.nuit).setFill(); o.fill(); NSColor(Palette.trait).setStroke(); o.stroke(); s.draw(at: NSPoint(x: k.minX + 6, y: k.minY + 4))
+            NSColor(Palette.nuit).setFill(); o.fill(); s.draw(at: NSPoint(x: k.minX + 6, y: k.minY + 4))
         }
         private func firstRect(_ p: Int, _ m: NSLayoutManager, _ c: NSTextContainer) -> NSRect {
             let o = textContainerOrigin, t = string as NSString

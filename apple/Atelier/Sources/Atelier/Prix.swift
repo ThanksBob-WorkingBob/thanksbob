@@ -10,6 +10,11 @@ public enum Fournisseur: String, Codable, CaseIterable, Sendable, Identifiable {
     var base: String? { switch self { case .anthropic, .openai: nil; case .google: "https://generativelanguage.googleapis.com/v1beta/openai"; case .mistral: "https://api.mistral.ai/v1"; case .xai: "https://api.x.ai/v1"; case .deepseek: "https://api.deepseek.com"; case .groq: "https://api.groq.com/openai/v1"; case .openrouter: "https://openrouter.ai/api/v1" } }
     /// Les images ne sont lues que par certaines IA de ces fournisseurs.
     public var voit: Bool { [.anthropic, .openai, .google].contains(self) }
+    /// À qui est cette clé, d'après sa forme. « github » pour GitHub, rien si on ne sait pas.
+    public static func deviner(_ c: String) -> String? {
+        let l = [(#"^sk-ant-[\w-]{20,}$"#, "anthropic"), (#"^sk-or-[\w-]{20,}$"#, "openrouter"), (#"^gsk_\w{20,}$"#, "groq"), (#"^xai-[\w-]{20,}$"#, "xai"), (#"^(AIza|AQ\.)[\w.-]{30,}$"#, "google"), (#"^sk-[0-9a-f]{32}$"#, "deepseek"), (#"^sk-[\w-]{20,}$"#, "openai"), (#"^(github_pat_|gh[a-z]_)\w{20,}$"#, "github"), (#"^[A-Za-z0-9]{32}$"#, "mistral")]
+        return l.first { R($0.0, []).trouve(c) }?.1
+    }
     /// Une clé de l'autre fournisseur, ou un morceau de clé, ne part jamais.
     public func forme(_ c: String) -> Bool {
         let f = switch self { case .anthropic: #"^sk-ant-[\w-]{20,}$"#; case .openai: #"^sk-(?!ant-|or-)[\w-]{20,}$"#; case .google: #"^[\w.-]{30,}$"#; case .mistral: #"^(?!sk-|gsk_|xai-|gh[a-z]_|github_)[\w-]{20,}$"#; case .xai: #"^xai-[\w-]{20,}$"#; case .deepseek: #"^sk-(?!ant-|or-|proj-)[\w-]{20,}$"#; case .groq: #"^gsk_\w{20,}$"#; case .openrouter: #"^sk-or-[\w-]{20,}$"# }
@@ -105,6 +110,10 @@ public struct Journal: Codable, Equatable, Sendable {
         mutating func plus(_ l: Ligne) { fois += l.fois; u = u + l.u; dollars += l.dollars; connu = connu && l.connu; estime = estime || l.estime }
     }
     public var jours: [String: [String: Ligne]] = [:]
+    /// Les 24 dernières heures, une case par heure. Absentes d'une sauvegarde plus ancienne.
+    public var heures: [String: [String: Ligne]]?
+    /// La case d'une heure : « 2026-12-31T09 ». Dans un relevé, elle se distingue d'un jour par sa longueur.
+    public static func heure(_ d: Date = Date()) -> String { jour(d) + String(format: "T%02d", Calendar(identifier: .gregorian).component(.hour, from: d)) }
     public init() {}
     public static func jour(_ d: Date = Date(), moins: Int = 0) -> String {
         let c = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: d.addingTimeInterval(-Double(moins) * 86400))
@@ -116,6 +125,7 @@ public struct Journal: Codable, Equatable, Sendable {
     @discardableResult public mutating func noter(_ id: String, _ u: Tokens, gratuit: Bool = false, estime: Bool = false) -> Double? {
         let d = gratuit ? 0 : Prix.cout(id, u); var l = Ligne(); l.fois = 1; l.u = u; l.dollars = d ?? 0; l.connu = d != nil; l.estime = estime
         jours[Journal.jour(), default: [:]][id, default: Ligne()].plus(l)
+        var h = heures ?? [:]; h[Journal.heure(), default: [:]][id, default: Ligne()].plus(l); let hier = Journal.heure(Date(timeIntervalSinceNow: -86400)); heures = h.filter { $0.key >= hier }
         let vieux = Journal.jour(moins: 92); jours = jours.filter { $0.key >= vieux }
         return d
     }

@@ -4,12 +4,12 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 /** À augmenter quand le sens change : chacun relit et accepte de nouveau. */
-export const EDITION = 1;
+export const EDITION = 2;
 export const conditions = L => [
   [L`L’application`, L`Thanks Bob fait fonctionner des IA sur votre ordinateur. L’application est gratuite. Si vous branchez une IA avec votre propre compte, son fournisseur vous facture directement.`],
   [L`Les réponses des IA`, L`Une IA peut se tromper. Vérifiez avant de suivre un conseil de santé, d’argent ou de droit, et relisez le code avant de vous en servir.`],
-  [L`Vos fichiers`, L`L’application lit les dossiers et les fichiers que vous ouvrez. Bob demande votre accord avant de les modifier, sauf si vous choisissez « Écrire directement ». Une nouvelle commande de Bob demande toujours votre accord. Gardez une copie de ce qui est important.`],
-  [L`Vos données`, L`Vos discussions restent sur cet ordinateur. Elles en sortent seulement si vous utilisez une IA en ligne, la recherche sur Internet, une application reliée ou la copie entre vos appareils.`],
+  [L`Vos fichiers`, L`L’application lit les dossiers et les fichiers que vous ouvrez. Dans un dépôt, Bob modifie les fichiers et lance les commandes courantes sans demander. Il demande avant d’effacer en masse, de publier, d’installer depuis Internet ou d’agir hors du dépôt. Vous pouvez choisir qu’il demande à chaque fois, ou jamais. Gardez une sauvegarde de ce qui est important.`],
+  [L`Vos données`, L`Vos discussions restent sur cet ordinateur. Elles en sortent seulement si vous utilisez une IA en ligne, la recherche sur Internet, une application reliée ou la synchronisation entre vos appareils.`],
   [L`Les téléchargements`, L`Une IA se télécharge seulement quand vous le demandez. Elle peut peser plusieurs gigaoctets. Chaque IA a sa propre licence, indiquée dans l’application.`],
   [L`Votre usage`, L`N’utilisez pas l’application pour nuire à quelqu’un ou pour faire ce que la loi interdit.`],
 ];

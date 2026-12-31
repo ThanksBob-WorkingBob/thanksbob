@@ -23,6 +23,11 @@ export const copies = ({ git, aGit, inscrire, numero, oublier, dossiers }) => {
     const base = u || await git(r, ['rev-parse', '--abbrev-ref', 'origin/HEAD']).then(x => x.trim(), () => ''); if (!base || base.startsWith('-') || !base.includes('/')) return '';
     await git(r, ['fetch', '--quiet', base.split('/')[0]], { long: 1 }).catch(() => {}); return base;
   };
+  /** La branche choisie pour commencer (réglage d'un classeur) : la version en ligne si elle existe, sinon celle de l'ordinateur. */
+  const partirDe = async (r, b) => {
+    if (!NOM.test(b) || b.includes('..')) refus('base'); const la = x => git(r, ['rev-parse', '--verify', '--quiet', x + '^{commit}']).then(y => !!y.trim(), () => false);
+    await git(r, ['fetch', '--quiet', 'origin', '--', b], { long: 1 }).catch(() => {}); for (const [x, y] of [['refs/remotes/origin/' + b, 'origin/' + b], ['refs/heads/' + b, b]]) if (await la(x)) return y; return refus('base');
+  };
   /** Ce que Git ne copie pas et qu'il faut pour travailler tout de suite. Les fichiers sont partagés par le disque quand il sait le faire. */
   const preparer = async (de, vers) => { for (const n of ['node_modules', '.venv']) if (existsSync(join(de, n)) && !existsSync(join(vers, n))) await cp(join(de, n), join(vers, n), { recursive: true, mode: constants.COPYFILE_FICLONE, verbatimSymlinks: true }).catch(e => console.error(e.message)); for (const n of ['.env', '.env.local']) if (existsSync(join(de, n)) && !existsSync(join(vers, n))) await copyFile(join(de, n), join(vers, n)).catch(() => {}); };
   return {
@@ -35,7 +40,7 @@ export const copies = ({ git, aGit, inscrire, numero, oublier, dossiers }) => {
     const r = await aGit(id); if (typeof b !== 'string' || !NOM.test(b) || b.includes('..')) refus('nom');
     const haut = await realpath((await git(r, ['rev-parse', '--show-toplevel'])).trim()), ou = typeof o.ou === 'string' && o.ou.trim() ? resolve(o.ou.trim().replace(/^~(?=$|[\\/])/, homedir())) : '';
     if (ou) { if (!isAbsolute(o.ou.trim().replace(/^~(?=$|[\\/])/, homedir())) || dirname(ou) === ou) refus('chemin'); await mkdir(ou, { recursive: true }); }
-    const d = dossierCopie(haut, b, ou); if (existsSync(d)) refus('existe'); const base = neuve && o.distant ? await distante(r) : '';
+    const d = dossierCopie(haut, b, ou); if (existsSync(d)) refus('existe'); const base = neuve ? typeof o.base === 'string' && o.base ? await partirDe(r, o.base) : o.distant ? await distante(r) : '' : '';
     await git(r, ['worktree', 'add', ...neuve ? ['-b', b, ...base ? ['--no-track'] : [], '--', d, ...base ? [base] : []] : ['--', d, b]], { long: 1 });
     const c = await realpath(d); if (o.vite) await preparer(haut, c); return { id: inscrire(c, r), nom: basename(c) };
   },

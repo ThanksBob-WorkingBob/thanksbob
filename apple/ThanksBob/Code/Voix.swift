@@ -39,7 +39,10 @@ final class Voix: NSObject, AVSpeechSynthesizerDelegate {
     @ObservationIgnored private var ouvre = false
     @ObservationIgnored private var guet: Task<Void, Never>?
     @ObservationIgnored private let bouche = AVSpeechSynthesizer()
-    @ObservationIgnored private var suite: (() -> Void)?
+    @ObservationIgnored let enceinte = Enceinte()
+    /// La phrase que la voix du Mac dit en ce moment, et la lecture en cours.
+    @ObservationIgnored private var dite: ObjectIdentifier?
+    @ObservationIgnored private var parole: Task<Void, Never>?
     override init() { super.init(); bouche.delegate = self }
 
     /// Pour les essais : ce que la voix fait à cet instant.
@@ -100,7 +103,7 @@ final class Voix: NSObject, AVSpeechSynthesizerDelegate {
     }
     /// Ce qui suit l'ouverture du micro. Les essais commencent ici, sans micro.
     func demarrer(_ m: Moment) {
-        obeie = false; dits = []; partiel = ""; pause = false; bob = false; pense = false; moment = m; fil = m == .appel ? chantier?.fil?.id : nil; ecouter()
+        obeie = false; dits = []; partiel = ""; pause = false; bob = false; pense = false; moment = m; fil = m == .appel ? chantier?.fil?.id : nil; ecouter(); if m == .appel { chauffer() }
         guet = Task { [weak self] in while !Task.isCancelled { try? await Task.sleep(for: .milliseconds(100)); self?.guetter() } }
     }
     private func pret() async -> String? {
@@ -182,7 +185,7 @@ final class Voix: NSObject, AVSpeechSynthesizerDelegate {
         if chantier?.donnees.voix?.yaps != false { chantier?.donnees.yaps = Yap.garder(t, dans: chantier?.donnees.yaps) }
     }
     func basculerPause() {
-        if moment == .lit { pause.toggle(); if pause { bouche.pauseSpeaking(at: .word) } else { bouche.continueSpeaking() }; return }
+        if moment == .lit { pause.toggle(); if pause { bouche.pauseSpeaking(at: .word) } else { bouche.continueSpeaking() }; enceinte.pause = pause; return }
         if !pause, moment == .yap, !partiel.isEmpty { let r = partiel; partiel = ""; phrase(r) }
         if !pause, moment == .yap, !duMac, let s = coupe.finir() { transcrire(s) }
         pause.toggle(); ecouter()
@@ -190,7 +193,7 @@ final class Voix: NSObject, AVSpeechSynthesizerDelegate {
 
     // MARK: Appel
 
-    func raccrocher() { guard moment == .appel else { return }; fermer(); suite = nil; bouche.stopSpeaking(at: .immediate); moment = .repos; pause = false; bob = false; pense = false; fil = nil }
+    func raccrocher() { guard moment == .appel else { return }; fermer(); silence(); moment = .repos; pause = false; bob = false; pense = false; fil = nil }
     private func demander(_ t: String) {
         guard let c = chantier else { return }
         if let f = fil, c.occupe(f) { montrer(t, fini: true); return }
@@ -211,12 +214,21 @@ final class Voix: NSObject, AVSpeechSynthesizerDelegate {
 
     // MARK: La voix de Bob
 
-    private func parler(_ t: String, _ apres: @escaping () -> Void) {
-        bouche.stopSpeaking(at: .immediate); guard !t.isEmpty else { return apres() }
-        let u = AVSpeechUtterance(string: t), l = AVSpeechSynthesisVoice.speechVoices().filter { $0.language == Langue.voix }; u.rate = AVSpeechUtteranceDefaultSpeechRate * Float(chantier?.donnees.voix?.vitesse ?? 1); u.voice = chantier?.aise.voix.flatMap(AVSpeechSynthesisVoice.init(identifier:)) ?? l.max { $0.quality.rawValue < $1.quality.rawValue } ?? AVSpeechSynthesisVoice(language: Langue.voix)
-        suite = apres; bob = true; pause = false; bouche.speak(u)
+    private func parler(_ t: String, langue: String = "", _ apres: @escaping () -> Void) {
+        silence(); guard !t.isEmpty else { return apres() }; bob = true; pause = false
+        parole = Task { [weak self] in do { try await self?.direTout(t, langue: langue) } catch { return }; guard !Task.isCancelled, let self, self.bob else { return }; self.bob = false; self.parole = nil; apres() }
     }
-    func exemple() { quitter(); moment = .lit; parler(L("Bonjour, je suis Bob. Voici ma voix.")) { [weak self] in self?.moment = .repos } }
+    /// Une phrase dite par la voix du Mac.
+    func duMac(_ t: String, _ l: String) async throws {
+        let u = AVSpeechUtterance(string: t), toutes = AVSpeechSynthesisVoice.speechVoices(), reg = l == Langue.ici ? Langue.voix : ["fr": "fr-FR", "en": "en-US"][l] ?? Langue.voix
+        u.rate = AVSpeechUtteranceDefaultSpeechRate * Float(chantier?.donnees.voix?.vitesse ?? 1); u.voice = (l == Langue.ici ? chantier?.aise.voix.flatMap(AVSpeechSynthesisVoice.init(identifier:)) : nil) ?? toutes.filter { $0.language == reg }.max { $0.quality.rawValue < $1.quality.rawValue } ?? AVSpeechSynthesisVoice(language: reg)
+        let n = ObjectIdentifier(u); dite = n; bouche.speak(u); var s = 0.0
+        // Certaines voix ne disent jamais qu'elles ont fini : passé un temps large, on continue.
+        while dite == n { try await Task.sleep(for: .milliseconds(40)); if !pause { s += 0.04 }; if s > 8 + Double(t.count) * 0.2 { bouche.stopSpeaking(at: .immediate); dite = nil } }
+    }
+    /// Plus rien ne se dit, quelle que soit la voix.
+    private func silence() { parole?.cancel(); parole = nil; dite = nil; bouche.stopSpeaking(at: .immediate); enceinte.taire(); VoixLocale.commune.taire() }
+    func exemple(_ l: String = "") { quitter(); moment = .lit; parler(l == "en" && Langue.ici != "en" ? "Hello, I am Bob. This is my voice." : l == "fr" && Langue.ici != "fr" ? "Bonjour, je suis Bob. Voici ma voix." : L("Bonjour, je suis Bob. Voici ma voix."), langue: l) { [weak self] in self?.moment = .repos } }
     /// Lit une réponse, sans son code.
     func lire(_ t: String, _ id: UUID) {
         if lue == id { return taire() }; quitter(); let x = Ordre.dire(t); guard !x.isEmpty else { return }
@@ -237,8 +249,10 @@ final class Voix: NSObject, AVSpeechSynthesizerDelegate {
         l.append(Ordre.dire(g.texte)); if !f.attente.isEmpty { l.append(L("Les changements vous attendent à l’écran : c’est à vous de cliquer.")) }
         return l.joined(separator: "\n")
     }
-    func taire() { suite = nil; bouche.stopSpeaking(at: .immediate); bob = false; pause = false; lue = nil; if moment == .lit { moment = .repos } }
-    nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didFinish u: AVSpeechUtterance) { Task { @MainActor in guard !self.bouche.isSpeaking, self.bob else { return }; self.bob = false; let f = self.suite; self.suite = nil; f?() } }
+    func taire() { silence(); bob = false; pause = false; lue = nil; if moment == .lit { moment = .repos } }
+    nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didFinish u: AVSpeechUtterance) { finie(ObjectIdentifier(u)) }
+    nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didCancel u: AVSpeechUtterance) { finie(ObjectIdentifier(u)) }
+    nonisolated private func finie(_ n: ObjectIdentifier) { Task { @MainActor in if self.dite == n { self.dite = nil } } }
     // La voix du Mac ne se mesure pas : le ruban bat à chaque mot qu'elle annonce.
     nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, willSpeakRangeOfSpeechString r: NSRange, utterance u: AVSpeechUtterance) { Task { @MainActor in self.onde.battement = Date().timeIntervalSinceReferenceDate } }
 }
@@ -251,6 +265,8 @@ struct ReglagesVoix: Codable, Equatable {
     var barre = true, ordres = true, appel = true, raconte = true, yaps = true
     /// Qui écrit la dictée (rien : ce Mac), le nettoyage, le dictionnaire, la vitesse de la voix, et l'enregistrement envoyé tel quel.
     var moteur: String?, net: Bool?, dico: String?, vitesse: Double?, audio: Bool?
+    /// Qui parle (rien : ce Mac ; « ici » : une voix téléchargée ; sinon un service), la voix téléchargée de chaque langue, et celle de chaque service.
+    var qui: String?, gratuites: [String: String]?, services: [String: Parleur.Une]?
 }
 
 extension Chantier {
@@ -272,7 +288,7 @@ extension Chantier {
         case .projet: return dit(L("Un projet n’est pas un dépôt. Pour ouvrir du code, dites « dépôt »."))
         case .neuve(let d, let b):
             let p = d.isEmpty ? projet ?? donnees.projets.last : trouver(d); guard let p else { return dit(d.isEmpty ? L("Ouvrez d’abord un dépôt.") : L("Je ne trouve pas le dépôt « \(d) ».")) }
-            nouveau(p.id); return b.isEmpty ? dit(L("Nouvelle session dans \(p.nom).")) : await changer(b, neuve: false)
+            nouveau(p.id); return b.isEmpty ? dit(L("Nouvelle discussion dans \(p.nom).")) : await changer(b, neuve: false)
         case .depot(let d, let b): guard let p = trouver(d) else { return dit(L("Je ne trouve pas le dépôt « \(d) »."))}; nouveau(p.id); return b.isEmpty ? dit(L("Dépôt \(p.nom).")) : await changer(b, neuve: false)
         case .ajoute(let d):
             guard let p = trouver(d) else { return dit(L("Je ne trouve pas le dépôt « \(d) ».")) }; guard let f = fil else { return dit(L("Ouvrez d’abord un dépôt.")) }
@@ -300,6 +316,9 @@ extension Chantier {
             case .suivante, .precedente: let l = donnees.fils.filter { $0.essaiDe == nil && !$0.messages.isEmpty }; if !l.isEmpty { let i = l.firstIndex { $0.id == fil?.id } ?? 0; aller(l[(i + (g == .suivante ? 1 : -1) + l.count) % l.count].id) }
             case .arreter: if let f = fil { arreter(f.id) }
             }
+        case .lanceAgent(let n):
+            guard !n.isEmpty else { listeAgents = true; return "" }; guard let t = Ordre.proche(n, (donnees.taches ?? []).map { ($0.titre, $0) }) else { return dit(L("Je ne trouve pas l’agent « \(n) ».")) }; lancerTache(t); return dit(L("Agent lancé : \(t.titre)"))
+        case .agentNeuf: faire("agentneuf")
         case .envoie, .efface: NotificationCenter.default.post(name: .ecrit, object: o == .envoie ? "envoie" : "efface")
         case .retour: accueillir()
         case .aide: Voix.commune.aide = true

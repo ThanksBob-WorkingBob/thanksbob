@@ -9,6 +9,7 @@ import CryptoKit
 /// Relier un service sans clé à copier : la personne se connecte sur son site (OAuth 2.1 avec PKCE).
 public struct Connexion: Codable, Equatable, Sendable {
     public var jeton: String, neuf: String?, fin: Date?, client: String, adresse: String, secret: String?
+    public init(jeton: String, neuf: String?, fin: Date?, client: String, adresse: String, secret: String?) { self.jeton = jeton; self.neuf = neuf; self.fin = fin; self.client = client; self.adresse = adresse; self.secret = secret }
     public static let retour = "thanksbob://connexion"
     static func net(_ t: String?) -> URL? { t.flatMap { URL(string: $0) }.flatMap { $0.scheme == "https" && $0.host != nil ? $0 : nil } }
     static func alea(_ n: Int = 32) -> String { b64(Data((0..<n).map { _ in UInt8.random(in: 0...255) })) }

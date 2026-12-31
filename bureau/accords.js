@@ -42,5 +42,9 @@ export function accords({ L, fenetre }) {
     if (x.response !== 0) return false;
     garder({ [k]: true }); return true;
   }
-  return { accepte, permis, demande, ouvrir };
+  /** Les commandes que la personne a toujours autorisées, dépôt par dépôt (son dossier). Le mot exact, rien d'approchant. */
+  const toujours = d => { const l = lire().cmds?.[d]; return Array.isArray(l) ? l : []; };
+  const autoriser = (d, cmd) => { if (!toujours(d).includes(cmd)) garder({ cmds: { ...lire().cmds, [d]: [...toujours(d), cmd].slice(-200) } }); };
+  const oublier = (d, cmd) => { const cmds = { ...lire().cmds, [d]: toujours(d).filter(x => x !== cmd) }; if (!cmds[d].length) delete cmds[d]; garder({ cmds }); };
+  return { accepte, permis, demande, ouvrir, donner: k => garder({ [k]: true }), toujours, autoriser, oublier, toutes: () => Object.keys(lire().cmds || {}).flatMap(d => toujours(d).map(c => [d, c])) };
 }

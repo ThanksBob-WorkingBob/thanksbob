@@ -37,6 +37,7 @@
       "principal.js",
       "atelier.js",
       "cli.js",
+      "risque.js",
       "machine.js",
       "copies.js",
       "points.js",

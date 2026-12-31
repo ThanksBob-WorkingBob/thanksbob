@@ -97,6 +97,19 @@ Tout se passe dans « Paramètres », « Compte ». Les deux sont facultatifs : 
 - Pour que la base refuse aussi une session sans ce code, collez de nouveau [`supabase/installer.sql`](supabase/installer.sql) dans « SQL Editor », puis « Run ».
 - Une personne a perdu son téléphone et sa clé : vérifiez que c'est bien elle, puis, dans « SQL Editor » : `delete from auth.mfa_factors where user_id = (select id from auth.users where email = '…');`. Elle se reconnecte par mail et peut réactiver la protection.
 
+## 10. Partager un classeur
+
+Dans Working Bob, une personne peut inviter d'autres personnes dans un classeur, avec le droit de lire ou de modifier. La ligne « Partager ce classeur » n'apparaît qu'une fois les tables installées.
+
+Pour l'installer : dans Supabase, « SQL Editor », collez à nouveau le contenu de [`supabase/installer.sql`](supabase/installer.sql), puis « Run ». Ce qui était déjà installé ne change pas.
+
+- Voyagent : nom, instructions, souvenirs du classeur, dépôts GitHub, textes des fichiers de référence, et les discussions partagées une à une. Restent sur l'appareil : dossiers, images, documents joints, réglages et coûts.
+- L'appareil chiffre tout. La clé est dans le code d'invitation, que la personne donne elle-même : Supabase ne la reçoit jamais. Il voit seulement qui est dans quel classeur, avec quel droit.
+- Une invitation sert une fois, pendant 7 jours. 30 personnes par classeur, 50 classeurs partagés par personne.
+- Une personne retirée ne reçoit plus rien, mais garde ce qu'elle avait déjà reçu.
+
+Le code est dans `docs/js/partage-classeur.js`. `essais/partages.sql` vérifie les droits dans une base à jeter.
+
 ## L'abonnement
 
 Il reste caché tant que `ABONNEMENT` vaut `false` dans `docs/js/config.js`. Pour le vendre : [ABONNEMENT.md](ABONNEMENT.md).

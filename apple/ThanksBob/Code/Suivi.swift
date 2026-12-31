@@ -15,7 +15,13 @@ struct SigneVue: View {
     @MainActor private static func image(_ s: Signe) -> NSImage {
         if let i = images[s] { return i }; let i = NSImage(data: Data(s.svg.utf8)) ?? NSImage(); i.isTemplate = true; images[s] = i; return i
     }
-    private var couleur: Color { switch s.couleur { case "bleu": .blue; case "orange": .orange; case "vert": Palette.vert; case "rouge": Palette.rouge; case "violet": .purple; default: Palette.doux } }
+    /// Les teintes de GitHub (demande du propriétaire) : vert ouverte, violet réunie, rouge fermée, gris brouillon, jaune en attente.
+    private var couleur: Color { Self.teinte(s.couleur) }
+    static func teinte(_ n: String) -> Color {
+        let c = Palette.t.clair
+        let t: UInt32 = switch n { case "bleu": c ? 0x0969da : 0x58a6ff; case "orange": c ? 0x9a6700 : 0xd29922; case "vert": c ? 0x1a7f37 : 0x3fb950; case "rouge": c ? 0xcf222e : 0xf85149; case "violet": c ? 0x8250df : 0xa371f7; default: c ? 0x656d76 : 0x8b949e }
+        return Palette.couleur(t)
+    }
     var body: some View {
         Image(nsImage: Self.image(s)).resizable().renderingMode(.template).scaledToFit().foregroundStyle(couleur).frame(width: cote, height: cote)
             .rotationEffect(.degrees(tourne ? 360 : 0)).animation(tourne ? .linear(duration: 1.1).repeatForever(autoreverses: false) : nil, value: tourne)
@@ -27,13 +33,13 @@ extension Signe {
     var nom: String {
         switch self {
         case .run: L("En cours"); case .quest: L("Attend votre réponse"); case .ok: L("C’est bon"); case .rate: L("Pas bon"); case .cle: L("Attend votre accord"); case .plan: L("Plan à valider"); case .oeil: L("Fichiers à relire"); case .stop: L("Arrêté par vous"); case .lune: L("Reprend plus tard"); case .sable: L("En file")
-        case .bulle: L("Sans dépôt"); case .dossier: L("Dossier sans Git"); case .branche: L("Branche"); case .copie: L("Copie à part"); case .brouillon: L("Pull request en brouillon"); case .ouverte: L("Pull request ouverte"); case .verif: L("Vérifications"); case .prete: L("Prête à fusionner"); case .conflit: L("En conflit"); case .fusion: L("Fusionnée"); case .fermee: L("Fermée sans fusion")
+        case .bulle: L("Sans dépôt"); case .dossier: L("Dossier sans Git"); case .branche: L("Branche"); case .copie: L("Worktree"); case .brouillon: L("Pull request en brouillon"); case .ouverte: L("Pull request ouverte"); case .verif: L("Vérifications"); case .prete: L("Prête à fusionner"); case .conflit: L("En conflit"); case .fusion: L("Fusionnée"); case .fermee: L("Fermée sans fusion")
         }
     }
     var dit: String {
         switch self {
-        case .run: L("L’IA travaille."); case .quest: L("L’IA vous a posé une question."); case .ok: L("Terminé, et vous ne l’avez pas encore ouvert."); case .rate: L("L’IA n’a pas pu finir."); case .cle: L("L’IA est arrêtée tant que vous ne cliquez pas."); case .plan: L("Bob a proposé un plan. Rien n’est changé."); case .oeil: L("Des changements attendent votre accord."); case .stop: L("Vous avez appuyé sur Stop."); case .lune: L("Limite de l’IA atteinte : Bob réessaie seul."); case .sable: L("Attend que l’autre session ait fini.")
-        case .bulle: L("Une simple discussion."); case .dossier: L("Pas de branche ici."); case .branche: L("Le travail est sur une branche."); case .copie: L("La session a sa propre copie du dépôt."); case .brouillon: L("Proposée, pas encore finie."); case .ouverte: L("Proposée sur GitHub."); case .verif: L("Des essais tournent encore ou ne passent pas."); case .prete: L("Tout est passé, sans conflit."); case .conflit: L("Quelqu’un a changé les mêmes lignes."); case .fusion: L("Le travail est dans la branche visée."); case .fermee: L("La proposition n’a pas été gardée.")
+        case .run: L("L’IA travaille."); case .quest: L("L’IA vous a posé une question."); case .ok: L("Terminé, et vous ne l’avez pas encore ouvert."); case .rate: L("L’IA n’a pas pu finir."); case .cle: L("L’IA est arrêtée tant que vous ne cliquez pas."); case .plan: L("Bob a proposé un plan. Rien n’est changé."); case .oeil: L("Des changements attendent votre accord."); case .stop: L("Vous avez appuyé sur Stop."); case .lune: L("Limite de l’IA atteinte : Bob réessaie seul."); case .sable: L("Attend que l’autre discussion ait fini.")
+        case .bulle: L("Une simple discussion."); case .dossier: L("Pas de branche ici."); case .branche: L("Le travail est sur une branche."); case .copie: L("La discussion a sa propre copie du dépôt."); case .brouillon: L("Proposée, pas encore finie."); case .ouverte: L("Proposée sur GitHub."); case .verif: L("Des essais tournent encore ou ne passent pas."); case .prete: L("Tout est passé, sans conflit."); case .conflit: L("Quelqu’un a changé les mêmes lignes."); case .fusion: L("Le travail est dans la branche visée."); case .fermee: L("La proposition n’a pas été gardée.")
         }
     }
 }
@@ -60,7 +66,7 @@ extension Chantier {
         if f.arret == true { return recent ? .stop : nil }
         if r.panne == true { return .rate }
         if !f.attente.isEmpty { return .oeil }
-        if f.suite?.isEmpty == false { return .sable }
+        if !files.liste(f.id).isEmpty { return .sable }
         if recent, r.plan == true { return .plan }
         if recent, Preferences.question(r.texte) { return .quest }
         return f.neuf == true ? .ok : nil
@@ -68,10 +74,10 @@ extension Chantier {
     /// Le logo de gauche : la pull request si elle est connue, sinon la branche.
     func branche(_ f: Fil) -> Signe {
         if let e = f.prEtat { return e }; let p = donnees.projets.first { $0.id == f.projet }
-        return p?.copieDe != nil ? .copie : p?.sansGit == true ? .dossier : .branche
+        return p?.copieDe != nil ? .copie : p?.loin == nil && p?.sansGit == true ? .dossier : .branche
     }
     /// Un script du projet, dans un terminal ouvert dans son dossier.
-    func lancerScript(_ s: String, _ p: Projet) { donnees.bas = true; let x = Session(self, p.chemin, commande: s); sessions.append(x); session = x.id }
+    func lancerScript(_ s: String, _ p: Projet) { guard p.loin == nil else { return }; donnees.bas = true; let x = Session(self, p.chemin, commande: s); sessions.append(x); session = x.id }
     /// Les scripts écrits dans package.json, avec l'outil dont le projet se sert.
     func scripts(_ p: Projet) async -> [String] {
         let l: [Lecture] = (try? await Liaison.commune.faire(.lire(p.chemin, ["package.json", "pnpm-lock.yaml", "yarn.lock"]))) ?? []
@@ -103,6 +109,8 @@ extension Chantier {
 struct LigneFil: View {
     @Environment(Chantier.self) private var c
     let f: Fil
+    /// Ce que la recherche a trouvé dans ses messages.
+    var extrait: String? = nil
     @State private var dessus = false
     /// Le temps passé, comme sur PC.
     static func depuis(_ d: Date) -> String {
@@ -111,13 +119,14 @@ struct LigneFil: View {
     }
     var body: some View {
         let sans = c.aise.lignefil ?? [], plus = c.aise.lignefilplus ?? [], ia = c.ia(f.dernierModele)?.nom, e = sans.contains("etat") ? nil : c.etat(f), choisie = c.page == .fil(f.id)
-        let bas = [plus.contains("branche") ? f.surBranche : nil, plus.contains("ia") ? ia : nil].compactMap { $0 }.joined(separator: " · ")
+        let bas = extrait ?? [c.aise.lignes == "d" ? c.projet(f.projet).map { c.souche($0).nom } : nil, plus.contains("branche") || c.aise.lignes == "d" ? f.surBranche : nil, plus.contains("ia") ? ia : nil].compactMap { $0 }.joined(separator: " · ")
         Button { c.changer(f.id) { $0.revient = nil }; c.aller(f.id) } label: {
             HStack(spacing: 8) {
                 if !sans.contains("logo") { SigneVue(s: c.branche(f)) }
                 if plus.contains("logoia"), let ia { LogoIA(nom: ia, cote: 18) }
                 VStack(alignment: .leading, spacing: 0) { Text(c.voile(f.titre)).lineLimit(1); if !bas.isEmpty { Text(bas).font(.wb(size: 11)).foregroundStyle(Palette.doux).lineLimit(1) } }
                 Spacer(minLength: 0)
+                if c.projet(f.projet)?.loin != nil { Image(systemName: "cloud").font(.wb(size: 11)).foregroundStyle(Palette.doux).accessibilityLabel(L("Sur GitHub")).help(L("Sur GitHub")) }
                 if let e { SigneVue(s: e).id(e) } else if !sans.contains("heure"), let d = f.dernierAppel { Text(Self.depuis(d)).font(.wb(size: 11)).foregroundStyle(Palette.doux).lineLimit(1).fixedSize() }
             }
             .font(.wb(size: 13.5)).padding(.horizontal, 10).frame(minHeight: bas.isEmpty ? 34 : 42).background(choisie ? Palette.touche : dessus ? Palette.touche.opacity(0.5) : .clear, in: .rect(cornerRadius: 11, style: .continuous)).contentShape(.rect)
@@ -141,16 +150,16 @@ struct DetailsVue: View {
                 if !sans.contains("ia") {
                     titre(L("IA et confidentialité")); let x = c.ia(fil.modele) ?? c.ia
                     HStack(spacing: 8) { if let x { LogoIA(nom: x.nom, cote: 20); Text(x.nom).bold() } else { Text(L("L’IA la plus adaptée est choisie à chaque demande.")) } }
-                    if let x { Label(x.surCeMac ? L("Reste sur cet appareil") : L("Envoyé à \(x.abo?.chez ?? x.chez?.nom ?? x.nom)"), systemImage: x.surCeMac ? "lock.shield" : "cloud").foregroundStyle(Palette.doux) }
+                    if let x { Label(x.surCeMac ? L("Reste sur cet appareil") : L("Envoyé à \(x.serveur ? L("votre serveur") : x.abo?.chez ?? x.chez?.nom ?? x.nom)"), systemImage: x.surCeMac ? "lock.shield" : "cloud").foregroundStyle(Palette.doux) }
                 }
                 if !sans.contains("projet"), let p {
-                    titre(L("Projet")); Label { Text(c.voile(p.chemin)).lineLimit(2).truncationMode(.middle) } icon: { Image(systemName: p.image) }.help(p.chemin)
-                    geste("arrow.up.forward.app", L("Ouvrir le dossier")) { NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: p.chemin) }
+                    titre(L("Dépôt")); Label { Text(c.voile(p.lieu)).lineLimit(2).truncationMode(.middle) } icon: { Image(systemName: p.image) }.help(p.lieu)
+                    if let x = p.loin { Text(L("L’IA lit et modifie ce dépôt directement sur GitHub, sans dossier sur votre Mac.")).foregroundStyle(Palette.doux).fixedSize(horizontal: false, vertical: true); if let u = URL(string: "https://github.com/" + x.d) { Link(L("Voir sur GitHub"), destination: u) } } else { geste("arrow.up.forward.app", L("Ouvrir le dossier")) { NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: p.chemin) } }
                     if let g = c.git, c.projet?.id == p.id { geste("arrow.triangle.branch", (g.branche ?? "?") + (g.fichiers.isEmpty ? "" : " · \(g.fichiers.count)")) { c.donnees.droite = true; c.volet = .modifications } }
                     if let u = fil.pr.flatMap(URL.init(string:)) { HStack { SigneVue(s: c.branche(fil)); Link(L("Pull request"), destination: u) } }
-                    geste("gearshape", L("Régler ce projet")) { fermer(); c.regle = p }
+                    geste("gearshape", L("Régler ce dépôt")) { fermer(); c.regle = p }
                 }
-                if !sans.contains("scripts"), let p {
+                if !sans.contains("scripts"), let p, p.loin == nil {
                     titre(L("Scripts"))
                     ForEach(p.scripts ?? [], id: \.self) { s in HStack { geste("play", s) { fermer(); c.lancerScript(s, p) }; Bouton("xmark", L("Retirer")) { c.changerProjet(p.id) { $0.scripts?.removeAll { $0 == s } } } } }
                     ForEach(scripts, id: \.self) { s in geste("play", s) { fermer(); c.lancerScript(s, p) } }
@@ -180,19 +189,19 @@ struct RegleProjet: View {
     @State var p: Projet
     private static let images = ["folder", "chevron.left.forwardslash.chevron.right", "globe", "iphone", "server.rack", "sparkles", "heart", "cube", "paintpalette", "bubble.left"]
     var body: some View {
-        Feuille(L("Régler ce projet")) {
+        Feuille(L("Régler ce dépôt")) {
             Form {
-                TextField(L("Nom"), text: $p.nom, prompt: Text((p.chemin as NSString).lastPathComponent))
+                TextField(L("Nom"), text: $p.nom, prompt: Text(p.nomDepart))
                 LabeledContent(L("Icône")) { HStack(spacing: 2) { ForEach(Self.images, id: \.self) { i in Bouton(i, i, actif: p.image == i) { p.icone = i == "folder" ? nil : i } } } }
                 Picker(L("IA de départ"), selection: $p.ia) { Text(L("Comme partout")).tag(String?.none); ForEach(c.ias) { Text($0.nom).tag(Optional($0.id)) } }
-                Picker(L("Accès de Bob"), selection: $p.direct) { Text(L("Demander")).tag(false); Text(L("Écrire directement")).tag(true) }
-                VStack(alignment: .leading) { Text(L("Consignes")); TextField("", text: Binding { p.consignes ?? "" } set: { p.consignes = $0.isEmpty ? nil : String($0.prefix(2000)) }, prompt: Text(L("Par exemple : ce projet s’écrit en TypeScript")), axis: .vertical).labelsHidden().accessibilityLabel(L("Consignes")).lineLimit(3...8) }
-                Text(L("Ce qui suit ne vaut que pour ce projet, sur cet ordinateur.")).font(.callout).foregroundStyle(.secondary)
+                if p.loin == nil { Picker(L("Accès de Bob"), selection: $p.acces) { Text(L("Comme partout")).tag(String?.none); ForEach(Acces.allCases, id: \.self) { Text($0.court).tag(Optional($0.rawValue)) } } }
+                VStack(alignment: .leading) { Text(L("Instructions")); TextField("", text: Binding { p.consignes ?? "" } set: { p.consignes = $0.isEmpty ? nil : String($0.prefix(2000)) }, prompt: Text(L("Par exemple : ce dépôt s’écrit en TypeScript")), axis: .vertical).labelsHidden().accessibilityLabel(L("Instructions")).lineLimit(3...8) }
+                Text(L("Ce qui suit ne vaut que pour ce dépôt, sur cet ordinateur.")).font(.callout).foregroundStyle(.secondary)
             }
             .formStyle(.grouped).scrollContentBackground(.hidden).frame(height: 400)
         } bas: {
             Button(L("Annuler")) { fermer() }.buttonStyle(Second()).keyboardShortcut(.cancelAction)
-            Button(L("Enregistrer")) { let n = p.nom.trimmingCharacters(in: .whitespacesAndNewlines), q = p; c.changerProjet(p.id) { $0.nom = n.isEmpty ? (q.chemin as NSString).lastPathComponent : String(n.prefix(60)); $0.icone = q.icone; $0.ia = q.ia; $0.direct = q.direct; $0.consignes = q.consignes }; fermer() }.buttonStyle(Premier())
+            Button(L("Enregistrer")) { fermer(); c.accorder(p.acces.map(Acces.lu) ?? .auto) { let n = p.nom.trimmingCharacters(in: .whitespacesAndNewlines), q = p; c.changerProjet(p.id) { $0.nom = n.isEmpty ? q.nomDepart : String(n.prefix(60)); $0.icone = q.icone; $0.ia = q.ia; $0.acces = q.acces; $0.consignes = q.consignes } } }.buttonStyle(Premier())
         }
     }
 }
@@ -263,7 +272,7 @@ struct SuiviVue: View {
                 Picker(L("État"), selection: Binding { g.vue.ferme } set: { g.vue.ferme = $0; Task { await g.charger() } }) { Text(prs ? L("Ouvertes") : L("Ouverts")).tag(false); Text(prs ? L("Fermées") : L("Fermés")).tag(true) }.pickerStyle(.inline)
                 Picker(L("Genre"), selection: $g.vue.genre) { ForEach(genres, id: \.0) { Text($0.1).tag($0.0) } }.pickerStyle(.inline)
             }.modifier(Pastille())
-            Menu(g.vue.projet.isEmpty ? L("Projets") : g.vue.projet) { Picker(L("Projets"), selection: $g.vue.projet) { Text(L("Tous les projets")).tag(""); ForEach(Array(Set(tous.map(\.depot))).sorted(), id: \.self) { Text($0).tag($0) } }.pickerStyle(.inline) }.modifier(Pastille())
+            Menu(g.vue.projet.isEmpty ? L("Dépôts") : g.vue.projet) { Picker(L("Dépôts"), selection: $g.vue.projet) { Text(L("Tous les dépôts")).tag(""); ForEach(Array(Set(tous.map(\.depot))).sorted(), id: \.self) { Text($0).tag($0) } }.pickerStyle(.inline) }.modifier(Pastille())
             Menu(L("Vues")) {
                 Button(L("Tout voir")) { poser(VueSujets()) }
                 ForEach(g.vues, id: \.nom) { v in Button(v.nom) { poser(v) } }
@@ -273,7 +282,7 @@ struct SuiviVue: View {
         }
         .alert(L("Enregistrer cette vue"), isPresented: $nomme) { TextField(L("Nom"), text: $nom); Button(L("Annuler"), role: .cancel) {}; Button(L("Enregistrer")) { let n = String(nom.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40)); guard !n.isEmpty else { return }; var v = g.vue; v.nom = n; g.vues = Array((g.vues.filter { $0.nom != n } + [v]).suffix(20)); c.annonce = L("Vue enregistrée : \(n)") } } message: { Text(L("La recherche, le tri et les filtres d’aujourd’hui reviennent d’un clic.")) }
         if prs { groupe(L("Créées par moi"), l.filter { $0.auteur == moi }); groupe(L("Autres"), l.filter { $0.auteur != moi }) } else { groupe("GitHub", l) }
-        if l.isEmpty, !g.attend { Text(!tous.isEmpty ? L("Aucun résultat.") : prs ? L("Aucune pull request dans vos projets.") : L("Aucun ticket dans vos projets.")).foregroundStyle(Palette.doux) }
+        if l.isEmpty, !g.attend { Text(!tous.isEmpty ? L("Aucun résultat.") : prs ? L("Aucune pull request dans vos dépôts.") : L("Aucun ticket dans vos dépôts.")).foregroundStyle(Palette.doux) }
         if g.manque { Text(L("GitHub ne donne que les 100 plus récents de chaque compte.")).foregroundStyle(Palette.doux) }
     }
     private func poser(_ v: VueSujets) { let avant = g.vue.ferme; var x = v; x.nom = ""; g.vue = x; if avant != x.ferme { Task { await g.charger() } } }

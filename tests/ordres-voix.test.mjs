@@ -5,6 +5,8 @@ import { nomBranche, ordre, proche } from '../docs/js/ordres-voix.js';
 
 const CAS = [
   ['Bob, nouvelle session.', { k: 'neuve', depot: '', branche: '' }],
+  ['Bob, nouvelle discussion dans le dépôt boutique sur la branche main', { k: 'neuve', depot: 'boutique', branche: 'main' }],
+  ['Bob, neues Gespräch im Repository Laden auf dem Branch main', { k: 'neuve', depot: 'laden', branche: 'main' }],
   ['Bob, crée une nouvelle session dans le dépôt Working Bob sur la branche main.', { k: 'neuve', depot: 'working bob', branche: 'main' }],
   ['Dis Bob, ouvre une nouvelle discussion sur la branche feature slash paiement', { k: 'neuve', depot: '', branche: 'feature slash paiement' }],
   ['OK Bob, lance une session dans boutique', { k: 'neuve', depot: 'boutique', branche: '' }],

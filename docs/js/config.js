@@ -1,7 +1,7 @@
 // A.B.C : A grand changement, B nouvelle fonction, C corrections seulement (voir CLAUDE.md).
 // Thanks Bob et Working Bob ont chacune la leur, et chacune avance de son côté.
-export const VERSION = '3.1.0';
-export const VERSION_WB = '6.4.0';
+export const VERSION = '3.1.1';
+export const VERSION_WB = '7.0.0';
 /** Les deux applications sont en bêta (demande du propriétaire) : ce mot suit leur nom dans « À propos », sur les fichiers à télécharger et les raccourcis (bureau/version.js). Vide, il disparaît partout. */
 export const BETA = 'Beta';
 
@@ -31,3 +31,7 @@ export const NATIF = APPLE || BUREAU;
 export const SITE = 'https://app.thanksbob.app/', VITRINE = 'https://thanksbob.app/';
 // Adresse mail du support, publique : elle s'affiche dans Paramètres, « Contacter le support ». Vide : la ligne n'apparaît pas.
 export const SUPPORT = '';
+
+/** Le guide change avec l'application : qui l'a vu avant la version `GUIDE` se voit proposer les nouveautés, et elles seules. */
+export const GUIDE = 7;
+export const aVoir = v => !v ? 'visite:0' : v < GUIDE ? 'visiteneuf' : '';

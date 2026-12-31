@@ -14,15 +14,17 @@ struct ChampTexte: View {
     let entree: (_ avecCommande: Bool) -> Bool
     let majTab: () -> Void
     let coller: (NSImage) -> Void
+    /// Des fichiers copiés dans le Finder.
+    var collerFichiers: ([URL]) -> Void = { _ in }
     @State private var h: CGFloat = 20
     var body: some View {
-        Zone(texte: $texte, h: $h, taille: taille, riche: riche, appel: appel, nom: vide, entree: entree, majTab: majTab, coller: coller)
+        Zone(texte: $texte, h: $h, taille: taille, riche: riche, appel: appel, nom: vide, entree: entree, majTab: majTab, coller: coller, collerFichiers: collerFichiers)
             .frame(height: min(max(h, haut), max(haut, taille * 13)))
             .overlay(alignment: .topLeading) { if texte.isEmpty { Text(vide).font(.wb(size: taille)).foregroundStyle(Palette.doux).allowsHitTesting(false).accessibilityHidden(true) } }
     }
 
     final class Texte: NSTextView {
-        var entree: (Bool) -> Bool = { _ in false }, majTab: () -> Void = {}, coller: (NSImage) -> Void = { _ in }, mesure: () -> Void = {}, veut = false
+        var entree: (Bool) -> Bool = { _ in false }, majTab: () -> Void = {}, coller: (NSImage) -> Void = { _ in }, collerFichiers: ([URL]) -> Void = { _ in }, mesure: () -> Void = {}, veut = false
         private func estEntree(_ e: NSEvent) -> Bool { e.keyCode == 36 || e.keyCode == 76 }
         override func keyDown(with e: NSEvent) {
             // Un accent ou un mot japonais en cours d'écriture garde sa touche Entrée.
@@ -38,14 +40,19 @@ struct ChampTexte: View {
             if window?.firstResponder === self, estEntree(e), e.modifierFlags.intersection([.command, .shift, .option, .control]) == .command { return entree(true) || super.performKeyEquivalent(with: e) }
             return super.performKeyEquivalent(with: e)
         }
-        override func paste(_ s: Any?) { if NSPasteboard.general.string(forType: .string) == nil, let i = NSImage(pasteboard: .general) { coller(i) } else { pasteAsPlainText(s) } }
+        override func paste(_ s: Any?) {
+            let p = NSPasteboard.general, l = p.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []; if !l.isEmpty { return collerFichiers(l) }
+            if p.string(forType: .string) == nil, let i = NSImage(pasteboard: p) { coller(i) } else { pasteAsPlainText(s) }
+        }
+        /// Un fichier déposé ici se joint au message : son chemin ne s'écrit pas dans le texte.
+        override var acceptableDragTypes: [NSPasteboard.PasteboardType] { [.string] }
         override func setFrameSize(_ n: NSSize) { super.setFrameSize(n); mesure() }
         override func viewDidMoveToWindow() { super.viewDidMoveToWindow(); if veut, let w = window { veut = false; DispatchQueue.main.async { w.makeFirstResponder(self) } } }
     }
     private struct Zone: NSViewRepresentable {
         @Binding var texte: String
         @Binding var h: CGFloat
-        let taille: CGFloat, riche: Bool, appel: Int, nom: String, entree: (Bool) -> Bool, majTab: () -> Void, coller: (NSImage) -> Void
+        let taille: CGFloat, riche: Bool, appel: Int, nom: String, entree: (Bool) -> Bool, majTab: () -> Void, coller: (NSImage) -> Void, collerFichiers: ([URL]) -> Void
 
         @MainActor final class Suivi: NSObject, NSTextViewDelegate {
             var z: Zone, appel = 0, stock: NSTextStorage?, dit: (CGFloat, Bool, Teintes, Police)?
@@ -82,7 +89,7 @@ struct ChampTexte: View {
         }
         func updateNSView(_ s: NSScrollView, context: Context) {
             guard let t = s.documentView as? Texte else { return }; let q = context.coordinator; q.z = self
-            t.entree = entree; t.majTab = majTab; t.coller = coller; t.insertionPointColor = NSColor(Palette.accent)
+            t.entree = entree; t.majTab = majTab; t.coller = coller; t.collerFichiers = collerFichiers; t.insertionPointColor = NSColor(Palette.accent)
             let dit = (taille, riche, Palette.t, TeinteMac.commun.police), neuf = q.dit.map { $0.0 != dit.0 || $0.1 != dit.1 || $0.2 != dit.2 || $0.3 != dit.3 } ?? true
             if t.string != texte { t.string = texte; t.setSelectedRange(NSRange(location: (texte as NSString).length, length: 0)); q.dit = dit; q.colorer(t); q.mesurer(t); t.scrollRangeToVisible(t.selectedRange()) } else if neuf { q.dit = dit; q.colorer(t); q.mesurer(t) }
             if q.appel != appel { q.appel = appel; if let w = t.window { DispatchQueue.main.async { w.makeFirstResponder(t) } } else { t.veut = true } }

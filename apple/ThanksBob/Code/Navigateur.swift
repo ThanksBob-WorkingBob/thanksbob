@@ -13,7 +13,23 @@ final class Navigateur: NSObject, WKNavigationDelegate, WKUIDelegate, WKURLSchem
         var image: String { switch self { case .libre: "macbook"; case .telephone: "iphone"; case .tablette: "ipad" } }
         var cote: CGSize? { switch self { case .libre: nil; case .telephone: CGSize(width: 390, height: 844); case .tablette: CGSize(width: 820, height: 1180) } }
     }
-    struct Trace: Equatable { var l: [CGPoint] }
+    enum Outil: String, CaseIterable { case crayon, cadre, fleche, mot
+        var nom: String { switch self { case .crayon: L("Crayon"); case .cadre: L("Rectangle"); case .fleche: L("Flèche"); case .mot: L("Texte") } }
+        var image: String { switch self { case .crayon: "pencil.tip"; case .cadre: "rectangle"; case .fleche: "arrow.up.right"; case .mot: "textformat" } }
+    }
+    static let encres: [UInt32] = [0xff3b30, 0xffb000, 0x1d2bff, 0x12b76a, 0xffffff, 0x111111]
+    struct Trace: Equatable { var l: [CGPoint], o = Outil.crayon, c = Navigateur.encres[0], t = ""
+        /// Le trait, avec sa pointe si c'est une flèche.
+        func chemin(_ k: CGSize = CGSize(width: 1, height: 1)) -> Path {
+            var p = Path(); let q = l.map { CGPoint(x: $0.x * k.width, y: $0.y * k.height) }; guard let a = q.first, let b = q.last, q.count > 1, o != .mot else { return p }
+            switch o {
+            case .crayon: p.addLines(q)
+            case .cadre: p.addRect(CGRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(b.x - a.x), height: abs(b.y - a.y)))
+            default: p.move(to: a); p.addLine(to: b); let d = atan2(b.y - a.y, b.x - a.x), z = 18 * k.width; for s in [-0.5, 0.5] { p.move(to: b); p.addLine(to: CGPoint(x: b.x - z * cos(d + s), y: b.y - z * sin(d + s))) }
+            }
+            return p
+        }
+    }
     @ObservationIgnored weak var chantier: Chantier?
     var adresse = ""
     var titre = ""
@@ -26,6 +42,11 @@ final class Navigateur: NSObject, WKNavigationDelegate, WKUIDelegate, WKURLSchem
     var choisit = false
     var dessine = false
     var traces: [Trace] = []
+    var outil = Outil.crayon
+    var encre = Navigateur.encres[0]
+    /// L'élément choisi, et les réglages essayés dessus.
+    var element: ElementPage?
+    var ecarts: [String: EcartStyle] = [:]
     /// Les erreurs que la page écrit dans sa console.
     var erreurs: [String] = []
     @ObservationIgnored private var suivi: NSKeyValueObservation?
@@ -59,7 +80,7 @@ final class Navigateur: NSObject, WKNavigationDelegate, WKUIDelegate, WKURLSchem
     private func etat() { recule = vue.canGoBack; avance = vue.canGoForward; charge = vue.isLoading; titre = vue.title ?? ""; if let u = vue.url { adresse = Self.montre(u) } }
 
     func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction) async -> WKNavigationActionPolicy { a.request.url.map(Self.permis) == true ? .allow : .cancel }
-    func webView(_ w: WKWebView, didStartProvisionalNavigation n: WKNavigation!) { panne = nil; erreurs = []; choix?(nil); etat() }
+    func webView(_ w: WKWebView, didStartProvisionalNavigation n: WKNavigation!) { panne = nil; erreurs = []; choix?(nil); element = nil; ecarts = [:]; etat() }
     func webView(_ w: WKWebView, didFinish n: WKNavigation!) { etat() }
     func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) { etat(); if (e as NSError).code != NSURLErrorCancelled { panne = L("Cette page ne répond pas. Votre serveur est-il lancé ?"); if let u = (e as NSError).userInfo[NSURLErrorFailingURLErrorKey] as? URL { adresse = Self.montre(u) } } }
     /// Recharge la page. Si elle ne répondait pas, l'adresse demandée se rouvre, et non la page d'avant.
@@ -84,7 +105,7 @@ final class Navigateur: NSObject, WKNavigationDelegate, WKUIDelegate, WKURLSchem
       let vu = null; const nom = e => { const l = []; for (let x = e; x && x.nodeType === 1 && l.length < 5; x = x.parentElement) { if (x.id) { l.unshift('#' + CSS.escape(x.id)); break; } const f = x.parentElement ? [...x.parentElement.children].filter(y => y.tagName === x.tagName) : []; l.unshift(x.tagName.toLowerCase() + [...x.classList].slice(0, 2).map(k => '.' + CSS.escape(k)).join('') + (f.length > 1 ? `:nth-of-type(${f.indexOf(x) + 1})` : '')); } return l.join(' > '); };
       const bouge = e => { vu = document.elementFromPoint(e.clientX, e.clientY); if (!vu) return; const r = vu.getBoundingClientRect(); Object.assign(c.style, { display: 'block', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }); };
       const fin = v => { for (const [n, f] of l) removeEventListener(n, f, true); c.remove(); window.__bobFin = null; ok(v); };
-      const clic = e => { e.preventDefault(); e.stopImmediatePropagation(); if (e.type !== 'click') return; bouge(e); if (!vu) return fin(null); const s = getComputedStyle(vu), r = vu.getBoundingClientRect(); fin({ ou: nom(vu), html: vu.outerHTML.slice(0, 3000), style: ['color', 'background-color', 'font-size', 'font-weight', 'padding', 'margin', 'display', 'width', 'height', 'border-radius'].map(k => k + ': ' + s.getPropertyValue(k)).join('; '), x: r.left, y: r.top, l: r.width, h: r.height }); };
+      const clic = e => { e.preventDefault(); e.stopImmediatePropagation(); if (e.type !== 'click') return; bouge(e); if (!vu) return fin(null); const s = getComputedStyle(vu), r = vu.getBoundingClientRect(), champ = /^(INPUT|TEXTAREA|SELECT)$/.test(vu.tagName), h = vu.cloneNode(true), style = {}; for (const k of ['color', 'background-color', 'font-size', 'font-weight', 'text-align', 'padding', 'margin', 'gap', 'border-radius', 'width', 'height', 'opacity', 'display', 'font-family', 'border', 'position']) style[k] = s.getPropertyValue(k).replace(/\\d+\\.\\d{2,}/g, x => +(+x).toFixed(1)); for (const x of [h, ...h.querySelectorAll('*')]) { x.removeAttribute('value'); if (/^(SCRIPT|STYLE|TEXTAREA)$/.test(x.tagName)) x.textContent = ''; } window.__bobel = vu; window.__bobst = vu.getAttribute('style'); window.__bobtx = vu.children.length ? null : vu.textContent; fin({ ou: nom(vu), nom: vu.localName, texte: champ ? '' : String(vu.innerText || '').replace(/\\s+/g, ' ').trim().slice(0, 300), seul: !vu.children.length && !champ && !/^(IMG|SVG|VIDEO|CANVAS)$/i.test(vu.tagName), html: h.outerHTML.slice(0, 3000), style, x: r.left, y: r.top, l: r.width, h: r.height }); };
       const touche = e => { if (e.key === 'Escape') { e.preventDefault(); fin(null); } };
       const l = [['mousemove', bouge], ['mousedown', clic], ['mouseup', clic], ['click', clic], ['keydown', touche]]; for (const [n, f] of l) addEventListener(n, f, true); window.__bobFin = () => fin(null); });
     """
@@ -94,7 +115,7 @@ final class Navigateur: NSObject, WKNavigationDelegate, WKUIDelegate, WKURLSchem
     @ObservationIgnored private var choix: (([String: Any]?) -> Void)?
     func pointer() async {
         guard !choisit else { choisit = false; _ = try? await vue.callAsyncJavaScript("window.__bobFin?.()", arguments: [:], in: nil, contentWorld: .defaultClient); return }
-        choisit = true
+        await quitterElement(); choisit = true
         let d: [String: Any]? = await withCheckedContinuation { k in
             choix = { [weak self] v in self?.choix = nil; self?.choisit = false; k.resume(returning: v) }
             vue.callAsyncJavaScript(Self.pointer, arguments: [:], in: nil, in: .defaultClient) { [weak self] r in
@@ -102,21 +123,23 @@ final class Navigateur: NSObject, WKNavigationDelegate, WKUIDelegate, WKURLSchem
                 case .failure(let e): Carnet.noter("choix d’un élément : \(e)"); self?.echec = "\(e)"; self?.choix?(nil) }
             }
         }
-        guard let d, let ou = d["ou"] as? String else { return }
-        let v = { (k: String) in (d[k] as? NSNumber)?.doubleValue ?? 0 }, t = L("Élément choisi dans la page \(adresse) :") + "\n\(ou)\n\n```html\n\(d["html"] as? String ?? "")\n```\n\(d["style"] as? String ?? "")"
-        let c = WKSnapshotConfiguration(); c.rect = CGRect(x: v("x"), y: v("y"), width: v("l"), height: v("h")).insetBy(dx: -24, dy: -24).intersection(vue.bounds)
-        var im: Data?; if c.rect.width > 4, c.rect.height > 4, let i = try? await vue.takeSnapshot(configuration: c) { im = Images.reduire(i, max: 900) }
-        NotificationCenter.default.post(name: .joindre, object: Jointe(nom: String(ou.suffix(60)), texte: t, image: im))
+        guard let d, let ou = d["ou"] as? String else { return }; var e = ElementPage(d)
+        if let s = try? await vue.callAsyncJavaScript(Self.source, arguments: ["ou": ou], in: nil, contentWorld: .page) as? [String: Any] { e.source = String((s["src"] as? String ?? "").prefix(300)); e.composant = String((s["cp"] as? String ?? "").prefix(80)) }
+        element = e
     }
     /// La page avec ce que la personne a dessiné dessus.
     func joindreDessin() async {
         guard let i = try? await vue.takeSnapshot(configuration: nil) else { return }; let l = traces, t = vue.bounds.size
         let r = NSImage(size: i.size, flipped: true) { z in
-            i.draw(in: z, from: .zero, operation: .copy, fraction: 1, respectFlipped: true, hints: nil); NSColor.systemRed.setStroke()
-            for x in l where x.l.count > 1 { let p = NSBezierPath(); p.lineWidth = 4; p.lineCapStyle = .round; p.lineJoinStyle = .round; for (k, o) in x.l.enumerated() { let q = NSPoint(x: o.x * z.width / t.width, y: o.y * z.height / t.height); if k == 0 { p.move(to: q) } else { p.line(to: q) } }; p.stroke() }
+            i.draw(in: z, from: .zero, operation: .copy, fraction: 1, respectFlipped: true, hints: nil); let k = CGSize(width: z.width / t.width, height: z.height / t.height)
+            for x in l {
+                let c = NSColor(Palette.couleur(x.c)); c.setStroke()
+                if x.o == .mot, let a = x.l.first { (x.t as NSString).draw(at: NSPoint(x: a.x * k.width, y: a.y * k.height), withAttributes: [.font: NSFont.systemFont(ofSize: 20 * k.width, weight: .semibold), .foregroundColor: c]) }
+                else { let p = NSBezierPath(cgPath: x.chemin(k).cgPath); p.lineWidth = 4 * k.width; p.lineCapStyle = .round; p.lineJoinStyle = .round; p.stroke() }
+            }
             return true
         }
-        dessine = false; traces = []; NotificationCenter.default.post(name: .joindre, object: Jointe(nom: L("Dessin sur la page"), texte: L("L’image montre la page \(adresse). Ce que la personne veut changer est entouré ou dessiné en rouge."), image: Images.reduire(r)))
+        dessine = false; traces = []; NotificationCenter.default.post(name: .joindre, object: Jointe(nom: L("Dessin sur la page"), texte: L("L’image montre la page \(adresse). Ce que la personne veut changer est dessiné ou écrit dessus."), image: Images.reduire(r)))
     }
     /// Ce que l'IA voit de la page : son texte et ses erreurs. L'image part à côté.
     func montrer() async -> String {
@@ -150,6 +173,7 @@ struct NavigateurVue: View {
     @State private var saisie = ""
     @State private var cherche: String?
     @State private var absent = false
+    @State private var mot = ""
 
     var body: some View {
         let n = c.navigateur
@@ -165,7 +189,7 @@ struct NavigateurVue: View {
                 Bouton("chevron.left", L("Page d’avant")) { n.vue.goBack() }.disabled(!n.recule)
                 Bouton("chevron.right", L("Page d’après")) { n.vue.goForward() }.disabled(!n.avance)
                 Bouton("arrow.clockwise", L("Actualiser")) { n.actualiser() }.disabled(n.adresse.isEmpty)
-                TextField(L("Adresse, port ou page du projet"), text: $saisie).vise("adresse").textFieldStyle(.plain).font(.wb(size: 13)).padding(.horizontal, 10).frame(height: 30).cadre(Palette.champ, coins: 8).onSubmit { n.aller(saisie) }
+                TextField(L("Adresse, port ou page du dépôt"), text: $saisie).vise("adresse").textFieldStyle(.plain).font(.wb(size: 13)).padding(.horizontal, 10).frame(height: 30).cadre(Palette.champ, coins: 8).onSubmit { n.aller(saisie) }
                 Menu { ForEach(Navigateur.Taille.allCases, id: \.self) { t in Button { n.taille = t } label: { Label(t.nom, systemImage: t.image) } } } label: { Image(systemName: n.taille.image).accessibilityLabel(L("Taille de l’écran")) }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().help(L("Taille de l’écran"))
                 Bouton("cursorarrow.rays", L("Choisir un élément"), actif: n.choisit) { Task { await n.pointer() } }.disabled(n.adresse.isEmpty)
                 Bouton("scribble", L("Dessiner sur la page"), actif: n.dessine) { n.traces = []; n.dessine.toggle() }.disabled(n.adresse.isEmpty)
@@ -187,8 +211,9 @@ struct NavigateurVue: View {
                 }
                 .padding(.horizontal, 6).padding(.bottom, 6)
             }
+            if n.choisit { Text(L("Cliquez sur un élément de la page. Échap pour renoncer.")).font(.callout).foregroundStyle(Palette.doux).padding(8) } else if let e = n.element { DesignVue(n: n, e: e).id(e.ou) }
             Trait()
-            if let p = n.panne { vide(p) } else if n.adresse.isEmpty { vide(L("Tapez l’adresse de votre site, ou ouvrez une page du projet.")) } else { page(n) }
+            if let p = n.panne { vide(p) } else if n.adresse.isEmpty { vide(L("Tapez l’adresse de votre site, ou ouvrez une page du dépôt.")) } else { page(n) }
             if !n.erreurs.isEmpty { Trait(); HStack { Image(systemName: "exclamationmark.triangle").foregroundStyle(Palette.rouge); Text(n.erreurs.last ?? "").lineLimit(1).truncationMode(.tail); Spacer(); Button(L("Corriger avec Bob")) { c.envoyer(L("La page \(n.adresse) écrit ces erreurs. Trouvez la cause et corrigez-la :") + "\n\n```\n\(n.erreurs.suffix(12).joined(separator: "\n"))\n```") }.buttonStyle(Second()).disabled(c.fil == nil) }.font(.wb(size: 12)).padding(8) }
         }
         .onChange(of: n.adresse, initial: true) { saisie = n.adresse }
@@ -196,12 +221,17 @@ struct NavigateurVue: View {
     }
     @ViewBuilder private func page(_ n: Navigateur) -> some View {
         let p = PageWeb(vue: n.vue).id(ObjectIdentifier(n)).overlay { if n.dessine { dessin(n) } }
-        if let t = n.taille.cote { GeometryReader { g in p.frame(width: min(t.width, g.size.width - 24), height: min(t.height, g.size.height - 24)).clipShape(.rect(cornerRadius: 26, style: .continuous)).overlay { RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Palette.trait, lineWidth: 3).allowsHitTesting(false) }.frame(maxWidth: .infinity, maxHeight: .infinity) } } else { p }
+        if let t = n.taille.cote { GeometryReader { g in p.frame(width: min(t.width, g.size.width - 24), height: min(t.height, g.size.height - 24)).clipShape(.rect(cornerRadius: 26, style: .continuous)).frame(maxWidth: .infinity, maxHeight: .infinity) } } else { p }
     }
     private func dessin(_ n: Navigateur) -> some View {
-        Canvas { x, _ in for t in n.traces { var p = Path(); p.addLines(t.l); x.stroke(p, with: .color(.red), style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round)) } }
-            .contentShape(.rect).gesture(DragGesture(minimumDistance: 0).onChanged { g in if g.translation == .zero || n.traces.isEmpty { n.traces.append(.init(l: [g.location])) } else { n.traces[n.traces.count - 1].l.append(g.location) } })
-            .overlay(alignment: .bottom) { HStack { Button(L("Effacer")) { n.traces = [] }.buttonStyle(Second()); Button(L("Joindre à la demande")) { Task { await n.joindreDessin() } }.buttonStyle(Premier()).disabled(n.traces.isEmpty) }.padding(10).verre(24, plein: 0.8).padding(14) }
+        Canvas { x, _ in for t in n.traces { if t.o == .mot, let a = t.l.first { x.draw(Text(t.t).font(.system(size: 20, weight: .semibold)).foregroundStyle(Palette.couleur(t.c)), at: a, anchor: .topLeading) } else { x.stroke(t.chemin(), with: .color(Palette.couleur(t.c)), style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round)) } } }
+            .contentShape(.rect).gesture(DragGesture(minimumDistance: 0).onChanged { g in let mot = n.outil == .mot; if g.translation == .zero || n.traces.isEmpty { if !mot || !self.mot.isEmpty { n.traces.append(.init(l: [g.location], o: n.outil, c: n.encre, t: mot ? self.mot : "")) } } else if !mot { let i = n.traces.count - 1; if n.outil == .crayon { n.traces[i].l.append(g.location) } else { n.traces[i].l = [n.traces[i].l[0], g.location] } } })
+            .overlay(alignment: .bottom) { VStack(spacing: 8) {
+                HStack(spacing: 4) { ForEach(Navigateur.Outil.allCases, id: \.self) { o in Bouton(o.image, o.nom, actif: n.outil == o) { n.outil = o } } }
+                HStack(spacing: 8) { ForEach(Array(Navigateur.encres.enumerated()), id: \.offset) { i, k in Button { n.encre = k } label: { Circle().fill(Palette.couleur(k)).frame(width: 18, height: 18).padding(3).background(n.encre == k ? Palette.accent : .clear, in: .circle) }.buttonStyle(.plain).accessibilityLabel(L("Couleur \(String(i + 1))")).accessibilityAddTraits(n.encre == k ? .isSelected : []) } }
+                if n.outil == .mot { TextField(L("Écrivez, puis cliquez sur la page"), text: $mot).textFieldStyle(.plain).padding(.horizontal, 10).frame(width: 240, height: 28).cadre(Palette.champ, coins: 8) }
+                HStack { Button(L("Annuler le dernier trait")) { _ = n.traces.popLast() }.buttonStyle(Second()).disabled(n.traces.isEmpty); Button(L("Joindre à la demande")) { Task { await n.joindreDessin() } }.buttonStyle(Premier()).disabled(n.traces.isEmpty) }
+            }.padding(10).verre(24, plein: 0.8).padding(14) }
     }
     private func vide(_ t: String) -> some View {
         VStack(spacing: 8) {

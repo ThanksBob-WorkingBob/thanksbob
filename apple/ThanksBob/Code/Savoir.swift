@@ -40,6 +40,13 @@ final class ServeursMac: NSObject, ASWebAuthenticationPresentationContextProvidi
     }
     func changer(_ s: ServeurMCP, _ f: (inout ServeurMCP) -> Void) { if let i = chantier?.donnees.mcp?.firstIndex(where: { $0.id == s.id }) { f(&chantier!.donnees.mcp![i]) } }
     func demander(_ s: ServeurMCP, _ m: String, _ p: J = [:]) async throws -> J {
+        if let g = Google(s) {
+            guard let a = accesGoogle(s) else { etats[s.id] = .connexion; throw Atelier.Panne("mcp", "Google asks for the agreement of the person again. The person must click “Se connecter” next to \(s.nom) in the settings, MCP page.") }
+            do {
+                let t = try await g.faire(p["name"]?.string ?? "", p["arguments"] ?? [:], jeton: a.jeton, envoyer: envoi) { d, n in try await Self.lireDrive(d, n) }
+                return ["content": .liste([["type": "text", "text": .texte(t)]])]
+            } catch let e as Atelier.Panne where e.code == "mcpcle" { etats[s.id] = .connexion; Trousseau.poser(Self.compte(s, "acces"), nil); throw Atelier.Panne("mcp", "Google asks for the agreement of the person again.") }
+        }
         if let k = s.commande {
             let env = Trousseau.lire(Self.compte(s, "env")).flatMap { try? JSONDecoder().decode([String: String].self, from: Data($0.utf8)) } ?? [:]
             let r: String = try await Liaison.commune.faire(.mcp(s.id.uuidString, k, env, m, p.ecrit)); return J.lire(r) ?? .nul
@@ -51,22 +58,52 @@ final class ServeursMac: NSObject, ASWebAuthenticationPresentationContextProvidi
         }
         let d = distants[s.id] ?? McpDistant(u, cle: cle, envoyer: envoi); distants[s.id] = d; return try await d.demander(m, p)
     }
-    private func garder(_ s: ServeurMCP, _ a: Connexion) { if let d = try? JSONEncoder().encode(a) { Trousseau.poser(Self.compte(s, "acces"), String(decoding: d, as: UTF8.self)) } }
+    func garder(_ s: ServeurMCP, _ a: Connexion) { if let d = try? JSONEncoder().encode(a) { Trousseau.poser(Self.compte(s, "acces"), String(decoding: d, as: UTF8.self)) } }
+    /// L'accès à Google, s'il est encore bon : il dure une heure.
+    private func accesGoogle(_ s: ServeurMCP) -> Connexion? {
+        guard let t = Trousseau.lire(Self.compte(s, "acces")), let a = try? JSONDecoder().decode(Connexion.self, from: Data(t.utf8)), let f = a.fin, f > Date() else { return nil }; return a
+    }
+    private static func lireDrive(_ d: Data, _ n: String) async throws -> String {
+        let u = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString), f = u.appending(path: n.replacingOccurrences(of: "/", with: "-")); defer { try? FileManager.default.removeItem(at: u) }
+        do { try FileManager.default.createDirectory(at: u, withIntermediateDirectories: true); try d.write(to: f); return try await Document.lire(f, voit: false).texte } catch { throw Atelier.Panne("mcp", "This file format cannot be read.") }
+    }
+    /// Un compte Google relie Gmail, Agenda et Drive en une fois. `encore` : l'accord a expiré, seules les applications déjà là le redemandent.
+    func relierGoogle(encore: Bool = false) async {
+        guard let c = chantier else { return }
+        let la = liste.compactMap { Google($0) }, voulues = encore ? la : Google.allCases
+        do {
+            let d = Google.partir(voulues, mail: encore ? UserDefaults.standard.string(forKey: "compte-google") : nil), r = try await revenir(d.page), (a, ok) = try Google.finir(r, etat: d.etat, voulues: voulues)
+            for g in ok {
+                let s = liste.first { Google($0) == g } ?? ServeurMCP(nom: Self.nomGoogle(g), url: g.adresse); garder(s, a); if !la.contains(g) { c.donnees.mcp = liste + [s] }; await ouvrir(s)
+            }
+            if let m = await Google.mail(a.jeton, ok, envoyer: envoi) { UserDefaults.standard.set(m, forKey: "compte-google") }
+            c.annonce = L("Relié : \(ok.map(Self.nomGoogle).joined(separator: ", "))")
+        } catch {
+            if (error as? ASWebAuthenticationSessionError)?.code != .canceledLogin { c.annonce = (error as? Atelier.Panne)?.code == "googlerien" ? L("Google n’a donné accès à aucune application.") : L("La connexion n’a pas marché. Réessayez.") }
+        }
+    }
+    static func nomGoogle(_ g: Google) -> String { switch g { case .gmail: "Gmail"; case .gagenda: L("Google Agenda"); case .gdrive: "Google Drive" } }
+    /// Ouvre la page du service, puis attend le retour de la personne.
+    private func revenir(_ u: URL) async throws -> URL {
+        try await withCheckedThrowingContinuation { k in
+            let p = ASWebAuthenticationSession(url: u, callback: .customScheme("thanksbob")) { v, e in if let v { k.resume(returning: v) } else { k.resume(throwing: e ?? CancellationError()) } }
+            p.presentationContextProvider = self; page = p; p.start()
+        }
+    }
     func ouvrir(_ s: ServeurMCP) async {
         etats[s.id] = .attend
+        if let g = Google(s) { let oui = accesGoogle(s) != nil; outils[s.id] = g.outils; etats[s.id] = oui ? .pret : .connexion; return }
         do { outils[s.id] = Mcp.outils(try await demander(s, "tools/list")); etats[s.id] = .pret }
         catch { let p = error as? Atelier.Panne; etats[s.id] = p?.code == "mcpcle" ? .connexion : .panne(p.map { $0.dit.isEmpty ? L("Ce serveur ne répond pas.") : String($0.dit.prefix(300)) } ?? L("Ce serveur ne répond pas.")) }
     }
     func toutOuvrir() async { for s in liste where etats[s.id] == nil { await ouvrir(s) } }
     /// La page du service s'ouvre ; la personne se connecte, puis revient ici.
     func connecter(_ s: ServeurMCP) async {
+        if Google(s) != nil { return await relierGoogle(encore: true) }
         guard let u = s.url.flatMap(URL.init(string:)) else { return }
         do {
             let d = try await Connexion.partir(u, portee: u.host == "huggingface.co" ? "openid profile read-mcp read-repos inference-api" : nil, envoyer: envoi)
-            let r: URL = try await withCheckedThrowingContinuation { k in
-                let p = ASWebAuthenticationSession(url: d.page, callback: .customScheme("thanksbob")) { v, e in if let v { k.resume(returning: v) } else { k.resume(throwing: e ?? CancellationError()) } }
-                p.presentationContextProvider = self; page = p; p.start()
-            }
+            let r = try await revenir(d.page)
             garder(s, try await Connexion.finir(d, r, envoyer: envoi)); distants[s.id] = nil; await ouvrir(s)
         } catch { if (error as? ASWebAuthenticationSessionError)?.code != .canceledLogin { chantier?.annonce = (error as? Atelier.Panne)?.code == "mcpconnexion" ? L("Ce service demande une clé : créez-la sur son site, puis collez-la ici.") : L("La connexion n’a pas marché. Réessayez.") } }
     }
@@ -105,11 +142,10 @@ extension Chantier {
         ia(donnees.petite) ?? ias.filter { $0.api != nil }.min { a, b in (Prix.de(a.api!)?.recus ?? 1e9) < (Prix.de(b.api!)?.recus ?? 1e9) } ?? ias.first { $0.abo == nil }
     }
     func courte(_ x: IA, _ s: String, _ t: String, max: Int, effort: Effort = .low) async throws -> String {
-        if let chez = x.chez, let api = x.api {
-            guard reste else { throw RefusIA(statut: 0, dit: "budget") }
-            guard let cle = cleDe(chez) else { throw RefusIA(statut: 401) }
-            let qui = self
-            return try await IAEnLigne(chez, cle: cle, envoyer: transport).repondre(api, systeme: s, messages: [(true, t)], max: max, effort: effort, texte: { _ in }, mesure: { a, u, e in Self.surPrincipal { _ = qui.donnees.journal.noter(a, u, estime: e) } }, permis: { Self.surPrincipal { qui.reste } })
+        if let y = try enLigne(x), let api = x.api {
+            guard x.serveur || reste else { throw RefusIA(statut: 0, dit: "budget") }
+            let qui = self, gratuit = x.serveur, nom = x.id
+            return try await y.repondre(api, systeme: s, messages: [(true, t)], max: max, effort: effort, texte: { _ in }, mesure: { a, u, e in Self.surPrincipal { _ = qui.donnees.journal.noter(gratuit ? nom : a, u, gratuit: gratuit, estime: e) } }, permis: { Self.surPrincipal { gratuit || qui.reste } })
         }
         guard let m = Modele.trouver(x.id), !cours.values.contains(where: \.surMac) else { throw CancellationError() }
         var r = ""; for try await d in Moteur.commun.repondre(fichier: m.place, gabarit: m.gabarit, consigne: s, echanges: [Echange(deMoi: true, texte: t)], taille: x.lecture, max: min(max, 3000)) { r = d }; return r
@@ -132,7 +168,7 @@ extension Chantier {
         do {
             guard let n = Proposer.code(try await courte(x, s, d, max: 12000, effort: .medium)) else { annonce = L("L’IA n’a pas rendu de code. Réessayez."); return }
             if retouche?.p == k.p, retouche?.r == k.r { retouche?.apres = n }
-        } catch { annonce = x.chez.map { Self.panne(error, $0) } ?? L("L’IA n’a pas rendu de code. Réessayez.") }
+        } catch { annonce = x.chez != nil || x.serveur ? dire(error, x) : L("L’IA n’a pas rendu de code. Réessayez.") }
     }
     func garderRetouche() {
         guard let k = retouche, let n = k.apres, let t = textes[k.p]?.h as NSString?, k.r.upperBound <= t.length, t.substring(with: k.r) == k.avant else { retouche = nil; annonce = L("Le texte a changé entre-temps. Redemandez."); return }
@@ -152,8 +188,8 @@ extension Chantier {
         verifie = (k.ligne, f.id, 0); envoyer(L("Cette commande échoue. Trouve pourquoi et corrige :") + "\n\n\(k.ligne)\n\n```\n\(k.texte.suffix(4000))\n```")
     }
     func verifier(_ f: Fil) {
-        guard let v = verifie, v.fil == f.id, let p = donnees.projets.first(where: { $0.id == f.projet }) else { return }
-        verifie = (v.ligne, v.fil, v.n + 1); annonce = L("Bob a corrigé. Je relance la commande pour vérifier…"); Task { _ = try? await lancer(v.ligne, dossier: p.chemin) }
+        guard let v = verifie, v.fil == f.id, let p = donnees.projets.first(where: { $0.id == f.projet }), let d = p.dossier else { return }
+        verifie = (v.ligne, v.fil, v.n + 1); annonce = L("Bob a corrigé. Je relance la commande pour vérifier…"); Task { _ = try? await lancer(v.ligne, dossier: d) }
     }
     func corriger(_ x: Proposer.Faute) { envoyer(L("Corrigez cette erreur dans \(x.p), ligne \(String(x.l)) :") + "\n\n" + x.t) }
 
@@ -162,30 +198,24 @@ extension Chantier {
     /// Les règles de la personne, puis celles que chaque dépôt écrit pour les IA.
     func regles(_ f: Fil) async -> String {
         var t = (donnees.regles ?? "").trimmingCharacters(in: .whitespacesAndNewlines); if !t.isEmpty { t = "\n\n" + L("Règles de la personne :") + "\n" + String(t.prefix(8000)) }
-        if let q = donnees.projets.first(where: { $0.id == f.projet })?.consignes { t += "\n\n" + L("Consignes de la personne pour ce projet :") + "\n" + q.prefix(2000) }
         if aise.sansregles != true { for (pre, p) in lieux(f) {
             let l: [Lecture] = (try? await Liaison.commune.faire(.lire(p.chemin, ["AGENTS.md", "CLAUDE.md", ".cursorrules"]))) ?? []
             if let h = l.compactMap(\.h).first(where: { !$0.isEmpty }) { t += "\n\n" + L("Règles écrites dans le dépôt \(p.nom)\(pre.isEmpty ? "" : " (\(pre))") :") + "\n" + String(h.prefix(16000)) }
         } }
         return t
     }
-    func competences(_ f: Fil) async -> [(c: Savoir.Competence, dit: String)] {
-        let miennes = Preferences.guides(aise.compet ?? "").map { (c: Savoir.Competence(nom: Preferences.mot($0.nom), p: ""), dit: String($0.texte.split(separator: "\n").first ?? "").prefix(160).description) }
-        guard let p = donnees.projets.first(where: { $0.id == f.projet }) else { return miennes }
-        let l: [String] = (try? await Liaison.commune.faire(.liste(p.chemin), Liste.self))?.l.map(\.p) ?? [], c = Savoir.competences(l); guard !c.isEmpty else { return miennes }
-        let t: [Lecture] = (try? await Liaison.commune.faire(.lire(p.chemin, c.map(\.p)))) ?? []
-        return miennes + zip(c, t).compactMap { a, b in b.h.map { (a, String(Savoir.entete($0).dit.prefix(200))) } }
-    }
-
     /// Les outils ajoutés à ceux des fichiers.
-    func outilsPlus(_ f: Fil, _ x: IA, _ competences: [(c: Savoir.Competence, dit: String)]) -> [OutilIA] {
+    func outilsPlus(_ f: Fil, _ x: IA, _ skills: [Skill]) -> [OutilIA] {
         var l = aise.sansindex == true ? [] : [OutilIA(nom: "chercher_sens", dit: "Find the passages of the project that do something, described in plain words, when the exact name is unknown. Returns path:lines and the code.", valeurs: [("question", "string", "What the code does.")], voulues: ["question"])]
+        l += outilFichiers(f)
         let docs = Savoir.docs(donnees.docs ?? "")
         if !docs.isEmpty { l.append(OutilIA(nom: "documentation", dit: "Read the documentation chosen by the person: \(docs.map(\.nom).joined(separator: ", ")). Returns the closest extracts.", valeurs: [("nom", "string", "Name from the list."), ("question", "string", "What to look for.")], voulues: ["nom", "question"])) }
-        if !competences.isEmpty { l.append(OutilIA(nom: "competence", dit: "Read a skill written for this project before doing the task it covers:\n" + competences.map { "- \($0.c.nom): \($0.dit)" }.joined(separator: "\n"), valeurs: [("nom", "string", "Name from the list.")], voulues: ["nom"])) }
+        if !skills.isEmpty { l.append(OutilIA(nom: "competence", dit: "Read a skill from the list before doing the task it covers, or one of the files that come with it.\n" + skills.map { "- \($0.nom): \($0.dit.prefix(300))" }.joined(separator: "\n"), valeurs: [("nom", "string", "Its name."), ("fichier", "string", "Only to read one of its files: the name of that file.")], voulues: ["nom"])) }
+        // Celle qui prépare un message lit, et rien d'autre.
+        if prepas[f.id] != nil { return l }
         if aise.navia == true, f.mode ?? .agent == .agent, page == .fil(f.id) { l += Navigateur.outils } else if !navigateur.adresse.isEmpty, page == .fil(f.id) { l.append(OutilIA(nom: "regarder_page", dit: "See the page open in the browser of the app: its text, its console errors" + (x.chez?.voit == true ? ", and a picture." : "."), valeurs: [], voulues: [])) }
         if aise.appia == true, f.mode ?? .agent == .agent { l += AppareilsMac.outils }
-        for y in serveurs.prets.prefix(80) { l.append(OutilIA(nom: y.nom, dit: "[\(y.s.nom)] " + y.o.dit, schema: J.lire(y.o.schema) ?? ["type": "object", "properties": [:]])) }
+        for y in serveurs.prets.filter({ sert($0.s, f) }).prefix(80) { l.append(OutilIA(nom: y.nom, dit: "[\(y.s.nom)] " + y.o.dit, schema: J.lire(y.o.schema) ?? ["type": "object", "properties": [:]])) }
         return l
     }
     /// Le résultat d'un de ces outils, ou rien si ce n'en est pas un.
@@ -193,24 +223,30 @@ extension Chantier {
         switch n {
         case "chercher_sens":
             let q = a["question"]?.string ?? ""; note(Etape(.cherche, q)); return try await passages(f, q)
+        case "classeur_fichier": note(Etape(.lu, a["nom"]?.string ?? "")); return try lireFichier(f, a)
         case "documentation":
             guard let d = Savoir.docs(donnees.docs ?? "").first(where: { $0.nom == a["nom"]?.string }) else { throw Atelier.Panne("No documentation has this name.") }
             note(Etape(.lu, d.nom)); return try await lireDoc(d, a["question"]?.string ?? "")
         case "competence":
-            guard let c = await competences(f).first(where: { $0.c.nom == a["nom"]?.string }), let p = donnees.projets.first(where: { $0.id == f.projet }) else { throw Atelier.Panne("No skill has this name.") }
-            note(Etape(.lu, c.c.nom)); if c.c.p.isEmpty { return Preferences.guides(aise.compet ?? "").first { Preferences.mot($0.nom) == c.c.nom }?.texte }
-            let l: [Lecture] = try await Liaison.commune.faire(.lire(p.chemin, [c.c.p])); return Savoir.entete(l.first?.h ?? "").reste
+            let nom = a["nom"]?.string ?? "", g = a["fichier"]?.string ?? ""; note(Etape(.lu, nom + (g.isEmpty ? "" : " · " + g))); return try await lireSkill(f, nom, g)
         case "page_ouvrir", "page_lire", "page_cliquer", "page_ecrire", "page_photo":
             guard aise.navia == true, page == .fil(f.id) else { throw Atelier.Panne("The person is not looking at this conversation. The browser is not available.") }
             note(Etape(.lu, a["adresse"]?.string ?? navigateur.adresse)); return try await navigateur.agir(n, a, f.id)
-        case "appareil_lire", "appareil_geste": note(Etape(.lu, L("Téléphone"))); return try await appareils.agir(n, a, f.id)
+        case "appareil_lire", "appareil_geste": guard prepas[f.id] == nil else { return nil }; note(Etape(.lu, L("Téléphone"))); return try await appareils.agir(n, a, f.id)
         case "regarder_page": note(Etape(.lu, navigateur.adresse)); return await navigateur.montrer()
         default:
-            guard let y = serveurs.prets.first(where: { $0.nom == n }) else { return nil }
+            guard prepas[f.id] == nil, let y = serveurs.prets.first(where: { $0.nom == n && sert($0.s, f) }) else { return nil }
             note(Etape(.lance, "\(y.s.nom) : \(y.o.nom)"))
-            if y.s.libre != true { guard await demander(L("Laisser Bob utiliser \(y.s.nom) ?"), "\(y.o.nom)\n\n\(a.ecrit.prefix(3000))", oui: L("Autoriser"), fil: f.id) else { return "The person refused. Do not ask again." } }
+            // Google : lire ne change rien. Un mail ou un rendez-vous attend toujours l'accord, avec son texte entier.
+            if Google(y.s) != nil { if y.o.lecture != true { guard await demander(L("Laisser Bob utiliser \(y.s.nom) ?"), Self.dictee(a), oui: L("Autoriser"), fil: f.id, carte: true) else { return "The person refused. Do not ask again." } } }
+            else if y.s.libre != true, y.o.lecture != true { guard await demander(L("Laisser Bob utiliser \(y.s.nom) ?"), "\(y.o.nom)\n\n\(a.ecrit.prefix(3000))", oui: L("Autoriser"), fil: f.id, carte: true) else { return "The person refused. Do not ask again." } }
             return try Mcp.texte(try await serveurs.demander(y.s, "tools/call", ["name": .texte(y.o.nom), "arguments": a]))
         }
+    }
+    /// Un mail ou un rendez-vous, tel que la personne le relit avant d'accepter.
+    static func dictee(_ a: J) -> String {
+        let n = ["destinataire": L("À"), "objet": L("Objet"), "texte": L("Texte"), "titre": L("Titre"), "debut": L("Début"), "fin": L("Fin"), "lieu": L("Lieu")]
+        return ["destinataire", "objet", "titre", "debut", "fin", "lieu", "texte"].compactMap { k in a[k]?.string.flatMap { $0.isEmpty ? nil : "\(n[k] ?? k) : \($0)" } }.joined(separator: "\n")
     }
     /// La recherche par le sens, pour la personne : le fichier, sa ligne et le début du passage.
     func chercherSens(_ q: String) async -> [(p: String, l: Int, t: String)] {
@@ -225,7 +261,7 @@ extension Chantier {
         var r: [String] = []
         for (pre, p) in lieux(f) {
             let x = index[p.chemin] ?? Indexe(); index[p.chemin] = x
-            let l: Liste = try await Liaison.commune.faire(.liste(p.chemin)), utiles = Depot.lisibles(l.l).filter { $0.t < 200_000 }.prefix(4000).map(\.p), connus = x.connus
+            let l: Liste = try await Liaison.commune.faire(.liste(p.chemin)), lisibles = Depot.lisibles(l.l).filter { $0.t < 200_000 }, utiles = p.loin == nil ? lisibles.prefix(4000).map(\.p) : Nuage.borner(lisibles), connus = x.connus
             for m in Set(connus.keys).subtracting(utiles) { x.retirer(m) }
             for i in stride(from: 0, to: utiles.count, by: 80) {
                 try Task.checkCancellation(); let lot = Array(utiles[i..<min(utiles.count, i + 80)]), t: [Lecture] = try await Liaison.commune.faire(.lire(p.chemin, lot))
@@ -260,15 +296,18 @@ extension Chantier {
     func surveiller() async {
         while !Task.isCancelled { partir(); entretenir(); try? await Task.sleep(for: souffle) }
     }
-    /// Une tâche lancée tout de suite, sans changer son prochain départ.
-    func lancerTache(_ t: Tache) { guard donnees.projets.contains(where: { $0.id == t.projet }) else { return }; let f = Fil(projet: t.projet); donnees.fils.append(f); envoyer(t.demande, dans: f.id); aller(f.id) }
-    func partir(_ d: Date = Date()) {
-        for i in (donnees.taches ?? []).indices where donnees.taches![i].due(d) {
-            let t = donnees.taches![i]; donnees.taches![i].partie(d)
-            guard donnees.projets.contains(where: { $0.id == t.projet }), !ias.isEmpty else { continue }
-            let f = Fil(projet: t.projet); donnees.fils.append(f); envoyer(t.demande, dans: f.id); annonce = L("Demande programmée lancée : \(String(t.demande.prefix(50)))")
-        }
+    /// Un agent lancé tout de suite, sans changer son prochain départ.
+    func lancerTache(_ t: Tache) { guard !ias.isEmpty else { relier = .anthropic; return }; passage(t) { self.aller($0) } }
+    /// Un passage : sa discussion se range avec l'agent, dans un worktree neuf s'il l'a demandé.
+    private func passage(_ t: Tache, vers: @escaping (UUID) -> Void = { _ in }) {
+        guard let p = projet(t.projet), !ias.isEmpty else { return }
+        if t.copie == true, p.sans != true, p.loin == nil, p.copieDe == nil { Task { let r = await copies(t.titre, [p], base: nil); if let q = r.l[p.id].flatMap({ adopter($0) }) { partir(t, dans: q, vers) } else { annonce = L("« \(t.titre) » n’a pas pu créer son worktree.") } }; return }
+        partir(t, dans: p.id, vers)
     }
+    private func partir(_ t: Tache, dans p: UUID, _ vers: (UUID) -> Void) {
+        var f = Fil(projet: p); f.tache = t.id; f.classeur = classeur(t.classeur)?.id; f.nom = t.titre; f.cree = Date(); f.modele = classeur(t.classeur)?.ia; donnees.fils.append(f); envoyer(t.demande, dans: f.id); annonce = L("Agent lancé : \(t.titre)"); vers(f.id)
+    }
+    func partir(_ d: Date = Date()) { for i in (donnees.taches ?? []).indices where donnees.taches![i].due(d) { let t = donnees.taches![i]; donnees.taches![i].partie(d); passage(t) } }
 
     // MARK: Reprendre un autre outil
 

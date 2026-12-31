@@ -45,6 +45,21 @@ const T = {
   async 'onglet ancien : n’efface pas le nouveau'() { const a = appareil(); a.dire('X', '1'); await a.sync(); const vieux = copie(a.S); a.dire('Y', '1'); await a.sync(); a.S = vieux; await a.sync(); assert.equal(a.titres(), 'X,Y'); },
   async 'rien ne bouge pendant une réponse'() { const a = appareil(), b = appareil(); a.dire('X', '1'); await a.sync(); assert.equal(await b.sync(() => false), null); assert.equal(b.S.chats.length, 0); },
   async 'photo d’un message gardée ici'() { const a = appareil(); const c = a.dire('X', '1'); c.ms[0].im = 'i5'; await a.sync(); await a.sync(); assert.equal(a.S.chats[0].ms[0].im, 'i5'); assert.ok(!JSON.stringify(await M.dechiffrer(ligne.donnees, code, 'u1')).includes('i5')); },
+  async 'classeurs : nom, instructions, souvenirs, dépôts en ligne et discussions voyagent'() {
+    const a = appareil(), b = appareil(); a.S.cls = [{ id: 1, u: 'k1', who: 1, n: 'Boulangerie', i: 'globe', k: 'vert', gh: [{ d: 'local', local: 'd1' }, { d: 'moi/web', b: 'main' }], c: ['En euros'], ia: 'x', acces: 'direct', wt: 1, f: [{ id: 5, n: 'a.pdf', t: 3 }] }]; a.S.mem.push({ id: 7, who: 1, cl: 'k1', t: 'Ouvert le lundi' }); a.dire('Page', '1').cl = 'k1';
+    await a.sync(); await b.sync(); const k = b.S.cls[0]; assert.deepEqual([k.n, k.c, k.gh, k.ia, k.acces, k.f], ['Boulangerie', ['En euros'], [{ d: 'moi/web', b: 'main' }], undefined, undefined, undefined]); assert.equal(b.S.chats[0].cl, 'k1'); assert.equal(b.S.mem.find(m => m.cl === 'k1').t, 'Ouvert le lundi');
+    const n = ecrits; await a.sync(); await b.sync(); assert.equal(ecrits, n, 'rien à écrire'); assert.equal(a.S.cls[0].gh.length, 2); assert.equal(a.S.cls[0].wt, 1);
+    a.S.cls[0].c.push('De A'); b.S.cls[0].c.push('De B'); await a.sync(); await b.sync(); await a.sync(); for (const x of [a, b]) assert.deepEqual([...x.S.cls[0].c].sort(), ['De A', 'De B', 'En euros']);
+    b.S.cls = []; b.S.mem = []; delete b.S.chats[0].cl; await b.sync(); await a.sync(); assert.equal(a.S.cls.length, 0); assert.equal(a.titres(), 'Page', 'la discussion reste'); assert.equal(a.S.mem.length, 0);
+  },
+  async 'classeur refusé sur un appareil : il reste sur l’autre'() {
+    const a = appareil(), b = appareil(); a.S.cls = [{ id: 1, u: 'k1', who: 1, n: 'Privé', gh: [], c: [] }]; a.dire('P', '1').cl = 'k1'; await a.sync(); await b.sync(); assert.equal(b.S.cls.length, 1);
+    b.S.clnon = [{ u: 'k1', n: 'Privé', who: 1 }]; b.S.cls = []; b.S.chats = []; b.dire('B', '1'); await b.sync(); await a.sync(); assert.equal(a.titres(), 'B,P'); assert.equal(a.S.cls.length, 1); await b.sync(); assert.equal(b.titres(), 'B'); assert.equal(b.S.cls.length, 0);
+    delete b.S.clnon; await b.sync(); assert.equal(b.titres(), 'B,P'); assert.equal(b.S.cls[0].n, 'Privé');
+  },
+  async 'version d’avant : elle ignore les classeurs, ceux d’ici restent'() {
+    const a = appareil(); a.S.cls = [{ id: 1, u: 'k1', who: 1, n: 'K', gh: [], c: [] }]; await a.sync(); const { cls, ...d } = await M.dechiffrer(ligne.donnees, code, 'u1'); assert.equal(cls.length, 1); ligne = { version: ligne.version + 1, donnees: await M.chiffrer(d, code, 'u1') }; await a.sync(); assert.equal(a.S.cls.length, 1); assert.equal((await M.dechiffrer(ligne.donnees, code, 'u1')).cls.length, 1);
+  },
 };
 let ko = 0; for (const [n, f] of Object.entries(T)) { ligne = null; ecrits = 0; try { await f(); console.log('ok ', n); } catch (e) { ko++; console.log('KO ', n, '\n   ', e.stack.split('\n').slice(0, 6).join('\n    ')); } }
 console.log(ko ? ko + ' échec' : 'tout passe'); process.exit(ko ? 1 : 0);

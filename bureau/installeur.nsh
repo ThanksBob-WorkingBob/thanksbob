@@ -2,7 +2,7 @@
   ; Une personne a lu et accepté la page des conditions (conditions.txt). Une mise à jour ou une installation silencieuse ne vaut pas accord.
   ${IfNot} ${Silent}
   ${AndIfNot} ${isUpdated}
-    FileOpen $R9 "$INSTDIR\conditions-1" w
+    FileOpen $R9 "$INSTDIR\conditions-2" w
     FileClose $R9
   ${EndIf}
   ; Le site donne l'installeur de sa langue : ThanksBob-Windows-en.exe. Même programme, seul le nom change (variantes.js). L'application télécharge cette langue à l'ouverture.

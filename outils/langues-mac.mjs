@@ -1,4 +1,4 @@
-// Textes de Working Bob pour Mac : chaque L("…") de apple/ThanksBob/Code doit être dans Localizable.xcstrings, en six langues.
+// Textes de Working Bob pour Mac : chaque L("…") de apple/ThanksBob doit être dans Localizable.xcstrings, en six langues.
 // node outils/langues-mac.mjs           dit ce qui manque
 // node outils/langues-mac.mjs ajoute    ajoute ce que les dictionnaires du web (docs/js/langues) ou outils/mac.json savent déjà
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -20,7 +20,7 @@ export function textesSwift(s) {
   return r;
 }
 export const manquants = () => {
-  const d = JSON.parse(readFileSync(F, 'utf8')).strings, l = new Set(readdirSync(R + 'apple/ThanksBob/Code').flatMap(f => textesSwift(readFileSync(R + 'apple/ThanksBob/Code/' + f, 'utf8'))));
+  const d = JSON.parse(readFileSync(F, 'utf8')).strings, l = new Set(['Code', 'Donnees', 'Ecrans'].flatMap(k => readdirSync(R + 'apple/ThanksBob/' + k).filter(f => f.endsWith('.swift')).flatMap(f => textesSwift(readFileSync(R + `apple/ThanksBob/${k}/` + f, 'utf8')))));
   const n = t => (t.match(/%(\d\$)?(@|lld)/g) || []).length;
   return { l, manque: [...l].filter(t => ['fr', ...LG].some(g => !d[t]?.localizations?.[g] || n(d[t].localizations[g].stringUnit.value) !== n(t))) };
 };

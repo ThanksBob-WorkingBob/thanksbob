@@ -27,6 +27,7 @@ const CACHES = new Set(['.git', 'node_modules', '.venv', 'venv', '__pycache__', 
 const MAX = 2e6, win = process.platform === 'win32';
 const empreinte = t => createHash('sha256').update(t).digest('hex');
 const taille = (v, d) => Number.isInteger(v) && v > 1 && v < 1000 ? v : d;
+import { juger } from './risque.js';
 import { OUTILS, TYPES_IMAGE, args as argsCli, imagesSures, commandeSecrete, connecte, demandeClaude, fichierDe, gitMontre, lieux, lireClaude, lireCodex, modelesCodex, mots, pageDe, reglagesClaude, reponseClaude, sansSecrets, secret } from './cli.js';
 const refus = m => { throw new Error(m); };
 
@@ -75,8 +76,8 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
   // Une commande ou un outil demandé par l'IA : la question s'affiche en carte dans Working Bob (docs/js/accord-carte.js).
   // La page a une seconde et demie pour dire qu'elle la montre ; sinon, ou si elle se recharge, la fenêtre de l'ordinateur prend le relais.
   const cartes = new Map(); let nCarte = 0;
-  const demanderIci = ({ signal, reel, cle, ...o }) => {
-    const natif = () => demander({ ...o, ...reel ? { detail: reel } : {}, ...signal ? { signal } : {} }), w = fenetre(); if (!w || signal?.aborted) return natif();
+  const demanderIci = ({ signal, reel, cle, pourquoi, ...o }) => {
+    const natif = () => demander({ ...o, ...pourquoi ? { message: o.message + ' ' + pourquoi } : {}, ...reel ? { detail: reel } : {}, ...signal ? { signal } : {} }), w = fenetre(); if (!w || signal?.aborted) return natif();
     return new Promise((ok, non) => {
       const n = ++nCarte, page = w.webContents; let vue = false;
       const finir = () => { clearTimeout(t); cartes.delete(n); page.off('did-start-navigation', parti); signal?.removeEventListener('abort', arret); };
@@ -84,9 +85,20 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
       const t = setTimeout(() => { if (!vue) relais(); }, 1500);
       cartes.set(n, { cle, annuler: arret, vu() { vue = true; clearTimeout(t); }, rep(oui, toujours) { if (!vue) return; finir(); ok({ response: oui === true ? 0 : 1, checkboxChecked: toujours === true && !!o.checkboxLabel }); } });
       page.on('did-start-navigation', parti); signal?.addEventListener('abort', arret);
-      dire({ carte: { n, message: o.message, detail: o.detail, reel, oui: o.buttons[0], choix: o.checkboxLabel } }); if (!w.isFocused()) w.flashFrame(true);
+      dire({ carte: { n, message: o.message, detail: o.detail, reel, pourquoi, oui: o.buttons[0], choix: o.checkboxLabel } }); if (!w.isFocused()) w.flashFrame(true);
     });
   };
+  // ---------- L'accès de Bob ----------
+  // La page dit le réglage choisi (« demande », « auto », « complet ») ; l'ordinateur juge la commande lui-même (risque.js). L'accès complet ne compte que s'il a été donné dans la fenêtre de l'ordinateur.
+  const niveau = x => x === 'complet' && accords.permis('complet') ? 'complet' : x === 'auto' || x === 'complet' ? 'auto' : 'demande';
+  const passe = (x, j) => x === 'complet' || j.n === 0 || x === 'auto' && j.n === 1;
+  const POURQUOI = r => ({ efface: L`Elle peut effacer du travail.`, publie: L`Elle envoie ou publie quelque chose.`, internet: L`Elle va sur Internet.`, hors: L`Elle agit hors du dépôt.`, inconnue: L`Working Bob ne sait pas dire ce qu’elle fait.` })[r] || '';
+  /** Une commande demandée par l'IA qui pourrait montrer un secret : la raison du refus, ou ''. */
+  const montreSecret = async (cmd, r) => commandeSecrete(cmd) || r && gitMontre(cmd) && await git(r, ['ls-files', '-z']).then(t => t.split('\0').some(secret), () => false) && 'A file of keys or passwords is tracked or staged in this repository, and this git command could print it: refused.' || '';
+  /** Le dossier qui réunit un dépôt et ses worktrees : ce qui est toujours autorisé dans l'un l'est dans les autres. */
+  const souche = async r => { try { return dirname(await realpath(resolve(r, (await git(r, ['rev-parse', '--git-common-dir'])).trim()))); } catch { return r; } };
+  /** Ce que la carte ajoute à une commande de l'IA : pourquoi elle est demandée et, sauf pour ce qui efface, la case qui la retient pour ce dépôt. */
+  const surCarte = (j, id) => ({ pourquoi: POURQUOI(j.r), ...id && j.r !== 'efface' ? { checkboxLabel: L`Toujours autoriser cette commande dans ce dépôt` } : {} });
   const marches = new Map(), sures = new Set(), serveurs = new Map();
   const avisCli = new Map();   // les demandes d'accord des outils d'abonnement en cours, par numéro de marche
   const ttys = new Map();   // vrais terminaux, ouverts et tapés par la personne seulement : l'IA n'a aucun moyen d'y écrire
@@ -141,21 +153,21 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
     if (dirname(r) === r || r === await realpath(homedir()).catch(() => '')) refus('large');
     const id = numero(r) || randomUUID();
     // Un projet Git peut contenir des programmes qui se lancent seuls : ils ne tournent qu'avec cet accord.
-    const ok = await suivi(r) && (connus[id]?.git || (await demander({ type: 'question', message: L`Faites-vous confiance à ce dossier ?`, detail: r + '\n\n' + L`Il utilise Git, qui peut lancer des programmes rangés dans le projet. Dites oui si vous l’avez créé ou si vous connaissez son auteur.`, buttons: [L`Oui`, L`Ouvrir sans Git`] })).response === 0);
+    const ok = await suivi(r) && (connus[id]?.git || (await demander({ type: 'question', message: L`Faites-vous confiance à ce dossier ?`, detail: r + '\n\n' + L`Il utilise Git, qui peut lancer des programmes rangés dans le dépôt. Dites oui si vous l’avez créé ou si vous connaissez son auteur.`, buttons: [L`Oui`, L`Ouvrir sans Git`] })).response === 0);
     connus[id] = { ...connus[id], c: r, git: !!ok, le: Date.now() }; noter();
     return { id, nom: basename(r) };
   };
   const ou = () => app.getPath('userData'), oui = async ({ message, detail, oui }) => (await demander({ type: 'question', message, detail, buttons: [oui, L`Annuler`], defaultId: 1 })).response === 0;
   const porte = portail({ L, ou, demander: oui, dire, tunnel: p => bras.F.tunnel(p) }), bras = machine({ L, ou, demander: oui, dire: d => { if (d.tunnel) porte.tunnelFini(d.tunnel); dire(d); } });
   const soin = entretien({ L, app, shell, ou, demander: oui, permis: () => accords.permis('ecran'), marches: () => ({ ia: marches.size, terminaux: ttys.size, sites: serveurs.size }) });
-  const reprise = reprises({ mcpajoute: bras.F.mcpajoute, accepter, accord: () => accords.demande('reprises', L`Lire les réglages de Claude Code et de Codex ?`, L`Pour retrouver vos serveurs MCP, vos projets et vos discussions. Working Bob ne change rien à leurs fichiers.`, L`Autoriser`) });
+  const reprise = reprises({ mcpajoute: bras.F.mcpajoute, accepter, accord: () => accords.demande('reprises', L`Lire les réglages de Claude Code et de Codex ?`, L`Pour retrouver vos serveurs MCP, vos dépôts et vos discussions. Working Bob ne change rien à leurs fichiers.`, L`Autoriser`) });
   /** Le chiffrement de l'ordinateur, pour les clés que la page ne doit pas relire. */
   const coffrePC = { sur: () => safeStorage.isEncryptionAvailable() && (process.platform !== 'linux' || safeStorage.getSelectedStorageBackend() !== 'basic_text'), chiffrer: t => safeStorage.encryptString(t).toString('base64'), lire: t => safeStorage.decryptString(Buffer.from(t, 'base64')) };
   const essaiConso = !app.isPackaged && /^http:\/\/127\.0\.0\.1:\d+$/.exec(process.env.THANKSBOB_COMPTES || '')?.[0];
   const conso = usage({ ou: () => app.getPath('userData'), stopper, essai: essaiConso, coffre: coffrePC, lancer: (o, cmd, dir, a) => procCli(o, cmd, dir, a, homedir()), dossierDe: (o, dir) => dossierOutil(o, dir, { ...process.env, ...varsCli()[o] }), permis: () => accords.permis('usage'),
     accord: () => accords.demande('usage', L`Compter toute votre utilisation de Claude Code et de Codex ?`, L`Working Bob lit les nombres de tokens dans leurs journaux, sur cet ordinateur, même pour ce que vous faites hors de Working Bob. Vos messages ne sont ni gardés ni envoyés.`, L`Compter`) });
   const gh = githubPC({ ou: () => app.getPath('userData'), ouvrir: u => shell.openExternal(u), dire: d => dire({ gh: d }),
-    demander: async () => (await demander({ type: 'question', message: L`Utiliser le compte GitHub de cet ordinateur ?`, detail: L`Thanks Bob pourra lire vos projets GitHub. Il n’y change rien sans votre accord.`, buttons: [L`Utiliser`, L`Annuler`] })).response === 0 });
+    demander: async () => (await demander({ type: 'question', message: L`Utiliser le compte GitHub de cet ordinateur ?`, detail: L`Thanks Bob pourra lire vos dépôts GitHub. Il n’y change rien sans votre accord.`, buttons: [L`Utiliser`, L`Annuler`] })).response === 0 });
 
   // Travail de nuit : chaque serveur est accepté une fois, dans une fenêtre de l'ordinateur. La page ne peut pas en choisir un autre seule.
   // Un serveur loué d'ici, sur le compte Scaleway de la personne : elle a déjà dit oui en le louant. Les essais ont un faux hébergeur.
@@ -164,7 +176,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
     coffre: coffrePC,
     demander: async (message, detail, oui) => (await demander({ type: 'warning', message, detail, buttons: [oui, L`Annuler`], defaultId: 1 })).response === 0 });
   const nuit = serveur({ git, conf: heb.conf });
-  const chez = async (h, p) => { adresse(h, p); if (heb.conf(h)) return true; const u = h + (p ? ':' + p : ''); return accords.demande('nuit-' + u, L`Confier des travaux au serveur ${u} ?`, L`Working Bob s’y connecte avec votre clé SSH, y envoie une copie des projets que vous choisissez et y lance Claude Code ou Codex. Acceptez seulement si ce serveur est à vous.`, L`Autoriser`); };
+  const chez = async (h, p) => { adresse(h, p); if (heb.conf(h)) return true; const u = h + (p ? ':' + p : ''); return accords.demande('nuit-' + u, L`Confier des travaux au serveur ${u} ?`, L`Working Bob s’y connecte avec votre clé SSH, y envoie une copie des dépôts que vous choisissez et y lance Claude Code ou Codex. Acceptez seulement si ce serveur est à vous.`, L`Autoriser`); };
 
   const F = {
     ...vscode({ oui, L }),
@@ -191,7 +203,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
       const m = typeof u === 'string' && u.length < 500 && (/^https:\/\/([\w.-]+(?::\d+)?)\/([\w./~-]+?)(?:\.git)?\/?$/.exec(u.trim()) || /^git@([\w.-]+):([\w./~-]+?)(?:\.git)?$/.exec(u.trim())); if (!m || m[2].split('/').some(x => !x || /^\.+$/.test(x) || x.startsWith('-'))) refus('adresse');
       const base = typeof depart === 'string' && depart.trim() ? resolve(depart.trim().replace(/^~(?=$|[\\/])/, homedir())) : homedir(), d = join(base, ...parHote ? [m[1].replace(':', '-'), ...m[2].split('/')] : [m[2].split('/').at(-1)]);
       if (existsSync(d)) refus('existe');
-      if (!await oui({ message: L`Copier ce projet sur votre ordinateur ?`, detail: u.trim() + '\n' + d, oui: L`Copier` })) return null;
+      if (!await oui({ message: L`Copier ce dépôt sur votre ordinateur ?`, detail: u.trim() + '\n' + d, oui: L`Copier` })) return null;
       await mkdir(dirname(d), { recursive: true }); await git(dirname(d), ['clone', '--', u.trim(), d], { long: 1, env: { GIT_SSH_COMMAND: 'ssh -o BatchMode=yes' } }); return accepter(d);
     },
     /** Une discussion dans sa propre fenêtre ; le canal de mise à jour (principal.js). */
@@ -226,6 +238,19 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
     },
     /** Le dossier donné par la commande « workingbob ». */
     async depuisterminal() { const c = principal.dossier(); return c && existsSync(c) ? accepter(c) : null; },
+    /** Parmi ces dossiers déjà acceptés, ceux qui ne sont plus à leur place : déplacés, renommés ou effacés. */
+    async dossiersperdus(ids) { return (Array.isArray(ids) ? ids.slice(0, 500) : []).filter(i => typeof i === 'string' && !(dossiers()[i] && existsSync(connus[i].c))); },
+    /** La personne montre où est passé un dossier perdu. Il garde son numéro : ses discussions et ses réglages le suivent. */
+    async replacer(id) {
+      const av = typeof id === 'string' && dossiers()[id]; if (av && existsSync(av.c)) refus('present');
+      const c = await dialog.showOpenDialog(...fenetre() ? [fenetre()] : [], { properties: ['openDirectory'], title: L`Retrouver le dossier`, ...av && existsSync(dirname(av.c)) ? { defaultPath: dirname(av.c) } : {} }); if (c.canceled || !c.filePaths[0]) return null;
+      const connu = numero(await realpath(c.filePaths[0]).catch(() => '')), d = await accepter(c.filePaths[0]); if (!d || !av || d.id === id) return d;
+      // Ce dossier n'était pas encore connu : il prend le numéro de celui qui manquait. S'il l'était, les deux se rejoignent sur le sien.
+      if (connu) return d; const n = connus[d.id]; delete connus[d.id]; connus[id] = { ...n, ...av.de ? { de: av.de } : {} };
+      const siens = Object.values(connus).filter(x => x.de === av.c); for (const x of siens) x.de = n.c; noter();
+      if (n.git && siens.length) await git(n.c, ['worktree', 'repair', '--', ...siens.filter(x => existsSync(x.c)).map(x => x.c)]).catch(e => console.error(e.message));
+      return { id, nom: d.nom };
+    },
     async recents() { return Object.entries(dossiers()).filter(([, d]) => existsSync(d.c)).sort((a, b) => b[1].le - a[1].le).slice(0, 12).map(([id, d]) => ({ id, nom: basename(d.c), ou: dirname(d.c).replace(homedir(), '~') })); },
     /** Le navigateur du panneau de droite a ses propres données (principal.js) : celles de l'application ne sont pas touchées. */
     /** L'ordinateur reste éveillé tant que Bob travaille (Paramètres, Maintenance). L'écran peut s'éteindre. */
@@ -339,19 +364,22 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
     },
 
     /** Lance une commande tapée ou choisie par la personne, après son accord. */
-    async lancer(id, cmd, bob) { await F.pointfini(id);
+    /** `bob` : demandée par l'IA. `acces` : le réglage « Accès de Bob ». Rend le numéro de la commande, null si la personne refuse, { non } si Working Bob la refuse lui-même. */
+    async lancer(id, cmd, bob, acces) { await F.pointfini(id);
       const r = await racine(id);
       if (typeof cmd !== 'string' || !cmd.trim() || cmd.length > 2000 || /[\0-\x08\x0b-\x1f\u202a-\u202e\u2066-\u2069]/.test(cmd)) refus('commande');
       if (marches.size >= 14) refus('trop');
       const cle = id + '\0' + cmd;
       // L'accord donné pour tout le projet vaut pour ce que la personne tape, jamais pour ce que l'IA demande.
-      if (!((sures.has(id) || accords.permis('terminal')) && !bob) && !sures.has(cle)) {
-        const x = await demanderIci({ cle, type: 'question', message: bob ? L`Bob veut lancer cette commande dans « ${basename(r)} ».` : L`Lancer cette commande dans « ${basename(r)} » ?`, detail: cmd, buttons: [L`Lancer`, L`Annuler`], ...bob ? {} : { checkboxLabel: L`Ne plus demander pour ce que je tape, jusqu’à la fermeture` } });
+      let reel = cmd, j = null, d = '';
+      if (bob) { const s = await montreSecret(cmd, r); if (s) return { non: s }; reel = sansSecrets(cmd, win ? '"' : "'"); j = juger(cmd, { racines: [r], dial: win ? 'cmd' : 'sh' }); }
+      if (bob ? !passe(niveau(acces), j) && !sures.has(cle) && !accords.toujours(d = await souche(r)).includes(cmd) : !(sures.has(id) || accords.permis('terminal')) && !sures.has(cle)) {
+        const x = await demanderIci({ cle, type: 'question', ...reel === cmd ? {} : { reel }, message: bob ? L`Bob veut lancer cette commande dans « ${basename(r)} ».` : L`Lancer cette commande dans « ${basename(r)} » ?`, detail: cmd, buttons: [L`Lancer`, L`Annuler`], ...bob ? surCarte(j, id) : { checkboxLabel: L`Ne plus demander pour ce que je tape, jusqu’à la fermeture` } });
         if (x.response !== 0) return null;
-        sures.add(x.checkboxChecked ? id : cle);
+        sures.add(x.checkboxChecked && !bob ? id : cle); if (x.checkboxChecked && bob && j.r !== 'efface') accords.autoriser(d, cmd);
       }
       const k = ++n, env = { ...process.env, FORCE_COLOR: '0', NO_COLOR: '1' }; delete env.ELECTRON_RUN_AS_NODE;
-      const p = win ? spawn(`chcp 65001>nul & ${cmd}`, { cwd: r, env, shell: true, windowsHide: true }) : spawn(process.env.SHELL || '/bin/sh', ['-lc', cmd], { cwd: r, env, detached: true });
+      const p = win ? spawn(`chcp 65001>nul & ${reel}`, { cwd: r, env, shell: true, windowsHide: true }) : spawn(/(^|\/)(ba|z|da|k)?sh$/.test(process.env.SHELL || '') ? process.env.SHELL : '/bin/sh', ['-lc', reel], { cwd: r, env, detached: true });
       marches.set(k, p);
       let gardes = '', tt = null;
       const vider = () => { clearTimeout(tt); tt = null; if (gardes) dire({ n: k, t: gardes.slice(-200000) }); gardes = ''; };
@@ -362,6 +390,15 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
       p.on('error', e => { recu(e.message + '\n'); fin(1); }); p.on('close', c => fin(c ?? 1));
       return k;
     },
+    /** « Accès complet » : l'IA fait tout sans demander. Rare et lourd : la question est posée par l'ordinateur, une fois. */
+    async accescomplet() {
+      if (accords.permis('complet')) return true;
+      const x = await demander({ type: 'warning', defaultId: 1, message: L`Donner l’accès complet à Bob ?`, detail: L`L’IA lancera toutes ses commandes et modifiera les fichiers sans rien demander, même hors du dépôt. Une erreur peut effacer des fichiers que « revenir en arrière » ne rend pas. Les fichiers de clés et de mots de passe restent refusés aux IA qui passent par Working Bob ; Codex suit ses propres réglages.`, buttons: [L`Donner l’accès complet`, L`Annuler`] });
+      if (x.response !== 0) return false; accords.donner('complet'); return true;
+    },
+    /** Les commandes toujours autorisées : [dossier, commande]. */
+    async accescmds() { return accords.toutes(); },
+    async accesoublie(d, cmd) { if (typeof d === 'string' && typeof cmd === 'string') accords.oublier(d, cmd); return accords.toutes(); },
     /** Lance l'outil de la personne. `cmd` : sa commande de lancement, si elle en a écrit une. `dir` : son dossier de configuration. */
     async cliversion(o, cmd, dir) { const t = await unCli(o, cmd, dir, ['--version'], 15000); return t.trim().split('\n')[0].slice(0, 80); },
     /** Les IA que l'outil propose avec cet abonnement, s'il en garde la liste. */
@@ -404,21 +441,21 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
     async climaj(o, cmd, dir) { if (!OUTILS[o]?.maj) refus('commande'); const t = await unCli(o, cmd, dir, OUTILS[o].maj, 180000); return t.trim().split('\n').slice(-3).join('\n').slice(0, 400); },
     /**
      * Une demande à Claude Code ou à Codex, avec l'abonnement de la personne. Rend le numéro de la marche ; la suite arrive par `dire({ q })`.
-     * `q.direct` : le réglage « Écrire directement » du dépôt. Sans lui, rien ne s'écrit : chaque modification part à la page (`ch`), qui la garde à relire et répond par `cliavis`.
+     * `q.acces` : le réglage « Accès de Bob » ; `q.direct` : il laisse écrire (« auto » ou « complet »). Sans lui, rien ne s'écrit : chaque modification part à la page (`ch`), qui la garde à relire et répond par `cliavis`.
      * Une commande n'est lancée qu'après l'accord de la personne, dans une carte ou une fenêtre de l'ordinateur ; un fichier secret n'est ni lu, ni modifié, ni affiché par une commande.
      */
-    async cli(o, id, q = {}) { const pris = Promise.all([id, ...Array.isArray(q.plus) ? q.plus : []].map(x => F.pointfini(x))); if (o !== 'claude' || q.direct) await pris;   // Claude demande avant d'agir : il attend à ce moment-là (plus bas)
+    async cli(o, id, q = {}) { const pris = Promise.all([id, ...Array.isArray(q.plus) ? q.plus : []].map(x => F.pointfini(x))); if (o !== 'claude') await pris;   // Claude demande avant d'agir : il attend à ce moment-là (plus bas)
       const u = OUTILS[o]; if (!u || typeof q.texte !== 'string' || !q.texte.trim() || q.texte.length > 400000) refus('commande');
       if (marches.size >= 14) refus('trop');
       const r = id ? await racine(id) : join(app.getPath('userData'), 'sans-projet'); if (!id) await mkdir(r, { recursive: true });
-      const claude = o === 'claude', direct = !!id && !q.lecture && !!q.direct, plusIds = (Array.isArray(q.plus) ? q.plus : []).slice(0, 6);
+      const claude = o === 'claude', acces = q.lecture ? 'demande' : niveau(q.acces), direct = !!id && !q.lecture && !!q.direct, plusIds = (Array.isArray(q.plus) ? q.plus : []).slice(0, 6);
       // Les règles d'accès partent dans un fichier : des guillemets ne passeraient pas dans la ligne de commande de Windows.
       const reglages = claude ? join(app.getPath('userData'), q.ultra ? 'cli-ultracode.json' : 'cli-regles.json') : ''; if (reglages) await writeFile(reglages, JSON.stringify(reglagesClaude({ ultra: !!q.ultra })));
       const autres = await Promise.all(plusIds.map(x => racine(x)));
       // Les images jointes : Claude Code les reçoit dans la demande ; Codex les lit dans des fichiers hors du dépôt, effacés à la fin.
       const imgs = imagesSures(q.images), dossierIm = join(app.getPath('userData').includes(',') ? tmpdir() : app.getPath('userData'), 'cli-images'), fichiersIm = claude ? [] : imgs.map((x, i) => join(dossierIm, `${Date.now()}-${i}${TYPES_IMAGE[x.type]}`));
-      const a = argsCli(o, { plus: autres, session: q.session, modele: q.modele, effort: q.effort, ecrit: direct, reglages, ultra: claude && !!q.ultra, images: fichiersIm });
-      if (!await accords.demande('cli-' + o, L`Laisser ${u.n} travailler avec votre abonnement ?`, claude ? L`Working Bob lance ${u.n}, installé sur cet ordinateur. Il lit le dépôt ouvert, sauf les fichiers de clés et de mots de passe. Il ne modifie un fichier et ne lance une commande qu’avec votre accord, selon le réglage « Accès ». Vos messages partent chez son éditeur.` : L`Working Bob lance ${u.n}, installé sur cet ordinateur. Il lit le dépôt ouvert et y lance des commandes selon ses propres réglages, sans passer par Working Bob. Il n’y écrit que si le réglage « Accès » est sur « Écrire directement ». Vos messages partent chez son éditeur.`, L`Autoriser`)) return null;
+      const a = argsCli(o, { plus: autres, session: q.session, modele: q.modele, effort: q.effort, ecrit: direct, tout: direct && acces === 'complet', reglages, ultra: claude && !!q.ultra, images: fichiersIm });
+      if (!await accords.demande('cli-' + o, L`Laisser ${u.n} travailler avec votre abonnement ?`, claude ? L`Working Bob lance ${u.n}, installé sur cet ordinateur. Il lit le dépôt ouvert, sauf les fichiers de clés et de mots de passe. Il modifie les fichiers et lance des commandes selon le réglage « Accès de Bob ». Vos messages partent chez son éditeur.` : L`Working Bob lance ${u.n}, installé sur cet ordinateur. Il lit le dépôt ouvert et y lance des commandes selon ses propres réglages, sans passer par Working Bob. Il n’y écrit pas quand l’accès de Bob est sur « Demander ». Vos messages partent chez son éditeur.`, L`Autoriser`)) return null;
       // Codex n'a ni canal d'accord ni interdiction de fichiers que Working Bob sache imposer : dans un dépôt qui contient des fichiers secrets, la personne le sait avant la première demande, et choisit.
       if (!claude) for (const d of [id, ...plusIds].filter(Boolean)) {
         if (sures.has('codex-secrets\0' + d)) continue;
@@ -437,7 +474,10 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
       const dans = f => { const x = resolve(r, f); for (const [i, d] of [r, ...autres].entries()) { const y = relative(d, x); if (y && !y.startsWith('..') && !isAbsolute(y)) return { i, p: y.split(sep).join('/') }; } return null; };
       const non = message => ({ behavior: 'deny', message }), oui = e => ({ behavior: 'allow', updatedInput: e }), SECRET = 'This file may hold keys or passwords: Working Bob shows it to no AI and lets none change it.';
       // Un accord donné vaut pour la même commande dans le même dépôt, jusqu'à la fermeture, comme pour une IA à clé (`lancer`). Une fenêtre à la fois.
-      const accord = (cle, x) => file = file.then(async () => { if (sures.has(cle)) return true; if (clos) return false; const v = await demanderIci({ type: 'question', ...x, signal: coupe.signal }).catch(() => null); if (v?.response !== 0) return false; sures.add(cle); return true; });
+      // `large` : la personne a coché « Ne plus demander » pour cet outil, quel que soit ce qu'il reçoit. Jamais pour une commande.
+      const accord = (cle, x, large) => file = file.then(async () => { if (sures.has(cle) || large && sures.has(large)) return true; if (clos) return false; const v = await demanderIci({ type: 'question', ...x, signal: coupe.signal }).catch(() => null); if (v?.response !== 0) return false; sures.add(cle); if (large && v.checkboxChecked) sures.add(large); return v.checkboxChecked ? 'toujours' : true; });
+      // La deuxième IA de la file d'attente (`muet`) ne fait apparaître aucune demande d'accord : ce qui en demanderait une est refusé.
+      const MUET = 'Read-only request: this cannot be run now.';
       const avis = async ({ outil, e }) => {
         const f = String(fichierDe(e) || '');
         if (/^(Read|Grep|Glob|NotebookRead|LS)$/.test(outil)) return secret(f) || outil === 'Grep' && secret(e.glob) ? non(SECRET) : oui(e);
@@ -446,7 +486,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
           if (!id || q.lecture) return non('Read-only request: nothing can be changed now.');
           if (!c || /(^|\/)\.git(\/|$)/i.test(c.p)) return non('Working Bob only lets you change files inside the open repository.');
           if (secret(c.p)) return non(SECRET);
-          if (direct) return oui(e);
+          if (direct) { await pris; return oui(e); }
           if (outil === 'NotebookEdit') return non('The person reviews every change before it is written, and notebook cells cannot be reviewed here.');
           return new Promise(ok => { const m = ++nq; attentes.set(m, t => ok(non(String(t || 'The person could not be asked. Nothing was changed.').slice(0, 2000)))); dire({ q: k, ch: { m, id: c.i ? plusIds[c.i - 1] : id, p: c.p, outil, e } }); });
         }
@@ -454,13 +494,20 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
           await pris; const cmd = typeof e.command === 'string' ? e.command : '';
           if (q.sanscmd) return non('Commands are turned off on this computer.');
           if (!cmd.trim() || cmd.length > 10000 || /[\0-\x08\x0b-\x1f\u202a-\u202e\u2066-\u2069]/.test(cmd)) return non('This command is not possible.');
-          const s = commandeSecrete(cmd) || id && gitMontre(cmd) && await git(r, ['ls-files', '-z']).then(t => t.split('\0').some(secret), () => false) && 'A file of keys or passwords is tracked or staged in this repository, and this git command could print it: refused.';
-          if (s) return non(s);
-          const sure = sansSecrets(cmd);
-          return await accord((id || '') + '\0' + cmd, { message: id ? L`${u.n} veut lancer cette commande dans « ${basename(r)} ».` : L`${u.n} veut lancer cette commande.`, detail: cmd, ...sure === cmd ? {} : { reel: sure }, buttons: [L`Lancer`, L`Annuler`] }) ? oui({ ...e, command: sure }) : non('The person refused this command.');
+          const s = await montreSecret(cmd, id && r); if (s) return non(s);
+          const sure = sansSecrets(cmd), j = juger(cmd, { racines: [r, ...autres], dial: outil === 'PowerShell' ? 'ps' : 'sh' }), va = () => oui({ ...e, command: sure });
+          if (passe(acces, j)) return va(); if (q.muet) return non(MUET);
+          const d = id ? await souche(r) : ''; if (id && accords.toujours(d).includes(cmd)) return va();
+          const v = await accord((id || '') + '\0' + cmd, { ...surCarte(j, id), message: id ? L`${u.n} veut lancer cette commande dans « ${basename(r)} ».` : L`${u.n} veut lancer cette commande.`, detail: cmd, ...sure === cmd ? {} : { reel: sure }, buttons: [L`Lancer`, L`Annuler`] });
+          if (v === 'toujours' && id && j.r !== 'efface') accords.autoriser(d, cmd);
+          return v ? va() : non('The person refused this command.');
         }
         if (/^(AskUserQuestion|ExitPlanMode|EnterPlanMode|EnterWorktree|ExitWorktree)$/.test(outil)) return non('Not available in Working Bob.');
-        await pris; return await accord('\0' + outil + '\0' + JSON.stringify(e).slice(0, 2000), { message: L`${u.n} veut utiliser « ${outil} ».`, detail: JSON.stringify(e, null, 1).slice(0, 1500), buttons: [L`Autoriser`, L`Annuler`] }) ? oui(e) : non('The person refused.');
+        // Ces outils ne font rien par eux-mêmes : ce qu'un skill ou une sous-IA veut lancer ou écrire revient ici, et se juge à ce moment-là.
+        if (/^(Skill|ToolSearch|TaskOutput|TaskStop|BashOutput|KillShell|TodoWrite|TaskCreate|TaskUpdate|TaskList|TaskGet)$/.test(outil)) return oui(e);
+        if (q.muet) return non(MUET);
+        await pris; if (acces === 'complet' || /^(Agent|Task)$/.test(outil) || acces === 'auto' && /^(WebSearch|WebFetch)$/.test(outil)) return oui(e);
+        return await accord('\0' + outil + '\0' + JSON.stringify(e).slice(0, 2000), { message: L`${u.n} veut utiliser « ${outil} ».`, detail: JSON.stringify(e, null, 1).slice(0, 1500), buttons: [L`Autoriser`, L`Annuler`], checkboxLabel: L`Ne plus demander pour « ${outil} », jusqu’à la fermeture de Working Bob` }, '\0outil\0' + o + '\0' + outil) ? oui(e) : non('The person refused.');
       };
       const ligne = l => {
         const d = l.trim() && lire(l, ia); if (!d) return;
@@ -475,7 +522,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
         for (const i of d.res || []) { const x = vus.get(i); vus.delete(i); if (!x || passes.has(i) || !(/^(Bash|PowerShell|Edit|Write|NotebookEdit)$/.test(x[0]) || x[0] === 'Read' && (secret(x[1]) || dans(x[1])))) continue; if (libres[x[0]] > 0) { libres[x[0]]--; continue; } fini = { e: 'regles' }; return stopper(p); }
         if (d.fin) { if (fini?.e !== 'regles') fini = d; if (claude) { p.stdin.end(); setTimeout(() => { if (!clos) { stopper(p); fin(0); } }, 5000).unref(); } return; }
         const etapes = d.o?.filter(x => direct || x[0] !== 'ecrit' || !claude).map(([g, t, f]) => [g, f ? dans(f)?.p || '…/' + basename(f) : t]);
-        if (d.t || etapes?.length || d.neuf || d.lim) dire({ q: k, t: d.t, o: etapes, neuf: d.neuf, lim: d.lim });
+        if (d.t || etapes?.length || d.neuf || d.lim || d.pl) dire({ q: k, t: d.t, o: etapes, neuf: d.neuf, lim: d.lim, pl: d.pl });
       };
       p.stdout.setEncoding('utf8'); p.stdout.on('data', d => { vivant = true; const l = (reste + d).split('\n'); reste = l.pop(); l.forEach(ligne); });
       p.stderr.setEncoding('utf8'); p.stderr.on('data', d => { err = (err + d).slice(-2000); });
@@ -510,7 +557,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
       const r = id ? await racine(id) : homedir(); if (ttys.size >= 8) refus('trop');
       let pty; try { pty = (await import('node-pty')).default; } catch (e) { console.error(e); refus('sansterm'); }
       // Demandé une seule fois : la réponse est gardée, et se change dans les paramètres.
-      if (!await accords.demande('terminal', L`Ouvrir le terminal de votre ordinateur ?`, L`Ce que vous y tapez agit sur tout l’ordinateur, pas seulement sur un projet. Bob ne peut pas y écrire.`, L`Ouvrir`)) return null;
+      if (!await accords.demande('terminal', L`Ouvrir le terminal de votre ordinateur ?`, L`Ce que vous y tapez agit sur tout l’ordinateur, pas seulement sur un dépôt. Bob ne peut pas y écrire.`, L`Ouvrir`)) return null;
       const env = { ...process.env, TERM_PROGRAM: 'WorkingBob', COLORTERM: 'truecolor' }; for (const k of Object.keys(env)) if (/^(ELECTRON_|THANKSBOB_|NO_COLOR$)/.test(k)) delete env[k];
       if (typeof plus?.tache === 'string' && plus.tache && plus.tache.length <= 20000) env.BOB_TACHE = plus.tache;
       if (OUTILS[plus?.outil] && typeof plus.dir === 'string' && plus.dir.trim()) env[OUTILS[plus.outil].dossier] = resolve(plus.dir.trim().replace(/^~(?=$|[\\/])/, homedir()));

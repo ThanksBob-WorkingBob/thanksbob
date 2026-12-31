@@ -87,7 +87,7 @@ struct AppareilsVue: View {
     }
     var body: some View {
         let m = c.appareils
-        PageReglage(L("Appareils et simulateurs"), L("Essayez votre projet sur un téléphone branché, un émulateur Android ou un simulateur iPhone, et montrez leur écran à Bob.")) {
+        PageReglage(L("Appareils et simulateurs"), L("Essayez votre dépôt sur un téléphone branché, un émulateur Android ou un simulateur iPhone, et montrez leur écran à Bob.")) {
             Section {
                 TextField(text: Binding { c.aise.apppage ?? "" } set: { c.aise.apppage = $0.isEmpty ? nil : $0 }, prompt: Text(verbatim: "http://localhost:3000")) { Text(L("Page à ouvrir")); Text(L("L’adresse de votre site en cours d’essai.")) }
                 RangBoutons(L("Ajouter un appareil du réseau"), L("Avec le débogage sans fil d’Android")) { Button(L("Relier")) { adresse = ""; reseau = true } }
@@ -149,7 +149,7 @@ private struct DistantVue: View {
     var body: some View {
         let neuf = c.donnees.distants?.contains { $0.id == x.id } != true
         Feuille(neuf ? L("Ajouter un environnement") : L("Modifier l’environnement")) {
-            un(L("Nom"), $x.nom, L("Mon serveur")); un(L("Adresse"), $x.hote, "bob@203.0.113.10"); un(L("Port"), $x.port, "22"); un(L("Dossier du projet"), $x.dossier, "~/projet")
+            un(L("Nom"), $x.nom, L("Mon serveur")); un(L("Adresse"), $x.hote, "bob@203.0.113.10"); un(L("Port"), $x.port, "22"); un(L("Dossier du dépôt"), $x.dossier, "~/projet")
             if faux { Text(L("Vérifiez l’adresse, le port et le dossier : ni espace, ni guillemet.")).foregroundStyle(Palette.rouge) }
         } bas: {
             Button(L("Annuler")) { fermer() }.buttonStyle(Second()).keyboardShortcut(.cancelAction)

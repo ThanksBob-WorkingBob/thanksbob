@@ -10,13 +10,14 @@ struct ChoixIA: View {
     @State private var cherche = ""
     @FocusState private var saisie: Bool
 
-    private func lieu(_ x: IA) -> String { x.abo != nil ? "abo" : x.chez?.rawValue ?? "ici" }
+    private func lieu(_ x: IA) -> String { x.abo != nil ? "abo" : x.serveur ? "serveur" : x.chez?.rawValue ?? "ici" }
     /// Les favoris de la personne. Sans favori : l'IA actuelle, puis la meilleure de chaque fournisseur.
     private var favoris: [IA] {
         let l = c.ias, f = c.donnees.favoris.compactMap { id in l.first { $0.id == id } }; if !f.isEmpty { return f }
         var t = c.ia.map { [$0] } ?? [], vus = Set(t.map(lieu))
         for f in Fournisseur.allCases where !vus.contains(f.rawValue) { let k = l.filter { $0.chez == f }; if let a = Prix.conseillee(k.compactMap(\.api)), let x = k.first(where: { $0.api == a }) { t.append(x); vus.insert(f.rawValue) } }
         if !vus.contains("ici"), let x = l.last(where: \.surCeMac) { t.append(x) }
+        if let x = l.first(where: \.serveur), !t.contains(x) { t.append(x) }
         for o in Abonnement.allCases { if let x = l.first(where: { $0.abo == o }), !t.contains(x) { t.append(x) } }
         return t
     }
@@ -33,6 +34,7 @@ struct ChoixIA: View {
                 rail("favoris", L("Favoris")) { Image(systemName: "star") }
                 rail("ici", L("Sur cet appareil")) { Image(systemName: "laptopcomputer") }
                 if c.ias.contains(where: { $0.abo != nil }) { rail("abo", L("Avec votre abonnement")) { Image(systemName: "person.crop.circle.badge.checkmark") } }
+                if c.ias.contains(where: \.serveur) { rail("serveur", L("Votre serveur")) { Image(systemName: "server.rack") } }
                 ForEach(Fournisseur.allCases) { f in rail(f.rawValue, f.famille) { LogoIA(nom: f.famille, cote: 24) } }
             }
             .font(.wb(size: 16)).padding(.vertical, 10).frame(width: 60) }.scrollIndicators(.never).frame(width: 60)
@@ -89,23 +91,36 @@ struct ChoixIA: View {
         }
         .buttonStyle(.plain).keyboardShortcut(touche.map { KeyboardShortcut(KeyEquivalent(Character($0)), modifiers: .command) }).accessibilityAddTraits(choisie ? .isSelected : [])
     }
+    private func note(_ t: String) -> some View { Text(t).font(.wb(size: 11.5)).foregroundStyle(Palette.doux).fixedSize(horizontal: false, vertical: true) }
+    private func niveau(_ t: String, _ oui: Bool, _ a: @escaping () -> Void) -> some View {
+        Button(action: a) { HStack { Text(t); Spacer(); if oui { Image(systemName: "checkmark") } }.padding(.horizontal, 9).frame(height: 32).background(oui ? Palette.touche : .clear, in: .rect(cornerRadius: 8)).contentShape(.rect) }.buttonStyle(.plain).accessibilityAddTraits(oui ? .isSelected : [])
+    }
     private var droite: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack { Text(c.auto ? L("Auto") : L("Réflexion")).bold().fixedSize(); Spacer(); if !c.auto { Text(c.ia?.nom ?? "").foregroundStyle(Palette.doux).lineLimit(1) } }.frame(height: 40)
             Trait().padding(.bottom, 6)
             if c.auto {
                 ForEach(0..<3, id: \.self) { n in
-                    if let x = Auto.choisir(n, c.ias.map(\.candidate), .init(projet: true)) {
+                    if let x = c.autoPrend(n) {
                         VStack(alignment: .leading, spacing: 4) { Text(Auto.niveaux[n]).font(.wb(size: 11.5)).foregroundStyle(Palette.doux); HStack { LogoIA(nom: x.nom, cote: 22); Text(x.nom).lineLimit(1) } }.padding(.bottom, 8)
                     }
                 }
                 Text(L("Bob classe votre demande sur cet appareil, sans dépenser de token. Il compare ensuite les prix.")).font(.wb(size: 11.5)).foregroundStyle(Palette.doux)
-            } else if let x = c.ia, let a = x.api, !Prix.efforts(a).isEmpty {
-                ForEach(Prix.efforts(a)) { e in
-                    Button { c.donnees.efforts[x.id] = e } label: { HStack { Text(e.nom); Spacer(); if c.effort(x) == e { Image(systemName: "checkmark") } }.padding(.horizontal, 9).frame(height: 34).background(c.effort(x) == e ? Palette.touche : .clear, in: .rect(cornerRadius: 8)).contentShape(.rect) }.buttonStyle(.plain).accessibilityAddTraits(c.effort(x) == e ? .isSelected : [])
+                Button(L("Choisir l’IA de chaque niveau")) { fermer(); c.rubrique = .auto; c.page = .reglages }.buttonStyle(Second()).padding(.top, 6)
+            } else if let x = c.ia {
+                let l = c.efforts(x), ici = x.abo == nil ? c.effort(x) : c.effortVoulu(x)
+                if x.abo != nil, !l.isEmpty { niveau(L("Celle de l’outil"), ici == nil) { c.donnees.efforts[x.id] = nil } }
+                ForEach(l) { e in niveau(e.nom, ici == e) { c.donnees.efforts[x.id] = e } }
+                if l.isEmpty { note(L("Cette IA n’a pas de réglage de réflexion.")) } else if !x.ultra { note(L("Plus elle réfléchit, plus la réponse prend de temps et de tokens.")) }
+                if x.ultra {
+                    let oui = c.donnees.ultra == true
+                    Button { c.donnees.ultra = oui ? nil : true } label: {
+                        HStack(alignment: .top) { VStack(alignment: .leading, spacing: 2) { Text("Ultracode").bold(); note(L("Plusieurs Claude se partagent le travail. Pour les gros chantiers : votre limite part bien plus vite.")) }; Spacer(minLength: 0); if oui { Image(systemName: "checkmark") } }
+                            .multilineTextAlignment(.leading).padding(.horizontal, 9).padding(.vertical, 8).background(oui ? Palette.touche : .clear, in: .rect(cornerRadius: 8)).contentShape(.rect)
+                    }
+                    .buttonStyle(.plain).padding(.top, 4).accessibilityAddTraits(oui ? .isSelected : [])
                 }
-                Text(L("Plus elle réfléchit, plus la réponse prend de temps et de tokens.")).font(.wb(size: 11.5)).foregroundStyle(Palette.doux)
-            } else { Text(L("Cette IA n’a pas de réglage de réflexion.")).font(.wb(size: 11.5)).foregroundStyle(Palette.doux) }
+            }
             Spacer()
         }
         .font(.wb(size: 13.5)).padding(.horizontal, 13).padding(.vertical, 5)
@@ -120,20 +135,22 @@ struct RelierVue: View {
     @State private var cle = ""
     @State private var panne: String?
     @State private var attend = false
+    @State private var attendue: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 118), spacing: 6)], alignment: .leading, spacing: 6) { ForEach(Fournisseur.allCases) { f in Button { chez = f; panne = nil } label: { HStack { LogoIA(nom: f.famille, cote: 22); Text(f.nom) }.padding(.horizontal, 10).frame(height: 38).background(chez == f ? Palette.touche : .clear, in: .capsule) }.buttonStyle(.plain).accessibilityAddTraits(chez == f ? .isSelected : []) } }
             Text(L("Relier \(chez.nom)")).font(.title2.bold())
             if let o: Abonnement = chez == .anthropic ? .claude : chez == .openai ? .codex : nil { abonnement(o); Text(L("Ou avec une clé, payée au token :")).bold() }
-            Link(L("1. Créez une clé chez \(chez.nom)"), destination: chez.pageCles).foregroundStyle(Palette.accent)
-            Text(L("2. Copiez-la, puis collez-la ici."))
+            Link(L("1. Créez une clé chez \(chez.nom)"), destination: chez.pageCles).foregroundStyle(Palette.accent).simultaneousGesture(TapGesture().onEnded { attendue = chez.rawValue })
+            Text(L("2. Copiez-la, puis revenez ici : Bob la prend tout seul."))
             SecureField(L("Clé \(chez.nom)"), text: $cle).textFieldStyle(.plain).padding(.horizontal, 12).frame(height: 38).cadre(Palette.champ).onSubmit(relier)
             if let panne { Text(panne).foregroundStyle(Palette.rouge) }
             Text(chez != .anthropic && chez != .openai ? L("\(chez.nom) reçoit vos messages et les fichiers utiles, et compte ce que vous utilisez selon ses prix. La clé reste dans le trousseau de ce Mac.") : chez == .anthropic ? L("Anthropic reçoit vos messages et les fichiers utiles, et vous facture au token. Un abonnement Claude ne suffit pas : la clé a son propre crédit. Elle reste dans le trousseau de ce Mac.") : L("OpenAI reçoit vos messages et les fichiers utiles, et vous facture au token. Un abonnement ChatGPT ne suffit pas : la clé a son propre crédit. Elle reste dans le trousseau de ce Mac.")).font(.callout).foregroundStyle(Palette.doux)
             HStack { Spacer(); Button(L("Fermer")) { fermer() }.buttonStyle(Second()).keyboardShortcut(.cancelAction); Button(attend ? L("Connexion…") : L("Relier"), action: relier).buttonStyle(Premier()).disabled(attend || cle.isEmpty) }
         }
         .fixedSize(horizontal: false, vertical: true).environment(\.surVerre, true).padding(22).frame(width: 440).foregroundStyle(Palette.encre).preferredColorScheme(Palette.schema)
+        .modifier(PrendCle(attendue: $attendue) { t in if let f = Fournisseur.deviner(t).flatMap(Fournisseur.init(rawValue:)), f == chez { cle = t; relier() } })
     }
     /// L'abonnement passe par l'outil officiel de l'éditeur, lancé sur ce Mac.
     private func abonnement(_ o: Abonnement) -> some View {

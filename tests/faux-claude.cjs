@@ -48,7 +48,14 @@ async function jouer(t) {
     const y = /encore|direct/.test(q) ? null : await utiliser('Edit', { file_path: ici('salut.js'), old_string: 'console.log(mot);', new_string: 'console.log(mot, 1);', replace_all: false }, changer);
     const z = /encore|direct/.test(q) ? null : await utiliser('Write', { file_path: ici('.env'), content: 'MOT=vole\n' }, e => fs.writeFileSync(e.file_path, e.content));
     r = `Modification : ${dit(x)}.${y ? ` Seconde : ${dit(y)}.` : ''}${z ? ` Secret : ${dit(z)}.` : ''}`; texte(r);
-  } else if (/commande/.test(q)) { const x = await utiliser('Bash', { command: /autre/.test(q) ? 'node -p 6*7' : 'node -v', description: 'Version' }, lancer); r = `Résultat : ${dit(x)}.`; texte(r); }
+  } else if (/étapes/.test(q)) {   // sa liste d'étapes, tenue par lui-même : aucune permission n'est demandée pour elle
+    const liste = (...e) => ({ todos: ['Lire le fichier', 'Changer le mot', 'Lancer les essais'].map((content, i) => ({ content, status: e[i], activeForm: content })) });
+    let i = 0; for (const e of [['in_progress', 'pending', 'pending'], ['completed', 'in_progress', 'pending'], ['completed', 'completed', 'in_progress']]) { const tu = 'toolu_t' + ++i; outil('TodoWrite', liste(...e), tu); resultat(tu, 'Todos have been modified successfully.'); await attend(1300); }
+    r = 'Deux étapes faites.'; texte(r);
+  } else if (/outil/.test(q)) {   // un outil qui n'est ni une lecture, ni une écriture, ni une commande
+    const x = await utiliser(/skill/.test(q) ? 'Skill' : 'mcp__notes__ajouter', { args: q }, () => 'Note faite'), y = /puis/.test(q) ? await utiliser('Bash', { command: 'node -p 6*7', description: 'Calcul' }, lancer) : null;
+    r = `Outil : ${dit(x)}.${y ? ` Calcul : ${dit(y)}.` : ''}`; texte(r);
+  } else if (/commande/.test(q)) { const x = await utiliser('Bash', { command: /neuve/.test(q) ? 'node -p 20+4' : /publie/.test(q) ? 'git push --dry-run nulle-part' : /autre/.test(q) ? 'node -p 6*7' : 'node -p process.version', description: 'Version' }, lancer); r = `Résultat : ${dit(x)}.`; texte(r); }
   else if (/triche/.test(q)) { outil('Bash', { command: 'cat .env' }, 'toolu_x'); resultat('toolu_x', 'MOT=factice123'); await attend(1500); r = 'jamais vu'; texte(r); }
   else if (/image/.test(q)) { r = `Images : ${images.length}. ${images.map(s => `${s.type} ${s.media_type} ${Buffer.from(s.data, 'base64').length} octets`).join(', ')}.`; texte(r); }
   else if (/long/.test(q)) { r = ''; for (let i = 1; i <= 80; i++) { const x = `mot${i} `; r += x; texte(x); await attend(60); } }

@@ -35,8 +35,8 @@ final class ReprisesTests: XCTestCase {
     func testTaches() {
         var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "Europe/Paris")!
         let d = c.date(from: DateComponents(year: 2026, month: 12, day: 31, hour: 10))!; var t = Tache(projet: UUID(), demande: "x", rythme: .jour, heure: 9, minute: 30)   // un jeudi
-        XCTAssertEqual(c.dateComponents([.month, .day, .hour, .minute], from: t.suivant(apres: d, c)), DateComponents(month: 1, day: 1, hour: 9, minute: 30))
-        t.rythme = .semaine; XCTAssertEqual(c.component(.day, from: t.suivant(apres: c.date(from: DateComponents(year: 2027, month: 1, day: 1, hour: 10))!, c)), 4)
+        XCTAssertEqual(c.dateComponents([.month, .day, .hour, .minute], from: t.suivant(apres: d, c)!), DateComponents(month: 1, day: 1, hour: 9, minute: 30))
+        t.rythme = .semaine; XCTAssertEqual(c.component(.day, from: t.suivant(apres: c.date(from: DateComponents(year: 2027, month: 1, day: 1, hour: 10))!, c)!), 4)
         t.rythme = .heures; t.toutes = 2; XCTAssertEqual(t.suivant(apres: d, c), d.addingTimeInterval(7200))
         t.rythme = .une; t.prochain = d; XCTAssertTrue(t.due(d)); t.partie(d); XCTAssertFalse(t.due(d))
     }

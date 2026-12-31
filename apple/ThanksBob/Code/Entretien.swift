@@ -53,6 +53,11 @@ extension Chantier {
     var souffle: Duration { .seconds(aise.fond == "eco" ? 120 : aise.fond == "vif" ? 10 : 30) }
 
     /// Les demandes coupées quand l'application s'est fermée : elles repartent, si la personne l'a choisi. Sinon, elles sont montrées arrêtées.
+    /// Ce qui vit avec l'application, pas avec sa fenêtre : la fermer n'arrête ni une réponse, ni les agents à l'heure, ni la copie. Une seule fois.
+    func vivre() {
+        guard !vit else { return }; vit = true; reprendreCoupees()
+        Task { await serveurs.toutOuvrir() }; Task { await surveiller() }; Task { await compte.echanger() }; Task { await chercherAbonnements() }
+    }
     func reprendreCoupees() {
         for f in donnees.fils where f.travaille == true {
             changer(f.id) { $0.travaille = nil }; guard f.essaiDe == nil, let m = f.messages.last, m.deMoi else { continue }
@@ -98,12 +103,26 @@ extension Chantier {
     var mesDonnees: J {
         let iso = { (d: Date) in J.texte(d.ISO8601Format()) }
         let fils = donnees.fils.filter { !$0.messages.isEmpty && $0.essaiDe == nil }.map { f -> J in
-            var o: [(String, J)] = [("titre", .texte(f.titre)), ("outil", "Code"), ("cle", "code")]; if let d = f.dernierAppel { o.append(("date", iso(d))) }
+            var o: [(String, J)] = [("titre", .texte(f.titre)), ("outil", "Code"), ("cle", "code")]; if let k = f.classeur, classeur(k) != nil { o.append(("classeur", .texte(k.mot))) } else if let n = f.collection { o.append(("collection", .texte(n))) }; if let d = f.dernierAppel { o.append(("date", iso(d))) }
             o.append(("messages", .liste(f.messages.map { m in
                 var k: [(String, J)] = [("de", .texte(m.deMoi ? "moi" : m.modele ?? "Bob")), ("texte", .texte(m.texte))]; if let n = m.nomPiece { k.append(("fichier", .texte(n))) }; if let d = m.piece { k.append(("document", .texte(d))) }; if m.panne == true { k.append(("erreur", true)) }; return .objet(k)
             }))); return .objet(o)
         }
-        return .objet([("format", .nombre("2")), ("profil", .texte(aise.prenom ?? "")), ("le", iso(Date())), ("souhaits", ""), ("souhaitsCode", .texte(aise.souhaits ?? "")), ("souvenirs", .liste(etat.donnees.souvenirs.map { .texte($0.texte) })), ("discussions", .liste(fils))])
+        return .objet([("format", .nombre("2")), ("profil", .texte(aise.prenom ?? "")), ("le", iso(Date())), ("souhaits", ""), ("souhaitsCode", .texte(aise.souhaits ?? "")), ("souvenirs", .liste(etat.donnees.souvenirs.filter { $0.classeur == nil }.map { .texte($0.texte) })), ("classeurs", .liste((donnees.classeurs ?? []).map(classeurSauve))), ("collections", .liste(collections.map(J.texte))), ("discussions", .liste(fils))])
+    }
+    private func classeurSauve(_ k: Classeur) -> J {
+        .plein([("cle", .texte(k.id.mot)), ("nom", .texte(k.nom)), ("icone", .texte(k.icone)), ("couleur", .texte(k.couleur)), ("collection", k.collection.map(J.texte)), ("archive", k.archive == true ? true : nil), ("instructions", .liste(k.instructions.map(J.texte))),
+            ("souvenirs", .liste(etat.donnees.souvenirs.filter { $0.classeur == k.id }.map { .texte($0.texte) })), ("depots", .liste(k.aDire(k.depots.compactMap { origines[$0] }, branches: branchesLoin).map { .plein([("depot", .texte($0.d)), ("branche", $0.b.map(J.texte))]) }))])
+    }
+    /// Les classeurs du fichier qui ne sont pas déjà ici, avec leurs souvenirs. Un dépôt GitHub déjà ouvert sur ce Mac s'y rattache tout seul.
+    func relireClasseurs(_ j: J) -> [(k: Classeur, souvenirs: [String])] {
+        (j["classeurs"]?.array ?? []).prefix(200).compactMap { x in
+            guard let n = x["nom"]?.string, !n.trimmingCharacters(in: .whitespaces).isEmpty, let id = x["cle"]?.string.flatMap(UUID.init(uuidString:)), classeur(id) == nil else { return nil }
+            var k = Classeur(nom: n, icone: x["icone"]?.string.flatMap { Classeur.icones.contains($0) ? $0 : nil }, couleur: x["couleur"]?.string.flatMap { Classeur.couleurs.contains($0) ? $0 : nil } ?? Classeur.couleurs[0]); k.id = id
+            k.collection = x["collection"]?.string.map { String($0.prefix(40)) }; if x["archive"]?.bool == true { k.archive = true }; for t in x["instructions"]?.array ?? [] { if let t = t.string { k.instruire(t) } }
+            k.recevoir((x["depots"]?.array ?? []).prefix(Classeur.depotsMax).compactMap { d in d["depot"]?.string.flatMap { $0.range(of: #"^[\w.-]+/[\w.-]+$"#, options: .regularExpression) == nil ? nil : .init(d: $0, b: d["branche"]?.string) } }, ici: origines, loin: sansDossiers)
+            return (k, (x["souvenirs"]?.array ?? []).prefix(500).compactMap { $0.string.map { String($0.prefix(500)) } }.filter { !$0.isEmpty })
+        }
     }
     func telechargerDonnees() {
         let p = NSSavePanel(); p.nameFieldStringValue = "working-bob-\(Date().formatted(.iso8601.year().month().day())).json"; p.allowedContentTypes = [.json]; guard p.runModal() == .OK, let u = p.url else { return }
@@ -111,17 +130,18 @@ extension Chantier {
     }
     func restaurerDonnees() {
         let p = NSOpenPanel(); p.allowedContentTypes = [.json]; guard p.runModal() == .OK, let u = p.url else { return }
-        guard let t = try? String(contentsOf: u, encoding: .utf8), let j = J.lire(t), let (f, s) = relire(j) else { annonce = L("Ce fichier n’est pas une sauvegarde de Thanks Bob."); return }
-        guard !f.isEmpty || !s.isEmpty else { annonce = L("Tout ce que contient ce fichier est déjà là."); return }; guard f.isEmpty || !donnees.projets.isEmpty else { annonce = L("Ouvrez un dossier d’abord."); return }
-        demander(L("Restaurer ces données ?"), L("À ajouter. Discussions : \(String(f.count)). Souvenirs : \(String(s.count)). Rien n’est effacé."), oui: L("Restaurer")) { oui in
-            guard oui else { return }; self.donnees.fils = f + self.donnees.fils; self.etat.donnees.souvenirs += s.map { Souvenir(texte: $0) }; self.annonce = f.isEmpty ? L("Souvenirs restaurés") : L("Discussions restaurées : \(String(f.count))")
+        guard let t = try? String(contentsOf: u, encoding: .utf8), let j = J.lire(t), let (f, s) = relire(j) else { annonce = L("Ce fichier n’est pas une sauvegarde de Thanks Bob."); return }; let k = relireClasseurs(j), cols = (j["collections"]?.array ?? []).prefix(200).compactMap { $0.string.map { String($0.prefix(40)) } }.filter { !$0.isEmpty }
+        guard !f.isEmpty || !s.isEmpty || !k.isEmpty || cols.contains(where: { !collections.contains($0) }) else { annonce = L("Tout ce que contient ce fichier est déjà là."); return }; guard f.isEmpty || !donnees.projets.isEmpty else { annonce = L("Ouvrez un dossier d’abord."); return }
+        demander(L("Restaurer ces données ?"), L("À ajouter. Discussions : \(String(f.count)). Souvenirs : \(String(s.count)). Rien n’est effacé.") + (k.isEmpty ? "" : " " + L("Classeurs : \(String(k.count)).")), oui: L("Restaurer")) { oui in
+            guard oui else { return }; for x in cols + k.compactMap(\.k.collection) + f.compactMap(\.collection) { self.creerCollection(x) }; if !k.isEmpty { self.donnees.classeurs = (self.donnees.classeurs ?? []) + k.map(\.k); for x in k { self.etat.donnees.souvenirs += x.souvenirs.map { var s = Souvenir(texte: $0); s.classeur = x.k.id; return s } } }; self.donnees.fils = f + self.donnees.fils; self.etat.donnees.souvenirs += s.map { Souvenir(texte: $0) }; self.annonce = f.isEmpty ? k.isEmpty ? L("Souvenirs restaurés") : L("Classeurs restaurés : \(String(k.count))") : L("Discussions restaurées : \(String(f.count))")
         }
     }
     /// Ce que le fichier contient et qui n'est pas déjà ici. Rien : ce n'est pas une sauvegarde.
     func relire(_ j: J) -> (fils: [Fil], souvenirs: [String])? {
         guard let l = j["discussions"]?.array else { return nil }; let projet = projet?.id ?? donnees.projets.last?.id ?? UUID(), marque = { (f: Fil) in f.titre + "\u{1}\(f.messages.count)\u{1}" + (f.messages.first?.texte.prefix(80) ?? "") }, deja = Set(donnees.fils.map(marque)), dates = ISO8601DateFormatter(), fines = ISO8601DateFormatter(); fines.formatOptions.insert(.withFractionalSeconds)
+        let connus = Set((donnees.classeurs ?? []).map(\.id) + relireClasseurs(j).map(\.k.id))
         let f = l.prefix(5000).compactMap { c -> Fil? in
-            var f = Fil(projet: projet); f.nom = c["titre"]?.string.map { String($0.prefix(120)) }; f.dernierAppel = c["date"]?.string.flatMap { fines.date(from: $0) ?? dates.date(from: $0) }
+            var f = Fil(projet: projet); f.classeur = c["classeur"]?.string.flatMap(UUID.init(uuidString:)).flatMap { connus.contains($0) ? $0 : nil }; if f.classeur == nil { f.collection = c["collection"]?.string.flatMap { $0.isEmpty ? nil : String($0.prefix(40)) } }; f.nom = c["titre"]?.string.map { String($0.prefix(120)) }; f.dernierAppel = c["date"]?.string.flatMap { fines.date(from: $0) ?? dates.date(from: $0) }
             f.messages = (c["messages"]?.array ?? []).compactMap { m in m["texte"]?.string.map { t in let moi = m["de"]?.string == "moi"; var x = MessageCode(deMoi: moi, texte: t, modele: moi ? nil : m["de"]?.string.map { String($0.prefix(60)) }, piece: m["document"]?.string.map { String($0.prefix(200_000)) }, nomPiece: m["fichier"]?.string.map { String($0.prefix(200)) }); if m["erreur"]?.bool == true { x.panne = true }; return x } }
             return f.messages.isEmpty || deja.contains(marque(f)) ? nil : f
         }
@@ -168,8 +188,8 @@ struct CopiesVue: View {
     @Environment(\.dismiss) private var fermer
     var body: some View {
         let l = c.donnees.projets.filter { $0.copieDe != nil }
-        Feuille(L("Copies de travail")) {
-            if l.isEmpty { Text(L("Aucune copie de travail.")).foregroundStyle(Palette.doux) }
+        Feuille(L("Worktrees")) {
+            if l.isEmpty { Text(L("Aucun worktree.")).foregroundStyle(Palette.doux) }
             ScrollView { VStack(spacing: 2) { ForEach(l) { p in LigneMenu("square.on.square", p.nom) { fermer(); c.nouveau(p.id) } } } }.frame(maxHeight: 320)
         } bas: { Button(L("Réglages")) { fermer(); c.faire("reglecopies") }.buttonStyle(Second()); Button(L("Fermer")) { fermer() }.buttonStyle(Premier()).keyboardShortcut(.cancelAction) }
     }

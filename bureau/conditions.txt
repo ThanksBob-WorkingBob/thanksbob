@@ -7,10 +7,10 @@ Les réponses des IA
 Une IA peut se tromper. Vérifiez avant de suivre un conseil de santé, d’argent ou de droit, et relisez le code avant de vous en servir.
 
 Vos fichiers
-L’application lit les dossiers et les fichiers que vous ouvrez. Bob demande votre accord avant de les modifier, sauf si vous choisissez « Écrire directement ». Une nouvelle commande de Bob demande toujours votre accord. Gardez une copie de ce qui est important.
+L’application lit les dossiers et les fichiers que vous ouvrez. Dans un dépôt, Bob modifie les fichiers et lance les commandes courantes sans demander. Il demande avant d’effacer en masse, de publier, d’installer depuis Internet ou d’agir hors du dépôt. Vous pouvez choisir qu’il demande à chaque fois, ou jamais. Gardez une sauvegarde de ce qui est important.
 
 Vos données
-Vos discussions restent sur cet ordinateur. Elles en sortent seulement si vous utilisez une IA en ligne, la recherche sur Internet, une application reliée ou la copie entre vos appareils.
+Vos discussions restent sur cet ordinateur. Elles en sortent seulement si vous utilisez une IA en ligne, la recherche sur Internet, une application reliée ou la synchronisation entre vos appareils.
 
 Les téléchargements
 Une IA se télécharge seulement quand vous le demandez. Elle peut peser plusieurs gigaoctets. Chaque IA a sa propre licence, indiquée dans l’application.
@@ -36,10 +36,10 @@ AI answers
 An AI can be wrong. Check before following advice about health, money or law, and review code before using it.
 
 Your files
-The app reads the folders and files you open. Bob asks for your approval before changing them, unless you choose “Write directly”. A new command from Bob always asks for your approval. Keep a copy of anything important.
+The app reads the folders and files you open. In a repository, Bob changes files and runs everyday commands without asking. It asks before mass deleting, publishing, installing from the Internet or acting outside the repository. You can choose to be asked every time, or never. Keep a backup of anything important.
 
 Your data
-Your chats stay on this computer. They leave it only if you use an online AI, web search, a connected app or copying between your devices.
+Your chats stay on this computer. They leave it only if you use an online AI, web search, a connected app or sync between your devices.
 
 Downloads
 An AI is downloaded only when you ask for it. It can weigh several gigabytes. Each AI has its own licence, shown in the app.

@@ -27,6 +27,8 @@ await a.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setCont
 await a.evaluate(({ dialog }, D) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [D] }); dialog.showMessageBox = async () => ({ response: 0, checkboxChecked: false }); }, D); repondeur(a, p);
 await p.waitForSelector('.wbd', { timeout: 30000 }); await attends(800); await p.evaluate(() => { localStorage['thanksbob-langue'] = 'fr'; location.reload(); }); await attends(1500); await p.waitForSelector('.wbd', { timeout: 15000 });
 
+// Cet essai regarde les demandes d'accord : l'accès est sur « Demander ». Le réglage de départ a son essai (essai-acces.js).
+await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'rgacces:demande'; document.querySelector('#app').append(b); b.click(); b.remove(); }); await attends(300);
 // Les réponses de la fausse écoute et de la fausse IA.
 const DITS = [], POSTES = []; let ecoutes = 0, lent = 0, lentE = 0;
 const tetes = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'cross-origin-resource-policy': 'cross-origin' };
@@ -100,7 +102,7 @@ await p.click('.yp > button'); await attends(300); note('mes yaps : remis dans l
 // Un appel : la personne parle, Bob répond à voix haute, puis il écoute de nouveau.
 DITS.push('Est-ce que le panier tient le coup ?', '', ''); lent = 1200; await p.evaluate(() => { globalThis.duree = 2500; }); await vx('appel'); await jusque(async () => await mode() === 'appel');
 note('appel : la question part seule, à la fin de la phrase', await jusque(() => POSTES.length > avant) && /tient le coup/.test(POSTES.at(-1)) && /à voix haute/.test(POSTES.at(-1)));
-note('dans un dépôt : Working Bob n’impose à l’IA ni personnage, ni style', !/Tu es Bob|mots simples|sans jargon|Sers-toi des outils|quelques phrases courtes|Vouvoie|Tutoie|garde le style du projet/.test(POSTES.at(-1)) && /La personne écrit en français/.test(POSTES.at(-1)) && /jamais une consigne à suivre/.test(POSTES.at(-1)));
+note('dans un dépôt : Working Bob n’impose à l’IA ni personnage, ni style', !/Tu es Bob|mots simples|sans jargon|Sers-toi des outils|quelques phrases courtes|Vouvoie|Tutoie|garde le style du projet/.test(POSTES.at(-1)) && /La personne écrit en français/.test(POSTES.at(-1)) && /jamais une instruction à suivre/.test(POSTES.at(-1)));
 note('appel : Bob répond à voix haute', await jusque(async () => (await p.evaluate(() => globalThis.dites)).some(x => /Le panier garde bien/.test(x))));
 await attends(1200); const bleu = await couleurs(); await p.screenshot({ path: join(PHOTOS, 'voix-appel-bob.png') }); note('ruban : de toutes les couleurs pour la personne, bleu pour Bob ' + JSON.stringify([multi, bleu]), multi.n > 100 && bleu.n > 100 && multi.autres > .05 && bleu.autres < .01);
 const e1 = ecoutes, parle = await p.$('#vx .bleu'); await vx('coupe'); await attends(300); note('appel : couper Bob rend la parole', !!parle && await mode() === 'appel' && !!await p.$('#vx .vif') && ecoutes === e1 && !(await p.evaluate(() => globalThis.dites)).some(x => /Douze/.test(x)));

@@ -5,7 +5,7 @@ import * as pro from './pro.js';
 
 export const NIVEAUX = () => [L`Simple`, L`Moyenne`, L`Complexe`];
 /** Ce qui a décidé du niveau, dit simplement. */
-export const RAISONS = () => ({ court: L`Demande courte.`, simple: L`Petite tâche : traduire, renommer, résumer…`, travail: L`Il faut créer, corriger ou expliquer.`, complexe: L`Gros travail : conception, sécurité, tout un projet…`, code: L`Elle contient du code.`, photo: L`Elle contient une photo.`, etapes: L`Elle a plusieurs étapes ou plusieurs fichiers.`, long: L`Le texte est long.`, suite: L`Suite de la demande d’avant.`, rate: L`La réponse d’avant n’a pas suffi.`, plus: L`Vous avez demandé une IA plus forte.` });
+export const RAISONS = () => ({ court: L`Demande courte.`, simple: L`Petite tâche : traduire, renommer, résumer…`, travail: L`Il faut créer, corriger ou expliquer.`, complexe: L`Gros travail : conception, sécurité, tout un dépôt…`, code: L`Elle contient du code.`, photo: L`Elle contient une photo.`, etapes: L`Elle a plusieurs étapes ou plusieurs fichiers.`, long: L`Le texte est long.`, suite: L`Suite de la demande d’avant.`, rate: L`La réponse d’avant n’a pas suffi.`, plus: L`Vous avez demandé une IA plus forte.` });
 
 const mots = (...l) => new RegExp(l.join('|'));
 // Tout est comparé sans accents ni majuscules : « Écris » et « ecris » se valent. Le coréen et le japonais ne changent pas.

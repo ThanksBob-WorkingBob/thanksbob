@@ -11,16 +11,16 @@ struct Raccourci: Identifiable {
     static var groupes: [(nom: String, l: [Raccourci])] { [navigation, consommation, discussions, ecriture, terminal, fichiers, pages, apparence] }
     static var tous: [Raccourci] { groupes.flatMap(\.l) }
     private static var navigation: (nom: String, l: [Raccourci]) { (L("Navigation"), [
-        .init("palette", L("Toutes les commandes"), "ctrl+k"), .init("dossier", L("Ouvrir un dossier"), "ctrl+o"), .init("fichier", L("Chercher un fichier"), "ctrl+p", projet: true), .init("cherche", L("Chercher dans le projet"), "ctrl+shift+f", projet: true),
+        .init("palette", L("Toutes les commandes"), "ctrl+k"), .init("dossier", L("Ouvrir un dossier"), "ctrl+o"), .init("fichier", L("Chercher un fichier"), "ctrl+p", projet: true), .init("cherche", L("Chercher dans le dépôt"), "ctrl+shift+f", projet: true),
         .init("droite", L("Panneau de droite"), "ctrl+b"), .init("grand", L("Agrandir le panneau de droite")), .init("dispo", L("Éditeur au milieu ou à droite"), "ctrl+alt+e", projet: true), .init("vscode", L("Reprendre de VS Code ou Cursor")), .init("menu", L("Menu de gauche"), "ctrl+shift+h"),
         .init("param", L("Réglages"), "ctrl+,"), .init("usage", L("Utilisation"), "ctrl+shift+u"), .init("details", L("Détails de la discussion"), "ctrl+shift+b"), .init("zone", L("Zone suivante"), "f6"), .init("zoneprec", L("Zone précédente"), "shift+f6"),
-        .init("prs", L("Pull requests")), .init("tickets", L("Tickets")), .init("reglecopies", L("Réglages des copies de travail")), .init("copies", L("Voir les copies de travail"), projet: true), .init("reglepartage", L("Réglages du partage")),
+        .init("prs", L("Pull requests")), .init("tickets", L("Tickets")), .init("reglecopies", L("Réglages des worktrees")), .init("copies", L("Voir les worktrees"), projet: true), .init("reglepartage", L("Réglages du partage")),
     ]) }
     private static var consommation: (nom: String, l: [Raccourci]) { (L("Utilisation"), [.init("consojour", L("Voir les dernières 24 heures")), .init("consosem", L("Voir 7 jours")), .init("consomois", L("Voir 30 jours"))]) }
     private static var discussions: (nom: String, l: [Raccourci]) { (L("Discussions"), [
-        .init("neuve", L("Nouvelle discussion"), "ctrl+n"), .init("sansprojet", L("Nouvelle discussion sans projet")), .init("chercherfil", L("Rechercher une discussion"), "ctrl+shift+o"), .init("suiv", L("Discussion suivante"), "ctrl+alt+arrowdown"), .init("prec", L("Discussion précédente"), "ctrl+alt+arrowup"),
+        .init("neuve", L("Nouvelle discussion"), "ctrl+n"), .init("sansprojet", L("Nouvelle discussion sans dépôt")), .init("chercherfil", L("Rechercher une discussion"), "ctrl+shift+o"), .init("suiv", L("Discussion suivante"), "ctrl+alt+arrowdown"), .init("prec", L("Discussion précédente"), "ctrl+alt+arrowup"),
         .init("cotefils", L("Discussions côte à côte"), "ctrl+alt+c"), .init("epingler", L("Épingler ou désépingler"), "ctrl+shift+p"), .init("archiver", L("Archiver"), "ctrl+shift+s"), .init("reporter", L("Reporter la discussion")),
-        .init("grouper", L("Ranger dans un groupe")), .init("fenetre", L("Ouvrir dans une fenêtre à part")), .init("inviter", L("Copier un lien à partager")), .init("partager", L("Partager en direct")), .init("nuit", L("Confier un travail pour la nuit")), .init("arreter", L("Arrêter la réponse"), "ctrl+."), .init("refaire", L("Refaire la dernière réponse")),
+        .init("grouper", L("Ranger dans un groupe")), .init("fenetre", L("Ouvrir dans une fenêtre à part")), .init("inviter", L("Copier un lien à partager")), .init("partager", L("Partager en direct")), .init("agents", L("Agents : voir, créer ou lancer"), "ctrl+alt+a"), .init("agentneuf", L("Nouvel agent")), .init("nuit", L("Confier un travail pour la nuit")), .init("arreter", L("Arrêter la réponse"), "ctrl+."), .init("refaire", L("Refaire la dernière réponse")),
         .init("copier", L("Copier la dernière réponse"), "ctrl+shift+c"), .init("citer", L("Citer le texte choisi")), .init("lu", L("Marquer comme non lue")), .init("retitrer", L("Refaire le titre")), .init("renommer", L("Renommer la discussion")), .init("nomfil", L("Copier le numéro de la discussion")),
     ]) }
     private static var ecriture: (nom: String, l: [Raccourci]) { (L("Zone d’écriture"), [
@@ -85,7 +85,7 @@ extension Chantier {
     func ecouterClavier() { guard guet == nil else { return }; guet = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in MainActor.assumeIsolated { self?.appui(e) == true } ? nil : e } }
 
     private func dire(_ g: String) { NotificationCenter.default.post(name: .geste, object: g) }
-    private func montrer(_ v: Volet) { donnees.droite = true; volet = v }
+    func montrer(_ v: Volet) { donnees.droite = true; volet = v }
     private func voisin(_ d: Int) { let l = vues; guard !l.isEmpty else { return }; let i = l.firstIndex { $0.id == fil?.id } ?? (d > 0 ? -1 : 0); aller(l[(i + d + l.count) % l.count].id) }
     /// Les discussions dans l'ordre du menu.
     var vues: [Fil] { let l = donnees.fils.reversed().filter { visible($0) }; return l.filter { $0.epingle == true } + l.filter { $0.epingle != true } }
@@ -102,9 +102,9 @@ extension Chantier {
         case "capture": Task { await capturer() }
         case "video": filmer()
         case "concours": if projet != nil, !occupe(fil?.id) { concours = true }
-        case "acces": if let p = projet, !occupe(fil?.id) { changerAcces(p) }
+        case "acces": if let p = projet, p.loin == nil, !occupe(fil?.id) { basculerAcces() }
         case "effortplus", "effortmoins":
-            guard let x = ia else { return }; let l = x.api.map(Prix.efforts) ?? Effort.allCases; guard let i = l.firstIndex(of: effort(x)), l.indices.contains(i + (k == "effortplus" ? 1 : -1)) else { return }
+            guard let x = ia else { return }; let l = efforts(x); guard let i = l.firstIndex(of: effort(x)), l.indices.contains(i + (k == "effortplus" ? 1 : -1)) else { return }
             let e = l[i + (k == "effortplus" ? 1 : -1)]; donnees.efforts[x.id] = e; annonce = L("Réflexion : \(e.nom)")
         case "terminal": donnees.bas.toggle(); if donnees.bas, sessions.isEmpty { terminal() }
         case "neufterm": terminal()
@@ -117,10 +117,10 @@ extension Chantier {
         case "enregistrer": if let a = actif { Task { await enregistrer(a) } }
         case "surplace": if let a = actif, textes[a] != nil, donnees.droite, volet == .fichiers { retouche = .init(p: a, r: NSRange(location: 0, length: 0), avant: ""); if let s = choisi { retouche?.r = s.r; retouche?.avant = s.t } } else { annonce = L("Ouvrez d’abord un fichier.") }
         case "tab": donnees.completion = donnees.completion == true ? false : true; annonce = donnees.completion == true ? L("Complétion avec Tab allumée") : L("Complétion avec Tab éteinte")
-        case "fautes": if let f = fautes.values.flatMap({ $0 }).first { montrer(.fichiers); Task { await montrer(f.p, ligne: f.l) } } else { annonce = L("Aucune erreur connue.") }
+        case "fautes": listeFautes = true
         case "rouvrir": if let p = fermes.popLast() { Task { await montrer(p) } }
         case "fermer": if let a = actif { fermer(a) }
-        case "explorer": if let p = projet { NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: p.chemin) }
+        case "explorer": if let x = projet?.loin { if let u = URL(string: "https://github.com/" + x.d) { NSWorkspace.shared.open(u) } } else if let p = projet { NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: p.chemin) }
         case "jeu": var x = donnees.couleurs ?? Couleurs(); x.jeu = Palette.t.clair ? .sombre : .clair; donnees.couleurs = x
         case "themesuiv": var x = donnees.couleurs ?? Couleurs(); let l = Teintes.themes.map(\.id); x.theme = l[((l.firstIndex(of: x.theme) ?? -1) + 1) % l.count]; donnees.couleurs = x
         case "zoomplus": aise.taille = min(160, (aise.taille ?? 100) + 10)
@@ -145,6 +145,8 @@ extension Chantier {
         case "prs", "tickets": github.onglet = k == "prs" ? .demandes : .tickets; page = .github
         case "reglecopies": rubrique = .copies; page = .reglages
         case "reglepartage": rubrique = .partage; page = .reglages
+        case "agents": listeAgents = true
+        case "agentneuf": var a = AgentNeuf(); a.projet = projet.map { souche($0).id }; feuilleAgent = a
         case "nuit": rubrique = .nuit; page = .reglages
         case "zone", "zoneprec": zone(k == "zone" ? 1 : -1)
         case "modifs", "branche", "version": if fil != nil { montrer(.modifications) }
@@ -187,7 +189,7 @@ extension Chantier {
         case "retitrer": if plein { Task { await titrer(f.id, sur: true) } }
         case "renommer": nomme = f.id
         case "nomfil": NSPasteboard.general.clearContents(); NSPasteboard.general.setString(f.id.uuidString, forType: .string); annonce = L("Numéro copié")
-        case "cotefils": if cotes.isEmpty { if let x = vues.first(where: { $0.id != f.id }) { acote(x.id) } } else { cotes = [] }
+        case "cotefils": choixCotes = true
         case "details": details.toggle()
         case "relire": if !f.attente.isEmpty { Task { await relirePassages(f.id) } }
         default: compacter(f.id)

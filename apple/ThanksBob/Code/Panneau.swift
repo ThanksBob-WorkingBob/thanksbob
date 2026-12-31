@@ -8,11 +8,13 @@ struct PanneauDroit: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 4) {
+                // Dans un panneau étroit, les onglets glissent : les boutons restent.
+                ScrollView(.horizontal) { HStack(spacing: 4) {
                 Onglet(titre: L("Fichiers"), actif: c.volet == .fichiers) { c.volet = .fichiers }
                 let n = c.fil.map { $0.attente.isEmpty ? c.git?.fichiers.count ?? 0 : $0.attente.count } ?? 0
                 Onglet(titre: L("Modifications") + (n > 0 ? " \(n)" : ""), actif: c.volet == .modifications) { c.volet = .modifications }
                 Onglet(titre: L("Navigateur"), actif: c.volet == .navigateur) { c.volet = .navigateur }
-                Spacer()
+                } }.scrollIndicators(.never).scrollBounceBehavior(.basedOnSize, axes: .horizontal)
                 Bouton("arrow.clockwise", L("Actualiser")) { Task { await c.relire() } }
                 Bouton(c.grand ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right", c.grand ? L("Taille normale") : L("En grand"), actif: c.grand) { c.grand.toggle() }
                 Bouton("xmark", L("Fermer")) { c.donnees.droite = false; c.grand = false }
@@ -31,6 +33,7 @@ struct PanneauDroit: View {
 struct FichiersVue: View {
     @Environment(Chantier.self) private var c
     @State private var cherche = ""
+    @State private var curseur = (1, 1)
     @State private var trouves: [Trouve]?
     @State private var nomme: String?
     @State private var nom = ""
@@ -90,7 +93,7 @@ struct FichiersVue: View {
             HStack(spacing: 6) {
                 Image(systemName: r.dossier ? c.deplies.contains(r.p) ? "chevron.down" : "chevron.right" : "doc").font(.wb(size: 10)).foregroundStyle(Palette.doux).frame(width: 14)
                 Text(r.nom).lineLimit(1); Spacer(minLength: 0)
-                if attend { Text(L("à relire")).font(.wb(size: 11)).foregroundStyle(Palette.vert) } else if let etat { Text(etat == "??" ? "N" : etat).font(.wb(size: 11, design: .monospaced)).foregroundStyle(Palette.vert).accessibilityLabel(L("modifié")) }
+                if attend { Text(L("à relire")).font(.wb(size: 11)).foregroundStyle(Palette.vert).lineLimit(1).fixedSize() } else if let etat { Text(etat == "??" ? "N" : etat).font(.wb(size: 11, design: .monospaced)).foregroundStyle(Palette.vert).accessibilityLabel(L("modifié")) }
             }
             .font(.wb(size: 13)).padding(.leading, CGFloat(r.niveau) * 13 + 6).padding(.trailing, 8).frame(height: 28).background(c.actif == r.p ? Palette.touche : .clear, in: .rect(cornerRadius: 9, style: .continuous)).contentShape(.rect)
         }
@@ -113,12 +116,12 @@ struct FichiersVue: View {
         } else if let a = c.actif, let t = c.textes[a] {
             if let p = t.panne { vide(p) } else {
                 if let k = c.retouche, k.p == a { RetoucheVue(k: k); Trait() }
-                Editeur(nom: a, texte: Binding { c.textes[a]?.h ?? "" } set: { c.textes[a]?.h = $0 }, retour: c.aise.retour == true, fautes: fautes(a), ligne: c.ligne?.p == a ? c.ligne?.n : nil, choix: { a, b, t in c.selection = t.isEmpty ? nil : (a: a, b: b, t: t) }, rang: { r, t in c.choisi = (r, t) }, enregistrer: { Task { await c.enregistrer(a) } }, retoucher: { r, t in c.retouche = .init(p: a, r: r, avant: t) }, suite: c.donnees.completion == true ? { t, p in await c.suite(a, t, p) } : nil).id(a)
+                Editeur(nom: a, texte: Binding { c.textes[a]?.h ?? "" } set: { if c.textes[a]?.h != $0 { c.textes[a]?.h = $0; c.ecritBientot(a) } }, retour: c.aise.retour == true, fautes: fautes(a), ligne: c.ligne?.p == a ? c.ligne?.n : nil, choix: { a, b, t in c.selection = t.isEmpty ? nil : (a: a, b: b, t: t) }, rang: { r, t in c.choisi = (r, t); let h = (c.textes[a]?.h ?? "") as NSString, n = min(r.location, h.length); curseur = (h.substring(to: n).components(separatedBy: "\n").count, n - h.lineRange(for: NSRange(location: n, length: 0)).location + 1) }, enregistrer: { Task { await c.enregistrer(a) } }, retoucher: { r, t in c.retouche = .init(p: a, r: r, avant: t) }, suite: c.donnees.completion == true ? { t, p in await c.suite(a, t, p) } : nil).id(a)
                     .task(id: c.ligne) { if c.ligne != nil { try? await Task.sleep(for: .milliseconds(120)); c.ligne = nil } }
                 aide(a)
                 if t.change { Trait(); HStack { Text(L("Pas encore enregistré")).foregroundStyle(Palette.doux); Spacer(); Button(L("Revenir")) { c.textes[a]?.h = t.garde }.buttonStyle(Second()); Button(L("Enregistrer")) { Task { await c.enregistrer(a) } }.buttonStyle(Premier()) }.font(.wb(size: 13)).padding(8) }
             }
-        } else { vide(c.projet == nil ? L("Ouvrez un projet pour voir ses fichiers.") : L("Choisissez un fichier.")) }
+        } else { vide(c.projet == nil ? L("Ouvrez un dépôt pour voir ses fichiers.") : L("Choisissez un fichier.")) }
     }
     private func fautes(_ p: String) -> [Proposer.Faute] { var v: Set<Proposer.Faute> = []; return c.fautes.values.flatMap { $0 }.filter { $0.p == p && v.insert($0).inserted }.sorted { $0.l < $1.l } }
     /// Sous l'éditeur : les erreurs du fichier, et l'aide de Bob pendant l'écriture.
@@ -133,10 +136,27 @@ struct FichiersVue: View {
             Button { c.retouche = .init(p: a, r: NSRange(location: 0, length: 0), avant: ""); if let s = c.choisi { c.retouche?.r = s.r; c.retouche?.avant = s.t } } label: { Label(L("Modifier avec Bob"), systemImage: "wand.and.sparkles").lineLimit(1).fixedSize() }.help(L("Modifier le passage choisi : ⌘ I"))
             Toggle(L("Proposer la suite"), isOn: Binding { c.donnees.completion == true } set: { c.donnees.completion = $0 }).toggleStyle(.switch).controlSize(.mini).help(L("Pendant que vous écrivez, l’IA propose la suite. Tab la garde. Chaque proposition consomme quelques tokens."))
             Spacer(minLength: 0)
+            Text(L("Ligne \(String(curseur.0)), colonne \(String(curseur.1))")).monospacedDigit()
+            Text(Depot.secret(a) ? L("Fichier secret : jamais montré à une IA") : L("Bob voit ce fichier")).layoutPriority(-1)
         }
         .lineLimit(1).buttonStyle(.plain).font(.wb(size: 12)).foregroundStyle(Palette.doux).padding(.horizontal, 12).frame(height: 32)
     }
     private func vide(_ t: String) -> some View { Text(t).foregroundStyle(Palette.doux).multilineTextAlignment(.center).padding(24).frame(maxWidth: .infinity, maxHeight: .infinity) }
+}
+/// Git refuse d'enregistrer sans savoir qui : cela se demande une fois par dépôt.
+struct SignerVue: View {
+    @Environment(Chantier.self) private var c
+    @State private var nom = NSFullUserName()
+    @State private var mel = ""
+    @State private var non = false
+    var body: some View {
+        Feuille(L("Qui enregistre cette version ?"), large: 460) {
+            Text(L("« user.name » et « user.email » manquent. Ils seront réglés pour ce dépôt seulement."))
+            TextField(L("Nom"), text: $nom).textFieldStyle(.plain).padding(.horizontal, 10).frame(height: 34).cadre(Palette.champ, coins: 8)
+            TextField(L("Adresse mail"), text: $mel).textFieldStyle(.plain).padding(.horizontal, 10).frame(height: 34).cadre(Palette.champ, coins: 8)
+            if non { Text(L("Git refuse ce nom ou cette adresse.")).foregroundStyle(Palette.rouge) }
+        } bas: { Button(L("Enregistrer la version")) { Task { non = await !c.signer(nom, mel) && c.signe != nil } }.buttonStyle(Premier()) }
+    }
 }
 /// Dire à Bob quoi changer dans le passage choisi, puis garder ou non.
 private struct RetoucheVue: View {
@@ -177,7 +197,7 @@ struct ModificationsVue: View {
         if let f = c.fil, !f.attente.isEmpty {
             ScrollView { VStack(alignment: .leading, spacing: 10) { Text(L("Proposé par Bob, pas encore écrit")).foregroundStyle(Palette.doux); ForEach(f.attente.keys.sorted(), id: \.self) { p in LigneMenu("doc", p, action: { Task { await c.montrer(p) } }) { Text(L("à relire")).foregroundStyle(Palette.vert).font(.wb(size: 11)) } } }.padding(14) }
             Spacer(minLength: 0); Trait()
-            HStack { Button(L("Écrire dans les fichiers")) { Task { await c.accepter(f.id) } }.buttonStyle(Premier()); Button(L("Tout annuler")) { c.refuser(f.id) }.buttonStyle(Second()); Spacer() }.padding(10).disabled(c.occupe(f.id))
+            Souple { GarderVue(fil: f); Button(L("Tout annuler")) { c.refuser(f.id) }.buttonStyle(Second()) }.frame(maxWidth: .infinity, alignment: .leading).padding(10).disabled(c.occupe(f.id))
         } else if let g = c.git {
             if let f = c.fil, c.lieux(f).count > 1 { HStack { ForEach(c.lieux(f), id: \.projet.id) { x in Onglet(titre: x.projet.nom, actif: c.projetGit?.id == x.projet.id) { c.depotGit = x.projet.id; ouverts = [:]; Task { await c.relireGit() } } }; Spacer() }.padding(.horizontal, 10).padding(.top, 8) }
             HStack {
@@ -209,7 +229,7 @@ struct ModificationsVue: View {
                 HStack { TextField(L("Qu’est-ce qui a changé ?"), text: $message).textFieldStyle(.plain).padding(.horizontal, 10).frame(height: 34).cadre(Palette.champ, coins: 8); Bouton("wand.and.sparkles", L("Écrire le message avec l’IA")) { attend = true; Task { if let t = await c.rediger() { message = t }; attend = false } }.disabled(attend || c.petite == nil); Button(L("Enregistrer une version")) { attend = true; Task { if await c.version(message) { message = ""; ouverts = [:] }; attend = false } }.buttonStyle(Premier()).disabled(attend || message.trimmingCharacters(in: .whitespaces).isEmpty) }.padding(10)
             }
         } else {
-            Text(c.projet == nil ? L("Ouvrez un projet pour voir ses modifications.") : L("Ce projet n’utilise pas Git, ou Git n’est pas installé.")).foregroundStyle(Palette.doux).multilineTextAlignment(.center).padding(24).frame(maxWidth: .infinity, maxHeight: .infinity)
+            Text(c.projet == nil ? L("Ouvrez un dépôt pour voir ses modifications.") : c.projetGit?.loin != nil ? L("Rien à enregistrer sur GitHub. Ce que l’IA propose s’affichera ici.") : L("Ce dépôt n’utilise pas Git, ou Git n’est pas installé.")).foregroundStyle(Palette.doux).multilineTextAlignment(.center).padding(24).frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
     private func basculer(_ x: EtatGit.F) {

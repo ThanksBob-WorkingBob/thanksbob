@@ -100,6 +100,7 @@ public struct GitHub: Sendable {
     public func demandeDe(_ d: String, branche: String) async throws -> SujetGH? {
         try await api("\(place(d))/pulls?state=open&per_page=1&head=" + param(String(d.split(separator: "/")[0]) + ":" + branche)).array?.first.flatMap { Self.sujet($0, depot: d) }
     }
+    public func branches(_ d: String) async throws -> [String] { (try await api("\(place(d))/branches?per_page=100").array ?? []).compactMap { $0["name"]?.string } }
     public func brancheDe(_ d: String) async throws -> String { try await api(place(d))["default_branch"]?.string ?? "main" }
     public func ouvrir(_ d: String, titre: String, dit: String, de: String, vers: String) async throws -> SujetGH {
         guard let s = Self.sujet(try await api("\(place(d))/pulls", "POST", ["title": .texte(titre), "body": .texte(dit), "head": .texte(de), "base": .texte(vers)]), depot: d) else { throw Panne("github") }

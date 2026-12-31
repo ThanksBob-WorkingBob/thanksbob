@@ -98,6 +98,8 @@ jobs:
           ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-messages.js
           ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-attente.js
           ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-carte.js
+          ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-etapes.js
+          ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-acces.js
       - name: Essayer l'application installée, avec une vraie IA
         env: { IA: 1 }
         run: ${{ matrix.nom == 'Linux' && 'xvfb-run -a' || '' }} node essai.js
@@ -128,12 +130,11 @@ jobs:
         with: { name: 'photos-${{ matrix.nom }}', path: bureau/sortie/photos }
   mac:
     # Sur Mac, l'application est Working Bob seul : elle porte son numéro (VERSION_WB). Le fichier garde son nom, ThanksBob-Mac.dmg : les boutons du site le lisent.
-    # En pause (demande du propriétaire) tant que le compte Apple Developer n'est pas payé : attendre un Mac libre retarde tout le reste.
-    # Windows et Linux sortent sans lui, avec le dernier fichier Mac publié. À la main : « Run workflow », case « Mac seulement ».
-    # Pour reprendre à chaque version : retirer la ligne « if » qui suit.
-    if: ${{ inputs.mac_seul }}
+    # Il sort avec Windows et Linux, au même numéro (demande du propriétaire), sans compte Apple Developer : signature locale, donc la première ouverture se confirme dans Réglages Système, « Confidentialité et sécurité ».
+    # Mac seulement, à la main : « Run workflow », case « Mac seulement ». Une avant-première n'a pas de fichier Mac.
+    if: ${{ !inputs.avance }}
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 80
     defaults: { run: { working-directory: apple } }
     env:
       # Signature et notarisation Apple, si les secrets existent (bureau/SIGNATURE.md). Sans eux : signature locale, comme avant.
@@ -217,7 +218,7 @@ jobs:
         with: { name: photos-Mac, path: apple/sortie/photos }
   publier:
     needs: [paquet, mac]
-    # Sans nouveau Mac (travail « mac » écarté, ou aucun Mac libre), Windows et Linux sortent quand même, avec le dernier fichier Mac publié.
+    # Sans nouveau Mac (travail « mac » raté, ou aucun Mac libre), Windows et Linux sortent quand même, avec le dernier fichier Mac publié.
     # Si le travail « mac » tourne sur main et réussit ensuite, son fichier est ajouté à la même version.
     if: always() && (github.ref == 'refs/heads/main' || inputs.avance) && needs.paquet.result == 'success'
     runs-on: ubuntu-latest

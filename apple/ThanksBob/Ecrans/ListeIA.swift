@@ -9,19 +9,31 @@ struct ListeIA: View {
     @State private var filtre = Filtre.toutes
     @State private var recherche = ""
     @State private var fiche: Modele?
+    @State private var ajout = false
+    @State private var lien = ""
+    @State private var faux = false
 
     var body: some View {
         NavigationStack {
             modeles
                 .navigationTitle("Les IA")
-                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Fermer") { fermer() } } }
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("Fermer") { fermer() } }
+                    ToolbarItem { Button(L("Ajouter une IA"), systemImage: "plus") { lien = ""; faux = false; ajout = true } }
+                }
         }
         .frame(width: 560, height: 560)
+        .alert(L("Ajouter une IA"), isPresented: $ajout) {
+            TextField("https://huggingface.co/…", text: $lien)
+            Button(L("Ajouter")) { if let m = etat.ajouter(lien: lien) { fiche = m } else { faux = true } }
+            Button(L("Annuler"), role: .cancel) {}
+        } message: { Text(L("Lien Hugging Face d’un fichier GGUF")) }
+        .alert(L("Ce lien ne mène pas à un fichier GGUF."), isPresented: $faux) { Button("OK") { ajout = true } }
         .sheet(item: $fiche) { FicheModele(modele: $0) }
     }
 
     private var trouves: [Modele] {
-        Modele.catalogue.filter { m in
+        (Modele.catalogue + (etat.donnees.perso ?? []).map(\.modele)).filter { m in
             let garde = switch filtre {
             case .toutes: true
             case .installes: etat.installe(m)
@@ -35,7 +47,8 @@ struct ListeIA: View {
             Picker("Filtrer", selection: $filtre) { ForEach(Filtre.allCases, id: \.self) { Text(LocalizedStringKey($0.rawValue)) } }
                 .pickerStyle(.segmented) // le doigt glisse d'une option à l'autre
                 .labelsHidden()
-            section("Pour cet appareil", trouves.filter { !$0.lourde })
+            section("Ajoutée par vous", trouves.filter { $0.lien != nil })
+            section("Pour cet appareil", trouves.filter { !$0.lourde && $0.lien == nil })
             section("Demandent plus de mémoire", trouves.filter(\.lourde))
         }
         .searchable(text: $recherche, prompt: "Rechercher une IA")
@@ -72,7 +85,7 @@ struct LigneModele: View {
             } else if let i = etat.installation, i.id == modele.id {
                 Text(i.part, format: .percent.precision(.fractionLength(0))).monospacedDigit().foregroundStyle(.secondary)
             } else {
-                Text(etat.installe(modele) ? String(localized: "Installée") : modele.taille).foregroundStyle(.secondary)
+                Text(etat.installe(modele) ? String(localized: "Installée") : modele.mo > 0 ? modele.taille : "").foregroundStyle(.secondary)
             }
         }
         .padding(.vertical, 4)
@@ -91,17 +104,21 @@ struct FicheModele: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section { Text(modele.plus) }
+                if !modele.plus.isEmpty { Section { Text(modele.plus) } }
                 Section {
                     LabeledContent("Éditeur", value: modele.editeur)
-                    LabeledContent("Licence", value: modele.licence)
-                    LabeledContent("Taille", value: modele.taille)
-                    LabeledContent("Mémoire conseillée", value: String(localized: "\(String(modele.memoire)) Go"))
+                    if modele.lien == nil {
+                        LabeledContent("Licence", value: modele.licence)
+                        LabeledContent("Taille", value: modele.taille)
+                        LabeledContent("Mémoire conseillée", value: String(localized: "\(String(modele.memoire)) Go"))
+                    }
                 } footer: {
                     if let p = etat.panneInstallation { Text(p) } else if modele.lourde { Text("Cet appareil a \(String(Modele.memoireAppareil)) Go de mémoire. Cette IA risque d’être lente ou de ne pas s’ouvrir.") }
                 }
                 if etat.installe(modele) {
                     Button("Désinstaller", role: .destructive) { etat.desinstaller(modele); fermer() }.disabled(c.enCours != nil)
+                } else if modele.lien != nil, !enInstallation {
+                    Button(L("Retirer de la liste"), role: .destructive) { etat.oublier(modele); fermer() }
                 }
             }
             .formStyle(.grouped)

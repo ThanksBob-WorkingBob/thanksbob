@@ -51,6 +51,8 @@ await a.evaluate(({ dialog, shell }, D) => {
 
 await p.waitForSelector('.wbd', { timeout: 30000 }); note('ouvert en WorkingBob par le lien du site');
 await attends(800); await p.evaluate(() => { localStorage['thanksbob-langue'] = 'fr'; location.reload(); }); await attends(1500); await p.waitForSelector('.wbd', { timeout: 15000 }); note('mode gardé après un rechargement, en français : une phrase de Bob, et de quoi écrire', /Bob/.test(await p.innerText('.ouv h1')) && await p.isVisible('.ouv #say') && /Sans dépôt/.test(await p.innerText('.ouv [data-a="lieux"]')));
+// Cet essai regarde les demandes d'accord : l'accès est sur « Demander ». Le réglage de départ a son essai (essai-acces.js).
+await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'rgacces:demande'; document.querySelector('#app').append(b); b.click(); b.remove(); }); await attends(300);
 await attends(500); await p.screenshot({ path: join(PHOTOS, 'workingbob-accueil.png') });
 // Une seule barre en haut : les boutons de la fenêtre sont dedans, et rien ne passe dessous.
 // Les icônes du bas du menu : sur leurs pages, « Retour » les remplace.
@@ -79,7 +81,9 @@ await p.click('.wbh [data-a="atd"]'); await attends(300); note('menu de droite s
     vus.push(e.t); poses.push(e.pose); ecrans.add(e.ou); bien.push(e.dedans && !e.sous && e.droit && (e.trou || ['salut', 'joie'].includes(e.pose))); await attends(150); await p.screenshot({ path: join(PHOTOS, `workingbob-visite-${++photo}.png`) }); await p.click('.vis .btn:not(.alt)'); if (photo > 29) break;
   }
   note('visite guidée : chaque étape à sa place ' + JSON.stringify(vus.filter((_, i) => !bien[i])), vus.length >= 19 && new Set(vus).size === vus.length && bien.every(Boolean)); note('visite guidée : elle va d’un écran à l’autre ' + [...ecrans], ecrans.size >= 9 && await p.isVisible('.ouv #say') && await p.getAttribute('.wbh [data-a="atd"]', 'aria-pressed') !== 'true');
-  { const j = poses.filter(Boolean); note('visite guidée : Bob varie ses poses, et reste calme de temps en temps ' + poses, new Set(j).size === j.length && j.length >= 11 && poses.length - j.length >= 5); } note('visite guidée : faite, le bouton quitte l’accueil', !await p.$('.wbd [data-a="visite:0"]'));
+  { const j = poses.filter(Boolean); note('visite guidée : Bob varie ses poses, et reste calme de temps en temps ' + poses, new Set(j).size === j.length && j.length >= 11 && poses.length - j.length >= 5); } note('visite guidée : faite, le bouton quitte l’accueil', !await p.$('.wbd [data-a^="visite"]'));
+  // Les nouveautés seules : pour qui a vu le guide d'avant.
+  await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'visiteneuf'; document.querySelector('#app').append(b); b.click(); b.remove(); }); await p.waitForSelector('.vis[open]'); { const l = []; while (await p.$('dialog.vis[open]') && l.length < 20) { l.push([await p.innerText('.vis h1'), await p.evaluate(() => !!document.querySelector('.vis').style.getPropertyValue('--trou').startsWith('path'))]); await attends(120); await p.screenshot({ path: join(PHOTOS, `workingbob-nouveautes-${l.length}.png`) }); await p.click('.vis .btn:not(.alt)'); } note('nouveautés : elles seules, chacune à son endroit ' + JSON.stringify(l.map(x => x[0])), l.length === 8 && l.slice(1, -1).every(x => x[1]) && /classeur/.test(l[1][0]) && l.some(x => x[0] === 'Gardez la main')); }
   await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'visite:0'; document.querySelector('#app').append(b); b.click(); }); await p.waitForSelector('.vis[open]'); { const t = () => p.innerText('.vis h1'), a0 = await t(); await p.keyboard.press('ArrowRight'); const b0 = await t(); await p.keyboard.press('ArrowLeft'); note('visite guidée : les flèches avancent et reculent', a0 !== b0 && await t() === a0); } await p.keyboard.press('Escape'); note('visite guidée : Échap la quitte', !await p.$('.vis')); }
 await p.click('.wbd [data-a="atdossier"]'); await p.waitForSelector('#ated .cm-content', { timeout: 20000 }); await attends(600);
 note('dossier ouvert, README affiché', /Boutique/.test(await p.innerText('#ated')) && /prix|src/.test(await p.innerText('#atarbre')));
@@ -118,9 +122,9 @@ await p.click('[data-a="atmontre"]'); note('terminal montré à Bob', /fini/.tes
 await p.keyboard.press(CJ); await attends(200); note('terminal masqué', !await p.isVisible('#atb')); await p.keyboard.press(CJ); await attends(200); note('terminal retrouvé', await lit1(/fini/, 2000));
 await p.click('[data-a="attty:cmd"]'); await p.waitForSelector('#atcmd:visible');
 const taper = async t => { await p.fill('#atcmd', t); await p.press('#atcmd', 'Enter'); await attends(1800); };
-// Le terminal est accepté plus haut : ce que je tape part sans question, ce que Bob demande attend toujours un accord (le refus de départ est dans essai-accord.js).
+// Le terminal est accepté plus haut : ce que je tape part sans question, ce que Bob demande attend un accord avec « Demander », sauf une lecture (le refus de départ est dans essai-accord.js).
 await a.evaluate(() => { globalThis.accord = 1; globalThis.demandes.length = 0; }); await taper('echo tapee'); note('commande tapée : sans question', /tapee/.test(await p.innerText('#atsor')) && !(await a.evaluate(() => globalThis.demandes.length)));
-note('commande de Bob refusée : rien ne part', await p.evaluate(async () => { const x = await thanksbobBureau.atelier('recents'), r = await thanksbobBureau.atelier('lancer', x.r[0].id, 'echo refuse', true); return r.r === null; }) && (await a.evaluate(() => globalThis.demandes.length)) === 1);
+note('commande de Bob refusée : rien ne part', await p.evaluate(async () => { const x = await thanksbobBureau.atelier('recents'), r = await thanksbobBureau.atelier('lancer', x.r[0].id, 'node -p 1', true); return r.r === null; }) && (await a.evaluate(() => globalThis.demandes.length)) === 1);
 await a.evaluate(() => { globalThis.accord = 0; }); await taper('node -e "console.log(6*7)"'); note('commande lancée', /42/.test(await p.innerText('#atsor')));
 await p.click('#atscr [data-a^="atlance"]'); note('script du projet', await jusqua(async () => /npm run essai[\s\S]*42/.test(await p.innerText('#atsor')))); await attends(500);
 await taper('node -e "process.exit(3)"'); note('échec signalé, Bob peut corriger', /\(3\)/.test(await p.innerText('#atsor')) && !!await p.$('[data-a^="atrepare"]'));
@@ -139,11 +143,14 @@ await p.click('[data-a="atvue:fichiers"]');
 
 // Fausses IA.
 const vus = [], sse = l => l.map(e => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join(''), tetes = { 'access-control-allow-origin': '*', 'cross-origin-resource-policy': 'cross-origin' };
-let tour = 0, lent = 0; const REPONSES = { claude: [], gpt: [] };
+let tour = 0, lent = 0; const REPONSES = { claude: [], gpt: [] }, prepas = [];
 const FAUX = async r => {
   const q = r.request(), u = q.url(); if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { ...tetes, 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
   if (u.includes('/models')) return r.fulfill({ headers: tetes, json: u.includes('anthropic') ? { data: [{ type: 'model', id: 'claude-opus-5-6', display_name: 'Claude Opus 5.6', max_input_tokens: 1000000 }, { type: 'model', id: 'claude-haiku-5-5', display_name: 'Claude Haiku 5.5', max_input_tokens: 1000000 }], has_more: false } : { data: [{ id: 'gpt-6.2-sol' }, { id: 'gpt-6-luna' }, { id: 'tts-1' }] } });
-  const b = q.postDataJSON(); vus.push({ u, b, h: q.headers() });
+  const b = q.postDataJSON();
+  // La deuxième IA de la file d'attente : elle a sa réponse à elle, et ne compte pas parmi les demandes de la discussion.
+  if (JSON.stringify(b.system || '').includes('Queued message. The person wrote')) { prepas.push(b); await attends(150); return r.fulfill({ headers: { ...tetes, 'content-type': 'text/event-stream' }, body: sse(cl([{ type: 'text', text: 'Notes de la deuxième IA.' }], 'end_turn')) }); }
+  vus.push({ u, b, h: q.headers() });
   const s = (u.includes('anthropic') ? REPONSES.claude : REPONSES.gpt).shift(); await attends(150 + lent);
   if (s?.status) return r.fulfill({ status: s.status, headers: tetes, json: { type: 'error', error: { type: 'essai', message: 'essai' } } });
   return r.fulfill({ headers: { ...tetes, 'content-type': 'text/event-stream' }, body: sse(s) });
@@ -199,7 +206,7 @@ await p.click('[data-a="atretour"]'); await attends(1200); note('retour en arri�
 await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'procle:openai'; document.body.append(b); b.click(); b.remove(); });
 await p.fill('#pk', 'sk-proj-' + 'b'.repeat(30)); await p.waitForSelector('#dlg', { state: 'hidden', timeout: 15000 });
 note('GPT relié', /GPT-6\.2 Sol/.test(await p.innerText('.say')));
-await p.click('[data-a="atacces"]'); await p.click('[data-a="ataccesok:direct"]');
+await p.click('[data-a="atacces"]'); await p.click('[data-a="ataccesok:auto"]');
 const gp = (sortie, u) => [{ type: 'response.created', response: {} }, ...sortie.flatMap(o => o.type === 'message' ? [{ type: 'response.output_text.delta', delta: o.content[0].text }] : []), { type: 'response.completed', response: { status: 'completed', model: 'gpt-6.2-sol', output: sortie, usage: { input_tokens: u, output_tokens: 50, input_tokens_details: { cached_tokens: 100 } } } }];
 REPONSES.gpt = [gp([{ type: 'reasoning', id: 'r1', summary: [], encrypted_content: 'xx' }, { type: 'function_call', call_id: 'c1', name: 'ecrire', arguments: JSON.stringify({ chemin: 'src/remise.js', contenu: 'export const remise = 0.1;\n' }) }], 900), gp([{ type: 'message', role: 'assistant', content: [{ type: 'output_text', text: 'La remise est ajoutée.' }] }], 1000)];
 await dire('Ajoute une remise de 10 %'); const o = vus.at(-1).b;
@@ -218,7 +225,7 @@ await dire('Encore'); { const t = await dernier(); note('clé refusée dite simp
 // Contexte, consommation, limite.
 await p.click('.say [data-a="ia"]'); await attends(200); await p.fill('#ciq', 'opus'); await p.keyboard.press('Enter'); await attends(300); note('IA trouvée par la recherche', /Claude Opus 5\.6/.test(await p.innerText('.say')));
 await p.click('.say [data-a="ia"]'); await attends(200); note('réflexion gardée pour chaque IA', await p.$eval('[data-a="cinv:high"]', b => b.getAttribute('aria-pressed') === 'true')); await p.keyboard.press('Control+2'); await attends(300); note('raccourci Ctrl 2', /GPT/.test(await p.innerText('.say')));
-await p.click('.sousay [data-a="contexte"]'); await attends(300); note('contexte', /Consignes de Bob[\s\S]*Libre/.test(await p.innerText('#dlg'))); await p.screenshot({ path: join(PHOTOS, 'workingbob-contexte.png') }); await p.click('#dlg [data-a="shut"]');
+await p.click('.sousay [data-a="contexte"]'); await attends(300); note('contexte', /Instructions de Bob[\s\S]*Libre/.test(await p.innerText('#dlg'))); await p.screenshot({ path: join(PHOTOS, 'workingbob-contexte.png') }); await p.click('#dlg [data-a="shut"]');
 await coin('usage'); await attends(400); note('utilisation : sa propre page, hors des paramètres', !await p.$('.rw') && /Utilisation/.test(await p.innerText('main')) && await p.isVisible('nav.side .basr')); { const m = await p.evaluate(() => { const t = document.querySelector('#toast'), r = e => e.getBoundingClientRect(), z = r(document.querySelector('.uw')); if (t.hidden) return 0; const q = r(t); return q.left + q.width / 2 - z.left - z.width / 2; }); note('message sans zone d’écriture : au milieu de la page ' + m, Math.abs(m) < 2); } await p.screenshot({ path: join(PHOTOS, 'utilisation.png') }); const us = await p.innerText('main'); note('consommation par IA', /Claude Opus 5\.6/.test(us) && /GPT-6\.2 Sol/.test(us) && /\$/.test(us) && (await p.$$('.uw tbody tr')).length === 2 && (await p.$$('.ugc .t')).length === 2);
 { const lu = () => p.innerText('.us'), c = async (k, v) => { await p.click(`[data-a="consovue:${k}:${v}"]`); await attends(150); }; await c('p', '1'); note('consommation : 24 heures', /Claude Opus 5\.6/.test(await lu()) && (await p.$eval('.ugc .t', x => x.getAttribute('d'))).split('C').length === 24);
   await c('p', '90'); await c('r', 'jour'); note('consommation : par jour', (await p.$$('.uw tbody tr')).length === 1); await c('r', 'ia'); await c('m', 'tok'); note('consommation : tokens', !/\$/.test(await p.innerText('.ut .nb')));
@@ -572,6 +579,7 @@ let lu = '', fait = false; process.stdin.on('end', () => process.exit(0)).on('da
     await p.waitForSelector('[data-a="consodehors"]', { timeout: 8000 }).catch(() => {}); await p.screenshot({ path: join(PHOTOS, 'utilisation-avant.png') }); await p.click('[data-a="consodehors"]'); await p.waitForFunction(() => !document.querySelector('[data-a="consodehors"]'), null, { timeout: 15000 }).catch(() => {}); await attends(300);
     note('utilisation : ce qui est fait hors de Bob est compté aussi, sans doublon', (await p.$$eval('.uq', q => q.map(x => x.innerText.replace(/\s+/g, ' ')))).some(x => /Claude, abonnement.*100 k tokens$/.test(x)));
     await p.screenshot({ path: join(PHOTOS, 'utilisation-fournisseurs.png') }); await p.selectOption('[data-cv="de"]', 'cli-claude'); await attends(200); note('utilisation : un abonnement seul', (await p.$$('.uq')).length === 1 && (await p.$$('.uw tbody tr')).length === 1); await p.selectOption('[data-cv="de"]', ''); await attends(200); await p.click('[data-a="consovue:m:limites"]'); await attends(200); await p.screenshot({ path: join(PHOTOS, 'utilisation-limites.png'), fullPage: true }); note('utilisation : les limites de l’abonnement', !!await p.$('.us a[href="https://claude.ai/settings/usage"]')); await p.click('[data-a="consovue:m:cout"]'); await p.click('nav.side .basr'); await attends(300);
+    { const t = await p.getAttribute('nav.side [data-a="go:usage"]', 'title').catch(() => ''); note('menu : l’anneau dit la limite la plus entamée ' + t, /92 % de la limite de Claude Code/.test(t || '') && !!await p.$('nav.side .ann.plein')); await p.screenshot({ path: join(PHOTOS, 'menu-anneau.png') }); }
     if (!await p.$('#say')) { note('retour à la discussion ' + ici, false); } }
   await champ('code', 'clicmdclaude', 'outil-qui-nexiste-pas'); await p.fill('#say', 'Encore'); await p.click('[data-a="send"]'); await p.waitForFunction(() => /n’est plus sur cet ordinateur/.test(document.body.innerText) && !document.querySelector('#vif'), null, { timeout: 20000 }).catch(() => {});
   note('abonnement : outil introuvable, dit clairement', /Claude Code n’est plus sur cet ordinateur, ou sa commande de lancement est fausse\. Touchez « Reconnecter »/.test(await corps()));

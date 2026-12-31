@@ -28,7 +28,9 @@ final class PreferencesTests: XCTestCase {
     }
     func testOutil() throws {
         let r = ReglagesOutil(modele: "sonnet", options: "--add-dir '../a b'")
-        XCTAssertEqual(try Abonnement.claude.valeurs(ecrit: true, reglages: r).suffix(4), ["--model", "sonnet", "--add-dir", "../a b"])
+        let v = try Abonnement.claude.valeurs(ecrit: true, reglages: r); XCTAssertEqual(v[v.firstIndex(of: "--model")! + 1], "sonnet"); XCTAssertEqual(v[v.firstIndex(of: "--add-dir")! + 1], "../a b")
+        // Les règles de Working Bob gardent le dernier mot sur les options de la personne.
+        XCTAssertEqual(v.suffix(4).prefix(3), ["--permission-mode", "default", "--settings"])
         XCTAssertEqual(try Abonnement.codex.valeurs(ecrit: false, reglages: .init(options: "--search")).suffix(2), ["--search", "-"])
         XCTAssertThrowsError(try Abonnement.claude.valeurs(modele: "a b", ecrit: true))
         let e = Abonnement.codex.environnement("/x/codex", .init(dossier: "~/autre", env: ["CLE": "1"])); XCTAssertEqual(e["CODEX_HOME"], NSHomeDirectory() + "/autre"); XCTAssertEqual(e["CLE"], "1")

@@ -5,6 +5,7 @@ import Carbon.HIToolbox
 import ScreenCaptureKit
 import SwiftUI
 import UniformTypeIdentifiers
+import Vision
 import WebKit
 
 // Les captures d'écran, leur raccourci qui marche depuis toutes les applications, et la vidéo de l'écran. Rien n'est pris sans un geste de la personne.
@@ -19,7 +20,8 @@ extension Chantier {
             let d: Data? = try await Liaison.commune.faire(q); guard let d else { return }
             guard let i = NSImage(data: d), let r = Images.reduire(i) else { annonce = non; return }
             if aise.capmuet != true { Captures.son(aise.capson) }; if aise.capsansflash != true { Captures.eclair() }
-            if !voixIci { accueillir(); try? await Task.sleep(for: .milliseconds(300)) }; NSApp.activate(); NotificationCenter.default.post(name: .joindre, object: Jointe(nom: L("Capture d’écran"), texte: nil, image: r))
+            let mots = aise.captexte == true ? await Captures.mots(d) : nil
+            if !voixIci { accueillir(); try? await Task.sleep(for: .milliseconds(300)) }; NSApp.activate(); NotificationCenter.default.post(name: .joindre, object: Jointe(nom: L("Texte de la fenêtre"), texte: mots, image: r))
         } catch { annonce = non }
     }
     /// Le raccourci de capture, pris dans tout le Mac ou rendu.
@@ -35,6 +37,11 @@ extension Chantier {
 enum Captures {
     static let sons: [(String, String)] = [("", "Tink"), ("doux", "Pop"), ("cloche", "Glass")]
     static func son(_ k: String?) { NSSound(named: sons.first { $0.0 == k ?? "" }?.1 ?? "Tink")?.play() }
+    /// Le texte lu dans l'image, sur ce Mac seulement.
+    nonisolated static func mots(_ d: Data) async -> String? {
+        var q = RecognizeTextRequest(); q.recognitionLevel = .accurate; q.automaticallyDetectsLanguage = true
+        guard let l = try? await q.perform(on: d) else { return nil }; let t = l.compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n"); return t.isEmpty ? nil : String(t.prefix(20_000))
+    }
     /// Un bref éclair à l'écran.
     static func eclair() {
         guard let e = NSScreen.main, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
@@ -142,6 +149,11 @@ extension Chantier {
         renouvelerPages(); annonce = L("Données du navigateur effacées")
     }
     /// Une adresse des réponses : celles de cet ordinateur toujours ici, les autres selon le réglage.
+    /// Une pull request ou un ticket, dans le navigateur de Working Bob si la personne l'a choisi.
+    func ouvrirDemande(_ u: URL) -> Bool {
+        guard aise.prici == true, u.scheme == "https", u.path.range(of: #"/(pull|pulls|pullrequest|merge_requests|pull-requests|issues|work_items|browse)/[\w-]+"#, options: .regularExpression) != nil else { return false }
+        donnees.droite = true; volet = .navigateur; if navigateur.adresse.isEmpty { navigateur.aller(u.absoluteString) } else { nouvellePage(u.absoluteString) }; return true
+    }
     func ouvrirLien(_ u: URL) -> Bool {
         guard ["http", "https"].contains(u.scheme ?? ""), Navigateur.ici(u) || aise.liens == true, fil != nil else { return false }
         donnees.droite = true; volet = .navigateur; if navigateur.adresse.isEmpty { navigateur.aller(u.absoluteString) } else { nouvellePage(u.absoluteString) }; return true

@@ -137,7 +137,7 @@ final class Parakeet: NSObject, WKScriptMessageHandler, WKURLSchemeHandler {
     func webView(_ w: WKWebView, stop t: any WKURLSchemeTask) {}
 }
 
-/// Le choix du moteur, le dictionnaire, la vitesse.
+/// Le choix du moteur et le dictionnaire.
 struct DicteeVue: View {
     @Environment(Chantier.self) private var c
     @State private var relie: EnLigne?
@@ -149,10 +149,8 @@ struct DicteeVue: View {
         }
         if let e = EnLigne(rawValue: m), Dictee.commune.cle(e) == nil { relie = e; return }; b(\.moteur).wrappedValue = m.isEmpty ? nil : m
     }
-    private func un(_ m: String, _ n: String, _ d: String) -> some View {
-        let choisi = (c.donnees.voix?.moteur ?? "") == m
-        return Button { choisir(m) } label: { VStack(alignment: .leading, spacing: 3) { HStack { Text(n).bold(); Spacer(); if choisi { Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.accent) } }; Text(d).font(.callout).foregroundStyle(Palette.doux).multilineTextAlignment(.leading) }.padding(12).frame(maxWidth: .infinity, minHeight: 62, alignment: .topLeading).contentShape(.rect) }
-            .buttonStyle(.plain).cadre(Palette.champ, coins: 10).accessibilityAddTraits(choisi ? .isSelected : [])
+    private func un(_ m: String, _ n: String, _ d: String, logo: String? = nil) -> some View {
+        CarteDessinee(nom: n, dit: d, dessin: "rgdic:" + (m.isEmpty ? "ici" : m), logo: logo, oui: (c.donnees.voix?.moteur ?? "") == m) { choisir(m) }
     }
     var body: some View {
         let p = Parakeet.commun, m = c.donnees.voix?.moteur ?? ""
@@ -160,7 +158,7 @@ struct DicteeVue: View {
             Text(L("Dictée")).font(.headline)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 10)], spacing: 10) {
                 un("non", L("Désactivée"), L("Sans bouton micro")); un("", L("Dictée d’Apple"), L("Elle travaille sur ce Mac quand il connaît votre langue ; sinon, Apple reçoit le son.")); un("parakeet", "Parakeet", p.pret ? L("Sur cet appareil. Rapide et privé.") : L("À télécharger. Rapide et privé."))
-                ForEach(EnLigne.allCases) { e in un(e.rawValue, e.nom, Dictee.commune.cle(e) != nil ? L("En ligne. Clé reliée.") : L("En ligne, avec votre clé.")) }
+                ForEach(EnLigne.allCases) { e in un(e.rawValue, e.nom, Dictee.commune.cle(e) != nil ? L("En ligne. Clé reliée.") : L("En ligne, avec votre clé."), logo: e.chez?.famille ?? e.nom) }
             }
             if let x = p.part { ProgressView(value: x) { Text(L("Parakeet se télécharge : \(String(Int(x * Double(Parakeet.mo)))) sur \(String(Parakeet.mo)) Mo")) }; Button(L("Arrêter")) { p.arreter() }.buttonStyle(Second()) }
             else if p.pret { HStack { Text(L("Parakeet est installé sur cet appareil.")).foregroundStyle(Palette.doux); Button(L("Supprimer")) { p.supprimer(c) }.buttonStyle(Second()) } }
@@ -172,8 +170,6 @@ struct DicteeVue: View {
                 Text(L("Quand la dictée entend un de ces mots, à une lettre près, elle l’écrit comme ici.")).font(.callout).foregroundStyle(Palette.doux)
             }
             Toggle(isOn: Binding { c.donnees.voix?.audio == true } set: { b(\.audio).wrappedValue = $0 ? true : nil }) { Text(L("Joindre l’enregistrement tel quel")).frame(maxWidth: .infinity, alignment: .leading); Text(L("Un fichier son ajouté à un message part directement à l’IA, sans être transcrit. Gemini et GPT-6.3 Astra le permettent avec votre clé ; les autres IA reçoivent le texte.")) }
-            Text(L("Voix de Bob")).font(.headline)
-            HStack { Picker(L("Vitesse"), selection: Binding { c.donnees.voix?.vitesse ?? 1 } set: { b(\.vitesse).wrappedValue = $0 == 1 ? nil : $0 }) { Text(L("Lente")).tag(0.8); Text(L("Normale")).tag(1.0); Text(L("Rapide")).tag(1.2) }.pickerStyle(.segmented).fixedSize(); Spacer(); Button(L("Écouter un exemple")) { Voix.commune.exemple() }.buttonStyle(Second()) }
         }
         .toggleStyle(.switch).padding(16).frame(maxWidth: .infinity, alignment: .leading).cadre()
         .sheet(item: $relie) { e in RelierDictee(e: e) { b(\.moteur).wrappedValue = e.rawValue; c.annonce = L("\(e.nom) transcrira votre voix") } }

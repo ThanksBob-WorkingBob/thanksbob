@@ -17,7 +17,7 @@ export const actionsApplications = (o, E) => { const { $, btn, chez, D, dlg, dra
   app(id) {
     const x = cx.service(id), lit = mod()?.serveur ? L`Ce que l’IA y lit est envoyé à ${chez(mod())}.` : L`Ce que l’IA y lit reste sur cet appareil.`;
     if (id === 'github' && !cx.relie(id)) return X.github();
-    if (cx.relie(id)) return dlg(`${marque(x)}<h1 id="dt">${esc(x.n)}</h1><p>${lit}</p>${id === 'github' ? btn('projetsgh', L`Ouvrir un projet`) : btn('avec2:' + id, L`Utiliser`)}${btn('delier:' + id, L`Déconnecter`, 'alt')}${fermerBtn(L`Fermer`)}`);
+    if (cx.relie(id)) return dlg(`${marque(x)}<h1 id="dt">${esc(x.n)}</h1><p>${lit}</p>${id === 'github' ? btn('projetsgh', L`Ouvrir un dépôt`) : btn('avec2:' + id, L`Utiliser`)}${btn('delier:' + id, L`Déconnecter`, 'alt')}${fermerBtn(L`Fermer`)}`);
     // Un toucher ouvre tout de suite la page de connexion du service.
     if (cx.COMPTES[x.type]) return cx.identifiant(x.type) ? X.fournok(x.type, '') : X.ident(x.type);
     toast(L`Ouverture de ${x.n}…`); X.relier(id);

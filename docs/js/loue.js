@@ -46,7 +46,7 @@ export function loue(o, { regl, ecran, page, travaux }) {
     if (!e?.relie) l.push(choix(L`Avec votre propre compte Scaleway`, L`Un hébergeur français, avec des serveurs à Paris. Vous le payez directement, à l’heure. Working Bob prépare le serveur, et le supprime quand vous n’en voulez plus.`, bouton('hebcle', L`Relier`)));
     else if (s) l.push(choix(esc(s.type) + (s.ip ? ' · ' + esc(s.ip) : ''), (ETATS()[s.e] || esc(s.e)) + (s.le ? ' · ' + L`loué depuis le ${new Date(s.le).toLocaleDateString(document.documentElement.lang, { day: 'numeric', month: 'long' })}` : ''), (s.e === 'running' ? bouton('hebpause', attend('pause', L`Éteindre`)) : s.e === 'stopped' ? bouton('hebmarche', attend('pause', L`Allumer`)) : '') + bouton('hebfin:' + s.id, attend('fin', L`Supprimer`))));
     else {
-      l.push(choix(L`Choisissez un serveur`, L`Prix donné par Scaleway, sans l’adresse Internet, le disque ni les taxes. 4 Go suffisent pour un projet courant.`, ''));
+      l.push(choix(L`Choisissez un serveur`, L`Prix donné par Scaleway, sans l’adresse Internet, le disque ni les taxes. 4 Go suffisent pour un dépôt courant.`, ''));
       if (offres) for (const x of offres) l.push(choix(L`${x.ram} Go de mémoire`, `${L`${x.coeurs} cœurs`} · ${L`disque de ${x.disque} Go`} · ${esc(x.type)}<br>${L`${prix(x.heure)} de l’heure, environ ${euros(x.heure * 730)} par mois`}`, bouton('hebloue:' + x.type, attend(x.type, L`Louer`)))); else l.push(`<div class="rwl"><span class="soft">${err ? '' : L`Un instant…`}</span></div>`);
       if (offres && !offres.length) l.push(`<div class="rwl"><span class="soft">${L`Aucun serveur n’est disponible à Paris pour l’instant.`}</span></div>`);
     }

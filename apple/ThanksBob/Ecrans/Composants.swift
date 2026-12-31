@@ -4,7 +4,7 @@ struct Pastille: View {
     let modele: Modele
 
     var body: some View {
-        LogoIA(nom: modele.nom, cote: 44).overlay { RoundedRectangle(cornerRadius: 11.4).strokeBorder(.quaternary) }
+        LogoIA(nom: modele.nom, cote: 44)
     }
 }
 

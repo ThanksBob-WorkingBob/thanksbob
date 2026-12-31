@@ -63,7 +63,7 @@ struct BarreVoix: View {
         rang {
             switch v.moment {
             case .repos:
-                b("mic", L("Parler sans s’arrêter")) { v.dicter() }; ruban
+                b("mic", L("Parler sans s’arrêter")) { v.dicter() }.repere(.micro); ruban
                 if r.appel { b("phone", L("Appeler Bob")) { Task { await v.commencer(.appel) } } }
                 if r.raconte { b("speaker.wave.2", L("Raconte-moi")) { v.raconter() } }
                 if r.yaps { b("waveform", L("Mes yaps")) { v.boite = true } }
@@ -125,7 +125,7 @@ struct MesYaps: View {
 }
 struct AideVoix: View {
     @Environment(\.dismiss) private var fermer
-    private let l = [L("Bob, nouvelle session"), L("Bob, nouvelle session dans le dépôt boutique sur la branche main"), L("Bob, ouvre le dépôt boutique"), L("Bob, ajoute le dépôt api"), L("Bob, va sur la branche correction"), L("Bob, crée une branche panier"), L("Bob, prends Opus"), L("Bob, passe en mode plan"), L("Bob, côte à côte"), L("Bob, ouvre la discussion panier"), L("Bob, ouvre les paramètres"), L("Bob, envoie"), L("Bob, efface"), L("Bob, arrête"), L("Bob, retour")]
+    private let l = [L("Bob, nouvelle discussion"), L("Bob, nouvelle discussion dans le dépôt boutique sur la branche main"), L("Bob, ouvre le dépôt boutique"), L("Bob, ajoute le dépôt api"), L("Bob, va sur la branche correction"), L("Bob, crée une branche panier"), L("Bob, prends Opus"), L("Bob, lance l’agent veille"), L("Bob, passe en mode plan"), L("Bob, côte à côte"), L("Bob, ouvre la discussion panier"), L("Bob, ouvre les paramètres"), L("Bob, envoie"), L("Bob, efface"), L("Bob, arrête"), L("Bob, retour")]
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack { Text(L("Commander à la voix")).font(.title2.bold()); Spacer(); Bouton("xmark", L("Fermer")) { fermer() }.keyboardShortcut(.cancelAction) }
@@ -142,7 +142,7 @@ struct AvecVoix: ViewModifier {
     func body(content: Content) -> some View {
         @Bindable var v = Voix.commune
         // Une fenêtre basse couche la barre au lieu de la cacher : jamais de micro ouvert sans elle.
-        let la = c.donnees.voix?.barre != false && c.voixIci, bas = taille.height <= 156 + 174, etroit = taille.width / CGFloat(1 + c.cotes.count) < 900
+        let la = c.donnees.voix?.barre != false && c.voixIci, bas = taille.height <= 156 + 174, etroit = taille.width / (c.cotes.isEmpty ? 1 : 2) < 900
         content.padding(.leading, la && !bas && etroit ? 56 : 0)
             .safeAreaInset(edge: .top, spacing: 0) { if la && bas { HStack { BarreVoix(couche: true); Spacer() }.padding(.leading, 16).padding(.top, 6) } }
             .overlay(alignment: .topLeading) { if la && !bas { BarreVoix().padding(.leading, 16).padding(.top, 12).padding(.bottom, 162) } }

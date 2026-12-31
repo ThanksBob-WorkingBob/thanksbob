@@ -7,7 +7,7 @@ import Foundation
 public enum Ordre: Equatable, Sendable {
     public enum Page: String, Sendable { case reglages, pr, tickets, usage, navigateur, fichiers, modifications, terminal, ia, accueil }
     public enum Geste: String, Sendable { case cote, relire, plusieurs, suivante, precedente, arreter }
-    case projet, accord, neuve(depot: String, branche: String), depot(String, branche: String), ajoute(String), branche(String, neuve: Bool), fil(String), ia(String), page(Page), plan, question, agent, faire(Geste), envoie, efface, retour, aide
+    case projet, accord, neuve(depot: String, branche: String), depot(String, branche: String), ajoute(String), branche(String, neuve: Bool), fil(String), ia(String), page(Page), plan, question, agent, faire(Geste), envoie, efface, retour, aide, lanceAgent(String), agentNeuf
 
     // MARK: Les mots
 
@@ -58,6 +58,10 @@ public enum Ordre: Equatable, Sendable {
         if est("nouvel|nouveau|new|neue|nuev|cree|create|erstelle|crea|lance|start|demarre|commence|inicia", q), let x = re("(?:(?:cree|creer|ouvre|ouvrir|lance|lancer|demarre|commence|fais|create|open|start|make|erstelle|offne|starte|crea|abre|inicia) )?\(LE)(?:nouvelle |nouveau |autre |new |neue |nueva |nuevo )?\(S)(?: (?:dans|sur|avec|in|on|with|im|auf|en|con) \(LE)(?:\(P) )?(.+?))?(?: (?:sur|avec|et|on|with|auf|mit|en|con) \(LE)\(B) (.+))?", q) {
             if let b = re("(?:branche|branch|zweig|rama) (.+)", x[1]) { return .neuve(depot: "", branche: b[1]) }; return .neuve(depot: x[1], branche: x[2])
         }
+        // Un agent a été écrit par la personne : le lancer à la voix envoie son message, rien de plus.
+        if re("(?:(?:ouvre|montre|affiche|open|show|zeige|offne|abre|muestra) )?(?:mes |les |my |the |meine |die |mis |los )?agente?[ns]", q) != nil { return .lanceAgent("") }
+        if re("(?:cree|creer|ajoute|nouvel|new|create|add|neuer|neuen|erstelle|nuevo|crea)(?: (?:un|an|a|einen|ein|nouvel|new|neuen|nuevo))* agente?n?", q) != nil { return .agentNeuf }
+        if let x = re("(?:lance|lancer|relance|demarre|execute|run|start|launch|starte|lanza|ejecuta|inicia) (?:l |le |mon |un |the |my |an |den |meinen |einen |el |mi )?agente?n?(?: (.+))?", q) { return .lanceAgent(x[1]) }
         // Les modes et les écrans : ils ne changent aucun fichier.
         if let x = re("(?:(?:passe|mets toi|mets|va|active|allume|switch|go|use|turn on|wechsle|cambia|pasa)(?: (?:en|au|sur|to|in|into|zu|a|al))? )?(?:le |the |den |el )?(?:mode? (plan|question|agent|normal)|(plan|question|ask|agent|normal|frage|fragen|pregunta) mod(?:e|us)|modus (plan|frage|agent)|modo (plan|pregunta|agente))", q) { let v = x.dropFirst().first { !$0.isEmpty } ?? ""; return v == "plan" ? .plan : v.hasPrefix("agent") || v == "normal" ? .agent : .question }
         if re("(?:(?:ouvre|montre|mets|affiche|passe|open|show|zeige|muestra)(?: \\S+){0,3} )?(?:cote a cote|side by side|nebeneinander|lado a lado)", q) != nil { return .faire(.cote) }

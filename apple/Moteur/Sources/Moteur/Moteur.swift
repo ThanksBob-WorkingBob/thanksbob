@@ -2,7 +2,7 @@ import Foundation
 import llama
 
 /// La façon dont chaque famille d'IA attend une discussion. Relevé dans les gabarits publiés par leurs auteurs.
-public enum Gabarit: String, Sendable { case qwen, minicpm, smollm, mistral, gemma, chatml, phi, granite, apertus }
+public enum Gabarit: String, Sendable { case qwen, minicpm, smollm, mistral, gemma, chatml, phi, granite, apertus, llama, gemma3, inst, fichier }
 
 public struct Echange: Sendable {
     public let deMoi: Bool, texte: String
@@ -63,6 +63,8 @@ public actor Moteur {
         guard let modele, let contexte, let mots = llama_model_get_vocab(modele) else { throw Panne.ouverture }
         // Les plus vieux échanges sont oubliés quand la discussion dépasse ce que l'IA peut lire.
         let place = Int(llama_n_ctx(contexte)) - max
+        // Une IA ajoutée par la personne : son fichier dit comment lui parler.
+        let gabarit = gabarit == .fichier ? Self.reconnaitre(llama_model_chat_template(modele, nil).map { String(cString: $0) } ?? "") : gabarit
         var gardes = echanges, jetons = Self.jetons(mots, gabarit, consigne, gardes)
         while jetons.count > place, gardes.count > 1 {
             gardes.removeFirst()
@@ -123,6 +125,13 @@ public actor Moteur {
         }
     }
 
+    /// La famille d'une IA, d'après le gabarit écrit dans son fichier. Inconnu : le format le plus répandu.
+    static func reconnaitre(_ t: String) -> Gabarit {
+        for (s, g) in [("<|turn>", Gabarit.gemma), ("<start_of_turn>", .gemma3), ("<|start_header_id|>", .llama), ("<|start_of_role|>", .granite), ("[SYSTEM_PROMPT]", .mistral), ("[INST]", .inst), ("<|user_start|>", .apertus)] where t.contains(s) { return g }
+        if t.contains("<|im_start|>") { return t.contains("enable_thinking") ? .qwen : .chatml }
+        return t.contains("<|user|>") && t.contains("<|end|>") ? .phi : .chatml
+    }
+
     static func morceaux(_ gabarit: Gabarit, _ consigne: String, _ echanges: [Echange]) -> [(texte: String, balise: Bool)] {
         var l: [(texte: String, balise: Bool)] = []
         func b(_ t: String) { l.append((t, true)) }
@@ -133,7 +142,16 @@ public actor Moteur {
             b("<|im_start|>system\n" + (gabarit == .smollm ? "## Metadata\n\nReasoning Mode: /no_think\n\n## Custom Instructions\n\n" : "")); t(consigne); b("<|im_end|>\n")
             for e in echanges { b(e.deMoi ? "<|im_start|>user\n" : "<|im_start|>assistant\n" + (gabarit == .qwen ? "" : vide)); t(e.texte); b("<|im_end|>\n") }
             b("<|im_start|>assistant\n" + vide)
-        case .chatml:
+        case .llama:
+            b("<|start_header_id|>system<|end_header_id|>\n\n"); t(consigne); b("<|eot_id|>")
+            for e in echanges { b("<|start_header_id|>" + (e.deMoi ? "user" : "assistant") + "<|end_header_id|>\n\n"); t(e.texte); b("<|eot_id|>") }
+            b("<|start_header_id|>assistant<|end_header_id|>\n\n")
+        case .gemma3: // sans place pour une consigne : elle ouvre la première demande
+            for (i, e) in echanges.enumerated() { b(e.deMoi ? "<start_of_turn>user\n" : "<start_of_turn>model\n"); if i == 0 { t(consigne); b("\n\n") }; t(e.texte); b("<end_of_turn>\n") }
+            b("<start_of_turn>model\n")
+        case .inst:
+            for (i, e) in echanges.enumerated() { if e.deMoi { b("[INST] "); if i == 0 { t(consigne); b("\n\n") }; t(e.texte); b(" [/INST]") } else { t(e.texte); b("</s>") } }
+        case .chatml, .fichier:
             b("<|im_start|>system\n"); t(consigne); b("<|im_end|>\n")
             for e in echanges { b(e.deMoi ? "<|im_start|>user\n" : "<|im_start|>assistant\n"); t(e.texte); b("<|im_end|>\n") }
             b("<|im_start|>assistant\n")
