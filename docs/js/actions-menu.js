@@ -20,7 +20,7 @@ export const actionsMenu = (o, E) => { const { $, btn, conv, D, dispo, dlg, draw
     plusmenu() {
       const b = document.querySelector('#app [data-a="plusmenu"]');
       document.activeElement?.blur();
-      ouvrir(`<h1 id="dt" class="sr">${L`Ajouter`}</h1>${mobile ? rangee('photo', 'cam', L`Appareil photo`) : ''}${rangee('photos', 'photo', L`Photos`)}${rangee('joindre', 'doc', L`Fichiers`)}${!kid() && outils().includes('code') ? rangee('projets', 'projet', L`Projet`) : ''}<hr>${kid() ? '' : rangee('applis', 'prise', L`Applications`)}${rangee('feuille', 'points', L`Plus`)}`, 'menu');
+      ouvrir(`<h1 id="dt" class="sr">${L`Ajouter`}</h1>${mobile ? rangee('photo', 'cam', L`Appareil photo`) : ''}${rangee('photos', 'photo', L`Photos`)}${rangee('joindre', 'doc', L`Fichiers`)}${!kid() && outils().includes('code') ? rangee('projets', 'projet', L`Projet`) : ''}<hr>${kid() ? '' : rangee('applis', 'prise', L`Applications`) + (o.wb() ? rangee('agents', 'horloge', L`Agents`) : '')}${rangee('feuille', 'points', L`Plus`)}`, 'menu');
       const r = b?.getBoundingClientRect();
       if (!r) return;
       D.style.left = Math.max(8, Math.min(r.left - 6, innerWidth - D.offsetWidth - 8)) + 'px';

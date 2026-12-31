@@ -30,7 +30,7 @@ export function sousReponse(o, E, h) {
   const b = (a, i, t, plus = '') => `<button class="ge" data-a="${a}" title="${t}" aria-label="${t}"${plus}>${ic(i)}</button>`;
   const date = (c, g, i) => { const t = g.ts || (i === c.ms.length - 1 ? c.ts : 0); return t ? `<time data-ts="${t}" datetime="${new Date(t).toISOString()}" title="${esc(new Date(t).toLocaleString(REGION, { dateStyle: 'full', timeStyle: 'short' }))}">${ilYa(t)}</time>` : ''; };
   const gestes = (c, g, i) => `<span class="gs">` + b(`copy:${i}`, 'copy', L`Copier le message`) + b(`epm:${i}`, 'punaise', g.ep ? L`Ne plus épingler le message` : L`Épingler le message`, ` aria-pressed="${!!g.ep}"`) + b(`hear:${i}`, 'vol', L`Lire à haute voix`)
-    + b(`msgpart:${i}`, 'apart', L`Poser une question à part, avec le contexte de la discussion`) + b(`msgbranche:${i}`, 'fourche', L`Créer une branche depuis cette réponse`) + b(`msgrep:${i}`, 'repondre', L`Répondre à ce message`) + date(c, g, i) + '</span>';
+    + b(`msgpart:${i}`, 'apart', L`Poser une question à part, avec le contexte de la discussion`) + b(`msgbranche:${i}`, 'fourche', L`Créer une branche depuis cette réponse`) + b(`msgrep:${i}`, 'repondre', L`Répondre à ce message`) + b(`skrep:${i}`, 'book', L`Skills : celle qui a servi, ou en faire une`) + date(c, g, i) + '</span>';
   const bout = t => esc(nu(t).replace(/\s+/g, ' ').trim().slice(0, 160));
   const ligne = i => document.querySelector(`#log [data-a="epm:${i}"]`)?.closest('.tools');
   /** La réponse au-dessus de ses boutons. */

@@ -97,6 +97,9 @@ await photo('abonnement-disparu'); humeur('absent', false); await p.click('.rwf 
 { humeur('traine'); const t0 = Date.now(); await envoie('Bonjour'); const ok = await jusqua(async () => /n’est plus sur cet ordinateur/.test((await log()).slice(-400)) && !await p.$('#vif'), 40); note(`outil parti sans fermer sa sortie : l’erreur arrive (${Date.now() - t0} ms)`, ok && Date.now() - t0 < 9000); humeur('traine', false); if (!ok) { await p.click('[data-a="stop"]').catch(() => {}); await calme(); } }
 { humeur('muet'); const t0 = Date.now(); await envoie('Bonjour'); const ok = await jusqua(async () => /Claude Code ne répond pas/.test((await log()).slice(-400)) && !await p.$('#vif'), 80); note(`outil muet : arrêté et dit (${Date.now() - t0} ms)`, ok); humeur('muet', false); if (!ok) { await p.click('[data-a="stop"]').catch(() => {}); await calme(); } }
 await dire('Bonjour'); note('après une panne, l’outil répond de nouveau', /Réponse du faux outil/.test((await log()).slice(-300)));
+// Un agent demandé à Claude Code se crée dans Working Bob, pas dans les tâches de claude.ai.
+const filA = await p.getAttribute('main[data-fil]', 'data-fil'); await action('new:code'); await p.waitForSelector('#say'); await dire('Crée-moi un agent qui, toutes les semaines, liste les nouvelles fonctions'); note('agent : proposé sur une carte, avec un abonnement', await p.locator('.agc').count() === 1 && /Chaque lundi à 09:00/.test(await p.innerText('.agc')) && !/"every"/.test(await log()));
+await p.click('.agc [data-a^="agcree:"]:not([data-a$=":1"])'); await attends(300); await p.click('.agc [data-a^="tachelance:"]'); await attends(1500); note('agent : lancé avec l’abonnement, sa discussion porte son nom', await jusqua(async () => /Réponse du faux outil/.test(await log())) && /Veille/.test(await p.innerText('.crumb')) && JSON.parse(entrees().at(-1)).message.content.endsWith('Liste les nouvelles fonctions')); await action('open:' + filA);
 
 // ChatGPT (Codex) : les images jointes lui arrivent en fichiers, hors du dépôt, effacés ensuite. Le faux outil lit sa ligne de commande comme le vrai.
 { const FX = join(ICI, '..', 'tests', 'faux-codex.cjs'), jc = () => existsSync(join(F, 'journal-codex')) ? readFileSync(join(F, 'journal-codex'), 'utf8').trim().split('\n').map(l => JSON.parse(l)) : [];
@@ -119,4 +122,8 @@ await dire('Bonjour'); note('après une panne, l’outil répond de nouveau', /R
   note('ChatGPT : les fichiers sont effacés après la réponse', await jusqua(() => v.every(x => !existsSync(x.f))));
   await coller('vert.png', '#00c000'); await attends(1500); await dire('Et celle-ci ?'); j = jc().at(-1); v = j.images; c0 = v[0] ? await couleur(v[0]) : [];
   note('ChatGPT : à la reprise, la nouvelle image seule, donnée après « resume » ' + JSON.stringify([j.args.slice(3, 8), c0]), v.length === 1 && c0[3] > 150 && c0[2] < 60 && j.session === 't-456' && j.args.indexOf('--image') === j.args.indexOf('resume') + 2 && /Codex a reçu 1 image\(s\) \[\d+ octets\], reprise t-456/.test((await log()).slice(-300)) && await jusqua(() => !existsSync(v[0].f))); }
+
+// Une skill sert aussi avec un abonnement : elle part avec la demande, écrite dans l'entrée de l'outil.
+await action('skneuf'); await p.fill('#skn', 'livraison'); await p.fill('#skdi2', 'Préparer la livraison du vendredi'); await p.fill('#skc', 'MARQUE-SKILL'); await p.click('[data-a="skgarde"]'); await p.waitForSelector('#dlg', { state: 'hidden' }); const jx = join(F, 'journal-codex'), avantS = readFileSync(jx, 'utf8').length; await dire('Prépare la livraison du vendredi');
+note('abonnement : la skill choisie par Bob part avec la demande', /MARQUE-SKILL/.test(readFileSync(jx, 'utf8').slice(avantS)) && /livraison/.test(await p.locator('.skr').last().innerText()));
 await fin();
