@@ -32,9 +32,10 @@ def film():
     faites = {}
     def faire(i):
         a = np.asarray(Image.open(f'{D}/c{i:03d}.png').convert('RGBa'), np.float32) / 255
-        vif = np.clip(a[..., 2] - .62, 0, 1) * 1.7; w = Image.fromarray((np.clip(vif, 0, 1) * 255).astype(np.uint8)); h = sum(np.asarray(w.filter(ImageFilter.GaussianBlur(r * a.shape[1] / 640)), np.float32) / 255 * f for r, f in ((4, .30), (13, .34)))[..., None]
-        h = h * min(1, i / 6)                                  # la première image est celle du repos : aucun saut quand elle prend la place
-        o = a + np.concatenate([h * np.array([77, 108, 255]) / 255, h], -1) * (1 - a[..., 3:]); o = np.asarray(Image.fromarray((np.clip(o, 0, 1) * 255).round().astype(np.uint8), 'RGBa').resize((L, H), Image.LANCZOS))
+        def halo(vif): w = Image.fromarray((np.clip(vif, 0, 1) * 255).astype(np.uint8)); return sum(np.asarray(w.filter(ImageFilter.GaussianBlur(r * a.shape[1] / 640)), np.float32) / 255 * f for r, f in ((4, .30), (13, .34)))[..., None] * min(1, i / 6) # la première image est celle du repos : aucun saut quand elle prend la place
+        o = a
+        for h, teinte in ((halo(np.clip(a[..., 2] - .62, 0, 1) * 1.7), (77, 108, 255)), (halo(np.clip(a[..., 0] - a[..., 2] - .30, 0, 1) * 1.7), (255, 112, 86))): o = o + np.concatenate([h * np.array(teinte) / 255, h], -1) * (1 - o[..., 3:]) # bleu pour Bob et son sabre, corail pour les ennemis
+        o = np.asarray(Image.fromarray((np.clip(o, 0, 1) * 255).round().astype(np.uint8), 'RGBa').resize((L, H), Image.LANCZOS))
         return np.concatenate([o[..., :3], np.repeat(o[..., 3:], 3, -1)]).tobytes()
     for i in ordre:
         if i < DEBUT + SUITE: f = faites.get(i) or faites.setdefault(i, faire(i))
@@ -391,7 +392,7 @@ def image(i):
 if __name__ == '__main__':
     qualite, poils = int(os.environ.get('QUALITE') or 14), float(os.environ.get('POILS') or 1)
     construire(qualite, poils); ACIERS = forger(); FEU = lumineux('feu', 1.)
-    FACE, FLANC, COUPE, LOIN = G.acier('code', (104, 134, 255), .4, 0, 1.0), G.acier('flanc', (30, 42, 130), .4, .2, .25), G.acier('coupe', (226, 234, 255), .4, 0, 1.6), G.acier('loin', (52, 72, 200), .6, 0, .45)
+    FACE, FLANC, COUPE, LOIN = G.acier('code', (255, 112, 86), .4, 0, 1.0), G.acier('flanc', (132, 40, 30), .4, .2, .25), G.acier('coupe', (255, 226, 214), .4, 0, 1.6), G.acier('loin', (206, 82, 62), .6, 0, .45) # les ennemis sont corail, Bob et son sabre bleus (demande du propriétaire)
     MOTS = {}
     for texte, _, _, taille, coupe in [c for q in SEQUENCES for c in q['CODE']]: me = lettres(texte, taille); MOTS[texte, taille, coupe] = (me, moitie(me, math.radians(coupe), 1), moitie(me, math.radians(coupe), -1))
     LOINS = [lettres(x, .20) for x in ('0', ';', '</', '1', '{', '=>', '01', '}', '#', '()', '!=', '/*')]

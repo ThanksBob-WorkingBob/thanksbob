@@ -56,6 +56,7 @@ test('tâches planifiées, reports, mode diffusion et moteur de recherche', asyn
   assert.equal(j(prochain({ q: 'jour', h: '09:00' }, ven)).getDate(), 26);
   assert.equal(j(prochain({ q: 'jour', h: '18:30' }, ven)).getDate(), 25);
   assert.deepEqual([j(prochain({ q: 'semaine', h: '09:00' }, ven)).getDay(), j(prochain({ q: 'semaine', h: '09:00' }, ven)).getDate()], [1, 28]);
+  assert.deepEqual([j(prochain({ q: 'hebdo', j: 1, h: '09:00' }, ven)).getDate(), j(prochain({ q: 'hebdo', j: 5, h: '09:00' }, ven)).getMonth(), j(prochain({ q: 'hebdo', j: 5, h: '11:00' }, ven)).getDate()], [28, 0, 25]); assert.equal(prochain({ q: 'main' }, ven), 0);
   assert.equal(prochain({ q: 'heures', x: 6 }, ven) - ven, 6 * 36e5);
   assert.equal(prochain({ q: 'heures', x: 9999 }, ven) - ven, 168 * 36e5);
   assert.deepEqual(dues([{ on: 1, pr: ven - 1 }, { pr: ven - 1 }, { on: 1, pr: ven + 1 }], ven).length, 1);

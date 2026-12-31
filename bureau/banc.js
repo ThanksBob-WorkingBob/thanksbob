@@ -24,7 +24,7 @@ export const repondeur = (a, p, cle = 'reponse') => { let fini = false; const r 
 export async function ouvrir(ouvert) {
   const maison = mkdtempSync(join(tmpdir(), 'maison-'));
   const a = await _electron.launch({ args: [ICI, ...process.platform === 'linux' ? ['--no-sandbox'] : [], 'thanksbob://workingbob'], env: { ...process.env, ...win ? {} : { HOME: maison }, THANKSBOB_DONNEES: mkdtempSync(join(tmpdir(), 'donnees-')) } });
-  const p = await a.firstWindow(); p.on('pageerror', e => note('page : ' + e.message, false)); p.on('console', m => m.type() === 'error' && console.log('   ', m.text().slice(0, 300)));
+  const p = await a.firstWindow(); p.on('pageerror', e => note('page : ' + (e.stack || e.message).slice(0, 500), false)); p.on('console', m => m.type() === 'error' && console.log('   ', m.text().slice(0, 300)));
   await a.evaluate(({ BrowserWindow, dialog }, D) => { BrowserWindow.getAllWindows()[0].setContentSize(1600, 940); globalThis.choisi = D; globalThis.demandes = []; globalThis.reponse = 0; dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [globalThis.choisi] }); dialog.showMessageBox = async (...x) => { globalThis.demandes.push(x.at(-1).message + '\n' + (x.at(-1).detail || '')); return { response: globalThis.reponse, checkboxChecked: false }; }; }, ouvert);
   const cartes = repondeur(a, p);
   await p.waitForSelector('.wbd', { timeout: 30000 }); await p.evaluate(() => { localStorage['thanksbob-langue'] = 'fr'; location.reload(); }); await attends(1500); await p.waitForSelector('.wbd', { timeout: 15000 });
