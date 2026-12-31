@@ -34,6 +34,8 @@ extension Signe {
 }
 
 extension Chantier {
+    /// Le chemin d'un dossier, sans la barre de la fin.
+    static func sansBarre(_ u: URL) -> String { let p = u.path(percentEncoded: false); return p.count > 1 && p.hasSuffix("/") ? String(p.dropLast()) : p }
     // MARK: Trouver
 
     var classeurs: [Classeur] { donnees.classeurs ?? [] }
@@ -124,7 +126,7 @@ extension Chantier {
         let p = NSOpenPanel(); p.canChooseDirectories = true; p.canChooseFiles = false; p.prompt = L("Choisir"); guard p.runModal() == .OK, let u = p.url else { return }
         Task {
             do {
-                let c: String = try await Liaison.commune.faire(.racine(u.path(percentEncoded: false).replacing(#/(?<=.)\/$/#, with: "")))
+                let c: String = try await Liaison.commune.faire(.racine(Self.sansBarre(u)))
                 if let q = donnees.projets.first(where: { $0.chemin == c && $0.id != id }) {
                     // Déjà ouvert à sa nouvelle place : les deux ne font plus qu'un.
                     for f in donnees.fils { changer(f.id) { if $0.projet == id { $0.projet = q.id }; $0.plus = $0.plus?.map { $0 == id ? q.id : $0 } } }
@@ -138,7 +140,7 @@ extension Chantier {
     /// Choisit un dossier du Mac pour un classeur, sans ouvrir de discussion.
     func dossierPour(_ k: UUID) {
         let p = NSOpenPanel(); p.canChooseDirectories = true; p.canChooseFiles = false; p.canCreateDirectories = true; p.prompt = L("Ouvrir"); p.directoryURL = depart ?? p.directoryURL; guard p.runModal() == .OK, let u = p.url else { return }
-        Task { do { let c: String = try await Liaison.commune.faire(.racine(u.path(percentEncoded: false).replacing(#/(?<=.)\/$/#, with: ""))); attacher(c, a: k) } catch { dire(error) } }
+        Task { do { let c: String = try await Liaison.commune.faire(.racine(Self.sansBarre(u))); attacher(c, a: k) } catch { dire(error) } }
     }
     func attacher(_ chemin: String, a k: UUID, lointain: Classeur.Lointain? = nil) {
         let p = donnees.projets.first { $0.chemin == chemin } ?? { let p = Projet(nom: (chemin as NSString).lastPathComponent, chemin: chemin, direct: aise.acces == "direct"); donnees.projets.insert(p, at: 0); return p }()

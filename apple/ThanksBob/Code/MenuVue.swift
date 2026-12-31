@@ -19,7 +19,7 @@ struct LogoClasseur: View {
 
 /// Un bloc du menu : un classeur, un dépôt, ou toutes les discussions.
 struct BlocMenu: Identifiable {
-    var cle: String, nom: String, l: [Fil], classeur: Classeur?, depot: Projet?
+    var cle: String, nom: String, l: [Fil], classeur: Classeur? = nil, depot: Projet? = nil
     var id: String { cle }
 }
 
