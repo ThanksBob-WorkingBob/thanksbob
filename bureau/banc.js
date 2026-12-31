@@ -12,12 +12,21 @@ process.on('unhandledRejection', e => { note(String(e?.message || e).slice(0, 70
 export const git = (d, ...a) => execFileSync('git', ['-C', d, '-c', 'user.name=E', '-c', 'user.email=e@exemple.fr', ...a], { encoding: 'utf8' });
 export const dossier = (nom, f) => { const d = join(mkdtempSync(join(tmpdir(), 'banc-')), nom); mkdirSync(d); for (const [p, h] of Object.entries(f)) { mkdirSync(dirname(join(d, p)), { recursive: true }); writeFileSync(join(d, p), h); } git(d, 'init', '-q', '-b', 'main'); git(d, 'add', '-A'); git(d, 'commit', '-qm', 'Début'); return d; };
 
+/** Répond aux cartes d'accord d'un vrai clic, comme le fait la fausse fenêtre de l'ordinateur : la question va dans `demandes`, la réponse suit `globalThis[cle]` (0 : oui). */
+export const repondeur = (a, p, cle = 'reponse') => { let fini = false; const r = { pause: false }; p.on('close', () => { fini = true; });
+  (async () => { while (!fini) { await attends(120); if (r.pause) continue; try {
+    const t = await p.evaluate(() => { const c = document.querySelector('.carteac'); return c && [c.querySelector('p').textContent, ...[...c.querySelectorAll('pre')].map(x => x.textContent)].join('\n'); }); if (!t) continue;
+    await attends(420); const oui = await a.evaluate((_, [cle, t]) => { (globalThis.demandes ||= []).push(t); return !globalThis[cle]; }, [cle, t]);
+    await p.click(`.accb [data-acc="${oui ? 'oui' : 'non'}"]`, { timeout: 4000 }); await p.waitForFunction(t => { const c = document.querySelector('.carteac'); return !c || c.querySelector('p').textContent + '\n' + (c.querySelector('pre')?.textContent || '') !== t; }, t.split('\n').slice(0, 2).join('\n'), { timeout: 1500 }).catch(() => {});
+  } catch { if (p.isClosed()) fini = true; } } })(); return r; };
+
 /** Ouvre Working Bob. `ouvert` : le dossier que rend « Ouvrir un dossier ». */
 export async function ouvrir(ouvert) {
   const maison = mkdtempSync(join(tmpdir(), 'maison-'));
   const a = await _electron.launch({ args: [ICI, ...process.platform === 'linux' ? ['--no-sandbox'] : [], 'thanksbob://workingbob'], env: { ...process.env, ...win ? {} : { HOME: maison }, THANKSBOB_DONNEES: mkdtempSync(join(tmpdir(), 'donnees-')) } });
   const p = await a.firstWindow(); p.on('pageerror', e => note('page : ' + e.message, false)); p.on('console', m => m.type() === 'error' && console.log('   ', m.text().slice(0, 300)));
   await a.evaluate(({ BrowserWindow, dialog }, D) => { BrowserWindow.getAllWindows()[0].setContentSize(1600, 940); globalThis.choisi = D; globalThis.demandes = []; globalThis.reponse = 0; dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [globalThis.choisi] }); dialog.showMessageBox = async (...x) => { globalThis.demandes.push(x.at(-1).message + '\n' + (x.at(-1).detail || '')); return { response: globalThis.reponse, checkboxChecked: false }; }; }, ouvert);
+  const cartes = repondeur(a, p);
   await p.waitForSelector('.wbd', { timeout: 30000 }); await p.evaluate(() => { localStorage['thanksbob-langue'] = 'fr'; location.reload(); }); await attends(1500); await p.waitForSelector('.wbd', { timeout: 15000 });
   const action = async x => { await p.evaluate(x => { const b = document.createElement('button'); b.dataset.a = x; document.querySelector('#app').append(b); b.click(); b.remove(); }, x); await attends(350); };
   // La fausse IA : `R` dit ce qu'elle répond, dans l'ordre. Un élément est une liste de textes et d'outils [nom, arguments], ou une fonction qui la rend d'après la demande. `lent` : son temps de réponse.
@@ -34,7 +43,7 @@ export async function ouvrir(ouvert) {
   });
   await action('procle:anthropic'); await p.fill('#pk', 'sk-ant-essai-' + 'a'.repeat(30)); await p.waitForSelector('#dlg', { state: 'hidden', timeout: 15000 });
   const calme = () => jusqua(() => p.evaluate(() => !document.querySelector('#vif')), 100), envoie = async t => { await p.fill('#say', t); await p.click('[data-a="send"]'); }, dire = async t => { await envoie(t); await attends(700); await calme(); await attends(300); };
-  return { a, p, maison, action, vus, R, ia, calme, envoie, dire, corps: () => p.innerText('body'), recu: () => JSON.stringify(vus.at(-1)), photo: n => p.screenshot({ path: join(PHOTOS, n + '.png') }),
+  return { a, p, maison, cartes, action, vus, R, ia, calme, envoie, dire, corps: () => p.innerText('body'), recu: () => JSON.stringify(vus.at(-1)), photo: n => p.screenshot({ path: join(PHOTOS, n + '.png') }),
     async projet() { await p.click('[data-a="atdossier"]'); await p.waitForSelector('#atarbre button', { timeout: 15000 }); await attends(500); },
     async fin() { await a.close().catch(() => {}); console.log(rates ? `${rates} ratés` : 'tout passe'); process.exit(rates ? 1 : 0); } };
 }

@@ -71,6 +71,21 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
   const sources = (type, width, height) => desktopCapturer.getSources({ types: [type], thumbnailSize: { width, height } });
   let veille = null, zone = false;   // l'ordinateur tenu éveillé, la fenêtre qui se cache au lieu de se fermer
   const demander = async o => (await dialog.showMessageBox(...fenetre() ? [fenetre()] : [], { noLink: true, defaultId: 0, cancelId: 1, ...o }));
+  // Une commande ou un outil demandé par l'IA : la question s'affiche en carte dans Working Bob (docs/js/accord-carte.js).
+  // La page a une seconde et demie pour dire qu'elle la montre ; sinon, ou si elle se recharge, la fenêtre de l'ordinateur prend le relais.
+  const cartes = new Map(); let nCarte = 0;
+  const demanderIci = ({ signal, reel, cle, ...o }) => {
+    const natif = () => demander({ ...o, ...reel ? { detail: reel } : {}, ...signal ? { signal } : {} }), w = fenetre(); if (!w || signal?.aborted) return natif();
+    return new Promise((ok, non) => {
+      const n = ++nCarte, page = w.webContents; let vue = false;
+      const finir = () => { clearTimeout(t); cartes.delete(n); page.off('did-start-navigation', parti); signal?.removeEventListener('abort', arret); };
+      const relais = () => { finir(); natif().then(ok, non); }, parti = e => { if (e.isMainFrame && !e.isSameDocument) relais(); }, arret = () => { finir(); dire({ carte: { fin: n } }); ok({ response: 1 }); };
+      const t = setTimeout(() => { if (!vue) relais(); }, 1500);
+      cartes.set(n, { cle, annuler: arret, vu() { vue = true; clearTimeout(t); }, rep(oui, toujours) { if (!vue) return; finir(); ok({ response: oui === true ? 0 : 1, checkboxChecked: toujours === true && !!o.checkboxLabel }); } });
+      page.on('did-start-navigation', parti); signal?.addEventListener('abort', arret);
+      dire({ carte: { n, message: o.message, detail: o.detail, reel, oui: o.buttons[0], choix: o.checkboxLabel } }); if (!w.isFocused()) w.flashFrame(true);
+    });
+  };
   const marches = new Map(), sures = new Set(), serveurs = new Map();
   const avisCli = new Map();   // les demandes d'accord des outils d'abonnement en cours, par numéro de marche
   const ttys = new Map();   // vrais terminaux, ouverts et tapés par la personne seulement : l'IA n'a aucun moyen d'y écrire
@@ -320,7 +335,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
       catch (e) { if (avant) await git(r, ['read-tree', avant]).catch(() => {}); throw e; }
     },
 
-    /** Lance une commande tapée ou choisie par la personne, après son accord dans une fenêtre de l'ordinateur. */
+    /** Lance une commande tapée ou choisie par la personne, après son accord. */
     async lancer(id, cmd, bob) { await F.pointfini(id);
       const r = await racine(id);
       if (typeof cmd !== 'string' || !cmd.trim() || cmd.length > 2000 || /[\0-\x08\x0b-\x1f\u202a-\u202e\u2066-\u2069]/.test(cmd)) refus('commande');
@@ -328,7 +343,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
       const cle = id + '\0' + cmd;
       // L'accord donné pour tout le projet vaut pour ce que la personne tape, jamais pour ce que l'IA demande.
       if (!((sures.has(id) || accords.permis('terminal')) && !bob) && !sures.has(cle)) {
-        const x = await demander({ type: 'question', message: bob ? L`Bob veut lancer cette commande dans « ${basename(r)} ».` : L`Lancer cette commande dans « ${basename(r)} » ?`, detail: cmd, buttons: [L`Lancer`, L`Annuler`], ...bob ? {} : { checkboxLabel: L`Ne plus demander pour ce que je tape, jusqu’à la fermeture` } });
+        const x = await demanderIci({ cle, type: 'question', message: bob ? L`Bob veut lancer cette commande dans « ${basename(r)} ».` : L`Lancer cette commande dans « ${basename(r)} » ?`, detail: cmd, buttons: [L`Lancer`, L`Annuler`], ...bob ? {} : { checkboxLabel: L`Ne plus demander pour ce que je tape, jusqu’à la fermeture` } });
         if (x.response !== 0) return null;
         sures.add(x.checkboxChecked ? id : cle);
       }
@@ -387,7 +402,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
     /**
      * Une demande à Claude Code ou à Codex, avec l'abonnement de la personne. Rend le numéro de la marche ; la suite arrive par `dire({ q })`.
      * `q.direct` : le réglage « Écrire directement » du dépôt. Sans lui, rien ne s'écrit : chaque modification part à la page (`ch`), qui la garde à relire et répond par `cliavis`.
-     * Une commande n'est lancée qu'après l'accord de la personne, dans une fenêtre de l'ordinateur ; un fichier secret n'est ni lu, ni modifié, ni affiché par une commande.
+     * Une commande n'est lancée qu'après l'accord de la personne, dans une carte ou une fenêtre de l'ordinateur ; un fichier secret n'est ni lu, ni modifié, ni affiché par une commande.
      */
     async cli(o, id, q = {}) { const pris = Promise.all([id, ...Array.isArray(q.plus) ? q.plus : []].map(x => F.pointfini(x))); if (o !== 'claude' || q.direct) await pris;   // Claude demande avant d'agir : il attend à ce moment-là (plus bas)
       const u = OUTILS[o]; if (!u || typeof q.texte !== 'string' || !q.texte.trim() || q.texte.length > 400000) refus('commande');
@@ -419,7 +434,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
       const dans = f => { const x = resolve(r, f); for (const [i, d] of [r, ...autres].entries()) { const y = relative(d, x); if (y && !y.startsWith('..') && !isAbsolute(y)) return { i, p: y.split(sep).join('/') }; } return null; };
       const non = message => ({ behavior: 'deny', message }), oui = e => ({ behavior: 'allow', updatedInput: e }), SECRET = 'This file may hold keys or passwords: Working Bob shows it to no AI and lets none change it.';
       // Un accord donné vaut pour la même commande dans le même dépôt, jusqu'à la fermeture, comme pour une IA à clé (`lancer`). Une fenêtre à la fois.
-      const accord = (cle, x) => file = file.then(async () => { if (sures.has(cle)) return true; if (clos) return false; const v = await demander({ type: 'question', ...x, signal: coupe.signal }).catch(() => null); if (v?.response !== 0) return false; sures.add(cle); return true; });
+      const accord = (cle, x) => file = file.then(async () => { if (sures.has(cle)) return true; if (clos) return false; const v = await demanderIci({ type: 'question', ...x, signal: coupe.signal }).catch(() => null); if (v?.response !== 0) return false; sures.add(cle); return true; });
       const avis = async ({ outil, e }) => {
         const f = String(fichierDe(e) || '');
         if (/^(Read|Grep|Glob|NotebookRead|LS)$/.test(outil)) return secret(f) || outil === 'Grep' && secret(e.glob) ? non(SECRET) : oui(e);
@@ -439,7 +454,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
           const s = commandeSecrete(cmd) || id && gitMontre(cmd) && await git(r, ['ls-files', '-z']).then(t => t.split('\0').some(secret), () => false) && 'A file of keys or passwords is tracked or staged in this repository, and this git command could print it: refused.';
           if (s) return non(s);
           const sure = sansSecrets(cmd);
-          return await accord((id || '') + '\0' + cmd, { message: id ? L`${u.n} veut lancer cette commande dans « ${basename(r)} ».` : L`${u.n} veut lancer cette commande.`, detail: sure, buttons: [L`Lancer`, L`Annuler`] }) ? oui({ ...e, command: sure }) : non('The person refused this command.');
+          return await accord((id || '') + '\0' + cmd, { message: id ? L`${u.n} veut lancer cette commande dans « ${basename(r)} ».` : L`${u.n} veut lancer cette commande.`, detail: cmd, ...sure === cmd ? {} : { reel: sure }, buttons: [L`Lancer`, L`Annuler`] }) ? oui({ ...e, command: sure }) : non('The person refused this command.');
         }
         if (/^(AskUserQuestion|ExitPlanMode|EnterPlanMode|EnterWorktree|ExitWorktree)$/.test(outil)) return non('Not available in Working Bob.');
         await pris; return await accord('\0' + outil + '\0' + JSON.stringify(e).slice(0, 2000), { message: L`${u.n} veut utiliser « ${outil} ».`, detail: JSON.stringify(e, null, 1).slice(0, 1500), buttons: [L`Autoriser`, L`Annuler`] }) ? oui(e) : non('The person refused.');
@@ -478,6 +493,11 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
       return k;
     },
     /** La page a rangé une modification à relire, ou n'a pas pu : `t` est ce que l'outil en saura. */
+    /** La carte est affichée (faux : trop tard, la fenêtre de l'ordinateur a pris le relais), puis la réponse de la personne. */
+    async accordvu(n) { const x = cartes.get(n); x?.vu(); return !!x; },
+    async accordrep(n, oui, toujours) { cartes.get(n)?.rep(oui, toujours); },
+    /** « Arrêter » pendant que la question est posée : la carte s'en va, rien ne part. */
+    async renoncer(id, cmd) { for (const x of [...cartes.values()]) if (x.cle === id + '\0' + cmd) x.annuler(); },
     async cliavis(k, m, t) { avisCli.get(k)?.(m, typeof t === 'string' ? t : ''); },
     async repondre(k, t) { if (typeof t === 'string' && !avisCli.has(k)) marches.get(k)?.stdin.write(t.slice(0, 5000) + '\n'); },   // jamais dans l'entrée d'un outil d'abonnement : elle porte les accords
     async arreter(k) { tuer(k); },

@@ -50,6 +50,7 @@ export function sousReponse(o, E, h) {
     /** Au-dessus de la saisie : le message auquel on répond. */
     puce: () => cite && cite.c === E.S.conv && E.S.v === 'chat' ? `<div class="pj"><div class="piece citep">${ic('repondre')}<b>${bout(cite.t)}</b><button data-a="sanscite" aria-label="${L`Ne plus répondre à ce message`}">${ic('x')}</button></div></div>` : '',
     /** Le message part : il emporte ce à quoi il répond. */
+    remettre(c, x) { cite = { c: c.id, ...x }; },
     prendre(c) { if (cite?.c !== c.id) return null; const { i, t } = cite; cite = null; return { i, t }; },
     vue: g => g.rp ? `<p class="soft defil">${ic('repondre')}<button data-a="versmsg:${g.rp.i}">${bout(g.rp.t)}</button></p>` : '',
     /** D'où vient une branche, dit à l'endroit où elle commence. */

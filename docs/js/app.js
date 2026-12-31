@@ -11,7 +11,6 @@ import * as ap from './appareil.js';
 import * as cx from './connexions.js';
 import * as web from './web.js';
 import * as cpt from './compte.js';
-import { flaque, reflet } from './flaque.js';
 import { reperes } from './reperes.js';
 import { ic, coul, logo } from './images.js';
 import { MAX_IMAGES, partager, pieceEntiere, porter, preparer, refusVue, voit } from './photo.js';
@@ -57,6 +56,8 @@ import { concoursWb } from './concours.js';
 import { reprendreWb } from './reprendre.js';
 import { BRANCHES, ETATS, brancheDe, dessin, etatDe, finie, prCitee, suivrePr } from './signes.js';
 import { avecCitation, sousReponse } from './sous-reponse.js';
+import { cartesAccord } from './accord-carte.js';
+import { fileAttente, MAX_ATTENTE } from './attente.js';
 import { DIRE_PAGE, DIT_PLAN, DIT_QUESTION, questionsDe, DIT_DEPOTS, OUTILS_FILS, aRelire, direCli, ordres, recoller, recuDe, reglesDuDepot, reunir, surnoms, tousGh } from './ensemble.js';
 import { actionsModele } from './actions-modele.js';
 import * as auto from './auto.js';
@@ -120,7 +121,11 @@ const travaille = () => !!verrou || cours.size > 0, occupe = id => cours.has(id)
 const plein = x => verrou || !wb() && cours.size ? L`Attendez la fin de la réponse.` : cours.size >= ENSEMBLE ? L`${ENSEMBLE} discussions travaillent déjà. Attendez que l’une d’elles finisse.` : x && !x.serveur && !x.cli && [...cours.values()].some(r => !r.x?.serveur && !r.x?.cli) ? L`L’IA de cet appareil répond déjà à une autre discussion. Choisissez une IA en ligne, ou attendez.` : '';
 /** Un morceau de l'écran d'une discussion, même quand plusieurs sont côte à côte. */
 const zoneDe = (id, s) => S.v === 'chat' ? document.querySelector(`[data-fil="${id}"] ${s}`) : null;
-const suivants = new Map();                                                             // messages écrits pendant que Bob répond (discussion → texte), envoyés ensuite (Working Bob, Discussion, Relances)
+const suivants = fileAttente();   // messages écrits pendant que Bob répond, envoyés ensuite un par un (attente.js)
+// Sans réglage choisi, un message envoyé trop tôt attend son tour.
+const relance = () => S.at?.relance === 'file' ? '' : S.at?.relance || '', titreAtt = e => e.t.slice(0, 80) + (e.p ? (e.t ? ' · ' : '') + e.p.nom : '');
+let carteAcc = { vue: () => '', placer() {} };   // demandes d'accord de l'ordinateur, posées plus bas (accord-carte.js)
+let devance = 0;   // « Arrêter Bob et envoyer » : la discussion dont la file ne se met pas en pause
 let brouillon = '', piece = null, appli = null, surWeb = false;                 // message en préparation : { nom, texte | image }
 let cmp = null, q = '', ms = '', mf = '', tt, panneau, retour = false;
 const images = new Map();                         // photos : { blob, url }, gardées avec les discussions
@@ -310,8 +315,8 @@ const say = a => {
   const fin = busy() ? `<button class="sq${cours.get(busy())?.long ? ' insiste' : ''}" data-a="stop" aria-label="${L`Arrêter`}">${ic('stop')}</button>` : `${micro && !cmp && S.dic !== 'non' ? `<button class="sq alt vide" data-a="mic:${a}" aria-label="${L`Parler`}" title="${L`Parler`}">${ic('mic')}</button>` : ''}<button class="sq env" data-a="send" aria-label="${L`Envoyer`}">${ic('send')}</button>`;
   const champ = `<textarea id="say" rows="1" aria-label="${L`Message`}" placeholder="${sans && !cmp ? ch ? L`Choisissez une IA pour commencer` : L`Choisir une IA` : S.v === 'home' && pc() && dev() && !kid() && atl.lieu() ? L`Que voulez-vous faire dans ${esc(atl.lieu().d.split('/').at(-1))} ?` : S.v === 'chat' && !conv()?.ms.length && (a === 'code' && wb() ? L`Votre demande` : CHAMPS[a]) || L`Poser une question`}">${esc(brouillon)}</textarea>`;
   const sv = !cmp && appli && cx.service(appli);
-  const enAtt = S.v === 'chat' && suivants.get(S.conv), att = enAtt ? `<div class="pj"><div class="piece"><b>${L`En attente : ${esc(enAtt.slice(0, 80))}`}</b><button data-a="sansrelance" aria-label="${L`Ne pas envoyer ce message`}">${ic('x')}</button></div></div>` : '';
-  return `${att}${cmp || !wb() ? '' : sr.puce()}${surWeb && !limite() && !ch && !cmp && !kid() ? `<div class="pj"><div class="piece"><b>${L`Internet`}</b><button data-a="web" aria-label="${L`Ne pas chercher sur Internet`}">${ic('x')}</button></div></div>` : ''}${sv ? `<div class="pj"><div class="piece">${marque(sv)}<b>${esc(sv.n)}</b><button data-a="sansapp" aria-label="${L`Ne pas utiliser ${esc(sv.n)}`}">${ic('x')}</button></div></div>` : ''}${piece ? `<div class="pj"><div class="piece"><b>${esc(piece.nom)}</b><button data-a="oter" aria-label="${L`Retirer ${esc(piece.nom)}`}">${ic('x')}</button></div></div>` : ''}<div class="say${brouillon.trim() || piece || !micro || cmp ? ' ecrit' : ''}">${ch ? tailles.bord('message') + champ + `<div class="bas">` + plus + glb + `<span></span>` + ia + fin + '</div>' : plus + champ + fin}</div>`;
+  const enAtt = S.v === 'chat' ? suivants.liste(S.conv) : [], att = enAtt.length ? `<div class="pj fat">${enAtt.length > 1 || suivants.enPause(S.conv) ? `<div class="fath"><span>${suivants.enPause(S.conv) ? L`File en pause : ${enAtt.length}` : L`En attente : ${enAtt.length}`}</span>${suivants.enPause(S.conv) && !occupe(S.conv) ? `<button data-a="filereprend">${L`Reprendre`}</button>` : ''}<button data-a="filevide">${L`Tout retirer`}</button></div>` : ''}${enAtt.map((e, i) => `<div class="piece"><b>${enAtt.length > 1 ? i + 1 + '. ' + esc(titreAtt(e)) : L`En attente : ${esc(titreAtt(e))}`}</b>${i ? `<button data-a="filepremier:${i}" aria-label="${L`Envoyer en premier`}" title="${L`Envoyer en premier`}">${ic('send')}</button>` : ''}<button data-a="filemodif:${i}" aria-label="${L`Modifier ce message`}" title="${L`Modifier ce message`}">${ic('pen')}</button><button data-a="sansrelance:${i}" aria-label="${L`Ne pas envoyer ce message`}" title="${L`Ne pas envoyer ce message`}">${ic('x')}</button></div>`).join('')}</div>` : '';
+  return `${cmp ? '' : carteAcc.vue()}${att}${cmp || !wb() ? '' : sr.puce()}${surWeb && !limite() && !ch && !cmp && !kid() ? `<div class="pj"><div class="piece"><b>${L`Internet`}</b><button data-a="web" aria-label="${L`Ne pas chercher sur Internet`}">${ic('x')}</button></div></div>` : ''}${sv ? `<div class="pj"><div class="piece">${marque(sv)}<b>${esc(sv.n)}</b><button data-a="sansapp" aria-label="${L`Ne pas utiliser ${esc(sv.n)}`}">${ic('x')}</button></div></div>` : ''}${piece ? `<div class="pj"><div class="piece"><b>${esc(piece.nom)}</b><button data-a="oter" aria-label="${L`Retirer ${esc(piece.nom)}`}">${ic('x')}</button></div></div>` : ''}<div class="say${brouillon.trim() || piece || !micro || cmp ? ' ecrit' : ''}">${ch ? tailles.bord('message') + champ + `<div class="bas">` + plus + glb + `<span></span>` + ia + fin + '</div>' : plus + champ + fin}</div>`;
 };
 const depuis = t => { if (!t) return ''; const m = (Date.now() - t) / 6e4; return m < 1 ? L`À l’instant` : m < 60 ? L`${Math.floor(m)} min` : m < 1440 ? L`${Math.floor(m / 60)} h` : L`${Math.floor(m / 1440)} j`; };
 const icone = a => coul(a === 'ask' ? 'chat' : a);
@@ -677,7 +682,7 @@ const draw = garde => {
   // L'option choisie reste visible quand la rangée dépasse de l'écran.
   for (const b of document.querySelectorAll('.seg [aria-pressed=true]')) { const s = b.parentNode, d = b.offsetLeft - s.offsetLeft; if (d + b.offsetWidth > s.clientWidth) s.scrollLeft = d + b.offsetWidth - s.clientWidth; }
   for (const e of document.querySelectorAll('.seg')) debord(e);
-  tailles.appliquer(); fit(); FN.placer(); barreH.peindre(); vx?.placer(); o.rep?.placer();
+  carteAcc.placer(); tailles.appliquer(); fit(); FN.placer(); barreH.peindre(); vx?.placer(); o.rep?.placer();
   const log = $('#log'), k = log && conv()?.ms.length && [...log.querySelectorAll('.wrap')].at(-1);
   if (k) espace();
   basLog.disconnect(); if (log) basLog.observe(log);
@@ -717,12 +722,8 @@ document.addEventListener('keydown', e => {
   if (e.key.toLowerCase() === 'z' && (e.ctrlKey || e.metaKey) && !e.shiftKey && !(c.matches?.('input,textarea,[contenteditable]') && (c.value ?? c.textContent))) { e.preventDefault(); b.click(); }
   else if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.metaKey && c !== b && !b.dataset.vu) { e.preventDefault(); b.dataset.vu = 1; b.focus(); }
 }, true);
-// Working Bob pose ses messages dans une flaque, en haut de la zone d'écriture (style.css) : elle s'agrandit le temps du message.
-new ResizeObserver(() => {
-  const e = $('#toast'), l = e.offsetWidth, h = e.offsetHeight, r = document.documentElement.style; r.setProperty('--dit', h + 'px'); if (!wb()) return fit();
-  if (l) { r.setProperty('--flaque', `path("${flaque(l, h)}")`); r.setProperty('--reflet', `path("${reflet(l, h)}")`); }
-  fit(); if (S.at?.riche) dispatchEvent(new Event('resize'));
-}).observe($('#toast'));
+// Dans Thanks Bob, la discussion s'arrête au-dessus du message. Dans Working Bob, il descend de la barre du haut et rien ne bouge (style.css).
+new ResizeObserver(() => fit()).observe($('#toast'));
 let accord = null;                               // réponse attendue à une demande d'accord
 const D = $('#dlg'), FN = fenetres({ D, S: () => S, wb, pc, dans: enRg, accord: () => accord, quitter: () => X.rgferme(), montrer: l => { S.v = l.v; if (l.rg) S.rg = l.rg; if (l.conv !== undefined) S.conv = l.conv; draw(); } });
 const dlg = (h, c = '') => { const f = accord; FN.ouvrir(h, c); if (f === accord) f?.(false); prudent(); }, shut = () => D.open && D.close();
@@ -1267,7 +1268,7 @@ const reponse = async (c, extra = '', plus = false, secours = '', rel = null) =>
       reprises.set(c.id, Date.now() + dans);
       setTimeout(() => { reprises.delete(c.id); if (S.chats.includes(c) && c.ms.at(-1) === g && !plein(x)) { c.ms.pop(); reponse(c, extra, plus); } else peindreFils(); }, dans);
     }
-  } else if (!g.e) delete c.rn;
+  } const repris = !g.e && c.rn; if (!g.e) delete c.rn;
   g.ts = Date.now();
   if (!g.e && !g.pq) { compter(me(), x.n); feter(); }
   if (S.conv === c.id && S.v === 'chat') annoncer(g.e ? g.t : g.pq ? L`Réponse interrompue.` + ' ' + g.pq : wb() && S.at?.annonce === 'statut' ? L`Bob a répondu.` : L`Bob a répondu.` + ' ' + g.t);
@@ -1284,16 +1285,18 @@ const reponse = async (c, extra = '', plus = false, secours = '', rel = null) =>
   const auTel = vx.repondu(c, g);
   if (S.lire && !auTel && !c.oral && !g.e && !g.nf && (c.a !== 'code' || c.gh && !g.gh) && S.v === 'chat' && S.conv === c.id) setTimeout(() => X.hear(c.ms.length - 1), 200);
   if (c.oral && !g.e && S.v === 'chat' && S.conv === c.id) setTimeout(() => X.hear(c.ms.length - 1, true), 200);
-  // Un message écrit pendant la réponse part maintenant. Si la personne est ailleurs, il revient dans la zone d'écriture.
-  const sv2 = suivants.get(c.id) || ''; suivants.delete(c.id);
+  // Un message écrit pendant la réponse part maintenant.
+  // Une panne, une question de l'IA ou « Arrêter » : la file attend, avec son bouton « Reprendre ».
+  const pousse = devance === c.id && s.signal.aborted; if (devance === c.id) devance = 0;
+  if (!pousse && (g.e || g.pq || g.qs?.length || s.signal.aborted)) suivants.pause(c.id); else if (repris) suivants.reprendre(c.id);
+  const suite = suivants.prete(c.id); if (suite) setTimeout(() => partir(c), 60);
   // Une suite d'étapes (En cuisine) : la demande suivante part dès que celle-ci est finie. Une panne l'arrête.
   if (c.file && (g.e || g.pq || s.signal.aborted)) { if (c.file.length) toast(L`La suite s’est arrêtée ici.`); delete c.file; }
-  const pas = !sv2 && c.file?.shift(); if (c.file && !c.file.length) delete c.file;
+  const pas = !suite && c.file?.shift(); if (c.file && !c.file.length) delete c.file;
   if (pas) setTimeout(() => { if (cours.has(c.id)) return; if (S.v === 'chat' && S.conv === c.id) return post(pas); c.ms.push({ me: 1, t: pas }); c.ts = Date.now(); reponse(c); }, 80);
   relais.fini(c, g, s.signal.aborted); atl.apres(c, g, s.signal.aborted); conc.apres(c, g, s.signal.aborted);
-  if (sv2 && (S.v !== 'chat' || S.conv !== c.id)) { if (wb()) setTimeout(() => { if (!cours.has(c.id) && S.chats.includes(c)) { c.ms.push({ me: 1, t: sv2 }); c.ts = Date.now(); reponse(c); } }, 60); else if (!brouillon.trim()) brouillon = sv2; }
   if (S.v === 'chat' && S.conv === c.id) { const e = $('#log'), h = e?.scrollTop; draw(1); if (e && !e.closest('.tuile')) { const l = $('#log'); l.scrollTop = wb() && l.querySelector('.enreg') ? l.scrollHeight : h; }   // des modifications attendent un accord : la fin, avec ses boutons, est sous les yeux
-    if (sv2) setTimeout(() => { if (!busy() && S.v === 'chat' && S.conv === c.id) post(sv2); }, 60); } else if (S.v === 'chat' || pc()) draw(1); else save();
+ } else if (S.v === 'chat' || pc()) draw(1); else save();
 };
 /** Commencer sans installer d'IA : avec Claude ou ChatGPT (demande du propriétaire). */
 const avecCompte = c => btn('pro:anthropic', L`Continuer avec Claude`, c) + btn('pro:openai', L`Continuer avec ChatGPT`, c);
@@ -1342,9 +1345,20 @@ const joindreA = (g, p, x, vues = pieceEntiere(p).images) => {
   for (const y of garder) { const k = 'i' + nid(); if (g.im) (g.imgs ||= []).push(k); else g.im = k; photo(k, y.b); stock.poserImage(k, y.b); }
   if (vues.length > garder.length) toast(L`Une IA installée ne lit qu’une image à la fois : seule la première est partie.`);
 };
-const post = (t, extra) => {
+/** `att` : le message vient de la file d'attente, avec sa propre pièce jointe. Ce que la personne écrit ne change pas. */
+/** Le message suivant de la file part. L'IA encore prise (résumé, essai) : il attend qu'elle ait fini. */
+const partir = c => {
+  if (!suivants.prete(c.id) || reprises.has(c.id) || !S.chats.includes(c)) return;
+  if (cours.has(c.id)) return setTimeout(() => partir(c), 1000);
+  const e = suivants.prendre(c.id), n = c.ms.length;
+  if (S.v !== 'chat' || S.conv !== c.id) { const g = { me: 1, t: e.t || L`Expliquez-moi ce document.` }; if (e.rp) g.rp = e.rp; if (e.p) joindreA(g, e.p, { serveur: 1, cli: 1 }); c.ms.push(g); c.ts = Date.now(); return reponse(c); }
+  const b = brouillon; post(e.t, '', e);
+  // Refusé (trop de discussions, image non lue…) : il reprend sa place, et le brouillon en cours aussi.
+  if (c.ms.length === n && !cours.has(c.id)) { brouillon = b; suivants.remettre(c.id, e); draw(1); }
+};
+const post = (t, extra, att) => {
   if (!extra && alerter(t)) return;
-  const c = conv(), p = piece, pe = pieceEntiere(p);
+  const c = conv(), p = att ? att.p : piece, pe = pieceEntiere(p);
   if (busy() || !t.trim() && !p || besoin()) return;
   const trop = plein(enAuto() ? null : mod()); if (trop) { if (!brouillon.trim()) brouillon = t; toast(trop); return draw(1); }
   if (wb() && dossier.PONT && S.at?.lieudef === 'copie' && !c.ms.length && c.gh?.local && !c.gh.copie) return enCopie(c, t, extra);
@@ -1383,9 +1397,9 @@ const post = (t, extra) => {
   sansCx = sansWeb = unWeb = false; appli = null;
   const g = { me: 1, t: t.trim() || (p.parle ? L`Résumez cet enregistrement.` : L`Expliquez-moi ce document.`) };
   if (w) g.w = w;
-  const rp = wb() && sr.prendre(c); if (rp) g.rp = rp;
+  const rp = att ? att.rp : wb() && sr.prendre(c); if (rp) g.rp = rp;
   if (p) joindreA(g, p, mod(), vues);
-  brouillon = ''; piece = null;
+  if (!att) { brouillon = ''; piece = null; }
   if (!c.ms.length) c.t = titreCourt(g.t);
   const r = S.memOn && retenir(g.t);
   if (r) { const m = { id: nid(), who: S.cur, p: c.a === 'code' ? c.id : undefined, t: r[0].toUpperCase() + r.slice(1) }; S.mem.push(m); toast(L`Retenu : ${m.t}`, () => { S.mem = S.mem.filter(y => y !== m); draw(1); }); }
@@ -1570,11 +1584,14 @@ const X = {
   },
   voirim(k) { const x = images.get(k); if (x) dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Image prise par Bob`}</h1></div><img class="phg" src="${x.url}" alt="">`, 'grandd'); },
   send(inverse) {
-    const t = brouillon.trim(), rel = inverse ? S.at?.relance === 'stop' ? 'file' : 'stop' : S.at?.relance;
-    if (t && wb() && S.at?.relance && S.v === 'chat' && occupe(S.conv)) { const av = suivants.get(S.conv); suivants.set(S.conv, av ? av + '\n\n' + t : t); brouillon = ''; if (rel === 'stop') X.stop(); else toast(L`Message en attente : il partira quand Bob aura fini.`); draw(1); const z = $('#say'); if (z) { z.value = ''; z.style.height = ''; } return; }
+    const t = brouillon.trim(), rel = inverse ? relance() === 'stop' ? '' : 'stop' : relance();
+    if ((t || piece) && wb() && relance() !== 'non' && S.v === 'chat' && occupe(S.conv)) { if (lecture) { partira = true; return fixe(L`Lecture en cours. Le message partira ensuite.`); } if (suivants.liste(S.conv).length >= MAX_ATTENTE) return toast(L`La file d’attente est pleine : ${MAX_ATTENTE} messages.`); suivants.ajouter(S.conv, { t, p: piece, rp: sr.prendre(conv()) }, rel === 'stop'); brouillon = ''; piece = null; if (rel === 'stop') { suivants.reprendre(S.conv); devance = S.conv; X.stop(); } else if (suivants.liste(S.conv).length === 1) toast(L`Message en attente : il partira quand Bob aura fini.`); draw(1); const z = $('#say'); if (z) { z.value = ''; z.style.height = ''; } return; }
     if (busy()) { if (t) toast(L`Attendez la fin de la réponse.`); return; } if (lecture) { partira = true; return fixe(L`Lecture en cours. Le message partira ensuite.`); } if (!t && !piece) return; if (S.v === 'cmp') return X.comparer(t); if (alerter(t) || besoin()) return; if (S.v !== 'chat') entamer(piece ? 'doc' : 'ask'); post(t);
   },
-  sansrelance() { const t = suivants.get(S.conv); if (t && !brouillon.trim()) brouillon = t; suivants.delete(S.conv); draw(1); },
+  sansrelance(i) { suivants.retirer(S.conv, +i || 0); draw(1); },
+  filemodif(i) { if (brouillon.trim() || piece) return toast(L`Envoyez ou effacez d’abord le message en cours.`); const e = suivants.retirer(S.conv, +i); if (!e) return; brouillon = e.t; piece = e.p; if (e.rp) sr.remettre(conv(), e.rp); draw(1); const z = $('#say'); if (z) { z.value = brouillon; z.dispatchEvent(new Event('input', { bubbles: true })); z.focus(); } },
+  filepremier(i) { suivants.premier(S.conv, +i); draw(1); }, filevide() { suivants.vider(S.conv); draw(1); },
+  filereprend() { const c = conv(); if (!c || occupe(c.id) || besoin()) return; suivants.reprendre(c.id); partir(c); },
   stop() { (S.v === 'cmp' ? cmpStop : cours.get(busy())?.stop)?.abort(); }, refaire() { const c = conv(); if (busy() || besoin()) return; if (c.ms.at(-1).lot) return relancerLot(c); const p = plein(enAuto() ? null : mod()); if (p) return toast(p); if (!c.ms.at(-1).me) c.ms.pop(); reponse(c); }, continuer() { if (busy() || besoin()) return; post(SUITE()); }, refaireplus() { const c = conv(); if (busy() || besoin()) return; if (c.ms.at(-1).lot) return relancerLot(c); const a = c.ms.at(-1).au; shut(); if (!a || !plusForte(c, a)) return toast(L`C’est déjà la plus forte de vos IA.`); c.ms.pop(); reponse(c, '', a); },
   autres() { const c = conv(), i = c.ms.length - 1; dlg(`<h1 id="dt">${tu() ? L`Que veux-tu faire ?` : L`Que voulez-vous faire ?`}</h1>${autres(c, c.ms[i], i).map(([a, t]) => btn(a, t, 'alt')).join('')}${fermerBtn(L`Fermer`)}`); const h = $('#dt'); h.tabIndex = -1; h.focus(); }, // le titre prend le focus : aucun choix n'a l'air déjà pris
   faits() { faits = !faits; for (const z of document.querySelectorAll('#faits')) { z.hidden = !faits; z.previousElementSibling.setAttribute('aria-expanded', faits); } espace(); },
@@ -1685,6 +1702,7 @@ tuiles = tuilesWb(o, E, { choisie, signe: signeBr, ia: c => { const k = iaDe(c);
 sr = sousReponse(o, E, tuiles); Object.assign(X, sr.actions);
 conc = concoursWb(o, E, { nid, pic, md, difs: l => difVue(l, S.at || {}), cout: g => g.u?.d ? pro.argent(g.u.d) : '', reponse: c => reponse(c), joindre: g => { if (piece) { joindreA(g, piece, { serveur: 1, cli: 1 }); piece = null; } return g; }, copie: (p, n) => atl.copieSeule(p, n), vider: () => atl.vider(), libre: () => atl.libre(), montrer: l => tuiles.montrer(l) });
 Object.assign(X, tuiles.actions, conc.actions, reprendreWb(o, E));
+carteAcc = cartesAccord({ pont: dossier.pont, ouvert: () => D.open || !wb(), draw: () => draw(1), attendre, avertir: () => { if (S.nrep) avertir(L`Bob attend votre accord`); }, mac: /Mac/.test(navigator.platform) }); o.carte = carteAcc.recu;
 atl = atelier(o, E); relais = actionsFils(o, E); Object.assign(X, relais.actions); Object.assign(X, visite({ pont: dossier.PONT, regl: atl.regl, aller(v) { shut(); if (v.startsWith('rg:')) X.rg(v.slice(3)); else go(v); }, panneau: v => atl.panneau(v), garder: () => save(), peindre: () => barreH.peindre(), btn })); o.acces = atl.acces; Object.assign(X, atl.actions, vx.actions, sgh.actions, { methodesFusion: sgh.METHODES });
 
 /** Où en sont les pull requests des sessions récentes. GitHub n'est interrogé qu'avec le compte relié, fenêtre visible, au plus toutes les deux minutes par session. */
