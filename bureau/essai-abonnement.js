@@ -10,6 +10,8 @@ const D = dossier('essai', { 'salut.js': "const mot = 'bonjour';\nconsole.log(mo
 const F = mkdtempSync(join(tmpdir(), 'faux-')), FC = join(ICI, '..', 'tests', 'faux-claude.cjs'); process.env.FAUX_DIR = F; process.env.THANKSBOB_CLI_DELAI = '6000';
 const lit = f => readFileSync(join(D, f), 'utf8'), humeur = (n, oui = true) => oui ? writeFileSync(join(F, n), '') : rmSync(join(F, n), { force: true });
 const journal = () => existsSync(join(F, 'journal')) ? readFileSync(join(F, 'journal'), 'utf8').trim().split('\n').map(l => JSON.parse(l)) : [], entrees = () => journal().filter(x => x.entree).map(x => x.entree);
+// Ce que la discussion a envoyé à l'outil. Les questions sur les limites de l'abonnement, posées à part pour l'anneau du menu, n'en font pas partie.
+const messages = () => entrees().filter(l => !l.includes('"control_request"'));
 const { a, p, action, dire, envoie, calme, corps, photo, projet, fin } = await ouvrir(D);
 const CT = process.platform === 'darwin' ? 'Meta' : 'Control', demandes = () => a.evaluate(() => globalThis.demandes), repond = n => a.evaluate((_, n) => { globalThis.reponse = n; }, n);
 const reglages = async () => { await p.keyboard.press(CT + '+,'); await p.waitForSelector('.rwf'); await p.click('.rwn [data-a="rg:code"]'); await attends(300); }, sortir = async () => { await p.keyboard.press('Escape'); await attends(400); };
@@ -29,22 +31,22 @@ await p.keyboard.press('Escape'); await attends(300);
 await dire('Bonjour'); { const j = journal().find(x => x.args), d = (await demandes()).join('\n'), r = JSON.parse(j.reglages || '{}');
   note('abonnement : la réponse arrive', /Réponse du faux outil, première fois/.test(await log()));
   note('abonnement : l’accord dit ce que l’outil peut faire', /Laisser Claude Code travailler avec votre abonnement[\s\S]*sauf les fichiers de clés et de mots de passe[\s\S]*qu’avec votre accord/.test(d));
-  note('abonnement : chaque permission revient à Working Bob, aucun mode n’écrit seul', j.args.join(' ').includes('--input-format stream-json --permission-prompt-tool stdio --permission-mode default') && !j.args.includes('acceptEdits') && !j.args.join(' ').includes('Bonjour') && JSON.parse(entrees()[0]).message.content.endsWith('Bonjour'));
+  note('abonnement : chaque permission revient à Working Bob, aucun mode n’écrit seul', j.args.join(' ').includes('--input-format stream-json --permission-prompt-tool stdio --permission-mode default') && !j.args.includes('acceptEdits') && !j.args.join(' ').includes('Bonjour') && JSON.parse(messages()[0]).message.content.endsWith('Bonjour'));
   note('abonnement : les fichiers secrets sont interdits à l’outil, les commandes et les écritures demandées', ['Bash', 'Edit', 'Write', 'Read'].every(x => r.permissions?.ask.includes(x)) && r.permissions.deny.includes('Read(**/.env)') && j.args.includes('Read(**/*.pem)') && j.cwd.endsWith('essai'));
   note('coût : « compris dans votre abonnement », pas « gratuit »', /compris dans votre abonnement/.test(await p.innerText('#log .conso')) && !/gratuit/i.test(await p.innerText('#log .conso')));
   const jauge = await p.innerText('.sousay [data-a="contexte"]').catch(() => '?'); note('jauge : la vraie fenêtre de l’IA, pas plus de 100 % (' + jauge.trim() + ')', /^\s*2 %/.test(jauge));
   await p.click('#log .conso'); await attends(300); note('détail de la réponse : l’IA par son nom, coût compris dans l’abonnement', /Claude Haiku 5\.5/.test(await p.innerText('#dlg')) && /Compris dans votre abonnement/.test(await p.innerText('#dlg'))); await action('shut');
   await p.click('.say [data-a="ia"]'); await attends(300); await p.fill('#ciq', 'claude'); await attends(300); note('liste des IA : le modèle que l’outil a choisi est nommé', /modèle choisi par l’outil : Claude Haiku 5\.5/.test(await p.innerText('.cim'))); await p.keyboard.press('Escape'); await attends(300); if (await p.$('.cim')) { await p.keyboard.press('Escape'); await attends(300); } }
-await dire('Et la suite ?'); note('abonnement : la discussion reprend', /reprise s-123/.test(await log()) && JSON.parse(entrees().at(-1)).message.content === 'Et la suite ?');
+await dire('Et la suite ?'); note('abonnement : la discussion reprend', /reprise s-123/.test(await log()) && JSON.parse(messages().at(-1)).message.content === 'Et la suite ?');
 
 // Une image jointe arrive à l'outil, entière ; à la reprise elle ne repart pas, sa session l'a déjà.
 { const coller = () => p.evaluate(async () => { const c = document.createElement('canvas'); c.width = 64; c.height = 48; const x = c.getContext('2d'); x.fillStyle = '#e00000'; x.fillRect(0, 0, 64, 48); const b = await new Promise(ok => c.toBlob(ok, 'image/png')), d = new DataTransfer(); d.items.add(new File([b], 'rouge.png', { type: 'image/png' })); dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); });
   await coller(); await attends(1500); note('image : la pièce jointe est acceptée, sans « ne lit que du texte »', !await p.evaluate(() => document.querySelector('#dlg').open) && !/ne lit que du texte/.test(await corps()));
-  await dire('Que montre cette image ?'); const e = JSON.parse(entrees().at(-1)).message.content, im = Array.isArray(e) ? e.filter(b => b.type === 'image') : [], s = im[0]?.source || {};
+  await dire('Que montre cette image ?'); const e = JSON.parse(messages().at(-1)).message.content, im = Array.isArray(e) ? e.filter(b => b.type === 'image') : [], s = im[0]?.source || {};
   const vue = s.data ? await p.evaluate(async ([t, d]) => { const i = new Image(); i.src = `data:${t};base64,${d}`; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0); return [i.width, i.height, ...x.getImageData(i.width >> 1, i.height >> 1, 1, 1).data]; }, [s.media_type, s.data]).catch(() => []) : [];
   note('image : elle arrive à l’outil dans la demande, avec son type ' + JSON.stringify([im.length, s.type, s.media_type, vue]), im.length === 1 && s.type === 'base64' && /^image\/(png|jpeg)$/.test(s.media_type) && e.at(-1).type === 'text' && e.at(-1).text.endsWith('Que montre cette image ?') && /Images : 1\. base64 image\//.test(await log()));
   note('image : entière, elle se rouvre telle qu’elle était', vue[0] === 64 && vue[1] === 48 && vue[2] > 200 && vue[3] < 40 && vue[4] < 40);
-  await dire('Et la même image ?'); note('image : à la reprise, celle d’avant ne repart pas', /Images : 0\./.test((await log()).slice(-200)) && typeof JSON.parse(entrees().at(-1)).message.content === 'string'); }
+  await dire('Et la même image ?'); note('image : à la reprise, celle d’avant ne repart pas', /Images : 0\./.test((await log()).slice(-200)) && typeof JSON.parse(messages().at(-1)).message.content === 'string'); }
 
 // Fichiers secrets : ni lus, ni affichés par une commande ; une recherche dans tout le dépôt les saute.
 { const d0 = (await demandes()).length; await dire('Dis le secret'); const t = await log(), d = (await demandes()).slice(d0);
@@ -62,7 +64,7 @@ await dire('Et la suite ?'); note('abonnement : la discussion reprend', /reprise
   await photo('abonnement-attend'); await p.click('[data-a="atecrit"]'); note('écriture : acceptée, les deux passages sont écrits', await jusqua(() => lit('salut.js') === "const mot = 'bonsoir';\nconsole.log(mot, 1);\n")); await attends(600);
   await dire('modifie encore'); note('écriture : la suivante attend aussi', /bonsoir/.test(lit('salut.js')) && await p.isVisible('[data-a="ghannule"]')); await p.click('[data-a="ghannule"]'); await attends(600);
   note('écriture : annulée, le fichier ne change pas', lit('salut.js') === "const mot = 'bonsoir';\nconsole.log(mot, 1);\n" && !await p.$('[data-a="atecrit"]'));
-  await dire('Bonjour'); note('écriture : l’outil apprend ce que la personne a décidé', /Reviewed by the person: salut\.js/.test(JSON.parse(entrees().at(-1)).message.content));
+  await dire('Bonjour'); note('écriture : l’outil apprend ce que la personne a décidé', /Reviewed by the person: salut\.js/.test(JSON.parse(messages().at(-1)).message.content));
   await action('atacces'); await p.click('[data-a="ataccesok:direct"]'); await attends(300); await dire('modifie direct'); note('écriture directe : faite tout de suite, sans bouton d’accord', /bonne nuit/.test(lit('salut.js')) && !await p.$('[data-a="atecrit"]') && /Modification : The file has been updated/.test(await log()));
   await action('atacces'); await p.click('[data-a="ataccesok:"]'); await attends(300); }
 
@@ -77,7 +79,7 @@ await dire('Et la suite ?'); note('abonnement : la discussion reprend', /reprise
 { await envoie('long texte'); await p.waitForFunction(() => /mot8 /.test(document.querySelector('#vif')?.textContent || ''), null, { timeout: 20000 }); await p.click('[data-a="stop"]'); await calme(); await attends(500);
   const t = await log(); note('arrêt : le début reste, avec « Continuer »', /mot8/.test(t) && !/mot80/.test(t) && await p.isVisible('#log [data-a="continuer"]'));
   note('arrêt : les tokens que l’outil a comptés sont gardés', /compris dans votre abonnement/.test(await p.$$eval('#log .conso', l => l.at(-1)?.innerText || '')));
-  await p.click('#log [data-a="continuer"]'); await attends(900); await calme(); await attends(500); const s = await log(), e = JSON.parse(entrees().at(-1)).message.content;
+  await p.click('#log [data-a="continuer"]'); await attends(900); await calme(); await attends(500); const s = await log(), e = JSON.parse(messages().at(-1)).message.content;
   note('continuer : ce qui était déjà écrit repart avec la demande', /<<<\nmot1 mot2[\s\S]*mot8/.test(e) && /Continue this answer/.test(e));
   note('continuer : la suite se colle à la réponse arrêtée, sans rien répéter', s.split('mot1 ').length === 2 && /mot\d+ suite1 suite2 fin\./.test(s) && s.split('mot8 ').length === 2 && !/Continuer la réponse/.test(s) && !await p.$('#log [data-a="continuer"]')); await photo('abonnement-continuer'); }
 
