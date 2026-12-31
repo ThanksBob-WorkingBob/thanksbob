@@ -94,7 +94,7 @@ struct AtelierVue: View {
     private func largeurDroite(_ reste: Double) -> Double {
         if c.grand { return max(300, reste - 430) }
         let a = c.aise, voulu = (a.panfil == "1" ? c.fil?.droite : nil) ?? a.tailles?.droite ?? (a.pd == "etroit" ? 440 : a.pd == "large" ? 780 : a.ide == true ? max(600, reste * 0.6) : 600)
-        return max(300, min(c.cotes.isEmpty ? voulu : min(voulu, 440), reste - (c.cotes.isEmpty ? 430 : 520)))
+        return max(300, min(c.cotes.isEmpty ? voulu : min(voulu, 440), reste - (c.cotes.isEmpty ? 430 : 780)))
     }
     /// Le contenu défile sous la barre du haut.
     private var centreHaut: some View { centre.frame(maxWidth: .infinity, maxHeight: .infinity).modifier(AvecVoix()).safeAreaInset(edge: .top, spacing: 0) { Haut() }.scrollEdgeEffectStyle(.soft, for: .all) }
@@ -138,7 +138,7 @@ private struct Cote: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 8) { Enseigne().frame(width: 148).padding(.leading, 8); Spacer(); Bouton("sidebar.left", L("Cacher le menu")) { c.donnees.cote = false } }.padding(.top, 38).padding(.bottom, 8)
+            HStack(spacing: 8) { Enseigne().frame(width: 148, height: 23).padding(.leading, 8); Spacer(); Bouton("sidebar.left", L("Cacher le menu")) { c.donnees.cote = false } }.padding(.top, 38).padding(.bottom, 8)
             HStack { Image(systemName: "magnifyingglass").foregroundStyle(Palette.doux); TextField(L("Rechercher"), text: $cherche).textFieldStyle(.plain).vise("menu") }.font(.wb(size: 13.5)).padding(.horizontal, 10).frame(height: 34).background(Palette.touche.opacity(0.7), in: .capsule).repere(.recherche).padding(.bottom, 2)
             TeteMenu().padding(.bottom, 2)
             LigneMenu("square.and.pencil", L("Nouvelle discussion"), choisie: c.page == .accueil) { if let k = c.portee { Task { await c.nouvelleDans(k.id) } } else { c.accueillir() } }
