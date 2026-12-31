@@ -37,6 +37,67 @@ struct CarteAccord: View {
     }
 }
 
+/// Les étapes annoncées par l'IA : le signe de chacune est à gauche, en couleur (demande du propriétaire).
+struct AvanceVue: View {
+    @Environment(Chantier.self) private var c
+    let l: [EtapePlan], k: Chantier.Cours?
+    /// Une carte d'accord attend la personne.
+    let attend: Bool
+    private enum Vue { case venir, cours, faite, ratee, accord }
+    private func vue(_ e: EtapePlan) -> Vue { switch e.e { case .faite: .faite; case .ratee: .ratee; case .cours: k == nil ? .venir : attend ? .accord : .cours; default: .venir } }
+    /// La couleur, le signe et le nom de chaque état.
+    private func signe(_ v: Vue) -> (teinte: String, image: String, dit: String) {
+        switch v {
+        case .venir: ("gris", "circle.dotted", L("À faire")); case .cours: ("violet", "circle", L("En cours")); case .faite: ("vert", "checkmark.circle.fill", L("Terminé"))
+        case .ratee: ("rouge", "xmark.circle.fill", L("raté")); case .accord: ("orange", "pause.circle.fill", L("attend votre accord"))
+        }
+    }
+    private func teinte(_ v: Vue) -> Color { SigneVue.teinte(signe(v).teinte) }
+    private func duree(_ s: Int) -> String { s < 60 ? L("\(String(s)) s") : L("\(String(s / 60)) min \(String(s % 60))") }
+    private var titre: String { let n = String(l.count), f = l.count { $0.e == .faite }; return f == 0 ? L("\(n) étapes") : f == 1 ? L("\(n) étapes · 1 faite") : L("\(n) étapes · \(String(f)) faites") }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Button { c.avancePliee.toggle() } label: {
+                HStack(spacing: 12) {
+                    Text(titre).fontWeight(.medium).lineLimit(1).fixedSize()
+                    HStack(spacing: 3) { ForEach(Array(l.enumerated()), id: \.offset) { _, e in let v = vue(e); Capsule().fill(teinte(v).opacity(v == .venir ? 0.35 : 1)).frame(height: 4) } }.frame(maxWidth: 120).accessibilityHidden(true)
+                    Spacer(minLength: 0); Image(systemName: "chevron.right").font(.wb(size: 10, weight: .semibold)).rotationEffect(.degrees(c.avancePliee ? 0 : 90))
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain).foregroundStyle(Palette.doux).accessibilityLabel(titre).accessibilityValue(c.avancePliee ? L("Fermé") : L("Ouvert"))
+            if !c.avancePliee {
+                ScrollView { VStack(alignment: .leading, spacing: 10) { ForEach(Array(l.enumerated()), id: \.offset) { _, e in ligne(e) } }.padding(.vertical, 4) }
+                    .scrollBounceBehavior(.basedOnSize).frame(maxHeight: 220).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .font(.wb(size: 13)).padding(.horizontal, 14).padding(.vertical, 10).verre(18).accessibilityElement(children: .contain).accessibilityLabel(L("Étapes du travail"))
+    }
+    private func ligne(_ e: EtapePlan) -> some View {
+        let v = vue(e)
+        return HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Group { if v == .cours { Tourne(teinte: teinte(v)) } else { Image(systemName: signe(v).image).font(.wb(size: 15)).foregroundStyle(teinte(v)) } }
+                .frame(width: 18).alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4.5 }
+                .accessibilityLabel(signe(v).dit)
+            Text(c.voile(e.t)).fontWeight(v == .cours ? .medium : .regular).foregroundStyle(v == .venir || v == .faite ? Palette.doux : Palette.encre).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
+            if v == .accord { Text(L("attend votre accord")).fontWeight(.medium).foregroundStyle(teinte(v)).accessibilityHidden(true) }
+            else if v == .ratee { Text(L("raté")).fontWeight(.medium).foregroundStyle(teinte(v)).accessibilityHidden(true) }
+            else if v == .cours, let d = k?.avanceDe { TimelineView(.periodic(from: d, by: 1)) { t in Text(duree(max(0, Int(t.date.timeIntervalSince(d))))).monospacedDigit().foregroundStyle(Palette.doux) } }
+        }
+        .accessibilityElement(children: .combine)
+    }
+    /// L'anneau de l'étape en cours. Immobile si le Mac demande moins de mouvement.
+    private struct Tourne: View {
+        let teinte: Color
+        @State private var va = false
+        @Environment(\.accessibilityReduceMotion) private var calme
+        var body: some View {
+            ZStack { Circle().stroke(teinte.opacity(0.28), lineWidth: 2); Circle().trim(from: 0, to: 0.25).stroke(teinte, style: .init(lineWidth: 2, lineCap: .round)).rotationEffect(.degrees(va ? 360 : 0)).animation(va ? .linear(duration: 1).repeatForever(autoreverses: false) : nil, value: va) }
+                .frame(width: 13, height: 13).onAppear { va = !calme }
+        }
+    }
+}
+
 /// Les messages écrits pendant une réponse : ils partent un par un, se modifient, passent devant ou se retirent.
 struct FileVue: View {
     @Environment(Chantier.self) private var c

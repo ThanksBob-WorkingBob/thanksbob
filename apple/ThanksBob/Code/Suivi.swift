@@ -16,9 +16,10 @@ struct SigneVue: View {
         if let i = images[s] { return i }; let i = NSImage(data: Data(s.svg.utf8)) ?? NSImage(); i.isTemplate = true; images[s] = i; return i
     }
     /// Les teintes de GitHub (demande du propriétaire) : vert ouverte, violet réunie, rouge fermée, gris brouillon, jaune en attente.
-    private var couleur: Color {
+    private var couleur: Color { Self.teinte(s.couleur) }
+    static func teinte(_ n: String) -> Color {
         let c = Palette.t.clair
-        let t: UInt32 = switch s.couleur { case "bleu": c ? 0x0969da : 0x58a6ff; case "orange": c ? 0x9a6700 : 0xd29922; case "vert": c ? 0x1a7f37 : 0x3fb950; case "rouge": c ? 0xcf222e : 0xf85149; case "violet": c ? 0x8250df : 0xa371f7; default: c ? 0x656d76 : 0x8b949e }
+        let t: UInt32 = switch n { case "bleu": c ? 0x0969da : 0x58a6ff; case "orange": c ? 0x9a6700 : 0xd29922; case "vert": c ? 0x1a7f37 : 0x3fb950; case "rouge": c ? 0xcf222e : 0xf85149; case "violet": c ? 0x8250df : 0xa371f7; default: c ? 0x656d76 : 0x8b949e }
         return Palette.couleur(t)
     }
     var body: some View {

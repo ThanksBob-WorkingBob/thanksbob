@@ -550,6 +550,7 @@ private struct Saisie: View {
     var body: some View {
         VStack(spacing: 6) {
             if !propose.isEmpty { VStack(spacing: 0) { ForEach(Array(propose.enumerated()), id: \.offset) { _, x in LigneMenu("", x.0, action: { x.2(); appel += 1 }) { Text(x.1).foregroundStyle(Palette.doux).lineLimit(1) } } }.padding(6).verre(18) }
+            if let fil, let l = c.avanceDe(fil) { AvanceVue(l: l, k: c.cours[fil.id], attend: c.questions.contains { $0.fil == fil.id && $0.carte }) }
             if let fil, fil.id == c.fil?.id, let q = c.question, q.carte { CarteAccord(q: q, ecrit: !texte.isEmpty) }
             if let fil { FileVue(fil: fil.id, modifier: reprendre) }
             if let fil, texte.isEmpty, !c.occupe(fil.id), let p = c.proposees[fil.id] {

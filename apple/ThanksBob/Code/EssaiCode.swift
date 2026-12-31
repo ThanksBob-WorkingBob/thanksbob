@@ -407,6 +407,21 @@ enum EssaiCode {
         voir("les notes partent avec le message", c.filDe(f.id)?.messages.filter(\.deMoi).map { $0.prepa != nil } == [false, true, true] && suites.count == 2 && suites.allSatisfy { $0.contains("another AI prepared it") && $0.contains("total.js") }, "\(suites.count)"); await photo("prepare")
         c.annonce = L("Déplacée dans \("Boutique")"); c.defaire = {}; await photo("capsule"); c.annonce = nil; c.defaire = nil
     }
+    /// Les étapes annoncées par l'IA : la carte les suit, attend l'accord, et s'en va quand tout est fait.
+    private static func etapes(_ c: Chantier) async {
+        guard let p = c.donnees.projets.first(where: { $0.sans != true && $0.copieDe == nil }) else { return }; c.nouveau(p.id); guard let f = c.fil else { return }
+        let noms = ["Lire le calcul du prix", "Ajouter le bouton « Payer »", "Lancer les essais"]
+        func liste(_ e: [String]) -> [String] { let l = zip(noms, e).map { #"{"texte":"\#($0)","etat":"\#($1)"}"# }.joined(separator: ","); return claude([#"{"type":"tool_use","id":"e","name":"etapes","input":{"etapes":[\#(l)]}}"#], fin: "tool_use") }
+        let etats = { c.fil.flatMap { c.avanceDe($0) }?.map(\.e.rawValue).joined() ?? "" }
+        nonisolated(unsafe) var suite = [liste(["doing", "todo", "todo"]), liste(["done", "doing", "todo"]), liste(["done", "done", "done"]), claude([#"{"type":"text_delta","text":"Tout est fait."}"#], fin: "end_turn")], premier = ""
+        c.transport = { q in if premier.isEmpty { premier = String(decoding: q.httpBody ?? Data(), as: UTF8.self) }; try await Task.sleep(for: .seconds(3)); return (200, sse(suite.isEmpty ? claude([#"{"type":"text_delta","text":"Fait."}"#], fin: "end_turn") : suite.removeFirst())) }
+        c.envoyer("Ajoute un bouton Payer"); await attendre(12) { etats() == "cvv" }; voir("étapes : la carte apparaît", etats() == "cvv" && premier.contains("Shows the person the list")); await attendre(12) { etats() == "fcv" }; voir("étapes : une faite, la suivante en cours", etats() == "fcv"); await photo("etapes")
+        var dit: Bool?; c.demander(L("Lancer cette commande ?"), "npm test", oui: L("Lancer"), fil: f.id, carte: true) { dit = $0 }; await photo("etapes-accord"); c.repondreCarte(true); voir("étapes : l’accord passe", dit == true)
+        await attendre(20) { !c.occupe(f.id) }; voir("étapes : tout est fait, la carte s’en va", etats().isEmpty && c.filDe(f.id)?.messages.last?.avance?.count == 3 && c.filDe(f.id)?.messages.last?.etapes == nil)
+        // La réponse finit avant la liste : ce qui reste se voit, plus rien n'est « en cours ». Un nouveau message l'efface.
+        suite = [liste(["done", "doing", "todo"]), claude([#"{"type":"text_delta","text":"Je m’arrête là."}"#], fin: "end_turn")]; c.envoyer("Continue"); await attendre(20) { !c.occupe(f.id) }; voir("étapes : ce qui reste se voit", etats() == "fvv", etats()); await photo("etapes-reste")
+        c.envoyer("Merci"); await attendre(20) { !c.occupe(f.id) }; voir("étapes : un nouveau message l’efface", etats().isEmpty)
+    }
     /// Le navigateur ne se voit que dans une discussion : on y va le temps de la photo.
     private static func enVue(_ c: Chantier, _ nom: String) async {
         let avant = c.page, d = c.donnees.droite, v = c.volet; if c.fil == nil, let f = c.donnees.fils.last { c.page = .fil(f.id) }
@@ -644,7 +659,7 @@ enum EssaiCode {
         await attendre(5) { c.question != nil }; voir("accord demandé avant une commande", c.question != nil && c.commandes.isEmpty); c.repondre(true)
         let s = try? await t.value; voir("commande lancée dans le projet", s?.fin == 0 && s?.t.contains("42vrai") == true && s?.t.contains((dossier as NSString).lastPathComponent) == true, "\(String(describing: s))")
         await travail(c, dossier)
-        let transport = c.transport; await classeurs(c); await skills(c); await documents(); dessins(c); await attentes(c); await internet(c); await sousReponse(c); await parlee(c); c.transport = transport
+        let transport = c.transport; await classeurs(c); await skills(c); await documents(); dessins(c); await attentes(c); await etapes(c); await internet(c); await sousReponse(c); await parlee(c); c.transport = transport
         await aides(c, dossier)
         // Terminal.
         c.terminal(); try? await Task.sleep(for: .seconds(3)); c.sessions.last?.taper(Data("echo $((40+3))vrai\n".utf8))

@@ -40,7 +40,9 @@ public enum Abonnement: String, Codable, CaseIterable, Sendable, Identifiable {
         /// Ce que l'IA avait en tête à cette étape, quelle IA, et tout ce qu'elle peut garder.
         public var lu: Int?, par: String?, max: Int?
         /// Une permission demandée, une autre demande de l'outil, les outils lancés (numéro, nom, fichier) et ceux qui ont abouti.
-        public var permission: Permission?, controle: String?, lances: [Geste] = [], aboutis: [String] = []; public init() {} }
+        public var permission: Permission?, controle: String?, lances: [Geste] = [], aboutis: [String] = []
+        /// Ce qui change dans la liste d'étapes que l'outil tient lui-même.
+        public var plan: [Avance.Changement] = []; public init() {} }
     public struct Geste: Equatable, Sendable { public var id: String, nom: String, fichier: String }
     private static func court(_ t: String?, _ n: Int = 160) -> String { String((t ?? "").split(whereSeparator: \.isWhitespace).joined(separator: " ").prefix(n)) }
     private static func usage(_ u: J?) -> Tokens { Tokens(i: u?["input_tokens"]?.int ?? 0, c: u?["cache_read_input_tokens"]?.int ?? 0, w: u?["cache_creation_input_tokens"]?.int ?? 0, o: u?["output_tokens"]?.int ?? 0) }
@@ -65,12 +67,13 @@ public enum Abonnement: String, Codable, CaseIterable, Sendable, Identifiable {
             case "assistant":
                 for b in d["message"]?["content"]?.array ?? [] where b["type"] == "tool_use" {
                     r.lances.append(Geste(id: b["id"]?.string ?? "", nom: b["name"]?.string ?? "", fichier: Accords.fichier(b["input"] ?? [:])))
+                    if Avance.outils.contains(b["name"]?.string ?? "") { if d["parent_tool_use_id"]?.string == nil, let z = Avance.deClaude(b["name"]?.string ?? "", b["input"] ?? [:]) { r.plan.append(z) }; continue }
                     var sur = ""; for k in ["description", "pattern", "command", "file_path"] { if let t = b["input"]?[k]?.string { sur = t } }
                     r.gestes.append(Self.court((b["name"]?.string ?? "") + " " + sur))
                 }
                 // Un agent lancé à côté a sa propre mémoire : elle ne compte pas dans celle de la discussion.
                 if d["parent_tool_use_id"]?.string == nil, let u = d["message"]?["usage"] { let x = Self.usage(u), n = x.i + x.c + x.w + x.o; if n > 0 { r.lu = n; r.par = d["message"]?["model"]?.string } }
-                if r.gestes.isEmpty, r.lu == nil { return nil }
+                if r.lances.isEmpty, r.lu == nil { return nil }
             case "rate_limit_event":
                 let x = d["rate_limit_info"]; guard let n = x?["resetsAt"]?.int.map(Double.init), n > 0, x?["status"] == "rejected" else { return nil }; r.limite = Date(timeIntervalSince1970: n > 1e12 ? n / 1000 : n)
             case "result":
@@ -84,6 +87,7 @@ public enum Abonnement: String, Codable, CaseIterable, Sendable, Identifiable {
         switch g {
         case "thread.started": r.session = d["thread_id"]?.string
         case "item.completed" where k == "agent_message": let t = x?["text"]?.string ?? ""; r.texte = t + "\n\n"; r.dernier = t
+        case "item.started" where k == "todo_list", "item.updated" where k == "todo_list", "item.completed" where k == "todo_list": guard let z = Avance.deCodex(x?["items"]) else { return nil }; r.plan = [z]
         case "item.started" where k == "command_execution": r.gestes = [Self.court(x?["command"]?.string)]
         case "item.completed" where k == "file_change": for c in x?["changes"]?.array ?? [] { let k = c["kind"]?.string ?? "", p = c["path"]?.string ?? ""; r.gestes.append(Self.court(k + " " + p)) }
         case "turn.completed": r.fin = true; r.u = Usage.tokensCodex(d["usage"])

@@ -9252,5 +9252,47 @@
   "Eingeklappt",
   "閉じています",
   "접힘"
+ ],
+ "%@ étapes · 1 faite": [
+  "%1$@ steps · 1 done",
+  "%1$@ pasos · 1 hecho",
+  "%1$@ Schritte · 1 erledigt",
+  "%1$@ステップ · 1件完了",
+  "%1$@단계 · 1개 완료"
+ ],
+ "%@ étapes · %@ faites": [
+  "%1$@ steps · %2$@ done",
+  "%1$@ pasos · %2$@ hechos",
+  "%1$@ Schritte · %2$@ erledigt",
+  "%1$@ステップ · %2$@件完了",
+  "%1$@단계 · %2$@개 완료"
+ ],
+ "Étapes du travail": [
+  "Steps of the work",
+  "Pasos del trabajo",
+  "Schritte der Arbeit",
+  "作業のステップ",
+  "작업 단계"
+ ],
+ "raté": [
+  "failed",
+  "fallido",
+  "fehlgeschlagen",
+  "失敗",
+  "실패"
+ ],
+ "attend votre accord": [
+  "waiting for your approval",
+  "espera tu aprobación",
+  "wartet auf Ihre Zustimmung",
+  "承認待ち",
+  "승인 대기 중"
+ ],
+ "À faire": [
+  "To do",
+  "Por hacer",
+  "Zu erledigen",
+  "未完了",
+  "할 일"
  ]
 }

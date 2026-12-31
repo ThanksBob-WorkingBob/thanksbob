@@ -69,6 +69,8 @@ struct MessageCode: Codable, Identifiable, Hashable {
     var cherche: String?, trouve: Trouve?
     /// Les notes de l'IA qui a préparé cette demande pendant qu'elle attendait, et son nom.
     var prepa: String?, prepaPar: String?
+    /// Les étapes que l'IA a annoncées, telles que la réponse les a laissées.
+    var avance: [EtapePlan]?
     struct Trouve: Codable, Hashable { var q: String, n: String, s: [Source] }
     struct Source: Codable, Hashable { var t: String, u: String, h: String }
 }
@@ -200,6 +202,8 @@ final class Chantier {
         /// Un abonnement n'a pas répondu : jusqu'à quand il se repose, et s'il n'avait encore rien dit.
         @ObservationIgnored var tombe: Date?
         @ObservationIgnored var muet = false
+        /// Les étapes que l'IA annonce, et le début de celle en cours.
+        var avance: [EtapePlan]?, avanceDe: Date?
         /// Une préparation : rien ne se fête et rien ne se redemande plus tard.
         @ObservationIgnored var prepa = false
         var enchaine = false; /// L'IA a trop de demandes : la suite repart seule plus tard.
@@ -219,6 +223,8 @@ final class Chantier {
     var regle: Projet?
     var clone = false
     var legende = false
+    /// La carte des étapes ne montre que son titre.
+    var avancePliee = false
     @ObservationIgnored var menageLe = Date.distantPast
     /// Les dépôts déjà mis à jour depuis l'ouverture de l'application.
     @ObservationIgnored var tires: Set<UUID> = []

@@ -174,6 +174,18 @@ extension Chantier {
     func viderFile(_ id: UUID) { files.liste(id).forEach(lacher); files.vider(id) }
     /// Bob est libre et la préparation dure : le message part avec ce qui est déjà noté.
     func partirSansAttendre(_ id: UUID) { lacher(files.liste(id).first) }
+
+    // MARK: Les étapes annoncées par l'IA
+
+    /// Un changement de la liste. Une liste qui se complète pas à pas (Claude Code) repart de celle de la réponse d'avant.
+    func avancer(_ id: UUID, _ k: Cours, _ c: Avance.Changement) {
+        guard !k.prepa else { return }; let cours = { (l: [EtapePlan]?) in l?.first { $0.e == .cours }?.t }
+        let l = Avance.avancer(k.avance ?? filDe(id)?.messages.last { $0.avance != nil }?.avance ?? [], c); if cours(l) != cours(k.avance) || k.avanceDe == nil { k.avanceDe = Date() }; k.avance = l
+    }
+    /// Ce que la carte montre : la liste de la réponse en cours, sinon celle de la dernière réponse.
+    func avanceDe(_ f: Fil) -> [EtapePlan]? {
+        let k = cours[f.id]; guard let l = k == nil ? f.messages.last?.avance : k?.avance, Avance.aMontrer(l, occupe: k != nil) else { return nil }; return Avance.vues(l)
+    }
     func arreter(_ id: UUID) { taire(id); cours[id]?.tache?.cancel() }
     /// Refait la dernière réponse, avec une IA plus forte en mode Auto.
     func refaire(_ id: UUID, skill: String? = nil) {
@@ -304,7 +316,7 @@ extension Chantier {
         if m.choix != nil, let d = m.compte?.dollars, var u = m.compte?.u, let h = ias.filter({ $0.chez != nil }).max(by: { (Auto.force($0.candidate), $0.api.flatMap(Prix.de)?.recus ?? 0) < (Auto.force($1.candidate), $1.api.flatMap(Prix.de)?.recus ?? 0) }), h.id != x.id, let a = h.api { u.d = nil; if let z = Prix.cout(a, u), z > d { m.choix?.eco = z - d; m.choix?.contre = h.nom } }
         // Ce que la réponse a servi compte aussi pour son classeur. Avec un abonnement, rien n'est facturé en plus.
         if let k = f.classeur, let c = m.compte { changerClasseur(k) { $0.noter(c.u, c.dollars) } }
-        m.etapes = k.gestes.isEmpty ? nil : k.gestes; m.skills = k.skills.isEmpty ? nil : k.skills
+        m.avance = k.avance.map { Avance.finir($0, panne: m.panne == true) }; m.etapes = k.gestes.isEmpty ? nil : k.gestes; m.skills = k.skills.isEmpty ? nil : k.skills
         if let q = f.messages.last, q.suivre == true, m.panne != true { changer(id) { Self.recoller(&$0, &m) } }
         m.quand = Date(); changer(id) { $0.messages.append(m); $0.dernierModele = x.id; $0.dernierAppel = Date() }
         if projet?.id == p.id { await relire() }
@@ -315,7 +327,7 @@ extension Chantier {
     private func relayer(_ id: UUID, _ p: Projet, _ t: String, plus: Bool, _ k: Cours, _ x: IA, _ tombees: [IA], _ choix: MessageCode.Choix?, _ f: Fil) async -> Bool {
         guard let c = choix, ia(aise.secours) == nil, tombees.count < 2, !Task.isCancelled else { return false }
         let deja = tombees + [x]; guard let y = choisir(f, t, plus: plus, avec: nil, deja: Set(deja.map(\.id)), n: c.n)?.0, !deja.contains(where: { $0.id == y.id }), !indispo.contains(y.id) else { return false }
-        k.direct = ""; k.gestes = []; await repondre(id, p, t, plus: plus, avec: nil, k, tombees: deja, n: c.n); return true
+        k.direct = ""; k.gestes = []; k.avance = nil; await repondre(id, p, t, plus: plus, avec: nil, k, tombees: deja, n: c.n); return true
     }
 
     /// L'IA qui répond par Internet : chez un fournisseur, ou sur le serveur de la personne. Rien pour une IA de ce Mac ou un abonnement.
@@ -373,7 +385,7 @@ extension Chantier {
         let demande = regarde(id) + (d.piece.map { L("Document « \(d.nomPiece ?? "") » :") + "\n\($0)\n\n" } ?? "") + aSuivre(f, d) + citees(id, x, d.texte) + k.plus
         let terrain = TerrainProjet(self, f, p, await fichiersDe(f))
         let outils = OutilsCode(terrain) { e in Task { @MainActor in k.gestes.append(e) } }
-        let ailleurs = f.essaiDe == nil && !voisines(id, x).isEmpty
+        let ailleurs = f.essaiDe == nil && !voisines(id, x).isEmpty, montre = mode == .agent && d.venu == nil && !k.prepa
         let l = avant(f, place: x.lecture * 2) + [(deMoi: true, texte: demande)]
         let boite = Boite_(), qui = self
         defer {
@@ -382,10 +394,11 @@ extension Chantier {
             if boite.lu > 0 { changer(id) { $0.contexte = .init(consignes: sy, discussion: dis, fichiers: max(0, boite.lu - sy - dis), reserve: min(60000, x.lecture / 3), max: x.lecture) } }
         }
         do {
-            m.texte = try await IAEnLigne(chez, cle: cle, envoyer: patient(k)).repondre(api, systeme: s, messages: l, max: 60000, effort: Prix.efforts(api).contains(eff) ? eff : .medium, images: chez.voit ? ((d.images ?? []).compactMap(Images.lire) + (f.messages.count == 1 ? imagesClasseur(f) : [])).filter { !$0.starts(with: Data("RIFF".utf8)) || chez.entend(api) } : [], outils: (mode == .agent ? OutilsCode.liste.filter { aise.sanslocal != true && p.loin == nil || $0.nom != "lancer" } : OutilsCode.lecture).filter { $0.nom != "chercher" || lieux(f).contains { $0.projet.loin == nil } } + (ailleurs ? Self.outilsEntreElles.filter { mode == .agent || $0.nom != "discussion_ecrire" } : []) + outilsPlus(f, x, sait), vue: { n in ["regarder_page", "page_ouvrir", "page_cliquer", "page_photo"].contains(n) && chez.voit ? await qui.navigateur.photo() : nil }, executer: { n, a in
+            m.texte = try await IAEnLigne(chez, cle: cle, envoyer: patient(k)).repondre(api, systeme: s, messages: l, max: 60000, effort: Prix.efforts(api).contains(eff) ? eff : .medium, images: chez.voit ? ((d.images ?? []).compactMap(Images.lire) + (f.messages.count == 1 ? imagesClasseur(f) : [])).filter { !$0.starts(with: Data("RIFF".utf8)) || chez.entend(api) } : [], outils: (mode == .agent ? OutilsCode.liste.filter { aise.sanslocal != true && p.loin == nil || $0.nom != "lancer" } : OutilsCode.lecture).filter { $0.nom != "chercher" || lieux(f).contains { $0.projet.loin == nil } } + (ailleurs ? Self.outilsEntreElles.filter { mode == .agent || $0.nom != "discussion_ecrire" } : []) + outilsPlus(f, x, sait) + (montre ? [Avance.outil] : []), vue: { n in ["regarder_page", "page_ouvrir", "page_cliquer", "page_photo"].contains(n) && chez.voit ? await qui.navigateur.photo() : nil }, executer: { n, a in
                 do {
                     // Un outil qui ne lui a pas été donné ne marche pas, même s'il le demande.
                     if mode != .agent, ["modifier", "ecrire", "retirer", "lancer", "discussion_ecrire"].contains(n) { throw Atelier.Panne("Read-only request: nothing can be changed now.") }
+                    if montre, n == Avance.outil.nom { await MainActor.run { qui.avancer(id, k, .tout(Avance.liste(a["etapes"]))) }; return "Shown to the person." }
                     if ailleurs, n.hasPrefix("discussion") { return try await MainActor.run { try qui.entreElles(id, x, n, a) { k.gestes.append($0) } } }
                     if let r = try await qui.outilPlus(f, n, a, note: { e in Task { @MainActor in k.gestes.append(e) } }) { return r }
                     let r = try await outils.executer(n, a)
