@@ -6732,5 +6732,19 @@
   "Weitere Aktionen",
   "その他の操作",
   "다른 작업"
+ ],
+ "Classeurs : %@.": [
+  "Binders: %1$@.",
+  "Archivadores: %1$@.",
+  "Mappen: %1$@.",
+  "バインダー：%1$@。",
+  "바인더: %1$@."
+ ],
+ "Classeurs restaurés : %@": [
+  "Binders restored: %1$@",
+  "Archivadores restaurados: %1$@",
+  "Wiederhergestellte Mappen: %1$@",
+  "復元したバインダー：%1$@",
+  "복원한 바인더: %1$@"
  ]
 }

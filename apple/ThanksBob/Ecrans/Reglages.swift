@@ -81,12 +81,13 @@ struct Souvenirs: View {
             }
             Section("Souvenirs") {
                 ForEach($etat.donnees.souvenirs) { $s in
-                    HStack {
+                    // Ceux d'un classeur se voient sur sa page.
+                    if s.classeur == nil { HStack {
                         TextField("Souvenir", text: $s.texte).labelsHidden()
                         Button("Oublier", systemImage: "trash") { etat.donnees.souvenirs.removeAll { $0.id == s.id } }
                             .labelStyle(.iconOnly)
                             .buttonStyle(.borderless)
-                    }
+                    } }
                 }
                 TextField("Ajouter un souvenir", text: $nouveau, prompt: Text("Ajouter un souvenir")).labelsHidden().onSubmit(ajouter)
             }
