@@ -72,7 +72,8 @@ struct AtelierVue: View {
             centreHaut.frame(maxHeight: .infinity)
             if c.donnees.bas {
                 Poignee(debout: false, taille: bas, sens: -1, nom: L("Hauteur du terminal")) { c.aise.tailles = avec { $0.bas = max(140, $1) }($0) }.padding(.vertical, -4).zIndex(2)
-                PanneauBas().frame(height: bas)
+                // Dans une petite fenêtre, il se fait plus bas le temps d'un accord : la carte reste entière.
+                PanneauBas().frame(height: c.question?.carte == true ? min(bas, max(110, g.size.height - 570)) : bas)
             }
         }
         .overlay(alignment: .top) { AnnonceVue() }
