@@ -126,7 +126,7 @@ jobs:
         with: { name: 'photos-${{ matrix.nom }}', path: bureau/sortie/photos }
   mac:
     # Sur Mac, l'application est Working Bob seul : elle porte son numéro (VERSION_WB). Le fichier garde son nom, ThanksBob-Mac.dmg : les boutons du site le lisent.
-    # Il sort avec Windows et Linux, au même numéro (demande du propriétaire), sans compte Apple Developer : signature locale, donc un clic droit pour l'ouvrir la première fois.
+    # Il sort avec Windows et Linux, au même numéro (demande du propriétaire), sans compte Apple Developer : signature locale, donc la première ouverture se confirme dans Réglages Système, « Confidentialité et sécurité ».
     # Mac seulement, à la main : « Run workflow », case « Mac seulement ». Une avant-première n'a pas de fichier Mac.
     if: ${{ !inputs.avance }}
     runs-on: macos-26
