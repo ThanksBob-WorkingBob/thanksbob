@@ -4,11 +4,13 @@
 import { L } from './langue.js';
 import * as cpt from './compte.js';
 import { lireCode, nouveauCode } from './synchro.js';
+import { esc } from './texte.js';
 
 export const actionsSynchro = (o, E) => { const { $, btn, dlg, draw, fermerBtn, me, shut, synchro, toast, X } = o; return {
   async sync() {
     const e = synchro.active();
-    if (e) return dlg(`<h1 id="dt">${L`Synchronisation`}</h1><p>${synchro.dit()}</p><p>${L`Votre code, pour vos autres appareils :`}</p><p class="cs">${e.code}</p>${btn('synccopie', L`Copier le code`)}${btn('syncfin', L`Arrêter sur cet appareil`, 'alt')}${btn('synceff', L`Supprimer la sauvegarde en ligne`, 'alt')}${fermerBtn(L`Fermer`)}`);
+    const non = (E.S.clnon || []).filter(k => k.who === E.S.cur), sans = non.length ? `<p>${L`Classeurs qui ne viennent pas sur cet appareil :`}</p>${non.map(k => btn('clssuivre:' + k.u, L`Suivre à nouveau ${esc(k.n)}`, 'alt')).join('')}` : '';
+    if (e) return dlg(`<h1 id="dt">${L`Synchronisation`}</h1><p>${synchro.dit()}</p>${sans}<p>${L`Votre code, pour vos autres appareils :`}</p><p class="cs">${e.code}</p>${btn('synccopie', L`Copier le code`)}${btn('syncfin', L`Arrêter sur cet appareil`, 'alt')}${btn('synceff', L`Supprimer la sauvegarde en ligne`, 'alt')}${fermerBtn(L`Fermer`)}`);
     dlg(`<h1 id="dt">${L`Synchronisation`}</h1><p>${L`Retrouvez vos souvenirs, vos discussions et vos réglages sur vos autres appareils. Tout est chiffré avec un code que vous seul connaissez.`}</p><p>${L`Vos IA installées, vos photos et vos mots de passe ne sont pas copiés.`}</p>${btn('syncoui', L`Activer`)}${fermerBtn(L`Plus tard`)}`);
   },
   async syncoui() {

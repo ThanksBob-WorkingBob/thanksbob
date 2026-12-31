@@ -13,9 +13,9 @@ export function ilYa(t, ici = Date.now(), langue = REGION) {
 /** Une copie de la discussion `c` jusqu'au message `i` compris. Ce qui attend un accord sur l'ordinateur reste à l'original : deux discussions ne l'écrivent pas. */
 export function copieDe(c, i, id, plus = {}) {
   const fin = i === c.ms.length - 1, ms = structuredClone(c.ms.slice(0, i + 1)); for (const g of ms) delete g.ep;
-  const depot = g => ({ d: g.d, b: g.b || '', ch: fin && !g.local ? structuredClone(g.ch || {}) : {}, ...g.local ? { local: g.local } : {}, ...g.copie ? { copie: g.copie } : {} });
+  const depot = g => ({ d: g.d, b: g.b || '', ch: fin && !g.local ? structuredClone(g.ch || {}) : {}, ...g.local ? { local: g.local } : {}, ...g.copie ? { copie: g.copie } : {}, ...g.src ? { src: g.src } : {} });
   const v = ms.findLast(g => g.v !== undefined)?.v, [un, ...autres] = tousGh(c.gh).map(depot);
-  return { id, who: c.who, a: c.a, t: c.t, ms, ts: Date.now(), br: { de: c.id, t: c.t, n: i + 1 }, ...c.mo ? { mo: c.mo } : {}, ...un ? { gh: { ...un, ...autres.length ? { plus: autres } : {} } } : {},
+  return { id, who: c.who, a: c.a, t: c.t, ms, ts: Date.now(), br: { de: c.id, t: c.t, n: i + 1 }, ...c.mo ? { mo: c.mo } : {}, ...c.cl ? { cl: c.cl } : {}, ...un ? { gh: { ...un, ...autres.length ? { plus: autres } : {} } } : {},
     ...c.vs && v !== undefined ? { vs: structuredClone(c.vs.slice(0, Math.max(...ms.map(g => g.v ?? 0)) + 1)), vc: v } : {}, ...c.res && c.res.n <= i + 1 ? { res: { ...c.res } } : {}, ...plus };
 }
 /** Le message auquel la personne répond, tel que l'IA le reçoit : un fait, puis sa demande. */

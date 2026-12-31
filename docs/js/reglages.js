@@ -231,12 +231,13 @@ export function reglages(o) {
     renommerok(i) { const c = o.S().chats.find(c => c.id == i), t = document.querySelector('#rnt').value.trim(); if (c && t) c.t = t; shut(); draw(1); },
     revient(i) { const c = o.S().chats.find(c => c.id == i); if (c) delete c.rp; draw(1); },
     // Tâches planifiées : un message envoyé à Bob à heure fixe (taches.js calcule les dates, atelier.js les lance).
-    tacheneuve(i = '') {
+    tacheneuve(i = '', cl = '') {
       const a = o.S().at ||= { d: true }, t = (a.taches || []).find(x => x.id == i) || EXEMPLES()[+i.slice(2)] || {}, l = o.atelier().liste();
+      const premier = cl && !t.p && o.S().cls.find(k => k.u === cl)?.gh.find(g => g.local); if (premier) t.p = { id: premier.local, d: premier.d };
       const ici = t.p ? [{ id: t.p.id, nom: t.p.d }, ...l.filter(d => d.id !== t.p.id)] : l;
       dlg(`<h1 id="dt">${t.id ? L`Modifier la tâche` : L`Nouvelle tâche`}</h1><label><b>${L`Nom`}</b><input type="text" id="tn" value="${esc(t.n || '')}" maxlength="80" autocomplete="off"></label>
 <label><b>${L`Message pour Bob`}</b><textarea id="tm" rows="4" maxlength="4000">${esc(t.m || '')}</textarea></label>
-<label><b>${L`Dépôt`}</b><select id="tp"><option value="">${L`Sans dépôt`}</option>${ici.map(d => `<option value="${esc(d.id)}" data-n="${esc(d.nom)}"${t.p?.id === d.id ? ' selected' : ''}>${esc(d.nom)}</option>`).join('')}</select></label><label class="coche"><input type="checkbox" id="tc"${t.cw ? ' checked' : ''}><span>${L`Dans un worktree neuf, si un dépôt est choisi`}</span></label>
+${(o.S().cls || []).some(k => k.who === o.S().cur) ? `<label><b>${L`Classeur`}</b><select id="tk"><option value="">${L`Sans classeur`}</option>${o.S().cls.filter(k => k.who === o.S().cur).map(k => `<option value="${k.u}"${(cl || t.cl) === k.u ? ' selected' : ''}>${esc(k.n)}</option>`).join('')}</select></label>` : ''}<label><b>${L`Dépôt`}</b><select id="tp"><option value="">${L`Sans dépôt`}</option>${ici.map(d => `<option value="${esc(d.id)}" data-n="${esc(d.nom)}"${t.p?.id === d.id ? ' selected' : ''}>${esc(d.nom)}</option>`).join('')}</select></label><label class="coche"><input type="checkbox" id="tc"${t.cw ? ' checked' : ''}><span>${L`Dans un worktree neuf, si un dépôt est choisi`}</span></label>
 <label><b>${L`Quand`}</b><select id="tq">${[['jour', L`Tous les jours`], ['semaine', L`Du lundi au vendredi`], ['heures', L`Toutes les quelques heures`]].map(([k, n]) => `<option value="${k}"${(t.q || 'jour') === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
 <label><b>${L`Heure de départ`}</b><input type="time" id="th" value="${esc(t.h || '09:00')}"></label>
 <label><b>${L`Nombre d’heures entre deux départs`}</b><input type="number" id="tx" min="1" max="168" value="${+t.x || 6}"></label>
@@ -246,7 +247,7 @@ export function reglages(o) {
       const v = k => document.querySelector('#' + k), a = o.S().at ||= { d: true }, n = v('tn').value.trim(), m = v('tm').value.trim(), z = v('terr');
       if (!n || !m) { z.textContent = L`Donnez un nom à la tâche et écrivez le message pour Bob.`; z.hidden = false; return; }
       const d = v('tp').selectedOptions[0], q = v('tq').value, l = a.taches ||= [];
-      const t = { id: +i || Date.now(), n, m, q, h: /^\d\d:\d\d$/.test(v('th').value) ? v('th').value : '09:00', x: Math.min(168, Math.max(1, Math.round(+v('tx').value) || 6)), on: 1, ...d.value ? { p: { id: d.value, d: d.dataset.n }, ...v('tc').checked ? { cw: 1 } : {} } : {} };
+      const t = { id: +i || Date.now(), n, m, q, h: /^\d\d:\d\d$/.test(v('th').value) ? v('th').value : '09:00', x: Math.min(168, Math.max(1, Math.round(+v('tx').value) || 6)), on: 1, ...d.value ? { p: { id: d.value, d: d.dataset.n }, ...v('tc').checked ? { cw: 1 } : {} } : {}, ...v('tk')?.value ? { cl: v('tk').value } : {} };
       t.pr = prochain(t); const j = l.findIndex(x => x.id === t.id); j < 0 ? l.push(t) : l[j] = t;
       shut(); draw(1);
     },
@@ -311,9 +312,10 @@ export function reglages(o) {
     export() {
       const S = o.S(), p = moi(), a = document.createElement('a'), miens = S.mem.filter(m => m.who === S.cur);
       const donnees = {
-        format: 2, profil: p.n, le: new Date().toISOString(), souhaits: p.note || '', souhaitsCode: p.ncode || '', souvenirs: miens.filter(m => !m.p).map(m => m.t),
+        format: 2, profil: p.n, le: new Date().toISOString(), souhaits: p.note || '', souhaitsCode: p.ncode || '', souvenirs: miens.filter(m => !m.p && !m.cl).map(m => m.t),
+        ...S.cls?.some(k => k.who === S.cur) ? { classeurs: S.cls.filter(k => k.who === S.cur).map(k => ({ cle: k.u, nom: k.n, icone: k.i, couleur: k.k, ...k.col ? { collection: k.col } : {}, instructions: k.c, souvenirs: miens.filter(m => m.cl === k.u).map(m => m.t), depots: k.gh.filter(g => !g.local).map(g => ({ depot: g.d, ...g.b ? { branche: g.b } : {} })) })) } : {},
         discussions: S.chats.filter(c => c.who === S.cur && c.ms.length).map(c => ({
-          titre: c.t, outil: A[c.a][0], cle: c.a, ...c.ts ? { date: new Date(c.ts).toISOString() } : {},
+          titre: c.t, outil: A[c.a][0], cle: c.a, ...c.cl ? { classeur: c.cl } : {}, ...c.ts ? { date: new Date(c.ts).toISOString() } : {},
           messages: c.ms.map(m => ({ de: m.me ? 'moi' : m.m || 'Bob', texte: m.t, ...m.f ? { fichier: m.f } : {}, ...m.d ? { document: m.d } : {}, ...m.r ? { recherche: m.r } : {}, ...m.v !== undefined ? { version: m.v } : {}, ...m.e ? { erreur: true } : {} })),
           ...c.vs ? { versions: c.vs, versionActuelle: c.vc } : {}, ...miens.some(m => m.p === c.id) ? { souvenirs: miens.filter(m => m.p === c.id).map(m => m.t) } : {},
         })),
@@ -329,10 +331,10 @@ export function reglages(o) {
         if (!attente) return toast(L`Ce fichier n’est pas une sauvegarde de Thanks Bob.`);
         const S = o.S(), deja = new Set(S.chats.filter(c => c.who === S.cur).map(signature)), vus = new Set(S.mem.filter(m => m.who === S.cur && !m.p).map(m => m.t));
         attente.discussions = attente.discussions.filter(c => !deja.has(signature(c)));
-        attente.souvenirs = attente.souvenirs.filter(t => !vus.has(t));
-        const n = attente.discussions.length, m = attente.souvenirs.length;
-        if (!n && !m) return toast(L`Tout ce que contient ce fichier est déjà là.`);
-        dlg(`<h1 id="dt">${L`Restaurer dans le profil ${esc(moi().n)} ?`}</h1><p>${L`À ajouter. Discussions : ${n}. Souvenirs : ${m}. Rien n’est effacé.`}</p>${btn('importok', L`Restaurer`)}${fermerBtn()}`);
+        attente.souvenirs = attente.souvenirs.filter(t => !vus.has(t)); attente.classeurs = attente.classeurs.filter(k => !S.cls?.some(x => x.u === k.u && x.who === S.cur));
+        const n = attente.discussions.length, m = attente.souvenirs.length, k = attente.classeurs.length;
+        if (!n && !m && !k) return toast(L`Tout ce que contient ce fichier est déjà là.`);
+        dlg(`<h1 id="dt">${L`Restaurer dans le profil ${esc(moi().n)} ?`}</h1><p>${L`À ajouter. Discussions : ${n}. Souvenirs : ${m}. Rien n’est effacé.`}${k ? ' ' + L`Classeurs : ${k}.` : ''}</p>${btn('importok', L`Restaurer`)}${fermerBtn()}`);
       };
       f.click();
     },
@@ -341,12 +343,13 @@ export function reglages(o) {
       if (!attente) return;
       const S = o.S();
       for (const t of attente.souvenirs) S.mem.push({ id: o.nid(), who: S.cur, t });
+      for (const { m, ...k } of attente.classeurs) { (S.cls ||= []).push({ id: o.nid(), who: S.cur, ...k }); for (const t of m) S.mem.push({ id: o.nid(), who: S.cur, cl: k.u, t }); }
       for (const { souvenirs, ...c } of attente.discussions) {
         const id = o.nid(); S.chats.push({ id, who: S.cur, ...c });
         for (const t of souvenirs) S.mem.push({ id: o.nid(), who: S.cur, p: id, t });
       }
-      const n = attente.discussions.length; attente = null; draw(1);
-      toast(n ? L`Discussions restaurées : ${n}` : L`Souvenirs restaurés`);
+      const n = attente.discussions.length, k = attente.classeurs.length; attente = null; draw(1);
+      toast(n ? L`Discussions restaurées : ${n}` : k ? L`Classeurs restaurés : ${k}` : L`Souvenirs restaurés`);
     },
     codenv() { code(() => code(() => toast(L`Code changé`), true)); },
     voix() { const S = o.S(); dlg(`<h1 id="dt">${L`Voix`}</h1><div class="ex">${[['', L`Automatique`], ...voix().map(v => [v.voiceURI, v.name])].map(([u, n]) => `<button data-v="${esc(u)}" data-a="voixok" aria-pressed="${(S.vx || '') === u}">${esc(n)}</button>`).join('')}</div>${fermerBtn()}`); },
@@ -424,8 +427,9 @@ export function lireSauvegarde(d, A) {
     });
     if (!ms.length) continue;
     const ts = Date.parse(c.date);
-    discussions.push({ a, t: txt(c.titre, 70) || ms[0].t.slice(0, 70), ...ts ? { ts } : {}, ms, ...vs.length ? { vs, vc: Number.isInteger(c.versionActuelle) && vs[c.versionActuelle] ? c.versionActuelle : vs.length - 1 } : {}, souvenirs: a === 'code' ? liste(c.souvenirs).map(t => txt(t, 90)).filter(Boolean) : [] });
+    discussions.push({ a, ...typeof c.classeur === 'string' && c.classeur ? { cl: txt(c.classeur, 60) } : {}, t: txt(c.titre, 70) || ms[0].t.slice(0, 70), ...ts ? { ts } : {}, ms, ...vs.length ? { vs, vc: Number.isInteger(c.versionActuelle) && vs[c.versionActuelle] ? c.versionActuelle : vs.length - 1 } : {}, souvenirs: a === 'code' ? liste(c.souvenirs).map(t => txt(t, 90)).filter(Boolean) : [] });
   }
   // Ancien format : les souvenirs des projets étaient mêlés aux autres.
-  return { souvenirs: [...new Set(liste(d.souvenirs).map(t => txt(t, 90)).filter(Boolean))], discussions };
+  const classeurs = liste(d.classeurs).slice(0, 500).filter(k => k && typeof k.cle === 'string' && k.cle && txt(k.nom, 60).trim()).map(k => ({ u: txt(k.cle, 60), n: txt(k.nom, 60).trim(), i: /^[\w-]{1,20}$/.test(k.icone) ? k.icone : undefined, k: /^[a-z]{1,12}$/.test(k.couleur) ? k.couleur : undefined, ...txt(k.collection, 40) ? { col: txt(k.collection, 40) } : {}, c: liste(k.instructions).map(t => txt(t, 2000)).filter(Boolean).slice(0, 40), gh: liste(k.depots).filter(g => g && /^[\w.-]+\/[\w.-]+$/.test(g.depot)).slice(0, 7).map(g => ({ d: g.depot, ...txt(g.branche, 100) ? { b: txt(g.branche, 100) } : {} })), m: liste(k.souvenirs).map(t => txt(t, 200)).filter(Boolean) }));
+  return { classeurs, souvenirs: [...new Set(liste(d.souvenirs).map(t => txt(t, 90)).filter(Boolean))], discussions };
 }

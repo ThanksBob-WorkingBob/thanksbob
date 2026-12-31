@@ -9,7 +9,7 @@ if (B) H.classList.add('unie');
 
 // ---------- L'écran d'avant, l'écran d'après ----------
 const pile = []; let ici = -1;
-const SANS = ['wel', 'who', 'cnx', 'pers', 'par', 'rg'], de = S => ({ v: S.v, c: S.v === 'chat' ? S.conv : null, q: S.cur }), meme = (a, b) => a && a.v === b.v && a.c === b.c && a.q === b.q;
+const SANS = ['wel', 'who', 'cnx', 'pers', 'par', 'rg'], de = S => ({ v: S.v, c: S.v === 'chat' ? S.conv : null, k: S.v === 'cls' ? S.clo : null, q: S.cur }), meme = (a, b) => a && a.v === b.v && a.c === b.c && a.k === b.k && a.q === b.q;
 // Les pages vues depuis que les paramètres sont ouverts. « Paramètres » et « Général » sont la même page, sauf sur un petit écran, où « Paramètres » est la liste des rubriques et le point de départ.
 const pages = [], nomP = x => x.v === 'par' && innerWidth < 900 ? 'par' : x.v === 'par' || x.v === 'rg' && x.rg === 'general' ? 'general' : x.v === 'rg' ? 'rg:' + x.rg : x.v, pareil = (a, b) => !!a && nomP(a) === nomP(b);
 /** La page d'avant dans les paramètres, ou rien s'il n'y en a pas. */
@@ -25,12 +25,12 @@ export const noter = (S, dans) => {
 // Une discussion supprimée, celle d'une autre personne ou d'un dossier que cet affichage ne lit pas : on passe à la suivante.
 const cherche = (S, sens, local) => {
   for (let i = !meme(pile[ici], de(S)) && sens < 0 ? ici : ici + sens; pile[i]; i += sens) {
-    const e = pile[i]; if (e.q !== S.cur || meme(e, de(S))) continue; if (!e.c) return i;
+    const e = pile[i]; if (e.q !== S.cur || meme(e, de(S))) continue; if (e.k) { if ((S.cls || []).some(k => k.u === e.k)) return i; continue; } if (!e.c) return i;
     const c = S.chats.find(c => c.id === e.c); if (c && !c.ar && (local || !c.gh?.local)) return i;
   }
   return -1;
 };
-export const aller = (S, sens, local) => { const i = cherche(S, sens, local); if (i < 0) return false; ici = i; S.v = pile[i].v; if (pile[i].c) S.conv = pile[i].c; return true; };
+export const aller = (S, sens, local) => { const i = cherche(S, sens, local); if (i < 0) return false; ici = i; S.v = pile[i].v; if (pile[i].c) S.conv = pile[i].c; if (pile[i].k) S.clo = pile[i].k; return true; };
 
 // ---------- Dessin ----------
 const b = (a, i, t, plus = '') => `<button class="sq0" data-a="${a}" aria-label="${t}" title="${t}"${plus}>${ic(i)}</button>`;

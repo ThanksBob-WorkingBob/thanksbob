@@ -223,6 +223,19 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
     },
     /** Le dossier donné par la commande « workingbob ». */
     async depuisterminal() { const c = principal.dossier(); return c && existsSync(c) ? accepter(c) : null; },
+    /** Parmi ces dossiers déjà acceptés, ceux qui ne sont plus à leur place : déplacés, renommés ou effacés. */
+    async dossiersperdus(ids) { return (Array.isArray(ids) ? ids.slice(0, 500) : []).filter(i => typeof i === 'string' && !(dossiers()[i] && existsSync(connus[i].c))); },
+    /** La personne montre où est passé un dossier perdu. Il garde son numéro : ses discussions et ses réglages le suivent. */
+    async replacer(id) {
+      const av = typeof id === 'string' && dossiers()[id]; if (av && existsSync(av.c)) refus('present');
+      const c = await dialog.showOpenDialog(...fenetre() ? [fenetre()] : [], { properties: ['openDirectory'], title: L`Retrouver le dossier`, ...av && existsSync(dirname(av.c)) ? { defaultPath: dirname(av.c) } : {} }); if (c.canceled || !c.filePaths[0]) return null;
+      const connu = numero(await realpath(c.filePaths[0]).catch(() => '')), d = await accepter(c.filePaths[0]); if (!d || !av || d.id === id) return d;
+      // Ce dossier n'était pas encore connu : il prend le numéro de celui qui manquait. S'il l'était, les deux se rejoignent sur le sien.
+      if (connu) return d; const n = connus[d.id]; delete connus[d.id]; connus[id] = { ...n, ...av.de ? { de: av.de } : {} };
+      const siens = Object.values(connus).filter(x => x.de === av.c); for (const x of siens) x.de = n.c; noter();
+      if (n.git && siens.length) await git(n.c, ['worktree', 'repair', '--', ...siens.filter(x => existsSync(x.c)).map(x => x.c)]).catch(e => console.error(e.message));
+      return { id, nom: d.nom };
+    },
     async recents() { return Object.entries(dossiers()).filter(([, d]) => existsSync(d.c)).sort((a, b) => b[1].le - a[1].le).slice(0, 12).map(([id, d]) => ({ id, nom: basename(d.c), ou: dirname(d.c).replace(homedir(), '~') })); },
     /** Le navigateur du panneau de droite a ses propres données (principal.js) : celles de l'application ne sont pas touchées. */
     /** L'ordinateur reste éveillé tant que Bob travaille (Paramètres, Maintenance). L'écran peut s'éteindre. */

@@ -34,7 +34,8 @@ const message = g => {
   if (!obj(g)) return null;
   g.t = txt(g.t);
   for (const k of ['f', 'd', 'w', 'm', 'im', 'so', 'pq']) trier(g, k, TEXTES);
-  for (const k of ['ims', 'et', 'gh', 'lu', 'o', 'lot', 'qs']) trier(g, k, Array.isArray);
+  for (const k of ['ims', 'et', 'gh', 'lu', 'o', 'lot', 'qs', 'tr']) trier(g, k, Array.isArray);
+  if (g.tr) g.tr = g.tr.filter(w => obj(w) && typeof w.t === 'string' && typeof w.m === 'string');
   if (g.ims) g.ims = g.ims.filter(x => Array.isArray(x) && typeof x[0] === 'string');
   trier(g, 'u', u => obj(u) && ['i', 'c', 'w', 'o'].every(k => nombre(u[k])));
   trier(g, 'au', a => obj(a) && nombre(a.n));
@@ -52,8 +53,16 @@ const discussion = (c, outils, qui, vus) => {
   trier(c, 'vs', l => Array.isArray(l) && l.every(v => obj(v) && typeof v.h === 'string'));
   if (!c.vs) { delete c.vc; for (const g of c.ms) delete g.v; } else { if (!c.vs[c.vc]) c.vc = c.vs.length - 1; for (const g of c.ms) if (g.v !== undefined && !c.vs[g.v]) delete g.v; }
   for (const k of ['gh', 'ctx', 'res', 'lot']) trier(c, k, obj);
-  trier(c, 'file', Array.isArray);
+  trier(c, 'file', Array.isArray); trier(c, 'cl', TEXTES); trier(c, 'grp', TEXTES);
   return c;
+};
+/** Un classeur (classeurs.js). Sans numéro ou sans nom, on ne saurait pas à qui sont ses discussions : il est retiré, elles restent. */
+const classeur = (k, qui) => {
+  if (!obj(k) || typeof k.u !== 'string' || !k.u || !txt(k.n).trim()) return null;
+  k.n = txt(k.n).trim(); if (!qui.includes(k.who)) k.who = qui[0];
+  k.gh = (Array.isArray(k.gh) ? k.gh : []).filter(g => obj(g) && typeof g.d === 'string' && g.d); k.c = (Array.isArray(k.c) ? k.c : []).filter(x => typeof x === 'string' && x);
+  for (const x of ['prop', 'ref', 'f']) trier(k, x, Array.isArray); if (k.prop) k.prop = k.prop.filter(x => obj(x) && typeof x.t === 'string'); if (k.f) k.f = k.f.filter(x => obj(x) && nombre(x.id) && typeof x.n === 'string');
+  if (k.ref) k.ref = k.ref.filter(TEXTES); for (const x of ['i', 'k', 'ia', 'acces', 'b', 'col']) trier(k, x, TEXTES); trier(k, 'us', obj); return k;
 };
 
 /**
@@ -73,10 +82,13 @@ export function reparer(S, { outils = [], nom = 'Moi' } = {}) {
     const vus = new Set();
     S.chats = (Array.isArray(S.chats) ? S.chats : []).map(c => discussion(c, outils, qui, vus)).filter(Boolean);
     S.mem = (Array.isArray(S.mem) ? S.mem : []).filter(m => obj(m) && typeof m.t === 'string' && m.t);
+    if ('cls' in S) S.cls = (Array.isArray(S.cls) ? S.cls : []).map(k => classeur(k, qui)).filter((k, i, l) => k && l.findIndex(x => x?.u === k.u && x.who === k.who) === i);
+    for (const k of S.cls || []) if (!nombre(k.id)) k.id = S.nid = Math.max((S.nid || 0) + 1, Date.now());
+    trier(S, 'clnon', Array.isArray); if (S.clnon) S.clnon = S.clnon.filter(k => obj(k) && typeof k.u === 'string');
     S.perso = (Array.isArray(S.perso) ? S.perso : []).filter(x => obj(x) && typeof x.id === 'string' && typeof x.n === 'string' && x.n && typeof x.url === 'string' && /^https?:/.test(x.url)).map(x => (x.e = txt(x.e) || '?', x));
     if (!obj(S.srv) || typeof S.srv.url !== 'string' || !S.srv.url) S.srv = null;
     else { S.srv.l = (Array.isArray(S.srv.l) ? S.srv.l : []).filter(x => typeof x === 'string' && x); if (typeof S.srv.cle !== 'string') S.srv.cle = ''; }
-    for (const k of ['v', 'theme', 'ca', 'cb', 'rg', 'apres', 'dic']) trier(S, k, TEXTES);
+    for (const k of ['v', 'theme', 'ca', 'cb', 'rg', 'apres', 'dic', 'clo', 'clg']) trier(S, k, TEXTES);
     for (const k of ['nid', 'step']) trier(S, k, nombre);
     for (const k of ['at', 'br']) trier(S, k, obj);
     if (S.br && typeof S.br.t !== 'string') delete S.br;

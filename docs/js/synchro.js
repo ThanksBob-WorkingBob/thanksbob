@@ -1,5 +1,5 @@
 // Synchronisation facultative entre les appareils d'un même compte. Tout est chiffré ici, avec un code que Supabase ne reçoit jamais.
-// Ce qui est synchronisé : souvenirs, discussions et réglages de Bob. Jamais : clés, accès aux applications, IA installées, photos.
+// Ce qui est synchronisé : souvenirs, discussions, classeurs (nom, instructions, souvenirs, dépôts GitHub) et réglages de Bob. Jamais : clés, accès aux applications, IA installées, photos.
 
 // ---------- Code et chiffrement ----------
 const LETTRES = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ', txt = new TextEncoder();
@@ -33,13 +33,13 @@ const debute = (a, b) => a.length <= b.length && a.every((x, i) => stable(x) ===
  * Effacé d'un côté et intact de l'autre : effacé. Effacé d'un côté mais modifié de l'autre : gardé.
  * Modifié des deux côtés : la discussion la plus longue si l'une continue l'autre, sinon les deux.
  */
-export function fusion(base, ici, la, id = () => crypto.randomUUID()) {
+export function fusion(base, ici, la, id = () => crypto.randomUUID(), deux = null) {
   const L = new Map(la.map(x => [x.u, x])), vus = new Set(), r = [], memes = new Map(la.map(x => [nue(x), x]));
   for (const x of ici) {
     const y = L.get(x.u), b = base[x.u];
     if (!y) {
       if (b && b === empreinte(x)) continue;                       // effacé ailleurs
-      const z = !b && memes.get(nue(x));                           // déjà là sous un autre identifiant (premier branchement)
+      const z = !b && !deux && memes.get(nue(x));                           // déjà là sous un autre identifiant (premier branchement)
       if (z && !vus.has(z.u) && !ici.some(k => k.u === z.u)) { vus.add(z.u); r.push({ ...z, _: x.u }); } else r.push(x);
       continue;
     }
@@ -48,12 +48,17 @@ export function fusion(base, ici, la, id = () => crypto.randomUUID()) {
     if (hx === hy || hy === b) r.push(x);
     else if (hx === b) r.push(y);
     else if (x.ms && y.ms) r.push(...debute(y.ms, x.ms) ? [x] : debute(x.ms, y.ms) ? [y] : [y, { ...x, u: id(), _: x.u }]);
+    else if (deux) r.push(deux(x, y));                             // classeur changé des deux côtés : rien ne se perd
     else r.push(x);                                                // souvenir corrigé des deux côtés : celui d'ici
   }
   for (const y of la) if (!vus.has(y.u) && base[y.u] !== empreinte(y)) r.push(y);
   return r;
 }
 export const fusionReglages = (base, ici, la) => { const r = {}; for (const k of REGLAGES) { const v = base && stable(ici[k] ?? null) !== stable(base[k] ?? null) || !(k in la) ? ici[k] : la[k]; if (v !== undefined) r[k] = v; } return r; };
+/** Un classeur changé sur deux appareils : le nom d'ici, et les instructions, dépôts et souvenirs des deux. */
+export const fusionClasseur = (x, y) => { const unir = (a = [], b = [], k = stable) => [...a, ...b.filter(z => !a.some(w => k(w) === k(z)))]; return { ...y, ...x, gh: unir(x.gh, y.gh, z => z.d), c: unir(x.c, y.c), m: unir(x.m, y.m, z => z.u), ...x.ref || y.ref ? { ref: unir(x.ref, y.ref) } : {} }; };
+/** Les classeurs que cet appareil ne suit pas : leurs numéros. */
+const refuses = (S, p) => new Set((S.clnon || []).filter(k => k.who === p.id).map(k => k.u));
 const REGLAGES = ['n', 'lg', 'ton', 'tu', 'note', 'ncode', 'garde', 'wid'];
 
 // ---------- Entre l'application et ce qui voyage ----------
@@ -61,13 +66,15 @@ const defaut = p => ['Moi', 'Me', 'Yo', 'Ich', '自分', '나'].includes(p.n) ? 
 /** Extrait les données d'une personne. Donne au passage un identifiant durable à ce qui n'en a pas. */
 export function extraire(S, p) {
   // Une discussion sur un dossier de cet ordinateur reste ici : l'autre appareil n'a pas ces fichiers.
-  const chats = S.chats.filter(c => c.who === p.id && c.ms.length && !c.gh?.local), mem = S.mem.filter(m => m.who === p.id && !S.chats.some(c => c.id === m.p && c.gh?.local));
+  const chats = S.chats.filter(c => c.who === p.id && c.ms.length && !c.gh?.local), non = refuses(S, p), cls = (S.cls || []).filter(k => k.who === p.id && !non.has(k.u)), mem = S.mem.filter(m => m.who === p.id && !m.cl && !S.chats.some(c => c.id === m.p && c.gh?.local));
   for (const x of [...chats, ...mem]) x.u ||= crypto.randomUUID();
   const g = Object.fromEntries(REGLAGES.map(k => [k, k === 'n' ? defaut(p) : p[k]]).filter(x => x[1] !== undefined));
   return JSON.parse(JSON.stringify({
     reglages: g,
     chats: chats.map(({ id, who, oral, ...c }) => ({ ...c, ms: c.ms.map(({ im, imgs, u, ctx, ...m }) => m) })),
     mem: mem.map(m => ({ u: m.u, t: m.t, pu: m.p ? S.chats.find(c => c.id === m.p)?.u || m.pu : undefined })),
+    // Un dossier d'ici, un fichier de référence, l'IA de départ et l'accès restent sur l'appareil. Les souvenirs d'un classeur voyagent avec lui.
+    cls: cls.map(k => ({ u: k.u, n: k.n, i: k.i, k: k.k, gh: k.gh.filter(g => !g.local).map(g => ({ d: g.d, b: g.b || undefined })), c: k.c, ref: k.ref, sansmem: k.sansmem, col: k.col, m: S.mem.filter(m => m.who === p.id && m.cl === k.u).map(m => ({ u: m.u ||= crypto.randomUUID(), t: m.t })) })),
   }));
 }
 /** Remet le résultat dans l'application, sans toucher à ce qui n'a pas changé. Rend vrai si quelque chose a bougé. */
@@ -88,11 +95,22 @@ export function poser(S, p, d) {
   });
   pris.clear();
   const num = new Map(S.chats.filter(c => c.who === p.id && c.u).map(c => [c.u, c.id]));
-  range('mem', d.mem, (x, y, b) => { const q = y.pu ? num.get(y.pu) || -1 : undefined; if (x && x.u === y.u && x.t === y.t && (x.p || undefined) === q) { pris.add(x.id); return x; } return { ...neuf(b), u: y.u, t: y.t, ...q ? { p: q, pu: y.pu } : {} }; });
+  const memCl = S.mem.filter(m => m.cl); S.mem = S.mem.filter(m => !m.cl);
+  range('mem', d.mem, (x, y, b) => { const q = y.pu ? num.get(y.pu) || -1 : undefined; if (x && x.u === y.u && x.t === y.t && (x.p || undefined) === q) { pris.add(x.id); return x; } return { ...neuf(b), u: y.u, t: y.t, ...q ? { p: q, pu: y.pu } : {} }; }); S.mem.push(...memCl);
+  if (d.cls) {
+    const la = new Map(d.cls.map(k => [k.u, k])), partis = (S.cls || []).filter(k => k.who === p.id && !la.has(k.u) && !refuses(S, p).has(k.u)), siens = new Map(extraire(S, p).cls.map(k => [k.u, empreinte(k)]));
+    if (partis.length) { bouge = true; const non = new Set(partis.map(k => k.u)); S.cls = S.cls.filter(k => !non.has(k.u)); S.mem = S.mem.filter(m => !non.has(m.cl)); for (const c of S.chats) if (non.has(c.cl)) delete c.cl; }
+    for (const { m, ...y } of d.cls) {
+      if (siens.get(y.u) === empreinte({ ...y, m })) continue; bouge = true; let k = (S.cls ||= []).find(k => k.u === y.u && k.who === p.id); if (!k) S.cls.push(k = { id: S.nid++, u: y.u, who: p.id, gh: [] });
+      const gh = [...k.gh.filter(g => g.local || y.gh.some(z => z.d === g.d)), ...y.gh.filter(z => !k.gh.some(g => !g.local && g.d === z.d))].slice(0, 7);
+      for (const x of ['n', 'i', 'k', 'c', 'ref', 'sansmem', 'col']) if (y[x] === undefined) delete k[x]; else k[x] = y[x]; k.gh = gh; k.c ||= [];
+      const la2 = new Map(m.map(z => [z.u, z.t])); S.mem = S.mem.filter(z => !(z.cl === k.u && z.who === p.id && !la2.has(z.u))); for (const z of m) { const a = S.mem.find(w => w.u === z.u && w.cl === k.u); if (a) a.t = z.t; else S.mem.push({ id: S.nid++, who: p.id, cl: k.u, u: z.u, t: z.t }); }
+    }
+  }
   for (const k of REGLAGES) { const v = d.reglages[k]; if (v === undefined || stable(p[k] ?? null) === stable(v)) continue; p[k] = v; bouge = true; }
   return bouge;
 }
-export const reperes = d => Object.fromEntries([...d.chats, ...d.mem].map(({ _, ...x }) => [x.u, empreinte(x)]));
+export const reperes = d => Object.fromEntries([...d.chats, ...d.mem, ...d.cls || []].map(({ _, ...x }) => [x.u, empreinte(x)]));
 
 /** Vrai si l'appareil a du nouveau à envoyer. */
 export const change = (S, p) => { const d = extraire(S, p); return stable(d.reglages) !== stable(p.sy.reglages ?? null) || stable(reperes(d)) !== stable(p.sy.base ?? null); };
@@ -103,15 +121,19 @@ export async function echanger({ S, p, id, distant, libre, garder }) {
     const l = await distant.lire(), code = p().sy?.code;
     if (!code) return null;
     if (l && !l.donnees && p().sy.le) throw new Error('arret');    // copie supprimée depuis un autre appareil
-    const la = l?.donnees ? await dechiffrer(l.donnees, code, id) : { reglages: {}, chats: [], mem: [] };
+    const la = l?.donnees ? await dechiffrer(l.donnees, code, id) : { reglages: {}, chats: [], mem: [], cls: [] };
     if (la.v > 1) throw new Error('version');
     if (!libre() || p().sy?.code !== code) return null;                                     // la personne écrit ou l'IA répond : plus tard
     // À partir d'ici et jusqu'à garder(), rien d'autre ne peut modifier les données : tout se fait d'un trait.
     // Si la copie en ligne a disparu, l'appareil la refait : son absence n'efface rien.
-    const q = p(), etat = S(), ici = extraire(etat, q), b = l?.donnees && q.sy.base || {}, r = { v: 1, reglages: fusionReglages(l?.donnees && q.sy.reglages, ici.reglages, la.reglages), chats: fusion(b, ici.chats, la.chats), mem: fusion(b, ici.mem, la.mem) };
-    const bouge = poser(etat, q, r), d = { v: 1, ...extraire(etat, q) }, pareil = l?.donnees && stable({ ...d, chats: [], mem: [] }) === stable({ ...la, chats: [], mem: [] }) && stable(reperes(d)) === stable(reperes(la));
+    const q = p(), etat = S(), ici = extraire(etat, q), b = l?.donnees && q.sy.base || {};
+    // Ce que cet appareil ne suit pas repart tel quel : les autres le gardent. Une version d'avant ne connaît pas les classeurs : ceux d'ici restent.
+    const non = refuses(etat, q), passe = { chats: la.chats.filter(c => non.has(c.cl)), cls: (la.cls || []).filter(k => non.has(k.u)) }; la.chats = la.chats.filter(c => !non.has(c.cl));
+    const cls = la.cls ? fusion(b, ici.cls, la.cls.filter(k => !non.has(k.u)), undefined, fusionClasseur) : ici.cls;
+    const r = { v: 1, cls, reglages: fusionReglages(l?.donnees && q.sy.reglages, ici.reglages, la.reglages), chats: fusion(b, ici.chats, la.chats), mem: fusion(b, ici.mem, la.mem) };
+    const bouge = poser(etat, q, r), d = { v: 1, ...extraire(etat, q) }, pareil = l?.donnees && la.cls && stable({ ...d, chats: [], mem: [], cls: [] }) === stable({ ...la, chats: [], mem: [], cls: [] }) && stable(reperes(d)) === stable(reperes({ ...la, cls: la.cls.filter(k => !non.has(k.u)) }));
     if (!garder()) throw new Error('plein');
-    if (!pareil && !await distant.ecrire(await chiffrer(d, code, id), l?.version)) continue; // un autre appareil vient d'écrire
+    if (!pareil && !await distant.ecrire(await chiffrer({ ...d, chats: [...d.chats, ...passe.chats], cls: [...d.cls, ...passe.cls] }, code, id), l?.version)) continue; // un autre appareil vient d'écrire
     if (q.sy?.code === code) { q.sy.base = reperes(d); q.sy.reglages = d.reglages; q.sy.version = pareil ? l.version : (l?.version || 0) + 1; q.sy.le = Date.now(); garder(); }
     return bouge;
   }

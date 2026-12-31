@@ -474,16 +474,16 @@ export function atelier(o, E) {
   const M = effetsWb(o, E, { photo: r => G.photo(r), regl, web: () => webPret ? web : null, naviguer, montrer: () => { regl()[cleD()] = true; vueD = 'nav'; montrer(); } }, outilsWb(o, E, { regl, terminal, naviguer, libre: () => libre(), projet: () => vu() ? proj : null, rafraichir, plus: P, filmweb: v => M.montreClics(v) }));
   async function partir(t) {
     t.der = Date.now(); if (t.q) t.pr = prochain(t);
-    let p = t.p; if (p?.id && t.cw) try { p = await copieSeule(p, t.n); } catch (e) { console.error(e); return toast(L`« ${t.n} » n’a pas pu créer son worktree.`); }
+    const k = o.cls.de(t.cl); let p = t.p, src = ''; if (p?.id && t.cw) try { const de = p.id; p = await copieSeule(p, t.n, k?.b); src = de; } catch (e) { console.error(e); return toast(L`« ${t.n} » n’a pas pu créer son worktree.`); }
     if (E.travail) { if (t.q) t.pr = Date.now(); return; }
     shut(); start('code'); const c = conv();
-    if (p?.id) c.gh = { d: p.d, local: p.id, b: '', ch: {} };
+    if (p?.id) c.gh = { d: p.d, local: p.id, b: '', ch: {}, ...src ? { src, copie: 1 } : {} }; if (k) c.cl = k.u; c.tache = t.id;
     if (t.suite?.length) c.file = t.suite;
     rec = null; draw(); toast(t.q ? L`Tâche planifiée : ${t.n}` : t.n); post(t.m);
   }
   /** Une copie de travail neuve, sur une branche à son nom. */
-  async function copieSeule(p, n) {
-    const a = regl(), b = (a.prefixe || 'bob/') + (plat(n).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'travail') + '-' + Date.now().toString(36).slice(-5), d = await pont('copieneuve', p.id, b, true, { ou: a.copou || '', distant: !!a.copdistant, vite: !!a.copvite });
+  async function copieSeule(p, n, base = '') {
+    const a = regl(), b = (a.prefixe || 'bob/') + (plat(n).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'travail') + '-' + Date.now().toString(36).slice(-5), d = await pont('copieneuve', p.id, b, true, { ou: a.copou || '', distant: !!a.copdistant, vite: !!a.copvite, base });
     return { id: d.id, d: p.d.split('/').at(-1) + ' · ' + b.split('/').at(-1) };
   }
   if (PONT) setInterval(veiller, 1500);
@@ -609,24 +609,25 @@ export function atelier(o, E) {
   const duTerminal = async () => { try { const d = await pont('depuisterminal'); if (d) actions.atprojet(d.id, c_(d.nom)); } catch (e) { dire(e); } };
   if (PONT) setTimeout(duTerminal, 1500);
   // ---------- Page d'ouverture : où part le prochain travail ----------
-  const retenir = l => { regl().lieu = { ...l, le: Date.now() }; delete regl().lieuplus; };
+  // Le classeur montré au-dessus de la saisie reste quand la personne prend un de ses dépôts, ou aucun.
+  const retenir = l => { const k = E.S.v === 'home' && o.cls.ici(), garde = k && !l.cl && (l.sans || k.gh.some(g => memeLieu(g, l))); regl().lieu = { ...l, ...garde ? { cl: k.u } : {}, le: Date.now() }; delete regl().lieuplus; };
   const memeLieu = (x, y) => (x?.local || '') === (y?.local || '') && (x?.local ? true : x?.d === y?.d);
   /** Un dossier retiré de l'ordinateur, ou ouvert sur un autre, n'est plus proposé. */
   const present = l => !l.local || PONT && (!rec || rec.some(x => x.id === l.local));
   /** Projets de la personne, le dernier utilisé d'abord : ses discussions, les dossiers ouverts, les projets GitHub. */
   function lieux() {
-    const l = E.S.chats.filter(c => c.who === E.S.cur && c.a === 'code' && c.gh && c.ms.length).map(c => ({ d: c.gh.d, local: c.gh.local, b: c.gh.b, le: c.ts || 0 }));
+    const l = E.S.chats.filter(c => c.who === E.S.cur && c.a === 'code' && c.gh && c.ms.length).map(c => ({ d: c.gh.d, local: c.gh.src || c.gh.local, b: c.gh.b, le: c.ts || 0, ...c.cl ? { cl: c.cl } : {} }));
     const r = regl().lieu; if (r && !r.sans) l.push(r);
     return [...l.sort((x, y) => y.le - x.le), ...(rec || []).map(x => ({ d: x.nom, local: x.id, le: 0 }))].filter((x, i, t) => present(x) && t.findIndex(y => memeLieu(x, y)) === i);
   }
   /** Le lieu montré au-dessus de la saisie : le dernier utilisé, sauf si la personne vient d'en choisir un autre. */
-  function lieu() {
+  function lieu(brut) {
     if (PONT && !rec) { rec = []; recents().then(() => {}); return null; }
     const l = lieux()[0], r = regl().lieu;
-    return r?.sans && !(l?.le > r.le) ? null : l || null;
+    return r?.sans && !(l?.le > r.le) ? brut ? r : null : l || null;
   }
   /** L'accès de Bob : celui du projet s'il en a un, sinon celui de partout. */
-  const accesDe = id => { const x = regl().projs?.[id]?.acces; return x ? x === 'demande' ? '' : x : regl().acces || ''; }, accesIci = () => accesDe(conv()?.gh?.local);
+  const accesDe = (id, c) => { const x = o.cls.de(c?.cl)?.acces || (regl().projs?.[id] || regl().projs?.[c?.gh?.src])?.acces; return x ? x === 'demande' ? '' : x : regl().acces || ''; }, accesIci = () => accesDe(conv()?.gh?.local, conv());
   const actions = {
     lieux() {
       const u = lieu(), l = lieux().slice(0, 12), ou = x => x.local ? rec?.find(y => y.id === x.local)?.ou || '' : 'GitHub' + (x.b ? ' · ' + x.b : '');
@@ -673,7 +674,7 @@ export function atelier(o, E) {
     atautor: () => pont('autorisations').catch(dire),
     async atoublie(id) { try { await pont('oublier', id); await recents(); } catch (e) { dire(e); } },
     async atnavvide() { try { await pont('navvide', profil()); web?.reload(); toast(L`Données du navigateur effacées`); } catch (e) { dire(e); } },
-    atneuf() { const g = conv()?.gh; if (g?.local) actions.atprojet(g.local, c_(g.d)); },
+    atneuf() { const c = conv(), g = c?.gh; if (o.cls.de(c?.cl)) return actions.clsneuve(c.cl); if (g?.local) actions.atprojet(g.local, c_(g.d)); },
     atouvre(p, n) { const f = !regl().d; regl().d = true; vueD = 'fichiers'; montrer(); if (f) draw(1); ouvrir(d_(p), +n || 0); }, atferme: p => vider().then(() => fermerOnglet(d_(p))),
     atdos(p) { p = d_(p); proj.ouverts.has(p) ? proj.ouverts.delete(p) : proj.ouverts.add(p); arbre(); },
     atvue(v) {
@@ -745,7 +746,7 @@ export function atelier(o, E) {
     atscriptok() { const x = $('#atn').value.trim(); if (!x) return; const s = regl().scripts ||= {}; s[proj.id] = [...new Set([x, ...s[proj.id] || []])].slice(0, 12); shut(); draw(1); },
     atscriptnon(x) { const s = regl().scripts; s[proj.id] = s[proj.id].filter(y => y !== d_(x)); draw(1); },
     atacces() { const a = accesIci(); dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Accès de Bob`}</h1></div><div class="grp">${[['', L`Demander`, L`Vous relisez chaque modification avant qu’elle soit écrite`], ['direct', L`Écrire directement`, L`Bob modifie les fichiers tout seul ; vous pouvez revenir en arrière`]].map(([k, t, s]) => `<button class="rang" data-a="ataccesok:${k}" aria-pressed="${a === k}"><span>${t}<small>${s}</small></span>${a === k ? ic('ok') : ''}</button>`).join('')}</div><p class="soft">${o.mod()?.cli === 'codex' ? L`Avec votre abonnement ChatGPT, Codex lance ses commandes et lit les fichiers selon ses propres réglages, sans vous demander : Working Bob ne peut pas lui interdire les fichiers de clés et de mots de passe. Il n’écrit dans les fichiers que si « Écrire directement » est choisi.` : L`Une nouvelle commande demande toujours votre accord. Les fichiers de clés et de mots de passe ne sont jamais montrés à une IA.`}</p>`, 'feuille'); },
-    ataccesok(k) { const p = regl().projs?.[conv()?.gh?.local]; if (p?.acces) p.acces = k || 'demande'; else regl().acces = k; shut(); draw(1); },
+    ataccesok(k) { const z = o.cls.ici(); if (z?.acces) { z.acces = k || 'demande'; shut(); return draw(1); } const p = regl().projs?.[conv()?.gh?.local]; if (p?.acces) p.acces = k || 'demande'; else regl().acces = k; shut(); draw(1); },
     // ---------- Accepter ou annuler ce que Bob propose ----------
     async atecrit() { const c = conv(), g = c?.gh; if (!g?.local || !libre()) return; await vider(); try { for (const x of tousGh(g)) if (x.local && Object.keys(x.ch).length) { await ecrire(x, x.ch); x.ch = {}; } for (const p of Object.keys(g.av || {})) proj?.etats.delete(p); if (proj) proj.vu = ''; const ecrits = Object.keys(g.av || {}); await rafraichir(); draw(1); toast(L`Écrit dans vos fichiers`); vif(ecrits.find(p => /\.html?$/i.test(p)) || ecrits[0]); aide.ecrit(); } catch (e) { dire(e); } },
     async atretour() { const g = conv()?.gh; if (!tousGh(g).some(x => x.av) || !libre()) return; await vider(); try { for (const x of tousGh(g)) if (x.av) await revenir(x); await rafraichir(); draw(1); toast(L`Vos fichiers sont revenus comme avant`); } catch (e) { dire(e); } },
@@ -759,7 +760,7 @@ export function atelier(o, E) {
       const f = () => Object.entries(o.pro).map(([k, p]) => `<button data-a="pro:${k}">${ic(o.relie(k) ? 'ok' : 'plus')}<span><b>${o.compteIa(k) === 'codex' ? 'ChatGPT' : p.f}</b><em>${o.parOu(k)}</em></span></button>`).join('');
       return `<div class="wba"><div class="wbd">${PONT ? `<button class="btn alt" data-a="atdossier">${ic('projet')}${L`Ouvrir un dossier`}</button>` : ''}<button class="btn alt" data-a="projetsgh">${ic('code')}${L`Dépôt GitHub`}</button>${PONT && rec?.length ? `<button class="btn alt" data-a="nuitneuf">${ic('horloge')}${L`Confier pour la nuit`}</button>` : ''}${regl().visite ? '' : `<button class="btn alt" data-a="visite:0">${ic('etoiles')}${L`Visite guidée`}</button>`}</div>${PONT ? N.accueil() : ''}${PONT && !o.mod() ? `<h2>${L`IA pour coder`}</h2><div class="wbi">${f()}<button data-a="besoin">${ic('cube')}<span><b>${L`Installer Bob`}</b><em>${L`Gratuit, sur cet appareil`}</em></span></button></div>` : ''}</div>`;
     },
-    relit, ctx, cmdCli, apres: aide.apres, faire: a => FAIRE[a]?.(), vu, vif, montrer, vider, libre, copieSeule, ouvertIci: id => vu() && !!id && proj?.id === id, lancer: (x, b, autre, fil, signal) => b && regl().sanslocal ? Promise.reject(new Error('Commands are turned off on this computer. Do not ask again.')) : lancer(x, b, autre, fil, signal), rafraichir, saisie, actions, fichiers() { regl().d = true; vueD = 'fichiers'; montrer(); }, taille: () => peindre(), direct: id => (id ? accesDe(id) : accesIci()) === 'direct', regl, lieux,
+    relit, ctx, cmdCli, apres: aide.apres, faire: a => FAIRE[a]?.(), vu, vif, montrer, vider, libre, copieSeule, ouvertIci: id => vu() && !!id && proj?.id === id, lancer: (x, b, autre, fil, signal) => b && regl().sanslocal ? Promise.reject(new Error('Commands are turned off on this computer. Do not ask again.')) : lancer(x, b, autre, fil, signal), rafraichir, saisie, actions, fichiers() { regl().d = true; vueD = 'fichiers'; montrer(); }, taille: () => peindre(), direct: (id, c) => (id ? accesDe(id, c) : accesIci()) === 'direct', regl, lieux,
     chercher: (q, id) => pont('chercher', id || proj.id, q),
     /** Un nom de fichier cité par Bob : son chemin dans le projet ouvert, s'il n'y en a qu'un. */
     fichierDe(p) { if (!vu() || !proj?.l) return ''; const q = p.replace(/^\.?\//, ''), l = proj.l.filter(x => x.p === q || x.p.endsWith('/' + q)); const e = l.find(x => x.p === q) || (l.length === 1 ? l[0] : null); return e && !secret(e.p) ? e.p : ''; }, large: () => la() && droit() && innerWidth < 1400,

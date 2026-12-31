@@ -176,12 +176,12 @@ export function outilsWb(o, E, { regl, terminal, naviguer, libre, projet, rafrai
 
     // ---------- Groupes de discussions ----------
     grouper(i) {
-      const c = discussion(i); if (!c) return; const l = [...new Set(E.S.chats.filter(x => x.who === E.S.cur && x.grp).map(x => x.grp))].sort((a, b) => a.localeCompare(b));
+      const c = discussion(i); if (!c) return; const l = [...new Set(E.S.chats.filter(x => x.who === E.S.cur && x.grp && (x.cl || '') === (c.cl || '')).map(x => x.grp))].sort((a, b) => a.localeCompare(b));
       dlg(`${tete(L`Ranger dans un groupe`)}<div class="grp">${l.map(g => `<button class="rang" data-a="grpmet:${i}:${c_(g)}" aria-pressed="${c.grp === g}"><span>${esc(g)}</span>${c.grp === g ? ic('ok') : ''}</button>`).join('')}<button class="rang" data-a="grpmet:${i}" aria-pressed="${!c.grp}"><span>${L`Aucun groupe`}</span>${c.grp ? '' : ic('ok')}</button></div><label><b>${L`Nouveau groupe`}</b><input type="text" id="grn" maxlength="40" autocomplete="off"></label>${btn('grpneuf:' + i, L`Créer`)}`, 'feuille');
     },
     grpmet(i, g = '') { const c = discussion(i); if (!c) return; if (g) c.grp = d_(g); else delete c.grp; shut(); draw(1); }, grpneuf(i) { const g = $('#grn').value.trim(); if (!g) return $('#grn').focus(); actions.grpmet(i, c_(g)); },
-    grpgere(g) { const n = d_(g); dlg(`<h1 id="dt">${L`Groupe`}</h1><label><b>${L`Nom`}</b><input type="text" id="grn" maxlength="40" value="${esc(n)}" autocomplete="off"></label>${btn('grpnom:' + g, L`Renommer`)}${btn('grpdefait:' + g, L`Défaire le groupe`, 'alt')}<p class="soft">${L`Les discussions restent, elles reprennent leur place dans le menu.`}</p>${fermerBtn()}`); },
-    grpnom(g) { const n = $('#grn').value.trim(); if (!n) return; for (const c of E.S.chats) if (c.who === E.S.cur && c.grp === d_(g)) c.grp = n; shut(); draw(1); }, grpdefait(g) { for (const c of E.S.chats) if (c.who === E.S.cur && c.grp === d_(g)) delete c.grp; shut(); draw(1); },
+    grpgere(g, u = '') { const n = d_(g); dlg(`<h1 id="dt">${L`Groupe`}</h1><label><b>${L`Nom`}</b><input type="text" id="grn" maxlength="40" value="${esc(n)}" autocomplete="off"></label>${btn(`grpnom:${g}:${u}`, L`Renommer`)}${btn(`grpdefait:${g}:${u}`, L`Défaire le groupe`, 'alt')}<p class="soft">${L`Les discussions restent, elles reprennent leur place dans le menu.`}</p>${fermerBtn()}`); },
+    grpnom(g, u = '') { const n = $('#grn').value.trim(); if (!n) return; for (const c of E.S.chats) if (c.who === E.S.cur && c.grp === d_(g) && (c.cl || '') === u) c.grp = n; shut(); draw(1); }, grpdefait(g, u = '') { for (const c of E.S.chats) if (c.who === E.S.cur && c.grp === d_(g) && (c.cl || '') === u) delete c.grp; shut(); draw(1); },
 
     // ---------- Fenêtre à part, lien invité ----------
     async detacher(i) { shut(); save(); await o.sauver(); if (PONT) return pont('detacher', +i).catch(dire); if (!open(location.pathname + '?fil=' + +i, '_blank', 'popup,width=760,height=820')) toast(L`Le navigateur a bloqué la fenêtre.`); },
