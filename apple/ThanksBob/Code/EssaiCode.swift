@@ -173,8 +173,11 @@ enum EssaiCode {
         let bin = (dossier as NSString).deletingLastPathComponent + "/.local/bin"; _ = try? await c.lancer("mkdir -p '\(bin)' && [ ! -e '\(bin)/claude' ] && cp '\(dossier)/../faux-claude' '\(bin)/claude' && chmod +x '\(bin)/claude'", dossier: dossier)
         await c.chercherAbonnements(); let abo = c.iasAbonnees.first; voir("abonnement trouvé", abo?.abo == .claude, "\(c.abonnements)")
         if let abo, let p = c.donnees.projets.first {
-            let f = Fil(projet: p.id); c.donnees.fils.append(f); c.changer(f.id) { $0.modele = abo.id }; c.aller(f.id); c.envoyer("Ajoute une ligne", dans: f.id); await attendre(30) { !c.occupe(f.id) }
-            let r = c.fil?.messages.last; voir("réponse de l’abonnement", r?.texte == "C’est fait." && r?.bilan?.map(\.p) == ["note.txt"] && r?.suite == .ecrit && c.fil?.sessions?["claude"]?.id == "s-1", "\(String(describing: r))"); await photo("abonnement")
+            let f = Fil(projet: p.id); c.donnees.fils.append(f); c.changer(f.id) { $0.modele = abo.id }; c.aller(f.id); c.changerProjet(p.id) { $0.direct = false }; c.aise.outilsVus = nil; c.envoyer("Ajoute une ligne", dans: f.id)
+            await attendre(20) { c.question != nil }; voir("accord avant le premier travail de l’abonnement", c.question?.carte == true && c.question?.titre.contains("Claude Code") == true, c.question?.titre ?? "-"); await photo("abonnement-accord"); c.repondre(true)
+            await attendre(20) { c.question?.dit == "echo salut" }; voir("carte pour une commande de Claude Code", c.question?.dit == "echo salut" && c.question?.carte == true, c.question?.dit ?? c.cours[f.id]?.direct ?? "-"); await photo("abonnement-commande"); c.repondre(true); await attendre(30) { !c.occupe(f.id) }
+            let r = c.fil?.messages.last; voir("réponse de l’abonnement", r?.texte == "C’est fait." && r?.bilan?.map(\.p) == ["note.txt"] && r?.suite == .attente && c.fil?.attente["note.txt"]?.h == "deux\n" && c.fil?.sessions?["claude"]?.id == "s-1", "\(String(describing: r))"); await photo("abonnement")
+            let pas = try? await c.lire("note.txt"); voir("rien d’écrit avant l’accord", pas?.e == "absent"); await c.accepter(f.id); let la = try? await c.lire("note.txt"); voir("modification de Claude Code gardée", la?.h == "deux\n" && c.fil?.attente.isEmpty == true, "\(String(describing: la))")
             c.changer(f.id) { $0.mode = .plan }; c.envoyer("Et ensuite ?", dans: f.id); await attendre(30) { !c.occupe(f.id) }; voir("mode plan de l’abonnement", c.fil?.messages.last?.bilan == nil && c.fil?.messages.last?.plan == true, "occupé \(c.occupe(f.id)) direct \(c.cours[f.id]?.direct ?? "-") prévu \(c.cours[f.id]?.prevu?.ia ?? "-") ias \(c.iasAbonnees.count) \(String(describing: c.fil?.messages.last))")
             if let f = c.fil { let l = Chantier.lien(f); voir("lien à partager", l?.url.hasPrefix("https://app.thanksbob.app/invite.html#") == true && l?.coupe == 0); print("ESSAI LIEN \(l?.url ?? "")") }
             // Le compteur dit la dernière étape, avec la vraie limite ; le résumé se fait dans l'outil, d'un bouton puis tout seul.
@@ -189,6 +192,7 @@ enum EssaiCode {
             let apresU = c.journalTotal.total(.mois).tout.u; voir("utilisation hors de Bob", apresU.c == avantU.c + 2_400_000 && c.donnees.journal.jours.values.allSatisfy { $0["cli-claude~claude-opus-5-6"] == nil }, "\(avantU) \(apresU)"); await photo("utilisation-totale")
             let refus = await c.relierCompte(.anthropic, "sk-ant-api03-" + String(repeating: "a", count: 30)); voir("clé ordinaire refusée pour un compte entier", refus != nil)
             c.neplusCompter(); c.aise.outils = nil; c.aller(f.id)
+            c.envoyer("Sans demander", dans: f.id); await attendre(15) { !c.occupe(f.id) }; voir("outil sans règles arrêté", c.fil?.messages.last?.panne == true && c.fil?.messages.last?.texte.contains("règles d’accès") == true, c.fil?.messages.last?.texte ?? "-")
             _ = try? await c.lancer("rm -f note.txt '\(bin)/claude'", dossier: dossier); c.supprimer(f.id); c.abonnements = []
         }
         await confort(c); await yap(c)

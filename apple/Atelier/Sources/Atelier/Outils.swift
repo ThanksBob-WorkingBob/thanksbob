@@ -54,6 +54,11 @@ public final class OutilsCode: @unchecked Sendable {
         return fait ? "Done, written on disk." : "Done. The change waits for the approval of the person: it is not on disk yet."
     }
 
+    /// Une modification demandée par un outil d'abonnement : le chemin est déjà le bon. Faux : le fichier avait déjà ce texte.
+    public func garder(_ p: String, _ h: String) async throws -> Bool {
+        if Depot.secret(p) { throw Panne(Accords.secret) }; let t = try await terrain.contenu(p); guard t != h else { return false }; _ = try await poser(p, t, h); return true
+    }
+
     @Sendable public func executer(_ nom: String, _ a: J) async throws -> String {
         let absent = Panne("This file does not exist.")
         switch nom {

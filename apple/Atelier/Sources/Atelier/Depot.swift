@@ -142,6 +142,15 @@ public enum Depot {
     public struct Differences: Codable, Hashable, Sendable { public var plus = 0, moins = 0, l: [Ligne] = []; public init(plus: Int = 0, moins: Int = 0, l: [Ligne] = []) { self.plus = plus; self.moins = moins; self.l = l } }
     /// Un passage changé : ligne de départ dans le texte d'avant, lignes retirées, lignes ajoutées.
     public struct Morceau: Hashable, Sendable { public var a: Int, moins: [String], plus: [String] }
+    /// Deux versions d'un même texte réunies, si elles ne changent pas les mêmes lignes. Rien : elles se touchent.
+    public static func reunir(_ base: String, _ nous: String, _ eux: String) -> String? {
+        if nous == eux || eux == base { return nous }; if nous == base { return eux }
+        let a = morceaux(base, nous), b = morceaux(base, eux)
+        if a.contains(where: { x in b.contains { x.a <= $0.a + $0.moins.count && $0.a <= x.a + x.moins.count } }) { return nil }
+        let l = base.components(separatedBy: "\n"); var r: [String] = [], i = 0
+        for m in (a + b).sorted(by: { $0.a < $1.a }) { r += l[i..<m.a]; r += m.plus; i = m.a + m.moins.count }
+        return (r + l[i...]).joined(separator: "\n")
+    }
     public static func morceaux(_ avant: String, _ apres: String) -> [Morceau] {
         let x = avant.components(separatedBy: "\n"), y = apres.components(separatedBy: "\n")
         var d = 0, f = 0; while d < x.count, d < y.count, x[d] == y[d] { d += 1 }; while f < x.count - d, f < y.count - d, x[x.count - 1 - f] == y[y.count - 1 - f] { f += 1 }

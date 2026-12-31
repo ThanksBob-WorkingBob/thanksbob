@@ -35,7 +35,7 @@ struct Confort: Codable, Equatable {
     var acces: String?, tirer: Bool?, sanslocal: Bool?, guides: String?, sanscredit: Bool?, difcote: Bool?, difesp: Bool?, difouvert: Bool?, difcoul: String?, difpan: Bool?, fusion: String?, fusionDer: String?, prici: Bool?
     /// Lignes du menu, détails de la discussion, copies de travail.
     var lignefil: [String]?, lignefilplus: [String]?, sanscarte: [String]?, copou: String?, copdistant: Bool?, copvite: Bool?, copfils: Bool?, copfusion: Bool?, copjours: Int?
-    var tabia: String?, compet: String?, sanspoints: Bool?, outils: [String: ReglagesOutil]?, sansusage: [String]?, groupefond: Bool?, compactfond: Bool?, etapesvieux: Bool?
+    var tabia: String?, compet: String?, sanspoints: Bool?, outils: [String: ReglagesOutil]?, outilsVus: [String]?, sansusage: [String]?, groupefond: Bool?, compactfond: Bool?, etapesvieux: Bool?
     /// Les skills relues (leur empreinte), éteintes, prises seulement sur appel, et ce que les corrections ont appris.
     var skok: [String: String]?, skoff: [String: Bool]?, skman: [String: Bool]?, skapp: [String: Skill.Appris]?, sansskauto: Bool?
     /// Les touches choisies par la personne, par commande, et l'endroit où elles répondent.

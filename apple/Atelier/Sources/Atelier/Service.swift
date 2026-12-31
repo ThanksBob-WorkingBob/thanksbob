@@ -33,9 +33,13 @@ public enum Demande: Codable, Sendable {
     case nuitVoir(String, String?), nuitConfier(Travail, String), nuitSuivre([Travail]), nuitReprendre(Travail, String), nuitEffacer(Travail, String?)
     /// Terminal : numéro, dossier (nil : dossier personnel), commande (nil : session de la personne), colonnes, lignes.
     case ouvrir(Int, String?, String?, Int, Int), taper(Int, Data), taille(Int, Int, Int), lu(Int, Int), arreter(Int)
+    /// Ce que l'outil peut faire sans la personne (outil, valeurs en JSON, dossiers, lecture seule, écrit directement, commandes permises), et les fichiers secrets d'un dépôt.
+    case avis(String, String, [String], Bool, Bool, Bool), secrets(String)
+    /// Une ligne pour l'outil qui travaille, puis la fin de la conversation.
+    case dire(Int, Data), clore(Int)
 }
 public struct Boite<T: Codable>: Codable { public var v: T; public init(_ v: T) { self.v = v } }
-public struct AbonneDit: Codable, Sendable { public var session: String?, modele: String?, ecrit: Bool, effort: String?, plus: [String], reglages: ReglagesOutil?; public init(session: String?, modele: String?, ecrit: Bool, effort: String?, plus: [String], reglages: ReglagesOutil? = nil) { self.reglages = reglages; self.session = session; self.modele = modele; self.ecrit = ecrit; self.effort = effort; self.plus = plus } }
+public struct AbonneDit: Codable, Sendable { public var session: String?, modele: String?, ecrit: Bool, effort: String?, ultra: Bool, plus: [String], reglages: ReglagesOutil?; public init(session: String?, modele: String?, ecrit: Bool, effort: String?, ultra: Bool = false, plus: [String], reglages: ReglagesOutil? = nil) { self.reglages = reglages; self.ultra = ultra; self.session = session; self.modele = modele; self.ecrit = ecrit; self.effort = effort; self.plus = plus } }
 public struct Rien: Codable, Sendable { public init() {} }
 
 public final class Serviteur: NSObject, ServiceAtelier, @unchecked Sendable {
@@ -56,11 +60,19 @@ public final class Serviteur: NSObject, ServiceAtelier, @unchecked Sendable {
         case .taille(let n, let c, let l): return rendre { self.un(n)?.taille(c, l); return Rien() }
         case .lu(let n, let o): return rendre { self.un(n)?.lu(o); return Rien() }
         case .arreter(let n): return rendre { self.un(n)?.arreter(); self.verrou.withLock { self.outils[n] }?.arreter(); return Rien() }
+        case .dire(let n, let t): return rendre { self.verrou.withLock { self.outils[n] }?.ecrire(t); return Rien() }
+        case .clore(let n):
+            return rendre {
+                guard let x = self.verrou.withLock({ self.outils[n] }) else { return Rien() }; x.clore()
+                DispatchQueue.global().asyncAfter(deadline: .now() + 5) { if self.verrou.withLock({ self.outils[n] === x }) { x.arreter() } }; return Rien()
+            }
         default: break
         }
         DispatchQueue.global(qos: .userInitiated).async {
             switch d {
             case .racine(let c): rendre { try Machine.racine(c) }
+            case .avis(let o, let e, let l, let lit, let direct, let com): rendre { Accords.avisIci(Permission(id: "", outil: o, e: J.lire(e) ?? [:], geste: ""), l, lecture: lit, direct: direct, commandes: com) }
+            case .secrets(let c): rendre { try Accords.secrets(c) }
             case .liste(let c): rendre { try Machine.liste(c) }
             case .lire(let c, let p): rendre { try Machine.lire(c, p) }
             case .octets(let c, let p): rendre { try Machine.octets(c, p) }
@@ -120,10 +132,10 @@ public final class Serviteur: NSObject, ServiceAtelier, @unchecked Sendable {
     }
     private func un(_ n: Int) -> Pseudo? { verrou.withLock { pty[n] } }
     private func repondre(_ n: Int, _ o: Abonnement, _ c: String, _ v: AbonneDit, _ m: String) throws {
-        guard let p = o.programme(v.reglages?.commande) else { throw Panne("outil") }; let r = try Machine.racine(c), a = try o.valeurs(session: v.session, modele: v.modele, ecrit: v.ecrit, effort: v.effort, plus: v.plus.map(Machine.racine), reglages: v.reglages)
+        guard let p = o.programme(v.reglages?.commande) else { throw Panne("outil") }; let r = try Machine.racine(c), a = try o.valeurs(session: v.session, modele: v.modele, ecrit: v.ecrit, effort: v.effort, ultra: v.ultra, plus: v.plus.map(Machine.racine), reglages: v.reglages)
         let e = { [weak self] in self?.lien?.remoteObjectProxy as? EcouteAtelier }; xpc_transaction_begin()
         do {
-            let x = try Coureur(p, a, dossier: r, env: o.environnement(p, v.reglages), entree: Data(m.utf8), recu: { e()?.recu(n, $0) }, fin: { [weak self] code, err in
+            let x = try Coureur(p, a, dossier: r, env: o.environnement(p, v.reglages), entree: o == .claude ? Accords.demande(m) : Data(m.utf8), ouverte: o == .claude, recu: { e()?.recu(n, $0) }, fin: { [weak self] code, err in
                 // Une panne s'explique avec les derniers mots de l'outil, dans la même forme que ses lignes.
                 if code != 0, !err.isEmpty, let d = try? JSONEncoder().encode(["bob_erreur": String(err.suffix(600))]) { e()?.recu(n, Data([10]) + d + Data([10])) }
                 self?.verrou.withLock { self?.outils[n] = nil }; e()?.fini(n, Int(code)); xpc_transaction_end()

@@ -62,6 +62,8 @@ struct Fil: Codable, Identifiable, Hashable {
     /// Ce que Claude Code ou Codex a déjà vu de cette discussion.
     struct Memoire: Codable, Hashable { var id: String, jusqua: Int }
     var sessions: [String: Memoire]?
+    /// Les modifications de chaque outil qui attendaient l'accord à la fin de sa dernière réponse.
+    var attendus: [String: [String]]?
     /// Son nom choisi, son rangement, et quand elle revient si elle est reportée.
     var nom: String?, epingle: Bool?, range: Bool?, revient: Date?, groupe: String?
     /// La collection où elle a été mise sans passer par un classeur. Dans un classeur, c'est la sienne qui compte.
@@ -98,6 +100,8 @@ struct SauvegardeCode: Codable, Equatable {
     var regles: String?, docs: String?, mcp: [ServeurMCP]?, taches: [Tache]?
     /// La suite proposée dans l'éditeur, l'IA des petites demandes, et la lecture des réponses à voix haute.
     var completion: Bool?, petite: String?, voixHaute: Bool?
+    /// Plusieurs Claude ensemble, avec Claude Code.
+    var ultra: Bool?
     /// La barre de voix et ce qui a été dit.
     var voix: ReglagesVoix?, yaps: [Yap]?
     var confort: Confort?
@@ -123,6 +127,10 @@ struct IA: Identifiable, Hashable {
     /// L'abonnement qui répond, et son modèle s'il est choisi.
     var abo: Abonnement?
     var modele: String?
+    /// Ses niveaux de réflexion, quand l'outil les dit.
+    var niveaux: [String]?
+    /// Ultracode : Claude Code partage le travail entre plusieurs Claude. Les petits Claude ne savent pas le faire.
+    var ultra: Bool { abo == .claude && modele?.contains("haiku") != true }
     var surCeMac: Bool { chez == nil && abo == nil }
     var candidate: Candidate { Candidate(id: id, nom: nom, api: api, chez: chez, mo: mo, fenetre: fenetre) }
     /// Place de lecture, en tokens.
@@ -169,6 +177,8 @@ final class Chantier {
     private(set) var questions: [Question] = []
     var question: Question? { questions.first }
     /// Quand la demande du haut est arrivée : un clic déjà parti ne vaut pas accord.
+    /// Un accord donné vaut pour la même commande dans le même dépôt, jusqu'à la fermeture.
+    @ObservationIgnored var sures: Set<String> = []
     @ObservationIgnored private var questionVue = Date.distantPast
     var annonce: String? { didSet { defaire = nil } }
     /// Le bouton « Annuler » de l'annonce. À poser après elle.
@@ -480,9 +490,10 @@ final class Chantier {
         do {
             let r: Ecrits = try await Liaison.commune.faire(.ecrire(c, [Ecriture(p: q, h: t.h, s: Machine.empreinte(t.garde))]))
             guard r.change.isEmpty else { ecart = p; return }
-            textes[p]?.garde = t.h; await relireGit()
+            textes[p]?.garde = t.h; direCodage(r); await relireGit()
         } catch { dire(error) }
     }
+    func direCodage(_ r: Ecrits) { if let p = r.convertis?.first { let n = (p as NSString).lastPathComponent; annonce = L("\(n) contient un caractère que son codage ne sait pas écrire : il est maintenant enregistré en UTF-8.") } }
     func nouveauFichier(_ p: String) async {
         guard let (c, q) = ou(p), Depot.correct(q) else { annonce = L("Ce nom n’est pas possible."); return }
         do {
@@ -558,7 +569,7 @@ final class Chantier {
     /// Lance une commande dans le projet et garde ce qu'elle dit. Rend nil si la personne refuse.
     func lancer(_ c: String, dossier: String, deBob: Bool = false, fil: UUID? = nil) async throws -> Sortie? {
         guard Machine.commandeSure(c) else { throw Atelier.Panne("This command must be a single visible line, 2000 characters at most.") }
-        if deBob { guard await demander(L("Lancer cette commande ?"), c + "\n\n" + L("Bob la demande. Elle s’exécute sur votre Mac, dans le dossier du dépôt."), oui: L("Lancer"), fil: fil, carte: true) else { return nil } }
+        if deBob, !sures.contains(dossier + "\0" + c) { guard await demander(L("Lancer cette commande ?"), c + "\n\n" + L("Bob la demande. Elle s’exécute sur votre Mac, dans le dossier du dépôt."), oui: L("Lancer"), fil: fil, carte: true) else { return nil }; sures.insert(dossier + "\0" + c) }
         let k = Commande(c, deBob); commandes.append(k); if commandes.count > 60 { commandes.removeFirst() }
         donnees.bas = true; session = nil
         do {
@@ -583,6 +594,14 @@ final class Chantier {
     /// Celle qui est choisie, hors mode Auto.
     var ia: IA? { let l = ias; return l.first { $0.id == donnees.modele } ?? Prix.conseillee(l.compactMap(\.api)).flatMap { a in l.first { $0.api == a } } ?? l.last }
     func effort(_ x: IA) -> Effort { donnees.efforts[x.id] ?? .medium }
+    /// Les niveaux d'une IA, reliée par une clé ou par un abonnement.
+    func efforts(_ x: IA) -> [Effort] {
+        if let a = x.api { return Prix.efforts(a) }; guard let o = x.abo else { return [] }
+        if let l = x.niveaux { return Effort.allCases.filter { l.contains($0.rawValue) } }
+        return Prix.efforts(o == .codex ? x.modele ?? "gpt-6.2-sol" : ["opus": "claude-opus-5-6", "sonnet": "claude-sonnet-5-6", "haiku": "claude-haiku-5-5"][x.modele ?? "opus"] ?? x.modele!)
+    }
+    /// Le niveau choisi pour un abonnement. Rien : l'outil garde son propre réglage.
+    func effortVoulu(_ x: IA) -> Effort? { donnees.efforts[x.id].flatMap { efforts(x).contains($0) ? $0 : nil } }
     func brancher(_ f: Fournisseur, _ cle: String) async -> String? {
         guard f.forme(cle) else { return L("Cette clé n’a pas la bonne forme.") }
         do {

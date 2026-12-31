@@ -7488,5 +7488,110 @@
   "Browser des Computers",
   "パソコンのブラウザー",
   "컴퓨터의 브라우저"
+ ],
+ "Sans votre accord, %@ ne peut pas répondre.": [
+  "Without your permission, %1$@ can’t answer.",
+  "Sin tu permiso, %1$@ no puede responder.",
+  "Ohne Ihre Zustimmung kann %1$@ nicht antworten.",
+  "許可がないと、%1$@ は回答できません。",
+  "동의하지 않으면 %1$@이(가) 답변할 수 없습니다."
+ ],
+ "Laisser %@ travailler avec votre abonnement ?": [
+  "Let %1$@ work with your subscription?",
+  "¿Dejar que %1$@ trabaje con tu suscripción?",
+  "%1$@ mit Ihrem Abo arbeiten lassen?",
+  "%1$@ にサブスクリプションを使って作業させますか？",
+  "%1$@이(가) 내 구독으로 작업하도록 할까요?"
+ ],
+ "%@ peut lire les fichiers de clés et de mots de passe de « %@ ».": [
+  "%1$@ can read the files of keys and passwords in “%2$@”.",
+  "%1$@ puede leer los archivos de claves y contraseñas de «%2$@».",
+  "%1$@ kann die Dateien mit Schlüsseln und Passwörtern in „%2$@“ lesen.",
+  "%1$@は「%2$@」の鍵やパスワードのファイルを読めます。",
+  "%1$@이(가) ‘%2$@’의 키와 비밀번호 파일을 읽을 수 있습니다."
+ ],
+ "%@ veut lancer cette commande dans « %@ ».": [
+  "%1$@ wants to run this command in “%2$@”.",
+  "%1$@ quiere ejecutar este comando en «%2$@».",
+  "%1$@ möchte diesen Befehl in „%2$@“ ausführen.",
+  "%1$@が「%2$@」でこのコマンドを実行しようとしています。",
+  "%1$@이(가) ‘%2$@’에서 이 명령을 실행하려고 합니다."
+ ],
+ "%@ veut utiliser « %@ ».": [
+  "%1$@ wants to use “%2$@”.",
+  "%1$@ quiere usar «%2$@».",
+  "%1$@ möchte „%2$@“ verwenden.",
+  "%1$@が「%2$@」を使おうとしています。",
+  "%1$@이(가) ‘%2$@’을(를) 사용하려고 합니다."
+ ],
+ "Ultracode est allumé : plusieurs Claude travaillent ensemble.": [
+  "Ultracode is on: several Claudes work together.",
+  "Ultracode está encendido: varios Claude trabajan juntos.",
+  "Ultracode ist an: Mehrere Claudes arbeiten zusammen.",
+  "Ultracodeがオンです。複数のClaudeが協力して作業します。",
+  "Ultracode가 켜져 있습니다. 여러 Claude가 함께 일합니다."
+ ],
+ "%@ contient un caractère que son codage ne sait pas écrire : il est maintenant enregistré en UTF-8.": [
+  "%1$@ contains a character its encoding cannot write: it is now saved as UTF-8.",
+  "%1$@ contiene un carácter que su codificación no puede escribir: ahora se guarda en UTF-8.",
+  "%1$@ enthält ein Zeichen, das seine Kodierung nicht schreiben kann: Die Datei wird jetzt als UTF-8 gespeichert.",
+  "%1$@ には元の文字コードで書けない文字があります。UTF-8 で保存されるようになりました。",
+  "%1$@에 원래 인코딩으로 쓸 수 없는 문자가 있습니다. 이제 UTF-8로 저장됩니다."
+ ],
+ "Celle de l’outil": [
+  "The tool’s own",
+  "La de la herramienta",
+  "Die des Werkzeugs",
+  "ツールの設定",
+  "도구의 설정"
+ ],
+ "Plusieurs Claude se partagent le travail. Pour les gros chantiers : votre limite part bien plus vite.": [
+  "Several Claudes share the work. For big jobs: your limit is used up much faster.",
+  "Varios Claude se reparten el trabajo. Para grandes tareas: su límite se gasta mucho más rápido.",
+  "Mehrere Claudes teilen sich die Arbeit. Für große Vorhaben: Ihr Limit ist viel schneller aufgebraucht.",
+  "複数のClaudeが作業を分担します。大きな作業向けです。利用上限はずっと早く減ります。",
+  "여러 Claude가 일을 나눕니다. 큰 작업용이며, 한도가 훨씬 빨리 줄어듭니다."
+ ],
+ "Working Bob lance %@, installé sur ce Mac. Il lit le dépôt ouvert, sauf les fichiers de clés et de mots de passe. Il ne modifie un fichier et ne lance une commande qu’avec votre accord, selon le réglage « Accès ». Vos messages partent chez son éditeur.": [
+  "Working Bob runs %@, installed on this Mac. It reads the open repository, except files of keys and passwords. It changes a file or runs a command only with your agreement, following the “Access” setting. Your messages go to its publisher.",
+  "Working Bob inicia %@, instalado en este Mac. Lee el repositorio abierto, salvo los archivos de claves y contraseñas. Solo modifica un archivo o ejecuta un comando con su acuerdo, según el ajuste «Acceso». Sus mensajes van a su editor.",
+  "Working Bob startet %@, das auf diesem Mac installiert ist. Es liest das geöffnete Repository, außer Dateien mit Schlüsseln und Passwörtern. Es ändert eine Datei oder führt einen Befehl nur mit Ihrer Zustimmung aus, gemäß der Einstellung „Zugang“. Ihre Nachrichten gehen an seinen Herausgeber.",
+  "Working Bobは、このMacにインストールされた%@を起動します。開いているリポジトリを読みますが、鍵やパスワードのファイルは読みません。ファイルの変更とコマンドの実行は、「アクセス」の設定に従い、あなたの同意があるときだけ行います。メッセージは提供元に送られます。",
+  "Working Bob이 이 Mac에 설치된 %@을(를) 실행합니다. 열린 저장소를 읽지만, 키와 비밀번호 파일은 읽지 않습니다. ‘접근’ 설정에 따라 사용자의 동의가 있을 때만 파일을 수정하거나 명령을 실행합니다. 메시지는 제공업체로 전송됩니다."
+ ],
+ "Working Bob lance %@, installé sur ce Mac. Il lit le dépôt ouvert et y lance des commandes selon ses propres réglages, sans passer par Working Bob. Il n’y écrit que si le réglage « Accès » est sur « Écrire directement ». Vos messages partent chez son éditeur.": [
+  "Working Bob runs %@, installed on this Mac. It reads the open repository and runs commands there by its own settings, without going through Working Bob. It writes there only if the “Access” setting is on “Write directly”. Your messages go to its publisher.",
+  "Working Bob inicia %@, instalado en este Mac. Lee el repositorio abierto y ejecuta comandos en él según sus propios ajustes, sin pasar por Working Bob. Solo escribe en él si el ajuste «Acceso» está en «Escribir directamente». Sus mensajes van a su editor.",
+  "Working Bob startet %@, das auf diesem Mac installiert ist. Es liest das geöffnete Repository und führt dort Befehle nach seinen eigenen Einstellungen aus, ohne Working Bob. Es schreibt dort nur, wenn die Einstellung „Zugang“ auf „Direkt schreiben“ steht. Ihre Nachrichten gehen an seinen Herausgeber.",
+  "Working Bobは、このMacにインストールされた%@を起動します。開いているリポジトリを読み、Working Bobを通さず、それ自体の設定でコマンドを実行します。書き込むのは、「アクセス」の設定が「直接書き込む」のときだけです。メッセージは提供元に送られます。",
+  "Working Bob이 이 Mac에 설치된 %@을(를) 실행합니다. 열린 저장소를 읽고, Working Bob을 거치지 않고 자체 설정에 따라 명령을 실행합니다. ‘접근’ 설정이 ‘바로 쓰기’일 때만 저장소에 씁니다. 메시지는 제공업체로 전송됩니다."
+ ],
+ "Working Bob ne peut pas les lui interdire : %@ lit les fichiers et lance des commandes selon ses propres réglages, sans vous demander. Fichiers concernés : %@. Pour qu’aucune IA ne les voie, choisissez Claude ou une IA à clé.": [
+  "Working Bob cannot keep it away from them: %@ reads files and runs commands by its own settings, without asking you. Files concerned: %@. So that no AI sees them, choose Claude or an AI with a key.",
+  "Working Bob no puede prohibírselos: %@ lee los archivos y ejecuta comandos según sus propios ajustes, sin preguntarle. Archivos afectados: %@. Para que ninguna IA los vea, elija Claude o una IA con clave.",
+  "Working Bob kann sie ihm nicht verbieten: %@ liest Dateien und führt Befehle nach seinen eigenen Einstellungen aus, ohne Sie zu fragen. Betroffene Dateien: %@. Damit keine KI sie sieht, wählen Sie Claude oder eine KI mit Schlüssel.",
+  "Working Bobはこれを禁止できません。%@はそれ自体の設定に従い、確認なしでファイルを読みコマンドを実行します。対象のファイル：%@。どのAIにも見せないためには、Claudeまたはキーで使うAIを選んでください。",
+  "Working Bob은 이를 막을 수 없습니다. %@은(는) 자체 설정에 따라 묻지 않고 파일을 읽고 명령을 실행합니다. 해당 파일: %@. 어떤 AI도 보지 못하게 하려면 Claude 또는 키를 사용하는 AI를 선택하세요."
+ ],
+ "%@ n’a pas suivi les règles d’accès de Working Bob : je l’ai arrêté. Mettez-le à jour, puis réessayez.": [
+  "%@ did not follow Working Bob’s access rules: I stopped it. Update it, then try again.",
+  "%@ no ha seguido las reglas de acceso de Working Bob: lo he detenido. Actualícelo y vuelva a intentarlo.",
+  "%@ hat die Zugriffsregeln von Working Bob nicht befolgt: Ich habe es angehalten. Aktualisieren Sie es und versuchen Sie es erneut.",
+  "%@がWorking Bobのアクセス規則に従わなかったため、停止しました。更新してから、もう一度お試しください。",
+  "%@이(가) Working Bob의 접근 규칙을 따르지 않아 중지했습니다. 업데이트한 뒤 다시 시도하세요."
+ ],
+ "%@ ne répond pas. Réessayez ; si cela dure, reconnectez-le dans Paramètres, Fournisseurs.": [
+  "%@ is not answering. Try again; if it lasts, sign in again in Settings, Providers.",
+  "%@ no responde. Vuelva a intentarlo; si continúa, vuelva a conectarlo en Ajustes, Proveedores.",
+  "%@ antwortet nicht. Versuchen Sie es erneut; wenn es anhält, melden Sie sich in Einstellungen, Anbieter neu an.",
+  "%@が応答しません。もう一度お試しください。続く場合は、設定の「提供元」で再ログインしてください。",
+  "%@이(가) 응답하지 않습니다. 다시 시도하세요. 계속되면 설정의 제공업체에서 다시 로그인하세요."
+ ],
+ "Ce qui sera vraiment lancé :": [
+  "What will really run:",
+  "Lo que se ejecutará de verdad:",
+  "Was wirklich ausgeführt wird:",
+  "実際に実行される内容：",
+  "실제로 실행될 내용:"
  ]
 }

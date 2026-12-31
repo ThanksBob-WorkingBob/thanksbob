@@ -104,7 +104,7 @@ extension Chantier {
         case "concours": if projet != nil, !occupe(fil?.id) { concours = true }
         case "acces": if let p = projet, !occupe(fil?.id) { changerAcces(p) }
         case "effortplus", "effortmoins":
-            guard let x = ia else { return }; let l = x.api.map(Prix.efforts) ?? Effort.allCases; guard let i = l.firstIndex(of: effort(x)), l.indices.contains(i + (k == "effortplus" ? 1 : -1)) else { return }
+            guard let x = ia else { return }; let l = efforts(x); guard let i = l.firstIndex(of: effort(x)), l.indices.contains(i + (k == "effortplus" ? 1 : -1)) else { return }
             let e = l[i + (k == "effortplus" ? 1 : -1)]; donnees.efforts[x.id] = e; annonce = L("Réflexion : \(e.nom)")
         case "terminal": donnees.bas.toggle(); if donnees.bas, sessions.isEmpty { terminal() }
         case "neufterm": terminal()

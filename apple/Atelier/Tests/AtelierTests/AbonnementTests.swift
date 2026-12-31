@@ -3,7 +3,7 @@ import XCTest
 
 final class AbonnementTests: XCTestCase {
     func testValeurs() throws {
-        XCTAssertTrue(try Abonnement.claude.valeurs(ecrit: false).contains("plan")); XCTAssertEqual(try Abonnement.codex.valeurs(session: "abc", ecrit: false).prefix(5), ["exec", "--sandbox", "read-only", "resume", "abc"])
+        let a = try Abonnement.claude.valeurs(ecrit: true, ultra: true).joined(separator: " "); XCTAssertTrue(a.contains("--permission-prompt-tool stdio --permission-mode default") && a.contains("--allowedTools Workflow") && a.contains("Read(**/.env)") && a.contains(#""ultracode":true"#)); XCTAssertFalse(a.contains("acceptEdits")); XCTAssertEqual(try Abonnement.codex.valeurs(session: "abc", ecrit: false).prefix(5), ["exec", "--sandbox", "read-only", "resume", "abc"])
         XCTAssertThrowsError(try Abonnement.claude.valeurs(session: "a; rm -rf", ecrit: true)); XCTAssertThrowsError(try Abonnement.codex.valeurs(modele: "x y", ecrit: true))
     }
     func testLignes() {
@@ -16,6 +16,7 @@ final class AbonnementTests: XCTestCase {
         XCTAssertEqual(Abonnement.connecte(1, "Not logged in"), false); XCTAssertEqual(Abonnement.connecte(0, "Logged in using ChatGPT"), true); XCTAssertNil(Abonnement.connecte(2, "unknown command"))
         XCTAssertEqual(Abonnement.modelesCodex(#"{"models":[{"slug":"m1","display_name":"M1"},{"slug":"m2","visibility":"hide"}]}"#).map(\.id), ["m1"])
     }
+    func testNiveaux() { XCTAssertEqual(Abonnement.modelesCodex(#"{"models":[{"slug":"m1","supported_reasoning_levels":[{"effort":"low"},"high"]}]}"#)[0].eff, ["low", "high"]) }
     func testMemoire() {
         let c = Abonnement.claude, e = c.lire(#"{"type":"assistant","message":{"model":"claude-x","content":[],"usage":{"input_tokens":4,"cache_read_input_tokens":160000,"cache_creation_input_tokens":3000,"output_tokens":996}}}"#); XCTAssertEqual(e?.lu, 164_000); XCTAssertEqual(e?.par, "claude-x")
         XCTAssertNil(c.lire(#"{"type":"assistant","parent_tool_use_id":"t","message":{"model":"claude-h","content":[],"usage":{"input_tokens":9}}}"#))

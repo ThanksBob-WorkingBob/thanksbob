@@ -18,7 +18,7 @@ final class TerrainProjet: Terrain {
     private var attente: [String: Attente] { f?.attente ?? [:] }
     var connus: Set<String> { tous.union(attente.filter { $0.value.h != nil }.keys).subtracting(attente.filter { $0.value.h == nil }.keys) }
     var enAttente: Bool { !attente.isEmpty }
-    private func disque(_ p: String) async throws -> Lecture {
+    func disque(_ p: String) async throws -> Lecture {
         guard let f, let (d, q) = c.ou(p, f) else { throw Atelier.Panne("This path is not possible.") }
         let l: Lecture = try await Liaison.commune.faire(.lire(d, [q]), [Lecture].self).first ?? Lecture(e: "absent")
         if let e = l.e, e != "absent" { throw Atelier.Panne("This file cannot be read (\(e == "gros" ? "too big" : e == "binaire" ? "not a text" : "refused")).") }
@@ -80,7 +80,7 @@ extension Chantier {
                 if let panne { throw panne }
                 var non = Ecrits(); non.change = r.change.map { x.pre + $0 }; return non
             }
-            faits.append((x.projet.chemin, r.avant)); tout.avant += r.avant.map { Ecriture(p: x.pre + $0.p, h: $0.h, s: $0.s) }
+            direCodage(r); faits.append((x.projet.chemin, r.avant)); tout.avant += r.avant.map { Ecriture(p: x.pre + $0.p, h: $0.h, s: $0.s) }
         }
         return tout
     }
@@ -281,7 +281,7 @@ extension Chantier {
     private final class Boite_: @unchecked Sendable { var compte = MessageCode.Compte(), lu = 0 }
     /// L'IA répond hors du fil principal ; les comptes se font dessus, tout de suite.
     nonisolated static func surPrincipal<T: Sendable>(_ f: @MainActor () -> T) -> T { Thread.isMainThread ? MainActor.assumeIsolated(f) : DispatchQueue.main.sync { MainActor.assumeIsolated(f) } }
-    private func finir(_ o: OutilsCode, _ t: TerrainProjet, _ id: UUID, _ m: inout MessageCode) async {
+    func finir(_ o: OutilsCode, _ t: TerrainProjet, _ id: UUID, _ m: inout MessageCode) async {
         let b = await o.bilan(); guard !b.isEmpty else { return }
         m.bilan = b
         if t.direct { m.suite = .ecrit; m.avant = Array(t.origine.values) } else { m.suite = .attente }

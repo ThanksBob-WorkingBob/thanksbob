@@ -12,20 +12,23 @@ public enum Abonnement: String, Codable, CaseIterable, Sendable, Identifiable {
     public var connecter: String { let p = "PATH=\"$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH\" "; return p + (self == .claude ? "claude auth login" : "codex login") }
     private static let sur = R(#"^[\w.:\-\[\]/]{1,80}$"#)
 
-    public struct Modele: Codable, Hashable, Sendable { public var id: String, nom: String; public init(id: String, nom: String) { self.id = id; self.nom = nom } }
+    public struct Modele: Codable, Hashable, Sendable { public var id: String, nom: String, eff: [String]?; public init(id: String, nom: String, eff: [String]? = nil) { self.id = id; self.nom = nom; self.eff = eff } }
     /// Ce qu'il y a sur le Mac. `connecte` vaut nil quand l'outil ne sait pas le dire.
     public struct Etat: Codable, Hashable, Sendable { public var outil: Abonnement, version: String, connecte: Bool?, modeles: [Modele] }
 
     /// Ce qui suit le nom du programme. Le message part par l'entrée, jamais dans la ligne de commande.
-    public func valeurs(session: String? = nil, modele: String? = nil, ecrit: Bool, effort: String? = nil, plus: [String] = [], reglages: ReglagesOutil? = nil) throws -> [String] {
+    public func valeurs(session: String? = nil, modele: String? = nil, ecrit: Bool, effort: String? = nil, ultra: Bool = false, plus: [String] = [], reglages: ReglagesOutil? = nil) throws -> [String] {
         let modele = modele ?? reglages?.modele.flatMap { $0.isEmpty ? nil : $0 }, libres = Preferences.options(reglages?.options ?? "")
         for x in [session, modele, effort] { if let x, !Self.sur.trouve(x) { throw Panne("commande") } }
         let d = plus.flatMap { ["--add-dir", $0] }
         func option(_ n: String, _ v: String?) -> [String] { v.map { [n, $0] } ?? [] }
         var l: [String]
         if self == .claude {
-            l = ["-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--permission-mode", ecrit ? "acceptEdits" : "plan"]
-            l += option("--model", modele); l += option("--effort", effort); l += d; l += option("--resume", session); return l + libres
+            // La demande part par l'entrée, et chaque permission revient par la sortie (Accords.swift) : aucun mode n'écrit seul.
+            l = ["-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--input-format", "stream-json", "--permission-prompt-tool", "stdio", "--permission-mode", "default"]
+            l += option("--model", modele); l += option("--effort", effort); if ultra { l += ["--allowedTools", "Workflow"] }; l += ["--disallowedTools"] + Accords.interdits; l += d; l += option("--resume", session)
+            // Les règles viennent après les options de la personne : elles gardent le dernier mot.
+            return l + libres + ["--permission-mode", "default", "--settings", Accords.reglages(ultra: ultra)]
         }
         // La lecture seule se dit aussi quand une discussion reprend : sans cela, Codex garderait le droit d'écrire.
         l = ["exec", "--sandbox", ecrit ? "workspace-write" : "read-only"] + d
@@ -35,7 +38,10 @@ public enum Abonnement: String, Codable, CaseIterable, Sendable, Identifiable {
     /// Ce qu'une ligne de l'outil apprend.
     public struct Ligne: Equatable, Sendable { public var session: String?, texte: String?, neuf = false, gestes: [String] = [], fin = false, reponse: String?, erreur: String?, u: Tokens?, dernier: String?, limite: Date?
         /// Ce que l'IA avait en tête à cette étape, quelle IA, et tout ce qu'elle peut garder.
-        public var lu: Int?, par: String?, max: Int?; public init() {} }
+        public var lu: Int?, par: String?, max: Int?
+        /// Une permission demandée, une autre demande de l'outil, les outils lancés (numéro, nom, fichier) et ceux qui ont abouti.
+        public var permission: Permission?, controle: String?, lances: [Geste] = [], aboutis: [String] = []; public init() {} }
+    public struct Geste: Equatable, Sendable { public var id: String, nom: String, fichier: String }
     private static func court(_ t: String?, _ n: Int = 160) -> String { String((t ?? "").split(whereSeparator: \.isWhitespace).joined(separator: " ").prefix(n)) }
     private static func usage(_ u: J?) -> Tokens { Tokens(i: u?["input_tokens"]?.int ?? 0, c: u?["cache_read_input_tokens"]?.int ?? 0, w: u?["cache_creation_input_tokens"]?.int ?? 0, o: u?["output_tokens"]?.int ?? 0) }
     /// La mémoire de l'IA, dite par Claude Code IA par IA. `m` : celle qui a répondu.
@@ -51,8 +57,14 @@ public enum Abonnement: String, Codable, CaseIterable, Sendable, Identifiable {
             case "system": guard d["subtype"] == "init" else { return nil }; r.session = d["session_id"]?.string
             case "stream_event":
                 let e = d["event"]; if e?["type"] == "content_block_delta", e?["delta"]?["type"] == "text_delta" { r.texte = e?["delta"]?["text"]?.string } else if e?["type"] == "message_start" { r.neuf = true } else { return nil }
+            case "control_request":
+                let q = d["request"], i = d["request_id"]?.string ?? ""; guard q?["subtype"] == "can_use_tool" else { r.controle = i; return r }
+                r.permission = Permission(id: i, outil: q?["tool_name"]?.string ?? "", e: q?["input"].flatMap { $0.estObjet ? $0 : nil } ?? [:], geste: q?["tool_use_id"]?.string ?? "")
+            case "user":
+                r.aboutis = (d["message"]?["content"]?.array ?? []).filter { $0["type"] == "tool_result" && $0["is_error"] != true }.compactMap { $0["tool_use_id"]?.string }; if r.aboutis.isEmpty { return nil }
             case "assistant":
                 for b in d["message"]?["content"]?.array ?? [] where b["type"] == "tool_use" {
+                    r.lances.append(Geste(id: b["id"]?.string ?? "", nom: b["name"]?.string ?? "", fichier: Accords.fichier(b["input"] ?? [:])))
                     var sur = ""; for k in ["description", "pattern", "command", "file_path"] { if let t = b["input"]?[k]?.string { sur = t } }
                     r.gestes.append(Self.court((b["name"]?.string ?? "") + " " + sur))
                 }
@@ -85,7 +97,7 @@ public enum Abonnement: String, Codable, CaseIterable, Sendable, Identifiable {
     /// Les IA de l'abonnement ChatGPT, dans la liste que Codex garde sur l'ordinateur.
     static func modelesCodex(_ t: String) -> [Modele] {
         var l: [Modele] = []
-        for m in J.lire(t)?["models"]?.array ?? [] where l.count < 20 { guard let i = m["slug"]?.string, sur.trouve(i), !["hide", "none"].contains(m["visibility"]?.string ?? "") else { continue }; l.append(Modele(id: i, nom: String((m["display_name"]?.string ?? i).prefix(60)))) }
+        for m in J.lire(t)?["models"]?.array ?? [] where l.count < 20 { guard let i = m["slug"]?.string, sur.trouve(i), !["hide", "none"].contains(m["visibility"]?.string ?? "") else { continue }; l.append(Modele(id: i, nom: String((m["display_name"]?.string ?? i).prefix(60)), eff: m["supported_reasoning_levels"]?.array.map { $0.compactMap { $0["effort"]?.string ?? $0.string } })) }
         return l
     }
 }
@@ -119,9 +131,10 @@ extension Abonnement {
 
 /// Un programme qui parle pendant qu'il travaille.
 public final class Coureur: @unchecked Sendable {
-    private let p = Process(), v = NSLock(), vers: FileHandle; private var fini = false
+    private let p = Process(), v = NSLock(), vers: FileHandle, file = DispatchQueue(label: "entree"); private var fini = false
     /// Pour une conversation avec le programme : son entrée est restée ouverte.
-    func ecrire(_ d: Data) { try? vers.write(contentsOf: d) }
+    func ecrire(_ d: Data) { file.async { [self] in try? vers.write(contentsOf: d) } }
+    func clore() { file.async { [self] in try? vers.close() } }
     /// `recu` rend la sortie au fil de l'eau, `fin` le code et les derniers mots de la sortie d'erreur.
     init(_ prog: String, _ a: [String], dossier: String?, env: [String: String], entree: Data, ouverte: Bool = false, recu: @escaping (Data) -> Void, fin: @escaping (Int32, String) -> Void) throws {
         let i = Pipe(), o = Pipe(), e = Pipe(); vers = i.fileHandleForWriting; p.executableURL = URL(fileURLWithPath: prog); p.arguments = a; p.environment = env; p.standardInput = i; p.standardOutput = o; p.standardError = e
@@ -130,7 +143,7 @@ public final class Coureur: @unchecked Sendable {
         #if os(macOS)
         _ = fcntl(i.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1)
         #endif
-        DispatchQueue.global().async { try? i.fileHandleForWriting.write(contentsOf: entree); if !ouverte { try? i.fileHandleForWriting.close() } }
+        file.async { try? i.fileHandleForWriting.write(contentsOf: entree); if !ouverte { try? i.fileHandleForWriting.close() } }
         DispatchQueue.global().async { [self] in
             nonisolated(unsafe) var err = Data(); let g = DispatchGroup()
             DispatchQueue.global().async(group: g) { while true { let d = e.fileHandleForReading.availableData; if d.isEmpty { break }; err = Data((err + d).suffix(4000)) } }

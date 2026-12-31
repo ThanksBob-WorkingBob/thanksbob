@@ -13,10 +13,10 @@ import Glibc
 public struct Trouve: Codable, Hashable, Sendable { public var p: String, n: Int, t: String; public init(p: String, n: Int, t: String) { self.p = p; self.n = n; self.t = t } }
 /// `fin` : code de sortie, ou nil si la commande tourne encore.
 public struct Sortie: Codable, Hashable, Sendable { public var fin: Int?, t: String; public init(fin: Int?, t: String) { self.fin = fin; self.t = t } }
-public struct Lecture: Codable, Sendable { public var h: String?, s: String?, e: String?; public init(h: String? = nil, s: String? = nil, e: String? = nil) { self.h = h; self.s = s; self.e = e } }
+public struct Lecture: Codable, Sendable { public var h: String?, s: String?, e: String?, c: Codage?; public init(h: String? = nil, s: String? = nil, e: String? = nil, c: Codage? = nil) { self.h = h; self.s = s; self.e = e; self.c = c } }
 public struct Ecriture: Codable, Hashable, Sendable { public var p: String, h: String?, s: String; public init(p: String, h: String?, s: String) { self.p = p; self.h = h; self.s = s } }
-/// `change` : fichiers modifiés entre-temps, rien n'a été écrit. Sinon `avant` : de quoi revenir en arrière.
-public struct Ecrits: Codable, Sendable { public var change: [String] = [], avant: [Ecriture] = []; public init() {} }
+/// `convertis` : fichiers passés en UTF-8, leur codage ne savait pas écrire un caractère. `change` : fichiers modifiés entre-temps, rien n'a été écrit. Sinon `avant` : de quoi revenir en arrière.
+public struct Ecrits: Codable, Sendable { public var change: [String] = [], avant: [Ecriture] = [], convertis: [String]?; public init() {} }
 public struct EtatGit: Codable, Equatable, Sendable { public struct F: Codable, Hashable, Sendable, Identifiable { public var e: String, p: String; public var id: String { p } }; public var branche = "", branches: [String] = [], fichiers: [F] = []; public init() {} }
 public struct Liste: Codable, Sendable { public var l: [Fichier] = [], plein = false }
 
@@ -56,8 +56,8 @@ public enum Machine {
         var s = stat(); guard stat(f, &s) == 0, s.st_mode & S_IFMT == S_IFREG else { return Lecture(e: "absent") }
         if s.st_size > gros { return Lecture(e: "gros") }
         guard let d = FileManager.default.contents(atPath: f) else { return Lecture(e: "refuse") }
-        guard !d.contains(0), let h = String(validating: d, as: UTF8.self) else { return Lecture(e: "binaire") }
-        return Lecture(h: h, s: empreinte(h))
+        guard let (h, c) = Codage.lire(d) else { return Lecture(e: "binaire") }
+        return Lecture(h: h, s: empreinte(h), c: c)
     }
 
     public static func liste(_ c: String) throws -> Liste {
@@ -77,23 +77,25 @@ public enum Machine {
     public static func lire(_ c: String, _ ps: [String]) throws -> [Lecture] { let r = try racine(c); return ps.prefix(500).map { p in (try? place(r, p)).map(texte) ?? Lecture(e: "absent") } }
     /// Écrit plusieurs fichiers, ou aucun : `s` est l'empreinte attendue (vide : le fichier n'existe pas encore), `h` nul le retire.
     public static func ecrire(_ c: String, _ l: [Ecriture]) throws -> Ecrits {
-        let r = try racine(c); var s = Ecrits(), vus: [(f: String, av: String?, x: Ecriture)] = []
+        let r = try racine(c); var s = Ecrits(), vus: [(f: String, av: String?, x: Ecriture, c: Codage)] = []
         for x in l {
             guard (x.h?.utf8.count ?? 0) <= gros * 2 else { throw Panne("chemin") }
             let f = try place(r, x.p), t = texte(f)
             if t.e != nil && t.e != "absent" || (t.s ?? "") != x.s || t.e == "absent" && genre(f, suivre: false) != nil { s.change.append(x.p) }
-            vus.append((f, t.h, x))
+            vus.append((f, t.h, x, t.c ?? .utf8))
         }
         guard s.change.isEmpty else { return s }
-        func poser(_ f: String, _ h: String?) throws {
+        func poser(_ f: String, _ h: String?, _ c: Codage) throws {
             guard let h else { if genre(f) != nil { try FileManager.default.removeItem(atPath: f) }; return }
             try FileManager.default.createDirectory(atPath: (f as NSString).deletingLastPathComponent, withIntermediateDirectories: true)
-            // Le même fichier, réécrit : ses droits restent.
-            if genre(f) != nil, let o = FileHandle(forWritingAtPath: f) { defer { try? o.close() }; try o.truncate(atOffset: 0); try o.write(contentsOf: Data(h.utf8)) } else { try Data(h.utf8).write(to: URL(fileURLWithPath: f)) }
+            // Chaque fichier garde son codage. Le même fichier, réécrit : ses droits restent.
+            let d = c.ecrire(h) ?? Data(h.utf8)
+            if genre(f) != nil, let o = FileHandle(forWritingAtPath: f) { defer { try? o.close() }; try o.truncate(atOffset: 0); try o.write(contentsOf: d) } else { try d.write(to: URL(fileURLWithPath: f)) }
         }
         var faits = 0
-        do { for v in vus { faits += 1; try poser(v.f, v.x.h) } } catch { for v in vus.prefix(faits) { try? poser(v.f, v.av) }; throw Panne("ecriture") }
+        do { for v in vus { faits += 1; try poser(v.f, v.x.h, v.c) } } catch { for v in vus.prefix(faits) { try? poser(v.f, v.av, v.c) }; throw Panne("ecriture") }
         s.avant = vus.map { Ecriture(p: $0.x.p, h: $0.av, s: $0.x.h.map(empreinte) ?? "") }
+        let l = vus.filter { v in v.x.h.map { v.c.ecrire($0) == nil } ?? false }.map(\.x.p); if !l.isEmpty { s.convertis = l }
         return s
     }
     public static func renommer(_ c: String, _ a: String, _ b: String) throws {

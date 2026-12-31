@@ -585,7 +585,8 @@ private struct Saisie: View {
                         label: { Label(direct ? L("Écrit directement") : L("Demande avant d’écrire"), systemImage: direct ? "bolt" : "lock") }.disabled(c.occupe(fil?.id)).repere(.accord)
                 } else { Label(L("Demande avant d’écrire"), systemImage: "lock").repere(.accord) }
                 Spacer()
-                if let v = c.aise.effortvue, !c.auto, let x = c.ia, x.abo != nil || x.api.map({ !Prix.efforts($0).isEmpty }) == true { ReflexionVue(e: c.effort(x), barres: v == "barres") }
+                if !c.auto, let x = c.ia, x.ultra, c.donnees.ultra == true { Button("Ultracode") { choixIA = true }.bold().help(L("Ultracode est allumé : plusieurs Claude travaillent ensemble.")) }
+                if let v = c.aise.effortvue, !c.auto, let x = c.ia, !c.efforts(x).isEmpty, x.abo == nil || c.effortVoulu(x) != nil { ReflexionVue(e: c.effort(x), barres: v == "barres") }
                 if let fil, c.aCompacter(fil) { Button { c.compacter(fil.id) } label: { Label(L("Compacter"), systemImage: "arrow.down.right.and.arrow.up.left").fixedSize() }.layoutPriority(1).help(L("Résumer la discussion pour faire de la place")) }
                 if let fil, let k = fil.contexte { Button { contexte = true } label: { let r = c.aise.reste == true ? max(0, 1 - k.part) : k.part; Label(r < 0.01 ? "< 1 %" : r.formatted(.percent.precision(.fractionLength(0))), systemImage: "circle.dotted") }.help(L("Contexte")).popover(isPresented: $contexte) { ContexteVue(fil: fil) } }
             }

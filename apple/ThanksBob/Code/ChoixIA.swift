@@ -89,6 +89,10 @@ struct ChoixIA: View {
         }
         .buttonStyle(.plain).keyboardShortcut(touche.map { KeyboardShortcut(KeyEquivalent(Character($0)), modifiers: .command) }).accessibilityAddTraits(choisie ? .isSelected : [])
     }
+    private func note(_ t: String) -> some View { Text(t).font(.wb(size: 11.5)).foregroundStyle(Palette.doux).fixedSize(horizontal: false, vertical: true) }
+    private func niveau(_ t: String, _ oui: Bool, _ a: @escaping () -> Void) -> some View {
+        Button(action: a) { HStack { Text(t); Spacer(); if oui { Image(systemName: "checkmark") } }.padding(.horizontal, 9).frame(height: 32).background(oui ? Palette.touche : .clear, in: .rect(cornerRadius: 8)).contentShape(.rect) }.buttonStyle(.plain).accessibilityAddTraits(oui ? .isSelected : [])
+    }
     private var droite: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack { Text(c.auto ? L("Auto") : L("Réflexion")).bold().fixedSize(); Spacer(); if !c.auto { Text(c.ia?.nom ?? "").foregroundStyle(Palette.doux).lineLimit(1) } }.frame(height: 40)
@@ -100,12 +104,20 @@ struct ChoixIA: View {
                     }
                 }
                 Text(L("Bob classe votre demande sur cet appareil, sans dépenser de token. Il compare ensuite les prix.")).font(.wb(size: 11.5)).foregroundStyle(Palette.doux)
-            } else if let x = c.ia, let a = x.api, !Prix.efforts(a).isEmpty {
-                ForEach(Prix.efforts(a)) { e in
-                    Button { c.donnees.efforts[x.id] = e } label: { HStack { Text(e.nom); Spacer(); if c.effort(x) == e { Image(systemName: "checkmark") } }.padding(.horizontal, 9).frame(height: 34).background(c.effort(x) == e ? Palette.touche : .clear, in: .rect(cornerRadius: 8)).contentShape(.rect) }.buttonStyle(.plain).accessibilityAddTraits(c.effort(x) == e ? .isSelected : [])
+            } else if let x = c.ia {
+                let l = c.efforts(x), ici = x.abo == nil ? c.effort(x) : c.effortVoulu(x)
+                if x.abo != nil, !l.isEmpty { niveau(L("Celle de l’outil"), ici == nil) { c.donnees.efforts[x.id] = nil } }
+                ForEach(l) { e in niveau(e.nom, ici == e) { c.donnees.efforts[x.id] = e } }
+                if l.isEmpty { note(L("Cette IA n’a pas de réglage de réflexion.")) } else if !x.ultra { note(L("Plus elle réfléchit, plus la réponse prend de temps et de tokens.")) }
+                if x.ultra {
+                    let oui = c.donnees.ultra == true
+                    Button { c.donnees.ultra = oui ? nil : true } label: {
+                        HStack(alignment: .top) { VStack(alignment: .leading, spacing: 2) { Text("Ultracode").bold(); note(L("Plusieurs Claude se partagent le travail. Pour les gros chantiers : votre limite part bien plus vite.")) }; Spacer(minLength: 0); if oui { Image(systemName: "checkmark") } }
+                            .multilineTextAlignment(.leading).padding(.horizontal, 9).padding(.vertical, 8).background(oui ? Palette.touche : .clear, in: .rect(cornerRadius: 8)).contentShape(.rect)
+                    }
+                    .buttonStyle(.plain).padding(.top, 4).accessibilityAddTraits(oui ? .isSelected : [])
                 }
-                Text(L("Plus elle réfléchit, plus la réponse prend de temps et de tokens.")).font(.wb(size: 11.5)).foregroundStyle(Palette.doux)
-            } else { Text(L("Cette IA n’a pas de réglage de réflexion.")).font(.wb(size: 11.5)).foregroundStyle(Palette.doux) }
+            }
             Spacer()
         }
         .font(.wb(size: 13.5)).padding(.horizontal, 13).padding(.vertical, 5)
