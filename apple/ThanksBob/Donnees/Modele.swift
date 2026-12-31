@@ -18,7 +18,9 @@ struct Modele: Identifiable, Hashable {
 
     var licence = "Apache 2.0"
     var taille: String { mo < 1000 ? String(localized: "\(mo) Mo") : String(localized: "\((Double(mo) / 1000).formatted(.number.precision(.fractionLength(1)))) Go") }
-    var adresse: URL { URL(string: "https://huggingface.co/\(depot)/resolve/main/\(fichier)")! }
+    /// Seulement pour une IA ajoutée par la personne : le lien de son fichier.
+    var lien: URL?
+    var adresse: URL { lien ?? URL(string: "https://huggingface.co/\(depot)/resolve/main/\(fichier)")! }
     var place: URL { Self.dossier.appending(path: fichier) }
     var lourde: Bool { memoire > Self.memoireAppareil }
 
@@ -45,10 +47,33 @@ struct Modele: Identifiable, Hashable {
         .init(id: "q9", nom: "Qwen3.5 9B", editeur: "Alibaba", usage: String(localized: "La plus grande"), plus: String(localized: "La plus complète pour un ordinateur avec beaucoup de mémoire."), mo: 5680, memoire: 16, gabarit: .qwen, depot: "unsloth/Qwen3.5-9B-GGUF", fichier: "Qwen3.5-9B-Q4_K_M.gguf"),
     ]
 
-    static func trouver(_ id: String) -> Modele? { catalogue.first { $0.id == id } }
+    /// Celles que la personne a ajoutées. Changées seulement par Etat, sur le fil principal.
+    nonisolated(unsafe) static var perso: [Modele] = []
+    static var toutes: [Modele] { catalogue + perso }
+    static func trouver(_ id: String) -> Modele? { toutes.first { $0.id == id } }
 
     /// Celle proposée au premier lancement : Mistral dès que la mémoire suffit.
     static var conseille: Modele {
-        trouver(memoireAppareil < 8 ? "q2" : memoireAppareil < 16 ? "m3" : "m8")!
+        { id in catalogue.first { $0.id == id }! }(memoireAppareil < 8 ? "q2" : memoireAppareil < 16 ? "m3" : "m8")
+    }
+}
+
+/// Une IA ajoutée par son lien Hugging Face, telle qu'elle est gardée.
+struct ModelePerso: Codable, Hashable {
+    var id: String, nom: String, editeur: String, lien: URL
+
+    /// Même travail que `depuisLien` (docs/js/modeles.js) : seulement un fichier GGUF de Hugging Face.
+    init?(_ t: String) {
+        guard let u = URL(string: t.trimmingCharacters(in: .whitespacesAndNewlines)), u.scheme == "https", u.host == "huggingface.co" else { return nil }
+        let p = u.path.split(separator: "/").map(String.init)
+        guard p.count >= 5, ["blob", "resolve"].contains(p[2]), let f = p.last, f.lowercased().hasSuffix(".gguf"), !p.contains("..") else { return nil }
+        var c = URLComponents(); c.scheme = "https"; c.host = "huggingface.co"; c.path = "/" + ([p[0], p[1], "resolve"] + p.dropFirst(3)).joined(separator: "/")
+        guard let l = c.url else { return nil }
+        nom = String(f.dropLast(5)); editeur = p[0]; lien = l
+        id = "x-" + nom.replacingOccurrences(of: "[^A-Za-z0-9_.-]", with: "_", options: .regularExpression)
+    }
+    var modele: Modele {
+        var m = Modele(id: id, nom: nom, editeur: editeur, usage: L("Ajoutée par vous"), plus: "", mo: 0, memoire: 0, gabarit: .fichier, depot: "", fichier: id + ".gguf")
+        m.lien = lien; return m
     }
 }

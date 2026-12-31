@@ -196,7 +196,7 @@ extension Chantier {
     }
     /// Sur ce Mac, l'IA peine ou va vite : une autre, mieux taillée, se propose une fois. Même travail que docs/js/appareil.js.
     private func tailler(_ x: IA, _ m: inout MessageCode, lettres: Int, secondes: Double, attente: Double) {
-        guard x.chez == nil, x.abo == nil, let i = Modele.trouver(x.id) else { return }; let l = Modele.catalogue.sorted { $0.mo < $1.mo }, v = Double(lettres) / max(0.1, secondes), dites = aise.iaDites ?? []
+        guard x.chez == nil, x.abo == nil, let i = Modele.trouver(x.id), i.mo > 0 else { return }; let l = Modele.catalogue.sorted { $0.mo < $1.mo }, v = Double(lettres) / max(0.1, secondes), dites = aise.iaDites ?? []
         if lettres > 60 && v < 7 || attente > 45 {
             guard !dites.contains("-" + x.id), let y = l.last(where: { $0.mo < i.mo && etat.installe($0) }) ?? (Modele.conseille.mo < i.mo ? Modele.conseille : l.first { $0.mo < i.mo }) else { return }
             m.legere = y.id; aise.iaDites = dites + ["-" + x.id]

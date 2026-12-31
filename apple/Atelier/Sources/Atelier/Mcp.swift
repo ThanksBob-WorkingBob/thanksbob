@@ -67,7 +67,11 @@ public struct ServeurMCP: Codable, Hashable, Sendable, Identifiable {
     private static func nomCmd(_ l: [String]) -> String { beau((l.dropFirst().first { !$0.hasPrefix("-") && !["run", "exec", "dlx", "tool"].contains($0) } ?? l[0]).split(separator: "/").suffix(1).joined()) }
 }
 
-public struct OutilMCP: Codable, Hashable, Sendable, Identifiable { public var nom: String, dit: String, schema: String; public var id: String { nom } }
+public struct OutilMCP: Codable, Hashable, Sendable, Identifiable {
+    public var nom: String, dit: String, schema: String; public var id: String { nom }
+    /// Il lit seulement : rien n'est envoyé ni modifié.
+    public var lecture: Bool?
+}
 
 /// Les demandes communes aux deux sortes de serveurs.
 public enum Mcp {

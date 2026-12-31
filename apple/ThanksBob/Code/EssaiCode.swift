@@ -225,6 +225,7 @@ enum EssaiCode {
         voir("serveur MCP prêt", c.serveurs.prets.first?.nom == "mcp_lune_mot", "\(c.serveurs.etats)")
         if let g = c.donnees.fils.first { let q = Task { try await c.outilPlus(g, "mcp_lune_mot", [:], note: { _ in }) }; await attendre(5) { c.question != nil }; c.repondre(true); let r = try? await q.value; voir("outil MCP", r == "lune", r ?? "rien") }
         if let s = c.serveurs.liste.first { c.serveurs.retirer(s) }; let _: Ecrits? = try? await Liaison.commune.faire(.ecrire(dossier, [Ecriture(p: "mcp.sh", h: nil, s: Machine.empreinte(f + "\n"))]))
+        await google(c)
         // Une demande programmée part à l'heure, et les autres outils se lisent.
         if let p = c.donnees.projets.first { var t = Tache(projet: p.id, demande: "Bonjour", rythme: .jour, heure: 9, minute: 0); t.prochain = Date().addingTimeInterval(-60); c.donnees.taches = [t]; let n = c.donnees.fils.count; c.partir(); await attendre(20) { c.cours.isEmpty }; voir("demande programmée", c.donnees.fils.count == n + 1 && (c.donnees.taches?.first?.prochain ?? .distantPast) > Date()); if let f = c.donnees.fils.last { c.supprimer(f.id) }; c.donnees.taches = nil }
         await c.chercherReprises(); voir("autres outils cherchés", c.reprises != nil, c.annonce ?? "")
@@ -392,6 +393,22 @@ enum EssaiCode {
         c.arreter(f.id); await attendre(10) { !c.occupe(f.id) }; voir("arrêtée : la file attend", c.files.enPause(f.id) && c.files.liste(f.id).count == 2); await photo("file-pause")
         c.reprendreFile(f.id); await attendre(30) { !c.occupe(f.id) && c.files.liste(f.id).isEmpty }; voir("file reprise dans l’ordre", c.filDe(f.id)?.messages.filter(\.deMoi).map(\.texte) == ["Un", "Trois", "Deux"], "\(c.filDe(f.id)?.messages.filter(\.deMoi).map(\.texte) ?? [])")
         c.annonce = L("Déplacée dans \("Boutique")"); c.defaire = {}; await photo("capsule"); c.annonce = nil; c.defaire = nil
+    }
+    /// Gmail avec un faux Google : lire ne demande rien, écrire attend toujours l'accord.
+    private static func google(_ c: Chantier) async {
+        guard let f = c.donnees.fils.first else { return }
+        let m = c.serveurs, avant = m.envoi; nonisolated(unsafe) var envois = 0
+        m.envoi = { q in if q.httpMethod == "POST" { envois += 1 }; return (200, Data(#"{"messages":[]}"#.utf8)) }
+        let s = ServeurMCP(nom: "Gmail", url: Google.gmail.adresse); c.donnees.mcp = [s]; await m.ouvrir(s)
+        voir("Gmail attend une connexion", m.etats[s.id] == .connexion && m.outils[s.id]?.count == 3, "\(m.etats)")
+        c.rubrique = .mcp; c.page = .reglages; await photo("google")
+        m.garder(s, Connexion(jeton: "essai", neuf: nil, fin: Date().addingTimeInterval(600), client: "", adresse: "", secret: nil)); await m.ouvrir(s)
+        let lu = try? await c.outilPlus(f, "mcp_gmail_chercher_mails", [:], note: { _ in }); voir("mails lus sans demander", lu == "No email found." && c.question == nil, lu ?? "rien")
+        let mail: J = ["destinataire": "lea@exemple.fr", "objet": "Bonjour", "texte": "À demain."]
+        let non = Task { try await c.outilPlus(f, "mcp_gmail_envoyer_mail", mail, note: { _ in }) }; await attendre(5) { c.question != nil }
+        voir("le mail se relit avant l’envoi", c.question?.dit.contains("lea@exemple.fr") == true && c.question?.dit.contains("À demain.") == true, c.question?.dit ?? "rien"); c.repondre(false); _ = try? await non.value; voir("mail refusé : rien ne part", envois == 0)
+        let oui = Task { try await c.outilPlus(f, "mcp_gmail_envoyer_mail", mail, note: { _ in }) }; await attendre(5) { c.question != nil }; c.repondre(true); let r = try? await oui.value; voir("mail envoyé après l’accord", envois == 1 && r == "Email sent.", r ?? "rien")
+        m.retirer(s); m.envoi = avant
     }
     /// Une IA par niveau du mode Auto, un serveur d'IA, puis une recherche sur Internet.
     private static func internet(_ c: Chantier) async {
@@ -622,7 +639,11 @@ enum EssaiCode {
         // L'application est Working Bob seul : aucun retour vers Thanks Bob, et la liste des IA s'ouvre depuis les réglages.
         c.rubrique = .general; c.page = .reglages; await photo("reglages")
         voir("nom de l’application", Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String == "Working Bob")
-        etat.listeIA = true; await photo("liste-ia"); etat.listeIA = false
+        voir("lien d’une IA refusé", etat.ajouter(lien: "https://huggingface.co/a/b") == nil)
+        if let m = etat.ajouter(lien: " https://huggingface.co/Acme/Petite-GGUF/blob/main/q4/Petite 1B.gguf ".replacingOccurrences(of: "te 1", with: "te%201")) {
+            voir("IA ajoutée par son lien", m.id == "x-Petite_1B" && m.editeur == "Acme" && m.adresse.absoluteString == "https://huggingface.co/Acme/Petite-GGUF/resolve/main/q4/Petite%201B.gguf" && Modele.trouver(m.id) != nil && !etat.installe(m), "\(m.id) \(m.adresse)")
+            etat.listeIA = true; await photo("liste-ia"); etat.listeIA = false; etat.oublier(m); voir("IA retirée de la liste", Modele.trouver(m.id) == nil)
+        } else { voir("IA ajoutée par son lien", false) }
         c.debrancher(.anthropic); voir("clé retirée", Trousseau.lire(.anthropic) == nil)
         dire("FIN")
     }

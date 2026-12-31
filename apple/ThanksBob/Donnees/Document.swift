@@ -64,7 +64,8 @@ enum Document {
         guard let c = i.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return true }; var o = [UInt8](repeating: 255, count: 64 * 64)
         return o.withUnsafeMutableBytes { b in guard let x = CGContext(data: b.baseAddress, width: 64, height: 64, bitsPerComponent: 8, bytesPerRow: 64, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return false }; x.setFillColor(gray: 1, alpha: 1); x.fill(CGRect(x: 0, y: 0, width: 64, height: 64)); x.interpolationQuality = .high; x.draw(c, in: CGRect(x: 0, y: 0, width: 64, height: 64)); return !b.contains { $0 < 250 } }
     }
-    private static func photo(_ d: Data) async -> String? {
+    /// Ce qui est écrit sur une image, lu sur ce Mac.
+    static func photo(_ d: Data) async -> String? {
         var lecture = RecognizeTextRequest(); lecture.recognitionLanguages = [Locale.Language(identifier: Langue.voix), Locale.Language(identifier: "en-US")]
         return try? await lecture.perform(on: d).compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n")
     }

@@ -448,7 +448,7 @@ private struct ReponseVue: View {
             if etroit, m.suite == .ecrit || m.suite == .annule { HStack(spacing: 8) { suite }.font(.wb(size: 12)) }
             HStack(spacing: 8) {
                 if !etroit { suite }
-                if let x = m.modele { Button { choix = m.choix != nil } label: { HStack(spacing: 6) { LogoIA(nom: x, cote: 16); Text(x + (m.choix.map { " · Auto · " + Auto.niveaux[$0.n] } ?? "")).lineLimit(1) } }.buttonStyle(.plain).popover(isPresented: $choix) { if let k = m.choix { VStack(alignment: .leading, spacing: 6) { Text(Auto.dire(k.p)); if k.pris == true { Text(L("Votre choix, dans les paramètres")).foregroundStyle(Palette.doux) }; if let e = k.eco, let q = k.contre { Text(L("Économie estimée") + " : " + L("\(Chiffres.argent(e)) de moins qu’avec \(q)")).foregroundStyle(Palette.doux) } }.padding(14).foregroundStyle(Palette.encre) } } }
+                if let x = m.modele { Button { choix = m.choix != nil } label: { HStack(spacing: 6) { LogoIA(nom: x, cote: 16); Text(x + (m.choix.map { " · Auto · " + Auto.niveaux[$0.n] } ?? "")).lineLimit(1) } }.buttonStyle(.plain).popover(isPresented: $choix) { if let k = m.choix { PourquoiVue(k: k, ia: x) } } }
                 if let k = m.compte, c.aise.sanscout != true { Button(L("\(Chiffres.nombre(k.u.i + k.u.c + k.u.w + k.u.o)) tokens") + (k.dollars.map { $0 > 0 && !etroit ? " · " + Chiffres.argent($0) : "" } ?? "")) { compte = true }.buttonStyle(.plain).lineLimit(1).fixedSize().popover(isPresented: $compte) { CompteVue(nom: m.modele ?? "", k: k) } }
                 if let l = m.skills { ForEach(l, id: \.self) { x in Button { c.feuilleSkill = .reponse(fil.id, m.id) } label: { Label(x.n, systemImage: "book").lineLimit(1) }.buttonStyle(.plain).help(x.a == 2 ? L("Lue par l’IA") : x.a == 1 ? L("Choisie par Bob") : L("Demandée par vous")) } }
                 Spacer()
@@ -480,6 +480,8 @@ private struct Saisie: View {
     private var serre: Bool { etroit || !c.cotes.isEmpty }
     @State private var texte = ""
     @State private var choixIA = false
+    /// Une image attend, et l'IA choisie ne lit que du texte.
+    @State private var aveugle = false
     @State private var contexte = false
     @State private var fichier = false
     @State private var piece: (nom: String, texte: String)?
@@ -634,8 +636,15 @@ private struct Saisie: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .reprendre)) { n in if texte.isEmpty, fil?.id == c.fil?.id, let t = n.object as? String { texte = t } }
         .onReceive(NotificationCenter.default.publisher(for: .citer)) { n in if fil?.id == c.fil?.id, let p = n.object as? String { texte += (texte.isEmpty || texte.hasSuffix(" ") ? "" : " ") + (p.hasPrefix("@") ? "\(p) " : "@\(p) "); appel += 1 } }
+        .confirmationDialog(L("Lire une image"), isPresented: $aveugle) {
+            if let y = voyante { Button(L("Envoyer avec \(y.nom)")) { c.donnees.modele = y.id; envoyer() } }
+            Button(L("Choisir une autre IA")) { choixIA = true }
+            Button(L("Envoyer seulement le texte de l’image")) { texteSeul() }
+            Button(L("Annuler"), role: .cancel) {}
+        } message: { Text(ditAveugle) }
         .fileImporter(isPresented: $fichier, allowedContentTypes: Document.types + [.audio, .data], allowsMultipleSelection: true) { r in if let l = try? r.get() { joindre(l) } }
     }
+    private var ditAveugle: String { let n = c.ia?.nom ?? ""; return voyante.map { L("\(n) ne lit que du texte. \($0.nom) lit aussi les images.") } ?? L("\(n) ne lit que du texte.") }
     private static func fichier(_ p: NSItemProvider) async -> URL? { await withCheckedContinuation { k in _ = p.loadObject(ofClass: URL.self) { u, _ in k.resume(returning: u) } } }
     /// Lit des fichiers choisis, collés ou déposés, l'un après l'autre. Rien ne part avant l'envoi du message.
     private func joindre(_ l: [URL]) {
@@ -648,7 +657,8 @@ private struct Saisie: View {
                 if type?.conforms(to: .audio) == true { await ecouter(u); continue }
                 c.annonce = L("Lecture de \(n)")
                 do {
-                    let d = try await Document.lire(u, voit: c.auto || c.ia?.voit == true)
+                    // Une image reste une image : si l'IA ne lit que du texte, la personne choisit au moment d'envoyer.
+                    let d = try await Document.lire(u, voit: c.auto || c.ia?.voit == true || type?.conforms(to: .image) == true)
                     images += d.images.prefix(max(0, Papiers.imagesMax - images.count)); if !d.texte.isEmpty { ajouter(n, String(d.texte.prefix(200_000))) }
                     if let k = d.coupe { dits.append(L("\(n) : pages 1 à \(String(k.0)) sur \(String(k.1)) jointes.")) }
                 } catch { dits.append(Document.dit(error, n)) }
@@ -701,11 +711,23 @@ private struct Saisie: View {
         guard texte.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, piece == nil, images.isEmpty else { c.annonce = L("Envoyez ou effacez d’abord le message en cours."); return }
         guard let e = c.files.retirer(fil.id, i) else { return }; texte = e.t; images = e.images; c.cites[fil.id] = e.repond; piece = e.piece.map { (e.nomPiece ?? "", $0) }; appel += 1
     }
+    /// Une image attend, et l'IA choisie ne lit que du texte : une autre se prend d'un bouton, le message et l'image restent.
+    private var voyante: IA? { c.autoPrend(1, seul: true, .init(projet: true, photo: true)).flatMap { $0.voit ? $0 : nil } }
+    /// L'IA ne reçoit que ce qui est écrit sur l'image, lu sur ce Mac.
+    private func texteSeul() {
+        let l = images.filter(Papiers.image); lit = true
+        Task {
+            defer { lit = false }; var t: [String] = []; for i in l { if let x = await Document.photo(i), !x.isEmpty { t.append(x) } }
+            guard !t.isEmpty else { c.annonce = L("Aucun texte trouvé sur l’image."); return }
+            images.removeAll(where: Papiers.image); ajouter(L("Image"), t.joined(separator: "\n\n")); envoyer()
+        }
+    }
     /// `inverse` : ⌘ Entrée fait l'autre choix, juste pour ce message.
     private func envoyer(inverse: Bool = false) {
         let t = texte.trimmingCharacters(in: .whitespacesAndNewlines); guard !t.isEmpty else { return }
         if piece == nil, images.isEmpty, c.agentDirect(t) { texte = ""; enCours = ""; return }
         guard !c.ias.isEmpty else { c.relier = .anthropic; return }
+        if !c.auto, let x = c.ia, !x.voit, images.contains(where: Papiers.image) { aveugle = true; return }
         if let f = fil, c.occupe(f.id) {
             if c.aise.relance == "non" { c.annonce = L("Attendez la fin de la réponse."); return }
             guard c.files.liste(f.id).count < FileAttente<UUID, Chantier.EnAttente>.max else { c.annonce = L("La file d’attente est pleine : \(String(FileAttente<UUID, Chantier.EnAttente>.max)) messages."); return }
@@ -714,6 +736,23 @@ private struct Saisie: View {
         }
         if fil == nil { let pret = c.projet != nil; c.commencer(t, piece: piece?.texte, nomPiece: piece?.nom, images: images, net: net && libre); if !pret { return } } else { c.envoyer(t, piece: piece?.texte, nomPiece: piece?.nom, images: images, dans: fil?.id, repond: fil.flatMap { c.cites.removeValue(forKey: $0.id) }, net: net && libre) }
         texte = ""; enCours = ""; piece = nil; images = []; net = false
+    }
+}
+
+/// Pourquoi le mode Auto a pris cette IA.
+private struct PourquoiVue: View {
+    let k: MessageCode.Choix, ia: String
+    private func un(_ t: String, _ v: String) -> some View { VStack(alignment: .leading, spacing: 1) { Text(t).bold(); Text(v).foregroundStyle(Palette.doux).fixedSize(horizontal: false, vertical: true) } }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(L("Pourquoi cette IA ?")).font(.headline)
+            un(L("Demande"), Auto.niveaux[k.n]); un(L("Raison"), Auto.dire(k.p))
+            if k.pris == true { un(L("Choix"), L("Votre choix, dans les paramètres")) }
+            un(L("IA qui a répondu"), ia)
+            if let r = k.rel { un(L("Remplace"), L("\(r), qui ne répondait pas")) }
+            if let e = k.eco, let q = k.contre { un(L("Économie estimée"), L("\(Chiffres.argent(e)) de moins qu’avec \(q)")) }
+        }
+        .frame(width: 280, alignment: .leading).padding(16).foregroundStyle(Palette.encre)
     }
 }
 #endif

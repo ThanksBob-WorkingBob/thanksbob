@@ -40,6 +40,13 @@ final class ServeursMac: NSObject, ASWebAuthenticationPresentationContextProvidi
     }
     func changer(_ s: ServeurMCP, _ f: (inout ServeurMCP) -> Void) { if let i = chantier?.donnees.mcp?.firstIndex(where: { $0.id == s.id }) { f(&chantier!.donnees.mcp![i]) } }
     func demander(_ s: ServeurMCP, _ m: String, _ p: J = [:]) async throws -> J {
+        if let g = Google(s) {
+            guard let a = accesGoogle(s) else { etats[s.id] = .connexion; throw Atelier.Panne("mcp", "Google asks for the agreement of the person again. The person must click “Se connecter” next to \(s.nom) in the settings, MCP page.") }
+            do {
+                let t = try await g.faire(p["name"]?.string ?? "", p["arguments"] ?? [:], jeton: a.jeton, envoyer: envoi) { d, n in try await Self.lireDrive(d, n) }
+                return ["content": .liste([["type": "text", "text": .texte(t)]])]
+            } catch let e as Atelier.Panne where e.code == "mcpcle" { etats[s.id] = .connexion; Trousseau.poser(Self.compte(s, "acces"), nil); throw Atelier.Panne("mcp", "Google asks for the agreement of the person again.") }
+        }
         if let k = s.commande {
             let env = Trousseau.lire(Self.compte(s, "env")).flatMap { try? JSONDecoder().decode([String: String].self, from: Data($0.utf8)) } ?? [:]
             let r: String = try await Liaison.commune.faire(.mcp(s.id.uuidString, k, env, m, p.ecrit)); return J.lire(r) ?? .nul
@@ -51,22 +58,52 @@ final class ServeursMac: NSObject, ASWebAuthenticationPresentationContextProvidi
         }
         let d = distants[s.id] ?? McpDistant(u, cle: cle, envoyer: envoi); distants[s.id] = d; return try await d.demander(m, p)
     }
-    private func garder(_ s: ServeurMCP, _ a: Connexion) { if let d = try? JSONEncoder().encode(a) { Trousseau.poser(Self.compte(s, "acces"), String(decoding: d, as: UTF8.self)) } }
+    func garder(_ s: ServeurMCP, _ a: Connexion) { if let d = try? JSONEncoder().encode(a) { Trousseau.poser(Self.compte(s, "acces"), String(decoding: d, as: UTF8.self)) } }
+    /// L'accès à Google, s'il est encore bon : il dure une heure.
+    private func accesGoogle(_ s: ServeurMCP) -> Connexion? {
+        guard let t = Trousseau.lire(Self.compte(s, "acces")), let a = try? JSONDecoder().decode(Connexion.self, from: Data(t.utf8)), let f = a.fin, f > Date() else { return nil }; return a
+    }
+    private static func lireDrive(_ d: Data, _ n: String) async throws -> String {
+        let u = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString), f = u.appending(path: n.replacingOccurrences(of: "/", with: "-")); defer { try? FileManager.default.removeItem(at: u) }
+        do { try FileManager.default.createDirectory(at: u, withIntermediateDirectories: true); try d.write(to: f); return try await Document.lire(f, voit: false).texte } catch { throw Atelier.Panne("mcp", "This file format cannot be read.") }
+    }
+    /// Un compte Google relie Gmail, Agenda et Drive en une fois. `encore` : l'accord a expiré, seules les applications déjà là le redemandent.
+    func relierGoogle(encore: Bool = false) async {
+        guard let c = chantier else { return }
+        let la = liste.compactMap { Google($0) }, voulues = encore ? la : Google.allCases
+        do {
+            let d = Google.partir(voulues, mail: encore ? UserDefaults.standard.string(forKey: "compte-google") : nil), r = try await revenir(d.page), (a, ok) = try Google.finir(r, etat: d.etat, voulues: voulues)
+            for g in ok {
+                let s = liste.first { Google($0) == g } ?? ServeurMCP(nom: Self.nomGoogle(g), url: g.adresse); garder(s, a); if !la.contains(g) { c.donnees.mcp = liste + [s] }; await ouvrir(s)
+            }
+            if let m = await Google.mail(a.jeton, ok, envoyer: envoi) { UserDefaults.standard.set(m, forKey: "compte-google") }
+            c.annonce = L("Relié : \(ok.map(Self.nomGoogle).joined(separator: ", "))")
+        } catch {
+            if (error as? ASWebAuthenticationSessionError)?.code != .canceledLogin { c.annonce = (error as? Atelier.Panne)?.code == "googlerien" ? L("Google n’a donné accès à aucune application.") : L("La connexion n’a pas marché. Réessayez.") }
+        }
+    }
+    static func nomGoogle(_ g: Google) -> String { switch g { case .gmail: "Gmail"; case .gagenda: L("Google Agenda"); case .gdrive: "Google Drive" } }
+    /// Ouvre la page du service, puis attend le retour de la personne.
+    private func revenir(_ u: URL) async throws -> URL {
+        try await withCheckedThrowingContinuation { k in
+            let p = ASWebAuthenticationSession(url: u, callback: .customScheme("thanksbob")) { v, e in if let v { k.resume(returning: v) } else { k.resume(throwing: e ?? CancellationError()) } }
+            p.presentationContextProvider = self; page = p; p.start()
+        }
+    }
     func ouvrir(_ s: ServeurMCP) async {
         etats[s.id] = .attend
+        if let g = Google(s) { let oui = accesGoogle(s) != nil; outils[s.id] = g.outils; etats[s.id] = oui ? .pret : .connexion; return }
         do { outils[s.id] = Mcp.outils(try await demander(s, "tools/list")); etats[s.id] = .pret }
         catch { let p = error as? Atelier.Panne; etats[s.id] = p?.code == "mcpcle" ? .connexion : .panne(p.map { $0.dit.isEmpty ? L("Ce serveur ne répond pas.") : String($0.dit.prefix(300)) } ?? L("Ce serveur ne répond pas.")) }
     }
     func toutOuvrir() async { for s in liste where etats[s.id] == nil { await ouvrir(s) } }
     /// La page du service s'ouvre ; la personne se connecte, puis revient ici.
     func connecter(_ s: ServeurMCP) async {
+        if Google(s) != nil { return await relierGoogle(encore: true) }
         guard let u = s.url.flatMap(URL.init(string:)) else { return }
         do {
             let d = try await Connexion.partir(u, portee: u.host == "huggingface.co" ? "openid profile read-mcp read-repos inference-api" : nil, envoyer: envoi)
-            let r: URL = try await withCheckedThrowingContinuation { k in
-                let p = ASWebAuthenticationSession(url: d.page, callback: .customScheme("thanksbob")) { v, e in if let v { k.resume(returning: v) } else { k.resume(throwing: e ?? CancellationError()) } }
-                p.presentationContextProvider = self; page = p; p.start()
-            }
+            let r = try await revenir(d.page)
             garder(s, try await Connexion.finir(d, r, envoyer: envoi)); distants[s.id] = nil; await ouvrir(s)
         } catch { if (error as? ASWebAuthenticationSessionError)?.code != .canceledLogin { chantier?.annonce = (error as? Atelier.Panne)?.code == "mcpconnexion" ? L("Ce service demande une clé : créez-la sur son site, puis collez-la ici.") : L("La connexion n’a pas marché. Réessayez.") } }
     }
@@ -198,9 +235,16 @@ extension Chantier {
         default:
             guard let y = serveurs.prets.first(where: { $0.nom == n }) else { return nil }
             note(Etape(.lance, "\(y.s.nom) : \(y.o.nom)"))
-            if y.s.libre != true { guard await demander(L("Laisser Bob utiliser \(y.s.nom) ?"), "\(y.o.nom)\n\n\(a.ecrit.prefix(3000))", oui: L("Autoriser"), fil: f.id, carte: true) else { return "The person refused. Do not ask again." } }
+            // Google : lire ne change rien. Un mail ou un rendez-vous attend toujours l'accord, avec son texte entier.
+            if Google(y.s) != nil { if y.o.lecture != true { guard await demander(L("Laisser Bob utiliser \(y.s.nom) ?"), Self.dictee(a), oui: L("Autoriser"), fil: f.id, carte: true) else { return "The person refused. Do not ask again." } } }
+            else if y.s.libre != true { guard await demander(L("Laisser Bob utiliser \(y.s.nom) ?"), "\(y.o.nom)\n\n\(a.ecrit.prefix(3000))", oui: L("Autoriser"), fil: f.id, carte: true) else { return "The person refused. Do not ask again." } }
             return try Mcp.texte(try await serveurs.demander(y.s, "tools/call", ["name": .texte(y.o.nom), "arguments": a]))
         }
+    }
+    /// Un mail ou un rendez-vous, tel que la personne le relit avant d'accepter.
+    static func dictee(_ a: J) -> String {
+        let n = ["destinataire": L("À"), "objet": L("Objet"), "texte": L("Texte"), "titre": L("Titre"), "debut": L("Début"), "fin": L("Fin"), "lieu": L("Lieu")]
+        return ["destinataire", "objet", "titre", "debut", "fin", "lieu", "texte"].compactMap { k in a[k]?.string.flatMap { $0.isEmpty ? nil : "\(n[k] ?? k) : \($0)" } }.joined(separator: "\n")
     }
     /// La recherche par le sens, pour la personne : le fichier, sa ligne et le début du passage.
     func chercherSens(_ q: String) async -> [(p: String, l: Int, t: String)] {

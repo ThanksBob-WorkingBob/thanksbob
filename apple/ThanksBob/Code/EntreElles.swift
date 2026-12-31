@@ -18,7 +18,7 @@ extension Chantier {
     /// Une discussion restée sur ce Mac ne part pas vers une IA en ligne.
     func partage(_ f: Fil, _ x: IA) -> Bool {
         guard !x.surCeMac else { return true }
-        let ici = Set(ias.filter(\.surCeMac).map(\.nom)).union(Modele.catalogue.map(\.nom)); return f.messages.contains { m in !m.deMoi && m.modele.map { !ici.contains($0) } == true }
+        let ici = Set(ias.filter(\.surCeMac).map(\.nom)).union(Modele.toutes.map(\.nom)); return f.messages.contains { m in !m.deMoi && m.modele.map { !ici.contains($0) } == true }
     }
     /// Les autres discussions que cette IA peut voir, la plus récente d'abord.
     func voisines(_ id: UUID, _ x: IA) -> [Fil] { aise.fils == "non" ? [] : Array(donnees.fils.filter { $0.id != id && $0.essaiDe == nil && $0.range != true && !$0.messages.isEmpty && partage($0, x) }.reversed().prefix(40)) }

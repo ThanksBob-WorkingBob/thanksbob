@@ -8601,5 +8601,355 @@
   "Ihr KI-Server antwortet nicht. Prüfen Sie, ob er eingeschaltet ist.",
   "AIサーバーが応答しません。電源が入っているか確認してください。",
   "AI 서버가 응답하지 않습니다. 켜져 있는지 확인하세요."
+ ],
+ "Gmail, Agenda et Drive": [
+  "Gmail, Calendar and Drive",
+  "Gmail, Calendar y Drive",
+  "Gmail, Kalender und Drive",
+  "Gmail、カレンダー、ドライブ",
+  "Gmail, 캘린더, Drive"
+ ],
+ "Google Agenda": [
+  "Google Calendar",
+  "Google Calendar",
+  "Google Kalender",
+  "Googleカレンダー",
+  "Google 캘린더"
+ ],
+ "À": [
+  "To",
+  "Para",
+  "An",
+  "宛先",
+  "받는 사람"
+ ],
+ "Objet": [
+  "Subject",
+  "Asunto",
+  "Betreff",
+  "件名",
+  "제목"
+ ],
+ "Début": [
+  "Start",
+  "Inicio",
+  "Beginn",
+  "開始",
+  "시작"
+ ],
+ "Fin": [
+  "End",
+  "Fin",
+  "Ende",
+  "終了",
+  "종료"
+ ],
+ "Lieu": [
+  "Place",
+  "Lugar",
+  "Ort",
+  "場所",
+  "장소"
+ ],
+ "Bob lit sans demander. Il n’envoie et n’ajoute rien sans votre accord. Google redemande le sien au bout d’une heure.": [
+  "Bob reads without asking. It never sends or adds anything without your approval. Google asks for your consent again after an hour.",
+  "Bob lee sin preguntar. No envía ni añade nada sin su permiso. Google vuelve a pedir su autorización al cabo de una hora.",
+  "Bob liest, ohne zu fragen. Ohne Ihre Zustimmung sendet er nichts und fügt nichts hinzu. Google fragt nach einer Stunde erneut nach Ihrer Zustimmung.",
+  "Bobは確認なしで読み取ります。あなたの許可なしに送信や追加をすることはありません。Googleは1時間後に再度同意を求めます。",
+  "Bob은 묻지 않고 읽습니다. 허락 없이는 아무것도 보내거나 추가하지 않습니다. Google은 한 시간 후 다시 동의를 요청합니다."
+ ],
+ "Ce que Bob y lit est envoyé à l’IA choisie.": [
+  "What Bob reads there is sent to the chosen AI.",
+  "Lo que Bob lee allí se envía a la IA elegida.",
+  "Was Bob dort liest, wird an die gewählte KI gesendet.",
+  "Bobがそこで読んだ内容は、選択したAIに送信されます。",
+  "Bob이 거기서 읽은 내용은 선택한 AI로 전송됩니다."
+ ],
+ "Relié : %@": [
+  "Connected: %@",
+  "Conectado: %@",
+  "Verbunden: %@",
+  "接続しました：%@",
+  "연결됨: %@"
+ ],
+ "Google n’a donné accès à aucune application.": [
+  "Google did not give access to any app.",
+  "Google no ha dado acceso a ninguna aplicación.",
+  "Google hat keiner App Zugriff gewährt.",
+  "Googleはどのアプリにもアクセスを許可しませんでした。",
+  "Google이 어떤 앱에도 접근을 허용하지 않았습니다."
+ ],
+ "Lire une image": [
+  "Read an image",
+  "Leer una imagen",
+  "Ein Bild lesen",
+  "画像を読む",
+  "이미지 읽기"
+ ],
+ "Envoyer avec %@": [
+  "Send with %1$@",
+  "Enviar con %1$@",
+  "Mit %1$@ senden",
+  "%1$@で送信",
+  "%1$@ 모델로 보내기"
+ ],
+ "Envoyer seulement le texte de l’image": [
+  "Send only the text in the image",
+  "Enviar solo el texto de la imagen",
+  "Nur den Text aus dem Bild senden",
+  "画像の文字だけを送信",
+  "이미지의 글만 보내기"
+ ],
+ "%@ ne lit que du texte. %@ lit aussi les images.": [
+  "%1$@ only reads text. %2$@ also reads images.",
+  "%1$@ solo lee texto. %2$@ también lee imágenes.",
+  "%1$@ liest nur Text. %2$@ liest auch Bilder.",
+  "%1$@は文字しか読めません。%2$@は画像も読めます。",
+  "%1$@ 모델은 글만 읽어요. %2$@ 모델은 이미지도 읽어요."
+ ],
+ "%@ ne lit que du texte.": [
+  "%1$@ only reads text.",
+  "%1$@ solo lee texto.",
+  "%1$@ liest nur Text.",
+  "%1$@は文字しか読めません。",
+  "%1$@ 모델은 글만 읽어요."
+ ],
+ "Pourquoi cette IA ?": [
+  "Why this AI?",
+  "¿Por qué esta IA?",
+  "Warum diese KI?",
+  "このAIを選んだ理由",
+  "이 AI를 고른 이유"
+ ],
+ "Raison": [
+  "Reason",
+  "Motivo",
+  "Grund",
+  "理由",
+  "이유"
+ ],
+ "Choix": [
+  "Choice",
+  "Elección",
+  "Auswahl",
+  "選択",
+  "선택"
+ ],
+ "IA qui a répondu": [
+  "AI that answered",
+  "IA que respondió",
+  "KI, die geantwortet hat",
+  "回答した AI",
+  "답변한 AI"
+ ],
+ "Remplace": [
+  "Replaces",
+  "Sustituye a",
+  "Ersetzt",
+  "代わり",
+  "대체"
+ ],
+ "%@, qui ne répondait pas": [
+  "%1$@, which wasn’t responding",
+  "%1$@, que no respondía",
+  "%1$@, die nicht geantwortet hat",
+  "応答しなかった %1$@",
+  "응답하지 않던 %1$@"
+ ],
+ "%@ est un ancien format. Enregistrez-le en PDF, .docx ou .xlsx.": [
+  "%1$@ is in an old format. Save it as a PDF, .docx or .xlsx.",
+  "%1$@ tiene un formato antiguo. Guarde el archivo como PDF, .docx o .xlsx.",
+  "%1$@ hat ein altes Format. Speichern Sie die Datei als PDF, .docx oder .xlsx.",
+  "%1$@は古い形式です。PDF、.docx、.xlsxのどれかで保存し直してください。",
+  "%1$@ 파일은 오래된 형식이에요. PDF, .docx 또는 .xlsx 형식으로 저장해 주세요."
+ ],
+ "%@ dépasse 600 Mo.": [
+  "%1$@ is larger than 600 MB.",
+  "%1$@ supera los 600 MB.",
+  "%1$@ ist größer als 600 MB.",
+  "%1$@は600 MBを超えています。",
+  "%1$@ 파일이 600 MB를 넘어요."
+ ],
+ "%@ est vide.": [
+  "%1$@ is empty.",
+  "%1$@ está vacío.",
+  "%1$@ ist leer.",
+  "%1$@は空です。",
+  "%1$@ 파일이 비어 있어요."
+ ],
+ "%@ est protégé par un mot de passe. Enregistrez une copie sans mot de passe, puis joignez-la.": [
+  "%1$@ is protected by a password. Save a copy without a password, then attach it.",
+  "%1$@ está protegido con contraseña. Guarde una copia sin contraseña y adjúntela.",
+  "%1$@ ist durch ein Passwort geschützt. Speichern Sie eine Kopie ohne Passwort und hängen Sie diese an.",
+  "%1$@はパスワードで保護されています。パスワードなしのコピーを保存してから添付してください。",
+  "%1$@ 파일은 비밀번호로 보호되어 있어요. 비밀번호 없는 사본을 저장해 첨부하세요."
+ ],
+ "%@ est abîmé ou incomplet. Ouvrez-le sur votre appareil, puis enregistrez-le de nouveau.": [
+  "%1$@ is damaged or incomplete. Open it on your device, then save it again.",
+  "%1$@ está dañado o incompleto. Ábralo en su dispositivo y guárdelo de nuevo.",
+  "%1$@ ist beschädigt oder unvollständig. Öffnen Sie die Datei auf Ihrem Gerät und speichern Sie sie erneut.",
+  "%1$@は壊れているか不完全です。お使いの機器で開いて、保存し直してください。",
+  "%1$@ 파일이 손상되었거나 불완전해요. 기기에서 열어 다시 저장하세요."
+ ],
+ "%@ ne contient ni texte ni image à lire.": [
+  "%1$@ has no text or image to read.",
+  "%1$@ no contiene texto ni imágenes que leer.",
+  "%1$@ enthält weder Text noch Bilder zum Lesen.",
+  "%1$@には読める文字も画像もありません。",
+  "%1$@ 파일에는 읽을 글이나 이미지가 없어요."
+ ],
+ "[Ce document contient aussi des images, non jointes : %@.]": [
+  "[This document also contains images, not attached: %1$@.]",
+  "[Este documento también contiene imágenes, no adjuntas: %1$@.]",
+  "[Dieses Dokument enthält auch Bilder, nicht angehängt: %1$@.]",
+  "[この文書には添付されていない画像もあります：%1$@枚]",
+  "[이 문서에는 첨부되지 않은 이미지도 있어요: %1$@장]"
+ ],
+ "[Seuls les %@ premiers fichiers sur %@ sont lus.]": [
+  "[Only the first %1$@ files out of %2$@ are read.]",
+  "[Solo se leen los %1$@ primeros archivos de %2$@.]",
+  "[Nur die ersten %1$@ von %2$@ Dateien werden gelesen.]",
+  "[%2$@個のうち最初の%1$@個のファイルだけを読んでいます。]",
+  "[파일 %2$@개 중 처음 %1$@개만 읽었어요.]"
+ ],
+ "Rendez-vous du calendrier": [
+  "Calendar appointments",
+  "Cita del calendario",
+  "Termine im Kalender",
+  "カレンダーの予定",
+  "캘린더 일정"
+ ],
+ "Sans titre": [
+  "Untitled",
+  "Sin título",
+  "Ohne Titel",
+  "タイトルなし",
+  "제목 없음"
+ ],
+ "(se répète)": [
+  "(repeats)",
+  "(se repite)",
+  "(wiederholt sich)",
+  "（繰り返し）",
+  "(반복)"
+ ],
+ "De": [
+  "From",
+  "De",
+  "Von",
+  "差出人",
+  "보낸 사람"
+ ],
+ "[Pages 1 à %@ sur %@ : la suite n’est pas jointe.]": [
+  "[Pages 1 to %1$@ of %2$@: the rest is not attached.]",
+  "[Páginas 1 a %1$@ de %2$@: el resto no está adjunto.]",
+  "[Seiten 1 bis %1$@ von %2$@: Der Rest ist nicht angehängt.]",
+  "[全%2$@ページのうち1〜%1$@ページ。続きは添付されていません。]",
+  "[%2$@쪽 중 1~%1$@쪽. 나머지는 첨부되지 않았어요.]"
+ ],
+ "[Pages scannées, jointes en images : %@.]": [
+  "[Scanned pages, attached as images: %1$@.]",
+  "[Páginas escaneadas, adjuntas como imágenes: %1$@.]",
+  "[Gescannte Seiten, als Bilder angehängt: %1$@.]",
+  "[スキャンされたページ（画像として添付）：%1$@]",
+  "[스캔한 쪽, 이미지로 첨부: %1$@]"
+ ],
+ "Ajouter une IA": [
+  "Add an AI",
+  "Añadir una IA",
+  "KI hinzufügen",
+  "AIを追加",
+  "AI 추가"
+ ],
+ "Lien Hugging Face d’un fichier GGUF": [
+  "Hugging Face link to a GGUF file",
+  "Enlace de Hugging Face a un archivo GGUF",
+  "Hugging-Face-Link zu einer GGUF-Datei",
+  "GGUFファイルのHugging Faceリンク",
+  "GGUF 파일의 Hugging Face 링크"
+ ],
+ "Ce lien ne mène pas à un fichier GGUF.": [
+  "This link does not lead to a GGUF file.",
+  "Este enlace no lleva a un archivo GGUF.",
+  "Dieser Link führt nicht zu einer GGUF-Datei.",
+  "このリンクはGGUFファイルのものではありません。",
+  "이 링크는 GGUF 파일 링크가 아니에요."
+ ],
+ "Retirer de la liste": [
+  "Remove from the list",
+  "Quitar de la lista",
+  "Aus der Liste entfernen",
+  "一覧から外す",
+  "목록에서 빼기"
+ ],
+ "Aucun texte trouvé sur l’image.": [
+  "No text found in the image.",
+  "No se ha encontrado texto en la imagen.",
+  "Kein Text im Bild gefunden.",
+  "画像に文字が見つかりませんでした。",
+  "이미지에서 글자를 찾지 못했습니다."
+ ],
+ "Image": [
+  "Image",
+  "Imagen",
+  "Bild",
+  "画像",
+  "이미지"
+ ],
+ "Feuille « %@ »": [
+  "Sheet “%@”",
+  "Hoja «%@»",
+  "Tabellenblatt „%@“",
+  "シート「%@」",
+  "시트 “%@”"
+ ],
+ "Diapositive %@": [
+  "Slide %@",
+  "Diapositiva %@",
+  "Folie %@",
+  "スライド%@",
+  "슬라이드 %@"
+ ],
+ "Fichier « %@ » : image": [
+  "File “%@”: image",
+  "Archivo «%@»: imagen",
+  "Datei „%@“: Bild",
+  "ファイル「%@」：画像",
+  "파일 “%@”: 이미지"
+ ],
+ "Fichier « %@ » : illisible": [
+  "File “%@”: unreadable",
+  "Archivo «%@»: ilegible",
+  "Datei „%@“: nicht lesbar",
+  "ファイル「%@」：読み取れません",
+  "파일 “%@”: 읽을 수 없음"
+ ],
+ "vrai": [
+  "true",
+  "verdadero",
+  "wahr",
+  "真",
+  "참"
+ ],
+ "faux": [
+  "false",
+  "falso",
+  "falsch",
+  "偽",
+  "거짓"
+ ],
+ "Il n’y a pas assez de place. Libérez de l’espace, puis réessayez.": [
+  "There is not enough space. Free up some space, then try again.",
+  "No hay suficiente espacio. Libere espacio y vuelva a intentarlo.",
+  "Es ist nicht genug Platz. Geben Sie Speicherplatz frei und versuchen Sie es erneut.",
+  "空き容量が足りません。容量を空けてから、もう一度お試しください。",
+  "공간이 부족합니다. 공간을 확보한 뒤 다시 시도하세요."
+ ],
+ "Ajoutée par vous": [
+  "Added by you",
+  "Añadida por usted",
+  "Von Ihnen hinzugefügt",
+  "自分で追加",
+  "직접 추가함"
  ]
 }

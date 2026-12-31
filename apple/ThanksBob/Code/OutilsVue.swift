@@ -97,10 +97,12 @@ private struct McpVue: View {
                             if m.etats[s.id] == .connexion { Button(L("Se connecter")) { Task { await m.connecter(s) } }.buttonStyle(Premier()) } else if case .panne = m.etats[s.id] { Button(L("Réessayer")) { Task { await m.ouvrir(s) } }.buttonStyle(Second()) }
                             Bouton("trash", L("Retirer \(s.nom)")) { m.retirer(s) }
                         }
-                        if m.etats[s.id] == .connexion { HStack { SecureField(L("ou collez une clé"), text: Binding { cles[s.id] ?? "" } set: { cles[s.id] = $0 }).textFieldStyle(.plain).padding(.horizontal, 10).frame(height: 32).cadre(Palette.champ, coins: 8); Button(L("Enregistrer")) { m.poserCle(s, cles[s.id] ?? ""); cles[s.id] = nil }.buttonStyle(Second()).disabled((cles[s.id] ?? "").isEmpty) } }
+                        if m.etats[s.id] == .connexion, Google(s) == nil { HStack { SecureField(L("ou collez une clé"), text: Binding { cles[s.id] ?? "" } set: { cles[s.id] = $0 }).textFieldStyle(.plain).padding(.horizontal, 10).frame(height: 32).cadre(Palette.champ, coins: 8); Button(L("Enregistrer")) { m.poserCle(s, cles[s.id] ?? ""); cles[s.id] = nil }.buttonStyle(Second()).disabled((cles[s.id] ?? "").isEmpty) } }
                         if ouvert == s.id {
-                            Text(s.url ?? s.commande ?? "").font(.wb(size: 12, design: .monospaced)).foregroundStyle(Palette.doux).textSelection(.enabled)
-                            Toggle(L("Laisser Bob s’en servir sans demander"), isOn: Binding { s.libre == true } set: { v in m.changer(s) { $0.libre = v ? true : nil } }).toggleStyle(.switch).controlSize(.small)
+                            if Google(s) != nil { Text(L("Bob lit sans demander. Il n’envoie et n’ajoute rien sans votre accord. Google redemande le sien au bout d’une heure.")).foregroundStyle(Palette.doux) } else {
+                                Text(s.url ?? s.commande ?? "").font(.wb(size: 12, design: .monospaced)).foregroundStyle(Palette.doux).textSelection(.enabled)
+                                Toggle(L("Laisser Bob s’en servir sans demander"), isOn: Binding { s.libre == true } set: { v in m.changer(s) { $0.libre = v ? true : nil } }).toggleStyle(.switch).controlSize(.small)
+                            }
                             ForEach(m.outils[s.id] ?? []) { o in Toggle(isOn: Binding { !(s.coupes ?? []).contains(o.nom) } set: { v in m.changer(s) { x in var l = (x.coupes ?? []).filter { $0 != o.nom }; if !v { l.append(o.nom) }; x.coupes = l.isEmpty ? nil : l } }) { Text(o.nom); if !o.dit.isEmpty { Text(o.dit).lineLimit(2) } }.toggleStyle(.checkbox) }
                         }
                     }
@@ -110,7 +112,14 @@ private struct McpVue: View {
             }
             .cadre().task { await m.toutOuvrir() }
         }
-        let reste = ServeursMac.connus.filter { x in !m.liste.contains { $0.url == x.url } }
+        let reste = ServeursMac.connus.filter { x in !m.liste.contains { $0.url == x.url } }, google = !Google.allCases.allSatisfy { g in m.liste.contains { Google($0) == g } }
+        if google {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) { Text("Google").bold(); Text(L("Gmail, Agenda et Drive")).foregroundStyle(Palette.doux); Text(L("Ce que Bob y lit est envoyé à l’IA choisie.")).font(.callout).foregroundStyle(Palette.doux) }
+                Spacer(); Button(L("Se connecter")) { Task { await m.relierGoogle() } }.buttonStyle(Premier())
+            }
+            .padding(12).cadre()
+        }
         if !reste.isEmpty {
             Text(L("Services connus")).font(.headline).padding(.top, 8)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 210), spacing: 10)], spacing: 10) { ForEach(reste, id: \.url) { x in Button { m.ajouter(ServeurMCP(nom: x.nom, url: x.url), cle: nil) } label: { VStack(alignment: .leading, spacing: 2) { Text(x.nom).bold(); Text(x.dit).font(.callout).foregroundStyle(Palette.doux) }.frame(maxWidth: .infinity, alignment: .leading).padding(12).cadre().contentShape(.rect) }.buttonStyle(.plain) } }

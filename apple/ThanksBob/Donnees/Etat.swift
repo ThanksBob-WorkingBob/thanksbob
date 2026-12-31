@@ -40,6 +40,8 @@ struct Sauvegarde: Codable, Equatable {
     var lire: Bool?
     var discussions: [Discussion] = []
     var souvenirs: [Souvenir] = []
+    /// Les IA ajoutées par leur lien Hugging Face.
+    var perso: [ModelePerso]?
 }
 
 @MainActor @Observable
@@ -59,7 +61,8 @@ final class Etat {
     init(fichier: URL = .applicationSupportDirectory.appending(path: "thanksbob.json")) {
         self.fichier = fichier
         donnees = (try? JSONDecoder().decode(Sauvegarde.self, from: Data(contentsOf: fichier))) ?? Sauvegarde()
-        installes = Set(Modele.catalogue.filter { FileManager.default.fileExists(atPath: $0.place.path(percentEncoded: false)) }.map(\.id))
+        Modele.perso = (donnees.perso ?? []).map(\.modele)
+        installes = Set(Modele.toutes.filter { FileManager.default.fileExists(atPath: $0.place.path(percentEncoded: false)) }.map(\.id))
     }
 
     private func enregistrer() {
@@ -93,12 +96,20 @@ final class Etat {
                 besoinIA = false
                 Humeur.commune.feter(); if Alerte.commune.chantier?.aise.nins == true { Alerte.commune.dire(L("IA installée"), m.nom, nil) }
             } catch PanneInstallation.place {
-                panneInstallation = String(localized: "Il n’y a pas assez de place. Libérez \(m.taille), puis réessayez.")
+                panneInstallation = m.mo == 0 ? L("Il n’y a pas assez de place. Libérez de l’espace, puis réessayez.") : String(localized: "Il n’y a pas assez de place. Libérez \(m.taille), puis réessayez.")
             } catch {
                 if !Task.isCancelled { panneInstallation = String(localized: "Le téléchargement s’est arrêté. Vérifiez votre connexion et réessayez. Il reprendra où il en était.") }
             }
         }
     }
+
+    /// Rend l'IA ajoutée, ou rien si le lien ne mène pas à un fichier GGUF.
+    func ajouter(lien: String) -> Modele? {
+        guard let p = ModelePerso(lien) else { return nil }
+        if Modele.trouver(p.id) == nil { donnees.perso = (donnees.perso ?? []) + [p]; Modele.perso = (donnees.perso ?? []).map(\.modele) }
+        return Modele.trouver(p.id)
+    }
+    func oublier(_ m: Modele) { donnees.perso?.removeAll { $0.id == m.id }; Modele.perso = (donnees.perso ?? []).map(\.modele) }
 
     func annulerInstallation() { telechargement?.cancel() }
 
