@@ -235,7 +235,8 @@ enum EssaiCode {
         await c.chercherReprises(); voir("autres outils cherchés", c.reprises != nil, c.annonce ?? "")
         // Un abonnement : un faux « claude », rangé où l'outil officiel s'installe, change un fichier du dossier.
         let bin = (dossier as NSString).deletingLastPathComponent + "/.local/bin"; _ = try? await c.lancer("mkdir -p '\(bin)' && [ ! -e '\(bin)/claude' ] && cp '\(dossier)/../faux-claude' '\(bin)/claude' && chmod +x '\(bin)/claude'", dossier: dossier)
-        for _ in 0..<3 where c.iasAbonnees.isEmpty { await c.chercherAbonnements() }; let abo = c.iasAbonnees.first; voir("abonnement trouvé", abo?.abo == .claude, "\(c.abonnements)")
+        for _ in 0..<3 where c.iasAbonnees.isEmpty { await c.chercherAbonnements() }; c.servirAbo(.claude, false); voir("abonnement laissé de côté", c.iasAbonnees.isEmpty); c.servirAbo(.claude, true)
+        let abo = c.iasAbonnees.first; voir("abonnement trouvé", abo?.abo == .claude, "\(c.abonnements)")
         if let abo, let p = c.donnees.projets.first {
             let f = Fil(projet: p.id); c.donnees.fils.append(f); c.changer(f.id) { $0.modele = abo.id }; c.aller(f.id); c.changerProjet(p.id) { $0.direct = false }; c.aise.outilsVus = nil; c.envoyer("Ajoute une ligne", dans: f.id)
             await attendre(20) { c.question != nil }; voir("accord avant le premier travail de l’abonnement", c.question?.carte == true && c.question?.titre.contains("Claude Code") == true, c.question?.titre ?? "-"); await photo("abonnement-accord"); c.repondre(true)

@@ -124804,6 +124804,88 @@
           }
         }
       }
+    },
+    "Se servir de cet abonnement": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Abo verwenden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use this subscription"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar esta suscripción"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se servir de cet abonnement"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このサブスクリプションを使う"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 구독 사용"
+          }
+        }
+      }
+    },
+    "Éteint, Bob ne propose plus ses IA et le mode Auto ne les prend plus. %@ reste connecté sur ce Mac.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn aus, bietet Bob die KIs dieses Abos nicht mehr an und der Auto-Modus wählt sie nicht mehr. %@ bleibt auf diesem Mac angemeldet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When off, Bob no longer offers its AIs and Auto mode no longer picks them. %@ stays signed in on this Mac."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si está desactivado, Bob ya no ofrece sus IA y el modo Auto ya no las elige. %@ sigue conectado en este Mac."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Éteint, Bob ne propose plus ses IA et le mode Auto ne les prend plus. %@ reste connecté sur ce Mac."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オフにすると、BobはこのサブスクリプションのAIを提示せず、自動モードでも選びません。%@はこのMacで接続されたままです。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "끄면 Bob이 이 구독의 AI를 더 이상 제안하지 않고 자동 모드도 선택하지 않습니다. %@은(는) 이 Mac에 연결된 상태로 유지됩니다."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

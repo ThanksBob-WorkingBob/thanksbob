@@ -23,7 +23,7 @@ import SwiftUI
     @ObservationIgnored var aller: GitHub.Envoi = ClientForge.internet
 }
 extension Chantier {
-    var relies: [Abonnement] { abonnements.filter { $0.connecte != false }.map(\.outil) }
+    var relies: [Abonnement] { abonnements.filter { $0.connecte != false && sertAbo($0.outil) }.map(\.outil) }
     private func cleReleve(_ o: Abonnement) -> String { o.rawValue + "|" + (aise.outils?[o.rawValue]?.dossier ?? "") }
     static func cleCompte(_ f: Usage.Compte) -> String { "compte-" + f.rawValue }
 

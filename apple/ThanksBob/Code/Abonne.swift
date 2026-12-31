@@ -26,9 +26,12 @@ extension Chantier {
         for o in Abonnement.allCases { if let v = Trousseau.lire("outil-" + o.rawValue) { var x = d[o.rawValue] ?? ReglagesOutil(); x.env = Preferences.variables(v); d[o.rawValue] = x } }
         return d
     }
+    /// La personne peut ne plus se servir d'un abonnement ici, sans le déconnecter de son outil.
+    func sertAbo(_ o: Abonnement) -> Bool { aise.sansabo?.contains(o.rawValue) != true }
+    func servirAbo(_ o: Abonnement, _ v: Bool) { let l = (aise.sansabo ?? []).filter { $0 != o.rawValue } + (v ? [] : [o.rawValue]); aise.sansabo = l.isEmpty ? nil : l }
     /// Les IA d'un abonnement connecté : celle que l'outil choisit seul, puis les autres.
     var iasAbonnees: [IA] {
-        abonnements.filter { $0.connecte != false }.flatMap { e in ([Abonnement.Modele(id: "", nom: e.outil.nom)] + e.modeles).map { IA(id: "cli-\(e.outil.rawValue)~\($0.id)", nom: $0.nom, api: nil, chez: nil, mo: 0, fenetre: 200_000, abo: e.outil, modele: $0.id.isEmpty ? nil : $0.id, niveaux: $0.eff) } }
+        abonnements.filter { $0.connecte != false && sertAbo($0.outil) }.flatMap { e in ([Abonnement.Modele(id: "", nom: e.outil.nom)] + e.modeles).map { IA(id: "cli-\(e.outil.rawValue)~\($0.id)", nom: $0.nom, api: nil, chez: nil, mo: 0, fenetre: 200_000, abo: e.outil, modele: $0.id.isEmpty ? nil : $0.id, niveaux: $0.eff) } }
     }
     /// L'outil travaille dans le dossier et garde sa propre mémoire de la discussion : seul ce qu'il n'a pas vu part.
     func parAbonnement(_ id: UUID, _ p: Projet, _ o: Abonnement, _ x: IA, _ eff: Effort, _ m: inout MessageCode, _ k: Cours) async throws {

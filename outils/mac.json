@@ -9133,5 +9133,19 @@
   "Ein MCP-Server gibt Bob neue Werkzeuge: Ihre Notizen, Ihre Tickets, Ihre Datenbank. Bob liest, ohne zu fragen, und wartet bei allem anderen auf Ihre Zustimmung.",
   "MCPサーバーはBobに新しいツールを与えます。メモ、チケット、データベースなどです。Bobは確認なしで読み取り、それ以外はあなたの許可を待ちます。",
   "MCP 서버는 Bob에게 메모, 티켓, 데이터베이스 같은 새로운 도구를 제공합니다. Bob은 묻지 않고 읽으며, 나머지는 허락을 기다립니다."
+ ],
+ "Se servir de cet abonnement": [
+  "Use this subscription",
+  "Usar esta suscripción",
+  "Dieses Abo verwenden",
+  "このサブスクリプションを使う",
+  "이 구독 사용"
+ ],
+ "Éteint, Bob ne propose plus ses IA et le mode Auto ne les prend plus. %@ reste connecté sur ce Mac.": [
+  "When off, Bob no longer offers its AIs and Auto mode no longer picks them. %@ stays signed in on this Mac.",
+  "Si está desactivado, Bob ya no ofrece sus IA y el modo Auto ya no las elige. %@ sigue conectado en este Mac.",
+  "Wenn aus, bietet Bob die KIs dieses Abos nicht mehr an und der Auto-Modus wählt sie nicht mehr. %@ bleibt auf diesem Mac angemeldet.",
+  "オフにすると、BobはこのサブスクリプションのAIを提示せず、自動モードでも選びません。%@はこのMacで接続されたままです。",
+  "끄면 Bob이 이 구독의 AI를 더 이상 제안하지 않고 자동 모드도 선택하지 않습니다. %@은(는) 이 Mac에 연결된 상태로 유지됩니다."
  ]
 }

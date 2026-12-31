@@ -377,6 +377,7 @@ struct ReglagesWB: View {
                 texte(L("Modèle"), L("Laissez vide pour celui que \(n) choisit."), t(\.modele), ex), texte(L("Options de lancement"), L("Ajoutées à la commande, comme dans un terminal."), t(\.options), opt),
                 bouton(L("Variables d’environnement"), L("Données à \(n) à chaque lancement"), L("Modifier")) { variables = o }]
             l.append(lie(L("Compter dans Utilisation"), L("Les tokens de \(n) s’ajoutent à vos chiffres."), Binding { !(c.aise.sansusage ?? []).contains(o.rawValue) } set: { v in var s = (c.aise.sansusage ?? []).filter { $0 != o.rawValue }; if !v { s.append(o.rawValue) }; c.aise.sansusage = s.isEmpty ? nil : s }))
+            if e != nil { l.insert(lie(L("Se servir de cet abonnement"), L("Éteint, Bob ne propose plus ses IA et le mode Auto ne les prend plus. \(n) reste connecté sur ce Mac."), Binding { c.sertAbo(o) } set: { c.servirAbo(o, $0) }), at: 1) }
             if e != nil { l.append(bouton(L("Mise à jour"), L("Prend la dernière version de \(n)."), L("Mettre à jour")) { c.auTerminal((t(\.commande).wrappedValue.isEmpty ? cmd : "'" + t(\.commande).wrappedValue.replacingOccurrences(of: "'", with: "'\\''") + "'") + " update") }) }
             r.append(Carte(L("Réglages de \(n)"), l))
         }
