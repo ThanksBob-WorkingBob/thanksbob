@@ -24,6 +24,7 @@ const horloge = (x, y, n, h, m = 0) => { const a = (v, l) => { const g = v * Mat
 const touche = (x, y, w, s) => r(x, y + 4, w, 26, 6, 'd-0') + r(x, y, w, 26, 6, 'd-2 d-c') + (s === '↵' ? p(`M${x + w / 2 + 7} ${y + 7}v6h-13m4-4.5l-4.5 4.5 4.5 4.5`, 'd-ta') : t(x + w / 2, y + 17.5, s, 12));
 const avion = (x, y) => p(`M${x} ${y}l20-9-6 20-5-8z`, 'd-a') + p(`M${x + 9} ${y + 3}l11-12`, 'd-tb');
 const micro = (x, y, n = 1, c = 'd-a') => r(x - 6 * n, y - 13 * n, 12 * n, 20 * n, 6 * n, c) + p(`M${x - 11 * n} ${y - 1 * n}a${11 * n} ${11 * n} 0 00${22 * n} 0M${x} ${y + 10 * n}v${6 * n}m${-6 * n} 0h${12 * n}`, 'd-tr');
+const ONDES = (x, y) => p(`M${x} ${y - 8}q6 8 0 16M${x + 9} ${y - 15}q12 15 0 30`, 'd-ta');
 const nuage = (x, y) => p(`M${x - 26} ${y + 14}a12 12 0 01-1-24 17 17 0 0132-5 14 14 0 0117 13 9 9 0 01-3 16z`, 'd-1 d-c');
 /** Une photo de montagne : `n` donne sa taille, `fin` la finesse du dessin. */
 const photo = (w, h, fin) => { const x = 80 - w / 2, y = 45 - h / 2, u = w / 100, s = `ph${w}`;
@@ -101,14 +102,20 @@ const DESSINS = {
     parakeet: () => p('M64 84V46a22 22 0 0144 0c0 16-10 26-22 30l-10 8z', 'd-ok') + p('M64 84c0-22 6-30 18-32-2 16-6 24-18 32z', 'd-a') + o(92, 40, 7, 'd-b') + o(94, 40, 3.2, 'd-0') + p('M106 40q12 1 8 14-8 0-12-8z', 'd-or') + p('M56 66h44', 'd-tr') + p('M126 34q6 8 0 16M135 27q12 15 0 30M30 36q-6 8 0 16M21 29q-12 15 0 30', 'd-ta'),
     openai: () => nuage(85, 46), xai: () => nuage(85, 46), openrouter: () => nuage(85, 46), elevenlabs: () => nuage(85, 46) + [70, 77, 84, 91].map((x, i) => r(x, [38, 32, 35, 40][i], 3.5, [12, 24, 18, 8][i], 1.7, 'd-tx')).join(''),
   },
+  // La voix de Bob : Bob parle, depuis l'ordinateur, une voix gardée ici, ou un service en ligne.
+  rgvq: {
+    '': () => r(34, 8, 92, 56, 7, 'd-1 d-c') + p('M22 70h116l-6 9H28z', 'd-2 d-c') + bob(68, 36, 15) + ONDES(94, 36),
+    ici: () => bob(56, 45, 24) + ONDES(92, 45) + o(124, 70, 11, 'd-ok') + p('M124 64v11m-5-5l5 5 5-5', 'd-tb'),
+    ...Object.fromEntries(['elevenlabs', 'mistral', 'google', 'xai', 'openrouter'].map(k => [k, () => nuage(85, 46) + (k === 'elevenlabs' ? [70, 77, 84, 91].map((x, i) => r(x, [38, 32, 35, 40][i], 3.5, [12, 24, 18, 8][i], 1.7, 'd-tx')).join('') : '')])),
+  },
 };
-const LOGOS = { openai: 'openai', xai: 'grok', openrouter: 'openrouter' };
+const LOGOS = { openai: 'openai', xai: 'grok', openrouter: 'openrouter', mistral: 'mistral', google: 'gemini' };
 
 /** Le dessin d'un choix, ou rien quand il n'en a pas. */
 export function dessin(a, v) {
   const [x, k] = a.split(':'), l = k ? DESSINS[x]?.[k] || (x === 'rgmax' ? DESSINS.rgmax : null) : DESSINS[x];
   const f = l?.[v] || (a === 'rgat:profil' ? l[''] : null);
-  return typeof f === 'function' ? `<svg viewBox="0 0 160 90" aria-hidden="true">${f()}</svg>` + (x === 'rgdic' && LOGOS[v] ? `<i style="--lo:url(${new URL(`../img/ia/${LOGOS[v]}.svg`, import.meta.url)})"></i>` : '') : '';
+  return typeof f === 'function' ? `<svg viewBox="0 0 160 90" aria-hidden="true">${f()}</svg>` + (/^rg(dic|vq)$/.test(x) && LOGOS[v] ? `<i style="--lo:url(${new URL(`../img/ia/${LOGOS[v]}.svg`, import.meta.url)})"></i>` : '') : '';
 }
 /** Une carte. `t` : son nom, `s` : une phrase, `d` : son dessin. */
 export const carte = (a, v, on, t, d, s = '') => `<button data-a="${a}:${v}" aria-pressed="${on}"><span class="dess">${d}</span><span class="nomc"><b>${t}</b>${s ? `<small>${s}</small>` : ''}</span></button>`;

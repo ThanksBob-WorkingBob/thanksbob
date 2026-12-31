@@ -15,6 +15,8 @@ import { ETAPES, SOURCE, bilan, litres } from './eau.js';
 import { coul } from './images.js';
 import * as tailles from './tailles.js';
 import { pageAvant } from './barre.js';
+import { MODELES, VOIX, posees } from './voix-liste.js';
+import { SERVICES, voixDuService } from './voix-service.js';
 
 const mois = () => new Date().toISOString().slice(0, 7), jour = () => new Date().toLocaleDateString('sv');
 export const compter = (p, nom) => { const u = p.us?.mo === mois() ? p.us : p.us = { mo: mois(), n: 0, m: {} }; u.n++; u.m[nom] = (u.m[nom] || 0) + 1; };
@@ -40,9 +42,11 @@ export const avertir = async texte => {
 
 // ---------- Voix ----------
 export const voix = () => { try { return speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith(LANGUE)); } catch { return []; } };
-export const phrase = (texte, S) => {
+export const phrase = (texte, S, l = LANGUE) => {
   const u = new SpeechSynthesisUtterance(texte), v = voix().find(x => x.voiceURI === S.vx);
   u.lang = REGION; u.rate = +S.vit || .95; if (v) u.voice = v;
+  // Une réponse en anglais dans une application en français se lit avec une voix anglaise, et l'inverse : l'accent reste juste.
+  if (l !== LANGUE) { const a = speechSynthesis.getVoices().find(x => x.lang.toLowerCase().startsWith(l)); u.lang = l === 'fr' ? 'fr-FR' : 'en-US'; if (a) u.voice = a; else delete u.voice; }
   return u;
 };
 
@@ -100,9 +104,22 @@ export function reglages(o) {
       + (k === 'ici' || o.enligne[k] ? `<h2>${L`Langue de la dictée`}</h2>${o.seg('rgdl', [['', L`Automatique`], ...Object.entries(LANGUES)], LANGUES[S.dicl] ? S.dicl : '', L`Langue de la dictée`)}<p class="sous">${L`Automatique : Bob écrit dans la langue que vous parlez, phrase après phrase. Il ne traduit jamais.`}</p>` : '')
       + (k === 'ici' ? `<h2>${L`Précision de la dictée`}</h2>${o.seg('rgdm', [['tiny', L`Éclair · ${o.voixModeles.tiny.mo} Mo`], ['base', L`Rapide · ${o.voixModeles.base.mo} Mo`], ['small', L`Précise · ${o.voixModeles.small.mo} Mo`]], o.voixM(), L`Précision de la dictée`)}<p class="sous">${L`« Rapide » écrit presque aussitôt. « Précise » se trompe moins et fait attendre plus longtemps. « Éclair » est fait pour un appareil lent.`}${o.voixLa() ? '' : ' ' + L`Ce choix s’installe à la prochaine dictée.`}</p>` : '');
   };
+  /** La voix de Bob : l'ordinateur, une voix téléchargée, ou un service en ligne. C'est un autre choix que la dictée, et la page le dit. */
+  const etatVoix = l => { const m = MODELES[l], n = prend1 === l && o.voixBob.recu(); return n ? `<span class="soft" role="status">${L`La voix se télécharge : ${Math.round(n / 1e6)} sur ${m.mo} Mo`}</span><progress max="${m.mo}" value="${n / 1e6}"></progress>` : ''; };
+  let prend1 = '';
+  const accent = v => [v.g === 'h' ? L`Voix d’homme` : L`Voix de femme`, v.a === 'gb' ? L`accent britannique` : v.a === 'us' ? L`accent américain` : ''].filter(Boolean).join(', ');
+  const parleurs = (S, v, n) => {
+    const q = o.voixBob.qui(), b = S.vb || {}, la = posees();
+    return `<h2>${L`La voix de Bob`}</h2><p class="sous">${L`C’est la voix qui lit les réponses et qui vous parle pendant un appel. La dictée, plus bas, écrit ce que vous dites : elle se choisit à part.`}</p>`
+      + seg('rgvq', [['', L`Ordinateur`, L`Les voix déjà sur cet appareil.`], ...o.mobile ? [] : [['ici', L`À télécharger`, L`Gratuites, sans compte. Français et anglais.`]], ...o.kid() ? [] : Object.entries(SERVICES).map(([k, e]) => [k, e.n, pro.acces(S.cur, k)?.cle ? L`En ligne. Clé reliée.` : L`En ligne, avec votre clé.`])], q, L`La voix de Bob`)
+      + (q ? '' : v.length ? ligne('voix', L`Voix`, n?.name || L`Automatique`) : '')
+      + (q === 'ici' ? ['fr', 'en'].map(l => `<div class="perro">${la.includes(l) ? `<div class="ex">${Object.entries(VOIX).filter(([, x]) => x.l === l).map(([k, x]) => `<button data-a="vbici:${k}" aria-pressed="${o.voixBob.voixIci(l) === k}"><b>${x.n}</b> <small>${accent(x)}</small></button>`).join('')}</div><button class="mini" data-a="vboter:${l}">${l === 'fr' ? L`Supprimer les voix françaises` : L`Supprimer les voix anglaises`}</button>` : `<button class="mini" data-a="vbprendre:${l}">${l === 'fr' ? L`Ajouter les voix françaises` : L`Ajouter les voix anglaises`}</button>`}<span id="vb-${l}">${etatVoix(l)}</span></div>`).join('') + `<p class="sous">${L`Chaque voix parle sa langue maternelle. Une réponse en anglais se lit avec la voix anglaise, une réponse en français avec la française.`}</p>` : '')
+      + (SERVICES[q] ? ligne('vbvoix:' + q, L`Voix`, b[q]?.n || L`Automatique`) + `<div class="perro"><span class="soft">${L`${SERVICES[q].n} reçoit le texte que Bob lit, et le facture selon votre compte.`}</span><button class="mini" data-a="vbcle:${q}">${L`Changer la clé`}</button></div>` : '');
+  };
   const uc = consoVues(o, { ligne, seg: o.seg }), seg = cartes;
   const taille = l => l.reduce((n, x) => n + (x.mo || 0), 0);
 
+  let choixVoix = [];                             // les voix du service, dans la fenêtre ouverte
   let attente = null;                             // sauvegarde lue, en attente d'accord
   const signature = c => [c.t, c.ms.length, c.ms[0]?.t.slice(0, 80)].join('\u0001');
   const eau = () => {
@@ -183,7 +200,7 @@ export function reglages(o) {
     },
     voix() {
       const S = o.S(), v = voix(), n = v.find(x => x.voiceURI === S.vx);
-      return page(`<h1>${L`Voix et dictée`}</h1><h2>${L`Lecture`}</h2>${tog('rgs:lire', S.lire, L`Lire les réponses à voix haute`)}${v.length ? ligne('voix', L`Voix`, n?.name || L`Automatique`) : ''}<h2>${L`Vitesse`}</h2>${seg('rgvit', [['0.8', L`Lente`], ['', L`Normale`], ['1.2', L`Rapide`]], S.vit || '', L`Vitesse`)}${btn('essai', L`Écouter un exemple`, 'alt')}${o.enregistre ? dictee(S) : ''}${o.Reco || o.enregistre ? `${tog('rgpb:net', moi().net, L`Nettoyer ce que vous dictez`, L`Sans « euh », sans mot répété, avec une majuscule et un point.`)}<label><b>${L`Votre dictionnaire`}</b><textarea class="zone" data-p="dico" rows="3" maxlength="1500" placeholder="${L`Des mots à écrire comme vous, séparés par des virgules : Anthropic, TypeScript, Maëlys`}">${esc(moi().dico || '')}</textarea></label><p class="sous">${L`Quand la dictée entend un de ces mots, à une lettre près, elle l’écrit comme ici.`}</p>` : ''}${o.wb() ? tog('rgatb:audio', S.at?.audio, L`Joindre l’enregistrement tel quel`, L`Un fichier son ajouté à un message part directement à l’IA, sans être transcrit. Gemini et GPT-6.3 Astra le permettent avec votre clé ; les autres IA reçoivent le texte.`) : ''}`);
+      return page(`<h1>${L`Voix et dictée`}</h1><h2>${L`Lecture`}</h2>${tog('rgs:lire', S.lire, L`Lire les réponses à voix haute`)}${parleurs(S, v, n)}<h2>${L`Vitesse`}</h2>${seg('rgvit', [['0.8', L`Lente`], ['', L`Normale`], ['1.2', L`Rapide`]], S.vit || '', L`Vitesse`)}${btn('essai', L`Écouter un exemple`, 'alt')}${o.enregistre ? dictee(S) : ''}${o.Reco || o.enregistre ? `${tog('rgpb:net', moi().net, L`Nettoyer ce que vous dictez`, L`Sans « euh », sans mot répété, avec une majuscule et un point.`)}<label><b>${L`Votre dictionnaire`}</b><textarea class="zone" data-p="dico" rows="3" maxlength="1500" placeholder="${L`Des mots à écrire comme vous, séparés par des virgules : Anthropic, TypeScript, Maëlys`}">${esc(moi().dico || '')}</textarea></label><p class="sous">${L`Quand la dictée entend un de ces mots, à une lettre près, elle l’écrit comme ici.`}</p>` : ''}${o.wb() ? tog('rgatb:audio', S.at?.audio, L`Joindre l’enregistrement tel quel`, L`Un fichier son ajouté à un message part directement à l’IA, sans être transcrit. Gemini et GPT-6.3 Astra le permettent avec votre clé ; les autres IA reçoivent le texte.`) : ''}`);
     },
     infos() {
       const p = moi(), c = !o.kid() && cpt.pret();
@@ -293,6 +310,45 @@ ${(o.S().cls || []).some(k => k.who === o.S().cur) ? `<label><b>${L`Classeur`}</
       catch (e) { console.error(e); toast(/HTTP|fetch|network|coupé/i.test(e.message) ? L`Le téléchargement s’est arrêté. Relancez-le : il reprendra où il en était.` : /quota|space/i.test(e.message) ? L`Il n’y a pas assez de place sur cet appareil pour Parakeet.` : L`Parakeet n’a pas pu s’installer sur cet appareil.`); }
       if (/^(par|rg)$/.test(o.S().v)) draw(1);
     },
+    // ---------- La voix de Bob ----------
+    rgvq(k) {
+      if (k === 'ici' && !posees().length) return X.vbprendre(LANGUE === 'en' ? 'en' : 'fr');
+      if (SERVICES[k] && !pro.acces(o.S().cur, k)?.cle) return X.vbcle(k);
+      const b = o.S().vb ||= {}; b.q = k; o.hush(); if (k !== 'ici') o.voixBob.fermer(); draw(1); if (SERVICES[k] && !b[k]) X.vbvoix(k); else X.essai();
+    },
+    vbprendre(l) {
+      if (prend1) return toast(L`Le téléchargement est en cours.`); const m = MODELES[l], n = Object.values(VOIX).filter(v => v.l === l).map(v => v.n);
+      dlg(`<h1 id="dt">${l === 'fr' ? L`Télécharger les voix françaises ?` : L`Télécharger les voix anglaises ?`}</h1><p>${enumerer(n)}. ${L`Elles parlent sans Internet et sans compte, et rien de ce qu’elles lisent ne sort de cet appareil.`}</p><p class="soft">${L`${m.mo} Mo, une seule fois. Modèle ${m.n}, de ${m.par}, licence ${m.licence}.`}</p><p class="soft">${L`C’est une voix de synthèse : ne la faites pas passer pour une vraie personne.`}</p>${btn('vbok:' + l, L`Télécharger`)}${fermerBtn()}`);
+    },
+    async vbok(l) {
+      shut(); let vu = 0; prend1 = l; toast(L`La voix se télécharge. Vous pouvez continuer.`); const b = o.S().vb ||= {};
+      try { await o.voixBob.installer(l, () => { if (Date.now() - vu < 400) return; vu = Date.now(); const e = document.querySelector('#vb-' + l); if (e) e.innerHTML = etatVoix(l); }); b.q = 'ici'; toast(L`La voix est prête`); }
+      catch (e) { console.error(e); toast(/HTTP|fetch|network|coupé/i.test(e.message) ? L`Le téléchargement s’est arrêté. Relancez-le : il reprendra où il en était.` : /quota|space/i.test(e.message) ? L`Il n’y a pas assez de place sur cet appareil pour cette voix.` : L`La voix n’a pas pu s’installer sur cet appareil.`); }
+      prend1 = ''; if (/^(par|rg)$/.test(o.S().v)) draw(1);
+    },
+    vbici(k) { (o.S().vb ||= {})[VOIX[k].l] = k; draw(1); X.essai(VOIX[k].l); },
+    async vboter(l) {
+      const c = await caches.open('bob-voix'); o.voixBob.fermer(); localStorage.removeItem('thanksbob-voix-' + l); for (const r of await c.keys()) if (r.url.startsWith(MODELES[l].racine)) await c.delete(r);
+      if (!posees().length && o.S().vb) o.S().vb.q = ''; draw(1); toast(L`Les voix sont supprimées de cet appareil.`);
+    },
+    vbcle(k, e = '') {
+      const x = SERVICES[k];
+      dlg(`<h1 id="dt">${L`Parler avec ${x.n}`}</h1><p>${L`${x.n} reçoit le texte que Bob lit à voix haute, et vous facture selon votre compte. La clé reste sur cet appareil.`}</p>${k === 'elevenlabs' ? `<p class="soft">${L`Sur le site d’ElevenLabs, donnez à la clé « Text to Speech » et la lecture des voix (« Voices »).`}</p>` : ''}<a class="btn alt" href="${x.cle}" target="_blank" rel="noopener">${L`Obtenir une clé`}</a><label><b>${L`Collez votre clé`}</b><input type="password" id="vbk" autocomplete="off"></label><p class="err"${e ? '' : ' hidden'}>${esc(e)}</p>${btn('vbcleok:' + k, L`Relier`)}${fermerBtn()}`);
+    },
+    vbcleok(k) {
+      const c = document.querySelector('#vbk').value.trim(), a = pro.acces(o.S().cur, k); if (!(pro.PRO[k]?.forme || SERVICES[k].forme).test(c)) return X.vbcle(k, L`Cette clé n’a pas la bonne forme.`);
+      pro.poser(o.S().cur, k, { ...a, cle: c, ...pro.PRO[k] ? { l: a?.l || [] } : {} }); (o.S().vb ||= {}).q = k; draw(1); X.vbvoix(k);
+    },
+    /** Les voix du compte. Celles qui ont l'accent de la langue de l'application d'abord, les autres sous un titre qui le dit. */
+    async vbvoix(k) {
+      const e = SERVICES[k], titre = `<h1 id="dt">${L`Voix ${e.n}`}</h1>`; dlg(`${titre}<p role="status">${L`Je demande les voix…`}</p>${fermerBtn(L`Fermer`)}`);
+      let l; try { l = await voixDuService(k, pro.acces(o.S().cur, k)?.cle, LANGUE); } catch (x) { console.error(x); l = x.dit || L`${e.n} ne répond pas. Vérifiez votre connexion.`; }
+      if (!document.querySelector('#dlg[open] [role="status"]')) return;
+      if (typeof l === 'string') return dlg(`${titre}<p class="err">${esc(l)}</p>${btn('vbcle:' + k, L`Changer la clé`)}${fermerBtn(L`Fermer`)}`);
+      choixVoix = l; const la = o.S().vb?.[k]?.id, rangee = v => `<div class="ex">${v.map(x => `<button data-a="vbprend:${k}:${choixVoix.indexOf(x)}" aria-pressed="${x.id === la}"><b>${esc(x.n)}</b>${x.d ? ` <small>${x.d === 'gb' ? L`accent britannique` : x.d === 'us' ? L`accent américain` : esc(x.d)}</small>` : ''}</button>`).join('')}</div>`, ici = l.filter(x => x.ici), pas = l.filter(x => !x.ici), ln = LANGUES[LANGUE];
+      dlg(`${titre}${ici.length ? `<h2>${ici.every(x => x.l === '*') ? L`Voix qui parlent toutes les langues` : L`Voix natives · ${ln}`}</h2>${rangee(ici)}` : `<p>${k === 'elevenlabs' ? L`Aucune voix de votre compte n’a pour langue maternelle : ${ln}. Ajoutez-en une depuis la bibliothèque de voix d’ElevenLabs, elle apparaîtra ici.` : L`Aucune voix de ce compte n’a pour langue maternelle : ${ln}.`}</p>`}${pas.length ? `<h2>${L`Autres voix, avec leur accent`}</h2>${rangee(pas)}` : ''}${fermerBtn(L`Fermer`)}`);
+    },
+    vbprend(k, i) { const v = choixVoix[i]; if (!v) return; (o.S().vb ||= {})[k] = { id: v.id, n: v.n }; o.S().vb.q = k; shut(); draw(1); X.essai(); },
     async perrooter() { localStorage.removeItem('thanksbob-parakeet'); if (o.S().dic === 'parakeet') o.S().dic = 'ici'; o.perroFin(); await caches.delete('bob-parakeet'); draw(1); toast(L`Parakeet est supprimé de cet appareil.`); },
     /** La clé d'un fournisseur de dictée. Celles d'OpenAI, de Grok et d'OpenRouter servent aussi aux IA. */
     diccle(k, e = '') {
@@ -363,11 +419,8 @@ ${(o.S().cls || []).some(k => k.who === o.S().cur) ? `<label><b>${L`Classeur`}</
       if (!await recevoir(l)) { if (s) { b.disabled = false; s.textContent = L`À télécharger, 0,2 Mo`; } return toast(L`Cette langue n’a pas pu être téléchargée. Vérifiez votre connexion à Internet.`); }
       o.sauver().then(() => changerLangue(l));
     },
-    essai() {
-      // Sans voix dans le navigateur, rien ne se passerait : on le dit, comme sous une réponse.
-      const rate = () => toast(L`La lecture à voix haute n’est pas disponible ici.`);
-      try { const u = phrase(L`Bonjour, je suis Bob. Voici ma voix.`, o.S()); let dit = false; u.onstart = () => { dit = true; }; u.onerror = e => { if (!/cancel|interrupt/.test(e.error)) { dit = true; rate(); } }; speechSynthesis.cancel(); speechSynthesis.speak(u); setTimeout(() => { if (!dit && !speechSynthesis.getVoices().length) rate(); }, 1200); } catch { rate(); }
-    },
+    /** Un exemple, dans la langue de la voix choisie. */
+    async essai(l) { if (await o.voixBob.lire(l === 'en' && LANGUE !== 'en' ? 'Hello, I am Bob. This is my voice.' : l === 'fr' && LANGUE !== 'fr' ? 'Bonjour, je suis Bob. Voici ma voix.' : L`Bonjour, je suis Bob. Voici ma voix.`, () => {}, l) === 'panne') toast(L`La lecture à voix haute n’est pas disponible ici.`); },
     poser() { dlg(`<h1 id="dt">${L`Ajouter à l’écran d’accueil`}</h1><p>${L`Touchez Partager dans Safari, puis « Sur l’écran d’accueil ».`}</p>${fermerBtn(L`Fermer`)}`); },
     maj() { o.sauver().then(() => BUREAU ? thanksbobBureau.maj() : location.reload()); },
     support() { dlg(`<h1 id="dt">${L`Contacter le support`}</h1><p>${L`Votre application de mails s’ouvre. La version et la taille de l’écran sont déjà écrites, pour vous aider plus vite.`}</p><a class="btn" data-a="shut" href="mailto:${SUPPORT}?subject=${encodeURIComponent(numero())}&body=${encodeURIComponent('\r\n\r\n\r\n---\r\n' + mesures().replace(/\n/g, '\r\n'))}">${L`Écrire un mail`}</a>${btn('adresse', L`Copier l’adresse`, 'alt')}${fermerBtn(L`Fermer`)}`); },

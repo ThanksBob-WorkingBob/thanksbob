@@ -1,5 +1,6 @@
 import { pageGithub } from './suivi.js';
 import { CODES, ENLIGNE, transcrireEnLigne } from './dictee.js';
+import { voixDeBob } from './voix-bob.js';
 import { cause } from './parole.js';
 import { ABSENTE, HM, L, LANGUE, LANGUES, MANQUE, PARLEE, REGION, heures, nomDe, nomOffice, recevoir, retenir } from './langue.js';
 import { choix, gestes } from './gestes.js';
@@ -694,14 +695,16 @@ const draw = garde => {
   const r = document.documentElement;
   r.classList.toggle('big', S.big); r.classList.toggle('wb', wb()); r.classList.toggle('calme', !!S.calme); const ra = wb() && S.at || {}; r.style.colorScheme = dev() ? themes.appliquer(ra, wb()) ? 'light' : 'dark' : S.theme; habiller(ra); terminal.appliquer(S);
   { const t = (ra.titrefil && S.v === 'chat' && conv()?.t ? conv().t + ' · ' : '') + terminal.nom(); if (document.title !== t) document.title = t; } document.querySelector('meta[name=theme-color]').content = S.v === 'wel' ? '#080a17' : getComputedStyle(document.body).backgroundColor;
-  const seul = ['wel', 'who', 'cnx'].includes(S.v), rep = S.replie || atl.large(), n = !seul && !['chat', 'pers'].includes(S.v) && !enRg(), sd = pc() && !seul, haut = garde && $('.sc')?.scrollTop, foc = garde && document.activeElement?.id === 'say', places = garde ? tuiles.places() : new Map();
+  const seul = ['wel', 'who', 'cnx'].includes(S.v), rep = S.replie || atl.large(), n = !seul && !['chat', 'pers'].includes(S.v) && !enRg(), sd = pc() && !seul, haut = garde && $('.sc')?.scrollTop, foc = garde && document.activeElement?.id === 'say', places = garde ? tuiles.places() : new Map(), rubH = $('.rwn > div')?.scrollTop;
   $('#app').className = sd ? 'pc' + (aPan() ? ' p' : '') + (rep ? ' r' : '') : n ? 'nav' : '';
   if (S.v === 'chat' && conv()?.nv) delete conv().nv;   // ouverte, donc lue : avant de peindre le menu
   const h = (sd ? rep ? '' : cote() + tailles.bord('menu') : n ? barre() : '') + V[S.v]() + (aPan() ? pan() + tailles.bord('details') : ''), ici = [S.v, S.conv, S.clo, S.clg, S.rg, S.step, S.cur, cn.code].join();
   // Même écran : on raccorde. Autre écran : on repart de zéro.
   if (garde && ici === vue && $('#app').firstChild) { const t = document.createElement('template'); t.innerHTML = h; enfants($('#app'), t.content); }
   else $('#app').innerHTML = h;
-  vue = ici; atl.montrer(); atl.outils?.habiller(); $('.rwn [aria-current]')?.scrollIntoView({ block: 'nearest' });
+  vue = ici; atl.montrer(); atl.outils?.habiller(); 
+  // Les rubriques des réglages restent où elles étaient : celle qu'on vient de toucher ne saute pas en bas de la liste.
+  { const z = $('.rwn > div'); if (z && rubH) z.scrollTop = rubH; } $('.rwn [aria-current]')?.scrollIntoView({ block: 'nearest' });
   // L'option choisie reste visible quand la rangée dépasse de l'écran.
   for (const b of document.querySelectorAll('.seg [aria-pressed=true]')) { const s = b.parentNode, d = b.offsetLeft - s.offsetLeft; if (d + b.offsetWidth > s.clientWidth) s.scrollLeft = d + b.offsetWidth - s.clientWidth; }
   for (const e of document.querySelectorAll('.seg')) debord(e);
@@ -802,7 +805,7 @@ addEventListener('popstate', e => {
 new MutationObserver(() => { if (rang >= 0) caler(); }).observe(D, { attributes: true, attributeFilter: ['open'] });
 const fermerBtn = (t = L`Annuler`) => btn('shut', t, 'alt');
 const copier = (t, dit) => (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => toast(dit), () => toast(L`La copie n’est pas disponible ici.`));
-const hush = () => { try { speechSynthesis.cancel(); } catch {} };
+const hush = () => VB.taire();
 // Dit aux lecteurs d'écran ce qui vient d'arriver, sans rien changer à l'écran.
 const annoncer = t => { const e = $('#dit'); e.textContent = ''; setTimeout(() => { e.textContent = nu(t).slice(0, 1500); }, 150); };
 
@@ -1694,7 +1697,8 @@ const X = {
 
 /** Relit l'utilisation faite hors de Bob, puis remet à jour la page si elle est encore à l'écran. `doux` : seulement si les chiffres ont vieilli. */
 const releverDehors = (demander, doux) => dehors.lire({ a: S.at || {}, cmd: atl.cmdCli, qui: S.cur, force: !doux, demander }, () => { if (wb() && (S.v === 'usage' || S.v === 'rg' && S.rg === 'usage') && !D.open) draw(1); else if (wb()) { const b = document.querySelector('nav.side .bas0 [data-a="go:usage"]'), [d, t] = anneau(); if (b) { b.innerHTML = d; b.title = t; b.setAttribute('aria-label', t); } } }).catch(e => console.error(e));
-const R = reglages({ releverDehors, voixModeles: VOIX_M, voixM, voixLa, chauffer: () => chauffer(), alleger, moteurDic, enligne: ENLIGNE, enregistre, parakeet, perro: () => perroRecu, perroFin: () => { perroquet?.terminate(); perroquet = null; perroRecu = 0; }, PARAKEET, mobile, pic, wb, prets: () => prets().filter(permis), X: () => X, nomIA: () => enAuto() ? L`Auto` : mod()?.n, relieGh: () => cx.relie('github'), quitter: () => go(V[quitte] && (quitte !== 'chat' || conv()) ? quitte : 'home'), passer, parOu, relieIa: f => !!pro.acces(S.cur, f), atelier: () => atl, synchro, copier, S: () => S, moi: () => me(), kid, page, btn, ligne, tog, seg, ic, esc, dlg, shut, fermerBtn, draw, toast, rond, bob, go1, code, cpt, A, Reco, enregistre, widgets, outils, garder: () => save(), sauver, nid, aller: v => { shut(); go(v); }, occupe: () => busy(), invite: () => invite, autoPrend, installes: () => tous().filter(x => have.has(x.id)) });
+const VB = voixDeBob({ S: () => S, cle: k => pro.acces(S.cur, k)?.cle, kid, toast: (...a) => toast(...a) });
+const R = reglages({ voixBob: VB, hush, releverDehors, voixModeles: VOIX_M, voixM, voixLa, chauffer: () => chauffer(), alleger, moteurDic, enligne: ENLIGNE, enregistre, parakeet, perro: () => perroRecu, perroFin: () => { perroquet?.terminate(); perroquet = null; perroRecu = 0; }, PARAKEET, mobile, pic, wb, prets: () => prets().filter(permis), X: () => X, nomIA: () => enAuto() ? L`Auto` : mod()?.n, relieGh: () => cx.relie('github'), quitter: () => go(V[quitte] && (quitte !== 'chat' || conv()) ? quitte : 'home'), passer, parOu, relieIa: f => !!pro.acces(S.cur, f), atelier: () => atl, synchro, copier, S: () => S, moi: () => me(), kid, page, btn, ligne, tog, seg, ic, esc, dlg, shut, fermerBtn, draw, toast, rond, bob, go1, code, cpt, A, Reco, enregistre, widgets, outils, garder: () => save(), sauver, nid, aller: v => { shut(); go(v); }, occupe: () => busy(), invite: () => invite, autoPrend, installes: () => tous().filter(x => have.has(x.id)) });
 Object.assign(V, R.V); Object.assign(X, R.X);
 // Les actions de chaque sujet sont dans leur fichier (actions-*.js). Elles reçoivent `o`, les fonctions d'ici,
 // et `E`, les variables d'ici qui changent.
@@ -1730,7 +1734,7 @@ const E = {
   get surWeb() { return surWeb; }, set surWeb(v) { surWeb = v; },
   get tv() { return tv; }, set tv(v) { tv = v; },
 };
-const o = { chauffer, ecouteLibre: () => ecoutes, autoPrend, plusForte, iaDe: id => { const c = S.chats.find(c => c.id === id), k = c && iaDe(c); return prets().filter(permis).find(x => x.id === k) || mod(); }, atl: () => atl, attendre, peindreFils, suivrePrs: () => suivrePrs(true), reponse: c => reponse(c), direPost: t => besoin() || post(t), wb, pc, enregistre, annoncer, dicManque, tog, ligne, quand, alleger, titrer, rediger, redacteur: () => !!petiteIa(), petiteIa, courte, fichierDe: p => atl.fichierDe(p), trierImages: () => trierImages(), resumer, ctxDe, releverDehors, prets: () => prets().filter(permis), pro: pro.PRO, relie: f => !!pro.acces(S.cur, f), compteIa, parOu, $, alerter, besoin, btn, enAuto, chez, choisir, dispo, limite, local, mobile, outils, code, connecteOk, conv, D, dit, dlg, draw, erreur, fermerBtn, fermerSuivi, fixe, entamer, go, go1, hush, images, installer, kid, LOGOS, marque, me, mod, mod_, neuf, nid, pad, patience, pic, post, pourcent, prets, Reco, sauver, save, shut, start, suivi, synchro, toast, trop, transcrire, dicter, moteurDic, enligne: ENLIGNE, tu, X };
+const o = { voixBob: VB, chauffer, ecouteLibre: () => ecoutes, autoPrend, plusForte, iaDe: id => { const c = S.chats.find(c => c.id === id), k = c && iaDe(c); return prets().filter(permis).find(x => x.id === k) || mod(); }, atl: () => atl, attendre, peindreFils, suivrePrs: () => suivrePrs(true), reponse: c => reponse(c), direPost: t => besoin() || post(t), wb, pc, enregistre, annoncer, dicManque, tog, ligne, quand, alleger, titrer, rediger, redacteur: () => !!petiteIa(), petiteIa, courte, fichierDe: p => atl.fichierDe(p), trierImages: () => trierImages(), resumer, ctxDe, releverDehors, prets: () => prets().filter(permis), pro: pro.PRO, relie: f => !!pro.acces(S.cur, f), compteIa, parOu, $, alerter, besoin, btn, enAuto, chez, choisir, dispo, limite, local, mobile, outils, code, connecteOk, conv, D, dit, dlg, draw, erreur, fermerBtn, fermerSuivi, fixe, entamer, go, go1, hush, images, installer, kid, LOGOS, marque, me, mod, mod_, neuf, nid, pad, patience, pic, post, pourcent, prets, Reco, sauver, save, shut, start, suivi, synchro, toast, trop, transcrire, dicter, moteurDic, enligne: ENLIGNE, tu, X };
 Object.assign(X, actionsCompte(o, E), actionsSynchro(o, E), actionsApplications(o, E), actionsFichiers(o, E), actionsIa(o, E), actionsProfils(o, E), actionsMenu(o, E), actionsGithub(o, E), actionsTraduction(o, E), actionsConso(o, E), actionsModele(o, E));
 const sgh = pageGithub(o, E);
 vx = o.vx = voixWb(o, E);

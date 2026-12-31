@@ -703,3 +703,5 @@ html.wb dialog .rang+.btn{margin-top:12px}
 .clran{width:min(340px,92vw)!important}.clran .clran0>button{padding:0 14px}.clran label{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin:0;padding:0 14px}.clran label span{font-size:.95rem;flex:none}.clran select{min-width:0;max-width:190px;min-height:36px;border:0;border-radius:9px;background:var(--fill);color:var(--ink);font:inherit;font-size:.9rem;padding:0 .5rem}
 .ann .v{color:var(--main);stroke-width:2.600;stroke-linecap:butt}.ann.plein .v{color:#d9730d}
 .wb nav .thr>button.clsuite{min-height:36px;color:var(--soft);font-size:.9rem;padding-left:42px}
+/* Un bouton sous une liste de choix, dans une fenêtre, ne la touche pas. */
+#dlg .ex+.btn{margin-top:14px}
