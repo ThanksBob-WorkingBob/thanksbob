@@ -18,6 +18,8 @@ Transformers.js lui-même (4.3.2) n'est pas dans le dépôt : `docs/js/ecoute.js
 
 Parakeet TDT 0.6B v3 (NVIDIA, CC BY 4.0) n'est pas dans le dépôt non plus : `docs/js/parakeet.js` le télécharge chez Hugging Face (`istupakov/parakeet-tdt-0.6b-v3-onnx`, version figée) quand la personne le demande, et vérifie ses empreintes.
 
+Les voix gratuites de Bob non plus : `docs/js/voix-locale.js` les télécharge chez Hugging Face quand la personne le demande, versions figées et empreintes dans `docs/js/voix-liste.js`. Français : Pocket TTS de Kyutai (`Vincweb/pocket-tts-french-onnx`, CC BY 4.0). Anglais : Phonon 31M de Gradium (`onnx-community/phonon-31m-en-ONNX`, Apache 2.0).
+
 ## Mettre un fichier à jour
 
 1. Remplacez le fichier par celui du nouveau paquet, et corrigez la ligne du tableau.

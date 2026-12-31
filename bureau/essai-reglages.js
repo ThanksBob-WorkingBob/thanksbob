@@ -35,6 +35,13 @@ await va('go:par', 500); const rub = await p.$$eval('.rwn [data-a^="rg:"]', l =>
 note('rubriques : ' + rub.length, rub.length > 20 && rub.includes('copies'));
 for (const k of [...rub, 'mcp', 'projets', 'diag', 'flux', 'licences']) { await va('rg:' + k, 700); const t = await p.innerText('main'); note('page ' + k, t.length > 40 && !/undefined|\[object|NaN/.test(t)); await p.screenshot({ path: join(PHOTOS, 'r-' + k + '.png') }); }
 
+// ---------- La liste des rubriques reste en place : celle qu'on touche ne saute pas en bas ----------
+await a.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1200, 640)); await attends(400);
+{ const lieu = k => p.$eval(`.rwn [data-a="rg:${k}"]`, e => Math.round(e.getBoundingClientRect().top)), bouge = [];
+  for (const k of ['archives', 'versions', 'partage', 'taches', 'voix']) { await p.$eval(`.rwn [data-a="rg:${k}"]`, e => e.scrollIntoView({ block: 'center' })); await p.$eval('.rwf .sc', e => { e.scrollTop = 9999; }); const y = await lieu(k); await p.click(`.rwn [data-a="rg:${k}"]`); await attends(300); const z = await lieu(k), h = await p.$eval('.rwf .sc', e => e.scrollTop); if (Math.abs(z - y) > 3 || h) bouge.push(`${k} ${y} → ${z}, page à ${h}`); }
+  note('toucher une rubrique ne fait bouger ni la liste ni la page ' + bouge.join(' ; '), !bouge.length); }
+await a.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1600, 940)); await attends(300);
+
 // ---------- Une fausse IA ----------
 const vus = [], REP = [], tetes = { 'access-control-allow-origin': '*', 'cross-origin-resource-policy': 'cross-origin' }; let tour = 0, lent = 0;
 await a.context().route(/api\.anthropic\.com/, async r => {
