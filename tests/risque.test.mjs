@@ -54,7 +54,8 @@ test('un raccourci du dépôt ne permet pas d’en sortir sans demander', () => 
   // Le système suit le lien avant de lire « .. », et une étoile peut tomber sur un lien.
   for (const c of ['cat lien/../passwd', 'cp b.txt lien/../x', 'rm lien/../x', 'echo x > lien/../x', 'cat ./lien//../passwd', `cat ${d}/lien/../passwd`, 'cd interne && cat ../../../x', 'cat l*/passwd', 'cat l*/../passwd', 'cat src/*', 'cat src/fi?', 'cat src/**/*', 'cat s[r]c/fic', 'bash lien/../x.sh']) assert.deepEqual(dit(c), { n: 2, r: 'hors' }, c);
   // Les commandes qui suivent les liens d'elles-mêmes, et une copie qui écrit à travers celui qui est déjà là.
-  for (const c of ['grep -R x .', 'grep -Rn x src', 'egrep -R x .', 'rg -L x', 'rg --follow x', 'find -L . -name x', 'ls -LR', 'cp -rL src neuf', 'diff -r sain src', 'cp b.txt seul', 'cp *.txt seul', 'cp -r sain seul']) assert.deepEqual(dit(c), { n: 2, r: 'hors' }, c);
+  for (const c of ['grep -R x .', 'grep -Rn x src', 'egrep -R x .', 'rg -L x', 'rg --follow x', 'find -L . -name x', 'ls -LR', 'cp -rL src neuf', 'diff -r sain src', 'cp b.txt seul', 'cp *.txt seul', 'cp -r sain seul', 'cp -r src neuf', 'cp -r s*c neuf', 'dir -LR', 'grep -rS x .', 'cat ***/passwd', 'cat src/***/passwd']) assert.deepEqual(dit(c), { n: 2, r: 'hors' }, c);
+  for (const c of ['cp -t seul b.txt', 'cp --target-directory=seul b.txt', 'mv -t seul b.txt', 'cp --parents sain/x.js seul']) assert.equal(dit(c).n, 2, c);
   for (const c of ['cat sain/../b.txt', 'cat interne/c.js', 'cat *.txt', 'cat sain/*.js', 'ls sain/**/*.js', 'grep -rn x .', 'cd sain && cat ../b.txt', 'cat src/a/../../b.txt', 'cat "l*/x"', 'ls -la src']) assert.deepEqual(dit(c), { n: 0 }, c);
   for (const c of ['cp b.txt sain', 'cp b.txt copie.txt', 'cp -r src/a neuf', 'cp *.txt sain']) assert.deepEqual(dit(c), { n: 1 }, c);
 });

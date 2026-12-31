@@ -14,7 +14,7 @@ const CODE = /\bfs\b|readFile|createRead|readdir|pathlib|read_text|\bio\b|requir
 // Un programme du dépôt qui nomme un fichier de clés se demande : lancé, il pourrait l'écrire à l'écran, donc à l'IA.
 const CLES = /['"`\/\\]\.env\b(?!\.(example|sample|template))|id_(rsa|dsa|ecdsa|ed25519)|\.(pem|p12|pfx|keystore)\b|\.ssh\b|\.(npmrc|netrc|pypirc|git-credentials)\b/i;
 // Ce qui fait suivre les liens à une commande : elle peut alors sortir du dépôt sans qu'aucun mot ne le dise.
-const SUIT = { grep: /^(-\w*R|--deref)/, rg: /^(-\w*L|--follow)/, fd: /^(-\w*L|--follow)/, find: /^(-[HP]*L|-follow$)/, ls: /^(-\w*L|--deref)/, du: /^(-\w*[LD]|--deref)/, tree: /^-\w*l/, cp: /^(-\w*[LH]|--deref)/, diff: /^(-\w*r|--rec)/ }, MAX = 20000;
+const SUIT = { grep: /^(-\w*[RS]|--deref)/, rg: /^(-\w*L|--follow)/, fd: /^(-\w*L|--follow)/, find: /^(-[HP]*L|-follow$)/, ls: /^(-\w*L|--deref|-[Ff][Oo][Ll])/, du: /^(-\w*[LD]|--deref)/, tree: /^-\w*l/, cp: /^(-\w*[LH]|--deref)/, diff: /^(-\w*r|--rec)/ }, MAX = 20000;
 /** Une étoile, en règle. Large exprès : au moindre doute, tout correspond. */
 const motif = x => x.includes('[') || x.split('*').length > 6 ? /^/ : new RegExp('^' + x.replace(/[.+^${}()|\]\\]/g, '\\$&').replace(/\*+/g, '.*').replace(/\?/g, '.') + '$', 'i');
 const LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?([/?#]|$)/i;
@@ -94,6 +94,7 @@ export function juger(cmd, { racines, dial = 'sh', P = path, lire = lireFichier,
     for (const x of t.split(P.sep === '\\' ? /[\\/]+/ : /\/+/)) {
       if (!x || x === '.' || P.isAbsolute(t) && /^[a-z]:$/i.test(x)) continue;
       if (x === '..') { if (ids.some(lien)) return true; ids = ids.map(d => P.dirname(d)); continue; }
+      if (w.g && x.includes('***')) return true;   // zsh y descend aussi dans les liens
       if (!w.g || !/[*?[]/.test(x)) { ids = ids.map(d => P.join(d, x)); continue; }
       const re = motif(x), suite = [];
       for (const pile = [...ids]; pile.length;) {
@@ -240,7 +241,7 @@ export function juger(cmd, { racines, dial = 'sh', P = path, lire = lireFichier,
     if (!a.length) return ecrit ? COURANT : LIT; const w = a[0]; if (w.g || w.h || opt(w)) return INCONNUE;
     let k = w.t; a = a.slice(1); if (dial !== 'sh' || P.sep === '\\') k = k.toLowerCase().replace(/\.(exe|cmd|bat)$/, '');
     const r = (() => {
-      const suit = SUIT[/^[ef]grep$/.test(k) ? 'grep' : k]; if (suit && a.some(x => suit.test(x.t)) && fuit([ici, ...a.filter(x => !opt(x)).map(x => ou(x.t)).filter(existe)])) return HORS;
+      const suit = SUIT[/^[ef]grep$/.test(k) ? 'grep' : /^(dir|gci|get-childitem)$/.test(k) ? 'ls' : k]; if (suit && a.some(x => suit.test(x.t)) && fuit([ici, ...a.filter(x => !opt(x)).map(x => ou(x.t)).filter(existe)])) return HORS;
       if (/[\\/]/.test(k)) return sort(w) ? HORS : horsDe(a) ? HORS : lance(ou(w.t));
       if (k === 'cd' || k === 'chdir' || k === 'set-location') { if (dial === 'cmd') a = a.filter(x => !/^\/d$/i.test(x.t)); if (a.length !== 1 || opt(a[0]) || a[0].t === '-' || sort(a[0])) return HORS; if (a[0].g) return INCONNUE; ici = ou(a[0].t); return LIT; }
       if (/^(echo|printf|write-output|write-host|true|false|sleep|start-sleep|:)$/.test(k)) return a.some(x => x.h) ? HORS : k === 'printf' && a[0]?.t === '-v' ? INCONNUE : LIT;
@@ -251,9 +252,10 @@ export function juger(cmd, { racines, dial = 'sh', P = path, lire = lireFichier,
       if (/^(npm|pnpm|yarn|bun)$/.test(k)) return k === 'bun' && /\.\w+$/.test(a[0]?.t || '') ? PROG.script(a) : PROG.npm(a, k); if (/^(npx|bunx)$/.test(k)) return PROG.npx(a);
       if (/^(python[\d.]*|py)$/.test(k)) return PROG.python(a); if (/^pip[\d.]*$/.test(k)) return PROG.pip(a); if (/^(bash|sh|zsh|dash)$/.test(k)) return dial === 'sh' ? PROG.sh(a) : INCONNUE;
       if (/^(tsx|ts-node|ruby|php|perl)$/.test(k)) return PROG.script(a); if (/^(git|node|sed|jq|find|curl|rm|chmod)$/.test(k)) return k === 'find' && dial !== 'sh' ? INCONNUE : PROG[k](a);
+      if (/^(cp|mv)$/.test(k) && a.some(x => /^(-\w*t|--(ta|pa))/.test(x.t))) return INCONNUE;   // la destination n'est plus le dernier mot
       if (/^(cp|copy)$/.test(k)) {   // copier vers un dossier écrit à travers les liens qui y sont déjà
-        const n = a.filter(x => !opt(x)), v = n.length > 1 ? n.at(-1) : null;
-        if (v && !sort(v) && (a.some(x => x.g || opt(x) && /^(-\w*[aRr]|--(rec|arc))/.test(x.t)) ? fuit([ou(v.t)]) : n.slice(0, -1).some(x => dehors(P.join(ou(v.t), P.basename(ou(x.t))))))) return HORS;
+        const n = a.filter(x => !opt(x)), v = n.length > 1 ? n.at(-1) : null, rec = a.some(x => opt(x) && /^(-\w*[aRr]|--(rec|arc))/.test(x.t));
+        if (v && !sort(v) && (rec || a.some(x => x.g) ? fuit((rec ? n : [v]).map(x => x.g ? P.dirname(ou(x.t.slice(0, x.t.search(/[*?[]/)) + 'x')) : ou(x.t)).filter(existe)) : n.slice(0, -1).some(x => dehors(P.join(ou(v.t), P.basename(ou(x.t))))))) return HORS;
       }
       if (/^(mkdir|md|touch|cp|copy|mv|move|tee)$/.test(k)) return a.some(git) ? INCONNUE : PROG.ecrit(a);
       if (/^(rmdir|rd|del|erase|unlink|remove-item|ri|shred|truncate)$/.test(k)) return EFFACE;
