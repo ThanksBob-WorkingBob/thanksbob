@@ -330,7 +330,7 @@ struct ListeFils: View {
         }
         let seules = l.filter { $0.groupe == nil }
         if x.l.isEmpty { mot(L("Pas encore de discussion.")) } else { lignes(x.cle, seules, 25) }
-        if !t.isEmpty { bloc(x.cle + "/t", L("Passages des tâches"), t, ferme: true, max: 10) }
+        if !t.isEmpty { bloc(x.cle + "/t", L("Passages des agents"), t, ferme: true, max: 10) }
     }
     @ViewBuilder private func lignes(_ cle: String, _ l: [Fil], _ max: Int) -> some View {
         // Quelques lignes de plus passent sans bouton : « Voir les 2 autres » ne sert à rien.

@@ -125,7 +125,7 @@ struct MesYaps: View {
 }
 struct AideVoix: View {
     @Environment(\.dismiss) private var fermer
-    private let l = [L("Bob, nouvelle discussion"), L("Bob, nouvelle discussion dans le dépôt boutique sur la branche main"), L("Bob, ouvre le dépôt boutique"), L("Bob, ajoute le dépôt api"), L("Bob, va sur la branche correction"), L("Bob, crée une branche panier"), L("Bob, prends Opus"), L("Bob, passe en mode plan"), L("Bob, côte à côte"), L("Bob, ouvre la discussion panier"), L("Bob, ouvre les paramètres"), L("Bob, envoie"), L("Bob, efface"), L("Bob, arrête"), L("Bob, retour")]
+    private let l = [L("Bob, nouvelle discussion"), L("Bob, nouvelle discussion dans le dépôt boutique sur la branche main"), L("Bob, ouvre le dépôt boutique"), L("Bob, ajoute le dépôt api"), L("Bob, va sur la branche correction"), L("Bob, crée une branche panier"), L("Bob, prends Opus"), L("Bob, lance l’agent veille"), L("Bob, passe en mode plan"), L("Bob, côte à côte"), L("Bob, ouvre la discussion panier"), L("Bob, ouvre les paramètres"), L("Bob, envoie"), L("Bob, efface"), L("Bob, arrête"), L("Bob, retour")]
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack { Text(L("Commander à la voix")).font(.title2.bold()); Spacer(); Bouton("xmark", L("Fermer")) { fermer() }.keyboardShortcut(.cancelAction) }

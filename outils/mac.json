@@ -9147,5 +9147,33 @@
   "Wenn aus, bietet Bob die KIs dieses Abos nicht mehr an und der Auto-Modus wählt sie nicht mehr. %@ bleibt auf diesem Mac angemeldet.",
   "オフにすると、BobはこのサブスクリプションのAIを提示せず、自動モードでも選びません。%@はこのMacで接続されたままです。",
   "끄면 Bob이 이 구독의 AI를 더 이상 제안하지 않고 자동 모드도 선택하지 않습니다. %@은(는) 이 Mac에 연결된 상태로 유지됩니다."
+ ],
+ "Bob, lance l’agent veille": [
+  "Bob, run the agent watch",
+  "Bob, lanza el agente vigilancia",
+  "Bob, starte den Agenten Beobachtung",
+  "Bob, run the agent watch",
+  "Bob, run the agent watch"
+ ],
+ "Passages des agents": [
+  "Agent runs",
+  "Ejecuciones de los agentes",
+  "Läufe der Agenten",
+  "エージェントの実行",
+  "에이전트 실행"
+ ],
+ "Demande d’ignorer d’autres instructions": [
+  "Asks to ignore other instructions",
+  "Pide ignorar otras instrucciones",
+  "Verlangt, andere Anweisungen zu ignorieren",
+  "ほかの指示を無視するよう求めています",
+  "다른 지시를 무시하라고 요구함"
+ ],
+ "Écrivez les instructions.": [
+  "Write the instructions.",
+  "Escriba las instrucciones.",
+  "Schreiben Sie die Anweisungen.",
+  "指示を書いてください。",
+  "지시 사항을 작성하세요."
  ]
 }

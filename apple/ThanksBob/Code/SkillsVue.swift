@@ -78,7 +78,7 @@ private struct Disparue: View { @Environment(\.dismiss) private var fermer; var 
 private struct Controle: View {
     let l: [Skill.Signal]
     private func nom(_ k: Skill.Signal.Genre) -> String {
-        switch k { case .ordre: L("Demande d’ignorer d’autres consignes"); case .tait: L("Demande de vous cacher quelque chose"); case .secret: L("Parle de clés ou de mots de passe"); case .lance: L("Télécharge et lance un programme"); case .casse: L("Commande dangereuse"); case .cache: L("Signes invisibles dans le texte"); case .code: L("Texte codé, illisible"); case .note: L("Note cachée dans le texte"); case .script: L("Scripts joints : chacun attendra votre accord"); case .opaque: L("Fichiers joints qui ne se lisent pas ici"); case .adresse: L("Adresses citées") }
+        switch k { case .ordre: L("Demande d’ignorer d’autres instructions"); case .tait: L("Demande de vous cacher quelque chose"); case .secret: L("Parle de clés ou de mots de passe"); case .lance: L("Télécharge et lance un programme"); case .casse: L("Commande dangereuse"); case .cache: L("Signes invisibles dans le texte"); case .code: L("Texte codé, illisible"); case .note: L("Note cachée dans le texte"); case .script: L("Scripts joints : chacun attendra votre accord"); case .opaque: L("Fichiers joints qui ne se lisent pas ici"); case .adresse: L("Adresses citées") }
     }
     var body: some View {
         Text(L("Contrôle")).font(.headline)
@@ -136,7 +136,7 @@ private struct Banc: View {
         .onDisappear { tache?.cancel() }
     }
     private func lancer() {
-        if let t = tache { t.cancel(); tache = nil; return }; let x = b(), t = q, id = ia; guard !x.t.isEmpty else { r = L("Écrivez les consignes."); return }; r = ""
+        if let t = tache { t.cancel(); tache = nil; return }; let x = b(), t = q, id = ia; guard !x.t.isEmpty else { r = L("Écrivez les instructions."); return }; r = ""
         tache = Task { let s = Skill(cle: "essai", src: .neuf, dossier: "skill", brut: Skill.ecrire(nom: x.nom.isEmpty ? "skill" : Savoir.nommer(x.nom), dit: x.dit, t: x.t), h: "").bloc(args: t); do { let y = try await c.demandeAPart(id, s, t, max: 4000); if !Task.isCancelled { r = y } } catch { if !Task.isCancelled { r = L("L’IA n’a pas pu répondre. Réessayez, ou choisissez-en une autre.") } }; if !Task.isCancelled { tache = nil } }
     }
 }
@@ -160,7 +160,7 @@ private struct EditeurSkill: View {
                     }
                     Text(L("Nom")).font(.headline); TextField("", text: $b.nom, prompt: Text(verbatim: "notes-de-version")).textFieldStyle(.plain).padding(.horizontal, 12).frame(height: 34).cadre(Palette.champ).accessibilityLabel(L("Nom"))
                     Text(L("Description")).font(.headline); Zone(vide: L("Ce qu’elle fait et quand s’en servir : c’est ce que Bob lit pour la choisir."), t: $b.dit, haut: 60)
-                    Text(L("Consignes")).font(.headline); Zone(vide: "", t: $b.t, haut: 200)
+                    Text(L("Instructions")).font(.headline); Zone(vide: "", t: $b.t, haut: 200)
                     Toggle(L("Seulement quand je l’appelle"), isOn: $b.main).toggleStyle(.checkbox)
                     if x == nil, c.projet != nil, c.projet?.sans != true { Picker(L("Où la ranger"), selection: $depot) { Text(L("Sur cet ordinateur, pour toutes vos discussions")).tag(false); Text(L("Dans ce dépôt, pour toute l’équipe")).tag(true) }.fixedSize() }
                     DisclosureGroup(L("L’essayer")) { Banc(b: { b }).padding(.top, 8) }
@@ -182,7 +182,7 @@ private struct EditeurSkill: View {
     }
     private func garder() {
         let vide = { (t: String) in t.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-        if Savoir.nommer(b.nom).isEmpty { erreur = L("Donnez-lui un nom."); return }; if vide(b.dit) { erreur = L("Dites à quoi elle sert : sans description, Bob ne peut pas la choisir."); return }; if vide(b.t) { erreur = L("Écrivez les consignes."); return }
+        if Savoir.nommer(b.nom).isEmpty { erreur = L("Donnez-lui un nom."); return }; if vide(b.dit) { erreur = L("Dites à quoi elle sert : sans description, Bob ne peut pas la choisir."); return }; if vide(b.t) { erreur = L("Écrivez les instructions."); return }
         Task { do { _ = try await c.garderSkill(b, x, dansDepot: depot); fermer() } catch { erreur = Chantier.motifSkill(error) } }
     }
 }
