@@ -388,6 +388,9 @@ enum EssaiCode {
     /// Une carte d'accord, la file des messages, puis la capsule des annonces.
     private static func attentes(_ c: Chantier) async {
         guard let p = c.donnees.projets.first(where: { $0.sans != true && $0.copieDe == nil }) else { return }; c.nouveau(p.id); guard let f = c.fil else { return }
+        // Deux fichiers demandés presque en même temps : le dernier reste à l'écran.
+        let deux = c.fichiers.prefix(2).map(\.p), droite = c.donnees.droite
+        if deux.count == 2 { for x in deux { c.fermer(x) }; let a = Task { await c.montrer(deux[0]) }, b = Task { await c.montrer(deux[1]) }; await a.value; await b.value; voir("le dernier fichier demandé reste ouvert", c.actif == deux[1], c.actif ?? "rien"); for x in deux { c.fermer(x) }; c.donnees.droite = droite }
         // Une réponse trop rapide ne compte pas : la carte vient d'arriver sous la souris.
         var dit: Bool?; c.demander(L("Lancer cette commande ?"), "npm test", oui: L("Lancer"), fil: f.id, carte: true) { dit = $0 }; c.repondreCarte(true); voir("carte : pas de clic trop tôt", dit == nil && c.question != nil)
         await photo("carte-accord"); c.repondreCarte(true); voir("carte acceptée", dit == true && c.question == nil)

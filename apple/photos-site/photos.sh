@@ -23,7 +23,7 @@ for l in ${LANGUES:-fr en es de ja ko}; do for scene in photos film; do
   vues=" "; filme=
   for _ in $(seq 600); do
     sleep 0.2; for n in $(sed -n 's/^ESSAI PHOTO //p' "$log"); do [[ "$vues" == *" $n "* ]] || { screencapture -x -D 1 "$S/$n-$l.png"; vues="$vues$n "; }; done
-    if [ -z "$filme" ] && grep -q "^ESSAI FILM" "$log"; then filme=1; screencapture -x -v -C -V 34 -D 1 "$S/film-$l.mov" > sortie/film.log 2>&1 & F=$!; fi
+    if [ -z "$filme" ] && grep -q "^ESSAI FILM" "$log"; then filme=1; screencapture -x -v -C -V 44 -D 1 "$S/film-$l.mov" > sortie/film.log 2>&1 & F=$!; fi
     grep -q "ESSAI FIN" "$log" && break
   done
   [ -n "$filme" ] && { wait $F; cat sortie/film.log; }

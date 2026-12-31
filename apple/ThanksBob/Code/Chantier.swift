@@ -285,6 +285,8 @@ final class Chantier {
     private(set) var suivi = false
     var onglets: [String] = []
     var actif: String?
+    /// Le dernier fichier demandé, le temps qu'il se lise : un fichier plus lent ne prend pas sa place.
+    @ObservationIgnored private var voulu: String?
     var textes: [String: Texte] = [:]
     var deplies: Set<String> = []
     /// Ce qui est choisi dans l'éditeur : première ligne, dernière ligne, texte.
@@ -464,7 +466,7 @@ final class Chantier {
         guard let f = donnees.fils.first(where: { $0.id == id }) else { return }
         changer(id) { $0.neuf = nil; $0.ouverte = Date() }; Task { await github.suivre(id) }
         cotes.removeAll { $0 == id }; page = .fil(id); lieu = f.projet; changerDossier(f.projet)
-        Task { await tirer(f.projet); await relire(); if actif == nil, donnees.droite, let d = ["README.md", "index.html", "package.json", "src/index.js", "main.py"].first(where: { p in fichiers.contains { $0.p == p } }) { await montrer(d) } }
+        Task { await tirer(f.projet); await relire(); if actif == nil, voulu == nil, donnees.droite, let d = ["README.md", "index.html", "package.json", "src/index.js", "main.py"].first(where: { p in fichiers.contains { $0.p == p } }) { await montrer(d) } }
     }
     /// Reprend les dernières versions à l'ouverture, si la personne l'a choisi et si rien n'a changé ici.
     private func tirer(_ id: UUID) async {
@@ -555,10 +557,11 @@ final class Chantier {
         if let h = l.h { textes[p] = Texte(h: h, garde: h) } else { textes[p] = Texte(h: "", garde: "", panne: Self.motif(l.e ?? "")) }
     }
     func montrer(_ p: String, ligne n: Int? = nil) async {
-        donnees.droite = true; volet = .fichiers
+        donnees.droite = true; volet = .fichiers; voulu = p
         var d = (p as NSString).deletingLastPathComponent; while !d.isEmpty { deplies.insert(d); d = (d as NSString).deletingLastPathComponent }
         if !onglets.contains(p) { onglets.append(p) }
         if textes[p] == nil { await charger(p) }
+        guard voulu == p else { return }; voulu = nil
         actif = p; if let n { ligne = Ligne(p: p, n: n) }
     }
     func fermer(_ p: String) {

@@ -138,7 +138,7 @@ enum PhotosSite {
         await aller(b, 0.7); await dodo(0.25); note("accord"); if let f = c.fil { await c.accepter(f.id) }; c.annonce = nil; await dodo(0.7)
         if let f = fenetre { await aller(ecran(q.midX, f.frame.height - 60), 0.5) }
         for x in "npm test --silent" { taper(String(x)); await dodo(0.045) }; taper("\n"); note("essai")
-        await dodo(3); note("fin"); dire("COUPE"); await dodo(3)
+        await attendre(12) { (c.sessions.last?.texte.components(separatedBy: "charges once").count ?? 0) >= 3 }; await dodo(2.5); note("fin"); dire("COUPE"); await dodo(3)
         if (c.sessions.last?.texte.components(separatedBy: "charges once").count ?? 0) < 3 { dire("RATÉ essai : \(c.sessions.last?.texte.suffix(400) ?? "")") }
     }
 }

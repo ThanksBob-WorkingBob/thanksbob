@@ -270,7 +270,8 @@ struct FilVue: View {
                 VStack(alignment: .leading, spacing: 18) {
                     if fil.messages.isEmpty { debut }
                     ForEach(fil.messages) { m in if m.deMoi { demande(m).id(m.id).onScrollVisibilityChange(threshold: 0.01) { voir(m.id, $0) }; if let t = m.prepa { PrepareVue(t: t, ia: m.prepaPar).padding(.top, m.points != nil && !ici ? 8 : -8) } } else { ReponseVue(fil: fil, m: m, derniere: m.id == fil.messages.last?.id).padding(6).background(vise == m.id ? Palette.accent.opacity(0.14) : .clear, in: .rect(cornerRadius: 12, style: .continuous)).padding(-6).id(m.id).onScrollVisibilityChange(threshold: 0.01) { voir(m.id, $0) } }; if let o = fil.branche, o.apres == m.id { OrigineVue(o: o) } }
-                    if let k = c.cours[fil.id] { enCours(k) }
+                    // La réponse est là : elle ne se montre pas une deuxième fois pendant que les fichiers se relisent.
+                    if let k = c.cours[fil.id], k.prevu == nil || fil.messages.last?.deMoi != false { enCours(k) }
                 }
                 .frame(maxWidth: c.aise.largeur, alignment: .leading).padding(24).frame(maxWidth: .infinity)
             }
