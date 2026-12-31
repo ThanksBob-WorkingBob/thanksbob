@@ -9,6 +9,7 @@ import { aRelire, titreCite, tousGh } from './ensemble.js';
 import { rythme } from './fenetre.js';
 import * as pro from './pro.js';
 import * as M from './classeurs.js';
+import { partageWb } from './actions-partage.js';
 
 const c_ = encodeURIComponent, d_ = decodeURIComponent, court = d => d.split('/').at(-1);
 const nomCoul = () => ({ bleu: L`Bleu`, vert: L`Vert`, orange: L`Orange`, rouge: L`Rouge`, violet: L`Violet`, rose: L`Rose`, jaune: L`Jaune`, gris: L`Gris` });
@@ -185,7 +186,7 @@ export function classeursWb(o, E, h) {
     },
     souv(k) {
       const l = S().mem.filter(m => m.who === S().cur && m.cl === k.u);
-      return `<p class="soft">${L`Utilisés dans toutes les discussions de ce classeur, et jamais dans un autre.`}</p>` + carte(...l.map(m => ligne('mem:' + m.id, m.t)), ligne('clsmem:' + k.u, L`Ajouter un souvenir`, '', ic('plus'))) + carte(tog('clsgen:' + k.u, !k.sansmem, L`Utiliser aussi mes souvenirs généraux`, L`Éteint : ce classeur ne voit que ses propres souvenirs.`));
+      return `<p class="soft">${L`Utilisés dans toutes les discussions de ce classeur, et jamais dans un autre.`}</p>` + carte(...l.map(m => entre.lit(k) ? `<div class="rwl"><span class="clt">${esc(m.t)}</span></div>` : ligne('mem:' + m.id, m.t)), entre.lit(k) ? '' : ligne('clsmem:' + k.u, L`Ajouter un souvenir`, '', ic('plus'))) + carte(tog('clsgen:' + k.u, !k.sansmem, L`Utiliser aussi mes souvenirs généraux`, L`Éteint : ce classeur ne voit que ses propres souvenirs.`));
     },
     fich(k) {
       const l = k.f || [];
@@ -201,7 +202,7 @@ export function classeursWb(o, E, h) {
       return `<h2>${L`Travail`}</h2>` + carte(sel('ia', L`IA de départ`, gen(k.ia, esc(iaG)), [['', L`Comme partout`], ...ias.map(x => [x.id, x.n])]), sel('acces', L`Accès de Bob`, gen(k.acces, a.acces ? L`Écrire directement` : L`Demander`), [['', L`Comme partout`], ['demande', L`Demander`], ['direct', L`Écrire directement`]]),
         PONT ? tog('clswt:' + k.u, k.wt, L`Un worktree par discussion`, L`Chaque nouvelle discussion a sa copie du dépôt, sur sa propre branche. Elle reste rangée ici, avec les mêmes instructions.`) : '', PONT && k.wt ? `<label class="rwl"><span><b>${L`Branche de départ`}</b><span class="soft">${L`Vide : la branche ouverte dans le dossier.`}</span></span><input type="text" data-clr="b" value="${esc(k.b || '')}" placeholder="main" maxlength="100" autocomplete="off" spellcheck="false"></label>` : '')
         + (k.ia || k.acces || k.wt ? btn('clsgeneral:' + k.u, L`Revenir aux réglages généraux`, 'alt') : '')
-        + `<h2>${L`Répartiteur`}</h2>` + carte(tog('clsrep:' + k.u, k.rep, L`Proposer le répartiteur`, L`Une IA à qui confier une grosse demande : elle la découpe et ouvre plusieurs discussions dans ce classeur. Vous relisez chacune.`), k.rep ? ligne('clsrepva:' + k.u, L`Ouvrir le répartiteur`) : '')
+        + entre.carte(k, { ligne, carte }) + `<h2>${L`Répartiteur`}</h2>` + carte(tog('clsrep:' + k.u, k.rep, L`Proposer le répartiteur`, L`Une IA à qui confier une grosse demande : elle la découpe et ouvre plusieurs discussions dans ce classeur. Vous relisez chacune.`), k.rep ? ligne('clsrepva:' + k.u, L`Ouvrir le répartiteur`) : '')
         + `<h2>${L`Utilisation`}</h2>` + carte(us(L`Ce mois-ci`, mois), us(L`Discussions présentes, depuis leur début`, tout)) + `<p class="soft">${L`Estimation. Avec un abonnement, rien n’est facturé en plus.`}</p>`
         + `<h2>${L`Rangement`}</h2>` + carte(ligne('clscol:' + k.u, L`Collection`, k.col || L`Aucune`), tog('clsep:' + k.u, k.ep, L`Épingler en haut du menu`)) + (h.suit?.() ? carte(ligne('clsrefus:' + k.u, L`Ne plus suivre sur cet appareil`, L`Le classeur reste sur vos autres appareils.`)) : '') + btn('clssup:' + k.u, L`Supprimer le classeur`, 'bad');
     },
@@ -209,7 +210,7 @@ export function classeursWb(o, E, h) {
   function page(cadre) {
     const k = de(S().clo); if (!k) return ''; const t = fils(k), n = vivantes(t).filter(c => M.attend(h.etat(c))).length, x = PAGES[ongl()] ? ongl() : '', tach = (regl().taches || []).filter(y => y.cl === k.u).length, nb = v => v ? ` <em>${v}</em>` : '';
     const l = [['', L`Discussions` + nb(vivantes(t).filter(c => !c.tache).length)], ['depots', L`Dépôts` + nb(k.gh.length)], ['instr', L`Instructions` + nb(k.c.length)], ['souv', L`Souvenirs` + nb(S().mem.filter(m => m.who === S().cur && m.cl === k.u).length)], ['fich', L`Fichiers` + nb(k.f?.length)], ['tach', L`Tâches planifiées` + nb(tach)], ['regl', L`Réglages`]];
-    return cadre(`<h1>${esc(k.n)}</h1><div class="clpage"><div class="cltete"><button class="clident" data-a="clsneuf:${k.u}" aria-label="${L`Changer le nom, l’icône et la couleur`}" title="${L`Changer le nom, l’icône et la couleur`}">${pastille(k, 'grande')}</button><p>${n ? `<i class="clatt">${n}</i> ${n > 1 ? L`discussions vous attendent` : L`discussion vous attend`}` : L`Rien ne vous attend ici.`}</p>${k.rep ? btn('clsrepva:' + k.u, L`Répartiteur`, 'alt') : ''}${btn('clsneuve:' + k.u, L`Nouvelle discussion`)}</div><div class="seg" role="group" aria-label="${L`Parties du classeur`}">${l.map(([v, t]) => `<button data-a="clsong:${v}" aria-pressed="${x === v}">${t}</button>`).join('')}</div>${PAGES[x](k)}</div>`);
+    return cadre(`<h1>${esc(k.n)}</h1><div class="clpage"><div class="cltete"><button class="clident" data-a="clsneuf:${k.u}" aria-label="${L`Changer le nom, l’icône et la couleur`}" title="${L`Changer le nom, l’icône et la couleur`}">${pastille(k, 'grande')}</button><p>${n ? `<i class="clatt">${n}</i> ${n > 1 ? L`discussions vous attendent` : L`discussion vous attend`}` : L`Rien ne vous attend ici.`}${k.pt ? `<span class="soft clpart">${entre.lit(k) ? L`Classeur partagé : vous pouvez lire` : L`Classeur partagé`}</span>` : ''}</p>${k.rep ? btn('clsrepva:' + k.u, L`Répartiteur`, 'alt') : ''}${btn('clsneuve:' + k.u, L`Nouvelle discussion`)}</div><div class="seg" role="group" aria-label="${L`Parties du classeur`}">${l.map(([v, t]) => `<button data-a="clsong:${v}" aria-pressed="${x === v}">${t}</button>`).join('')}</div>${PAGES[x](k)}</div>`);
   }
   function chercherIci(q) { const k = de(S().clo), z = $('#clsl'); if (!k || !z) return; const m = plat(q.trim()); if (!m) return draw(1); const l = fils(k).reverse().filter(c => plat(c.t).includes(m) || h.dits(c).includes(m)); z.innerHTML = l.length ? carte(...l.map(rangFil)) : `<p class="soft">${L`Aucun résultat.`}</p>`; }
 
@@ -226,12 +227,13 @@ export function classeursWb(o, E, h) {
   const propositions = k => cherchent.has(k.u) ? `<p class="soft" role="status">${L`L’IA relit ce que vous avez dit dans ce classeur…`}</p>` : (k.prop || []).length ? `<h2>${L`L’IA propose, d’après vos discussions`}</h2><div class="grp">${k.prop.map((x, i) => `<div class="rang clprop"><span>${esc(x.t)}</span>${mini(`clspropok:${k.u}:${i}:1`, L`Valider`)}${mini(`clsinstr:${k.u}:p${i}`, L`Modifier`)}${mini(`clspropnon:${k.u}:${i}:1`, L`Refuser`)}</div>`).join('')}</div>` : '';
 
   // ---------- Les actions ----------
-  const identite = (k, r = {}) => `<label><b>${L`Nom`}</b><input type="text" id="cln" maxlength="60" value="${esc(k?.n || r.n || '')}" autocomplete="off"></label><div class="champ"><b>${L`Icône`}</b><div class="picos" role="radiogroup" aria-label="${L`Icône`}">${M.ICONES.map(i => `<button role="radio" aria-checked="${(k?.i || r.i || M.ICONES[0]) === i}" data-a="clsico:${i}" aria-label="${i}">${ic(i)}</button>`).join('')}</div></div><div class="champ"><b>${L`Couleur`}</b><div class="clcoul" role="radiogroup" aria-label="${L`Couleur`}">${M.COULEURS.map(x => `<button role="radio" aria-checked="${(k?.k || M.COULEURS[miens().length % M.COULEURS.length]) === x}" data-a="clscoul:${x}" aria-label="${nomCoul()[x]}" title="${nomCoul()[x]}"><i class="clp" data-k="${x}"></i></button>`).join('')}</div></div>`;
+  const identite = (k, r = {}) => `<label><b>${L`Nom`}</b><input type="text" id="cln" maxlength="60" value="${esc(k?.n || r.n || '')}" autocomplete="off"></label><div class="champ"><b>${L`Icône`}</b><div class="picos" role="radiogroup" aria-label="${L`Icône`}">${M.ICONES.map(i => `<button role="radio" aria-checked="${(k?.i || r.i || M.ICONES[0]) === i}" data-a="clsico:${i}" aria-label="${i}">${ic(i)}</button>`).join('')}</div></div><div class="champ"><b>${L`Couleur`}</b><div class="clcoul" role="radiogroup" aria-label="${L`Couleur`}">${M.COULEURS.map(x => `<button role="radio" aria-checked="${(k?.k || M.couleurLibre(S())) === x}" data-a="clscoul:${x}" aria-label="${nomCoul()[x]}" title="${nomCoul()[x]}"><i class="clp" data-k="${x}"></i></button>`).join('')}</div></div>`;
   const cocher = (z, b) => { for (const x of D.querySelectorAll(z + ' button')) x.setAttribute('aria-checked', x === b); }, coche = (z, p) => D.querySelector(z + ' [aria-checked=true]')?.dataset.a.slice(p.length) || '';
   let depart = null;   // { g : le premier dépôt, f : la discussion à y mettre }
   const duDepot = g => S().chats.filter(c => c.who === S().cur && !c.cl && c.ms.length && c.gh && (g.local ? c.gh.local === g.local || c.gh.src === g.local : !c.gh.local && c.gh.d === g.d));
   const listeCls = (a, u) => miens().map(k => `<button class="rang" data-a="${a}:${k.u}" aria-pressed="${k.u === u}">${pastille(k)}<span>${esc(k.n)}<small>${[k.gh.map(g => esc(court(g.d))).join(', '), L`Discussions : ${fils(k).length}`].filter(Boolean).join(' · ')}</small></span>${k.u === u ? ic('ok') : ''}</button>`).join('');
   const travail = (i, m, j) => { const c = fil(i), g = c?.ms[m]; return j === undefined ? g : g?.tr?.[j]; };
+  const entre = partageWb(o, E, h);
   const actions = {
     clstrok(i, m) { const g = travail(i, m), z = document.querySelector(`[data-trv="${m}"]`); if (!g?.tr || !z) return; const l = [...z.querySelectorAll('[data-tr]:checked')].map(x => g.tr[x.dataset.tr]); if (!l.length) return toast(L`Choisissez au moins un travail.`); for (const w of l) w.att = 1; draw(1); avancer(); },
     clstrmodif(i, m, j) { const w = travail(i, m, j), c = fil(i); if (!w) return; dlg(`${tete(L`Modifier ce travail`)}<label><b>${L`Titre`}</b><input type="text" id="trt" maxlength="70" value="${esc(w.t)}" autocomplete="off"></label>${noms(c).length > 1 ? `<label><b>${L`Dépôt`}</b><select id="trd">${noms(c).map(n => `<option ${n === w.d ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : ''}<label><b>${L`Demande`}</b><textarea id="trm" rows="8" maxlength="12000">${esc(w.m)}</textarea></label>${btn(`clstrmodifok:${i}:${m}:${j}`, L`Enregistrer`)}`, 'feuille'); },
@@ -254,7 +256,7 @@ export function classeursWb(o, E, h) {
     // Créer, changer, supprimer
     clsneuf(u = '', f = '') {
       const k = de(u); if (!k) depart = { ...depart || {}, ...f ? { f: +f } : {} }; const g = !k && depart?.g, r = g && regl().projs?.[g.local] || {}, n = g ? duDepot(g).length : 0;
-      dlg(`${tete(k ? L`Changer le classeur` : L`Nouveau classeur`)}${k ? '' : `<p class="soft">${L`Il réunit des dépôts, des discussions et ce que l’IA doit savoir. Rien n’est déplacé sur votre ordinateur.`}</p>`}${identite(k, { n: r.n || g && court(g.d), i: r.i })}${g ? `<p>${L`Avec le dépôt ${esc(court(g.d))}.`}${r.c || r.ia || r.acces ? ' ' + L`Ses instructions et ses réglages sont repris.` : ''}</p>${n ? `<label class="coche"><input type="checkbox" id="clt" checked><span>${n > 1 ? L`Y mettre ses ${n} discussions` : L`Y mettre sa discussion`}</span></label>` : ''}` : ''}${btn('clsok:' + u, k ? L`Enregistrer` : L`Créer le classeur`)}`, 'feuille'); $('#cln').focus();
+      dlg(`${tete(k ? L`Changer le classeur` : L`Nouveau classeur`)}${k ? '' : `<p class="soft">${L`Il réunit des dépôts, des discussions et ce que l’IA doit savoir. Rien n’est déplacé sur votre ordinateur.`}</p>`}${identite(k, { n: r.n || g && court(g.d), i: r.i })}${g ? `<p>${L`Avec le dépôt ${esc(court(g.d))}.`}${r.c || r.ia || r.acces ? ' ' + L`Ses instructions et ses réglages sont repris.` : ''}</p>${n ? `<label class="coche"><input type="checkbox" id="clt" checked><span>${n > 1 ? L`Y mettre ses ${n} discussions` : L`Y mettre sa discussion`}</span></label>` : ''}` : ''}${btn('clsok:' + u, k ? L`Enregistrer` : L`Créer le classeur`)}${!k && !g && entre.dispo() ? btn('clsptentre', L`J’ai une invitation`, 'alt') : ''}`, 'feuille'); $('#cln').focus();
     },
     clsico(i) { cocher('.picos', D.querySelector(`[data-a="clsico:${i}"]`)); }, clscoul(i) { cocher('.clcoul', D.querySelector(`[data-a="clscoul:${i}"]`)); },
     clsok(u = '') {
@@ -273,7 +275,7 @@ export function classeursWb(o, E, h) {
     clsep(u) { const k = de(u); if (!k) return; if (k.ep) delete k.ep; else k.ep = 1; montrer(); },
     clsbouge(u, v) { const a = regl(), l = montres(), c = 'c:' + u, i = l.indexOf(c), j = i + +v; if (l[j]) [l[i], l[j]] = [l[j], l[i]]; a.main = l; a.ordre = 'main'; montrer(); },
     clssup(u, ok) {
-      const k = de(u); if (!k) return; const n = fils(k).length;
+      const k = de(u); if (!k) return; if (k.pt) return toast(L`Ce classeur est partagé. Quittez d’abord le partage, dans Réglages, Personnes.`); const n = fils(k).length;
       if (!ok) return dlg(`<h1 id="dt">${L`Supprimer ${esc(k.n)} ?`}</h1><p>${n ? L`Ses ${n} discussions restent, sans classeur. Vos dossiers ne changent pas.` : L`Vos dossiers ne changent pas.`} ${L`Ses instructions, ses souvenirs et ses fichiers de référence s’en vont avec lui.`}</p>${btn(`clssup:${u}:1`, L`Supprimer`, 'bad')}${fermerBtn()}`);
       shut(); const f = M.defaire(S(), k); if (S().v === 'cls') o.go('home'); else draw(1); toast(L`Classeur supprimé`, () => { f(); draw(1); });
     },
@@ -301,7 +303,7 @@ export function classeursWb(o, E, h) {
     /** Ce que reçoit cette discussion : rien de caché. */
     clsrecu(i) {
       const c = fil(i); if (!c) return; const k = de(c.cl), ins = M.instructionsDe(S(), c), mem = M.souvenirsDe(S(), c), part = (t, x) => `<h2>${t}</h2>${x || `<p class="soft">${L`Rien.`}</p>`}`, p = l => l.length ? `<ul class="clrecu">${l.map(x => `<li>${x}</li>`).join('')}</ul>` : '';
-      dlg(`${tete(L`Ce que l’IA reçoit ici`)}<p>${k ? `${pastille(k)} ${L`Classeur : ${esc(k.n)}`}` : L`Cette discussion n’est dans aucun classeur.`}</p>${part(L`Dépôts`, p(tousGh(c.gh).map(g => esc(g.d) + (g.copie === 1 && g.br ? ' · worktree · ' + esc(g.br) : ''))))}${part(L`Instructions`, p(ins.flatMap(x => x.t.split('\n').map(y => esc(y.replace(/^- /, ''))).filter(Boolean))))}${part(L`Souvenirs`, p(mem.map(m => esc(m.t) + (m.cl ? ` <span class="soft">${L`de ce classeur`}</span>` : m.p ? '' : ` <span class="soft">${L`général`}</span>`))))}${part(L`Fichiers de référence`, p((k?.f || []).map(f => esc(f.n))))}${btn('clsdans:' + c.id, k ? L`Déplacer ou sortir du classeur` : L`Mettre dans un classeur`, 'alt')}`, 'feuille');
+      dlg(`${tete(L`Ce que l’IA reçoit ici`)}<p>${k ? `${pastille(k)} ${L`Classeur : ${esc(k.n)}`}` : L`Cette discussion n’est dans aucun classeur.`}</p>${part(L`Dépôts`, p(tousGh(c.gh).map(g => esc(g.d) + (g.copie === 1 && g.br ? ' · worktree · ' + esc(g.br) : ''))))}${part(L`Instructions`, p(ins.flatMap(x => x.t.split('\n').map(y => esc(y.replace(/^- /, ''))).filter(Boolean))))}${part(L`Souvenirs`, p(mem.map(m => esc(m.t) + (m.cl ? ` <span class="soft">${L`de ce classeur`}</span>` : m.p ? '' : ` <span class="soft">${L`général`}</span>`))))}${part(L`Fichiers de référence`, p((k?.f || []).map(f => esc(f.n))))}${entre.fil(c)}${btn('clsdans:' + c.id, k ? L`Déplacer ou sortir du classeur` : L`Mettre dans un classeur`, 'alt')}`, 'feuille');
     },
 
     // Dépôts
@@ -367,12 +369,12 @@ export function classeursWb(o, E, h) {
   document.addEventListener('dragover', e => { if (S().v === 'cls' && e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
   document.addEventListener('drop', e => { if (S().v !== 'cls' || !e.dataTransfer?.files.length) return; e.preventDefault(); e.stopImmediatePropagation(); S().clg = 'fich'; ajouterFichiers(de(S().clo), [...e.dataTransfer.files]); }, true);
 
-  return { actions, menu, enTete, page, puce, plus, avant, menage, outils, vues, pourCli, noms, travaux, avancer,
+  return { actions: Object.assign(entre.garde(actions), entre.actions), partage: entre, menu, enTete, page, puce, plus, avant, menage, outils, vues, pourCli, noms, travaux, avancer,
     /** Pour une demande sans outils. `cli` : ce qui est court est déjà parti avec la discussion (pourCli). */
     joints: (c, q, max, cli) => cli && (de(c.cl)?.f || []).reduce((n, f) => n + (f.t || 0), 0) <= 12000 ? '' : joints(c, q, max), de, ici, pastille, copies, prise, la,
     /** Le classeur d'une discussion, dans le haut de la page : on sait toujours où elle est et ce qu'elle reçoit. */
     fil: c => { const k = de(c?.cl); return k ? `<button class="clchip" data-a="clsrecu:${c.id}" title="${L`Ce que l’IA reçoit ici`}" aria-label="${L`Classeur : ${esc(k.n)}`}">${pastille(k)}<b>${esc(k.n)}</b></button>` : ''; },
     noter: (c, u, prix) => { const k = de(c.cl); if (k) M.noter(k, u, prix); },
-    instructions: c => M.instructionsDe(S(), c).map(x => (x.de === 'cl' ? L`Instructions de la personne pour ce classeur :` : L`Instructions de la personne pour ce dépôt :`) + '\n' + x.t).join('\n\n'),
+    instructions: c => M.instructionsDe(S(), c).map(x => (x.de === 'cl' ? de(c.cl)?.pt ? L`Instructions de ce classeur partagé, écrites par les personnes qui y travaillent :` : L`Instructions de la personne pour ce classeur :` : L`Instructions de la personne pour ce dépôt :`) + '\n' + x.t).join('\n\n'),
     souvenirs: c => M.souvenirsDe(S(), c), fichiers: () => (S().cls || []).flatMap(k => (k.f || []).map(M.cleFichier)) };
 }

@@ -19,8 +19,10 @@ export const memeDepot = (x, y) => !!x && !!y && (x.local || '') === (y.local ||
 export const lien = g => ({ d: g.d, ...g.b && !g.local ? { b: g.b } : {}, ...g.local ? { local: g.local } : {} });
 
 /** Un classeur neuf. `g` : son premier dépôt, dont les réglages écrits avant les classeurs (S.at.projs) sont repris : personne ne perd ses instructions. */
+/** La première couleur qu'aucun classeur n'a encore. */
+export const couleurLibre = S => COULEURS.find(c => !miens(S).some(z => z.k === c)) || COULEURS[miens(S).length % COULEURS.length];
 export function neuf(S, { id, u, n, i, k, g }) {
-  const r = g && S.at?.projs?.[g.local] || {}, x = { id, u, who: S.cur, n: String(n || r.n || g?.d.split('/').at(-1) || '').trim().slice(0, 60), i: i || r.i || ICONES[0], k: k || COULEURS.find(c => !miens(S).some(z => z.k === c)) || COULEURS[miens(S).length % COULEURS.length], gh: [], c: [] };
+  const r = g && S.at?.projs?.[g.local] || {}, x = { id, u, who: S.cur, n: String(n || r.n || g?.d.split('/').at(-1) || '').trim().slice(0, 60), i: i || r.i || ICONES[0], k: k || couleurLibre(S), gh: [], c: [] };
   if (r.ia) x.ia = r.ia; if (r.acces) x.acces = r.acces;
   if (g) attacher(S, x, g); return x;
 }

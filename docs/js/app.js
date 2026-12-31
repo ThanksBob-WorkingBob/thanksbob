@@ -134,7 +134,7 @@ const images = new Map();                         // photos : { blob, url }, gar
 
 // Les données sont gardées un instant après chaque changement (stock.js). `sauver` attend que ce soit écrit.
 const SEUL = +(new URLSearchParams(location.search).get('fil') || 0);   // fenêtre à part : le numéro de sa discussion
-const save = () => { stock.garder(); synchro.bientot(); return true; }, sauver = () => stock.vider().catch(() => {});
+const save = () => { stock.garder(); synchro.bientot(); cls.partage?.bientot(); return true; }, sauver = () => stock.vider().catch(() => {});
 // Numéro d'une nouvelle discussion, d'un souvenir ou d'une photo : l'heure, pour que deux onglets ne donnent jamais le même.
 const nid = () => S.nid = Math.max((S.nid || 0) + 1, Date.now());
 
@@ -171,8 +171,8 @@ const synchro = (() => {
   addEventListener('online', () => { if (active()) lancer(); });
   setInterval(() => { if (!document.hidden && active()) lancer(); }, 60000);
   return {
-    active, lancer, bientot,
-    async voir() { if (cpt.connecte() && !kid()) prete = await cpt.synchroPrete().catch(() => prete); if (prete) { if (active()) lancer(); else if (S.v === 'rg' && !D.open && !busy()) draw(1); } },
+    active, lancer, bientot, libre,
+    async voir() { cls.partage?.voir(); if (cpt.connecte() && !kid()) prete = await cpt.synchroPrete().catch(() => prete); if (prete) { if (active()) lancer(); else if (S.v === 'rg' && !D.open && !busy()) draw(1); } },
     ligne: () => prete || active() ? ligne('sync', L`Synchronisation`, active() ? erreur ? L`En attente` : L`Activée` : L`Vos souvenirs sur tous vos appareils`) : '',
     dit: () => { const e = active(); return erreur === 'compte' ? L`Elle est liée à un autre compte. Reconnectez-vous avec le premier, ou arrêtez-la ici.` : erreur === 'plein' ? L`Cet appareil n’a plus de place. Supprimez d’anciennes discussions.` : erreur === 'version' ? L`Mettez Thanks Bob à jour sur cet appareil.` : erreur ? L`La dernière sauvegarde n’a pas abouti. Un nouvel essai se fera tout seul.` : e.le ? L`Dernière sauvegarde : ${new Date(e.le).toLocaleString(REGION, { day: 'numeric', month: 'long', ...HM() })}.` : L`Première sauvegarde en attente.`; },
     /** Laisse une copie vide : les autres appareils comprennent qu'il faut s'arrêter. */
@@ -467,7 +467,7 @@ const btnCompact = c => wb() && !S.at?.compact && ctxDe(c) && c.ms.length > 2 &&
 const jaugeCtx = c => { const x = ctxDe(c), t = x && x.sy + x.dis + x.fic; if (x && wb() && S.at?.reste) { const r = Math.max(0, 100 - Math.round(t / x.max * 100)); return `<button data-a="contexte" title="${L`Contexte restant`}"><i class="rnd" style="--v:${r}"></i>${L`${r} % restants`}</button>`; } return x ? `<button data-a="contexte" title="${L`Contexte`}"><i class="rnd" style="--v:${Math.min(100, t / x.max * 100)}"></i>${t >= x.max ? L`Plein` : (t / x.max < .01 ? '< 1' : Math.round(t / x.max * 100)) + ' %'}</button>` : ''; };
 const photosDe = g => g.ims?.length ? `<div class="phs">${g.ims.filter(x => images.has(x[0])).map(([k, t]) => `<figure><button data-a="voirim:${k}" aria-label="${L`Agrandir l’image`}"><img src="${images.get(k).url}" alt="${esc(t)}"></button>${t ? `<figcaption>${esc(t)}</figcaption>` : ''}</figure>`).join('')}</div>` : '';
 const bulle = (c, g, i) => {
-  if (g.me) return `${sr.vue(g)}${g.de ? `<p class="soft defil">${ic('chat')}<button data-a="open:${+g.de}">${g.rep ? L`Réponse de « ${esc(g.dt || '?')} »` : L`Message de « ${esc(g.dt || '?')} »`}</button></p>` : ''}${g.im ? [g.im, ...g.imgs || []].filter(k => images.has(k)).map(k => `<img class="ph" src="${images.get(k).url}" alt="${L`Votre photo`}">`).join('') : ''}<div class="wrap"><div class="me">${g.f ? `${esc(g.f)}\n` : ''}${esc(voile(g.t))}</div>${occupe(c.id) ? '' : atl.relit.bouton(g, i)}</div>${i === c.ms.length - 1 && !occupe(c.id) && !ailleursVif(c.id) ? `<div class="tools"><button data-a="refaire">${L`Réessayer`}</button></div>` : ''}`;
+  if (g.me) return `${autrui(g) ? `<p class="soft defil">${ic('chat')}${esc(g.par)}</p>` : ''}${sr.vue(g)}${g.de ? `<p class="soft defil">${ic('chat')}<button data-a="open:${+g.de}">${g.rep ? L`Réponse de « ${esc(g.dt || '?')} »` : L`Message de « ${esc(g.dt || '?')} »`}</button></p>` : ''}${g.im ? [g.im, ...g.imgs || []].filter(k => images.has(k)).map(k => `<img class="ph" src="${images.get(k).url}" alt="${L`Votre photo`}">`).join('') : ''}<div class="wrap"><div class="me">${g.f ? `${esc(g.f)}\n` : ''}${esc(voile(g.t))}</div>${occupe(c.id) ? '' : atl.relit.bouton(g, i)}</div>${i === c.ms.length - 1 && !occupe(c.id) && !ailleursVif(c.id) ? `<div class="tools"><button data-a="refaire">${L`Réessayer`}</button></div>` : ''}`;
   const der = i === c.ms.length - 1, r = der && cours.get(c.id), vif = !!r, long = r?.long ? `<p class="soft" id="long" role="status">${L`C’est long. Vous pouvez attendre encore, ou arrêter et réessayer.`}</p>` : '';
   // Réponse coupée (arrêt, panne, page fermée) : son début reste, marqué, avec de quoi la reprendre. Si elle s'écrit dans une autre fenêtre, rien n'est dit.
   const coupee = !vif && g.nf && !g.e && !ailleursVif(c.id), marque = coupee ? `<p class="soft coupee">${L`Réponse interrompue.`}${g.pq ? ' ' + esc(g.pq) : ''}</p>` : '';
@@ -904,7 +904,8 @@ const portees = (c, x) => { const l = porter(c.ms, !voitIci(x) ? 0 : !x.serveur 
 const aPhoto = c => c.ms.slice(-20).some(g => g.me && g.im && images.has(g.im));
 const avecDoc = g => g.d ? `${L`${texteDe(g)}\n\nDocument « ${g.f} » :\n`}${g.d}` : texteDe(g);
 /** Le message tel que l'IA le reçoit : celui d'une autre discussion dit d'où il vient. */
-const texteDe = g => g.de ? recuDe(S.chats.find(x => x.id === g.de) || { t: g.dt }, g) : avecCitation(g);
+const autrui = g => g.me && g.par && g.par !== me().n;   // dans une discussion partagée : écrit par quelqu'un d'autre
+const texteDe = g => g.de ? recuDe(S.chats.find(x => x.id === g.de) || { t: g.dt }, g) : (autrui(g) ? `(Written by ${g.par}, another person of this shared workspace, not by the person you are talking to.)\n` : '') + avecCitation(g);
 const messages = (c, reserve = 0, x = mod()) => {
   let s = consigne(c); const libre = wb() && !c.gh, ph = portees(c, x), v0 = libre && c.a === 'code' && c.vs?.[c.vc];
   if (libre && !x?.cli && !c.ms.findLast(g => g.me)?.w) s += '\n\n' + L`Cette discussion n’a pas d’accès à Internet.`;
@@ -1723,7 +1724,7 @@ conc = concoursWb(o, E, { nid, pic, md, difs: l => difVue(l, S.at || {}), cout: 
 Object.assign(X, tuiles.actions, conc.actions, reprendreWb(o, E));
 carteAcc = cartesAccord({ pont: dossier.pont, ouvert: () => D.open || !wb(), draw: () => draw(1), attendre, avertir: () => { if (S.nrep) avertir(L`Bob attend votre accord`); }, mac: /Mac/.test(navigator.platform) }); o.carte = carteAcc.recu;
 atl = atelier(o, E); relais = actionsFils(o, E); Object.assign(X, relais.actions);
-cls = classeursWb(o, E, { signeBr, signeEt, etat: etatFil, dits, rangee: c => rangee(c, S.at || {}), partage: relais.partage, occupe, garderFichier: stock.poserImage, lireFichier: stock.lireImage, suit: () => !!synchro.active(), relancer: () => synchro.lancer(true), reponse: c => reponse(c), vuPar: voitIci,
+cls = classeursWb(o, E, { signeBr, signeEt, etat: etatFil, dits, rangee: c => rangee(c, S.at || {}), partage: relais.partage, occupe, garderFichier: stock.poserImage, lireFichier: stock.lireImage, suit: () => !!synchro.active(), relancer: () => synchro.lancer(true), libre: () => synchro.libre(), reponse: c => reponse(c), vuPar: voitIci,
   async github() { if (!cx.relie('github')) { X.github(); return null; } try { return await github.projets(); } catch (e) { console.error(e); if (e.message === 'reconnecter') cx.delier('github'); toast(panne(e)); return null; } } }); Object.assign(X, cls.actions); o.cls = cls; cls.menage(); Object.assign(X, visite({ pont: dossier.PONT, regl: atl.regl, aller(v) { shut(); if (v.startsWith('rg:')) X.rg(v.slice(3)); else go(v); }, panneau: v => atl.panneau(v), garder: () => save(), peindre: () => barreH.peindre(), btn })); o.acces = atl.acces; Object.assign(X, atl.actions, vx.actions, sgh.actions, { methodesFusion: sgh.METHODES });
 
 /** Où en sont les pull requests des sessions récentes. GitHub n'est interrogé qu'avec le compte relié, fenêtre visible, au plus toutes les deux minutes par session. */

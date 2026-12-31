@@ -74,7 +74,7 @@ export function extraire(S, p) {
     chats: chats.map(({ id, who, oral, ...c }) => ({ ...c, ms: c.ms.map(({ im, imgs, u, ctx, ...m }) => m) })),
     mem: mem.map(m => ({ u: m.u, t: m.t, pu: m.p ? S.chats.find(c => c.id === m.p)?.u || m.pu : undefined })),
     // Un dossier d'ici, un fichier de référence, l'IA de départ et l'accès restent sur l'appareil. Les souvenirs d'un classeur voyagent avec lui.
-    cls: cls.map(k => ({ u: k.u, n: k.n, i: k.i, k: k.k, gh: k.gh.filter(g => !g.local).map(g => ({ d: g.d, b: g.b || undefined })), c: k.c, ref: k.ref, sansmem: k.sansmem, col: k.col, m: S.mem.filter(m => m.who === p.id && m.cl === k.u).map(m => ({ u: m.u ||= crypto.randomUUID(), t: m.t })) })),
+    cls: cls.map(k => ({ u: k.u, n: k.n, i: k.i, k: k.k, gh: k.gh.filter(g => !g.local).map(g => ({ d: g.d, b: g.b || undefined })), c: k.c, ref: k.ref, sansmem: k.sansmem, col: k.col, pt: k.pt && { id: k.pt.id, cle: k.pt.cle }, m: S.mem.filter(m => m.who === p.id && m.cl === k.u).map(m => ({ u: m.u ||= crypto.randomUUID(), t: m.t })) })),
   }));
 }
 /** Remet le résultat dans l'application, sans toucher à ce qui n'a pas changé. Rend vrai si quelque chose a bougé. */
@@ -103,7 +103,7 @@ export function poser(S, p, d) {
     for (const { m, ...y } of d.cls) {
       if (siens.get(y.u) === empreinte({ ...y, m })) continue; bouge = true; let k = (S.cls ||= []).find(k => k.u === y.u && k.who === p.id); if (!k) S.cls.push(k = { id: S.nid++, u: y.u, who: p.id, gh: [] });
       const gh = [...k.gh.filter(g => g.local || y.gh.some(z => z.d === g.d)), ...y.gh.filter(z => !k.gh.some(g => !g.local && g.d === z.d))].slice(0, 7);
-      for (const x of ['n', 'i', 'k', 'c', 'ref', 'sansmem', 'col']) if (y[x] === undefined) delete k[x]; else k[x] = y[x]; k.gh = gh; k.c ||= [];
+      for (const x of ['n', 'i', 'k', 'c', 'ref', 'sansmem', 'col']) if (y[x] === undefined) delete k[x]; else k[x] = y[x]; k.gh = gh; k.c ||= []; if (!y.pt) delete k.pt; else if (k.pt?.id !== y.pt.id) k.pt = { ...y.pt, droit: 'lire' };
       const la2 = new Map(m.map(z => [z.u, z.t])); S.mem = S.mem.filter(z => !(z.cl === k.u && z.who === p.id && !la2.has(z.u))); for (const z of m) { const a = S.mem.find(w => w.u === z.u && w.cl === k.u); if (a) a.t = z.t; else S.mem.push({ id: S.nid++, who: p.id, cl: k.u, u: z.u, t: z.t }); }
     }
   }

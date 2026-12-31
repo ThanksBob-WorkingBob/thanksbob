@@ -62,7 +62,7 @@ const classeur = (k, qui) => {
   k.n = txt(k.n).trim(); if (!qui.includes(k.who)) k.who = qui[0];
   k.gh = (Array.isArray(k.gh) ? k.gh : []).filter(g => obj(g) && typeof g.d === 'string' && g.d); k.c = (Array.isArray(k.c) ? k.c : []).filter(x => typeof x === 'string' && x);
   for (const x of ['prop', 'ref', 'f']) trier(k, x, Array.isArray); if (k.prop) k.prop = k.prop.filter(x => obj(x) && typeof x.t === 'string'); if (k.f) k.f = k.f.filter(x => obj(x) && nombre(x.id) && typeof x.n === 'string');
-  if (k.ref) k.ref = k.ref.filter(TEXTES); for (const x of ['i', 'k', 'ia', 'acces', 'b', 'col']) trier(k, x, TEXTES); trier(k, 'us', obj); return k;
+  if (k.ref) k.ref = k.ref.filter(TEXTES); for (const x of ['i', 'k', 'ia', 'acces', 'b', 'col']) trier(k, x, TEXTES); trier(k, 'us', obj); trier(k, 'pt', x => obj(x) && typeof x.id === 'string' && typeof x.cle === 'string'); return k;
 };
 
 /**
