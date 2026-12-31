@@ -7908,5 +7908,19 @@
   "Die KI kann Ihre anderen Chats lesen und ihnen schreiben, auch bei einem anderen Repository. Ein befragter Chat ändert nichts ohne Ihre Zustimmung. Chats, die auf diesem Mac bleiben, gehen nicht an eine Online-KI.",
   "AIは、リポジトリが違っても、ほかの会話を読んだりメッセージを送ったりできます。問い合わせを受けた会話は、あなたの許可なしに何も変更しません。このMacに残した会話はオンラインAIに送られません。",
   "AI는 저장소가 달라도 다른 대화를 읽고 메시지를 보낼 수 있습니다. 질문을 받은 대화는 동의 없이 아무것도 바꾸지 않습니다. 이 Mac에 남긴 대화는 온라인 AI로 보내지 않습니다."
+ ],
+ "Réponse interrompue.": [
+  "Answer interrupted.",
+  "Respuesta interrumpida.",
+  "Antwort unterbrochen.",
+  "回答が中断されました。",
+  "답변이 중단되었습니다."
+ ],
+ "Continuer la réponse là où elle s’est arrêtée.": [
+  "Continue the answer from where it stopped.",
+  "Continuar la respuesta desde donde se detuvo.",
+  "Die Antwort dort fortsetzen, wo sie aufgehört hat.",
+  "止まったところから回答を続けてください。",
+  "멈춘 부분부터 답변을 이어서 작성해 주세요."
  ]
 }

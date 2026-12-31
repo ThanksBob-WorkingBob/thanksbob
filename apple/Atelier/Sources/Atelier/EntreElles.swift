@@ -1,5 +1,15 @@
 import Foundation
 
+/// La suite d'une réponse arrêtée. L'IA commence souvent par redire ses derniers mots : ils ne sont gardés qu'une fois.
+public enum SuiteReponse {
+    public static func recoller(_ x: String, _ y: String) -> String {
+        var a = Substring(x); while a.last?.isWhitespace == true { a.removeLast() }; let b = y.drop { $0.isWhitespace }; var k = min(400, a.count, b.count)
+        while k >= 8 { if a.hasSuffix(b.prefix(k)) { return String(a) + b.dropFirst(k) }; k -= 1 }
+        return a + (b.range(of: #"^([#>|`*-]|\d+\.)\s?"#, options: .regularExpression) != nil ? "\n\n" : " ") + b
+    }
+    public static func demande(_ deja: String) -> String { "[The person stopped your last answer before its end and asks for the rest. What they already have:]\n<<<\n\(deja.count > 8000 ? "…" + deja.suffix(8000) : deja)\n>>>\n[Continue this answer from its last words.]" }
+}
+
 /// Ce que Claude Code et Codex, qui n'ont pas nos outils, demandent dans leur réponse même : lire une discussion, lui écrire, piloter la page. Les mêmes lignes que sur PC (docs/js/ensemble.js).
 public struct OrdresIA: Equatable, Sendable {
     public struct Mot: Equatable, Sendable { public var n: String, t: String }

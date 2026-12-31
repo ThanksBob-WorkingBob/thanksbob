@@ -58,6 +58,8 @@ struct MessageCode: Codable, Identifiable, Hashable {
     var quand: Date?, epingle: Bool?, repond: Citation?
     /// Écrit par l'IA d'une autre discussion, pas par la personne.
     var venu: Venu?
+    /// La réponse s'est arrêtée avant la fin, avec la raison si ce n'est pas la personne ; et une demande qui en veut la suite.
+    var coupee: String?, suivre: Bool?
 }
 /// Une discussion dans un projet.
 struct Fil: Codable, Identifiable, Hashable {

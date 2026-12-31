@@ -60,7 +60,7 @@ extension Chantier {
         if parle { t += OrdresIA.consigne(voit) + "\n\n" }
         if nav, vieille == nil || d.texte.range(of: "page|site|navigateur|browser|http", options: [.regularExpression, .caseInsensitive]) != nil { t += OrdresIA.consignePage + "\n\n" }
         if o == .codex, agent, !ecrit { t += "[Working Bob runs this tool in read-only mode: the person reviews every change before it is written, so no file can be written now.]\n\n" }
-        t += regarde(id); if let y = d.piece { t += L("Document « \(d.nomPiece ?? "") » :"); t += "\n\(y)\n\n" }; t += d.dit + citees(id, x, d.texte) + k.plus
+        t += regarde(id); if let y = d.piece { t += L("Document « \(d.nomPiece ?? "") » :"); t += "\n\(y)\n\n" }; t += aSuivre(f, d) + citees(id, x, d.texte) + k.plus
         if vieille == nil { for y in (classeur(f.classeur)?.fichiers ?? []).filter({ $0.image == true }).prefix(5) { let ou = FichiersClasseur.place.appending(path: y.id.uuidString).path(percentEncoded: false); t += "\n\n\(y.n) : \(ou)" } }
         for n in d.images ?? [] { let ou = Images.place.appending(path: n).path(percentEncoded: false); t += "\n\n"; t += L("Image jointe"); t += " : \(ou)" }
 

@@ -115,6 +115,15 @@ enum EssaiCode {
                 await photo("entre-elles"); c.donnees.fils.removeAll { $0.id == a.id || $0.id == b.id }; c.aller(f0.id)
             }
         }
+        // Une réponse arrêtée garde ce qui est écrit, puis reprend là.
+        nonisolated(unsafe) var fois = 0, demande = ""
+        c.transport = { q in fois += 1; demande = String(decoding: q.httpBody ?? Data(), as: UTF8.self); return (200, sse(claude([#"{"type":"text_delta","text":"\#(fois == 1 ? "Le prix du panier se calcule" : "se calcule dans total.js.")"}"#], fin: fois == 1 ? "max_tokens" : "end_turn"))) }
+        c.nouveau(p0.id); c.envoyer("Explique le prix"); await attendre(20) { c.cours.isEmpty }
+        if let a = c.fil {
+            voir("réponse coupée gardée", c.fil?.messages.last?.coupee != nil && c.fil?.messages.last?.texte == "Le prix du panier se calcule" && c.fil?.messages.last?.panne != true, "\(String(describing: c.fil?.messages.last))"); await photo("reponse-coupee")
+            c.envoyer(Chantier.voulue, dans: a.id, suivre: true); await attendre(20) { c.cours.isEmpty }
+            voir("la suite se recolle", c.fil?.messages.count == 2 && c.fil?.messages.last?.texte == "Le prix du panier se calcule dans total.js." && demande.contains("Continue this answer"), "\(c.fil?.messages.map(\.texte) ?? [])"); c.donnees.fils.removeAll { $0.id == a.id }; c.aller(f0.id)
+        }
         // GitHub, joué.
         nonisolated(unsafe) var envoyes: [String] = []
         c.github.cleEssai = "ghp_" + String(repeating: "a", count: 36)

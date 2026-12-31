@@ -421,6 +421,7 @@ private struct ReponseVue: View {
         VStack(alignment: .leading, spacing: 10) {
             if let e = m.etapes?.filter({ c.aise.etapes != "rate" || $0.rate == true }), !e.isEmpty, c.aise.etapes != "zen" { DisclosureGroup(isExpanded: Binding { etapes != (c.aise.etapes == "1" || c.aise.etapes == "rate") } set: { etapes = $0 != (c.aise.etapes == "1" || c.aise.etapes == "rate") }) { VStack(alignment: .leading, spacing: 7) { ForEach(Array(e.enumerated()), id: \.offset) { _, x in EtapeVue(e: x) } }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8) } label: { Text(c.aise.etapes == "rate" ? e.count > 1 ? L("\(String(e.count)) étapes ratées") : L("Une étape ratée") : e.count > 1 ? L("\(String(e.count)) étapes") : L("Une étape")).foregroundStyle(Palette.doux).font(.wb(size: 13)) } }
             if !m.texte.isEmpty { TexteIA(t: m.texte).foregroundStyle(m.panne == true ? Palette.rouge : Palette.encre) }
+            if let r = m.coupee { HStack { Text(L("Réponse interrompue.") + (r.isEmpty ? "" : " " + r)).foregroundStyle(Palette.doux); if derniere, !c.occupe(fil.id) { Button(L("Continuer")) { c.envoyer(Chantier.voulue, dans: fil.id, suivre: true) }.buttonStyle(Second()) } }.font(.callout) }
             ForEach(Array((m.images ?? []).enumerated()), id: \.offset) { i, n in photo(n, m.legendes.flatMap { $0.indices.contains(i) ? $0[i] : nil } ?? "") }
             ForEach(m.bilan ?? []) { b in
                 VStack(spacing: 0) {

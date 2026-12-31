@@ -8,5 +8,9 @@ final class EntreEllesTests: XCTestCase {
         XCTAssertEqual(o.page, .init(outil: "page_ecrire", valeurs: ["numero": "3", "texte": "Léa Martin"]))
         XCTAssertEqual(OrdresIA("Écrivez @lire 12 dans la phrase.").lire, []); XCTAssertEqual(OrdresIA("@page lire").page, .init(outil: "page_lire", valeurs: [:]))
     }
+    func testSuite() {
+        XCTAssertEqual(SuiteReponse.recoller("Le panier compte les articles ", "compte les articles, puis le prix."), "Le panier compte les articles, puis le prix.")
+        XCTAssertEqual(SuiteReponse.recoller("Deux étapes :", "1. Lire"), "Deux étapes :\n\n1. Lire"); XCTAssertEqual(SuiteReponse.recoller("Le prix", "est bon"), "Le prix est bon")
+    }
     func testCites() { XCTAssertEqual(OrdresIA.cites("Vois @[Le prix] et @[Le prix], puis @[Panier]."), ["Le prix", "Panier"]); XCTAssertEqual(OrdresIA.titre("a [b]\nc"), "a  b  c") }
 }

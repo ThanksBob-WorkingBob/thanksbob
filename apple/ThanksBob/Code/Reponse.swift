@@ -97,14 +97,14 @@ extension Chantier {
     // MARK: Envoyer
 
     /// Les mots en « @chemin » et les petites commandes en « / » sont déjà remplacés par la zone de texte.
-    func envoyer(_ texte: String, piece: String? = nil, nomPiece: String? = nil, images: [Data] = [], plus: Bool = false, dans: UUID? = nil, arrete: Bool = false, avec: String? = nil, skill: String? = nil, repond: Citation? = nil, venu: Venu? = nil) {
+    func envoyer(_ texte: String, piece: String? = nil, nomPiece: String? = nil, images: [Data] = [], plus: Bool = false, dans: UUID? = nil, arrete: Bool = false, avec: String? = nil, skill: String? = nil, repond: Citation? = nil, venu: Venu? = nil, suivre: Bool = false) {
         let t = texte.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty, let f = dans.flatMap({ id in donnees.fils.first { $0.id == id } }) ?? fil, let p = donnees.projets.first(where: { $0.id == f.projet }) else { return }
         guard !ias.isEmpty else { relier = .anthropic; return }
         // Bob travaille déjà ici : la demande attend son tour.
         if occupe(f.id) { files.ajouter(f.id, EnAttente(t: t, piece: piece, nomPiece: nomPiece, images: images, repond: repond), devant: arrete); if arrete { files.reprendre(f.id); cours[f.id]?.enchaine = true; arreter(f.id) }; return }
         proposees[f.id] = nil; changer(f.id) { $0.arret = nil; $0.neuf = nil }
-        var m = MessageCode(deMoi: true, texte: t, piece: piece, nomPiece: nomPiece); m.skill = skill; m.repond = repond; m.venu = venu; m.quand = Date(); let vues = images.compactMap(Images.garder); if !vues.isEmpty { m.images = vues }; let numero = m.id; changer(f.id) { $0.messages.append(m) }
+        var m = MessageCode(deMoi: true, texte: t, piece: piece, nomPiece: nomPiece); m.skill = skill; m.repond = repond; m.venu = venu; if suivre { m.suivre = true }; m.quand = Date(); let vues = images.compactMap(Images.garder); if !vues.isEmpty { m.images = vues }; let numero = m.id; changer(f.id) { $0.messages.append(m) }
         let k = Cours(); cours[f.id] = k; changer(f.id) { $0.travaille = true }
         k.tache = Task {
             if modeDe(f) == .agent, p.sans != true, f.essaiDe == nil || enCopie(f), enCopie(f) || aise.sanspoints != true || (ia(avec) ?? ia(f.modele) ?? (auto ? nil : ia))?.abo != nil { await garderPoint(f, numero) }
@@ -124,11 +124,11 @@ extension Chantier {
             if !coupe, aise.difpan == true, page == .fil(f.id), let b = g.messages.last?.bilan, b.count > 2 || b.reduce(0, { $0 + $1.d.plus + $1.d.moins }) >= 50 { donnees.droite = true; volet = .modifications }
             if !coupe, let r = g.messages.last, r.suite == .ecrit { voirNaitre(r.bilan?.map(\.p) ?? []); verifier(g) }
             // Une panne, une question de l'IA ou « Arrêter » : la file attend, avec son bouton « Reprendre ».
-            if !enchaine, coupe || g.messages.last?.panne == true || g.messages.last?.questions != nil { files.pause(f.id) }
+            if !enchaine, coupe || g.messages.last?.panne == true || g.messages.last?.coupee != nil || g.messages.last?.questions != nil { files.pause(f.id) }
             if let x = files.prendre(f.id) { envoyer(x.t, piece: x.piece, nomPiece: x.nomPiece, images: x.images, dans: f.id, repond: x.repond) }
             else if !coupe, page != .fil(f.id), !cotes.contains(f.id), f.essaiDe == nil, aise.sansappli != true { annonce = L("Bob a fini : \(String(g.titre.prefix(50)))") }
             if !enchaine { rendre(f.id, arrete: coupe) }
-            if !coupe { await apres(f.id); await github.suivre(f.id) }
+            if !coupe { if g.messages.last?.coupee == nil { await apres(f.id) }; await github.suivre(f.id) }
         }
     }
     /// « Reprendre » : la file repart où elle s'était arrêtée.
@@ -204,17 +204,30 @@ extension Chantier {
             if m.panne != true, parleAgents(f) { let r = Agents.lire(m.texte); if !r.l.isEmpty { m.texte = r.t; m.agents = r.l } }
             if m.texte.isEmpty, m.bilan == nil, m.travaux == nil, m.agents == nil { m.texte = L("\(x.nom) n’a rien répondu. Reformulez ou choisissez une autre IA."); m.panne = true }
         } catch {
-            if Task.isCancelled || error is CancellationError { m.texte = m.texte.isEmpty ? L("Réponse arrêtée.") : m.texte } else {
+            if Task.isCancelled || error is CancellationError { m.texte = m.texte.isEmpty ? Agents.sans(k.direct) : m.texte; if m.texte.isEmpty { m.texte = L("Réponse arrêtée.") } else { m.coupee = "" } } else if x.abo == nil, m.texte.isEmpty, !k.direct.isEmpty { m.texte = Agents.sans(k.direct); m.coupee = x.chez.map { Self.panne(error, $0) } ?? Modele.trouver(x.id).flatMap { Etat.dire(error, $0) } ?? "" } else {
                 m.panne = true; m.texte = [m.texte, x.abo.map { _ in Self.motif((error as? Atelier.Panne)?.code ?? "") } ?? x.chez.map { Self.panne(error, $0) } ?? (Modele.trouver(x.id).flatMap { Etat.dire(error, $0) } ?? "")].filter { !$0.isEmpty }.joined(separator: "\n\n")
             }
         }
         // Ce que la réponse a servi compte aussi pour son classeur. Avec un abonnement, rien n'est facturé en plus.
         if let k = f.classeur, let c = m.compte { changerClasseur(k) { $0.noter(c.u, c.dollars) } }
         m.etapes = k.gestes.isEmpty ? nil : k.gestes; m.skills = k.skills.isEmpty ? nil : k.skills
+        if let q = f.messages.last, q.suivre == true, m.panne != true { changer(id) { Self.recoller(&$0, &m) } }
         m.quand = Date(); changer(id) { $0.messages.append(m); $0.dernierModele = x.id; $0.dernierAppel = Date() }
         if projet?.id == p.id { await relire() }
         if m.panne != true, !Task.isCancelled { Humeur.commune.feter() }
     }
+
+    static var voulue: String { L("Continuer la réponse là où elle s’est arrêtée.") }
+    /// La suite rejoint le début : il ne reste qu'une réponse.
+    private static func recoller(_ f: inout Fil, _ m: inout MessageCode) {
+        let n = f.messages.count; guard n >= 2, f.messages[n - 1].suivre == true, !f.messages[n - 2].deMoi, f.messages[n - 2].coupee != nil else { return }
+        let a = f.messages[n - 2]; m.texte = SuiteReponse.recoller(a.texte, m.texte); m.etapes = (a.etapes ?? []) + (m.etapes ?? []); if m.etapes?.isEmpty == true { m.etapes = nil }
+        if let c = a.compte { var z = m.compte ?? .init(); z.u = z.u + c.u; z.estime = z.estime || c.estime; z.dollars = z.dollars.flatMap { x in c.dollars.map { x + $0 } }; m.compte = z }
+        if m.bilan == nil { m.bilan = a.bilan; m.suite = a.suite; m.avant = a.avant }
+        f.messages.removeLast(2); f.sessions = f.sessions?.mapValues { var s = $0; s.jusqua = max(0, s.jusqua - 2); return s }
+    }
+    /// Ce que l'IA doit savoir pour finir une réponse coupée.
+    func aSuivre(_ f: Fil, _ d: MessageCode) -> String { d.suivre == true ? f.messages.dropLast().last(where: { !$0.deMoi }).map { SuiteReponse.demande($0.texte) } ?? d.dit : d.dit }
 
     /// La discussion d'avant, la plus récente d'abord, dans la place donnée (en lettres).
     private func avant(_ f: Fil, place: Int, combien: Int = .max) -> [(deMoi: Bool, texte: String)] {
@@ -243,7 +256,7 @@ extension Chantier {
         var s = [consigne(f), p.sans == true ? L("Cette discussion ne travaille sur aucun dépôt.") : mode == .agent ? L("Les outils lisent et modifient le dépôt \(p.nom). Un fichier se lit avant d’être changé.") : "", ditMode(f)].filter { !$0.isEmpty }.joined(separator: "\n\n")
         if !autres.isEmpty { s += "\n\n" + L("Cette discussion tient plusieurs dépôts. Les fichiers des autres commencent par leur nom :") + "\n" + autres }
         s += await regles(f); let sait = await skillsAnnoncees(f, d.texte, k.skills)
-        let demande = regarde(id) + (d.piece.map { L("Document « \(d.nomPiece ?? "") » :") + "\n\($0)\n\n" } ?? "") + d.dit + citees(id, x, d.texte) + k.plus
+        let demande = regarde(id) + (d.piece.map { L("Document « \(d.nomPiece ?? "") » :") + "\n\($0)\n\n" } ?? "") + aSuivre(f, d) + citees(id, x, d.texte) + k.plus
         let terrain = TerrainProjet(self, f, p, await fichiersDe(f))
         let outils = OutilsCode(terrain) { e in Task { @MainActor in k.gestes.append(e) } }
         let ailleurs = f.essaiDe == nil && !voisines(id, x).isEmpty
