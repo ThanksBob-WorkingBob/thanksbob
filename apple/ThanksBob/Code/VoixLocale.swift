@@ -10,7 +10,7 @@ import WebKit
 
 /// Les voix téléchargées. Elles tournent dans une page cachée, avec les mêmes fichiers que sur PC, et rien de ce qu'elles lisent ne sort d'ici.
 @MainActor @Observable
-final class VoixLocale: NSObject, WKScriptMessageHandler, WKURLSchemeHandler {
+final class VoixLocale: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, WKNavigationDelegate {
     static let commune = VoixLocale()
     typealias Flux = AsyncThrowingStream<[Float], Error>
     nonisolated static let dossier = URL.applicationSupportDirectory.appending(path: "voix")
@@ -26,6 +26,8 @@ final class VoixLocale: NSObject, WKScriptMessageHandler, WKURLSchemeHandler {
     @ObservationIgnored private var attente: [String] = []
     @ObservationIgnored private var suites: [Int: Flux.Continuation] = [:]
     @ObservationIgnored private var nums = 0
+    @ObservationIgnored private var signe = Date()
+    @ObservationIgnored private var garde: Task<Void, Never>?
 
     // MARK: Installer
 
@@ -55,17 +57,27 @@ final class VoixLocale: NSObject, WKScriptMessageHandler, WKURLSchemeHandler {
     /// Le son d'une phrase, par morceaux, dès qu'ils sont prêts.
     func dire(_ t: String, _ v: VoixGratuite) -> Flux {
         nums += 1; let n = nums; if vue == nil { ouvrir() }
-        return Flux { k in suites[n] = k; envoyer(.objet([("n", .nombre(String(n))), ("dire", .texte(t)), ("voix", .texte(v.id))])) }
+        return Flux { k in suites[n] = k; guetter(); envoyer(.objet([("n", .nombre(String(n))), ("dire", .texte(t)), ("voix", .texte(v.id))])) }
     }
     /// Le modèle se charge d'avance : la première phrase n'attend pas.
     func chauffer(_ v: VoixGratuite) { _ = dire("", v) }
     func taire() { guard vue != nil, !suites.isEmpty else { return }; envoyer(.objet([("stop", .nombre(String(nums)))])); for k in suites.values { k.finish() }; suites = [:] }
     private func envoyer(_ j: J) { let s = "bob(\(j.ecrit.replacingOccurrences(of: "\u{2028}", with: " ").replacingOccurrences(of: "\u{2029}", with: " ")))"; if prete { vue?.evaluateJavaScript(s) { _, _ in } } else { attente.append(s) } }
+    /// Une page tombée ou muette ne doit jamais faire attendre pour toujours : la voix du Mac prend la suite.
+    private func guetter() {
+        signe = Date(); guard garde == nil else { return }
+        garde = Task { [weak self] in
+            while let s = self, !s.suites.isEmpty, !Task.isCancelled { if Date().timeIntervalSince(s.signe) > 60 { s.garde = nil; return s.tomber("rien depuis une minute") }; try? await Task.sleep(for: .seconds(2)) }
+            self?.garde = nil
+        }
+    }
+    func webViewWebContentProcessDidTerminate(_ w: WKWebView) { if w === vue { tomber("la page s'est arrêtée") } }
     private func tomber(_ e: String) { Carnet.noter("Voix : \(e)"); for k in suites.values { k.finish(throwing: Atelier.Panne("voix")) }; suites = [:]; fermer() }
     func fermer() { for k in suites.values { k.finish() }; suites = [:]; vue?.stopLoading(); vue?.configuration.userContentController.removeAllScriptMessageHandlers(); vue = nil; prete = false; attente = [] }
+    /// La page n'est jamais montrée : sans « none », macOS endort ce qu'on ne voit pas, et la voix s'arrête.
     private func ouvrir() {
-        let k = WKWebViewConfiguration(); k.websiteDataStore = .nonPersistent(); k.setURLSchemeHandler(self, forURLScheme: "bobvoix"); k.userContentController.add(self, name: "dit")
-        let v = WKWebView(frame: .zero, configuration: k); vue = v; prete = false; v.load(URLRequest(url: URL(string: "bobvoix://ici/js/page.html")!))
+        let k = WKWebViewConfiguration(); k.websiteDataStore = .nonPersistent(); k.preferences.inactiveSchedulingPolicy = .none; k.setURLSchemeHandler(self, forURLScheme: "bobvoix"); k.userContentController.add(self, name: "dit")
+        let v = WKWebView(frame: .zero, configuration: k); v.navigationDelegate = self; vue = v; prete = false; v.load(URLRequest(url: URL(string: "bobvoix://ici/js/page.html")!))
     }
     /// Le script de PC croit être dans son fil à part : on lui prête ce qu'il y trouve. Il ne va jamais sur Internet.
     nonisolated private static let page = """
@@ -80,7 +92,7 @@ final class VoixLocale: NSObject, WKScriptMessageHandler, WKURLSchemeHandler {
     </script>
     """
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
-        guard let d = m.body as? [String: Any] else { return }
+        guard let d = m.body as? [String: Any] else { return }; signe = Date()
         if d["pret"] != nil { prete = true; let l = attente; attente = []; for s in l { vue?.evaluateJavaScript(s) { _, _ in } }; return }
         if let e = d["panne"] as? String { return tomber(e) }; guard let n = d["n"] as? Int, let k = suites[n] else { return }
         if let s = d["son"] as? String, let b = Data(base64Encoded: s) { k.yield(b.withUnsafeBytes { r in (0..<b.count / 4).map { r.loadUnaligned(fromByteOffset: $0 * 4, as: Float.self) } }) }

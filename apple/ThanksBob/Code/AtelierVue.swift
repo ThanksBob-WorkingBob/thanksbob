@@ -21,6 +21,8 @@ struct AtelierVue: View {
                 milieu(g, bas).frame(width: panneau ? max(240, reste - droite - 2) : nil, alignment: .leading).environment(\.etroit, (panneau ? reste - droite : reste) / Double(c.cotes.isEmpty ? 1 : 2) < 620)
                 if panneau, c.aise.ide != true { panneauDroit(droite, reste, inverse: false) }
             }
+            // Dans une petite fenêtre, deux discussions prennent la place du panneau. Il se rouvre d'un clic.
+            .onChange(of: c.cotes.isEmpty) { if !c.cotes.isEmpty, reste < 1080 { c.donnees.droite = false; c.grand = false } }
         }
         .modifier(FenetresConfort()).navigationTitle(c.aise.titrefil == true ? c.fil?.titre ?? "Working Bob" : "Working Bob")
         .sheet(item: $c.feuilleClasseur) { FeuillesClasseur(f: $0) }.sheet(isPresented: $c.rejoindre) { RejoindreVue() }
@@ -475,6 +477,8 @@ private struct Saisie: View {
     /// Vide à l'accueil : la demande ouvre alors une nouvelle discussion.
     let fil: Fil?
     private var serre: Bool { etroit || !c.cotes.isEmpty }
+    /// Plusieurs discussions à l'écran : la dernière ligne ne garde que ses dessins.
+    private var tuile: Bool { fil != nil && !c.cotes.isEmpty }
     @State private var texte = ""
     @State private var choixIA = false
     /// Une image attend, et l'IA choisie ne lit que du texte.
@@ -601,11 +605,11 @@ private struct Saisie: View {
                     } label: { Label(g.branche.isEmpty ? "?" : g.branche, systemImage: "arrow.triangle.branch") }.menuStyle(.button).menuIndicator(.hidden).fixedSize()
                         .alert(L("Travailler dans une copie"), isPresented: $copie) { TextField(L("Nom de la branche"), text: $nomCopie); Button(L("Annuler"), role: .cancel) {}; Button(L("Créer")) { let b = nomCopie; Task { await c.copie(de: p, branche: b) } } } message: { Text(L("Bob travaille sur une nouvelle branche, dans un dossier voisin. Votre dossier ne bouge pas.")) }
                 }
-                Button { environ = true } label: { let n = EnvironnementVue.nom(projet); Label(projet?.loin.map { "GitHub · " + $0.b } ?? n.1, systemImage: n.0) }.help(L("Environnement")).accessibilityLabel(L("Environnement") + ", " + (projet?.loin.map { "GitHub, " + $0.b } ?? EnvironnementVue.nom(projet).1)).popover(isPresented: $environ, arrowEdge: .top) { EnvironnementVue(fil: fil, p: projet) }
+                Button { environ = true } label: { let n = EnvironnementVue.nom(projet); Label(projet?.loin.map { "GitHub · " + $0.b } ?? n.1, systemImage: n.0) }.labelStyle(Serre(oui: tuile)).help(L("Environnement")).accessibilityLabel(L("Environnement") + ", " + (projet?.loin.map { "GitHub, " + $0.b } ?? EnvironnementVue.nom(projet).1)).popover(isPresented: $environ, arrowEdge: .top) { EnvironnementVue(fil: fil, p: projet) }
                 if projet?.loin != nil {} else if let p = projet {
                     let k = fil == nil ? c.classeurNeuf : fil?.classeur, direct = c.classeur(k)?.acces.map { $0 == "direct" } ?? p.direct
                     Button { c.changerAcces(p, classeur: k) }
-                        label: { Label(direct ? L("Écrit directement") : L("Demande avant d’écrire"), systemImage: direct ? "bolt" : "lock") }.disabled(c.occupe(fil?.id)).repere(.accord)
+                        label: { Label(direct ? L("Écrit directement") : L("Demande avant d’écrire"), systemImage: direct ? "bolt" : "lock").labelStyle(Serre(oui: tuile)) }.help(direct ? L("Écrit directement") : L("Demande avant d’écrire")).disabled(c.occupe(fil?.id)).repere(.accord)
                 } else { Label(L("Demande avant d’écrire"), systemImage: "lock").repere(.accord) }
                 Spacer()
                 if !c.auto, let x = c.ia, x.ultra, c.donnees.ultra == true { Button("Ultracode") { choixIA = true }.bold().help(L("Ultracode est allumé : plusieurs Claude travaillent ensemble.")) }

@@ -135,7 +135,7 @@ public struct Recherche: Sendable {
     public static func renvois(_ t: String, _ s: [String]) -> String {
         t.components(separatedBy: "```").enumerated().map { i, x in
             if i % 2 == 1 { return x }; var r = "", d = x.startIndex
-            for m in R(#"\[(\d)\](?!\()"#, []).r.matches(in: x, range: NSRange(x.startIndex..., in: x)) { guard let q = Range(m.range, in: x), let n = Int(x[x.index(after: q.lowerBound)..<x.index(before: q.upperBound)]) else { continue }; r += x[d..<q.lowerBound]; if s.indices.contains(n - 1) { r += "[\\[\(n)\\]](\(s[n - 1].replacingOccurrences(of: ")", with: "%29").replacingOccurrences(of: "(", with: "%28")))" }; d = q.upperBound }
+            for m in R(#"\[(\d)\](?!\()"#, []).r.matches(in: x, range: NSRange(x.startIndex..., in: x)) { guard let q = Range(m.range, in: x), let n = Int(x[x.index(after: q.lowerBound)..<x.index(before: q.upperBound)]) else { continue }; r += x[d..<q.lowerBound]; if s.indices.contains(n - 1) { r += "[[\(n)]](\(s[n - 1].replacingOccurrences(of: ")", with: "%29").replacingOccurrences(of: "(", with: "%28")))" }; d = q.upperBound }
             return r + x[d...]
         }.joined(separator: "```")
     }

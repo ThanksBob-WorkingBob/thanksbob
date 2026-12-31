@@ -111,7 +111,7 @@ extension Chantier {
             if aise.resume == true, let q = f.contexte, q.part > 0.8 { await resumer(f.id, k); if Task.isCancelled { cours[f.id] = nil; changer(f.id) { $0.travaille = nil; $0.arret = k.enchaine ? nil : true }; if k.enchaine { reprendreFile(f.id) } else { files.pause(f.id) }; return } }
             if let q = cherche { changer(f.id) { $0.messages[$0.messages.count - 1].cherche = q } } else if piece == nil, venu == nil, skill == nil, !suivre, let q = await motsWeb(f, p, t, net) { changer(f.id) { if $0.messages.last?.id == numero { $0.messages[$0.messages.count - 1].cherche = q } } }
             await repondre(f.id, p, t, plus: plus, avec: avec, k); let coupe = Task.isCancelled, enchaine = k.enchaine; cours[f.id] = nil; changer(f.id) { $0.travaille = nil }
-            if coupe, !enchaine { changer(f.id) { $0.arret = true } } else if !coupe, page != .fil(f.id), !cotes.contains(f.id) { changer(f.id) { $0.neuf = true } }
+            if coupe, !enchaine { changer(f.id) { $0.arret = true }; files.pause(f.id) } else if !coupe, page != .fil(f.id), !cotes.contains(f.id) { changer(f.id) { $0.neuf = true } }
             if let e: EtatGit = try? await Liaison.commune.faire(.git(p.chemin)) { changer(f.id) { $0.surBranche = e.branche } }
             guard let g = donnees.fils.first(where: { $0.id == f.id }) else { return }
             if Voix.commune.repondu(g.id, coupe ? nil : g.messages.last) {} else if !coupe, donnees.voixHaute == true, page == .fil(g.id), let r = g.messages.last, !r.deMoi { Voix.commune.lire(r.texte, r.id) }

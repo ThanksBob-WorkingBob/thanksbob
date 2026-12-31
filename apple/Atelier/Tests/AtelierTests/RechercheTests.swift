@@ -26,7 +26,7 @@ final class RechercheTests: XCTestCase {
         XCTAssertEqual(Recherche.mots("et à Nice ?", avant: "Quel temps fait-il à Lyon ?", langue: "fr"), "Quel temps fait-il à Lyon ?, et à Nice ?"); XCTAssertEqual(Recherche.mots(String(repeating: "a ", count: 400), avant: nil, langue: "fr").count, 220)
     }
     func testRenvois() {
-        XCTAssertEqual(Recherche.renvois("Oui [1], non [4]. [2](https://x.fr)", ["https://a.fr/b_(c)"]), "Oui [\\[1\\]](https://a.fr/b_%28c%29), non . [2](https://x.fr)")
+        XCTAssertEqual(Recherche.renvois("Oui [1], non [4]. [2](https://x.fr)", ["https://a.fr/b_(c)"]), "Oui [[1]](https://a.fr/b_%28c%29), non . [2](https://x.fr)")
         XCTAssertEqual(Recherche.renvois("```\nl[1]\n```", ["https://a.fr"]), "```\nl[1]\n```")
         let t = Recherche.extraits([P(t: "A", u: "", h: "a.fr", d: nil, x: String(repeating: "x", count: 500)), P(t: "B", u: "", h: "b.fr", d: "2026-01-02", x: "court")], place: 200); XCTAssertTrue(t.contains("[2] b.fr, 2026-01-02 : B\ncourt"), t); XCTAssertLessThan(t.count, 210)
     }

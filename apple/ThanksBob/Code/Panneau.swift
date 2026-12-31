@@ -8,11 +8,13 @@ struct PanneauDroit: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 4) {
+                // Dans un panneau étroit, les onglets glissent : les boutons restent.
+                ScrollView(.horizontal) { HStack(spacing: 4) {
                 Onglet(titre: L("Fichiers"), actif: c.volet == .fichiers) { c.volet = .fichiers }
                 let n = c.fil.map { $0.attente.isEmpty ? c.git?.fichiers.count ?? 0 : $0.attente.count } ?? 0
                 Onglet(titre: L("Modifications") + (n > 0 ? " \(n)" : ""), actif: c.volet == .modifications) { c.volet = .modifications }
                 Onglet(titre: L("Navigateur"), actif: c.volet == .navigateur) { c.volet = .navigateur }
-                Spacer()
+                } }.scrollIndicators(.never).scrollBounceBehavior(.basedOnSize, axes: .horizontal)
                 Bouton("arrow.clockwise", L("Actualiser")) { Task { await c.relire() } }
                 Bouton(c.grand ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right", c.grand ? L("Taille normale") : L("En grand"), actif: c.grand) { c.grand.toggle() }
                 Bouton("xmark", L("Fermer")) { c.donnees.droite = false; c.grand = false }
