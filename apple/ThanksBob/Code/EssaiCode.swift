@@ -209,12 +209,12 @@ enum EssaiCode {
         nonisolated(unsafe) var rendu = false; Task { await n.pointer(); rendu = true }; try? await Task.sleep(for: .milliseconds(700)); dire("choix lancé \(n.choisit) \(rendu) \(n.echec)")
         _ = try? await n.vue.evaluateJavaScript("(() => { const e = document.querySelector('h1') || document.body.firstElementChild, r = e.getBoundingClientRect(); e.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: r.left + 4, clientY: r.top + 4 })); })()")
         await attendre(8) { n.element != nil }; let teinte = n.element?.style["color"] ?? ""; await n.regler("color", "#ff0000"); let mise = try? await n.vue.evaluateJavaScript("getComputedStyle(document.querySelector('h1') || document.body.firstElementChild).color") as? String
-        voir("réglage montré dans la page", mise == "rgb(255, 0, 0)" && n.ecarts["color"]?.apres == "#ff0000", "\(mise ?? "") \(teinte)"); await photo("design"); await n.demanderElement(); await attendre(8) { recue != nil }; voir("réglage joint", recue?.texte?.contains("→ #ff0000") == true); await n.annulerReglages()
+        voir("réglage montré dans la page", mise == "rgb(255, 0, 0)" && n.ecarts["color"]?.apres == "#ff0000", "\(mise ?? "") \(teinte)"); await enVue(c, "design"); await n.demanderElement(); await attendre(8) { recue != nil }; voir("réglage joint", recue?.texte?.contains("→ #ff0000") == true); await n.annulerReglages()
         voir("réglage annulé", (try? await n.vue.evaluateJavaScript("getComputedStyle(document.querySelector('h1') || document.body.firstElementChild).color") as? String) == teinte && n.ecarts.isEmpty, teinte); await n.quitterElement(); dire("choix fini \(n.choisit) \(rendu) \(n.echec)"); if n.choisit { Task { await n.pointer() } }; await attendre(3) { rendu }
         voir("élément choisi", recue?.texte?.contains("```html") == true && recue?.image != nil, recue?.texte ?? "rien"); await photo("element")
         _ = try? await n.vue.evaluateJavaScript("console.error('Panier introuvable')"); await attendre(3) { !n.erreurs.isEmpty }; let vu = await n.montrer(); voir("erreurs de la page", n.erreurs == ["Panier introuvable"] && vu.contains("Panier introuvable"), "\(n.erreurs)")
         let im = await n.photo(); voir("photo de la page", (im?.count ?? 0) > 1000)
-        n.dessine = true; n.traces = [.init(l: (0..<40).map { CGPoint(x: 80 + cos(Double($0) / 6) * 60, y: 70 + sin(Double($0) / 6) * 34) }), .init(l: [CGPoint(x: 60, y: 160), CGPoint(x: 200, y: 220)], o: .cadre, c: 0x1d2bff), .init(l: [CGPoint(x: 260, y: 200), CGPoint(x: 210, y: 150)], o: .fleche, c: 0x12b76a), .init(l: [CGPoint(x: 70, y: 240)], o: .mot, t: "Plus grand")]; await photo("dessin"); recue = nil; await n.joindreDessin(); voir("dessin joint", recue?.image != nil && !n.dessine)
+        n.dessine = true; n.traces = [.init(l: (0..<40).map { CGPoint(x: 80 + cos(Double($0) / 6) * 60, y: 70 + sin(Double($0) / 6) * 34) }), .init(l: [CGPoint(x: 60, y: 160), CGPoint(x: 200, y: 220)], o: .cadre, c: 0x1d2bff), .init(l: [CGPoint(x: 260, y: 200), CGPoint(x: 210, y: 150)], o: .fleche, c: 0x12b76a), .init(l: [CGPoint(x: 70, y: 240)], o: .mot, t: "Plus grand")]; await enVue(c, "dessin"); recue = nil; await n.joindreDessin(); voir("dessin joint", recue?.image != nil && !n.dessine)
         n.taille = .telephone; await attendre(8) { !n.charge }; await photo("telephone"); n.taille = .libre; n.erreurs = []
         // Une image part avec la demande, les outils de Bob aussi.
         c.donnees.regles = "Écris court."; c.transport = { q in corps = String(decoding: q.httpBody ?? Data(), as: UTF8.self); return (200, sse(claude([#"{"type":"text_delta","text":"Vu."}"#], fin: "end_turn"))) }
@@ -398,6 +398,11 @@ enum EssaiCode {
         c.arreter(f.id); await attendre(10) { !c.occupe(f.id) }; voir("arrêtée : la file attend", c.files.enPause(f.id) && c.files.liste(f.id).count == 2); await photo("file-pause")
         c.reprendreFile(f.id); await attendre(30) { !c.occupe(f.id) && c.files.liste(f.id).isEmpty }; voir("file reprise dans l’ordre", c.filDe(f.id)?.messages.filter(\.deMoi).map(\.texte) == ["Un", "Trois", "Deux"], "\(c.filDe(f.id)?.messages.filter(\.deMoi).map(\.texte) ?? [])")
         c.annonce = L("Déplacée dans \("Boutique")"); c.defaire = {}; await photo("capsule"); c.annonce = nil; c.defaire = nil
+    }
+    /// Le navigateur ne se voit que dans une discussion : on y va le temps de la photo.
+    private static func enVue(_ c: Chantier, _ nom: String) async {
+        let avant = c.page, d = c.donnees.droite, v = c.volet; if c.fil == nil, let f = c.donnees.fils.last { c.page = .fil(f.id) }
+        c.donnees.droite = true; c.volet = .navigateur; await photo(nom); c.page = avant; c.donnees.droite = d; c.volet = v
     }
     /// Gmail avec un faux Google : lire ne demande rien, écrire attend toujours l'accord.
     private static func google(_ c: Chantier) async {
