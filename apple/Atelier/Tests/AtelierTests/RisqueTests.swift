@@ -41,10 +41,10 @@ final class RisqueTests: XCTestCase {
         for c in ["cat lien/../passwd", "cp b.txt lien/../x", "rm lien/../x", "echo x > lien/../x", "cat ./lien//../passwd", "cat \(d)/lien/../passwd", "cd interne && cat ../../../x", "cat l*/passwd", "cat l*/../passwd", "cat src/*", "cat src/fi?", "cat src/**/*", "cat s[r]c/fic", "bash lien/../x.sh",
             "grep -R x .", "grep -Rn x src", "egrep -R x .", "rg -L x", "rg --follow x", "find -L . -name x", "ls -LR", "cp -rL src neuf", "diff -r sain src", "cp b.txt seul", "cp *.txt seul", "cp -r sain seul",
             // Ce que seuls zsh et les outils du Mac font.
-            "grep -rS x .", "cat ***/c.js", "cp -r src neuf", "dir -LR"] { XCTAssertEqual(j(c), .hors, c) }
+            "grep -rS x .", "cat ***/c.js", "cp -r src neuf", "cp -r s*c neuf", "cat src/***/passwd", "dir -LR"] { XCTAssertEqual(j(c), .hors, c) }
         for c in ["cat sain/../b.txt", "cat interne/c.js", "cat *.txt", "cat sain/*.js", "ls sain/**/*.js", "grep -rn x .", "cd sain && cat ../b.txt", "cat src/a/../../b.txt", "cat \"l*/x\"", "ls -la src"] { XCTAssertEqual(j(c), .lit, c) }
         for c in ["cp b.txt sain", "cp b.txt copie.txt", "cp -r src/a neuf", "cp *.txt sain"] { XCTAssertEqual(j(c), .courant, c) }
-        XCTAssertEqual(j("cp -t seul b.txt").n, 2); XCTAssertEqual(j("mv -t seul b.txt").n, 2)
+        for c in ["cp -t seul b.txt", "cp --target-directory=seul b.txt", "mv -t seul b.txt", "cp --parents sain/x.js seul"] { XCTAssertEqual(j(c).n, 2, c) }
     }
     func testMorceaux() {
         let l = Risque.morceaux("a \"b c\" d'e'; f>g 2>&1"); XCTAssertEqual(l?.map { $0.mots.map(\.t) }, [["a", "b c", "de"], ["f"]]); XCTAssertEqual(l?.map { $0.redir.map(\.w.t) }, [[], ["g"]]); XCTAssertNil(Risque.morceaux("a \"b"))

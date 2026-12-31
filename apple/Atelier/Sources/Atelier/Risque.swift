@@ -302,9 +302,10 @@ private final class Juge {
     func ecrit(_ a: [Mot]) -> Risque { if a.contains(where: { va("^--(ta|su|ba)", $0.t) }) { return .inconnue }; if horsDe(a) { return .hors }; note(a); return .courant }
     /// Copier vers un dossier écrit à travers les raccourcis qui y sont déjà ; et « cp -r » du Mac peut suivre ceux qu'il copie.
     func copieDehors(_ a: [Mot]) -> Bool {
-        let n = a.filter { !opt($0) }; guard n.count > 1, let v = n.last, !sort(v) else { return false }; let l = n.dropLast()
-        if a.contains(where: { va(#"^-\w*r"#, $0.t) }), !l.contains(where: \.g), fuit(l.map { ou($0.t) }) { return true }
-        return a.contains { $0.g || opt($0) && va(#"^(-\w*[aRr]|--(rec|arc))"#, $0.t) } ? fuit([ou(v.t)]) : l.contains { dehors(ou(v.t) + "/" + Self.nom(ou($0.t))) }
+        let n = a.filter { !opt($0) }; guard n.count > 1, let v = n.last, !sort(v) else { return false }
+        let rec = a.contains { opt($0) && va(#"^(-\w*[aRr]|--(rec|arc))"#, $0.t) }
+        if !rec, !a.contains(where: \.g) { return n.dropLast().contains { dehors(ou(v.t) + "/" + Self.nom(ou($0.t))) } }
+        return fuit((rec ? n : [v]).map { $0.g ? Self.parent(ou(String($0.t.prefix { !"*?[".contains($0) }) + "x")) : ou($0.t) }.filter(Self.existe))
     }
     func sed(_ a: [Mot]) -> Risque {
         var s: [String] = [], n: [Mot] = [], i = false, e = false, k = 0
@@ -390,7 +391,7 @@ private final class Juge {
         case "curl": return curl(a)
         case "rm": return rm(a)
         case "chmod": return chmod(a)
-        case "cp", "mv": if a.contains(where: { va(#"^-\w*t"#, $0.t) }) { return .inconnue }; if k == "cp", copieDehors(a) { return .hors }; return a.contains(where: git) ? .inconnue : ecrit(a)
+        case "cp", "mv": if a.contains(where: { va(#"^(-\w*t|--(ta|pa))"#, $0.t) }) { return .inconnue }; if k == "cp", copieDehors(a) { return .hors }; return a.contains(where: git) ? .inconnue : ecrit(a)
         case "mkdir", "touch", "tee": return a.contains(where: git) ? .inconnue : ecrit(a)
         case "rmdir", "unlink", "shred", "truncate": return .efface
         case "gh", "glab", "vercel", "netlify", "firebase", "wrangler", "fly", "flyctl", "heroku", "twine", "docker", "aws", "gcloud", "az", "kubectl", "terraform", "ssh", "scp", "rsync": return .publie
