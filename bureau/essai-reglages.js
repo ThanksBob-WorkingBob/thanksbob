@@ -33,7 +33,7 @@ const texte = () => p.innerText('.rwf, main'), dlg = () => p.innerText('#dlg');
 // ---------- Chaque page ----------
 await va('go:par', 500); const rub = await p.$$eval('.rwn [data-a^="rg:"]', l => l.map(x => x.dataset.a.slice(3)));
 note('rubriques : ' + rub.length, rub.length > 20 && rub.includes('copies'));
-for (const k of [...rub, 'mcp', 'projets', 'diag', 'flux', 'licences']) { await va('rg:' + k, 700); const t = await p.innerText('main'); note('page ' + k, t.length > 40 && !/undefined|\[object|NaN/.test(t)); await p.screenshot({ path: join(PHOTOS, 'r-' + k + '.png') }); }
+for (const k of [...rub, 'mcp', 'projets', 'diag', 'flux', 'licences']) { await va('rg:' + k, 700); const t = await p.innerText('main'); note('page ' + k, t.length > 40 && !/undefined|\[object|NaN/.test(t)); { const trou = await p.$$eval('main .cartes', l => l.filter(g => { const n = [...g.querySelectorAll('.dess')].filter(d => d.querySelector('svg')).length; return n && n < g.querySelectorAll('.dess').length; }).map(g => g.getAttribute('aria-label'))); note('page ' + k + ' : chaque choix a son dessin', !trou.length); if (trou.length) console.log('    sans dessin :', trou.join(', ')); } await p.screenshot({ path: join(PHOTOS, 'r-' + k + '.png') }); }
 
 // ---------- La liste des rubriques reste en place : celle qu'on touche ne saute pas en bas ----------
 await a.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1200, 640)); await attends(400);
