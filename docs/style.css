@@ -691,3 +691,16 @@ html.wb dialog .rang+.btn{margin-top:12px}
 .agc{margin-block:.4rem 1rem;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}.agc>p{margin:10px 0 0;max-width:none}.agt{display:flex;align-items:center;gap:10px}.agt>svg.i{width:20px;height:20px;flex:none}.agt>span{flex:1;min-width:0}.agt b,.agt .soft{display:block;overflow-wrap:anywhere}.agt em{display:inline-flex;align-items:center;gap:5px;font-style:normal;color:var(--main)}.agt em svg.i{width:16px;height:16px}
 .agm{white-space:pre-wrap;overflow-wrap:anywhere;max-height:11rem;overflow:auto;padding:10px 12px;border-radius:10px;background:var(--bg)}.agb{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.agb .mini.fort{background:var(--main);border-color:var(--main);color:var(--on)}
 .agl .rwl{padding:10px 14px}#dlg:has(#tq):not(:has(#tq option[value=hebdo]:checked)) .tqj,#dlg:has(#tq option:is([value=heures],[value=main]):checked) .tqh,#dlg:has(#tq):not(:has(#tq option[value=heures]:checked)) .tqx{display:none}
+/* Working Bob ne dessine jamais de contour (demande du propriétaire) : un bloc se voit à son fond, un menu posé par-dessus à son ombre. Un champ où l'on écrit s'éclaircit. Restent l'anneau du clavier sur un bouton et celui d'un choix sélectionné. Un essai le vérifie (essai-planifie.js). */
+html.terminal.wb:not(#_#_){
+& :is(.agc,.carteac,.enreg,.wbl,.wbi button,.caps button,.cm-tooltip,kbd,.phs button,.lot,.suites button,.ai pre,.dif,.logos button,.suq:not(:focus-within),.vs section,.gal button,.cartes [aria-pressed=false]){border:0;box-shadow:none!important}
+& :is(.agc,.lot){background:var(--plat)}& .carteac{background:var(--plat)}& #accf .carteac{box-shadow:0 12px 40px #0006!important}
+& :is(#app.pc.p .pan){box-shadow:none;background:var(--plat)}
+& :is(#atprop,.liste,#repc,.cm-surplace,#toast,.ugb){border:0;background:var(--plat);box-shadow:0 14px 40px -8px var(--sh)}& .rwf{box-shadow:0 24px 70px -16px #000c}
+& dialog[open]:not(.dansrg){border:0;box-shadow:0 18px 50px -12px #000c}
+& :is(input:is([type=text],[type=url],[type=password],[type=email],[type=search],[type=time],[type=number]),textarea,select){border-color:#0000;box-shadow:none}
+& :is(dialog,.rw,.skf,.skess) :is(input:is([type=text],[type=url],[type=password],[type=email],[type=time],[type=number]),textarea){background:var(--plat)}
+& :is(input:is([type=text],[type=url],[type=password],[type=email],[type=search],[type=time],[type=number]),textarea):focus-visible{outline:0!important;box-shadow:none!important}
+& :is(input:is([type=text],[type=url],[type=password],[type=email],[type=search],[type=time],[type=number]),textarea):not(.say *,.find *,.cm-editor *,.xterm *):focus-visible{background:var(--sel)}
+& .suq:focus-within{box-shadow:none;background:var(--sel)}
+}
