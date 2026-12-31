@@ -8195,5 +8195,75 @@
   "%@ wird heruntergeladen. Sie können weitermachen.",
   "%@ をダウンロードしています。このまま続けられます。",
   "%@을(를) 다운로드하고 있습니다. 계속 사용하셔도 됩니다."
+ ],
+ "Elle semble contenir une adresse ou une clé : elles seront masquées dans la copie.": [
+  "It seems to contain an address or a key: they will be hidden in the copy.",
+  "Parece contener una dirección o una clave: se ocultarán en la copia.",
+  "Sie scheint eine Adresse oder einen Schlüssel zu enthalten: Sie werden in der Kopie verdeckt.",
+  "アドレスまたはキーが含まれているようです。コピーでは隠されます。",
+  "주소나 키가 들어 있는 것 같습니다. 사본에서는 가려집니다."
+ ],
+ "%@ a aussi changé ailleurs : ces changements et les vôtres sont réunis.": [
+  "%1$@ was also changed elsewhere: those changes and yours have been merged.",
+  "%1$@ también ha cambiado en otro lugar: esos cambios y los suyos se han reunido.",
+  "%1$@ wurde auch anderswo geändert: Diese und Ihre Änderungen wurden zusammengeführt.",
+  "%1$@ は他の場所でも変更されました。その変更とあなたの変更を統合しました。",
+  "%1$@이(가) 다른 곳에서도 변경되었습니다. 그 변경과 내 변경을 합쳤습니다."
+ ],
+ "Ligne %@, colonne %@": [
+  "Line %1$@, column %2$@",
+  "Línea %1$@, columna %2$@",
+  "Zeile %1$@, Spalte %2$@",
+  "%1$@ 行 %2$@ 列",
+  "%1$@행 %2$@열"
+ ],
+ "Fichier secret : jamais montré à une IA": [
+  "Secret file: never shown to an AI",
+  "Archivo secreto: nunca se muestra a una IA",
+  "Geheime Datei: wird nie einer KI gezeigt",
+  "秘密のファイル：AIには見せません",
+  "비밀 파일: AI에게 보여주지 않음"
+ ],
+ "Bob voit ce fichier": [
+  "Bob sees this file",
+  "Bob ve este archivo",
+  "Bob sieht diese Datei",
+  "Bobはこのファイルを見ています",
+  "Bob이 이 파일을 봅니다"
+ ],
+ "Qui enregistre cette version ?": [
+  "Who is saving this version?",
+  "¿Quién guarda esta versión?",
+  "Wer speichert diese Version?",
+  "このバージョンを保存するのは誰ですか？",
+  "이 버전을 누가 저장하나요?"
+ ],
+ "« user.name » et « user.email » manquent. Ils seront réglés pour ce dépôt seulement.": [
+  "“user.name” and “user.email” are missing. They will be set for this repository only.",
+  "Faltan «user.name» y «user.email». Se configurarán solo para este repositorio.",
+  "„user.name“ und „user.email“ fehlen. Sie werden nur für dieses Repository gesetzt.",
+  "「user.name」と「user.email」がありません。このリポジトリだけに設定します。",
+  "“user.name”과 “user.email”이 없어요. 이 저장소에만 설정돼요."
+ ],
+ "Git refuse ce nom ou cette adresse.": [
+  "Git refuses this name or this address.",
+  "Git rechaza este nombre o esta dirección.",
+  "Git lehnt diesen Namen oder diese Adresse ab.",
+  "Git がこの名前またはアドレスを受け付けません。",
+  "Git이 이 이름 또는 주소를 거부합니다."
+ ],
+ "Enregistrer la version": [
+  "Save the version",
+  "Guardar la versión",
+  "Version speichern",
+  "バージョンを保存",
+  "버전 저장"
+ ],
+ "%@ ne lit que du texte : l’image n’est pas partie.": [
+  "%1$@ only reads text: the image was not sent.",
+  "%1$@ solo lee texto: la imagen no se ha enviado.",
+  "%1$@ liest nur Text: Das Bild wurde nicht gesendet.",
+  "%1$@は文字しか読めません。画像は送信されていません。",
+  "%1$@ 모델은 글만 읽어요. 이미지는 보내지 않았어요."
  ]
 }

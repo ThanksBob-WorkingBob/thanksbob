@@ -61,6 +61,7 @@ struct AtelierVue: View {
                 Button(L("Prendre l’autre")) { Task { await c.trancher(x.id, garder: false) } }.buttonStyle(Second()); Button(L("Garder ma version")) { Task { await c.trancher(x.id, garder: true) } }.buttonStyle(Premier())
             }
         }
+        .sheet(isPresented: Binding { c.signe != nil } set: { if !$0 { c.signe = nil } }) { SignerVue() }
         .sheet(isPresented: $c.sens) { SensVue() }
         .sheet(isPresented: $c.copiesVues) { CopiesVue() }
         .sheet(item: $c.pause) { PauseVue(p: $0) }

@@ -31,6 +31,7 @@ struct PanneauDroit: View {
 struct FichiersVue: View {
     @Environment(Chantier.self) private var c
     @State private var cherche = ""
+    @State private var curseur = (1, 1)
     @State private var trouves: [Trouve]?
     @State private var nomme: String?
     @State private var nom = ""
@@ -113,7 +114,7 @@ struct FichiersVue: View {
         } else if let a = c.actif, let t = c.textes[a] {
             if let p = t.panne { vide(p) } else {
                 if let k = c.retouche, k.p == a { RetoucheVue(k: k); Trait() }
-                Editeur(nom: a, texte: Binding { c.textes[a]?.h ?? "" } set: { c.textes[a]?.h = $0 }, retour: c.aise.retour == true, fautes: fautes(a), ligne: c.ligne?.p == a ? c.ligne?.n : nil, choix: { a, b, t in c.selection = t.isEmpty ? nil : (a: a, b: b, t: t) }, rang: { r, t in c.choisi = (r, t) }, enregistrer: { Task { await c.enregistrer(a) } }, retoucher: { r, t in c.retouche = .init(p: a, r: r, avant: t) }, suite: c.donnees.completion == true ? { t, p in await c.suite(a, t, p) } : nil).id(a)
+                Editeur(nom: a, texte: Binding { c.textes[a]?.h ?? "" } set: { if c.textes[a]?.h != $0 { c.textes[a]?.h = $0; c.ecritBientot(a) } }, retour: c.aise.retour == true, fautes: fautes(a), ligne: c.ligne?.p == a ? c.ligne?.n : nil, choix: { a, b, t in c.selection = t.isEmpty ? nil : (a: a, b: b, t: t) }, rang: { r, t in c.choisi = (r, t); let h = (c.textes[a]?.h ?? "") as NSString, n = min(r.location, h.length); curseur = (h.substring(to: n).components(separatedBy: "\n").count, n - h.lineRange(for: NSRange(location: n, length: 0)).location + 1) }, enregistrer: { Task { await c.enregistrer(a) } }, retoucher: { r, t in c.retouche = .init(p: a, r: r, avant: t) }, suite: c.donnees.completion == true ? { t, p in await c.suite(a, t, p) } : nil).id(a)
                     .task(id: c.ligne) { if c.ligne != nil { try? await Task.sleep(for: .milliseconds(120)); c.ligne = nil } }
                 aide(a)
                 if t.change { Trait(); HStack { Text(L("Pas encore enregistré")).foregroundStyle(Palette.doux); Spacer(); Button(L("Revenir")) { c.textes[a]?.h = t.garde }.buttonStyle(Second()); Button(L("Enregistrer")) { Task { await c.enregistrer(a) } }.buttonStyle(Premier()) }.font(.wb(size: 13)).padding(8) }
@@ -133,10 +134,27 @@ struct FichiersVue: View {
             Button { c.retouche = .init(p: a, r: NSRange(location: 0, length: 0), avant: ""); if let s = c.choisi { c.retouche?.r = s.r; c.retouche?.avant = s.t } } label: { Label(L("Modifier avec Bob"), systemImage: "wand.and.sparkles").lineLimit(1).fixedSize() }.help(L("Modifier le passage choisi : ⌘ I"))
             Toggle(L("Proposer la suite"), isOn: Binding { c.donnees.completion == true } set: { c.donnees.completion = $0 }).toggleStyle(.switch).controlSize(.mini).help(L("Pendant que vous écrivez, l’IA propose la suite. Tab la garde. Chaque proposition consomme quelques tokens."))
             Spacer(minLength: 0)
+            Text(L("Ligne \(String(curseur.0)), colonne \(String(curseur.1))")).monospacedDigit()
+            Text(Depot.secret(a) ? L("Fichier secret : jamais montré à une IA") : L("Bob voit ce fichier")).layoutPriority(-1)
         }
         .lineLimit(1).buttonStyle(.plain).font(.wb(size: 12)).foregroundStyle(Palette.doux).padding(.horizontal, 12).frame(height: 32)
     }
     private func vide(_ t: String) -> some View { Text(t).foregroundStyle(Palette.doux).multilineTextAlignment(.center).padding(24).frame(maxWidth: .infinity, maxHeight: .infinity) }
+}
+/// Git refuse d'enregistrer sans savoir qui : cela se demande une fois par dépôt.
+struct SignerVue: View {
+    @Environment(Chantier.self) private var c
+    @State private var nom = NSFullUserName()
+    @State private var mel = ""
+    @State private var non = false
+    var body: some View {
+        Feuille(L("Qui enregistre cette version ?"), large: 460) {
+            Text(L("« user.name » et « user.email » manquent. Ils seront réglés pour ce dépôt seulement."))
+            TextField(L("Nom"), text: $nom).textFieldStyle(.plain).padding(.horizontal, 10).frame(height: 34).cadre(Palette.champ, coins: 8)
+            TextField(L("Adresse mail"), text: $mel).textFieldStyle(.plain).padding(.horizontal, 10).frame(height: 34).cadre(Palette.champ, coins: 8)
+            if non { Text(L("Git refuse ce nom ou cette adresse.")).foregroundStyle(Palette.rouge) }
+        } bas: { Button(L("Enregistrer la version")) { Task { non = await !c.signer(nom, mel) && c.signe != nil } }.buttonStyle(Premier()) }
+    }
 }
 /// Dire à Bob quoi changer dans le passage choisi, puis garder ou non.
 private struct RetoucheVue: View {

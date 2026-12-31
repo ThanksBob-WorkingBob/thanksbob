@@ -163,8 +163,19 @@ public enum Machine {
         guard R(#"^[^\s~^:?*\[\\\x00-\x1f-][^\s~^:?*\[\\\x00-\x1f]{0,99}$"#).trouve(b) else { throw Panne("nom") }
         try git(racine(c), neuve ? ["switch", "-c", b] : ["switch", "--no-guess", b], delai: 120)
     }
+    /// Qui enregistre : le nom et l'adresse que Git garde pour ce dépôt seulement.
+    public static func signer(_ c: String, _ nom: String, _ mel: String) throws {
+        let r = try racine(c), n = nom.trimmingCharacters(in: .whitespacesAndNewlines), e = mel.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !n.isEmpty, n.count <= 200, e.count <= 200, !(n + e).unicodeScalars.contains(where: { $0.value < 32 || $0 == "<" || $0 == ">" }), R(#"^[^\s@"\\]+@[^\s@"\\]+$"#).trouve(e) else { throw Panne("identite") }
+        // Écrit dans le fichier, pas par une ligne de commande : le Mac y séparerait les lettres de leurs accents.
+        let l = try git(r, ["rev-parse", "--git-common-dir"]).trimmingCharacters(in: .whitespacesAndNewlines), f = URL(fileURLWithPath: l, relativeTo: URL(fileURLWithPath: r, isDirectory: true)).appendingPathComponent("config")
+        let q = n.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\""), avant = (try? String(contentsOf: f, encoding: .utf8)) ?? ""
+        try Data((avant + (avant.isEmpty || avant.hasSuffix("\n") ? "" : "\n") + "[user]\n\tname = \"\(q)\"\n\temail = \(e)\n").utf8).write(to: f, options: .atomic)
+    }
     public static func version(_ c: String, _ m: String) throws {
         let r = try racine(c); guard !m.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw Panne("nom") }
+        // Sans nom ni adresse, Git refuserait après avoir préparé les fichiers : ils se demandent d'abord.
+        do { try git(r, ["var", "GIT_AUTHOR_IDENT"]); try git(r, ["var", "GIT_COMMITTER_IDENT"]) } catch { throw Panne("identite") }
         try git(r, ["add", "-A", "--", "."], delai: 120)
         // Le message passe par un fichier : dans une ligne de commande, le Mac séparerait les lettres de leurs accents.
         let f = FileManager.default.temporaryDirectory.appendingPathComponent("message-" + UUID().uuidString); try Data(m.prefix(2000).utf8).write(to: f); defer { try? FileManager.default.removeItem(at: f) }

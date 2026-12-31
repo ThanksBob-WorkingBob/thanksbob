@@ -464,6 +464,9 @@ enum EssaiCode {
         let x: Lecture? = (try? await Liaison.commune.faire(.lire(p.chemin, ["ecart.txt"]), [Lecture].self))?.first; c.textes["ecart.txt"]?.h = "à moi"
         let _: Ecrits? = try? await Liaison.commune.faire(.ecrire(p.chemin, [Ecriture(p: "ecart.txt", h: "ailleurs", s: x?.s ?? "")])); await c.enregistrer("ecart.txt")
         voir("écart vu", c.ecart == "ecart.txt", place); await photo("ecart"); await c.trancher("ecart.txt", garder: true); let y = try? await c.lire("ecart.txt"); voir("ma version gardée", y?.h == "à moi", y?.h ?? "")
+        c.textes["ecart.txt"]?.h = "un\ndeux\ntrois\nquatre\ncinq"; await c.enregistrer("ecart.txt"); c.textes["ecart.txt"]?.h = "UN\ndeux\ntrois\nquatre\ncinq"
+        let _: Ecrits? = try? await Liaison.commune.faire(.ecrire(p.chemin, [Ecriture(p: "ecart.txt", h: "un\ndeux\ntrois\nquatre\nCINQ", s: Machine.empreinte("un\ndeux\ntrois\nquatre\ncinq"))])); await c.enregistrer("ecart.txt")
+        let z = try? await c.lire("ecart.txt"); voir("deux écritures réunies", c.ecart == nil && z?.h == "UN\ndeux\ntrois\nquatre\nCINQ", z?.h ?? ""); c.textes["ecart.txt"]?.h = "à moi"; await c.enregistrer("ecart.txt")
         c.fermer("ecart.txt"); let _: Ecrits? = try? await Liaison.commune.faire(.ecrire(p.chemin, [Ecriture(p: "ecart.txt", h: nil, s: Machine.empreinte("à moi"))])); await c.relire()
     }
     /// Le rangement des discussions, les notifications, le navigateur de l'IA et la recherche de commandes.

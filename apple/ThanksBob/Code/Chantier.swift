@@ -309,6 +309,13 @@ final class Chantier {
     @ObservationIgnored var origine = false
     /// L'accord pour l'outil de Cursor vaut jusqu'à la fermeture de l'application.
     func accordOrigine() async -> Bool { if !origine { origine = await demander(L("Utiliser votre compte Cursor Origin ?"), L("Working Bob lira vos pull requests avec l’outil « origin » de cet ordinateur, et fusionnera celles que vous choisissez, jusqu’à sa fermeture."), oui: L("Utiliser")) }; return origine }
+    /// Le message de la version qui attend un nom et une adresse mail.
+    var signe: String?
+    func signer(_ nom: String, _ mel: String) async -> Bool {
+        guard let c = projetGit?.chemin, let m = signe else { return false }
+        do { try await Liaison.commune.faire(.signer(c, nom, mel)) } catch { return false }
+        signe = nil; return await version(m)
+    }
     /// Un fichier changé par un autre programme pendant que la personne l'écrivait.
     var ecart: String?
     func trancher(_ p: String, garder: Bool) async {
@@ -355,6 +362,7 @@ final class Chantier {
     @ObservationIgnored var transport: Transport = IAEnLigne.internet
 
     /// Un fichier ouvert dans l'éditeur. `garde` : le texte sur le disque.
+    @ObservationIgnored private var ecrits: [String: Task<Void, Never>] = [:]
     struct Texte { var h: String, garde: String, panne: String? = nil; var change: Bool { h != garde } }
 
     init(_ etat: Etat, place: URL = .applicationSupportDirectory.appending(path: "workingbob.json")) {
@@ -507,12 +515,23 @@ final class Chantier {
         guard textes[p]?.change == true else { return f() }
         demander(L("Fermer sans enregistrer ?"), L("Vos changements dans \(p) seront perdus."), oui: L("Fermer"), danger: true) { if $0 { f() } }
     }
-    func enregistrer(_ p: String) async {
+    /// Ce que la personne écrit s'enregistre tout seul, un instant après la dernière lettre.
+    func ecritBientot(_ p: String) {
+        ecrits[p]?.cancel(); ecrits[p] = Task { try? await Task.sleep(for: .milliseconds(900)); if !Task.isCancelled, retouche?.p != p, ecart == nil { await enregistrer(p) } }
+    }
+    func enregistrer(_ p: String, encore: Int = 2) async {
+        ecrits[p]?.cancel()
         guard let (c, q) = ou(p), let t = textes[p], t.change else { return }
         if DepotLointain(c) != nil { if await poserLoin(p, t.h) { textes[p]?.h = t.garde }; return }
         do {
             let r: Ecrits = try await Liaison.commune.faire(.ecrire(c, [Ecriture(p: q, h: t.h, s: Machine.empreinte(t.garde))]))
-            guard r.change.isEmpty else { ecart = p; return }
+            guard r.change.isEmpty else {
+                // Quelqu'un d'autre a écrit dans ce fichier : à des lignes différentes, les deux versions se réunissent.
+                if encore > 0, let y = try? await lire(p), let eux = y.h, let ici = textes[p]?.h, let m = Depot.reunir(t.garde, ici, eux) {
+                    textes[p] = Texte(h: m, garde: eux); annonce = L("\((p as NSString).lastPathComponent) a aussi changé ailleurs : ces changements et les vôtres sont réunis."); return await enregistrer(p, encore: encore - 1)
+                }
+                ecart = p; return
+            }
             textes[p]?.garde = t.h; direCodage(r); await relireGit()
         } catch { dire(error) }
     }
@@ -560,7 +579,7 @@ final class Chantier {
     func version(_ m: String) async -> Bool {
         let m = aise.sanscredit == true ? Preferences.sansCredit(m) : m
         guard let c = projetGit?.chemin else { return false }
-        do { try await Liaison.commune.faire(.version(c, m)); await relire(); annonce = L("Version enregistrée"); return true } catch { dire(error); return false }
+        do { try await Liaison.commune.faire(.version(c, m)); await relire(); annonce = L("Version enregistrée"); return true } catch { if (error as? Atelier.Panne)?.code == "identite" { signe = m } else { dire(error) }; return false }
     }
 
     // MARK: Modifications proposées

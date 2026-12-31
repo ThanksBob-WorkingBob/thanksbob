@@ -9,7 +9,7 @@ import XPC
 
 public enum Demande: Codable, Sendable {
     case liste(String), lire(String, [String]), octets(String, String), ecrire(String, [Ecriture]), renommer(String, String, String), jeter(String, String), chercher(String, String)
-    case racine(String), suivi(String), git(String), base(String, String), branche(String, String, Bool), version(String, String)
+    case racine(String), suivi(String), git(String), base(String, String), branche(String, String, Bool), version(String, String), signer(String, String, String)
     // Points de retour, copies de travail, GitHub : Travail.swift.
     case point(String), pointVoir(String, String), pointVa(String, String), pointLire(String, String, [String]), copies(String), copieNeuve(String, String, CopieDit), copieEtat(String, String), clonerAdresse(String, String, Bool), copieRetire(String, String)
     case origine(String), cloner(String, String, String?, Bool), pousser(String, String?), tirer(String, String?), courante(String, String?), cleGit
@@ -84,6 +84,7 @@ public final class Serviteur: NSObject, ServiceAtelier, @unchecked Sendable {
             case .git(let c): rendre { try Machine.etatGit(c) }
             case .base(let c, let p): rendre { try Machine.base(c, p) }
             case .branche(let c, let b, let neuve): rendre { try Machine.branche(c, b, neuve: neuve); return Rien() }
+            case .signer(let c, let n, let e): rendre { try Machine.signer(c, n, e); return Rien() }
             case .version(let c, let m): rendre { try Machine.version(c, m); return Rien() }
             case .point(let c): rendre { try Machine.point(c) }
             case .pointVoir(let c, let n): rendre { try Machine.pointVoir(c, n) }

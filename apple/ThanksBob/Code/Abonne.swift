@@ -278,7 +278,7 @@ extension Chantier {
     static func lien(_ f: Fil) -> (url: String, coupe: Int)? {
         let l = f.messages.filter { !$0.texte.isEmpty && $0.panne != true }
         for i in l.indices {
-            var x: J = ["v": 1, "t": .texte(String(f.titre.prefix(200))), "m": .liste(l[i...].map { .liste([$0.deMoi ? 1 : 0, .texte($0.texte)]) })]; if i > 0 { x["c"] = .nombre(String(i)) }
+            var x: J = ["v": 1, "t": .texte(Affiche.voiler(String(f.titre.prefix(200)))), "m": .liste(l[i...].map { .liste([$0.deMoi ? 1 : 0, .texte(Affiche.voiler($0.texte))]) })]; if i > 0 { x["c"] = .nombre(String(i)) }
             guard let d = try? (Data(x.ecrit.utf8) as NSData).compressed(using: .zlib) as Data else { return nil }
             let s = d.base64EncodedString().replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: ""); if s.count <= 24000 { return ("https://app.thanksbob.app/invite.html#" + s, i) }
         }
@@ -286,7 +286,7 @@ extension Chantier {
     }
     func partager(_ id: UUID) {
         guard let f = donnees.fils.first(where: { $0.id == id }), let l = Self.lien(f) else { annonce = L("Cette discussion ne peut pas être partagée."); return }
-        demander(L("Copier un lien vers cette discussion ?"), L("La personne qui a ce lien lit une copie de la discussion, sans compte. Tout est dans le lien : il ne peut pas être repris. Vérifiez qu’elle ne contient ni mot de passe ni clé."), oui: L("Copier le lien"), fil: id) { oui in
+        demander(L("Copier un lien vers cette discussion ?"), L("La personne qui a ce lien lit une copie de la discussion, sans compte. Tout est dans le lien : il ne peut pas être repris. Vérifiez qu’elle ne contient ni mot de passe ni clé.") + (f.messages.contains { Affiche.voiler($0.texte) != $0.texte } ? "\n\n" + L("Elle semble contenir une adresse ou une clé : elles seront masquées dans la copie.") : ""), oui: L("Copier le lien"), fil: id) { oui in
             guard oui else { return }; NSPasteboard.general.clearContents(); NSPasteboard.general.setString(l.url, forType: .string); self.annonce = l.coupe > 0 ? L("Lien copié. Le début de la discussion n’a pas tenu dans le lien.") : L("Lien copié.")
         }
     }

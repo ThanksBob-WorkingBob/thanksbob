@@ -347,6 +347,7 @@ extension Chantier {
     /// Une IA installée lit moins et n'a pas d'outils : Bob choisit les fichiers utiles, puis range ce qu'elle écrit.
     private func surMac(_ id: UUID, _ p: Projet, _ x: IA, _ t: String, _ m: inout MessageCode, _ co: Cours) async throws {
         guard let f = donnees.fils.first(where: { $0.id == id }), let modele = Modele.trouver(x.id) else { return }
+        if f.messages.last?.images?.isEmpty == false { annonce = L("\(x.nom) ne lit que du texte : l’image n’est pas partie.") }
         let tous = await fichiersDe(f), ecrit = modeDe(f) == .agent
         let terrain = TerrainProjet(self, f, p, tous), lisibles = Depot.lisibles(tous), s = consigne(f) + String(await regles(f).prefix(1500)) + joints(f, t, max: 5000), maxi = Int(Double(x.lecture) * 0.42)
         var textes: [String: String] = [:]
