@@ -16,7 +16,7 @@ const DESSINS = {
   stop: ['gris', '<circle cx="12" cy="12" r="9"/><rect x="9" y="9" width="6" height="6" rx=".6"/>'],
   lune: ['violet', '<path d="M20 14.500A8.500 8.500 0 119.500 4 7 7 0 0020 14.500z"/><path d="M15 4h5l-5 5h5"/>'],
   sable: ['gris', '<path d="M6 3h12M6 21h12M7.500 3v3.500c0 3 4.500 3.500 4.500 5.500s-4.500 2.500-4.500 5.500V21M16.500 3v3.500c0 3-4.500 3.500-4.500 5.500s4.500 2.500 4.500 5.500V21"/>'],
-  // La branche et sa pull request.
+  // La branche et sa pull request, aux couleurs de GitHub (demande du propriétaire) : gris brouillon, vert ouverte ou prête, violet réunie, rouge fermée ou en conflit.
   bulle: ['gris', '<path d="M6 4h12a3 3 0 013 3v7a3 3 0 01-3 3h-6l-5 4v-4H6a3 3 0 01-3-3V7a3 3 0 013-3z"/>'],
   dossier: ['gris', '<path d="M3.500 7a2 2 0 012-2h4l2 2.500h7a2 2 0 012 2V17a2 2 0 01-2 2h-13a2 2 0 01-2-2z"/>'],
   branche: ['gris', '<circle cx="6" cy="5" r="2.500"/><circle cx="6" cy="19" r="2.500"/><circle cx="18" cy="7" r="2.500"/><path d="M6 7.500v9M18 9.500c0 4-4 5-12 5.500"/>'],

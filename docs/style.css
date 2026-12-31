@@ -602,7 +602,8 @@ html.wb dialog .rang+.btn{margin-top:12px}
 
 /* Les logos d'une session, à côté de son nom (signes.js), et le bouton Retour en bas du menu. */
 .sig{display:grid;place-items:center;flex:none;width:18px;height:18px;color:var(--soft)}.rang>.sig{flex:none!important;width:26px;min-width:0}.rang>.sig .sg{width:20px;height:20px}.sig :is(img,.lo,svg.i){width:16px;height:16px;margin:0;object-fit:contain}
-.sg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.sg-gris{color:light-dark(#6b6b6b,#a0a0a0)}.sg-bleu{color:light-dark(#2456e6,#6d9bff)}.sg-orange{color:light-dark(#b45f06,#f5a524)}.sg-vert{color:light-dark(#18794e,#4cc38a)}.sg-rouge{color:light-dark(#cd2b31,#ff6b6f)}.sg-violet{color:light-dark(#7440d8,#b794ff)}
+.sg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}/* Les teintes de GitHub (demande du propriétaire) : vert ouverte, violet réunie, rouge fermée, gris brouillon, jaune en attente. */
+.sg-gris{color:light-dark(#656d76,#8b949e)}.sg-bleu{color:light-dark(#0969da,#58a6ff)}.sg-orange{color:light-dark(#9a6700,#d29922)}.sg-vert{color:light-dark(#1a7f37,#3fb950)}.sg-rouge{color:light-dark(#cf222e,#f85149)}.sg-violet{color:light-dark(#8250df,#a371f7)}
 .sg.tourne{animation:sg 1.1s linear infinite}.calme .sg.tourne{animation:none}@keyframes sg{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){.sg.tourne{animation:none!important}}
 .ciul{align-items:flex-start!important;height:auto!important;text-align:left;margin-top:8px;padding-block:8px!important;white-space:normal}.ciul small{display:block;font-weight:400;padding:0!important}.ultra{font-weight:600}
 
