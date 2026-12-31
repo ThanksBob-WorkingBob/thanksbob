@@ -203,7 +203,8 @@ final class Chantier {
         @ObservationIgnored var tombe: Date?
         @ObservationIgnored var muet = false
         /// Les étapes que l'IA annonce, et le début de celle en cours.
-        var avance: [EtapePlan]?, avanceDe: Date?
+        var avance: [EtapePlan]?
+        var avanceDe: Date?
         /// Une préparation : rien ne se fête et rien ne se redemande plus tard.
         @ObservationIgnored var prepa = false
         var enchaine = false; /// L'IA a trop de demandes : la suite repart seule plus tard.
