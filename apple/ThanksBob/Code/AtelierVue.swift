@@ -498,7 +498,8 @@ private struct Saisie: View {
     @State private var enCours = ""
     /// Change pour rendre le curseur à la zone de texte.
     @State private var appel = 0
-    @State private var environ = false, acces = false
+    @State private var environ = false
+    @State private var acces = false
     @State private var copie = false
     @State private var nomCopie = ""
     /// Chercher sur Internet pour le prochain message. Sans dépôt seulement : comme sur PC.
