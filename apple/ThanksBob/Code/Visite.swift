@@ -6,7 +6,7 @@ import SwiftUI
 // Elle va d'elle-même d'un écran à l'autre, puis revient à l'accueil. La même que docs/js/visite.js, avec ce que l'application Mac sait faire. Thanks Bob n'en a pas (demande du propriétaire).
 
 /// Un endroit que la visite peut éclairer.
-enum Repere: Int { case projet, saisie, ajouter, ia, recherche, classeurs, vous, agents, panneau, terminal, usage, couleurs, prive, revoir, micro, github, rubrique, ecrire }
+enum Repere: Int { case projet, saisie, ajouter, ia, recherche, classeurs, vous, agents, acces, panneau, terminal, usage, couleurs, prive, revoir, micro, github, rubrique, ecrire }
 
 /// Où sont ces endroits, à l'instant même : une vue invisible posée derrière chacun donne sa place, même si la page défile.
 @MainActor
@@ -25,6 +25,7 @@ enum Reperes {
     }
     /// De combien cet endroit dépasse du bord droit de la fenêtre.
     static func depasse(_ r: Repere) -> CGFloat? { guard let v = vue(r), let l = v.window?.contentView?.bounds.width else { return nil }; return max(0, v.convert(v.bounds, to: nil).maxX - l) }
+    static func entier(_ r: Repere) -> Bool { guard let v = vue(r), let q = cadre(r) else { return false }; return q.height >= min(v.bounds.height, 200) - 1 }
     static func montrer(_ r: Repere) { if let v = vue(r) { v.scrollToVisible(v.bounds.insetBy(dx: 0, dy: -20)) } }
 }
 private struct MarqueVue: NSViewRepresentable {
@@ -66,7 +67,7 @@ struct EtapeVisite {
                 (.usage, .usage, L("Surveillez vos dépenses"), L("Le coût estimé de chaque IA, jour par jour, et les limites de vos abonnements."), .calme, false),
             ]),
             (L("À votre façon"), [
-                (.rubrique(.versions), .rubrique, L("Gardez la main"), L("Bob fait le courant sans demander, et s’arrête avant ce qui ne se rattrape pas. Vous pouvez choisir qu’il demande à chaque fois."), .calme, true),
+                (.rubrique(.versions), .acces, L("Gardez la main"), L("Bob fait le courant sans demander, et s’arrête avant ce qui ne se rattrape pas. Vous pouvez choisir qu’il demande à chaque fois."), .calme, true),
                 (.reglages, .couleurs, L("Changez de décor"), L("Clair, sombre, et plusieurs thèmes. Le changement se voit tout de suite."), .tourne, false),
                 (.rubrique(.clavier), .rubrique, L("Allez plus vite au clavier"), L("Cherchez une action, cliquez sur son raccourci et choisissez vos touches."), .calme, false),
                 (.rubrique(.mcp), .rubrique, L("Donnez-lui des outils"), L("Avec les serveurs MCP, Bob se sert de vos autres applications. Vous choisissez lesquelles."), .calme, false),
@@ -95,7 +96,8 @@ extension Chantier {
         if case .rubrique(let r) = e.ecran { rubrique = r } else if e.ecran == .reglages { rubrique = e.repere == .prive ? .prive : e.repere == .revoir ? .propos : .apparence }
         page = switch e.ecran { case .accueil, .panneau: .accueil; case .usage: .usage; case .reglages, .rubrique: .reglages }
         visite = n
-        if let r = e.repere { Task { try? await Task.sleep(for: .milliseconds(120)); Reperes.montrer(r) } }
+        // Une page longue à dessiner pose sa marque un peu plus tard : on y revient jusqu'à ce qu'elle se voie.
+        if let r = e.repere { Task { for _ in 0..<12 { try? await Task.sleep(for: .milliseconds(80)); guard visite == n else { return }; Reperes.montrer(r); if Reperes.entier(r) { return } } } }
         AccessibilityNotification.Announcement(e.titre + ". " + e.texte).post()
     }
 }

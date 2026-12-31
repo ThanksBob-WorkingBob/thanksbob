@@ -299,7 +299,7 @@ struct ReglagesWB: View {
     private var versions: [Carte] {
         let g = Preferences.guides(c.aise.guides ?? "")
         return [
-            Carte("", [Rang(L("Accès de Bob")) { ChoixDessine(L("Accès de Bob"), c.accesGeneral.dit, dessin: "rgacces", Acces.allCases.map { ($0, $0.court, $0.rawValue) }, Binding { c.accesGeneral } set: { a in c.accorder(a) { c.aise.acces = a == .auto ? nil : a.rawValue } }) },
+            Carte("", [Rang(L("Accès de Bob")) { ChoixDessine(L("Accès de Bob"), c.accesGeneral.dit, dessin: "rgacces", Acces.allCases.map { ($0, $0.court, $0.rawValue) }, Binding { c.accesGeneral } set: { a in c.accorder(a) { c.aise.acces = a == .auto ? nil : a.rawValue } }).repere(.acces) },
                 bouton(L("Commandes toujours autorisées"), L("Celles que vous avez cochées sur une demande de Bob, dépôt par dépôt."), L("Ouvrir")) { c.feuilleCommandes = true },
                 champ(L("Début du nom des branches"), L("Proposé quand vous créez une branche."), \.prefixe, "bob/"),
                 oui(L("Mettre le dépôt à jour à l’ouverture"), L("Reprend les dernières versions avec Git, seulement si rien n’a changé sur cet ordinateur."), \.tirer),
