@@ -56,6 +56,7 @@ export function morceaux(cmd, dial = 'sh') {
       if (m && /^[\d*]$/.test(m.t) && !m.c && x !== '&') m = null; else fini(); if (vers) return null;   // le numéro d'une sortie : 2>
       if (x === '<') { if (y === '<' || y === '>' || y === '(' || y === '&') return null; vers = 'l'; continue; }
       if (c[i + 1] === '>' || c[i + 1] === '|') i++;
+      if (/^&?[|!]/.test(c.slice(i + 1))) return null;   // zsh (Mac) : « >! fichier » écrit dans fichier, bash dans « ! »
       if (c[i + 1] === '&') { const d = /^&[012](?=[\s;|&)]|$)/.exec(c.slice(i + 1)); if (!d) return null; i += d[0].length; continue; }
       vers = 'e'; continue;
     }
