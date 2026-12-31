@@ -82,7 +82,7 @@ private struct McpVue: View {
     @State private var cles: [UUID: String] = [:]
     var body: some View {
         let m = c.serveurs
-        Text(L("Un serveur MCP donne de nouveaux outils à Bob : vos notes, vos tickets, votre base de données. Bob demande votre accord avant de s’en servir.")).foregroundStyle(Palette.doux)
+        Text(L("Un serveur MCP donne de nouveaux outils à Bob : vos notes, vos tickets, votre base de données. Bob lit sans demander et attend votre accord pour le reste.")).foregroundStyle(Palette.doux)
         HStack {
             TextField(L("Une adresse, une commande, ou une configuration JSON"), text: $saisie, axis: .vertical).textFieldStyle(.plain).lineLimit(1...6).padding(10).cadre(Palette.champ).onSubmit(ajouter)
             Button(L("Ajouter"), action: ajouter).buttonStyle(Premier()).disabled(saisie.isEmpty)

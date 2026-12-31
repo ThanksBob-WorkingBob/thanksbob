@@ -9126,5 +9126,12 @@
   "Die Sicherung Ihrer Unterhaltungen wird dort verschlüsselt aufbewahrt: Ohne Ihren Code kann sie niemand lesen.",
   "会話のバックアップは暗号化してそこに保存されます。あなたのコードがなければ誰も読めません。",
   "대화 백업은 그곳에 암호화되어 보관됩니다. 코드가 없으면 아무도 읽을 수 없습니다."
+ ],
+ "Un serveur MCP donne de nouveaux outils à Bob : vos notes, vos tickets, votre base de données. Bob lit sans demander et attend votre accord pour le reste.": [
+  "An MCP server gives Bob new tools: your notes, your tickets, your database. Bob reads without asking and waits for your approval for everything else.",
+  "Un servidor MCP da nuevas herramientas a Bob: sus notas, sus tickets, su base de datos. Bob lee sin preguntar y espera su permiso para lo demás.",
+  "Ein MCP-Server gibt Bob neue Werkzeuge: Ihre Notizen, Ihre Tickets, Ihre Datenbank. Bob liest, ohne zu fragen, und wartet bei allem anderen auf Ihre Zustimmung.",
+  "MCPサーバーはBobに新しいツールを与えます。メモ、チケット、データベースなどです。Bobは確認なしで読み取り、それ以外はあなたの許可を待ちます。",
+  "MCP 서버는 Bob에게 메모, 티켓, 데이터베이스 같은 새로운 도구를 제공합니다. Bob은 묻지 않고 읽으며, 나머지는 허락을 기다립니다."
  ]
 }

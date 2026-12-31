@@ -78,7 +78,7 @@ public enum Mcp {
     public static let accueil: J = ["protocolVersion": "2025-06-18", "capabilities": [:], "clientInfo": ["name": "Working Bob", "version": "1"]]
     static func question(_ n: Int, _ m: String, _ p: J) -> J { ["jsonrpc": "2.0", "id": .nombre(String(n)), "method": .texte(m), "params": p] }
     static func rendre(_ j: J) throws -> J { if let e = j["error"], e != .nul { throw Panne("mcp", e["message"]?.string ?? "") }; return j["result"] ?? .nul }
-    public static func outils(_ r: J) -> [OutilMCP] { (r["tools"]?.array ?? []).compactMap { x in x["name"]?.string.map { OutilMCP(nom: $0, dit: String((x["description"]?.string ?? "").prefix(1000)), schema: (x["inputSchema"] ?? ["type": "object", "properties": [:]]).ecrit) } } }
+    public static func outils(_ r: J) -> [OutilMCP] { (r["tools"]?.array ?? []).compactMap { x in x["name"]?.string.map { OutilMCP(nom: $0, dit: String((x["description"]?.string ?? "").prefix(1000)), schema: (x["inputSchema"] ?? ["type": "object", "properties": [:]]).ecrit, lecture: x["annotations"]?["readOnlyHint"]?.bool == true && x["annotations"]?["destructiveHint"]?.bool != true ? true : nil) } } }
     /// Le texte rendu par un outil.
     public static func texte(_ r: J) throws -> String {
         let t = (r["content"]?.array ?? []).map { $0["text"]?.string ?? $0["resource"]?["text"]?.string ?? "[\($0["type"]?.string ?? "?")]" }.joined(separator: "\n"), x = t.isEmpty ? r["structuredContent"]?.ecrit ?? "" : t

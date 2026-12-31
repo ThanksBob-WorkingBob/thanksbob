@@ -5,6 +5,10 @@ import FoundationNetworking
 @testable import Atelier
 
 final class McpTests: XCTestCase {
+    func testUnOutilQuiLitLeDit() {
+        let r = J.lire(#"{"tools":[{"name":"a","annotations":{"readOnlyHint":true}},{"name":"b","annotations":{"readOnlyHint":true,"destructiveHint":true}},{"name":"c"}]}"#)!
+        XCTAssertEqual(Mcp.outils(r).map { $0.lecture == true }, [true, false, false])
+    }
     func testLire() {
         let l = { (t: String) in ServeurMCP.lire(t).map { "\($0.s.nom)|\($0.s.url ?? $0.s.commande ?? "")|\($0.cle ?? "")|\(($0.s.env ?? [:]).map { $0 + "=" + $1 }.joined())" } }
         XCTAssertEqual(l("https://mcp.linear.app/mcp"), ["Linear|https://mcp.linear.app/mcp||"]); XCTAssertEqual(l("npx -y @scope/server-memoire"), ["Memoire|npx -y @scope/server-memoire||"])

@@ -237,7 +237,7 @@ extension Chantier {
             note(Etape(.lance, "\(y.s.nom) : \(y.o.nom)"))
             // Google : lire ne change rien. Un mail ou un rendez-vous attend toujours l'accord, avec son texte entier.
             if Google(y.s) != nil { if y.o.lecture != true { guard await demander(L("Laisser Bob utiliser \(y.s.nom) ?"), Self.dictee(a), oui: L("Autoriser"), fil: f.id, carte: true) else { return "The person refused. Do not ask again." } } }
-            else if y.s.libre != true { guard await demander(L("Laisser Bob utiliser \(y.s.nom) ?"), "\(y.o.nom)\n\n\(a.ecrit.prefix(3000))", oui: L("Autoriser"), fil: f.id, carte: true) else { return "The person refused. Do not ask again." } }
+            else if y.s.libre != true, y.o.lecture != true { guard await demander(L("Laisser Bob utiliser \(y.s.nom) ?"), "\(y.o.nom)\n\n\(a.ecrit.prefix(3000))", oui: L("Autoriser"), fil: f.id, carte: true) else { return "The person refused. Do not ask again." } }
             return try Mcp.texte(try await serveurs.demander(y.s, "tools/call", ["name": .texte(y.o.nom), "arguments": a]))
         }
     }

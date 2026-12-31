@@ -29439,47 +29439,6 @@
         }
       }
     },
-    "Un serveur MCP donne de nouveaux outils à Bob : vos notes, vos tickets, votre base de données. Bob demande votre accord avant de s’en servir.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ein MCP-Server gibt Bob neue Werkzeuge: Ihre Notizen, Tickets, Ihre Datenbank. Bob fragt Sie, bevor er sie nutzt."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "An MCP server gives Bob new tools: your notes, your tickets, your database. Bob asks for your approval before using them."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un servidor MCP da nuevas herramientas a Bob: sus notas, sus tickets, su base de datos. Bob le pide permiso antes de usarlas."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un serveur MCP donne de nouveaux outils à Bob : vos notes, vos tickets, votre base de données. Bob demande votre accord avant de s’en servir."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MCPサーバーはBobに新しいツールを与えます：メモ、チケット、データベースなど。使う前に必ず許可を求めます。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MCP 서버는 Bob에게 메모, 티켓, 데이터베이스 같은 새 도구를 줍니다. 사용하기 전에 허락을 구합니다."
-          }
-        }
-      }
-    },
     "Une adresse, une commande, ou une configuration JSON": {
       "extractionState": "manual",
       "localizations": {
@@ -124760,6 +124719,88 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bob과 모두 고치기"
+          }
+        }
+      }
+    },
+    "Un serveur MCP donne de nouveaux outils à Bob : vos notes, vos tickets, votre base de données. Bob lit sans demander et attend votre accord pour le reste.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein MCP-Server gibt Bob neue Werkzeuge: Ihre Notizen, Ihre Tickets, Ihre Datenbank. Bob liest, ohne zu fragen, und wartet bei allem anderen auf Ihre Zustimmung."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An MCP server gives Bob new tools: your notes, your tickets, your database. Bob reads without asking and waits for your approval for everything else."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un servidor MCP da nuevas herramientas a Bob: sus notas, sus tickets, su base de datos. Bob lee sin preguntar y espera su permiso para lo demás."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un serveur MCP donne de nouveaux outils à Bob : vos notes, vos tickets, votre base de données. Bob lit sans demander et attend votre accord pour le reste."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MCPサーバーはBobに新しいツールを与えます。メモ、チケット、データベースなどです。Bobは確認なしで読み取り、それ以外はあなたの許可を待ちます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MCP 서버는 Bob에게 메모, 티켓, 데이터베이스 같은 새로운 도구를 제공합니다. Bob은 묻지 않고 읽으며, 나머지는 허락을 기다립니다."
+          }
+        }
+      }
+    },
+    "Un serveur MCP donne de nouveaux outils à Bob : vos notes, vos tickets, votre base de données. Bob demande votre accord avant de s’en servir.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein MCP-Server gibt Bob neue Werkzeuge: Ihre Notizen, Tickets, Ihre Datenbank. Bob fragt Sie, bevor er sie nutzt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An MCP server gives Bob new tools: your notes, your tickets, your database. Bob asks for your approval before using them."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un servidor MCP da nuevas herramientas a Bob: sus notas, sus tickets, su base de datos. Bob le pide permiso antes de usarlas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un serveur MCP donne de nouveaux outils à Bob : vos notes, vos tickets, votre base de données. Bob demande votre accord avant de s’en servir."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MCPサーバーはBobに新しいツールを与えます：メモ、チケット、データベースなど。使う前に必ず許可を求めます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MCP 서버는 Bob에게 메모, 티켓, 데이터베이스 같은 새 도구를 줍니다. 사용하기 전에 허락을 구합니다."
           }
         }
       }
