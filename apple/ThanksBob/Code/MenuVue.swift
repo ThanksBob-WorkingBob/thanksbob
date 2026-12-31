@@ -93,11 +93,13 @@ struct TeteMenu: View {
     @Environment(Chantier.self) private var c
     @State private var choix = false
     @State private var dessus = false
-    var body: some View {
+    /// Le nom reste entier : quand la place manque, « À vous » ne garde que son œil et son nombre.
+    var body: some View { ViewThatFits(in: .horizontal) { ligne(court: false); ligne(court: true) } }
+    private func ligne(court: Bool) -> some View {
         let col = c.colPortee, n = c.attendent(c.dansMenu), vous = c.aise.vue == "vous"
-        HStack(spacing: 2) {
+        return HStack(spacing: 2) {
             Button { choix = true } label: {
-                HStack(spacing: 7) { if let k = c.portee { LogoClasseur(k: k) } else { Image(systemName: col == nil ? "briefcase" : "square.stack").foregroundStyle(Palette.doux).frame(width: 18) }; Text(c.nomPortee).fontWeight(c.portee == nil ? .regular : .semibold).lineLimit(1); Image(systemName: "chevron.right").font(.wb(size: 9, weight: .bold)).foregroundStyle(Palette.doux) }
+                HStack(spacing: 6) { if let k = c.portee { LogoClasseur(k: k) } else { Image(systemName: col == nil ? "briefcase" : "square.stack").foregroundStyle(Palette.doux).frame(width: 18) }; Text(c.nomPortee).fontWeight(c.portee == nil ? .regular : .semibold).lineLimit(1); Image(systemName: "chevron.right").font(.wb(size: 9, weight: .bold)).foregroundStyle(Palette.doux) }
                     .font(.wb(size: 13.5)).padding(.horizontal, 10).frame(height: 32).background(dessus || choix ? Palette.touche.opacity(0.6) : .clear, in: .capsule).contentShape(.rect)
             }
             .buttonStyle(.plain).onHover { dessus = $0 }.help(L("Choisir ce que le menu montre")).popover(isPresented: $choix, arrowEdge: .trailing) { ChoixPortee { choix = false } }
@@ -105,10 +107,10 @@ struct TeteMenu: View {
             if let k = c.portee, dessus || choix { Menu { GestesClasseur(k: k) } label: { Image(systemName: "ellipsis") }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().accessibilityLabel(L("Options du classeur \(k.nom)")) } else if let x = col, dessus || choix { Menu { GestesCollection(nom: x) } label: { Image(systemName: "ellipsis") }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().accessibilityLabel(L("Options de la collection \(x)")) }
             Spacer(minLength: 0)
             Button { c.aise.vue = vous ? nil : "vous" } label: {
-                HStack(spacing: 5) { Text(L("À vous")); if n > 0 { Text(String(n)).font(.wb(size: 11, weight: .bold)).foregroundStyle(.white).padding(.horizontal, 6).frame(minWidth: 18, minHeight: 18).background(.orange, in: .capsule) } }
-                    .font(.wb(size: 13, weight: vous ? .semibold : .regular)).foregroundStyle(vous ? Palette.encre : Palette.doux).padding(.horizontal, 9).frame(height: 32).background(vous ? Palette.touche : .clear, in: .capsule).contentShape(.rect)
+                HStack(spacing: 5) { if court { Image(systemName: "eye") } else { Text(L("À vous")).lineLimit(1) }; if n > 0 { Text(String(n)).font(.wb(size: 11, weight: .bold)).foregroundStyle(.white).padding(.horizontal, 6).frame(minWidth: 18, minHeight: 18).background(.orange, in: .capsule) } }
+                    .font(.wb(size: 13, weight: vous ? .semibold : .regular)).foregroundStyle(vous ? Palette.encre : Palette.doux).padding(.horizontal, 7).frame(height: 32).background(vous ? Palette.touche : .clear, in: .capsule).contentShape(.rect)
             }
-            .buttonStyle(.plain).help(L("Ce qui attend une réponse de vous")).accessibilityAddTraits(vous ? .isSelected : [])
+            .buttonStyle(.plain).help(L("Ce qui attend une réponse de vous")).accessibilityLabel(L("À vous") + (n > 0 ? " \(n)" : "")).accessibilityAddTraits(vous ? .isSelected : [])
             AffichageMenu()
         }
     }
