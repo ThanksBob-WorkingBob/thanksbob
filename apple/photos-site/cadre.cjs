@@ -17,7 +17,7 @@ const cadre = src => `<!doctype html><style>*{box-sizing:border-box;margin:0}bod
     await p.setContent(cadre('data:image/png;base64,' + fs.readFileSync(path.join(de, f)).toString('base64'))); await p.waitForFunction(() => document.images[0].complete);
     const png = (await p.screenshot({ omitBackground: true })).toString('base64');
     const w = await p.evaluate(async s => { const i = new Image(); i.src = 'data:image/png;base64,' + s; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; c.getContext('2d').drawImage(i, 0, 0); return [c.width, c.height, c.toDataURL('image/webp', .86).split(',')[1]]; }, png);
-    const [n, l] = f.slice(0, -4).split('-'), s = (['atelier', 'choix'].includes(n) ? 'workingbob-' : 'mac-') + n + (l === 'fr' ? '' : '-' + l) + '.webp';
+    const [n, l] = f.slice(0, -4).split('-'), s = (['atelier', 'choix', 'cote', 'couts'].includes(n) ? 'workingbob-' : 'mac-') + n + (l === 'fr' ? '' : '-' + l) + '.webp';
     fs.writeFileSync(path.join(vers, s), Buffer.from(w[2], 'base64')); console.log(s, w[0] + ' × ' + w[1], Math.round(fs.statSync(path.join(vers, s)).size / 1000) + ' ko'); await p.close();
   }
   await b.close();

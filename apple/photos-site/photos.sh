@@ -5,6 +5,8 @@ defaults write com.apple.dock autohide -bool true; defaults write com.apple.find
 defaults write -g AppleShowScrollBars -string WhenScrolling
 defaults write com.apple.menuextra.clock Show24Hour -bool true; defaults write com.apple.menuextra.clock ShowDate -int 2; defaults write com.apple.menuextra.clock ShowDayOfWeek -bool false; defaults write com.apple.menuextra.clock ShowAMPM -bool false
 defaults write com.apple.universalaccess reduceTransparency -bool false || sudo defaults write "$HOME/Library/Preferences/com.apple.universalaccess" reduceTransparency -bool false; defaults write com.apple.Accessibility EnhancedBackgroundContrastEnabled -bool false
+# L'horloge de la barre des menus montre une heure de bureau.
+H=$(( 10 - $(date -u +%-H) )); [ $H -lt -12 ] && H=$((H + 24)); sudo systemsetup -settimezone "Etc/GMT$([ $H -ge 0 ] && echo -$H || echo +$((-H)))" >/dev/null 2>&1; date
 killall Dock Finder NotificationCenter ControlCenter SystemUIServer 2>/dev/null
 A="/Applications/Working Bob.app"
 clang -fobjc-arc -framework Cocoa -framework Metal "$I/ecran.m" -o sortie/outils/ecran && swiftc "$I/fond.swift" -o sortie/outils/fond

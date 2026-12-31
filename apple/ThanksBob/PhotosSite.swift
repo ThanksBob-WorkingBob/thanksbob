@@ -11,7 +11,7 @@ enum PhotosSite {
     private static func dodo(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
     private static func attendre(_ s: Double, _ fini: () -> Bool) async { let d = Date(); while !fini(), Date().timeIntervalSince(d) < s { await dodo(0.05) } }
     private static var fenetre: NSWindow? { NSApp.windows.first { $0.canBecomeMain && $0.isVisible } }
-    private static func photo(_ nom: String, place: Bool = true) async { if place { poser() }; await dodo(2.5); dire("PHOTO " + nom); await dodo(2.5) }
+    private static func photo(_ nom: String, place: Bool = true) async { if place { poser() }; await dodo(2.5); if let c = Delegue.actuel?.chantier, c.annonce != nil { c.annonce = nil; await dodo(1) }; dire("PHOTO " + nom); await dodo(2.5) }
     /// Une fenêtre active, entière, avec le fond d'écran autour.
     private static func poser() {
         NSApp.activate(ignoringOtherApps: true)
