@@ -35,7 +35,8 @@ async function jouer(t) {
   o({ type: 'system', subtype: 'init', cwd: process.cwd(), tools: ['Bash', 'Edit', 'Glob', 'Grep', 'Read', 'Write'], mcp_servers: [], model: M, permissionMode: 'default' });
   debut(); let r;
   const m = /<<<\n([\s\S]*)\n>>>/.exec(t), q = t.split('\n').at(-1);
-  if (m) { r = m[1].trim().split(/\s+/).slice(-6).join(' ') + ' suite1 suite2 fin.'; texte(r); }
+  if (/about agents and recurring work/.test(t)) { r = 'Voici.\n\n```agent\n{"name":"Veille","message":"Liste les nouvelles fonctions","every":"week","day":"monday","time":"09:00"}\n```'; texte(r); }
+  else if (m) { r = m[1].trim().split(/\s+/).slice(-6).join(' ') + ' suite1 suite2 fin.'; texte(r); }
   else if (/secret/.test(q)) {
     const x = await utiliser('Read', { file_path: ici('.env') }, lire), y = await utiliser('Bash', { command: 'cat .env', description: 'Print .env' }, lancer), z = await utiliser('Bash', { command: 'grep -rn MOT .', description: 'Search' }, lancer), w = await utiliser('Bash', { command: 'printenv' }, lancer);
     r = `Lecture : ${dit(x)}. Commande : ${dit(y)}. Recherche : ${dit(z)}. Variables : ${dit(w)}.`; texte(r);

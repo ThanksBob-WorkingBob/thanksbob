@@ -41,6 +41,7 @@ Le site https://thanksbob.app/ n'est plus ici (demande du propriétaire) : pages
     (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-messages.js)   # si les logos sous une réponse (copier, épingler, répondre, branche, question à part, date) ont changé
     (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-attente.js)   # si la file d’attente des messages a changé
     (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-carte.js)   # si les cartes d’accord ont changé
+    (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-planifie.js)   # si les agents (proposés dans une discussion, lancés de partout, partis à l’heure) ont changé
     (cd bureau && xvfb-run -a node essai-wb.js)      # si le démarrage de l'une des deux applications a changé
 
 `npm run essai` demande Playwright (`npm install`). Ne retirez pas un essai pour passer au vert : corrigez, ou dites ce qui ne passe pas.

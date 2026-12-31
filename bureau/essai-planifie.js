@@ -1,0 +1,35 @@
+// Les agents, dans la vraie application : demandés dans une discussion, créés d'un clic, lancés de partout, et partis seuls à l'heure.
+import { attends, dossier, jusqua, note, ouvrir } from './banc.js';
+
+const D = dossier('boutique', { 'a.js': 'export const a = 1;\n' }), F = '```', { a, p, action, vus, R, ia, calme, dire, envoie, recu, corps, photo, projet, fin } = await ouvrir(D);
+const derniere = () => JSON.stringify(vus.at(-1).messages.at(-1)), bloc = x => `Voici l’agent.\n\n${F}agent\n${JSON.stringify(x)}\n${F}`, veille = { name: 'Veille Claude', message: 'MARQUE-VEILLE : liste les nouvelles fonctions.', every: 'week', day: 'monday', time: '09:00' };
+p.setDefaultTimeout(8000); const parti = async f => { const n = vus.length; R.push(['Rapport fait.']); await f(); const ok = await jusqua(() => vus.length > n); await calme(); await attends(300); return vus.length > n && /MARQUE-/.test(derniere()); };
+
+// ---------- Demandé dans une discussion ----------
+await action('new:code'); await p.waitForSelector('#say');
+R.push(['Bonjour.']); await dire('Dis bonjour'); note('une demande ordinaire : rien de plus n’est envoyé', !/about agents and recurring/.test(recu()));
+R.push([bloc(veille)]); await dire('créer moi un agent qui, toutes les semaines, vérifie les mises à jour de Claude'); note('l’IA sait que Working Bob a des agents', /about agents and recurring work/.test(derniere()));
+note('la carte : nom, rythme, message entier', await p.locator('.agc').count() === 1 && /Veille Claude/.test(await p.innerText('.agc')) && /Chaque lundi à 09:00/.test(await p.innerText('.agc')) && /MARQUE-VEILLE/.test(await p.innerText('.agc'))); note('le bloc ne se voit pas dans la réponse', !/"every"/.test(await p.innerText('#log'))); { const [x, y] = await p.evaluate(() => ['.agc', '#log .ai'].map(s => [...document.querySelectorAll(s)].at(-1).getBoundingClientRect().left)); note('la carte est dans la colonne', Math.abs(x - y) < 2); } await photo('agent-carte');
+await action('agents'); note('rien n’existe avant le clic', await p.locator('#dlg .tache').count() === 0); await photo('agents-vide'); await p.keyboard.press('Escape'); await attends(200);
+await p.click('[data-a^="agmodif:"]'); await attends(300); note('relire avant : tout est rempli', await p.inputValue('#tn') === 'Veille Claude' && await p.evaluate(() => document.querySelector('#tq').value + document.querySelector('#tj').value) === 'hebdo1'); note('le jour se choisit, pas le nombre d’heures', await p.locator('.tqj').isVisible() && !await p.locator('.tqx').isVisible()); await photo('agent-modifier'); await p.keyboard.press('Escape'); await attends(200);
+note('créer et lancer : il part tout de suite', await parti(() => p.locator('.agc [data-a$=":1"]').click())); note('dans une discussion neuve, sans reproposer d’agent', !/about agents and recurring/.test(recu()) && await p.locator('#log .me').count() === 1); note('la discussion porte le nom de l’agent', /Veille Claude/.test(await p.innerText('.crumb')));
+
+// ---------- Lancé de partout ----------
+await action('agents'); note('la liste : son prochain rythme', /Chaque lundi à 09:00/.test(await p.innerText('#dlg'))); await photo('agents-liste'); note('depuis la liste', await parti(() => p.click('#dlg [data-a^="tachelance:"]')));
+note('écrit dans une discussion, sans demander à une IA', await parti(() => envoie('Lance l’agent veille Claude')) && !/Lance l/.test(derniere()));
+await p.click('#say'); await p.keyboard.type('/agent-'); await jusqua(() => p.$('#atprop')); note('menu « / »', /agent-veille-claude/.test(await p.innerText('#atprop'))); await photo('agent-menu'); note('lancé depuis « / »', await parti(() => p.keyboard.press('Enter')));
+await p.fill('#say', 'mon brouillon'); await p.keyboard.press('Control+k'); await p.waitForSelector('#palq'); await p.fill('#palq', 'veille'); await attends(200); note('lancé depuis la palette', await parti(() => p.click('#pall [data-a^="tachelance:"]'))); note('le message en cours d’écriture n’est pas perdu', await p.inputValue('#say') === 'mon brouillon'); await p.fill('#say', '');
+await p.click('[data-a="plusmenu"]'); await attends(200); await photo('agent-plus'); await p.click('#dlg [data-a="agents"]'); await attends(300); note('bouton « + »', /Veille Claude/.test(await p.innerText('#dlg'))); await p.keyboard.press('Escape'); await attends(200);
+await action('go:home'); await p.click('.side [data-a="agents"]'); await attends(300); note('menu de gauche, depuis l’accueil', /Veille Claude/.test(await p.innerText('#dlg'))); await p.keyboard.press('Escape'); await attends(200); note('écrit sur l’accueil', await parti(() => envoie('/agent-veille-claude')));
+await action('rg:taches'); await photo('agents-page'); note('page des paramètres', await parti(() => p.click('.rwf [data-a^="tachelance:"], .rw [data-a^="tachelance:"]')));
+
+// ---------- Pendant qu'une autre discussion travaille ----------
+ia.lent = 3000; R.push(['Longue réponse.']); await action('new:code'); await envoie('Travaille longtemps'); await attends(400); { const n = vus.length; R.push(['Rapport fait.']); await action('agents'); await p.click('#dlg [data-a^="tachelance:"]'); await attends(1200); note('il part sans attendre l’autre discussion', vus.length === n + 1 && /MARQUE-VEILLE/.test(derniere())); } ia.lent = 120; await calme(); await attends(3000);
+
+// ---------- Proposé pour un autre, mis à jour, dans un dépôt ----------
+await action('new:code'); await projet(); R.push([bloc({ ...veille, message: 'MARQUE-DEUX', every: 'demand' })]); await dire('Change l’agent veille : seulement quand je le lance'); note('même nom : il propose de le mettre à jour, avec le dépôt', /Mettre à jour/.test(await p.innerText('.agc')) && /boutique/.test(await p.innerText('.agc'))); await p.locator('.agc .mini:not(.fort)').first().click(); await attends(300); note('mis à jour, pas en double', /Créé/.test(await p.innerText('.agc')) && /Quand vous le lancez/.test(await p.innerText('.agc')));
+await action('agents'); note('un seul dans la liste', await p.locator('#dlg .tache').count() === 1); await p.keyboard.press('Escape'); await attends(200); R.push([bloc({ run: 'Veille Claude' })]); await dire('Tu peux lancer mon agent de veille ?'); note('l’IA propose de le lancer, la personne clique', await p.locator('.agc').last().locator('[data-a^="tachelance:"]').count() === 1); note('il part avec son nouveau message, dans son dépôt', await parti(() => p.locator('.agc').last().locator('[data-a^="tachelance:"]').click()) && /MARQUE-DEUX/.test(derniere()) && /boutique/.test(await p.innerText('.crumb')));
+
+// ---------- À l'heure ----------
+await action('tacheneuve'); await p.fill('#tn', 'Horloge'); await p.fill('#tm', 'MARQUE-HEURE'); const dans = new Date(Date.now() + 65000); await p.fill('#th', dans.toTimeString().slice(0, 5)); await p.click('[data-a^="tacheok"]'); await attends(300); { const n = vus.length; R.push(['À l’heure.']); await p.evaluate(() => document.activeElement?.blur()); for (let i = 0; i < 130 && vus.length === n; i++) await attends(1000); note('il part seul à l’heure', vus.length > n && /MARQUE-HEURE/.test(derniere())); }
+await fin();

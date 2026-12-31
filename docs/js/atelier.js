@@ -368,7 +368,7 @@ export function atelier(o, E) {
     const c = conv(); liste()?.remove(); choix = []; if (!z || !c || !o.wb() || E.S.v !== 'chat') return; if (z.value) ctx.skills.chauffer(); const lf = vu() && proj?.l || [];
     const t = z.value.slice(0, z.selectionStart), a = /(^|\s)@([^\s@]*)$/.exec(t), b = /^\/(\S*)$/.exec(t), s = /(^|\s)([$:])([a-z0-9][\w-]*|)$/i.exec(t);
     if (a) { const q = a[2].toLowerCase(), met = x => mettre(z, t.slice(0, -a[2].length - 1) + x + ' ' + z.value.slice(z.selectionStart)); const dos = [...new Set(lf.flatMap(f => f.p.split('/').slice(0, -1).map((_, i, l) => l.slice(0, i + 1).join('/') + '/')))].filter(x => q && x.toLowerCase().includes(q)).sort((x, y) => !nomDe(x.slice(0, -1)).toLowerCase().startsWith(q) - !nomDe(y.slice(0, -1)).toLowerCase().startsWith(q) || x.length - y.length).slice(0, 3); choix = lf.filter(f => f.p.toLowerCase().includes(q)).sort((x, y) => !nomDe(x.p).toLowerCase().startsWith(q) - !nomDe(y.p).toLowerCase().startsWith(q) || x.p.length - y.p.length).slice(0, 8).map(f => ({ t: nomDe(f.p), s: f.p, f: () => mettre(z, t.slice(0, -a[2].length - 1) + f.p + ' ' + z.value.slice(z.selectionStart)) })); choix.unshift(...ctx.docs().filter(x => q && ('docs:' + x.n).toLowerCase().includes(q)).slice(0, 4).map(x => ({ t: '@docs:' + x.n, s: L`Documentation`, f: () => met('@docs:' + x.n) })), ...dos.map(x => ({ t: nomDe(x.slice(0, -1)) + '/', s: L`Dossier` + ' · ' + x, f: () => met(x) }))); choix.push(...autresFils(E.S.chats, c).filter(x => titreCite(x.t) && plat(x.t).includes(plat(q))).slice(0, 4).map(x => ({ t: titreCite(x.t), s: L`Discussion` + (x.gh ? ' · ' + nomDe(x.gh.d) : ''), f: () => mettre(z, t.slice(0, -a[2].length - 1) + `@[${titreCite(x.t)}] ` + z.value.slice(z.selectionStart)) }))); }
-    else if (b) choix = [...COMMANDES(), ...guides(regl().guides).map(g => ['relire-' + plat(g.n).replace(/[^a-z0-9]+/g, '-'), L`Relit avec le guide « ${g.n} »`, L`Relis les modifications de ce projet en suivant ce guide. Ne modifie rien.` + '\n\n' + g.t + '\n']), ...ctx.noms(lf.map(f => f.p)).map(([n, s]) => [n, s, `/${n} `])].filter(x => x[0].startsWith(b[1].toLowerCase())).map(x => ({ t: '/' + x[0], s: x[1], f: () => /^(at\w+|contexte)$/.test(x[2]) ? (mettre(z, ''), o.X[x[2]]()) : mettre(z, x[2]) }));
+    else if (b) choix = [...COMMANDES(), ...guides(regl().guides).map(g => ['relire-' + plat(g.n).replace(/[^a-z0-9]+/g, '-'), L`Relit avec le guide « ${g.n} »`, L`Relis les modifications de ce projet en suivant ce guide. Ne modifie rien.` + '\n\n' + g.t + '\n']), ...ctx.agents.menu(), ...ctx.noms(lf.map(f => f.p)).map(([n, s]) => [n, s, `/${n} `])].filter(x => x[0].startsWith(b[1].toLowerCase())).map(x => ({ t: '/' + x[0], s: x[1], f: () => typeof x[2] === 'function' ? (mettre(z, ''), x[2]()) : /^(at\w+|contexte)$/.test(x[2]) ? (mettre(z, ''), o.X[x[2]]()) : mettre(z, x[2]) }));
     // Une skill : $nom l'appelle, :nom colle son texte dans le message.
     else if (s && (s[2] === '$' || s[3])) choix = ctx.noms(lf.map(f => f.p)).filter(x => x[0].includes(s[3].toLowerCase()) && (s[2] === '$' || x[2])).sort((x, y) => y[0].startsWith(s[3].toLowerCase()) - x[0].startsWith(s[3].toLowerCase())).slice(0, 10).map(([n, d, x]) => ({ t: s[2] + n, s: d, f: () => mettre(z, t.slice(0, -s[3].length - 1) + (s[2] === '$' ? '$' + n + ' ' : x) + z.value.slice(z.selectionStart)) }));
     if (!choix.length || !c) return;
@@ -404,8 +404,9 @@ export function atelier(o, E) {
   // ---------- Commandes au clavier ----------
   const dans = () => E.S.v === 'chat' && conv(), filsVus = () => [...document.querySelectorAll('.thr [data-a^="open:"]')];
   const voisin = n => { const l = filsVus(), i = l.findIndex(b => b.hasAttribute('aria-current')); l[i < 0 ? n > 0 ? 0 : l.length - 1 : (i + n + l.length) % l.length]?.click(); };
-  const palette = q => TOUS().filter(x => x[0] !== 'palette' && (x[3] !== 'projet' || vu()) && plat(x[1]).includes(plat(q.trim()))).map(x => `<button class="rang" data-a="raccfait:${x[0]}"><span>${x[1]}</span>${de(x, regl()) ? `<kbd>${ecrit(de(x, regl()))}</kbd>` : ''}</button>`).join('') || `<p class="soft">${L`Aucun résultat.`}</p>`;
+  const palette = q => ctx.agents.liste().map(t => [t.id, L`Lancer l’agent « ${t.n} »`]).filter(x => q.trim() && plat(x[1]).includes(plat(q.trim()))).map(x => `<button class="rang" data-a="tachelance:${x[0]}"><span>${esc(x[1])}</span></button>`).join('') + TOUS().filter(x => x[0] !== 'palette' && (x[3] !== 'projet' || vu()) && plat(x[1]).includes(plat(q.trim()))).map(x => `<button class="rang" data-a="raccfait:${x[0]}"><span>${x[1]}</span>${de(x, regl()) ? `<kbd>${ecrit(de(x, regl()))}</kbd>` : ''}</button>`).join('') || `<p class="soft">${L`Aucun résultat.`}</p>`;
   const FAIRE = {
+    agents: () => ctx.agents.actions.agents(), agentneuf: () => o.X.tacheneuve(),
     palette() { dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Toutes les commandes`}</h1></div><input id="palq" type="search" autocomplete="off" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher une commande`}"><div class="grp" id="pall">${palette('')}</div>`, 'feuille'); $('#palq').focus(); },
     dossier: () => actions.atdossier(), fichier() { regl().d = true; vueD = 'fichiers'; montrer(); $('#atq').focus(); $('#atq').select(); }, cherche() { regl().d = true; vueD = 'fichiers'; montrer(); $('#atq').focus(); },
     droite: () => o.X.atd(), grand: () => actions.atgrand(), menu: () => o.X.replier(), param: () => o.X.go('par'), usage: () => o.X.go('usage'), details: () => dans() && o.X.pan(),
@@ -477,11 +478,11 @@ export function atelier(o, E) {
   async function partir(t) {
     t.der = Date.now(); if (t.q) t.pr = prochain(t);
     let p = t.p; if (p?.id && t.cw) try { p = await copieSeule(p, t.n); } catch (e) { console.error(e); return toast(L`« ${t.n} » n’a pas pu créer sa copie de travail.`); }
-    if (E.travail) { if (t.q) t.pr = Date.now(); return; }
-    shut(); start('code'); const c = conv();
-    if (p?.id) c.gh = { d: p.d, local: p.id, b: '', ch: {} };
+    const trop = E.plein(o.mod()); if (trop) { if (t.on) t.pr = Date.now(); return toast(trop); }
+    shut(); start('code'); const c = conv(); if (t.q) c.agent = t.id;
+    if (p?.id) c.gh = { d: p.d, local: p.id, b: '', ch: {} }; else if (p?.d) c.gh = { d: p.d, b: p.b || 'main', ch: {} };
     if (t.suite?.length) c.file = t.suite;
-    rec = null; draw(); toast(t.q ? L`Tâche planifiée : ${t.n}` : t.n); post(t.m);
+    rec = null; draw(); toast(t.q ? L`Agent lancé : ${t.n}` : t.n); post(t.m, '', {}); if (t.q && c.ms.length) { c.t = t.n; draw(1); }   // {} : le message que la personne était en train d'écrire reste le sien
   }
   /** Une copie de travail neuve, sur une branche à son nom. */
   async function copieSeule(p, n) {
@@ -666,7 +667,7 @@ export function atelier(o, E) {
       catch (e) { console.error(e); toast(L`La mise à jour n’a pas marché. Lancez-la depuis le terminal.`); }
       draw(1);
     },
-    tachelance(i) { const t = (regl().taches || []).find(x => x.id == i); if (t && libre()) { o.X.rgferme?.(); partir(t); } },
+    tachelance(i) { const t = (regl().taches || []).find(x => x.id == i); if (!t) return; const trop = E.plein(o.mod()); if (trop) return toast(trop); o.X.rgferme?.(); partir(t); },
     async atdossier() { try { const d = await pont('choisir', regl().depart || ''); if (d) actions.atprojet(d.id, c_(d.nom)); } catch (e) { dire(e); } },
     navtrouve() { const t = $('#nvq').value; if (t && web) web.findInPage(t, { findNext: false }); },
     async capglobale() { const a = regl(); if (a.capglobal) delete a.capglobal; else { if (!global(de(TOUS().find(x => x[0] === 'capture'), a))) return toast(L`Choisissez d’abord un raccourci avec Ctrl et une lettre.`); a.capglobal = true; } draw(1); veiller(); }, capbip(k = '') { const a = regl(); if (k) a.capson = k; else delete a.capson; draw(1); bip(); },
