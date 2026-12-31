@@ -79,7 +79,7 @@ enum PhotosSite {
         guard let dossier = env["THANKSBOB_PROJET"], let s = env["THANKSBOB_TEXTES"].flatMap({ try? JSONDecoder().decode(Scene.self, from: Data($0.utf8)) }) else { return dire("RATÉ pas de projet") }
         let film = env["THANKSBOB_SCENE"] == "film", fichier = s.m[0][0]
         c.donnees = SauvegardeCode(); c.donnees.visiteVue = true; c.donnees.voix = ReglagesVoix(barre: false)
-        c.aise.tailles = .init(menu: 262, droite: 640, fichiers: 176, bas: 214)
+        c.aise.tailles = .init(menu: 262, droite: 576, fichiers: 176, bas: 214)
         poser(); c.transport = jouer(s, attente: film ? 0.75 : 0.1, pas: film ? 0.035 : 0)
         for (f, k) in [(Fournisseur.anthropic, "sk-ant-"), (.openai, "sk-"), (.mistral, "")] { if let x = await c.brancher(f, k + String(repeating: "a", count: 40)) { dire("RATÉ \(f) : \(x)") } }
         c.donnees.modele = "p-claude-opus-5-6"; c.annonce = nil
