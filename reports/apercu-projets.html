@@ -177,7 +177,7 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
   <p class="sur">Working Bob · étude du 30 décembre 2026</p>
   <h1>Les classeurs, point par point</h1>
   <p class="lire">Aujourd'hui, Working Bob range votre travail par dossier. Un classeur se place au-dessus : il porte un nom et contient vos dépôts, vos discussions, vos consignes, vos souvenirs et vos fichiers. Cette page reprend les vingt recommandations du rapport, une par une, avec le problème réglé et un croquis de ce que vous pourriez voir à l'écran.</p>
-  <p class="avis"><b>Vos décisions, reprises ici.</b> Le conteneur s'appelle « classeur ». Chaque chose a son propre mot, et aucun mot ne sert à deux choses (point 4). Un classeur n'a aucune consigne tant que vous n'en donnez pas, et l'IA peut en proposer d'après les discussions déjà tenues (point 5).</p>
+  <p class="avis"><b>Vos décisions, reprises ici.</b> Le conteneur s'appelle « classeur », et ce qui réunit des classeurs une « collection ». Chaque chose a son propre mot, et aucun mot ne sert à deux choses (point 4). Un classeur n'a aucune consigne tant que vous n'en donnez pas, et l'IA peut en proposer d'après les discussions déjà tenues (point 5).</p>
   <p class="avis">Les croquis servent à comprendre l'idée : ce ne sont pas des écrans définitifs. « Boutique Lila », « Blog de voyage » et tous les chiffres dans les croquis sont des exemples inventés.</p>
 </header>
 
@@ -316,38 +316,38 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
       <header><span class="n">4</span><h3>Un mot par chose, une chose par mot</h3></header>
       <p class="une">Chaque chose a son propre mot, et aucun mot ne sert à deux choses. Le conteneur s'appelle « classeur ».</p>
       <dl>
-        <dt>Le problème</dt><dd>Aujourd'hui, « projet » veut dire quatre choses selon l'écran. À l'inverse, un échange avec l'IA porte quatre noms : discussion, session, conversation, travail. « Copie » et « mémoire » ont aussi deux sens chacun. Chez les autres, « memory » veut dire ce que l'IA retient, et « environment » la machine où elle travaille : ce sont deux choses.</dd>
+        <dt>Le problème</dt><dd>Aujourd'hui, « projet » veut dire quatre choses selon l'écran. À l'inverse, un échange avec l'IA porte quatre noms : discussion, session, conversation, travail. « Copie » et « mémoire » ont aussi deux sens chacun. Chez Claude et ChatGPT, « mémoire » veut dire ce que l'IA retient ; partout, « environnement » veut dire la machine où elle travaille. Ce sont deux choses.</dd>
         <dt>Ce que ça change</dt><dd>On sait toujours de quoi parle un bouton. Le mot « projet » quitte Working Bob : personne ne le confondra avec un classeur.</dd>
       </dl>
       <ul class="meta"><li class="st af">À faire</li><li class="dem">Règle fixée par vous</li></ul>
-      <p class="petit soft">Le tableau donne, pour chaque chose, le mot proposé et celui des autres outils. Ce changement touche tout le code et cinq traductions : il se fait seul, d'une traite.</p>
+      <p class="petit soft">Le tableau donne, pour chaque chose, le mot de Working Bob et celui de la version française des autres applications. Ce changement touche tout le code et cinq traductions : il se fait seul, d'une traite.</p>
     </div>
     <figure>
       <div class="mk defile">
         <table class="voc">
-          <thead><tr><th scope="col">La chose</th><th scope="col">Mot proposé</th><th scope="col">Claude</th><th scope="col">Codex et ChatGPT</th><th scope="col">T3 Code</th><th scope="col">Cursor</th></tr></thead>
+          <thead><tr><th scope="col">La chose</th><th scope="col">Mot de Working Bob</th><th scope="col">Claude en français</th><th scope="col">ChatGPT et Codex en français</th><th scope="col">T3 Code en français</th><th scope="col">Cursor</th></tr></thead>
           <tbody>
-            <tr><td>Ce qui réunit des dépôts, des discussions, des consignes, des souvenirs et des fichiers<small>Rien : c'est nouveau</small></td><td class="mot">classeur</td><td>« Project » (quatre sortes)</td><td>« Project »</td><td>« Project »</td><td>« Workspace » ; « Projects » désigne autre chose</td></tr>
-            <tr><td>Le code sur lequel on travaille, sur l'ordinateur ou sur GitHub<small>Aujourd'hui aussi : « projet »</small></td><td class="mot">dépôt</td><td>« Repository »</td><td>« Repository », « primary folder »</td><td>« Repository »</td><td>« Repository »</td></tr>
-            <tr><td>L'endroit du disque où se trouve un dépôt<small>Aujourd'hui aussi : « projet »</small></td><td class="mot">dossier</td><td>« Folder », « project directory »</td><td>« Folder »</td><td>« Project folder »</td><td>« Folder »</td></tr>
-            <tr><td>Un échange avec l'IA<small>Aujourd'hui aussi : « session », « conversation », « Nouveau travail »</small></td><td class="mot">discussion</td><td>« Session » (Claude Code), « Chat » (claude.ai), « Thread » (nouveaux Projects)</td><td>« Chat », « Thread »</td><td>« Thread »</td><td>« Chat », « Agent »</td></tr>
-            <tr><td>Une application ou une page que Bob écrit, dans Thanks Bob<small>Aujourd'hui aussi : « projet »</small></td><td class="mot">création</td><td>« Artifact » (claude.ai)</td><td>« Canvas » (ChatGPT)</td><td>—</td><td>—</td></tr>
-            <tr><td>La copie d'un dépôt sur sa propre branche<small>Aujourd'hui aussi : « copie » tout court</small></td><td class="mot">copie de travail</td><td>« Worktree »</td><td>« Worktree »</td><td>« Worktree »</td><td>« Worktree »</td></tr>
-            <tr><td>Un double de vos données, à garder ou à reprendre<small>Aujourd'hui aussi : « copie »</small></td><td class="mot">sauvegarde</td><td>« Export »</td><td>—</td><td>— (pas d'export)</td><td>« Export Chat »</td></tr>
-            <tr><td>Ce que l'IA retient d'une fois sur l'autre<small>Aujourd'hui aussi : « mémoire »</small></td><td class="mot">souvenirs</td><td>« Memory »</td><td>« Memories »</td><td>—</td><td>« Memories » (retirées fin 2025)</td></tr>
-            <tr><td>La place dont l'ordinateur dispose pour faire tourner une IA</td><td class="mot">mémoire</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><td>La machine où l'IA travaille, et ce qui la prépare (commandes, variables)<small>Déjà « environnement » : « Environnements distants »</small></td><td class="mot">environnement</td><td>« Environment »</td><td>« Environment »</td><td>« Environment » (une machine)</td><td>« Environment »</td></tr>
-            <tr><td>Ce que vous demandez à l'IA de respecter<small>Aujourd'hui aussi : « souhaits », dans Thanks Bob</small></td><td class="mot">consignes</td><td>« Instructions » ; fichier CLAUDE.md</td><td>Fichier AGENTS.md</td><td>— (laisse les fichiers du dépôt)</td><td>« Rules »</td></tr>
-            <tr><td>Un rangement de discussions à l'intérieur d'un classeur</td><td class="mot">groupe</td><td>« Group » (application de bureau)</td><td>— (demandé)</td><td>« Thread groups » (à l'essai)</td><td>— (demandé)</td></tr>
-            <tr><td>Ce qu'on confie à une machine, qui le fait sans vous<small>Aujourd'hui aussi : « Nouveau travail » ouvre en fait une discussion</small></td><td class="mot">travail</td><td>« Cloud session »</td><td>« Cloud »</td><td>—</td><td>« Cloud agent », « Background agent »</td></tr>
-            <tr><td>Ce qui revient tout seul à heure fixe</td><td class="mot">tâche planifiée</td><td>« Scheduled task » (avant : « Routine »)</td><td>« Scheduled task » (avant : « Automation »)</td><td>—</td><td>« Automations »</td></tr>
-            <tr><td>L'IA qui découpe une grosse demande entre plusieurs discussions (point 20)</td><td class="mot">répartiteur</td><td>« Coordinator », dans « Projects »</td><td>—</td><td>—</td><td>« Coordinator », dans « Projects »</td></tr>
-            <tr><td>Le rangement au-dessus des classeurs (point 16)</td><td class="mot">à choisir : étagère, collection, rayon, bibliothèque, domaine, univers</td><td>—</td><td>—</td><td>— (demandé sous le nom « Spaces »)</td><td>—</td></tr>
+            <tr><td>Ce qui réunit des dépôts, des discussions, des consignes, des souvenirs et des fichiers<small>Rien : c'est nouveau</small></td><td class="mot">classeur</td><td>« Projets »</td><td>« Projets »</td><td>« Projet »</td><td>« Espace de travail » (éditeur) ; « Projects », en anglais, désigne autre chose</td></tr>
+            <tr><td>Le code sur lequel on travaille, sur l'ordinateur ou sur GitHub<small>Aujourd'hui aussi : « projet »</small></td><td class="mot">dépôt</td><td>« dépôt » dans l'aide ; le bouton reste « Repositories »</td><td>« dépôt »</td><td>« Dépôt »</td><td>« Dépôt » (éditeur)</td></tr>
+            <tr><td>L'endroit du disque où se trouve un dépôt<small>Aujourd'hui aussi : « projet »</small></td><td class="mot">dossier</td><td>« dossier » (Cowork) ; « Open a folder » dans l'onglet Code</td><td>« dossier »</td><td>« Dossier »</td><td>« Dossier » (éditeur)</td></tr>
+            <tr><td>Un échange avec l'IA<small>Aujourd'hui aussi : « session », « conversation », « Nouveau travail »</small></td><td class="mot">discussion</td><td>« session » (Code, Cowork) ; « conversation », « chat » et « discussion » (claude.ai) ; « fil » (nouveaux Projects)</td><td>« discussion », « chat » et « conversation », selon la page</td><td>« Fil » ; « Discussion » pour un échange à part</td><td>« Chat », « Agent » (en anglais)</td></tr>
+            <tr><td>Une application ou une page que Bob écrit, dans Thanks Bob<small>Aujourd'hui aussi : « projet »</small></td><td class="mot">création</td><td>« Artefacts »</td><td>« canvas », non traduit</td><td>—</td><td>—</td></tr>
+            <tr><td>La copie d'un dépôt sur sa propre branche<small>Aujourd'hui aussi : « copie » tout court</small></td><td class="mot">copie de travail</td><td>« Worktree », non traduit</td><td>« Arbre de travail »</td><td>« Worktree », non traduit</td><td>« Worktree » (en anglais)</td></tr>
+            <tr><td>Un double de vos données, à garder ou à reprendre<small>Aujourd'hui aussi : « copie »</small></td><td class="mot">sauvegarde</td><td>« Exporter les données »</td><td>—</td><td>— (pas d'export)</td><td>« Export Chat » (en anglais)</td></tr>
+            <tr><td>Ce que l'IA retient d'une fois sur l'autre<small>Aujourd'hui aussi : « mémoire »</small></td><td class="mot">souvenirs</td><td>« Mémoire »</td><td>« Mémoire », avec des « souvenirs enregistrés » ; « Mémoires » dans Codex</td><td>—</td><td>« Memories » (en anglais, retirées fin 2025)</td></tr>
+            <tr><td>La place dont l'ordinateur dispose pour faire tourner une IA</td><td class="mot">mémoire</td><td>—</td><td>—</td><td>« Mémoire » (« Mémoire insuffisante »)</td><td>—</td></tr>
+            <tr><td>La machine où l'IA travaille, et ce qui la prépare (commandes, variables)<small>Déjà « environnement » : « Environnements distants »</small></td><td class="mot">environnement</td><td>« environnement » dans l'aide ; le bouton reste « Environment »</td><td>« Environnement »</td><td>« Environnement »</td><td>« Environment » (en anglais)</td></tr>
+            <tr><td>Ce que vous demandez à l'IA de respecter<small>Aujourd'hui aussi : « souhaits », dans Thanks Bob</small></td><td class="mot">consignes</td><td>« Instructions »</td><td>« Instructions personnalisées »</td><td>« Instructions personnalisées »</td><td>« Rules » (en anglais)</td></tr>
+            <tr><td>Un rangement de discussions à l'intérieur d'un classeur</td><td class="mot">groupe</td><td>« Sections » (claude.ai) ; « Group by » dans l'onglet Code</td><td>— (demandé)</td><td>« Groupe »</td><td>— (demandé)</td></tr>
+            <tr><td>Ce qu'on confie à une machine, qui le fait sans vous<small>Aujourd'hui aussi : « Nouveau travail », qui ouvre en fait une discussion</small></td><td class="mot">travail</td><td>« session cloud »</td><td>« Cloud », non traduit</td><td>—</td><td>« Cloud agent » (en anglais)</td></tr>
+            <tr><td>Ce qui revient tout seul à heure fixe</td><td class="mot">tâche planifiée</td><td>« Tâches planifiées », « Planifiées »</td><td>« Tâches planifiées », « Planifiées »</td><td>« Tâches planifiées », « Automatisations »</td><td>« Automations » (en anglais)</td></tr>
+            <tr><td>L'IA qui découpe une grosse demande entre plusieurs discussions (point 20)</td><td class="mot">répartiteur</td><td>« Coordinateur de projet »</td><td>—</td><td>—</td><td>« Coordinator » (en anglais)</td></tr>
+            <tr><td>Ce qui réunit des classeurs (point 16)<small>Rien : c'est nouveau</small></td><td class="mot">collection</td><td>—</td><td>—</td><td>— (demandé sous le nom « Spaces »)</td><td>—</td></tr>
             <tr><td>Le mot « projet »<small>108 textes aujourd'hui</small></td><td class="mot">plus employé</td><td></td><td></td><td></td><td></td></tr>
           </tbody>
         </table>
       </div>
-      <figcaption>« Classeur » et « dépôt » sont fixés ; les autres mots sont des propositions. Un tiret : l'outil n'a rien de tel, ou rien n'a été relevé. La colonne Cursor et une partie de la colonne Codex viennent de sources non vérifiées. « Canvas » et « Export » de Claude viennent de ma connaissance de ces produits, pas de l'étude.</figcaption>
+      <figcaption>« Classeur », « dépôt » et « collection » sont vos mots ; les autres sont des propositions. Les autres colonnes donnent le mot de la version française de chaque application. <b>T3 Code</b> : lu dans son fichier de traduction, sûr. <b>Claude</b> : lu dans l'aide en français d'Anthropic, pas à l'écran. <b>ChatGPT et Codex</b> : extraits de leur aide en français, non vérifiés à la source. <b>Cursor</b> : ses écrans d'IA n'existent qu'en anglais ; seul l'éditeur se traduit. Un tiret : rien de tel, ou rien relevé.</figcaption>
     </figure>
   </article>
 
@@ -635,18 +635,18 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
 
   <article class="pt">
     <div class="tx">
-      <header><span class="n">16</span><h3>Un niveau au-dessus des classeurs</h3></header>
-      <p class="une">Ranger les classeurs par client, ou séparer le travail de la vie privée.</p>
+      <header><span class="n">16</span><h3>Des collections, au-dessus des classeurs</h3></header>
+      <p class="une">Une collection réunit des classeurs : par client, ou pour séparer le travail de la vie privée.</p>
       <dl>
         <dt>Le problème</dt><dd>Aucun des quatre outils ne le fait. 93 votes le demandent chez T3 Code. Une raison revient : en partage d'écran, ne pas montrer les titres des discussions d'un autre client.</dd>
-        <dt>Ce que ça change</dt><dd>On ne voit qu'un client à la fois, et on change d'étagère en un clic.</dd>
+        <dt>Ce que ça change</dt><dd>On ne voit qu'un client à la fois, et on change de collection en un clic.</dd>
       </dl>
       <ul class="meta"><li class="st non">Manque</li><li class="dem">Demande forte <span class="jg" data-n="3"><i></i><i></i><i></i><i></i></span></li></ul>
-      <p class="petit soft">Le mot reste à choisir : étagère, collection, rayon, bibliothèque, domaine ou univers. « Espace » sert déjà pour les espaces dans le code. Le croquis dit « étagère » pour l'exemple.</p>
+      <p class="petit soft">« Collection » est votre mot. À garder pour plus tard : il vaut mieux voir d'abord comment les classeurs sont utilisés.</p>
     </div>
     <figure>
-      <div class="mk cote" role="img" aria-label="Sélecteur d'étagère en haut du menu : client Lila, client Dupont, personnel.">
-        <div class="r c"><span class="soft">Étagère</span><b>Cliente Lila</b><svg class="ic" style="margin-left:auto"><use href="#i-bas"/></svg></div>
+      <div class="mk cote" role="img" aria-label="Sélecteur de collection en haut du menu : client Lila, client Dupont, personnel.">
+        <div class="r c"><span class="soft">Collection</span><b>Cliente Lila</b><svg class="ic" style="margin-left:auto"><use href="#i-bas"/></svg></div>
         <div class="zn">
           <div class="r on"><span>Cliente Lila</span><span class="fin">2 classeurs</span></div>
           <div class="r"><span>Client Dupont</span><span class="fin">3 classeurs</span></div>
@@ -655,7 +655,7 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
         <div class="r"><span class="pj a">BL</span><b>Boutique Lila</b></div>
         <div class="r"><span class="pj b">NL</span><b>Lettre d'information</b></div>
       </div>
-      <figcaption>Seuls les classeurs de l'étagère choisie sont affichés.</figcaption>
+      <figcaption>Seuls les classeurs de la collection choisie sont affichés.</figcaption>
     </figure>
   </article>
 
