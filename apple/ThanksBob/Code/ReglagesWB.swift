@@ -10,8 +10,8 @@ enum Rubrique: String, CaseIterable {
     var nom: String {
         switch self {
         case .general: L("Général"); case .apparence: L("Apparence"); case .clavier: L("Raccourcis clavier"); case .fournisseurs: L("Fournisseurs"); case .usage: L("Utilisation"); case .savoir: L("Savoir"); case .mcp: L("Serveurs MCP"); case .navigateur: L("Navigateur")
-        case .discussion: L("Discussion"); case .convs: L("Conversations"); case .voix: L("Voix et yap"); case .captures: L("Captures d’écran"); case .archives: L("Archives")
-        case .projets: L("Projets"); case .editeur: L("Éditeur"); case .versions: L("Modifications et GitHub"); case .copies: L("Copies de travail"); case .taches: L("Tâches planifiées"); case .nuit: L("Travail de nuit"); case .flux: L("Suites d’étapes")
+        case .discussion: L("Discussion"); case .convs: L("Habitudes"); case .voix: L("Voix et yap"); case .captures: L("Captures d’écran"); case .archives: L("Archives")
+        case .projets: L("Dépôts"); case .editeur: L("Éditeur"); case .versions: L("Modifications et GitHub"); case .copies: L("Worktrees"); case .taches: L("Tâches planifiées"); case .nuit: L("Travail de nuit"); case .flux: L("Suites d’étapes")
         case .appareils: L("Appareils et simulateurs"); case .distants: L("Environnements distants"); case .partage: L("Partage et tunnels")
         case .compte: L("Compte"); case .bien: L("Bien-être")
         case .prive: L("Confidentialité"); case .maintenance: L("Maintenance"); case .labo: L("En cuisine"); case .propos: L("À propos")
@@ -158,7 +158,7 @@ struct ReglagesWB: View {
         case .compte: [Carte("", [L("Synchronisation"), L("Mot de passe"), L("Double authentification"), L("Prénom")].map { t in Rang(t) { EmptyView() } })]
         case .labo: [Carte("", [Rang(L("Fonctionnalités en bêta et en test")) { VStack(alignment: .leading, spacing: 3) { Text(L("Fonctionnalités en bêta et en test")).bold(); Text(L("Bob les teste encore : elles peuvent changer, ou rater de temps en temps. Allumez celles que vous voulez goûter.")).foregroundStyle(.secondary) } },
             oui(L("Mode diffusion"), L("Masque à l’écran les adresses e-mail, les adresses IP et les clés reconnues, pour partager votre écran. Certaines peuvent rester visibles. Le texte envoyé et copié ne change pas."), \.diffusion),
-            oui(L("Couleur du groupe"), L("Le haut d’une discussion prend une teinte propre à son groupe ou à son projet."), \.groupefond),
+            oui(L("Couleur du groupe"), L("Le haut d’une discussion prend une teinte propre à son groupe ou à son dépôt."), \.groupefond),
             oui(L("Résumer en arrière-plan"), L("Juste après une réponse, si la discussion est presque pleine : la demande suivante n’attend pas. Une petite demande de plus."), \.compactfond),
             oui(L("Oublier les anciennes étapes"), L("Les étapes de Bob quittent toutes seules les discussions de plus de 30 jours. Les messages et les réponses restent."), \.etapesvieux)])]
         case .propos: [Carte("", [Rang("Working Bob") { LabeledContent("Working Bob", value: Version.ici) }, Rang(L("Informations légales")) { Button(L("Informations légales")) { legal = true }.buttonStyle(.link) }, Rang(L("Licences des composants")) { Button(L("Licences des composants")) { licences = true }.buttonStyle(.link) }, Rang(L("Commande « workingbob »")) { CommandeVue() },
@@ -179,7 +179,7 @@ struct ReglagesWB: View {
             if c.aise.navsites == true { d.append(champ(L("Sites toujours autorisés"), L("Séparés par des virgules. Retirez-en un pour que Bob redemande."), \.sitesia, "exemple.fr")) }
         }
         d.append(oui(L("Navigation sans traces"), L("Connexions, cookies et pages gardées sont effacés à chaque ouverture de Working Bob."), \.navprive))
-        d.append(bouton(L("Effacer les données du navigateur"), L("Connexions, cookies et pages gardées. Vos projets ne changent pas."), L("Effacer")) { c.demander(L("Effacer les données du navigateur"), L("Connexions, cookies et pages gardées. Vos projets ne changent pas."), oui: L("Effacer"), danger: true) { if $0 { Task { await c.viderNavigateur() } } } })
+        d.append(bouton(L("Effacer les données du navigateur"), L("Connexions, cookies et pages gardées. Vos dépôts ne changent pas."), L("Effacer")) { c.demander(L("Effacer les données du navigateur"), L("Connexions, cookies et pages gardées. Vos dépôts ne changent pas."), oui: L("Effacer"), danger: true) { if $0 { Task { await c.viderNavigateur() } } } })
         return [Carte("", [champ(L("Page d’accueil"), L("Ouverte avec le navigateur du panneau de droite."), \.accueil, "localhost:3000"),
             choix(L("Moteur de recherche"), L("Ce que la barre d’adresse cherche quand vous n’y écrivez pas une adresse."), \.moteur, [("", "DuckDuckGo"), ("google", "Google"), ("bing", "Bing"), ("qwant", "Qwant"), ("ecosia", "Ecosia"), ("brave", "Brave")]),
             oui(L("Ouvrir les liens des réponses dans Working Bob"), L("Les adresses de votre ordinateur (localhost) s’ouvrent toujours dans Working Bob."), \.liens)]), Carte(L("Données"), d)]
@@ -198,9 +198,9 @@ struct ReglagesWB: View {
             oui(L("Montrer les clics et les touches"), L("Dans le navigateur de Working Bob et dans ses fenêtres. Ce qui est tapé dans un mot de passe n’apparaît jamais."), \.vidtouches)])]
     }
     private var general: [Carte] {
-        var menu: [Rang] = [oui(L("Regrouper par projet"), L("Les discussions d’un même dossier restent ensemble."), \.aplat, inverse: true), choix(L("Ordre des projets"), "", \.ordre, [("", L("Dernier message")), ("nom", L("Nom"))])]
+        var menu: [Rang] = [oui(L("Regrouper par classeur"), L("Sans classeur, les discussions d’un même dépôt restent ensemble."), \.aplat, inverse: true), choix(L("Ordre des blocs"), "", \.ordre, [("", L("Dernier message")), ("nom", L("Nom")), ("main", L("À la main"))])]
         menu.append(oui(L("Section En cours"), L("Les discussions où Bob travaille, ou qui vous attendent, passent en haut."), \.encours))
-        menu += cases(\.sansnav, [("dossier", L("Ouvrir un dossier")), ("projets", L("Projets")), ("github", "GitHub"), ("outils", L("Outils de Bob")), ("usage", L("Utilisation"))])
+        menu += cases(\.sansnav, [("dossier", L("Ouvrir un dossier")), ("projets", L("Dépôts")), ("github", "GitHub"), ("outils", L("Outils de Bob")), ("usage", L("Utilisation"))])
         return [
         Carte(L("Notifications"), [oui(L("Notifications"), L("Un message de l’ordinateur quand Bob a fini, échoue ou attend votre accord, si vous êtes dans une autre fenêtre."), \.sansNotif, inverse: true),
             oui(L("Seulement quand Bob a besoin de vous"), L("Accords et échecs. Les réponses terminées restent silencieuses."), \.besoin),
@@ -215,7 +215,7 @@ struct ReglagesWB: View {
         Carte("", [glisse(L("Opacité du verre"), L("Plus bas, les menus et les fenêtres laissent voir ce qui est derrière, flouté."), \.verre, 0...100, pas: 10, 0, " %")]),
         Carte(L("Lignes du menu"), cases(\.lignefil, [("logo", L("Logo de la branche")), ("etat", L("Logo de l’état")), ("heure", L("Dernier message"))]) + cases(\.lignefilplus, [("logoia", L("Logo de l’IA")), ("branche", L("Branche")), ("ia", L("IA"))], cache: false)
             + [bouton(L("Que veulent dire ces logos ?"), "", L("Voir")) { c.legende = true }]),
-        Carte(L("Détails de la discussion"), cases(\.sanscarte, [("ia", L("IA et confidentialité")), ("projet", L("Projet")), ("scripts", L("Scripts")), ("versions", L("Versions")), ("documents", L("Documents")), ("memoire", L("Mémoire"))])),
+        Carte(L("Détails de la discussion"), cases(\.sanscarte, [("ia", L("IA et confidentialité")), ("projet", L("Dépôt")), ("scripts", L("Scripts")), ("versions", L("Versions")), ("documents", L("Documents")), ("memoire", L("Mémoire"))])),
         Carte(L("Interface"), [
             Rang(L("Langue")) { Picker(L("Langue"), selection: $langue) { ForEach(Langue.toutes, id: \.self) { Text(verbatim: Langue.nom($0)).tag($0) } }.onChange(of: langue) { Langue.choisir(langue) }; if langue != Langue.ici { Text(L("Fermez Working Bob, puis rouvrez-le pour changer de langue.")).foregroundStyle(.secondary) } },
             lie(L("Animations"), L("La mascotte et les transitions"), Binding { etat.donnees.sansAnimations != true } set: { etat.donnees.sansAnimations = !$0 }),
@@ -231,7 +231,7 @@ struct ReglagesWB: View {
             glisse(L("Taille du texte"), L("Celle des menus. Les discussions suivent."), \.corps, 12...20, pas: 1, 14, " px"),
             nombre(L("Taille du texte des discussions"), "", \.taille, 100, [80, 90, 100, 110, 125, 140, 160].map { ($0, "\($0) %") }),
             nombre(L("Police des réponses"), "", \.police, 0, [(0, L("Celle du Mac")), (1, L("Ronde")), (2, L("À empattements"))]),
-            Rang("apercu") { Text(L("Bob lit votre projet, propose une modification et attend votre accord.")).font(.wb(size: 14)).foregroundStyle(Palette.encre) },
+            Rang("apercu") { Text(L("Bob lit votre dépôt, propose une modification et attend votre accord.")).font(.wb(size: 14)).foregroundStyle(Palette.encre) },
             champ(L("Police du code"), L("Pour le code, les modifications et les commandes. Le terminal garde la sienne."), \.mono, "Menlo"),
             glisse(L("Taille du code"), L("Dans l’éditeur et le terminal."), \.tcode, 11...18, pas: 1, 13, " px"),
             Rang("apercu-code") { DifferencesVue(d: .init(l: [.init("-", "const total = prix * 1.2;"), .init("+", "const total = prix * (1 + tva);")])).environment(\.confort, c.aise) },
@@ -248,7 +248,7 @@ struct ReglagesWB: View {
             oui(L("Ouvrir les discussions à votre dernier message"), L("Sinon, tout en bas de la discussion."), \.fin, inverse: true)]
         var bob: [Rang] = [choix(L("Longueur des réponses"), "", \.longueur, [("court", L("Courtes")), ("", L("Normales")), ("long", L("Détaillées"))]), choix(L("Ton"), "", \.ton, [("", L("Chaleureux")), ("doux", L("Doux")), ("direct", L("Direct"))])]
         if Langue.ici != "en" { bob.append(oui(L("Bob me tutoie"), "", \.tu)) }
-        bob.append(zone(L("Vos souhaits pour chaque projet"), "", \.souhaits, L("Par exemple : couleurs douces, gros boutons"), 3))
+        bob.append(zone(L("Vos instructions pour chaque dépôt"), "", \.souhaits, L("Par exemple : couleurs douces, gros boutons"), 3))
         return [Carte("", haut),
             Carte(L("Discussions entre elles"), [choix(L("Messages d’une discussion à l’autre"), L("L’IA peut lire vos autres discussions et leur écrire, même si le dépôt n’est pas le même. Une discussion interrogée ne modifie rien sans votre accord."), \.fils, [("seule", L("Toutes seules")), ("", L("Avec mon accord")), ("non", L("Jamais"))])]),
             Carte(L("Activité de Bob"), [choix(L("Étapes de Bob"), L("Les fichiers lus, les recherches et les commandes."), \.etapes, [("", L("Repliées")), ("1", L("Ouvertes")), ("rate", L("Seulement les ratées")), ("zen", L("Masquées"))]), oui(L("Tokens et coût"), L("Sous chaque réponse"), \.sanscout, inverse: true),
@@ -269,7 +269,7 @@ struct ReglagesWB: View {
                 choix(L("Réflexion de départ"), L("Pour les IA qui ont ce réglage."), \.effdef, [("", L("La dernière choisie"))] + Effort.allCases.map { ($0.rawValue, $0.nom) }),
                 choix(L("Où travailler"), L("Dans une copie, le dossier ouvert ne change pas tant que vous ne fusionnez pas."), \.lieudef, [("", L("Dans le dossier")), ("copie", L("Dans une copie neuve"))]),
                 oui(L("Titre écrit par l’IA"), L("Sinon, le début de votre premier message."), \.titres)]),
-            Carte(L("Nouveaux projets"), [oui(L("Ranger les dépôts clonés par site"), L("Par exemple Projets/github.com/equipe/projet."), \.clonehote), champ(L("Dossier de départ"), L("Celui qui s’ouvre quand vous choisissez un dossier. Vide : celui de l’ordinateur."), \.depart, "~/Projets")]),
+            Carte(L("Nouveaux dépôts"), [oui(L("Ranger les dépôts clonés par site"), L("Par exemple Code/github.com/equipe/boutique."), \.clonehote), champ(L("Dossier de départ"), L("Celui qui s’ouvre quand vous choisissez un dossier. Vide : celui de l’ordinateur."), \.depart, "~/Projets")]),
             Carte(L("Quand une IA ne répond pas"), [uneIA(L("IA de secours"), L("Elle reprend la même demande, une fois, si l’IA choisie est en panne, à sa limite ou sans crédit."), \.secours, L("Aucune"), l.filter { $0.abo == nil }),
                 oui(L("Réessayer après une limite"), L("Quand l’IA dit que vous avez trop demandé, Bob renvoie la demande tout seul : après 1 minute, puis 5, puis 15."), \.reprise)]),
             Carte(L("Longues discussions"), [oui(L("Résumer toute seule une discussion presque pleine"), L("À 80 % de ce que l’IA peut garder en tête, Bob résume le début avant de répondre. Cela coûte une petite demande de plus."), \.resume)]),
@@ -291,13 +291,13 @@ struct ReglagesWB: View {
     private var versions: [Carte] {
         let g = Preferences.guides(c.aise.guides ?? "")
         return [
-            Carte("", [choix(L("Accès de Bob"), L("Pour les nouveaux projets. Une nouvelle commande demande toujours votre accord."), \.acces, [("", L("Demander")), ("direct", L("Écrire directement"))]),
+            Carte("", [choix(L("Accès de Bob"), L("Pour les nouveaux dépôts. Une nouvelle commande demande toujours votre accord."), \.acces, [("", L("Demander")), ("direct", L("Écrire directement"))]),
                 champ(L("Début du nom des branches"), L("Proposé quand vous créez une branche."), \.prefixe, "bob/"),
-                oui(L("Mettre le projet à jour à l’ouverture"), L("Reprend les dernières versions avec Git, seulement si rien n’a changé sur cet ordinateur."), \.tirer),
+                oui(L("Mettre le dépôt à jour à l’ouverture"), L("Reprend les dernières versions avec Git, seulement si rien n’a changé sur cet ordinateur."), \.tirer),
                 oui(L("Commandes sur cet ordinateur"), L("Sinon, Bob lit et modifie les fichiers, mais ne lance rien. Vos terminaux ne changent pas. Claude Code et Codex gardent leurs propres règles."), \.sanslocal, inverse: true)]),
-            Carte(L("Relecture"), [zone(L("Consignes de relecture"), L("Ce que Bob doit regarder quand vous lui demandez de relire ou de vérifier du code."), \.revue, L("Par exemple : chercher les fautes de sécurité, vérifier que chaque fonction a un essai"), 2),
-                zone(L("Guides de relecture"), g.isEmpty ? L("Un titre « # » par guide, puis ses consignes. Tapez / dans un message pour en choisir un.") : L("Tapez / dans un message pour en choisir un : \(g.map(\.nom).joined(separator: ", "))."), \.guides, L("# Sécurité"), 5)]),
-            Carte(L("Messages de version"), [choix(L("Style"), L("Quand Bob écrit pour vous le message d’une version ou d’une pull request."), \.style, [("", L("Comme le projet")), ("conv", "feat: …"), ("simple", L("Une phrase"))]),
+            Carte(L("Relecture"), [zone(L("Instructions de relecture"), L("Ce que Bob doit regarder quand vous lui demandez de relire ou de vérifier du code."), \.revue, L("Par exemple : chercher les fautes de sécurité, vérifier que chaque fonction a un essai"), 2),
+                zone(L("Guides de relecture"), g.isEmpty ? L("Un titre « # » par guide, puis ses instructions. Tapez / dans un message pour en choisir un.") : L("Tapez / dans un message pour en choisir un : \(g.map(\.nom).joined(separator: ", "))."), \.guides, L("# Sécurité"), 5)]),
+            Carte(L("Messages de version"), [choix(L("Style"), L("Quand Bob écrit pour vous le message d’une version ou d’une pull request."), \.style, [("", L("Comme le dépôt")), ("conv", "feat: …"), ("simple", L("Une phrase"))]),
                 oui(L("Retirer la signature des IA"), L("Les lignes « Co-Authored-By: Claude » et semblables ne sont pas gardées dans vos versions."), \.sanscredit)]),
             Carte(L("Modifications"), [oui(L("Avant et après côte à côte"), L("L’ancien texte à gauche, le nouveau à droite."), \.difcote), oui(L("Masquer les changements d’espaces"), L("Une ligne où seuls les espaces changent n’est plus signalée."), \.difesp), oui(L("Montrer les modifications dépliées"), L("Dans la discussion, sous chaque réponse."), \.difouvert),
                 choix(L("Couleurs des modifications"), "", \.difcoul, [("", L("Rouge et vert")), ("bo", L("Orange et bleu"))]), oui(L("Ouvrir les fichiers après une grosse modification"), L("Dès 3 fichiers ou 50 lignes changés."), \.difpan)]),
@@ -307,9 +307,9 @@ struct ReglagesWB: View {
     }
     static var methodes: [(String, String)] { [("", L("Fusion simple")), ("squash", L("Une seule version")), ("rebase", L("À la suite")), ("derniere", L("La dernière utilisée"))] }
     private var copies: [Carte] { [
-        Carte("", [Rang(L("Copies de travail")) { Text(L("Une copie est un dossier à part, sur sa propre branche : plusieurs discussions avancent sur le même projet sans se gêner.")).foregroundStyle(.secondary) }]),
-        Carte(L("Nouvelles copies"), [champ(L("Emplacement"), L("Vide : à côté du projet."), \.copou, "~/Copies"), champ(L("Début du nom des branches"), L("Proposé quand vous créez une branche ou une copie."), \.prefixe, "bob/"),
-            oui(L("Partir de la dernière version en ligne"), L("Sinon, la copie part de ce que vous avez sur cet ordinateur."), \.copdistant), oui(L("Préparation rapide"), L("Reprend les dépendances déjà installées et les fichiers de réglages du projet, au lieu de tout réinstaller."), \.copvite)]),
+        Carte("", [Rang(L("Worktrees")) { Text(L("Un worktree est un dossier à part, sur sa propre branche : plusieurs discussions avancent sur le même dépôt sans se gêner.")).foregroundStyle(.secondary) }]),
+        Carte(L("Nouvelles copies"), [champ(L("Emplacement"), L("Vide : à côté du dépôt."), \.copou, "~/Copies"), champ(L("Début du nom des branches"), L("Proposé quand vous créez une branche ou une copie."), \.prefixe, "bob/"),
+            oui(L("Partir de la dernière version en ligne"), L("Sinon, la copie part de ce que vous avez sur cet ordinateur."), \.copdistant), oui(L("Préparation rapide"), L("Reprend les dépendances déjà installées et les fichiers de réglages du dépôt, au lieu de tout réinstaller."), \.copvite)]),
         Carte(L("Ménage"), [oui(L("Retirer la copie d’une discussion supprimée"), L("Dès qu’aucune discussion ne s’en sert, après un jour."), \.copfils), oui(L("Retirer les copies dont le travail est fusionné"), "", \.copfusion),
             nombre(L("Retirer les copies inactives"), "", \.copjours, 0, [(0, L("Jamais")), (7, L("7 jours")), (30, L("30 jours")), (90, L("90 jours"))]),
             bouton(L("Faire le ménage maintenant"), L("Seules les copies créées par Working Bob sont retirées, jamais celles qui contiennent un travail non enregistré. La branche reste."), L("Lancer")) { Task { let n = await c.menageCopies(); c.annonce = n == 0 ? L("Rien à retirer.") : L("Copies retirées : \(String(n))") } }]),

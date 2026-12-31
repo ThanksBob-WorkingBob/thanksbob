@@ -46,6 +46,8 @@ struct Confort: Codable, Equatable {
     var apppage: String?, appia: Bool?
     /// Entretien, mise à jour, bien-être, prénom.
     var reprendre: Bool?, fond: String?, climajauto: Bool?, climajint: String?, clivu: Date?, menage: Int?, canal: String?, apercuh: String?, ide: Bool?, termcote: Bool?, pause: Int?, soir: Bool?, soirvu: String?, prenom: String?
+    /// Le menu : classeurs montrés ou non, ordres, filtres, ce qu'il montre, ce qui est replié. Les mêmes noms que docs/js/actions-classeurs.js.
+    var sanscl: Bool?, main: [String]?, ordrefil: String?, lignes: String?, fet: String?, fde: Int?, clf: String?, col: String?, vue: String?, plis: [String: Bool]?
     /// La taille des sections, quand la personne a tiré leur bord.
     struct Tailles: Codable, Equatable { var menu: Double?, droite: Double?, fichiers: Double?, bas: Double?, ecrire: Double? }
     struct Flux: Codable, Equatable, Identifiable { var id = UUID(), nom: String, etapes: [String] }
@@ -85,7 +87,7 @@ extension Chantier {
 
     /// Celles du menu : ni rangées, ni reportées, ni essais.
     func visible(_ f: Fil) -> Bool { f.essaiDe == nil && f.range != true && (f.revient ?? .distantPast) <= Date() && (!f.messages.isEmpty || page == .fil(f.id)) }
-    var groupes: [String] { Array(Set(donnees.fils.compactMap(\.groupe))).sorted { $0.localizedStandardCompare($1) == .orderedAscending } }
+    func groupes(_ k: UUID?) -> [String] { Array(Set(donnees.fils.filter { $0.classeur == k }.compactMap(\.groupe))).sorted { $0.localizedStandardCompare($1) == .orderedAscending } }
     func renommer(_ id: UUID, _ n: String) { let x = n.trimmingCharacters(in: .whitespacesAndNewlines); changer(id) { $0.nom = x.isEmpty ? nil : String(x.prefix(120)) } }
     func ranger(_ id: UUID, sur: Bool = false) {
         guard let f = donnees.fils.first(where: { $0.id == id }) else { return }
@@ -134,7 +136,7 @@ extension Chantier {
     }
     func confirmerSupprimer(_ id: UUID) {
         if aise.sansConfirmer == true { return supprimer(id) }
-        demander(L("Supprimer cette discussion ?"), L("Les fichiers du projet ne changent pas."), oui: L("Supprimer"), danger: true) { if $0 { self.supprimer(id) } }
+        demander(L("Supprimer cette discussion ?"), L("Les fichiers du dépôt ne changent pas."), oui: L("Supprimer"), danger: true) { if $0 { self.supprimer(id) } }
     }
 
     // MARK: Après une réponse
@@ -183,11 +185,14 @@ struct GestesFil: View {
         Button(L("Ouvrir à côté")) { c.acote(f.id) }.disabled(c.page == .fil(f.id))
         FenetreAPart(id: f.id)
         Divider()
+        Button(L("Déplacer vers…")) { c.feuilleClasseur = .deplacer(f.id) }
         Button(L("Renommer…")) { c.nomme = f.id }
         Button(f.epingle == true ? L("Désépingler") : L("Épingler")) { c.epingler(f.id) }
         Menu(L("Groupe")) {
-            ForEach(c.groupes, id: \.self) { g in Button { c.changer(f.id) { $0.groupe = g } } label: { if f.groupe == g { Label(g, systemImage: "checkmark") } else { Text(g) } } }
-            if !c.groupes.isEmpty { Divider() }
+            // Les groupes vivent dans leur classeur.
+            let l = c.groupes(f.classeur)
+            ForEach(l, id: \.self) { g in Button { c.changer(f.id) { $0.groupe = g } } label: { if f.groupe == g { Label(g, systemImage: "checkmark") } else { Text(g) } } }
+            if !l.isEmpty { Divider() }
             Button(L("Nouveau groupe…")) { c.groupeNeuf = f.id }
             if f.groupe != nil { Button(L("Sortir du groupe")) { c.changer(f.id) { $0.groupe = nil } } }
         }
@@ -218,40 +223,6 @@ struct FenetreFil: View {
     }
 }
 
-/// La liste des discussions : épinglées, groupes, puis par dépôt.
-struct ListeFils: View {
-    @Environment(Chantier.self) private var c
-    let cherche: String
-    @State private var archives = false
-    private func trouve(_ f: Fil) -> Bool { cherche.isEmpty || f.titre.localizedCaseInsensitiveContains(cherche) || f.messages.contains { $0.texte.localizedCaseInsensitiveContains(cherche) } }
-    var body: some View {
-        let l = Array(c.donnees.fils.reversed().filter { c.visible($0) && trouve($0) }), haut = l.filter { $0.epingle == true }, actives = c.aise.encours == true ? l.filter { $0.epingle != true && (c.occupe($0.id) || !$0.attente.isEmpty || $0.neuf == true) } : [], reste = l.filter { f in f.epingle != true && !actives.contains { $0.id == f.id } }
-        if !actives.isEmpty { titre(L("En cours")); ForEach(actives) { ligne($0) } }
-        if !haut.isEmpty { titre(L("Épinglées")); ForEach(haut) { ligne($0) } }
-        ForEach(c.groupes, id: \.self) { g in let y = reste.filter { $0.groupe == g }; if !y.isEmpty { titre(g); ForEach(y) { ligne($0) } } }
-        if c.aise.aplat == true { let y = reste.filter { $0.groupe == nil }; if !y.isEmpty { titre(L("Discussions")); ForEach(y) { ligne($0) } } }
-        ForEach(c.aise.aplat == true ? [] : ranges(l)) { p in
-            let y = reste.filter { $0.projet == p.id && $0.groupe == nil }
-            if cherche.isEmpty || !y.isEmpty { titre(p.nom, p.icone) { Bouton("square.and.pencil", L("Nouvelle discussion dans \(p.nom)")) { c.nouveau(p.id) } }; ForEach(y) { ligne($0) } }
-        }
-        let tard = c.donnees.fils.filter { ($0.revient ?? .distantPast) > Date() && trouve($0) }, vieux = c.donnees.fils.reversed().filter { $0.range == true && trouve($0) }
-        if !tard.isEmpty { titre(L("Reportées")); ForEach(tard) { f in ligne(f).help(f.revient.map(Heures.dire) ?? "") } }
-        if !vieux.isEmpty {
-            LigneMenu("archivebox", L("Archives"), action: { archives.toggle() }) { Text(String(vieux.count)).foregroundStyle(Palette.doux) }.padding(.top, 8)
-            if archives || !cherche.isEmpty { ForEach(Array(vieux)) { ligne($0) } }
-        }
-    }
-    /// Le projet du dernier message en haut, ou l'ordre des noms.
-    private func ranges(_ l: [Fil]) -> [Projet] {
-        let p = Array(c.donnees.projets.reversed()); if c.aise.ordre == "nom" { return p.sorted { $0.nom.localizedStandardCompare($1.nom) == .orderedAscending } }
-        var d: [UUID: Date] = [:]; for f in l { if let q = f.dernierAppel, q > d[f.projet] ?? .distantPast { d[f.projet] = q } }
-        return p.enumerated().sorted { a, b in let x = d[a.element.id] ?? .distantPast, y = d[b.element.id] ?? .distantPast; return x == y ? a.offset < b.offset : x > y }.map(\.element)
-    }
-    private func titre(_ t: String, _ i: String? = nil, @ViewBuilder _ d: () -> some View) -> some View { HStack { if let i { Image(systemName: i).font(.wb(size: 11)).foregroundStyle(Palette.doux) }; Text(c.voile(t)).font(.wb(size: 12, weight: .medium)).foregroundStyle(Palette.doux).lineLimit(1); Spacer(); d() }.frame(minHeight: 30).padding(.leading, 10).padding(.top, 10) }
-    private func titre(_ t: String) -> some View { titre(t) { EmptyView() } }
-    private func ligne(_ f: Fil) -> some View { LigneFil(f: f) }
-
-}
 /// Les petites fenêtres du menu : renommer, nouveau groupe, toutes les commandes.
 struct FenetresConfort: ViewModifier {
     @Environment(Chantier.self) private var c

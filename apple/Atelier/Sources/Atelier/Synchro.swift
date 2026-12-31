@@ -17,7 +17,7 @@ public enum Synchro {
 
     public struct Memoire: Codable, Equatable, Sendable { public var u: String, t: String; public init(u: String, t: String) { self.u = u; self.t = t } }
     /// Ce qui était commun la dernière fois.
-    public struct Base: Codable, Equatable, Sendable { public var reglages: [String: String] = [:], mem: [String: String] = [:]; public init() {} }
+    public struct Base: Codable, Equatable, Sendable { public var reglages: [String: String] = [:], mem: [String: String] = [:], cls: [String: String]?; public init() {} }
     public static let reglages = ["n", "lg", "ton", "tu", "note", "ncode", "garde", "wid"]
     /// Effacé d'un côté et intact de l'autre : effacé. Modifié des deux côtés : celui d'ici. Déjà là sous un autre identifiant : un seul.
     public static func fusion(_ base: [String: String], _ ici: [Memoire], _ la: [Memoire]) -> [Memoire] {

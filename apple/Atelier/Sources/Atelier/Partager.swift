@@ -15,7 +15,7 @@ extension J {
     /// Le contenu, sans son numéro.
     var nu: String { var x = self; x["u"] = nil; return x.stable }
     public var marque: String { Machine.empreinte(nu) }
-    var u: String { self["u"]?.string ?? "" }
+    public var u: String { self["u"]?.string ?? "" }
     /// Un objet sans ses champs vides.
     public static func plein(_ l: [(String, J?)]) -> J { .objet(l.compactMap { k, v in v.map { (k, $0) } }) }
 }

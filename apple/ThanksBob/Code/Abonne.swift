@@ -26,18 +26,22 @@ extension Chantier {
     /// L'outil travaille dans le dossier et garde sa propre mémoire de la discussion : seul ce qu'il n'a pas vu part.
     func parAbonnement(_ id: UUID, _ p: Projet, _ o: Abonnement, _ x: IA, _ eff: Effort, _ m: inout MessageCode, _ k: Cours) async throws {
         guard let f = donnees.fils.first(where: { $0.id == id }), let d = f.messages.last else { return }
-        let mode = f.mode ?? .agent, ecrit = mode == .agent
+        let ecrit = modeDe(f) == .agent
         if ecrit, !f.attente.isEmpty { m.panne = true; m.texte = L("Gardez ou refusez d’abord les modifications qui attendent : \(o.nom) écrit directement dans le dossier."); return }
-        if ecrit, d.points == nil, !p.direct { guard await demander(L("Laisser \(o.nom) écrire dans ce dossier ?"), L("Ce projet n’utilise pas Git : aucun point de retour ne peut être gardé avant."), oui: L("Autoriser"), fil: id, carte: true) else { throw CancellationError() } }
+        if ecrit, d.points == nil, p.sans != true, !direct(f) { guard await demander(L("Laisser \(o.nom) écrire dans ce dossier ?"), L("Ce dépôt n’utilise pas Git : aucun point de retour ne peut être gardé avant."), oui: L("Autoriser"), fil: id, carte: true) else { throw CancellationError() } }
         let vieille = f.sessions?[o.rawValue].flatMap { $0.jusqua < f.messages.count ? $0 : nil }, autres = lieux(f).dropFirst()
-        var t = mode == .agent ? "" : Self.sansEcrire(mode) + "\n\n"
+        var t = ditMode(f); if !t.isEmpty { t += "\n\n" }
         if vieille == nil { let s = souhaits; if !s.isEmpty { t += s + "\n\n" } }
+        // Ce que la personne a écrit et rangé pour ce classeur part avec la première demande, puis seulement s'il change.
+        let part = ecritPar(f) + joints(f, d.texte), marque = part.isEmpty ? "" : Machine.empreinte(part), change = marque != f.vu?[o.rawValue] ?? ""
+        if !part.isEmpty, vieille == nil || change { t += part + "\n\n" } else if change { t += "[Working Bob: the instructions and notes given earlier in this discussion no longer apply.]\n\n" }
         if vieille == nil, let r = donnees.regles, !r.isEmpty { t += L("Règles de la personne :"); t += "\n\(r.prefix(8000))\n\n" }
         if vieille == nil, !autres.isEmpty { let l = autres.map(\.projet.chemin).joined(separator: "\n"); t += L("Les autres dépôts de cette discussion :"); t += "\n\(l)\n\n" }
         var passe: [String] = []; for g in f.messages.dropFirst(vieille?.jusqua ?? (f.resume == nil ? 0 : f.resumeA ?? 0)).dropLast() where g.panne != true && !g.texte.isEmpty { passe.append((g.deMoi ? "> " : "") + g.texte) }
         var avant = String(passe.joined(separator: "\n\n").suffix(30000)); if vieille == nil, let r = f.resume { avant = r + (avant.isEmpty ? "" : "\n\n" + avant) }
         if !avant.isEmpty { t += L("Notre discussion jusqu’ici :"); t += "\n\n\(avant)\n\n"; t += L("Nouvelle demande :"); t += "\n" }
         t += regarde(id); if let y = d.piece { t += L("Document « \(d.nomPiece ?? "") » :"); t += "\n\(y)\n\n" }; t += d.texte
+        if vieille == nil { for y in (classeur(f.classeur)?.fichiers ?? []).filter({ $0.image == true }).prefix(5) { let ou = FichiersClasseur.place.appending(path: y.id.uuidString).path(percentEncoded: false); t += "\n\n\(y.n) : \(ou)" } }
         for n in d.images ?? [] { let ou = Images.place.appending(path: n).path(percentEncoded: false); t += "\n\n"; t += L("Image jointe"); t += " : \(ou)" }
 
         let dit = AbonneDit(session: vieille?.id, modele: x.modele, ecrit: ecrit, effort: donnees.efforts[x.id] == nil ? nil : eff.rawValue, plus: autres.map(\.projet.chemin), reglages: reglagesOutils[o.rawValue])
@@ -46,6 +50,7 @@ extension Chantier {
         if ecrit { await changements(f, d, &m) }
         await tenir(id, o, l, x, passe: f.messages.map(\.texte).joined())
         if let u = l.u { var c = MessageCode.Compte(); c.u = u; c.dollars = 0; m.compte = c; if !(aise.sansusage ?? []).contains(o.rawValue) { _ = donnees.journal.noter(x.id, u, gratuit: true, estime: false) } }
+        changer(id) { $0.vu = ($0.vu ?? [:]).merging([o.rawValue: marque]) { $1 } }
         if let s = l.session { let i = f.messages.count + 1; changer(id) { $0.sessions = ($0.sessions ?? [:]).merging([o.rawValue: .init(id: s, jusqua: i)]) { $1 } } }
         m.texte = (l.reponse ?? l.texte).trimmingCharacters(in: .whitespacesAndNewlines)
         try Task.checkCancellation()
@@ -114,9 +119,9 @@ extension Chantier {
         case "cle": L("Le serveur a refusé votre clé SSH. Ajoutez la clé de ce Mac chez votre hébergeur.")
         case "empreinte": L("Ce serveur n’est plus celui que ce Mac connaît. Vérifiez auprès de votre hébergeur avant de continuer.")
         case "injoignable": L("Ce serveur ne répond pas. Vérifiez l’adresse et qu’il est allumé.")
-        case "gros": L("Ce projet est trop gros pour être envoyé : 500 Mo au plus.")
+        case "gros": L("Ce dépôt est trop gros pour être envoyé : 500 Mo au plus.")
         case "sousdossier": L("Ouvrez le dossier principal du dépôt, pas un dossier dedans.")
-        case "sansgit": L("Ce projet n’utilise pas Git, ou Git n’est pas installé.")
+        case "sansgit": L("Ce dépôt n’utilise pas Git, ou Git n’est pas installé.")
         default: p.dit.isEmpty ? L("Le serveur a répondu une erreur.") : p.dit
         }
     }

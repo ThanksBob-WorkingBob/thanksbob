@@ -85,6 +85,11 @@ extension Machine {
             base = u.isEmpty ? net((try? git(r, ["rev-parse", "--abbrev-ref", "origin/HEAD"])) ?? "") : u; if base.hasPrefix("-") || !base.contains("/") { base = "" }
             if !base.isEmpty { _ = try? git(r, ["fetch", "--quiet", String(base.split(separator: "/")[0])], delai: 300, env: avecCle(o.cle)) }
         }
+        // La branche de départ choisie : celle de l'ordinateur, sinon celle de l'hébergeur.
+        if let v = o.base?.trimmingCharacters(in: .whitespaces), !v.isEmpty {
+            guard R(#"^[^\s~^:?*\[\\\x00-\x1f-][^\s~^:?*\[\\\x00-\x1f]{0,99}$"#).trouve(v), !v.contains(".."), let x = ["refs/heads/" + v, "refs/remotes/origin/" + v, "refs/remotes/" + v].first(where: { (try? git(r, ["rev-parse", "--verify", "--quiet", $0 + "^{commit}"])).map { !net($0).isEmpty } == true }) else { throw Panne("base") }
+            base = x
+        }
         try git(r, ["worktree", "add", "-b", b] + (base.isEmpty ? [] : ["--no-track"]) + ["--", d] + (base.isEmpty ? [] : [base]), delai: 300)
         // Ce que Git ne copie pas et qu'il faut pour travailler. Sur Mac, le disque partage les fichiers : la copie est immédiate.
         if o.vite == true { for n in ["node_modules", ".venv", ".env", ".env.local"] where genre(haut as String + "/" + n) != nil && genre(d + "/" + n) == nil { try? FileManager.default.copyItem(atPath: haut as String + "/" + n, toPath: d + "/" + n) } }
@@ -162,7 +167,8 @@ extension Machine {
 #endif
 
 /// Comment faire une copie de travail : dans quel dossier, depuis la version en ligne, avec les dépendances.
-public struct CopieDit: Codable, Sendable { public var ou: String?, distant: Bool?, vite: Bool?, cle: String?; public init(ou: String? = nil, distant: Bool? = nil, vite: Bool? = nil, cle: String? = nil) { self.ou = ou; self.distant = distant; self.vite = vite; self.cle = cle } }
+/// `base` : la branche de départ choisie. Vide : la branche ouverte dans le dossier.
+public struct CopieDit: Codable, Sendable { public var ou: String?, distant: Bool?, vite: Bool?, cle: String?, base: String?; public init(ou: String? = nil, distant: Bool? = nil, vite: Bool? = nil, cle: String? = nil, base: String? = nil) { self.ou = ou; self.distant = distant; self.vite = vite; self.cle = cle; self.base = base } }
 public struct CopieEtat: Codable, Sendable {
     public var sale: Bool, fusion: Bool, le: Date
     public init(sale: Bool, fusion: Bool, le: Date) { self.sale = sale; self.fusion = fusion; self.le = le }

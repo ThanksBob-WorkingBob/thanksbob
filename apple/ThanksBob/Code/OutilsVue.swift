@@ -23,7 +23,7 @@ struct OutilsVue: View {
         }
     }
 }
-private struct Zone: View {
+struct Zone: View {
     let vide: String; @Binding var t: String; var haut: CGFloat = 180
     var body: some View {
         TextEditor(text: $t).font(.wb(size: 13)).scrollContentBackground(.hidden).padding(8).frame(height: haut).cadre(Palette.champ)
@@ -54,7 +54,7 @@ private struct VoixVue: View {
                 Toggle(isOn: un(\.raconte)) { Text(L("Raconte-moi")).frame(maxWidth: .infinity, alignment: .leading); Text(L("Bob lit sa dernière réponse à voix haute, avec les fichiers changés.")) }
             }
             Toggle(isOn: un(\.yaps)) { Text(L("Mes yaps")).frame(maxWidth: .infinity, alignment: .leading); Text(L("Garde sur cet appareil le texte de chaque yap, pour le reprendre plus tard.")) }
-            Toggle(isOn: un(\.ordres)) { Text(L("Commander à la voix")).frame(maxWidth: .infinity, alignment: .leading); Text(L("Dites « Bob, nouvelle session dans le dépôt boutique sur la branche main ». Dépôts, branches, IA et écrans. Un accord reste toujours un clic.")) }
+            Toggle(isOn: un(\.ordres)) { Text(L("Commander à la voix")).frame(maxWidth: .infinity, alignment: .leading); Text(L("Dites « Bob, nouvelle discussion dans le dépôt boutique sur la branche main ». Dépôts, branches, IA et écrans. Un accord reste toujours un clic.")) }
             if c.donnees.voix?.ordres != false { Button(L("Ce que vous pouvez dire")) { Voix.commune.aide = true }.buttonStyle(Second()) }
             Toggle(isOn: Binding { c.donnees.voixHaute == true } set: { c.donnees.voixHaute = $0; if !$0 { Voix.commune.taire() } }) { Text(L("Lire les réponses à voix haute")).frame(maxWidth: .infinity, alignment: .leading); Text(L("La voix est celle de votre Mac.")) }
         }
@@ -70,9 +70,9 @@ private struct SavoirVue: View {
         Text(L("Une par ligne : un nom, puis son adresse. Bob y cherche les réponses au lieu de deviner.")).foregroundStyle(Palette.doux)
         Zone(vide: "React https://react.dev/reference/react/", t: Binding { c.donnees.docs ?? "" } set: { c.donnees.docs = $0.isEmpty ? nil : $0 }, haut: 110)
         Text(L("Compétences")).font(.headline).padding(.top, 8)
-        Text(L("Des façons de faire écrites dans le projet, comme .claude/skills. Bob les lit quand la tâche s’y prête.")).foregroundStyle(Palette.doux)
+        Text(L("Des façons de faire écrites dans le dépôt, comme .claude/skills. Bob les lit quand la tâche s’y prête.")).foregroundStyle(Palette.doux)
         VStack(alignment: .leading, spacing: 0) {
-            if competences.isEmpty { Text(L("Aucune dans le projet ouvert.")).foregroundStyle(Palette.doux).padding(14) }
+            if competences.isEmpty { Text(L("Aucune dans le dépôt ouvert.")).foregroundStyle(Palette.doux).padding(14) }
             ForEach(competences, id: \.c) { x in VStack(alignment: .leading, spacing: 2) { Text(x.c.nom).bold(); if !x.dit.isEmpty { Text(x.dit).font(.callout).foregroundStyle(Palette.doux) } }.padding(12); if x.c != competences.last?.c { Trait() } }
         }
         .frame(maxWidth: .infinity, alignment: .leading).cadre()
@@ -132,8 +132,12 @@ private struct McpVue: View {
         }
     }
 }
-private struct TachesVue: View {
+struct TachesVue: View {
     @Environment(Chantier.self) private var c
+    /// Le classeur dont on montre les tâches. Rien : toutes.
+    var classeur: UUID? = nil
+    @State private var dans: UUID?
+    @State private var nomTache = ""
     @State private var demande = ""
     @State private var projet: UUID?
     @State private var rythme = Tache.Rythme.jour
@@ -147,7 +151,11 @@ private struct TachesVue: View {
         VStack(alignment: .leading, spacing: 12) {
             Zone(vide: L("Exemple : lance les essais et corrige ce qui échoue."), t: $demande, haut: 80)
             HStack {
-                Picker(L("Projet"), selection: $projet) { ForEach(c.donnees.projets.reversed()) { Text($0.nom).tag(Optional($0.id)) } }.fixedSize()
+                TextField(L("Nom, si vous voulez"), text: $nomTache).textFieldStyle(.plain).padding(.horizontal, 10).frame(height: 32).cadre(Palette.champ, coins: 8)
+                if classeur == nil, !c.classeurs.isEmpty { Picker(L("Classeur"), selection: $dans) { Text(L("Sans classeur")).tag(UUID?.none); ForEach(c.classeurs) { Text($0.nom).tag(Optional($0.id)) } }.fixedSize() }
+            }
+            HStack {
+                Picker(L("Dépôt"), selection: $projet) { ForEach(c.donnees.projets.reversed()) { Text($0.nom).tag(Optional($0.id)) } }.fixedSize()
                 Picker("", selection: $rythme) { ForEach(Tache.Rythme.allCases, id: \.self) { Text(nom($0)).tag($0) } }.labelsHidden().fixedSize()
                 if rythme == .heures { Stepper(L("\(String(heures)) h"), value: $heures, in: 1...168).fixedSize() } else { DatePicker("", selection: $quand, displayedComponents: .hourAndMinute).labelsHidden() }
                 Spacer()
@@ -155,16 +163,18 @@ private struct TachesVue: View {
                 Button(change == nil ? L("Programmer") : L("Enregistrer"), action: ajouter).buttonStyle(Premier()).disabled(projet == nil || demande.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         }
-        .padding(14).cadre().onAppear { projet = projet ?? c.donnees.projets.last?.id }
-        if let l = c.donnees.taches, !l.isEmpty {
+        .padding(14).cadre().onAppear { projet = projet ?? c.classeur(classeur)?.depots.first ?? c.donnees.projets.last?.id }
+        let l = (c.donnees.taches ?? []).filter { classeur == nil || $0.classeur == classeur }
+        if l.isEmpty, classeur != nil { Text(L("Pas encore de tâche planifiée dans ce classeur.")).foregroundStyle(Palette.doux) }
+        if !l.isEmpty {
             VStack(spacing: 0) {
                 ForEach(l) { t in
                     HStack {
-                        VStack(alignment: .leading, spacing: 2) { Text(t.demande).lineLimit(2); Text([c.donnees.projets.first { $0.id == t.projet }?.nom ?? "", nom(t.rythme), t.prochain.map { L("prochaine fois : \($0.formatted(date: .abbreviated, time: .shortened))") } ?? L("terminée")].joined(separator: " · ")).font(.callout).foregroundStyle(Palette.doux) }
+                        VStack(alignment: .leading, spacing: 2) { if let n = t.nom { Text(n).bold() }; Text(t.demande).lineLimit(2); Text([classeur == nil ? c.classeur(t.classeur)?.nom ?? "" : "", c.donnees.projets.first { $0.id == t.projet }?.nom ?? "", nom(t.rythme), t.prochain.map { L("prochaine fois : \($0.formatted(date: .abbreviated, time: .shortened))") } ?? L("terminée")].filter { !$0.isEmpty }.joined(separator: " · ")).font(.callout).foregroundStyle(Palette.doux) }
                         Spacer()
                         if t.prochain != nil { Toggle("", isOn: Binding { t.active } set: { v in if let i = c.donnees.taches?.firstIndex(where: { $0.id == t.id }) { c.donnees.taches![i].active = v; if v { c.donnees.taches![i].prochain = t.suivant(apres: Date()) } } }).labelsHidden().toggleStyle(.switch).controlSize(.small).accessibilityLabel(L("Active")) }
                         Bouton("play", L("Lancer")) { c.lancerTache(t) }
-                        Bouton("pencil", L("Modifier")) { change = t.id; demande = t.demande; projet = t.projet; rythme = t.rythme; heures = t.toutes ?? 6; quand = Calendar.current.date(bySettingHour: t.heure, minute: t.minute, second: 0, of: Date()) ?? quand }
+                        Bouton("pencil", L("Modifier")) { change = t.id; demande = t.demande; nomTache = t.nom ?? ""; dans = t.classeur; projet = t.projet; rythme = t.rythme; heures = t.toutes ?? 6; quand = Calendar.current.date(bySettingHour: t.heure, minute: t.minute, second: 0, of: Date()) ?? quand }
                         Bouton("trash", L("Supprimer")) { c.donnees.taches?.removeAll { $0.id == t.id }; if change == t.id { change = nil; demande = "" } }
                     }
                     .padding(12)
@@ -183,14 +193,14 @@ private struct TachesVue: View {
         .cadre()
     }
     private static var exemples: [(nom: String, demande: String, rythme: Tache.Rythme, heure: Int)] { [
-        (L("Résumé du matin"), L("Résumez ce qui a changé dans ce projet depuis hier et proposez la suite."), .semaine, 9),
-        (L("Vérifier les dépendances"), L("Vérifiez si des dépendances de ce projet ont une version plus récente, et dites-moi lesquelles mettre à jour."), .jour, 18),
-        (L("Lancer les essais"), L("Lancez les essais du projet et dites-moi ceux qui échouent."), .heures, 9),
+        (L("Résumé du matin"), L("Résumez ce qui a changé dans ce dépôt depuis hier et proposez la suite."), .semaine, 9),
+        (L("Vérifier les dépendances"), L("Vérifiez si des dépendances de ce dépôt ont une version plus récente, et dites-moi lesquelles mettre à jour."), .jour, 18),
+        (L("Lancer les essais"), L("Lancez les essais du dépôt et dites-moi ceux qui échouent."), .heures, 9),
     ] }
     private func ajouter() {
         guard let projet else { return }; let d = Calendar.current.dateComponents([.hour, .minute], from: quand)
-        var t = Tache(projet: projet, demande: demande.trimmingCharacters(in: .whitespacesAndNewlines), rythme: rythme, heure: d.hour ?? 9, minute: d.minute ?? 0, toutes: rythme == .heures ? heures : nil); t.prochain = t.suivant(apres: Date())
-        if let k = change, let i = c.donnees.taches?.firstIndex(where: { $0.id == k }) { t.id = k; t.active = c.donnees.taches![i].active; t.dernier = c.donnees.taches![i].dernier; c.donnees.taches![i] = t } else { c.donnees.taches = (c.donnees.taches ?? []) + [t] }; demande = ""; change = nil
+        var t = Tache(projet: projet, demande: demande.trimmingCharacters(in: .whitespacesAndNewlines), rythme: rythme, heure: d.hour ?? 9, minute: d.minute ?? 0, toutes: rythme == .heures ? heures : nil); let n = nomTache.trimmingCharacters(in: .whitespacesAndNewlines); t.nom = n.isEmpty ? nil : String(n.prefix(60)); t.classeur = classeur ?? dans; t.prochain = t.suivant(apres: Date())
+        if let k = change, let i = c.donnees.taches?.firstIndex(where: { $0.id == k }) { t.id = k; t.active = c.donnees.taches![i].active; t.dernier = c.donnees.taches![i].dernier; c.donnees.taches![i] = t } else { c.donnees.taches = (c.donnees.taches ?? []) + [t] }; demande = ""; nomTache = ""; change = nil
     }
 }
 private struct NuitVue: View {
@@ -206,7 +216,7 @@ private struct NuitVue: View {
     private var hote: String { (c.donnees.nuitHote ?? "").trimmingCharacters(in: .whitespaces) }
     private var port: String? { let p = (c.donnees.nuitPort ?? "").trimmingCharacters(in: .whitespaces); return p.isEmpty ? nil : p }
     var body: some View {
-        Text(L("Confiez un travail à une machine en ligne et fermez l’ordinateur : elle continue. Au matin, vous reprenez le résultat dans votre projet.")).foregroundStyle(Palette.doux)
+        Text(L("Confiez un travail à une machine en ligne et fermez l’ordinateur : elle continue. Au matin, vous reprenez le résultat dans votre dépôt.")).foregroundStyle(Palette.doux)
         if let l = c.donnees.nuit, !l.isEmpty {
             VStack(spacing: 0) {
                 ForEach(l) { t in
@@ -225,7 +235,7 @@ private struct NuitVue: View {
         LouerVue()
         VStack(alignment: .leading, spacing: 10) {
             Text(L("Votre serveur")).bold()
-            Text(L("Un serveur Linux avec au moins 4 Go de mémoire, ouvert par une clé SSH. Votre projet reste entre ce Mac, votre serveur et l’IA que vous choisissez.")).font(.callout).foregroundStyle(Palette.doux)
+            Text(L("Un serveur Linux avec au moins 4 Go de mémoire, ouvert par une clé SSH. Votre dépôt reste entre ce Mac, votre serveur et l’IA que vous choisissez.")).font(.callout).foregroundStyle(Palette.doux)
             HStack {
                 TextField("bob@203.0.113.10", text: Binding { c.donnees.nuitHote ?? "" } set: { c.donnees.nuitHote = $0; vu = nil }).textFieldStyle(.plain).padding(.horizontal, 10).frame(height: 32).cadre(Palette.champ, coins: 8).onSubmit(verifier).accessibilityLabel(L("Adresse"))
                 TextField("22", text: Binding { c.donnees.nuitPort ?? "" } set: { c.donnees.nuitPort = $0; vu = nil }).textFieldStyle(.plain).padding(.horizontal, 10).frame(width: 70, height: 32).cadre(Palette.champ, coins: 8).accessibilityLabel(L("Port"))
@@ -252,7 +262,7 @@ private struct NuitVue: View {
             Text(L("Confier un travail")).font(.headline)
             Zone(vide: L("Exemple : lance les essais et corrige ce qui échoue."), t: $demande, haut: 90)
             HStack {
-                Picker(L("Projet"), selection: $projet) { ForEach(c.donnees.projets.reversed()) { Text($0.nom).tag(Optional($0.id)) } }.fixedSize()
+                Picker(L("Dépôt"), selection: $projet) { ForEach(c.donnees.projets.reversed()) { Text($0.nom).tag(Optional($0.id)) } }.fixedSize()
                 Picker("", selection: $qui) {
                     ForEach(Abonnement.allCases.filter { vu?.git == true && vu?.prets[$0] == true }) { Text(L("Votre serveur, avec \($0.nom)")).tag("s-" + $0.rawValue) }
                     Text(L("Claude en ligne")).tag("l-claude"); Text(L("ChatGPT en ligne")).tag("l-codex")
@@ -260,7 +270,7 @@ private struct NuitVue: View {
                 Spacer()
                 Button(attend ? L("Envoi…") : L("Confier")) { confier() }.buttonStyle(Premier()).disabled(attend || projet == nil || demande.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
-            Text(qui.hasPrefix("s") ? L("Une copie du projet part sur votre serveur, sans les fichiers de mots de passe. L’IA y travaille sans demander, douze heures au plus.") : L("Le travail tourne chez Claude ou ChatGPT. Working Bob l’envoie avec Claude Code ou Codex, installé sur cet ordinateur. Vous le suivez ensuite chez eux, même depuis le téléphone. Le mieux est un projet rangé sur GitHub et relié à leur service.")).font(.callout).foregroundStyle(Palette.doux)
+            Text(qui.hasPrefix("s") ? L("Une copie du dépôt part sur votre serveur, sans les fichiers de mots de passe. L’IA y travaille sans demander, douze heures au plus.") : L("Le travail tourne chez Claude ou ChatGPT. Working Bob l’envoie avec Claude Code ou Codex, installé sur cet ordinateur. Vous le suivez ensuite chez eux, même depuis le téléphone. Le mieux est un dépôt rangé sur GitHub et relié à leur service.")).font(.callout).foregroundStyle(Palette.doux)
         }
         .padding(14).cadre().onAppear { projet = projet ?? c.donnees.projets.last?.id }
         .onChange(of: vu) { _, v in if let o = Abonnement.allCases.first(where: { v?.prets[$0] == true }), v?.git == true { qui = "s-" + o.rawValue } else if qui.hasPrefix("s") { qui = "l-claude" } }
@@ -329,7 +339,7 @@ struct MenusBob: Commands {
             Divider()
             Group { b("renommer").disabled(c.fil == nil); b("epingler").disabled(c.fil == nil); b("archiver").disabled(vide || c.occupe(c.fil?.id)); b("inviter").disabled(vide); b("details").disabled(c.fil == nil); b("prec"); b("suiv") }
         }
-        CommandMenu(L("Projet")) {
+        CommandMenu(L("Dépôt")) {
             Group { b("fichier").disabled(c.fil == nil); b("modifs").disabled(c.fil == nil); b("nav").disabled(c.fil == nil); b("surplace").disabled(c.actif == nil) }
             Divider()
             Group { b("terminal"); b("neufterm") }

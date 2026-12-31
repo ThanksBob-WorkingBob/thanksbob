@@ -117,7 +117,7 @@ struct PanneauBas: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
-                    if c.commandes.isEmpty { Text(L("Les commandes lancées dans ce projet s’affichent ici.")).foregroundStyle(Palette.doux) }
+                    if c.commandes.isEmpty { Text(L("Les commandes lancées dans ce dépôt s’affichent ici.")).foregroundStyle(Palette.doux) }
                     ForEach(c.commandes) { k in
                         VStack(alignment: .leading, spacing: 4) {
                             HStack { Text("❯ " + k.ligne).bold(); if k.deBob { Text(L("demandé par Bob")).foregroundStyle(Palette.doux) } }

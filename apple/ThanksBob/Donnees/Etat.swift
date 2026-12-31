@@ -23,6 +23,8 @@ struct Discussion: Identifiable, Codable, Hashable {
 struct Souvenir: Identifiable, Codable, Hashable {
     var id = UUID()
     var texte: String
+    /// Le classeur où il sert. Rien : partout.
+    var classeur: UUID?
 }
 
 /// Ce qui est gardé sur l'appareil.

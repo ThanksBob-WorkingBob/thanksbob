@@ -110,13 +110,13 @@ extension Chantier {
     /// Une copie du dépôt sur une nouvelle branche : Bob y travaille sans toucher au dossier ouvert.
     func copie(de p: Projet, branche b: String) async {
         do {
-            let d: String = try await Liaison.commune.faire(.copieNeuve(p.chemin, b, CopieDit(ou: aise.copou.map { $0.hasPrefix("~") ? Self.maison + $0.dropFirst() : $0 }, distant: aise.copdistant, vite: aise.copvite, cle: aise.copdistant == true ? github.cle : nil)))
-            let q = Projet(nom: (d as NSString).lastPathComponent, chemin: d, direct: p.direct, copieDe: p.id); donnees.projets.append(q); nouveau(q.id); annonce = L("La copie de travail est prête")
+            let d: String = try await Liaison.commune.faire(.copieNeuve(p.chemin, b, copieDit()))
+            let q = Projet(nom: (d as NSString).lastPathComponent, chemin: d, direct: p.direct, copieDe: p.id); donnees.projets.append(q); nouveau(q.id); annonce = L("Le worktree est prêt")
         } catch { dire(error) }
     }
     func retirerCopie(_ p: Projet) async {
         guard let de = donnees.projets.first(where: { $0.id == p.copieDe }) else { return oublier(p) }
-        do { try await Liaison.commune.faire(.copieRetire(de.chemin, p.chemin)); oublier(p); annonce = L("Copie de travail retirée") } catch { dire(error) }
+        do { try await Liaison.commune.faire(.copieRetire(de.chemin, p.chemin)); oublier(p); annonce = L("Worktree retiré") } catch { dire(error) }
     }
 
     // MARK: La même demande à plusieurs IA
@@ -142,7 +142,7 @@ extension Chantier {
             g.dernierModele = e.dernierModele; g.dernierAppel = e.dernierAppel; g.contexte = e.contexte
         }
         donnees.fils.removeAll { $0.essaiDe == de }
-        if let p = donnees.projets.first(where: { $0.id == e.projet }), p.direct { Task { await accepter(de) } }
+        if direct(e) { Task { await accepter(de) } }
     }
     func acote(_ id: UUID) {
         guard page != .fil(id), !cotes.contains(id) else { return }

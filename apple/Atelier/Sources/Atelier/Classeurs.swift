@@ -19,7 +19,7 @@ public struct Classeur: Codable, Hashable, Identifiable, Sendable {
     public struct Mois: Codable, Hashable, Sendable { public var tokens = 0, dollars = 0.0, flou: Bool?; public init(tokens: Int = 0, dollars: Double = 0, flou: Bool? = nil) { self.tokens = tokens; self.dollars = dollars; self.flou = flou } }
 
     public var id = UUID(), nom: String, icone: String, couleur: String, cree = Date()
-    public var depots: [UUID] = [], lointains: [Lointain]?, instructions: [String] = [], propositions: [Proposition]?, refusees: [String]?
+    public var depots: [UUID] = [], lointains: [Lointain]?, distants: [Lointain]?, instructions: [String] = [], propositions: [Proposition]?, refusees: [String]?
     /// IA de départ, accès (« direct » ou « demande »), un worktree par discussion et sa branche de départ. Vide : comme partout.
     public var ia: String?, acces: String?, worktree: Bool?, base: String?
     public var sansGeneraux: Bool?, fichiers: [Fichier]?, collection: String?, epingle: Bool?, repartiteur: Bool?, usage: [String: Mois]?, partage: Partage?
@@ -51,6 +51,21 @@ public struct Classeur: Codable, Hashable, Identifiable, Sendable {
     }
     /// Un souvenir sert-il dans cette discussion ? Celui d'un autre classeur, jamais.
     public static func sert(souvenirDe s: UUID?, dans k: Classeur?) -> Bool { s == nil ? k?.sansGeneraux != true : s == k?.id }
+
+    // MARK: Ses dépôts GitHub, chez les autres
+
+    /// Les dépôts GitHub à dire aux autres, dans l'ordre où ils les ont donnés : sans cela, chacun réécrirait l'ordre de l'autre sans fin. `ici` : ceux des dossiers de ce Mac.
+    public func aDire(_ ici: [String]) -> [Lointain] {
+        let l = ici.map { Lointain(d: $0) } + (lointains ?? []), noms = Set(l.map(\.d)); var vus = Set<String>()
+        return ((distants ?? []).filter { noms.contains($0.d) } + l).filter { vus.insert($0.d).inserted }
+    }
+    /// Reçoit la liste des autres. `ici` : le dépôt GitHub de chaque dossier de ce Mac. Un dossier déjà là se rattache tout seul.
+    public mutating func recevoir(_ l: [Lointain], ici: [UUID: String]) {
+        let noms = Set(l.map(\.d)); distants = l.isEmpty ? nil : l; depots.removeAll { d in ici[d].map { !noms.contains($0) } ?? false }
+        let la = Set(depots.compactMap { ici[$0] }); var r: [Lointain] = []
+        for x in l where !la.contains(x.d) { if let p = ici.filter({ $0.value == x.d }).map(\.key).sorted(by: { $0.uuidString < $1.uuidString }).first { if depots.count < Self.depotsMax { depots.append(p) } } else if depots.count + r.count < Self.depotsMax { r.append(x) } }
+        lointains = r.isEmpty ? nil : r
+    }
 
     // MARK: L'ordre du menu
 

@@ -168,8 +168,8 @@ struct CopiesVue: View {
     @Environment(\.dismiss) private var fermer
     var body: some View {
         let l = c.donnees.projets.filter { $0.copieDe != nil }
-        Feuille(L("Copies de travail")) {
-            if l.isEmpty { Text(L("Aucune copie de travail.")).foregroundStyle(Palette.doux) }
+        Feuille(L("Worktrees")) {
+            if l.isEmpty { Text(L("Aucun worktree.")).foregroundStyle(Palette.doux) }
             ScrollView { VStack(spacing: 2) { ForEach(l) { p in LigneMenu("square.on.square", p.nom) { fermer(); c.nouveau(p.id) } } } }.frame(maxHeight: 320)
         } bas: { Button(L("Réglages")) { fermer(); c.faire("reglecopies") }.buttonStyle(Second()); Button(L("Fermer")) { fermer() }.buttonStyle(Premier()).keyboardShortcut(.cancelAction) }
     }

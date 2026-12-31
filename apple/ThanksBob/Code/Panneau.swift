@@ -118,7 +118,7 @@ struct FichiersVue: View {
                 aide(a)
                 if t.change { Trait(); HStack { Text(L("Pas encore enregistré")).foregroundStyle(Palette.doux); Spacer(); Button(L("Revenir")) { c.textes[a]?.h = t.garde }.buttonStyle(Second()); Button(L("Enregistrer")) { Task { await c.enregistrer(a) } }.buttonStyle(Premier()) }.font(.wb(size: 13)).padding(8) }
             }
-        } else { vide(c.projet == nil ? L("Ouvrez un projet pour voir ses fichiers.") : L("Choisissez un fichier.")) }
+        } else { vide(c.projet == nil ? L("Ouvrez un dépôt pour voir ses fichiers.") : L("Choisissez un fichier.")) }
     }
     private func fautes(_ p: String) -> [Proposer.Faute] { var v: Set<Proposer.Faute> = []; return c.fautes.values.flatMap { $0 }.filter { $0.p == p && v.insert($0).inserted }.sorted { $0.l < $1.l } }
     /// Sous l'éditeur : les erreurs du fichier, et l'aide de Bob pendant l'écriture.
@@ -209,7 +209,7 @@ struct ModificationsVue: View {
                 HStack { TextField(L("Qu’est-ce qui a changé ?"), text: $message).textFieldStyle(.plain).padding(.horizontal, 10).frame(height: 34).cadre(Palette.champ, coins: 8); Bouton("wand.and.sparkles", L("Écrire le message avec l’IA")) { attend = true; Task { if let t = await c.rediger() { message = t }; attend = false } }.disabled(attend || c.petite == nil); Button(L("Enregistrer une version")) { attend = true; Task { if await c.version(message) { message = ""; ouverts = [:] }; attend = false } }.buttonStyle(Premier()).disabled(attend || message.trimmingCharacters(in: .whitespaces).isEmpty) }.padding(10)
             }
         } else {
-            Text(c.projet == nil ? L("Ouvrez un projet pour voir ses modifications.") : L("Ce projet n’utilise pas Git, ou Git n’est pas installé.")).foregroundStyle(Palette.doux).multilineTextAlignment(.center).padding(24).frame(maxWidth: .infinity, maxHeight: .infinity)
+            Text(c.projet == nil ? L("Ouvrez un dépôt pour voir ses modifications.") : L("Ce dépôt n’utilise pas Git, ou Git n’est pas installé.")).foregroundStyle(Palette.doux).multilineTextAlignment(.center).padding(24).frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
     private func basculer(_ x: EtatGit.F) {

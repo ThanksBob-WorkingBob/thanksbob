@@ -84,8 +84,8 @@ struct ContexteVue: View {
     }
     /// Un abonnement ne dit pas la part de ses consignes : elles comptent avec les fichiers.
     private func parts(_ x: Fil.Contexte, _ libre: Int) -> [(String, Int, Color)] {
-        var l: [(String, Int, Color)] = [(L("Discussion et demande"), x.discussion, Palette.accent), (x.outil == nil ? L("Fichiers et outils") : L("Fichiers, outils et consignes"), x.fichiers, Palette.vert)]
-        if x.outil == nil { l.append((L("Consignes de Bob"), x.consignes, Color.orange)); l.append((L("Place gardée pour la réponse"), x.reserve, Palette.doux)) }
+        var l: [(String, Int, Color)] = [(L("Discussion et demande"), x.discussion, Palette.accent), (x.outil == nil ? L("Fichiers et outils") : L("Fichiers, outils et instructions"), x.fichiers, Palette.vert)]
+        if x.outil == nil { l.append((L("Instructions de Bob"), x.consignes, Color.orange)); l.append((L("Place gardée pour la réponse"), x.reserve, Palette.doux)) }
         l.append((L("Libre"), libre, Palette.survol)); return l
     }
 }

@@ -8,7 +8,11 @@ struct Projet: Codable, Identifiable, Hashable { var id = UUID(); var nom: Strin
     var copieDe: UUID? = nil
     /// Réglages de ce seul projet : icône, IA de départ, consignes, scripts ajoutés. `sansGit` : son dossier n'a pas de branche.
     var icone: String? = nil, ia: String? = nil, consignes: String? = nil, scripts: [String]? = nil, sansGit: Bool? = nil
-    var image: String { icone ?? "folder" }
+    /// Le dossier des discussions sans dépôt.
+    var sans: Bool? = nil
+    /// Son dépôt GitHub, « nom/dépôt ». Vide : il n'en a pas.
+    var origine: String? = nil
+    var image: String { icone ?? (sans == true ? "bubble.left" : "folder") }
 }
 /// Agent : lit et modifie. Question : répond sans rien changer. Plan : propose d'abord un plan.
 enum Mode: String, Codable, CaseIterable { case agent, question, plan }
@@ -32,6 +36,10 @@ struct MessageCode: Codable, Identifiable, Hashable {
     var legendes: [String]?
     /// Les questions d'un plan, et s'il a été changé par la personne.
     var questions: [QuestionPlan]?, planChange: Bool?
+    /// Les travaux proposés par le répartiteur, puis leurs discussions.
+    var travaux: [TravailReparti]?
+    /// Qui l'a écrit, dans un classeur partagé, et le message tel que les autres l'ont donné quand il en dit plus que nous.
+    var par: String?, recu: String?
     /// Les images jointes, dans des fichiers à part.
     var images: [String]?
 }
@@ -60,6 +68,13 @@ struct Fil: Codable, Identifiable, Hashable {
     var hook: String?
     /// Bob y répondait : vrai encore à l'ouverture, l'application s'est fermée en route.
     var travaille: Bool?
+    /// Son classeur, la tâche planifiée qui l'a ouverte, la discussion qui l'a ouverte, et si elle répartit le travail entre plusieurs.
+    var vu: [String: String]?
+    var classeur: UUID?, tache: UUID?, pere: UUID?, repartit: Bool?
+    /// Son numéro chez les autres, une fois partagée avec un classeur.
+    var partagee: String?, genre: String?
+    /// Quand elle a été ouverte.
+    var cree: Date?, ouverte: Date?
     var titre: String { nom ?? messages.first?.texte ?? L("Nouvelle discussion") }
 }
 
@@ -85,6 +100,9 @@ struct SauvegardeCode: Codable, Equatable {
     var distants: [Distant]?, loue: Loueur.Garde?
     /// La personne permet de lire les nombres de tokens dans les journaux de Claude Code et de Codex, et ce qui a été compté.
     var lectureUsage: Bool?, releves: [String: Releve]?
+    /// Les classeurs, ceux que ce Mac ne suit plus, et les worktrees préparés d'avance qui n'ont pas encore servi.
+    var classeurs: [Classeur]?, nonSuivis: [Classeur]?, prets: [CopiePrete]?
+    struct CopiePrete: Codable, Hashable { var de: String, ou: String }
 }
 
 /// Une IA que l'on peut choisir : installée sur ce Mac, ou branchée avec la clé de la personne.
@@ -101,7 +119,7 @@ struct IA: Identifiable, Hashable {
 
 @MainActor @Observable
 final class Chantier {
-    enum Page: Hashable { case accueil, projets, github, outils, usage, reglages, fil(UUID) }
+    enum Page: Hashable { case accueil, classeur(UUID), projets, github, outils, usage, reglages, fil(UUID) }
     enum Volet: Hashable { case fichiers, modifications, navigateur }
     struct Question: Identifiable { let id = UUID(); let titre: String, dit: String, oui: String, danger: Bool, fil: UUID?, rendre: (Bool) -> Void; var toujours: (String, () -> Void)? = nil; /// Montrée en carte au-dessus de la saisie, pas en fenêtre.
         var carte = false }
@@ -142,6 +160,20 @@ final class Chantier {
     /// Le mode de la prochaine discussion, choisi à l'accueil, et ses autres dépôts.
     var modeNeuf = Mode.agent
     var plusNeuf: [UUID] = []
+    /// Le classeur de la prochaine discussion, et si la personne a choisi elle-même ses autres dépôts.
+    var classeurNeuf: UUID?
+    @ObservationIgnored var preparees: [UUID: (cle: String, t: Task<Copies, Never>)] = [:]
+    struct Copies { var l: [UUID: String] = [:], rate: String? }
+    /// L'onglet de la page d'un classeur, et ses petites fenêtres.
+    var ongletClasseur = OngletClasseur.discussions
+    var feuilleClasseur: FeuilleClasseur?
+    /// Les classeurs où l'IA cherche des instructions à proposer.
+    var cherchent: Set<UUID> = []
+    /// Entrer dans un classeur partagé avec un code.
+    var rejoindre = false
+    /// Les dépôts dont le dossier a disparu, et les travaux du répartiteur en train de s'ouvrir.
+    var perdus: Set<UUID> = []
+    @ObservationIgnored var lancesTravaux: Set<UUID> = []
     /// Le dépôt montré dans Modifications, quand la discussion en tient plusieurs.
     var depotGit: UUID?
     var relier: Fournisseur?
@@ -166,7 +198,7 @@ final class Chantier {
     @ObservationIgnored var selection: (a: Int, b: Int, t: String)?
     @ObservationIgnored var choisi: (r: NSRange, t: String)?
     // Les réponses en cours, une par discussion.
-    var cours: [UUID: Cours] = [:] { didSet { veiller() } }
+    var cours: [UUID: Cours] = [:] { didSet { veiller(); if cours.count < oldValue.count { avancerTravaux() } } }
     /// Le Mac ne s'endort pas pendant que Bob travaille.
     @ObservationIgnored private var veille: NSObjectProtocol?
     private func veiller() { if cours.isEmpty { if let v = veille { ProcessInfo.processInfo.endActivity(v); veille = nil } } else if veille == nil, donnees.confort?.sanseveil != true { veille = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled], reason: "Bob travaille") } }
@@ -249,6 +281,11 @@ final class Chantier {
     @ObservationIgnored var endroit = "ecrire"
     @ObservationIgnored var fermes: [String] = []
     @ObservationIgnored var ouvrirFenetre: ((UUID) -> Void)?
+    /// L'accès choisi dans un classeur ne vaut que pour lui.
+    func changerAcces(_ p: Projet, classeur k: UUID?) {
+        guard let k = classeur(k), let a = k.acces else { return changerAcces(p) }; if a == "direct" { return changerClasseur(k.id) { $0.acces = "demande" } }
+        demander(L("Laisser l’IA écrire directement ?"), L("Elle modifiera les fichiers dans toutes les discussions de \(k.nom) sans vous demander. Vous pourrez revenir en arrière. Les commandes demandent toujours votre accord."), oui: L("Autoriser")) { if $0 { self.changerClasseur(k.id) { $0.acces = "direct" } } }
+    }
     func changerAcces(_ p: Projet) { if p.direct { changerProjet(p.id) { $0.direct = false } } else { demander(L("Laisser Bob écrire directement ?"), L("Il modifiera les fichiers de \(p.nom) sans vous demander. Vous pourrez revenir en arrière. Les commandes demandent toujours votre accord."), oui: L("Autoriser")) { if $0 { self.changerProjet(p.id) { $0.direct = true } } } } }
     @ObservationIgnored private var ecriture: Task<Void, Never>?
     @ObservationIgnored private var charge: UUID?
@@ -264,7 +301,7 @@ final class Chantier {
         donnees = (try? JSONDecoder().decode(SauvegardeCode.self, from: Data(contentsOf: place))) ?? SauvegardeCode()
         pages[0].chantier = self; Alerte.commune.chantier = self; github.chantier = self; serveurs.chantier = self; portail.c = self; appareils.c = self; loueur.c = self; compte.c = self; Dictee.commune.c = self; portail.reprendre()
         TeinteMac.commun.poser(donnees.couleurs ?? Couleurs()); TeinteMac.commun.poser(aise)
-        phrase = PhrasesBob.autre(donnees.phrase); donnees.phrase = phrase
+        menageCopiesPretes(); phrase = PhrasesBob.autre(donnees.phrase); donnees.phrase = phrase
         if let p = donnees.projets.last { choisir(p.id) }
     }
     private func garder() {
@@ -284,7 +321,7 @@ final class Chantier {
     func changerProjet(_ id: UUID, _ f: (inout Projet) -> Void) { if let i = donnees.projets.firstIndex(where: { $0.id == id }) { f(&donnees.projets[i]) } }
 
     func ouvrirDossier() {
-        let p = NSOpenPanel(); p.canChooseDirectories = true; p.canChooseFiles = false; p.canCreateDirectories = true; p.prompt = L("Ouvrir"); p.message = L("Choisissez le dossier de votre projet."); p.directoryURL = depart ?? p.directoryURL
+        let p = NSOpenPanel(); p.canChooseDirectories = true; p.canChooseFiles = false; p.canCreateDirectories = true; p.prompt = L("Ouvrir"); p.message = L("Choisissez le dossier de votre dépôt."); p.directoryURL = depart ?? p.directoryURL
         guard p.runModal() == .OK, let u = p.url else { return }
         Task { await ouvrir(dossier: u.path(percentEncoded: false)) }
     }
@@ -301,14 +338,14 @@ final class Chantier {
     }
     func nouveau(_ projet: UUID) {
         donnees.fils.removeAll { $0.messages.isEmpty && $0.attente.isEmpty && !cotes.contains($0.id) }
-        let f = Fil(projet: projet); donnees.fils.append(f)
-        if let x = ia(donnees.projets.first { $0.id == projet }?.ia) ?? ia(aise.iadef) { donnees.modele = x.id }
+        var f = Fil(projet: projet); f.cree = Date(); if let k = classeur(classeurNeuf) { f.classeur = k.id }; donnees.fils.append(f)
+        if let x = ia(classeur(f.classeur)?.ia) ?? ia(donnees.projets.first { $0.id == projet }?.ia) ?? ia(aise.iadef) { donnees.modele = x.id }
         if let e = aise.effdef.flatMap(Effort.init(rawValue:)), let x = ia, x.api.map({ Prix.efforts($0).contains(e) }) ?? (x.abo != nil) { donnees.efforts[x.id] = e }
         aller(f.id)
     }
     func aller(_ id: UUID) {
         guard let f = donnees.fils.first(where: { $0.id == id }) else { return }
-        if f.neuf == true { changer(id) { $0.neuf = nil } }; Task { await github.suivre(id) }
+        changer(id) { $0.neuf = nil; $0.ouverte = Date() }; Task { await github.suivre(id) }
         cotes.removeAll { $0 == id }; page = .fil(id); lieu = f.projet; changerDossier(f.projet)
         Task { await tirer(f.projet); await relire(); if actif == nil, donnees.droite, let d = ["README.md", "index.html", "package.json", "src/index.js", "main.py"].first(where: { p in fichiers.contains { $0.p == p } }) { await montrer(d) } }
     }
@@ -318,16 +355,25 @@ final class Chantier {
         guard let g: EtatGit = try? await Liaison.commune.faire(.git(p.chemin)), g.fichiers.isEmpty else { return }
         let a: String? = try? await Liaison.commune.faire(.point(p.chemin), String?.self)
         guard (try? await Liaison.commune.faire(.tirer(p.chemin, github.cle))) != nil else { return }
-        if let a, let l: [EtatGit.F] = try? await Liaison.commune.faire(.pointVoir(p.chemin, a)), !l.isEmpty { annonce = L("Projet mis à jour avec les dernières versions.") }
+        if let a, let l: [EtatGit.F] = try? await Liaison.commune.faire(.pointVoir(p.chemin, a)), !l.isEmpty { annonce = L("Dépôt mis à jour avec les dernières versions.") }
     }
     private func changerDossier(_ p: UUID) { if charge != p { charge = p; fichiers = []; onglets = []; fermes = []; actif = nil; textes = [:]; deplies = []; fautes = [:]; retouche = nil; ligne = nil; choisi = nil; git = nil; depotGit = nil; suivi = false; selection = nil } }
     /// Le projet de la prochaine demande, choisi à l'accueil.
     func choisir(_ p: UUID) { lieu = p; changerDossier(p); if page == .accueil { Task { await relire() } } }
-    func accueillir() { page = .accueil; if let lieu { choisir(lieu) } }
+    func accueillir() { classeurNeuf = nil; page = .accueil; if let lieu { choisir(lieu) } }
     /// La première demande, écrite à l'accueil : une nouvelle discussion dans le projet choisi.
     func commencer(_ t: String, piece: String? = nil, nomPiece: String? = nil, images: [Data] = []) {
-        guard let p = projet else { return ouvrirDossier() }
+        guard let p = projet else {
+            // Un classeur sans dépôt, ou rien de choisi : une simple discussion.
+            guard classeurNeuf != nil else { return ouvrirDossier() }
+            Task { if let s = await lieuSans(), let q = projet(s) { commencer(t, dans: q, piece: piece, nomPiece: nomPiece, images: images) } }; return
+        }
         guard !ias.isEmpty else { relier = .anthropic; return }
+        // Le classeur demande un worktree par discussion : il est souvent déjà prêt.
+        if let k = classeur(classeurNeuf), k.worktree == true, p.sans != true {
+            let l = plusNeuf; Task { let r = await copiesPour(k, [p] + l.compactMap { projet($0) }); if let e = r.rate { annonce = e }; plusNeuf = l.map { x in r.l[x].flatMap { adopter($0) } ?? x }; let q = r.l[p.id].flatMap { adopter($0) }.flatMap { projet($0) } ?? p; commencer(t, dans: q, piece: piece, nomPiece: nomPiece, images: images) }
+            return
+        }
         // Une copie neuve : Bob travaille sur sa propre branche, le dossier ouvert ne bouge pas.
         if aise.lieudef == "copie", git != nil, p.copieDe == nil {
             let mots = Preferences.mot(String(t.prefix(40))).split(separator: "-").prefix(4).joined(separator: "-"), b = (aise.prefixe ?? "") + (mots.isEmpty ? "bob" : mots) + "-" + UUID().uuidString.prefix(4).lowercased(), avant = donnees.projets.count
@@ -350,7 +396,7 @@ final class Chantier {
     /// Le retire de la liste. Le dossier du Mac ne bouge pas.
     func oublier(_ p: Projet) {
         for f in donnees.fils where f.projet == p.id { supprimer(f.id) }
-        donnees.projets.removeAll { $0.id == p.id }
+        donnees.projets.removeAll { $0.id == p.id }; for k in classeurs where k.depots.contains(p.id) { changerClasseur(k.id) { $0.depots.removeAll { $0 == p.id } } }
         if charge == p.id { charge = nil }
         if lieu == p.id { lieu = nil; if let d = donnees.projets.last { choisir(d.id) } }
     }
@@ -473,15 +519,17 @@ final class Chantier {
     // MARK: Terminal
 
     /// Une discussion qui ne touche à aucun de vos dossiers.
-    func sansDossier() async {
-        do { let d: String = try await Liaison.commune.faire(.sansProjet); let p = donnees.projets.first { $0.chemin == d } ?? { let p = Projet(nom: L("Sans projet"), chemin: d); donnees.projets.append(p); return p }(); nouveau(p.id) } catch { dire(error) }
+    func sansDossier() async { if let p = await lieuSans() { nouveau(p) } }
+    /// Le dossier des discussions sans dépôt.
+    func lieuSans() async -> UUID? {
+        do { let d: String = try await Liaison.commune.faire(.sansProjet); let p = donnees.projets.first { $0.chemin == d } ?? { let p = Projet(nom: L("Sans dépôt"), chemin: d, sans: true); donnees.projets.append(p); return p }(); if p.sans != true { changerProjet(p.id) { $0.sans = true; $0.nom = L("Sans dépôt") } }; return p.id } catch { dire(error); return nil }
     }
     func terminal() { donnees.bas = true; let s = Session(self, projet?.chemin); sessions.append(s); session = s.id }
     func fermer(_ s: Session, sur: Bool = false) { if !sur, aise.cterm == true, s.fin == nil { return demander(L("Arrêter ce terminal ?"), L("Ce qui tourne dedans s’arrête avec lui."), oui: L("Arrêter"), danger: true) { if $0 { self.fermer(s, sur: true) } } }; s.arreter(); sessions.removeAll { $0.id == s.id }; if session == s.id { session = sessions.last?.id } }
     /// Lance une commande dans le projet et garde ce qu'elle dit. Rend nil si la personne refuse.
     func lancer(_ c: String, dossier: String, deBob: Bool = false, fil: UUID? = nil) async throws -> Sortie? {
         guard Machine.commandeSure(c) else { throw Atelier.Panne("This command must be a single visible line, 2000 characters at most.") }
-        if deBob { guard await demander(L("Lancer cette commande ?"), c + "\n\n" + L("Bob la demande. Elle s’exécute sur votre Mac, dans le dossier du projet."), oui: L("Lancer"), fil: fil, carte: true) else { return nil } }
+        if deBob { guard await demander(L("Lancer cette commande ?"), c + "\n\n" + L("Bob la demande. Elle s’exécute sur votre Mac, dans le dossier du dépôt."), oui: L("Lancer"), fil: fil, carte: true) else { return nil } }
         let k = Commande(c, deBob); commandes.append(k); if commandes.count > 60 { commandes.removeFirst() }
         donnees.bas = true; session = nil
         do {
@@ -541,13 +589,13 @@ final class Chantier {
     static func motif(_ code: String) -> String {
         switch code {
         case "absent": L("Ce fichier ou ce dossier n’existe plus.")
-        case "large": L("Choisissez le dossier d’un projet, pas tout votre dossier personnel.")
+        case "large": L("Choisissez le dossier d’un dépôt, pas tout votre dossier personnel.")
         case "gros": L("Ce fichier est trop gros pour être affiché.")
         case "binaire": L("Ce fichier n’est pas du texte.")
         case "chemin": L("Ce fichier est hors du projet.")
         case "existe": L("Ce fichier existe déjà.")
         case "ecriture", "refuse": L("Le Mac a refusé. Vérifiez que vous avez le droit de modifier ce dossier.")
-        case "sansgit": L("Ce projet n’utilise pas Git, ou Git n’est pas installé.")
+        case "sansgit": L("Ce dépôt n’utilise pas Git, ou Git n’est pas installé.")
         case "nom": L("Ce nom n’est pas possible.")
         case "trop": L("Trop de terminaux sont ouverts. Fermez-en un.")
         case "point": L("Ce point de retour n’est plus gardé.")

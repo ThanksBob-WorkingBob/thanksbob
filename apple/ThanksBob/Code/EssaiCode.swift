@@ -262,7 +262,7 @@ enum EssaiCode {
         guard let f = c.donnees.fils.first(where: { !$0.messages.isEmpty && $0.essaiDe == nil }), let p = c.donnees.projets.first(where: { $0.id == f.projet }) else { return voir("confort : une discussion", false) }
         c.aller(f.id); await c.relire(); var essai = Fil(projet: f.projet); essai.messages = [MessageCode(deMoi: true, texte: "Une autre demande")]; c.donnees.fils.append(essai)
         c.renommer(f.id, "Panier et TVA"); c.changer(f.id) { $0.epingle = true }; c.changer(essai.id) { $0.groupe = "Boutique" }; await photo("rangement")
-        voir("discussion renommée", c.donnees.fils.first { $0.id == f.id }?.titre == "Panier et TVA" && c.groupes == ["Boutique"])
+        voir("discussion renommée", c.donnees.fils.first { $0.id == f.id }?.titre == "Panier et TVA" && c.groupes(nil) == ["Boutique"])
         func e() -> Fil { c.donnees.fils.first { $0.id == essai.id } ?? essai }
         c.ranger(essai.id); voir("archivée", !c.visible(e())); c.defaire?(); voir("archive annulée", c.visible(e()))
         c.reporter(essai.id, Date().addingTimeInterval(60)); voir("reportée", !c.visible(e())); c.entretenir(Date().addingTimeInterval(120)); voir("elle revient", c.visible(e()) && e().revient == nil)

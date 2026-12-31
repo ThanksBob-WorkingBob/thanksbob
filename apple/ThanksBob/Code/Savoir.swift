@@ -162,7 +162,6 @@ extension Chantier {
     /// Les règles de la personne, puis celles que chaque dépôt écrit pour les IA.
     func regles(_ f: Fil) async -> String {
         var t = (donnees.regles ?? "").trimmingCharacters(in: .whitespacesAndNewlines); if !t.isEmpty { t = "\n\n" + L("Règles de la personne :") + "\n" + String(t.prefix(8000)) }
-        if let q = donnees.projets.first(where: { $0.id == f.projet })?.consignes { t += "\n\n" + L("Consignes de la personne pour ce projet :") + "\n" + q.prefix(2000) }
         if aise.sansregles != true { for (pre, p) in lieux(f) {
             let l: [Lecture] = (try? await Liaison.commune.faire(.lire(p.chemin, ["AGENTS.md", "CLAUDE.md", ".cursorrules"]))) ?? []
             if let h = l.compactMap(\.h).first(where: { !$0.isEmpty }) { t += "\n\n" + L("Règles écrites dans le dépôt \(p.nom)\(pre.isEmpty ? "" : " (\(pre))") :") + "\n" + String(h.prefix(16000)) }
@@ -180,6 +179,7 @@ extension Chantier {
     /// Les outils ajoutés à ceux des fichiers.
     func outilsPlus(_ f: Fil, _ x: IA, _ competences: [(c: Savoir.Competence, dit: String)]) -> [OutilIA] {
         var l = aise.sansindex == true ? [] : [OutilIA(nom: "chercher_sens", dit: "Find the passages of the project that do something, described in plain words, when the exact name is unknown. Returns path:lines and the code.", valeurs: [("question", "string", "What the code does.")], voulues: ["question"])]
+        l += outilFichiers(f)
         let docs = Savoir.docs(donnees.docs ?? "")
         if !docs.isEmpty { l.append(OutilIA(nom: "documentation", dit: "Read the documentation chosen by the person: \(docs.map(\.nom).joined(separator: ", ")). Returns the closest extracts.", valeurs: [("nom", "string", "Name from the list."), ("question", "string", "What to look for.")], voulues: ["nom", "question"])) }
         if !competences.isEmpty { l.append(OutilIA(nom: "competence", dit: "Read a skill written for this project before doing the task it covers:\n" + competences.map { "- \($0.c.nom): \($0.dit)" }.joined(separator: "\n"), valeurs: [("nom", "string", "Name from the list.")], voulues: ["nom"])) }
@@ -193,6 +193,7 @@ extension Chantier {
         switch n {
         case "chercher_sens":
             let q = a["question"]?.string ?? ""; note(Etape(.cherche, q)); return try await passages(f, q)
+        case "classeur_fichier": note(Etape(.lu, a["nom"]?.string ?? "")); return try lireFichier(f, a)
         case "documentation":
             guard let d = Savoir.docs(donnees.docs ?? "").first(where: { $0.nom == a["nom"]?.string }) else { throw Atelier.Panne("No documentation has this name.") }
             note(Etape(.lu, d.nom)); return try await lireDoc(d, a["question"]?.string ?? "")
@@ -261,12 +262,16 @@ extension Chantier {
         while !Task.isCancelled { partir(); entretenir(); try? await Task.sleep(for: souffle) }
     }
     /// Une tâche lancée tout de suite, sans changer son prochain départ.
-    func lancerTache(_ t: Tache) { guard donnees.projets.contains(where: { $0.id == t.projet }) else { return }; let f = Fil(projet: t.projet); donnees.fils.append(f); envoyer(t.demande, dans: f.id); aller(f.id) }
+    func lancerTache(_ t: Tache) { if let f = passage(t) { aller(f) } }
+    /// Un passage : sa discussion se range avec la tâche.
+    @discardableResult private func passage(_ t: Tache) -> UUID? {
+        guard projet(t.projet) != nil, !ias.isEmpty else { return nil }
+        var f = Fil(projet: t.projet); f.tache = t.id; f.classeur = classeur(t.classeur)?.id; f.nom = t.nom; f.cree = Date(); f.modele = classeur(t.classeur)?.ia; donnees.fils.append(f); envoyer(t.demande, dans: f.id); return f.id
+    }
     func partir(_ d: Date = Date()) {
         for i in (donnees.taches ?? []).indices where donnees.taches![i].due(d) {
             let t = donnees.taches![i]; donnees.taches![i].partie(d)
-            guard donnees.projets.contains(where: { $0.id == t.projet }), !ias.isEmpty else { continue }
-            let f = Fil(projet: t.projet); donnees.fils.append(f); envoyer(t.demande, dans: f.id); annonce = L("Demande programmée lancée : \(String(t.demande.prefix(50)))")
+            guard passage(t) != nil else { continue }; annonce = L("Demande programmée lancée : \(String(t.demande.prefix(50)))")
         }
     }
 

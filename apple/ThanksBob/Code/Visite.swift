@@ -6,7 +6,7 @@ import SwiftUI
 // Elle va d'elle-même d'un écran à l'autre, puis revient à l'accueil. La même que docs/js/visite.js, avec ce que l'application Mac sait faire. Thanks Bob n'en a pas (demande du propriétaire).
 
 /// Un endroit que la visite peut éclairer.
-enum Repere: Int { case projet, accord, saisie, ajouter, ia, recherche, panneau, terminal, usage, couleurs, prive, revoir }
+enum Repere: Int { case projet, accord, saisie, ajouter, ia, recherche, classeurs, panneau, terminal, usage, couleurs, prive, revoir }
 
 /// Où sont ces endroits, à l'instant même : une vue invisible posée derrière chacun donne sa place, même si la page défile.
 @MainActor
@@ -42,14 +42,14 @@ struct EtapeVisite {
         let l: [(String, [(Ecran, Repere?, String, String, BobQuiMontre.Pose)])] = [
             (L("Pour commencer"), [
                 (.accueil, nil, L("Bienvenue chez Working Bob"), L("Je suis Bob. Je vous montre l’essentiel, écran par écran."), .salut),
-                (.accueil, .projet, L("Choisissez votre projet"), L("C’est le dossier de votre Mac où se trouve votre code. Bob travaille dans ce dossier."), .cherche),
+                (.accueil, .projet, L("Choisissez votre dépôt"), L("C’est le dossier de votre Mac où se trouve votre code. Bob travaille dans ce dossier."), .cherche),
                 (.accueil, .accord, L("Gardez la main"), L("Bob demande votre accord avant d’écrire dans vos fichiers. Vous pouvez aussi le laisser écrire directement."), .calme),
                 (.accueil, .saisie, L("Dites ce que vous voulez"), L("Écrivez-le avec vos mots : une idée, une panne à réparer, une question. Inutile de parler comme un développeur."), .tape),
                 (.accueil, .ajouter, L("Montrez au lieu d’expliquer"), L("Un document ou un fichier de code : ajoutez-le à votre message."), .surprise),
                 (.accueil, .ia, L("Choisissez l’IA"), L("Celle de ce Mac est gratuite. Reliez Claude ou GPT pour les gros travaux. Avec Auto, Bob prend la moins chère qui suffit."), .pense),
             ]),
             (L("Travailler avec Bob"), [
-                (.accueil, .recherche, L("Retrouvez vos discussions"), L("Elles se rangent toutes seules par projet, juste en dessous. Cherchez un mot pour en retrouver une."), .ecoute),
+                (.accueil, .recherche, L("Retrouvez vos discussions"), L("Elles se rangent toutes seules par classeur et par dépôt, juste en dessous. Cherchez un mot pour en retrouver une."), .ecoute),
                 (.panneau, .panneau, L("Regardez ce que Bob change"), L("Ce panneau montre les fichiers, chaque modification et votre site en direct. Vous pouvez toujours revenir en arrière."), .calme),
                 (.accueil, .terminal, L("Ouvrez le terminal"), L("Vos commandes, sans quitter Bob. Si l’une échoue, il peut la corriger."), .sabre),
                 (.usage, .usage, L("Surveillez vos dépenses"), L("Le coût estimé de chaque IA, par jour, par semaine ou par mois. Vous pouvez fixer une limite."), .court),
@@ -58,7 +58,7 @@ struct EtapeVisite {
                 (.reglages, .couleurs, L("Changez de décor"), L("Clair, sombre, et plusieurs thèmes. Le changement se voit tout de suite."), .tourne),
                 (.reglages, .prive, L("Sachez où vont vos données"), L("Vos discussions restent sur ce Mac. Si vous reliez Claude ou GPT, vos messages et les fichiers utiles leur sont envoyés."), .dodo),
                 (.reglages, .revoir, L("Un trou de mémoire ?"), L("La visite vous attend ici, dans les réglages."), .clin),
-                (.accueil, nil, L("À vous de jouer"), L("Ouvrez un projet et posez votre première question. Bob s’occupe du reste."), .joie),
+                (.accueil, nil, L("À vous de jouer"), L("Ouvrez un dépôt et posez votre première question. Bob s’occupe du reste."), .joie),
             ]),
         ]
         return l.flatMap { c, e in e.map { EtapeVisite(chapitre: c, ecran: $0.0, repere: $0.1, titre: $0.2, texte: $0.3, pose: $0.4) } }

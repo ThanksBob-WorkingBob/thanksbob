@@ -119,8 +119,8 @@ extension View {
     /// `plein` : un fond sous le texte, pour rester lisible au-dessus d'une page ou d'une image blanche.
     /// Liquid Glass, pour ce qui flotte au-dessus du contenu : le menu, les barres, la zone de texte, les cartes.
     func verre(_ coins: CGFloat = 20, teinte: Color? = nil, plein: Double = 0) -> some View { let o = max(plein, TeinteMac.commun.opacite); return environment(\.surVerre, true).background { if o > 0 { RoundedRectangle(cornerRadius: coins, style: .continuous).fill(Palette.nuit.opacity(o)) } }.glassEffect(.regular.tint(teinte ?? (Palette.t.clair ? nil : Color.white.opacity(0.07))), in: .rect(cornerRadius: coins, style: .continuous)).overlay { RoundedRectangle(cornerRadius: coins, style: .continuous).strokeBorder(Palette.encre.opacity(0.09)).allowsHitTesting(false) } }
-    /// Une carte du contenu, ou un champ : jamais en verre, juste un voile.
-    func cadre(_ fond: Color = Palette.carte, coins: CGFloat = 14) -> some View { background(fond.opacity(0.72), in: .rect(cornerRadius: coins, style: .continuous)).overlay { RoundedRectangle(cornerRadius: coins, style: .continuous).strokeBorder(Palette.trait.opacity(0.6)) } }
+    /// Une carte du contenu, ou un champ : jamais en verre, juste un voile. Aucun contour (demande du propriétaire) : un bloc se voit à son fond.
+    func cadre(_ fond: Color = Palette.carte, coins: CGFloat = 14) -> some View { background(fond.opacity(0.72), in: .rect(cornerRadius: coins, style: .continuous)) }
 }
 /// Le bouton principal : du verre teinté. Sur une plaque de verre, il est plein.
 struct Premier: ButtonStyle {
@@ -194,7 +194,7 @@ extension Auto {
         case .court: L("Demande courte.")
         case .simple: L("Petite tâche : traduire, renommer, résumer…")
         case .travail: L("Il faut créer, corriger ou expliquer.")
-        case .complexe: L("Gros travail : conception, sécurité, tout un projet…")
+        case .complexe: L("Gros travail : conception, sécurité, tout un dépôt…")
         case .code: L("Elle contient du code.")
         case .etapes: L("Elle a plusieurs étapes ou plusieurs fichiers.")
         case .long: L("Le texte est long.")

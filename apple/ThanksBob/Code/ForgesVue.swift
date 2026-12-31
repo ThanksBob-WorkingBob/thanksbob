@@ -86,7 +86,7 @@ struct ForgesVue: View {
     }
     private func partir(_ s: SujetForge, _ m: String) async {
         do { try await Self.client(s.forge, c).fusionner(s, methode: m); c.annonce = L("Pull request fusionnée"); await charger() } catch {
-            let refus = ["400", "405", "409", "422"].contains((error as? Atelier.Panne)?.dit ?? ""); c.annonce = refus ? L("\(s.forge.nom) refuse cette fusion : une relecture ou une vérification manque peut-être, ou cette méthode n’est pas permise dans ce projet.") : Self.motif(error, s.forge)
+            let refus = ["400", "405", "409", "422"].contains((error as? Atelier.Panne)?.dit ?? ""); c.annonce = refus ? L("\(s.forge.nom) refuse cette fusion : une relecture ou une vérification manque peut-être, ou cette méthode n’est pas permise dans ce dépôt.") : Self.motif(error, s.forge)
         }
     }
 }

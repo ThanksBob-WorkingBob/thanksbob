@@ -4,6 +4,8 @@ import Foundation
 public struct Tache: Codable, Hashable, Sendable, Identifiable {
     public enum Rythme: String, Codable, CaseIterable, Sendable { case une, jour, semaine, heures }
     public var id = UUID(), projet: UUID, demande: String, rythme: Rythme, heure: Int, minute: Int, toutes: Int?, active = true, prochain: Date?, dernier: Date?
+    /// Le classeur où se rangent ses passages, et son nom court.
+    public var classeur: UUID?, nom: String?
     public init(projet: UUID, demande: String, rythme: Rythme, heure: Int, minute: Int, toutes: Int? = nil) { self.projet = projet; self.demande = demande; self.rythme = rythme; self.heure = heure; self.minute = minute; self.toutes = toutes }
     /// Le prochain départ après une date. « semaine » : du lundi au vendredi.
     public func suivant(apres d: Date, _ c: Calendar = .current) -> Date {

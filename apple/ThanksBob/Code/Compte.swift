@@ -102,6 +102,10 @@ final class CompteMac: NSObject, ASWebAuthenticationPresentationContextProviding
     func validerFacteur(_ id: String, _ code: String) async throws { let d = try await moi("factors/\(id)/challenge", "POST", [:]); try ranger(try await moi("factors/\(id)/verify", "POST", ["challenge_id": .texte(d["id"]?.string ?? ""), "code": .texte(code)]), deux: true) }
     func retirerFacteur(_ id: String) async throws { _ = try await moi("factors/" + id, "DELETE"); if var x = s { x.deux = nil; x.attend = nil; s = x } }
 
+    /// Une fonction de la base. Rend « 404 » si le serveur ne la connaît pas.
+    func rpc(_ n: String, _ a: [(String, J)] = []) async throws -> J { try await aller("/rest/v1/rpc/" + n, "POST", .objet(a), cle: try await jeton()).j }
+    var numero: String? { s.flatMap { Self.dedans($0.cle)["sub"]?.string } }
+
     // MARK: Synchronisation
 
     private func ligne() async throws -> (version: Int, donnees: String)? { let l = try await aller("/rest/v1/synchro?select=version,donnees", cle: try await jeton()).j.array?.first; return l.map { ($0["version"]?.int ?? 0, $0["donnees"]?.string ?? "") } }
@@ -120,11 +124,12 @@ final class CompteMac: NSObject, ASWebAuthenticationPresentationContextProviding
     private func ici(_ e: Etat) -> (r: [String: String], m: [Synchro.Memoire]) {
         guard let a = c?.aise else { return ([:], []) }; let t = { (x: String?) in J.texte(x ?? "").ecrit }
         var r = ["lg": t(a.longueur), "ton": t(a.ton), "tu": a.tu == true ? "true" : "false", "ncode": t(a.souhaits)]; if let p = a.prenom, !p.isEmpty { r["n"] = t(p) }
-        return (r, e.donnees.souvenirs.map { .init(u: $0.id.uuidString.lowercased(), t: $0.texte) })
+        return (r, e.donnees.souvenirs.filter { $0.classeur == nil }.map { .init(u: $0.id.uuidString.lowercased(), t: $0.texte) })
     }
     /// Un échange complet, à la fois.
     func echanger() async {
         guard !occupe, let k = copie, connecte, let c else { return }; let e = c.etat; occupe = true; vu = Date(); defer { occupe = false }
+        await c.noterOrigines()
         do {
             guard Self.dedans(try await jeton())["sub"]?.string == k.uid else { erreur = "compte"; return }
             for _ in 0..<4 {
@@ -138,20 +143,24 @@ final class CompteMac: NSObject, ASWebAuthenticationPresentationContextProviding
                 for n in ["note", "garde", "wid"] { r[n] = lr[n] }
                 let mot = { (n: String) -> String? in r[n].flatMap(J.lire)?.string.flatMap { $0.isEmpty ? nil : $0 } }
                 var a = c.aise; a.longueur = mot("lg"); a.ton = mot("ton"); a.tu = r["tu"] == "true" ? true : nil; a.souhaits = mot("ncode"); a.prenom = mot("n"); if a != c.aise { c.aise = a }
-                let sv = m.map { x in Souvenir(id: UUID(uuidString: x.u) ?? UUID(), texte: x.t) }; if sv != e.donnees.souvenirs { e.donnees.souvenirs = sv }
+                let sv = m.map { x in Souvenir(id: UUID(uuidString: x.u) ?? UUID(), texte: x.t) } + e.donnees.souvenirs.filter { $0.classeur != nil }; if sv != e.donnees.souvenirs { e.donnees.souvenirs = sv }
                 let g = r.filter { !Self.vide.contains($0.value) }, pareil = la != nil && g == lr.filter { !Self.vide.contains($0.value) } && Set(m.map { $0.u + $0.t }) == Set(lm.map { $0.u + $0.t })
+                // Les classeurs. Ceux que ce Mac ne suit plus passent tels quels.
+                let non = Set((c.donnees.nonSuivis ?? []).map { $0.id.uuidString.lowercased() }), lc = x["cls"]?.array, passe = (lc ?? []).filter { non.contains($0.u.lowercased()) }, suivis = (lc ?? []).filter { !non.contains($0.u.lowercased()) }
+                let ic = c.classeursQuiVoyagent, rc = lc == nil ? ic : Synchro.reunir(b?.cls ?? [:], ic, suivis, deux: Synchro.deuxClasseurs).map(\.x)
+                c.recevoirClasseurs(rc); let dc = c.classeursQuiVoyagent, marques = { (l: [J]) in Dictionary(l.map { ($0.u, $0.marque) }, uniquingKeysWith: { a, _ in a }) }
                 ailleurs = chats
-                if !pareil {
-                    let d = J.objet([("v", .nombre("1")), ("reglages", .objet(r.sorted { $0.key < $1.key }.compactMap { k, v in J.lire(v).map { (k, $0) } })), ("chats", .liste(chats)), ("mem", .liste(m.map { ["u": .texte($0.u), "t": .texte($0.t)] } + pour))])
+                if !pareil || marques(dc) != marques(suivis) {
+                    let d = J.objet([("v", .nombre("1")), ("cls", .liste(dc + passe)), ("reglages", .objet(r.sorted { $0.key < $1.key }.compactMap { k, v in J.lire(v).map { (k, $0) } })), ("chats", .liste(chats)), ("mem", .liste(m.map { ["u": .texte($0.u), "t": .texte($0.t)] } + pour))])
                     if try await !ecrire(Synchro.chiffrer(d.ecrit, k.code, k.uid), l?.version) { continue }
                 }
-                var n = Synchro.Base(); n.reglages = r; n.mem = Dictionary(m.map { ($0.u, $0.t) }, uniquingKeysWith: { a, _ in a }); if copie?.code == k.code { copie?.base = n; copie?.le = Date() }; erreur = ""; return
+                var n = Synchro.Base(); n.reglages = r; n.cls = marques(dc); n.mem = Dictionary(m.map { ($0.u, $0.t) }, uniquingKeysWith: { a, _ in a }); if copie?.code == k.code { copie?.base = n; copie?.le = Date() }; erreur = ""; return
             }
             erreur = "occupe"
         } catch { erreur = (error as? Atelier.Panne)?.code == "code" ? "code" : "reseau" }
     }
     /// Une fois par minute, tant que l'application est ouverte.
-    func suivre() async { if copie != nil, Date().timeIntervalSince(vu) > 55 { await echanger() } }
+    func suivre() async { if copie != nil, Date().timeIntervalSince(vu) > 55 { await echanger() }; if let c { await PartageClasseurs.commun.passer(c) } }
     var dit: String {
         switch erreur {
         case "": copie?.le.map { L("Dernière copie : \($0.formatted(.dateTime.day().month(.wide).hour().minute())).") } ?? L("Première copie en attente.")
@@ -327,7 +336,9 @@ private struct SynchroVue: View {
     var body: some View {
         let k = c.compte
         Feuille(L("Synchronisation"), large: 500) {
-            if let x = k.copie, !attend { Text(k.dit); Text(L("Votre code, pour vos autres appareils :")).foregroundStyle(Palette.doux); montre(x.code); copier(x.code) }
+            if let x = k.copie, !attend { Text(k.dit); Text(L("Votre code, pour vos autres appareils :")).foregroundStyle(Palette.doux); montre(x.code); copier(x.code)
+                if let l = c.donnees.nonSuivis, !l.isEmpty { Text(L("Classeurs qui ne viennent pas sur cet appareil :")).foregroundStyle(Palette.doux); ForEach(l) { y in Button(L("Suivre à nouveau \(y.nom)")) { c.donnees.nonSuivis?.removeAll { $0.id == y.id }; Task { await k.echanger() } }.buttonStyle(Second()) } }
+            }
             else {
                 switch pas {
                 case .debut: Text(L("Retrouvez vos souvenirs, vos discussions et vos réglages sur vos autres appareils. Tout est chiffré avec un code que vous seul connaissez.")); Text(L("Une discussion sur un dossier de ce Mac reste sur ce Mac. Vos IA installées, vos images et vos clés ne sont pas copiées.")).foregroundStyle(Palette.doux)
@@ -358,7 +369,7 @@ private struct AilleursVue: View {
     @Environment(\.dismiss) private var fermer
     var body: some View {
         Feuille(L("Discussions de vos autres appareils")) {
-            Text(L("Ouvrir en fait une copie dans le projet choisi. L’original ne change pas.")).foregroundStyle(Palette.doux)
+            Text(L("Ouvrir en fait une copie dans le dépôt choisi. L’original ne change pas.")).foregroundStyle(Palette.doux)
             ScrollView { VStack(spacing: 2) { ForEach(Array(c.compte.ailleurs.reversed().prefix(200).enumerated()), id: \.offset) { _, x in LigneMenu("bubble.left", c.voile(x["t"]?.string ?? "")) { fermer(); c.reprendreAilleurs(x) } } } }.frame(maxHeight: 380)
         } bas: { Button(L("Fermer")) { fermer() }.buttonStyle(Second()).keyboardShortcut(.cancelAction) }
     }

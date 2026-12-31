@@ -272,7 +272,7 @@ extension Chantier {
         case .projet: return dit(L("Un projet n’est pas un dépôt. Pour ouvrir du code, dites « dépôt »."))
         case .neuve(let d, let b):
             let p = d.isEmpty ? projet ?? donnees.projets.last : trouver(d); guard let p else { return dit(d.isEmpty ? L("Ouvrez d’abord un dépôt.") : L("Je ne trouve pas le dépôt « \(d) ».")) }
-            nouveau(p.id); return b.isEmpty ? dit(L("Nouvelle session dans \(p.nom).")) : await changer(b, neuve: false)
+            nouveau(p.id); return b.isEmpty ? dit(L("Nouvelle discussion dans \(p.nom).")) : await changer(b, neuve: false)
         case .depot(let d, let b): guard let p = trouver(d) else { return dit(L("Je ne trouve pas le dépôt « \(d) »."))}; nouveau(p.id); return b.isEmpty ? dit(L("Dépôt \(p.nom).")) : await changer(b, neuve: false)
         case .ajoute(let d):
             guard let p = trouver(d) else { return dit(L("Je ne trouve pas le dépôt « \(d) ».")) }; guard let f = fil else { return dit(L("Ouvrez d’abord un dépôt.")) }

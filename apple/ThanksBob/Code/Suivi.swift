@@ -27,13 +27,13 @@ extension Signe {
     var nom: String {
         switch self {
         case .run: L("En cours"); case .quest: L("Attend votre réponse"); case .ok: L("C’est bon"); case .rate: L("Pas bon"); case .cle: L("Attend votre accord"); case .plan: L("Plan à valider"); case .oeil: L("Fichiers à relire"); case .stop: L("Arrêté par vous"); case .lune: L("Reprend plus tard"); case .sable: L("En file")
-        case .bulle: L("Sans dépôt"); case .dossier: L("Dossier sans Git"); case .branche: L("Branche"); case .copie: L("Copie à part"); case .brouillon: L("Pull request en brouillon"); case .ouverte: L("Pull request ouverte"); case .verif: L("Vérifications"); case .prete: L("Prête à fusionner"); case .conflit: L("En conflit"); case .fusion: L("Fusionnée"); case .fermee: L("Fermée sans fusion")
+        case .bulle: L("Sans dépôt"); case .dossier: L("Dossier sans Git"); case .branche: L("Branche"); case .copie: L("Worktree"); case .brouillon: L("Pull request en brouillon"); case .ouverte: L("Pull request ouverte"); case .verif: L("Vérifications"); case .prete: L("Prête à fusionner"); case .conflit: L("En conflit"); case .fusion: L("Fusionnée"); case .fermee: L("Fermée sans fusion")
         }
     }
     var dit: String {
         switch self {
-        case .run: L("L’IA travaille."); case .quest: L("L’IA vous a posé une question."); case .ok: L("Terminé, et vous ne l’avez pas encore ouvert."); case .rate: L("L’IA n’a pas pu finir."); case .cle: L("L’IA est arrêtée tant que vous ne cliquez pas."); case .plan: L("Bob a proposé un plan. Rien n’est changé."); case .oeil: L("Des changements attendent votre accord."); case .stop: L("Vous avez appuyé sur Stop."); case .lune: L("Limite de l’IA atteinte : Bob réessaie seul."); case .sable: L("Attend que l’autre session ait fini.")
-        case .bulle: L("Une simple discussion."); case .dossier: L("Pas de branche ici."); case .branche: L("Le travail est sur une branche."); case .copie: L("La session a sa propre copie du dépôt."); case .brouillon: L("Proposée, pas encore finie."); case .ouverte: L("Proposée sur GitHub."); case .verif: L("Des essais tournent encore ou ne passent pas."); case .prete: L("Tout est passé, sans conflit."); case .conflit: L("Quelqu’un a changé les mêmes lignes."); case .fusion: L("Le travail est dans la branche visée."); case .fermee: L("La proposition n’a pas été gardée.")
+        case .run: L("L’IA travaille."); case .quest: L("L’IA vous a posé une question."); case .ok: L("Terminé, et vous ne l’avez pas encore ouvert."); case .rate: L("L’IA n’a pas pu finir."); case .cle: L("L’IA est arrêtée tant que vous ne cliquez pas."); case .plan: L("Bob a proposé un plan. Rien n’est changé."); case .oeil: L("Des changements attendent votre accord."); case .stop: L("Vous avez appuyé sur Stop."); case .lune: L("Limite de l’IA atteinte : Bob réessaie seul."); case .sable: L("Attend que l’autre discussion ait fini.")
+        case .bulle: L("Une simple discussion."); case .dossier: L("Pas de branche ici."); case .branche: L("Le travail est sur une branche."); case .copie: L("La discussion a sa propre copie du dépôt."); case .brouillon: L("Proposée, pas encore finie."); case .ouverte: L("Proposée sur GitHub."); case .verif: L("Des essais tournent encore ou ne passent pas."); case .prete: L("Tout est passé, sans conflit."); case .conflit: L("Quelqu’un a changé les mêmes lignes."); case .fusion: L("Le travail est dans la branche visée."); case .fermee: L("La proposition n’a pas été gardée.")
         }
     }
 }
@@ -103,6 +103,8 @@ extension Chantier {
 struct LigneFil: View {
     @Environment(Chantier.self) private var c
     let f: Fil
+    /// Ce que la recherche a trouvé dans ses messages.
+    var extrait: String? = nil
     @State private var dessus = false
     /// Le temps passé, comme sur PC.
     static func depuis(_ d: Date) -> String {
@@ -111,7 +113,7 @@ struct LigneFil: View {
     }
     var body: some View {
         let sans = c.aise.lignefil ?? [], plus = c.aise.lignefilplus ?? [], ia = c.ia(f.dernierModele)?.nom, e = sans.contains("etat") ? nil : c.etat(f), choisie = c.page == .fil(f.id)
-        let bas = [plus.contains("branche") ? f.surBranche : nil, plus.contains("ia") ? ia : nil].compactMap { $0 }.joined(separator: " · ")
+        let bas = extrait ?? [c.aise.lignes == "d" ? c.projet(f.projet).map { c.souche($0).nom } : nil, plus.contains("branche") || c.aise.lignes == "d" ? f.surBranche : nil, plus.contains("ia") ? ia : nil].compactMap { $0 }.joined(separator: " · ")
         Button { c.changer(f.id) { $0.revient = nil }; c.aller(f.id) } label: {
             HStack(spacing: 8) {
                 if !sans.contains("logo") { SigneVue(s: c.branche(f)) }
@@ -144,11 +146,11 @@ struct DetailsVue: View {
                     if let x { Label(x.surCeMac ? L("Reste sur cet appareil") : L("Envoyé à \(x.abo?.chez ?? x.chez?.nom ?? x.nom)"), systemImage: x.surCeMac ? "lock.shield" : "cloud").foregroundStyle(Palette.doux) }
                 }
                 if !sans.contains("projet"), let p {
-                    titre(L("Projet")); Label { Text(c.voile(p.chemin)).lineLimit(2).truncationMode(.middle) } icon: { Image(systemName: p.image) }.help(p.chemin)
+                    titre(L("Dépôt")); Label { Text(c.voile(p.chemin)).lineLimit(2).truncationMode(.middle) } icon: { Image(systemName: p.image) }.help(p.chemin)
                     geste("arrow.up.forward.app", L("Ouvrir le dossier")) { NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: p.chemin) }
                     if let g = c.git, c.projet?.id == p.id { geste("arrow.triangle.branch", (g.branche ?? "?") + (g.fichiers.isEmpty ? "" : " · \(g.fichiers.count)")) { c.donnees.droite = true; c.volet = .modifications } }
                     if let u = fil.pr.flatMap(URL.init(string:)) { HStack { SigneVue(s: c.branche(fil)); Link(L("Pull request"), destination: u) } }
-                    geste("gearshape", L("Régler ce projet")) { fermer(); c.regle = p }
+                    geste("gearshape", L("Régler ce dépôt")) { fermer(); c.regle = p }
                 }
                 if !sans.contains("scripts"), let p {
                     titre(L("Scripts"))
@@ -180,14 +182,14 @@ struct RegleProjet: View {
     @State var p: Projet
     private static let images = ["folder", "chevron.left.forwardslash.chevron.right", "globe", "iphone", "server.rack", "sparkles", "heart", "cube", "paintpalette", "bubble.left"]
     var body: some View {
-        Feuille(L("Régler ce projet")) {
+        Feuille(L("Régler ce dépôt")) {
             Form {
                 TextField(L("Nom"), text: $p.nom, prompt: Text((p.chemin as NSString).lastPathComponent))
                 LabeledContent(L("Icône")) { HStack(spacing: 2) { ForEach(Self.images, id: \.self) { i in Bouton(i, i, actif: p.image == i) { p.icone = i == "folder" ? nil : i } } } }
                 Picker(L("IA de départ"), selection: $p.ia) { Text(L("Comme partout")).tag(String?.none); ForEach(c.ias) { Text($0.nom).tag(Optional($0.id)) } }
                 Picker(L("Accès de Bob"), selection: $p.direct) { Text(L("Demander")).tag(false); Text(L("Écrire directement")).tag(true) }
-                VStack(alignment: .leading) { Text(L("Consignes")); TextField("", text: Binding { p.consignes ?? "" } set: { p.consignes = $0.isEmpty ? nil : String($0.prefix(2000)) }, prompt: Text(L("Par exemple : ce projet s’écrit en TypeScript")), axis: .vertical).labelsHidden().accessibilityLabel(L("Consignes")).lineLimit(3...8) }
-                Text(L("Ce qui suit ne vaut que pour ce projet, sur cet ordinateur.")).font(.callout).foregroundStyle(.secondary)
+                VStack(alignment: .leading) { Text(L("Instructions")); TextField("", text: Binding { p.consignes ?? "" } set: { p.consignes = $0.isEmpty ? nil : String($0.prefix(2000)) }, prompt: Text(L("Par exemple : ce dépôt s’écrit en TypeScript")), axis: .vertical).labelsHidden().accessibilityLabel(L("Instructions")).lineLimit(3...8) }
+                Text(L("Ce qui suit ne vaut que pour ce dépôt, sur cet ordinateur.")).font(.callout).foregroundStyle(.secondary)
             }
             .formStyle(.grouped).scrollContentBackground(.hidden).frame(height: 400)
         } bas: {
@@ -263,7 +265,7 @@ struct SuiviVue: View {
                 Picker(L("État"), selection: Binding { g.vue.ferme } set: { g.vue.ferme = $0; Task { await g.charger() } }) { Text(prs ? L("Ouvertes") : L("Ouverts")).tag(false); Text(prs ? L("Fermées") : L("Fermés")).tag(true) }.pickerStyle(.inline)
                 Picker(L("Genre"), selection: $g.vue.genre) { ForEach(genres, id: \.0) { Text($0.1).tag($0.0) } }.pickerStyle(.inline)
             }.modifier(Pastille())
-            Menu(g.vue.projet.isEmpty ? L("Projets") : g.vue.projet) { Picker(L("Projets"), selection: $g.vue.projet) { Text(L("Tous les projets")).tag(""); ForEach(Array(Set(tous.map(\.depot))).sorted(), id: \.self) { Text($0).tag($0) } }.pickerStyle(.inline) }.modifier(Pastille())
+            Menu(g.vue.projet.isEmpty ? L("Dépôts") : g.vue.projet) { Picker(L("Dépôts"), selection: $g.vue.projet) { Text(L("Tous les dépôts")).tag(""); ForEach(Array(Set(tous.map(\.depot))).sorted(), id: \.self) { Text($0).tag($0) } }.pickerStyle(.inline) }.modifier(Pastille())
             Menu(L("Vues")) {
                 Button(L("Tout voir")) { poser(VueSujets()) }
                 ForEach(g.vues, id: \.nom) { v in Button(v.nom) { poser(v) } }
@@ -273,7 +275,7 @@ struct SuiviVue: View {
         }
         .alert(L("Enregistrer cette vue"), isPresented: $nomme) { TextField(L("Nom"), text: $nom); Button(L("Annuler"), role: .cancel) {}; Button(L("Enregistrer")) { let n = String(nom.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40)); guard !n.isEmpty else { return }; var v = g.vue; v.nom = n; g.vues = Array((g.vues.filter { $0.nom != n } + [v]).suffix(20)); c.annonce = L("Vue enregistrée : \(n)") } } message: { Text(L("La recherche, le tri et les filtres d’aujourd’hui reviennent d’un clic.")) }
         if prs { groupe(L("Créées par moi"), l.filter { $0.auteur == moi }); groupe(L("Autres"), l.filter { $0.auteur != moi }) } else { groupe("GitHub", l) }
-        if l.isEmpty, !g.attend { Text(!tous.isEmpty ? L("Aucun résultat.") : prs ? L("Aucune pull request dans vos projets.") : L("Aucun ticket dans vos projets.")).foregroundStyle(Palette.doux) }
+        if l.isEmpty, !g.attend { Text(!tous.isEmpty ? L("Aucun résultat.") : prs ? L("Aucune pull request dans vos dépôts.") : L("Aucun ticket dans vos dépôts.")).foregroundStyle(Palette.doux) }
         if g.manque { Text(L("GitHub ne donne que les 100 plus récents de chaque compte.")).foregroundStyle(Palette.doux) }
     }
     private func poser(_ v: VueSujets) { let avant = g.vue.ferme; var x = v; x.nom = ""; g.vue = x; if avant != x.ferme { Task { await g.charger() } } }
