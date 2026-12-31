@@ -17,6 +17,7 @@ jobs:
           path: apple/build/SourcePackages
           key: paquets-${{ hashFiles('apple/ThanksBob.xcodeproj/**/Package.resolved', 'apple/*/Package.swift') }}
       - name: Compiler
+        id: compiler
         run: |
           V=$(node ../bureau/version.js wb)
           xcodebuild -project ThanksBob.xcodeproj -scheme ThanksBob -configuration Release -destination 'platform=macOS,arch=arm64' -derivedDataPath build ONLY_ACTIVE_ARCH=YES ARCHS=arm64 MARKETING_VERSION=$V CURRENT_PROJECT_VERSION=$V CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= build > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head -80; exit 1; }
@@ -25,6 +26,7 @@ jobs:
       - name: Essayer les règles
         run: set -o pipefail; swift test --package-path Atelier 2>&1 | tee regles.log | tail -4 || { grep -E "error:" regles.log | sort -u | head -20; exit 1; }
       - name: Essayer Working Bob
+        if: always() && steps.compiler.outcome == 'success'
         run: ./essai-code.sh
       - uses: actions/upload-artifact@v4
         if: always()
