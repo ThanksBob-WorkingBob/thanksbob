@@ -34,7 +34,7 @@ const json = async (u, o = {}) => {
 };
 /** Une panne d'un de ces services, dite simplement. */
 export const dite = (e, n) => e.outil ? e.dit : e.message === 'cle' || e.status === 403 ? L`${n} refuse votre clé. Vérifiez ses droits, ou créez-en une autre.` : e.status === 404 ? L`${n} ne trouve pas cette adresse. Vérifiez-la.` : e.status === 429 ? L`${n} reçoit trop de demandes. Réessayez dans quelques minutes.`
-  : e.status === 405 || e.status === 409 || e.status === 422 || e.status === 400 ? L`${n} refuse cette fusion : une relecture ou une vérification manque peut-être, ou cette méthode n’est pas permise dans ce projet.` : L`${n} ne répond pas. Vérifiez votre connexion et l’adresse.`;
+  : e.status === 405 || e.status === 409 || e.status === 422 || e.status === 400 ? L`${n} refuse cette fusion : une relecture ou une vérification manque peut-être, ou cette méthode n’est pas permise dans ce dépôt.` : L`${n} ne répond pas. Vérifiez votre connexion et l’adresse.`;
 
 const vide = { img: '', labels: [], mots: 0, pour: [], brouillon: false, ferme: false, fusion: false };
 const parmi = async (l, n, f) => { let i = 0; const r = []; await Promise.all(Array.from({ length: Math.min(n, l.length) }, async () => { while (i < l.length) { const k = i++; r[k] = await f(l[k]); } })); return r.flat(); };

@@ -125,21 +125,21 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
     if (dirname(r) === r || r === await realpath(homedir()).catch(() => '')) refus('large');
     const id = numero(r) || randomUUID();
     // Un projet Git peut contenir des programmes qui se lancent seuls : ils ne tournent qu'avec cet accord.
-    const ok = await suivi(r) && (connus[id]?.git || (await demander({ type: 'question', message: L`Faites-vous confiance à ce dossier ?`, detail: r + '\n\n' + L`Il utilise Git, qui peut lancer des programmes rangés dans le projet. Dites oui si vous l’avez créé ou si vous connaissez son auteur.`, buttons: [L`Oui`, L`Ouvrir sans Git`] })).response === 0);
+    const ok = await suivi(r) && (connus[id]?.git || (await demander({ type: 'question', message: L`Faites-vous confiance à ce dossier ?`, detail: r + '\n\n' + L`Il utilise Git, qui peut lancer des programmes rangés dans le dépôt. Dites oui si vous l’avez créé ou si vous connaissez son auteur.`, buttons: [L`Oui`, L`Ouvrir sans Git`] })).response === 0);
     connus[id] = { ...connus[id], c: r, git: !!ok, le: Date.now() }; noter();
     return { id, nom: basename(r) };
   };
   const ou = () => app.getPath('userData'), oui = async ({ message, detail, oui }) => (await demander({ type: 'question', message, detail, buttons: [oui, L`Annuler`], defaultId: 1 })).response === 0;
   const porte = portail({ L, ou, demander: oui, dire, tunnel: p => bras.F.tunnel(p) }), bras = machine({ L, ou, demander: oui, dire: d => { if (d.tunnel) porte.tunnelFini(d.tunnel); dire(d); } });
   const soin = entretien({ L, app, shell, ou, demander: oui, permis: () => accords.permis('ecran'), marches: () => ({ ia: marches.size, terminaux: ttys.size, sites: serveurs.size }) });
-  const reprise = reprises({ mcpajoute: bras.F.mcpajoute, accepter, accord: () => accords.demande('reprises', L`Lire les réglages de Claude Code et de Codex ?`, L`Pour retrouver vos serveurs MCP, vos projets et vos discussions. Working Bob ne change rien à leurs fichiers.`, L`Autoriser`) });
+  const reprise = reprises({ mcpajoute: bras.F.mcpajoute, accepter, accord: () => accords.demande('reprises', L`Lire les réglages de Claude Code et de Codex ?`, L`Pour retrouver vos serveurs MCP, vos dépôts et vos discussions. Working Bob ne change rien à leurs fichiers.`, L`Autoriser`) });
   /** Le chiffrement de l'ordinateur, pour les clés que la page ne doit pas relire. */
   const coffrePC = { sur: () => safeStorage.isEncryptionAvailable() && (process.platform !== 'linux' || safeStorage.getSelectedStorageBackend() !== 'basic_text'), chiffrer: t => safeStorage.encryptString(t).toString('base64'), lire: t => safeStorage.decryptString(Buffer.from(t, 'base64')) };
   const essaiConso = !app.isPackaged && /^http:\/\/127\.0\.0\.1:\d+$/.exec(process.env.THANKSBOB_COMPTES || '')?.[0];
   const conso = usage({ ou: () => app.getPath('userData'), stopper, essai: essaiConso, coffre: coffrePC, lancer: (o, cmd, dir, a) => procCli(o, cmd, dir, a, homedir()), dossierDe: (o, dir) => dossierOutil(o, dir, { ...process.env, ...varsCli()[o] }), permis: () => accords.permis('usage'),
     accord: () => accords.demande('usage', L`Compter toute votre utilisation de Claude Code et de Codex ?`, L`Working Bob lit les nombres de tokens dans leurs journaux, sur cet ordinateur, même pour ce que vous faites hors de Working Bob. Vos messages ne sont ni gardés ni envoyés.`, L`Compter`) });
   const gh = githubPC({ ou: () => app.getPath('userData'), ouvrir: u => shell.openExternal(u), dire: d => dire({ gh: d }),
-    demander: async () => (await demander({ type: 'question', message: L`Utiliser le compte GitHub de cet ordinateur ?`, detail: L`Thanks Bob pourra lire vos projets GitHub. Il n’y change rien sans votre accord.`, buttons: [L`Utiliser`, L`Annuler`] })).response === 0 });
+    demander: async () => (await demander({ type: 'question', message: L`Utiliser le compte GitHub de cet ordinateur ?`, detail: L`Thanks Bob pourra lire vos dépôts GitHub. Il n’y change rien sans votre accord.`, buttons: [L`Utiliser`, L`Annuler`] })).response === 0 });
 
   // Travail de nuit : chaque serveur est accepté une fois, dans une fenêtre de l'ordinateur. La page ne peut pas en choisir un autre seule.
   // Un serveur loué d'ici, sur le compte Scaleway de la personne : elle a déjà dit oui en le louant. Les essais ont un faux hébergeur.
@@ -148,7 +148,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
     coffre: coffrePC,
     demander: async (message, detail, oui) => (await demander({ type: 'warning', message, detail, buttons: [oui, L`Annuler`], defaultId: 1 })).response === 0 });
   const nuit = serveur({ git, conf: heb.conf });
-  const chez = async (h, p) => { adresse(h, p); if (heb.conf(h)) return true; const u = h + (p ? ':' + p : ''); return accords.demande('nuit-' + u, L`Confier des travaux au serveur ${u} ?`, L`Working Bob s’y connecte avec votre clé SSH, y envoie une copie des projets que vous choisissez et y lance Claude Code ou Codex. Acceptez seulement si ce serveur est à vous.`, L`Autoriser`); };
+  const chez = async (h, p) => { adresse(h, p); if (heb.conf(h)) return true; const u = h + (p ? ':' + p : ''); return accords.demande('nuit-' + u, L`Confier des travaux au serveur ${u} ?`, L`Working Bob s’y connecte avec votre clé SSH, y envoie une copie des dépôts que vous choisissez et y lance Claude Code ou Codex. Acceptez seulement si ce serveur est à vous.`, L`Autoriser`); };
 
   const F = {
     ...vscode({ oui, L }),
@@ -173,7 +173,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
       const m = typeof u === 'string' && u.length < 500 && (/^https:\/\/([\w.-]+(?::\d+)?)\/([\w./~-]+?)(?:\.git)?\/?$/.exec(u.trim()) || /^git@([\w.-]+):([\w./~-]+?)(?:\.git)?$/.exec(u.trim())); if (!m || m[2].split('/').some(x => !x || /^\.+$/.test(x) || x.startsWith('-'))) refus('adresse');
       const base = typeof depart === 'string' && depart.trim() ? resolve(depart.trim().replace(/^~(?=$|[\\/])/, homedir())) : homedir(), d = join(base, ...parHote ? [m[1].replace(':', '-'), ...m[2].split('/')] : [m[2].split('/').at(-1)]);
       if (existsSync(d)) refus('existe');
-      if (!await oui({ message: L`Copier ce projet sur votre ordinateur ?`, detail: u.trim() + '\n' + d, oui: L`Copier` })) return null;
+      if (!await oui({ message: L`Copier ce dépôt sur votre ordinateur ?`, detail: u.trim() + '\n' + d, oui: L`Copier` })) return null;
       await mkdir(dirname(d), { recursive: true }); await git(dirname(d), ['clone', '--', u.trim(), d], { long: 1, env: { GIT_SSH_COMMAND: 'ssh -o BatchMode=yes' } }); return accepter(d);
     },
     /** Une discussion dans sa propre fenêtre ; le canal de mise à jour (principal.js). */
@@ -487,7 +487,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
       const r = id ? await racine(id) : homedir(); if (ttys.size >= 8) refus('trop');
       let pty; try { pty = (await import('node-pty')).default; } catch (e) { console.error(e); refus('sansterm'); }
       // Demandé une seule fois : la réponse est gardée, et se change dans les paramètres.
-      if (!await accords.demande('terminal', L`Ouvrir le terminal de votre ordinateur ?`, L`Ce que vous y tapez agit sur tout l’ordinateur, pas seulement sur un projet. Bob ne peut pas y écrire.`, L`Ouvrir`)) return null;
+      if (!await accords.demande('terminal', L`Ouvrir le terminal de votre ordinateur ?`, L`Ce que vous y tapez agit sur tout l’ordinateur, pas seulement sur un dépôt. Bob ne peut pas y écrire.`, L`Ouvrir`)) return null;
       const env = { ...process.env, TERM_PROGRAM: 'WorkingBob', COLORTERM: 'truecolor' }; for (const k of Object.keys(env)) if (/^(ELECTRON_|THANKSBOB_|NO_COLOR$)/.test(k)) delete env[k];
       if (typeof plus?.tache === 'string' && plus.tache && plus.tache.length <= 20000) env.BOB_TACHE = plus.tache;
       if (OUTILS[plus?.outil] && typeof plus.dir === 'string' && plus.dir.trim()) env[OUTILS[plus.outil].dossier] = resolve(plus.dir.trim().replace(/^~(?=$|[\\/])/, homedir()));

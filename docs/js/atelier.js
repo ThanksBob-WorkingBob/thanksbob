@@ -24,7 +24,7 @@ import { PONT, pont, revenir, ecrire, secret, parBob } from './dossier.js';
 
 const c_ = encodeURIComponent, d_ = decodeURIComponent, nomDe = p => p.split('/').at(-1);
 export const COMMANDES = () => [
-  ['expliquer', L`Explique ce projet`, L`Explique ce projet : à quoi il sert, comment il est rangé et par où commencer.`],
+  ['expliquer', L`Explique ce dépôt`, L`Explique ce dépôt : à quoi il sert, comment il est rangé et par où commencer.`],
   ['revue', L`Relit le code et signale les problèmes`, L`Relis le code et dis ce qui peut poser problème, du plus grave au moins grave. Ne modifie rien.`],
   ['corriger', L`Cherche et corrige une erreur`, L`Cherche l’erreur suivante, trouve sa cause et corrige-la : `],
   ['tester', L`Écrit des essais`, L`Écris des essais pour `],
@@ -55,7 +55,7 @@ export function atelier(o, E) {
   const dire = e => { console.error(e); toast(e.dit || L`L’ordinateur n’a pas pu le faire.`); };
   /** Le nom de la branche. Hors de toute branche (« detached HEAD »), la version sur laquelle le dossier se trouve. */
   /** L'endroit où l'IA lit, écrit et lance des commandes : [icône, nom]. */
-  const enviro = g => g && !g.local ? ['globe', 'GitHub'] : g?.copie === 1 ? ['copy', L`Copie de travail`] : PONT ? ['ecran', L`Cet ordinateur`] : ['ecran', L`Cet appareil`];
+  const enviro = g => g && !g.local ? ['globe', 'GitHub'] : g?.copie === 1 ? ['copy', L`Worktree`] : PONT ? ['ecran', L`Cet ordinateur`] : ['ecran', L`Cet appareil`];
   const nomBr = () => git.branche || (git.tete ? L`hors branche · ${git.tete}` : '?');
 
   // ---------- Fichiers ----------
@@ -160,7 +160,7 @@ export function atelier(o, E) {
   function poser() {
     if (boite) return;
     boite = document.createElement('div'); boite.id = 'atelier';
-    boite.innerHTML = `<section id="atd" aria-label="${L`Fichiers du projet`}">${bord('projet')}<div class="att"></div><div class="atc"><div id="atarbre"></div><div class="ate">${bord('arbre')}<div id="atong" role="tablist"></div><div id="ated"></div><div id="atvide"></div><div id="atlig"></div></div></div><div id="atmenu"></div><div id="atnav"><form class="atbar">${bt('atnavva:-1', 'back', L`Page précédente`)}${bt('atnavva:1', 'next', L`Page suivante`)}${bt('atnavva:0', 'relire', L`Recharger la page`)}<input id="atadr" type="text" inputmode="url" autocomplete="off" spellcheck="false" aria-label="${L`Adresse`}" placeholder="localhost:3000">${bt('atnavdehors', 'big', L`Ouvrir dans votre navigateur`)}${G.boutons(bt)}</form><div id="atdes" hidden></div><div id="atweb"></div></div></section>
+    boite.innerHTML = `<section id="atd" aria-label="${L`Fichiers du dépôt`}">${bord('projet')}<div class="att"></div><div class="atc"><div id="atarbre"></div><div class="ate">${bord('arbre')}<div id="atong" role="tablist"></div><div id="ated"></div><div id="atvide"></div><div id="atlig"></div></div></div><div id="atmenu"></div><div id="atnav"><form class="atbar">${bt('atnavva:-1', 'back', L`Page précédente`)}${bt('atnavva:1', 'next', L`Page suivante`)}${bt('atnavva:0', 'relire', L`Recharger la page`)}<input id="atadr" type="text" inputmode="url" autocomplete="off" spellcheck="false" aria-label="${L`Adresse`}" placeholder="localhost:3000">${bt('atnavdehors', 'big', L`Ouvrir dans votre navigateur`)}${G.boutons(bt)}</form><div id="atdes" hidden></div><div id="atweb"></div></div></section>
       <section id="atb" aria-label="${L`Terminal`}">${bord('terminal')}<div class="att"><div id="attab" role="tablist"></div><span id="atscr"></span><span id="atout"></span></div><div id="atttys"></div><pre id="atsor" tabindex="0"></pre><label class="atcmd"><span aria-hidden="true">❯</span><input id="atcmd" autocomplete="off" spellcheck="false" aria-label="${L`Commande`}" placeholder="${L`Tapez une commande, puis Entrée`}"></label></section>`;
     document.body.append(boite);
     boite.addEventListener('submit', e => e.preventDefault());
@@ -203,7 +203,7 @@ export function atelier(o, E) {
     $('#atmenu').innerHTML = `<h2>${L`Ouvrir un panneau`}</h2>${SURFACES().map(([k, i, t, l, sans]) => `<button data-a="atvue:${k}"${on || sans ? '' : ' disabled'}>${ic(i)}<span>${t}</span><kbd>${l}</kbd></button>`).join('')}${on ? '' : `<p class="soft">${L`Ouvrez un dossier pour voir ses fichiers et ses modifications.`}</p>${btn('atdossier', L`Ouvrir un dossier`, 'alt')}`}`;
     tetT();
     if (!proj || !on) return;
-    if (vueD === 'fichiers' && !$('#atq')) $('#atarbre').insertAdjacentHTML('beforebegin', `<input id="atq" type="search" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher dans le projet`}"><button class="mini sensb" data-a="sens">${ic('ai')}${L`Chercher par le sens`}</button>`);
+    if (vueD === 'fichiers' && !$('#atq')) $('#atarbre').insertAdjacentHTML('beforebegin', `<input id="atq" type="search" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher dans le dépôt`}"><button class="mini sensb" data-a="sens">${ic('ai')}${L`Chercher par le sens`}</button>`);
     if (vueD !== 'fichiers') $('#atq')?.remove(); else if ($('#atq').value !== rech) $('#atq').value = rech;
     arbre();
     $('#atong').innerHTML = proj.onglets.map(p => `<span class="${p === proj.actif ? 'on' : ''}"><button role="tab" aria-selected="${p === proj.actif}" data-a="atouvre:${c_(p)}" title="${esc(p)}">${esc(nomDe(p))}</button><button data-a="atferme:${c_(p)}" aria-label="${L`Fermer ${esc(nomDe(p))}`}">${ic('x')}</button></span>`).join('');
@@ -316,7 +316,7 @@ export function atelier(o, E) {
       const bas = z.scrollTop + z.clientHeight > z.scrollHeight - 30;
       // Chaque commande garde son morceau de page, et seul ce qui change est réécrit : « Arrêter » ne disparaît pas entre l'appui et le relâchement, même quand la commande écrit sans fin.
       for (const x of [...z.children]) if (!lignesT.some(m => m.el === x)) x.remove();
-      if (!lignesT.length) z.innerHTML = `<span class="soft">${L`Les commandes se lancent dans le dossier du projet.`}</span>`;
+      if (!lignesT.length) z.innerHTML = `<span class="soft">${L`Les commandes se lancent dans le dossier du dépôt.`}</span>`;
       for (const m of lignesT) {
         if (!m.el) { m.el = document.createElement('div'); m.el.className = 'cm0'; m.el.innerHTML = '<div class="cq0"></div><span></span><div></div>'; }
         if (!m.el.isConnected) z.append(m.el);
@@ -365,7 +365,7 @@ export function atelier(o, E) {
     const c = conv(); liste()?.remove(); choix = []; if (!z || !c || !o.wb() || E.S.v !== 'chat') return; const lf = vu() && proj?.l || [];
     const t = z.value.slice(0, z.selectionStart), a = /(^|\s)@([^\s@]*)$/.exec(t), b = /^\/(\S*)$/.exec(t);
     if (a) { const q = a[2].toLowerCase(), met = x => mettre(z, t.slice(0, -a[2].length - 1) + x + ' ' + z.value.slice(z.selectionStart)); const dos = [...new Set(lf.flatMap(f => f.p.split('/').slice(0, -1).map((_, i, l) => l.slice(0, i + 1).join('/') + '/')))].filter(x => q && x.toLowerCase().includes(q)).sort((x, y) => !nomDe(x.slice(0, -1)).toLowerCase().startsWith(q) - !nomDe(y.slice(0, -1)).toLowerCase().startsWith(q) || x.length - y.length).slice(0, 3); choix = lf.filter(f => f.p.toLowerCase().includes(q)).sort((x, y) => !nomDe(x.p).toLowerCase().startsWith(q) - !nomDe(y.p).toLowerCase().startsWith(q) || x.p.length - y.p.length).slice(0, 8).map(f => ({ t: nomDe(f.p), s: f.p, f: () => mettre(z, t.slice(0, -a[2].length - 1) + f.p + ' ' + z.value.slice(z.selectionStart)) })); choix.unshift(...ctx.docs().filter(x => q && ('docs:' + x.n).toLowerCase().includes(q)).slice(0, 4).map(x => ({ t: '@docs:' + x.n, s: L`Documentation`, f: () => met('@docs:' + x.n) })), ...dos.map(x => ({ t: nomDe(x.slice(0, -1)) + '/', s: L`Dossier` + ' · ' + x, f: () => met(x) }))); choix.push(...autresFils(E.S.chats, c).filter(x => titreCite(x.t) && plat(x.t).includes(plat(q))).slice(0, 4).map(x => ({ t: titreCite(x.t), s: L`Discussion` + (x.gh ? ' · ' + nomDe(x.gh.d) : ''), f: () => mettre(z, t.slice(0, -a[2].length - 1) + `@[${titreCite(x.t)}] ` + z.value.slice(z.selectionStart)) }))); }
-    else if (b) choix = [...COMMANDES(), ...guides(regl().guides).map(g => ['relire-' + plat(g.n).replace(/[^a-z0-9]+/g, '-'), L`Relit avec le guide « ${g.n} »`, L`Relis les modifications de ce projet en suivant ce guide. Ne modifie rien.` + '\n\n' + g.t + '\n']), ...ctx.noms(lf.map(f => f.p)).map(([n, s]) => [n, s, `/${n} `])].filter(x => x[0].startsWith(b[1].toLowerCase())).map(x => ({ t: '/' + x[0], s: x[1], f: () => /^(at\w+|contexte)$/.test(x[2]) ? (mettre(z, ''), o.X[x[2]]()) : mettre(z, x[2]) }));
+    else if (b) choix = [...COMMANDES(), ...guides(regl().guides).map(g => ['relire-' + plat(g.n).replace(/[^a-z0-9]+/g, '-'), L`Relit avec le guide « ${g.n} »`, L`Relis les modifications de ce dépôt en suivant ce guide. Ne modifie rien.` + '\n\n' + g.t + '\n']), ...ctx.noms(lf.map(f => f.p)).map(([n, s]) => [n, s, `/${n} `])].filter(x => x[0].startsWith(b[1].toLowerCase())).map(x => ({ t: '/' + x[0], s: x[1], f: () => /^(at\w+|contexte)$/.test(x[2]) ? (mettre(z, ''), o.X[x[2]]()) : mettre(z, x[2]) }));
     if (!choix.length || !c) return;
     ici = 0; const r = z.closest('.say').getBoundingClientRect(), e = document.createElement('div'); e.id = 'atprop'; e.setAttribute('role', 'listbox'); e.style.cssText = `left:${r.left}px;width:${r.width}px;bottom:${innerHeight - r.top + 6}px`;
     document.body.append(e); prop();
@@ -471,7 +471,7 @@ export function atelier(o, E) {
   const M = effetsWb(o, E, { photo: r => G.photo(r), regl, web: () => webPret ? web : null, naviguer, montrer: () => { regl()[cleD()] = true; vueD = 'nav'; montrer(); } }, outilsWb(o, E, { regl, terminal, naviguer, libre: () => libre(), projet: () => vu() ? proj : null, rafraichir, plus: P, filmweb: v => M.montreClics(v) }));
   async function partir(t) {
     t.der = Date.now(); if (t.q) t.pr = prochain(t);
-    let p = t.p; if (p?.id && t.cw) try { p = await copieSeule(p, t.n); } catch (e) { console.error(e); return toast(L`« ${t.n} » n’a pas pu créer sa copie de travail.`); }
+    let p = t.p; if (p?.id && t.cw) try { p = await copieSeule(p, t.n); } catch (e) { console.error(e); return toast(L`« ${t.n} » n’a pas pu créer son worktree.`); }
     if (E.travail) { if (t.q) t.pr = Date.now(); return; }
     shut(); start('code'); const c = conv();
     if (p?.id) c.gh = { d: p.d, local: p.id, b: '', ch: {} };
@@ -634,7 +634,7 @@ export function atelier(o, E) {
     raccfait(id) { shut(); FAIRE[id]?.(); },
     async atcode() {
       let l = []; try { l = await pont('recents'); } catch (e) { return dire(e); }
-      dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Projets`}</h1></div><p class="soft">${L`Bob lit et modifie un dossier de votre ordinateur.`}</p>${l.length ? `<div class="grp">${l.map(d => `<button class="rang" data-a="atprojet:${d.id}:${c_(d.nom)}">${ic('projet')}<span>${esc(d.nom)}<small>${esc(d.ou)}</small></span><i>${ic('next')}</i></button>`).join('')}</div>` : ''}${btn('atdossier', L`Ouvrir un dossier`)}${btn('projetsgh', L`Ouvrir un dépôt GitHub`, 'alt')}${btn('new:code', L`Commencer sans dépôt`, 'alt')}`, 'feuille');
+      dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Dépôts`}</h1></div><p class="soft">${L`Bob lit et modifie un dossier de votre ordinateur.`}</p>${l.length ? `<div class="grp">${l.map(d => `<button class="rang" data-a="atprojet:${d.id}:${c_(d.nom)}">${ic('projet')}<span>${esc(d.nom)}<small>${esc(d.ou)}</small></span><i>${ic('next')}</i></button>`).join('')}</div>` : ''}${btn('atdossier', L`Ouvrir un dossier`)}${btn('projetsgh', L`Ouvrir un dépôt GitHub`, 'alt')}${btn('new:code', L`Commencer sans dépôt`, 'alt')}`, 'feuille');
     },
     async atcapture(i) {
       const x = ecrans[+i]; shut(); if (!x) return;
@@ -666,7 +666,7 @@ export function atelier(o, E) {
     navtrouve() { const t = $('#nvq').value; if (t && web) web.findInPage(t, { findNext: false }); },
     async capglobale() { const a = regl(); if (a.capglobal) delete a.capglobal; else { if (!global(de(TOUS().find(x => x[0] === 'capture'), a))) return toast(L`Choisissez d’abord un raccourci avec Ctrl et une lettre.`); a.capglobal = true; } draw(1); veiller(); }, capbip(k = '') { const a = regl(); if (k) a.capson = k; else delete a.capson; draw(1); bip(); },
     atprojet(id, nom) { shut(); retenir({ d: d_(nom), local: id }); start('code'); conv().gh = { d: d_(nom), local: id, b: '', ch: {} }; rec = null; draw(); $('#say')?.focus();
-      if (regl().tirer) pont('tirer', id).then(r => { if (r === 'neuf') { toast(L`Projet mis à jour avec les dernières versions.`); rafraichir().then(() => draw(1), () => {}); } }, e => { if (e.message !== 'sansgit') console.error(e); }); },
+      if (regl().tirer) pont('tirer', id).then(r => { if (r === 'neuf') { toast(L`Dépôt mis à jour avec les dernières versions.`); rafraichir().then(() => draw(1), () => {}); } }, e => { if (e.message !== 'sansgit') console.error(e); }); },
     atautor: () => pont('autorisations').catch(dire),
     async atoublie(id) { try { await pont('oublier', id); await recents(); } catch (e) { dire(e); } },
     async atnavvide() { try { await pont('navvide', profil()); web?.reload(); toast(L`Données du navigateur effacées`); } catch (e) { dire(e); } },
@@ -731,14 +731,14 @@ export function atelier(o, E) {
       if (b.isConnected) { b.disabled = false; b.textContent = L`Écrire le message avec l’IA`; }
     },
     environ() {
-      const g = conv()?.gh, ici = vu(), [i, n] = enviro(g), dit = !g ? L`Cette session n’a pas de dépôt. L’IA répond sans lire vos fichiers.` : !g.local ? L`L’IA lit et modifie ce dépôt directement sur GitHub, sans dossier sur votre ordinateur.` : g.copie === 1 ? L`Cette session a sa propre copie du dépôt, sur sa branche. Vos fichiers d’origine ne changent pas.` : L`L’IA travaille dans le dossier de votre ordinateur, avec vos fichiers.`;
+      const g = conv()?.gh, ici = vu(), [i, n] = enviro(g), dit = !g ? L`Cette discussion n’a pas de dépôt. L’IA répond sans lire vos fichiers.` : !g.local ? L`L’IA lit et modifie ce dépôt directement sur GitHub, sans dossier sur votre ordinateur.` : g.copie === 1 ? L`Cette discussion a son propre worktree, sur sa branche. Vos fichiers d’origine ne changent pas.` : L`L’IA travaille dans le dossier de votre ordinateur, avec vos fichiers.`;
       const l = [[L`Dépôt`, g?.d], [L`Branche`, ici ? git && nomBr() : g?.br || g?.b], [L`Dossier`, ici && proj?.chemin], [L`Ordinateur`, ici && proj?.machine]].filter(x => x[1]);
-      dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Environnement`}</h1></div><p class="envq">${ic(i)}<b>${esc(n)}</b></p><p class="soft">${dit}</p>${l.length ? `<dl class="envl">${l.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}${ici ? btn('atexplorer', L`Ouvrir le dossier`) + (git ? btn('atcopies', L`Copies de travail`, 'alt') : '') : ''}${PONT && !g ? btn('atdossier', L`Ouvrir un dossier`) : ''}`, 'feuille');
+      dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Environnement`}</h1></div><p class="envq">${ic(i)}<b>${esc(n)}</b></p><p class="soft">${dit}</p>${l.length ? `<dl class="envl">${l.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}${ici ? btn('atexplorer', L`Ouvrir le dossier`) + (git ? btn('atcopies', L`Worktrees`, 'alt') : '') : ''}${PONT && !g ? btn('atdossier', L`Ouvrir un dossier`) : ''}`, 'feuille');
     },
-    atbranches() { if (!git) return; dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Branche`}</h1></div><p class="err" id="atnerr" hidden></p><div class="grp">${git.branches.map(b => `<button class="rang" data-a="atbranche:${c_(b)}" aria-pressed="${b === git.branche}"><span>${esc(b)}</span>${b === git.branche ? ic('ok') : ''}</button>`).join('')}</div><label><b>${L`Nouvelle branche`}</b><input type="text" id="atn" value="${esc(regl().prefixe || '')}" autocomplete="off" spellcheck="false"></label>${btn('atbranche::1', L`Créer`)}${btn('atcopies', L`Copies de travail`, 'alt')}`, 'feuille'); },
+    atbranches() { if (!git) return; dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Branche`}</h1></div><p class="err" id="atnerr" hidden></p><div class="grp">${git.branches.map(b => `<button class="rang" data-a="atbranche:${c_(b)}" aria-pressed="${b === git.branche}"><span>${esc(b)}</span>${b === git.branche ? ic('ok') : ''}</button>`).join('')}</div><label><b>${L`Nouvelle branche`}</b><input type="text" id="atn" value="${esc(regl().prefixe || '')}" autocomplete="off" spellcheck="false"></label>${btn('atbranche::1', L`Créer`)}${btn('atcopies', L`Worktrees`, 'alt')}`, 'feuille'); },
     atbranche(b, n) { if (!libre()) return; const x = n ? $('#atn').value.trim() : d_(b); if (x) essaie(async () => { await vider(); await pont('branche', proj.id, x, !!n); }); },
     // ---------- Scripts et accès ----------
-    atscript() { dlg(`<h1 id="dt">${L`Ajouter un script`}</h1><p>${L`Une commande à garder sous la main pour ce projet.`}</p><label><b>${L`Commande`}</b><input type="text" id="atn" autocomplete="off" spellcheck="false" placeholder="npm test"></label>${btn('atscriptok', L`Ajouter`)}${fermerBtn()}`); $('#atn').focus(); },
+    atscript() { dlg(`<h1 id="dt">${L`Ajouter un script`}</h1><p>${L`Une commande à garder sous la main pour ce dépôt.`}</p><label><b>${L`Commande`}</b><input type="text" id="atn" autocomplete="off" spellcheck="false" placeholder="npm test"></label>${btn('atscriptok', L`Ajouter`)}${fermerBtn()}`); $('#atn').focus(); },
     atscriptok() { const x = $('#atn').value.trim(); if (!x) return; const s = regl().scripts ||= {}; s[proj.id] = [...new Set([x, ...s[proj.id] || []])].slice(0, 12); shut(); draw(1); },
     atscriptnon(x) { const s = regl().scripts; s[proj.id] = s[proj.id].filter(y => y !== d_(x)); draw(1); },
     atacces() { const a = accesIci(); dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Accès de Bob`}</h1></div><div class="grp">${[['', L`Demander`, L`Vous relisez chaque modification avant qu’elle soit écrite`], ['direct', L`Écrire directement`, L`Bob modifie les fichiers tout seul ; vous pouvez revenir en arrière`]].map(([k, t, s]) => `<button class="rang" data-a="ataccesok:${k}" aria-pressed="${a === k}"><span>${t}<small>${s}</small></span>${a === k ? ic('ok') : ''}</button>`).join('')}</div><p class="soft">${o.mod()?.cli === 'codex' ? L`Avec votre abonnement ChatGPT, Codex lance ses commandes et lit les fichiers selon ses propres réglages, sans vous demander : Working Bob ne peut pas lui interdire les fichiers de clés et de mots de passe. Il n’écrit dans les fichiers que si « Écrire directement » est choisi.` : L`Une nouvelle commande demande toujours votre accord. Les fichiers de clés et de mots de passe ne sont jamais montrés à une IA.`}</p>`, 'feuille'); },
@@ -778,7 +778,7 @@ export function atelier(o, E) {
     carte() {
       if (!vu() || !proj) return '';
       const s = regl().scripts?.[proj.id] || [], sans = k => (regl().sanscarte || '').split(',').includes(k);
-      return `${sans('projet') ? '' : `<section><h2>${L`Projet`}</h2>${proj.machine ? `<p>${ic('srv')}<span>${esc(proj.machine)}</span></p>` : ''}<p title="${esc(proj.chemin)}">${ic('projet')}<span>${esc(proj.chemin || proj.nom)}</span></p><button data-a="atexplorer">${ic('big')}<span>${L`Ouvrir le dossier`}</span></button>${git ? `<button data-a="atbranches">${ic('swap')}<span>${esc(nomBr())}</span>${git.fichiers.length ? `<em>${git.fichiers.length}</em>` : ''}</button>` : ''}<button data-a="projregle:${proj.id}">${ic('gear')}<span>${L`Régler ce projet`}</span></button></section>`}${sans('scripts') ? '' : `<section><h2>${L`Scripts`}</h2>${s.map(x => `<button data-a="atlance:${c_(x)}">${ic('next')}<span>${esc(x)}</span><i class="sup" role="button" data-a="atscriptnon:${c_(x)}" aria-label="${L`Retirer`}">${ic('x')}</i></button>`).join('')}${proj.scripts.map(x => `<button data-a="atlance:${c_(x)}">${ic('next')}<span>${esc(x)}</span></button>`).join('')}<button data-a="atscript">${ic('plus')}<span>${L`Ajouter un script`}</span></button></section>`}`;
+      return `${sans('projet') ? '' : `<section><h2>${L`Dépôt`}</h2>${proj.machine ? `<p>${ic('srv')}<span>${esc(proj.machine)}</span></p>` : ''}<p title="${esc(proj.chemin)}">${ic('projet')}<span>${esc(proj.chemin || proj.nom)}</span></p><button data-a="atexplorer">${ic('big')}<span>${L`Ouvrir le dossier`}</span></button>${git ? `<button data-a="atbranches">${ic('swap')}<span>${esc(nomBr())}</span>${git.fichiers.length ? `<em>${git.fichiers.length}</em>` : ''}</button>` : ''}<button data-a="projregle:${proj.id}">${ic('gear')}<span>${L`Régler ce dépôt`}</span></button></section>`}${sans('scripts') ? '' : `<section><h2>${L`Scripts`}</h2>${s.map(x => `<button data-a="atlance:${c_(x)}">${ic('next')}<span>${esc(x)}</span><i class="sup" role="button" data-a="atscriptnon:${c_(x)}" aria-label="${L`Retirer`}">${ic('x')}</i></button>`).join('')}${proj.scripts.map(x => `<button data-a="atlance:${c_(x)}">${ic('next')}<span>${esc(x)}</span></button>`).join('')}<button data-a="atscript">${ic('plus')}<span>${L`Ajouter un script`}</span></button></section>`}`;
     },
   };
 }

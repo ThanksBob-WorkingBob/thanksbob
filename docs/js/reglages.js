@@ -23,8 +23,8 @@ export const compter = (p, nom) => { const u = p.us?.mo === mois() ? p.us : p.us
 export const preferences = (p, code) => [
   p.lg === 'court' ? L`Réponds en trois phrases au plus.` : p.lg === 'long' ? L`Donne une réponse détaillée, avec des exemples.` : '',
   p.ton === 'direct' ? L`Sois direct, sans formule de politesse.` : p.ton === 'doux' ? L`Sois encourageant et rassurant.` : '',
-  p.note ? `${L`Souhaits de la personne :`}\n` + p.note : '',
-  code && p.ncode ? `${L`Souhaits pour ses projets :`}\n` + p.ncode : '',
+  p.note ? `${L`Instructions de la personne :`}\n` + p.note : '',
+  code && p.ncode ? `${L`Instructions pour le code :`}\n` + p.ncode : '',
 ].filter(Boolean).join('\n');
 
 // ---------- Notifications ----------
@@ -143,11 +143,11 @@ export function reglages(o) {
     },
     bob() {
       const p = moi(), s = (k, t, l) => `<h2>${t}</h2>${seg('rgp:' + k, l, p[k] || '', t)}`;
-      return page(`<h1>${L`Votre Bob`}</h1>${s('lg', L`Longueur des réponses`, [['court', L`Courtes`], ['', L`Normales`], ['long', L`Détaillées`]])}${s('ton', L`Ton`, [['', L`Chaleureux`], ['doux', L`Doux`], ['direct', L`Direct`]])}${p.r === 'enfant' || LANGUE === 'en' ? '' : s('tu', L`Tutoiement`, [['', L`Bob me vouvoie`], ['tu', L`Bob me tutoie`]])}${zone('note', L`Vos souhaits`, L`Par exemple : je suis végétarien, évitez les mots anglais`)}`);
+      return page(`<h1>${L`Votre Bob`}</h1>${s('lg', L`Longueur des réponses`, [['court', L`Courtes`], ['', L`Normales`], ['long', L`Détaillées`]])}${s('ton', L`Ton`, [['', L`Chaleureux`], ['doux', L`Doux`], ['direct', L`Direct`]])}${p.r === 'enfant' || LANGUE === 'en' ? '' : s('tu', L`Tutoiement`, [['', L`Bob me vouvoie`], ['tu', L`Bob me tutoie`]])}${zone('note', L`Vos instructions`, L`Par exemple : je suis végétarien, évitez les mots anglais`)}`);
     },
     capacites() {
       const S = o.S();
-      return page(`<h1>${o.wb() ? L`Outils` : L`Capacités`}</h1>${o.wb() ? ligne('go:cx', L`Applications`, L`Mails, agenda, fichiers`) : ''}${o.kid() ? '' : `<h2>${L`Chercher sur Internet`}</h2>${seg('rgweb', [['', L`Demander`], ['oui', L`Auto`], ['non', L`Jamais`]], S.web === undefined ? '' : S.web ? 'oui' : 'non', L`Chercher sur Internet`)}`}${tog('memOn', S.memOn, L`Utiliser mes souvenirs`)}${ligne('go:mem', L`Mémoire`)}${tog('gpu', S.gpu, L`Accélérer avec la carte graphique`, L`À couper si les réponses sont illisibles`)}${ligne('srv', L`Serveur d’IA`, S.srv ? (S.srv.l.length > 1 ? L`${S.srv.l.length} IA disponibles` : L`Une IA disponible`) : L`Ollama ou un hébergeur`)}`);
+      return page(`<h1>${o.wb() ? L`Outils` : L`Capacités`}</h1>${o.wb() ? ligne('go:cx', L`Applications`, L`Mails, agenda, fichiers`) : ''}${o.kid() ? '' : `<h2>${L`Chercher sur Internet`}</h2>${seg('rgweb', [['', L`Demander`], ['oui', L`Auto`], ['non', L`Jamais`]], S.web === undefined ? '' : S.web ? 'oui' : 'non', L`Chercher sur Internet`)}`}${tog('memOn', S.memOn, L`Utiliser mes souvenirs`)}${ligne('go:mem', L`Souvenirs`)}${tog('gpu', S.gpu, L`Accélérer avec la carte graphique`, L`À couper si les réponses sont illisibles`)}${ligne('srv', L`Serveur d’IA`, S.srv ? (S.srv.l.length > 1 ? L`${S.srv.l.length} IA disponibles` : L`Une IA disponible`) : L`Ollama ou un hébergeur`)}`);
     },
     notifs() {
       const S = o.S();
@@ -155,16 +155,16 @@ export function reglages(o) {
     },
     prive() {
       const S = o.S(), p = moi(), k = o.kid(), sy = o.synchro.active(), li = l => '<ul class="sorties">' + l.filter(Boolean).map(x => `<li>${x}</li>`).join('') + '</ul>';
-      return page(`<h1>${L`Confidentialité`}</h1><p>${sy ? L`Vos discussions et vos souvenirs sont copiés entre vos appareils. La copie en ligne est chiffrée : sans votre code, personne ne peut la lire. Vos documents et vos photos restent sur cet appareil.` : L`Vos discussions, vos documents et vos souvenirs restent sur cet appareil.`}</p><h2>${L`Ce qui sort de l’appareil`}</h2>${li([
+      return page(`<h1>${L`Confidentialité`}</h1><p>${sy ? L`Vos discussions et vos souvenirs sont copiés entre vos appareils. La sauvegarde en ligne est chiffrée : sans votre code, personne ne peut la lire. Vos documents et vos photos restent sur cet appareil.` : L`Vos discussions, vos documents et vos souvenirs restent sur cet appareil.`}</p><h2>${L`Ce qui sort de l’appareil`}</h2>${li([
         L`L’installation d’une IA la télécharge chez Hugging Face ; l’écoute d’un enregistrement télécharge son complément chez Hugging Face et jsDelivr. Ils voient votre adresse Internet, pas vos messages.`,
         k ? '' : L`Une recherche sur Internet envoie les mots cherchés à Exa ou à Parallel.`,
         S.srv ? L`Vos messages partent à votre serveur d’IA quand vous choisissez une de ses IA.` : '',
         p.mis ? L`Vos messages partent chez Mistral quand vous choisissez Mistral 5.` : '',
-        ...Object.keys(pro.PRO).filter(f => pro.acces(p.id, f)).map(f => L`Vos messages, et les fichiers du projet utiles à la demande, partent chez ${pro.PRO[f].n} quand vous choisissez ${pro.PRO[f].f}.`),
+        ...Object.keys(pro.PRO).filter(f => pro.acces(p.id, f)).map(f => L`Vos messages, et les fichiers du dépôt utiles à la demande, partent chez ${pro.PRO[f].n} quand vous choisissez ${pro.PRO[f].f}.`),
         cpt.etatCompte()?.actif ? L`Vos messages partent chez l’hébergeur des grandes IA quand vous en choisissez une. Il ne les garde pas.` : '',
         k ? '' : L`Une application reliée reçoit les demandes que vous validez.`,
         !o.moteurDic() ? L`La dictée rapide envoie votre voix à l’éditeur de votre navigateur. Choisissez la dictée privée dans Voix et dictée pour l’éviter.` : o.enligne[o.moteurDic()] ? L`Votre voix quand vous dictez : elle part chez ${o.enligne[o.moteurDic()].n}. Choisissez une dictée sur cet appareil dans Voix et dictée pour l’éviter.` : '',
-        cpt.connecte() ? L`Votre adresse mail est gardée par Supabase, qui gère les comptes.` + ' ' + (sy ? L`La copie de vos discussions et de vos souvenirs y est gardée chiffrée.` : L`Aucune discussion n’y est envoyée.`) : '',
+        cpt.connecte() ? L`Votre adresse mail est gardée par Supabase, qui gère les comptes.` + ' ' + (sy ? L`La sauvegarde de vos discussions et de vos souvenirs y est gardée chiffrée.` : L`Aucune discussion n’y est envoyée.`) : '',
       ])}<h2>${L`Effacer mes discussions après`}</h2>${seg('rggarde', [['0', L`Jamais`], ['30', L`30 jours`], ['90', L`90 jours`]], String(p.garde || 0), L`Effacer mes discussions`)}${PONT && !k ? ligne('atautor', L`Autorisations de l’ordinateur`, L`Terminal, micro, notifications`) : ''}${ligne('export', L`Télécharger mes données`)}${ligne('import', L`Restaurer mes données`, L`Depuis un fichier téléchargé ici ou sur un autre appareil`)}${ligne('rgeff', L`Effacer toutes mes discussions`)}${p.r === 'parent' ? ligne('reset', L`Effacer toutes les données de l’appareil`) : ''}`);
     },
     bien() {
@@ -173,7 +173,7 @@ export function reglages(o) {
     },
     code() {
       const S = o.S(), l = S.chats.filter(c => c.who === S.cur && c.a === 'code' && c.ms.length).reverse();
-      return page(`<h1>${L`Code`}</h1>${branche() ? pros().join('') : ''}${zone('ncode', L`Vos souhaits pour chaque projet`, L`Par exemple : couleurs douces, gros boutons`)}${l.length ? `<h2>${L`Projets`}</h2>` + l.map(c => ligne('open:' + c.id, c.t, c.vs?.length ? (c.vs.length > 1 ? L`${c.vs.length} versions` : L`Une version`) : '')).join('') : ''}`, btn('new:code', L`Nouveau projet`));
+      return page(`<h1>${L`Code`}</h1>${branche() ? pros().join('') : ''}${zone('ncode', L`Vos instructions pour le code`, L`Par exemple : couleurs douces, gros boutons`)}${l.length ? `<h2>${L`Créations`}</h2>` + l.map(c => ligne('open:' + c.id, c.t, c.vs?.length ? (c.vs.length > 1 ? L`${c.vs.length} versions` : L`Une version`) : '')).join('') : ''}`, btn('new:code', L`Nouvelle création`));
     },
     appli() {
       const pose = matchMedia('(display-mode: standalone)').matches || navigator.standalone, ios = /iPhone|iPad/.test(navigator.userAgent);
@@ -219,7 +219,7 @@ export function reglages(o) {
     // Raccourcis clavier : le suivant à choisir, ou le retour à ceux du début.
     raccprend(id) { prise.id = prise.id === id ? '' : id; draw(1); },
     raccremet(id) { const a = o.S().at; if (!a?.touches) return; if (id) delete a.touches[id]; if (!id || !Object.keys(a.touches).length) delete a.touches; prise.id = ''; draw(1); },
-    rgremet() { dlg(`<h1 id="dt">${L`Rétablir les réglages ?`}</h1><p>${L`Les réglages de Working Bob reviennent comme au début. Vos projets, vos discussions et vos clés restent.`}</p>${btn('rgremetok', L`Rétablir`)}${fermerBtn()}`); },
+    rgremet() { dlg(`<h1 id="dt">${L`Rétablir les réglages ?`}</h1><p>${L`Les réglages de Working Bob reviennent comme au début. Vos dépôts, vos discussions et vos clés restent.`}</p>${btn('rgremetok', L`Rétablir`)}${fermerBtn()}`); },
     rgremetok() { const a = o.S().at; if (a) for (const k of REMIS) delete a[k]; shut(); draw(1); o.atelier().retour(); o.atelier().taille(); toast(L`Réglages rétablis`); },
     // Reporter une discussion : elle quitte le menu et revient à l'heure choisie (Paramètres, Archives, pour la reprendre avant).
     reporter(i, k) {
@@ -236,7 +236,7 @@ export function reglages(o) {
       const ici = t.p ? [{ id: t.p.id, nom: t.p.d }, ...l.filter(d => d.id !== t.p.id)] : l;
       dlg(`<h1 id="dt">${t.id ? L`Modifier la tâche` : L`Nouvelle tâche`}</h1><label><b>${L`Nom`}</b><input type="text" id="tn" value="${esc(t.n || '')}" maxlength="80" autocomplete="off"></label>
 <label><b>${L`Message pour Bob`}</b><textarea id="tm" rows="4" maxlength="4000">${esc(t.m || '')}</textarea></label>
-<label><b>${L`Projet`}</b><select id="tp"><option value="">${L`Sans dépôt`}</option>${ici.map(d => `<option value="${esc(d.id)}" data-n="${esc(d.nom)}"${t.p?.id === d.id ? ' selected' : ''}>${esc(d.nom)}</option>`).join('')}</select></label><label class="coche"><input type="checkbox" id="tc"${t.cw ? ' checked' : ''}><span>${L`Dans une copie de travail neuve, si un projet est choisi`}</span></label>
+<label><b>${L`Dépôt`}</b><select id="tp"><option value="">${L`Sans dépôt`}</option>${ici.map(d => `<option value="${esc(d.id)}" data-n="${esc(d.nom)}"${t.p?.id === d.id ? ' selected' : ''}>${esc(d.nom)}</option>`).join('')}</select></label><label class="coche"><input type="checkbox" id="tc"${t.cw ? ' checked' : ''}><span>${L`Dans un worktree neuf, si un dépôt est choisi`}</span></label>
 <label><b>${L`Quand`}</b><select id="tq">${[['jour', L`Tous les jours`], ['semaine', L`Du lundi au vendredi`], ['heures', L`Toutes les quelques heures`]].map(([k, n]) => `<option value="${k}"${(t.q || 'jour') === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
 <label><b>${L`Heure de départ`}</b><input type="time" id="th" value="${esc(t.h || '09:00')}"></label>
 <label><b>${L`Nombre d’heures entre deux départs`}</b><input type="number" id="tx" min="1" max="168" value="${+t.x || 6}"></label>

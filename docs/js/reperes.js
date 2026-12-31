@@ -24,7 +24,7 @@ export function reperes(o, E) {
     const z = log.getBoundingClientRect(), v = $('#vx'), b = v && !v.hidden && v.getBoundingClientRect(), y0 = b ? b.bottom + ECART : Math.max(z.top, sous()) + 24, h = say.top - ECART - y0;
     if (h < 24) return cacher();
     n = l.length; const t = traits(n, h); haut = t.m * t.pas; large = b ? 34 : 20;
-    barre.hidden = false; barre.setAttribute('aria-label', L`Repères de la conversation`); barre.setAttribute('aria-valuemin', 1); barre.setAttribute('aria-valuemax', n);
+    barre.hidden = false; barre.setAttribute('aria-label', L`Repères de la discussion`); barre.setAttribute('aria-valuemin', 1); barre.setAttribute('aria-valuemax', n);
     barre.style.cssText = `left:${b ? b.left : z.left}px;top:${Math.round(b ? y0 : y0 + (h - haut) / 2)}px;width:${b ? 40 : 30}px;height:${haut}px;--pas:${t.pas}px;--bord:${b ? 14 : 8}px`;
     if (barre.children.length !== t.m) barre.replaceChildren(...Array.from({ length: t.m }, () => document.createElement('i')));
     voir(); if (ici >= n) quitter();

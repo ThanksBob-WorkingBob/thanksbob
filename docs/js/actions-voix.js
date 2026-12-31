@@ -9,7 +9,7 @@ import { esc } from './texte.js';
 import { ic } from './images.js';
 
 const c_ = encodeURIComponent, court = d => d.split('/').at(-1);
-export const EXEMPLES = () => [L`Bob, nouvelle session`, L`Bob, nouvelle session dans le dépôt boutique sur la branche main`, L`Bob, ouvre le dépôt boutique`, L`Bob, ajoute le dépôt api`, L`Bob, va sur la branche correction`, L`Bob, crée une branche panier`, L`Bob, prends Opus`, L`Bob, passe en mode plan`, L`Bob, côte à côte`, L`Bob, ouvre la discussion panier`, L`Bob, ouvre les paramètres`, L`Bob, envoie`, L`Bob, efface`, L`Bob, arrête`, L`Bob, retour`];
+export const EXEMPLES = () => [L`Bob, nouvelle discussion`, L`Bob, nouvelle discussion dans le dépôt boutique sur la branche main`, L`Bob, ouvre le dépôt boutique`, L`Bob, ajoute le dépôt api`, L`Bob, va sur la branche correction`, L`Bob, crée une branche panier`, L`Bob, prends Opus`, L`Bob, passe en mode plan`, L`Bob, côte à côte`, L`Bob, ouvre la discussion panier`, L`Bob, ouvre les paramètres`, L`Bob, envoie`, L`Bob, efface`, L`Bob, arrête`, L`Bob, retour`];
 
 export function actionsVoix(o, E) {
   const { $, X, conv, draw, toast } = o; let depots = null;
@@ -36,9 +36,9 @@ export function actionsVoix(o, E) {
       if (depot && !p) return dire(L`Je ne trouve pas le dépôt « ${depot} ».`);
       const ici = E.S.v === 'chat' && conv()?.gh || o.atl().lieu();
       if (p || ici && (b || !depot)) ouvrir(p || ici); else { o.start('code'); draw(); }
-      if (b) return branche(b); return dire(p || ici ? L`Nouvelle session dans ${court((p || ici).d)}.` : L`Nouvelle session.`);
+      if (b) return branche(b); return dire(p || ici ? L`Nouvelle discussion dans ${court((p || ici).d)}.` : L`Nouvelle discussion.`);
     },
-    projet: () => dire(L`Un projet n’est pas un dépôt. Pour ouvrir du code, dites « dépôt ».`),
+    projet: () => dire(L`Pour ouvrir du code, dites « dépôt ».`),
     async depot({ depot, branche: b }) { if (!libre()) return; const p = await trouver(depot); if (!p) return dire(L`Je ne trouve pas le dépôt « ${depot} ».`); ouvrir(p); if (b) return branche(b); return dire(L`Dépôt ${court(p.d)}.`); },
     async ajoute({ depot }) { const p = await trouver(depot); if (!p) return dire(L`Je ne trouve pas le dépôt « ${depot} ».`); return o.ajouterDepot(p) ? dire(L`${court(p.d)} est ajouté à cette discussion.`) : dire(L`Ouvrez d’abord un dépôt.`); },
     branche: ({ branche: b, neuve }) => libre() && branche(b, neuve),
