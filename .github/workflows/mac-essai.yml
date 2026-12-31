@@ -4,7 +4,7 @@ on:
   push:
     branches: [claude/epic-wright-66h3u3]
     paths: ['apple/**', '.github/workflows/mac-essai.yml']
-concurrency: { group: mac-essai, cancel-in-progress: true }
+concurrency: { group: mac-essai, cancel-in-progress: false }
 jobs:
   mac:
     runs-on: macos-26
