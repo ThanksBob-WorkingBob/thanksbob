@@ -20,6 +20,27 @@ enum Dessins {
     }
 }
 
+/// Une carte de la dictée ou de la voix : le dessin, le nom, une phrase. Un service en ligne montre son logo dans un nuage, sauf s'il a son propre dessin.
+struct CarteDessinee: View {
+    let nom: String, dit: String, dessin: String, logo: String?, oui: Bool, action: () -> Void
+    var body: some View {
+        let propre = Dessins.image(dessin)
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 8) {
+                ZStack {
+                    if let i = propre ?? Dessins.image("rgdic:openai") { Image(nsImage: i).resizable().scaledToFit() }
+                    if let logo, propre == nil || !dessin.hasSuffix("elevenlabs") { LogoIA(nom: logo, cote: 22).offset(x: 2) }
+                }
+                .frame(maxWidth: .infinity).frame(height: 78).accessibilityHidden(true)
+                HStack(alignment: .firstTextBaseline, spacing: 7) { Image(systemName: oui ? "largecircle.fill.circle" : "circle").foregroundStyle(oui ? Palette.encre : Palette.doux); Text(nom).bold() }
+                Text(dit).font(.callout).foregroundStyle(Palette.doux).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(12).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).background(Palette.champ, in: .rect(cornerRadius: 10)).overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(oui ? Palette.encre : .clear, lineWidth: 2) }.contentShape(.rect)
+        }
+        .buttonStyle(.plain).accessibilityLabel(nom).accessibilityHint(dit).accessibilityAddTraits(oui ? .isSelected : [])
+    }
+}
+
 /// Un réglage dont chaque choix a son dessin, pour comprendre sans lire.
 struct ChoixDessine<V: Hashable>: View {
     let titre: String, dit: String, dessin: String, l: [(V, String, String)]

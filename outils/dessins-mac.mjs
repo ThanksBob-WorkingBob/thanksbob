@@ -22,7 +22,7 @@ const logos = s => s.replace(/<image href="([^"]+)" x="([\d.]+)" y="([\d.]+)" wi
 });
 const CHOIX = { 'rgat:envoi': ['', 'ctrl'], 'rgat:relance': ['', 'file', 'stop'], 'rgat:img': ['640', '', '2000'], 'rgat:etapes': ['', '1', 'zen'], 'rgat:annonce': ['statut', ''], 'rgat:ordre': ['', 'nom'], 'rgat:heure': ['', '12', '24'], 'rgat:largeur': ['', 'large', 'pleine'], 'rgat:pd': ['etroit', '', 'large'],
   'rgat:clos': ['', '7', '30', '90'], 'rgat:matin': ['7', '8', '', '10'], 'rgat:moteur': ['', 'google', 'bing', 'qwant', 'ecosia', 'brave'], 'rgat:liens': ['', '1'], 'rgat:acces': ['', 'direct'], 'rgat:difcoul': ['', 'bo'], 'rgp:lg': ['court', '', 'long'], 'rgp:ton': ['', 'doux', 'direct'], 'rgp:tu': ['', 'tu'],
-  rggarde: ['0', '30', '90'], rgpause: ['0', '30', '60'], rgvit: ['0.8', '', '1.2'], rgdic: ['non', '', 'ici', 'parakeet', 'openai'], rgvq: ['', 'ici', 'mistral', 'elevenlabs'] };
+  rggarde: ['0', '30', '90'], rgpause: ['0', '30', '60'], rgvit: ['0.8', '', '1.2'], rgdic: ['non', '', 'ici', 'parakeet', 'openai', 'elevenlabs'], rgvq: ['', 'ici', 'mistral', 'elevenlabs'] };
 const d = {}; for (const [a, l] of Object.entries(CHOIX)) for (const v of l) {
   const s = /<svg[\s\S]*?<\/svg>/.exec(dessin(a, v))?.[0]; if (!s) throw new Error(`pas de dessin : ${a} ${v}`);
   d[`${a.split(':').pop()}:${v}`] = logos(peindre(s)).replace('<svg viewBox="0 0 160 90" aria-hidden="true">', '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="90" viewBox="0 0 160 90">');

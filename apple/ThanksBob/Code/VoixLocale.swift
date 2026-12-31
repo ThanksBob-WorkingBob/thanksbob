@@ -188,10 +188,7 @@ struct VoixDeBobVue: View {
         guard VoixLocale.commune.prend == nil, let m = VoixGratuite.modeles[l] else { c.annonce = L("Le téléchargement est en cours."); return }
         c.demander(l == "fr" ? L("Télécharger les voix françaises ?") : L("Télécharger les voix anglaises ?"), VoixGratuite.voix.filter { $0.l == l }.map(\.n).joined(separator: ", ") + ". " + L("Elles parlent sans Internet et sans compte, et rien de ce qu’elles lisent ne sort de cet appareil.") + "\n\n" + L("\(String(m.mo)) Mo, une seule fois. Modèle \(m.n), de \(m.par), licence \(m.licence).") + "\n\n" + L("C’est une voix de synthèse : ne la faites pas passer pour une vraie personne."), oui: L("Télécharger")) { if $0 { VoixLocale.commune.installer(l, c); c.annonce = L("La voix se télécharge. Vous pouvez continuer.") } }
     }
-    private func un(_ q: String, _ n: String, _ d: String, _ ici: String) -> some View {
-        Button { prendre(q) } label: { VStack(alignment: .leading, spacing: 3) { HStack { Text(n).bold(); Spacer(); if ici == q { Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.accent) } }; Text(d).font(.callout).foregroundStyle(Palette.doux).multilineTextAlignment(.leading) }.padding(12).frame(maxWidth: .infinity, minHeight: 62, alignment: .topLeading).contentShape(.rect) }
-            .buttonStyle(.plain).cadre(Palette.champ, coins: 10).accessibilityAddTraits(ici == q ? .isSelected : [])
-    }
+    private func un(_ q: String, _ n: String, _ d: String, _ ici: String, logo: String? = nil) -> some View { CarteDessinee(nom: n, dit: d, dessin: "rgvq:" + q, logo: logo, oui: ici == q) { prendre(q) } }
     var body: some View {
         let v = VoixLocale.commune, q = switch Voix.commune.qui { case .mac: ""; case .ici: "ici"; case .service(let p): p.rawValue }
         VStack(alignment: .leading, spacing: 14) {
@@ -199,7 +196,7 @@ struct VoixDeBobVue: View {
             Text(L("C’est la voix qui lit les réponses et qui vous parle pendant un appel. La dictée, plus bas, écrit ce que vous dites : elle se choisit à part.")).foregroundStyle(Palette.doux).fixedSize(horizontal: false, vertical: true)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 10)], spacing: 10) {
                 un("", L("Ordinateur"), L("Les voix déjà sur cet appareil."), q); un("ici", L("À télécharger"), L("Gratuites, sans compte. Français et anglais."), q)
-                ForEach(Parleur.allCases) { p in un(p.rawValue, p.nom, Voix.cle(p) != nil ? L("En ligne. Clé reliée.") : L("En ligne, avec votre clé."), q) }
+                ForEach(Parleur.allCases) { p in un(p.rawValue, p.nom, Voix.cle(p) != nil ? L("En ligne. Clé reliée.") : L("En ligne, avec votre clé."), q, logo: Fournisseur(rawValue: p.rawValue)?.famille ?? p.nom) }
             }
             if q.isEmpty, !Self.duMac.isEmpty { Picker(L("Voix"), selection: Binding { c.aise.voix ?? "" } set: { c.aise.voix = $0.isEmpty ? nil : $0; Voix.commune.exemple() }) { Text(L("Automatique")).tag(""); ForEach(Self.duMac, id: \.identifier) { Text($0.name).tag($0.identifier) } }.fixedSize() }
             if q == "ici" {
