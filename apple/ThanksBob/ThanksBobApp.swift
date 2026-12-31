@@ -39,7 +39,8 @@ final class Delegue: NSObject, NSApplicationDelegate {
     var chantier: Chantier?
     private(set) static weak var actuel: Delegue?
     override init() { super.init(); Self.actuel = self }
-    func applicationShouldTerminateAfterLastWindowClosed(_ app: NSApplication) -> Bool { true }
+    /// Fermer la fenêtre laisse Bob finir son travail. Un clic dans le Dock la rouvre, comme pour les autres applications du Mac.
+    func applicationShouldTerminateAfterLastWindowClosed(_ app: NSApplication) -> Bool { false }
     /// ⌘Q peut demander deux appuis, ou un appui long : un geste trop rapide ne ferme plus tout.
     private var premier = Date.distantPast, sur = false
     func applicationShouldTerminate(_ app: NSApplication) -> NSApplication.TerminateReply {
@@ -61,13 +62,14 @@ final class Delegue: NSObject, NSApplicationDelegate {
 
 struct Racine: View {
     @Environment(Etat.self) private var etat
+    private static var ouverte = false
 
     var body: some View {
         @Bindable var etat = etat
         AtelierVue()
             .sheet(isPresented: $etat.besoinIA) { PremiereIA() }
             .sheet(isPresented: $etat.listeIA) { ListeIA() }
-            .task { if await !Essai.lancer(etat) { MiseAJour.commune.demarrer() } }
+            .task { guard !Self.ouverte else { return }; Self.ouverte = true; if await !Essai.lancer(etat) { MiseAJour.commune.demarrer() } }
     }
 }
 

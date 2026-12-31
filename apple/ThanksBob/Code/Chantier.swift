@@ -364,6 +364,7 @@ final class Chantier {
     var palette = false
     var sens = false
     var listeFautes = false
+    @ObservationIgnored var vit = false
     var copiesVues = false
     /// Le raccourci en train d'être choisi : la prochaine touche lui revient. Et la liste des IA ouverte, qui garde les chiffres.
     var prise: String?

@@ -53,6 +53,11 @@ extension Chantier {
     var souffle: Duration { .seconds(aise.fond == "eco" ? 120 : aise.fond == "vif" ? 10 : 30) }
 
     /// Les demandes coupées quand l'application s'est fermée : elles repartent, si la personne l'a choisi. Sinon, elles sont montrées arrêtées.
+    /// Ce qui vit avec l'application, pas avec sa fenêtre : la fermer n'arrête ni une réponse, ni les agents à l'heure, ni la copie. Une seule fois.
+    func vivre() {
+        guard !vit else { return }; vit = true; reprendreCoupees()
+        Task { await serveurs.toutOuvrir() }; Task { await surveiller() }; Task { await compte.echanger() }; Task { await chercherAbonnements() }
+    }
     func reprendreCoupees() {
         for f in donnees.fils where f.travaille == true {
             changer(f.id) { $0.travaille = nil }; guard f.essaiDe == nil, let m = f.messages.last, m.deMoi else { continue }

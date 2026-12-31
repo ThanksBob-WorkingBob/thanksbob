@@ -52,9 +52,7 @@ struct AtelierVue: View {
         .environment(\.confort, c.aise)
         .environment(\.openURL, OpenURLAction { c.ouvrirDemande($0) ? .handled : .systemAction })
         .task { await c.relire() }
-        .task { await c.serveurs.toutOuvrir() }
-        .task { await c.surveiller() }
-        .task { c.reprendreCoupees(); await c.compte.echanger() }
+        .task { c.vivre() }
         .onOpenURL { c.ouvrirLien($0) }
         .sheet(item: Binding { c.ecart.map { Ecart(id: $0) } } set: { c.ecart = $0?.id }) { x in
             Feuille(L("\((x.id as NSString).lastPathComponent) a changé ailleurs"), large: 460) { Text(L("Un autre programme a modifié ce fichier pendant que vous l’écriviez.")) } bas: {
@@ -65,7 +63,6 @@ struct AtelierVue: View {
         .sheet(isPresented: $c.sens) { SensVue() }.sheet(isPresented: $c.listeFautes) { FautesVue() }
         .sheet(isPresented: $c.copiesVues) { CopiesVue() }
         .sheet(item: $c.pause) { PauseVue(p: $0) }
-        .task { await c.chercherAbonnements() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in Task { await c.relire() } }
     }
     private func milieu(_ g: GeometryProxy, _ bas: Double) -> some View {
