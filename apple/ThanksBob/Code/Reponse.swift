@@ -14,7 +14,7 @@ final class TerrainProjet: Terrain {
     private(set) var origine: [String: Ecriture] = [:]
     private var tous: Set<String>
     init(_ c: Chantier, _ f: Fil, _ p: Projet, _ fichiers: [Fichier]) { self.c = c; fil = f.id; direct = c.direct(f); tous = Set(fichiers.map(\.p)) }
-    private var f: Fil? { c.donnees.fils.first { $0.id == fil } }
+    private var f: Fil? { c.filDe(fil) }
     private var attente: [String: Attente] { f?.attente ?? [:] }
     var connus: Set<String> { tous.union(attente.filter { $0.value.h != nil }.keys).subtracting(attente.filter { $0.value.h == nil }.keys) }
     var enAttente: Bool { !attente.isEmpty }
@@ -97,14 +97,14 @@ extension Chantier {
     // MARK: Envoyer
 
     /// Les mots en « @chemin » et les petites commandes en « / » sont déjà remplacés par la zone de texte.
-    func envoyer(_ texte: String, piece: String? = nil, nomPiece: String? = nil, images: [Data] = [], plus: Bool = false, dans: UUID? = nil, arrete: Bool = false, avec: String? = nil, skill: String? = nil, repond: Citation? = nil, venu: Venu? = nil, suivre: Bool = false, net: Bool = false, cherche: String? = nil) {
+    func envoyer(_ texte: String, piece: String? = nil, nomPiece: String? = nil, images: [Data] = [], plus: Bool = false, dans: UUID? = nil, arrete: Bool = false, avec: String? = nil, skill: String? = nil, repond: Citation? = nil, venu: Venu? = nil, suivre: Bool = false, net: Bool = false, cherche: String? = nil, prepare: Preparation? = nil) {
         let t = texte.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty, let f = dans.flatMap({ id in donnees.fils.first { $0.id == id } }) ?? fil, let p = donnees.projets.first(where: { $0.id == f.projet }) else { return }
         guard !ias.isEmpty else { relier = .anthropic; return }
         // Bob travaille déjà ici : la demande attend son tour.
-        if occupe(f.id) { files.ajouter(f.id, EnAttente(t: t, piece: piece, nomPiece: nomPiece, images: images, repond: repond, net: net), devant: arrete); if arrete { files.reprendre(f.id); cours[f.id]?.enchaine = true; arreter(f.id) }; return }
+        if occupe(f.id) { files.ajouter(f.id, EnAttente(t: t, piece: piece, nomPiece: nomPiece, images: images, repond: repond, net: net, pr: arrete ? Preparation(.sans) : nil), devant: arrete); if !arrete { preparerFile(f.id) } else { files.reprendre(f.id); cours[f.id]?.enchaine = true; arreter(f.id) }; return }
         proposees[f.id] = nil; changer(f.id) { $0.arret = nil; $0.neuf = nil }
-        var m = MessageCode(deMoi: true, texte: t, piece: piece, nomPiece: nomPiece); m.skill = skill; m.repond = repond; m.venu = venu; if suivre { m.suivre = true }; m.quand = Date(); let vues = images.compactMap(Images.garder); if !vues.isEmpty { m.images = vues }; let numero = m.id; changer(f.id) { $0.messages.append(m) }
+        var m = MessageCode(deMoi: true, texte: t, piece: piece, nomPiece: nomPiece); m.skill = skill; m.repond = repond; m.venu = venu; if let y = prepare, !y.t.isEmpty { m.prepa = y.t; m.prepaPar = y.ia }; if suivre { m.suivre = true }; m.quand = Date(); let vues = images.compactMap(Images.garder); if !vues.isEmpty { m.images = vues }; let numero = m.id; changer(f.id) { $0.messages.append(m) }
         let k = Cours(); cours[f.id] = k; changer(f.id) { $0.travaille = true }
         k.tache = Task {
             if modeDe(f) == .agent, p.sans != true, f.essaiDe == nil || enCopie(f), enCopie(f) || aise.sanspoints != true || (ia(avec) ?? ia(f.modele) ?? (auto ? nil : ia))?.abo != nil { await garderPoint(f, numero) }
@@ -120,25 +120,65 @@ extension Chantier {
             // L'IA de secours reprend la demande, une seule fois.
             if !coupe, avec == nil, g.messages.last?.panne == true, let s = ia(aise.secours), s.id != g.dernierModele, let q = g.messages.last(where: \.deMoi), g.messages.last?.bilan == nil {
                 changer(f.id) { $0.messages.removeLast(); if $0.messages.last?.id == q.id { $0.messages.removeLast() } }
-                annonce = L("\(s.nom) reprend la demande."); envoyer(q.texte, piece: q.piece, nomPiece: q.nomPiece, images: (q.images ?? []).compactMap(Images.lire), dans: f.id, avec: s.id, repond: q.repond, venu: q.venu, cherche: q.cherche); return Images.jeter(q.images ?? [])
+                annonce = L("\(s.nom) reprend la demande."); envoyer(q.texte, piece: q.piece, nomPiece: q.nomPiece, images: (q.images ?? []).compactMap(Images.lire), dans: f.id, avec: s.id, repond: q.repond, venu: q.venu, cherche: q.cherche, prepare: q.prepa.map { Preparation(.fait, t: $0, ia: q.prepaPar) }); return Images.jeter(q.images ?? [])
             }
             if !coupe, aise.difpan == true, page == .fil(f.id), let b = g.messages.last?.bilan, b.count > 2 || b.reduce(0, { $0 + $1.d.plus + $1.d.moins }) >= 50 { donnees.droite = true; volet = .modifications }
             if !coupe, let r = g.messages.last, r.suite == .ecrit { voirNaitre(r.bilan?.map(\.p) ?? []); verifier(g) }
             // Une panne, une question de l'IA ou « Arrêter » : la file attend, avec son bouton « Reprendre ».
             if !enchaine, coupe || g.messages.last?.panne == true || g.messages.last?.coupee != nil || g.messages.last?.questions != nil { files.pause(f.id) }
-            if let x = files.prendre(f.id) { envoyer(x.t, piece: x.piece, nomPiece: x.nomPiece, images: x.images, dans: f.id, repond: x.repond, net: x.net) }
+            if files.prete(f.id) { partirFile(f.id) }
             else if !coupe, page != .fil(f.id), !cotes.contains(f.id), f.essaiDe == nil, aise.sansappli != true { annonce = L("Bob a fini : \(String(g.titre.prefix(50)))") }
             if !enchaine { rendre(f.id, arrete: coupe) }
             if !coupe { if g.messages.last?.coupee == nil { await apres(f.id) }; await github.suivre(f.id) }
         }
     }
     /// « Reprendre » : la file repart où elle s'était arrêtée.
-    func reprendreFile(_ id: UUID) { guard !occupe(id), !ias.isEmpty else { return }; files.reprendre(id); if let x = files.prendre(id) { envoyer(x.t, piece: x.piece, nomPiece: x.nomPiece, images: x.images, dans: id, repond: x.repond, net: x.net) } }
+    func reprendreFile(_ id: UUID) { guard !occupe(id), !ias.isEmpty else { return }; files.reprendre(id); partirFile(id) }
+    /// Le message suivant de la file part. Sa préparation dure encore : il part dès qu'elle est finie.
+    func partirFile(_ id: UUID) {
+        guard !occupe(id), files.prete(id), Preparation.peutPartir(files.liste(id).first?.pr), let x = files.prendre(id) else { return }
+        envoyer(x.t, piece: x.piece, nomPiece: x.nomPiece, images: x.images, dans: id, repond: x.repond, net: x.net, prepare: x.pr)
+    }
+
+    // MARK: La deuxième IA de la file d'attente
+
+    /// Le premier message qui attend sans préparation en reçoit une. Avec une pièce jointe, ou sans IA libre, il partira tel quel. Rien n'attend ici : elle travaille pendant que l'autre répond.
+    func preparerFile(_ id: UUID) {
+        guard let f = donnees.fils.first(where: { $0.id == id }), let p = projet(f.projet) else { return }
+        while let i = Preparation.aPreparer(files.liste(id).map(\.pr)) {
+            let e = files.liste(id)[i], n = copiePrepa(f, e)
+            // Une IA de ce Mac ne fait qu'une chose à la fois : elle ne prépare pas pendant qu'elle répond.
+            guard e.piece == nil, e.images.isEmpty, let x = choisir(n, e.t, plus: false, avec: nil)?.0, !(x.surCeMac && cours.values.contains { $0.surMac || $0.prevu == nil || $0.prevu?.ia == x.nom }) else { files.modifier(id, i) { $0.pr = Preparation(.sans) }; continue }
+            let k = Cours(); k.prepa = true; prepas[n.id] = n; cours[n.id] = k; files.modifier(id, i) { $0.pr = Preparation(.cours, fil: n.id) }
+            k.tache = Task { await repondre(n.id, p, e.t, plus: false, avec: nil, k); finirPrepa(id, n.id, k, coupe: Task.isCancelled) }
+            return
+        }
+    }
+    /// La discussion telle qu'elle est, avec ce que l'autre IA a déjà écrit, puis le message qui attend.
+    private func copiePrepa(_ f: Fil, _ e: EnAttente) -> Fil {
+        var n = Fil(projet: f.projet); n.pere = f.id; n.mode = .question; n.messages = f.messages; n.attente = f.attente
+        n.plus = f.plus; n.modele = f.modele; n.classeur = f.classeur; n.resume = f.resume; n.resumeA = f.resumeA; n.niveau = f.niveau; n.contexte = f.contexte; n.dernierModele = f.dernierModele; n.dernierAppel = f.dernierAppel
+        if n.messages.last?.deMoi == true { let d = Agents.sans(cours[f.id]?.direct ?? "").trimmingCharacters(in: .whitespacesAndNewlines); n.messages.append(MessageCode(deMoi: false, texte: d.isEmpty ? "…" : d)) }
+        var m = MessageCode(deMoi: true, texte: e.t); m.repond = e.repond; n.messages.append(m); return n
+    }
+    /// Elle a fini : ses notes vont au message qui attend. Retiré ou modifié entre-temps, elles ne servent plus.
+    private func finirPrepa(_ id: UUID, _ n: UUID, _ k: Cours, coupe: Bool) {
+        let r = prepas[n]?.messages.last; taire(n); cours[n] = nil; prepas[n] = nil
+        let t = (coupe ? Agents.sans(k.direct) : r?.deMoi == false && r?.panne != true && r?.coupee == nil ? r?.texte ?? "" : "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if let i = files.liste(id).firstIndex(where: { $0.pr?.fil == n }) { files.modifier(id, i) { $0.pr = t.isEmpty ? Preparation(.rate) : Preparation(.fait, t: t, ia: r?.modele ?? k.prevu?.ia) } }
+        preparerFile(id); partirFile(id)
+    }
+    private func lacher(_ e: EnAttente?) { if let n = e?.pr?.fil { cours[n]?.tache?.cancel() } }
+    /// Un message quitte la file : sa préparation s'arrête, le suivant est préparé à son tour.
+    @discardableResult func retirerFile(_ id: UUID, _ i: Int) -> EnAttente? { let e = files.retirer(id, i); lacher(e); preparerFile(id); return e }
+    func viderFile(_ id: UUID) { files.liste(id).forEach(lacher); files.vider(id) }
+    /// Bob est libre et la préparation dure : le message part avec ce qui est déjà noté.
+    func partirSansAttendre(_ id: UUID) { lacher(files.liste(id).first) }
     func arreter(_ id: UUID) { taire(id); cours[id]?.tache?.cancel() }
     /// Refait la dernière réponse, avec une IA plus forte en mode Auto.
     func refaire(_ id: UUID, skill: String? = nil) {
         guard !occupe(id), let f = donnees.fils.first(where: { $0.id == id }), let i = f.messages.lastIndex(where: \.deMoi) else { return }
-        let m = f.messages[i]; changer(id) { $0.messages.removeSubrange(i...) }; envoyer(m.texte, piece: m.piece, nomPiece: m.nomPiece, images: (m.images ?? []).compactMap(Images.lire), plus: auto && skill == nil, dans: id, skill: skill ?? m.skill, repond: m.repond, venu: m.venu, cherche: m.cherche); Images.jeter(m.images ?? [])
+        let m = f.messages[i]; changer(id) { $0.messages.removeSubrange(i...) }; envoyer(m.texte, piece: m.piece, nomPiece: m.nomPiece, images: (m.images ?? []).compactMap(Images.lire), plus: auto && skill == nil, dans: id, skill: skill ?? m.skill, repond: m.repond, venu: m.venu, cherche: m.cherche, prepare: m.prepa.map { Preparation(.fait, t: $0, ia: m.prepaPar) }); Images.jeter(m.images ?? [])
     }
     static func jetons(_ t: String) -> Int { (t.utf8.count + 3) / 4 + 1 }
 
@@ -159,7 +199,7 @@ extension Chantier {
     static let consignePlan = "Plan mode. Do not change any file and do not run commands that change anything. Read what you need, then answer with a short plan: the goal in one sentence, the steps in order, the files concerned, and what could go wrong. If decisions are really needed from the person, end with one block ```questions holding only JSON: [{\"q\":\"The question\",\"o\":[\"First answer\",\"Second answer\"]}], four questions at most, two to four answers each, in the language of the person. The person answers, may edit the plan, then asks you to carry it out."
     /// Un répartiteur organise le travail et ne change rien.
     func modeDe(_ f: Fil) -> Mode { f.repartit == true ? .question : f.mode ?? .agent }
-    func ditMode(_ f: Fil) -> String { f.repartit == true ? TravailReparti.consigne(nomsDepots(f)) : f.mode ?? .agent == .agent ? "" : Self.sansEcrire(f.mode ?? .question) }
+    func ditMode(_ f: Fil) -> String { prepas[f.id] != nil ? Preparation.consigne : f.repartit == true ? TravailReparti.consigne(nomsDepots(f)) : f.mode ?? .agent == .agent ? "" : Self.sansEcrire(f.mode ?? .question) }
     /// Les consignes des modes qui ne changent rien.
     static func sansEcrire(_ m: Mode) -> String {
         m == .plan ? Self.consignePlan : L("Mode question : réponds sans rien modifier. Appuie-toi sur les fichiers du dépôt.")
@@ -225,7 +265,7 @@ extension Chantier {
     }
 
     private func repondre(_ id: UUID, _ p: Projet, _ t: String, plus: Bool, avec: String?, _ k: Cours, tombees: [IA] = [], n: Int? = nil) async {
-        guard let f = donnees.fils.first(where: { $0.id == id }), var (x, eff, choix) = choisir(f, t, plus: plus, avec: avec, deja: Set(tombees.map(\.id)), n: n) else { return }
+        guard let f = filDe(id), var (x, eff, choix) = choisir(f, t, plus: plus, avec: avec, deja: Set(tombees.map(\.id)), n: n) else { return }
         choix?.rel = tombees.first?.nom
         k.prevu = (x.nom, choix)
         var m = MessageCode(deMoi: false, texte: "", modele: x.nom); m.choix = choix
@@ -268,7 +308,7 @@ extension Chantier {
         if let q = f.messages.last, q.suivre == true, m.panne != true { changer(id) { Self.recoller(&$0, &m) } }
         m.quand = Date(); changer(id) { $0.messages.append(m); $0.dernierModele = x.id; $0.dernierAppel = Date() }
         if projet?.id == p.id { await relire() }
-        if m.panne != true, !Task.isCancelled { Humeur.commune.feter() }
+        if m.panne != true, !Task.isCancelled, !k.prepa { Humeur.commune.feter() }
     }
 
     /// Mode Auto : l'IA suivante reprend la demande, trois essais au plus. L'IA de secours, choisie par la personne, passe d'abord.
@@ -325,7 +365,7 @@ extension Chantier {
 
     /// Une IA branchée ouvre les fichiers elle-même. Chaque geste se voit.
     private func avecOutils(_ id: UUID, _ p: Projet, _ x: IA, _ chez: Fournisseur, _ eff: Effort, _ m: inout MessageCode, _ k: Cours) async throws {
-        guard let cle = cleDe(chez), let f = donnees.fils.first(where: { $0.id == id }), let d = f.messages.last, let api = x.api else { throw RefusIA(statut: 401) }
+        guard let cle = cleDe(chez), let f = filDe(id), let d = f.messages.last, let api = x.api else { throw RefusIA(statut: 401) }
         let mode = modeDe(f), autres = lieux(f).dropFirst().map { "\($0.pre) → \($0.projet.nom)" }.joined(separator: "\n")
         var s = [consigne(f), p.sans == true ? L("Cette discussion ne travaille sur aucun dépôt.") : mode == .agent ? L("Les outils lisent et modifient le dépôt \(p.nom). Un fichier se lit avant d’être changé.") : "", ditMode(f)].filter { !$0.isEmpty }.joined(separator: "\n\n")
         if !autres.isEmpty { s += "\n\n" + L("Cette discussion tient plusieurs dépôts. Les fichiers des autres commencent par leur nom :") + "\n" + autres }
@@ -344,6 +384,8 @@ extension Chantier {
         do {
             m.texte = try await IAEnLigne(chez, cle: cle, envoyer: patient(k)).repondre(api, systeme: s, messages: l, max: 60000, effort: Prix.efforts(api).contains(eff) ? eff : .medium, images: chez.voit ? ((d.images ?? []).compactMap(Images.lire) + (f.messages.count == 1 ? imagesClasseur(f) : [])).filter { !$0.starts(with: Data("RIFF".utf8)) || chez.entend(api) } : [], outils: (mode == .agent ? OutilsCode.liste.filter { aise.sanslocal != true && p.loin == nil || $0.nom != "lancer" } : OutilsCode.lecture).filter { $0.nom != "chercher" || lieux(f).contains { $0.projet.loin == nil } } + (ailleurs ? Self.outilsEntreElles.filter { mode == .agent || $0.nom != "discussion_ecrire" } : []) + outilsPlus(f, x, sait), vue: { n in ["regarder_page", "page_ouvrir", "page_cliquer", "page_photo"].contains(n) && chez.voit ? await qui.navigateur.photo() : nil }, executer: { n, a in
                 do {
+                    // Un outil qui ne lui a pas été donné ne marche pas, même s'il le demande.
+                    if mode != .agent, ["modifier", "ecrire", "retirer", "lancer", "discussion_ecrire"].contains(n) { throw Atelier.Panne("Read-only request: nothing can be changed now.") }
                     if ailleurs, n.hasPrefix("discussion") { return try await MainActor.run { try qui.entreElles(id, x, n, a) { k.gestes.append($0) } } }
                     if let r = try await qui.outilPlus(f, n, a, note: { e in Task { @MainActor in k.gestes.append(e) } }) { return r }
                     let r = try await outils.executer(n, a)
@@ -360,7 +402,7 @@ extension Chantier {
     }
     /// Une IA surchargée est redemandée après 1, 5 puis 15 minutes, si la personne l'a choisi.
     private func patient(_ k: Cours) -> Transport {
-        let t = transport; guard aise.reprise == true else { return t }
+        let t = transport; guard aise.reprise == true, !k.prepa else { return t }
         return { q in
             for n in [1, 5, 15] {
                 let r = try await t(q); guard [429, 503, 529].contains(r.0) else { return r }
@@ -382,7 +424,7 @@ extension Chantier {
 
     /// Une IA installée lit moins et n'a pas d'outils : Bob choisit les fichiers utiles, puis range ce qu'elle écrit.
     private func surMac(_ id: UUID, _ p: Projet, _ x: IA, _ t: String, _ m: inout MessageCode, _ co: Cours) async throws {
-        guard let f = donnees.fils.first(where: { $0.id == id }) else { return }; let modele = Modele.trouver(x.id), loin = try enLigne(x, patient(co)); guard modele != nil || loin != nil else { return }
+        guard let f = filDe(id) else { return }; let modele = Modele.trouver(x.id), loin = try enLigne(x, patient(co)); guard modele != nil || loin != nil else { return }
         if !x.voit, f.messages.last?.images?.isEmpty == false { annonce = L("\(x.nom) ne lit que du texte : l’image n’est pas partie.") }
         let tous = await fichiersDe(f), ecrit = modeDe(f) == .agent
         let terrain = TerrainProjet(self, f, p, tous), lisibles = Depot.lisibles(tous), s = consigne(f) + String(await regles(f).prefix(1500)) + joints(f, t, max: 5000), maxi = Int(Double(x.lecture) * 0.42)
@@ -394,13 +436,13 @@ extension Chantier {
         }
         for (a, b) in f.attente where !Depot.secret(a) { textes[a] = b.h }
         let noms = String(lisibles.map(\.p).joined(separator: "\n").prefix(1200)), doc = f.messages.last?.piece.map { "\n\n" + L("Document « \(f.messages.last?.nomPiece ?? "") » :") + "\n\($0.prefix(3000))" } ?? ""
-        let passe = avant(f, place: 1000, combien: 2), place = Int(Double(x.lecture - maxi - 200) * 2.7) - s.count - 900 - noms.count - doc.count - t.count - co.plus.count - passe.reduce(0) { $0 + $1.texte.count }
+        let passe = avant(f, place: 1000, combien: 2), place = Int(Double(x.lecture - maxi - 200) * 2.7) - s.count - 900 - noms.count - doc.count - t.count - co.plus.count - (f.messages.last?.prepa?.prefix(Preparation.max).count ?? 0) - passe.reduce(0) { $0 + $1.texte.count }
         let montres = Depot.tenir(Depot.classer(premiers, t, textes: textes), textes, t, place: max(1200, place)), coupes = Set(montres.filter(\.coupe).map(\.p))
         for x in montres { co.gestes.append(Etape(.lu, x.p)) }
         let morceaux = !coupes.isEmpty || montres.contains { Double($0.h.count) > Double(maxi) * 2.2 }
         let regle = !ecrit ? ditMode(f) : morceaux ? L("Pour modifier un fichier, écris une ligne « FILE: chemin/du/fichier », puis un bloc de code avec seulement les passages à changer, chacun sous cette forme exacte :\n<<<<<<< AVANT\nles lignes actuelles, copiées à l’identique\n=======\nles nouvelles lignes\n>>>>>>> APRES\nAprès, dis en une phrase simple ce qui a changé.")
             : L("Pour modifier ou créer un fichier, écris une ligne « FILE: chemin/du/fichier », puis le fichier entier dans un bloc de code. N’abrège rien : le fichier est remplacé tel quel. Après, dis en une phrase simple ce qui a changé.")
-        let demande = L("Fichiers du dépôt \(p.nom) :") + "\n\(noms.isEmpty ? "-" : noms)\n\n" + Depot.montrer(montres) + doc + "\n\n" + String(regarde(id).prefix(1500)) + L("Demande :") + " " + t + co.plus
+        let demande = L("Fichiers du dépôt \(p.nom) :") + "\n\(noms.isEmpty ? "-" : noms)\n\n" + Depot.montrer(montres) + doc + "\n\n" + String(regarde(id).prefix(1500)) + L("Demande :") + " " + t + co.plus + Preparation.remise(f.messages.last?.prepa)
         let l = passe + [(deMoi: true, texte: demande)]
         var r = ""
         defer {
@@ -438,7 +480,7 @@ extension Chantier {
     /// `k` : la réponse en route, quand le résumé se fait juste avant elle.
     func resumer(_ id: UUID, _ k: Cours? = nil) async {
         guard k != nil || !occupe(id), let f = donnees.fils.first(where: { $0.id == id }) else { return }
-        let co = k ?? Cours(); if k == nil { cours[id] = co }; defer { co.surMac = false; if k == nil { cours[id] = nil } }
+        let co = k ?? Cours(); if k == nil { cours[id] = co }; defer { co.surMac = false; if k == nil { cours[id] = nil; partirFile(id) } }
         // Un abonnement garde sa propre mémoire de la discussion : c'est lui qui la résume.
         if let o = f.contexte?.outil, let x = [ia(f.modele), auto ? nil : ia].compactMap({ $0 }).first(where: { $0.abo == o }) ?? ias.first(where: { $0.abo == o }) {
             do { try await resumerAbonne(f, o, x, co); annonce = L("Discussion résumée") } catch { if !Task.isCancelled, !(error is CancellationError) { annonce = L("Le résumé n’a pas marché. Réessayez.") } }
@@ -467,7 +509,7 @@ extension Chantier {
     /// Le résumé demandé par la personne : il s'arrête comme une réponse.
     func compacter(_ id: UUID) {
         guard !occupe(id) else { return }; let co = Cours(); cours[id] = co
-        co.tache = Task { await resumer(id, co); cours[id] = nil }
+        co.tache = Task { await resumer(id, co); cours[id] = nil; partirFile(id) }
     }
     /// Sans le résumé automatique, il se demande d'un bouton.
     func aCompacter(_ f: Fil) -> Bool { aise.resume != true && f.contexte != nil && f.messages.count > 2 && (f.resumeA ?? 0) < f.messages.count && !occupe(f.id) }

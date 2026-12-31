@@ -14,7 +14,7 @@ extension MessageCode {
     @MainActor var dit: String {
         if let venu { return venu.dit(texte) }
         let moi = Alerte.commune.chantier?.nomPartage, qui = deMoi && par != nil && par != moi ? "(Written by \(par!), another person of this shared workspace, not by the person you are talking to.)\n" : ""
-        return qui + (repond.map { "[The person replies to this part of an earlier answer:]\n" + $0.t.components(separatedBy: "\n").map { "> " + $0 }.joined(separator: "\n") + "\n\n" + texte } ?? texte)
+        return qui + (repond.map { "[The person replies to this part of an earlier answer:]\n" + $0.t.components(separatedBy: "\n").map { "> " + $0 }.joined(separator: "\n") + "\n\n" + texte } ?? texte) + Preparation.remise(prepa)
     }
     /// Le texte sans ses signes de mise en forme.
     static func nu(_ t: String) -> String { t.replacingOccurrences(of: #"(?m)^```.*$|\*\*|`|^#{1,6} "#, with: "", options: .regularExpression).trimmingCharacters(in: .whitespacesAndNewlines) }

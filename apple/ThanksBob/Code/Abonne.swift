@@ -13,8 +13,9 @@ private final class Lecteur: @unchecked Sendable { var reste = Data(), session: 
 }
 /// Ce qu'une réponse a le droit de faire, et ce qui garde ses modifications à relire.
 @MainActor private final class Gardien {
-    let fil: UUID, nom: String, dossiers: [String], lieux: [(pre: String, projet: Projet)], lecture: Bool, direct: Bool, terrain: TerrainProjet, outils: OutilsCode
-    init(fil: UUID, nom: String, lieux: [(pre: String, projet: Projet)], lecture: Bool, direct: Bool, terrain: TerrainProjet, outils: OutilsCode) { self.fil = fil; self.nom = nom; self.lieux = lieux; dossiers = lieux.map(\.projet.chemin); self.lecture = lecture; self.direct = direct; self.terrain = terrain; self.outils = outils }
+    let fil: UUID, nom: String, dossiers: [String], lieux: [(pre: String, projet: Projet)], lecture: Bool, /// Rien ne fait apparaître une demande d'accord : ce qui en demanderait une est refusé.
+        muet: Bool, direct: Bool, terrain: TerrainProjet, outils: OutilsCode
+    init(fil: UUID, nom: String, lieux: [(pre: String, projet: Projet)], lecture: Bool, muet: Bool, direct: Bool, terrain: TerrainProjet, outils: OutilsCode) { self.fil = fil; self.nom = nom; self.lieux = lieux; dossiers = lieux.map(\.projet.chemin); self.lecture = lecture; self.muet = muet; self.direct = direct; self.terrain = terrain; self.outils = outils }
 }
 extension Chantier {
     // MARK: L'abonnement
@@ -35,7 +36,7 @@ extension Chantier {
     }
     /// L'outil travaille dans le dossier et garde sa propre mémoire de la discussion : seul ce qu'il n'a pas vu part.
     func parAbonnement(_ id: UUID, _ p: Projet, _ o: Abonnement, _ x: IA, _ eff: Effort, _ m: inout MessageCode, _ k: Cours) async throws {
-        guard let f = donnees.fils.first(where: { $0.id == id }), let d = f.messages.last else { return }
+        guard let f = filDe(id), let d = f.messages.last else { return }
         // Sans « Écrire directement », l'outil n'écrit rien : chaque modification qu'il demande est gardée à relire, comme celle d'une IA à clé.
         let agent = modeDe(f) == .agent, ecrit = agent && direct(f), tous = lieux(f).filter { $0.projet.loin == nil }, loins = lieux(f).compactMap(\.projet.loin), ici = try await dossierOutil(p)
         if ecrit, !f.attente.isEmpty { m.panne = true; m.texte = L("Gardez ou refusez d’abord les modifications qui attendent : \(o.nom) écrit directement dans le dossier."); return }
@@ -69,7 +70,7 @@ extension Chantier {
 
         let dit = AbonneDit(session: vieille?.id, modele: x.modele, ecrit: ecrit, effort: k.prevu?.choix != nil && efforts(x).contains(eff) ? eff.rawValue : effortVoulu(x)?.rawValue, ultra: k.prevu?.choix == nil && x.ultra && donnees.ultra == true, plus: autres.map(\.projet.chemin), reglages: reglagesOutils[o.rawValue])
         let terrain = TerrainProjet(self, f, p, await fichiersDe(f)), outils = OutilsCode(terrain) { e in Task { @MainActor in k.gestes.append(e) } }
-        let g = Gardien(fil: id, nom: o.nom, lieux: tous, lecture: !agent, direct: ecrit, terrain: terrain, outils: outils)
+        let g = Gardien(fil: id, nom: o.nom, lieux: tous, lecture: !agent, muet: k.prepa, direct: ecrit, terrain: terrain, outils: outils)
         var l = try await tourner(o, ici, dit, t, k, g), n = 0
         while suit, l.erreur == nil, l.bien, !Task.isCancelled {
             let q = OrdresIA(l.reponse ?? l.texte); var recu: [String] = []; let note = { (e: Etape) in k.gestes.append(e) }
@@ -135,6 +136,7 @@ extension Chantier {
     /// La première fois, la personne sait ce que l'outil fera ; pour Codex, aussi que des fichiers secrets lui sont ouverts.
     private func laisser(_ o: Abonnement, _ l: [Projet], _ id: UUID) async -> Bool {
         if !(aise.outilsVus ?? []).contains(o.rawValue) {
+            if prepas[id] != nil { return false }
             let d = o == .claude ? L("Working Bob lance \(o.nom), installé sur ce Mac. Il lit le dépôt ouvert, sauf les fichiers de clés et de mots de passe. Il ne modifie un fichier et ne lance une commande qu’avec votre accord, selon le réglage « Accès ». Vos messages partent chez son éditeur.") : L("Working Bob lance \(o.nom), installé sur ce Mac. Il lit le dépôt ouvert et y lance des commandes selon ses propres réglages, sans passer par Working Bob. Il n’y écrit que si le réglage « Accès » est sur « Écrire directement ». Vos messages partent chez son éditeur.")
             guard await demander(L("Laisser \(o.nom) travailler avec votre abonnement ?"), d, oui: L("Autoriser"), fil: id, carte: true) else { return false }
             aise.outilsVus = (aise.outilsVus ?? []) + [o.rawValue]
@@ -142,11 +144,12 @@ extension Chantier {
         guard o == .codex else { return true }
         for p in l where !sures.contains("codex-secrets\0" + p.chemin) {
             let vus: [String]; do { vus = try await Liaison.commune.faire(.secrets(p.chemin)) } catch { continue }
-            if !vus.isEmpty { let noms = vus.prefix(5).joined(separator: ", ") + (vus.count > 5 ? "…" : ""); guard await demander(L("\(o.nom) peut lire les fichiers de clés et de mots de passe de « \(p.nom) »."), L("Working Bob ne peut pas les lui interdire : \(o.nom) lit les fichiers et lance des commandes selon ses propres réglages, sans vous demander. Fichiers concernés : \(noms). Pour qu’aucune IA ne les voie, choisissez Claude ou une IA à clé."), oui: L("Continuer"), fil: id, carte: true) else { return false } }
+            if !vus.isEmpty { if prepas[id] != nil { return false }; let noms = vus.prefix(5).joined(separator: ", ") + (vus.count > 5 ? "…" : ""); guard await demander(L("\(o.nom) peut lire les fichiers de clés et de mots de passe de « \(p.nom) »."), L("Working Bob ne peut pas les lui interdire : \(o.nom) lit les fichiers et lance des commandes selon ses propres réglages, sans vous demander. Fichiers concernés : \(noms). Pour qu’aucune IA ne les voie, choisissez Claude ou une IA à clé."), oui: L("Continuer"), fil: id, carte: true) else { return false } }
             sures.insert("codex-secrets\0" + p.chemin)
         }
         return true
     }
+    private static let muette = "Read-only request: this cannot be run now."
     /// La réponse à une permission que Claude Code demande. Au moindre doute : non.
     private func decider(_ q: Permission, _ dossiers: [String], _ g: Gardien?) async -> Verdict {
         let a: Accords.Avis
@@ -159,15 +162,20 @@ extension Chantier {
             guard let g, g.lieux.indices.contains(i) else { return .non("Nothing was changed.") }
             do { return .non(try await garderPourRelire(q, g.lieux[i].pre + p, g)) } catch let e as Atelier.Panne { return .non(e.code) } catch { return .non("Working Bob could not record this change. Nothing was changed.") }
         case .commande(let c, let sure):
-            guard let g, let d = dossiers.first else { return refus }; let cle = d + "\0" + c
+            guard let g, let d = dossiers.first else { return refus }; if g.muet { return .non(Self.muette) }; let cle = d + "\0" + c
             if !sures.contains(cle) {
                 let ou = g.lieux.first?.projet.nom ?? "", vrai = sure == c ? "" : "\n\n" + L("Ce qui sera vraiment lancé :") + "\n" + sure
                 guard await demander(L("\(g.nom) veut lancer cette commande dans « \(ou) »."), c + vrai, oui: L("Lancer"), fil: g.fil, carte: true) else { return refus }; sures.insert(cle)
             }
             var e = q.e; e["command"] = .texte(sure); return .oui(e)
         case .autre:
-            guard let g else { return .non("The person refused.") }; let dit = q.e.ecrit, cle = "\0" + q.outil + "\0" + dit
-            if !sures.contains(cle) { guard await demander(L("\(g.nom) veut utiliser « \(q.outil) »."), String(dit.prefix(1500)), oui: L("Autoriser"), fil: g.fil, carte: true) else { return .non("The person refused.") }; sures.insert(cle) }
+            guard let g else { return .non("The person refused.") }; if g.muet { return .non(Self.muette) }
+            // Ni une lecture, ni une écriture, ni une commande : la personne peut l'accepter pour de bon, jusqu'à la fermeture.
+            let dit = q.e.ecrit, cle = "\0" + q.outil + "\0" + dit, large = "\0outil\0" + g.nom + "\0" + q.outil
+            if !sures.contains(cle), !sures.contains(large) {
+                let (oui, toujours) = await demander(L("\(g.nom) veut utiliser « \(q.outil) »."), String(dit.prefix(1500)), oui: L("Autoriser"), toujours: L("Ne plus demander pour « \(q.outil) », jusqu’à la fermeture de Working Bob"), fil: g.fil, carte: true)
+                guard oui else { return .non("The person refused.") }; sures.insert(cle); if toujours { sures.insert(large) }
+            }
             return .oui(q.e)
         }
     }

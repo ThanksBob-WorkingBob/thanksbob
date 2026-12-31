@@ -382,7 +382,7 @@ enum EssaiCode {
     /// Sous une réponse : épingler, répondre, partir sur une branche, une question à part.
     /// Les dessins des réglages se lisent tous, en clair comme en sombre.
     private static func dessins(_ c: Chantier) {
-        let l = ["envoi:ctrl", "relance:file", "img:2000", "etapes:", "heure:12", "largeur:pleine", "matin:", "moteur:google", "liens:1", "difcoul:bo", "ton:doux", "rgvit:1.2", "rgpause:30"]
+        let l = ["envoi:ctrl", "relance:non", "img:2000", "etapes:", "heure:12", "largeur:pleine", "matin:", "moteur:google", "liens:1", "difcoul:bo", "ton:doux", "rgvit:1.2", "rgpause:30"]
         for j in [Couleurs.Jeu.clair, .sombre] { c.donnees.couleurs = Couleurs("graphite", j); voir("dessins des réglages, \(j.rawValue)", Dessins.nombre >= 70 && l.allSatisfy { Dessins.image($0)?.size == CGSize(width: 160, height: 90) }) }; c.donnees.couleurs = nil
     }
     /// Une carte d'accord, la file des messages, puis la capsule des annonces.
@@ -392,11 +392,19 @@ enum EssaiCode {
         var dit: Bool?; c.demander(L("Lancer cette commande ?"), "npm test", oui: L("Lancer"), fil: f.id, carte: true) { dit = $0 }; c.repondreCarte(true); voir("carte : pas de clic trop tôt", dit == nil && c.question != nil)
         await photo("carte-accord"); c.repondreCarte(true); voir("carte acceptée", dit == true && c.question == nil)
         // La première réponse dure plus que les photos ; les suivantes sont courtes.
-        nonisolated(unsafe) var long = true
-        c.transport = { _ in let s = long ? 120 : 1; long = false; try await Task.sleep(for: .seconds(s)); return (200, sse(claude([#"{"type":"text_delta","text":"Fait."}"#], fin: "end_turn"))) }
-        c.envoyer("Un"); c.envoyer("Deux"); c.envoyer("Trois"); voir("deux messages en file", c.files.liste(f.id).map(\.t) == ["Deux", "Trois"]); c.files.premier(f.id, 1); voir("le deuxième passe devant", c.files.liste(f.id).first?.t == "Trois"); await photo("file")
+        // Une autre IA prépare ce qui attend : la première préparation dure le temps de la voir.
+        nonisolated(unsafe) var long = true, prepas: [String] = [], suites: [String] = []
+        c.transport = { q in
+            let corps = String(decoding: q.httpBody ?? Data(), as: UTF8.self)
+            if corps.contains("Queued message.") { prepas.append(corps); try await Task.sleep(for: .seconds(prepas.count == 1 ? 6 : 1)); return (200, sse(claude([#"{"type":"text_delta","text":"**Lu** : le prix est dans total.js."}"#], fin: "end_turn"))) }
+            let s = long ? 120 : 1; if !long { suites.append(corps) }; long = false; try await Task.sleep(for: .seconds(s)); return (200, sse(claude([#"{"type":"text_delta","text":"Fait."}"#], fin: "end_turn"))) }
+        c.envoyer("Un"); c.envoyer("Deux"); c.envoyer("Trois"); voir("deux messages en file", c.files.liste(f.id).map(\.t) == ["Deux", "Trois"])
+        voir("une préparation à la fois, cachée", c.files.liste(f.id).map(\.pr?.etat) == [.cours, nil] && c.prepas.count == 1 && !c.donnees.fils.contains { c.prepas[$0.id] != nil }); await photo("file-prepare")
+        await attendre(30) { c.files.liste(f.id).allSatisfy { $0.pr?.etat == .fait } }; voir("messages préparés, sans outil qui change", c.files.liste(f.id).allSatisfy { $0.pr?.t == "**Lu** : le prix est dans total.js." } && c.prepas.isEmpty && prepas.count == 2 && prepas.allSatisfy { $0.contains("\"lire\"") && !$0.contains("\"modifier\"") && !$0.contains("\"lancer\"") }, "\(c.files.liste(f.id).map(\.pr)) \(prepas.count)")
+        c.files.premier(f.id, 1); voir("le deuxième passe devant", c.files.liste(f.id).first?.t == "Trois"); await photo("file")
         c.arreter(f.id); await attendre(10) { !c.occupe(f.id) }; voir("arrêtée : la file attend", c.files.enPause(f.id) && c.files.liste(f.id).count == 2); await photo("file-pause")
         c.reprendreFile(f.id); await attendre(30) { !c.occupe(f.id) && c.files.liste(f.id).isEmpty }; voir("file reprise dans l’ordre", c.filDe(f.id)?.messages.filter(\.deMoi).map(\.texte) == ["Un", "Trois", "Deux"], "\(c.filDe(f.id)?.messages.filter(\.deMoi).map(\.texte) ?? [])")
+        voir("les notes partent avec le message", c.filDe(f.id)?.messages.filter(\.deMoi).map { $0.prepa != nil } == [false, true, true] && suites.count == 2 && suites.allSatisfy { $0.contains("another AI prepared it") && $0.contains("total.js") }, "\(suites.count)"); await photo("prepare")
         c.annonce = L("Déplacée dans \("Boutique")"); c.defaire = {}; await photo("capsule"); c.annonce = nil; c.defaire = nil
     }
     /// Le navigateur ne se voit que dans une discussion : on y va le temps de la photo.

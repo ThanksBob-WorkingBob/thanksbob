@@ -45,7 +45,7 @@ extension Chantier {
     func dort(_ f: Fil) -> Bool { classeur(f.classeur)?.archive == true }
     func classeur(_ id: UUID?) -> Classeur? { id.flatMap { i in donnees.classeurs?.first { $0.id == i } } }
     func projet(_ id: UUID?) -> Projet? { id.flatMap { i in donnees.projets.first { $0.id == i } } }
-    func filDe(_ id: UUID?) -> Fil? { id.flatMap { i in donnees.fils.first { $0.id == i } } }
+    func filDe(_ id: UUID?) -> Fil? { id.flatMap { i in donnees.fils.first { $0.id == i } ?? prepas[i] } }
     func changerClasseur(_ id: UUID, _ f: (inout Classeur) -> Void) { if let i = donnees.classeurs?.firstIndex(where: { $0.id == id }) { f(&donnees.classeurs![i]) } }
     /// Celles d'un classeur, de la plus ancienne à la plus récente.
     func discussions(_ k: Classeur) -> [Fil] { donnees.fils.filter { $0.classeur == k.id && $0.essaiDe == nil && !$0.messages.isEmpty } }

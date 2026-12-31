@@ -9175,5 +9175,82 @@
   "Schreiben Sie die Anweisungen.",
   "指示を書いてください。",
   "지시 사항을 작성하세요."
+ ],
+ "Ne plus demander pour « %@ », jusqu’à la fermeture de Working Bob": [
+  "Don’t ask again for “%1$@”, until Working Bob closes",
+  "No volver a preguntar por «%1$@», hasta cerrar Working Bob",
+  "Für „%1$@“ nicht mehr fragen, bis Working Bob geschlossen wird",
+  "Working Bobを閉じるまで、「%1$@」については確認しない",
+  "Working Bob을 닫을 때까지 «%1$@»에 대해 다시 묻지 않기"
+ ],
+ "Une autre IA prépare cette demande, sans rien modifier…": [
+  "Another AI is preparing this request, without changing anything…",
+  "Otra IA prepara esta petición, sin modificar nada…",
+  "Eine andere KI bereitet diese Anfrage vor, ohne etwas zu ändern …",
+  "別のAIがこの依頼を準備しています。何も変更しません…",
+  "다른 AI가 이 요청을 준비하고 있습니다. 아무것도 변경하지 않습니다…"
+ ],
+ "Envoyer sans attendre": [
+  "Send without waiting",
+  "Enviar sin esperar",
+  "Ohne Warten senden",
+  "待たずに送信",
+  "기다리지 않고 보내기"
+ ],
+ "Préparé : %@": [
+  "Prepared: %1$@",
+  "Preparado: %1$@",
+  "Vorbereitet: %1$@",
+  "準備済み：%1$@",
+  "준비됨: %1$@"
+ ],
+ "Voir les notes": [
+  "See the notes",
+  "Ver las notas",
+  "Notizen ansehen",
+  "メモを見る",
+  "메모 보기"
+ ],
+ "Préparé pendant l’attente": [
+  "Prepared while it waited",
+  "Preparado durante la espera",
+  "Während des Wartens vorbereitet",
+  "待機中に準備しました",
+  "대기 중에 준비됨"
+ ],
+ "%@ a lu et cherché, sans rien modifier. Ces notes partiront avec votre message.": [
+  "%1$@ read and searched, without changing anything. These notes will go with your message.",
+  "%1$@ ha leído y buscado, sin modificar nada. Estas notas saldrán con tu mensaje.",
+  "%1$@ hat gelesen und gesucht, ohne etwas zu ändern. Diese Notizen gehen mit Ihrer Nachricht mit.",
+  "%1$@が読み取りと検索を行いました。何も変更していません。このメモはメッセージと一緒に送られます。",
+  "%1$@이(가) 읽고 검색했으며, 아무것도 변경하지 않았습니다. 이 메모는 메시지와 함께 전송됩니다."
+ ],
+ "Ces notes partiront avec votre message.": [
+  "These notes will go with your message.",
+  "Estas notas saldrán con tu mensaje.",
+  "Diese Notizen gehen mit Ihrer Nachricht mit.",
+  "このメモはメッセージと一緒に送られます。",
+  "이 메모는 메시지와 함께 전송됩니다."
+ ],
+ "Préparé par %@ pendant l’attente": [
+  "Prepared by %1$@ while it waited",
+  "Preparado por %1$@ durante la espera",
+  "Von %1$@ während des Wartens vorbereitet",
+  "待機中に%1$@が準備しました",
+  "대기 중에 %1$@이(가) 준비함"
+ ],
+ "Ouvert": [
+  "Expanded",
+  "Abierto",
+  "Ausgeklappt",
+  "開いています",
+  "펼쳐짐"
+ ],
+ "Fermé": [
+  "Collapsed",
+  "Cerrado",
+  "Eingeklappt",
+  "閉じています",
+  "접힘"
  ]
 }

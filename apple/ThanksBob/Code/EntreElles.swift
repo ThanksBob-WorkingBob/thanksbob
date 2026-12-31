@@ -21,7 +21,7 @@ extension Chantier {
         let ici = Set(ias.filter(\.surCeMac).map(\.nom)).union(Modele.toutes.map(\.nom)); return f.messages.contains { m in !m.deMoi && m.modele.map { !ici.contains($0) } == true }
     }
     /// Les autres discussions que cette IA peut voir, la plus récente d'abord.
-    func voisines(_ id: UUID, _ x: IA) -> [Fil] { aise.fils == "non" ? [] : Array(donnees.fils.filter { $0.id != id && $0.essaiDe == nil && $0.range != true && !$0.messages.isEmpty && partage($0, x) }.reversed().prefix(40)) }
+    func voisines(_ id: UUID, _ x: IA) -> [Fil] { aise.fils == "non" ? [] : Array(donnees.fils.filter { $0.id != id && $0.id != prepas[id]?.pere && $0.essaiDe == nil && $0.range != true && !$0.messages.isEmpty && partage($0, x) }.reversed().prefix(40)) }
     func fiches(_ id: UUID, _ x: IA) -> [String] { voisines(id, x).map { f in "\(Self.numero(f)) | \(OrdresIA.titre(f.titre)) | \(projet(f.projet)?.sans == true ? "no repository" : lieux(f).map(\.projet.nom).joined(separator: " + ")) | \(occupe(f.id) ? "working" : f.attente.isEmpty ? "idle" : "changes waiting")" } }
     func voisine(_ id: UUID, _ x: IA, _ n: String) throws -> Fil { guard let f = voisines(id, x).first(where: { Self.numero($0) == n.trimmingCharacters(in: .whitespaces).lowercased() }) else { throw Atelier.Panne("No such discussion. Use its number from the list.") }; return f }
     /// Le contenu d'une discussion, la fin d'abord gardée.

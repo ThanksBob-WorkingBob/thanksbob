@@ -6,8 +6,8 @@ const { dessin } = await import('../docs/js/cartes.js'), ici = new URL('../apple
 
 // Les classes de docs/style.css (.d-…), dans le même ordre. Entre accolades : une couleur du thème, que l'application remplit.
 const T = { fill: 'none', stroke: '{doux}', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
-const CLASSES = [['0', { fill: '{fond}' }], ['1', { fill: '{champ}' }], ['2', { fill: '{choisi}' }], ['3', { fill: '{gris}' }], ['a', { fill: '{action}' }], ['b', { fill: '{sur}' }], ['c', { stroke: '{ligne}', 'stroke-width': 1.2, 'stroke-opacity': .7 }],
-  ['li', { fill: '{doux}', opacity: .6 }], ['tx', { fill: '{encre}', 'font-weight': 700, 'font-family': 'Helvetica Neue' }], ['tr', T], ['ta', { ...T, stroke: '{trace}' }], ['tb', { ...T, stroke: '{sur}' }], ['tf', { ...T, stroke: '{encre}', 'stroke-width': 2.6 }], ['tko', { ...T, stroke: '#ff5d5d', 'stroke-width': 4 }], ['vide', { ...T, 'stroke-dasharray': '4 4' }], ['gros', { 'stroke-width': 6 }],
+const CLASSES = [['0', { fill: '{fond}' }], ['1', { fill: '{champ}' }], ['2', { fill: '{choisi}' }], ['3', { fill: '{gris}' }], ['a', { fill: '{action}' }], ['b', { fill: '#fff' }], ['o', { fill: '{sur}' }], ['c', { stroke: '{ligne}', 'stroke-width': 1.2, 'stroke-opacity': .7 }],
+  ['li', { fill: '{doux}', opacity: .6 }], ['tx', { fill: '{encre}', 'font-weight': 700, 'font-family': 'Helvetica Neue' }], ['tr', T], ['ta', { ...T, stroke: '{trace}' }], ['tb', { ...T, stroke: '#fff' }], ['to', { ...T, stroke: '{sur}' }], ['tf', { ...T, stroke: '{encre}', 'stroke-width': 2.6 }], ['tko', { ...T, stroke: '#ff5d5d', 'stroke-width': 4 }], ['vide', { ...T, 'stroke-dasharray': '4 4' }], ['gros', { 'stroke-width': 6 }],
   ['ok', { fill: '#35b87a' }], ['ko', { fill: '#f0555a' }], ['or', { fill: '#f2a03d' }], ['sol', { fill: '#ffc53d' }], ['tsol', { fill: 'none', stroke: '#ffc53d', 'stroke-width': 3, 'stroke-linecap': 'round' }], ['ciel', { fill: '{ciel}' }], ['coeur', { fill: '#ff6f8f' }]];
 const peindre = s => s.replace(/<(rect|circle|path|text)\b([^>]*?)(\/?)>/g, (tout, el, a, fin) => {
   const l = /class="([^"]*)"/.exec(a)?.[1].split(' ').filter(Boolean); if (!l) return tout; let v = {};
@@ -20,7 +20,7 @@ const logos = s => s.replace(/<image href="([^"]+)" x="([\d.]+)" y="([\d.]+)" wi
   const t = readFileSync(new URL('../docs/' + f, import.meta.url), 'utf8'), v = /viewBox="([^"]+)"/.exec(t)[1].split(/[\s,]+/).map(Number);
   return `<g transform="translate(${x} ${y}) scale(${+(w / v[2]).toFixed(4)}) translate(${-v[0]} ${-v[1]})">${t.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '')}</g>`;
 });
-const CHOIX = { 'rgat:envoi': ['', 'ctrl'], 'rgat:relance': ['', 'file', 'stop'], 'rgat:img': ['640', '', '2000'], 'rgat:etapes': ['', '1', 'zen'], 'rgat:annonce': ['statut', ''], 'rgat:ordre': ['', 'nom'], 'rgat:heure': ['', '12', '24'], 'rgat:largeur': ['', 'large', 'pleine'], 'rgat:pd': ['etroit', '', 'large'],
+const CHOIX = { 'rgat:envoi': ['', 'ctrl'], 'rgat:relance': ['non', '', 'stop'], 'rgat:img': ['640', '', '2000'], 'rgat:etapes': ['', '1', 'rate', 'zen'], 'rgat:annonce': ['statut', ''], 'rgat:ordre': ['', 'nom', 'main'], 'rgat:heure': ['', '12', '24'], 'rgat:largeur': ['', 'large', 'pleine'], 'rgat:pd': ['etroit', '', 'large'],
   'rgat:clos': ['', '7', '30', '90'], 'rgat:matin': ['7', '8', '', '10'], 'rgat:moteur': ['', 'google', 'bing', 'qwant', 'ecosia', 'brave'], 'rgat:liens': ['', '1'], 'rgat:acces': ['', 'direct'], 'rgat:difcoul': ['', 'bo'], 'rgp:lg': ['court', '', 'long'], 'rgp:ton': ['', 'doux', 'direct'], 'rgp:tu': ['', 'tu'],
   rggarde: ['0', '30', '90'], rgpause: ['0', '30', '60'], rgvit: ['0.8', '', '1.2'], rgdic: ['non', '', 'ici', 'parakeet', 'openai', 'elevenlabs'], rgvq: ['', 'ici', 'mistral', 'elevenlabs'] };
 const d = {}; for (const [a, l] of Object.entries(CHOIX)) for (const v of l) {

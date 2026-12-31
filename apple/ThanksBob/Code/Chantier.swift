@@ -67,6 +67,8 @@ struct MessageCode: Codable, Identifiable, Hashable {
     var coupee: String?, suivre: Bool?
     /// Les mots cherchés sur Internet pour cette demande ; et, sous la réponse, les pages trouvées.
     var cherche: String?, trouve: Trouve?
+    /// Les notes de l'IA qui a préparé cette demande pendant qu'elle attendait, et son nom.
+    var prepa: String?, prepaPar: String?
     struct Trouve: Codable, Hashable { var q: String, n: String, s: [Source] }
     struct Source: Codable, Hashable { var t: String, u: String, h: String }
 }
@@ -179,7 +181,10 @@ final class Chantier {
     struct Question: Identifiable { let id = UUID(); let titre: String, dit: String, oui: String, danger: Bool, fil: UUID?, rendre: (Bool) -> Void; var toujours: (String, () -> Void)? = nil; /// Montrée en carte au-dessus de la saisie, pas en fenêtre.
         var carte = false }
     /// Un message qui attend la fin de la réponse, avec ce qui y est joint.
-    struct EnAttente { var t: String, piece: String?, nomPiece: String?, images: [Data] = [], repond: Citation?, net = false }
+    /// `pr` : ce qu'une autre IA prépare pour lui pendant qu'il attend.
+    struct EnAttente { var t: String, piece: String?, nomPiece: String?, images: [Data] = [], repond: Citation?, net = false, pr: Preparation? }
+    /// Les copies de discussion où une autre IA prépare un message : jamais gardées, jamais montrées dans le menu.
+    var prepas: [UUID: Fil] = [:]
     /// Le message auquel la personne répond, dans chaque discussion.
     var cites: [UUID: Citation] = [:]
     /// Les messages d'une discussion à l'autre qui attendent leur tour.
@@ -195,6 +200,8 @@ final class Chantier {
         /// Un abonnement n'a pas répondu : jusqu'à quand il se repose, et s'il n'avait encore rien dit.
         @ObservationIgnored var tombe: Date?
         @ObservationIgnored var muet = false
+        /// Une préparation : rien ne se fête et rien ne se redemande plus tard.
+        @ObservationIgnored var prepa = false
         var enchaine = false; /// L'IA a trop de demandes : la suite repart seule plus tard.
         var dort = false; @ObservationIgnored var tache: Task<Void, Never>?
         /// Le dernier geste n'a pas marché.
@@ -421,7 +428,7 @@ final class Chantier {
 
     var fil: Fil? { if case .fil(let id) = page { donnees.fils.first { $0.id == id } } else { nil } }
     var projet: Projet? { let id = fil?.projet ?? (page == .accueil ? lieu : nil); return donnees.projets.first { $0.id == id } }
-    func changer(_ id: UUID, _ f: (inout Fil) -> Void) { if let i = donnees.fils.firstIndex(where: { $0.id == id }) { f(&donnees.fils[i]) } }
+    func changer(_ id: UUID, _ f: (inout Fil) -> Void) { if let i = donnees.fils.firstIndex(where: { $0.id == id }) { f(&donnees.fils[i]) } else if prepas[id] != nil { f(&prepas[id]!) } }
     func changerProjet(_ id: UUID, _ f: (inout Projet) -> Void) { if let i = donnees.projets.firstIndex(where: { $0.id == id }) { f(&donnees.projets[i]) } }
 
     func ouvrirDossier() {
@@ -495,7 +502,7 @@ final class Chantier {
         envoyer(t, piece: piece, nomPiece: nomPiece, images: images, net: net)
     }
     func supprimer(_ id: UUID) {
-        files.vider(id); arreter(id); cotes.removeAll { $0 == id }; Images.jeter(donnees.fils.first { $0.id == id }?.messages.flatMap { $0.images ?? [] } ?? [])
+        viderFile(id); arreter(id); cotes.removeAll { $0 == id }; Images.jeter(donnees.fils.first { $0.id == id }?.messages.flatMap { $0.images ?? [] } ?? [])
         for e in donnees.fils where e.essaiDe == id { arreter(e.id); donnees.fils.removeAll { $0.id == e.id } }
         if page == .fil(id) { page = .accueil }
         donnees.fils.removeAll { $0.id == id }

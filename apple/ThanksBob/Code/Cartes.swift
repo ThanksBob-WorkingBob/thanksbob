@@ -41,6 +41,9 @@ struct CarteAccord: View {
 struct FileVue: View {
     @Environment(Chantier.self) private var c
     let fil: UUID, modifier: (Int) -> Void
+    /// Les notes que la personne lit en entier.
+    @State private var notes: Notes?
+    struct Notes: Identifiable { let id = UUID(), p: Preparation }
     var body: some View {
         let l = c.files.liste(fil), pause = c.files.enPause(fil)
         if !l.isEmpty {
@@ -49,7 +52,7 @@ struct FileVue: View {
                     HStack(spacing: 12) {
                         Text(pause ? L("File en pause : \(String(l.count))") : L("En attente : \(String(l.count))"))
                         if pause, !c.occupe(fil) { Button(L("Reprendre")) { c.reprendreFile(fil) }.underline() }
-                        Button(L("Tout retirer")) { c.files.vider(fil) }.underline()
+                        Button(L("Tout retirer")) { c.viderFile(fil) }.underline()
                         Spacer(minLength: 0)
                     }
                     .buttonStyle(.plain).foregroundStyle(Palette.doux).frame(minHeight: 26)
@@ -61,17 +64,61 @@ struct FileVue: View {
                                 Text(l.count > 1 ? "\(i + 1). \(titre(e))" : L("En attente : \(titre(e))")).lineLimit(1); Spacer(minLength: 8)
                                 if i > 0 { Bouton("arrow.up", L("Envoyer en premier")) { c.files.premier(fil, i) } }
                                 Bouton("pencil", L("Modifier ce message")) { modifier(i) }
-                                Bouton("xmark", L("Ne pas envoyer ce message")) { c.files.retirer(fil, i) }
+                                Bouton("xmark", L("Ne pas envoyer ce message")) { c.retirerFile(fil, i) }
                             }
+                            if let p = e.pr { preparation(p, i) }
                         }
                     }
                 }
-                .frame(maxHeight: 160).fixedSize(horizontal: false, vertical: true)
+                .frame(maxHeight: 184).fixedSize(horizontal: false, vertical: true)
             }
             .font(.wb(size: 12.5)).padding(.leading, 14).padding(.trailing, 6).padding(.vertical, 5).verre(18)
+            .sheet(item: $notes) { n in NotesVue(p: n.p) }
+        }
+    }
+    /// Sous un message qui attend : ce que l'autre IA est en train de faire, puis la première ligne de ses notes.
+    @ViewBuilder private func preparation(_ p: Preparation, _ i: Int) -> some View {
+        if p.etat == .cours {
+            HStack(spacing: 7) {
+                Image(systemName: "magnifyingglass").accessibilityHidden(true)
+                let t = Preparation.apercu(Agents.sans(p.fil.flatMap { c.cours[$0]?.direct } ?? "")); Text(t.isEmpty ? L("Une autre IA prépare cette demande, sans rien modifier…") : c.voile(t)).lineLimit(1)
+                if i == 0, !c.occupe(fil) { Button(L("Envoyer sans attendre")) { c.partirSansAttendre(fil) }.buttonStyle(.plain).underline().fixedSize() }
+                Spacer(minLength: 0)
+            }
+            .font(.wb(size: 11.5)).foregroundStyle(Palette.doux).padding(.bottom, 4)
+        } else if p.etat == .fait {
+            Button { notes = Notes(p: p) } label: { HStack(spacing: 7) { Image(systemName: "checkmark").accessibilityHidden(true); Text(L("Préparé : \(c.voile(Preparation.apercu(p.t)))")).lineLimit(1); Spacer(minLength: 0) }.contentShape(.rect) }
+                .buttonStyle(.plain).font(.wb(size: 11.5)).foregroundStyle(Palette.doux).padding(.bottom, 4).help(L("Voir les notes"))
         }
     }
     private func titre(_ e: Chantier.EnAttente) -> String { c.voile(String(e.t.prefix(80)).replacingOccurrences(of: "\n", with: " ")) + ([e.nomPiece, e.images.isEmpty ? nil : L("image")].compactMap { $0 }.first.map { " · " + $0 } ?? "") }
+}
+
+/// Les notes de l'IA qui a préparé le message, en entier.
+private struct NotesVue: View {
+    @Environment(Chantier.self) private var c
+    @Environment(\.dismiss) private var fermer
+    let p: Preparation
+    var body: some View {
+        Feuille(L("Préparé pendant l’attente"), large: 560) {
+            Text(p.ia.map { L("\($0) a lu et cherché, sans rien modifier. Ces notes partiront avec votre message.") } ?? L("Ces notes partiront avec votre message.")).foregroundStyle(Palette.doux).fixedSize(horizontal: false, vertical: true)
+            ScrollView { TexteIA(t: c.voile(p.t)).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading) }.frame(maxHeight: 420).fixedSize(horizontal: false, vertical: true)
+        } bas: { Button(L("Fermer")) { fermer() }.buttonStyle(Premier()).keyboardShortcut(.cancelAction) }
+    }
+}
+/// Sous le message parti : ce qu'une autre IA a préparé pendant l'attente. Se déplie.
+struct PrepareVue: View {
+    @Environment(Chantier.self) private var c
+    let t: String, ia: String?
+    @State private var ouvert = false
+    var body: some View {
+        VStack(alignment: .trailing, spacing: 7) {
+            Button { ouvert.toggle() } label: { Label(ia.map { L("Préparé par \($0) pendant l’attente") } ?? L("Préparé pendant l’attente"), systemImage: ouvert ? "chevron.up" : "checkmark").font(.wb(size: 11.5)).foregroundStyle(Palette.doux).lineLimit(1).contentShape(.rect) }
+                .buttonStyle(.plain).accessibilityValue(ouvert ? L("Ouvert") : L("Fermé"))
+            if ouvert { TexteIA(t: c.voile(t)).textSelection(.enabled).padding(.horizontal, 13).padding(.vertical, 9).background(Palette.touche.opacity(0.6), in: .rect(cornerRadius: 14, style: .continuous)) }
+        }
+        .frame(maxWidth: .infinity, alignment: .trailing).padding(.leading, 60)
+    }
 }
 
 /// Une annonce descend de la barre du haut, au milieu de la discussion, avec une goutte bleue. La zone d'écriture ne bouge pas.

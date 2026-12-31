@@ -17,7 +17,7 @@ struct AgentNeuf: Identifiable, Equatable {
 
 extension Chantier {
     /// L'IA n'apprend que Working Bob a des agents que si la discussion en parle. Jamais quand un agent vient de partir.
-    func parleAgents(_ f: Fil) -> Bool { let l = f.messages.filter(\.deMoi); return !(f.tache != nil && l.count < 2) && l.suffix(3).contains { Agents.concerne($0.texte) } }
+    func parleAgents(_ f: Fil) -> Bool { if prepas[f.id] != nil { return false }; let l = f.messages.filter(\.deMoi); return !(f.tache != nil && l.count < 2) && l.suffix(3).contains { Agents.concerne($0.texte) } }
     /// « Toutes les 6 heures », « Chaque lundi à 9:00 ».
     static func rythme(_ r: Tache.Rythme, _ h: Int, _ m: Int, jour: Int, toutes: Int) -> String {
         let quand = Heures.heure(Calendar.current.date(bySettingHour: h, minute: m, second: 0, of: Date()) ?? Date())

@@ -269,7 +269,7 @@ struct FilVue: View {
             ScrollViewReader { s in ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     if fil.messages.isEmpty { debut }
-                    ForEach(fil.messages) { m in if m.deMoi { demande(m).id(m.id).onScrollVisibilityChange(threshold: 0.01) { voir(m.id, $0) } } else { ReponseVue(fil: fil, m: m, derniere: m.id == fil.messages.last?.id).padding(6).background(vise == m.id ? Palette.accent.opacity(0.14) : .clear, in: .rect(cornerRadius: 12, style: .continuous)).padding(-6).id(m.id).onScrollVisibilityChange(threshold: 0.01) { voir(m.id, $0) } }; if let o = fil.branche, o.apres == m.id { OrigineVue(o: o) } }
+                    ForEach(fil.messages) { m in if m.deMoi { demande(m).id(m.id).onScrollVisibilityChange(threshold: 0.01) { voir(m.id, $0) }; if let t = m.prepa { PrepareVue(t: t, ia: m.prepaPar).padding(.top, m.points != nil && !ici ? 8 : -8) } } else { ReponseVue(fil: fil, m: m, derniere: m.id == fil.messages.last?.id).padding(6).background(vise == m.id ? Palette.accent.opacity(0.14) : .clear, in: .rect(cornerRadius: 12, style: .continuous)).padding(-6).id(m.id).onScrollVisibilityChange(threshold: 0.01) { voir(m.id, $0) } }; if let o = fil.branche, o.apres == m.id { OrigineVue(o: o) } }
                     if let k = c.cours[fil.id] { enCours(k) }
                 }
                 .frame(maxWidth: c.aise.largeur, alignment: .leading).padding(24).frame(maxWidth: .infinity)
@@ -715,7 +715,7 @@ private struct Saisie: View {
     private func reprendre(_ i: Int) {
         guard let fil else { return }
         guard texte.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, piece == nil, images.isEmpty else { c.annonce = L("Envoyez ou effacez d’abord le message en cours."); return }
-        guard let e = c.files.retirer(fil.id, i) else { return }; texte = e.t; images = e.images; c.cites[fil.id] = e.repond; piece = e.piece.map { (e.nomPiece ?? "", $0) }; appel += 1
+        guard let e = c.retirerFile(fil.id, i) else { return }; texte = e.t; images = e.images; c.cites[fil.id] = e.repond; piece = e.piece.map { (e.nomPiece ?? "", $0) }; appel += 1
     }
     /// Une image attend, et l'IA choisie ne lit que du texte : une autre se prend d'un bouton, le message et l'image restent.
     private var voyante: IA? { c.autoPrend(1, seul: true, .init(projet: true, photo: true)).flatMap { $0.voit ? $0 : nil } }

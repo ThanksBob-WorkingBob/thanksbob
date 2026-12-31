@@ -211,6 +211,8 @@ extension Chantier {
         let docs = Savoir.docs(donnees.docs ?? "")
         if !docs.isEmpty { l.append(OutilIA(nom: "documentation", dit: "Read the documentation chosen by the person: \(docs.map(\.nom).joined(separator: ", ")). Returns the closest extracts.", valeurs: [("nom", "string", "Name from the list."), ("question", "string", "What to look for.")], voulues: ["nom", "question"])) }
         if !skills.isEmpty { l.append(OutilIA(nom: "competence", dit: "Read a skill from the list before doing the task it covers, or one of the files that come with it.\n" + skills.map { "- \($0.nom): \($0.dit.prefix(300))" }.joined(separator: "\n"), valeurs: [("nom", "string", "Its name."), ("fichier", "string", "Only to read one of its files: the name of that file.")], voulues: ["nom"])) }
+        // Celle qui prépare un message lit, et rien d'autre.
+        if prepas[f.id] != nil { return l }
         if aise.navia == true, f.mode ?? .agent == .agent, page == .fil(f.id) { l += Navigateur.outils } else if !navigateur.adresse.isEmpty, page == .fil(f.id) { l.append(OutilIA(nom: "regarder_page", dit: "See the page open in the browser of the app: its text, its console errors" + (x.chez?.voit == true ? ", and a picture." : "."), valeurs: [], voulues: [])) }
         if aise.appia == true, f.mode ?? .agent == .agent { l += AppareilsMac.outils }
         for y in serveurs.prets.filter({ sert($0.s, f) }).prefix(80) { l.append(OutilIA(nom: y.nom, dit: "[\(y.s.nom)] " + y.o.dit, schema: J.lire(y.o.schema) ?? ["type": "object", "properties": [:]])) }
@@ -230,10 +232,10 @@ extension Chantier {
         case "page_ouvrir", "page_lire", "page_cliquer", "page_ecrire", "page_photo":
             guard aise.navia == true, page == .fil(f.id) else { throw Atelier.Panne("The person is not looking at this conversation. The browser is not available.") }
             note(Etape(.lu, a["adresse"]?.string ?? navigateur.adresse)); return try await navigateur.agir(n, a, f.id)
-        case "appareil_lire", "appareil_geste": note(Etape(.lu, L("Téléphone"))); return try await appareils.agir(n, a, f.id)
+        case "appareil_lire", "appareil_geste": guard prepas[f.id] == nil else { return nil }; note(Etape(.lu, L("Téléphone"))); return try await appareils.agir(n, a, f.id)
         case "regarder_page": note(Etape(.lu, navigateur.adresse)); return await navigateur.montrer()
         default:
-            guard let y = serveurs.prets.first(where: { $0.nom == n && sert($0.s, f) }) else { return nil }
+            guard prepas[f.id] == nil, let y = serveurs.prets.first(where: { $0.nom == n && sert($0.s, f) }) else { return nil }
             note(Etape(.lance, "\(y.s.nom) : \(y.o.nom)"))
             // Google : lire ne change rien. Un mail ou un rendez-vous attend toujours l'accord, avec son texte entier.
             if Google(y.s) != nil { if y.o.lecture != true { guard await demander(L("Laisser Bob utiliser \(y.s.nom) ?"), Self.dictee(a), oui: L("Autoriser"), fil: f.id, carte: true) else { return "The person refused. Do not ask again." } } }
