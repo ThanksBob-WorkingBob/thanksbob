@@ -59,7 +59,7 @@ export const fusionReglages = (base, ici, la) => { const r = {}; for (const k of
 export const fusionClasseur = (x, y) => { const unir = (a = [], b = [], k = stable) => [...a, ...b.filter(z => !a.some(w => k(w) === k(z)))]; return { ...y, ...x, gh: unir(x.gh, y.gh, z => z.d), c: unir(x.c, y.c), m: unir(x.m, y.m, z => z.u), ...x.ref || y.ref ? { ref: unir(x.ref, y.ref) } : {} }; };
 /** Les classeurs que cet appareil ne suit pas : leurs numéros. */
 const refuses = (S, p) => new Set((S.clnon || []).filter(k => k.who === p.id).map(k => k.u));
-const REGLAGES = ['n', 'lg', 'ton', 'tu', 'note', 'ncode', 'garde', 'wid'];
+const REGLAGES = ['n', 'lg', 'ton', 'tu', 'note', 'ncode', 'garde', 'wid', 'cols'];   // cols : les collections, qui existent même vides
 
 // ---------- Entre l'application et ce qui voyage ----------
 const defaut = p => ['Moi', 'Me', 'Yo', 'Ich', '自分', '나'].includes(p.n) ? undefined : p.n;

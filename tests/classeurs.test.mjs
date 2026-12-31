@@ -73,3 +73,19 @@ test('retirer des discussions, puis annuler : chacune reprend sa place, les nouv
   const f = M.oter(S, [S.chats[1], S.chats[3]]); assert.deepEqual(S.chats.map(x => x.id), [1, 3]); S.chats.push(c(5)); S.chats = S.chats.filter(x => x.id !== 1); f();
   assert.deepEqual(S.chats.map(x => x.id), [2, 3, 4, 5]); assert.deepEqual(M.actifs(S).map(k => k.u), ['x']);
 });
+
+test('une collection existe seule : vide, avec une discussion sans classeur, ou avec un classeur sans discussion', () => {
+  const c = n => ({ id: n, who: 'a', ms: [1] }), S = { cur: 'a', people: [{ id: 'a' }], mem: [], chats: [c(1), c(2), c(3)], cls: [{ u: 'x', who: 'a', gh: [], c: [] }] };
+  M.creerCol(S, 'Maison'); M.creerCol(S, 'Maison'); assert.deepEqual(M.collections(S), ['Maison']);                       // vide, et une seule fois
+  const f = M.rangerCol(S.chats[0], 'Maison'); assert.equal(M.colDe(S, S.chats[0]), 'Maison'); assert.deepEqual(M.directes(S, 'Maison').map(x => x.id), [1]);
+  S.cls[0].col = 'Maison'; M.ranger(S.chats[1], 'x'); assert.equal(M.colDe(S, S.chats[1]), 'Maison'); assert.equal(M.colDe(S, S.chats[2]), '');
+  // Entrer dans un classeur fait quitter la collection ; annuler y ramène.
+  const g = M.ranger(S.chats[0], 'x'); assert.equal(S.chats[0].col, undefined); g(); assert.equal(S.chats[0].col, 'Maison'); assert.equal(S.chats[0].cl, undefined);
+  // Le classeur supprimé, sa discussion reste dans la collection ; annuler la remet dans le classeur.
+  const h = M.defaire(S, S.cls[0]); assert.equal(S.chats[1].col, 'Maison'); assert.equal(S.chats[1].cl, undefined); h(); assert.equal(S.chats[1].cl, 'x'); assert.equal(S.chats[1].col, undefined);
+  assert.equal(M.renommerCol(S, 'Maison', 'Perso'), true); assert.deepEqual(M.collections(S), ['Perso']); assert.equal(S.cls[0].col, 'Perso'); assert.equal(S.chats[0].col, 'Perso');
+  // La collection supprimée, tout reste ; annuler la ramène avec ce qu'elle réunissait. Sans la collection, un nom resté sur une discussion ne compte plus.
+  const d = M.defaireCol(S, 'Perso'); assert.deepEqual(M.collections(S), []); assert.equal(S.cls.length, 1); assert.equal(S.chats.length, 3); assert.equal(S.chats[0].col, undefined);
+  d(); assert.deepEqual(M.collections(S), ['Perso']); assert.equal(S.cls[0].col, 'Perso'); assert.equal(S.chats[0].col, 'Perso');
+  S.people[0].cols = []; assert.equal(M.colDe(S, S.chats[0]), ''); f(); assert.equal(S.chats[0].col, undefined);
+});

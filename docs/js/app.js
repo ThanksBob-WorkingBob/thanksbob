@@ -201,7 +201,7 @@ const chez = (x, a = L`votre serveur d’IA`) => x.chez || a;
 const mod_ = id => tous().find(x => x.id === id);
 let tuiles = { liste: () => [], places: () => new Map() }, conc = { carte: () => '', apres() {} }, sr = { vue: () => '', puce: () => '', gestes: () => '', origine: () => '', bouton: () => '', prendre() {} };   // discussions côte à côte (tuiles.js) et plusieurs IA (concours.js), posées plus bas
 let relais = { puces: () => '', fini() {} };   // projets ajoutés et messages entre discussions, posés plus bas
-let cls = { dort: () => false, puce: () => '', fil: () => '', ici: () => null, de: () => undefined, fichiers: () => [], enTete: () => '', menu: () => '', page: () => '' };   // les classeurs (actions-classeurs.js), posés plus bas
+let cls = { dort: () => false, colIci: () => '', colVue: () => '', puce: () => '', fil: () => '', ici: () => null, de: () => undefined, fichiers: () => [], enTete: () => '', menu: () => '', page: () => '' };   // les classeurs (actions-classeurs.js), posés plus bas
 let atl = { ide: () => false, vu: () => false, large: () => false, boutons: () => '', ligne: () => '', carte: () => '', montrer() {}, saisie() {}, vider() {}, contexte: () => null, regl: () => ({}), lieu: () => null, suite: () => '', recents() {}, vif() {} };   // l'atelier du mode code, posé plus bas
 let puce = false;                                 // vraie carte graphique utilisable
 // Mistral d'abord, partout où il tient : sa plus petite IA demande 6 Go. Sinon une plus légère. Un iPhone ne dit pas sa mémoire : on reste prudent.
@@ -347,7 +347,7 @@ const peindreFils = () => { const z = wb() && document.querySelector('nav.side .
 const attendre = async (p, id = 0) => { bloques.push(id); peindreFils(); try { return await p; } finally { bloques.splice(bloques.indexOf(id), 1); peindreFils(); } };
 const enHaut = ferme => barreH.gauche(S, { local: wb(), ferme });
 const tete = () => `<div class="tete">${barreH.unie() ? enHaut() : `${enseigne(terminal.working(S))}<button data-a="replier" aria-label="${L`Masquer le menu`}" title="${L`Masquer le menu`}">${ic('pan')}</button>`}</div>`;
-const coteWb = () => `<nav class="side" aria-label="${L`Menu`}">${tete()}<div class="find">${ic('loupe')}<input id="q" type="search" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher une discussion`}" value="${esc(q)}">${cls.bouton()}${sansNav('home') ? '' : (k => `<button data-a="${k ? 'clsneuve:' + k.u : 'go:home'}" aria-label="${k ? L`Nouvelle discussion dans ${esc(k.n)}` : L`Nouvelle discussion`}" title="${k ? L`Nouvelle discussion dans ${esc(k.n)}` : L`Nouvelle discussion`}" ${actif('home')}>${ic('pen')}</button>`)(cls.seul())}</div><div class="clhaut">${cls.enTete(tousWb())}</div><div class="thr">${fils()}</div><div class="clbas">${basFils()}</div>${basWb(true)}</nav>`;
+const coteWb = () => `<nav class="side" aria-label="${L`Menu`}">${tete()}<div class="find">${ic('loupe')}<input id="q" type="search" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher une discussion`}" value="${esc(q)}">${cls.bouton()}${sansNav('home') ? '' : ((k, col) => `<button data-a="${k ? 'clsneuve:' + k.u : col ? 'clscolneuve:' + encodeURIComponent(col) : 'go:home'}" aria-label="${k || col ? L`Nouvelle discussion dans ${esc(k ? k.n : col)}` : L`Nouvelle discussion`}" title="${k || col ? L`Nouvelle discussion dans ${esc(k ? k.n : col)}` : L`Nouvelle discussion`}" ${actif('home')}>${ic('pen')}</button>`)(cls.seul(), cls.colVue())}</div><div class="clhaut">${cls.enTete(tousWb())}</div><div class="thr">${fils()}</div><div class="clbas">${basFils()}</div>${basWb(true)}</nav>`;
 /** Working Bob, même dans un navigateur, où il n'a pas les projets de l'ordinateur. */
 const dansWb = () => terminal.choisi(S) && !kid();
 /** Les groupes de discussions, dans l'ordre de leur nom. `l` : la plus récente d'abord. */
@@ -1457,10 +1457,10 @@ const start = a => { if (a === 'ach' && limite()) return X.reserve('ach'); netto
 
 /** Depuis la page d'ouverture de Working Bob, le travail part dans le projet montré au-dessus de la saisie. Ailleurs, une discussion simple. */
 const entamer = (a, f = g => g) => {
-  const ouv = S.v === 'home' && dev() && !kid(), l = ouv ? atl.lieu() : null, k = ouv ? cls.ici() : null, plus = l ? cls.plus(l).map(p => ({ ...f(p), ch: {} })) : [];
+  const ouv = S.v === 'home' && dev() && !kid(), l = ouv ? atl.lieu() : null, k = ouv ? cls.ici() : null, col = ouv && !k ? cls.colIci() : '', plus = l ? cls.plus(l).map(p => ({ ...f(p), ch: {} })) : [];
   const ia = me().model, eff = { ...me().eff };   // choisies sur la page d'ouverture : elles restent
   start(!l ? ouv && dossier.PONT ? 'code' : a : 'code'); if (l) conv().gh = { ...f({ d: l.d, b: l.b || '', ch: {}, ...l.local ? { local: l.local } : {} }), ...plus.length ? { plus } : {} };
-  if (k) conv().cl = k.u;
+  if (k) conv().cl = k.u; else if (col) conv().col = col;
   if (l && S.at?.planneuf) conv().plan = S.at.planneuf; if (l) { delete S.at?.lieuplus; delete S.at?.planneuf; } draw(); if (ouv && (me().model !== ia || JSON.stringify(me().eff || {}) !== JSON.stringify(eff))) { me().model = ia; me().eff = eff; draw(1); }
 };
 
@@ -1800,7 +1800,7 @@ document.addEventListener('input', e => {
   if (t.dataset.n) { S.people.find(p => p.id == t.dataset.n).n = t.value.trim() || L`Sans nom`; save(); }
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Enter' && ['cln', 'clc'].includes(e.target.id)) { e.preventDefault(); [...D.querySelectorAll('.btn')].find(b => /^cls(ok|colneuf)/.test(b.dataset.a))?.click(); }
+  if (e.key === 'Enter' && ['cln', 'clc'].includes(e.target.id)) { e.preventDefault(); [...D.querySelectorAll('.btn')].find(b => /^cls(ok|colneuf|colnom|colcree)/.test(b.dataset.a))?.click(); }
   else if (e.key === 'Enter' && e.target.id === 'pk') { e.preventDefault(); X[e.target.dataset.seul.split(':')[0]](e.target.dataset.seul.split(':')[1]); }
   else if (e.key === 'Enter' && ['mt', 'lien', 'sk', 'su', 'au', 'ak', 'cid', 'cm', 'cc', 'md', 'md1', 'md2', 'mdc', 'c2', 'sc', 'gk', 'mk'].includes(e.target.id)) { e.preventDefault(); (D.open ? D : $('#app')).querySelector('.btn:not(.four)')?.click(); }
   else if (e.target.id === 'say' && e.key === 'Enter' && !e.shiftKey && !e.isComposing && (!wb() || S.at?.envoi !== 'ctrl' || e.ctrlKey || e.metaKey)) { e.preventDefault(); X.send(wb() && S.at?.ctrlinverse && S.at.envoi !== 'ctrl' && (e.ctrlKey || e.metaKey)); }

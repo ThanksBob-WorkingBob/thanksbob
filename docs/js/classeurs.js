@@ -3,7 +3,9 @@
 // Rien ici ne touche à la page : tests/classeurs.test.mjs s'en sert seul. L'écran est dans actions-classeurs.js.
 //
 // Un classeur (S.cls) : { id, u, who, n : nom, i : icône, k : couleur, gh : [{ d, b, local }], c : [instructions], prop : [propositions en attente], ref : [propositions refusées],
-//   ia, acces, wt : 1 (chaque discussion dans son worktree), b : branche de départ, sansmem : 1, f : [{ id, n, t, im }], col : collection, ep : épinglé, rep : 1 (répartiteur), us : { mois : [tokens, coût] } }
+//   ar : 1 (archivé), ia, acces, wt : 1 (chaque discussion dans son worktree), b : branche de départ, sansmem : 1, f : [{ id, n, t, im }], col : collection, ep : épinglé, rep : 1 (répartiteur), us : { mois : [tokens, coût] } }
+// Une collection existe par elle-même : son nom est gardé chez la personne (`p.cols`). Elle réunit des classeurs (`k.col`) et des discussions sans classeur (`c.col`) ;
+//   elle peut n'avoir ni les uns ni les autres, et un classeur peut n'avoir aucune discussion. Un nom qui n'est plus dans `p.cols` ne compte plus.
 // Une discussion y est par `c.cl`, un souvenir par `m.cl`, une tâche planifiée par `t.cl` : toujours le numéro `u`.
 import { L } from './langue.js';
 import { tousGh } from './ensemble.js';
@@ -35,9 +37,9 @@ export const detacher = (k, g) => { k.gh = k.gh.filter(y => !memeDepot(y, g)); }
 
 /** Fait entrer une discussion dans un classeur (`u`), ou l'en fait sortir (vide). Les groupes vivent dans le classeur : celui d'avant reste derrière. Rend de quoi annuler. */
 export function ranger(c, u = '') {
-  const { cl, grp } = c; if ((cl || '') === (u || '')) return null;
-  if (u) c.cl = u; else delete c.cl; delete c.grp;
-  return () => { if (cl) c.cl = cl; else delete c.cl; if (grp) c.grp = grp; else delete c.grp; };
+  const { cl, grp, col } = c; if ((cl || '') === (u || '')) return null;
+  if (u) { c.cl = u; delete c.col; } else delete c.cl; delete c.grp;   // dans un classeur, la collection est celle du classeur
+  return () => { for (const [k, v] of [['cl', cl], ['grp', grp], ['col', col]]) if (v) c[k] = v; else delete c[k]; };
 }
 /** Les classeurs que le menu montre : ceux qui ne sont pas archivés (`k.ar`). */
 export const actifs = S => miens(S).filter(k => !k.ar);
@@ -46,11 +48,11 @@ export function oter(S, l) {
   const avant = S.chats, pars = new Set(l); S.chats = avant.filter(c => !pars.has(c));
   return () => { const la = new Set(S.chats), vues = new Set(avant); S.chats = [...avant.filter(c => la.has(c) || pars.has(c)), ...S.chats.filter(c => !vues.has(c))]; };
 }
-/** Retire un classeur sans rien effacer d'autre : ses discussions et ses souvenirs en sortent. Rend de quoi annuler. */
+/** Retire un classeur sans rien effacer d'autre : ses discussions et ses souvenirs en sortent. Dans une collection, ses discussions y restent. Rend de quoi annuler. */
 export function defaire(S, k) {
   const fils = S.chats.filter(c => c.cl === k.u), mem = S.mem.filter(m => m.cl === k.u), taches = (S.at?.taches || []).filter(t => t.cl === k.u), i = S.cls.indexOf(k);
-  S.cls = S.cls.filter(x => x !== k); for (const c of fils) delete c.cl; for (const t of taches) delete t.cl; S.mem = S.mem.filter(m => !mem.includes(m));
-  return () => { if (S.cls.some(x => x.u === k.u)) return; S.cls.splice(Math.min(i, S.cls.length), 0, k); for (const c of fils) if (S.chats.includes(c) && !c.cl) c.cl = k.u; for (const t of taches) t.cl = k.u; S.mem.push(...mem); };
+  S.cls = S.cls.filter(x => x !== k); for (const c of fils) { delete c.cl; if (k.col) c.col = k.col; } for (const t of taches) delete t.cl; S.mem = S.mem.filter(m => !mem.includes(m));
+  return () => { if (S.cls.some(x => x.u === k.u)) return; S.cls.splice(Math.min(i, S.cls.length), 0, k); for (const c of fils) if (S.chats.includes(c) && !c.cl) { c.cl = k.u; delete c.col; } for (const t of taches) t.cl = k.u; S.mem.push(...mem); };
 }
 
 // ---------- L'ordre du menu ----------
@@ -63,7 +65,31 @@ export function ordonner(l, ordre = '', main = []) {
 export function placer(tout, cle, avant = '') { const l = tout.filter(x => x !== cle), i = avant ? l.indexOf(avant) : -1; l.splice(i < 0 ? l.length : i, 0, cle); return l; }
 /** Les discussions d'un bloc, `l` allant de la plus ancienne à la plus récente. */
 export const ordreFils = (l, ordre = '') => ordre === 'nom' ? [...l].sort((a, b) => a.t.localeCompare(b.t)) : ordre === 'cree' ? [...l].sort((a, b) => b.id - a.id) : [...l].reverse();
-export const collections = S => [...new Set(miens(S).map(k => k.col).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+
+// ---------- Les collections ----------
+const personne = S => (S.people || []).find(p => p.id === S.cur) || {};
+export const collections = S => [...personne(S).cols || []].sort((a, b) => a.localeCompare(b));
+export function creerCol(S, n) { const p = personne(S); if (n && !(p.cols ||= []).includes(n)) p.cols.push(n); }
+/** La collection où se trouve une discussion : celle de son classeur, sinon celle où elle a été mise. `noms` : les collections qui existent. */
+export const colDe = (S, c, noms = new Set(collections(S))) => { const k = trouve(S, c.cl), n = k ? k.col : c.col; return n && noms.has(n) ? n : ''; };
+/** Les discussions mises dans une collection sans passer par un classeur. */
+export const directes = (S, n) => S.chats.filter(c => c.who === S.cur && c.col === n && !trouve(S, c.cl));
+/** Met une discussion dans une collection, hors de tout classeur (`n` vide : dans aucune). Rend de quoi annuler. */
+export function rangerCol(c, n = '') {
+  const { cl, grp, col } = c; if (!cl && (col || '') === n) return null; delete c.cl; delete c.grp; if (n) c.col = n; else delete c.col;
+  return () => { for (const [k, v] of [['cl', cl], ['grp', grp], ['col', col]]) if (v) c[k] = v; else delete c[k]; };
+}
+/** Change le nom d'une collection, chez la personne et sur tout ce qu'elle réunit. */
+export function renommerCol(S, a, b) {
+  const p = personne(S); if (!b || a === b || !p.cols?.includes(a)) return false; p.cols = [...new Set(p.cols.map(x => x === a ? b : x))];
+  for (const x of [...miens(S), ...S.chats.filter(c => c.who === S.cur)]) if (x.col === a) x.col = b; return true;
+}
+/** Retire une collection : ses classeurs et ses discussions restent, dans aucune collection. Rend de quoi annuler. */
+export function defaireCol(S, n) {
+  const p = personne(S), i = (p.cols || []).indexOf(n), l = [...miens(S), ...S.chats.filter(c => c.who === S.cur)].filter(x => x.col === n); if (i < 0) return () => {};
+  p.cols = p.cols.filter(x => x !== n); for (const x of l) delete x.col;
+  return () => { if (!p.cols.includes(n)) p.cols.splice(Math.min(i, p.cols.length), 0, n); for (const x of l) if (!x.col) x.col = n; };
+}
 
 /** Ces états demandent quelque chose à la personne (signes.js). « Terminé, pas encore ouvert » se montre aussi dans « À vous », sans compter. */
 export const ATTENDENT = ['cle', 'quest', 'plan', 'oeil', 'rate'];

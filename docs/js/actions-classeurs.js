@@ -22,7 +22,7 @@ export function classeursWb(o, E, h) {
   const tete = t => `<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${t}</h1></div>`;
   const plis = () => regl().plis || {}, replie = b => !!plis()[b];
   /** Ceux que le menu montre, leurs collections, et ce qui dort avec un classeur archivé. */
-  const actifs = () => M.actifs(S()), cols = () => [...new Set(actifs().map(k => k.col).filter(Boolean))].sort((a, b) => a.localeCompare(b)), dort = c => !!de(c.cl)?.ar;
+  const actifs = () => M.actifs(S()), cols = () => M.collections(S()), dort = c => !!de(c.cl)?.ar;
   const dernier = l => Math.max(0, ...l.map(c => c.ts || 0)), vivantes = l => l.filter(c => !h.rangee(c));
   const montrer = () => { shut(); draw(1); };
 
@@ -61,7 +61,7 @@ export function classeursWb(o, E, h) {
   }
   function rangement(a, classes, ouvert, tous, un, rangs, teteDepot) {
     // Ce que la personne a choisi de voir : tout, une collection, un classeur, ou ce qui n'est dans aucun. Ce qui l'attend ailleurs et la discussion ouverte restent visibles, à part.
-    const p = portee(), tiens = new Set(actifs().map(k => k.u)), vu = p.k ? c => c.cl === p.k.u : p.sans ? c => !tiens.has(c.cl) : p.col ? c => tiens.has(c.cl) && de(c.cl).col === p.col : null;
+    const p = portee(), tiens = new Set(actifs().map(k => k.u)), noms = new Set(cols()), vu = p.k ? c => c.cl === p.k.u : p.sans ? c => !tiens.has(c.cl) : p.col ? c => M.colDe(S(), c, noms) === p.col : null;
     const hors = vu ? tous.filter(c => !vu(c) && (ouvert(c) || M.attend(h.etat(c)))) : []; if (vu) { tous = tous.filter(vu); classes = classes.filter(k => p.k ? k === p.k : !p.sans && k.col === p.col); }
     const la = new Set(classes.map(k => k.u)), dans = c => la.has(c.cl), ailleurs = hors.length ? `<div class="gpr"><b>${p.k ? L`Hors de ce classeur` : p.col ? L`Hors de cette collection` : L`Dans un classeur`}</b></div>` + hors.reverse().map(c => un(c, {})).join('') : '';
     const blocs = M.ordonner(classes.map(k => { const l = tous.filter(c => c.cl === k.u); return { cle: 'c:' + k.u, n: k.n, ep: k.ep, le: dernier(l) || k.id, k, l }; }).filter(x => x.l.length || !M.filtree(a)), a.ordre, a.main).map(({ cle, k, l }) => (p.k ? '<i class="clseul" hidden></i>' : bloc(cle, esc(k.n), l, { avant: pastille(k), apres: k.gh.length && k.gh.every(g => !g.local) ? nuage() : '', va: 'clsva:' + k.u, prend: k.u, droite: boutonB('clsneuve:' + k.u, 'pen', L`Nouvelle discussion dans ${esc(k.n)}`) + boutonB('clsmenu:' + k.u, 'points', L`Options du classeur ${esc(k.n)}`) }))
@@ -69,7 +69,7 @@ export function classeursWb(o, E, h) {
     function passages(l) { const t = l.filter(c => c.tache); if (!t.length) return ''; const b = 't:' + t[0].cl, f = plis()[b] !== 0; return `<div class="cldans"><div class="gpr" data-bloc="${c_(b)}"><button class="plie" data-a="clsplie:${c_(b)}:1" aria-expanded="${!f}" aria-label="${f ? L`Déplier ${L`Passages des tâches`}` : L`Replier ${L`Passages des tâches`}`}">${ic('next')}</button><b>${ic('horloge')}${L`Passages des tâches`}</b>${signe(resume(t))}<em>${t.length}</em></div></div>` + (f ? '' : bout(b, t.reverse(), c => un(c, { cls: 'cldans' }), 10)); }
     // Hors des classeurs : le rangement d'avant, par dépôt ou à plat.
     const reste = tous.filter(c => !dans(c));
-    const ep = reste.filter(c => c.ep).reverse(), libres = reste.filter(c => !c.ep), vide = vu || M.filtree(a) ? '' : `<p class="soft">${L`Vos discussions apparaîtront ici.`}</p>`, { haut, l } = rangs(M.ordreFils(libres.filter(c => !c.grp), a.ordrefil).reverse());
+    const ep = reste.filter(c => c.ep).reverse(), libres = reste.filter(c => !c.ep), vide = M.filtree(a) ? '' : p.col ? `<p class="soft">${L`Cette collection est vide. Ajoutez-y un classeur, ou déplacez-y une discussion.`}</p>` : vu ? '' : `<p class="soft">${L`Vos discussions apparaîtront ici.`}</p>`, { haut, l } = rangs(M.ordreFils(libres.filter(c => !c.grp), a.ordrefil).reverse());
     const epC = tous.filter(c => c.ep && dans(c)).reverse(), pins = [...ep, ...epC].sort((x, y) => (y.ts || 0) - (x.ts || 0));
     const pli = (b, nom, l, plus) => bloc(b, nom, l, plus) + bout(b, replie(b) ? l.filter(ouvert) : l, c => un(c, {}));
     return ((pins.length ? pli('ep', L`Épinglées`, pins) : '') + blocs + avecGroupes(libres.filter(c => c.grp).reverse(), un) + (haut.length ? pli('haut', L`En cours`, haut) : '')
@@ -84,12 +84,12 @@ export function classeursWb(o, E, h) {
   const combien = tous => tous.filter(c => M.attend(h.etat(c))).length;
   /** Au-dessus de la liste : la collection, puis les deux vues et le bouton de rangement. */
   /** Ce que le menu montre : `{ k }` un classeur, `{ col }` une collection, `{ sans }` ce qui n'est dans aucun classeur, `{}` tout. Un choix qui n'existe plus ne compte pas. */
-  const portee = () => { const a = regl(), k = a.clf && a.clf !== '-' ? de(a.clf) : null; return k?.who === S().cur && !k.ar ? { k } : !actifs().length ? {} : a.clf === '-' ? { sans: 1 } : !a.clf && cols().includes(a.col) ? { col: a.col } : {}; };
+  const portee = () => { const a = regl(), k = a.clf && a.clf !== '-' ? de(a.clf) : null; return k?.who === S().cur && !k.ar ? { k } : a.clf === '-' ? actifs().length ? { sans: 1 } : {} : !a.clf && cols().includes(a.col) ? { col: a.col } : {}; };
   /** Sous la recherche, une seule ligne : ce que le menu montre, et ce qui attend la personne. */
   const enTete = tous => {
     const a = regl(), n = combien(tous), v = a.vue === 'vous', p = portee(), t = p.k ? p.k.n : p.col || (p.sans ? L`Sans classeur` : L`Classeurs`);
     // Un classeur seul : son nom n'est écrit qu'ici, avec ses options au survol (et au clic droit).
-    return `<div class="clvues"><span class="clouw"><button class="clou${p.k || p.col || p.sans ? ' choisi' : ''}" data-a="clsou" aria-haspopup="menu" title="${L`Choisir ce que le menu montre`}">${p.k ? pastille(p.k) : ic(p.sans ? 'chat' : 'valise')}<b>${esc(t)}</b>${ic('next')}</button>${p.k ? `<button class="cloup" data-a="clsmenu:${p.k.u}" aria-label="${L`Options du classeur ${esc(p.k.n)}`}" title="${L`Options du classeur ${esc(p.k.n)}`}">${ic('points')}</button>` : p.col ? `<button class="cloup" data-a="clscolmenu:${c_(p.col)}" aria-label="${L`Options de la collection ${esc(p.col)}`}" title="${L`Options de la collection ${esc(p.col)}`}">${ic('points')}</button>` : ''}</span><button class="clav" data-a="clsvue:${v ? '' : 'vous'}" aria-pressed="${v}" title="${L`Ce qui attend une réponse de vous`}">${L`À vous`}${n ? `<i class="clatt">${n}</i>` : ''}</button></div>`;
+    return `<div class="clvues"><span class="clouw"><button class="clou${p.k || p.col || p.sans ? ' choisi' : ''}" data-a="clsou" aria-haspopup="menu" title="${L`Choisir ce que le menu montre`}">${p.k ? pastille(p.k) : ic(p.sans ? 'chat' : p.col ? 'tuiles' : 'valise')}<b>${esc(t)}</b>${ic('next')}</button>${p.k ? `<button class="cloup" data-a="clsmenu:${p.k.u}" aria-label="${L`Options du classeur ${esc(p.k.n)}`}" title="${L`Options du classeur ${esc(p.k.n)}`}">${ic('points')}</button>` : p.col ? `<button class="cloup" data-a="clscolmenu:${c_(p.col)}" aria-label="${L`Options de la collection ${esc(p.col)}`}" title="${L`Options de la collection ${esc(p.col)}`}">${ic('points')}</button>` : ''}</span><button class="clav" data-a="clsvue:${v ? '' : 'vous'}" aria-pressed="${v}" title="${L`Ce qui attend une réponse de vous`}">${L`À vous`}${n ? `<i class="clatt">${n}</i>` : ''}</button></div>`;
   };
 
   /** Le bouton du rangement et des filtres, à côté de la recherche. Un point dit qu'un filtre est choisi. */
@@ -136,6 +136,8 @@ export function classeursWb(o, E, h) {
   document.addEventListener('dragend', () => { tenu = null; document.querySelectorAll('.gpr.vise').forEach(x => x.classList.remove('vise')); });
   document.addEventListener('drop', e => {
     const t = tenu, z = t && dansMenu(e) && blocSous(e); tenu = null; if (!z) return; e.preventDefault(); const b = d_(z.dataset.bloc), a = regl();
+    // Lâchée hors d'un classeur : elle en sort. Si le menu montre une collection, elle y reste.
+    if (t.f && !/^[cg]:/.test(b)) { if (!de(fil(t.f)?.cl)) return; const p = portee(); return void (p.col ? actions.clsmetcol(t.f, c_(p.col)) : actions.clsmet(t.f)); }
     if (t.f) return void actions.clsmet(t.f, b.startsWith('c:') ? b.slice(2) : b.startsWith('g:') ? b.split(':')[1] : '', b.startsWith('g:') ? c_(b.split(':').slice(2).join(':')) : '');
     if (t.b === b || !b.startsWith('c:')) return; a.main = M.placer(montres(), t.b, b); a.ordre = 'main'; draw(1);
   });
@@ -150,7 +152,9 @@ export function classeursWb(o, E, h) {
   /** Les dossiers des classeurs sont-ils toujours à leur place ? Demandé sans rien faire attendre. */
   const verifier = async () => { const ids = [...new Set(miens().flatMap(k => k.gh.map(g => g.local)).filter(Boolean))]; if (!PONT || !ids.length) return; try { const l = await pont('dossiersperdus', ids), avant = [...absents].join(); absents.clear(); l.forEach(x => absents.add(x)); if (avant !== [...absents].join() && S().v === 'cls' && !D.open) draw(1); } catch (e) { console.error(e.message); } };
   if (PONT) { setTimeout(verifier, 3000); addEventListener('focus', verifier); }
-  const puce = () => { const k = ici(), c = chat(); return !o.wb() || o.kid() || c?.ms.length ? '' : `<button data-a="clschoix" class="clchip" aria-label="${k ? L`Classeur : ${esc(k.n)}` : L`Mettre dans un classeur`}">${k ? pastille(k) : ic('valise')}<b>${k ? esc(k.n) : L`Sans classeur`}</b></button>`; };
+  /** Sur la page d'ouverture, quand le menu montre une collection : la discussion qui commence y entre. */
+  const colIci = () => S().v === 'home' && !ici() && portee().col || '';
+  const puce = () => { const k = ici(), c = chat(); return !o.wb() || o.kid() || c?.ms.length ? '' : `<button data-a="clschoix" class="clchip" aria-label="${k ? L`Classeur : ${esc(k.n)}` : L`Mettre dans un classeur`}">${k ? pastille(k) : ic('valise')}<b>${k ? esc(k.n) : !c && colIci() ? esc(colIci()) : L`Sans classeur`}</b></button>`; };
 
   // Un worktree par discussion, si le classeur le demande. Il se prépare dès que la personne écrit : à l'envoi, il est déjà là.
   const pretes = new Map();   // numéro du classeur → { cle, p : Promise<Map dépôt → worktree> }
@@ -260,7 +264,7 @@ export function classeursWb(o, E, h) {
         + (k.ia || k.acces || k.wt ? btn('clsgeneral:' + k.u, L`Revenir aux réglages généraux`, 'alt') : '')
         + entre.carte(k, { ligne, carte }) + `<h2>${L`Répartiteur`}</h2>` + carte(tog('clsrep:' + k.u, k.rep, L`Proposer le répartiteur`, L`Une IA à qui confier une grosse demande : elle la découpe et ouvre plusieurs discussions dans ce classeur. Vous relisez chacune.`), k.rep ? ligne('clsrepva:' + k.u, L`Ouvrir le répartiteur`) : '')
         + `<h2>${L`Utilisation`}</h2>` + carte(us(L`Ce mois-ci`, mois), us(L`Discussions présentes, depuis leur début`, tout)) + `<p class="soft">${L`Estimation. Avec un abonnement, rien n’est facturé en plus.`}</p>`
-        + `<h2>${L`Rangement`}</h2>` + carte(ligne('clscol:' + k.u, L`Collection`, k.col || L`Aucune`), tog('clsep:' + k.u, k.ep, L`Épingler en haut du menu`)) + (h.suit?.() ? carte(ligne('clsrefus:' + k.u, L`Ne plus suivre sur cet appareil`, L`Le classeur reste sur vos autres appareils.`)) : '') + btn('clssup:' + k.u, L`Supprimer le classeur`, 'bad');
+        + `<h2>${L`Rangement`}</h2>` + carte(ligne('clscol:' + k.u, L`Collection`, cols().includes(k.col) ? k.col : L`Aucune`), tog('clsep:' + k.u, k.ep, L`Épingler en haut du menu`)) + (h.suit?.() ? carte(ligne('clsrefus:' + k.u, L`Ne plus suivre sur cet appareil`, L`Le classeur reste sur vos autres appareils.`)) : '') + btn('clssup:' + k.u, L`Supprimer le classeur`, 'bad');
     },
   };
   function page(cadre) {
@@ -319,7 +323,7 @@ export function classeursWb(o, E, h) {
       dlg(`<h1 id="dt" class="sr">${L`Choisir ce que le menu montre`}</h1>${cl.length > 6 ? `<div class="find">${ic('loupe')}<input id="clsouq" type="search" placeholder="${L`Rechercher un classeur`}" aria-label="${L`Rechercher un classeur`}"></div>` : ''}<div class="clou0" role="group">${un('clsporte', ic('valise'), cl.length ? L`Tous les classeurs` : L`Toutes les discussions`, tout)}${cl.length ? un('clsporte:sans', ic('chat'), L`Sans classeur`, p.sans) : ''}`
         + cols().map(x => un('clsporte:col:' + c_(x), ic('tuiles'), esc(x), p.col === x, `<small>${L`Collection`}</small>` + opt('clscolmenu:' + c_(x)))).join('')
         + cl.map(k => { const n = combien(fils(k).filter(c => !h.rangee(c))); return un('clsporte:k:' + k.u, pastille(k), esc(k.n), p.k === k, (n ? `<i class="clatt">${n}</i>` : '') + opt('clsmenu:' + k.u)); }).join('')
-        + `</div><hr>${plus('clsneuf', 'plus', L`Nouveau classeur`)}${PONT ? plus('atdossier', 'dossier', L`Ouvrir un dossier`) : ''}${plus('projetsgh', 'nuage', L`Dépôt GitHub`)}`, 'menu clran clou');
+        + `</div><hr>${plus('clsneuf', 'plus', L`Nouveau classeur`)}${plus('clscolcree', 'tuiles', L`Nouvelle collection`)}${PONT ? plus('atdossier', 'dossier', L`Ouvrir un dossier`) : ''}${plus('projetsgh', 'nuage', L`Dépôt GitHub`)}`, 'menu clran clou');
       if (r) { D.style.left = Math.max(8, Math.min(r.left, innerWidth - D.offsetWidth - 8)) + 'px'; D.style.top = Math.max(8, Math.min(r.bottom + 6, innerHeight - D.offsetHeight - 8)) + 'px'; }
       (D.querySelector('#clsouq') || D.querySelector('[aria-checked="true"]'))?.focus();   // on part de la recherche, ou du choix en cours
     },
@@ -327,19 +331,19 @@ export function classeursWb(o, E, h) {
     clspar(v = '') { regler('par', v); montrer(); }, clsordre(v = '') { regler('ordre', v); montrer(); }, clsfils(v = '') { regler('fils', v); montrer(); },
 
     // Créer, changer, supprimer
-    clsneuf(u = '', f = '') {
-      const k = de(u); if (!k) depart = { ...depart || {}, ...f ? { f: +f } : {} }; const g = !k && depart?.g, r = g && regl().projs?.[g.local] || {}, n = g ? duDepot(g).length : 0;
-      dlg(`${tete(k ? L`Changer le classeur` : L`Nouveau classeur`)}${k ? '' : `<p class="soft">${L`Il réunit des dépôts, des discussions et ce que l’IA doit savoir. Rien n’est déplacé sur votre ordinateur.`}</p>`}${identite(k, { n: r.n || g && court(g.d), i: r.i })}${g ? `<p>${L`Avec le dépôt ${esc(court(g.d))}.`}${r.c || r.ia || r.acces ? ' ' + L`Ses instructions et ses réglages sont repris.` : ''}</p>${n ? `<label class="coche"><input type="checkbox" id="clt" checked><span>${n > 1 ? L`Y mettre ses ${n} discussions` : L`Y mettre sa discussion`}</span></label>` : ''}` : ''}${btn('clsok:' + u, k ? L`Enregistrer` : L`Créer le classeur`)}${!k && !g && entre.dispo() ? btn('clsptentre', L`J’ai une invitation`, 'alt') : ''}`, 'feuille'); $('#cln').focus();
+    clsneuf(u = '', f = '', garde) {
+      const k = de(u); if (!k) depart = { ...garde ? depart : {}, ...f ? { f: +f } : {} }; const g = !k && depart?.g, r = g && regl().projs?.[g.local] || {}, n = g ? duDepot(g).length : 0;
+      dlg(`${tete(k ? L`Changer le classeur` : L`Nouveau classeur`)}${k ? '' : `<p class="soft">${L`Il réunit des dépôts, des discussions et ce que l’IA doit savoir. Rien n’est déplacé sur votre ordinateur.`}</p>`}${identite(k, { n: r.n || g && court(g.d), i: r.i })}${g ? `<p>${L`Avec le dépôt ${esc(court(g.d))}.`}${r.c || r.ia || r.acces ? ' ' + L`Ses instructions et ses réglages sont repris.` : ''}</p>${n ? `<label class="coche"><input type="checkbox" id="clt" checked><span>${n > 1 ? L`Y mettre ses ${n} discussions` : L`Y mettre sa discussion`}</span></label>` : ''}` : ''}${!k && depart?.col ? `<p>${L`Dans la collection ${esc(depart.col)}.`}</p>` : ''}${btn('clsok:' + u, k ? L`Enregistrer` : L`Créer le classeur`)}${!k && !g && entre.dispo() ? btn('clsptentre', L`J’ai une invitation`, 'alt') : ''}`, 'feuille'); $('#cln').focus();
     },
     clsico(i) { cocher('.picos', D.querySelector(`[data-a="clsico:${i}"]`)); }, clscoul(i) { cocher('.clcoul', D.querySelector(`[data-a="clscoul:${i}"]`)); },
     clsok(u = '') {
       const n = $('#cln').value.trim(); if (!n) return $('#cln').focus(); const i = coche('.picos', 'clsico:'), k = coche('.clcoul', 'clscoul:'), x = de(u);
       if (x) { Object.assign(x, { n, i, k }); return montrer(); }
-      const g = depart?.g, f = depart?.f, tout = g && $('#clt')?.checked, y = M.neuf(S(), { id: o.nid(), u: crypto.randomUUID(), n, i, k, g }); depart = null; (S().cls ||= []).push(y);
+      const g = depart?.g, f = depart?.f, tout = g && $('#clt')?.checked, y = M.neuf(S(), { id: o.nid(), u: crypto.randomUUID(), n, i, k, g }); if (cols().includes(depart?.col)) y.col = depart.col; depart = null; (S().cls ||= []).push(y);
       if (f && fil(f)) M.ranger(fil(f), y.u); if (tout) for (const c of duDepot(g)) M.ranger(c, y.u); shut(); if (f) { draw(1); return toast(L`Rangée dans ${y.n}`); } actions.clsva(y.u, tout ? '' : 'depots');
     },
     /** Depuis le nom d'un dépôt dans le menu : le dépôt devient le premier d'un classeur neuf. */
-    clsdepot(id, d, b) { depart = { g: { d: d_(d), ...id ? { local: id } : { b: d_(b || '') } } }; actions.clsneuf(); },
+    clsdepot(id, d, b) { depart = { g: { d: d_(d), ...id ? { local: id } : { b: d_(b || '') } } }; actions.clsneuf('', '', 1); },
     clsmenu(u) {
       const k = de(u), r = document.querySelector(`[data-a="clsmenu:${u}"]`)?.getBoundingClientRect(); if (!k) return; const m = (a, i, t) => `<button data-a="${a}">${ic(i)}<span>${t}</span></button>`;
       if (k.ar) dlg(`<h1 id="dt" class="sr">${esc(k.n)}</h1>${m('clsva:' + u, 'valise', L`Ouvrir le classeur`)}${m('clsarchive:' + u, 'back', L`Remettre dans le menu`)}<hr>${m('clssup:' + u, 'del', L`Supprimer le classeur`)}`, 'menu');
@@ -351,7 +355,7 @@ export function classeursWb(o, E, h) {
     /** Supprimer un classeur : ses discussions restent, sans classeur, ou partent avec lui. La personne choisit, et peut annuler. */
     clssup(u, ok) {
       const k = de(u); if (!k) return; if (k.pt) return toast(L`Ce classeur est partagé. Quittez d’abord le partage, dans Réglages, Personnes.`); const l = fils(k), n = l.length;
-      if (!ok) return dlg(`<h1 id="dt">${L`Supprimer ${esc(k.n)} ?`}</h1><p>${L`Ses instructions, ses souvenirs et ses fichiers de référence s’en vont avec lui.`} ${L`Vos dossiers ne changent pas.`}</p>${n ? btn(`clssup:${u}:1`, n > 1 ? L`Garder ses ${n} discussions` : L`Garder sa discussion`) + btn(`clssup:${u}:2`, n > 1 ? L`Supprimer aussi ses ${n} discussions` : L`Supprimer aussi sa discussion`, 'bad') : btn(`clssup:${u}:1`, L`Supprimer`, 'bad')}${fermerBtn()}`);
+      if (!ok) return dlg(`<h1 id="dt">${L`Supprimer ${esc(k.n)} ?`}</h1><p>${L`Ses instructions, ses souvenirs et ses fichiers de référence s’en vont avec lui.`} ${L`Vos dossiers ne changent pas.`}${n && cols().includes(k.col) ? ' ' + L`Gardées, ses discussions restent dans la collection ${esc(k.col)}.` : ''}</p>${n ? btn(`clssup:${u}:1`, n > 1 ? L`Garder ses ${n} discussions` : L`Garder sa discussion`) + btn(`clssup:${u}:2`, n > 1 ? L`Supprimer aussi ses ${n} discussions` : L`Supprimer aussi sa discussion`, 'bad') : btn(`clssup:${u}:1`, L`Supprimer`, 'bad')}${fermerBtn()}`);
       if (ok === '2' && l.some(c => h.occupe(c.id))) return toast(L`Attendez la fin de la réponse.`);
       shut(); const f = [ok === '2' ? M.oter(S(), l) : null, M.defaire(S(), k)]; apres(); toast(L`Classeur supprimé`, () => { f.reverse().forEach(x => x?.()); draw(1); });
     },
@@ -362,25 +366,32 @@ export function classeursWb(o, E, h) {
     },
 
     // Collections
-    clscol(u) { const k = de(u); if (k) dlg(`${tete(L`Collection`)}<p class="soft">${L`Une collection réunit des classeurs : par client, ou pour séparer le travail de la vie privée.`}</p><div class="grp">${[...M.collections(S()), ''].map(x => `<button class="rang" data-a="clscolmet:${u}:${c_(x)}" aria-pressed="${(k.col || '') === x}"><span>${x ? esc(x) : L`Aucune`}</span>${(k.col || '') === x ? ic('ok') : ''}</button>`).join('')}</div><label><b>${L`Nouvelle collection`}</b><input type="text" id="clc" maxlength="40" autocomplete="off"></label>${btn('clscolneuf:' + u, L`Créer`)}`, 'feuille'); },
-    clscolmet(u, c = '') { const k = de(u); if (!k) return; if (c) k.col = d_(c); else delete k.col; montrer(); }, clscolneuf(u) { const t = $('#clc').value.trim(); if (!t) return $('#clc').focus(); actions.clscolmet(u, c_(t)); },
+    clscol(u) { const k = de(u); if (k) dlg(`${tete(L`Collection`)}<p class="soft">${L`Une collection réunit des classeurs et des discussions : par client, ou pour séparer le travail de la vie privée.`}</p><div class="grp">${[...M.collections(S()), ''].map(x => `<button class="rang" data-a="clscolmet:${u}:${c_(x)}" aria-pressed="${(k.col || '') === x}"><span>${x ? esc(x) : L`Aucune`}</span>${(k.col || '') === x ? ic('ok') : ''}</button>`).join('')}</div><label><b>${L`Nouvelle collection`}</b><input type="text" id="clc" maxlength="40" autocomplete="off"></label>${btn('clscolneuf:' + u, L`Créer`)}`, 'feuille'); },
+    clscolmet(u, c = '') { const k = de(u); if (!k) return; if (c) { k.col = d_(c); M.creerCol(S(), k.col); } else delete k.col; montrer(); }, clscolneuf(u) { const t = $('#clc').value.trim(); if (!t) return $('#clc').focus(); actions.clscolmet(u, c_(t)); },
     clscolmenu(x) {
       const r = [...document.querySelectorAll('[data-a^="clscolmenu:"]')].find(b => b.dataset.a === 'clscolmenu:' + x)?.getBoundingClientRect(), m = (a, i, t) => `<button data-a="${a}">${ic(i)}<span>${t}</span></button>`;
-      dlg(`<h1 id="dt" class="sr">${esc(d_(x))}</h1>${m('clscolnom:' + x, 'pen', L`Renommer`)}${m('clscolsup:' + x, 'del', L`Supprimer la collection`)}`, 'menu');
+      dlg(`<h1 id="dt" class="sr">${esc(d_(x))}</h1>${m('clscolk:' + x, 'plus', L`Nouveau classeur`)}<hr>${m('clscolnom:' + x, 'pen', L`Renommer`)}${m('clscolsup:' + x, 'del', L`Supprimer la collection`)}`, 'menu');
       if (r) { D.style.left = Math.max(8, Math.min(r.left, innerWidth - D.offsetWidth - 8)) + 'px'; D.style.top = Math.min(r.bottom + 6, innerHeight - D.offsetHeight - 8) + 'px'; }
     },
     clscolnom(x, ok) {
       const n = d_(x); if (!ok) { dlg(`${tete(L`Renommer la collection`)}<label><b>${L`Nom`}</b><input type="text" id="clc" maxlength="40" value="${esc(n)}" autocomplete="off"></label>${btn(`clscolnom:${x}:1`, L`Enregistrer`)}`, 'feuille'); return $('#clc').select(); }
-      const t = $('#clc').value.trim(); if (!t) return $('#clc').focus(); for (const k of miens()) if (k.col === n) k.col = t; if (regl().col === n) regl().col = t; montrer();
+      const t = $('#clc').value.trim(); if (!t) return $('#clc').focus(); if (M.renommerCol(S(), n, t) && regl().col === n) regl().col = t; montrer();
     },
-    /** Supprimer une collection : ses classeurs restent, ou partent ; leurs discussions aussi. Un classeur partagé reste toujours. */
+    clscolk(x) { depart = { col: d_(x) }; actions.clsneuf('', '', 1); },
+    /** Une collection neuve, vide : on y met ensuite des classeurs ou des discussions. Le menu la montre aussitôt. */
+    clscolcree(ok) {
+      if (!ok) { dlg(`${tete(L`Nouvelle collection`)}<p class="soft">${L`Une collection réunit des classeurs et des discussions. Elle peut rester vide.`}</p><label><b>${L`Nom`}</b><input type="text" id="clc" maxlength="40" autocomplete="off"></label>${btn('clscolcree:1', L`Créer la collection`)}`, 'feuille'); return $('#clc').focus(); }
+      const t = $('#clc').value.trim(); if (!t) return $('#clc').focus(); M.creerCol(S(), t); const a = regl(); delete a.clf; delete a.vue; a.col = t; montrer();
+    },
+    /** Supprimer une collection : ce qu'elle réunit reste, ou part. Ses classeurs peuvent partir sans leurs discussions. Un classeur partagé reste toujours. */
     clscolsup(x, mode) {
-      const n = d_(x), l = miens().filter(k => k.col === n), nf = l.reduce((s, k) => s + fils(k).length, 0);
-      if (!mode) return dlg(`<h1 id="dt">${L`Supprimer la collection ${esc(n)} ?`}</h1><p>${L`Choisissez ce qui part avec elle. Vos dossiers ne changent pas.`}</p>${btn(`clscolsup:${x}:1`, l.length > 1 ? L`Garder ses ${l.length} classeurs` : L`Garder son classeur`)}${btn(`clscolsup:${x}:2`, nf ? L`Supprimer ses classeurs, garder leurs discussions` : L`Supprimer aussi ses classeurs`, 'alt')}${nf ? btn(`clscolsup:${x}:3`, L`Tout supprimer, discussions comprises`, 'bad') : ''}${fermerBtn()}`);
-      const pars = mode === '1' ? [] : l.filter(k => !k.pt); if (mode === '3' && pars.some(k => fils(k).some(c => h.occupe(c.id)))) return toast(L`Attendez la fin de la réponse.`);
-      shut(); const a = regl(), col = a.col, f = [() => { for (const k of l) k.col = n; if (col === n) a.col = n; }]; for (const k of l) delete k.col; if (col === n) delete a.col;
-      for (const k of pars) { if (mode === '3') f.push(M.oter(S(), fils(k))); f.push(M.defaire(S(), k)); }
-      apres(); toast(pars.length < l.length && mode !== '1' ? L`Collection supprimée. Les classeurs partagés restent.` : L`Collection supprimée`, () => { f.reverse().forEach(x => x()); draw(1); });
+      const n = d_(x), ks = miens().filter(k => k.col === n), dir = M.directes(S(), n), nf = dir.filter(c => c.ms.length).length + ks.reduce((s, k) => s + fils(k).length, 0);
+      if (!mode) { const quoi = [ks.length > 1 ? L`${ks.length} classeurs` : ks.length ? L`1 classeur` : '', nf > 1 ? L`${nf} discussions` : nf ? L`1 discussion` : ''].filter(Boolean).join(', ');
+        return dlg(`<h1 id="dt">${L`Supprimer la collection ${esc(n)} ?`}</h1><p>${quoi ? L`Elle contient : ${quoi}. Choisissez ce qui part avec elle.` : L`Elle est vide.`} ${L`Vos dossiers ne changent pas.`}</p>${!quoi ? btn(`clscolsup:${x}:1`, L`Supprimer`, 'bad') : btn(`clscolsup:${x}:1`, L`Garder ce qu’elle contient`) + (ks.length ? btn(`clscolsup:${x}:2`, nf ? L`Supprimer ses classeurs, garder les discussions` : L`Supprimer aussi ses classeurs`, 'alt') : '') + (nf ? btn(`clscolsup:${x}:3`, L`Tout supprimer, discussions comprises`, 'bad') : '')}${fermerBtn()}`); }
+      const pars = mode === '1' ? [] : ks.filter(k => !k.pt), finies = mode === '3' ? [...dir, ...pars.flatMap(k => S().chats.filter(c => c.cl === k.u && c.who === k.who))] : []; if (finies.some(c => h.occupe(c.id))) return toast(L`Attendez la fin de la réponse.`);
+      shut(); const a = regl(), col = a.col, f = [() => { if (col === n) a.col = n; }]; if (col === n) delete a.col;
+      if (finies.length) f.push(M.oter(S(), finies)); for (const k of pars) f.push(M.defaire(S(), k)); f.push(M.defaireCol(S(), n));
+      apres(); toast(pars.length < ks.length && mode !== '1' ? L`Collection supprimée. Les classeurs partagés restent.` : L`Collection supprimée`, () => { f.reverse().forEach(x => x()); draw(1); });
     },
 
     // Un dépôt du menu, hors des classeurs : ses options. Aucune ne touche aux fichiers.
@@ -404,16 +415,23 @@ export function classeursWb(o, E, h) {
     },
 
     // Les discussions entrent et sortent
-    clsdans(i) { const c = fil(i); if (c) dlg(`${tete(L`Déplacer vers…`)}<div class="grp">${listeCls('clsmet:' + i, c.cl)}<button class="rang" data-a="clsmet:${i}" aria-pressed="${!de(c.cl)}">${ic('chat')}<span>${L`Sans classeur`}</span>${de(c.cl) ? '' : ic('ok')}</button></div>${btn('clsneuf::' + i, L`Nouveau classeur`, 'alt')}<p class="soft">${L`La discussion suit ; les fichiers restent dans leur dépôt.`}</p>`, 'feuille'); },
-    clsmet(i, u = '', g = '') {
-      const c = fil(i), k = de(u); if (!c || u && !k) return; const f = M.ranger(c, u); if (g) c.grp = d_(g); shut(); draw(1);
-      if (f) toast(k ? L`Déplacée dans ${k.n}` : L`Sortie du classeur`, () => { f(); draw(1); });
+    clsdans(i) {
+      const c = fil(i); if (!c) return; const k = de(c.cl), ou = k ? '' : M.colDe(S(), c), nulle = !k && !ou;
+      dlg(`${tete(L`Déplacer vers…`)}<div class="grp">${listeCls('clsmet:' + i, c.cl)}${cols().map(x => `<button class="rang" data-a="clsmetcol:${i}:${c_(x)}" aria-pressed="${ou === x}">${ic('tuiles')}<span>${esc(x)}<small>${L`Collection`}</small></span>${ou === x ? ic('ok') : ''}</button>`).join('')}<button class="rang" data-a="clsmet:${i}" aria-pressed="${nulle}">${ic('chat')}<span>${cols().length ? L`Ni classeur ni collection` : L`Sans classeur`}</span>${nulle ? ic('ok') : ''}</button></div>${btn('clsneuf::' + i, L`Nouveau classeur`, 'alt')}<p class="soft">${L`La discussion suit ; les fichiers restent dans leur dépôt.`}</p>`, 'feuille');
     },
+    clsmet(i, u = '', g = '') {
+      const c = fil(i), k = de(u); if (!c || u && !k) return; const avait = de(c.cl), f = u || g ? M.ranger(c, u) : M.rangerCol(c, ''); if (g) c.grp = d_(g); shut(); draw(1);
+      if (f) toast(k ? L`Déplacée dans ${k.n}` : avait ? L`Sortie du classeur` : L`Sortie de la collection`, () => { f(); draw(1); });
+    },
+    /** Une discussion va dans une collection sans passer par un classeur. */
+    clsmetcol(i, x = '') { const c = fil(i), n = d_(x); if (!c || !cols().includes(n)) return; const f = M.rangerCol(c, n); shut(); draw(1); if (f) toast(L`Déplacée dans ${n}`, () => { f(); draw(1); }); },
     clsentrer(u) { const l = S().chats.filter(c => c.who === S().cur && c.a === 'code' && c.ms.length && c.cl !== u && !h.rangee(c)).reverse().slice(0, 80); if (!l.length) return toast(L`Aucune autre discussion.`); dlg(`${tete(L`Faire entrer une discussion`)}<div class="grp">${l.map(c => `<button class="rang" data-a="clsmet:${c.id}:${u}">${h.signeBr(c)}<span>${esc(c.t)}<small>${[c.gh ? esc(court(c.gh.d)) : L`Sans dépôt`, de(c.cl) ? esc(de(c.cl).n) : ''].filter(Boolean).join(' · ')}</small></span></button>`).join('')}</div>`, 'feuille'); },
     clsneuve(u) {
       const k = de(u); if (!k) return; shut(); const g = k.gh.find(la); if (k.gh.length && !g) { toast(L`Le dossier de ce classeur est introuvable. Montrez où il est.`); return actions.clsva(u, 'depots'); }
       const a = regl(); a.lieu = { ...g ? { d: g.d, ...g.local ? { local: g.local } : { b: g.b || '' } } : { sans: 1 }, cl: u, le: Date.now() }; delete a.lieuplus; o.go('home'); $('#say')?.focus();
     },
+    /** Depuis le crayon, quand le menu montre une collection : la discussion qui commence y entre, sans classeur. */
+    clscolneuve(x) { const n = d_(x); if (!cols().includes(n)) return; shut(); const a = regl(), l = o.atl().lieu(); a.lieu = l ? { d: l.d, ...l.local ? { local: l.local } : { b: l.b || '' }, le: Date.now() } : { sans: 1, le: Date.now() }; delete a.lieuplus; o.go('home'); $('#say')?.focus(); },
     clschoix() { const k = ici(); dlg(`${tete(L`Classeur de cette discussion`)}<div class="grp">${listeCls('clsprend', k?.u)}<button class="rang" data-a="clsprend" aria-pressed="${!k}">${ic('chat')}<span>${L`Sans classeur`}</span>${k ? '' : ic('ok')}</button></div>${btn('clsneuf', L`Nouveau classeur`, 'alt')}`, 'feuille'); },
     clsprend(u = '') {
       const c = chat(), k = de(u); if (c) { if (k) c.cl = u; else delete c.cl; return montrer(); } if (k) return actions.clsneuve(u);
@@ -488,7 +506,7 @@ export function classeursWb(o, E, h) {
   document.addEventListener('dragover', e => { if (S().v === 'cls' && e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
   document.addEventListener('drop', e => { if (S().v !== 'cls' || !e.dataTransfer?.files.length) return; e.preventDefault(); e.stopImmediatePropagation(); S().clg = 'fich'; ajouterFichiers(de(S().clo), [...e.dataTransfer.files]); }, true);
 
-  return { dort, bouton, bas, seul: () => portee().k || null, actions: Object.assign(entre.garde(actions), entre.actions), partage: entre, menu, enTete, page, puce, plus, avant, menage, outils, vues, pourCli, noms, travaux, avancer,
+  return { dort, colIci, colVue: () => portee().col || '', bouton, bas, seul: () => portee().k || null, actions: Object.assign(entre.garde(actions), entre.actions), partage: entre, menu, enTete, page, puce, plus, avant, menage, outils, vues, pourCli, noms, travaux, avancer,
     /** Pour une demande sans outils. `cli` : ce qui est court est déjà parti avec la discussion (pourCli). */
     joints: (c, q, max, cli) => cli && (de(c.cl)?.f || []).reduce((n, f) => n + (f.t || 0), 0) <= 12000 ? '' : joints(c, q, max), de, ici, pastille, copies, prise, la,
     /** Le classeur d'une discussion, dans le haut de la page : on sait toujours où elle est et ce qu'elle reçoit. */

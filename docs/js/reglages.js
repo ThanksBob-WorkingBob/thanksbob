@@ -371,9 +371,10 @@ ${(o.S().cls || []).some(k => k.who === o.S().cur) ? `<label><b>${L`Classeur`}</
       const S = o.S(), p = moi(), a = document.createElement('a'), miens = S.mem.filter(m => m.who === S.cur);
       const donnees = {
         format: 2, profil: p.n, le: new Date().toISOString(), souhaits: p.note || '', souhaitsCode: p.ncode || '', souvenirs: miens.filter(m => !m.p && !m.cl).map(m => m.t),
+        ...p.cols?.length ? { collections: p.cols } : {},
         ...S.cls?.some(k => k.who === S.cur) ? { classeurs: S.cls.filter(k => k.who === S.cur).map(k => ({ cle: k.u, nom: k.n, icone: k.i, couleur: k.k, ...k.col ? { collection: k.col } : {}, ...k.ar ? { archive: true } : {}, instructions: k.c, souvenirs: miens.filter(m => m.cl === k.u).map(m => m.t), depots: k.gh.filter(g => !g.local).map(g => ({ depot: g.d, ...g.b ? { branche: g.b } : {} })) })) } : {},
         discussions: S.chats.filter(c => c.who === S.cur && c.ms.length).map(c => ({
-          titre: c.t, outil: A[c.a][0], cle: c.a, ...c.cl ? { classeur: c.cl } : {}, ...c.ts ? { date: new Date(c.ts).toISOString() } : {},
+          titre: c.t, outil: A[c.a][0], cle: c.a, ...c.cl ? { classeur: c.cl } : c.col ? { collection: c.col } : {}, ...c.ts ? { date: new Date(c.ts).toISOString() } : {},
           messages: c.ms.map(m => ({ de: m.me ? 'moi' : m.m || 'Bob', texte: m.t, ...m.f ? { fichier: m.f } : {}, ...m.d ? { document: m.d } : {}, ...m.r ? { recherche: m.r } : {}, ...m.v !== undefined ? { version: m.v } : {}, ...m.e ? { erreur: true } : {} })),
           ...c.vs ? { versions: c.vs, versionActuelle: c.vc } : {}, ...miens.some(m => m.p === c.id) ? { souvenirs: miens.filter(m => m.p === c.id).map(m => m.t) } : {},
         })),
@@ -391,7 +392,7 @@ ${(o.S().cls || []).some(k => k.who === o.S().cur) ? `<label><b>${L`Classeur`}</
         attente.discussions = attente.discussions.filter(c => !deja.has(signature(c)));
         attente.souvenirs = attente.souvenirs.filter(t => !vus.has(t)); attente.classeurs = attente.classeurs.filter(k => !S.cls?.some(x => x.u === k.u && x.who === S.cur));
         const n = attente.discussions.length, m = attente.souvenirs.length, k = attente.classeurs.length;
-        if (!n && !m && !k) return toast(L`Tout ce que contient ce fichier est déjà là.`);
+        if (!n && !m && !k && attente.collections.every(x => moi().cols?.includes(x))) return toast(L`Tout ce que contient ce fichier est déjà là.`);
         dlg(`<h1 id="dt">${L`Restaurer dans le profil ${esc(moi().n)} ?`}</h1><p>${L`À ajouter. Discussions : ${n}. Souvenirs : ${m}. Rien n’est effacé.`}${k ? ' ' + L`Classeurs : ${k}.` : ''}</p>${btn('importok', L`Restaurer`)}${fermerBtn()}`);
       };
       f.click();
@@ -401,6 +402,8 @@ ${(o.S().cls || []).some(k => k.who === o.S().cur) ? `<label><b>${L`Classeur`}</
       if (!attente) return;
       const S = o.S();
       for (const t of attente.souvenirs) S.mem.push({ id: o.nid(), who: S.cur, t });
+      // Les collections, même vides, et celles que portent les classeurs et les discussions restaurés.
+      const p = moi(); for (const x of [...attente.collections, ...attente.classeurs.map(k => k.col), ...attente.discussions.map(c => c.col)]) if (x && !(p.cols ||= []).includes(x)) p.cols.push(x);
       for (const { m, ...k } of attente.classeurs) { (S.cls ||= []).push({ id: o.nid(), who: S.cur, ...k }); for (const t of m) S.mem.push({ id: o.nid(), who: S.cur, cl: k.u, t }); }
       for (const { souvenirs, ...c } of attente.discussions) {
         const id = o.nid(); S.chats.push({ id, who: S.cur, ...c });
@@ -482,9 +485,9 @@ export function lireSauvegarde(d, A) {
     });
     if (!ms.length) continue;
     const ts = Date.parse(c.date);
-    discussions.push({ a, ...typeof c.classeur === 'string' && c.classeur ? { cl: txt(c.classeur, 60) } : {}, t: txt(c.titre, 70) || ms[0].t.slice(0, 70), ...ts ? { ts } : {}, ms, ...vs.length ? { vs, vc: Number.isInteger(c.versionActuelle) && vs[c.versionActuelle] ? c.versionActuelle : vs.length - 1 } : {}, souvenirs: a === 'code' ? liste(c.souvenirs).map(t => txt(t, 90)).filter(Boolean) : [] });
+    discussions.push({ a, ...typeof c.classeur === 'string' && c.classeur ? { cl: txt(c.classeur, 60) } : txt(c.collection, 40) ? { col: txt(c.collection, 40) } : {}, t: txt(c.titre, 70) || ms[0].t.slice(0, 70), ...ts ? { ts } : {}, ms, ...vs.length ? { vs, vc: Number.isInteger(c.versionActuelle) && vs[c.versionActuelle] ? c.versionActuelle : vs.length - 1 } : {}, souvenirs: a === 'code' ? liste(c.souvenirs).map(t => txt(t, 90)).filter(Boolean) : [] });
   }
   // Ancien format : les souvenirs des projets étaient mêlés aux autres.
   const classeurs = liste(d.classeurs).slice(0, 500).filter(k => k && typeof k.cle === 'string' && k.cle && txt(k.nom, 60).trim()).map(k => ({ u: txt(k.cle, 60), n: txt(k.nom, 60).trim(), i: /^[\w-]{1,20}$/.test(k.icone) ? k.icone : undefined, k: /^[a-z]{1,12}$/.test(k.couleur) ? k.couleur : undefined, ...txt(k.collection, 40) ? { col: txt(k.collection, 40) } : {}, ...k.archive === true ? { ar: 1 } : {}, c: liste(k.instructions).map(t => txt(t, 2000)).filter(Boolean).slice(0, 40), gh: liste(k.depots).filter(g => g && /^[\w.-]+\/[\w.-]+$/.test(g.depot)).slice(0, 7).map(g => ({ d: g.depot, ...txt(g.branche, 100) ? { b: txt(g.branche, 100) } : {} })), m: liste(k.souvenirs).map(t => txt(t, 200)).filter(Boolean) }));
-  return { classeurs, souvenirs: [...new Set(liste(d.souvenirs).map(t => txt(t, 90)).filter(Boolean))], discussions };
+  return { classeurs, collections: [...new Set(liste(d.collections).map(t => txt(t, 40)).filter(Boolean))].slice(0, 200), souvenirs: [...new Set(liste(d.souvenirs).map(t => txt(t, 90)).filter(Boolean))], discussions };
 }

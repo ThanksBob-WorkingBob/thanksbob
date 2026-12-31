@@ -20,7 +20,7 @@ const profil = (p, nom) => {
   p.n = txt(p.n).trim() || nom;
   if (p.r !== 'enfant') p.r = 'parent';
   for (const k of ['model', 'lg', 'ton', 'note', 'ncode']) trier(p, k, TEXTES);
-  for (const k of ['lent', 'allow', 'wid', 'fav']) if (!trier(p, k, Array.isArray)) { if (p[k]) p[k] = p[k].filter(TEXTES); }
+  for (const k of ['lent', 'allow', 'wid', 'fav', 'cols']) if (!trier(p, k, Array.isArray)) { if (p[k]) p[k] = p[k].filter(TEXTES); }
   for (const k of ['nivn', 'eff', 'fautes', 'sy']) trier(p, k, obj);
   if (Array.isArray(p.niv)) p.niv = { ...p.niv };
   if (!trier(p, 'niv', obj) && p.niv) for (const k of Object.keys(p.niv)) if (typeof p.niv[k] !== 'string') delete p.niv[k];
@@ -53,7 +53,7 @@ const discussion = (c, outils, qui, vus) => {
   trier(c, 'vs', l => Array.isArray(l) && l.every(v => obj(v) && typeof v.h === 'string'));
   if (!c.vs) { delete c.vc; for (const g of c.ms) delete g.v; } else { if (!c.vs[c.vc]) c.vc = c.vs.length - 1; for (const g of c.ms) if (g.v !== undefined && !c.vs[g.v]) delete g.v; }
   for (const k of ['gh', 'ctx', 'res', 'lot']) trier(c, k, obj);
-  trier(c, 'file', Array.isArray); trier(c, 'cl', TEXTES); trier(c, 'grp', TEXTES);
+  trier(c, 'file', Array.isArray); trier(c, 'cl', TEXTES); trier(c, 'grp', TEXTES); trier(c, 'col', TEXTES);
   return c;
 };
 /** Un classeur (classeurs.js). Sans numéro ou sans nom, on ne saurait pas à qui sont ses discussions : il est retiré, elles restent. */
