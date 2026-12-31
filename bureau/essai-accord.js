@@ -18,7 +18,7 @@ await photo(p, 'conditions.png');
 [a, p] = await ouvre(); await p.waitForSelector('#lu'); await p.check('#lu'); await p.click('button[type=submit]'); await p.waitForSelector('.choix');
 note('aucune autorisation cochée d’avance', await p.$$eval('.choix input', l => l.length === 3 && l.every(x => !x.checked))); note('rien de gardé avant la fin', !existsSync(join(D, 'accords.json')));
 const suivante = a.waitForEvent('window'); await p.click('button[type=submit]'); p = await suivante; await p.waitForSelector('.wbd', { timeout: 30000 });
-note('accepté : l’application s’ouvre, sans les autorisations refusées', garde().v === 1 && garde().terminal === false && garde().micro === false);
+note('accepté : l’application s’ouvre, sans les autorisations refusées', garde().v === 2 && garde().terminal === false && garde().micro === false);
 await a.evaluate(({ dialog }) => { globalThis.vus = []; dialog.showMessageBox = async (...x) => { globalThis.vus.push(x.at(-1).message); return { response: 0 }; }; });
 const vus = () => a.evaluate(() => globalThis.vus.splice(0)), tty = () => p.evaluate(async () => { const r = await thanksbobBureau.atelier('tty', '', 80, 24); if (r.r) await thanksbobBureau.atelier('ttyfin', r.r.k); return !!r.r; });
 note('terminal : demandé une fois', await tty() && (await vus()).length === 1); note('terminal : plus jamais ensuite', await tty() && await tty() && !(await vus()).length && garde().terminal === true);

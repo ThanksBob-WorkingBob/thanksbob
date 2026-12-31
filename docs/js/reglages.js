@@ -228,6 +228,7 @@ export function reglages(o) {
 
   const X = {
     tailles() { tailles.oublier(); draw(1); },
+    async rgacces(k) { if (!await o.atelier().accorde(k)) return draw(1); (o.S().at ||= { d: true }).acces = k; draw(1); },
     rgat(k, v) { const a = o.S().at ||= { d: true }; if (k === 'pd') tailles.oublier('projet'); if (v) a[k] = v; else delete a[k]; draw(1); }, rgatb(k) { const a = o.S().at ||= { d: true }; if (a[k]) delete a[k]; else a[k] = true; draw(1); o.atelier().retour(); },
     rgferme() { prise.id = ''; o.quitter(); },
     /** La page d'avant dans les paramètres ; à la première, on en sort. */

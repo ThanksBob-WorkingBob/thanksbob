@@ -20,6 +20,7 @@ const p = await a.firstWindow(); p.on('pageerror', e => note('page : ' + e.messa
 await a.evaluate(({ BrowserWindow, dialog }, D) => { BrowserWindow.getAllWindows()[0].setContentSize(1600, 940); globalThis.choisi = D; globalThis.demandes = []; dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [globalThis.choisi] }); dialog.showMessageBox = async (...x) => { globalThis.demandes.push(x.at(-1).message); return { response: 0, checkboxChecked: false }; }; }, SITE); repondeur(a, p);
 await p.waitForSelector('.wbd', { timeout: 30000 }); await p.evaluate(() => { localStorage['thanksbob-langue'] = 'fr'; location.reload(); }); await attends(1500); await p.waitForSelector('.wbd', { timeout: 15000 });
 const action = async x => { await p.evaluate(x => { const b = document.createElement('button'); b.dataset.a = x; document.querySelector('#app').append(b); b.click(); b.remove(); }, x); await attends(350); };
+await action('rgacces:demande');   // cet essai regarde la relecture ; le réglage de départ a le sien (essai-acces.js)
 
 // Fausses IA : ce qu'elles répondent, dans l'ordre.
 const vus = [], R = [], tetes = { 'access-control-allow-origin': '*', 'cross-origin-resource-policy': 'cross-origin' }; let n = 0;
@@ -61,7 +62,7 @@ R.push(['Comparé.']); await p.click('[data-a="send"]'); await attends(700); awa
 
 // ---------- L'application se voit pendant qu'elle se construit ----------
 const guest = () => a.evaluate(async ({ webContents }) => { const w = webContents.getAllWebContents().find(x => x.getType() === 'webview'); return w ? w.getURL() + '\n' + await w.executeJavaScript('document.body.innerText') : ''; });
-await action('atacces'); await p.click('[data-a="ataccesok:direct"]'); await attends(300);
+await action('atacces'); await p.click('[data-a="ataccesok:auto"]'); await attends(300);
 R.push([['ecrire', { chemin: 'index.html', contenu: '<!doctype html><title>B</title><h1>Boutique en travaux</h1>' }]], ['La page est là.']); await dire('Fais la page d’accueil');
 note('en direct : la page créée s’ouvre à côté', await jusqua(async () => /Boutique en travaux/.test(await guest())));
 R.push([['modifier', { chemin: 'index.html', avant: 'en travaux', apres: 'ouverte' }]], ['C’est ouvert.']); await dire('Ouvre la boutique'); note('en direct : elle se recharge à chaque modification', await jusqua(async () => /Boutique ouverte/.test(await guest()))); await p.screenshot({ path: join(PHOTOS, 'ensemble-direct.png') });

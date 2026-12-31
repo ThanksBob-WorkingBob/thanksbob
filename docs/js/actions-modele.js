@@ -45,7 +45,7 @@ export const actionsModele = (o, E) => {
     return `<p><b>${L`Réflexion`}</b><span>${x ? esc(x.n) : ''}</span></p>` + (n.length ? (x.cli ? `<button data-a="cinv:" aria-pressed="${!a}">${L`Celle de l’outil`}${a ? '' : ic('ok')}</button>` : '') + NIVEAUX().filter(([k]) => n.includes(k)).map(([k, t]) => `<button data-a="cinv:${k}" aria-pressed="${a === k}">${t}${a === k ? ic('ok') : ''}</button>`).join('') + (pro.ultra(x) || o.wb() ? '' : `<small>${L`Plus elle réfléchit, plus la réponse prend de temps et de tokens.`}</small>`) : `<small>${L`Cette IA n’a pas de réglage de réflexion.`}</small>`)
       + (pro.ultra(x) ? `<button class="ciul" data-a="ciultra" aria-pressed="${!!me().ultra}"><span><b>Ultracode</b><small>${L`Plusieurs Claude se partagent le travail. Pour les gros chantiers : votre limite part bien plus vite.`}</small></span>${me().ultra ? ic('ok') : ''}</button>` : '');
   };
-  const pied = () => { const a = o.acces?.(); return a ? `<button data-a="atacces">${ic(a.direct ? 'droit' : 'cadenas')}${a.t}</button>` : ''; };
+  const pied = () => { const a = o.acces?.(); return a ? `<button data-a="atacces">${ic(a.ic)}${a.t}</button>` : ''; };
   const montre = () => { for (const [c, f] of [['.cir', rail], ['.cim', milieu], ['.cid', droite]]) D.querySelector(c).innerHTML = f(); };
   const ouvrir = () => {
     const b = [...document.querySelectorAll('#app [data-a="ia"]')].find(x => x.offsetWidth)?.getBoundingClientRect();

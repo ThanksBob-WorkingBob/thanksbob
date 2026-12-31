@@ -19,7 +19,8 @@ test('le message ne passe jamais par la ligne de commande', () => {
   // Aucun mode de l'outil n'écrit seul : chaque écriture et chaque commande revient à Working Bob, qui suit le réglage « Accès ».
   for (const x of [a, args('claude')]) assert.ok(!x.includes('acceptEdits') && !x.includes('bypassPermissions') && x.join(' ').includes('--input-format stream-json --permission-prompt-tool stdio --permission-mode default'), x.join(' '));
   assert.ok(a.join(' ').includes('--disallowedTools Read(**/.env) ') && a.includes('Read(**/*.pem)') && a.includes('Read(**/id_rsa*)'), 'les fichiers secrets sont interdits dès le lancement');
-  assert.deepEqual(args('codex', { session: 't1' }), ['exec', '--sandbox', 'read-only', 'resume', 't1', '--json', '--skip-git-repo-check', '-'], 'sans « Écrire directement », Codex ne peut rien écrire');
+  assert.equal(args('codex', { ecrit: true, tout: true })[2], 'danger-full-access', 'accès complet'); assert.equal(args('codex', { ecrit: true })[2], 'workspace-write', 'accès auto');
+  assert.deepEqual(args('codex', { session: 't1' }), ['exec', '--sandbox', 'read-only', 'resume', 't1', '--json', '--skip-git-repo-check', '-'], 'avec « Demander », Codex ne peut rien écrire');
   assert.deepEqual(args('codex', { session: 't1', ecrit: true }), ['exec', '--sandbox', 'workspace-write', 'resume', 't1', '--json', '--skip-git-repo-check', '-']);
   assert.throws(() => args('claude', { session: 'x; rm -rf /' }));
   assert.throws(() => args('claude', { modele: '$(id)' }));

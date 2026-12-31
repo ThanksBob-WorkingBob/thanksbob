@@ -21,7 +21,7 @@ export const repondeur = (a, p, cle = 'reponse') => { let fini = false; const r 
   } catch { if (p.isClosed()) fini = true; } } })(); return r; };
 
 /** Ouvre Working Bob. `ouvert` : le dossier que rend « Ouvrir un dossier ». */
-export async function ouvrir(ouvert) {
+export async function ouvrir(ouvert, { acces = 'demande' } = {}) {   // la plupart des essais regardent les demandes d'accord ; essai-acces.js garde le réglage de départ
   const maison = mkdtempSync(join(tmpdir(), 'maison-'));
   const a = await _electron.launch({ args: [ICI, ...process.platform === 'linux' ? ['--no-sandbox'] : [], 'thanksbob://workingbob'], env: { ...process.env, ...win ? {} : { HOME: maison }, THANKSBOB_DONNEES: mkdtempSync(join(tmpdir(), 'donnees-')) } });
   const p = await a.firstWindow(); p.on('pageerror', e => note('page : ' + (e.stack || e.message).slice(0, 500), false)); p.on('console', m => m.type() === 'error' && console.log('   ', m.text().slice(0, 300)));
@@ -43,6 +43,7 @@ export async function ouvrir(ouvert) {
     await attends(prepa ? ia.lentPrepa ?? 120 : ia.lent); return r.fulfill({ headers: { ...tetes, 'content-type': 'text/event-stream' }, body: ev.map(e => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join('') }).catch(() => {});
   });
   await action('procle:anthropic'); await p.fill('#pk', 'sk-ant-essai-' + 'a'.repeat(30)); await p.waitForSelector('#dlg', { state: 'hidden', timeout: 15000 });
+  if (acces !== 'auto') await action('rgacces:' + acces);
   const calme = () => jusqua(() => p.evaluate(() => !document.querySelector('#vif')), 100), envoie = async t => { await p.fill('#say', t); await p.click('[data-a="send"]'); }, dire = async t => { await envoie(t); await attends(700); await calme(); await attends(300); };
   return { a, p, maison, cartes, action, vus, prepas, R, ia, calme, envoie, dire, corps: () => p.innerText('body'), recu: () => JSON.stringify(vus.at(-1)), photo: n => p.screenshot({ path: join(PHOTOS, n + '.png') }),
     // « Ouvrir un dossier » est derrière le « + » du menu : l'action part comme d'un bouton.

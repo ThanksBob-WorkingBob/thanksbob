@@ -27,7 +27,7 @@ const globe = m => new RegExp('^' + m.replace(/[.+^$()|\\]/g, '\\$&').replace(/\
 const DIT_SECRET = 'This may show a file of keys or passwords: Working Bob shows them to no AI.';
 /**
  * Une commande qui montrerait un secret : rend la raison du refus, en anglais pour l'outil, ou ''.
- * Un terminal sait toujours lire un fichier d'une façon qu'on ne devine pas : c'est pourquoi chaque commande passe aussi sous les yeux de la personne.
+ * Un terminal sait toujours lire un fichier d'une façon qu'on ne devine pas : c'est pourquoi ce qui n'est pas compris passe aussi sous les yeux de la personne (risque.js), sauf si elle a choisi l'accès complet.
  */
 export function commandeSecrete(cmd) {
   const c = String(cmd || ''), nu = c.replace(/["'`\\]/g, '');
@@ -46,8 +46,8 @@ export function commandeSecrete(cmd) {
   return '';
 }
 /** Une recherche dans tout le dépôt saute les fichiers secrets : la commande est complétée avant d'être montrée à la personne. */
-export function sansSecrets(cmd) {
-  const hors = GLOBES.map(g => `--exclude='${g}'`).join(' '), rg = GLOBES.map(g => `-g '!${g}'`).join(' ');
+export function sansSecrets(cmd, q = "'") {   // `q` : les guillemets de l'interpréteur, " pour cmd (Windows)
+  const hors = GLOBES.map(g => `--exclude=${q}${g}${q}`).join(' '), rg = GLOBES.map(g => `-g ${q}!${g}${q}`).join(' ');
   return String(cmd).replace(/(^|[;&|(]\s*)((?:[A-Za-z_]\w*=\S*\s+)*)(e?grep|fgrep)(?=[^|;&]*\s(?:-[A-Za-z]*[rR]|--(?:dereference-)?recursive))/g, `$1$2$3 ${hors}`).replace(/(^|[;&|(]\s*)((?:[A-Za-z_]\w*=\S*\s+)*)(rg)(?=\s)/g, `$1$2$3 ${rg}`);
 }
 /** Une commande git qui montre le contenu des fichiers suivis : refusée quand un fichier secret est suivi ou préparé. */
@@ -69,14 +69,14 @@ export function mots(cmd) {
 /** Ce qui suit le nom du programme. Le message, lui, part par l'entrée : jamais dans la ligne de commande. */
 // `effort` : le niveau de réflexion. `reglages` : le fichier de réglages écrit par Working Bob (reglagesClaude). `plus` : les dossiers des autres dépôts de la discussion.
 // Claude Code : la demande part par l'entrée en JSON, et chaque permission revient par la sortie (`control_request`), comme avec l'Agent SDK. Aucun mode n'écrit seul.
-// Codex n'a pas ce canal : `ecrit` (le réglage « Écrire directement ») lui ouvre l'écriture dans le dépôt, sinon il reste en lecture seule.
+// Codex n'a pas ce canal : `ecrit` (« Accès auto ») lui ouvre l'écriture dans le dépôt, `tout` (« Accès complet ») lui ouvre l'ordinateur, sinon il reste en lecture seule.
 // Codex, images jointes : `--image` prend un fichier après `resume`, et tous les mots qui suivent avant ; chacune est donc écrite juste devant `--json`, jamais devant `resume` ni devant le `-` final.
 // Une virgule sépare deux fichiers pour lui : un chemin qui en contient une est refusé.
-export function args(outil, { session = '', modele = '', ecrit = false, effort = '', reglages = '', ultra = false, plus = [], images = [] } = {}) {
+export function args(outil, { session = '', modele = '', ecrit = false, tout = false, effort = '', reglages = '', ultra = false, plus = [], images = [] } = {}) {
   if (session && !SUR.test(session) || modele && !SUR.test(modele) || effort && !NIVEAU.test(effort)) throw new Error('commande');
   if (outil === 'claude') return ['-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', '--input-format', 'stream-json', '--permission-prompt-tool', 'stdio', '--permission-mode', 'default', ...modele ? ['--model', modele] : [], ...effort ? ['--effort', effort] : [], ...reglages ? ['--settings', reglages] : [], ...ultra ? ['--allowedTools', 'Workflow'] : [], '--disallowedTools', ...INTERDITS, ...plus.length ? ['--add-dir', ...plus] : [], ...session ? ['--resume', session] : []];
   if (outil === 'codex' && images.some(f => /[,\n]/.test(f) || f.startsWith('-'))) throw new Error('commande');
-  if (outil === 'codex') return ['exec', '--sandbox', ecrit ? 'workspace-write' : 'read-only', ...plus.flatMap(d => ['--add-dir', d]), ...session ? ['resume', session] : [], ...images.flatMap(f => ['--image', f]), '--json', '--skip-git-repo-check', ...modele ? ['-m', modele] : [], ...effort ? ['-c', 'model_reasoning_effort=' + effort] : [], '-'];
+  if (outil === 'codex') return ['exec', '--sandbox', tout ? 'danger-full-access' : ecrit ? 'workspace-write' : 'read-only', ...plus.flatMap(d => ['--add-dir', d]), ...session ? ['resume', session] : [], ...images.flatMap(f => ['--image', f]), '--json', '--skip-git-repo-check', ...modele ? ['-m', modele] : [], ...effort ? ['-c', 'model_reasoning_effort=' + effort] : [], '-'];
   throw new Error('commande');
 }
 
