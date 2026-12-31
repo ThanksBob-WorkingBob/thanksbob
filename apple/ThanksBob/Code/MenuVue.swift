@@ -28,8 +28,10 @@ extension Chantier {
     var portee: Classeur? { aise.clf.flatMap(UUID.init(uuidString:)).flatMap { classeur($0) }.flatMap { $0.archive == true ? nil : $0 } }
     func dansPortee(_ f: Fil) -> Bool {
         if let k = portee { return f.classeur == k.id }; if aise.clf == "non" { return classeur(f.classeur) == nil }
-        if let c = aise.col, collections.contains(c) { return classeur(f.classeur)?.collection == c }; return true
+        if let c = colPortee { return collection(f) == c }; return true
     }
+    /// La collection montrée seule dans le menu.
+    var colPortee: String? { portee == nil && aise.clf != "non" ? aise.col.flatMap { collections.contains($0) ? $0 : nil } : nil }
     var nomPortee: String { portee?.nom ?? (aise.clf == "non" ? L("Sans classeur") : aise.col.flatMap { collections.contains($0) ? $0 : nil } ?? L("Classeurs")) }
     func montrer(classeur k: UUID?) { aise.clf = k?.uuidString; aise.col = nil; aise.vue = nil }
     func montrer(collection c: String) { aise.clf = nil; aise.col = c; aise.vue = nil }
@@ -92,10 +94,10 @@ struct TeteMenu: View {
     @State private var choix = false
     @State private var dessus = false
     var body: some View {
-        let col = c.portee == nil && c.aise.clf != "non" ? c.aise.col.flatMap { c.collections.contains($0) ? $0 : nil } : nil, n = c.attendent(c.dansMenu), vous = c.aise.vue == "vous"
+        let col = c.colPortee, n = c.attendent(c.dansMenu), vous = c.aise.vue == "vous"
         HStack(spacing: 2) {
             Button { choix = true } label: {
-                HStack(spacing: 7) { if let k = c.portee { LogoClasseur(k: k) } else { Image(systemName: "briefcase").foregroundStyle(Palette.doux).frame(width: 18) }; Text(c.nomPortee).fontWeight(c.portee == nil ? .regular : .semibold).lineLimit(1); Image(systemName: "chevron.right").font(.wb(size: 9, weight: .bold)).foregroundStyle(Palette.doux) }
+                HStack(spacing: 7) { if let k = c.portee { LogoClasseur(k: k) } else { Image(systemName: col == nil ? "briefcase" : "square.stack").foregroundStyle(Palette.doux).frame(width: 18) }; Text(c.nomPortee).fontWeight(c.portee == nil ? .regular : .semibold).lineLimit(1); Image(systemName: "chevron.right").font(.wb(size: 9, weight: .bold)).foregroundStyle(Palette.doux) }
                     .font(.wb(size: 13.5)).padding(.horizontal, 10).frame(height: 32).background(dessus || choix ? Palette.touche.opacity(0.6) : .clear, in: .capsule).contentShape(.rect)
             }
             .buttonStyle(.plain).onHover { dessus = $0 }.help(L("Choisir ce que le menu montre")).popover(isPresented: $choix, arrowEdge: .trailing) { ChoixPortee { choix = false } }
@@ -126,7 +128,7 @@ struct ChoixPortee: View {
                         LigneMenu("tray.full", c.actifs.isEmpty ? L("Toutes les discussions") : L("Tous les classeurs"), choisie: c.portee == nil && c.aise.clf != "non" && c.aise.col == nil) { c.montrer(classeur: nil); fermer() }
                         if !c.actifs.isEmpty { LigneMenu("tray", L("Sans classeur"), choisie: c.aise.clf == "non") { c.aise.clf = "non"; c.aise.col = nil; c.aise.vue = nil; fermer() } }
                     }
-                    ForEach(q.isEmpty ? c.collections : [], id: \.self) { x in LigneMenu("square.stack", x, choisie: c.aise.col == x, action: { c.montrer(collection: x); fermer() }) { compte(c.donnees.fils.filter { c.visible($0) && c.classeur($0.classeur)?.collection == x }) }.contextMenu { GestesCollection(nom: x) } }
+                    ForEach(q.isEmpty ? c.collections : [], id: \.self) { x in LigneMenu("square.stack", x, choisie: c.aise.col == x, action: { c.montrer(collection: x); fermer() }) { compte(c.donnees.fils.filter { c.visible($0) && c.collection($0) == x }) }.contextMenu { GestesCollection(nom: x) } }
                     ForEach(l) { k in LigneClasseur(k: k, choisie: c.portee?.id == k.id) { c.montrer(classeur: k.id); fermer() } }
                     if l.isEmpty, !q.isEmpty { Text(L("Aucun résultat.")).foregroundStyle(Palette.doux).padding(10) }
                 }
@@ -134,6 +136,7 @@ struct ChoixPortee: View {
             .frame(maxHeight: 340).fixedSize(horizontal: false, vertical: true)
             Trait().padding(.vertical, 4)
             LigneMenu("plus", L("Nouveau classeur")) { fermer(); c.feuilleClasseur = .identite(nil, depot: nil, fil: nil) }
+            LigneMenu("square.stack", L("Nouvelle collection")) { fermer(); c.feuilleClasseur = .collection(nil) }
             LigneMenu("folder.badge.plus", L("Ouvrir un dossier")) { fermer(); c.ouvrirDossier() }
             LigneMenu("arrow.triangle.pull", L("Dépôt GitHub")) { fermer(); c.page = .github }
         }
@@ -181,7 +184,7 @@ struct GestesClasseur: View {
 struct GestesCollection: View {
     @Environment(Chantier.self) private var c
     let nom: String
-    var body: some View { Button(L("Renommer")) { c.feuilleClasseur = .nomCollection(nom) }; Button(L("Supprimer la collection"), role: .destructive) { c.feuilleClasseur = .oterCollection(nom) } }
+    var body: some View { Button(L("Nouvelle discussion")) { c.montrer(collection: nom); c.classeurNeuf = nil; c.page = .accueil }; Button(L("Nouveau classeur")) { c.feuilleClasseur = .identite(nil, depot: nil, fil: nil, collection: nom) }; Divider(); Button(L("Renommer")) { c.feuilleClasseur = .nomCollection(nom) }; Button(L("Supprimer la collection"), role: .destructive) { c.feuilleClasseur = .oterCollection(nom) } }
 }
 /// Les gestes d'un dépôt du menu, hors des classeurs. Aucun ne touche aux fichiers.
 struct GestesDepot: View {
@@ -200,8 +203,8 @@ struct ChoixCollection: View {
     @Environment(Chantier.self) private var c
     let k: Classeur
     var body: some View {
-        ForEach(c.collections, id: \.self) { x in Button { c.changerClasseur(k.id) { $0.collection = x } } label: { if k.collection == x { Label(x, systemImage: "checkmark") } else { Text(x) } } }
-        if k.collection != nil { Button(L("Aucune")) { c.changerClasseur(k.id) { $0.collection = nil } } }
+        ForEach(c.collections, id: \.self) { x in Button { c.ranger(k, collection: x) } label: { if k.collection == x { Label(x, systemImage: "checkmark") } else { Text(x) } } }
+        if k.collection.map({ c.collections.contains($0) }) == true { Button(L("Aucune")) { c.changerClasseur(k.id) { $0.collection = nil } } }
         Divider(); Button(L("Nouvelle collection")) { c.feuilleClasseur = .collection(k.id) }
     }
 }
@@ -287,7 +290,7 @@ struct ListeFils: View {
                 entete(x); if !c.plie(x.cle) { contenu(x) }
             }
         }
-        if tout.isEmpty, b.isEmpty { mot(L("Vos discussions apparaîtront ici.")) }
+        if tout.isEmpty, b.isEmpty { mot(c.colPortee != nil ? L("Cette collection est vide. Ajoutez-y un classeur, ou déplacez-y une discussion.") : L("Vos discussions apparaîtront ici.")) }
         let tard = c.donnees.fils.filter { ($0.revient ?? .distantPast) > Date() && c.dansPortee($0) }, vieux = c.donnees.fils.reversed().filter { ($0.range == true || c.dort($0)) && $0.essaiDe == nil && c.dansPortee($0) }, dorment = c.classeurs.filter { $0.archive == true }
         if !tard.isEmpty { titre(L("Reportées")); ForEach(tard) { f in LigneFil(f: f).help(f.revient.map(Heures.dire) ?? "") } }
         if !vieux.isEmpty || !dorment.isEmpty {
@@ -308,7 +311,10 @@ struct ListeFils: View {
     /// Une discussion posée sur un classeur y entre ; un classeur posé sur un autre prend sa place.
     private func deposer(_ s: String?, sur x: BlocMenu) -> Bool {
         guard let s else { return false }
-        if s.hasPrefix("fil:"), let f = UUID(uuidString: String(s.dropFirst(4))), c.aise.sanscl != true { c.ranger(f, dans: x.classeur?.id); return true }
+        if s.hasPrefix("fil:"), let f = UUID(uuidString: String(s.dropFirst(4))), c.aise.sanscl != true {
+            // Lâchée hors d'un classeur : elle en sort. Si le menu montre une collection, elle y reste.
+            if x.classeur == nil, let n = c.colPortee { c.ranger(f, collection: n) } else { c.ranger(f, dans: x.classeur?.id) }; return true
+        }
         if s.hasPrefix("bloc:") { let k = String(s.dropFirst(5)); guard k != x.cle else { return false }; c.placerBloc(k, avant: x.cle); return true }
         return false
     }

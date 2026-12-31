@@ -7180,5 +7180,117 @@
   "Datei „%@“",
   "ファイル「%@」",
   "파일 ‘%@’"
+ ],
+ "%@ discussions": [
+  "%1$@ chats",
+  "%1$@ conversaciones",
+  "%1$@ Chats",
+  "チャット %1$@ 件",
+  "대화 %1$@개"
+ ],
+ "1 discussion": [
+  "1 chat",
+  "1 conversación",
+  "1 Chat",
+  "チャット 1 件",
+  "대화 1개"
+ ],
+ "Sortie de la collection": [
+  "Taken out of the collection",
+  "Sacada de la colección",
+  "Aus der Sammlung genommen",
+  "コレクションから出しました",
+  "컬렉션에서 꺼냈습니다"
+ ],
+ "Une collection réunit des classeurs et des discussions. Elle peut rester vide.": [
+  "A collection gathers binders and chats. It can stay empty.",
+  "Una colección reúne archivadores y conversaciones. Puede quedarse vacía.",
+  "Eine Sammlung fasst Mappen und Gespräche zusammen. Sie kann leer bleiben.",
+  "コレクションはバインダーと会話をまとめます。空のままでもかまいません。",
+  "컬렉션은 바인더와 대화를 모읍니다. 비어 있어도 됩니다."
+ ],
+ "Une collection réunit des classeurs et des discussions : par client, ou pour séparer le travail de la vie privée.": [
+  "A collection gathers binders and chats: by client, or to keep work apart from private life.",
+  "Una colección reúne archivadores y conversaciones: por cliente, o para separar el trabajo de la vida privada.",
+  "Eine Sammlung fasst Mappen und Gespräche zusammen: nach Kunde oder um Arbeit und Privates zu trennen.",
+  "コレクションはバインダーと会話をまとめます。顧客ごとに、または仕事と私生活を分けるために使えます。",
+  "컬렉션은 바인더와 대화를 모읍니다. 고객별로, 또는 일과 사생활을 나누는 데 쓸 수 있습니다."
+ ],
+ "Créer la collection": [
+  "Create the collection",
+  "Crear la colección",
+  "Sammlung erstellen",
+  "コレクションを作成",
+  "컬렉션 만들기"
+ ],
+ "Gardées, ses discussions restent dans la collection %@.": [
+  "If kept, its chats stay in the collection %1$@.",
+  "Si se conservan, sus conversaciones se quedan en la colección %1$@.",
+  "Bleiben ihre Gespräche erhalten, bleiben sie in der Sammlung %1$@.",
+  "残した会話はコレクション「%1$@」に残ります。",
+  "유지한 대화는 컬렉션 %1$@에 남습니다."
+ ],
+ "%@ classeurs": [
+  "%1$@ binders",
+  "%1$@ archivadores",
+  "%1$@ Mappen",
+  "バインダー%1$@個",
+  "바인더 %1$@개"
+ ],
+ "1 classeur": [
+  "1 binder",
+  "1 archivador",
+  "1 Mappe",
+  "バインダー1個",
+  "바인더 1개"
+ ],
+ "Elle est vide.": [
+  "It is empty.",
+  "Está vacía.",
+  "Sie ist leer.",
+  "空です。",
+  "비어 있습니다."
+ ],
+ "Elle contient : %@. Choisissez ce qui part avec elle.": [
+  "It contains: %1$@. Choose what goes with it.",
+  "Contiene: %1$@. Elija qué se va con ella.",
+  "Sie enthält: %1$@. Wählen Sie, was mit ihr verschwindet.",
+  "中身：%1$@。一緒に削除するものを選んでください。",
+  "내용: %1$@. 함께 삭제할 항목을 선택하세요."
+ ],
+ "Garder ce qu’elle contient": [
+  "Keep what it contains",
+  "Conservar lo que contiene",
+  "Inhalt behalten",
+  "中身を残す",
+  "내용 유지"
+ ],
+ "Supprimer ses classeurs, garder les discussions": [
+  "Delete its binders, keep the chats",
+  "Eliminar sus archivadores, conservar las conversaciones",
+  "Ihre Mappen löschen, die Gespräche behalten",
+  "バインダーを削除し、会話は残す",
+  "바인더는 삭제하고 대화는 유지"
+ ],
+ "Dans la collection %@.": [
+  "In the collection %1$@.",
+  "En la colección %1$@.",
+  "In der Sammlung %1$@.",
+  "コレクション「%1$@」に入ります。",
+  "컬렉션 %1$@에 들어갑니다."
+ ],
+ "Ni classeur ni collection": [
+  "Neither binder nor collection",
+  "Ni archivador ni colección",
+  "Weder Mappe noch Sammlung",
+  "バインダーにもコレクションにも入れない",
+  "바인더도 컬렉션도 없음"
+ ],
+ "Cette collection est vide. Ajoutez-y un classeur, ou déplacez-y une discussion.": [
+  "This collection is empty. Add a binder to it, or move a chat into it.",
+  "Esta colección está vacía. Añada un archivador o mueva aquí una conversación.",
+  "Diese Sammlung ist leer. Fügen Sie eine Mappe hinzu oder verschieben Sie ein Gespräch hierher.",
+  "このコレクションは空です。バインダーを追加するか、会話を移動してください。",
+  "이 컬렉션은 비어 있습니다. 바인더를 추가하거나 대화를 옮기세요."
  ]
 }

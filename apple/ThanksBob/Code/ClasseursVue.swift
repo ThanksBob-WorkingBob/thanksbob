@@ -193,7 +193,7 @@ struct ClasseurVue: View {
         }
         Text(L("Rangement")).font(.headline)
         carte { VStack(alignment: .leading, spacing: 12) {
-            LabeledContent(L("Collection")) { Menu(k.collection ?? L("Aucune")) { ChoixCollection(k: k) }.fixedSize() }
+            LabeledContent(L("Collection")) { Menu(k.collection.flatMap { c.collections.contains($0) ? $0 : nil } ?? L("Aucune")) { ChoixCollection(k: k) }.fixedSize() }
             Toggle(L("Épingler en haut du menu"), isOn: Binding { k.epingle == true } set: { v in c.changerClasseur(k.id) { $0.epingle = v ? true : nil } }).toggleStyle(.switch)
             if c.compte.copie != nil { VStack(alignment: .leading, spacing: 4) { Button(L("Ne plus suivre sur cet appareil")) { c.nePlusSuivre(k) }.buttonStyle(Second()); gris(L("Le classeur reste sur vos autres appareils.")).font(.callout) } }
             Button(k.archive == true ? L("Remettre dans le menu") : L("Archiver le classeur")) { c.archiver(k) }.buttonStyle(Second())
@@ -212,23 +212,25 @@ struct FeuillesClasseur: View {
     let f: FeuilleClasseur
     var body: some View {
         switch f {
-        case .identite(let k, let d, let x): IdentiteVue(k: c.classeur(k), depot: c.projet(d), fil: x)
+        case .identite(let k, let d, let x, let n): IdentiteVue(k: c.classeur(k), depot: c.projet(d), fil: x, collection: n)
         case .deplacer(let id): if let x = c.filDe(id) { DeplacerVue(f: x) }
         case .entrer(let id): EntrerVue(k: id)
         case .choisir: DeplacerVue(f: nil)
         case .recu(let id): if let x = c.filDe(id) { RecuVue(f: x) }
         case .depot(let id): if let k = c.classeur(id) { DepotVue(k: k) }
-        case .collection(let id): MotVue(titre: L("Nouvelle collection"), dit: L("Une collection réunit des classeurs : par client, ou pour séparer le travail de la vie privée."), nom: L("Nom"), oui: L("Créer")) { t in c.changerClasseur(id) { $0.collection = String(t.prefix(40)) } }
+        case .collection(let id): MotVue(titre: L("Nouvelle collection"), dit: id == nil ? L("Une collection réunit des classeurs et des discussions. Elle peut rester vide.") : L("Une collection réunit des classeurs et des discussions : par client, ou pour séparer le travail de la vie privée."), nom: L("Nom"), oui: id == nil ? L("Créer la collection") : L("Créer")) { t in if let k = c.classeur(id) { c.ranger(k, collection: t) } else { c.creerCollection(t); c.montrer(collection: String(t.prefix(40))) } }
         case .nomCollection(let n): MotVue(titre: L("Renommer la collection"), dit: "", nom: L("Nom"), oui: L("Enregistrer"), t: n) { c.renommerCollection(n, $0) }
         case .supprimer(let id):
             if let k = c.classeur(id) {
                 let n = c.donnees.fils.count { $0.classeur == id && $0.essaiDe == nil && !$0.messages.isEmpty }
-                ChoixVue(titre: L("Supprimer \(k.nom) ?"), dit: L("Ses instructions, ses souvenirs et ses fichiers de référence s’en vont avec lui.") + " " + L("Vos dossiers ne changent pas."), l: n == 0 ? [.init(L("Supprimer"), true) { c.supprimer(k, discussions: false) }] : [
+                ChoixVue(titre: L("Supprimer \(k.nom) ?"), dit: L("Ses instructions, ses souvenirs et ses fichiers de référence s’en vont avec lui.") + " " + L("Vos dossiers ne changent pas.") + (n > 0 && k.collection.map { c.collections.contains($0) } == true ? " " + L("Gardées, ses discussions restent dans la collection \(k.collection ?? "").") : ""), l: n == 0 ? [.init(L("Supprimer"), true) { c.supprimer(k, discussions: false) }] : [
                     .init(n > 1 ? L("Garder ses \(String(n)) discussions") : L("Garder sa discussion")) { c.supprimer(k, discussions: false) }, .init(n > 1 ? L("Supprimer aussi ses \(String(n)) discussions") : L("Supprimer aussi sa discussion"), true) { c.supprimer(k, discussions: true) }])
             }
         case .oterCollection(let x):
-            let l = c.classeurs.filter { $0.collection == x }, ids = Set(l.map(\.id)), n = c.donnees.fils.count { $0.classeur.map(ids.contains) == true && !$0.messages.isEmpty }
-            ChoixVue(titre: L("Supprimer la collection \(x) ?"), dit: L("Choisissez ce qui part avec elle. Vos dossiers ne changent pas."), l: [.init(l.count > 1 ? L("Garder ses \(String(l.count)) classeurs") : L("Garder son classeur")) { c.supprimerCollection(x, .rien) }, .init(n > 0 ? L("Supprimer ses classeurs, garder leurs discussions") : L("Supprimer aussi ses classeurs"), n == 0) { c.supprimerCollection(x, .classeurs) }] + (n > 0 ? [.init(L("Tout supprimer, discussions comprises"), true) { c.supprimerCollection(x, .tout) }] : []))
+            let ks = c.classeurs.filter { $0.collection == x }, ids = Set(ks.map(\.id)), n = c.directes(x).count { !$0.messages.isEmpty } + c.donnees.fils.count { $0.classeur.map(ids.contains) == true && $0.essaiDe == nil && !$0.messages.isEmpty }
+            let quoi = [ks.count > 1 ? L("\(String(ks.count)) classeurs") : ks.count == 1 ? L("1 classeur") : "", n > 1 ? L("\(String(n)) discussions") : n == 1 ? L("1 discussion") : ""].filter { !$0.isEmpty }.joined(separator: ", ")
+            ChoixVue(titre: L("Supprimer la collection \(x) ?"), dit: (quoi.isEmpty ? L("Elle est vide.") : L("Elle contient : \(quoi). Choisissez ce qui part avec elle.")) + " " + L("Vos dossiers ne changent pas."), l: quoi.isEmpty ? [.init(L("Supprimer"), true) { c.supprimerCollection(x, .rien) }] : [.init(L("Garder ce qu’elle contient")) { c.supprimerCollection(x, .rien) }]
+                + (ks.isEmpty ? [] : [.init(n > 0 ? L("Supprimer ses classeurs, garder les discussions") : L("Supprimer aussi ses classeurs"), n == 0) { c.supprimerCollection(x, .classeurs) }]) + (n > 0 ? [.init(L("Tout supprimer, discussions comprises"), true) { c.supprimerCollection(x, .tout) }] : []))
         case .retirerDepot(let id):
             if let p = c.projet(id) {
                 let n = c.duDepot(p).count
@@ -251,7 +253,7 @@ struct FeuillesClasseur: View {
 private struct IdentiteVue: View {
     @Environment(Chantier.self) private var c
     @Environment(\.dismiss) private var fermer
-    let k: Classeur?, depot: Projet?, fil: UUID?
+    let k: Classeur?, depot: Projet?, fil: UUID?; var collection: String?
     @State private var nom = ""
     @State private var icone = Classeur.icones[0]
     @State private var couleur = ""
@@ -265,6 +267,7 @@ private struct IdentiteVue: View {
             HStack(spacing: 4) { ForEach(Classeur.icones, id: \.self) { i in Bouton(Classeur.imagesMac[i] ?? "briefcase", i, actif: icone == i) { icone = i } } }
             Text(L("Couleur")).font(.headline)
             HStack(spacing: 8) { ForEach(Classeur.couleurs, id: \.self) { x in Button { couleur = x } label: { Circle().fill(Classeur.teinte(x)).frame(width: 24, height: 24).overlay { if couleur == x { Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(.white) } } }.buttonStyle(.plain).help(Classeur.nom(x)).accessibilityLabel(Classeur.nom(x)).accessibilityAddTraits(couleur == x ? .isSelected : []) } }
+            if k == nil, let collection { Text(L("Dans la collection \(collection).")).foregroundStyle(Palette.doux) }
             if k == nil, let d = depot {
                 Label(L("Avec le dépôt \(d.nom).") + " " + L("Ses instructions et ses réglages sont repris."), systemImage: "shippingbox").foregroundStyle(Palette.doux)
                 if !siennes.isEmpty { Toggle(siennes.count == 1 ? L("Y mettre sa discussion") : L("Y mettre ses \(String(siennes.count)) discussions"), isOn: $avec) }
@@ -280,7 +283,8 @@ private struct IdentiteVue: View {
         let n = String(nom.trimmingCharacters(in: .whitespacesAndNewlines).prefix(60)); guard !n.isEmpty else { return }
         if let k { c.changerClasseur(k.id) { $0.nom = n; $0.icone = icone; $0.couleur = couleur } } else {
             let k = c.nouveauClasseur(n, icone: icone, couleur: couleur, depot: depot)
-            if avec, let d = depot { for f in c.donnees.fils where f.classeur == nil && f.essaiDe == nil && c.projet(f.projet).map({ c.souche($0).id }) == d.id { c.changer(f.id) { $0.classeur = k.id } } }
+            if let collection, c.collections.contains(collection) { c.changerClasseur(k.id) { $0.collection = collection } }
+            if avec, let d = depot { for f in c.donnees.fils where f.classeur == nil && f.essaiDe == nil && c.projet(f.projet).map({ c.souche($0).id }) == d.id { c.changer(f.id) { $0.classeur = k.id; $0.collection = nil } } }
             if let fil { c.ranger(fil, dans: k.id) } else { c.ouvrirClasseur(k.id) }
         }
         fermer()
@@ -293,13 +297,14 @@ private struct DeplacerVue: View {
     let f: Fil?
     @State private var q = ""
     var body: some View {
-        let ici = f?.classeur ?? (f == nil ? c.classeurNeuf : nil)
+        let ici = f?.classeur ?? (f == nil ? c.classeurNeuf : nil), ou = f.flatMap { c.classeur($0.classeur) == nil ? c.collection($0) : nil }
         Feuille(f == nil ? L("Mettre dans un classeur") : L("Déplacer vers…"), large: 420) {
             Text(L("La discussion suit ; les fichiers restent dans leur dépôt.")).foregroundStyle(Palette.doux)
             if c.actifs.count > 6 { TextField(L("Rechercher un classeur"), text: $q).textFieldStyle(.plain).padding(.horizontal, 12).frame(height: 34).cadre(Palette.champ) }
             ScrollView { VStack(spacing: 2) {
                 ForEach(c.actifs.filter { q.isEmpty || $0.nom.localizedStandardContains(q) }) { k in LigneClasseur(k: k, choisie: k.id == ici) { aller(k.id) } }
-                LigneMenu("tray", L("Sans classeur"), choisie: ici == nil) { aller(nil) }
+                if let f, q.isEmpty { ForEach(c.collections, id: \.self) { x in LigneMenu("square.stack", x, choisie: ou == x, action: { c.ranger(f.id, collection: x); fermer() }) { Text(L("Collection")).foregroundStyle(Palette.doux) } } }
+                LigneMenu("tray", f == nil || c.collections.isEmpty ? L("Sans classeur") : L("Ni classeur ni collection"), choisie: ici == nil && ou == nil) { if let f, c.classeur(f.classeur) == nil { c.ranger(f.id, collection: nil); fermer() } else { aller(nil) } }
                 LigneMenu("plus", L("Nouveau classeur")) { let d = f.flatMap { c.projet($0.projet) }.map { c.souche($0) }; c.feuilleClasseur = .identite(nil, depot: d?.sans == true ? nil : d?.id, fil: f?.id) }
             } }.frame(maxHeight: 340)
         } bas: { Button(L("Annuler")) { fermer() }.buttonStyle(Second()).keyboardShortcut(.cancelAction) }
@@ -427,7 +432,7 @@ struct PuceClasseur: View {
     let fil: Fil?
     var body: some View {
         let k = c.classeur(fil == nil ? c.classeurNeuf : fil?.classeur)
-        Button { c.feuilleClasseur = fil.map { .recu($0.id) } ?? .choisir } label: { HStack(spacing: 7) { if let k { LogoClasseur(k: k); Text(k.nom).lineLimit(1) } else { Image(systemName: "briefcase").foregroundStyle(Palette.doux); if fil == nil { Text(L("Mettre dans un classeur")) } } }.contentShape(.rect) }
+        Button { c.feuilleClasseur = fil.map { .recu($0.id) } ?? .choisir } label: { HStack(spacing: 7) { if let k { LogoClasseur(k: k); Text(k.nom).lineLimit(1) } else { Image(systemName: "briefcase").foregroundStyle(Palette.doux); if fil == nil { Text(c.colPortee ?? L("Mettre dans un classeur")).lineLimit(1) } } }.contentShape(.rect) }
             .help(k.map { L("Classeur : \($0.nom)") } ?? L("Mettre dans un classeur")).accessibilityLabel(k.map { L("Classeur : \($0.nom)") } ?? L("Mettre dans un classeur"))
     }
 }

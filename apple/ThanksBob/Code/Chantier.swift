@@ -62,6 +62,8 @@ struct Fil: Codable, Identifiable, Hashable {
     var sessions: [String: Memoire]?
     /// Son nom choisi, son rangement, et quand elle revient si elle est reportée.
     var nom: String?, epingle: Bool?, range: Bool?, revient: Date?, groupe: String?
+    /// La collection où elle a été mise sans passer par un classeur. Dans un classeur, c'est la sienne qui compte.
+    var collection: String?
     /// L'adresse de sa pull request.
     var pr: String?, prEtat: Signe?
     /// Arrêtée par la personne ; finie sans avoir été ouverte ; la branche du dernier travail.
@@ -108,6 +110,8 @@ struct SauvegardeCode: Codable, Equatable {
     var lectureUsage: Bool?, releves: [String: Releve]?
     /// Les classeurs, ceux que ce Mac ne suit plus, et les worktrees préparés d'avance qui n'ont pas encore servi.
     var classeurs: [Classeur]?, nonSuivis: [Classeur]?, prets: [CopiePrete]?
+    /// Les collections. Elles existent par elles-mêmes, même vides : un nom qui n'est plus ici ne compte plus sur un classeur ou une discussion.
+    var collections: [String]?
     struct CopiePrete: Codable, Hashable { var de: String, ou: String }
 }
 
@@ -359,7 +363,7 @@ final class Chantier {
     }
     func nouveau(_ projet: UUID) {
         donnees.fils.removeAll { $0.messages.isEmpty && $0.attente.isEmpty && !cotes.contains($0.id) }
-        var f = Fil(projet: projet); f.cree = Date(); if let k = classeur(classeurNeuf) { f.classeur = k.id }; donnees.fils.append(f)
+        var f = Fil(projet: projet); f.cree = Date(); if let k = classeur(classeurNeuf) { f.classeur = k.id } else { f.collection = colPortee }; donnees.fils.append(f)
         if let x = ia(classeur(f.classeur)?.ia) ?? ia(donnees.projets.first { $0.id == projet }?.ia) ?? ia(aise.iadef) { donnees.modele = x.id }
         if let e = aise.effdef.flatMap(Effort.init(rawValue:)), let x = ia, x.api.map({ Prix.efforts($0).contains(e) }) ?? (x.abo != nil) { donnees.efforts[x.id] = e }
         aller(f.id)

@@ -123,7 +123,7 @@ final class CompteMac: NSObject, ASWebAuthenticationPresentationContextProviding
     private static let vide: Set<String> = ["\"\"", "null", "false"]
     private func ici(_ e: Etat) -> (r: [String: String], m: [Synchro.Memoire]) {
         guard let a = c?.aise else { return ([:], []) }; let t = { (x: String?) in J.texte(x ?? "").ecrit }
-        var r = ["lg": t(a.longueur), "ton": t(a.ton), "tu": a.tu == true ? "true" : "false", "ncode": t(a.souhaits)]; if let p = a.prenom, !p.isEmpty { r["n"] = t(p) }
+        var r = ["lg": t(a.longueur), "ton": t(a.ton), "tu": a.tu == true ? "true" : "false", "ncode": t(a.souhaits)]; if let p = a.prenom, !p.isEmpty { r["n"] = t(p) }; if let l = c?.donnees.collections, !l.isEmpty { r["cols"] = J.liste(l.map(J.texte)).ecrit }
         return (r, e.donnees.souvenirs.filter { $0.classeur == nil }.map { .init(u: $0.id.uuidString.lowercased(), t: $0.texte) })
     }
     /// Un échange complet, à la fois.
@@ -142,7 +142,7 @@ final class CompteMac: NSObject, ASWebAuthenticationPresentationContextProviding
                 // Ce que ce Mac ne montre pas passe tel quel.
                 for n in ["note", "garde", "wid"] { r[n] = lr[n] }
                 let mot = { (n: String) -> String? in r[n].flatMap(J.lire)?.string.flatMap { $0.isEmpty ? nil : $0 } }
-                var a = c.aise; a.longueur = mot("lg"); a.ton = mot("ton"); a.tu = r["tu"] == "true" ? true : nil; a.souhaits = mot("ncode"); a.prenom = mot("n"); if a != c.aise { c.aise = a }
+                var a = c.aise; a.longueur = mot("lg"); a.ton = mot("ton"); a.tu = r["tu"] == "true" ? true : nil; a.souhaits = mot("ncode"); a.prenom = mot("n"); if a != c.aise { c.aise = a }; let cols = r["cols"].flatMap(J.lire)?.array?.compactMap(\.string) ?? []; if cols != c.donnees.collections ?? [] { c.donnees.collections = cols.isEmpty ? nil : cols }
                 let sv = m.map { x in Souvenir(id: UUID(uuidString: x.u) ?? UUID(), texte: x.t) } + e.donnees.souvenirs.filter { $0.classeur != nil }; if sv != e.donnees.souvenirs { e.donnees.souvenirs = sv }
                 let g = r.filter { !Self.vide.contains($0.value) }, pareil = la != nil && g == lr.filter { !Self.vide.contains($0.value) } && Set(m.map { $0.u + $0.t }) == Set(lm.map { $0.u + $0.t })
                 // Les classeurs. Ceux que ce Mac ne suit plus passent tels quels.

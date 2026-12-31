@@ -9,7 +9,7 @@ enum OngletClasseur: String, CaseIterable { case discussions, depots, instructio
 /// Les petites fenêtres des classeurs.
 enum FeuilleClasseur: Identifiable, Hashable {
     /// Créer ou changer un classeur. `depot` : son premier dépôt ; `fil` : la discussion à y mettre.
-    case identite(UUID?, depot: UUID?, fil: UUID?), deplacer(UUID), entrer(UUID), choisir, recu(UUID), depot(UUID), collection(UUID), instruction(UUID, Int?, propose: Bool), voir(UUID, UUID), travail(UUID, UUID, UUID), supprimer(UUID), nomCollection(String), oterCollection(String), versClasseur(UUID), retirerDepot(UUID)
+    case identite(UUID?, depot: UUID?, fil: UUID?, collection: String? = nil), deplacer(UUID), entrer(UUID), choisir, recu(UUID), depot(UUID), collection(UUID?), instruction(UUID, Int?, propose: Bool), voir(UUID, UUID), travail(UUID, UUID, UUID), supprimer(UUID), nomCollection(String), oterCollection(String), versClasseur(UUID), retirerDepot(UUID)
     var id: Self { self }
 }
 
@@ -49,7 +49,11 @@ extension Chantier {
     func changerClasseur(_ id: UUID, _ f: (inout Classeur) -> Void) { if let i = donnees.classeurs?.firstIndex(where: { $0.id == id }) { f(&donnees.classeurs![i]) } }
     /// Celles d'un classeur, de la plus ancienne à la plus récente.
     func discussions(_ k: Classeur) -> [Fil] { donnees.fils.filter { $0.classeur == k.id && $0.essaiDe == nil && !$0.messages.isEmpty } }
-    var collections: [String] { Array(Set(actifs.compactMap(\.collection))).sorted { $0.localizedStandardCompare($1) == .orderedAscending } }
+    var collections: [String] { (donnees.collections ?? []).sorted { $0.localizedStandardCompare($1) == .orderedAscending } }
+    /// La collection où se trouve une discussion : celle de son classeur, sinon celle où elle a été mise.
+    func collection(_ f: Fil) -> String? { (classeur(f.classeur).map(\.collection) ?? f.collection).flatMap { collections.contains($0) ? $0 : nil } }
+    /// Celles mises dans une collection sans passer par un classeur.
+    func directes(_ n: String) -> [Fil] { donnees.fils.filter { $0.collection == n && $0.essaiDe == nil && classeur($0.classeur) == nil } }
     /// Le dépôt d'un projet : une copie de travail compte pour celui d'où elle vient.
     func souche(_ p: Projet) -> Projet { projet(p.copieDe) ?? p }
     /// Les dépôts, sans les worktrees ni le dossier des simples discussions.
@@ -70,9 +74,15 @@ extension Chantier {
     func ranger(_ id: UUID, dans k: UUID?, groupe: String? = nil) {
         guard let f = filDe(id), k == nil || classeur(k) != nil else { return }
         if f.classeur == k { if let groupe { changer(id) { $0.groupe = groupe } }; return }
-        changer(id) { $0.classeur = k; $0.groupe = groupe; $0.partagee = nil }
+        changer(id) { $0.classeur = k; $0.groupe = groupe; $0.partagee = nil; $0.collection = nil }
         if let n = classeur(k)?.nom { annonce = L("Déplacée dans \(n)") } else { annonce = L("Sortie du classeur") }
-        defaire = { [weak self] in self?.changer(id) { $0.classeur = f.classeur; $0.groupe = f.groupe; $0.partagee = f.partagee } }
+        defaire = { [weak self] in self?.changer(id) { $0.classeur = f.classeur; $0.groupe = f.groupe; $0.partagee = f.partagee; $0.collection = f.collection } }
+    }
+    /// Met une discussion dans une collection, hors de tout classeur. Sans nom : dans aucune.
+    func ranger(_ id: UUID, collection n: String?) {
+        guard let f = filDe(id), classeur(f.classeur) != nil || f.collection != n else { return }
+        changer(id) { $0.classeur = nil; $0.groupe = nil; $0.partagee = nil; $0.collection = n }; annonce = n.map { L("Déplacée dans \($0)") } ?? L("Sortie de la collection")
+        defaire = { [weak self] in self?.changer(id) { $0.classeur = f.classeur; $0.groupe = f.groupe; $0.partagee = f.partagee; $0.collection = f.collection } }
     }
     func supprimerClasseur(_ id: UUID) {
         guard let k = classeur(id) else { return }
@@ -102,22 +112,37 @@ extension Chantier {
         let etait = k.archive == true, vu = aise.clf; changerClasseur(k.id) { $0.archive = etait ? nil : true }; if !etait, portee == nil, vu == k.id.uuidString { aise.clf = nil }
         apres(etait ? L("Classeur remis dans le menu") : L("Classeur archivé")) { [weak self] in self?.changerClasseur(k.id) { $0.archive = etait ? true : nil }; if !etait { self?.aise.clf = vu } }
     }
-    func renommerCollection(_ n: String, _ t: String) { let t = String(t.prefix(40)); for k in classeurs where k.collection == n { changerClasseur(k.id) { $0.collection = t } }; if aise.col == n { aise.col = t } }
+    func creerCollection(_ t: String) { let n = String(t.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40)); if !n.isEmpty, donnees.collections?.contains(n) != true { donnees.collections = (donnees.collections ?? []) + [n] } }
+    func ranger(_ k: Classeur, collection t: String?) { let n = t.map { String($0.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40)) }; if let n { creerCollection(n) }; changerClasseur(k.id) { $0.collection = n } }
+    func renommerCollection(_ n: String, _ t: String) {
+        let t = String(t.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40)); guard !t.isEmpty, t != n, donnees.collections?.contains(n) == true else { return }; var vus: Set<String> = []
+        donnees.collections = donnees.collections?.map { $0 == n ? t : $0 }.filter { vus.insert($0).inserted }
+        for k in classeurs where k.collection == n { changerClasseur(k.id) { $0.collection = t } }; for f in donnees.fils where f.collection == n { changer(f.id) { $0.collection = t } }; if aise.col == n { aise.col = t }
+    }
+    /// Retire une collection : ce qu'elle réunit reste, dans aucune collection. Rend de quoi annuler.
+    private func defaireCollection(_ n: String) -> () -> Void {
+        guard let i = donnees.collections?.firstIndex(of: n) else { return {} }; let ks = classeurs.filter { $0.collection == n }.map(\.id), fs = donnees.fils.filter { $0.collection == n }.map(\.id)
+        donnees.collections?.remove(at: i); for k in ks { changerClasseur(k) { $0.collection = nil } }; for f in fs { changer(f) { $0.collection = nil } }
+        return { [weak self] in
+            guard let self else { return }; var l = donnees.collections ?? []; if !l.contains(n) { l.insert(n, at: min(i, l.count)) }; donnees.collections = l
+            for k in ks { changerClasseur(k) { if $0.collection == nil { $0.collection = n } } }; for f in fs { changer(f) { if $0.collection == nil, $0.classeur == nil { $0.collection = n } } }
+        }
+    }
     enum AvecCollection { case rien, classeurs, tout }
-    /// Ses classeurs restent, ou partent ; leurs discussions aussi. Un classeur partagé reste toujours.
+    /// Ce qu'elle réunit reste, ou part. Ses classeurs peuvent partir sans leurs discussions. Un classeur partagé reste toujours.
     func supprimerCollection(_ n: String, _ m: AvecCollection) {
-        let l = classeurs.filter { $0.collection == n }, pars = m == .rien ? [] : l.filter { $0.partage == nil }, vu = aise.col, ids = Set(pars.map(\.id)), fils = m == .tout ? donnees.fils.filter { f in f.classeur.map(ids.contains) == true } : []
+        let ks = classeurs.filter { $0.collection == n }, pars = m == .rien ? [] : ks.filter { $0.partage == nil }, vu = aise.col, ids = Set(pars.map(\.id)), fils = m == .tout ? directes(n) + donnees.fils.filter { f in f.classeur.map(ids.contains) == true } : []
         if fils.contains(where: { occupe($0.id) }) { annonce = L("Attendez la fin de la réponse."); return }
-        for k in l { changerClasseur(k.id) { $0.collection = nil } }; if vu == n { aise.col = nil }
-        var f: [() -> Void] = [{ [weak self] in for k in l { self?.changerClasseur(k.id) { $0.collection = n } }; if vu == n { self?.aise.col = n } }]; if !fils.isEmpty { f.append(oter(fils.map(\.id))) }; for k in pars { if let x = classeur(k.id) { f.append(defaireClasseur(x)) } }
-        apres(pars.count < l.count && m != .rien ? L("Collection supprimée. Les classeurs partagés restent.") : L("Collection supprimée")) { f.reversed().forEach { $0() } }
+        var f: [() -> Void] = [{ [weak self] in if vu == n { self?.aise.col = n } }]; if vu == n { aise.col = nil }
+        if !fils.isEmpty { f.append(oter(fils.map(\.id))) }; for k in pars { f.append(defaireClasseur(k)) }; f.append(defaireCollection(n))
+        apres(pars.count < ks.count && m != .rien ? L("Collection supprimée. Les classeurs partagés restent.") : L("Collection supprimée")) { f.reversed().forEach { $0() } }
     }
     /// Les discussions d'un dépôt montrées hors des classeurs, celles de ses worktrees comprises.
     func duDepot(_ p: Projet) -> [Fil] { donnees.fils.filter { f in f.essaiDe == nil && f.range != true && classeur(f.classeur) == nil && !f.messages.isEmpty && projet(f.projet).map { souche($0).id == p.id } == true } }
     /// Le dépôt rejoint un classeur qui existe, avec ses discussions.
     func rejoindre(_ p: Projet, _ k: Classeur) {
-        let l = duDepot(p), avant = k; changerClasseur(k.id) { $0.attacher(p.id, instructions: p.consignes) }; for f in l { changer(f.id) { $0.classeur = k.id; $0.groupe = nil } }
-        apres(L("Rangé dans \(k.nom)")) { [weak self] in for f in l { self?.changer(f.id) { $0.classeur = f.classeur; $0.groupe = f.groupe } }; self?.changerClasseur(k.id) { $0.depots = avant.depots; $0.instructions = avant.instructions } }
+        let l = duDepot(p), avant = k; changerClasseur(k.id) { $0.attacher(p.id, instructions: p.consignes) }; for f in l { changer(f.id) { $0.classeur = k.id; $0.groupe = nil; $0.collection = nil } }
+        apres(L("Rangé dans \(k.nom)")) { [weak self] in for f in l { self?.changer(f.id) { $0.classeur = f.classeur; $0.groupe = f.groupe; $0.collection = f.collection } }; self?.changerClasseur(k.id) { $0.depots = avant.depots; $0.instructions = avant.instructions } }
     }
     /// Retirer un dépôt du menu : ses discussions s'archivent ou se suppriment. Aucun fichier ne bouge.
     func retirerDuMenu(_ p: Projet, supprimer: Bool) {
@@ -129,10 +154,10 @@ extension Chantier {
     @discardableResult func defaireClasseur(_ k: Classeur) -> () -> Void {
         let fils = donnees.fils.filter { $0.classeur == k.id }.map(\.id), mem = etat.donnees.souvenirs.filter { $0.classeur == k.id }, taches = (donnees.taches ?? []).filter { $0.classeur == k.id }.map(\.id), i = classeurs.firstIndex { $0.id == k.id } ?? 0
         if page == .classeur(k.id) { page = .accueil }; if classeurNeuf == k.id { classeurNeuf = nil }
-        donnees.classeurs?.removeAll { $0.id == k.id }; for f in fils { changer(f) { $0.classeur = nil } }; for t in taches { poserTache(t, nil) }; etat.donnees.souvenirs.removeAll { $0.classeur == k.id }
+        donnees.classeurs?.removeAll { $0.id == k.id }; for f in fils { changer(f) { $0.classeur = nil; $0.collection = k.collection } }; for t in taches { poserTache(t, nil) }; etat.donnees.souvenirs.removeAll { $0.classeur == k.id }
         return { [weak self] in
             guard let self, classeur(k.id) == nil else { return }; var l = classeurs; l.insert(k, at: min(i, l.count)); donnees.classeurs = l
-            for f in fils where filDe(f)?.classeur == nil { changer(f) { $0.classeur = k.id } }; for t in taches { poserTache(t, k.id) }; etat.donnees.souvenirs += mem
+            for f in fils where filDe(f)?.classeur == nil { changer(f) { $0.classeur = k.id; $0.collection = nil } }; for t in taches { poserTache(t, k.id) }; etat.donnees.souvenirs += mem
         }
     }
     private func poserTache(_ t: UUID, _ k: UUID?) { if let i = donnees.taches?.firstIndex(where: { $0.id == t }) { donnees.taches![i].classeur = k } }
