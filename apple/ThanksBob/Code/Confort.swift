@@ -32,7 +32,7 @@ struct Confort: Codable, Equatable {
     /// Conversations.
     var closToutes: Bool?, closfusion: Bool?, matin: Int?, reports: String?, iadef: String?, effdef: String?, lieudef: String?, clonehote: Bool?, depart: String?, secours: String?
     /// Modifications et GitHub, éditeur, outils des abonnements, essais.
-    var acces: String?, tirer: Bool?, sanslocal: Bool?, guides: String?, sanscredit: Bool?, difcote: Bool?, difesp: Bool?, difouvert: Bool?, difcoul: String?, difpan: Bool?, fusion: String?, fusionDer: String?
+    var acces: String?, tirer: Bool?, sanslocal: Bool?, guides: String?, sanscredit: Bool?, difcote: Bool?, difesp: Bool?, difouvert: Bool?, difcoul: String?, difpan: Bool?, fusion: String?, fusionDer: String?, prici: Bool?
     /// Lignes du menu, détails de la discussion, copies de travail.
     var lignefil: [String]?, lignefilplus: [String]?, sanscarte: [String]?, copou: String?, copdistant: Bool?, copvite: Bool?, copfils: Bool?, copfusion: Bool?, copjours: Int?
     var tabia: String?, compet: String?, sanspoints: Bool?, outils: [String: ReglagesOutil]?, sansusage: [String]?, groupefond: Bool?, compactfond: Bool?, etapesvieux: Bool?

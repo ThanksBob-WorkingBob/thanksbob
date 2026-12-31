@@ -142,6 +142,11 @@ extension Chantier {
         renouvelerPages(); annonce = L("Données du navigateur effacées")
     }
     /// Une adresse des réponses : celles de cet ordinateur toujours ici, les autres selon le réglage.
+    /// Une pull request ou un ticket, dans le navigateur de Working Bob si la personne l'a choisi.
+    func ouvrirDemande(_ u: URL) -> Bool {
+        guard aise.prici == true, u.scheme == "https", u.path.range(of: #"/(pull|pulls|pullrequest|merge_requests|pull-requests|issues|work_items|browse)/[\w-]+"#, options: .regularExpression) != nil else { return false }
+        donnees.droite = true; volet = .navigateur; if navigateur.adresse.isEmpty { navigateur.aller(u.absoluteString) } else { nouvellePage(u.absoluteString) }; return true
+    }
     func ouvrirLien(_ u: URL) -> Bool {
         guard ["http", "https"].contains(u.scheme ?? ""), Navigateur.ici(u) || aise.liens == true, fil != nil else { return false }
         donnees.droite = true; volet = .navigateur; if navigateur.adresse.isEmpty { navigateur.aller(u.absoluteString) } else { nouvellePage(u.absoluteString) }; return true

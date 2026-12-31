@@ -47,10 +47,10 @@ struct ApparenceWB: View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 8) {
                 Fenetre(t: a).overlay { if let b { Fenetre(t: b).mask { GeometryReader { g in Path { p in p.move(to: CGPoint(x: g.size.width * 0.62, y: 0)); p.addLine(to: CGPoint(x: g.size.width, y: 0)); p.addLine(to: CGPoint(x: g.size.width, y: g.size.height)); p.addLine(to: CGPoint(x: g.size.width * 0.38, y: g.size.height)) } } } } }
-                    .frame(height: 62).clipShape(.rect(cornerRadius: 7)).overlay { RoundedRectangle(cornerRadius: 7).strokeBorder(Palette.trait) }
+                    .frame(height: 62).clipShape(.rect(cornerRadius: 7))
                 HStack(spacing: 7) { Image(systemName: pris ? "largecircle.fill.circle" : "circle").foregroundStyle(pris ? Palette.encre : Palette.doux); Text(nom).font(.wb(size: 13, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8) }
             }
-            .padding(10).background(Palette.fond, in: .rect(cornerRadius: 10)).overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(pris ? Palette.encre : Palette.trait, lineWidth: pris ? 2 : 1) }.contentShape(.rect)
+            .padding(10).background(Palette.carte, in: .rect(cornerRadius: 10)).overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(pris ? Palette.encre : .clear, lineWidth: 2) }.contentShape(.rect)
         }
         .buttonStyle(.plain).accessibilityLabel(nom).accessibilityAddTraits(pris ? .isSelected : [])
     }

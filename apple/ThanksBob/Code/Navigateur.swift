@@ -196,7 +196,7 @@ struct NavigateurVue: View {
     }
     @ViewBuilder private func page(_ n: Navigateur) -> some View {
         let p = PageWeb(vue: n.vue).id(ObjectIdentifier(n)).overlay { if n.dessine { dessin(n) } }
-        if let t = n.taille.cote { GeometryReader { g in p.frame(width: min(t.width, g.size.width - 24), height: min(t.height, g.size.height - 24)).clipShape(.rect(cornerRadius: 26, style: .continuous)).overlay { RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Palette.trait, lineWidth: 3).allowsHitTesting(false) }.frame(maxWidth: .infinity, maxHeight: .infinity) } } else { p }
+        if let t = n.taille.cote { GeometryReader { g in p.frame(width: min(t.width, g.size.width - 24), height: min(t.height, g.size.height - 24)).clipShape(.rect(cornerRadius: 26, style: .continuous)).frame(maxWidth: .infinity, maxHeight: .infinity) } } else { p }
     }
     private func dessin(_ n: Navigateur) -> some View {
         Canvas { x, _ in for t in n.traces { var p = Path(); p.addLines(t.l); x.stroke(p, with: .color(.red), style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round)) } }

@@ -7292,5 +7292,19 @@
   "Diese Sammlung ist leer. Fügen Sie eine Mappe hinzu oder verschieben Sie ein Gespräch hierher.",
   "このコレクションは空です。バインダーを追加するか、会話を移動してください。",
   "이 컬렉션은 비어 있습니다. 바인더를 추가하거나 대화를 옮기세요."
+ ],
+ "Ouvrir les pull requests ici": [
+  "Open pull requests here",
+  "Abrir las pull requests aquí",
+  "Pull Requests hier öffnen",
+  "プルリクエストをここで開く",
+  "풀 리퀘스트를 여기서 열기"
+ ],
+ "Dans le navigateur de Working Bob. Sinon, dans le vôtre.": [
+  "In Working Bob’s browser. Otherwise, in yours.",
+  "En el navegador de Working Bob. Si no, en el suyo.",
+  "Im Browser von Working Bob. Sonst in Ihrem.",
+  "Working Bob のブラウザーで開きます。オフの場合は、あなたのブラウザーで開きます。",
+  "Working Bob의 브라우저에서 엽니다. 끄면 내 브라우저에서 엽니다."
  ]
 }

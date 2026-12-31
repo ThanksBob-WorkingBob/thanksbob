@@ -48,6 +48,7 @@ struct AtelierVue: View {
             .environment(\.surVerre, true).padding(22).frame(width: 440).foregroundStyle(Palette.encre).preferredColorScheme(Palette.schema)
         }
         .environment(\.confort, c.aise)
+        .environment(\.openURL, OpenURLAction { c.ouvrirDemande($0) ? .handled : .systemAction })
         .task { await c.relire() }
         .task { await c.serveurs.toutOuvrir() }
         .task { await c.surveiller() }
@@ -289,7 +290,7 @@ struct FilVue: View {
             } }
             .environment(\.fichiersCites, c.aise.oufichier == "non" ? [] : c.noms)
             .environment(\.openURL, OpenURLAction { u in
-                if c.ouvrirLien(u) { return .handled }
+                if c.ouvrirDemande(u) || c.ouvrirLien(u) { return .handled }
                 guard u.scheme == "bob-fichier", let k = URLComponents(url: u, resolvingAgainstBaseURL: false), let p = k.queryItems?.first(where: { $0.name == "p" })?.value else { return .systemAction }
                 if c.page != .fil(fil.id) { c.aller(fil.id) }; if c.aise.oufichier == "grand" { c.grand = true }
                 Task { await c.montrer(p, ligne: k.queryItems?.first { $0.name == "l" }?.value.flatMap(Int.init)) }; return .handled
