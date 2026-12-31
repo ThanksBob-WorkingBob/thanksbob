@@ -619,7 +619,7 @@ enum EssaiCode {
     private static func acces(_ c: Chantier, _ dossier: String) async {
         guard let p = c.donnees.projets.first(where: { $0.chemin == dossier }) else { return voir("accès : dépôt", false) }
         let avant = c.aise.acces; c.aise.acces = nil; c.aise.acces = "direct"; voir("un ancien réglage devient Accès auto", c.accesGeneral == .auto); c.aise.acces = nil
-        func court(_ x: String) async -> (demande: Bool, s: Sortie?) { let t = Task { try? await c.lancer(x, dossier: dossier, deBob: true) }; var fini = false; Task { _ = await t.value; fini = true }; await attendre(20) { c.question != nil || fini }; let d = c.question != nil; if d { c.repondre(false) }; return (d, await t.value) }
+        func court(_ x: String) async -> (demande: Bool, s: Sortie?) { let t = Task { try? await c.lancer(x, dossier: dossier, deBob: true) }; nonisolated(unsafe) var fini = false; Task { _ = await t.value; fini = true }; await attendre(20) { c.question != nil || fini }; let d = c.question != nil; if d { c.repondre(false) }; return (d, await t.value) }
         var r = await court("ls -a"); voir("une lecture part sans demander", !r.demande && r.s?.t.contains(".env") == true, "\(r)")
         r = await court("git status"); voir("git status part sans demander", !r.demande && r.s?.fin == 0, "\(r)")
         r = await court("mkdir -p essai-acces && touch essai-acces/a.txt"); voir("une commande courante part sans demander", !r.demande && r.s?.fin == 0, "\(r)")

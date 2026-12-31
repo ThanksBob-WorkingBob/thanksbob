@@ -58,13 +58,9 @@ extension Chantier {
     func laisserLancer(_ titre: String, _ c: String, vraie: String, _ r: Risque, _ a: Acces, dans p: Projet?, dossier: String, fil: UUID?, muet: Bool = false) async -> Bool {
         if a.passe(r) { return true }; if muet { return false }
         let cle = dossier + "\0" + c; if sures.contains(cle) || toujours(p, c) { return true }
-        var retenu = false; let dit = c + (vraie == c ? "" : "\n\n" + L("Ce qui sera vraiment lancé :") + "\n" + vraie)
-        let oui = await withCheckedContinuation { (k: CheckedContinuation<Bool, Never>) in
-            demander(titre, dit, oui: L("Lancer"), fil: fil, carte: true) { k.resume(returning: $0) }
-            guard let i = questions.indices.last else { return }; questions[i].pourquoi = r.r?.dit
-            // Ce qui efface se redemande chaque fois : la case n'y est pas.
-            if p != nil, r.r != .efface { questions[i].toujours = (L("Toujours autoriser cette commande dans ce dépôt"), { retenu = true; self.repondre(true) }) }
-        }
+        let dit = c + (vraie == c ? "" : "\n\n" + L("Ce qui sera vraiment lancé :") + "\n" + vraie)
+        // Ce qui efface se redemande chaque fois : la case n'y est pas.
+        let (oui, retenu) = await demander(titre, dit, oui: L("Lancer"), toujours: p != nil && r.r != .efface ? L("Toujours autoriser cette commande dans ce dépôt") : nil, pourquoi: r.r?.dit, fil: fil, carte: true)
         guard oui else { return false }; sures.insert(cle); if retenu, let p { autoriser(p, c) }; return true
     }
 }

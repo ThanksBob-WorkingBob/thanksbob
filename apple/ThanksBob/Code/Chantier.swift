@@ -276,8 +276,9 @@ final class Chantier {
     var relier: Fournisseur?
     /// L'étape montrée par la visite guidée, et si elle montre le panneau de droite.
     var visite: Int?
-    var visitePanneau = false, /// Elle ne montre que les nouveautés.
-        visiteNeuve = false
+    var visitePanneau = false
+    /// Elle ne montre que les nouveautés.
+    var visiteNeuve = false
     var feuilleCommandes = false
     /// Le projet choisi à l'accueil, pour la prochaine demande.
     private(set) var lieu: UUID?
@@ -733,9 +734,9 @@ final class Chantier {
     // MARK: Dire et demander
 
     func demander(_ titre: String, _ dit: String, oui: String, danger: Bool = false, fil: UUID? = nil, carte: Bool = false, _ f: @escaping (Bool) -> Void) { if questions.isEmpty { questionVue = Date() }; questions.append(Question(titre: titre, dit: dit, oui: oui, danger: danger, fil: fil, rendre: f, carte: carte)); Alerte.commune.dire(L("Bob a besoin de vous"), titre, fil) }
-    /// Avec un troisième choix, qui accepte et se retient.
-    func demander(_ titre: String, _ dit: String, oui: String, toujours: String, fil: UUID? = nil, carte: Bool = false) async -> (Bool, Bool) {
-        var retenu = false; let r = await withCheckedContinuation { c in demander(titre, dit, oui: oui, fil: fil, carte: carte) { c.resume(returning: $0) }; if let i = questions.indices.last { questions[i].toujours = (toujours, { retenu = true; self.repondre(true) }) } }; return (r, retenu)
+    /// Avec un troisième choix, qui accepte et se retient. `pourquoi` : la raison de la demande.
+    func demander(_ titre: String, _ dit: String, oui: String, toujours: String?, pourquoi: String? = nil, fil: UUID? = nil, carte: Bool = false) async -> (Bool, Bool) {
+        var retenu = false; let r = await withCheckedContinuation { c in demander(titre, dit, oui: oui, fil: fil, carte: carte) { c.resume(returning: $0) }; if let i = questions.indices.last { questions[i].pourquoi = pourquoi; if let toujours { questions[i].toujours = (toujours, { retenu = true; self.repondre(true) }) } } }; return (r, retenu)
     }
     func demander(_ titre: String, _ dit: String, oui: String, fil: UUID? = nil, carte: Bool = false) async -> Bool { await withCheckedContinuation { c in demander(titre, dit, oui: oui, fil: fil, carte: carte) { c.resume(returning: $0) } } }
     /// Une discussion s'arrête : ses questions n'attendent plus de réponse.
