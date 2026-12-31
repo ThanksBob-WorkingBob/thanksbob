@@ -16,7 +16,7 @@ public struct Sortie: Codable, Hashable, Sendable { public var fin: Int?, t: Str
 public struct Lecture: Codable, Sendable { public var h: String?, s: String?, e: String?; public init(h: String? = nil, s: String? = nil, e: String? = nil) { self.h = h; self.s = s; self.e = e } }
 public struct Ecriture: Codable, Hashable, Sendable { public var p: String, h: String?, s: String; public init(p: String, h: String?, s: String) { self.p = p; self.h = h; self.s = s } }
 /// `change` : fichiers modifiés entre-temps, rien n'a été écrit. Sinon `avant` : de quoi revenir en arrière.
-public struct Ecrits: Codable, Sendable { public var change: [String] = [], avant: [Ecriture] = [] }
+public struct Ecrits: Codable, Sendable { public var change: [String] = [], avant: [Ecriture] = []; public init() {} }
 public struct EtatGit: Codable, Equatable, Sendable { public struct F: Codable, Hashable, Sendable, Identifiable { public var e: String, p: String; public var id: String { p } }; public var branche = "", branches: [String] = [], fichiers: [F] = []; public init() {} }
 public struct Liste: Codable, Sendable { public var l: [Fichier] = [], plein = false }
 
@@ -134,11 +134,11 @@ public enum Machine {
     static let git: String? = "/usr/bin/git"
     #endif
     public static func suivi(_ c: String) -> Bool { guard var d = vrai(c) else { return false }; while true { if genre(d + "/.git", suivre: false) != nil { return true }; if d == "/" { return false }; d = (d as NSString).deletingLastPathComponent } }
-    @discardableResult static func git(_ r: String, _ a: [String], delai: Double = 20) throws -> String {
+    @discardableResult static func git(_ r: String, _ a: [String], delai: Double = 20, env: [String: String] = [:]) throws -> String {
         guard let git else { throw Panne("sansgit") }
         let p = Process(), s = Pipe(), e = Pipe()
         p.executableURL = URL(fileURLWithPath: git); p.arguments = ["-C", r, "-c", "core.quotepath=off", "-c", "core.fsmonitor=false"] + a
-        p.environment = environnement().merging(["GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0"]) { $1 }
+        p.environment = environnement().merging(["GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0"]) { $1 }.merging(env) { $1 }
         p.standardOutput = s; p.standardError = e; p.standardInput = FileHandle.nullDevice
         do { try p.run() } catch { throw Panne("git") }
         let garde = DispatchWorkItem { p.terminate() }; DispatchQueue.global().asyncAfter(deadline: .now() + delai, execute: garde)
@@ -191,6 +191,7 @@ public final class Pseudo: @unchecked Sendable {
     public init(dossier: String?, commande: String? = nil, colonnes: Int, lignes: Int, recu: @escaping (Data) -> Void, fini: @escaping (Int) -> Void) throws {
         let c = Machine.coquille(), nom = (c as NSString).lastPathComponent
         var env = Machine.environnement(); env["TERM"] = commande == nil ? "xterm-256color" : "dumb"; env["COLORTERM"] = commande == nil ? "truecolor" : nil; env["TERM_PROGRAM"] = "Working Bob"; if commande != nil { env["NO_COLOR"] = "1"; env["PAGER"] = "cat"; env["GIT_PAGER"] = "cat" }
+        // Rien de ce que le service a d'ouvert ne passe au programme : un tuyau gardé là empêcherait un autre outil de finir.
         // Tout est prêt avant de se dédoubler : ensuite, le nouveau programme ne fait que démarrer.
         func c_(_ l: [String]) -> UnsafeMutablePointer<UnsafeMutablePointer<CChar>?> { let p = UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>.allocate(capacity: l.count + 1); for (i, x) in l.enumerated() { p[i] = strdup(x) }; p[l.count] = nil; return p }
         func libre(_ p: UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>) { var i = 0; while let x = p[i] { free(x); i += 1 }; p.deallocate() }
@@ -198,7 +199,7 @@ public final class Pseudo: @unchecked Sendable {
         defer { libre(a); libre(e); free(prog); free(ou) }
         var m: Int32 = -1, t = winsize(ws_row: UInt16(clamping: max(2, lignes)), ws_col: UInt16(clamping: max(2, colonnes)), ws_xpixel: 0, ws_ypixel: 0)
         let p = forkpty(&m, nil, nil, &t)
-        if p == 0 { if chdir(ou) != 0 { _exit(126) }; for s in 1..<32 { signal(Int32(s), SIG_DFL) }; execve(prog, a, e); _exit(127) }
+        if p == 0 { if chdir(ou) != 0 { _exit(126) }; for s in 1..<32 { signal(Int32(s), SIG_DFL) }; for x in 3..<Int32(256) { close(x) }; execve(prog, a, e); _exit(127) }
         guard p > 0 else { throw Panne("sansterm") }
         pid = p; fd = m; self.recu = recu; self.fini = fini
         _ = fcntl(m, F_SETFD, FD_CLOEXEC)

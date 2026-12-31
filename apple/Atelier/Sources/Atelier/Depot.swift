@@ -9,6 +9,8 @@ struct R: @unchecked Sendable {
     func trouve(_ t: String) -> Bool { r.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)) != nil }
     func combien(_ t: String) -> Int { r.numberOfMatches(in: t, range: NSRange(t.startIndex..., in: t)) }
     func groupes(_ t: String) -> [String?]? { r.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)).map { m in (0..<m.numberOfRanges).map { Range(m.range(at: $0), in: t).map { String(t[$0]) } } } }
+    /// Les groupes du premier endroit trouvé ; un groupe absent est vide.
+    func parts(_ t: String) -> [String]? { groupes(t).map { $0.map { $0 ?? "" } } }
     func tous(_ t: String) -> [[String]] { r.matches(in: t, range: NSRange(t.startIndex..., in: t)).map { m in (0..<m.numberOfRanges).map { Range(m.range(at: $0), in: t).map { String(t[$0]) } ?? "" } } }
     func remplacer(_ t: String, par: String) -> String { r.stringByReplacingMatches(in: t, range: NSRange(t.startIndex..., in: t), withTemplate: par) }
 }
@@ -138,6 +140,29 @@ public enum Depot {
 
     public struct Ligne: Codable, Hashable, Sendable { public var g: String, t: String; public init(_ g: String, _ t: String) { self.g = g; self.t = t } }
     public struct Differences: Codable, Hashable, Sendable { public var plus = 0, moins = 0, l: [Ligne] = []; public init(plus: Int = 0, moins: Int = 0, l: [Ligne] = []) { self.plus = plus; self.moins = moins; self.l = l } }
+    /// Un passage changé : ligne de départ dans le texte d'avant, lignes retirées, lignes ajoutées.
+    public struct Morceau: Hashable, Sendable { public var a: Int, moins: [String], plus: [String] }
+    public static func morceaux(_ avant: String, _ apres: String) -> [Morceau] {
+        let x = avant.components(separatedBy: "\n"), y = apres.components(separatedBy: "\n")
+        var d = 0, f = 0; while d < x.count, d < y.count, x[d] == y[d] { d += 1 }; while f < x.count - d, f < y.count - d, x[x.count - 1 - f] == y[y.count - 1 - f] { f += 1 }
+        let p = Array(x[d..<(x.count - f)]), q = Array(y[d..<(y.count - f)]); if p.isEmpty && q.isEmpty { return [] }
+        guard p.count * q.count <= 2_000_000 else { return [Morceau(a: d, moins: p, plus: q)] }
+        let w = q.count + 1; var T = [Int32](repeating: 0, count: (p.count + 1) * w), r: [Morceau] = []
+        for i in stride(from: p.count - 1, through: 0, by: -1) { for j in stride(from: q.count - 1, through: 0, by: -1) { T[i * w + j] = p[i] == q[j] ? T[(i + 1) * w + j + 1] + 1 : Swift.max(T[(i + 1) * w + j], T[i * w + j + 1]) } }
+        var i = 0, j = 0, m: Morceau?
+        while i < p.count || j < q.count {
+            if i < p.count, j < q.count, p[i] == q[j] { if let z = m { r.append(z); m = nil }; i += 1; j += 1; continue }
+            if m == nil { m = Morceau(a: d + i, moins: [], plus: []) }
+            if j >= q.count || i < p.count && T[(i + 1) * w + j] >= T[i * w + j + 1] { m!.moins.append(p[i]); i += 1 } else { m!.plus.append(q[j]); j += 1 }
+        }
+        if let m { r.append(m) }; return r
+    }
+    /// Le texte d'avant, avec seulement les passages gardés.
+    public static func assembler(_ avant: String, _ l: [Morceau], gardes: Set<Int>) -> String {
+        var x = avant.components(separatedBy: "\n")
+        for (i, m) in l.enumerated().reversed() where gardes.contains(i) { x.replaceSubrange(m.a..<(m.a + m.moins.count), with: m.plus) }
+        return x.joined(separator: "\n")
+    }
     /// Différences ligne par ligne. « … » : des lignes pareilles sont sautées.
     public static func differences(_ avant: String?, _ apres: String?, max: Int = 300) -> Differences {
         func c(_ t: String?) -> [String] { var l = (t ?? "").replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: "\n"); if l.last == "" { l.removeLast() }; return l }

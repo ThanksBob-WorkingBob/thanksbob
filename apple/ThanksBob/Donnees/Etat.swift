@@ -13,31 +13,17 @@ struct Message: Identifiable, Codable, Hashable {
     var panne: Bool?
 }
 
+/// Une discussion de l'ancien mode Thanks Bob. Elle ne s'affiche plus, mais elle reste dans le fichier : rien n'est effacé.
 struct Discussion: Identifiable, Codable, Hashable {
     var id = UUID()
-    var outil: Outil
+    var outil: String
     var messages: [Message] = []
-    var titre: String { messages.first?.texte ?? String(localized: "Nouvelle discussion") }
 }
 
 struct Souvenir: Identifiable, Codable, Hashable {
     var id = UUID()
     var texte: String
 }
-
-enum Theme: String, Codable, CaseIterable, Identifiable {
-    case automatique, clair, sombre
-    var id: String { rawValue }
-    var nom: String {
-        switch self {
-        case .automatique: String(localized: "Automatique")
-        case .clair: String(localized: "Clair")
-        case .sombre: String(localized: "Sombre")
-        }
-    }
-}
-
-enum Ecran: Hashable { case accueil, discussions, decouvrir, comparer, memoire, reglages, discussion(UUID) }
 
 /// Ce qui est gardé sur l'appareil.
 struct Sauvegarde: Codable, Equatable {
@@ -46,13 +32,10 @@ struct Sauvegarde: Codable, Equatable {
     var memoireActive = true
     /// Litres d'eau économisés, estimation (voir Eau).
     var eau: Double?
-    var theme = Theme.automatique
+    var theme = "automatique"
     /// Facultatifs : une ancienne sauvegarde ne les a pas.
     var sansAnimations: Bool?
     var lire: Bool?
-    /// Working Bob, le mode pour coder, sur Mac.
-    var workingBob: Bool?
-    var logoWorking: Bool?
     var discussions: [Discussion] = []
     var souvenirs: [Souvenir] = []
 }
@@ -60,31 +43,15 @@ struct Sauvegarde: Codable, Equatable {
 @MainActor @Observable
 final class Etat {
     var donnees: Sauvegarde { didSet { if donnees != oldValue { enregistrer() } } }
-    var ecran: Ecran? = .accueil
-    var chemin: [UUID] = []
-    /// Discussion à laquelle l'IA répond, et sa réponse au fil de l'eau.
-    private(set) var enCours: UUID?
-    private(set) var enDirect = ""
-    var installes: Set<String> = []
+    private(set) var installes: Set<String> = []
     private(set) var installation: (id: String, part: Double)?
     var panneInstallation: String?
     /// Vrai pour proposer d'installer une IA.
     var besoinIA = false
-    /// Ouvre Découvrir sur les IA.
-    var rayonIA = false
+    /// Vrai pour montrer toutes les IA à installer.
+    var listeIA = false
 
-    /// Widgets de l'écran d'accueil, sur iPhone et iPad (voir EtatWidgets).
-    var widgets = Coffre.widgets()
-    var contenus: [UUID: Contenu] = [:]
-    var widgetEnCours: UUID?
-    var ouvreWidgets = false
-    /// « Fais-moi un widget… » écrit dans une discussion.
-    var demandeWidget: String?
-    var ecriture: Task<Void, Never>?
-
-    private var reponse: Task<Void, Never>?
     private var telechargement: Task<Void, Never>?
-    private var enAttente: (demande: String, piece: String?, id: UUID)?
     private let fichier: URL
 
     init(fichier: URL = .applicationSupportDirectory.appending(path: "thanksbob.json")) {
@@ -101,12 +68,6 @@ final class Etat {
     // MARK: IA installées
 
     func installe(_ m: Modele) -> Bool { installes.contains(m.id) }
-    var modele: Modele? {
-        if let m = Modele.trouver(donnees.modele), installe(m) { return m }
-        return Modele.catalogue.last(where: installe)
-    }
-
-    func utiliser(_ m: Modele) { if installe(m) { donnees.modele = m.id } }
 
     func installer(_ m: Modele) {
         guard installation == nil, !installe(m) else { return }
@@ -127,14 +88,8 @@ final class Etat {
                     Task { @MainActor in if self.installation?.id == m.id { self.installation?.part = part } }
                 }
                 installes.insert(m.id)
-                donnees.modele = m.id
                 besoinIA = false
-                Humeur.commune.feter()
-                if let a = enAttente { enAttente = nil; envoyer(a.demande, piece: a.piece, dans: a.id) }
-                #if os(iOS)
-                installation = nil
-                rafraichirWidgets()
-                #endif
+                Humeur.commune.feter(); if Alerte.commune.chantier?.aise.nins == true { Alerte.commune.dire(L("IA installée"), m.nom, nil) }
             } catch PanneInstallation.place {
                 panneInstallation = String(localized: "Il n’y a pas assez de place. Libérez \(m.taille), puis réessayez.")
             } catch {
@@ -146,7 +101,6 @@ final class Etat {
     func annulerInstallation() { telechargement?.cancel() }
 
     func desinstaller(_ m: Modele) {
-        guard enCours == nil else { return }
         Task {
             await Moteur.commun.fermer()
             try? FileManager.default.removeItem(at: m.place)
@@ -154,94 +108,11 @@ final class Etat {
         }
     }
 
-    // MARK: Discussions
-
-    func discussion(_ id: UUID) -> Discussion? { donnees.discussions.first { $0.id == id } }
-    var discussions: [Discussion] { donnees.discussions.filter { !$0.messages.isEmpty }.reversed() }
-
-    func commencer(_ outil: Outil, demande: String? = nil, deja: [Message] = []) {
-        donnees.discussions.removeAll { $0.messages.isEmpty }
-        let d = Discussion(outil: outil, messages: deja)
-        donnees.discussions.append(d)
-        ecran = .discussion(d.id)
-        chemin = [d.id]
-        if let demande { envoyer(demande, dans: d.id) }
-    }
-
-    func reprendre(_ id: UUID) {
-        ecran = .discussion(id)
-        chemin = [id]
-    }
-
-    func supprimer(_ id: UUID) {
-        if enCours == id { arreter() }
-        if ecran == .discussion(id) { ecran = .accueil }
-        chemin.removeAll { $0 == id }
-        donnees.discussions.removeAll { $0.id == id }
-    }
-
-    /// Consigne donnée à l'IA avant chaque discussion.
-    func consigne(_ outil: Outil) -> String {
-        let jour = Date().formatted(.dateTime.day().month(.wide).year())
-        var c = String(localized: "Tu es Bob, un assistant chaleureux et clair. Réponds en français, sauf si on te demande une autre langue. Vouvoie la personne. Utilise des mots simples et des phrases courtes. Va droit au but. Si tu n’es pas sûr, dis-le. N’utilise ni titre ni tableau. Nous sommes le \(jour).") + "\n\n" + outil.consigne
-        if donnees.memoireActive, !donnees.souvenirs.isEmpty {
-            c += "\n\n" + String(localized: "À savoir sur la personne, à utiliser seulement si c’est utile :") + "\n" + donnees.souvenirs.map { "- " + $0.texte }.joined(separator: "\n")
-        }
-        return c
-    }
-
-    #if os(iOS)
-    nonisolated static let lecture = 4096
-    #else
-    nonisolated static let lecture = 8192
-    #endif
-
-    func demander(_ m: Modele, outil: Outil, echanges: [Echange]) -> AsyncThrowingStream<String, Error> {
-        Moteur.commun.repondre(fichier: m.place, gabarit: m.gabarit, consigne: consigne(outil), echanges: echanges, taille: Self.lecture)
-    }
-
-    func envoyer(_ texte: String, piece: String? = nil, dans id: UUID) {
-        let demande = texte.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard enCours == nil, !demande.isEmpty, let outil = discussion(id)?.outil else { return }
-        #if os(iOS)
-        if outil == .question, piece == nil, Comprendre.veutWidget(demande) { demandeWidget = demande; return }
-        #endif
-        guard let m = modele else { enAttente = (demande, piece, id); besoinIA = true; return }
-        #if os(iOS)
-        ecriture?.cancel() // la personne passe avant ses widgets
-        #endif
-        ajouter(Message(deMoi: true, texte: demande, piece: piece), a: id)
-        let echanges = (discussion(id)?.messages ?? []).filter { $0.panne != true }.map { x in
-            Echange(deMoi: x.deMoi, texte: x.piece.map { x.texte + "\n\n" + String(localized: "Document :") + "\n" + $0 } ?? x.texte)
-        }
-        enCours = id
-        enDirect = ""
-        reponse = Task {
-            var panne: String?
-            do {
-                for try await t in demander(m, outil: outil, echanges: echanges) { enDirect = t }
-                if enDirect.isEmpty, !Task.isCancelled { panne = String(localized: "\(m.nom) n’a rien répondu. Reformulez ou choisissez une autre IA.") }
-            } catch { panne = Self.dire(error, m) }
-            if !enDirect.isEmpty { donnees.eau = (donnees.eau ?? 0) + Eau.litres(pour: enDirect); ajouter(Message(deMoi: false, texte: enDirect, modele: m.nom), a: id) }
-            if panne == nil, !Task.isCancelled { Humeur.commune.feter() }
-            if let panne { ajouter(Message(deMoi: false, texte: panne, panne: true), a: id) }
-            enCours = nil
-            enDirect = ""
-        }
-    }
-
-    func arreter() { reponse?.cancel() }
-
     static func dire(_ e: Error, _ m: Modele) -> String? {
         switch e {
         case is CancellationError: nil
         case Panne.tropLong: String(localized: "Ce texte est trop long pour être lu en une fois. Envoyez-en une partie.")
         default: String(localized: "\(m.nom) n’a pas pu répondre. Fermez d’autres applications ou choisissez une IA plus légère.")
         }
-    }
-
-    private func ajouter(_ m: Message, a id: UUID) {
-        guard let i = donnees.discussions.firstIndex(where: { $0.id == id }) else { return }
-        donnees.discussions[i].messages.append(m)
     }
 }

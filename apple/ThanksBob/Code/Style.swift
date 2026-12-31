@@ -2,15 +2,72 @@
 import Atelier
 import SwiftUI
 
-/// Les couleurs de Working Bob : toujours sombres, les mêmes que sur Windows et Linux.
+/// Le thème choisi dans les réglages, et le clair ou le sombre du Mac.
+@Observable
+final class TeinteMac: @unchecked Sendable {
+    static let commun = TeinteMac()
+    private(set) var t = Teintes(Couleurs())
+    /// Les polices et l'opacité du verre choisies.
+    private(set) var police = Police()
+    private(set) var opacite = 0.0
+    @ObservationIgnored private var choix = Couleurs()
+    private static var macClair: Bool { UserDefaults.standard.string(forKey: "AppleInterfaceStyle") != "Dark" }
+    private init() {
+        DistributedNotificationCenter.default().addObserver(forName: Notification.Name("AppleInterfaceThemeChangedNotification"), object: nil, queue: .main) { [weak self] _ in self.map { $0.poser($0.choix) } }
+    }
+    func poser(_ a: Confort) { let p = Police(nom: a.policeNom, mono: a.mono, corps: a.corps ?? 14, code: a.tcode ?? 13); if p != police { police = p }; let o = Double(a.verre ?? 0) / 100; if o != opacite { opacite = o }; Heures.choix = a.heure ?? 0 }
+    func poser(_ c: Couleurs) { choix = c; let n = Teintes(c, systemeClair: Self.macClair); if n != t { t = n } }
+}
+
+/// Les polices de l'application : celles du Mac, sauf si la personne en écrit une autre. Un nom inconnu laisse celles du Mac.
+struct Police: Equatable, Sendable {
+    var nom: String?, mono: String?, corps = 14, code = 13
+    init(nom: String? = nil, mono: String? = nil, corps: Int = 14, code: Int = 13) { self.nom = Self.connue(nom); self.mono = Self.connue(mono); self.corps = corps; self.code = code }
+    private static func connue(_ n: String?) -> String? { n.map { $0.trimmingCharacters(in: .whitespaces) }.flatMap { $0.isEmpty || NSFont(name: $0, size: 12) == nil && !NSFontManager.shared.availableFontFamilies.contains($0) ? nil : $0 } }
+    var k: CGFloat { CGFloat(corps) / 14 }
+    private static func ns(_ n: String?, _ t: CGFloat) -> NSFont? { n.flatMap { NSFont(name: $0, size: t) ?? NSFontManager.shared.font(withFamily: $0, traits: [], weight: 5, size: t) } }
+    static func nsTexte(_ t: CGFloat) -> NSFont { let p = TeinteMac.commun.police; return ns(p.nom, t * p.k) ?? .systemFont(ofSize: t * p.k) }
+    static func nsCode(_ t: CGFloat) -> NSFont { ns(TeinteMac.commun.police.mono, t) ?? .monospacedSystemFont(ofSize: t, weight: .regular) }
+}
+extension Font {
+    /// La police de tout l'écran.
+    static func wb(size: CGFloat, weight: Font.Weight = .regular, design: Font.Design = .default) -> Font {
+        let p = TeinteMac.commun.police
+        if design == .monospaced { return p.mono.map { .custom($0, fixedSize: size).weight(weight) } ?? .system(size: size, weight: weight, design: .monospaced) }
+        if design == .default, let n = p.nom { return .custom(n, fixedSize: size * p.k).weight(weight) }
+        return .system(size: size * p.k, weight: weight, design: design)
+    }
+}
+
+/// Les couleurs de Working Bob, les mêmes que sur Windows et Linux : Atelier/Themes.swift.
 enum Palette {
-    private static func c(_ h: UInt32) -> Color { Color(.sRGB, red: Double(h >> 16 & 255) / 255, green: Double(h >> 8 & 255) / 255, blue: Double(h & 255) / 255) }
-    static let fond = c(0x070A18), carte = c(0x0B1026), champ = c(0x111836), nuit = c(0x050812), choisi = c(0x17204A), pastille = c(0x151E47), trait = c(0x1C2659), survol = c(0x1B2656)
-    static let encre = c(0xDDE3FF), doux = c(0x8F9BCB), bleu = c(0x4D68FF), surBleu = c(0x040712), accent = c(0xA9B7FF), rouge = c(0xFF938C), vert = c(0x9BE8BD)
-    static let plus = c(0x13331F), moins = c(0x3D1A1D)
+    static func couleur(_ h: UInt32) -> Color { Color(.sRGB, red: Double(h >> 16 & 255) / 255, green: Double(h >> 8 & 255) / 255, blue: Double(h & 255) / 255) }
+    static var t: Teintes { TeinteMac.commun.t }
+    static var schema: ColorScheme { t.clair ? .light : .dark }
+    static var fond: Color { couleur(t.fond) }
+    static var carte: Color { couleur(t.carte) }
+    static var champ: Color { couleur(t.champ) }
+    static var nuit: Color { couleur(t.cote) }
+    static var choisi: Color { couleur(t.choisi) }
+    static var pastille: Color { couleur(t.choisi) }
+    /// Ce qui est choisi, sur du verre : un voile, pour que le verre reste visible.
+    static var touche: Color { encre.opacity(t.clair ? 0.09 : 0.13) }
+    static var trait: Color { couleur(t.trait) }
+    static var survol: Color { couleur(t.survol) }
+    static var encre: Color { couleur(t.encre) }
+    static var doux: Color { couleur(t.doux) }
+    static var bleu: Color { couleur(t.action) }
+    static var surBleu: Color { couleur(t.surAction) }
+    static var accent: Color { couleur(t.vif) }
+    static var rouge: Color { couleur(t.rouge) }
+    static var vert: Color { couleur(t.vert) }
+    static var plus: Color { couleur(t.plus) }
+    static var moins: Color { couleur(t.moins) }
+    /// Le terminal reste sombre : les programmes y choisissent leurs couleurs pour un fond noir.
+    static var terminal: Color { t.clair ? couleur(0x171717) : nuit }
     static func code(_ g: Coloration.Genre) -> NSColor {
-        let k: Color = switch g { case .mot: c(0x7F95FF); case .texte: c(0xB6E0FF); case .note: c(0x7380B8); case .nombre: c(0xC9B8FF); case .action: c(0xA9B7FF); case .type: c(0x8FC7FF) }
-        return NSColor(k)
+        let c = switch g { case .mot: t.mot; case .texte: t.texte; case .note: t.note; case .nombre: t.nombre; case .action: t.geste; case .type: t.type }
+        return NSColor(couleur(c))
     }
 }
 
@@ -22,7 +79,7 @@ struct Bouton: View {
     @State private var dessus = false
     init(_ i: String, _ n: String, actif: Bool = false, _ a: @escaping () -> Void) { image = i; nom = n; self.actif = actif; action = a }
     var body: some View {
-        Button(action: action) { Image(systemName: image).font(.system(size: 13, weight: .medium)).frame(width: 32, height: 30).background(actif || dessus ? Palette.pastille : .clear, in: .rect(cornerRadius: 8)).contentShape(.rect) }
+        Button(action: action) { Image(systemName: image).font(.wb(size: 13, weight: .medium)).frame(width: 32, height: 30).background(actif || dessus ? Palette.touche : .clear, in: .capsule).contentShape(.rect) }
             .buttonStyle(.plain).foregroundStyle(actif ? Palette.encre : Palette.doux).help(nom).accessibilityLabel(nom).onHover { dessus = $0 }
     }
 }
@@ -31,10 +88,10 @@ struct Onglet: View {
     init(titre: String, actif: Bool, fermer: (() -> Void)? = nil, action: @escaping () -> Void) { self.titre = titre; self.actif = actif; self.fermer = fermer; self.action = action }
     var body: some View {
         HStack(spacing: 4) {
-            Button(action: action) { Text(titre).font(.system(size: 13, weight: actif ? .semibold : .regular)).lineLimit(1).padding(.vertical, 6).contentShape(.rect) }.buttonStyle(.plain)
-            if let fermer { Button(action: fermer) { Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).frame(width: 18, height: 18).contentShape(.rect) }.buttonStyle(.plain).foregroundStyle(Palette.doux).accessibilityLabel(L("Fermer \(titre)")) }
+            Button(action: action) { Text(titre).font(.wb(size: 13, weight: actif ? .semibold : .regular)).lineLimit(1).padding(.vertical, 6).contentShape(.rect) }.buttonStyle(.plain)
+            if let fermer { Button(action: fermer) { Image(systemName: "xmark").font(.wb(size: 9, weight: .bold)).frame(width: 18, height: 18).contentShape(.rect) }.buttonStyle(.plain).foregroundStyle(Palette.doux).accessibilityLabel(L("Fermer \(titre)")) }
         }
-        .padding(.horizontal, 10).foregroundStyle(actif ? Palette.encre : Palette.doux).background(actif ? Palette.pastille : .clear, in: .rect(cornerRadius: 8)).fixedSize()
+        .padding(.horizontal, 10).foregroundStyle(actif ? Palette.encre : Palette.doux).background(actif ? Palette.touche : .clear, in: .capsule).fixedSize()
         .accessibilityAddTraits(actif ? .isSelected : [])
     }
 }
@@ -46,7 +103,7 @@ struct LigneMenu<Droite: View>: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 10) { if !image.isEmpty { Image(systemName: image).frame(width: 18).foregroundStyle(Palette.doux) }; Text(titre).lineLimit(1); Spacer(minLength: 0); droite }
-                .font(.system(size: 13.5)).padding(.horizontal, 10).frame(height: 34).background(choisie ? Palette.choisi : dessus ? Palette.champ : .clear, in: .rect(cornerRadius: 8)).contentShape(.rect)
+                .font(.wb(size: 13.5)).padding(.horizontal, 10).frame(height: 34).background(choisie ? Palette.touche : dessus ? Palette.touche.opacity(0.5) : .clear, in: .rect(cornerRadius: 11, style: .continuous)).contentShape(.rect)
         }
         .buttonStyle(.plain).onHover { dessus = $0 }.accessibilityAddTraits(choisie ? .isSelected : [])
     }
@@ -54,30 +111,75 @@ struct LigneMenu<Droite: View>: View {
 extension LigneMenu where Droite == EmptyView {
     init(_ i: String, _ t: String, choisie: Bool = false, action: @escaping () -> Void) { self.init(i, t, choisie: choisie, action: action) { EmptyView() } }
 }
+extension EnvironmentValues {
+    /// Vrai pour ce qui est posé sur une plaque de verre : pas de verre sur du verre, comme le demande Apple.
+    @Entry var surVerre = false
+}
+extension View {
+    /// `plein` : un fond sous le texte, pour rester lisible au-dessus d'une page ou d'une image blanche.
+    /// Liquid Glass, pour ce qui flotte au-dessus du contenu : le menu, les barres, la zone de texte, les cartes.
+    func verre(_ coins: CGFloat = 20, teinte: Color? = nil, plein: Double = 0) -> some View { let o = max(plein, TeinteMac.commun.opacite); return environment(\.surVerre, true).background { if o > 0 { RoundedRectangle(cornerRadius: coins, style: .continuous).fill(Palette.nuit.opacity(o)) } }.glassEffect(.regular.tint(teinte ?? (Palette.t.clair ? nil : Color.white.opacity(0.07))), in: .rect(cornerRadius: coins, style: .continuous)).overlay { RoundedRectangle(cornerRadius: coins, style: .continuous).strokeBorder(Palette.encre.opacity(0.09)).allowsHitTesting(false) } }
+    /// Une carte du contenu, ou un champ : jamais en verre, juste un voile.
+    func cadre(_ fond: Color = Palette.carte, coins: CGFloat = 14) -> some View { background(fond.opacity(0.72), in: .rect(cornerRadius: coins, style: .continuous)).overlay { RoundedRectangle(cornerRadius: coins, style: .continuous).strokeBorder(Palette.trait.opacity(0.6)) } }
+}
+/// Le bouton principal : du verre teinté. Sur une plaque de verre, il est plein.
 struct Premier: ButtonStyle {
     @Environment(\.isEnabled) private var ouvert
-    func makeBody(configuration: Configuration) -> some View { configuration.label.font(.system(size: 13.5, weight: .semibold)).lineLimit(1).fixedSize().foregroundStyle(Palette.surBleu).padding(.horizontal, 15).frame(minHeight: 34).background(Palette.bleu.opacity(configuration.isPressed ? 0.8 : 1), in: .rect(cornerRadius: 8)).opacity(ouvert ? 1 : 0.45) }
+    @Environment(\.surVerre) private var surVerre
+    func makeBody(configuration: Configuration) -> some View {
+        let l = configuration.label.font(.wb(size: 13.5, weight: .semibold)).lineLimit(1).fixedSize().foregroundStyle(Palette.surBleu).padding(.horizontal, 16).frame(minHeight: 34)
+        Group { if surVerre { l.background(Palette.bleu.opacity(configuration.isPressed ? 0.8 : 1), in: .capsule) } else { l.background(Palette.bleu, in: .capsule).glassEffect(.regular.interactive(), in: .capsule) } }.contentShape(.capsule).opacity(ouvert ? 1 : 0.45)
+    }
 }
 struct Second: ButtonStyle {
     @Environment(\.isEnabled) private var ouvert
-    func makeBody(configuration: Configuration) -> some View { configuration.label.font(.system(size: 13, weight: .medium)).lineLimit(1).fixedSize().foregroundStyle(Palette.encre).padding(.horizontal, 13).frame(minHeight: 30).background(configuration.isPressed ? Palette.survol : Palette.pastille, in: .rect(cornerRadius: 8)).opacity(ouvert ? 1 : 0.45) }
-}
-extension View {
-    /// Un cadre discret, pour une carte ou un champ.
-    func cadre(_ fond: Color = Palette.carte, coins: CGFloat = 10) -> some View { background(fond, in: .rect(cornerRadius: coins)).overlay { RoundedRectangle(cornerRadius: coins).strokeBorder(Palette.trait) } }
-}
-
-/// Le logo d'une IA, sur fond blanc comme dans le reste de l'application.
-struct LogoIA: View {
-    let nom: String
-    var cote: CGFloat = 26
-    private static let familles: [(String, String)] = [("claude", "claude"), ("gpt", "openai"), ("ministral", "mistral"), ("mistral", "mistral"), ("qwen", "qwen"), ("gemma", "gemma"), ("granite", "ibm"), ("phi", "microsoft"), ("smollm", "hf"), ("minicpm", "openbmb"), ("luciole", "openllm"), ("eurollm", "eurollm"), ("apertus", "apertus")]
-    private var image: String? { let n = nom.lowercased(); return Self.familles.first { n.hasPrefix($0.0) }.map { "ia-" + $0.1 } }
-    var body: some View {
-        Group { if let image { Image(image).resizable().scaledToFit().padding(cote * 0.16) } else { Text(nom.prefix(1)).bold().foregroundStyle(.black) } }
-            .frame(width: cote, height: cote).background(.white, in: .rect(cornerRadius: cote * 0.26)).accessibilityHidden(true)
+    @Environment(\.surVerre) private var surVerre
+    func makeBody(configuration: Configuration) -> some View {
+        let l = configuration.label.font(.wb(size: 13, weight: .medium)).lineLimit(1).fixedSize().foregroundStyle(Palette.encre).padding(.horizontal, 14).frame(minHeight: 32)
+        Group { if surVerre { l.background(Palette.touche.opacity(configuration.isPressed ? 0.6 : 1), in: .capsule) } else { l.glassEffect(.regular.interactive(), in: .capsule) } }.contentShape(.capsule).opacity(ouvert ? 1 : 0.45)
     }
 }
+/// Les trois boutons de la fenêtre, posés dans la plaque de verre du menu et non sur son bord.
+struct Feux: NSViewRepresentable {
+    final class Vue: NSView {
+        private var ecoutes: [Any] = []
+        override func hitTest(_ p: NSPoint) -> NSView? { nil }
+        override func viewDidMoveToWindow() {
+            ecoutes.forEach(NotificationCenter.default.removeObserver); ecoutes = []
+            guard let w = window else { return }
+            for n in [NSWindow.didResizeNotification, NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification, NSWindow.didExitFullScreenNotification] {
+                ecoutes.append(NotificationCenter.default.addObserver(forName: n, object: w, queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.placer() } })
+            }
+            // Le système les remet à leur place d'origine quand la fenêtre se redessine : on les suit.
+            if let f = w.standardWindowButton(.closeButton), let barre = f.superview?.superview {
+                for v in [f, barre] as [NSView] { v.postsFrameChangedNotifications = true; ecoutes.append(NotificationCenter.default.addObserver(forName: NSView.frameDidChangeNotification, object: v, queue: .main) { [weak self] _ in DispatchQueue.main.async { self?.placer() } }) }
+            }
+            placer(); DispatchQueue.main.async { [weak self] in self?.placer() }
+        }
+        func placer() {
+            guard let w = window, !w.styleMask.contains(.fullScreen), let f = w.standardWindowButton(.closeButton), let barre = f.superview?.superview else { return }
+            let haut = 52.0, cadre = NSRect(x: barre.frame.minX, y: w.frame.height - haut, width: barre.frame.width, height: haut); if barre.frame != cadre { barre.frame = cadre }
+            for (i, k) in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton].enumerated() { if let b = w.standardWindowButton(k) { let o = NSPoint(x: 22 + Double(i) * 21, y: (haut - b.frame.height) / 2); if abs(b.frame.minX - o.x) > 0.5 || abs(b.frame.minY - o.y) > 0.5 { b.setFrameOrigin(o) } } }
+        }
+    }
+    func makeNSView(context: Context) -> Vue { Vue() }
+    func updateNSView(_ v: Vue, context: Context) { v.placer() }
+}
+/// Le fond de la fenêtre : la couleur du thème et deux lueurs douces. Sans elles, le verre n'aurait rien à laisser voir.
+struct Decor: View {
+    var body: some View {
+        GeometryReader { g in
+            let r = max(g.size.width, g.size.height), f = Palette.t.clair ? 0.16 : 0.2
+            ZStack {
+                Palette.fond
+                RadialGradient(colors: [Palette.accent.opacity(f), .clear], center: .topLeading, startRadius: 0, endRadius: r * 0.7)
+                RadialGradient(colors: [Palette.accent.opacity(f * 0.8), .clear], center: .bottomTrailing, startRadius: 0, endRadius: r * 0.6)
+            }
+        }
+        .ignoresSafeArea().accessibilityHidden(true)
+    }
+}
+
 enum Chiffres {
     static func argent(_ d: Double) -> String { let f = FloatingPointFormatStyle<Double>.Currency(code: "USD").presentation(.narrow); return d > 0 && d < 0.01 ? "< " + 0.01.formatted(f) : d.formatted(f) }
     static func nombre(_ n: Int) -> String { n < 1000 ? "\(n)" : n.formatted(.number.notation(.compactName).precision(.fractionLength(0...1))) }

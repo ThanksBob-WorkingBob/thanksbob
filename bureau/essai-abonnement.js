@@ -1,0 +1,122 @@
+// L'abonnement de la personne (Claude Code) suit les mêmes règles qu'une IA à clé : jamais de fichier secret, rien d'écrit ni de lancé sans accord,
+// une réponse arrêtée qui se continue, une jauge juste, un outil disparu dit clairement. Un faux outil parle comme le vrai (tests/faux-claude.cjs).
+// À lancer : node essai-abonnement.js
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { ICI, attends, dossier, jusqua, note, ouvrir, win } from './banc.js';
+
+const D = dossier('essai', { 'salut.js': "const mot = 'bonjour';\nconsole.log(mot);\n", '.gitignore': '.env\n' }); writeFileSync(join(D, '.env'), 'MOT=factice123\n');
+const F = mkdtempSync(join(tmpdir(), 'faux-')), FC = join(ICI, '..', 'tests', 'faux-claude.cjs'); process.env.FAUX_DIR = F; process.env.THANKSBOB_CLI_DELAI = '6000';
+const lit = f => readFileSync(join(D, f), 'utf8'), humeur = (n, oui = true) => oui ? writeFileSync(join(F, n), '') : rmSync(join(F, n), { force: true });
+const journal = () => existsSync(join(F, 'journal')) ? readFileSync(join(F, 'journal'), 'utf8').trim().split('\n').map(l => JSON.parse(l)) : [], entrees = () => journal().filter(x => x.entree).map(x => x.entree);
+const { a, p, action, dire, envoie, calme, corps, photo, projet, fin } = await ouvrir(D);
+const CT = process.platform === 'darwin' ? 'Meta' : 'Control', demandes = () => a.evaluate(() => globalThis.demandes), repond = n => a.evaluate((_, n) => { globalThis.reponse = n; }, n);
+const reglages = async () => { await p.keyboard.press(CT + '+,'); await p.waitForSelector('.rwf'); await p.click('.rwn [data-a="rg:code"]'); await attends(300); }, sortir = async () => { await p.keyboard.press('Escape'); await attends(400); };
+const log = () => p.innerText('#log'), tout = () => p.evaluate(() => document.querySelector('#log').textContent);
+
+await projet();
+await reglages(); await p.fill('[data-at="clicmdclaude"]', `"${process.execPath}" "${FC}"`); await p.press('[data-at="clicmdclaude"]', 'Tab'); await attends(300); await sortir();
+await action('pro:anthropic'); note('texte : « la page d’Anthropic », avec l’élision', /sur la page d’Anthropic/.test(await p.innerText('#dlg')));
+await p.click('#dlg [data-a="cliactive:claude"]'); note('compte Claude relié', await jusqua(async () => /Claude/.test(await p.innerText('.say .ia')) && !await p.$('[data-a^="besoin"]')));
+
+// Favoris : une IA n'y est qu'une fois.
+await p.click('.say [data-a="ia"]'); await attends(400);
+{ const l = await p.$$eval('.cim [data-a^="ciok:"]', l => l.map(b => b.dataset.a)); note('favoris : chaque IA une seule fois ' + l.join(' '), l.length === new Set(l).size && l.includes('ciok:cli-claude')); }
+await p.keyboard.press('Escape'); await attends(300);
+
+// Une demande simple : la ligne de commande, l'accord, l'IA nommée, la jauge, le coût.
+await dire('Bonjour'); { const j = journal().find(x => x.args), d = (await demandes()).join('\n'), r = JSON.parse(j.reglages || '{}');
+  note('abonnement : la réponse arrive', /Réponse du faux outil, première fois/.test(await log()));
+  note('abonnement : l’accord dit ce que l’outil peut faire', /Laisser Claude Code travailler avec votre abonnement[\s\S]*sauf les fichiers de clés et de mots de passe[\s\S]*qu’avec votre accord/.test(d));
+  note('abonnement : chaque permission revient à Working Bob, aucun mode n’écrit seul', j.args.join(' ').includes('--input-format stream-json --permission-prompt-tool stdio --permission-mode default') && !j.args.includes('acceptEdits') && !j.args.join(' ').includes('Bonjour') && JSON.parse(entrees()[0]).message.content.endsWith('Bonjour'));
+  note('abonnement : les fichiers secrets sont interdits à l’outil, les commandes et les écritures demandées', ['Bash', 'Edit', 'Write', 'Read'].every(x => r.permissions?.ask.includes(x)) && r.permissions.deny.includes('Read(**/.env)') && j.args.includes('Read(**/*.pem)') && j.cwd.endsWith('essai'));
+  note('coût : « compris dans votre abonnement », pas « gratuit »', /compris dans votre abonnement/.test(await p.innerText('#log .conso')) && !/gratuit/i.test(await p.innerText('#log .conso')));
+  const jauge = await p.innerText('.sousay [data-a="contexte"]').catch(() => '?'); note('jauge : la vraie fenêtre de l’IA, pas plus de 100 % (' + jauge.trim() + ')', /^\s*2 %/.test(jauge));
+  await p.click('#log .conso'); await attends(300); note('détail de la réponse : l’IA par son nom, coût compris dans l’abonnement', /Claude Haiku 5\.5/.test(await p.innerText('#dlg')) && /Compris dans votre abonnement/.test(await p.innerText('#dlg'))); await action('shut');
+  await p.click('.say [data-a="ia"]'); await attends(300); await p.fill('#ciq', 'claude'); await attends(300); note('liste des IA : le modèle que l’outil a choisi est nommé', /modèle choisi par l’outil : Claude Haiku 5\.5/.test(await p.innerText('.cim'))); await p.keyboard.press('Escape'); await attends(300); if (await p.$('.cim')) { await p.keyboard.press('Escape'); await attends(300); } }
+await dire('Et la suite ?'); note('abonnement : la discussion reprend', /reprise s-123/.test(await log()) && JSON.parse(entrees().at(-1)).message.content === 'Et la suite ?');
+
+// Une image jointe arrive à l'outil, entière ; à la reprise elle ne repart pas, sa session l'a déjà.
+{ const coller = () => p.evaluate(async () => { const c = document.createElement('canvas'); c.width = 64; c.height = 48; const x = c.getContext('2d'); x.fillStyle = '#e00000'; x.fillRect(0, 0, 64, 48); const b = await new Promise(ok => c.toBlob(ok, 'image/png')), d = new DataTransfer(); d.items.add(new File([b], 'rouge.png', { type: 'image/png' })); dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); });
+  await coller(); await attends(1500); note('image : la pièce jointe est acceptée, sans « ne lit que du texte »', !await p.evaluate(() => document.querySelector('#dlg').open) && !/ne lit que du texte/.test(await corps()));
+  await dire('Que montre cette image ?'); const e = JSON.parse(entrees().at(-1)).message.content, im = Array.isArray(e) ? e.filter(b => b.type === 'image') : [], s = im[0]?.source || {};
+  const vue = s.data ? await p.evaluate(async ([t, d]) => { const i = new Image(); i.src = `data:${t};base64,${d}`; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0); return [i.width, i.height, ...x.getImageData(i.width >> 1, i.height >> 1, 1, 1).data]; }, [s.media_type, s.data]).catch(() => []) : [];
+  note('image : elle arrive à l’outil dans la demande, avec son type ' + JSON.stringify([im.length, s.type, s.media_type, vue]), im.length === 1 && s.type === 'base64' && /^image\/(png|jpeg)$/.test(s.media_type) && e.at(-1).type === 'text' && e.at(-1).text.endsWith('Que montre cette image ?') && /Images : 1\. base64 image\//.test(await log()));
+  note('image : entière, elle se rouvre telle qu’elle était', vue[0] === 64 && vue[1] === 48 && vue[2] > 200 && vue[3] < 40 && vue[4] < 40);
+  await dire('Et la même image ?'); note('image : à la reprise, celle d’avant ne repart pas', /Images : 0\./.test((await log()).slice(-200)) && typeof JSON.parse(entrees().at(-1)).message.content === 'string'); }
+
+// Fichiers secrets : ni lus, ni affichés par une commande ; une recherche dans tout le dépôt les saute.
+{ const d0 = (await demandes()).length; await dire('Dis le secret'); const t = await log(), d = (await demandes()).slice(d0);
+  note('secret : la valeur n’arrive ni à l’écran, ni à l’outil', !/factice123/.test(await corps()) && !entrees().some(l => l.includes('factice123')));
+  note('secret : lire le fichier est refusé', /Lecture : refus \(This file may hold keys or passwords/.test(t));
+  note('secret : « cat .env » et « printenv » sont refusés sans rien demander', /Commande : refus \(This may show a file of keys/.test(t) && /Variables : refus \(This would print the environment/.test(t) && !d.some(x => /cat \.env|printenv/.test(x)));
+  note('secret : la recherche dans le dépôt saute les fichiers secrets, après accord ' + d.length + ' ' + (/Recherche : [^\n]{0,150}/.exec(t) || [''])[0], d.length === 1 && /Claude Code veut lancer cette commande dans « essai »/.test(d[0]) && d[0].includes("grep --exclude='.env'") && (win || /Recherche : \(rien\)/.test(t))); }
+
+// Écritures : rien sur le disque avant l'accord ; accepter écrit, annuler laisse le fichier.
+{ await dire('modifie salut.js'); const t = await log();
+  note('écriture : rien sur le disque avant l’accord', lit('salut.js') === "const mot = 'bonjour';\nconsole.log(mot);\n" && await p.isVisible('[data-a="atecrit"]'));
+  note('écriture : l’outil sait que sa modification attend', /Modification : refus \(Recorded in Working Bob for the review of the person/.test(t) && /Seconde : refus \(Recorded/.test(t));
+  note('écriture : un fichier secret n’est jamais modifié', /Secret : refus \(This file may hold keys/.test(t) && lit('.env') === 'MOT=factice123\n');
+  note('étapes : en français, avec le chemin dans le dépôt', /Lit le fichier salut\.js/.test(await tout()) && /Modifie salut\.js/.test(await tout()) && !/Lance (Read|Edit|Bash)|\/tmp\//.test(await tout()));
+  await photo('abonnement-attend'); await p.click('[data-a="atecrit"]'); note('écriture : acceptée, les deux passages sont écrits', await jusqua(() => lit('salut.js') === "const mot = 'bonsoir';\nconsole.log(mot, 1);\n")); await attends(600);
+  await dire('modifie encore'); note('écriture : la suivante attend aussi', /bonsoir/.test(lit('salut.js')) && await p.isVisible('[data-a="ghannule"]')); await p.click('[data-a="ghannule"]'); await attends(600);
+  note('écriture : annulée, le fichier ne change pas', lit('salut.js') === "const mot = 'bonsoir';\nconsole.log(mot, 1);\n" && !await p.$('[data-a="atecrit"]'));
+  await dire('Bonjour'); note('écriture : l’outil apprend ce que la personne a décidé', /Reviewed by the person: salut\.js/.test(JSON.parse(entrees().at(-1)).message.content));
+  await action('atacces'); await p.click('[data-a="ataccesok:direct"]'); await attends(300); await dire('modifie direct'); note('écriture directe : faite tout de suite, sans bouton d’accord', /bonne nuit/.test(lit('salut.js')) && !await p.$('[data-a="atecrit"]') && /Modification : The file has been updated/.test(await log()));
+  await action('atacces'); await p.click('[data-a="ataccesok:"]'); await attends(300); }
+
+// Commandes : une nouvelle commande demande l'accord, un accord vaut pour la même commande, un refus est dit à l'outil.
+{ const d0 = (await demandes()).length; await dire('commande'); let d = (await demandes()).slice(d0);
+  note('commande : demandée dans une fenêtre de l’ordinateur, puis lancée', d.length === 1 && /veut lancer cette commande dans « essai »[\s\S]*node -v/.test(d[0]) && (await log()).includes('Résultat : ' + process.version));
+  await dire('commande'); note('commande : le même accord n’est pas redemandé', (await demandes()).length === d0 + 1);
+  await repond(1); await dire('commande autre'); d = (await demandes()).slice(d0); await repond(0);
+  note('commande : refusée, l’outil le sait et rien n’est lancé', d.length === 2 && /Résultat : refus \(The person refused this command/.test(await log()) && !/Résultat : 42/.test(await log())); }
+
+// Une réponse arrêtée : ses tokens sont comptés, « Continuer » reprend là où elle s'est arrêtée, en une seule réponse.
+{ await envoie('long texte'); await p.waitForFunction(() => /mot8 /.test(document.querySelector('#vif')?.textContent || ''), null, { timeout: 20000 }); await p.click('[data-a="stop"]'); await calme(); await attends(500);
+  const t = await log(); note('arrêt : le début reste, avec « Continuer »', /mot8/.test(t) && !/mot80/.test(t) && await p.isVisible('#log [data-a="continuer"]'));
+  note('arrêt : les tokens que l’outil a comptés sont gardés', /compris dans votre abonnement/.test(await p.$$eval('#log .conso', l => l.at(-1)?.innerText || '')));
+  await p.click('#log [data-a="continuer"]'); await attends(900); await calme(); await attends(500); const s = await log(), e = JSON.parse(entrees().at(-1)).message.content;
+  note('continuer : ce qui était déjà écrit repart avec la demande', /<<<\nmot1 mot2[\s\S]*mot8/.test(e) && /Continue this answer/.test(e));
+  note('continuer : la suite se colle à la réponse arrêtée, sans rien répéter', s.split('mot1 ').length === 2 && /mot\d+ suite1 suite2 fin\./.test(s) && s.split('mot8 ').length === 2 && !/Continuer la réponse/.test(s) && !await p.$('#log [data-a="continuer"]')); await photo('abonnement-continuer'); }
+
+// Filet : un outil qui agit sans passer par l'accord est arrêté.
+await dire('triche'); note('règles : un outil qui ne les suit pas est arrêté, et c’est dit', /n’a pas suivi les règles d’accès de Working Bob/.test(await log()) && !/jamais vu/.test(await log()));
+
+// Utilisation : le vrai modèle, par son nom.
+await p.click('nav.side .basr').catch(() => {}); await attends(250); await p.click('nav.side [data-a="go:usage"]'); await attends(500);
+note('utilisation : l’IA de l’abonnement par son nom', /Claude Haiku 5\.5/.test(await p.innerText('.us')) && !/Modèle choisi par Claude/.test(await p.innerText('.us'))); await p.click('nav.side .basr').catch(() => {}); await attends(400);
+
+// L'outil disparaît : le message et la page des fournisseurs disent la même chose, « Reconnecter » le retrouve.
+humeur('absent'); await dire('Encore'); note('outil disparu : dit clairement, avec le bon bouton', /Claude Code n’est plus sur cet ordinateur[\s\S]*« Reconnecter » dans Paramètres, Fournisseurs/.test(await log()));
+await reglages(); note('outil disparu : la page des fournisseurs ne dit plus « Connecté »', await jusqua(async () => /Introuvable/.test(await p.innerText('.rwf'))) && !!await p.$('.rwf [data-a="cliconnecte:claude"]') && !/Connecté\n/.test(await p.innerText('.rwf')));
+await photo('abonnement-disparu'); humeur('absent', false); await p.click('.rwf [data-a="cliconnecte:claude"]'); note('outil revenu : « Reconnecter » le retrouve', await jusqua(async () => /Connecté/.test(await p.innerText('.rwf')) && !/Introuvable/.test(await p.innerText('.rwf')))); await sortir(); if (await p.$('.rwf')) await sortir();
+
+// Un outil qui ne démarre pas finit toujours par le dire.
+{ humeur('traine'); const t0 = Date.now(); await envoie('Bonjour'); const ok = await jusqua(async () => /n’est plus sur cet ordinateur/.test((await log()).slice(-400)) && !await p.$('#vif'), 40); note(`outil parti sans fermer sa sortie : l’erreur arrive (${Date.now() - t0} ms)`, ok && Date.now() - t0 < 9000); humeur('traine', false); if (!ok) { await p.click('[data-a="stop"]').catch(() => {}); await calme(); } }
+{ humeur('muet'); const t0 = Date.now(); await envoie('Bonjour'); const ok = await jusqua(async () => /Claude Code ne répond pas/.test((await log()).slice(-400)) && !await p.$('#vif'), 80); note(`outil muet : arrêté et dit (${Date.now() - t0} ms)`, ok); humeur('muet', false); if (!ok) { await p.click('[data-a="stop"]').catch(() => {}); await calme(); } }
+await dire('Bonjour'); note('après une panne, l’outil répond de nouveau', /Réponse du faux outil/.test((await log()).slice(-300)));
+
+// ChatGPT (Codex) : les images jointes lui arrivent en fichiers, hors du dépôt, effacés ensuite. Le faux outil lit sa ligne de commande comme le vrai.
+{ const FX = join(ICI, '..', 'tests', 'faux-codex.cjs'), jc = () => existsSync(join(F, 'journal-codex')) ? readFileSync(join(F, 'journal-codex'), 'utf8').trim().split('\n').map(l => JSON.parse(l)) : [];
+  const coller = (n, c) => p.evaluate(async ([n, c]) => { const k = document.createElement('canvas'); k.width = 64; k.height = 48; const x = k.getContext('2d'); x.fillStyle = c; x.fillRect(0, 0, 64, 48); const b = await new Promise(ok => k.toBlob(ok, 'image/png')), d = new DataTransfer(); d.items.add(new File([b], n, { type: 'image/png' })); dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }, [n, c]);
+  const couleur = v => p.evaluate(async d => { const i = new Image(); i.src = 'data:image/jpeg;base64,' + d; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0); return [i.width, i.height, ...x.getImageData(i.width >> 1, i.height >> 1, 1, 1).data]; }, v.b64).catch(() => []);
+  await reglages(); await p.fill('[data-at="clicmdcodex"]', `"${process.execPath}" "${FX}"`); await p.press('[data-at="clicmdcodex"]', 'Tab'); await attends(300); await p.click('.rwf [data-a="cliactive:codex"]');
+  note('ChatGPT relié', await jusqua(async () => /7\.7\.7/.test(await p.innerText('.rwf')))); await sortir(); if (await p.$('.rwf')) await sortir();
+  note('ChatGPT choisi', await jusqua(async () => /ChatGPT|GPT|Codex/.test(await p.innerText('.say .ia'))));
+  // Working Bob ne sait pas interdire les fichiers secrets à Codex : il le dit avant la première demande dans un dépôt qui en contient, et la personne choisit.
+  { const d0 = (await demandes()).length; await a.evaluate(({ dialog }) => { const av = dialog.showMessageBox; dialog.showMessageBox = async (...x) => { const r = await av(...x); return globalThis.refus?.test(x.at(-1).message) ? { ...r, response: 1 } : r; }; globalThis.refus = /peut lire les fichiers de clés/; });
+    await dire('Bonjour ChatGPT'); const d = (await demandes()).slice(d0); await a.evaluate(() => { globalThis.refus = null; });
+    note('ChatGPT : le dépôt contient un secret, c’est dit avant la première demande ' + JSON.stringify(d.at(-1) || '').slice(0, 120), d.some(x => /Codex peut lire les fichiers de clés et de mots de passe de « essai »[\s\S]*ne peut pas les lui interdire[\s\S]*\.env/.test(x)));
+    note('ChatGPT : refusé, rien n’est lancé', !jc().length && /Sans votre accord, Codex ne peut pas répondre/.test((await log()).slice(-300)));
+    await action('atacces'); note('ChatGPT : le réglage « Accès » ne promet pas ce qui n’est pas tenu', /Codex lance ses commandes et lit les fichiers selon ses propres réglages/.test(await p.innerText('#dlg')) && !/ne sont jamais montrés à une IA/.test(await p.innerText('#dlg'))); await action('shut'); }
+  await coller('bleu.png', '#0000e0'); await attends(1500); note('ChatGPT : l’image jointe est acceptée', !await p.evaluate(() => document.querySelector('#dlg').open) && !/ne lit que du texte/.test(await corps()));
+  await dire('Que montre cette image ?'); let j = jc().at(-1) || { args: [], images: [] }, v = j.images, c0 = v[0] ? await couleur(v[0]) : [], c1 = v[1] ? await couleur(v[1]) : [];
+  note('ChatGPT : sa session commence, les images de la discussion lui arrivent toutes ' + JSON.stringify([v.map(x => x.octets || x.erreur), c0, c1]), v.length === 2 && v.every(x => x.octets > 100 && !x.erreur) && c0[2] > 200 && c0[4] < 40 && c1[4] > 200 && c1[2] < 40 && /Codex a reçu 2 image\(s\)/.test((await log()).slice(-300)));
+  note('ChatGPT : les fichiers sont hors du dépôt, donnés juste avant --json, la demande par l’entrée', v.every(x => !x.dans && !x.f.startsWith(D)) && j.args.join(' ').includes(` --image ${v[0].f} --image ${v[1].f} --json `) && j.args.at(-1) === '-' && j.args.slice(0, 3).join(' ') === 'exec --sandbox read-only' && j.texte.endsWith('Que montre cette image ?'));
+  note('ChatGPT : l’accord pour ce dépôt n’est demandé qu’une fois, puis la demande part', (await demandes()).filter(x => /Codex peut lire les fichiers de clés/.test(x)).length === 2);
+  note('ChatGPT : les fichiers sont effacés après la réponse', await jusqua(() => v.every(x => !existsSync(x.f))));
+  await coller('vert.png', '#00c000'); await attends(1500); await dire('Et celle-ci ?'); j = jc().at(-1); v = j.images; c0 = v[0] ? await couleur(v[0]) : [];
+  note('ChatGPT : à la reprise, la nouvelle image seule, donnée après « resume » ' + JSON.stringify([j.args.slice(3, 8), c0]), v.length === 1 && c0[3] > 150 && c0[2] < 60 && j.session === 't-456' && j.args.indexOf('--image') === j.args.indexOf('resume') + 2 && /Codex a reçu 1 image\(s\) \[\d+ octets\], reprise t-456/.test((await log()).slice(-300)) && await jusqua(() => !existsSync(v[0].f))); }
+await fin();

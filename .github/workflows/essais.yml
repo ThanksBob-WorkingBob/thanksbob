@@ -1,0 +1,32 @@
+name: Essais
+permissions:
+  contents: read
+on:
+  push:
+    paths-ignore: ['apple/**', 'logo/**', '**.md']
+  pull_request:
+  workflow_dispatch:
+jobs:
+  essais:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Le numéro de version suit celui de la branche visée
+        if: github.event_name == 'pull_request'
+        env:
+          VISEE: ${{ github.base_ref }}
+        run: |
+          git fetch --depth=1 origin "$VISEE"
+          node outils/version.mjs FETCH_HEAD
+      - name: Règles, mise en forme, cohérence des fichiers et traductions
+        run: npm test
+      - name: Installer le navigateur d'essai
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: L'application dans un vrai navigateur
+        run: npm run essai

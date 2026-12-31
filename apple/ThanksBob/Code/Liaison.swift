@@ -50,6 +50,11 @@ final class Liaison: NSObject, EcouteAtelier, @unchecked Sendable {
         do { try await faire(.ouvrir(n, dossier, commande, colonnes, lignes)) } catch { oublier(n); throw error }
         return n
     }
+    /// Un programme qui parle au fil de l'eau. Rend son numéro.
+    func suivre(_ recu: @escaping @MainActor (Data) -> Void, _ fini: @escaping @MainActor (Int) -> Void, _ d: (Int) -> Demande) async throws -> Int {
+        let n = noter({ x in DispatchQueue.main.async { MainActor.assumeIsolated { recu(x) } } }, { c in DispatchQueue.main.async { MainActor.assumeIsolated { fini(c) } } })
+        do { try await faire(d(n)) } catch { oublier(n); throw error }; return n
+    }
     private func noter(_ r: @escaping (Data) -> Void, _ f: @escaping (Int) -> Void) -> Int { verrou.lock(); defer { verrou.unlock() }; dernier += 1; ecoutes[dernier] = (r, f); return dernier }
     private func oublier(_ n: Int) { verrou.lock(); ecoutes[n] = nil; verrou.unlock() }
     private func ecoute(_ n: Int) -> (recu: (Data) -> Void, fini: (Int) -> Void)? { verrou.lock(); defer { verrou.unlock() }; return ecoutes[n] }
@@ -59,12 +64,14 @@ final class Liaison: NSObject, EcouteAtelier, @unchecked Sendable {
 
 /// Les clés des fournisseurs, dans le trousseau du Mac.
 enum Trousseau {
-    private static func question(_ f: Fournisseur) -> [CFString: Any] { [kSecClass: kSecClassGenericPassword, kSecAttrService: "app.thanksbob.cles", kSecAttrAccount: f.rawValue] }
-    static func lire(_ f: Fournisseur) -> String? {
+    private static func question(_ f: String) -> [CFString: Any] { [kSecClass: kSecClassGenericPassword, kSecAttrService: "app.thanksbob.cles", kSecAttrAccount: f] }
+    static func lire(_ f: Fournisseur) -> String? { lire(f.rawValue) }
+    @discardableResult static func poser(_ f: Fournisseur, _ cle: String?) -> Bool { poser(f.rawValue, cle) }
+    static func lire(_ f: String) -> String? {
         var q = question(f), r: CFTypeRef?; q[kSecReturnData] = true
         return SecItemCopyMatching(q as CFDictionary, &r) == errSecSuccess ? (r as? Data).map { String(decoding: $0, as: UTF8.self) } : nil
     }
-    @discardableResult static func poser(_ f: Fournisseur, _ cle: String?) -> Bool {
+    @discardableResult static func poser(_ f: String, _ cle: String?) -> Bool {
         SecItemDelete(question(f) as CFDictionary); guard let cle else { return true }
         var q = question(f); q[kSecValueData] = Data(cle.utf8); q[kSecAttrAccessible] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
         return SecItemAdd(q as CFDictionary, nil) == errSecSuccess

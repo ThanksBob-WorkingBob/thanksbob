@@ -1,4 +1,9 @@
-export const VERSION = '0.66';
+// A.B.C : A grand changement, B nouvelle fonction, C corrections seulement (voir CLAUDE.md).
+// Thanks Bob et Working Bob ont chacune la leur, et chacune avance de son côté.
+export const VERSION = '3.0.0';
+export const VERSION_WB = '6.2.0';
+/** Les deux applications sont en bêta (demande du propriétaire) : ce mot suit leur nom dans « À propos », sur les fichiers à télécharger et les raccourcis (bureau/version.js). Vide, il disparaît partout. */
+export const BETA = 'Beta';
 
 // Identifiants publics de l'application chez Google et Microsoft. Ce ne sont pas des secrets.
 // Marche à suivre : voir CONNEXIONS.md. Vide : l'écran Applications propose de coller un identifiant.
@@ -22,6 +27,7 @@ export const APPLE = !!window.webkit?.messageHandlers?.thanksbob;
 export const BUREAU = !!window.thanksbobBureau;
 // Dans une application, les services renvoient vers le site, qui fait suivre la réponse à l'application.
 export const NATIF = APPLE || BUREAU;
-export const SITE = 'https://mcofirty.github.io/thanksbob/';
+// L'application en ligne, et le site qui la présente (publié par le dépôt thanksbob-site).
+export const SITE = 'https://app.thanksbob.app/', VITRINE = 'https://thanksbob.app/';
 // Adresse mail du support, publique : elle s'affiche dans Paramètres, « Contacter le support ». Vide : la ligne n'apparaît pas.
 export const SUPPORT = '';

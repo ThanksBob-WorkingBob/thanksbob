@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { appliquer, chemin, classer, decouper, differences, lisibles, montrer, tenir } from '../docs/js/depot.js';
+import { appliquer, chemin, classer, decouper, differences, lisibles, montrer, reunir, tenir } from '../docs/js/depot.js';
 
 const f = (path, size = 100, type = 'blob') => ({ path, size, type, sha: 's' + path, mode: '100644' });
 
@@ -27,6 +27,21 @@ test('un chemin ne sort jamais du projet', () => {
   assert.equal(chemin('/index.html', c), 'index.html');
   assert.equal(chemin('.gitignore', c), '.gitignore');
   assert.equal(chemin('nouveau/page.html', c), 'nouveau/page.html');
+});
+test('un fichier du projet garde son nom exact, même avec < > ou une espace finale ; un fichier neuf ne les prend pas', () => {
+  const c = ['a<b>.txt', 'fin.txt ', 'quoi?.md'];
+  assert.equal(chemin('a<b>.txt', c), 'a<b>.txt'); assert.equal(chemin('./a<b>.txt', c), 'a<b>.txt'); assert.equal(chemin('fin.txt ', c), 'fin.txt '); assert.equal(chemin('quoi?.md', c), 'quoi?.md');
+  for (const p of ['src/*.js', '<chemin>', 'a|b', '../a<b>.txt']) assert.equal(chemin(p, c), '', p);
+});
+test('deux textes partis du même se réunissent quand ils ne changent pas les mêmes lignes', () => {
+  const b = 'a\nb\nc\nd\n';
+  assert.equal(reunir(b, 'A\nb\nc\nd\n', 'a\nb\nC\nd\n'), 'A\nb\nC\nd\n');
+  assert.equal(reunir(b, 'a\nb\nc\nd\ne\n', '0\na\nb\nc\nd\n'), '0\na\nb\nc\nd\ne\n');
+  assert.equal(reunir(b, 'b\nc\nd\n', 'a\nb\nc\nD\n'), 'b\nc\nD\n');
+  assert.equal(reunir('a\r\nb\r\nc\r\n', 'A\r\nb\r\nc\r\n', 'a\r\nb\r\nC\r\n'), 'A\r\nb\r\nC\r\n');
+  assert.equal(reunir(b, b, 'x\n'), 'x\n'); assert.equal(reunir(b, 'x\n', b), 'x\n'); assert.equal(reunir(b, 'x\n', 'x\n'), 'x\n');
+  // La même ligne, deux lignes qui se touchent, deux ajouts au même endroit : quelqu'un doit choisir.
+  for (const [n, e] of [['A\nb\nc\nd\n', 'Z\nb\nc\nd\n'], ['A\nb\nc\nd\n', 'a\nB\nc\nd\n'], ['a\nx\nb\nc\nd\n', 'a\ny\nb\nc\nd\n']]) assert.equal(reunir(b, n, e), null);
 });
 test('la réponse est découpée en fichiers', () => {
   const r = decouper('Voici.\n\n**FILE: index.html**\n```html\n<p>1</p>\n```\n\nFichier : README.md\n```markdown\n# T\n```js\na\n```\nfin\n```\nLe titre est changé.');

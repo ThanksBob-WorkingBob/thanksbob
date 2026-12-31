@@ -1,3 +1,4 @@
+// N'est plus utilisé pour le site, qui montre l'application Xcode sur un Mac (voir CLAUDE.md) : ce script remplacerait ces images.
 // Refait les images de la page Working Bob du site, avec la vraie application, un petit projet et de fausses réponses (aucune clé, aucun envoi).
 // (cd bureau && xvfb-run -a node photos-site.js [langues])    demande ffmpeg. Sans langue : les six.
 import { _electron } from 'playwright-core';
@@ -47,7 +48,7 @@ async function photos(langue) {
       return r.fulfill({ headers: { ...tetes, 'content-type': 'text/event-stream' }, body: sse(suite.shift()) });
     });
     const agir = async x => { await p.evaluate(x => { const b = document.createElement('button'); b.dataset.a = x; document.body.append(b); b.click(); b.remove(); }, x); await attends(400); };
-    const relier = async (qui, cle) => { await agir('pro:' + qui); await p.fill('#pk', cle); await p.click(`[data-a="prook:${qui}"]`); await p.waitForSelector('#dlg', { state: 'hidden' }); };
+    const relier = async (qui, cle) => { await agir('procle:' + qui); await p.fill('#pk', cle); await p.waitForSelector('#dlg', { state: 'hidden' }); };
     await p.waitForSelector('.wbd'); await attends(600); await p.evaluate(l => { localStorage['thanksbob-langue'] = l; location.reload(); }, langue); await attends(1200); await p.waitForSelector('.wbd');
     await p.click('.wbd [data-a="atdossier"]'); await p.waitForSelector('#ated .cm-content');
     await relier('anthropic', 'sk-ant-essai-' + 'a'.repeat(30));

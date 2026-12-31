@@ -61,7 +61,7 @@
 				ENABLE_APP_SANDBOX = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Service-Info.plist";
-				MARKETING_VERSION = 0.66;
+				MARKETING_VERSION = 2.5.1;
 				PRODUCT_BUNDLE_IDENTIFIER = app.thanksbob.ThanksBob.Service;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
@@ -79,7 +79,7 @@
 				ENABLE_APP_SANDBOX = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Service-Info.plist";
-				MARKETING_VERSION = 0.66;
+				MARKETING_VERSION = 2.5.1;
 				PRODUCT_BUNDLE_IDENTIFIER = app.thanksbob.ThanksBob.Service;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
@@ -98,47 +98,6 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		B20000000000000000000001 /* Widget.appex in Embed */ = {isa = PBXBuildFile; fileRef = B20000000000000000000002 /* Widget.appex */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		B20000000000000000000002 /* Widget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = Widget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
-		B20000000000000000000003 /* Partage */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Partage; sourceTree = "<group>"; };
-		B20000000000000000000004 /* Widget */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Widget; sourceTree = "<group>"; };
-		B20000000000000000000005 /* PBXContainerItemProxy */ = {isa = PBXContainerItemProxy; containerPortal = B10000000000000000000001 /* Project object */; proxyType = 1; remoteGlobalIDString = B20000000000000000000007; remoteInfo = Widget; };
-		B20000000000000000000006 /* PBXTargetDependency */ = {isa = PBXTargetDependency; platformFilter = ios; target = B20000000000000000000007 /* Widget */; targetProxy = B20000000000000000000005 /* PBXContainerItemProxy */; };
-		B20000000000000000000007 /* Widget */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = B2000000000000000000000C;
-			buildPhases = (
-				B20000000000000000000008 /* Sources */,
-				B20000000000000000000009 /* Frameworks */,
-				B2000000000000000000000A /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			fileSystemSynchronizedGroups = (
-				B20000000000000000000003 /* Partage */,
-				B20000000000000000000004 /* Widget */,
-			);
-			name = Widget;
-			productName = Widget;
-			productReference = B20000000000000000000002 /* Widget.appex */;
-			productType = "com.apple.product-type.app-extension";
-		};
-		B20000000000000000000008 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = ( ); runOnlyForDeploymentPostprocessing = 0; };
-		B20000000000000000000009 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = ( ); runOnlyForDeploymentPostprocessing = 0; };
-		B2000000000000000000000A /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = ( ); runOnlyForDeploymentPostprocessing = 0; };
-		B2000000000000000000000B /* Embed Foundation Extensions */ = {
-			isa = PBXCopyFilesBuildPhase;
-			buildActionMask = 2147483647;
-			dstPath = "";
-			dstSubfolderSpec = 13;
-			files = (
-				B20000000000000000000001 /* Widget.appex in Embed */,
-			);
-			name = "Embed Foundation Extensions";
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		B10000000000000000000010 /* Moteur in Frameworks */ = {isa = PBXBuildFile; productRef = B10000000000000000000011 /* Moteur */; };
 		B10000000000000000000011 /* Moteur */ = {isa = XCSwiftPackageProductDependency; productName = Moteur; };
 		B10000000000000000000012 /* XCLocalSwiftPackageReference "Moteur" */ = {isa = XCLocalSwiftPackageReference; relativePath = Moteur; };
@@ -151,13 +110,37 @@
 			path = ThanksBob;
 			sourceTree = "<group>";
 		};
+		D40000000000000000000010 /* parakeet.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = "parakeet.js"; path = "../docs/js/parakeet.js"; sourceTree = SOURCE_ROOT; };
+		D40000000000000000000011 /* tdt.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = "tdt.js"; path = "../docs/js/tdt.js"; sourceTree = SOURCE_ROOT; };
+		D40000000000000000000012 /* ort.wasm.min.mjs */ = {isa = PBXFileReference; lastKnownFileType = text; name = "ort.wasm.min.mjs"; path = "../docs/moteur/ecoute/ort.wasm.min.mjs"; sourceTree = SOURCE_ROOT; };
+		D40000000000000000000013 /* ort-wasm-simd-threaded.mjs */ = {isa = PBXFileReference; lastKnownFileType = text; name = "ort-wasm-simd-threaded.mjs"; path = "../docs/moteur/ecoute/ort-wasm-simd-threaded.mjs"; sourceTree = SOURCE_ROOT; };
+		D40000000000000000000014 /* ort-wasm-simd-threaded.wasm */ = {isa = PBXFileReference; lastKnownFileType = file; name = "ort-wasm-simd-threaded.wasm"; path = "../docs/moteur/ecoute/ort-wasm-simd-threaded.wasm"; sourceTree = SOURCE_ROOT; };
+		D40000000000000000000015 /* LICENCE-onnxruntime.txt */ = {isa = PBXFileReference; lastKnownFileType = text; name = "LICENCE-onnxruntime.txt"; path = "../docs/moteur/ecoute/LICENCE-onnxruntime.txt"; sourceTree = SOURCE_ROOT; };
+		D40000000000000000000030 /* parakeet.js in Resources */ = {isa = PBXBuildFile; fileRef = D40000000000000000000010 /* parakeet.js */; };
+		D40000000000000000000031 /* tdt.js in Resources */ = {isa = PBXBuildFile; fileRef = D40000000000000000000011 /* tdt.js */; };
+		D40000000000000000000032 /* ort.wasm.min.mjs in Resources */ = {isa = PBXBuildFile; fileRef = D40000000000000000000012 /* ort.wasm.min.mjs */; };
+		D40000000000000000000033 /* ort-wasm-simd-threaded.mjs in Resources */ = {isa = PBXBuildFile; fileRef = D40000000000000000000013 /* ort-wasm-simd-threaded.mjs */; };
+		D40000000000000000000034 /* ort-wasm-simd-threaded.wasm in Resources */ = {isa = PBXBuildFile; fileRef = D40000000000000000000014 /* ort-wasm-simd-threaded.wasm */; };
+		D40000000000000000000035 /* LICENCE-onnxruntime.txt in Resources */ = {isa = PBXBuildFile; fileRef = D40000000000000000000015 /* LICENCE-onnxruntime.txt */; };
+		D40000000000000000000050 /* Dictee */ = {
+			isa = PBXGroup;
+			children = (
+				D40000000000000000000010 /* parakeet.js */,
+				D40000000000000000000011 /* tdt.js */,
+				D40000000000000000000012 /* ort.wasm.min.mjs */,
+				D40000000000000000000013 /* ort-wasm-simd-threaded.mjs */,
+				D40000000000000000000014 /* ort-wasm-simd-threaded.wasm */,
+				D40000000000000000000015 /* LICENCE-onnxruntime.txt */,
+			);
+			name = Dictee;
+			sourceTree = "<group>";
+		};
 		B10000000000000000000002 = {
 			isa = PBXGroup;
 			children = (
 				B10000000000000000000005 /* ThanksBob */,
-				B20000000000000000000003 /* Partage */,
-				B20000000000000000000004 /* Widget */,
 				C30000000000000000000009 /* Service */,
+				D40000000000000000000050 /* Dictee */,
 				B10000000000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -166,7 +149,6 @@
 			isa = PBXGroup;
 			children = (
 				B10000000000000000000004 /* ThanksBob.app */,
-				B20000000000000000000002 /* Widget.appex */,
 				C30000000000000000000008 /* Service.xpc */,
 			);
 			name = Products;
@@ -179,18 +161,15 @@
 				B10000000000000000000007 /* Sources */,
 				B10000000000000000000008 /* Frameworks */,
 				B10000000000000000000009 /* Resources */,
-				B2000000000000000000000B /* Embed Foundation Extensions */,
 				C30000000000000000000017 /* Embed XPC Services */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				B20000000000000000000006 /* PBXTargetDependency */,
 				C30000000000000000000011 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				B10000000000000000000005 /* ThanksBob */,
-				B20000000000000000000003 /* Partage */,
 			);
 			name = ThanksBob;
 			packageProductDependencies = (
@@ -235,7 +214,6 @@
 			projectRoot = "";
 			targets = (
 				B10000000000000000000006 /* ThanksBob */,
-				B20000000000000000000007 /* Widget */,
 				C30000000000000000000012 /* Service */,
 			);
 		};
@@ -261,6 +239,12 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				D40000000000000000000030 /* parakeet.js in Resources */,
+				D40000000000000000000031 /* tdt.js in Resources */,
+				D40000000000000000000032 /* ort.wasm.min.mjs in Resources */,
+				D40000000000000000000033 /* ort-wasm-simd-threaded.mjs in Resources */,
+				D40000000000000000000034 /* ort-wasm-simd-threaded.wasm in Resources */,
+				D40000000000000000000035 /* LICENCE-onnxruntime.txt in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -269,7 +253,6 @@
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_MODULES = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_TESTABILITY = YES;
@@ -284,7 +267,6 @@
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_MODULES = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				SWIFT_COMPILATION_MODE = wholemodule;
@@ -294,127 +276,56 @@
 		B1000000000000000000000E /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				"ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES[sdk=iphone*]" = AppIconWorking;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
-				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = iPhone.entitlements;
-				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = Mac.entitlements;
-				"INFOPLIST_FILE[sdk=macosx*]" = "Mac-Info.plist";
+				CODE_SIGN_ENTITLEMENTS = Mac.entitlements;
+				INFOPLIST_FILE = "Mac-Info.plist";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_APP_SANDBOX = YES;
+				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
-				ENABLE_USER_SELECTED_FILES = readonly;
+				ENABLE_USER_SELECTED_FILES = readwrite;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Thanks Bob";
-				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Pour montrer vos rendez-vous dans un widget.";
-				INFOPLIST_KEY_NSRemindersFullAccessUsageDescription = "Pour montrer vos rappels dans un widget.";
-				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphone*]" = YES;
-				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphone*]" = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				MARKETING_VERSION = 0.66;
+				INFOPLIST_KEY_CFBundleDisplayName = "Working Bob";
+				MARKETING_VERSION = 2.5.1;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks @executable_path/../Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = app.thanksbob.ThanksBob;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = auto;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
-				SUPPORTS_MACCATALYST = NO;
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
 		B1000000000000000000000F /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				"ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES[sdk=iphone*]" = AppIconWorking;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
-				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = iPhone.entitlements;
-				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = Mac.entitlements;
-				"INFOPLIST_FILE[sdk=macosx*]" = "Mac-Info.plist";
+				CODE_SIGN_ENTITLEMENTS = Mac.entitlements;
+				INFOPLIST_FILE = "Mac-Info.plist";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_APP_SANDBOX = YES;
+				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
-				ENABLE_USER_SELECTED_FILES = readonly;
+				ENABLE_USER_SELECTED_FILES = readwrite;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Thanks Bob";
-				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Pour montrer vos rendez-vous dans un widget.";
-				INFOPLIST_KEY_NSRemindersFullAccessUsageDescription = "Pour montrer vos rappels dans un widget.";
-				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphone*]" = YES;
-				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphone*]" = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				MARKETING_VERSION = 0.66;
+				INFOPLIST_KEY_CFBundleDisplayName = "Working Bob";
+				MARKETING_VERSION = 2.5.1;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks @executable_path/../Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = app.thanksbob.ThanksBob;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = auto;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
-				SUPPORTS_MACCATALYST = NO;
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
-		};
-		B2000000000000000000000D /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				APPLICATION_EXTENSION_API_ONLY = YES;
-				CODE_SIGN_ENTITLEMENTS = iPhone.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "Widget-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "Thanks Bob";
-				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks @executable_path/../../Frameworks";
-				MARKETING_VERSION = 0.66;
-				PRODUCT_BUNDLE_IDENTIFIER = app.thanksbob.ThanksBob.Widget;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
-				SKIP_INSTALL = YES;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Debug;
-		};
-		B2000000000000000000000E /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				APPLICATION_EXTENSION_API_ONLY = YES;
-				CODE_SIGN_ENTITLEMENTS = iPhone.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "Widget-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "Thanks Bob";
-				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks @executable_path/../../Frameworks";
-				MARKETING_VERSION = 0.66;
-				PRODUCT_BUNDLE_IDENTIFIER = app.thanksbob.ThanksBob.Widget;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
-				SKIP_INSTALL = YES;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Release;
-		};
-		B2000000000000000000000C = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				B2000000000000000000000D /* Debug */,
-				B2000000000000000000000E /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
 		};
 		B1000000000000000000000A = {
 			isa = XCConfigurationList;

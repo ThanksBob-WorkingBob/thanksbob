@@ -15,10 +15,10 @@ final class Faux: @unchecked Sendable {
 }
 /// Un faux projet, en mémoire.
 final class Memoire: Terrain, @unchecked Sendable {
-    var f = ["src/prix.js": "a\r\nb\r\n", ".env": "CLE=1", "x.txt": "deux deux"], pose: [String: String] = [:], accepte = false, direct = false
-    var connus: Set<String> { Set(f.keys).union(pose.keys) }
-    func contenu(_ p: String) async throws -> String? { pose[p] ?? f[p] }
-    func poser(_ p: String, _ h: String) async throws -> Bool { pose[p] = h; return direct }
+    var f = ["src/prix.js": "a\r\nb\r\n", ".env": "CLE=1", "x.txt": "deux deux"], pose: [String: String] = [:], retires: Set<String> = [], accepte = false, direct = false
+    var connus: Set<String> { Set(f.keys).union(pose.keys).subtracting(retires) }
+    func contenu(_ p: String) async throws -> String? { retires.contains(p) ? nil : pose[p] ?? f[p] }
+    func poser(_ p: String, _ h: String?) async throws -> Bool { if let h { pose[p] = h; retires.remove(p) } else { retires.insert(p) }; return direct }
     func chercher(_ t: String) async throws -> [Trouve] { [Trouve(p: ".env", n: 1, t: "CLE=1"), Trouve(p: "x.txt", n: 1, t: "deux deux")] }
     func lancer(_ c: String) async throws -> Sortie? { accepte ? Sortie(fin: 0, t: "42") : nil }
     var enAttente: Bool { !pose.isEmpty && !direct }
@@ -26,6 +26,12 @@ final class Memoire: Terrain, @unchecked Sendable {
 private func sse(_ l: String...) -> [String] { l.flatMap { ["event: x", "data: " + $0, ""] } }
 
 final class IATests: XCTestCase {
+    func testRetirer() async throws {
+        let m = Memoire(), o = OutilsCode(m) { _ in }
+        _ = try await o.executer("retirer", ["chemin": "x.txt"]); let b = await o.bilan(); XCTAssertEqual(b.map(\.p), ["x.txt"]); XCTAssertEqual(b.first?.retire, true); XCTAssertEqual(b.first?.d.moins, 1)
+        do { _ = try await o.executer("retirer", ["chemin": ".env"]); XCTFail() } catch {}
+        XCTAssertEqual(OutilsCode.lecture.map(\.nom), ["lister", "lire", "chercher"])
+    }
     func testClaudeAvecOutils() async throws {
         let faux = Faux([(529, ["{}"]), (200, sse(
             #"{"type":"message_start","message":{"model":"claude-opus-5-6","usage":{"input_tokens":10,"cache_read_input_tokens":5,"output_tokens":1}}}"#,
@@ -41,7 +47,7 @@ final class IATests: XCTestCase {
         XCTAssertEqual(m.pose["src/prix.js"], "c\r\nd\r\n"); XCTAssertEqual(etapes, [Etape(.ecrit, "src/prix.js +2 −2")])
         let a = faux.recu[1], b = faux.recu[2]
         XCTAssertEqual(a.0.url?.absoluteString, "https://api.anthropic.com/v1/messages"); XCTAssertEqual(a.0.value(forHTTPHeaderField: "x-api-key"), "K"); XCTAssertEqual(a.0.value(forHTTPHeaderField: "anthropic-beta"), "server-side-fallback-2026-07-01,thinking-display-updates-2026-08-18")
-        XCTAssertEqual(a.1["output_config"]?["effort"]?.string, "high"); XCTAssertNil(a.1["temperature"]); XCTAssertEqual(a.1["tools"]?.array?.count, 6)
+        XCTAssertEqual(a.1["output_config"]?["effort"]?.string, "high"); XCTAssertNil(a.1["temperature"]); XCTAssertEqual(a.1["tools"]?.array?.count, 7)
         // Le fil est gardé tel quel, et les mots de passe ne partent pas.
         let fil = b.1["messages"]!.array!; XCTAssertEqual(fil.count, 3); XCTAssertEqual(fil[1]["content"]!.array![0].ecrit, #"{"type":"thinking","thinking":"Je regarde.","signature":"SIG="}"#); XCTAssertEqual(fil[1]["content"]!.array![1]["input"]!.ecrit, #"{"chemin":"src/prix.js","avant":"a\nb","apres":"c\nd"}"#)
         XCTAssertEqual(fil[2]["content"]!.array![1]["is_error"], true); XCTAssertFalse(b.1.ecrit.contains("CLE=1"))

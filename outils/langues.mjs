@@ -9,7 +9,7 @@ export function textes(s) {
   const r = [];
   const lire = i => { // après l'accent grave : rend [texte, fin]
     let t = '', n = 0;
-    while (s[i] !== '`') {
+    while (i < s.length && s[i] !== '`') {
       if (s[i] === '\\') { t += { n: '\n', t: '\t' }[s[i + 1]] || s[i + 1]; i += 2; }
       else if (s[i] === '$' && s[i + 1] === '{') { t += `{${n++}}`; i = code(i + 2); }
       else t += s[i++];
@@ -21,7 +21,7 @@ export function textes(s) {
       const c = s[i];
       if (c === '/' && s[i + 1] === '/' && s[i - 1] !== ':' && !fin) { i = s.indexOf('\n', i); if (i < 0) break; continue; }
       if (c === "'" || c === '"') { i++; while (s[i] !== c && s[i] !== '\n') i += s[i] === '\\' ? 2 : 1; i++; }
-      else if (c === '/' && /[=(,:!&|?{};\n]\s*$|return\s*$/.test(s.slice(Math.max(0, i - 12), i)) && s[i + 1] !== '/' && s[i + 1] !== '*') { let k = 0; i++; while (s[i] !== '/' || k) { if (s[i] === '\\') i++; else if (s[i] === '[') k = 1; else if (s[i] === ']') k = 0; i++; } i++; }
+      else if (c === '/' && /[=(,:!&|?{};\n]\s*$|return\s*$/.test(s.slice(Math.max(0, i - 12), i)) && s[i + 1] !== '/' && s[i + 1] !== '*') { let k = 0; i++; while (i < s.length && (s[i] !== '/' || k)) { if (s[i] === '\\') i++; else if (s[i] === '[') k = 1; else if (s[i] === ']') k = 0; i++; } i++; }
       else if (c === '/' && s[i + 1] === '*') i = s.indexOf('*/', i) + 2;
       else if (c === '`') { const l = s[i - 1] === 'L' && !/[\w$.]/.test(s[i - 2]), [t, f] = lire(i + 1); if (l) r.push(t); i = f; }
       else if (c === '{') { p++; i++; }
@@ -33,7 +33,7 @@ export function textes(s) {
   code(0, '');
   return r;
 }
-export const application = () => new Set([...readdirSync(R + 'docs/js').filter(f => f.endsWith('.js') && f !== 'admin.js').map(f => 'docs/js/' + f), 'bureau/principal.js', 'bureau/atelier.js', 'bureau/conditions.js', 'bureau/accords.js'].flatMap(f => textes(readFileSync(R + f, 'utf8'))));
+export const application = () => new Set([...readdirSync(R + 'docs/js').filter(f => f.endsWith('.js') && f !== 'admin.js').map(f => 'docs/js/' + f), ...readdirSync(R + 'bureau').filter(f => f.endsWith('.js') && !f.startsWith('essai')).map(f => 'bureau/' + f)].flatMap(f => textes(readFileSync(R + f, 'utf8'))));
 export const trous = t => (t.match(/\{\d\}/g) || []).sort().join();
 
 if (process.argv[1]?.endsWith('langues.mjs')) {

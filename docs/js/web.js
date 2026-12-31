@@ -1,6 +1,6 @@
 // Recherche sur Internet, directement depuis l'appareil. Seuls les mots cherchés partent :
 // ni la discussion, ni les documents. Exa d'abord, Parallel s'il ne répond pas. Sans compte ni clé.
-import { L, REGION, achat, recent } from './langue.js';
+import { L, REGION, achat, creation, recent } from './langue.js';
 import { mcp } from './connexions.js';
 import { lire, lireExa, lireParallel } from './resultats.js';
 
@@ -9,7 +9,7 @@ const MOTEURS = [
   { id: 'web-parallel', n: 'Parallel', url: 'https://search.parallel.ai/mcp', libre: 1, outil: 'web_search', args: (q, but) => ({ objective: but, search_queries: [q.slice(0, 120)] }), lire: lireParallel },
 ];
 /** La question demande-t-elle une information récente ? Est-ce un choix de produit ? */
-export { recent as utile, achat };
+export { recent as utile, achat, creation };
 
 /** Mots envoyés : jamais d'adresse mail, de lien ni de long numéro. Une question courte reprend la précédente. */
 export function mots(t, avant) {
@@ -20,13 +20,16 @@ export function mots(t, avant) {
 const texte = x => x.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\s*\n\.\.\.\n\s*/g, '\n').replace(/[ \t]+/g, ' ').replace(/\n{2,}/g, '\n').trim();
 const site = u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.hostname.replace(/^www\./, '') : ''; } catch { return ''; } };
 
+// Un moteur à sa limite est laissé de côté une heure : la recherche suivante part tout de suite chez l'autre.
+const repos = new Map(), DEBORDE = /limit|quota|429|too many|credit/i;
 const deja = new Map();
 /** Renvoie { n: moteur, s: [{ t, u, h, d, x }] }. */
 export async function chercher(q, achat, signal) {
   if (deja.has(q) && Date.now() - deja.get(q).le < 6e5) return deja.get(q);
   const but = `${q}. ${achat ? L`Comparatifs et tests récents en français, avec noms des modèles, prix en euros, points forts et points faibles.` : L`Pages récentes et fiables, de préférence en français, avec la réponse précise.`}`;
   let raison;
-  for (const m of MOTEURS) {
+  const las = m => repos.get(m.id) > Date.now();
+  for (const m of [...MOTEURS].sort((a, b) => las(a) - las(b))) {
     try {
       const r = await mcp(m, 'tools/call', { name: m.outil, arguments: m.args(q, but) }, AbortSignal.any([signal, AbortSignal.timeout(20000)]));
       const t = (r.content || []).map(c => c.text || '').join('\n');
@@ -37,7 +40,7 @@ export async function chercher(q, achat, signal) {
       if (deja.size > 20) deja.clear();
       deja.set(q, z);
       return z;
-    } catch (e) { signal.throwIfAborted(); console.warn('recherche', m.n, e.message); raison = e; }
+    } catch (e) { signal.throwIfAborted(); console.warn('recherche', m.n, e.message); if (DEBORDE.test(e.message)) repos.set(m.id, Date.now() + 36e5); raison = e; }
   }
   throw new Error(raison?.message === 'vide' ? 'web vide' : 'web');
 }

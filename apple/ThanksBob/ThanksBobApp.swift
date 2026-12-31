@@ -1,46 +1,33 @@
 import SwiftUI
 
+/// Sur Mac, l'application est Working Bob, et rien d'autre (demande du propriétaire). Le projet Xcode et l'identifiant gardent leur ancien nom :
+/// les Mac déjà installés se mettent à jour et retrouvent leurs réglages.
 @main
 struct ThanksBobApp: App {
-    @State private var etat = Etat()
-    #if os(macOS)
+    @State private var etat: Etat
+    @State private var chantier: Chantier
     @NSApplicationDelegateAdaptor private var delegue: Delegue
-    @State private var chantier: Chantier?
-    #endif
+
+    init() { let e = Etat(); _etat = State(initialValue: e); _chantier = State(initialValue: Chantier(e)) }
 
     var body: some Scene {
         WindowGroup {
             Racine()
                 .environment(etat)
-                #if os(macOS)
                 .environment(chantier)
-                .onChange(of: etat.donnees.workingBob, initial: true) { if etat.donnees.workingBob == true, chantier == nil { chantier = Chantier(etat); delegue.chantier = chantier } }
+                .onAppear { delegue.chantier = chantier }
                 .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
-                .onOpenURL { if $0.scheme == "thanksbob", $0.host() == "workingbob" { etat.donnees.bienvenueVue = true; etat.donnees.workingBob = true } }
-                #endif
-                .preferredColorScheme(etat.donnees.workingBob == true ? .dark : etat.donnees.theme.apparence) // Working Bob est toujours sombre
+                .preferredColorScheme(Palette.schema)
                 .tint(.accentColor)
                 .scrollIndicators(.hidden)
-                #if os(macOS)
-                .onChange(of: LogoApp.working(etat.donnees), initial: true) { a, b in if a || b { LogoApp.appliquer(working: b) } }
-                #endif
         }
-        #if os(macOS)
         .defaultSize(width: 1180, height: 780)
         .commands {
+            MenusBob(c: chantier)
             CommandGroup(after: .appInfo) { Button("Chercher une mise à jour…") { MiseAJour.commune.chercher() } }
         }
-        #endif
-    }
-}
-
-extension Theme {
-    var apparence: ColorScheme? {
-        switch self {
-        case .automatique: nil
-        case .clair: .light
-        case .sombre: .dark
-        }
+        // Une discussion dans sa propre fenêtre.
+        WindowGroup(for: UUID.self) { id in FenetreFil(id: id.wrappedValue).environment(etat).environment(chantier) }.defaultSize(width: 620, height: 720)
     }
 }
 
@@ -48,43 +35,39 @@ enum Version {
     static let ici = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
 }
 
-#if os(macOS)
 final class Delegue: NSObject, NSApplicationDelegate {
     var chantier: Chantier?
     private(set) static weak var actuel: Delegue?
     override init() { super.init(); Self.actuel = self }
     func applicationShouldTerminateAfterLastWindowClosed(_ app: NSApplication) -> Bool { true }
+    /// ⌘Q peut demander deux appuis, ou un appui long : un geste trop rapide ne ferme plus tout.
+    private var premier = Date.distantPast, sur = false
+    func applicationShouldTerminate(_ app: NSApplication) -> NSApplication.TerminateReply {
+        guard !sur, let c = chantier, let q = c.donnees.confort?.quitter, let e = app.currentEvent, e.type == .keyDown, e.modifierFlags.contains(.command) else { return .terminateNow }
+        if q == "double" {
+            if Date().timeIntervalSince(premier) < 2 { return .terminateNow }
+            premier = Date(); c.annonce = L("Appuyez encore une fois pour quitter."); return .terminateCancel
+        }
+        c.annonce = L("Gardez les touches enfoncées pour quitter."); let touche = CGKeyCode(e.keyCode)
+        Task { @MainActor in
+            for _ in 0..<10 { try? await Task.sleep(for: .milliseconds(100)); guard CGEventSource.keyState(.combinedSessionState, key: touche) else { return } }
+            sur = true; app.terminate(nil)
+        }
+        return .terminateCancel
+    }
     // Tout est déjà enregistré. Sortir tout de suite évite que llama.cpp s'arrête pendant un calcul et affiche une erreur.
     func applicationWillTerminate(_ n: Notification) { chantier?.enregistrer(); chantier?.sessions.forEach { $0.arreter() }; _exit(0) }
 }
-#endif
 
 struct Racine: View {
     @Environment(Etat.self) private var etat
-    #if os(iOS)
-    @Environment(\.scenePhase) private var phase
-    @Environment(\.openURL) private var ouvrir
-    #else
-    @Environment(Chantier.self) private var chantier: Chantier?
-    #endif
 
     var body: some View {
         @Bindable var etat = etat
-        Group {
-            #if os(macOS)
-            if etat.donnees.workingBob == true, let chantier { AtelierVue().environment(chantier) } else if etat.donnees.bienvenueVue { Navigation() } else { Bienvenue() }
-            #else
-            if etat.donnees.bienvenueVue { Navigation() } else { Bienvenue() }
-            #endif
-        }
+        AtelierVue()
             .sheet(isPresented: $etat.besoinIA) { PremiereIA() }
-            #if os(iOS)
-            .onOpenURL { if let u = etat.ouvrir($0) { ouvrir(u) } }
-            .onChange(of: phase, initial: true) { if phase == .active { etat.rafraichirWidgets() } else if phase == .background { etat.ecriture?.cancel() } }
-            #endif
-            #if os(macOS)
+            .sheet(isPresented: $etat.listeIA) { ListeIA() }
             .task { if await !Essai.lancer(etat) { MiseAJour.commune.demarrer() } }
-            #endif
     }
 }
 
@@ -110,43 +93,13 @@ struct PremiereIA: View {
                 Button { etat.installer(modele) } label: { Text("Installer").font(.title3.bold()).frame(maxWidth: .infinity).padding(.vertical, 4) }
                     .buttonStyle(.glassProminent).controlSize(.large)
                 HStack {
-                    Button("Choisir une autre IA") { fermer(); etat.rayonIA = true; etat.ecran = .decouvrir }
+                    // Une feuille se ferme avant que l'autre s'ouvre.
+                    Button("Choisir une autre IA") { fermer(); Task { try? await Task.sleep(for: .milliseconds(400)); etat.listeIA = true } }
                     Button("Plus tard") { fermer() }
                 }
             }
         }
         .padding(28)
         .frame(maxWidth: 420)
-        .presentationDetents([.medium, .large])
-    }
-}
-
-struct Bienvenue: View {
-    @Environment(Etat.self) private var etat
-
-    var body: some View {
-        VStack(spacing: 24) {
-            Spacer()
-            Mascotte(geste: .salut, cote: 260, chatouilles: false)
-            Image(.logo).resizable().scaledToFit().frame(maxWidth: 280).accessibilityLabel("Thanks Bob")
-            Text("L’IA open source, pour tous").font(.title2.bold()).foregroundStyle(.white).multilineTextAlignment(.center)
-            Spacer()
-            Button { etat.donnees.bienvenueVue = true; etat.besoinIA = etat.modele == nil } label: {
-                Text("Commencer").font(.title3.bold()).frame(maxWidth: 360).padding(.vertical, 6)
-            }
-            .buttonStyle(.glassProminent)
-            .controlSize(.large)
-            .tint(Color.marque)
-            #if os(macOS)
-            Button("Vous codez ? Ouvrez Working Bob") { etat.donnees.bienvenueVue = true; etat.donnees.workingBob = true }.controlSize(.large)
-            #endif
-        }
-        .padding(24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background {
-            // Une lueur bleue derrière Bob, qui se fond dans la nuit sans bord visible.
-            RadialGradient(colors: [Color(red: 0.17, green: 0.25, blue: 0.69), Color(red: 0.06, green: 0.08, blue: 0.22), .ciel], center: UnitPoint(x: 0.5, y: 0.36), startRadius: 0, endRadius: 460).ignoresSafeArea()
-        }
-        .environment(\.colorScheme, .dark)
     }
 }

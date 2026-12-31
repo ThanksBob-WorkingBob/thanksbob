@@ -2,6 +2,8 @@
 
 Chaque session de Claude Code lit ce fichier. Il dit comment travailler ici à plusieurs sans se gêner.
 
+Le site https://thanksbob.app/ n'est plus ici (demande du propriétaire) : pages, traductions, images et publication sont dans le dépôt `mcofirty/thanksbob-site`, qui a ses propres consignes. N'en remettez rien dans ce dépôt, même en réunissant une branche plus ancienne (`docs/site/`, `outils/site/`).
+
 ## Une session, une branche
 
 - N'envoyez rien sur `main` directement. Travaillez sur une branche, puis proposez une pull request : les essais y tournent avant la réunion.
@@ -11,8 +13,12 @@ Chaque session de Claude Code lit ce fichier. Il dit comment travailler ici à p
 
 ## Numéro de version
 
-- `VERSION` (`docs/js/config.js`) et `V` (`docs/sw.js`) vont ensemble. Un essai le vérifie.
-- Le numéro se choisit au moment de la réunion avec `main` : celui de `main`, plus 0,01. Deux contenus différents ne portent jamais le même numéro. Sur une pull request, `outils/version.mjs` le vérifie.
+- Thanks Bob et Working Bob ont chacun leur numéro, et chacun avance de son côté (demande du propriétaire). Thanks Bob : `VERSION`. Working Bob : `VERSION_WB`. Les deux sont dans `docs/js/config.js`, et `V` (`docs/sw.js`) les reprend, un essai le vérifie. Le site a le sien, dans son dépôt.
+- Les deux applications partagent leur code. Un changement fait avancer celle où il se voit ; s'il se voit dans les deux, les deux avancent. L'application Mac porte `VERSION_WB`, le même numéro que sur PC, avec exactement les mêmes fonctions (demande du propriétaire) : la mettre à niveau ne fait avancer aucun numéro. Un numéro ne redescend jamais : une application installée refuse une version plus basse.
+- Les deux applications sont en **bêta** (demande du propriétaire). « (Beta) », entre parenthèses (demande du propriétaire), suit leur nom dans « À propos » (`BETA`, `docs/js/config.js`), sur les fichiers à télécharger, sans parenthèses car GitHub les retire (`WorkingBob-Beta-Windows-fr.exe`, `bureau/variantes.js`), sur les raccourcis (`bureau/package.json`, `bureau/workingbob.cjs`) et dans le titre des publications. Il n'est ni sur l'accueil, ni dans le numéro, ni dans `productName` (les réglages et les mises à jour en dépendent). Il ne s'enlève que si le propriétaire le demande.
+- Un changement dans `docs/` ou `bureau/` fait avancer ces numéros. `apple/`, les essais, les outils et les notes n'en font avancer aucun.
+- Il s'écrit A.B.C (demande du propriétaire). **A** : grand changement (application refaite, nouvelle application, façon de s'en servir qui change). **B** : nouvelle fonction. **C** : corrections seulement. Quand un chiffre monte de 1, ceux de droite reviennent à 0 : après 0.70.1, une fonction donne 0.71.0, une correction 0.70.2.
+- Le numéro se choisit au moment de la réunion avec `main` : celui de `main`, avec A, B ou C augmenté de 1. C'est la session qui juge si le changement est grand, sans demander au propriétaire (sa décision) : elle dit pourquoi dans la pull request. Plusieurs B qui, ensemble, changent l'application valent un A. Deux contenus différents ne portent jamais le même numéro. Sur une pull request, `outils/version.mjs` les vérifie ; avant : `node outils/version.mjs origin/main`.
 
 ## Avant d'envoyer
 
@@ -20,20 +26,44 @@ Chaque session de Claude Code lit ce fichier. Il dit comment travailler ici à p
     npm run essai                               # l'application dans un vrai navigateur
     (cd bureau && xvfb-run -a node essai.js)    # si bureau/ ou le démarrage ont changé
     (cd bureau && xvfb-run -a node essai-code.js)    # si Working Bob a changé
+    (cd bureau && xvfb-run -a node essai-voix.js)    # si la voix de Working Bob a changé
+    (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-reglages.js)   # si ses réglages ont changé
+    (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-ensemble.js)   # si plusieurs dépôts, les discussions entre elles, le mode plan ou l'aperçu en direct ont changé
+    (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-editeur.js)   # si l'éditeur (complétion, modification sur place, erreurs) a changé
+    (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-agents.js)   # si les modes, la relecture par passage, les points de retour ou les agents en même temps ont changé
+    (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-navigateur.js)   # si le choix d'un élément, le dessin sur la page ou les captures de l'IA ont changé
+    (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-contexte.js)   # si la recherche par le sens, les documentations ou les compétences ont changé
+    (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-cote.js)   # si les discussions côte à côte, la demande à plusieurs IA, la disposition ou la reprise de VS Code ont changé
+    (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-retours.js)   # si la suppression d’un fichier par l’IA, le choix entre plusieurs IA, les points de retour ou la reprise d’une réponse coupée ont changé
+    (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-abonnement.js)   # si le travail avec un abonnement (Claude Code, Codex) a changé
+    (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-messages.js)   # si les logos sous une réponse (copier, épingler, répondre, branche, question à part, date) ont changé
+    (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-attente.js)   # si la file d’attente des messages a changé
+    (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-carte.js)   # si les cartes d’accord ont changé
+    (cd bureau && xvfb-run -a node essai-wb.js)      # si le démarrage de l'une des deux applications a changé
 
 `npm run essai` demande Playwright (`npm install`). Ne retirez pas un essai pour passer au vert : corrigez, ou dites ce qui ne passe pas.
 
 ## Où mettre les choses
 
 - `docs/js/app.js` : démarrage, écrans, réponses. Les actions des boutons sont rangées par sujet dans `docs/js/actions-*.js` (compte, synchronisation, applications reliées, fichiers et voix, IA, profils). Une nouvelle action va dans le fichier de son sujet.
+- Un dépôt n'est pas un projet (demande du propriétaire). Une session de Working Bob tient un ou plusieurs dépôts GitHub (`docs/js/ensemble.js`, `docs/js/actions-fils.js`). Les « projets » seront une fonction à part, à faire plus tard : pour du code, écrivez « dépôt ».
 - Un fichier ajouté à l'application s'ajoute aussi à `COQUILLE` dans `docs/sw.js`.
+- Working Bob n'impose rien à l'IA (demande du propriétaire) : ni personnage, ni style, ni format. Il ne lui donne que des faits (date, langue, fichiers, outils, règles de sécurité) et les consignes écrites par la personne. Thanks Bob garde Bob.
+- Une commande ou un outil demandé par l'IA attend l'accord de la personne dans une carte au-dessus de la saisie (demande du propriétaire, `docs/js/accord-carte.js`), pas dans une fenêtre de Windows. L'ordinateur garde la décision (`demanderIci`, `bureau/atelier.js`) et seul un vrai geste répond. Les accords rares et lourds (louer un serveur, ouvrir à Internet, piloter un appareil) gardent la fenêtre de l'ordinateur.
+- Aucune attente ne doit venir de Bob (demande du propriétaire) : on n'attend que l'IA, un serveur ou une application reliée. Une étape qui prépare quelque chose se fait pendant que la demande part, pas avant (exemple : le point de retour, `bureau/points.js`). Après un changement sur ce chemin, mesurez avec un gros dépôt.
 - Textes : en français dans le code, entre L`…`. Leurs traductions sont dans `docs/js/langues/` ; `node outils/langues.mjs` dit ce qui manque.
-- Site : pages françaises dans `docs/site/`, traductions dans `outils/site/`. `node outils/site.mjs` refait les pages des autres langues ; `npm run site` remet la liste des IA à jour après un changement du catalogue. Si l'aspect de Working Bob change, `(cd bureau && xvfb-run -a node photos-site.js)` refait ses images dans les six langues.
+- Les langues ne sont pas dans l'application PC (demande du propriétaire) : elle n'a que le français et télécharge les autres depuis sa version publiée (`bureau/langues.js`, fichiers `langue-en.js`…). Le site donne l'installeur de sa langue (`ThanksBob-Windows-en.exe`, `bureau/variantes.js`), et ouvre l'application web avec `?langue=en`.
+- L'application est sur `app.thanksbob.app` (dossier `docs/`, adresse dans `docs/CNAME`), le site sur `thanksbob.app`. De l'application vers le site, écrivez l'adresse complète (`VITRINE`, `docs/js/config.js`).
+- Le site reprend d'ici Bob (`docs/js/bob.js`, ses images), le logo (`docs/enseigne.css`, `docs/js/enseigne.js`), les logos et la liste des IA (`docs/js/modeles.js`). Après un changement de l'un d'eux, dites au propriétaire de lancer `npm run app` dans le dépôt du site. Les noms des fichiers et des versions publiées (`releases`) servent aux boutons de téléchargement du site : ne les changez pas sans le prévenir.
+- La version Mac à installer est en pause (demande du propriétaire) tant que le compte Apple Developer n'est pas payé : elle ne se fabrique plus à chaque version, et ne se relance que si le propriétaire le demande. `.github/workflows/bureau.yml`, travail « mac », dit comment reprendre.
+- Sur Mac, l'application (`apple/`) est Working Bob seul, sans Thanks Bob ni bascule (demande du propriétaire). Le fichier publié garde son nom, `ThanksBob-Mac.dmg`, et l'identifiant ne change pas. Elle se fait dans Xcode, en Swift, et en Liquid Glass (demande du propriétaire) : `verre()` pour ce qui flotte, `cadre()` pour le contenu (`apple/ThanksBob/Code/Style.swift`), jamais de verre sur du verre.
+- L'application iPhone et iPad n'est plus ici (demande du propriétaire) : elle est dans le dépôt `thanksbob-appmob`. `apple/` ne contient que la version Mac. N'en remettez rien, même en réunissant une branche plus ancienne.
+- Sur l'ordinateur, Working Bob est une application à part, installée à côté de Thanks Bob (`bureau/workingbob.cjs`, `bureau/essai-wb.js`). Aucune des deux ne se change en l'autre. En ligne, il n'y a que Thanks Bob (demande du propriétaire) : l'application web n'ouvre jamais Working Bob, ni par un bouton, ni par un ancien réglage gardé (`permis`, `docs/js/terminal.js`). Les essais dans un navigateur ouvrent encore ses écrans, avec `essaiWorking` (`tests/e2e/essai.mjs`).
 - Aucun script écrit dans une page HTML, aucun `onclick` : les pages n'acceptent que des fichiers de script.
 
 ## À ne pas faire
 
 - Aucune clé secrète dans le dépôt : il est public.
-- Pas de lien vers le dépôt ni de mention du code dans le site ou l'application. Les IA sont open source, pas l'application : n'ajoutez pas de licence libre.
+- Pas de lien vers le dépôt ni de mention du code dans l'application. Les IA sont open source, pas l'application : n'ajoutez pas de licence libre.
 - L'abonnement reste fermé (`ABONNEMENT = false`) tant que le propriétaire ne demande pas de l'ouvrir.
-- La page des mentions légales n'est liée nulle part tant qu'elle contient « À COMPLÉTER ».
+- La page des mentions légales du site n'est liée nulle part tant qu'elle contient « À COMPLÉTER ».

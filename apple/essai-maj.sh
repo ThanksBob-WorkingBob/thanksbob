@@ -1,16 +1,18 @@
 #!/bin/bash
+# Comme sur un Mac déjà équipé : l'application installée porte encore l'ancien nom, l'image porte le nouveau.
 # L'application installée doit se remplacer seule par une version 99.0, avec une clé faite pour cet essai. Une image mal signée doit être refusée.
-APP="/Applications/Thanks Bob.app"; T=$(mktemp -d); B=/usr/libexec/PlistBuddy; mkdir -p "$T/image" "$T/site"
+NEUVE="/Applications/Working Bob.app"; APP="/Applications/Thanks Bob.app"; rm -rf "$APP"; cp -R "$NEUVE" "$APP"; T=$(mktemp -d); B=/usr/libexec/PlistBuddy; mkdir -p "$T/image" "$T/site"
 node -e 'const j=require("crypto").generateKeyPairSync("ed25519").privateKey.export({format:"jwk"}),b=x=>Buffer.from(x,"base64url").toString("base64"),f=require("fs");f.writeFileSync(process.argv[1]+"/cle",b(j.d));f.writeFileSync(process.argv[1]+"/pub",b(j.x))' "$T"
 marquer() { $B -c "Set :SUPublicEDKey $(cat "$T/pub")" -c "Set :CFBundleVersion $2" -c "Set :CFBundleShortVersionString $2" "$1/Contents/Info.plist"; codesign --force --sign - --preserve-metadata=entitlements,identifier "$1"; }
 version() { $B -c "Print :CFBundleVersion" "$APP/Contents/Info.plist" 2>/dev/null; }
-cp -R "$APP" "$T/image/"; marquer "$T/image/Thanks Bob.app" 99.0; marquer "$APP" 0.1
-hdiutil create -volname "Thanks Bob" -srcfolder "$T/image" -format UDZO "$T/site/neuve.dmg" > /dev/null
+cp -R "$NEUVE" "$T/image/"; marquer "$T/image/Working Bob.app" 99.0; marquer "$APP" 0.1
+hdiutil create -volname "Working Bob" -srcfolder "$T/image" -format UDZO "$T/site/neuve.dmg" > /dev/null
 ./flux.sh "$T/site/neuve.dmg" 99.0 http://localhost:8765/neuve.dmg "$T/cle" > "$T/bonne.xml" || { echo "::error::signature impossible"; exit 1; }
 sed 's/edSignature="..../edSignature="AAAA/' "$T/bonne.xml" > "$T/site/appcast.xml"
 (cd "$T/site" && exec python3 -m http.server 8765 > "$T/web.log" 2>&1) & W=$!; sleep 1
 lancer() { env THANKSBOB_ESSAI=maj THANKSBOB_FLUX=http://localhost:8765/appcast.xml "$APP/Contents/MacOS/ThanksBob" > "$T/$1.log" 2>&1 & P=$!; for _ in $(seq $2); do sleep 1; [ "$(version)" = 99.0 ] && break; done; }
-lancer mauvaise 30; screencapture -x sortie/photos/maj-refusee.png
+# Une machine lente peut mettre plus de 30 s à télécharger l'image : on l'attend, puis on laisse le temps de l'installer à tort.
+lancer mauvaise 30; for _ in $(seq 60); do grep -q neuve.dmg "$T/web.log" && break; sleep 1; done; sleep 10; screencapture -x sortie/photos/maj-refusee.png
 [ "$(version)" = 0.1 ] && grep -q neuve.dmg "$T/web.log" && echo "::notice::Mac : ok mise à jour mal signée refusée" || { echo "::error::Mac : RATÉ signature, version $(version)"; R=1; }
 kill $P 2>/dev/null; wait $P 2>/dev/null; pkill -x ThanksBob; sleep 2
 cp "$T/bonne.xml" "$T/site/appcast.xml"; lancer bonne 90; sleep 6; screencapture -x sortie/photos/maj.png

@@ -15,20 +15,18 @@ final class Session: NSObject, Identifiable, @preconcurrency TerminalViewDelegat
     @ObservationIgnored private var n = 0
     @ObservationIgnored private var attente: [Data] = []
 
-    init(_ c: Chantier, _ dossier: String?) {
+    init(_ c: Chantier, _ dossier: String?, commande: String? = nil, fini: @escaping () -> Void = {}) {
         super.init()
         if let dossier { titre = (dossier as NSString).lastPathComponent }
         vue.terminalDelegate = self
         vue.font = .monospacedSystemFont(ofSize: 12.5, weight: .regular)
-        vue.nativeBackgroundColor = NSColor(srgbRed: 0.027, green: 0.035, blue: 0.047, alpha: 1)
-        vue.nativeForegroundColor = NSColor(srgbRed: 0.894, green: 0.91, blue: 0.933, alpha: 1)
-        vue.caretColor = NSColor(srgbRed: 0.557, green: 0.635, blue: 1, alpha: 1)
+        habiller()
         let t = vue.getTerminal(), l = (t.cols, t.rows)
         Task {
             do {
-                let k = try await Liaison.commune.terminal(dossier: dossier, commande: nil, colonnes: l.0, lignes: l.1,
+                let k = try await Liaison.commune.terminal(dossier: dossier, commande: commande, colonnes: l.0, lignes: l.1,
                     recu: { [weak self] d in guard let self else { return }; vue.feed(byteArray: ArraySlice(d)); Liaison.commune.dire(.lu(n, d.count)) },
-                    fini: { [weak self] x in self?.fin = x; self?.vue.feed(text: "\r\n" + L("Terminal fermé.") + "\r\n") })
+                    fini: { [weak self] x in self?.fin = x; fini(); self?.vue.feed(text: "\r\n" + L("Terminal fermé.") + "\r\n") })
                 n = k
                 // La fenêtre a pu changer de taille et la personne a pu taper pendant l'ouverture.
                 Liaison.commune.dire(.taille(k, vue.getTerminal().cols, vue.getTerminal().rows))
@@ -36,6 +34,7 @@ final class Session: NSObject, Identifiable, @preconcurrency TerminalViewDelegat
             } catch { fin = -1; vue.feed(text: Chantier.motif((error as? Atelier.Panne)?.code ?? "") + "\r\n") }
         }
     }
+    func habiller() { vue.nativeBackgroundColor = NSColor(Palette.terminal); vue.nativeForegroundColor = NSColor(Palette.couleur(0xe4e8ee)); vue.caretColor = NSColor(Palette.couleur(0x8ab8ff)) }
     func arreter() { if n > 0, fin == nil { Liaison.commune.dire(.arreter(n)) } }
     func taper(_ d: Data) { if n > 0 { Liaison.commune.dire(.taper(n, d)) } else { attente.append(d) } }
     /// Tout le texte affiché, pour les essais.
@@ -52,10 +51,13 @@ final class Session: NSObject, Identifiable, @preconcurrency TerminalViewDelegat
     func requestOpenLink(source: TerminalView, link: String, params: [String: String]) { if let u = URL(string: link), ["http", "https"].contains(u.scheme ?? "") { NSWorkspace.shared.open(u) } }
 }
 
+extension NSResponder { var estTerminal: Bool { self is TerminalView } }
 struct TerminalVue: NSViewRepresentable {
     let session: Session
+    var teintes = Palette.t
     func makeNSView(context: Context) -> TerminalView { DispatchQueue.main.async { session.vue.window?.makeFirstResponder(session.vue) }; return session.vue }
-    func updateNSView(_ v: TerminalView, context: Context) {}
+    var taille = TeinteMac.commun.police.code
+    func updateNSView(_ v: TerminalView, context: Context) { session.habiller(); let t = CGFloat(taille) - 0.5; if v.font.pointSize != t { v.font = .monospacedSystemFont(ofSize: t, weight: .regular) } }
 }
 
 /// Une commande lancée dans le projet, et ce qu'elle a dit.
@@ -65,6 +67,8 @@ final class Commande: Identifiable {
     var texte = ""
     var fin: Int?
     @ObservationIgnored var n = 0
+    /// L'adresse du site annoncé a déjà été ouverte.
+    @ObservationIgnored var vu = false
     @ObservationIgnored private var reste = Data()
     init(_ l: String, _ b: Bool) { ligne = l; deBob = b }
     private static let couleurs = try! NSRegularExpression(pattern: "\u{1B}(?:\\[[0-?]*[ -/]*[@-~]|\\][^\u{07}\u{1B}]*(?:\u{07}|\u{1B}\\\\)|[@-Z\\\\-_])")
@@ -82,22 +86,30 @@ final class Commande: Identifiable {
 struct PanneauBas: View {
     @Environment(Chantier.self) private var c
     @State private var saisie = ""
+    private var onglets: some View {
+        HStack(spacing: 4) {
+            Onglet(titre: L("Commandes"), actif: c.session == nil) { c.session = nil }
+            ForEach(c.sessions) { s in Onglet(titre: s.titre, actif: c.session == s.id, fermer: { c.fermer(s) }) { c.session = s.id } }
+        }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 4) {
-                Onglet(titre: L("Commandes"), actif: c.session == nil) { c.session = nil }
-                ForEach(c.sessions) { s in Onglet(titre: s.titre, actif: c.session == s.id, fermer: { c.fermer(s) }) { c.session = s.id } }
+                // Beaucoup de terminaux : les onglets défilent, la discussion garde sa place.
+                ViewThatFits(in: .horizontal) { onglets; ScrollView(.horizontal) { onglets }.scrollIndicators(.never) }.fixedSize(horizontal: false, vertical: true).layoutPriority(1)
                 Bouton("plus", L("Nouveau terminal")) { c.terminal() }
-                Spacer()
+                if c.sessions.count > 1 { Bouton("rectangle.split.2x1", L("Terminaux côte à côte"), actif: c.aise.termcote == true) { c.faire("cote") } }
+                Spacer(minLength: 0)
                 if c.session == nil, !c.commandes.isEmpty { Bouton("trash", L("Effacer")) { c.commandes.removeAll { $0.fin != nil } } }
                 Bouton("xmark", L("Fermer")) { c.donnees.bas = false }
             }
-            .padding(.horizontal, 10).frame(height: 42)
-            Trait()
-            if let s = c.sessions.first(where: { $0.id == c.session }) { TerminalVue(session: s).id(s.id).padding(8).background(Palette.nuit) } else { commandes }
+            .padding(.horizontal, 10).frame(height: 44)
+            if c.aise.termcote == true, c.session != nil, c.sessions.count > 1 {
+                HStack(spacing: 1) { ForEach(c.sessions.suffix(3)) { s in TerminalVue(session: s).id(s.id).padding(8).background(Palette.terminal).overlay(alignment: .top) { if c.session == s.id { Rectangle().fill(Palette.accent).frame(height: 2) } } } }
+            } else if let s = c.sessions.first(where: { $0.id == c.session }) { TerminalVue(session: s).id(s.id).padding(8).background(Palette.terminal) } else { commandes }
         }
-        .background(Palette.nuit)
+        .clipShape(.rect(cornerRadius: 22, style: .continuous)).verre(22).padding(8)
         .onAppear { if c.sessions.isEmpty, c.commandes.isEmpty { c.terminal() } }
     }
 
@@ -109,20 +121,20 @@ struct PanneauBas: View {
                     ForEach(c.commandes) { k in
                         VStack(alignment: .leading, spacing: 4) {
                             HStack { Text("❯ " + k.ligne).bold(); if k.deBob { Text(L("demandé par Bob")).foregroundStyle(Palette.doux) } }
-                            if !k.texte.isEmpty { Text(k.texte.trimmingCharacters(in: .newlines)).textSelection(.enabled) }
+                            if !k.texte.isEmpty { Text(c.voile(k.texte.trimmingCharacters(in: .newlines))).textSelection(.enabled) }
                             switch k.fin {
                             case nil: HStack { ProgressView().controlSize(.small); Button(L("Arrêter")) { Liaison.commune.dire(.arreter(k.n)) }.buttonStyle(Second()) }
                             case 0: Text(L("Terminée")).foregroundStyle(Palette.doux)
                             case let f?:
                                 HStack {
                                     Text(L("Arrêtée avec une erreur (\(String(f)))")).foregroundStyle(Palette.rouge)
-                                    Button(L("Demander à Bob de corriger")) { c.envoyer(L("Cette commande échoue. Trouve pourquoi et corrige :") + "\n\n\(k.ligne)\n\n```\n\(k.texte.suffix(4000))\n```") }.buttonStyle(Second()).disabled(c.enCours != nil || c.projet == nil)
+                                    Button(L("Demander à Bob de corriger")) { c.reparer(k) }.buttonStyle(Second()).disabled(c.projet == nil)
                                 }
                             }
                         }
                     }
                 }
-                .font(.system(size: 12, design: .monospaced)).frame(maxWidth: .infinity, alignment: .leading).padding(12)
+                .font(.wb(size: 12, design: .monospaced)).frame(maxWidth: .infinity, alignment: .leading).padding(12)
             }
             .defaultScrollAnchor(.bottom)
             Trait()
@@ -134,7 +146,7 @@ struct PanneauBas: View {
                 }
                 .disabled(c.projet == nil)
             }
-            .font(.system(size: 12, design: .monospaced)).padding(.horizontal, 12).frame(height: 40)
+            .font(.wb(size: 12, design: .monospaced)).padding(.horizontal, 12).frame(height: 40)
         }
     }
 }

@@ -14,7 +14,7 @@ const LG = {
   ja: ['日本語', 'ja-JP', 'japanese'], ko: ['한국어', 'ko-KR', 'korean'],
 };
 
-export const actionsTraduction = (o, E) => { const { $, alerter, besoin, btn, D, dlg, local, me, mod, Reco, transcrire } = o;
+export const actionsTraduction = (o, E) => { const { $, alerter, besoin, btn, D, dlg, enligne, local, me, mod, dicter, moteurDic, Reco, toast } = o;
   let de = LANGUE, vers = LANGUE === 'en' ? 'fr' : 'en';
   let dit = '', rendu = '', sens = 0, message = '', phase = '', ecoute = null, arret = null;   // phase : '', 'ecoute', 'traduit'
   const enregistre = !!(navigator.mediaDevices && window.MediaRecorder);
@@ -30,7 +30,7 @@ export const actionsTraduction = (o, E) => { const { $, alerter, besoin, btn, D,
       : Reco || enregistre ? `<div class="micros">${[de, vers].map((k, i) => `<button class="btn" data-a="tradmic:${i}">${ic('mic')}${LG[k][0]}</button>`).join('')}</div>` : '';
     dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Traduction en direct`}</h1></div><div class="langues">${choix('tde', de, L`Première langue`)}<button class="sq0" data-a="tradinverse" aria-label="${L`Inverser les langues`}">${ic('swap')}</button>${choix('tvers', vers, L`Seconde langue`)}</div>
 <div class="trad" aria-live="polite"><p class="soft" id="tdit">${dit ? esc(dit) : phase === 'ecoute' ? L`Parlez.` : L`Touchez une langue, puis parlez.`}</p><p id="trendu" lang="${dst}" dir="auto">${esc(rendu) || (phase === 'traduit' ? '…' : '')}</p></div>
-${message ? `<p class="err">${message}</p>` : ''}${rendu && !phase ? btn('tradredire', L`Écouter`, 'alt') : ''}${boutons}<textarea id="tt" rows="2" aria-label="${L`Texte à traduire`}" placeholder="${L`Ou écrivez ici`}">${esc(tape)}</textarea>${btn('tradtexte', L`Traduire en ${nomIci(vers)}`, 'alt')}<p class="soft">${Reco && !E.S.dic ? L`La voix est transcrite par votre navigateur, qui peut l’envoyer à son éditeur.` : ''} ${L`Rien n’est gardé.`}</p>`, 'feuille');
+${message ? `<p class="err">${message}</p>` : ''}${rendu && !phase ? btn('tradredire', L`Écouter`, 'alt') : ''}${boutons}<textarea id="tt" rows="2" aria-label="${L`Texte à traduire`}" placeholder="${L`Ou écrivez ici`}">${esc(tape)}</textarea>${btn('tradtexte', L`Traduire en ${nomIci(vers)}`, 'alt')}<p class="soft">${!moteurDic() ? L`La voix est transcrite par votre navigateur, qui peut l’envoyer à son éditeur.` : enligne[moteurDic()] ? L`${enligne[moteurDic()].n} reçoit l’enregistrement et le transcrit.` : ''} ${L`Rien n’est gardé.`}</p>`, 'feuille');
     const t = $('#dt'); t.tabIndex = -1; t.focus();
   };
 
@@ -48,7 +48,7 @@ ${message ? `<p class="err">${message}</p>` : ''}${rendu && !phase ? btn('tradre
   const traduire = async texte => {
     dit = texte; rendu = ''; message = '';
     if (alerter(texte) || besoin()) return;
-    if (E.busy) return rate(L`Attendez la fin de la réponse.`);
+    if (E.travail) return rate(L`Attendez la fin de la réponse.`);
     const [src, dst] = langues(), s = arret = new AbortController(), x = mod();
     phase = 'traduit'; montrer();
     try {
@@ -86,12 +86,12 @@ ${message ? `<p class="err">${message}</p>` : ''}${rendu && !phase ? btn('tradre
       ecoute = null; phase = ''; const installe = localStorage.getItem('thanksbob-voix');
       try {
         const son = new File(morceaux, /mp4/.test(m.mimeType) ? 'voix.m4a' : 'voix.webm', { type: m.mimeType.split(';')[0] });
-        const d = await lire(son, 320, s => transcrire(s, parlee));
+        const d = await lire(son, 320, s => dicter(s, parlee));
         $('#toast').hidden = true;
         if (installe && !ouvert()) return;
         if (!d.texte?.trim()) throw new Error('muet');
         traduire(d.texte.trim());
-      } catch (e) { $('#toast').hidden = true; if (e.message !== 'annule') { console.error(e); rate(e.message === 'muet' ? L`Je n’ai rien entendu.` : L`La dictée n’a pas marché. Réessayez.`); } }
+      } catch (e) { $('#toast').hidden = true; if (e.message !== 'annule') { console.error(e); rate(e.dit || (e.message === 'muet' ? L`Je n’ai rien entendu.` : L`La dictée n’a pas marché. Réessayez.`)); } }
     };
     ecoute = { fin: () => m.state !== 'inactive' && m.stop(), abandon: () => { annule = true; if (m.state !== 'inactive') m.stop(); } };
     m.start();
@@ -109,7 +109,7 @@ ${message ? `<p class="err">${message}</p>` : ''}${rendu && !phase ? btn('tradre
   return {
     traduction() { if (besoin()) return; arreter(); dit = rendu = message = ''; sens = 0; montrer(); },
     tradinverse() { arreter(); [de, vers] = [vers, de]; dit = rendu = message = ''; montrer(); },
-    tradmic(i) { arreter(); deverrouiller(); sens = +i; dit = rendu = message = ''; phase = 'ecoute'; montrer(); if (Reco && !E.S.dic) parNavigateur(); else surAppareil(); },
+    tradmic(i) { if (E.S.dic === 'non') return toast(L`La dictée est désactivée. Réactivez-la dans Paramètres, Voix et dictée.`); arreter(); deverrouiller(); sens = +i; dit = rendu = message = ''; phase = 'ecoute'; montrer(); if (!moteurDic()) parNavigateur(); else surAppareil(); },
     tradfin() { ecoute?.fin(); },
     tradstop() { arreter(); montrer(); },
     tradtexte() { const t = $('#tt').value.trim(); if (!t) return $('#tt').focus(); arreter(); deverrouiller(); sens = 0; $('#tt').value = ''; traduire(t); },

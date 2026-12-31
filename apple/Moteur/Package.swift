@@ -1,10 +1,10 @@
 // swift-tools-version: 6.0
 import PackageDescription
 
-// llama.cpp, compilé par ses auteurs pour Mac et iPhone. Pour le mettre à jour : changer la version et l'empreinte (shasum -a 256).
+// llama.cpp, compilé par ses auteurs pour Mac. Pour le mettre à jour : changer la version et l'empreinte (shasum -a 256).
 let package = Package(
     name: "Moteur",
-    platforms: [.macOS("26.0"), .iOS("26.0")],
+    platforms: [.macOS("26.0")],
     products: [.library(name: "Moteur", targets: ["Moteur"])],
     targets: [
         .target(name: "Moteur", dependencies: ["llama"], swiftSettings: [.swiftLanguageMode(.v5)]),

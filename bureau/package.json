@@ -1,16 +1,17 @@
 {
   "name": "thanks-bob",
   "productName": "Thanks Bob",
-  "version": "0.66.0",
+  "version": "3.0.0",
   "private": true,
   "description": "L’IA open source, pour tous",
-  "homepage": "https://mcofirty.github.io/thanksbob/site/",
+  "homepage": "https://thanksbob.app/",
   "author": "Thanks Bob <mcofirty@users.noreply.github.com>",
   "type": "module",
   "main": "principal.js",
   "scripts": {
     "start": "electron .",
     "paquet": "node version.js && electron-builder --publish never",
+    "paquet:working": "node version.js && electron-builder --config workingbob.cjs --publish never",
     "essai": "node essai.js"
   },
   "dependencies": {
@@ -24,6 +25,7 @@
   },
   "build": {
     "appId": "app.thanksbob.bureau",
+    "detectUpdateChannel": false,
     "electronLanguages": [
       "fr",
       "en-US"
@@ -34,6 +36,22 @@
     "files": [
       "principal.js",
       "atelier.js",
+      "cli.js",
+      "machine.js",
+      "copies.js",
+      "points.js",
+      "documentation.js",
+      "vscode.js",
+      "entretien.js",
+      "portail.js",
+      "reprises.js",
+      "usage.js",
+      "canal.js",
+      "codage.js",
+      "langues.js",
+      "langues.json",
+      "serveur.js",
+      "hebergeur.js",
       "github.js",
       "conditions.js",
       "accords.js",
@@ -54,6 +72,8 @@
           "!site",
           "!site/**",
           "!sw.js",
+          "!js/langues",
+          "!js/langues/**",
           "!.nojekyll"
         ]
       }
@@ -84,7 +104,9 @@
       "language": "1036",
       "differentialPackage": false,
       "include": "installeur.nsh",
-      "license": "conditions.txt"
+      "license": "conditions.txt",
+      "shortcutName": "Thanks Bob (Beta)",
+      "uninstallDisplayName": "Thanks Bob (Beta) ${version}"
     },
     "linux": {
       "target": [
@@ -98,6 +120,11 @@
       "icon": "../logo/icones/web-512.png",
       "artifactName": "ThanksBob-Linux.${ext}",
       "category": "Utility",
+      "desktop": {
+        "entry": {
+          "Name": "Thanks Bob (Beta)"
+        }
+      },
       "syncDesktopName": true
     },
     "publish": {

@@ -2,6 +2,8 @@
 
 Sans signature, Windows affiche un message bleu et macOS bloque l'ouverture : la personne doit insister pour installer. Avec une signature, l'installation se fait sans avertissement sur Mac, et avec de moins en moins d'avertissements sur Windows.
 
+La fabrication pour Mac est en pause jusqu'au paiement du compte Apple Developer : pour la reprendre, retirez la ligne `if` du travail « mac » dans `.github/workflows/bureau.yml`.
+
 Tout est prêt dans `.github/workflows/bureau.yml` : dès que les secrets ci-dessous existent, la version suivante est signée toute seule. Sans eux, rien ne change. Cette partie n'a pas pu être essayée, faute de certificat : surveillez le premier passage.
 
 Les secrets se posent sur GitHub : le dépôt, puis Settings, Secrets and variables, Actions. Ne mettez jamais ces fichiers ni ces mots de passe dans le dépôt : il est public.

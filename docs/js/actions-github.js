@@ -2,9 +2,11 @@
 // Ce sont des actions de boutons (data-a). app.js les réunit dans X et leur passe `o`, ses fonctions,
 // et `E`, ses variables qui changent (E.S : les données ; E.busy : la discussion qui répond…).
 import { L } from './langue.js';
+import { BUREAU } from './config.js';
 import * as cx from './connexions.js';
 import * as cpt from './compte.js';
 import * as gh from './github.js';
+import { tousGh } from './ensemble.js';
 import { PONT, pont } from './dossier.js';
 import { ic } from './images.js';
 import { esc } from './texte.js';
@@ -18,7 +20,7 @@ export const panne = e => e.dit ? e.dit : e.message === 'reconnecter' ? L`Votre 
 export const actionsGithub = (o, E) => { const { $, btn, conv, D, dlg, draw, fermerBtn, go, marque, sauver, shut, start, toast, X } = o;
   const logo = () => marque({ id: 'github', n: 'GitHub' });
   const libre = () => { if (!E.busy && !E.inst) return true; shut(); toast(E.inst ? L`Attendez la fin de l’installation.` : L`Attendez la fin de la réponse.`); return false; };
-  let essai = 0;
+  let essai = 0, cible = null;
   return {
     // Connexion : celle de l'ordinateur dans l'application de bureau ; ailleurs, la page de GitHub si elle est ouverte dans Supabase, sinon une clé créée par la personne.
     async github() {
@@ -49,18 +51,18 @@ export const actionsGithub = (o, E) => { const { $, btn, conv, D, dlg, draw, fer
     },
     ghstop() { essai++; pont('githubfin').catch(() => {}); shut(); },
     ghcle(e = '') {
-      dlg(`${logo()}<h1 id="dt">${L`Relier GitHub`}</h1><a class="btn alt" href="${esc(gh.PAGE_CLE)}" target="_blank" rel="noopener">${L`Ouvrir la page de GitHub`}</a><ol class="pas"><li>${L`Dans « Repository access », choisissez « Only select repositories », puis vos projets.`}</li><li>${L`Touchez « Generate token », puis copiez la clé.`}</li></ol><label><b>${L`Collez la clé ici`}</b><input type="password" id="gk" autocomplete="off"></label>${e ? `<p class="err">${e}</p>` : ''}${btn('ghcleok', L`Relier`)}${fermerBtn()}`);
+      dlg(`${logo()}<h1 id="dt">${L`Relier GitHub`}</h1><a class="btn alt" data-prend="github" href="${esc(gh.PAGE_CLE)}" target="_blank" rel="noopener">${L`Ouvrir la page de GitHub`}</a><ol class="pas"><li>${L`Dans « Repository access », choisissez « Only select repositories », puis vos projets.`}</li><li>${L`Touchez « Generate token », puis copiez la clé.`}</li></ol><label><b>${L`Collez la clé ici`}</b><input type="password" id="gk" autocomplete="off" data-seul="ghcleok"></label>${BUREAU ? `<p class="soft">${L`Copiez la clé, puis revenez ici : Bob la prend tout seul.`}</p>` : ''}${e ? `<p class="err">${e}</p>` : ''}${btn('ghcleok', L`Relier`)}${fermerBtn()}`);
     },
     async ghcleok() {
-      const k = $('#gk').value.trim();
+      const k = $('#gk').value.trim(); if ($('#gk').disabled) return;
       if (!/^(github_pat_|gh[a-z]_)\w{20,}$/.test(k)) return X.ghcle(L`Cette clé n’a pas la bonne forme.`);
-      $('[data-a="ghcleok"]').textContent = L`Connexion…`;
+      $('#gk').disabled = true; $('[data-a="ghcleok"]').textContent = L`Connexion…`;
       try { await gh.verifier(k); } catch (e) { console.error(e); return X.ghcle(e.message === 'reconnecter' ? L`GitHub n’accepte pas cette clé.` : panne(e)); }
       cx.poserCle('github', k); X.projetsgh();
     },
     async projetsgh() {
       if (!cx.relie('github')) return X.github();
-      const tete = `<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Ouvrir un projet GitHub`}</h1></div>`;
+      const tete = `<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Ouvrir un dépôt GitHub`}</h1></div>`;
       dlg(`${tete}<p class="soft" id="ghl">${L`Je cherche vos projets…`}</p>`, 'feuille');
       const ici = $('#ghl');
       let l; try { l = await gh.projets(); } catch (e) { console.error(e); if (e.message === 'reconnecter') cx.delier('github'); if (ici.isConnected) dlg(`${tete}<p>${panne(e)}</p>${btn(e.message === 'reconnecter' ? 'github' : 'projetsgh', e.message === 'reconnecter' ? L`Relier` : L`Réessayer`)}`, 'feuille'); return; }
@@ -69,24 +71,24 @@ export const actionsGithub = (o, E) => { const { $, btn, conv, D, dlg, draw, fer
       const t = $('#dt'); t.tabIndex = -1; t.focus();
       $('#ghq')?.addEventListener('input', e => { const q = e.target.value.toLowerCase(); for (const b of D.querySelectorAll('.rang')) b.hidden = !b.dataset.a.toLowerCase().includes(q); });
     },
-    ghouvre(d, b) { shut(); start('code'); conv().gh = { d, b, ch: {} }; draw(); $('#say')?.focus(); },
+    ghouvre(d, b) { shut(); (E.S.at ||= { d: true }).lieu = { d, b, le: Date.now() }; start('code'); conv().gh = { d, b, ch: {} }; draw(); $('#say')?.focus(); },
 
     // Rien ne part sur GitHub avant cette fenêtre.
-    ghenv() {
-      const c = conv(), l = Object.keys(c?.gh?.ch || {});
-      if (!l.length || !libre()) return;
+    ghenv(i = 0) {
+      const c = conv(), p = tousGh(c?.gh)[+i], l = Object.keys(p?.ch || {});
+      if (!l.length || !libre()) return; cible = p;
       const m = c.ms.findLast(g => g.gh)?.q || c.t;
-      dlg(`<h1 id="dt">${L`Enregistrer sur GitHub ?`}</h1><div class="details"><p><b>${L`Projet`}</b><span>${esc(c.gh.d)}</span></p><p><b>${L`Fichiers`}</b><span>${l.map(esc).join('\n')}</span></p></div><label><b>${L`Ce qui change`}</b><input type="text" id="ghm" maxlength="100" value="${esc(m.replace(/\s+/g, ' ').slice(0, 100))}"></label><p class="err" id="ghe" hidden></p>${btn('ghok:', L`Proposer`)}<p class="soft">${L`Le projet ne change pas avant votre accord sur GitHub.`}</p>${btn('ghok:1', L`Enregistrer directement`, 'alt')}${fermerBtn()}`);
+      dlg(`<h1 id="dt">${L`Enregistrer sur GitHub ?`}</h1><div class="details"><p><b>${L`Projet`}</b><span>${esc(p.d)}</span></p><p><b>${L`Fichiers`}</b><span>${l.map(f => esc(f) + (p.ch[f].h === null ? ' · ' + L`Retiré` : '')).join('\n')}</span></p></div><label><b>${L`Ce qui change`}</b><input type="text" id="ghm" maxlength="100" value="${esc(m.replace(/\s+/g, ' ').slice(0, 100))}"></label><p class="err" id="ghe" hidden></p>${btn('ghok:', L`Proposer`)}<p class="soft">${L`Le projet ne change pas avant votre accord sur GitHub.`}</p>${btn('ghok:1', L`Enregistrer directement`, 'alt')}${fermerBtn()}`);
     },
     async ghok(direct) {
-      const c = conv(), m = $('#ghm').value.trim() || c.t, b = [...D.querySelectorAll('[data-a^="ghok"]')], e0 = $('#ghe');
+      const c = conv(), p = cible || c.gh, m = $('#ghm').value.trim() || c.t, b = [...D.querySelectorAll('[data-a^="ghok"]')], e0 = $('#ghe');
       b.forEach(x => { x.disabled = true; }); e0.hidden = true;
       const dire = t => { if (e0.isConnected) { e0.textContent = t; e0.hidden = false; b.forEach(x => { x.disabled = false; }); } else toast(t); };
       try {
-        const r = await gh.envoyer(c.gh, m, !!direct);
-        c.gh.ch = {};
+        const r = await gh.envoyer(p, m, !!direct);
+        p.ch = {};
         c.ms.push({ t: (r.direct ? L`C’est enregistré sur GitHub.` : L`La proposition est sur GitHub. Le projet changera quand vous l’accepterez.`) + `\n\n[${r.direct ? L`Voir la modification` : L`Relire et accepter`}](${r.url})`, m: 'Bob' }); c.ts = Date.now();
-        if (e0.isConnected) shut();
+        o.suivrePrs(); if (e0.isConnected) shut();
         if (E.S.conv === c.id && E.S.v === 'chat') draw(); else o.save();
       } catch (e) {
         console.error(e);
@@ -95,10 +97,10 @@ export const actionsGithub = (o, E) => { const { $, btn, conv, D, dlg, draw, fer
       }
     },
     ghannule() {
-      const c = conv(), avant = c?.gh?.ch;
-      if (!avant || !libre()) return;
-      c.gh.ch = {}; draw(1);
-      toast(L`Modifications annulées`, () => { c.gh.ch = avant; draw(1); });
+      const l = tousGh(conv()?.gh).map(g => [g, g.ch]);
+      if (!l.length || !libre()) return;
+      for (const [g] of l) g.ch = {}; draw(1);
+      toast(L`Modifications annulées`, () => { for (const [g, ch] of l) g.ch = ch; draw(1); });
     },
   };
 };

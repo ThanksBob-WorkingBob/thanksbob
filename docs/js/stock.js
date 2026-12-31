@@ -4,11 +4,15 @@
 // entrée) et « images » (les photos jointes). Si la base du navigateur manque, tout reste comme avant.
 const BASE = 'thanksbob', ANCIEN = 'thanksbob1', DELAI = 300;
 // Ce qui décrit l'écran d'un onglet, pas les données : deux onglets ouverts ne se le disputent pas.
-const VUE = ['v', 'conv', 'step', 'choix', 'tout', 'fini', 'apres', 'rg', 'ed', 'replie', 'cur'];
+const VUE = ['v', 'conv', 'step', 'choix', 'tout', 'fini', 'apres', 'rg', 'ed', 'replie', 'cur', 'br'];
+// Application de bureau : Thanks Bob et Working Bob gardent chacun leur écran et leur apparence. Le reste est commun.
+const PC = globalThis.thanksbobBureau, CADRE = PC?.working ? 'vue-working' : 'vue';
+if (PC) VUE.push('theme', 'avant', 'logo');
 const MOI = Math.random().toString(36).slice(2);
 
+const SEUL = /[?&]fil=\d+/.test(globalThis.location?.search || '');   // fenêtre à part : sa vue n'est pas gardée
 let db = null, canal = null, lire = () => null, minuterie = 0, enCours = null, dernier = 0;
-let empreintes = new Map(), vuEtat = '', vuVue = '', alerte = () => {}, durable = false;
+let empreintes = new Map(), vuEtat = '', vuVue = '', alerte = () => {}, durable = false, vifs = () => [];
 const ecoutes = [];
 
 // Empreinte courte d'un texte : dit si une discussion a changé sans garder sa copie.
@@ -31,17 +35,38 @@ async function base() {
 }
 const toutLire = async () => {
   const t = db.transaction(['etat', 'chats']), e = t.objectStore('etat');
-  const [etat, vue, chats] = await Promise.all([attendre(e.get('etat')), attendre(e.get('vue')), attendre(t.objectStore('chats').getAll())]);
-  return etat ? { etat, vue: vue || {}, chats: chats.sort((a, b) => a.id - b.id) } : null;
+  const [etat, vue, chats] = await Promise.all([attendre(e.get('etat')), attendre(e.get(CADRE)), attendre(t.objectStore('chats').getAll())]);
+  // Une entrée abîmée (ni objet, ni numéro) est laissée de côté : les autres discussions restent.
+  const objet = x => !!x && typeof x === 'object' && !Array.isArray(x);
+  const bons = chats.filter(c => objet(c) && Number.isFinite(c.id)).sort((a, b) => a.id - b.id);
+  return objet(etat) || bons.length ? { etat: objet(etat) ? etat : {}, vue: objet(vue) ? vue : {}, chats: bons } : null;
 };
+// Deux onglets sur la même discussion : leurs messages se réunissent, aucun n'écrase l'autre.
+// Un message porte un numéro (`i`) depuis qu'il existe ; ceux d'avant se reconnaissent à leur contenu.
+const clesMs = ms => { const n = new Map(); return ms.map(g => { if (g?.i) return 'i' + g.i; const t = JSON.stringify(g), k = (n.get(t) || 0) + 1; n.set(t, k); return k + '#' + t; }); };
+/**
+ * Réunit dans `mien` (la discussion de cette page, changée sur place) ce qu'un autre onglet a écrit (`leur`).
+ * `vif` : une réponse s'écrit ici, elle reste la dernière avec sa question. Pour un même message, la version finie
+ * l'emporte sur celle en cours (`nf`) ; sinon celle d'ici reste.
+ */
+export function fondre(mien, leur, vif = false) {
+  if (!Array.isArray(leur?.ms) || !Array.isArray(mien?.ms)) return mien;
+  const a = mien.ms, ka = clesMs(a), kb = clesMs(leur.ms), ici = new Map(ka.map((k, i) => [k, a[i]])), la = new Set(kb);
+  const miens = new Set(vif ? a.slice(a.at(-2)?.me ? -2 : -1) : []);
+  const r = leur.ms.map((g, i) => { const m = ici.get(kb[i]); return !m ? g : miens.has(m) ? null : m.nf && (!g.nf || String(g.t).length > String(m.t).length) ? g : m; }).filter(Boolean);
+  r.push(...a.filter((g, i) => !la.has(ka[i]) && !miens.has(g)), ...miens);
+  a.splice(0, a.length, ...r);
+  return mien;
+}
 const noter = (etat, chats) => { vuEtat = empreinte(JSON.stringify(etat)); empreintes = new Map(chats.map(c => [c.id, empreinte(JSON.stringify(c))])); };
 
 /**
- * Ouvre le rangement. `etat()` rend l'état à garder ; `plein()` est appelé quand l'appareil refuse d'écrire.
+ * Ouvre le rangement. `etat()` rend l'état à garder ; `plein()` est appelé quand l'appareil refuse d'écrire ;
+ * `occupees()` rend les numéros des discussions dont la réponse s'écrit ici.
  * Rend l'état gardé ({ ...données, chats }), ou null à la première ouverture, et les photos (clé → Blob).
  */
-export async function ouvrir(etat, plein) {
-  lire = etat; alerte = plein;
+export async function ouvrir(etat, plein, occupees = () => []) {
+  lire = etat; alerte = plein; vifs = occupees;
   let S = null, images = new Map();
   try {
     db = await base();
@@ -70,7 +95,7 @@ export function vider(discussionsSeules = false) {
 }
 async function ecrire(discussionsSeules) {
   // Dès qu'il y a des discussions à garder, on demande au navigateur de ne pas les effacer de lui-même quand la place manque.
-  if (!durable && lire()?.chats?.some(c => c.ms.length)) { durable = true; navigator.storage?.persist?.().catch(() => {}); }
+  if (!durable && lire()?.chats?.some(c => c.ms?.length)) { durable = true; navigator.storage?.persist?.().catch(() => {}); }
   const S = lire();
   if (!S) return;
   const { etat, vue } = partager(S);
@@ -83,13 +108,18 @@ async function ecrire(discussionsSeules) {
   const tEtat = JSON.stringify(etat), tVue = JSON.stringify(vue), eEtat = empreinte(tEtat), change = [], vus = new Set();
   for (const c of S.chats) { vus.add(c.id); const e = empreinte(JSON.stringify(c)); if (empreintes.get(c.id) !== e) change.push([c, e]); }
   const partis = [...empreintes.keys()].filter(id => !vus.has(id));
-  const aEtat = !discussionsSeules && eEtat !== vuEtat, aVue = !discussionsSeules && tVue !== vuVue;
+  const aEtat = !discussionsSeules && eEtat !== vuEtat, aVue = !SEUL && !discussionsSeules && tVue !== vuVue;
   if (!aEtat && !aVue && !change.length && !partis.length) return;
   try {
     const t = db.transaction(['etat', 'chats'], 'readwrite'), e = t.objectStore('etat'), c = t.objectStore('chats');
     if (aEtat) e.put(etat, 'etat');
-    if (aVue) e.put(vue, 'vue');
-    for (const [x] of change) c.put(x, x.id);
+    if (aVue) e.put(vue, CADRE);
+    for (const y of change) {
+      // Un autre onglet a écrit cette discussion depuis la dernière lecture : ses messages sont repris avant d'écrire.
+      const [x] = y, la = empreintes.has(x.id) ? await attendre(c.get(x.id)) : null;
+      if (la && empreinte(JSON.stringify(la)) !== empreintes.get(x.id)) { fondre(x, la, vifs().includes(x.id)); y[1] = empreinte(JSON.stringify(x)); }
+      c.put(x, x.id);
+    }
     for (const id of partis) c.delete(id);
     await fini(t);
   } catch (e) { signaler(e); throw e; }
@@ -109,13 +139,14 @@ const signaler = e => { console.error('stock', e); if (Date.now() - dernier > 60
  * Un autre onglet a écrit : rend l'état à jour. Les discussions changées ici sont d'abord écrites, puis tout est
  * relu ; la discussion dont la réponse est en cours (`occupee`) et la vue de cet onglet restent celles d'ici.
  */
-export async function relire(S, occupee) {
+/** `occupees` : les discussions qui répondent ici ; leur version de cette page reste la bonne. */
+export async function relire(S, occupees = []) {
   if (!db) return null;
   await vider(true);
   const g = await toutLire();
   if (!g) return null;
-  const mienne = S.chats.find(c => c.id === occupee), chats = g.chats.map(c => mienne && c.id === occupee ? mienne : c);
-  if (mienne && !chats.includes(mienne)) chats.push(mienne);
+  const miennes = new Map(S.chats.filter(c => occupees.includes(c.id)).map(c => [c.id, c])), chats = g.chats.map(c => miennes.has(c.id) ? fondre(miennes.get(c.id), c, true) : c);
+  for (const c of miennes.values()) if (!chats.includes(c)) chats.push(c);
   noter(g.etat, g.chats);
   return { ...g.etat, ...partager(S).vue, nid: Math.max(g.etat.nid || 0, S.nid || 0), chats };
 }

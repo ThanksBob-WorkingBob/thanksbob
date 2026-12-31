@@ -1,15 +1,17 @@
 // Applications reliées : MCP (le standard utilisé par ChatGPT), Google et Microsoft.
 // Le navigateur parle directement à chaque service, sans serveur intermédiaire.
-import { L, REGION, VERBES, enumerer, evoque, plat as net } from './langue.js';
+import { HM, L, REGION, VERBES, enumerer, evoque, plat as net } from './langue.js';
 import * as config from './config.js';
+import { ranger } from './rangement.js';
+import { pont } from './dossier.js';
 
 const G = 'https://www.googleapis.com/auth/', MS = 'https://graph.microsoft.com/';
 export const SERVICES = [
   { id: 'gmail', n: 'Gmail', d: L`Lire et envoyer des mails`, type: 'google', genre: 'mail', scope: `${G}gmail.readonly ${G}gmail.compose` },
   { id: 'gagenda', n: L`Google Agenda`, d: L`Voir et ajouter des rendez-vous`, type: 'google', genre: 'agenda', scope: `${G}calendar.events` },
   { id: 'gdrive', n: 'Google Drive', d: L`Trouver et lire vos fichiers`, type: 'google', genre: 'fichiers', scope: `${G}drive.readonly` },
-  { id: 'outlook', n: 'Outlook', d: L`Lire et envoyer des mails`, type: 'microsoft', genre: 'mail', scope: `${MS}${L`Mail.Read ${MS}Mail.Send offline_access`}` },
-  { id: 'oagenda', n: L`Calendrier Outlook`, d: L`Voir et ajouter des rendez-vous`, type: 'microsoft', genre: 'agenda', scope: `${MS}${L`Calendars.ReadWrite offline_access`}` },
+  { id: 'outlook', n: 'Outlook', d: L`Lire et envoyer des mails`, type: 'microsoft', genre: 'mail', scope: `${MS}Mail.Read ${MS}Mail.Send offline_access` },
+  { id: 'oagenda', n: L`Calendrier Outlook`, d: L`Voir et ajouter des rendez-vous`, type: 'microsoft', genre: 'agenda', scope: `${MS}Calendars.ReadWrite offline_access` },
   { id: 'github', n: 'GitHub', d: L`Vos projets de code`, url: 'https://api.githubcopilot.com/mcp/' },
   { id: 'notion', n: 'Notion', d: L`Pages et notes`, url: 'https://mcp.notion.com/mcp', avec: ['google', 'apple', 'microsoft'] },
   { id: 'clickup', n: 'ClickUp', d: L`Tâches et projets`, url: 'https://mcp.clickup.com/mcp', avec: ['google'] },
@@ -17,7 +19,7 @@ export const SERVICES = [
   { id: 'fireflies', n: 'Fireflies', d: L`Comptes rendus de réunion`, url: 'https://api.fireflies.ai/mcp', avec: ['google', 'microsoft'] },
   { id: 'wix', n: 'Wix', d: L`Votre site Internet`, url: 'https://mcp.wix.com/mcp', avec: ['google', 'apple'] },
   { id: 'paypal', n: 'PayPal', d: L`Factures et paiements`, url: 'https://mcp.paypal.com/mcp' },
-  { id: 'hf', n: 'Hugging Face', d: L`Modèles et outils d’IA`, url: 'https://huggingface.co/mcp' },
+  { id: 'hf', n: 'Hugging Face', d: L`Modèles et outils d’IA`, url: 'https://huggingface.co/mcp?login', compte: 1, portee: 'openid profile read-mcp read-repos inference-api' },
 ];
 /** Un compte relie toutes ses applications en une fois. */
 export const COMPTES = { google: { n: 'Google', d: L`Gmail, Agenda et Drive` }, microsoft: { n: 'Microsoft', d: L`Outlook et son calendrier` } };
@@ -28,15 +30,16 @@ const CLE = 'thanksbob-acces', ATTENTE = 'thanksbob-retour';
 const lireTout = () => { try { return JSON.parse(localStorage.getItem(CLE)) || {}; } catch { return {}; } };
 let qui = 1;
 const acces = () => lireTout()[qui] || {};
-const ecrire = (id, v, profil = qui) => { const t = lireTout(); t[profil] ||= {}; if (v) t[profil][id] = v; else delete t[profil][id]; localStorage.setItem(CLE, JSON.stringify(t)); };
+const ecrire = (id, v, profil = qui) => { const t = lireTout(); t[profil] ||= {}; if (v) t[profil][id] = v; else delete t[profil][id]; ranger(CLE, JSON.stringify(t)); };
 export const profil = id => { qui = id; };
-export const oublierProfil = id => { const t = lireTout(); delete t[id]; localStorage.setItem(CLE, JSON.stringify(t)); };
+export const oublierProfil = id => { const t = lireTout(); delete t[id]; ranger(CLE, JSON.stringify(t)); };
 export const toutOublier = () => { localStorage.removeItem(CLE); localStorage.removeItem(ATTENTE); sessions.clear(); cache.clear(); };
 export const liste = () => [...SERVICES, ...Object.values(acces()).filter(a => a.perso).map(a => a.perso)];
 /** Clé d'un service, donnée par la personne. */
 export const cleDe = id => acces()[id]?.cle || '';
 export const poserCle = (id, cle, profil) => { sessions.delete((profil || qui) + id); cache.delete((profil || qui) + id); ecrire(id, { cle }, profil); };
-export const relie = id => !!acces()[id];
+// `compte` : ce service répond aussi sans connexion, mais ce n'est pas être relié. Seul un accès avec une clé compte.
+export const relie = id => { const a = acces()[id]; return !!a && !(!a.cle && SERVICES.find(s => s.id === id)?.compte); };
 export const relies = () => liste().filter(s => relie(s.id));
 export const service = id => id === 'appareil' ? APPAREIL : liste().find(s => s.id === id);
 
@@ -52,13 +55,19 @@ const formulaire = (url, o) => json(url, { method: 'POST', headers: { 'Content-T
 
 const partir = (url, params, garde) => {
   const etat = (config.NATIF ? 'apple.' : '') + alea();
-  localStorage.setItem(ATTENTE, JSON.stringify({ ...garde, etat, profil: qui, le: Date.now() }));
+  ranger(ATTENTE, JSON.stringify({ ...garde, etat, profil: qui, le: Date.now() }));
   const u = new URL(sur(url));
   for (const [k, v] of Object.entries({ ...params, state: etat, redirect_uri: retour() })) if (v) u.searchParams.set(k, v);
-  if (config.APPLE) webkit.messageHandlers.thanksbob.postMessage({ connexion: u.href });
-  else location.assign(u.href);
+  aller(u.href);
 };
+const aller = u => config.APPLE ? webkit.messageHandlers.thanksbob.postMessage({ connexion: u }) : location.assign(u);
 
+/** OpenRouter donne lui-même une clé après la connexion : rien à copier. */
+export async function relierOpenRouter() {
+  const verif = alea(), etat = (config.NATIF ? 'apple.' : '') + alea();
+  ranger(ATTENTE, JSON.stringify({ pro: 'openrouter', verif, etat, profil: qui, le: Date.now() }));
+  aller(`https://openrouter.ai/auth?${new URLSearchParams({ callback_url: retour() + '?state=' + etat, code_challenge: await empreinte(verif), code_challenge_method: 'S256' })}`);
+}
 const essayer = async liste => { for (const u of liste) try { return await json(u); } catch {} return null; };
 async function decouvrir(url, www) {
   const u = new URL(url), chemin = u.pathname.replace(/\/$/, '');
@@ -71,12 +80,39 @@ async function decouvrir(url, www) {
 }
 
 export const identifiant = type => (type === 'google' ? config.GOOGLE || localStorage.getItem('thanksbob-google') : config.MICROSOFT || localStorage.getItem('thanksbob-microsoft')) || '';
-export const donnerIdentifiant = (type, v) => localStorage.setItem('thanksbob-' + type, v);
+export const donnerIdentifiant = (type, v) => ranger('thanksbob-' + type, v);
 
 /** Relie d'un coup les applications d'un compte Google ou Microsoft. `encore` : simple renouvellement de l'accord. */
+/** Un accès Google dure une heure. Au message suivant, une petite fenêtre le renouvelle sans rien demander, puis se ferme. À appeler pendant un clic : le navigateur bloque les fenêtres ouvertes seules. */
+const BIS = 'thanksbob-bis', suites = new Map();
+export function prolonger(s) {
+  const a = s && acces()[s.id], k = qui + 'google';
+  if (config.NATIF || s?.type !== 'google' || !a?.fin || a.fin > Date.now() + 120000 || a.suite || suites.has(k)) return;
+  const p = qui, ids = SERVICES.filter(x => x.type === 'google' && relie(x.id)), etat = 'bis.' + alea(), u = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+  for (const [n, v] of Object.entries({ client_id: identifiant('google'), response_type: 'token', scope: [...new Set(ids.flatMap(x => x.scope.split(' ')))].join(' '), prompt: 'none', login_hint: a.mail, state: etat, redirect_uri: retour() })) if (v) u.searchParams.set(n, v);
+  if (!window.open(u.href, 'thanksbob-bis', 'popup,width=420,height=480')) return;
+  const fait = new Promise((ok, non) => {
+    const fin = f => { clearTimeout(tt); window.removeEventListener('storage', vu); localStorage.removeItem(BIS); f(); };
+    const vu = e => {
+      if (e.key !== BIS || !e.newValue) return;
+      const h = new URLSearchParams(e.newValue); if (h.get('state') !== etat) return;
+      const t = h.get('access_token'); if (!t) return fin(() => non(new Error('reconnecter')));
+      const n = { cle: t, fin: Date.now() + (+h.get('expires_in') || 3600) * 1000 - 60000, mail: a.mail };
+      for (const x of ids) if (lireTout()[p]?.[x.id]) ecrire(x.id, n, p);
+      fin(() => ok(t));
+    }, tt = setTimeout(() => fin(() => non(new Error('reconnecter'))), 15000);
+    window.addEventListener('storage', vu);
+  });
+  suites.set(k, fait); fait.catch(() => {}).finally(() => suites.delete(k));
+}
+/** L'adresse du compte Google relié, gardée ici : Google sait alors lequel prolonger quand il y en a plusieurs. */
+async function adresseGoogle(t, l) {
+  const o = { headers: { Authorization: 'Bearer ' + t } }, a = id => l.some(x => x.id === id);
+  try { return a('gmail') ? (await json(GM + 'profile', o)).emailAddress : a('gdrive') ? (await json('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)', o)).user.emailAddress : ''; } catch (e) { console.warn(e.message); return ''; }
+}
 export async function relierCompte(type, encore) {
   const l = SERVICES.filter(x => x.type === type && (!encore || relie(x.id)));
-  const ids = l.map(x => x.id), client = identifiant(type), scope = [...new Set(l.flatMap(x => x.scope.split(' ')))].join(' '), choix = encore ? {} : { prompt: 'select_account' };
+  const ids = l.map(x => x.id), client = identifiant(type), scope = [...new Set(l.flatMap(x => x.scope.split(' ')))].join(' '), mail = l.map(x => acces()[x.id]?.mail).find(Boolean), choix = encore ? { login_hint: mail } : { prompt: 'select_account' };
   // Google n'accepte pas PKCE sans secret pour un site : jeton d'une heure, sans renouvellement.
   if (type === 'google') return partir('https://accounts.google.com/o/oauth2/v2/auth', { client_id: client, response_type: 'token', scope, ...choix }, { ids });
   const base = 'https://login.microsoftonline.com/common/oauth2/v2.0/', verif = alea();
@@ -91,14 +127,14 @@ export async function relier(s, cle) {
   const r = await mcpBrut(s.url, cle, 'initialize', INIT, {});
   if (r.ok) { r.body?.cancel(); ecrire(s.id, { cle, perso }); sessions.delete(qui + s.id); cache.delete(qui + s.id); return true; }
   if (r.status !== 401 || cle) throw new Error('HTTP ' + r.status);
-  const { m, ressource, portee } = await decouvrir(s.url, r.headers.get('www-authenticate'));
+  const { m, ressource, portee: tout } = await decouvrir(s.url, r.headers.get('www-authenticate')), portee = s.portee || tout;
   if (!m.registration_endpoint) throw new Error('inscription');
   const c = await json(sur(m.registration_endpoint), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client_name: 'Thanks Bob', client_uri: retour(), redirect_uris: [retour()], grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'], token_endpoint_auth_method: 'none' }) });
   partir(m.authorization_endpoint, { client_id: c.client_id, scope: portee, resource: ressource, ...defi }, { id: s.id, perso, verif, client: c.client_id, jeton: sur(m.token_endpoint), ressource, emetteur: m.issuer });
   return false;
 }
 
-const range = (g, t) => ({ perso: g.perso, client: g.client, jeton: g.jeton, ressource: g.ressource, portee: g.portee, cle: t.access_token, suite: t.refresh_token || g.suite, fin: t.expires_in ? Date.now() + t.expires_in * 1000 - 60000 : 0 });
+const range = (g, t) => ({ ...g.sans ? { sans: g.sans } : {}, perso: g.perso, client: g.client, jeton: g.jeton, ressource: g.ressource, portee: g.portee, cle: t.access_token, suite: t.refresh_token || g.suite, fin: t.expires_in ? Date.now() + t.expires_in * 1000 - 60000 : 0 });
 
 /** À l'ouverture : termine une connexion en cours. Renvoie { nom } ou { erreur }, ou null. */
 export async function terminer() {
@@ -110,6 +146,12 @@ export async function terminer() {
   localStorage.removeItem(ATTENTE);
   if (!g || g.etat !== o('state') || Date.now() - g.le > 9e5 || g.emetteur && o('iss') && o('iss') !== g.emetteur) return { erreur: L`Connexion interrompue. Recommencez.` };
   qui = g.profil;
+  if (g.pro) try {
+    if (!o('code')) throw new Error(o('error'));
+    const r = await json('https://openrouter.ai/api/v1/auth/keys', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: o('code'), code_verifier: g.verif, code_challenge_method: 'S256' }) });
+    if (!r.key) throw new Error('cle');
+    return { pro: g.pro, cle: r.key, p: g.profil };
+  } catch (e) { console.error(e.message); return { pro: g.pro, erreur: L`La connexion n’a pas abouti. Recommencez.` }; }
   const l = g.ids ? SERVICES.filter(x => g.ids.includes(x.id)) : [g.perso || SERVICES.find(x => x.id === g.id)], s = g.ids ? COMPTES[l[0].type] : l[0];
   if (o('error')) return { erreur: L`${s.n} n’a pas été relié.` };
   try {
@@ -119,11 +161,17 @@ export async function terminer() {
     const court = x => x.replace(MS, '').toLowerCase(), recus = t.scope?.split(' ').map(court);
     const ok = g.ids && recus ? l.filter(x => x.scope.split(' ').every(y => y === 'offline_access' || recus.includes(court(y)))) : l;
     if (!ok.length) return { erreur: L`${s.n} n’a donné accès à aucune application.` };
-    for (const x of ok) ecrire(x.id, range(g, t));
+    const mail = l[0].type === 'google' ? await adresseGoogle(t.access_token, ok) : '';
+    for (const x of ok) ecrire(x.id, { ...range(g, t), ...mail ? { mail } : {} });
     return { nom: enumerer(ok.map(x => x.n)), n: ok.length };
   } catch (e) { console.error(e); return { erreur: L`${s.n} n’a pas répondu. Recommencez.` }; }
 }
 
+/** Un serveur MCP lancé par une commande, sur cet ordinateur (bureau/machine.js). */
+export const poserLocal = (id, n, cmd) => { const s = { id: 'x' + id, n, d: cmd, local: id, perso: 1 }; ecrire(s.id, { perso: s }); return s; };
+/** Tous les outils d'un serveur, avec ceux que la personne a coupés : [{ name, titre, description, lecture, on }]. */
+export async function tousOutils(s) { cache.delete(qui + s.id); const l = []; let c; do { const r = await mcp(s, 'tools/list', c ? { cursor: c } : {}); l.push(...r.tools); c = r.nextCursor; } while (c && l.length < 200); const sans = acces()[s.id]?.sans || []; return l.map(o => ({ name: o.name, titre: o.annotations?.title || o.title || o.name.replace(/[_-]+/g, ' '), description: (o.description || '').slice(0, 200), lecture: o.annotations?.readOnlyHint === true, on: !sans.includes(o.name) })); }
+export function couperOutil(id, nom, on) { const a = acces()[id]; if (!a) return; const s = new Set(a.sans || []); on ? s.delete(nom) : s.add(nom); ecrire(id, { ...a, sans: [...s] }); }
 export const delier = id => { sessions.delete(qui + id); cache.delete(qui + id); ecrire(id); };
 
 const renouvellements = {};
@@ -132,6 +180,7 @@ async function cle(s, force) {
   const a = acces()[s.id];
   if (!a) throw new Error('reconnecter');
   if (!force && (!a.fin || a.fin > Date.now())) return a.cle;
+  if (s.type === 'google' && suites.has(qui + 'google')) return suites.get(qui + 'google');
   if (!a.suite || !a.jeton) throw new Error('reconnecter');
   const p = qui;
   return renouvellements[p + s.id] ||= formulaire(a.jeton, { grant_type: 'refresh_token', refresh_token: a.suite, client_id: a.client, ...a.ressource ? { resource: a.ressource } : {}, ...a.portee ? { scope: a.portee } : {} })
@@ -169,6 +218,7 @@ const reponseMcp = async r => {
   return r.json();
 };
 export async function mcp(s, method, params, signal, essai = 0) {
+  if (s.local) return pont('mcpdit', s.local, method, params);
   const k = qui + s.id, jeton = await cle(s, essai === 1);
   let ss = sessions.get(k);
   if (!ss) {
@@ -221,7 +271,7 @@ const appel = async (s, url, o = {}, signal, essai = 0, brut) => {
   return brut ? r.blob() : r.status === 202 || r.status === 204 ? null : r.json();
 };
 const nuHtml = h => { const d = new DOMParser().parseFromString(h, 'text/html'); d.querySelectorAll('style,script,head').forEach(x => x.remove()); return d.body.textContent.replace(/[ \t\u00a0]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim(); };
-const quand = d => new Date(d).toLocaleString(REGION, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const quand = d => new Date(d).toLocaleString(REGION, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', ...HM() });
 const jour = d => new Date(d + 'T12:00').toLocaleDateString(REGION, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 const dateOk = t => { const d = new Date(t); if (isNaN(d)) throw new Error(L`Date illisible : ${t}`); return d; };
 const finDe = a => a.fin ? dateOk(a.fin) : new Date(+dateOk(a.debut) + 36e5);
@@ -318,6 +368,7 @@ export async function outils(s, demande, max, signal) {
     do { const r = await mcp(s, 'tools/list', curseur ? { cursor: curseur } : {}, signal); l.push(...r.tools); curseur = r.nextCursor; } while (curseur && l.length < 200);
     cache.set(qui + s.id, l);
   }
+  const sans = acces()[s.id]?.sans; if (sans?.length) l = l.filter(o => !sans.includes(o.name));
   const mots = net(demande).split(/[^a-z0-9]+/).filter(x => x.length > 3);
   const note = o => { const t = net(o.name + ' ' + (o.description || '').slice(0, 400)); return mots.reduce((n, m) => n + (t.includes(m) ? 2 : 0) + (Object.entries(VERBES).some(([f, e]) => m.startsWith(f) && net(o.name).includes(e)) ? 4 : 0), /search|list|fetch|get/.test(o.name) ? 1.5 : 0); };
   return l.map(o => [note(o), o]).sort((a, b) => b[0] - a[0]).slice(0, max).map(([, o]) => ({ name: o.name, titre: o.annotations?.title || o.title || o.name.replace(/[_-]+/g, ' '), description: (o.description || '').slice(0, 300), lecture: o.annotations?.readOnlyHint === true && o.annotations?.destructiveHint !== true, schema: simplifier(o.inputSchema) }));

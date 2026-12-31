@@ -11,9 +11,9 @@ Aucune clé secrète ne doit être écrite dans ce dépôt : il est public.
 1. Ouvrez https://supabase.com, créez un compte, puis un projet nommé « Thanks Bob », région **Europe**.
 2. Dans « Project Settings », « API Keys », notez l'**adresse du projet** (`https://xxxx.supabase.co`) et la clé **publishable** (`sb_publishable_…`). Ces deux valeurs sont publiques.
 3. Dans « Authentication », « URL Configuration » :
-   - « Site URL » : `https://mcofirty.github.io/thanksbob/`
+   - « Site URL » : `https://app.thanksbob.app/`
    - « Redirect URLs » : ajoutez la même adresse.
-   - Pour l'application de bureau, ajoutez aussi `https://mcofirty.github.io/thanksbob/**`. Le site y reçoit la réponse et ouvre l'application.
+   - Pour l'application de bureau, ajoutez aussi `https://app.thanksbob.app/**`. Le site y reçoit la réponse et ouvre l'application.
 
 Un projet gratuit se met en pause après une semaine sans visite. Pour un vrai lancement, comptez 25 $ par mois.
 
@@ -21,10 +21,14 @@ Un projet gratuit se met en pause après une semaine sans visite. Pour un vrai l
 
 Le mail contient un code à 6 chiffres et un bouton : les deux marchent. Le bouton n'est accepté que dans le navigateur où le code a été demandé, pour cette adresse et pendant une heure : ailleurs, l'application demande le code.
 
-1. « Authentication », « Emails » : ouvrez le modèle **Magic Link**.
+1. « Authentication », « Emails » : ouvrez le modèle **Confirm signup** (premier mail, à l'inscription).
+   - « Subject » : `Bienvenue chez Bob : votre code`
+   - « Body » : remplacez tout par le contenu de [`supabase/mails/inscription.html`](supabase/mails/inscription.html).
+2. Ouvrez le modèle **Magic Link** (les connexions suivantes).
    - « Subject » : `Votre code Thanks Bob`
    - « Body » : remplacez tout par le contenu de [`supabase/mails/connexion.html`](supabase/mails/connexion.html).
-2. Faites la même chose dans le modèle **Confirm signup**.
+
+   Les images de ces mails sont sur le site (`site/img/mail/`, dépôt `thanksbob-site`).
 3. Pour que tout le monde reçoive ce mail, reliez votre propre service d'envoi (« SMTP Settings ») : Brevo ou Resend ont une offre gratuite. Vous y choisissez aussi le nom et l'adresse de l'expéditeur. Sans lui, Supabase n'écrit qu'aux membres du projet, et très peu par heure.
 
 ## 3. Installer la suppression de compte et le back office
@@ -74,7 +78,7 @@ Il faut un compte développeur Apple, 99 $ par an. Dans Supabase, « Sign In / P
 
 Chaque personne peut l'activer dans « Paramètres », « Compte », « Synchronisation ». Elle est éteinte au départ, et la ligne n'apparaît qu'une fois la table installée.
 
-Pour l'installer : dans Supabase, « SQL Editor », collez le contenu de [`supabase/migrations/20261227120000_synchro.sql`](supabase/migrations/20261227120000_synchro.sql), puis « Run ».
+Pour l'installer : dans Supabase, « SQL Editor », collez le contenu de [`supabase/installer.sql`](supabase/installer.sql) (il installe aussi la suppression de compte et le back office), puis « Run ».
 
 - Voyagent : souvenirs, discussions, textes des documents joints et réglages de Bob. Restent sur l'appareil : IA installées, photos, clés, accès aux applications, profils des enfants.
 - L'appareil chiffre tout (AES-256-GCM) avec un code de 20 caractères tiré au hasard. Supabase ne reçoit jamais ce code : ni vous ni Supabase ne pouvez lire la copie, ni la rouvrir si le code est perdu.
@@ -83,6 +87,15 @@ Pour l'installer : dans Supabase, « SQL Editor », collez le contenu de [`supab
 - La base gratuite de Supabase est limitée en taille : surveillez-la dans « Reports » si beaucoup de personnes l'activent.
 
 Le code est dans `docs/js/synchro.js`. `node essais/synchro.mjs` le vérifie.
+
+## 9. Mot de passe et double authentification
+
+Tout se passe dans « Paramètres », « Compte ». Les deux sont facultatifs : la connexion par mail reste.
+
+- **Mot de passe** : la personne en choisit un une fois connectée, dix caractères au moins. Dans Supabase, « Authentication », « Sign In / Providers », « Email » : laissez le fournisseur activé, mettez « Minimum password length » à 10, et activez « Secure password change » (un code par mail est alors demandé si la connexion a plus de 24 heures). Pour ce code, le modèle de mail **Reauthentication** doit contenir `{{ .Token }}`.
+- **Double authentification** : le code d'une application du téléphone. Dans « Authentication », « Multi-Factor », activez « TOTP ».
+- Pour que la base refuse aussi une session sans ce code, collez de nouveau [`supabase/installer.sql`](supabase/installer.sql) dans « SQL Editor », puis « Run ».
+- Une personne a perdu son téléphone et sa clé : vérifiez que c'est bien elle, puis, dans « SQL Editor » : `delete from auth.mfa_factors where user_id = (select id from auth.users where email = '…');`. Elle se reconnecte par mail et peut réactiver la protection.
 
 ## L'abonnement
 

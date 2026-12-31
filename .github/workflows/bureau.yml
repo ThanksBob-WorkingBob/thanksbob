@@ -1,0 +1,260 @@
+name: Application de bureau
+# Fabrique, installe et essaie l'application : Electron pour Windows et Linux (bureau/), Xcode pour Mac (apple/).
+# Sur main, une nouvelle version de l'une ou de l'autre dans docs/js/config.js les publie dans les « Releases ».
+# Signature : elle se fait seule dès que les secrets de bureau/SIGNATURE.md existent. Sans eux, rien ne change.
+permissions:
+  contents: read
+on:
+  push:
+    branches: [main, 'claude/lucid-curie-wlj77y']
+    paths: ['bureau/**', 'apple/**', 'docs/js/config.js', '.github/workflows/bureau.yml']
+  workflow_dispatch:
+    inputs:
+      mac_seul: { type: boolean, default: false, description: Fabriquer et essayer le Mac seulement }
+      avance: { type: boolean, default: false, description: Publier en avant-première (sur main ou sur une branche) }
+concurrency: { group: "bureau-${{ github.ref == 'refs/heads/main' && 'main' || github.sha }}" }
+# Avant-première : « 2.5.0-avance.12 ». Seules les personnes qui ont choisi ce canal dans les paramètres la reçoivent.
+env: { AVANCE: "${{ inputs.avance && github.run_number || '' }}" }
+jobs:
+  paquet:
+    if: ${{ !inputs.mac_seul }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, nom: Windows, ext: exe }
+          - { os: ubuntu-latest, nom: Linux, ext: deb }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults: { run: { shell: bash, working-directory: bureau } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci && node node_modules/electron/install.js
+      - name: Fabriquer le paquet, signé si les secrets existent
+        env:
+          # Windows, par Azure Artifact Signing (bureau/SIGNATURE.md).
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          AZURE_COMPTE: ${{ vars.AZURE_COMPTE }}
+          AZURE_PROFIL: ${{ vars.AZURE_PROFIL }}
+          AZURE_ADRESSE: ${{ vars.AZURE_ADRESSE }}
+          AZURE_EDITEUR: ${{ vars.AZURE_EDITEUR }}
+          # Windows, par un certificat en fichier .pfx (en base64), si l'autorité en fournit un.
+          WINDOWS_CERTIFICAT: ${{ secrets.WINDOWS_CERTIFICAT }}
+          WINDOWS_CERTIFICAT_MDP: ${{ secrets.WINDOWS_CERTIFICAT_MDP }}
+        run: |
+          OPTIONS=()
+          if [ "${{ matrix.nom }}" = Windows ] && [ -n "$AZURE_COMPTE" ] && [ -n "$AZURE_CLIENT_SECRET" ]; then
+            OPTIONS+=("-c.win.azureSignOptions.codeSigningAccountName=$AZURE_COMPTE" "-c.win.azureSignOptions.certificateProfileName=$AZURE_PROFIL" "-c.win.azureSignOptions.endpoint=$AZURE_ADRESSE" "-c.win.azureSignOptions.publisherName=$AZURE_EDITEUR")
+            echo "SIGNE=1" >> "$GITHUB_ENV"
+          elif [ "${{ matrix.nom }}" = Windows ] && [ -n "$WINDOWS_CERTIFICAT" ]; then
+            export WIN_CSC_LINK="$WINDOWS_CERTIFICAT" WIN_CSC_KEY_PASSWORD="$WINDOWS_CERTIFICAT_MDP"
+            echo "SIGNE=1" >> "$GITHUB_ENV"
+          fi
+          npm run paquet -- "${OPTIONS[@]}"
+          npm run paquet:working -- "${OPTIONS[@]}"
+      - name: Vérifier la signature Windows
+        if: matrix.nom == 'Windows' && env.SIGNE == '1'
+        shell: pwsh
+        run: |
+          foreach ($f in 'ThanksBob', 'WorkingBob') {
+            $s = Get-AuthenticodeSignature "sortie/$f-Windows.exe"
+            if ($s.Status -ne 'Valid') { throw "Signature Windows de $f : $($s.Status)" }
+            Write-Output "::notice::Windows : $f signé par $($s.SignerCertificate.Subject)"
+          }
+      - name: Installer comme une personne
+        run: |
+          case "${{ matrix.nom }}" in
+            # Par l'installeur japonais, comme depuis la page japonaise du site : il doit noter sa langue.
+            Windows) node variantes.js; powershell -Command "Start-Process -Wait sortie/ThanksBob-Beta-Windows-ja.exe -ArgumentList '/S'"
+              A=$(find "$LOCALAPPDATA/Programs" -name "Thanks Bob.exe" | head -1); L="$(dirname "$A")/langue"; test "$(cat "$L")" = ja; rm "$L"; A=$(cygpath -w "$A") ;;
+            Linux) node variantes.js; sudo apt-get update -qq; sudo apt-get install -y -qq ./sortie/ThanksBob-Linux-ja.deb xvfb > /dev/null; A="/opt/Thanks Bob/thanks-bob"; L="/opt/Thanks Bob/langue"; test "$(cat "$L")" = ja; sudo rm "$L" ;;
+          esac
+          rm sortie/*-{fr,en,es,de,ja,ko}.*; test ! -e "$(dirname "$L")/resources/docs/js/langues"
+          test -f "$A"; echo "THANKSBOB_APP=$A" >> "$GITHUB_ENV"
+          echo "::notice::${{ matrix.nom }} : $(du -m sortie/ThanksBob-* | awk '{print $1" Mo"}' | head -1)"
+      - name: Essayer le dossier
+        env: { THANKSBOB_APP: '' }
+        run: |
+          ${{ matrix.nom == 'Linux' && 'xvfb-run -a' || '' }} node essai.js
+          ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-code.js
+          ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-voix.js
+          ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-reglages.js
+          ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-accord.js
+          ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-ensemble.js
+          ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-editeur.js
+          ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-agents.js
+          ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-navigateur.js
+          ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-contexte.js
+          ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-cote.js
+          ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-retours.js
+          ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-abonnement.js
+          ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-messages.js
+          ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-attente.js
+          ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-carte.js
+      - name: Essayer l'application installée, avec une vraie IA
+        env: { IA: 1 }
+        run: ${{ matrix.nom == 'Linux' && 'xvfb-run -a' || '' }} node essai.js
+      - name: Essayer la mise à jour
+        # En administrateur sur Linux : personne n'est là pour taper le mot de passe.
+        run: ${{ matrix.nom == 'Linux' && 'sudo env "PATH=$PATH" "THANKSBOB_APP=$THANKSBOB_APP" xvfb-run -a' || '' }} node essai-maj.js
+      - name: Essayer Working Bob, installé à côté de Thanks Bob
+        run: |
+          case "${{ matrix.nom }}" in
+            Windows) powershell -Command "Start-Process -Wait sortie/WorkingBob-Windows.exe -ArgumentList '/S'"
+              W=$(find "$LOCALAPPDATA/Programs" -name "Working Bob.exe" | head -1); W=$(cygpath -w "$W") ;;
+            Linux) sudo apt-get -o DPkg::Lock::Timeout=180 install -y -qq ./sortie/WorkingBob-Linux.deb > /dev/null; W="/opt/Working Bob/working-bob" ;;
+          esac
+          test -f "$W"; test -f "$THANKSBOB_APP"; export WORKINGBOB_APP="$W"
+          ${{ matrix.nom == 'Linux' && 'xvfb-run -a' || '' }} node essai-wb.js
+          ${{ matrix.nom == 'Linux' && 'sudo env "PATH=$PATH" "THANKSBOB_APP=$W" xvfb-run -a' || 'THANKSBOB_APP="$W"' }} node essai-maj.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ThanksBob-${{ matrix.nom }}
+          if-no-files-found: error
+          path: |
+            bureau/sortie/ThanksBob-${{ matrix.nom }}.${{ matrix.ext }}
+            bureau/sortie/WorkingBob-${{ matrix.nom }}.${{ matrix.ext }}
+            bureau/sortie/latest*.yml
+            bureau/sortie/workingbob*.yml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'photos-${{ matrix.nom }}', path: bureau/sortie/photos }
+  mac:
+    # Sur Mac, l'application est Working Bob seul : elle porte son numéro (VERSION_WB). Le fichier garde son nom, ThanksBob-Mac.dmg : les boutons du site le lisent.
+    # En pause (demande du propriétaire) tant que le compte Apple Developer n'est pas payé : attendre un Mac libre retarde tout le reste.
+    # Windows et Linux sortent sans lui, avec le dernier fichier Mac publié. À la main : « Run workflow », case « Mac seulement ».
+    # Pour reprendre à chaque version : retirer la ligne « if » qui suit.
+    if: ${{ inputs.mac_seul }}
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults: { run: { working-directory: apple } }
+    env:
+      # Signature et notarisation Apple, si les secrets existent (bureau/SIGNATURE.md). Sans eux : signature locale, comme avant.
+      MAC_CERTIFICAT: ${{ secrets.MAC_CERTIFICAT }}
+      MAC_CERTIFICAT_MDP: ${{ secrets.MAC_CERTIFICAT_MDP }}
+      MAC_EQUIPE: ${{ secrets.MAC_EQUIPE }}
+      APPLE_CLE: ${{ secrets.APPLE_CLE }}
+      APPLE_CLE_ID: ${{ secrets.APPLE_CLE_ID }}
+      APPLE_EMETTEUR: ${{ secrets.APPLE_EMETTEUR }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Poser le certificat Apple dans un trousseau provisoire
+        if: env.MAC_CERTIFICAT != ''
+        run: |
+          T="$RUNNER_TEMP/signature.keychain-db"; M=$(uuidgen)
+          echo "$MAC_CERTIFICAT" | base64 --decode > "$RUNNER_TEMP/certificat.p12"
+          security create-keychain -p "$M" "$T"; security set-keychain-settings -lut 21600 "$T"; security unlock-keychain -p "$M" "$T"
+          security import "$RUNNER_TEMP/certificat.p12" -P "$MAC_CERTIFICAT_MDP" -A -t cert -f pkcs12 -k "$T"
+          security set-key-partition-list -S apple-tool:,apple: -k "$M" "$T" > /dev/null
+          security list-keychain -d user -s "$T"
+          rm "$RUNNER_TEMP/certificat.p12"
+      - name: Compiler avec Xcode
+        run: |
+          V=$(node ../bureau/version.js wb)
+          if [ -n "$MAC_CERTIFICAT" ]; then SIGNATURE=("CODE_SIGN_IDENTITY=Developer ID Application" "DEVELOPMENT_TEAM=$MAC_EQUIPE" ENABLE_HARDENED_RUNTIME=YES OTHER_CODE_SIGN_FLAGS=--timestamp CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO); else SIGNATURE=(CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=); fi
+          xcodebuild -project ThanksBob.xcodeproj -scheme ThanksBob -configuration Release -destination 'generic/platform=macOS' -derivedDataPath build MARKETING_VERSION=$V CURRENT_PROJECT_VERSION=$V CODE_SIGN_STYLE=Manual "${SIGNATURE[@]}" build > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head -80 | sed 's/^/::error::/'; tail -5 build.log; exit 1; }
+          grep -E "warning:.*\.swift|\.swift.*warning:" build.log | sort -u | head -8 | sed 's/^/::warning::/' || true
+      - name: Fabriquer le .dmg et installer comme une personne
+        run: |
+          if [ -n "$MAC_CERTIFICAT" ]; then # Apple veut que chaque morceau de Sparkle porte la même signature que l'application.
+            A=build/Build/Products/Release/ThanksBob.app; S=$A/Contents/Frameworks/Sparkle.framework/Versions/B; DROITS=$(mktemp); codesign -d --entitlements "$DROITS" --xml "$A"
+            for x in XPCServices/Installer.xpc XPCServices/Downloader.xpc Autoupdate Updater.app; do codesign --force --options runtime --timestamp --preserve-metadata=entitlements --sign "Developer ID Application" "$S/$x"; done
+            codesign --force --options runtime --timestamp --sign "Developer ID Application" "$A/Contents/Frameworks/Sparkle.framework"
+            codesign --force --options runtime --timestamp --entitlements "$DROITS" --sign "Developer ID Application" "$A"
+          fi
+          mkdir -p sortie/image && cp -R "build/Build/Products/Release/ThanksBob.app" "sortie/image/Working Bob.app" && ln -s /Applications sortie/image/Applications
+          hdiutil create -volname "Working Bob" -srcfolder sortie/image -format UDZO -ov sortie/ThanksBob-Mac.dmg > /dev/null
+          hdiutil attach sortie/ThanksBob-Mac.dmg -nobrowse -mountpoint /tmp/bob; cp -R "/tmp/bob/Working Bob.app" /Applications/; hdiutil detach /tmp/bob
+          codesign --verify --deep --strict "/Applications/Working Bob.app"
+          echo "::notice::Mac : $(du -m sortie/ThanksBob-Mac.dmg | cut -f1) Mo, $(lipo -archs "/Applications/Working Bob.app/Contents/MacOS/ThanksBob"), signature locale valide"
+          D=$(codesign -d --entitlements - "/Applications/Working Bob.app" 2>/dev/null)
+          X="/Applications/Working Bob.app/Contents/XPCServices/Service.xpc"; [ -d "$X" ] || { echo "::error::service de Working Bob absent"; exit 1; }
+          codesign -d --entitlements - "$X" 2>/dev/null | grep -q app-sandbox && { echo "::error::le service ne doit pas être dans le bac à sable"; exit 1; }
+          for e in app-sandbox network.client network.server files.user-selected.read-write mach-lookup; do [[ "$D" == *$e* ]] || { echo "::error::droit manquant : $e"; exit 1; }; done
+      - name: Essayer les règles de Working Bob
+        run: swift test --package-path Atelier
+      - name: Essayer Working Bob
+        run: ./essai-code.sh
+      - name: Essayer, avec une vraie IA
+        run: ./essai.sh
+      - name: Essayer la mise à jour
+        run: ./essai-maj.sh
+      - name: Signer le .dmg et le faire valider par Apple
+        if: env.MAC_CERTIFICAT != '' && env.APPLE_CLE != ''
+        run: |
+          codesign --sign "Developer ID Application" --timestamp sortie/ThanksBob-Mac.dmg
+          echo "$APPLE_CLE" | base64 --decode > "$RUNNER_TEMP/cle.p8"
+          xcrun notarytool submit sortie/ThanksBob-Mac.dmg --key "$RUNNER_TEMP/cle.p8" --key-id "$APPLE_CLE_ID" --issuer "$APPLE_EMETTEUR" --wait | tee notarisation.log
+          rm "$RUNNER_TEMP/cle.p8"
+          grep -q "status: Accepted" notarisation.log
+          xcrun stapler staple sortie/ThanksBob-Mac.dmg
+          spctl --assess --type open --context context:primary-signature --verbose sortie/ThanksBob-Mac.dmg
+          echo "::notice::Mac : signé et validé par Apple"
+      - name: Signer la mise à jour
+        # Après Apple, qui modifie le fichier. Sans la clé privée (secret SPARKLE_CLE), le .dmg se publie, mais les Mac installés ne se mettent pas à jour seuls.
+        env: { CLE: '${{ secrets.SPARKLE_CLE }}' }
+        run: |
+          [ -n "$CLE" ] || { echo "::warning::Pas de secret SPARKLE_CLE : pas de mise à jour automatique pour Mac"; exit 0; }
+          V=$(node ../bureau/version.js wb); umask 077; printf %s "$CLE" > "$RUNNER_TEMP/cle"
+          node -e 'const c=require("crypto"),f=require("fs"),d=Buffer.from(f.readFileSync(process.argv[1],"utf8").trim(),"base64"),k=c.createPrivateKey({key:Buffer.concat([Buffer.from("302e020100300506032b657004220420","hex"),d]),format:"der",type:"pkcs8"}),x=Buffer.from(c.createPublicKey(k).export({format:"jwk"}).x,"base64url").toString("base64");if(!f.readFileSync("Mac-Info.plist","utf8").includes(x)){console.log("::error::SPARKLE_CLE ne correspond pas à Mac-Info.plist");process.exit(1)}' "$RUNNER_TEMP/cle"
+          ./flux.sh sortie/ThanksBob-Mac.dmg "$V" "https://github.com/mcofirty/thanksbob/releases/download/$(node ../bureau/version.js marque)/ThanksBob-Mac.dmg" "$RUNNER_TEMP/cle" > sortie/appcast.xml; rm "$RUNNER_TEMP/cle"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ThanksBob-Mac
+          if-no-files-found: error
+          path: |
+            apple/sortie/ThanksBob-Mac.dmg
+            apple/sortie/appcast.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: photos-Mac, path: apple/sortie/photos }
+  publier:
+    needs: [paquet, mac]
+    # Sans nouveau Mac (travail « mac » écarté, ou aucun Mac libre), Windows et Linux sortent quand même, avec le dernier fichier Mac publié.
+    # Si le travail « mac » tourne sur main et réussit ensuite, son fichier est ajouté à la même version.
+    if: always() && (github.ref == 'refs/heads/main' || inputs.avance) && needs.paquet.result == 'success'
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}', MAC: '${{ needs.mac.result }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'ThanksBob-*', merge-multiple: true, path: paquets }
+      - run: |
+          # Une seule publication porte les deux applications et leurs deux numéros.
+          T=$(node bureau/version.js); W=$(node bureau/version.js wb); V=$(node bureau/version.js marque)
+          # Les langues, que l'application télécharge (bureau/langues.js).
+          for l in en es de ja ko; do cp "docs/js/langues/$l.js" "paquets/langue-$l.js"; done
+          if [ -n "$AVANCE" ]; then # Ni « dernière version » pour le site, ni fichier Mac.
+            cd paquets; rm -f ThanksBob-Mac.dmg appcast.xml; sha256sum ThanksBob-* WorkingBob-* > SHA256.txt
+            gh release create "$V" --prerelease --latest=false ThanksBob-* WorkingBob-* langue-*.js *.yml SHA256.txt --target "$GITHUB_SHA" --title "Avant-première : Thanks Bob $T, Working Bob $W" --notes "Pour essayer avant tout le monde. À choisir dans les paramètres de Working Bob, « À propos »."; exit 0
+          fi
+          AVANT="Fichier Mac : version"; NOTES="Version bêta : une fonction peut encore mal marcher ou changer. Application pour Windows, Mac et Linux (Debian, Ubuntu). Comment l’ouvrir la première fois : https://thanksbob.app/#bureau"
+          if N=$(gh release view "$V" --json body --jq .body 2>/dev/null); then
+            # Déjà publiée. Il ne manque que le Mac, et il vient du même code : on l'ajoute.
+            if [[ "$N" != *"$AVANT"* || "$MAC" != success || "$(gh api "repos/$GITHUB_REPOSITORY/commits/$V" --jq .sha)" != "$GITHUB_SHA" ]]; then echo "$V est déjà publiée."; exit 0; fi
+            gh release download "$V" --dir la; cp paquets/ThanksBob-Mac.dmg la/; cp paquets/appcast.xml la/ 2>/dev/null || true
+            cd la; sha256sum ThanksBob-* WorkingBob-* > SHA256.txt
+            gh release upload "$V" --clobber ThanksBob-Mac.dmg $(ls appcast.xml 2>/dev/null) SHA256.txt; gh release edit "$V" --notes "$NOTES"; echo "::notice::Fichier Mac ajouté à $V"; exit 0
+          fi
+          if [ "$MAC" != success ]; then
+            echo "::warning::Pas de nouveau fichier Mac : celui de la version d'avant est gardé."
+            rm -f paquets/ThanksBob-Mac.dmg paquets/appcast.xml
+            # Le numéro du fichier Mac est celui de Working Bob. Le site lit cette ligne (dépôt thanksbob-site, site/site.js). Une version d'avant peut elle-même porter un fichier Mac plus ancien.
+            A=$(gh release view --json tagName,body --jq '((.body | capture("Fichier Mac : version (?<v>[0-9.]+[0-9])").v) // (.tagName | ltrimstr("v") | split("-wb") | .[1]))'); NOTES="$NOTES"$'\n\n'"$AVANT $A"
+            gh release download --pattern ThanksBob-Mac.dmg --dir paquets; gh release download --pattern appcast.xml --dir paquets || true
+          fi
+          D=$(gh release view --json tagName --jq .tagName 2>/dev/null || true); DT=${D#v}; DT=${DT%-wb*}; DW=${D##*wb}; DW=${DW#v}
+          # L'application dont le numéro n'a pas bougé garde ses fichiers : un numéro, un seul contenu.
+          [ "$T" != "$DT" ] || { rm -f paquets/latest*.yml paquets/ThanksBob-{Windows.exe,Linux.deb}; gh release download "$D" --dir paquets --pattern 'latest*.yml' --pattern ThanksBob-Windows.exe --pattern ThanksBob-Linux.deb; }
+          [ "$W" != "$DW" ] || { rm -f paquets/workingbob*.yml paquets/WorkingBob-*; gh release download "$D" --dir paquets --pattern 'workingbob*.yml' --pattern WorkingBob-Windows.exe --pattern WorkingBob-Linux.deb; }
+          # Un installeur par langue, pour les pages du site : le même programme, qui note la langue de la page.
+          node bureau/variantes.js paquets
+          cd paquets && sha256sum ThanksBob-* WorkingBob-* > SHA256.txt
+          # Une fabrication relancée en retard ne doit pas passer devant une version plus récente.
+          [ "$(printf '%s\n' "$D" "$V" | sort -V | tail -1)" = "$V" ] && TETE=true || TETE=false
+          gh release create "$V" --latest=$TETE ThanksBob-* WorkingBob-* langue-*.js *.yml $(ls appcast.xml 2>/dev/null) SHA256.txt --target "$GITHUB_SHA" --title "Thanks Bob (Beta) $T, Working Bob (Beta) $W" --notes "$NOTES"
