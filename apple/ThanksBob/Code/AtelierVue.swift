@@ -196,7 +196,7 @@ private struct AccueilWB: View {
                     Mascotte(geste: .salut, cote: min(190, max(120, g.size.height * 0.28))).zIndex(1)
                     Text(PhrasesBob.dire(c.phrase)).font(.wb(size: 26, weight: .bold)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).frame(maxWidth: 560)
                     if c.ias.allSatisfy(\.surCeMac) {
-                        HStack { ForEach([Fournisseur.anthropic, .openai, .google]) { f in Button { c.relier = f } label: { HStack { LogoIA(nom: f.famille, cote: 20); Text(L("Relier \(f.nom)")) } }.buttonStyle(Second()) }; Button(L("Autres…")) { c.relier = .mistral }.buttonStyle(Second()) }
+                        Lignes { ForEach([Fournisseur.anthropic, .openai, .google]) { f in Button { c.relier = f } label: { HStack { LogoIA(nom: f.famille, cote: 20); Text(L("Relier \(f.nom)")) } }.buttonStyle(Second()) }; Button(L("Autres…")) { c.relier = .mistral }.buttonStyle(Second()) }
                     }
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(spacing: 8) {
@@ -212,7 +212,7 @@ private struct AccueilWB: View {
                         Saisie(fil: nil)
                     }
                     .padding(.top, 10)
-                    HStack {
+                    Lignes {
                         Button { c.ouvrirDossier() } label: { Label(L("Ouvrir un dossier"), systemImage: "folder.badge.plus") }.buttonStyle(Second())
                         Button { c.terminal() } label: { Label(L("Ouvrir un terminal"), systemImage: "terminal") }.buttonStyle(Second())
                         Button { c.page = .github } label: { Label(L("Ouvrir un dépôt GitHub"), systemImage: "arrow.triangle.pull") }.buttonStyle(Second())
@@ -468,6 +468,24 @@ private struct ReponseVue: View {
 /// La zone de texte : « / » pour une demande toute prête, « @ » pour citer un fichier.
 /// Quand la place manque, un bouton ne garde que son image.
 private struct Serre: LabelStyle { let oui: Bool; func makeBody(configuration k: Configuration) -> some View { if oui { Label(k).labelStyle(.iconOnly) } else { Label(k).labelStyle(.titleAndIcon) } } }
+/// Des boutons côte à côte, au milieu ; ceux qui ne tiennent pas passent à la ligne.
+struct Lignes: Layout {
+    var ecart: CGFloat = 8
+    private func ranger(_ l: Subviews, _ large: CGFloat) -> [[(Int, CGSize)]] {
+        var r: [[(Int, CGSize)]] = [], x: CGFloat = 0
+        for i in l.indices { let t = l[i].sizeThatFits(.unspecified); if r.isEmpty || x + t.width > large { r.append([]); x = 0 }; r[r.count - 1].append((i, t)); x += t.width + ecart }
+        return r
+    }
+    private func large(_ l: [(Int, CGSize)]) -> CGFloat { l.reduce(-ecart) { $0 + $1.1.width + ecart } }
+    private func haut(_ l: [(Int, CGSize)]) -> CGFloat { l.map(\.1.height).max() ?? 0 }
+    func sizeThatFits(proposal p: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let r = ranger(subviews, p.width ?? .infinity); return CGSize(width: r.map(large).max() ?? 0, height: r.reduce(r.isEmpty ? 0 : -ecart) { $0 + haut($1) + ecart })
+    }
+    func placeSubviews(in b: CGRect, proposal p: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = b.minY
+        for l in ranger(subviews, b.width + 0.5) { let h = haut(l); var x = b.midX - large(l) / 2; for (i, t) in l { subviews[i].place(at: CGPoint(x: x, y: y + (h - t.height) / 2), proposal: ProposedViewSize(t)); x += t.width + ecart }; y += h + ecart }
+    }
+}
 /// Des boutons sur une ligne ; l'un sous l'autre quand la place manque.
 struct Souple<C: View>: View { @ViewBuilder let c: C; var body: some View { ViewThatFits(in: .horizontal) { HStack { c }; VStack(alignment: .leading) { c } } } }
 /// Combien l'IA réfléchit : en un mot, ou en barres.
