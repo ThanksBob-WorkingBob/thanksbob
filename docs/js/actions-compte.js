@@ -106,6 +106,6 @@ export const actionsCompte = (o, E) => { const { $, btn, connecteOk, D, dlg, dra
   async deuxretireok(id) { try { await cpt.retirerFacteur(id); shut(); draw(1); toast(L`Double authentification désactivée`); } catch (e) { console.error(e); shut(); toast(L`La double authentification n’a pas pu être désactivée. Réessayez.`); } },
   async payer(a) { $('#dlg .btn').textContent = L`Ouverture…`; try { await (a === 'gerer' ? cpt.gerer() : cpt.abonner(a)); } catch (e) { console.error(e); shut(); toast(erreur(e)); } },
   async sortir() { shut(); await cpt.sortir(); draw(1); toast(L`Vous êtes déconnecté`); },
-  effcompte() { dlg(`<h1 id="dt">${L`Supprimer votre compte ?`}</h1><p>${cpt.vend() ? `${L`L’abonnement s’arrête tout de suite.`} ` : ''}${synchro.active() ? `${L`La copie en ligne est effacée.`} ` : ''}${L`Vos discussions restent sur cet appareil.`}</p>${btn('effok', L`Supprimer`)}${fermerBtn()}`); },
+  effcompte() { dlg(`<h1 id="dt">${L`Supprimer votre compte ?`}</h1><p>${cpt.vend() ? `${L`L’abonnement s’arrête tout de suite.`} ` : ''}${synchro.active() ? `${L`La sauvegarde en ligne est effacée.`} ` : ''}${L`Vos discussions restent sur cet appareil.`}</p>${btn('effok', L`Supprimer`)}${fermerBtn()}`); },
   async effok() { $('#dlg .btn').textContent = L`Suppression…`; try { await cpt.supprimer(); delete me().sy; shut(); draw(1); toast(L`Compte supprimé`); } catch (e) { console.error(e); shut(); toast(L`Le compte n’a pas pu être supprimé. Réessayez.`); } },
 }; };

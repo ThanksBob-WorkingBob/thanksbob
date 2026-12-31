@@ -52,14 +52,14 @@ export function nuit(o, E, { regl, terminal, liste, ouvrir, libre }) {
     setTimeout(() => suivre(true));
     const a = regl(), v = a.nuitv, l = travaux(), bouton = (x, t) => `<button class="mini" data-a="${x}">${t}</button>`;
     const ia = k => choix(IAS[k], v[k] ? (v[k + 'ok'] ? L`Prêt : ${esc(v[k])}` : L`Installé, pas encore connecté à votre abonnement.`) : L`Pas installé sur ce serveur.`, v[k + 'ok'] ? ic('ok') : v[k] ? bouton('nuitprepare:' + k + 'ok', L`Se connecter`) : bouton('nuitprepare:' + k, L`Installer`));
-    return titre(L`Travail de nuit`) + `<p class="sous">${L`Confiez un travail à une machine en ligne et fermez l’ordinateur : elle continue. Au matin, vous reprenez le résultat dans votre projet.`}</p>`
+    return titre(L`Travail de nuit`) + `<p class="sous">${L`Confiez un travail à une machine en ligne et fermez l’ordinateur : elle continue. Au matin, vous reprenez le résultat dans votre dépôt.`}</p>`
       + (l.length ? carte(L`Travaux`, ...l.map(rangee)) : '') + (panne && l.some(x => x.e === 'marche') ? `<p class="soft">${esc(panne)}</p>` : '') + carte('', ligne('nuitneuf', L`Confier un travail`))
       + heb.carte({ carte, choix, ligne, bouton })
-      + (heb.prepare() ? '' : carte(heb.sien() ? L`Sur ce serveur` : L`Votre serveur`, ...heb.sien() ? [] : [choix(L`Chez l’hébergeur que vous payez déjà`, L`Un serveur Linux avec au moins 4 Go de mémoire, ouvert par une clé SSH. Un hébergeur français convient très bien. Votre projet reste entre cet ordinateur, votre serveur et l’IA que vous choisissez.`, ''),
+      + (heb.prepare() ? '' : carte(heb.sien() ? L`Sur ce serveur` : L`Votre serveur`, ...heb.sien() ? [] : [choix(L`Chez l’hébergeur que vous payez déjà`, L`Un serveur Linux avec au moins 4 Go de mémoire, ouvert par une clé SSH. Un hébergeur français convient très bien. Votre dépôt reste entre cet ordinateur, votre serveur et l’IA que vous choisissez.`, ''),
         champ('nuith', L`Adresse`, '', 'bob@203.0.113.10'), champ('nuitp', L`Port`, L`Laissez vide si l’hébergeur n’en donne pas.`, '22')],
         choix(L`Connexion`, v ? L`Connecté à ${esc(v.nom)}` + (v.mem && +v.mem < 3.6e6 ? ' · ' + L`moins de 4 Go de mémoire, l’IA peut s’arrêter` : '') : L`Vérifie l’accès et ce qui est installé.`, bouton('nuitverifie', occupe === 'verifie' ? L`Un instant…` : v ? L`Vérifier encore` : L`Vérifier`)),
         ...v ? [v.git ? '' : choix('Git', L`Pas installé sur ce serveur. Demandez-le à votre hébergeur, ou installez-le.`, ''), ia('claude'), ia('codex')] : []))
-      + carte(L`Claude ou ChatGPT`, choix(L`Avec l’abonnement que vous avez déjà`, L`Le travail tourne chez Claude ou ChatGPT. Working Bob l’envoie avec Claude Code ou Codex, installé sur cet ordinateur. Vous le suivez ensuite chez eux, même depuis le téléphone. Le mieux est un projet rangé sur GitHub et relié à leur service.`, ''));
+      + carte(L`Claude ou ChatGPT`, choix(L`Avec l’abonnement que vous avez déjà`, L`Le travail tourne chez Claude ou ChatGPT. Working Bob l’envoie avec Claude Code ou Codex, installé sur cet ordinateur. Vous le suivez ensuite chez eux, même depuis le téléphone. Le mieux est un dépôt rangé sur GitHub et relié à leur service.`, ''));
   }
   const ou = () => { const v = regl().nuitv, l = []; for (const k of ['claude', 'codex']) if (hote() && v?.git && v[k + 'ok']) l.push(['s-' + k, L`Votre serveur, avec ${IAS[k]}`]); return [...l, ['l-claude', L`Claude en ligne`], ['l-codex', L`ChatGPT en ligne`]]; };
   const dit = (z, t) => { const p = $('#nerr'); if (p) { p.textContent = t; p.hidden = false; } else toast(t); };
@@ -76,21 +76,21 @@ export function nuit(o, E, { regl, terminal, liste, ouvrir, libre }) {
     async nuitprepare(k) { const a = regl(); if (!libre()) return; o.X.rgferme?.(); o.aller('home'); await terminal({ ligne: commandeServeur(k, hote(), a.nuitp, await pont('hebconf', hote())) }); toast(L`Appuyez sur Entrée pour lancer la commande, puis revenez vérifier le serveur.`); },
     nuitneuf(id = '') {
       const d = conv()?.gh, l = liste(), ici = d?.local && !l.some(x => x.id === d.local) ? [{ id: d.local, nom: d.d }, ...l] : l;
-      dlg(`<h1 id="dt">${L`Confier un travail`}</h1><label><b>${L`Projet`}</b><select id="np">${ici.map(x => `<option value="${esc(x.id)}" data-n="${esc(x.nom)}"${(id || d?.local) === x.id ? ' selected' : ''}>${esc(x.nom)}</option>`).join('')}</select></label>
+      dlg(`<h1 id="dt">${L`Confier un travail`}</h1><label><b>${L`Dépôt`}</b><select id="np">${ici.map(x => `<option value="${esc(x.id)}" data-n="${esc(x.nom)}"${(id || d?.local) === x.id ? ' selected' : ''}>${esc(x.nom)}</option>`).join('')}</select></label>
 <label><b>${L`Travail à faire`}</b><textarea id="nm" rows="5" maxlength="20000" placeholder="${L`Dites ce qui doit être prêt demain matin.`}"></textarea></label>
 <label><b>${L`Qui travaille`}</b><select id="no">${ou().map(([k, n]) => `<option value="${k}"${regl().nuito === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
-<p class="soft">${L`Une copie du projet part avec le message. Les fichiers de clés et de mots de passe que Git ne suit pas restent ici.`}</p><p class="err" id="nerr" role="alert" hidden></p>${btn('nuitok', L`Confier`)}${fermerBtn()}`);
+<p class="soft">${L`Une copie du dépôt part avec le message. Les fichiers de clés et de mots de passe que Git ne suit pas restent ici.`}</p><p class="err" id="nerr" role="alert" hidden></p>${btn('nuitok', L`Confier`)}${fermerBtn()}`);
     },
     async nuitok() {
       const a = regl(), s = $('#np').selectedOptions[0], m = $('#nm').value.trim(), qui = $('#no').value, k = qui.slice(2), z = document.querySelector('[data-a="nuitok"]');
-      if (!s) return dit(0, L`Ouvrez d’abord un dossier de projet.`); if (!m) return dit(0, L`Dites ce qu’il y a à faire.`); if (occupe) return;
+      if (!s) return dit(0, L`Ouvrez d’abord un dépôt.`); if (!m) return dit(0, L`Dites ce qu’il y a à faire.`); if (occupe) return;
       const p = { id: s.value, d: s.dataset.n }; a.nuito = qui;
       if (qui[0] === 'l') {
         if (!libre()) return; shut(); o.X.rgferme?.(); ouvrir(p);
         return terminal({ id: p.id, tache: WIN ? m.replace(/"/g, "'") : m, outil: k, dir: a['clidir' + k] || '', ligne: commandeEnLigne(k, a['clicmd' + k] || '') + '\r' });
       }
       const x = { id: [...crypto.getRandomValues(new Uint8Array(6))].map(n => n.toString(16).padStart(2, '0')).join(''), n: m.split('\n')[0].slice(0, 80), m, o: k, p, h: hote(), pt: a.nuitp || '', le: Date.now(), e: 'marche' };
-      occupe = x.id; z.disabled = true; z.textContent = L`Envoi du projet…`;
+      occupe = x.id; z.disabled = true; z.textContent = L`Envoi du dépôt…`;
       try {
         if (!await pont('nuitconfier', x.h, x.pt, x.id, k, p.id, m, a['climod' + k] || '')) return;
         (a.nuit ||= []).unshift(x); vu = Date.now(); shut(); toast(L`C’est parti. Vous pouvez fermer l’ordinateur.`);
@@ -108,7 +108,7 @@ export function nuit(o, E, { regl, terminal, liste, ouvrir, libre }) {
     },
     nuitretire(id, ok) {
       const x = un(id); if (!x || occupe) return;
-      if (!ok && x.e !== 'absent') return dlg(`<h1 id="dt">${x.e === 'marche' ? L`Arrêter ce travail ?` : L`Retirer ce travail ?`}</h1><p>${L`Ce que l’IA a fait sur le serveur est effacé. Votre projet, ici, ne change pas.`}</p>${btn(`nuitretire:${id}:1`, x.e === 'marche' ? L`Arrêter` : L`Retirer`)}${fermerBtn()}`);
+      if (!ok && x.e !== 'absent') return dlg(`<h1 id="dt">${x.e === 'marche' ? L`Arrêter ce travail ?` : L`Retirer ce travail ?`}</h1><p>${L`Ce que l’IA a fait sur le serveur est effacé. Votre dépôt, ici, ne change pas.`}</p>${btn(`nuitretire:${id}:1`, x.e === 'marche' ? L`Arrêter` : L`Retirer`)}${fermerBtn()}`);
       shut(); occupe = id;
       pont('nuiteffacer', x.h, x.pt, id, x.p.id).then(() => oter(id), e => { console.error(e); if (x.e === 'absent') oter(id); else toast(e.dit); }).finally(() => { occupe = ''; draw(1); });
     },

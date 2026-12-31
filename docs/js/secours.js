@@ -31,7 +31,7 @@
     try { await new Promise(ok => { const r = indexedDB.deleteDatabase('thanksbob'); r.onsuccess = r.onerror = r.onblocked = () => ok(); }); } catch {}
     location.reload();
   };
-  const zero = () => ecran(L`Repartir de zéro ?`, [L`Les discussions, les souvenirs et les réglages gardés sur cet appareil seront effacés. Téléchargez d’abord une copie : elle peut servir à les retrouver.`], [bouton(L`Télécharger une copie`, copie), bouton(L`Tout effacer et repartir`, effacer, 'alt'), bouton(L`Annuler`, accueil, 'alt')]);
+  const zero = () => ecran(L`Repartir de zéro ?`, [L`Les discussions, les souvenirs et les réglages gardés sur cet appareil seront effacés. Téléchargez d’abord une sauvegarde : elle peut servir à les retrouver.`], [bouton(L`Télécharger une sauvegarde`, copie), bouton(L`Tout effacer et repartir`, effacer, 'alt'), bouton(L`Annuler`, accueil, 'alt')]);
   const TITRE = () => L`L’application n’a pas pu s’ouvrir`;
   const accueil = () => ecran(TITRE(), [L`Quelque chose l’empêche de démarrer : les données gardées sur cet appareil sont peut-être abîmées. Rien n’a été effacé.`], [bouton(L`Réessayer`, () => location.reload()), bouton(L`Repartir de zéro`, zero, 'alt')]);
   // Une erreur avant le premier écran : rien n'est encore montré, donc l'application ne s'est pas ouverte.

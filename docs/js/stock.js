@@ -4,7 +4,7 @@
 // entrée) et « images » (les photos jointes). Si la base du navigateur manque, tout reste comme avant.
 const BASE = 'thanksbob', ANCIEN = 'thanksbob1', DELAI = 300;
 // Ce qui décrit l'écran d'un onglet, pas les données : deux onglets ouverts ne se le disputent pas.
-const VUE = ['v', 'conv', 'step', 'choix', 'tout', 'fini', 'apres', 'rg', 'ed', 'replie', 'cur', 'br'];
+const VUE = ['v', 'conv', 'step', 'choix', 'tout', 'fini', 'apres', 'rg', 'ed', 'replie', 'cur', 'br', 'clo', 'clg'];
 // Application de bureau : Thanks Bob et Working Bob gardent chacun leur écran et leur apparence. Le reste est commun.
 const PC = globalThis.thanksbobBureau, CADRE = PC?.working ? 'vue-working' : 'vue';
 if (PC) VUE.push('theme', 'avant', 'logo');

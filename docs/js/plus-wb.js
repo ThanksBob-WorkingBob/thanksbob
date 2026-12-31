@@ -69,14 +69,14 @@ export function plusWb(o, E, { regl, libre, liste, partir, ouvrir }) {
 
   // ---------- Copies de travail ----------
   const copies = ({ titre, carte, choix, champ }) => {
-    const a = regl(); if (!PONT) return titre(L`Copies de travail`) + sansOrdi();
-    return titre(L`Copies de travail`) + `<p class="sous">${L`Des worktrees Git : une branche par discussion, sans toucher au dossier ouvert.`}</p>`
-      + carte(L`Nouvelles copies`, champ('copou', L`Emplacement`, L`Vide : à côté du projet.`, '~/Copies'), champ('prefixe', L`Début du nom des branches`, L`Proposé quand vous créez une branche ou une copie.`, 'bob/'),
-        tog('rgatb:copdistant', a.copdistant, L`Partir de la dernière version en ligne`, L`Sinon, la copie part de ce que vous avez sur cet ordinateur.`),
-        tog('rgatb:copvite', a.copvite, L`Préparation rapide`, L`Reprend les dépendances déjà installées et les fichiers de réglages du projet, au lieu de tout réinstaller.`))
-      + carte(L`Ménage`, tog('rgatb:copfils', a.copfils, L`Retirer la copie d’une discussion supprimée`, L`Dès qu’aucune discussion ne s’en sert, après un jour.`), tog('rgatb:copfusion', a.copfusion, L`Retirer les copies dont le travail est fusionné`),
-        choix(L`Retirer les copies inactives`, '', seg('rgat:copjours', [['', L`Jamais`], ['7', L`7 jours`], ['30', L`30 jours`], ['90', L`90 jours`]], String(a.copjours || ''), L`Retirer les copies inactives`)), ligne('copmenage', L`Faire le ménage maintenant`))
-      + ici(L`Seules les copies créées par Working Bob sont retirées, jamais celles qui contiennent un travail non enregistré. La branche reste.`);
+    const a = regl(); if (!PONT) return titre(L`Worktrees`) + sansOrdi();
+    return titre(L`Worktrees`) + `<p class="sous">${L`Des worktrees Git : une branche par discussion, sans toucher au dossier ouvert.`}</p>`
+      + carte(L`Nouveaux worktrees`, champ('copou', L`Emplacement`, L`Vide : à côté du dépôt.`, '~/Copies'), champ('prefixe', L`Début du nom des branches`, L`Proposé quand vous créez une branche ou un worktree.`, 'bob/'),
+        tog('rgatb:copdistant', a.copdistant, L`Partir de la dernière version en ligne`, L`Sinon, le worktree part de ce que vous avez sur cet ordinateur.`),
+        tog('rgatb:copvite', a.copvite, L`Préparation rapide`, L`Reprend les dépendances déjà installées et les fichiers de réglages du dépôt, au lieu de tout réinstaller.`))
+      + carte(L`Ménage`, tog('rgatb:copfils', a.copfils, L`Retirer le worktree d’une discussion supprimée`, L`Dès qu’aucune discussion ne s’en sert, après un jour.`), tog('rgatb:copfusion', a.copfusion, L`Retirer les worktrees dont le travail est fusionné`),
+        choix(L`Retirer les worktrees inactifs`, '', seg('rgat:copjours', [['', L`Jamais`], ['7', L`7 jours`], ['30', L`30 jours`], ['90', L`90 jours`]], String(a.copjours || ''), L`Retirer les worktrees inactifs`)), ligne('copmenage', L`Faire le ménage maintenant`))
+      + ici(L`Seuls les worktrees créés par Working Bob sont retirés, jamais ceux qui contiennent un travail non enregistré. La branche reste.`);
   };
   /** Les discussions gardent leur copie : une copie dont plus aucune discussion ne parle peut partir, si la personne le veut. */
   const menage = () => { const a = regl(); return pont('copiesmenage', { fils: E.S.chats.map(c => c.gh?.local).filter(Boolean), vides: !!a.copfils, fusion: !!a.copfusion, jours: +a.copjours || 0, ici: ouvrir.projet()?.id || '' }); };
@@ -88,10 +88,10 @@ export function plusWb(o, E, { regl, libre, liste, partir, ouvrir }) {
   const nomP = p => regl().projs?.[p.id]?.n || p.nom, icoP = id => regl().projs?.[id]?.i || 'projet';
   const projets = ({ titre, carte }) => {
     const l = liste(), v = autres.v;
-    return titre(L`Projets`) + carte('', ligne('atdossier', L`Ouvrir un dossier`), PONT ? ligne('clone', L`Cloner un dépôt`, L`Depuis GitHub, GitLab ou une autre adresse Git`) : '', ligne('projetsgh', L`Ouvrir un dépôt GitHub`))
-      + (l.length ? carte(L`Récents`, ...l.map(d => `<div class="rwl"><i class="pico" aria-hidden="true">${ic(icoP(d.id))}</i><span><b>${esc(nomP(d))}</b><span class="soft">${esc(d.ou)}</span></span>${mini(`atprojet:${d.id}:${c_(d.nom)}`, L`Ouvrir`)}${mini('projregle:' + d.id, L`Régler`, L`Régler ${esc(nomP(d))}`)}${mini('atoublie:' + d.id, L`Retirer`, L`Retirer ${esc(nomP(d))}`)}</div>`)) + ici(L`Retirer un projet de cette liste n’efface aucun fichier.`) : '')
-      + (!PONT ? '' : v === undefined ? carte(L`Venir d’une autre application`, ligne('repcherche', L`Retrouver mes projets de Claude Code et Codex`, L`Leurs dossiers, et leurs discussions si vous le voulez`))
-        : !v || v.panne ? '' : v.length ? carte(L`Trouvés dans Claude Code et Codex`, ...v.map((x, i) => rangee(esc(x.nom), esc(x.c) + ' · ' + (x.n > 1 ? L`${x.n} discussions` : L`Une discussion`), mini('repouvre:' + i, L`Ouvrir`, L`Ouvrir ${esc(x.nom)}`), mini('repliste:' + i, L`Discussions`, L`Discussions de ${esc(x.nom)}`)))) : ici(L`Aucun projet trouvé dans Claude Code ni dans Codex.`));
+    return titre(L`Dépôts`) + carte('', ligne('atdossier', L`Ouvrir un dossier`), PONT ? ligne('clone', L`Cloner un dépôt`, L`Depuis GitHub, GitLab ou une autre adresse Git`) : '', ligne('projetsgh', L`Ouvrir un dépôt GitHub`))
+      + (l.length ? carte(L`Récents`, ...l.map(d => `<div class="rwl"><i class="pico" aria-hidden="true">${ic(icoP(d.id))}</i><span><b>${esc(nomP(d))}</b><span class="soft">${esc(d.ou)}</span></span>${mini(`atprojet:${d.id}:${c_(d.nom)}`, L`Ouvrir`)}${mini('projregle:' + d.id, L`Régler`, L`Régler ${esc(nomP(d))}`)}${mini('atoublie:' + d.id, L`Retirer`, L`Retirer ${esc(nomP(d))}`)}</div>`)) + ici(L`Retirer un dépôt de cette liste n’efface aucun fichier.`) : '')
+      + (!PONT ? '' : v === undefined ? carte(L`Venir d’une autre application`, ligne('repcherche', L`Retrouver mes dépôts de Claude Code et Codex`, L`Leurs dossiers, et leurs discussions si vous le voulez`))
+        : !v || v.panne ? '' : v.length ? carte(L`Trouvés dans Claude Code et Codex`, ...v.map((x, i) => rangee(esc(x.nom), esc(x.c) + ' · ' + (x.n > 1 ? L`${x.n} discussions` : L`Une discussion`), mini('repouvre:' + i, L`Ouvrir`, L`Ouvrir ${esc(x.nom)}`), mini('repliste:' + i, L`Discussions`, L`Discussions de ${esc(x.nom)}`)))) : ici(L`Aucun dépôt trouvé dans Claude Code ni dans Codex.`));
   };
   let reprise = null;
 
@@ -140,7 +140,7 @@ export function plusWb(o, E, { regl, libre, liste, partir, ouvrir }) {
     porretire: id => faire('portailretire', id), porclient: (id, ok) => faire('portailclient', id, !!ok), porregle: k => faire('portailregle', k, !por.v[k]), portail: () => faire('portailtail', !por.v.tail), portunnel: () => faire('portailtunnel'),
     poraccepte() { const x = attente.shift(); shut(); if (!libre()) { attente.unshift(x); return; } if (['par', 'rg'].includes(E.S.v)) o.X.rgferme(); o.X.open(x.c); o.post(x.t); }, porrefuse() { attente.shift(); shut(); },
 
-    async copmenage() { try { const r = await menage(); toast(r.retires.length ? L`Copies retirées : ${r.retires.length}` : L`Rien à retirer.`); } catch (e) { dire(e); } },
+    async copmenage() { try { const r = await menage(); toast(r.retires.length ? L`Worktrees retirés : ${r.retires.length}` : L`Rien à retirer.`); } catch (e) { dire(e); } },
 
     mcpcherche: () => mcps.lire(), repcherche: () => autres.lire(),
     async mcpprend(i) { const x = mcps.v[i]; try { const id = await pont('mcpreprend', dossiers(), x.src, x.n); if (!id) return; cx.poserLocal(id, x.n, x.cmd); mcps.v = mcps.v.filter(y => y !== x); draw(1); toast(L`${x.n} est relié`); } catch (e) { dire(e); } },
@@ -168,10 +168,10 @@ export function plusWb(o, E, { regl, libre, liste, partir, ouvrir }) {
     },
     projregle(id) {
       const p = liste().find(x => x.id === id) || { id, nom: ouvrir.projet()?.nom || '' }, r = regl().projs?.[id] || {}, ias = o.prets();
-      dlg(`${tete(L`Régler ce projet`)}<label><b>${L`Nom`}</b><input type="text" id="prn" maxlength="60" value="${esc(r.n || '')}" placeholder="${esc(p.nom)}" autocomplete="off"></label><div class="champ"><b>${L`Icône`}</b><div class="picos" role="radiogroup" aria-label="${L`Icône`}">${['projet', 'code', 'globe', 'tel', 'srv', 'etoiles', 'coeur', 'cube', 'palette', 'chat'].map(i => `<button role="radio" aria-checked="${(r.i || 'projet') === i}" data-a="projico:${i}" aria-label="${i}">${ic(i)}</button>`).join('')}</div></div>
-<p class="soft">${L`Ce qui suit ne vaut que pour ce projet, sur cet ordinateur.`}</p><label><b>${L`IA de départ`}</b><select id="pri"><option value="">${L`Comme partout`}</option>${ias.map(x => `<option value="${esc(x.id)}" ${r.ia === x.id ? 'selected' : ''}>${esc(x.n)}</option>`).join('')}</select></label>
+      dlg(`${tete(L`Régler ce dépôt`)}<label><b>${L`Nom`}</b><input type="text" id="prn" maxlength="60" value="${esc(r.n || '')}" placeholder="${esc(p.nom)}" autocomplete="off"></label><div class="champ"><b>${L`Icône`}</b><div class="picos" role="radiogroup" aria-label="${L`Icône`}">${['projet', 'code', 'globe', 'tel', 'srv', 'etoiles', 'coeur', 'cube', 'palette', 'chat'].map(i => `<button role="radio" aria-checked="${(r.i || 'projet') === i}" data-a="projico:${i}" aria-label="${i}">${ic(i)}</button>`).join('')}</div></div>
+<p class="soft">${L`Ce qui suit ne vaut que pour ce dépôt, sur cet ordinateur.`}</p><label><b>${L`IA de départ`}</b><select id="pri"><option value="">${L`Comme partout`}</option>${ias.map(x => `<option value="${esc(x.id)}" ${r.ia === x.id ? 'selected' : ''}>${esc(x.n)}</option>`).join('')}</select></label>
 <label><b>${L`Accès de Bob`}</b><select id="pra">${[['', L`Comme partout`], ['demande', L`Demander`], ['direct', L`Écrire directement`]].map(([v, t]) => `<option value="${v}" ${(r.acces || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-<label><b>${L`Consignes`}</b><textarea id="prc" rows="3" maxlength="2000" placeholder="${L`Par exemple : ce projet s’écrit en TypeScript`}">${esc(r.c || '')}</textarea></label>${btn('projok:' + id, L`Enregistrer`)}`, 'feuille');
+<label><b>${L`Instructions`}</b><textarea id="prc" rows="3" maxlength="2000" placeholder="${L`Par exemple : ce dépôt s’écrit en TypeScript`}">${esc(r.c || '')}</textarea></label>${btn('projok:' + id, L`Enregistrer`)}`, 'feuille');
     },
     projico(i) { for (const b of D.querySelectorAll('.picos button')) b.setAttribute('aria-checked', b.dataset.a === 'projico:' + i); },
     projok(id) {
@@ -190,7 +190,7 @@ export function plusWb(o, E, { regl, libre, liste, partir, ouvrir }) {
     fluxva(i) {
       const x = flux.v[i], noms = [...new Set([...x.t.matchAll(/\{\{\s*([^{}\n]{1,40}?)\s*\}\}/g)].map(m => m[1]))];
       if (!etapesFlux(x.t).length) return toast(L`Cette suite n’a aucune étape.`);
-      const la = ouvrir.projet()?.id; dlg(`<h1 id="dt">${esc(x.n)}</h1>${noms.map((n, j) => `<label><b>${esc(n)}</b><input type="text" id="flu${j}" data-nom="${esc(n)}" autocomplete="off"></label>`).join('')}<label><b>${L`Projet`}</b><select id="flp"><option value="">${L`Sans dépôt`}</option>${liste().map(d => `<option value="${esc(d.id)}" data-n="${esc(d.nom)}" ${d.id === la ? 'selected' : ''}>${esc(nomP(d))}</option>`).join('')}</select></label>${btn('fluxgo:' + i, L`Lancer`)}${fermerBtn()}`);
+      const la = ouvrir.projet()?.id; dlg(`<h1 id="dt">${esc(x.n)}</h1>${noms.map((n, j) => `<label><b>${esc(n)}</b><input type="text" id="flu${j}" data-nom="${esc(n)}" autocomplete="off"></label>`).join('')}<label><b>${L`Dépôt`}</b><select id="flp"><option value="">${L`Sans dépôt`}</option>${liste().map(d => `<option value="${esc(d.id)}" data-n="${esc(d.nom)}" ${d.id === la ? 'selected' : ''}>${esc(nomP(d))}</option>`).join('')}</select></label>${btn('fluxgo:' + i, L`Lancer`)}${fermerBtn()}`);
     },
     fluxgo(i) {
       if (!libre()) return; const x = flux.v[i], v = Object.fromEntries([...D.querySelectorAll('[data-nom]')].map(z => [z.dataset.nom, z.value.trim()])), p = $('#flp').selectedOptions[0];

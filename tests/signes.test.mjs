@@ -1,7 +1,7 @@
 // Les logos à côté du nom d'une session : son état, sa branche, sa pull request (docs/js/signes.js).
 import assert from 'node:assert/strict';
 import test from 'node:test';
-const { BRANCHES, ETATS, brancheDe, demandeQuoi, dessin, etatDe, etatPr, prCitee, suivrePr } = await import('../docs/js/signes.js');
+const { BRANCHES, ETATS, brancheDe, demandeQuoi, dessin, etatDe, etatPr, nbPr, prCitee, suivrePr } = await import('../docs/js/signes.js');
 const la = 1e12, c = (g, plus = {}) => ({ id: 1, ts: la, ms: [{ me: 1, t: 'a' }, ...g ? [g] : []], ...plus }), e = (x, o = {}) => etatDe(x, { la, ...o });
 
 test('chaque état et chaque branche ont un logo différent', () => {
@@ -28,4 +28,8 @@ test('la branche et la pull request', async () => {
   const l = c({ t: 'Fait.' }, { gh: { d: 'site', local: 'x', br: 'menu', og: 'lea/site' } }), vus = [];
   await suivrePr(l, { demandeDe: async (...x) => { vus.push(x); return { number: 3 }; }, demande: async () => ({ state: 'closed', merged: true }) }); assert.deepEqual([vus, l.pr], [[['lea/site', 'menu']], { d: 'lea/site', n: 3, e: 'fusion' }]);
   l.gh.br = 'main'; await suivrePr(l, { demandeDe: assert.fail }); assert.equal(l.pr, undefined);
+});
+test('les autres pull requests d’une discussion se comptent une fois chacune', () => {
+  const u = n => ({ t: `https://github.com/Lea/site/pull/${n} et https://github.com/autre/x/pull/1` }), s = c(null, { gh: { d: 'lea/site' }, pr: { d: 'lea/site', n: 9, e: 'ouverte' } }); s.ms.push(u(7), u(8), u(7), u(9), { me: 1, t: 'https://github.com/lea/site/pull/4' });
+  assert.equal(nbPr(s), 3); assert.equal(nbPr(c({ t: 'rien' })), 0);
 });

@@ -20,7 +20,7 @@ export const actionsMenu = (o, E) => { const { $, btn, conv, D, dispo, dlg, draw
     plusmenu() {
       const b = document.querySelector('#app [data-a="plusmenu"]');
       document.activeElement?.blur();
-      ouvrir(`<h1 id="dt" class="sr">${L`Ajouter`}</h1>${mobile ? rangee('photo', 'cam', L`Appareil photo`) : ''}${rangee('photos', 'photo', L`Photos`)}${rangee('joindre', 'doc', L`Fichiers`)}${!kid() && outils().includes('code') ? rangee('projets', 'projet', L`Projet`) : ''}<hr>${kid() ? '' : rangee('applis', 'prise', L`Applications`) + (o.wb() ? rangee('agents', 'horloge', L`Agents`) : '')}${rangee('feuille', 'points', L`Plus`)}`, 'menu');
+      ouvrir(`<h1 id="dt" class="sr">${L`Ajouter`}</h1>${mobile ? rangee('photo', 'cam', L`Appareil photo`) : ''}${rangee('photos', 'photo', L`Photos`)}${rangee('joindre', 'doc', L`Fichiers`)}${!kid() && outils().includes('code') ? rangee('projets', 'projet', L`Créations`) : ''}<hr>${kid() ? '' : rangee('applis', 'prise', L`Applications`) + (o.wb() ? rangee('agents', 'horloge', L`Agents`) : '')}${rangee('feuille', 'points', L`Plus`)}`, 'menu');
       const r = b?.getBoundingClientRect();
       if (!r) return;
       D.style.left = Math.max(8, Math.min(r.left - 6, innerWidth - D.offsetWidth - 8)) + 'px';
@@ -32,7 +32,7 @@ export const actionsMenu = (o, E) => { const { $, btn, conv, D, dispo, dlg, draw
     },
     projets() {
       const l = E.S.chats.filter(c => c.who === E.S.cur && c.a === 'code' && c.ms.length).reverse().slice(0, 6);
-      ouvrir(`${titre(L`Projet`)}<p class="soft">${L`Les applications et les pages que Bob écrit pour vous.`}</p>${grp(...l.map(c => rang('open:' + c.id, 'projet', esc(c.t))))}${btn('new:code', L`Nouveau projet`)}${btn('projetsgh', L`Ouvrir un dépôt GitHub`, 'alt')}`, 'feuille');
+      ouvrir(`${titre(L`Créations`)}<p class="soft">${L`Les applications et les pages que Bob écrit pour vous.`}</p>${grp(...l.map(c => rang('open:' + c.id, 'projet', esc(c.t))))}${btn('new:code', L`Nouvelle création`)}${btn('projetsgh', L`Ouvrir un dépôt GitHub`, 'alt')}`, 'feuille');
     },
     applis() {
       const l = dispo();
@@ -41,7 +41,7 @@ export const actionsMenu = (o, E) => { const { $, btn, conv, D, dispo, dlg, draw
     },
     feuille() {
       const S = E.S, web = S.web === undefined ? L`Demander` : S.web ? L`Auto` : L`Jamais`;
-      ouvrir(`${titre(L`Plus`)}${grp(plusDeRecherche() ? '' : bascule('recherche', 'loupe', L`Recherche`, E.surWeb && !limite()), bascule('memoire', 'mem', L`Mémoire`, S.memOn), rang('traduction', 'globe', `${L`Traduction en direct`} <small class="beta">${L`Bêta`}</small>`))}${kid() ? '' : grp(rang('autorisation', 'droit', L`Autorisation`, limite() ? L`Avec un compte` : web), rang('appareils', 'appareils', L`Appareils`, limite() ? L`Avec un compte` : synchro.active() ? L`Reliés` : ''))}`, 'feuille');
+      ouvrir(`${titre(L`Plus`)}${grp(plusDeRecherche() ? '' : bascule('recherche', 'loupe', L`Recherche`, E.surWeb && !limite()), bascule('memoire', 'mem', L`Souvenirs`, S.memOn), rang('traduction', 'globe', `${L`Traduction en direct`} <small class="beta">${L`Bêta`}</small>`))}${kid() ? '' : grp(rang('autorisation', 'droit', L`Autorisation`, limite() ? L`Avec un compte` : web), rang('appareils', 'appareils', L`Appareils`, limite() ? L`Avec un compte` : synchro.active() ? L`Reliés` : ''))}`, 'feuille');
     },
     recherche() { if (limite()) return X.reserve('web'); E.surWeb = !E.surWeb; draw(1); X.feuille(); },
     memoire() { E.S.memOn = !E.S.memOn; draw(1); X.feuille(); },

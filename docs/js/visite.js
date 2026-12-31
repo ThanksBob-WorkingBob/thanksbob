@@ -9,7 +9,7 @@ import { ic } from './images.js';
 const CHAPITRES = ({ pont, large }) => [
   [L`Pour commencer`, [
     ['home', '', L`Bienvenue chez Working Bob`, L`Je suis Bob. Je vous montre l’essentiel, écran par écran.`, 'salut'],
-    ['home', '.ouv .lieu [data-a="lieux"]', L`Choisissez votre projet`, pont ? L`Un dossier de votre ordinateur ou un projet GitHub. Sans projet, vous posez simplement une question.` : L`Un projet GitHub. Sans projet, vous posez simplement une question.`, 'cherche'],
+    ['home', '.ouv .lieu [data-a="lieux"]', L`Choisissez votre dépôt`, pont ? L`Un dossier de votre ordinateur ou un dépôt GitHub. Sans dépôt, vous posez simplement une question.` : L`Un dépôt GitHub. Sans dépôt, vous posez simplement une question.`, 'cherche'],
     ['home', '.ouv .lieu [data-a="atacces"]', L`Gardez la main`, L`Bob demande votre accord avant d’écrire dans vos fichiers. Vous pouvez aussi le laisser écrire directement.`],
     ['home', '.say', L`Dites ce que vous voulez`, L`Une fonction à écrire, un bug à corriger, une question sur le code.`],
     ['home', '.say [data-a="plusmenu"]', L`Montrez au lieu d’expliquer`, L`Une photo d’écran, un fichier, une application reliée : ajoutez-les à votre message.`, 'surprise'],
@@ -17,7 +17,7 @@ const CHAPITRES = ({ pont, large }) => [
     ['home', '.say .ia, .ouv .lieu [data-a="ia"], .ouv .wbi, .ouv .premier', L`Choisissez l’IA`, L`Celle de cet appareil est gratuite. Reliez Claude, GPT ou une autre pour les gros travaux. Avec Auto, Bob prend la moins chère qui suffit.`, 'think'],
   ]],
   [L`Travailler avec Bob`, [
-    ['home', 'nav.side .find', L`Retrouvez vos discussions`, L`Elles se rangent toutes seules par projet, juste en dessous. Cherchez un mot pour en retrouver une.`],
+    ['home', 'nav.side .find', L`Retrouvez vos discussions`, L`Elles se rangent toutes seules par dépôt, juste en dessous. Cherchez un mot pour en retrouver une.`],
     ['panneau', '#atd', L`Regardez ce que Bob change`, L`Ce panneau montre les fichiers, chaque modification et votre site en direct. Vous pouvez toujours revenir en arrière.`],
     ['panneau', '.wbh [data-a="atterm"]', L`Ouvrez le terminal`, L`Vos commandes, sans quitter Bob. Si l’une échoue, il peut la corriger.`, 'sabre'],
     ['home', '[data-a="go:prs"]', L`Suivez vos pull requests`, L`Relisez-les et fusionnez-les ici, une fois GitHub relié. Les tickets sont juste à côté.`, 'court'],
@@ -31,8 +31,8 @@ const CHAPITRES = ({ pont, large }) => [
     ...pont ? [['rg:nuit', '.rwf .sc .rwc', L`Dormez, Bob travaille`, L`Confiez un travail à une machine en ligne et fermez l’ordinateur. Le résultat vous attend au matin.`, 'dodo']] : [],
     ...pont && large ? [['rg:appareils', '.rwn section:has([data-a="rg:appareils"])', L`Voyez plus grand`, L`Téléphones simulés, machines à distance, partage de votre site : tout est dans ce groupe.`, 'gonfle']] : [],
     ['rg:prive', large ? '.rwf .sc .sorties' : '.rwf .sc .sorties li', L`Sachez où vont vos données`, L`Cette page dit ce qui reste sur votre appareil et ce qui en sort.`],
-    ['rg:propos', '.rwf .sc [data-a="visite:0"]', L`Un trou de mémoire ?`, L`La visite vous attend ici, dans Paramètres, À propos.`],
-    ['home', '', L`À vous de jouer`, L`Ouvrez un projet, ou posez votre première question. Bob s’occupe du reste.`, 'joie'],
+    ['rg:propos', '.rwf .sc [data-a="visite:0"]', L`Un oubli ?`, L`La visite vous attend ici, dans Paramètres, À propos.`],
+    ['home', '', L`À vous de jouer`, L`Ouvrez un dépôt, ou posez votre première question. Bob s’occupe du reste.`, 'joie'],
   ]],
 ];
 

@@ -139,11 +139,14 @@ await p.click('[data-a="atvue:fichiers"]');
 
 // Fausses IA.
 const vus = [], sse = l => l.map(e => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join(''), tetes = { 'access-control-allow-origin': '*', 'cross-origin-resource-policy': 'cross-origin' };
-let tour = 0, lent = 0; const REPONSES = { claude: [], gpt: [] };
+let tour = 0, lent = 0; const REPONSES = { claude: [], gpt: [] }, prepas = [];
 const FAUX = async r => {
   const q = r.request(), u = q.url(); if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { ...tetes, 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
   if (u.includes('/models')) return r.fulfill({ headers: tetes, json: u.includes('anthropic') ? { data: [{ type: 'model', id: 'claude-opus-5-6', display_name: 'Claude Opus 5.6', max_input_tokens: 1000000 }, { type: 'model', id: 'claude-haiku-5-5', display_name: 'Claude Haiku 5.5', max_input_tokens: 1000000 }], has_more: false } : { data: [{ id: 'gpt-6.2-sol' }, { id: 'gpt-6-luna' }, { id: 'tts-1' }] } });
-  const b = q.postDataJSON(); vus.push({ u, b, h: q.headers() });
+  const b = q.postDataJSON();
+  // La deuxième IA de la file d'attente : elle a sa réponse à elle, et ne compte pas parmi les demandes de la discussion.
+  if (JSON.stringify(b.system || '').includes('Queued message. The person wrote')) { prepas.push(b); await attends(150); return r.fulfill({ headers: { ...tetes, 'content-type': 'text/event-stream' }, body: sse(cl([{ type: 'text', text: 'Notes de la deuxième IA.' }], 'end_turn')) }); }
+  vus.push({ u, b, h: q.headers() });
   const s = (u.includes('anthropic') ? REPONSES.claude : REPONSES.gpt).shift(); await attends(150 + lent);
   if (s?.status) return r.fulfill({ status: s.status, headers: tetes, json: { type: 'error', error: { type: 'essai', message: 'essai' } } });
   return r.fulfill({ headers: { ...tetes, 'content-type': 'text/event-stream' }, body: sse(s) });
@@ -218,7 +221,7 @@ await dire('Encore'); { const t = await dernier(); note('clé refusée dite simp
 // Contexte, consommation, limite.
 await p.click('.say [data-a="ia"]'); await attends(200); await p.fill('#ciq', 'opus'); await p.keyboard.press('Enter'); await attends(300); note('IA trouvée par la recherche', /Claude Opus 5\.6/.test(await p.innerText('.say')));
 await p.click('.say [data-a="ia"]'); await attends(200); note('réflexion gardée pour chaque IA', await p.$eval('[data-a="cinv:high"]', b => b.getAttribute('aria-pressed') === 'true')); await p.keyboard.press('Control+2'); await attends(300); note('raccourci Ctrl 2', /GPT/.test(await p.innerText('.say')));
-await p.click('.sousay [data-a="contexte"]'); await attends(300); note('contexte', /Consignes de Bob[\s\S]*Libre/.test(await p.innerText('#dlg'))); await p.screenshot({ path: join(PHOTOS, 'workingbob-contexte.png') }); await p.click('#dlg [data-a="shut"]');
+await p.click('.sousay [data-a="contexte"]'); await attends(300); note('contexte', /Instructions de Bob[\s\S]*Libre/.test(await p.innerText('#dlg'))); await p.screenshot({ path: join(PHOTOS, 'workingbob-contexte.png') }); await p.click('#dlg [data-a="shut"]');
 await coin('usage'); await attends(400); note('utilisation : sa propre page, hors des paramètres', !await p.$('.rw') && /Utilisation/.test(await p.innerText('main')) && await p.isVisible('nav.side .basr')); { const m = await p.evaluate(() => { const t = document.querySelector('#toast'), r = e => e.getBoundingClientRect(), z = r(document.querySelector('.uw')); if (t.hidden) return 0; const q = r(t); return q.left + q.width / 2 - z.left - z.width / 2; }); note('message sans zone d’écriture : au milieu de la page ' + m, Math.abs(m) < 2); } await p.screenshot({ path: join(PHOTOS, 'utilisation.png') }); const us = await p.innerText('main'); note('consommation par IA', /Claude Opus 5\.6/.test(us) && /GPT-6\.2 Sol/.test(us) && /\$/.test(us) && (await p.$$('.uw tbody tr')).length === 2 && (await p.$$('.ugc .t')).length === 2);
 { const lu = () => p.innerText('.us'), c = async (k, v) => { await p.click(`[data-a="consovue:${k}:${v}"]`); await attends(150); }; await c('p', '1'); note('consommation : 24 heures', /Claude Opus 5\.6/.test(await lu()) && (await p.$eval('.ugc .t', x => x.getAttribute('d'))).split('C').length === 24);
   await c('p', '90'); await c('r', 'jour'); note('consommation : par jour', (await p.$$('.uw tbody tr')).length === 1); await c('r', 'ia'); await c('m', 'tok'); note('consommation : tokens', !/\$/.test(await p.innerText('.ut .nb')));
@@ -572,6 +575,7 @@ let lu = '', fait = false; process.stdin.on('end', () => process.exit(0)).on('da
     await p.waitForSelector('[data-a="consodehors"]', { timeout: 8000 }).catch(() => {}); await p.screenshot({ path: join(PHOTOS, 'utilisation-avant.png') }); await p.click('[data-a="consodehors"]'); await p.waitForFunction(() => !document.querySelector('[data-a="consodehors"]'), null, { timeout: 15000 }).catch(() => {}); await attends(300);
     note('utilisation : ce qui est fait hors de Bob est compté aussi, sans doublon', (await p.$$eval('.uq', q => q.map(x => x.innerText.replace(/\s+/g, ' ')))).some(x => /Claude, abonnement.*100 k tokens$/.test(x)));
     await p.screenshot({ path: join(PHOTOS, 'utilisation-fournisseurs.png') }); await p.selectOption('[data-cv="de"]', 'cli-claude'); await attends(200); note('utilisation : un abonnement seul', (await p.$$('.uq')).length === 1 && (await p.$$('.uw tbody tr')).length === 1); await p.selectOption('[data-cv="de"]', ''); await attends(200); await p.click('[data-a="consovue:m:limites"]'); await attends(200); await p.screenshot({ path: join(PHOTOS, 'utilisation-limites.png'), fullPage: true }); note('utilisation : les limites de l’abonnement', !!await p.$('.us a[href="https://claude.ai/settings/usage"]')); await p.click('[data-a="consovue:m:cout"]'); await p.click('nav.side .basr'); await attends(300);
+    { const t = await p.getAttribute('nav.side [data-a="go:usage"]', 'title').catch(() => ''); note('menu : l’anneau dit la limite la plus entamée ' + t, /92 % de la limite de Claude Code/.test(t || '') && !!await p.$('nav.side .ann.plein')); await p.screenshot({ path: join(PHOTOS, 'menu-anneau.png') }); }
     if (!await p.$('#say')) { note('retour à la discussion ' + ici, false); } }
   await champ('code', 'clicmdclaude', 'outil-qui-nexiste-pas'); await p.fill('#say', 'Encore'); await p.click('[data-a="send"]'); await p.waitForFunction(() => /n’est plus sur cet ordinateur/.test(document.body.innerText) && !document.querySelector('#vif'), null, { timeout: 20000 }).catch(() => {});
   note('abonnement : outil introuvable, dit clairement', /Claude Code n’est plus sur cet ordinateur, ou sa commande de lancement est fausse\. Touchez « Reconnecter »/.test(await corps()));

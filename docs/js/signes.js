@@ -16,7 +16,7 @@ const DESSINS = {
   stop: ['gris', '<circle cx="12" cy="12" r="9"/><rect x="9" y="9" width="6" height="6" rx=".6"/>'],
   lune: ['violet', '<path d="M20 14.500A8.500 8.500 0 119.500 4 7 7 0 0020 14.500z"/><path d="M15 4h5l-5 5h5"/>'],
   sable: ['gris', '<path d="M6 3h12M6 21h12M7.500 3v3.500c0 3 4.500 3.500 4.500 5.500s-4.500 2.500-4.500 5.500V21M16.500 3v3.500c0 3-4.500 3.500-4.500 5.500s4.500 2.500 4.500 5.500V21"/>'],
-  // La branche et sa pull request.
+  // La branche et sa pull request, aux couleurs de GitHub (demande du propriétaire) : gris brouillon, vert ouverte ou prête, violet réunie, rouge fermée ou en conflit.
   bulle: ['gris', '<path d="M6 4h12a3 3 0 013 3v7a3 3 0 01-3 3h-6l-5 4v-4H6a3 3 0 01-3-3V7a3 3 0 013-3z"/>'],
   dossier: ['gris', '<path d="M3.500 7a2 2 0 012-2h4l2 2.500h7a2 2 0 012 2V17a2 2 0 01-2 2h-13a2 2 0 01-2-2z"/>'],
   branche: ['gris', '<circle cx="6" cy="5" r="2.500"/><circle cx="6" cy="19" r="2.500"/><circle cx="18" cy="7" r="2.500"/><path d="M6 7.500v9M18 9.500c0 4-4 5-12 5.500"/>'],
@@ -32,8 +32,8 @@ const DESSINS = {
 export const dessin = k => `<svg class="sg sg-${DESSINS[k][0]}${k === 'run' ? ' tourne' : ''}" viewBox="0 0 24 24" aria-hidden="true">${DESSINS[k][1]}</svg>`;
 
 /** Ce que veut dire chaque logo : [clé, nom, explication]. */
-export const ETATS = () => [['run', L`En cours`, L`L’IA travaille.`], ['quest', L`Attend votre réponse`, L`L’IA vous a posé une question.`], ['ok', L`C’est bon`, L`Terminé, et vous ne l’avez pas encore ouvert.`], ['rate', L`Pas bon`, L`L’IA n’a pas pu finir.`], ['cle', L`Attend votre accord`, L`L’IA est arrêtée tant que vous ne cliquez pas.`], ['plan', L`Plan à valider`, L`Bob a proposé un plan. Rien n’est changé.`], ['oeil', L`Fichiers à relire`, L`Des changements attendent votre accord.`], ['stop', L`Arrêté par vous`, L`Vous avez appuyé sur Stop.`], ['lune', L`Reprend plus tard`, L`Limite de l’IA atteinte : Bob réessaie seul.`], ['sable', L`En file`, L`Attend que l’autre session ait fini.`]];
-export const BRANCHES = () => [['bulle', L`Sans dépôt`, L`Une simple discussion.`], ['dossier', L`Dossier sans Git`, L`Pas de branche ici.`], ['branche', L`Branche`, L`Le travail est sur une branche.`], ['copie', L`Copie à part`, L`La session a sa propre copie du dépôt.`], ['brouillon', L`Pull request en brouillon`, L`Proposée, pas encore finie.`], ['ouverte', L`Pull request ouverte`, L`Proposée sur GitHub.`], ['verif', L`Vérifications`, L`Des essais tournent encore ou ne passent pas.`], ['prete', L`Prête à fusionner`, L`Tout est passé, sans conflit.`], ['conflit', L`En conflit`, L`Quelqu’un a changé les mêmes lignes.`], ['fusion', L`Fusionnée`, L`Le travail est dans la branche visée.`], ['fermee', L`Fermée sans fusion`, L`La proposition n’a pas été gardée.`]];
+export const ETATS = () => [['run', L`En cours`, L`L’IA travaille.`], ['quest', L`Attend votre réponse`, L`L’IA vous a posé une question.`], ['ok', L`C’est bon`, L`Terminé, et vous ne l’avez pas encore ouvert.`], ['rate', L`Pas bon`, L`L’IA n’a pas pu finir.`], ['cle', L`Attend votre accord`, L`L’IA est arrêtée tant que vous ne cliquez pas.`], ['plan', L`Plan à valider`, L`Bob a proposé un plan. Rien n’est changé.`], ['oeil', L`Fichiers à relire`, L`Des changements attendent votre accord.`], ['stop', L`Arrêté par vous`, L`Vous avez appuyé sur Stop.`], ['lune', L`Reprend plus tard`, L`Limite de l’IA atteinte : Bob réessaie seul.`], ['sable', L`En file`, L`Attend que l’autre discussion ait fini.`]];
+export const BRANCHES = () => [['bulle', L`Sans dépôt`, L`Une simple discussion.`], ['dossier', L`Dossier sans Git`, L`Pas de branche ici.`], ['branche', L`Branche`, L`Le travail est sur une branche.`], ['copie', L`Worktree`, L`La discussion a son propre worktree.`], ['brouillon', L`Pull request en brouillon`, L`Proposée, pas encore finie.`], ['ouverte', L`Pull request ouverte`, L`Proposée sur GitHub.`], ['verif', L`Vérifications`, L`Des essais tournent encore ou ne passent pas.`], ['prete', L`Prête à fusionner`, L`Tout est passé, sans conflit.`], ['conflit', L`En conflit`, L`Quelqu’un a changé les mêmes lignes.`], ['fusion', L`Fusionnée`, L`Le travail est dans la branche visée.`], ['fermee', L`Fermée sans fusion`, L`La proposition n’a pas été gardée.`]];
 
 const JOURS3 = 3 * 864e5;
 /** La réponse finit-elle par une question ? La mise en forme autour ne compte pas. */
@@ -62,6 +62,12 @@ export function prCitee(c) {
   const miens = new Set(tousGh(c.gh).flatMap(g => [!g.local && g.d, g.og]).filter(Boolean).map(d => d.toLowerCase())); if (!miens.size) return null;
   for (const g of [...c.ms].reverse()) if (!g.me && !g.de) for (const m of [...String(g.t).matchAll(/https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/(\d+)/g)].reverse()) if (miens.has(m[1].toLowerCase())) return [m[1], +m[2]];
   return null;
+}
+/** Combien de pull requests de ses dépôts la discussion cite en tout. */
+export function nbPr(c) {
+  const miens = new Set(tousGh(c.gh).flatMap(g => [!g.local && g.d, g.og]).filter(Boolean).map(d => d.toLowerCase())), vues = new Set(c.pr ? [`${c.pr.d}#${c.pr.n}`.toLowerCase()] : []);
+  if (miens.size) for (const g of c.ms) if (!g.me && !g.de) for (const m of String(g.t).matchAll(/https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/(\d+)/g)) if (miens.has(m[1].toLowerCase())) vues.add(`${m[1]}#${m[2]}`.toLowerCase());
+  return vues.size;
 }
 /** Demande à GitHub où en est la pull request de cette session. `gh` : demande(d, n), demandeDe(d, branche). Rend vrai si le logo change. */
 export async function suivrePr(c, gh) {

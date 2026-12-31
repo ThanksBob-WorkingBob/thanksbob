@@ -6,6 +6,7 @@ import { PONT } from './dossier.js';
 import { ic } from './images.js';
 import { esc } from './texte.js';
 import { CATALOGUE, MISTRAL5, logoIa } from './modeles.js';
+import { depense, miens } from './classeurs.js';
 
 const H = 36e5, NOMS = { ...Object.fromEntries(Object.entries(pro.PRO).map(([k, p]) => [k, p.f])), 'cli-claude': '', 'cli-codex': '', bob: '', srv: '', ici: '', autre: '' };
 const ICI = new Set(CATALOGUE.map(x => x.n)), MIS = new Set(MISTRAL5.map(x => x.n)), ABO = { 'cli-claude': ['Claude', 'https://claude.ai/settings/usage', 'claude'], 'cli-codex': ['ChatGPT', 'https://chatgpt.com/codex/settings/usage', 'openai'] };
@@ -104,6 +105,11 @@ export function consoVues(o, { ligne, seg }) {
     return `<div class="uad"><p>${L`Les tokens ci-dessous viennent de Bob seulement. Working Bob peut aussi compter ce que ${l} fait en dehors.`}</p><button class="mini fort" data-a="consodehors">${L`Compter aussi le reste`}</button></div>`;
   };
   const entiers = () => { const v = dehors.etat(); return PONT && plein() ? `<h2 class="uae">${L`Compter un compte entier`}</h2><div class="rwc">${dehors.COMPTES.map(f => ligne('comptecle:' + f, pro.PRO[f].n, v.cles.includes(f) ? typeof v.panne[f] === 'string' ? esc(v.panne[f]) : L`Relié : tout est compté` : L`Avec une clé d’administration`)).join('')}</div><p class="soft">${L`Google, Mistral, xAI et Groq ne donnent pas leurs chiffres aux applications : pour eux, seul ce qui passe par Bob est compté.`}</p>` : ''; };
+  /** Ce que chaque classeur a utilisé ce mois-ci, du plus gros au plus petit. */
+  const parClasseur = () => {
+    const S = o.S(), l = !plein() ? [] : miens(S).map(k => [k, depense(S, k).mois]).filter(([, x]) => x[0]).sort((x, y) => y[1][1] - x[1][1] || y[1][0] - x[1][0]); if (!l.length) return '';
+    return `<h2>${L`Par classeur, ce mois-ci`}</h2><div class="rwc">${l.map(([k, [n, prix, inc]]) => ligne('clsva:' + k.u + ':regl', esc(k.n), `${L`${pro.nombre(n)} tokens`} · ${argent(prix)}${inc ? ' + ?' : ''}`)).join('')}</div>`;
+  };
   function page() {
     const S = o.S(), pers = moi(), { p, m, de, r } = vue(); if (plein()) setTimeout(() => o.releverDehors?.(false, true)); if (m === 'limites') return `<div class="us">${abonnements()}${limites(pers)}${entiers()}</div>`;
     const b = bilan(pers, p, de), noms = Object.fromEntries(pro.modeles(pers.id).map(x => [x.api, x.n])), depuis = p === '1' ? Date.now() - 24 * H : new Date(b.c[0].d).setHours(0, 0, 0, 0), total = b[m] || 1;
@@ -116,6 +122,7 @@ export function consoVues(o, { ligne, seg }) {
       ${b.tok ? `<h2>${L`Totaux`}</h2><dl class="uv">${[[L`Tokens traités`, pro.nombre(b.tok)], [L`Entrée en cache`, pro.nombre(b.type.tok[1])], [L`Entrée hors cache`, pro.nombre(b.type.tok[0] + b.type.tok[2])], [L`Sortie`, pro.nombre(b.type.tok[3])], [L`Économies du cache`, argent(Math.max(0, b.eco))]].map(([t, v]) => `<div><dt>${t}</dt><dd>${v}</dd></div>`).join('')}</dl>
       ${st ? `<h2>${m === 'tok' ? L`Tokens par type` : L`Coût par type`}</h2><div class="uy" aria-hidden="true">${ty.map((x, i) => x ? `<i class="y${i}" style="flex-grow:${x / st}"></i>` : '').join('')}</div><ul class="ul">${T.map((t, i) => `<li><i class="y${i}"></i>${t} <b>${m === 'tok' ? pro.nombre(ty[i]) : argent(ty[i])}</b></li>`).join('')}</ul>` : ''}
       <div class="ur"><h2>${L`Répartition`}</h2>${seg('consovue:r', [['ia', L`Modèle`], ['jour', p === '1' ? L`Heure` : L`Jour`]], r, L`Répartition`)}</div><table class="uw"><thead><tr><th>#</th><th>${r === 'ia' ? L`Modèle` : p === '1' ? L`Heure` : L`Jour`}</th><th>${L`Coût`}</th><th>${L`Part`}</th><th>${L`Tokens`}</th></tr></thead><tbody>${r === 'ia' ? ias.map(([id, x], i) => rang(i, nomIa(id, noms), x, x.f)).join('') : jours.map((x, i) => rang(i, p === '1' ? court(x.d, p) : x.d.toLocaleDateString(REGION, { weekday: 'long', day: 'numeric', month: 'long' }), x)).join('')}</tbody></table>` : `<p>${L`Rien pour cette période.`}</p>`}
+      ${parClasseur()}
       <p class="soft">${b.inconnu ? L`Le prix d’une IA n’est pas connu : son coût n’est pas compté.` + ' ' : ''}${L`Coûts estimés avec les prix publiés le ${new Date(pro.RELEVE).toLocaleDateString(REGION)}, hors taxes. Seule la facture de votre fournisseur fait foi. ≈ : tokens estimés.`}</p></div>`;
   }
   const logo = f => ABO[f] ? `<i class="pic lg" aria-hidden="true">${logoIa(ABO[f][2])}</i>` : pro.PRO[f] ? o.pic({ n: NOMS[f], e: pro.PRO[f].n }) : f === 'srv' || f === 'ici' ? `<i class="pic lg" aria-hidden="true">${ic(f === 'srv' ? 'srv' : 'appareils')}</i>` : '';

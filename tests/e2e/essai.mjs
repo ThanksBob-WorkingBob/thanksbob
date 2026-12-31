@@ -294,7 +294,7 @@ await etape('outil Coder : un fichier trop long n’est plus coupé en silence',
   const { p, ctx } = await ouvrir({ avant: avant + `;(${() => { if (origin === 'null') return; const o = JSON.parse(localStorage.getItem('thanksbob1')); if (!o.chats.length) { o.chats = [{ id: 5, who: 1, a: 'code', t: 'Grand projet', ms: [{ me: 1, t: 'Un site' }, { t: 'C’est prêt.', v: 0 }], vs: [{ t: 'Un site', h: '<!DOCTYPE html><html><body>' + 'x'.repeat(20000) + '</body></html>' }], vc: 0 }]; o.v = 'chat'; o.conv = 5; localStorage.setItem('thanksbob1', JSON.stringify(o)); } }})()` });
   const n = faux.vus.demandes.length;
   await p.fill('#say', 'Change la couleur'); await p.keyboard.press('Enter'); await pause(500);
-  assert.equal(await p.locator('#dlg h1').textContent(), 'Projet trop long pour cette IA');
+  assert.equal(await p.locator('#dlg h1').textContent(), 'Dépôt trop long pour cette IA');
   assert.equal(faux.vus.demandes.length, n, 'rien n’est envoyé');
   await toucher(p, 'shut');
   assert.equal(await p.inputValue('#say'), 'Change la couleur', 'la demande n’est pas perdue');
@@ -395,12 +395,12 @@ await etape('les données d’avant passent dans la base du navigateur, et y res
 await etape('le bouton « + » : son menu, la feuille « Plus » et la traduction en direct', async () => {
   const { p, ctx, soucis } = await ouvrir({ avant });
   await toucher(p, 'plusmenu');
-  assert.match(await p.locator('#dlg.menu').innerText(), /Photos[\s\S]*Fichiers[\s\S]*Projet[\s\S]*Applications[\s\S]*Plus/);
+  assert.match(await p.locator('#dlg.menu').innerText(), /Photos[\s\S]*Fichiers[\s\S]*Créations[\s\S]*Applications[\s\S]*Plus/);
   const [photos] = await Promise.all([p.waitForEvent('filechooser'), toucher(p, 'photos')]);
   assert.equal(await photos.element().getAttribute('accept'), 'image/*');
   await toucher(p, 'plusmenu'); await toucher(p, 'feuille');
   const feuille = () => p.locator('#dlg.feuille').innerText();
-  assert.match(await feuille(), /Recherche[\s\S]*Mémoire[\s\S]*Traduction en direct[\s\S]*Autorisation[\s\S]*Appareils/);
+  assert.match(await feuille(), /Recherche[\s\S]*Souvenirs[\s\S]*Traduction en direct[\s\S]*Autorisation[\s\S]*Appareils/);
   // La mémoire se coupe et se remet depuis la feuille.
   const memoire = p.locator('#dlg [data-a="memoire"]');
   assert.equal(await memoire.getAttribute('aria-checked'), 'true');
@@ -1128,7 +1128,7 @@ await etape('Working Bob : groupes, lien invité, fenêtre à part, pages des ou
   // Groupes.
   await agir('grouper:901'); await p.fill('#grn', 'Boutique'); await p.click('[data-a="grpneuf:901"]'); await pause(250);
   assert.match(await p.locator('nav.side').innerText(), /Boutique[\s\S]*Panier du site[\s\S]*Autre sujet/i); await agir('grouper:902'); await p.click('[data-a="grpmet:902:Boutique"]'); await pause(250); if (process.env.VUES) await p.screenshot({ path: process.env.VUES + '/groupes.png' });
-  await p.click('[data-a="grpgere:Boutique"]'); await p.fill('#grn', 'Vitrine'); await p.click('[data-a="grpnom:Boutique"]'); await pause(250); assert.match(await p.locator('.gpr').first().innerText(), /Vitrine/i);
+  await p.hover('.gpr:has([data-a^="grpgere:Boutique"])'); await p.click('[data-a^="grpgere:Boutique"]'); await p.fill('#grn', 'Vitrine'); await p.click('[data-a^="grpnom:Boutique"]'); await pause(250); assert.match(await p.locator('.gpr').first().innerText(), /Vitrine/i);
   await agir('grpdefait:Vitrine'); assert.doesNotMatch(await p.locator('nav.side').innerText(), /Vitrine/i); assert.match(await p.locator('nav.side').innerText(), /Panier du site/);
   // Lien invité : rien ne part, les adresses e-mail sont masquées, le lien se lit sans compte et se continue ici.
   await agir('inviter:901'); assert.match(await p.locator('#dlg').innerText(), /seront masquées/); await p.click('[data-a="inviter:901:1"]'); await p.waitForSelector('#invu'); const lien = await p.inputValue('#invu'); assert.match(lien, /\/invite\.html#[\w-]+$/); await p.keyboard.press('Escape');
@@ -1353,7 +1353,7 @@ await etape('Working Bob dans un navigateur : le même menu et les mêmes param�
   for (const tel of [false, true]) {
     const { p, ctx, soucis } = await ouvrir({ avant, tel });
     const aller = async a => { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); }, a); await pause(200); };
-    await aller('theme:terminal'); await aller('go:home'); if (!tel) assert.match(await p.locator('nav.side').innerText(), /Nouveau travail\s+Dépôt GitHub/);
+    await aller('theme:terminal'); await aller('go:home'); if (!tel) { assert.equal(await p.locator('nav.side .find [data-a="go:home"]').getAttribute('aria-label'), 'Nouvelle discussion'); await p.click('nav.side [data-a="clsou"]'); await pause(200); const x = await p.locator('#dlg').innerText(); assert.match(x, /Nouveau classeur\s+Nouvelle collection\s+Dépôt GitHub/); assert.doesNotMatch(x, /Ouvrir un dossier/); await p.keyboard.press('Escape'); await pause(200); }
     await aller('go:par'); const l = await p.locator('.rwn [data-a^="rg:"]').evaluateAll(l => l.map(b => b.dataset.a)); assert.ok(l.length >= 25 && l.includes('rg:copies') && l.includes('rg:mcp'), l.join());
     assert.equal(await p.locator('.rwf .bascule').count(), 0, 'pas de passage à Thanks Bob');
     for (const a of l) { await aller(a); const t = await p.locator('.rwf .sc').innerText(); assert.ok(t.length > 15 && !/undefined|\[object|NaN/.test(t), a + ' ' + t.slice(0, 80)); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('.rwf .sc').scrollWidth <= document.querySelector('.rwf .sc').clientWidth + 1), 'rien ne dépasse : ' + a); }
@@ -1513,7 +1513,7 @@ await etape('données abîmées : l’application s’ouvre, garde ce qui est sa
   assert.equal(await titre(p), 'L’application n’a pas pu s’ouvrir'); assert.match(await p.locator('#app').innerText(), /Rien n’a été effacé/);
   assert.deepEqual(await p.locator('#app button').allInnerTexts(), ['Réessayer', 'Repartir de zéro']); assert.ok(soucis.some(x => /essai du dernier recours/.test(x)), 'l’erreur reste visible dans la console');
   await p.getByText('Repartir de zéro').click(); assert.equal(await titre(p), 'Repartir de zéro ?');
-  const [copie] = await Promise.all([p.waitForEvent('download'), p.getByText('Télécharger une copie').click()]);
+  const [copie] = await Promise.all([p.waitForEvent('download'), p.getByText('Télécharger une sauvegarde').click()]);
   const lu = JSON.parse(await (await import('node:fs/promises')).readFile(await copie.path(), 'utf8')); assert.match(copie.suggestedFilename(), /^thanksbob-donnees-.*\.json$/); assert.match(lu.thanksbob1, /bob-essai/); assert.ok(!/thanksbob-cles|sk-/.test(JSON.stringify(lu)), 'la copie ne contient aucune clé');
   await p.getByText('Annuler').click(); assert.equal(await titre(p), 'L’application n’a pas pu s’ouvrir'); assert.equal(await p.evaluate(() => !!localStorage.getItem('thanksbob1')), true, 'rien n’est effacé sans le demander');
   await p.getByText('Repartir de zéro').click(); await Promise.all([p.waitForEvent('load'), p.getByText('Tout effacer et repartir').click()]);   // la page rechargée, pas celle qui part

@@ -16,7 +16,7 @@ await action('rg:skills'); await jusqua(() => p.$('.skh')); await attends(600); 
 if (process.platform !== 'win32') {
   await jusqua(() => rang('factures').count()); note('page : celles de Claude Code sont là, éteintes', await rang('factures').locator('[aria-checked=false]').count() === 1 && /À relire/.test(await rang('factures').innerText()));
   await rang('factures').locator('.skb').click(); await attends(300); note('relire : avant d’allumer', await visible('Rien à signaler') && await visible('MARQUE-FACTURE')); await p.click('[data-a^="skaccepte:"]'); await attends(300); note('relire : allumée', await rang('factures').locator('[aria-checked=true]').count() === 1);
-  await rang('louche').locator('.skb').click(); await attends(300); note('relire : ce qui est dangereux se voit', await visible('Demande d’ignorer d’autres consignes') && await visible('Parle de clés ou de mots de passe')); await photo('skills-relire'); await p.keyboard.press('Escape'); await attends(200); note('relire : fermée, elle reste éteinte', await rang('louche').locator('[aria-checked=false]').count() === 1);
+  await rang('louche').locator('.skb').click(); await attends(300); note('relire : ce qui est dangereux se voit', await visible('Demande d’ignorer d’autres instructions') && await visible('Parle de clés ou de mots de passe')); await photo('skills-relire'); await p.keyboard.press('Escape'); await attends(200); note('relire : fermée, elle reste éteinte', await rang('louche').locator('[aria-checked=false]').count() === 1);
 }
 
 // ---------- Créer ----------

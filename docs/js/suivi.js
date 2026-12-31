@@ -60,8 +60,8 @@ export function pageGithub(o, E) {
     const d = lus[cle(k)], r = regl(k); if (d?.err) return `<p>${d.err}</p>${btn('suimaj', L`Réessayer`, 'alt')}`;
     if (!d?.l) return `<p class="soft" role="status">${k === 'prs' ? L`Je cherche vos pull requests…` : L`Je cherche vos tickets…`}</p>`;
     const l = trier(d.l.map(x => x.s && x.pour.includes(moiF[x.s]) ? { ...x, pour: [...x.pour, moi] } : x), { ...r, q }, moi), fin = d.manque ? `<p class="soft">${L`GitHub ne donne que les 100 plus récents de chaque compte.`}</p>` : '', droit = k === 'tickets' && /^github_pat_/.test(cx.cleDe('github') || '') ? `<p class="soft">${L`Il manque des tickets ? Votre clé GitHub doit avoir le droit « Issues ».`}</p>` : '';
-    const rates = sources(k).filter(s => pannes[s]).map(s => `<p class="soft">${pannes[s]}</p>`).join(''), un = (s, l) => l.length ? `<h2 class="sug">${ic('ticket')}${nomS(s)}<span>${new Set(l.map(x => x.d)).size > 1 ? L`${new Set(l.map(x => x.d)).size} projets` : esc(l[0].d)}</span></h2>` + l.map(x => ligne(x, k)).join('') : '';
-    if (!l.length) return rates + `<p class="soft">${d.l.length ? L`Aucun résultat.` : k === 'prs' ? L`Aucune pull request dans vos projets.` : L`Aucun ticket dans vos projets.`}</p>` + droit;
+    const rates = sources(k).filter(s => pannes[s]).map(s => `<p class="soft">${pannes[s]}</p>`).join(''), un = (s, l) => l.length ? `<h2 class="sug">${ic('ticket')}${nomS(s)}<span>${new Set(l.map(x => x.d)).size > 1 ? L`${new Set(l.map(x => x.d)).size} dépôts` : esc(l[0].d)}</span></h2>` + l.map(x => ligne(x, k)).join('') : '';
+    if (!l.length) return rates + `<p class="soft">${d.l.length ? L`Aucun résultat.` : k === 'prs' ? L`Aucune pull request dans vos dépôts.` : L`Aucun ticket dans vos dépôts.`}</p>` + droit;
     return rates + (k === 'prs' ? groupe('pen', L`Créées par moi`, l.filter(amoi), k) + groupe('moi', L`Autres`, l.filter(x => !amoi(x)), k) : sources(k).map(s => un(s, l.filter(x => (x.s || 'github') === s))).join('')) + fin + droit;
   }
   /** La page. `ouvreur` : le bouton qui rouvre le menu quand il est masqué. */
@@ -87,14 +87,14 @@ export function pageGithub(o, E) {
     fusion(u) {
       const x = lus[cle(ici())]?.l?.find(x => x.url === decodeURIComponent(u)); if (!x) return; choisie = x;
       const m = E.S.at?.fusion === 'derniere' ? E.S.at.fusionder || '' : E.S.at?.fusion || '', l = METHODES().filter(([v]) => !(['gitlab', 'origin'].includes(x.s) && v === 'rebase'));
-      dlg(`<h1 id="dt">${L`Fusionner cette pull request ?`}</h1><div class="details"><p><b>${L`Titre`}</b><span>${esc(x.t)}</span></p><p><b>${L`Projet`}</b><span>${esc(x.d)}${x.vers ? ' → ' + esc(x.vers) : ''}</span></p></div><label><b>${L`Méthode`}</b><select id="fum">${l.map(([v, t]) => `<option value="${v}" ${v === m ? 'selected' : ''}>${t}</option>`).join('')}</select></label><p class="err" id="fue" hidden></p>${btn('fusionok', L`Fusionner`)}${fermerBtn()}`);
+      dlg(`<h1 id="dt">${L`Fusionner cette pull request ?`}</h1><div class="details"><p><b>${L`Titre`}</b><span>${esc(x.t)}</span></p><p><b>${L`Dépôt`}</b><span>${esc(x.d)}${x.vers ? ' → ' + esc(x.vers) : ''}</span></p></div><label><b>${L`Méthode`}</b><select id="fum">${l.map(([v, t]) => `<option value="${v}" ${v === m ? 'selected' : ''}>${t}</option>`).join('')}</select></label><p class="err" id="fue" hidden></p>${btn('fusionok', L`Fusionner`)}${fermerBtn()}`);
     },
     async fusionok() {
       const x = choisie, b = $('[data-a="fusionok"]'), e0 = $('#fue'), m = $('#fum').value; if (!x || b.disabled) return; b.disabled = true; e0.hidden = true;
       try { if (x.s) await fg.forge(x.s, conf(x.s)).fusionner(x.ref, m); else await gh.fusionner(x.d, x.n, m, E.S.at?.sanscredit && sansCredit); if (E.S.at?.fusion === 'derniere') E.S.at.fusionder = m; choisie = null;
         if (E.S.at?.closfusion) for (const c of E.S.chats) if (c.who === E.S.cur && !E.occupe(c.id) && c.ms.some(g => !g.me && g.t.includes(x.url))) c.ar = 1;
         shut(); toast(L`Pull request fusionnée`); for (const k of Object.keys(lus)) if (lus[k].l) lus[k].l = lus[k].l.filter(y => y.url !== x.url); montrer(); for (const c of E.S.chats) if (c.pr?.n === x.n && c.pr.d === x.d) c.pr.e = 'fusion'; o.peindreFils(); setTimeout(() => charger(true), 1500); }
-      catch (e) { console.error(e); if (e0.isConnected) { e0.textContent = x.s ? fg.dite(e, nomS(x.s)) : [405, 409, 422].includes(e.status) ? L`${'GitHub'} refuse cette fusion : une relecture ou une vérification manque peut-être, ou cette méthode n’est pas permise dans ce projet.` : panne(e); e0.hidden = false; b.disabled = false; } }
+      catch (e) { console.error(e); if (e0.isConnected) { e0.textContent = x.s ? fg.dite(e, nomS(x.s)) : [405, 409, 422].includes(e.status) ? L`${'GitHub'} refuse cette fusion : une relecture ou une vérification manque peut-être, ou cette méthode n’est pas permise dans ce dépôt.` : panne(e); e0.hidden = false; b.disabled = false; } }
     },
     // ---------- Les autres services de code ----------
     forges() {
@@ -118,7 +118,7 @@ export function pageGithub(o, E) {
     suimaj() { oublier(); charger(true); },
     suitri() { const k = ici(), r = regl(k); menu('suitri', L`Trier`, TRIS(k).map(([v, t]) => choix('tri', v, t, (r.tri || '') === v)).join('')); },
     suifiltre() { const k = ici(), r = regl(k); menu('suifiltre', L`Filtres`, [['', k === 'prs' ? L`Ouvertes` : L`Ouverts`], ['ferme', k === 'prs' ? L`Fermées` : L`Fermés`]].map(([v, t]) => choix('etat', v, t, (r.etat || '') === v)).join('') + '<hr>' + GENRES(k).map(([v, t]) => choix('genre', v, t, (r.genre || '') === v)).join('')); },
-    suiprojet() { const k = ici(), r = regl(k), l = [...new Set((lus[cle(k)]?.l || []).map(x => x.d))].sort(); menu('suiprojet', L`Projets`, [['', L`Tous les projets`], ...l.map(d => [d, esc(d)])].map(([v, t]) => choix('projet', v, t, (r.projet || '') === v)).join('')); },
+    suiprojet() { const k = ici(), r = regl(k), l = [...new Set((lus[cle(k)]?.l || []).map(x => x.d))].sort(); menu('suiprojet', L`Dépôts`, [['', L`Tous les dépôts`], ...l.map(d => [d, esc(d)])].map(([v, t]) => choix('projet', v, t, (r.projet || '') === v)).join('')); },
     suimet(k, v) { const r = regl(ici()); v = decodeURIComponent(v); if (v) r[k] = v; else delete r[k]; shut(); draw(1); },
     suivues() {
       const r = regl(ici()), l = r.vues || [];
