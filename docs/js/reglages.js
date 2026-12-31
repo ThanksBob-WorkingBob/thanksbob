@@ -72,6 +72,8 @@ export const tempsFini = p => p.r === 'enfant' && p.max > 0 && p.t?.j === jour()
 export function reglages(o) {
   const { btn, ligne, tog, ic, esc, dlg, shut, fermerBtn, draw, toast, rond, bob, go1, code, cpt, A } = o;
   const moi = () => o.moi();
+  /** Une discussion quitte le menu : si c'est elle qui est ouverte, on revient à l'accueil. Sinon, l'écran ne bouge pas. */
+  const partie = c => { const S = o.S(); if (S.conv === c.id) { S.conv = null; if (S.v !== 'rg') return o.aller('home'); } if (S.v !== 'chat' || S.conv) draw(1); else o.aller('home'); };
   // Dans Working Bob, chaque page s'ouvre dans sa fenêtre de paramètres.
   const page = (h, f, d) => o.wb() ? F.cadre(h, f) : o.page(h, f, d);
   const rang = (a, i, t, v = '', c = '') => `<button class="rang ${c}" data-a="${a}">${ic(i)}<span>${t}</span>${v ? `<em>${esc(v)}</em>` : ''}${c ? '' : `<i>${ic('next')}</i>`}</button>`;
@@ -225,7 +227,7 @@ export function reglages(o) {
     reporter(i, k) {
       const S = o.S(), c = S.chats.find(c => c.id == i), m = +S.at?.matin || 9; if (!c || o.occupe() === c.id) return;
       if (!k) return dlg(`<h1 id="dt">${L`Reporter cette discussion`}</h1><p>${L`Elle quitte le menu et revient à l’heure choisie.`}</p>${(moments(S.at?.reports, m).map(x => ['m' + encodeURIComponent(x), esc(x), moment(x, Date.now(), m)]).concat(moments(S.at?.reports, m).length ? [] : [['h1', L`Dans 1 heure`], ['h3', L`Dans 3 heures`], ['demain', L`Demain matin`], ['lundi', L`Lundi matin`]].map(([x, t]) => [x, t, plusTard(x, Date.now(), m)])).concat(Object.entries(S.at?.lims || {}).filter(([, d]) => d > Date.now()).map(([k, d]) => ['f' + k, L`Fin de la limite de ${{ 'cli-claude': 'Claude Code', 'cli-codex': 'Codex' }[k] || pro.PRO[k]?.f || k}`, d + 60000]))).map(([x, t, d]) => `<button class="rang" data-a="reporter:${i}:${x}"><span>${t}</span><span class="soft">${quand(d)}</span></button>`).join('')}${fermerBtn()}`);
-      shut(); c.rp = k[0] === 'f' ? (S.at?.lims?.[k.slice(1)] || Date.now() + 36e5) + 60000 : k[0] === 'm' ? moment(decodeURIComponent(k.slice(1)), Date.now(), m) || plusTard('h1') : plusTard(k, Date.now(), m); S.conv = null; o.aller('home'); toast(L`Discussion reportée`, () => { delete c.rp; draw(1); });
+      shut(); c.rp = k[0] === 'f' ? (S.at?.lims?.[k.slice(1)] || Date.now() + 36e5) + 60000 : k[0] === 'm' ? moment(decodeURIComponent(k.slice(1)), Date.now(), m) || plusTard('h1') : plusTard(k, Date.now(), m); partie(c); toast(L`Discussion reportée`, () => { delete c.rp; draw(1); });
     },
     renommer(i) { const c = o.S().chats.find(c => c.id == i); if (!c) return; dlg(`<h1 id="dt">${L`Renommer la discussion`}</h1><label><b>${L`Titre`}</b><input type="text" id="rnt" maxlength="70" value="${esc(c.t)}" autocomplete="off"></label>${btn('renommerok:' + i, L`Enregistrer`)}${fermerBtn()}`); document.querySelector('#rnt').select(); },
     renommerok(i) { const c = o.S().chats.find(c => c.id == i), t = document.querySelector('#rnt').value.trim(); if (c && t) c.t = t; shut(); draw(1); },
@@ -266,8 +268,8 @@ ${(o.S().cls || []).some(k => k.who === o.S().cur) ? `<label><b>${L`Classeur`}</
     desarchive(i) { const c = o.S().chats.find(c => c.id == i); if (c) c.ar = 0; draw(1); },
     archive(i, ok) {
       const c = o.S().chats.find(c => c.id == i); if (!c || o.occupe() === c.id) return;
-      if (!ok && o.S().at?.carch) return dlg(`<h1 id="dt">${L`Archiver cette discussion ?`}</h1><p>${L`Elle quitte le menu. Vous la retrouvez dans Paramètres, Archives.`}</p>${btn(`archive:${i}:1`, L`Archiver`)}${fermerBtn()}`);
-      shut(); c.ar = 1; o.S().conv = null; o.aller('home'); toast(L`Discussion archivée`, () => { c.ar = 0; draw(1); }); },
+      if (!ok && o.S().at?.carch) return dlg(`<h1 id="dt">${L`Archiver cette discussion ?`}</h1><p>${L`Elle se range tout en bas du menu, sous « Archivées ». Rien n’est effacé.`}</p>${btn(`archive:${i}:1`, L`Archiver`)}${fermerBtn()}`);
+      shut(); c.ar = 1; partie(c); toast(L`Discussion archivée`, () => { c.ar = 0; draw(1); }); },
     rg(n) { if (['projets', 'taches'].includes(n) && o.wb()) o.atelier().recents(); if (n === 'code' && o.wb()) o.atelier().verifieClis?.(); o.S().rg = n; o.aller('rg'); }, retourrg() { o.aller('par'); },
     rgs(k) { const S = o.S(); S[k] = !S[k]; draw(1); },
     rgp(k, v) { moi()[k] = v; draw(1); },

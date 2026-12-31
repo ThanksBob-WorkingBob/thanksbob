@@ -62,6 +62,17 @@ export const collections = S => [...new Set(miens(S).map(k => k.col).filter(Bool
 export const ATTENDENT = ['cle', 'quest', 'plan', 'oeil', 'rate'];
 export const attend = e => ATTENDENT.includes(e);
 
+// ---------- Ce que le menu montre ----------
+/** Où l'IA travaille : dans un dossier de cet ordinateur, sur GitHub, ou nulle part. */
+export const lieuDe = c => !c.gh ? '' : c.gh.local ? 'ici' : 'gh';
+/** Un filtre est-il choisi ? Il se garde dans les réglages : fet (état), fou (environnement), fde (jours). */
+export const filtree = a => !!(a.fet || a.fou || a.fde);
+/** Les discussions que le filtre laisse passer. `garde(c)` : celle qui est ouverte reste toujours là. */
+export function filtrer(l, a, { etat, garde = () => false, t = Date.now() }) {
+  const ET = { vous: c => attend(etat(c)), nlu: c => !!c.nv, run: c => ['run', 'lune', 'sable'].includes(etat(c)), pr: c => !!c.pr && !['fusion', 'fermee'].includes(c.pr.e) };
+  return filtree(a) ? l.filter(c => garde(c) || (!a.fet || !ET[a.fet] || ET[a.fet](c)) && (!a.fou || lieuDe(c) === a.fou) && (!a.fde || t - (c.ts || 0) < a.fde * 864e5)) : l;
+}
+
 // ---------- Ce que reçoit une discussion ----------
 /** Les souvenirs donnés à une discussion : ceux de son classeur, les siens, et les généraux si le classeur ne les coupe pas. Ceux d'un autre classeur, jamais. */
 export function souvenirsDe(S, c) {

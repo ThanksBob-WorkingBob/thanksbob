@@ -63,6 +63,12 @@ export function prCitee(c) {
   for (const g of [...c.ms].reverse()) if (!g.me && !g.de) for (const m of [...String(g.t).matchAll(/https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/(\d+)/g)].reverse()) if (miens.has(m[1].toLowerCase())) return [m[1], +m[2]];
   return null;
 }
+/** Combien de pull requests de ses dépôts la discussion cite en tout. */
+export function nbPr(c) {
+  const miens = new Set(tousGh(c.gh).flatMap(g => [!g.local && g.d, g.og]).filter(Boolean).map(d => d.toLowerCase())), vues = new Set(c.pr ? [`${c.pr.d}#${c.pr.n}`.toLowerCase()] : []);
+  if (miens.size) for (const g of c.ms) if (!g.me && !g.de) for (const m of String(g.t).matchAll(/https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/(\d+)/g)) if (miens.has(m[1].toLowerCase())) vues.add(`${m[1]}#${m[2]}`.toLowerCase());
+  return vues.size;
+}
 /** Demande à GitHub où en est la pull request de cette session. `gh` : demande(d, n), demandeDe(d, branche). Rend vrai si le logo change. */
 export async function suivrePr(c, gh) {
   const avant = JSON.stringify(c.pr), g = c.gh, cite = prCitee(c); let d, n;

@@ -54,7 +54,7 @@ import { actionsFils } from './actions-fils.js';
 import { tuilesWb } from './tuiles.js';
 import { concoursWb } from './concours.js';
 import { reprendreWb } from './reprendre.js';
-import { BRANCHES, ETATS, brancheDe, dessin, etatDe, finie, prCitee, suivrePr } from './signes.js';
+import { BRANCHES, ETATS, brancheDe, dessin, etatDe, finie, nbPr, prCitee, suivrePr } from './signes.js';
 import { avecCitation, sousReponse } from './sous-reponse.js';
 import { cartesAccord } from './accord-carte.js';
 import { fileAttente, MAX_ATTENTE } from './attente.js';
@@ -328,35 +328,52 @@ const icone = a => coul(a === 'ask' ? 'chat' : a);
 const wb = () => dev() && !kid() && !['wel', 'who', 'cnx'].includes(S.v);
 const sansNav = k => (S.at?.sansnav || '').split(',').includes(k);
 // En bas du menu de Working Bob, rien d'autre que ces quatre lignes (demande du propriétaire). Le choix de l'IA est dans la saisie et dans les paramètres.
-const quatre = icones => [['go:prs', 'demande', L`Pull requests`, S.v === 'prs', 'prs'], ['go:tickets', 'ticket', L`Tickets`, S.v === 'tickets', 'tickets'], ['go:usage', 'jauge', L`Utilisation`, S.v === 'usage', 'usage'], ['go:par', 'gear', L`Paramètres`, S.v === 'par' || S.v === 'rg']].filter(x => !sansNav(x[4])).map(([a, i, n, la]) => `<button data-a="${a}" ${icones ? `aria-label="${n}" title="${n}" ` : ''}${la ? 'aria-current="page"' : ''}>${ic(i)}${icones ? '' : `<span>${n}</span>`}</button>`).join('');
+/** La limite d'abonnement la plus entamée, si elle est connue : [nom, pourcentage]. */
+const pris = () => Object.entries(dehors.etat().lims || {}).flatMap(([k, x]) => (x?.l || []).filter(y => !(y.fin && y.fin < Date.now())).map(y => [{ claude: 'Claude Code', codex: 'Codex' }[k] || k, Math.min(100, Math.max(0, Math.round(y.pc)))])).sort((a, b) => b[1] - a[1])[0];
+const anneau = () => { const x = wb() && pris(); return x ? [`<svg class="i ann${x[1] >= 90 ? ' plein' : ''}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500" opacity=".28"/><circle class="v" cx="12" cy="12" r="8.500" pathLength="100" stroke-dasharray="${x[1]} 100" transform="rotate(-90 12 12)"/></svg>`, L`Utilisation : ${x[1]} % de la limite de ${x[0]}`] : [ic('jauge'), L`Utilisation`]; };
+const quatre = icones => [['go:prs', 'demande', L`Pull requests`, S.v === 'prs', 'prs'], ['go:tickets', 'ticket', L`Tickets`, S.v === 'tickets', 'tickets'], ['go:usage', 'jauge', L`Utilisation`, S.v === 'usage', 'usage'], ['go:par', 'gear', L`Paramètres`, S.v === 'par' || S.v === 'rg']].filter(x => !sansNav(x[4])).map(([a, i, n, la]) => { const [d, t] = i === 'jauge' && icones ? anneau() : [ic(i), n]; return `<button data-a="${a}" ${icones ? `aria-label="${t}" title="${t}" ` : ''}${la ? 'aria-current="page"' : ''}>${d}${icones ? '' : `<span>${n}</span>`}</button>`; }).join('');
 // Une de ces pages est ouverte : un seul bouton « Retour » prend leur place (demande du propriétaire).
 const basWb = icones => { const p = enRg() || ['prs', 'tickets', 'usage'].includes(S.v); return `<div class="pied bas0${icones && !p ? ' rangee' : ''}">${p ? `<button class="basr" data-a="${enRg() && wb() ? 'rgferme' : 'ecran:-1'}">${ic('back')}<span>${L`Retour`}</span></button>` : quatre(icones)}</div>`; };
 /** Les logos d'une session : sa branche à gauche du nom, son état à droite (signes.js). */
 const bloques = [], reprises = new Map();   // bloques : les discussions arrêtées sur une question (0 : on ne sait pas laquelle)
 const etatFil = c => etatDe(c, { occupe: occupe(c.id) ? c.id : 0, bloque: bloques.includes(c.id) || bloques.includes(0), reprises, file: relais?.enFile() });
 const nomme = (l, k, plus) => { const n = l().find(x => x[0] === k)[1] + (plus ? ` : ${plus}` : ''); return `role="img" aria-label="${esc(n)}" title="${esc(n)}"`; };
-const signeBr = c => { const k = brancheDe(c); return `<span class="sig" data-k="${k}" ${nomme(BRANCHES, k, c.pr?.e === k ? `${c.pr.d} #${c.pr.n}` : k === 'branche' ? c.gh.br || c.gh.b : '')}>${dessin(k)}</span>`; };
+const signeBr = c => { const k = brancheDe(c); return `<span class="sig" data-k="${k}" ${nomme(BRANCHES, k, c.pr?.e === k ? `${c.pr.d} #${c.pr.n}` + (autresPr(c) ? ` +${autresPr(c)}` : '') : k === 'branche' ? c.gh.br || c.gh.b : '')}>${dessin(k)}</span>`; };
 const signeEt = (c, k) => { const n = aRelire(c.gh); return `<i class="sig" data-k="${k}" ${nomme(ETATS, k, k === 'oeil' ? n : k === 'lune' ? new Date(reprises.get(c.id)).toLocaleTimeString(REGION, HM()) : '')}>${dessin(k)}</i>`; };
 /** Repeint seulement la liste des sessions : la page ouverte à côté ne bouge pas. */
-const peindreFils = () => { const z = wb() && document.querySelector('nav.side .thr'); if (!z) return; const h = z.scrollTop, f = z.contains(document.activeElement) && document.activeElement.dataset.a; z.innerHTML = fils(); z.scrollTop = h; const e = document.querySelector('nav.side .clhaut'); if (e && !e.contains(document.activeElement)) e.innerHTML = cls.enTete(tousWb()); if (f) [...z.querySelectorAll('[data-a]')].find(b => b.dataset.a === f)?.focus({ preventScroll: true }); };
+const peindreFils = () => { const z = wb() && document.querySelector('nav.side .thr'); if (!z) return; const h = z.scrollTop, f = z.contains(document.activeElement) && document.activeElement.dataset.a; z.innerHTML = fils(); z.scrollTop = h; const e = document.querySelector('nav.side .clhaut'); if (e && !e.contains(document.activeElement)) e.innerHTML = cls.enTete(tousWb()); const ar = document.querySelector('nav.side .clbas'); if (ar) { const y = ar.querySelector('.thr')?.scrollTop, n = basFils(); if (ar.innerHTML !== n) { ar.innerHTML = n; if (y) ar.querySelector('.thr').scrollTop = y; } } if (f) [...z.querySelectorAll('[data-a]')].find(b => b.dataset.a === f)?.focus({ preventScroll: true }); };
 /** Le temps qu'une question attend la personne, la session montre une clé. */
 const attendre = async (p, id = 0) => { bloques.push(id); peindreFils(); try { return await p; } finally { bloques.splice(bloques.indexOf(id), 1); peindreFils(); } };
 const enHaut = ferme => barreH.gauche(S, { local: wb(), ferme });
 const tete = () => `<div class="tete">${barreH.unie() ? enHaut() : `${enseigne(terminal.working(S))}<button data-a="replier" aria-label="${L`Masquer le menu`}" title="${L`Masquer le menu`}">${ic('pan')}</button>`}</div>`;
-const coteWb = () => `<nav class="side" aria-label="${L`Menu`}">${tete()}<div class="find">${ic('loupe')}<input id="q" type="search" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher une discussion`}" value="${esc(q)}"></div><div class="pied">${sansNav('home') ? '' : liens([['home', 'pen', L`Nouvelle discussion`]])}${dossier.PONT ? `<button data-a="atdossier">${ic('plus')}<span>${L`Ouvrir un dossier`}</span></button>` : `<button data-a="projetsgh">${ic('plus')}<span>${L`Dépôt GitHub`}</span></button>`}</div><div class="clhaut">${cls.enTete(tousWb())}</div><div class="thr">${fils()}</div>${basWb(true)}</nav>`;
+const coteWb = () => `<nav class="side" aria-label="${L`Menu`}">${tete()}<div class="find">${ic('loupe')}<input id="q" type="search" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher une discussion`}" value="${esc(q)}">${cls.bouton()}${sansNav('home') ? '' : `<button data-a="go:home" aria-label="${L`Nouvelle discussion`}" title="${L`Nouvelle discussion`}" ${actif('home')}>${ic('pen')}</button>`}</div><div class="clhaut">${cls.enTete(tousWb())}</div><div class="thr">${fils()}</div><div class="clbas">${basFils()}</div>${basWb(true)}</nav>`;
 /** Working Bob, même dans un navigateur, où il n'a pas les projets de l'ordinateur. */
 const dansWb = () => terminal.choisi(S) && !kid();
 /** Les groupes de discussions, dans l'ordre de leur nom. `l` : la plus récente d'abord. */
 const groupes = (l, un) => [...new Set(l.map(c => c.grp))].sort((a, b) => a.localeCompare(b)).map(g => `<div class="gpr"><b>${esc(g)}</b><button data-a="grpgere:${encodeURIComponent(g)}" aria-label="${L`Modifier le groupe ${esc(g)}`}" title="${L`Modifier le groupe`}">${ic('points')}</button></div>` + l.filter(c => c.grp === g).map(un).join('')).join('');
 /** Les discussions du menu de Working Bob, de la plus ancienne à la plus récente : ni archivées, ni reportées, sauf dans une recherche. */
 const tousWb = () => S.chats.filter(c => c.who === S.cur && (dossier.PONT ? c.a === 'code' : !c.gh?.local) && c.ms.length && (q || !rangee(c, S.at || {}) && !reportee(c)));
-const filsWb = () => {
+/** Les archivées, du menu ou des paramètres : la même liste. */
+const basFils = () => q || S.at?.vue === 'vous' ? '' : cls.bas(S.chats.filter(c => c.who === S.cur && (dossier.PONT ? c.a === 'code' : !c.gh?.local) && c.ms.length && !reportee(c) && rangee(c, S.at || {})), ligneWb());
+const prsVues = new WeakMap(), autresPr = c => { if (!c.pr) return 0; const n = c.ms.length + ':' + c.pr.n + (c.ms.at(-1)?.t?.length || 0), v = prsVues.get(c); if (v?.n === n) return v.x; const x = Math.max(0, nbPr(c) - 1); prsVues.set(c, { n, x }); return x; };
+/** Le dessin d'une ligne du menu, selon les réglages de la personne. */
+const ligneWb = () => {
   const a = S.at || {}, sansL = (a.lignefil || '').split(','), plusL = (a.lignefilplus || '').split(',').filter(Boolean);
   // `sous` : ce qui se lit sous le titre (recherche, « À vous ») ; `cls` : une classe de plus. Dans un worktree, sa branche se lit toujours.
   const un = (c, { sous = '', cls: k = '' } = {}) => {
     const e = !sansL.includes('etat') && etatFil(c), f = plusL.includes('logoia') && famille(c.ms.findLast(g => !g.me && g.m && g.m !== 'Bob')?.m || ''), br = c.gh?.copie === 1 && c.gh.src && c.gh.br || plusL.includes('branche') && c.gh?.b, bas = sous || esc([br, plusL.includes('ia') && c.ms.findLast(g => !g.me && g.m && g.m !== 'Bob')?.m].filter(Boolean).join(' · '));
-    return `<button data-a="open:${c.id}"${k ? ` class="${k}"` : ''} draggable="true" ${S.v === 'chat' && c.id === S.conv ? 'aria-current="page"' : ''}>${sansL.includes('logo') ? '' : signeBr(c)}${f ? `<span class="sig" aria-hidden="true">${logoIa(f)}</span>` : ''}<b>${esc(c.t)}${bas ? `<small>${bas}</small>` : ''}</b>${e ? signeEt(c, e) : `<i>${sansL.includes('heure') ? '' : depuis(c.ts)}</i>`}</button>`;
+    // Les options de la discussion, au survol. Au clavier et au clic droit, le même menu s'ouvre sur la ligne entière.
+    const opt = `<span class="filp" data-a="filmenu:${c.id}" title="${L`Options`}">${ic('points')}</span>`;
+    if (a.lignes === 'det') {   // trois lignes : où, quoi, avec qui
+      const m = c.ms.findLast(g => !g.me && g.m && g.m !== 'Bob')?.m || '', fa = famille(m), n = autresPr(c), ici = !c.gh ? ['chat', L`Sans dépôt`] : c.gh.local ? ['ecran', L`Cet ordinateur`] : ['nuage', 'GitHub'];
+      return `<button data-a="open:${c.id}" class="det ${k}" draggable="true" ${S.v === 'chat' && c.id === S.conv ? 'aria-current="page"' : ''}><span class="d1"><span>${c.gh ? esc(c.gh.d.split('/').at(-1)) : L`Sans dépôt`}</span>${e ? signeEt(c, e) : ''}<i>${sansL.includes('heure') ? '' : depuis(c.ts)}</i></span><b>${esc(c.t)}${bas ? `<small>${bas}</small>` : ''}</b><span class="d1">${c.gh ? ic(ici[0]) + `<span>${ici[1]}</span>` : '<span></span>'}${c.gh && !sansL.includes('logo') ? signeBr(c) + (n ? `<small>+${n}</small>` : '') : ''}${fa ? `<span class="sig" role="img" aria-label="${esc(m)}" title="${esc(m)}">${logoIa(fa)}</span>` : ''}</span>${opt}</button>`;
+    }
+    return `<button data-a="open:${c.id}"${k ? ` class="${k}"` : ''} draggable="true" ${S.v === 'chat' && c.id === S.conv ? 'aria-current="page"' : ''}>${sansL.includes('logo') ? '' : signeBr(c)}${f ? `<span class="sig" aria-hidden="true">${logoIa(f)}</span>` : ''}<b>${esc(c.t)}${bas ? `<small>${bas}</small>` : ''}</b>${e ? signeEt(c, e) : `<i>${sansL.includes('heure') ? '' : depuis(c.ts)}</i>`}${opt}</button>`;
   };
+  return un;
+};
+const filsWb = () => {
+  const a = S.at || {}, un = ligneWb();
   const tete = (k, h) => h ? `<button data-a="${h.local ? `atprojet:${k}:${encodeURIComponent(h.d)}` : `ghouvre:${esc(h.d)}:${esc(h.b)}`}" aria-label="${L`Nouvelle discussion`}" title="${L`Nouvelle discussion`}">${ic('pen')}</button><button data-a="clsdepot:${h.local ? k : ''}:${encodeURIComponent(h.d)}:${encodeURIComponent(h.b || '')}" aria-label="${L`En faire un classeur`}" title="${L`En faire un classeur`}">${ic('valise')}</button>` : '';
   return cls.menu({ tous: tousWb(), un, q, tete, rangs: l => rangs(l, a, occupe) });
 };
@@ -1582,7 +1599,7 @@ const X = {
   del(i, ok) {
     if (occupe(+i)) return toast(L`Attendez la fin de la réponse.`);
     if (!ok && wb() && S.at?.csup) return dlg(`<h1 id="dt">${L`Supprimer cette discussion ?`}</h1><p>${L`Elle ne pourra plus être retrouvée.`}</p>${btn(`del:${i}:1`, L`Supprimer`, 'bad')}${fermerBtn()}`);
-    shut(); const k = S.chats.findIndex(c => c.id == i), o = S.chats[k]; if (!o) return; S.chats = S.chats.filter(c => c !== o); go('home'); toast(L`Discussion supprimée`, () => { if (!S.chats.some(c => c.id === o.id)) S.chats.splice(Math.min(k, S.chats.length), 0, o); draw(1); });   // celles ouvertes entre-temps restent
+    shut(); const k = S.chats.findIndex(c => c.id == i), o = S.chats[k]; if (!o) return; const ici = !wb() || S.v !== 'chat' || S.conv === o.id; S.chats = S.chats.filter(c => c !== o); if (ici) go('home'); else draw(1); toast(L`Discussion supprimée`, () => { if (!S.chats.some(c => c.id === o.id)) S.chats.splice(Math.min(k, S.chats.length), 0, o); draw(1); });   // celles ouvertes entre-temps restent
   },
   epingle(i, ok) {
     const c = S.chats.find(c => c.id == i); if (!c) return;
@@ -1619,12 +1636,17 @@ const X = {
   copy(i) { copier(nu(conv().ms[i].t), L`Texte copié`); },
   menuapp() { barreH.menu(); }, ecran(n) { if (barreH.aller(S, +n, wb())) { hush(); draw(); } else if (n < 0) X.go('home'); }, dret() { FN.retour(); }, dfin() { FN.fin(); },
   // Barre unie : ce qu'on fait d'une discussion tient dans un petit menu, à côté de son titre.
-  filmenu() {
-    const c = conv(), r = $('[data-a="filmenu"]')?.getBoundingClientRect(); if (!c || !r) return;
-    const l = [...wb() ? [['epingle', 'flag', c.ep ? L`Désépingler` : L`Épingler`], ...occupe(c.id) ? [] : [['reporter', 'horloge', L`Reporter`], ['archive', 'valise', L`Archiver`]], ['renommer', 'pen', L`Renommer`]] : [], ...dansWb() ? [['grouper', 'tuiles', L`Ranger dans un groupe`], ...wb() ? [['clsdans', 'valise', L`Déplacer vers un classeur`], ['clsrecu', 'info', L`Ce que l’IA reçoit ici`]] : [], ...SEUL ? [] : [['detacher', 'big', L`Fenêtre à part`]], ['inviter', 'lien', L`Lien invité`]] : [], ['del', 'del', L`Supprimer`]];
-    dlg(`<h1 id="dt" class="sr">${esc(c.t)}</h1>${l.map(([k, i, t]) => `<button data-a="dufil:${k}:${c.id}">${ic(i)}<span>${t}</span></button>`).join('')}`, 'menu');
-    D.style.left = Math.max(8, Math.min(r.left, innerWidth - D.offsetWidth - 8)) + 'px'; D.style.top = r.bottom + 6 + 'px';
+  // `i` : une ligne du menu de gauche, ouverte ou non ; `x`, `y` : là où la souris a cliqué.
+  filmenu(i, x, y) {
+    const c = i ? S.chats.find(c => c.id == i) : conv(), ailleurs = i && !(S.v === 'chat' && S.conv === c?.id), z = i ? document.querySelector(`nav.side [data-a="filmenu:${i}"]`)?.closest('[data-a^="open:"]') : $('[data-a="filmenu"]'), r = x ? { left: x, bottom: y } : z?.getBoundingClientRect(); if (!c || !r) return;
+    const arch = wb() && rangee(c, S.at || {});
+    const l = [...ailleurs && !arch && tuiles.possible() ? [['acote', 'tuiles', L`Ouvrir à côté`]] : [], ...ailleurs && wb() && !occupe(c.id) ? [['nonlue', 'cloche', c.nv ? L`Marquer comme lue` : L`Marquer comme non lue`]] : [], ...c.pr && wb() ? [['voirpr', 'demande', L`Voir la pull request`]] : [], ...arch ? [['desarchive', 'valise', L`Remettre dans le menu`], ['renommer', 'pen', L`Renommer`]] : wb() ? [['epingle', 'flag', c.ep ? L`Désépingler` : L`Épingler`], ...occupe(c.id) ? [] : [['reporter', 'horloge', L`Reporter`], ['archive', 'valise', L`Archiver`]], ['renommer', 'pen', L`Renommer`]] : [], ...dansWb() ? [['grouper', 'tuiles', L`Ranger dans un groupe`], ...wb() ? [['clsdans', 'valise', L`Déplacer vers un classeur`], ['clsrecu', 'info', L`Ce que l’IA reçoit ici`]] : [], ...SEUL ? [] : [['detacher', 'big', L`Fenêtre à part`]], ['inviter', 'lien', L`Lien invité`]] : [], [], ['del', 'del', L`Supprimer`]];
+    dlg(`<h1 id="dt" class="sr">${esc(c.t)}</h1>${l.map(([k, i, t]) => !k ? '<hr>' : `<button data-a="dufil:${k}:${c.id}">${ic(i)}<span>${t}</span></button>`).join('')}`, 'menu');
+    D.style.left = Math.max(8, Math.min(r.left, innerWidth - D.offsetWidth - 8)) + 'px'; D.style.top = Math.max(8, Math.min(r.bottom + 6, innerHeight - D.offsetHeight - 8)) + 'px';
   },
+  acote(i) { const c = S.chats.find(c => c.id == i); if (c) tuiles.aCote(c); },
+  nonlue(i) { const c = S.chats.find(c => c.id == i); if (!c) return; if (c.nv) delete c.nv; else c.nv = 1; draw(1); },
+  voirpr(i) { const p = S.chats.find(c => c.id == i)?.pr; if (p) window.open(`https://github.com/${p.d}/pull/${p.n}`, '_blank', 'noopener'); },
   dufil(k, i) { shut(); X[k](i); },
   replier() { if (atl.large()) { X.atd(); S.replie = false; } else S.replie = !S.replie; draw(1); },
   menu() {
@@ -1671,7 +1693,7 @@ const X = {
 };
 
 /** Relit l'utilisation faite hors de Bob, puis remet à jour la page si elle est encore à l'écran. `doux` : seulement si les chiffres ont vieilli. */
-const releverDehors = (demander, doux) => dehors.lire({ a: S.at || {}, cmd: atl.cmdCli, qui: S.cur, force: !doux, demander }, () => { if (wb() && (S.v === 'usage' || S.v === 'rg' && S.rg === 'usage') && !D.open) draw(1); }).catch(e => console.error(e));
+const releverDehors = (demander, doux) => dehors.lire({ a: S.at || {}, cmd: atl.cmdCli, qui: S.cur, force: !doux, demander }, () => { if (wb() && (S.v === 'usage' || S.v === 'rg' && S.rg === 'usage') && !D.open) draw(1); else if (wb()) { const b = document.querySelector('nav.side .bas0 [data-a="go:usage"]'), [d, t] = anneau(); if (b) { b.innerHTML = d; b.title = t; b.setAttribute('aria-label', t); } } }).catch(e => console.error(e));
 const R = reglages({ releverDehors, voixModeles: VOIX_M, voixM, voixLa, chauffer: () => chauffer(), alleger, moteurDic, enligne: ENLIGNE, enregistre, parakeet, perro: () => perroRecu, perroFin: () => { perroquet?.terminate(); perroquet = null; perroRecu = 0; }, PARAKEET, mobile, pic, wb, prets: () => prets().filter(permis), X: () => X, nomIA: () => enAuto() ? L`Auto` : mod()?.n, relieGh: () => cx.relie('github'), quitter: () => go(V[quitte] && (quitte !== 'chat' || conv()) ? quitte : 'home'), passer, parOu, relieIa: f => !!pro.acces(S.cur, f), atelier: () => atl, synchro, copier, S: () => S, moi: () => me(), kid, page, btn, ligne, tog, seg, ic, esc, dlg, shut, fermerBtn, draw, toast, rond, bob, go1, code, cpt, A, Reco, enregistre, widgets, outils, garder: () => save(), sauver, nid, aller: v => { shut(); go(v); }, occupe: () => busy(), invite: () => invite, autoPrend, installes: () => tous().filter(x => have.has(x.id)) });
 Object.assign(V, R.V); Object.assign(X, R.X);
 // Les actions de chaque sujet sont dans leur fichier (actions-*.js). Elles reçoivent `o`, les fonctions d'ici,
@@ -1724,7 +1746,7 @@ conc = concoursWb(o, E, { nid, pic, md, difs: l => difVue(l, S.at || {}), cout: 
 Object.assign(X, tuiles.actions, conc.actions, reprendreWb(o, E));
 carteAcc = cartesAccord({ pont: dossier.pont, ouvert: () => D.open || !wb(), draw: () => draw(1), attendre, avertir: () => { if (S.nrep) avertir(L`Bob attend votre accord`); }, mac: /Mac/.test(navigator.platform) }); o.carte = carteAcc.recu;
 atl = atelier(o, E); relais = actionsFils(o, E); Object.assign(X, relais.actions);
-cls = classeursWb(o, E, { signeBr, signeEt, etat: etatFil, dits, rangee: c => rangee(c, S.at || {}), partage: relais.partage, occupe, garderFichier: stock.poserImage, lireFichier: stock.lireImage, suit: () => !!synchro.active(), relancer: () => synchro.lancer(true), libre: () => synchro.libre(), reponse: c => reponse(c), vuPar: voitIci,
+cls = classeursWb(o, E, { signeBr, signeEt, nomEtat: k => nomme(ETATS, k), etat: etatFil, dits, rangee: c => rangee(c, S.at || {}), partage: relais.partage, occupe, garderFichier: stock.poserImage, lireFichier: stock.lireImage, suit: () => !!synchro.active(), relancer: () => synchro.lancer(true), libre: () => synchro.libre(), reponse: c => reponse(c), vuPar: voitIci,
   async github() { if (!cx.relie('github')) { X.github(); return null; } try { return await github.projets(); } catch (e) { console.error(e); if (e.message === 'reconnecter') cx.delier('github'); toast(panne(e)); return null; } } }); Object.assign(X, cls.actions); o.cls = cls; cls.menage(); Object.assign(X, visite({ pont: dossier.PONT, regl: atl.regl, aller(v) { shut(); if (v.startsWith('rg:')) X.rg(v.slice(3)); else go(v); }, panneau: v => atl.panneau(v), garder: () => save(), peindre: () => barreH.peindre(), btn })); o.acces = atl.acces; Object.assign(X, atl.actions, vx.actions, sgh.actions, { methodesFusion: sgh.METHODES });
 
 /** Où en sont les pull requests des sessions récentes. GitHub n'est interrogé qu'avec le compte relié, fenêtre visible, au plus toutes les deux minutes par session. */
@@ -1739,7 +1761,10 @@ async function suivrePrs(vite) {
   } catch (e) { console.warn('pull requests', e.message); }
   suitPr = false; if (change) save();
 }
-setTimeout(suivrePrs, 6000); setInterval(suivrePrs, 120000); document.addEventListener('visibilitychange', () => { if (!document.hidden) suivrePrs(); });
+setTimeout(suivrePrs, 6000); setInterval(suivrePrs, 120000);
+// L'anneau du menu : ce que l'abonnement relié a déjà pris. Relu de temps en temps, fenêtre visible, sans rien faire attendre.
+{ const lit = () => { if (wb() && dossier.PONT && !document.hidden && (S.at?.cliclaude || S.at?.clicodex)) releverDehors(false, true); }; setTimeout(lit, 20000); setInterval(lit, 600000); }
+ document.addEventListener('visibilitychange', () => { if (!document.hidden) suivrePrs(); });
 X.signes = () => { const l = (t, x) => `<h2>${t}</h2><div class="grp">${x.map(([k, n, d]) => `<div class="rang"><span class="sig">${dessin(k)}</span><span>${n}<small>${d}</small></span></div>`).join('')}</div>`; dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Logos des discussions`}</h1></div>${l(L`À droite du nom : l’état`, ETATS())}${l(L`À gauche du nom : la branche`, BRANCHES())}`, 'feuille'); };
 
 // Boutons qui demandent un compte.

@@ -60,3 +60,10 @@ test('des données abîmées n’empêchent pas d’ouvrir, et ne font pas perdr
   const S = reparer({ people: [{ id: 1, n: 'M' }], cur: 1, chats: [fil(1, { cl: 'a' })], cls: [{ u: 'a', n: 'A', gh: 'x', c: [1, 'ok'], f: [{ id: 'x' }], us: 3 }, { n: 'sans numéro' }, 4] });
   assert.equal(S.cls.length, 1); assert.deepEqual([S.cls[0].gh, S.cls[0].c, S.cls[0].f, S.cls[0].us, S.chats[0].cl], [[], ['ok'], [], undefined, 'a']); assert.equal(reparer({ people: [{ id: 1, n: 'M' }], chats: [] }).cls, undefined);
 });
+
+test('le filtre du menu : état, environnement, date ; la discussion ouverte reste, et rien n’est caché sans filtre', () => {
+  const J = 864e5, t = 100 * J, l = [{ id: 1, ts: t, gh: { d: 'a', local: 'x' } }, { id: 2, ts: t - 10 * J, gh: { d: 'l/b' }, nv: 1 }, { id: 3, ts: t - 40 * J, pr: { e: 'ouverte' }, gh: { d: 'l/c' } }, { id: 4, ts: t, pr: { e: 'fusion' } }];
+  const etat = c => ({ 1: 'quest', 2: 'ok', 3: 'run' })[c.id] || '', ids = (a, garde) => M.filtrer(l, a, { etat, garde, t }).map(c => c.id).join('');
+  assert.equal(M.filtree({}), false); assert.equal(ids({}), '1234'); assert.equal(ids({ fet: 'vous' }), '1'); assert.equal(ids({ fet: 'nlu' }), '2'); assert.equal(ids({ fet: 'run' }), '3'); assert.equal(ids({ fet: 'pr' }), '3', 'une fusionnée ne compte pas');
+  assert.equal(ids({ fou: 'ici' }), '1'); assert.equal(ids({ fou: 'gh' }), '23'); assert.equal(ids({ fde: 7 }), '14'); assert.equal(ids({ fde: 30, fou: 'gh' }), '2'); assert.equal(ids({ fet: 'vous' }, c => c.id === 4), '14'); assert.equal(ids({ fet: 'inconnu' }), '1234');
+});
