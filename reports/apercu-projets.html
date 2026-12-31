@@ -178,6 +178,7 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
   <h1>Les classeurs, point par point</h1>
   <p class="lire">Aujourd'hui, Working Bob range votre travail par dossier. Un classeur se place au-dessus : il porte un nom et contient vos dépôts, vos discussions, vos instructions, vos souvenirs et vos fichiers. Cette page reprend les vingt recommandations du rapport, une par une, avec le problème réglé et un croquis de ce que vous pourriez voir à l'écran.</p>
   <p class="avis"><b>Vos décisions, reprises ici.</b> Le conteneur s'appelle « classeur », et ce qui réunit des classeurs une « collection ». Chaque chose a son propre mot, et aucun mot ne sert à deux choses (point 4). Un classeur n'a aucune instruction tant que vous n'en donnez pas, et l'IA peut en proposer d'après les discussions déjà tenues (point 5).</p>
+  <p class="avis"><b>Mise à jour du 31 décembre 2026.</b> Les vingt points sont développés dans Working Bob 7.0.0, sur une branche à part, pas encore dans la version que vous utilisez. Le point 19 n'apparaît dans l'application qu'une fois le partage installé sur le serveur. La version Mac n'est pas faite.</p>
   <p class="avis">Les croquis servent à comprendre l'idée : ce ne sont pas des écrans définitifs. « Boutique Lila », « Blog de voyage » et tous les chiffres dans les croquis sont des exemples inventés.</p>
 </header>
 
@@ -220,7 +221,7 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
   </div>
   <div class="legende" aria-label="Légende">
     <span>Working Bob aujourd'hui :</span>
-    <span class="st ok">Déjà là</span><span class="st mi">En partie</span><span class="st non">Manque</span><span class="st af">À faire</span>
+    <span class="st ok">Développé</span><span class="st mi">Demande une installation</span>
     <span>Demande des utilisateurs des autres outils, de faible à très forte : <span class="jg" data-n="3"><i></i><i></i><i></i><i></i></span></span>
   </div>
 </section>
@@ -245,7 +246,7 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
         <dt>Le problème</dt><dd>Dans les autres outils, le « projet » est reconnu par l'adresse de son dossier sur le disque. Vous renommez ou déplacez le dossier, et l'outil croit voir un autre projet : les discussions semblent perdues. Chez Codex, 52 personnes ont appuyé ce signalement.</dd>
         <dt>Ce que ça change</dt><dd>Si un dossier bouge, le classeur reste entier. Vous montrez seulement où le dossier est passé.</dd>
       </dl>
-      <ul class="meta"><li class="st non">Manque</li><li class="dem">Demande forte <span class="jg" data-n="3"><i></i><i></i><i></i><i></i></span></li></ul>
+      <ul class="meta"><li class="st ok">Développé</li><li class="dem">Demande forte <span class="jg" data-n="3"><i></i><i></i><i></i><i></i></span></li></ul>
       <p class="petit soft">Aujourd'hui, rien de tel n'existe dans Working Bob.</p>
     </div>
     <figure>
@@ -269,7 +270,7 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
         <dt>Le problème</dt><dd>Un produit tient rarement dans un seul dépôt. Les autres outils laissent l'IA lire plusieurs dépôts, mais les branches, la relecture et les propositions ne marchent bien que pour le premier. C'est la demande la plus votée : 177 votes chez T3 Code, 88 réactions chez Codex.</dd>
         <dt>Ce que ça change</dt><dd>Les dépôts sont choisis une fois pour le classeur, et chaque dépôt se relit et s'enregistre à part.</dd>
       </dl>
-      <ul class="meta"><li class="st mi">En partie</li><li class="dem">Demande très forte <span class="jg" data-n="4"><i></i><i></i><i></i><i></i></span></li></ul>
+      <ul class="meta"><li class="st ok">Développé</li><li class="dem">Demande très forte <span class="jg" data-n="4"><i></i><i></i><i></i><i></i></span></li></ul>
       <p class="petit soft">Aujourd'hui, une discussion tient jusqu'à sept dépôts, mais ce choix appartient à la discussion, pas à un classeur.</p>
     </div>
     <figure>
@@ -293,7 +294,7 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
         <dt>Le problème</dt><dd>On commence souvent une discussion sans savoir où elle ira. Dans les nouveaux « Projects » de Claude, une discussion qui entre ne peut plus ressortir : des utilisateurs s'y sont retrouvés coincés après une erreur.</dd>
         <dt>Ce que ça change</dt><dd>Une discussion sans classeur reste permise. On la range après coup, et une erreur se rattrape.</dd>
       </dl>
-      <ul class="meta"><li class="st mi">En partie</li><li class="dem">Demande forte <span class="jg" data-n="3"><i></i><i></i><i></i><i></i></span></li></ul>
+      <ul class="meta"><li class="st ok">Développé</li><li class="dem">Demande forte <span class="jg" data-n="3"><i></i><i></i><i></i><i></i></span></li></ul>
       <p class="petit soft">Aujourd'hui, les groupes de discussions savent déjà faire entrer et sortir une discussion.</p>
     </div>
     <figure>
@@ -319,7 +320,7 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
         <dt>Le problème</dt><dd>Aujourd'hui, « projet » veut dire quatre choses selon l'écran. À l'inverse, un échange avec l'IA porte quatre noms : discussion, session, conversation, travail. « Copie » et « mémoire » ont aussi deux sens chacun. Chez Claude et ChatGPT, « mémoire » veut dire ce que l'IA retient ; partout, « environnement » veut dire la machine où elle travaille. Ce sont deux choses.</dd>
         <dt>Ce que ça change</dt><dd>On sait toujours de quoi parle un bouton. Le mot « projet » quitte Working Bob : personne ne le confondra avec un classeur.</dd>
       </dl>
-      <ul class="meta"><li class="st af">À faire</li><li class="dem">Règle fixée par vous</li></ul>
+      <ul class="meta"><li class="st ok">Développé</li><li class="dem">Règle fixée par vous</li></ul>
       <p class="petit soft">Le tableau donne, pour chaque chose, le mot de Working Bob et celui de la version française des autres applications. Ce changement touche tout le code et cinq traductions : il se fait seul, d'une traite.</p>
     </div>
     <figure>
@@ -359,7 +360,7 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
         <dt>Le problème</dt><dd>Aujourd'hui, les instructions sont attachées à un seul dossier de l'ordinateur. Un dépôt ouvert depuis GitHub n'en a pas, et d'après le code un worktree ne reçoit pas celles de son dossier d'origine. Et devant une page blanche, on ne sait pas quoi écrire.</dd>
         <dt>Ce que ça change</dt><dd>Rien n'est donné à l'IA sans que vous l'ayez écrit ou accepté. Les propositions viennent de ce que vous avez déjà dit dans les discussions du classeur, et valent ensuite pour tous ses dépôts.</dd>
       </dl>
-      <ul class="meta"><li class="st mi">En partie</li><li class="dem">Règle fixée par vous</li><li class="dem">Demande forte <span class="jg" data-n="3"><i></i><i></i><i></i><i></i></span></li></ul>
+      <ul class="meta"><li class="st ok">Développé</li><li class="dem">Règle fixée par vous</li><li class="dem">Demande forte <span class="jg" data-n="3"><i></i><i></i><i></i><i></i></span></li></ul>
       <p class="petit soft">Une proposition ne compte que si vous la validez. Les propositions de l'IA n'existent pas aujourd'hui ; les instructions par dossier, si.</p>
     </div>
     <figure>
@@ -384,7 +385,7 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
         <dt>Le problème</dt><dd>Sans repli, il faut tout régler pour chaque classeur, ou subir le même réglage partout. T3 Code le fait bien : réglage du « projet », sinon réglage de la machine, sinon valeur d'origine.</dd>
         <dt>Ce que ça change</dt><dd>Un classeur sensible peut demander avant d'écrire, sans changer vos habitudes ailleurs.</dd>
       </dl>
-      <ul class="meta"><li class="st mi">En partie</li><li class="dem">Demande moyenne <span class="jg" data-n="2"><i></i><i></i><i></i><i></i></span></li></ul>
+      <ul class="meta"><li class="st ok">Développé</li><li class="dem">Demande moyenne <span class="jg" data-n="2"><i></i><i></i><i></i><i></i></span></li></ul>
       <p class="petit soft">Aujourd'hui, l'IA de départ, l'accès et les scripts se règlent par dossier de l'ordinateur ; rien pour un dépôt GitHub en ligne.</p>
     </div>
     <figure>
@@ -413,7 +414,7 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
         <dt>Le problème</dt><dd>Aujourd'hui, un souvenir dit « de projet » est en fait attaché à une seule discussion. La discussion suivante sur le même dépôt ne le voit pas.</dd>
         <dt>Ce que ça change</dt><dd>L'IA n'oublie plus d'une discussion à l'autre, et un client reste séparé d'un autre.</dd>
       </dl>
-      <ul class="meta"><li class="st mi">En partie</li><li class="dem">Demande moyenne <span class="jg" data-n="2"><i></i><i></i><i></i><i></i></span></li></ul>
+      <ul class="meta"><li class="st ok">Développé</li><li class="dem">Demande moyenne <span class="jg" data-n="2"><i></i><i></i><i></i><i></i></span></li></ul>
       <p class="petit soft">Les projets de claude.ai ont déjà cet interrupteur.</p>
     </div>
     <figure>
@@ -436,7 +437,7 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
         <dt>Le problème</dt><dd>Sinon il faut joindre le même document à chaque nouvelle discussion. C'est ce que les utilisateurs envient le plus aux projets de claude.ai.</dd>
         <dt>Ce que ça change</dt><dd>Les documents qui ne sont pas du code ont enfin leur place à côté des dépôts.</dd>
       </dl>
-      <ul class="meta"><li class="st non">Manque</li><li class="dem">Demande moyenne à forte <span class="jg" data-n="3"><i></i><i></i><i></i><i></i></span></li></ul>
+      <ul class="meta"><li class="st ok">Développé</li><li class="dem">Demande moyenne à forte <span class="jg" data-n="3"><i></i><i></i><i></i><i></i></span></li></ul>
       <p class="petit soft">Aujourd'hui, les documentations et les compétences sont générales, ou lues dans le dépôt.</p>
     </div>
     <figure>
@@ -459,7 +460,7 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
         <dt>Le problème</dt><dd>Un utilisateur de Codex le dit ainsi : il passe son temps à naviguer au lieu de travailler. Dans Working Bob, ces éléments sont répartis entre plusieurs écrans.</dd>
         <dt>Ce que ça change</dt><dd>On ouvre le classeur, on voit où il en est, on reprend.</dd>
       </dl>
-      <ul class="meta"><li class="st non">Manque</li><li class="dem">Peu de votes, bien argumentée <span class="jg" data-n="1"><i></i><i></i><i></i><i></i></span></li></ul>
+      <ul class="meta"><li class="st ok">Développé</li><li class="dem">Peu de votes, bien argumentée <span class="jg" data-n="1"><i></i><i></i><i></i><i></i></span></li></ul>
       <p class="petit soft">Des pièces existent : les pages Pull requests et Tickets filtrent déjà par dépôt.</p>
     </div>
     <figure>
@@ -483,7 +484,7 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
         <dt>Le problème</dt><dd>Avec plusieurs IA au travail en même temps, on finit par ouvrir chaque classeur pour savoir ce qui est fini et ce qui bloque.</dd>
         <dt>Ce que ça change</dt><dd>Deux questions, deux vues : « où est mon travail ? » et « qu'est-ce qui m'attend ? ».</dd>
       </dl>
-      <ul class="meta"><li class="st mi">En partie</li><li class="dem">Demande moyenne, en hausse <span class="jg" data-n="2"><i></i><i></i><i></i><i></i></span></li></ul>
+      <ul class="meta"><li class="st ok">Développé</li><li class="dem">Demande moyenne, en hausse <span class="jg" data-n="2"><i></i><i></i><i></i><i></i></span></li></ul>
       <p class="petit soft">Aujourd'hui, chaque discussion a déjà dix états (« Attend votre réponse », « Fichiers à relire »…). Rien n'est résumé par bloc.</p>
     </div>
     <figure>
@@ -513,7 +514,7 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
         <dt>Le problème</dt><dd>Les plus fortes colères viennent de là. Quand Claude a retiré le rangement par dossier, un utilisateur a vu 261 discussions de 31 dossiers devenir une seule liste. Le rangement a été rétabli en cinq jours.</dd>
         <dt>Ce que ça change</dt><dd>On retrouve chaque classeur à sa place, d'un jour à l'autre.</dd>
       </dl>
-      <ul class="meta"><li class="st mi">En partie</li><li class="dem">Demande forte <span class="jg" data-n="3"><i></i><i></i><i></i><i></i></span></li></ul>
+      <ul class="meta"><li class="st ok">Développé</li><li class="dem">Demande forte <span class="jg" data-n="3"><i></i><i></i><i></i><i></i></span></li></ul>
       <p class="petit soft">Aujourd'hui : rangement par dépôt, ordre par dernier message ou par nom, épingle sur une discussion. Pas d'ordre à la main, pas de bloc repliable.</p>
     </div>
     <figure>
@@ -536,7 +537,7 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
         <dt>Le problème</dt><dd>Dans Working Bob, la recherche ne regarde que le titre de la discussion et le nom du dépôt. Si vous vous souvenez d'un mot dit dans la conversation, vous ne retrouvez rien.</dd>
         <dt>Ce que ça change</dt><dd>On retrouve une vieille discussion par ce qui s'y est dit.</dd>
       </dl>
-      <ul class="meta"><li class="st mi">En partie</li><li class="dem">Demande moyenne <span class="jg" data-n="2"><i></i><i></i><i></i><i></i></span></li></ul>
+      <ul class="meta"><li class="st ok">Développé</li><li class="dem">Demande moyenne <span class="jg" data-n="2"><i></i><i></i><i></i><i></i></span></li></ul>
       <p class="petit soft">Le menu de Thanks Bob cherche déjà dans les messages ; celui de Working Bob, non.</p>
     </div>
     <figure>
@@ -560,7 +561,7 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
         <dt>Le problème</dt><dd>C'est la famille de plaintes la plus votée : 109 réactions chez Claude, 101 chez Codex. Chez Claude Code, chaque worktree redemande les permissions et oublie les souvenirs. Dans Working Bob, d'après le code, un worktree forme son propre bloc dans le menu, sans les réglages du dossier d'origine.</dd>
         <dt>Ce que ça change</dt><dd>Travailler dans un worktree ne fait plus sortir la discussion de son classeur.</dd>
       </dl>
-      <ul class="meta"><li class="st mi">En partie</li><li class="dem">Demande très forte <span class="jg" data-n="4"><i></i><i></i><i></i><i></i></span></li></ul>
+      <ul class="meta"><li class="st ok">Développé</li><li class="dem">Demande très forte <span class="jg" data-n="4"><i></i><i></i><i></i><i></i></span></li></ul>
       <p class="petit soft">Le worktree lui-même existe déjà, avec son ménage automatique. Il manque le lien avec le classeur.</p>
     </div>
     <figure>
@@ -590,7 +591,7 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
         <dt>Le problème</dt><dd>Codex et T3 Code gardent tout sur une seule machine : 75 réactions le regrettent chez Codex. À l'inverse, certains ne veulent pas voir les classeurs d'un client sur leur ordinateur personnel, d'où le refus par appareil.</dd>
         <dt>Ce que ça change</dt><dd>Vous reprenez sur le portable ce que vous avez commencé au bureau.</dd>
       </dl>
-      <ul class="meta"><li class="st non">Manque</li><li class="dem">Demande moyenne <span class="jg" data-n="2"><i></i><i></i><i></i><i></i></span></li></ul>
+      <ul class="meta"><li class="st ok">Développé</li><li class="dem">Demande moyenne <span class="jg" data-n="2"><i></i><i></i><i></i><i></i></span></li></ul>
       <p class="petit soft">Aujourd'hui, la synchronisation emporte des discussions et des souvenirs, mais aucun réglage de Working Bob. Un dossier de l'ordinateur, lui, ne peut pas voyager.</p>
     </div>
     <figure>
@@ -618,7 +619,7 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
         <dt>Le problème</dt><dd>Un classeur qui dure accumule des dizaines de discussions. 82 votes chez T3 Code demandent des groupes faits à la main.</dd>
         <dt>Ce que ça change</dt><dd>Les discussions d'un même chantier restent ensemble, à l'intérieur du classeur.</dd>
       </dl>
-      <ul class="meta"><li class="st ok">Déjà là, autrement</li><li class="dem">Demande moyenne <span class="jg" data-n="2"><i></i><i></i><i></i><i></i></span></li></ul>
+      <ul class="meta"><li class="st ok">Développé</li><li class="dem">Demande moyenne <span class="jg" data-n="2"><i></i><i></i><i></i><i></i></span></li></ul>
       <p class="petit soft">Les groupes de discussions existent. Mais aujourd'hui, une discussion groupée quitte le bloc de son dépôt : il faudrait que les groupes vivent dans le classeur.</p>
     </div>
     <figure>
@@ -641,7 +642,7 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
         <dt>Le problème</dt><dd>Aucun des quatre outils ne le fait. 93 votes le demandent chez T3 Code. Une raison revient : en partage d'écran, ne pas montrer les titres des discussions d'un autre client.</dd>
         <dt>Ce que ça change</dt><dd>On ne voit qu'un client à la fois, et on change de collection en un clic.</dd>
       </dl>
-      <ul class="meta"><li class="st non">Manque</li><li class="dem">Demande forte <span class="jg" data-n="3"><i></i><i></i><i></i><i></i></span></li></ul>
+      <ul class="meta"><li class="st ok">Développé</li><li class="dem">Demande forte <span class="jg" data-n="3"><i></i><i></i><i></i><i></i></span></li></ul>
       <p class="petit soft">« Collection » est votre mot. À garder pour plus tard : il vaut mieux voir d'abord comment les classeurs sont utilisés.</p>
     </div>
     <figure>
@@ -667,7 +668,7 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
         <dt>Le problème</dt><dd>Ailleurs, chaque passage d'une tâche planifiée crée une ligne de plus dans la liste des discussions, qui devient illisible.</dd>
         <dt>Ce que ça change</dt><dd>On voit ce qui tourne tout seul pour un classeur, sans le mélanger au travail du jour.</dd>
       </dl>
-      <ul class="meta"><li class="st mi">En partie</li><li class="dem">Demande faible à moyenne <span class="jg" data-n="1"><i></i><i></i><i></i><i></i></span></li></ul>
+      <ul class="meta"><li class="st ok">Développé</li><li class="dem">Demande faible à moyenne <span class="jg" data-n="1"><i></i><i></i><i></i><i></i></span></li></ul>
       <p class="petit soft">Les tâches planifiées, les suites d'étapes et le travail de nuit existent déjà ; chacun vise un dossier.</p>
     </div>
     <figure>
@@ -689,7 +690,7 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
         <dt>Le problème</dt><dd>Utile pour refacturer un client ou repérer un classeur qui coûte trop. Mais peu de gens le demandent, et des outils tiers le font déjà.</dd>
         <dt>Ce que ça change</dt><dd>Un total par classeur, à côté du total général qui existe déjà.</dd>
       </dl>
-      <ul class="meta"><li class="st non">Manque</li><li class="dem">Demande faible <span class="jg" data-n="1"><i></i><i></i><i></i><i></i></span></li></ul>
+      <ul class="meta"><li class="st ok">Développé</li><li class="dem">Demande faible <span class="jg" data-n="1"><i></i><i></i><i></i><i></i></span></li></ul>
       <p class="petit soft">Simple à ajouter le moment venu : la consommation de chaque message est déjà gardée.</p>
     </div>
     <figure>
@@ -711,7 +712,7 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
         <dt>Le problème</dt><dd>Les projets de claude.ai se partagent en équipe, avec deux rôles. Les nouveaux « Projects » de Claude, eux, appartiennent à une seule personne.</dd>
         <dt>Ce que ça change</dt><dd>Un collègue retrouve les mêmes instructions, les mêmes fichiers et les discussions partagées.</dd>
       </dl>
-      <ul class="meta"><li class="st non">Manque</li><li class="dem">Demande faible à moyenne <span class="jg" data-n="1"><i></i><i></i><i></i><i></i></span></li></ul>
+      <ul class="meta"><li class="st ok">Développé</li><li class="st mi">À installer sur le serveur</li><li class="dem">Demande faible à moyenne <span class="jg" data-n="1"><i></i><i></i><i></i><i></i></span></li></ul>
       <p class="petit soft">Aujourd'hui, seul existe le lien invité d'une discussion. Le partage demande d'abord la synchronisation (point 14).</p>
     </div>
     <figure>
@@ -734,7 +735,7 @@ mark{background:var(--mi-f);color:inherit;border-radius:3px;padding:0 2px}
         <dt>Le problème</dt><dd>Claude a appelé cela « Projects » et l'a mis à la place du classeur (Cursor aussi, d'après des sources non vérifiées). Les utilisateurs le trouvent utile, mais refusent qu'il remplace le simple rangement : l'un d'eux parle d'« une île fermée ».</dd>
         <dt>Ce que ça change</dt><dd>Pour un gros chantier, vous parlez à un seul interlocuteur ; pour le reste, rien ne change.</dd>
       </dl>
-      <ul class="meta"><li class="st non">Manque</li><li class="dem">Avis partagés <span class="jg" data-n="2"><i></i><i></i><i></i><i></i></span></li></ul>
+      <ul class="meta"><li class="st ok">Développé</li><li class="dem">Avis partagés <span class="jg" data-n="2"><i></i><i></i><i></i><i></i></span></li></ul>
       <p class="petit soft">Des pièces existent : les messages entre discussions, et la même demande à plusieurs IA.</p>
     </div>
     <figure>

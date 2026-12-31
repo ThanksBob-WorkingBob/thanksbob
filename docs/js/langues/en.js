@@ -3559,5 +3559,6 @@ DICO = {
 "Classeur": "Binder",
 "Classeurs : {0}.": "Binders: {0}.",
 "Classeurs restaurés : {0}": "Binders restored: {0}",
-"Vos classeurs partagés, et les discussions que vous y partagez, y sont gardés chiffrés : seules les personnes invitées peuvent les lire.": "Your shared binders, and the chats you share in them, are kept there encrypted: only the people you invite can read them."
+"Vos classeurs partagés, et les discussions que vous y partagez, y sont gardés chiffrés : seules les personnes invitées peuvent les lire.": "Your shared binders, and the chats you share in them, are kept there encrypted: only the people you invite can read them.",
+"Voir les {0} autres": "See the {0} others"
 }

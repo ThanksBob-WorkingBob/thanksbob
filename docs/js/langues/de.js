@@ -3559,5 +3559,6 @@ DICO = {
 "Classeur": "Mappe",
 "Classeurs : {0}.": "Mappen: {0}.",
 "Classeurs restaurés : {0}": "Wiederhergestellte Mappen: {0}",
-"Vos classeurs partagés, et les discussions que vous y partagez, y sont gardés chiffrés : seules les personnes invitées peuvent les lire.": "Ihre geteilten Mappen und die Gespräche, die Sie darin teilen, liegen dort verschlüsselt: Nur die eingeladenen Personen können sie lesen."
+"Vos classeurs partagés, et les discussions que vous y partagez, y sont gardés chiffrés : seules les personnes invitées peuvent les lire.": "Ihre geteilten Mappen und die Gespräche, die Sie darin teilen, liegen dort verschlüsselt: Nur die eingeladenen Personen können sie lesen.",
+"Voir les {0} autres": "Die {0} anderen zeigen"
 }

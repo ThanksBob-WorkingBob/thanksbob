@@ -3559,5 +3559,6 @@ DICO = {
 "Classeur": "Archivador",
 "Classeurs : {0}.": "Archivadores: {0}.",
 "Classeurs restaurés : {0}": "Archivadores restaurados: {0}",
-"Vos classeurs partagés, et les discussions que vous y partagez, y sont gardés chiffrés : seules les personnes invitées peuvent les lire.": "Sus archivadores compartidos, y las conversaciones que comparte en ellos, se guardan ahí cifrados: solo las personas invitadas pueden leerlos."
+"Vos classeurs partagés, et les discussions que vous y partagez, y sont gardés chiffrés : seules les personnes invitées peuvent les lire.": "Sus archivadores compartidos, y las conversaciones que comparte en ellos, se guardan ahí cifrados: solo las personas invitadas pueden leerlos.",
+"Voir les {0} autres": "Ver las otras {0}"
 }

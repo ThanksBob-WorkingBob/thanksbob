@@ -3559,5 +3559,6 @@ DICO = {
 "Classeur": "バインダー",
 "Classeurs : {0}.": "バインダー：{0}。",
 "Classeurs restaurés : {0}": "復元したバインダー：{0}",
-"Vos classeurs partagés, et les discussions que vous y partagez, y sont gardés chiffrés : seules les personnes invitées peuvent les lire.": "共有バインダーと、そこで共有した会話は、暗号化してそこに保存されます。読めるのは招待した人だけです。"
+"Vos classeurs partagés, et les discussions que vous y partagez, y sont gardés chiffrés : seules les personnes invitées peuvent les lire.": "共有バインダーと、そこで共有した会話は、暗号化してそこに保存されます。読めるのは招待した人だけです。",
+"Voir les {0} autres": "ほか{0}件を見る"
 }

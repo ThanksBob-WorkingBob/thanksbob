@@ -30,10 +30,15 @@ export function classeursWb(o, E, h) {
   const resume = l => { const e = l.map(c => [c, h.etat(c)]), a = M.ATTENDENT.map(k => e.find(x => x[1] === k)).find(Boolean); return { n: e.filter(x => M.attend(x[1])).length, a, run: e.some(x => x[1] === 'run') }; };
   const signe = r => r.a ? `<i class="sig clatt" role="img" aria-label="${L`Vous attendent : ${r.n}`}" title="${L`Vous attendent : ${r.n}`}">${r.n}</i>` : '';
   /** Le nom d'un bloc du menu : on le replie, il dit alors combien de discussions il contient et si l'une d'elles attend la personne. */
-  const bloc = (b, nom, l, { avant = '', droite = '', va = '', prend = '' } = {}) => { const f = replie(b), r = resume(l); return `<div class="gpr${prend ? ' clb' : ''}" data-bloc="${c_(b)}"${prend ? ' draggable="true"' : ''}>${chevron(b, nom)}${va ? `<button class="clnom" data-a="${va}"${S().v === 'cls' && prend === S().clo ? ' aria-current="page"' : ''}>${avant}<b>${nom}</b></button>` : `<b>${avant}${nom}</b>`}${signe(r)}${f || va ? `<em>${l.length}</em>` : ''}${droite}</div>`; };
+  const bloc = (b, nom, l, { avant = '', droite = '', va = '', prend = '' } = {}) => { const f = replie(b), r = resume(l); return `<div class="gpr${prend ? ' clb' : ''}" data-bloc="${c_(b)}"${prend ? ' draggable="true"' : ''}>${chevron(b, nom)}${va ? `<button class="clnom" data-a="${va}"${S().v === 'cls' && prend === S().clo ? ' aria-current="page"' : ''}>${avant}<b>${nom}</b></button>` : `<b>${avant}${nom}</b>`}${f || prend ? signe(r) : ''}${f || va ? `<em>${l.length}</em>` : ''}${droite}</div>`; };
   const boutonB = (a, i, t) => `<button data-a="${a}" aria-label="${t}" title="${t}">${ic(i)}</button>`;
+  // Un long bloc montre d'abord ses premières lignes : le menu reste vif avec des milliers de discussions. Celle qui est ouverte et celles qui attendent la personne se voient toujours.
+  const deplies = new Map(), bout = (b, l, faire, max = 25) => {
+    const n = max + (deplies.get(b) || 0); if (l.length <= n + 5) return l.map(faire).join('');
+    const r = l.slice(n), v = r.filter(c => c.id === S().conv || M.attend(h.etat(c))); return [...l.slice(0, n), ...v].map(faire).join('') + `<button class="clsuite" data-a="clssuite:${c_(b)}">${L`Voir les ${r.length - v.length} autres`}</button>`;
+  };
   /** Les groupes d'une liste, puis le reste. `l` : dans l'ordre à montrer. */
-  const avecGroupes = (l, un, u = '', plus = {}) => [...new Set(l.map(c => c.grp).filter(Boolean))].sort((a, b) => a.localeCompare(b)).map(g => { const b = `g:${u}:${g}`, x = l.filter(c => c.grp === g); return `<div class="${u ? 'cldans' : 'clhors'}">${bloc(b, esc(g), x, { droite: boutonB(`grpgere:${c_(g)}:${u}`, 'points', L`Modifier le groupe ${esc(g)}`) })}</div>` + (replie(b) ? '' : x.map(c => un(c, { ...plus, grp: 1 })).join('')); }).join('') + l.filter(c => !c.grp).map(c => un(c, plus)).join('');
+  const avecGroupes = (l, un, u = '', plus = {}) => [...new Set(l.map(c => c.grp).filter(Boolean))].sort((a, b) => a.localeCompare(b)).map(g => { const b = `g:${u}:${g}`, x = l.filter(c => c.grp === g); return `<div class="${u ? 'cldans' : 'clhors'}">${bloc(b, esc(g), x, { droite: boutonB(`grpgere:${c_(g)}:${u}`, 'points', L`Modifier le groupe ${esc(g)}`) })}</div>` + (replie(b) ? '' : bout(b, x, c => un(c, { ...plus, grp: 1 }))); }).join('') + bout('l:' + u, l.filter(c => !c.grp), c => un(c, plus));
   const nomDuBloc = (k, g) => regl().projs?.[k]?.n || court(g.d);
 
   /** Le menu. `tous` : les discussions à montrer, de la plus ancienne à la plus récente. `un(c, plus)` : une ligne. `rangs` : le rangement par dépôt (fenetre.js). */
@@ -42,22 +47,22 @@ export function classeursWb(o, E, h) {
     if (q) {   // la recherche dit d'abord les classeurs, puis les titres, puis ce qui s'est dit
       const k = plat(q.trim()), r = M.chercher(tous, miens(), k, plat, h.dits), sous = c => de(c.cl) ? esc(de(c.cl).n) : '';
       const mot = c => { for (const g of c.ms) { const x = extrait(g.t, k, 22); if (x) return `${esc(x.avant)}<mark>${esc(x.mot)}</mark>${esc(x.apres)}`; } return sous(c); };
-      const part = (t, l) => l.length ? `<div class="gpr"><b>${t}</b></div>${l.join('')}` : '';
-      return part(L`Classeurs`, r.cls.map(k => `<button data-a="clsva:${k.u}">${pastille(k)}<b>${esc(k.n)}</b><i>${fils(k).length}</i></button>`)) + part(L`Titres`, r.titres.reverse().map(c => un(c, { sous: sous(c) }))) + part(L`Dans les messages`, r.messages.reverse().map(c => un(c, { sous: mot(c) }))) || `<p class="soft">${L`Aucun résultat.`}</p>`;
+      const part = (t, l, f = x => x) => l.length ? `<div class="gpr"><b>${t}</b></div>${bout('q:' + t + k, l, f, 40)}` : '';
+      return part(L`Classeurs`, r.cls.map(k => `<button data-a="clsva:${k.u}">${pastille(k)}<b>${esc(k.n)}</b><i>${fils(k).length}</i></button>`)) + part(L`Titres`, r.titres.reverse(), c => un(c, { sous: sous(c) })) + part(L`Dans les messages`, r.messages.reverse(), c => un(c, { sous: mot(c) })) || `<p class="soft">${L`Aucun résultat.`}</p>`;
     }
     if (a.vue === 'vous') return aVous(tous, un);
     const col = M.collections(S()).includes(a.col) && classes.length ? a.col : '', la = new Set(classes.map(k => k.u)), dans = c => la.has(c.cl);
     const blocs = M.ordonner(classes.filter(k => !col || k.col === col).map(k => { const l = tous.filter(c => c.cl === k.u); return { cle: 'c:' + k.u, n: k.n, ep: k.ep, le: dernier(l) || k.id, k, l }; }), a.ordre, a.main).map(({ cle, k, l }) => bloc(cle, esc(k.n), l, { avant: pastille(k), va: 'clsva:' + k.u, prend: k.u, droite: boutonB('clsneuve:' + k.u, 'pen', L`Nouvelle discussion dans ${esc(k.n)}`) + boutonB('clsmenu:' + k.u, 'points', L`Options du classeur ${esc(k.n)}`) })
       + (replie(cle) ? l.filter(ouvert).map(c => un(c, { cls: 'cldans' })).join('') : passages(l) + avecGroupes(M.ordreFils(l.filter(c => !c.tache), a.ordrefil), un, k.u, { cls: 'cldans' }) || `<p class="soft cldans">${L`Pas encore de discussion.`}</p>`)).join('');
-    function passages(l) { const t = l.filter(c => c.tache); if (!t.length) return ''; const b = 't:' + t[0].cl, f = plis()[b] !== 0; return `<div class="cldans"><div class="gpr" data-bloc="${c_(b)}"><button class="plie" data-a="clsplie:${c_(b)}:1" aria-expanded="${!f}" aria-label="${f ? L`Déplier ${L`Passages des tâches`}` : L`Replier ${L`Passages des tâches`}`}">${ic('next')}</button><b>${ic('horloge')}${L`Passages des tâches`}</b>${signe(resume(t))}<em>${t.length}</em></div></div>` + (f ? '' : t.reverse().map(c => un(c, { cls: 'cldans' })).join('')); }
+    function passages(l) { const t = l.filter(c => c.tache); if (!t.length) return ''; const b = 't:' + t[0].cl, f = plis()[b] !== 0; return `<div class="cldans"><div class="gpr" data-bloc="${c_(b)}"><button class="plie" data-a="clsplie:${c_(b)}:1" aria-expanded="${!f}" aria-label="${f ? L`Déplier ${L`Passages des tâches`}` : L`Replier ${L`Passages des tâches`}`}">${ic('next')}</button><b>${ic('horloge')}${L`Passages des tâches`}</b>${signe(resume(t))}<em>${t.length}</em></div></div>` + (f ? '' : bout(b, t.reverse(), c => un(c, { cls: 'cldans' }), 10)); }
     // Hors des classeurs : le rangement d'avant, par dépôt ou à plat. Une collection choisie le cache, sauf ce qui attend la personne et la discussion ouverte.
     const reste = tous.filter(c => !dans(c)), hors = col ? tous.filter(c => !(dans(c) && de(c.cl).col === col) && (ouvert(c) || M.attend(h.etat(c)))) : null;
     if (hors) return blocs + (hors.length ? `<div class="gpr"><b>${L`Hors de cette collection`}</b></div>` + hors.reverse().map(c => un(c, {})).join('') : '');
     const ep = reste.filter(c => c.ep).reverse(), libres = reste.filter(c => !c.ep), { haut, l } = rangs(M.ordreFils(libres.filter(c => !c.grp), a.ordrefil).reverse());
     const epC = tous.filter(c => c.ep && dans(c)).reverse(), pins = [...ep, ...epC].sort((x, y) => (y.ts || 0) - (x.ts || 0));
-    const pli = (b, nom, l, plus) => bloc(b, nom, l, plus) + (replie(b) ? l.filter(ouvert) : l).map(c => un(c, {})).join('');
+    const pli = (b, nom, l, plus) => bloc(b, nom, l, plus) + bout(b, replie(b) ? l.filter(ouvert) : l, c => un(c, {}));
     return (pins.length ? pli('ep', L`Épinglées`, pins) : '') + blocs + avecGroupes(libres.filter(c => c.grp).reverse(), un) + (haut.length ? pli('haut', L`En cours`, haut) : '')
-      + l.map(([k, x]) => a.aplat ? (classes.length ? `<div class="gpr"><b>${L`Sans classeur`}</b></div>` : '') + x.map(c => un(c, {})).join('') : pli('d:' + k, k ? (a.projs?.[k]?.i ? ic(a.projs[k].i) : '') + esc(nomDuBloc(k, x[0].gh)) : L`Sans dépôt`, x, { droite: teteDepot(k, x[0].gh) })).join('') || `<p class="soft">${L`Vos discussions apparaîtront ici.`}</p>`;
+      + l.map(([k, x]) => a.aplat ? (classes.length ? `<div class="gpr"><b>${L`Sans classeur`}</b></div>` : '') + bout('plat', x, c => un(c, {}), 80) : pli('d:' + k, k ? (a.projs?.[k]?.i ? ic(a.projs[k].i) : '') + esc(nomDuBloc(k, x[0].gh)) : L`Sans dépôt`, x, { droite: teteDepot(k, x[0].gh) })).join('') || `<p class="soft">${L`Vos discussions apparaîtront ici.`}</p>`;
   }
   /** Ce qui attend la personne, tous classeurs confondus, le plus pressant d'abord. Puis ce qui est fini et pas encore lu, et ce qui travaille. */
   function aVous(tous, un) {
@@ -244,6 +249,7 @@ export function classeursWb(o, E, h) {
     clsong(g) { if (g) S().clg = g; else delete S().clg; draw(); },
     clsvue(v) { const a = regl(); if (v) a.vue = v; else delete a.vue; draw(1); },
     clsplie(b, inv) { b = d_(b); const a = regl(), p = a.plis ||= {}; if (inv) p[b] === 0 ? delete p[b] : p[b] = 0; else if (p[b]) delete p[b]; else p[b] = 1; if (!Object.keys(p).length) delete a.plis; draw(1); },
+    clssuite(b) { b = d_(b); deplies.set(b, (deplies.get(b) || 0) + 100); draw(1); },
     clsranger() {
       const a = regl(), r = document.querySelector('[data-a="clsranger"]')?.getBoundingClientRect(), un = (x, on, t) => `<button data-a="${x}" role="menuitemradio" aria-checked="${on}"><span>${t}</span>${on ? ic('ok') : ''}</button>`, m = a.sanscl ? a.aplat ? 'plat' : 'depot' : '';
       dlg(`<h1 id="dt" class="sr">${L`Ranger le menu`}</h1><p>${L`Ranger`}</p>${un('clspar:', m === '', L`Par classeur`)}${un('clspar:depot', m === 'depot', L`Par dépôt`)}${un('clspar:plat', m === 'plat', L`À plat`)}<hr><p>${L`Ordre des blocs`}</p>${un('clsordre:', !a.ordre, L`Dernier message`)}${un('clsordre:nom', a.ordre === 'nom', L`Nom`)}${un('clsordre:main', a.ordre === 'main', L`À la main, en les glissant`)}<hr><p>${L`Ordre des discussions`}</p>${un('clsfils:', !a.ordrefil, L`Dernière ouverte`)}${un('clsfils:cree', a.ordrefil === 'cree', L`Date de création`)}${un('clsfils:nom', a.ordrefil === 'nom', L`Nom`)}`, 'menu clran');

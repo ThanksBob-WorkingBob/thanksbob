@@ -3559,5 +3559,6 @@ DICO = {
 "Classeur": "바인더",
 "Classeurs : {0}.": "바인더: {0}.",
 "Classeurs restaurés : {0}": "복원한 바인더: {0}",
-"Vos classeurs partagés, et les discussions que vous y partagez, y sont gardés chiffrés : seules les personnes invitées peuvent les lire.": "공유 바인더와 거기서 공유한 대화는 암호화되어 그곳에 저장됩니다. 초대한 사람만 읽을 수 있습니다."
+"Vos classeurs partagés, et les discussions que vous y partagez, y sont gardés chiffrés : seules les personnes invitées peuvent les lire.": "공유 바인더와 거기서 공유한 대화는 암호화되어 그곳에 저장됩니다. 초대한 사람만 읽을 수 있습니다.",
+"Voir les {0} autres": "나머지 {0}개 보기"
 }
