@@ -214,6 +214,56 @@ enum EssaiCode {
         guard let w = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }), let r = w.contentView, let s = toutes(r).filter({ ($0.documentView?.frame.height ?? 0) > $0.frame.height + 4 }).max(by: { $0.frame.width < $1.frame.width }) else { return }
         s.contentView.scroll(to: NSPoint(x: 0, y: y)); s.reflectScrolledClipView(s.contentView)
     }
+    /// Les classeurs : ce que l'IA reçoit, le menu, les worktrees, le répartiteur, et ce qui voyage.
+    private static func classeurs(_ c: Chantier) async {
+        guard let p = c.donnees.projets.first(where: { $0.copieDe == nil && $0.sans != true }) else { return voir("classeurs : un dépôt", false) }
+        nonisolated(unsafe) var corps = "", rep = "Voilà."
+        c.transport = { q in corps = String(decoding: q.httpBody ?? Data(), as: UTF8.self); return (200, sse(claude([#"{"type":"text_delta","text":\#(J.texte(rep).ecrit)}"#], fin: "end_turn"))) }
+        c.accueillir(); await photo("classeur-aucun"); c.feuilleClasseur = .identite(nil, depot: p.id, fil: nil); await photo("classeur-nouveau"); c.feuilleClasseur = nil
+        let k = c.nouveauClasseur("Boutique en ligne", icone: "globe", couleur: "violet", depot: p), k2 = c.nouveauClasseur("Site vitrine", icone: "palette"); voir("un classeur de chaque couleur", k.couleur != k2.couleur && k.depots == [p.id])
+        c.changerClasseur(k.id) { $0.instruire("Les prix sont en euros, taxes comprises."); $0.instruire("Un essai suit chaque nouvelle fonction.") }
+        var s = Souvenir(texte: "La TVA est à 20 %."); s.classeur = k.id; c.etat.donnees.souvenirs.append(s); var s2 = Souvenir(texte: "Secret de l’autre."); s2.classeur = k2.id; c.etat.donnees.souvenirs.append(s2)
+        let u = FileManager.default.temporaryDirectory.appending(path: "tarifs.txt"); try? "Le panier gratuit commence à 50 euros.".write(to: u, atomically: true, encoding: .utf8); await c.ajouterFichiers(k.id, [u])
+        voir("fichier de référence", c.classeur(k.id)?.fichiers?.first?.n == "tarifs.txt" && c.classeur(k.id)?.fichiers?.first.map(FichiersClasseur.texte)?.contains("50 euros") == true, c.annonce ?? "")
+        await c.nouvelleDans(k.id); voir("nouvelle discussion du classeur", c.page == .accueil && c.classeurNeuf == k.id && c.projet?.id == p.id); await photo("classeur-accueil")
+        c.envoyer("Combien coûte la livraison ?"); await attendre(20) { c.cours.isEmpty && c.fil?.messages.count == 2 }; guard let f = c.fil else { return voir("discussion du classeur", false) }
+        voir("instructions, souvenirs et fichiers envoyés", f.classeur == k.id && corps.contains("taxes comprises") && corps.contains("TVA est à 20") && corps.contains("classeur_fichier") && corps.contains("tarifs.txt"), String(corps.prefix(600)))
+        voir("rien d’un autre classeur, aucun personnage imposé", !corps.contains("Secret de l") && !corps.contains("Tu es Bob") && !corps.contains("chaleureux"))
+        voir("lire un fichier de référence", (try? c.lireFichier(f, ["nom": "tarifs.txt"]))?.contains("50 euros") == true); c.feuilleClasseur = .recu(f.id); await photo("classeur-recu"); c.feuilleClasseur = nil
+        voir("utilisation du classeur", (c.classeur(k.id)?.depense().tokens ?? 0) > 0); c.changerClasseur(k.id) { $0.acces = "direct" }; voir("accès du classeur", c.direct(f)); c.changerClasseur(k.id) { $0.acces = nil }
+        c.changer(f.id) { $0.groupe = "Prix" }; c.ranger(f.id, dans: k2.id); voir("changer de classeur : le groupe reste", c.filDe(f.id)?.classeur == k2.id && c.filDe(f.id)?.groupe == nil); c.defaire?(); voir("changement annulé", c.filDe(f.id)?.classeur == k.id && c.filDe(f.id)?.groupe == "Prix")
+        // Le menu.
+        await photo("menu-classeurs"); let b = c.blocs(c.dansMenu); voir("blocs du menu", b.first(where: { $0.classeur?.id == k.id })?.l.map(\.id) == [f.id] && b.last?.classeur == nil, "\(b.map(\.nom))")
+        c.montrer(classeur: k.id); voir("un seul classeur montré", c.dansMenu.allSatisfy { $0.classeur == k.id }); await photo("menu-un-classeur"); c.montrer(classeur: nil)
+        c.placerBloc("c:" + k2.id.uuidString, avant: "c:" + k.id.uuidString); voir("ordre fait à la main", c.blocs(c.dansMenu).first?.classeur?.id == k2.id); c.aise.vue = "vous"; await photo("menu-a-vous"); c.affichageDeDepart(); c.aise.vue = nil
+        // La page.
+        for o in OngletClasseur.allCases { c.ouvrirClasseur(k.id, o); await photo("classeur-\(o.rawValue)") }
+        rep = #"[{"t":"Répondre avec un tableau","n":3},{"t":"Les prix sont en euros, taxes comprises.","n":2}]"#; await c.proposerInstructions(k.id); voir("instructions proposées", c.classeur(k.id)?.propositions?.map(\.t) == ["Répondre avec un tableau"], c.annonce ?? "\(String(describing: c.classeur(k.id)?.propositions))")
+        c.ouvrirClasseur(k.id, .instructions); await photo("classeur-propositions"); c.changerClasseur(k.id) { $0.trancher(0, oui: false) }; voir("proposition refusée", c.classeur(k.id)?.refusees == ["Répondre avec un tableau"] && c.classeur(k.id)?.instructions.count == 2)
+        // Un worktree par discussion.
+        rep = "Prêt."; c.changerClasseur(k.id) { $0.worktree = true }; await c.nouvelleDans(k.id); c.preparerCopies(); await attendre(20) { c.donnees.prets?.isEmpty == false }; c.envoyer("Ajoute la livraison"); await attendre(30) { c.cours.isEmpty && c.fil?.messages.count == 2 }
+        let q = c.fil.flatMap { c.projet($0.projet) }; voir("un worktree par discussion", q?.copieDe == p.id && c.fil?.classeur == k.id && c.donnees.prets == nil, "\(q?.chemin ?? "?") \(c.annonce ?? "")"); c.changerClasseur(k.id) { $0.worktree = nil }
+        if let f1 = c.fil, let q { c.supprimer(f1.id); await c.retirerCopie(q) }
+        // Le répartiteur.
+        rep = "Je propose deux travaux.\n\n```travaux\n[{\"t\":\"Panier\",\"d\":\"\(p.nom)\",\"m\":\"Écris le panier\"},{\"t\":\"Paiement\",\"d\":\"\(p.nom)\",\"m\":\"Écris le paiement\"}]\n```"
+        c.changerClasseur(k.id) { $0.repartiteur = true }; await c.ouvrirRepartiteur(k.id); guard let r = c.fil else { return voir("répartiteur", false) }; c.envoyer("Fais toute la boutique"); await attendre(20) { !c.occupe(r.id) }
+        let m = c.filDe(r.id)?.messages.last; voir("travaux proposés", m?.travaux?.map(\.titre) == ["Panier", "Paiement"] && m?.texte == "Je propose deux travaux." && !corps.contains("\"name\":\"ecrire\""), m?.texte ?? ""); await photo("repartiteur")
+        rep = "C’est fait."; if let m, let l = m.travaux { c.ouvrirTravaux(r.id, m.id, Set(l.map(\.id))); await attendre(60) { c.donnees.fils.count { $0.pere == r.id && $0.messages.count == 2 } == 2 && c.cours.isEmpty } }
+        let enfants = c.donnees.fils.filter { $0.pere == r.id }; voir("une discussion et un worktree par travail", enfants.count == 2 && Set(enfants.map(\.projet)).count == 2 && enfants.allSatisfy { $0.classeur == k.id }, "\(enfants.count) \(c.annonce ?? "")"); c.aller(r.id); await photo("repartiteur-ouvert")
+        if let m = c.filDe(r.id)?.messages.last { c.bilanTravaux(r.id, m); await attendre(20) { !c.occupe(r.id) }; voir("bilan demandé", corps.contains("### Panier")) }
+        for e in enfants { let w = c.projet(e.projet); c.supprimer(e.id); if let w { await c.retirerCopie(w) } }; c.supprimer(r.id)
+        // Ce qui voyage revient pareil, et une discussion continuée ailleurs se complète.
+        c.changer(f.id) { $0.partagee = UUID().uuidString.lowercased() }
+        if let x = c.classeur(k.id) {
+            let a = c.paquet(x); voir("rien à changer quand rien n’a bougé", !c.recevoir(a, k.id) && c.paquet(c.classeur(k.id) ?? x).marques == a.marques)
+            var z = a; z.cls["c"] = ["Autre règle"]; z.cls["gh"] = [["d": "equipe/api", "b": "dev"], ["d": "equipe/site"]]; if var d = z.chats.first { d["ms"] = .liste((d["ms"]?.array ?? []) + [["me": 1, "par": "Léa", "t": "Et pour l’étranger ?"], ["m": "ia", "e": "limite", "t": "Trop loin."]]); z.chats = [d] }
+            let change = c.recevoir(z, k.id), y = c.classeur(k.id); voir("reçu des autres", change && y?.instructions == ["Autre règle"] && c.filDe(f.id)?.messages.count == 4 && c.filDe(f.id)?.messages[2].par == "Léa", "\(String(describing: y?.instructions))")
+            voir("revenu à l’identique", c.paquet(y ?? x).marques == z.marques, "\(c.paquet(y ?? x).cls.ecrit.prefix(400))")
+            let v = c.classeursQuiVoyagent; c.recevoirClasseurs(v); voir("appareils : rien ne bouge", c.classeursQuiVoyagent.map(\.marque) == v.map(\.marque)); c.recevoirClasseurs(v.filter { $0.u != k2.id.mot }); voir("classeur supprimé ailleurs", c.classeur(k2.id) == nil && c.classeur(k.id) != nil)
+        }
+        c.changer(f.id) { $0.partagee = nil }; if let x = c.classeur(k.id) { let g = c.defaireClasseur(x); voir("classeur supprimé, discussions gardées", c.classeur(k.id) == nil && c.filDe(f.id)?.classeur == nil && c.filDe(f.id) != nil); g(); voir("suppression annulée", c.filDe(f.id)?.classeur == k.id); c.defaireClasseur(x) }
+        c.supprimer(f.id); c.accueillir()
+    }
     /// Chaque rubrique des réglages s'ouvre, et les réglages changent vraiment l'application.
     private static func reglages(_ c: Chantier, _ id: UUID) async {
         c.page = .reglages
@@ -366,6 +416,7 @@ enum EssaiCode {
         await attendre(5) { c.question != nil }; voir("accord demandé avant une commande", c.question != nil && c.commandes.isEmpty); c.repondre(true)
         let s = try? await t.value; voir("commande lancée dans le projet", s?.fin == 0 && s?.t.contains("42vrai") == true && s?.t.contains((dossier as NSString).lastPathComponent) == true, "\(String(describing: s))")
         await travail(c, dossier)
+        let transport = c.transport; await classeurs(c); c.transport = transport
         await aides(c, dossier)
         // Terminal.
         c.terminal(); try? await Task.sleep(for: .seconds(3)); c.sessions.last?.taper(Data("echo $((40+3))vrai\n".utf8))

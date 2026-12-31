@@ -44,3 +44,15 @@ final class ClasseursTests: XCTestCase {
     }
     func testSeRelit() throws { var k = neuf("A"); k.partage = .init(id: "x", cle: "y", droit: "lire"); let e = JSONEncoder(), d = JSONDecoder(); XCTAssertEqual(try d.decode(Classeur.self, from: e.encode(k)), k) }
 }
+
+final class ClasseursVoyageTests: XCTestCase {
+    func testDepotsEchanges() {
+        let a = UUID(), b = UUID(), c = UUID(); var k = Classeur(nom: "X", couleur: "bleu"); k.depots = [a, b]
+        // L'ordre et la branche donnés par les autres se gardent : sinon chacun réécrirait la liste de l'autre sans fin.
+        k.recevoir([.init(d: "e/deux", b: "dev"), .init(d: "e/un")], ici: [a: "e/un", b: "e/deux"])
+        XCTAssertEqual(k.depots, [a, b]); XCTAssertNil(k.lointains); XCTAssertEqual(k.aDire(["e/un", "e/deux"]), [.init(d: "e/deux", b: "dev"), .init(d: "e/un")])
+        // Retiré ailleurs, ajouté ailleurs, et un dossier de ce Mac sans dépôt GitHub qui reste.
+        k.depots.append(c); k.recevoir([.init(d: "e/deux", b: "dev"), .init(d: "e/trois")], ici: [a: "e/un", b: "e/deux"])
+        XCTAssertEqual(k.depots, [b, c]); XCTAssertEqual(k.lointains, [.init(d: "e/trois")]); XCTAssertEqual(k.aDire(["e/deux"]).map(\.d), ["e/deux", "e/trois"])
+    }
+}
