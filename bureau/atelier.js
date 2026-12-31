@@ -12,6 +12,7 @@ import { githubPC } from './github.js';
 import { copies } from './copies.js';
 import { points } from './points.js';
 import { documentation } from './documentation.js';
+import { skills } from './skills.js';
 import { vscode } from './vscode.js';
 import { entretien, journal } from './entretien.js';
 import { hebergeur } from './hebergeur.js';
@@ -168,6 +169,8 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
   const F = {
     ...vscode({ oui, L }),
     ...documentation({ ou: () => app.getPath('userData'), aller: u => session.fromPartition('documentation').fetch(u, { credentials: 'omit', redirect: 'follow', signal: AbortSignal.timeout(20000) }) }),
+    ...skills({ ou: () => app.getPath('userData'), maison: homedir, jeter: d => shell.trashItem(d), montrer: async d => { await shell.openPath(d); },
+      choisir: async k => { const c = await dialog.showOpenDialog(...fenetre() ? [fenetre()] : [], k === 'zip' ? { properties: ['openFile'], title: L`Importer un ZIP`, filters: [{ name: 'ZIP', extensions: ['zip', 'skill'] }] } : { properties: ['openDirectory'], title: L`Importer un dossier` }); return c.canceled ? '' : c.filePaths[0] || ''; } }),
     ...points({ ou: () => app.getPath('userData'), racine, liste: id => F.liste(id), caches: CACHES }), ...bras.F, ...porte.F, ...soin, ...reprise, ...conso.F, ...copies({ git, aGit, inscrire, numero, dossiers, oublier: id => { delete connus[id]; noter(); } }),
     /** Raccourci Quitter et capture sans changer d'application (principal.js). */
     async quitter(v) { principal.quitter(['', 'double', 'long'].includes(v) ? v : ''); },
@@ -525,7 +528,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
       if (typeof plus?.tache === 'string' && plus.tache && plus.tache.length <= 20000) env.BOB_TACHE = plus.tache;
       if (OUTILS[plus?.outil] && typeof plus.dir === 'string' && plus.dir.trim()) env[OUTILS[plus.outil].dossier] = resolve(plus.dir.trim().replace(/^~(?=$|[\\/])/, homedir()));
       const prog = win ? 'powershell.exe' : process.env.SHELL || (existsSync('/bin/bash') ? '/bin/bash' : '/bin/sh');
-      const p = pty.spawn(prog, process.platform === 'darwin' ? ['-l'] : [], { name: 'xterm-256color', cwd: r, env, cols: taille(c, 80), rows: taille(l, 24) }), k = ++n, x = { p, du: 0 };
+      const p = pty.spawn(prog, process.platform === 'darwin' ? ['-l'] : win ? ['-NoLogo'] : [], { name: 'xterm-256color', cwd: r, env, cols: taille(c, 80), rows: taille(l, 24) }), k = ++n, x = { p, du: 0 };
       ttys.set(k, x);
       let g = '', tt = null; const vider = () => { clearTimeout(tt); tt = null; if (!g) return; dire({ y: k, t: g }); x.du += g.length; g = ''; if (x.du > 400000) p.pause(); };
       p.onData(d => { g += d; if (g.length > 65536) vider(); else tt ||= setTimeout(vider, 8); });

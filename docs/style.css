@@ -711,3 +711,30 @@ html.wb dialog .rang+.btn{margin-top:12px}
 .wb nav .thr>button.clsuite{min-height:36px;color:var(--soft);font-size:.9rem;padding-left:42px}
 /* Un bouton sous une liste de choix, dans une fenêtre, ne la touche pas. */
 #dlg .ex+.btn{margin-top:14px}
+/* Les skills : la page, la relecture avant d'allumer, l'éditeur, et le nom sous une réponse. */
+.skh{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 16px}.skh .mini{display:inline-flex;align-items:center;gap:7px}.skh .mini svg.i{width:16px;height:16px}.skh .btn{width:auto;margin:0!important;flex:0 1 auto}.skh select{flex:0 1 240px;width:auto;min-width:0;margin:0}
+.skq{width:100%;margin:0 0 14px}.rwl.skl{gap:10px;flex-wrap:nowrap}.rwl.skl[hidden]{display:none}.skn{flex:1;min-width:0;display:block;text-align:left;padding:0;min-height:0;background:none;color:inherit}.skn .soft{overflow:hidden;text-overflow:ellipsis;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical}.skn:hover b{text-decoration:underline;text-underline-offset:3px}.skb{flex:none;display:flex;align-items:center;min-height:40px;padding:0 2px;background:none}
+.ske{flex:none;font-size:.82rem;padding:2px 9px;border-radius:99px;background:var(--pill);color:var(--soft);white-space:nowrap}.ske.skatt{color:var(--bad)}p.skv{padding:18px!important;margin:0}
+.skal p{margin:0;padding:8px 0;border-bottom:1px solid var(--rule)}.skal p:last-child{border:0}.skal code{display:block;margin-top:3px;font-size:.86rem;color:var(--soft);overflow-wrap:anywhere;white-space:pre-wrap;max-height:6em;overflow:auto}.skal .skatt b,p.skatt{color:var(--bad)}.skal{margin-bottom:12px}
+.skt{max-height:38vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 14px}#sker pre{max-height:34vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.skf label{display:block;margin:0 0 14px}.skf label>.soft{display:block;font-size:.92rem;margin:2px 0 6px}.skf :is(textarea,input[type=text]),.skess textarea{width:100%;margin:4px 0 0;border-radius:10px}.skf textarea,.skess textarea{padding:10px 12px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;resize:vertical}#skc{font-family:var(--mono,ui-monospace,monospace);font-size:.92rem;line-height:1.5}.skf .skcase{display:flex;align-items:center;gap:10px;min-height:40px}.skcase input{width:20px;height:20px;margin:0;accent-color:var(--main)}.skess{margin-bottom:16px}.skess>div{padding:12px 14px}.skess .skh{margin:10px 0}
+.skr{display:flex;flex-wrap:wrap;gap:6px}.wb .gestes .skr button{width:auto;display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 10px;border-radius:99px;background:var(--pill);color:var(--soft);font-size:.86rem}.skr button:hover{color:var(--ink)}.skr svg.i{width:15px;height:15px}
+.rw .skh,.rw .skq{width:100%;max-width:720px;margin-inline:auto}#dlg .skt{margin:0 0 16px}#dlg .skal p{max-width:none}#dlg .skal code{display:block;margin-top:3px;padding:0;background:none}#dlg .soft+.grp.skch{margin-top:10px}
+#dlg .skh select,.skf select{min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:inherit;font:inherit}.skf label>select{width:100%;margin-top:4px}
+/* Les agents proposés dans une réponse, et leur liste. */
+.agc{margin-block:.4rem 1rem;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}.agc>p{margin:10px 0 0;max-width:none}.agt{display:flex;align-items:center;gap:10px}.agt>svg.i{width:20px;height:20px;flex:none}.agt>span{flex:1;min-width:0}.agt b,.agt .soft{display:block;overflow-wrap:anywhere}.agt em{display:inline-flex;align-items:center;gap:5px;font-style:normal;color:var(--main)}.agt em svg.i{width:16px;height:16px}
+.agm{white-space:pre-wrap;overflow-wrap:anywhere;max-height:11rem;overflow:auto;padding:10px 12px;border-radius:10px;background:var(--bg)}.agb{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.agb .mini.fort{background:var(--main);border-color:var(--main);color:var(--on)}
+.agl .rwl{padding:10px 14px}#dlg:has(#tq):not(:has(#tq option[value=hebdo]:checked)) .tqj,#dlg:has(#tq option:is([value=heures],[value=main]):checked) .tqh,#dlg:has(#tq):not(:has(#tq option[value=heures]:checked)) .tqx{display:none}
+/* Working Bob ne dessine jamais de contour (demande du propriétaire) : un bloc se voit à son fond, un menu posé par-dessus à son ombre. Un champ où l'on écrit s'éclaircit. Restent l'anneau du clavier sur un bouton et celui d'un choix sélectionné. Un essai le vérifie (essai-planifie.js). */
+html.terminal.wb:not(#_#_){
+& :is(.agc,.carteac,.enreg,.wbl,.wbi button,.caps button,.cm-tooltip,kbd,.phs button,.lot,.suites button,.ai pre,.dif,.logos button,.suq:not(:focus-within),.vs section,.gal button,.cartes [aria-pressed=false]){border:0;box-shadow:none!important}
+& :is(.agc,.lot){background:var(--plat)}& .carteac{background:var(--plat)}& #accf .carteac{box-shadow:0 12px 40px #0006!important}
+& :is(#app.pc.p .pan){box-shadow:none;background:var(--plat)}
+& :is(#atprop,.liste,#repc,.cm-surplace,#toast,.ugb){border:0;background:var(--plat);box-shadow:0 14px 40px -8px var(--sh)}& .rwf{box-shadow:0 24px 70px -16px #000c}
+& dialog[open]:not(.dansrg){border:0;box-shadow:0 18px 50px -12px #000c}
+& :is(input:is([type=text],[type=url],[type=password],[type=email],[type=search],[type=time],[type=number]),textarea,select){border-color:#0000;box-shadow:none}
+& :is(dialog,.rw,.skf,.skess) :is(input:is([type=text],[type=url],[type=password],[type=email],[type=time],[type=number]),textarea){background:var(--plat)}
+& :is(input:is([type=text],[type=url],[type=password],[type=email],[type=search],[type=time],[type=number]),textarea):focus-visible{outline:0!important;box-shadow:none!important}
+& :is(input:is([type=text],[type=url],[type=password],[type=email],[type=search],[type=time],[type=number]),textarea):not(.say *,.find *,.cm-editor *,.xterm *):focus-visible{background:var(--sel)}
+& .suq:focus-within{box-shadow:none;background:var(--sel)}
+}

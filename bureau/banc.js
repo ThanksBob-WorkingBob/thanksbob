@@ -24,7 +24,7 @@ export const repondeur = (a, p, cle = 'reponse') => { let fini = false; const r 
 export async function ouvrir(ouvert) {
   const maison = mkdtempSync(join(tmpdir(), 'maison-'));
   const a = await _electron.launch({ args: [ICI, ...process.platform === 'linux' ? ['--no-sandbox'] : [], 'thanksbob://workingbob'], env: { ...process.env, ...win ? {} : { HOME: maison }, THANKSBOB_DONNEES: mkdtempSync(join(tmpdir(), 'donnees-')) } });
-  const p = await a.firstWindow(); p.on('pageerror', e => note('page : ' + e.message, false)); p.on('console', m => m.type() === 'error' && console.log('   ', m.text().slice(0, 300)));
+  const p = await a.firstWindow(); p.on('pageerror', e => note('page : ' + (e.stack || e.message).slice(0, 500), false)); p.on('console', m => m.type() === 'error' && console.log('   ', m.text().slice(0, 300)));
   await a.evaluate(({ BrowserWindow, dialog }, D) => { BrowserWindow.getAllWindows()[0].setContentSize(1600, 940); globalThis.choisi = D; globalThis.demandes = []; globalThis.reponse = 0; dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [globalThis.choisi] }); dialog.showMessageBox = async (...x) => { globalThis.demandes.push(x.at(-1).message + '\n' + (x.at(-1).detail || '')); return { response: globalThis.reponse, checkboxChecked: false }; }; }, ouvert);
   const cartes = repondeur(a, p);
   await p.waitForSelector('.wbd', { timeout: 30000 }); await p.evaluate(() => { localStorage['thanksbob-langue'] = 'fr'; location.reload(); }); await attends(1500); await p.waitForSelector('.wbd', { timeout: 15000 });
@@ -44,6 +44,7 @@ export async function ouvrir(ouvert) {
   await action('procle:anthropic'); await p.fill('#pk', 'sk-ant-essai-' + 'a'.repeat(30)); await p.waitForSelector('#dlg', { state: 'hidden', timeout: 15000 });
   const calme = () => jusqua(() => p.evaluate(() => !document.querySelector('#vif')), 100), envoie = async t => { await p.fill('#say', t); await p.click('[data-a="send"]'); }, dire = async t => { await envoie(t); await attends(700); await calme(); await attends(300); };
   return { a, p, maison, cartes, action, vus, R, ia, calme, envoie, dire, corps: () => p.innerText('body'), recu: () => JSON.stringify(vus.at(-1)), photo: n => p.screenshot({ path: join(PHOTOS, n + '.png') }),
-    async projet() { await p.click('[data-a="atdossier"]'); await p.waitForSelector('#atarbre button', { timeout: 15000 }); await attends(500); },
+    // « Ouvrir un dossier » est derrière le « + » du menu : l'action part comme d'un bouton.
+    async projet() { await action('atdossier'); await p.waitForSelector('#atarbre button', { timeout: 15000 }); await attends(500); },
     async fin() { await a.close().catch(() => {}); console.log(rates ? `${rates} ratés` : 'tout passe'); process.exit(rates ? 1 : 0); } };
 }

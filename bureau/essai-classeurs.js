@@ -97,7 +97,7 @@ note('répartiteur : la liste se relit avant d’ouvrir', await p.$$eval('.cltra
 
 // ---------- Une tâche planifiée ----------
 await action('tacheneuve::' + A); await p.fill('#tn', 'Contrôle du matin'); await p.fill('#tm', 'Tout va bien ?'); await p.click('[data-a^="tacheok"]'); await action('clsva:' + A + ':tach'); note('tâche : elle est rangée dans le classeur', /Contrôle du matin/.test(await p.innerText('.clpage')));
-R.push(['Tout va bien.']); await p.click('.clpage [data-a^="tachelance"]'); await attends(900); await calme(); note('tâche : ses passages sont repliés à part', /Passages des tâches/.test(await menu()) && !await p.$$eval('nav.side .thr>button.cldans', l => l.some(x => /Tout va bien/.test(x.innerText)))); await photo('taches');
+R.push(['Tout va bien.']); await p.click('.clpage [data-a^="tachelance"]'); await attends(900); await calme(); note('tâche : ses passages sont repliés à part', /Passages des agents/.test(await menu()) && !await p.$$eval('nav.side .thr>button.cldans', l => l.some(x => /Tout va bien/.test(x.innerText)))); await photo('taches');
 
 // ---------- Un dossier déplacé ----------
 const SITE2 = SITE + '-deplace'; renameSync(SITE, SITE2); await action('clsva:' + A + ':depots'); note('dossier perdu : c’est dit, le classeur est intact', await jusqua(async () => /Dossier introuvable/.test(await p.innerText('.clpage'))) && /Boulangerie/.test(await menu())); await photo('perdu');

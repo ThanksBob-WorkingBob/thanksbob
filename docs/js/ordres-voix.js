@@ -29,6 +29,10 @@ function lu(t) {
   { const V = '(?:va|vas|passe|change|choisis|prends|ouvre|ouvrir|cree|creer|ajoute|ajouter|create|new|add|open|go|switch|use|erstelle|fuge|offne|wechsle|nimm|crea|anade|agrega|abre|cambia|usa|ve)', D = '(?:dans|sur|a|de|avec|to|in|on|im|zu|zum|auf|en)', N = '(?:nouveau |new |neues |nuevo )?';
     if (re(`(?:${V}(?: ${D})? )?${LE}${N}${PR}(?: .+)?`).test(q) || re(`(?:[a-z]+ ){0,4}${S} ${D} ${LE}${PR} .+`).test(q)) return { k: 'projet' }; }
   const net = s => (s || '').trim();
+  // Un agent a été écrit par la personne : le lancer à la voix envoie son message, rien de plus.
+  if (/^(?:(?:ouvre|montre|affiche|open|show|zeige|offne|abre|muestra) )?(?:mes |les |my |the |meine |die |mis |los )?agente?[ns]$/.test(q)) return { k: 'agent', nom: '' };
+  if (/^(?:cree|creer|ajoute|nouvel|new|create|add|neuer|neuen|erstelle|nuevo|crea)(?: (?:un|an|a|einen|ein|nouvel|new|neuen|nuevo))* agente?n?$/.test(q)) return { k: 'faire', a: 'agentneuf' };
+  if (x = /^(?:lance|lancer|relance|demarre|execute|run|start|launch|starte|lanza|ejecuta|inicia) (?:l |le |mon |un |the |my |an |den |meinen |einen |el |mi )?agente?n?(?: (.+))?$/.exec(q)) return { k: 'agent', nom: net(x[1]) };
   if (/^(accepte|valide|approuve|ecris dans|enregistre|supprime|efface la (discussion|session)|fusionne|publie|accept|approve|confirm|write to|save|delete|merge|publish|akzeptier|bestatig|losch|speicher|acepta|confirma|elimina|guarda)/.test(q)) return { k: 'accord' };
   if (x = re(`(?:(?:cree|creer|ouvre|ouvrir|lance|lancer|demarre|commence|fais|create|open|start|make|erstelle|offne|starte|crea|abre|inicia) )?${LE}(?:nouvelle |nouveau |autre |new |neue |neues |nueva |nuevo )?${S}(?: (?:dans|sur|avec|in|on|with|im|auf|en|con) ${LE}(?:${P} )?(.+?))?(?: (?:sur|avec|et|on|with|auf|mit|en|con) ${LE}${B} (.+))?`).exec(q)) if (/nouvel|nouveau|new|neue|nuev|cree|create|erstelle|crea|lance|start|demarre|commence|inicia/.test(q)) { const b = /^(?:branche|branch|zweig|rama) (.+)$/.exec(x[1] || ''); return { k: 'neuve', depot: b ? '' : net(x[1]), branche: net(b ? b[1] : x[2]) }; }
   // Les modes et les écrans de Working Bob : ils ne changent aucun fichier.
