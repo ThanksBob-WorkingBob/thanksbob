@@ -4,7 +4,7 @@ import Foundation
 
 public struct BilanUsage: Sendable {
     public enum Periode: String, CaseIterable, Identifiable, Sendable { case jour = "1", semaine = "7", mois = "30", trimestre = "90"; public var id: String { rawValue } }
-    public struct Somme: Sendable { public var dollars = 0.0, tokens = 0, fois = 0, connu = true, estime = false }
+    public struct Somme: Sendable { public var dollars = 0.0, tokens = 0, fois = 0, connu = true, estime = false; public init() {} }
     /// Une heure ou un jour.
     public struct Case: Identifiable, Sendable { public var id: String, le: Date, par: [String: Somme] = [:], tout = Somme() }
     public var cases: [Case], ia: [String: Somme] = [:], chez: [String: Somme] = [:], tout = Somme()
