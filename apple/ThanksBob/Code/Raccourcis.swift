@@ -102,7 +102,7 @@ extension Chantier {
         case "capture": Task { await capturer() }
         case "video": filmer()
         case "concours": if projet != nil, !occupe(fil?.id) { concours = true }
-        case "acces": if let p = projet, p.loin == nil, !occupe(fil?.id) { changerAcces(p) }
+        case "acces": if let p = projet, p.loin == nil, !occupe(fil?.id) { basculerAcces() }
         case "effortplus", "effortmoins":
             guard let x = ia else { return }; let l = efforts(x); guard let i = l.firstIndex(of: effort(x)), l.indices.contains(i + (k == "effortplus" ? 1 : -1)) else { return }
             let e = l[i + (k == "effortplus" ? 1 : -1)]; donnees.efforts[x.id] = e; annonce = L("Réflexion : \(e.nom)")

@@ -17,12 +17,19 @@ final class AccordsTests: XCTestCase {
         XCTAssertEqual(try Accords.secrets(d), [".env"])
     }
     func testCommandes() throws {
-        XCTAssertEqual(avis("Bash", ["command": "npm test"]), .commande("npm test", "npm test")); XCTAssertTrue(non(avis("Bash", ["command": "npm test"], commandes: false)))
+        XCTAssertEqual(avis("Bash", ["command": "npm test"]), .commande("npm test", "npm test", Risque(n: 1))); XCTAssertTrue(non(avis("Bash", ["command": "npm test"], commandes: false)))
         for c in ["cat .env", "cat '.e'nv", "cat .en?", "head src/../.env.local", "env", "FOO=1 printenv", "export -p", "cat /proc/self/environ", "find . -exec cat {} ;", "openssl rsa -in a.pem"] { XCTAssertTrue(non(avis("Bash", ["command": .texte(c)])), c) }
         for c in ["cat .env.example", "ls -la", "export A=1", "git status"] { XCTAssertFalse(non(avis("Bash", ["command": .texte(c)])), c) }
         let g = Accords.sansSecrets("cd src && grep -rn prix ."); XCTAssertTrue(g.hasPrefix("cd src && grep --exclude='.env' ")); XCTAssertTrue(g.hasSuffix(" -rn prix .")); XCTAssertEqual(Accords.sansSecrets("grep prix a.js"), "grep prix a.js"); XCTAssertTrue(Accords.sansSecrets("rg prix").contains("-g '!.env'"))
         try Machine.git(d, ["init", "-q"]); XCTAssertFalse(non(avis("Bash", ["command": "git diff"]))); try Machine.git(d, ["add", "-A"]); XCTAssertTrue(non(avis("Bash", ["command": "git diff --cached"]))); XCTAssertFalse(non(avis("Bash", ["command": "git status"])))
         XCTAssertTrue(non(avis("Bash", ["command": "ls\u{202e}"]))); XCTAssertTrue(non(avis("Bash", ["command": " "])))
+    }
+    func testAcces() {
+        XCTAssertEqual([nil, "", "direct", "auto", "demande", "complet", "x"].map(Acces.lu), [.auto, .auto, .auto, .auto, .demande, .complet, .auto])
+        XCTAssertEqual(Acces.allCases.map { a in [Risque.lit, .courant, .efface, .inconnue].map(a.passe) }, [[true, false, false, false], [true, true, false, false], [true, true, true, true]])
+        XCTAssertTrue(Acces.auto.laisse("WebFetch") && !Acces.demande.laisse("WebFetch") && Acces.demande.laisse("Task") && !Acces.auto.laisse("mcp__x") && Acces.complet.laisse("mcp__x") && Acces.sansEffet("Skill") && !Acces.sansEffet("Bash"))
+        XCTAssertEqual(avis("Bash", ["command": "git push"]), .commande("git push", "git push", .publie)); XCTAssertEqual(avis("Bash", ["command": "ls"]), .commande("ls", "ls", .lit))
+        for (e, t, v) in [(false, false, "read-only"), (true, false, "workspace-write"), (true, true, "danger-full-access")] { XCTAssertEqual(try? Array(Abonnement.codex.valeurs(ecrit: e, tout: t).prefix(3)), ["exec", "--sandbox", v]) }
     }
     func testLignes() {
         let c = Abonnement.claude, l = c.lire(#"{"type":"control_request","request_id":"r1","request":{"subtype":"can_use_tool","tool_name":"Bash","input":{"command":"ls"},"tool_use_id":"t1"}}"#)

@@ -9294,5 +9294,348 @@
   "Zu erledigen",
   "未完了",
   "할 일"
+ ],
+ "Accès auto": [
+  "Auto access",
+  "Acceso automático",
+  "Automatischer Zugriff",
+  "自動アクセス",
+  "자동 접근"
+ ],
+ "Accès complet": [
+  "Full access",
+  "Acceso completo",
+  "Voller Zugriff",
+  "フルアクセス",
+  "전체 접근"
+ ],
+ "Demande à chaque fois": [
+  "Asks every time",
+  "Pregunta cada vez",
+  "Fragt jedes Mal",
+  "毎回確認する",
+  "매번 물어봄"
+ ],
+ "Vous relisez chaque modification, et chaque commande qui ne fait pas que lire vous est demandée": [
+  "You review each change, and every command that does more than read is put to you",
+  "Usted revisa cada cambio, y se le pregunta por cada comando que no se limite a leer",
+  "Sie prüfen jede Änderung, und jeder Befehl, der mehr tut als lesen, wird Ihnen vorgelegt",
+  "変更はすべてあなたが確認し、読むだけではないコマンドは毎回確認します",
+  "모든 수정은 직접 검토하고, 읽기 이상의 일을 하는 명령은 매번 물어봅니다"
+ ],
+ "Bob écrit dans les fichiers et lance les commandes courantes. Il demande avant d’effacer en masse, de publier, d’installer depuis Internet ou d’agir hors du dépôt": [
+  "Bob writes to files and runs everyday commands. It asks before mass deleting, publishing, installing from the Internet or acting outside the repository",
+  "Bob escribe en los archivos y ejecuta los comandos habituales. Pregunta antes de borrar en masa, publicar, instalar desde Internet o actuar fuera del repositorio",
+  "Bob schreibt in Dateien und führt alltägliche Befehle aus. Er fragt, bevor er in großem Umfang löscht, veröffentlicht, aus dem Internet installiert oder außerhalb des Repositorys handelt",
+  "Bobはファイルに書き込み、普段のコマンドを実行します。大量の削除、公開、インターネットからのインストール、リポジトリの外での操作の前には確認します",
+  "Bob이 파일에 쓰고 평소 명령을 실행합니다. 대량 삭제, 게시, 인터넷에서 설치, 저장소 밖에서의 작업 전에는 물어봅니다"
+ ],
+ "Bob fait tout sans demander, même hors du dépôt. Une erreur peut coûter cher": [
+  "Bob does everything without asking, even outside the repository. A mistake can be costly",
+  "Bob lo hace todo sin preguntar, incluso fuera del repositorio. Un error puede salir caro",
+  "Bob macht alles, ohne zu fragen, auch außerhalb des Repositorys. Ein Fehler kann teuer werden",
+  "Bobは確認なしですべてを行います。リポジトリの外でも同じです。間違いの代償は大きくなることがあります",
+  "Bob이 저장소 밖에서도 묻지 않고 모든 일을 합니다. 실수의 대가가 클 수 있습니다"
+ ],
+ "Elle peut effacer du travail.": [
+  "It can delete work.",
+  "Puede borrar trabajo.",
+  "Er kann Arbeit löschen.",
+  "作業内容を削除する可能性があります。",
+  "작업한 내용을 지울 수 있습니다."
+ ],
+ "Elle envoie ou publie quelque chose.": [
+  "It sends or publishes something.",
+  "Envía o publica algo.",
+  "Er sendet oder veröffentlicht etwas.",
+  "何かを送信または公開します。",
+  "무언가를 보내거나 게시합니다."
+ ],
+ "Elle va sur Internet.": [
+  "It goes on the Internet.",
+  "Va a Internet.",
+  "Er geht ins Internet.",
+  "インターネットに接続します。",
+  "인터넷에 접속합니다."
+ ],
+ "Elle agit hors du dépôt.": [
+  "It acts outside the repository.",
+  "Actúa fuera del repositorio.",
+  "Er handelt außerhalb des Repositorys.",
+  "リポジトリの外で動作します。",
+  "저장소 밖에서 작동합니다."
+ ],
+ "Working Bob ne sait pas dire ce qu’elle fait.": [
+  "Working Bob cannot tell what it does.",
+  "Working Bob no sabe decir qué hace.",
+  "Working Bob kann nicht sagen, was er tut.",
+  "何をするコマンドか、Working Bobには分かりません。",
+  "무엇을 하는 명령인지 Working Bob이 알 수 없습니다."
+ ],
+ "Donner l’accès complet à Bob ?": [
+  "Give Bob full access?",
+  "¿Dar acceso completo a Bob?",
+  "Bob vollen Zugriff geben?",
+  "Bobにフルアクセスを与えますか？",
+  "Bob에게 전체 접근을 허용할까요?"
+ ],
+ "L’IA lancera toutes ses commandes et modifiera les fichiers sans rien demander, même hors du dépôt. Une erreur peut effacer des fichiers que « revenir en arrière » ne rend pas. Les fichiers de clés et de mots de passe restent refusés aux IA qui passent par Working Bob ; Codex suit ses propres réglages.": [
+  "The AI will run all its commands and change files without asking anything, even outside the repository. A mistake can delete files that “go back” does not restore. Files of keys and passwords stay refused to the AIs that go through Working Bob; Codex follows its own settings.",
+  "La IA ejecutará todos sus comandos y modificará los archivos sin preguntar nada, incluso fuera del repositorio. Un error puede borrar archivos que «volver atrás» no recupera. Los archivos de claves y contraseñas siguen prohibidos a las IA que pasan por Working Bob; Codex sigue sus propios ajustes.",
+  "Die KI führt alle ihre Befehle aus und ändert Dateien, ohne zu fragen, auch außerhalb des Repositorys. Ein Fehler kann Dateien löschen, die „Zurückgehen“ nicht wiederherstellt. Dateien mit Schlüsseln und Passwörtern bleiben den KIs verwehrt, die über Working Bob laufen; Codex folgt seinen eigenen Einstellungen.",
+  "AIは、リポジトリの外でも、何も確認せずにすべてのコマンドを実行し、ファイルを変更します。間違いで、「元に戻す」では戻らないファイルが消えることがあります。鍵やパスワードのファイルは、Working Bobを通るAIには引き続き見せません。Codexはそれ自体の設定に従います。",
+  "AI가 저장소 밖에서도 아무것도 묻지 않고 모든 명령을 실행하고 파일을 수정합니다. 실수로 ‘되돌리기’로 복구되지 않는 파일이 지워질 수 있습니다. 키와 비밀번호 파일은 Working Bob을 거치는 AI에게 계속 차단됩니다. Codex는 자체 설정을 따릅니다."
+ ],
+ "Donner l’accès complet": [
+  "Give full access",
+  "Dar acceso completo",
+  "Vollen Zugriff geben",
+  "フルアクセスを与える",
+  "전체 접근 허용"
+ ],
+ "Toujours autoriser cette commande dans ce dépôt": [
+  "Always allow this command in this repository",
+  "Permitir siempre este comando en este repositorio",
+  "Diesen Befehl in diesem Repository immer erlauben",
+  "このリポジトリではこのコマンドを常に許可",
+  "이 저장소에서 이 명령을 항상 허용"
+ ],
+ "Avec votre abonnement ChatGPT, Codex lance ses commandes et lit les fichiers selon ses propres réglages, sans vous demander : Working Bob ne peut pas lui interdire les fichiers de clés et de mots de passe. Il n’écrit pas avec « Demander », et reste dans le dépôt avec « Accès auto ».": [
+  "With your ChatGPT subscription, Codex runs its commands and reads files by its own settings, without asking you: Working Bob cannot keep it away from files of keys and passwords. It does not write with “Ask”, and stays inside the repository with “Auto access”.",
+  "Con su suscripción a ChatGPT, Codex ejecuta sus comandos y lee los archivos según sus propios ajustes, sin preguntarle: Working Bob no puede prohibirle los archivos de claves y contraseñas. No escribe con «Preguntar», y se queda en el repositorio con «Acceso automático».",
+  "Mit Ihrem ChatGPT-Abo führt Codex seine Befehle aus und liest Dateien nach seinen eigenen Einstellungen, ohne Sie zu fragen: Working Bob kann ihm Dateien mit Schlüsseln und Passwörtern nicht verbieten. Mit „Fragen“ schreibt es nicht, mit „Automatischer Zugriff“ bleibt es im Repository.",
+  "ChatGPTのサブスクリプションでは、Codexはそれ自体の設定に従い、確認なしでコマンドを実行しファイルを読みます。Working Bobは鍵やパスワードのファイルを禁止できません。「確認する」では書き込まず、「自動アクセス」ではリポジトリの中だけに書き込みます。",
+  "ChatGPT 구독에서는 Codex가 자체 설정에 따라 묻지 않고 명령을 실행하고 파일을 읽습니다. Working Bob은 키와 비밀번호 파일을 막을 수 없습니다. ‘물어보기’에서는 파일에 쓰지 않고, ‘자동 접근’에서는 저장소 안에만 씁니다."
+ ],
+ "Les fichiers de clés et de mots de passe ne sont jamais montrés à une IA. Louer un serveur, ouvrir à Internet ou piloter un appareil demande toujours votre accord.": [
+  "Key and password files are never shown to an AI. Renting a server, opening to the Internet or controlling a device always asks for your approval.",
+  "Los archivos de claves y contraseñas nunca se muestran a una IA. Alquilar un servidor, abrir a Internet o controlar un dispositivo siempre pide su permiso.",
+  "Schlüssel- und Passwortdateien werden nie einer KI gezeigt. Einen Server mieten, ins Internet öffnen oder ein Gerät steuern braucht immer Ihre Zustimmung.",
+  "キーやパスワードのファイルはAIに見せません。サーバーを借りる、インターネットに公開する、デバイスを操作するときは、必ず承認を求めます。",
+  "키와 비밀번호 파일은 AI에게 절대 보여주지 않습니다. 서버를 빌리거나, 인터넷에 공개하거나, 기기를 조작할 때는 항상 승인을 요청합니다."
+ ],
+ "Commandes toujours autorisées": [
+  "Commands always allowed",
+  "Comandos siempre permitidos",
+  "Immer erlaubte Befehle",
+  "常に許可するコマンド",
+  "항상 허용한 명령"
+ ],
+ "Aucune pour l’instant. Cochez « Toujours autoriser » sur une demande de Bob pour en ajouter une.": [
+  "None yet. Tick “Always allow” on a request from Bob to add one.",
+  "Ninguno por ahora. Marque «Permitir siempre» en una petición de Bob para añadir uno.",
+  "Noch keine. Setzen Sie bei einer Anfrage von Bob das Häkchen „Immer erlauben“, um einen hinzuzufügen.",
+  "まだありません。Bobの確認で「常に許可」にチェックを入れると追加されます。",
+  "아직 없습니다. Bob의 요청에서 ‘항상 허용’을 선택하면 추가됩니다."
+ ],
+ "Voir les nouveautés": [
+  "See what’s new",
+  "Ver las novedades",
+  "Neuheiten ansehen",
+  "新機能を見る",
+  "새로운 기능 보기"
+ ],
+ "Bob veut lancer cette commande dans « %@ ».": [
+  "Bob wants to run this command in “%1$@”.",
+  "Bob quiere ejecutar este comando en «%1$@».",
+  "Bob möchte diesen Befehl in „%1$@“ ausführen.",
+  "Bobが「%1$@」でこのコマンドを実行しようとしています。",
+  "Bob이 “%1$@”에서 이 명령을 실행하려고 합니다."
+ ],
+ "Celles que vous avez cochées sur une demande de Bob, dépôt par dépôt.": [
+  "The ones you ticked on a request from Bob, repository by repository.",
+  "Los que marcó en una petición de Bob, repositorio por repositorio.",
+  "Die Befehle, die Sie bei einer Anfrage von Bob angehakt haben, je Repository.",
+  "Bobの確認でチェックを入れたコマンド。リポジトリごとに保存されます。",
+  "Bob의 요청에서 선택한 명령으로, 저장소별로 보관됩니다."
+ ],
+ "Un dossier de votre ordinateur ou un dépôt GitHub. Sans dépôt, vous posez simplement une question.": [
+  "A folder on your computer or a GitHub repository. Without a repository, you simply ask a question.",
+  "Una carpeta de su ordenador o un repositorio de GitHub. Sin repositorio, simplemente hace una pregunta.",
+  "Ein Ordner auf Ihrem Computer oder ein GitHub-Repository. Ohne Repository stellen Sie einfach eine Frage.",
+  "パソコンのフォルダーか GitHub のリポジトリです。リポジトリなしなら、そのまま質問できます。",
+  "컴퓨터의 폴더나 GitHub 저장소입니다. 저장소가 없으면 바로 질문하면 됩니다."
+ ],
+ "Celle de cet appareil est gratuite. Reliez Claude, GPT ou une autre pour les gros travaux. Avec Auto, Bob prend la moins chère qui suffit.": [
+  "The one on this device is free. Connect Claude, GPT or another for bigger jobs. With Auto, Bob picks the cheapest one that will do.",
+  "La de este dispositivo es gratuita. Conecte Claude, GPT u otra para los trabajos grandes. Con Automático, Bob usa la más barata que sea suficiente.",
+  "Die KI auf diesem Gerät ist kostenlos. Verbinden Sie Claude, GPT oder eine andere für große Aufgaben. Mit Automatisch nimmt Bob die günstigste, die ausreicht.",
+  "この端末の AI は無料です。大きな作業には Claude や GPT などを接続してください。「自動」では、Bob が十分に使える中で一番安い AI を選びます。",
+  "이 기기의 AI는 무료입니다. 큰 작업에는 Claude, GPT 등을 연결하세요. ‘자동’을 쓰면 Bob이 충분한 것 중 가장 저렴한 AI를 고릅니다."
+ ],
+ "Une fonction à écrire, un bug à corriger, une question sur le code.": [
+  "A function to write, a bug to fix, a question about the code.",
+  "Una función que escribir, un error que corregir, una pregunta sobre el código.",
+  "Eine Funktion schreiben, einen Fehler beheben, eine Frage zum Code.",
+  "関数の作成、バグの修正、コードについての質問。",
+  "작성할 함수, 고칠 버그, 코드에 대한 질문."
+ ],
+ "Rangez votre travail": [
+  "Organise your work",
+  "Organice su trabajo",
+  "Ordnen Sie Ihre Arbeit",
+  "作業を整理する",
+  "작업을 정리하세요"
+ ],
+ "Créez un classeur": [
+  "Create a binder",
+  "Cree un archivador",
+  "Erstellen Sie eine Mappe",
+  "バインダーを作る",
+  "바인더를 만드세요"
+ ],
+ "Il réunit des dépôts, des discussions et ce que l’IA doit savoir. Une collection réunit plusieurs classeurs, par client par exemple.": [
+  "It brings together repositories, discussions and what the AI should know. A collection groups several binders, by client for example.",
+  "Reúne repositorios, conversaciones y lo que la IA debe saber. Una colección reúne varios archivadores, por cliente por ejemplo.",
+  "Sie vereint Repositorys, Unterhaltungen und das, was die KI wissen soll. Eine Sammlung fasst mehrere Mappen zusammen, zum Beispiel nach Kunde.",
+  "リポジトリ、会話、AIに知っておいてほしいことをまとめます。コレクションは複数のバインダーを、たとえば顧客ごとにまとめます。",
+  "저장소, 대화, AI가 알아야 할 내용을 한데 모읍니다. 컬렉션은 여러 바인더를 예를 들어 고객별로 묶습니다."
+ ],
+ "Voyez ce qui vous attend": [
+  "See what is waiting for you",
+  "Vea lo que le espera",
+  "Sehen Sie, was auf Sie wartet",
+  "あなたを待っているものを見る",
+  "나를 기다리는 것을 확인하세요"
+ ],
+ "« À vous » ne montre que les discussions qui attendent votre réponse, votre accord ou votre relecture.": [
+  "“For you” shows only the discussions waiting for your answer, your approval or your review.",
+  "«Para usted» solo muestra las conversaciones que esperan su respuesta, su permiso o su revisión.",
+  "„Für Sie“ zeigt nur die Unterhaltungen, die auf Ihre Antwort, Ihre Zustimmung oder Ihre Prüfung warten.",
+  "「対応待ち」には、あなたの返事、承認、確認を待っている会話だけが表示されます。",
+  "‘내 확인’에는 내 답변, 승인 또는 검토를 기다리는 대화만 표시됩니다."
+ ],
+ "Elles sont juste en dessous, par classeur et par dépôt. Glissez-les où vous voulez, renommez-les ou supprimez-les : vos fichiers ne bougent pas.": [
+  "They are just below, by binder and by repository. Drag them where you like, rename or delete them: your files do not move.",
+  "Están justo debajo, por archivador y por repositorio. Arrástrelas donde quiera, cámbieles el nombre o elimínelas: sus archivos no se mueven.",
+  "Sie stehen gleich darunter, nach Mappe und Repository. Ziehen Sie sie, wohin Sie wollen, benennen Sie sie um oder löschen Sie sie: Ihre Dateien bleiben, wo sie sind.",
+  "すぐ下に、バインダーとリポジトリごとに並びます。好きな場所へドラッグし、名前の変更や削除もできます。ファイルは動きません。",
+  "바로 아래에 바인더와 저장소별로 있습니다. 원하는 곳으로 끌어다 놓고, 이름을 바꾸거나 삭제하세요. 파일은 움직이지 않습니다."
+ ],
+ "Confiez ce qui revient": [
+  "Hand over what comes back",
+  "Confíe lo que se repite",
+  "Geben Sie Wiederkehrendes ab",
+  "繰り返す作業を任せる",
+  "반복되는 일을 맡기세요"
+ ],
+ "Un agent refait une demande à l’heure dite, ou quand vous le lancez : un résumé le matin, des essais chaque soir, tant que l’application est ouverte.": [
+  "An agent repeats a request at the set time, or when you start it: a summary in the morning, tests every evening, as long as the app is open.",
+  "Un agente repite una petición a la hora fijada, o cuando usted lo inicia: un resumen por la mañana, pruebas cada noche, mientras la aplicación esté abierta.",
+  "Ein Agent wiederholt eine Anfrage zur festgelegten Zeit oder wenn Sie ihn starten: morgens eine Zusammenfassung, jeden Abend Tests, solange die App geöffnet ist.",
+  "エージェントは、決めた時刻に、または起動したときに依頼を繰り返します。朝の要約、毎晩のテストなど、アプリが開いている間に行います。",
+  "에이전트는 정해진 시간에, 또는 직접 시작할 때 요청을 반복합니다. 아침 요약, 매일 저녁 테스트 등 앱이 열려 있는 동안 실행합니다."
+ ],
+ "Écrivez sans attendre": [
+  "Write without waiting",
+  "Escriba sin esperar",
+  "Schreiben Sie, ohne zu warten",
+  "待たずに書く",
+  "기다리지 말고 쓰세요"
+ ],
+ "Un message envoyé pendant que Bob répond attend son tour. Une autre IA le prépare déjà, sans rien modifier.": [
+  "A message sent while Bob is answering waits its turn. Another AI is already preparing it, without changing anything.",
+  "Un mensaje enviado mientras Bob responde espera su turno. Otra IA ya lo prepara, sin modificar nada.",
+  "Eine Nachricht, die Sie senden, während Bob antwortet, wartet, bis sie an der Reihe ist. Eine andere KI bereitet sie schon vor, ohne etwas zu ändern.",
+  "Bobの回答中に送ったメッセージは順番を待ちます。その間に別のAIが、何も変更せずに準備を進めます。",
+  "Bob이 답하는 동안 보낸 메시지는 차례를 기다립니다. 다른 AI가 아무것도 바꾸지 않고 미리 준비합니다."
+ ],
+ "Suivez le travail, étape par étape": [
+  "Follow the work, step by step",
+  "Siga el trabajo, paso a paso",
+  "Verfolgen Sie die Arbeit Schritt für Schritt",
+  "作業を一歩ずつ見守る",
+  "작업을 단계별로 지켜보세요"
+ ],
+ "Quand l’IA annonce plusieurs étapes, leur liste s’affiche juste au-dessus : vert pour ce qui est fait, violet pour ce qui est en cours.": [
+  "When the AI announces several steps, their list appears just above: green for what is done, purple for what is under way.",
+  "Cuando la IA anuncia varios pasos, su lista aparece justo encima: verde para lo hecho, violeta para lo que está en curso.",
+  "Wenn die KI mehrere Schritte ankündigt, erscheint ihre Liste direkt darüber: Grün für Erledigtes, Violett für das, was gerade läuft.",
+  "AIが複数のステップを示すと、その一覧がすぐ上に表示されます。緑は完了、紫は進行中です。",
+  "AI가 여러 단계를 알리면 바로 위에 목록이 나타납니다. 초록은 끝난 일, 보라는 진행 중인 일입니다."
+ ],
+ "Bob fait le courant sans demander, et s’arrête avant ce qui ne se rattrape pas. Vous pouvez choisir qu’il demande à chaque fois.": [
+  "Bob does the everyday work without asking, and stops before anything that cannot be undone. You can choose to be asked every time.",
+  "Bob hace lo habitual sin preguntar, y se detiene antes de lo que no tiene vuelta atrás. Puede elegir que pregunte cada vez.",
+  "Bob erledigt Alltägliches, ohne zu fragen, und hält an, bevor etwas nicht mehr rückgängig zu machen ist. Sie können wählen, dass er jedes Mal fragt.",
+  "Bobは普段の作業を確認なしで行い、元に戻せないことの前で止まります。毎回確認するように選ぶこともできます。",
+  "Bob은 평소 작업을 묻지 않고 하며, 되돌릴 수 없는 일 앞에서 멈춥니다. 매번 물어보도록 선택할 수 있습니다."
+ ],
+ "Cette page dit ce qui reste sur votre appareil et ce qui en sort.": [
+  "This page says what stays on your device and what leaves it.",
+  "Esta página dice qué se queda en su dispositivo y qué sale de él.",
+  "Diese Seite sagt, was auf Ihrem Gerät bleibt und was es verlässt.",
+  "端末に残るものと、外に出るものがこのページでわかります。",
+  "기기에 남는 것과 밖으로 나가는 것을 이 페이지에서 알려 줍니다."
+ ],
+ "Un oubli ?": [
+  "Forgot something?",
+  "¿Un olvido?",
+  "Etwas vergessen?",
+  "忘れてしまいましたか？",
+  "잊어버리셨나요?"
+ ],
+ "La visite vous attend ici, dans Paramètres, À propos.": [
+  "The tour is waiting here, in Settings, About.",
+  "La visita le espera aquí, en Ajustes, Acerca de.",
+  "Der Rundgang wartet hier, unter Einstellungen, Über.",
+  "ツアーはここ、「設定」の「このアプリについて」からもう一度見られます。",
+  "둘러보기는 여기, 설정의 정보에 있습니다."
+ ],
+ "Ouvrez un dépôt, ou posez votre première question. Bob s’occupe du reste.": [
+  "Open a repository, or ask your first question. Bob takes care of the rest.",
+  "Abra un repositorio o haga su primera pregunta. Bob se encarga del resto.",
+  "Öffnen Sie ein Repository oder stellen Sie Ihre erste Frage. Bob kümmert sich um den Rest.",
+  "リポジトリを開くか、最初の質問をしてください。あとはBobにお任せください。",
+  "저장소를 열거나 첫 질문을 해 보세요. 나머지는 Bob이 맡습니다."
+ ],
+ "Les nouveautés": [
+  "What’s new",
+  "Las novedades",
+  "Neuheiten",
+  "新機能",
+  "새로운 기능"
+ ],
+ "Voici ce qui change": [
+  "Here is what changes",
+  "Esto es lo que cambia",
+  "Das ändert sich",
+  "変わったこと",
+  "달라진 점"
+ ],
+ "Je vous montre seulement les nouveautés. La visite entière reste dans Paramètres, À propos.": [
+  "I only show you what is new. The full tour stays in Settings, About.",
+  "Solo le muestro las novedades. La visita completa sigue en Ajustes, Acerca de.",
+  "Ich zeige Ihnen nur die Neuheiten. Die ganze Tour bleibt unter Einstellungen, Über.",
+  "新しいところだけをご案内します。すべてのツアーは「設定」の「このアプリについて」にあります。",
+  "새로운 것만 보여드립니다. 전체 둘러보기는 설정의 정보에 있습니다."
+ ],
+ "C’est tout pour les nouveautés": [
+  "That is all that’s new",
+  "Eso es todo lo nuevo",
+  "Das war alles Neue",
+  "新機能は以上です",
+  "새로운 기능은 여기까지입니다"
+ ],
+ "Reprenez où vous en étiez. Bob s’occupe du reste.": [
+  "Pick up where you left off. Bob takes care of the rest.",
+  "Siga donde lo dejó. Bob se ocupa del resto.",
+  "Machen Sie weiter, wo Sie aufgehört haben. Bob kümmert sich um den Rest.",
+  "続きから始めてください。あとはBobに任せましょう。",
+  "하던 일을 이어서 하세요. 나머지는 Bob이 맡습니다."
+ ],
+ "Working Bob lance %@, installé sur ce Mac. Il lit le dépôt ouvert, sauf les fichiers de clés et de mots de passe. Il modifie les fichiers et lance des commandes selon le réglage « Accès de Bob ». Vos messages partent chez son éditeur.": [
+  "Working Bob runs %@, installed on this Mac. It reads the open repository, except files of keys and passwords. It changes files and runs commands following the “Bob’s access” setting. Your messages go to its publisher.",
+  "Working Bob inicia %@, instalado en este Mac. Lee el repositorio abierto, salvo los archivos de claves y contraseñas. Modifica los archivos y ejecuta comandos según el ajuste «Acceso de Bob». Sus mensajes van a su editor.",
+  "Working Bob startet %@, das auf diesem Mac installiert ist. Es liest das geöffnete Repository, außer Dateien mit Schlüsseln und Passwörtern. Es ändert Dateien und führt Befehle gemäß der Einstellung „Zugriff von Bob“ aus. Ihre Nachrichten gehen an seinen Herausgeber.",
+  "Working Bobは、このMacにインストールされた%@を起動します。開いているリポジトリを読みますが、鍵やパスワードのファイルは読みません。ファイルの変更とコマンドの実行は「Bobの権限」の設定に従います。メッセージは提供元に送られます。",
+  "Working Bob이 이 Mac에 설치된 %@을(를) 실행합니다. 열린 저장소를 읽지만, 키와 비밀번호 파일은 읽지 않습니다. ‘Bob의 권한’ 설정에 따라 파일을 수정하고 명령을 실행합니다. 메시지는 제공업체로 전송됩니다."
+ ],
+ "Working Bob lance %@, installé sur ce Mac. Il lit le dépôt ouvert et y lance des commandes selon ses propres réglages, sans passer par Working Bob. Il n’y écrit pas quand l’accès de Bob est sur « Demander ». Vos messages partent chez son éditeur.": [
+  "Working Bob runs %@, installed on this Mac. It reads the open repository and runs commands there by its own settings, without going through Working Bob. It does not write there when Bob’s access is on “Ask”. Your messages go to its publisher.",
+  "Working Bob inicia %@, instalado en este Mac. Lee el repositorio abierto y ejecuta comandos en él según sus propios ajustes, sin pasar por Working Bob. No escribe en él cuando el acceso de Bob está en «Preguntar». Sus mensajes van a su editor.",
+  "Working Bob startet %@, das auf diesem Mac installiert ist. Es liest das geöffnete Repository und führt dort Befehle nach seinen eigenen Einstellungen aus, ohne Working Bob. Es schreibt dort nicht, wenn der Zugriff von Bob auf „Fragen“ steht. Ihre Nachrichten gehen an seinen Herausgeber.",
+  "Working Bobは、このMacにインストールされた%@を起動します。開いているリポジトリを読み、Working Bobを通さず、それ自体の設定でコマンドを実行します。Bobの権限が「確認する」のときは書き込みません。メッセージは提供元に送られます。",
+  "Working Bob이 이 Mac에 설치된 %@을(를) 실행합니다. 열린 저장소를 읽고, Working Bob을 거치지 않고 자체 설정에 따라 명령을 실행합니다. Bob의 권한이 ‘물어보기’일 때는 저장소에 쓰지 않습니다. 메시지는 제공업체로 전송됩니다."
  ]
 }

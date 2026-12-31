@@ -17,7 +17,7 @@ public enum Abonnement: String, Codable, CaseIterable, Sendable, Identifiable {
     public struct Etat: Codable, Hashable, Sendable { public var outil: Abonnement, version: String, connecte: Bool?, modeles: [Modele] }
 
     /// Ce qui suit le nom du programme. Le message part par l'entrée, jamais dans la ligne de commande.
-    public func valeurs(session: String? = nil, modele: String? = nil, ecrit: Bool, effort: String? = nil, ultra: Bool = false, plus: [String] = [], reglages: ReglagesOutil? = nil) throws -> [String] {
+    public func valeurs(session: String? = nil, modele: String? = nil, ecrit: Bool, tout: Bool = false, effort: String? = nil, ultra: Bool = false, plus: [String] = [], reglages: ReglagesOutil? = nil) throws -> [String] {
         let modele = modele ?? reglages?.modele.flatMap { $0.isEmpty ? nil : $0 }, libres = Preferences.options(reglages?.options ?? "")
         for x in [session, modele, effort] { if let x, !Self.sur.trouve(x) { throw Panne("commande") } }
         let d = plus.flatMap { ["--add-dir", $0] }
@@ -31,7 +31,7 @@ public enum Abonnement: String, Codable, CaseIterable, Sendable, Identifiable {
             return l + libres + ["--permission-mode", "default", "--settings", Accords.reglages(ultra: ultra)]
         }
         // La lecture seule se dit aussi quand une discussion reprend : sans cela, Codex garderait le droit d'écrire.
-        l = ["exec", "--sandbox", ecrit ? "workspace-write" : "read-only"] + d
+        l = ["exec", "--sandbox", tout ? "danger-full-access" : ecrit ? "workspace-write" : "read-only"] + d
         l += option("resume", session); l += ["--json", "--skip-git-repo-check"]; l += option("-m", modele); l += option("-c", effort.map { "model_reasoning_effort=" + $0 }); return l + libres + ["-"]
     }
 

@@ -171,13 +171,12 @@ struct ClasseurVue: View {
     // MARK: Réglages
 
     @ViewBuilder private var reglages: some View {
-        let general = c.aise.acces == "direct" ? L("Écrire directement") : L("Demander")
         Text(L("Travail")).font(.headline)
         carte { VStack(alignment: .leading, spacing: 14) {
             Picker(selection: Binding { k.ia ?? "" } set: { v in c.changerClasseur(k.id) { $0.ia = v.isEmpty ? nil : v } }) { Text(L("Comme partout")).tag(""); ForEach(c.ias) { Text($0.nom).tag($0.id) } } label: { Text(L("IA de départ")); regle(k.ia != nil, c.ia(c.aise.iadef)?.nom ?? L("la dernière utilisée")) }
-            Picker(selection: Binding { k.acces ?? "" } set: { v in
-                if v != "direct" { c.changerClasseur(k.id) { $0.acces = v.isEmpty ? nil : v } } else { c.demander(L("Laisser l’IA écrire directement ?"), L("Elle modifiera les fichiers dans toutes les discussions de \(k.nom) sans vous demander. Vous pourrez revenir en arrière. Les commandes demandent toujours votre accord."), oui: L("Autoriser")) { if $0 { c.changerClasseur(k.id) { $0.acces = "direct" } } } }
-            }) { Text(L("Comme partout")).tag(""); Text(L("Demander")).tag("demande"); Text(L("Écrire directement")).tag("direct") } label: { Text(L("Accès de Bob")); regle(k.acces != nil, general) }
+            Picker(selection: Binding { k.acces.map { Acces.lu($0).rawValue } ?? "" } set: { v in c.accorder(v.isEmpty ? .auto : .lu(v)) { c.changerClasseur(k.id) { $0.acces = v.isEmpty ? nil : v } } }) {
+                Text(L("Comme partout")).tag(""); ForEach(Acces.allCases, id: \.self) { Text($0.court).tag($0.rawValue) }
+            } label: { Text(L("Accès de Bob")); regle(k.acces != nil, c.accesGeneral.court) }
             Toggle(isOn: Binding { k.worktree == true } set: { v in c.changerClasseur(k.id) { $0.worktree = v ? true : nil } }) { Text(L("Un worktree par discussion")); Text(L("Chaque nouvelle discussion a sa copie du dépôt, sur sa propre branche. Elle reste rangée ici, avec les mêmes instructions.")).foregroundStyle(Palette.doux) }.toggleStyle(.switch)
             if k.worktree == true { TextField(text: Binding { k.base ?? "" } set: { v in c.changerClasseur(k.id) { $0.base = v.isEmpty ? nil : String(v.prefix(100)) } }, prompt: Text(verbatim: "main")) { Text(L("Branche de départ")); Text(L("Vide : la branche ouverte dans le dossier.")).foregroundStyle(Palette.doux) } }
             if k.ia != nil || k.acces != nil || k.worktree == true { Button(L("Revenir aux réglages généraux")) { c.changerClasseur(k.id) { $0.ia = nil; $0.acces = nil; $0.worktree = nil; $0.base = nil } }.buttonStyle(Second()) }

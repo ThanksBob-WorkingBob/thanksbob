@@ -3,7 +3,7 @@ import AppKit
 import Atelier
 import Observation
 
-struct Projet: Codable, Identifiable, Hashable { var id = UUID(); var nom: String, chemin: String; var direct = false
+struct Projet: Codable, Identifiable, Hashable { var id = UUID(); var nom: String, chemin: String; var acces: String? = nil
     /// Une copie de travail : le dépôt d'où elle vient.
     var copieDe: UUID? = nil
     /// Réglages de ce seul projet : icône, IA de départ, consignes, scripts ajoutés. `sansGit` : son dossier n'a pas de branche.
@@ -122,7 +122,7 @@ struct SauvegardeCode: Codable, Equatable {
     var ouvertes: [String: [IAOuverte]] = [:], limite: Double?, journal = Journal()
     var cote = true, droite = true, bas = false
     // Facultatifs : une sauvegarde d'avant ne les a pas.
-    var couleurs: Couleurs?, phrase: Int?, visiteVue: Bool?, compteGH: String?
+    var couleurs: Couleurs?, phrase: Int?, visiteVue: Bool?, guide: Int?, compteGH: String?
     /// Règles de la personne, documentations (une par ligne), serveurs MCP sans leurs clés, demandes programmées.
     var regles: String?, docs: String?, mcp: [ServeurMCP]?, taches: [Tache]?
     /// La suite proposée dans l'éditeur, l'IA des petites demandes, et la lecture des réponses à voix haute.
@@ -147,6 +147,8 @@ struct SauvegardeCode: Codable, Equatable {
     var lectureUsage: Bool?, releves: [String: Releve]?
     /// Les classeurs, ceux que ce Mac ne suit plus, et les worktrees préparés d'avance qui n'ont pas encore servi.
     var classeurs: [Classeur]?, nonSuivis: [Classeur]?, prets: [CopiePrete]?
+    /// L'accès complet a été donné sur ce Mac, et les commandes toujours autorisées, par dossier de dépôt.
+    var accesComplet: Bool?, commandes: [String: [String]]?
     /// Les collections. Elles existent par elles-mêmes, même vides : un nom qui n'est plus ici ne compte plus sur un classeur ou une discussion.
     var collections: [String]?
     struct CopiePrete: Codable, Hashable { var de: String, ou: String }
@@ -181,7 +183,8 @@ final class Chantier {
     enum Page: Hashable { case accueil, classeur(UUID), projets, github, outils, usage, reglages, fil(UUID) }
     enum Volet: Hashable { case fichiers, modifications, navigateur }
     struct Question: Identifiable { let id = UUID(); let titre: String, dit: String, oui: String, danger: Bool, fil: UUID?, rendre: (Bool) -> Void; var toujours: (String, () -> Void)? = nil; /// Montrée en carte au-dessus de la saisie, pas en fenêtre.
-        var carte = false }
+        var carte = false, /// Pourquoi une commande se demande.
+        pourquoi: String? = nil }
     /// Un message qui attend la fin de la réponse, avec ce qui y est joint.
     /// `pr` : ce qu'une autre IA prépare pour lui pendant qu'il attend.
     struct EnAttente { var t: String, piece: String?, nomPiece: String?, images: [Data] = [], repond: Citation?, net = false, pr: Preparation? }
@@ -273,7 +276,9 @@ final class Chantier {
     var relier: Fournisseur?
     /// L'étape montrée par la visite guidée, et si elle montre le panneau de droite.
     var visite: Int?
-    var visitePanneau = false
+    var visitePanneau = false, /// Elle ne montre que les nouveautés.
+        visiteNeuve = false
+    var feuilleCommandes = false
     /// Le projet choisi à l'accueil, pour la prochaine demande.
     private(set) var lieu: UUID?
     /// La phrase de Bob, la même tant que l'application est ouverte.
@@ -394,12 +399,6 @@ final class Chantier {
     @ObservationIgnored var endroit = "ecrire"
     @ObservationIgnored var fermes: [String] = []
     @ObservationIgnored var ouvrirFenetre: ((UUID) -> Void)?
-    /// L'accès choisi dans un classeur ne vaut que pour lui.
-    func changerAcces(_ p: Projet, classeur k: UUID?) {
-        guard let k = classeur(k), let a = k.acces else { return changerAcces(p) }; if a == "direct" { return changerClasseur(k.id) { $0.acces = "demande" } }
-        demander(L("Laisser l’IA écrire directement ?"), L("Elle modifiera les fichiers dans toutes les discussions de \(k.nom) sans vous demander. Vous pourrez revenir en arrière. Les commandes demandent toujours votre accord."), oui: L("Autoriser")) { if $0 { self.changerClasseur(k.id) { $0.acces = "direct" } } }
-    }
-    func changerAcces(_ p: Projet) { if p.direct { changerProjet(p.id) { $0.direct = false } } else { demander(L("Laisser Bob écrire directement ?"), L("Il modifiera les fichiers de \(p.nom) sans vous demander. Vous pourrez revenir en arrière. Les commandes demandent toujours votre accord."), oui: L("Autoriser")) { if $0 { self.changerProjet(p.id) { $0.direct = true } } } } }
     @ObservationIgnored private var ecriture: Task<Void, Never>?
     @ObservationIgnored private var charge: UUID?
     @ObservationIgnored private let place: URL
@@ -452,7 +451,7 @@ final class Chantier {
     func ouvrir(dossier: String) async {
         do {
             let c: String = try await Liaison.commune.faire(.racine(dossier.count > 1 && dossier.hasSuffix("/") ? String(dossier.dropLast()) : dossier))
-            let p = donnees.projets.first { $0.chemin == c } ?? { let p = Projet(nom: (c as NSString).lastPathComponent, chemin: c, direct: aise.acces == "direct"); donnees.projets.append(p); return p }()
+            let p = donnees.projets.first { $0.chemin == c } ?? { let p = Projet(nom: (c as NSString).lastPathComponent, chemin: c); donnees.projets.append(p); return p }()
             if visite == nil, !donnees.fils.contains(where: { $0.projet == p.id }), page == .accueil { choisir(p.id) } else { nouveau(p.id) }
         } catch { dire(error) }
     }
@@ -679,11 +678,18 @@ final class Chantier {
     /// Lance une commande dans le projet et garde ce qu'elle dit. Rend nil si la personne refuse.
     func lancer(_ c: String, dossier: String, deBob: Bool = false, fil: UUID? = nil) async throws -> Sortie? {
         guard Machine.commandeSure(c) else { throw Atelier.Panne("This command must be a single visible line, 2000 characters at most.") }
-        if deBob, !sures.contains(dossier + "\0" + c) { guard await demander(L("Lancer cette commande ?"), c + "\n\n" + L("Bob la demande. Elle s’exécute sur votre Mac, dans le dossier du dépôt."), oui: L("Lancer"), fil: fil, carte: true) else { return nil }; sures.insert(dossier + "\0" + c) }
+        var vraie = c
+        if deBob {
+            // Le service refuse lui-même ce qui montrerait un secret, à tous les niveaux d'accès.
+            let avis: Accords.Avis = try await Liaison.commune.faire(.avis("Bash", (["command": .texte(c)] as J).ecrit, [dossier], false, false, true))
+            if case .non(let m) = avis { throw Atelier.Panne(m) }; guard case .commande(_, let v, let r) = avis else { return nil }
+            vraie = v; let f = filDe(fil), p = projet(f?.projet) ?? donnees.projets.first { $0.chemin == dossier }
+            guard await laisserLancer(L("Bob veut lancer cette commande dans « \((dossier as NSString).lastPathComponent) »."), c, vraie: v, r, f.map { acces($0) } ?? acces(classeur: nil, p), dans: p, dossier: dossier, fil: fil) else { return nil }
+        }
         let k = Commande(c, deBob); commandes.append(k); if commandes.count > 60 { commandes.removeFirst() }
         donnees.bas = true; session = nil
         do {
-            k.n = try await Liaison.commune.terminal(dossier: dossier, commande: c, colonnes: 160, lignes: 40, recu: { [weak self] d in k.ajouter(d); self?.serveurVu(k); Liaison.commune.dire(.lu(k.n, d.count)) }, fini: { k.fin = $0; Task { await self.relire(); self.lireFautes(k) } })
+            k.n = try await Liaison.commune.terminal(dossier: dossier, commande: vraie, colonnes: 160, lignes: 40, recu: { [weak self] d in k.ajouter(d); self?.serveurVu(k); Liaison.commune.dire(.lu(k.n, d.count)) }, fini: { k.fin = $0; Task { await self.relire(); self.lireFautes(k) } })
         } catch { k.fin = -1; k.texte = Self.motif((error as? Atelier.Panne)?.code ?? ""); throw error }
         // Un programme qui ne s'arrête pas, comme un serveur, continue ; Bob n'attend pas plus de deux minutes.
         let debut = Date(); while k.fin == nil, Date().timeIntervalSince(debut) < 120 {

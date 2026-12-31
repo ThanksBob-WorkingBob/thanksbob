@@ -39,7 +39,7 @@ struct AtelierVue: View {
         .background { Decor(); Feux().accessibilityHidden(true) }.foregroundStyle(Palette.encre).tint(Palette.accent).preferredColorScheme(Palette.schema)
         .overlay(alignment: .bottomTrailing) { ApercuFlottant() }.overlay(alignment: .bottom) { FilmVue() }
         .accessibilityHidden(c.visite != nil)
-        .overlay { if let n = c.visite { VisiteVue(n: n) } }
+        .overlay { if let n = c.visite { VisiteVue(n: n, neuves: c.visiteNeuve) } }
         .ignoresSafeArea(.container, edges: .top).toolbar(removing: .title).toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         .sheet(item: $c.relier) { RelierVue(chez: $0) }
         .sheet(item: Binding { c.question.flatMap { $0.carte ? nil : $0 } } set: { if $0 == nil { c.repondre(false) } }) { q in
@@ -143,7 +143,7 @@ private struct Cote: View {
             HStack { Image(systemName: "magnifyingglass").foregroundStyle(Palette.doux); TextField(L("Rechercher"), text: $cherche).textFieldStyle(.plain).vise("menu") }.font(.wb(size: 13.5)).padding(.horizontal, 10).frame(height: 34).background(Palette.touche.opacity(0.7), in: .capsule).repere(.recherche).padding(.bottom, 2)
             TeteMenu().padding(.bottom, 2)
             LigneMenu("square.and.pencil", L("Nouvelle discussion"), choisie: c.page == .accueil) { if let k = c.portee { Task { await c.nouvelleDans(k.id) } } else { c.accueillir() } }
-            LigneMenu("clock", L("Agents")) { c.listeAgents = true }
+            LigneMenu("clock", L("Agents")) { c.listeAgents = true }.repere(.agents)
             let non = c.aise.sansnav ?? []
             if !non.contains("dossier") { LigneMenu("plus", L("Ouvrir un dossier")) { c.ouvrirDossier() } }
             if !non.contains("projets") { LigneMenu("shippingbox", L("Dépôts"), choisie: c.page == .projets) { c.page = .projets } }
@@ -215,7 +215,7 @@ private struct AccueilWB: View {
                         Button { c.ouvrirDossier() } label: { Label(L("Ouvrir un dossier"), systemImage: "folder.badge.plus") }.buttonStyle(Second())
                         Button { c.terminal() } label: { Label(L("Ouvrir un terminal"), systemImage: "terminal") }.buttonStyle(Second())
                         Button { c.page = .github } label: { Label(L("Ouvrir un dépôt GitHub"), systemImage: "arrow.triangle.pull") }.buttonStyle(Second())
-                        if c.donnees.visiteVue != true { Button { c.visiter(0) } label: { Label(L("Visite guidée"), systemImage: "sparkles") }.buttonStyle(Second()) }
+                        if let neuves = c.guideAVoir { Button { c.visiter(0, neuves: neuves) } label: { Label(neuves ? L("Voir les nouveautés") : L("Visite guidée"), systemImage: "sparkles") }.buttonStyle(Second()) }
                     }
                 }
                 .frame(maxWidth: 760).padding(.vertical, 24).frame(maxWidth: .infinity, minHeight: g.size.height)
@@ -497,7 +497,7 @@ private struct Saisie: View {
     @State private var enCours = ""
     /// Change pour rendre le curseur à la zone de texte.
     @State private var appel = 0
-    @State private var environ = false
+    @State private var environ = false, acces = false
     @State private var copie = false
     @State private var nomCopie = ""
     /// Chercher sur Internet pour le prochain message. Sans dépôt seulement : comme sur PC.
@@ -612,10 +612,10 @@ private struct Saisie: View {
                 }
                 Button { environ = true } label: { let n = EnvironnementVue.nom(projet); Label(projet?.loin.map { "GitHub · " + $0.b } ?? n.1, systemImage: n.0) }.labelStyle(Serre(oui: tuile)).help(L("Environnement")).accessibilityLabel(L("Environnement") + ", " + (projet?.loin.map { "GitHub, " + $0.b } ?? EnvironnementVue.nom(projet).1)).popover(isPresented: $environ, arrowEdge: .top) { EnvironnementVue(fil: fil, p: projet) }
                 if projet?.loin != nil {} else if let p = projet {
-                    let k = fil == nil ? c.classeurNeuf : fil?.classeur, direct = c.classeur(k)?.acces.map { $0 == "direct" } ?? p.direct
-                    Button { c.changerAcces(p, classeur: k) }
-                        label: { Label(direct ? L("Écrit directement") : L("Demande avant d’écrire"), systemImage: direct ? "bolt" : "lock").labelStyle(Serre(oui: tuile)) }.help(direct ? L("Écrit directement") : L("Demande avant d’écrire")).disabled(c.occupe(fil?.id)).repere(.accord)
-                } else { Label(L("Demande avant d’écrire"), systemImage: "lock").repere(.accord) }
+                    let k = fil == nil ? c.classeurNeuf : fil?.classeur, a = c.acces(classeur: k, p)
+                    Button { acces = true } label: { Label(a.nom, systemImage: a.image).labelStyle(Serre(oui: tuile)) }.help(L("Accès de Bob") + " : " + a.nom).disabled(c.occupe(fil?.id))
+                        .popover(isPresented: $acces, arrowEdge: .top) { AccesVue(classeur: k, p: p, codex: (fil.flatMap { c.ia($0.modele) } ?? (c.auto ? nil : c.ia))?.abo == .codex) { acces = false } }
+                }
                 Spacer()
                 if !c.auto, let x = c.ia, x.ultra, c.donnees.ultra == true { Button("Ultracode") { choixIA = true }.bold().help(L("Ultracode est allumé : plusieurs Claude travaillent ensemble.")) }
                 if let v = c.aise.effortvue, !c.auto, let x = c.ia, !c.efforts(x).isEmpty, x.abo == nil || c.effortVoulu(x) != nil { ReflexionVue(e: c.effort(x), barres: v == "barres") }

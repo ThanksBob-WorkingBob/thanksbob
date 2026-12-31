@@ -36,13 +36,18 @@ enum EssaiCode {
         for (id, j) in [("graphite", Couleurs.Jeu.clair), ("bleu", .sombre), ("braise", .sombre), ("graphite", .sombre)] { c.donnees.couleurs = Couleurs(id, j); vus.insert(Palette.t.fond); if id != "braise" { await photo("theme-\(id)-\(j.rawValue)") } }
         voir("thèmes", vus.count == 4 && Palette.t == Teintes(Couleurs())); c.donnees.couleurs = nil
         // La visite : chaque étape trouve l'endroit dont elle parle.
-        let l = EtapeVisite.toutes; c.visiter(0); await photo("visite-1")
+        voir("visite proposée en entier la première fois", c.guideAVoir == false); let l = EtapeVisite.liste(neuves: false); c.visiter(0, neuves: false); await photo("visite-1")
         for (i, e) in l.enumerated().dropFirst() {
             c.visiter(i); try? await Task.sleep(for: .milliseconds(700))
             if let r = e.repere { let q = Reperes.cadre(r); voir("visite, \(e.titre)", q != nil && q == Reperes.eclaire && (e.ecran != .accueil || (q?.height ?? 999) < 160) && NSApp.windows.contains { $0.isVisible && $0.frame.height >= (q?.maxY ?? 0) - 2 }, "\(String(describing: q)), éclairé \(String(describing: Reperes.eclaire))") }
             if [2, 6, 9, 12, 14, 17].contains(i) { await photo("visite-\(i + 1)") }
         }
-        c.visiter(l.count); voir("fin de la visite", c.visite == nil && !c.visitePanneau && c.page == .accueil && c.donnees.visiteVue == true)
+        c.visiter(l.count); voir("fin de la visite", c.visite == nil && !c.visitePanneau && c.page == .accueil && c.donnees.visiteVue == true && c.guideAVoir == nil)
+        // Qui a vu le guide d'avant ne se voit proposer que les nouveautés.
+        c.donnees.guide = nil; voir("nouveautés proposées après une mise à jour", c.guideAVoir == true); await photo("nouveautes-accueil")
+        let neuves = EtapeVisite.liste(neuves: true); c.visiter(0, neuves: true); await photo("nouveautes-1")
+        for (i, e) in neuves.enumerated().dropFirst() { c.visiter(i); try? await Task.sleep(for: .milliseconds(700)); if let r = e.repere { voir("nouveauté, \(e.titre)", Reperes.cadre(r) != nil && Reperes.cadre(r) == Reperes.eclaire) }; if [1, 6].contains(i) { await photo("nouveautes-\(i + 1)") } }
+        c.visiter(neuves.count); voir("fin des nouveautés", neuves.count == 8 && c.visite == nil && c.guideAVoir == nil, "\(neuves.count)")
         // Le combat : personne ne touche à rien, puis quelqu'un bouge.
         guard Peintre.commun != nil else { return dire("sans combat : pas de puce graphique") }
         // Les Mac de GitHub réduisent les animations : d'abord comme eux (il reste en garde), puis en mouvement.
@@ -238,9 +243,9 @@ enum EssaiCode {
         for _ in 0..<3 where c.iasAbonnees.isEmpty { await c.chercherAbonnements() }; c.servirAbo(.claude, false); voir("abonnement laissé de côté", c.iasAbonnees.isEmpty); c.servirAbo(.claude, true)
         let abo = c.iasAbonnees.first; voir("abonnement trouvé", abo?.abo == .claude, "\(c.abonnements)")
         if let abo, let p = c.donnees.projets.first {
-            let f = Fil(projet: p.id); c.donnees.fils.append(f); c.changer(f.id) { $0.modele = abo.id }; c.aller(f.id); c.changerProjet(p.id) { $0.direct = false }; c.aise.outilsVus = nil; c.envoyer("Ajoute une ligne", dans: f.id)
+            let f = Fil(projet: p.id); c.donnees.fils.append(f); c.changer(f.id) { $0.modele = abo.id }; c.aller(f.id); c.changerProjet(p.id) { $0.acces = "demande" }; c.aise.outilsVus = nil; c.envoyer("Ajoute une ligne", dans: f.id)
             await attendre(20) { c.question != nil }; voir("accord avant le premier travail de l’abonnement", c.question?.carte == true && c.question?.titre.contains("Claude Code") == true, c.question?.titre ?? "-"); await photo("abonnement-accord"); c.repondre(true)
-            await attendre(20) { c.question?.dit == "echo salut" }; voir("carte pour une commande de Claude Code", c.question?.dit == "echo salut" && c.question?.carte == true, c.question?.dit ?? c.cours[f.id]?.direct ?? "-"); await photo("abonnement-commande"); c.repondre(true); await attendre(30) { !c.occupe(f.id) }
+            await attendre(20) { c.question?.dit == "npm test" }; voir("carte pour une commande de Claude Code", c.question?.dit == "npm test" && c.question?.carte == true, c.question?.dit ?? c.cours[f.id]?.direct ?? "-"); await photo("abonnement-commande"); c.repondre(true); await attendre(30) { !c.occupe(f.id) }
             let r = c.fil?.messages.last; voir("réponse de l’abonnement", r?.texte == "C’est fait." && r?.bilan?.map(\.p) == ["note.txt"] && r?.suite == .attente && c.fil?.attente["note.txt"]?.h == "deux\n" && c.fil?.sessions?["claude"]?.id == "s-1", "\(String(describing: r))"); await photo("abonnement")
             let pas = try? await c.lire("note.txt"); voir("rien d’écrit avant l’accord", pas?.e == "absent"); await c.accepter(f.id); let la = try? await c.lire("note.txt"); voir("modification de Claude Code gardée", la?.h == "deux\n" && c.fil?.attente.isEmpty == true, "\(String(describing: la))")
             c.changer(f.id) { $0.mode = .plan }; c.envoyer("Et ensuite ?", dans: f.id); await attendre(30) { !c.occupe(f.id) }; voir("mode plan de l’abonnement", c.fil?.messages.last?.bilan == nil && c.fil?.messages.last?.plan == true, "occupé \(c.occupe(f.id)) direct \(c.cours[f.id]?.direct ?? "-") prévu \(c.cours[f.id]?.prevu?.ia ?? "-") ias \(c.iasAbonnees.count) \(String(describing: c.fil?.messages.last))")
@@ -610,11 +615,40 @@ enum EssaiCode {
         c.donnees.bas = false; await reglages(c, f.id); await entretien(c, f.id); await planifier(c, f.id, p); c.donnees.bas = false; c.partieOutils = .flux; c.aise.flux = [.init(nom: "Avant de publier", etapes: ["Relis le code", "Écris les essais qui manquent"])]; c.page = .outils; await photo("suites"); c.donnees.bas = true; c.aise.flux = nil; c.partieOutils = .regles; c.renommer(f.id, ""); c.changer(f.id) { $0.epingle = nil }; c.aller(f.id)
     }
 
+    /// L'accès de Bob : le courant part sans demander, le risqué se demande avec sa raison, les secrets restent fermés.
+    private static func acces(_ c: Chantier, _ dossier: String) async {
+        guard let p = c.donnees.projets.first(where: { $0.chemin == dossier }) else { return voir("accès : dépôt", false) }
+        let avant = c.aise.acces; c.aise.acces = nil; c.aise.acces = "direct"; voir("un ancien réglage devient Accès auto", c.accesGeneral == .auto); c.aise.acces = nil
+        func court(_ x: String) async -> (demande: Bool, s: Sortie?) { let t = Task { try? await c.lancer(x, dossier: dossier, deBob: true) }; var fini = false; Task { _ = await t.value; fini = true }; await attendre(20) { c.question != nil || fini }; let d = c.question != nil; if d { c.repondre(false) }; return (d, await t.value) }
+        var r = await court("ls -a"); voir("une lecture part sans demander", !r.demande && r.s?.t.contains(".env") == true, "\(r)")
+        r = await court("git status"); voir("git status part sans demander", !r.demande && r.s?.fin == 0, "\(r)")
+        r = await court("mkdir -p essai-acces && touch essai-acces/a.txt"); voir("une commande courante part sans demander", !r.demande && r.s?.fin == 0, "\(r)")
+        // Publier : la carte dit pourquoi, et un refus ne lance rien.
+        let q = Task { try? await c.lancer("git push origin main", dossier: dossier, deBob: true) }; await attendre(5) { c.question != nil }
+        voir("publier se demande, avec la raison", c.question?.pourquoi == Risque.Raison.publie.dit && c.question?.toujours != nil && c.question?.carte == true, "\(String(describing: c.question?.pourquoi))"); await photo("acces-publie"); c.repondre(false); let s = await q.value; voir("refusé : rien n’est lancé", s == nil)
+        let e = Task { try? await c.lancer("rm -rf essai-acces", dossier: dossier, deBob: true) }; await attendre(5) { c.question != nil }
+        voir("effacer se demande, sans case pour toujours", c.question?.pourquoi == Risque.Raison.efface.dit && c.question?.toujours == nil); c.repondre(false); _ = await e.value
+        r = await court("ls .."); voir("hors du dépôt se demande", r.demande && r.s == nil)
+        do { _ = try await c.lancer("cat .env", dossier: dossier, deBob: true); voir("un secret reste fermé", false) } catch { voir("un secret reste fermé", (error as? Atelier.Panne)?.code.contains("shows them to no AI") == true && c.question == nil, "\(error)") }
+        // « Toujours autoriser » : gardé pour ce dépôt, montré dans les réglages, retirable.
+        let x = "echo $((5*5))oui"; let t = Task { try? await c.lancer(x, dossier: dossier, deBob: true) }; await attendre(5) { c.question != nil }; c.question?.toujours?.1(); let y = await t.value
+        voir("toujours autoriser", y?.t.contains("25oui") == true && c.toujours(p, x) && !c.toujours(p, x + " "), "\(String(describing: c.donnees.commandes))"); c.sures = []; r = await court(x); voir("elle ne se redemande plus", !r.demande && r.s?.t.contains("25oui") == true)
+        c.feuilleCommandes = true; await photo("acces-liste"); c.feuilleCommandes = false; try? await Task.sleep(for: .milliseconds(500)); c.oublier(c.souche(p).chemin, x); voir("elle se retire", c.donnees.commandes == nil); r = await court(x); voir("et se redemande", r.demande)
+        // L'accès complet demande un oui, une fois, dans une fenêtre.
+        c.choisirAcces(.complet, classeur: nil, p); voir("accès complet : la question est posée", c.question?.carte == false && c.question?.danger == true && c.accesGeneral == .auto); await photo("acces-complet"); c.repondre(false); voir("refusé : le réglage ne bouge pas", c.accesGeneral == .auto && c.donnees.accesComplet == nil)
+        c.aise.acces = "complet"; voir("un réglage venu d’ailleurs ne suffit pas", c.accesGeneral == .auto); c.aise.acces = nil
+        c.choisirAcces(.complet, classeur: nil, p); c.repondre(true); r = await court("rm -rf essai-acces && ls .."); voir("accès complet : tout part", c.accesGeneral == .complet && !r.demande && r.s?.fin == 0, "\(r)")
+        do { _ = try await c.lancer("cat .env", dossier: dossier, deBob: true); voir("mais jamais les secrets", false) } catch { voir("mais jamais les secrets", true) }
+        c.donnees.accesComplet = nil; c.choisirAcces(.demande, classeur: nil, p); r = await court("ls"); voir("demander : une lecture passe", !r.demande && r.s?.fin == 0); r = await court("touch b.tmp"); voir("demander : le reste se demande", r.demande)
+        c.aise.acces = nil; let u = c.page; c.rubrique = .versions; c.page = .reglages; await photo("acces-reglages"); c.page = u; c.aise.acces = avant; c.sures = []
+    }
+
     static func lancer(_ etat: Etat) async {
         guard let dossier = ProcessInfo.processInfo.environment["THANKSBOB_PROJET"] else { return dire("RATÉ pas de projet") }
         await attendre(10) { Delegue.actuel?.chantier != nil }
         guard let c = Delegue.actuel?.chantier else { return dire("RATÉ Working Bob ne s’ouvre pas") }
         c.donnees = SauvegardeCode(); c.donnees.efforts = [:]
+        voir("au départ : accès auto", c.accesGeneral == .auto); c.aise.acces = "demande"   // les essais d'avant relisent chaque modification ; « acces » essaie les trois niveaux
         // Le script photographie cette fenêtre, même là où elle dépasse du petit écran de la machine d'essai.
         NSApp.activate(); if let w = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }) { w.setFrame(NSRect(x: 0, y: 0, width: 1280, height: 820), display: true); dire("FENETRE \(w.windowNumber)") }
         if let w = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }) {
@@ -661,7 +695,7 @@ enum EssaiCode {
         let t = Task { try await c.lancer("echo $((40+2))vrai && pwd", dossier: dossier, deBob: true) }
         await attendre(5) { c.question != nil }; voir("accord demandé avant une commande", c.question != nil && c.commandes.isEmpty); c.repondre(true)
         let s = try? await t.value; voir("commande lancée dans le projet", s?.fin == 0 && s?.t.contains("42vrai") == true && s?.t.contains((dossier as NSString).lastPathComponent) == true, "\(String(describing: s))")
-        await travail(c, dossier)
+        await acces(c, dossier); await travail(c, dossier)
         let transport = c.transport; await classeurs(c); await skills(c); await documents(); dessins(c); await attentes(c); await etapes(c); await internet(c); await sousReponse(c); await parlee(c); c.transport = transport
         await aides(c, dossier)
         // Terminal.

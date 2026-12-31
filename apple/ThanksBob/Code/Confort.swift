@@ -246,7 +246,7 @@ struct FenetresConfort: ViewModifier {
             } message: { Text(L("Les discussions restent, elles reprennent leur place dans le menu.")) }
             .onChange(of: c.groupeRegle?.g) { if let r = c.groupeRegle { t = r.g } }
             .onChange(of: c.nomme) { if let n = c.nomme { t = c.donnees.fils.first { $0.id == n }?.titre ?? "" } }.onChange(of: c.groupeNeuf) { if c.groupeNeuf != nil { t = "" } }
-            .sheet(isPresented: $c.palette) { ToutesCommandes() }.sheet(isPresented: $c.clone) { ClonerVue() }.sheet(isPresented: $c.legende) { LegendeSignes() }.sheet(item: $c.regle) { RegleProjet(p: $0) }.sheet(isPresented: $c.reprendVS) { ReprendreVS() }
+            .sheet(isPresented: $c.palette) { ToutesCommandes() }.sheet(isPresented: $c.clone) { ClonerVue() }.sheet(isPresented: $c.legende) { LegendeSignes() }.sheet(item: $c.regle) { RegleProjet(p: $0) }.sheet(isPresented: $c.reprendVS) { ReprendreVS() }.sheet(isPresented: $c.feuilleCommandes) { CommandesAutorisees() }
             .confirmationDialog(L("Reporter la discussion"), isPresented: Binding { c.reporte != nil } set: { if !$0 { c.reporte = nil } }) { [id = c.reporte] in ForEach(c.reports, id: \.0) { n, d in Button(n) { if let id { c.reporter(id, d) } } } }
             .onChange(of: c.aise.capglobal, initial: true) { c.veillerCapture() }.onChange(of: c.aise.sanscap) { c.veillerCapture() }.onChange(of: c.aise.touches) { c.veillerCapture() }
             .onChange(of: c.magasinVoulu) { c.renouvelerPages() }

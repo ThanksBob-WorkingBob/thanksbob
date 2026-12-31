@@ -114,7 +114,7 @@ extension Chantier {
     func copie(de p: Projet, branche b: String) async {
         do {
             let d: String = try await Liaison.commune.faire(.copieNeuve(p.chemin, b, copieDit()))
-            let q = Projet(nom: (d as NSString).lastPathComponent, chemin: d, direct: p.direct, copieDe: p.id); donnees.projets.append(q); nouveau(q.id); annonce = L("Le worktree est prêt")
+            let q = Projet(nom: (d as NSString).lastPathComponent, chemin: d, acces: p.acces, copieDe: p.id); donnees.projets.append(q); nouveau(q.id); annonce = L("Le worktree est prêt")
         } catch { dire(error) }
     }
     func retirerCopie(_ p: Projet) async {
@@ -148,7 +148,7 @@ extension Chantier {
             do {
                 guard p.sans != true else { throw Atelier.Panne("sansgit") }
                 let d: String = try await Liaison.commune.faire(.copieNeuve(p.chemin, (aise.prefixe ?? "bob/") + nom + "-" + UUID().uuidString.prefix(6).lowercased(), copieDit()))
-                let q = Projet(nom: (d as NSString).lastPathComponent, chemin: d, direct: true, copieDe: souche(p).id); donnees.projets.append(q)
+                let q = Projet(nom: (d as NSString).lastPathComponent, chemin: d, copieDe: souche(p).id); donnees.projets.append(q)
                 let la: [Lecture] = try await Liaison.commune.faire(.lire(d, sales.map(\.p))), l = zip(sales, la).filter { $0.h != $1.h }.map { Ecriture(p: $0.p, h: $0.h, s: $1.s ?? "") }
                 if !l.isEmpty { let _: Ecrits = try await Liaison.commune.faire(.ecrire(d, l)) }
                 changer(i) { $0.projet = q.id; $0.attente = [:] }

@@ -191,12 +191,13 @@ public enum Machine {
         e["HOME"] = NSHomeDirectory(); if e["LANG"] == nil { e["LANG"] = "en_US.UTF-8" }
         return e
     }
-    static func coquille() -> String {
-        if let p = getpwuid(getuid()), let s = p.pointee.pw_shell { let c = String(cString: s); if FileManager.default.isExecutableFile(atPath: c), !c.hasSuffix("nologin"), !c.hasSuffix("false") { return c } }
+    /// Celui de la personne. `lue` : une commande à lancer, que le contrôle a lue comme du sh ; fish et les autres la liraient autrement.
+    static func coquille(lue: Bool = false) -> String {
+        if let p = getpwuid(getuid()), let s = p.pointee.pw_shell { let c = String(cString: s); if FileManager.default.isExecutableFile(atPath: c), !c.hasSuffix("nologin"), !c.hasSuffix("false"), !lue || ["sh", "bash", "zsh", "dash", "ksh"].contains((c as NSString).lastPathComponent) { return c } }
         return FileManager.default.isExecutableFile(atPath: "/bin/zsh") ? "/bin/zsh" : "/bin/sh"
     }
     /// Une commande sur une ligne, sans signe caché.
-    public static func commandeSure(_ c: String) -> Bool { !c.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && c.utf16.count <= 2000 && !c.unicodeScalars.contains { $0.value < 9 || (11..<32).contains($0.value) || (0x202A...0x202E).contains($0.value) || (0x2066...0x2069).contains($0.value) } }
+    public static func commandeSure(_ c: String, max: Int = 2000) -> Bool { !c.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && c.utf16.count <= max && !c.unicodeScalars.contains { $0.value < 9 || (11..<32).contains($0.value) || (0x202A...0x202E).contains($0.value) || (0x2066...0x2069).contains($0.value) } }
 }
 
 /// Un programme qui tourne dans un vrai terminal. `commande` : une seule commande, sinon la session de la personne.
@@ -205,7 +206,7 @@ public final class Pseudo: @unchecked Sendable {
     private let recu: (Data) -> Void, fini: (Int) -> Void
 
     public init(dossier: String?, commande: String? = nil, colonnes: Int, lignes: Int, recu: @escaping (Data) -> Void, fini: @escaping (Int) -> Void) throws {
-        let c = Machine.coquille(), nom = (c as NSString).lastPathComponent
+        let c = Machine.coquille(lue: commande != nil), nom = (c as NSString).lastPathComponent
         var env = Machine.environnement(); env["TERM"] = commande == nil ? "xterm-256color" : "dumb"; env["COLORTERM"] = commande == nil ? "truecolor" : nil; env["TERM_PROGRAM"] = "Working Bob"; if commande != nil { env["NO_COLOR"] = "1"; env["PAGER"] = "cat"; env["GIT_PAGER"] = "cat" }
         // Rien de ce que le service a d'ouvert ne passe au programme : un tuyau gardé là empêcherait un autre outil de finir.
         // Tout est prêt avant de se dédoubler : ensuite, le nouveau programme ne fait que démarrer.

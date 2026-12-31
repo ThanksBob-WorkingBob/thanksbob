@@ -110,7 +110,7 @@ struct TeteMenu: View {
                 HStack(spacing: 5) { if court { Image(systemName: "eye") } else { Text(L("À vous")).lineLimit(1) }; if n > 0 { Text(String(n)).font(.wb(size: 11, weight: .bold)).foregroundStyle(.white).padding(.horizontal, 6).frame(minWidth: 18, minHeight: 18).background(.orange, in: .capsule) } }
                     .font(.wb(size: 13, weight: vous ? .semibold : .regular)).foregroundStyle(vous ? Palette.encre : Palette.doux).padding(.horizontal, 7).frame(height: 32).background(vous ? Palette.touche : .clear, in: .capsule).contentShape(.rect)
             }
-            .buttonStyle(.plain).help(L("Ce qui attend une réponse de vous")).accessibilityLabel(L("À vous") + (n > 0 ? " \(n)" : "")).accessibilityAddTraits(vous ? .isSelected : [])
+            .buttonStyle(.plain).repere(.vous).help(L("Ce qui attend une réponse de vous")).accessibilityLabel(L("À vous") + (n > 0 ? " \(n)" : "")).accessibilityAddTraits(vous ? .isSelected : [])
             AffichageMenu().fixedSize()
         }
     }

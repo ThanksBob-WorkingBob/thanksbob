@@ -20,6 +20,7 @@ struct CarteAccord: View {
                 Spacer(minLength: 0)
                 Bouton("xmark", L("Refuser")) { c.repondreCarte(false) }
             }
+            if let t = q.pourquoi { Text(t).foregroundStyle(Palette.doux).fixedSize(horizontal: false, vertical: true) }
             if !q.dit.isEmpty {
                 ScrollView { Text(q.dit).font(.wb(size: 12.5, design: q.oui == L("Lancer") ? .monospaced : .default)).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 12).padding(.vertical, 10) }
                     .frame(maxHeight: 150).fixedSize(horizontal: false, vertical: true).background(Palette.touche, in: .rect(cornerRadius: 10, style: .continuous))

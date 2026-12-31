@@ -169,7 +169,7 @@ struct ReglagesWB: View {
             oui(L("Résumer en arrière-plan"), L("Juste après une réponse, si la discussion est presque pleine : la demande suivante n’attend pas. Une petite demande de plus."), \.compactfond),
             oui(L("Oublier les anciennes étapes"), L("Les étapes de Bob quittent toutes seules les discussions de plus de 30 jours. Les messages et les réponses restent."), \.etapesvieux)])]
         case .propos: [Carte("", [Rang("Working Bob") { LabeledContent("Working Bob", value: Version.ici) }, Rang(L("Informations légales")) { Button(L("Informations légales")) { legal = true }.buttonStyle(.link) }, Rang(L("Licences des composants")) { Button(L("Licences des composants")) { licences = true }.buttonStyle(.link) }, Rang(L("Commande « workingbob »")) { CommandeVue() },
-            Rang(L("Revoir la visite guidée")) { Button(L("Revoir la visite guidée"), systemImage: "sparkles") { c.visiter(0) }.buttonStyle(.link).repere(.revoir) }, Rang(L("Page d’accueil du site")) { Link(L("Page d’accueil du site"), destination: URL(string: "https://thanksbob.app/")!) }])]
+            Rang(L("Revoir la visite guidée")) { Button(L("Revoir la visite guidée"), systemImage: "sparkles") { c.visiter(0, neuves: false) }.buttonStyle(.link).repere(.revoir) }, Rang(L("Voir les nouveautés")) { Button(L("Voir les nouveautés"), systemImage: "sparkles") { c.visiter(0, neuves: true) }.buttonStyle(.link) }, Rang(L("Page d’accueil du site")) { Link(L("Page d’accueil du site"), destination: URL(string: "https://thanksbob.app/")!) }])]
         case .clavier: [Carte("", Raccourci.tous.map { x in Rang(x.nom) { EmptyView() } })]
         case .usage, .savoir, .skills, .mcp, .voix, .archives, .projets, .taches, .nuit, .flux, .appareils, .distants, .partage, .bien: []
         }
@@ -299,7 +299,8 @@ struct ReglagesWB: View {
     private var versions: [Carte] {
         let g = Preferences.guides(c.aise.guides ?? "")
         return [
-            Carte("", [choix(L("Accès de Bob"), L("Pour les nouveaux dépôts. Une nouvelle commande demande toujours votre accord."), \.acces, [("", L("Demander")), ("direct", L("Écrire directement"))], dessin: "acces"),
+            Carte("", [Rang(L("Accès de Bob")) { ChoixDessine(L("Accès de Bob"), c.accesGeneral.dit, dessin: "rgacces", Acces.allCases.map { ($0, $0.court, $0.rawValue) }, Binding { c.accesGeneral } set: { a in c.accorder(a) { c.aise.acces = a == .auto ? nil : a.rawValue } }) },
+                bouton(L("Commandes toujours autorisées"), L("Celles que vous avez cochées sur une demande de Bob, dépôt par dépôt."), L("Ouvrir")) { c.feuilleCommandes = true },
                 champ(L("Début du nom des branches"), L("Proposé quand vous créez une branche."), \.prefixe, "bob/"),
                 oui(L("Mettre le dépôt à jour à l’ouverture"), L("Reprend les dernières versions avec Git, seulement si rien n’a changé sur cet ordinateur."), \.tirer),
                 oui(L("Commandes sur cet ordinateur"), L("Sinon, Bob lit et modifie les fichiers, mais ne lance rien. Vos terminaux ne changent pas. Claude Code et Codex gardent leurs propres règles."), \.sanslocal, inverse: true)]),

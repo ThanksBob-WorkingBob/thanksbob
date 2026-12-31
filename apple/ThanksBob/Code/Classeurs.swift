@@ -59,15 +59,15 @@ extension Chantier {
     /// Les dépôts, sans les worktrees ni le dossier des simples discussions.
     var depots: [Projet] { donnees.projets.reversed().filter { $0.copieDe == nil && $0.sans != true } }
     func attendent(_ l: [Fil]) -> Int { l.count { etat($0)?.attend == true } }
-    /// Écrit-elle sans demander ? Le classeur décide, sinon le dépôt. Jamais sur GitHub, ni quand c'est une autre discussion qui demande.
-    func direct(_ f: Fil) -> Bool { lieux(f).contains { $0.projet.loin != nil } || f.messages.last(where: \.deMoi)?.venu != nil ? false : f.essaiDe != nil ? enCopie(f) : classeur(f.classeur)?.acces.map { $0 == "direct" } ?? projet(f.projet)?.direct ?? false }
+    /// Écrit-elle sans demander ? Jamais sur GitHub, ni quand c'est une autre discussion qui demande.
+    func direct(_ f: Fil) -> Bool { lieux(f).contains { $0.projet.loin != nil } || f.messages.last(where: \.deMoi)?.venu != nil ? false : f.essaiDe != nil ? enCopie(f) : acces(f) != .demande }
 
     // MARK: Créer, ranger, supprimer
 
     @discardableResult func nouveauClasseur(_ nom: String, icone: String? = nil, couleur: String? = nil, depot: Projet? = nil) -> Classeur {
         var k = Classeur(nom: nom, icone: icone, couleur: couleur ?? Classeur.couleurLibre(classeurs))
         // Les réglages écrits pour le dépôt avant les classeurs sont repris : personne ne perd ses instructions.
-        if let d = depot { k.ia = d.ia; if d.direct { k.acces = "direct" }; k.attacher(d.id, instructions: d.consignes) }
+        if let d = depot { k.ia = d.ia; k.acces = d.acces; k.attacher(d.id, instructions: d.consignes) }
         donnees.classeurs = classeurs + [k]; return k
     }
     /// Fait entrer une discussion dans un classeur, ou l'en sort. Les groupes vivent dans le classeur : celui d'avant reste derrière.
@@ -226,7 +226,7 @@ extension Chantier {
         Task { do { let c: String = try await Liaison.commune.faire(.racine(Self.sansBarre(u))); attacher(c, a: k) } catch { dire(error) } }
     }
     func attacher(_ chemin: String, a k: UUID, lointain: Classeur.Lointain? = nil) {
-        let p = donnees.projets.first { $0.chemin == chemin } ?? { let p = Projet(nom: (chemin as NSString).lastPathComponent, chemin: chemin, direct: aise.acces == "direct"); donnees.projets.insert(p, at: 0); return p }()
+        let p = donnees.projets.first { $0.chemin == chemin } ?? { let p = Projet(nom: (chemin as NSString).lastPathComponent, chemin: chemin); donnees.projets.insert(p, at: 0); return p }()
         changerClasseur(k) { x in if let l = lointain { x.lointains?.removeAll { $0 == l }; if x.lointains?.isEmpty == true { x.lointains = nil } }; x.attacher(p.id, instructions: p.consignes) }
     }
 
@@ -256,7 +256,7 @@ extension Chantier {
     func adopter(_ chemin: String) -> UUID? {
         guard let x = donnees.prets?.first(where: { $0.ou == chemin }), let de = donnees.projets.first(where: { $0.chemin == x.de }) else { return nil }
         donnees.prets?.removeAll { $0 == x }; if donnees.prets?.isEmpty == true { donnees.prets = nil }
-        let q = Projet(nom: (chemin as NSString).lastPathComponent, chemin: chemin, direct: de.direct, copieDe: de.id); donnees.projets.append(q); return q.id
+        let q = Projet(nom: (chemin as NSString).lastPathComponent, chemin: chemin, acces: de.acces, copieDe: de.id); donnees.projets.append(q); return q.id
     }
     /// Un worktree préparé et jamais utilisé s'en va à l'ouverture suivante. Git refuse s'il contient un travail.
     func menageCopiesPretes() {

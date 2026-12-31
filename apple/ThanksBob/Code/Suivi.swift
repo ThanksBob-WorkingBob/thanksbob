@@ -194,14 +194,14 @@ struct RegleProjet: View {
                 TextField(L("Nom"), text: $p.nom, prompt: Text(p.nomDepart))
                 LabeledContent(L("Icône")) { HStack(spacing: 2) { ForEach(Self.images, id: \.self) { i in Bouton(i, i, actif: p.image == i) { p.icone = i == "folder" ? nil : i } } } }
                 Picker(L("IA de départ"), selection: $p.ia) { Text(L("Comme partout")).tag(String?.none); ForEach(c.ias) { Text($0.nom).tag(Optional($0.id)) } }
-                if p.loin == nil { Picker(L("Accès de Bob"), selection: $p.direct) { Text(L("Demander")).tag(false); Text(L("Écrire directement")).tag(true) } }
+                if p.loin == nil { Picker(L("Accès de Bob"), selection: $p.acces) { Text(L("Comme partout")).tag(String?.none); ForEach(Acces.allCases, id: \.self) { Text($0.court).tag(Optional($0.rawValue)) } } }
                 VStack(alignment: .leading) { Text(L("Instructions")); TextField("", text: Binding { p.consignes ?? "" } set: { p.consignes = $0.isEmpty ? nil : String($0.prefix(2000)) }, prompt: Text(L("Par exemple : ce dépôt s’écrit en TypeScript")), axis: .vertical).labelsHidden().accessibilityLabel(L("Instructions")).lineLimit(3...8) }
                 Text(L("Ce qui suit ne vaut que pour ce dépôt, sur cet ordinateur.")).font(.callout).foregroundStyle(.secondary)
             }
             .formStyle(.grouped).scrollContentBackground(.hidden).frame(height: 400)
         } bas: {
             Button(L("Annuler")) { fermer() }.buttonStyle(Second()).keyboardShortcut(.cancelAction)
-            Button(L("Enregistrer")) { let n = p.nom.trimmingCharacters(in: .whitespacesAndNewlines), q = p; c.changerProjet(p.id) { $0.nom = n.isEmpty ? q.nomDepart : String(n.prefix(60)); $0.icone = q.icone; $0.ia = q.ia; $0.direct = q.direct; $0.consignes = q.consignes }; fermer() }.buttonStyle(Premier())
+            Button(L("Enregistrer")) { fermer(); c.accorder(p.acces.map(Acces.lu) ?? .auto) { let n = p.nom.trimmingCharacters(in: .whitespacesAndNewlines), q = p; c.changerProjet(p.id) { $0.nom = n.isEmpty ? q.nomDepart : String(n.prefix(60)); $0.icone = q.icone; $0.ia = q.ia; $0.acces = q.acces; $0.consignes = q.consignes } } }.buttonStyle(Premier())
         }
     }
 }

@@ -20,7 +20,7 @@ public struct Classeur: Codable, Hashable, Identifiable, Sendable {
 
     public var id = UUID(), nom: String, icone: String, couleur: String, cree = Date()
     public var depots: [UUID] = [], lointains: [Lointain]?, distants: [Lointain]?, instructions: [String] = [], propositions: [Proposition]?, refusees: [String]?
-    /// IA de départ, accès (« direct » ou « demande »), un worktree par discussion et sa branche de départ. Vide : comme partout.
+    /// IA de départ, accès (« demande », « auto » ou « complet »), un worktree par discussion et sa branche de départ. Vide : comme partout.
     public var ia: String?, acces: String?, worktree: Bool?, base: String?
     /// Archivé : il quitte le menu avec ses discussions, et attend sous « Archivées ».
     public var archive: Bool?

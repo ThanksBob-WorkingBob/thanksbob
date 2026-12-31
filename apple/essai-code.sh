@@ -12,7 +12,7 @@ case "$*" in *--no-session-persistence*) read a; read b; echo '{"type":"control_
 IFS= read -r m; echo '{"type":"system","subtype":"init","session_id":"s-1"}'; rate=
 demander() { printf '%s\n' '{"type":"control_request","request_id":"'"$1"'","request":{"subtype":"can_use_tool","tool_name":"'"$2"'","input":'"$3"',"tool_use_id":"'"$1"'"}}'; IFS= read -r r; case "$r" in *"$4"*) ;; *) rate="$rate $1 : $r";; esac; }
 case "$m" in *"Ajoute une ligne"*)
-  demander p1 Read '{"file_path":".env"}' '"deny"'; demander p2 Bash '{"command":"cat .env"}' '"deny"'; demander p3 Bash '{"command":"echo salut"}' '"allow"'
+  demander p1 Read '{"file_path":".env"}' '"deny"'; demander p2 Bash '{"command":"cat .env"}' '"deny"'; demander p3 Bash '{"command":"npm test"}' '"allow"'
   demander p4 Write '{"file_path":"note.txt","content":"un\n"}' 'Recorded in Working Bob'; demander p5 Edit '{"file_path":"note.txt","old_string":"un","new_string":"deux"}' 'Recorded in Working Bob';; esac
 case "$m" in *"Sans demander"*) echo '{"type":"assistant","message":{"content":[{"type":"tool_use","id":"z1","name":"Bash","input":{"command":"ls"}}]}}'; echo '{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"z1"}]}}'; sleep 20;; esac
 t="C’est fait."; [ -z "$rate" ] || t="Raté $(echo "$rate" | tr -d '"\\')"; case "$m" in *"Résume notre discussion"*) t="Résumé : une ligne ajoutée.";; *"Résumé : une ligne"*) t="Repris.";; esac

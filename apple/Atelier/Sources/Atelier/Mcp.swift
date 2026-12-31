@@ -120,7 +120,7 @@ final class McpLocal: @unchecked Sendable {
     }
     static func fermer(_ id: String) { verrou.withLock { vifs.removeValue(forKey: id) }?.p.terminate() }
     private init(_ id: String, _ c: String, _ env: [String: String]) throws {
-        let sortie = Pipe(), panne = Pipe(); p.executableURL = URL(fileURLWithPath: Machine.coquille()); p.arguments = ["-lc", "exec " + c]
+        let sortie = Pipe(), panne = Pipe(); p.executableURL = URL(fileURLWithPath: Machine.coquille(lue: true)); p.arguments = ["-lc", "exec " + c]
         p.environment = Machine.environnement().merging(env) { $1 }; p.standardInput = entree; p.standardOutput = sortie; p.standardError = panne
         sortie.fileHandleForReading.readabilityHandler = { [weak self] h in let d = h.availableData; if d.isEmpty { h.readabilityHandler = nil } else { self?.lu(d) } }
         panne.fileHandleForReading.readabilityHandler = { [weak self] h in let d = h.availableData; if d.isEmpty { h.readabilityHandler = nil } else { self.map { s in s.v.withLock { s.erreur = Data((s.erreur + d).suffix(2000)) } } } }
