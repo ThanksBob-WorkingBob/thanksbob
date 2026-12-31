@@ -172,10 +172,14 @@ final class Chantier {
     var ongletClasseur = OngletClasseur.discussions
     var feuilleClasseur: FeuilleClasseur?
     /// Les skills lues : celles de ce Mac, celles de chaque dépôt, celles qu'on vient de choisir et qui attendent d'être relues.
-    var skillsMac: [Skill]?, skillsDepots: [UUID: (lu: Date, l: [Skill])] = [:], skillsNeuves: [(v: Skill, f: DossierSkills.Contenu)] = [], feuilleSkill: FeuilleSkill?
+    var skillsMac: [Skill]?
+    var skillsDepots: [UUID: (lu: Date, l: [Skill])] = [:]
+    var skillsNeuves: [(v: Skill, f: DossierSkills.Contenu)] = []
+    var feuilleSkill: FeuilleSkill?
     @ObservationIgnored var reprendSkills = false
     /// L'agent en cours d'écriture, et la liste ouverte de partout.
-    var feuilleAgent: AgentNeuf?, listeAgents = false
+    var feuilleAgent: AgentNeuf?
+    var listeAgents = false
     /// Les classeurs où l'IA cherche des instructions à proposer.
     var cherchent: Set<UUID> = []
     /// Entrer dans un classeur partagé avec un code.

@@ -137,7 +137,7 @@ final class Parakeet: NSObject, WKScriptMessageHandler, WKURLSchemeHandler {
     func webView(_ w: WKWebView, stop t: any WKURLSchemeTask) {}
 }
 
-/// Le choix du moteur, le dictionnaire, la vitesse.
+/// Le choix du moteur et le dictionnaire.
 struct DicteeVue: View {
     @Environment(Chantier.self) private var c
     @State private var relie: EnLigne?
@@ -172,8 +172,6 @@ struct DicteeVue: View {
                 Text(L("Quand la dictée entend un de ces mots, à une lettre près, elle l’écrit comme ici.")).font(.callout).foregroundStyle(Palette.doux)
             }
             Toggle(isOn: Binding { c.donnees.voix?.audio == true } set: { b(\.audio).wrappedValue = $0 ? true : nil }) { Text(L("Joindre l’enregistrement tel quel")).frame(maxWidth: .infinity, alignment: .leading); Text(L("Un fichier son ajouté à un message part directement à l’IA, sans être transcrit. Gemini et GPT-6.3 Astra le permettent avec votre clé ; les autres IA reçoivent le texte.")) }
-            Text(L("Voix de Bob")).font(.headline)
-            HStack { Picker(L("Vitesse"), selection: Binding { c.donnees.voix?.vitesse ?? 1 } set: { b(\.vitesse).wrappedValue = $0 == 1 ? nil : $0 }) { Text(L("Lente")).tag(0.8); Text(L("Normale")).tag(1.0); Text(L("Rapide")).tag(1.2) }.pickerStyle(.segmented).fixedSize(); Spacer(); Button(L("Écouter un exemple")) { Voix.commune.exemple() }.buttonStyle(Second()) }
         }
         .toggleStyle(.switch).padding(16).frame(maxWidth: .infinity, alignment: .leading).cadre()
         .sheet(item: $relie) { e in RelierDictee(e: e) { b(\.moteur).wrappedValue = e.rawValue; c.annonce = L("\(e.nom) transcrira votre voix") } }

@@ -6312,5 +6312,299 @@
   "Optionen des Repositorys %1$@",
   "リポジトリ「%1$@」のオプション",
   "저장소 %1$@ 옵션"
+ ],
+ "La voix est prête": [
+  "The voice is ready",
+  "La voz está lista",
+  "Die Stimme ist bereit",
+  "音声の準備ができました",
+  "음성이 준비되었습니다"
+ ],
+ "Il n’y a pas assez de place sur cet appareil pour cette voix.": [
+  "There is not enough space on this device for this voice.",
+  "No hay suficiente espacio en este dispositivo para esta voz.",
+  "Auf diesem Gerät ist nicht genug Platz für diese Stimme.",
+  "この端末には、この音声のための空き容量が足りません。",
+  "이 기기에 이 음성을 저장할 공간이 부족합니다."
+ ],
+ "La voix n’a pas pu s’installer sur cet appareil.": [
+  "The voice could not be installed on this device.",
+  "La voz no se pudo instalar en este dispositivo.",
+  "Die Stimme konnte auf diesem Gerät nicht installiert werden.",
+  "この端末に音声をインストールできませんでした。",
+  "이 기기에 음성을 설치하지 못했습니다."
+ ],
+ "Les voix sont supprimées de cet appareil.": [
+  "The voices have been deleted from this device.",
+  "Las voces se han eliminado de este dispositivo.",
+  "Die Stimmen wurden von diesem Gerät gelöscht.",
+  "音声をこの端末から削除しました。",
+  "이 기기에서 음성을 삭제했습니다."
+ ],
+ "Votre clé %@ n’a pas le droit de parler. Sur son site, donnez-lui « Text to Speech » et la lecture des voix (« Voices »).": [
+  "Your %1$@ key is not allowed to speak. On its site, give it “Text to Speech” and read access to voices (“Voices”).",
+  "Su clave de %1$@ no tiene permiso para hablar. En su sitio, dele «Text to Speech» y la lectura de voces («Voices»).",
+  "Ihr %1$@-Schlüssel darf nicht sprechen. Geben Sie ihm auf der Website „Text to Speech“ und Lesezugriff auf Stimmen („Voices“).",
+  "%1$@のキーに読み上げの権限がありません。サイトで「Text to Speech」と音声の読み取り（「Voices」）を許可してください。",
+  "%1$@ 키에 말하기 권한이 없습니다. 사이트에서 ‘Text to Speech’와 음성 읽기(‘Voices’) 권한을 주세요."
+ ],
+ "Votre compte %@ n’a plus de crédit, ou cette voix demande une offre payante.": [
+  "Your %1$@ account is out of credit, or this voice needs a paid plan.",
+  "Su cuenta de %1$@ no tiene crédito, o esta voz requiere un plan de pago.",
+  "Ihr %1$@-Konto hat kein Guthaben mehr, oder diese Stimme erfordert einen bezahlten Tarif.",
+  "%1$@のアカウントの残高がないか、この音声には有料プランが必要です。",
+  "%1$@ 계정의 크레딧이 없거나 이 음성은 유료 요금제가 필요합니다."
+ ],
+ "%@ n’a pas pu lire ce texte.": [
+  "%1$@ could not read this text.",
+  "%1$@ no ha podido leer este texto.",
+  "%1$@ konnte diesen Text nicht vorlesen.",
+  "%1$@はこの文章を読み上げられませんでした。",
+  "%1$@이(가) 이 글을 읽지 못했습니다."
+ ],
+ "La voix choisie n’a pas marché.": [
+  "The chosen voice did not work.",
+  "La voz elegida no ha funcionado.",
+  "Die gewählte Stimme hat nicht funktioniert.",
+  "選んだ音声が使えませんでした。",
+  "선택한 음성이 작동하지 않았습니다."
+ ],
+ "Bob continue avec la voix de l’ordinateur.": [
+  "Bob is carrying on with the computer’s voice.",
+  "Bob sigue con la voz del ordenador.",
+  "Bob macht mit der Stimme des Computers weiter.",
+  "Bobはパソコンの音声で続けます。",
+  "Bob이 컴퓨터 음성으로 계속합니다."
+ ],
+ "accent britannique": [
+  "British accent",
+  "acento británico",
+  "britischer Akzent",
+  "イギリス英語",
+  "영국식 억양"
+ ],
+ "accent américain": [
+  "American accent",
+  "acento estadounidense",
+  "amerikanischer Akzent",
+  "アメリカ英語",
+  "미국식 억양"
+ ],
+ "Télécharger les voix françaises ?": [
+  "Download the French voices?",
+  "¿Descargar las voces francesas?",
+  "Französische Stimmen herunterladen?",
+  "フランス語の音声をダウンロードしますか？",
+  "프랑스어 음성을 다운로드할까요?"
+ ],
+ "Télécharger les voix anglaises ?": [
+  "Download the English voices?",
+  "¿Descargar las voces inglesas?",
+  "Englische Stimmen herunterladen?",
+  "英語の音声をダウンロードしますか？",
+  "영어 음성을 다운로드할까요?"
+ ],
+ "Elles parlent sans Internet et sans compte, et rien de ce qu’elles lisent ne sort de cet appareil.": [
+  "They work without Internet or an account, and nothing they read leaves this device.",
+  "Funcionan sin Internet y sin cuenta, y nada de lo que leen sale de este dispositivo.",
+  "Sie sprechen ohne Internet und ohne Konto, und nichts, was sie vorlesen, verlässt dieses Gerät.",
+  "インターネットもアカウントも不要で、読み上げた内容がこの端末の外に出ることはありません。",
+  "인터넷과 계정 없이 말하며, 읽은 내용은 이 기기를 벗어나지 않습니다."
+ ],
+ "%@ Mo, une seule fois. Modèle %@, de %@, licence %@.": [
+  "%1$@ MB, once only. Model %2$@, by %3$@, %4$@ license.",
+  "%1$@ MB, una sola vez. Modelo %2$@, de %3$@, licencia %4$@.",
+  "%1$@ MB, nur einmal. Modell %2$@ von %3$@, Lizenz %4$@.",
+  "%1$@ MB、一度だけ。モデル：%2$@（%3$@）、ライセンス：%4$@。",
+  "%1$@MB, 한 번만. 모델 %2$@, 제작 %3$@, 라이선스 %4$@."
+ ],
+ "C’est une voix de synthèse : ne la faites pas passer pour une vraie personne.": [
+  "This is a synthetic voice: do not pass it off as a real person.",
+  "Es una voz sintética: no la haga pasar por una persona real.",
+  "Das ist eine künstliche Stimme: Geben Sie sie nicht als echte Person aus.",
+  "合成音声です。実在の人の声だと偽らないでください。",
+  "합성 음성입니다. 실제 사람인 것처럼 속이지 마세요."
+ ],
+ "La voix se télécharge. Vous pouvez continuer.": [
+  "The voice is downloading. You can carry on.",
+  "La voz se está descargando. Puede continuar.",
+  "Die Stimme wird heruntergeladen. Sie können weitermachen.",
+  "音声をダウンロードしています。そのまま続けられます。",
+  "음성을 다운로드하고 있습니다. 계속 사용하셔도 됩니다."
+ ],
+ "La voix de Bob": [
+  "Bob’s voice",
+  "La voz de Bob",
+  "Bobs Stimme",
+  "Bobの声",
+  "Bob의 목소리"
+ ],
+ "C’est la voix qui lit les réponses et qui vous parle pendant un appel. La dictée, plus bas, écrit ce que vous dites : elle se choisit à part.": [
+  "This is the voice that reads replies and talks to you during a call. Dictation, below, writes what you say: it is chosen separately.",
+  "Es la voz que lee las respuestas y le habla durante una llamada. El dictado, más abajo, escribe lo que usted dice: se elige aparte.",
+  "Diese Stimme liest Antworten vor und spricht im Anruf mit Ihnen. Das Diktat weiter unten schreibt, was Sie sagen: Es wird getrennt gewählt.",
+  "返答を読み上げ、通話中に話す声です。下の「音声入力」はあなたの話を文字にするもので、別に選びます。",
+  "답변을 읽고 통화 중에 말하는 목소리입니다. 아래의 받아쓰기는 말한 내용을 글로 적으며, 따로 선택합니다."
+ ],
+ "Les voix déjà sur cet appareil.": [
+  "The voices already on this device.",
+  "Las voces que ya están en este dispositivo.",
+  "Die Stimmen, die schon auf diesem Gerät sind.",
+  "この端末にある音声。",
+  "이 기기에 이미 있는 음성입니다."
+ ],
+ "À télécharger": [
+  "Downloadable",
+  "Para descargar",
+  "Zum Herunterladen",
+  "ダウンロード",
+  "다운로드용"
+ ],
+ "Gratuites, sans compte. Français et anglais.": [
+  "Free, no account. French and English.",
+  "Gratis, sin cuenta. Francés e inglés.",
+  "Kostenlos, ohne Konto. Französisch und Englisch.",
+  "無料、アカウント不要。フランス語と英語。",
+  "무료, 계정 불필요. 프랑스어와 영어."
+ ],
+ "Automatique": [
+  "Automatic",
+  "Automático",
+  "Automatisch",
+  "自動",
+  "자동"
+ ],
+ "Voix d’homme": [
+  "Male voice",
+  "Voz masculina",
+  "Männerstimme",
+  "男性の声",
+  "남성 목소리"
+ ],
+ "Voix de femme": [
+  "Female voice",
+  "Voz femenina",
+  "Frauenstimme",
+  "女性の声",
+  "여성 목소리"
+ ],
+ "Supprimer les voix françaises": [
+  "Delete the French voices",
+  "Eliminar las voces francesas",
+  "Französische Stimmen löschen",
+  "フランス語の音声を削除",
+  "프랑스어 음성 삭제"
+ ],
+ "Supprimer les voix anglaises": [
+  "Delete the English voices",
+  "Eliminar las voces inglesas",
+  "Englische Stimmen löschen",
+  "英語の音声を削除",
+  "영어 음성 삭제"
+ ],
+ "Ajouter les voix françaises": [
+  "Add the French voices",
+  "Añadir las voces francesas",
+  "Französische Stimmen hinzufügen",
+  "フランス語の音声を追加",
+  "프랑스어 음성 추가"
+ ],
+ "Ajouter les voix anglaises": [
+  "Add the English voices",
+  "Añadir las voces inglesas",
+  "Englische Stimmen hinzufügen",
+  "英語の音声を追加",
+  "영어 음성 추가"
+ ],
+ "Chaque voix parle sa langue maternelle. Une réponse en anglais se lit avec la voix anglaise, une réponse en français avec la française.": [
+  "Each voice speaks its native language. A reply in English is read by the English voice, a reply in French by the French one.",
+  "Cada voz habla su lengua materna. Una respuesta en inglés se lee con la voz inglesa y una en francés, con la francesa.",
+  "Jede Stimme spricht ihre Muttersprache. Eine englische Antwort liest die englische Stimme, eine französische die französische.",
+  "どの声も母語を話します。英語の返答は英語の声、フランス語の返答はフランス語の声で読みます。",
+  "각 음성은 모국어로 말합니다. 영어 답변은 영어 음성이, 프랑스어 답변은 프랑스어 음성이 읽습니다."
+ ],
+ "La voix se télécharge : %@ sur %@ Mo": [
+  "Voice downloading: %1$@ of %2$@ MB",
+  "La voz se está descargando: %1$@ de %2$@ MB",
+  "Stimme wird heruntergeladen: %1$@ von %2$@ MB",
+  "音声をダウンロード中：%1$@ / %2$@ MB",
+  "음성 다운로드 중: %2$@MB 중 %1$@MB"
+ ],
+ "%@ reçoit le texte que Bob lit, et le facture selon votre compte.": [
+  "%1$@ receives the text Bob reads and bills it according to your account.",
+  "%1$@ recibe el texto que Bob lee y lo factura según su cuenta.",
+  "%1$@ erhält den Text, den Bob vorliest, und berechnet ihn nach Ihrem Konto.",
+  "Bobが読む文章は%1$@に送られ、アカウントに応じて課金されます。",
+  "Bob이 읽는 글은 %1$@(으)로 전송되며 계정에 따라 요금이 청구됩니다."
+ ],
+ "Parler avec %@": [
+  "Speak with %1$@",
+  "Hablar con %1$@",
+  "Sprechen mit %1$@",
+  "%1$@で話す",
+  "%1$@(으)로 말하기"
+ ],
+ "%@ reçoit le texte que Bob lit à voix haute, et vous facture selon votre compte. La clé reste sur cet appareil.": [
+  "%1$@ receives the text Bob reads aloud and bills you according to your account. The key stays on this device.",
+  "%1$@ recibe el texto que Bob lee en voz alta y le factura según su cuenta. La clave se queda en este dispositivo.",
+  "%1$@ erhält den Text, den Bob vorliest, und rechnet nach Ihrem Konto ab. Der Schlüssel bleibt auf diesem Gerät.",
+  "Bobが読み上げる文章は%1$@に送られ、アカウントに応じて課金されます。キーはこの端末に残ります。",
+  "Bob이 소리 내어 읽는 글은 %1$@(으)로 전송되며 계정에 따라 요금이 청구됩니다. 키는 이 기기에 남습니다."
+ ],
+ "Sur le site d’ElevenLabs, donnez à la clé « Text to Speech » et la lecture des voix (« Voices »).": [
+  "On the ElevenLabs site, give the key “Text to Speech” and read access to voices (“Voices”).",
+  "En el sitio de ElevenLabs, dé a la clave «Text to Speech» y la lectura de voces («Voices»).",
+  "Geben Sie dem Schlüssel auf der ElevenLabs-Website „Text to Speech“ und Lesezugriff auf Stimmen („Voices“).",
+  "ElevenLabsのサイトで、キーに「Text to Speech」と音声の読み取り（「Voices」）を許可してください。",
+  "ElevenLabs 사이트에서 키에 ‘Text to Speech’와 음성 읽기(‘Voices’) 권한을 주세요."
+ ],
+ "Voix %@": [
+  "%1$@ voices",
+  "Voces de %1$@",
+  "Stimmen von %1$@",
+  "%1$@の音声",
+  "%1$@ 음성"
+ ],
+ "Aucune voix de votre compte n’a pour langue maternelle : %@. Ajoutez-en une depuis la bibliothèque de voix d’ElevenLabs, elle apparaîtra ici.": [
+  "No voice in your account has this native language: %1$@. Add one from the ElevenLabs voice library and it will appear here.",
+  "Ninguna voz de su cuenta tiene como lengua materna: %1$@. Añada una desde la biblioteca de voces de ElevenLabs y aparecerá aquí.",
+  "Keine Stimme in Ihrem Konto hat diese Muttersprache: %1$@. Fügen Sie eine aus der ElevenLabs-Stimmenbibliothek hinzu, dann erscheint sie hier.",
+  "アカウントに母語が%1$@の音声がありません。ElevenLabsの音声ライブラリから追加すると、ここに表示されます。",
+  "계정에 모국어가 %1$@인 음성이 없습니다. ElevenLabs 음성 라이브러리에서 추가하면 여기에 표시됩니다."
+ ],
+ "Aucune voix de ce compte n’a pour langue maternelle : %@.": [
+  "No voice in this account has this native language: %1$@.",
+  "Ninguna voz de esta cuenta tiene como lengua materna: %1$@.",
+  "Keine Stimme in diesem Konto hat diese Muttersprache: %1$@.",
+  "このアカウントに母語が%1$@の音声はありません。",
+  "이 계정에 모국어가 %1$@인 음성이 없습니다."
+ ],
+ "Voix qui parlent toutes les langues": [
+  "Voices that speak every language",
+  "Voces que hablan todos los idiomas",
+  "Stimmen, die alle Sprachen sprechen",
+  "すべての言語を話す音声",
+  "모든 언어를 말하는 음성"
+ ],
+ "Voix natives · %@": [
+  "Native voices · %1$@",
+  "Voces nativas · %1$@",
+  "Muttersprachliche Stimmen · %1$@",
+  "ネイティブの音声 · %1$@",
+  "원어민 음성 · %1$@"
+ ],
+ "Autres voix, avec leur accent": [
+  "Other voices, with their accent",
+  "Otras voces, con su acento",
+  "Andere Stimmen, mit ihrem Akzent",
+  "その他の音声（なまりあり）",
+  "다른 음성(고유 억양 있음)"
+ ],
+ "Je demande les voix…": [
+  "Fetching the voices…",
+  "Pidiendo las voces…",
+  "Stimmen werden abgefragt …",
+  "音声を取得しています…",
+  "음성을 불러오는 중…"
  ]
 }

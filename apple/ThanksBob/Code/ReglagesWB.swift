@@ -138,7 +138,6 @@ struct ReglagesWB: View {
     }
     private func bouton(_ t: String, _ d: String = "", _ n: String, _ f: @escaping () -> Void) -> Rang { Rang(t) { LabeledContent { Button(n, action: f) } label: { Text(t); if !d.isEmpty { Text(d) } } } }
     private func uneIA(_ t: String, _ d: String, _ k: WritableKeyPath<Confort, String?>, _ vide: String, _ l: [IA]) -> Rang { choix(t, d, k, [("", vide)] + l.map { ($0.id, $0.nom) }) }
-    private static let voix: [AVSpeechSynthesisVoice] = AVSpeechSynthesisVoice.speechVoices().filter { $0.language.prefix(2) == Langue.voix.prefix(2) }
 
     // MARK: Les pages
 

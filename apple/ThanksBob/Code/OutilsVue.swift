@@ -56,9 +56,10 @@ private struct VoixVue: View {
             Toggle(isOn: un(\.yaps)) { Text(L("Mes yaps")).frame(maxWidth: .infinity, alignment: .leading); Text(L("Garde sur cet appareil le texte de chaque yap, pour le reprendre plus tard.")) }
             Toggle(isOn: un(\.ordres)) { Text(L("Commander à la voix")).frame(maxWidth: .infinity, alignment: .leading); Text(L("Dites « Bob, nouvelle discussion dans le dépôt boutique sur la branche main ». Dépôts, branches, IA et écrans. Un accord reste toujours un clic.")) }
             if c.donnees.voix?.ordres != false { Button(L("Ce que vous pouvez dire")) { Voix.commune.aide = true }.buttonStyle(Second()) }
-            Toggle(isOn: Binding { c.donnees.voixHaute == true } set: { c.donnees.voixHaute = $0; if !$0 { Voix.commune.taire() } }) { Text(L("Lire les réponses à voix haute")).frame(maxWidth: .infinity, alignment: .leading); Text(L("La voix est celle de votre Mac.")) }
+            Toggle(isOn: Binding { c.donnees.voixHaute == true } set: { c.donnees.voixHaute = $0; if !$0 { Voix.commune.taire() } }) { Text(L("Lire les réponses à voix haute")).frame(maxWidth: .infinity, alignment: .leading) }
         }
         .toggleStyle(.switch).padding(16).frame(maxWidth: .infinity, alignment: .leading).cadre()
+        VoixDeBobVue()
         DicteeVue()
     }
 }

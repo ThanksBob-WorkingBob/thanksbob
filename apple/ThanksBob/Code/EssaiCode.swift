@@ -302,6 +302,18 @@ enum EssaiCode {
         c.donnees.taches?.removeAll { $0.id == t?.id }; for f in c.donnees.fils where [f1?.id, f2?.id, f3.id].contains(f.id) || f.tache == t?.id { c.supprimer(f.id) }
         for x in c.skillsMac ?? [] where x.src == .bob { if let u = try? await Chantier.tiroirSkills.place(x.cle) { try? FileManager.default.removeItem(at: u) } }; c.aise = avant; await c.relireSkills(); c.accueillir()
     }
+    /// La voix de Bob : la vraie voix gratuite se télécharge, et la page cachée fait du son.
+    private static func parlee(_ c: Chantier) async {
+        let v = VoixLocale.commune, avant = c.donnees.voix; c.rubrique = .voix; c.page = .reglages; await photo("voix")
+        v.installer("fr", c); await attendre(150) { v.prend == nil }; voir("voix téléchargée", v.posees.contains("fr") && c.donnees.voix?.qui == "ici", c.annonce ?? ""); await photo("voix-installee")
+        if let x = v.voix("fr", c.donnees.voix) {
+            let t0 = Date(); var n = 0, fort: Float = 0, premier = 0.0
+            do { for try await s in v.dire("Bonjour, je suis Bob. Voici ma voix.", x) { if n == 0 { premier = Date().timeIntervalSince(t0) }; n += s.count; fort = max(fort, s.map(abs).max() ?? 0) } } catch { voir("voix téléchargée : elle parle", false, "\(error)") }
+            let dure = Date().timeIntervalSince(t0); voir("voix téléchargée : elle parle", n > 24000 && n < 24000 * 8 && fort > 0.05 && fort <= 1.5, "\(Double(n) / 24000) s de son, force \(fort), premier son \(premier) s, tout en \(dure) s"); Carnet.noter("Essai voix : \(Double(n) / 24000) s de son, premier \(premier) s, tout en \(dure) s")
+            let f = v.dire("Une phrase bien plus longue, que la personne coupe avant la fin, parce qu’elle a déjà compris.", x); let t = Task { var k = 0; do { for try await _ in f { k += 1 } } catch {}; return k }; try? await Task.sleep(for: .milliseconds(300)); v.taire(); _ = await t.value; voir("voix coupée", true)
+        }
+        v.supprimer("fr", c); voir("voix supprimée", v.posees.isEmpty && c.donnees.voix?.qui == nil); c.donnees.voix = avant; c.accueillir()
+    }
     /// Chaque rubrique des réglages s'ouvre, et les réglages changent vraiment l'application.
     private static func reglages(_ c: Chantier, _ id: UUID) async {
         c.page = .reglages
@@ -454,7 +466,7 @@ enum EssaiCode {
         await attendre(5) { c.question != nil }; voir("accord demandé avant une commande", c.question != nil && c.commandes.isEmpty); c.repondre(true)
         let s = try? await t.value; voir("commande lancée dans le projet", s?.fin == 0 && s?.t.contains("42vrai") == true && s?.t.contains((dossier as NSString).lastPathComponent) == true, "\(String(describing: s))")
         await travail(c, dossier)
-        let transport = c.transport; await classeurs(c); await skills(c); c.transport = transport
+        let transport = c.transport; await classeurs(c); await skills(c); await parlee(c); c.transport = transport
         await aides(c, dossier)
         // Terminal.
         c.terminal(); try? await Task.sleep(for: .seconds(3)); c.sessions.last?.taper(Data("echo $((40+3))vrai\n".utf8))
