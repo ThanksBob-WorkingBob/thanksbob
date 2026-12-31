@@ -5,7 +5,7 @@ on: { push: { branches: ['claude/epic-wright-66h3u3'], paths: ['apple/photos-sit
 concurrency: { group: photos, cancel-in-progress: false }
 jobs:
   photos:
-    strategy: { fail-fast: false, matrix: { mac: [macos-26-intel, macos-26] } }  # deux files d'attente
+    strategy: { fail-fast: false, matrix: { mac: [macos-26-intel, macos-26] } }  # deux files d'attente : le premier Mac libre suffit
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 60
     defaults: { run: { working-directory: apple } }
