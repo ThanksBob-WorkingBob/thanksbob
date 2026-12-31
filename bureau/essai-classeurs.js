@@ -144,7 +144,7 @@ await action('clssup:' + A); await p.click('#dlg [data-a$=":1"]'); await attends
   await action('clscolsup:Perso'); await p.click('#dlg [data-a="clscolsup:Perso:2"]'); await attends(300); note('supprimer une collection et ses classeurs', !await cls('Impôts') && !!await cls('Boulangerie')); await annule(); note('supprimer une collection et ses classeurs : annuler ramène tout', !!await cls('Impôts'));
   // Une collection existe sans classeur, tient des discussions sans classeur, et un classeur y vit sans discussion.
   const flan = (await ligneDe('Combien coûte').getAttribute('data-a')).slice(5);
-  await p.click('[data-a="clsou"]'); await p.click('#dlg [data-a="clscolcree"]'); await p.fill('#clc', 'Famille'); await p.keyboard.press('Enter'); await attends(400); await p.evaluate(() => document.activeElement?.blur()); await photo('collection-vide');
+  await p.click('[data-a="clsou"]'); await p.click('#dlg [data-a="clscolcree"]'); await p.fill('#clc', 'Famille'); await p.keyboard.press('Enter'); await attends(400); await p.evaluate(() => document.activeElement?.blur()); await p.mouse.move(900, 600); await attends(150); await photo('collection-vide');
   note('collection vide : elle existe, et le menu la montre', /Famille/.test(await p.innerText('nav.side .clou')) && /Cette collection est vide/.test(await menu()));
   await p.click('[data-a="clsou"]'); note('collection vide : elle est dans la liste', /Famille\s*Collection/.test(await p.innerText('#dlg'))); await p.keyboard.press('Escape'); await attends(200);
   await p.click('nav.side [data-a="clscolneuve:Famille"]'); await attends(300); note('collection : la discussion qui commence y entrera', /Famille/.test(await p.innerText('.clchip').catch(() => '')));
