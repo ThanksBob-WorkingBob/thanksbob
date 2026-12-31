@@ -283,7 +283,7 @@ struct FilVue: View {
             .background(alignment: .top) { if c.aise.groupefond == true { LinearGradient(colors: [teinte.opacity(0.22), .clear], startPoint: .top, endPoint: .bottom).frame(height: 170).ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true) } }
             .safeAreaInset(edge: .bottom, spacing: 0) { VStack(spacing: 0) { // la discussion défile sous la zone de texte
             if !fil.attente.isEmpty, !ici {
-                Souple { Button(L("Écrire dans les fichiers")) { Task { await c.accepter(fil.id) } }.buttonStyle(Premier()); Button(L("Tout annuler")) { c.refuser(fil.id) }.buttonStyle(Second()); Button(L("Relire")) { Task { await c.relirePassages(fil.id) } }.buttonStyle(Second()) }
+                Souple { Button(L("Écrire dans les fichiers")) { Task { await c.accepter(fil.id) } }.buttonStyle(Premier()).repere(.ecrire); Button(L("Tout annuler")) { c.refuser(fil.id) }.buttonStyle(Second()); Button(L("Relire")) { Task { await c.relirePassages(fil.id) } }.buttonStyle(Second()) }
                     .frame(maxWidth: .infinity, alignment: .leading).padding(10).verre(24).frame(maxWidth: c.aise.largeur).padding(.horizontal, 24).padding(.bottom, 8)
             }
             Saisie(fil: fil)

@@ -6,7 +6,7 @@ import SwiftUI
 // Elle va d'elle-même d'un écran à l'autre, puis revient à l'accueil. La même que docs/js/visite.js, avec ce que l'application Mac sait faire. Thanks Bob n'en a pas (demande du propriétaire).
 
 /// Un endroit que la visite peut éclairer.
-enum Repere: Int { case projet, accord, saisie, ajouter, ia, recherche, classeurs, panneau, terminal, usage, couleurs, prive, revoir, micro, github, rubrique }
+enum Repere: Int { case projet, accord, saisie, ajouter, ia, recherche, classeurs, panneau, terminal, usage, couleurs, prive, revoir, micro, github, rubrique, ecrire }
 
 /// Où sont ces endroits, à l'instant même : une vue invisible posée derrière chacun donne sa place, même si la page défile.
 @MainActor
