@@ -26,7 +26,8 @@ export const points = ({ ou, racine, liste, caches }) => {
     await writeFile(join(G(id), 'info', 'attributes'), '* -text -filter -ident -working-tree-encoding -eol\n');
   }
   async function prendre(id, r, l) {
-    await pret(id, r, l); await git(id, r, ['add', '-A', '--ignore-errors', '--', '.'], 1).catch(e => { if (!/index/.test(e.dit)) return; throw e; });
+    // La première fois, tout le dépôt est à garder : en un seul fichier (`bigFileThreshold`), et non un par fichier du dépôt, ce que Windows écrit très lentement.
+    const neuf = !existsSync(join(G(id), 'index')); await pret(id, r, l); await git(id, r, [...neuf ? ['-c', 'core.bigFileThreshold=1'] : [], 'add', '-A', '--ignore-errors', '--', '.'], 1).catch(e => { if (!/index/.test(e.dit)) return; throw e; });
     const arbre = (await git(id, r, ['write-tree'])).trim(), der = (await git(id, r, ['for-each-ref', '--sort=-refname', '--count=1', '--format=%(objectname) %(tree)', 'refs/points'])).trim().split(' ');
     if (der[1] === arbre) return der[0];
     const c = (await git(id, r, ['commit-tree', arbre, '-m', 'point'])).trim(); await git(id, r, ['update-ref', 'refs/points/' + String(Date.now()).padStart(15, '0'), c]); return c;
