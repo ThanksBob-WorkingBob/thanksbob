@@ -86,3 +86,8 @@ test('installeur : ses conditions d’utilisation sont celles de l’application
 test('traductions : des dictionnaires que l’application peut relire comme du JSON', async () => {
   for (const f of await readdir(DOCS + 'js/langues')) { const t = await lire('js/langues/' + f); assert.doesNotThrow(() => JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)), f); }
 });
+
+test('les dessins des réglages de l’application Mac sont ceux du PC', async () => {
+  const { execFileSync } = await import('node:child_process');
+  assert.match(execFileSync(process.execPath, ['outils/dessins-mac.mjs', 'verifie'], { encoding: 'utf8' }), /dessins/);
+});

@@ -215,7 +215,8 @@ struct VoixDeBobVue: View {
                 HStack { Text(L("Voix")).bold(); Text(c.donnees.voix?.services?[q]?.n ?? L("Automatique")); Spacer(); Button(L("Choisir")) { choisit = p }.buttonStyle(Second()); Button(L("Changer la clé")) { relie = p }.buttonStyle(Second()) }
                 Text(L("\(p.nom) reçoit le texte que Bob lit, et le facture selon votre compte.")).font(.callout).foregroundStyle(Palette.doux)
             }
-            HStack { Picker(L("Vitesse"), selection: Binding { c.donnees.voix?.vitesse ?? 1 } set: { x in changer { $0.vitesse = x == 1 ? nil : x } }) { Text(L("Lente")).tag(0.8); Text(L("Normale")).tag(1.0); Text(L("Rapide")).tag(1.2) }.pickerStyle(.segmented).fixedSize(); Spacer(); Button(L("Écouter un exemple")) { Voix.commune.exemple() }.buttonStyle(Second()) }
+            ChoixDessine(L("Vitesse"), dessin: "rgvit", [(0.8, L("Lente"), "0.8"), (1.0, L("Normale"), ""), (1.2, L("Rapide"), "1.2")], Binding { c.donnees.voix?.vitesse ?? 1 } set: { x in changer { $0.vitesse = x == 1 ? nil : x } })
+            HStack { Spacer(); Button(L("Écouter un exemple")) { Voix.commune.exemple() }.buttonStyle(Second()) }
         }
         .padding(16).frame(maxWidth: .infinity, alignment: .leading).cadre()
         .sheet(item: $relie) { p in RelierVoix(p: p) { changer { $0.qui = p.rawValue }; Task { try? await Task.sleep(for: .milliseconds(350)); choisit = p } } }

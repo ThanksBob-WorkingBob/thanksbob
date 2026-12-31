@@ -7474,5 +7474,19 @@
   "Neu",
   "新規",
   "새로 만들기"
+ ],
+ "Ouvrir les liens des réponses dans": [
+  "Open links from answers in",
+  "Abrir los enlaces de las respuestas en",
+  "Links aus Antworten öffnen in",
+  "回答内のリンクを開く場所",
+  "답변의 링크를 열 곳"
+ ],
+ "Le navigateur de l’ordinateur": [
+  "Your computer’s browser",
+  "El navegador del ordenador",
+  "Browser des Computers",
+  "パソコンのブラウザー",
+  "컴퓨터의 브라우저"
  ]
 }

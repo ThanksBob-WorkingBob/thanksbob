@@ -122,11 +122,13 @@ struct ReglagesWB: View {
             var v = (c.aise[keyPath: k] ?? []).filter { $0 != x }; if montre == !cache { v.append(x) }; c.aise[keyPath: k] = v.isEmpty ? nil : v
         }) }
     }
-    private func choix(_ t: String, _ d: String = "", _ k: WritableKeyPath<Confort, String?>, _ l: [(String, String)]) -> Rang {
-        Rang(t) { Picker(selection: Binding { c.aise[keyPath: k] ?? "" } set: { c.aise[keyPath: k] = $0.isEmpty ? nil : $0 }) { ForEach(l, id: \.0) { x, n in Text(n).tag(x) } } label: { Text(t); if !d.isEmpty { Text(d) } } }
+    private func choix(_ t: String, _ d: String = "", _ k: WritableKeyPath<Confort, String?>, _ l: [(String, String)], dessin: String? = nil, _ noms: [String: String] = [:]) -> Rang {
+        if let dessin { return Rang(t) { ChoixDessine(t, d, dessin: dessin, l.map { ($0, $1, noms[$0] ?? $0) }, Binding { c.aise[keyPath: k] ?? "" } set: { c.aise[keyPath: k] = $0.isEmpty ? nil : $0 }) } }
+        return Rang(t) { Picker(selection: Binding { c.aise[keyPath: k] ?? "" } set: { c.aise[keyPath: k] = $0.isEmpty ? nil : $0 }) { ForEach(l, id: \.0) { x, n in Text(n).tag(x) } } label: { Text(t); if !d.isEmpty { Text(d) } } }
     }
-    private func nombre(_ t: String, _ d: String = "", _ k: WritableKeyPath<Confort, Int?>, _ defaut: Int, _ l: [(Int, String)]) -> Rang {
-        Rang(t) { Picker(selection: Binding { c.aise[keyPath: k] ?? defaut } set: { c.aise[keyPath: k] = $0 == defaut ? nil : $0 }) { ForEach(l, id: \.0) { x, n in Text(n).tag(x) } } label: { Text(t); if !d.isEmpty { Text(d) } } }
+    private func nombre(_ t: String, _ d: String = "", _ k: WritableKeyPath<Confort, Int?>, _ defaut: Int, _ l: [(Int, String)], dessin: String? = nil, _ noms: [Int: String] = [:]) -> Rang {
+        if let dessin { return Rang(t) { ChoixDessine(t, d, dessin: dessin, l.map { ($0, $1, noms[$0] ?? String($0)) }, Binding { c.aise[keyPath: k] ?? defaut } set: { c.aise[keyPath: k] = $0 == defaut ? nil : $0 }) } }
+        return Rang(t) { Picker(selection: Binding { c.aise[keyPath: k] ?? defaut } set: { c.aise[keyPath: k] = $0 == defaut ? nil : $0 }) { ForEach(l, id: \.0) { x, n in Text(n).tag(x) } } label: { Text(t); if !d.isEmpty { Text(d) } } }
     }
     private func champ(_ t: String, _ d: String, _ k: WritableKeyPath<Confort, String?>, _ ex: String) -> Rang { texte(t, d, Binding { c.aise[keyPath: k] ?? "" } set: { c.aise[keyPath: k] = $0.isEmpty ? nil : $0 }, ex) }
     private func texte(_ t: String, _ d: String, _ b: Binding<String>, _ ex: String) -> Rang { Rang(t) { TextField(text: b, prompt: Text(verbatim: ex)) { Text(t); if !d.isEmpty { Text(d) } } } }
@@ -181,8 +183,8 @@ struct ReglagesWB: View {
         d.append(oui(L("Navigation sans traces"), L("Connexions, cookies et pages gardées sont effacés à chaque ouverture de Working Bob."), \.navprive))
         d.append(bouton(L("Effacer les données du navigateur"), L("Connexions, cookies et pages gardées. Vos dépôts ne changent pas."), L("Effacer")) { c.demander(L("Effacer les données du navigateur"), L("Connexions, cookies et pages gardées. Vos dépôts ne changent pas."), oui: L("Effacer"), danger: true) { if $0 { Task { await c.viderNavigateur() } } } })
         return [Carte("", [champ(L("Page d’accueil"), L("Ouverte avec le navigateur du panneau de droite."), \.accueil, "localhost:3000"),
-            choix(L("Moteur de recherche"), L("Ce que la barre d’adresse cherche quand vous n’y écrivez pas une adresse."), \.moteur, [("", "DuckDuckGo"), ("google", "Google"), ("bing", "Bing"), ("qwant", "Qwant"), ("ecosia", "Ecosia"), ("brave", "Brave")]),
-            oui(L("Ouvrir les liens des réponses dans Working Bob"), L("Les adresses de votre ordinateur (localhost) s’ouvrent toujours dans Working Bob."), \.liens)]), Carte(L("Données"), d)]
+            choix(L("Moteur de recherche"), L("Ce que la barre d’adresse cherche quand vous n’y écrivez pas une adresse."), \.moteur, [("", "DuckDuckGo"), ("google", "Google"), ("bing", "Bing"), ("qwant", "Qwant"), ("ecosia", "Ecosia"), ("brave", "Brave")], dessin: "moteur"),
+            Rang(L("Ouvrir les liens des réponses dans")) { ChoixDessine(L("Ouvrir les liens des réponses dans"), L("Les adresses de votre ordinateur (localhost) s’ouvrent toujours dans Working Bob."), dessin: "liens", [(false, L("Le navigateur de l’ordinateur"), ""), (true, "Working Bob", "1")], Binding { c.aise.liens == true } set: { c.aise.liens = $0 ? true : nil }) }]), Carte(L("Données"), d)]
     }
     private var captures: [Carte] {
         let touche = Raccourci.tous.first { $0.id == "capture" }.map(c.touches) ?? ""
@@ -198,7 +200,7 @@ struct ReglagesWB: View {
             oui(L("Montrer les clics et les touches"), L("Dans le navigateur de Working Bob et dans ses fenêtres. Ce qui est tapé dans un mot de passe n’apparaît jamais."), \.vidtouches)])]
     }
     private var general: [Carte] {
-        var menu: [Rang] = [oui(L("Regrouper par classeur"), L("Sans classeur, les discussions d’un même dépôt restent ensemble."), \.aplat, inverse: true), choix(L("Ordre des blocs"), "", \.ordre, [("", L("Dernier message")), ("nom", L("Nom")), ("main", L("À la main"))])]
+        var menu: [Rang] = [oui(L("Regrouper par classeur"), L("Sans classeur, les discussions d’un même dépôt restent ensemble."), \.aplat, inverse: true), choix(L("Ordre des blocs"), "", \.ordre, [("", L("Dernier message")), ("nom", L("Nom")), ("main", L("À la main"))], dessin: "ordre")]
         menu.append(oui(L("Section En cours"), L("Les discussions où Bob travaille, ou qui vous attendent, passent en haut."), \.encours))
         menu += cases(\.sansnav, [("dossier", L("Ouvrir un dossier")), ("projets", L("Dépôts")), ("github", "GitHub"), ("outils", L("Outils de Bob")), ("usage", L("Utilisation"))])
         return [
@@ -207,7 +209,7 @@ struct ReglagesWB: View {
             oui(L("Message dans l’application"), L("Quand une autre discussion se termine pendant que vous travaillez."), \.sansappli, inverse: true), oui(L("IA installée"), "", \.nins)]),
         Carte(L("Menu de gauche"), menu),
         Carte(L("Confirmations"), [oui(L("Avant de supprimer une discussion"), "", \.sansConfirmer, inverse: true), oui(L("Avant d’archiver une discussion"), "", \.carch), oui(L("Avant de désépingler une discussion"), "", \.cepingle), oui(L("Avant d’arrêter un terminal"), L("Ce qui tourne dedans s’arrête avec lui."), \.cterm)]),
-        Carte(L("Affichage"), [oui(L("Montrer ce qui reste"), L("Les jauges du contexte et de la limite du mois se vident au lieu de se remplir."), \.reste), nombre(L("Format de l’heure"), "", \.heure, 0, [(0, L("Celui de l’ordinateur")), (12, L("12 h")), (24, L("24 h"))])]),
+        Carte(L("Affichage"), [oui(L("Montrer ce qui reste"), L("Les jauges du contexte et de la limite du mois se vident au lieu de se remplir."), \.reste), nombre(L("Format de l’heure"), "", \.heure, 0, [(0, L("Celui de l’ordinateur")), (12, L("12 h")), (24, L("24 h"))], dessin: "heure", [0: ""])]),
         Carte(L("Fermer l’application"), [choix(L("Quitter avec ⌘Q"), L("Pour ne pas tout fermer par erreur."), \.quitter, [("", L("Tout de suite")), ("double", L("Deux appuis")), ("long", L("Appui long"))])]),
         ]
     }
@@ -219,8 +221,8 @@ struct ReglagesWB: View {
         Carte(L("Interface"), [
             Rang(L("Langue")) { Picker(L("Langue"), selection: $langue) { ForEach(Langue.toutes, id: \.self) { Text(verbatim: Langue.nom($0)).tag($0) } }.onChange(of: langue) { Langue.choisir(langue) }; if langue != Langue.ici { Text(L("Fermez Working Bob, puis rouvrez-le pour changer de langue.")).foregroundStyle(.secondary) } },
             lie(L("Animations"), L("La mascotte et les transitions"), Binding { etat.donnees.sansAnimations != true } set: { etat.donnees.sansAnimations = !$0 }),
-            nombre(L("Largeur de la discussion"), "", \.large, 0, [(0, L("Confortable")), (1, L("Large")), (2, L("Toute la place"))]),
-            choix(L("Largeur du panneau de droite"), L("Fichiers, modifications et navigateur."), \.pd, [("etroit", L("Étroit")), ("", L("Normal")), ("large", L("Large"))]),
+            nombre(L("Largeur de la discussion"), "", \.large, 0, [(0, L("Confortable")), (1, L("Large")), (2, L("Toute la place"))], dessin: "largeur", [0: "", 1: "large", 2: "pleine"]),
+            choix(L("Largeur du panneau de droite"), L("Fichiers, modifications et navigateur."), \.pd, [("etroit", L("Étroit")), ("", L("Normal")), ("large", L("Large"))], dessin: "pd"),
             Rang(L("Taille des sections")) { LabeledContent { if c.aise.tailles != nil { Button(L("Remettre")) { c.aise.tailles = nil } } } label: { Text(L("Taille des sections")); Text(L("Tirez le bord d’une section : menu, panneau de droite, liste des fichiers, terminal, zone d’écriture.")) } },
             choix(L("Largeurs du panneau de droite"), L("Quand vous tirez son bord."), \.panfil, [("", L("La même partout")), ("1", L("Une par discussion"))]),
             choix(L("Aperçu des pages"), L("La hauteur des pages que Bob crée dans la discussion."), \.apercuh, [("", L("Normale")), ("haut", L("Haute")), ("plein", L("Toute la hauteur"))]),
@@ -238,32 +240,32 @@ struct ReglagesWB: View {
             oui(L("Revenir à la ligne"), L("Dans l’éditeur, pour les lignes longues"), \.retour)]),
     ] }
     private var discussion: [Carte] {
-        var haut = [choix(L("Envoyer avec"), L("Maj + Entrée va toujours à la ligne."), \.envoi, [("", L("Entrée")), ("ctrl", L("⌘ Entrée"))]),
+        var haut = [choix(L("Envoyer avec"), L("Maj + Entrée va toujours à la ligne."), \.envoi, [("", L("Entrée")), ("ctrl", L("⌘ Entrée"))], dessin: "envoi"),
             oui(L("Suivre les règles du dépôt"), L("Bob lit les fichiers AGENTS.md, CLAUDE.md, .cursorrules et .cursor/rules du dépôt. Ils ne donnent jamais un accord à votre place."), \.sansregles, inverse: true),
             oui(L("Chercher par le sens"), L("Bob trouve un passage par ce qu’il fait, et voit quels fichiers dépendent les uns des autres. L’index se fait sur cet ordinateur, sans rien envoyer."), \.sansindex, inverse: true),
-            choix(L("Pendant que Bob répond"), L("Les messages en attente partent un par un, dans l’ordre. Une erreur ou « Arrêter » met la file en pause."), \.relance, [("non", L("Ne rien envoyer")), ("", L("Mettre en attente")), ("stop", L("Arrêter Bob et envoyer"))])]
+            choix(L("Pendant que Bob répond"), L("Les messages en attente partent un par un, dans l’ordre. Une erreur ou « Arrêter » met la file en pause."), \.relance, [("non", L("Ne rien envoyer")), ("", L("Mettre en attente")), ("stop", L("Arrêter Bob et envoyer"))], dessin: "relance", ["non": "", "": "file"])]
         if c.aise.relance != "non", c.aise.envoi != "ctrl" { haut.append(oui(L("Faire l’inverse avec ⌘ Entrée"), c.aise.relance == nil ? L("Arrête Bob et envoie, juste pour ce message.") : L("Met en attente, juste pour ce message."), \.ctrlinverse)) }
         haut += [oui(L("Mise en forme pendant l’écriture"), L("Le gras, le code et les listes se voient dans la zone d’écriture."), \.riche),
-            nombre(L("Images jointes"), L("Une grande image est lue plus finement, et plus lentement."), \.img, 0, [(640, L("Petites")), (0, L("Normales")), (2000, L("Grandes"))]),
+            nombre(L("Images jointes"), L("Une grande image est lue plus finement, et plus lentement."), \.img, 0, [(640, L("Petites")), (0, L("Normales")), (2000, L("Grandes"))], dessin: "img", [0: ""]),
             oui(L("Ouvrir les discussions à votre dernier message"), L("Sinon, tout en bas de la discussion."), \.fin, inverse: true)]
-        var bob: [Rang] = [choix(L("Longueur des réponses"), "", \.longueur, [("court", L("Courtes")), ("", L("Normales")), ("long", L("Détaillées"))]), choix(L("Ton"), "", \.ton, [("", L("Chaleureux")), ("doux", L("Doux")), ("direct", L("Direct"))])]
+        var bob: [Rang] = [choix(L("Longueur des réponses"), "", \.longueur, [("court", L("Courtes")), ("", L("Normales")), ("long", L("Détaillées"))], dessin: "lg"), choix(L("Ton"), "", \.ton, [("", L("Chaleureux")), ("doux", L("Doux")), ("direct", L("Direct"))], dessin: "ton")]
         if Langue.ici != "en" { bob.append(oui(L("Bob me tutoie"), "", \.tu)) }
         bob.append(zone(L("Vos instructions pour chaque dépôt"), "", \.souhaits, L("Par exemple : couleurs douces, gros boutons"), 3))
         return [Carte("", haut),
             Carte(L("Discussions entre elles"), [choix(L("Messages d’une discussion à l’autre"), L("L’IA peut lire vos autres discussions et leur écrire, même si le dépôt n’est pas le même. Une discussion interrogée ne modifie rien sans votre accord."), \.fils, [("seule", L("Toutes seules")), ("", L("Avec mon accord")), ("non", L("Jamais"))])]),
-            Carte(L("Activité de Bob"), [choix(L("Étapes de Bob"), L("Les fichiers lus, les recherches et les commandes."), \.etapes, [("", L("Repliées")), ("1", L("Ouvertes")), ("rate", L("Seulement les ratées")), ("zen", L("Masquées"))]), oui(L("Tokens et coût"), L("Sous chaque réponse"), \.sanscout, inverse: true),
+            Carte(L("Activité de Bob"), [choix(L("Étapes de Bob"), L("Les fichiers lus, les recherches et les commandes."), \.etapes, [("", L("Repliées")), ("1", L("Ouvertes")), ("rate", L("Seulement les ratées")), ("zen", L("Masquées"))], dessin: "etapes"), oui(L("Tokens et coût"), L("Sous chaque réponse"), \.sanscout, inverse: true),
                 choix(L("Fichiers cités par Bob"), L("Un clic sur leur nom les ouvre."), \.oufichier, [("", L("Dans le panneau")), ("grand", L("En grand")), ("non", L("Pas de lien"))])]),
-            Carte(L("Lecteur d’écran"), [choix(L("Annonce à la fin d’une réponse"), "", \.annonce, [("statut", L("« Bob a répondu »")), ("", L("Avec le texte de la réponse"))]), oui(L("Nom de la discussion dans le titre de la fenêtre"), "", \.titrefil)]),
+            Carte(L("Lecteur d’écran"), [choix(L("Annonce à la fin d’une réponse"), "", \.annonce, [("statut", L("« Bob a répondu »")), ("", L("Avec le texte de la réponse"))], dessin: "annonce"), oui(L("Nom de la discussion dans le titre de la fenêtre"), "", \.titrefil)]),
             Carte(L("Réponses de Bob"), bob)]
     }
     private var convs: [Carte] {
         let l = c.ias, compris = c.aise.reports.map { !Preferences.moments($0).isEmpty } ?? true
         return [
-            Carte(L("Rangement"), [nombre(L("Archiver toute seule"), L("Une discussion sans message depuis ce temps. Rien n’est effacé."), \.archive, 0, [(0, L("Jamais")), (7, L("7 jours")), (30, L("30 jours")), (90, L("90 jours"))]),
+            Carte(L("Rangement"), [nombre(L("Archiver toute seule"), L("Une discussion sans message depuis ce temps. Rien n’est effacé."), \.archive, 0, [(0, L("Jamais")), (7, L("7 jours")), (30, L("30 jours")), (90, L("90 jours"))], dessin: "clos", [0: ""]),
                 oui(L("Garder les discussions épinglées et celles qui vous attendent"), L("Elles ne sont jamais archivées toutes seules."), \.closToutes, inverse: true),
                 oui(L("Archiver après la fusion"), L("Quand vous fusionnez ici la pull request d’une discussion."), \.closfusion),
-                nombre(L("Effacer mes discussions après"), "", \.efface, 0, [(0, L("Jamais")), (30, L("30 jours")), (90, L("90 jours")), (365, L("365 jours"))])]),
-            Carte(L("Reporter"), [nombre(L("Le matin commence à"), L("Pour « Demain matin » et « Lundi matin », quand vous reportez une discussion."), \.matin, 9, [(7, L("7 h")), (8, L("8 h")), (9, L("9 h")), (10, L("10 h"))]),
+                nombre(L("Effacer mes discussions après"), "", \.efface, 0, [(0, L("Jamais")), (30, L("30 jours")), (90, L("90 jours")), (365, L("365 jours"))], dessin: "rggarde")]),
+            Carte(L("Reporter"), [nombre(L("Le matin commence à"), L("Pour « Demain matin » et « Lundi matin », quand vous reportez une discussion."), \.matin, 9, [(7, L("7 h")), (8, L("8 h")), (9, L("9 h")), (10, L("10 h"))], dessin: "matin", [9: ""]),
                 champ(L("Moments proposés"), compris ? L("Séparés par des virgules. Vide : 1 heure, 3 heures, demain, lundi.") : L("Bob n’a pas compris. Écrivez par exemple : 30 min, 2 h, vendredi, 18:30."), \.reports, L("30 min, 2 h, vendredi"))]),
             Carte(L("Nouvelles discussions"), [uneIA(L("IA de départ"), L("Vide : la dernière choisie."), \.iadef, L("La dernière choisie"), l),
                 choix(L("Réflexion de départ"), L("Pour les IA qui ont ce réglage."), \.effdef, [("", L("La dernière choisie"))] + Effort.allCases.map { ($0.rawValue, $0.nom) }),
@@ -291,7 +293,7 @@ struct ReglagesWB: View {
     private var versions: [Carte] {
         let g = Preferences.guides(c.aise.guides ?? "")
         return [
-            Carte("", [choix(L("Accès de Bob"), L("Pour les nouveaux dépôts. Une nouvelle commande demande toujours votre accord."), \.acces, [("", L("Demander")), ("direct", L("Écrire directement"))]),
+            Carte("", [choix(L("Accès de Bob"), L("Pour les nouveaux dépôts. Une nouvelle commande demande toujours votre accord."), \.acces, [("", L("Demander")), ("direct", L("Écrire directement"))], dessin: "acces"),
                 champ(L("Début du nom des branches"), L("Proposé quand vous créez une branche."), \.prefixe, "bob/"),
                 oui(L("Mettre le dépôt à jour à l’ouverture"), L("Reprend les dernières versions avec Git, seulement si rien n’a changé sur cet ordinateur."), \.tirer),
                 oui(L("Commandes sur cet ordinateur"), L("Sinon, Bob lit et modifie les fichiers, mais ne lance rien. Vos terminaux ne changent pas. Claude Code et Codex gardent leurs propres règles."), \.sanslocal, inverse: true)]),
@@ -300,7 +302,7 @@ struct ReglagesWB: View {
             Carte(L("Messages de version"), [choix(L("Style"), L("Quand Bob écrit pour vous le message d’une version ou d’une pull request."), \.style, [("", L("Comme le dépôt")), ("conv", "feat: …"), ("simple", L("Une phrase"))]),
                 oui(L("Retirer la signature des IA"), L("Les lignes « Co-Authored-By: Claude » et semblables ne sont pas gardées dans vos versions."), \.sanscredit)]),
             Carte(L("Modifications"), [oui(L("Avant et après côte à côte"), L("L’ancien texte à gauche, le nouveau à droite."), \.difcote), oui(L("Masquer les changements d’espaces"), L("Une ligne où seuls les espaces changent n’est plus signalée."), \.difesp), oui(L("Montrer les modifications dépliées"), L("Dans la discussion, sous chaque réponse."), \.difouvert),
-                choix(L("Couleurs des modifications"), "", \.difcoul, [("", L("Rouge et vert")), ("bo", L("Orange et bleu"))]), oui(L("Ouvrir les fichiers après une grosse modification"), L("Dès 3 fichiers ou 50 lignes changés."), \.difpan)]),
+                choix(L("Couleurs des modifications"), "", \.difcoul, [("", L("Rouge et vert")), ("bo", L("Orange et bleu"))], dessin: "difcoul"), oui(L("Ouvrir les fichiers après une grosse modification"), L("Dès 3 fichiers ou 50 lignes changés."), \.difpan)]),
             Carte(L("Pull requests et tickets"), [oui(L("Ouvrir les pull requests ici"), L("Dans le navigateur de Working Bob. Sinon, dans le vôtre."), \.prici), choix(L("Méthode de fusion"), L("Celle qui est choisie d’avance quand vous fusionnez une pull request."), \.fusion, Self.methodes), bouton(L("Compte GitHub"), c.github.relie ? L("Connecté") : L("Avec la connexion de cet ordinateur, ou dans votre navigateur"), L("Ouvrir")) { c.page = .github },
                 bouton(L("GitLab, Bitbucket, Azure, Forgejo, Linear, Jira"), L("Relier un autre service"), L("Ouvrir")) { c.github.onglet = .autres; c.page = .github }]),
         ]

@@ -380,7 +380,7 @@ struct BienVue: View {
     var body: some View {
         PageReglage(L("Bien-être")) {
             Section {
-                Picker(L("Proposer une pause après"), selection: Binding { c.aise.pause ?? 0 } set: { c.aise.pause = $0 == 0 ? nil : $0 }) { Text(L("Jamais")).tag(0); Text(L("30 min")).tag(30); Text(L("1 h")).tag(60) }
+                ChoixDessine(L("Proposer une pause après"), dessin: "rgpause", [(0, L("Jamais"), "0"), (30, L("30 min"), "30"), (60, L("1 h"), "60")], Binding { c.aise.pause ?? 0 } set: { c.aise.pause = $0 == 0 ? nil : $0 })
                 Toggle(isOn: Binding { c.aise.soir == true } set: { c.aise.soir = $0 ? true : nil }) { Text(L("Rappel du soir")); Text(L("À partir de 22 h")) }
             }
         }

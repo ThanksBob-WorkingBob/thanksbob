@@ -23,7 +23,7 @@ jobs:
           grep -E "\.swift.*warning:" build.log | sort -u | head -20 || true
           cp -R build/Build/Products/Release/ThanksBob.app "/Applications/Working Bob.app"
       - name: Essayer les règles
-        run: swift test --package-path Atelier 2>&1 | tail -15
+        run: set -o pipefail; swift test --package-path Atelier 2>&1 | tee regles.log | tail -4 || { grep -E "error:" regles.log | sort -u | head -20; exit 1; }
       - name: Essayer Working Bob
         run: ./essai-code.sh
       - uses: actions/upload-artifact@v4

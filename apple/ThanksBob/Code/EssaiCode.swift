@@ -232,7 +232,7 @@ enum EssaiCode {
         let u = FileManager.default.temporaryDirectory.appending(path: "tarifs.txt"); try? "Le panier gratuit commence à 50 euros.".write(to: u, atomically: true, encoding: .utf8); await c.ajouterFichiers(k.id, [u])
         voir("fichier de référence", c.classeur(k.id)?.fichiers?.first?.n == "tarifs.txt" && c.classeur(k.id)?.fichiers?.first.map(FichiersClasseur.texte)?.contains("50 euros") == true, c.annonce ?? "")
         await c.nouvelleDans(k.id); voir("nouvelle discussion du classeur", c.page == .accueil && c.classeurNeuf == k.id && c.projet?.id == p.id); await photo("classeur-accueil")
-        c.envoyer("Combien coûte la livraison ?"); await attendre(20) { c.cours.isEmpty && c.fil?.messages.count == 2 }; guard let f = c.fil else { return voir("discussion du classeur", false) }
+        c.commencer("Combien coûte la livraison ?"); await attendre(20) { c.cours.isEmpty && c.fil?.messages.count == 2 }; guard let f = c.fil else { return voir("discussion du classeur", false) }
         voir("instructions, souvenirs et fichiers envoyés", f.classeur == k.id && corps.contains("taxes comprises") && corps.contains("TVA est à 20") && corps.contains("classeur_fichier") && corps.contains("tarifs.txt"), String(corps.prefix(600)))
         voir("rien d’un autre classeur, aucun personnage imposé", !corps.contains("Secret de l") && !corps.contains("Tu es Bob") && !corps.contains("chaleureux"))
         voir("lire un fichier de référence", (try? c.lireFichier(f, ["nom": "tarifs.txt"]))?.contains("50 euros") == true); c.feuilleClasseur = .recu(f.id); await photo("classeur-recu"); c.feuilleClasseur = nil
@@ -311,6 +311,11 @@ enum EssaiCode {
         for x in c.skillsMac ?? [] where x.src == .bob { if let u = try? await Chantier.tiroirSkills.place(x.cle) { try? FileManager.default.removeItem(at: u) } }; c.aise = avant; await c.relireSkills(); c.accueillir()
     }
     /// Sous une réponse : épingler, répondre, partir sur une branche, une question à part.
+    /// Les dessins des réglages se lisent tous, en clair comme en sombre.
+    private static func dessins(_ c: Chantier) {
+        let l = ["envoi:ctrl", "relance:file", "img:2000", "etapes:", "heure:12", "largeur:pleine", "matin:", "moteur:google", "liens:1", "difcoul:bo", "ton:doux", "rgvit:1.2", "rgpause:30"]
+        for j in [Couleurs.Jeu.clair, .sombre] { c.donnees.couleurs = Couleurs("graphite", j); voir("dessins des réglages, \(j.rawValue)", Dessins.nombre >= 70 && l.allSatisfy { Dessins.image($0)?.size == CGSize(width: 160, height: 90) }) }; c.donnees.couleurs = nil
+    }
     /// Une carte d'accord, la file des messages, puis la capsule des annonces.
     private static func attentes(_ c: Chantier) async {
         guard let p = c.donnees.projets.first(where: { $0.sans != true && $0.copieDe == nil }) else { return }; c.nouveau(p.id); guard let f = c.fil else { return }
@@ -507,7 +512,7 @@ enum EssaiCode {
         await attendre(5) { c.question != nil }; voir("accord demandé avant une commande", c.question != nil && c.commandes.isEmpty); c.repondre(true)
         let s = try? await t.value; voir("commande lancée dans le projet", s?.fin == 0 && s?.t.contains("42vrai") == true && s?.t.contains((dossier as NSString).lastPathComponent) == true, "\(String(describing: s))")
         await travail(c, dossier)
-        let transport = c.transport; await classeurs(c); await skills(c); await documents(); await attentes(c); await sousReponse(c); await parlee(c); c.transport = transport
+        let transport = c.transport; await classeurs(c); await skills(c); await documents(); dessins(c); await attentes(c); await sousReponse(c); await parlee(c); c.transport = transport
         await aides(c, dossier)
         // Terminal.
         c.terminal(); try? await Task.sleep(for: .seconds(3)); c.sessions.last?.taper(Data("echo $((40+3))vrai\n".utf8))

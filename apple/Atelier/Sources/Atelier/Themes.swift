@@ -68,7 +68,7 @@ public struct Teintes: Equatable, Sendable {
         func f(_ n: Double) -> UInt32 { let k = (n + t / 30).truncatingRemainder(dividingBy: 12); return arrondi(255 * (l - a * max(-1, min(k - 3, 9 - k, 1)))) }
         return f(0) << 16 | f(8) << 8 | f(4)
     }
-    static func melange(_ a: UInt32, _ b: UInt32, _ k: Double) -> UInt32 { zip(rvb(a), rvb(b)).reduce(0) { $0 << 8 | arrondi($1.0 * (1 - k) + $1.1 * k) } }
+    public static func melange(_ a: UInt32, _ b: UInt32, _ k: Double) -> UInt32 { zip(rvb(a), rvb(b)).reduce(0) { $0 << 8 | arrondi($1.0 * (1 - k) + $1.1 * k) } }
     /// La teinte d'une couleur, de 0 à 359. Un gris n'en a pas : c'est le bleu de Bob.
     public static func teinte(_ c: UInt32) -> Double {
         let x = rvb(c).map { $0 / 255 }, m = x.max()!, d = m - x.min()!; guard d > 0 else { return 232 }
