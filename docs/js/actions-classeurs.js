@@ -30,7 +30,7 @@ export function classeursWb(o, E, h) {
   const resume = l => { const e = l.map(c => [c, h.etat(c)]), a = M.ATTENDENT.map(k => e.find(x => x[1] === k)).find(Boolean); return { n: e.filter(x => M.attend(x[1])).length, a, run: e.some(x => x[1] === 'run'), ok: e.some(x => x[1] === 'ok') }; };
   const signe = r => r.a ? `<i class="sig clatt" role="img" aria-label="${L`Vous attendent : ${r.n}`}" title="${L`Vous attendent : ${r.n}`}">${r.n}</i>` : r.run || r.ok ? `<i class="sig" ${h.nomEtat(r.run ? 'run' : 'ok')}>${dessin(r.run ? 'run' : 'ok')}</i>` : '';
   /** Le nom d'un bloc du menu : on le replie, il dit alors combien de discussions il contient et si l'une d'elles attend la personne. */
-  const bloc = (b, nom, l, { avant = '', apres = '', droite = '', va = '', prend = '' } = {}) => { const f = replie(b), r = resume(l); return `<div class="gpr${prend ? ' clb' : ''}" data-bloc="${c_(b)}"${prend ? ' draggable="true"' : ''}>${chevron(b, nom)}${va ? `<button class="clnom" data-a="${va}"${S().v === 'cls' && prend === S().clo ? ' aria-current="page"' : ''}>${avant}<b>${nom}</b>${apres}</button>` : `<b>${avant}${nom}${apres}</b>`}${f || prend ? signe(r) : ''}${f || va ? `<em>${l.length}</em>` : ''}${droite}</div>`; };
+  const bloc = (b, nom, l, { avant = '', apres = '', droite = '', va = '', prend = '' } = {}) => { const f = replie(b), r = resume(l); return `<div class="gpr${prend ? ' clb' : ''}" data-bloc="${c_(b)}"${prend ? ' draggable="true"' : ''}>${chevron(b, nom)}${va ? `<button class="clnom" data-a="${va}"${S().v === 'cls' && prend === S().clo ? ' aria-current="page"' : ''}>${avant}<b>${nom}</b>${apres}</button>` : `<b>${avant}${nom}${apres}</b>`}${f || prend ? signe(r) : ''}${f && l.length ? `<em>${l.length}</em>` : ''}${droite}</div>`; };
   /** Le code est sur GitHub, pas dans un dossier d'ici : un nuage le dit à côté du nom. */
   const nuage = () => PONT ? `<span class="nua" role="img" aria-label="${L`Sur GitHub`}" title="${L`Sur GitHub`}">${ic('nuage')}</span>` : '';
   const boutonB = (a, i, t) => `<button data-a="${a}" aria-label="${t}" title="${t}">${ic(i)}</button>`;
@@ -58,18 +58,20 @@ export function classeursWb(o, E, h) {
     return dit + rangement(a, classes, ouvert, tous, un, rangs, teteDepot);
   }
   function rangement(a, classes, ouvert, tous, un, rangs, teteDepot) {
-    const col = M.collections(S()).includes(a.col) && classes.length ? a.col : '', la = new Set(classes.map(k => k.u)), dans = c => la.has(c.cl);
-    const blocs = M.ordonner(classes.filter(k => !col || k.col === col).map(k => { const l = tous.filter(c => c.cl === k.u); return { cle: 'c:' + k.u, n: k.n, ep: k.ep, le: dernier(l) || k.id, k, l }; }).filter(x => x.l.length || !M.filtree(a)), a.ordre, a.main).map(({ cle, k, l }) => bloc(cle, esc(k.n), l, { avant: pastille(k), apres: k.gh.length && k.gh.every(g => !g.local) ? nuage() : '', va: 'clsva:' + k.u, prend: k.u, droite: boutonB('clsneuve:' + k.u, 'pen', L`Nouvelle discussion dans ${esc(k.n)}`) + boutonB('clsmenu:' + k.u, 'points', L`Options du classeur ${esc(k.n)}`) })
+    // Ce que la personne a choisi de voir : tout, une collection, un classeur, ou ce qui n'est dans aucun. Ce qui l'attend ailleurs et la discussion ouverte restent visibles, à part.
+    const p = portee(), tiens = new Set(miens().map(k => k.u)), vu = p.k ? c => c.cl === p.k.u : p.sans ? c => !tiens.has(c.cl) : p.col ? c => tiens.has(c.cl) && de(c.cl).col === p.col : null;
+    const hors = vu ? tous.filter(c => !vu(c) && (ouvert(c) || M.attend(h.etat(c)))) : []; if (vu) { tous = tous.filter(vu); classes = classes.filter(k => p.k ? k === p.k : !p.sans && k.col === p.col); }
+    const la = new Set(classes.map(k => k.u)), dans = c => la.has(c.cl), ailleurs = hors.length ? `<div class="gpr"><b>${p.k ? L`Hors de ce classeur` : p.col ? L`Hors de cette collection` : L`Dans un classeur`}</b></div>` + hors.reverse().map(c => un(c, {})).join('') : '';
+    const blocs = M.ordonner(classes.map(k => { const l = tous.filter(c => c.cl === k.u); return { cle: 'c:' + k.u, n: k.n, ep: k.ep, le: dernier(l) || k.id, k, l }; }).filter(x => x.l.length || !M.filtree(a)), a.ordre, a.main).map(({ cle, k, l }) => bloc(cle, esc(k.n), l, { avant: pastille(k), apres: k.gh.length && k.gh.every(g => !g.local) ? nuage() : '', va: 'clsva:' + k.u, prend: k.u, droite: boutonB('clsneuve:' + k.u, 'pen', L`Nouvelle discussion dans ${esc(k.n)}`) + boutonB('clsmenu:' + k.u, 'points', L`Options du classeur ${esc(k.n)}`) })
       + (replie(cle) ? l.filter(ouvert).map(c => un(c, { cls: 'cldans' })).join('') : passages(l) + avecGroupes(M.ordreFils(l.filter(c => !c.tache), a.ordrefil), un, k.u, { cls: 'cldans' }) || `<p class="soft cldans">${L`Pas encore de discussion.`}</p>`)).join('');
     function passages(l) { const t = l.filter(c => c.tache); if (!t.length) return ''; const b = 't:' + t[0].cl, f = plis()[b] !== 0; return `<div class="cldans"><div class="gpr" data-bloc="${c_(b)}"><button class="plie" data-a="clsplie:${c_(b)}:1" aria-expanded="${!f}" aria-label="${f ? L`Déplier ${L`Passages des tâches`}` : L`Replier ${L`Passages des tâches`}`}">${ic('next')}</button><b>${ic('horloge')}${L`Passages des tâches`}</b>${signe(resume(t))}<em>${t.length}</em></div></div>` + (f ? '' : bout(b, t.reverse(), c => un(c, { cls: 'cldans' }), 10)); }
-    // Hors des classeurs : le rangement d'avant, par dépôt ou à plat. Une collection choisie le cache, sauf ce qui attend la personne et la discussion ouverte.
-    const reste = tous.filter(c => !dans(c)), hors = col ? tous.filter(c => !(dans(c) && de(c.cl).col === col) && (ouvert(c) || M.attend(h.etat(c)))) : null;
-    if (hors) return blocs + (hors.length ? `<div class="gpr"><b>${L`Hors de cette collection`}</b></div>` + hors.reverse().map(c => un(c, {})).join('') : '');
-    const ep = reste.filter(c => c.ep).reverse(), libres = reste.filter(c => !c.ep), { haut, l } = rangs(M.ordreFils(libres.filter(c => !c.grp), a.ordrefil).reverse());
+    // Hors des classeurs : le rangement d'avant, par dépôt ou à plat.
+    const reste = tous.filter(c => !dans(c));
+    const ep = reste.filter(c => c.ep).reverse(), libres = reste.filter(c => !c.ep), vide = vu || M.filtree(a) ? '' : `<p class="soft">${L`Vos discussions apparaîtront ici.`}</p>`, { haut, l } = rangs(M.ordreFils(libres.filter(c => !c.grp), a.ordrefil).reverse());
     const epC = tous.filter(c => c.ep && dans(c)).reverse(), pins = [...ep, ...epC].sort((x, y) => (y.ts || 0) - (x.ts || 0));
     const pli = (b, nom, l, plus) => bloc(b, nom, l, plus) + bout(b, replie(b) ? l.filter(ouvert) : l, c => un(c, {}));
-    return (pins.length ? pli('ep', L`Épinglées`, pins) : '') + blocs + avecGroupes(libres.filter(c => c.grp).reverse(), un) + (haut.length ? pli('haut', L`En cours`, haut) : '')
-      + l.map(([k, x]) => a.aplat ? (classes.length ? `<div class="gpr"><b>${L`Sans classeur`}</b></div>` : '') + bout('plat', x, c => un(c, {}), 80) : pli('d:' + k, k ? esc(nomDuBloc(k, x[0].gh)) : L`Sans dépôt`, x, { avant: k && a.projs?.[k]?.i ? ic(a.projs[k].i) : '', apres: k && !x[0].gh.local ? nuage() : '', droite: teteDepot(k, x[0].gh) })).join('') || (M.filtree(a) ? '' : `<p class="soft">${L`Vos discussions apparaîtront ici.`}</p>`);
+    return ((pins.length ? pli('ep', L`Épinglées`, pins) : '') + blocs + avecGroupes(libres.filter(c => c.grp).reverse(), un) + (haut.length ? pli('haut', L`En cours`, haut) : '')
+      + l.map(([k, x]) => a.aplat ? (classes.length ? `<div class="gpr"><b>${L`Sans classeur`}</b></div>` : '') + bout('plat', x, c => un(c, {}), 80) : pli('d:' + k, k ? esc(nomDuBloc(k, x[0].gh)) : L`Sans dépôt`, x, { avant: k && a.projs?.[k]?.i ? ic(a.projs[k].i) : '', apres: k && !x[0].gh.local ? nuage() : '', droite: teteDepot(k, x[0].gh) })).join('') || vide) + ailleurs;
   }
   /** Ce qui attend la personne, tous classeurs confondus, le plus pressant d'abord. Puis ce qui est fini et pas encore lu, et ce qui travaille. */
   function aVous(tous, un) {
@@ -79,27 +81,30 @@ export function classeursWb(o, E, h) {
   }
   const combien = tous => tous.filter(c => M.attend(h.etat(c))).length;
   /** Au-dessus de la liste : la collection, puis les deux vues et le bouton de rangement. */
+  /** Ce que le menu montre : `{ k }` un classeur, `{ col }` une collection, `{ sans }` ce qui n'est dans aucun classeur, `{}` tout. Un choix qui n'existe plus ne compte pas. */
+  const portee = () => { const a = regl(), k = a.clf && a.clf !== '-' ? de(a.clf) : null; return k?.who === S().cur ? { k } : !miens().length ? {} : a.clf === '-' ? { sans: 1 } : !a.clf && M.collections(S()).includes(a.col) ? { col: a.col } : {}; };
+  /** Sous la recherche, une seule ligne : ce que le menu montre, et ce qui attend la personne. */
   const enTete = tous => {
-    const a = regl(), n = combien(tous), cols = M.collections(S()), v = a.vue === 'vous' ? 'vous' : '';
-    return (cols.length ? `<div class="clcol"><select data-clcol aria-label="${L`Collection`}"><option value="">${L`Toutes les collections`}</option>${cols.map(x => `<option value="${esc(x)}" ${a.col === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></div>` : '')
-      + `<div class="clvues"><div class="seg" role="group" aria-label="${L`Vue du menu`}"><button data-a="clsvue:" aria-pressed="${!v}">${L`Discussions`}</button><button data-a="clsvue:vous" aria-pressed="${!!v}">${L`À vous`}${n ? ` <i class="clatt">${n}</i>` : ''}</button></div><button class="sq0" data-a="clsplus" aria-haspopup="menu" aria-label="${L`Ajouter`}" title="${L`Ajouter`}">${ic('plus')}</button></div>`;
+    const a = regl(), n = combien(tous), v = a.vue === 'vous', p = portee(), t = p.k ? p.k.n : p.col || (p.sans ? L`Sans classeur` : L`Classeurs`);
+    return `<div class="clvues"><button class="clou${p.k || p.col || p.sans ? ' choisi' : ''}" data-a="clsou" aria-haspopup="menu" title="${L`Choisir ce que le menu montre`}">${p.k ? pastille(p.k) : ic(p.sans ? 'chat' : 'valise')}<b>${esc(t)}</b>${ic('next')}</button><button class="clav" data-a="clsvue:${v ? '' : 'vous'}" aria-pressed="${v}" title="${L`Ce qui attend une réponse de vous`}">${L`À vous`}${n ? `<i class="clatt">${n}</i>` : ''}</button></div>`;
   };
 
   /** Le bouton du rangement et des filtres, à côté de la recherche. Un point dit qu'un filtre est choisi. */
-  const bouton = () => `<button class="${M.filtree(regl()) ? 'actif' : ''}" data-a="clsranger" aria-haspopup="menu" aria-label="${L`Ranger et filtrer le menu`}" title="${L`Ranger et filtrer le menu`}">${ic('filtre')}</button>`;
+  const bouton = () => `<button class="${M.filtree(regl()) ? 'actif' : ''}" data-a="clsranger" aria-haspopup="menu" aria-label="${L`Affichage du menu`}" title="${L`Affichage du menu`}">${ic('filtre')}</button>`;
   /** Les archivées, repliées tout en bas du menu : on en revient d'un clic. */
   const bas = (l, un) => { if (!l.length) return ''; const f = plis().ar !== 0; return `<button class="clar" data-a="clsplie:ar:1" aria-expanded="${!f}"><b>${L`Archivées`}</b><em>${l.length}</em>${ic('next')}</button>${f ? '' : `<div class="thr">${bout('ar', [...l].reverse(), c => un(c, {}))}</div>`}`; };
   const CHOIX = () => { const a = regl(); return [
     [L`Ranger`, [
-      ['par', L`Blocs`, a.sanscl ? a.aplat ? 'plat' : 'depot' : '', [['', L`Par classeur`], ['depot', L`Par dépôt`], ['plat', L`À plat`]]],
-      ['ordre', L`Ordre des blocs`, a.ordre || '', [['', L`Dernier message`], ['nom', L`Nom`], ['main', L`À la main, en les glissant`]]],
+      ['par', L`Grouper par`, a.sanscl ? a.aplat ? 'plat' : 'depot' : '', [['', L`Classeur`], ['depot', L`Dépôt`], ['plat', L`Aucun groupe`]]],
+      ['ordre', L`Ordre des blocs`, a.ordre || '', [['', L`Dernier message`], ['nom', L`Nom`], ['main', L`À la main`]]],
       ['fils', L`Ordre des discussions`, a.ordrefil || '', [['', L`Dernière ouverte`], ['cree', L`Date de création`], ['nom', L`Nom`]]],
       ['lignes', L`Lignes`, a.lignes || '', [['', L`Compactes`], ['det', L`Détaillées`]]]]],
     [L`Montrer`, [
       ['fet', L`État`, a.fet || '', [['', L`Tous`], ['vous', L`Vous attendent`], ['nlu', L`Pas encore lues`], ['run', L`Au travail`], ['pr', L`Avec une pull request ouverte`]]],
       ...PONT ? [['fou', L`Environnement`, a.fou || '', [['', L`Tous`], ['ici', L`Cet ordinateur`], ['gh', 'GitHub']]]] : [],
-      ['fde', L`Dernier message`, String(a.fde || ''), [['', L`Toutes les dates`], ['1', L`24 heures`], ['7', L`7 jours`], ['30', L`30 jours`]]]]]]; };
-  const reglages = () => CHOIX().map(([t, l]) => `<p>${t}</p>${l.map(([k, n, v, o]) => `<label><span>${n}</span><select data-clrg="${k}">${o.map(([x, d]) => `<option value="${x}" ${x === v ? 'selected' : ''}>${d}</option>`).join('')}</select></label>`).join('')}`).join('<hr>') + (M.filtree(regl()) ? `<button data-a="clstout">${L`Tout montrer`}</button>` : '');
+      ['fde', L`Dernier message`, String(a.fde || ''), [['', L`Depuis toujours`], ['1', L`24 heures`], ['7', L`7 jours`], ['30', L`30 jours`]]]]]]; };
+  const RANGE = ['sanscl', 'aplat', 'ordre', 'ordrefil', 'lignes', 'fet', 'fou', 'fde'];
+  const reglages = () => CHOIX().map(([t, l]) => `<p>${t}</p>${l.map(([k, n, v, o]) => `<label${v ? ' class="change"' : ''}><span>${n}</span><select data-clrg="${k}">${o.map(([x, d]) => `<option value="${x}" ${x === v ? 'selected' : ''}>${d}</option>`).join('')}</select></label>`).join('')}`).join('<hr>') + `<hr>${M.filtree(regl()) ? `<button data-a="clstout">${L`Tout montrer`}</button>` : ''}<button data-a="clsremet" ${RANGE.some(k => regl()[k]) ? '' : 'disabled'}>${L`Revenir à l’affichage de départ`}</button>`;
   function regler(k, v) {
     const a = regl(), pose = (c, v) => { if (v) a[c] = v; else delete a[c]; };
     if (k === 'par') { pose('sanscl', !!v); if (v === 'plat') a.aplat = true; else if (v === 'depot') delete a.aplat; }
@@ -107,6 +112,9 @@ export function classeursWb(o, E, h) {
     else pose(k === 'fils' ? 'ordrefil' : k, k === 'fde' ? +v : v);
   }
   document.addEventListener('change', e => { const k = e.target.dataset?.clrg; if (!k) return; regler(k, e.target.value); draw(1); const z = D.querySelector('.clran0'); if (z) { z.innerHTML = reglages(); z.querySelector(`[data-clrg="${k}"]`)?.focus(); } });
+  // La liste des classeurs se resserre pendant qu'on écrit ; Entrée prend le premier.
+  document.addEventListener('input', e => { if (e.target.id !== 'clsouq') return; const k = plat(e.target.value.trim()); D.querySelectorAll('.clou0 button').forEach(b => { b.hidden = !!k && !plat(b.querySelector('span').textContent).includes(k); }); });
+  document.addEventListener('keydown', e => { if (e.target.id === 'clsouq' && e.key === 'Enter') { e.preventDefault(); D.querySelector('.clou0 button:not([hidden])')?.click(); } });
   // Clic droit (ou la touche du menu) sur une ligne ou un classeur : ses options, sous la main.
   document.addEventListener('contextmenu', e => {
     const z = o.wb() && e.target.closest?.('nav.side'); if (!z) return; const l = e.target.closest('[data-a^="open:"]'), b = e.target.closest('.clb'); if (!l && !b) return; e.preventDefault();
@@ -124,7 +132,7 @@ export function classeursWb(o, E, h) {
     if (t.b === b || !b.startsWith('c:')) return; a.main = M.placer(montres(), t.b, b); a.ordre = 'main'; draw(1);
   });
   const montres = () => { const a = regl(); return M.ordonner(miens().map(k => ({ cle: 'c:' + k.u, n: k.n, ep: k.ep, le: dernier(fils(k)) || k.id })), a.ordre, a.main).map(x => x.cle); };
-  document.addEventListener('change', e => { const z = e.target; if (z.matches?.('[data-clcol]')) { const a = regl(); if (z.value) a.col = z.value; else delete a.col; draw(1); } else if (z.matches?.('[data-clr]')) { const k = de(S().clo); if (!k) return; if (z.value) k[z.dataset.clr] = z.value; else delete k[z.dataset.clr]; draw(1); } });
+  document.addEventListener('change', e => { const z = e.target; if (z.matches?.('[data-clr]')) { const k = de(S().clo); if (!k) return; if (z.value) k[z.dataset.clr] = z.value; else delete k[z.dataset.clr]; draw(1); } });
 
   // ---------- Où part une nouvelle discussion ----------
   const chat = () => S().v === 'chat' ? conv() : null, ici = () => { const c = chat(); return c ? de(c.cl) : S().v === 'home' ? de(o.atl().lieu(1)?.cl) : null; };
@@ -288,16 +296,23 @@ export function classeursWb(o, E, h) {
     // Une seule petite fenêtre : comment le menu est rangé, et ce qu'il montre. Elle reste ouverte, le menu change derrière.
     clsranger() {
       const r = document.querySelector('[data-a="clsranger"]')?.getBoundingClientRect();
-      dlg(`<h1 id="dt" class="sr">${L`Ranger et filtrer le menu`}</h1><div class="clran0">${reglages()}</div>`, 'menu clran');
+      dlg(`<h1 id="dt" class="sr">${L`Affichage du menu`}</h1><div class="clran0">${reglages()}</div>`, 'menu clran');
       if (r) { D.style.left = Math.max(8, Math.min(r.left, innerWidth - D.offsetWidth - 8)) + 'px'; D.style.top = Math.max(8, Math.min(r.bottom + 6, innerHeight - D.offsetHeight - 8)) + 'px'; }
     },
     clstout() { const a = regl(); for (const k of ['fet', 'fou', 'fde']) delete a[k]; if (D.open) shut(); draw(1); },
-    /** Ce qui s'ajoute au menu, sous un seul « + ». */
-    clsplus() {
-      const r = document.querySelector('[data-a="clsplus"]')?.getBoundingClientRect(), un = (x, i, t) => `<button data-a="${x}">${ic(i)}<span>${t}</span></button>`;
-      dlg(`<h1 id="dt" class="sr">${L`Ajouter`}</h1>${un('go:home', 'pen', L`Nouvelle discussion`)}${un('clsneuf', 'valise', L`Nouveau classeur`)}${PONT ? un('atdossier', 'dossier', L`Ouvrir un dossier`) : ''}${un('projetsgh', 'nuage', L`Dépôt GitHub`)}`, 'menu');
-      if (r) { D.style.left = Math.max(8, Math.min(r.left, innerWidth - D.offsetWidth - 8)) + 'px'; D.style.top = r.bottom + 6 + 'px'; }
+    clsremet() { const a = regl(); for (const k of RANGE) delete a[k]; draw(1); const z = D.querySelector('.clran0'); if (z) z.innerHTML = reglages(); },
+    /** Ce que le menu montre. Une liste où chercher : tout, ce qui n'est dans aucun classeur, une collection, un classeur. En dessous, ce qu'on peut ajouter. */
+    clsou() {
+      const r = document.querySelector('[data-a="clsou"]')?.getBoundingClientRect(), p = portee(), cl = [...miens()].sort((x, y) => x.n.localeCompare(y.n)), tout = !p.k && !p.col && !p.sans;
+      const un = (x, av, t, la, ap = '') => `<button data-a="${x}" role="menuitemradio" aria-checked="${!!la}">${av}<span>${t}</span>${ap}${la ? ic('ok') : ''}</button>`, plus = (x, i, t) => `<button data-a="${x}">${ic(i)}<span>${t}</span></button>`;
+      dlg(`<h1 id="dt" class="sr">${L`Choisir ce que le menu montre`}</h1>${cl.length > 6 ? `<div class="find">${ic('loupe')}<input id="clsouq" type="search" placeholder="${L`Rechercher un classeur`}" aria-label="${L`Rechercher un classeur`}"></div>` : ''}<div class="clou0" role="group">${un('clsporte', ic('valise'), cl.length ? L`Tous les classeurs` : L`Toutes les discussions`, tout)}${cl.length ? un('clsporte:sans', ic('chat'), L`Sans classeur`, p.sans) : ''}`
+        + M.collections(S()).map(x => un('clsporte:col:' + c_(x), ic('tuiles'), esc(x), p.col === x, `<small>${L`Collection`}</small>`)).join('')
+        + cl.map(k => { const n = combien(fils(k).filter(c => !h.rangee(c))); return un('clsporte:k:' + k.u, pastille(k), esc(k.n), p.k === k, n ? `<i class="clatt">${n}</i>` : ''); }).join('')
+        + `</div><hr>${plus('clsneuf', 'plus', L`Nouveau classeur`)}${PONT ? plus('atdossier', 'dossier', L`Ouvrir un dossier`) : ''}${plus('projetsgh', 'nuage', L`Dépôt GitHub`)}`, 'menu clran clou');
+      if (r) { D.style.left = Math.max(8, Math.min(r.left, innerWidth - D.offsetWidth - 8)) + 'px'; D.style.top = Math.max(8, Math.min(r.bottom + 6, innerHeight - D.offsetHeight - 8)) + 'px'; }
+      D.querySelector('#clsouq')?.focus();
     },
+    clsporte(t = '', v = '') { const a = regl(); delete a.clf; delete a.col; if (t === 'k') a.clf = v; else if (t === 'sans') a.clf = '-'; else if (t === 'col') a.col = d_(v); delete a.vue; montrer(); },
     clspar(v = '') { regler('par', v); montrer(); }, clsordre(v = '') { regler('ordre', v); montrer(); }, clsfils(v = '') { regler('fils', v); montrer(); },
 
     // Créer, changer, supprimer
