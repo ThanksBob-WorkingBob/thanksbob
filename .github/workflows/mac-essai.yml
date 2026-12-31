@@ -3,7 +3,7 @@ name: Essai Mac provisoire
 on:
   push:
     branches: [claude/epic-wright-66h3u3]
-    paths: ['apple/**', '.github/workflows/mac-essai.yml']
+    paths: ['apple/**', '!apple/photos-site/**', '.github/workflows/mac-essai.yml']
 concurrency: { group: "mac-essai-${{ github.sha }}", cancel-in-progress: false }
 jobs:
   mac:
