@@ -11,7 +11,7 @@ import SwiftUI
 extension UUID { var mot: String { uuidString.lowercased() } }
 
 extension Chantier {
-    private func gh(_ k: Classeur) -> J { let o = origines; return .liste(k.aDire(k.depots.compactMap { o[$0] }).map { .plein([("d", .texte($0.d)), ("b", $0.b.map(J.texte))]) }) }
+    private func gh(_ k: Classeur) -> J { let o = origines; return .liste(k.aDire(k.depots.compactMap { o[$0] }, branches: branchesLoin).map { .plein([("d", .texte($0.d)), ("b", $0.b.map(J.texte))]) }) }
     private func souvenirs(_ k: Classeur) -> [J] { etat.donnees.souvenirs.filter { $0.classeur == k.id }.map { ["u": .texte($0.id.mot), "t": .texte($0.texte)] } }
     private func poserSouvenirs(_ k: UUID, _ l: [J]) {
         let r = l.compactMap { m in m["t"]?.string.map { t in var s = Souvenir(id: UUID(uuidString: m.u) ?? UUID(), texte: t); s.classeur = k; return s } }
@@ -34,7 +34,7 @@ extension Chantier {
             if classeur(id) == nil { var k = Classeur(nom: "", couleur: "bleu"); k.id = id; donnees.classeurs = classeurs + [k] }
             changerClasseur(id) { k in
                 k.nom = j["n"]?.string ?? k.nom; k.icone = j["i"]?.string ?? k.icone; k.couleur = j["k"]?.string ?? k.couleur; k.instructions = Self.textes(j["c"]); k.refusees = j["ref"].map(Self.textes); k.sansGeneraux = j["sansmem"].map { $0 != .nul && $0 != .vrai(false) } == true ? true : nil; k.collection = j["col"]?.string
-                k.recevoir(Self.lointains(j["gh"]), ici: o)
+                k.recevoir(Self.lointains(j["gh"]), ici: o, loin: sansDossiers)
                 if let p = j["pt"], let i = p["id"]?.string, let c = p["cle"]?.string { if k.partage?.id != i { k.partage = .init(id: i, cle: c, droit: "lire") } } else { k.partage = nil }
             }
             poserSouvenirs(id, j["m"]?.array ?? [])
@@ -61,7 +61,7 @@ extension Chantier {
     /// Remet le résultat dans le classeur. Vrai si les instructions ont changé.
     func recevoir(_ r: Paquet, _ id: UUID) -> Bool {
         guard let k = classeur(id) else { return false }; let avant = paquet(k); guard avant.marques != r.marques else { return false }; let o = origines
-        changerClasseur(id) { k in k.nom = r.cls["n"]?.string ?? k.nom; k.icone = r.cls["i"]?.string ?? k.icone; k.couleur = r.cls["k"]?.string ?? k.couleur; k.instructions = Self.textes(r.cls["c"]); k.recevoir(Self.lointains(r.cls["gh"]), ici: o) }
+        changerClasseur(id) { k in k.nom = r.cls["n"]?.string ?? k.nom; k.icone = r.cls["i"]?.string ?? k.icone; k.couleur = r.cls["k"]?.string ?? k.couleur; k.instructions = Self.textes(r.cls["c"]); k.recevoir(Self.lointains(r.cls["gh"]), ici: o, loin: sansDossiers) }
         poserSouvenirs(id, r.mem)
         let la = Set(r.f.map(\.u)), partis = Set(avant.f.map(\.u)); var f = (k.fichiers ?? []).filter { $0.image == true || !partis.contains($0.id.mot) || la.contains($0.id.mot) }
         for z in r.f where !f.contains(where: { $0.id.mot == z.u.lowercased() }) { guard let u = UUID(uuidString: z.u), let t = z["t"]?.string else { continue }; var x = Classeur.Fichier(n: Classeur.nomLibre(f, z["n"]?.string ?? "?"), t: t.count); x.id = u; try? FichiersClasseur.garder(x, Data(t.utf8)); f.append(x) }

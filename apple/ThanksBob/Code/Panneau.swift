@@ -177,7 +177,7 @@ struct ModificationsVue: View {
         if let f = c.fil, !f.attente.isEmpty {
             ScrollView { VStack(alignment: .leading, spacing: 10) { Text(L("Proposé par Bob, pas encore écrit")).foregroundStyle(Palette.doux); ForEach(f.attente.keys.sorted(), id: \.self) { p in LigneMenu("doc", p, action: { Task { await c.montrer(p) } }) { Text(L("à relire")).foregroundStyle(Palette.vert).font(.wb(size: 11)) } } }.padding(14) }
             Spacer(minLength: 0); Trait()
-            HStack { Button(L("Écrire dans les fichiers")) { Task { await c.accepter(f.id) } }.buttonStyle(Premier()); Button(L("Tout annuler")) { c.refuser(f.id) }.buttonStyle(Second()); Spacer() }.padding(10).disabled(c.occupe(f.id))
+            Souple { GarderVue(fil: f); Button(L("Tout annuler")) { c.refuser(f.id) }.buttonStyle(Second()) }.frame(maxWidth: .infinity, alignment: .leading).padding(10).disabled(c.occupe(f.id))
         } else if let g = c.git {
             if let f = c.fil, c.lieux(f).count > 1 { HStack { ForEach(c.lieux(f), id: \.projet.id) { x in Onglet(titre: x.projet.nom, actif: c.projetGit?.id == x.projet.id) { c.depotGit = x.projet.id; ouverts = [:]; Task { await c.relireGit() } } }; Spacer() }.padding(.horizontal, 10).padding(.top, 8) }
             HStack {
@@ -209,7 +209,7 @@ struct ModificationsVue: View {
                 HStack { TextField(L("Qu’est-ce qui a changé ?"), text: $message).textFieldStyle(.plain).padding(.horizontal, 10).frame(height: 34).cadre(Palette.champ, coins: 8); Bouton("wand.and.sparkles", L("Écrire le message avec l’IA")) { attend = true; Task { if let t = await c.rediger() { message = t }; attend = false } }.disabled(attend || c.petite == nil); Button(L("Enregistrer une version")) { attend = true; Task { if await c.version(message) { message = ""; ouverts = [:] }; attend = false } }.buttonStyle(Premier()).disabled(attend || message.trimmingCharacters(in: .whitespaces).isEmpty) }.padding(10)
             }
         } else {
-            Text(c.projet == nil ? L("Ouvrez un dépôt pour voir ses modifications.") : L("Ce dépôt n’utilise pas Git, ou Git n’est pas installé.")).foregroundStyle(Palette.doux).multilineTextAlignment(.center).padding(24).frame(maxWidth: .infinity, maxHeight: .infinity)
+            Text(c.projet == nil ? L("Ouvrez un dépôt pour voir ses modifications.") : c.projetGit?.loin != nil ? L("Rien à enregistrer sur GitHub. Ce que l’IA propose s’affichera ici.") : L("Ce dépôt n’utilise pas Git, ou Git n’est pas installé.")).foregroundStyle(Palette.doux).multilineTextAlignment(.center).padding(24).frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
     private func basculer(_ x: EtatGit.F) {

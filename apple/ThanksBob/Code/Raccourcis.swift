@@ -102,7 +102,7 @@ extension Chantier {
         case "capture": Task { await capturer() }
         case "video": filmer()
         case "concours": if projet != nil, !occupe(fil?.id) { concours = true }
-        case "acces": if let p = projet, !occupe(fil?.id) { changerAcces(p) }
+        case "acces": if let p = projet, p.loin == nil, !occupe(fil?.id) { changerAcces(p) }
         case "effortplus", "effortmoins":
             guard let x = ia else { return }; let l = efforts(x); guard let i = l.firstIndex(of: effort(x)), l.indices.contains(i + (k == "effortplus" ? 1 : -1)) else { return }
             let e = l[i + (k == "effortplus" ? 1 : -1)]; donnees.efforts[x.id] = e; annonce = L("Réflexion : \(e.nom)")
@@ -120,7 +120,7 @@ extension Chantier {
         case "fautes": if let f = fautes.values.flatMap({ $0 }).first { montrer(.fichiers); Task { await montrer(f.p, ligne: f.l) } } else { annonce = L("Aucune erreur connue.") }
         case "rouvrir": if let p = fermes.popLast() { Task { await montrer(p) } }
         case "fermer": if let a = actif { fermer(a) }
-        case "explorer": if let p = projet { NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: p.chemin) }
+        case "explorer": if let x = projet?.loin { if let u = URL(string: "https://github.com/" + x.d) { NSWorkspace.shared.open(u) } } else if let p = projet { NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: p.chemin) }
         case "jeu": var x = donnees.couleurs ?? Couleurs(); x.jeu = Palette.t.clair ? .sombre : .clair; donnees.couleurs = x
         case "themesuiv": var x = donnees.couleurs ?? Couleurs(); let l = Teintes.themes.map(\.id); x.theme = l[((l.firstIndex(of: x.theme) ?? -1) + 1) % l.count]; donnees.couleurs = x
         case "zoomplus": aise.taille = min(160, (aise.taille ?? 100) + 10)

@@ -7593,5 +7593,159 @@
   "Was wirklich ausgeführt wird:",
   "実際に実行される内容：",
   "실제로 실행될 내용:"
+ ],
+ "Sur GitHub": [
+  "On GitHub",
+  "En GitHub",
+  "Auf GitHub",
+  "GitHub上",
+  "GitHub에 있음"
+ ],
+ "C’est enregistré sur GitHub.": [
+  "It’s saved on GitHub.",
+  "Se ha guardado en GitHub.",
+  "Es ist auf GitHub gespeichert.",
+  "GitHubに保存しました。",
+  "GitHub에 저장했어요."
+ ],
+ "La proposition est sur GitHub. Le dépôt changera quand vous l’accepterez.": [
+  "The proposal is on GitHub. The repository will change once you accept it.",
+  "La propuesta está en GitHub. El repositorio cambiará cuando la acepte.",
+  "Der Vorschlag ist auf GitHub. Das Repository ändert sich, sobald Sie ihn annehmen.",
+  "提案をGitHubに送りました。承認するとリポジトリが変わります。",
+  "제안을 GitHub에 올렸어요. 승인하면 저장소가 바뀌어요."
+ ],
+ "Voir la modification": [
+  "See the change",
+  "Ver el cambio",
+  "Änderung ansehen",
+  "変更を見る",
+  "변경 보기"
+ ],
+ "Relire et accepter": [
+  "Review and accept",
+  "Revisar y aceptar",
+  "Prüfen und annehmen",
+  "確認して承認",
+  "확인하고 승인"
+ ],
+ "Quelqu’un a modifié %@ entre-temps. Annulez, puis redemandez la modification.": [
+  "Someone has changed %1$@ in the meantime. Cancel, then ask for the change again.",
+  "Alguien ha modificado %1$@ mientras tanto. Anule y vuelva a pedir el cambio.",
+  "Jemand hat %1$@ inzwischen geändert. Verwerfen Sie die Änderung und bitten Sie erneut darum.",
+  "その間に誰かが%1$@を変更しました。取り消してから、もう一度頼んでください。",
+  "그사이 누군가 %1$@을(를) 바꿨어요. 취소한 뒤 다시 부탁하세요."
+ ],
+ "Enregistrer sur GitHub": [
+  "Save to GitHub",
+  "Guardar en GitHub",
+  "Auf GitHub speichern",
+  "GitHubに保存",
+  "GitHub에 저장"
+ ],
+ "Enregistrer sur GitHub ?": [
+  "Save to GitHub?",
+  "¿Guardar en GitHub?",
+  "Auf GitHub speichern?",
+  "GitHubに保存しますか？",
+  "GitHub에 저장할까요?"
+ ],
+ "Ce qui change": [
+  "What changes",
+  "Qué cambia",
+  "Was sich ändert",
+  "変更内容",
+  "바뀌는 내용"
+ ],
+ "Enregistrer directement": [
+  "Save directly",
+  "Guardar directamente",
+  "Direkt speichern",
+  "直接保存",
+  "바로 저장"
+ ],
+ "Proposer": [
+  "Propose",
+  "Proponer",
+  "Vorschlagen",
+  "提案する",
+  "제안하기"
+ ],
+ "Ouvrir %@": [
+  "Open %1$@",
+  "Abrir %1$@",
+  "%1$@ öffnen",
+  "%1$@ を開く",
+  "%1$@ 열기"
+ ],
+ "Ses discussions seront supprimées. Le dépôt reste sur GitHub.": [
+  "Its chats will be deleted. The repository stays on GitHub.",
+  "Sus conversaciones se eliminarán. El repositorio sigue en GitHub.",
+  "Die Chats werden gelöscht. Das Repository bleibt auf GitHub.",
+  "会話は削除されます。リポジトリはGitHubに残ります。",
+  "대화가 삭제됩니다. 저장소는 GitHub에 그대로 남습니다."
+ ],
+ "Un dépôt GitHub, sans le copier": [
+  "A GitHub repository, without copying it",
+  "Un repositorio de GitHub, sin copiarlo",
+  "Ein GitHub-Repository, ohne Kopie",
+  "GitHubのリポジトリ（コピーなし）",
+  "복사하지 않고 GitHub 저장소 사용"
+ ],
+ "L’IA lit et modifie ce dépôt directement sur GitHub, sans dossier sur votre Mac.": [
+  "The AI reads and edits this repository directly on GitHub, without a folder on your Mac.",
+  "La IA lee y modifica este repositorio directamente en GitHub, sin carpeta en tu Mac.",
+  "Die KI liest und ändert dieses Repository direkt auf GitHub, ohne Ordner auf Ihrem Mac.",
+  "AIはこのリポジトリをGitHub上で直接読み書きします。Macにフォルダは作りません。",
+  "AI가 Mac에 폴더 없이 GitHub에서 이 저장소를 직접 읽고 수정합니다."
+ ],
+ "À enregistrer sur GitHub": [
+  "To be saved to GitHub",
+  "Pendiente de guardar en GitHub",
+  "Noch auf GitHub zu speichern",
+  "GitHubへの保存待ち",
+  "GitHub에 저장 대기 중"
+ ],
+ "Ce dépôt est sur GitHub, sans dossier sur ce Mac. Clonez-le pour faire cela ici.": [
+  "This repository is on GitHub, without a folder on this Mac. Clone it to do this here.",
+  "Este repositorio está en GitHub, sin carpeta en este Mac. Clónalo para hacer esto aquí.",
+  "Dieses Repository liegt auf GitHub, ohne Ordner auf diesem Mac. Klonen Sie es, um das hier zu tun.",
+  "このリポジトリはGitHub上にあり、このMacにはフォルダがありません。ここで行うにはクローンしてください。",
+  "이 저장소는 GitHub에 있고 이 Mac에는 폴더가 없습니다. 여기서 하려면 클론하세요."
+ ],
+ "Cloner %@": [
+  "Clone %@",
+  "Clonar %@",
+  "%@ klonen",
+  "%@をクローン",
+  "%@ 클론"
+ ],
+ "« Proposer » crée une pull request : le dépôt ne change pas avant votre accord sur GitHub.": [
+  "“Propose” creates a pull request: the repository does not change until you accept it on GitHub.",
+  "«Proponer» crea una pull request: el repositorio no cambia hasta que la aceptes en GitHub.",
+  "„Vorschlagen“ erstellt einen Pull Request: Das Repository ändert sich erst mit Ihrer Zustimmung auf GitHub.",
+  "「提案」はプルリクエストを作成します。GitHubで承認するまでリポジトリは変わりません。",
+  "‘제안’은 풀 리퀘스트를 만듭니다. GitHub에서 승인하기 전에는 저장소가 바뀌지 않습니다."
+ ],
+ "Le copier dans un dossier de ce Mac": [
+  "Copy it to a folder on this Mac",
+  "Copiarlo en una carpeta de este Mac",
+  "In einen Ordner auf diesem Mac kopieren",
+  "このMacのフォルダにコピー",
+  "이 Mac의 폴더에 복사"
+ ],
+ "Travailler dessus directement sur GitHub, sans le copier": [
+  "Work on it directly on GitHub, without copying it",
+  "Trabajar en él directamente en GitHub, sin copiarlo",
+  "Direkt auf GitHub daran arbeiten, ohne Kopie",
+  "コピーせずGitHub上で直接作業",
+  "복사하지 않고 GitHub에서 바로 작업"
+ ],
+ "Rien à enregistrer sur GitHub. Ce que l’IA propose s’affichera ici.": [
+  "Nothing to save to GitHub. What the AI proposes will appear here.",
+  "Nada que guardar en GitHub. Lo que proponga la IA aparecerá aquí.",
+  "Nichts auf GitHub zu speichern. Vorschläge der KI erscheinen hier.",
+  "GitHubに保存するものはありません。AIの提案はここに表示されます。",
+  "GitHub에 저장할 것이 없습니다. AI의 제안이 여기에 표시됩니다."
  ]
 }

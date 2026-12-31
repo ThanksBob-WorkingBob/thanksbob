@@ -77,12 +77,15 @@ extension Chantier {
     func garderPoint(_ f: Fil, _ m: UUID) async {
         var l: [String: String] = [:]
         for (_, p) in lieux(f) { if let n: String = try? await Liaison.commune.faire(.point(p.chemin), String?.self) { l[p.id.uuidString] = n } }
-        if !l.isEmpty { changer(f.id) { g in if let i = g.messages.firstIndex(where: { $0.id == m }) { g.messages[i].points = l } } }
+        // Dans un dépôt GitHub sans dossier, seul ce qui attend peut changer : on le garde tel quel, s'il n'est pas énorme.
+        let loin = lieux(f).contains { $0.projet.loin != nil } ? filDe(f.id)?.attente.filter { loinDe($0.key, f) != nil } : nil, garde = loin.flatMap { $0.values.reduce(0) { $0 + ($1.h?.count ?? 0) } < 200_000 ? $0 : nil }
+        if !l.isEmpty || garde != nil { changer(f.id) { g in if let i = g.messages.firstIndex(where: { $0.id == m }) { g.messages[i].points = l; g.messages[i].pointsGH = garde } } }
     }
     func voirRetour(_ id: UUID, _ m: MessageCode) async {
         guard let f = donnees.fils.first(where: { $0.id == id }), let k = m.points, !occupe(id) else { return }
         var l: [Retour.F] = []
         do { for (pre, p) in lieux(f) { if let n = k[p.id.uuidString] { let r: [EtatGit.F] = try await Liaison.commune.faire(.pointVoir(p.chemin, n)); l += r.map { .init(e: $0.e, p: pre + $0.p) } } } } catch { return dire(error) }
+        if let g = m.pointsGH { let a = f.attente.filter { loinDe($0.key, f) != nil }; l += Set(a.keys).union(g.keys).filter { a[$0] != g[$0] }.sorted().map { .init(e: "M", p: $0) } }
         retour = Retour(fil: id, message: m.id, l: l)
     }
     /// Remet les fichiers comme avant un message. `reprendre` : la discussion repart aussi de là.
@@ -98,7 +101,7 @@ extension Chantier {
             for (_, p) in lieux(f) { if let n = k[p.id.uuidString] { let a: String = try await Liaison.commune.faire(.pointVa(p.chemin, n)); avant.append((p.chemin, a)) } }
         } catch { await remettre(); return dire(error) }
         changer(r.fil) { g in
-            g.attente = [:]
+            g.attente = f.messages[i].pointsGH ?? [:]
             if reprendre { g.messages.removeSubrange(i...); if (g.resumeA ?? 0) > i { g.resume = nil; g.resumeA = nil }; g.contexte = nil } else { for j in g.messages.indices where j > i && g.messages[j].suite != nil { g.messages[j].suite = .annule; g.messages[j].avant = nil } }
         }
         if reprendre { NotificationCenter.default.post(name: .reprendre, object: f.messages[i].texte) }

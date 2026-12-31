@@ -107,7 +107,7 @@ extension Chantier {
     }
     private func classeurSauve(_ k: Classeur) -> J {
         .plein([("cle", .texte(k.id.mot)), ("nom", .texte(k.nom)), ("icone", .texte(k.icone)), ("couleur", .texte(k.couleur)), ("collection", k.collection.map(J.texte)), ("archive", k.archive == true ? true : nil), ("instructions", .liste(k.instructions.map(J.texte))),
-            ("souvenirs", .liste(etat.donnees.souvenirs.filter { $0.classeur == k.id }.map { .texte($0.texte) })), ("depots", .liste(k.aDire(k.depots.compactMap { origines[$0] }).map { .plein([("depot", .texte($0.d)), ("branche", $0.b.map(J.texte))]) }))])
+            ("souvenirs", .liste(etat.donnees.souvenirs.filter { $0.classeur == k.id }.map { .texte($0.texte) })), ("depots", .liste(k.aDire(k.depots.compactMap { origines[$0] }, branches: branchesLoin).map { .plein([("depot", .texte($0.d)), ("branche", $0.b.map(J.texte))]) }))])
     }
     /// Les classeurs du fichier qui ne sont pas déjà ici, avec leurs souvenirs. Un dépôt GitHub déjà ouvert sur ce Mac s'y rattache tout seul.
     func relireClasseurs(_ j: J) -> [(k: Classeur, souvenirs: [String])] {
@@ -115,7 +115,7 @@ extension Chantier {
             guard let n = x["nom"]?.string, !n.trimmingCharacters(in: .whitespaces).isEmpty, let id = x["cle"]?.string.flatMap(UUID.init(uuidString:)), classeur(id) == nil else { return nil }
             var k = Classeur(nom: n, icone: x["icone"]?.string.flatMap { Classeur.icones.contains($0) ? $0 : nil }, couleur: x["couleur"]?.string.flatMap { Classeur.couleurs.contains($0) ? $0 : nil } ?? Classeur.couleurs[0]); k.id = id
             k.collection = x["collection"]?.string.map { String($0.prefix(40)) }; if x["archive"]?.bool == true { k.archive = true }; for t in x["instructions"]?.array ?? [] { if let t = t.string { k.instruire(t) } }
-            k.recevoir((x["depots"]?.array ?? []).prefix(Classeur.depotsMax).compactMap { d in d["depot"]?.string.flatMap { $0.range(of: #"^[\w.-]+/[\w.-]+$"#, options: .regularExpression) == nil ? nil : .init(d: $0, b: d["branche"]?.string) } }, ici: origines)
+            k.recevoir((x["depots"]?.array ?? []).prefix(Classeur.depotsMax).compactMap { d in d["depot"]?.string.flatMap { $0.range(of: #"^[\w.-]+/[\w.-]+$"#, options: .regularExpression) == nil ? nil : .init(d: $0, b: d["branche"]?.string) } }, ici: origines, loin: sansDossiers)
             return (k, (x["souvenirs"]?.array ?? []).prefix(500).compactMap { $0.string.map { String($0.prefix(500)) } }.filter { !$0.isEmpty })
         }
     }

@@ -89,12 +89,13 @@ struct ClasseurVue: View {
                 ForEach(Array(k.depots.enumerated()), id: \.element) { i, d in if let p = c.projet(d) {
                     let perdu = c.perdus.contains(d), w = c.donnees.projets.count { $0.copieDe == d }
                     HStack(spacing: 10) {
-                        Image(systemName: perdu ? "exclamationmark.triangle" : "shippingbox").foregroundStyle(perdu ? .orange : Palette.doux).frame(width: 20)
+                        Image(systemName: perdu ? "exclamationmark.triangle" : p.loin != nil ? "cloud" : "shippingbox").foregroundStyle(perdu ? .orange : Palette.doux).frame(width: 20)
                         VStack(alignment: .leading, spacing: 2) {
                             HStack { Text(p.nom).bold(); if i == 0 { Text(L("Premier dépôt")).font(.callout).foregroundStyle(Palette.doux) } }
-                            Text(perdu ? L("Dossier introuvable. Il a peut-être été déplacé ou renommé.") : [p.chemin, relire[d].map { $0 > 0 ? L("\(String($0)) à relire") : L("Rien à relire") }, w > 0 ? L("Worktrees : \(String(w))") : nil].compactMap { $0 }.joined(separator: " · ")).font(.callout).foregroundStyle(Palette.doux).lineLimit(2).truncationMode(.middle)
+                            Text(perdu ? L("Dossier introuvable. Il a peut-être été déplacé ou renommé.") : [p.lieu, relire[d].map { $0 > 0 ? L("\(String($0)) à relire") : L("Rien à relire") }, w > 0 ? L("Worktrees : \(String(w))") : nil].compactMap { $0 }.joined(separator: " · ")).font(.callout).foregroundStyle(Palette.doux).lineLimit(2).truncationMode(.middle)
                         }
                         Spacer()
+                        if let x = p.loin { Button(L("Cloner")) { Task { await c.clonerLointain(.init(d: x.d, b: x.b), k.id, au: d) } }.buttonStyle(Second()).accessibilityLabel(L("Cloner \(p.nom)")) }
                         if perdu { Button(L("Retrouver le dossier")) { c.retrouver(d) }.buttonStyle(Second()) }
                         if i > 0, !lit { Button(L("Mettre en premier")) { c.changerClasseur(k.id) { $0.depots.removeAll { $0 == d }; $0.depots.insert(d, at: 0) } }.buttonStyle(Second()).accessibilityLabel(L("Mettre \(p.nom) en premier")) }
                         if !lit { Bouton("xmark", L("Retirer \(p.nom)")) { let l = k.depots; c.changerClasseur(k.id) { $0.depots.removeAll { $0 == d } }; c.annonce = L("Dépôt retiré du classeur. Ses fichiers et ses discussions restent."); c.defaire = { c.changerClasseur(k.id) { $0.depots = l } } } }
@@ -356,7 +357,7 @@ private struct DepotVue: View {
         let l = c.depots.filter { !k.depots.contains($0.id) }
         Feuille(L("Ajouter un dépôt"), large: 440) {
             ScrollView { VStack(spacing: 2) {
-                ForEach(l) { p in LigneMenu("shippingbox", p.nom, action: { c.attacher(p.chemin, a: k.id); fermer() }) { Text(p.chemin).font(.callout).foregroundStyle(Palette.doux).lineLimit(1).truncationMode(.middle) } }
+                ForEach(l) { p in LigneMenu(p.loin != nil ? "cloud" : "shippingbox", p.nom, action: { c.attacher(p.chemin, a: k.id); fermer() }) { Text(p.lieu).font(.callout).foregroundStyle(Palette.doux).lineLimit(1).truncationMode(.middle) } }
                 LigneMenu("folder.badge.plus", L("Choisir un dossier")) { fermer(); c.dossierPour(k.id) }
                 LigneMenu("arrow.triangle.pull", L("Voir mes dépôts GitHub")) { fermer(); c.github.onglet = .depots; c.page = .github }
             } }.frame(maxHeight: 340)

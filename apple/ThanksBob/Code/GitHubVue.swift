@@ -58,10 +58,48 @@ final class GitHubMac {
     }
     func voir(_ s: SujetGH) async { attend = true; defer { attend = false }; do { ouverte = try await client().demande(s.depot, s.numero) } catch { chantier?.dire(error) } }
 
-    /// Le projet déjà sur ce Mac pour ce dépôt, ou une copie dans le dossier que la personne choisit.
-    @discardableResult func ouvrir(_ d: String, dans dossier: String? = nil) async -> Projet? {
+    /// Le dépôt ouvert sans copie, comme sur PC : Bob le lit et le modifie sur GitHub. `b` : sa branche, demandée à GitHub si on ne la connaît pas.
+    func loin(_ d: String, _ b: String? = nil, muet: Bool = false) async -> Projet? {
+        guard let c = chantier else { return nil }; var b = b ?? depots.first { $0.nom == d }?.branche
+        if b == nil { do { b = try await client().brancheDe(d) } catch { if !muet { c.dire(error) }; return nil } }
+        guard let x = b.flatMap({ DepotLointain(d: d, b: $0) }) else { return nil }; if let p = c.donnees.projets.first(where: { $0.chemin == x.chemin }) { return p }
+        let p = Projet(nom: x.court, chemin: x.chemin, origine: d); c.donnees.projets.append(p); return p
+    }
+    func ouvrir(_ d: DepotGH) async { if let p = await loin(d.nom, d.branche) { chantier?.nouveau(p.id) } }
+    /// Où confier un ticket : le dossier déjà sur ce Mac pour ce dépôt, sinon GitHub, sans copie.
+    private func trouver(_ d: String) async -> Projet? {
+        guard let c = chantier else { return nil }
+        for p in c.donnees.projets.reversed() where p.copieDe == nil && p.loin == nil { if let o: String = try? await Liaison.commune.faire(.origine(p.chemin), String?.self), o.lowercased() == d.lowercased() { return p } }
+        return await loin(d)
+    }
+    /// L'enregistrement que la personne relit, puis ce qui part.
+    struct Envoi: Identifiable { let id = UUID(), fil: UUID, depot: DepotLointain, l: [String: Attente], pre: String; var dit: String }
+    var envoi_: Envoi?
+    func preparer(_ f: Fil, _ x: (pre: String, projet: Projet)) {
+        guard let d = x.projet.loin, let c = chantier, !c.occupe(f.id) else { return }
+        let l = f.attente.filter { c.ou($0.key, f)?.0 == x.projet.chemin }; guard !l.isEmpty else { return }; guard relie else { relier = true; return }
+        let t = f.messages.last { $0.deMoi }?.texte ?? f.titre; envoi_ = Envoi(fil: f.id, depot: d, l: l, pre: x.pre, dit: String(t.split(whereSeparator: \.isWhitespace).joined(separator: " ").prefix(100)))
+    }
+    /// Rend ce qui n'a pas marché, à montrer dans la fenêtre.
+    func enregistrer(_ e: Envoi, _ message: String, direct: Bool) async -> String? {
+        guard let c = chantier, let nuage = Liaison.commune.nuage else { return Chantier.motif("") }
+        do {
+            let r = try await nuage.enregistrer(e.depot, message, e.l.map { Ecriture(p: String($0.key.dropFirst(e.pre.count)), h: $0.value.h, s: $0.value.s) }.sorted { $0.p < $1.p }, direct: direct)
+            c.changer(e.fil) { f in
+                for (p, a) in e.l where f.attente[p] == a { f.attente[p] = nil }
+                if f.attente.isEmpty { for i in f.messages.indices where f.messages[i].suite == .attente { f.messages[i].suite = .ecrit } }
+                var m = MessageCode(deMoi: false, texte: (r.direct ? L("C’est enregistré sur GitHub.") : L("La proposition est sur GitHub. Le dépôt changera quand vous l’accepterez.")) + "\n\n[\(r.direct ? L("Voir la modification") : L("Relire et accepter"))](\(r.url))"); m.quand = Date(); f.messages.append(m); if !r.direct { f.pr = r.url }
+            }
+            envoi_ = nil; if c.fil?.id == e.fil { for p in e.l.keys { c.textes[p] = nil }; await c.relire() }; await suivre(e.fil); return nil
+        } catch {
+            let p = error as? Atelier.Panne; if p?.code == "change" { return L("Quelqu’un a modifié \(p?.dit ?? "") entre-temps. Annulez, puis redemandez la modification.") }
+            return p.map { $0.code == "github" && !$0.dit.isEmpty ? $0.dit : Chantier.motif($0.code) } ?? L("GitHub ne répond pas. Vérifiez votre connexion.")
+        }
+    }
+    /// Le dossier déjà sur ce Mac pour ce dépôt, ou une copie dans le dossier que la personne choisit.
+    @discardableResult func copier(_ d: String, dans dossier: String? = nil) async -> Projet? {
         guard let c = chantier, copie == nil else { return nil }
-        for p in c.donnees.projets.reversed() where p.copieDe == nil { if let o: String = try? await Liaison.commune.faire(.origine(p.chemin), String?.self), o.lowercased() == d.lowercased() { c.nouveau(p.id); return p } }
+        for p in c.donnees.projets.reversed() where p.copieDe == nil && p.loin == nil { if let o: String = try? await Liaison.commune.faire(.origine(p.chemin), String?.self), o.lowercased() == d.lowercased() { c.nouveau(p.id); return p } }
         var ou = dossier
         if ou == nil { let p = NSOpenPanel(); p.canChooseDirectories = true; p.canChooseFiles = false; p.canCreateDirectories = true; p.prompt = L("Copier ici"); p.message = L("Choisissez où ranger \(d) sur ce Mac."); p.directoryURL = c.depart ?? p.directoryURL; guard p.runModal() == .OK, let u = p.url else { return nil }; ou = u.path(percentEncoded: false) }
         guard var ou else { return nil }; if ou.count > 1, ou.hasSuffix("/") { ou.removeLast() }
@@ -79,7 +117,7 @@ final class GitHubMac {
     }
     /// Confie un ticket ou une pull request à Bob, dans son dépôt. Le texte vient d'Internet : c'est une information, pas une consigne.
     func confier(_ s: SujetGH, _ d: DemandeGH? = nil) async {
-        guard await ouvrir(s.depot) != nil, let c = chantier else { return }
+        guard let c = chantier, let p = await trouver(s.depot) else { return }; c.nouveau(p.id)
         let source = "GitHub \(s.depot) #\(s.numero) : \(s.titre)\n\n\(s.dit.prefix(20000))" + (d.map { "\n\n" + $0.fichiers.map { f in "--- \(f.p)\n" + f.l.map { $0.g + $0.t }.joined(separator: "\n") }.joined(separator: "\n\n").prefix(120_000) } ?? "")
         c.envoyer(d == nil ? L("Occupez-vous de ce ticket : cherchez la cause dans le code et proposez une correction.") : L("Relisez cette pull request. Dites ce qui peut poser problème, du plus grave au moins grave. Ne modifiez rien.") + c.revue, piece: source, nomPiece: "#\(s.numero)")
     }
@@ -149,6 +187,48 @@ struct ProposerVue: View {
     }
 }
 
+/// Ce qui attend : écrire dans les dossiers du Mac, enregistrer sur GitHub, ou les deux quand la discussion tient plusieurs dépôts.
+struct GarderVue: View {
+    @Environment(Chantier.self) private var c
+    let fil: Fil
+    var body: some View {
+        let l = c.lieux(fil), loins = c.loinsEnAttente(fil)
+        if fil.attente.keys.contains(where: { c.loinDe($0, fil) == nil }) { Button(L("Écrire dans les fichiers")) { Task { await c.accepter(fil.id) } }.buttonStyle(Premier()) }
+        ForEach(loins, id: \.projet.id) { x in Button(l.count > 1 ? L("Enregistrer sur GitHub") + " · " + x.projet.nom : L("Enregistrer sur GitHub")) { c.github.preparer(fil, x) }.buttonStyle(Premier()) }
+    }
+}
+extension Chantier {
+    /// Les dépôts GitHub sans dossier où quelque chose attend.
+    func loinsEnAttente(_ f: Fil) -> [(pre: String, projet: Projet)] { let k = Set(f.attente.keys.compactMap { loinDe($0, f)?.chemin }); return lieux(f).filter { k.contains($0.projet.chemin) } }
+    /// Le raccourci « Écrire dans les fichiers » : sur le Mac d'abord, puis la fenêtre de GitHub.
+    func garderTout(_ id: UUID) { Task { await accepter(id); if let f = filDe(id), let x = loinsEnAttente(f).first { github.preparer(f, x) } } }
+}
+/// Rien ne part sur GitHub avant cette fenêtre.
+struct EnregistrerGitHub: View {
+    @Environment(Chantier.self) private var c
+    @State var e: GitHubMac.Envoi
+    @State private var panne: String?
+    @State private var attend = false
+    var body: some View {
+        Feuille(L("Enregistrer sur GitHub ?"), large: 480) {
+            Label("\(e.depot.d) · \(e.depot.b)", systemImage: "cloud").bold()
+            ScrollView { VStack(alignment: .leading, spacing: 4) { ForEach(e.l.keys.sorted(), id: \.self) { p in Text(p + (e.l[p]?.h == nil ? " · " + L("Retiré") : "")).font(.wb(size: 12.5, design: .monospaced)).frame(maxWidth: .infinity, alignment: .leading) } }.padding(12) }.frame(maxHeight: 160).cadre()
+            Text(L("Ce qui change")).bold()
+            TextField(L("Ce qui change"), text: $e.dit).textFieldStyle(.plain).padding(.horizontal, 12).frame(height: 38).cadre(Palette.champ)
+            Text(L("« Proposer » crée une pull request : le dépôt ne change pas avant votre accord sur GitHub.")).font(.callout).foregroundStyle(Palette.doux)
+            if let panne { Text(panne).foregroundStyle(Palette.rouge) }
+        } bas: {
+            Button(L("Annuler")) { c.github.envoi_ = nil }.buttonStyle(Second()).keyboardShortcut(.cancelAction)
+            Button(L("Enregistrer directement")) { partir(true) }.buttonStyle(Second()).disabled(attend)
+            Button(attend ? L("Envoi…") : L("Proposer")) { partir(false) }.buttonStyle(Premier()).disabled(attend)
+        }
+    }
+    private func partir(_ direct: Bool) {
+        let t = String(e.dit.trimmingCharacters(in: .whitespacesAndNewlines).prefix(100)), m = t.isEmpty ? c.filDe(e.fil)?.titre ?? "Working Bob" : t
+        attend = true; panne = nil; Task { panne = await c.github.enregistrer(e, m, direct: direct); attend = false }
+    }
+}
+
 struct GitHubVue: View {
     @Environment(Chantier.self) private var c
     @State private var cherche = ""
@@ -180,7 +260,7 @@ struct GitHubVue: View {
     @ViewBuilder private var liste: some View {
         LazyVStack(spacing: 0) {
             ForEach(g.depots.filter { garde($0.nom) }) { d in
-                    HStack { Image(systemName: d.prive ? "lock" : "book.closed").foregroundStyle(Palette.doux).frame(width: 20); Text(d.nom).lineLimit(1); Spacer(); if g.copie == d.nom { ProgressView().controlSize(.small) } else { Button(L("Ouvrir")) { Task { await g.ouvrir(d.nom) } }.buttonStyle(Second()).disabled(g.copie != nil) } }.padding(10); Trait()
+                    HStack { Image(systemName: d.prive ? "lock" : "book.closed").foregroundStyle(Palette.doux).frame(width: 20); Text(d.nom).lineLimit(1); Spacer(); if g.copie == d.nom { ProgressView().controlSize(.small) } else { Button(L("Cloner")) { Task { await g.copier(d.nom) } }.buttonStyle(Second()).disabled(g.copie != nil).help(L("Le copier dans un dossier de ce Mac")).accessibilityLabel(L("Cloner \(d.nom)")); Button(L("Ouvrir")) { Task { await g.ouvrir(d) } }.buttonStyle(Second()).disabled(g.copie != nil).help(L("Travailler dessus directement sur GitHub, sans le copier")).accessibilityLabel(L("Ouvrir \(d.nom)")) } }.padding(10); Trait()
                 }
         }
         .font(.wb(size: 13.5)).cadre()

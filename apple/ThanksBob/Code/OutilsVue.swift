@@ -254,7 +254,7 @@ struct MenusBob: Commands {
         CommandMenu(L("Discussion")) {
             Group {
                 b("arreter").disabled(!c.occupe(c.fil?.id)); b("refaire").disabled(vide || c.occupe(c.fil?.id))
-                Button(L("Écrire dans les fichiers")) { if let f = c.fil { Task { await c.accepter(f.id) } } }.keyboardShortcut(.return, modifiers: [.command, .shift]).disabled(c.fil?.attente.isEmpty != false)
+                Button(L("Écrire dans les fichiers")) { if let f = c.fil { c.garderTout(f.id) } }.keyboardShortcut(.return, modifiers: [.command, .shift]).disabled(c.fil?.attente.isEmpty != false)
                 b("relire").disabled(c.fil?.attente.isEmpty != false); b("mode"); b("concours").disabled(c.projet == nil || c.occupe(c.fil?.id))
             }
             Divider()

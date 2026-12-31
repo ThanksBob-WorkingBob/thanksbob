@@ -101,10 +101,18 @@ enum EssaiCode {
         await c.copie(de: p0, branche: "bob/copie"); await attendre(20) { c.git?.branche == "bob/copie" }; let q = c.projet; voir("copie de travail", q?.copieDe == p0.id && c.git?.branche == "bob/copie", c.annonce ?? "")
         if let f1 = c.fil, let q { c.changer(f1.id) { $0.plus = [p0.id] }; await c.relire(); voir("deux dépôts", c.fichiers.contains { $0.p == "@\(p0.nom)/LISEZ.txt" } && c.ou("@\(p0.nom)/LISEZ.txt")?.0 == p0.chemin); c.envoyer("Bonjour"); await attendre(20) { c.cours.isEmpty }; c.refuser(f1.id); c.acote(f0.id); await photo("a-cote"); c.cotes = []; await c.retirerCopie(q); voir("copie retirée", !c.donnees.projets.contains { $0.id == q.id }, c.annonce ?? "") }
         // GitHub, joué.
+        nonisolated(unsafe) var envoyes: [String] = []
         c.github.cleEssai = "ghp_" + String(repeating: "a", count: 36)
         c.github.envoi = { q in
-            let p = q.url?.path ?? ""
+            let p = q.url?.path ?? "", m = q.httpMethod ?? "GET"; if m != "GET" { envoyes.append("\(m) \(p) " + String(decoding: q.httpBody ?? Data(), as: UTF8.self)) }
             let t = switch p {
+            case "/repos/lea/blog/git/ref/heads/main": #"{"object":{"sha":"tete"}}"#
+            case "/repos/lea/blog/git/commits/tete": #"{"tree":{"sha":"arbre"}}"#
+            case "/repos/lea/blog/git/trees/arbre": #"{"tree":[{"path":"LISEZ.txt","type":"blob","mode":"100644","sha":"b1","size":4},{"path":"a-retirer.txt","type":"blob","mode":"100644","sha":"b2","size":4}]}"#
+            case "/repos/lea/blog/git/blobs/b1", "/repos/lea/blog/git/blobs/b2": #"{"content":"MQoyCg=="}"#
+            case "/repos/lea/blog/git/trees", "/repos/lea/blog/git/commits": #"{"sha":"abcdef"}"#
+            case "/repos/lea/blog/pulls": m == "POST" ? #"{"html_url":"https://github.com/lea/blog/pull/4"}"# : "[]"
+            case "/repos/lea/blog/pulls/4": #"{"number":4,"title":"Nombres","state":"open","mergeable":true,"mergeable_state":"clean","head":{"ref":"bob"},"base":{"ref":"main"}}"#
             case "/user": #"{"login":"lea"}"#
             case "/user/repos": #"[{"full_name":"lea/boutique","private":true,"default_branch":"main"},{"full_name":"lea/blog","private":false,"default_branch":"main"}]"#
             case "/search/issues" where q.url?.query?.contains("is%3Aissue") == true: #"{"total_count":1,"items":[{"number":9,"title":"Arrondi du total","body":"","state":"open","comments":2,"labels":[{"name":"bug"}],"updated_at":"2026-02-01T10:00:00Z","html_url":"https://github.com/lea/boutique/issues/9","repository_url":"https://api.github.com/repos/lea/boutique","user":{"login":"tom"}}]}"#
@@ -124,6 +132,20 @@ enum EssaiCode {
         c.changer(f0.id) { $0.pr = "x"; $0.prEtat = .prete; $0.neuf = true }; voir("logos du menu", c.branche(c.donnees.fils.first { $0.id == f0.id }!) == .prete); c.changer(f0.id) { $0.arret = true; $0.dernierAppel = Date() }; voir("arrêt visible", c.etat(c.donnees.fils.first { $0.id == f0.id }!) == .stop); await photo("logos"); c.changer(f0.id) { $0.pr = nil; $0.prEtat = nil; $0.neuf = nil; $0.arret = nil }
         c.legende = true; await photo("logos-legende"); c.legende = false; c.regle = c.projet; await photo("regle-projet"); c.regle = nil; try? await Task.sleep(for: .milliseconds(500)); c.clone = true; await photo("cloner"); c.clone = false; try? await Task.sleep(for: .milliseconds(500))
         voir("adresse refusée", (try? await Liaison.commune.faire(.clonerAdresse("ext::sh -c x", dossier, false), String.self)) == nil)
+        // Un dépôt ouvert sans copie : l'IA le lit et le modifie sur GitHub, puis la personne propose le changement.
+        c.transport = deux; tour = 0
+        if let d = c.github.depots.first(where: { $0.nom == "lea/blog" }) { await c.github.ouvrir(d) }; await attendre(10) { c.fichiers.count == 2 }
+        if let p = c.projet, let f = c.fil {
+            voir("ouvert sans copie", p.loin?.d == "lea/blog" && p.dossier == nil && c.fichiers.map(\.p) == ["LISEZ.txt", "a-retirer.txt"] && c.branche(f) == .branche && !c.direct(f), "\(c.fichiers) \(c.annonce ?? "")")
+            let l = try? await c.lire("LISEZ.txt"); voir("lu sur GitHub", l?.h == "1\n2\n" && l?.s == "b1", "\(String(describing: l))")
+            c.envoyer("Écris les nombres en lettres"); await attendre(20) { !c.occupe(f.id) }
+            let a = c.fil?.attente ?? [:]; voir("rien d’envoyé avant l’accord", envoyes.isEmpty && a["LISEZ.txt"]?.s == "b1" && a["a-retirer.txt"].map { $0.h == nil } == true, "\(envoyes) \(a) \(c.fil?.messages.last?.texte ?? "")")
+            voir("point gardé sans dossier", c.fil?.messages.last { $0.deMoi }?.pointsGH == [:]); await c.accepter(f.id); voir("rien à écrire ici", c.fil?.attente.count == 2); await photo("sans-copie")
+            if let g = c.fil, let x = c.loinsEnAttente(g).first { c.github.preparer(g, x) }; await photo("sans-copie-envoi")
+            if let e = c.github.envoi_ { let r = await c.github.enregistrer(e, "Nombres en lettres", direct: false); voir("proposé sur GitHub", r == nil && c.fil?.attente.isEmpty == true && c.fil?.pr == "https://github.com/lea/blog/pull/4" && envoyes.contains { $0.hasPrefix("POST /repos/lea/blog/git/trees") && $0.contains("\"sha\":null") } && !envoyes.contains { $0.hasPrefix("PATCH") }, "\(r ?? "") \(envoyes)") } else { voir("fenêtre de GitHub", false) }
+            await photo("sans-copie-fait"); if let q = c.fil { let m = q.messages.last { $0.pointsGH != nil }; if let m { await c.voirRetour(q.id, m) }; voir("retour sans dossier", c.retour?.l.isEmpty == true); c.retour = nil }
+            voir("aucun terminal dans ce dépôt", (try? await Liaison.commune.faire(.pousser(p.chemin, nil), String.self)) == nil); c.oublier(p)
+        } else { voir("dépôt ouvert sans copie", false, c.annonce ?? "") }
         c.github.debrancher(); voir("GitHub débranché", !c.github.relie)
         c.aller(f0.id); let _: Ecrits? = try? await Liaison.commune.faire(.ecrire(dossier, [Ecriture(p: "LISEZ.txt", h: nil, s: Machine.empreinte("1\n2\n3\n4\n5\n")), Ecriture(p: "a-retirer.txt", h: nil, s: Machine.empreinte("x\n"))])); await c.relire()
     }

@@ -12,7 +12,13 @@ struct Projet: Codable, Identifiable, Hashable { var id = UUID(); var nom: Strin
     var sans: Bool? = nil
     /// Son dépôt GitHub, « nom/dépôt ». Vide : il n'en a pas.
     var origine: String? = nil
-    var image: String { icone ?? (sans == true ? "bubble.left" : "folder") }
+    var image: String { icone ?? (sans == true ? "bubble.left" : loin != nil ? "cloud" : "folder") }
+    /// Un dépôt GitHub ouvert sans copie, ou nil. Alors il n'y a pas de dossier : ni commande, ni terminal, ni version à enregistrer ici.
+    var loin: DepotLointain? { DepotLointain(chemin) }
+    var dossier: String? { loin == nil ? chemin : nil }
+    /// Où il est, pour la personne.
+    var lieu: String { loin.map { "GitHub · \($0.d) · \($0.b)" } ?? chemin }
+    var nomDepart: String { loin?.court ?? (chemin as NSString).lastPathComponent }
 }
 /// Agent : lit et modifie. Question : répond sans rien changer. Plan : propose d'abord un plan.
 enum Mode: String, Codable, CaseIterable { case agent, question, plan }
@@ -30,6 +36,8 @@ struct MessageCode: Codable, Identifiable, Hashable {
     var compte: Compte?, choix: Choix?, panne: Bool?
     /// L'état des dossiers juste avant cette demande, un point de retour par projet.
     var points: [String: String]?
+    /// Ce qui attendait alors dans les dépôts GitHub ouverts sans copie.
+    var pointsGH: [String: Attente]?
     /// Réponse d'un mode plan, ou demande partie vers plusieurs IA (leurs discussions).
     var plan: Bool?, lot: [UUID]?
     /// L'essai que la personne a gardé, sur la carte du lot, et la réponse qui en vient.
@@ -338,7 +346,7 @@ final class Chantier {
     init(_ etat: Etat, place: URL = .applicationSupportDirectory.appending(path: "workingbob.json")) {
         self.etat = etat; self.place = place
         donnees = (try? JSONDecoder().decode(SauvegardeCode.self, from: Data(contentsOf: place))) ?? SauvegardeCode()
-        pages[0].chantier = self; Alerte.commune.chantier = self; github.chantier = self; serveurs.chantier = self; portail.c = self; appareils.c = self; loueur.c = self; compte.c = self; Dictee.commune.c = self; portail.reprendre()
+        pages[0].chantier = self; Alerte.commune.chantier = self; github.chantier = self; Liaison.commune.nuage = Nuage { [weak g = github] in guard let g else { throw Atelier.Panne("cle") }; return try await g.client() }; serveurs.chantier = self; portail.c = self; appareils.c = self; loueur.c = self; compte.c = self; Dictee.commune.c = self; portail.reprendre()
         TeinteMac.commun.poser(donnees.couleurs ?? Couleurs()); TeinteMac.commun.poser(aise)
         menageCopiesPretes(); phrase = PhrasesBob.autre(donnees.phrase); donnees.phrase = phrase
         if let p = donnees.projets.last { choisir(p.id) }
@@ -377,7 +385,7 @@ final class Chantier {
     }
     func nouveau(_ projet: UUID) {
         donnees.fils.removeAll { $0.messages.isEmpty && $0.attente.isEmpty && !cotes.contains($0.id) }
-        var f = Fil(projet: projet); f.cree = Date(); if let k = classeur(classeurNeuf) { f.classeur = k.id } else { f.collection = colPortee }; donnees.fils.append(f)
+        var f = Fil(projet: projet); f.cree = Date(); if let k = classeur(classeurNeuf) { f.classeur = k.id } else { f.collection = colPortee }; f.surBranche = self.projet(projet)?.loin?.b; donnees.fils.append(f)
         if let x = ia(classeur(f.classeur)?.ia) ?? ia(donnees.projets.first { $0.id == projet }?.ia) ?? ia(aise.iadef) { donnees.modele = x.id }
         if let e = aise.effdef.flatMap(Effort.init(rawValue:)), let x = ia, x.api.map({ Prix.efforts($0).contains(e) }) ?? (x.abo != nil) { donnees.efforts[x.id] = e }
         aller(f.id)
@@ -487,6 +495,7 @@ final class Chantier {
     }
     func enregistrer(_ p: String) async {
         guard let (c, q) = ou(p), let t = textes[p], t.change else { return }
+        if DepotLointain(c) != nil { if await poserLoin(p, t.h) { textes[p]?.h = t.garde }; return }
         do {
             let r: Ecrits = try await Liaison.commune.faire(.ecrire(c, [Ecriture(p: q, h: t.h, s: Machine.empreinte(t.garde))]))
             guard r.change.isEmpty else { ecart = p; return }
@@ -496,6 +505,7 @@ final class Chantier {
     func direCodage(_ r: Ecrits) { if let p = r.convertis?.first { let n = (p as NSString).lastPathComponent; annonce = L("\(n) contient un caractère que son codage ne sait pas écrire : il est maintenant enregistré en UTF-8.") } }
     func nouveauFichier(_ p: String) async {
         guard let (c, q) = ou(p), Depot.correct(q) else { annonce = L("Ce nom n’est pas possible."); return }
+        if DepotLointain(c) != nil { if fichiers.contains(where: { $0.p == p }) { annonce = L("Ce fichier existe déjà.") } else if await poserLoin(p, "") { await montrer(p) }; return }
         do {
             let r: Ecrits = try await Liaison.commune.faire(.ecrire(c, [Ecriture(p: q, h: "", s: "")]))
             guard r.change.isEmpty else { annonce = L("Ce fichier existe déjà."); return }
@@ -505,14 +515,24 @@ final class Chantier {
     func renommer(_ a: String, _ b: String) async {
         guard let (c, x) = ou(a), let (d, y) = ou(b), a != b, Depot.correct(y) else { return }
         guard c == d else { annonce = L("Ce nom n’est pas possible."); return }
+        if DepotLointain(c) != nil { do { let h = try await lire(a).h; guard let t = fil?.attente[a]?.h ?? h, !fichiers.contains(where: { $0.p == b }), await poserLoin(b, t), await poserLoin(a, nil) else { annonce = L("Ce nom n’est pas possible."); return }; await montrer(b) } catch { dire(error) }; return }
         do { try await Liaison.commune.faire(.renommer(c, x, y)); let o = actif == a; onglets.removeAll { $0 == a }; textes[a] = nil; if o { actif = nil }; await relire(); if o { await montrer(b) } } catch { dire(error) }
     }
     func jeter(_ p: String) {
         guard let (c, q) = ou(p) else { return }
+        if DepotLointain(c) != nil { Task { _ = await poserLoin(p, nil) }; return }
         demander(L("Mettre \(p) à la corbeille ?"), L("Vous pourrez le reprendre dans la corbeille du Mac."), oui: L("Mettre à la corbeille"), danger: true) { oui in
             guard oui else { return }
             Task { do { try await Liaison.commune.faire(.jeter(c, q)); self.onglets.removeAll { $0 == p }; self.textes[p] = nil; if self.actif == p { self.actif = nil }; await self.relire() } catch { self.dire(error) } }
         }
+    }
+    /// Dans un dépôt GitHub sans dossier, rien ne s'écrit ici : le changement rejoint ceux que la personne enregistrera sur GitHub. Le dossier du Mac ne bouge pas.
+    private func poserLoin(_ p: String, _ h: String?) async -> Bool {
+        guard let f = fil, !occupe(f.id) else { annonce = fil == nil ? Self.motif("lointain") : L("Attendez la fin de la réponse."); return false }
+        do { let l = try await lire(p); if l.e == "gros" || l.e == "binaire" , h != nil { throw Atelier.Panne(l.e ?? "") }
+            let s = f.attente[p]?.s ?? l.s ?? ""; changer(f.id) { $0.attente[p] = (h == nil && s.isEmpty) || (h != nil && h == l.h) ? nil : Attente(h: h, s: s) }
+            if h == nil { onglets.removeAll { $0 == p }; textes[p] = nil; if actif == p { actif = nil } }; annonce = L("À enregistrer sur GitHub"); return true
+        } catch { dire(error); return false }
     }
     func chercher(_ q: String) async -> [Trouve] {
         guard let p = projet else { return [] }; var l: [Trouve] = []
@@ -535,13 +555,15 @@ final class Chantier {
     func accepter(_ id: UUID) async {
         guard let f = donnees.fils.first(where: { $0.id == id }), !f.attente.isEmpty else { return }
         do {
-            let r = try await ecrire(f, f.attente.map { Ecriture(p: $0.key, h: $0.value.h, s: $0.value.s) })
+            // Ce qui est sur GitHub ne s'écrit pas ici : la personne l'enregistre là-bas, à part.
+            let ici = f.attente.filter { loinDe($0.key, f) == nil }; guard !ici.isEmpty else { return }
+            let r = try await ecrire(f, ici.map { Ecriture(p: $0.key, h: $0.value.h, s: $0.value.s) })
             guard r.change.isEmpty else { annonce = L("Changé entre-temps : \(r.change.joined(separator: ", ")). Redemandez la modification."); return }
             changer(id) { f in
-                f.attente = [:]; var garde = false
-                for i in f.messages.indices.reversed() where f.messages[i].suite == .attente { f.messages[i].suite = .ecrit; if !garde { f.messages[i].avant = r.avant; garde = true } }
+                f.attente = f.attente.filter { ici[$0.key] == nil }; var garde = false; let fini = f.attente.isEmpty
+                for i in f.messages.indices.reversed() where f.messages[i].suite == .attente { if fini { f.messages[i].suite = .ecrit }; if !garde { f.messages[i].avant = r.avant; garde = true } }
             }
-            await relire(); voirNaitre(Array(f.attente.keys).sorted()); if let g = donnees.fils.first(where: { $0.id == id }) { verifier(g) }
+            await relire(); voirNaitre(Array(ici.keys).sorted()); if let g = donnees.fils.first(where: { $0.id == id }) { verifier(g) }
         } catch { dire(error) }
     }
     func refuser(_ id: UUID) { changer(id) { f in f.attente = [:]; for i in f.messages.indices where f.messages[i].suite == .attente { f.messages[i].suite = .annule } } }
@@ -564,7 +586,7 @@ final class Chantier {
     func lieuSans() async -> UUID? {
         do { let d: String = try await Liaison.commune.faire(.sansProjet); let p = donnees.projets.first { $0.chemin == d } ?? { let p = Projet(nom: L("Sans dépôt"), chemin: d, sans: true); donnees.projets.append(p); return p }(); if p.sans != true { changerProjet(p.id) { $0.sans = true; $0.nom = L("Sans dépôt") } }; return p.id } catch { dire(error); return nil }
     }
-    func terminal() { donnees.bas = true; let s = Session(self, projet?.chemin); sessions.append(s); session = s.id }
+    func terminal() { donnees.bas = true; let s = Session(self, projet?.dossier); sessions.append(s); session = s.id }
     func fermer(_ s: Session, sur: Bool = false) { if !sur, aise.cterm == true, s.fin == nil { return demander(L("Arrêter ce terminal ?"), L("Ce qui tourne dedans s’arrête avec lui."), oui: L("Arrêter"), danger: true) { if $0 { self.fermer(s, sur: true) } } }; s.arreter(); sessions.removeAll { $0.id == s.id }; if session == s.id { session = sessions.last?.id } }
     /// Lance une commande dans le projet et garde ce qu'elle dit. Rend nil si la personne refuse.
     func lancer(_ c: String, dossier: String, deBob: Bool = false, fil: UUID? = nil) async throws -> Sortie? {
@@ -643,6 +665,7 @@ final class Chantier {
         case "chemin": L("Ce fichier est hors du projet.")
         case "existe": L("Ce fichier existe déjà.")
         case "ecriture", "refuse": L("Le Mac a refusé. Vérifiez que vous avez le droit de modifier ce dossier.")
+        case "lointain": L("Ce dépôt est sur GitHub, sans dossier sur ce Mac. Clonez-le pour faire cela ici.")
         case "sansgit": L("Ce dépôt n’utilise pas Git, ou Git n’est pas installé.")
         case "nom": L("Ce nom n’est pas possible.")
         case "trop": L("Trop de terminaux sont ouverts. Fermez-en un.")

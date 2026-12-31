@@ -53,6 +53,6 @@ final class ClasseursVoyageTests: XCTestCase {
         XCTAssertEqual(k.depots, [a, b]); XCTAssertNil(k.lointains); XCTAssertEqual(k.aDire(["e/un", "e/deux"]), [.init(d: "e/deux", b: "dev"), .init(d: "e/un")])
         // Retiré ailleurs, ajouté ailleurs, et un dossier de ce Mac sans dépôt GitHub qui reste.
         k.depots.append(c); k.recevoir([.init(d: "e/deux", b: "dev"), .init(d: "e/trois")], ici: [a: "e/un", b: "e/deux"])
-        XCTAssertEqual(k.depots, [b, c]); XCTAssertEqual(k.lointains, [.init(d: "e/trois")]); XCTAssertEqual(k.aDire(["e/deux"]).map(\.d), ["e/deux", "e/trois"])
+        XCTAssertEqual(k.depots, [b, c]); XCTAssertEqual(k.aDire(["x/y"], branches: ["x/y": "dev"]).first { $0.d == "x/y" }?.b, "dev"); XCTAssertEqual(k.lointains, [.init(d: "e/trois")]); XCTAssertEqual(k.aDire(["e/deux"]).map(\.d), ["e/deux", "e/trois"])
     }
 }

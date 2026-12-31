@@ -34,10 +34,10 @@ extension Chantier {
     func parAbonnement(_ id: UUID, _ p: Projet, _ o: Abonnement, _ x: IA, _ eff: Effort, _ m: inout MessageCode, _ k: Cours) async throws {
         guard let f = donnees.fils.first(where: { $0.id == id }), let d = f.messages.last else { return }
         // Sans « Écrire directement », l'outil n'écrit rien : chaque modification qu'il demande est gardée à relire, comme celle d'une IA à clé.
-        let agent = modeDe(f) == .agent, ecrit = agent && direct(f), tous = lieux(f)
+        let agent = modeDe(f) == .agent, ecrit = agent && direct(f), tous = lieux(f).filter { $0.projet.loin == nil }, loins = lieux(f).compactMap(\.projet.loin), ici = try await dossierOutil(p)
         if ecrit, !f.attente.isEmpty { m.panne = true; m.texte = L("Gardez ou refusez d’abord les modifications qui attendent : \(o.nom) écrit directement dans le dossier."); return }
         guard await laisser(o, tous.map(\.projet), id) else { m.panne = true; m.texte = L("Sans votre accord, \(o.nom) ne peut pas répondre."); return }
-        let vieille = f.sessions?[o.rawValue].flatMap { $0.jusqua < f.messages.count ? $0 : nil }, autres = lieux(f).dropFirst()
+        let vieille = f.sessions?[o.rawValue].flatMap { $0.jusqua < f.messages.count ? $0 : nil }, autres = tous.filter { $0.projet.id != p.id }
         var t = ditMode(f); if !t.isEmpty { t += "\n\n" }
         if vieille == nil { let s = souhaits; if !s.isEmpty { t += s + "\n\n" } }
         // Ce que la personne a écrit et rangé pour ce classeur part avec la première demande, puis seulement s'il change.
@@ -45,6 +45,7 @@ extension Chantier {
         if !part.isEmpty, vieille == nil || change { t += part + "\n\n" } else if change { t += "[Working Bob: the instructions and notes given earlier in this discussion no longer apply.]\n\n" }
         if vieille == nil, let r = donnees.regles, !r.isEmpty { t += L("Règles de la personne :"); t += "\n\(r.prefix(8000))\n\n" }
         if vieille == nil, !autres.isEmpty { let l = autres.map(\.projet.chemin).joined(separator: "\n"); t += L("Les autres dépôts de cette discussion :"); t += "\n\(l)\n\n" }
+        if vieille == nil, !loins.isEmpty { t += "[Working Bob: \(loins.map(\.d).joined(separator: ", ")) is open from GitHub, without a folder on this Mac. You cannot read or change it from here.]\n\n" }
         var passe: [String] = []; for g in f.messages.dropFirst(vieille?.jusqua ?? (f.resume == nil ? 0 : f.resumeA ?? 0)).dropLast() where g.panne != true && !g.texte.isEmpty { passe.append((g.deMoi ? "> " : "") + g.dit) }
         var avant = String(passe.joined(separator: "\n\n").suffix(30000)); if vieille == nil, let r = f.resume { avant = r + (avant.isEmpty ? "" : "\n\n" + avant) }
         if !avant.isEmpty { t += L("Notre discussion jusqu’ici :"); t += "\n\n\(avant)\n\n"; t += L("Nouvelle demande :"); t += "\n" }
@@ -60,7 +61,7 @@ extension Chantier {
 
         let dit = AbonneDit(session: vieille?.id, modele: x.modele, ecrit: ecrit, effort: k.prevu?.choix != nil && efforts(x).contains(eff) ? eff.rawValue : effortVoulu(x)?.rawValue, ultra: k.prevu?.choix == nil && x.ultra && donnees.ultra == true, plus: autres.map(\.projet.chemin), reglages: reglagesOutils[o.rawValue])
         let terrain = TerrainProjet(self, f, p, await fichiersDe(f)), outils = OutilsCode(terrain) { e in Task { @MainActor in k.gestes.append(e) } }
-        let l = try await tourner(o, p.chemin, dit, t, k, Gardien(fil: id, nom: o.nom, lieux: tous, lecture: !agent, direct: ecrit, terrain: terrain, outils: outils)); taire(id)
+        let l = try await tourner(o, ici, dit, t, k, Gardien(fil: id, nom: o.nom, lieux: tous, lecture: !agent, direct: ecrit, terrain: terrain, outils: outils)); taire(id)
         // Ce qui a changé se relit dans tous les cas, même après un arrêt.
         if ecrit { await changements(f, d, &m) } else { await finir(outils, terrain, id, &m) }
         changer(id) { g in let r = g.attente.keys.sorted(); if r.isEmpty { g.attendus?[o.rawValue] = nil } else { g.attendus = (g.attendus ?? [:]).merging([o.rawValue: r]) { $1 } } }
@@ -175,12 +176,14 @@ extension Chantier {
         if let u = l.u, !(aise.sansusage ?? []).contains(o.rawValue) { _ = donnees.journal.noter(x.id, u, gratuit: true, estime: false) }
         let r = (l.reponse ?? l.texte).trimmingCharacters(in: .whitespacesAndNewlines); guard l.erreur == nil, l.bien, !r.isEmpty else { throw Atelier.Panne("ia") }; return r
     }
+    /// Où l'outil travaille : le dossier du dépôt, ou celui des simples discussions quand le dépôt est sur GitHub sans copie.
+    func dossierOutil(_ p: Projet) async throws -> String { if let d = p.dossier { return d }; return try await Liaison.commune.faire(.sansProjet) }
     func resumerAbonne(_ f: Fil, _ o: Abonnement, _ x: IA, _ k: Cours) async throws {
         guard let p = donnees.projets.first(where: { $0.id == f.projet }) else { throw CancellationError() }
         let suit = f.sessions?[o.rawValue].flatMap { $0.jusqua <= f.messages.count ? $0 : nil }
         var t = L("Résume notre discussion pour pouvoir la continuer sans la relire : ce qui est demandé, ce qui est décidé, ce qui est fait et ce qui reste. Garde les noms de fichiers, les commandes et les valeurs exactes. Soixante lignes au plus. Ne lance aucun outil et ne change aucun fichier.")
         if suit == nil { t += "\n\n" + String(((f.resume.map { $0 + "\n\n" } ?? "") + f.messages.dropFirst(f.resumeA ?? 0).filter { $0.panne != true }.map { ($0.deMoi ? "> " : "") + $0.dit }.joined(separator: "\n\n")).suffix(300_000)) }
-        let l = try await tourner(o, p.chemin, AbonneDit(session: suit?.id, modele: x.modele, ecrit: false, effort: nil, plus: [], reglages: reglagesOutils[o.rawValue]), t, nil)
+        let l = try await tourner(o, dossierOutil(p), AbonneDit(session: suit?.id, modele: x.modele, ecrit: false, effort: nil, plus: [], reglages: reglagesOutils[o.rawValue]), t, nil)
         if let u = l.u, !(aise.sansusage ?? []).contains(o.rawValue) { _ = donnees.journal.noter(x.id, u, gratuit: true, estime: false) }
         try Task.checkCancellation()
         let r = (l.reponse ?? l.texte).trimmingCharacters(in: .whitespacesAndNewlines); guard l.erreur == nil, l.bien, !r.isEmpty else { throw Atelier.Panne("resume") }
@@ -217,12 +220,12 @@ extension Chantier {
         }
     }
     func confier(_ t: Travail) async -> String? {
-        guard let p = donnees.projets.first(where: { $0.id == t.projet }) else { return L("Ce fichier ou ce dossier n’existe plus.") }
+        guard let p = donnees.projets.first(where: { $0.id == t.projet }) else { return L("Ce fichier ou ce dossier n’existe plus.") }; guard p.loin == nil else { return Self.motif("lointain") }
         do { try await Liaison.commune.faire(.nuitConfier(t, p.chemin)); donnees.nuit = [t] + (donnees.nuit ?? []); return nil } catch { return Self.motifNuit(error) }
     }
     /// Confie un travail à Claude ou à ChatGPT en ligne, avec leur outil installé ici. Le message passe par un fichier : aucun terminal n'en lit les guillemets.
     func enLigne(_ m: String, _ o: Abonnement, _ projet: UUID) async -> String? {
-        guard let p = donnees.projets.first(where: { $0.id == projet }) else { return L("Ce fichier ou ce dossier n’existe plus.") }
+        guard let p = donnees.projets.first(where: { $0.id == projet }) else { return L("Ce fichier ou ce dossier n’existe plus.") }; guard p.loin == nil else { return Self.motif("lointain") }
         do {
             let f: String = try await Liaison.commune.faire(.message(m), String.self), r = aise.outils?[o.rawValue], q = { (t: String) in "'" + t.replacingOccurrences(of: "'", with: "'\\''") + "'" }
             let env = r?.dossier.map { (o == .claude ? "CLAUDE_CONFIG_DIR=" : "CODEX_HOME=") + q(($0 as NSString).expandingTildeInPath) + " " } ?? "", prog = r?.commande.map(q) ?? o.rawValue

@@ -60,7 +60,7 @@ extension Chantier {
     var depots: [Projet] { donnees.projets.reversed().filter { $0.copieDe == nil && $0.sans != true } }
     func attendent(_ l: [Fil]) -> Int { l.count { etat($0)?.attend == true } }
     /// Écrit-elle sans demander ? Le classeur décide, sinon le dépôt.
-    func direct(_ f: Fil) -> Bool { f.essaiDe != nil ? enCopie(f) : classeur(f.classeur)?.acces.map { $0 == "direct" } ?? projet(f.projet)?.direct ?? false }
+    func direct(_ f: Fil) -> Bool { lieux(f).contains { $0.projet.loin != nil } ? false : f.essaiDe != nil ? enCopie(f) : classeur(f.classeur)?.acces.map { $0 == "direct" } ?? projet(f.projet)?.direct ?? false }
 
     // MARK: Créer, ranger, supprimer
 
@@ -184,15 +184,26 @@ extension Chantier {
         var r: Set<UUID> = []
         for d in Set(classeurs.flatMap(\.depots)) { if let p = projet(d) { do { let _: String = try await Liaison.commune.faire(.racine(p.chemin)) } catch { if (error as? Atelier.Panne)?.code == "absent" { r.insert(d) } } } }
         if r != perdus { perdus = r }
-        await noterOrigines()
+        await noterOrigines(); await ouvrirLointains()
     }
     /// Le dépôt GitHub de chaque dossier : les autres appareils ne connaissent que lui.
     func noterOrigines() async {
         for p in donnees.projets where p.origine == nil && p.sans != true && p.copieDe == nil { do { let o: String? = try await Liaison.commune.faire(.origine(p.chemin), String?.self); changerProjet(p.id) { $0.origine = o ?? "" } } catch {} }
     }
+    var sansDossiers: Set<UUID> { Set(donnees.projets.filter { $0.loin != nil }.map(\.id)) }
+    /// La branche des dépôts ouverts sans copie, à dire avec eux.
+    var branchesLoin: [String: String] { Dictionary(donnees.projets.compactMap { $0.loin.map { ($0.d, $0.b) } }, uniquingKeysWith: { a, _ in a }) }
     var origines: [UUID: String] { Dictionary(uniqueKeysWithValues: donnees.projets.compactMap { p in p.copieDe == nil ? p.origine.flatMap { $0.isEmpty ? nil : (p.id, $0) } : nil }) }
-    /// Copie sur ce Mac un dépôt venu d'ailleurs, puis le met à sa place dans le classeur.
-    func clonerLointain(_ x: Classeur.Lointain, _ k: UUID) async { guard let p = await github.ouvrir(x.d) else { return }; changerProjet(p.id) { $0.origine = x.d }; if let f = fil, f.messages.isEmpty { donnees.fils.removeAll { $0.id == f.id } }; attacher(p.chemin, a: k, lointain: x); ouvrirClasseur(k, .depots) }
+    /// Les dépôts venus d'ailleurs s'ouvrent sur GitHub, sans copie, dès que le compte est relié.
+    func ouvrirLointains() async {
+        guard github.relie else { return }
+        for k in classeurs { for x in k.lointains ?? [] { guard let p = await github.loin(x.d, x.b, muet: true) else { continue }; attacher(p.chemin, a: k.id, lointain: x) } }
+    }
+    /// Copie sur ce Mac un dépôt venu d'ailleurs, puis le met à sa place dans le classeur. `au` : le dépôt ouvert sans copie qu'il remplace.
+    func clonerLointain(_ x: Classeur.Lointain, _ k: UUID, au: UUID? = nil) async {
+        guard let p = await github.copier(x.d) else { return }
+        if let au { changerProjet(p.id) { $0.origine = x.d }; changerClasseur(k) { if let i = $0.depots.firstIndex(of: au), !$0.depots.contains(p.id) { $0.depots[i] = p.id } }; if let f = fil, f.messages.isEmpty { donnees.fils.removeAll { $0.id == f.id } }; return ouvrirClasseur(k, .depots) }
+        changerProjet(p.id) { $0.origine = x.d }; if let f = fil, f.messages.isEmpty { donnees.fils.removeAll { $0.id == f.id } }; attacher(p.chemin, a: k, lointain: x); ouvrirClasseur(k, .depots) }
     /// Le dossier a bougé : la personne montre où il est. Discussions, réglages et classeur ne changent pas.
     func retrouver(_ id: UUID) {
         let p = NSOpenPanel(); p.canChooseDirectories = true; p.canChooseFiles = false; p.prompt = L("Choisir"); guard p.runModal() == .OK, let u = p.url else { return }

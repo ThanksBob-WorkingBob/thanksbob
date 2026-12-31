@@ -141,10 +141,10 @@ struct PanneauBas: View {
             HStack {
                 Text("❯").foregroundStyle(Palette.accent)
                 TextField(L("Tapez une commande, puis Entrée"), text: $saisie).textFieldStyle(.plain).onSubmit {
-                    let t = saisie; guard let p = c.projet, Machine.commandeSure(t) else { return }
-                    saisie = ""; Task { _ = try? await c.lancer(t, dossier: p.chemin) }
+                    let t = saisie; guard let d = c.projet?.dossier, Machine.commandeSure(t) else { return }
+                    saisie = ""; Task { _ = try? await c.lancer(t, dossier: d) }
                 }
-                .disabled(c.projet == nil)
+                .disabled(c.projet?.dossier == nil)
             }
             .font(.wb(size: 12, design: .monospaced)).padding(.horizontal, 12).frame(height: 40)
         }

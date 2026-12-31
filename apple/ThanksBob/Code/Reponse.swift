@@ -39,12 +39,13 @@ final class TerrainProjet: Terrain {
     }
     func chercher(_ t: String) async throws -> [Trouve] {
         guard let f else { return [] }; var l: [Trouve] = []
-        for (pre, p) in c.lieux(f) { let r: [Trouve] = try await Liaison.commune.faire(.chercher(p.chemin, t)); l += r.map { Trouve(p: pre + $0.p, n: $0.n, t: $0.t) } }
+        for (pre, p) in c.lieux(f) where p.loin == nil { let r: [Trouve] = try await Liaison.commune.faire(.chercher(p.chemin, t)); l += r.map { Trouve(p: pre + $0.p, n: $0.n, t: $0.t) } }
         return l
     }
     func lancer(_ x: String) async throws -> Sortie? {
         guard let f, let p = c.donnees.projets.first(where: { $0.id == f.projet }) else { return nil }
-        return try await c.lancer(x, dossier: p.chemin, deBob: true, fil: fil)
+        guard let d = p.dossier else { throw Atelier.Panne("This repository is on GitHub, without a folder: no command can run.") }
+        return try await c.lancer(x, dossier: d, deBob: true, fil: fil)
     }
 }
 
@@ -68,6 +69,8 @@ extension Chantier {
         let l = lieux(f); if let x = l.dropFirst().first(where: { p.hasPrefix($0.pre) }) { return (x.projet.chemin, String(p.dropFirst(x.pre.count))) }
         return l.first.map { ($0.projet.chemin, p) }
     }
+    /// Le dépôt GitHub sans dossier où est ce fichier, ou nil : il est dans un dossier de ce Mac.
+    func loinDe(_ p: String, _ f: Fil) -> DepotLointain? { ou(p, f).flatMap { DepotLointain($0.0) } }
     /// Écrit dans les dépôts de la discussion, tout ou rien.
     func ecrire(_ f: Fil, _ l: [Ecriture]) async throws -> Ecrits {
         var tout = Ecrits(), faits: [(String, [Ecriture])] = []
@@ -251,7 +254,7 @@ extension Chantier {
             if boite.lu > 0 { changer(id) { $0.contexte = .init(consignes: sy, discussion: dis, fichiers: max(0, boite.lu - sy - dis), reserve: min(60000, x.lecture / 3), max: x.lecture) } }
         }
         do {
-            m.texte = try await IAEnLigne(chez, cle: cle, envoyer: patient(k)).repondre(api, systeme: s, messages: l, max: 60000, effort: Prix.efforts(api).contains(eff) ? eff : .medium, images: chez.voit ? ((d.images ?? []).compactMap(Images.lire) + (f.messages.count == 1 ? imagesClasseur(f) : [])).filter { !$0.starts(with: Data("RIFF".utf8)) || chez.entend(api) } : [], outils: (mode == .agent ? OutilsCode.liste.filter { aise.sanslocal != true || $0.nom != "lancer" } : OutilsCode.lecture) + (ailleurs ? Self.outilsEntreElles : []) + outilsPlus(f, x, sait), vue: { n in ["regarder_page", "page_ouvrir", "page_cliquer", "page_photo"].contains(n) && chez.voit ? await qui.navigateur.photo() : nil }, executer: { n, a in
+            m.texte = try await IAEnLigne(chez, cle: cle, envoyer: patient(k)).repondre(api, systeme: s, messages: l, max: 60000, effort: Prix.efforts(api).contains(eff) ? eff : .medium, images: chez.voit ? ((d.images ?? []).compactMap(Images.lire) + (f.messages.count == 1 ? imagesClasseur(f) : [])).filter { !$0.starts(with: Data("RIFF".utf8)) || chez.entend(api) } : [], outils: (mode == .agent ? OutilsCode.liste.filter { aise.sanslocal != true && p.loin == nil || $0.nom != "lancer" } : OutilsCode.lecture).filter { $0.nom != "chercher" || lieux(f).contains { $0.projet.loin == nil } } + (ailleurs ? Self.outilsEntreElles : []) + outilsPlus(f, x, sait), vue: { n in ["regarder_page", "page_ouvrir", "page_cliquer", "page_photo"].contains(n) && chez.voit ? await qui.navigateur.photo() : nil }, executer: { n, a in
                 do {
                     if ailleurs, n.hasPrefix("discussion") { return try await qui.entreElles(id, n, a) }
                     if let r = try await qui.outilPlus(f, n, a, note: { e in Task { @MainActor in k.gestes.append(e) } }) { return r }

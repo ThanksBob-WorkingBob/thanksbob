@@ -152,8 +152,8 @@ extension Chantier {
         verifie = (k.ligne, f.id, 0); envoyer(L("Cette commande échoue. Trouve pourquoi et corrige :") + "\n\n\(k.ligne)\n\n```\n\(k.texte.suffix(4000))\n```")
     }
     func verifier(_ f: Fil) {
-        guard let v = verifie, v.fil == f.id, let p = donnees.projets.first(where: { $0.id == f.projet }) else { return }
-        verifie = (v.ligne, v.fil, v.n + 1); annonce = L("Bob a corrigé. Je relance la commande pour vérifier…"); Task { _ = try? await lancer(v.ligne, dossier: p.chemin) }
+        guard let v = verifie, v.fil == f.id, let p = donnees.projets.first(where: { $0.id == f.projet }), let d = p.dossier else { return }
+        verifie = (v.ligne, v.fil, v.n + 1); annonce = L("Bob a corrigé. Je relance la commande pour vérifier…"); Task { _ = try? await lancer(v.ligne, dossier: d) }
     }
     func corriger(_ x: Proposer.Faute) { envoyer(L("Corrigez cette erreur dans \(x.p), ligne \(String(x.l)) :") + "\n\n" + x.t) }
 
@@ -216,7 +216,7 @@ extension Chantier {
         var r: [String] = []
         for (pre, p) in lieux(f) {
             let x = index[p.chemin] ?? Indexe(); index[p.chemin] = x
-            let l: Liste = try await Liaison.commune.faire(.liste(p.chemin)), utiles = Depot.lisibles(l.l).filter { $0.t < 200_000 }.prefix(4000).map(\.p), connus = x.connus
+            let l: Liste = try await Liaison.commune.faire(.liste(p.chemin)), lisibles = Depot.lisibles(l.l).filter { $0.t < 200_000 }, utiles = p.loin == nil ? lisibles.prefix(4000).map(\.p) : Nuage.borner(lisibles), connus = x.connus
             for m in Set(connus.keys).subtracting(utiles) { x.retirer(m) }
             for i in stride(from: 0, to: utiles.count, by: 80) {
                 try Task.checkCancellation(); let lot = Array(utiles[i..<min(utiles.count, i + 80)]), t: [Lecture] = try await Liaison.commune.faire(.lire(p.chemin, lot))
@@ -256,7 +256,7 @@ extension Chantier {
     /// Un passage : sa discussion se range avec l'agent, dans un worktree neuf s'il l'a demandé.
     private func passage(_ t: Tache, vers: @escaping (UUID) -> Void = { _ in }) {
         guard let p = projet(t.projet), !ias.isEmpty else { return }
-        if t.copie == true, p.sans != true, p.copieDe == nil { Task { let r = await copies(t.titre, [p], base: nil); if let q = r.l[p.id].flatMap({ adopter($0) }) { partir(t, dans: q, vers) } else { annonce = L("« \(t.titre) » n’a pas pu créer son worktree.") } }; return }
+        if t.copie == true, p.sans != true, p.loin == nil, p.copieDe == nil { Task { let r = await copies(t.titre, [p], base: nil); if let q = r.l[p.id].flatMap({ adopter($0) }) { partir(t, dans: q, vers) } else { annonce = L("« \(t.titre) » n’a pas pu créer son worktree.") } }; return }
         partir(t, dans: p.id, vers)
     }
     private func partir(_ t: Tache, dans p: UUID, _ vers: (UUID) -> Void) {

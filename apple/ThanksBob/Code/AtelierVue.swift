@@ -32,6 +32,7 @@ struct AtelierVue: View {
         .sheet(isPresented: Binding { c.compare != nil } set: { if !$0 { c.compare = nil } }) { if let i = c.compare { ComparerVue(id: i) } }
         .sheet(item: $c.partageDe) { PartagerFil(f: $0) }
         .sheet(isPresented: Binding { c.github.relier } set: { c.github.relier = $0 }) { RelierGitHub() }
+        .sheet(item: Binding { c.github.envoi_ } set: { c.github.envoi_ = $0 }) { EnregistrerGitHub(e: $0) }
         .sheet(isPresented: Binding { c.github.proposer } set: { c.github.proposer = $0 }) { ProposerVue() }
         .background { Decor(); Feux().accessibilityHidden(true) }.foregroundStyle(Palette.encre).tint(Palette.accent).preferredColorScheme(Palette.schema)
         .overlay(alignment: .bottomTrailing) { ApercuFlottant() }.overlay(alignment: .bottom) { FilmVue() }
@@ -235,10 +236,10 @@ struct ProjetsVue: View {
                     VStack(spacing: 0) {
                         ForEach(c.donnees.projets.reversed()) { p in
                             HStack {
-                                Button { if let f = c.donnees.fils.last(where: { $0.projet == p.id && $0.essaiDe == nil }) { c.aller(f.id) } else { c.nouveau(p.id) } } label: { HStack(spacing: 12) { Image(systemName: p.image).foregroundStyle(Palette.doux).frame(width: 20); VStack(alignment: .leading, spacing: 2) { Text(p.nom).bold(); Text(p.chemin).font(.callout).foregroundStyle(Palette.doux).lineLimit(1).truncationMode(.middle) }; Spacer() }.contentShape(.rect) }.buttonStyle(.plain)
+                                Button { if let f = c.donnees.fils.last(where: { $0.projet == p.id && $0.essaiDe == nil }) { c.aller(f.id) } else { c.nouveau(p.id) } } label: { HStack(spacing: 12) { Image(systemName: p.image).foregroundStyle(Palette.doux).frame(width: 20); VStack(alignment: .leading, spacing: 2) { Text(p.nom).bold(); Text(p.lieu).font(.callout).foregroundStyle(Palette.doux).lineLimit(1).truncationMode(.middle) }; Spacer() }.contentShape(.rect) }.buttonStyle(.plain)
                                 if p.copieDe != nil { Button(L("Retirer la copie")) { c.demander(L("Retirer ce worktree ?"), L("Son dossier disparaît du Mac. Sa branche reste dans le dépôt. Git refuse s’il y reste des modifications."), oui: L("Retirer"), danger: true) { if $0 { Task { await c.retirerCopie(p) } } } }.buttonStyle(Second()) }
                                 Button(L("Régler")) { c.regle = p }.buttonStyle(Second())
-                                Bouton("xmark", L("Retirer \(p.nom) de la liste")) { c.demander(L("Retirer \(p.nom) de la liste ?"), L("Ses discussions seront supprimées. Le dossier reste sur votre Mac."), oui: L("Retirer"), danger: true) { if $0 { c.oublier(p) } } }
+                                Bouton("xmark", L("Retirer \(p.nom) de la liste")) { c.demander(L("Retirer \(p.nom) de la liste ?"), p.loin != nil ? L("Ses discussions seront supprimées. Le dépôt reste sur GitHub.") : L("Ses discussions seront supprimées. Le dossier reste sur votre Mac."), oui: L("Retirer"), danger: true) { if $0 { c.oublier(p) } } }
                             }
                             .padding(12)
                             if p.id != c.donnees.projets.first?.id { Trait() }
@@ -283,7 +284,7 @@ struct FilVue: View {
             .background(alignment: .top) { if c.aise.groupefond == true { LinearGradient(colors: [teinte.opacity(0.22), .clear], startPoint: .top, endPoint: .bottom).frame(height: 170).ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true) } }
             .safeAreaInset(edge: .bottom, spacing: 0) { VStack(spacing: 0) { // la discussion défile sous la zone de texte
             if !fil.attente.isEmpty, !ici {
-                Souple { Button(L("Écrire dans les fichiers")) { Task { await c.accepter(fil.id) } }.buttonStyle(Premier()).repere(.ecrire); Button(L("Tout annuler")) { c.refuser(fil.id) }.buttonStyle(Second()); Button(L("Relire")) { Task { await c.relirePassages(fil.id) } }.buttonStyle(Second()) }
+                Souple { GarderVue(fil: fil).repere(.ecrire); Button(L("Tout annuler")) { c.refuser(fil.id) }.buttonStyle(Second()); Button(L("Relire")) { Task { await c.relirePassages(fil.id) } }.buttonStyle(Second()) }
                     .frame(maxWidth: .infinity, alignment: .leading).padding(10).verre(24).frame(maxWidth: c.aise.largeur).padding(.horizontal, 24).padding(.bottom, 8)
             }
             Saisie(fil: fil)
@@ -485,7 +486,8 @@ private struct Saisie: View {
     private func poser(_ m: Mode) { if let fil { c.changer(fil.id) { $0.mode = m == .agent ? nil : m } } else { c.modeNeuf = m } }
     private var autres: [UUID] { fil == nil ? c.plusNeuf : fil?.plus ?? [] }
     private func basculer(_ id: UUID) {
-        var l = autres; if l.contains(id) { l.removeAll { $0 == id } } else if l.count < 6 { l.append(id) }
+        var l = autres; if let fil, l.contains(id), let x = c.lieux(fil).first(where: { $0.projet.id == id }), !x.pre.isEmpty, fil.attente.keys.contains(where: { $0.hasPrefix(x.pre) }) { c.annonce = L("Des modifications attendent dans ce dépôt. Écrivez-les ou annulez-les d’abord."); return }
+        if l.contains(id) { l.removeAll { $0 == id } } else if l.count < 6 { l.append(id) }
         if let fil { c.changer(fil.id) { $0.plus = l.isEmpty ? nil : l }; Task { await c.relire() } } else { c.plusNeuf = l }
     }
 
@@ -548,6 +550,7 @@ private struct Saisie: View {
                         if let l = c.aise.flux, !l.isEmpty { Menu(L("Une suite d’étapes")) { ForEach(l) { x in Button(x.nom) { c.derouler(x) } } } }
                         let l = c.donnees.projets.reversed().filter { $0.id != projet?.id }
                         if !l.isEmpty { Menu(L("Un autre dépôt")) { ForEach(l) { p in Button { basculer(p.id) } label: { if autres.contains(p.id) { Label(p.nom, systemImage: "checkmark") } else { Text(p.nom) } } } } }
+                        if c.github.relie { let ici = Set(c.donnees.projets.compactMap { $0.loin?.d }); Menu(L("Un dépôt GitHub, sans le copier")) { ForEach(c.github.depots.filter { !ici.contains($0.nom) }.prefix(40)) { d in Button(d.nom) { Task { if let p = await c.github.loin(d.nom, d.branche) { basculer(p.id) } } } } } }
                         Divider()
                         Button(L("Agents")) { c.listeAgents = true }
                         Button(L("Discussions côte à côte")) { c.choixCotes = true }.disabled(c.fil == nil)
@@ -579,7 +582,8 @@ private struct Saisie: View {
                     } label: { Label(g.branche.isEmpty ? "?" : g.branche, systemImage: "arrow.triangle.branch") }.menuStyle(.button).menuIndicator(.hidden).fixedSize()
                         .alert(L("Travailler dans une copie"), isPresented: $copie) { TextField(L("Nom de la branche"), text: $nomCopie); Button(L("Annuler"), role: .cancel) {}; Button(L("Créer")) { let b = nomCopie; Task { await c.copie(de: p, branche: b) } } } message: { Text(L("Bob travaille sur une nouvelle branche, dans un dossier voisin. Votre dossier ne bouge pas.")) }
                 }
-                if let p = projet {
+                if let x = projet?.loin { Label(x.b, systemImage: "cloud").help(L("L’IA lit et modifie ce dépôt directement sur GitHub, sans dossier sur votre Mac.")).accessibilityLabel(L("Sur GitHub") + ", " + x.b) }
+                else if let p = projet {
                     let k = fil == nil ? c.classeurNeuf : fil?.classeur, direct = c.classeur(k)?.acces.map { $0 == "direct" } ?? p.direct
                     Button { c.changerAcces(p, classeur: k) }
                         label: { Label(direct ? L("Écrit directement") : L("Demande avant d’écrire"), systemImage: direct ? "bolt" : "lock") }.disabled(c.occupe(fil?.id)).repere(.accord)

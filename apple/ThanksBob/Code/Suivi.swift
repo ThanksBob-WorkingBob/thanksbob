@@ -73,10 +73,10 @@ extension Chantier {
     /// Le logo de gauche : la pull request si elle est connue, sinon la branche.
     func branche(_ f: Fil) -> Signe {
         if let e = f.prEtat { return e }; let p = donnees.projets.first { $0.id == f.projet }
-        return p?.copieDe != nil ? .copie : p?.sansGit == true ? .dossier : .branche
+        return p?.copieDe != nil ? .copie : p?.loin == nil && p?.sansGit == true ? .dossier : .branche
     }
     /// Un script du projet, dans un terminal ouvert dans son dossier.
-    func lancerScript(_ s: String, _ p: Projet) { donnees.bas = true; let x = Session(self, p.chemin, commande: s); sessions.append(x); session = x.id }
+    func lancerScript(_ s: String, _ p: Projet) { guard p.loin == nil else { return }; donnees.bas = true; let x = Session(self, p.chemin, commande: s); sessions.append(x); session = x.id }
     /// Les scripts écrits dans package.json, avec l'outil dont le projet se sert.
     func scripts(_ p: Projet) async -> [String] {
         let l: [Lecture] = (try? await Liaison.commune.faire(.lire(p.chemin, ["package.json", "pnpm-lock.yaml", "yarn.lock"]))) ?? []
@@ -125,6 +125,7 @@ struct LigneFil: View {
                 if plus.contains("logoia"), let ia { LogoIA(nom: ia, cote: 18) }
                 VStack(alignment: .leading, spacing: 0) { Text(c.voile(f.titre)).lineLimit(1); if !bas.isEmpty { Text(bas).font(.wb(size: 11)).foregroundStyle(Palette.doux).lineLimit(1) } }
                 Spacer(minLength: 0)
+                if c.projet(f.projet)?.loin != nil { Image(systemName: "cloud").font(.wb(size: 11)).foregroundStyle(Palette.doux).accessibilityLabel(L("Sur GitHub")).help(L("Sur GitHub")) }
                 if let e { SigneVue(s: e).id(e) } else if !sans.contains("heure"), let d = f.dernierAppel { Text(Self.depuis(d)).font(.wb(size: 11)).foregroundStyle(Palette.doux).lineLimit(1).fixedSize() }
             }
             .font(.wb(size: 13.5)).padding(.horizontal, 10).frame(minHeight: bas.isEmpty ? 34 : 42).background(choisie ? Palette.touche : dessus ? Palette.touche.opacity(0.5) : .clear, in: .rect(cornerRadius: 11, style: .continuous)).contentShape(.rect)
@@ -151,13 +152,13 @@ struct DetailsVue: View {
                     if let x { Label(x.surCeMac ? L("Reste sur cet appareil") : L("Envoyé à \(x.abo?.chez ?? x.chez?.nom ?? x.nom)"), systemImage: x.surCeMac ? "lock.shield" : "cloud").foregroundStyle(Palette.doux) }
                 }
                 if !sans.contains("projet"), let p {
-                    titre(L("Dépôt")); Label { Text(c.voile(p.chemin)).lineLimit(2).truncationMode(.middle) } icon: { Image(systemName: p.image) }.help(p.chemin)
-                    geste("arrow.up.forward.app", L("Ouvrir le dossier")) { NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: p.chemin) }
+                    titre(L("Dépôt")); Label { Text(c.voile(p.lieu)).lineLimit(2).truncationMode(.middle) } icon: { Image(systemName: p.image) }.help(p.lieu)
+                    if let x = p.loin { Text(L("L’IA lit et modifie ce dépôt directement sur GitHub, sans dossier sur votre Mac.")).foregroundStyle(Palette.doux).fixedSize(horizontal: false, vertical: true); if let u = URL(string: "https://github.com/" + x.d) { Link(L("Voir sur GitHub"), destination: u) } } else { geste("arrow.up.forward.app", L("Ouvrir le dossier")) { NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: p.chemin) } }
                     if let g = c.git, c.projet?.id == p.id { geste("arrow.triangle.branch", (g.branche ?? "?") + (g.fichiers.isEmpty ? "" : " · \(g.fichiers.count)")) { c.donnees.droite = true; c.volet = .modifications } }
                     if let u = fil.pr.flatMap(URL.init(string:)) { HStack { SigneVue(s: c.branche(fil)); Link(L("Pull request"), destination: u) } }
                     geste("gearshape", L("Régler ce dépôt")) { fermer(); c.regle = p }
                 }
-                if !sans.contains("scripts"), let p {
+                if !sans.contains("scripts"), let p, p.loin == nil {
                     titre(L("Scripts"))
                     ForEach(p.scripts ?? [], id: \.self) { s in HStack { geste("play", s) { fermer(); c.lancerScript(s, p) }; Bouton("xmark", L("Retirer")) { c.changerProjet(p.id) { $0.scripts?.removeAll { $0 == s } } } } }
                     ForEach(scripts, id: \.self) { s in geste("play", s) { fermer(); c.lancerScript(s, p) } }
@@ -189,17 +190,17 @@ struct RegleProjet: View {
     var body: some View {
         Feuille(L("Régler ce dépôt")) {
             Form {
-                TextField(L("Nom"), text: $p.nom, prompt: Text((p.chemin as NSString).lastPathComponent))
+                TextField(L("Nom"), text: $p.nom, prompt: Text(p.nomDepart))
                 LabeledContent(L("Icône")) { HStack(spacing: 2) { ForEach(Self.images, id: \.self) { i in Bouton(i, i, actif: p.image == i) { p.icone = i == "folder" ? nil : i } } } }
                 Picker(L("IA de départ"), selection: $p.ia) { Text(L("Comme partout")).tag(String?.none); ForEach(c.ias) { Text($0.nom).tag(Optional($0.id)) } }
-                Picker(L("Accès de Bob"), selection: $p.direct) { Text(L("Demander")).tag(false); Text(L("Écrire directement")).tag(true) }
+                if p.loin == nil { Picker(L("Accès de Bob"), selection: $p.direct) { Text(L("Demander")).tag(false); Text(L("Écrire directement")).tag(true) } }
                 VStack(alignment: .leading) { Text(L("Instructions")); TextField("", text: Binding { p.consignes ?? "" } set: { p.consignes = $0.isEmpty ? nil : String($0.prefix(2000)) }, prompt: Text(L("Par exemple : ce dépôt s’écrit en TypeScript")), axis: .vertical).labelsHidden().accessibilityLabel(L("Instructions")).lineLimit(3...8) }
                 Text(L("Ce qui suit ne vaut que pour ce dépôt, sur cet ordinateur.")).font(.callout).foregroundStyle(.secondary)
             }
             .formStyle(.grouped).scrollContentBackground(.hidden).frame(height: 400)
         } bas: {
             Button(L("Annuler")) { fermer() }.buttonStyle(Second()).keyboardShortcut(.cancelAction)
-            Button(L("Enregistrer")) { let n = p.nom.trimmingCharacters(in: .whitespacesAndNewlines), q = p; c.changerProjet(p.id) { $0.nom = n.isEmpty ? (q.chemin as NSString).lastPathComponent : String(n.prefix(60)); $0.icone = q.icone; $0.ia = q.ia; $0.direct = q.direct; $0.consignes = q.consignes }; fermer() }.buttonStyle(Premier())
+            Button(L("Enregistrer")) { let n = p.nom.trimmingCharacters(in: .whitespacesAndNewlines), q = p; c.changerProjet(p.id) { $0.nom = n.isEmpty ? q.nomDepart : String(n.prefix(60)); $0.icone = q.icone; $0.ia = q.ia; $0.direct = q.direct; $0.consignes = q.consignes }; fermer() }.buttonStyle(Premier())
         }
     }
 }
