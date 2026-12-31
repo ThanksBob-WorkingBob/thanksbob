@@ -29,6 +29,7 @@ struct AtelierVue: View {
         .sheet(item: $c.retour) { RetourVue(r: $0) }
         .sheet(isPresented: $c.concours) { ConcoursVue() }
         .sheet(isPresented: $c.choixCotes) { CotesVue() }
+        .sheet(isPresented: Binding { c.compare != nil } set: { if !$0 { c.compare = nil } }) { if let i = c.compare { ComparerVue(id: i) } }
         .sheet(item: $c.partageDe) { PartagerFil(f: $0) }
         .sheet(isPresented: Binding { c.github.relier } set: { c.github.relier = $0 }) { RelierGitHub() }
         .sheet(isPresented: Binding { c.github.proposer } set: { c.github.proposer = $0 }) { ProposerVue() }
@@ -427,7 +428,7 @@ private struct ReponseVue: View {
                 }
                 .cadre()
             }
-            if let l = m.lot { LotVue(lot: l) }
+            if m.lot != nil { LotVue(m: m) }
             if m.travaux != nil { TravauxVue(fil: fil.id, m: m) }
             if m.agents != nil { AgentsCarte(f: fil, m: m) }
             if m.plan == true, derniere, !c.occupe(fil.id) { PlanVue(fil: fil.id, m: m) }
@@ -440,7 +441,7 @@ private struct ReponseVue: View {
                 Spacer()
                 if m.skills == nil, !m.texte.isEmpty, m.panne != true { Bouton("book", "Skills") { c.feuilleSkill = .reponse(fil.id, m.id) } }
                 if !m.texte.isEmpty { GestesReponse(fil: fil.id, m: m) }
-                if derniere, m.suite != .ecrit, m.lot == nil { Bouton("arrow.clockwise", c.auto ? L("Refaire avec une IA plus forte") : L("Refaire")) { c.refuser(fil.id); c.refaire(fil.id) } }
+                if derniere, m.suite != .ecrit, m.lot == nil, m.garde != true { Bouton("arrow.clockwise", c.auto ? L("Refaire avec une IA plus forte") : L("Refaire")) { c.refuser(fil.id); c.refaire(fil.id) } }
             }
             .font(.wb(size: 12)).foregroundStyle(Palette.doux)
         }

@@ -7418,5 +7418,61 @@
   "Simulierte Telefone, entfernte Rechner, Ihre Website teilen: Alles steckt in dieser Gruppe.",
   "スマートフォンのシミュレーター、リモートマシン、サイトの共有。すべてこのグループにあります。",
   "가상 휴대전화, 원격 컴퓨터, 사이트 공유까지 모두 이 그룹에 있습니다."
+ ],
+ "Garder le travail de %@": [
+  "Keep the work of %1$@",
+  "Conservar el trabajo de %1$@",
+  "Arbeit von %1$@ behalten",
+  "%1$@の作業を残す",
+  "%1$@의 작업 남기기"
+ ],
+ "C’est fait.": [
+  "Done.",
+  "Hecho.",
+  "Erledigt.",
+  "できました。",
+  "다 됐습니다."
+ ],
+ "Le travail de %@ attend votre accord": [
+  "The work of %1$@ is waiting for your approval",
+  "El trabajo de %1$@ espera su aprobación",
+  "Die Arbeit von %1$@ wartet auf Ihre Zustimmung",
+  "%1$@の作業が承認を待っています",
+  "%1$@의 작업이 승인을 기다립니다"
+ ],
+ "Quatre IA au plus.": [
+  "Four AIs at most.",
+  "Cuatro IA como máximo.",
+  "Höchstens vier KIs.",
+  "AIは最大4つです。",
+  "AI는 최대 네 개입니다."
+ ],
+ "Gardée": [
+  "Kept",
+  "Conservada",
+  "Behalten",
+  "採用",
+  "선택됨"
+ ],
+ "Comparer et choisir": [
+  "Compare and choose",
+  "Comparar y elegir",
+  "Vergleichen und wählen",
+  "比べて選ぶ",
+  "비교하고 고르기"
+ ],
+ "Cette IA n’a changé aucun fichier.": [
+  "This AI did not change any files.",
+  "Esta IA no ha cambiado ningún archivo.",
+  "Diese KI hat keine Datei geändert.",
+  "このAIはファイルを変更しませんでした。",
+  "이 AI는 파일을 바꾸지 않았습니다."
+ ],
+ "Nouveau": [
+  "New",
+  "Nuevo",
+  "Neu",
+  "新規",
+  "새로 만들기"
  ]
 }

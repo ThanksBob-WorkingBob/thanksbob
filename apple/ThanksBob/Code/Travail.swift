@@ -158,20 +158,24 @@ extension Chantier {
     }
     /// Cet essai a-t-il son propre dossier ?
     func enCopie(_ e: Fil) -> Bool { e.essaiDe.flatMap(filDe).map { $0.projet != e.projet } ?? false }
-    /// La personne garde la réponse de cette IA. Les autres essais disparaissent.
+    /// La personne garde la réponse de cette IA. Les discussions des essais ont servi : elles passent dans les archives, d'où elles peuvent revenir.
     func garderEssai(_ e: Fil) {
-        guard let de = e.essaiDe, let r = e.messages.last, !r.deMoi, !occupe(e.id) else { return }
+        guard let de = e.essaiDe, let r = e.messages.last, !r.deMoi, !occupe(e.id), !occupe(de) else { return }
         for x in donnees.fils where x.essaiDe == de && x.id != e.id { arreter(x.id) }
         guard enCopie(e) else { return poserEssai(e, de, r, e.attente) }
         Task { do { let (a, m) = try await rapporter(e, de, r); poserEssai(e, de, m, a) } catch { dire(error) } }
     }
     private func poserEssai(_ e: Fil, _ de: UUID, _ r: MessageCode, _ a: [String: Attente]) {
+        let nom = ia(e.modele)?.nom ?? r.modele ?? ""
         changer(de) { g in
-            g.attente = a; if let i = g.messages.lastIndex(where: { $0.lot?.contains(e.id) == true }) { g.messages[i] = r }
+            g.attente = a; if let i = g.messages.lastIndex(where: { $0.lot?.contains(e.id) == true }) { g.messages[i].choisi = e.id }
+            var d = MessageCode(deMoi: true, texte: L("Garder le travail de \(nom)")); d.quand = Date(); d.garde = true
+            var m = r; m.id = UUID(); m.garde = true; m.quand = Date(); if m.texte.isEmpty { m.texte = L("C’est fait.") }; g.messages += [d, m]
             g.dernierModele = e.dernierModele; g.dernierAppel = e.dernierAppel; g.contexte = e.contexte
         }
-        cotes.removeAll { id in filDe(id)?.essaiDe == de }; donnees.fils.removeAll { $0.essaiDe == de }
-        if let f = filDe(de), direct(f) { Task { await accepter(de) } }
+        cotes.removeAll { id in filDe(id)?.essaiDe == de }
+        for x in donnees.fils where x.essaiDe == de { let n = ia(x.modele)?.nom ?? ""; changer(x.id) { $0.essaiDe = nil; $0.range = true; $0.titre = String("\(n) · \($0.titre)".prefix(70)) } }
+        annonce = L("Le travail de \(nom) attend votre accord"); if let f = filDe(de), direct(f) { Task { await accepter(de) } }
     }
     /// Le travail d'un worktree revient dans la discussion de départ, en attente comme toute modification. Un fichier changé entre-temps par la personne reste le sien.
     private func rapporter(_ e: Fil, _ de: UUID, _ r: MessageCode) async throws -> ([String: Attente], MessageCode) {
@@ -322,7 +326,7 @@ struct ConcoursVue: View {
             ScrollView {
                 VStack(spacing: 2) { ForEach(ias) { x in
                     let oui = choix.contains(x.id)
-                    Button { if oui { choix.remove(x.id) } else if choix.count < 4 { choix.insert(x.id) } } label: { HStack(spacing: 10) { LogoIA(nom: x.nom, cote: 22); Text(x.nom); Spacer(); if oui { Image(systemName: "checkmark") } }.padding(.horizontal, 10).frame(height: 38).background(oui ? Palette.touche : .clear, in: .rect(cornerRadius: 9)).contentShape(.rect) }.buttonStyle(.plain).accessibilityAddTraits(oui ? .isSelected : [])
+                    Button { if oui { choix.remove(x.id) } else if choix.count < 4 { choix.insert(x.id) } else { c.annonce = L("Quatre IA au plus.") } } label: { HStack(spacing: 10) { LogoIA(nom: x.nom, cote: 22); Text(x.nom); Spacer(); if oui { Image(systemName: "checkmark") } }.padding(.horizontal, 10).frame(height: 38).background(oui ? Palette.touche : .clear, in: .rect(cornerRadius: 9)).contentShape(.rect) }.buttonStyle(.plain).accessibilityAddTraits(oui ? .isSelected : [])
                 } }
             }
             .frame(height: 200)
@@ -334,38 +338,82 @@ struct ConcoursVue: View {
         .onAppear { let l = ias; if let a = l.first(where: { $0.id == c.donnees.modele }) ?? l.first { choix.insert(a.id) }; if let b = l.first(where: { !choix.contains($0.id) }) { choix.insert(b.id) } }
     }
 }
+/// Où en est une des IA, avec son temps et ses chiffres.
+@MainActor private struct EtatEssai {
+    let f: Fil, r: MessageCode?, ici: Bool, nom: String
+    init(_ f: Fil, _ c: Chantier) { self.f = f; r = f.messages.last.flatMap { $0.deMoi || $0.lot != nil ? nil : $0 }; ici = c.occupe(f.id) || f.travaille == true; nom = c.ia(f.modele)?.nom ?? r?.modele ?? "" }
+    var bilan: [Bilan] { r?.bilan ?? [] }
+    var chiffres: String { "+\(bilan.reduce(0) { $0 + $1.d.plus }) −\(bilan.reduce(0) { $0 + $1.d.moins })" }
+    var dit: String {
+        if ici { return L("Travaille…") }; guard let r else { return L("Interrompu") }; let n = bilan.count
+        let faits = r.panne == true ? "" : n == 0 ? L("aucun fichier changé") : (n > 1 ? L("\(String(n)) fichiers") : L("1 fichier")) + " " + chiffres
+        let cout = r.compte?.dollars.map { $0 > 0 ? Chiffres.argent($0) : "" } ?? ""
+        return [r.panne == true ? L("A échoué") : L("Terminé"), duree, faits, cout].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+    private var duree: String {
+        guard let a = f.messages.last(where: \.deMoi)?.quand, let b = r?.quand, b > a else { return "" }; let s = Int(b.timeIntervalSince(a).rounded()); return s < 60 ? L("\(String(s)) s") : L("\(String(s / 60)) min \(String(s % 60))")
+    }
+}
 /// La carte d'une demande partie vers plusieurs IA.
 struct LotVue: View {
     @Environment(Chantier.self) private var c
-    let lot: [UUID]
-    @State private var ouvert: UUID?
+    let m: MessageCode
     var body: some View {
-        VStack(spacing: 8) {
-            ForEach(lot.compactMap { id in c.donnees.fils.first { $0.id == id } }) { f in
-                let r = f.messages.last.flatMap { $0.deMoi || $0.lot != nil ? nil : $0 }, ici = c.occupe(f.id) || f.travaille == true, nom = c.ia(f.modele)?.nom ?? r?.modele ?? "", b = r?.bilan ?? []
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(spacing: 10) {
-                        LogoIA(nom: nom, cote: 24)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(nom).bold()
-                            Text(ici ? L("Travaille…") : ([r == nil ? L("Interrompu") : r?.panne == true ? L("A échoué") : L("Terminé"), duree(f), r?.panne == true ? "" : b.isEmpty ? L("aucun fichier changé") : (b.count > 1 ? L("\(String(b.count)) fichiers") : L("1 fichier")) + " +\(b.reduce(0) { $0 + $1.d.plus }) −\(b.reduce(0) { $0 + $1.d.moins })", r?.compte?.dollars.map { $0 > 0 ? Chiffres.argent($0) : "" } ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))).font(.callout).foregroundStyle(Palette.doux)
-                        }
-                        Spacer()
-                        if ici { ProgressView().controlSize(.small); Button(L("Arrêter")) { c.arreter(f.id) }.buttonStyle(Second()) } else if let r {
-                            Button(ouvert == f.id ? L("Cacher") : L("Voir")) { ouvert = ouvert == f.id ? nil : f.id }.buttonStyle(Second())
-                            if r.panne != true { Button(L("Garder")) { c.garderEssai(f) }.buttonStyle(Premier()) }
-                        }
-                    }
-                    if ouvert == f.id, let r { if !r.texte.isEmpty { TexteIA(t: r.texte) }; ForEach(b) { x in Text(x.p).bold().font(.wb(size: 13)); DifferencesVue(d: x.d) } }
+        let l = (m.lot ?? []).compactMap(c.filDe)
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(l) { f in
+                let e = EtatEssai(f, c)
+                HStack(spacing: 10) {
+                    LogoIA(nom: e.nom, cote: 24)
+                    VStack(alignment: .leading, spacing: 2) { Text(e.nom).bold(); Text(e.dit).font(.callout).foregroundStyle(Palette.doux) }
+                    Spacer()
+                    if m.choisi == f.id { Label(L("Gardée"), systemImage: "checkmark").font(.wb(size: 12.5, weight: .medium)).foregroundStyle(Palette.accent) }
+                    if e.ici { ProgressView().controlSize(.small); Button(L("Arrêter")) { c.arreter(f.id) }.buttonStyle(Second()) }
+                    Button(L("Ouvrir")) { c.aller(f.id) }.buttonStyle(Second())
                 }
                 .padding(12).cadre()
             }
-            HStack { Button(L("Voir côte à côte")) { c.cotes = Array(lot.filter { c.filDe($0) != nil }.prefix(3)) }.buttonStyle(Second()); Spacer() }
+            if l.count > 1 { HStack(spacing: 8) {
+                let fini = !l.contains { EtatEssai($0, c).ici }
+                if fini, m.choisi == nil { Button(L("Comparer et choisir")) { c.compare = m.id }.buttonStyle(Premier()) } else { Button(L("Comparer et choisir")) { c.compare = m.id }.buttonStyle(Second()) }
+                Button(L("Voir côte à côte")) { c.cotes = Array(l.map(\.id).prefix(3)) }.buttonStyle(Second())
+            } }
         }
     }
-    /// Le temps qu'elle a mis.
-    private func duree(_ f: Fil) -> String {
-        guard let a = f.messages.last(where: \.deMoi)?.quand, let b = f.messages.last?.quand, b > a else { return "" }; let s = Int(b.timeIntervalSince(a).rounded()); return s < 60 ? L("\(String(s)) s") : L("\(String(s / 60)) min \(String(s % 60))")
+}
+/// Les réponses de chaque IA, une par onglet, avec ce qu'elle a changé. La personne garde celle qu'elle préfère.
+struct ComparerVue: View {
+    @Environment(Chantier.self) private var c
+    let id: UUID
+    @State private var ici: UUID?
+    @State private var plies: Set<String> = []
+    var body: some View {
+        let m = c.donnees.fils.lazy.compactMap { $0.messages.first { $0.id == id } }.first, l = (m?.lot ?? []).compactMap(c.filDe).map { EtatEssai($0, c) }, e = l.first { $0.f.id == ici } ?? l.first
+        Feuille(L("Comparer et choisir"), large: 820) {
+            if l.count > 1 { Picker(L("Comparer et choisir"), selection: Binding { e?.f.id } set: { ici = $0 }) { ForEach(l, id: \.f.id) { x in Text(x.bilan.isEmpty ? x.nom : x.nom + "  " + x.chiffres).tag(Optional(x.f.id)) } }.pickerStyle(.segmented).labelsHidden() }
+            if let e {
+                Text(e.dit).font(.callout).foregroundStyle(Palette.doux)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        if let r = e.r, !r.texte.isEmpty { TexteIA(t: r.texte) }
+                        if !e.ici, e.bilan.isEmpty { Text(L("Cette IA n’a changé aucun fichier.")).foregroundStyle(Palette.doux) }
+                        ForEach(e.bilan) { b in
+                            let k = e.f.id.uuidString + b.p, ouvert = (e.bilan.count < 4) != plies.contains(k)
+                            VStack(alignment: .leading, spacing: 0) {
+                                Button { if plies.contains(k) { plies.remove(k) } else { plies.insert(k) } } label: { HStack { Image(systemName: ouvert ? "chevron.down" : "chevron.right").font(.wb(size: 10)); Text(b.p).bold().lineLimit(1); Text("+\(b.d.plus) −\(b.d.moins)").foregroundStyle(Palette.doux); Spacer(); if b.retire == true { Text(L("Retiré")).foregroundStyle(Palette.rouge) } else if b.neuf { Text(L("Nouveau")).foregroundStyle(Palette.doux) } }.font(.wb(size: 13)).padding(10).contentShape(.rect) }.buttonStyle(.plain)
+                                if ouvert { Trait(); DifferencesVue(d: b.d).padding(.vertical, 6) }
+                            }
+                            .cadre()
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .frame(height: 440)
+            }
+        } bas: {
+            Button(L("Fermer")) { c.compare = nil }.buttonStyle(Second()).keyboardShortcut(.cancelAction)
+            if let e, m?.choisi == nil, !e.ici, let r = e.r, r.panne != true { Button(L("Garder le travail de \(e.nom)")) { c.compare = nil; c.garderEssai(e.f) }.buttonStyle(Premier()) }
+        }
     }
 }
 /// Choisir les discussions montrées ensemble : quatre au plus.

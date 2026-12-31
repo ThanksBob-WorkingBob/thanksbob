@@ -32,6 +32,8 @@ struct MessageCode: Codable, Identifiable, Hashable {
     var points: [String: String]?
     /// Réponse d'un mode plan, ou demande partie vers plusieurs IA (leurs discussions).
     var plan: Bool?, lot: [UUID]?
+    /// L'essai que la personne a gardé, sur la carte du lot, et la réponse qui en vient.
+    var choisi: UUID?, garde: Bool?
     /// Ce que montrent les images prises par l'IA.
     var legendes: [String]?
     /// Les questions d'un plan, et s'il a été changé par la personne.
@@ -231,6 +233,8 @@ final class Chantier {
     var cotes: [UUID] = []
     /// Le choix des discussions montrées côte à côte.
     var choixCotes = false
+    /// La demande à plusieurs IA que la personne compare.
+    var compare: UUID?
     var relecture: Relecture?
     var retour: Retour?
     var concours: Bool = false
