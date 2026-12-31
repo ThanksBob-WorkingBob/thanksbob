@@ -86,7 +86,7 @@ struct AnnonceVue: View {
                     Text(a).lineLimit(4).fixedSize(horizontal: false, vertical: true)
                     if let d = c.defaire { Trait(debout: true).frame(height: 18); Button(L("Annuler")) { c.annonce = nil; d() }.buttonStyle(.plain).fontWeight(.semibold) }
                 }
-                .font(.wb(size: 13.5)).foregroundStyle(Palette.encre).padding(.leading, 11).padding(.trailing, 16).padding(.vertical, 9).verre(21, plein: 0.8).frame(maxWidth: 560).padding(.horizontal, 16).padding(.top, 58)
+                .font(.wb(size: 13.5)).foregroundStyle(Palette.encre).padding(.leading, 11).padding(.trailing, 16).padding(.vertical, 9).verre(21, plein: 0.8).frame(maxWidth: 560).padding(.horizontal, 16).padding(.top, c.fil == nil ? 8 : 58) // hors d'une discussion, la barre du haut est vide : elle s'y pose, sans couvrir le titre
                 .id(a).transition(calme ? .opacity : .move(edge: .top).combined(with: .opacity).combined(with: .scale(scale: 0.6, anchor: .top)))
                 .task(id: a) { AccessibilityNotification.Announcement(a).post(); try? await Task.sleep(for: .seconds(c.defaire == nil ? 5 : 12)); if !Task.isCancelled, c.annonce == a { c.annonce = nil } }
             }

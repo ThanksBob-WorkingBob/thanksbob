@@ -174,7 +174,7 @@ extension Chantier {
             g.dernierModele = e.dernierModele; g.dernierAppel = e.dernierAppel; g.contexte = e.contexte
         }
         cotes.removeAll { id in filDe(id)?.essaiDe == de }
-        for x in donnees.fils where x.essaiDe == de { let n = ia(x.modele)?.nom ?? ""; changer(x.id) { $0.essaiDe = nil; $0.range = true; $0.titre = String("\(n) · \($0.titre)".prefix(70)) } }
+        for x in donnees.fils where x.essaiDe == de { let n = ia(x.modele)?.nom ?? ""; changer(x.id) { $0.essaiDe = nil; $0.range = true; $0.nom = String("\(n) · \($0.titre)".prefix(70)) } }
         annonce = L("Le travail de \(nom) attend votre accord"); if let f = filDe(de), direct(f) { Task { await accepter(de) } }
     }
     /// Le travail d'un worktree revient dans la discussion de départ, en attente comme toute modification. Un fichier changé entre-temps par la personne reste le sien.

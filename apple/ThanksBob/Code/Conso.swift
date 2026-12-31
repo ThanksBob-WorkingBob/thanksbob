@@ -94,13 +94,8 @@ struct Utilisation: View {
         return VStack(alignment: .leading, spacing: 10) {
             Text(montre == .tokens ? periode == .jour ? L("Tokens par heure") : L("Tokens par jour") : periode == .jour ? L("Coût par heure") : L("Coût par jour")).font(.headline)
             Chart {
-                ForEach(vus, id: \.self) { f in ForEach(b.cases) { x in
-                    AreaMark(x: .value("", x.le), y: .value("", valeur(x.par[f] ?? .init())), series: .value("", f), stacking: .unstacked).foregroundStyle(Self.teinte(f).opacity(0.16)).interpolationMethod(.monotone)
-                    LineMark(x: .value("", x.le), y: .value("", valeur(x.par[f] ?? .init())), series: .value("", f)).foregroundStyle(Self.teinte(f)).lineStyle(.init(lineWidth: 2)).interpolationMethod(.monotone)
-                } }
-                if let x = choisi { RuleMark(x: .value("", x.le)).foregroundStyle(Palette.doux.opacity(0.5)).annotation(position: .top, overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
-                    VStack(alignment: .leading, spacing: 4) { Text(periode == .jour ? court(x.le) : x.le.formatted(.dateTime.weekday().day().month())).foregroundStyle(Palette.doux); ForEach(vus, id: \.self) { f in HStack(spacing: 6) { Circle().fill(Self.teinte(f)).frame(width: 7, height: 7); Text(Self.nom(f)); Text(dit(x.par[f] ?? .init(), nil)).bold().monospacedDigit() } } }.font(.callout).padding(9).background(Palette.carte, in: .rect(cornerRadius: 10, style: .continuous)).shadow(radius: 8)
-                } }
+                ForEach(vus, id: \.self) { f in courbe(f, b.cases) }
+                if let x = choisi { trait(x, vus) }
             }
             .chartXSelection(value: $dessus)
             .chartXAxis { AxisMarks(values: [b.cases.first!.le, b.cases[b.cases.count / 2].le, b.cases.last!.le]) { v in AxisValueLabel(anchor: v.index == 0 ? .topLeading : v.index == 2 ? .topTrailing : .top) { if let d = v.as(Date.self) { Text(court(d)).foregroundStyle(Palette.doux) } } } }
@@ -108,6 +103,26 @@ struct Utilisation: View {
             .frame(height: 220).accessibilityLabel(L("Le détail est dans Répartition, Jour."))
         }
         .frame(maxWidth: .infinity)
+    }
+    /// La courbe d'un fournisseur. Coupée en morceaux : d'un seul tenant, Xcode renonce à la vérifier.
+    @ChartContentBuilder private func courbe(_ f: String, _ cases: [BilanUsage.Case]) -> some ChartContent {
+        let t = Self.teinte(f)
+        ForEach(cases) { x in
+            let y: Double = valeur(x.par[f] ?? .init())
+            AreaMark(x: .value("", x.le), y: .value("", y), series: .value("", f), stacking: .unstacked).foregroundStyle(t.opacity(0.16)).interpolationMethod(.monotone)
+            LineMark(x: .value("", x.le), y: .value("", y), series: .value("", f)).foregroundStyle(t).lineStyle(StrokeStyle(lineWidth: 2)).interpolationMethod(.monotone)
+        }
+    }
+    private func trait(_ x: BilanUsage.Case, _ vus: [String]) -> some ChartContent {
+        RuleMark(x: .value("", x.le)).foregroundStyle(Palette.doux.opacity(0.5))
+            .annotation(position: .top, overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) { bulle(x, vus) }
+    }
+    private func bulle(_ x: BilanUsage.Case, _ vus: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(periode == .jour ? court(x.le) : x.le.formatted(.dateTime.weekday().day().month())).foregroundStyle(Palette.doux)
+            ForEach(vus, id: \.self) { f in HStack(spacing: 6) { Circle().fill(Self.teinte(f)).frame(width: 7, height: 7); Text(Self.nom(f)); Text(dit(x.par[f] ?? .init(), nil)).bold().monospacedDigit() } }
+        }
+        .font(.callout).padding(9).background(Palette.carte, in: .rect(cornerRadius: 10, style: .continuous)).shadow(radius: 8)
     }
     private static let sortes = [Color.blue, .teal, .purple, .orange]
     @ViewBuilder private func types(_ b: BilanUsage) -> some View {
