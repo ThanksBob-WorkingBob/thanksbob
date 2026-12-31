@@ -8,7 +8,7 @@ import { HM, L, LANGUE, LANGUES, REGION, elider } from './langue.js';
 import { reportee } from './taches.js';
 import { GROUPES, de, donner, ecrit, possible, prise, touches } from './raccourcis.js';
 import { guides, moments, QUAND } from './regles-wb.js';
-import { docsDe, nomme } from './indexe.js';
+import { docsDe } from './indexe.js';
 import { THEMES, palette, teinte } from './themes.js';
 import { bord, changees } from './tailles.js';
 
@@ -17,7 +17,7 @@ export const REMIS = ['besoin', 'nappli', 'aplat', 'ordre', 'encours', 'taille',
   'sansnav', 'cepingle', 'carch', 'csup', 'cterm', 'reste', 'heure', 'jeu', 'theme', 'couleur', 'contraste', 'largeur', 'pd', 'police', 'corps', 'mono', 'img', 'relance', 'fin', 'annonce', 'titrefil', 'difcote', 'difesp', 'difouvert', 'difcoul', 'difpan', 'liens', 'touches',
   'moteur', 'navprive', 'depart', 'closgarde', 'matin', 'tirer', 'eveil', 'diffusion', 'zone', 'sanscap', 'capmuet', 'capsansflash', 'secours', 'reprise', 'fils', 'sansregles', 'sansvif', 'navsites', 'sitesia', 'compact', 'suite', 'revue', 'profils', 'profil', 'fusion', 'vidvoix', 'apppage', 'canal',
   'quitter', 'panfil', 'apercuh', 'sanscarte', 'lignefil', 'lignefilplus', 'effortvue', 'sansmaths', 'riche', 'verre', 'ctrlinverse', 'oufichier', 'prici', 'quand', 'audio', 'capson', 'captexte', 'capglobal', 'cliargsclaude', 'cliargscodex', 'sansusageclaude', 'sansusagecodex', 'climajauto', 'climajint', 'texteia', 'titres', 'reports', 'closfusion', 'iadef', 'effdef', 'lieudef', 'clonehote',
-  'navia', 'navflotte', 'vidfps', 'vidtouches', 'appia', 'convcommit', 'sanscredit', 'guides', 'copou', 'copdistant', 'copvite', 'copfils', 'copfusion', 'copjours', 'sanslocal', 'reprendre', 'fond', 'menage', 'groupefond', 'compactfond', 'etapesvieux', 'voix', 'sansordres', 'sansappel', 'sansraconte', 'sansyaps', 'tab', 'tabia', 'sanspoints', 'sansindex', 'docs', 'compet', 'ide'];
+  'navia', 'navflotte', 'vidfps', 'vidtouches', 'appia', 'convcommit', 'sanscredit', 'guides', 'copou', 'copdistant', 'copvite', 'copfils', 'copfusion', 'copjours', 'sanslocal', 'reprendre', 'fond', 'menage', 'groupefond', 'compactfond', 'etapesvieux', 'voix', 'sansordres', 'sansappel', 'sansraconte', 'sansyaps', 'tab', 'tabia', 'sanspoints', 'sansindex', 'docs', 'sansskauto', 'ide'];
 /** Composants open source livrés avec l'application : nom, version, licence, fichier du texte. Les versions sont celles de docs/moteur/VERSIONS.md. */
 export const COMPOSANTS = [
   ['wllama (llama.cpp)', '4.1.0', 'MIT', 'moteur/LICENCE-wllama.txt'], ['PDF.js', '6.5.438', 'Apache 2.0', 'moteur/LICENCE-pdfjs.txt'], ['Tesseract.js', '7.0.0', 'Apache 2.0', 'moteur/LICENCE-tesseract.txt'],
@@ -49,7 +49,7 @@ export function fenetre(o, P, h) {
   const at = () => o.S().at || {}, moi = () => o.moi();
   const RUB = () => [
     ['', [['general', 'droite', L`Général`], ['apparence', 'palette', L`Apparence`], ['clavier', 'menu', L`Raccourcis clavier`]]],
-    [L`IA`, [['code', 'ai', L`Fournisseurs`], ['auto', 'auto', L`Mode Auto`], ['usage', 'jauge', L`Utilisation`], ['capacites', 'cube', L`Outils`], ['mcp', 'prise', L`Serveurs MCP`], ['navigateur', 'globe', L`Navigateur`]]],
+    [L`IA`, [['code', 'ai', L`Fournisseurs`], ['auto', 'auto', L`Mode Auto`], ['usage', 'jauge', L`Utilisation`], ['capacites', 'cube', L`Outils`], ['skills', 'book', 'Skills'], ['mcp', 'prise', L`Serveurs MCP`], ['navigateur', 'globe', L`Navigateur`]]],
     [L`Discussions`, [['discussion', 'chat', L`Discussion`], ['convs', 'relire', L`Conversations`], ['voix', 'mic', L`Voix et dictée`], ['captures', 'cam', L`Captures d’écran`], ['archives', 'valise', L`Archives`]]],
     [L`Code`, [['projets', 'projet', L`Projets`], ...PONT ? [['editeur', 'pen', L`Éditeur`]] : [], ['versions', 'swap', L`Modifications et GitHub`], ['copies', 'copy', L`Copies de travail`]]],
     [L`Travail automatique`, [['taches', 'horloge', L`Tâches planifiées`], ...PONT ? [['nuit', 'srv', L`Travail de nuit`], ['flux', 'next', L`Suites d’étapes`]] : []]],
@@ -221,6 +221,7 @@ export function fenetre(o, P, h) {
         carte('', ligne('tacheneuve', L`Nouvelle tâche`)) + carte(L`Partir d’un exemple`, ...EXEMPLES().map((e, i) => ligne('tacheneuve:ex' + i, e.n, rythme(e))));
     },
     nuit: () => o.atelier().nuit.page({ titre, carte, choix, champ, ligne }),
+    skills: () => o.atelier().ctx.skills.vue(kit()),
     ...Object.fromEntries(['mcp', 'appareils', 'distants', 'partage'].map(k => [k, () => o.atelier().outils[k](kit())])),
     editeur() {
       const a = at();
@@ -231,7 +232,7 @@ export function fenetre(o, P, h) {
         + carte(L`Ce que Bob peut consulter`,
           PONT ? zoneAt('docs', L`Documentations`, docsDe(a.docs).length ? L`Tapez @docs dans un message pour en citer une : ${docsDe(a.docs).map(x => esc(x.n)).join(', ')}. Bob les consulte aussi seul.` : L`Une par ligne : un nom, puis son adresse. Bob lit cette page et celles rangées dessous, 25 au plus.`, 'React https://react.dev/reference/react', 4) : '',
           PONT && docsDe(a.docs).length ? choix(L`Relire les documentations`, L`Elles sont gardées trois jours sur cet ordinateur.`, `<button class="mini" data-a="docessai">${L`Relire`}</button>`) : '',
-          zoneAt('compet', L`Compétences`, guides(a.compet).length ? L`Tapez / dans un message pour en choisir une : ${guides(a.compet).map(g => '/' + esc(nomme(g.n))).join(', ')}. Bob s’en sert aussi seul.` : L`Un titre « # » par compétence, puis la façon de faire. Celles du dépôt, dans .claude/skills, .cursor/skills ou .agents/skills, sont prises aussi.`, L`# Notes de version`, 6))
+ligne('rg:skills', 'Skills', L`Vos façons de faire, pour toutes les IA`))
         + (PONT ? carte(L`Venir d’un autre éditeur`, choix(L`VS Code ou Cursor`, L`Reprend la taille, la police, les couleurs et les raccourcis. Vous voyez ce qui change avant d’accepter.`, `<button class="mini" data-a="vscode">${L`Reprendre`}</button>`)) : '')
         + carte(L`Points de retour`, tog('rgatb:sanspoints', !a.sanspoints, L`Garder l’état des fichiers avant chaque demande`, L`Sous chacun de vos messages, « Revenir ici » remet les fichiers comme avant. Les copies restent sur cet ordinateur, hors de votre dépôt ; les fichiers de clés n’en font pas partie.`));
     },

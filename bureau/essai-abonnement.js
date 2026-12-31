@@ -119,4 +119,8 @@ await dire('Bonjour'); note('après une panne, l’outil répond de nouveau', /R
   note('ChatGPT : les fichiers sont effacés après la réponse', await jusqua(() => v.every(x => !existsSync(x.f))));
   await coller('vert.png', '#00c000'); await attends(1500); await dire('Et celle-ci ?'); j = jc().at(-1); v = j.images; c0 = v[0] ? await couleur(v[0]) : [];
   note('ChatGPT : à la reprise, la nouvelle image seule, donnée après « resume » ' + JSON.stringify([j.args.slice(3, 8), c0]), v.length === 1 && c0[3] > 150 && c0[2] < 60 && j.session === 't-456' && j.args.indexOf('--image') === j.args.indexOf('resume') + 2 && /Codex a reçu 1 image\(s\) \[\d+ octets\], reprise t-456/.test((await log()).slice(-300)) && await jusqua(() => !existsSync(v[0].f))); }
+
+// Une skill sert aussi avec un abonnement : elle part avec la demande, écrite dans l'entrée de l'outil.
+await action('skneuf'); await p.fill('#skn', 'livraison'); await p.fill('#skdi2', 'Préparer la livraison du vendredi'); await p.fill('#skc', 'MARQUE-SKILL'); await p.click('[data-a="skgarde"]'); await p.waitForSelector('#dlg', { state: 'hidden' }); const jx = join(F, 'journal-codex'), avantS = readFileSync(jx, 'utf8').length; await dire('Prépare la livraison du vendredi');
+note('abonnement : la skill choisie par Bob part avec la demande', /MARQUE-SKILL/.test(readFileSync(jx, 'utf8').slice(avantS)) && /livraison/.test(await p.locator('.skr').last().innerText()));
 await fin();
