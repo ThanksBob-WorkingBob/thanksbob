@@ -8651,13 +8651,6 @@
   "場所",
   "장소"
  ],
- "Bob lit sans demander. Il n’envoie et n’ajoute rien sans votre accord. Google redemande le sien au bout d’une heure.": [
-  "Bob reads without asking. It never sends or adds anything without your approval. Google asks for your consent again after an hour.",
-  "Bob lee sin preguntar. No envía ni añade nada sin su permiso. Google vuelve a pedir su autorización al cabo de una hora.",
-  "Bob liest, ohne zu fragen. Ohne Ihre Zustimmung sendet er nichts und fügt nichts hinzu. Google fragt nach einer Stunde erneut nach Ihrer Zustimmung.",
-  "Bobは確認なしで読み取ります。あなたの許可なしに送信や追加をすることはありません。Googleは1時間後に再度同意を求めます。",
-  "Bob은 묻지 않고 읽습니다. 허락 없이는 아무것도 보내거나 추가하지 않습니다. Google은 한 시간 후 다시 동의를 요청합니다."
- ],
  "Ce que Bob y lit est envoyé à l’IA choisie.": [
   "What Bob reads there is sent to the chosen AI.",
   "Lo que Bob lee allí se envía a la IA elegida.",
@@ -8951,5 +8944,19 @@
   "Von Ihnen hinzugefügt",
   "自分で追加",
   "직접 추가함"
+ ],
+ "À allumer dans chaque discussion, avec le bouton +. Bob y lit sans demander ; il n’envoie et n’ajoute rien sans votre accord. Google redemande le sien au bout d’une heure.": [
+  "Turn it on in each conversation with the + button. Bob reads there without asking; it never sends or adds anything without your approval. Google asks for your consent again after an hour.",
+  "Actívelo en cada conversación con el botón +. Bob lee sin preguntar; no envía ni añade nada sin su permiso. Google vuelve a pedir su autorización al cabo de una hora.",
+  "In jeder Unterhaltung über die Schaltfläche + einschalten. Bob liest, ohne zu fragen; ohne Ihre Zustimmung sendet er nichts und fügt nichts hinzu. Google fragt nach einer Stunde erneut nach Ihrer Zustimmung.",
+  "各会話の＋ボタンでオンにします。Bobは確認なしで読み取りますが、あなたの許可なしに送信や追加をすることはありません。Googleは1時間後に再度同意を求めます。",
+  "각 대화에서 + 버튼으로 켭니다. Bob은 묻지 않고 읽지만, 허락 없이는 아무것도 보내거나 추가하지 않습니다. Google은 한 시간 후 다시 동의를 요청합니다."
+ ],
+ "Applications et serveurs MCP": [
+  "Apps and MCP servers",
+  "Aplicaciones y servidores MCP",
+  "Apps und MCP-Server",
+  "アプリとMCPサーバー",
+  "앱 및 MCP 서버"
  ]
 }

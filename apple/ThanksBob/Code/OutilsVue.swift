@@ -99,7 +99,7 @@ private struct McpVue: View {
                         }
                         if m.etats[s.id] == .connexion, Google(s) == nil { HStack { SecureField(L("ou collez une clé"), text: Binding { cles[s.id] ?? "" } set: { cles[s.id] = $0 }).textFieldStyle(.plain).padding(.horizontal, 10).frame(height: 32).cadre(Palette.champ, coins: 8); Button(L("Enregistrer")) { m.poserCle(s, cles[s.id] ?? ""); cles[s.id] = nil }.buttonStyle(Second()).disabled((cles[s.id] ?? "").isEmpty) } }
                         if ouvert == s.id {
-                            if Google(s) != nil { Text(L("Bob lit sans demander. Il n’envoie et n’ajoute rien sans votre accord. Google redemande le sien au bout d’une heure.")).foregroundStyle(Palette.doux) } else {
+                            if Google(s) != nil { Text(L("À allumer dans chaque discussion, avec le bouton +. Bob y lit sans demander ; il n’envoie et n’ajoute rien sans votre accord. Google redemande le sien au bout d’une heure.")).foregroundStyle(Palette.doux) } else {
                                 Text(s.url ?? s.commande ?? "").font(.wb(size: 12, design: .monospaced)).foregroundStyle(Palette.doux).textSelection(.enabled)
                                 Toggle(L("Laisser Bob s’en servir sans demander"), isOn: Binding { s.libre == true } set: { v in m.changer(s) { $0.libre = v ? true : nil } }).toggleStyle(.switch).controlSize(.small)
                             }

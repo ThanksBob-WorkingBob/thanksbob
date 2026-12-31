@@ -396,18 +396,20 @@ enum EssaiCode {
     }
     /// Gmail avec un faux Google : lire ne demande rien, écrire attend toujours l'accord.
     private static func google(_ c: Chantier) async {
-        guard let f = c.donnees.fils.first else { return }
+        guard var f = c.donnees.fils.first else { return }
         let m = c.serveurs, avant = m.envoi; nonisolated(unsafe) var envois = 0
         m.envoi = { q in if q.httpMethod == "POST" { envois += 1 }; return (200, Data(#"{"messages":[]}"#.utf8)) }
         let s = ServeurMCP(nom: "Gmail", url: Google.gmail.adresse); c.donnees.mcp = [s]; await m.ouvrir(s)
         voir("Gmail attend une connexion", m.etats[s.id] == .connexion && m.outils[s.id]?.count == 3, "\(m.etats)")
         c.rubrique = .mcp; c.page = .reglages; await photo("google")
         m.garder(s, Connexion(jeton: "essai", neuf: nil, fin: Date().addingTimeInterval(600), client: "", adresse: "", secret: nil)); await m.ouvrir(s)
+        let eteint = try? await c.outilPlus(f, "mcp_gmail_chercher_mails", [:], note: { _ in }); voir("Gmail éteint sans le choix de la personne", (eteint ?? nil) == nil)
+        c.poser(s, true, f); f = c.donnees.fils.first { $0.id == f.id } ?? f
         let lu = try? await c.outilPlus(f, "mcp_gmail_chercher_mails", [:], note: { _ in }); voir("mails lus sans demander", lu == "No email found." && c.question == nil, lu ?? "rien")
         let mail: J = ["destinataire": "lea@exemple.fr", "objet": "Bonjour", "texte": "À demain."]
-        let non = Task { try await c.outilPlus(f, "mcp_gmail_envoyer_mail", mail, note: { _ in }) }; await attendre(5) { c.question != nil }
+        let g = f, non = Task { try await c.outilPlus(g, "mcp_gmail_envoyer_mail", mail, note: { _ in }) }; await attendre(5) { c.question != nil }
         voir("le mail se relit avant l’envoi", c.question?.dit.contains("lea@exemple.fr") == true && c.question?.dit.contains("À demain.") == true, c.question?.dit ?? "rien"); c.repondre(false); _ = try? await non.value; voir("mail refusé : rien ne part", envois == 0)
-        let oui = Task { try await c.outilPlus(f, "mcp_gmail_envoyer_mail", mail, note: { _ in }) }; await attendre(5) { c.question != nil }; c.repondre(true); let r = try? await oui.value; voir("mail envoyé après l’accord", envois == 1 && r == "Email sent.", r ?? "rien")
+        let oui = Task { try await c.outilPlus(g, "mcp_gmail_envoyer_mail", mail, note: { _ in }) }; await attendre(5) { c.question != nil }; c.repondre(true); let r = try? await oui.value; voir("mail envoyé après l’accord", envois == 1 && r == "Email sent.", r ?? "rien")
         m.retirer(s); m.envoi = avant
     }
     /// Une IA par niveau du mode Auto, un serveur d'IA, puis une recherche sur Internet.

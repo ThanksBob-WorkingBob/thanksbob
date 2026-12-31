@@ -97,6 +97,8 @@ struct Fil: Codable, Identifiable, Hashable {
     var droite: Double?
     /// Le webhook qui écrit dans cette discussion.
     var hook: String?
+    /// Les applications et serveurs MCP allumés ou éteints ici. Rien : un compte Google est éteint, un serveur MCP est allumé.
+    var applis: [String: Bool]?
     /// Bob y répondait : vrai encore à l'ouverture, l'application s'est fermée en route.
     var travaille: Bool?
     /// Son classeur, la tâche planifiée qui l'a ouverte, la discussion qui l'a ouverte, et si elle répartit le travail entre plusieurs.
@@ -227,6 +229,8 @@ final class Chantier {
     /// Le mode de la prochaine discussion, choisi à l'accueil, et ses autres dépôts.
     var modeNeuf = Mode.agent
     var plusNeuf: [UUID] = []
+    /// Les applications choisies avant que la discussion existe.
+    var applisNeuves: [String: Bool] = [:]
     /// Le classeur de la prochaine discussion, et si la personne a choisi elle-même ses autres dépôts.
     var classeurNeuf: UUID?
     @ObservationIgnored var preparees: [UUID: (cle: String, t: Task<Copies, Never>)] = [:]
@@ -459,6 +463,9 @@ final class Chantier {
     func choisir(_ p: UUID) { lieu = p; changerDossier(p); if page == .accueil { Task { await relire() } } }
     func accueillir() { classeurNeuf = nil; page = .accueil; if let lieu { choisir(lieu) } }
     /// La première demande, écrite à l'accueil : une nouvelle discussion dans le projet choisi.
+    /// Une application sert dans une discussion si la personne l'y a mise. Sans discussion ouverte, le choix vaut pour la suivante.
+    func sert(_ s: ServeurMCP, _ f: Fil?) -> Bool { (f == nil ? applisNeuves : f?.applis ?? [:])[s.id.uuidString] ?? (Google(s) == nil) }
+    func poser(_ s: ServeurMCP, _ v: Bool, _ f: Fil?) { let k = s.id.uuidString; if let f { changer(f.id) { $0.applis = ($0.applis ?? [:]).merging([k: v]) { $1 } } } else { applisNeuves[k] = v } }
     func commencer(_ t: String, piece: String? = nil, nomPiece: String? = nil, images: [Data] = [], net: Bool = false) {
         guard let p = projet else {
             // Un classeur sans dépôt, ou rien de choisi : une simple discussion.
@@ -480,8 +487,8 @@ final class Chantier {
         commencer(t, dans: p, piece: piece, nomPiece: nomPiece, images: images)
     }
     private func commencer(_ t: String, dans p: Projet, piece: String?, nomPiece: String?, images: [Data], net: Bool = false) {
-        let m = modeNeuf, l = plusNeuf.filter { $0 != p.id }; plusNeuf = []; nouveau(p.id)
-        if let f = fil { changer(f.id) { $0.mode = m == .agent ? nil : m; $0.plus = l.isEmpty ? nil : l } }
+        let m = modeNeuf, l = plusNeuf.filter { $0 != p.id }; plusNeuf = []; let q = applisNeuves; applisNeuves = [:]; nouveau(p.id)
+        if let f = fil { changer(f.id) { $0.mode = m == .agent ? nil : m; $0.plus = l.isEmpty ? nil : l; $0.applis = q.isEmpty ? nil : q } }
         envoyer(t, piece: piece, nomPiece: nomPiece, images: images, net: net)
     }
     func supprimer(_ id: UUID) {

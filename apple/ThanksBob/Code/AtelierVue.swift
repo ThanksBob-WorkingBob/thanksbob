@@ -555,6 +555,7 @@ private struct Saisie: View {
                 if !autres.isEmpty { HStack(spacing: 6) { ForEach(autres, id: \.self) { id in if let p = c.donnees.projets.first(where: { $0.id == id }) { HStack(spacing: 2) { Label(p.nom, systemImage: "shippingbox"); Bouton("xmark", L("Retirer \(p.nom)")) { basculer(id) } }.padding(.leading, 10).background(Palette.touche, in: .capsule) } } }.font(.callout) }
                 if let fil, let r = c.cites[fil.id] { HStack { Label(MessageCode.bout(r.t), systemImage: "arrowshape.turn.up.left").lineLimit(1); Bouton("xmark", L("Ne plus répondre à ce message")) { c.cites[fil.id] = nil } }.font(.callout).foregroundStyle(Palette.doux) }
                 if let p = piece { HStack { Label(p.nom, systemImage: "paperclip"); Bouton("xmark", L("Retirer \(p.nom)")) { piece = nil } }.font(.callout).foregroundStyle(Palette.doux) }
+                AppliquesVue(fil: fil)
                 if !images.isEmpty { HStack { ForEach(Array(images.enumerated()), id: \.offset) { i, d in if let n = NSImage(data: d) { Image(nsImage: n).resizable().scaledToFill().frame(width: 64, height: 48).clipShape(.rect(cornerRadius: 8, style: .continuous)).overlay(alignment: .topTrailing) { Bouton("xmark.circle.fill", L("Retirer l’image")) { images.remove(at: i) }.scaleEffect(0.8).offset(x: 8, y: -8) } } else { Image(systemName: "waveform").font(.title2).frame(width: 64, height: 48).background(Palette.touche, in: .rect(cornerRadius: 8, style: .continuous)).accessibilityLabel(L("Son joint")).overlay(alignment: .topTrailing) { Bouton("xmark.circle.fill", L("Retirer")) { images.remove(at: i); piece = nil }.scaleEffect(0.8).offset(x: 8, y: -8) } } } } }
                 ChampTexte(texte: $texte, vide: L("Poser une question"), riche: c.aise.riche == true, haut: c.aise.tailles?.ecrire ?? 0, appel: appel, entree: { cmd in
                     if let p = propose.first { p.2(); return true }
@@ -570,6 +571,7 @@ private struct Saisie: View {
                         let l = c.donnees.projets.reversed().filter { $0.id != projet?.id }
                         if !l.isEmpty { Menu(L("Un autre dépôt")) { ForEach(l) { p in Button { basculer(p.id) } label: { if autres.contains(p.id) { Label(p.nom, systemImage: "checkmark") } else { Text(p.nom) } } } } }
                         if c.github.relie { let ici = Set(c.donnees.projets.compactMap { $0.loin?.d }); Menu(L("Un dépôt GitHub, sans le copier")) { ForEach(c.github.depots.filter { !ici.contains($0.nom) }.prefix(40)) { d in Button(d.nom) { Task { if let p = await c.github.loin(d.nom, d.branche) { basculer(p.id) } } } } } }
+                        if !c.serveurs.liste.isEmpty { Menu(L("Applications et serveurs MCP")) { ForEach(c.serveurs.liste) { s in Toggle(s.nom, isOn: Binding { c.sert(s, fil) } set: { c.poser(s, $0, fil); if $0, c.serveurs.etats[s.id] == .connexion { Task { await c.serveurs.connecter(s) } } }) } } }
                         Divider()
                         Button(L("Agents")) { c.listeAgents = true }
                         Button(L("Discussions côte à côte")) { c.choixCotes = true }.disabled(c.fil == nil)
@@ -736,6 +738,16 @@ private struct Saisie: View {
         }
         if fil == nil { let pret = c.projet != nil; c.commencer(t, piece: piece?.texte, nomPiece: piece?.nom, images: images, net: net && libre); if !pret { return } } else { c.envoyer(t, piece: piece?.texte, nomPiece: piece?.nom, images: images, dans: fil?.id, repond: fil.flatMap { c.cites.removeValue(forKey: $0.id) }, net: net && libre) }
         texte = ""; enCours = ""; piece = nil; images = []; net = false
+    }
+}
+
+/// Les applications Google allumées dans cette discussion : la personne voit toujours ce que l'IA peut lire.
+private struct AppliquesVue: View {
+    let fil: Fil?
+    @Environment(Chantier.self) private var c
+    var body: some View {
+        let l = c.serveurs.liste.filter { Google($0) != nil && c.sert($0, fil) }
+        if !l.isEmpty { HStack(spacing: 12) { ForEach(l) { s in HStack(spacing: 4) { Label(s.nom, systemImage: "link"); Bouton("xmark", L("Retirer \(s.nom)")) { c.poser(s, false, fil) } } } }.font(.callout).foregroundStyle(Palette.doux) }
     }
 }
 
