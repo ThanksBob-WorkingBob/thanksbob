@@ -571,7 +571,7 @@ export function atelier(o, E) {
     } catch (e) { console.error(e.message); }
   }
   /** `direct` : le réglage « Écrire directement ». `modif(d)` : une modification à garder pour relecture, rend ce que l'outil en saura. `mesure(u, d)` : les tokens comptés par l'outil, même pour une réponse arrêtée. */
-  async function cli(k, c, texte, { modele, effort, ultra, lecture, muet, direct, images, ecrire, etape, modif, mesure, signal }) {
+  async function cli(k, c, texte, { modele, effort, ultra, lecture, muet, direct, images, ecrire, etape, plan, modif, mesure, signal }) {
     const a = regl(); let n;
     try { n = await pont('cli', k, c.gh?.local || null, { texte, plus: (c.gh?.plus || []).map(x => x.local).filter(Boolean), lecture, muet: !!muet, direct: !!direct, images: images || [], sanscmd: !!a.sanslocal, session: c.cli?.[k] || '', modele: modele || a['climod' + k] || '', effort, ultra, cmd: cmdCli(k), dir: a['clidir' + k] || '' }); }
     catch (e) { throw Object.assign(new Error('cli'), { dit: panneCli(k, e.message) }); }
@@ -583,7 +583,7 @@ export function atelier(o, E) {
       const recu = d => {
         if (d.neuf && t && !t.endsWith('\n\n')) t += '\n\n';
         if (d.t) { t += d.t; ecrire(t); }
-        d.o?.forEach(x => etape(...x));
+        d.o?.forEach(x => etape(...x)); d.pl?.forEach(x => plan?.(x));
         if (d.ch) return void Promise.resolve().then(() => modif(d.ch)).catch(e => { if (!e.pourIa) console.error(e); return e.pourIa || 'Working Bob could not record this change. Nothing was changed.'; }).then(r => pont('cliavis', n, d.ch.m, String(r))).catch(() => {});
         if (d.lim) noteLimite('cli-' + k, d.lim);
         if (d.fin === undefined) return;

@@ -96,6 +96,15 @@ const fenetre = (l, m) => { const e = Object.entries(l || {}).filter(([, x]) => 
 
 /** Ce que fait l'outil, avec les mots des étapes de Working Bob : [genre, texte, chemin d'un fichier]. */
 export const fichierDe = e => e?.file_path || e?.notebook_path || e?.path || '';
+// La liste d'étapes que l'outil tient lui-même : elle va dans la carte des étapes (docs/js/avance.js), pas parmi ce qu'il a fait.
+const PLAN = /^(TodoWrite|TaskCreate|TaskUpdate|TaskList|TaskGet)$/;
+function planDe(b) {
+  const e = b.input || {};
+  if (b.name === 'TodoWrite' && Array.isArray(e.todos)) return ['tout', e.todos.slice(0, 40).map(x => [court(x?.content, 200), String(x?.status || '')])];
+  if (b.name === 'TaskCreate' && e.subject) return ['plus', court(e.subject, 200)];
+  if (b.name === 'TaskUpdate' && e.taskId) return ['etat', +e.taskId || 0, String(e.status || ''), court(e.subject || '', 200)];
+  return null;
+}
 function etapeDe(b) {
   const e = b.input || {}, f = fichierDe(e);
   if (/^(Read|NotebookRead)$/.test(b.name)) return ['lu', '', f];
@@ -132,8 +141,8 @@ export function lireClaude(ligne, ia = '') {
     return null;
   }
   if (d.type === 'assistant') {
-    const l = (d.message?.content || []).filter(b => b.type === 'tool_use');
-    return l.length ? { o: l.map(etapeDe), ids: l.map(b => [b.id || '', b.name, fichierDe(b.input)]) } : null;
+    const l = (d.message?.content || []).filter(b => b.type === 'tool_use'), pl = d.parent_tool_use_id ? [] : l.map(planDe).filter(Boolean);
+    return l.length ? { o: l.filter(b => !PLAN.test(b.name)).map(etapeDe), ids: l.map(b => [b.id || '', b.name, fichierDe(b.input)]), ...pl.length ? { pl } : {} } : null;
   }
   if (d.type === 'user') { const l = (Array.isArray(d.message?.content) ? d.message.content : []).filter(b => b.type === 'tool_result' && !b.is_error).map(b => b.tool_use_id || ''); return l.length ? { res: l } : null; }
   // La limite de l'abonnement : quand elle se termine. Seule la fenêtre courte est annoncée tant que rien n'est bloqué.
@@ -151,6 +160,8 @@ export function lireCodex(ligne) {
   const x = d.item;
   if (d.type === 'item.completed' && x?.type === 'agent_message') return { t: x.text + '\n\n', dernier: x.text };
   if (d.type === 'item.started' && x?.type === 'command_execution') return { o: [['lance', court(x.command)]] };
+  // Sa liste d'étapes : Codex ne dit que « faite » ou non, la première qui reste est celle en cours.
+  if (x?.type === 'todo_list' && Array.isArray(x.items)) { const un = x.items.findIndex(y => !y?.completed); return { pl: [['tout', x.items.slice(0, 40).map((y, i) => [court(y?.text, 200), y?.completed ? 'completed' : i === un ? 'in_progress' : 'pending'])]] }; }
   if (d.type === 'item.completed' && x?.type === 'file_change') return { o: (x.changes || []).map(c => [c.kind === 'delete' ? 'retire' : 'ecrit', '', String(c.path || '')]) };
   if (d.type === 'turn.completed') return { fin: 1, u: usageCodex(d.usage) };
   if (d.type === 'turn.failed' || d.type === 'error') return { fin: 1, e: court(d.error?.message || d.message, 400) };

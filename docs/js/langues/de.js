@@ -3791,5 +3791,10 @@ DICO = {
 "Préparé : {0}": "Vorbereitet: {0}",
 "{0} a lu et cherché, sans rien modifier. Ces notes partiront avec votre message.": "{0} hat gelesen und gesucht, ohne etwas zu ändern. Diese Notizen gehen mit Ihrer Nachricht mit.",
 "Ces notes partiront avec votre message.": "Diese Notizen gehen mit Ihrer Nachricht mit.",
-"Ne plus demander pour « {0} », jusqu’à la fermeture de Working Bob": "Für „{0}“ nicht mehr fragen, bis Working Bob geschlossen wird"
+"Ne plus demander pour « {0} », jusqu’à la fermeture de Working Bob": "Für „{0}“ nicht mehr fragen, bis Working Bob geschlossen wird",
+"attend votre accord": "wartet auf Ihre Zustimmung",
+"raté": "fehlgeschlagen",
+"Étapes du travail": "Schritte der Arbeit",
+"{0} étapes · 1 faite": "{0} Schritte · 1 erledigt",
+"{0} étapes · {1} faites": "{0} Schritte · {1} erledigt"
 }

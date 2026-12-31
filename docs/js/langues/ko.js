@@ -3791,5 +3791,10 @@ DICO = {
 "Préparé : {0}": "준비됨: {0}",
 "{0} a lu et cherché, sans rien modifier. Ces notes partiront avec votre message.": "{0}이(가) 읽고 검색했으며, 아무것도 변경하지 않았습니다. 이 메모는 메시지와 함께 전송됩니다.",
 "Ces notes partiront avec votre message.": "이 메모는 메시지와 함께 전송됩니다.",
-"Ne plus demander pour « {0} », jusqu’à la fermeture de Working Bob": "Working Bob을 닫을 때까지 «{0}»에 대해 다시 묻지 않기"
+"Ne plus demander pour « {0} », jusqu’à la fermeture de Working Bob": "Working Bob을 닫을 때까지 «{0}»에 대해 다시 묻지 않기",
+"attend votre accord": "승인 대기 중",
+"raté": "실패",
+"Étapes du travail": "작업 단계",
+"{0} étapes · 1 faite": "{0}단계 · 1개 완료",
+"{0} étapes · {1} faites": "{0}단계 · {1}개 완료"
 }

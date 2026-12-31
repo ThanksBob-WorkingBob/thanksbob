@@ -3791,5 +3791,10 @@ DICO = {
 "Préparé : {0}": "Prepared: {0}",
 "{0} a lu et cherché, sans rien modifier. Ces notes partiront avec votre message.": "{0} read and searched, without changing anything. These notes will go with your message.",
 "Ces notes partiront avec votre message.": "These notes will go with your message.",
-"Ne plus demander pour « {0} », jusqu’à la fermeture de Working Bob": "Don’t ask again for “{0}”, until Working Bob closes"
+"Ne plus demander pour « {0} », jusqu’à la fermeture de Working Bob": "Don’t ask again for “{0}”, until Working Bob closes",
+"attend votre accord": "waiting for your approval",
+"raté": "failed",
+"Étapes du travail": "Steps of the work",
+"{0} étapes · 1 faite": "{0} steps · 1 done",
+"{0} étapes · {1} faites": "{0} steps · {1} done"
 }

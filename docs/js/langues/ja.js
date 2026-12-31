@@ -3791,5 +3791,10 @@ DICO = {
 "Préparé : {0}": "準備済み：{0}",
 "{0} a lu et cherché, sans rien modifier. Ces notes partiront avec votre message.": "{0}が読み取りと検索を行いました。何も変更していません。このメモはメッセージと一緒に送られます。",
 "Ces notes partiront avec votre message.": "このメモはメッセージと一緒に送られます。",
-"Ne plus demander pour « {0} », jusqu’à la fermeture de Working Bob": "Working Bobを閉じるまで、「{0}」については確認しない"
+"Ne plus demander pour « {0} », jusqu’à la fermeture de Working Bob": "Working Bobを閉じるまで、「{0}」については確認しない",
+"attend votre accord": "承認待ち",
+"raté": "失敗",
+"Étapes du travail": "作業のステップ",
+"{0} étapes · 1 faite": "{0}ステップ · 1件完了",
+"{0} étapes · {1} faites": "{0}ステップ · {1}件完了"
 }

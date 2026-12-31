@@ -493,7 +493,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
         for (const i of d.res || []) { const x = vus.get(i); vus.delete(i); if (!x || passes.has(i) || !(/^(Bash|PowerShell|Edit|Write|NotebookEdit)$/.test(x[0]) || x[0] === 'Read' && (secret(x[1]) || dans(x[1])))) continue; if (libres[x[0]] > 0) { libres[x[0]]--; continue; } fini = { e: 'regles' }; return stopper(p); }
         if (d.fin) { if (fini?.e !== 'regles') fini = d; if (claude) { p.stdin.end(); setTimeout(() => { if (!clos) { stopper(p); fin(0); } }, 5000).unref(); } return; }
         const etapes = d.o?.filter(x => direct || x[0] !== 'ecrit' || !claude).map(([g, t, f]) => [g, f ? dans(f)?.p || '…/' + basename(f) : t]);
-        if (d.t || etapes?.length || d.neuf || d.lim) dire({ q: k, t: d.t, o: etapes, neuf: d.neuf, lim: d.lim });
+        if (d.t || etapes?.length || d.neuf || d.lim || d.pl) dire({ q: k, t: d.t, o: etapes, neuf: d.neuf, lim: d.lim, pl: d.pl });
       };
       p.stdout.setEncoding('utf8'); p.stdout.on('data', d => { vivant = true; const l = (reste + d).split('\n'); reste = l.pop(); l.forEach(ligne); });
       p.stderr.setEncoding('utf8'); p.stderr.on('data', d => { err = (err + d).slice(-2000); });

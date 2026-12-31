@@ -124,7 +124,28 @@ input[type=url],input[type=password],input[type=email]{width:100%;border:2px sol
 .prepa summary svg.i{width:1em;height:1em}
 .prepa[open] summary{margin-bottom:.4rem}
 .prepa .ai{width:fit-content;max-width:85%;margin-left:auto;background:var(--plat,var(--fill));border-radius:14px;padding:.7rem 1rem;color:var(--ink)}
-.prepav{max-height:60vh;overflow:auto}.fath button{color:inherit;text-decoration:underline;text-underline-offset:3px;min-height:0}
+.prepav{max-height:60vh;overflow:auto}
+/* Les étapes annoncées par l'IA, au-dessus de la saisie (docs/js/avance.js) : un fond, pas de contour ; l'état se lit au signe et à sa couleur. */
+.avance{background:var(--plat);border-radius:16px;padding:10px 14px;margin-bottom:10px;text-align:left}
+.avt{display:flex;align-items:center;gap:12px;width:100%;min-height:0;font-size:.85rem;color:var(--soft);text-align:left}
+.avt b{font-weight:500}
+.avb{display:flex;gap:3px;width:120px;max-width:35%}
+.avb u{flex:1;height:4px;border-radius:2px;background:currentColor;text-decoration:none}
+.avb u.sg-gris{opacity:.35}
+.avt svg.i{width:1em;height:1em;margin-left:auto;flex:none;transition:transform .15s}
+.avt[aria-expanded=true] svg.i{transform:rotate(90deg)}
+.avance ul{list-style:none;margin:6px 0 0;padding:0;max-height:min(40vh,15rem);overflow:auto}
+.avance li{display:flex;align-items:center;gap:10px;padding:5px 0;color:var(--soft)}
+.avance li:is([data-e=c],[data-e=a],[data-e=r]){color:var(--ink)}
+.avance li[data-e=c]{font-weight:500}
+.avance li span{flex:1;min-width:0;overflow-wrap:anywhere}
+.avance li em{flex:none;font-style:normal;font-weight:500;font-size:.85rem}
+.avance li em.avd{color:var(--soft);font-weight:400}
+.avs{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.avs .p{fill:currentColor;stroke:none}
+.avs .t{stroke:var(--plat)}
+.avs.c{animation:tourne 1s linear infinite}
+@media (prefers-reduced-motion:reduce){.avs.c{animation:none}.avt svg.i{transition:none}}.fath button{color:inherit;text-decoration:underline;text-underline-offset:3px;min-height:0}
 #toast button{flex:none}
 .nom{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* Accueil épuré, menu latéral, tuiles */

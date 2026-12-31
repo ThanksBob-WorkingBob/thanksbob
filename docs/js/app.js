@@ -49,6 +49,7 @@ import * as tailles from './tailles.js';
 import * as barreH from './barre.js';
 import { fenetres } from './fenetres.js';
 import { outilsCode } from './outils-code.js';
+import { OUTIL_ETAPES, aMontrer, avancer, bilan, finir as finirPlan, signe, TEINTE, vues as etapesPlan } from './avance.js';
 import { actionsConso } from './actions-conso.js';
 import * as dehors from './dehors.js';
 import { actionsFils } from './actions-fils.js';
@@ -320,7 +321,7 @@ const say = a => {
   const champ = `<textarea id="say" rows="1" aria-label="${L`Message`}" placeholder="${sans && !cmp ? ch ? L`Choisissez une IA pour commencer` : L`Choisir une IA` : S.v === 'home' && pc() && dev() && !kid() && atl.lieu() ? L`Que voulez-vous faire dans ${esc(atl.lieu().d.split('/').at(-1))} ?` : S.v === 'chat' && !conv()?.ms.length && (a === 'code' && wb() ? L`Votre demande` : CHAMPS[a]) || L`Poser une question`}">${esc(brouillon)}</textarea>`;
   const sv = !cmp && appli && cx.service(appli);
   const enAtt = S.v === 'chat' ? suivants.liste(S.conv) : [], att = enAtt.length ? `<div class="pj fat">${enAtt.length > 1 || suivants.enPause(S.conv) ? `<div class="fath"><span>${suivants.enPause(S.conv) ? L`File en pause : ${enAtt.length}` : L`En attente : ${enAtt.length}`}</span>${suivants.enPause(S.conv) && !occupe(S.conv) ? `<button data-a="filereprend">${L`Reprendre`}</button>` : ''}<button data-a="filevide">${L`Tout retirer`}</button></div>` : ''}${enAtt.map((e, i) => `<div class="piece"><b>${enAtt.length > 1 ? i + 1 + '. ' + esc(titreAtt(e)) : L`En attente : ${esc(titreAtt(e))}`}</b>${i ? `<button data-a="filepremier:${i}" aria-label="${L`Envoyer en premier`}" title="${L`Envoyer en premier`}">${ic('send')}</button>` : ''}<button data-a="filemodif:${i}" aria-label="${L`Modifier ce message`}" title="${L`Modifier ce message`}">${ic('pen')}</button><button data-a="sansrelance:${i}" aria-label="${L`Ne pas envoyer ce message`}" title="${L`Ne pas envoyer ce message`}">${ic('x')}</button></div>${prepaVue(e, i)}`).join('')}</div>` : '';
-  return `${cmp ? '' : carteAcc.vue()}${att}${cmp || !wb() ? '' : sr.puce()}${surWeb && !limite() && !ch && !cmp && !kid() ? `<div class="pj"><div class="piece"><b>${L`Internet`}</b><button data-a="web" aria-label="${L`Ne pas chercher sur Internet`}">${ic('x')}</button></div></div>` : ''}${sv ? `<div class="pj"><div class="piece">${marque(sv)}<b>${esc(sv.n)}</b><button data-a="sansapp" aria-label="${L`Ne pas utiliser ${esc(sv.n)}`}">${ic('x')}</button></div></div>` : ''}${piece ? `<div class="pj"><div class="piece"><b>${esc(piece.nom)}</b><button data-a="oter" aria-label="${L`Retirer ${esc(piece.nom)}`}">${ic('x')}</button></div></div>` : ''}<div class="say${brouillon.trim() || piece || !micro || cmp ? ' ecrit' : ''}">${ch ? tailles.bord('message') + champ + `<div class="bas">` + plus + glb + `<span></span>` + ia + fin + '</div>' : plus + champ + fin}</div>`;
+  return `${cmp ? '' : planVu()}${cmp ? '' : carteAcc.vue()}${att}${cmp || !wb() ? '' : sr.puce()}${surWeb && !limite() && !ch && !cmp && !kid() ? `<div class="pj"><div class="piece"><b>${L`Internet`}</b><button data-a="web" aria-label="${L`Ne pas chercher sur Internet`}">${ic('x')}</button></div></div>` : ''}${sv ? `<div class="pj"><div class="piece">${marque(sv)}<b>${esc(sv.n)}</b><button data-a="sansapp" aria-label="${L`Ne pas utiliser ${esc(sv.n)}`}">${ic('x')}</button></div></div>` : ''}${piece ? `<div class="pj"><div class="piece"><b>${esc(piece.nom)}</b><button data-a="oter" aria-label="${L`Retirer ${esc(piece.nom)}`}">${ic('x')}</button></div></div>` : ''}<div class="say${brouillon.trim() || piece || !micro || cmp ? ' ecrit' : ''}">${ch ? tailles.bord('message') + champ + `<div class="bas">` + plus + glb + `<span></span>` + ia + fin + '</div>' : plus + champ + fin}</div>`;
 };
 const depuis = t => { if (!t) return ''; const m = (Date.now() - t) / 6e4; return m < 1 ? L`À l’instant` : m < 60 ? L`${Math.floor(m)} min` : m < 1440 ? L`${Math.floor(m / 60)} h` : L`${Math.floor(m / 1440)} j`; };
 const icone = a => coul(a === 'ask' ? 'chat' : a);
@@ -457,7 +458,24 @@ const histoire = c => c.ms.length > (wb() ? 0 : 2) || c.ms.length > 0 && !occupe
 const unite = (n, unit) => new Intl.NumberFormat(REGION, { style: 'unit', unit, unitDisplay: 'narrow' }).format(n);
 const duree = ms => { const s = Math.max(0, Math.floor(ms / 1000)), m = Math.floor(s / 60), h = Math.floor(m / 60); return h ? `${unite(h, 'hour')} ${unite(m % 60, 'minute')}` : m ? `${unite(m, 'minute')} ${unite(s % 60, 'second')}` : unite(s, 'second'); };
 const ligneFait = (g, r) => `<div class="fait"><button data-a="faits" aria-expanded="${faits}" aria-controls="faits" title="${L`Voir les étapes`}"><i class="kat" aria-hidden="true"></i><span id="etat" role="status">${esc(r.etat)}</span><span id="duree" data-t="${r.t0}" aria-hidden="true">${duree(Date.now() - r.t0)}</span>${ic('next')}</button><div id="faits"${faits ? '' : ' hidden'}>${etapesVues(g, 1) || `<p class="soft">${L`Aucune étape pour l’instant.`}</p>`}</div></div>`;
-setInterval(() => { if (cours.size) for (const e of document.querySelectorAll('#duree')) e.textContent = duree(Date.now() - e.dataset.t); }, 1000);
+setInterval(() => { if (cours.size) for (const e of document.querySelectorAll('#duree,.avd')) e.textContent = duree(Date.now() - e.dataset.t); }, 1000);
+// Les étapes annoncées par l'IA (docs/js/avance.js) : une carte au-dessus de la saisie quand il y en a plusieurs. Elles sont sur sa réponse, `g.pl`.
+let planPlie = false;
+const planDe = c => { const g = c?.ms.at(-1); return g && !g.me && g.pl ? g : null; };
+const planVu = () => {
+  const c = S.v === 'chat' && wb() ? conv() : null, g = planDe(c), occ = !!c && occupe(c.id); if (!g || !aMontrer(g.pl, occ)) return '';
+  const l = etapesPlan(g.pl), { n, f } = bilan(g.pl), acc = occ && carteAcc?.nombre() > 0, vu = e => e === 'c' ? occ ? acc ? 'a' : 'c' : 'v' : e;
+  const note = (e, i) => e === 'a' ? `<em class="${TEINTE.a}">${L`attend votre accord`}</em>` : e === 'r' ? `<em class="${TEINTE.r}">${L`raté`}</em>` : e === 'c' && g.plt ? `<em class="avd" data-t="${+g.plt}">${duree(Date.now() - g.plt)}</em>` : '';
+  return `<section class="avance" aria-label="${L`Étapes du travail`}"><button class="avt" data-a="planplie" aria-expanded="${!planPlie}" aria-controls="avliste"><b>${!f ? L`${n} étapes` : f === 1 ? L`${n} étapes · 1 faite` : L`${n} étapes · ${f} faites`}</b><span class="avb" aria-hidden="true">${l.map(x => `<u class="${TEINTE[vu(x[1])]}"></u>`).join('')}</span>${ic('next')}</button><ul id="avliste"${planPlie ? ' hidden' : ''}>${l.map((x, i) => { const e = vu(x[1]); return `<li data-e="${e}">${signe(e)}<span>${esc(x[0])}</span>${note(e, i)}</li>`; }).join('')}</ul></section>`;
+};
+/** La carte suit la liste sans redessiner toute la page ; elle apparaît et disparaît avec elle. */
+const majPlan = c => { if (S.v !== 'chat' || S.conv !== c.id) return; const e = document.querySelector('.ft .avance'), h = planVu(); if (e && h) e.outerHTML = h; else if (!!e !== !!h) draw(1); };
+/** Un changement de la liste, venu de l'IA. Une liste qui se complète pas à pas (Claude Code) repart de celle de la réponse d'avant. */
+const planRecu = (c, g, op) => {
+  if (c.prepa || !wb()) return;
+  const cur = l => etapesPlan(l).find(x => x[1] === 'c')?.[0] || '', av = g.pl || c.ms.findLast(x => !x.me && x !== g && x.pl)?.pl || [], l = avancer(av, op);
+  if (cur(l) !== cur(g.pl) || !g.plt) g.plt = Date.now(); g.pl = l; majPlan(c);
+};
 const ETAPES = () => ({ liste: L`Regarde`, lu: L`Lit le fichier`, cherche: L`Cherche`, ecrit: L`Modifie`, retire: L`Supprime`, lance: L`Lance`, page: L`Essaie`, fil: L`Discussion :`, pense: '' });
 const ICO = { liste: 'projet', lu: 'doc', cherche: 'loupe', ecrit: 'pen', retire: 'x', lance: 'code', page: 'globe', fil: 'chat', pense: 'ai' };
 const etapesVues = (g, vif) => {
@@ -865,7 +883,7 @@ const garderPhoto = (g, r) => { if ((g.ims ||= []).length >= 12) return; const k
 const agir = async (c, g, d, liste, base, cite = '') => {
   const loc = c.gh.local, etape = (k, x) => { (g.et ||= []).push([k, String(x).slice(0, 200)]); base.dire(k, x); }, libre = !d.de && !d.plan && !c.lot?.seul; let e0;   // la demande d’une autre discussion n’écrit jamais toute seule, ni une IA parmi plusieurs sans copie à elle
   const outilsDe = async (p, nom) => { const l = p.local, depot = l ? dossier : github, ici = l; const e = await depot.etat(p, base.signal); if (!nom) e0 = e; return outilsCode({ depot, gh: p, e, direct: l && libre && atl.direct(ici, c), lancer: l && !c.lot?.seul && (x => atl.lancer(x, 1, ici, c.id, base.signal)), chercher: l && (x => atl.chercher(x, ici)), ecrit: async f => { await atl.rafraichir(); if (l && atl.ouvertIci(l)) atl.vif(f); }, etape: (k, x) => etape(k, nom ? `@${nom} ${x}` : x) }); };
-  const permis = d.plan ? l => l.filter(x => /^(lister|lire|chercher)$/.test(x.nom)) : l => l;
+  const permis = d.plan ? l => l.filter(x => /^(lister|lire|chercher)$/.test(x.nom)) : l => l, etapesIa = wb() && !d.plan && !d.de && !c.prepa;
   const autres = []; for (const [nom, p] of surnoms(c.gh)) autres.push({ nom, t: await outilsDe(p, nom) });
   const seul = await outilsDe(c.gh), t = autres.length ? reunir(seul, autres) : seul, plus = wb() && libre && atl.outils ? atl.outils.outilsIa(etape, c.id) : null, fil = relais.visibles(c, base.modele).length ? relais.outil(c, base.modele, etape) : null;
   const sup0 = wb() ? await atl.ctx.outils(c, c.gh, loc ? dossier : github, e0, etape, base.signal, { t: d.t, prises: g.sk, lue: x => { if (!g.sk?.some(y => y.k === x.cle)) (g.sk ||= []).push({ k: x.cle, n: x.nom, a: 2 }); } }) : null, ref = wb() ? cls.outils(c, etape) : null; if (sup0) liste[0].content += sup0.dit; if (ref) liste[0].content += ref.dit;
@@ -874,6 +892,7 @@ const agir = async (c, g, d, liste, base, cite = '') => {
   /** Une étape qui échoue le garde écrit : la personne peut ne voir que celles-là. */
   const executer = async (n, q) => {
     const a = g.et?.length || 0, rate = () => { const e = g.et?.length > a ? g.et.at(-1) : null; if (e) e[2] = 1; else (g.et ||= []).push([{ lister: 'liste', lire: 'lu', chercher: 'cherche', chercher_sens: 'cherche', relations: 'cherche', documentation: 'cherche', competence: 'lu', classeur_fichier: 'lu', lancer: 'lance' }[n] || (/^(page|appareil)_/.test(n) ? 'page' : /^discussion/.test(n) ? 'fil' : 'ecrit'), String(q.chemin || q.commande || q.texte || q.adresse || n).slice(0, 200), 1]); };
+    if (n === OUTIL_ETAPES.nom && etapesIa) { planRecu(c, g, ['tout', q.etapes]); return 'Shown to the person.'; }
     if (d.plan && !/^(lister|lire|chercher|relations|documentation|competence|classeur|discussion)/.test(n)) return 'Read-only mode: nothing can be changed or run now.';
     try { const r = await (fil && /^discussion/.test(n) ? fil(n, q) : sup?.sait(n) ? sup.executer(n, q) : plus?.sait(n) ? plus.executer(n, q) : t.executer(n, q)); if (r?.im) garderPhoto(g, r); if (n === 'lancer' && /^(Warning.*\n)?Exit code (?!0\n)/.test(r)) rate(); return r; } catch (e) { if (e.name !== 'AbortError') rate(); throw e; }
   };
@@ -881,7 +900,7 @@ const agir = async (c, g, d, liste, base, cite = '') => {
   liste[0].content += '\n\n' + (d.plan ? ditPlan(d) : wb() ? L`Des outils permettent de lire et de modifier le dépôt ${c.gh.d}.` : L`Sers-toi des outils pour lire et modifier le dépôt ${c.gh.d}. Lis un fichier avant de le changer. Quand c’est fini, dis en une ou deux phrases simples ce qui a changé, sans recopier le code.`);
   liste.at(-1).content = ouvert(c) + (d.d ? `${L`Document « ${d.f} » :`}\n${d.d}\n\n` : '') + texteDe(d) + (liste.at(-1).note || '') + cite;
   const avant = tousGh(c.gh).map(p => [p, { ...p.ch }]);
-  try { return await moteur.repondre({ ...base, messages: liste, max: 60000, outils: [...permis(t.outils), ...sup?.outils || [], ...plus?.outils || [], ...fil ? OUTILS_FILS : []], executer }); }
+  try { return await moteur.repondre({ ...base, messages: liste, max: 60000, outils: [...permis(t.outils), ...sup?.outils || [], ...plus?.outils || [], ...fil ? OUTILS_FILS : [], ...etapesIa ? [OUTIL_ETAPES] : []], executer }); }
   finally { const l = await t.bilan().catch(() => []); if (l.length) { g.gh = l; g.q = d.t.slice(0, 100); if (loc && libre && atl.direct(loc, c)) g.fait = 1; } else for (const [p, ch] of avant) if (!Object.keys(p.ch).length) p.ch = ch; }
 };
 /** Range les fichiers écrits par l'IA dans les modifications en attente. Rien ne part sur GitHub ici. */
@@ -1057,7 +1076,7 @@ const parCli = async (c, g, x, liste, base) => {
   // Les images : celle du message part avec lui. Celles d'avant sont déjà dans la mémoire de l'outil, sauf quand sa session commence : elles repartent alors.
   const b64 = async b => { const o = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < o.length; i += 32768) s += String.fromCharCode(...o.subarray(i, i + 32768)); return btoa(s); };
   const photos = async toutes => { const l = []; for (const m of toutes ? c.ms : [d]) for (const k of m.me && m.im ? [m.im, ...m.imgs || []] : []) { const b = images.get(k)?.blob; if (b && /^image\/(png|jpeg|gif|webp)$/.test(b.type)) l.push({ type: b.type, data: await b64(b) }); } if (part.ims.length && (toutes || change)) for (const b of part.ims) if (/^image\/(png|jpeg|gif|webp)$/.test(b.type)) l.unshift({ type: b.type, data: await b64(b) }); return l.slice(-MAX_IMAGES); };
-  const un = async (t, ims = []) => (await atl.cli(x.cli, c, t, { modele: x.mo, effort: base.effort, ultra: base.ultra, lecture: !!(d.de || d.plan), muet: d.plan === 'p', direct, images: ims, ecrire: t => base.texte(suit ? ordres(t).t : t), etape: (k, t) => { etape(k, t); if (/^(ecrit|retire)$/.test(k) && atl.ouvertIci(loc)) atl.vif(t); }, modif, mesure, signal: base.signal })).t;
+  const un = async (t, ims = []) => (await atl.cli(x.cli, c, t, { modele: x.mo, effort: base.effort, ultra: base.ultra, lecture: !!(d.de || d.plan), muet: d.plan === 'p', plan: op => planRecu(c, g, op), direct, images: ims, ecrire: t => base.texte(suit ? ordres(t).t : t), etape: (k, t) => { etape(k, t); if (/^(ecrit|retire)$/.test(k) && atl.ouvertIci(loc)) atl.vif(t); }, modif, mesure, signal: base.signal })).t;
   // Une réponse arrêtée n'est pas dans la mémoire de l'outil : ce que la personne en a lu repart avec la demande.
   const coupee = d.t === SUITE() && c.ms.at(-3)?.nf && !c.ms.at(-3).me && !c.ms.at(-3).e ? c.ms.at(-3).t.trim() : '';
   if (coupee) g.suite = 1;
@@ -1276,6 +1295,7 @@ const reponse = async (c, extra = '', plus = false, secours = '', rel = null) =>
   if (g.suite) { delete g.suite; const i = c.ms.indexOf(g), a = c.ms[i - 2]; if (i > 1 && !g.e && a && !a.me && c.ms[i - 1]?.me) { g.t = recoller(a.t, g.t); if (a.et) g.et = [...a.et, ...g.et || []]; if (a.u && g.u) { for (const k of 'icwo') g.u[k] += a.u[k]; } else if (a.u) g.u = a.u; if (a.gh && !g.gh) { g.gh = a.gh; g.q = a.q; } c.ms.splice(i - 2, 2); } }
   cours.delete(c.id); r.rendre?.(); delete c.vif; if (s.signal.aborted) g.stop = 1;
   if (c.prepa) return finPrepa(c, g);   // la deuxième IA a fini : ses notes vont au message qui attend, rien d'autre ne suit
+  if (g.pl) g.pl = finirPlan(g.pl, !!g.e);
   if (aveugle && g.e && c.ms.at(-1) === g) {
     c.ms.pop();
     // Une autre IA qui voit prend le relais en mode Auto ; une image d'un ancien message se laisse de côté. Sinon la demande revient dans la saisie, image comprise, avec le choix d'une autre IA.
@@ -1663,6 +1683,7 @@ const X = {
   },
   sansrelance(i) { lacher(suivants.retirer(S.conv, +i || 0)); preparerFile(conv()); draw(1); },
   /** Les notes de la deuxième IA, en entier. */
+  planplie() { planPlie = !planPlie; draw(1); },
   fileprepa(i) { const e = suivants.liste(S.conv)[+i]; if (e?.pr?.t) dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Préparé pendant l’attente`}</h1></div><p class="soft">${e.pr.m ? L`${esc(e.pr.m)} a lu et cherché, sans rien modifier. Ces notes partiront avec votre message.` : L`Ces notes partiront avec votre message.`}</p><div class="ai prepav">${md(e.pr.t)}</div>`); },
   /** Bob est libre, la préparation dure : le message part avec ce qui est déjà noté. */
   filepart() { lacher(suivants.liste(S.conv)[0]); },

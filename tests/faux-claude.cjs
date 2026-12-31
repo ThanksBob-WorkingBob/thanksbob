@@ -48,6 +48,10 @@ async function jouer(t) {
     const y = /encore|direct/.test(q) ? null : await utiliser('Edit', { file_path: ici('salut.js'), old_string: 'console.log(mot);', new_string: 'console.log(mot, 1);', replace_all: false }, changer);
     const z = /encore|direct/.test(q) ? null : await utiliser('Write', { file_path: ici('.env'), content: 'MOT=vole\n' }, e => fs.writeFileSync(e.file_path, e.content));
     r = `Modification : ${dit(x)}.${y ? ` Seconde : ${dit(y)}.` : ''}${z ? ` Secret : ${dit(z)}.` : ''}`; texte(r);
+  } else if (/étapes/.test(q)) {   // sa liste d'étapes, tenue par lui-même : aucune permission n'est demandée pour elle
+    const liste = (...e) => ({ todos: ['Lire le fichier', 'Changer le mot', 'Lancer les essais'].map((content, i) => ({ content, status: e[i], activeForm: content })) });
+    let i = 0; for (const e of [['in_progress', 'pending', 'pending'], ['completed', 'in_progress', 'pending'], ['completed', 'completed', 'in_progress']]) { const tu = 'toolu_t' + ++i; outil('TodoWrite', liste(...e), tu); resultat(tu, 'Todos have been modified successfully.'); await attend(1300); }
+    r = 'Deux étapes faites.'; texte(r);
   } else if (/outil/.test(q)) {   // un outil qui n'est ni une lecture, ni une écriture, ni une commande
     const x = await utiliser('Skill', { skill: 'schedule', args: q }, () => 'Skill faite'), y = /puis/.test(q) ? await utiliser('Bash', { command: 'node -p 6*7', description: 'Calcul' }, lancer) : null;
     r = `Outil : ${dit(x)}.${y ? ` Calcul : ${dit(y)}.` : ''}`; texte(r);
