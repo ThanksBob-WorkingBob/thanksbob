@@ -39,7 +39,7 @@ const toast = () => p.innerText('#toast').catch(() => ''), cls = async n => (awa
 
 // ---------- Un classeur, une discussion, une instruction, un souvenir, un fichier ----------
 await p.click('[data-a="atdossier"]'); await p.waitForSelector('.sousay [data-a="depotplus"]'); R.push(['Le flan coûte 3,40 €.']); await dire('Combien coûte le flan ?');
-await p.hover('nav.side .gpr'); await p.click('nav.side [data-a^="clsdepot:"]'); await p.fill('#cln', 'Boulangerie'); await p.click('[data-a^="clsok"]'); await attends(400); const A = await cls('Boulangerie');
+await p.hover('nav.side .gpr'); await p.click('nav.side [data-a^="clsdmenu:"]'); await p.click('#dlg [data-a^="clsdepot:"]'); await p.fill('#cln', 'Boulangerie'); await p.click('[data-a^="clsok"]'); await attends(400); const A = await cls('Boulangerie');
 for (const t of ['Les prix sont en euros, taxes comprises', 'Écrire en français très simple']) { await action('clsinstr:' + A); await p.fill('#clx', t); await p.click('#dlg [data-a^="clsinstrok"]'); await attends(200); } await action('clsmem:' + A); await p.fill('#mt', 'Le fournil ferme le lundi'); await p.click('#dlg [data-a^="clsmemok"]');
 await action('clsva:' + A + ':fich'); { const [ch] = await Promise.all([p.waitForEvent('filechooser'), p.click('[data-a^="clsfplus"]')]); await ch.setFiles({ name: 'tarifs.csv', mimeType: 'text/csv', buffer: Buffer.from('produit;prix\ncroissant;1,20\n') }); await jusqua(async () => /tarifs\.csv/.test(await corps())); }
 

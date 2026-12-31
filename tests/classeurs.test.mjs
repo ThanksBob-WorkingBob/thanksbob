@@ -67,3 +67,9 @@ test('le filtre du menu : état, environnement, date ; la discussion ouverte res
   assert.equal(M.filtree({}), false); assert.equal(ids({}), '1234'); assert.equal(ids({ fet: 'vous' }), '1'); assert.equal(ids({ fet: 'nlu' }), '2'); assert.equal(ids({ fet: 'run' }), '3'); assert.equal(ids({ fet: 'pr' }), '3', 'une fusionnée ne compte pas');
   assert.equal(ids({ fou: 'ici' }), '1'); assert.equal(ids({ fou: 'gh' }), '23'); assert.equal(ids({ fde: 7 }), '14'); assert.equal(ids({ fde: 30, fou: 'gh' }), '2'); assert.equal(ids({ fet: 'vous' }, c => c.id === 4), '14'); assert.equal(ids({ fet: 'inconnu' }), '1234');
 });
+
+test('retirer des discussions, puis annuler : chacune reprend sa place, les nouvelles restent ; un classeur archivé n’est plus montré', () => {
+  const c = n => ({ id: n, ms: [1] }), S = { cur: 'a', chats: [c(1), c(2), c(3), c(4)], cls: [{ u: 'x', who: 'a' }, { u: 'y', who: 'a', ar: 1 }, { u: 'z', who: 'b' }] };
+  const f = M.oter(S, [S.chats[1], S.chats[3]]); assert.deepEqual(S.chats.map(x => x.id), [1, 3]); S.chats.push(c(5)); S.chats = S.chats.filter(x => x.id !== 1); f();
+  assert.deepEqual(S.chats.map(x => x.id), [2, 3, 4, 5]); assert.deepEqual(M.actifs(S).map(k => k.u), ['x']);
+});

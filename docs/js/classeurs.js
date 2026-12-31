@@ -39,6 +39,13 @@ export function ranger(c, u = '') {
   if (u) c.cl = u; else delete c.cl; delete c.grp;
   return () => { if (cl) c.cl = cl; else delete c.cl; if (grp) c.grp = grp; else delete c.grp; };
 }
+/** Les classeurs que le menu montre : ceux qui ne sont pas archivés (`k.ar`). */
+export const actifs = S => miens(S).filter(k => !k.ar);
+/** Retire des discussions. Rend de quoi les remettre à leur place ; celles ouvertes entre-temps restent. */
+export function oter(S, l) {
+  const avant = S.chats, pars = new Set(l); S.chats = avant.filter(c => !pars.has(c));
+  return () => { const la = new Set(S.chats), vues = new Set(avant); S.chats = [...avant.filter(c => la.has(c) || pars.has(c)), ...S.chats.filter(c => !vues.has(c))]; };
+}
 /** Retire un classeur sans rien effacer d'autre : ses discussions et ses souvenirs en sortent. Rend de quoi annuler. */
 export function defaire(S, k) {
   const fils = S.chats.filter(c => c.cl === k.u), mem = S.mem.filter(m => m.cl === k.u), taches = (S.at?.taches || []).filter(t => t.cl === k.u), i = S.cls.indexOf(k);

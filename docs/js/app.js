@@ -201,7 +201,7 @@ const chez = (x, a = L`votre serveur d’IA`) => x.chez || a;
 const mod_ = id => tous().find(x => x.id === id);
 let tuiles = { liste: () => [], places: () => new Map() }, conc = { carte: () => '', apres() {} }, sr = { vue: () => '', puce: () => '', gestes: () => '', origine: () => '', bouton: () => '', prendre() {} };   // discussions côte à côte (tuiles.js) et plusieurs IA (concours.js), posées plus bas
 let relais = { puces: () => '', fini() {} };   // projets ajoutés et messages entre discussions, posés plus bas
-let cls = { puce: () => '', fil: () => '', ici: () => null, de: () => undefined, fichiers: () => [], enTete: () => '', menu: () => '', page: () => '' };   // les classeurs (actions-classeurs.js), posés plus bas
+let cls = { dort: () => false, puce: () => '', fil: () => '', ici: () => null, de: () => undefined, fichiers: () => [], enTete: () => '', menu: () => '', page: () => '' };   // les classeurs (actions-classeurs.js), posés plus bas
 let atl = { ide: () => false, vu: () => false, large: () => false, boutons: () => '', ligne: () => '', carte: () => '', montrer() {}, saisie() {}, vider() {}, contexte: () => null, regl: () => ({}), lieu: () => null, suite: () => '', recents() {}, vif() {} };   // l'atelier du mode code, posé plus bas
 let puce = false;                                 // vraie carte graphique utilisable
 // Mistral d'abord, partout où il tient : sa plus petite IA demande 6 Go. Sinon une plus légère. Un iPhone ne dit pas sa mémoire : on reste prudent.
@@ -353,9 +353,9 @@ const dansWb = () => terminal.choisi(S) && !kid();
 /** Les groupes de discussions, dans l'ordre de leur nom. `l` : la plus récente d'abord. */
 const groupes = (l, un) => [...new Set(l.map(c => c.grp))].sort((a, b) => a.localeCompare(b)).map(g => `<div class="gpr"><b>${esc(g)}</b><button data-a="grpgere:${encodeURIComponent(g)}" aria-label="${L`Modifier le groupe ${esc(g)}`}" title="${L`Modifier le groupe`}">${ic('points')}</button></div>` + l.filter(c => c.grp === g).map(un).join('')).join('');
 /** Les discussions du menu de Working Bob, de la plus ancienne à la plus récente : ni archivées, ni reportées, sauf dans une recherche. */
-const tousWb = () => S.chats.filter(c => c.who === S.cur && (dossier.PONT ? c.a === 'code' : !c.gh?.local) && c.ms.length && (q || !rangee(c, S.at || {}) && !reportee(c)));
+const tousWb = () => S.chats.filter(c => c.who === S.cur && (dossier.PONT ? c.a === 'code' : !c.gh?.local) && c.ms.length && (q || !rangee(c, S.at || {}) && !reportee(c) && !cls.dort(c)));
 /** Les archivées, du menu ou des paramètres : la même liste. */
-const basFils = () => q || S.at?.vue === 'vous' ? '' : cls.bas(S.chats.filter(c => c.who === S.cur && (dossier.PONT ? c.a === 'code' : !c.gh?.local) && c.ms.length && !reportee(c) && rangee(c, S.at || {})), ligneWb());
+const basFils = () => q || S.at?.vue === 'vous' ? '' : cls.bas(S.chats.filter(c => c.who === S.cur && (dossier.PONT ? c.a === 'code' : !c.gh?.local) && c.ms.length && !reportee(c) && rangee(c, S.at || {}) && !cls.dort(c)), ligneWb());
 const prsVues = new WeakMap(), autresPr = c => { if (!c.pr) return 0; const n = c.ms.length + ':' + c.pr.n + (c.ms.at(-1)?.t?.length || 0), v = prsVues.get(c); if (v?.n === n) return v.x; const x = Math.max(0, nbPr(c) - 1); prsVues.set(c, { n, x }); return x; };
 /** Le dessin d'une ligne du menu, selon les réglages de la personne. */
 const ligneWb = () => {
@@ -375,7 +375,7 @@ const ligneWb = () => {
 };
 const filsWb = () => {
   const a = S.at || {}, un = ligneWb();
-  const tete = (k, h) => h ? `<button data-a="${h.local ? `atprojet:${k}:${encodeURIComponent(h.d)}` : `ghouvre:${esc(h.d)}:${esc(h.b)}`}" aria-label="${L`Nouvelle discussion`}" title="${L`Nouvelle discussion`}">${ic('pen')}</button><button data-a="clsdepot:${h.local ? k : ''}:${encodeURIComponent(h.d)}:${encodeURIComponent(h.b || '')}" aria-label="${L`En faire un classeur`}" title="${L`En faire un classeur`}">${ic('valise')}</button>` : '';
+  const tete = (k, h) => h ? `<button data-a="${h.local ? `atprojet:${k}:${encodeURIComponent(h.d)}` : `ghouvre:${esc(h.d)}:${esc(h.b)}`}" aria-label="${L`Nouvelle discussion`}" title="${L`Nouvelle discussion`}">${ic('pen')}</button><button data-a="clsdmenu:${h.local ? k : ''}:${encodeURIComponent(h.d)}:${encodeURIComponent(h.b || '')}" aria-label="${L`Options du dépôt ${esc(h.d.split('/').at(-1))}`}" title="${L`Options du dépôt ${esc(h.d.split('/').at(-1))}`}">${ic('points')}</button>` : '';
   return cls.menu({ tous: tousWb(), un, q, tete, rangs: l => rangs(l, a, occupe) });
 };
 // Le texte de chaque discussion, sans accent, pour la recherche : refait seulement quand elle change.
