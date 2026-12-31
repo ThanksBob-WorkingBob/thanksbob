@@ -136,12 +136,12 @@ public final class Serviteur: NSObject, ServiceAtelier, @unchecked Sendable {
         guard let p = o.programme(v.reglages?.commande) else { throw Panne("outil") }; let r = try Machine.racine(c), a = try o.valeurs(session: v.session, modele: v.modele, ecrit: v.ecrit, tout: v.tout == true, effort: v.effort, ultra: v.ultra, plus: v.plus.map(Machine.racine), reglages: v.reglages)
         let e = { [weak self] in self?.lien?.remoteObjectProxy as? EcouteAtelier }; xpc_transaction_begin()
         do {
-            let x = try Coureur(p, a, dossier: r, env: o.environnement(p, v.reglages), entree: o == .claude ? Accords.demande(m) : Data(m.utf8), ouverte: o == .claude, recu: { e()?.recu(n, $0) }, fin: { [weak self] code, err in
+            // Rangé avant que quiconque puisse lui parler : un arrêt demandé dès ses premiers mots le trouve.
+            try verrou.withLock { outils[n] = try Coureur(p, a, dossier: r, env: o.environnement(p, v.reglages), entree: o == .claude ? Accords.demande(m) : Data(m.utf8), ouverte: o == .claude, recu: { e()?.recu(n, $0) }, fin: { [weak self] code, err in
                 // Une panne s'explique avec les derniers mots de l'outil, dans la même forme que ses lignes.
                 if code != 0, !err.isEmpty, let d = try? JSONEncoder().encode(["bob_erreur": String(err.suffix(600))]) { e()?.recu(n, Data([10]) + d + Data([10])) }
                 self?.verrou.withLock { self?.outils[n] = nil }; e()?.fini(n, Int(code)); xpc_transaction_end()
-            })
-            verrou.withLock { outils[n] = x }
+            }) }
         } catch { xpc_transaction_end(); throw error }
     }
     private func ouvrir(_ n: Int, _ ou: String?, _ c: String?, _ col: Int, _ lig: Int) throws {

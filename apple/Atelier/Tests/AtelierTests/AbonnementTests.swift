@@ -23,6 +23,12 @@ final class AbonnementTests: XCTestCase {
         let f = c.lire(#"{"type":"result","result":"Oui","usage":{"input_tokens":5},"modelUsage":{"claude-h":{"contextWindow":1000000},"claude-x":{"contextWindow":200000}}}"#, par: "claude-x"); XCTAssertEqual(f?.max, 200_000); XCTAssertNil(c.lire(#"{"type":"result","result":"Oui"}"#)?.max)
         XCTAssertEqual(Abonnement.codex.lire(#"{"type":"turn.completed","usage":{"input_tokens":10,"cached_input_tokens":2,"output_tokens":5}}"#)?.u, Tokens(i: 8, c: 2, o: 5))
     }
+    /// Un outil arrêté l'est avec ce qu'il a lancé, même si cela n'écoute pas la première demande d'arrêt.
+    func testArret() throws {
+        let vu = DispatchSemaphore(value: 0), fin = DispatchSemaphore(value: 0)
+        let c = try Coureur("/bin/sh", ["-c", "trap '' INT; sleep 40 & echo pret; wait; sleep 40"], dossier: nil, env: ["PATH": "/usr/bin:/bin"], entree: Data(), recu: { _ in vu.signal() }, fin: { _, _ in fin.signal() })
+        XCTAssertEqual(vu.wait(timeout: .now() + 10), .success); c.arreter(); XCTAssertEqual(fin.wait(timeout: .now() + 10), .success)
+    }
     func testCoureur() { let r = Coureur.court("/bin/sh", ["-c", "cat; exit 3"], [:], entree: Data("salut".utf8), delai: 10); XCTAssertEqual(r.code, 3); XCTAssertEqual(r.texte, "salut") }
     func testAdresse() {
         XCTAssertEqual(try Nuit.adresse("bob@exemple.fr", "2222"), ["-p", "2222", "bob@exemple.fr"]); XCTAssertThrowsError(try Nuit.adresse("-oProxyCommand=x", nil)); XCTAssertThrowsError(try Nuit.adresse("a b", nil)); XCTAssertThrowsError(try Nuit.adresse("a", "70000"))

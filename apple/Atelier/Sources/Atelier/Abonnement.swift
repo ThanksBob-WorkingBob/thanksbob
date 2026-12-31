@@ -1,4 +1,9 @@
 import Foundation
+#if canImport(Darwin)
+import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#endif
 
 // Claude Code et Codex de la personne, avec son abonnement. Même travail que bureau/cli.js : ils se lancent tels quels, aucune clé ne passe par ici.
 
@@ -155,7 +160,27 @@ public final class Coureur: @unchecked Sendable {
             p.waitUntilExit(); _ = g.wait(timeout: .now() + 2); v.withLock { fini = true }; fin(p.terminationStatus, String(decoding: err, as: UTF8.self))
         }
     }
-    func arreter() { p.interrupt(); DispatchQueue.global().asyncAfter(deadline: .now() + 3) { [self] in if !v.withLock({ fini }) { p.terminate() } } }
+    /// Arrête le programme, et trois secondes plus tard ce qu'il a lancé lui-même et qui tourne encore : sans cela, sa sortie resterait ouverte et la réponse « en cours ».
+    func arreter() {
+        let i = p.processIdentifier, l = Self.lignee(i); p.interrupt()
+        DispatchQueue.global().asyncAfter(deadline: .now() + 3) { [self] in
+            guard !v.withLock({ fini }) else { return }
+            let tous = Set(l + Self.lignee(i)); if p.isRunning { p.terminate() }; for x in tous { _ = kill(x, SIGTERM) }
+        }
+    }
+    /// Les programmes lancés par celui-ci, et les leurs.
+    private static func lignee(_ i: pid_t) -> [pid_t] {
+        var l: [pid_t] = [], reste = [i]
+        while let x = reste.popLast(), l.count < 500 {
+            #if canImport(Darwin)
+            var b = [pid_t](repeating: 0, count: 256); _ = proc_listpids(UInt32(PROC_PPID_ONLY), UInt32(x), &b, Int32(b.count * MemoryLayout<pid_t>.stride)); let n = b.filter { $0 > 1 }
+            #else
+            let n = ((try? String(contentsOfFile: "/proc/\(x)/task/\(x)/children", encoding: .utf8)) ?? "").split(separator: " ").compactMap { pid_t($0) }
+            #endif
+            l += n; reste += n
+        }
+        return l
+    }
     /// Une commande courte : son code et tout ce qu'elle dit.
     static func court(_ prog: String, _ a: [String], _ env: [String: String], entree: Data = Data(), delai: Double) -> (code: Int32, texte: String, erreur: String) {
         let s = DispatchSemaphore(value: 0); nonisolated(unsafe) var t = Data(), r: (Int32, String) = (-1, "")
