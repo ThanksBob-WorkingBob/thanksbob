@@ -94,14 +94,14 @@ extension Chantier {
     // MARK: Envoyer
 
     /// Les mots en « @chemin » et les petites commandes en « / » sont déjà remplacés par la zone de texte.
-    func envoyer(_ texte: String, piece: String? = nil, nomPiece: String? = nil, images: [Data] = [], plus: Bool = false, dans: UUID? = nil, arrete: Bool = false, avec: String? = nil) {
+    func envoyer(_ texte: String, piece: String? = nil, nomPiece: String? = nil, images: [Data] = [], plus: Bool = false, dans: UUID? = nil, arrete: Bool = false, avec: String? = nil, skill: String? = nil) {
         let t = texte.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty, let f = dans.flatMap({ id in donnees.fils.first { $0.id == id } }) ?? fil, let p = donnees.projets.first(where: { $0.id == f.projet }) else { return }
         guard !ias.isEmpty else { relier = .anthropic; return }
         // Bob travaille déjà ici : la demande attend son tour.
         if occupe(f.id) { files.ajouter(f.id, EnAttente(t: t, piece: piece, nomPiece: nomPiece, images: images), devant: arrete); if arrete { files.reprendre(f.id); cours[f.id]?.enchaine = true; arreter(f.id) }; return }
         proposees[f.id] = nil; changer(f.id) { $0.arret = nil; $0.neuf = nil }
-        var m = MessageCode(deMoi: true, texte: t, piece: piece, nomPiece: nomPiece); let vues = images.compactMap(Images.garder); if !vues.isEmpty { m.images = vues }; let numero = m.id; changer(f.id) { $0.messages.append(m) }
+        var m = MessageCode(deMoi: true, texte: t, piece: piece, nomPiece: nomPiece); m.skill = skill; let vues = images.compactMap(Images.garder); if !vues.isEmpty { m.images = vues }; let numero = m.id; changer(f.id) { $0.messages.append(m) }
         let k = Cours(); cours[f.id] = k; changer(f.id) { $0.travaille = true }
         k.tache = Task {
             if modeDe(f) == .agent, p.sans != true, f.essaiDe == nil, aise.sanspoints != true || (ia(avec) ?? ia(f.modele) ?? (auto ? nil : ia))?.abo != nil { await garderPoint(f, numero) }
@@ -131,9 +131,9 @@ extension Chantier {
     func reprendreFile(_ id: UUID) { guard !occupe(id), !ias.isEmpty else { return }; files.reprendre(id); if let x = files.prendre(id) { envoyer(x.t, piece: x.piece, nomPiece: x.nomPiece, images: x.images, dans: id) } }
     func arreter(_ id: UUID) { taire(id); cours[id]?.tache?.cancel() }
     /// Refait la dernière réponse, avec une IA plus forte en mode Auto.
-    func refaire(_ id: UUID) {
+    func refaire(_ id: UUID, skill: String? = nil) {
         guard !occupe(id), let f = donnees.fils.first(where: { $0.id == id }), let i = f.messages.lastIndex(where: \.deMoi) else { return }
-        let m = f.messages[i]; changer(id) { $0.messages.removeSubrange(i...) }; envoyer(m.texte, piece: m.piece, nomPiece: m.nomPiece, images: (m.images ?? []).compactMap(Images.lire), plus: auto, dans: id); Images.jeter(m.images ?? [])
+        let m = f.messages[i]; changer(id) { $0.messages.removeSubrange(i...) }; envoyer(m.texte, piece: m.piece, nomPiece: m.nomPiece, images: (m.images ?? []).compactMap(Images.lire), plus: auto && skill == nil, dans: id, skill: skill ?? m.skill); Images.jeter(m.images ?? [])
     }
     static func jetons(_ t: String) -> Int { (t.utf8.count + 3) / 4 + 1 }
 
@@ -187,6 +187,7 @@ extension Chantier {
         k.prevu = (x.nom, choix)
         var m = MessageCode(deMoi: false, texte: "", modele: x.nom); m.choix = choix
         if let c = choix { changer(id) { $0.niveau = c.n } }
+        if let d = f.messages.last(where: \.deMoi) { k.plus = await skillsPour(f, d, x, k) + (parleAgents(f) ? Agents.consigne((donnees.taches ?? []).map(\.titre)) : "") }
         do {
             if let o = x.abo { try await parAbonnement(id, p, o, x, eff, &m, k) } else if let chez = x.chez { try await avecOutils(id, p, x, chez, eff, &m, k) } else {
                 // Une IA de ce Mac ne fait qu'une chose à la fois : les autres discussions attendent leur tour.
@@ -196,7 +197,8 @@ extension Chantier {
             if !k.photos.isEmpty { m.images = k.photos.map(\.0); m.legendes = k.photos.map(\.1) }
             if f.repartit == true, m.panne != true { let r = TravailReparti.lire(m.texte, nomsDepots(f)); m.texte = r.t; m.travaux = r.l.isEmpty ? nil : r.l }
             if f.mode == .plan, f.repartit != true, m.panne != true { let r = QuestionPlan.lire(m.texte); m.texte = r.t; m.questions = r.q.isEmpty ? nil : r.q; m.plan = true }
-            if m.texte.isEmpty, m.bilan == nil, m.travaux == nil { m.texte = L("\(x.nom) n’a rien répondu. Reformulez ou choisissez une autre IA."); m.panne = true }
+            if m.panne != true, parleAgents(f) { let r = Agents.lire(m.texte); if !r.l.isEmpty { m.texte = r.t; m.agents = r.l } }
+            if m.texte.isEmpty, m.bilan == nil, m.travaux == nil, m.agents == nil { m.texte = L("\(x.nom) n’a rien répondu. Reformulez ou choisissez une autre IA."); m.panne = true }
         } catch {
             if Task.isCancelled || error is CancellationError { m.texte = m.texte.isEmpty ? L("Réponse arrêtée.") : m.texte } else {
                 m.panne = true; m.texte = [m.texte, x.abo.map { _ in Self.motif((error as? Atelier.Panne)?.code ?? "") } ?? x.chez.map { Self.panne(error, $0) } ?? (Modele.trouver(x.id).flatMap { Etat.dire(error, $0) } ?? "")].filter { !$0.isEmpty }.joined(separator: "\n\n")
@@ -204,7 +206,7 @@ extension Chantier {
         }
         // Ce que la réponse a servi compte aussi pour son classeur. Avec un abonnement, rien n'est facturé en plus.
         if let k = f.classeur, let c = m.compte { changerClasseur(k) { $0.noter(c.u, c.dollars) } }
-        m.etapes = k.gestes.isEmpty ? nil : k.gestes
+        m.etapes = k.gestes.isEmpty ? nil : k.gestes; m.skills = k.skills.isEmpty ? nil : k.skills
         changer(id) { $0.messages.append(m); $0.dernierModele = x.id; $0.dernierAppel = Date() }
         if projet?.id == p.id { await relire() }
         if m.panne != true, !Task.isCancelled { Humeur.commune.feter() }
@@ -236,8 +238,8 @@ extension Chantier {
         let mode = modeDe(f), autres = lieux(f).dropFirst().map { "\($0.pre) → \($0.projet.nom)" }.joined(separator: "\n")
         var s = [consigne(f), p.sans == true ? L("Cette discussion ne travaille sur aucun dépôt.") : mode == .agent ? L("Les outils lisent et modifient le dépôt \(p.nom). Un fichier se lit avant d’être changé.") : "", ditMode(f)].filter { !$0.isEmpty }.joined(separator: "\n\n")
         if !autres.isEmpty { s += "\n\n" + L("Cette discussion tient plusieurs dépôts. Les fichiers des autres commencent par leur nom :") + "\n" + autres }
-        s += await regles(f); let sait = await competences(f)
-        let demande = regarde(id) + (d.piece.map { L("Document « \(d.nomPiece ?? "") » :") + "\n\($0)\n\n" } ?? "") + d.texte
+        s += await regles(f); let sait = await skillsAnnoncees(f, d.texte, k.skills)
+        let demande = regarde(id) + (d.piece.map { L("Document « \(d.nomPiece ?? "") » :") + "\n\($0)\n\n" } ?? "") + d.texte + k.plus
         let terrain = TerrainProjet(self, f, p, await fichiersDe(f))
         let outils = OutilsCode(terrain) { e in Task { @MainActor in k.gestes.append(e) } }
         let ailleurs = mode == .agent && f.essaiDe == nil && aise.fils != "non" && donnees.fils.contains { $0.id != id && $0.essaiDe == nil && !$0.messages.isEmpty }
@@ -311,13 +313,13 @@ extension Chantier {
         }
         for (a, b) in f.attente where !Depot.secret(a) { textes[a] = b.h }
         let noms = String(lisibles.map(\.p).joined(separator: "\n").prefix(1200)), doc = f.messages.last?.piece.map { "\n\n" + L("Document « \(f.messages.last?.nomPiece ?? "") » :") + "\n\($0.prefix(3000))" } ?? ""
-        let passe = avant(f, place: 1000, combien: 2), place = Int(Double(x.lecture - maxi - 200) * 2.7) - s.count - 900 - noms.count - doc.count - t.count - passe.reduce(0) { $0 + $1.texte.count }
+        let passe = avant(f, place: 1000, combien: 2), place = Int(Double(x.lecture - maxi - 200) * 2.7) - s.count - 900 - noms.count - doc.count - t.count - co.plus.count - passe.reduce(0) { $0 + $1.texte.count }
         let montres = Depot.tenir(Depot.classer(premiers, t, textes: textes), textes, t, place: max(1200, place)), coupes = Set(montres.filter(\.coupe).map(\.p))
         for x in montres { co.gestes.append(Etape(.lu, x.p)) }
         let morceaux = !coupes.isEmpty || montres.contains { Double($0.h.count) > Double(maxi) * 2.2 }
         let regle = !ecrit ? ditMode(f) : morceaux ? L("Pour modifier un fichier, écris une ligne « FILE: chemin/du/fichier », puis un bloc de code avec seulement les passages à changer, chacun sous cette forme exacte :\n<<<<<<< AVANT\nles lignes actuelles, copiées à l’identique\n=======\nles nouvelles lignes\n>>>>>>> APRES\nAprès, dis en une phrase simple ce qui a changé.")
             : L("Pour modifier ou créer un fichier, écris une ligne « FILE: chemin/du/fichier », puis le fichier entier dans un bloc de code. N’abrège rien : le fichier est remplacé tel quel. Après, dis en une phrase simple ce qui a changé.")
-        let demande = L("Fichiers du dépôt \(p.nom) :") + "\n\(noms.isEmpty ? "-" : noms)\n\n" + Depot.montrer(montres) + doc + "\n\n" + String(regarde(id).prefix(1500)) + L("Demande :") + " " + t
+        let demande = L("Fichiers du dépôt \(p.nom) :") + "\n\(noms.isEmpty ? "-" : noms)\n\n" + Depot.montrer(montres) + doc + "\n\n" + String(regarde(id).prefix(1500)) + L("Demande :") + " " + t + co.plus
         let l = passe + [(deMoi: true, texte: demande)]
         var r = ""
         defer {

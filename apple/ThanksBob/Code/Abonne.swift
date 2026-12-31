@@ -40,7 +40,7 @@ extension Chantier {
         var passe: [String] = []; for g in f.messages.dropFirst(vieille?.jusqua ?? (f.resume == nil ? 0 : f.resumeA ?? 0)).dropLast() where g.panne != true && !g.texte.isEmpty { passe.append((g.deMoi ? "> " : "") + g.texte) }
         var avant = String(passe.joined(separator: "\n\n").suffix(30000)); if vieille == nil, let r = f.resume { avant = r + (avant.isEmpty ? "" : "\n\n" + avant) }
         if !avant.isEmpty { t += L("Notre discussion jusqu’ici :"); t += "\n\n\(avant)\n\n"; t += L("Nouvelle demande :"); t += "\n" }
-        t += regarde(id); if let y = d.piece { t += L("Document « \(d.nomPiece ?? "") » :"); t += "\n\(y)\n\n" }; t += d.texte
+        t += regarde(id); if let y = d.piece { t += L("Document « \(d.nomPiece ?? "") » :"); t += "\n\(y)\n\n" }; t += d.texte + k.plus
         if vieille == nil { for y in (classeur(f.classeur)?.fichiers ?? []).filter({ $0.image == true }).prefix(5) { let ou = FichiersClasseur.place.appending(path: y.id.uuidString).path(percentEncoded: false); t += "\n\n\(y.n) : \(ou)" } }
         for n in d.images ?? [] { let ou = Images.place.appending(path: n).path(percentEncoded: false); t += "\n\n"; t += L("Image jointe"); t += " : \(ou)" }
 
@@ -84,6 +84,12 @@ extension Chantier {
         let dis = min(n, Self.jetons(passe)); changer(id) { $0.contexte = .init(discussion: dis, fichiers: n - dis, max: max, outil: o) }
     }
     /// L'outil garde lui-même la discussion : il la résume sans rien changer, puis repart dans une session neuve avec ce résumé.
+    /// Une demande à part, dans un dossier vide : l'outil n'y lit et n'y écrit rien.
+    func unAbonne(_ o: Abonnement, _ x: IA, _ t: String) async throws -> String {
+        let d: String = try await Liaison.commune.faire(.sansProjet), l = try await tourner(o, d, AbonneDit(session: nil, modele: x.modele, ecrit: false, effort: nil, plus: [], reglages: reglagesOutils[o.rawValue]), t, nil); try Task.checkCancellation()
+        if let u = l.u, !(aise.sansusage ?? []).contains(o.rawValue) { _ = donnees.journal.noter(x.id, u, gratuit: true, estime: false) }
+        let r = (l.reponse ?? l.texte).trimmingCharacters(in: .whitespacesAndNewlines); guard l.erreur == nil, l.fin == 0, !r.isEmpty else { throw Atelier.Panne("ia") }; return r
+    }
     func resumerAbonne(_ f: Fil, _ o: Abonnement, _ x: IA, _ k: Cours) async throws {
         guard let p = donnees.projets.first(where: { $0.id == f.projet }) else { throw CancellationError() }
         let suit = f.sessions?[o.rawValue].flatMap { $0.jusqua <= f.messages.count ? $0 : nil }

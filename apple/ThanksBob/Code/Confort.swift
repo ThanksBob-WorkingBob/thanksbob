@@ -36,6 +36,8 @@ struct Confort: Codable, Equatable {
     /// Lignes du menu, détails de la discussion, copies de travail.
     var lignefil: [String]?, lignefilplus: [String]?, sanscarte: [String]?, copou: String?, copdistant: Bool?, copvite: Bool?, copfils: Bool?, copfusion: Bool?, copjours: Int?
     var tabia: String?, compet: String?, sanspoints: Bool?, outils: [String: ReglagesOutil]?, sansusage: [String]?, groupefond: Bool?, compactfond: Bool?, etapesvieux: Bool?
+    /// Les skills relues (leur empreinte), éteintes, prises seulement sur appel, et ce que les corrections ont appris.
+    var skok: [String: String]?, skoff: [String: Bool]?, skman: [String: Bool]?, skapp: [String: Skill.Appris]?, sansskauto: Bool?
     /// Les touches choisies par la personne, par commande, et l'endroit où elles répondent.
     var touches: [String: String]?, quand: [String: String]?
     /// Navigateur : moteur, liens des réponses, profils, aperçus, vrais sites, traces.
@@ -255,6 +257,7 @@ struct ToutesCommandes: View {
     private var tout: [Un] {
         Raccourci.groupes.flatMap { g in g.l.filter { $0.id != "palette" && (!$0.projet || c.projet != nil) }.map { x in Un(id: x.id, image: "command", nom: x.nom, dit: Touches.ecrit(c.touches(x))) { c.faire(x.id) } } }
             + [Un(id: "github", image: "arrow.triangle.pull", nom: "GitHub", dit: "") { c.page = .github }, Un(id: "outils", image: "wrench.and.screwdriver", nom: L("Outils de Bob"), dit: "") { c.page = .outils }]
+            + (c.donnees.taches ?? []).filter { _ in !q.trimmingCharacters(in: .whitespaces).isEmpty }.map { t in Un(id: "agent:" + t.id.uuidString, image: "clock", nom: L("Lancer l’agent « \(t.titre) »"), dit: "") { c.lancerTache(t) } }
     }
     private var trouves: [Un] {
         let m = q.trimmingCharacters(in: .whitespaces).split(separator: " ").map(String.init), va = { (t: String) in m.allSatisfy { t.localizedStandardContains($0) } }

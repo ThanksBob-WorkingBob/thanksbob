@@ -8,7 +8,7 @@ struct OutilsVue: View {
     var seule: Partie?
     @Environment(Chantier.self) private var c
     enum Partie: String, CaseIterable { case regles, voix, docs, mcp, flux, taches, nuit, reprendre
-        var nom: String { switch self { case .regles: L("Règles"); case .voix: L("Voix et yap"); case .docs: L("Savoir"); case .mcp: L("Serveurs MCP"); case .flux: L("Suites"); case .taches: L("Programmé"); case .nuit: L("Travail de nuit"); case .reprendre: L("Reprendre") } }
+        var nom: String { switch self { case .regles: L("Règles"); case .voix: L("Voix et yap"); case .docs: L("Savoir"); case .mcp: L("Serveurs MCP"); case .flux: L("Suites"); case .taches: L("Agents"); case .nuit: L("Travail de nuit"); case .reprendre: L("Reprendre") } }
     }
     var body: some View {
         let partie = seule ?? c.partieOutils
@@ -64,19 +64,12 @@ private struct VoixVue: View {
 }
 private struct SavoirVue: View {
     @Environment(Chantier.self) private var c
-    @State private var competences: [(c: Savoir.Competence, dit: String)] = []
     var body: some View {
         Text(L("Documentations")).font(.headline)
         Text(L("Une par ligne : un nom, puis son adresse. Bob y cherche les réponses au lieu de deviner.")).foregroundStyle(Palette.doux)
         Zone(vide: "React https://react.dev/reference/react/", t: Binding { c.donnees.docs ?? "" } set: { c.donnees.docs = $0.isEmpty ? nil : $0 }, haut: 110)
-        Text(L("Compétences")).font(.headline).padding(.top, 8)
-        Text(L("Des façons de faire écrites dans le dépôt, comme .claude/skills. Bob les lit quand la tâche s’y prête.")).foregroundStyle(Palette.doux)
-        VStack(alignment: .leading, spacing: 0) {
-            if competences.isEmpty { Text(L("Aucune dans le dépôt ouvert.")).foregroundStyle(Palette.doux).padding(14) }
-            ForEach(competences, id: \.c) { x in VStack(alignment: .leading, spacing: 2) { Text(x.c.nom).bold(); if !x.dit.isEmpty { Text(x.dit).font(.callout).foregroundStyle(Palette.doux) } }.padding(12); if x.c != competences.last?.c { Trait() } }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading).cadre()
-        .task { if let p = c.donnees.fils.last(where: { !$0.messages.isEmpty }) ?? c.donnees.projets.last.map({ Fil(projet: $0.id) }) { competences = await c.competences(p) } }
+        Text(verbatim: "Skills").font(.headline).padding(.top, 8)
+        HStack { Text(L("Vos façons de faire, pour toutes les IA")).foregroundStyle(Palette.doux); Spacer(); Button(L("Ouvrir")) { c.rubrique = .skills; c.page = .reglages }.buttonStyle(Second()) }
         Text(L("Chercher par le sens")).font(.headline).padding(.top, 8)
         Text(L("Bob retrouve un passage par ce qu’il fait, même sans connaître son nom. L’index se calcule sur ce Mac et ne part nulle part.")).foregroundStyle(Palette.doux)
     }
@@ -130,77 +123,6 @@ private struct McpVue: View {
         case .panne(let t): Text(t).foregroundStyle(Palette.rouge).lineLimit(1)
         case .attend, nil: ProgressView().controlSize(.mini)
         }
-    }
-}
-struct TachesVue: View {
-    @Environment(Chantier.self) private var c
-    /// Le classeur dont on montre les tâches. Rien : toutes.
-    var classeur: UUID? = nil
-    @State private var dans: UUID?
-    @State private var nomTache = ""
-    @State private var demande = ""
-    @State private var projet: UUID?
-    @State private var rythme = Tache.Rythme.jour
-    @State private var quand = Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: Date()) ?? Date()
-    @State private var heures = 6
-    /// La tâche en train d'être modifiée.
-    @State private var change: UUID?
-    private func nom(_ r: Tache.Rythme) -> String { switch r { case .une: L("Une fois"); case .jour: L("Chaque jour"); case .semaine: L("Du lundi au vendredi"); case .heures: L("Toutes les… heures") } }
-    var body: some View {
-        Text(L("Bob fait ce travail tout seul, à l’heure choisie. Working Bob doit être ouvert et le Mac allumé ; il ne s’endort pas pendant que Bob travaille. Une demande manquée part à la prochaine ouverture.")).foregroundStyle(Palette.doux)
-        VStack(alignment: .leading, spacing: 12) {
-            Zone(vide: L("Exemple : lance les essais et corrige ce qui échoue."), t: $demande, haut: 80)
-            HStack {
-                TextField(L("Nom, si vous voulez"), text: $nomTache).textFieldStyle(.plain).padding(.horizontal, 10).frame(height: 32).cadre(Palette.champ, coins: 8)
-                if classeur == nil, !c.classeurs.isEmpty { Picker(L("Classeur"), selection: $dans) { Text(L("Sans classeur")).tag(UUID?.none); ForEach(c.classeurs) { Text($0.nom).tag(Optional($0.id)) } }.fixedSize() }
-            }
-            HStack {
-                Picker(L("Dépôt"), selection: $projet) { ForEach(c.donnees.projets.reversed()) { Text($0.nom).tag(Optional($0.id)) } }.fixedSize()
-                Picker("", selection: $rythme) { ForEach(Tache.Rythme.allCases, id: \.self) { Text(nom($0)).tag($0) } }.labelsHidden().fixedSize()
-                if rythme == .heures { Stepper(L("\(String(heures)) h"), value: $heures, in: 1...168).fixedSize() } else { DatePicker("", selection: $quand, displayedComponents: .hourAndMinute).labelsHidden() }
-                Spacer()
-                if change != nil { Button(L("Annuler")) { change = nil; demande = "" }.buttonStyle(Second()) }
-                Button(change == nil ? L("Programmer") : L("Enregistrer"), action: ajouter).buttonStyle(Premier()).disabled(projet == nil || demande.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            }
-        }
-        .padding(14).cadre().onAppear { projet = projet ?? c.classeur(classeur)?.depots.first ?? c.donnees.projets.last?.id }
-        let l = (c.donnees.taches ?? []).filter { classeur == nil || $0.classeur == classeur }
-        if l.isEmpty, classeur != nil { Text(L("Pas encore de tâche planifiée dans ce classeur.")).foregroundStyle(Palette.doux) }
-        if !l.isEmpty {
-            VStack(spacing: 0) {
-                ForEach(l) { t in
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) { if let n = t.nom { Text(n).bold() }; Text(t.demande).lineLimit(2); Text([classeur == nil ? c.classeur(t.classeur)?.nom ?? "" : "", c.donnees.projets.first { $0.id == t.projet }?.nom ?? "", nom(t.rythme), t.prochain.map { L("prochaine fois : \($0.formatted(date: .abbreviated, time: .shortened))") } ?? L("terminée")].filter { !$0.isEmpty }.joined(separator: " · ")).font(.callout).foregroundStyle(Palette.doux) }
-                        Spacer()
-                        if t.prochain != nil { Toggle("", isOn: Binding { t.active } set: { v in if let i = c.donnees.taches?.firstIndex(where: { $0.id == t.id }) { c.donnees.taches![i].active = v; if v { c.donnees.taches![i].prochain = t.suivant(apres: Date()) } } }).labelsHidden().toggleStyle(.switch).controlSize(.small).accessibilityLabel(L("Active")) }
-                        Bouton("play", L("Lancer")) { c.lancerTache(t) }
-                        Bouton("pencil", L("Modifier")) { change = t.id; demande = t.demande; nomTache = t.nom ?? ""; dans = t.classeur; projet = t.projet; rythme = t.rythme; heures = t.toutes ?? 6; quand = Calendar.current.date(bySettingHour: t.heure, minute: t.minute, second: 0, of: Date()) ?? quand }
-                        Bouton("trash", L("Supprimer")) { c.donnees.taches?.removeAll { $0.id == t.id }; if change == t.id { change = nil; demande = "" } }
-                    }
-                    .padding(12)
-                    if t.id != l.last?.id { Trait() }
-                }
-            }
-            .cadre()
-        }
-        Text(L("Partir d’un exemple")).font(.headline)
-        VStack(spacing: 0) {
-            ForEach(Array(Self.exemples.enumerated()), id: \.offset) { i, x in
-                HStack { VStack(alignment: .leading, spacing: 2) { Text(x.nom).bold(); Text(x.rythme == .heures ? L("Toutes les \(String(6)) heures") : "\(nom(x.rythme)), \(x.heure) h").font(.callout).foregroundStyle(Palette.doux) }; Spacer(); Button(L("Choisir")) { change = nil; demande = x.demande; rythme = x.rythme; heures = 6; quand = Calendar.current.date(bySettingHour: x.heure, minute: 0, second: 0, of: Date()) ?? quand }.buttonStyle(Second()) }.padding(12)
-                if i < 2 { Trait() }
-            }
-        }
-        .cadre()
-    }
-    private static var exemples: [(nom: String, demande: String, rythme: Tache.Rythme, heure: Int)] { [
-        (L("Résumé du matin"), L("Résumez ce qui a changé dans ce dépôt depuis hier et proposez la suite."), .semaine, 9),
-        (L("Vérifier les dépendances"), L("Vérifiez si des dépendances de ce dépôt ont une version plus récente, et dites-moi lesquelles mettre à jour."), .jour, 18),
-        (L("Lancer les essais"), L("Lancez les essais du dépôt et dites-moi ceux qui échouent."), .heures, 9),
-    ] }
-    private func ajouter() {
-        guard let projet else { return }; let d = Calendar.current.dateComponents([.hour, .minute], from: quand)
-        var t = Tache(projet: projet, demande: demande.trimmingCharacters(in: .whitespacesAndNewlines), rythme: rythme, heure: d.hour ?? 9, minute: d.minute ?? 0, toutes: rythme == .heures ? heures : nil); let n = nomTache.trimmingCharacters(in: .whitespacesAndNewlines); t.nom = n.isEmpty ? nil : String(n.prefix(60)); t.classeur = classeur ?? dans; t.prochain = t.suivant(apres: Date())
-        if let k = change, let i = c.donnees.taches?.firstIndex(where: { $0.id == k }) { t.id = k; t.active = c.donnees.taches![i].active; t.dernier = c.donnees.taches![i].dernier; c.donnees.taches![i] = t } else { c.donnees.taches = (c.donnees.taches ?? []) + [t] }; demande = ""; nomTache = ""; change = nil
     }
 }
 private struct NuitVue: View {

@@ -5101,5 +5101,978 @@
   "Öffnen Sie ein Repository und stellen Sie Ihre erste Frage. Bob kümmert sich um den Rest.",
   "リポジトリを開いて最初の質問をしてください。あとは Bob にお任せください。",
   "저장소를 열고 첫 질문을 하세요. 나머지는 Bob이 맡습니다."
+ ],
+ "Quand vous le lancez": [
+  "When you run it",
+  "Cuando usted lo lanza",
+  "Wenn Sie ihn starten",
+  "実行したときだけ",
+  "직접 실행할 때"
+ ],
+ "Chaque %@ à %@": [
+  "Every %1$@ at %2$@",
+  "Cada %1$@ a las %2$@",
+  "Jeden %1$@ um %2$@",
+  "毎週%1$@ %2$@",
+  "매주 %1$@ %2$@"
+ ],
+ "En semaine à %@": [
+  "Weekdays at %1$@",
+  "Entre semana a las %1$@",
+  "Werktags um %1$@",
+  "平日の%1$@",
+  "평일 %1$@"
+ ],
+ "Tous les jours à %@": [
+  "Every day at %1$@",
+  "Todos los días a las %1$@",
+  "Jeden Tag um %1$@",
+  "毎日%1$@",
+  "매일 %1$@"
+ ],
+ "L’agent « %@ » n’existe pas ou plus.": [
+  "The agent “%1$@” does not exist, or no longer does.",
+  "El agente «%1$@» no existe o ya no existe.",
+  "Der Agent „%1$@“ existiert nicht oder nicht mehr.",
+  "エージェント「%1$@」は存在しないか、削除されています。",
+  "‘%1$@’ 에이전트가 없거나 삭제되었습니다."
+ ],
+ "Créé": [
+  "Created",
+  "Creado",
+  "Erstellt",
+  "作成済み",
+  "생성됨"
+ ],
+ "Lancer maintenant": [
+  "Run now",
+  "Lanzar ahora",
+  "Jetzt starten",
+  "今すぐ実行",
+  "지금 실행"
+ ],
+ "Créer et lancer": [
+  "Create and run",
+  "Crear y lanzar",
+  "Erstellen und starten",
+  "作成して実行",
+  "만들고 실행"
+ ],
+ "Mettre à jour et lancer": [
+  "Update and run",
+  "Actualizar y lanzar",
+  "Aktualisieren und starten",
+  "更新して実行",
+  "업데이트 후 실행"
+ ],
+ "Il part tout seul tant que Working Bob est ouvert ; un départ manqué se rattrape à l’ouverture suivante.": [
+  "It runs by itself while Working Bob is open; a missed run starts at the next opening.",
+  "Se inicia solo mientras Working Bob está abierto; si se pierde una ejecución, se recupera al volver a abrirlo.",
+  "Er startet von selbst, solange Working Bob geöffnet ist; ein verpasster Start wird beim nächsten Öffnen nachgeholt.",
+  "Working Bobが開いている間、自動で動きます。逃した実行は次に開いたときに行われます。",
+  "Working Bob이 열려 있는 동안 자동으로 실행됩니다. 놓친 실행은 다음에 열 때 시작됩니다."
+ ],
+ "Prochain départ : %@": [
+  "Next run: %1$@",
+  "Próximo envío: %1$@",
+  "Nächster Start: %1$@",
+  "次回の実行：%1$@",
+  "다음 실행: %1$@"
+ ],
+ "Agent créé : %@": [
+  "Agent created: %1$@",
+  "Agente creado: %1$@",
+  "Agent erstellt: %1$@",
+  "エージェントを作成しました：%1$@",
+  "에이전트 생성됨: %1$@"
+ ],
+ "Agents": [
+  "Agents",
+  "Agentes",
+  "Agenten",
+  "エージェント",
+  "에이전트"
+ ],
+ "Un agent refait une demande tout seul, à l’heure choisie, ou quand vous le lancez. Vous pouvez aussi le demander dans une discussion : « toutes les semaines, fais… ».": [
+  "An agent repeats a request by itself, at the time you choose, or when you run it. You can also ask for one in a chat: “every week, do…”.",
+  "Un agente repite una petición solo, a la hora elegida, o cuando usted lo lanza. También puede pedirlo en una conversación: «todas las semanas, haz…».",
+  "Ein Agent wiederholt eine Anfrage von selbst zur gewählten Zeit oder wenn Sie ihn starten. Sie können ihn auch in einer Unterhaltung anfordern: „Mach jede Woche …“.",
+  "エージェントは、選んだ時刻に、または実行したときに、依頼を繰り返します。会話の中で「毎週…して」と頼むこともできます。",
+  "에이전트는 선택한 시간에, 또는 직접 실행할 때 요청을 반복합니다. 대화에서 “매주 …해 줘”라고 부탁할 수도 있습니다."
+ ],
+ "Lancer %@": [
+  "Run %1$@",
+  "Iniciar %1$@",
+  "%1$@ starten",
+  "%1$@ を開始",
+  "%1$@ 시작"
+ ],
+ "Modifier %@": [
+  "Edit %1$@",
+  "Modificar %1$@",
+  "%1$@ bearbeiten",
+  "%1$@を編集",
+  "%1$@ 수정"
+ ],
+ "Gérer les agents": [
+  "Manage agents",
+  "Gestionar los agentes",
+  "Agenten verwalten",
+  "エージェントを管理",
+  "에이전트 관리"
+ ],
+ "Nouvel agent": [
+  "New agent",
+  "Nuevo agente",
+  "Neuer Agent",
+  "新しいエージェント",
+  "새 에이전트"
+ ],
+ "Modifier l’agent": [
+  "Edit agent",
+  "Modificar el agente",
+  "Agent bearbeiten",
+  "エージェントを編集",
+  "에이전트 수정"
+ ],
+ "Dans un worktree neuf": [
+  "In a new worktree",
+  "En un worktree nuevo",
+  "In einem neuen Worktree",
+  "新しいワークツリーで",
+  "새 워크트리에서"
+ ],
+ "Quand": [
+  "When",
+  "Cuándo",
+  "Wann",
+  "実行するタイミング",
+  "시간"
+ ],
+ "Toutes les semaines": [
+  "Every week",
+  "Todas las semanas",
+  "Jede Woche",
+  "毎週",
+  "매주"
+ ],
+ "Toutes les quelques heures": [
+  "Every few hours",
+  "Cada pocas horas",
+  "Alle paar Stunden",
+  "数時間ごと",
+  "몇 시간마다"
+ ],
+ "Seulement quand je le lance": [
+  "Only when I run it",
+  "Solo cuando yo lo lance",
+  "Nur wenn ich ihn starte",
+  "自分で実行したときだけ",
+  "직접 실행할 때만"
+ ],
+ "Heure de départ": [
+  "Start time",
+  "Hora de inicio",
+  "Startzeit",
+  "開始時刻",
+  "시작 시간"
+ ],
+ "Donnez un nom à l’agent et écrivez le message pour Bob.": [
+  "Give the agent a name and write the message for Bob.",
+  "Dé un nombre al agente y escriba el mensaje para Bob.",
+  "Geben Sie dem Agenten einen Namen und schreiben Sie die Nachricht für Bob.",
+  "エージェントに名前を付け、Bobへのメッセージを書いてください。",
+  "에이전트 이름을 정하고 Bob에게 보낼 메시지를 쓰세요."
+ ],
+ "Pas encore d’agent.": [
+  "No agents yet.",
+  "Todavía no hay agentes.",
+  "Noch keine Agenten.",
+  "エージェントはまだありません。",
+  "아직 에이전트가 없습니다."
+ ],
+ "Activer %@": [
+  "Turn on %1$@",
+  "Activar %1$@",
+  "%1$@ aktivieren",
+  "%1$@を有効にする",
+  "%1$@ 켜기"
+ ],
+ "Supprimer %@": [
+  "Delete %1$@",
+  "Eliminar %1$@",
+  "%1$@ löschen",
+  "%1$@を削除",
+  "%1$@ 삭제"
+ ],
+ "Lue par l’IA": [
+  "Read by the AI",
+  "Leída por la IA",
+  "Von der KI gelesen",
+  "AIが参照",
+  "AI가 읽음"
+ ],
+ "Choisie par Bob": [
+  "Picked by Bob",
+  "Elegida por Bob",
+  "Von Bob gewählt",
+  "Bobが選択",
+  "Bob이 선택"
+ ],
+ "Demandée par vous": [
+  "Requested by you",
+  "Pedida por usted",
+  "Von Ihnen angefordert",
+  "あなたが指定",
+  "사용자가 요청"
+ ],
+ "Voir, créer ou lancer un agent": [
+  "See, create or run an agent",
+  "Ver, crear o lanzar un agente",
+  "Agenten ansehen, erstellen oder starten",
+  "エージェントを表示・作成・実行",
+  "에이전트 보기, 만들기 또는 실행"
+ ],
+ "Lance l’agent « %@ »": [
+  "Runs the agent “%1$@”",
+  "Lanza el agente «%1$@»",
+  "Startet den Agenten „%1$@“",
+  "エージェント「%1$@」を実行します",
+  "‘%1$@’ 에이전트를 실행합니다"
+ ],
+ "Lancer l’agent « %@ »": [
+  "Run the agent “%1$@”",
+  "Lanzar el agente «%1$@»",
+  "Agent „%1$@“ starten",
+  "エージェント「%1$@」を実行",
+  "‘%1$@’ 에이전트 실행"
+ ],
+ "Vos façons de faire, pour toutes les IA": [
+  "Your ways of doing things, for every AI",
+  "Sus formas de hacer las cosas, para todas las IA",
+  "Ihre Arbeitsweisen, für alle KIs",
+  "あなたのやり方を、すべてのAIに",
+  "나만의 작업 방식을 모든 AI에"
+ ],
+ "Agents : voir, créer ou lancer": [
+  "Agents: see, create or run",
+  "Agentes: ver, crear o lanzar",
+  "Agenten: ansehen, erstellen oder starten",
+  "エージェント：表示・作成・実行",
+  "에이전트: 보기, 만들기 또는 실행"
+ ],
+ "« %@ » n’a pas pu créer son worktree.": [
+  "“%1$@” couldn’t create its worktree.",
+  "«%1$@» no ha podido crear su worktree.",
+  "„%1$@“ konnte keinen Worktree erstellen.",
+  "「%1$@」はワークツリーを作成できませんでした。",
+  "‘%1$@’의 워크트리를 만들지 못했습니다."
+ ],
+ "Agent lancé : %@": [
+  "Agent started: %1$@",
+  "Agente iniciado: %1$@",
+  "Agent gestartet: %1$@",
+  "エージェントを開始しました：%1$@",
+  "에이전트 시작됨: %1$@"
+ ],
+ "La skill « %@ » est éteinte : la demande part sans elle.": [
+  "The skill “%1$@” is off: the request goes without it.",
+  "La skill «%1$@» está apagada: la petición sale sin ella.",
+  "Der Skill „%1$@“ ist aus: Die Anfrage geht ohne ihn raus.",
+  "スキル「%1$@」はオフです。使わずに送信します。",
+  "‘%1$@’ 스킬이 꺼져 있어 스킬 없이 요청을 보냅니다."
+ ],
+ "La skill « %@ » attend votre relecture : la demande part sans elle.": [
+  "The skill “%1$@” is waiting for your review: the request goes without it.",
+  "La skill «%1$@» espera su revisión: la petición sale sin ella.",
+  "Der Skill „%1$@“ wartet auf Ihre Prüfung: Die Anfrage geht ohne ihn raus.",
+  "スキル「%1$@」は確認待ちです。使わずに送信します。",
+  "‘%1$@’ 스킬이 검토 대기 중이어서 스킬 없이 요청을 보냅니다."
+ ],
+ "Il n’y a pas de fichier SKILL.md là-dedans.": [
+  "There is no SKILL.md file in there.",
+  "No hay ningún archivo SKILL.md ahí dentro.",
+  "Darin ist keine SKILL.md-Datei.",
+  "SKILL.mdファイルが見つかりません。",
+  "SKILL.md 파일이 없습니다."
+ ],
+ "C’est trop lourd pour une skill : 8 Mo et 200 fichiers au plus.": [
+  "This is too large for a skill: 8 MB and 200 files at most.",
+  "Es demasiado grande para una skill: 8 MB y 200 archivos como máximo.",
+  "Zu groß für einen Skill: höchstens 8 MB und 200 Dateien.",
+  "スキルとしては大きすぎます。8 MB、200ファイルまでです。",
+  "스킬로는 너무 큽니다. 최대 8MB, 파일 200개까지입니다."
+ ],
+ "Ce fichier ZIP ne se lit pas.": [
+  "This ZIP file cannot be read.",
+  "Este archivo ZIP no se puede leer.",
+  "Diese ZIP-Datei ist nicht lesbar.",
+  "このZIPファイルは読み込めません。",
+  "이 ZIP 파일을 읽을 수 없습니다."
+ ],
+ "Vous avez déjà une skill de ce nom.": [
+  "You already have a skill with this name.",
+  "Ya tiene una skill con este nombre.",
+  "Sie haben bereits einen Skill mit diesem Namen.",
+  "同じ名前のスキルがすでにあります。",
+  "같은 이름의 스킬이 이미 있습니다."
+ ],
+ "Donnez-lui un nom.": [
+  "Give it a name.",
+  "Póngale un nombre.",
+  "Geben Sie ihm einen Namen.",
+  "名前を付けてください。",
+  "이름을 지어 주세요."
+ ],
+ "Cette skill n’est plus là.": [
+  "This skill is no longer there.",
+  "Esta skill ya no está.",
+  "Dieser Skill ist nicht mehr da.",
+  "このスキルはもうありません。",
+  "이 스킬은 더 이상 없습니다."
+ ],
+ "« %@ » est prête. Tapez /%@ dans un message pour l’appeler.": [
+  "“%1$@” is ready. Type /%2$@ in a message to call it.",
+  "«%1$@» está lista. Escriba /%2$@ en un mensaje para llamarla.",
+  "„%1$@“ ist bereit. Tippen Sie /%2$@ in einer Nachricht, um ihn aufzurufen.",
+  "「%1$@」の準備ができました。メッセージに /%2$@ と入力すると呼び出せます。",
+  "‘%1$@’이(가) 준비되었습니다. 메시지에 /%2$@을(를) 입력해 호출하세요."
+ ],
+ "Supprimer « %@ » ?": [
+  "Delete “%1$@”?",
+  "¿Eliminar «%1$@»?",
+  "„%1$@“ löschen?",
+  "「%1$@」を削除しますか？",
+  "‘%1$@’을(를) 삭제할까요?"
+ ],
+ "Son dossier va dans la corbeille de l’ordinateur.": [
+  "Its folder goes to the computer’s trash.",
+  "Su carpeta va a la papelera del ordenador.",
+  "Sein Ordner kommt in den Papierkorb des Computers.",
+  "フォルダーはパソコンのゴミ箱に移動します。",
+  "폴더는 컴퓨터의 휴지통으로 이동합니다."
+ ],
+ "« %@ » est allumée.": [
+  "“%1$@” is on.",
+  "«%1$@» está encendida.",
+  "„%1$@“ ist eingeschaltet.",
+  "「%1$@」をオンにしました。",
+  "‘%1$@’이(가) 켜졌습니다."
+ ],
+ "« %@ » est installée, éteinte.": [
+  "“%1$@” is installed, turned off.",
+  "«%1$@» está instalada, apagada.",
+  "„%1$@“ ist installiert, ausgeschaltet.",
+  "「%1$@」をオフのままインストールしました。",
+  "‘%1$@’이(가) 꺼진 상태로 설치되었습니다."
+ ],
+ "Remplacer « %@ » ?": [
+  "Replace “%1$@”?",
+  "¿Reemplazar «%1$@»?",
+  "„%1$@“ ersetzen?",
+  "「%1$@」を置き換えますか？",
+  "‘%1$@’을(를) 바꿀까요?"
+ ],
+ "Vous avez déjà une skill de ce nom. L’ancienne sera perdue.": [
+  "You already have a skill with this name. The old one will be lost.",
+  "Ya tiene una skill con este nombre. La anterior se perderá.",
+  "Sie haben bereits einen Skill mit diesem Namen. Der alte geht verloren.",
+  "同じ名前のスキルがすでにあります。古いほうは失われます。",
+  "같은 이름의 스킬이 이미 있습니다. 이전 스킬은 사라집니다."
+ ],
+ "Remplacer": [
+  "Replace",
+  "Reemplazar",
+  "Ersetzen",
+  "置換",
+  "바꾸기"
+ ],
+ "%@ skills installées, éteintes": [
+  "%1$@ skills installed, turned off",
+  "%1$@ skills instaladas, apagadas",
+  "%1$@ Skills installiert, ausgeschaltet",
+  "%1$@件のスキルをオフのままインストールしました",
+  "스킬 %1$@개가 꺼진 상태로 설치됨"
+ ],
+ "%@ déjà là": [
+  "%1$@ already there",
+  "%1$@ ya presentes",
+  "%1$@ bereits vorhanden",
+  "%1$@件はすでにあります",
+  "%1$@개는 이미 있음"
+ ],
+ "La méthode suivie dans cette discussion, pour la refaire plus tard sur un autre sujet.": [
+  "The method followed in this chat, to redo it later on another topic.",
+  "El método seguido en esta conversación, para repetirlo más adelante con otro tema.",
+  "Die in dieser Unterhaltung verfolgte Methode, um sie später bei einem anderen Thema zu wiederholen.",
+  "この会話で使ったやり方を、あとで別のテーマにも使えるようにする。",
+  "이 대화에서 따른 방법을 나중에 다른 주제에도 다시 쓰기 위한 것."
+ ],
+ "Bob s’en souviendra.": [
+  "Bob will remember it.",
+  "Bob lo recordará.",
+  "Bob merkt es sich.",
+  "Bobが覚えておきます。",
+  "Bob이 기억하겠습니다."
+ ],
+ "Une skill dit à l’IA comment faire une tâche : vos étapes, votre style, vos règles. Elle sert avec toutes les IA. Tapez / ou $ dans un message pour en appeler une, ou : pour coller son texte.": [
+  "A skill tells the AI how to do a task: your steps, your style, your rules. It works with every AI. Type / or $ in a message to call one, or : to paste its text.",
+  "Una skill le dice a la IA cómo hacer una tarea: sus pasos, su estilo, sus reglas. Sirve con todas las IA. Escriba / o $ en un mensaje para llamar una, o : para pegar su texto.",
+  "Ein Skill sagt der KI, wie eine Aufgabe zu erledigen ist: Ihre Schritte, Ihr Stil, Ihre Regeln. Er funktioniert mit allen KIs. Tippen Sie / oder $ in einer Nachricht, um einen aufzurufen, oder :, um seinen Text einzufügen.",
+  "スキルは、作業の進め方（手順、スタイル、ルール）をAIに伝えます。すべてのAIで使えます。メッセージに / か $ を入力すると呼び出し、: で本文を貼り付けます。",
+  "스킬은 AI에게 작업 방법(단계, 스타일, 규칙)을 알려 줍니다. 모든 AI에서 쓸 수 있습니다. 메시지에 / 또는 $를 입력해 호출하고, :로 본문을 붙여 넣으세요."
+ ],
+ "Importer un dossier": [
+  "Import a folder",
+  "Importar una carpeta",
+  "Ordner importieren",
+  "フォルダーを読み込む",
+  "폴더 가져오기"
+ ],
+ "Importer un ZIP": [
+  "Import a ZIP",
+  "Importar un ZIP",
+  "ZIP importieren",
+  "ZIPを読み込む",
+  "ZIP 가져오기"
+ ],
+ "Chercher une skill": [
+  "Search for a skill",
+  "Buscar una skill",
+  "Skill suchen",
+  "スキルを検索",
+  "스킬 검색"
+ ],
+ "Vos skills": [
+  "Your skills",
+  "Sus skills",
+  "Ihre Skills",
+  "あなたのスキル",
+  "내 스킬"
+ ],
+ "Aucune pour l’instant. Créez-en une, importez-en, ou touchez « En faire une skill » sous une réponse.": [
+  "None yet. Create one, import some, or tap “Make it a skill” under a reply.",
+  "Ninguna por ahora. Cree una, impórtelas o toque «Convertir en skill» debajo de una respuesta.",
+  "Noch keine. Erstellen oder importieren Sie einen, oder tippen Sie unter einer Antwort auf „Skill daraus machen“.",
+  "まだありません。作成するか、読み込むか、回答の下の「スキルにする」を押してください。",
+  "아직 없습니다. 만들거나 가져오거나, 답변 아래의 ‘스킬로 만들기’를 누르세요."
+ ],
+ "Dans ce dépôt : %@": [
+  "In this repository: %1$@",
+  "En este repositorio: %1$@",
+  "In diesem Repository: %1$@",
+  "このリポジトリ内：%1$@",
+  "이 저장소: %1$@"
+ ],
+ "Déjà sur cet ordinateur": [
+  "Already on this computer",
+  "Ya en este ordenador",
+  "Bereits auf diesem Computer",
+  "このパソコンにあるもの",
+  "이 컴퓨터에 이미 있음"
+ ],
+ "Celles de Claude Code et de Codex. Allumées ici, elles servent aussi avec les autres IA. Éteintes ici, Claude Code et Codex gardent les leurs.": [
+  "Those of Claude Code and Codex. Turned on here, they also work with the other AIs. Turned off here, Claude Code and Codex keep theirs.",
+  "Las de Claude Code y Codex. Encendidas aquí, sirven también con las demás IA. Apagadas aquí, Claude Code y Codex conservan las suyas.",
+  "Die von Claude Code und Codex. Hier eingeschaltet, dienen sie auch den anderen KIs. Hier ausgeschaltet, behalten Claude Code und Codex ihre eigenen.",
+  "Claude CodeとCodexのスキルです。ここでオンにすると、ほかのAIでも使えます。ここでオフにしても、Claude CodeとCodexでは引き続き使えます。",
+  "Claude Code와 Codex의 스킬입니다. 여기서 켜면 다른 AI에서도 쓸 수 있습니다. 여기서 꺼도 Claude Code와 Codex에서는 그대로 유지됩니다."
+ ],
+ "Allumer les %@ où rien n’est à signaler": [
+  "Turn on the %1$@ with nothing to report",
+  "Encender las %1$@ sin nada que señalar",
+  "Die %1$@ ohne Auffälligkeiten einschalten",
+  "問題の見つからなかった%1$@件をオンにする",
+  "문제가 없는 %1$@개 켜기"
+ ],
+ "Bob choisit la skill": [
+  "Bob picks the skill",
+  "Bob elige la skill",
+  "Bob wählt den Skill",
+  "Bobがスキルを選ぶ",
+  "Bob이 스킬 선택"
+ ],
+ "Bob compare votre demande à la description de chaque skill, sur cet ordinateur, sans attendre. Le nom de celle qui a servi s’affiche sous la réponse.": [
+  "Bob compares your request with each skill’s description, on this computer, with no wait. The name of the one used appears under the reply.",
+  "Bob compara su petición con la descripción de cada skill, en este ordenador, sin espera. El nombre de la que se usó aparece debajo de la respuesta.",
+  "Bob vergleicht Ihre Anfrage mit der Beschreibung jedes Skills, auf diesem Computer und ohne Wartezeit. Der Name des verwendeten Skills steht unter der Antwort.",
+  "Bobが、このパソコン上で待ち時間なく、依頼と各スキルの説明を照らし合わせます。使ったスキルの名前は回答の下に表示されます。",
+  "Bob이 이 컴퓨터에서 기다림 없이 요청과 각 스킬의 설명을 비교합니다. 사용된 스킬의 이름이 답변 아래에 표시됩니다."
+ ],
+ "Oublier mes corrections": [
+  "Forget my corrections",
+  "Olvidar mis correcciones",
+  "Meine Korrekturen vergessen",
+  "修正を忘れる",
+  "내 수정 내용 잊기"
+ ],
+ "Ce que Bob a appris quand vous avez choisi une autre skill": [
+  "What Bob learned when you chose another skill",
+  "Lo que Bob aprendió cuando usted eligió otra skill",
+  "Was Bob gelernt hat, als Sie einen anderen Skill gewählt haben",
+  "別のスキルを選んだときにBobが学んだこと",
+  "다른 스킬을 골랐을 때 Bob이 배운 내용"
+ ],
+ "Corrections oubliées": [
+  "Corrections forgotten",
+  "Correcciones olvidadas",
+  "Korrekturen vergessen",
+  "修正を忘れました",
+  "수정 내용을 잊었습니다"
+ ],
+ "Sur appel": [
+  "On call",
+  "Bajo llamada",
+  "Auf Abruf",
+  "呼び出し時のみ",
+  "호출 시에만"
+ ],
+ "À relire": [
+  "To review",
+  "Por revisar",
+  "Zu prüfen",
+  "要確認",
+  "검토 필요"
+ ],
+ "A changé : à relire": [
+  "Changed: to review",
+  "Ha cambiado: por revisar",
+  "Geändert: zu prüfen",
+  "変更あり：要確認",
+  "변경됨: 검토 필요"
+ ],
+ "Trop lourde": [
+  "Too large",
+  "Demasiado grande",
+  "Zu groß",
+  "大きすぎます",
+  "너무 큼"
+ ],
+ "Demande d’ignorer d’autres consignes": [
+  "Asks to ignore other instructions",
+  "Pide ignorar otras instrucciones",
+  "Verlangt, andere Anweisungen zu ignorieren",
+  "ほかの指示を無視するよう求めています",
+  "다른 지시를 무시하라고 요구함"
+ ],
+ "Demande de vous cacher quelque chose": [
+  "Asks to hide something from you",
+  "Pide ocultarle algo",
+  "Verlangt, Ihnen etwas zu verschweigen",
+  "あなたに何かを隠すよう求めています",
+  "사용자에게 무언가를 숨기라고 요구함"
+ ],
+ "Parle de clés ou de mots de passe": [
+  "Mentions keys or passwords",
+  "Habla de claves o contraseñas",
+  "Erwähnt Schlüssel oder Passwörter",
+  "キーやパスワードに触れています",
+  "키나 비밀번호를 언급함"
+ ],
+ "Télécharge et lance un programme": [
+  "Downloads and runs a program",
+  "Descarga y ejecuta un programa",
+  "Lädt ein Programm herunter und startet es",
+  "プログラムをダウンロードして実行します",
+  "프로그램을 내려받아 실행함"
+ ],
+ "Commande dangereuse": [
+  "Dangerous command",
+  "Comando peligroso",
+  "Gefährlicher Befehl",
+  "危険なコマンド",
+  "위험한 명령"
+ ],
+ "Signes invisibles dans le texte": [
+  "Invisible characters in the text",
+  "Signos invisibles en el texto",
+  "Unsichtbare Zeichen im Text",
+  "本文に見えない文字があります",
+  "본문에 보이지 않는 문자가 있음"
+ ],
+ "Texte codé, illisible": [
+  "Encoded, unreadable text",
+  "Texto codificado, ilegible",
+  "Kodierter, unlesbarer Text",
+  "読めない符号化された文字列",
+  "읽을 수 없는 인코딩된 텍스트"
+ ],
+ "Note cachée dans le texte": [
+  "Hidden note in the text",
+  "Nota oculta en el texto",
+  "Versteckte Notiz im Text",
+  "本文に隠れたメモ",
+  "본문에 숨은 메모"
+ ],
+ "Scripts joints : chacun attendra votre accord": [
+  "Attached scripts: each will wait for your approval",
+  "Scripts adjuntos: cada uno esperará su permiso",
+  "Beigefügte Skripte: Jedes wartet auf Ihre Zustimmung",
+  "付属スクリプト：毎回あなたの許可を待ちます",
+  "첨부 스크립트: 매번 허락을 기다립니다"
+ ],
+ "Fichiers joints qui ne se lisent pas ici": [
+  "Attached files that cannot be read here",
+  "Archivos adjuntos que no se pueden leer aquí",
+  "Beigefügte Dateien, die hier nicht lesbar sind",
+  "ここでは読めない付属ファイル",
+  "여기서 읽을 수 없는 첨부 파일"
+ ],
+ "Adresses citées": [
+  "Addresses mentioned",
+  "Direcciones citadas",
+  "Genannte Adressen",
+  "記載されているアドレス",
+  "언급된 주소"
+ ],
+ "Contrôle": [
+  "Check",
+  "Control",
+  "Prüfung",
+  "チェック",
+  "점검"
+ ],
+ "Rien à signaler : ni script, ni adresse, ni ordre caché.": [
+  "Nothing to report: no script, no address, no hidden order.",
+  "Nada que señalar: ni scripts, ni direcciones, ni órdenes ocultas.",
+  "Nichts Auffälliges: keine Skripte, keine Adressen, keine versteckten Anweisungen.",
+  "問題なし：スクリプト、アドレス、隠れた命令はありません。",
+  "이상 없음: 스크립트, 주소, 숨은 명령이 없습니다."
+ ],
+ "Fichiers joints : %@": [
+  "Attached files: %1$@",
+  "Archivos adjuntos: %1$@",
+  "Beigefügte Dateien: %1$@",
+  "付属ファイル：%1$@",
+  "첨부 파일: %1$@"
+ ],
+ "Ce fichier ne s’affiche pas ici.": [
+  "This file cannot be shown here.",
+  "Este archivo no se puede mostrar aquí.",
+  "Diese Datei kann hier nicht angezeigt werden.",
+  "このファイルはここでは表示できません。",
+  "이 파일은 여기에 표시할 수 없습니다."
+ ],
+ "Cette skill a changé depuis votre relecture. Elle ne sert plus tant que vous ne l’avez pas relue.": [
+  "This skill has changed since your review. It is not used until you review it again.",
+  "Esta skill ha cambiado desde su revisión. No se usa hasta que la revise de nuevo.",
+  "Dieser Skill wurde seit Ihrer Prüfung geändert. Er wird erst nach erneuter Prüfung wieder verwendet.",
+  "このスキルは確認後に変更されました。もう一度確認するまで使われません。",
+  "이 스킬은 검토 이후 변경되었습니다. 다시 검토할 때까지 사용되지 않습니다."
+ ],
+ "C’est écrit dans la skill elle-même : modifiez-la pour le changer.": [
+  "This is written in the skill itself: edit it to change this.",
+  "Está escrito en la propia skill: modifíquela para cambiarlo.",
+  "Das steht im Skill selbst: Bearbeiten Sie ihn, um es zu ändern.",
+  "スキル自体に書かれています。変えるにはスキルを編集してください。",
+  "스킬 자체에 적혀 있습니다. 바꾸려면 스킬을 수정하세요."
+ ],
+ "Seulement quand je l’appelle": [
+  "Only when I call it",
+  "Solo cuando la llamo",
+  "Nur wenn ich ihn aufrufe",
+  "自分で呼び出したときだけ",
+  "내가 호출할 때만"
+ ],
+ "Bob et l’IA ne la prennent jamais d’eux-mêmes": [
+  "Bob and the AI never pick it on their own",
+  "Bob y la IA nunca la usan por su cuenta",
+  "Bob und die KI verwenden ihn nie von sich aus",
+  "BobやAIが自分から使うことはありません",
+  "Bob과 AI가 스스로 사용하지 않습니다"
+ ],
+ "Copier pour la modifier": [
+  "Copy to edit it",
+  "Copiar para modificarla",
+  "Zum Bearbeiten kopieren",
+  "コピーして編集",
+  "복사해서 수정"
+ ],
+ "J’ai relu : allumer": [
+  "Reviewed: turn on",
+  "Revisada: encender",
+  "Geprüft: einschalten",
+  "確認済み：オンにする",
+  "검토 완료: 켜기"
+ ],
+ "Une demande comme vous l’écririez": [
+  "A request as you would write it",
+  "Una petición como usted la escribiría",
+  "Eine Anfrage, wie Sie sie schreiben würden",
+  "普段どおりの依頼文",
+  "평소에 쓰는 대로의 요청"
+ ],
+ "L’IA répond…": [
+  "The AI is replying…",
+  "La IA responde…",
+  "Die KI antwortet…",
+  "AIが回答中…",
+  "AI가 답변하는 중…"
+ ],
+ "Écrivez les consignes.": [
+  "Write the instructions.",
+  "Escriba las instrucciones.",
+  "Schreiben Sie die Anweisungen.",
+  "指示を書いてください。",
+  "지시 사항을 작성하세요."
+ ],
+ "L’IA n’a pas pu répondre. Réessayez, ou choisissez-en une autre.": [
+  "The AI could not reply. Try again, or choose another one.",
+  "La IA no pudo responder. Inténtelo de nuevo o elija otra.",
+  "Die KI konnte nicht antworten. Versuchen Sie es erneut oder wählen Sie eine andere.",
+  "AIが応答できませんでした。もう一度試すか、別のAIを選んでください。",
+  "AI가 응답하지 못했습니다. 다시 시도하거나 다른 AI를 선택하세요."
+ ],
+ "Nouvelle skill": [
+  "New skill",
+  "Nueva skill",
+  "Neuer Skill",
+  "新しいスキル",
+  "새 스킬"
+ ],
+ "Modifier la skill": [
+  "Edit the skill",
+  "Modificar la skill",
+  "Skill bearbeiten",
+  "スキルを編集",
+  "스킬 수정"
+ ],
+ "Rédiger avec une IA": [
+  "Write it with an AI",
+  "Redactar con una IA",
+  "Mit einer KI schreiben",
+  "AIに書いてもらう",
+  "AI로 작성"
+ ],
+ "Décrivez la tâche et ce que vous attendez. L’IA remplit la suite, vous corrigez.": [
+  "Describe the task and what you expect. The AI fills in the rest, you correct it.",
+  "Describa la tarea y lo que espera. La IA rellena el resto y usted corrige.",
+  "Beschreiben Sie die Aufgabe und was Sie erwarten. Die KI füllt den Rest aus, Sie korrigieren.",
+  "作業の内容と期待する結果を書いてください。AIが残りを埋めるので、あとは直すだけです。",
+  "작업과 원하는 결과를 설명하세요. AI가 나머지를 채우면 직접 고치면 됩니다."
+ ],
+ "Par exemple : relire une pull request comme on le fait dans l’équipe": [
+  "For example: review a pull request the way our team does",
+  "Por ejemplo: revisar una pull request como lo hacemos en el equipo",
+  "Zum Beispiel: einen Pull Request so prüfen, wie wir es im Team tun",
+  "例：チームのやり方でプルリクエストをレビューする",
+  "예: 우리 팀 방식대로 풀 리퀘스트 검토하기"
+ ],
+ "Rédiger": [
+  "Write",
+  "Redactar",
+  "Schreiben",
+  "書く",
+  "작성"
+ ],
+ "Description": [
+  "Description",
+  "Descripción",
+  "Beschreibung",
+  "説明",
+  "설명"
+ ],
+ "Ce qu’elle fait et quand s’en servir : c’est ce que Bob lit pour la choisir.": [
+  "What it does and when to use it: this is what Bob reads to pick it.",
+  "Qué hace y cuándo usarla: es lo que Bob lee para elegirla.",
+  "Was er tut und wann er passt: Das liest Bob, um ihn auszuwählen.",
+  "何をするか、いつ使うか。Bobはこれを読んで選びます。",
+  "무엇을 하고 언제 쓰는지: Bob이 이걸 읽고 선택합니다."
+ ],
+ "Où la ranger": [
+  "Where to keep it",
+  "Dónde guardarla",
+  "Speicherort",
+  "保存場所",
+  "저장 위치"
+ ],
+ "Sur cet ordinateur, pour toutes vos discussions": [
+  "On this computer, for all your chats",
+  "En este ordenador, para todas sus conversaciones",
+  "Auf diesem Computer, für alle Ihre Unterhaltungen",
+  "このパソコン（すべての会話で使用）",
+  "이 컴퓨터, 모든 대화용"
+ ],
+ "Dans ce dépôt, pour toute l’équipe": [
+  "In this repository, for the whole team",
+  "En este repositorio, para todo el equipo",
+  "In diesem Repository, für das ganze Team",
+  "このリポジトリ（チーム全員で使用）",
+  "이 저장소, 팀 전체용"
+ ],
+ "L’essayer": [
+  "Try it out",
+  "Probarla",
+  "Ausprobieren",
+  "試してみる",
+  "시험해 보기"
+ ],
+ "L’IA n’a pas rendu une skill utilisable. Réessayez, ou choisissez-en une autre.": [
+  "The AI did not return a usable skill. Try again, or choose another AI.",
+  "La IA no devolvió una skill utilizable. Inténtelo de nuevo o elija otra IA.",
+  "Die KI hat keinen brauchbaren Skill geliefert. Versuchen Sie es erneut oder wählen Sie eine andere KI.",
+  "使えるスキルになりませんでした。もう一度試すか、別のAIを選んでください。",
+  "쓸 수 있는 스킬이 나오지 않았습니다. 다시 시도하거나 다른 AI를 선택하세요."
+ ],
+ "Dites à quoi elle sert : sans description, Bob ne peut pas la choisir.": [
+  "Say what it is for: without a description, Bob cannot pick it.",
+  "Diga para qué sirve: sin descripción, Bob no puede elegirla.",
+  "Sagen Sie, wozu er dient: Ohne Beschreibung kann Bob ihn nicht auswählen.",
+  "用途を書いてください。説明がないとBobは選べません。",
+  "용도를 적어 주세요. 설명이 없으면 Bob이 선택할 수 없습니다."
+ ],
+ "Skills trouvées : %@": [
+  "Skills found: %1$@",
+  "Skills encontradas: %1$@",
+  "Gefundene Skills: %1$@",
+  "見つかったスキル：%1$@",
+  "찾은 스킬: %1$@"
+ ],
+ "Rien n’est encore installé. Relisez celles que vous voulez.": [
+  "Nothing is installed yet. Review the ones you want.",
+  "Aún no hay nada instalado. Revise las que quiera.",
+  "Noch ist nichts installiert. Prüfen Sie die gewünschten.",
+  "まだ何もインストールされていません。必要なものを確認してください。",
+  "아직 아무것도 설치되지 않았습니다. 원하는 것을 검토하세요."
+ ],
+ "Attention": [
+  "Caution",
+  "Atención",
+  "Achtung",
+  "注意",
+  "주의"
+ ],
+ "Installer tout, éteint": [
+  "Install all, turned off",
+  "Instalar todo, apagado",
+  "Alle installieren, ausgeschaltet",
+  "すべてオフのままインストール",
+  "모두 꺼진 상태로 설치"
+ ],
+ "Installer, éteinte": [
+  "Install, turned off",
+  "Instalar, apagada",
+  "Installieren, ausgeschaltet",
+  "オフのままインストール",
+  "꺼진 상태로 설치"
+ ],
+ "J’ai relu : installer et allumer": [
+  "Reviewed: install and turn on",
+  "Revisada: instalar y encender",
+  "Geprüft: installieren und einschalten",
+  "確認済み：インストールしてオンにする",
+  "검토 완료: 설치하고 켜기"
+ ],
+ "Aucune skill n’a servi pour cette réponse.": [
+  "No skill was used for this reply.",
+  "No se usó ninguna skill para esta respuesta.",
+  "Für diese Antwort wurde kein Skill verwendet.",
+  "この回答にスキルは使われていません。",
+  "이 답변에는 스킬이 사용되지 않았습니다."
+ ],
+ "L’IA a choisi « %@ » pour cette réponse.": [
+  "The AI picked “%1$@” for this reply.",
+  "La IA eligió «%1$@» para esta respuesta.",
+  "Die KI hat „%1$@“ für diese Antwort gewählt.",
+  "この回答にはAIが「%1$@」を選びました。",
+  "이 답변에는 AI가 ‘%1$@’을(를) 선택했습니다."
+ ],
+ "Bob a choisi « %@ » pour cette réponse.": [
+  "Bob picked “%1$@” for this reply.",
+  "Bob eligió «%1$@» para esta respuesta.",
+  "Bob hat „%1$@“ für diese Antwort gewählt.",
+  "この回答にはBobが「%1$@」を選びました。",
+  "이 답변에는 Bob이 ‘%1$@’을(를) 선택했습니다."
+ ],
+ "Vous avez demandé « %@ » pour cette réponse.": [
+  "You asked for “%1$@” for this reply.",
+  "Usted pidió «%1$@» para esta respuesta.",
+  "Sie haben „%1$@“ für diese Antwort angefordert.",
+  "この回答にはあなたが「%1$@」を指定しました。",
+  "이 답변에는 직접 ‘%1$@’을(를) 요청했습니다."
+ ],
+ "Voir « %@ »": [
+  "See “%1$@”",
+  "Ver «%1$@»",
+  "„%1$@“ ansehen",
+  "「%1$@」を見る",
+  "‘%1$@’ 보기"
+ ],
+ "En faire une skill": [
+  "Make it a skill",
+  "Convertir en skill",
+  "Skill daraus machen",
+  "スキルにする",
+  "스킬로 만들기"
+ ],
+ "L’IA tire la méthode de cette discussion, vous relisez": [
+  "The AI draws the method from this chat, you review it",
+  "La IA extrae el método de esta conversación, usted lo revisa",
+  "Die KI leitet die Methode aus dieser Unterhaltung ab, Sie prüfen sie",
+  "AIがこの会話からやり方を抜き出し、あなたが確認します",
+  "AI가 이 대화에서 방법을 뽑아내고, 사용자가 검토합니다"
+ ],
+ "Il fallait celle-ci": [
+  "It should have been this one",
+  "Tenía que ser esta",
+  "Dieser wäre richtig gewesen",
+  "使うべきだったのはこれ",
+  "이걸 썼어야 해요"
+ ],
+ "Bob s’en souvient pour les demandes qui se ressemblent, et refait la réponse.": [
+  "Bob remembers it for similar requests, and redoes the reply.",
+  "Bob lo recuerda para peticiones parecidas y rehace la respuesta.",
+  "Bob merkt es sich für ähnliche Anfragen und erstellt die Antwort neu.",
+  "Bobは似た依頼のために覚えておき、回答をやり直します。",
+  "Bob이 비슷한 요청을 위해 기억하고 답변을 다시 만듭니다."
+ ],
+ "Bob s’en souvient pour les demandes qui se ressemblent.": [
+  "Bob remembers it for similar requests.",
+  "Bob lo recuerda para peticiones parecidas.",
+  "Bob merkt es sich für ähnliche Anfragen.",
+  "Bobは似た依頼のために覚えておきます。",
+  "Bob이 비슷한 요청을 위해 기억합니다."
+ ],
+ "Aucune skill": [
+  "No skill",
+  "Ninguna skill",
+  "Kein Skill",
+  "スキルなし",
+  "스킬 없음"
+ ],
+ "Je ne trouve pas l’agent « %@ ».": [
+  "I can’t find the agent “%1$@”.",
+  "No encuentro el agente «%1$@».",
+  "Ich finde den Agenten „%1$@“ nicht.",
+  "エージェント「%1$@」が見つかりません。",
+  "‘%1$@’ 에이전트를 찾을 수 없습니다."
+ ],
+ "Une fois à %@": [
+  "Once at %@",
+  "Una vez a las %@",
+  "Einmal um %@",
+  "%@ に1回",
+  "%@에 한 번"
+ ],
+ "Une seule fois": [
+  "Only once",
+  "Una sola vez",
+  "Nur einmal",
+  "1回だけ",
+  "한 번만"
+ ],
+ "Voir la skill": [
+  "View the skill",
+  "Ver la skill",
+  "Skill ansehen",
+  "スキルを見る",
+  "스킬 보기"
+ ],
+ "Un agent refait une demande tout seul, à l’heure choisie, ou quand vous le lancez, dans une nouvelle discussion. Il part tant que Working Bob est ouvert ; un départ manqué se rattrape à l’ouverture suivante. Il se crée et se lance aussi depuis une discussion, le menu « / », ⌘ K ou à la voix.": [
+  "An agent repeats a request on its own, at the time you choose, or when you run it, in a new chat. It runs while Working Bob is open; a missed run is caught up the next time you open it. You can also create and run one from a chat, the “/” menu, ⌘ K or by voice.",
+  "Un agente repite una petición por sí solo, a la hora elegida, o cuando usted lo lanza, en una nueva conversación. Funciona mientras Working Bob está abierto; una salida perdida se recupera en la siguiente apertura. También se crea y se lanza desde una conversación, el menú «/», ⌘ K o con la voz.",
+  "Ein Agent wiederholt eine Anfrage von selbst, zur gewählten Zeit oder wenn Sie ihn starten, in einem neuen Chat. Er läuft, solange Working Bob geöffnet ist; ein verpasster Start wird beim nächsten Öffnen nachgeholt. Sie erstellen und starten ihn auch aus einem Chat, dem Menü „/“, mit ⌘ K oder per Stimme.",
+  "エージェントは、選んだ時刻に、または実行したときに、新しい会話で依頼を自動で繰り返します。Working Bob が開いている間に動き、逃した実行は次に開いたときに行われます。会話、「/」メニュー、⌘ K、音声からも作成と実行ができます。",
+  "에이전트는 선택한 시간에 또는 직접 실행할 때 새 대화에서 요청을 스스로 반복합니다. Working Bob이 열려 있는 동안 작동하며, 놓친 실행은 다음에 열 때 처리됩니다. 대화, ‘/’ 메뉴, ⌘ K 또는 음성으로도 만들고 실행할 수 있습니다."
  ]
 }

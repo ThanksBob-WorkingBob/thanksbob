@@ -24,6 +24,7 @@ struct AtelierVue: View {
         }
         .modifier(FenetresConfort()).navigationTitle(c.aise.titrefil == true ? c.fil?.titre ?? "Working Bob" : "Working Bob")
         .sheet(item: $c.feuilleClasseur) { FeuillesClasseur(f: $0) }.sheet(isPresented: $c.rejoindre) { RejoindreVue() }
+        .sheet(item: $c.feuilleSkill) { FeuillesSkill(f: $0) }.sheet(item: $c.feuilleAgent) { AgentVue(a: $0) }.sheet(isPresented: $c.listeAgents) { ListeAgents() }
         .sheet(item: $c.relecture) { RelectureVue(r: $0) }
         .sheet(item: $c.retour) { RetourVue(r: $0) }
         .sheet(isPresented: $c.concours) { ConcoursVue() }
@@ -131,6 +132,7 @@ private struct Cote: View {
             HStack { Image(systemName: "magnifyingglass").foregroundStyle(Palette.doux); TextField(L("Rechercher"), text: $cherche).textFieldStyle(.plain).vise("menu") }.font(.wb(size: 13.5)).padding(.horizontal, 10).frame(height: 34).background(Palette.touche.opacity(0.7), in: .capsule).repere(.recherche).padding(.bottom, 2)
             TeteMenu().padding(.bottom, 2)
             LigneMenu("square.and.pencil", L("Nouvelle discussion"), choisie: c.page == .accueil) { if let k = c.portee { Task { await c.nouvelleDans(k.id) } } else { c.accueillir() } }
+            LigneMenu("clock", L("Agents")) { c.listeAgents = true }
             let non = c.aise.sansnav ?? []
             if !non.contains("dossier") { LigneMenu("plus", L("Ouvrir un dossier")) { c.ouvrirDossier() } }
             if !non.contains("projets") { LigneMenu("shippingbox", L("Dépôts"), choisie: c.page == .projets) { c.page = .projets } }
@@ -294,7 +296,7 @@ struct FilVue: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) { Katana(); VStack(alignment: .leading, spacing: 2) { Text(L("Je réfléchis…")); if let p = k.prevu { Text(p.ia + (p.choix.map { " · Auto · " + Auto.niveaux[$0.n] } ?? "")).font(.callout).foregroundStyle(Palette.doux) } } }
             if c.aise.etapes != "zen" { ForEach(Array(k.gestes.filter { c.aise.etapes != "rate" || $0.rate == true }.enumerated()), id: \.offset) { _, e in EtapeVue(e: e) } }
-            if !k.direct.isEmpty { TexteIA(t: k.direct) }
+            if !k.direct.isEmpty { TexteIA(t: Agents.sans(k.direct)) }
         }
     }
 }
@@ -410,13 +412,16 @@ private struct ReponseVue: View {
             }
             if let l = m.lot { LotVue(lot: l) }
             if m.travaux != nil { TravauxVue(fil: fil.id, m: m) }
+            if m.agents != nil { AgentsCarte(f: fil, m: m) }
             if m.plan == true, derniere, !c.occupe(fil.id) { PlanVue(fil: fil.id, m: m) }
             if etroit, m.suite == .ecrit || m.suite == .annule { HStack(spacing: 8) { suite }.font(.wb(size: 12)) }
             HStack(spacing: 8) {
                 if !etroit { suite }
                 if let x = m.modele { Button { choix = m.choix != nil } label: { HStack(spacing: 6) { LogoIA(nom: x, cote: 16); Text(x + (m.choix.map { " · Auto · " + Auto.niveaux[$0.n] } ?? "")).lineLimit(1) } }.buttonStyle(.plain).popover(isPresented: $choix) { if let k = m.choix { Text(Auto.dire(k.p)).padding(14).foregroundStyle(Palette.encre) } } }
                 if let k = m.compte, c.aise.sanscout != true { Button(L("\(Chiffres.nombre(k.u.i + k.u.c + k.u.w + k.u.o)) tokens") + (k.dollars.map { $0 > 0 && !etroit ? " · " + Chiffres.argent($0) : "" } ?? "")) { compte = true }.buttonStyle(.plain).lineLimit(1).fixedSize().popover(isPresented: $compte) { CompteVue(nom: m.modele ?? "", k: k) } }
+                if let l = m.skills { ForEach(l, id: \.self) { x in Button { c.feuilleSkill = .reponse(fil.id, m.id) } label: { Label(x.n, systemImage: "book").lineLimit(1) }.buttonStyle(.plain).help(x.a == 2 ? L("Lue par l’IA") : x.a == 1 ? L("Choisie par Bob") : L("Demandée par vous")) } }
                 Spacer()
+                if m.skills == nil, !m.texte.isEmpty, m.panne != true { Bouton("book", "Skills") { c.feuilleSkill = .reponse(fil.id, m.id) } }
                 if !m.texte.isEmpty { Bouton(Voix.commune.lue == m.id ? "stop.circle" : "speaker.wave.2", Voix.commune.lue == m.id ? L("Arrêter la lecture") : L("Lire à voix haute"), actif: Voix.commune.lue == m.id) { Voix.commune.lire(m.texte, m.id) } }
                 Bouton("doc.on.doc", L("Copier")) { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(m.texte, forType: .string) }
                 if derniere, m.suite != .ecrit, m.lot == nil { Bouton("arrow.clockwise", c.auto ? L("Refaire avec une IA plus forte") : L("Refaire")) { c.refuser(fil.id); c.refaire(fil.id) } }
@@ -474,14 +479,24 @@ private struct Saisie: View {
         ("corriger", L("Cherche et corrige une erreur"), L("Cherche l’erreur suivante, trouve sa cause et corrige-la : ")),
         ("nettoyer", L("Simplifie sans rien changer"), L("Simplifie ce code sans changer ce qu’il fait : ")),
     ] }
-    /// Les guides de relecture et les compétences écrits par la personne.
+    /// Les guides de relecture écrits par la personne.
     static var guides: [(String, String, String)] {
         let a = Alerte.commune.chantier?.aise
-        return Preferences.guides(a?.guides ?? "").map { (Preferences.mot($0.nom), $0.nom, L("Relis le code et dis ce qui peut poser problème, du plus grave au moins grave. Ne modifie rien.") + "\n\n" + $0.texte) } + Preferences.guides(a?.compet ?? "").map { (Preferences.mot($0.nom), $0.nom, $0.texte + "\n\n") }
+        return Preferences.guides(a?.guides ?? "").map { (Preferences.mot($0.nom), $0.nom, L("Relis le code et dis ce qui peut poser problème, du plus grave au moins grave. Ne modifie rien.") + "\n\n" + $0.texte) } 
     }
     private var mot: Substring { texte.split(omittingEmptySubsequences: false) { $0 == " " || $0 == "\n" }.last ?? "" }
+    /// Les agents et les skills, dans le menu « / ».
+    private var plus: [(String, String, () -> Void)] {
+        let q = texte.lowercased().dropFirst(); var l: [(String, String, () -> Void)] = "agents".hasPrefix(q) ? [("/agents", L("Voir, créer ou lancer un agent"), { texte = ""; c.listeAgents = true })] : []
+        for t in c.donnees.taches ?? [] { let n = "agent-" + Agents.court(t.titre); if n.hasPrefix(q) { l.append(("/" + n, L("Lance l’agent « \(t.titre) »"), { texte = ""; c.lancerTache(t) })) } }
+        for x in c.skillsProposees(projet) where x.nom.hasPrefix(q) && x.nom != q { l.append(("/" + x.nom, x.dit, { texte = "/" + x.nom + " " })) }; return Array(l.prefix(14))
+    }
     private var propose: [(String, String, () -> Void)] {
-        if texte.hasPrefix("/"), !texte.contains(" ") { return (Self.modeles + Self.guides).filter { ("/" + $0.0).hasPrefix(texte.lowercased()) }.map { m in ("/" + m.0, m.1, { texte = m.2 }) } }
+        if texte.hasPrefix("/"), !texte.contains(" ") { return (Self.modeles + Self.guides).filter { ("/" + $0.0).hasPrefix(texte.lowercased()) }.map { m in ("/" + m.0, m.1, { texte = m.2 }) } + plus }
+        // Une skill : $nom l'appelle, :nom colle son texte dans le message.
+        if let s = mot.first, s == "$" || s == ":" && mot.count > 1, mot.dropFirst().allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" }), mot.dropFirst().first?.isNumber != true {
+            let q = mot.dropFirst().lowercased(), l = c.skillsProposees(projet).filter { $0.nom.contains(q) }; return (l.filter { $0.nom.hasPrefix(q) } + l.filter { !$0.nom.hasPrefix(q) }).filter { s == ":" || $0.nom != q }.prefix(10).map { x in (String(s) + x.nom, x.dit, { texte = String(texte.dropLast(mot.count)) + (s == "$" ? "$" + x.nom + " " : x.t) }) }
+        }
         guard mot.hasPrefix("@"), !mot.contains("`") else { return [] }
         let q = mot.dropFirst().lowercased(), l = c.fichiers.map(\.p).filter { q.isEmpty || $0.lowercased().contains(q) }
         if l.count == 1, l[0].lowercased() == q || "@" + q == l[0].lowercased() { return [] }
@@ -514,6 +529,7 @@ private struct Saisie: View {
                         let l = c.donnees.projets.reversed().filter { $0.id != projet?.id }
                         if !l.isEmpty { Menu(L("Un autre dépôt")) { ForEach(l) { p in Button { basculer(p.id) } label: { if autres.contains(p.id) { Label(p.nom, systemImage: "checkmark") } else { Text(p.nom) } } } } }
                         Divider()
+                        Button(L("Agents")) { c.listeAgents = true }
                         Button(L("La même demande à plusieurs IA")) { c.concours = true }.disabled(c.projet == nil || c.occupe(fil?.id))
                     } label: { Label(L("Ajouter"), systemImage: "plus").labelStyle(Serre(oui: serre)) }.menuStyle(.button).buttonStyle(Second()).menuIndicator(.hidden).fixedSize().repere(.ajouter)
                     Menu { ForEach(Mode.allCases, id: \.self) { m in Button { poser(m) } label: { Label(m.dit, systemImage: m.image) } } } label: { Label(mode.nom, systemImage: mode.image).labelStyle(Serre(oui: serre)) }.menuStyle(.button).buttonStyle(Second()).fixedSize().help(L("Mode suivant : ⇧ Tab"))
@@ -620,6 +636,7 @@ private struct Saisie: View {
     /// `inverse` : ⌘ Entrée fait l'autre choix, juste pour ce message.
     private func envoyer(inverse: Bool = false) {
         let t = texte.trimmingCharacters(in: .whitespacesAndNewlines); guard !t.isEmpty else { return }
+        if piece == nil, images.isEmpty, c.agentDirect(t) { texte = ""; enCours = ""; return }
         guard !c.ias.isEmpty else { c.relier = .anthropic; return }
         if let f = fil, c.occupe(f.id) {
             if c.aise.relance == "non" { c.annonce = L("Attendez la fin de la réponse."); return }

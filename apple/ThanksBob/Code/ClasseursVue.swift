@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 // La page d'un classeur et ses petites fenêtres. La logique est dans Classeurs.swift.
 
 extension OngletClasseur {
-    var nom: String { switch self { case .discussions: L("Discussions"); case .depots: L("Dépôts"); case .instructions: L("Instructions"); case .souvenirs: L("Souvenirs"); case .fichiers: L("Fichiers"); case .taches: L("Tâches planifiées"); case .reglages: L("Réglages") } }
+    var nom: String { switch self { case .discussions: L("Discussions"); case .depots: L("Dépôts"); case .instructions: L("Instructions"); case .souvenirs: L("Souvenirs"); case .fichiers: L("Fichiers"); case .taches: L("Agents"); case .reglages: L("Réglages") } }
     var image: String { switch self { case .discussions: "bubble.left"; case .depots: "shippingbox"; case .instructions: "text.alignleft"; case .souvenirs: "brain"; case .fichiers: "paperclip"; case .taches: "clock"; case .reglages: "gearshape" } }
 }
 

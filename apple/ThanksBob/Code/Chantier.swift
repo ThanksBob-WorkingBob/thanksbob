@@ -40,6 +40,8 @@ struct MessageCode: Codable, Identifiable, Hashable {
     var travaux: [TravailReparti]?
     /// Qui l'a écrit, dans un classeur partagé, et le message tel que les autres l'ont donné quand il en dit plus que nous.
     var par: String?, recu: String?
+    /// Les skills qui ont servi à cette réponse, celle que la personne a voulue pour cette demande (« - » : aucune), et les agents proposés.
+    var skills: [SkillServie]?, skill: String?, agents: [Agents.Propose]?
     /// Les images jointes, dans des fichiers à part.
     var images: [String]?
 }
@@ -128,6 +130,8 @@ final class Chantier {
     var files = FileAttente<UUID, EnAttente>()
     /// Une réponse en train de se faire. Plusieurs discussions peuvent travailler en même temps.
     @MainActor @Observable final class Cours { var direct = ""; var gestes: [Etape] = []; var prevu: (ia: String, choix: MessageCode.Choix?)?; var surMac = false; var photos: [(String, String)] = []; /// Arrêtée pour laisser passer une autre demande.
+        var skills: [SkillServie] = []; /// Ce que Bob joint à la demande : skills et agents.
+        @ObservationIgnored var plus = ""
         var enchaine = false; /// L'IA a trop de demandes : la suite repart seule plus tard.
         var dort = false; @ObservationIgnored var tache: Task<Void, Never>?
         /// Le dernier geste n'a pas marché.
@@ -167,6 +171,11 @@ final class Chantier {
     /// L'onglet de la page d'un classeur, et ses petites fenêtres.
     var ongletClasseur = OngletClasseur.discussions
     var feuilleClasseur: FeuilleClasseur?
+    /// Les skills lues : celles de ce Mac, celles de chaque dépôt, celles qu'on vient de choisir et qui attendent d'être relues.
+    var skillsMac: [Skill]?, skillsDepots: [UUID: (lu: Date, l: [Skill])] = [:], skillsNeuves: [(v: Skill, f: DossierSkills.Contenu)] = [], feuilleSkill: FeuilleSkill?
+    @ObservationIgnored var reprendSkills = false
+    /// L'agent en cours d'écriture, et la liste ouverte de partout.
+    var feuilleAgent: AgentNeuf?, listeAgents = false
     /// Les classeurs où l'IA cherche des instructions à proposer.
     var cherchent: Set<UUID> = []
     /// Entrer dans un classeur partagé avec un code.

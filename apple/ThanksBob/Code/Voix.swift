@@ -300,6 +300,9 @@ extension Chantier {
             case .suivante, .precedente: let l = donnees.fils.filter { $0.essaiDe == nil && !$0.messages.isEmpty }; if !l.isEmpty { let i = l.firstIndex { $0.id == fil?.id } ?? 0; aller(l[(i + (g == .suivante ? 1 : -1) + l.count) % l.count].id) }
             case .arreter: if let f = fil { arreter(f.id) }
             }
+        case .lanceAgent(let n):
+            guard !n.isEmpty else { listeAgents = true; return "" }; guard let t = Ordre.proche(n, (donnees.taches ?? []).map { ($0.titre, $0) }) else { return dit(L("Je ne trouve pas l’agent « \(n) ».")) }; lancerTache(t); return dit(L("Agent lancé : \(t.titre)"))
+        case .agentNeuf: faire("agentneuf")
         case .envoie, .efface: NotificationCenter.default.post(name: .ecrit, object: o == .envoie ? "envoie" : "efface")
         case .retour: accueillir()
         case .aide: Voix.commune.aide = true

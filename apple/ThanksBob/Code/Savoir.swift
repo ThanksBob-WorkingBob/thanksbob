@@ -168,21 +168,13 @@ extension Chantier {
         } }
         return t
     }
-    func competences(_ f: Fil) async -> [(c: Savoir.Competence, dit: String)] {
-        let miennes = Preferences.guides(aise.compet ?? "").map { (c: Savoir.Competence(nom: Preferences.mot($0.nom), p: ""), dit: String($0.texte.split(separator: "\n").first ?? "").prefix(160).description) }
-        guard let p = donnees.projets.first(where: { $0.id == f.projet }) else { return miennes }
-        let l: [String] = (try? await Liaison.commune.faire(.liste(p.chemin), Liste.self))?.l.map(\.p) ?? [], c = Savoir.competences(l); guard !c.isEmpty else { return miennes }
-        let t: [Lecture] = (try? await Liaison.commune.faire(.lire(p.chemin, c.map(\.p)))) ?? []
-        return miennes + zip(c, t).compactMap { a, b in b.h.map { (a, String(Savoir.entete($0).dit.prefix(200))) } }
-    }
-
     /// Les outils ajoutés à ceux des fichiers.
-    func outilsPlus(_ f: Fil, _ x: IA, _ competences: [(c: Savoir.Competence, dit: String)]) -> [OutilIA] {
+    func outilsPlus(_ f: Fil, _ x: IA, _ skills: [Skill]) -> [OutilIA] {
         var l = aise.sansindex == true ? [] : [OutilIA(nom: "chercher_sens", dit: "Find the passages of the project that do something, described in plain words, when the exact name is unknown. Returns path:lines and the code.", valeurs: [("question", "string", "What the code does.")], voulues: ["question"])]
         l += outilFichiers(f)
         let docs = Savoir.docs(donnees.docs ?? "")
         if !docs.isEmpty { l.append(OutilIA(nom: "documentation", dit: "Read the documentation chosen by the person: \(docs.map(\.nom).joined(separator: ", ")). Returns the closest extracts.", valeurs: [("nom", "string", "Name from the list."), ("question", "string", "What to look for.")], voulues: ["nom", "question"])) }
-        if !competences.isEmpty { l.append(OutilIA(nom: "competence", dit: "Read a skill written for this project before doing the task it covers:\n" + competences.map { "- \($0.c.nom): \($0.dit)" }.joined(separator: "\n"), valeurs: [("nom", "string", "Name from the list.")], voulues: ["nom"])) }
+        if !skills.isEmpty { l.append(OutilIA(nom: "competence", dit: "Read a skill from the list before doing the task it covers, or one of the files that come with it.\n" + skills.map { "- \($0.nom): \($0.dit.prefix(300))" }.joined(separator: "\n"), valeurs: [("nom", "string", "Its name."), ("fichier", "string", "Only to read one of its files: the name of that file.")], voulues: ["nom"])) }
         if aise.navia == true, f.mode ?? .agent == .agent, page == .fil(f.id) { l += Navigateur.outils } else if !navigateur.adresse.isEmpty, page == .fil(f.id) { l.append(OutilIA(nom: "regarder_page", dit: "See the page open in the browser of the app: its text, its console errors" + (x.chez?.voit == true ? ", and a picture." : "."), valeurs: [], voulues: [])) }
         if aise.appia == true, f.mode ?? .agent == .agent { l += AppareilsMac.outils }
         for y in serveurs.prets.prefix(80) { l.append(OutilIA(nom: y.nom, dit: "[\(y.s.nom)] " + y.o.dit, schema: J.lire(y.o.schema) ?? ["type": "object", "properties": [:]])) }
@@ -198,9 +190,7 @@ extension Chantier {
             guard let d = Savoir.docs(donnees.docs ?? "").first(where: { $0.nom == a["nom"]?.string }) else { throw Atelier.Panne("No documentation has this name.") }
             note(Etape(.lu, d.nom)); return try await lireDoc(d, a["question"]?.string ?? "")
         case "competence":
-            guard let c = await competences(f).first(where: { $0.c.nom == a["nom"]?.string }), let p = donnees.projets.first(where: { $0.id == f.projet }) else { throw Atelier.Panne("No skill has this name.") }
-            note(Etape(.lu, c.c.nom)); if c.c.p.isEmpty { return Preferences.guides(aise.compet ?? "").first { Preferences.mot($0.nom) == c.c.nom }?.texte }
-            let l: [Lecture] = try await Liaison.commune.faire(.lire(p.chemin, [c.c.p])); return Savoir.entete(l.first?.h ?? "").reste
+            let nom = a["nom"]?.string ?? "", g = a["fichier"]?.string ?? ""; note(Etape(.lu, nom + (g.isEmpty ? "" : " · " + g))); return try await lireSkill(f, nom, g)
         case "page_ouvrir", "page_lire", "page_cliquer", "page_ecrire", "page_photo":
             guard aise.navia == true, page == .fil(f.id) else { throw Atelier.Panne("The person is not looking at this conversation. The browser is not available.") }
             note(Etape(.lu, a["adresse"]?.string ?? navigateur.adresse)); return try await navigateur.agir(n, a, f.id)
@@ -261,19 +251,18 @@ extension Chantier {
     func surveiller() async {
         while !Task.isCancelled { partir(); entretenir(); try? await Task.sleep(for: souffle) }
     }
-    /// Une tâche lancée tout de suite, sans changer son prochain départ.
-    func lancerTache(_ t: Tache) { if let f = passage(t) { aller(f) } }
-    /// Un passage : sa discussion se range avec la tâche.
-    @discardableResult private func passage(_ t: Tache) -> UUID? {
-        guard projet(t.projet) != nil, !ias.isEmpty else { return nil }
-        var f = Fil(projet: t.projet); f.tache = t.id; f.classeur = classeur(t.classeur)?.id; f.nom = t.nom; f.cree = Date(); f.modele = classeur(t.classeur)?.ia; donnees.fils.append(f); envoyer(t.demande, dans: f.id); return f.id
+    /// Un agent lancé tout de suite, sans changer son prochain départ.
+    func lancerTache(_ t: Tache) { guard !ias.isEmpty else { relier = .anthropic; return }; passage(t) { self.aller($0) } }
+    /// Un passage : sa discussion se range avec l'agent, dans un worktree neuf s'il l'a demandé.
+    private func passage(_ t: Tache, vers: @escaping (UUID) -> Void = { _ in }) {
+        guard let p = projet(t.projet), !ias.isEmpty else { return }
+        if t.copie == true, p.sans != true, p.copieDe == nil { Task { let r = await copies(t.titre, [p], base: nil); if let q = r.l[p.id].flatMap({ adopter($0) }) { partir(t, dans: q, vers) } else { annonce = L("« \(t.titre) » n’a pas pu créer son worktree.") } }; return }
+        partir(t, dans: p.id, vers)
     }
-    func partir(_ d: Date = Date()) {
-        for i in (donnees.taches ?? []).indices where donnees.taches![i].due(d) {
-            let t = donnees.taches![i]; donnees.taches![i].partie(d)
-            guard passage(t) != nil else { continue }; annonce = L("Demande programmée lancée : \(String(t.demande.prefix(50)))")
-        }
+    private func partir(_ t: Tache, dans p: UUID, _ vers: (UUID) -> Void) {
+        var f = Fil(projet: p); f.tache = t.id; f.classeur = classeur(t.classeur)?.id; f.nom = t.titre; f.cree = Date(); f.modele = classeur(t.classeur)?.ia; donnees.fils.append(f); envoyer(t.demande, dans: f.id); annonce = L("Agent lancé : \(t.titre)"); vers(f.id)
     }
+    func partir(_ d: Date = Date()) { for i in (donnees.taches ?? []).indices where donnees.taches![i].due(d) { let t = donnees.taches![i]; donnees.taches![i].partie(d); passage(t) } }
 
     // MARK: Reprendre un autre outil
 

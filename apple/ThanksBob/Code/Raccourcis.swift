@@ -20,7 +20,7 @@ struct Raccourci: Identifiable {
     private static var discussions: (nom: String, l: [Raccourci]) { (L("Discussions"), [
         .init("neuve", L("Nouvelle discussion"), "ctrl+n"), .init("sansprojet", L("Nouvelle discussion sans dépôt")), .init("chercherfil", L("Rechercher une discussion"), "ctrl+shift+o"), .init("suiv", L("Discussion suivante"), "ctrl+alt+arrowdown"), .init("prec", L("Discussion précédente"), "ctrl+alt+arrowup"),
         .init("cotefils", L("Discussions côte à côte"), "ctrl+alt+c"), .init("epingler", L("Épingler ou désépingler"), "ctrl+shift+p"), .init("archiver", L("Archiver"), "ctrl+shift+s"), .init("reporter", L("Reporter la discussion")),
-        .init("grouper", L("Ranger dans un groupe")), .init("fenetre", L("Ouvrir dans une fenêtre à part")), .init("inviter", L("Copier un lien à partager")), .init("partager", L("Partager en direct")), .init("nuit", L("Confier un travail pour la nuit")), .init("arreter", L("Arrêter la réponse"), "ctrl+."), .init("refaire", L("Refaire la dernière réponse")),
+        .init("grouper", L("Ranger dans un groupe")), .init("fenetre", L("Ouvrir dans une fenêtre à part")), .init("inviter", L("Copier un lien à partager")), .init("partager", L("Partager en direct")), .init("agents", L("Agents : voir, créer ou lancer"), "ctrl+alt+a"), .init("agentneuf", L("Nouvel agent")), .init("nuit", L("Confier un travail pour la nuit")), .init("arreter", L("Arrêter la réponse"), "ctrl+."), .init("refaire", L("Refaire la dernière réponse")),
         .init("copier", L("Copier la dernière réponse"), "ctrl+shift+c"), .init("citer", L("Citer le texte choisi")), .init("lu", L("Marquer comme non lue")), .init("retitrer", L("Refaire le titre")), .init("renommer", L("Renommer la discussion")), .init("nomfil", L("Copier le numéro de la discussion")),
     ]) }
     private static var ecriture: (nom: String, l: [Raccourci]) { (L("Zone d’écriture"), [
@@ -145,6 +145,8 @@ extension Chantier {
         case "prs", "tickets": github.onglet = k == "prs" ? .demandes : .tickets; page = .github
         case "reglecopies": rubrique = .copies; page = .reglages
         case "reglepartage": rubrique = .partage; page = .reglages
+        case "agents": listeAgents = true
+        case "agentneuf": var a = AgentNeuf(); a.projet = projet.map { souche($0).id }; feuilleAgent = a
         case "nuit": rubrique = .nuit; page = .reglages
         case "zone", "zoneprec": zone(k == "zone" ? 1 : -1)
         case "modifs", "branche", "version": if fil != nil { montrer(.modifications) }

@@ -6,6 +6,10 @@ public struct Tache: Codable, Hashable, Sendable, Identifiable {
     public var id = UUID(), projet: UUID, demande: String, rythme: Rythme, heure: Int, minute: Int, toutes: Int?, active = true, prochain: Date?, dernier: Date?
     /// Le jour de « hebdo » : 0 pour dimanche. « main » : seulement quand la personne la lance.
     public var jour: Int?
+    /// Chaque départ travaille dans un worktree neuf.
+    public var copie: Bool?
+    /// Son nom, ou le début de sa demande.
+    public var titre: String { nom.flatMap { $0.isEmpty ? nil : $0 } ?? String(demande.replacingOccurrences(of: "\n", with: " ").prefix(50)) }
     /// Le classeur où se rangent ses passages, et son nom court.
     public var classeur: UUID?, nom: String?
     public init(projet: UUID, demande: String, rythme: Rythme, heure: Int, minute: Int, toutes: Int? = nil) { self.projet = projet; self.demande = demande; self.rythme = rythme; self.heure = heure; self.minute = minute; self.toutes = toutes }

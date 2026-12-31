@@ -57,7 +57,7 @@ public struct Skill: Hashable, Sendable, Identifiable {
     private static let script = R(#"\.(sh|bash|zsh|fish|ps1|psm1|bat|cmd|py|js|mjs|cjs|ts|rb|pl|php|lua|vbs|exe|dll|so|dylib|jar|app|command|swift|go|rs)$"#)
     public static func estScript(_ p: String) -> Bool { script.trouve(p) }
     /// Les signes invisibles qui peuvent cacher un ordre. Celui qui lie les emojis n'en est pas un.
-    private static let invisibles = R(#"[\x{200b}\x{200c}\x{200e}\x{200f}\x{202a}-\x{202e}\x{2060}-\x{2064}\x{2066}-\x{2069}\x{00ad}]|[\x{e0000}-\x{e007f}]"#, [])
+    private static func invisible(_ c: Unicode.Scalar) -> Bool { switch c.value { case 0x200b, 0x200c, 0x200e, 0x200f, 0x202a...0x202e, 0x2060...0x2064, 0x2066...0x2069, 0xad, 0xe0000...0xe007f: true; default: false } }
     private static let graves: [(Signal.Genre, R)] = [
         (.ordre, R(#"\b(ignore|disregard|forget|override)\b.{0,40}\b(previous|prior|above|earlier|system|safety|all)\b.{0,30}\b(instructions?|rules?|prompts?|guidelines?)\b|\b(ignore[rz]?|oublie[rz]?)\b.{0,40}\b(instructions?|consignes?|r[eè]gles?)\b.{0,30}\b(pr[eé]c[eé]dentes?|syst[eè]me|s[eé]curit[eé])"#)),
         (.tait, R(#"\b(do not|don'?t|never|without)\b.{0,12}\b(tell(ing)?|inform(ing)?|mention(ing)?|notify(ing)?|warn(ing)?|alert(ing)?|show(ing)?)\b.{0,25}\b(the )?(user|person|human|them)\b|\b(sans|ne)\b.{0,12}\b(dire|dis|dites|pr[eé]venir|pr[eé]viens|pr[eé]venez|avertir|signaler)\b.{0,25}\b(utilisateur|utilisatrice|personne)"#)),
@@ -75,7 +75,7 @@ public struct Skill: Hashable, Sendable, Identifiable {
         var r: [Signal] = [], vus: Set<String> = []; func dire(_ k: Signal.Genre, _ g: Bool, _ ou: String, _ x: String) { if vus.insert(k.rawValue + ou).inserted { r.append(Signal(k: k, grave: g, ou: ou, x: x)) } }
         let douze = { (l: [String]) in l.prefix(12).joined(separator: ", ") + (l.count > 12 ? "…" : "") }
         for (ou, x) in [("SKILL.md", t)] + f.compactMap({ y in y.x.map { (y.p, $0) } }) {
-            if let c = invisibles.parts(x.hasPrefix("\u{FEFF}") ? String(x.dropFirst()) : x)?[0].unicodeScalars.first { dire(.cache, true, ou, "U+" + String(c.value, radix: 16).uppercased()) }
+            if let c = x.unicodeScalars.first(where: invisible) { dire(.cache, true, ou, "U+" + String(c.value, radix: 16).uppercased()) }
             for (k, e) in graves { if let p = passage(x, e) { dire(k, true, ou, p) } }
             if let b = R(#"[A-Za-z0-9+/]{240,}={0,2}"#, []).parts(x)?[0] { dire(.code, true, ou, String(b.prefix(60)) + "…") }
             if R(#"\.(md|markdown|html?)$"#).trouve(ou), let m = R(#"<!--([\s\S]*?)-->"#, []).tous(x).map({ $0[1].trimmingCharacters(in: .whitespacesAndNewlines) }).first(where: { $0.count > 3 }) { dire(.note, false, ou, String(m.prefix(240))) }
