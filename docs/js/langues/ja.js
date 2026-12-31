@@ -1845,7 +1845,7 @@ DICO = {
 "Déconnecté": "未接続",
 "{0} n’est plus sur cet ordinateur, ou sa commande de lancement est fausse. « Reconnecter » le retrouve, ou propose de le réinstaller.": "{0}がこのコンピューターにないか、起動コマンドが間違っています。「再ログイン」で見つけ直すか、再インストールを提案します。",
 "{0} n’est plus connecté à votre abonnement.": "{0}はサブスクリプションに接続されていません。",
-"Working Bob lance {0}, installé sur cet ordinateur. Il lit le dépôt ouvert et y lance des commandes selon ses propres réglages, sans passer par Working Bob. Il n’y écrit que si le réglage « Accès » est sur « Écrire directement ». Vos messages partent chez son éditeur.": "Working Bobは、このコンピューターにインストールされた{0}を起動します。開いているリポジトリを読み、Working Bobを通さず、それ自体の設定でコマンドを実行します。書き込むのは、「アクセス」の設定が「直接書き込む」のときだけです。メッセージは提供元に送られます。",
+"Working Bob lance {0}, installé sur cet ordinateur. Il lit le dépôt ouvert et y lance des commandes selon ses propres réglages, sans passer par Working Bob. Il n’y écrit pas quand l’accès de Bob est sur « Demander ». Vos messages partent chez son éditeur.": "Working Bobは、このコンピューターにインストールされた{0}を起動します。開いているリポジトリを読み、Working Bobを通さず、それ自体の設定でコマンドを実行します。Bobの権限が「確認する」のときは書き込みません。メッセージは提供元に送られます。",
 "{0} veut lancer cette commande dans « {1} ».": "{0}が「{1}」でこのコマンドを実行しようとしています。",
 "Fichier secret : ChatGPT peut le lire": "秘密のファイル：ChatGPTは読めます",
 "{0} peut lire les fichiers de clés et de mots de passe de « {1} ».": "{0}は「{1}」の鍵やパスワードのファイルを読めます。",
