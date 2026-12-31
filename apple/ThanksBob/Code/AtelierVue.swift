@@ -260,8 +260,8 @@ struct FilVue: View {
     /// Le message où l'on vient d'être mené.
     @State private var vise: UUID?
     @State private var vus = VusFil()
-    /// La hauteur de ce qui flotte en bas.
-    @State private var pied: CGFloat = 100
+    /// Où commence ce qui flotte en bas, depuis le haut de la discussion.
+    @State private var pied: CGFloat = 4000
     @Environment(\.accessibilityReduceMotion) private var calme
 
     var body: some View {
@@ -275,7 +275,7 @@ struct FilVue: View {
                 .frame(maxWidth: c.aise.largeur, alignment: .leading).padding(24).frame(maxWidth: .infinity)
             }
             // La discussion s'efface dès la première barre du bas (boutons d'accord ou zone de texte), sans bande sombre : rien ne se voit entre les deux.
-            .scrollEdgeEffectHidden(true, for: .bottom).mask { VStack(spacing: 0) { Color.black; LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 40); Color.clear.frame(height: max(0, pied - 40)) }.ignoresSafeArea() }
+            .scrollEdgeEffectHidden(true, for: .bottom).mask { GeometryReader { g in VStack(spacing: 0) { Color.black.frame(height: max(0, pied - 40 - g.frame(in: .named("fil")).minY)); LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 40); Spacer(minLength: 0) } }.ignoresSafeArea() }
             .defaultScrollAnchor(.bottom)
             .onReceive(NotificationCenter.default.publisher(for: .versMessage)) { n in
                 guard let m = n.object as? UUID, fil.messages.contains(where: { $0.id == m }) else { return }
@@ -292,8 +292,9 @@ struct FilVue: View {
                     .frame(maxWidth: .infinity, alignment: .leading).padding(10).verre(24).frame(maxWidth: c.aise.largeur).padding(.horizontal, 24).padding(.bottom, 8)
             }
             Saisie(fil: fil)
-            }.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pied = $0 } }
+            }.onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("fil")).minY } action: { pied = $0 } }
             } }
+            .coordinateSpace(.named("fil"))
             .environment(\.fichiersCites, c.aise.oufichier == "non" ? [] : c.noms)
             .environment(\.openURL, OpenURLAction { u in
                 if c.ouvrirDemande(u) || c.ouvrirLien(u) { return .handled }
