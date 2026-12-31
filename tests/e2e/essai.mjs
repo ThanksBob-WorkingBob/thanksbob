@@ -1128,7 +1128,7 @@ await etape('Working Bob : groupes, lien invité, fenêtre à part, pages des ou
   // Groupes.
   await agir('grouper:901'); await p.fill('#grn', 'Boutique'); await p.click('[data-a="grpneuf:901"]'); await pause(250);
   assert.match(await p.locator('nav.side').innerText(), /Boutique[\s\S]*Panier du site[\s\S]*Autre sujet/i); await agir('grouper:902'); await p.click('[data-a="grpmet:902:Boutique"]'); await pause(250); if (process.env.VUES) await p.screenshot({ path: process.env.VUES + '/groupes.png' });
-  await p.click('[data-a="grpgere:Boutique"]'); await p.fill('#grn', 'Vitrine'); await p.click('[data-a="grpnom:Boutique"]'); await pause(250); assert.match(await p.locator('.gpr').first().innerText(), /Vitrine/i);
+  await p.hover('.gpr:has([data-a^="grpgere:Boutique"])'); await p.click('[data-a^="grpgere:Boutique"]'); await p.fill('#grn', 'Vitrine'); await p.click('[data-a^="grpnom:Boutique"]'); await pause(250); assert.match(await p.locator('.gpr').first().innerText(), /Vitrine/i);
   await agir('grpdefait:Vitrine'); assert.doesNotMatch(await p.locator('nav.side').innerText(), /Vitrine/i); assert.match(await p.locator('nav.side').innerText(), /Panier du site/);
   // Lien invité : rien ne part, les adresses e-mail sont masquées, le lien se lit sans compte et se continue ici.
   await agir('inviter:901'); assert.match(await p.locator('#dlg').innerText(), /seront masquées/); await p.click('[data-a="inviter:901:1"]'); await p.waitForSelector('#invu'); const lien = await p.inputValue('#invu'); assert.match(lien, /\/invite\.html#[\w-]+$/); await p.keyboard.press('Escape');

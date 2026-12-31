@@ -9,7 +9,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 ia.lent = 6000; R.push(['Un.'], ['Deux.']); await ecrire('Premier');
 { const [z] = await Promise.all([p.waitForEvent('filechooser'), action('joindre')]); await z.setFiles({ name: 'capture.png', mimeType: 'image/png', buffer: PNG }); } await jusqua(async () => /capture/.test(await p.innerText('.ft')), 10); await ecrire('Que montre-t-elle ?');
 await photo('attente-image'); note('pièce jointe : elle attend avec son message', /capture\.png/.test(await p.innerText('.fat'))); 
-ia.lent = 120; note('pièce jointe : partie avec lui', await calme() && /"type":"image"/.test(der()) && /Que montre-t-elle/.test(der()));
+ia.lent = 120; note('pièce jointe : partie avec lui', await jusqua(() => /Que montre-t-elle/.test(der()), 30) && /"type":"image"/.test(der()) && await calme());
 
 // La personne ouvre une autre discussion : la file avance quand même.
 ia.lent = 2000; R.push(['Trois.'], ['Quatre.']); await ecrire('Troisième'); await ecrire('Quatrième'); await action('atneuf'); await attends(300); ia.lent = 120;
