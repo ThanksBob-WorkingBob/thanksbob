@@ -27,7 +27,7 @@ await p.click('[data-a="rlk:1:0"]'); note('relire : le compte est dit', /1 gard�
 note('relire : seul ce qui est gardé est écrit', /a = 11/.test(lit('a.js')) && /b = 2/.test(lit('a.js')) && !existsSync(join(D, 'neuf.js')));
 
 // ---------- Points de retour ----------
-await action('atacces'); await p.click('[data-a="ataccesok:direct"]'); await attends(300); writeFileSync(join(D, 'moi.txt'), 'écrit par moi');
+await action('atacces'); await p.click('[data-a="ataccesok:auto"]'); await attends(300); writeFileSync(join(D, 'moi.txt'), 'écrit par moi');
 R.push([['modifier', { chemin: 'a.js', avant: 'b = 2', apres: 'b = 5' }], ['ecrire', { chemin: 'autre.js', contenu: 'x\n' }]], ['Écrit.']); await dire('Mets b à 5'); note('point : Bob a écrit', /b = 5/.test(lit('a.js')) && existsSync(join(D, 'autre.js')));
 await p.locator('.wrap').last().hover(); await photo('agents-point'); await p.locator('.ptr').last().click(); await p.waitForSelector('[data-a^="pointok"]'); await attends(200); await photo('agents-point-accord'); note('point : les fichiers touchés sont dits', /a\.js/.test(await p.innerText('#dlg')) && /autre\.js/.test(await p.innerText('#dlg')) && !/moi\.txt/.test(await p.innerText('#dlg')));
 await p.locator('#dlg [data-a^="pointok"]').first().click(); await jusqua(() => /b = 2/.test(lit('a.js'))); note('point : les fichiers reviennent, le reste ne bouge pas', /a = 11/.test(lit('a.js')) && !existsSync(join(D, 'autre.js')) && lit('moi.txt') === 'écrit par moi' && !/point/.test(git(D, 'for-each-ref')));
@@ -55,7 +55,7 @@ note('même fichier, deux agents : les deux changements sont écrits', await jus
 note('même fichier : la carte de la seconde compte sa ligne', /a\.js\s+\+1 −1/.test(await p.innerText('#log'))); await ouvrirFil('agent UN'); await attends(600);
 note('même fichier : la carte de la première aussi, pas celle de l’autre', /a\.js\s+\+1 −1/.test(await p.innerText('#log')) || (console.log(await p.innerText('#log')), false));
 // Avec accord : deux propositions à deux endroits du fichier. La seconde acceptée se réunit avec la première ; au même endroit, elle est refusée.
-await action('atacces'); await p.click('[data-a="ataccesok:"]'); await attends(300); R.length = 0;
+await action('atacces'); await p.click('[data-a="ataccesok:demande"]'); await attends(300); R.length = 0;
 await action('atneuf'); R.push([['modifier', { chemin: 'a.js', avant: 'a = 111', apres: 'a = 1000' }]], ['A prêt.']); await dire('proposition A sur a');
 await action('atneuf'); R.push([['modifier', { chemin: 'a.js', avant: 'b = 222', apres: 'b = 5000' }]], ['B prêt.']); await dire('proposition B sur b');
 await action('atneuf'); R.push([['modifier', { chemin: 'a.js', avant: 'b = 222', apres: 'b = 7' }]], ['C prêt.']); await dire('proposition C sur b');

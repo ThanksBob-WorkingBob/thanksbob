@@ -1,5 +1,6 @@
 // L'écran des classeurs : leur place dans le menu de gauche, leur page, leurs réglages. Ce qui ne touche pas à la page est dans classeurs.js.
 import { L, REGION } from './langue.js';
+import * as accesB from './acces.js';
 import { PONT, pont } from './dossier.js';
 import { ic } from './images.js';
 import { esc, extrait, plat } from './texte.js';
@@ -142,7 +143,7 @@ export function classeursWb(o, E, h) {
     if (t.b === b || !b.startsWith('c:')) return; a.main = M.placer(montres(), t.b, b); a.ordre = 'main'; draw(1);
   });
   const montres = () => { const a = regl(); return M.ordonner(miens().map(k => ({ cle: 'c:' + k.u, n: k.n, ep: k.ep, le: dernier(fils(k)) || k.id })), a.ordre, a.main).map(x => x.cle); };
-  document.addEventListener('change', e => { const z = e.target; if (z.matches?.('[data-clr]')) { const k = de(S().clo); if (!k) return; if (z.value) k[z.dataset.clr] = z.value; else delete k[z.dataset.clr]; draw(1); } });
+  document.addEventListener('change', async e => { const z = e.target; if (z.matches?.('[data-clr]')) { const k = de(S().clo); if (!k) return; if (z.dataset.clr === 'acces' && !await o.atl().accorde(z.value)) return draw(1); if (z.value) k[z.dataset.clr] = z.value; else delete k[z.dataset.clr]; draw(1); } });
 
   // ---------- Où part une nouvelle discussion ----------
   const chat = () => S().v === 'chat' ? conv() : null, ici = () => { const c = chat(); return c ? de(c.cl) : S().v === 'home' ? de(o.atl().lieu(1)?.cl) : null; };
@@ -257,9 +258,9 @@ export function classeursWb(o, E, h) {
       return (l.length ? carte(...l.map(t => { const x = p.filter(c => c.tache === t.id); return `<div class="rwl tache"><span><b>${esc(t.n)}</b><span class="soft">${rythme(t)}${t.on ? ' · ' + L`Prochain départ : ${o.quand(t.pr)}` : ''} · ${L`Passages : ${x.length}`}</span></span>${t.q === 'main' ? '' : mini('tacheon:' + t.id, t.on ? L`Actif` : L`En pause`, L`Activer ${esc(t.n)}`)}${mini('tachelance:' + t.id, L`Lancer`)}${mini('tacheneuve:' + t.id, L`Modifier`)}</div>`; })) : `<p>${L`Pas encore d’agent dans ce classeur.`}</p>`) + btn(`tacheneuve::${k.u}`, L`Nouvel agent`, 'alt') + (p.length ? `<h2>${L`Passages`}</h2>` + carte(...p.slice(0, 60).map(rangFil)) : '');
     },
     regl(k) {
-      const a = regl(), gen = (v, t) => v ? L`Réglé pour ce classeur` : L`Comme le réglage général : ${t}`, ias = o.prets(), iaG = ias.find(x => x.id === a.iadef)?.n || L`la dernière utilisée`, sel = (n, t, s, l) => `<label class="rwl"><span><b>${t}</b><span class="soft">${s}</span></span><select data-clr="${n}" aria-label="${t}">${l.map(([v, x]) => `<option value="${esc(v)}" ${(k[n] || '') === v ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>`;
+      const a = regl(), gen = (v, t) => v ? L`Réglé pour ce classeur` : L`Comme le réglage général : ${t}`, ias = o.prets(), iaG = ias.find(x => x.id === a.iadef)?.n || L`la dernière utilisée`, sel = (n, t, s, l) => `<label class="rwl"><span><b>${t}</b><span class="soft">${s}</span></span><select data-clr="${n}" aria-label="${t}">${l.map(([v, x]) => `<option value="${esc(v)}" ${((n === 'acces' && k[n] ? accesB.lu(k[n]) : k[n]) || '') === v ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>`;
       const { mois, tout } = M.depense(S(), k), prix = x => x[1] ? pro.argent(x[1]) + (x[2] ? ' + ?' : '') : x[2] ? L`Prix inconnu` : pro.argent(0), us = (t, x) => `<div class="rwl"><span><b>${t}</b><span class="soft">${L`${pro.nombre(x[0])} tokens`}</span></span><strong>${prix(x)}</strong></div>`;
-      return `<h2>${L`Travail`}</h2>` + carte(sel('ia', L`IA de départ`, gen(k.ia, esc(iaG)), [['', L`Comme partout`], ...ias.map(x => [x.id, x.n])]), sel('acces', L`Accès de Bob`, gen(k.acces, a.acces ? L`Écrire directement` : L`Demander`), [['', L`Comme partout`], ['demande', L`Demander`], ['direct', L`Écrire directement`]]),
+      return `<h2>${L`Travail`}</h2>` + carte(sel('ia', L`IA de départ`, gen(k.ia, esc(iaG)), [['', L`Comme partout`], ...ias.map(x => [x.id, x.n])]), sel('acces', L`Accès de Bob`, gen(k.acces, accesB.COURT(accesB.lu(a.acces))), [['', L`Comme partout`], ['demande', L`Demander`], ['auto', L`Accès auto`], ['complet', L`Accès complet`]]),
         PONT ? tog('clswt:' + k.u, k.wt, L`Un worktree par discussion`, L`Chaque nouvelle discussion a sa copie du dépôt, sur sa propre branche. Elle reste rangée ici, avec les mêmes instructions.`) : '', PONT && k.wt ? `<label class="rwl"><span><b>${L`Branche de départ`}</b><span class="soft">${L`Vide : la branche ouverte dans le dossier.`}</span></span><input type="text" data-clr="b" value="${esc(k.b || '')}" placeholder="main" maxlength="100" autocomplete="off" spellcheck="false"></label>` : '')
         + (k.ia || k.acces || k.wt ? btn('clsgeneral:' + k.u, L`Revenir aux réglages généraux`, 'alt') : '')
         + entre.carte(k, { ligne, carte }) + `<h2>${L`Répartiteur`}</h2>` + carte(tog('clsrep:' + k.u, k.rep, L`Proposer le répartiteur`, L`Une IA à qui confier une grosse demande : elle la découpe et ouvre plusieurs discussions dans ce classeur. Vous relisez chacune.`), k.rep ? ligne('clsrepva:' + k.u, L`Ouvrir le répartiteur`) : '')

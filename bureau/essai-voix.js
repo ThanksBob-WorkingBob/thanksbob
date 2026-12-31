@@ -27,6 +27,8 @@ await a.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setCont
 await a.evaluate(({ dialog }, D) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [D] }); dialog.showMessageBox = async () => ({ response: 0, checkboxChecked: false }); }, D); repondeur(a, p);
 await p.waitForSelector('.wbd', { timeout: 30000 }); await attends(800); await p.evaluate(() => { localStorage['thanksbob-langue'] = 'fr'; location.reload(); }); await attends(1500); await p.waitForSelector('.wbd', { timeout: 15000 });
 
+// Cet essai regarde les demandes d'accord : l'accès est sur « Demander ». Le réglage de départ a son essai (essai-acces.js).
+await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'rgacces:demande'; document.querySelector('#app').append(b); b.click(); b.remove(); }); await attends(300);
 // Les réponses de la fausse écoute et de la fausse IA.
 const DITS = [], POSTES = []; let ecoutes = 0, lent = 0, lentE = 0;
 const tetes = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'cross-origin-resource-policy': 'cross-origin' };

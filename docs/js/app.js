@@ -14,6 +14,7 @@ import * as web from './web.js';
 import * as cpt from './compte.js';
 import { reperes } from './reperes.js';
 import { ic, coul, logo } from './images.js';
+import * as accesB from './acces.js';
 import { MAX_IMAGES, partager, pieceEntiere, porter, preparer, refusVue, voit } from './photo.js';
 import { enseigne } from './enseigne.js';
 import * as terminal from './terminal.js';
@@ -560,8 +561,8 @@ const ferme = k => page(`<h1>${RESERVE[k][0]}</h1><div class="ferme">${bob('invi
 const sansInst = () => `<p class="sous ou"><button class="lien" data-a="pro:anthropic">${L`Continuer avec Claude`}</button><button class="lien" data-a="pro:openai">${L`Continuer avec ChatGPT`}</button></p>`;
 /** Ce que Working Bob montre en s'ouvrant : une phrase de Bob, le projet et l'IA, puis la saisie. On écrit, et ça part. */
 const ouverture = () => {
-  const l = atl.lieu(), x = mod(), large = pc(), acces = l?.local ? atl.regl().acces : null, sa = say(l || dossier.PONT ? 'code' : 'ask');
-  const puces = `<div class="lieu">${cls.puce()}<button data-a="lieux" aria-label="${L`Changer de dépôt, actuel : ${l ? esc(l.d.split('/').at(-1)) : L`Sans dépôt`}`}">${ic(l ? l.local ? 'projet' : 'code' : 'chat')}<b>${l ? esc(l.d.split('/').at(-1)) : L`Sans dépôt`}</b>${l && !l.local ? `<em>${esc(l.b || 'GitHub')}</em>` : ''}${ic('next')}</button>${l ? relais.puces() : ''}${acces === null ? '' : `<button data-a="atacces">${ic(acces ? 'droit' : 'cadenas')}${acces ? L`Écrit directement` : L`Demande avant d’écrire`}</button>`}${large || !x ? '' : `<button data-a="ia" aria-label="${L`Changer d’IA, actuelle : ${enAuto() ? L`Auto` : esc(nomVu(x))}`}">${ic('cube')}<b>${enAuto() ? L`Auto` : esc(nomVu(x))}</b></button>`}</div>`;
+  const l = atl.lieu(), x = mod(), large = pc(), acces = l?.local ? atl.niveau(l.local) : null, sa = say(l || dossier.PONT ? 'code' : 'ask');
+  const puces = `<div class="lieu">${cls.puce()}<button data-a="lieux" aria-label="${L`Changer de dépôt, actuel : ${l ? esc(l.d.split('/').at(-1)) : L`Sans dépôt`}`}">${ic(l ? l.local ? 'projet' : 'code' : 'chat')}<b>${l ? esc(l.d.split('/').at(-1)) : L`Sans dépôt`}</b>${l && !l.local ? `<em>${esc(l.b || 'GitHub')}</em>` : ''}${ic('next')}</button>${l ? relais.puces() : ''}${acces === null ? '' : `<button data-a="atacces">${ic(accesB.IC[acces])}${accesB.NOM(acces)}</button>`}${large || !x ? '' : `<button data-a="ia" aria-label="${L`Changer d’IA, actuelle : ${enAuto() ? L`Auto` : esc(nomVu(x))}`}">${ic('cube')}<b>${enAuto() ? L`Auto` : esc(nomVu(x))}</b></button>`}</div>`;
   const premier = x || dossier.PONT ? '' : `<button class="btn premier" data-a="besoin">${inst ? L`Installation en cours` : `${L`Installer Bob`} · ${go1(poids(mod_(recId())))}`}</button>${sansInst()}`;
   return page(`<div class="acc ouv">${bob('grand salut')}<h1>${phrase()}</h1>${premier}${puces}${large ? `<div class="saisie">${sa}</div>` : ''}${atl.suite()}</div>${wb() ? `<div class="wbh">${atl.boutons()}</div>` : ''}`, large ? '' : sa, micro ? rond('parler', 'onde', L`Discuter à voix haute`, 'fin') : rond('go:par', 'gear', L`Paramètres`, 'fin'));
 };
@@ -882,7 +883,7 @@ const garderPhoto = (g, r) => { if ((g.ims ||= []).length >= 12) return; const k
 /** Projet confié à une IA branchée : elle ouvre les fichiers elle-même, et chaque geste se voit. */
 const agir = async (c, g, d, liste, base, cite = '') => {
   const loc = c.gh.local, etape = (k, x) => { (g.et ||= []).push([k, String(x).slice(0, 200)]); base.dire(k, x); }, libre = !d.de && !d.plan && !c.lot?.seul; let e0;   // la demande d’une autre discussion n’écrit jamais toute seule, ni une IA parmi plusieurs sans copie à elle
-  const outilsDe = async (p, nom) => { const l = p.local, depot = l ? dossier : github, ici = l; const e = await depot.etat(p, base.signal); if (!nom) e0 = e; return outilsCode({ depot, gh: p, e, direct: l && libre && atl.direct(ici, c), lancer: l && !c.lot?.seul && (x => atl.lancer(x, 1, ici, c.id, base.signal)), chercher: l && (x => atl.chercher(x, ici)), ecrit: async f => { await atl.rafraichir(); if (l && atl.ouvertIci(l)) atl.vif(f); }, etape: (k, x) => etape(k, nom ? `@${nom} ${x}` : x) }); };
+  const outilsDe = async (p, nom) => { const l = p.local, depot = l ? dossier : github, ici = l; const e = await depot.etat(p, base.signal); if (!nom) e0 = e; return outilsCode({ depot, gh: p, e, direct: l && libre && atl.direct(ici, c), lancer: l && !c.lot?.seul && (x => atl.lancer(x, 1, ici, c.id, base.signal, libre ? atl.niveau(ici, c) : 'demande')), chercher: l && (x => atl.chercher(x, ici)), ecrit: async f => { await atl.rafraichir(); if (l && atl.ouvertIci(l)) atl.vif(f); }, etape: (k, x) => etape(k, nom ? `@${nom} ${x}` : x) }); };
   const permis = d.plan ? l => l.filter(x => /^(lister|lire|chercher)$/.test(x.nom)) : l => l, etapesIa = wb() && !d.plan && !d.de && !c.prepa;
   const autres = []; for (const [nom, p] of surnoms(c.gh)) autres.push({ nom, t: await outilsDe(p, nom) });
   const seul = await outilsDe(c.gh), t = autres.length ? reunir(seul, autres) : seul, plus = wb() && libre && atl.outils ? atl.outils.outilsIa(etape, c.id) : null, fil = relais.visibles(c, base.modele).length ? relais.outil(c, base.modele, etape) : null;
@@ -1050,7 +1051,7 @@ const parCli = async (c, g, x, liste, base) => {
   const histoire = () => liste.slice(1, -1).map(m => (m.role === 'user' ? '> ' : '') + dit(m)).join('\n\n').slice(-30000);
   const etape = (k, t) => { (g.et ||= []).push([k, t]); base.dire(k, t); };
   const loc = c.gh?.local, direct = !!loc && !d.de && !d.plan && !c.lot?.seul && atl.direct(loc, c);
-  // Sans « Écrire directement », l'outil n'écrit rien : chaque modification qu'il demande est gardée à relire, comme celle d'une IA à clé (outils-code.js).
+  // Avec l'accès « Demander », l'outil n'écrit rien : chaque modification qu'il demande est gardée à relire, comme celle d'une IA à clé (outils-code.js).
   const boites = new Map(), pourIa = m => Object.assign(new Error(m), { pourIa: m });
   const boite = async id => { if (!boites.has(id)) { const p = tousGh(c.gh).find(p => p.local === id); if (!p) throw pourIa('This repository is not open in this discussion. Nothing was changed.'); const e = await dossier.etat(p, base.signal); boites.set(id, { p, e, o: outilsCode({ depot: dossier, gh: p, e, direct: false, etape }) }); } return boites.get(id); };
   const modif = async ({ id, p: f, outil, e }) => {
@@ -1076,7 +1077,7 @@ const parCli = async (c, g, x, liste, base) => {
   // Les images : celle du message part avec lui. Celles d'avant sont déjà dans la mémoire de l'outil, sauf quand sa session commence : elles repartent alors.
   const b64 = async b => { const o = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < o.length; i += 32768) s += String.fromCharCode(...o.subarray(i, i + 32768)); return btoa(s); };
   const photos = async toutes => { const l = []; for (const m of toutes ? c.ms : [d]) for (const k of m.me && m.im ? [m.im, ...m.imgs || []] : []) { const b = images.get(k)?.blob; if (b && /^image\/(png|jpeg|gif|webp)$/.test(b.type)) l.push({ type: b.type, data: await b64(b) }); } if (part.ims.length && (toutes || change)) for (const b of part.ims) if (/^image\/(png|jpeg|gif|webp)$/.test(b.type)) l.unshift({ type: b.type, data: await b64(b) }); return l.slice(-MAX_IMAGES); };
-  const un = async (t, ims = []) => (await atl.cli(x.cli, c, t, { modele: x.mo, effort: base.effort, ultra: base.ultra, lecture: !!(d.de || d.plan), muet: d.plan === 'p', plan: op => planRecu(c, g, op), direct, images: ims, ecrire: t => base.texte(suit ? ordres(t).t : t), etape: (k, t) => { etape(k, t); if (/^(ecrit|retire)$/.test(k) && atl.ouvertIci(loc)) atl.vif(t); }, modif, mesure, signal: base.signal })).t;
+  const un = async (t, ims = []) => (await atl.cli(x.cli, c, t, { modele: x.mo, effort: base.effort, ultra: base.ultra, lecture: !!(d.de || d.plan), muet: d.plan === 'p', plan: op => planRecu(c, g, op), acces: d.de || c.lot?.seul ? 'demande' : atl.niveau(loc, c), direct, images: ims, ecrire: t => base.texte(suit ? ordres(t).t : t), etape: (k, t) => { etape(k, t); if (/^(ecrit|retire)$/.test(k) && atl.ouvertIci(loc)) atl.vif(t); }, modif, mesure, signal: base.signal })).t;
   // Une réponse arrêtée n'est pas dans la mémoire de l'outil : ce que la personne en a lu repart avec la demande.
   const coupee = d.t === SUITE() && c.ms.at(-3)?.nf && !c.ms.at(-3).me && !c.ms.at(-3).e ? c.ms.at(-3).t.trim() : '';
   if (coupee) g.suite = 1;

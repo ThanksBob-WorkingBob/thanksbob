@@ -9,7 +9,7 @@ const teinte = s => p.$eval(`.ft .avance li[data-e=${s}] .avs`, e => getComputed
 
 // Une liste de trois étapes : la carte apparaît, suit la liste, et s'en va quand tout est fait.
 ia.lent = 1100; cartes.pause = true;
-R.push(E('doing', 'todo', 'todo'), [['lire', { chemin: 'a.js' }]], E('done', 'doing', 'todo'), [['lancer', { commande: 'node -v' }]], E('done', 'done', 'doing'), E('done', 'done', 'done'), ['Tout est fait.']); await envoie('Ajoute un bouton Payer');
+R.push(E('doing', 'todo', 'todo'), [['lire', { chemin: 'a.js' }]], E('done', 'doing', 'todo'), [['lancer', { commande: 'node -p 1' }]], E('done', 'done', 'doing'), E('done', 'done', 'done'), ['Tout est fait.']); await envoie('Ajoute un bouton Payer');
 note('la carte apparaît avec la liste', await sur('cvv') && /^3 étapes\s*$/.test(await tete()) && (await p.$$eval('.ft .avance li span', l => l.map(x => x.textContent))).join('|') === 'Lire le calcul du prix|Ajouter le bouton « Payer »|Lancer les essais');
 note('elle est au-dessus de la saisie', await p.evaluate(() => document.querySelector('.ft .avance').getBoundingClientRect().bottom <= document.querySelector('#say').getBoundingClientRect().top));
 note('l’outil est donné à l’IA comme un fait, sans rien lui demander', (() => { const o = vus[0].tools.find(x => x.name === 'etapes'); return !!o && /^Shows the person/.test(o.description) && !/\b(must|should|always|never)\b/i.test(o.description) && !/steps of the work/i.test(JSON.stringify(vus[0].system)); })());

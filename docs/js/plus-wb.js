@@ -1,6 +1,7 @@
 // Working Bob, suite de outils-wb.js : partage en direct, copies de travail, reprise de Claude Code et Codex, entretien, projets nommés, clonage, étapes toutes prêtes.
 // Les pages des paramètres et leurs boutons sont ici ; l'ordinateur fait le reste (bureau/portail.js, reprises.js, entretien.js, copies.js).
 import { L } from './langue.js';
+import * as accesB from './acces.js';
 import { ic } from './images.js';
 import { esc } from './texte.js';
 import * as cx from './connexions.js';
@@ -170,11 +171,11 @@ export function plusWb(o, E, { regl, libre, liste, partir, ouvrir }) {
       const p = liste().find(x => x.id === id) || { id, nom: ouvrir.projet()?.nom || '' }, r = regl().projs?.[id] || {}, ias = o.prets();
       dlg(`${tete(L`Régler ce dépôt`)}<label><b>${L`Nom`}</b><input type="text" id="prn" maxlength="60" value="${esc(r.n || '')}" placeholder="${esc(p.nom)}" autocomplete="off"></label><div class="champ"><b>${L`Icône`}</b><div class="picos" role="radiogroup" aria-label="${L`Icône`}">${['projet', 'code', 'globe', 'tel', 'srv', 'etoiles', 'coeur', 'cube', 'palette', 'chat'].map(i => `<button role="radio" aria-checked="${(r.i || 'projet') === i}" data-a="projico:${i}" aria-label="${i}">${ic(i)}</button>`).join('')}</div></div>
 <p class="soft">${L`Ce qui suit ne vaut que pour ce dépôt, sur cet ordinateur.`}</p><label><b>${L`IA de départ`}</b><select id="pri"><option value="">${L`Comme partout`}</option>${ias.map(x => `<option value="${esc(x.id)}" ${r.ia === x.id ? 'selected' : ''}>${esc(x.n)}</option>`).join('')}</select></label>
-<label><b>${L`Accès de Bob`}</b><select id="pra">${[['', L`Comme partout`], ['demande', L`Demander`], ['direct', L`Écrire directement`]].map(([v, t]) => `<option value="${v}" ${(r.acces || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+<label><b>${L`Accès de Bob`}</b><select id="pra">${[['', L`Comme partout`], ['demande', L`Demander`], ['auto', L`Accès auto`], ['complet', L`Accès complet`]].map(([v, t]) => `<option value="${v}" ${(r.acces ? accesB.lu(r.acces) : '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
 <label><b>${L`Instructions`}</b><textarea id="prc" rows="3" maxlength="2000" placeholder="${L`Par exemple : ce dépôt s’écrit en TypeScript`}">${esc(r.c || '')}</textarea></label>${btn('projok:' + id, L`Enregistrer`)}`, 'feuille');
     },
     projico(i) { for (const b of D.querySelectorAll('.picos button')) b.setAttribute('aria-checked', b.dataset.a === 'projico:' + i); },
-    projok(id) {
+    async projok(id) { if (!await o.atl().accorde($('#pra').value)) return;
       const a = regl(), r = Object.fromEntries(Object.entries({ n: $('#prn').value.trim(), i: D.querySelector('.picos [aria-checked=true]')?.dataset.a.slice(8).replace(/^projet$/, ''), ia: $('#pri').value, acces: $('#pra').value, c: $('#prc').value.trim() }).filter(x => x[1]));
       a.projs ||= {}; if (Object.keys(r).length) a.projs[id] = r; else delete a.projs[id]; if (!Object.keys(a.projs).length) delete a.projs; shut(); draw(1);
     },

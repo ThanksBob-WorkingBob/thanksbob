@@ -5,6 +5,7 @@ import { PONT, pont } from './dossier.js';
 import { BETA } from './config.js';
 import { profilsNav } from './texte.js';
 import { HM, L, LANGUE, LANGUES, REGION, elider } from './langue.js';
+import * as accesB from './acces.js';
 import { reportee } from './taches.js';
 import { GROUPES, de, donner, ecrit, possible, prise, touches } from './raccourcis.js';
 import { guides, moments, QUAND } from './regles-wb.js';
@@ -258,7 +259,8 @@ ligne('rg:skills', 'Skills', L`Vos façons de faire, pour toutes les IA`))
     },
     versions() {
       const a = at();
-      return titre(L`Modifications et GitHub`) + carte('', choix(L`Accès de Bob`, L`Une nouvelle commande demande toujours votre accord.`, seg('rgat:acces', [['', L`Demander`], ['direct', L`Écrire directement`]], a.acces || '', L`Accès de Bob`)),
+      return titre(L`Modifications et GitHub`) + carte('', choix(L`Accès de Bob`, accesB.CHOIX().find(x => x[0] === accesB.lu(a.acces))[2], seg('rgacces', accesB.CHOIX().map(x => [x[0], accesB.COURT(x[0])]), accesB.lu(a.acces), L`Accès de Bob`)),
+        PONT ? ligne('atcmds', L`Commandes toujours autorisées`, L`Celles que vous avez cochées sur une demande de Bob, dépôt par dépôt.`) : '',
         champ('prefixe', L`Début du nom des branches`, L`Proposé quand vous créez une branche.`, 'bob/'),
         tog('rgatb:tirer', a.tirer, L`Mettre le dépôt à jour à l’ouverture`, L`Reprend les dernières versions avec Git, seulement si rien n’a changé sur cet ordinateur.`),
         PONT ? tog('rgatb:sanslocal', !a.sanslocal, L`Commandes sur cet ordinateur`, L`Sinon, Bob lit et modifie les fichiers, mais ne lance rien. Vos terminaux ne changent pas. Claude Code et Codex gardent leurs propres règles.`) : '') + carte(L`Relecture`,
@@ -278,7 +280,7 @@ ligne('rg:skills', 'Skills', L`Vos façons de faire, pour toutes les IA`))
       + carte('', ...COMPOSANTS.map(([n, v, l, f]) => `<div class="rwl"><span><b>${n}</b><span class="soft">${v ? L`Version ${v}` + ' · ' : ''}${l}</span></span>${f ? `<button class="mini" data-a="licence:${f}" aria-label="${L`Lire la licence de ${n}`}">${L`Lire`}</button>` : ''}</div>`),
         `<div class="rwl"><span><b>${L`Éditeur, terminal et outils de code`}</b><span class="soft">${L`Plusieurs composants, chacun avec sa licence`}</span></span><button class="mini" data-a="licence:atelier/LICENCES.txt">${L`Lire`}</button></div>`)
       + `<p class="soft">${L`Chaque IA du catalogue indique son éditeur et sa licence dans sa fiche.`}</p>`,
-    propos: () => titre(L`À propos`) + `<div class="rwa"><img src="img/working-bob-192.png" alt="" width="72" height="72"><b>Working Bob${BETA && ` (${BETA})`}</b><span class="soft">${version()}</span></div>` + carte(L`Mise à jour`, ligne('maj', L`Chercher une mise à jour`), PONT ? choix(L`Canal de mise à jour`, L`En avant-première, vous recevez les nouveautés plus tôt, avec plus de défauts. Le choix vaut aussi pour Thanks Bob.`, liste('canal', [['', L`Stable`], ['avance', L`Avant-première`]], at().canal || '', L`Canal de mise à jour`)) : '') + carte('', ligne('rg:legal', L`Informations légales`), ligne('rg:licences', L`Licences des composants`), ligne('visite:0', L`Revoir la visite guidée`), plus().commande(), h.lien(h.VITRINE, 'home', L`Page d’accueil`), h.lien(h.VITRINE + 'confidentialite.html', 'cadenas', L`Politique de confidentialité`), h.lien('https://app.thanksbob.app/', 'tel', L`Sur votre téléphone`), h.support ? ligne('support', L`Contacter le support`) : ''),
+    propos: () => titre(L`À propos`) + `<div class="rwa"><img src="img/working-bob-192.png" alt="" width="72" height="72"><b>Working Bob${BETA && ` (${BETA})`}</b><span class="soft">${version()}</span></div>` + carte(L`Mise à jour`, ligne('maj', L`Chercher une mise à jour`), PONT ? choix(L`Canal de mise à jour`, L`En avant-première, vous recevez les nouveautés plus tôt, avec plus de défauts. Le choix vaut aussi pour Thanks Bob.`, liste('canal', [['', L`Stable`], ['avance', L`Avant-première`]], at().canal || '', L`Canal de mise à jour`)) : '') + carte('', ligne('rg:legal', L`Informations légales`), ligne('rg:licences', L`Licences des composants`), ligne('visite:0', L`Revoir la visite guidée`), ligne('visiteneuf', L`Voir les nouveautés`), plus().commande(), h.lien(h.VITRINE, 'home', L`Page d’accueil`), h.lien(h.VITRINE + 'confidentialite.html', 'cadenas', L`Politique de confidentialité`), h.lien('https://app.thanksbob.app/', 'tel', L`Sur votre téléphone`), h.support ? ligne('support', L`Contacter le support`) : ''),
     archives() {
       const S = o.S(), l = S.chats.filter(c => c.who === S.cur && c.a === 'code' && c.ms.length && rangee(c, at())).reverse();
       const rp = S.chats.filter(c => c.who === S.cur && c.a === 'code' && c.ms.length && reportee(c));
