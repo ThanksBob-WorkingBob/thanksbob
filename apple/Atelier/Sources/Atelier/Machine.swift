@@ -165,7 +165,10 @@ public enum Machine {
     }
     public static func version(_ c: String, _ m: String) throws {
         let r = try racine(c); guard !m.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw Panne("nom") }
-        try git(r, ["add", "-A", "--", "."], delai: 120); try git(r, ["commit", "-m", String(m.prefix(2000)), "--", "."], delai: 120)
+        try git(r, ["add", "-A", "--", "."], delai: 120)
+        // Le message passe par un fichier : dans une ligne de commande, le Mac séparerait les lettres de leurs accents.
+        let f = FileManager.default.temporaryDirectory.appendingPathComponent("message-" + UUID().uuidString); try Data(m.prefix(2000).utf8).write(to: f); defer { try? FileManager.default.removeItem(at: f) }
+        try git(r, ["commit", "--cleanup=whitespace", "-F", f.path, "--", "."], delai: 120)
     }
 
     // MARK: Commandes et terminal

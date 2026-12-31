@@ -32,7 +32,7 @@ final class MachineTests: XCTestCase {
     func testGit() throws {
         try XCTSkipIf(Machine.git == nil, "pas de Git ici"); XCTAssertEqual(code { _ = try Machine.etatGit(D) }, "sansgit")
         for a in [["init", "-q", "-b", "main"], ["config", "user.name", "Essai"], ["config", "user.email", "essai@exemple.fr"], ["config", "commit.gpgsign", "false"]] { try Machine.git(D, a) }
-        XCTAssertEqual(try Machine.etatGit(D).fichiers.count, 3); try Machine.version(D, "Début"); XCTAssertEqual(try Machine.etatGit(D).fichiers, [])
+        XCTAssertEqual(try Machine.etatGit(D).fichiers.count, 3); try Machine.version(D, "Début"); XCTAssertEqual(try Machine.etatGit(D).fichiers, []); XCTAssertEqual(Array(try Machine.git(D, ["log", "-1", "--format=%s"]).unicodeScalars), Array("D\u{e9}but\n".unicodeScalars))
         try "neuf".write(toFile: D + "/README.md", atomically: true, encoding: .utf8); XCTAssertEqual(try Machine.etatGit(D).fichiers, [.init(e: "M", p: "README.md")]); XCTAssertEqual(try Machine.base(D, "README.md"), "# Boutique\n"); XCTAssertNil(try Machine.base(D, "absent"))
         try Machine.branche(D, "essai", neuve: true); XCTAssertEqual(try Machine.etatGit(D).branche, "essai"); XCTAssertEqual(code { try Machine.branche(D, "--x", neuve: false) }, "nom")
         XCTAssertEqual(try Machine.etatGit(D + "/src").fichiers, [])
