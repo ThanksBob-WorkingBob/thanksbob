@@ -254,8 +254,8 @@ export function juger(cmd, { racines, dial = 'sh', P = path, lire = lireFichier,
       if (/^(tsx|ts-node|ruby|php|perl)$/.test(k)) return PROG.script(a); if (/^(git|node|sed|jq|find|curl|rm|chmod)$/.test(k)) return k === 'find' && dial !== 'sh' ? INCONNUE : PROG[k](a);
       if (/^(cp|mv)$/.test(k) && a.some(x => /^(-\w*t|--(ta|pa))/.test(x.t))) return INCONNUE;   // la destination n'est plus le dernier mot
       if (/^(cp|copy)$/.test(k)) {   // copier vers un dossier écrit à travers les liens qui y sont déjà
-        const n = a.filter(x => !opt(x)), v = n.length > 1 ? n.at(-1) : null;
-        if (v && !sort(v) && (a.some(x => x.g || opt(x) && /^(-\w*[aRr]|--(rec|arc))/.test(x.t)) ? fuit(n.map(x => x.g ? P.dirname(ou(x.t.slice(0, x.t.search(/[*?[]/)) + 'x')) : ou(x.t)).filter(existe)) : n.slice(0, -1).some(x => dehors(P.join(ou(v.t), P.basename(ou(x.t))))))) return HORS;
+        const n = a.filter(x => !opt(x)), v = n.length > 1 ? n.at(-1) : null, rec = a.some(x => opt(x) && /^(-\w*[aRr]|--(rec|arc))/.test(x.t));
+        if (v && !sort(v) && (rec || a.some(x => x.g) ? fuit((rec ? n : [v]).map(x => x.g ? P.dirname(ou(x.t.slice(0, x.t.search(/[*?[]/)) + 'x')) : ou(x.t)).filter(existe)) : n.slice(0, -1).some(x => dehors(P.join(ou(v.t), P.basename(ou(x.t))))))) return HORS;
       }
       if (/^(mkdir|md|touch|cp|copy|mv|move|tee)$/.test(k)) return a.some(git) ? INCONNUE : PROG.ecrit(a);
       if (/^(rmdir|rd|del|erase|unlink|remove-item|ri|shred|truncate)$/.test(k)) return EFFACE;
