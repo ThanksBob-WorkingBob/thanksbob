@@ -6,7 +6,7 @@ import SwiftUI
 
 /// D'où vient un message écrit par l'IA d'une autre discussion : elle, son titre, le nombre d'allers sans la personne, et si c'est une réponse.
 struct Venu: Codable, Hashable { var de: UUID, titre: String, saut: Int, rep = false }
-struct Pli { var de: UUID, a: UUID, t: String, saut: Int, rep = false }
+struct PliFil { var de: UUID, a: UUID, t: String, saut: Int, rep = false }
 
 extension Venu {
     /// Ce que l'IA qui reçoit doit savoir : le message vient d'une autre IA, pas de la personne.
@@ -36,7 +36,7 @@ extension Chantier {
         guard !t.isEmpty else { throw Atelier.Panne("The message is empty.") }
         guard s < OrdresIA.sauts else { throw Atelier.Panne("Enough messages without the person: tell the person what remains to be done.") }
         guard plis.count < 6 else { throw Atelier.Panne("Too many messages are waiting.") }
-        plis.append(Pli(de: id, a: f.id, t: t, saut: s + 1)); return f
+        plis.append(PliFil(de: id, a: f.id, t: t, saut: s + 1)); return f
     }
     func livrer() {
         guard !livre, let i = plis.firstIndex(where: { !occupe($0.a) }) else { return }; let p = plis.remove(at: i)
@@ -52,7 +52,7 @@ extension Chantier {
     func rendre(_ id: UUID, arrete: Bool) {
         guard let f = filDe(id), let r = f.messages.last else { return }; let v = f.messages.last(where: \.deMoi)?.venu
         if arrete || r.panne == true { if arrete || v != nil { plis.removeAll { $0.de == id || $0.a == id } } }
-        else if let v, !v.rep, v.saut < OrdresIA.sauts, filDe(v.de) != nil { plis.append(Pli(de: id, a: v.de, t: String(r.texte.prefix(12_000)), saut: v.saut + 1, rep: true)) }
+        else if let v, !v.rep, v.saut < OrdresIA.sauts, filDe(v.de) != nil { plis.append(PliFil(de: id, a: v.de, t: String(r.texte.prefix(12_000)), saut: v.saut + 1, rep: true)) }
         if !plis.isEmpty { livrer() }
     }
     /// Ce que contiennent les discussions citées avec @[titre].

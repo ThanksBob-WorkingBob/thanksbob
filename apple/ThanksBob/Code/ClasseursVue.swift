@@ -71,7 +71,7 @@ struct ClasseurVue: View {
         } else if tout.isEmpty { gris(L("Pas encore de discussion. Commencez-en une, ou faites-en entrer une déjà là.")) } else {
             let a = l.filter { c.etat($0)?.attend == true }, pris = Set(a.map(\.id)), r = l.filter { !pris.contains($0.id) }
             if !a.isEmpty { partie(L("Vous attendent"), a) }
-            ForEach(c.groupes(k.id), id: \.self) { g in let y = r.filter { $0.groupe == g }; if !y.isEmpty { partie(g, y) } }
+            ForEach(c.groupes(k.id), id: \.self) { g in let y = r.filter { $0.groupe == g }; if !y.isEmpty { HStack { Text(g).font(.headline); Bouton("ellipsis", L("Modifier le groupe \(g)")) { c.groupeRegle = (g, k.id) } }; carte { ForEach(y) { ligne($0) } } } }
             let s = r.filter { $0.groupe == nil }; if !s.isEmpty { partie(L("Discussions"), s) }
             if !arch.isEmpty { DisclosureGroup(L("Discussions archivées : \(String(arch.count))")) { carte { ForEach(arch) { ligne($0) } } } }
         }

@@ -259,6 +259,7 @@ struct FilVue: View {
     private var ici: Bool { c.occupe(fil.id) }
     /// Le message où l'on vient d'être mené.
     @State private var vise: UUID?
+    @State private var vus = VusFil()
     @Environment(\.accessibilityReduceMotion) private var calme
 
     var body: some View {
@@ -266,7 +267,7 @@ struct FilVue: View {
             ScrollViewReader { s in ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     if fil.messages.isEmpty { debut }
-                    ForEach(fil.messages) { m in if m.deMoi { demande(m).id(m.id) } else { ReponseVue(fil: fil, m: m, derniere: m.id == fil.messages.last?.id).padding(6).background(vise == m.id ? Palette.accent.opacity(0.14) : .clear, in: .rect(cornerRadius: 12, style: .continuous)).padding(-6).id(m.id) }; if let o = fil.branche, o.apres == m.id { OrigineVue(o: o) } }
+                    ForEach(fil.messages) { m in if m.deMoi { demande(m).id(m.id).onScrollVisibilityChange(threshold: 0.01) { voir(m.id, $0) } } else { ReponseVue(fil: fil, m: m, derniere: m.id == fil.messages.last?.id).padding(6).background(vise == m.id ? Palette.accent.opacity(0.14) : .clear, in: .rect(cornerRadius: 12, style: .continuous)).padding(-6).id(m.id).onScrollVisibilityChange(threshold: 0.01) { voir(m.id, $0) } }; if let o = fil.branche, o.apres == m.id { OrigineVue(o: o) } }
                     if let k = c.cours[fil.id] { enCours(k) }
                 }
                 .frame(maxWidth: c.aise.largeur, alignment: .leading).padding(24).frame(maxWidth: .infinity)
@@ -282,6 +283,7 @@ struct FilVue: View {
             .onChange(of: fil.messages.last(where: \.deMoi)?.id) { _, m in if let m { DispatchQueue.main.async { withAnimation { s.scrollTo(m, anchor: .top) } } } }
             .onAppear { if c.aise.fin != true, !ici, let m = fil.messages.last(where: \.deMoi) { DispatchQueue.main.async { s.scrollTo(m.id, anchor: .top) } } }
             .background(alignment: .top) { if c.aise.groupefond == true { LinearGradient(colors: [teinte.opacity(0.22), .clear], startPoint: .top, endPoint: .bottom).frame(height: 170).ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true) } }
+            .overlay(alignment: .leading) { if c.cotes.isEmpty { GraduationVue(fil: fil, vus: vus).padding(.top, c.donnees.voix?.barre != false ? 180 : 24).padding(.bottom, 24) } }
             .safeAreaInset(edge: .bottom, spacing: 0) { VStack(spacing: 0) { // la discussion défile sous la zone de texte
             if !fil.attente.isEmpty, !ici {
                 Souple { GarderVue(fil: fil).repere(.ecrire); Button(L("Tout annuler")) { c.refuser(fil.id) }.buttonStyle(Second()); Button(L("Relire")) { Task { await c.relirePassages(fil.id) } }.buttonStyle(Second()) }
@@ -298,6 +300,7 @@ struct FilVue: View {
                 Task { await c.montrer(p, ligne: k.queryItems?.first { $0.name == "l" }?.value.flatMap(Int.init)) }; return .handled
             })
     }
+    private func voir(_ id: UUID, _ oui: Bool) { if oui { vus.l.insert(id) } else { vus.l.remove(id) } }
     /// Une couleur propre au groupe ou au projet, toujours la même.
     private var teinte: Color { let n = (fil.groupe ?? c.donnees.projets.first { $0.id == fil.projet }?.nom ?? "").unicodeScalars.reduce(7) { ($0 &* 31 &+ Int($1.value)) % 360 }; return Color(hue: Double(n) / 360, saturation: 0.65, brightness: 0.85) }
     private var debut: some View {
@@ -421,6 +424,7 @@ private struct ReponseVue: View {
         VStack(alignment: .leading, spacing: 10) {
             if let e = m.etapes?.filter({ c.aise.etapes != "rate" || $0.rate == true }), !e.isEmpty, c.aise.etapes != "zen" { DisclosureGroup(isExpanded: Binding { etapes != (c.aise.etapes == "1" || c.aise.etapes == "rate") } set: { etapes = $0 != (c.aise.etapes == "1" || c.aise.etapes == "rate") }) { VStack(alignment: .leading, spacing: 7) { ForEach(Array(e.enumerated()), id: \.offset) { _, x in EtapeVue(e: x) } }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8) } label: { Text(c.aise.etapes == "rate" ? e.count > 1 ? L("\(String(e.count)) étapes ratées") : L("Une étape ratée") : e.count > 1 ? L("\(String(e.count)) étapes") : L("Une étape")).foregroundStyle(Palette.doux).font(.wb(size: 13)) } }
             if !m.texte.isEmpty { TexteIA(t: m.texte).foregroundStyle(m.panne == true ? Palette.rouge : Palette.encre) }
+            if let r = m.choix?.rel, m.panne != true { Text(L("\(r) ne répondait pas : \(m.modele ?? "") a répondu.")).font(.callout).foregroundStyle(Palette.doux) }
             if let r = m.coupee { HStack { Text(L("Réponse interrompue.") + (r.isEmpty ? "" : " " + r)).foregroundStyle(Palette.doux); if derniere, !c.occupe(fil.id) { Button(L("Continuer")) { c.envoyer(Chantier.voulue, dans: fil.id, suivre: true) }.buttonStyle(Second()) } }.font(.callout) }
             ForEach(Array((m.images ?? []).enumerated()), id: \.offset) { i, n in photo(n, m.legendes.flatMap { $0.indices.contains(i) ? $0[i] : nil } ?? "") }
             ForEach(m.bilan ?? []) { b in
@@ -430,6 +434,10 @@ private struct ReponseVue: View {
                 }
                 .cadre()
             }
+            if let y = (m.legere ?? m.maligne).flatMap(Modele.trouver), derniere, c.donnees.modele != y.id { HStack {
+                Text(m.legere != nil ? L("Bob est lent sur cet appareil.") : L("Bob va vite sur cet appareil.")).foregroundStyle(Palette.doux)
+                Button((m.legere != nil ? L("Prendre une IA plus légère") : L("Prendre une IA plus maligne")) + (c.etat.installe(y) ? "" : " · " + y.taille)) { c.prendreIA(y) }.buttonStyle(Second())
+            }.font(.callout) }
             if m.lot != nil { LotVue(m: m) }
             if m.travaux != nil { TravauxVue(fil: fil.id, m: m) }
             if m.agents != nil { AgentsCarte(f: fil, m: m) }
@@ -437,7 +445,7 @@ private struct ReponseVue: View {
             if etroit, m.suite == .ecrit || m.suite == .annule { HStack(spacing: 8) { suite }.font(.wb(size: 12)) }
             HStack(spacing: 8) {
                 if !etroit { suite }
-                if let x = m.modele { Button { choix = m.choix != nil } label: { HStack(spacing: 6) { LogoIA(nom: x, cote: 16); Text(x + (m.choix.map { " · Auto · " + Auto.niveaux[$0.n] } ?? "")).lineLimit(1) } }.buttonStyle(.plain).popover(isPresented: $choix) { if let k = m.choix { Text(Auto.dire(k.p)).padding(14).foregroundStyle(Palette.encre) } } }
+                if let x = m.modele { Button { choix = m.choix != nil } label: { HStack(spacing: 6) { LogoIA(nom: x, cote: 16); Text(x + (m.choix.map { " · Auto · " + Auto.niveaux[$0.n] } ?? "")).lineLimit(1) } }.buttonStyle(.plain).popover(isPresented: $choix) { if let k = m.choix { VStack(alignment: .leading, spacing: 6) { Text(Auto.dire(k.p)); if let e = k.eco, let q = k.contre { Text(L("Économie estimée") + " : " + L("\(Chiffres.argent(e)) de moins qu’avec \(q)")).foregroundStyle(Palette.doux) } }.padding(14).foregroundStyle(Palette.encre) } } }
                 if let k = m.compte, c.aise.sanscout != true { Button(L("\(Chiffres.nombre(k.u.i + k.u.c + k.u.w + k.u.o)) tokens") + (k.dollars.map { $0 > 0 && !etroit ? " · " + Chiffres.argent($0) : "" } ?? "")) { compte = true }.buttonStyle(.plain).lineLimit(1).fixedSize().popover(isPresented: $compte) { CompteVue(nom: m.modele ?? "", k: k) } }
                 if let l = m.skills { ForEach(l, id: \.self) { x in Button { c.feuilleSkill = .reponse(fil.id, m.id) } label: { Label(x.n, systemImage: "book").lineLimit(1) }.buttonStyle(.plain).help(x.a == 2 ? L("Lue par l’IA") : x.a == 1 ? L("Choisie par Bob") : L("Demandée par vous")) } }
                 Spacer()

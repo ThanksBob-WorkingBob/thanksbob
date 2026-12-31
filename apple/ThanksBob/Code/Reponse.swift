@@ -171,23 +171,52 @@ extension Chantier {
         return t + "\n\n"
     }
 
-    private func choisir(_ f: Fil, _ t: String, plus: Bool, avec: String?) -> (IA, Effort, MessageCode.Choix?)? {
+    /// Ce qu'une panne met de côté, et jusqu'à quand. Rien si une autre IA ne ferait pas mieux. Même travail que docs/js/pannes.js.
+    private func juger(_ x: IA, _ e: Error) -> (k: String, fin: Date)? {
+        guard let chez = x.chez, !(e is CancellationError) else { return nil }; let g = chez.rawValue, dans = { (m: Double) in Date().addingTimeInterval(m * 60) }
+        guard let r = e as? RefusIA else { return e is URLError ? (g, dans(1)) : nil }
+        switch r.sorte {
+        case .refus, .coupe, .budget: return nil
+        case .cle, .credit: return (g, dans(30))
+        case .trop, .muette: return (g, dans(1))
+        case .surcharge: return (x.id, dans(5))
+        case .autre: if r.statut == 403 { return (g, dans(30)) }; if r.statut == 404 { return (x.id, dans(60)) }; return r.statut == 408 ? (x.id, dans(5)) : nil
+        }
+    }
+    private var indispo: Set<String> { enPanne = enPanne.filter { $0.value > Date() }; return Set(ias.filter { enPanne[$0.id] != nil || $0.chez.map { enPanne[$0.rawValue] != nil } == true }.map(\.id)) }
+    /// Sur ce Mac, l'IA peine ou va vite : une autre, mieux taillée, se propose une fois. Même travail que docs/js/appareil.js.
+    private func tailler(_ x: IA, _ m: inout MessageCode, lettres: Int, secondes: Double, attente: Double) {
+        guard x.chez == nil, x.abo == nil, let i = Modele.trouver(x.id) else { return }; let l = Modele.catalogue.sorted { $0.mo < $1.mo }, v = Double(lettres) / max(0.1, secondes), dites = aise.iaDites ?? []
+        if lettres > 60 && v < 7 || attente > 45 {
+            guard !dites.contains("-" + x.id), let y = l.last(where: { $0.mo < i.mo && etat.installe($0) }) ?? (Modele.conseille.mo < i.mo ? Modele.conseille : l.first { $0.mo < i.mo }) else { return }
+            m.legere = y.id; aise.iaDites = dites + ["-" + x.id]
+        } else if lettres > 60, v >= 20, let y = l.first(where: { $0.mo > i.mo && !etat.installe($0) }), !y.lourde, !dites.contains(y.id), v * Double(i.mo) / Double(y.mo) >= 20 { m.maligne = y.id; aise.iaDites = dites + [y.id] }
+    }
+    /// Prend l'IA proposée. Elle se télécharge d'abord si elle n'est pas là.
+    func prendreIA(_ y: Modele) {
+        let garder = { [weak self] in guard let self else { return }; self.donnees.modele = y.id; self.annonce = L("\(y.nom) répondra à vos prochaines demandes.") }
+        if etat.installe(y) { return garder() }; etat.installer(y); annonce = L("\(y.nom) se télécharge. Vous pouvez continuer.")
+        Task { while etat.installation?.id == y.id { try? await Task.sleep(for: .seconds(1)) }; if etat.installe(y) { garder() } else if let p = etat.panneInstallation { annonce = p } }
+    }
+
+    private func choisir(_ f: Fil, _ t: String, plus: Bool, avec: String?, deja: Set<String> = [], n: Int? = nil) -> (IA, Effort, MessageCode.Choix?)? {
         if let x = ia(avec) { return (x, effort(x), nil) }
         if let x = ia(f.modele) { return (x, effort(x), nil) }
         guard auto else { return ia.map { ($0, effort($0), nil) } }
         let avant = f.messages.count > 1 ? f.niveau : nil
         var r = Auto.classer(t, projet: true, joint: f.messages.last?.piece?.count ?? 0, avant: avant)
-        if plus { r = (min(2, max(r.n, avant ?? 0) + 1), .plus) }
+        if plus { r = (min(2, max(r.n, avant ?? 0) + 1), .plus) }; if let n { r.n = n }
         let chaud = f.dernierAppel.map { Date().timeIntervalSince($0) < 300 } ?? false, l = ias
-        let o = Auto.Contexte(projet: true, contexte: f.contexte?.pris ?? 2000, nouveau: Self.jetons(t), depense: reste, avec: f.dernierModele, chaud: chaud)
+        let o = Auto.Contexte(projet: true, contexte: f.contexte?.pris ?? 2000, nouveau: Self.jetons(t), sans: indispo.union(deja), depense: reste, avec: f.dernierModele, chaud: chaud)
         // Un abonnement ne se choisit pas tout seul : il écrit directement et sa limite est partagée. Il répond s'il est seul.
         guard l.contains(where: { $0.abo == nil }) else { return l.first.map { ($0, .medium, nil) } }
         guard let c = Auto.choisir(r.n, l.filter { $0.abo == nil }.map(\.candidate), o), let x = l.first(where: { $0.id == c.id }) else { return nil }
         return (x, Auto.effort(r.n, c) ?? effort(x), .init(n: r.n, p: r.p))
     }
 
-    private func repondre(_ id: UUID, _ p: Projet, _ t: String, plus: Bool, avec: String?, _ k: Cours) async {
-        guard let f = donnees.fils.first(where: { $0.id == id }), let (x, eff, choix) = choisir(f, t, plus: plus, avec: avec) else { return }
+    private func repondre(_ id: UUID, _ p: Projet, _ t: String, plus: Bool, avec: String?, _ k: Cours, tombees: [IA] = [], n: Int? = nil) async {
+        guard let f = donnees.fils.first(where: { $0.id == id }), var (x, eff, choix) = choisir(f, t, plus: plus, avec: avec, deja: Set(tombees.map(\.id)), n: n) else { return }
+        choix?.rel = tombees.first?.nom
         k.prevu = (x.nom, choix)
         var m = MessageCode(deMoi: false, texte: "", modele: x.nom); m.choix = choix
         if let c = choix { changer(id) { $0.niveau = c.n } }
@@ -202,12 +231,21 @@ extension Chantier {
             if f.repartit == true, m.panne != true { let r = TravailReparti.lire(m.texte, nomsDepots(f)); m.texte = r.t; m.travaux = r.l.isEmpty ? nil : r.l }
             if f.mode == .plan, f.repartit != true, m.panne != true { let r = QuestionPlan.lire(m.texte); m.texte = r.t; m.questions = r.q.isEmpty ? nil : r.q; m.plan = true }
             if m.panne != true, parleAgents(f) { let r = Agents.lire(m.texte); if !r.l.isEmpty { m.texte = r.t; m.agents = r.l } }
+            enPanne[x.id] = nil; if let g = x.chez { enPanne[g.rawValue] = nil }
             if m.texte.isEmpty, m.bilan == nil, m.travaux == nil, m.agents == nil { m.texte = L("\(x.nom) n’a rien répondu. Reformulez ou choisissez une autre IA."); m.panne = true }
         } catch {
+            if !Task.isCancelled, let j = juger(x, error) {
+                enPanne[j.k] = j.fin
+                // Mode Auto : l'IA suivante reprend la demande, trois essais au plus. L'IA de secours, choisie par la personne, passe d'abord.
+                if let c = choix, ia(aise.secours) == nil, tombees.count < 2, m.texte.isEmpty, k.direct.isEmpty, k.gestes.isEmpty {
+                    let deja = tombees + [x]; if let y = choisir(f, t, plus: plus, avec: nil, deja: Set(deja.map(\.id)), n: c.n)?.0, !deja.contains(where: { $0.id == y.id }), !indispo.contains(y.id) { return await repondre(id, p, t, plus: plus, avec: nil, k, tombees: deja, n: c.n) }
+                }
+            }
             if Task.isCancelled || error is CancellationError { m.texte = m.texte.isEmpty ? Agents.sans(k.direct) : m.texte; if m.texte.isEmpty { m.texte = L("Réponse arrêtée.") } else { m.coupee = "" } } else if x.abo == nil, m.texte.isEmpty, !k.direct.isEmpty { m.texte = Agents.sans(k.direct); m.coupee = x.chez.map { Self.panne(error, $0) } ?? Modele.trouver(x.id).flatMap { Etat.dire(error, $0) } ?? "" } else {
                 m.panne = true; m.texte = [m.texte, x.abo.map { _ in Self.motif((error as? Atelier.Panne)?.code ?? "") } ?? x.chez.map { Self.panne(error, $0) } ?? (Modele.trouver(x.id).flatMap { Etat.dire(error, $0) } ?? "")].filter { !$0.isEmpty }.joined(separator: "\n\n")
             }
         }
+        if m.choix != nil, let d = m.compte?.dollars, var u = m.compte?.u, let h = ias.filter({ $0.chez != nil }).max(by: { (Auto.force($0.candidate), $0.api.flatMap(Prix.de)?.recus ?? 0) < (Auto.force($1.candidate), $1.api.flatMap(Prix.de)?.recus ?? 0) }), h.id != x.id, let a = h.api { u.d = nil; if let z = Prix.cout(a, u), z > d { m.choix?.eco = z - d; m.choix?.contre = h.nom } }
         // Ce que la réponse a servi compte aussi pour son classeur. Avec un abonnement, rien n'est facturé en plus.
         if let k = f.classeur, let c = m.compte { changerClasseur(k) { $0.noter(c.u, c.dollars) } }
         m.etapes = k.gestes.isEmpty ? nil : k.gestes; m.skills = k.skills.isEmpty ? nil : k.skills
@@ -334,7 +372,9 @@ extension Chantier {
             etat.donnees.eau = (etat.donnees.eau ?? 0) + Eau.litres(pour: r)
             changer(id) { $0.contexte = .init(consignes: Self.jetons(s + regle), discussion: Self.jetons(t) + passe.reduce(0) { $0 + Self.jetons($1.texte) }, fichiers: Self.jetons(demande), reserve: maxi, max: x.lecture) }
         }
-        do { for try await d in Moteur.commun.repondre(fichier: modele.place, gabarit: modele.gabarit, consigne: s + "\n\n" + regle, echanges: l.map { Echange(deMoi: $0.deMoi, texte: $0.texte) }, taille: x.lecture, max: maxi) { r = d; co.direct = ecrit ? Depot.decouper(d).reste : d } } catch { m.texte = Depot.decouper(r).reste; throw error }
+        let parti = ContinuousClock.now; var mot: ContinuousClock.Instant?
+        do { for try await d in Moteur.commun.repondre(fichier: modele.place, gabarit: modele.gabarit, consigne: s + "\n\n" + regle, echanges: l.map { Echange(deMoi: $0.deMoi, texte: $0.texte) }, taille: x.lecture, max: maxi) { if mot == nil { mot = .now }; r = d; co.direct = ecrit ? Depot.decouper(d).reste : d } } catch { m.texte = Depot.decouper(r).reste; throw error }
+        if let mot { let s = { (d: Duration) in Double(d.components.seconds) + Double(d.components.attoseconds) / 1e18 }; tailler(x, &m, lettres: r.count, secondes: s(.now - mot), attente: s(mot - parti)) }
         guard ecrit else { m.texte = r.trimmingCharacters(in: .whitespacesAndNewlines); return }
         // Rien n'est écrit ici : tout attend l'accord, sauf si la personne a choisi d'écrire directement.
         let (ecrits, reste, entier) = Depot.decouper(r); guard !ecrits.isEmpty else { m.texte = reste; return }

@@ -298,8 +298,8 @@ struct ListeFils: View {
             if !c.plie("archives", defaut: true) { ForEach(dorment) { k in LigneClasseur(k: k) { c.ouvrirClasseur(k.id) } }; lignes("archives", vieux.filter { !c.dort($0) }, 25) }
         }
     }
-    private func bloc(_ cle: String, _ nom: String, _ l: [Fil], ferme: Bool = false, max: Int = 25) -> some View {
-        Group { Pli(nom: nom, l: l, ferme: c.plie(cle, defaut: ferme)) { c.plier(cle, defaut: ferme) }; if !c.plie(cle, defaut: ferme) { lignes(cle, l, max) } }
+    private func bloc(_ cle: String, _ nom: String, _ l: [Fil], ferme: Bool = false, max: Int = 25, groupe: (g: String, k: UUID?)? = nil) -> some View {
+        Group { Pli(nom: nom, l: l, ferme: c.plie(cle, defaut: ferme)) { c.plier(cle, defaut: ferme) }.contextMenu { if let y = groupe { Button(L("Modifier le groupe \(y.g)")) { c.groupeRegle = y }; Button(L("Défaire le groupe")) { c.renommerGroupe(y.g, y.k, nil) } } }; if !c.plie(cle, defaut: ferme) { lignes(cle, l, max) } }
     }
     @ViewBuilder private func entete(_ x: BlocMenu) -> some View {
         Pli(nom: c.voile(x.nom), l: x.l, ferme: c.plie(x.cle), classeur: x.classeur, image: x.depot?.image, depot: x.depot?.sans == true ? nil : x.depot) { c.plier(x.cle) } neuf: { if let k = x.classeur { Task { await c.nouvelleDans(k.id) } } else if let p = x.depot { c.nouveau(p.id) } }
@@ -322,7 +322,7 @@ struct ListeFils: View {
     @ViewBuilder private func contenu(_ x: BlocMenu) -> some View {
         let l = x.l.filter { $0.tache == nil }, t = x.l.filter { $0.tache != nil }, g = Array(Set(l.compactMap(\.groupe))).sorted { $0.localizedStandardCompare($1) == .orderedAscending }
         ForEach(g, id: \.self) { n in let cle = x.cle + "/" + n
-            bloc(cle, n, l.filter { $0.groupe == n }).dropDestination(for: String.self) { s, _ in
+            bloc(cle, n, l.filter { $0.groupe == n }, groupe: (n, x.classeur?.id)).dropDestination(for: String.self) { s, _ in
                 guard let y = s.first, y.hasPrefix("fil:"), let f = UUID(uuidString: String(y.dropFirst(4))) else { return false }; c.ranger(f, dans: x.classeur?.id ?? c.filDe(f)?.classeur, groupe: n); return true
             }
         }

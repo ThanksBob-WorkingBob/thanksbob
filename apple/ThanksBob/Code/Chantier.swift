@@ -26,12 +26,16 @@ enum Mode: String, Codable, CaseIterable { case agent, question, plan }
 struct MessageCode: Codable, Identifiable, Hashable {
     enum Suite: String, Codable { case attente, ecrit, annule }
     /// Pourquoi le mode Auto a pris cette IA.
-    struct Choix: Codable, Hashable { var n: Int, p: Auto.Raison }
+    struct Choix: Codable, Hashable { var n: Int, p: Auto.Raison; /// Ce que la même demande aurait coûté de plus avec l'IA la plus forte.
+        var eco: Double?, contre: String?; /// L'IA qui ne répondait pas, et que celle-ci a remplacée.
+        var rel: String? }
     /// Ce que la réponse a consommé.
     struct Compte: Codable, Hashable { var u = Tokens(), dollars: Double? = 0, estime = false }
     var id = UUID()
     var deMoi: Bool, texte: String
     var modele: String?, piece: String?, nomPiece: String?
+    /// Une IA de ce Mac mieux taillée : plus légère si celle-ci peine, plus maligne si elle va vite.
+    var legere: String?, maligne: String?
     var etapes: [Etape]?, bilan: [Bilan]?, suite: Suite?, avant: [Ecriture]?
     var compte: Compte?, choix: Choix?, panne: Bool?
     /// L'état des dossiers juste avant cette demande, un point de retour par projet.
@@ -160,7 +164,7 @@ final class Chantier {
     /// Le message auquel la personne répond, dans chaque discussion.
     var cites: [UUID: Citation] = [:]
     /// Les messages d'une discussion à l'autre qui attendent leur tour.
-    var plis: [Pli] = [], livre = false
+    var plis: [PliFil] = [], livre = false
     var files = FileAttente<UUID, EnAttente>()
     /// Une réponse en train de se faire. Plusieurs discussions peuvent travailler en même temps.
     @MainActor @Observable final class Cours { var direct = ""; var gestes: [Etape] = []; var prevu: (ia: String, choix: MessageCode.Choix?)?; var surMac = false; var photos: [(String, String)] = []; /// Arrêtée pour laisser passer une autre demande.
@@ -319,6 +323,10 @@ final class Chantier {
     /// Les petites fenêtres : renommer, nouveau groupe, toutes les commandes.
     var nomme: UUID?
     var groupeNeuf: UUID?
+    /// Le groupe qu'on règle, et son classeur.
+    var groupeRegle: (g: String, k: UUID?)?
+    /// Les IA qui ne répondent pas en ce moment, ou leur fournisseur : le mode Auto les évite jusque-là.
+    @ObservationIgnored var enPanne: [String: Date] = [:]
     var palette = false
     var sens = false
     var copiesVues = false

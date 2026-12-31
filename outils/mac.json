@@ -7922,5 +7922,278 @@
   "Die Antwort dort fortsetzen, wo sie aufgehört hat.",
   "止まったところから回答を続けてください。",
   "멈춘 부분부터 답변을 이어서 작성해 주세요."
+ ],
+ "Économie estimée": [
+  "Estimated saving",
+  "Ahorro estimado",
+  "Geschätzte Ersparnis",
+  "節約額の目安",
+  "예상 절약 금액"
+ ],
+ "%@ de moins qu’avec %@": [
+  "%1$@ less than with %2$@",
+  "%1$@ menos que con %2$@",
+  "%1$@ weniger als mit %2$@",
+  "%2$@より%1$@安い",
+  "%2$@보다 %1$@ 저렴"
+ ],
+ "Couleur du texte": [
+  "Text color",
+  "Color del texto",
+  "Textfarbe",
+  "文字の色",
+  "글자 색"
+ ],
+ "Couleur du fond": [
+  "Background color",
+  "Color del fondo",
+  "Hintergrundfarbe",
+  "背景の色",
+  "배경 색"
+ ],
+ "Épaisseur": [
+  "Weight",
+  "Grosor",
+  "Stärke",
+  "太さ",
+  "굵기"
+ ],
+ "Alignement": [
+  "Alignment",
+  "Alineación",
+  "Ausrichtung",
+  "配置",
+  "정렬"
+ ],
+ "Marge intérieure": [
+  "Padding",
+  "Margen interior",
+  "Innenabstand",
+  "内側の余白",
+  "안쪽 여백"
+ ],
+ "Marge extérieure": [
+  "Margin",
+  "Margen exterior",
+  "Außenabstand",
+  "外側の余白",
+  "바깥쪽 여백"
+ ],
+ "Espacement": [
+  "Spacing",
+  "Espaciado",
+  "Zwischenraum",
+  "間隔",
+  "간격"
+ ],
+ "Arrondi": [
+  "Rounding",
+  "Redondeo",
+  "Rundung",
+  "角の丸み",
+  "모서리 둥글기"
+ ],
+ "Largeur": [
+  "Width",
+  "Anchura",
+  "Breite",
+  "幅",
+  "너비"
+ ],
+ "Hauteur": [
+  "Height",
+  "Altura",
+  "Höhe",
+  "高さ",
+  "높이"
+ ],
+ "Opacité": [
+  "Opacity",
+  "Opacidad",
+  "Deckkraft",
+  "不透明度",
+  "불투명도"
+ ],
+ "Cet élément n’est plus dans la page. Choisissez-le à nouveau.": [
+  "This element is no longer on the page. Choose it again.",
+  "Este elemento ya no está en la página. Elíjalo de nuevo.",
+  "Dieses Element ist nicht mehr auf der Seite. Wählen Sie es erneut.",
+  "この要素はもうページにありません。選び直してください。",
+  "이 요소는 더 이상 페이지에 없습니다. 다시 고르세요."
+ ],
+ "Écrivez ces réglages dans le code source, à l’endroit qui dessine cet élément. Suivez la façon de faire du dépôt et ne changez rien d’autre.": [
+  "Write these settings in the source code, in the place that draws this element. Follow the repository’s conventions and change nothing else.",
+  "Escriba estos ajustes en el código fuente, en el lugar que dibuja este elemento. Siga la forma de trabajar del repositorio y no cambie nada más.",
+  "Schreiben Sie diese Einstellungen in den Quellcode, an die Stelle, die dieses Element darstellt. Folgen Sie der Arbeitsweise des Repositorys und ändern Sie sonst nichts.",
+  "この要素を描いているソースコードの場所に、この設定を書いてください。リポジトリの書き方に従い、ほかは何も変えないでください。",
+  "이 요소를 그리는 소스 코드 위치에 이 설정을 쓰세요. 저장소의 방식을 따르고 다른 것은 바꾸지 마세요."
+ ],
+ "Texte": [
+  "Text",
+  "Texto",
+  "Text",
+  "本文",
+  "내용"
+ ],
+ "Écrire dans le code (%@)": [
+  "Write to the code (%1$@)",
+  "Escribir en el código (%1$@)",
+  "In den Code schreiben (%1$@)",
+  "コードに書き込む（%1$@）",
+  "코드에 쓰기 (%1$@)"
+ ],
+ "Écrire dans le code": [
+  "Write to the code",
+  "Escribir en el código",
+  "In den Code schreiben",
+  "コードに書き込む",
+  "코드에 쓰기"
+ ],
+ "Demander à Bob": [
+  "Ask Bob",
+  "Pedírselo a Bob",
+  "Bob fragen",
+  "Bobに頼む",
+  "Bob에게 부탁"
+ ],
+ "Repères de la discussion": [
+  "Chat markers",
+  "Marcas de la conversación",
+  "Markierungen im Gespräch",
+  "会話の目印",
+  "대화 표시"
+ ],
+ "Crayon": [
+  "Pencil",
+  "Lápiz",
+  "Stift",
+  "ペン",
+  "연필"
+ ],
+ "Rectangle": [
+  "Rectangle",
+  "Rectángulo",
+  "Rechteck",
+  "四角形",
+  "사각형"
+ ],
+ "Flèche": [
+  "Arrow",
+  "Flecha",
+  "Pfeil",
+  "矢印",
+  "화살표"
+ ],
+ "Cliquez sur un élément de la page. Échap pour renoncer.": [
+  "Click an element on the page. Esc to cancel.",
+  "Haga clic en un elemento de la página. Esc para cancelar.",
+  "Klicken Sie auf ein Element der Seite. Esc bricht ab.",
+  "ページの要素をクリックしてください。Escで中止します。",
+  "페이지의 요소를 클릭하세요. Esc로 취소합니다."
+ ],
+ "Couleur %@": [
+  "Color %1$@",
+  "Color %1$@",
+  "Farbe %1$@",
+  "色 %1$@",
+  "색 %1$@"
+ ],
+ "Annuler le dernier trait": [
+  "Undo the last stroke",
+  "Deshacer el último trazo",
+  "Letzten Strich rückgängig machen",
+  "最後の線を取り消す",
+  "마지막 선 취소"
+ ],
+ "L’image montre la page %@. Ce que la personne veut changer est dessiné ou écrit dessus.": [
+  "The image shows the page %@. What the person wants to change is drawn or written on it.",
+  "La imagen muestra la página %@. Lo que la persona quiere cambiar está dibujado o escrito encima.",
+  "Das Bild zeigt die Seite %@. Was die Person ändern möchte, ist darauf gezeichnet oder geschrieben.",
+  "画像はページ %@ です。変更したい点が上に描かれているか、書き込まれています。",
+  "이미지는 %@ 페이지입니다. 바꾸고 싶은 부분이 그 위에 그려져 있거나 적혀 있습니다."
+ ],
+ "Écrivez, puis cliquez sur la page": [
+  "Type, then click on the page",
+  "Escribe y haz clic en la página",
+  "Schreiben, dann auf die Seite klicken",
+  "入力してからページをクリック",
+  "입력한 뒤 페이지를 클릭하세요"
+ ],
+ "Fin de la limite de %@": [
+  "End of the %1$@ limit",
+  "Fin del límite de %1$@",
+  "Ende des Limits von %1$@",
+  "%1$@ の制限が終わる時刻",
+  "%1$@ 제한이 끝날 때"
+ ],
+ "%@ ne répondait pas : %@ a répondu.": [
+  "%1$@ wasn’t responding: %2$@ answered.",
+  "%1$@ no respondía: %2$@ ha respondido.",
+  "%1$@ hat nicht geantwortet: %2$@ hat geantwortet.",
+  "%1$@ が応答しなかったため、%2$@ が回答しました。",
+  "%1$@이(가) 응답하지 않아 %2$@이(가) 답변했습니다."
+ ],
+ "Bob est lent sur cet appareil.": [
+  "Bob is slow on this device.",
+  "Bob va lento en este dispositivo.",
+  "Bob ist auf diesem Gerät langsam.",
+  "この機器ではBobの動きが遅いようです。",
+  "이 기기에서는 Bob이 느려요."
+ ],
+ "Bob va vite sur cet appareil.": [
+  "Bob is fast on this device.",
+  "Bob va rápido en este dispositivo.",
+  "Bob ist auf diesem Gerät schnell.",
+  "この機器ではBobの動きが速いようです。",
+  "이 기기에서는 Bob이 빨라요."
+ ],
+ "Prendre une IA plus légère": [
+  "Use a lighter AI",
+  "Usar una IA más ligera",
+  "Eine leichtere KI nehmen",
+  "もっと軽いAIを使う",
+  "더 가벼운 AI 쓰기"
+ ],
+ "Prendre une IA plus maligne": [
+  "Use a smarter AI",
+  "Usar una IA más lista",
+  "Eine schlauere KI nehmen",
+  "もっと賢いAIを使う",
+  "더 똑똑한 AI 쓰기"
+ ],
+ "Modifier le groupe %@": [
+  "Edit group %1$@",
+  "Modificar el grupo %1$@",
+  "Gruppe %1$@ bearbeiten",
+  "グループ%1$@を編集",
+  "%1$@ 그룹 수정"
+ ],
+ "Défaire le groupe": [
+  "Ungroup",
+  "Deshacer el grupo",
+  "Gruppe auflösen",
+  "グループを解除",
+  "그룹 해제"
+ ],
+ "Les discussions restent, elles reprennent leur place dans le menu.": [
+  "The discussions stay and go back to their place in the menu.",
+  "Las conversaciones se quedan y vuelven a su sitio en el menú.",
+  "Die Unterhaltungen bleiben und kehren an ihren Platz im Menü zurück.",
+  "会話は残り、メニューの元の場所に戻ります。",
+  "대화는 그대로 남아 메뉴의 원래 자리로 돌아갑니다."
+ ],
+ "%@ répondra à vos prochaines demandes.": [
+  "%@ will answer your next requests.",
+  "%@ responderá a tus próximas peticiones.",
+  "%@ beantwortet Ihre nächsten Anfragen.",
+  "次からは %@ が答えます。",
+  "다음 요청부터 %@이(가) 답합니다."
+ ],
+ "%@ se télécharge. Vous pouvez continuer.": [
+  "%@ is downloading. You can keep going.",
+  "%@ se está descargando. Puedes continuar.",
+  "%@ wird heruntergeladen. Sie können weitermachen.",
+  "%@ をダウンロードしています。このまま続けられます。",
+  "%@을(를) 다운로드하고 있습니다. 계속 사용하셔도 됩니다."
  ]
 }

@@ -30,7 +30,7 @@ struct Confort: Codable, Equatable {
     var envoi: String?, sansregles: Bool?, sansindex: Bool?, relance: String?, ctrlinverse: Bool?, riche: Bool?, img: Int?, fin: Bool?, fils: String?
     var etapes: String?, sanscout: Bool?, oufichier: String?, annonce: String?, titrefil: Bool?, longueur: String?, ton: String?, tu: Bool?, souhaits: String?
     /// Conversations.
-    var closToutes: Bool?, closfusion: Bool?, matin: Int?, reports: String?, iadef: String?, effdef: String?, lieudef: String?, clonehote: Bool?, depart: String?, secours: String?
+    var closToutes: Bool?, closfusion: Bool?, matin: Int?, reports: String?, iaDites: [String]?, iadef: String?, effdef: String?, lieudef: String?, clonehote: Bool?, depart: String?, secours: String?
     /// Modifications et GitHub, éditeur, outils des abonnements, essais.
     var acces: String?, tirer: Bool?, sanslocal: Bool?, guides: String?, sanscredit: Bool?, difcote: Bool?, difesp: Bool?, difouvert: Bool?, difcoul: String?, difpan: Bool?, fusion: String?, fusionDer: String?, prici: Bool?
     /// Lignes du menu, détails de la discussion, copies de travail.
@@ -107,6 +107,8 @@ extension Chantier {
         guard let f = donnees.fils.first(where: { $0.id == id }) else { return }; let faire = { self.changer(id) { $0.epingle = f.epingle == true ? nil : true; $0.range = nil } }
         if f.epingle == true, aise.cepingle == true { demander(L("Désépingler cette discussion ?"), f.titre, oui: L("Désépingler")) { if $0 { faire() } } } else { faire() }
     }
+    /// Renomme un groupe, ou le défait si `n` est vide. Les discussions restent.
+    func renommerGroupe(_ g: String, _ k: UUID?, _ n: String?) { let m = n.map { String($0.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40)) }; if m == "" { return }; for f in donnees.fils where f.groupe == g && f.classeur == k { changer(f.id) { $0.groupe = m } } }
     func reporter(_ id: UUID, _ d: Date) {
         changer(id) { $0.revient = d }; if page == .fil(id) { accueillir() }; cotes.removeAll { $0 == id }
         annonce = L("La discussion reviendra \(Heures.dire(d))"); defaire = { [weak self] in self?.changer(id) { $0.revient = nil } }
@@ -116,6 +118,10 @@ extension Chantier {
         if let q = aise.reports { let l = Preferences.moments(q, de: d, matin: h).map { ($0.nom, $0.le) }; if !l.isEmpty { return l } }
         var l = [(L("Dans une heure"), d.addingTimeInterval(3600))]; if let s = c.date(bySettingHour: 18, minute: 0, second: 0, of: d), s > d.addingTimeInterval(3600) { l.append((L("Ce soir"), s)) }
         return l + [(L("Demain matin"), matin(1)), (L("Dans une semaine"), matin(7))]
+    }
+    /// Les mêmes, et l'heure où une limite d'abonnement atteinte se termine.
+    var reports: [(String, Date)] {
+        moments + Abonnement.allCases.compactMap { o in dehors.limites[o]?.l.filter { $0.pc >= 100 }.compactMap(\.fin).filter { $0 > Date() }.max().map { (L("Fin de la limite de \(o.nom)"), $0.addingTimeInterval(60)) } }
     }
     /// Les discussions reportées qui reviennent, celles à ranger, et celles à effacer. Une discussion épinglée, au travail ou qui attend un accord ne bouge pas.
     func entretenir(_ d: Date = Date()) {
@@ -198,7 +204,7 @@ struct GestesFil: View {
             Button(L("Nouveau groupe…")) { c.groupeNeuf = f.id }
             if f.groupe != nil { Button(L("Sortir du groupe")) { c.changer(f.id) { $0.groupe = nil } } }
         }
-        Menu(L("Reporter")) { ForEach(c.moments, id: \.0) { n, d in Button(n) { c.reporter(f.id, d) } } }
+        Menu(L("Reporter")) { ForEach(c.reports, id: \.0) { n, d in Button(n) { c.reporter(f.id, d) } } }
         Button(f.range == true ? L("Sortir des archives") : L("Archiver")) { c.ranger(f.id) }.disabled(c.occupe(f.id))
         Divider()
         Button(L("Copier un lien à partager")) { c.partager(f.id) }.disabled(f.messages.isEmpty)
@@ -235,9 +241,13 @@ struct FenetresConfort: ViewModifier {
         content
             .alert(L("Renommer la discussion"), isPresented: Binding { c.nomme != nil } set: { if !$0 { c.nomme = nil } }) { TextField(L("Nom"), text: $t); Button(L("Annuler"), role: .cancel) {}; Button(L("Renommer")) { [id = c.nomme] in if let id { c.renommer(id, t) } } }
             .alert(L("Nouveau groupe"), isPresented: Binding { c.groupeNeuf != nil } set: { if !$0 { c.groupeNeuf = nil } }) { TextField(L("Nom"), text: $t); Button(L("Annuler"), role: .cancel) {}; Button(L("Créer")) { [id = c.groupeNeuf] in let g = t.trimmingCharacters(in: .whitespacesAndNewlines); if let id, !g.isEmpty { c.changer(id) { $0.groupe = String(g.prefix(40)) } } } }
+            .alert(L("Groupe"), isPresented: Binding { c.groupeRegle != nil } set: { if !$0 { c.groupeRegle = nil } }) { [r = c.groupeRegle] in
+                TextField(L("Nom"), text: $t); Button(L("Renommer")) { if let r { c.renommerGroupe(r.g, r.k, t) } }; Button(L("Défaire le groupe")) { if let r { c.renommerGroupe(r.g, r.k, nil) } }; Button(L("Annuler"), role: .cancel) {}
+            } message: { Text(L("Les discussions restent, elles reprennent leur place dans le menu.")) }
+            .onChange(of: c.groupeRegle?.g) { if let r = c.groupeRegle { t = r.g } }
             .onChange(of: c.nomme) { if let n = c.nomme { t = c.donnees.fils.first { $0.id == n }?.titre ?? "" } }.onChange(of: c.groupeNeuf) { if c.groupeNeuf != nil { t = "" } }
             .sheet(isPresented: $c.palette) { ToutesCommandes() }.sheet(isPresented: $c.clone) { ClonerVue() }.sheet(isPresented: $c.legende) { LegendeSignes() }.sheet(item: $c.regle) { RegleProjet(p: $0) }.sheet(isPresented: $c.reprendVS) { ReprendreVS() }
-            .confirmationDialog(L("Reporter la discussion"), isPresented: Binding { c.reporte != nil } set: { if !$0 { c.reporte = nil } }) { [id = c.reporte] in ForEach(c.moments, id: \.0) { n, d in Button(n) { if let id { c.reporter(id, d) } } } }
+            .confirmationDialog(L("Reporter la discussion"), isPresented: Binding { c.reporte != nil } set: { if !$0 { c.reporte = nil } }) { [id = c.reporte] in ForEach(c.reports, id: \.0) { n, d in Button(n) { if let id { c.reporter(id, d) } } } }
             .onChange(of: c.aise.capglobal, initial: true) { c.veillerCapture() }.onChange(of: c.aise.sanscap) { c.veillerCapture() }.onChange(of: c.aise.touches) { c.veillerCapture() }
             .onChange(of: c.magasinVoulu) { c.renouvelerPages() }
             .onAppear { c.ecouterClavier(); let o = ouvrir; c.ouvrirFenetre = { o(value: $0) } }

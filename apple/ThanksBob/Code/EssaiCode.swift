@@ -124,6 +124,15 @@ enum EssaiCode {
             c.envoyer(Chantier.voulue, dans: a.id, suivre: true); await attendre(20) { c.cours.isEmpty }
             voir("la suite se recolle", c.fil?.messages.count == 2 && c.fil?.messages.last?.texte == "Le prix du panier se calcule dans total.js." && demande.contains("Continue this answer"), "\(c.fil?.messages.map(\.texte) ?? [])"); c.donnees.fils.removeAll { $0.id == a.id }; c.aller(f0.id)
         }
+        // En mode Auto, une IA en panne laisse sa place à une autre, et la réponse le dit.
+        let choisie = c.donnees.modele; c.donnees.modele = "auto"; nonisolated(unsafe) var premier = ""
+        c.transport = { q in
+            let t = String(decoding: q.httpBody ?? Data(), as: UTF8.self), m = t.range(of: #""model":"[^"]+""#, options: .regularExpression).map { String(t[$0]) } ?? ""; if premier.isEmpty { premier = m }
+            return m == premier ? (529, Data(#"{"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}"#.utf8)) : (200, sse(claude([#"{"type":"text_delta","text":"Une autre IA a pris la suite."}"#], fin: "end_turn")))
+        }
+        c.nouveau(p0.id); c.envoyer("Explique le prix"); await attendre(20) { c.cours.isEmpty }
+        if let a = c.fil, c.ias.filter({ $0.chez == .anthropic }).count > 1 { voir("une autre IA reprend en mode Auto", a.messages.count == 2 && a.messages.last?.choix?.rel != nil && a.messages.last?.panne != true, "\(premier) \(a.messages.last?.texte ?? "") \(a.messages.last?.modele ?? "")"); await photo("relais"); c.donnees.fils.removeAll { $0.id == a.id }; c.aller(f0.id) }
+        c.enPanne = [:]; c.donnees.modele = choisie
         // GitHub, joué.
         nonisolated(unsafe) var envoyes: [String] = []
         c.github.cleEssai = "ghp_" + String(repeating: "a", count: 36)
@@ -195,11 +204,13 @@ enum EssaiCode {
         await attendre(8) { !n.charge }; dire("page prête, \(c.pages.count) onglet, même page \(c.navigateur === n)")
         nonisolated(unsafe) var rendu = false; Task { await n.pointer(); rendu = true }; try? await Task.sleep(for: .milliseconds(700)); dire("choix lancé \(n.choisit) \(rendu) \(n.echec)")
         _ = try? await n.vue.evaluateJavaScript("(() => { const e = document.querySelector('h1') || document.body.firstElementChild, r = e.getBoundingClientRect(); e.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: r.left + 4, clientY: r.top + 4 })); })()")
-        await attendre(8) { recue != nil }; dire("choix fini \(n.choisit) \(rendu) \(n.echec)"); if n.choisit { Task { await n.pointer() } }; await attendre(3) { rendu }
+        await attendre(8) { n.element != nil }; let teinte = n.element?.style["color"] ?? ""; await n.regler("color", "#ff0000"); let mise = try? await n.vue.evaluateJavaScript("getComputedStyle(document.querySelector('h1') || document.body.firstElementChild).color") as? String
+        voir("réglage montré dans la page", mise == "rgb(255, 0, 0)" && n.ecarts["color"]?.apres == "#ff0000", "\(mise ?? "") \(teinte)"); await photo("design"); await n.demanderElement(); await attendre(8) { recue != nil }; voir("réglage joint", recue?.texte?.contains("→ #ff0000") == true); await n.annulerReglages()
+        voir("réglage annulé", (try? await n.vue.evaluateJavaScript("getComputedStyle(document.querySelector('h1') || document.body.firstElementChild).color") as? String) == teinte && n.ecarts.isEmpty, teinte); await n.quitterElement(); dire("choix fini \(n.choisit) \(rendu) \(n.echec)"); if n.choisit { Task { await n.pointer() } }; await attendre(3) { rendu }
         voir("élément choisi", recue?.texte?.contains("```html") == true && recue?.image != nil, recue?.texte ?? "rien"); await photo("element")
         _ = try? await n.vue.evaluateJavaScript("console.error('Panier introuvable')"); await attendre(3) { !n.erreurs.isEmpty }; let vu = await n.montrer(); voir("erreurs de la page", n.erreurs == ["Panier introuvable"] && vu.contains("Panier introuvable"), "\(n.erreurs)")
         let im = await n.photo(); voir("photo de la page", (im?.count ?? 0) > 1000)
-        n.dessine = true; n.traces = [.init(l: (0..<40).map { CGPoint(x: 80 + cos(Double($0) / 6) * 60, y: 70 + sin(Double($0) / 6) * 34) })]; await photo("dessin"); recue = nil; await n.joindreDessin(); voir("dessin joint", recue?.image != nil && !n.dessine)
+        n.dessine = true; n.traces = [.init(l: (0..<40).map { CGPoint(x: 80 + cos(Double($0) / 6) * 60, y: 70 + sin(Double($0) / 6) * 34) }), .init(l: [CGPoint(x: 60, y: 160), CGPoint(x: 200, y: 220)], o: .cadre, c: 0x1d2bff), .init(l: [CGPoint(x: 260, y: 200), CGPoint(x: 210, y: 150)], o: .fleche, c: 0x12b76a), .init(l: [CGPoint(x: 70, y: 240)], o: .mot, t: "Plus grand")]; await photo("dessin"); recue = nil; await n.joindreDessin(); voir("dessin joint", recue?.image != nil && !n.dessine)
         n.taille = .telephone; await attendre(8) { !n.charge }; await photo("telephone"); n.taille = .libre; n.erreurs = []
         // Une image part avec la demande, les outils de Bob aussi.
         c.donnees.regles = "Écris court."; c.transport = { q in corps = String(decoding: q.httpBody ?? Data(), as: UTF8.self); return (200, sse(claude([#"{"type":"text_delta","text":"Vu."}"#], fin: "end_turn"))) }
@@ -461,6 +472,7 @@ enum EssaiCode {
         c.aller(f.id); await c.relire(); var essai = Fil(projet: f.projet); essai.messages = [MessageCode(deMoi: true, texte: "Une autre demande")]; c.donnees.fils.append(essai)
         c.renommer(f.id, "Panier et TVA"); c.changer(f.id) { $0.epingle = true }; c.changer(essai.id) { $0.groupe = "Boutique" }; await photo("rangement")
         voir("discussion renommée", c.donnees.fils.first { $0.id == f.id }?.titre == "Panier et TVA" && c.groupes(nil) == ["Boutique"])
+        c.renommerGroupe("Boutique", nil, "Magasin"); let g1 = c.groupes(nil); c.renommerGroupe("Magasin", nil, nil); voir("groupe renommé, puis défait", g1 == ["Magasin"] && c.groupes(nil).isEmpty && c.filDe(essai.id) != nil, "\(g1)"); c.changer(essai.id) { $0.groupe = "Boutique" }
         func e() -> Fil { c.donnees.fils.first { $0.id == essai.id } ?? essai }
         c.ranger(essai.id); voir("archivée", !c.visible(e())); c.defaire?(); voir("archive annulée", c.visible(e()))
         c.reporter(essai.id, Date().addingTimeInterval(60)); voir("reportée", !c.visible(e())); c.entretenir(Date().addingTimeInterval(120)); voir("elle revient", c.visible(e()) && e().revient == nil)
