@@ -1191,6 +1191,8 @@ const reponse = async (c, extra = '', plus = false, secours = '', rel = null) =>
   redessiner(c);
   if (c.gh?.local) await atl.vider();
   const jalon = wb() && c.gh && !d.plan ? atl.relit.garder(c, d) : null;   // la demande part sans l'attendre ; l'ordinateur, lui, n'écrit rien avant (bureau/points.js)
+  // Un très gros dépôt : la réponse peut finir avant lui. Elle s'affiche sans l'attendre, et « Revenir ici » arrive quand il est prêt.
+  jalon?.then(() => { if (!d.pt || !S.chats.includes(c) || cours.has(c.id)) return; if (S.v !== 'chat' || S.conv !== c.id) return save(); const h = $('#log')?.scrollTop; draw(1); const l = $('#log'); if (l) l.scrollTop = h; });
   r.etat = L`J’ouvre l’IA…`;
   let prevu = 0, lit = 0, mot = 0, projet = null;
   const dire = t => { recu(); r.etat = t; if (c.prepa) return majPrepa(c, g); const e = zoneDe(c.id, '#etat'); if (e) e.textContent = t; };
@@ -1262,7 +1264,7 @@ const reponse = async (c, extra = '', plus = false, secours = '', rel = null) =>
     if (m) { console.error(e); if (!(decode && pageIci(g.t).debut) && !projet && g.t.trim()) g.pq = m; else { g.t = m; g.e = 1; } if (!x.serveur && !e.dit && deborde(e)) ap.echec(x); if (!sv && !d.w && !e.dit && !/HTTP|fetch/i.test(e.message)) g.l = plusLegere(x)?.id; if (!/^(web|projet)/.test(e.message) && !x.serveur && !x.cli) await moteur.fermer(); }
     else if (!g.t) g.t = L`Réponse arrêtée.`, g.e = 1;
   }
-  clearTimeout(prevu); clearInterval(veille); r.long = 0; await jalon;
+  clearTimeout(prevu); clearInterval(veille); r.long = 0;
   // Le début d'une réponse coupée reste, avec sa marque (`nf`) et la raison (`pq`) : rien de reçu n'est jeté.
   if (longue && !g.e && !g.pq && g.t.trim() && !s.signal.aborted) g.pq = L`La réponse était trop longue : elle s’est arrêtée avant la fin.`;
   if (g.e || !g.pq && !s.signal.aborted) delete g.nf;
