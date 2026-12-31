@@ -15,7 +15,11 @@ struct SigneVue: View {
     @MainActor private static func image(_ s: Signe) -> NSImage {
         if let i = images[s] { return i }; let i = NSImage(data: Data(s.svg.utf8)) ?? NSImage(); i.isTemplate = true; images[s] = i; return i
     }
-    private var couleur: Color { switch s.couleur { case "bleu": .blue; case "orange": .orange; case "vert": Palette.vert; case "rouge": Palette.rouge; case "violet": .purple; default: Palette.doux } }
+    /// Les teintes de GitHub (demande du propriétaire) : vert ouverte, violet réunie, rouge fermée, gris brouillon, jaune en attente.
+    private var couleur: Color {
+        let c = Palette.t.clair
+        return Palette.couleur(switch s.couleur { case "bleu": c ? 0x0969da : 0x58a6ff; case "orange": c ? 0x9a6700 : 0xd29922; case "vert": c ? 0x1a7f37 : 0x3fb950; case "rouge": c ? 0xcf222e : 0xf85149; case "violet": c ? 0x8250df : 0xa371f7; default: c ? 0x656d76 : 0x8b949e })
+    }
     var body: some View {
         Image(nsImage: Self.image(s)).resizable().renderingMode(.template).scaledToFit().foregroundStyle(couleur).frame(width: cote, height: cote)
             .rotationEffect(.degrees(tourne ? 360 : 0)).animation(tourne ? .linear(duration: 1.1).repeatForever(autoreverses: false) : nil, value: tourne)
