@@ -48059,7 +48059,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "30 Tagen"
+            "value": "30 Tage"
           }
         },
         "en": {
@@ -48089,7 +48089,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "30일 후"
+            "value": "30일"
           }
         }
       }
@@ -48100,7 +48100,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "90 Tagen"
+            "value": "90 Tage"
           }
         },
         "en": {
@@ -48130,7 +48130,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "90일 후"
+            "value": "90일"
           }
         }
       }
