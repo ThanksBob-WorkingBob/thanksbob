@@ -21,7 +21,7 @@ export const REMIS = ['besoin', 'nappli', 'aplat', 'ordre', 'encours', 'taille',
 /** Composants open source livrés avec l'application : nom, version, licence, fichier du texte. Les versions sont celles de docs/moteur/VERSIONS.md. */
 export const COMPOSANTS = [
   ['wllama (llama.cpp)', '4.1.0', 'MIT', 'moteur/LICENCE-wllama.txt'], ['PDF.js', '6.5.438', 'Apache 2.0', 'moteur/LICENCE-pdfjs.txt'], ['Tesseract.js', '7.0.0', 'Apache 2.0', 'moteur/LICENCE-tesseract.txt'],
-  ['fflate', '0.8.4', 'MIT', 'moteur/LICENCE-fflate.txt'], ['libheif', '1.23.7', 'LGPL 3.0', 'moteur/LICENCE-libheif.txt'], ['Atkinson Hyperlegible Next', '', 'SIL Open Font License 1.1', 'polices/OFL-atkinson.txt'], ['ONNX Runtime Web', '1.31.0', 'MIT', 'moteur/ecoute/LICENCE-onnxruntime.txt'], ['Parakeet TDT 0.6B v3 (NVIDIA)', '', 'CC BY 4.0', ''], ['Electron', '', 'MIT', '']];
+  ['fflate', '0.8.4', 'MIT', 'moteur/LICENCE-fflate.txt'], ['libheif', '1.23.7', 'LGPL 3.0', 'moteur/LICENCE-libheif.txt'], ['Atkinson Hyperlegible Next', '', 'SIL Open Font License 1.1', 'polices/OFL-atkinson.txt'], ['ONNX Runtime Web', '1.31.0', 'MIT', 'moteur/ecoute/LICENCE-onnxruntime.txt'], ['Parakeet TDT 0.6B v3 (NVIDIA)', '', 'CC BY 4.0', ''], ['Pocket TTS (Kyutai)', '', 'CC BY 4.0', ''], ['Phonon 31M (Gradium)', '', 'Apache 2.0', ''], ['Electron', '', 'MIT', '']];
 /** Tâches planifiées proposées en exemple. */
 export const EXEMPLES = () => [
   { n: L`Résumé du matin`, m: L`Résumez ce qui a changé dans ce projet depuis hier et proposez la suite.`, q: 'semaine', h: '09:00' },

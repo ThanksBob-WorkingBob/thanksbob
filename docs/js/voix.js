@@ -5,9 +5,8 @@
 import { L, REGION } from './langue.js';
 import { ic } from './images.js';
 import { esc, nu } from './texte.js';
-import { phrase } from './reglages.js';
 import { actionsVoix } from './actions-voix.js';
-import { attend as accord, Coupe, force as mesure, phrases, recit, vraie } from './voix-coupe.js';
+import { attend as accord, Coupe, force as mesure, recit, vraie } from './voix-coupe.js';
 
 const dessin = d => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const I = {
@@ -173,8 +172,8 @@ export const voixWb = (o, E) => {
       // Le texte d'un yap qui vient de finir s'écrit encore : le suivant attend son tour dans la même file.
       await ouvrir(); mode = m; pause = bob = pense = false; fil = m === 'appel' && E.S.v === 'chat' ? E.S.conv : null;
       if (barre.hidden) return arreter(true); peindre(); o.annoncer(m === 'appel' ? L`Bob vous écoute. Parlez, il répond quand vous vous arrêtez.` : L`Bob écoute. Parlez sans vous arrêter.`);
-      // La voix de l'ordinateur met un instant à donner sa liste : on la demande avant d'en avoir besoin.
-      try { speechSynthesis.getVoices(); } catch {}
+      // Une voix met un instant à se préparer : on la demande avant d'en avoir besoin.
+      if (m === 'appel') o.voixBob.chauffer(); try { speechSynthesis.getVoices(); } catch {}
     } catch (e) { console.error(e); fermer(); toast(o.ditMicro(e)); peindre(); } finally { ouvre = false; }
   };
   const arreter = panne => mode === 'appel' ? raccrocher() : mode === 'yap' ? finir(panne) : taire();
@@ -219,24 +218,10 @@ export const voixWb = (o, E) => {
   // ---------- La voix de Bob ----------
   let lecture = 0;
   const parler = async t => {
-    const n = ++lecture; bob = true; pause = false; peindre(); let muette = false;
-    const fini = () => n !== lecture;
-    try {
-      o.hush(); for (let i = 0; i < 10 && !speechSynthesis.getVoices().length; i++) await new Promise(ok => setTimeout(ok, 100));
-      muette = !speechSynthesis.getVoices().length;
-      for (const p of muette ? [] : phrases(t)) {
-        if (fini()) return;
-        // Certaines voix ne disent jamais qu'elles ont fini : passé un temps large, on continue.
-        const r = await new Promise(ok => {
-          const u = phrase(p, E.S); let s = 0; const h = setInterval(() => { if (!pause && (s += .5) > 6 + p.length * .16) fin('long'); if (fini()) fin('coupe'); }, 500), fin = x => { clearInterval(h); ok(x); };
-          u.onstart = u.onboundary = () => { battement = performance.now() / 1000; }; u.onend = () => fin(''); u.onerror = e => fin(/cancel|interrupt/.test(e.error) ? 'coupe' : 'panne'); speechSynthesis.speak(u);
-        });
-        if (r === 'long') o.hush(); if (r === 'panne') { muette = true; break; } if (r === 'coupe') break;
-      }
-    } catch (e) { console.error(e); muette = true; }
-    if (fini()) return; bob = false; if (muette) toast(L`La lecture à voix haute n’est pas disponible ici.`);
+    const n = ++lecture; bob = true; pause = false; peindre(); const r = await o.voixBob.lire(t, () => { battement = performance.now() / 1000; });
+    if (n !== lecture) return; bob = false; if (r === 'panne') toast(L`La lecture à voix haute n’est pas disponible ici.`);
   };
-  const taire = () => { lecture++; bob = false; pause = false; try { speechSynthesis.resume(); } catch {} o.hush(); if (mode === 'lit') mode = 'repos'; if (coupe) coupe.vider(); peindre(); };
+  const taire = () => { lecture++; bob = false; pause = false; o.hush(); if (mode === 'lit') mode = 'repos'; if (coupe) coupe.vider(); peindre(); };
   const raconter = () => {
     if (mode !== 'repos' || barre.hidden) return;
     const c = E.S.v === 'chat' && conv()?.ms.length ? conv() : E.S.chats.filter(c => c.who === E.S.cur && !c.ar && c.ms.length).sort((a, b) => (b.ts || 0) - (a.ts || 0))[0];
@@ -246,7 +231,7 @@ export const voixWb = (o, E) => {
 
   const FAIRE = {
     yap: () => commencer('yap'), fin: () => finir(), appel: () => commencer('appel'), raccroche: raccrocher, lire: raconter, boite: boiteYaps,
-    pause() { pause = !pause; if (mode === 'lit') speechSynthesis[pause ? 'pause' : 'resume'](); else if (pause) { const m = mode === 'yap' ? coupe.finir() : coupe.vider(); if (m) morceau(m); } peindre(); },
+    pause() { pause = !pause; if (mode === 'lit') o.voixBob.geler(pause); else if (pause) { const m = mode === 'yap' ? coupe.finir() : coupe.vider(); if (m) morceau(m); } peindre(); },
     coupe() { if (pense && !bob) { if (E.busy === fil) { arret = true; X.stop(); } else { tour++; pense = false; peindre(); } } else taire(); },
     sansvoix() { sansVoix = !sansVoix; peindre(); },
     reprendre(id) { const y = miens().find(y => y.id == id); if (!y) return; o.shut(); ecrire(y.t); $('#say')?.focus(); },

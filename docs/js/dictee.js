@@ -2,11 +2,11 @@
 import { L } from './langue.js';
 
 export const CODES = { french: 'fr', english: 'en', spanish: 'es', german: 'de', japanese: 'ja', korean: 'ko', italian: 'it', portuguese: 'pt', dutch: 'nl', polish: 'pl', ukrainian: 'uk', russian: 'ru', chinese: 'zh', arabic: 'ar', turkish: 'tr', hindi: 'hi' };
-/** Du son à 16 kHz en fichier WAV : tous les fournisseurs le lisent. */
-export function wav(son) {
+/** Du son en fichier WAV : tous les fournisseurs le lisent. */
+export function wav(son, taux = 16000) {
   const b = new ArrayBuffer(44 + son.length * 2), v = new DataView(b), m = (i, t) => [...t].forEach((c, j) => v.setUint8(i + j, c.charCodeAt(0)));
   m(0, 'RIFF'); v.setUint32(4, 36 + son.length * 2, true); m(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-  v.setUint32(24, 16000, true); v.setUint32(28, 32000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); m(36, 'data'); v.setUint32(40, son.length * 2, true);
+  v.setUint32(24, taux, true); v.setUint32(28, taux * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); m(36, 'data'); v.setUint32(40, son.length * 2, true);
   for (let i = 0; i < son.length; i++) { const x = Math.max(-1, Math.min(1, son[i])); v.setInt16(44 + i * 2, x < 0 ? x * 32768 : x * 32767, true); }
   return new Blob([b], { type: 'audio/wav' });
 }

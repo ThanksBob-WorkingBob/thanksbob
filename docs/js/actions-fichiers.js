@@ -8,7 +8,6 @@ import { Coupe, force } from './voix-coupe.js';
 import { microRate, parole, vraie } from './parole.js';
 import { entend } from './pro.js';
 import { bob } from './bob.js';
-import { phrase } from './reglages.js';
 import { dictionnaire, nettoyer, nu } from './texte.js';
 
 export const actionsFichiers = (o, E) => { const { $, alerter, besoin, btn, choisir, conv, D, dlg, draw, fixe, hush, mod, post, Reco, shut, start, toast, transcrire, dicter, moteurDic, enligne, tu, X } = o;
@@ -84,7 +83,11 @@ export const actionsFichiers = (o, E) => { const { $, alerter, besoin, btn, choi
   };
   const cote = () => { const n = o.wb() && +E.S.at?.img; return n || 1568; };   // réduite encore à l'envoi pour une IA de cet appareil (app.js)
   return {
-  hear(i, oral) { try { if (speechSynthesis.speaking) { conv().oral = false; return hush(); } const u = phrase(nu(conv().ms[i].t), E.S); const c = conv(); if (oral === true) u.onend = () => { if (c.oral && !E.busy && !D.open && E.S.v === 'chat' && E.S.conv === c.id) X.mic(c.a, true); }; u.onerror = e => { if (!/cancel|interrupt/.test(e.error)) toast(L`La lecture à voix haute n’est pas disponible ici.`); }; speechSynthesis.speak(u); } catch { toast(L`La lecture à voix haute n’est pas disponible ici.`); } },
+  async hear(i, oral) {
+    if (o.voixBob.parle()) { conv().oral = false; return hush(); }
+    const c = conv(), r = await o.voixBob.lire(nu(c.ms[i].t)); if (r === 'panne') toast(L`La lecture à voix haute n’est pas disponible ici.`);
+    if (!r && oral === true && c.oral && !E.busy && !D.open && E.S.v === 'chat' && E.S.conv === c.id) X.mic(c.a, true);
+  },
   parler() { if (!E.busy && !besoin()) X.mic('ask', true); },
   joindre() { shut(); choisir(); },
   photo() { shut(); choisir(true); },
