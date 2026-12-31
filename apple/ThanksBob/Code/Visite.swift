@@ -6,7 +6,7 @@ import SwiftUI
 // Elle va d'elle-même d'un écran à l'autre, puis revient à l'accueil. La même que docs/js/visite.js, avec ce que l'application Mac sait faire. Thanks Bob n'en a pas (demande du propriétaire).
 
 /// Un endroit que la visite peut éclairer.
-enum Repere: Int { case projet, accord, saisie, ajouter, ia, recherche, classeurs, panneau, terminal, usage, couleurs, prive, revoir }
+enum Repere: Int { case projet, accord, saisie, ajouter, ia, recherche, classeurs, panneau, terminal, usage, couleurs, prive, revoir, micro, github, rubrique }
 
 /// Où sont ces endroits, à l'instant même : une vue invisible posée derrière chacun donne sa place, même si la page défile.
 @MainActor
@@ -32,10 +32,10 @@ private struct MarqueVue: NSViewRepresentable {
     func makeNSView(context: Context) -> Reperes.Marque { let v = Reperes.Marque(); Reperes.noter(r, v); return v }
     func updateNSView(_ v: Reperes.Marque, context: Context) { Reperes.noter(r, v) }
 }
-extension View { func repere(_ r: Repere) -> some View { background { MarqueVue(r: r).accessibilityHidden(true) } } }
+extension View { func repere(_ r: Repere?) -> some View { background { if let r { MarqueVue(r: r).accessibilityHidden(true) } } } }
 
 struct EtapeVisite {
-    enum Ecran { case accueil, panneau, usage, reglages }
+    enum Ecran: Equatable { case accueil, panneau, usage, reglages, rubrique(Rubrique) }
     let chapitre: String, ecran: Ecran, repere: Repere?, titre: String, texte: String, pose: BobQuiMontre.Pose
 
     static var toutes: [EtapeVisite] {
@@ -45,18 +45,25 @@ struct EtapeVisite {
                 (.accueil, .projet, L("Choisissez votre dépôt"), L("C’est le dossier de votre Mac où se trouve votre code. Bob travaille dans ce dossier."), .cherche),
                 (.accueil, .accord, L("Gardez la main"), L("Bob demande votre accord avant d’écrire dans vos fichiers. Vous pouvez aussi le laisser écrire directement."), .calme),
                 (.accueil, .saisie, L("Dites ce que vous voulez"), L("Écrivez-le avec vos mots : une idée, une panne à réparer, une question. Inutile de parler comme un développeur."), .tape),
-                (.accueil, .ajouter, L("Montrez au lieu d’expliquer"), L("Un document ou un fichier de code : ajoutez-le à votre message."), .surprise),
+                (.accueil, .ajouter, L("Montrez au lieu d’expliquer"), L("Une photo d’écran, un fichier, une application reliée : ajoutez-les à votre message."), .surprise),
+                (.accueil, .micro, L("Parlez, Bob écoute"), L("Dictez votre message. Vous le relisez avant de l’envoyer."), .ecoute),
                 (.accueil, .ia, L("Choisissez l’IA"), L("Celle de ce Mac est gratuite. Reliez Claude ou GPT pour les gros travaux. Avec Auto, Bob prend la moins chère qui suffit."), .pense),
             ]),
             (L("Travailler avec Bob"), [
                 (.accueil, .recherche, L("Retrouvez vos discussions"), L("Elles se rangent toutes seules par classeur et par dépôt, juste en dessous. Cherchez un mot pour en retrouver une."), .ecoute),
                 (.panneau, .panneau, L("Regardez ce que Bob change"), L("Ce panneau montre les fichiers, chaque modification et votre site en direct. Vous pouvez toujours revenir en arrière."), .calme),
                 (.accueil, .terminal, L("Ouvrez le terminal"), L("Vos commandes, sans quitter Bob. Si l’une échoue, il peut la corriger."), .sabre),
-                (.usage, .usage, L("Surveillez vos dépenses"), L("Le coût estimé de chaque IA, par jour, par semaine ou par mois. Vous pouvez fixer une limite."), .court),
+                (.accueil, .github, L("Suivez vos pull requests"), L("Relisez-les et fusionnez-les ici, une fois GitHub relié. Les tickets sont juste à côté."), .court),
+                (.usage, .usage, L("Surveillez vos dépenses"), L("Le coût estimé de chaque IA, jour par jour, et les limites de vos abonnements."), .calme),
             ]),
             (L("À votre façon"), [
                 (.reglages, .couleurs, L("Changez de décor"), L("Clair, sombre, et plusieurs thèmes. Le changement se voit tout de suite."), .tourne),
-                (.reglages, .prive, L("Sachez où vont vos données"), L("Vos discussions restent sur ce Mac. Si vous reliez Claude ou GPT, vos messages et les fichiers utiles leur sont envoyés."), .dodo),
+                (.rubrique(.clavier), .rubrique, L("Allez plus vite au clavier"), L("Cherchez une action, cliquez sur son raccourci et choisissez vos touches."), .tape),
+                (.rubrique(.mcp), .rubrique, L("Donnez-lui des outils"), L("Avec les serveurs MCP, Bob se sert de vos autres applications. Vous choisissez lesquelles."), .calme),
+                (.rubrique(.taches), .rubrique, L("Planifiez ses tâches"), L("Un résumé le matin, des essais chaque soir : Bob s’en charge à l’heure dite, tant que l’application est ouverte."), .clin),
+                (.rubrique(.nuit), .rubrique, L("Dormez, Bob travaille"), L("Confiez un travail à une machine en ligne et fermez l’ordinateur. Le résultat vous attend au matin."), .dodo),
+                (.rubrique(.appareils), .rubrique, L("Voyez plus grand"), L("Téléphones simulés, machines à distance, partage de votre site : tout est dans ce groupe."), .joie),
+                (.reglages, .prive, L("Sachez où vont vos données"), L("Vos discussions restent sur ce Mac. Si vous reliez Claude ou GPT, vos messages et les fichiers utiles leur sont envoyés."), .calme),
                 (.reglages, .revoir, L("Un trou de mémoire ?"), L("La visite vous attend ici, dans les réglages."), .clin),
                 (.accueil, nil, L("À vous de jouer"), L("Ouvrez un dépôt et posez votre première question. Bob s’occupe du reste."), .joie),
             ]),
@@ -71,8 +78,8 @@ extension Chantier {
         let l = EtapeVisite.toutes
         guard let n, l.indices.contains(n) else { visite = nil; visitePanneau = false; donnees.visiteVue = true; page = .accueil; return }
         let e = l[n]; visitePanneau = e.ecran == .panneau
-        if e.ecran == .reglages { rubrique = e.repere == .prive ? .prive : e.repere == .revoir ? .propos : .apparence }
-        page = switch e.ecran { case .accueil, .panneau: .accueil; case .usage: .usage; case .reglages: .reglages }
+        if case .rubrique(let r) = e.ecran { rubrique = r } else if e.ecran == .reglages { rubrique = e.repere == .prive ? .prive : e.repere == .revoir ? .propos : .apparence }
+        page = switch e.ecran { case .accueil, .panneau: .accueil; case .usage: .usage; case .reglages, .rubrique: .reglages }
         visite = n
         if let r = e.repere { Task { try? await Task.sleep(for: .milliseconds(120)); Reperes.montrer(r) } }
         AccessibilityNotification.Announcement(e.titre + ". " + e.texte).post()

@@ -114103,6 +114103,662 @@
           }
         }
       }
+    },
+    "Une photo d’écran, un fichier, une application reliée : ajoutez-les à votre message.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Screenshot, eine Datei, eine verbundene App: Fügen Sie sie Ihrer Nachricht hinzu."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A screenshot, a file, a connected app: add them to your message."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una captura de pantalla, un archivo, una aplicación conectada: añádalos a su mensaje."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une photo d’écran, un fichier, une application reliée : ajoutez-les à votre message."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スクリーンショット、ファイル、連携したアプリをメッセージに追加できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스크린샷, 파일, 연결한 앱을 메시지에 추가하세요."
+          }
+        }
+      }
+    },
+    "Parlez, Bob écoute": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprechen Sie, Bob hört zu"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speak, Bob is listening"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hable, Bob escucha"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parlez, Bob écoute"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "話せば、Bobが聞きます"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "말하면 Bob이 듣습니다"
+          }
+        }
+      }
+    },
+    "Dictez votre message. Vous le relisez avant de l’envoyer.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diktieren Sie Ihre Nachricht. Vor dem Senden können Sie sie noch einmal lesen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dictate your message. You can read it over before sending."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dicte su mensaje. Puede releerlo antes de enviarlo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dictez votre message. Vous le relisez avant de l’envoyer."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メッセージを音声で入力できます。送る前に読み返せます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메시지를 음성으로 입력하세요. 보내기 전에 다시 읽어 볼 수 있습니다."
+          }
+        }
+      }
+    },
+    "Suivez vos pull requests": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Behalten Sie Ihre Pull Requests im Blick"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow your pull requests"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siga sus pull requests"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suivez vos pull requests"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プルリクエストを追う"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "풀 리퀘스트 확인하기"
+          }
+        }
+      }
+    },
+    "Relisez-les et fusionnez-les ici, une fois GitHub relié. Les tickets sont juste à côté.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prüfen und mergen Sie sie hier, sobald GitHub verbunden ist. Die Tickets sind gleich daneben."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review and merge them here once GitHub is connected. Issues are right next to them."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revíselos y fusiónelos aquí, una vez conectado GitHub. Los tickets están justo al lado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relisez-les et fusionnez-les ici, une fois GitHub relié. Les tickets sont juste à côté."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHubを連携すると、ここで確認してマージできます。チケットはすぐ隣です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub를 연결하면 여기서 검토하고 병합할 수 있습니다. 이슈는 바로 옆에 있습니다."
+          }
+        }
+      }
+    },
+    "Le coût estimé de chaque IA, jour par jour, et les limites de vos abonnements.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die geschätzten Kosten jeder KI, Tag für Tag, und die Limits Ihrer Abonnements."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The estimated cost of each AI, day by day, and the limits of your subscriptions."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El coste estimado de cada IA, día a día, y los límites de sus suscripciones."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le coût estimé de chaque IA, jour par jour, et les limites de vos abonnements."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AIごとの推定費用を日ごとに、サブスクリプションの上限も見られます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI별 예상 비용을 날짜별로, 구독 한도도 함께 볼 수 있습니다."
+          }
+        }
+      }
+    },
+    "Allez plus vite au clavier": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schneller mit der Tastatur"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go faster with the keyboard"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vaya más rápido con el teclado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allez plus vite au clavier"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーボードでもっと速く"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "키보드로 더 빠르게"
+          }
+        }
+      }
+    },
+    "Cherchez une action, cliquez sur son raccourci et choisissez vos touches.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suchen Sie eine Aktion, klicken Sie auf ihr Kürzel und wählen Sie Ihre Tasten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search for an action, click its shortcut and choose your keys."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Busque una acción, haga clic en su atajo y elija sus teclas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cherchez une action, cliquez sur son raccourci et choisissez vos touches."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "操作を検索し、ショートカットをクリックして好きなキーを選びます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "동작을 검색하고 단축키를 클릭해 원하는 키를 고르세요."
+          }
+        }
+      }
+    },
+    "Donnez-lui des outils": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geben Sie ihm Werkzeug"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give him tools"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dele herramientas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Donnez-lui des outils"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ツールを渡す"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "도구 주기"
+          }
+        }
+      }
+    },
+    "Avec les serveurs MCP, Bob se sert de vos autres applications. Vous choisissez lesquelles.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit MCP-Servern nutzt Bob Ihre anderen Apps. Sie entscheiden, welche."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With MCP servers, Bob uses your other apps. You choose which ones."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con los servidores MCP, Bob utiliza sus otras aplicaciones. Usted elige cuáles."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avec les serveurs MCP, Bob se sert de vos autres applications. Vous choisissez lesquelles."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MCPサーバーを使うと、Bobがほかのアプリも使えます。どれを使うかはあなたが選びます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MCP 서버로 Bob이 다른 앱을 사용합니다. 어떤 앱인지는 직접 고릅니다."
+          }
+        }
+      }
+    },
+    "Planifiez ses tâches": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planen Sie seine Aufgaben"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schedule his tasks"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Programe sus tareas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planifiez ses tâches"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "タスクを予約する"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "작업 예약하기"
+          }
+        }
+      }
+    },
+    "Un résumé le matin, des essais chaque soir : Bob s’en charge à l’heure dite, tant que l’application est ouverte.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morgens eine Zusammenfassung, abends Tests: Bob erledigt es pünktlich, solange die App geöffnet ist."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A summary in the morning, tests every evening: Bob handles it on time, as long as the app is open."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un resumen por la mañana, pruebas cada noche: Bob se encarga a la hora fijada, mientras la aplicación esté abierta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un résumé le matin, des essais chaque soir : Bob s’en charge à l’heure dite, tant que l’application est ouverte."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "朝のまとめ、毎晩のテスト。アプリが開いていれば、Bobが時間どおりに行います。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아침 요약, 매일 저녁 테스트. 앱이 열려 있으면 Bob이 제시간에 처리합니다."
+          }
+        }
+      }
+    },
+    "Dormez, Bob travaille": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schlafen Sie, Bob arbeitet"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep while Bob works"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duerma, Bob trabaja"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dormez, Bob travaille"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "おやすみの間もBobは働きます"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "주무세요, Bob이 일합니다"
+          }
+        }
+      }
+    },
+    "Confiez un travail à une machine en ligne et fermez l’ordinateur. Le résultat vous attend au matin.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übergeben Sie eine Arbeit an einen Online-Rechner und klappen Sie den Computer zu. Am Morgen wartet das Ergebnis."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hand a job to an online machine and close your computer. The result is waiting in the morning."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confíe un trabajo a una máquina en línea y cierre el ordenador. El resultado le espera por la mañana."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confiez un travail à une machine en ligne et fermez l’ordinateur. Le résultat vous attend au matin."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オンラインのマシンに仕事を任せて、パソコンを閉じてください。朝には結果が待っています。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "온라인 컴퓨터에 작업을 맡기고 컴퓨터를 닫으세요. 아침이면 결과가 기다립니다."
+          }
+        }
+      }
+    },
+    "Voyez plus grand": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denken Sie größer"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Think bigger"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Piense en grande"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voyez plus grand"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "もっと大きく"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "더 크게"
+          }
+        }
+      }
+    },
+    "Téléphones simulés, machines à distance, partage de votre site : tout est dans ce groupe.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulierte Telefone, entfernte Rechner, Ihre Website teilen: Alles steckt in dieser Gruppe."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulated phones, remote machines, sharing your site: it’s all in this group."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teléfonos simulados, máquinas remotas, compartir su sitio: todo está en este grupo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléphones simulés, machines à distance, partage de votre site : tout est dans ce groupe."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スマートフォンのシミュレーター、リモートマシン、サイトの共有。すべてこのグループにあります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "가상 휴대전화, 원격 컴퓨터, 사이트 공유까지 모두 이 그룹에 있습니다."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

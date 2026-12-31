@@ -145,7 +145,7 @@ private struct Cote: View {
             let non = c.aise.sansnav ?? []
             if !non.contains("dossier") { LigneMenu("plus", L("Ouvrir un dossier")) { c.ouvrirDossier() } }
             if !non.contains("projets") { LigneMenu("shippingbox", L("Dépôts"), choisie: c.page == .projets) { c.page = .projets } }
-            if !non.contains("github") { LigneMenu("arrow.triangle.pull", "GitHub", choisie: c.page == .github) { c.page = .github } }
+            if !non.contains("github") { LigneMenu("arrow.triangle.pull", "GitHub", choisie: c.page == .github) { c.page = .github }.repere(.github) }
             if !non.contains("outils") { LigneMenu("wrench.and.screwdriver", L("Outils de Bob"), choisie: c.page == .outils) { c.page = .outils } }
             ScrollView {
                 VStack(alignment: .leading, spacing: 2) {
@@ -555,7 +555,7 @@ private struct Saisie: View {
                     Menu { ForEach(Mode.allCases, id: \.self) { m in Button { poser(m) } label: { Label(m.dit, systemImage: m.image) } } } label: { Label(mode.nom, systemImage: mode.image).labelStyle(Serre(oui: serre)) }.menuStyle(.button).buttonStyle(Second()).fixedSize().help(L("Mode suivant : ⇧ Tab"))
                     Spacer()
                     // La barre de voix a déjà le micro.
-                    if c.donnees.voix?.barre == false, fil?.id == c.fil?.id { let y = Voix.commune.moment == .yap; Bouton(y ? "mic.fill" : "mic", y ? L("J’ai fini") : L("Parler sans s’arrêter"), actif: y) { Voix.commune.dicter() } }
+                    if c.donnees.voix?.barre == false, fil?.id == c.fil?.id { let y = Voix.commune.moment == .yap; Bouton(y ? "mic.fill" : "mic", y ? L("J’ai fini") : L("Parler sans s’arrêter"), actif: y) { Voix.commune.dicter() }.repere(.micro) }
                     Button { if c.ias.isEmpty { c.relier = .anthropic } else { choixIA = true } } label: {
                         HStack(spacing: 7) {
                             if c.auto { Image(systemName: "wand.and.sparkles"); Text(L("Auto")) } else if let x = c.ia { LogoIA(nom: x.nom, cote: 22); if c.cotes.isEmpty { Text(x.nom).lineLimit(1) }; if !serre, let a = x.api, !Prix.efforts(a).isEmpty { Text(c.effort(x).nom).foregroundStyle(Palette.doux) } } else { Text(L("Choisir une IA")) }

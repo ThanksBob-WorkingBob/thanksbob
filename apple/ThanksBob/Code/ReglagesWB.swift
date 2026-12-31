@@ -60,7 +60,7 @@ struct ReglagesWB: View {
                             let l = g.l.filter(montree)
                             if !l.isEmpty {
                                 if !g.nom.isEmpty { Text(g.nom).font(.wb(size: 12, weight: .medium)).foregroundStyle(Palette.doux).padding(.leading, 10).padding(.top, 10) }
-                                ForEach(l, id: \.self) { r in LigneMenu(r.image, r.nom, choisie: c.rubrique == r) { c.rubrique = r } }
+                                ForEach(l, id: \.self) { r in LigneMenu(r.image, r.nom, choisie: c.rubrique == r) { c.rubrique = r }.repere(c.rubrique == r ? .rubrique : nil) }
                             }
                         }
                     }
