@@ -110,7 +110,7 @@ struct AgentVue: View {
             Zone(vide: L("Exemple : lance les essais et corrige ce qui échoue."), t: $a.message, haut: 120)
             Picker(L("Dépôt"), selection: $a.projet) { Text(L("Sans dépôt")).tag(UUID?.none); ForEach(l) { Text($0.nom).tag(Optional($0.id)) } }
             if l.contains(where: { $0.id == a.projet }) { Toggle(L("Dans un worktree neuf"), isOn: $a.copie).toggleStyle(.checkbox) }
-            if !c.classeurs.isEmpty { Picker(L("Classeur"), selection: $a.classeur) { Text(L("Sans classeur")).tag(UUID?.none); ForEach(c.classeurs) { Text($0.nom).tag(Optional($0.id)) } } }
+            if !c.actifs.isEmpty { Picker(L("Classeur"), selection: $a.classeur) { Text(L("Sans classeur")).tag(UUID?.none); ForEach(c.actifs) { Text($0.nom).tag(Optional($0.id)) } } }
             Picker(L("Quand"), selection: $a.rythme) { Text(L("Tous les jours")).tag(Tache.Rythme.jour); Text(L("Du lundi au vendredi")).tag(Tache.Rythme.semaine); Text(L("Toutes les semaines")).tag(Tache.Rythme.hebdo); Text(L("Toutes les quelques heures")).tag(Tache.Rythme.heures); Text(L("Une seule fois")).tag(Tache.Rythme.une); Text(L("Seulement quand je le lance")).tag(Tache.Rythme.main) }
             if a.rythme == .hebdo { Picker(L("Jour"), selection: $a.jour) { ForEach([1, 2, 3, 4, 5, 6, 0], id: \.self) { Text(Chantier.jourDe($0)).tag($0) } } }
             if a.rythme == .heures { Stepper(L("Toutes les \(String(a.toutes)) heures"), value: $a.toutes, in: 1...168) } else if a.rythme != .main { DatePicker(L("Heure de départ"), selection: quand, displayedComponents: .hourAndMinute) }

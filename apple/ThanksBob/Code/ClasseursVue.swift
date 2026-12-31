@@ -196,6 +196,7 @@ struct ClasseurVue: View {
             LabeledContent(L("Collection")) { Menu(k.collection ?? L("Aucune")) { ChoixCollection(k: k) }.fixedSize() }
             Toggle(L("Épingler en haut du menu"), isOn: Binding { k.epingle == true } set: { v in c.changerClasseur(k.id) { $0.epingle = v ? true : nil } }).toggleStyle(.switch)
             if c.compte.copie != nil { VStack(alignment: .leading, spacing: 4) { Button(L("Ne plus suivre sur cet appareil")) { c.nePlusSuivre(k) }.buttonStyle(Second()); gris(L("Le classeur reste sur vos autres appareils.")).font(.callout) } }
+            Button(k.archive == true ? L("Remettre dans le menu") : L("Archiver le classeur")) { c.archiver(k) }.buttonStyle(Second())
             Button(L("Supprimer le classeur"), role: .destructive) { c.supprimerClasseur(k.id) }.buttonStyle(Second())
         }.padding(8) }
     }
@@ -218,6 +219,22 @@ struct FeuillesClasseur: View {
         case .recu(let id): if let x = c.filDe(id) { RecuVue(f: x) }
         case .depot(let id): if let k = c.classeur(id) { DepotVue(k: k) }
         case .collection(let id): MotVue(titre: L("Nouvelle collection"), dit: L("Une collection réunit des classeurs : par client, ou pour séparer le travail de la vie privée."), nom: L("Nom"), oui: L("Créer")) { t in c.changerClasseur(id) { $0.collection = String(t.prefix(40)) } }
+        case .nomCollection(let n): MotVue(titre: L("Renommer la collection"), dit: "", nom: L("Nom"), oui: L("Enregistrer"), t: n) { c.renommerCollection(n, $0) }
+        case .supprimer(let id):
+            if let k = c.classeur(id) {
+                let n = c.donnees.fils.count { $0.classeur == id && $0.essaiDe == nil && !$0.messages.isEmpty }
+                ChoixVue(titre: L("Supprimer \(k.nom) ?"), dit: L("Ses instructions, ses souvenirs et ses fichiers de référence s’en vont avec lui.") + " " + L("Vos dossiers ne changent pas."), l: n == 0 ? [.init(L("Supprimer"), true) { c.supprimer(k, discussions: false) }] : [
+                    .init(n > 1 ? L("Garder ses \(String(n)) discussions") : L("Garder sa discussion")) { c.supprimer(k, discussions: false) }, .init(n > 1 ? L("Supprimer aussi ses \(String(n)) discussions") : L("Supprimer aussi sa discussion"), true) { c.supprimer(k, discussions: true) }])
+            }
+        case .oterCollection(let x):
+            let l = c.classeurs.filter { $0.collection == x }, ids = Set(l.map(\.id)), n = c.donnees.fils.count { $0.classeur.map(ids.contains) == true && !$0.messages.isEmpty }
+            ChoixVue(titre: L("Supprimer la collection \(x) ?"), dit: L("Choisissez ce qui part avec elle. Vos dossiers ne changent pas."), l: [.init(l.count > 1 ? L("Garder ses \(String(l.count)) classeurs") : L("Garder son classeur")) { c.supprimerCollection(x, .rien) }, .init(n > 0 ? L("Supprimer ses classeurs, garder leurs discussions") : L("Supprimer aussi ses classeurs"), n == 0) { c.supprimerCollection(x, .classeurs) }] + (n > 0 ? [.init(L("Tout supprimer, discussions comprises"), true) { c.supprimerCollection(x, .tout) }] : []))
+        case .retirerDepot(let id):
+            if let p = c.projet(id) {
+                let n = c.duDepot(p).count
+                ChoixVue(titre: L("Retirer \(p.nom) du menu ?"), dit: L("Aucun fichier de votre ordinateur n’est effacé."), l: [.init(n > 1 ? L("Archiver ses \(String(n)) discussions") : L("Archiver sa discussion")) { c.retirerDuMenu(p, supprimer: false) }, .init(n > 1 ? L("Supprimer ses \(String(n)) discussions") : L("Supprimer sa discussion"), true) { c.retirerDuMenu(p, supprimer: true) }])
+            }
+        case .versClasseur(let id): if let p = c.projet(id) { VersClasseurVue(p: p) }
         case .instruction(let id, let i, let propose):
             let k = c.classeur(id), l = propose ? k?.propositions?.map(\.t) : k?.instructions, t = i.flatMap { l?.indices.contains($0) == true ? l?[$0] : nil }
             MotVue(titre: i == nil ? L("Instruction") : L("Modifier l’instruction"), dit: "", nom: L("Par exemple : les prix sont en euros, taxes comprises"), oui: L("Enregistrer"), t: t ?? "", long: true) { n in
@@ -279,9 +296,9 @@ private struct DeplacerVue: View {
         let ici = f?.classeur ?? (f == nil ? c.classeurNeuf : nil)
         Feuille(f == nil ? L("Mettre dans un classeur") : L("Déplacer vers…"), large: 420) {
             Text(L("La discussion suit ; les fichiers restent dans leur dépôt.")).foregroundStyle(Palette.doux)
-            if c.classeurs.count > 6 { TextField(L("Rechercher un classeur"), text: $q).textFieldStyle(.plain).padding(.horizontal, 12).frame(height: 34).cadre(Palette.champ) }
+            if c.actifs.count > 6 { TextField(L("Rechercher un classeur"), text: $q).textFieldStyle(.plain).padding(.horizontal, 12).frame(height: 34).cadre(Palette.champ) }
             ScrollView { VStack(spacing: 2) {
-                ForEach(c.classeurs.filter { q.isEmpty || $0.nom.localizedStandardContains(q) }) { k in LigneClasseur(k: k, choisie: k.id == ici) { aller(k.id) } }
+                ForEach(c.actifs.filter { q.isEmpty || $0.nom.localizedStandardContains(q) }) { k in LigneClasseur(k: k, choisie: k.id == ici) { aller(k.id) } }
                 LigneMenu("tray", L("Sans classeur"), choisie: ici == nil) { aller(nil) }
                 LigneMenu("plus", L("Nouveau classeur")) { let d = f.flatMap { c.projet($0.projet) }.map { c.souche($0) }; c.feuilleClasseur = .identite(nil, depot: d?.sans == true ? nil : d?.id, fil: f?.id) }
             } }.frame(maxHeight: 340)
@@ -364,6 +381,29 @@ private struct TravailVue: View {
     }
 }
 /// Une question à une seule réponse écrite.
+/// Une question à plusieurs réponses, une par ligne.
+private struct ChoixVue: View {
+    struct Un: Identifiable { let id = UUID(), t: String, danger: Bool, f: () -> Void; init(_ t: String, _ danger: Bool = false, _ f: @escaping () -> Void) { self.t = t; self.danger = danger; self.f = f } }
+    @Environment(\.dismiss) private var fermer
+    let titre: String, dit: String, l: [Un]
+    var body: some View {
+        Feuille(titre, large: 440) {
+            Text(dit).foregroundStyle(Palette.doux).fixedSize(horizontal: false, vertical: true)
+            ForEach(l) { x in Button { fermer(); x.f() } label: { Text(x.t).foregroundStyle(x.danger ? Palette.rouge : Palette.encre).frame(maxWidth: .infinity) }.buttonStyle(Second()) }
+        } bas: { Button(L("Annuler")) { fermer() }.buttonStyle(Second()).keyboardShortcut(.cancelAction) }
+    }
+}
+private struct VersClasseurVue: View {
+    @Environment(Chantier.self) private var c
+    @Environment(\.dismiss) private var fermer
+    let p: Projet
+    var body: some View {
+        Feuille(L("Ranger dans un classeur"), large: 440) {
+            ScrollView { VStack(spacing: 2) { ForEach(c.actifs) { k in LigneClasseur(k: k) { fermer(); c.rejoindre(p, k) } } } }.frame(maxHeight: 320)
+            Text(L("Le dépôt rejoint le classeur avec ses discussions ; les fichiers restent où ils sont.")).foregroundStyle(Palette.doux).fixedSize(horizontal: false, vertical: true)
+        } bas: { Button(L("Annuler")) { fermer() }.buttonStyle(Second()).keyboardShortcut(.cancelAction) }
+    }
+}
 private struct MotVue: View {
     @Environment(\.dismiss) private var fermer
     let titre: String, dit: String, nom: String, oui: String; var long = false; let ok: (String) -> Void

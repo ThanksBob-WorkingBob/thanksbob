@@ -6074,5 +6074,243 @@
   "Ein Agent wiederholt eine Anfrage von selbst, zur gewählten Zeit oder wenn Sie ihn starten, in einem neuen Chat. Er läuft, solange Working Bob geöffnet ist; ein verpasster Start wird beim nächsten Öffnen nachgeholt. Sie erstellen und starten ihn auch aus einem Chat, dem Menü „/“, mit ⌘ K oder per Stimme.",
   "エージェントは、選んだ時刻に、または実行したときに、新しい会話で依頼を自動で繰り返します。Working Bob が開いている間に動き、逃した実行は次に開いたときに行われます。会話、「/」メニュー、⌘ K、音声からも作成と実行ができます。",
   "에이전트는 선택한 시간에 또는 직접 실행할 때 새 대화에서 요청을 스스로 반복합니다. Working Bob이 열려 있는 동안 작동하며, 놓친 실행은 다음에 열 때 처리됩니다. 대화, ‘/’ 메뉴, ⌘ K 또는 음성으로도 만들고 실행할 수 있습니다."
+ ],
+ "Classeur remis dans le menu": [
+  "Binder put back in the menu",
+  "Archivador devuelto al menú",
+  "Mappe wieder im Menü",
+  "バインダーをメニューに戻しました",
+  "바인더를 메뉴로 되돌렸습니다"
+ ],
+ "Classeur archivé": [
+  "Binder archived",
+  "Archivador archivado",
+  "Mappe archiviert",
+  "バインダーをアーカイブしました",
+  "바인더를 보관했습니다"
+ ],
+ "Collection supprimée. Les classeurs partagés restent.": [
+  "Collection deleted. Shared binders stay.",
+  "Colección eliminada. Los archivadores compartidos se quedan.",
+  "Sammlung gelöscht. Geteilte Mappen bleiben.",
+  "コレクションを削除しました。共有バインダーは残ります。",
+  "컬렉션을 삭제했습니다. 공유된 바인더는 남습니다."
+ ],
+ "Collection supprimée": [
+  "Collection deleted",
+  "Colección eliminada",
+  "Sammlung gelöscht",
+  "コレクションを削除しました",
+  "컬렉션을 삭제했습니다"
+ ],
+ "Rangé dans %@": [
+  "Put in %1$@",
+  "Guardado en %1$@",
+  "In %1$@ abgelegt",
+  "「%1$@」に入れました",
+  "%1$@에 넣었습니다"
+ ],
+ "Discussions supprimées": [
+  "Chats deleted",
+  "Conversaciones eliminadas",
+  "Gespräche gelöscht",
+  "会話を削除しました",
+  "대화를 삭제했습니다"
+ ],
+ "Discussions archivées": [
+  "Chats archived",
+  "Conversaciones archivadas",
+  "Gespräche archiviert",
+  "会話をアーカイブしました",
+  "대화를 보관했습니다"
+ ],
+ "Remettre dans le menu": [
+  "Put back in the menu",
+  "Devolver al menú",
+  "Zurück ins Menü",
+  "メニューに戻す",
+  "메뉴로 되돌리기"
+ ],
+ "Archiver le classeur": [
+  "Archive the binder",
+  "Archivar el archivador",
+  "Mappe archivieren",
+  "バインダーをアーカイブ",
+  "바인더 보관"
+ ],
+ "Renommer la collection": [
+  "Rename the collection",
+  "Renombrar la colección",
+  "Sammlung umbenennen",
+  "コレクションの名前を変更",
+  "컬렉션 이름 바꾸기"
+ ],
+ "Garder ses %@ discussions": [
+  "Keep its %1$@ chats",
+  "Conservar sus %1$@ conversaciones",
+  "Ihre %1$@ Gespräche behalten",
+  "%1$@件の会話を残す",
+  "대화 %1$@개 유지"
+ ],
+ "Garder sa discussion": [
+  "Keep its chat",
+  "Conservar su conversación",
+  "Ihr Gespräch behalten",
+  "会話を残す",
+  "대화 유지"
+ ],
+ "Supprimer aussi ses %@ discussions": [
+  "Also delete its %1$@ chats",
+  "Eliminar también sus %1$@ conversaciones",
+  "Auch ihre %1$@ Gespräche löschen",
+  "%1$@件の会話も削除",
+  "대화 %1$@개도 삭제"
+ ],
+ "Supprimer aussi sa discussion": [
+  "Also delete its chat",
+  "Eliminar también su conversación",
+  "Auch ihr Gespräch löschen",
+  "会話も削除",
+  "대화도 삭제"
+ ],
+ "Supprimer la collection %@ ?": [
+  "Delete the collection %1$@?",
+  "¿Eliminar la colección %1$@?",
+  "Sammlung %1$@ löschen?",
+  "コレクション「%1$@」を削除しますか？",
+  "컬렉션 %1$@을(를) 삭제할까요?"
+ ],
+ "Choisissez ce qui part avec elle. Vos dossiers ne changent pas.": [
+  "Choose what goes with it. Your folders do not change.",
+  "Elija qué se va con ella. Sus carpetas no cambian.",
+  "Wählen Sie, was mit ihr verschwindet. Ihre Ordner ändern sich nicht.",
+  "一緒に削除するものを選んでください。フォルダーは変わりません。",
+  "함께 삭제할 항목을 선택하세요. 폴더는 바뀌지 않습니다."
+ ],
+ "Garder ses %@ classeurs": [
+  "Keep its %1$@ binders",
+  "Conservar sus %1$@ archivadores",
+  "Ihre %1$@ Mappen behalten",
+  "%1$@個のバインダーを残す",
+  "바인더 %1$@개 유지"
+ ],
+ "Garder son classeur": [
+  "Keep its binder",
+  "Conservar su archivador",
+  "Ihre Mappe behalten",
+  "バインダーを残す",
+  "바인더 유지"
+ ],
+ "Supprimer ses classeurs, garder leurs discussions": [
+  "Delete its binders, keep their chats",
+  "Eliminar sus archivadores, conservar sus conversaciones",
+  "Ihre Mappen löschen, deren Gespräche behalten",
+  "バインダーを削除し、会話は残す",
+  "바인더는 삭제하고 대화는 유지"
+ ],
+ "Supprimer aussi ses classeurs": [
+  "Also delete its binders",
+  "Eliminar también sus archivadores",
+  "Auch ihre Mappen löschen",
+  "バインダーも削除",
+  "바인더도 삭제"
+ ],
+ "Tout supprimer, discussions comprises": [
+  "Delete everything, chats included",
+  "Eliminar todo, conversaciones incluidas",
+  "Alles löschen, auch die Gespräche",
+  "会話も含めてすべて削除",
+  "대화까지 모두 삭제"
+ ],
+ "Retirer %@ du menu ?": [
+  "Remove %1$@ from the menu?",
+  "¿Quitar %1$@ del menú?",
+  "%1$@ aus dem Menü entfernen?",
+  "「%1$@」をメニューから外しますか？",
+  "%1$@을(를) 메뉴에서 뺄까요?"
+ ],
+ "Aucun fichier de votre ordinateur n’est effacé.": [
+  "No file on your computer is deleted.",
+  "No se borra ningún archivo de su ordenador.",
+  "Keine Datei auf Ihrem Computer wird gelöscht.",
+  "コンピューター上のファイルは削除されません。",
+  "컴퓨터의 파일은 삭제되지 않습니다."
+ ],
+ "Archiver ses %@ discussions": [
+  "Archive its %1$@ chats",
+  "Archivar sus %1$@ conversaciones",
+  "Seine %1$@ Gespräche archivieren",
+  "%1$@件の会話をアーカイブ",
+  "대화 %1$@개 보관"
+ ],
+ "Archiver sa discussion": [
+  "Archive its chat",
+  "Archivar su conversación",
+  "Sein Gespräch archivieren",
+  "会話をアーカイブ",
+  "대화 보관"
+ ],
+ "Supprimer ses %@ discussions": [
+  "Delete its %1$@ chats",
+  "Eliminar sus %1$@ conversaciones",
+  "Seine %1$@ Gespräche löschen",
+  "%1$@件の会話を削除",
+  "대화 %1$@개 삭제"
+ ],
+ "Supprimer sa discussion": [
+  "Delete its chat",
+  "Eliminar su conversación",
+  "Sein Gespräch löschen",
+  "会話を削除",
+  "대화 삭제"
+ ],
+ "Ranger dans un classeur": [
+  "Put in a binder",
+  "Guardar en un archivador",
+  "In eine Mappe legen",
+  "バインダーに入れる",
+  "바인더에 넣기"
+ ],
+ "Le dépôt rejoint le classeur avec ses discussions ; les fichiers restent où ils sont.": [
+  "The repository joins the binder with its chats; the files stay where they are.",
+  "El repositorio entra en el archivador con sus conversaciones; los archivos se quedan donde están.",
+  "Das Repository kommt mit seinen Gesprächen in die Mappe; die Dateien bleiben, wo sie sind.",
+  "リポジトリは会話と一緒にバインダーに入ります。ファイルは元の場所のままです。",
+  "저장소가 대화와 함께 바인더에 들어갑니다. 파일은 그대로 있습니다."
+ ],
+ "Options de la collection %@": [
+  "Options for the collection %1$@",
+  "Opciones de la colección %1$@",
+  "Optionen der Sammlung %1$@",
+  "コレクション「%1$@」のオプション",
+  "컬렉션 %1$@ 옵션"
+ ],
+ "Supprimer la collection": [
+  "Delete the collection",
+  "Eliminar la colección",
+  "Sammlung löschen",
+  "コレクションを削除",
+  "컬렉션 삭제"
+ ],
+ "En faire un classeur": [
+  "Make it a binder",
+  "Convertir en archivador",
+  "Eine Mappe daraus machen",
+  "バインダーにする",
+  "바인더로 만들기"
+ ],
+ "Retirer du menu": [
+  "Remove from the menu",
+  "Quitar del menú",
+  "Aus dem Menü entfernen",
+  "メニューから外す",
+  "메뉴에서 빼기"
+ ],
+ "Options du dépôt %@": [
+  "Options for the repository %1$@",
+  "Opciones del repositorio %1$@",
+  "Optionen des Repositorys %1$@",
+  "リポジトリ「%1$@」のオプション",
+  "저장소 %1$@ 옵션"
  ]
 }

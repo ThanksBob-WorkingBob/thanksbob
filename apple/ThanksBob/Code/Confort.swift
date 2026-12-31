@@ -88,7 +88,7 @@ extension Chantier {
     // MARK: Ranger les discussions
 
     /// Celles du menu : ni rangées, ni reportées, ni essais.
-    func visible(_ f: Fil) -> Bool { f.essaiDe == nil && f.range != true && (f.revient ?? .distantPast) <= Date() && (!f.messages.isEmpty || page == .fil(f.id)) }
+    func visible(_ f: Fil) -> Bool { f.essaiDe == nil && f.range != true && !dort(f) && (f.revient ?? .distantPast) <= Date() && (!f.messages.isEmpty || page == .fil(f.id)) }
     func groupes(_ k: UUID?) -> [String] { Array(Set(donnees.fils.filter { $0.classeur == k }.compactMap(\.groupe))).sorted { $0.localizedStandardCompare($1) == .orderedAscending } }
     func renommer(_ id: UUID, _ n: String) { let x = n.trimmingCharacters(in: .whitespacesAndNewlines); changer(id) { $0.nom = x.isEmpty ? nil : String(x.prefix(120)) } }
     func ranger(_ id: UUID, sur: Bool = false) {

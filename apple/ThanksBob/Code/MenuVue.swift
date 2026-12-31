@@ -25,7 +25,7 @@ struct BlocMenu: Identifiable {
 
 extension Chantier {
     /// Ce que le menu montre : tout, « non » (sans classeur), une collection, ou un seul classeur.
-    var portee: Classeur? { aise.clf.flatMap(UUID.init(uuidString:)).flatMap { classeur($0) } }
+    var portee: Classeur? { aise.clf.flatMap(UUID.init(uuidString:)).flatMap { classeur($0) }.flatMap { $0.archive == true ? nil : $0 } }
     func dansPortee(_ f: Fil) -> Bool {
         if let k = portee { return f.classeur == k.id }; if aise.clf == "non" { return classeur(f.classeur) == nil }
         if let c = aise.col, collections.contains(c) { return classeur(f.classeur)?.collection == c }; return true
@@ -49,7 +49,7 @@ extension Chantier {
         if aise.aplat == true { return l.isEmpty ? [] : [BlocMenu(cle: "tout", nom: L("Discussions"), l: enOrdre(l))] }
         var r: [BlocMenu] = [], reste = l
         if aise.sanscl != true {
-            for k in classeurs where portee.map({ $0.id == k.id }) ?? (aise.clf != "non" && (aise.col == nil || !collections.contains(aise.col!) || k.collection == aise.col)) { r.append(BlocMenu(cle: "c:" + k.id.uuidString, nom: k.nom, l: enOrdre(l.filter { $0.classeur == k.id }), classeur: k)) }
+            for k in actifs where portee.map({ $0.id == k.id }) ?? (aise.clf != "non" && (aise.col == nil || !collections.contains(aise.col!) || k.collection == aise.col)) { r.append(BlocMenu(cle: "c:" + k.id.uuidString, nom: k.nom, l: enOrdre(l.filter { $0.classeur == k.id }), classeur: k)) }
             let la = Set(r.compactMap(\.classeur?.id)); reste = l.filter { $0.classeur.map { !la.contains($0) } ?? true }
         }
         if portee == nil || aise.sanscl == true {
@@ -92,15 +92,15 @@ struct TeteMenu: View {
     @State private var choix = false
     @State private var dessus = false
     var body: some View {
-        let n = c.attendent(c.dansMenu), vous = c.aise.vue == "vous"
+        let col = c.portee == nil && c.aise.clf != "non" ? c.aise.col.flatMap { c.collections.contains($0) ? $0 : nil } : nil, n = c.attendent(c.dansMenu), vous = c.aise.vue == "vous"
         HStack(spacing: 2) {
             Button { choix = true } label: {
                 HStack(spacing: 7) { if let k = c.portee { LogoClasseur(k: k) } else { Image(systemName: "briefcase").foregroundStyle(Palette.doux).frame(width: 18) }; Text(c.nomPortee).fontWeight(c.portee == nil ? .regular : .semibold).lineLimit(1); Image(systemName: "chevron.right").font(.wb(size: 9, weight: .bold)).foregroundStyle(Palette.doux) }
                     .font(.wb(size: 13.5)).padding(.horizontal, 10).frame(height: 32).background(dessus || choix ? Palette.touche.opacity(0.6) : .clear, in: .capsule).contentShape(.rect)
             }
             .buttonStyle(.plain).onHover { dessus = $0 }.help(L("Choisir ce que le menu montre")).popover(isPresented: $choix, arrowEdge: .trailing) { ChoixPortee { choix = false } }
-            .contextMenu { if let k = c.portee { GestesClasseur(k: k) } }.repere(.classeurs)
-            if let k = c.portee, dessus || choix { Menu { GestesClasseur(k: k) } label: { Image(systemName: "ellipsis") }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().accessibilityLabel(L("Options du classeur \(k.nom)")) }
+            .contextMenu { if let k = c.portee { GestesClasseur(k: k) } else if let x = col { GestesCollection(nom: x) } }.repere(.classeurs)
+            if let k = c.portee, dessus || choix { Menu { GestesClasseur(k: k) } label: { Image(systemName: "ellipsis") }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().accessibilityLabel(L("Options du classeur \(k.nom)")) } else if let x = col, dessus || choix { Menu { GestesCollection(nom: x) } label: { Image(systemName: "ellipsis") }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().accessibilityLabel(L("Options de la collection \(x)")) }
             Spacer(minLength: 0)
             Button { c.aise.vue = vous ? nil : "vous" } label: {
                 HStack(spacing: 5) { Text(L("À vous")); if n > 0 { Text(String(n)).font(.wb(size: 11, weight: .bold)).foregroundStyle(.white).padding(.horizontal, 6).frame(minWidth: 18, minHeight: 18).background(.orange, in: .capsule) } }
@@ -117,16 +117,16 @@ struct ChoixPortee: View {
     let fermer: () -> Void
     @State private var q = ""
     var body: some View {
-        let l = c.classeurs.filter { q.isEmpty || $0.nom.localizedStandardContains(q) }
+        let l = c.actifs.filter { q.isEmpty || $0.nom.localizedStandardContains(q) }
         VStack(alignment: .leading, spacing: 2) {
-            if c.classeurs.count > 6 { TextField(L("Rechercher un classeur"), text: $q).textFieldStyle(.plain).padding(.horizontal, 10).frame(height: 32).cadre(Palette.champ, coins: 16).padding(.bottom, 4) }
+            if c.actifs.count > 6 { TextField(L("Rechercher un classeur"), text: $q).textFieldStyle(.plain).padding(.horizontal, 10).frame(height: 32).cadre(Palette.champ, coins: 16).padding(.bottom, 4) }
             ScrollView {
                 VStack(alignment: .leading, spacing: 2) {
                     if q.isEmpty {
-                        LigneMenu("tray.full", c.classeurs.isEmpty ? L("Toutes les discussions") : L("Tous les classeurs"), choisie: c.portee == nil && c.aise.clf != "non" && c.aise.col == nil) { c.montrer(classeur: nil); fermer() }
-                        if !c.classeurs.isEmpty { LigneMenu("tray", L("Sans classeur"), choisie: c.aise.clf == "non") { c.aise.clf = "non"; c.aise.col = nil; c.aise.vue = nil; fermer() } }
+                        LigneMenu("tray.full", c.actifs.isEmpty ? L("Toutes les discussions") : L("Tous les classeurs"), choisie: c.portee == nil && c.aise.clf != "non" && c.aise.col == nil) { c.montrer(classeur: nil); fermer() }
+                        if !c.actifs.isEmpty { LigneMenu("tray", L("Sans classeur"), choisie: c.aise.clf == "non") { c.aise.clf = "non"; c.aise.col = nil; c.aise.vue = nil; fermer() } }
                     }
-                    ForEach(q.isEmpty ? c.collections : [], id: \.self) { x in LigneMenu("square.stack", x, choisie: c.aise.col == x, action: { c.montrer(collection: x); fermer() }) { compte(c.donnees.fils.filter { c.visible($0) && c.classeur($0.classeur)?.collection == x }) } }
+                    ForEach(q.isEmpty ? c.collections : [], id: \.self) { x in LigneMenu("square.stack", x, choisie: c.aise.col == x, action: { c.montrer(collection: x); fermer() }) { compte(c.donnees.fils.filter { c.visible($0) && c.classeur($0.classeur)?.collection == x }) }.contextMenu { GestesCollection(nom: x) } }
                     ForEach(l) { k in LigneClasseur(k: k, choisie: c.portee?.id == k.id) { c.montrer(classeur: k.id); fermer() } }
                     if l.isEmpty, !q.isEmpty { Text(L("Aucun résultat.")).foregroundStyle(Palette.doux).padding(10) }
                 }
@@ -161,6 +161,11 @@ struct GestesClasseur: View {
     var body: some View {
         let lit = k.partage?.lit == true
         Button(L("Ouvrir le classeur")) { c.ouvrirClasseur(k.id) }
+        if k.archive == true { Button(L("Remettre dans le menu")) { c.archiver(k) } } else { gestes(lit) }
+        Divider()
+        Button(L("Supprimer"), role: .destructive) { c.supprimerClasseur(k.id) }
+    }
+    @ViewBuilder private func gestes(_ lit: Bool) -> some View {
         Button(L("Nouvelle discussion")) { Task { await c.nouvelleDans(k.id) } }
         if k.repartiteur == true { Button(L("Répartiteur")) { Task { await c.ouvrirRepartiteur(k.id) } } }
         Divider()
@@ -170,8 +175,25 @@ struct GestesClasseur: View {
         Button(L("Descendre")) { c.bouger("c:" + k.id.uuidString, 1) }
         Menu(L("Collection")) { ChoixCollection(k: k) }
         Button(L("Réglages")) { c.ouvrirClasseur(k.id, .reglages) }
-        Divider()
-        Button(L("Supprimer"), role: .destructive) { c.supprimerClasseur(k.id) }
+        Button(L("Archiver le classeur")) { c.archiver(k) }
+    }
+}
+struct GestesCollection: View {
+    @Environment(Chantier.self) private var c
+    let nom: String
+    var body: some View { Button(L("Renommer")) { c.feuilleClasseur = .nomCollection(nom) }; Button(L("Supprimer la collection"), role: .destructive) { c.feuilleClasseur = .oterCollection(nom) } }
+}
+/// Les gestes d'un dépôt du menu, hors des classeurs. Aucun ne touche aux fichiers.
+struct GestesDepot: View {
+    @Environment(Chantier.self) private var c
+    let p: Projet
+    var body: some View {
+        Button(L("Nouvelle discussion")) { c.nouveau(p.id) }
+        if p.sans != true {
+            Divider(); Button(L("En faire un classeur")) { c.feuilleClasseur = .identite(nil, depot: p.id, fil: nil) }
+            if !c.actifs.isEmpty { Button(L("Ranger dans un classeur")) { c.feuilleClasseur = .versClasseur(p.id) } }
+            Button(L("Réglages")) { c.regle = p }; Divider(); Button(L("Retirer du menu"), role: .destructive) { c.feuilleClasseur = .retirerDepot(p.id) }
+        }
     }
 }
 struct ChoixCollection: View {
@@ -266,19 +288,22 @@ struct ListeFils: View {
             }
         }
         if tout.isEmpty, b.isEmpty { mot(L("Vos discussions apparaîtront ici.")) }
-        let tard = c.donnees.fils.filter { ($0.revient ?? .distantPast) > Date() && c.dansPortee($0) }, vieux = c.donnees.fils.reversed().filter { $0.range == true && $0.essaiDe == nil && c.dansPortee($0) }
+        let tard = c.donnees.fils.filter { ($0.revient ?? .distantPast) > Date() && c.dansPortee($0) }, vieux = c.donnees.fils.reversed().filter { ($0.range == true || c.dort($0)) && $0.essaiDe == nil && c.dansPortee($0) }, dorment = c.classeurs.filter { $0.archive == true }
         if !tard.isEmpty { titre(L("Reportées")); ForEach(tard) { f in LigneFil(f: f).help(f.revient.map(Heures.dire) ?? "") } }
-        if !vieux.isEmpty { bloc("archives", L("Archivées"), Array(vieux), ferme: true) }
+        if !vieux.isEmpty || !dorment.isEmpty {
+            Pli(nom: L("Archivées"), l: Array(vieux), ferme: c.plie("archives", defaut: true)) { c.plier("archives", defaut: true) }
+            if !c.plie("archives", defaut: true) { ForEach(dorment) { k in LigneClasseur(k: k) { c.ouvrirClasseur(k.id) } }; lignes("archives", vieux.filter { !c.dort($0) }, 25) }
+        }
     }
     private func bloc(_ cle: String, _ nom: String, _ l: [Fil], ferme: Bool = false, max: Int = 25) -> some View {
         Group { Pli(nom: nom, l: l, ferme: c.plie(cle, defaut: ferme)) { c.plier(cle, defaut: ferme) }; if !c.plie(cle, defaut: ferme) { lignes(cle, l, max) } }
     }
     @ViewBuilder private func entete(_ x: BlocMenu) -> some View {
-        Pli(nom: c.voile(x.nom), l: x.l, ferme: c.plie(x.cle), classeur: x.classeur, image: x.depot?.image) { c.plier(x.cle) } neuf: { if let k = x.classeur { Task { await c.nouvelleDans(k.id) } } else if let p = x.depot { c.nouveau(p.id) } }
+        Pli(nom: c.voile(x.nom), l: x.l, ferme: c.plie(x.cle), classeur: x.classeur, image: x.depot?.image, depot: x.depot?.sans == true ? nil : x.depot) { c.plier(x.cle) } neuf: { if let k = x.classeur { Task { await c.nouvelleDans(k.id) } } else if let p = x.depot { c.nouveau(p.id) } }
             .background(cible == x.cle ? Palette.touche : .clear, in: .rect(cornerRadius: 11, style: .continuous))
             .draggable("bloc:" + x.cle)
             .dropDestination(for: String.self) { l, _ in deposer(l.first, sur: x) } isTargeted: { cible = $0 ? x.cle : cible == x.cle ? nil : cible }
-            .contextMenu { if let k = x.classeur { GestesClasseur(k: k) } else if let p = x.depot { Button(L("Nouvelle discussion")) { c.nouveau(p.id) }; if p.sans != true { Button(L("Nouveau classeur avec ce dépôt")) { c.feuilleClasseur = .identite(nil, depot: p.id, fil: nil) }; Button(L("Régler ce dépôt")) { c.regle = p } } } }
+            .contextMenu { if let k = x.classeur { GestesClasseur(k: k) } else if let p = x.depot { GestesDepot(p: p) } }
     }
     /// Une discussion posée sur un classeur y entre ; un classeur posé sur un autre prend sa place.
     private func deposer(_ s: String?, sur x: BlocMenu) -> Bool {
@@ -311,7 +336,7 @@ struct ListeFils: View {
 /// Le nom d'un bloc, qui se replie. Replié, il dit combien il a de discussions et ce qui presse.
 private struct Pli: View {
     @Environment(Chantier.self) private var c
-    let nom: String, l: [Fil], ferme: Bool; var classeur: Classeur? = nil, image: String? = nil; let plier: () -> Void; var neuf: (() -> Void)? = nil
+    let nom: String, l: [Fil], ferme: Bool; var classeur: Classeur? = nil, image: String? = nil, depot: Projet? = nil; let plier: () -> Void; var neuf: (() -> Void)? = nil
     @State private var dessus = false
     var body: some View {
         HStack(spacing: 6) {
@@ -326,6 +351,7 @@ private struct Pli: View {
             }
             .buttonStyle(.plain).accessibilityLabel(ferme ? L("Déplier \(nom)") : L("Replier \(nom)"))
             if let classeur, dessus { Menu { GestesClasseur(k: classeur) } label: { Image(systemName: "ellipsis").foregroundStyle(Palette.doux) }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().accessibilityLabel(L("Options du classeur \(nom)")) }
+            if let depot, dessus { Menu { GestesDepot(p: depot) } label: { Image(systemName: "ellipsis").foregroundStyle(Palette.doux) }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().accessibilityLabel(L("Options du dépôt \(nom)")) }
             if let neuf, dessus { Bouton("square.and.pencil", L("Nouvelle discussion dans \(nom)"), neuf) }
         }
         .frame(minHeight: 32).padding(.leading, 8).padding(.trailing, 6).padding(.top, 8).onHover { dessus = $0 }

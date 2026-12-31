@@ -22,6 +22,8 @@ public struct Classeur: Codable, Hashable, Identifiable, Sendable {
     public var depots: [UUID] = [], lointains: [Lointain]?, distants: [Lointain]?, instructions: [String] = [], propositions: [Proposition]?, refusees: [String]?
     /// IA de départ, accès (« direct » ou « demande »), un worktree par discussion et sa branche de départ. Vide : comme partout.
     public var ia: String?, acces: String?, worktree: Bool?, base: String?
+    /// Archivé : il quitte le menu avec ses discussions, et attend sous « Archivées ».
+    public var archive: Bool?
     public var sansGeneraux: Bool?, fichiers: [Fichier]?, collection: String?, epingle: Bool?, repartiteur: Bool?, usage: [String: Mois]?, partage: Partage?
     public init(nom: String, icone: String? = nil, couleur: String) { self.nom = String(nom.trimmingCharacters(in: .whitespacesAndNewlines).prefix(60)); self.icone = icone ?? Self.icones[0]; self.couleur = couleur }
 
