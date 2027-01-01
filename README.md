@@ -15,9 +15,13 @@ L'IA s'installe dans le navigateur et répond sur l'appareil, même sans Interne
 | `supabase` | Comptes, abonnement et relais des grandes IA |
 | `hebergement` | Votre propre serveur de grandes IA |
 | `tests`, `outils` | Essais automatiques, petits outils |
-| `bureau` | Application pour Windows et Linux |
-| `apple` | Application Mac (macOS 26) |
+| `bureau` | Thanks Bob et Working Bob pour Windows et Linux (x64 ; Linux : paquet `.deb`, pour Debian et Ubuntu) |
+| `apple` | Working Bob pour Mac (macOS 26) |
 | `logo` | Logo, icônes et guide |
+
+## Working Bob
+
+Working Bob est l'application pour développer avec des IA : elles travaillent sur vos dépôts, dans un worktree si vous le voulez, à plusieurs en même temps, et rien ne s'écrit ni ne se lance hors de l'accès que vous leur donnez. Il s'installe à côté de Thanks Bob sur Windows et Linux, et c'est l'application Mac. Son code est dans `bureau` (l'ordinateur), `docs/js` (l'écran, partagé avec Thanks Bob) et `apple` (Mac). Pour l'essayer depuis le dossier : `cd bureau && npm ci && npm start -- --working`.
 
 ## Composants
 
@@ -65,11 +69,11 @@ Les règles sont dans `CLAUDE.md` : une branche par session, réunion avec `main
 
 ## Essais
 
-Il faut Node 22 ou plus récent.
+Il faut Node 22.18 ou plus récent.
 
     npm test            # règles du relais, mise en forme des réponses, profil enfant, cohérence des fichiers, synchronisation
     npm run essai       # l'application dans un vrai navigateur, avec un serveur d'IA factice
 
 `npm run essai` demande Playwright (`npm install`, puis `npx playwright install chromium`). Les deux tournent à chaque envoi sur GitHub (`.github/workflows/essais.yml`).
 
-Après un changement du catalogue (`docs/js/modeles.js`), `npm run site` remet à jour la liste des IA du site. Après l'ajout d'un fichier à l'application, ajoutez-le à `COQUILLE` dans `docs/sw.js` : un essai le rappelle.
+Après un changement du catalogue (`docs/js/modeles.js`), `npm run app`, lancé dans le dépôt du site, remet à jour sa liste des IA. Après l'ajout d'un fichier à l'application, ajoutez-le à `COQUILLE` dans `docs/sw.js` : un essai le rappelle.

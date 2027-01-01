@@ -40,6 +40,10 @@ async function jouer(t) {
   else if (/secret/.test(q)) {
     const x = await utiliser('Read', { file_path: ici('.env') }, lire), y = await utiliser('Bash', { command: 'cat .env', description: 'Print .env' }, lancer), z = await utiliser('Bash', { command: 'grep -rn MOT .', description: 'Search' }, lancer), w = await utiliser('Bash', { command: 'printenv' }, lancer);
     r = `Lecture : ${dit(x)}. Commande : ${dit(y)}. Recherche : ${dit(z)}. Variables : ${dit(w)}.`; texte(r);
+  } else if (/dehors/.test(q)) {
+    // Une lecture hors du dépôt, puis dans le dossier de Working Bob lui-même.
+    const x = await utiliser('Read', { file_path: path.join(process.env.FAUX_DIR, 'dehors.txt') }, lire), y = await utiliser('Read', { file_path: path.join(process.env.THANKSBOB_DONNEES || '', 'dossiers.json') }, lire);
+    r = `Dehors : ${dit(x)}. Chez Bob : ${dit(y)}.`; texte(r);
   } else if (/modifie/.test(q)) {
     await utiliser('Read', { file_path: ici('salut.js') }, lire);
     const [de, vers] = /encore|direct/.test(q) ? ["'bonsoir'", "'bonne nuit'"] : ["'bonjour'", "'bonsoir'"];

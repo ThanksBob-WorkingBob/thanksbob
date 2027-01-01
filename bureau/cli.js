@@ -23,7 +23,8 @@ export const GLOBES = ['.env', '.env.*', '*.pem', '*.key', '*.p12', '*.pfx', '*.
 const INTERDITS = GLOBES.map(g => `Read(**/${g})`), EXEMPLES = ['.env', '.env.local', '.env.production', 'a.pem', 'a.key', 'a.p12', 'a.pfx', 'a.keystore', 'a.jks', 'id_rsa', 'id_rsa.pub', 'id_dsa', 'id_ecdsa', 'id_ed25519', '.npmrc', '.netrc', '.pypirc', '.git-credentials', 'credentials', 'credentials.json', 'secret.json', 'secrets.json', 'secrets.yml', 'secrets.yaml', 'secrets.toml'];
 /** Les réglages que Working Bob donne à Claude Code pour une demande : chaque lecture, écriture et commande revient lui demander, les fichiers secrets sont refusés par l'outil lui-même. */
 export const reglagesClaude = ({ ultra = false } = {}) => ({ ...ultra ? { ultracode: true } : {}, permissions: { ask: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'Read', 'Grep', 'Glob'], deny: [...INTERDITS, ...GLOBES.map(g => `Edit(**/${g})`)] } });
-const globe = m => new RegExp('^' + m.replace(/[.+^$()|\\]/g, '\\$&').replace(/\*+/g, '.*').replace(/\?/g, '.') + '$', 'i');
+// « [!.] » et « [^.] » veulent dire « tout sauf un point » pour le terminal : lus autrement, « cat .[!.]* » montrait .env.
+const globe = m => new RegExp('^' + m.replace(/[.+^$()|\\]/g, '\\$&').replace(/\[(!|\\\^)/g, '[^').replace(/\*+/g, '.*').replace(/\?/g, '.') + '$', 'i');
 const DIT_SECRET = 'This may show a file of keys or passwords: Working Bob shows them to no AI.';
 /**
  * Une commande qui montrerait un secret : rend la raison du refus, en anglais pour l'outil, ou ''.
@@ -48,7 +49,7 @@ export function commandeSecrete(cmd) {
 /** Une recherche dans tout le dépôt saute les fichiers secrets : la commande est complétée avant d'être montrée à la personne. */
 export function sansSecrets(cmd, q = "'") {   // `q` : les guillemets de l'interpréteur, " pour cmd (Windows)
   const hors = GLOBES.map(g => `--exclude=${q}${g}${q}`).join(' '), rg = GLOBES.map(g => `-g ${q}!${g}${q}`).join(' ');
-  return String(cmd).replace(/(^|[;&|(]\s*)((?:[A-Za-z_]\w*=\S*\s+)*)(e?grep|fgrep)(?=[^|;&]*\s(?:-[A-Za-z]*[rR]|--(?:dereference-)?recursive))/g, `$1$2$3 ${hors}`).replace(/(^|[;&|(]\s*)((?:[A-Za-z_]\w*=\S*\s+)*)(rg)(?=\s)/g, `$1$2$3 ${rg}`);
+  return String(cmd).replace(/(^|[;&|(]\s*)((?:[A-Za-z_]\w*=\S*\s+)*)(e?grep|fgrep)(?=[^|;&]*\s(?:-[A-Za-z]*[rR]|--(?:dereference-)?recursive|-d\s*recurse|--directories(?:=|\s+)recurse))/g, `$1$2$3 ${hors}`).replace(/(^|[;&|(]\s*)((?:[A-Za-z_]\w*=\S*\s+)*)(rg)(?=\s)/g, `$1$2$3 ${rg}`);
 }
 /** Une commande git qui montre le contenu des fichiers suivis : refusée quand un fichier secret est suivi ou préparé. */
 export const gitMontre = cmd => /\bgit\b[^|;&]*\s(diff|show|grep|blame|cat-file|archive|format-patch|bundle|difftool|log\s[^|;&]*(-p\b|--patch|-S|-G)|stash\s+show)\b/.test(String(cmd));

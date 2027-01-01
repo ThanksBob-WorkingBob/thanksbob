@@ -56,6 +56,13 @@ await dire('Et la suite ?'); note('abonnement : la discussion reprend', /reprise
   note('secret : la recherche dans le dépôt saute les fichiers secrets, sans rien demander ' + d.length + ' ' + (/Recherche : [^\n]{0,150}/.exec(t) || [''])[0], d.length === 0 && /grep --exclude='\.env'/.test(entrees().join('\n').replace(/\\\\/g, '')) && (win || /Recherche : \(rien\)/.test(t))); }
 
 // Écritures : rien sur le disque avant l'accord ; accepter écrit, annuler laisse le fichier.
+// Hors du dépôt, une lecture se demande ; le dossier de Working Bob, où sont ses réglages et ses clés, ne se lit jamais.
+{ writeFileSync(join(F, 'dehors.txt'), 'ailleurs-456\n'); let d0 = (await demandes()).length; await repond(1); await dire('Lis dehors'); let t = await log(), d = (await demandes()).slice(d0);
+  note('hors du dépôt : la lecture se demande, un refus ne montre rien ' + d.length, d.some(x => /veut lire hors du dépôt[\s\S]*dehors\.txt/.test(x)) && /Dehors : refus \(The person refused this read/.test(t) && !/ailleurs-456/.test(t));
+  note('le dossier de Working Bob ne se lit pas, sans rien demander', /Chez Bob : refus \(This folder holds the settings and keys of Working Bob/.test(t) && !d.some(x => /dossiers\.json/.test(x)));
+  d0 = (await demandes()).length; await repond(0); await dire('Lis encore dehors'); t = await log(); d = (await demandes()).slice(d0);
+  note('hors du dépôt : après un oui, le fichier est lu', d.some(x => /veut lire hors du dépôt/.test(x)) && /Dehors : ailleurs-456/.test(t)); }
+
 { await dire('modifie salut.js'); const t = await log();
   note('écriture : rien sur le disque avant l’accord', lit('salut.js') === "const mot = 'bonjour';\nconsole.log(mot);\n" && await p.isVisible('[data-a="atecrit"]'));
   note('écriture : l’outil sait que sa modification attend', /Modification : refus \(Recorded in Working Bob for the review of the person/.test(t) && /Seconde : refus \(Recorded/.test(t));
