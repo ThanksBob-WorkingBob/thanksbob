@@ -208,7 +208,7 @@ jobs:
           [ -n "$CLE" ] || { echo "::warning::Pas de secret SPARKLE_CLE : pas de mise à jour automatique pour Mac"; exit 0; }
           V=$(node ../bureau/version.js wb); umask 077; printf %s "$CLE" > "$RUNNER_TEMP/cle"
           node -e 'const c=require("crypto"),f=require("fs"),d=Buffer.from(f.readFileSync(process.argv[1],"utf8").trim(),"base64"),k=c.createPrivateKey({key:Buffer.concat([Buffer.from("302e020100300506032b657004220420","hex"),d]),format:"der",type:"pkcs8"}),x=Buffer.from(c.createPublicKey(k).export({format:"jwk"}).x,"base64url").toString("base64");if(!f.readFileSync("Mac-Info.plist","utf8").includes(x)){console.log("::error::SPARKLE_CLE ne correspond pas à Mac-Info.plist");process.exit(1)}' "$RUNNER_TEMP/cle"
-          ./flux.sh sortie/ThanksBob-Mac.dmg "$V" "https://github.com/mcofirty/thanksbob/releases/download/$(node ../bureau/version.js marque)/ThanksBob-Mac.dmg" "$RUNNER_TEMP/cle" > sortie/appcast.xml; rm "$RUNNER_TEMP/cle"
+          ./flux.sh sortie/ThanksBob-Mac.dmg "$V" "https://github.com/${{ github.repository }}/releases/download/$(node ../bureau/version.js marque)/ThanksBob-Mac.dmg" "$RUNNER_TEMP/cle" > sortie/appcast.xml; rm "$RUNNER_TEMP/cle"
       - uses: actions/upload-artifact@v4
         with:
           name: ThanksBob-Mac

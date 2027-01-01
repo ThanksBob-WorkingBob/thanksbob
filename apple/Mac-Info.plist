@@ -5,7 +5,7 @@
 	<key>CFBundleName</key>
 	<string>Working Bob</string>
 	<key>SUFeedURL</key>
-	<string>https://github.com/mcofirty/thanksbob/releases/latest/download/appcast.xml</string>
+	<string>https://github.com/ThanksBob-WorkingBob/workingbob-appPC/releases/latest/download/appcast.xml</string>
 	<key>SUPublicEDKey</key>
 	<string>q1UsUJEm0lJYILp6tT0/PzU/59hKdkAb7sfnnm7vP5I=</string>
 	<key>SUEnableAutomaticChecks</key>

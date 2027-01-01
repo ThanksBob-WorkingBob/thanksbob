@@ -131,8 +131,8 @@
     },
     "publish": {
       "provider": "github",
-      "owner": "mcofirty",
-      "repo": "thanksbob"
+      "owner": "ThanksBob-WorkingBob",
+      "repo": "workingbob-appPC"
     },
     "asarUnpack": [
       "node_modules/node-pty/**"

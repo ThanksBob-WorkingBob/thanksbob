@@ -30,7 +30,7 @@ final class MiseAJour: NSObject, SPUUpdaterDelegate {
     /// En avant-première, la fiche vient de la plus haute version publiée, essais compris. Sinon, de la dernière version stable.
     private var avance: String?
     private func flux() async {
-        avance = nil; guard essai == nil, Alerte.commune.chantier?.aise.canal == "avance", let u = URL(string: "https://api.github.com/repos/mcofirty/thanksbob/releases?per_page=20") else { return }
+        avance = nil; guard essai == nil, Alerte.commune.chantier?.aise.canal == "avance", let u = URL(string: "https://api.github.com/repos/ThanksBob-WorkingBob/workingbob-appPC/releases?per_page=20") else { return }
         if let (d, r) = try? await URLSession.shared.data(for: URLRequest(url: u, timeoutInterval: 15)), (r as? HTTPURLResponse)?.statusCode == 200, let j = J.lire(String(decoding: d, as: UTF8.self)) { avance = Entretien.plusHaute(j) }
     }
 

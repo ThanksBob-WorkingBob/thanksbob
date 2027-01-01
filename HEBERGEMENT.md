@@ -59,7 +59,7 @@ L'abonnement doit déjà être en place : [ABONNEMENT.md](ABONNEMENT.md). Aucune
 2. **Donnez-lui un nom** : chez votre fournisseur de nom de domaine, créez par exemple `ia.votre-site.fr` vers l'adresse de la machine. Il sert au HTTPS.
 3. **Installez**, connecté à la machine :
 
-       git clone https://github.com/mcofirty/thanksbob
+       git clone https://github.com/ThanksBob-WorkingBob/workingbob-appPC
        cd thanksbob/hebergement
        ./installer.sh profils/1-carte-80go.env ia.votre-site.fr
 

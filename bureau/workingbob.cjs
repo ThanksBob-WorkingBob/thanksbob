@@ -12,5 +12,5 @@ module.exports = {
   linux: { ...build.linux, icon: icone, artifactName: nom.replace('${os}', 'Linux'), category: 'Development', desktop: { entry: { Name: 'Working Bob (Beta)' } } },
   nsis: { ...build.nsis, shortcutName: 'Working Bob (Beta)', uninstallDisplayName: 'Working Bob (Beta) ${version}' },
   // Ses mises à jour ont leur propre fiche (workingbob.yml), à côté de celle de Thanks Bob (latest.yml).
-  publish: { provider: 'generic', url: 'https://github.com/mcofirty/thanksbob/releases/latest/download/', channel: 'workingbob' },
+  publish: { provider: 'generic', url: 'https://github.com/ThanksBob-WorkingBob/workingbob-appPC/releases/latest/download/', channel: 'workingbob' },
 };
