@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { commandeTunnel, lireAdb, lireEcran, lireSimctl, lireTunnel, machine } from '../bureau/machine.js';
 import { copies, dossierCopie, lireCopies } from '../bureau/copies.js';
 import { compare, plusHaute } from '../bureau/canal.js';
@@ -40,7 +40,7 @@ test('serveur MCP local : l’accord d’abord, puis ses outils, et il se retire
   await assert.rejects(m.F.jira('exemple.com', 'a@b.c', 'k', 'moi'), /commande/); await assert.rejects(m.F.tunnel('3000; id'), /nom/); await assert.rejects(m.F.appareilouvre('avd', '-x y'), /nom/);
 });
 test('copies de travail : créer, rouvrir, refuser de perdre des modifications, retirer', async () => {
-  const D = join(realpathSync(mkdtempSync(join(tmpdir(), 'copies-'))), 'site'), g = (r, a) => execFileSync('git', ['-C', r, '-c', 'user.name=E', '-c', 'user.email=e@e.fr', ...a], { encoding: 'utf8' });
+  const D = join(realpathSync.native(mkdtempSync(join(tmpdir(), 'copies-'))), 'site'), g = (r, a) => execFileSync('git', ['-C', r, '-c', 'user.name=E', '-c', 'user.email=e@e.fr', ...a], { encoding: 'utf8' });
   execFileSync('git', ['init', '-q', '-b', 'main', D]); writeFileSync(join(D, 'a'), '1'); g(D, ['add', '.']); g(D, ['commit', '-qm', 'x']);
   const n = new Map(), c = copies({ git: async (r, a) => g(r, a), aGit: async () => D, inscrire: d => { n.set(d, 'i' + n.size); return n.get(d); }, numero: d => n.get(d) || '', oublier() {} });
   const r = await c.copieneuve('p', 'bob/essai', true); assert.equal(r.nom, 'site-bob-essai'); const d = dossierCopie(D, 'bob/essai'); assert.ok(existsSync(join(d, 'a')));
@@ -48,7 +48,7 @@ test('copies de travail : créer, rouvrir, refuser de perdre des modifications, 
   assert.equal((await c.copieouvre('p', d)).nom, 'site-bob-essai'); await assert.rejects(c.copieouvre('p', '/etc'), /absent/);
   writeFileSync(join(d, 'b'), '2'); await assert.rejects(c.copieretire('p', d)); assert.ok(existsSync(join(d, 'b')));
   g(d, ['add', '.']); g(d, ['commit', '-qm', 'y']); await c.copieretire('p', d); assert.ok(!existsSync(d)); await assert.rejects(c.copieretire('p', D), /absent/);
-  assert.deepEqual(lireCopies('worktree /a b\0HEAD x\0detached\0\0'), [{ c: '/a b' }]);
+  assert.deepEqual(lireCopies('worktree /a b\0HEAD x\0detached\0\0'), [{ c: resolve('/a b') }]);
 });
 
 test('écran d’un appareil Android : ce qui se lit et où toucher, jamais un mot de passe', () => {

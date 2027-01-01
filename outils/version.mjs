@@ -4,6 +4,7 @@
 // Ce qui change dans une branche fait avancer son numéro, et lui seul : un seul chiffre augmenté de 1, ceux de droite à 0.
 // A : grand changement, jugé par la session (voir CLAUDE.md). B : nouvelle fonction. C : corrections seulement.
 //   git fetch origin main && node outils/version.mjs origin/main
+import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 /** Rend [A, B, C]. Avant décembre 2026, les versions n'avaient que deux chiffres : 0.70 se lit 0.70.0. */
@@ -25,7 +26,7 @@ export function juger(nom, ou, change, ici, la) {
 }
 
 if (process.argv[1]?.endsWith('version.mjs')) {
-  const visee = process.argv[2] || 'origin/main', RACINE = new URL('../', import.meta.url).pathname;
+  const visee = process.argv[2] || 'origin/main', RACINE = fileURLToPath(new URL('../', import.meta.url));
   const git = (...a) => execFileSync('git', ['-C', RACINE, ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
   const la = f => { try { return git('show', `${visee}:${f}`); } catch { return ''; } }, C = 'docs/js/config.js', c = readFileSync(RACINE + C, 'utf8'), cla = la(C);
   const t = touche(git('diff', '--name-only', '--no-renames', visee).split('\n').filter(Boolean)), bouge = f => String(f(c)) !== String(f(cla)), ou = n => `${n} (${C}) et V (docs/sw.js)`;

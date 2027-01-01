@@ -1429,7 +1429,7 @@ await etape('réponse coupée : après un rechargement ou « Arrêter », le dé
   const n = faux.vus.demandes.length;
   await p.fill('#say', 'Expliquez panne-longue le vent'); await p.keyboard.press('Enter'); await ecrit('Réponse à : Expliquez');
   await p.fill('#say', 'Deuxième question'); await p.keyboard.press('Enter'); await pause(300);
-  assert.match(await p.locator('#toast').innerText(), /Attendez la fin de la réponse\./); assert.equal(await p.inputValue('#say'), 'Deuxième question');
+  assert.match(await p.locator('#toast').innerText(), /Attendez la fin de la réponse, ou arrêtez-la\./); assert.equal(await p.inputValue('#say'), 'Deuxième question');
   await p.waitForSelector('#vif', { state: 'detached', timeout: 20000 }); await pause(400);
   assert.equal((await derniere(p).innerText()).trim(), 'Réponse à : Expliquez panne-longue le vent'); assert.equal(faux.vus.demandes.length, n + 1, 'rien d’autre n’est parti'); assert.equal(await p.inputValue('#say'), 'Deuxième question');
   // Rechargée avant le premier mot : la question reste, avec « Réessayer ».

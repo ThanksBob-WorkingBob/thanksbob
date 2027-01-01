@@ -1,8 +1,9 @@
 // Vérifie les dictionnaires de docs/js/langues/ : chaque texte L`…` de l'application y est, avec les mêmes {0}, {1}…
 // node outils/langues.mjs           dit ce qui manque ou ne sert plus
+import { fileURLToPath } from 'node:url';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-const R = new URL('..', import.meta.url).pathname;
+const R = fileURLToPath(new URL('..', import.meta.url));
 
 /** Textes L`…` d'un fichier, y compris ceux placés dans un autre. */
 export function textes(s) {

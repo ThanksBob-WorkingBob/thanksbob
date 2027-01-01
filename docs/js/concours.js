@@ -32,16 +32,23 @@ export function concoursWb(o, E, h) {
     shut(); if (E.S.v !== 'chat') o.entamer(); const c = conv(), g = c.gh, dem = h.joindre({ me: 1, t }); E.brouillon = ''; const lot = h.nid(), git = g.local && g.br !== ''; await h.vider(); o.fixe(L`Je prépare les worktrees…`);
     // Ce qui n'est pas encore enregistré avec Git part aussi dans chaque copie : les IA voient les mêmes fichiers que la personne.
     let sales = []; if (git) try { const e = await dossier.pont('git', g.local); const v = e.fichiers.filter(f => !dossier.secret(f.p)).slice(0, 500); sales = (await dossier.pont('lire', g.local, v.map(f => f.p))).filter(y => !y.e || y.e === 'absent').map(y => ({ p: y.p, h: y.h ?? null })); } catch (e) { console.error(e); }
-    const avant = structuredClone(c.ms), faits = [];
-    for (const x of l) {
+    // Les worktrees se préparent en même temps, et chaque IA part dès que le sien est prêt : aucune n'attend celui d'une autre.
+    const avant = structuredClone(c.ms), faits = [], rang = new Map(), rates = []; let carte = null;
+    const partir = (x, i, gh, pt) => {
+      delete gh.plus; const n = { id: h.nid(), who: E.S.cur, a: 'code', t: `${x.n} · ${t}`.slice(0, 70), ms: structuredClone(avant), gh, ...c.cl ? { cl: c.cl } : {}, mo: x.id, ts: Date.now(), lot: { n: lot, de: c.id, ...pt ? { pt } : { ch: structuredClone(g.ch || {}), seul: 1 } }, ...c.res ? { res: { ...c.res } } : {} };
+      n.ms.push({ ...dem }); E.S.chats.push(n); const f = { id: n.id, ia: x.id, n: x.n, t0: Date.now() }; rang.set(f, i);
+      // La carte garde l'ordre choisi, quel que soit l'ordre d'arrivée des worktrees.
+      const neuve = !carte; if (neuve) { if (!c.ms.length) c.t = t.slice(0, 70); carte = { t: L`Plusieurs IA travaillent sur cette demande.`, lot: faits, fixe: 1 }; c.ms.push(dem, carte); }
+      const k = carte.lot.findIndex(y => rang.get(y) > i); carte.lot.splice(k < 0 ? carte.lot.length : k, 0, f); c.ts = Date.now(); h.reponse(fil(n.id)); if (neuve || E.S.v === 'chat' && E.S.conv === c.id) draw(neuve ? undefined : 1); else o.save();
+    };
+    await Promise.all(l.map(async (x, i) => {
       let gh = { ...g, plus: undefined, ch: structuredClone(g.ch || {}), av: null }, pt = '';
       if (git) try { const d = await h.copie({ id: g.local, d: g.d }, t.slice(0, 24) + ' ' + x.n); gh = { ...gh, local: d.id, src: g.src || g.local, d: d.d, copie: 1, ch: {} }; const y = await dossier.pont('lire', d.id, sales.map(f => f.p)), ec = sales.map((f, i) => ({ ...f, s: y[i].s || '' })).filter((f, i) => f.h !== (y[i].h ?? null)); if (ec.length) await dossier.pont('ecrire', d.id, ec); if (Object.keys(g.ch || {}).length) await dossier.ecrire({ local: d.id }, Object.fromEntries((await dossier.pont('lire', d.id, Object.keys(g.ch))).map(z => [z.p, { h: g.ch[z.p].h, s: z.s || '' }]))); pt = await dossier.pont('point', d.id); if (!pt) throw new Error('point'); }
-        catch (e) { console.error(e); if (x.cli) { toast(L`${x.n} n’a pas pu avoir son worktree.`); continue; } gh = { ...g, plus: undefined, ch: structuredClone(g.ch || {}), av: null }; pt = ''; }
-      delete gh.plus; const n = { id: h.nid(), who: E.S.cur, a: 'code', t: `${x.n} · ${t}`.slice(0, 70), ms: structuredClone(avant), gh, ...c.cl ? { cl: c.cl } : {}, mo: x.id, ts: Date.now(), lot: { n: lot, de: c.id, ...pt ? { pt } : { ch: structuredClone(g.ch || {}), seul: 1 } }, ...c.res ? { res: { ...c.res } } : {} };
-      n.ms.push({ ...dem }); E.S.chats.push(n); faits.push({ id: n.id, ia: x.id, n: x.n, t0: Date.now() });
-    }
-    $('#toast').hidden = true; if (!faits.length) return; if (!c.ms.length) c.t = t.slice(0, 70);
-    c.ms.push(dem, { t: L`Plusieurs IA travaillent sur cette demande.`, lot: faits, fixe: 1 }); c.ts = Date.now(); for (const f of faits) h.reponse(fil(f.id)); draw();
+        catch (e) { console.error(e); if (x.cli) return void rates.push(x); gh = { ...g, plus: undefined, ch: structuredClone(g.ch || {}), av: null }; pt = ''; }
+      try { partir(x, i, gh, pt); } catch (e) { console.error(e); }
+    }));
+    // Une IA par abonnement ne travaille que dans un worktree : sans lui, elle ne part pas, et c'est dit.
+    if (rates.length) toast(L`${rates[0].n} n’a pas pu avoir son worktree.`); else $('#toast').hidden = true;
   }
   /** Une IA du lot a fini : ses chiffres sont gardés pour la carte. */
   async function apres(c, g, arret) {

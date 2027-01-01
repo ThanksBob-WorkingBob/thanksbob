@@ -8,6 +8,9 @@ on:
   push:
     branches: [main, 'claude/lucid-curie-wlj77y']
     paths: ['bureau/**', 'apple/**', 'docs/js/config.js', '.github/workflows/bureau.yml']
+  # Avant la réunion : Windows seulement, sans rien publier. Une version qui rate sous Windows se voit sur la pull request, pas une fois sur main.
+  pull_request:
+    paths: ['bureau/**', 'docs/**', '.github/workflows/bureau.yml']
   workflow_dispatch:
     inputs:
       mac_seul: { type: boolean, default: false, description: Fabriquer et essayer le Mac seulement }
@@ -21,9 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { os: windows-latest, nom: Windows, ext: exe }
-          - { os: ubuntu-latest, nom: Linux, ext: deb }
+        include: ${{ fromJSON(github.event_name == 'pull_request' && '[{"os":"windows-latest","nom":"Windows","ext":"exe"}]' || '[{"os":"windows-latest","nom":"Windows","ext":"exe"},{"os":"ubuntu-latest","nom":"Linux","ext":"deb"}]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     defaults: { run: { shell: bash, working-directory: bureau } }
@@ -134,7 +135,7 @@ jobs:
     # Sur Mac, l'application est Working Bob seul : elle porte son numéro (VERSION_WB). Le fichier garde son nom, ThanksBob-Mac.dmg : les boutons du site le lisent.
     # Il sort avec Windows et Linux, au même numéro (demande du propriétaire), sans compte Apple Developer : signature locale, donc la première ouverture se confirme dans Réglages Système, « Confidentialité et sécurité ».
     # Mac seulement, à la main : « Run workflow », case « Mac seulement ». Une avant-première n'a pas de fichier Mac.
-    if: ${{ !inputs.avance }}
+    if: ${{ !inputs.avance && github.event_name != 'pull_request' }}
     runs-on: macos-26
     timeout-minutes: 80
     defaults: { run: { working-directory: apple } }

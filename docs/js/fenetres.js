@@ -76,6 +76,6 @@ export function fenetres(o) {
     lancer(nom, f) {
       const vieux = clic; clic = nom; let r;
       try { r = f(); } finally { clic = vieux; }
-      if (r?.then) { attend = nom; const z = () => { if (attend === nom) attend = ''; }; r.then(z, z); } else if (!vieux) attend = '';
+      if (r?.then) { attend = nom; const z = () => { if (attend === nom) attend = ''; }; r.then(z, e => { z(); console.error(e); }); } else if (!vieux) attend = '';
     } };
 }

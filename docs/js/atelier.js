@@ -37,10 +37,13 @@ export const COMMANDES = () => [
 /** Des modifications prêtes à montrer, selon les réglages (espaces masqués, côte à côte) : { h, plus, moins }. */
 export function difVue(l, a = {}) {
   const d = a.difesp ? sansEspaces(l) : { l, plus: l.filter(x => x[0] === '+').length, moins: l.filter(x => x[0] === '-').length };
-  const sp = ([k, t]) => `<span${k === '+' ? ' class="p"' : k === '-' ? ' class="m"' : ''}>${esc((k || ' ') + ' ' + t)}</span>`;
-  if (!a.difcote) return { ...d, h: `<pre>${d.l.map(sp).join('')}</pre>` };
+  // Le numéro de chaque ligne : celui d'avant pour une ligne retirée (et la colonne de gauche), celui d'après sinon. Les modifications gardées dans une discussion plus ancienne n'en ont pas.
+  const haut = d.l.reduce((n, x) => Math.max(n, x[2] || 0, x[3] || 0), 0), pre = haut ? `<pre class="nl" style="--nl:${String(haut).length}ch">` : '<pre>';
+  const no = !haut ? () => '' : (x, c) => ` data-n="${(c === 1 || !c && x[0] === '-' ? x[2] : x[3]) || ''}"`;
+  const sp = (x, c) => { const [k, t] = x; return `<span${k === '+' ? ' class="p"' : k === '-' ? ' class="m"' : ''}${no(x, c)}>${esc((k || ' ') + ' ' + (x[4] ? x[4] > 1 ? L`${x[4]} lignes non montrées` : L`1 ligne non montrée` : t))}</span>`; };
+  if (!a.difcote) return { ...d, h: pre + d.l.map(x => sp(x)).join('') + '</pre>' };
   const c = cotes(d.l);
-  return { ...d, h: `<div class="duo"><pre>${c.map(x => sp(x[0])).join('')}</pre><pre>${c.map(x => sp(x[1])).join('')}</pre></div>` };
+  return { ...d, h: `<div class="duo">${pre}${c.map(x => sp(x[0], 1)).join('')}</pre>${pre}${c.map(x => sp(x[1], 2)).join('')}</pre></div>` };
 }
 const plat = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
