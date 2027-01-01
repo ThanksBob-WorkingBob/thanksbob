@@ -12,7 +12,7 @@ const suites = new Map(), files = new Map(), allers = new Map();
 export const dependances = c => suites.get(c)?.e || '', fin = async c => (await suites.get(c)?.p) || '';
 export const NOM = /^[^\s~^:?*[\\\0-\x1f-][^\s~^:?*[\\\0-\x1f]{0,99}$/;
 /** « git worktree list --porcelain -z » : [{ c : dossier, b : branche, ferme }]. */
-export const lireCopies = t => t.split('\0\0').filter(Boolean).map(x => { const o = {}; for (const l of x.split('\0')) { const [k, ...v] = l.split(' '); if (k === 'worktree') o.c = v.join(' '); else if (k === 'branch') o.b = v.join(' ').replace('refs/heads/', ''); else if (k === 'prunable') o.perdu = 1; else if (k === 'locked') o.ferme = 1; } return o; }).filter(x => x.c);
+export const lireCopies = t => t.split('\0\0').filter(Boolean).map(x => { const o = {}; for (const l of x.split('\0')) { const [k, ...v] = l.split(' '); if (k === 'worktree') o.c = resolve(v.join(' ')); else if (k === 'branch') o.b = v.join(' ').replace('refs/heads/', ''); else if (k === 'prunable') o.perdu = 1; else if (k === 'locked') o.ferme = 1; } return o; }).filter(x => x.c);
 /** Le dossier d'une nouvelle copie, au nom de la branche : à côté du projet, ou dans `ou` (Paramètres, Copies de travail). */
 export const dossierCopie = (r, b, ou = '') => join(ou || dirname(r), basename(r) + '-' + b.replace(/[^\p{L}\p{N}._-]+/gu, '-').replace(/^[-.]+|[-.]+$/g, '').slice(0, 60));
 

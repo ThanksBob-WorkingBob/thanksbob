@@ -40,7 +40,7 @@ test('serveur MCP local : l’accord d’abord, puis ses outils, et il se retire
   await assert.rejects(m.F.jira('exemple.com', 'a@b.c', 'k', 'moi'), /commande/); await assert.rejects(m.F.tunnel('3000; id'), /nom/); await assert.rejects(m.F.appareilouvre('avd', '-x y'), /nom/);
 });
 test('copies de travail : créer, rouvrir, refuser de perdre des modifications, retirer', async () => {
-  const D = join(realpathSync(mkdtempSync(join(tmpdir(), 'copies-'))), 'site'), g = (r, a) => execFileSync('git', ['-C', r, '-c', 'user.name=E', '-c', 'user.email=e@e.fr', ...a], { encoding: 'utf8' });
+  const D = join(realpathSync.native(mkdtempSync(join(tmpdir(), 'copies-'))), 'site'), g = (r, a) => execFileSync('git', ['-C', r, '-c', 'user.name=E', '-c', 'user.email=e@e.fr', ...a], { encoding: 'utf8' });
   execFileSync('git', ['init', '-q', '-b', 'main', D]); writeFileSync(join(D, 'a'), '1'); g(D, ['add', '.']); g(D, ['commit', '-qm', 'x']);
   const n = new Map(), c = copies({ git: async (r, a) => g(r, a), aGit: async () => D, inscrire: d => { n.set(d, 'i' + n.size); return n.get(d); }, numero: d => n.get(d) || '', oublier() {} });
   const r = await c.copieneuve('p', 'bob/essai', true); assert.equal(r.nom, 'site-bob-essai'); const d = dossierCopie(D, 'bob/essai'); assert.ok(existsSync(join(d, 'a')));

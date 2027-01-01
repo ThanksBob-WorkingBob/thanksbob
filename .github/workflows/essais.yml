@@ -35,6 +35,8 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
+      # Les fichiers tels qu'ils sont dans le dépôt : sans cela, Git change les fins de ligne et les essais de mise en forme n'ont plus de sens.
+      - run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:

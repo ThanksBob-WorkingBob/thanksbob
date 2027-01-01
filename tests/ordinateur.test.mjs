@@ -12,7 +12,7 @@ import { machine } from '../bureau/machine.js';
 import { portail } from '../bureau/portail.js';
 import { ligneSession, mcpClaude, mcpCodex, reprises } from '../bureau/reprises.js';
 
-const L = (t, ...v) => t.reduce((a, x, i) => a + v[i - 1] + x), ici = n => mkdtempSync(join(realpathSync(tmpdir()), n));
+const L = (t, ...v) => t.reduce((a, x, i) => a + v[i - 1] + x), ici = n => mkdtempSync(join(realpathSync.native(tmpdir()), n));
 
 test('serveurs MCP de Claude Code et de Codex', () => {
   assert.deepEqual(mcpClaude(JSON.stringify({ mcpServers: { a: { command: 'uvx', args: ['mon outil'], env: { CLE: 's' } }, b: { type: 'http', url: 'https://x.fr/mcp' } }, projects: { '/p': { mcpServers: { a: { command: 'autre' }, c: { command: 'c' } } } } })),
