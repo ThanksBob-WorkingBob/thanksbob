@@ -55,18 +55,21 @@ export function relecture(o, E, h) {
   const sansPoint = new Set();
   /** Avant une demande : l'état des fichiers, gardé avec le message. */
   async function garder(c, d) {
-    if (E.S.at?.sanspoints || !c.gh || d.pt) return; const l = {}, ch = {}; let n = 0;
+    if (E.S.at?.sanspoints || !c.gh || d.pt) return; const l = {}, ch = {}, non = []; let n = 0;
     for (const g of tousGh(c.gh).filter(g => !g.local)) { ch[g.d] = structuredClone(g.ch || {}); n += JSON.stringify(ch[g.d]).length; }
-    await Promise.all(tousGh(c.gh).filter(g => g.local && dossier.PONT && !sansPoint.has(g.local)).map(async g => { try { const x = await dossier.pont('point', g.local); if (x) l[g.local] = x; else sansPoint.add(g.local); } catch (e) { console.error(e.message); sansPoint.add(g.local); } }));
+    await Promise.all(tousGh(c.gh).filter(g => g.local && dossier.PONT && !sansPoint.has(g.local)).map(async g => { try { const x = await dossier.pont('point', g.local); if (x) return l[g.local] = x;
+      // Pas pris : la raison se lit sous le message. Un dossier trop gros le dit une fois, puis n'est plus essayé ; un refus de Git se réessaie au message suivant.
+      const r = await dossier.pont('pointdit', g.local).catch(() => null); if (!r || r.c === 'gros' || r.c === 'sansgit') sansPoint.add(g.local); if (r) non.push({ d: String(g.d || '').split(/[\\/]/).at(-1), c: r.c, ...r.n ? { n: r.n } : {}, ...r.c === 'git' && r.dit ? { dit: String(r.dit).slice(0, 200) } : {} }); } catch (e) { console.error(e.message); sansPoint.add(g.local); } }));
+    if (non.length && !d.pt) d.ptn = non;
     if (d.pt) return;   // « Refaire » pendant que le premier se prend : c'est lui, l'état d'avant, qui reste
     if (Object.keys(l).length || Object.keys(ch).length && n < PLACE) d.pt = { ...Object.keys(l).length ? { l } : {}, ...Object.keys(ch).length && n < PLACE ? { ch } : {} };
   }
   async function point(i) {
-    const c = conv(), g = c?.ms[i]; if (!g?.pt || !h.libre()) return; await h.vider(); let l = [];
-    try { for (const [id, n] of Object.entries(g.pt.l || {})) l.push(...(await dossier.pont('pointvoir', id, n)).map(x => ({ ...x, id }))); } catch (e) { console.error(e); return toast(e.message === 'point' ? L`Ce point de retour n’est plus gardé.` : e.dit); }
+    const c = conv(), g = c?.ms[i]; if (!g?.pt || !h.libre()) return; await h.vider(); let l = []; const sous = []; let ignores = false;
+    try { for (const [id, n] of Object.entries(g.pt.l || {})) { l.push(...(await dossier.pont('pointvoir', id, n)).map(x => ({ ...x, id }))); const m = await dossier.pont('pointlimites', id, n).catch(() => null); if (m) { sous.push(...m.sous, ...m.n > m.sous.length ? ['…'] : []); ignores ||= m.ignores; } } } catch (e) { console.error(e); return toast(e.message === 'point' ? L`Ce point de retour n’est plus gardé.` : e.dit); }
     const ap = tousGh(c.gh).filter(x => !x.local && g.pt.ch?.[x.d]).flatMap(x => [...new Set([...Object.keys(x.ch), ...Object.keys(g.pt.ch[x.d])])].filter(p => x.ch[p]?.h !== g.pt.ch[x.d][p]?.h).map(p => ({ e: 'M', p }))); l.push(...ap);
     const mot = { A: L`Revient`, D: L`Retiré`, M: L`Comme avant` };
-    dlg(`<h1 id="dt">${L`Revenir avant ce message ?`}</h1><p>${l.length ? L`Ces fichiers redeviennent comme ils étaient, même ceux que vous avez changés vous-même depuis. Vous pourrez annuler.` : L`Les fichiers n’ont pas changé depuis ce message.`}</p>${l.length ? `<div class="grp">${l.slice(0, 60).map(x => `<div class="rang"><span>${esc(x.p)}<small>${mot[x.e] || mot.M}</small></span></div>`).join('')}</div>${l.length > 60 ? `<p class="soft">${L`Et ${l.length - 60} autres.`}</p>` : ''}${btn('pointok:' + i, L`Remettre les fichiers`)}` : ''}${btn(`pointok:${i}:1`, l.length ? L`Remettre les fichiers et reprendre la discussion d’ici` : L`Reprendre la discussion d’ici`, 'alt')}${o.fermerBtn()}`, 'feuille');
+    dlg(`<h1 id="dt">${L`Revenir avant ce message ?`}</h1><p>${l.length ? L`Ces fichiers redeviennent comme ils étaient, même ceux que vous avez changés vous-même depuis. Vous pourrez annuler.` : L`Les fichiers n’ont pas changé depuis ce message.`}</p>${sous.length ? `<p class="soft">${L`Ce point de retour ne garde pas le contenu des dépôts placés dans le dépôt : ${esc(sous.join(', '))}.`}</p>` : ''}${ignores ? `<p class="soft">${L`Les fichiers ignorés par .gitignore ne sont pas gardés : ils ne reviennent pas.`}</p>` : ''}${l.length ? `<div class="grp">${l.slice(0, 60).map(x => `<div class="rang"><span>${esc(x.p)}<small>${mot[x.e] || mot.M}</small></span></div>`).join('')}</div>${l.length > 60 ? `<p class="soft">${L`Et ${l.length - 60} autres.`}</p>` : ''}${btn('pointok:' + i, L`Remettre les fichiers`)}` : ''}${btn(`pointok:${i}:1`, l.length ? L`Remettre les fichiers et reprendre la discussion d’ici` : L`Reprendre la discussion d’ici`, 'alt')}${o.fermerBtn()}`, 'feuille');
   }
   async function revenir(i, fil) {
     const c = conv(), g = c?.ms[i]; if (!g?.pt || !h.libre()) return; shut(); await h.vider();
@@ -79,10 +82,12 @@ export function relecture(o, E, h) {
       toast(L`Vos fichiers sont revenus comme avant`, async () => { try { for (const [id, n] of Object.entries(av.l)) await dossier.pont('pointva', id, n); for (const [x, ch, a] of av.ch) { x.ch = ch; x.av = a; } if (fil) { if (E.brouillon === g.t) E.brouillon = ''; Object.assign(c, { ms: av.ms, ...av.cli ? { cli: av.cli } : {}, ...av.res ? { res: av.res } : {}, ...av.ctx ? { ctx: av.ctx } : {} }); } h.oublier(); await h.rafraichir(); draw(1); } catch (e) { console.error(e); toast(e.dit || L`L’ordinateur n’a pas pu le faire.`); } });
     } catch (e) { console.error(e); toast(e.message === 'point' ? L`Ce point de retour n’est plus gardé.` : e.dit || L`L’ordinateur n’a pas pu le faire.`); }
   }
+  /** Un point qui n'a pas été pris : la cause, en une ligne sous le message. */
+  const pasPris = x => { const nom = esc(x.d || '?'); return `<p class="ptn">${x.c === 'gros' ? L`Aucun point de retour dans ${nom} : ce dossier a plus de ${+x.n} fichiers.` : x.c === 'sansgit' ? L`Aucun point de retour : Git est introuvable sur cet ordinateur.` : x.c === 'verrou' ? L`Pas de point de retour pour ce message : un autre se prenait encore dans ${nom}. Le prochain message réessaiera.` : x.c === 'lent' ? L`Pas de point de retour pour ce message : Git a été trop long dans ${nom}.` : L`Pas de point de retour pour ce message : Git a refusé dans ${nom}.`}${x.dit ? `<small>${esc(x.dit)}</small>` : ''}</p>`; };
   return {
     garder,
-    /** Le bouton posé sous un message de la personne. */
-    bouton: (g, i) => g.pt && o.wb() ? `<button class="ptr" data-a="point:${i}" title="${L`Remettre les fichiers comme avant ce message`}">${ic('relire')}${L`Revenir ici`}</button>` : '',
+    /** Le bouton posé sous un message de la personne, ou la raison pour laquelle il n'y est pas. */
+    bouton: (g, i) => !o.wb() ? '' : (g.pt ? `<button class="ptr" data-a="point:${i}" title="${L`Remettre les fichiers comme avant ce message`}">${ic('relire')}${L`Revenir ici`}</button>` : '') + (Array.isArray(g.ptn) ? g.ptn.map(pasPris).join('') : ''),
     actions: {
       relire, rlok: appliquer, point: i => point(+i), pointok: (i, fil) => revenir(+i, fil),
       rlk(q, on) { const [i, k] = q.split('.'), x = rl?.l[i]; if (!x) return; if (k === undefined) { x.tout = on === '0' && !x.m.length || on === '0' && (x.avant === null || x.apres === null); x.non = new Set(on === '0' ? x.m.map((_, n) => n) : []); } else { x.tout = false; on === '1' ? x.non.delete(+k) : x.non.add(+k); } montrer(); },

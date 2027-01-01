@@ -26,7 +26,18 @@ jobs:
         run: npm test
       - name: Installer le navigateur d'essai
         run: |
-          npm install --no-audit --no-fund
+          npm ci --no-audit --no-fund
           npx playwright install --with-deps chromium
       - name: L'application dans un vrai navigateur
         run: npm run essai
+  # Les mêmes règles sous Windows : les chemins, les fins de ligne et les commandes n'y sont pas les mêmes.
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Règles, mise en forme, cohérence des fichiers et traductions
+        run: npm test

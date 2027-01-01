@@ -25,6 +25,9 @@ const CHAPITRES = ({ pont, large }) => [
   [L`Travailler avec Bob`, [
     ['home', '.say', L`Écrivez sans attendre`, L`Un message envoyé pendant que Bob répond attend son tour. Une autre IA le prépare déjà, sans rien modifier.`, 'tape', 1],
     ['home', '.say', L`Suivez le travail, étape par étape`, L`Quand l’IA annonce plusieurs étapes, leur liste s’affiche juste au-dessus : vert pour ce qui est fait, violet pour ce qui est en cours.`, '', 1],
+    ['home', 'button.plan[data-a="plan"]', L`Demandez d’abord un plan`, L`En mode plan, l’IA lit et propose sans rien changer. Vous corrigez son plan, puis vous lui dites de le faire.`, '', 1],
+    ...pont ? [['home', '[data-a="environ"]', L`Gardez votre dossier intact`, L`Dans un worktree, la discussion travaille sur sa propre branche. Votre dossier ouvert ne bouge pas.`, '', 1]] : [],
+    ['home', '[data-a="tuiles"]', L`Suivez plusieurs discussions`, L`Affichez-les côte à côte, ou demandez la même chose à plusieurs IA et gardez la meilleure réponse.`, '', 1],
     ['panneau', '#atd', L`Regardez ce que Bob change`, L`Ce panneau montre les fichiers, chaque modification et votre site en direct. Vous pouvez toujours revenir en arrière.`],
     ['panneau', '.wbh [data-a="atterm"]', L`Ouvrez le terminal`, L`Vos commandes, sans quitter Bob. Si l’une échoue, il peut la corriger.`, 'sabre'],
     ['home', '[data-a="go:prs"]', L`Suivez vos pull requests`, L`Relisez-les et fusionnez-les ici, une fois GitHub relié. Les tickets sont juste à côté.`, 'court'],
@@ -34,6 +37,7 @@ const CHAPITRES = ({ pont, large }) => [
     ['rg:versions', '.rwf .sc .cartes', L`Gardez la main`, L`Bob fait le courant sans demander, et s’arrête avant ce qui ne se rattrape pas. Vous pouvez choisir qu’il demande à chaque fois.`, '', 1],
     ['rg:apparence', '.rwf .sc .cartes', L`Changez de décor`, L`Clair, sombre, et plusieurs thèmes. Le changement se voit tout de suite.`, 'tourne'],
     ...large ? [['rg:clavier', '.rwf .sc .rkh', L`Allez plus vite au clavier`, L`Cherchez une action, cliquez sur son raccourci et choisissez vos touches.`]] : [],
+    ...pont ? [['rg:skills', '.rwf .sc .sous', L`Apprenez-lui vos méthodes`, L`Une skill dit à l’IA comment faire une tâche : vos étapes, votre style, vos règles. Tapez / dans un message pour en appeler une.`, '', 1]] : [],
     ['rg:mcp', '.rwf .sc .rwc', L`Donnez-lui des outils`, L`Avec les serveurs MCP, Bob se sert de vos autres applications. Vous choisissez lesquelles.`],
     ...pont ? [['rg:nuit', '.rwf .sc .rwc', L`Dormez, Bob travaille`, L`Confiez un travail à une machine en ligne et fermez l’ordinateur. Le résultat vous attend au matin.`, 'dodo']] : [],
     ...pont && large ? [['rg:appareils', '.rwn section:has([data-a="rg:appareils"])', L`Voyez plus grand`, L`Téléphones simulés, machines à distance, partage de votre site : tout est dans ce groupe.`]] : [],

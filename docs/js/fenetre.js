@@ -238,7 +238,7 @@ export function fenetre(o, P, h) {
           PONT && docsDe(a.docs).length ? choix(L`Relire les documentations`, L`Elles sont gardées trois jours sur cet ordinateur.`, `<button class="mini" data-a="docessai">${L`Relire`}</button>`) : '',
 ligne('rg:skills', 'Skills', L`Vos façons de faire, pour toutes les IA`))
         + (PONT ? carte(L`Venir d’un autre éditeur`, choix(L`VS Code ou Cursor`, L`Reprend la taille, la police, les couleurs et les raccourcis. Vous voyez ce qui change avant d’accepter.`, `<button class="mini" data-a="vscode">${L`Reprendre`}</button>`)) : '')
-        + carte(L`Points de retour`, tog('rgatb:sanspoints', !a.sanspoints, L`Garder l’état des fichiers avant chaque demande`, L`Sous chacun de vos messages, « Revenir ici » remet les fichiers comme avant. Les points de retour restent sur cet ordinateur, hors de votre dépôt ; les fichiers de clés n’en font pas partie.`));
+        + carte(L`Points de retour`, tog('rgatb:sanspoints', !a.sanspoints, L`Garder l’état des fichiers avant chaque demande`, L`Sous chacun de vos messages, « Revenir ici » remet les fichiers comme avant. Les points de retour restent sur cet ordinateur, hors de votre dépôt. Ils ne gardent ni les fichiers de clés, ni les fichiers ignorés par .gitignore, ni le contenu d’un dépôt placé dans un autre.`));
     },
     copies: () => plus().copies(kit()), diag: () => plus().diag(kit()), flux: () => plus().flux(kit()), projets: () => plus().projets(kit()),
     labo() {

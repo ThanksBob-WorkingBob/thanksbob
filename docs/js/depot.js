@@ -99,30 +99,109 @@ export function appliquer(avant, ecrit) {
   return avant?.includes('\r\n') ? h.replace(/\n/g, '\r\n') : h;
 }
 
-/** Différences ligne par ligne : { plus, moins, l: [[' ' | '+' | '-' | '…', texte]] }. */
+// Ce qui change entre deux suites de lignes, sans jamais attendre : le plus court chemin de Myers quand il est court,
+// sinon le tableau complet s'il est petit, sinon des ancres (les lignes présentes une seule fois de chaque côté), puis la même chose entre deux ancres.
+const BORNE = 1000, FOND = 48;
+/** Myers entre X[a0..a1[ et Y[b0..b1[. Au-delà de `BORNE` changements : false si `force` manque, sinon il garde le chemin le plus avancé et repart de là. */
+function myers(X, Y, a0, a1, b0, b1, dx, dy, force) {
+  for (;;) {
+    const n = a1 - a0, m = b1 - b0;
+    if (!n || !m) { dx.fill(1, a0, a1); dy.fill(1, b0, b1); return true; }
+    const lim = Math.min(BORNE, n + m), c = lim + 1, V = new Int32Array(2 * lim + 3).fill(-2), T = [];
+    let d = 0, k = 0, fini = false;
+    boucle: for (; d <= lim; d++) {
+      for (k = -d; k <= d; k += 2) {
+        let i = 0;
+        if (d) {
+          // Une ligne retirée (depuis la diagonale de gauche) ou ajoutée (depuis celle de droite) : ce qui mène le plus loin.
+          const g = k > -d ? V[c + k - 1] : -2, h = k < d ? V[c + k + 1] : -2, r = g >= 0 && g < n ? g + 1 : -2, s = h >= 0 && h - k <= m ? h : -2;
+          i = r > s ? r : s; if (i < 0) { V[c + k] = -2; continue; }
+        }
+        while (i < n && i - k < m && X[a0 + i] === Y[b0 + i - k]) i++;
+        V[c + k] = i;
+        if (i >= n && i - k >= m) { fini = true; break boucle; }
+      }
+      T.push(V.slice(c - d, c + d + 1));
+    }
+    if (!fini && !force) return false;
+    let i = n;
+    if (!fini) {
+      // Trop de changements : le point le plus avancé sert de départ au tour suivant.
+      d = lim; const P = T[d]; let mieux = -1;
+      for (let q = -d; q <= d; q += 2) { const v = P[q + d]; if (v >= 0 && 2 * v - q > mieux) { mieux = 2 * v - q; k = q; i = v; } }
+      if (mieux <= 0) { dx.fill(1, a0, a1); dy.fill(1, b0, b1); return true; }
+    }
+    const ia = i, ja = i - k;
+    for (; d > 0; d--) {
+      const P = T[d - 1], g = k > -d ? P[k - 1 + d - 1] : -2, h = k < d ? P[k + 1 + d - 1] : -2;
+      if ((g >= 0 && g < n ? g + 1 : -2) > (h >= 0 && h - k <= m ? h : -2)) { dx[a0 + g] = 1; k--; } else { dy[b0 + h - k - 1] = 1; k++; }
+    }
+    if (fini) return true;
+    a0 += ia; b0 += ja;
+  }
+}
+function comparer(X, Y, a0, a1, b0, b1, dx, dy, fond) {
+  while (a0 < a1 && b0 < b1 && X[a0] === Y[b0]) { a0++; b0++; }
+  while (a0 < a1 && b0 < b1 && X[a1 - 1] === Y[b1 - 1]) { a1--; b1--; }
+  if (a0 === a1 || b0 === b1) { dx.fill(1, a0, a1); dy.fill(1, b0, b1); return; }
+  if (myers(X, Y, a0, a1, b0, b1, dx, dy, fond >= FOND)) return;
+  const n = a1 - a0, m = b1 - b0;
+  if (n * m <= 2e6) {
+    // Assez petit pour le tableau complet : le compte reste le plus petit possible.
+    const T = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) T[i][j] = X[a0 + i] === Y[b0 + j] ? T[i + 1][j + 1] + 1 : Math.max(T[i + 1][j], T[i][j + 1]);
+    for (let i = 0, j = 0; i < n || j < m;) {
+      if (i < n && j < m && X[a0 + i] === Y[b0 + j]) { i++; j++; }
+      else if (j >= m || i < n && T[i + 1][j] >= T[i][j + 1]) dx[a0 + i++] = 1;
+      else dy[b0 + j++] = 1;
+    }
+    return;
+  }
+  const vu = new Map();
+  for (let i = a0; i < a1; i++) { const v = vu.get(X[i]); if (v) v[0]++; else vu.set(X[i], [1, 0, i, 0]); }
+  for (let j = b0; j < b1; j++) { const v = vu.get(Y[j]); if (v) { v[1]++; v[3] = j; } }
+  // La plus longue suite d'ancres qui gardent leur ordre des deux côtés.
+  const tas = [], l = [];
+  for (let i = a0; i < a1; i++) {
+    const v = vu.get(X[i]); if (v[0] !== 1 || v[1] !== 1) continue;
+    let p = 0, q = tas.length; while (p < q) { const z = p + q >> 1; if (l[tas[z]][1] < v[3]) p = z + 1; else q = z; }
+    l.push([i, v[3], p ? tas[p - 1] : -1]); tas[p] = l.length - 1;
+  }
+  if (!tas.length) { myers(X, Y, a0, a1, b0, b1, dx, dy, true); return; }
+  const suite = []; for (let z = tas.at(-1); z >= 0; z = l[z][2]) suite.push(l[z]);
+  let i = a0, j = b0;
+  for (let z = suite.length - 1; z >= 0; z--) { comparer(X, Y, i, suite[z][0], j, suite[z][1], dx, dy, fond + 1); i = suite[z][0] + 1; j = suite[z][1] + 1; }
+  comparer(X, Y, i, a1, j, b1, dx, dy, fond + 1);
+}
+/** Les lignes de `x` qui s'en vont et celles de `y` qui arrivent : { dx, dy }, un 1 par ligne touchée. */
+export function marques(x, y) {
+  const n = new Map(), num = l => Int32Array.from(l, t => { let v = n.get(t); if (v === undefined) n.set(t, v = n.size); return v; });
+  const dx = new Uint8Array(x.length), dy = new Uint8Array(y.length);
+  comparer(num(x), num(y), 0, x.length, 0, y.length, dx, dy, 0);
+  return { dx, dy };
+}
+
+/** Différences ligne par ligne : { plus, moins, l: [[' ' | '+' | '-' | '…', texte, numéro avant, numéro après]] }. Un numéro à 0 : la ligne n'est pas de ce côté.
+ * Au-delà de `max` lignes, la liste s'arrête sur ['…', '', 0, 0, nombre de lignes non montrées]. `max` à 0 : les comptes seulement. */
 export function differences(avant, apres, max = 300) {
   const c = t => { const l = (t || '').replace(/\r/g, '').split('\n'); if (l.at(-1) === '') l.pop(); return l; };
-  const a = c(avant), b = c(apres);
-  let d = 0, f = 0;
-  while (d < a.length && d < b.length && a[d] === b[d]) d++;
-  while (f < a.length - d && f < b.length - d && a[a.length - 1 - f] === b[b.length - 1 - f]) f++;
-  const x = a.slice(d, a.length - f), y = b.slice(d, b.length - f), r = [];
-  if (x.length * y.length > 2e6) r.push(...x.map(t => ['-', t]), ...y.map(t => ['+', t]));
-  else {
-    const T = Array.from({ length: x.length + 1 }, () => new Uint16Array(y.length + 1));
-    for (let i = x.length - 1; i >= 0; i--) for (let j = y.length - 1; j >= 0; j--) T[i][j] = x[i] === y[j] ? T[i + 1][j + 1] + 1 : Math.max(T[i + 1][j], T[i][j + 1]);
-    for (let i = 0, j = 0; i < x.length || j < y.length;) {
-      if (i < x.length && j < y.length && x[i] === y[j]) { r.push([' ', x[i++]]); j++; }
-      else if (j >= y.length || i < x.length && T[i + 1][j] >= T[i][j + 1]) r.push(['-', x[i++]]);
-      else r.push(['+', y[j++]]);
-    }
+  const a = c(avant), b = c(apres), { dx, dy } = marques(a, b);
+  let plus = 0, moins = 0; for (const v of dx) moins += v; for (const v of dy) plus += v;
+  if (!max || !plus && !moins) return { plus, moins, l: [] };
+  const tout = [];
+  for (let i = 0, j = 0; i < a.length || j < b.length;) {
+    if (i < a.length && dx[i]) tout.push(['-', a[i], ++i, 0]);
+    else if (j < b.length && dy[j]) tout.push(['+', b[j], 0, ++j]);
+    else tout.push([' ', a[i], ++i, ++j]);
   }
-  const plus = r.filter(l => l[0] === '+').length, moins = r.filter(l => l[0] === '-').length;
-  const tout = [...a.slice(Math.max(0, d - 2), d).map(t => [' ', t]), ...r, ...a.slice(a.length - f, a.length - f + 2).map(t => [' ', t])];
   // Loin d'un changement, les lignes pareilles sont sautées.
+  const pres = new Uint8Array(tout.length);
+  for (let i = 0, d = 3; i < tout.length; i++) { d = tout[i][0] === ' ' ? d + 1 : 0; if (d < 3) pres[i] = 1; }
+  for (let i = tout.length - 1, d = 3; i >= 0; i--) { d = tout[i][0] === ' ' ? d + 1 : 0; if (d < 3) pres[i] = 1; }
   const l = [];
-  tout.forEach((z, i) => { if (z[0] !== ' ' || tout.slice(Math.max(0, i - 2), i + 3).some(q => q[0] !== ' ')) l.push(z); else if (l.at(-1)?.[0] !== '…') l.push(['…', '']); });
-  return { plus, moins, l: l.length > max ? [...l.slice(0, max), ['…', '']] : l };
+  tout.forEach((z, i) => { if (pres[i]) { if (l.length && !pres[i - 1]) l.push(['…', '']); l.push(z); } });
+  if (l.length <= max) return { plus, moins, l };
+  return { plus, moins, l: [...l.slice(0, max), ['…', '', 0, 0, l.slice(max).filter(z => z[0] !== '…').length]] };
 }
 
 /** Les passages qui changent entre deux textes : [{ a, n, b, m, moins, plus }] (première ligne et nombre de lignes, avant puis après). */
@@ -132,7 +211,16 @@ export function morceaux(avant, apres) {
   while (f < x.length - d && f < y.length - d && x[x.length - 1 - f] === y[y.length - 1 - f]) f++;
   const p = x.slice(d, x.length - f), q = y.slice(d, y.length - f); if (!p.length && !q.length) return r;
   const un = (a, n, b, m) => r.push({ a, n, b, m, moins: x.slice(a, a + n), plus: y.slice(b, b + m) });
-  if (p.length * q.length > 2e6) { un(d, p.length, d, q.length); return r; }
+  if (p.length * q.length > 2e6) {
+    // Trop grand pour le tableau : le même calcul que `differences`.
+    const { dx, dy } = marques(p, q);
+    for (let i = 0, j = 0; i < p.length || j < q.length;) {
+      if (!dx[i] && !dy[j]) { i++; j++; continue; }
+      const a = i, b = j; while (dx[i]) i++; while (dy[j]) j++;
+      un(d + a, i - a, d + b, j - b);
+    }
+    return r;
+  }
   const T = Array.from({ length: p.length + 1 }, () => new Uint16Array(q.length + 1));
   for (let i = p.length - 1; i >= 0; i--) for (let j = q.length - 1; j >= 0; j--) T[i][j] = p[i] === q[j] ? T[i + 1][j + 1] + 1 : Math.max(T[i + 1][j], T[i][j + 1]);
   for (let i = 0, j = 0; i < p.length || j < q.length;) {
@@ -168,7 +256,7 @@ export function sansEspaces(l) {
     if (l[i][0] !== '-') { r.push(l[i++]); continue; }
     let j = i; while (l[j]?.[0] === '-') j++; let k = j; while (l[k]?.[0] === '+') k++;
     const m = l.slice(i, j), p = l.slice(j, k);
-    if (m.length === p.length && m.every((x, n) => blanc(x[1]) === blanc(p[n][1]))) r.push(...p.map(x => [' ', x[1]])); else r.push(...m, ...p);
+    if (m.length === p.length && m.every((x, n) => blanc(x[1]) === blanc(p[n][1]))) r.push(...p.map((x, n) => x.length > 2 ? [' ', x[1], m[n][2], x[3]] : [' ', x[1]])); else r.push(...m, ...p);
     i = k;
   }
   return { l: r, plus: r.filter(x => x[0] === '+').length, moins: r.filter(x => x[0] === '-').length };

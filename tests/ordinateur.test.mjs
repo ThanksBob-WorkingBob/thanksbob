@@ -1,12 +1,12 @@
 // Working Bob sur l'ordinateur : ce qu'il reprend de Claude Code et de Codex, le portail de partage, l'entretien et le ménage des copies de travail.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { aRetirer, copies } from '../bureau/copies.js';
+import { ATTENTE, aRetirer, copies, dependances, fin } from '../bureau/copies.js';
 import { entretien, plusNeuve, sansSecret, script, vieux } from '../bureau/entretien.js';
 import { machine } from '../bureau/machine.js';
 import { portail } from '../bureau/portail.js';
@@ -70,6 +70,33 @@ test('entretien : versions, journaux, commande de terminal, travaux à étapes',
   try { assert.deepEqual(await e.clineuve('codex', '0.1.0'), { v: '9.0.0', neuve: true }); await assert.rejects(e.clineuve('claude', '1.0.0'), /reseau/); await assert.rejects(e.clineuve('__proto__', ''), /commande/); } finally { srv.close(); delete process.env.THANKSBOB_REGISTRE; }
 });
 
+test('worktree rapide : la main est rendue avant les dépendances, qui arrivent entières ; pas d’environnement Python', async () => {
+  const D = join(ici('vite-'), 'site'), g = (r, ...a) => execFileSync('git', ['-C', r, '-c', 'user.name=E', '-c', 'user.email=e@e.fr', ...a], { encoding: 'utf8', stdio: 'pipe' }), N = 1500;
+  mkdirSync(D); g(D, 'init', '-qb', 'main'); writeFileSync(join(D, 'a'), '1'); writeFileSync(join(D, '.gitignore'), 'node_modules\n.venv\n.env\n'); g(D, 'add', '.'); g(D, 'commit', '-qm', 'x');
+  for (let i = 0; i < 30; i++) { mkdirSync(join(D, 'node_modules/p' + i), { recursive: true }); for (let j = 0; j < N / 30; j++) writeFileSync(join(D, 'node_modules/p' + i, j + '.js'), 'x'.repeat(2000)); }
+  mkdirSync(join(D, '.venv/bin'), { recursive: true }); writeFileSync(join(D, '.venv/bin/pip'), '#!' + join(D, '.venv/bin/python')); mkdirSync(join(D, 'venv')); writeFileSync(join(D, 'venv/pyvenv.cfg'), 'home = ' + D); writeFileSync(join(D, '.env'), 'A=1');
+  const d = {}; let n = 0; const num = c => Object.keys(d).find(k => d[k].c === c) || '', c = copies({ git: async (r, a) => g(r, ...a), aGit: async () => D, dossiers: () => d, inscrire: (c, de) => { const k = num(c) || 'i' + n++; d[k] = { c, de, git: true, le: 1 }; return k; }, numero: num, oublier: k => { delete d[k]; } });
+  const compte = x => readdirSync(x, { recursive: true, withFileTypes: true }).filter(y => y.isFile()).length, lieu = b => join(D, '..', 'site-' + b);
+  // La main revient pendant que les dépendances se copient : les réglages sont là, pas l'environnement Python, et aucun node_modules à moitié copié.
+  const r = await c.copieneuve('p', 'un', true, { vite: true }), x = lieu('un');
+  assert.equal(dependances(x), 'cours'); assert.equal(await c.copiesuite(r.id), 'cours'); assert.ok(!existsSync(join(x, 'node_modules'))); assert.equal(readFileSync(join(x, '.env'), 'utf8'), 'A=1'); assert.ok(!existsSync(join(x, '.venv')) && !existsSync(join(x, 'venv')));
+  let vus = 0; while (dependances(x) === 'cours') { if (existsSync(join(x, 'node_modules'))) { assert.equal(compte(join(x, 'node_modules')), N); vus++; } await new Promise(f => setTimeout(f, 2)); }
+  assert.equal(await fin(x), 'fini'); assert.equal(await c.copiesuite(r.id), 'fini'); assert.equal(compte(join(x, 'node_modules')), N); assert.ok(!existsSync(join(x, ATTENTE)) && !existsSync(join(x, '.venv'))); assert.equal(g(x, 'status', '--porcelain'), '');
+  // Plusieurs worktrees demandés en même temps sur le même dépôt : tous créés, chacun avec ses dépendances.
+  const l = await Promise.all(['a', 'b', 'c', 'd'].map(b => c.copieneuve('p', 'lot/' + b, true, { vite: true }))); assert.deepEqual(l.map(y => y.nom), ['a', 'b', 'c', 'd'].map(b => 'site-lot-' + b)); assert.equal(new Set(l.map(y => y.id)).size, 4);
+  assert.deepEqual((await c.copies('p')).map(y => y.b).sort(), ['lot/a', 'lot/b', 'lot/c', 'lot/d', 'main', 'un']);
+  for (const b of ['a', 'b', 'c', 'd']) { assert.equal(await fin(lieu('lot-' + b)), 'fini'); assert.equal(compte(join(lieu('lot-' + b), 'node_modules')), N); assert.equal(g(lieu('lot-' + b), 'status', '--porcelain'), ''); }
+  await assert.rejects(Promise.all([c.copieneuve('p', 'meme', true), c.copieneuve('p', 'meme', true)]), /existe/); assert.ok(existsSync(join(lieu('meme'), 'a')));
+  // Des dépendances installées pendant la copie restent : la copie s'efface.
+  await c.copieneuve('p', 'installe', true, { vite: true }); const y = lieu('installe'); mkdirSync(join(y, 'node_modules')); writeFileSync(join(y, 'node_modules/mien'), 'm');
+  assert.equal(await fin(y), 'fini'); assert.deepEqual(readdirSync(join(y, 'node_modules')), ['mien']); assert.ok(!existsSync(join(y, ATTENTE)));
+  // Un worktree retiré pendant la copie : c'est dit (« rate »), et rien ne traîne.
+  await c.copieneuve('p', 'parti', true, { vite: true }); const z = lieu('parti'); rmSync(join(z, '.git'));
+  assert.equal(await fin(z), 'rate'); assert.equal(dependances(z), 'rate'); assert.ok(!existsSync(join(z, 'node_modules')) && !existsSync(join(z, ATTENTE)));
+  // Sans « préparation rapide », rien n'est copié.
+  await c.copieneuve('p', 'lent', true); assert.equal(dependances(lieu('lent')), ''); assert.equal(await fin(lieu('lent')), ''); assert.ok(!existsSync(join(lieu('lent'), 'node_modules')) && !existsSync(join(lieu('lent'), '.env')));
+});
+
 test('copies de travail : lieu choisi, départ du distant, ménage prudent', async () => {
   const D = join(ici('menage-'), 'site'), H = join(D, '..', 'h.git'), A = join(D, '..', 'ailleurs'), g = (r, ...a) => execFileSync('git', ['-C', r, '-c', 'user.name=E', '-c', 'user.email=e@e.fr', ...a], { encoding: 'utf8', stdio: 'pipe' });
   mkdirSync(D); g(D, 'init', '-qb', 'main'); writeFileSync(join(D, 'a'), '1'); g(D, 'add', '.'); g(D, 'commit', '-qm', 'x'); execFileSync('git', ['clone', '-q', '--bare', D, H]); g(D, 'remote', 'add', 'origin', H); g(D, 'fetch', '-q'); g(D, 'branch', '-qu', 'origin/main'); g(D, 'remote', 'set-head', 'origin', 'main');
@@ -77,7 +104,7 @@ test('copies de travail : lieu choisi, départ du distant, ménage prudent', asy
   mkdirSync(join(D, 'node_modules')); writeFileSync(join(D, 'node_modules/m'), 'm');
   const d = {}; let n = 0; const num = c => Object.keys(d).find(k => d[k].c === c) || '', c = copies({ git: async (r, a) => g(r, ...a), aGit: async () => D, dossiers: () => d, inscrire: (c, de) => { const k = num(c) || 'i' + n++; d[k] = { c, de, git: true, le: 1 }; return k; }, numero: num, oublier: k => { delete d[k]; } });
   await assert.rejects(c.copieneuve('p', 'x', true, { ou: 'relatif/../..' }).then(() => { throw new Error('accepté'); }), /chemin/);
-  const r = await c.copieneuve('p', 'bob/neuf', true, { ou: A, distant: true, vite: true }), x = join(A, 'site-bob-neuf'); assert.equal(r.nom, 'site-bob-neuf'); assert.ok(existsSync(join(x, 'b'))); assert.equal(readFileSync(join(x, 'node_modules/m'), 'utf8'), 'm');
+  const r = await c.copieneuve('p', 'bob/neuf', true, { ou: A, distant: true, vite: true }), x = join(A, 'site-bob-neuf'); assert.equal(r.nom, 'site-bob-neuf'); assert.ok(existsSync(join(x, 'b'))); assert.equal(await fin(x), 'fini'); assert.equal(readFileSync(join(x, 'node_modules/m'), 'utf8'), 'm');
   const s = await c.copieneuve('p', 'bob/sale', true, { ou: A }); writeFileSync(join(A, 'site-bob-sale/z'), 'z');
   await assert.rejects(c.copiesmenage({ vides: true }), /nom/);
   assert.deepEqual(await c.copiesmenage({ fils: [], vides: true }), { retires: [], gardes: 2 });   // créées à l'instant
