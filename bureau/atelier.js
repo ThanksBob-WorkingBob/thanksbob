@@ -3,7 +3,7 @@
 import { app, desktopCapturer, dialog, nativeImage, powerSaveBlocker, safeStorage, session, shell, webContents } from 'electron';
 import { execFile, spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { createReadStream, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createReadStream, existsSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { mkdir, readdir, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { homedir, hostname, tmpdir } from 'node:os';
@@ -27,14 +27,15 @@ const CACHES = new Set(['.git', 'node_modules', '.venv', 'venv', '__pycache__', 
 const MAX = 2e6, win = process.platform === 'win32';
 const empreinte = t => createHash('sha256').update(t).digest('hex');
 const taille = (v, d) => Number.isInteger(v) && v > 1 && v < 1000 ? v : d;
-import { juger } from './risque.js';
+import { juger, lanceur } from './risque.js';
 import { OUTILS, TYPES_IMAGE, args as argsCli, imagesSures, commandeSecrete, connecte, demandeClaude, fichierDe, gitMontre, lieux, lireClaude, lireCodex, modelesCodex, mots, pageDe, reglagesClaude, reponseClaude, sansSecrets, secret } from './cli.js';
 const refus = m => { throw new Error(m); };
 
 const LISTE = () => join(app.getPath('userData'), 'dossiers.json');
 let connus = null;
-const dossiers = () => { if (!connus) try { connus = JSON.parse(readFileSync(LISTE(), 'utf8')); } catch { connus = {}; } return connus; };
-const noter = () => { try { writeFileSync(LISTE(), JSON.stringify(connus)); } catch (e) { console.error(e); } };
+// Un fichier coupé pendant une écriture ne doit pas faire oublier tous les dépôts : il s'écrit à côté puis se renomme, et un fichier illisible est gardé sous un autre nom.
+const dossiers = () => { if (!connus) try { connus = JSON.parse(readFileSync(LISTE(), 'utf8')); if (!connus || typeof connus !== 'object') throw new Error('forme'); } catch (e) { if (existsSync(LISTE())) { console.error('dossiers.json illisible, gardé en .abime :', e.message); try { renameSync(LISTE(), LISTE() + '.abime'); } catch {} } connus = {}; } return connus; };
+const noter = () => { try { writeFileSync(LISTE() + '.part', JSON.stringify(connus)); renameSync(LISTE() + '.part', LISTE()); } catch (e) { console.error(e); } };
 
 async function racine(id) {
   const d = typeof id === 'string' && Object.hasOwn(dossiers(), id) && dossiers()[id];
@@ -359,7 +360,8 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
       try { await git(r, ['var', 'GIT_AUTHOR_IDENT']); await git(r, ['var', 'GIT_COMMITTER_IDENT']); } catch { refus('identite'); }
       // Si l'enregistrement rate, ce qui était préparé redevient comme avant.
       const avant = (await git(r, ['write-tree']).catch(() => '')).trim();
-      try { await git(r, ['add', '-A', '--', '.'], { long: 1 }); await git(r, ['commit', '-m', m.slice(0, 2000), '--', '.'], { long: 1 }); }
+      try { await git(r, ['add', '-A', '--', '.'], { long: 1 }); const fusion = existsSync(join((await git(r, ['rev-parse', '--absolute-git-dir'])).trim(), 'MERGE_HEAD'));   // pendant une fusion, Git refuse « -- . » : tout ce qui est préparé s'enregistre
+        await git(r, ['commit', '-m', m.slice(0, 2000), ...fusion ? [] : ['--', '.']], { long: 1 }); }
       catch (e) { if (avant) await git(r, ['read-tree', avant]).catch(() => {}); throw e; }
     },
 
@@ -478,14 +480,28 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
       const accord = (cle, x, large) => file = file.then(async () => { if (sures.has(cle) || large && sures.has(large)) return true; if (clos) return false; const v = await demanderIci({ type: 'question', ...x, signal: coupe.signal }).catch(() => null); if (v?.response !== 0) return false; sures.add(cle); if (large && v.checkboxChecked) sures.add(large); return v.checkboxChecked ? 'toujours' : true; });
       // La deuxième IA de la file d'attente (`muet`) ne fait apparaître aucune demande d'accord : ce qui en demanderait une est refusé.
       const MUET = 'Read-only request: this cannot be run now.';
+      // Une lecture dans le dépôt ne se demande jamais. Ailleurs sur l'ordinateur, elle se demande, comme une commande qui lit hors du dépôt ; le dossier de Working Bob, où sont ses réglages et ses clés, ne se lit pas.
+      // Ce que Claude Code range lui-même pour s'en resservir (skills, plans, longs résultats) se lit sans demander.
+      const sous = (d, x) => { const y = relative(d, x); return !y.startsWith('..') && !isAbsolute(y); }, chezClaude = join(homedir(), '.claude');
+      const libre = x => [r, ...autres].some(d => sous(d, x)) || ['skills', 'plugins', 'plans'].some(n => sous(join(chezClaude, n), x)) || sous(join(chezClaude, 'projects'), x) && /[\\/]tool-results[\\/]/.test(x);
+      let horsLu = false;
       const avis = async ({ outil, e }) => {
         const f = String(fichierDe(e) || '');
-        if (/^(Read|Grep|Glob|NotebookRead|LS)$/.test(outil)) return secret(f) || outil === 'Grep' && secret(e.glob) ? non(SECRET) : oui(e);
+        if (/^(Read|Grep|Glob|NotebookRead|LS)$/.test(outil)) {
+          if (secret(f) || outil === 'Grep' && secret(e.glob)) return non(SECRET);
+          const x = f ? resolve(r, f) : r, v = await realpath(x).catch(() => x);
+          if (libre(x) && libre(v)) return oui(e);
+          if ([x, v].some(y => sous(app.getPath('userData'), y))) return non('This folder holds the settings and keys of Working Bob: no AI reads it.');
+          if (acces !== 'complet') { if (q.muet) return non(MUET); if (!await accord('\0lire\0' + v, { message: L`${u.n} veut lire hors du dépôt.`, detail: v, buttons: [L`Autoriser`, L`Annuler`] })) return non('The person refused this read outside the repository.'); }
+          horsLu = true; return oui(e);
+        }
         if (/^(Edit|Write|MultiEdit|NotebookEdit)$/.test(outil)) {
           const c = f && dans(f);
           if (!id || q.lecture) return non('Read-only request: nothing can be changed now.');
           if (!c || /(^|\/)\.git(\/|$)/i.test(c.p)) return non('Working Bob only lets you change files inside the open repository.');
           if (secret(c.p)) return non(SECRET);
+          // Un fichier qui lance des commandes tout seul (hooks, réglages d'un outil d'IA, actions) : l'écrire se demande, même quand les fichiers s'écrivent sans demander.
+          if (direct && acces !== 'complet' && lanceur(c.p) && !await accord('\0ecrire\0' + c.i + '\0' + c.p, { message: L`${u.n} veut modifier un fichier qui lance des commandes.`, detail: c.p, buttons: [L`Autoriser`, L`Annuler`] })) return non('The person refused this change.');
           if (direct) { await pris; return oui(e); }
           if (outil === 'NotebookEdit') return non('The person reviews every change before it is written, and notebook cells cannot be reviewed here.');
           return new Promise(ok => { const m = ++nq; attentes.set(m, t => ok(non(String(t || 'The person could not be asked. Nothing was changed.').slice(0, 2000)))); dire({ q: k, ch: { m, id: c.i ? plusIds[c.i - 1] : id, p: c.p, outil, e } }); });
@@ -506,7 +522,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
         // Ces outils ne font rien par eux-mêmes : ce qu'un skill ou une sous-IA veut lancer ou écrire revient ici, et se juge à ce moment-là.
         if (/^(Skill|ToolSearch|TaskOutput|TaskStop|BashOutput|KillShell|TodoWrite|TaskCreate|TaskUpdate|TaskList|TaskGet)$/.test(outil)) return oui(e);
         if (q.muet) return non(MUET);
-        await pris; if (acces === 'complet' || /^(Agent|Task)$/.test(outil) || acces === 'auto' && /^(WebSearch|WebFetch)$/.test(outil)) return oui(e);
+        await pris; if (acces === 'complet' || /^(Agent|Task)$/.test(outil) || acces === 'auto' && !horsLu && /^(WebSearch|WebFetch)$/.test(outil)) return oui(e);   // après une lecture hors du dépôt, ce qui part sur Internet se demande
         return await accord('\0' + outil + '\0' + JSON.stringify(e).slice(0, 2000), { message: L`${u.n} veut utiliser « ${outil} ».`, detail: JSON.stringify(e, null, 1).slice(0, 1500), buttons: [L`Autoriser`, L`Annuler`], checkboxLabel: L`Ne plus demander pour « ${outil} », jusqu’à la fermeture de Working Bob` }, '\0outil\0' + o + '\0' + outil) ? oui(e) : non('The person refused.');
       };
       const ligne = l => {

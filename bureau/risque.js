@@ -9,8 +9,8 @@ const LIT = { n: 0 }, COURANT = { n: 1 }, non = r => ({ n: 2, r }), INCONNUE = n
 // Ce qu'un outil refait tout seul : l'effacer ne perd rien.
 const REFAIT = 'node_modules|dist|build|out|target|coverage|__pycache__|\\.next|\\.nuxt|\\.cache|\\.turbo|\\.pytest_cache|\\.parcel-cache|tmp', REFAITS = new RegExp(`^(${REFAIT})$`);
 const DANGER = new RegExp(`\\b(sudo|doas|curl|wget|ssh|scp|sftp|rsync|shutdown|reboot|mkfs\\S*|dd|chown|killall|pkill|crontab|gh|aws|gcloud|kubectl|terraform|deploy|publish)\\b|\\brm\\s+(-\\w+\\s+)*-\\w*[rR]\\w*\\s+(?!["']?(\\./)?(${REFAIT})["']?/?(\\s|$|[;&|]))|\\brm\\b[^;&|\\n]*(\\.\\.|~|\\$|\\s/)|\\bgit\\s+(push|clean|reset\\s+--hard)|\\$HOME|\\beval\\b`);
-// Du code écrit dans la commande elle-même (node -e, python -c) : seul un calcul ou une lecture du dépôt passe.
-const CODE = /\bfs\b|readFile|createRead|readdir|pathlib|read_text|\bio\b|require\s*\((?!\s*['"]\.\/)|child_process|spawn|exec|fork|system|popen|subprocess|shutil|unlink|\brm\b|rmdir|rmtree|remove|rename|truncate|write|append|copyFile|chmod|symlink|open\s*\(|https?|fetch|socket|\bnet\b|dgram|\bdns\b|urllib|requests|process\s*[.[]\s*['"]?(env|kill|binding|mainModule|dlopen)|environ|getenv|eval|Function|constructor|globalThis|fromCharCode|atob|base64|ctypes|__|importlib|getattr|homedir|\\[xu0-7]|['"`](\/|~|\.\.|[a-z]:)/i;
+// Du code écrit dans la commande elle-même (node -e, python -c) : seuls un calcul et l'affichage d'un texte simple passent. Une liste de mots interdits se contourne toujours ('chil'+'d_process').
+const CALCUL = '[\\d\\s+\\-*/%().,]', TEXTE_SIMPLE = `'[\\w .,:!?-]*'|"[\\w .,:!?-]*"`, SIMPLE = new RegExp(`^(?:${CALCUL}+|\\s*(?:console\\.log|print)\\s*\\((?:${CALCUL}|${TEXTE_SIMPLE})*\\)\\s*;?\\s*)$`);
 // Un programme du dépôt qui nomme un fichier de clés se demande : lancé, il pourrait l'écrire à l'écran, donc à l'IA.
 const CLES = /['"`\/\\]\.env\b(?!\.(example|sample|template))|id_(rsa|dsa|ecdsa|ed25519)|\.(pem|p12|pfx|keystore)\b|\.ssh\b|\.(npmrc|netrc|pypirc|git-credentials)\b/i;
 // Ce qui fait suivre les liens à une commande : elle peut alors sortir du dépôt sans qu'aucun mot ne le dise.
@@ -19,36 +19,43 @@ const SUIT = { grep: /^(-\w*[RS]|--deref)/, rg: /^(-\w*L|--follow)/, fd: /^(-\w*
 const motif = x => x.includes('[') || x.split('*').length > 6 ? /^/ : new RegExp('^' + x.replace(/[.+^${}()|\]\\]/g, '\\$&').replace(/\*+/g, '.*').replace(/\?/g, '.') + '$', 'i');
 const LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?([/?#]|$)/i;
 
+// Ce qui lance des commandes sans repasser ici : les hooks de Git, les réglages et hooks des outils d'IA, les serveurs MCP du dépôt, les actions de GitHub, les tâches de VS Code. Y écrire se demande.
+const LANCEUR = /(^|[\\/])(\.git|\.claude|\.husky)([\\/]|$)|(^|[\\/])\.mcp\.json$|(^|[\\/])\.github[\\/]workflows([\\/]|$)|(^|[\\/])\.vscode[\\/]tasks\.json$/i;
+/** Un fichier du dépôt qui lance des commandes tout seul. */
+export const lanceur = p => LANCEUR.test(String(p ?? ''));
+
 /** Coupe une commande en morceaux : { mots: [{ t, g, h, c }], redir: [{ t, e }] }. null : une forme qu'on ne sait pas lire à coup sûr. */
 export function morceaux(cmd, dial = 'sh') {
   let c = String(cmd).replace(/\r\n/g, '\n');
   if (/[^\S \t\n]/.test(c)) return null;   // une espace insécable sépare des mots pour nous, pas pour le terminal
   if (dial === 'ps' && /[\u2013-\u2015\u2018-\u201f]/.test(c)) return null;   // PowerShell les lit comme des tirets et des guillemets
-  if (dial === 'sh') {
-    // Un texte donné tel quel (<<'FIN') n'est lu par personne : il s'en va, avec sa forme la plus courante, $(cat <<'FIN' … ), qui sert aux messages de version.
-    c = c.replace(/<<-?[ \t]*(['"])(\w+)\1([^\n]*)\n(?:[\s\S]*?\n)?\t*\2(?=\n|$)/g, ' $3').replace(/"\$\(cat[ \t]*\n?[ \t]*\)"/g, 'TEXTE');
-  }
-  const l = []; let mots = [], redir = [], m = null, vers = null;
+  // Un texte donné tel quel (<<'FIN') n'est lu par personne : il s'en va. Il n'est reconnu qu'ici, mot après mot, là où le terminal le reconnaît aussi :
+  // entre guillemets ou après « # », « <<'FIN' » n'est qu'un texte, et les lignes qui suivent sont de vraies commandes.
+  const l = [], textes = []; let mots = [], redir = [], m = null, vers = null, texte = false;
+  /** La fin du texte annoncé par « << » : la place du dernier caractère de sa ligne de fin, ou -1. `de` : le début d'une ligne. */
+  const finTexte = (de, mot, tabs) => { for (let d = de; d <= c.length;) { let f = c.indexOf('\n', d); if (f < 0) f = c.length; let ligne = c.slice(d, f); if (tabs) ligne = ligne.replace(/^\t+/, ''); if (ligne === mot) return f - 1; d = f + 1; } return -1; };
   const mot = () => m ||= { t: '', g: false, h: false, c: false };
   const fini = () => { if (!m) return true; if (vers) { redir.push({ t: m.t, g: m.g, h: m.h, e: vers === 'e' }); vers = null; } else mots.push(m); m = null; return true; };
-  const coupe = () => { fini(); if (vers) return false; if (mots.length || redir.length) l.push({ mots, redir }); mots = []; redir = []; return true; };
+  const coupe = () => { fini(); if (vers) return false; if (mots.length || redir.length) l.push({ mots, redir, texte }); mots = []; redir = []; texte = false; return true; };
   const etend = x => x !== undefined && /[\w{(@*#?!$-]/.test(x);
   for (let i = 0; i < c.length; i++) {
     const x = c[i], y = c[i + 1];
     if (x === '"') {
+      const h = dial === 'sh' && /^"\$\(cat[ \t]*<<(-?)[ \t]*(['"])(\w+)\2[ \t]*\n/.exec(c.slice(i, i + 200));
+      if (h) { const f = finTexte(i + h[0].length, h[3], h[1]), s = f < 0 ? null : /^\n?[ \t]*\)"/.exec(c.slice(f + 1)); if (!s) return null; mot().c = true; m.t += 'TEXTE'; i = f + s[0].length; continue; }
       mot().c = true; let ferme = false;
       for (i++; i < c.length; i++) {
         const z = c[i];
-        if (z === '"') { ferme = true; break; }
+        if (z === '"') { ferme = true; break; } if (z === '\n' && textes.length) return null;
         if (dial === 'sh') { if (z === '`' || z === '$' && etend(c[i + 1])) return null; if (z === '\\' && /[$`"\\\n]/.test(c[i + 1] || '')) { i++; if (c[i] !== '\n') m.t += c[i]; continue; } }
         else if (dial === 'ps' ? /[$`]/.test(z) : /[%\n]/.test(z)) return null;
         m.t += z;
       }
       if (!ferme) return null; continue;
     }
-    if (x === "'" && dial !== 'cmd') { const j = c.indexOf("'", i + 1); if (j < 0) return null; mot().c = true; m.t += c.slice(i + 1, j); i = j; continue; }
-    if (x === '\\' && dial === 'sh') { if (y === undefined) return null; i++; if (y !== '\n') { mot().t += y; m.c = true; } continue; }
-    if (x === '\n') { if (dial === 'cmd' || !coupe()) return null; continue; }
+    if (x === "'" && dial !== 'cmd') { const j = c.indexOf("'", i + 1); if (j < 0 || textes.length && c.slice(i, j).includes('\n')) return null; mot().c = true; m.t += c.slice(i + 1, j); i = j; continue; }
+    if (x === '\\' && dial === 'sh') { if (y === undefined || y === '\n' && textes.length) return null; i++; if (y !== '\n') { mot().t += y; m.c = true; } continue; }
+    if (x === '\n') { if (dial === 'cmd' || !coupe()) return null; for (const h of textes.splice(0)) { const f = finTexte(i + 1, h.mot, h.tabs); if (f < 0) return null; i = f; } continue; }
     if (/\s/.test(x)) { fini(); continue; }
     if (dial === 'sh' ? /[`(){}]/.test(x) || x === '$' && (etend(y) || /['"]/.test(y || '')) : dial === 'ps' ? /[$`(){}@%,]/.test(x) : /[%^(),;!]/.test(x)) return null;
     if (x === '#' && !m && dial !== 'cmd') { while (i + 1 < c.length && c[i + 1] !== '\n') i++; continue; }
@@ -58,7 +65,8 @@ export function morceaux(cmd, dial = 'sh') {
     if (x === '>' || x === '<' || x === '&') {
       if (x === '&') i++;
       if (m && /^[\d*]$/.test(m.t) && !m.c && x !== '&') m = null; else fini(); if (vers) return null;   // le numéro d'une sortie : 2>
-      if (x === '<') { if (y === '<' || y === '>' || y === '(' || y === '&') return null; vers = 'l'; continue; }
+      if (x === '<' && y === '<') { const h = dial === 'sh' && /^<<(-?)[ \t]*(['"])(\w+)\2/.exec(c.slice(i, i + 200)); if (!h) return null; textes.push({ mot: h[3], tabs: !!h[1] }); texte = true; i += h[0].length - 1; continue; }
+      if (x === '<') { if (y === '>' || y === '(' || y === '&') return null; vers = 'l'; continue; }
       if (c[i + 1] === '>' || c[i + 1] === '|') i++;
       if (/^&?[|!]/.test(c.slice(i + 1))) return null;   // zsh (Mac) : « >! fichier » écrit dans fichier, bash dans « ! »
       if (c[i + 1] === '&') { const d = /^&[012](?=[\s;|&)]|$)/.exec(c.slice(i + 1)); if (!d) return null; i += d[0].length; continue; }
@@ -68,7 +76,7 @@ export function morceaux(cmd, dial = 'sh') {
     if (x === '~' && (!m || /[=:]$/.test(m.t))) mot().h = true;
     mot().t += x;
   }
-  return coupe() ? l : null;
+  return coupe() && !textes.length ? l : null;
 }
 
 const vraiDe = (P, f) => { let d = f, reste = ''; for (let i = 0; i < 80; i++) { try { return P.join(realpathSync(d), reste); } catch { try { if (lstatSync(d).isSymbolicLink()) return null; } catch {} } const h = P.dirname(d); if (h === d) return f; reste = P.join(P.basename(d), reste); d = h; } return null; };   // null : un lien qui ne mène nulle part encore
@@ -115,8 +123,10 @@ export function juger(cmd, { racines, dial = 'sh', P = path, lire = lireFichier,
   const opt = w => !w.c && w.t.startsWith('-') && w.t !== '-' || w.c && /^-/.test(w.t) || dial === 'cmd' && /^\/[a-z?]{1,2}(:[\w-]*)?$/i.test(w.t);
   /** Ce qu'un mot peut cacher comme chemin : lui-même, ce qui suit « = », ce qui est collé à une option. */
   const chemins = w => { const e = w.t.indexOf('='), r = []; if (!opt(w)) r.push(w); if (e > 0) r.push({ ...w, t: w.t.slice(e + 1) }); if (opt(w)) { const c = /^-+\w+?[:=]?((?:\/|\.\.|~|[a-z]:[\\/]).*)$/i.exec(w.t); if (c) r.push({ ...w, t: c[1], h: c[1][0] === '~' }); } return r; };
-  const git = w => /(^|[\\/])\.git([\\/]|$)/i.test(w.t);
+  const GIT = LANCEUR, git = w => GIT.test(w.t) || [ou(w.t), vrai(ou(w.t))].some(f => f && [...racines, ...vraies].some(d => d && dans(d, f) && GIT.test(P.relative(d, f))));
   const horsDe = a => a.some(w => chemins(w).some(sort));
+  /** La destination est dans un dossier qu'un outil refait (dist, tmp…) : ce qu'on y déplace s'efface ensuite sans demander. */
+  const versRefait = a => { const v = a.filter(w => !opt(w)).at(-1); if (!v) return false; const f = ou(v.t), d = racines.find(x => dans(x, f)); return !!d && P.relative(d, f).split(/[\\/]+/).some(x => REFAITS.test(x)); };
 
   const PROG = {
     // ---------- Git ----------
@@ -137,6 +147,7 @@ export function juger(cmd, { racines, dial = 'sh', P = path, lire = lireFichier,
         if (s === 'config') return /^--get$/.test(o[0] || '') && o.length === 1 && n.length === 1 && /^user\.(name|email)$/.test(a1) ? LIT : INCONNUE;
         if (s === 'worktree') return a1 === 'list' ? LIT : a1 === 'add' && !o1(/^(-\w*[fB]|--f)/) ? COURANT : EFFACE;
         if (s === 'stash') return /^(list|show)$/.test(a1 || '') ? LIT : !a1 || /^(push|save|pop|apply)$/.test(a1) ? COURANT : EFFACE;
+        if (s === 'mv' && versRefait(n)) return EFFACE;
         if (/^(add|commit|mv|init)$/.test(s)) return s === 'init' && o1(/^--(te|se)/) || s === 'mv' && o1(/^(-\w*f|--f)/) ? INCONNUE : COURANT;
         if (/^(merge|cherry-pick|revert)$/.test(s)) return o1(/^(-s|--str|-X)/) ? INCONNUE : COURANT;
         if (s === 'switch') return o1(/^(--f|--di|-\w*[fC])/) ? EFFACE : COURANT;
@@ -155,7 +166,7 @@ export function juger(cmd, { racines, dial = 'sh', P = path, lire = lireFichier,
       for (let i = 0; i < a.length; i++) {
         const t = a[i].t;
         if (!opt(a[i])) return horsDe(a.slice(i)) ? HORS : lance(ou(a[i].t));
-        if (/^(-e|-p|-pe|--eval|--print)$/.test(t)) return a[i + 1] && !CODE.test(a[i + 1].t) && !horsDe(a.slice(i + 2)) ? COURANT : INCONNUE;
+        if (/^(-e|-p|-pe|--eval|--print)$/.test(t)) return a[i + 1] && SIMPLE.test(a[i + 1].t) && !horsDe(a.slice(i + 2)) ? COURANT : INCONNUE;
         if (t === '--test' && !a.slice(i).some(w => opt(w) && !/^--(test|experimental-[\w-]+|no-warnings)/.test(w.t))) return horsDe(a.slice(i + 1)) ? HORS : COURANT;
         if (!/^(-c|--check|--watch|--no-warnings|--enable-source-maps|--trace-[\w-]+|--experimental-[\w-]+|--max-old-space-size=\d+|--input-type=module)$/.test(t)) return INCONNUE;
       }
@@ -184,7 +195,7 @@ export function juger(cmd, { racines, dial = 'sh', P = path, lire = lireFichier,
     },
     python(a) {
       const t = a[0]?.t; if (a.length === 1 && /^(-V|--version)$/.test(t)) return LIT;
-      if (t === '-c') return a[1] && !CODE.test(a[1].t) && !horsDe(a.slice(2)) ? COURANT : INCONNUE;
+      if (t === '-c') return a[1] && SIMPLE.test(a[1].t) && !horsDe(a.slice(2)) ? COURANT : INCONNUE;
       if (t === '-m') { const k = a[1]?.t, r = a.slice(2); if (k === 'pip') return PROG.pip(r); return /^(pytest|unittest|json\.tool|venv|compileall|py_compile|mypy|black|ruff|flake8|isort|pylint|coverage|doctest)$/.test(k || '') ? horsDe(r) ? HORS : COURANT : INCONNUE; }
       if (!t || opt(a[0]) && t !== '-u') return INCONNUE; if (t === '-u') a = a.slice(1);
       return !a.length || opt(a[0]) ? INCONNUE : horsDe(a) ? HORS : lance(ou(a[0].t));
@@ -211,7 +222,7 @@ export function juger(cmd, { racines, dial = 'sh', P = path, lire = lireFichier,
     },
     awk(a) {
       while (a[0] && opt(a[0])) { if (/^-F.+$/.test(a[0].t)) a = a.slice(1); else if (/^-[Fv]$/.test(a[0].t)) a = a.slice(2); else return INCONNUE; }
-      return !a.length || /system|getline|[|>@]|ENVIRON|\/inet/.test(a[0].t) ? INCONNUE : horsDe(a.slice(1)) ? HORS : LIT;
+      return !a.length || /system|getline|[|>@]|ENVIRON|ARGV|ARGC|\/inet/.test(a[0].t) ? INCONNUE : horsDe(a.slice(1)) ? HORS : LIT;
     },
     jq(a) { const n = a.filter(w => !opt(w)); return a.some(w => opt(w) && !/^-[a-zA-Z]*$|^--(raw-output|compact-output|slurp|arg|exit-status|null-input|sort-keys)$/.test(w.t)) || a.some(w => /^-\w*[fL]/.test(w.t)) || !n.length || /\benv\b|\$ENV|input_filename|\binclude\b|\bimport\b/i.test(n[0].t) ? INCONNUE : horsDe(n.slice(1)) ? HORS : LIT; },
     find: a => a.some(w => w.t === '-delete') ? EFFACE : a.some(w => /^-(exec|ok|fprint|fls)/.test(w.t)) ? INCONNUE : horsDe(a.filter((w, i) => !(i && /^-(i?name|i?path|i?regex|i?wholename)$/.test(a[i - 1].t)))) ? HORS : LIT,
@@ -231,7 +242,7 @@ export function juger(cmd, { racines, dial = 'sh', P = path, lire = lireFichier,
   const lance = (f, sh) => { const t = vientDe(f) ? null : lire(f); if (t === null || CLES.test(t)) return INCONNUE; return (sh || /\.(sh|bash|zsh|bat|cmd|ps1)$/i.test(f) || /^#!.*\b(ba|z|da|k)?sh\b/.test(t)) && !/^(gradlew|mvnw)(\.\w+)?$/.test(P.basename(f)) && DANGER.test(t) ? INCONNUE : COURANT; };
   const lit = (a, mauvais) => mauvais && a.some(w => mauvais.test(w.t)) ? INCONNUE : horsDe(a) ? HORS : LIT, OUTILS = /^(tsc|eslint|prettier|stylelint|biome|jest|vitest|mocha|ava|c8|nyc|playwright|cypress|webpack|vite|rollup|esbuild|parcel|next|nuxt|astro|svelte-check|turbo|nx|pytest|mypy|ruff|black|flake8|isort|pylint|tox|coverage|cargo|go|gofmt|rustc|rustfmt|gcc|g\+\+|cc|c\+\+|clang|clang\+\+|make|cmake|ninja|dotnet|mvn|gradle|rspec|rubocop|rake|phpunit|phpstan|javac|java|swift|swiftc|flutter|dart|shellcheck|markdownlint)$/;
 
-  const un = ({ mots, redir }) => {
+  const un = ({ mots, redir, texte }) => {
     for (const w of redir) { if (sort(w)) return HORS; if (w.e && (git(w) || w.g)) return INCONNUE; }
     note(redir.filter(w => w.e));
     const ecrit = redir.some(w => w.e && !/^(\/dev\/null|nul)$/i.test(w.t));
@@ -243,7 +254,7 @@ export function juger(cmd, { racines, dial = 'sh', P = path, lire = lireFichier,
     const r = (() => {
       const suit = SUIT[/^[ef]grep$/.test(k) ? 'grep' : /^(dir|gci|get-childitem)$/.test(k) ? 'ls' : k]; if (suit && a.some(x => suit.test(x.t)) && fuit([ici, ...a.filter(x => !opt(x)).map(x => ou(x.t)).filter(existe)])) return HORS;
       if (/[\\/]/.test(k)) return sort(w) ? HORS : horsDe(a) ? HORS : lance(ou(w.t));
-      if (k === 'cd' || k === 'chdir' || k === 'set-location') { if (dial === 'cmd') a = a.filter(x => !/^\/d$/i.test(x.t)); if (a.length !== 1 || opt(a[0]) || a[0].t === '-' || sort(a[0])) return HORS; if (a[0].g) return INCONNUE; ici = ou(a[0].t); return LIT; }
+      if (k === 'cd' || k === 'chdir' || k === 'set-location') { if (dial === 'cmd') a = a.filter(x => !/^\/d$/i.test(x.t)); if (a.length !== 1 || opt(a[0]) || a[0].t === '-' || sort(a[0])) return HORS; if (a[0].g || git(a[0])) return INCONNUE; ici = ou(a[0].t); return LIT; }
       if (/^(echo|printf|write-output|write-host|true|false|sleep|start-sleep|:)$/.test(k)) return a.some(x => x.h) ? HORS : k === 'printf' && a[0]?.t === '-v' ? INCONNUE : LIT;
       if (k === 'set' && dial === 'sh') return a.length && a.every(x => /^[-+][euxo]+$|^pipefail$/.test(x.t)) ? LIT : INCONNUE;
       if (/^(ls|dir|gci|get-childitem|cat|type|gc|get-content|head|tail|wc|stat|du|df|pwd|get-location|which|where|whoami|date|uname|basename|dirname|realpath|readlink|diff|cmp|comm|cut|tr|nl|test|\[|column|md5sum|sha1sum|sha256sum|shasum|test-path|get-item|measure-object|select-object|findstr)$/.test(k)) return lit(k === 'tr' || k === 'cut' || k === 'findstr' ? a.filter((x, i) => k !== 'tr' && !(k === 'findstr' && x === a.find(y => !opt(y)))) : a, k === 'date' ? /^(-\w*s|--s)/ : null);
@@ -257,6 +268,7 @@ export function juger(cmd, { racines, dial = 'sh', P = path, lire = lireFichier,
         const n = a.filter(x => !opt(x)), v = n.length > 1 ? n.at(-1) : null, rec = a.some(x => opt(x) && /^(-\w*[aRr]|--(rec|arc))/.test(x.t));
         if (v && !sort(v) && (rec || a.some(x => x.g) ? fuit((rec ? n : [v]).map(x => x.g ? P.dirname(ou(x.t.slice(0, x.t.search(/[*?[]/)) + 'x')) : ou(x.t)).filter(existe)) : n.slice(0, -1).some(x => dehors(P.join(ou(v.t), P.basename(ou(x.t))))))) return HORS;
       }
+      if (/^(mv|move)$/.test(k) && versRefait(a)) return EFFACE;
       if (/^(mkdir|md|touch|cp|copy|mv|move|tee)$/.test(k)) return a.some(git) ? INCONNUE : PROG.ecrit(a);
       if (/^(rmdir|rd|del|erase|unlink|remove-item|ri|shred|truncate)$/.test(k)) return EFFACE;
       if (/^(gh|glab|vercel|netlify|firebase|wrangler|fly|flyctl|heroku|twine|docker|aws|gcloud|az|kubectl|terraform|ssh|scp|rsync)$/.test(k)) return PUBLIE;
@@ -264,6 +276,8 @@ export function juger(cmd, { racines, dial = 'sh', P = path, lire = lireFichier,
       if (/^(sudo|su|doas|chown|mount|systemctl|launchctl|reg|schtasks|crontab)$/.test(k)) return HORS;
       return OUTILS.test(k) ? a.length === 1 && /^(-v|-V|--version)$/.test(a[0].t) ? LIT : outil(a, k) : INCONNUE;
     })();
+    if (r.n === 1 && a.some(x => chemins(x).some(git))) return INCONNUE;
+    if (texte && r.n < 2 && !/^(cat|tee|git|wc|head|tail|grep|egrep|fgrep|rg|sed|tr|cut|sort|uniq|nl|jq|column)$/.test(k)) return INCONNUE;
     return r.n === 0 && ecrit ? COURANT : r;
   };
   for (const x of l) { const r = un(x); if (r.n === 2) return r; if (r.n > pire.n) pire = r; }

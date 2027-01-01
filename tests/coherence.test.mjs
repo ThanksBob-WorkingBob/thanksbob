@@ -67,6 +67,13 @@ test('mentions légales : pas de lien vers la page du site, encore à compléter
     assert.ok(!(await lire(f)).includes('mentions-legales'), f + ' renvoie vers une page encore à compléter');
 });
 
+test('chaque essai de l’application de bureau tourne sur GitHub et figure dans les règles', async () => {
+  const { readdir, readFile } = await import('node:fs/promises'), racine = new URL('..', import.meta.url);
+  const l = (await readdir(new URL('bureau', racine))).filter(f => /^essai.*\.js$/.test(f)), ci = await readFile(new URL('.github/workflows/bureau.yml', racine), 'utf8'), regles = await readFile(new URL('CLAUDE.md', racine), 'utf8');
+  assert.ok(l.length > 20);
+  for (const f of l) { assert.ok(ci.includes('node ' + f), f + ' ne tourne pas dans .github/workflows/bureau.yml'); assert.ok(regles.includes('node ' + f), f + ' n’est pas dans CLAUDE.md, « Avant d’envoyer »'); }
+});
+
 test('pas de lien vers le dépôt dans l’application', async () => {
   for (const f of ['index.html', 'js/app.js', 'js/reglages.js'])
     assert.doesNotMatch((await lire(f)).replace(/github\.com\/mcofirty\/thanksbob\/(releases\/|blob\/main\/CONNEXIONS\.md)[^"]*/g, '')   // téléchargements, et l'aide pour relier Google ou Microsoft

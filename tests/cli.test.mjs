@@ -110,6 +110,10 @@ test('commandes : celles qui montreraient un secret sont refusées', () => {
   for (const c of ['node -v', 'npm test', 'set -e', 'export FOO=1', 'env FOO=1 npm test', 'cat src/*.js', 'cat .env.example', 'git diff', 'ls -la']) assert.equal(commandeSecrete(c), '', c);
   assert.match(sansSecrets('grep -rn MOT . | head'), /^grep --exclude='\.env' .*--exclude='\*\.pem'.* -rn MOT \. \| head$/);
   assert.match(sansSecrets('rg MOT'), /^rg -g '!\.env' /);
+  // « tout sauf un point » : la forme du terminal, lue comme lui
+  for (const c of ['cat .[!.]*', 'cat .[^.]*', 'sort .[!.]*']) assert.ok(commandeSecrete(c), c);
+  assert.equal(commandeSecrete('cat src/[ab].js'), '');
+  for (const c of ['grep -d recurse MOT .', 'grep --directories=recurse MOT .']) assert.match(sansSecrets(c), /^grep --exclude='\.env' /, c);
   assert.equal(sansSecrets('grep MOT a.js'), 'grep MOT a.js'); assert.equal(sansSecrets('npm test'), 'npm test');
   for (const c of ['git diff --cached', 'git show HEAD', 'git log -p', 'git grep MOT', 'git stash show -p']) assert.ok(gitMontre(c), c);
   for (const c of ['git status', 'git log --oneline', 'git add a.js', 'npm test']) assert.ok(!gitMontre(c), c);

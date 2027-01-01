@@ -1,4 +1,6 @@
-# Thanks Bob pour Windows et Linux
+# Thanks Bob et Working Bob pour Windows et Linux
+
+Deux applications sortent de ce dossier, installées côte à côte : Thanks Bob, et Working Bob (`workingbob.cjs`, lancé depuis le dossier avec `npm start -- --working`).
 
 La version Mac est une application native, faite avec Xcode : voir [apple](../apple/LISEZMOI.md).
 
@@ -8,6 +10,7 @@ L'application embarque le dossier `docs` (la version web) dans une fenêtre Elec
 - `pont.cjs` : la seule chose que la page peut demander à l'application (chercher une mise à jour, dire sa langue).
 - `essai.js` : essai de la vraie application.
 - `essai-maj.js` : essai de la mise à jour.
+- `essai-wb.js`, `essai-code.js` et les autres `essai-*.js` : Working Bob, un sujet par fichier. La liste, avec ce que chacun couvre, est dans `CLAUDE.md`, « Avant d'envoyer ».
 
 ## Essayer
 
@@ -29,7 +32,7 @@ Pour l'essayer sans installer : `npm start -- --working`.
 
 ## Publier une version
 
-Changez `VERSION` dans `docs/js/config.js` et envoyez sur `main`. GitHub fabrique les trois paquets (Windows, Mac, Linux), les installe, leur pose une vraie question, puis les publie dans « Releases » si tout marche. Les liens du site mènent toujours à la dernière version. L'application propose la nouvelle version à l'ouverture, puis la télécharge, la vérifie, l'installe et se rouvre.
+Changez `VERSION` (Thanks Bob) ou `VERSION_WB` (Working Bob) dans `docs/js/config.js`, et `V` dans `docs/sw.js`, puis réunissez avec `main` par une pull request. GitHub fabrique les trois paquets (Windows, Mac, Linux), les installe, leur pose une vraie question, puis les publie dans « Releases » si tout marche. Les liens du site mènent toujours à la dernière version. L'application propose la nouvelle version à l'ouverture, puis la télécharge, la vérifie, l'installe et se rouvre.
 
 - **Windows et Linux** : `electron-updater` lit `latest.yml` et `latest-linux.yml`, publiés avec les paquets. Linux demande le mot de passe de l'ordinateur.
 - **Mac** : Sparkle lit `appcast.xml`. L'image est signée avec la clé privée rangée dans le secret GitHub `SPARKLE_CLE` ; la clé publique est dans `apple/Mac-Info.plist`. Sans ce secret, les Mac installés ne voient pas la nouvelle version. Gardez une copie de la clé : perdue, il faut réinstaller l'application à la main une fois.
