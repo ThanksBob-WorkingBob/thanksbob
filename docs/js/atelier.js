@@ -57,7 +57,7 @@ export function atelier(o, E) {
   /** Disposition « éditeur » : le code au milieu, la discussion à droite. */
   const ide = () => !!regl().ide && vu() && droit();
   const vu = () => PONT && innerWidth >= 900 && E.S.v === 'chat' && !!conv()?.gh?.local && enWorking(E.S);
-  const dire = e => { console.error(e); toast(e.dit || L`L’ordinateur n’a pas pu le faire.`); };
+  const dire = e => { console.error(e); toast(e.dit || L`L’ordinateur n’a pas pu le faire. Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.`); };
   /** Le nom de la branche. Hors de toute branche (« detached HEAD »), la version sur laquelle le dossier se trouve. */
   /** L'endroit où l'IA lit, écrit et lance des commandes : [icône, nom]. */
   const enviro = g => g && !g.local ? ['globe', 'GitHub'] : g?.copie === 1 ? ['copy', L`Worktree`] : PONT ? ['ecran', L`Cet ordinateur`] : ['ecran', L`Cet appareil`];
@@ -504,13 +504,13 @@ export function atelier(o, E) {
   async function versionner(m, qui) {
     try { await vider(); await pont('version', proj.id, regl().sanscredit ? sansCredit(m) || m : m, qui); }
     catch (e) {
-      if (e.message !== 'identite') { console.error(e); return erreurN(e.dit || L`L’ordinateur n’a pas pu le faire.`); }
+      if (e.message !== 'identite') { console.error(e); return erreurN(e.dit || L`L’ordinateur n’a pas pu le faire. Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.`); }
       if (qui) return erreurN(L`Git refuse ce nom ou cette adresse.`);
       signee = m; dlg(`<h1 id="dt">${L`Qui enregistre cette version ?`}</h1><p>${L`« user.name » et « user.email » manquent. Ils seront réglés pour ce dépôt seulement.`}</p><label><b>${L`Nom`}</b><input type="text" id="atqn" autocomplete="name" maxlength="100"></label><label><b>${L`Adresse mail`}</b><input type="email" id="atqm" autocomplete="email" maxlength="200"></label><p class="err" id="atnerr" hidden></p>${btn('atquiok', L`Enregistrer la version`)}${fermerBtn()}`); return $('#atqn').focus();
     }
     shut(); toast(L`Version enregistrée`); await rafraichir(); draw(1);
   }
-  const essaie = async f => { try { await f(); shut(); await rafraichir(); draw(1); } catch (e) { console.error(e); const z = $('#atnerr'); if (z) { z.textContent = e.dit || L`L’ordinateur n’a pas pu le faire.`; z.hidden = false; } else dire(e); } };
+  const essaie = async f => { try { await f(); shut(); await rafraichir(); draw(1); } catch (e) { console.error(e); const z = $('#atnerr'); if (z) { z.textContent = e.dit || L`L’ordinateur n’a pas pu le faire. Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.`; z.hidden = false; } else dire(e); } };
   /** Rien ne travaille dans le dossier ouvert : ses fichiers et sa branche peuvent changer. */
   const libre = () => { if (!E.busy && !(vu() && E.agents.some(c => tousGh(c.gh).some(g => g.local === proj?.id)))) return true; toast(L`Attendez la fin de la réponse.`); return false; };
 

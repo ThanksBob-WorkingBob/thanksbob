@@ -1231,7 +1231,6 @@ DICO = {
 "Ouvre le terminal": "터미널 열기",
 "Commence une discussion neuve": "새 대화 시작",
 "Montre ce que l’IA a en tête": "AI가 참고하는 내용 보기",
-"L’ordinateur n’a pas pu le faire.": "컴퓨터가 실행하지 못했습니다.",
 "Chercher": "찾기",
 "Remplacer": "바꾸기",
 "suivant": "다음",
@@ -3845,5 +3844,9 @@ DICO = {
 "Suivez plusieurs discussions": "여러 대화를 한눈에",
 "Affichez-les côte à côte, ou demandez la même chose à plusieurs IA et gardez la meilleure réponse.": "나란히 표시하거나, 여러 AI에 같은 것을 요청하고 가장 좋은 답변을 남기세요.",
 "Apprenez-lui vos méthodes": "나만의 방식을 알려 주세요",
-"Une skill dit à l’IA comment faire une tâche : vos étapes, votre style, vos règles. Tapez / dans un message pour en appeler une.": "스킬은 AI에게 작업 방법을 알려 줍니다. 단계, 스타일, 규칙입니다. 메시지에 /를 입력해 불러오세요."
+"Une skill dit à l’IA comment faire une tâche : vos étapes, votre style, vos règles. Tapez / dans un message pour en appeler une.": "스킬은 AI에게 작업 방법을 알려 줍니다. 단계, 스타일, 규칙입니다. 메시지에 /를 입력해 불러오세요.",
+"L’ordinateur n’a pas pu le faire. Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.": "컴퓨터가 실행하지 못했습니다. 다시 시도하세요. 자세한 내용은 설정의 진단에 있는 로그를 확인하세요.",
+"L’ordinateur n’a pas pu le faire ({0}). Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.": "컴퓨터가 실행하지 못했습니다 ({0}). 다시 시도하세요. 자세한 내용은 설정의 진단에 있는 로그를 확인하세요.",
+"Travaillez à plusieurs": "함께 작업하세요",
+"Partagez un classeur avec le droit de lire ou de modifier. Tout est chiffré sur votre appareil : seules les personnes invitées peuvent le lire.": "바인더를 읽기 또는 편집 권한으로 공유하세요. 모든 내용은 내 기기에서 암호화되어 초대한 사람만 읽을 수 있습니다."
 }

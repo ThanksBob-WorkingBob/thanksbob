@@ -1,5 +1,5 @@
 // La visite guidée de Working Bob, en chapitres. L'écran s'assombrit, sauf l'endroit dont Bob parle, et une carte l'explique à côté.
-// Elle va d'elle-même d'un écran à l'autre (accueil, panneau de droite, utilisation, paramètres), puis revient à l'accueil.
+// Elle va d'elle-même d'un écran à l'autre (accueil, page d'un classeur, panneau de droite, utilisation, paramètres), puis revient à l'accueil.
 // Thanks Bob n'en a pas (demande du propriétaire). À l'accueil, une étape dont l'endroit n'est pas affiché est sautée.
 import { L } from './langue.js';
 import { bob, poser } from './bob.js';
@@ -19,6 +19,7 @@ const CHAPITRES = ({ pont, large }) => [
   [L`Rangez votre travail`, [
     ['home', '.clvues [data-a="clsou"]', L`Créez un classeur`, L`Il réunit des dépôts, des discussions et ce que l’IA doit savoir. Une collection réunit plusieurs classeurs, par client par exemple.`, 'gonfle', 1],
     ['home', '.clvues [data-a^="clsvue"]', L`Voyez ce qui vous attend`, L`« À vous » ne montre que les discussions qui attendent votre réponse, votre accord ou votre relecture.`, '', 1],
+    ['cls:regl', '[data-a^="clspt:"]', L`Travaillez à plusieurs`, L`Partagez un classeur avec le droit de lire ou de modifier. Tout est chiffré sur votre appareil : seules les personnes invitées peuvent le lire.`, '', 1],
     ['home', 'nav.side .find', L`Retrouvez vos discussions`, L`Elles sont juste en dessous, par classeur et par dépôt. Glissez-les où vous voulez, renommez-les ou supprimez-les : vos fichiers ne bougent pas.`, '', 1],
     ['home', 'nav.side [data-a="agents"]', L`Confiez ce qui revient`, L`Un agent refait une demande à l’heure dite, ou quand vous le lancez : un résumé le matin, des essais chaque soir, tant que l’application est ouverte.`, 'clin'],
   ]],
@@ -87,7 +88,10 @@ export function visite(o) {
   };
   const montrer = n => {
     if (!l[n]) return fin();
-    aller(n); const [chap, , , titre, texte, pose = ''] = l[i], der = i === l.length - 1;
+    aller(n);
+    // La page d'un classeur ne montre le partage que si le serveur sait partager : sinon, l'étape est sautée.
+    if (l[i][1].startsWith('cls:') && !vu(l[i][2])) { l.splice(i, 1); return montrer(Math.min(i, l.length - 1)); }
+    const [chap, , , titre, texte, pose = ''] = l[i], der = i === l.length - 1;
     if (!d) {
       d = document.createElement('dialog'); d.className = 'vis'; d.setAttribute('aria-labelledby', 'vist');
       // Bob reste le même d'une étape à l'autre : il passe d'une pose à la suivante sans disparaître.
@@ -103,7 +107,7 @@ export function visite(o) {
   };
   const preparer = neuf => {
     o.aller('home');
-    l = CHAPITRES({ pont: o.pont, large: innerWidth >= 900 }).flatMap(([c, e]) => e.map(x => [c, ...x])).filter(([, ecran, s]) => ecran === 'panneau' ? vu('.wbh [data-a="atd"]') : ecran !== 'home' || !s || vu(s));
+    l = CHAPITRES({ pont: o.pont, large: innerWidth >= 900 }).flatMap(([c, e]) => e.map(x => [c, ...x])).filter(([, ecran, s]) => ecran === 'panneau' ? vu('.wbh [data-a="atd"]') : ecran.startsWith('cls:') ? o.classeur() : ecran !== 'home' || !s || vu(s));
     // Les nouveautés seules : ce qui a changé, entre un bonjour et une fin.
     if (neuf) l = [[L`Les nouveautés`, 'home', '', L`Voici ce qui change`, L`Je vous montre seulement les nouveautés. La visite entière reste dans Paramètres, À propos.`, 'salut'], ...l.filter(x => x[6]).map(x => [L`Les nouveautés`, ...x.slice(1)]), [L`Les nouveautés`, 'home', '', L`C’est tout pour les nouveautés`, L`Reprenez où vous en étiez. Bob s’occupe du reste.`, 'joie']];
   };

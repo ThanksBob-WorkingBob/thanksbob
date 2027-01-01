@@ -21,7 +21,7 @@ export function commandeDistante({ h, p, d }, quoi = '') {
 
 export function outilsWb(o, E, { regl, terminal, naviguer, libre, projet, rafraichir, plus, filmweb }) {
   const { $, btn, conv, D, dlg, draw, fermerBtn, shut, toast, save } = o;
-  const dire = e => { console.error(e); toast(e.dit || L`L’ordinateur n’a pas pu le faire.`); };
+  const dire = e => { console.error(e); toast(e.dit || L`L’ordinateur n’a pas pu le faire. Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.`); };
   const mini = (a, t, dit = '', plus = '') => `<button class="mini" data-a="${a}"${dit ? ` aria-label="${dit}"` : ''}${plus}>${t}</button>`;
   const rangee = (t, s, ...b) => `<div class="rwl tache"><span><b>${t}</b>${s ? `<span class="soft">${s}</span>` : ''}</span>${b.join('')}</div>`;
   const tete = t => `<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${t}</h1></div>`;

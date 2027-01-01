@@ -1231,7 +1231,6 @@ DICO = {
 "Ouvre le terminal": "Abre el terminal",
 "Commence une discussion neuve": "Empieza una conversación nueva",
 "Montre ce que l’IA a en tête": "Muestra lo que la IA tiene en mente",
-"L’ordinateur n’a pas pu le faire.": "El ordenador no ha podido hacerlo.",
 "Chercher": "Buscar",
 "Remplacer": "Reemplazar",
 "suivant": "siguiente",
@@ -3845,5 +3844,9 @@ DICO = {
 "Suivez plusieurs discussions": "Siga varias conversaciones",
 "Affichez-les côte à côte, ou demandez la même chose à plusieurs IA et gardez la meilleure réponse.": "Muéstrelas una al lado de la otra, o pida lo mismo a varias IA y quédese con la mejor respuesta.",
 "Apprenez-lui vos méthodes": "Enséñele sus métodos",
-"Une skill dit à l’IA comment faire une tâche : vos étapes, votre style, vos règles. Tapez / dans un message pour en appeler une.": "Una skill le dice a la IA cómo hacer una tarea: sus pasos, su estilo, sus reglas. Escriba / en un mensaje para llamar a una."
+"Une skill dit à l’IA comment faire une tâche : vos étapes, votre style, vos règles. Tapez / dans un message pour en appeler une.": "Una skill le dice a la IA cómo hacer una tarea: sus pasos, su estilo, sus reglas. Escriba / en un mensaje para llamar a una.",
+"L’ordinateur n’a pas pu le faire. Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.": "El ordenador no ha podido hacerlo. Inténtelo de nuevo; el registro dice más en Ajustes, Diagnóstico.",
+"L’ordinateur n’a pas pu le faire ({0}). Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.": "El ordenador no ha podido hacerlo ({0}). Inténtelo de nuevo; el registro dice más en Ajustes, Diagnóstico.",
+"Travaillez à plusieurs": "Trabaje con otras personas",
+"Partagez un classeur avec le droit de lire ou de modifier. Tout est chiffré sur votre appareil : seules les personnes invitées peuvent le lire.": "Comparta un archivador con permiso de lectura o de edición. Todo se cifra en su dispositivo: solo las personas invitadas pueden leerlo."
 }

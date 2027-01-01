@@ -14,7 +14,7 @@ const go = n => n >= 1e9 ? (n / 1e9).toFixed(1) + ' Go' : Math.max(1, Math.round
 
 export function plusWb(o, E, { regl, libre, liste, partir, ouvrir }) {
   const { $, btn, tog, ligne, D, dlg, draw, fermerBtn, shut, toast, nid } = o;
-  const dire = e => { console.error(e); toast(e.dit || L`L’ordinateur n’a pas pu le faire.`); };
+  const dire = e => { console.error(e); toast(e.dit || L`L’ordinateur n’a pas pu le faire. Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.`); };
   const mini = (a, t, dit = '') => `<button class="mini" data-a="${a}"${dit ? ` aria-label="${dit}"` : ''}>${t}</button>`;
   const rangee = (t, s, ...b) => `<div class="rwl tache"><span><b>${t}</b>${s ? `<span class="soft">${s}</span>` : ''}</span>${b.join('')}</div>`;
   const tete = t => `<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${t}</h1></div>`;
@@ -23,7 +23,7 @@ export function plusWb(o, E, { regl, libre, liste, partir, ouvrir }) {
   const fil = i => E.S.chats.find(c => c.id == i), miens = () => E.S.chats.filter(c => c.who === E.S.cur && c.a === 'code' && c.ms.length);
   const dossiers = () => ({ claude: regl().clidirclaude || '', codex: regl().clidircodex || '' });
   /** Une chose lue sur l'ordinateur pour une page : demandée une fois, puis la page se remet à jour. */
-  const lecture = (f, ...pages) => { let v, en = false; return { get v() { return v; }, set v(x) { v = x; }, oublier() { v = undefined; }, async lire() { if (en || !PONT) return; en = true; try { v = await f(); } catch (e) { console.error(e); v = { panne: e.dit || L`L’ordinateur n’a pas pu le faire.` }; } en = false; if (pages.some(page)) draw(1); } }; };
+  const lecture = (f, ...pages) => { let v, en = false; return { get v() { return v; }, set v(x) { v = x; }, oublier() { v = undefined; }, async lire() { if (en || !PONT) return; en = true; try { v = await f(); } catch (e) { console.error(e); v = { panne: e.dit || L`L’ordinateur n’a pas pu le faire. Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.` }; } en = false; if (pages.some(page)) draw(1); } }; };
   const jamais = x => { if (x.v === undefined) setTimeout(() => x.lire()); return x.v === undefined; };
 
   // ---------- Partage en direct ----------

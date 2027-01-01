@@ -1231,7 +1231,6 @@ DICO = {
 "Ouvre le terminal": "Öffnet das Terminal",
 "Commence une discussion neuve": "Beginnt einen neuen Chat",
 "Montre ce que l’IA a en tête": "Zeigt, was die KI im Kopf hat",
-"L’ordinateur n’a pas pu le faire.": "Der Computer konnte das nicht ausführen.",
 "Chercher": "Suchen",
 "Remplacer": "Ersetzen",
 "suivant": "weiter",
@@ -3845,5 +3844,9 @@ DICO = {
 "Suivez plusieurs discussions": "Mehrere Unterhaltungen verfolgen",
 "Affichez-les côte à côte, ou demandez la même chose à plusieurs IA et gardez la meilleure réponse.": "Zeigen Sie sie nebeneinander an, oder stellen Sie mehreren KIs dieselbe Aufgabe und behalten Sie die beste Antwort.",
 "Apprenez-lui vos méthodes": "Bringen Sie ihr Ihre Arbeitsweise bei",
-"Une skill dit à l’IA comment faire une tâche : vos étapes, votre style, vos règles. Tapez / dans un message pour en appeler une.": "Ein Skill sagt der KI, wie eine Aufgabe zu erledigen ist: Ihre Schritte, Ihr Stil, Ihre Regeln. Tippen Sie / in eine Nachricht, um einen aufzurufen."
+"Une skill dit à l’IA comment faire une tâche : vos étapes, votre style, vos règles. Tapez / dans un message pour en appeler une.": "Ein Skill sagt der KI, wie eine Aufgabe zu erledigen ist: Ihre Schritte, Ihr Stil, Ihre Regeln. Tippen Sie / in eine Nachricht, um einen aufzurufen.",
+"L’ordinateur n’a pas pu le faire. Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.": "Der Computer konnte das nicht ausführen. Versuchen Sie es erneut; das Protokoll sagt mehr unter Einstellungen, Diagnose.",
+"L’ordinateur n’a pas pu le faire ({0}). Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.": "Der Computer konnte das nicht ausführen ({0}). Versuchen Sie es erneut; das Protokoll sagt mehr unter Einstellungen, Diagnose.",
+"Travaillez à plusieurs": "Gemeinsam arbeiten",
+"Partagez un classeur avec le droit de lire ou de modifier. Tout est chiffré sur votre appareil : seules les personnes invitées peuvent le lire.": "Teilen Sie eine Mappe mit Lese- oder Bearbeitungsrecht. Alles wird auf Ihrem Gerät verschlüsselt: Nur eingeladene Personen können es lesen."
 }

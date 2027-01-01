@@ -19,7 +19,7 @@ const DIRE = () => ({
 /** Demande quelque chose à l'application. Une erreur porte `dit`, une phrase à montrer. */
 export async function pont(f, ...a) {
   const r = PONT ? await thanksbobBureau.atelier(f, ...a) : { e: 'absent' };
-  if (r.e) throw Object.assign(new Error(r.e), { dit: (DIRE()[r.e] || L`L’ordinateur n’a pas pu le faire.`) + (r.dit ? '\n' + r.dit : '') });
+  if (r.e) throw Object.assign(new Error(r.e), { dit: (DIRE()[r.e] || (/^[\w.-]{1,40}$/.test(r.e) ? L`L’ordinateur n’a pas pu le faire (${r.e}). Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.` : L`L’ordinateur n’a pas pu le faire. Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.`)) + (r.dit ? '\n' + r.dit : '') });   // sans phrase prévue, le code de l'erreur sert de cause
   return r.r;
 }
 // Clés et mots de passe : jamais montrés à une IA, même demandés.

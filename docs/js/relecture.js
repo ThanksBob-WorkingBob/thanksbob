@@ -48,7 +48,7 @@ export function relecture(o, E, h) {
       }
       const non = l.filter(x => x.tout || x.non.size).length; shut(); h.oublier(l.map(x => x.p));
       if ([...locaux].some(g => Object.keys(g.ch).length)) await h.ecrire(); else { await h.rafraichir(); draw(1); toast(non ? L`Votre choix est appliqué` : L`Tout est gardé`); }
-    } catch (e) { console.error(e); toast(e.dit || L`L’ordinateur n’a pas pu le faire.`); }
+    } catch (e) { console.error(e); toast(e.dit || L`L’ordinateur n’a pas pu le faire. Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.`); }
   }
 
   // ---------- Points de retour ----------
@@ -79,8 +79,8 @@ export function relecture(o, E, h) {
       for (const x of tousGh(c.gh)) { if (x.local ? g.pt.l?.[x.local] : g.pt.ch?.[x.d]) { x.ch = x.local ? {} : structuredClone(g.pt.ch[x.d]); x.av = null; } }
       if (fil) { c.ms = c.ms.slice(0, i); delete c.cli; delete c.ctx; if ((c.res?.n || 0) > i) delete c.res; if (!E.brouillon.trim()) E.brouillon = g.t; }
       h.oublier(); await h.rafraichir(); draw(1);
-      toast(L`Vos fichiers sont revenus comme avant`, async () => { try { for (const [id, n] of Object.entries(av.l)) await dossier.pont('pointva', id, n); for (const [x, ch, a] of av.ch) { x.ch = ch; x.av = a; } if (fil) { if (E.brouillon === g.t) E.brouillon = ''; Object.assign(c, { ms: av.ms, ...av.cli ? { cli: av.cli } : {}, ...av.res ? { res: av.res } : {}, ...av.ctx ? { ctx: av.ctx } : {} }); } h.oublier(); await h.rafraichir(); draw(1); } catch (e) { console.error(e); toast(e.dit || L`L’ordinateur n’a pas pu le faire.`); } });
-    } catch (e) { console.error(e); toast(e.message === 'point' ? L`Ce point de retour n’est plus gardé.` : e.dit || L`L’ordinateur n’a pas pu le faire.`); }
+      toast(L`Vos fichiers sont revenus comme avant`, async () => { try { for (const [id, n] of Object.entries(av.l)) await dossier.pont('pointva', id, n); for (const [x, ch, a] of av.ch) { x.ch = ch; x.av = a; } if (fil) { if (E.brouillon === g.t) E.brouillon = ''; Object.assign(c, { ms: av.ms, ...av.cli ? { cli: av.cli } : {}, ...av.res ? { res: av.res } : {}, ...av.ctx ? { ctx: av.ctx } : {} }); } h.oublier(); await h.rafraichir(); draw(1); } catch (e) { console.error(e); toast(e.dit || L`L’ordinateur n’a pas pu le faire. Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.`); } });
+    } catch (e) { console.error(e); toast(e.message === 'point' ? L`Ce point de retour n’est plus gardé.` : e.dit || L`L’ordinateur n’a pas pu le faire. Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.`); }
   }
   /** Un point qui n'a pas été pris : la cause, en une ligne sous le message. */
   const pasPris = x => { const nom = esc(x.d || '?'); return `<p class="ptn">${x.c === 'gros' ? L`Aucun point de retour dans ${nom} : ce dossier a plus de ${+x.n} fichiers.` : x.c === 'sansgit' ? L`Aucun point de retour : Git est introuvable sur cet ordinateur.` : x.c === 'verrou' ? L`Pas de point de retour pour ce message : un autre se prenait encore dans ${nom}. Le prochain message réessaiera.` : x.c === 'lent' ? L`Pas de point de retour pour ce message : Git a été trop long dans ${nom}.` : L`Pas de point de retour pour ce message : Git a refusé dans ${nom}.`}${x.dit ? `<small>${esc(x.dit)}</small>` : ''}</p>`; };
