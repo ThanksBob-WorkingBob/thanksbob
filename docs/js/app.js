@@ -757,12 +757,14 @@ const isoler = () => { if (!aIsoler || inst || travaille() || piece || brouillon
 const go = v => { hush(); if (conv()) conv().oral = false; S.v = v; draw(); if (v === 'home') isoler(); };
 /** Un message de quelques secondes. f : ce que fait son bouton, « Annuler » s'il n'a pas d'autre nom ; i : son dessin. */
 const toast = (t, f, nom = L`Annuler`, i) => {
-  const e = $('#toast'), garde = !f && !e.hidden && e.querySelector('button');
-  // Un message qui porte un bouton (« Annuler ») reste jusqu'au bout de son temps : un avis arrivé entre-temps s'écrit à côté, sans l'effacer.
-  if (garde) { let s = e.querySelector('.suite'); if (!s) { s = document.createElement('span'); s.className = 'suite'; garde.before(s); } s.textContent = ' · ' + t + ' '; return; }
-  clearTimeout(tt); e.textContent = t; if (i) e.insertAdjacentHTML('afterbegin', ic(i));
+  const e = $('#toast'); clearTimeout(tt); e.textContent = t; if (i) e.insertAdjacentHTML('afterbegin', ic(i));
   if (f) { const b = document.createElement('button'); b.textContent = nom; b.setAttribute('aria-keyshortcuts', 'Control+Z'); b.onclick = () => { f(); e.hidden = true; }; e.append(b); }
   e.hidden = false; tt = setTimeout(() => e.hidden = true, f ? 10000 : 6000);   // le temps de lire et d'annuler
+};
+/** Un avis qui arrive tout seul (une IA a fini ailleurs) : il n'efface pas un « Annuler » encore possible, il s'écrit à côté. Un message né d'un geste de la personne, lui, remplace le précédent. */
+const avisSeul = t => {
+  const e = $('#toast'), b = !e.hidden && e.querySelector('button'); if (!b) return toast(t);
+  let s = e.querySelector('.suite'); if (!s) { s = document.createElement('span'); s.className = 'suite'; b.before(s); } s.textContent = ' · ' + t + ' ';
 };
 // « Annuler » au clavier, tout de suite : Ctrl + Z, ou Tab, qui y va en premier. Une zone où l'on écrit garde son propre Ctrl + Z.
 document.addEventListener('keydown', e => {
@@ -1343,7 +1345,7 @@ const reponse = async (c, extra = '', plus = false, secours = '', rel = null) =>
   if (wb()) {
     const attend = !g.e && aRelire(c.gh) > 0;
     if (S.nrep && (g.e || attend || !S.at?.besoin)) avertir(g.e || g.pq ? L`Bob n’a pas pu répondre` : attend ? L`Bob attend votre accord` : L`Votre réponse est prête`);
-    if (S.at?.nappli && (S.conv !== c.id || S.v !== 'chat')) toast(g.e ? L`« ${c.t} » a échoué` : L`« ${c.t} » est terminé`);
+    if (S.at?.nappli && (S.conv !== c.id || S.v !== 'chat')) avisSeul(g.e ? L`« ${c.t} » a échoué` : L`« ${c.t} » est terminé`);
   } else if (S.nrep) avertir(L`Votre réponse est prête`);
   const auTel = vx.repondu(c, g);
   if (S.lire && !auTel && !c.oral && !g.e && !g.nf && (c.a !== 'code' || c.gh && !g.gh) && S.v === 'chat' && S.conv === c.id) setTimeout(() => X.hear(c.ms.length - 1), 200);
@@ -1569,7 +1571,7 @@ if (localStorage.getItem('thanksbob-voix') && !voixLa('base') && !voixLa('small'
 /** La langue qu'on dicte : '' (celle qu'on parle, reconnue à chaque phrase) ou un code choisi. Un nom venu d'ailleurs (« french ») est accepté. */
 const langueDic = l => l === undefined ? LANGUES[S.dicl] ? S.dicl : '' : CODES[l] || (LANGUES[l] ? l : '');
 let fil = null, chaud = '', chauffe = '';
-const fixe = t => { const e = $('#toast'); if (!e.hidden && e.querySelector('button')) return toast(t); toast(t); clearTimeout(tt); }, fixeur = fixe;
+const fixe = t => { toast(t); clearTimeout(tt); }, fixeur = fixe;
 /** Le moteur de dictée choisi : '' (navigateur), 'ici' (Whisper), 'parakeet', un fournisseur en ligne, ou 'non'. Un enfant reste sur l'appareil. */
 const moteurDic = () => { const k = S.dic || (Reco ? '' : 'ici'); return kid() && ENLIGNE[k] || k === 'parakeet' && mobile ? 'ici' : k; };
 /** Parakeet, une fois téléchargé : le fil reste ouvert pour les dictées suivantes. `son` vide : seulement le télécharger. */
