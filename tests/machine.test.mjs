@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { commandeTunnel, lireAdb, lireEcran, lireSimctl, lireTunnel, machine } from '../bureau/machine.js';
 import { copies, dossierCopie, lireCopies } from '../bureau/copies.js';
 import { compare, plusHaute } from '../bureau/canal.js';
@@ -48,7 +48,7 @@ test('copies de travail : créer, rouvrir, refuser de perdre des modifications, 
   assert.equal((await c.copieouvre('p', d)).nom, 'site-bob-essai'); await assert.rejects(c.copieouvre('p', '/etc'), /absent/);
   writeFileSync(join(d, 'b'), '2'); await assert.rejects(c.copieretire('p', d)); assert.ok(existsSync(join(d, 'b')));
   g(d, ['add', '.']); g(d, ['commit', '-qm', 'y']); await c.copieretire('p', d); assert.ok(!existsSync(d)); await assert.rejects(c.copieretire('p', D), /absent/);
-  assert.deepEqual(lireCopies('worktree /a b\0HEAD x\0detached\0\0'), [{ c: '/a b' }]);
+  assert.deepEqual(lireCopies('worktree /a b\0HEAD x\0detached\0\0'), [{ c: resolve('/a b') }]);
 });
 
 test('écran d’un appareil Android : ce qui se lit et où toucher, jamais un mot de passe', () => {
