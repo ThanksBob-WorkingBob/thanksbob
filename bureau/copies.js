@@ -58,7 +58,7 @@ export const copies = ({ git, aGit, inscrire, numero, oublier, dossiers }) => {
   const unSeul = (k, f) => { let p = allers.get(k); if (!p) { p = f().finally(() => allers.delete(k)); allers.set(k, p); } return p; };
   return {
   async copies(id) {
-    const r = await aGit(id), haut = (await git(r, ['rev-parse', '--show-toplevel'])).trim();
+    const r = await aGit(id), haut = resolve((await git(r, ['rev-parse', '--show-toplevel'])).trim());
     return lireCopies(await git(r, ['worktree', 'list', '--porcelain', '-z'])).map((x, i) => ({ nom: basename(x.c), ou: x.c, b: x.b || '', principal: i === 0, ici: x.c === haut, perdu: !!x.perdu, id: numero(x.c) }));
   },
   /** o : { ou : dossier choisi, distant : partir de la dernière version en ligne, vite : reprendre les fichiers de réglages, puis les dépendances une fois la main rendue }. */
@@ -74,10 +74,10 @@ export const copies = ({ git, aGit, inscrire, numero, oublier, dossiers }) => {
   /** Les dépendances d'un worktree sont-elles arrivées ? '' : rien à copier, 'cours', 'fini', 'rate'. */
   async copiesuite(id) { return dependances(dossiers()[id]?.c || ''); },
   /** Ouvre une copie déjà là : elle a la même histoire Git que le projet accepté. */
-  async copieouvre(id, c) { const r = await aGit(id), l = lireCopies(await git(r, ['worktree', 'list', '--porcelain', '-z'])); if (!l.some(x => x.c === c) || !existsSync(c)) refus('absent'); const d = await realpath(c); return { id: inscrire(d), nom: basename(d) }; },
+  async copieouvre(id, c) { const r = await aGit(id), l = lireCopies(await git(r, ['worktree', 'list', '--porcelain', '-z'])); if (!l.some(x => x.c === resolve(c)) || !existsSync(c)) refus('absent'); const d = await realpath(c); return { id: inscrire(d), nom: basename(d) }; },
   /** Retire une copie. Git refuse s'il y reste des modifications : rien n'est perdu sans le dire. */
   async copieretire(id, c) {
-    const r = await aGit(id), l = lireCopies(await git(r, ['worktree', 'list', '--porcelain', '-z'])), x = l.findIndex(x => x.c === c); if (x < 1) refus('absent');
+    const r = await aGit(id), l = lireCopies(await git(r, ['worktree', 'list', '--porcelain', '-z'])), x = l.findIndex(x => x.c === resolve(c)); if (x < 1) refus('absent');
     await git(l[0].c, l[x].perdu ? ['worktree', 'prune'] : ['worktree', 'remove', '--', c], { long: 1 }); const k = numero(c); if (k) oublier(k); return true;
   },
   /** Le ménage choisi dans les paramètres. Seulement les copies créées par Working Bob, et jamais une copie qui contient un travail non enregistré. */

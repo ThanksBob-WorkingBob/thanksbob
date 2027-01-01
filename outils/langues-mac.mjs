@@ -1,9 +1,10 @@
 // Textes de Working Bob pour Mac : chaque L("…") de apple/ThanksBob doit être dans Localizable.xcstrings, en six langues.
 // node outils/langues-mac.mjs           dit ce qui manque
 // node outils/langues-mac.mjs ajoute    ajoute ce que les dictionnaires du web (docs/js/langues) ou outils/mac.json savent déjà
+import { fileURLToPath } from 'node:url';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-const R = new URL('..', import.meta.url).pathname, F = R + 'apple/ThanksBob/Localizable.xcstrings', LG = ['en', 'es', 'de', 'ja', 'ko'];
+const R = fileURLToPath(new URL('..', import.meta.url)), F = R + 'apple/ThanksBob/Localizable.xcstrings', LG = ['en', 'es', 'de', 'ja', 'ko'];
 
 /** Les textes d'un fichier Swift, avec %@ à la place de chaque valeur. */
 export function textesSwift(s) {
