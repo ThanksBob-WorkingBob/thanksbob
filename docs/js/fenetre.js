@@ -31,7 +31,7 @@ export const EXEMPLES = () => [
 /** Le nom d'un jour, 0 pour dimanche. */
 export const jourDe = j => new Date(2024, 0, 7 + (+j || 0)).toLocaleDateString(REGION, { weekday: 'long' });
 /** Le rythme d'une tâche, en clair. */
-export const rythme = t => t.q === 'main' ? L`Quand vous le lancez` : t.q === 'pr' ? L`Quand une pull request s’ouvre` : t.q === 'hebdo' ? L`Chaque ${jourDe(t.j)} à ${t.h}` : t.q === 'heures' ? L`Toutes les ${+t.x || 6} heures` : t.q === 'semaine' ? L`En semaine à ${t.h}` : L`Tous les jours à ${t.h}`;
+export const rythme = t => t.q === 'main' ? L`Quand vous le lancez` : t.q === 'pr' ? L`Quand une pull request s’ouvre` : t.q === 'mail' ? L`Quand un mail arrive` : t.q === 'hebdo' ? L`Chaque ${jourDe(t.j)} à ${t.h}` : t.q === 'heures' ? L`Toutes les ${+t.x || 6} heures` : t.q === 'semaine' ? L`En semaine à ${t.h}` : L`Tous les jours à ${t.h}`;
 export const quand = t => new Date(t).toLocaleString(REGION, { weekday: 'short', day: 'numeric', month: 'short', ...HM() });
 /** Discussion rangée dans Archives : à la main, ou après un temps sans rien écrire. */
 export const rangee = (c, a = {}, t = Date.now()) => c.ar === 1 || !!a.clos && c.ar !== 0 && !(a.closgarde && (c.ep || Object.keys(c.gh?.ch || {}).length)) && !!c.ts && t - c.ts > a.clos * 864e5;

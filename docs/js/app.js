@@ -681,7 +681,7 @@ const go = v => { hush(); if (conv()) conv().oral = false; S.v = v; draw(); };
 /** Un message de quelques secondes. f : ce que fait son bouton, « Annuler » s'il n'a pas d'autre nom ; i : son dessin. */
 const toast = (t, f, nom = L`Annuler`, i) => {
   const e = $('#toast'); clearTimeout(tt); e.textContent = t; if (i) e.insertAdjacentHTML('afterbegin', ic(i));
-  if (f) { const b = document.createElement('button'); b.textContent = nom; b.setAttribute('aria-keyshortcuts', 'Control+Z'); b.onclick = () => { f(); e.hidden = true; }; e.append(b); }
+  if (f) { const b = document.createElement('button'); b.textContent = nom; if (nom === L`Annuler`) b.setAttribute('aria-keyshortcuts', 'Control+Z'); b.onclick = () => { f(); e.hidden = true; }; e.append(b); }
   e.hidden = false; tt = setTimeout(() => e.hidden = true, f ? 10000 : 6000);   // le temps de lire et d'annuler
 };
 /** Un avis qui arrive tout seul (une IA a fini ailleurs) : il n'efface pas un « Annuler » encore possible, il s'écrit à côté. Un message né d'un geste de la personne, lui, remplace le précédent. */
@@ -692,7 +692,7 @@ const avisSeul = t => {
 // « Annuler » au clavier, tout de suite : Ctrl + Z, ou Tab, qui y va en premier. Une zone où l'on écrit garde son propre Ctrl + Z.
 document.addEventListener('keydown', e => {
   const b = $('#toast:not([hidden]) button'), c = e.target; if (!b || D.open || e.altKey) return;
-  if (e.key.toLowerCase() === 'z' && (e.ctrlKey || e.metaKey) && !e.shiftKey && !(c.matches?.('input,textarea,[contenteditable]') && (c.value ?? c.textContent))) { e.preventDefault(); b.click(); }
+  if (b.hasAttribute('aria-keyshortcuts') && e.key.toLowerCase() === 'z' && (e.ctrlKey || e.metaKey) && !e.shiftKey && !(c.matches?.('input,textarea,[contenteditable]') && (c.value ?? c.textContent))) { e.preventDefault(); b.click(); }
   else if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.metaKey && c !== b && !b.dataset.vu) { e.preventDefault(); b.dataset.vu = 1; b.focus(); }
 }, true);
 // Le message descend de la barre du haut et rien ne bouge (style.css).
@@ -1718,6 +1718,7 @@ pagX = pageApplications(o, E, { ouvreur: () => pc() ? ouvreur() : '', marque, li
 carteAcc = cartesAccord({ pont: dossier.pont, ici: () => S.v === 'chat' ? S.conv : 0, ou: id => S.chats.some(c => c.id === id), ouvert: () => D.open, draw: () => draw(1), attendre, avertir: fil => { if (S.nrep && !vivant(S.chats.find(c => c.id === fil))) avertir(L`Bob attend votre accord`); }, mac: /Mac/.test(navigator.platform) }); o.carte = carteAcc.recu;
 lans = o.lans = lancementsWB(o, E, { seul: !!SEUL, ailleurs: ailleursVif, choisie, copie: (p, n, b) => atl.copieSeule(p, n, b),
   /** La demande d'un agent part. À l'écran, comme un message de la personne ; en arrière-plan, sans rien toucher de ce qu'elle fait, et sans question sur Internet si elle n'a pas déjà dit oui. */
+  carte: (d, s) => carteAcc.demander(d, s), confier: (c, g, x, s) => FI.etapeDe(c, g, x, s),
   envoyer(c, g, ecran) {
     if (ecran) return post(g.t, '', { plus: g });
     if (!prets().length || plein(prets().find(x => x.id === c.mo))) return;
@@ -1733,7 +1734,7 @@ FI = fillesWb(o, E, { carte: (d, s) => carteAcc.demander(d, s), copie: (p, n) =>
 atl = atelier(o, E); relais = actionsFils(o, E); Object.assign(X, relais.actions);
 survol(ditFil);
 cls = classeursWb(o, E, { signeBr, nomEtat: k => nomme(ETATS, k), etat: etatFil, dits, rangee: c => rangee(c, S.at || {}), partage: relais.partage, occupe, garderFichier: stock.poserImage, lireFichier: stock.lireImage, suit: () => !!synchro.active(), relancer: () => synchro.lancer(true), libre: () => synchro.libre(), reponse: c => reponse(c), vuPar: voitIci,
-  async github() { if (!cx.relie('github')) { X.github(); return null; } try { return await github.projets(); } catch (e) { console.error(e); if (e.message === 'reconnecter') cx.delier('github'); toast(panne(e)); return null; } } }); Object.assign(X, cls.actions); o.cls = cls; cls.menage(); Object.assign(X, visite({ pont: dossier.PONT, regl: atl.regl, aller(v) { shut(); if (v.startsWith('rg:')) X.rg(v.slice(3)); else if (v.startsWith('cls:')) X.clsva(premierClasseur(), v.slice(4)); else go(v); }, classeur: () => premierClasseur(), panneau: v => atl.panneau(v), garder: () => save(), peindre: () => barreH.peindre(), btn })); o.acces = atl.acces; pagA = pageAgents(o, E, { ouvreur: () => (pc() ? ouvreur() : '') + retourP(), md: t => md(t), etapes: () => ETAPES(), carte: id => carteAcc.pour(id) || S.chats.filter(c => c.par === id).map(c => carteAcc.pour(c.id)).find(Boolean) || '' });
+  async github() { if (!cx.relie('github')) { X.github(); return null; } try { return await github.projets(); } catch (e) { console.error(e); if (e.message === 'reconnecter') cx.delier('github'); toast(panne(e)); return null; } } }); Object.assign(X, cls.actions); o.cls = cls; cls.menage(); Object.assign(X, visite({ pont: dossier.PONT, regl: atl.regl, aller(v) { shut(); if (v.startsWith('rg:')) X.rg(v.slice(3)); else if (v.startsWith('cls:')) X.clsva(premierClasseur(), v.slice(4)); else go(v); }, classeur: () => premierClasseur(), panneau: v => atl.panneau(v), garder: () => save(), peindre: () => barreH.peindre(), btn })); o.acces = atl.acces; pagA = pageAgents(o, E, { ouvreur: () => (pc() ? ouvreur() : '') + retourP(), md: t => md(t), etapes: () => ETAPES(), marque, carte: id => carteAcc.pour(id) || S.chats.filter(c => c.par === id).map(c => carteAcc.pour(c.id)).find(Boolean) || '' });
 Object.assign(X, atl.actions, pagA.actions, vx.actions, sgh.actions, { methodesFusion: sgh.METHODES });
 
 /** Où en sont les pull requests des sessions récentes. GitHub n'est interrogé qu'avec le compte relié, fenêtre visible, au plus toutes les deux minutes par session. */

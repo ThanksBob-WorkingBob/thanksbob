@@ -389,6 +389,15 @@ export async function executer(s, nom, args, signal) {
   return t;
 }
 
+/** Les mails arrivés depuis `depuis`, sauf ceux de `vus` : [{ id, le, de, ob }]. Pour le départ d'un flux ; rien n'est marqué comme lu. */
+export async function mails(id, depuis, mots = '', vus = [], signal) {
+  const s = service(id), m = mots.replace(/["\\]/g, ' ').trim();
+  if (id === 'outlook') return (await appel(s, `${MG}mailFolders/inbox/messages?$top=25&$select=id,subject,from,receivedDateTime,bodyPreview&$orderby=receivedDateTime%20desc${depuis ? `&$filter=${encodeURIComponent('receivedDateTime ge ' + new Date(depuis).toISOString())}` : ''}`, {}, signal)).value.filter(x => !vus.includes(x.id) && net(m).split(/\s+/).every(w => net(`${x.subject} ${x.from?.emailAddress?.address} ${x.from?.emailAddress?.name} ${x.bodyPreview}`).includes(w))).map(x => ({ id: x.id, le: Date.parse(x.receivedDateTime), de: `${x.from?.emailAddress?.name || ''} <${x.from?.emailAddress?.address || ''}>`, ob: x.subject || '' }));
+  const l = ((await appel(s, `${GM}messages?maxResults=25&q=${encodeURIComponent(`in:inbox -from:me${depuis ? ' after:' + Math.floor(depuis / 1000) : ''} ${m}`.trim())}`, {}, signal)).messages || []).filter(x => !vus.includes(x.id));
+  return Promise.all(l.map(async x => { const d = await appel(s, `${GM}messages/${x.id}?format=metadata&metadataHeaders=From&metadataHeaders=Subject`, {}, signal), h = n => d.payload.headers.find(y => y.name.toLowerCase() === n)?.value || ''; return { id: x.id, le: +d.internalDate, de: h('from'), ob: h('subject') }; }));
+}
+export const texteMail = (id, m, signal) => FAIRE[id].lire_mail(service(id), { id: m }, signal);
+
 // Choix du service d'après la demande.
 /** Renvoie le service à utiliser, ou { manque: 'mail' | 'agenda' } si aucun n'est relié, ou null. */
 export function choisir(texte) {

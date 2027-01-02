@@ -36,6 +36,7 @@ export function rouvrir(l, t = Date.now()) {
   if (tropTard(l, t)) return 'tard';
   for (const x of l.et) if (!x.a) { const attendait = x.e === 'attend'; ferme(x, { coupee: true }, t); if (attendait) x.r = ''; }
   if (l.acc?.sans) { delete l.acc; l.e = 'cours'; }   // pas une commande : rien à reposer, le lancement reprend et l'IA redemandera
+  if (l.fx && l.dodo) return 'suite';   // un flux qui attend son heure : rien n'a été consommé
   if (l.acc) return 'accord';   // il n'a rien consommé en attendant : il a sa journée, quel que soit le nombre d'ouvertures
   if ((l.rp || 0) >= 3 || t - l.de > 2 * 864e5) return 'vieux';
   l.rp = (l.rp || 0) + 1; return 'suite';

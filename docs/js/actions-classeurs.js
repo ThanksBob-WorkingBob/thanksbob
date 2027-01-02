@@ -61,6 +61,7 @@ export function classeursWb(o, E, h) {
       return part(L`Classeurs`, r.cls.map(k => `<button class="clq" data-a="clsva:${k.u}">${pastille(k)}<b>${esc(k.n)}</b><i>${fils(k).length}</i></button>`)) + part(L`Titres`, r.titres.reverse(), c => un(c, { sous: sous(c) })) + part(L`Dans les messages`, r.messages.reverse(), c => un(c, { sous: mot(c) })) || `<p class="soft">${L`Aucun résultat.`}</p>`;
     }
     // Ce que fait un agent ne remplit pas le menu : on le retrouve dans sa page, et dans « À vous » s'il a besoin de la personne.
+    tous = tous.filter(c => !c.etp || ouvert(c));   // les éléments d'un flux : dans sa page et dans la discussion du lancement
     const filtre = M.filtree(a), entier = tous.length, cachees = filtre ? entier - (tous = M.filtrer(tous, a, { etat: h.etat, garde: ouvert })).length : 0; if (!filtre) tous = tous.filter(c => !M.duAgent(c) || ouvert(c) || M.aVoir(c, h.etat(c)));
     const { tetes, filles } = M.familles(tous), une = (c, plus) => un(c, plus) + (filles.has(c.id) ? bout('p:' + c.id, filles.get(c.id).filter(f => !vus.has(f)), f => un(f, { ...plus, sous: '', cls: (plus?.cls || '') + ' clfille' }), 5, (plus?.cls || '') + ' clfille') : '');
     const vus = new Set(), vous = filtre ? [] : aVous(tous, tetes, vus);
