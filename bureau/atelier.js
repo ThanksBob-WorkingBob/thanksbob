@@ -3,7 +3,7 @@
 import { app, desktopCapturer, dialog, nativeImage, powerSaveBlocker, session, shell, webContents } from 'electron';
 import { execFile, spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { createReadStream, existsSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { createReadStream, existsSync, readdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
 import { mkdir, readdir, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { homedir, hostname, tmpdir } from 'node:os';
@@ -110,7 +110,9 @@ export function atelier({ L, fenetre, dire, TYPES, accords, coffre, chiffre: cof
   const passe = (x, j) => x === 'complet' || j.n === 0 || x === 'auto' && j.n === 1;
   const POURQUOI = r => ({ efface: L`Elle peut effacer du travail.`, publie: L`Elle envoie ou publie quelque chose.`, internet: L`Elle va sur Internet.`, hors: L`Elle agit hors du dépôt.`, inconnue: L`Working Bob ne sait pas dire ce qu’elle fait.` })[r] || '';
   /** Une commande demandée par l'IA qui pourrait montrer un secret : la raison du refus, ou ''. */
-  const montreSecret = async (cmd, r) => commandeSecrete(cmd) || viseDonnees(cmd, { donnees: [app.getPath('userData'), join(dirname(app.getPath('userData')), 'Thanks Bob')], cwd: r || join(app.getPath('userData'), 'sans-projet'), sauf: join(app.getPath('userData'), 'sans-projet'), maison: homedir() }) && 'This command reaches the settings and keys of Working Bob: no AI reads them.' || r && gitMontre(cmd) && await git(r, ['ls-files', '-z']).then(t => t.split('\0').some(secret), () => false) && 'A file of keys or passwords is tracked or staged in this repository, and this git command could print it: refused.' || '';
+  // Un dossier s'écrit de plusieurs façons : par un raccourci, ou par son nom court sous Windows (« RUNNER~1 »). Les comparer toutes : sinon, l'autre écriture passe pour un dossier ordinaire.
+  const ecritures = d => { let v = d; try { v = realpathSync.native(d); } catch {} return [...new Set([d, v])]; }, nosDonnees = () => [app.getPath('userData'), join(dirname(app.getPath('userData')), 'Thanks Bob')].flatMap(ecritures);
+  const montreSecret = async (cmd, r) => commandeSecrete(cmd) || viseDonnees(cmd, { donnees: nosDonnees(), cwd: r || join(app.getPath('userData'), 'sans-projet'), sauf: ecritures(join(app.getPath('userData'), 'sans-projet')), maison: homedir() }) && 'This command reaches the settings and keys of Working Bob: no AI reads them.' || r && gitMontre(cmd) && await git(r, ['ls-files', '-z']).then(t => t.split('\0').some(secret), () => false) && 'A file of keys or passwords is tracked or staged in this repository, and this git command could print it: refused.' || '';
   /** Le dossier qui réunit un dépôt et ses worktrees : ce qui est toujours autorisé dans l'un l'est dans les autres. */
   const souche = async r => { try { return dirname(await realpath(resolve(r, (await git(r, ['rev-parse', '--git-common-dir'])).trim()))); } catch { return r; } };
   /** Ce que la carte ajoute à une commande de l'IA : pourquoi elle est demandée et, sauf pour ce qui efface, la case qui la retient pour ce dépôt. */
@@ -535,8 +537,9 @@ export function atelier({ L, fenetre, dire, TYPES, accords, coffre, chiffre: cof
         if (/^(Read|Grep|Glob|NotebookRead|LS)$/.test(outil)) {
           if (secret(f) || outil === 'Grep' && secret(e.glob)) return non(SECRET);
           const x = f ? resolve(r, f) : r, v = await realpath(x).catch(() => x);
+          // D'abord le dossier de données, même quand le dépôt ouvert le contient (le dossier personnel, par exemple). Seul y reste lisible un dossier de travail que Working Bob y a mis.
+          if ([x, v].some(y => nosDonnees().some(d => sous(d, y) && ![r, ...autres].some(z => sous(d, z) && sous(z, y))))) return non('This folder holds the settings and keys of Working Bob: no AI reads it.');
           if (libre(x) && libre(v)) return oui(e);
-          if ([x, v].some(y => sous(app.getPath('userData'), y) || sous(join(dirname(app.getPath('userData')), 'Thanks Bob'), y))) return non('This folder holds the settings and keys of Working Bob: no AI reads it.');
           if (acces !== 'complet') { if (q.muet) return non(MUET); if (!await accord('\0lire\0' + v, { message: L`${u.n} veut lire hors du dépôt.`, detail: v, buttons: [L`Autoriser`, L`Annuler`] })) return non('The person refused this read outside the repository.'); }
           horsLu = true; return oui(e);
         }

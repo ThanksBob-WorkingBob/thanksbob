@@ -121,4 +121,8 @@ test('le dossier de données ne se vise pas, même en accès complet', () => {
   const S = { ...o, cwd: M + '/.config/Working Bob/sans-projet', sauf: M + '/.config/Working Bob/sans-projet' }; for (const c of ['cat notes.txt', 'ls .', 'cat "/home/lea/.config/Working Bob/sans-projet/a"', 'grep -r x .']) assert.ok(!viseDonnees(c, S), c); for (const c of ['cat ../accords.json', 'ls ..', 'cat ../*/x', 'grep -r x ..']) assert.ok(viseDonnees(c, S), c);
   const W = { donnees: ['C:\\Users\\Lea\\AppData\\Roaming\\Working Bob'], cwd: 'C:\\code\\site', maison: 'C:\\Users\\Lea', env: { APPDATA: 'C:\\Users\\Lea\\AppData\\Roaming' }, win: true };
   for (const c of ['type "%APPDATA%\\Working Bob\\mcp.json"', 'Get-Content "$env:APPDATA\\Working Bob\\x"', 'type C:\\users\\lea\\appdata\\roaming\\work*\\x', 'powershell [Security.Cryptography.ProtectedData]::Unprotect(1)']) assert.ok(viseDonnees(c, W), c); assert.ok(!viseDonnees('type src\\a.js', W));
+  // Le même dossier sous son nom court de Windows, dans la commande ou du côté de Working Bob.
+  for (const c of ['type C:\\Users\\Lea\\AppData\\Roaming\\WORKIN~1\\coffre2', 'cat "C:/Users/Lea/AppData/Roaming/WO3F2A~1/mcp.json"', 'type %APPDATA%\\WORKIN~1\\x']) assert.ok(viseDonnees(c, W), c); for (const c of ['type C:\\PROGRA~1\\x\\a.txt', 'type a~1.txt']) assert.ok(!viseDonnees(c, W), c);
+  const T = ['C:\\Users\\LEADUP~1\\AppData\\d', 'C:\\Users\\Lea Dupont\\AppData\\d'], X = { ...W, donnees: T, cwd: T[1] + '\\sans-projet', sauf: T.map(x => x + '\\sans-projet') };
+  for (const x of T) { assert.ok(viseDonnees(`type "${x}\\accords.json"`, X), x); assert.ok(!viseDonnees(`type "${x}\\sans-projet\\notes.txt"`, X), x); }
 });
