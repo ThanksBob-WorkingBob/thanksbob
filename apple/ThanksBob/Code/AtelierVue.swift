@@ -474,7 +474,7 @@ private struct ReponseVue: View {
 private struct Serre: LabelStyle { let oui: Bool; func makeBody(configuration k: Configuration) -> some View { if oui { Label(k).labelStyle(.iconOnly) } else { Label(k).labelStyle(.titleAndIcon) } } }
 /// Des boutons côte à côte, au milieu ; ceux qui ne tiennent pas passent à la ligne.
 struct Lignes: Layout {
-    var ecart: CGFloat = 8
+    var ecart: CGFloat = 8, aGauche = false
     private func ranger(_ l: Subviews, _ large: CGFloat) -> [[(Int, CGSize)]] {
         var r: [[(Int, CGSize)]] = [], x: CGFloat = 0
         for i in l.indices { let t = l[i].sizeThatFits(.unspecified); if r.isEmpty || x + t.width > large { r.append([]); x = 0 }; r[r.count - 1].append((i, t)); x += t.width + ecart }
@@ -487,7 +487,7 @@ struct Lignes: Layout {
     }
     func placeSubviews(in b: CGRect, proposal p: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         var y = b.minY
-        for l in ranger(subviews, b.width + 0.5) { let h = haut(l); var x = b.midX - large(l) / 2; for (i, t) in l { subviews[i].place(at: CGPoint(x: x, y: y + (h - t.height) / 2), proposal: ProposedViewSize(t)); x += t.width + ecart }; y += h + ecart }
+        for l in ranger(subviews, b.width + 0.5) { let h = haut(l); var x = aGauche ? b.minX : b.midX - large(l) / 2; for (i, t) in l { subviews[i].place(at: CGPoint(x: x, y: y + (h - t.height) / 2), proposal: ProposedViewSize(t)); x += t.width + ecart }; y += h + ecart }
     }
 }
 /// Des boutons sur une ligne ; l'un sous l'autre quand la place manque.

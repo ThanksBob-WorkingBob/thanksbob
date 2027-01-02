@@ -24,6 +24,8 @@ struct VueAgents: Equatable {
     var prLe = Date.distantPast, prEn = false, mailLe = Date.distantPast, mailEn = false, attend = Date.distantPast, pris = false
     /// Les agents dont la boîte n'est plus reliée : c'est dit une fois.
     var sansBoite: Set<UUID> = []
+    /// Le schéma ouvert à l'écran (PageFlux.swift).
+    let flux = EcranFlux()
 }
 
 extension Chantier {

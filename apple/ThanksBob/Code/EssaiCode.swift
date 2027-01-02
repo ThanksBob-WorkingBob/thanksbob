@@ -6,16 +6,16 @@ import Atelier
 /// Essai automatique de Working Bob (THANKSBOB_ESSAI=workingbob, THANKSBOB_PROJET=dossier) : de vrais fichiers, Git et un vrai terminal ; seule l'IA est jouée.
 @MainActor
 enum EssaiCode {
-    private static func dire(_ t: String) { print("ESSAI " + t); fflush(stdout) }
+    static func dire(_ t: String) { print("ESSAI " + t); fflush(stdout) }
     private static let debut = Date()
-    private static func voir(_ nom: String, _ ok: Bool, _ detail: String = "") { dire((ok ? "ok " : "RATÉ ") + nom + " (\(Int(Date().timeIntervalSince(debut))) s)" + (ok || detail.isEmpty ? "" : " : " + detail)) }
-    private static func attendre(_ s: Double, _ fini: () -> Bool) async { let d = Date(); while !fini(), Date().timeIntervalSince(d) < s { try? await Task.sleep(for: .milliseconds(100)) } }
+    static func voir(_ nom: String, _ ok: Bool, _ detail: String = "") { dire((ok ? "ok " : "RATÉ ") + nom + " (\(Int(Date().timeIntervalSince(debut))) s)" + (ok || detail.isEmpty ? "" : " : " + detail)) }
+    static func attendre(_ s: Double, _ fini: () -> Bool) async { let d = Date(); while !fini(), Date().timeIntervalSince(d) < s { try? await Task.sleep(for: .milliseconds(100)) } }
     /// Un temps pour l'écran, puis le script prend une photo.
-    private static func photo(_ nom: String) async { try? await Task.sleep(for: .seconds(1.5)); dire("PHOTO " + nom); try? await Task.sleep(for: .seconds(2)) }
+    static func photo(_ nom: String) async { try? await Task.sleep(for: .seconds(1.5)); dire("PHOTO " + nom); try? await Task.sleep(for: .seconds(2)) }
 
-    private nonisolated static func sse(_ l: [String]) -> AsyncThrowingStream<String, Error> { AsyncThrowingStream { c in for x in l { c.yield("data: " + x); c.yield("") }; c.finish() } }
+    nonisolated static func sse(_ l: [String]) -> AsyncThrowingStream<String, Error> { AsyncThrowingStream { c in for x in l { c.yield("data: " + x); c.yield("") }; c.finish() } }
     /// Comme le vrai service : un texte s'annonce vide, puis arrive par morceaux.
-    private nonisolated static func claude(_ blocs: [String], fin: String) -> [String] {
+    nonisolated static func claude(_ blocs: [String], fin: String) -> [String] {
         var l = [#"{"type":"message_start","message":{"model":"claude-opus-5-6","usage":{"input_tokens":2400,"cache_read_input_tokens":9000,"output_tokens":1}}}"#]
         for (i, b) in blocs.enumerated() {
             let texte = b.contains("text_delta"), debut = texte ? #"{"type":"text","text":""}"# : b
@@ -696,7 +696,7 @@ enum EssaiCode {
         await attendre(5) { c.question != nil }; voir("accord demandé avant une commande", c.question != nil && c.commandes.isEmpty); c.repondre(true)
         let s = try? await t.value; voir("commande lancée dans le projet", s?.fin == 0 && s?.t.contains("42vrai") == true && s?.t.contains((dossier as NSString).lastPathComponent) == true, "\(String(describing: s))")
         await acces(c, dossier); await travail(c, dossier)
-        let transport = c.transport; await classeurs(c); await skills(c); await documents(); dessins(c); await attentes(c); await etapes(c); await internet(c); await sousReponse(c); await parlee(c); c.transport = transport
+        let transport = c.transport; await classeurs(c); await skills(c); await documents(); dessins(c); await attentes(c); await etapes(c); await internet(c); await sousReponse(c); await parlee(c); await EssaiAgents.tout(c); c.transport = transport
         await aides(c, dossier)
         // Terminal.
         c.terminal(); try? await Task.sleep(for: .seconds(3)); c.sessions.last?.taper(Data("echo $((40+3))vrai\n".utf8))

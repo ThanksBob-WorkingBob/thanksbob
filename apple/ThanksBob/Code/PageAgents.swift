@@ -64,6 +64,7 @@ struct PageAgents: View {
             else { ListeAgentsVue() }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .sheet(isPresented: Binding { c.vieAgents.flux.neuf } set: { c.vieAgents.flux.neuf = $0 }) { FluxNeufVue() }
     }
 }
 /// Une page qui défile. Une carte d'accord posée en bas n'en cache pas la fin.
@@ -162,7 +163,7 @@ extension Chantier {
     }
     func supprimerAgent(_ id: UUID) {
         guard let i = donnees.taches?.firstIndex(where: { $0.id == id }), let t = donnees.taches?[i] else { return }; donnees.taches?.remove(at: i); ouvrirAgents()
-        annonce = L("Agent supprimé : \(t.titre)"); defaire = { [weak self] in guard let self else { return }; var l = self.donnees.taches ?? []; l.insert(t, at: min(i, l.count)); self.donnees.taches = l }
+        annonce = t.flux != nil ? L("Flux supprimé : \(t.titre)") : L("Agent supprimé : \(t.titre)"); defaire = { [weak self] in guard let self else { return }; var l = self.donnees.taches ?? []; l.insert(t, at: min(i, l.count)); self.donnees.taches = l }
     }
 }
 
