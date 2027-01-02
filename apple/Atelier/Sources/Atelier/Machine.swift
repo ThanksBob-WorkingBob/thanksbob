@@ -142,10 +142,10 @@ public enum Machine {
         p.executableURL = URL(fileURLWithPath: git); p.arguments = ["-C", r, "-c", "core.quotepath=off", "-c", "core.fsmonitor=false"] + a
         p.environment = environnement().merging(["GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0"]) { $1 }.merging(env) { $1 }
         p.standardOutput = s; p.standardError = e; p.standardInput = FileHandle.nullDevice
-        do { try p.run() } catch { throw Panne("git") }
+        let parti: () -> Void; do { parti = try p.partir() } catch { throw Panne("git") }
         let garde = DispatchWorkItem { p.terminate() }; DispatchQueue.global().asyncAfter(deadline: .now() + delai, execute: garde)
         nonisolated(unsafe) var err = Data(); let g = DispatchGroup(); DispatchQueue.global().async(group: g) { err = e.fileHandleForReading.readDataToEndOfFile() }
-        let o = s.fileHandleForReading.readDataToEndOfFile(); g.wait(); p.waitUntilExit(); garde.cancel()
+        let o = s.fileHandleForReading.readDataToEndOfFile(); g.wait(); parti(); garde.cancel()
         guard p.terminationStatus == 0 else { let m = String(decoding: err.isEmpty ? o : err, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines); throw Panne("git", String(m.prefix(600))) }
         return String(decoding: o, as: UTF8.self)
     }
@@ -205,9 +205,9 @@ public final class Pseudo: @unchecked Sendable {
     public let pid: pid_t; private let fd: Int32, file = DispatchQueue(label: "terminal"); private var source: DispatchSourceRead?, clos = false, du = 0, pause = false, muet = false
     private let recu: (Data) -> Void, fini: (Int) -> Void
 
-    public init(dossier: String?, commande: String? = nil, colonnes: Int, lignes: Int, recu: @escaping (Data) -> Void, fini: @escaping (Int) -> Void) throws {
+    public init(dossier: String?, commande: String? = nil, colonnes: Int, lignes: Int, plus: [String: String] = [:], recu: @escaping (Data) -> Void, fini: @escaping (Int) -> Void) throws {
         let c = Machine.coquille(lue: commande != nil), nom = (c as NSString).lastPathComponent
-        var env = Machine.environnement(); env["TERM"] = commande == nil ? "xterm-256color" : "dumb"; env["COLORTERM"] = commande == nil ? "truecolor" : nil; env["TERM_PROGRAM"] = "Working Bob"; if commande != nil { env["NO_COLOR"] = "1"; env["PAGER"] = "cat"; env["GIT_PAGER"] = "cat" }
+        var env = Machine.environnement(); env["TERM"] = commande == nil ? "xterm-256color" : "dumb"; env["COLORTERM"] = commande == nil ? "truecolor" : nil; env["TERM_PROGRAM"] = "Working Bob"; if commande != nil { env["NO_COLOR"] = "1"; env["PAGER"] = "cat"; env["GIT_PAGER"] = "cat" }; for (k, v) in plus where Cles.nom(k) { env[k] = v }
         // Rien de ce que le service a d'ouvert ne passe au programme : un tuyau gardé là empêcherait un autre outil de finir.
         // Tout est prêt avant de se dédoubler : ensuite, le nouveau programme ne fait que démarrer.
         func c_(_ l: [String]) -> UnsafeMutablePointer<UnsafeMutablePointer<CChar>?> { let p = UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>.allocate(capacity: l.count + 1); for (i, x) in l.enumerated() { p[i] = strdup(x) }; p[l.count] = nil; return p }

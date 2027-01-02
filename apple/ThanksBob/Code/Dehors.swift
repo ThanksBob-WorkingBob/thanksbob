@@ -19,6 +19,7 @@ import SwiftUI
     var soldes: [Solde] = []
     @ObservationIgnored var le = Date.distantPast
     @ObservationIgnored var sig = ""
+    @ObservationIgnored var encore = false
     /// Pour les essais : de quoi répondre sans Internet.
     @ObservationIgnored var aller: GitHub.Envoi = ClientForge.internet
 }
@@ -35,23 +36,46 @@ extension Chantier {
         return j
     }
     func releverDehors(force: Bool = false) async {
-        let d = dehors, l = relies, r = reglagesOutils, sig = l.map(cleReleve).joined(separator: " ") + (Trousseau.lire(Fournisseur.openrouter) == nil ? "" : " o") + (Trousseau.lire(Fournisseur.deepseek) == nil ? "" : " d")
-        guard !d.en, force || sig != d.sig || Date().timeIntervalSince(d.le) > 300 else { return }
+        let r = await reglagesOutils(), noms = [Fournisseur.openrouter.rawValue, Fournisseur.deepseek.rawValue] + Usage.Compte.allCases.map(Self.cleCompte)
+        let cles = await Trousseau.aCote { noms.reduce(into: [String: String]()) { $0[$1] = Trousseau.lire($1) } }
+        let d = dehors, l = relies, sig = l.map(cleReleve).joined(separator: " ") + (cles[Fournisseur.openrouter.rawValue] == nil ? "" : " o") + (cles[Fournisseur.deepseek.rawValue] == nil ? "" : " d")
+        // Un relevé déjà parti finit d'abord ; ce qui a changé entre-temps se redemande après.
+        if d.en { if force || sig != d.sig { d.encore = true }; return }
+        guard force || sig != d.sig || Date().timeIntervalSince(d.le) > 300 else { return }
         // Un compte relié, retiré ou changé : les chiffres d'avant ne disent plus tout.
         if sig != d.sig { d.limites = [:] }; d.sig = sig; d.en = true; var t: [Task<Void, Never>] = []
         for o in l {
             t.append(Task { if let x: [Limites] = try? await Liaison.commune.faire(.limites(o, r[o.rawValue])), let y = x.first { d.limites[o] = y } })
             if donnees.lectureUsage == true { let k = cleReleve(o); t.append(Task { if let x: Releve = try? await Liaison.commune.faire(.journaux(o, r[o.rawValue])) { let y = Usage.cumuler(donnees.releves?[k], x); if y != donnees.releves?[k] { donnees.releves = (donnees.releves ?? [:]).merging([k: y]) { $1 } } } }) }
         }
-        for f in Usage.Compte.allCases { if let cle = Trousseau.lire(Self.cleCompte(f)) { t.append(Task { do { d.comptes[f] = try await f.releve(cle, d.aller); d.pannes[f] = nil } catch { d.pannes[f] = Self.motifCompte(error) } }) } }
-        if let cle = Trousseau.lire(Fournisseur.openrouter) {
+        for f in Usage.Compte.allCases { if let cle = cles[Self.cleCompte(f)] { t.append(Task { do { d.comptes[f] = try await f.releve(cle, d.aller); d.pannes[f] = nil } catch { d.pannes[f] = Self.motifCompte(error) } }) } }
+        if let cle = cles[Fournisseur.openrouter.rawValue] {
             t.append(Task { if let x = await Self.demandeCle("https://openrouter.ai/api/v1/key", cle, d.aller)?["data"] { d.credit = .init(jour: Self.montant(x["usage_daily"]) ?? 0, mois: Self.montant(x["usage_monthly"]) ?? 0, reste: Self.montant(x["limit_remaining"])) } })
         } else { d.credit = nil }
-        if let cle = Trousseau.lire(Fournisseur.deepseek) {
+        if let cle = cles[Fournisseur.deepseek.rawValue] {
             t.append(Task { if let x = await Self.demandeCle("https://api.deepseek.com/user/balance", cle, d.aller)?["balance_infos"]?.array { d.soldes = x.map { .init(n: Self.montant($0["total_balance"]) ?? 0, d: $0["currency"]?.string ?? "USD") } } })
         } else { d.soldes = [] }
         for x in t { await x.value }
         d.le = Date(); d.en = false; d.lu = true
+        if d.encore { d.encore = false; await releverDehors(force: true) }
+    }
+    /// Ce qu'une discussion a pris dans les limites de son abonnement : une estimation, d'après ses réponses et tout ce qui est connu de la même période. Rien si ce n'est pas sûr.
+    func partDans(_ f: Fil) -> [(nom: String, pc: Double)] {
+        var de: [String: Abonnement] = [:]; for x in ias { if let o = x.abo { de[x.nom] = o } }
+        guard let o = f.messages.last(where: { !$0.deMoi && $0.compte != nil })?.modele.flatMap({ de[$0] }) else { return [] }
+        func pese(_ f: Fil, _ d: Date) -> Double {
+            var n = 0.0; for m in f.messages where !m.deMoi { if let q = m.quand, q >= d, let u = m.compte?.u, let i = m.modele, de[i] == o { n += Usage.pese(u) } }; return n
+        }
+        var r: [(nom: String, pc: Double)] = []
+        for l in dehors.limites[o]?.l ?? [] {
+            guard let d = Usage.debut(l) else { continue }
+            let heures = l.minutes <= 1440, debut = heures ? Journal.heure(d) : Journal.jour(d); var autres = 0.0, bob = 0.0
+            // Ce que l'outil a fait hors de Bob, si la personne a permis de le lire.
+            if donnees.lectureUsage == true { for (k, x) in donnees.releves?[cleReleve(o)] ?? [:] where (k.count > 10) == heures && k >= debut { for y in x.values { autres += Usage.pese(y.u) } } }
+            for x in donnees.fils { bob += pese(x, d) }
+            if let p = Usage.part(l, moi: pese(f, d), tout: max(bob, autres)) { r.append((AbonnementsVue.duree(l.minutes), p)) }
+        }
+        return r
     }
     private static func montant(_ x: J?) -> Double? { switch x { case .nombre(let t)?, .texte(let t)?: Double(t); default: nil } }
     private static func demandeCle(_ u: String, _ cle: String, _ aller: GitHub.Envoi) async -> J? {

@@ -27,12 +27,6 @@ enum FichiersClasseur {
     }
 }
 
-extension Signe {
-    /// Ce qui attend une réponse ou un accord de la personne, le plus pressant d'abord.
-    static let attendent: [Signe] = [.cle, .quest, .plan, .oeil, .rate]
-    var attend: Bool { Self.attendent.contains(self) }
-}
-
 extension Chantier {
     /// Le chemin d'un dossier, sans la barre de la fin.
     static func sansBarre(_ u: URL) -> String { let p = u.path(percentEncoded: false); return p.count > 1 && p.hasSuffix("/") ? String(p.dropLast()) : p }
@@ -60,7 +54,7 @@ extension Chantier {
     var depots: [Projet] { donnees.projets.reversed().filter { $0.copieDe == nil && $0.sans != true } }
     func attendent(_ l: [Fil]) -> Int { l.count { etat($0)?.attend == true } }
     /// Écrit-elle sans demander ? Jamais sur GitHub, ni quand c'est une autre discussion qui demande.
-    func direct(_ f: Fil) -> Bool { lieux(f).contains { $0.projet.loin != nil } || f.messages.last(where: \.deMoi)?.venu != nil ? false : f.essaiDe != nil ? enCopie(f) : acces(f) != .demande }
+    func direct(_ f: Fil) -> Bool { lieux(f).contains { $0.projet.loin != nil } || f.messages.last(where: \.deMoi)?.venu != nil ? false : f.essaiDe != nil ? enCopie(f) : ReglesAgent.ecritSeul(acces(classeur: f.classeur, projet(f.projet)) != .demande, f.rg) }
 
     // MARK: Créer, ranger, supprimer
 

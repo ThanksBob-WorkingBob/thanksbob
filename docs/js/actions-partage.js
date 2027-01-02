@@ -55,13 +55,13 @@ export function partageWb(o, E, h) {
         const cle = nouveauCode(), id = await cpt.rpc('partage_creer', { p_donnees: '-', p_nom: '-' }), pt = { id, cle, droit: 'proprio' }, txt = new Map(); for (const f of k.f || []) if (!f.im) txt.set(f.id, await lire(f));
         const z = await chiffrer(extrait(S(), k, nom(), txt), cle, id); if (z.length > 4e6) { await cpt.rpc('partage_supprimer', { p: id }); throw new Error('gros'); }
         await cpt.rpc('partage_ecrire', { p: id, p_version: 1, p_donnees: z }); await cpt.rpc('partage_nom', { p: id, p_nom: await nomChiffre(nom(), pt) }); k.pt = pt; o.save(); await passer(true); actions.clsptinv(u); draw(1);
-      } catch (e) { console.error(e); shut(); toast(dire(e)); }
+      } catch (e) { console.error(e); shut(); toast(dire(e), 'alerte'); }
     },
     clsptinv(u) { const k = de(u); if (k?.pt) dlg(`<h1 id="dt">${L`Inviter dans ${esc(k.n)}`}</h1><p>${L`Que pourra faire cette personne ?`}</p>${btn(`clsptcode:${u}:modifier`, L`Lire et modifier`)}${btn(`clsptcode:${u}:lire`, L`Lire seulement`, 'alt')}${fermerBtn()}`); },
     async clsptcode(u, droit) {
       const k = de(u); if (!k?.pt) return; try { const i = await invitation(k.pt); await cpt.rpc('partage_inviter', { p: k.pt.id, p_jeton: i.jeton, p_droit: droit });
         dlg(`<h1 id="dt">${L`Donnez ce code`}</h1><p>${L`Il sert une seule fois, pendant 7 jours. Envoyez-le à la personne : elle ouvre Working Bob, « Nouveau classeur », « J’ai une invitation ».`}</p><p class="cs">${i.texte}</p>${btn('clsptcopie', L`Copier le code`)}${fermerBtn(L`Fermer`)}`); }
-      catch (e) { console.error(e); shut(); toast(dire(e)); }
+      catch (e) { console.error(e); shut(); toast(dire(e), 'alerte'); }
     },
     clsptcopie() { const b = o.D.querySelector('[data-a=clsptcopie]'); navigator.clipboard.writeText(o.D.querySelector('.cs').textContent).then(() => { b.textContent = L`Code copié`; }, () => { b.textContent = L`Copie impossible, notez-le`; }); },
     clsptentre(e = '') {
@@ -73,17 +73,17 @@ export function partageWb(o, E, h) {
       try {
         const id = await cpt.rpc('partage_entrer', { p_jeton: i.jeton, p_nom: await nomChiffre(nom(), i) }); if (!id) return actions.clsptentre(L`Ce code a déjà servi, ou il a plus de 7 jours. Demandez-en un autre.`);
         const k = { ...M.neuf(S(), { id: o.nid(), u: crypto.randomUUID(), n: L`Classeur partagé` }), c: [], pt: { id, cle: i.cle, droit: 'lire' } }; (S().cls ||= []).push(k); pret = true; shut(); await passer(true); o.save(); o.X.clsva(k.u, 'instr'); toast(L`Vous êtes dans ${k.n}. Relisez ses instructions : l’IA les suivra ici.`);
-      } catch (e) { console.error(e); shut(); toast(dire(e)); }
+      } catch (e) { console.error(e); shut(); toast(dire(e), 'alerte'); }
     },
-    async clsptnon(u, q) { const k = de(u); if (!k?.pt) return; try { await cpt.rpc('partage_droit', { p: k.pt.id, p_qui: q, p_droit: null }); k.pt.membres = k.pt.membres.filter(m => m.u !== q); draw(1); toast(L`Personne retirée. Ce qu’elle a déjà reçu reste chez elle.`); } catch (e) { console.error(e); toast(dire(e)); } },
+    async clsptnon(u, q) { const k = de(u); if (!k?.pt) return; try { await cpt.rpc('partage_droit', { p: k.pt.id, p_qui: q, p_droit: null }); k.pt.membres = k.pt.membres.filter(m => m.u !== q); draw(1); toast(L`Personne retirée. Ce qu’elle a déjà reçu reste chez elle.`, 'ok'); } catch (e) { console.error(e); toast(dire(e), 'alerte'); } },
     clsptfin(u, ok) {
       const k = de(u), maitre = k?.pt?.droit === 'proprio'; if (!k?.pt) return;
       if (!ok) return dlg(`<h1 id="dt">${maitre ? L`Arrêter le partage ?` : L`Quitter ce classeur ?`}</h1><p>${maitre ? L`La copie en ligne est supprimée. Chacun garde ce qu’il a déjà reçu.` : L`Vous ne recevrez plus rien. Ce que vous avez déjà reçu reste ici.`}</p>${btn(`clsptfin:${u}:1`, maitre ? L`Arrêter` : L`Quitter`)}${fermerBtn()}`);
-      (maitre ? cpt.rpc('partage_supprimer', { p: k.pt.id }) : cpt.rpc('partage_droit', { p: k.pt.id, p_qui: k.pt.membres?.find(m => m.moi)?.u, p_droit: null })).then(() => { delete k.pt; for (const c of M.discussions(S(), k)) delete c.pt; shut(); draw(1); toast(L`Ce classeur n’est plus partagé.`); }, e => { console.error(e); shut(); toast(dire(e)); });
+      (maitre ? cpt.rpc('partage_supprimer', { p: k.pt.id }) : cpt.rpc('partage_droit', { p: k.pt.id, p_qui: k.pt.membres?.find(m => m.moi)?.u, p_droit: null })).then(() => { delete k.pt; for (const c of M.discussions(S(), k)) delete c.pt; shut(); draw(1); toast(L`Ce classeur n’est plus partagé.`); }, e => { console.error(e); shut(); toast(dire(e), 'alerte'); });
     },
     clsptfil(i) { const c = S().chats.find(c => c.id == i), k = de(c?.cl); if (!k?.pt || lit(k)) return; if (c.pt) delete c.pt; else c.pt = 1; shut(); draw(1); toast(c.pt ? L`Partagée avec les personnes de ${k.n}. Les documents joints restent ici.` : L`Elle n’est plus partagée. Ce qui a déjà été reçu reste chez les autres.`); },
   };
-  document.addEventListener('change', async e => { const x = e.target.dataset?.clpt; if (!x) return; const [u, q] = x.split(':'), k = de(u), v = e.target.value; try { await cpt.rpc('partage_droit', { p: k.pt.id, p_qui: q, p_droit: v }); k.pt.membres.find(m => m.u === q).droit = v; } catch (z) { console.error(z); toast(dire(z)); } draw(1); });
+  document.addEventListener('change', async e => { const x = e.target.dataset?.clpt; if (!x) return; const [u, q] = x.split(':'), k = de(u), v = e.target.value; try { await cpt.rpc('partage_droit', { p: k.pt.id, p_qui: q, p_droit: v }); k.pt.membres.find(m => m.u === q).droit = v; } catch (z) { console.error(z); toast(dire(z), 'alerte'); } draw(1); });
   // Qui lit seulement ne peut rien changer de commun : le bouton le dit au lieu d'écrire dans le vide.
   const FIGES = ['clsok', 'clsinstrok', 'clsinstrnon', 'clspropok', 'clsmemok', 'clsfnon'];
   return { actions, carte, fil, lit, dispo: () => pret, bientot, passer, garde: X => { for (const a of FIGES) { const f = X[a]; X[a] = (u, ...r) => u && lit(de(u)) ? (shut(), toast(L`Vous pouvez lire ce classeur, pas le modifier.`)) : f(u, ...r); } return X; },

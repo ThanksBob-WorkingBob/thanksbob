@@ -70,6 +70,8 @@ final class Commande: Identifiable {
     /// L'adresse du site annoncé a déjà été ouverte.
     @ObservationIgnored var vu = false
     @ObservationIgnored private var reste = Data()
+    /// Les clés que ce programme a reçues : elles ne se montrent pas dans ce qu'il dit.
+    @ObservationIgnored var masque: Masque?
     init(_ l: String, _ b: Bool) { ligne = l; deBob = b }
     private static let couleurs = try! NSRegularExpression(pattern: "\u{1B}(?:\\[[0-?]*[ -/]*[@-~]|\\][^\u{07}\u{1B}]*(?:\u{07}|\u{1B}\\\\)|[@-Z\\\\-_])")
     func ajouter(_ d: Data) {
@@ -78,7 +80,7 @@ final class Commande: Identifiable {
         if reste.count - u >= 4 || u == 0 && reste.count >= 4 { u = reste.count }
         let brut = String(decoding: reste.prefix(u), as: UTF8.self); reste = Data(reste.dropFirst(u))
         let t = Self.couleurs.stringByReplacingMatches(in: brut, range: NSRange(brut.startIndex..., in: brut), withTemplate: "").replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
-        texte = String((texte + t).suffix(200_000))
+        let y = texte + t; texte = String((masque?.tout(y) ?? y).suffix(200_000))
     }
 }
 

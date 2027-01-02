@@ -7,7 +7,7 @@ struct ApparenceWB: View {
     @Bindable var c: Chantier
     private var choix: Binding<Couleurs> { Binding { c.donnees.couleurs ?? Couleurs() } set: { c.donnees.couleurs = $0 } }
     private static func nom(_ id: String) -> String {
-        switch id { case "ardoise": L("Ardoise"); case "sable": L("Sable"); case "bleu": L("Bleu nuit"); case "ocean": L("Océan"); case "foret": L("Forêt"); case "braise": L("Braise"); case "iris": L("Iris"); case "perso": L("Le vôtre"); default: L("Graphite") }
+        switch id { case "encre": L("Encre"); case "ardoise": L("Ardoise"); case "sable": L("Sable"); case "bleu": L("Bleu nuit"); case "ocean": L("Océan"); case "foret": L("Forêt"); case "braise": L("Braise"); case "iris": L("Iris"); case "perso": L("Le vôtre"); default: L("Graphite") }
     }
     private let colonnes = [GridItem(.adaptive(minimum: 150), spacing: 10)]
 

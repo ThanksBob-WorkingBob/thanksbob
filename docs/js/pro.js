@@ -2,6 +2,7 @@
 // La clé reste sur cet appareil : ni dans la synchronisation, ni dans une sauvegarde. Elle ne part que chez son fournisseur.
 import { HM, L, REGION } from './langue.js';
 import { ranger } from './rangement.js';
+import { lacher, origine, poserApres } from './coffre.js';
 import { reparerCles } from './reparer.js';
 import { evenement } from './flux.js';
 import { voit, vueDite } from './photo.js';
@@ -40,12 +41,21 @@ export function cout(id, u) {
   return ((u.i * p[0] + u.c * p[1] + u.w * p[2]) * e + u.o * p[3] * s) / 1e6;
 }
 
+// Sur l'ordinateur, `cle` est un numéro : la clé est au coffre (coffre.js).
 const COFFRE = 'thanksbob-cles';
-export const oublier = qui => { const t = lireCles(); delete t[qui]; ranger(COFFRE, JSON.stringify(t)); };
-export const toutOublier = () => localStorage.removeItem(COFFRE);
+const ecrire = t => { const av = localStorage.getItem(COFFRE), ap = JSON.stringify(t); if (ranger(COFFRE, ap)) lacher(av, ap); };
+export const oublier = qui => { const t = lireCles(); delete t[qui]; ecrire(t); };
+export const toutOublier = () => { const av = localStorage.getItem(COFFRE); localStorage.removeItem(COFFRE); lacher(av); };
 const lireCles = () => { try { return reparerCles(JSON.parse(localStorage.getItem(COFFRE))); } catch { return {}; } };
 export const acces = (qui, f) => lireCles()[qui]?.[f];
-export function poser(qui, f, v) { const t = lireCles(); t[qui] ||= {}; if (v) t[qui][f] = v; else delete t[qui][f]; ranger(COFFRE, JSON.stringify(t)); }
+export function poser(qui, f, v) { const t = lireCles(); t[qui] ||= {}; if (v) t[qui][f] = v; else delete t[qui][f]; ecrire(t); }
+/** La seule adresse où part la clé d'un fournisseur, pour ses IA comme pour ses voix. */
+export const hote = f => ({ anthropic: 'https://api.anthropic.com', openai: 'https://api.openai.com', elevenlabs: 'https://api.elevenlabs.io' })[f] || origine(PRO[f]?.url);
+const place = (qui, f) => `ia/${qui}/${f}`, nom = f => PRO[f]?.n || (f === 'elevenlabs' ? 'ElevenLabs' : f);
+/** Essaie une clé (`essai` en reçoit le numéro et lève une erreur si elle ne va pas), la met au coffre, puis note ce que rend `faire`. */
+export async function relier(qui, f, cle, essai, faire) { const [r, x] = await poserApres(cle, [hote(f)], nom(f), place(qui, f), essai, { i: f }); poser(qui, f, faire(r, x)); return x; }
+/** Les clés gardées ici, pour leur déménagement (coffre.js, `ouvrir`). */
+export const aDemenager = () => Object.entries(lireCles()).flatMap(([q, l]) => Object.entries(l).filter(([, a]) => a?.cle).map(([f, a]) => ({ v: a.cle, h: [hote(f)], n: nom(f), i: f, place: place(q, f), mettre: r => poser(q, f, r ? { ...acces(q, f), cle: r } : null) })));
 /** Les IA branchées par ce profil, prêtes à être choisies. */
 /** À qui est cette clé, d'après sa forme. Une clé n'est jamais essayée chez un autre fournisseur que le sien. */
 export const deviner = c => /^sk-ant-[\w-]{20,}$/.test(c) ? 'anthropic' : /^sk-or-[\w-]{20,}$/.test(c) ? 'openrouter' : /^gsk_\w{20,}$/.test(c) ? 'groq' : /^xai-[\w-]{20,}$/.test(c) ? 'xai' : /^(AIza|AQ\.)[\w.-]{30,}$/.test(c) ? 'google'

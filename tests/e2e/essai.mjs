@@ -3,12 +3,12 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { site, ia } from './serveurs.mjs';
+import { site, ia, estSuite, sansSuite } from './serveurs.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const PORT = +process.env.PORT_ESSAI || 8770, IA = PORT + 1, ICI = `http://127.0.0.1:${PORT}/`;
 const serveur = await site(PORT), faux = await ia(IA);
-const nav = await chromium.launch();
+const nav = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined });   // CHROMIUM : un navigateur déjà là, sans télécharger celui de Playwright
 let rates = 0;
 const pause = ms => new Promise(r => setTimeout(r, ms));
 
@@ -16,6 +16,7 @@ async function ouvrir(o = {}) {
   const ctx = o.ctx || await nav.newContext({ viewport: o.tel ? { width: 390, height: 844 } : { width: 1440, height: 900 }, isMobile: !!o.tel, hasTouch: !!o.tel, serviceWorkers: o.sw ? 'allow' : 'block', locale: o.langue || 'fr-FR', permissions: ['clipboard-read', 'clipboard-write'] });
   await ctx.route(u => !['127.0.0.1', 'localhost'].includes(new URL(u).hostname), r => r.abort());
   if (o.routes) await o.routes(ctx);
+  await ctx.route(u => !['127.0.0.1', 'localhost'].includes(new URL(u).hostname), r => estSuite(r.request().postData()) ? sansSuite(r) : r.fallback());
   const p = await ctx.newPage(), soucis = [];
   p.on('pageerror', e => soucis.push('erreur : ' + e.message));
   p.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/ERR_FAILED|net::|Failed to fetch|supabase|GL Driver|default-src 'none'|img-src data: blob:|Refused to (connect|load)|Fetch API cannot load|CSP (img-src|connect-src|default-src)/.test(t)) soucis.push('console : ' + t.slice(0, 300)); });
@@ -37,10 +38,13 @@ async function relierServeur(p) {
 async function dire(p, t) { await p.fill('#say', t); await p.keyboard.press('Enter'); await p.waitForSelector('#vif', { state: 'detached', timeout: 20000 }); await pause(400); }
 
 // ETAPES=mot : seulement les étapes dont le nom contient ce mot, pour chercher une panne.
+// PARTIE=1/3 : une étape sur trois, à partir de la première. Les trois parties ensemble font tout ; chacune tient en quelques minutes.
+const [PART, PARTS] = (process.env.PARTIE || '1/1').split('/').map(Number); let rang = 0, faites = 0;
+if (!(PART >= 1 && PART <= PARTS)) throw new Error('PARTIE s’écrit 1/3, 2/3 ou 3/3.');
 // Le navigateur d'essai montre les écrans de l'application sans l'ordinateur derrière : ce qui demande l'ordinateur s'essaie dans bureau/.
 async function etape(nom, f) {
-  if (process.env.ETAPES && !new RegExp(process.env.ETAPES, 'i').test(nom)) return;
-  try { await f(); console.log('ok   ' + nom); }
+  if (process.env.ETAPES && !new RegExp(process.env.ETAPES, 'i').test(nom) || rang++ % PARTS !== PART - 1) return;
+  faites++; try { await f(); console.log('ok   ' + nom); }
   catch (e) { rates++; console.log('RATÉ ' + nom + '\n     ' + String(e.message).split('\n').slice(0, 6).join('\n     ')); }
 }
 // État de départ : profil prêt, serveur d'IA factice choisi, mode sans compte accepté.
@@ -50,7 +54,7 @@ const avant = `(${pret})(${IA})`;
 await etape('langues : l’application suit la langue de l’appareil, puis celle qu’on choisit', async () => {
   const { p, ctx, soucis } = await ouvrir({ langue: 'en-US' });
   assert.equal(await p.evaluate(() => document.documentElement.lang), 'en');
-  assert.match(await p.locator('nav.side').innerText(), /Binders[\s\S]*Your chats will show up here\./);
+  assert.match(await p.locator('nav.side').innerText(), /New chat[\s\S]*Agents[\s\S]*Your chats will show up here\./);
   await faire(p, 'go:par'); assert.equal(await titre(p), 'Settings / General');
   // Un texte ajouté depuis la traduction est traduit lui aussi : rien ne reste en français.
   await toucher(p, 'rg:prive');
@@ -59,7 +63,7 @@ await etape('langues : l’application suit la langue de l’appareil, puis cell
   await toucher(p, 'rg:apparence'); await toucher(p, 'langue'); await toucher(p, 'parler_:fr');
   await p.waitForSelector('#app main'); await pause(400);
   assert.equal(await p.evaluate(() => document.documentElement.lang), 'fr');
-  assert.match(await p.locator('#app').innerText(), /Classeurs|Langue/);
+  assert.match(await p.locator('#app').innerText(), /Discussions|Langue/);
   assert.deepEqual(soucis, []);
   await ctx.close();
 });
@@ -69,7 +73,7 @@ await etape('premier écran : la saisie, sans compte demandé, et l’IA se choi
   assert.equal(await p.locator('#version').count(), 0, 'le numéro de version ne flotte plus sur l’écran');
   // Sans IA : la saisie est là, rien à chercher tant qu'il n'y a rien, et le premier envoi propose de choisir une IA.
   assert.equal(await p.locator('#say').getAttribute('placeholder'), 'Choisissez une IA pour commencer');
-  assert.match(await p.locator('nav.side').innerText(), /Classeurs[\s\S]*Agents[\s\S]*Vos discussions apparaîtront ici\./);
+  assert.match(await p.locator('nav.side').innerText(), /Nouvelle discussion[\s\S]*Agents[\s\S]*Discussions[\s\S]*Vos discussions apparaîtront ici\./);
   assert.deepEqual(await p.locator('[data-a="ia"]').evaluateAll(l => l.map(e => e.outerHTML.slice(0, 300))), [], 'aucune IA à montrer');
   await p.fill('#say', 'Bonjour'); await p.keyboard.press('Enter'); await p.waitForSelector('#dlg[open]');
   assert.equal(await p.locator('#dlg h1').textContent(), 'Choisir une IA');
@@ -289,7 +293,7 @@ await etape('rien n’est imposé à l’IA : des faits, toute la discussion, et
   await p.fill('#say', 'Fais une page libre, lentement'); await p.keyboard.press('Enter');
   await p.waitForSelector('#vif iframe', { timeout: 8000 });
   assert.match(await p.locator('#vif .av').textContent(), /Voici\./, 'le texte d’avant la page reste visible');
-  assert.match(await p.locator('#etat').textContent(), /J’écris le code… \d+ caractères/);
+  assert.match(await p.locator('#etat').textContent(), /^Bob écrit le code… \d+ caractères$/);
   assert.doesNotMatch(await p.locator('#vif').textContent(), /DOCTYPE/, 'le code ne s’affiche pas en texte');
   await p.waitForSelector('#vif', { state: 'detached', timeout: 20000 }); await pause(400);
   d = faux.vus.demandes.at(-1).messages;
@@ -543,7 +547,7 @@ await etape('langues à la demande : une autre langue se télécharge quand on l
   await p.waitForSelector('.langues .item[lang="de"] .soft'); assert.equal(await p.locator('.langues .item[lang="en"] .soft').count(), 0, 'la langue choisie est déjà là');
   await ctx.setOffline(true); await toucher(p, 'parler_:de'); await p.waitForFunction(() => /could not be downloaded|Could not download/i.test(document.querySelector('#toast').textContent)); assert.equal(await lang(), 'en');
   await ctx.setOffline(false); await toucher(p, 'parler_:de'); await p.waitForFunction(() => document.documentElement.lang === 'de' && document.querySelector('#app main'));
-  assert.match(await p.locator('nav.side').innerText(), /Mappen/); assert.deepEqual(soucis.filter(x => !/Failed to load|ERR_INTERNET/.test(x)), []); await ctx.close();
+  assert.match(await p.locator('nav.side').innerText(), /Neues Gespräch[\s\S]*Agenten/); assert.deepEqual(soucis.filter(x => !/Failed to load|ERR_INTERNET/.test(x)), []); await ctx.close();
 });
 
 // Faux Supabase, pour le back office : comptes, codes par mail et validation en deux étapes.
@@ -649,7 +653,7 @@ const fauxGithub = vu => ctx => ctx.route('https://api.github.com/**', async r =
 await etape('GitHub : relier, lire un projet, proposer une modification, rien sans accord', async () => {
   const vu = { ecrit: [], sha: 'v1' }, { p, ctx, soucis } = await ouvrir({ avant: avant + ';' + compte, routes: async c => { await fausseCopie({})(c); await fauxGithub(vu)(c); } });
   await faire(p, 'go:cx');
-  await toucher(p, 'app:github');
+  await toucher(p, 'aprelier:github');
   assert.match(await p.locator('#dlg a.btn').getAttribute('href'), /^https:\/\/github\.com\/settings\/personal-access-tokens\/new\?.*contents=write/);
   await p.fill('#gk', 'nimporte'); await toucher(p, 'ghcleok'); assert.match(await p.locator('#dlg .err').textContent(), /bonne forme/);
   await p.fill('#gk', 'github_pat_' + 'b'.repeat(30)); await pause(500); assert.match(await p.locator('#dlg .err').textContent(), /n’accepte pas/);
@@ -679,10 +683,10 @@ await etape('GitHub : relier, lire un projet, proposer une modification, rien sa
   await dire(p, 'Change le titre'); await toucher(p, 'ghenv'); await p.locator('[data-a="ghok:1"]').click(); await pause(700);
   assert.deepEqual(vu.ecrit.at(-1), ['PATCH', '/git/refs/heads/main', { sha: 'nouveau', force: false }]);
   assert.deepEqual(soucis.filter(x => !/40[14]|Error: (HTTP|change|reconnecter)/.test(x)), []);
-  // Dans le menu, le logo à gauche du nom suit la pull request.
-  const suit = async (pr, k) => { vu.pr = pr; await pause(5100); await dire(p, 'Explique ce projet'); await p.waitForSelector(`nav.side .thr .sig[data-k="${k}"]`, { timeout: 8000 }); };
+  // En haut de la discussion, le logo suit la pull request ; dans le menu, il se lit au survol de la ligne.
+  const suit = async (pr, k) => { vu.pr = pr; await pause(5100); await dire(p, 'Explique ce projet'); await p.waitForSelector(`.top .prh .sig[data-k="${k}"]`, { timeout: 8000 }); assert.equal(await p.locator(`nav.side .thr .sig[data-k="${k}"]`).count(), 0, 'une ligne, un titre'); await p.locator('nav.side .thr [data-a^="open:"][aria-current]').hover(); await p.waitForSelector(`#filc .sig[data-k="${k}"]`, { timeout: 3000 }); await p.mouse.move(900, 400); };
   await suit({ state: 'open', mergeable: false, mergeable_state: 'dirty' }, 'conflit'); await suit({ state: 'closed', merged: true }, 'fusion');
-  assert.match(await p.locator('nav.side .thr .sig[data-k="fusion"]').getAttribute('aria-label'), /Fusionnée : lea\/boulangerie #7/);
+  assert.match(await p.locator('.top .prh .sig[data-k="fusion"]').getAttribute('aria-label'), /Fusionnée : lea\/boulangerie #7/);
   if (process.env.PHOTOS) for (const [n, w, h] of [['pc', 1366, 850], ['tel', 390, 844]]) { await p.setViewportSize({ width: w, height: h }); }
   await ctx.close();
 });
@@ -746,16 +750,19 @@ await etape('la même demande à deux IA sur un dépôt GitHub, une suppression,
   await agir('conccote'); assert.equal(await p.locator('.tuile').count(), 2); if (process.env.PHOTO) await p.screenshot({ path: process.env.PHOTO + '-cote.png' });
   assert.deepEqual(soucis.filter(x => !/40[14]/.test(x)), []); await ctx.close();
 });
-await etape('Working Bob : quatre icônes en bas du menu, pull requests et tickets de tous les projets', async () => {
+await etape('Working Bob : des mots en haut du menu et des logos en bas, pull requests et tickets de tous les projets', async () => {
   const { p, ctx, soucis } = await ouvrir({ avant: avant + ';' + compte + `;(${() => { const x = JSON.parse(localStorage.getItem('thanksbob1')); if (x && !x.suiviEssai) { x.theme = 'terminal'; x.suiviEssai = 1; localStorage.setItem('thanksbob1', JSON.stringify(x)); } }})()`, routes: async c => { await fausseCopie({})(c); await demandesGithub(c); } });
-  assert.deepEqual(await p.locator('nav.side .bas0 button').evaluateAll(l => l.map(b => b.getAttribute('aria-label'))), ['Pull requests', 'Tickets', 'Utilisation', 'Paramètres']);
-  assert.equal(await p.locator('nav.side [data-a="go:mod"], nav.side [data-a="go:cx"]').count(), 0, 'ni choix des IA, ni applications');
+  // En haut, des mots ; en bas, une seule ligne de petits logos, chacun avec son nom pour qui ne voit pas l'image (le choix du propriétaire).
+  assert.deepEqual(await p.locator('nav.side .mnu button').evaluateAll(l => l.map(b => b.innerText.trim())), ['Nouvelle discussion', 'Agents']); assert.equal(await p.locator('nav.side .mnu input[placeholder="Rechercher"]').count(), 1);
+  assert.deepEqual(await p.locator('nav.side .bas0 button').evaluateAll(l => l.map(b => [b.innerText.trim(), b.getAttribute('aria-label'), b.title === b.getAttribute('aria-label'), b.querySelectorAll('svg').length])), ['Applications', 'Pull requests', 'Tickets', 'Utilisation', 'Paramètres'].map(n => ['', n, true, 1]));
+  assert.equal(new Set(await p.locator('nav.side .bas0 button').evaluateAll(l => l.map(b => b.getBoundingClientRect().top))).size, 1, 'les logos tiennent sur une ligne');
+  assert.equal(await p.locator('nav.side [data-a="go:mod"]').count(), 0, 'le choix des IA n’est pas dans le menu');
   // Ni profil adulte, ni profil enfant, ni code parent dans Working Bob.
   await toucher(p, 'go:par'); assert.doesNotMatch(await p.locator('main').innerText(), /Principal/); await toucher(p, 'rg:compte'); assert.doesNotMatch(await p.locator('main').innerText(), /Profils|adulte|enfant/i); assert.equal(await p.locator('[data-a^="add:"], [data-a^="pers:"]').count(), 0); /*photo compte*/
   await p.keyboard.press('Escape'); await pause(250); await toucher(p, 'go:prs'); await toucher(p, 'github');
   await p.fill('#gk', 'github_pat_' + 'a'.repeat(30)); await pause(700); await p.keyboard.press('Escape'); await pause(200);
-  // Sur ces pages, un seul bouton « Retour » remplace les quatre icônes ; il les ramène.
-  assert.equal(await p.locator('nav.side .bas0 button').count(), 1); assert.match(await p.locator('nav.side .bas0').innerText(), /Retour/); await p.locator('nav.side .basr').click(); await pause(250); assert.equal(await p.locator('nav.side .bas0 button').count(), 4);
+  // Sur ces pages, un seul bouton « Retour » remplace les logos du bas ; il les ramène.
+  assert.equal(await p.locator('nav.side .bas0 button').count(), 1); assert.match(await p.locator('nav.side .bas0').innerText(), /Retour/); await p.locator('nav.side .basr').click(); await pause(250); assert.equal(await p.locator('nav.side .bas0 button').count(), 5);
   await toucher(p, 'go:prs'); await p.waitForSelector('.sui strong');
   const lignes = () => p.locator('.sui b').allInnerTexts();
   assert.deepEqual(await p.locator('.sug').allInnerTexts().then(l => l.map(x => x.replace(/\s+/g, ' '))), ['Créées par moi 2', 'Autres 1']);
@@ -776,11 +783,32 @@ await etape('Working Bob : quatre icônes en bas du menu, pull requests et ticke
   await toucher(p, 'suivues'); await toucher(p, 'suivue:-1'); assert.equal((await lignes()).length, 3);
   await toucher(p, 'suivues'); await toucher(p, 'suivue:0'); assert.equal((await lignes()).length, 1);
   await pause(400); await p.reload(); await p.waitForSelector('.sui'); assert.equal((await lignes()).length, 1, 'le filtre reste après rechargement');
-  await p.locator('nav.side .basr').click(); await pause(250); await toucher(p, 'go:tickets'); await p.waitForSelector('.sui'); assert.deepEqual(await lignes(), ['Le bouton Payer est trop petit', 'Traduire la page contact']);
+  await toucher(p, 'go:tickets'); assert.equal(await p.locator('.suideux [aria-pressed="true"]').innerText(), 'Tickets', 'une seule entrée au menu, « GitHub » : on passe des pull requests aux tickets dans la page'); await p.waitForSelector('.sui'); assert.deepEqual(await lignes(), ['Le bouton Payer est trop petit', 'Traduire la page contact']);
   /*photo tickets*/
   await toucher(p, 'suifiltre'); await toucher(p, 'suimet:genre:moi'); assert.deepEqual(await lignes(), ['Le bouton Payer est trop petit']);
   await toucher(p, 'suifiltre'); await toucher(p, 'suimet:etat:ferme'); await pause(400); assert.match(await p.locator('#suil').innerText(), /Aucun ticket/);
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'rien ne dépasse');
+  assert.deepEqual(soucis, []); await ctx.close();
+});
+
+await etape('menu de gauche : une discussion ouverte par une autre est sous elle ; archiver ou supprimer la première dit ce que deviennent les siennes', async () => {
+  const { p, ctx, soucis } = await ouvrir({ avant: avant + `;(${() => { const x = JSON.parse(localStorage.getItem('thanksbob1')); if (!x || x.fillesEssai) return; x.fillesEssai = 1; const t = Date.now(), f = (id, t0, y = {}) => ({ id, who: x.cur, a: 'code', t: t0, ts: t - (999 - id) * 6e4, ms: [{ me: 1, t: t0 }, { t: 'Voilà.', m: 'Bob' }], ...y });
+    x.chats = [f(901, 'Prépare la version 2'), f(902, 'Corrige les essais', { par: 901 }), f(903, 'Traduis en anglais', { par: 901, nv: 1 }), f(904, 'Recette de tarte'), f(905, 'Sans sa mère', { par: 77 }), f(906, 'Essai du matin', { tache: 5, nv: 1 }), f(907, 'Question du matin', { tache: 5, nv: 1, ms: [{ me: 1, t: 'Regarde' }, { t: 'Je continue ?', m: 'Bob2' }] })]; x.nid = 1000; localStorage.setItem('thanksbob1', JSON.stringify(x)); }})()` });
+  const lignes = () => p.$$eval('nav.side .thr>*', l => l.map(x => (x.matches('.clfille') ? '> ' : '') + (x.querySelector('.sig.pt') ? `(${x.querySelector('.sig.pt').dataset.k}) ` : '') + x.innerText.trim())), va = async a => { await faire(p, a); };
+  assert.deepEqual(await lignes(), ['À vous', '(quest) Question du matin', '(ok) Traduis en anglais', 'Discussions', 'Sans sa mère', 'Recette de tarte', 'Prépare la version 2', '> Corrige les essais'], 'un agent qui a fini n’est pas dans le menu, celui qui a une question y est');
+  // Vue, elle revient sous celle qui l'a ouverte.
+  await p.locator('nav.side [data-a="open:903"]').click(); await pause(300); assert.deepEqual((await lignes()).slice(-3), ['Prépare la version 2', '> Corrige les essais', '> Traduis en anglais'], 'dans l’ordre où elles ont été ouvertes');
+  const g = id => p.$eval(`nav.side [data-a="open:${id}"] b`, b => b.getBoundingClientRect().left); assert.ok(await g(902) > await g(901) + 10, 'en retrait');
+  // Au survol et au clavier : l'heure et « … », et le reste à côté.
+  const l = p.locator('nav.side [data-a="open:904"]'); assert.equal(await l.locator('.filp').isVisible(), false); await l.hover(); assert.equal(await l.locator('.filp').isVisible(), true); assert.equal(await l.locator('.hr').isVisible(), true); await p.waitForSelector('#filc:not([hidden])'); assert.match(await p.locator('#filc').innerText(), /Recette de tarte/);
+  await p.mouse.move(900, 400); await pause(100); assert.equal(await p.locator('#filc').isHidden(), true); await p.locator('nav.side .clou').focus(); for (let i = 0; i < 6 && !await p.evaluate(() => document.activeElement.dataset.a === 'open:904'); i++) await p.keyboard.press('Tab'); assert.equal(await l.locator('.filp').isVisible(), true, 'au clavier aussi'); await p.waitForSelector('#filc:not([hidden])'); assert.equal(await l.getAttribute('aria-describedby'), 'filc'); await p.keyboard.press('Shift+F10'); await pause(200); assert.match(await p.locator('#dlg').innerText(), /Archiver[\s\S]*Supprimer/, 'ses options au clavier'); await p.keyboard.press('Escape'); await pause(200);
+  // Archiver : elles partent ensemble, et reviennent ensemble.
+  await va('archive:901'); assert.match(await p.locator('#toast').innerText(), /3 discussions archivées/); assert.doesNotMatch((await lignes()).join(), /Prépare|Corrige|Traduis/); await va('clsplie:ar:1'); await va('desarchive:901'); assert.equal((await lignes()).filter(x => /^> /.test(x)).length, 2);
+  // Supprimer : garder les siennes, ou non ; « Annuler » remet tout en place.
+  await va('del:901'); assert.match(await p.locator('#dlg').innerText(), /Elle en a ouvert 2 autres[\s\S]*Garder ses 2 discussions\s+Supprimer aussi ses 2 discussions/); await p.click('#dlg [data-a="del:901:1"]'); await pause(300); let t = await lignes(); assert.ok(t.includes('Corrige les essais') && t.includes('Traduis en anglais') && !t.includes('Prépare la version 2'), t.join()); await p.click('#toast button'); await pause(300); assert.equal((await lignes()).filter(x => /^> /.test(x)).length, 2);
+  await va('del:901'); await p.click('#dlg [data-a="del:901:2"]'); await pause(300); assert.doesNotMatch((await lignes()).join(), /Prépare|Corrige|Traduis/); assert.match(await p.locator('#toast').innerText(), /3 discussions supprimées/); await p.click('#toast button'); await pause(300); assert.deepEqual((await lignes()).filter(x => /^> /.test(x)).length, 2);
+  // Ctrl + K trouve aussi les discussions.
+  await p.keyboard.press('Control+k'); await p.keyboard.type('tarte'); await pause(200); await p.keyboard.press('Enter'); await pause(300); assert.equal(await p.locator('nav.side [aria-current][data-a^="open:"] b').innerText(), 'Recette de tarte');
   assert.deepEqual(soucis, []); await ctx.close();
 });
 
@@ -789,7 +817,9 @@ await etape('chaque page a un bouton « Retour », chaque fenêtre se ferme', as
     const { p, ctx, soucis } = await ouvrir({ avant, tel });
     const va = async a => { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); }, a); await pause(200); }, retour = p.locator('[data-a="rgretour"]:visible, .top [aria-label="Retour"]:visible');
     assert.equal(await retour.count(), 0, 'rien avant l’accueil');
-    for (const e of ['go:mod', 'go:cx', 'go:mem', 'go:par', 'rg:voix', 'rg:usage', ...tel ? [] : ['go:usage', 'go:prs', 'go:tickets']]) { await va('go:home'); await va(e); assert.equal(await retour.count(), 1, e + (tel ? ', téléphone' : '')); await retour.click(); await pause(350); if (tel && /^(rg:|go:(mod|cx|mem)$)/.test(e)) { assert.equal(await titre(p), 'Paramètres', 'sur un petit écran, on revient d’abord à la liste des rubriques'); await retour.click(); await pause(350); } assert.equal(await retour.count(), 0, 'après ' + e); assert.equal(await p.locator('.wbd').count(), 1, 'de retour à l’accueil après ' + e); }
+    for (const e of ['go:mod', 'go:cx', 'go:mem', 'go:par', 'rg:voix', 'rg:usage', ...tel ? [] : ['go:usage', 'go:prs', 'go:tickets']]) { await va('go:home'); await va(e); assert.equal(await retour.count(), 1, e + (tel ? ', téléphone' : '')); await retour.click(); await pause(350); if (tel && /^(rg:|go:(mod|mem)$)/.test(e)) { assert.equal(await titre(p), 'Paramètres', 'sur un petit écran, on revient d’abord à la liste des rubriques, après ' + e); await retour.click(); await pause(350); } assert.equal(await retour.count(), 0, 'après ' + e); assert.equal(await p.locator('.wbd').count(), 1, 'de retour à l’accueil après ' + e); }
+    // « Applications » est une page à part, plus une rubrique des paramètres : « Retour » ramène à la page d'avant.
+    await va('go:home'); await va('go:prs'); await va('go:cx'); assert.notEqual(await titre(p), 'Pull requests'); await retour.click(); await pause(350); assert.equal(await titre(p), 'Pull requests', 'retour d’Applications');
     // Sur un petit écran, « Utilisation », « Pull requests » et « Tickets » sont des onglets de la barre du bas.
     // Page après page, puis l'accueil.
     await va('go:home'); await va('go:prs'); await va('go:par'); await retour.click(); await pause(350); assert.equal(await titre(p), 'Pull requests');
@@ -995,7 +1025,7 @@ await etape('Working Bob : groupes, lien invité, fenêtre à part, pages des ou
 await etape('clé Mistral et limite de dépense : la fenêtre s’ouvre, un champ vide est expliqué', async () => {
   const { p, ctx, soucis } = await ouvrir({ avant: avant + ';' + compte });
   const agir = a => p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.querySelector('#app').append(b); b.click(); b.remove(); }, a);
-  await p.evaluate(async () => { const m = await import('./js/connexions.js'); m.poserCle('hf', ''); globalThis.hf0 = m.relie('hf'); m.poserCle('hf', 'jeton'); globalThis.hf1 = m.relie('hf'); m.delier('hf'); });
+  await p.evaluate(async () => { const m = await import('./js/connexions.js'); await m.poserCle('hf', ''); globalThis.hf0 = m.relie('hf'); await m.poserCle('hf', 'jeton'); globalThis.hf1 = m.relie('hf'); m.delier('hf'); });
   assert.deepEqual(await p.evaluate(() => [hf0, hf1]), [false, true], 'Hugging Face n’est relié qu’avec un compte');
   await agir('mistral'); await p.waitForSelector('#mk'); await toucher(p, 'shut');
   await agir('budget'); await p.waitForSelector('#bu');
@@ -1182,7 +1212,7 @@ await etape('le menu et chaque rubrique des paramètres : rien de vide, rien qui
   for (const tel of [false, true]) {
     const { p, ctx, soucis } = await ouvrir({ avant, tel });
     const aller = async a => { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); }, a); await pause(200); };
-    await aller('go:home'); if (!tel) { assert.equal(await p.locator('nav.side .find [data-a="go:home"]').getAttribute('aria-label'), 'Nouvelle discussion'); await p.click('nav.side [data-a="clsou"]'); await pause(200); const x = await p.locator('#dlg').innerText(); assert.match(x, /Nouveau classeur\s+Nouvelle collection\s+Dépôt GitHub/); assert.doesNotMatch(x, /Ouvrir un dossier/); await p.keyboard.press('Escape'); await pause(200); }
+    await aller('go:home'); if (!tel) { assert.equal(await p.locator('nav.side .mnu [data-a="go:home"]').innerText(), 'Nouvelle discussion'); await p.click('nav.side [data-a="clsou"]'); await pause(200); const x = await p.locator('#dlg').innerText(); assert.match(x, /Nouveau classeur\s+Nouvelle collection\s+Dépôt GitHub/); assert.doesNotMatch(x, /Ouvrir un dossier/); await p.keyboard.press('Escape'); await pause(200); }
     await aller('go:par'); const l = await p.locator('.rwn [data-a^="rg:"]').evaluateAll(l => l.map(b => b.dataset.a)); assert.ok(l.length >= 25 && l.includes('rg:copies') && l.includes('rg:mcp'), l.join());
     assert.equal(await p.locator('.rwf :is(.bascule,[data-a="bascule"])').count(), 0, 'aucun passage vers une autre application');
     for (const a of l) { await aller(a); const t = await p.locator('.rwf .sc').innerText(); assert.ok(t.length > 15 && !/undefined|\[object|NaN/.test(t), a + ' ' + t.slice(0, 80)); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('.rwf .sc').scrollWidth <= document.querySelector('.rwf .sc').clientWidth + 1), 'rien ne dépasse : ' + a); }
@@ -1210,7 +1240,7 @@ await etape('IA installée : « Arrêter » marche pendant l’ouverture', async
   await faire(p, 'go:home');
   await p.fill('#say', 'Bonjour'); await p.keyboard.press('Enter');
   await p.waitForSelector('#etat'); await pause(1500);
-  assert.equal(await p.locator('#etat').textContent(), 'J’ouvre l’IA…');
+  assert.equal(await p.locator('#etat').textContent(), 'Bob ouvre l’IA');
   await toucher(p, 'stop');
   await p.waitForSelector('#vif', { state: 'detached', timeout: 5000 });
   assert.match(await p.locator('#log').innerText(), /Réponse arrêtée\./);
@@ -1638,5 +1668,5 @@ await etape('dictée du navigateur : quand elle ne marche pas, celle de l’appa
 });
 
 await nav.close(); serveur.close(); faux.s.close();
-console.log(rates ? `\n${rates} essai(s) raté(s)` : '\nTous les essais passent.');
+console.log(rates ? `\n${rates} essai(s) raté(s)` : `\n${PARTS > 1 ? `Partie ${PART} sur ${PARTS} : ses ${faites} essais passent.` : 'Tous les essais passent.'}`);
 process.exit(rates ? 1 : 0);

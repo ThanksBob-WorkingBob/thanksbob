@@ -91,11 +91,34 @@ export function defaireCol(S, n) {
   return () => { if (!p.cols.includes(n)) p.cols.splice(Math.min(i, p.cols.length), 0, n); for (const x of l) if (!x.col) x.col = n; };
 }
 
-/** Ces états demandent quelque chose à la personne (signes.js). « Terminé, pas encore ouvert » se montre aussi dans « À vous », sans compter. */
+/** Ces états demandent quelque chose à la personne (signes.js). */
 export const ATTENDENT = ['cle', 'quest', 'plan', 'oeil', 'rate'];
 export const attend = e => ATTENDENT.includes(e);
 
 // ---------- Ce que le menu montre ----------
+/** « À vous » : ce qui attend la personne ou vient de finir, tant qu'elle ne l'a pas vu. Un accord demandé y reste : l'IA est arrêtée. */
+export const aVoir = (c, e) => e === 'cle' || !!c.nv && (attend(e) || e === 'ok' && !duAgent(c));
+/** Le passage d'un agent, resté tel quel : il se lit dans la page de l'agent, pas dans le menu. Dès que la personne y écrit, l'épingle ou le range, c'est une discussion comme une autre. */
+export const duAgent = c => !!c.tache && !c.ep && !c.grp && c.ms.filter(g => g.me).length < 2;
+/** Au plus `max` lignes d'une liste, dans son ordre. `presse(c)` : plus c'est grand, plus la ligne doit se voir. Rend [celles qui se voient, les autres]. */
+export function courte(l, max, presse = () => 0) {
+  if (l.length <= max) return [l, []];
+  const la = new Set(l.map((c, i) => [c, presse(c), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).slice(0, max).map(x => x[0]));
+  return [l.filter(c => la.has(c)), l.filter(c => !la.has(c))];
+}
+/** Une discussion ouverte par une autre (`c.par` : le numéro de la première) se range sous elle. Un seul étage : la fille d'une fille va sous la première. Sans sa mère dans la liste, elle est une discussion comme une autre. Rend { tetes, filles : numéro → [discussions] }. */
+export function familles(l) {
+  const de = new Map(l.map(c => [c.id, c])), filles = new Map(), tetes = [];
+  for (const c of l) {
+    let m = c; const vus = new Set([c]); while (m.par && de.has(m.par) && !vus.has(de.get(m.par))) vus.add(m = de.get(m.par));
+    if (m === c || m.par && de.has(m.par)) { tetes.push(c); continue; }   // seule, ou une boucle : rien ne se cache
+    filles.has(m.id) || filles.set(m.id, []); filles.get(m.id).push(c);
+  }
+  return { tetes, filles };
+}
+/** Toutes les discussions ouvertes par celle-ci, et par celles-là. */
+export function descendance(S, id) { const r = [], vus = new Set([id]); for (let n = -1; n !== r.length;) { n = r.length; for (const c of S.chats) if (vus.has(c.par) && !vus.has(c.id)) { vus.add(c.id); r.push(c); } } return r; }
+
 /** Où l'IA travaille : dans un dossier de cet ordinateur, sur GitHub, ou nulle part. */
 export const lieuDe = c => !c.gh ? '' : c.gh.local ? 'ici' : 'gh';
 /** Un filtre est-il choisi ? Il se garde dans les réglages : fet (état), fou (environnement), fde (jours). */

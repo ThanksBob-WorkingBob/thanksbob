@@ -56,11 +56,12 @@ extension Chantier {
     /// Ce qui vit avec l'application, pas avec sa fenêtre : la fermer n'arrête ni une réponse, ni les agents à l'heure, ni la copie. Une seule fois.
     func vivre() {
         guard !vit else { return }; vit = true; reprendreCoupees()
-        Task { await serveurs.toutOuvrir() }; Task { await surveiller() }; Task { await compte.echanger() }; Task { await chercherAbonnements() }
+        Task { await cles.ouvrir() }; Task { await serveurs.toutOuvrir() }; Task { await surveiller() }; Task { await compte.echanger() }; Task { await chercherAbonnements() }
     }
     func reprendreCoupees() {
+        auRetour()
         for f in donnees.fils where f.travaille == true {
-            changer(f.id) { $0.travaille = nil }; guard f.essaiDe == nil, let m = f.messages.last, m.deMoi else { continue }
+            changer(f.id) { $0.travaille = nil }; if f.lan?.vivant == true { continue }; if f.mere != nil { changer(f.id) { $0.arret = true }; continue }; guard f.essaiDe == nil, let m = f.messages.last, m.deMoi else { continue }
             guard aise.reprendre == true, !ias.isEmpty, donnees.projets.contains(where: { $0.id == f.projet }) else { changer(f.id) { $0.arret = true }; continue }
             let images = (m.images ?? []).compactMap(Images.lire); changer(f.id) { $0.messages.removeLast() }; envoyer(m.texte, piece: m.piece, nomPiece: m.nomPiece, images: images, dans: f.id); Images.jeter(m.images ?? [])
         }

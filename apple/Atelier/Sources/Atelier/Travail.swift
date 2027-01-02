@@ -55,7 +55,7 @@ extension Machine {
     /// L'outil de capture du Mac : une zone, ou une fenêtre avec Espace.
     static func capture(_ fenetre: Int? = nil) throws -> Data? {
         let f = FileManager.default.temporaryDirectory.appendingPathComponent("bob-\(UUID().uuidString).png"), p = Process(); defer { try? FileManager.default.removeItem(at: f) }
-        p.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture"); p.arguments = (fenetre.map { ["-l", String($0)] } ?? ["-i"]) + ["-x", "-o", f.path]; try p.run(); p.waitUntilExit(); return try? Data(contentsOf: f)
+        p.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture"); p.arguments = (fenetre.map { ["-l", String($0)] } ?? ["-i"]) + ["-x", "-o", f.path]; try p.partir()(); return try? Data(contentsOf: f)
     }
     public static func copies(_ c: String) throws -> [Copie] {
         let r = try racine(c); guard suivi(r) else { throw Panne("sansgit") }
@@ -154,10 +154,10 @@ extension Machine {
         func dire(_ prog: String, _ a: [String], _ entree: String = "") -> String? {
             let p = Process(), s = Pipe(), e = Pipe(); p.executableURL = URL(fileURLWithPath: prog); p.arguments = a
             p.environment = environnement().merging(["GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never"]) { $1 }; p.standardOutput = s; p.standardError = FileHandle.nullDevice; p.standardInput = e
-            guard (try? p.run()) != nil else { return nil }
+            guard let parti = try? p.partir() else { return nil }
             try? e.fileHandleForWriting.write(contentsOf: Data(entree.utf8)); try? e.fileHandleForWriting.close()
             DispatchQueue.global().asyncAfter(deadline: .now() + 20) { if p.isRunning { p.terminate() } }
-            let o = s.fileHandleForReading.readDataToEndOfFile(); p.waitUntilExit(); return p.terminationStatus == 0 ? String(decoding: o, as: UTF8.self) : nil
+            let o = s.fileHandleForReading.readDataToEndOfFile(); parti(); return p.terminationStatus == 0 ? String(decoding: o, as: UTF8.self) : nil
         }
         for g in ["/opt/homebrew/bin/gh", "/usr/local/bin/gh", "/usr/bin/gh"] where FileManager.default.isExecutableFile(atPath: g) { if let k = dire(g, ["auth", "token", "--hostname", "github.com"]).map(net), !k.isEmpty { return k } }
         guard let git else { return nil }

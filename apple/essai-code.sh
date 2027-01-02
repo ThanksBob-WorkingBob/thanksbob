@@ -8,6 +8,8 @@ git -C "$D" init -q -b main; git -C "$D" config user.name Essai; git -C "$D" con
 cat > "$HOME/faux-claude" <<'F'
 #!/bin/sh
 case "$1" in --version) echo "1.0 (Claude Code)"; exit;; auth) echo '{"loggedIn": true}'; echo "Logged in"; exit;; esac
+# La réponse proposée : une courte demande à part, sans outil.
+case "$*" in *" --tools "*) IFS= read -r m; case "$m" in *"Here is the end of a discussion"*) t="Lance les essais";; *) t="Autre chose";; esac; echo '{"type":"result","is_error":false,"result":"'"$t"'","session_id":"s-2","usage":{"input_tokens":5,"output_tokens":3}}'; cat > /dev/null; exit;; esac
 case "$*" in *--no-session-persistence*) read a; read b; echo '{"type":"control_response","response":{"request_id":"bob-2","response":{"subscription_type":"max","rate_limits":{"five_hour":{"utilization":13,"resets_at":"2099-01-01T10:00:00Z"},"seven_day":{"utilization":92,"resets_at":"2099-01-04T10:00:00Z"}}}}}'; cat > /dev/null; exit;; esac
 IFS= read -r m; echo '{"type":"system","subtype":"init","session_id":"s-1"}'; rate=
 demander() { printf '%s\n' '{"type":"control_request","request_id":"'"$1"'","request":{"subtype":"can_use_tool","tool_name":"'"$2"'","input":'"$3"',"tool_use_id":"'"$1"'"}}'; IFS= read -r r; case "$r" in *"$4"*) ;; *) rate="$rate $1 : $r";; esac; }

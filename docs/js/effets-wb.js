@@ -35,7 +35,7 @@ const MONTRE = v => `(()=>{window.__bobf?.();window.__bobf=null;if(!${v})return;
 /** Une teinte stable pour un nom de groupe ou de projet. */
 export const teinteDe = n => { let h = 0; for (const c of String(n)) h = (h * 31 + c.codePointAt(0)) >>> 0; return h % 360; };
 
-export function effetsWb(o, E, { regl, web, naviguer, montrer, photo }, base) {
+export function effetsWb(o, E, { regl, web, toutes, naviguer, pourIa, montrer, photo }, base) {
   const { conv } = o, erreurs = []; let montre = false;
 
   // ---------- Le navigateur ----------
@@ -58,20 +58,22 @@ export function effetsWb(o, E, { regl, web, naviguer, montrer, photo }, base) {
     sites.set(h, r ? 1 : 0); if (r === 2) { regl().sitesia = [...toujours(), h].join(', '); o.save(); }
     if (!r) throw new Error('The person refused this website. Do not ask again.');
   }
-  const page = async () => { const w = web(); if (!w) throw new Error('No page is open. Use page_ouvrir first.'); await permis(w.getURL()); return w; };
+  // La page où l'IA travaille pendant cette réponse : la personne peut regarder un autre onglet sans la déranger.
+  let sienne = null;
+  const page = async () => { const w = web(sienne); if (!w) throw new Error('No page is open. Use page_ouvrir first.'); await permis(w.getURL()); return w; };
   const lire = async () => { const w = await page(), r = JSON.parse(await w.executeJavaScript(LIRE)); return `${r.t}\n${r.u}\n\n${r.x}\n\nElements:\n${r.l.join('\n')}${erreurs.length ? '\n\nErrors:\n' + erreurs.slice(-10).join('\n') : ''}`; };
-  const calme = async () => { await attend(400); const fin = Date.now() + 10000; for (;;) { const w = web(); if (w && !w.isLoading() || Date.now() > fin) break; await attend(200); } await attend(300); };
+  const calme = async () => { await attend(400); const fin = Date.now() + 10000; for (;;) { const w = web(sienne); if (w && !w.isLoading() || Date.now() > fin) break; await attend(200); } await attend(300); };
   const num = n => { if (!/^\d{1,3}$/.test(String(n))) throw new Error('Give a number from page_lire.'); return +n; };
   const NAV = {
-    async page_ouvrir({ adresse }) { const u = /^https?:\/\//.test(adresse) ? adresse : (iciMeme('http://' + adresse) ? 'http://' : 'https://') + adresse; await permis(u); erreurs.length = 0; naviguer(u); await calme(); return lire(); },
+    async page_ouvrir({ adresse }) { const u = /^https?:\/\//.test(adresse) ? adresse : (iciMeme('http://' + adresse) ? 'http://' : 'https://') + adresse; await permis(u); erreurs.length = 0; sienne = pourIa(u); await calme(); return lire(); },
     page_lire: () => lire(),
     async page_cliquer({ numero }) {
       const w = await page(), u = w.getURL();
-      if (!iciMeme(u)) { const d = JSON.parse(await w.executeJavaScript(DIT(num(numero))) || 'null'); if (d && (d.f || engage(d.t)) && !await demande(`<h1 id="dt">${L`Cliquer sur « ${esc(d.t || '?')} » ?`}</h1><p>${L`L’IA veut appuyer sur ce bouton sur ${esc(hote(u))}. Regardez la page avant d’accepter.`}</p>${btn('siteia:1', L`Cliquer`)}${btn('siteia:0', L`Refuser`, 'alt')}`)) return 'The person refused this click. Do not try again.'; if (web() !== w || w.getURL() !== u) throw new Error('The page changed. Use page_lire again.'); }
+      if (!iciMeme(u)) { const d = JSON.parse(await w.executeJavaScript(DIT(num(numero))) || 'null'); if (d && (d.f || engage(d.t)) && !await demande(`<h1 id="dt">${L`Cliquer sur « ${esc(d.t || '?')} » ?`}</h1><p>${L`L’IA veut appuyer sur ce bouton sur ${esc(hote(u))}. Regardez la page avant d’accepter.`}</p>${btn('siteia:1', L`Cliquer`)}${btn('siteia:0', L`Refuser`, 'alt')}`)) return 'The person refused this click. Do not try again.'; if (web(sienne) !== w || w.getURL() !== u) throw new Error('The page changed. Use page_lire again.'); }
       if (!await w.executeJavaScript(CLIQUER(num(numero)), true)) throw new Error('This element is gone. Use page_lire again.'); await calme(); return lire(); },
     async page_ecrire({ numero, texte }) { const r = await (await page()).executeJavaScript(ECRIRE(num(numero), texte), true); if (r === 2) throw new Error('The person must fill this field.'); if (!r) throw new Error('This element is gone. Use page_lire again.'); return 'Done.'; },
   };
-  NAV.page_photo = async ({ legende }) => { await page(); montrer(); await attend(250); return { im: await photo(), lg: String(legende).slice(0, 120), t: 'Picture taken. The person sees it in the discussion.' }; };
+  NAV.page_photo = async ({ legende }) => { montrer(await page()); await attend(250); return { im: await photo(), lg: String(legende).slice(0, 120), t: 'Picture taken. The person sees it in the discussion.' }; };
   // ---------- Un téléphone Android ----------
   const appareil = async () => { const x = (await pont('appareils')).android.find(x => x.e === 'pret'); if (!x) throw new Error('No Android device is ready.'); return x.id; }, refus = 'The person refused. Do not ask again.';
   const APP = {
@@ -80,11 +82,11 @@ export function effetsWb(o, E, { regl, web, naviguer, montrer, photo }, base) {
   };
   /** Les outils de plus donnés à une IA reliée, selon les réglages. */
   function outilsIa(etape, fil) {
-    if (!PONT) return null; const a = regl(), l = [...a.navia ? OUTILS_NAV : [], ...a.appia ? OUTILS_APP : []]; if (!l.length) return null;
+    if (!PONT) return null; const a = regl(), l = [...a.navia ? OUTILS_NAV : [], ...a.appia ? OUTILS_APP : []]; if (!l.length) return null; let mienne = null;
     return { outils: l, sait: n => l.some(x => x.nom === n), async executer(n, q) {
       // Le navigateur est unique : la discussion qui s'en sert le garde jusqu'à la fin de sa réponse.
-      if (n.startsWith('page')) { if (tenu && tenu !== fil && E.occupe(tenu)) throw new Error('Another discussion is using the browser right now. Continue without it, or tell the person.'); tenu = fil; }
-      etape('page', n.startsWith('page') ? q.adresse || L`Navigateur` : L`Téléphone`); return (NAV[n] || APP[n])(q); } };
+      if (n.startsWith('page')) { if (tenu && tenu !== fil && E.occupe(tenu)) throw new Error('Another discussion is using the browser right now. Continue without it, or tell the person.'); tenu = fil; sienne = mienne; }
+      etape('page', n.startsWith('page') ? q.adresse || L`Navigateur` : L`Téléphone`); try { return await (NAV[n] || APP[n])(q); } finally { if (n.startsWith('page')) mienne = sienne; } } };
   }
   function pageWeb(w) {
     if (!w.bobErreurs) { w.bobErreurs = 1; w.addEventListener('console-message', e => { if (e.level === 3 || e.level === 'error') { erreurs.push(String(e.message).slice(0, 300)); erreurs.splice(0, erreurs.length - 30); } }); }
@@ -92,7 +94,7 @@ export function effetsWb(o, E, { regl, web, naviguer, montrer, photo }, base) {
   }
   /** Les clics et les touches se voient, le temps d'une vidéo : dans la page du navigateur et dans Working Bob. */
   function montreClics(v) {
-    montre = v; const w = web(); if (w) w.executeJavaScript(MONTRE(v)).catch(e => console.error(e));
+    montre = v; for (const w of toutes()) w.executeJavaScript(MONTRE(v)).catch(e => console.error(e));
     for (const [n, f] of [['pointerdown', rond], ['keydown', touche]]) v ? addEventListener(n, f, true) : removeEventListener(n, f, true);
   }
   const rond = e => { const r = document.createElement('div'); r.className = 'clicvu'; r.style.left = e.clientX - 22 + 'px'; r.style.top = e.clientY - 22 + 'px'; document.body.append(r); setTimeout(() => r.remove(), 600); };

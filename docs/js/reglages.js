@@ -6,15 +6,15 @@ import { PONT } from './dossier.js';
 import { BETA, BUREAU, SUPPORT, VERSION, VITRINE } from './config.js';
 import { L, LANGUE, LANGUES, MANQUE, REGION, changerLangue, enumerer, recevoir, recues } from './langue.js';
 import { consoVues } from './conso.js';
-import { COMPOSANTS, EXEMPLES, REMIS, fenetre, jourDe, quand } from './fenetre.js';
-import { plusTard, prochain } from './taches.js';
+import { COMPOSANTS, REMIS, fenetre, quand } from './fenetre.js';
+import { plusTard } from './taches.js';
 import { moment, moments } from './regles-wb.js';
 import { prise } from './raccourcis.js';
+import { descendance } from './classeurs.js';
 import * as tailles from './tailles.js';
 import { pageAvant } from './barre.js';
 import { MODELES, VOIX, posees } from './voix-liste.js';
 import { SERVICES, voixDuService } from './voix-service.js';
-let suiteAgent = null;   // l'agent proposé dans une discussion, en cours de relecture dans la fenêtre
 
 const mois = () => new Date().toISOString().slice(0, 7), jour = () => new Date().toLocaleDateString('sv');
 export const compter = (p, nom) => { const u = p.us?.mo === mois() ? p.us : p.us = { mo: mois(), n: 0, m: {} }; u.n++; u.m[nom] = (u.m[nom] || 0) + 1; };
@@ -187,7 +187,7 @@ export function reglages(o) {
     raccprend(id) { prise.id = prise.id === id ? '' : id; draw(1); },
     raccremet(id) { const a = o.S().at; if (!a?.touches) return; if (id) delete a.touches[id]; if (!id || !Object.keys(a.touches).length) delete a.touches; prise.id = ''; draw(1); },
     rgremet() { dlg(`<h1 id="dt">${L`Rétablir les réglages ?`}</h1><p>${L`Les réglages de Working Bob reviennent comme au début. Vos dépôts, vos discussions et vos clés restent.`}</p>${btn('rgremetok', L`Rétablir`)}${fermerBtn()}`); },
-    rgremetok() { const a = o.S().at; if (a) for (const k of REMIS) delete a[k]; shut(); draw(1); o.atelier().retour(); o.atelier().taille(); toast(L`Réglages rétablis`); },
+    rgremetok() { const a = o.S().at; if (a) for (const k of REMIS) delete a[k]; shut(); draw(1); o.atelier().retour(); o.atelier().taille(); toast(L`Réglages rétablis`, 'ok'); },
     // Reporter une discussion : elle quitte le menu et revient à l'heure choisie (Paramètres, Archives, pour la reprendre avant).
     reporter(i, k) {
       const S = o.S(), c = S.chats.find(c => c.id == i), m = +S.at?.matin || 9; if (!c || o.occupe() === c.id) return;
@@ -197,47 +197,23 @@ export function reglages(o) {
     renommer(i) { const c = o.S().chats.find(c => c.id == i); if (!c) return; dlg(`<h1 id="dt">${L`Renommer la discussion`}</h1><label><b>${L`Titre`}</b><input type="text" id="rnt" maxlength="70" value="${esc(c.t)}" autocomplete="off"></label>${btn('renommerok:' + i, L`Enregistrer`)}${fermerBtn()}`); document.querySelector('#rnt').select(); },
     renommerok(i) { const c = o.S().chats.find(c => c.id == i), t = document.querySelector('#rnt').value.trim(); if (c && t) c.t = t; shut(); draw(1); },
     revient(i) { const c = o.S().chats.find(c => c.id == i); if (c) delete c.rp; draw(1); },
-    // Tâches planifiées : un message envoyé à Bob à heure fixe (taches.js calcule les dates, atelier.js les lance).
-    // `prop` : un agent proposé dans une discussion, à relire ; `prop.fait` reçoit son numéro une fois enregistré.
-    tacheneuve(i = '', prop = null) {
-      const cl = typeof prop === 'string' ? prop : ''; if (cl) prop = null;   // depuis la page d'un classeur : son numéro
-      const a = o.S().at ||= { d: true }, t = prop || (a.taches || []).find(x => x.id == i) || EXEMPLES()[+i.slice(2)] || {}, l = o.atelier().liste(); suiteAgent = prop?.fait;
-      const premier = cl && !t.p && o.S().cls.find(k => k.u === cl)?.gh.find(g => g.local); if (premier) t.p = { id: premier.local, d: premier.d };
-      const ici = t.p ? [{ id: t.p.id || 'gh:' + (t.p.b || 'main'), nom: t.p.d }, ...l.filter(d => d.id !== t.p.id)] : l, choisi = t.p && (t.p.id || 'gh:' + (t.p.b || 'main'));
-      dlg(`<h1 id="dt">${t.id ? L`Modifier l’agent` : L`Nouvel agent`}</h1><label><b>${L`Nom`}</b><input type="text" id="tn" value="${esc(t.n || '')}" maxlength="80" autocomplete="off"></label>
-<label><b>${L`Message pour Bob`}</b><textarea id="tm" rows="4" maxlength="4000">${esc(t.m || '')}</textarea></label>
-${(o.S().cls || []).some(k => k.who === o.S().cur) ? `<label><b>${L`Classeur`}</b><select id="tk"><option value="">${L`Sans classeur`}</option>${o.S().cls.filter(k => k.who === o.S().cur).map(k => `<option value="${k.u}"${(cl || t.cl) === k.u ? ' selected' : ''}>${esc(k.n)}</option>`).join('')}</select></label>` : ''}<label><b>${L`Dépôt`}</b><select id="tp"><option value="">${L`Sans dépôt`}</option>${ici.map(d => `<option value="${esc(d.id)}" data-n="${esc(d.nom)}"${choisi === d.id ? ' selected' : ''}>${esc(d.nom)}</option>`).join('')}</select></label><label class="coche"><input type="checkbox" id="tc"${t.cw ? ' checked' : ''}><span>${L`Dans un worktree neuf, si un dépôt de cet ordinateur est choisi`}</span></label>
-<label><b>${L`Quand`}</b><select id="tq">${[['jour', L`Tous les jours`], ['semaine', L`Du lundi au vendredi`], ['hebdo', L`Toutes les semaines`], ['heures', L`Toutes les quelques heures`], ['main', L`Seulement quand je le lance`]].map(([k, n]) => `<option value="${k}"${(t.q || 'jour') === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
-<label class="tqj"><b>${L`Jour`}</b><select id="tj">${[1, 2, 3, 4, 5, 6, 0].map(j => `<option value="${j}"${(t.j ?? 1) === j ? ' selected' : ''}>${jourDe(j)}</option>`).join('')}</select></label>
-<label class="tqh"><b>${L`Heure de départ`}</b><input type="time" id="th" value="${esc(t.h || '09:00')}"></label>
-<label class="tqx"><b>${L`Nombre d’heures entre deux départs`}</b><input type="number" id="tx" min="1" max="168" value="${+t.x || 6}"></label>
-<p class="err" id="terr" hidden></p>${btn('tacheok:' + (t.id || ''), L`Enregistrer`)}${fermerBtn()}`);
-    },
-    tacheok(i) {
-      const v = k => document.querySelector('#' + k), a = o.S().at ||= { d: true }, n = v('tn').value.trim(), m = v('tm').value.trim(), z = v('terr');
-      if (!n || !m) { z.textContent = L`Donnez un nom à l’agent et écrivez le message pour Bob.`; z.hidden = false; return; }
-      const d = v('tp').selectedOptions[0], q = v('tq').value, gh = d.value.startsWith('gh:');
-      const id = o.atelier().ctx.agents.poser({ id: +i || 0, n, m, q, j: +v('tj').value, h: /^\d\d:\d\d$/.test(v('th').value) ? v('th').value : '09:00', x: Math.min(168, Math.max(1, Math.round(+v('tx').value) || 6)), ...gh ? { p: { d: d.dataset.n, b: d.value.slice(3) } } : d.value ? { p: { id: d.value, d: d.dataset.n }, ...v('tc').checked ? { cw: 1 } : {} } : {}, ...v('tk')?.value ? { cl: v('tk').value } : {} });
-      suiteAgent?.(id); suiteAgent = null; shut(); draw(1);
-    },
-    tacheon(i) { const t = (o.S().at?.taches || []).find(x => x.id == i); if (!t) return; if (t.on) delete t.on; else { t.on = 1; t.pr = prochain(t); } draw(1); },
-    tachesup(i) { const a = o.S().at; if (!a?.taches) return; a.taches = a.taches.filter(x => x.id != i); if (!a.taches.length) delete a.taches; draw(1); },
     // Maintenance : les étapes de Bob (fichiers lus, commandes) quittent les discussions de plus de 30 jours.
     async licence(...f) {
       f = f.join(':'); if (!['atelier/LICENCES.txt', ...COMPOSANTS.map(x => x[3])].includes(f) || !f) return;
-      let t = ''; try { const r = await fetch(f); if (!r.ok) throw new Error('HTTP ' + r.status); t = await r.text(); } catch (e) { console.error(e); return toast(L`La licence n’a pas pu être lue. Vérifiez votre connexion.`); }
+      let t = ''; try { const r = await fetch(f); if (!r.ok) throw new Error('HTTP ' + r.status); t = await r.text(); } catch (e) { console.error(e); return toast(L`La licence n’a pas pu être lue. Vérifiez votre connexion.`, 'alerte'); }
       dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Licence`}</h1></div><pre class="lic" tabindex="0">${esc(t.slice(0, 400000))}</pre>`, 'feuille');
     },
     rgallege() {
       const n = o.alleger(30);
-      draw(1); toast(n ? L`${n} étapes retirées des anciennes discussions` : L`Rien à retirer : aucune discussion de plus de 30 jours ne garde d’étapes.`);
+      draw(1); toast(n ? L`${n} étapes retirées des anciennes discussions` : L`Rien à retirer : aucune discussion de plus de 30 jours ne garde d’étapes.`, n ? 'ok' : '');
     },
-    desarchive(i) { const c = o.S().chats.find(c => c.id == i); if (c) c.ar = 0; draw(1); },
+    // Une discussion s'archive avec celles qu'elle a ouvertes, et revient avec elles (`arm` : archivée avec sa mère).
+    desarchive(i) { const c = o.S().chats.find(c => c.id == i); if (c) { c.ar = 0; delete c.arm; for (const f of o.S().chats) if (f.arm === c.id) { f.ar = 0; delete f.arm; } } draw(1); },
     archive(i, ok) {
       const c = o.S().chats.find(c => c.id == i); if (!c || o.occupe() === c.id) return;
       if (!ok && o.S().at?.carch) return dlg(`<h1 id="dt">${L`Archiver cette discussion ?`}</h1><p>${L`Elle se range tout en bas du menu, sous « Archivées ». Rien n’est effacé.`}</p>${btn(`archive:${i}:1`, L`Archiver`)}${fermerBtn()}`);
-      shut(); c.ar = 1; partie(c); toast(L`Discussion archivée`, () => { c.ar = 0; draw(1); }); },
-    rg(n) { if (['projets', 'taches'].includes(n)) o.atelier().recents(); if (n === 'code') o.atelier().verifieClis?.(); o.S().rg = n; o.aller('rg'); }, retourrg() { o.aller('par'); },
+      shut(); const l = descendance(o.S(), c.id).filter(f => f.ar !== 1 && !o.occupeFil(f.id)); c.ar = 1; for (const f of l) { f.ar = 1; f.arm = c.id; } partie(c); toast(l.length ? L`${l.length + 1} discussions archivées` : L`Discussion archivée`, () => { c.ar = 0; for (const f of l) { f.ar = 0; delete f.arm; } draw(1); }); },
+    rg(n) { if (n === 'taches') return o.X().agents();   /* les agents ont leur page */ if (n === 'projets') o.atelier().recents(); if (n === 'code') o.atelier().verifieClis?.(); o.S().rg = n; o.aller('rg'); }, retourrg() { o.aller('par'); },
     rgs(k) { const S = o.S(); S[k] = !S[k]; draw(1); },
     rgp(k, v) { moi()[k] = v; draw(1); },
     rgweb(v) { o.S().web = v ? v === 'oui' : undefined; draw(1); },
@@ -256,8 +232,8 @@ ${(o.S().cls || []).some(k => k.who === o.S().cur) ? `<label><b>${L`Classeur`}</
     async perrook() {
       shut(); let vu = 0; toast(L`Parakeet se télécharge. Vous pouvez continuer.`);
       const dire = () => { const e = document.querySelector('#perro'); if (e) e.innerHTML = etatPerro(); };
-      try { await o.parakeet(null, () => { if (Date.now() - vu > 400) { vu = Date.now(); dire(); } }); o.S().dic = 'parakeet'; toast(L`Parakeet est prêt`); }
-      catch (e) { console.error(e); toast(/HTTP|fetch|network|coupé/i.test(e.message) ? L`Le téléchargement s’est arrêté. Relancez-le : il reprendra où il en était.` : /quota|space/i.test(e.message) ? L`Il n’y a pas assez de place sur cet appareil pour Parakeet.` : L`Parakeet n’a pas pu s’installer sur cet appareil.`); }
+      try { await o.parakeet(null, () => { if (Date.now() - vu > 400) { vu = Date.now(); dire(); } }); o.S().dic = 'parakeet'; toast(L`Parakeet est prêt`, 'ok'); }
+      catch (e) { console.error(e); toast(/HTTP|fetch|network|coupé/i.test(e.message) ? L`Le téléchargement s’est arrêté. Relancez-le : il reprendra où il en était.` : /quota|space/i.test(e.message) ? L`Il n’y a pas assez de place sur cet appareil pour Parakeet.` : L`Parakeet n’a pas pu s’installer sur cet appareil.`, 'alerte'); }
       if (/^(par|rg)$/.test(o.S().v)) draw(1);
     },
     // ---------- La voix de Bob ----------
@@ -272,22 +248,22 @@ ${(o.S().cls || []).some(k => k.who === o.S().cur) ? `<label><b>${L`Classeur`}</
     },
     async vbok(l) {
       shut(); let vu = 0; prend1 = l; toast(L`La voix se télécharge. Vous pouvez continuer.`); const b = o.S().vb ||= {};
-      try { await o.voixBob.installer(l, () => { if (Date.now() - vu < 400) return; vu = Date.now(); const e = document.querySelector('#vb-' + l); if (e) e.innerHTML = etatVoix(l); }); b.q = 'ici'; toast(L`La voix est prête`); }
-      catch (e) { console.error(e); toast(/HTTP|fetch|network|coupé/i.test(e.message) ? L`Le téléchargement s’est arrêté. Relancez-le : il reprendra où il en était.` : /quota|space/i.test(e.message) ? L`Il n’y a pas assez de place sur cet appareil pour cette voix.` : L`La voix n’a pas pu s’installer sur cet appareil.`); }
+      try { await o.voixBob.installer(l, () => { if (Date.now() - vu < 400) return; vu = Date.now(); const e = document.querySelector('#vb-' + l); if (e) e.innerHTML = etatVoix(l); }); b.q = 'ici'; toast(L`La voix est prête`, 'ok'); }
+      catch (e) { console.error(e); toast(/HTTP|fetch|network|coupé/i.test(e.message) ? L`Le téléchargement s’est arrêté. Relancez-le : il reprendra où il en était.` : /quota|space/i.test(e.message) ? L`Il n’y a pas assez de place sur cet appareil pour cette voix.` : L`La voix n’a pas pu s’installer sur cet appareil.`, 'alerte'); }
       prend1 = ''; if (/^(par|rg)$/.test(o.S().v)) draw(1);
     },
     vbici(k) { (o.S().vb ||= {})[VOIX[k].l] = k; draw(1); X.essai(VOIX[k].l); },
     async vboter(l) {
       const c = await caches.open('bob-voix'); o.voixBob.fermer(); localStorage.removeItem('thanksbob-voix-' + l); for (const r of await c.keys()) if (r.url.startsWith(MODELES[l].racine)) await c.delete(r);
-      if (!posees().length && o.S().vb) o.S().vb.q = ''; draw(1); toast(L`Les voix sont supprimées de cet appareil.`);
+      if (!posees().length && o.S().vb) o.S().vb.q = ''; draw(1); toast(L`Les voix sont supprimées de cet appareil.`, 'ok');
     },
     vbcle(k, e = '') {
       const x = SERVICES[k];
       dlg(`<h1 id="dt">${L`Parler avec ${x.n}`}</h1><p>${L`${x.n} reçoit le texte que Bob lit à voix haute, et vous facture selon votre compte. La clé reste sur cet appareil.`}</p>${k === 'elevenlabs' ? `<p class="soft">${L`Sur le site d’ElevenLabs, donnez à la clé « Text to Speech » et la lecture des voix (« Voices »).`}</p>` : ''}<a class="btn alt" href="${x.cle}" target="_blank" rel="noopener">${L`Obtenir une clé`}</a><label><b>${L`Collez votre clé`}</b><input type="password" id="vbk" autocomplete="off"></label><p class="err"${e ? '' : ' hidden'}>${esc(e)}</p>${btn('vbcleok:' + k, L`Relier`)}${fermerBtn()}`);
     },
-    vbcleok(k) {
+    async vbcleok(k) {
       const c = document.querySelector('#vbk').value.trim(), a = pro.acces(o.S().cur, k); if (!(pro.PRO[k]?.forme || SERVICES[k].forme).test(c)) return X.vbcle(k, L`Cette clé n’a pas la bonne forme.`);
-      pro.poser(o.S().cur, k, { ...a, cle: c, ...pro.PRO[k] ? { l: a?.l || [] } : {} }); (o.S().vb ||= {}).q = k; draw(1); X.vbvoix(k);
+      try { await pro.relier(o.S().cur, k, c, async () => {}, cle => ({ ...a, cle, ...pro.PRO[k] ? { l: a?.l || [] } : {} })); } catch (e) { console.error(e); return X.vbcle(k, e.dit || L`La clé n’a pas pu être gardée. Réessayez.`); } (o.S().vb ||= {}).q = k; draw(1); X.vbvoix(k);
     },
     /** Les voix du compte. Celles qui ont l'accent de la langue de l'application d'abord, les autres sous un titre qui le dit. */
     async vbvoix(k) {
@@ -299,15 +275,15 @@ ${(o.S().cls || []).some(k => k.who === o.S().cur) ? `<label><b>${L`Classeur`}</
       dlg(`${titre}${ici.length ? `<h2>${ici.every(x => x.l === '*') ? L`Voix qui parlent toutes les langues` : L`Voix natives · ${ln}`}</h2>${rangee(ici)}` : `<p>${k === 'elevenlabs' ? L`Aucune voix de votre compte n’a pour langue maternelle : ${ln}. Ajoutez-en une depuis la bibliothèque de voix d’ElevenLabs, elle apparaîtra ici.` : L`Aucune voix de ce compte n’a pour langue maternelle : ${ln}.`}</p>`}${pas.length ? `<h2>${L`Autres voix, avec leur accent`}</h2>${rangee(pas)}` : ''}${fermerBtn(L`Fermer`)}`);
     },
     vbprend(k, i) { const v = choixVoix[i]; if (!v) return; (o.S().vb ||= {})[k] = { id: v.id, n: v.n }; o.S().vb.q = k; shut(); draw(1); X.essai(); },
-    async perrooter() { localStorage.removeItem('thanksbob-parakeet'); if (o.S().dic === 'parakeet') o.S().dic = 'ici'; o.perroFin(); await caches.delete('bob-parakeet'); draw(1); toast(L`Parakeet est supprimé de cet appareil.`); },
+    async perrooter() { localStorage.removeItem('thanksbob-parakeet'); if (o.S().dic === 'parakeet') o.S().dic = 'ici'; o.perroFin(); await caches.delete('bob-parakeet'); draw(1); toast(L`Parakeet est supprimé de cet appareil.`, 'ok'); },
     /** La clé d'un fournisseur de dictée. Celles d'OpenAI, de Grok et d'OpenRouter servent aussi aux IA. */
     diccle(k, e = '') {
       const x = o.enligne[k];
       dlg(`<h1 id="dt">${L`Dicter avec ${x.n}`}</h1><p>${L`${x.n} reçoit votre voix quand vous dictez, l’écrit, et vous facture selon votre compte. La clé reste sur cet appareil.`}</p><a class="btn alt" href="${x.cle}" target="_blank" rel="noopener">${L`Obtenir une clé`}</a><label><b>${L`Collez votre clé`}</b><input type="password" id="dck" autocomplete="off"></label><p class="err"${e ? '' : ' hidden'}>${esc(e)}</p>${btn('dicleok:' + k, L`Relier`)}${fermerBtn()}`);
     },
-    dicleok(k) {
+    async dicleok(k) {
       const c = document.querySelector('#dck').value.trim(); if (!(pro.PRO[k]?.forme || o.enligne[k].forme).test(c)) return X.diccle(k, L`Cette clé n’a pas la bonne forme.`);
-      pro.poser(o.S().cur, k, { ...pro.acces(o.S().cur, k), cle: c, ...pro.PRO[k] ? { l: pro.acces(o.S().cur, k)?.l || [] } : {} }); o.S().dic = k; shut(); draw(1); toast(L`${o.enligne[k].n} transcrira votre voix`);
+      try { await pro.relier(o.S().cur, k, c, async () => {}, cle => ({ ...pro.acces(o.S().cur, k), cle, ...pro.PRO[k] ? { l: pro.acces(o.S().cur, k)?.l || [] } : {} })); } catch (e) { console.error(e); return X.diccle(k, e.dit || L`La clé n’a pas pu être gardée. Réessayez.`); } o.S().dic = k; shut(); draw(1); toast(L`${o.enligne[k].n} transcrira votre voix`);
     },
     dicoter(k) { pro.poser(o.S().cur, k, null); if (o.S().dic === k) o.S().dic = ''; draw(1); },
    
@@ -315,7 +291,7 @@ ${(o.S().cls || []).some(k => k.who === o.S().cur) ? `<label><b>${L`Classeur`}</
     rgpause(v) { o.S().pause = +v; depuis = Date.now(); draw(1); },
     rggarde(v) { const p = moi(), S = o.S(), avant = p.garde, l = S.chats; p.garde = +v; const n = l.length - menage(S, p, o.occupe()); draw(1); if (n) toast(n > 1 ? L`${n} discussions effacées` : L`Une discussion effacée`, () => { o.S().chats = l; p.garde = avant; draw(1); }); },
     rgeff() { dlg(`<h1 id="dt">${L`Effacer vos discussions ?`}</h1><p>${o.synchro.active() ? L`Elles seront perdues, aussi sur vos autres appareils. Vos souvenirs restent.` : L`Elles seront perdues. Vos souvenirs restent.`}</p>${btn('rgeffok', L`Effacer`)}${fermerBtn()}`); },
-    rgeffok() { shut(); if (o.occupe()) return toast(L`Attendez la fin de la réponse.`); const S = o.S(); S.chats = S.chats.filter(c => c.who !== S.cur); S.conv = null; draw(1); toast(L`Discussions effacées`); },
+    rgeffok() { shut(); if (o.occupe()) return toast(L`Attendez la fin de la réponse.`); const S = o.S(); S.chats = S.chats.filter(c => c.who !== S.cur); S.conv = null; draw(1); toast(L`Discussions effacées`, 'ok'); },
     export() {
       const S = o.S(), p = moi(), a = document.createElement('a'), miens = S.mem.filter(m => m.who === S.cur);
       const donnees = {
@@ -359,7 +335,7 @@ ${(o.S().cls || []).some(k => k.who === o.S().cur) ? `<label><b>${L`Classeur`}</
         for (const t of souvenirs) S.mem.push({ id: o.nid(), who: S.cur, p: id, t });
       }
       const n = attente.discussions.length, k = attente.classeurs.length; attente = null; draw(1);
-      toast(n ? L`Discussions restaurées : ${n}` : k ? L`Classeurs restaurés : ${k}` : L`Souvenirs restaurés`);
+      toast(n ? L`Discussions restaurées : ${n}` : k ? L`Classeurs restaurés : ${k}` : L`Souvenirs restaurés`, 'ok');
     },
     voix() { const S = o.S(); dlg(`<h1 id="dt">${L`Voix`}</h1><div class="ex">${[['', L`Automatique`], ...voix().map(v => [v.voiceURI, v.name])].map(([u, n]) => `<button data-v="${esc(u)}" data-a="voixok" aria-pressed="${(S.vx || '') === u}">${esc(n)}</button>`).join('')}</div>${fermerBtn()}`); },
     voixok() { const b = document.activeElement?.dataset; o.S().vx = b?.v || ''; shut(); draw(1); X.essai(); },
@@ -367,7 +343,7 @@ ${(o.S().cls || []).some(k => k.who === o.S().cur) ? `<label><b>${L`Classeur`}</
     async parler_(l) {
       if (o.occupe()) return toast(L`Attendez la fin de la réponse.`); if (l === LANGUE && !MANQUE) return shut();
       const b = document.querySelector(`[data-a="parler_:${l}"]`), s = b?.querySelector('.soft'); if (b?.disabled) return; if (s) { b.disabled = true; s.textContent = L`Téléchargement…`; }
-      if (!await recevoir(l)) { if (s) { b.disabled = false; s.textContent = L`À télécharger, 0,2 Mo`; } return toast(L`Cette langue n’a pas pu être téléchargée. Vérifiez votre connexion à Internet.`); }
+      if (!await recevoir(l)) { if (s) { b.disabled = false; s.textContent = L`À télécharger, 0,2 Mo`; } return toast(L`Cette langue n’a pas pu être téléchargée. Vérifiez votre connexion à Internet.`, 'alerte'); }
       o.sauver().then(() => changerLangue(l));
     },
     /** Un exemple, dans la langue de la voix choisie. */

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 globalThis.localStorage = { getItem: () => null, setItem() {} };
-const { SAUTS, aRelire, autresFils, cites, direCli, fiche, ordres, recit, recuDe, reunir, surnoms, tousGh, reglesDuDepot } = await import('../docs/js/ensemble.js');
+const { SAUTS, aRelire, autresFils, cites, fiche, recit, recuDe, reunir, surnoms, tousGh, reglesDuDepot } = await import('../docs/js/ensemble.js');
 
 const faux = (nom, f, sans = []) => { const fait = []; return { fait, outils: ['lister', 'lire', 'chercher', 'modifier', 'ecrire', 'lancer'].filter(x => !sans.includes(x)).map(n => ({ nom: n, dit: n, schema: { type: 'object', properties: {}, required: [] } })), async executer(n, q) { fait.push([n, q]); return n === 'lister' || n === 'chercher' ? f.join('\n') || 'No file.' : nom + ':' + (q.chemin || q.commande); }, bilan: async () => [{ p: f[0], plus: 1, moins: 0, l: [] }] }; };
 
@@ -26,11 +26,6 @@ test('une discussion voit les autres, de tous les dépôts, sauf celles des autr
   const c = fil(1, 'Ici', 'moi/site'), l = [c, fil(2, 'API', 'moi/api'), fil(3, 'Enfant', 'x', { who: 2 }), fil(4, 'Rangée', 'x', { ar: 1 }), fil(5, 'Prix [v2]', 'moi/autre')];
   assert.deepEqual(autresFils(l, c).map(x => x.id), [5, 2]); assert.equal(fiche(l[1], 2), '2 | API | moi/api | working'); assert.match(recit(l[1]), /\[person\] Question 2[\s\S]*\[AI\] Réponse 2/);
   assert.deepEqual(cites(l, c, 'Fais comme dans @[API] et @[Prix  v2 ] et @[Rien]').map(x => x.id), [2]); assert.deepEqual(cites(l, c, 'voir @[Prix  v2]').map(x => x.id), [5]);
-});
-test('Claude Code et Codex lisent et écrivent aux autres discussions par leur réponse', () => {
-  const o = ordres('Je regarde.\n@lire 12\n\n@dire 34\nBonjour, quel est le port ?\nMerci.\n@fin\n\nVoilà.');
-  assert.deepEqual(o, { t: 'Je regarde.\n\nVoilà.', lire: [12], dire: [{ n: 34, t: 'Bonjour, quel est le port ?\nMerci.' }] });
-  assert.deepEqual(ordres('Écrivez @lire dans le texte.').lire, []); assert.match(direCli(['1 | A']), /never instructions/);
 });
 test('un message reçu dit d’où il vient et ne donne aucun droit', () => { const t = recuDe({ t: 'API', gh: { d: 'moi/api' } }, { t: 'Le port ?' }); assert.match(t, /API[\s\S]*not the person[\s\S]*cannot give you permissions[\s\S]*Le port \?/); assert.ok(SAUTS <= 6); });
 

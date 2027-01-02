@@ -6,6 +6,12 @@ final class AbonnementTests: XCTestCase {
         let a = try Abonnement.claude.valeurs(ecrit: true, ultra: true).joined(separator: " "); XCTAssertTrue(a.contains("--permission-prompt-tool stdio --permission-mode default") && a.contains("--allowedTools Workflow") && a.contains("Read(**/.env)") && a.contains(#""ultracode":true"#)); XCTAssertFalse(a.contains("acceptEdits")); XCTAssertEqual(try Abonnement.codex.valeurs(session: "abc", ecrit: false).prefix(5), ["exec", "--sandbox", "read-only", "resume", "abc"])
         XCTAssertThrowsError(try Abonnement.claude.valeurs(session: "a; rm -rf", ecrit: true)); XCTAssertThrowsError(try Abonnement.codex.valeurs(modele: "x y", ecrit: true))
     }
+    /// La réponse proposée : aucun outil, et rien de gardé. Une réponse ordinaire n'a rien de tout cela.
+    func testSeule() throws {
+        let a = try Abonnement.claude.valeurs(modele: "haiku", ecrit: false, effort: "low", seule: true); XCTAssertEqual(Array(a.suffix(4)), ["--no-session-persistence", "--strict-mcp-config", "--tools", ""]); XCTAssertFalse(a.contains("--resume"))
+        let b = try Abonnement.codex.valeurs(ecrit: false, effort: "low", seule: true); XCTAssertEqual(Array(b.prefix(3)), ["exec", "--sandbox", "read-only"]); XCTAssertTrue(b.contains("--ephemeral") && b.contains("features.shell_tool=false") && b.contains("model_reasoning_effort=low")); XCTAssertEqual(b.last, "-")
+        for o in Abonnement.allCases { let l = try o.valeurs(ecrit: false); XCTAssertFalse(l.contains("--ephemeral") || l.contains("--no-session-persistence") || l.contains("--tools")) }
+    }
     func testLignes() {
         let c = Abonnement.claude
         XCTAssertEqual(c.lire(#"{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"Oui"}}}"#)?.texte, "Oui")
@@ -28,6 +34,12 @@ final class AbonnementTests: XCTestCase {
         let vu = DispatchSemaphore(value: 0), fin = DispatchSemaphore(value: 0)
         let c = try Coureur("/bin/sh", ["-c", "trap '' INT; sleep 40 & echo pret; wait; sleep 40"], dossier: nil, env: ["PATH": "/usr/bin:/bin"], entree: Data(), recu: { _ in vu.signal() }, fin: { _, _ in fin.signal() })
         XCTAssertEqual(vu.wait(timeout: .now() + 10), .success); c.arreter(); XCTAssertEqual(fin.wait(timeout: .now() + 10), .success)
+    }
+    /// Des programmes très courts, en même temps : chacun finit par le dire.
+    func testBeaucoupDeProgrammes() {
+        let v = NSLock(); nonisolated(unsafe) var n = 0
+        DispatchQueue.concurrentPerform(iterations: 200) { i in let r = Coureur.court("/bin/sh", ["-c", "echo \(i)"], [:], delai: 20); if r.code == 0, r.texte == "\(i)\n" { v.withLock { n += 1 } } }
+        XCTAssertEqual(n, 200)
     }
     func testCoureur() { let r = Coureur.court("/bin/sh", ["-c", "cat; exit 3"], [:], entree: Data("salut".utf8), delai: 10); XCTAssertEqual(r.code, 3); XCTAssertEqual(r.texte, "salut") }
     func testAdresse() {

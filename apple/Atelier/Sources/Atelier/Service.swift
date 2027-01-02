@@ -37,9 +37,11 @@ public enum Demande: Codable, Sendable {
     case avis(String, String, [String], Bool, Bool, Bool), secrets(String)
     /// Une ligne pour l'outil qui travaille, puis la fin de la conversation.
     case dire(Int, Data), clore(Int)
+    /// Une commande qui reçoit des clés que la personne vient d'accepter : elles vont dans ses variables, jamais dans la ligne. Puis les clés d'un fichier .env : les trouver, les effacer, et un fichier rendu par un service.
+    case ouvrirAvec(Int, String?, String, Int, Int, [String: String]), envCles(String), envEffacer(String, [CleEnv]), poserOctets(String, String, Data)
 }
 public struct Boite<T: Codable>: Codable { public var v: T; public init(_ v: T) { self.v = v } }
-public struct AbonneDit: Codable, Sendable { public var session: String?, modele: String?, ecrit: Bool, effort: String?, ultra: Bool, plus: [String], reglages: ReglagesOutil?, tout: Bool?; public init(session: String?, modele: String?, ecrit: Bool, effort: String?, ultra: Bool = false, plus: [String], reglages: ReglagesOutil? = nil, tout: Bool = false) { self.tout = tout; self.reglages = reglages; self.ultra = ultra; self.session = session; self.modele = modele; self.ecrit = ecrit; self.effort = effort; self.plus = plus } }
+public struct AbonneDit: Codable, Sendable { public var session: String? = nil, modele: String? = nil, ecrit: Bool, effort: String? = nil, ultra: Bool, plus: [String], reglages: ReglagesOutil? = nil, tout: Bool? = nil, seule: Bool? = nil; public init(session: String?, modele: String?, ecrit: Bool, effort: String?, ultra: Bool = false, plus: [String], reglages: ReglagesOutil? = nil, tout: Bool = false, seule: Bool = false) { self.seule = seule; self.tout = tout; self.reglages = reglages; self.ultra = ultra; self.session = session; self.modele = modele; self.ecrit = ecrit; self.effort = effort; self.plus = plus } }
 public struct Rien: Codable, Sendable { public init() {} }
 
 public final class Serviteur: NSObject, ServiceAtelier, @unchecked Sendable {
@@ -56,6 +58,7 @@ public final class Serviteur: NSObject, ServiceAtelier, @unchecked Sendable {
         // Ce qui se tape garde son ordre ; le reste ne fait pas attendre.
         switch d {
         case .ouvrir(let n, let ou, let c, let col, let lig): return rendre { try self.ouvrir(n, ou, c, col, lig); return Rien() }
+        case .ouvrirAvec(let n, let ou, let c, let col, let lig, let cles): return rendre { try self.ouvrir(n, ou, c, col, lig, cles); return Rien() }
         case .taper(let n, let t): return rendre { self.un(n)?.ecrire(t); return Rien() }
         case .taille(let n, let c, let l): return rendre { self.un(n)?.taille(c, l); return Rien() }
         case .lu(let n, let o): return rendre { self.un(n)?.lu(o); return Rien() }
@@ -127,13 +130,16 @@ public final class Serviteur: NSObject, ServiceAtelier, @unchecked Sendable {
             case .loueConf(let h): rendre { Loue.conf(h) ?? "" }
             case .loueOublie: rendre { Loue.oublier(); return Rien() }
             case .cleGit: rendre { Machine.cleGit() }
+            case .envCles(let c): rendre { try Env.chercher(c) }
+            case .envEffacer(let c, let l): rendre { try Env.effacer(c, l) }
+            case .poserOctets(let c, let p, let d): rendre { try Env.poser(c, p, d) }
             default: rep(nil, "inconnu", nil)
             }
         }
     }
     private func un(_ n: Int) -> Pseudo? { verrou.withLock { pty[n] } }
     private func repondre(_ n: Int, _ o: Abonnement, _ c: String, _ v: AbonneDit, _ m: String) throws {
-        guard let p = o.programme(v.reglages?.commande) else { throw Panne("outil") }; let r = try Machine.racine(c), a = try o.valeurs(session: v.session, modele: v.modele, ecrit: v.ecrit, tout: v.tout == true, effort: v.effort, ultra: v.ultra, plus: v.plus.map(Machine.racine), reglages: v.reglages)
+        guard let p = o.programme(v.reglages?.commande) else { throw Panne("outil") }; let r = try Machine.racine(c), a = try o.valeurs(session: v.session, modele: v.modele, ecrit: v.ecrit, tout: v.tout == true, effort: v.effort, ultra: v.ultra, plus: v.plus.map(Machine.racine), reglages: v.reglages, seule: v.seule == true)
         let e = { [weak self] in self?.lien?.remoteObjectProxy as? EcouteAtelier }; xpc_transaction_begin()
         do {
             // Rangé avant que quiconque puisse lui parler : un arrêt demandé dès ses premiers mots le trouve.
@@ -144,7 +150,7 @@ public final class Serviteur: NSObject, ServiceAtelier, @unchecked Sendable {
             }) }
         } catch { xpc_transaction_end(); throw error }
     }
-    private func ouvrir(_ n: Int, _ ou: String?, _ c: String?, _ col: Int, _ lig: Int) throws {
+    private func ouvrir(_ n: Int, _ ou: String?, _ c: String?, _ col: Int, _ lig: Int, _ cles: [String: String] = [:]) throws {
         let r = try ou.map(Machine.racine)
         if let c, !Machine.commandeSure(c, max: 8000) { throw Panne("commande") }
         try verrou.withLock {
@@ -153,7 +159,7 @@ public final class Serviteur: NSObject, ServiceAtelier, @unchecked Sendable {
             xpc_transaction_begin()
             let e = { [weak self] in self?.lien?.remoteObjectProxy as? EcouteAtelier }
             do {
-                pty[n] = try Pseudo(dossier: r, commande: c, colonnes: col, lignes: lig, recu: { e()?.recu(n, $0) }, fini: { [weak self] code in
+                pty[n] = try Pseudo(dossier: r, commande: c, colonnes: col, lignes: lig, plus: cles, recu: { e()?.recu(n, $0) }, fini: { [weak self] code in
                     _ = self?.verrou.withLock { self?.pty.removeValue(forKey: n) }; e()?.fini(n, code); xpc_transaction_end()
                 })
             } catch { xpc_transaction_end(); throw error }

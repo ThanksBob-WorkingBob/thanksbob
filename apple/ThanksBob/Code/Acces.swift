@@ -31,7 +31,7 @@ extension Chantier {
     /// Le classeur décide, sinon le dépôt, sinon le réglage général.
     func acces(classeur k: UUID?, _ p: Projet?) -> Acces { permis(classeur(k)?.acces ?? p?.acces ?? aise.acces) }
     /// Ce qu'une discussion peut faire. Quand c'est une autre discussion qui demande, ou dans un essai entre plusieurs IA, tout se demande.
-    func acces(_ f: Fil) -> Acces { f.essaiDe != nil || f.messages.last(where: \.deMoi)?.venu != nil ? .demande : acces(classeur: f.classeur, projet(f.projet)) }
+    func acces(_ f: Fil) -> Acces { f.essaiDe != nil || f.messages.last(where: \.deMoi)?.venu != nil ? .demande : ReglesAgent.acces(acces(classeur: f.classeur, projet(f.projet)), f.rg, inconnu: f.inc == true) }
 
     /// « Accès complet » est rare et lourd : la question est posée une fois, dans une fenêtre.
     func accorder(_ a: Acces, _ puis: @escaping () -> Void) {
@@ -56,12 +56,15 @@ extension Chantier {
 
     /// Une commande de l'IA : part-elle ? Selon l'accès, ce qui a déjà été accepté, puis la carte, avec la raison. `muet` : rien ne se demande, alors c'est non.
     func laisserLancer(_ titre: String, _ c: String, vraie: String, _ r: Risque, _ a: Acces, dans p: Projet?, dossier: String, fil: UUID?, muet: Bool = false) async -> Bool {
-        if a.passe(r) { return true }; if muet { return false }
-        let cle = dossier + "\0" + c; if sures.contains(cle) || toujours(p, c) { return true }
+        // Une règle de l'agent qui demande, ou une question reposée après une fermeture : ni l'accès ni un ancien « oui » ne comptent.
+        let f = filDe(fil), t = ReglesAgent.trancher(f?.rg, c, r); if case .non = t { return false }; let force = t == .demander || fil.map { vieAgents.force.contains($0) } == true
+        if !force, a.passe(r) { return true }; if muet { return false }
+        let cle = dossier + "\0" + c; if !force, sures.contains(cle) || toujours(p, c) { return true }
+        if let fil { vieAgents.commandes[fil] = (c, dossier) }; defer { if let fil { vieAgents.commandes[fil] = nil } }
         let dit = c + (vraie == c ? "" : "\n\n" + L("Ce qui sera vraiment lancé :") + "\n" + vraie)
         // Ce qui efface se redemande chaque fois : la case n'y est pas.
-        let (oui, retenu) = await demander(titre, dit, oui: L("Lancer"), toujours: p != nil && r.r != .efface ? L("Toujours autoriser cette commande dans ce dépôt") : nil, pourquoi: r.r?.dit, fil: fil, carte: true)
-        guard oui else { return false }; sures.insert(cle); if retenu, let p { autoriser(p, c) }; return true
+        let (oui, retenu) = await demander(titre, dit, oui: L("Lancer"), toujours: p != nil && r.r != .efface && !force ? L("Toujours autoriser cette commande dans ce dépôt") : nil, pourquoi: r.r?.dit, fil: fil, carte: true)
+        guard oui else { return false }; if !force { sures.insert(cle) }; if retenu, let p { autoriser(p, c) }; return true
     }
 }
 
@@ -76,7 +79,7 @@ struct AccesVue: View {
             ForEach(Acces.allCases, id: \.self) { x in
                 Button { fermer(); c.choisirAcces(x, classeur: classeur, p) } label: {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Image(systemName: x.image).frame(width: 18).foregroundStyle(x == .complet ? Color.orange : Palette.doux)
+                        Image(systemName: x.image).frame(width: 18).foregroundStyle(x == .complet ? Palette.sens(.orange) : x == .auto ? Palette.vert : Palette.doux)
                         VStack(alignment: .leading, spacing: 3) { Text(x.court).fontWeight(.medium); Text(x.dit).font(.callout).foregroundStyle(Palette.doux).fixedSize(horizontal: false, vertical: true) }
                         Spacer(minLength: 0); Image(systemName: "checkmark").opacity(a == x ? 1 : 0).accessibilityHidden(true)
                     }

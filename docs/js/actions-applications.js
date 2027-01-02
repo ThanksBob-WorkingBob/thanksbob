@@ -15,9 +15,9 @@ export const actionsApplications = (o, E) => { const { $, btn, chez, D, dlg, dra
   sansapp() { E.appli = null; draw(1); },
   avec(id) { shut(); E.appli = id; draw(1); $('#say')?.focus(); },
   app(id) {
-    const x = cx.service(id), lit = mod()?.serveur ? L`Ce que l’IA y lit est envoyé à ${chez(mod())}.` : L`Ce que l’IA y lit reste sur cet appareil.`;
+    const x = cx.service(id); if (!x) return;
     if (id === 'github' && !cx.relie(id)) return X.github();
-    if (cx.relie(id)) return dlg(`${marque(x)}<h1 id="dt">${esc(x.n)}</h1><p>${lit}</p>${id === 'github' ? btn('projetsgh', L`Ouvrir un dépôt`) : btn('avec2:' + id, L`Utiliser`)}${btn('delier:' + id, L`Déconnecter`, 'alt')}${fermerBtn(L`Fermer`)}`);
+    if (cx.relie(id)) return X.apvoir(id);
     // Un toucher ouvre tout de suite la page de connexion du service.
     if (cx.COMPTES[x.type]) return cx.identifiant(x.type) ? X.fournok(x.type, '') : X.ident(x.type);
     toast(L`Ouverture de ${x.n}…`); X.relier(id);
@@ -32,7 +32,7 @@ export const actionsApplications = (o, E) => { const { $, btn, chez, D, dlg, dra
   async fournok(t, encore) {
     if (E.travail || E.inst) { shut(); return toast(E.inst ? L`Attendez la fin de l’installation.` : L`Attendez la fin de la réponse.`); }
     await sauver();
-    try { await cx.relierCompte(t, encore); } catch (e) { console.error(e); shut(); toast(L`${cx.COMPTES[t].n} ne répond pas. Réessayez.`); }
+    try { await cx.relierCompte(t, encore); } catch (e) { console.error(e); shut(); toast(L`${cx.COMPTES[t].n} ne répond pas. Réessayez.`, 'alerte'); }
   },
   ident(t, e = '') { const g = cx.COMPTES[t].n; dlg(`${marque({ id: t })}<h1 id="dt">${L`Relier ${cx.COMPTES[t].d}`}</h1><p>${L`${g} demande d’enregistrer Working Bob une seule fois.`}</p><label><b>${L`Identifiant client ${g}`}</b><input type="text" id="cid" autocomplete="off"></label>${e ? `<p class="err">${e}</p>` : ''}${btn('identok:' + t, L`Continuer`)}${fermerBtn()}`); },
   identok(t) { const v = $('#cid').value.trim(); if (!(t === 'google' ? /^[\w-]+\.apps\.googleusercontent\.com$/ : /^[0-9a-f-]{36}$/i).test(v)) return X.ident(t, L`Cet identifiant n’a pas la bonne forme.`); cx.donnerIdentifiant(t, v); X.fournok(t, ''); },
@@ -40,7 +40,7 @@ export const actionsApplications = (o, E) => { const { $, btn, chez, D, dlg, dra
     if (E.travail || E.inst) { shut(); return toast(E.inst ? L`Attendez la fin de l’installation.` : L`Attendez la fin de la réponse.`); }
     const b = $('#dlg .btn'); if (b) b.textContent = L`Connexion…`;
     await sauver();
-    try { if (await cx.relier(sv, cle)) { shut(); go('cx'); toast(L`${sv.n} est relié`); } }
+    try { if (await cx.relier(sv, cle)) { shut(); const f = +sessionStorage.getItem('thanksbob-relie'); sessionStorage.removeItem('thanksbob-relie'); if (f && E.S.v === 'chat' && E.S.conv === f) draw(1); else go('cx'); toast(L`${sv.n} est relié`, 'ok'); } }
     catch (e) { console.error(e); const m = e.message === 'inscription' ? L`${sv.n} n’accepte pas encore Working Bob.` : L`${sv.n} ne répond pas à cette adresse.`; if (sv.perso) X.appurl(m, sv.url); else { shut(); toast(m); } }
   },
   delier(id) { shut(); cx.delier(id); draw(1); toast(L`Application déconnectée`); },

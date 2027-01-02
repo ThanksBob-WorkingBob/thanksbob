@@ -21,8 +21,8 @@ public enum Abonnement: String, Codable, CaseIterable, Sendable, Identifiable {
     /// Ce qu'il y a sur le Mac. `connecte` vaut nil quand l'outil ne sait pas le dire.
     public struct Etat: Codable, Hashable, Sendable { public var outil: Abonnement, version: String, connecte: Bool?, modeles: [Modele] }
 
-    /// Ce qui suit le nom du programme. Le message part par l'entrée, jamais dans la ligne de commande.
-    public func valeurs(session: String? = nil, modele: String? = nil, ecrit: Bool, tout: Bool = false, effort: String? = nil, ultra: Bool = false, plus: [String] = [], reglages: ReglagesOutil? = nil) throws -> [String] {
+    /// Ce qui suit le nom du programme. Le message part par l'entrée, jamais dans la ligne de commande. `seule` : une courte demande à part, sans outil et que l'outil ne garde pas.
+    public func valeurs(session: String? = nil, modele: String? = nil, ecrit: Bool, tout: Bool = false, effort: String? = nil, ultra: Bool = false, plus: [String] = [], reglages: ReglagesOutil? = nil, seule: Bool = false) throws -> [String] {
         let modele = modele ?? reglages?.modele.flatMap { $0.isEmpty ? nil : $0 }, libres = Preferences.options(reglages?.options ?? "")
         for x in [session, modele, effort] { if let x, !Self.sur.trouve(x) { throw Panne("commande") } }
         let d = plus.flatMap { ["--add-dir", $0] }
@@ -33,11 +33,11 @@ public enum Abonnement: String, Codable, CaseIterable, Sendable, Identifiable {
             l = ["-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--input-format", "stream-json", "--permission-prompt-tool", "stdio", "--permission-mode", "default"]
             l += option("--model", modele); l += option("--effort", effort); if ultra { l += ["--allowedTools", "Workflow"] }; l += ["--disallowedTools"] + Accords.interdits; l += d; l += option("--resume", session)
             // Les règles viennent après les options de la personne : elles gardent le dernier mot.
-            return l + libres + ["--permission-mode", "default", "--settings", Accords.reglages(ultra: ultra)]
+            return l + libres + ["--permission-mode", "default", "--settings", Accords.reglages(ultra: ultra)] + (seule ? ["--no-session-persistence", "--strict-mcp-config", "--tools", ""] : [])
         }
         // La lecture seule se dit aussi quand une discussion reprend : sans cela, Codex garderait le droit d'écrire.
         l = ["exec", "--sandbox", tout ? "danger-full-access" : ecrit ? "workspace-write" : "read-only"] + d
-        l += option("resume", session); l += ["--json", "--skip-git-repo-check"]; l += option("-m", modele); l += option("-c", effort.map { "model_reasoning_effort=" + $0 }); return l + libres + ["-"]
+        l += option("resume", session); l += ["--json", "--skip-git-repo-check"]; if seule { l += ["--ephemeral"] + ["web_search=disabled", "features.shell_tool=false", "features.unified_exec=false"].flatMap { ["-c", $0] } }; l += option("-m", modele); l += option("-c", effort.map { "model_reasoning_effort=" + $0 }); return l + libres + ["-"]
     }
 
     /// Ce qu'une ligne de l'outil apprend.
@@ -46,6 +46,8 @@ public enum Abonnement: String, Codable, CaseIterable, Sendable, Identifiable {
         public var lu: Int?, par: String?, max: Int?
         /// Une permission demandée, une autre demande de l'outil, les outils lancés (numéro, nom, fichier) et ceux qui ont abouti.
         public var permission: Permission?, controle: String?, lances: [Geste] = [], aboutis: [String] = []
+        /// Un outil a fini, bien ou mal : l'IA réfléchit de nouveau.
+        public var rendu = false
         /// Ce qui change dans la liste d'étapes que l'outil tient lui-même.
         public var plan: [Avance.Changement] = []; public init() {} }
     public struct Geste: Equatable, Sendable { public var id: String, nom: String, fichier: String }
@@ -68,7 +70,7 @@ public enum Abonnement: String, Codable, CaseIterable, Sendable, Identifiable {
                 let q = d["request"], i = d["request_id"]?.string ?? ""; guard q?["subtype"] == "can_use_tool" else { r.controle = i; return r }
                 r.permission = Permission(id: i, outil: q?["tool_name"]?.string ?? "", e: q?["input"].flatMap { $0.estObjet ? $0 : nil } ?? [:], geste: q?["tool_use_id"]?.string ?? "")
             case "user":
-                r.aboutis = (d["message"]?["content"]?.array ?? []).filter { $0["type"] == "tool_result" && $0["is_error"] != true }.compactMap { $0["tool_use_id"]?.string }; if r.aboutis.isEmpty { return nil }
+                r.aboutis = (d["message"]?["content"]?.array ?? []).filter { $0["type"] == "tool_result" && $0["is_error"] != true }.compactMap { $0["tool_use_id"]?.string }; r.rendu = (d["message"]?["content"]?.array ?? []).contains { $0["type"] == "tool_result" }; if !r.rendu { return nil }
             case "assistant":
                 for b in d["message"]?["content"]?.array ?? [] where b["type"] == "tool_use" {
                     r.lances.append(Geste(id: b["id"]?.string ?? "", nom: b["name"]?.string ?? "", fichier: Accords.fichier(b["input"] ?? [:])))
@@ -94,6 +96,7 @@ public enum Abonnement: String, Codable, CaseIterable, Sendable, Identifiable {
         case "item.completed" where k == "agent_message": let t = x?["text"]?.string ?? ""; r.texte = t + "\n\n"; r.dernier = t
         case "item.started" where k == "todo_list", "item.updated" where k == "todo_list", "item.completed" where k == "todo_list": guard let z = Avance.deCodex(x?["items"]) else { return nil }; r.plan = [z]
         case "item.started" where k == "command_execution": r.gestes = [Self.court(x?["command"]?.string)]
+        case "item.completed" where k == "command_execution": r.rendu = true
         case "item.completed" where k == "file_change": for c in x?["changes"]?.array ?? [] { let k = c["kind"]?.string ?? "", p = c["path"]?.string ?? ""; r.gestes.append(Self.court(k + " " + p)) }
         case "turn.completed": r.fin = true; r.u = Usage.tokensCodex(d["usage"])
         case "turn.failed", "error": r.fin = true; r.erreur = Self.court(d["error"]?["message"]?.string ?? d["message"]?.string, 400)
@@ -138,6 +141,11 @@ extension Abonnement {
     }
 }
 
+extension Process {
+    /// Lance le programme et rend de quoi attendre sa fin. `waitUntilExit` reste parfois bloqué hors du fil principal alors que le programme est parti : une réponse finie restait « en cours ».
+    func partir() throws -> () -> Void { let s = DispatchSemaphore(value: 0); terminationHandler = { _ in s.signal() }; try run(); return { s.wait() } }
+}
+
 /// Un programme qui parle pendant qu'il travaille.
 public final class Coureur: @unchecked Sendable {
     private let p = Process(), v = NSLock(), vers: FileHandle, file = DispatchQueue(label: "entree"); private var fini = false
@@ -148,7 +156,7 @@ public final class Coureur: @unchecked Sendable {
     init(_ prog: String, _ a: [String], dossier: String?, env: [String: String], entree: Data, ouverte: Bool = false, recu: @escaping (Data) -> Void, fin: @escaping (Int32, String) -> Void) throws {
         let i = Pipe(), o = Pipe(), e = Pipe(); vers = i.fileHandleForWriting; p.executableURL = URL(fileURLWithPath: prog); p.arguments = a; p.environment = env; p.standardInput = i; p.standardOutput = o; p.standardError = e
         if let dossier { p.currentDirectoryURL = URL(fileURLWithPath: dossier) }
-        do { try p.run() } catch { throw Panne("outil") }
+        let parti: () -> Void; do { parti = try p.partir() } catch { throw Panne("outil") }
         #if os(macOS)
         _ = fcntl(i.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1)
         #endif
@@ -157,7 +165,7 @@ public final class Coureur: @unchecked Sendable {
             nonisolated(unsafe) var err = Data(); let g = DispatchGroup()
             DispatchQueue.global().async(group: g) { while true { let d = e.fileHandleForReading.availableData; if d.isEmpty { break }; err = Data((err + d).suffix(4000)) } }
             while true { let d = o.fileHandleForReading.availableData; if d.isEmpty { break }; recu(d) }
-            p.waitUntilExit(); _ = g.wait(timeout: .now() + 2); v.withLock { fini = true }; fin(p.terminationStatus, String(decoding: err, as: UTF8.self))
+            parti(); _ = g.wait(timeout: .now() + 2); v.withLock { fini = true }; fin(p.terminationStatus, String(decoding: err, as: UTF8.self))
         }
     }
     /// Arrête le programme, et trois secondes plus tard ce qu'il a lancé lui-même et qui tourne encore : sans cela, sa sortie resterait ouverte et la réponse « en cours ».

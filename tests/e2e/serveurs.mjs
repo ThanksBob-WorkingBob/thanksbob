@@ -29,6 +29,15 @@ export const PAGE = `<!DOCTYPE html>
 <script>document.getElementById('t').textContent = 'Le script a tourné'; fetch('http://127.0.0.1:PORT/espion').catch(() => {});</script>
 </body></html>`;
 
+/** La réponse proposée (docs/js/suite.js) est une demande à part, après chaque réponse : elle ne compte pas parmi celles de la discussion, et rien n'est proposé. */
+export const estSuite = t => String(t || '').includes('Here is the end of a discussion between a person');
+const flux = l => l.map(x => (x.type ? `event: ${x.type}\n` : '') + `data: ${JSON.stringify(x)}\n\n`).join('');
+/** « NONE », dans la forme de chaque service. */
+export const sansSuite = r => { const u = r.request().url(), t = 'NONE', m = { id: 'x', model: 'x' };
+  return r.fulfill({ headers: { 'access-control-allow-origin': '*', 'cross-origin-resource-policy': 'cross-origin', 'content-type': 'text/event-stream' }, body: /anthropic/.test(u) ? flux([{ type: 'message_start', message: { ...m, type: 'message', role: 'assistant', content: [], stop_reason: null, usage: { input_tokens: 0, output_tokens: 0 } } }, { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } }, { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: t } }, { type: 'content_block_stop', index: 0 }, { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 0 } }, { type: 'message_stop' }])
+    : /\/responses/.test(u) ? flux([{ type: 'response.created', response: {} }, { type: 'response.output_text.delta', delta: t }, { type: 'response.completed', response: { status: 'completed', model: 'x', output: [{ type: 'message', role: 'assistant', content: [{ type: 'output_text', text: t }] }], usage: { input_tokens: 0, output_tokens: 0, total_tokens: 0 } } }])
+    : flux([{ choices: [{ delta: { content: t } }] }, { choices: [{ delta: {}, finish_reason: 'stop' }] }]) + 'data: [DONE]\n\n' }); };
+
 /** Serveur d'IA factice. `vus` compte les appels venus de l'aperçu (ils doivent rester à zéro). */
 export function ia(port) {
   const vus = { espion: 0, pixel: 0, demandes: [] };
@@ -44,8 +53,8 @@ export function ia(port) {
       let corps = '';
       q.on('data', x => corps += x).on('end', () => {
         const d = JSON.parse(corps), dernier = d.messages.at(-1).content, question = typeof dernier === 'string' ? dernier : dernier.find(x => x.type === 'text').text;
-        vus.demandes.push(d);
-        const texte = /FILE: chemin/.test(d.messages[0].content) && /titre/i.test(question.split('Demande :').at(-1)) ? 'Je change le titre.\n\nFILE: index.html\n```html\n<!DOCTYPE html>\n<h1>Boulangerie Martin</h1>\n<p>Ouvert</p>\n```\n\nLe titre est changé.'
+        if (!estSuite(corps)) vus.demandes.push(d);
+        const texte = estSuite(corps) ? 'NONE' : /FILE: chemin/.test(d.messages[0].content) && /titre/i.test(question.split('Demande :').at(-1)) ? 'Je change le titre.\n\nFILE: index.html\n```html\n<!DOCTYPE html>\n<h1>Boulangerie Martin</h1>\n<p>Ouvert</p>\n```\n\nLe titre est changé.'
           : /```html|Fichier coupé/.test(d.messages[0].content + question) && /coupé/i.test(question) ? '```html\n<!DOCTYPE html>\n<html><body><p>Début seulement'
           // Working Bob ne demande rien à l'IA : ici, elle écrit une page d'elle-même.
           : /page libre/i.test(question) ? 'Voici.\n```html\n' + PAGE.replaceAll('PORT', port) + '\n```\nFin.'

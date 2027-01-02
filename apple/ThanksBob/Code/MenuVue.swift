@@ -32,9 +32,9 @@ extension Chantier {
     }
     /// La collection montrée seule dans le menu.
     var colPortee: String? { portee == nil && aise.clf != "non" ? aise.col.flatMap { collections.contains($0) ? $0 : nil } : nil }
-    var nomPortee: String { portee?.nom ?? (aise.clf == "non" ? L("Sans classeur") : aise.col.flatMap { collections.contains($0) ? $0 : nil } ?? L("Classeurs")) }
-    func montrer(classeur k: UUID?) { aise.clf = k?.uuidString; aise.col = nil; aise.vue = nil }
-    func montrer(collection c: String) { aise.clf = nil; aise.col = c; aise.vue = nil }
+    var nomPortee: String { portee?.nom ?? (aise.clf == "non" ? L("Sans classeur") : aise.col.flatMap { collections.contains($0) ? $0 : nil } ?? (actifs.isEmpty || aise.sanscl == true ? L("Discussions") : L("Classeurs"))) }
+    func montrer(classeur k: UUID?) { aise.clf = k?.uuidString; aise.col = nil }
+    func montrer(collection c: String) { aise.clf = nil; aise.col = c }
     /// Les filtres de l'affichage du menu : l'état et le dernier message.
     func filtree(_ f: Fil) -> Bool {
         if let n = aise.fde, Date().timeIntervalSince(f.dernierAppel ?? f.cree ?? .distantPast) > Double(n) * 86400 { return false }
@@ -73,10 +73,15 @@ extension Chantier {
     func plier(_ cle: String, defaut: Bool = false) { let v = !plie(cle, defaut: defaut); var d = aise.plis ?? [:]; d[cle] = v == defaut ? nil : v; aise.plis = d.isEmpty ? nil : d }
     /// L'affichage de départ : ni filtre, ni ordre choisi.
     func affichageDeDepart() { aise.sanscl = nil; aise.aplat = nil; aise.ordre = nil; aise.main = nil; aise.ordrefil = nil; aise.lignes = nil; aise.fet = nil; aise.fde = nil }
-    /// Ce qui attend la personne, puis ce qui est fini, puis ce qui travaille.
-    var aVous: (attendent: [Fil], finies: [Fil], travaillent: [Fil]) {
-        let l = dansMenu.reversed().map { ($0, etat($0)) }
-        return (Signe.attendent.flatMap { s in l.filter { $0.1 == s }.map(\.0) }, l.filter { $0.1 == .ok }.map(\.0), l.filter { [.run, .lune, .sable].contains($0.1) }.map(\.0))
+    /// Le passage d'un agent, resté tel quel : il ne remplit pas le menu. On le retrouve dans son classeur, ou ici s'il a besoin de la personne.
+    func duAgent(_ f: Fil) -> Bool { f.tache != nil && f.epingle != true && f.groupe == nil && f.messages.count { $0.deMoi } < 2 }
+    func aVoir(_ f: Fil) -> Bool { MenuCourt.aVoir(etat(f), neuf: f.neuf == true, agent: duAgent(f)) }
+    func presse(_ f: Fil) -> Int { page == .fil(f.id) ? 9 : etat(f)?.presse ?? 0 }
+    /// « À vous », tous classeurs confondus, le plus pressant d'abord. Une discussion y vient, puis reprend sa place une fois vue.
+    var aVous: [Fil] {
+        if aise.fet != nil || aise.fde != nil { return [] }
+        let l = donnees.fils.reversed().filter { visible($0) && page != .fil($0.id) && aVoir($0) }.map { ($0, etat($0)) }
+        return (Signe.attendent + [.ok]).flatMap { s in l.filter { $0.1 == s }.map(\.0) }
     }
     /// Un morceau du message qui contient ce qui est cherché.
     static func extrait(_ f: Fil, _ q: String) -> String? {
@@ -88,31 +93,79 @@ extension Chantier {
     }
 }
 
-/// La ligne sous la recherche : le classeur montré, ce qui attend la personne, et l'affichage.
+/// Le titre de la liste : il dit ce que le menu montre, et le change. Ses boutons viennent au survol ; celui de l'affichage reste là quand un filtre est choisi.
 struct TeteMenu: View {
     @Environment(Chantier.self) private var c
     @State private var choix = false
     @State private var dessus = false
-    /// Le nom reste entier : quand la place manque, « À vous » ne garde que son œil et son nombre.
-    var body: some View { ViewThatFits(in: .horizontal) { ligne(court: false); ligne(court: true) } }
-    private func ligne(court: Bool) -> some View {
-        let col = c.colPortee, n = c.attendent(c.dansMenu), vous = c.aise.vue == "vous"
-        return HStack(spacing: 2) {
+    var body: some View {
+        let col = c.colPortee, seul = c.portee != nil || col != nil || c.aise.clf == "non", filtre = c.aise.fet != nil || c.aise.fde != nil
+        HStack(spacing: 2) {
             Button { choix = true } label: {
-                HStack(spacing: 6) { if let k = c.portee { LogoClasseur(k: k) } else { Image(systemName: col == nil ? "briefcase" : "square.stack").foregroundStyle(Palette.doux).frame(width: 18) }; Text(c.nomPortee).fontWeight(c.portee == nil ? .regular : .semibold).lineLimit(1).fixedSize(horizontal: c.portee == nil && col == nil, vertical: false); if !court { Image(systemName: "chevron.right").font(.wb(size: 9, weight: .bold)).foregroundStyle(Palette.doux) } }
-                    .font(.wb(size: 13.5)).padding(.horizontal, 10).frame(height: 32).background(dessus || choix ? Palette.touche.opacity(0.6) : .clear, in: .capsule).contentShape(.rect)
+                HStack(spacing: 6) { if let k = c.portee { LogoClasseur(k: k) }; Text(c.nomPortee).lineLimit(1); Image(systemName: "chevron.right").font(.wb(size: 8, weight: .bold)) }
+                    .font(.wb(size: 12, weight: .medium)).foregroundStyle(seul || dessus || choix ? Palette.encre : Palette.doux).padding(.horizontal, 10).frame(height: 28).contentShape(.rect)
             }
-            .buttonStyle(.plain).onHover { dessus = $0 }.help(L("Choisir ce que le menu montre")).popover(isPresented: $choix, arrowEdge: .trailing) { ChoixPortee { choix = false } }
-            .contextMenu { if let k = c.portee { GestesClasseur(k: k) } else if let x = col { GestesCollection(nom: x) } }.repere(.classeurs)
-            if let k = c.portee, dessus || choix { Menu { GestesClasseur(k: k) } label: { Image(systemName: "ellipsis") }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().accessibilityLabel(L("Options du classeur \(k.nom)")) } else if let x = col, dessus || choix { Menu { GestesCollection(nom: x) } label: { Image(systemName: "ellipsis") }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().accessibilityLabel(L("Options de la collection \(x)")) }
+            .buttonStyle(.plain).help(L("Choisir ce que le menu montre")).popover(isPresented: $choix, arrowEdge: .trailing) { ChoixPortee { choix = false } }.repere(.classeurs)
             Spacer(minLength: 0)
-            Button { c.aise.vue = vous ? nil : "vous" } label: {
-                HStack(spacing: 5) { if court { Image(systemName: "eye") } else { Text(L("À vous")).lineLimit(1) }; if n > 0 { Text(String(n)).font(.wb(size: 11, weight: .bold)).foregroundStyle(.white).padding(.horizontal, 6).frame(minWidth: 18, minHeight: 18).background(.orange, in: .capsule) } }
-                    .font(.wb(size: 13, weight: vous ? .semibold : .regular)).foregroundStyle(vous ? Palette.encre : Palette.doux).padding(.horizontal, 7).frame(height: 32).background(vous ? Palette.touche : .clear, in: .capsule).contentShape(.rect)
+            // Presque invisibles, pas retirés : VoiceOver et le clavier les trouvent toujours.
+            HStack(spacing: 0) {
+                if let k = c.portee { Menu { GestesClasseur(k: k) } label: { points }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().accessibilityLabel(L("Options du classeur \(k.nom)")) } else if let x = col { Menu { GestesCollection(nom: x) } label: { points }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().accessibilityLabel(L("Options de la collection \(x)")) }
+                AffichageMenu()
+                if !seul { Bouton("plus", L("Nouveau classeur")) { c.feuilleClasseur = .identite(nil, depot: nil, fil: nil) } }
             }
-            .buttonStyle(.plain).repere(.vous).help(L("Ce qui attend une réponse de vous")).accessibilityLabel(L("À vous") + (n > 0 ? " \(n)" : "")).accessibilityAddTraits(vous ? .isSelected : [])
-            AffichageMenu().fixedSize()
+            .opacity(dessus || choix || filtre ? 1 : 0.02)
         }
+        .contentShape(.rect).onHover { dessus = $0 }.contextMenu { if let k = c.portee { GestesClasseur(k: k) } else if let x = col { GestesCollection(nom: x) } }.repere(.vous)
+    }
+    private var points: some View { Image(systemName: "ellipsis").foregroundStyle(Palette.doux).frame(width: 28, height: 28).contentShape(.rect) }
+}
+/// Le bas du menu : une seule ligne de petits logos (le choix du propriétaire). Une de ces pages est ouverte : « Retour » prend leur place.
+struct BasMenu: View {
+    @Environment(Chantier.self) private var c
+    var body: some View {
+        let non = c.aise.sansnav ?? []
+        if c.page.enBas { LigneMenu("chevron.left", L("Retour")) { c.revenir() } } else {
+            HStack(spacing: 4) {
+                if !non.contains("cx") { logo(L("Applications")) { c.page = .applications } dessin: { Image(systemName: "powerplug") }.repere(.applications) }
+                if !non.contains("prs") { logo(L("Pull requests")) { c.github.onglet = .demandes; c.page = .github } dessin: { Image(systemName: "arrow.triangle.pull") }.repere(.github) }
+                if !non.contains("tickets") { logo(L("Tickets")) { c.github.onglet = .tickets; c.page = .github } dessin: { Image(systemName: "ticket") } }
+                if !non.contains("usage") { logo(AnneauxVue.dit(c)) { c.page = .usage } dessin: { AnneauxVue() } }
+                logo(L("Paramètres")) { c.page = .reglages } dessin: { Image(systemName: "gearshape") }
+            }
+        }
+    }
+    private func logo<D: View>(_ nom: String, _ faire: @escaping () -> Void, @ViewBuilder dessin: () -> D) -> some View { LogoBas(nom: nom, faire: faire, dessin: dessin()) }
+}
+private struct LogoBas<D: View>: View {
+    let nom: String, faire: () -> Void, dessin: D
+    @State private var dessus = false
+    var body: some View {
+        Button(action: faire) { dessin.font(.wb(size: 15)).frame(maxWidth: .infinity).frame(height: 38).background(dessus ? Palette.touche.opacity(0.6) : .clear, in: .rect(cornerRadius: 10, style: .continuous)).contentShape(.rect) }
+            .buttonStyle(.plain).foregroundStyle(dessus ? Palette.encre : Palette.doux).onHover { dessus = $0 }.help(nom).accessibilityLabel(nom)
+    }
+}
+/// Autant d'anneaux que d'abonnements reliés (le dessin du propriétaire) : Claude dehors, en orange ; ChatGPT dedans, en blanc sur fond sombre et en noir sur fond clair. Chacun part du haut et avance avec la limite la plus entamée du sien.
+struct AnneauxVue: View {
+    @Environment(Chantier.self) private var c
+    @Environment(\.accessibilityReduceMotion) private var calme
+    static func lus(_ c: Chantier) -> [Anneau] { c.relies.compactMap { o in Anneau.pris(c.dehors.limites[o]).map { Anneau(outil: o, pc: $0) } } }
+    static func dit(_ c: Chantier) -> String {
+        let l = lus(c).sorted { $0.pc > $1.pc }; guard let x = l.first else { return L("Utilisation") }
+        let p = "\(x.pc) %"
+        return L("Utilisation : \(p) de la limite de \(x.outil.nom)") + l.dropFirst().map { " · \($0.outil.nom) \($0.pc) %" }.joined()
+    }
+    var body: some View {
+        let l = Self.lus(c), o = c.relies
+        ZStack {
+            if l.isEmpty { Image(systemName: "gauge.with.dots.needle.33percent") } else {
+                ForEach(Array(o.enumerated()), id: \.element) { i, x in
+                    let r: Double = o.count < 2 ? 8.5 : i == 0 ? 10 : 6.8, t = x == .claude ? Palette.couleur(0xd97757) : Palette.encre, pc = l.first { $0.outil == x }?.pc ?? 0
+                    Circle().stroke(t.opacity(0.16), lineWidth: 2.8).frame(width: r * 2, height: r * 2)
+                    Circle().trim(from: 0, to: Anneau.arc(pc, bout: 0.44 / r)).stroke(t, style: .init(lineWidth: 2.8, lineCap: .round)).rotationEffect(.degrees(-90)).frame(width: r * 2, height: r * 2).opacity(pc > 0 ? 1 : 0).animation(calme ? nil : .easeOut(duration: 0.4), value: pc)
+                }
+            }
+        }
+        .frame(width: 24, height: 24).task(id: o) { await c.releverDehors() }
     }
 }
 /// Le classeur, la collection ou tout ce que le menu montre.
@@ -128,7 +181,7 @@ struct ChoixPortee: View {
                 VStack(alignment: .leading, spacing: 2) {
                     if q.isEmpty {
                         LigneMenu("tray.full", c.actifs.isEmpty ? L("Toutes les discussions") : L("Tous les classeurs"), choisie: c.portee == nil && c.aise.clf != "non" && c.aise.col == nil) { c.montrer(classeur: nil); fermer() }
-                        if !c.actifs.isEmpty { LigneMenu("tray", L("Sans classeur"), choisie: c.aise.clf == "non") { c.aise.clf = "non"; c.aise.col = nil; c.aise.vue = nil; fermer() } }
+                        if !c.actifs.isEmpty { LigneMenu("tray", L("Sans classeur"), choisie: c.aise.clf == "non") { c.aise.clf = "non"; c.aise.col = nil; fermer() } }
                     }
                     ForEach(q.isEmpty ? c.collections : [], id: \.self) { x in LigneMenu("square.stack", x, choisie: c.aise.col == x, action: { c.montrer(collection: x); fermer() }) { compte(c.donnees.fils.filter { c.visible($0) && c.collection($0) == x }) }.contextMenu { GestesCollection(nom: x) } }
                     ForEach(l) { k in LigneClasseur(k: k, choisie: c.portee?.id == k.id) { c.montrer(classeur: k.id); fermer() } }
@@ -140,11 +193,12 @@ struct ChoixPortee: View {
             LigneMenu("plus", L("Nouveau classeur")) { fermer(); c.feuilleClasseur = .identite(nil, depot: nil, fil: nil) }
             LigneMenu("square.stack", L("Nouvelle collection")) { fermer(); c.feuilleClasseur = .collection(nil) }
             LigneMenu("folder.badge.plus", L("Ouvrir un dossier")) { fermer(); c.ouvrirDossier() }
-            LigneMenu("arrow.triangle.pull", L("Dépôt GitHub")) { fermer(); c.page = .github }
+            LigneMenu("arrow.triangle.pull", L("Dépôt GitHub")) { fermer(); c.github.onglet = .depots; c.page = .github }
+            LigneMenu("shippingbox", L("Dépôts"), choisie: c.page == .projets) { fermer(); c.page = .projets }
         }
         .padding(8).frame(width: 280).environment(\.surVerre, true).foregroundStyle(Palette.encre).preferredColorScheme(Palette.schema)
     }
-    @ViewBuilder private func compte(_ l: [Fil]) -> some View { let n = c.attendent(l); if n > 0 { Text(String(n)).foregroundStyle(.orange).monospacedDigit().accessibilityLabel(L("Vous attendent : \(String(n))")) } }
+    @ViewBuilder private func compte(_ l: [Fil]) -> some View { let n = c.attendent(l); if n > 0 { Text(String(n)).foregroundStyle(Palette.sens(.orange)).monospacedDigit().accessibilityLabel(L("Vous attendent : \(String(n))")) } }
 }
 struct LigneClasseur: View {
     @Environment(Chantier.self) private var c
@@ -153,7 +207,7 @@ struct LigneClasseur: View {
     var body: some View {
         let n = c.attendent(c.discussions(k).filter { c.visible($0) })
         Button(action: action) {
-            HStack(spacing: 9) { LogoClasseur(k: k, cote: 22); Text(k.nom).lineLimit(1); if k.partage != nil { Image(systemName: "person.2").font(.wb(size: 11)).foregroundStyle(Palette.doux).accessibilityLabel(L("Classeur partagé")) }; Spacer(minLength: 0); if n > 0 { Text(String(n)).foregroundStyle(.orange).monospacedDigit().accessibilityLabel(L("Vous attendent : \(String(n))")) } }
+            HStack(spacing: 9) { LogoClasseur(k: k, cote: 22); Text(k.nom).lineLimit(1); if k.partage != nil { Image(systemName: "person.2").font(.wb(size: 11)).foregroundStyle(Palette.doux).accessibilityLabel(L("Classeur partagé")) }; Spacer(minLength: 0); if n > 0 { Text(String(n)).foregroundStyle(Palette.sens(.orange)).monospacedDigit().accessibilityLabel(L("Vous attendent : \(String(n))")) } }
                 .font(.wb(size: 13.5)).padding(.horizontal, 8).frame(height: 34).background(choisie ? Palette.touche : dessus ? Palette.touche.opacity(0.5) : .clear, in: .rect(cornerRadius: 11, style: .continuous)).contentShape(.rect)
         }
         .buttonStyle(.plain).onHover { dessus = $0 }.contextMenu { GestesClasseur(k: k) }.accessibilityAddTraits(choisie ? .isSelected : [])
@@ -241,7 +295,7 @@ struct ListeFils: View {
 
     var body: some View {
         let q = cherche.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !q.isEmpty { resultats(q) } else if c.aise.vue == "vous" { vous } else { liste }
+        if !q.isEmpty { resultats(q) } else { liste }
     }
 
     // MARK: La recherche
@@ -264,35 +318,33 @@ struct ListeFils: View {
         return (n, d)
     }
 
-    // MARK: Ce qui attend la personne
-
-    @ViewBuilder private var vous: some View {
-        let v = c.aVous
-        if !v.attendent.isEmpty { titre(L("Vous attendent")); ForEach(v.attendent) { LigneFil(f: $0) } }
-        if !v.finies.isEmpty { titre(L("Terminées, pas encore ouvertes")); ForEach(v.finies) { LigneFil(f: $0) } }
-        if !v.travaillent.isEmpty { titre(L("Au travail")); ForEach(v.travaillent) { LigneFil(f: $0) } }
-        if v.attendent.isEmpty, v.finies.isEmpty, v.travaillent.isEmpty { mot(L("Rien ne vous attend.")) }
-    }
-
     // MARK: La liste
 
+    private var filtre: Bool { c.aise.fet != nil || c.aise.fde != nil }
+    private func ouverte(_ f: Fil) -> Bool { c.page == .fil(f.id) }
     @ViewBuilder private var liste: some View {
-        let tout = c.dansMenu, l = tout.filter { c.filtree($0) || c.page == .fil($0.id) }, cachees = tout.count - l.count
+        let vous = c.aVous, la = Set(vous.map(\.id)), monde = c.donnees.fils.filter { c.visible($0) && !la.contains($0.id) }
+        if !vous.isEmpty { titre(L("À vous")).help(L("Ce qui attend une réponse de vous")); lignes("vous", vous) }
+        // Ce que fait un agent ne remplit pas le menu.
+        let tout = monde.filter { c.dansPortee($0) && (filtre || !c.duAgent($0) || ouverte($0)) }, l = tout.filter { c.filtree($0) || ouverte($0) }, cachees = tout.count - l.count
         let haut = c.enOrdre(l.filter { $0.epingle == true }), encours = c.aise.encours == true ? c.enOrdre(l.filter { f in f.epingle != true && (f.neuf == true || c.etat(f).map { $0.attend || $0 == .run } == true) }) : [], pris = Set(encours.map(\.id))
-        if c.aise.fet != nil || c.aise.fde != nil {
+        if filtre {
             HStack { Text(cachees == 0 ? L("Filtre : rien n’est caché") : cachees == 1 ? L("Filtre : 1 discussion cachée") : L("Filtre : \(String(cachees)) discussions cachées")).foregroundStyle(Palette.doux).lineLimit(1); Spacer(); Button(L("Tout montrer")) { c.aise.fet = nil; c.aise.fde = nil }.buttonStyle(.plain).foregroundStyle(Palette.accent) }.font(.wb(size: 12)).padding(.horizontal, 10).padding(.top, 6)
         }
-        if !haut.isEmpty { bloc("haut", L("Épinglées"), haut) }
-        if !encours.isEmpty { bloc("encours", L("En cours"), encours) }
-        let b = c.blocs(l.filter { $0.epingle != true && !pris.contains($0.id) })
+        if !haut.isEmpty { bloc("haut", L("Épinglées"), haut, max: 10) }
+        if !encours.isEmpty { bloc("encours", L("En cours"), encours, max: 10) }
+        let b = c.blocs(l.filter { $0.epingle != true && !pris.contains($0.id) }).filter { !filtre || !$0.l.isEmpty }
         ForEach(b) { x in
             // Un seul classeur montré : son nom est déjà écrit en haut.
-            if x.classeur != nil, x.classeur?.id == c.portee?.id { contenu(x) } else {
-                if x.classeur == nil, x.cle == b.first(where: { $0.classeur == nil })?.cle, b.contains(where: { $0.classeur != nil }) { titre(L("Sans classeur")) }
-                entete(x); if !c.plie(x.cle) { contenu(x) }
+            if x.classeur != nil, x.classeur?.id == c.portee?.id { contenu(x, seul: true) } else {
+                if x.classeur == nil, x.cle == b.first(where: { $0.classeur == nil })?.cle, b.contains(where: { $0.classeur != nil }) { titre(L("Discussions")) }
+                entete(x); if !c.plie(x.cle) { contenu(x) } else { ForEach(x.l.filter(ouverte)) { LigneFil(f: $0) } }
             }
         }
-        if tout.isEmpty, b.isEmpty { mot(c.colPortee != nil ? L("Cette collection est vide. Ajoutez-y un classeur, ou déplacez-y une discussion.") : L("Vos discussions apparaîtront ici.")) }
+        if tout.isEmpty, b.isEmpty, vous.isEmpty, !filtre { mot(c.colPortee != nil ? L("Cette collection est vide. Ajoutez-y un classeur, ou déplacez-y une discussion.") : L("Vos discussions apparaîtront ici.")) }
+        // Ce qui attend la personne ailleurs et la discussion ouverte restent visibles, à part.
+        let dehors = monde.reversed().filter { !c.dansPortee($0) && (ouverte($0) || c.etat($0)?.attend == true) }
+        if !dehors.isEmpty { titre(c.portee != nil ? L("Hors de ce classeur") : c.aise.clf == "non" ? L("Dans un classeur") : L("Hors de cette collection")); lignes("dehors", Array(dehors)) }
         let tard = c.donnees.fils.filter { ($0.revient ?? .distantPast) > Date() && c.dansPortee($0) }, vieux = c.donnees.fils.reversed().filter { ($0.range == true || c.dort($0)) && $0.essaiDe == nil && c.dansPortee($0) }, dorment = c.classeurs.filter { $0.archive == true }
         if !tard.isEmpty { titre(L("Reportées")); ForEach(tard) { f in LigneFil(f: f).help(f.revient.map(Heures.dire) ?? "") } }
         if !vieux.isEmpty || !dorment.isEmpty {
@@ -300,8 +352,8 @@ struct ListeFils: View {
             if !c.plie("archives", defaut: true) { ForEach(dorment) { k in LigneClasseur(k: k) { c.ouvrirClasseur(k.id) } }; lignes("archives", vieux.filter { !c.dort($0) }, 25) }
         }
     }
-    private func bloc(_ cle: String, _ nom: String, _ l: [Fil], ferme: Bool = false, max: Int = 25, groupe: (g: String, k: UUID?)? = nil) -> some View {
-        Group { Pli(nom: nom, l: l, ferme: c.plie(cle, defaut: ferme)) { c.plier(cle, defaut: ferme) }.contextMenu { if let y = groupe { Button(L("Modifier le groupe \(y.g)")) { c.groupeRegle = y }; Button(L("Défaire le groupe")) { c.renommerGroupe(y.g, y.k, nil) } } }; if !c.plie(cle, defaut: ferme) { lignes(cle, l, max) } }
+    private func bloc(_ cle: String, _ nom: String, _ l: [Fil], max: Int = 5, groupe: (g: String, k: UUID?)? = nil) -> some View {
+        Group { Pli(nom: nom, l: l, ferme: c.plie(cle)) { c.plier(cle) }.contextMenu { if let y = groupe { Button(L("Modifier le groupe \(y.g)")) { c.groupeRegle = y }; Button(L("Défaire le groupe")) { c.renommerGroupe(y.g, y.k, nil) } } }; if !c.plie(cle) { lignes(cle, l, max) } else { ForEach(l.filter(ouverte)) { LigneFil(f: $0) } } }
     }
     @ViewBuilder private func entete(_ x: BlocMenu) -> some View {
         Pli(nom: c.voile(x.nom), l: x.l, ferme: c.plie(x.cle), classeur: x.classeur, image: x.depot?.image, depot: x.depot?.sans == true ? nil : x.depot) { c.plier(x.cle) } neuf: { if let k = x.classeur { Task { await c.nouvelleDans(k.id) } } else if let p = x.depot { c.nouveau(p.id) } }
@@ -320,23 +372,25 @@ struct ListeFils: View {
         if s.hasPrefix("bloc:") { let k = String(s.dropFirst(5)); guard k != x.cle else { return false }; c.placerBloc(k, avant: x.cle); return true }
         return false
     }
-    /// Les groupes d'un bloc, ses autres discussions, puis les passages de ses tâches.
-    @ViewBuilder private func contenu(_ x: BlocMenu) -> some View {
-        let l = x.l.filter { $0.tache == nil }, t = x.l.filter { $0.tache != nil }, g = Array(Set(l.compactMap(\.groupe))).sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+    /// Les groupes d'un bloc, puis ses autres discussions. Un classeur vide ne montre que son nom.
+    @ViewBuilder private func contenu(_ x: BlocMenu, seul: Bool = false) -> some View {
+        let l = x.l, g = Array(Set(l.compactMap(\.groupe))).sorted { $0.localizedStandardCompare($1) == .orderedAscending }
         ForEach(g, id: \.self) { n in let cle = x.cle + "/" + n
             bloc(cle, n, l.filter { $0.groupe == n }, groupe: (n, x.classeur?.id)).dropDestination(for: String.self) { s, _ in
                 guard let y = s.first, y.hasPrefix("fil:"), let f = UUID(uuidString: String(y.dropFirst(4))) else { return false }; c.ranger(f, dans: x.classeur?.id ?? c.filDe(f)?.classeur, groupe: n); return true
             }
         }
         let seules = l.filter { $0.groupe == nil }
-        if x.l.isEmpty { mot(L("Pas encore de discussion.")) } else { lignes(x.cle, seules, 25) }
-        if !t.isEmpty { bloc(x.cle + "/t", L("Passages des agents"), t, ferme: true, max: 10) }
+        if !l.isEmpty { lignes(x.cle, seules, seul ? 25 : x.cle == "tout" ? 80 : x.depot?.sans == true ? 10 : 5) } else if seul { mot(L("Pas encore de discussion.")) }
     }
-    @ViewBuilder private func lignes(_ cle: String, _ l: [Fil], _ max: Int) -> some View {
-        // Quelques lignes de plus passent sans bouton : « Voir les 2 autres » ne sert à rien.
-        let n = montre[cle] ?? max, vues = l.count <= n + 5 ? l : Array(l.prefix(n))
-        ForEach(vues) { f in LigneFil(f: f).draggable("fil:" + f.id.uuidString) }
-        if vues.count < l.count { Button(L("Voir les \(String(l.count - vues.count)) autres")) { montre[cle] = n + 100 }.buttonStyle(.plain).font(.wb(size: 12.5)).foregroundStyle(Palette.doux).padding(.horizontal, 10).frame(height: 30) }
+    /// Quelques lignes, puis « Tout voir » : le menu reste court avec des centaines de discussions. Celles qui pressent se voient d'abord ; s'il en reste une cachée, le point est sur « Tout voir ».
+    @ViewBuilder private func lignes(_ cle: String, _ l: [Fil], _ max: Int = 5) -> some View {
+        let plus = montre[cle] ?? 0, t = MenuCourt.courte(l, max + plus) { c.presse($0) }
+        ForEach(t.vues) { f in LigneFil(f: f).draggable("fil:" + f.id.uuidString) }
+        if !t.reste.isEmpty { suite(L("Tout voir (\(String(l.count)))"), t.reste.compactMap { c.etat($0) }.max { $0.presse < $1.presse }) { montre[cle] = plus + 100 } } else if plus > 0, l.count > max { suite(L("Voir moins"), nil) { montre[cle] = nil } }
+    }
+    private func suite(_ t: String, _ s: Signe?, _ faire: @escaping () -> Void) -> some View {
+        Button(action: faire) { HStack(spacing: 8) { PointVue(s: s); Text(t); Spacer(minLength: 0) }.font(.wb(size: 12.5)).foregroundStyle(Palette.doux).padding(.horizontal, 10).frame(height: 30).contentShape(.rect) }.buttonStyle(.plain)
     }
     private func titre(_ t: String) -> some View { Text(t).font(.wb(size: 12, weight: .medium)).foregroundStyle(Palette.doux).lineLimit(1).frame(minHeight: 30).padding(.leading, 10).padding(.top, 10).accessibilityAddTraits(.isHeader) }
     private func mot(_ t: String) -> some View { Text(t).font(.wb(size: 12.5)).foregroundStyle(Palette.doux).padding(10) }
@@ -350,10 +404,15 @@ private struct Pli: View {
         HStack(spacing: 6) {
             Button(action: plier) {
                 HStack(spacing: 7) {
-                    Image(systemName: "chevron.right").font(.wb(size: 9, weight: .bold)).rotationEffect(.degrees(ferme ? 0 : 90)).foregroundStyle(Palette.doux).frame(width: 10)
-                    if let classeur { LogoClasseur(k: classeur) } else if let image { Image(systemName: image).font(.wb(size: 11)).foregroundStyle(Palette.doux) }
-                    Text(nom).font(.wb(size: 12.5, weight: classeur == nil ? .medium : .semibold)).foregroundStyle(classeur == nil ? Palette.doux : Palette.encre).lineLimit(1); Spacer(minLength: 0)
-                    if ferme { if let s = (Signe.attendent + [.run, .ok]).first(where: { s in l.contains { c.etat($0) == s } }) { SigneVue(s: s, cote: 13) }; Text(String(l.count)).font(.wb(size: 11)).foregroundStyle(Palette.doux).monospacedDigit() }
+                    // Le dessin du bloc devient une flèche au survol.
+                    let fleche = Image(systemName: "chevron.right").font(.wb(size: 9, weight: .bold)).rotationEffect(.degrees(ferme ? 0 : 90)).foregroundStyle(Palette.doux)
+                    if classeur != nil || image != nil { ZStack { if dessus { fleche } else if let classeur { LogoClasseur(k: classeur) } else if let image { Image(systemName: image).font(.wb(size: 12)).foregroundStyle(Palette.doux) } }.frame(width: 20, height: 20) }
+                    Text(nom).font(.wb(size: 12.5, weight: classeur == nil ? .medium : .semibold)).foregroundStyle(classeur == nil && depot == nil ? Palette.doux : Palette.encre).lineLimit(1)
+                    if classeur == nil, image == nil, dessus || ferme { fleche }
+                    Spacer(minLength: 0)
+                    // Replié, il ne garde qu'un point, si quelque chose s'y passe.
+                    if ferme, let s = l.compactMap({ c.etat($0) }).max(by: { $0.presse < $1.presse }), s.point != nil { PointVue(s: s) }
+                    if dessus, !l.isEmpty { Text(String(l.count)).font(.wb(size: 11)).foregroundStyle(Palette.doux).monospacedDigit() }
                 }
                 .contentShape(.rect)
             }

@@ -15,7 +15,7 @@ export function copieDe(c, i, id, plus = {}) {
   const fin = i === c.ms.length - 1, ms = structuredClone(c.ms.slice(0, i + 1)); for (const g of ms) delete g.ep;
   const depot = g => ({ d: g.d, b: g.b || '', ch: fin && !g.local ? structuredClone(g.ch || {}) : {}, ...g.local ? { local: g.local } : {}, ...g.copie ? { copie: g.copie } : {}, ...g.src ? { src: g.src } : {} });
   const v = ms.findLast(g => g.v !== undefined)?.v, [un, ...autres] = tousGh(c.gh).map(depot);
-  return { id, who: c.who, a: c.a, t: c.t, ms, ts: Date.now(), br: { de: c.id, t: c.t, n: i + 1 }, ...c.mo ? { mo: c.mo } : {}, ...c.cl ? { cl: c.cl } : {}, ...un ? { gh: { ...un, ...autres.length ? { plus: autres } : {} } } : {},
+  return { id, who: c.who, a: c.a, t: c.t, ms, ts: Date.now(), br: { de: c.id, t: c.t, n: i + 1 }, ...c.mo ? { mo: c.mo } : {}, ...c.cl ? { cl: c.cl } : {}, ...c.rg ? { rg: c.rg } : {}, ...c.inc ? { inc: 1 } : {}, ...un ? { gh: { ...un, ...autres.length ? { plus: autres } : {} } } : {},
     ...c.vs && v !== undefined ? { vs: structuredClone(c.vs.slice(0, Math.max(...ms.map(g => g.v ?? 0)) + 1)), vc: v } : {}, ...c.res && c.res.n <= i + 1 ? { res: { ...c.res } } : {}, ...plus };
 }
 /** Le message auquel la personne répond, tel que l'IA le reçoit : un fait, puis sa demande. */
@@ -62,8 +62,8 @@ export function sousReponse(o, E, h) {
         const l = conv()?.ms.flatMap((g, i) => g.ep ? [[g, i]] : []) || []; if (!l.length) return shut();
         dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Messages épinglés`}</h1></div><div class="grp epl">${l.map(([g, i]) => `<div class="copie"><button class="rang" data-a="versmsg:${i}"><span>${bout(g.t)}${g.ts ? `<small>${ilYa(g.ts)}</small>` : ''}</span></button><button class="sq0" data-a="epm:${i}" aria-label="${L`Ne plus épingler le message`}" title="${L`Ne plus épingler le message`}">${ic('x')}</button></div>`).join('')}</div>`, 'feuille');
       },
-      versmsg(i) { shut(); const z = texteDe(ligne(i)); if (!z) return toast(L`Ce message n’est plus là.`); z.scrollIntoView({ block: 'start', behavior: E.S.calme ? 'auto' : 'smooth' }); z.classList.add('vise'); setTimeout(() => z.classList.remove('vise'), 1600); },
-      versfil(id) { if (E.S.chats.some(c => c.id === +id)) o.X.open(+id); else toast(L`Cette discussion n’existe plus.`); },
+      versmsg(i) { shut(); const z = texteDe(ligne(i)); if (!z) return toast(L`Ce message n’est plus là.`, 'alerte'); z.scrollIntoView({ block: 'start', behavior: E.S.calme ? 'auto' : 'smooth' }); z.classList.add('vise'); setTimeout(() => z.classList.remove('vise'), 1600); },
+      versfil(id) { if (E.S.chats.some(c => c.id === +id)) o.X.open(+id); else toast(L`Cette discussion n’existe plus.`, 'alerte'); },
       msgrep(i) { const c = conv(), g = c?.ms[i]; if (!g) return; cite = { c: c.id, i: +i, t: (choisi || nu(g.t)).slice(0, 1500) }; choisi = ''; draw(1); document.querySelector('#say')?.focus(); },
       sanscite() { cite = null; draw(1); document.querySelector('#say')?.focus(); },
       msgbranche(i) { const n = copier(i); o.X.open(n.id); toast(n.gh?.local ? L`Nouvelle branche de la discussion. Les fichiers du dossier restent comme ils sont.` : L`Nouvelle branche de la discussion.`); document.querySelector('#say')?.focus(); },

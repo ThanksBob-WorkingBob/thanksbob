@@ -9637,5 +9637,222 @@
   "Working Bob startet %@, das auf diesem Mac installiert ist. Es liest das geöffnete Repository und führt dort Befehle nach seinen eigenen Einstellungen aus, ohne Working Bob. Es schreibt dort nicht, wenn der Zugriff von Bob auf „Fragen“ steht. Ihre Nachrichten gehen an seinen Herausgeber.",
   "Working Bobは、このMacにインストールされた%@を起動します。開いているリポジトリを読み、Working Bobを通さず、それ自体の設定でコマンドを実行します。Bobの権限が「確認する」のときは書き込みません。メッセージは提供元に送られます。",
   "Working Bob이 이 Mac에 설치된 %@을(를) 실행합니다. 열린 저장소를 읽고, Working Bob을 거치지 않고 자체 설정에 따라 명령을 실행합니다. Bob의 권한이 ‘물어보기’일 때는 저장소에 쓰지 않습니다. 메시지는 제공업체로 전송됩니다."
+ ],
+ "moins de %@": [
+  "less than %@",
+  "menos del %@",
+  "weniger als %@",
+  "%@ 未満",
+  "%@ 미만"
+ ],
+ "environ %@": [
+  "about %@",
+  "alrededor del %@",
+  "etwa %@",
+  "約 %@",
+  "약 %@"
+ ],
+ "Utilisation : %@ de la limite de %@": [
+  "Usage: %@ of the %@ limit",
+  "Uso: %@ del límite de %@",
+  "Nutzung: %@ des Limits von %@",
+  "使用状況：%1$@（%2$@ の上限に対して）",
+  "사용량: %2$@ 한도의 %1$@"
+ ],
+ "Le point devant le nom : l’état": [
+  "The dot before the name: the status",
+  "El punto delante del nombre: el estado",
+  "Der Punkt vor dem Namen: der Status",
+  "名前の前の点：状態",
+  "이름 앞의 점: 상태"
+ ],
+ "La branche": [
+  "The branch",
+  "La rama",
+  "Der Branch",
+  "ブランチ",
+  "브랜치"
+ ],
+ "%@ lance ses commandes sans les montrer à Working Bob. Les règles de cet agent demandent de les voir : choisissez une autre IA pour lui.": [
+  "%@ runs its commands without showing them to Working Bob. This agent’s rules require seeing them: choose another AI for it.",
+  "%@ ejecuta sus comandos sin mostrárselos a Working Bob. Las reglas de este agente exigen verlos: elija otra IA para él.",
+  "%@ führt seine Befehle aus, ohne sie Working Bob zu zeigen. Die Regeln dieses Agenten verlangen, sie zu sehen: Wählen Sie eine andere KI für ihn.",
+  "%@ はコマンドを Working Bob に見せずに実行します。このエージェントのルールでは確認が必要です。別の AI を選んでください。",
+  "%@은(는) 명령을 Working Bob에 보여 주지 않고 실행합니다. 이 에이전트의 규칙은 명령 확인을 요구하므로 다른 AI를 선택하세요."
+ ],
+ "Son dépôt n’est plus dans Working Bob.": [
+  "Its repository is no longer in Working Bob.",
+  "Su repositorio ya no está en Working Bob.",
+  "Sein Repository ist nicht mehr in Working Bob.",
+  "このリポジトリはもう Working Bob にありません。",
+  "이 저장소는 더 이상 Working Bob에 없습니다."
+ ],
+ "Son worktree n’a pas pu être créé.": [
+  "Its worktree could not be created.",
+  "No se ha podido crear su worktree.",
+  "Sein Worktree konnte nicht erstellt werden.",
+  "ワークツリーを作成できませんでした。",
+  "워크트리를 만들지 못했습니다."
+ ],
+ "Reliez de nouveau Gmail, puis relancez ce flux.": [
+  "Connect Gmail again, then run this flow again.",
+  "Conecte de nuevo Gmail y vuelva a lanzar este flujo.",
+  "Verbinden Sie Gmail erneut und starten Sie diesen Ablauf noch einmal.",
+  "Gmail をもう一度つなぎ、このフローを再実行してください。",
+  "Gmail을 다시 연결한 뒤 이 플로를 다시 실행하세요."
+ ],
+ "Une étape de ce flux n’a pas pu commencer.": [
+  "A step of this flow could not start.",
+  "Un paso de este flujo no ha podido empezar.",
+  "Ein Schritt dieses Ablaufs konnte nicht starten.",
+  "このフローのステップを開始できませんでした。",
+  "이 플로의 한 단계를 시작하지 못했습니다."
+ ],
+ "Bob n’a pas pu finir": [
+  "Bob could not finish",
+  "Bob no ha podido terminar",
+  "Bob konnte nicht fertig werden",
+  "Bob は終えられませんでした",
+  "Bob이 끝내지 못했습니다"
+ ],
+ "Regarde une autre discussion": [
+  "Looks at another chat",
+  "Mira otra conversación",
+  "Sieht sich einen anderen Chat an",
+  "別の会話を確認",
+  "다른 대화를 살펴봄"
+ ],
+ "Codex lance ses commandes sans les montrer à Working Bob : avec cette règle, choisissez une autre IA.": [
+  "Codex runs its commands without showing them to Working Bob: with this rule, choose another AI.",
+  "Codex ejecuta sus comandos sin mostrárselos a Working Bob: con esta regla, elija otra IA.",
+  "Codex führt seine Befehle aus, ohne sie Working Bob zu zeigen: Wählen Sie mit dieser Regel eine andere KI.",
+  "Codex はコマンドを Working Bob に見せずに実行します。このルールでは別の AI を選んでください。",
+  "Codex는 명령을 Working Bob에 보여 주지 않고 실행합니다. 이 규칙을 쓰려면 다른 AI를 선택하세요."
+ ],
+ "Chaque lancement s’ouvre comme une discussion.": [
+  "Each run opens like a chat.",
+  "Cada ejecución se abre como una conversación.",
+  "Jeder Lauf öffnet sich wie ein Chat.",
+  "実行はそれぞれ会話として開けます。",
+  "각 실행은 대화처럼 열립니다."
+ ],
+ "Ses réglages n’ont pas encore changé.": [
+  "Its settings have not changed yet.",
+  "Sus ajustes aún no han cambiado.",
+  "Seine Einstellungen wurden noch nicht geändert.",
+  "設定はまだ変更されていません。",
+  "설정이 아직 바뀌지 않았습니다."
+ ],
+ "Ce flux a déjà %@ éléments, le plus possible.": [
+  "This flow already has %@ steps, the maximum.",
+  "Este flujo ya tiene %@ elementos, el máximo.",
+  "Dieser Ablauf hat bereits %@ Elemente, das Maximum.",
+  "このフローにはすでに上限の %@ 個の要素があります。",
+  "이 플로에는 이미 최대치인 %@개의 요소가 있습니다."
+ ],
+ "Et un autre point.": [
+  "And one other point.",
+  "Y un punto más.",
+  "Und ein weiterer Punkt.",
+  "ほかに 1 件あります。",
+  "그 밖에 1개가 더 있습니다."
+ ],
+ "Schéma du flux": [
+  "Flow diagram",
+  "Esquema del flujo",
+  "Schema des Ablaufs",
+  "フローの図",
+  "플로 구성도"
+ ],
+ "Google redemande votre accord au bout d’une heure. Sans lui, les nouveaux mails ne sont pas lus : Working Bob vous le dit.": [
+  "Google asks for your approval again after one hour. Without it, new emails are not read: Working Bob tells you.",
+  "Google vuelve a pedir su permiso al cabo de una hora. Sin él, los correos nuevos no se leen: Working Bob se lo dice.",
+  "Google fragt nach einer Stunde erneut nach Ihrer Zustimmung. Ohne sie werden neue E-Mails nicht gelesen: Working Bob sagt es Ihnen.",
+  "Google は 1 時間後にもう一度許可を求めます。許可がないと新しいメールは読まれません。その場合は Working Bob がお知らせします。",
+  "Google은 한 시간 뒤 승인을 다시 요청합니다. 승인이 없으면 새 메일을 읽지 않으며 Working Bob이 알려 줍니다."
+ ],
+ "Confie une partie du travail à d’autres discussions": [
+  "Hands part of the work to other chats",
+  "Confía una parte del trabajo a otras conversaciones",
+  "Gibt einen Teil der Arbeit an andere Chats",
+  "作業の一部をほかの会話に任せる",
+  "작업 일부를 다른 대화에 맡김"
+ ],
+ "%@ ne répond pas. Réessayez dans un instant.": [
+  "%@ is not responding. Try again in a moment.",
+  "%@ no responde. Inténtelo de nuevo en un momento.",
+  "%@ antwortet nicht. Versuchen Sie es gleich noch einmal.",
+  "%@ が応答しません。少ししてからもう一度お試しください。",
+  "%@이(가) 응답하지 않습니다. 잠시 후 다시 시도하세요."
+ ],
+ "Collez l’adresse donnée dans son aide.": [
+  "Paste the address given in its help.",
+  "Pegue la dirección indicada en su ayuda.",
+  "Fügen Sie die Adresse aus der Hilfe ein.",
+  "ヘルプに書かれているアドレスを貼り付けてください。",
+  "도움말에 나온 주소를 붙여 넣으세요."
+ ],
+ "Bob vous demandera avant chaque action, même pour lire.": [
+  "Bob will ask you before every action, even to read.",
+  "Bob le preguntará antes de cada acción, incluso para leer.",
+  "Bob fragt Sie vor jeder Aktion, sogar zum Lesen.",
+  "Bob は、読むだけのときも含め、毎回確認します。",
+  "Bob은 읽을 때도 매번 먼저 묻습니다."
+ ],
+ "Supprimer la clé %@": [
+  "Delete the key %@",
+  "Eliminar la clave %@",
+  "Schlüssel %@ löschen",
+  "キー %@ を削除",
+  "키 %@ 삭제"
+ ],
+ "Gérer la clé %@": [
+  "Manage the key %@",
+  "Gestionar la clave %@",
+  "Schlüssel %@ verwalten",
+  "キー %@ を管理",
+  "키 %@ 관리"
+ ],
+ "L’adresse doit commencer par https.": [
+  "The address must start with https.",
+  "La dirección debe empezar por https.",
+  "Die Adresse muss mit https beginnen.",
+  "アドレスは https で始まる必要があります。",
+  "주소는 https로 시작해야 합니다."
+ ],
+ "Clé enregistrée. Écrivez-en une autre pour la remplacer.": [
+  "Key saved. Type another one to replace it.",
+  "Clave guardada. Escriba otra para sustituirla.",
+  "Schlüssel gespeichert. Geben Sie einen anderen ein, um ihn zu ersetzen.",
+  "キーを保存しました。置き換えるには別のキーを入力してください。",
+  "키가 저장되었습니다. 바꾸려면 다른 키를 입력하세요."
+ ],
+ "Gmail, Notion, Stripe et beaucoup d’autres se relient en un clic.": [
+  "Gmail, Notion, Stripe and many others connect in one click.",
+  "Gmail, Notion, Stripe y muchas otras se conectan en un clic.",
+  "Gmail, Notion, Stripe und viele andere verbinden Sie mit einem Klick.",
+  "Gmail、Notion、Stripe など多くのアプリをワンクリックでつなげます。",
+  "Gmail, Notion, Stripe 등 많은 앱을 클릭 한 번으로 연결합니다."
+ ],
+ "Voir les applications": [
+  "See the apps",
+  "Ver las aplicaciones",
+  "Apps ansehen",
+  "アプリを見る",
+  "앱 보기"
+ ],
+ "Une par ligne, sous la forme NOM=valeur. Une valeur enregistrée ne se relit pas : écrivez à nouveau son nom pour la remplacer.": [
+  "One per line, as NAME=value. A saved value cannot be read back: type its name again to replace it.",
+  "Una por línea, con la forma NOMBRE=valor. Un valor guardado no se puede volver a leer: escriba de nuevo su nombre para sustituirlo.",
+  "Eine pro Zeile, in der Form NAME=Wert. Ein gespeicherter Wert lässt sich nicht wieder lesen: Geben Sie den Namen erneut ein, um ihn zu ersetzen.",
+  "1 行に 1 つ、「名前=値」の形で入力します。保存した値は読み返せません。置き換えるには名前をもう一度入力してください。",
+  "한 줄에 하나씩 이름=값 형식으로 적습니다. 저장된 값은 다시 볼 수 없습니다. 바꾸려면 이름을 다시 적으세요."
+ ],
+ "Clé demandée : %@": [
+  "Key requested: %@",
+  "Clave solicitada: %@",
+  "Angeforderter Schlüssel: %@",
+  "求められたキー：%@",
+  "요청된 키: %@"
  ]
 }

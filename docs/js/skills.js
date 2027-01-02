@@ -193,5 +193,7 @@ export function skillsWB(o, E, { regl, projet }) {
     },
   };
   if (PONT) setTimeout(relire, 1500);
-  return { chauffer, pour, annonce, lire, noms, vue, vueReponse, actions, filtrer };
+  /** Les skills de l'ordinateur en service, pour en choisir une. */
+  const choix = () => { if (!pc) relire(); return actives([]); };
+  return { choix, chauffer, pour, annonce, lire, noms, vue, vueReponse, actions, filtrer };
 }

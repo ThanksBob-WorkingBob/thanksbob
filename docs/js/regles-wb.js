@@ -53,3 +53,14 @@ export function finLimite(texte, t = Date.now()) {
 }
 /** Une date en secondes ou en millisecondes → millisecondes. */
 export const enMs = v => { const n = +v || 0; return n > 1e12 ? n : n * 1000; };
+/** Pourquoi Claude Code ou Codex s'est arrêté, lu dans son message quand il ne le dit pas autrement : regles, vieux, lent, absent, connexion, limite, service, reseau, plein, ia, ou ''. */
+export function causeCli(t) {
+  const e = String(t || ''); if (/^(regles|vieux|lent)$/.test(e)) return e;
+  return /^absent$|command not found|exec: [^:]+: not found|ENOENT|introuvable|n.est pas reconnu|not recognized/i.test(e) ? 'absent'
+    : /prompt is too long|context (window|length)|contextWindow|too many tokens/i.test(e) ? 'plein'
+    : /overloaded|\b5\d\d\b|internal server error|service unavailable|at capacity|server had an error/i.test(e) ? 'service'
+    : /\blimit\b|limite|quota|\b429\b|usage cap/i.test(e) ? 'limite'
+    : /model.{0,60}(not (found|exist|supported|available)|may not exist|no access|does not exist)|access to (it|this model)/i.test(e) ? 'ia'
+    : /log ?in|logged|\bauth|\b401\b|credential|api key|refresh token/i.test(e) ? 'connexion'
+    : /ECONN|ENOTFOUND|EAI_AGAIN|ETIMEDOUT|fetch failed|network|connection (error|closed|reset|refused)|stream disconnected|error sending request|timed? ?out/i.test(e) ? 'reseau' : '';
+}

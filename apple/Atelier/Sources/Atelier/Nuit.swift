@@ -80,11 +80,11 @@ extension Nuit {
         x.arguments = (Loue.conf(h).map { ["-F", $0] } ?? []) + ["-T"] + ["BatchMode=yes", "ConnectTimeout=15", "ServerAliveInterval=15", "StrictHostKeyChecking=accept-new", "ForwardAgent=no", "ClearAllForwardings=yes"].flatMap { ["-o", $0] } + (try adresse(h, p)) + [c]
         x.standardInput = try entree.map { try FileHandle(forReadingFrom: URL(fileURLWithPath: $0)) } ?? FileHandle.nullDevice; x.standardError = e
         var f: FileHandle?; if let sortie { guard FileManager.default.createFile(atPath: sortie, contents: nil), let y = FileHandle(forWritingAtPath: sortie) else { throw Panne("ecriture") }; f = y }; defer { try? f?.close() }
-        x.standardOutput = o; do { try x.run() } catch { throw Panne("sansssh") }
+        x.standardOutput = o; let parti: () -> Void; do { parti = try x.partir() } catch { throw Panne("sansssh") }
         nonisolated(unsafe) var tard = false; let garde = DispatchWorkItem { tard = true; x.terminate() }; DispatchQueue.global().asyncAfter(deadline: .now() + delai, execute: garde)
         nonisolated(unsafe) var err = Data(); let g = DispatchGroup(); DispatchQueue.global().async(group: g) { while true { let d = e.fileHandleForReading.availableData; if d.isEmpty { break }; err = Data((err + d).suffix(3000)) } }
         var t = Data(), n = 0; while true { let d = o.fileHandleForReading.availableData; if d.isEmpty { break }; n += d.count; if n > (sortie == nil ? 20_000_000 : limite) { x.terminate(); garde.cancel(); throw Panne("gros") }; if let f { try f.write(contentsOf: d) } else { t.append(d) } }
-        x.waitUntilExit(); garde.cancel(); _ = g.wait(timeout: .now() + 2); if tard { throw Panne("injoignable") }
+        parti(); garde.cancel(); _ = g.wait(timeout: .now() + 2); if tard { throw Panne("injoignable") }
         let m = String(decoding: err, as: UTF8.self); guard x.terminationStatus == 0 else { throw Panne(x.terminationStatus == 255 ? panne(m) : "serveur", String(m.trimmingCharacters(in: .whitespacesAndNewlines).components(separatedBy: "\n").suffix(3).joined(separator: "\n").prefix(400))) }
         return String(decoding: t, as: UTF8.self)
     }

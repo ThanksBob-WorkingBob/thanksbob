@@ -36,7 +36,7 @@ export const actionsFichiers = (o, E) => { const { $, besoin, btn, choisir, conv
       if (x.lent && !localStorage.getItem('thanksbob-voix-lent')) { localStorage.setItem('thanksbob-voix-lent', 1); toast(L`Cet appareil met du temps à écrire ce que vous dites.`, () => { E.S.dicm = 'tiny'; o.save(); toast(L`La dictée « Éclair » s’installera à la prochaine dictée.`); }, L`Passer à « Éclair »`); }
     } catch (e) {
       if (e.message === 'annule') return $('#toast').hidden = true;
-      console.error(e); if (!x.son) return toast(e.dit || RATE());
+      console.error(e); if (!x.son) return toast(e.dit || RATE(), 'alerte');
       garde = { son: x.son, a, oral }; toast((e.dit || L`La dictée n’a pas marché.`) + ' ' + L`Votre enregistrement est gardé.`, () => X.redit(), L`Réessayer`);
     }
   };
@@ -65,7 +65,7 @@ export const actionsFichiers = (o, E) => { const { $, besoin, btn, choisir, conv
         ctx?.close().catch(() => {}); ctx = null; m = new MediaRecorder(flux); m.ondataavailable = e => enr.push(e.data); finEnr = new Promise(ok => { m.onstop = () => ok(new Blob(enr, { type: m.mimeType })); }); m.start();
       }
       if (annule) return couper();
-      flux.getAudioTracks()[0].onended = () => { if (!fini && !annule) { toast(L`Le micro n’est plus branché.`); X.muet(); } };
+      flux.getAudioTracks()[0].onended = () => { if (!fini && !annule) { toast(L`Le micro n’est plus branché.`, 'alerte'); X.muet(); } };
       t0 = Date.now(); h = setInterval(tic, 100); const p = document.getElementById('ouï'); if (p) p.textContent = tu() ? L`Parle, puis touche Terminé.` : L`Parlez, puis touchez Terminé.`;
     })();
     pret.catch(() => {});
@@ -162,18 +162,18 @@ export const actionsFichiers = (o, E) => { const { $, besoin, btn, choisir, conv
       const k = moteurDic();
       // La première fois, la dictée s'installe avant d'écouter : rien de ce qui est dit ne peut se perdre.
       if (!enligne[k] && o.dicManque() === 'installer') {
-        try { await dicter(null); } catch (e) { if (e.message === 'annule') $('#toast').hidden = true; else { console.error(e); toast(e.dit || RATE()); } return; }
-        $('#toast').hidden = true; if (D.open || E.busy) return toast(L`Bob est prêt à vous écouter.`);
+        try { await dicter(null); } catch (e) { if (e.message === 'annule') $('#toast').hidden = true; else { console.error(e); toast(e.dit || RATE(), 'alerte'); } return; }
+        $('#toast').hidden = true; if (D.open || E.busy) return toast(L`Bob est prêt à vous écouter.`, 'ok');
       } else o.chauffer?.();
       const r = E.ecoute = prise(oral, !!enligne[k]);
       dlg(`${bob('grand listen')}<h1 id="dt">${tu() ? L`Je t’écoute` : L`Je vous écoute`}</h1><p id="ouï" aria-live="polite">${L`J’ouvre le micro…`}</p><div class="niv" aria-hidden="true"><i></i></div><p class="soft"><span id="dur">0:00</span> · ${enligne[k] ? L`${enligne[k].n} reçoit l’enregistrement et le transcrit.` : L`Votre voix reste sur cet appareil.`}</p>${btn('dit:' + a, L`Terminé`)}${btn('muet', L`Annuler`, 'alt')}`);
-      r.pret.catch(e => { if (E.ecoute !== r) return; if (!microRate(e, isSecureContext)) console.error(e); E.ecoute = null; r.abort(); shut(); toast(ditMicro(e)); });
+      r.pret.catch(e => { if (E.ecoute !== r) return; if (!microRate(e, isSecureContext)) console.error(e); E.ecoute = null; r.abort(); shut(); toast(ditMicro(e), 'alerte'); });
     } finally { ouvre = false; }
   },
   async ditici(r, a) {
     E.ecoute = null; const p = r.ici().catch(e => ({ rate: e })); shut();
     if (besoin()) return r.abort();
-    fixe(L`J’écris…`); const x = await p; if (x.rate && !x.son) { console.error(x.rate); return toast(ditMicro(x.rate)); }
+    fixe(L`J’écris…`); const x = await p; if (x.rate && !x.son) { console.error(x.rate); return toast(ditMicro(x.rate), 'alerte'); }
     return rendre(x, a, r.oral);
   },
   /** « Réessayer » : l'enregistrement gardé se transcrit de nouveau, sans reparler. */

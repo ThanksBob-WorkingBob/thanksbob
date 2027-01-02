@@ -6,6 +6,8 @@ import SwiftUI
 struct OutilsVue: View {
     /// Une seule partie, pour les réglages.
     var seule: Partie?
+    /// Son titre, quand ce n'est pas le sien.
+    var titre: String?
     @Environment(Chantier.self) private var c
     enum Partie: String, CaseIterable { case regles, voix, docs, mcp, flux, taches, nuit, reprendre
         var nom: String { switch self { case .regles: L("Règles"); case .voix: L("Voix et yap"); case .docs: L("Savoir"); case .mcp: L("Serveurs MCP"); case .flux: L("Suites"); case .taches: L("Agents"); case .nuit: L("Travail de nuit"); case .reprendre: L("Reprendre") } }
@@ -14,7 +16,7 @@ struct OutilsVue: View {
         let partie = seule ?? c.partieOutils
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text(seule?.nom ?? L("Outils de Bob")).font(.title.bold())
+                Text(titre ?? seule?.nom ?? L("Outils de Bob")).font(.title.bold())
                 if seule == nil { HStack(spacing: 2) { ForEach(Partie.allCases, id: \.self) { p in Onglet(titre: p.nom, actif: partie == p) { c.partieOutils = p } } } }
                 switch partie { case .regles: ReglesVue(); case .voix: VoixVue(); case .docs: SavoirVue(); case .mcp: McpVue(); case .flux: FluxVue(); case .taches: TachesVue(); case .nuit: NuitVue(); case .reprendre: ReprendreVue() }
                 if seule == .regles { SavoirVue() }
@@ -40,7 +42,7 @@ private struct ReglesVue: View {
             Toggle(isOn: Binding { c.donnees.completion == true } set: { c.donnees.completion = $0 }) { Text(L("Proposer la suite dans l’éditeur")); Text(L("Pendant que vous écrivez, l’IA propose la suite. Tab la garde. Chaque proposition consomme quelques tokens.")) }
             if c.ias.count > 1 { Picker(selection: Binding { c.donnees.petite ?? "" } set: { c.donnees.petite = $0.isEmpty ? nil : $0 }) { Text(L("La moins chère")).tag(""); ForEach(c.ias) { Text($0.nom).tag($0.id) } } label: { Text(L("IA des petites demandes")); Text(L("La suite dans l’éditeur.")) } }
         }
-        .toggleStyle(.switch).padding(16).frame(maxWidth: .infinity, alignment: .leading).cadre()
+        .toggleStyle(Bascule()).padding(16).frame(maxWidth: .infinity, alignment: .leading).cadre()
     }
 }
 private struct VoixVue: View {
@@ -58,7 +60,7 @@ private struct VoixVue: View {
             if c.donnees.voix?.ordres != false { Button(L("Ce que vous pouvez dire")) { Voix.commune.aide = true }.buttonStyle(Second()) }
             Toggle(isOn: Binding { c.donnees.voixHaute == true } set: { c.donnees.voixHaute = $0; if !$0 { Voix.commune.taire() } }) { Text(L("Lire les réponses à voix haute")).frame(maxWidth: .infinity, alignment: .leading) }
         }
-        .toggleStyle(.switch).padding(16).frame(maxWidth: .infinity, alignment: .leading).cadre()
+        .toggleStyle(Bascule()).padding(16).frame(maxWidth: .infinity, alignment: .leading).cadre()
         VoixDeBobVue()
         DicteeVue()
     }
@@ -101,7 +103,7 @@ private struct McpVue: View {
                         if ouvert == s.id {
                             if Google(s) != nil { Text(L("À allumer dans chaque discussion, avec le bouton +. Bob y lit sans demander ; il n’envoie et n’ajoute rien sans votre accord. Google redemande le sien au bout d’une heure.")).foregroundStyle(Palette.doux) } else {
                                 Text(s.url ?? s.commande ?? "").font(.wb(size: 12, design: .monospaced)).foregroundStyle(Palette.doux).textSelection(.enabled)
-                                Toggle(L("Laisser Bob s’en servir sans demander"), isOn: Binding { s.libre == true } set: { v in m.changer(s) { $0.libre = v ? true : nil } }).toggleStyle(.switch).controlSize(.small)
+                                if s.livree == nil { Toggle(L("Laisser Bob s’en servir sans demander"), isOn: Binding { s.libre == true } set: { v in m.changer(s) { $0.libre = v ? true : nil } }).toggleStyle(Bascule()).controlSize(.small) }
                             }
                             ForEach(m.outils[s.id] ?? []) { o in Toggle(isOn: Binding { !(s.coupes ?? []).contains(o.nom) } set: { v in m.changer(s) { x in var l = (x.coupes ?? []).filter { $0 != o.nom }; if !v { l.append(o.nom) }; x.coupes = l.isEmpty ? nil : l } }) { Text(o.nom); if !o.dit.isEmpty { Text(o.dit).lineLimit(2) } }.toggleStyle(.checkbox) }
                         }
@@ -112,18 +114,7 @@ private struct McpVue: View {
             }
             .cadre().task { await m.toutOuvrir() }
         }
-        let reste = ServeursMac.connus.filter { x in !m.liste.contains { $0.url == x.url } }, google = !Google.allCases.allSatisfy { g in m.liste.contains { Google($0) == g } }
-        if google {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) { Text("Google").bold(); Text(L("Gmail, Agenda et Drive")).foregroundStyle(Palette.doux); Text(L("Ce que Bob y lit est envoyé à l’IA choisie.")).font(.callout).foregroundStyle(Palette.doux) }
-                Spacer(); Button(L("Se connecter")) { Task { await m.relierGoogle() } }.buttonStyle(Premier())
-            }
-            .padding(12).cadre()
-        }
-        if !reste.isEmpty {
-            Text(L("Services connus")).font(.headline).padding(.top, 8)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 210), spacing: 10)], spacing: 10) { ForEach(reste, id: \.url) { x in Button { m.ajouter(ServeurMCP(nom: x.nom, url: x.url), cle: nil) } label: { VStack(alignment: .leading, spacing: 2) { Text(x.nom).bold(); Text(x.dit).font(.callout).foregroundStyle(Palette.doux) }.frame(maxWidth: .infinity, alignment: .leading).padding(12).cadre().contentShape(.rect) }.buttonStyle(.plain) } }
-        }
+        HStack { VStack(alignment: .leading, spacing: 2) { Text(L("Applications")).bold(); Text(L("Gmail, Notion, Stripe et beaucoup d’autres se relient en un clic.")).foregroundStyle(Palette.doux) }; Spacer(); Button(L("Voir les applications")) { c.page = .applications }.buttonStyle(Second()) }.padding(12).cadre()
     }
     private func ajouter() { let l = ServeurMCP.lire(saisie); guard !l.isEmpty else { c.annonce = L("Collez une adresse en https, une commande comme « npx … », ou une configuration JSON."); return }; for x in l { c.serveurs.ajouter(x.s, cle: x.cle) }; saisie = "" }
     @ViewBuilder private func etat(_ s: ServeurMCP) -> some View {

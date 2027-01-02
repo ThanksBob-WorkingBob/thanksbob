@@ -66,11 +66,13 @@ export function pageGithub(o, E) {
   }
   /** La page. `ouvreur` : le bouton qui rouvre le menu quand il est masqué. */
   function page(k, ouvreur) {
-    const n = k === 'prs' ? L`Pull requests` : L`Tickets`, r = regl(k);
-    if (!sources(k).length) return `<main tabindex="-1">${ouvreur ? `<div class="top">${ouvreur}</div>` : ''}<div class="sc suiv"><h1>${n}</h1><div class="portes">${btn('github', L`Se connecter à GitHub`)}${btn('forges', L`Un autre service`, 'alt')}</div></div></main>`;
+    const n = k === 'prs' ? L`Pull requests` : L`Tickets`, r = regl(k), cache = (E.S.at?.sansnav || '').split(',');
+    // Le menu n'a qu'une entrée, « GitHub » : on passe de l'une à l'autre ici.
+    const deux = cache.includes('prs') || cache.includes('tickets') ? '' : `<div class="seg suideux" role="group" aria-label="GitHub">${[['prs', L`Pull requests`], ['tickets', L`Tickets`]].map(([x, t]) => `<button data-a="go:${x}" aria-pressed="${x === k}">${t}</button>`).join('')}</div>`;
+    if (!sources(k).length) return `<main tabindex="-1">${ouvreur ? `<div class="top">${ouvreur}</div>` : ''}<div class="sc suiv">${deux}<h1>${n}</h1><div class="portes">${btn('github', L`Se connecter à GitHub`)}${btn('forges', L`Un autre service`, 'alt')}</div></div></main>`;
     setTimeout(charger);
     const b = (a, i, t, on) => `<button class="sq alt nomme" data-a="${a}" aria-haspopup="dialog" aria-pressed="${!!on}">${ic(i)}<span>${t}</span></button>`;
-    return `<main tabindex="-1">${ouvreur ? `<div class="top">${ouvreur}</div>` : ''}<div class="sc suiv"><h1 class="sr">${n}</h1><div class="sub"><label class="suq">${ic('loupe')}<input id="suq" type="search" value="${esc(q)}" placeholder="${k === 'prs' ? L`Rechercher des pull requests, ou label:bug` : L`Rechercher des tickets, ou label:bug`}" aria-label="${L`Rechercher`}" autocomplete="off" spellcheck="false"></label>${b('suitri', 'swap', L`Trier`, r.tri)}${b('suifiltre', 'filtre', L`Filtres`, r.genre || r.etat)}${b('suivues', 'signet', L`Vues`)}${b('forges', 'prise', L`Services`)}${b('suiprojet', 'projet', r.projet ? esc(r.projet.split('/').at(-1)) : L`Tous`, r.projet)}<button class="sq alt" data-a="suimaj" aria-label="${L`Actualiser`}" title="${L`Actualiser`}">${ic('relire')}</button></div><div id="suil">${liste(k)}</div></div></main>`;
+    return `<main tabindex="-1">${ouvreur ? `<div class="top">${ouvreur}</div>` : ''}<div class="sc suiv"><h1 class="sr">${n}</h1>${deux}<div class="sub"><label class="suq">${ic('loupe')}<input id="suq" type="search" value="${esc(q)}" placeholder="${k === 'prs' ? L`Rechercher des pull requests, ou label:bug` : L`Rechercher des tickets, ou label:bug`}" aria-label="${L`Rechercher`}" autocomplete="off" spellcheck="false"></label>${b('suitri', 'swap', L`Trier`, r.tri)}${b('suifiltre', 'filtre', L`Filtres`, r.genre || r.etat)}${b('suivues', 'signet', L`Vues`)}${b('forges', 'prise', L`Services`)}${b('suiprojet', 'projet', r.projet ? esc(r.projet.split('/').at(-1)) : L`Tous`, r.projet)}<button class="sq alt" data-a="suimaj" aria-label="${L`Actualiser`}" title="${L`Actualiser`}">${ic('relire')}</button></div><div id="suil">${liste(k)}</div></div></main>`;
   }
   /** Une petite liste sous son bouton, comme celle du bouton « + ». */
   const menu = (a, t, h) => {
@@ -93,7 +95,7 @@ export function pageGithub(o, E) {
       const x = choisie, b = $('[data-a="fusionok"]'), e0 = $('#fue'), m = $('#fum').value; if (!x || b.disabled) return; b.disabled = true; e0.hidden = true;
       try { if (x.s) await fg.forge(x.s, conf(x.s)).fusionner(x.ref, m); else await gh.fusionner(x.d, x.n, m, E.S.at?.sanscredit && sansCredit); if (E.S.at?.fusion === 'derniere') E.S.at.fusionder = m; choisie = null;
         if (E.S.at?.closfusion) for (const c of E.S.chats) if (c.who === E.S.cur && !E.occupe(c.id) && c.ms.some(g => !g.me && g.t.includes(x.url))) c.ar = 1;
-        shut(); toast(L`Pull request fusionnée`); for (const k of Object.keys(lus)) if (lus[k].l) lus[k].l = lus[k].l.filter(y => y.url !== x.url); montrer(); for (const c of E.S.chats) if (c.pr?.n === x.n && c.pr.d === x.d) c.pr.e = 'fusion'; o.peindreFils(); setTimeout(() => charger(true), 1500); }
+        shut(); toast(L`Pull request fusionnée`, 'ok'); for (const k of Object.keys(lus)) if (lus[k].l) lus[k].l = lus[k].l.filter(y => y.url !== x.url); montrer(); for (const c of E.S.chats) if (c.pr?.n === x.n && c.pr.d === x.d) c.pr.e = 'fusion'; o.peindreFils(); setTimeout(() => charger(true), 1500); }
       catch (e) { console.error(e); if (e0.isConnected) { e0.textContent = x.s ? fg.dite(e, nomS(x.s)) : [405, 409, 422].includes(e.status) ? L`${'GitHub'} refuse cette fusion : une relecture ou une vérification manque peut-être, ou cette méthode n’est pas permise dans ce dépôt.` : panne(e); e0.hidden = false; b.disabled = false; } }
     },
     // ---------- Les autres services de code ----------
@@ -111,7 +113,7 @@ export function pageGithub(o, E) {
       const f = fg.FORGES()[k], b = $(`[data-a="forgeok:${k}"]`), e0 = $('#fge'), cleF = f.outil ? 'outil' : $('#fg-cle').value.trim(), dit = t => { if (e0.isConnected) { e0.textContent = t; e0.hidden = false; b.disabled = false; } };
       if (b.disabled) return; const c = fg.propre(k, Object.fromEntries(f.champs.map(([i]) => [i, $('#fg-' + i).value]))); if (!c) return dit(['gitlab', 'jira', 'forgejo', 'bitbucketdc'].includes(k) ? L`Vérifiez l’adresse et l’e-mail.` : k === 'azure' ? L`Écrivez le nom de votre organisation, tel qu’il est dans l’adresse dev.azure.com/…` : L`Vérifiez l’e-mail.`); if (!cleF) return $('#fg-cle').focus();
       b.disabled = true; e0.hidden = true;
-      try { moiF[k] = await fg.relier(k, c, cleF); ((E.S.at ||= { d: true }).forges ||= {})[k] = c; oublier(); shut(); draw(1); toast(L`${f.n} est relié`); } catch (e) { console.error(e); dit(fg.dite(e, f.n)); }
+      try { moiF[k] = await fg.relier(k, c, cleF); ((E.S.at ||= { d: true }).forges ||= {})[k] = c; oublier(); shut(); draw(1); toast(L`${f.n} est relié`, 'ok'); } catch (e) { console.error(e); dit(fg.dite(e, f.n)); }
     },
     forgeoter(k) { fg.retirer(k); if (E.S.at?.forges) delete E.S.at.forges[k]; delete pannes[k]; oublier(); shut(); draw(1); toast(L`${fg.FORGES()[k].n} est déconnecté`); },
 
@@ -126,7 +128,7 @@ export function pageGithub(o, E) {
     },
     suivue(i) { const r = regl(ici()), v = r.vues?.[i] || {}; for (const c of ['tri', 'etat', 'genre', 'projet']) if (v[c]) r[c] = v[c]; else delete r[c]; q = v.q || ''; shut(); draw(1); },
     suivueneuve() { dlg(`<h1 id="dt">${L`Enregistrer cette vue`}</h1><label><b>${L`Nom`}</b><input type="text" id="suvn" maxlength="40" value="${esc(q)}"></label><p class="soft">${L`La recherche, le tri et les filtres d’aujourd’hui reviennent d’un clic.`}</p>${btn('suivueok', L`Enregistrer`)}${fermerBtn()}`); $('#suvn').focus(); },
-    suivueok() { const n = $('#suvn').value.trim(); if (!n) return $('#suvn').focus(); const r = regl(ici()), { tri, etat, genre, projet } = r; r.vues = [...(r.vues || []).filter(v => v.n !== n), JSON.parse(JSON.stringify({ n, q: q || undefined, tri, etat, genre, projet }))].slice(-20); shut(); save(); toast(L`Vue enregistrée : ${n}`); },
+    suivueok() { const n = $('#suvn').value.trim(); if (!n) return $('#suvn').focus(); const r = regl(ici()), { tri, etat, genre, projet } = r; r.vues = [...(r.vues || []).filter(v => v.n !== n), JSON.parse(JSON.stringify({ n, q: q || undefined, tri, etat, genre, projet }))].slice(-20); shut(); save(); toast(L`Vue enregistrée : ${n}`, 'ok'); },
     suivueoter(i) { regl(ici()).vues.splice(i, 1); save(); this.suivues(); },
   } };
 }

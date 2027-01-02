@@ -203,16 +203,22 @@ struct ContexteVue: View {
                 HStack { Text(L("\(p) utilisés")).bold(); Spacer(); Text("\(Chiffres.nombre(x.pris)) / \(Chiffres.nombre(x.max))") }.monospacedDigit()
                 GeometryReader { g in HStack(spacing: 0) { ForEach(l, id: \.0) { _, n, k in k.frame(width: g.size.width * Double(n) / Double(max(1, l.reduce(0) { $0 + $1.1 }))) } } }.frame(height: 9).clipShape(.capsule).accessibilityHidden(true)
                 ForEach(l, id: \.0) { t, n, k in HStack { Circle().fill(k).frame(width: 8, height: 8); Text(t); Spacer(); Text(Chiffres.nombre(n)).monospacedDigit() } }
+                let pris = c.partDans(fil)
+                if !pris.isEmpty {
+                    Text(L("Votre abonnement")).font(.headline).padding(.top, 4); Text(L("Ce que cette discussion a pris dans vos limites. C’est une estimation.")).font(.callout).foregroundStyle(Palette.doux)
+                    ForEach(pris, id: \.0) { x in HStack { Text(x.nom); Spacer(); Text(Self.environ(x.pc)).monospacedDigit() } }
+                }
                 if fil.messages.count > 3 { Button(L("Résumer la discussion")) { c.compacter(fil.id) }.buttonStyle(Second()).disabled(c.occupe(fil.id)); Text(L("L’IA garde un résumé. Les demandes suivantes coûtent moins.")).font(.callout).foregroundStyle(Palette.doux) }
-                Toggle(isOn: Binding { c.aise.resume == true } set: { c.aise.resume = $0 ? true : nil }) { VStack(alignment: .leading, spacing: 2) { Text(L("Résumer toute seule une discussion presque pleine")); Text(L("À 80 % de ce que l’IA peut garder en tête, Bob résume le début avant de répondre. Cela coûte une petite demande de plus.")).font(.callout).foregroundStyle(Palette.doux) } }.toggleStyle(.switch).controlSize(.small)
+                Toggle(isOn: Binding { c.aise.resume == true } set: { c.aise.resume = $0 ? true : nil }) { VStack(alignment: .leading, spacing: 2) { Text(L("Résumer toute seule une discussion presque pleine")); Text(L("À 80 % de ce que l’IA peut garder en tête, Bob résume le début avant de répondre. Cela coûte une petite demande de plus.")).font(.callout).foregroundStyle(Palette.doux) } }.toggleStyle(Bascule()).controlSize(.small)
             } else { Text(L("Posez d’abord une question.")).foregroundStyle(Palette.doux) }
         }
         .font(.wb(size: 13)).padding(16).environment(\.surVerre, true).frame(width: 330).foregroundStyle(Palette.encre).preferredColorScheme(Palette.schema)
     }
+    private static func environ(_ p: Double) -> String { if p < 1 { let un = "1 %"; return L("moins de \(un)") }; let n = "\(Int(p.rounded())) %"; return L("environ \(n)") }
     /// Un abonnement ne dit pas la part de ses consignes : elles comptent avec les fichiers.
     private func parts(_ x: Fil.Contexte, _ libre: Int) -> [(String, Int, Color)] {
         var l: [(String, Int, Color)] = [(L("Discussion et demande"), x.discussion, Palette.accent), (x.outil == nil ? L("Fichiers et outils") : L("Fichiers, outils et instructions"), x.fichiers, Palette.vert)]
-        if x.outil == nil { l.append((L("Instructions de Bob"), x.consignes, Color.orange)); l.append((L("Place gardée pour la réponse"), x.reserve, Palette.doux)) }
+        if x.outil == nil { l.append((L("Instructions de Bob"), x.consignes, Palette.sens(.orange))); l.append((L("Place gardée pour la réponse"), x.reserve, Palette.doux)) }
         l.append((L("Libre"), libre, Palette.survol)); return l
     }
 }

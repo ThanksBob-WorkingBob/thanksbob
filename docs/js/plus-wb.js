@@ -14,7 +14,7 @@ const go = n => n >= 1e9 ? (n / 1e9).toFixed(1) + ' Go' : Math.max(1, Math.round
 
 export function plusWb(o, E, { regl, libre, liste, partir, ouvrir }) {
   const { $, btn, tog, ligne, D, dlg, draw, fermerBtn, shut, toast, nid } = o;
-  const dire = e => { console.error(e); toast(e.dit || L`L’ordinateur n’a pas pu le faire. Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.`); };
+  const dire = e => { console.error(e); toast(e.dit || L`L’ordinateur n’a pas pu le faire. Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.`, 'alerte'); };
   const mini = (a, t, dit = '') => `<button class="mini" data-a="${a}"${dit ? ` aria-label="${dit}"` : ''}>${t}</button>`;
   const rangee = (t, s, ...b) => `<div class="rwl tache"><span><b>${t}</b>${s ? `<span class="soft">${s}</span>` : ''}</span>${b.join('')}</div>`;
   const tete = t => `<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${t}</h1></div>`;
@@ -45,7 +45,7 @@ export function plusWb(o, E, { regl, libre, liste, partir, ouvrir }) {
   async function invite(d) {
     const p = d.portail, rend = x => pont('portailrepond', p.q, x).catch(e => console.error(e)), l = c => c.ms.filter(g => g.t && !g.e).slice(-200).map(g => ({ r: g.me ? 'user' : 'bob', t: g.t.slice(0, 40000) }));
     if (p.genre === 'etat') { const c = fil(p.c); return rend(c ? { titre: c.t, ecrit: E.occupe(c.id), repondre: !!por.v?.liens?.find(x => x.id === p.id)?.repondre, l: l(c) } : { titre: '', l: [] }); }
-    if (p.genre === 'client') { if (!p.ok) toast(L`Un appareil demande à lire votre discussion : Paramètres, Partage et tunnels.`); return por.lire(); }
+    if (p.genre === 'client') { if (!p.ok) toast(L`Un appareil demande à lire votre discussion : Paramètres, Partage et tunnels.`, 'cadenas'); return por.lire(); }
     if (p.genre === 'message') return accord(L`Message d’un invité`, p.nom || L`Appareil`, p.t, p.c);
     if (p.genre === 'web') return webhook(p);
     if (p.genre !== 'mcp') return;
@@ -104,7 +104,7 @@ export function plusWb(o, E, { regl, libre, liste, partir, ouvrir }) {
     const a = regl(); a.clivu = Date.now();
     for (const k of clis()) { const v = a['cli' + k]; if (v === '1') continue; try { const r = await pont('clineuve', k, v); nv[k] = r?.neuve ? r.v : ''; if (r?.neuve && a.climajauto && !E.travail) { await o.X.climaj(k); nv[k] = ''; } } catch (e) { console.error(e); if (dit) dire(e); } }
     if (page('appli') || page('code')) draw(1); else if (Object.values(nv).some(Boolean) && !a.climajauto) toast(L`Une mise à jour est prête pour ${Object.keys(nv).filter(k => nv[k]).map(k => IAS[k]).join(', ')} : Paramètres, Fournisseurs.`);
-    if (dit && !Object.values(nv).some(Boolean)) toast(L`Vos outils sont à jour.`);
+    if (dit && !Object.values(nv).some(Boolean)) toast(L`Vos outils sont à jour.`, 'ok');
   }
   const entretien = ({ carte, choix }) => { const a = regl(); if (!PONT) return '';
     return carte(L`Au démarrage et en arrière-plan`, tog('rgatb:reprendre', a.reprendre, L`Reprendre après un redémarrage`, L`Si Working Bob se ferme pendant une réponse, la même demande repart à l’ouverture suivante.`),
@@ -141,10 +141,10 @@ export function plusWb(o, E, { regl, libre, liste, partir, ouvrir }) {
     porretire: id => faire('portailretire', id), porclient: (id, ok) => faire('portailclient', id, !!ok), porregle: k => faire('portailregle', k, !por.v[k]), portail: () => faire('portailtail', !por.v.tail), portunnel: () => faire('portailtunnel'),
     poraccepte() { const x = attente.shift(); shut(); if (!libre()) { attente.unshift(x); return; } if (['par', 'rg'].includes(E.S.v)) o.X.rgferme(); o.X.open(x.c); o.post(x.t); }, porrefuse() { attente.shift(); shut(); },
 
-    async copmenage() { try { const r = await menage(); toast(r.retires.length ? L`Worktrees retirés : ${r.retires.length}` : L`Rien à retirer.`); } catch (e) { dire(e); } },
+    async copmenage() { try { const r = await menage(); toast(r.retires.length ? L`Worktrees retirés : ${r.retires.length}` : L`Rien à retirer.`, r.retires.length ? 'ok' : ''); } catch (e) { dire(e); } },
 
     mcpcherche: () => mcps.lire(), repcherche: () => autres.lire(),
-    async mcpprend(i) { const x = mcps.v[i]; try { const id = await pont('mcpreprend', dossiers(), x.src, x.n); if (!id) return; cx.poserLocal(id, x.n, x.cmd); mcps.v = mcps.v.filter(y => y !== x); draw(1); toast(L`${x.n} est relié`); } catch (e) { dire(e); } },
+    async mcpprend(i) { const x = mcps.v[i]; try { const id = await pont('mcpreprend', dossiers(), x.src, x.n); if (!id) return; cx.poserLocal(id, x.n, x.cmd); mcps.v = mcps.v.filter(y => y !== x); draw(1); toast(L`${x.n} est relié`, 'ok'); } catch (e) { dire(e); } },
     mcpadresse(i) { const u = mcps.v[i].u; o.X.appurl(); const z = D.querySelector('input'); if (z) { z.value = u; z.dispatchEvent(new Event('input', { bubbles: true })); } },
     async repouvre(i) { if (!libre()) return; try { const d = await pont('autreouvre', dossiers(), autres.v[i].c); if (d) o.X.atprojet(d.id, c_(d.nom)); } catch (e) { dire(e); } },
     async repliste(i) {
@@ -157,7 +157,7 @@ export function plusWb(o, E, { regl, libre, liste, partir, ouvrir }) {
         const d = await pont('autreouvre', dossiers(), reprise.x.c); if (!d) return; const r = await pont('autresession', dossiers(), s.o, s.s); if (!r?.l.length) return toast(L`Cette discussion est vide.`);
         // La suite repart de la même session : Claude Code ou Codex se souvient de tout.
         const c = { id: nid(), who: E.S.cur, a: 'code', t: r.titre.slice(0, 70), ts: r.le, gh: { d: d.nom, local: d.id, b: '', ch: {} }, ms: r.l.map(m => m.r === 'user' ? { me: 1, t: m.t } : { t: m.t, m: IAS[s.o] }), cli: { [s.o]: s.s } };
-        E.S.chats.push(c); shut(); o.X.rgferme(); o.X.open(c.id); toast(L`Discussion reprise de ${IAS[s.o]}`);
+        E.S.chats.push(c); shut(); o.X.rgferme(); o.X.open(c.id); toast(L`Discussion reprise de ${IAS[s.o]}`, 'ok');
       } catch (e) { dire(e); }
     },
 
@@ -182,7 +182,7 @@ export function plusWb(o, E, { regl, libre, liste, partir, ouvrir }) {
 
     cliverifie: () => versions(true),
     clivarsv(k) { return (async () => { let l = []; try { l = await pont('clivars', k); } catch (e) { return dire(e); } dlg(`<h1 id="dt">${L`Variables de ${IAS[k]}`}</h1><p>${L`Données à ${IAS[k]} à chaque lancement. Elles restent dans un fichier protégé de cet ordinateur ; ici, seuls leurs noms s’affichent.`}</p>${l.length ? `<p class="soft">${L`Déjà là : ${l.map(esc).join(', ')}`}</p>` : ''}<label><b>${L`Variables, une par ligne`}</b><textarea id="clv" rows="4" placeholder="NOM=valeur" autocomplete="off" spellcheck="false"></textarea></label><p class="soft">${L`Ce que vous écrivez remplace tout. Vide : aucune variable.`}</p>${btn('clivarsok:' + k, L`Enregistrer`)}${fermerBtn()}`); })(); },
-    async clivarsok(k) { try { await pont('clivars', k, $('#clv').value); shut(); toast(L`Variables enregistrées`); } catch (e) { dire(e); } },
+    async clivarsok(k) { try { await pont('clivars', k, $('#clv').value); shut(); toast(L`Variables enregistrées`, 'ok'); } catch (e) { dire(e); } },
     async menagefait() { try { const n = await pont('journauxvide', 0); const i = await images(7); toast(L`Supprimés : ${n} journaux et ${i} images`); } catch (e) { dire(e); } draw(1); },
     diagrelit() { dia.oublier(); draw(1); }, diagcopie() { const d = dia.v; copier([`Working Bob ${d.version}, Electron ${d.electron}, ${d.systeme}`, ...d.proc.map(x => `${x.n || x.k} : ${x.cpu} %, ${go(x.mem)}`), '', d.journaux.t].join('\n'), L`Diagnostics copiés`); },
     async cmdpose() { try { cmdT.v = await pont('commande', cmdT.v?.la ? 'retire' : 'pose') || cmdT.v; } catch (e) { dire(e); } draw(1); },

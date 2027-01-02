@@ -391,3 +391,27 @@ export function juger(cmd, { racines, dial = 'sh', P = path, lire = lireFichier,
   for (const x of l) { const r = un(x); if (r.n === 2) return r; if (r.n > pire.n) pire = r; }
   return pire;
 }
+
+// ---------- Le dossier de données de Working Bob ----------
+// Ses réglages, ses discussions et son coffre : aucune IA n'y touche, même en accès complet. Le coffre est chiffré ; ceci évite déjà qu'une commande simple aille le chercher.
+// Limite connue, comme plus haut : un programme écrit exprès peut y aller sans le nommer. C'est pour cela que les clés y sont chiffrées et que la commande d'un programme inconnu se demande.
+const TROUSSEAU = /\b(?:secret-tool|kwallet-query|keyctl)\b|\bsecurity\s+(?:find|dump|export|unlock)-|ProtectedData\b|CryptUnprotectData|Get-StoredCredential|\bcoffre\.json\b/i;
+const RECURSIF = /(?:^|[\s;|&(])(?:(?:e|f|z)?grep|rg|ag|ack|tar|zip|7za?|rsync|cp|scp|robocopy|xcopy|findstr|Select-String|sls|Copy-Item|Compress-Archive)(?:\.exe)?\s|\bfind\b.*(?:-exec|-delete|xargs)/i;
+/** Cette commande vise-t-elle le dossier de données ? `donnees` : ce dossier et l'ancien ; `cwd` : où elle part ; `sauf` : le sous-dossier où travaille une discussion sans dépôt (un chemin, ou ses différentes écritures) ; `maison` : le dossier personnel ; `env` : les variables de l'ordinateur. */
+export function viseDonnees(cmd, { donnees, cwd, sauf = '', maison, env = process.env, win = process.platform === 'win32' }) {
+  const t = String(cmd); if (TROUSSEAU.test(t)) return true;
+  const P = win ? path.win32 : path.posix, bas = x => win || process.platform === 'darwin' ? x.toLowerCase() : x, bouts = x => bas(P.normalize(x)).split(/[\\/]/).filter(Boolean), cibles = donnees.map(bouts), noms = new Set(donnees.map(d => bas(P.basename(d))).filter(n => n.length > 5)), libres = [sauf].flat().filter(Boolean).map(bouts), permis = b => libres.some(l => l.every((s, k) => b[k] === s));
+  const variables = x => x.replace(/^~(?=$|[\\/])/, () => maison).replace(/\$\{?env:(\w+)\}?|%(\w+)%|\$\{(\w+)(?:[:-][^}]*)?\}|\$(\w+)/gi, (m, a, b, c, d) => { const k = a || b || c || d; return k.toUpperCase() === 'HOME' || k.toUpperCase() === 'USERPROFILE' ? maison : env[k] ?? env[Object.keys(env).find(y => y.toUpperCase() === k.toUpperCase())] ?? m; });
+  const mots = [...t.matchAll(/(?:"[^"]*"|'[^']*'|\\[^]|[^\s;|&<>()"'\\])+/g)].map(([m]) => win ? m.replace(/["']/g, '') : m.replace(/"((?:\\.|[^"])*)"|'([^']*)'|\\([^])/g, (x, a, b, c) => a ?? b ?? c));
+  let la = [cwd]; // « WORKIN~1 » est aussi « Working Bob » : Windows garde un nom court à côté du vrai. Ses deux premières lettres suffisent pour refuser.
+  const court = (a, b) => win && /^[^~]{2,6}~\d+(\.|$)/.test(a) && b.replace(/ /g, '').startsWith(a.slice(0, 2)), pareil = (a, b) => a === b || court(a, b) || /[*?[{]/.test(a) && motif(bas(a)).test(b);
+  for (const [i, brut] of mots.entries()) for (const m of brut.includes('=') ? [brut, brut.slice(brut.indexOf('=') + 1)] : [brut]) {
+    const v = variables(m), va = /^(cd|pushd|chdir|Set-Location|sl)$/i.test(mots[i - 1] || ''); if (!v || v.startsWith('-') && !v.includes('/')) continue;
+    const ici = la.map(d => P.resolve(d, v)); if ((va || /[\\/]/.test(v)) && bouts(v).some(s => noms.has(s)) && !ici.every(x => permis(bouts(x)))) return true;
+    for (const x of ici) { const b = bouts(x); if (permis(b)) continue; for (const c of cibles) {
+      const e = b.indexOf('**'), n = Math.min(e < 0 ? b.length : e, c.length); if (!c.slice(0, n).every((s, k) => pareil(b[k], s))) continue; if (e >= 0) return true;
+      if (b.length >= c.length && !(b.length === 1 && c.length > 1) || (va ? false : RECURSIF.test(t) && /[\\/~$%.]/.test(m) && P.resolve(cwd, v) !== P.resolve(cwd))) return true;
+    } } if (va) la = [...la, ...ici].slice(-6);
+  }
+  return false;
+}

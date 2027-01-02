@@ -55,7 +55,7 @@ enum Loue {
     static func paire() throws -> String {
         oublier(); try FileManager.default.createDirectory(atPath: dossier, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/bin/ssh-keygen"); p.arguments = ["-q", "-t", "ed25519", "-N", "", "-C", "working-bob", "-f", f("cle")]; p.standardInput = FileHandle.nullDevice
-        do { try p.run() } catch { throw Panne("sansssh") }; p.waitUntilExit(); guard p.terminationStatus == 0 else { throw Panne("machine") }
+        do { try p.partir()() } catch { throw Panne("sansssh") }; guard p.terminationStatus == 0 else { throw Panne("machine") }
         let c = "Host *\n  IdentityFile \"\(f("cle"))\"\n  IdentitiesOnly yes\n  UserKnownHostsFile \"\(f("connus"))\"\n  StrictHostKeyChecking accept-new\n"
         try c.write(toFile: f("ssh.conf"), atomically: true, encoding: .utf8); return try String(contentsOfFile: f("cle.pub"), encoding: .utf8)
     }

@@ -59,8 +59,12 @@ enum Palette {
     static var bleu: Color { couleur(t.action) }
     static var surBleu: Color { couleur(t.surAction) }
     static var accent: Color { couleur(t.vif) }
-    static var rouge: Color { couleur(t.rouge) }
-    static var vert: Color { couleur(t.vert) }
+    /// Le bouton à presser. Son texte est blanc.
+    static var agit: Color { couleur(t.agit) }
+    /// Une couleur qui veut dire quelque chose : Atelier/Sens.swift.
+    static func sens(_ s: Sens) -> Color { couleur(t[s]) }
+    static var rouge: Color { sens(.rouge) }
+    static var vert: Color { sens(.vert) }
     static var plus: Color { couleur(t.plus) }
     static var moins: Color { couleur(t.moins) }
     /// Le terminal reste sombre : les programmes y choisissent leurs couleurs pour un fond noir.
@@ -84,11 +88,11 @@ struct Bouton: View {
     }
 }
 struct Onglet: View {
-    let titre: String, actif: Bool, fermer: (() -> Void)?, action: () -> Void
-    init(titre: String, actif: Bool, fermer: (() -> Void)? = nil, action: @escaping () -> Void) { self.titre = titre; self.actif = actif; self.fermer = fermer; self.action = action }
+    let titre: String, image: String?, actif: Bool, fermer: (() -> Void)?, action: () -> Void
+    init(titre: String, image: String? = nil, actif: Bool, fermer: (() -> Void)? = nil, action: @escaping () -> Void) { self.titre = titre; self.image = image; self.actif = actif; self.fermer = fermer; self.action = action }
     var body: some View {
         HStack(spacing: 4) {
-            Button(action: action) { Text(titre).font(.wb(size: 13, weight: actif ? .semibold : .regular)).lineLimit(1).padding(.vertical, 6).contentShape(.rect) }.buttonStyle(.plain)
+            Button(action: action) { HStack(spacing: 6) { if let image { Image(systemName: image).font(.wb(size: 11)) }; Text(titre).font(.wb(size: 13, weight: actif ? .semibold : .regular)).lineLimit(1) }.padding(.vertical, 6).contentShape(.rect) }.buttonStyle(.plain)
             if let fermer { Button(action: fermer) { Image(systemName: "xmark").font(.wb(size: 9, weight: .bold)).frame(width: 18, height: 18).contentShape(.rect) }.buttonStyle(.plain).foregroundStyle(Palette.doux).accessibilityLabel(L("Fermer \(titre)")) }
         }
         .padding(.horizontal, 10).foregroundStyle(actif ? Palette.encre : Palette.doux).background(actif ? Palette.touche : .clear, in: .capsule).fixedSize()
@@ -134,10 +138,12 @@ struct Premier: ButtonStyle {
     @Environment(\.isEnabled) private var ouvert
     @Environment(\.surVerre) private var surVerre
     func makeBody(configuration: Configuration) -> some View {
-        let l = configuration.label.font(.wb(size: 13.5, weight: .semibold)).lineLimit(1).fixedSize().foregroundStyle(Palette.surBleu).padding(.horizontal, 16).frame(minHeight: 34)
-        Group { if surVerre { l.background(Palette.bleu.opacity(configuration.isPressed ? 0.8 : 1), in: .capsule) } else { l.background(Palette.bleu, in: .capsule).glassEffect(.regular.interactive(), in: .capsule) } }.contentShape(.capsule).opacity(ouvert ? 1 : 0.45)
+        let l = configuration.label.font(.wb(size: 13.5, weight: .semibold)).lineLimit(1).fixedSize().foregroundStyle(.white).padding(.horizontal, 16).frame(minHeight: 34)
+        Group { if surVerre { l.background(Palette.agit.opacity(configuration.isPressed ? 0.8 : 1), in: .capsule) } else { l.background(Palette.agit, in: .capsule).glassEffect(.regular.interactive(), in: .capsule) } }.contentShape(.capsule).opacity(ouvert ? 1 : 0.45)
     }
 }
+/// Un interrupteur : vert quand il est allumé, dans tous les thèmes.
+struct Bascule: ToggleStyle { func makeBody(configuration: Configuration) -> some View { Toggle(configuration).toggleStyle(.switch).tint(Palette.sens(.allume)) } }
 struct Second: ButtonStyle {
     @Environment(\.isEnabled) private var ouvert
     @Environment(\.surVerre) private var surVerre

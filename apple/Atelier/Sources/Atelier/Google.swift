@@ -103,6 +103,25 @@ public enum Google: String, CaseIterable, Sendable {
         default: throw Panne("mcp", "Unknown tool.")
         }
     }
+    /// Les mails arrivés depuis une date, pour un flux qui part sur un mail (demande du propriétaire). `mots` : ce qu'ils doivent contenir ; `vus` : ceux qu'on a déjà lus.
+    public static func arrives(_ depuis: Date, mots: String = "", vus: Set<String> = [], jeton: String, envoyer: @escaping GitHub.Envoi = GitHub.internet) async throws -> [MailArrive] {
+        let y = Appel(jeton: jeton, envoyer: envoyer), gm = "https://gmail.googleapis.com/gmail/v1/users/me/messages", m = Self.cherches(mots)
+        let l = try await y.json(gm, [("maxResults", "25"), ("q", "in:inbox -from:me after:\(Int(depuis.timeIntervalSince1970))" + (m.isEmpty ? "" : " " + m))])["messages"]?.array ?? []
+        var r: [MailArrive] = []
+        for x in l { guard let n = x["id"]?.string, !vus.contains(n) else { continue }; r.append(Self.mailLu(try await y.json(gm + "/" + n, [("format", "full")]), n)) }
+        return r.filter { $0.le >= depuis }.sorted { $0.le < $1.le }
+    }
+    private static func cherches(_ t: String) -> String { R(#"["\\]"#, []).remplacer(t, par: " ").trimmingCharacters(in: .whitespacesAndNewlines) }
+    private static func mailLu(_ m: J, _ id: String) -> MailArrive {
+        let h = { (n: String) in m["payload"]?["headers"]?.array?.first { $0["name"]?.string?.lowercased() == n }?["value"]?.string ?? "" }
+        return MailArrive(id: id, de: h("from"), ob: h("subject"), le: Date(timeIntervalSince1970: (Double(m["internalDate"]?.string ?? "") ?? 0) / 1000), t: Self.corps(m["payload"] ?? .nul))
+    }
+    /// Le dernier mail qui correspond : pour essayer un flux.
+    public static func dernierMail(mots: String, jeton: String, envoyer: @escaping GitHub.Envoi = GitHub.internet) async throws -> MailArrive? {
+        let y = Appel(jeton: jeton, envoyer: envoyer), gm = "https://gmail.googleapis.com/gmail/v1/users/me/messages", m = Self.cherches(mots)
+        guard let n = try await y.json(gm, [("maxResults", "1"), ("q", "in:inbox -from:me" + (m.isEmpty ? "" : " " + m))])["messages"]?.array?.first?["id"]?.string else { return nil }
+        return Self.mailLu(try await y.json(gm + "/" + n, [("format", "full")]), n)
+    }
     /// L'adresse du compte relié : Google sait alors lequel proposer la fois suivante.
     public static func mail(_ jeton: String, _ l: [Google], envoyer: @escaping GitHub.Envoi = GitHub.internet) async -> String? {
         let y = Appel(jeton: jeton, envoyer: envoyer)

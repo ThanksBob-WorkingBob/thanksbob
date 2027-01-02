@@ -19,6 +19,7 @@ struct SigneVue: View {
     private var couleur: Color { Self.teinte(s.couleur) }
     static func teinte(_ n: String) -> Color {
         let c = Palette.t.clair
+        if n == "travail" { return Palette.sens(.violet) }
         let t: UInt32 = switch n { case "bleu": c ? 0x0969da : 0x58a6ff; case "orange": c ? 0x9a6700 : 0xd29922; case "vert": c ? 0x1a7f37 : 0x3fb950; case "rouge": c ? 0xcf222e : 0xf85149; case "violet": c ? 0x8250df : 0xa371f7; default: c ? 0x656d76 : 0x8b949e }
         return Palette.couleur(t)
     }
@@ -48,12 +49,12 @@ struct LegendeSignes: View {
     @Environment(\.dismiss) private var fermer
     var body: some View {
         Feuille(L("Que veulent dire ces logos ?")) {
-            ScrollView { VStack(alignment: .leading, spacing: 9) { groupe(L("À droite du nom : l’état"), Signe.etats); groupe(L("À gauche du nom : la branche"), Signe.branches) } }.frame(height: 440)
+            ScrollView { VStack(alignment: .leading, spacing: 9) { groupe(L("Le point devant le nom : l’état"), Signe.etats, points: true); groupe(L("La branche"), Signe.branches) } }.frame(height: 440)
         } bas: { Button(L("Fermer")) { fermer() }.buttonStyle(Second()).keyboardShortcut(.cancelAction) }
     }
-    @ViewBuilder private func groupe(_ t: String, _ l: [Signe]) -> some View {
+    @ViewBuilder private func groupe(_ t: String, _ l: [Signe], points: Bool = false) -> some View {
         Text(t).font(.headline).padding(.top, 6)
-        ForEach(l, id: \.self) { s in HStack(alignment: .top, spacing: 10) { SigneVue(s: s, cote: 18); VStack(alignment: .leading, spacing: 1) { Text(s.nom).bold(); Text(s.dit).font(.callout).foregroundStyle(Palette.doux) } } }
+        ForEach(l, id: \.self) { s in HStack(alignment: .top, spacing: 10) { if points { PointVue(s: s).frame(width: 18, height: 18) } else { SigneVue(s: s, cote: 18) }; VStack(alignment: .leading, spacing: 1) { Text(s.nom).bold(); Text(s.dit).font(.callout).foregroundStyle(Palette.doux) } } }
     }
 }
 
@@ -106,6 +107,15 @@ extension Chantier {
 }
 
 /// Une ligne du menu : le logo de la branche, le nom, l'état ou l'heure.
+/// Le point devant une discussion : il dit s'il se passe quelque chose. Violet : l'IA travaille ; orange : elle attend la personne ; vert : terminé, pas encore lu ; rouge : raté. Plus pâle : ça attend son tour.
+struct PointVue: View {
+    let s: Signe?
+    @MainActor static func teinte(_ s: Signe) -> Color? { switch s.point { case "violet": Palette.sens(.violet); case "orange": Palette.sens(.pointOrange); case "vert": Palette.sens(.pointVert); case "rouge": Palette.sens(.pointRouge); default: nil } }
+    var body: some View {
+        let t = s.flatMap(Self.teinte), p = Circle().fill(t ?? .clear).opacity(s?.pale == true ? 0.5 : 1).frame(width: 7, height: 7)
+        if let s, t != nil { p.help(s.nom).accessibilityLabel(s.nom) } else { p.accessibilityHidden(true) }
+    }
+}
 struct LigneFil: View {
     @Environment(Chantier.self) private var c
     let f: Fil
@@ -122,12 +132,15 @@ struct LigneFil: View {
         let bas = extrait ?? [c.aise.lignes == "d" ? c.projet(f.projet).map { c.souche($0).nom } : nil, plus.contains("branche") || c.aise.lignes == "d" ? f.surBranche : nil, plus.contains("ia") ? ia : nil].compactMap { $0 }.joined(separator: " · ")
         Button { c.changer(f.id) { $0.revient = nil }; c.aller(f.id) } label: {
             HStack(spacing: 8) {
-                if !sans.contains("logo") { SigneVue(s: c.branche(f)) }
+                PointVue(s: e)
+                if plus.contains("logo") { SigneVue(s: c.branche(f)) }
                 if plus.contains("logoia"), let ia { LogoIA(nom: ia, cote: 18) }
                 VStack(alignment: .leading, spacing: 0) { Text(c.voile(f.titre)).lineLimit(1); if !bas.isEmpty { Text(bas).font(.wb(size: 11)).foregroundStyle(Palette.doux).lineLimit(1) } }
                 Spacer(minLength: 0)
                 if c.projet(f.projet)?.loin != nil { Image(systemName: "cloud").font(.wb(size: 11)).foregroundStyle(Palette.doux).accessibilityLabel(L("Sur GitHub")).help(L("Sur GitHub")) }
-                if let e { SigneVue(s: e).id(e) } else if !sans.contains("heure"), let d = f.dernierAppel { Text(Self.depuis(d)).font(.wb(size: 11)).foregroundStyle(Palette.doux).lineLimit(1).fixedSize() }
+                // L'heure et les options viennent au survol ; l'heure reste si la personne l'a demandé.
+                if dessus { Menu { GestesFil(f: f) } label: { Image(systemName: "ellipsis").foregroundStyle(Palette.doux).frame(width: 20, height: 20).contentShape(.rect) }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().help(L("Options")).accessibilityLabel(L("Options")) }
+                if dessus || plus.contains("heure"), let d = f.dernierAppel { Text(Self.depuis(d)).font(.wb(size: 11)).foregroundStyle(Palette.doux).lineLimit(1).fixedSize() }
             }
             .font(.wb(size: 13.5)).padding(.horizontal, 10).frame(minHeight: bas.isEmpty ? 34 : 42).background(choisie ? Palette.touche : dessus ? Palette.touche.opacity(0.5) : .clear, in: .rect(cornerRadius: 11, style: .continuous)).contentShape(.rect)
         }

@@ -31,6 +31,8 @@ final class Navigateur: NSObject, WKNavigationDelegate, WKUIDelegate, WKURLSchem
         }
     }
     @ObservationIgnored weak var chantier: Chantier?
+    /// Ouverte par l'IA.
+    @ObservationIgnored var bob = false
     var adresse = ""
     var titre = ""
     var charge = false
@@ -178,13 +180,6 @@ struct NavigateurVue: View {
     var body: some View {
         let n = c.navigateur
         VStack(spacing: 0) {
-            if c.pages.count > 1 {
-                HStack(spacing: 2) {
-                    ScrollView(.horizontal) { HStack(spacing: 2) { ForEach(Array(c.pages.enumerated()), id: \.offset) { i, x in Onglet(titre: String((x.titre.isEmpty ? x.adresse.isEmpty ? L("Nouvel onglet") : x.adresse : x.titre).prefix(24)), actif: i == c.ongletPage, fermer: { c.fermerPage(i) }) { c.ongletPage = i } } } }
-                    Bouton("plus", L("Nouvel onglet")) { c.nouvellePage() }
-                }
-                .padding(.horizontal, 6).padding(.top, 4)
-            }
             HStack(spacing: 4) {
                 Bouton("chevron.left", L("Page d’avant")) { n.vue.goBack() }.disabled(!n.recule)
                 Bouton("chevron.right", L("Page d’après")) { n.vue.goForward() }.disabled(!n.avance)
@@ -194,7 +189,7 @@ struct NavigateurVue: View {
                 Bouton("cursorarrow.rays", L("Choisir un élément"), actif: n.choisit) { Task { await n.pointer() } }.disabled(n.adresse.isEmpty)
                 Bouton("scribble", L("Dessiner sur la page"), actif: n.dessine) { n.traces = []; n.dessine.toggle() }.disabled(n.adresse.isEmpty)
                 Menu {
-                    Button(L("Nouvel onglet")) { c.nouvellePage() }
+                    Button(L("Nouvel onglet")) { c.pageNeuve() }
                     Button(L("Chercher dans la page")) { cherche = "" }.disabled(n.adresse.isEmpty)
                     if let a = c.aise.accueil { Button(L("Page d’accueil")) { n.aller(a) } }
                 } label: { Image(systemName: "ellipsis").accessibilityLabel(L("Plus")) }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()

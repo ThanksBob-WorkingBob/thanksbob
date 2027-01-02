@@ -4,7 +4,7 @@
 // entrée) et « images » (les photos jointes). Si la base du navigateur manque, tout reste comme avant.
 const BASE = 'thanksbob', ANCIEN = 'thanksbob1', DELAI = 300;
 // Ce qui décrit l'écran d'un onglet, pas les données : deux onglets ouverts ne se le disputent pas.
-const VUE = ['v', 'conv', 'step', 'choix', 'tout', 'fini', 'apres', 'rg', 'ed', 'replie', 'cur', 'br', 'clo', 'clg'];
+const VUE = ['v', 'conv', 'step', 'choix', 'tout', 'fini', 'apres', 'rg', 'ed', 'replie', 'cur', 'br', 'clo', 'clg', 'agv', 'ago', 'agl', 'age'];
 // Dans l'application, l'écran de Working Bob est gardé sous « vue-working ». Ne changez pas ce nom : jusqu'à la 7.2.0, la base était commune avec l'application
 // Thanks Bob, qui gardait le sien sous « vue », avec son apparence (theme, avant, logo). Les données reprises de ce temps-là (bureau/ancien.js) sont rangées ainsi.
 const PC = globalThis.thanksbobBureau, CADRE = PC ? 'vue-working' : 'vue';

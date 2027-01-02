@@ -9,6 +9,8 @@ public struct ServeurMCP: Codable, Hashable, Sendable, Identifiable {
     public var id = UUID(), nom: String, url: String?, commande: String?, env: [String: String]?, coupes: [String]?
     /// La personne laisse Bob s'en servir sans demander à chaque fois.
     public var libre: Bool?
+    /// Ce qu'on sait de ses outils, et ce que Bob peut y faire (Applications.swift).
+    public var su: Su?, regles: [String: String]?
     public init(nom: String, url: String? = nil, commande: String? = nil, env: [String: String]? = nil) { self.nom = nom; self.url = url; self.commande = commande; self.env = env }
     /// Ce que la personne colle : une adresse, une commande, une ligne « claude mcp add », ou une configuration JSON. La clé trouvée est rendue à part.
     public static func lire(_ texte: String) -> [(s: ServeurMCP, cle: String?)] {
@@ -71,6 +73,8 @@ public struct OutilMCP: Codable, Hashable, Sendable, Identifiable {
     public var nom: String, dit: String, schema: String; public var id: String { nom }
     /// Il lit seulement : rien n'est envoyé ni modifié.
     public var lecture: Bool?
+    /// Son titre, s'il dit lui-même effacer, et l'empreinte de tout ce qu'il dit être : le moindre mot changé en donne une autre (Confiance.swift).
+    public var titre: String?, efface: Bool?, marque: String?
 }
 
 /// Les demandes communes aux deux sortes de serveurs.
@@ -78,7 +82,14 @@ public enum Mcp {
     public static let accueil: J = ["protocolVersion": "2025-06-18", "capabilities": [:], "clientInfo": ["name": "Working Bob", "version": "1"]]
     static func question(_ n: Int, _ m: String, _ p: J) -> J { ["jsonrpc": "2.0", "id": .nombre(String(n)), "method": .texte(m), "params": p] }
     static func rendre(_ j: J) throws -> J { if let e = j["error"], e != .nul { throw Panne("mcp", e["message"]?.string ?? "") }; return j["result"] ?? .nul }
-    public static func outils(_ r: J) -> [OutilMCP] { (r["tools"]?.array ?? []).compactMap { x in x["name"]?.string.map { OutilMCP(nom: $0, dit: String((x["description"]?.string ?? "").prefix(1000)), schema: (x["inputSchema"] ?? ["type": "object", "properties": [:]]).ecrit, lecture: x["annotations"]?["readOnlyHint"]?.bool == true && x["annotations"]?["destructiveHint"]?.bool != true ? true : nil) } } }
+    public static func outils(_ r: J) -> [OutilMCP] {
+        (r["tools"]?.array ?? []).compactMap { x in
+            guard let n = x["name"]?.string else { return nil }; let dit = x["description"]?.string ?? "", s = x["inputSchema"] ?? ["type": "object", "properties": [:]], a = x["annotations"] ?? .nul, efface = a["destructiveHint"]?.bool == true
+            var o = OutilMCP(nom: n, dit: String(dit.prefix(1000)), schema: s.ecrit, lecture: a["readOnlyHint"]?.bool == true && !efface ? true : nil)
+            o.titre = a["title"]?.string ?? x["title"]?.string; o.efface = efface ? true : nil
+            let tout: J = .liste([.texte(n), x["title"] ?? .nul, .texte(dit), s, a]); o.marque = Machine.empreinte(tout.ecrit); return o
+        }
+    }
     /// Le texte rendu par un outil.
     public static func texte(_ r: J) throws -> String {
         let t = (r["content"]?.array ?? []).map { $0["text"]?.string ?? $0["resource"]?["text"]?.string ?? "[\($0["type"]?.string ?? "?")]" }.joined(separator: "\n"), x = t.isEmpty ? r["structuredContent"]?.ecrit ?? "" : t

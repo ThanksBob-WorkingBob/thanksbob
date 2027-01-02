@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { repondeur } from './banc.js';
+import { petites } from '../docs/js/paroles.js';
 
 const ICI = import.meta.dirname, PHOTOS = join(ICI, 'sortie', 'photos'), ci = !!process.env.GITHUB_ACTIONS;
 mkdirSync(PHOTOS, { recursive: true });
@@ -36,8 +37,8 @@ await a.context().route(/api\.(openai|anthropic)\.com/, async r => {
   const q = r.request(), u = q.url(); if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: tetes });
   if (/transcriptions/.test(u)) { ecoutes++; await attends(lentE); return r.fulfill({ headers: tetes, json: { text: DITS.shift() ?? '' } }); }
   if (/models/.test(u)) return r.fulfill({ headers: tetes, json: { data: [{ type: 'model', id: 'claude-opus-5-6', display_name: 'Claude', max_input_tokens: 1000000 }], has_more: false } });
-  POSTES.push(q.postData() || ''); await attends(lent);
-  const ev = [{ type: 'message_start', message: { id: 'm', type: 'message', role: 'assistant', model: 'claude-opus-5-6', content: [], stop_reason: null, usage: { input_tokens: 10, output_tokens: 1 } } }, { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } }, { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: (q.postData() || '').includes('Montre le code') ? 'Voici le calcul du panier.\n\n```js\nconst total = prix * (1 + tva);\nreturn arrondi(total);\n```\n\nIl garde les centimes.' : 'Le panier garde bien ce qu’on y met. Douze essais passent.' } }, { type: 'content_block_stop', index: 0 }, { type: 'message_delta', delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { output_tokens: 20 } }, { type: 'message_stop' }];
+  const prop = (q.postData() || '').includes('You guess the next message'); if (!prop) { POSTES.push(q.postData() || ''); await attends(lent); }   // la réponse proposée part à part
+  const ev = [{ type: 'message_start', message: { id: 'm', type: 'message', role: 'assistant', model: 'claude-opus-5-6', content: [], stop_reason: null, usage: { input_tokens: 10, output_tokens: 1 } } }, { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } }, { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: prop ? 'NONE' : (q.postData() || '').includes('Montre le code') ? 'Voici le calcul du panier.\n\n```js\nconst total = prix * (1 + tva);\nreturn arrondi(total);\n```\n\nIl garde les centimes.' : 'Le panier garde bien ce qu’on y met. Douze essais passent.' } }, { type: 'content_block_stop', index: 0 }, { type: 'message_delta', delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { output_tokens: 20 } }, { type: 'message_stop' }];
   return r.fulfill({ headers: { ...tetes, 'content-type': 'text/event-stream' }, body: ev.map(e => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join('') });
 });
 const agir = x => p.evaluate(x => { const b = document.createElement('button'); b.dataset.a = x; document.body.append(b); b.click(); b.remove(); }, x), vx = x => p.click(`#vx [data-a="vx:${x}"]`), mode = () => p.$eval('#vx', e => e.dataset.mode), say = () => p.$eval('#say', e => e.value);
@@ -147,7 +148,7 @@ await a.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setCont
 // Pendant la réponse, à toutes les largeurs : ni l'en-tête ni la ligne d'attente ne passent sous la barre. Et côte à côte, elle laisse le nom des discussions.
 await agir('go:home'); await attends(300); await p.click('.lieu [data-a="lieux"]'); await attends(300); await p.locator('#dlg button', { hasText: 'Sans dépôt' }).first().click(); await attends(400); lent = 6000; await p.fill('#say', 'Quel est le score ?'); await p.click('[data-a="send"]'); await p.waitForSelector('.fait');
 for (const l of [1100, 1300, 1536, 1690]) { await a.evaluate(({ BrowserWindow }, l) => BrowserWindow.getAllWindows()[0].setContentSize(l, 760), l); await attends(450); const x = await cadre('#vx'), f = await cadre('.fait'), h = await cadre('main .top'); note(`réponse en cours, ${l} px : rien sous la barre ` + JSON.stringify([x.y - h.b, f.x - x.d]), x.y >= h.b + 8 && f.x >= x.d + 11); }
-note('une question sans dépôt : Bob réfléchit, il n’écrit pas de code', /réfléchis/.test(await p.innerText('#etat'))); await p.screenshot({ path: join(PHOTOS, 'voix-reponse.png') }); lent = 0; await jusque(async () => !await p.$('.fait'));
+{ const t = await p.innerText('#etat'); note('une question sans dépôt : une petite phrase, qui ne parle pas de code : ' + t, petites(false, 'Claude Opus 5.6').includes(t) || /^Bob fait équipe avec /.test(t)); } await p.screenshot({ path: join(PHOTOS, 'voix-reponse.png') }); lent = 0; await jusque(async () => !await p.$('.fait'));
 // Sans dépôt, une question reçoit ce que l'IA répond d'elle-même : Working Bob ne lui impose ni personnage, ni style, ni format, et la suite part avec la discussion.
 { const der = t => JSON.parse(POSTES.findLast(x => x.includes(t)) || '{}'), sy = JSON.stringify(der('Quel est le score').system || '');
   note('une question sans dépôt : une réponse en mots, sans page', /Douze essais passent/.test(await p.innerText('#log')) && !await p.$('#log iframe.vue') && !await p.$('#log [data-a^="grand:"]') && !/Tu es Bob|UN SEUL fichier HTML|mots simples|phrases courtes|Vouvoie|Tutoie|Réponds en français/.test(sy) && /La personne écrit en français/.test(sy));

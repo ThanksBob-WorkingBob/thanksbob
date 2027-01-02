@@ -9,11 +9,15 @@ cp -R "$NEUVE" "$T/image/"; marquer "$T/image/Working Bob.app" 99.0; marquer "$A
 hdiutil create -volname "Working Bob" -srcfolder "$T/image" -format UDZO "$T/site/neuve.dmg" > /dev/null
 ./flux.sh "$T/site/neuve.dmg" 99.0 http://localhost:8765/neuve.dmg "$T/cle" > "$T/bonne.xml" || { echo "::error::signature impossible"; exit 1; }
 sed 's/edSignature="..../edSignature="AAAA/' "$T/bonne.xml" > "$T/site/appcast.xml"
-(cd "$T/site" && exec python3 -m http.server 8765 > "$T/web.log" 2>&1) & W=$!; sleep 1
+# Une application changée n'a plus le droit de lire le trousseau sans que macOS le redemande : sa question ne doit ni figer l'application, ni retenir la mise à jour.
+security find-generic-password -s app.thanksbob.cles -a coffre > /dev/null 2>&1 || security add-generic-password -s app.thanksbob.cles -a coffre -w '{"f":{},"laisse":{},"ici":{}}'
+(cd "$T/site" && exec python3 -m http.server 8765 > "$T/web.log" 2>&1) & W=$!
+# Le serveur répond-il ? Sur une machine lente, python met plus d'une seconde à partir, et une application qui ne trouve personne ne redemande pas tout de suite.
+D=$SECONDS; until curl -sf http://localhost:8765/appcast.xml > /dev/null; do [ $((SECONDS - D)) -lt 60 ] || { echo "::error::le serveur de l'essai ne part pas"; cat "$T/web.log"; exit 1; }; sleep 0.5; done; echo "::notice::Mac : serveur de l'essai prêt en $((SECONDS - D)) s"; : > "$T/web.log"
 lancer() { env THANKSBOB_ESSAI=maj THANKSBOB_FLUX=http://localhost:8765/appcast.xml "$APP/Contents/MacOS/ThanksBob" > "$T/$1.log" 2>&1 & P=$!; for _ in $(seq $2); do sleep 1; [ "$(version)" = 99.0 ] && break; done; }
 # Une machine lente peut mettre plus de 30 s à télécharger l'image : on l'attend, puis on laisse le temps de l'installer à tort.
 lancer mauvaise 30; for _ in $(seq 60); do grep -q neuve.dmg "$T/web.log" && break; sleep 1; done; sleep 10; screencapture -x sortie/photos/maj-refusee.png
-[ "$(version)" = 0.1 ] && grep -q neuve.dmg "$T/web.log" && echo "::notice::Mac : ok mise à jour mal signée refusée" || { echo "::error::Mac : RATÉ signature, version $(version)"; R=1; }
+[ "$(version)" = 0.1 ] && grep -q neuve.dmg "$T/web.log" && echo "::notice::Mac : ok mise à jour mal signée refusée" || { echo "::error::Mac : RATÉ signature, version $(version)"; echo "demandes reçues :"; cat "$T/web.log" "$T/mauvaise.log"; log show --last 3m --predicate 'process CONTAINS "Autoupdate" OR process CONTAINS "Updater" OR subsystem CONTAINS "sparkle"' 2>/dev/null | tail -40; sample $P 1 2>/dev/null | grep -A45 "Call graph" | cut -c1-170; R=1; }
 kill $P 2>/dev/null; wait $P 2>/dev/null; pkill -x ThanksBob; sleep 2
 cp "$T/bonne.xml" "$T/site/appcast.xml"; lancer bonne 90; sleep 6; screencapture -x sortie/photos/maj.png
 if [ "$(version)" = 99.0 ] && pgrep -x ThanksBob > /dev/null && codesign --verify --deep --strict "$APP"; then echo "::notice::Mac : ok application remplacée et rouverte"

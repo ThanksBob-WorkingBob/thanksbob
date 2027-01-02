@@ -108,10 +108,10 @@ extension Machine {
         guard let prog = trouver(o) else { throw Panne("absent") }
         let p = Process(), s = Pipe(), e = Pipe(); p.executableURL = URL(fileURLWithPath: prog); p.arguments = a; p.environment = environnement().merging(["DEVELOPER_DIR": "/Applications/Xcode.app/Contents/Developer"]) { $1 }
         if o == .emulateur, a.first == "-avd" { p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice; try p.run(); return Rendu(code: 0, sortie: Data(), erreur: "") }
-        p.standardOutput = s; p.standardError = e; p.standardInput = FileHandle.nullDevice; do { try p.run() } catch { throw Panne("machine") }
+        p.standardOutput = s; p.standardError = e; p.standardInput = FileHandle.nullDevice; let parti: () -> Void; do { parti = try p.partir() } catch { throw Panne("machine") }
         let garde = DispatchWorkItem { p.terminate() }; DispatchQueue.global().asyncAfter(deadline: .now() + delai, execute: garde)
         nonisolated(unsafe) var err = Data(); let g = DispatchGroup(); DispatchQueue.global().async(group: g) { err = e.fileHandleForReading.readDataToEndOfFile() }
-        let d = s.fileHandleForReading.readDataToEndOfFile(); p.waitUntilExit(); garde.cancel(); _ = g.wait(timeout: .now() + 1)
+        let d = s.fileHandleForReading.readDataToEndOfFile(); parti(); garde.cancel(); _ = g.wait(timeout: .now() + 1)
         if o == .simctl, a.first == "boot" { let q = Process(); q.executableURL = URL(fileURLWithPath: "/usr/bin/open"); q.arguments = ["-a", "Simulator"]; try? q.run() }
         return Rendu(code: Int(p.terminationStatus), sortie: d.prefix(40_000_000), erreur: String(String(decoding: err, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines).prefix(300)))
     }

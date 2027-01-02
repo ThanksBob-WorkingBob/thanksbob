@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFil
 import { createServer } from 'node:http';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { repondeur } from './banc.js';
+import { enVrai, repondeur } from './banc.js';
 import { ACCES, CLE as CLEH, faux } from '../tests/faux-hebergeur.mjs';
 
 const ICI = import.meta.dirname, PHOTOS = join(ICI, 'sortie', 'photos'), ci = !!process.env.GITHUB_ACTIONS, win = process.platform === 'win32';
@@ -65,7 +65,7 @@ const dufil = async k => { await p.click('[data-a="filmenu"]'); if (k === 'eping
   const f = await a.evaluate(({ BrowserWindow }) => { const f = BrowserWindow.getAllWindows()[0]; return f.getContentBounds().height - f.getBounds().height; }); note('barre unie : plus de barre de titre au-dessus de la page', f === 0);
   if (process.platform === 'linux') { await a.evaluate(({ BrowserWindow }) => { const f = BrowserWindow.getAllWindows()[0]; globalThis.fen = []; for (const k of ['minimize', 'maximize', 'close']) { f['_' + k] = f[k]; f[k] = () => globalThis.fen.push(k); } }); for (const k of ['min', 'max', 'fin']) await p.click(`#fen [data-f="${k}"]`); await attends(300); note('barre unie : réduire, agrandir, fermer', (await a.evaluate(({ BrowserWindow }) => { const f = BrowserWindow.getAllWindows()[0]; for (const k of ['minimize', 'maximize', 'close']) f[k] = f['_' + k]; return globalThis.fen.join(); })) === 'minimize,maximize,close'); }
   await coin('prs'); await attends(300); await p.click('[data-a="ecran:-1"]'); await attends(300); const x = !!await p.$('.wbh'), y = await p.isDisabled('[data-a="ecran:-1"]'); await p.click('[data-a="ecran:1"]'); await attends(300);
-  note('barre unie : écran d’avant, écran d’après', x && /Pull requests/.test(await p.innerText('main h1')) && await p.isVisible('nav.side .basr') && !await p.$('nav.side [data-a="go:prs"]') && await p.isDisabled('[data-a="ecran:1"]') && (y || true)); await p.click('nav.side [data-a="go:home"]'); await attends(300);
+  note('barre unie : écran d’avant, écran d’après', x && /Pull requests/.test(await p.innerText('main h1')) && await p.isVisible('nav.side .basr') && !await p.$('nav.side .bas0 [data-a="go:par"]') && await p.isDisabled('[data-a="ecran:1"]') && (y || true)); await p.click('nav.side [data-a="go:home"]'); await attends(300);
   await p.click('[data-a="menuapp"]'); await p.waitForSelector('.mapp', { timeout: 5000 }); const pol = await p.evaluate(() => [getComputedStyle(document.querySelector('.mapp')).fontFamily, getComputedStyle(document.body).fontFamily]);
   note('menu de l’application : la police de l’application', pol[0] === pol[1] && await p.$$eval('.mapp [aria-haspopup]', l => l.map(e => e.innerText.trim()).join()) === 'Fichier,Édition,Présentation,Aide');
   await p.hover('.mapp >> text=Édition'); await attends(200); note('menu de l’application : « Édition » se déplie à côté', await p.$$eval('.mapp', l => l.length === 2 && l[1].getBoundingClientRect().left >= l[0].getBoundingClientRect().right && /Ctrl \+ V/.test(l[1].innerText))); await p.screenshot({ path: join(PHOTOS, 'menu-application.png') });
@@ -83,7 +83,7 @@ await p.click('.wbh [data-a="atd"]'); await attends(300); note('menu de droite s
   note('visite guidée : chaque étape à sa place ' + JSON.stringify(vus.filter((_, i) => !bien[i])), vus.length >= 19 && new Set(vus).size === vus.length && bien.every(Boolean)); note('visite guidée : elle va d’un écran à l’autre ' + [...ecrans], ecrans.size >= 9 && await p.isVisible('.ouv #say') && await p.getAttribute('.wbh [data-a="atd"]', 'aria-pressed') !== 'true');
   { const j = poses.filter(Boolean); note('visite guidée : Bob varie ses poses, et reste calme de temps en temps ' + poses, new Set(j).size === j.length && j.length >= 11 && poses.length - j.length >= 5); } note('visite guidée : faite, le bouton quitte l’accueil', !await p.$('.wbd [data-a^="visite"]'));
   // Les nouveautés seules : pour qui a vu le guide d'avant.
-  await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'visiteneuf'; document.querySelector('#app').append(b); b.click(); b.remove(); }); await p.waitForSelector('.vis[open]'); { const l = []; while (await p.$('dialog.vis[open]') && l.length < 20) { l.push([await p.innerText('.vis h1'), await p.evaluate(() => !!document.querySelector('.vis').style.getPropertyValue('--trou').startsWith('path'))]); await attends(120); await p.screenshot({ path: join(PHOTOS, `workingbob-nouveautes-${l.length}.png`) }); await p.click('.vis .btn:not(.alt)'); } note('nouveautés : elles seules, chacune à son endroit ' + JSON.stringify(l.map(x => x[0])), l.length === 9 && l.slice(1, -1).every(x => x[1]) && /classeur/.test(l[1][0]) && l.some(x => x[0] === 'Gardez la main')); }
+  await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'visiteneuf'; document.querySelector('#app').append(b); b.click(); b.remove(); }); await p.waitForSelector('.vis[open]'); { const l = []; while (await p.$('dialog.vis[open]') && l.length < 20) { l.push([await p.innerText('.vis h1'), await p.evaluate(() => !!document.querySelector('.vis').style.getPropertyValue('--trou').startsWith('path'))]); await attends(120); await p.screenshot({ path: join(PHOTOS, `workingbob-nouveautes-${l.length}.png`) }); await p.click('.vis .btn:not(.alt)'); } note('nouveautés : elles seules, chacune à son endroit ' + JSON.stringify(l.map(x => x[0])), l.length === 10 && l.slice(1, -1).every(x => x[1]) && l.some(x => x[0] === 'Enchaînez vos agents') && l.some(x => x[0] === 'Reliez vos applications')); }
   await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'visite:0'; document.querySelector('#app').append(b); b.click(); }); await p.waitForSelector('.vis[open]'); { const t = () => p.innerText('.vis h1'), a0 = await t(); await p.keyboard.press('ArrowRight'); const b0 = await t(); await p.keyboard.press('ArrowLeft'); note('visite guidée : les flèches avancent et reculent', a0 !== b0 && await t() === a0); } await p.keyboard.press('Escape'); note('visite guidée : Échap la quitte', !await p.$('.vis')); }
 await p.click('.wbd [data-a="atdossier"]'); await p.waitForSelector('#ated .cm-content', { timeout: 20000 }); await attends(600);
 note('dossier ouvert, README affiché', /Boutique/.test(await p.innerText('#ated')) && /prix|src/.test(await p.innerText('#atarbre')));
@@ -150,6 +150,8 @@ const FAUX = async r => {
   const b = q.postDataJSON();
   // La deuxième IA de la file d'attente : elle a sa réponse à elle, et ne compte pas parmi les demandes de la discussion.
   if (JSON.stringify(b.system || '').includes('Queued message. The person wrote')) { prepas.push(b); await attends(150); return r.fulfill({ headers: { ...tetes, 'content-type': 'text/event-stream' }, body: sse(cl([{ type: 'text', text: 'Notes de la deuxième IA.' }], 'end_turn')) }); }
+  // La réponse proposée en gris (suite.js) : une demande à part, qui ne compte pas non plus.
+  if (JSON.stringify(b.system || b.instructions || '').includes('You guess the next message')) return r.fulfill({ headers: { ...tetes, 'content-type': 'text/event-stream' }, body: u.includes('anthropic') ? sse(cl([{ type: 'text', text: globalThis.proposee || '-' }], 'end_turn')) : '' });
   vus.push({ u, b, h: q.headers() });
   const s = (u.includes('anthropic') ? REPONSES.claude : REPONSES.gpt).shift(); await attends(150 + lent);
   if (s?.status) return r.fulfill({ status: s.status, headers: tetes, json: { type: 'error', error: { type: 'essai', message: 'essai' } } });
@@ -189,7 +191,7 @@ await p.click('.etps summary'); await attends(300); await p.screenshot({ path: j
   REPONSES.claude.push(cl([{ type: 'text', text: 'Je regarde où le prix est calculé avant de répondre.' }, outil('f1', 'lire', { chemin: 'src/prix.js' })], 'tool_use'), cl([outil('f2', 'chercher', { texte: 'taux' })], 'tool_use'), cl([{ type: 'text', text: 'Le taux est lu dans prix.js.' }], 'end_turn'));
   await p.fill('#say', 'Où est lu le taux ?'); await p.click('[data-a="send"]'); await p.waitForFunction(() => /prix\.js/.test(document.querySelector('.fait #etat')?.textContent || ''), null, { timeout: 20000 });
   const f = await p.evaluate(() => { const r = e => document.querySelector(e).getBoundingClientRect(), b = r('.fait>button'), v = r('#vif'), k = getComputedStyle(document.querySelector('.kat'), '::before'); return { h: b.height, sous: b.top >= v.bottom - 1, texte: document.querySelector('.fait>button').innerText.replace(/\s+/g, ' '), anim: k.animationName, img: k.backgroundImage, ferme: document.querySelector('#faits').hidden, vif: document.querySelector('#vif').innerText }; });
-  note('ce que fait l’IA, sur une ligne sous le texte : ' + f.texte, f.h <= 34 && f.sous && /^Lit le fichier src\/prix\.js \d+ ?s$/.test(f.texte.trim()) && f.ferme && !/Lit le fichier/.test(f.vif));
+  note('ce que fait l’IA, sur une ligne sous le texte : ' + f.texte, f.h <= 34 && f.sous && /^Bob lit prix\.js \d+ ?s$/.test(f.texte.trim()) && f.ferme && !/Lit le fichier/.test(f.vif));
   note('katana animé', f.anim === 'kat' && /katana\.webp/.test(f.img) && await p.evaluate(async () => { const i = new Image(); i.src = 'img/katana.webp'; await i.decode(); return i.naturalWidth === 5760; }));
   await p.screenshot({ path: join(PHOTOS, 'katana.png') });
   note('bouton « arrêter » lisible', await p.evaluate(() => getComputedStyle(document.querySelector('[data-a="stop"]')).color === getComputedStyle(document.querySelector('#say')).color));
@@ -252,6 +254,7 @@ await dire('Quelle est la capitale du Pérou ?'); { const c = vus.at(-1).b; note
     const q = r.request(), u = q.url(); if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { ...tetes, 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
     if (u.includes('/models')) return r.fulfill({ headers: tetes, json: u.includes('google') ? { models: ['gemini-4-hydrogen', 'gemini-embedding-2'].map(n => ({ name: 'models/' + n, displayName: 'Gemini 4 Hydrogen', inputTokenLimit: 1048576, supportedGenerationMethods: ['generateContent'] })) } : { data: [{ id: 'z-ai/glm-5', name: 'Z.ai: GLM 5', supported_parameters: ['tools'], context_length: 200000, pricing: { prompt: '0.000001', completion: '0.000003' } }] } });
     if (u.endsWith('/key')) return r.fulfill({ headers: tetes, json: { data: { usage_daily: 1.5, usage_monthly: 12.25, limit_remaining: null } } });
+    if (/You guess the next message/.test(q.postData())) return r.fulfill({ headers: { ...tetes, 'content-type': 'text/event-stream' }, body: suite(dit('-')) });   // la réponse proposée, à part
     envois.push({ u, b: q.postDataJSON(), h: q.headers() }); return r.fulfill({ headers: { ...tetes, 'content-type': 'text/event-stream' }, body: suite(reponses.shift()) });
   });
   const relier = async (f, cle) => {
@@ -264,7 +267,7 @@ await dire('Quelle est la capitale du Pérou ?'); { const c = vus.at(-1).b; note
   await p.click('.say [data-a="ia"]'); await attends(200); await p.fill('#ciq', 'opus'); await p.keyboard.press('Enter'); await attends(300);
   await relier('google', cleG); note('Gemini relié', /Gemini 4 Hydrogen/.test(await p.innerText('.say')));
   await dire('Lis le fichier des prix');
-  note('Gemini lit le projet et répond', /Lu avec Gemini/.test(await dernier()) && envois.length === 2 && envois[1].b.messages.some(m => m.tool_calls?.[0].extra_content?.google.thought_signature === 'SIG') && envois[1].b.messages.at(-1).role === 'tool' && envois[0].h.authorization === 'Bearer ' + cleG);
+  note('Gemini lit le projet et répond', /Lu avec Gemini/.test(await dernier()) && envois.length === 2 && envois[1].b.messages.some(m => m.tool_calls?.[0].extra_content?.google.thought_signature === 'SIG') && envois[1].b.messages.at(-1).role === 'tool' && (await enVrai(a, { a: envois[0].h.authorization }, 'https://generativelanguage.googleapis.com/')).a === 'Bearer ' + cleG && !JSON.stringify(envois).includes(cleG));
   // Une clé collée dans la liste : Bob reconnaît le fournisseur, sans le choisir.
   await p.click('.say [data-a="ia"]'); await attends(200); await p.click('.cir [data-a="ciplus"]'); await attends(200); await p.fill('#pk', 'x'.repeat(25)); note('clé inconnue : dite, envoyée nulle part', /ne reconnaît pas/.test(await p.innerText('#dlg')) && envois.length === 2);
   await p.fill('#pk', 'sk-or-v1-' + 'c'.repeat(40)); await p.waitForSelector('#dlg', { state: 'hidden', timeout: 15000 }); await dire('Et ici ?'); note('OpenRouter répond', /Lu avec OpenRouter/.test(await dernier()) && envois[2].b.model === 'z-ai/glm-5');
@@ -279,9 +282,11 @@ await dire('Quelle est la capitale du Pérou ?'); { const c = vus.at(-1).b; note
   await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'pro:openrouter'; document.querySelector('#app').append(b); b.click(); b.remove(); }); await attends(700);
   const allee = new URL((await a.evaluate(() => globalThis.dehors)).findLast(u => u.startsWith('https://openrouter.ai/auth')) || 'https://x.fr'), etatO = new URL(allee.searchParams.get('callback_url') || 'https://x.fr').searchParams.get('state');
   note('OpenRouter : page de connexion ouverte', allee.searchParams.get('code_challenge_method') === 'S256' && /^apple\./.test(etatO));
-  await a.context().route('https://openrouter.ai/api/v1/auth/keys', r => r.fulfill({ status: r.request().method() === 'OPTIONS' ? 204 : 200, headers: { ...tetes, 'access-control-allow-headers': '*' }, body: r.request().method() === 'OPTIONS' ? '' : JSON.stringify({ key: 'sk-or-v1-' + 'd'.repeat(40) }) }));
+  // L'échange se fait par l'ordinateur, pas par la page : la clé ne passe jamais par elle (bureau/coffre-pont.js).
+  await a.evaluate(({ session }) => { session.fromPartition('coffre').protocol.handle('https', async r => { globalThis.echange = { u: r.url, t: await r.text() }; return new Response(JSON.stringify({ key: 'sk-or-v1-' + 'd'.repeat(40) }), { headers: { 'content-type': 'application/json' } }); }); });
   await a.evaluate(({ app }, u) => { app.emit('second-instance', {}, [u]); }, `thanksbob://retour?state=${etatO}&code=abc`);
-  note('OpenRouter : relié au retour, sans clé', await jusqua(() => p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('thanksbob-cles'))).some(x => x.openrouter?.cle.endsWith('dddd'))))); await p.waitForSelector('.thr [data-a^="open"]'); await attends(1200);
+  note('OpenRouter : relié au retour, sans clé', await jusqua(() => p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('thanksbob-cles'))).some(x => /^wbcoffre_/.test(x.openrouter?.cle)))) && await a.evaluate(() => echange.u === 'https://openrouter.ai/api/v1/auth/keys' && JSON.parse(echange.t).code === 'abc'));
+  note('OpenRouter : la clé n’est pas dans la page', !await p.evaluate(() => JSON.stringify(localStorage).includes('dddddddd'))); await p.waitForSelector('.thr [data-a^="open"]'); await attends(1200);
   await p.click('.thr [data-a^="open"]'); await attends(600);
   await p.click('.say [data-a="ia"]'); await attends(200); note('fournisseurs dans la colonne du choix', !!await p.$('.cir [data-a="cigr:google"] img') && !!await p.$('.cir [data-a="cigr:openrouter"] .l-openrouter')); await p.screenshot({ path: join(PHOTOS, 'workingbob-ia-plus.png') }); await p.keyboard.press('Escape'); await attends(200);
   await coin('usage'); await attends(200); await p.click('[data-a="consovue:m:cout"]'); await attends(300);
@@ -316,7 +321,7 @@ if (!win) {
   const F = mkdtempSync(join(tmpdir(), 'gh-')), K = 'gho_' + 'a'.repeat(36);
   writeFileSync(join(F, 'gh'), `#!/bin/sh\ncd "${F}"\ncase "$2" in token) [ -f ok ] && echo ${K} || exit 1;; login) echo 'one-time code: AB12-CD34' >&2; while [ ! -f ok ]; do sleep 0.1; done;; esac\n`, { mode: 0o755 }); writeFileSync(join(F, 'git'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
   const PATH = await a.evaluate((_, F) => { const p = process.env.PATH; process.env.PATH = F + ':' + p; return p; }, F);
-  await a.context().route('https://api.github.com/**', r => { const q = r.request(), bon = q.method() === 'OPTIONS' || q.headers().authorization === 'Bearer ' + K; return r.fulfill({ status: bon ? 200 : 401, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, json: q.url().endsWith('/user') ? { login: 'essai' } : [{ full_name: 'essai/boutique', private: true, default_branch: 'main' }] }); });
+  await a.context().route('https://api.github.com/**', async r => { const q = r.request(), bon = q.method() === 'OPTIONS' || (await enVrai(a, { a: q.headers().authorization || '' }, q.url())).a === 'Bearer ' + K; return r.fulfill({ status: bon ? 200 : 401, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, json: q.url().endsWith('/user') ? { login: 'essai' } : [{ full_name: 'essai/boutique', private: true, default_branch: 'main' }] }); });
   // Les applications reliées demandent un compte : l'essai en montre un, sans aucun envoi.
   await a.context().route(/supabase\.co/, r => r.abort());
   await p.evaluate(() => localStorage.setItem('thanksbob-compte', JSON.stringify({ [Object.keys(JSON.parse(localStorage.getItem('thanksbob-compte') || '{"1":0}'))[0]]: { cle: 'x.' + btoa(JSON.stringify({ sub: 'u1' })) + '.x', suite: 'r', fin: Date.now() + 3e6, email: 'lea@exemple.fr' } })));
@@ -328,7 +333,7 @@ if (!win) {
 
 // Paramètres : une fenêtre.
 await p.waitForSelector('.rangee button', { timeout: 5000 }).catch(() => {});   // les paramètres se ferment, puis le menu se redessine
-{ const l = await p.$$eval('.rangee button', l => l.map(b => [Math.round(b.getBoundingClientRect().top), b.innerText.trim(), b.getAttribute('aria-label')])); note('quatre icônes sur une ligne, sans texte', l.map(x => x[2]).join() === 'Pull requests,Tickets,Utilisation,Paramètres' && l.every(x => x[0] === l[0][0] && !x[1])); }
+{ const l = await p.$$eval('.rangee button', l => l.map(b => [Math.round(b.getBoundingClientRect().top), b.innerText.trim(), b.getAttribute('aria-label')])); note('cinq icônes sur une ligne, sans texte ' + l.map(x => x[2]).join(), l.map(x => x[2].split(' · ')[0].split(',')[0]).join() === 'Applications,Pull requests,Tickets,Utilisation,Paramètres' && l.every(x => x[0] === l[0][0] && !x[1])); }
 await coin('prs'); await attends(300); note('pull requests : la page s’ouvre dans Working Bob', /Pull requests/.test(await p.innerText('main h1')) && await p.isVisible('nav.side')); await p.screenshot({ path: join(PHOTOS, 'pull-requests.png') });
 await p.click('nav [data-a="go:home"]'); await p.waitForSelector('.ouv #say'); await attends(600); note('page d’ouverture : le dernier projet est choisi et montré', /projet-/.test(await p.innerText('.ouv [data-a="lieux"]')) && /projet-/.test(await p.getAttribute('#say', 'placeholder'))); await p.screenshot({ path: join(PHOTOS, 'ouverture.png') });
 await p.click('nav.side .thr [data-a^="open:"] >> nth=0'); await p.waitForSelector('#say'); await coin('par'); await p.waitForSelector('.rwf', { timeout: 8000 }); note('paramètres : fenêtre de Working Bob, sans interrupteur', !await p.$('.bascule')); await p.screenshot({ path: join(PHOTOS, 'parametres.png') });
@@ -343,11 +348,11 @@ await p.click('nav.side .thr [data-a^="open:"] >> nth=0'); await p.waitForSelect
   // Tout s'ouvre dans les paramètres, d'où qu'on vienne, et chaque page a son retour (demande du propriétaire).
   { const cour = () => p.evaluate(() => [...document.querySelectorAll('.rwn [aria-current="page"]')].map(b => b.dataset.a).join()), pose = async a => { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.querySelector('#app').append(b); b.click(); b.remove(); }, a); await attends(300); }, ici = () => p.evaluate(() => !!document.querySelector('.rwf .rwn') && !!document.querySelector('.rwt [data-a="rgretour"]'));
     await p.fill('#say', 'un brouillon');
-    for (const [a, r] of [['rg:usage', 'rg:usage'], ['go:mod', 'rg:code'], ['go:cx', 'rg:capacites'], ['go:mem', 'rg:capacites']]) {
+    for (const [a, r] of [['rg:usage', 'rg:usage'], ['go:mod', 'rg:code'], ['go:mem', 'rg:capacites']]) {
       await pose(a); const x = await cour(), y = await ici(), d = await p.$eval('.rwf .sc', e => e.scrollWidth <= e.clientWidth + 1); await p.screenshot({ path: join(PHOTOS, `dans-${a.slice(3)}.png`) });
       note(`${a} : dans la fenêtre des paramètres (${x})`, y && d && x === r); await p.click('.rwt [data-a="rgretour"]'); await attends(200); note(`${a} : retour à l’écran d’avant, brouillon gardé`, !await p.$('.rw') && (await p.inputValue('#say')) === 'un brouillon');
     }
-    await pose('go:par'); await p.click('.rwn [data-a="rg:capacites"]'); await p.click('.rwf .sc [data-a="go:cx"]'); await attends(200); await p.click('[data-a="rgretour"]'); await attends(200); const u = await p.innerText('.rwt h1'); await p.click('[data-a="rgretour"]'); await attends(200);
+    await pose('go:par'); await p.click('.rwn [data-a="rg:capacites"]'); await p.click('.rwf .sc [data-a="go:mem"]'); await attends(200); await p.click('[data-a="rgretour"]'); await attends(200); const u = await p.innerText('.rwt h1'); await p.click('[data-a="rgretour"]'); await attends(200);
     note(`paramètres : le retour remonte page après page (${u.trim()})`, /Outils/.test(u) && await cour() === 'rg:general'); await p.click('[data-a="rgretour"]'); await attends(200); note('paramètres : à la première page, le retour en sort', !await p.$('.rw'));
     // Le choix de l'IA se ferme de trois façons.
     const cia = async () => { await p.click('#app [data-a="ia"] >> visible=true'); await p.waitForSelector('dialog.cia[open]'); await attends(150); }, ferme = async t => { await attends(200); note('choix de l’IA : se ferme ' + t, !await p.$('#dlg[open]')); };
@@ -396,9 +401,9 @@ await p.click('nav.side .thr [data-a^="open:"] >> nth=0'); await p.waitForSelect
   await p.click('[data-a="rgremet"]'); await p.click('[data-a="rgremetok"]'); await p.keyboard.press('Escape'); await attends(300);
   note('apparence rétablie', (await racine('--bleu')) === bleu && !await p.evaluate(() => document.documentElement.style.fontSize || document.body.style.fontFamily || document.documentElement.classList.contains('teint')) && await p.$eval('#ated', e => e.style.fontSize) === '13px');
   // Menu de gauche, épingles et confirmations
-  await reg('general', 'rgnav:usage', 'rgnav:home'); note('menu de gauche : liens retirés', (await p.$$('.rangee button')).length === 3 && !await p.$('nav.side [data-a="go:home"]')); await reg('general', 'rgnav:usage', 'rgnav:home');
+  await reg('general', 'rgnav:usage', 'rgnav:home'); note('menu de gauche : liens retirés', (await p.$$('.bas0 button')).length === 4 && !await p.$('nav.side [data-a="go:usage"]') && !await p.$('nav.side .mnu [data-a="go:home"]')); await reg('general', 'rgnav:usage', 'rgnav:home');
   const nf = await p.$$eval('.thr [data-a^="open"]', l => l.length);
-  await dufil('epingle'); await attends(200); note('discussion épinglée en haut du menu', await p.$eval('.thr .gpr b', e => e.textContent) === 'Épinglées' && await p.$eval('.thr [data-a^="open"]', e => e.hasAttribute('aria-current')));
+  await dufil('epingle'); await attends(200); note('discussion épinglée en haut du menu', await p.$eval('.thr .gpr b', e => e.textContent) === 'Épinglées' && await p.$eval('.thr [data-bloc="ep"] + [data-a^="open"]', e => e.hasAttribute('aria-current')) && await p.$$eval('.thr [aria-current][data-a^="open"]', l => l.length) === 1);
   await reg('general', 'rgatb:cepingle', 'rgatb:csup', 'rgatb:carch');
   await p.keyboard.press(CT + '+Shift+P'); await attends(200); note('désépingler : demande d’abord', !!await p.$('#dlg [data-a^="epingle:"]') && await p.$eval('.thr .gpr b', e => e.textContent) === 'Épinglées'); await p.click('#dlg [data-a^="epingle:"]'); await attends(200); note('désépinglée', await p.$eval('.thr .gpr b', e => e.textContent) !== 'Épinglées');
   await dufil('del'); await attends(200); note('supprimer : demande d’abord', !!await p.$('#dlg [data-a^="del:"]') && await p.$$eval('.thr [data-a^="open"]', l => l.length) === nf); await p.keyboard.press('Escape'); await attends(200);
@@ -471,15 +476,15 @@ await p.click('nav.side .thr [data-a^="open:"] >> nth=0'); await p.waitForSelect
   await p.keyboard.press(CT + '+,'); await p.click('.rwn [data-a="rg:archives"]'); note('discussion reportée : rangée dans Archives, avec son heure de retour', /Reportées/.test(await p.innerText('.rwf')) && /Revient/.test(await p.innerText('.rwf')));
   await p.click('[data-a^="revient:"]'); await p.keyboard.press('Escape'); await attends(300); note('discussion reportée : remise dans le menu', await fils() === n0);
   // Tâches planifiées : créée depuis un exemple, lancée, mise en pause, supprimée.
-  await p.keyboard.press(CT + '+,'); await p.click('.rwn [data-a="rg:taches"]'); await attends(400); await p.click('[data-a="tacheneuve:ex2"]');
-  const nomT = await p.inputValue('#tn'); note('menu déroulant dans une fenêtre', await deroule('#tp', 'workingbob-deroulant-projet') >= 2); await p.locator('.liste [role=option]').nth(1).click(); await deroule('#tq', 'workingbob-deroulant-rythme'); await p.keyboard.press('Escape'); note('Échap ne ferme que le menu', !await p.$('.liste') && !!await p.$('#dlg[open] #tq')); await p.click('[data-a^="tacheok"]'); await attends(300);
+  await p.keyboard.press(CT + '+,'); await p.keyboard.press('Escape'); await attends(300); await p.click('nav.side [data-a="agents"]'); await attends(400); await p.click('[data-a="tacheneuve:ex2"]');
+  const nomT = await p.inputValue('#tn'); note('menu déroulant dans la page', await deroule('#tp', 'workingbob-deroulant-projet') >= 2); await p.locator('.liste [role=option]').nth(1).click(); await deroule('#tq', 'workingbob-deroulant-rythme'); await p.keyboard.press('Escape'); note('Échap ne ferme que le menu', !await p.$('.liste') && !!await p.$('.agp #tq')); await p.click('[data-a^="tacheok"]'); await attends(300); await p.click('.agret'); await attends(300);
   note('tâche planifiée : enregistrée avec son rythme et son projet', /essais/i.test(nomT) && /Toutes les 6 heures/.test(await p.innerText('.tache')) && /Prochain départ/.test(await p.innerText('.tache')) && !/Sans dépôt/.test(await p.innerText('.tache')));
   await p.screenshot({ path: join(PHOTOS, 'reglage-taches.png') });
   REPONSES.claude.push(cl([{ type: 'text', text: 'Essais lancés : tout passe.' }], 'end_turn')); const avT = vus.length;
   await p.click('[data-a^="tachelance:"]'); await p.waitForFunction(() => /Essais lancés/.test(document.querySelector('#log')?.innerText || '') && !document.querySelector('#vif'), null, { timeout: 30000 });
   note('tâche planifiée : une nouvelle discussion part dans le projet, avec le message', vus.length > avT && JSON.stringify(vus.at(-1).b.messages).includes('Lancez les essais') && await p.isVisible('#atd'));
-  await p.keyboard.press(CT + '+,'); await p.click('.rwn [data-a="rg:taches"]'); await p.click('[data-a^="tacheon:"]'); note('tâche planifiée : en pause', /En pause/.test(await p.innerText('.tache')) && !/Prochain départ/.test(await p.innerText('.tache')));
-  await p.click('[data-a^="tachesup:"]'); note('tâche planifiée : supprimée', !await p.$('.tache')); await p.keyboard.press('Escape'); await attends(300);
+  await p.keyboard.press(CT + '+,'); await p.keyboard.press('Escape'); await attends(300); await p.click('nav.side [data-a="agents"]'); await p.click('[data-a^="tacheon:"]'); note('tâche planifiée : en pause', /En pause/.test(await p.innerText('.tache')) && !/Prochain départ/.test(await p.innerText('.tache')));
+  await p.click('.agp [data-a^="agpage:"]'); await p.click('[data-a^="tachesup:"]'); await attends(300); note('tâche planifiée : supprimée', !await p.$('.tache') && !!await p.$('.agp')); await p.click('[data-a="ecran:-1"]'); await attends(300);
   // Capture d'écran : l'ordinateur demande une fois, l'image se joint au message.
   const dem = (await a.evaluate(() => globalThis.demandes)).length;
   await p.keyboard.press(CT + '+Shift+x'); await p.waitForSelector('.caps button', { timeout: 15000 });
@@ -582,7 +587,7 @@ let lu = '', fait = false; process.stdin.on('end', () => process.exit(0)).on('da
     { const t = await p.getAttribute('nav.side [data-a="go:usage"]', 'title').catch(() => ''); note('menu : l’anneau dit la limite la plus entamée ' + t, /92 % de la limite de Claude Code/.test(t || '') && !!await p.$('nav.side .ann.plein')); await p.screenshot({ path: join(PHOTOS, 'menu-anneau.png') }); }
     if (!await p.$('#say')) { note('retour à la discussion ' + ici, false); } }
   await champ('code', 'clicmdclaude', 'outil-qui-nexiste-pas'); await p.fill('#say', 'Encore'); await p.click('[data-a="send"]'); await p.waitForFunction(() => /n’est plus sur cet ordinateur/.test(document.body.innerText) && !document.querySelector('#vif'), null, { timeout: 20000 }).catch(() => {});
-  note('abonnement : outil introuvable, dit clairement', /Claude Code n’est plus sur cet ordinateur, ou sa commande de lancement est fausse\. Touchez « Reconnecter »/.test(await corps()));
+  note('abonnement : outil introuvable, dit clairement ' + (await corps()).slice(-400).replace(/\s+/g, ' '), /Claude Code n’est plus sur cet ordinateur, ou sa commande de lancement est fausse\. Touchez « Reconnecter »/.test(await corps()));
   await page('code'); await p.click('[data-a="cliactive:claude"]'); await attends(300); await p.keyboard.press('Escape'); await attends(300);
   note('fournisseurs : Claude déconnecté, il quitte la liste des IA', !/^Claude$/m.test(await p.innerText('.say')));
   // Codex absent : Bob propose de l'installer, dit la commande, puis enchaîne.
@@ -630,16 +635,16 @@ let lu = '', fait = false; process.stdin.on('end', () => process.exit(0)).on('da
   REPONSES.claude.push({ status: 529 }, { status: 529 }, { status: 529 }, cl(texte('Réponse de l’IA de secours.'), 'end_turn')); await dire('Première demande');
   note('IA de secours : elle reprend la demande quand la première est en panne', /Réponse de l’IA de secours/.test(await corps()) && vus.at(-1).b.model === 'claude-haiku-5-5' && vus.at(-2).b.model === 'claude-opus-5-6');   // Claude est redemandé deux fois avant de céder
   note('IA de secours : l’IA choisie reste la même pour la suite', /Claude Opus 5\.6/.test(await p.innerText('.say')));
-  await page('convs'); await p.selectOption('[data-at="secours"]', ''); await p.click('.rwf .sc [data-a="rgatb:reprise"]'); await p.click('.rwf .sc [data-a="rgatb:suite"]'); await p.keyboard.press('Escape'); await attends(300);
+  await page('convs'); await p.selectOption('[data-at="secours"]', ''); await p.click('.rwf .sc [data-a="rgatb:reprise"]'); globalThis.proposee = 'Lance les essais du projet'; await p.keyboard.press('Escape'); await attends(300);
   await p.clock.install();
   REPONSES.claude.push({ status: 429 }, { status: 429 }, { status: 429 }); await p.fill('#say', 'Deuxième demande'); await p.click('[data-a="send"]'); await p.waitForFunction(() => /Bob réessaiera à/.test(document.body.innerText), null, { timeout: 30000 }).catch(() => {});
   note('limite atteinte : Bob dit quand il réessaie', /trop de demandes[^\n]*Bob réessaiera à \d/.test(await corps()));
-  REPONSES.claude.push(cl(texte('Réponse après la limite.'), 'end_turn'), cl(texte('Lance les essais du projet'), 'end_turn'));
-  await p.clock.fastForward(61000); await p.waitForFunction(() => /Réponse après la limite/.test(document.body.innerText) && !!document.querySelector('.sgs'), null, { timeout: 15000 }).catch(() => {});
+  REPONSES.claude.push(cl(texte('Réponse après la limite.'), 'end_turn'));
+  await p.clock.fastForward(61000); await p.waitForFunction(() => /Réponse après la limite/.test(document.body.innerText) && /Lance les essais/.test(document.querySelector('#say')?.placeholder), null, { timeout: 15000 }).catch(() => {});
   note('limite atteinte : la demande repart toute seule', /Réponse après la limite/.test(await corps()) && !/Bob réessaiera/.test(await corps()));
-  note('suite proposée sous la réponse', /Lance les essais du projet/.test(await p.innerText('.sgs').catch(() => '')));
-  await p.click('.sgs').catch(() => {}); note('suite proposée : un clic la met dans le message', await p.inputValue('#say') === 'Lance les essais du projet'); await p.fill('#say', '');
-  await page('convs'); await p.click('.rwf .sc [data-a="rgatb:suite"]'); await p.click('.rwf .sc [data-a="rgatb:compact"]'); await p.keyboard.press('Escape'); await attends(300);
+  note('réponse proposée : en gris dans le message vide', await p.getAttribute('#say', 'placeholder') === 'Lance les essais du projet' && await p.inputValue('#say') === '');
+  await p.focus('#say'); await p.keyboard.press('Tab'); note('réponse proposée : Tab la met dans le message, rien ne part', await p.inputValue('#say') === 'Lance les essais du projet' && !await p.$('#vif')); await p.fill('#say', ''); globalThis.proposee = '';
+  await page('convs'); await p.click('.rwf .sc [data-a="rgatb:compact"]'); await p.keyboard.press('Escape'); await attends(300);
   await champ('versions', 'revue', 'Cherche les fautes de sécurité');
   REPONSES.claude.push(cl(texte('Relu.'), 'end_turn', 900000)); await dire('Relis ce projet');
   note('consignes de relecture : envoyées quand on demande de relire', JSON.stringify(vus.at(-1).b.system).includes('Cherche les fautes de sécurité') && !JSON.stringify(vus.at(-3).b.system).includes('Cherche les fautes'));
