@@ -995,7 +995,7 @@ await etape('Working Bob : groupes, lien invité, fenêtre à part, pages des ou
 await etape('clé Mistral et limite de dépense : la fenêtre s’ouvre, un champ vide est expliqué', async () => {
   const { p, ctx, soucis } = await ouvrir({ avant: avant + ';' + compte });
   const agir = a => p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.querySelector('#app').append(b); b.click(); b.remove(); }, a);
-  await p.evaluate(async () => { const m = await import('./js/connexions.js'); m.poserCle('hf', ''); globalThis.hf0 = m.relie('hf'); m.poserCle('hf', 'jeton'); globalThis.hf1 = m.relie('hf'); m.delier('hf'); });
+  await p.evaluate(async () => { const m = await import('./js/connexions.js'); await m.poserCle('hf', ''); globalThis.hf0 = m.relie('hf'); await m.poserCle('hf', 'jeton'); globalThis.hf1 = m.relie('hf'); m.delier('hf'); });
   assert.deepEqual(await p.evaluate(() => [hf0, hf1]), [false, true], 'Hugging Face n’est relié qu’avec un compte');
   await agir('mistral'); await p.waitForSelector('#mk'); await toucher(p, 'shut');
   await agir('budget'); await p.waitForSelector('#bu');
