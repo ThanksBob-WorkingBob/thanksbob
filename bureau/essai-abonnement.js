@@ -82,7 +82,8 @@ await dire('Et la suite ?'); note('abonnement : la discussion reprend', /reprise
   note('commande : demandée dans une fenêtre de l’ordinateur, puis lancée', d.length === 1 && /veut lancer cette commande dans « essai »[\s\S]*node -p process.version/.test(d[0]) && (await log()).includes('Résultat : ' + process.version));
   await dire('commande'); note('commande : le même accord n’est pas redemandé', (await demandes()).length === d0 + 1);
   await repond(1); await dire('commande autre'); d = (await demandes()).slice(d0); await repond(0);
-  note('commande : refusée, l’outil le sait et rien n’est lancé', d.length === 2 && /Résultat : refus \(The person refused this command/.test(await log()) && !/Résultat : 42/.test(await log())); }
+  note('commande : refusée, l’outil le sait et rien n’est lancé', d.length === 2 && /Résultat : refus \(The person refused this command/.test(await log()) && !/Résultat : 42/.test(await log()));
+  await dire('commande essais'); note('essais : ceux que Claude Code lance donnent aussi leur ligne', /^1 essai sur 4 à corriger/.test(await p.$eval('.essv.ko', e => e.innerText).catch(() => ''))); }
 // Un outil qui n'est ni une lecture, ni une écriture, ni une commande : « Ne plus demander » vaut pour cet outil jusqu'à la fermeture, jamais pour une commande.
 { const d0 = (await demandes()).length; cartes.pause = true; await envoie('outil un'); await p.waitForSelector('.carteac label input', { timeout: 20000 });
   note('outil : la carte propose de ne plus demander pour lui', /Claude Code veut utiliser « mcp__notes__ajouter »/.test(await p.innerText('.carteac')) && /Ne plus demander pour « mcp__notes__ajouter », jusqu’à la fermeture de Working Bob/.test(await p.innerText('.carteac label'))); await photo('accord-outil');

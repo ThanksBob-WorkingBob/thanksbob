@@ -8,13 +8,18 @@ const etats = () => p.$$eval('.ft .avance li', l => l.map(x => x.dataset.e).join
 const teinte = s => p.$eval(`.ft .avance li[data-e=${s}] .avs`, e => getComputedStyle(e).color);
 
 // Une liste de trois étapes : la carte apparaît, suit la liste, et s'en va quand tout est fait.
-ia.lent = 1100; cartes.pause = true;
+ia.lent = 1500; cartes.pause = true;
 R.push(E('doing', 'todo', 'todo'), [['lire', { chemin: 'a.js' }]], E('done', 'doing', 'todo'), [['lancer', { commande: 'node -p 1' }]], E('done', 'done', 'doing'), E('done', 'done', 'done'), ['Tout est fait.']); await envoie('Ajoute un bouton Payer');
 note('la carte apparaît avec la liste', await sur('cvv') && /^3 étapes\s*$/.test(await tete()) && (await p.$$eval('.ft .avance li span', l => l.map(x => x.textContent))).join('|') === 'Lire le calcul du prix|Ajouter le bouton « Payer »|Lancer les essais');
 note('elle est au-dessus de la saisie', await p.evaluate(() => document.querySelector('.ft .avance').getBoundingClientRect().bottom <= document.querySelector('#say').getBoundingClientRect().top));
 note('l’outil est donné à l’IA comme un fait, sans rien lui demander', (() => { const o = vus[0].tools.find(x => x.name === 'etapes'); return !!o && /^Shows the person/.test(o.description) && !/\b(must|should|always|never)\b/i.test(o.description) && !/steps of the work/i.test(JSON.stringify(vus[0].system)); })());
 const violet = await teinte('c'), gris = await teinte('v'), encre = await p.$eval('.ft .avance li[data-e=c] span', e => getComputedStyle(e).color);
 note('l’étape en cours tourne, avec sa durée', await p.$eval('.ft .avance li[data-e=c] .avs', e => getComputedStyle(e).animationName) === 'tourne' && /\d\s*s/.test(await p.innerText('.ft .avance li[data-e=c] .avd')));
+const lueur = s => p.$eval(s, e => { const x = getComputedStyle(e); return { n: x.animationName, c: x.webkitBackgroundClip || x.backgroundClip, f: x.webkitTextFillColor, i: x.backgroundImage, l: e.getBoundingClientRect().width }; });
+{ const a = await lueur('.ft .avance li[data-e=c] span'), b = await lueur('.ft .avance li[data-e=v] span'), x0 = await p.$eval('.ft .avance li[data-e=c] span', e => getComputedStyle(e).backgroundPositionX); await attends(300);
+  const x1 = await p.$eval('.ft .avance li[data-e=c] span', e => getComputedStyle(e).backgroundPositionX).catch(() => ''), ligne = await p.$eval('.ft .avance li[data-e=c]', e => getComputedStyle(e).backgroundImage + getComputedStyle(e).backgroundColor).catch(() => 'nonergba(0, 0, 0, 0)');
+  note('une lueur violette glisse sur les mots de l’étape en cours, et sur eux seuls ' + x0 + ' ' + x1, a.n === 'lueur' && a.c === 'text' && a.f === 'rgba(0, 0, 0, 0)' && /183, 148, 255/.test(a.i) && x0 !== x1 && b.n === 'none' && b.i === 'none' && ligne === 'nonergba(0, 0, 0, 0)');
+  await p.emulateMedia({ reducedMotion: 'reduce' }); note('moins d’animations : elle ne bouge plus', (await lueur('.ft .avance li[data-e=c] span')).n === 'none'); await p.emulateMedia({ reducedMotion: null }); }
 note('une étape faite passe au vert, la suivante est en cours', await sur('fcv') && /3 étapes · 1 faite/.test(await tete())); const vert = await teinte('f'); await photo('etapes-cours');
 note('en attendant votre accord, l’étape le dit, en orange', await sur('fav') && /attend votre accord/.test(await p.innerText('.ft .avance li[data-e=a]')) && !!await p.$('.carteac')); const orange = await teinte('a'); await photo('etapes-accord');
 note('chaque état a sa couleur ' + [vert, violet, gris, orange].join(' '), new Set([vert, violet, gris, orange, encre]).size === 5);

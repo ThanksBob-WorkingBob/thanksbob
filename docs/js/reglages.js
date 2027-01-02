@@ -187,7 +187,7 @@ export function reglages(o) {
     raccprend(id) { prise.id = prise.id === id ? '' : id; draw(1); },
     raccremet(id) { const a = o.S().at; if (!a?.touches) return; if (id) delete a.touches[id]; if (!id || !Object.keys(a.touches).length) delete a.touches; prise.id = ''; draw(1); },
     rgremet() { dlg(`<h1 id="dt">${L`Rétablir les réglages ?`}</h1><p>${L`Les réglages de Working Bob reviennent comme au début. Vos dépôts, vos discussions et vos clés restent.`}</p>${btn('rgremetok', L`Rétablir`)}${fermerBtn()}`); },
-    rgremetok() { const a = o.S().at; if (a) for (const k of REMIS) delete a[k]; shut(); draw(1); o.atelier().retour(); o.atelier().taille(); toast(L`Réglages rétablis`); },
+    rgremetok() { const a = o.S().at; if (a) for (const k of REMIS) delete a[k]; shut(); draw(1); o.atelier().retour(); o.atelier().taille(); toast(L`Réglages rétablis`, 'ok'); },
     // Reporter une discussion : elle quitte le menu et revient à l'heure choisie (Paramètres, Archives, pour la reprendre avant).
     reporter(i, k) {
       const S = o.S(), c = S.chats.find(c => c.id == i), m = +S.at?.matin || 9; if (!c || o.occupe() === c.id) return;
@@ -200,12 +200,12 @@ export function reglages(o) {
     // Maintenance : les étapes de Bob (fichiers lus, commandes) quittent les discussions de plus de 30 jours.
     async licence(...f) {
       f = f.join(':'); if (!['atelier/LICENCES.txt', ...COMPOSANTS.map(x => x[3])].includes(f) || !f) return;
-      let t = ''; try { const r = await fetch(f); if (!r.ok) throw new Error('HTTP ' + r.status); t = await r.text(); } catch (e) { console.error(e); return toast(L`La licence n’a pas pu être lue. Vérifiez votre connexion.`); }
+      let t = ''; try { const r = await fetch(f); if (!r.ok) throw new Error('HTTP ' + r.status); t = await r.text(); } catch (e) { console.error(e); return toast(L`La licence n’a pas pu être lue. Vérifiez votre connexion.`, 'alerte'); }
       dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Licence`}</h1></div><pre class="lic" tabindex="0">${esc(t.slice(0, 400000))}</pre>`, 'feuille');
     },
     rgallege() {
       const n = o.alleger(30);
-      draw(1); toast(n ? L`${n} étapes retirées des anciennes discussions` : L`Rien à retirer : aucune discussion de plus de 30 jours ne garde d’étapes.`);
+      draw(1); toast(n ? L`${n} étapes retirées des anciennes discussions` : L`Rien à retirer : aucune discussion de plus de 30 jours ne garde d’étapes.`, n ? 'ok' : '');
     },
     // Une discussion s'archive avec celles qu'elle a ouvertes, et revient avec elles (`arm` : archivée avec sa mère).
     desarchive(i) { const c = o.S().chats.find(c => c.id == i); if (c) { c.ar = 0; delete c.arm; for (const f of o.S().chats) if (f.arm === c.id) { f.ar = 0; delete f.arm; } } draw(1); },
@@ -232,8 +232,8 @@ export function reglages(o) {
     async perrook() {
       shut(); let vu = 0; toast(L`Parakeet se télécharge. Vous pouvez continuer.`);
       const dire = () => { const e = document.querySelector('#perro'); if (e) e.innerHTML = etatPerro(); };
-      try { await o.parakeet(null, () => { if (Date.now() - vu > 400) { vu = Date.now(); dire(); } }); o.S().dic = 'parakeet'; toast(L`Parakeet est prêt`); }
-      catch (e) { console.error(e); toast(/HTTP|fetch|network|coupé/i.test(e.message) ? L`Le téléchargement s’est arrêté. Relancez-le : il reprendra où il en était.` : /quota|space/i.test(e.message) ? L`Il n’y a pas assez de place sur cet appareil pour Parakeet.` : L`Parakeet n’a pas pu s’installer sur cet appareil.`); }
+      try { await o.parakeet(null, () => { if (Date.now() - vu > 400) { vu = Date.now(); dire(); } }); o.S().dic = 'parakeet'; toast(L`Parakeet est prêt`, 'ok'); }
+      catch (e) { console.error(e); toast(/HTTP|fetch|network|coupé/i.test(e.message) ? L`Le téléchargement s’est arrêté. Relancez-le : il reprendra où il en était.` : /quota|space/i.test(e.message) ? L`Il n’y a pas assez de place sur cet appareil pour Parakeet.` : L`Parakeet n’a pas pu s’installer sur cet appareil.`, 'alerte'); }
       if (/^(par|rg)$/.test(o.S().v)) draw(1);
     },
     // ---------- La voix de Bob ----------
@@ -248,14 +248,14 @@ export function reglages(o) {
     },
     async vbok(l) {
       shut(); let vu = 0; prend1 = l; toast(L`La voix se télécharge. Vous pouvez continuer.`); const b = o.S().vb ||= {};
-      try { await o.voixBob.installer(l, () => { if (Date.now() - vu < 400) return; vu = Date.now(); const e = document.querySelector('#vb-' + l); if (e) e.innerHTML = etatVoix(l); }); b.q = 'ici'; toast(L`La voix est prête`); }
-      catch (e) { console.error(e); toast(/HTTP|fetch|network|coupé/i.test(e.message) ? L`Le téléchargement s’est arrêté. Relancez-le : il reprendra où il en était.` : /quota|space/i.test(e.message) ? L`Il n’y a pas assez de place sur cet appareil pour cette voix.` : L`La voix n’a pas pu s’installer sur cet appareil.`); }
+      try { await o.voixBob.installer(l, () => { if (Date.now() - vu < 400) return; vu = Date.now(); const e = document.querySelector('#vb-' + l); if (e) e.innerHTML = etatVoix(l); }); b.q = 'ici'; toast(L`La voix est prête`, 'ok'); }
+      catch (e) { console.error(e); toast(/HTTP|fetch|network|coupé/i.test(e.message) ? L`Le téléchargement s’est arrêté. Relancez-le : il reprendra où il en était.` : /quota|space/i.test(e.message) ? L`Il n’y a pas assez de place sur cet appareil pour cette voix.` : L`La voix n’a pas pu s’installer sur cet appareil.`, 'alerte'); }
       prend1 = ''; if (/^(par|rg)$/.test(o.S().v)) draw(1);
     },
     vbici(k) { (o.S().vb ||= {})[VOIX[k].l] = k; draw(1); X.essai(VOIX[k].l); },
     async vboter(l) {
       const c = await caches.open('bob-voix'); o.voixBob.fermer(); localStorage.removeItem('thanksbob-voix-' + l); for (const r of await c.keys()) if (r.url.startsWith(MODELES[l].racine)) await c.delete(r);
-      if (!posees().length && o.S().vb) o.S().vb.q = ''; draw(1); toast(L`Les voix sont supprimées de cet appareil.`);
+      if (!posees().length && o.S().vb) o.S().vb.q = ''; draw(1); toast(L`Les voix sont supprimées de cet appareil.`, 'ok');
     },
     vbcle(k, e = '') {
       const x = SERVICES[k];
@@ -275,7 +275,7 @@ export function reglages(o) {
       dlg(`${titre}${ici.length ? `<h2>${ici.every(x => x.l === '*') ? L`Voix qui parlent toutes les langues` : L`Voix natives · ${ln}`}</h2>${rangee(ici)}` : `<p>${k === 'elevenlabs' ? L`Aucune voix de votre compte n’a pour langue maternelle : ${ln}. Ajoutez-en une depuis la bibliothèque de voix d’ElevenLabs, elle apparaîtra ici.` : L`Aucune voix de ce compte n’a pour langue maternelle : ${ln}.`}</p>`}${pas.length ? `<h2>${L`Autres voix, avec leur accent`}</h2>${rangee(pas)}` : ''}${fermerBtn(L`Fermer`)}`);
     },
     vbprend(k, i) { const v = choixVoix[i]; if (!v) return; (o.S().vb ||= {})[k] = { id: v.id, n: v.n }; o.S().vb.q = k; shut(); draw(1); X.essai(); },
-    async perrooter() { localStorage.removeItem('thanksbob-parakeet'); if (o.S().dic === 'parakeet') o.S().dic = 'ici'; o.perroFin(); await caches.delete('bob-parakeet'); draw(1); toast(L`Parakeet est supprimé de cet appareil.`); },
+    async perrooter() { localStorage.removeItem('thanksbob-parakeet'); if (o.S().dic === 'parakeet') o.S().dic = 'ici'; o.perroFin(); await caches.delete('bob-parakeet'); draw(1); toast(L`Parakeet est supprimé de cet appareil.`, 'ok'); },
     /** La clé d'un fournisseur de dictée. Celles d'OpenAI, de Grok et d'OpenRouter servent aussi aux IA. */
     diccle(k, e = '') {
       const x = o.enligne[k];
@@ -291,7 +291,7 @@ export function reglages(o) {
     rgpause(v) { o.S().pause = +v; depuis = Date.now(); draw(1); },
     rggarde(v) { const p = moi(), S = o.S(), avant = p.garde, l = S.chats; p.garde = +v; const n = l.length - menage(S, p, o.occupe()); draw(1); if (n) toast(n > 1 ? L`${n} discussions effacées` : L`Une discussion effacée`, () => { o.S().chats = l; p.garde = avant; draw(1); }); },
     rgeff() { dlg(`<h1 id="dt">${L`Effacer vos discussions ?`}</h1><p>${o.synchro.active() ? L`Elles seront perdues, aussi sur vos autres appareils. Vos souvenirs restent.` : L`Elles seront perdues. Vos souvenirs restent.`}</p>${btn('rgeffok', L`Effacer`)}${fermerBtn()}`); },
-    rgeffok() { shut(); if (o.occupe()) return toast(L`Attendez la fin de la réponse.`); const S = o.S(); S.chats = S.chats.filter(c => c.who !== S.cur); S.conv = null; draw(1); toast(L`Discussions effacées`); },
+    rgeffok() { shut(); if (o.occupe()) return toast(L`Attendez la fin de la réponse.`); const S = o.S(); S.chats = S.chats.filter(c => c.who !== S.cur); S.conv = null; draw(1); toast(L`Discussions effacées`, 'ok'); },
     export() {
       const S = o.S(), p = moi(), a = document.createElement('a'), miens = S.mem.filter(m => m.who === S.cur);
       const donnees = {
@@ -335,7 +335,7 @@ export function reglages(o) {
         for (const t of souvenirs) S.mem.push({ id: o.nid(), who: S.cur, p: id, t });
       }
       const n = attente.discussions.length, k = attente.classeurs.length; attente = null; draw(1);
-      toast(n ? L`Discussions restaurées : ${n}` : k ? L`Classeurs restaurés : ${k}` : L`Souvenirs restaurés`);
+      toast(n ? L`Discussions restaurées : ${n}` : k ? L`Classeurs restaurés : ${k}` : L`Souvenirs restaurés`, 'ok');
     },
     voix() { const S = o.S(); dlg(`<h1 id="dt">${L`Voix`}</h1><div class="ex">${[['', L`Automatique`], ...voix().map(v => [v.voiceURI, v.name])].map(([u, n]) => `<button data-v="${esc(u)}" data-a="voixok" aria-pressed="${(S.vx || '') === u}">${esc(n)}</button>`).join('')}</div>${fermerBtn()}`); },
     voixok() { const b = document.activeElement?.dataset; o.S().vx = b?.v || ''; shut(); draw(1); X.essai(); },
@@ -343,7 +343,7 @@ export function reglages(o) {
     async parler_(l) {
       if (o.occupe()) return toast(L`Attendez la fin de la réponse.`); if (l === LANGUE && !MANQUE) return shut();
       const b = document.querySelector(`[data-a="parler_:${l}"]`), s = b?.querySelector('.soft'); if (b?.disabled) return; if (s) { b.disabled = true; s.textContent = L`Téléchargement…`; }
-      if (!await recevoir(l)) { if (s) { b.disabled = false; s.textContent = L`À télécharger, 0,2 Mo`; } return toast(L`Cette langue n’a pas pu être téléchargée. Vérifiez votre connexion à Internet.`); }
+      if (!await recevoir(l)) { if (s) { b.disabled = false; s.textContent = L`À télécharger, 0,2 Mo`; } return toast(L`Cette langue n’a pas pu être téléchargée. Vérifiez votre connexion à Internet.`, 'alerte'); }
       o.sauver().then(() => changerLangue(l));
     },
     /** Un exemple, dans la langue de la voix choisie. */

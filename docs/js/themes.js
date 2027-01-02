@@ -40,7 +40,7 @@ function gris(nom, clair, k) {
     '--dark': main, '--main': main, '--on': on, '--br': main, '--doux': sel, '--mot': mot, '--net': sel, '--netk': ink, ...etats(clair),
     '--c-mot': mot, '--c-texte': texte, '--c-note': soft, '--c-nombre': nombre, '--c-action': mot, '--c-type': texte, '--c-nom': ink, '--eteint': melange(bg, ink, .35) };
 }
-const etats = clair => clair ? { '--bad': '#a3160f', '--ok': '#0b5c33', '--plus': '#d3f1dc', '--moins': '#fbd9d5' } : { '--bad': '#ffa8a0', '--ok': '#8be8b3', '--plus': '#173f2a', '--moins': '#522124' };
+const etats = clair => clair ? { '--bad': '#a3160f', '--ok': '#0b5c33', '--plus': '#d3f1dc', '--moins': '#fbd9d5' } : { '--bad': '#ffa8a0', '--ok': '#8be8b3', '--plus': '#1b4a30', '--moins': '#5a2024' };
 
 /** Les couleurs d'un thème : { '--bg': '#…', … }. c : contraste, de 60 à 160 (100 au début). */
 export function palette(t, clair, c = 100) {
@@ -51,7 +51,7 @@ export function palette(t, clair, c = 100) {
     while (ecart(main, '#ffffff') < 4.6 && l > 20) main = hex(t, 85, --l);
     const mot = hex(t, 80, Math.max(18, l - 9));
     return { '--nuit': hex(t, 60, 99), '--bleu': main, '--bg': bg, '--card': hex(t, 60, 99), '--fill': hex(t, 45, 93), '--cote': hex(t, 45, 94), '--plat': hex(t, 45, 93), '--sel': hex(t, 60, 89), '--hit': hex(t, 60, 85), '--pill': alpha(main, .12),
-      '--ink': ink, '--soft': hex(t, 25, borne(26 - k * 22, 8, 40)), '--rule': alpha(main, borne(.25 + k * .3, .1, .6)), '--line': hex(t, 40, borne(48 - k * 20, 25, 60)), '--dark': main, '--main': main, '--on': '#ffffff', '--br': main, '--doux': hex(t, 70, 90), '--mot': mot, '--net': hex(t, 70, 90), '--netk': mot, ...etats(true),
+      '--ink': ink, '--soft': hex(t, 25, borne(26 - k * 22, 8, 40)), '--rule': alpha(main, borne(.25 + k * .3, .1, .6)), '--line': hex(t, 40, borne(48 - k * 20, 25, 60)), '--dark': main, '--main': main, '--on': '#ffffff', '--agit': main, '--agit2': main, '--suragit': '#ffffff', '--br': main, '--doux': hex(t, 70, 90), '--mot': mot, '--net': hex(t, 70, 90), '--netk': mot, ...etats(true),
       '--c-mot': hex(t, 85, 38), '--c-texte': hex((t + 150) % 360, 70, 30), '--c-note': hex(t, 15, 32), '--c-nombre': hex((t + 40) % 360, 70, 38), '--c-action': mot, '--c-type': hex((t + 330) % 360, 70, 36), '--c-nom': ink, '--eteint': hex(t, 25, 70) };
   }
   // Le bouton est assez foncé pour porter un texte blanc ; la teinte vive reste pour les petits signes.
@@ -59,7 +59,7 @@ export function palette(t, clair, c = 100) {
   let h = 22; while (ecart(hex(t, 52, h), '#ffffff') < 9.2 && h > 12) h--;                          // le survol reste assez sombre, même en vert
   const vif = hex(t, 100, 65), main = hex(t, 48, l), mot = hex(t, 100, 83);
   return { '--nuit': hex(t, 55, 10), '--bleu': vif, '--bg': hex(t, 55, 6), '--card': hex(t, 55, 10), '--fill': hex(t, 52, 14), '--cote': hex(t, 57, 5), '--plat': hex(t, 52, 14), '--sel': hex(t, 52, h - 3), '--hit': hex(t, 52, h), '--pill': alpha(hex(t, 100, 75), .12),
-    '--ink': ink, '--soft': hex(t, 35, borne(83 + k * 24, 60, 96)), '--rule': alpha(main, borne(.24 + k * .3, .1, .6)), '--line': hex(t, 50, borne(56 + k * 20, 40, 75)), '--dark': main, '--main': main, '--on': '#ffffff', '--br': main, '--doux': hex(t, 54, 18), '--mot': mot, '--net': hex(t, 54, 18), '--netk': mot, ...etats(false),
+    '--ink': ink, '--soft': hex(t, 35, borne(83 + k * 24, 60, 96)), '--rule': alpha(main, borne(.24 + k * .3, .1, .6)), '--line': hex(t, 50, borne(56 + k * 20, 40, 75)), '--dark': main, '--main': main, '--on': '#ffffff', '--agit': main, '--agit2': main, '--suragit': '#ffffff', '--br': main, '--doux': hex(t, 54, 18), '--mot': mot, '--net': hex(t, 54, 18), '--netk': mot, ...etats(false),
     '--c-mot': hex(t, 100, 75), '--c-texte': hex((t + 330) % 360, 100, 86), '--c-note': hex(t, 30, 74), '--c-nombre': hex((t + 28) % 360, 100, 86), '--c-action': mot, '--c-type': hex((t + 335) % 360, 100, 78), '--c-nom': ink, '--eteint': hex(t, 43, 29) };
 }
 /** Ce qu'il faut poser pour ces réglages : { clair, v }. Thème du début, sombre, contraste du début : rien. */

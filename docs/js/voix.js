@@ -116,7 +116,7 @@ export const voixWb = (o, E) => {
       if (prise !== p) return;
       const n = new AudioWorkletNode(p.son, 'micro'); n.port.onmessage = e => { if (prise === p) entendre(e.data); };
       p.son.createMediaStreamSource(flux).connect(n).connect(p.son.destination);   // sans la sortie, le fil du son s'arrête ; il n'y envoie que du silence
-      flux.getAudioTracks()[0].onended = () => { if (prise === p) { toast(L`Le micro n’est plus branché.`); arreter(); } };
+      flux.getAudioTracks()[0].onended = () => { if (prise === p) { toast(L`Le micro n’est plus branché.`, 'alerte'); arreter(); } };
     } catch (e) { fermer(); flux.getTracks().forEach(t => t.stop()); throw e; }
   };
   const entendre = bloc => {
@@ -149,7 +149,7 @@ export const voixWb = (o, E) => {
         if (m === 'appel') fil = f0; if (t0 !== tour) return;
       }
       if (m === 'yap') { if (t) { l.push(t); ecrire(t); } } else if (t) envoyer(t); else { pense = false; peindre(); }
-    }).catch(e => { if (t0 !== tour) return; console.error(e); if (e.message !== 'annule') toast(e.dit || L`La dictée n’a pas marché. Réessayez.`); arreter(true); tour++; }).finally(() => { reste--; });
+    }).catch(e => { if (t0 !== tour) return; console.error(e); if (e.message !== 'annule') toast(e.dit || L`La dictée n’a pas marché. Réessayez.`, 'alerte'); arreter(true); tour++; }).finally(() => { reste--; });
   };
   /** Ce qui est dit arrive au bout de ce qui est déjà écrit. Rien ne part : la personne relit et envoie. */
   const ecrire = t => {
@@ -161,7 +161,7 @@ export const voixWb = (o, E) => {
   const pret = async () => {
     const m = o.dicManque(); if (!m) return true;
     if (m !== 'installer') { toast(m); return false; }
-    try { await libre(); await o.dicter(new Float32Array(16000), undefined, true); toast(L`Bob est prêt à vous écouter.`); } catch (e) { if (e.message === 'annule') $('#toast').hidden = true; else { console.error(e); toast(e.dit || L`La dictée n’a pas marché. Réessayez.`); } }
+    try { await libre(); await o.dicter(new Float32Array(16000), undefined, true); toast(L`Bob est prêt à vous écouter.`, 'ok'); } catch (e) { if (e.message === 'annule') $('#toast').hidden = true; else { console.error(e); toast(e.dit || L`La dictée n’a pas marché. Réessayez.`, 'alerte'); } }
     return false;
   };
   const commencer = async m => {
@@ -174,7 +174,7 @@ export const voixWb = (o, E) => {
       if (barre.hidden) return arreter(true); peindre(); o.annoncer(m === 'appel' ? L`Bob vous écoute. Parlez, il répond quand vous vous arrêtez.` : L`Bob écoute. Parlez sans vous arrêter.`);
       // Une voix met un instant à se préparer : on la demande avant d'en avoir besoin.
       if (m === 'appel') o.voixBob.chauffer(); try { speechSynthesis.getVoices(); } catch {}
-    } catch (e) { console.error(e); fermer(); toast(o.ditMicro(e)); peindre(); } finally { ouvre = false; }
+    } catch (e) { console.error(e); fermer(); toast(o.ditMicro(e), 'alerte'); peindre(); } finally { ouvre = false; }
   };
   const arreter = panne => mode === 'appel' ? raccrocher() : mode === 'yap' ? finir(panne) : taire();
 

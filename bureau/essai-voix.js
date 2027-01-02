@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { repondeur } from './banc.js';
+import { petites } from '../docs/js/paroles.js';
 
 const ICI = import.meta.dirname, PHOTOS = join(ICI, 'sortie', 'photos'), ci = !!process.env.GITHUB_ACTIONS;
 mkdirSync(PHOTOS, { recursive: true });
@@ -147,7 +148,7 @@ await a.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setCont
 // Pendant la réponse, à toutes les largeurs : ni l'en-tête ni la ligne d'attente ne passent sous la barre. Et côte à côte, elle laisse le nom des discussions.
 await agir('go:home'); await attends(300); await p.click('.lieu [data-a="lieux"]'); await attends(300); await p.locator('#dlg button', { hasText: 'Sans dépôt' }).first().click(); await attends(400); lent = 6000; await p.fill('#say', 'Quel est le score ?'); await p.click('[data-a="send"]'); await p.waitForSelector('.fait');
 for (const l of [1100, 1300, 1536, 1690]) { await a.evaluate(({ BrowserWindow }, l) => BrowserWindow.getAllWindows()[0].setContentSize(l, 760), l); await attends(450); const x = await cadre('#vx'), f = await cadre('.fait'), h = await cadre('main .top'); note(`réponse en cours, ${l} px : rien sous la barre ` + JSON.stringify([x.y - h.b, f.x - x.d]), x.y >= h.b + 8 && f.x >= x.d + 11); }
-note('une question sans dépôt : Bob réfléchit, il n’écrit pas de code', /réfléchis/.test(await p.innerText('#etat'))); await p.screenshot({ path: join(PHOTOS, 'voix-reponse.png') }); lent = 0; await jusque(async () => !await p.$('.fait'));
+{ const t = await p.innerText('#etat'); note('une question sans dépôt : une petite phrase, qui ne parle pas de code : ' + t, petites(false, 'Claude Opus 5.6').includes(t) || /^Bob fait équipe avec /.test(t)); } await p.screenshot({ path: join(PHOTOS, 'voix-reponse.png') }); lent = 0; await jusque(async () => !await p.$('.fait'));
 // Sans dépôt, une question reçoit ce que l'IA répond d'elle-même : Working Bob ne lui impose ni personnage, ni style, ni format, et la suite part avec la discussion.
 { const der = t => JSON.parse(POSTES.findLast(x => x.includes(t)) || '{}'), sy = JSON.stringify(der('Quel est le score').system || '');
   note('une question sans dépôt : une réponse en mots, sans page', /Douze essais passent/.test(await p.innerText('#log')) && !await p.$('#log iframe.vue') && !await p.$('#log [data-a^="grand:"]') && !/Tu es Bob|UN SEUL fichier HTML|mots simples|phrases courtes|Vouvoie|Tutoie|Réponds en français/.test(sy) && /La personne écrit en français/.test(sy));
