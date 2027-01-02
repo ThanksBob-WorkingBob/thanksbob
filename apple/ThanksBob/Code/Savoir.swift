@@ -63,6 +63,8 @@ final class ServeursMac: NSObject, ASWebAuthenticationPresentationContextProvidi
     private func accesGoogle(_ s: ServeurMCP) -> Connexion? {
         guard let t = Trousseau.lire(Self.compte(s, "acces")), let a = try? JSONDecoder().decode(Connexion.self, from: Data(t.utf8)), let f = a.fin, f > Date() else { return nil }; return a
     }
+    /// De quoi lire la boîte d'un flux, si la personne l'a reliée il y a moins d'une heure.
+    func jeton(_ g: Google) -> String? { liste.first { Google($0) == g }.flatMap { accesGoogle($0)?.jeton } }
     private static func lireDrive(_ d: Data, _ n: String) async throws -> String {
         let u = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString), f = u.appending(path: n.replacingOccurrences(of: "/", with: "-")); defer { try? FileManager.default.removeItem(at: u) }
         do { try FileManager.default.createDirectory(at: u, withIntermediateDirectories: true); try d.write(to: f); return try await Document.lire(f, voit: false).texte } catch { throw Atelier.Panne("mcp", "This file format cannot be read.") }
@@ -237,9 +239,13 @@ extension Chantier {
         default:
             guard prepas[f.id] == nil, let y = serveurs.prets.first(where: { $0.nom == n && sert($0.s, f) }) else { return nil }
             note(Etape(.lance, "\(y.s.nom) : \(y.o.nom)"))
+            let publie = f.rg?[.publier] ?? .oui, lit = y.o.lecture == true; if !lit, publie == .jamais { throw Atelier.Panne(Self.interdit) }
+            // Ce que la personne vient de relire part une seule fois sans redemander, si rien d'autre ne part avec.
+            if !lit, accepte(f.id, y.o.nom, a) { return try Mcp.texte(try await serveurs.demander(y.s, "tools/call", ["name": .texte(y.o.nom), "arguments": a])) }
+            let exige = !lit && (publie == .demander || f.inc == true || f.etapeFlux == true)
             // Google : lire ne change rien. Un mail ou un rendez-vous attend toujours l'accord, avec son texte entier.
             if Google(y.s) != nil { if y.o.lecture != true { guard await demander(L("Laisser Bob utiliser \(y.s.nom) ?"), Self.dictee(a), oui: L("Autoriser"), fil: f.id, carte: true) else { return "The person refused. Do not ask again." } } }
-            else if y.s.libre != true, y.o.lecture != true { guard await demander(L("Laisser Bob utiliser \(y.s.nom) ?"), "\(y.o.nom)\n\n\(a.ecrit.prefix(3000))", oui: L("Autoriser"), fil: f.id, carte: true) else { return "The person refused. Do not ask again." } }
+            else if exige || y.s.libre != true && !lit { guard await demander(L("Laisser Bob utiliser \(y.s.nom) ?"), "\(y.o.nom)\n\n\(a.ecrit.prefix(3000))", oui: L("Autoriser"), fil: f.id, carte: true) else { return "The person refused. Do not ask again." } }
             return try Mcp.texte(try await serveurs.demander(y.s, "tools/call", ["name": .texte(y.o.nom), "arguments": a]))
         }
     }
@@ -294,20 +300,8 @@ extension Chantier {
 
     /// Regarde toutes les trente secondes si une demande doit partir. L'application doit être ouverte.
     func surveiller() async {
-        while !Task.isCancelled { partir(); entretenir(); try? await Task.sleep(for: souffle) }
+        while !Task.isCancelled { tourAgents(); entretenir(); try? await Task.sleep(for: souffle) }
     }
-    /// Un agent lancé tout de suite, sans changer son prochain départ.
-    func lancerTache(_ t: Tache) { guard !ias.isEmpty else { relier = .anthropic; return }; passage(t) { self.aller($0) } }
-    /// Un passage : sa discussion se range avec l'agent, dans un worktree neuf s'il l'a demandé.
-    private func passage(_ t: Tache, vers: @escaping (UUID) -> Void = { _ in }) {
-        guard let p = projet(t.projet), !ias.isEmpty else { return }
-        if t.copie == true, p.sans != true, p.loin == nil, p.copieDe == nil { Task { let r = await copies(t.titre, [p], base: nil); if let q = r.l[p.id].flatMap({ adopter($0) }) { partir(t, dans: q, vers) } else { annonce = L("« \(t.titre) » n’a pas pu créer son worktree.") } }; return }
-        partir(t, dans: p.id, vers)
-    }
-    private func partir(_ t: Tache, dans p: UUID, _ vers: (UUID) -> Void) {
-        var f = Fil(projet: p); f.tache = t.id; f.classeur = classeur(t.classeur)?.id; f.nom = t.titre; f.cree = Date(); f.modele = classeur(t.classeur)?.ia; donnees.fils.append(f); envoyer(t.demande, dans: f.id); annonce = L("Agent lancé : \(t.titre)"); vers(f.id)
-    }
-    func partir(_ d: Date = Date()) { for i in (donnees.taches ?? []).indices where donnees.taches![i].due(d) { let t = donnees.taches![i]; donnees.taches![i].partie(d); passage(t) } }
 
     // MARK: Reprendre un autre outil
 

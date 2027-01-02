@@ -60,7 +60,7 @@ extension Chantier {
     var depots: [Projet] { donnees.projets.reversed().filter { $0.copieDe == nil && $0.sans != true } }
     func attendent(_ l: [Fil]) -> Int { l.count { etat($0)?.attend == true } }
     /// Écrit-elle sans demander ? Jamais sur GitHub, ni quand c'est une autre discussion qui demande.
-    func direct(_ f: Fil) -> Bool { lieux(f).contains { $0.projet.loin != nil } || f.messages.last(where: \.deMoi)?.venu != nil ? false : f.essaiDe != nil ? enCopie(f) : acces(f) != .demande }
+    func direct(_ f: Fil) -> Bool { lieux(f).contains { $0.projet.loin != nil } || f.messages.last(where: \.deMoi)?.venu != nil ? false : f.essaiDe != nil ? enCopie(f) : ReglesAgent.ecritSeul(acces(classeur: f.classeur, projet(f.projet)) != .demande, f.rg) }
 
     // MARK: Créer, ranger, supprimer
 

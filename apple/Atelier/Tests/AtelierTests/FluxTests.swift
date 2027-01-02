@@ -76,4 +76,8 @@ final class FluxTests: XCTestCase {
             for a in d.b { for b in d.b where a.id < b.id { XCTAssertTrue(abs(a.x - b.x) >= 12 || abs(a.y - b.y) >= 6, "deux éléments se touchent") } }
         }
     }
+    func testSeRedemande() {
+        for o in ["delete_email", "deleteEvent", "refund-payment", "create_invoice", "cancel_order", "supprimer_fichier"] { XCTAssertTrue(FluxAgent.seRedemande(o), o) }
+        for o in ["envoyer_mail", "create_page", "display_list", "ajouter_rendez_vous"] { XCTAssertFalse(FluxAgent.seRedemande(o), o) }
+    }
 }

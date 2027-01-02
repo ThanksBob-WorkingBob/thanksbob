@@ -71,6 +71,10 @@ struct MessageCode: Codable, Identifiable, Hashable {
     var prepa: String?, prepaPar: String?
     /// Les étapes que l'IA a annoncées, telles que la réponse les a laissées.
     var avance: [EtapePlan]?
+    /// Pour un agent : la donnée jointe (une pull request, un mail), et ce qu'un lancement repris avait déjà fait.
+    var don: String?, dj: String?
+    /// Les discussions ouvertes pendant cette réponse.
+    var filles: [FilleVue]?
     struct Trouve: Codable, Hashable { var q: String, n: String, s: [Source] }
     struct Source: Codable, Hashable { var t: String, u: String, h: String }
 }
@@ -114,6 +118,10 @@ struct Fil: Codable, Identifiable, Hashable {
     var cree: Date?, ouverte: Date?
     /// La discussion d'où elle est partie.
     var branche: Origine?
+    /// Le lancement d'un agent et ses règles ; `inc` : la demande porte un texte écrit par des inconnus.
+    var lan: Lancement?, rg: ReglesAgent?, inc: Bool?
+    /// La discussion qui lui a confié un travail, celles qu'elle a ouvertes pendant sa réponse, le texte que la personne vient d'accepter, et si c'est l'élément d'un flux.
+    var mere: UUID?, filles: [FilleVue]?, okLu: String?, etapeFlux: Bool?
     var titre: String { nom ?? messages.first?.texte ?? L("Nouvelle discussion") }
 }
 
@@ -180,7 +188,7 @@ struct IA: Identifiable, Hashable {
 
 @MainActor @Observable
 final class Chantier {
-    enum Page: Hashable { case accueil, classeur(UUID), projets, github, outils, usage, reglages, fil(UUID) }
+    enum Page: Hashable { case accueil, classeur(UUID), projets, github, outils, usage, agents, reglages, fil(UUID) }
     enum Volet: Hashable { case fichiers, modifications, navigateur }
     struct Question: Identifiable { let id = UUID(); let titre: String, dit: String, oui: String, danger: Bool, fil: UUID?, rendre: (Bool) -> Void; var toujours: (String, () -> Void)? = nil; /// Montrée en carte au-dessus de la saisie, pas en fenêtre.
         var carte = false, /// Pourquoi une commande se demande.
@@ -210,6 +218,8 @@ final class Chantier {
         var avanceDe: Date?
         /// Une préparation : rien ne se fête et rien ne se redemande plus tard.
         @ObservationIgnored var prepa = false
+        /// Une panne qui peut passer toute seule : un lancement repart.
+        @ObservationIgnored var passe = false
         var enchaine = false; /// L'IA a trop de demandes : la suite repart seule plus tard.
         var dort = false; @ObservationIgnored var tache: Task<Void, Never>?
         /// Le dernier geste n'a pas marché.
@@ -218,7 +228,7 @@ final class Chantier {
 
     let etat: Etat
     var donnees: SauvegardeCode { didSet { if donnees != oldValue { garder(); if donnees.couleurs != oldValue.couleurs { TeinteMac.commun.poser(donnees.couleurs ?? Couleurs()) }; if donnees.confort != oldValue.confort { TeinteMac.commun.poser(aise) } } } }
-    var page = Page.accueil
+    var page = Page.accueil { didSet { if page != oldValue { montrerQuestion() } } }
     var partieOutils = OutilsVue.Partie.regles
     var rubrique = Rubrique.general
     /// Le panneau de droite prend toute la place, le temps de lire un fichier.
@@ -235,11 +245,13 @@ final class Chantier {
     var volet = Volet.fichiers
     /// Les questions passent l'une après l'autre : deux discussions peuvent en poser en même temps.
     private(set) var questions: [Question] = []
-    var question: Question? { questions.first }
+    /// Une fenêtre d'abord, puis la carte de la discussion ouverte. Celle d'un lancement ne se montre que chez lui et sur la page des agents.
+    var question: Question? { questions.first { !$0.carte } ?? questions.first { questionIci($0) } ?? questions.first { !questionAilleurs($0) } }
     /// Quand la demande du haut est arrivée : un clic déjà parti ne vaut pas accord.
     /// Un accord donné vaut pour la même commande dans le même dépôt, jusqu'à la fermeture.
     @ObservationIgnored var sures: Set<String> = []
     @ObservationIgnored private var questionVue = Date.distantPast
+    @ObservationIgnored private var questionMontree: UUID?
     var annonce: String? { didSet { defaire = nil } }
     /// Le bouton « Annuler » de l'annonce. À poser après elle.
     var defaire: (() -> Void)?
@@ -262,8 +274,12 @@ final class Chantier {
     var feuilleSkill: FeuilleSkill?
     @ObservationIgnored var reprendSkills = false
     /// L'agent en cours d'écriture, et la liste ouverte de partout.
-    var feuilleAgent: AgentNeuf?
-    var listeAgents = false
+    /// L'agent en cours d'écriture : le poser ouvre sa page.
+    var feuilleAgent: AgentNeuf? { didSet { if let a = feuilleAgent, a.id != oldValue?.id { ouvrirAgent(a) } } }
+    /// « Agents », demandé de n'importe où : la page s'ouvre, et ceci revient à faux.
+    var listeAgents = false { didSet { if listeAgents { listeAgents = false; ouvrirAgents() } } }
+    var vueAgents = VueAgents()
+    @ObservationIgnored let vieAgents = VieAgents()
     /// Les classeurs où l'IA cherche des instructions à proposer.
     var cherchent: Set<UUID> = []
     /// Entrer dans un classeur partagé avec un code.
@@ -512,6 +528,7 @@ final class Chantier {
     }
     func supprimer(_ id: UUID) {
         viderFile(id); arreter(id); cotes.removeAll { $0 == id }; Images.jeter(donnees.fils.first { $0.id == id }?.messages.flatMap { $0.images ?? [] } ?? [])
+        filleSupprimee(id)
         for e in donnees.fils where e.essaiDe == id { arreter(e.id); donnees.fils.removeAll { $0.id == e.id } }
         if page == .fil(id) { page = .accueil }
         donnees.fils.removeAll { $0.id == id }
@@ -684,7 +701,7 @@ final class Chantier {
             // Le service refuse lui-même ce qui montrerait un secret, à tous les niveaux d'accès.
             let avis: Accords.Avis = try await Liaison.commune.faire(.avis("Bash", (["command": .texte(c)] as J).ecrit, [dossier], false, false, true))
             if case .non(let m) = avis { throw Atelier.Panne(m) }; guard case .commande(_, let v, let r) = avis else { return nil }
-            vraie = v; let f = filDe(fil), p = projet(f?.projet) ?? donnees.projets.first { $0.chemin == dossier }
+            vraie = v; let f = filDe(fil); if case .non(let m) = ReglesAgent.trancher(f?.rg, c, r) { throw Atelier.Panne(m) }; let p = projet(f?.projet) ?? donnees.projets.first { $0.chemin == dossier }
             guard await laisserLancer(L("Bob veut lancer cette commande dans « \((dossier as NSString).lastPathComponent) »."), c, vraie: v, r, f.map { acces($0) } ?? acces(classeur: nil, p), dans: p, dossier: dossier, fil: fil) else { return nil }
         }
         let k = Commande(c, deBob); commandes.append(k); if commandes.count > 60 { commandes.removeFirst() }
@@ -733,16 +750,18 @@ final class Chantier {
 
     // MARK: Dire et demander
 
-    func demander(_ titre: String, _ dit: String, oui: String, danger: Bool = false, fil: UUID? = nil, carte: Bool = false, _ f: @escaping (Bool) -> Void) { if questions.isEmpty { questionVue = Date() }; questions.append(Question(titre: titre, dit: dit, oui: oui, danger: danger, fil: fil, rendre: f, carte: carte)); Alerte.commune.dire(L("Bob a besoin de vous"), titre, fil) }
+    func demander(_ titre: String, _ dit: String, oui: String, danger: Bool = false, fil: UUID? = nil, carte: Bool = false, _ f: @escaping (Bool) -> Void) { questions.append(Question(titre: titre, dit: dit, oui: oui, danger: danger, fil: fil, rendre: carte ? attendreLan(fil, dit.isEmpty ? titre : dit, f) : f, carte: carte)); montrerQuestion(); Alerte.commune.dire(L("Bob a besoin de vous"), titre, fil) }
     /// Avec un troisième choix, qui accepte et se retient. `pourquoi` : la raison de la demande.
     func demander(_ titre: String, _ dit: String, oui: String, toujours: String?, pourquoi: String? = nil, fil: UUID? = nil, carte: Bool = false) async -> (Bool, Bool) {
         var retenu = false; let r = await withCheckedContinuation { c in demander(titre, dit, oui: oui, fil: fil, carte: carte) { c.resume(returning: $0) }; if let i = questions.indices.last { questions[i].pourquoi = pourquoi; if let toujours { questions[i].toujours = (toujours, { retenu = true; self.repondre(true) }) } } }; return (r, retenu)
     }
     func demander(_ titre: String, _ dit: String, oui: String, fil: UUID? = nil, carte: Bool = false) async -> Bool { await withCheckedContinuation { c in demander(titre, dit, oui: oui, fil: fil, carte: carte) { c.resume(returning: $0) } } }
     /// Une discussion s'arrête : ses questions n'attendent plus de réponse.
-    func taire(_ id: UUID) { let l = questions.filter { $0.fil == id }; questions.removeAll { $0.fil == id }; if !l.isEmpty { questionVue = Date() }; l.forEach { $0.rendre(false) } }
+    func taire(_ id: UUID) { let l = questions.filter { $0.fil == id }; questions.removeAll { $0.fil == id }; montrerQuestion(); l.forEach { $0.rendre(false) } }
     /// Chaque question reçoit une seule réponse.
-    func repondre(_ oui: Bool) { guard !questions.isEmpty else { return }; questionVue = Date(); questions.removeFirst().rendre(oui) }
+    func repondre(_ oui: Bool) { guard let n = question?.id, let i = questions.firstIndex(where: { $0.id == n }) else { return }; let q = questions.remove(at: i); montrerQuestion(); q.rendre(oui) }
+    /// Une autre question vient de prendre la place : la carte ne répond pas à un clic déjà parti.
+    private func montrerQuestion() { let n = question?.id; if n != questionMontree { questionMontree = n; questionVue = Date() } }
     /// La réponse donnée sur la carte. Seul un clic ou une touche de la personne arrive ici : ni la voix, ni l'IA.
     func repondreCarte(_ oui: Bool, toujours: Bool = false) {
         if let e = NSApp.currentEvent, e.type == .keyDown, e.isARepeat { return }

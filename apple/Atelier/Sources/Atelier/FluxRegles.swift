@@ -191,6 +191,9 @@ public struct FluxAgent: Codable, Hashable, Sendable {
         guard let s = Unicode.Scalar(u) else { return true }; if "@._%+-".unicodeScalars.contains(s) { return true }
         switch s.properties.generalCategory { case .uppercaseLetter, .lowercaseLetter, .titlecaseLetter, .modifierLetter, .otherLetter, .decimalNumber, .letterNumber, .otherNumber: return true; default: return false }
     }
+    private static let grave = R(#"(^|[^a-z])(delete|remove|destroy|erase|trash|purge|drop|archive|unpublish|cancel|void|supprimer?|effacer?|annuler?|pay|payment|payout|refund|charge|transfer|purchase|checkout|invoice|subscription|payer|rembourser?)s?(?![a-z])"#), chameau = R("([a-z0-9])([A-Z])", []), tirets = R(#"[_\-./]+"#)
+    /// Une action qui efface ou qui touche à l'argent se redemande toujours, même si la personne vient d'en lire le texte.
+    public static func seRedemande(_ outil: String) -> Bool { grave.trouve(tirets.remplacer(chameau.remplacer(outil, par: "$1 $2"), par: " ")) }
     /// La personne vient de lire et d'accepter `ok`. Cette action n'envoie-t-elle que ce qu'elle a lu ? Chaque texte doit s'y trouver mot pour mot ; tout nombre, toute adresse aussi. Au moindre doute, elle est redemandée.
     public static func couvert(_ args: J, _ ok: String?) -> Bool {
         let T = NSString(string: lisse(ok ?? "")); if T.length == 0 { return false }; var vu = 0

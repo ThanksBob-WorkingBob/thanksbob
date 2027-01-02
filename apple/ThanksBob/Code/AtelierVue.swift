@@ -26,7 +26,7 @@ struct AtelierVue: View {
         }
         .modifier(FenetresConfort()).navigationTitle(c.aise.titrefil == true ? c.fil?.titre ?? "Working Bob" : "Working Bob")
         .sheet(item: $c.feuilleClasseur) { FeuillesClasseur(f: $0) }.sheet(isPresented: $c.rejoindre) { RejoindreVue() }
-        .sheet(item: $c.feuilleSkill) { FeuillesSkill(f: $0) }.sheet(item: $c.feuilleAgent) { AgentVue(a: $0) }.sheet(isPresented: $c.listeAgents) { ListeAgents() }
+        .sheet(item: $c.feuilleSkill) { FeuillesSkill(f: $0) }
         .sheet(item: $c.relecture) { RelectureVue(r: $0) }
         .sheet(item: $c.retour) { RetourVue(r: $0) }
         .sheet(isPresented: $c.concours) { ConcoursVue() }
@@ -108,6 +108,7 @@ struct AtelierVue: View {
         case .github: GitHubVue()
         case .outils: OutilsVue()
         case .usage: Utilisation()
+        case .agents: PageAgents()
         case .reglages: ReglagesWB(c: c)
         case .fil:
             if let f = c.fil {
@@ -144,7 +145,7 @@ private struct Cote: View {
             HStack { Image(systemName: "magnifyingglass").foregroundStyle(Palette.doux); TextField(L("Rechercher"), text: $cherche).textFieldStyle(.plain).vise("menu") }.font(.wb(size: 13.5)).padding(.horizontal, 10).frame(height: 34).background(Palette.touche.opacity(0.7), in: .capsule).repere(.recherche).padding(.bottom, 2)
             TeteMenu().padding(.bottom, 2)
             LigneMenu("square.and.pencil", L("Nouvelle discussion"), choisie: c.page == .accueil) { if let k = c.portee { Task { await c.nouvelleDans(k.id) } } else { c.accueillir() } }
-            LigneMenu("clock", L("Agents")) { c.listeAgents = true }.repere(.agents)
+            LigneMenu("clock", L("Agents"), choisie: c.page == .agents) { c.listeAgents = true }.repere(.agents)
             let non = c.aise.sansnav ?? []
             if !non.contains("dossier") { LigneMenu("plus", L("Ouvrir un dossier")) { c.ouvrirDossier() } }
             if !non.contains("projets") { LigneMenu("shippingbox", L("Dépôts"), choisie: c.page == .projets) { c.page = .projets } }
@@ -270,6 +271,7 @@ struct FilVue: View {
             ScrollViewReader { s in ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     if fil.messages.isEmpty { debut }
+                    if fil.mere != nil { MereVue(f: fil) }
                     ForEach(fil.messages) { m in if m.deMoi { demande(m).id(m.id).onScrollVisibilityChange(threshold: 0.01) { voir(m.id, $0) }; if let t = m.prepa { PrepareVue(t: t, ia: m.prepaPar).padding(.top, m.points != nil && !ici ? 8 : -8) } } else { ReponseVue(fil: fil, m: m, derniere: m.id == fil.messages.last?.id).padding(6).background(vise == m.id ? Palette.accent.opacity(0.14) : .clear, in: .rect(cornerRadius: 12, style: .continuous)).padding(-6).id(m.id).onScrollVisibilityChange(threshold: 0.01) { voir(m.id, $0) } }; if let o = fil.branche, o.apres == m.id { OrigineVue(o: o) } }
                     // La réponse est là : elle ne se montre pas une deuxième fois pendant que les fichiers se relisent.
                     if let k = c.cours[fil.id], k.prevu == nil || fil.messages.last?.deMoi != false { enCours(k) }
@@ -324,6 +326,7 @@ struct FilVue: View {
             HStack(spacing: 10) { Katana(); VStack(alignment: .leading, spacing: 2) { Text(L("Je réfléchis…")); if let p = k.prevu { Text(p.ia + (p.choix.map { " · Auto · " + Auto.niveaux[$0.n] } ?? "")).font(.callout).foregroundStyle(Palette.doux) } } }
             if c.aise.etapes != "zen" { ForEach(Array(k.gestes.filter { c.aise.etapes != "rate" || $0.rate == true }.enumerated()), id: \.offset) { _, e in EtapeVue(e: e) } }
             if !k.direct.isEmpty { TexteIA(t: Agents.sans(k.direct)) }
+            if let l = fil.filles { FillesVue(l: l, mere: fil.id) }
         }
     }
 }
@@ -448,6 +451,7 @@ private struct ReponseVue: View {
             if m.lot != nil { LotVue(m: m) }
             if m.travaux != nil { TravauxVue(fil: fil.id, m: m) }
             if m.agents != nil { AgentsCarte(f: fil, m: m) }
+            if let l = m.filles { FillesVue(l: l, mere: fil.id) }
             if m.plan == true, derniere, !c.occupe(fil.id) { PlanVue(fil: fil.id, m: m) }
             if etroit, m.suite == .ecrit || m.suite == .annule { HStack(spacing: 8) { suite }.font(.wb(size: 12)) }
             HStack(spacing: 8) {

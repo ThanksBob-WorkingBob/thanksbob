@@ -16,7 +16,7 @@ struct CarteAccord: View {
         VStack(alignment: .leading, spacing: 11) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(q.titre).fontWeight(.semibold).fixedSize(horizontal: false, vertical: true)
-                if c.questions.count > 1 { Text(L("1 sur \(String(c.questions.count))")).font(.wb(size: 12)).foregroundStyle(Palette.doux) }
+                if c.questionsVues > 1 { Text(L("1 sur \(String(c.questionsVues))")).font(.wb(size: 12)).foregroundStyle(Palette.doux) }
                 Spacer(minLength: 0)
                 Bouton("xmark", L("Refuser")) { c.repondreCarte(false) }
             }
