@@ -13,7 +13,7 @@ struct DessinFlux {
 }
 /// Ce que l'écran d'un flux retient : ce qui est choisi, la vue, les gestes en cours, et de quoi annuler.
 @MainActor @Observable final class EcranFlux {
-    struct Menu: Equatable { var x: Double, y: Double, fleche: String?, ou: PointFlux? }
+    struct Menu: Equatable { var x: Double, y: Double, fleche: String? = nil, ou: PointFlux? = nil }
     struct Glisse: Equatable { var b: Int, x: Int, y: Int }
     enum Geste { case bloc(Int, Int, Int), tire(Int), fleche(String), toile(Double, Double) }
     var qui: UUID?; var sel = 0; var fleche: String?; var hist: [ReglagesAgent] = []; var menu: Menu?; var neuf = false; var dire = false
@@ -25,7 +25,7 @@ struct DessinFlux {
     @ObservationIgnored var champ = ""
     @ObservationIgnored var souris: CGPoint?
     @ObservationIgnored var guet: Any?
-    @ObservationIgnored private var memo: (d: FluxAgent, r: Tache.Rythme, v: DessinFlux)?
+    @ObservationIgnored private var memo: (d: FluxAgent, r: Tache.Rythme, v: DessinFlux)? = nil
 
     func ouvrir(_ id: UUID?) { guard qui != id else { return }; qui = id; choisir(); hist = []; menu = nil; glisse = nil; geste = nil; fil = nil; taille = .zero }
     func choisir(_ b: Int = 0, fleche f: String? = nil) { sel = b; fleche = f; champ = "" }

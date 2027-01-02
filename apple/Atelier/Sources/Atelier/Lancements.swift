@@ -7,7 +7,7 @@ public struct Lancement: Codable, Hashable, Sendable, Identifiable {
     public enum Etat: String, Codable, Sendable { case cours, attend, ok, rate, stop, tard }
     public enum Depart: String, Codable, Sendable { case main, heure, pr, mail, suite }
     /// Une discussion ouverte pendant une étape : sa barre se montre sous la sienne.
-    public struct Sous: Codable, Hashable, Sendable { public var n: String, de: Date, a: Date?; public init(n: String, de: Date, a: Date? = nil) { self.n = n; self.de = de; self.a = a } }
+    public struct Sous: Codable, Hashable, Sendable { public var n: String, de: Date, a: Date? = nil; public init(n: String, de: Date, a: Date? = nil) { self.n = n; self.de = de; self.a = a } }
     public struct Pas: Codable, Hashable, Sendable, Identifiable {
         /// `fait` : passée, sans qu'on sache si elle a réussi (Claude Code et Codex ne le disent pas) ; `coupe` : interrompue.
         public enum Etat: String, Codable, Sendable { case cours, attend, ok, rate, fait, coupe }
@@ -25,7 +25,7 @@ public struct Lancement: Codable, Hashable, Sendable, Identifiable {
         /// Le dossier de la commande ; `sans` : ce n'est pas une commande, rien ne se repose tel quel.
         public var p: String?, sans: Bool?
     }
-    public struct Origine: Codable, Hashable, Sendable { public var c: UUID, n: String, k: String?; public init(c: UUID, n: String, k: String?) { self.c = c; self.n = n; self.k = k } }
+    public struct Origine: Codable, Hashable, Sendable { public var c: UUID, n: String, k: String? = nil; public init(c: UUID, n: String, k: String?) { self.c = c; self.n = n; self.k = k } }
 
     public var id = UUID(), ag: UUID?, v = 1, par = Depart.main
     /// Ce qui le distingue : « Pull request 12 », l'objet d'un mail.
@@ -121,7 +121,7 @@ public struct Lancement: Codable, Hashable, Sendable, Identifiable {
     }
 }
 public struct LigneLancement: Codable, Hashable, Sendable, Identifiable {
-    public var id: UUID, c: UUID?, v: Int, par: Lancement.Depart, q: String?, de: Date, a: Date?, e: Lancement.Etat, m: String?, jq: Date?, acc: Date?
+    public var id: UUID, c: UUID? = nil, v: Int, par: Lancement.Depart, q: String? = nil, de: Date, a: Date? = nil, e: Lancement.Etat, m: String? = nil, jq: Date? = nil, acc: Date? = nil
     public init(id: UUID = UUID(), c: UUID?, v: Int, par: Lancement.Depart, q: String?, de: Date, a: Date?, e: Lancement.Etat, m: String?, jq: Date? = nil, acc: Date? = nil) { self.id = id; self.c = c; self.v = v; self.par = par; self.q = q; self.de = de; self.a = a; self.e = e; self.m = m; self.jq = jq; self.acc = acc }
     public static func ranger(_ l: [LigneLancement]?, _ x: LigneLancement) -> [LigneLancement] { Array(((l ?? []).filter { $0.id != x.id } + [x]).sorted { $0.de < $1.de }.suffix(Lancement.gardes)) }
     /// Les huit derniers, du plus ancien au plus récent.

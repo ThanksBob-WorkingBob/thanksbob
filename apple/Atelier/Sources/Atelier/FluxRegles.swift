@@ -17,7 +17,7 @@ public struct FluxAgent: Codable, Hashable, Sendable {
     }
     /// De `a` vers `b`, dans le cas `t`. `n` : les retours permis.
     public struct Fleche: Codable, Hashable, Sendable, Identifiable {
-        public var a: Int, b: Int, k: Sorte?, t: String?, n: Int?
+        public var a: Int, b: Int, k: Sorte? = nil, t: String? = nil, n: Int? = nil
         public var id: String { "\(a)>\(b)" }
         public init(a: Int, b: Int) { self.a = a; self.b = b }
     }
@@ -244,9 +244,9 @@ public struct FluxAgent: Codable, Hashable, Sendable {
 }
 /// Où en est un lancement : qui a quoi en main, les retours faits, ce qui est sorti.
 public struct MarcheFlux: Codable, Hashable, Sendable {
-    public struct Recu: Codable, Hashable, Sendable { public var n: String, t: String, ret: Bool? }
+    public struct Recu: Codable, Hashable, Sendable { public var n: String, t: String, ret: Bool? = nil }
     /// `ok` : le texte que la personne vient d'accepter.
-    public struct Jeton: Codable, Hashable, Sendable { public var b: Int, r: [Recu], ok: String? }
+    public struct Jeton: Codable, Hashable, Sendable { public var b: Int, r: [Recu], ok: String? = nil }
     public struct Sortie: Codable, Hashable, Sendable { public var n: String, t: String }
     public var at: [Jeton] = [], tours: [String: Int] = [:], pas = 0, sorties: [Sortie] = []
     /// Jusqu'à quand un élément attend ; les actions commencées, peut-être déjà parties.
@@ -255,6 +255,6 @@ public struct MarcheFlux: Codable, Hashable, Sendable {
 }
 /// Le schéma d'un lancement, tel qu'il était au départ, et où il en est. `vif` : ce que fait chaque élément en ce moment.
 public struct FluxParti: Codable, Hashable, Sendable {
-    public var n: String, d: FluxAgent, st: MarcheFlux, don: String?, tete: String?, vif: [String: String]?
+    public var n: String, d: FluxAgent, st: MarcheFlux, don: String? = nil, tete: String? = nil, vif: [String: String]? = nil
     public init(n: String, d: FluxAgent, don: String? = nil, tete: String? = nil) { self.n = n; self.d = d; st = d.partir(); self.don = don; self.tete = tete }
 }

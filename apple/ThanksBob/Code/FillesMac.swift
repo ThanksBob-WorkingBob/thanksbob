@@ -6,7 +6,7 @@ import SwiftUI
 // Trois à la fois au plus, un seul niveau. Celle qui modifie des fichiers a son worktree. Arrêter la mère arrête ses filles ; chacune s'arrête aussi seule.
 
 /// Une discussion ouverte, telle que la réponse la montre. `f` : combien de fichiers elle a changés.
-struct FilleVue: Codable, Hashable, Identifiable { var id: UUID, t: String, de: Date, a: Date?, e: Lancement.Etat?, f: Int? }
+struct FilleVue: Codable, Hashable, Identifiable { var id: UUID, t: String, de: Date, a: Date? = nil, e: Lancement.Etat? = nil, f: Int? = nil }
 /// Ce qu'une discussion rend à celle qui l'attend : sa réponse telle quelle pour un flux, `texte` pour une IA.
 struct RenduFille { var t = "", rate = false, stop = false, c: UUID?, texte = "" }
 

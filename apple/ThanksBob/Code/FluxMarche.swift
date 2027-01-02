@@ -103,7 +103,7 @@ extension Chantier {
         }
         let C = b.k == .ag ? x.d.cas(filDe(id)?.lan?.fx?.st ?? x.st, b.id) : []; var p = Filles.Part(t: b.n, m: FluxAgent.demande(x.n, b, j) + (C.isEmpty ? "" : FluxAgent.question(C)), e: b.e == true)
         p.ici = true; p.ia = b.ia; p.applis = b.k == .app ? [b.app ?? ""] : b.aps ?? []; p.don = x.don; p.ok = j.ok; var e = 0; noterLan(id) { e = $0.ouvrir(b.k == .app ? "action" : "agent", b.n) }; let i = e
-        var r: RenduFille, choix: (t: String, c: [Int])?
+        var r: RenduFille, choix: (t: String, c: [Int])? = nil
         do {
             r = try await etapeDe(id, p); choix = C.isEmpty ? nil : FluxAgent.lireChoix(r.t, C.count)
             if !C.isEmpty, choix == nil, !r.rate, !r.stop {

@@ -25,7 +25,7 @@ public struct ReglagesAgent: Codable, Hashable, Sendable {
 }
 public struct VersionAgent: Codable, Hashable, Sendable, Identifiable {
     /// `de` : la version reprise.
-    public var v: Int, le: Date, de: Int?, x: ReglagesAgent
+    public var v: Int, le: Date, de: Int? = nil, x: ReglagesAgent
     public var id: Int { v }
 }
 
