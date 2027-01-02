@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { site, ia } from './serveurs.mjs';
+import { site, ia, estSuite, sansSuite } from './serveurs.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const PORT = +process.env.PORT_ESSAI || 8770, IA = PORT + 1, ICI = `http://127.0.0.1:${PORT}/`;
@@ -16,6 +16,7 @@ async function ouvrir(o = {}) {
   const ctx = o.ctx || await nav.newContext({ viewport: o.tel ? { width: 390, height: 844 } : { width: 1440, height: 900 }, isMobile: !!o.tel, hasTouch: !!o.tel, serviceWorkers: o.sw ? 'allow' : 'block', locale: o.langue || 'fr-FR', permissions: ['clipboard-read', 'clipboard-write'] });
   await ctx.route(u => !['127.0.0.1', 'localhost'].includes(new URL(u).hostname), r => r.abort());
   if (o.routes) await o.routes(ctx);
+  await ctx.route(u => !['127.0.0.1', 'localhost'].includes(new URL(u).hostname), r => estSuite(r.request().postData()) ? sansSuite(r) : r.fallback());
   const p = await ctx.newPage(), soucis = [];
   p.on('pageerror', e => soucis.push('erreur : ' + e.message));
   p.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/ERR_FAILED|net::|Failed to fetch|supabase|GL Driver|default-src 'none'|img-src data: blob:|Refused to (connect|load)|Fetch API cannot load|CSP (img-src|connect-src|default-src)/.test(t)) soucis.push('console : ' + t.slice(0, 300)); });
@@ -37,10 +38,13 @@ async function relierServeur(p) {
 async function dire(p, t) { await p.fill('#say', t); await p.keyboard.press('Enter'); await p.waitForSelector('#vif', { state: 'detached', timeout: 20000 }); await pause(400); }
 
 // ETAPES=mot : seulement les étapes dont le nom contient ce mot, pour chercher une panne.
+// PARTIE=1/3 : une étape sur trois, à partir de la première. Les trois parties ensemble font tout ; chacune tient en quelques minutes.
+const [PART, PARTS] = (process.env.PARTIE || '1/1').split('/').map(Number); let rang = 0, faites = 0;
+if (!(PART >= 1 && PART <= PARTS)) throw new Error('PARTIE s’écrit 1/3, 2/3 ou 3/3.');
 // Le navigateur d'essai montre les écrans de l'application sans l'ordinateur derrière : ce qui demande l'ordinateur s'essaie dans bureau/.
 async function etape(nom, f) {
-  if (process.env.ETAPES && !new RegExp(process.env.ETAPES, 'i').test(nom)) return;
-  try { await f(); console.log('ok   ' + nom); }
+  if (process.env.ETAPES && !new RegExp(process.env.ETAPES, 'i').test(nom) || rang++ % PARTS !== PART - 1) return;
+  faites++; try { await f(); console.log('ok   ' + nom); }
   catch (e) { rates++; console.log('RATÉ ' + nom + '\n     ' + String(e.message).split('\n').slice(0, 6).join('\n     ')); }
 }
 // État de départ : profil prêt, serveur d'IA factice choisi, mode sans compte accepté.
@@ -1659,5 +1663,5 @@ await etape('dictée du navigateur : quand elle ne marche pas, celle de l’appa
 });
 
 await nav.close(); serveur.close(); faux.s.close();
-console.log(rates ? `\n${rates} essai(s) raté(s)` : '\nTous les essais passent.');
+console.log(rates ? `\n${rates} essai(s) raté(s)` : `\n${PARTS > 1 ? `Partie ${PART} sur ${PARTS} : ses ${faites} essais passent.` : 'Tous les essais passent.'}`);
 process.exit(rates ? 1 : 0);
