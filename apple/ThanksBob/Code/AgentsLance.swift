@@ -256,7 +256,7 @@ extension Chantier {
     }
     private func dernier(_ r: ReglagesAgent) async throws -> DepartAgent {
         if r.rythme == .mail {
-            guard let j = serveurs.jeton(.gmail) else { throw Atelier.Panne("relier", L("Reliez de nouveau Gmail, puis relancez ce flux.")) }
+            guard let j = await serveurs.jeton(.gmail) else { throw Atelier.Panne("relier", L("Reliez de nouveau Gmail, puis relancez ce flux.")) }
             guard let m = try await Google.dernierMail(mots: r.mots ?? "", jeton: j, envoyer: serveurs.envoi) else { throw Atelier.Panne("rien", L("Aucun mail ne correspond pour l’instant.")) }; return duMail(m)
         }
         guard let n = try await github.client().ouvertes(r.depot ?? "").map({ $0.n }).max() else { throw Atelier.Panne("rien", L("Aucune pull request n’est ouverte dans ce dépôt.")) }; return try await duPr(r, n).x
@@ -276,12 +276,13 @@ extension Chantier {
     private func voirMails() {
         let l = (donnees.taches ?? []).filter { $0.active && $0.rythme == .mail && $0.flux != nil }, v = vieAgents
         guard !l.isEmpty, !v.mailEn, Date().timeIntervalSince(v.mailLe) >= 120 else { return }
-        guard let j = serveurs.jeton(.gmail) else {
-            for t in l where v.sansBoite.insert(t.id).inserted { annonce = L("« \(t.titre) » ne reçoit plus les mails : reliez de nouveau l’application."); Alerte.commune.dire(L("Bob a besoin de vous"), annonce ?? "", nil) }; return
-        }
-        v.mailEn = true; v.mailLe = Date(); v.sansBoite = []; let envoi = serveurs.envoi
+        v.mailEn = true; let envoi = serveurs.envoi
         Task {
             defer { v.mailEn = false }
+            guard let j = await serveurs.jeton(.gmail) else {
+                for t in l where v.sansBoite.insert(t.id).inserted { annonce = L("« \(t.titre) » ne reçoit plus les mails : reliez de nouveau l’application."); Alerte.commune.dire(L("Bob a besoin de vous"), annonce ?? "", nil) }; return
+            }
+            v.mailLe = Date(); v.sansBoite = []
             for t in l {
                 let depuis = t.suiviDepuis ?? Date(); if t.suiviDepuis == nil { modifierTache(t.id) { $0.suiviDepuis = depuis } }
                 guard let m = try? await Google.arrives(depuis, mots: t.mots ?? "", vus: Set(t.mailsVus ?? []), jeton: j, envoyer: envoi) else { continue }

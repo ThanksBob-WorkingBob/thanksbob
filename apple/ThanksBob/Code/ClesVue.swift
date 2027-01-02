@@ -117,7 +117,7 @@ struct ClesReglages: View {
             }
             .frame(maxWidth: 760, alignment: .leading).padding(20).frame(maxWidth: .infinity)
         }
-        .onAppear { CoffreMac.demenager() }
+        .task { await c.cles.ouvrir() }
     }
 }
 

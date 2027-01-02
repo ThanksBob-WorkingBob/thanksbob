@@ -10,7 +10,7 @@ enum EssaiCoffre {
 
     static func passer(_ c: Chantier, _ id: UUID) async {
         guard let f = c.filDe(id), let p = c.projet(f.projet), let d = p.dossier, let l = c.lieuCles(f, p) else { return EssaiCode.voir("coffre : dépôt", false) }
-        let envoi = c.cles.envoi, page = c.page, rubrique = c.rubrique; c.aller(id)
+        let envoi = c.cles.envoi, page = c.page, rubrique = c.rubrique; c.aller(id); await c.cles.ouvrir()
         defer { c.cles.envoi = envoi; c.cles.ouverte = nil; c.cles.retirer(l.debut); c.cles.retirer("partout/ESSAI_PARTOUT"); c.serveurs.proposees = [:]; c.page = page; c.rubrique = rubrique }
         await carte(c, f, l); await partir(c, f); await programme(c, f, l); await env(c, p, d, l); await collee(c, l); await applications(c, f)
         c.rubrique = .cles; c.page = .reglages; await EssaiCode.photo("coffre-page")

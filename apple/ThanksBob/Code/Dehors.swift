@@ -36,7 +36,9 @@ extension Chantier {
         return j
     }
     func releverDehors(force: Bool = false) async {
-        let d = dehors, l = relies, r = reglagesOutils, sig = l.map(cleReleve).joined(separator: " ") + (Trousseau.lire(Fournisseur.openrouter) == nil ? "" : " o") + (Trousseau.lire(Fournisseur.deepseek) == nil ? "" : " d")
+        let r = await reglagesOutils(), noms = [Fournisseur.openrouter.rawValue, Fournisseur.deepseek.rawValue] + Usage.Compte.allCases.map(Self.cleCompte)
+        let cles = await Trousseau.aCote { noms.reduce(into: [String: String]()) { $0[$1] = Trousseau.lire($1) } }
+        let d = dehors, l = relies, sig = l.map(cleReleve).joined(separator: " ") + (cles[Fournisseur.openrouter.rawValue] == nil ? "" : " o") + (cles[Fournisseur.deepseek.rawValue] == nil ? "" : " d")
         // Un relevé déjà parti finit d'abord ; ce qui a changé entre-temps se redemande après.
         if d.en { if force || sig != d.sig { d.encore = true }; return }
         guard force || sig != d.sig || Date().timeIntervalSince(d.le) > 300 else { return }
@@ -46,11 +48,11 @@ extension Chantier {
             t.append(Task { if let x: [Limites] = try? await Liaison.commune.faire(.limites(o, r[o.rawValue])), let y = x.first { d.limites[o] = y } })
             if donnees.lectureUsage == true { let k = cleReleve(o); t.append(Task { if let x: Releve = try? await Liaison.commune.faire(.journaux(o, r[o.rawValue])) { let y = Usage.cumuler(donnees.releves?[k], x); if y != donnees.releves?[k] { donnees.releves = (donnees.releves ?? [:]).merging([k: y]) { $1 } } } }) }
         }
-        for f in Usage.Compte.allCases { if let cle = Trousseau.lire(Self.cleCompte(f)) { t.append(Task { do { d.comptes[f] = try await f.releve(cle, d.aller); d.pannes[f] = nil } catch { d.pannes[f] = Self.motifCompte(error) } }) } }
-        if let cle = Trousseau.lire(Fournisseur.openrouter) {
+        for f in Usage.Compte.allCases { if let cle = cles[Self.cleCompte(f)] { t.append(Task { do { d.comptes[f] = try await f.releve(cle, d.aller); d.pannes[f] = nil } catch { d.pannes[f] = Self.motifCompte(error) } }) } }
+        if let cle = cles[Fournisseur.openrouter.rawValue] {
             t.append(Task { if let x = await Self.demandeCle("https://openrouter.ai/api/v1/key", cle, d.aller)?["data"] { d.credit = .init(jour: Self.montant(x["usage_daily"]) ?? 0, mois: Self.montant(x["usage_monthly"]) ?? 0, reste: Self.montant(x["limit_remaining"])) } })
         } else { d.credit = nil }
-        if let cle = Trousseau.lire(Fournisseur.deepseek) {
+        if let cle = cles[Fournisseur.deepseek.rawValue] {
             t.append(Task { if let x = await Self.demandeCle("https://api.deepseek.com/user/balance", cle, d.aller)?["balance_infos"]?.array { d.soldes = x.map { .init(n: Self.montant($0["total_balance"]) ?? 0, d: $0["currency"]?.string ?? "USD") } } })
         } else { d.soldes = [] }
         for x in t { await x.value }

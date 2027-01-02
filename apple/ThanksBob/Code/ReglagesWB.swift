@@ -404,7 +404,7 @@ private struct VariablesOutil: View {
             Button(L("Annuler")) { fermer() }.buttonStyle(Second()).keyboardShortcut(.cancelAction)
             Button(L("Enregistrer")) { do { try CoffreMac.poser(Preferences.variables(t), "cli/" + o.rawValue + "/"); c.annonce = L("Variables enregistrées"); fermer() } catch { c.annonce = ClesMac.motif(error) } }.buttonStyle(Premier())
         }
-        .onAppear { CoffreMac.demenager() }
+        .task { await c.cles.ouvrir() }
     }
 }
 

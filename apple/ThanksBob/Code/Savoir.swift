@@ -41,29 +41,29 @@ final class ServeursMac: NSObject, ASWebAuthenticationPresentationContextProvidi
     func changer(_ s: ServeurMCP, _ f: (inout ServeurMCP) -> Void) { if let i = chantier?.donnees.mcp?.firstIndex(where: { $0.id == s.id }) { f(&chantier!.donnees.mcp![i]) } }
     func demander(_ s: ServeurMCP, _ m: String, _ p: J = [:]) async throws -> J {
         if let g = Google(s) {
-            guard let a = accesGoogle(s) else { etats[s.id] = .connexion; throw Atelier.Panne("mcp", "Google asks for the agreement of the person again. The person must click “Se connecter” next to \(s.nom) in the settings, MCP page.") }
+            guard let a = await accesGoogle(s) else { etats[s.id] = .connexion; throw Atelier.Panne("mcp", "Google asks for the agreement of the person again. The person must click “Se connecter” next to \(s.nom) in the settings, MCP page.") }
             do {
                 let t = try await g.faire(p["name"]?.string ?? "", p["arguments"] ?? [:], jeton: a.jeton, envoyer: envoi) { d, n in try await Self.lireDrive(d, n) }
                 return ["content": .liste([["type": "text", "text": .texte(t)]])]
             } catch let e as Atelier.Panne where e.code == "mcpcle" { etats[s.id] = .connexion; Trousseau.poser(Self.compte(s, "acces"), nil); throw Atelier.Panne("mcp", "Google asks for the agreement of the person again.") }
         }
         if let k = s.commande {
-            let r: String = try await Liaison.commune.faire(.mcp(s.id.uuidString, k, CoffreMac.env(s.id), m, p.ecrit)); return J.lire(r) ?? .nul
+            let id = s.id, env = await Trousseau.aCote { CoffreMac.env(id) }, r: String = try await Liaison.commune.faire(.mcp(s.id.uuidString, k, env, m, p.ecrit)); return J.lire(r) ?? .nul
         }
         guard let u = s.url.flatMap(URL.init(string:)) else { throw Atelier.Panne("mcp") }
-        var cle = Trousseau.lire(Self.compte(s, "cle"))
-        if let t = Trousseau.lire(Self.compte(s, "acces")), let a = try? JSONDecoder().decode(Connexion.self, from: Data(t.utf8)) {
+        var cle = await Trousseau.lireACote(Self.compte(s, "cle"))
+        if let t = await Trousseau.lireACote(Self.compte(s, "acces")), let a = try? JSONDecoder().decode(Connexion.self, from: Data(t.utf8)) {
             let b = try await a.fraiche(envoyer: envoi); if b != a { garder(s, b); distants[s.id] = nil }; cle = b.jeton
         }
         let d = distants[s.id] ?? McpDistant(u, cle: cle, envoyer: envoi); distants[s.id] = d; return try await d.demander(m, p)
     }
     func garder(_ s: ServeurMCP, _ a: Connexion) { if let d = try? JSONEncoder().encode(a) { Trousseau.poser(Self.compte(s, "acces"), String(decoding: d, as: UTF8.self)) } }
     /// L'accès à Google, s'il est encore bon : il dure une heure.
-    private func accesGoogle(_ s: ServeurMCP) -> Connexion? {
-        guard let t = Trousseau.lire(Self.compte(s, "acces")), let a = try? JSONDecoder().decode(Connexion.self, from: Data(t.utf8)), let f = a.fin, f > Date() else { return nil }; return a
+    private func accesGoogle(_ s: ServeurMCP) async -> Connexion? {
+        guard let t = await Trousseau.lireACote(Self.compte(s, "acces")), let a = try? JSONDecoder().decode(Connexion.self, from: Data(t.utf8)), let f = a.fin, f > Date() else { return nil }; return a
     }
     /// De quoi lire la boîte d'un flux, si la personne l'a reliée il y a moins d'une heure.
-    func jeton(_ g: Google) -> String? { liste.first { Google($0) == g }.flatMap { accesGoogle($0)?.jeton } }
+    func jeton(_ g: Google) async -> String? { guard let s = liste.first(where: { Google($0) == g }) else { return nil }; return await accesGoogle(s)?.jeton }
     private static func lireDrive(_ d: Data, _ n: String) async throws -> String {
         let u = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString), f = u.appending(path: n.replacingOccurrences(of: "/", with: "-")); defer { try? FileManager.default.removeItem(at: u) }
         do { try FileManager.default.createDirectory(at: u, withIntermediateDirectories: true); try d.write(to: f); return try await Document.lire(f, voit: false).texte } catch { throw Atelier.Panne("mcp", "This file format cannot be read.") }
@@ -93,7 +93,7 @@ final class ServeursMac: NSObject, ASWebAuthenticationPresentationContextProvidi
     }
     func ouvrir(_ s: ServeurMCP) async {
         etats[s.id] = .attend
-        if let g = Google(s) { let oui = accesGoogle(s) != nil; outils[s.id] = g.outils; etats[s.id] = oui ? .pret : .connexion; return }
+        if let g = Google(s) { let oui = await accesGoogle(s) != nil; outils[s.id] = g.outils; etats[s.id] = oui ? .pret : .connexion; return }
         do { let l = Mcp.outils(try await demander(s, "tools/list")); if liste.first(where: { $0.id == s.id })?.su == nil { changer(s) { $0.su = Confiance.apprendre(nil, l) } }; outils[s.id] = l; etats[s.id] = .pret }
         catch { let p = error as? Atelier.Panne; etats[s.id] = p?.code == "mcpcle" ? .connexion : .panne(p.map { $0.dit.isEmpty ? L("Ce serveur ne répond pas.") : String($0.dit.prefix(300)) } ?? L("Ce serveur ne répond pas.")) }
     }

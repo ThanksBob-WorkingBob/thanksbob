@@ -144,6 +144,8 @@ public final class Coffre: @unchecked Sendable {
         var n = try tout(); let l = n.f.filter { $0.key == place || place.hasSuffix("/") && $0.key.hasPrefix(place) }; guard !l.isEmpty else { return 0 }
         for k in l.keys { n.f[k] = nil }; try garder(n); for x in l.values { lieu.oter(x.r); clair[x.r] = nil }; masque = nil; return l.count
     }
+    /// Le trousseau laisse-t-il lire la liste des clés ?
+    public var repond: Bool { verrou.lock(); defer { verrou.unlock() }; return (try? tout()) != nil }
     /// Les clés d'une place, sans leur valeur.
     public func liste(_ debut: String = "") -> [Cle] {
         verrou.lock(); defer { verrou.unlock() }

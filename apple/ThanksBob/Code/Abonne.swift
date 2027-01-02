@@ -20,11 +20,12 @@ private final class Lecteur: @unchecked Sendable { var reste = Data(), session: 
 extension Chantier {
     // MARK: L'abonnement
 
-    func chercherAbonnements() async { if let l: [Abonnement.Etat] = try? await Liaison.commune.faire(.abonnements(reglagesOutils)) { abonnements = l } }
+    func chercherAbonnements() async { if let l: [Abonnement.Etat] = try? await Liaison.commune.faire(.abonnements(reglagesOutils())) { abonnements = l } }
     /// Comment lancer chaque outil, avec ses variables gardées dans le trousseau.
-    var reglagesOutils: [String: ReglagesOutil] {
+    func reglagesOutils() async -> [String: ReglagesOutil] {
+        let vars = await Trousseau.aCote { Dictionary(uniqueKeysWithValues: Abonnement.allCases.map { ($0.rawValue, CoffreMac.variables($0)) }) }
         var d = aise.outils ?? [:]
-        for o in Abonnement.allCases { let v = CoffreMac.variables(o); if !v.isEmpty { var x = d[o.rawValue] ?? ReglagesOutil(); x.env = v; d[o.rawValue] = x } }
+        for o in Abonnement.allCases { let v = vars[o.rawValue] ?? [:]; if !v.isEmpty { var x = d[o.rawValue] ?? ReglagesOutil(); x.env = v; d[o.rawValue] = x } }
         return d
     }
     /// La personne peut ne plus se servir d'un abonnement ici, sans le déconnecter de son outil.
@@ -74,7 +75,7 @@ extension Chantier {
         if vieille == nil { for y in (classeur(f.classeur)?.fichiers ?? []).filter({ $0.image == true }).prefix(5) { let ou = FichiersClasseur.place.appending(path: y.id.uuidString).path(percentEncoded: false); t += "\n\n\(y.n) : \(ou)" } }
         for n in d.images ?? [] { let ou = Images.place.appending(path: n).path(percentEncoded: false); t += "\n\n"; t += L("Image jointe"); t += " : \(ou)" }
 
-        let dit = AbonneDit(session: vieille?.id, modele: x.modele, ecrit: ecrit, effort: k.prevu?.choix != nil && efforts(x).contains(eff) ? eff.rawValue : effortVoulu(x)?.rawValue, ultra: k.prevu?.choix == nil && x.ultra && donnees.ultra == true, plus: autres.map(\.projet.chemin), reglages: reglagesOutils[o.rawValue], tout: ecrit && acces(f) == .complet)
+        let sien = await reglagesOutils()[o.rawValue], dit = AbonneDit(session: vieille?.id, modele: x.modele, ecrit: ecrit, effort: k.prevu?.choix != nil && efforts(x).contains(eff) ? eff.rawValue : effortVoulu(x)?.rawValue, ultra: k.prevu?.choix == nil && x.ultra && donnees.ultra == true, plus: autres.map(\.projet.chemin), reglages: sien, tout: ecrit && acces(f) == .complet)
         let terrain = TerrainProjet(self, f, p, await fichiersDe(f)), outils = OutilsCode(terrain) { e in Task { @MainActor in k.gestes.append(e) } }
         let g = Gardien(fil: id, nom: o.nom, lieux: tous, lecture: !agent || f.rg?[.ecrire] == .jamais, muet: k.prepa, direct: ecrit, acces: agent ? acces(f) : .demande, terrain: terrain, outils: outils)
         var l = try await tourner(o, ici, dit, t, k, g), n = 0
@@ -211,7 +212,7 @@ extension Chantier {
     /// Ce que l'IA avait en tête à sa dernière étape, dit par l'outil. S'il ne le dit pas, rien ne s'affiche plutôt qu'un faux chiffre.
     private func tenir(_ id: UUID, _ o: Abonnement, _ l: Lecteur, _ x: IA, passe: String) async {
         var n = l.lu ?? 0, max = l.max ?? 0
-        if o == .codex, let s = l.session, let y: [Int] = try? await Liaison.commune.faire(.memoire(o, s, reglagesOutils[o.rawValue])), y.count == 2 { n = y[0]; max = y[1] }
+        if o == .codex, let s = l.session, let y: [Int] = try? await Liaison.commune.faire(.memoire(o, s, reglagesOutils()[o.rawValue])), y.count == 2 { n = y[0]; max = y[1] }
         guard n > 0, max > 1 else { return changer(id) { $0.contexte = nil } }
         let dis = min(n, Self.jetons(passe)); changer(id) { $0.contexte = .init(discussion: dis, fichiers: n - dis, max: max, outil: o) }
     }
@@ -220,7 +221,7 @@ extension Chantier {
     /// `seule` : très courte, sans aucun outil. Le petit Claude suffit ; ChatGPT garde l'IA choisie, comme sur PC.
     func unAbonne(_ o: Abonnement, _ x: IA, _ t: String, seule: Bool = false) async throws -> String {
         let petit = seule && o == .claude ? ias.first(where: { $0.abo == .claude && $0.modele == "haiku" }) : nil, qui = petit ?? x
-        let d: String = try await Liaison.commune.faire(.sansProjet), l = try await tourner(o, d, AbonneDit(session: nil, modele: qui.modele, ecrit: false, effort: seule ? "low" : nil, plus: [], reglages: reglagesOutils[o.rawValue], seule: seule), t, nil); try Task.checkCancellation()
+        let d: String = try await Liaison.commune.faire(.sansProjet), l = try await tourner(o, d, AbonneDit(session: nil, modele: qui.modele, ecrit: false, effort: seule ? "low" : nil, plus: [], reglages: reglagesOutils()[o.rawValue], seule: seule), t, nil); try Task.checkCancellation()
         if let u = l.u, !(aise.sansusage ?? []).contains(o.rawValue) { _ = donnees.journal.noter(qui.id, u, gratuit: true, estime: false) }
         let r = (l.reponse ?? l.texte).trimmingCharacters(in: .whitespacesAndNewlines); guard l.erreur == nil, l.bien, !r.isEmpty else { throw Atelier.Panne("ia") }; return r
     }
@@ -231,7 +232,7 @@ extension Chantier {
         let suit = f.sessions?[o.rawValue].flatMap { $0.jusqua <= f.messages.count ? $0 : nil }
         var t = L("Résume notre discussion pour pouvoir la continuer sans la relire : ce qui est demandé, ce qui est décidé, ce qui est fait et ce qui reste. Garde les noms de fichiers, les commandes et les valeurs exactes. Soixante lignes au plus. Ne lance aucun outil et ne change aucun fichier.")
         if suit == nil { t += "\n\n" + String(((f.resume.map { $0 + "\n\n" } ?? "") + f.messages.dropFirst(f.resumeA ?? 0).filter { $0.panne != true }.map { ($0.deMoi ? "> " : "") + $0.dit }.joined(separator: "\n\n")).suffix(300_000)) }
-        let l = try await tourner(o, dossierOutil(p), AbonneDit(session: suit?.id, modele: x.modele, ecrit: false, effort: nil, plus: [], reglages: reglagesOutils[o.rawValue]), t, nil)
+        let l = try await tourner(o, dossierOutil(p), AbonneDit(session: suit?.id, modele: x.modele, ecrit: false, effort: nil, plus: [], reglages: reglagesOutils()[o.rawValue]), t, nil)
         if let u = l.u, !(aise.sansusage ?? []).contains(o.rawValue) { _ = donnees.journal.noter(x.id, u, gratuit: true, estime: false) }
         try Task.checkCancellation()
         let r = (l.reponse ?? l.texte).trimmingCharacters(in: .whitespacesAndNewlines); guard l.erreur == nil, l.bien, !r.isEmpty else { throw Atelier.Panne("resume") }

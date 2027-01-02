@@ -41,6 +41,8 @@ enum CoffreMac {
         return true
     }()
     static func demenager() { _ = rangees }
+    /// La liste des clés et celles des outils, lues une première fois à côté ; ensuite elles sont en mémoire. Faux : le trousseau n'a pas répondu.
+    static func ouvrir() async -> Bool { await Trousseau.aCote { demenager(); guard commun.repond else { return false }; _ = commun.valeurs("cli/"); _ = commun.valeurs("mcp/"); return true } }
     /// Les variables d'un outil d'abonnement. Si leur déménagement n'a pas marché, elles servent encore depuis l'ancien endroit.
     static func variables(_ o: Abonnement) -> [String: String] { demenager(); return (Trousseau.lire("outil-" + o.rawValue).map { Preferences.variables($0) } ?? [:]).merging(commun.valeurs("cli/" + o.rawValue + "/")) { $1 } }
     static func env(_ id: UUID) -> [String: String] { demenager(); return (Trousseau.lire("mcp-" + id.uuidString + "-env").map { dico($0) } ?? [:]).merging(commun.valeurs("mcp/" + id.uuidString + "/")) { $1 } }
@@ -73,13 +75,16 @@ final class ClesMac {
     /// Les clés que la personne a choisi d'envoyer quand même.
     @ObservationIgnored private var passees: Set<String> = []
     private var co: Coffre { CoffreMac.commun }
+    /// Avant la première lecture, faite à côté, les écrans montrent une liste vide plutôt que d'attendre le trousseau.
+    private(set) var ouvert = false
+    func ouvrir() async { if !ouvert, await CoffreMac.ouvrir(), !ouvert { ouvert = true; tour += 1 } }
 
     // MARK: Les clés d'un dépôt
 
-    func liste(_ debut: String = "") -> [Coffre.Cle] { _ = tour; return co.liste(debut) }
+    func liste(_ debut: String = "") -> [Coffre.Cle] { _ = tour; return ouvert ? co.liste(debut) : [] }
     /// Celles qui servent dans un lieu : les siennes, puis celles de « Partout ».
     func cles(_ l: LieuCles) -> [Coffre.Cle] { let a = liste(l.debut), n = Set(a.map(\.v)); return a + liste("partout/").filter { !n.contains($0.v) } }
-    func ici(_ l: LieuCles) -> Bool { _ = tour; return co.ici(l.debut) }
+    func ici(_ l: LieuCles) -> Bool { _ = tour; return ouvert ? co.ici(l.debut) : true }
     func ici(_ l: LieuCles, _ v: Bool) { do { try co.ici(l.debut, v) } catch { dire(error) }; tour += 1 }
     /// Ajoute une clé. Sans adresse, elle est donnée au programme.
     func ajouter(_ l: LieuCles?, nom: String, service: String, logo: String, cle: String, adresse: String) throws {
@@ -120,7 +125,7 @@ final class ClesMac {
     // MARK: Ce qu'une IA en fait, sans la voir
 
     func executer(_ f: Fil, _ nom: String, _ a: J) async throws -> String {
-        guard let c = chantier, let l = c.lieuCles(f, c.projet(f.projet)) else { throw Atelier.Panne("No key can be used here.") }
+        guard let c = chantier, let l = c.lieuCles(f, c.projet(f.projet)) else { throw Atelier.Panne("No key can be used here.") }; await ouvrir()
         guard co.ici(l.debut) else { return "The person turned the keys of this repository off for this computer." }
         let toutes = cles(l), commandes = l.dossier && c.aise.sanslocal != true
         if nom == "cles_liste" { return OutilsCles.dire(toutes) }
@@ -194,7 +199,7 @@ final class ClesMac {
     /// À l'ouverture d'un dépôt. Rien n'attend cette recherche, et aucune IA n'y prend part.
     func chercher(_ p: Projet?) async {
         guard let p, p.sans != true, p.loin == nil, let l = chantier?.lieuCles(nil, p), var x: EnvVu = try? await Liaison.commune.faire(.envCles(p.chemin)) else { return }
-        let non = Set(co.laissees(l.debut) + co.liste(l.debut).map(\.v)); x.l = x.l.filter { Cles.nom($0.v) && !non.contains($0.v) }; trouvees[p.id] = x.l.isEmpty ? nil : x
+        await ouvrir(); guard ouvert else { return }; let non = Set(co.laissees(l.debut) + co.liste(l.debut).map(\.v)); x.l = x.l.filter { Cles.nom($0.v) && !non.contains($0.v) }; trouvees[p.id] = x.l.isEmpty ? nil : x
     }
     func noms(_ x: EnvVu) -> [String] { var l: [String] = []; for y in x.l where !l.contains(y.v) { l.append(y.v) }; return l }
     func laisser(_ p: Projet) { guard let x = trouvees.removeValue(forKey: p.id), let l = chantier?.lieuCles(nil, p) else { return }; do { try co.laisser(l.debut, noms(x)) } catch { dire(error) } }

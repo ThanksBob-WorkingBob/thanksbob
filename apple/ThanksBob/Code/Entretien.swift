@@ -56,7 +56,7 @@ extension Chantier {
     /// Ce qui vit avec l'application, pas avec sa fenêtre : la fermer n'arrête ni une réponse, ni les agents à l'heure, ni la copie. Une seule fois.
     func vivre() {
         guard !vit else { return }; vit = true; reprendreCoupees()
-        Task { await serveurs.toutOuvrir() }; Task { await surveiller() }; Task { await compte.echanger() }; Task { await chercherAbonnements() }
+        Task { await cles.ouvrir() }; Task { await serveurs.toutOuvrir() }; Task { await surveiller() }; Task { await compte.echanger() }; Task { await chercherAbonnements() }
     }
     func reprendreCoupees() {
         auRetour()

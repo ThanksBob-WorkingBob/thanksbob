@@ -71,6 +71,9 @@ enum Trousseau {
     static func lire(_ f: Fournisseur) -> String? { lire(f.rawValue) }
     @discardableResult static func poser(_ f: Fournisseur, _ cle: String?) -> Bool { poser(f.rawValue, cle) }
     static func lire(_ f: String) -> String? { etat(f).1 }
+    /// Une lecture à côté. Après une mise à jour, macOS redemande l'autorisation de lire le trousseau : l'application ne reste pas figée derrière sa question.
+    static func aCote<T: Sendable>(_ f: @escaping @Sendable () -> T) async -> T { await withCheckedContinuation { k in DispatchQueue.global(qos: .userInitiated).async { k.resume(returning: f()) } } }
+    static func lireACote(_ f: String) async -> String? { await aCote { lire(f) } }
     /// La réponse du trousseau avec la clé : « rien à ce nom » n'est pas « le trousseau ne répond pas ».
     static func etat(_ f: String) -> (OSStatus, String?) {
         var q = question(f), r: CFTypeRef? = nil; q[kSecReturnData] = true; let s = SecItemCopyMatching(q as CFDictionary, &r)
