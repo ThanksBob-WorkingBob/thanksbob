@@ -15,7 +15,7 @@ const srv = createServer((q, r) => {
     r.writeHead(result ? 200 : 202, h); r.end(result ? JSON.stringify({ jsonrpc: '2.0', id: m.id, result }) : ''); });
 }); await new Promise(ok => srv.listen(0, '127.0.0.1', ok)); const URL_ = `http://localhost:${srv.address().port}/mcp`;
 
-const D = dossier('boutique', { 'a.js': 'export const prix = 3;\n' }), b = await ouvrir(D, { acces: 'complet' }), { a, p, action, vus, R, calme, envoie, photo } = b; p.setDefaultTimeout(8000);
+const D = dossier('boutique', { 'a.js': 'export const prix = 3;\n' }), b = await ouvrir(D, { acces: 'complet' }), { a, p, action, vus, R, calme, envoie, photo, cartes } = b; cartes.pause = true; p.setDefaultTimeout(8000);
 const dernier = () => JSON.stringify(vus.at(-1)?.messages?.at(-1) || ''), page = () => p.innerText('.apps');
 const cherches = []; await p.route('https://registry.modelcontextprotocol.io/**', r => { cherches.push(new URL(r.request().url()).searchParams.get('search')); r.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*' }, json: { servers: [
   { server: { name: 'io.github.marin/tides-mcp', title: 'Météo marine', description: 'Marées et vents <b>gras</b>', remotes: [{ type: 'streamable-http', url: 'https://marine.exemple.org/mcp' }] }, _meta: { 'io.modelcontextprotocol.registry/official': { status: 'active', isLatest: true } } },
@@ -37,12 +37,12 @@ await p.fill('#apq', ''); await p.click('[data-a="appurl"]'); await p.fill('#au'
 const id = await p.evaluate(() => document.querySelector('.apc[data-r="1"] [data-a^="apvoir:"]').dataset.a.split(':')[1]);
 
 // ---------- Bob s'en sert ----------
-const clic = async (oui) => { await p.waitForSelector(oui ? '#dlg [data-a="accorder"], .carteac [data-acc="oui"]'  : '#dlg [data-a="shut"], .carteac [data-acc="non"]'); await attends(500); await p.click(oui ? '#dlg [data-a="accorder"], .carteac .btn[data-acc="oui"]' : '#dlg .btn[data-a="shut"], .carteac .btn[data-acc="non"]'); };
+const clic = async oui => { const s = `.carteac .btn[data-acc="${oui ? 'oui' : 'non'}"]`; await p.waitForSelector(s); await attends(500); await p.click(s); };
 const nom = await p.evaluate(() => document.querySelector('.apc[data-r="1"] b').textContent);
 await action('go:home'); R.push([['applications', { application: nom }]], [['application_utiliser', { application: nom, outil: 'search_notes', arguments: { query: 'pain' } }]], ['Note trouvée.']); await envoie('Cherche dans mes notes');
 await clic(true); await calme(); note('sans dépôt, Bob voit les outils et lit, après un oui : l’éditeur est inconnu', fait.at(-1)?.[0] === 'search_notes' && /acheter du pain/.test(JSON.stringify(vus.at(-1).messages)));
 R.push([['application_utiliser', { application: nom, outil: 'add_note', arguments: { text: 'lait' } }]], ['Refusé.']); await envoie('Ajoute du lait'); await clic(false); await calme(); note('ajouter se demande, même en accès complet ; un non n’envoie rien', !fait.some(x => x[0] === 'add_note') && /refused/.test(JSON.stringify(vus.at(-1).messages)));
-R.push([['application_utiliser', { application: nom, outil: 'add_note', arguments: { text: 'lait' } }]], ['Ajouté.']); await envoie('Ajoute du lait, oui'); await clic(true); await calme(); note('un oui l’envoie', fait.at(-1)?.[1]?.text === 'lait');
+R.push([['application_utiliser', { application: nom, outil: 'add_note', arguments: { text: 'lait' } }]], ['Ajouté.']); await envoie('Ajoute du lait, oui'); await p.waitForSelector('.carteac'); note('la carte dit quelle application, et tout ce qui part', /texte|text : lait/i.test(await p.innerText('.carteac')) && (await p.innerText('.carteac')).includes(nom)); await photo('applications-accord'); await clic(true); await calme(); note('un oui l’envoie', fait.at(-1)?.[1]?.text === 'lait');
 await action('go:cx'); await p.click(`[data-a="apvoir:${id}"]`); await p.click(`[data-a="apregle:${id}:suppr:jamais"]`); await p.click(`[data-a="apregle:${id}:ecrire:jamais"]`); await attends(200); await photo('applications-regles'); note('ses règles se choisissent, et jamais « Oui » pour modifier', await p.locator(`[data-a="apregle:${id}:ecrire:oui"]`).count() === 0); await p.click('#dlg [data-a="shut"]');
 await action('go:home'); { const n = fait.length; R.push([['applications', { application: nom }]], [['application_utiliser', { application: nom, outil: 'delete_note', arguments: { id: '7' } }]], ['Impossible.']); await envoie('Supprime la note 7'); await calme(); const t = JSON.stringify(vus.at(-1).messages); note('« Jamais » : Bob ne voit pas l’outil, et la demande est refusée sans carte', fait.length === n && /has no tool/.test(t) && !/delete_note \(asks/.test(t)); }
 

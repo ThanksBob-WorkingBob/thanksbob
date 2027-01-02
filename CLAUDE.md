@@ -52,6 +52,7 @@ Le site https://thanksbob.app/ n'est pas ici non plus (demande du propriétaire)
     (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-partage.js)   # si le partage d’un classeur entre personnes a changé
     (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-planifie.js)   # si les agents (proposés dans une discussion, lancés de partout, partis à l’heure) ont changé
     (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-lancements.js)   # si la page des agents, leurs lancements, leurs versions, leurs règles par outil ou les discussions confiées à d’autres ont changé
+    (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-coffre.js)   # si le coffre, les clés d’un dépôt ou ce qui pourrait les laisser voir a changé
     (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-onglets.js)   # si les onglets du panneau de droite (ouvrir, fermer, rouvrir, replier) ont changé
     (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-flux.js)   # si les flux (schéma, flèches, marche, départs, accord avant l’envoi) ont changé
     (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-applications.js)   # si la page Applications, ses règles ou ce que l’IA fait d’une application reliée ont changé

@@ -6,7 +6,7 @@
 globalThis.window ??= globalThis; globalThis.location ??= { origin: 'http://x', pathname: '/', search: '', hash: '' }; globalThis.document ??= { documentElement: { lang: 'fr' }, addEventListener() {} };
 const { SERVICES } = await import('../docs/js/connexions.js'), { CATALOGUE } = await import('../docs/js/catalogue-apps.js');
 
-const veut = process.argv.slice(2), l = [...new Map([...CATALOGUE, ...SERVICES].filter(x => x.url && (!veut.length || veut.includes(x.id))).map(x => [x.id, x])).values()];
+const veut = process.argv.slice(2), l = [...new Map([...CATALOGUE, ...SERVICES].filter(x => x.url && x.id !== 'github' && (!veut.length || veut.includes(x.id))).map(x => [x.id, x])).values()];
 const delai = () => AbortSignal.timeout(20000), json = async u => { try { const r = await fetch(u, { signal: delai(), headers: { Accept: 'application/json' } }); return r.ok ? await r.json() : null; } catch { return null; } };
 const essayer = async l => { for (const u of l) { const x = await json(u); if (x) return x; } return null; };
 async function voir(x) {

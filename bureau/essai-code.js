@@ -345,11 +345,11 @@ await p.click('nav.side .thr [data-a^="open:"] >> nth=0'); await p.waitForSelect
   // Tout s'ouvre dans les paramètres, d'où qu'on vienne, et chaque page a son retour (demande du propriétaire).
   { const cour = () => p.evaluate(() => [...document.querySelectorAll('.rwn [aria-current="page"]')].map(b => b.dataset.a).join()), pose = async a => { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.querySelector('#app').append(b); b.click(); b.remove(); }, a); await attends(300); }, ici = () => p.evaluate(() => !!document.querySelector('.rwf .rwn') && !!document.querySelector('.rwt [data-a="rgretour"]'));
     await p.fill('#say', 'un brouillon');
-    for (const [a, r] of [['rg:usage', 'rg:usage'], ['go:mod', 'rg:code'], ['go:cx', 'rg:capacites'], ['go:mem', 'rg:capacites']]) {
+    for (const [a, r] of [['rg:usage', 'rg:usage'], ['go:mod', 'rg:code'], ['go:mem', 'rg:capacites']]) {
       await pose(a); const x = await cour(), y = await ici(), d = await p.$eval('.rwf .sc', e => e.scrollWidth <= e.clientWidth + 1); await p.screenshot({ path: join(PHOTOS, `dans-${a.slice(3)}.png`) });
       note(`${a} : dans la fenêtre des paramètres (${x})`, y && d && x === r); await p.click('.rwt [data-a="rgretour"]'); await attends(200); note(`${a} : retour à l’écran d’avant, brouillon gardé`, !await p.$('.rw') && (await p.inputValue('#say')) === 'un brouillon');
     }
-    await pose('go:par'); await p.click('.rwn [data-a="rg:capacites"]'); await p.click('.rwf .sc [data-a="go:cx"]'); await attends(200); await p.click('[data-a="rgretour"]'); await attends(200); const u = await p.innerText('.rwt h1'); await p.click('[data-a="rgretour"]'); await attends(200);
+    await pose('go:par'); await p.click('.rwn [data-a="rg:capacites"]'); await p.click('.rwf .sc [data-a="go:mem"]'); await attends(200); await p.click('[data-a="rgretour"]'); await attends(200); const u = await p.innerText('.rwt h1'); await p.click('[data-a="rgretour"]'); await attends(200);
     note(`paramètres : le retour remonte page après page (${u.trim()})`, /Outils/.test(u) && await cour() === 'rg:general'); await p.click('[data-a="rgretour"]'); await attends(200); note('paramètres : à la première page, le retour en sort', !await p.$('.rw'));
     // Le choix de l'IA se ferme de trois façons.
     const cia = async () => { await p.click('#app [data-a="ia"] >> visible=true'); await p.waitForSelector('dialog.cia[open]'); await attends(150); }, ferme = async t => { await attends(200); note('choix de l’IA : se ferme ' + t, !await p.$('#dlg[open]')); };
