@@ -18,7 +18,7 @@ import { skills } from './skills.js';
 import { vscode } from './vscode.js';
 import { entretien, journal } from './entretien.js';
 import { hebergeur } from './hebergeur.js';
-import { machine } from './machine.js';
+import { machine, tuer as stopper } from './machine.js';
 import { portail } from './portail.js';
 import { reprises } from './reprises.js';
 import { dossierOutil, usage } from './usage.js';
@@ -120,7 +120,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, coffre, chiffre: cof
   const avisCli = new Map();   // les demandes d'accord des outils d'abonnement en cours, par numéro de marche
   const ttys = new Map();   // vrais terminaux, ouverts et tapés par la personne seulement : l'IA n'a aucun moyen d'y écrire
   let n = 0;
-  const tuer = k => { const p = marches.get(k); if (!p) return; if (win) execFile('taskkill', ['/pid', String(p.pid), '/T', '/F'], { windowsHide: true }, () => {}); else try { process.kill(-p.pid, 'SIGTERM'); setTimeout(() => { try { if (marches.has(k)) process.kill(-p.pid, 'SIGKILL'); } catch {} }, 2000).unref(); } catch {} };
+  const tuer = k => { const p = marches.get(k); if (!p) return; if (win) stopper(p); else try { process.kill(-p.pid, 'SIGTERM'); setTimeout(() => { try { if (marches.has(k)) process.kill(-p.pid, 'SIGKILL'); } catch {} }, 2000).unref(); } catch {} };
   // Les outils en ligne de commande passent par le terminal de la personne : c'est là que se trouvent son PATH et sa connexion.
   const procCli = (o, cmd, dir, a, cwd, enPlus = {}) => {
     const u = OUTILS[o]; if (!u) refus('commande');
@@ -145,7 +145,6 @@ export function atelier({ L, fenetre, dire, TYPES, accords, coffre, chiffre: cof
     for (const [o, e] of Object.entries(vars)) for (const [k, v] of Object.entries(e || {})) if (estRef(v)) { const x = coffre.valeur(`cli/${o}/${k}`); if (x) e[k] = x; else delete e[k]; }
     return vars;
   }
-  const stopper = p => { try { win ? execFile('taskkill', ['/pid', String(p.pid), '/T', '/F'], { windowsHide: true }, () => {}) : process.kill(-p.pid, 'SIGKILL'); } catch {} };
   /** Lance l'outil et attend sa fin : { c : son code, t : ce qu'il a dit, lent : arrêté faute de réponse }. */
   const dernier = t => t.replace(/\x1b\[[\d;?]*[a-z]/gi, '').trim().split('\n').slice(-3).join('\n').slice(0, 400);
   const finCli = (p, delai, vu = () => {}) => new Promise((ok, non) => {

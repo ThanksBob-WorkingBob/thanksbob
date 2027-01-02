@@ -9,7 +9,11 @@ import { demenager, ecrireSur, estRef } from './coffre.js';
 
 const WIN = process.platform === 'win32', MAC = process.platform === 'darwin';
 const refus = (m, dit) => { throw Object.assign(new Error(m), dit ? { dit } : {}); };
-const tuer = p => { try { WIN ? execFile('taskkill', ['/pid', String(p.pid), '/T', '/F'], { windowsHide: true }, () => {}) : process.kill(-p.pid, 'SIGKILL'); } catch {} };
+/** Arrête un programme et ceux qu'il a lancés. Sous Windows, le numéro d'un programme déjà parti est vite redonné à un autre : celui-là ne se touche pas. */
+export const tuer = (p, avec = WIN ? execFile : null) => {
+  if (avec) { if (p.pid && p.exitCode === null && p.signalCode === null) avec('taskkill', ['/pid', String(p.pid), '/T', '/F'], { windowsHide: true }, () => {}); return; }
+  try { process.kill(-p.pid, 'SIGKILL'); } catch {}
+};
 const propre = plus => { const e = { ...process.env, ...plus }; delete e.ELECTRON_RUN_AS_NODE; return e; };
 /** Lance par le terminal de la personne : c'est là que se trouve son PATH. */
 const lancer = (tout, plus = {}) => {

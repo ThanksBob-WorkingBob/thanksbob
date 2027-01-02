@@ -112,7 +112,7 @@ await dire('Et la suite ?'); note('abonnement : la discussion reprend', /reprise
   note('deuxième IA, abonnement : aucune carte d’accord, rien de lancé', (await demandes()).length === d0 && !await p.$('.carteac'));
   const texte = l => { const c = JSON.parse(l).message?.content; return Array.isArray(c) ? c.filter(b => b.type === 'text').map(b => b.text).join('') : typeof c === 'string' ? c : ''; }, prepa = messages().slice(m0).map(texte).find(t => /Queued message\. The person wrote/.test(t)) || '';
   note('deuxième IA, abonnement : elle reçoit la discussion et la demande, en lecture seule', /outil quatre puis calcul$/.test(prepa) && /Bonjour/.test(prepa));
-  await calme(); await attends(500); const der = messages().map(texte).findLast(Boolean) || ''; note('deuxième IA, abonnement : ses notes partent avec le message', /outil quatre puis calcul/.test(der) && /another AI prepared it without changing anything/.test(der) && /Outil : refus/.test(der) && (await demandes()).length === d0); }
+  await jusqua(() => messages().map(texte).some(t => /another AI prepared it/.test(t)), 20); await calme(); await attends(500); const der = messages().map(texte).findLast(Boolean) || ''; note('deuxième IA, abonnement : ses notes partent avec le message', /outil quatre puis calcul/.test(der) && /another AI prepared it without changing anything/.test(der) && /Outil : refus/.test(der) && (await demandes()).length === d0); }
 
 // L'accès auto, avec l'abonnement : le courant part, une lecture et un skill ne se demandent jamais.
 { let d0 = (await demandes()).length; await dire('outil skill'); note('accès : un skill ne se demande pas, même avec « Demander »', (await demandes()).length === d0 && /Outil : Note faite\./.test((await log()).slice(-300)));
