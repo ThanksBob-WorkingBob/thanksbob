@@ -40,14 +40,14 @@ const menu = () => p.innerText('nav.side');
 // Les langues à la demande : celle de l'installeur au premier démarrage, puis celle qu'on choisit, et rien de plus.
 {
   const mot = l => JSON.parse(/\{[\s\S]*\}/.exec(readFileSync(join(ICI, '..', 'docs', 'js', 'langues', l + '.js'), 'utf8'))[0]);
-  note('langue de l’installeur au premier démarrage : ' + prises.join(), (await menu()).includes(mot('ja').Classeurs) && new Set(prises).size === 1 && prises[0] === 'ja');
+  note('langue de l’installeur au premier démarrage : ' + prises.join(), (await menu()).includes(mot('ja')['Nouvelle discussion']) && new Set(prises).size === 1 && prises[0] === 'ja');
   await agir('go:par'); await agir('rg:apparence'); await p.click('[data-a="langue"]'); await p.waitForSelector('dialog[open] [data-a="parler_:es"]');
   const reste = await p.$$eval('dialog[open] .langues .item:has(.soft)', l => l.map(x => x.lang).join());
   note('langues à télécharger : ' + reste, reste === 'en,es,de,ko'); await p.screenshot({ path: join(PHOTOS, process.platform + '-langues.png') });
   coupe = true; await p.click('[data-a="parler_:es"]'); await p.waitForFunction(t => document.body.innerText.includes(t), mot('ja')['Cette langue n’a pas pu être téléchargée. Vérifiez votre connexion à Internet.'], { timeout: 15000 });
   note('sans Internet : l’application le dit et garde sa langue', (await p.evaluate(() => document.documentElement.lang)) === 'ja');
   coupe = false; await p.click('[data-a="parler_:es"]'); await p.waitForFunction(() => document.documentElement.lang === 'es' && document.querySelector('nav.side'), null, { timeout: 20000 });
-  note('langue choisie, téléchargée une fois : ' + prises.join(), (await menu()).includes(mot('es').Classeurs) && prises.filter(x => x === 'es').length === 1 && readdirSync(join(donnees, 'langues')).filter(f => f.endsWith('.js')).length === 2);
+  note('langue choisie, téléchargée une fois : ' + prises.join(), (await menu()).includes(mot('es')['Nouvelle discussion']) && prises.filter(x => x === 'es').length === 1 && readdirSync(join(donnees, 'langues')).filter(f => f.endsWith('.js')).length === 2);
 }
 const e = await p.evaluate(async () => {
   const c = await caches.open('x').then(c => c.put('https://exemple.fr/a', new Response('b'))).then(() => 1, x => x.message);
@@ -95,7 +95,7 @@ const LANGUES = ['en', 'es', 'de', 'ja', 'ko', 'fr'];
 const dire = await p.evaluate(async l => { const r = {}; for (const x of l) if (x !== 'fr') { const t = await (await fetch(`js/langues/${x}.js`)).text(); r[x] = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); } return r; }, LANGUES);
 for (const l of LANGUES) {
   await p.evaluate(l => { localStorage['thanksbob-langue'] = l; location.reload(); }, l); await attends(1500); await p.waitForSelector('nav.side [data-a="go:par"]');
-  const m = APP ? '' : await a.evaluate(({ Menu }) => Menu.getApplicationMenu().items.at(-1).submenu.items.at(-1).label), k = 'Site de Working Bob', c = dire[l]?.Classeurs || 'Classeurs';
+  const m = APP ? '' : await a.evaluate(({ Menu }) => Menu.getApplicationMenu().items.at(-1).submenu.items.at(-1).label), k = 'Site de Working Bob', c = dire[l]?.['Nouvelle discussion'] || 'Nouvelle discussion';
   note(`langue ${l} : ${c} ${m}`, (await menu()).includes(c) && (APP || m === (dire[l]?.[k] || k)));
 }
 
