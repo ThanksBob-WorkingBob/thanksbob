@@ -18,9 +18,9 @@ export const dossier = (nom, f) => { const d = join(mkdtempSync(join(tmpdir(), '
 /** Répond aux cartes d'accord d'un vrai clic, comme le fait la fausse fenêtre de l'ordinateur : la question va dans `demandes`, la réponse suit `globalThis[cle]` (0 : oui). */
 export const repondeur = (a, p, cle = 'reponse') => { let fini = false; const r = { pause: false }; p.on('close', () => { fini = true; });
   (async () => { while (!fini) { await attends(120); if (r.pause) continue; try {
-    const t = await p.evaluate(() => { const c = document.querySelector('.carteac'); return c && [c.querySelector('p').textContent, ...[...c.querySelectorAll('pre')].map(x => x.textContent)].join('\n'); }); if (!t) continue;
+    const t = await p.evaluate(() => { const c = document.querySelector('.carteac:not(.cleq)'); return c && [c.querySelector('p').textContent, ...[...c.querySelectorAll('pre')].map(x => x.textContent)].join('\n'); }); if (!t) continue;
     await attends(420); const oui = await a.evaluate((_, [cle, t]) => { (globalThis.demandes ||= []).push(t); return !globalThis[cle]; }, [cle, t]);
-    await p.click(`.accb [data-acc="${oui ? 'oui' : 'non'}"]`, { timeout: 4000 }); await p.waitForFunction(t => { const c = document.querySelector('.carteac'); return !c || c.querySelector('p').textContent + '\n' + (c.querySelector('pre')?.textContent || '') !== t; }, t.split('\n').slice(0, 2).join('\n'), { timeout: 1500 }).catch(() => {});
+    await p.click(`.accb [data-acc="${oui ? 'oui' : 'non'}"]`, { timeout: 4000 }); await p.waitForFunction(t => { const c = document.querySelector('.carteac:not(.cleq)'); return !c || c.querySelector('p').textContent + '\n' + (c.querySelector('pre')?.textContent || '') !== t; }, t.split('\n').slice(0, 2).join('\n'), { timeout: 1500 }).catch(() => {});
   } catch { if (p.isClosed()) fini = true; } } })(); return r; };
 
 /** Ouvre Working Bob. `ouvert` : le dossier que rend « Ouvrir un dossier ». */
