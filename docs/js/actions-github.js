@@ -41,8 +41,8 @@ export const actionsGithub = (o, E) => { const { $, btn, conv, D, dlg, draw, fer
       }
       if (n !== essai || !$('#ghw')) return;   // fenêtre fermée entre-temps
       if (!k) return dlg(`${logo()}<h1 id="dt">${L`Se connecter à GitHub`}</h1><p>${L`La connexion n’a pas abouti.`}</p>${btn('ghpc', L`Réessayer`)}${btn('ghcle', L`Utiliser une clé`, 'alt')}${fermerBtn()}`);
-      try { await gh.verifier(k); } catch (e) { console.error(e); return X.ghcle(e.message === 'reconnecter' ? L`GitHub n’accepte pas cette clé.` : panne(e)); }
-      cx.poserCle('github', k); X.projetsgh();
+      try { k = await cx.confier('github', k); await gh.verifier(k); } catch (e) { console.error(e); return X.ghcle(e.message === 'reconnecter' ? L`GitHub n’accepte pas cette clé.` : panne(e)); }
+      await cx.poserCle('github', k); X.projetsgh();
     },
     /** Pendant la connexion : ce qui se passe, et le code à recopier quand GitHub en demande un. */
     ghattend(d) {
@@ -54,11 +54,11 @@ export const actionsGithub = (o, E) => { const { $, btn, conv, D, dlg, draw, fer
       dlg(`${logo()}<h1 id="dt">${L`Relier GitHub`}</h1><a class="btn alt" data-prend="github" href="${esc(gh.PAGE_CLE)}" target="_blank" rel="noopener">${L`Ouvrir la page de GitHub`}</a><ol class="pas"><li>${L`Dans « Repository access », choisissez « Only select repositories », puis vos dépôts.`}</li><li>${L`Touchez « Generate token », puis copiez la clé.`}</li></ol><label><b>${L`Collez la clé ici`}</b><input type="password" id="gk" autocomplete="off" data-seul="ghcleok"></label>${BUREAU ? `<p class="soft">${L`Copiez la clé, puis revenez ici : Bob la prend tout seul.`}</p>` : ''}${e ? `<p class="err">${e}</p>` : ''}${btn('ghcleok', L`Relier`)}${fermerBtn()}`);
     },
     async ghcleok() {
-      const k = $('#gk').value.trim(); if ($('#gk').disabled) return;
+      let k = $('#gk').value.trim(); if ($('#gk').disabled) return;
       if (!/^(github_pat_|gh[a-z]_)\w{20,}$/.test(k)) return X.ghcle(L`Cette clé n’a pas la bonne forme.`);
       $('#gk').disabled = true; $('[data-a="ghcleok"]').textContent = L`Connexion…`;
-      try { await gh.verifier(k); } catch (e) { console.error(e); return X.ghcle(e.message === 'reconnecter' ? L`GitHub n’accepte pas cette clé.` : panne(e)); }
-      cx.poserCle('github', k); X.projetsgh();
+      try { k = await cx.confier('github', k); await gh.verifier(k); } catch (e) { console.error(e); return X.ghcle(e.message === 'reconnecter' ? L`GitHub n’accepte pas cette clé.` : panne(e)); }
+      await cx.poserCle('github', k); X.projetsgh();
     },
     async projetsgh() {
       if (!cx.relie('github')) return X.github();

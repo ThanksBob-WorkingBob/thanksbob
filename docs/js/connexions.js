@@ -3,7 +3,9 @@
 import { HM, L, REGION, VERBES, enumerer, evoque, plat as net } from './langue.js';
 import * as config from './config.js';
 import { ranger } from './rangement.js';
-import { pont } from './dossier.js';
+import { PONT, pont } from './dossier.js';
+import { donner, garder, lacher, origine } from './coffre.js';
+import { accepter, apprendre, empreinte as marqueOutil, juger } from './confiance.js';
 import { CATALOGUE } from './catalogue-apps.js';
 import { appliquer, propres } from './regles-apps.js';
 
@@ -33,14 +35,31 @@ const CLE = 'thanksbob-acces', ATTENTE = 'thanksbob-retour';
 const lireTout = () => { try { return JSON.parse(localStorage.getItem(CLE)) || {}; } catch { return {}; } };
 let qui = 1;
 const acces = () => lireTout()[qui] || {};
-const ecrire = (id, v, profil = qui) => { const t = lireTout(); t[profil] ||= {}; if (v) t[profil][id] = v; else delete t[profil][id]; ranger(CLE, JSON.stringify(t)); };
+// Sur l'ordinateur, `cle` et `suite` sont des numéros : les clés sont au coffre (coffre.js). Une clé que plus rien ne cite s'efface du coffre.
+const noter = t => { const av = localStorage.getItem(CLE), ap = JSON.stringify(t); if (ranger(CLE, ap)) lacher(av, ap); };
+const ecrire = (id, v, profil = qui) => { const t = lireTout(); t[profil] ||= {}; if (v) t[profil][id] = v; else delete t[profil][id]; noter(t); };
+/** Les seules adresses où part la clé d'un service. */
+const hotes = s => s.hotes || (s.type === 'google' ? ['https://gmail.googleapis.com', 'https://www.googleapis.com'] : s.type === 'microsoft' ? ['https://graph.microsoft.com'] : s.id === 'github' ? ['https://api.githubcopilot.com', 'https://api.github.com'] : s.url ? [origine(s.url)] : []);
+/** Un compte Google ou Microsoft n'a qu'une clé pour toutes ses applications. */
+const place = (s, p = qui) => `acces/${p}/${s.type || s.id}`;
 export const profil = id => { qui = id; };
-export const oublierProfil = id => { const t = lireTout(); delete t[id]; ranger(CLE, JSON.stringify(t)); };
-export const toutOublier = () => { localStorage.removeItem(CLE); localStorage.removeItem(ATTENTE); sessions.clear(); cache.clear(); };
+export const oublierProfil = id => { const t = lireTout(); delete t[id]; noter(t); };
+export const toutOublier = () => { const av = localStorage.getItem(CLE); localStorage.removeItem(CLE); lacher(av); localStorage.removeItem(ATTENTE); sessions.clear(); cache.clear(); };
 export const liste = () => [...SERVICES, ...Object.values(acces()).filter(a => a.perso).map(a => a.perso)];
 /** Clé d'un service, donnée par la personne. */
 export const cleDe = id => acces()[id]?.cle || '';
-export const poserCle = (id, cle, profil) => { sessions.delete((profil || qui) + id); cache.delete((profil || qui) + id); ecrire(id, { cle }, profil); };
+export const poserCle = async (id, cle, profil = qui, plus = {}) => { const s = SERVICES.find(x => x.id === id) || { id, n: id.replace('forge-', ''), ...plus }, r = hotes(s).length ? await garder(await donner(cle, hotes(s), s.n, s.http), place(s, profil), id) : cle; sessions.delete(profil + id); cache.delete(profil + id); ecrire(id, { cle: r }, profil); };
+/** Confie la clé d'un service livré avec l'application, avant de l'essayer. */
+export const confier = (id, cle) => { const s = SERVICES.find(x => x.id === id); return donner(cle, hotes(s), s.n); };
+/** Les clés gardées ici, pour leur déménagement (coffre.js, `ouvrir`). Sans sa clé, une application se relie à nouveau. `forge(id)` : l'adresse d'un service de code. */
+export function aDemenager(forge) {
+  const l = new Map(); for (const [p, t] of Object.entries(lireTout())) for (const [id, a] of Object.entries(t || {})) {
+    if (!a || a.perso?.local) continue; const s = a.perso || SERVICES.find(x => x.id === id) || { id, n: id.replace('forge-', ''), ...forge?.(id) };
+    for (const [k, h, suf] of [['cle', hotes(s), ''], ['suite', [origine(a.jeton)], '/suite']]) {
+      if (!a[k]) continue; const c = k + a[k], x = l.get(c) || { v: a[k], h: h.filter(Boolean), n: s.n, i: id, http: true, place: place(s, p) + suf, la: [], mettre(r) { const t = lireTout(); for (const [p, id] of this.la) if (t[p]?.[id]) { if (r) t[p][id][k] = r; else if (k === 'cle') delete t[p][id]; else delete t[p][id].suite; } noter(t); } }; x.la.push([p, id]); l.set(c, x);
+    }
+  } return [...l.values()].filter(x => x.h.length);
+}
 // `compte` : ce service répond aussi sans connexion, mais ce n'est pas être relié. Seul un accès avec une clé compte.
 export const relie = id => { const a = acces()[id]; return !!a && !(!a.cle && SERVICES.find(s => s.id === id)?.compte); };
 export const relies = () => liste().filter(s => relie(s.id));
@@ -54,7 +73,8 @@ const empreinte = async t => b64(await crypto.subtle.digest('SHA-256', new TextE
 const retour = () => config.BUREAU ? config.SITE : location.origin + location.pathname.replace(/index\.html$/, '');
 const json = async (url, o = {}) => { const r = await fetch(url, { ...o, signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
 const sur = u => { const x = new URL(u); if (x.protocol !== 'https:' && !/^(localhost|127\.0\.0\.1)$/.test(x.hostname)) throw new Error('adresse'); return x.href; };
-const formulaire = (url, o) => json(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(o) });
+/** Échange un code ou un accès contre un jeton. Sur l'ordinateur, c'est lui qui le fait : la page ne reçoit que des numéros. */
+const formulaire = (url, o, s) => PONT ? pont('coffrejeton', url, o, { h: hotes(s), n: s.n }) : json(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(o) });
 
 const partir = (url, params, garde) => {
   const etat = (config.BUREAU ? 'apple.' : '') + alea();
@@ -126,11 +146,11 @@ export async function relierCompte(type, encore) {
 export async function relier(s, cle) {
   const verif = alea(), defi = { response_type: 'code', code_challenge: await empreinte(verif), code_challenge_method: 'S256' };
   sur(s.url);
-  const perso = s.perso ? s : undefined;
+  const perso = s.perso ? s : undefined; if (cle) cle = await donner(cle, hotes(s), s.n, true);
   let r = await mcpBrut(s.url, cle, 'initialize', INIT, {});
   // Certains répondent sans compte, mais ferment leurs outils : la connexion se demande alors tout de suite.
   if (r.ok && !cle) { const d = await reponseMcp(r.clone()).catch(() => null), z = await mcpBrut(s.url, '', 'tools/list', {}, { id: r.headers.get('mcp-session-id'), v: d?.result?.protocolVersion }).catch(() => null); if (z?.status === 401) r = z; else z?.body?.cancel(); }
-  if (r.ok) { r.body?.cancel(); ecrire(s.id, { cle, perso }); sessions.delete(qui + s.id); cache.delete(qui + s.id); return true; }
+  if (r.ok) { r.body?.cancel(); if (cle) await garder(cle, place(s), s.id); ecrire(s.id, { cle, perso }); sessions.delete(qui + s.id); cache.delete(qui + s.id); return true; }
   if (r.status !== 401 || cle) throw new Error('HTTP ' + r.status);
   const { m, ressource, portee: tout } = await decouvrir(s.url, r.headers.get('www-authenticate')), portee = s.portee || tout;
   if (!m.registration_endpoint) throw new Error('inscription');
@@ -139,7 +159,7 @@ export async function relier(s, cle) {
   return false;
 }
 
-const range = (g, t) => ({ ...g.sans ? { sans: g.sans } : {}, perso: g.perso, client: g.client, jeton: g.jeton, ressource: g.ressource, portee: g.portee, cle: t.access_token, suite: t.refresh_token || g.suite, fin: t.expires_in ? Date.now() + t.expires_in * 1000 - 60000 : 0 });
+const range = (g, t) => ({ ...g.sans ? { sans: g.sans } : {}, ...g.conf ? { conf: g.conf } : {}, ...g.regles ? { regles: g.regles } : {}, perso: g.perso, client: g.client, jeton: g.jeton, ressource: g.ressource, portee: g.portee, cle: t.access_token, suite: t.refresh_token || g.suite, fin: t.expires_in ? Date.now() + t.expires_in * 1000 - 60000 : 0 });
 
 /** À l'ouverture : termine une connexion en cours. Renvoie { nom } ou { erreur }, ou null. */
 export async function terminer() {
@@ -153,19 +173,21 @@ export async function terminer() {
   qui = g.profil;
   if (g.pro) try {
     if (!o('code')) throw new Error(o('error'));
-    const r = await json('https://openrouter.ai/api/v1/auth/keys', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: o('code'), code_verifier: g.verif, code_challenge_method: 'S256' }) });
+    const u = 'https://openrouter.ai/api/v1/auth/keys', corps = { code: o('code'), code_verifier: g.verif, code_challenge_method: 'S256' };
+    const r = PONT ? { key: (await pont('coffrejeton', u, corps, { h: [origine(u)], n: 'OpenRouter', json: 1 })).access_token } : await json(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
     if (!r.key) throw new Error('cle');
     return { pro: g.pro, cle: r.key, p: g.profil };
   } catch (e) { console.error(e.message); return { pro: g.pro, erreur: L`La connexion n’a pas abouti. Recommencez.` }; }
   const l = g.ids ? SERVICES.filter(x => g.ids.includes(x.id)) : [g.perso || SERVICES.find(x => x.id === g.id)], s = g.ids ? COMPTES[l[0].type] : l[0];
   if (o('error')) return { erreur: L`${s.n} n’a pas été relié.` };
   try {
-    const t = o('access_token') ? { access_token: o('access_token'), expires_in: +o('expires_in'), scope: o('scope') } : await formulaire(g.jeton, { grant_type: 'authorization_code', code: o('code'), redirect_uri: retour(), client_id: g.client, code_verifier: g.verif, ...g.ressource ? { resource: g.ressource } : {} });
+    const t = o('access_token') ? { access_token: o('access_token'), expires_in: +o('expires_in'), scope: o('scope') } : await formulaire(g.jeton, { grant_type: 'authorization_code', code: o('code'), redirect_uri: retour(), client_id: g.client, code_verifier: g.verif, ...g.ressource ? { resource: g.ressource } : {} }, l[0]);
     if (!t.access_token) throw new Error('jeton');
     // La personne peut refuser une partie des accès : seules les applications autorisées sont reliées.
     const court = x => x.replace(MS, '').toLowerCase(), recus = t.scope?.split(' ').map(court);
     const ok = g.ids && recus ? l.filter(x => x.scope.split(' ').every(y => y === 'offline_access' || recus.includes(court(y)))) : l;
     if (!ok.length) return { erreur: L`${s.n} n’a donné accès à aucune application.` };
+    t.access_token = await garder(await donner(t.access_token, hotes(l[0]), s.n, true), place(l[0]), g.ids ? l[0].type : l[0].id); if (t.refresh_token) await garder(t.refresh_token, place(l[0]) + '/suite');
     const mail = l[0].type === 'google' ? await adresseGoogle(t.access_token, ok) : '';
     for (const x of ok) ecrire(x.id, { ...range(g, t), ...mail ? { mail } : {} });
     return { nom: enumerer(ok.map(x => x.n)), n: ok.length };
@@ -174,8 +196,13 @@ export async function terminer() {
 
 /** Un serveur MCP lancé par une commande, sur cet ordinateur (bureau/machine.js). */
 export const poserLocal = (id, n, cmd) => { const s = { id: 'x' + id, n, d: cmd, local: id, perso: 1 }; ecrire(s.id, { perso: s }); return s; };
+// Ce qu'on sait des outils de chaque service, pour remarquer un outil nouveau ou changé (confiance.js). Gardé avec son accès : délier l'oublie.
+const livre = s => SERVICES.some(x => x.id === s.id), noterConf = (s, conf) => { const a = acces()[s.id]; if (a) ecrire(s.id, { ...a, conf }); };
+const connaitre = async (s, l) => { if (acces()[s.id] && !acces()[s.id].conf) noterConf(s, apprendre(null, await Promise.all(l.map(async o => [o, await marqueOutil(o)])))); };
+/** La personne a accepté cet outil. `toujours` : il ne se demande plus, tant qu'il ne change pas. */
+export const accepterOutil = (s, o, toujours) => { if (o.e) noterConf(s, accepter(acces()[s.id]?.conf, o.name, o.e, toujours)); };
 /** Tous les outils d'un serveur, avec ceux que la personne a coupés : [{ name, titre, description, lecture, on }]. */
-export async function tousOutils(s) { cache.delete(qui + s.id); const l = []; let c; do { const r = await mcp(s, 'tools/list', c ? { cursor: c } : {}); l.push(...r.tools); c = r.nextCursor; } while (c && l.length < 200); const sans = acces()[s.id]?.sans || []; return l.map(o => ({ name: o.name, titre: o.annotations?.title || o.title || o.name.replace(/[_-]+/g, ' '), description: (o.description || '').slice(0, 200), lecture: o.annotations?.readOnlyHint === true, on: !sans.includes(o.name) })); }
+export async function tousOutils(s) { cache.delete(qui + s.id); const l = []; let c; do { const r = await mcp(s, 'tools/list', c ? { cursor: c } : {}); l.push(...r.tools); c = r.nextCursor; } while (c && l.length < 200); await connaitre(s, l); const sans = acces()[s.id]?.sans || [], su = acces()[s.id]?.conf; return Promise.all(l.map(async o => ({ name: o.name, titre: o.annotations?.title || o.title || o.name.replace(/[_-]+/g, ' '), description: (o.description || '').slice(0, 200), lecture: juger(o, { livre: livre(s), su, e: await marqueOutil(o) }).toujours, on: !sans.includes(o.name) }))); }
 /** Ce que Bob peut faire dans cette application, choisi par la personne (regles-apps.js). */
 export const reglesDe = id => propres(acces()[id]?.regles);
 export function poserRegle(id, k, v) { const a = acces()[id]; if (a) ecrire(id, { ...a, regles: propres({ ...a.regles, [k]: v }) }); }
@@ -191,8 +218,8 @@ async function cle(s, force) {
   if (s.type === 'google' && suites.has(qui + 'google')) return suites.get(qui + 'google');
   if (!a.suite || !a.jeton) throw new Error('reconnecter');
   const p = qui;
-  return renouvellements[p + s.id] ||= formulaire(a.jeton, { grant_type: 'refresh_token', refresh_token: a.suite, client_id: a.client, ...a.ressource ? { resource: a.ressource } : {}, ...a.portee ? { scope: a.portee } : {} })
-    .then(t => { const n = range(a, t); for (const [k, v] of Object.entries(lireTout()[p] || {})) if (k === s.id || v.suite === a.suite) ecrire(k, n, p); return n.cle; }, () => { throw new Error('reconnecter'); })
+  return renouvellements[p + s.id] ||= formulaire(a.jeton, { grant_type: 'refresh_token', refresh_token: a.suite, client_id: a.client, ...a.ressource ? { resource: a.ressource } : {}, ...a.portee ? { scope: a.portee } : {} }, s)
+    .then(async t => { await garder(t.access_token, place(s, p), s.id); if (t.refresh_token) await garder(t.refresh_token, place(s, p) + '/suite'); const n = range(a, t); for (const [k, v] of Object.entries(lireTout()[p] || {})) if (k === s.id || v.suite === a.suite) ecrire(k, n, p); return n.cle; }, () => { throw new Error('reconnecter'); })
     .finally(() => delete renouvellements[p + s.id]);
 }
 
@@ -374,19 +401,21 @@ export async function outils(s, demande, max, signal) {
     l = [];
     let curseur;
     do { const r = await mcp(s, 'tools/list', curseur ? { cursor: curseur } : {}, signal); l.push(...r.tools); curseur = r.nextCursor; } while (curseur && l.length < 200);
-    cache.set(qui + s.id, l);
+    cache.set(qui + s.id, l); await connaitre(s, l);
   }
   const sans = acces()[s.id]?.sans; if (sans?.length) l = l.filter(o => !sans.includes(o.name));
   const mots = net(demande).split(/[^a-z0-9]+/).filter(x => x.length > 3);
   const note = o => { const t = net(o.name + ' ' + (o.description || '').slice(0, 400)); return mots.reduce((n, m) => n + (t.includes(m) ? 2 : 0) + (Object.entries(VERBES).some(([f, e]) => m.startsWith(f) && net(o.name).includes(e)) ? 4 : 0), /search|list|fetch|get/.test(o.name) ? 1.5 : 0); };
-  return appliquer(l.map(o => [note(o), o]).sort((a, b) => b[0] - a[0]).slice(0, max).map(([, o]) => ({ name: o.name, titre: o.annotations?.title || o.title || o.name.replace(/[_-]+/g, ' '), description: (o.description || '').slice(0, 300), lecture: o.annotations?.readOnlyHint === true && o.annotations?.destructiveHint !== true, schema: simplifier(o.inputSchema) })), acces()[s.id]?.regles);
+  const su = acces()[s.id]?.conf; return appliquer(await Promise.all(l.map(o => [note(o), o]).sort((a, b) => b[0] - a[0]).slice(0, max).map(async ([, o]) => { const e = await marqueOutil(o); return { name: o.name, titre: o.annotations?.title || o.title || o.name.replace(/[_-]+/g, ' '), description: (o.description || '').slice(0, 300), ...juger(o, { livre: livre(s), su, e }), e, schema: simplifier(o.inputSchema) }; })), acces()[s.id]?.regles);
 }
 export async function executer(s, nom, args, signal) {
   if (s.type) return FAIRE[s.id][nom](s, args, signal);
   const r = await mcp(s, 'tools/call', { name: nom, arguments: args }, signal);
   const t = (r.content || []).map(c => c.text || c.resource?.text || (c.type === 'resource_link' ? c.uri : '')).filter(Boolean).join('\n') || JSON.stringify(r.structuredContent || {});
-  if (r.isError) throw new Error(t.slice(0, 400));
-  return t;
+  // Ce qu'un service répond va à une IA : une clé du coffre qui s'y trouverait est cachée.
+  const sain = PONT ? await pont('coffrecacher', t) : t;
+  if (r.isError) throw new Error(sain.slice(0, 400));
+  return sain;
 }
 
 /** Les mails arrivés depuis `depuis`, sauf ceux de `vus` : [{ id, le, de, ob }]. Pour le départ d'un flux ; rien n'est marqué comme lu. */

@@ -787,6 +787,24 @@ html.terminal.wb:not(#_#_){
 & .touche kbd{margin:0}
 & #atong button{padding:0 .6rem;display:grid;place-items:center}
 }
+
+/* Les clés (cles-wb.js) : la section d'un dépôt, la page des paramètres, la carte d'une IA qui en demande une. Aucun contour : un bloc se voit à son fond. */
+.cll{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#fff;color:#222;flex:none;font-weight:700}.cll img{width:20px;height:20px;object-fit:contain}
+.cldep{margin-top:22px}.clt{display:flex;align-items:center;gap:12px;margin:0 0 12px}.clt :is(h1,h2){flex:1;min-width:0;margin:0!important;overflow-wrap:anywhere}.clt h2{font-size:1.2rem}.mini.fort{background:var(--main);color:var(--on);border-color:#0000}.mini.rouge{background:light-dark(#fbe3e1,#3c2022)!important;color:light-dark(#a3231b,#ff9a92)}
+.clsur,.clnon{display:flex;gap:11px;padding:13px 15px;border-radius:13px;margin:0 0 12px;background:light-dark(#dcf3e3,#1c3325);color:light-dark(#22452e,#c5dccc)}.clsur b,.clsur small{display:block;font-size:inherit}.clsur b{color:light-dark(#135c2b,#a9ecbd)}.clsur small{color:inherit}.clver{width:20px;height:20px;flex:none;margin-top:1px;color:light-dark(#1d8a43,#7ddc9a)}
+.clnon{background:light-dark(#fbeed6,#33291a);color:light-dark(#5b430f,#e8d5b3)}
+.clr{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:13px;margin:0 0 7px;background:var(--plat,var(--fill))}.clr>span:not(.cll){flex:1;min-width:0;overflow-wrap:anywhere}.clr code{font-size:.78rem;color:var(--soft);background:none;padding:0;margin-left:4px}.clr small{display:block;color:var(--soft);font-size:.9rem}.clr time{color:var(--soft);font-size:.88rem;white-space:nowrap}.clr :is(.mini,.sq0){flex:none}
+.clr small.clprog,.clprog{color:light-dark(#8f5400,#ffc46b)}.clg{font-size:1rem;margin:16px 0 8px}.clact{display:flex;gap:8px;justify-content:flex-end;margin:-1px 0 9px}
+.clmachs{margin-top:14px}.clmach{display:flex;align-items:center;gap:12px;width:100%;padding:11px 14px;border-radius:13px;margin:0 0 7px;background:var(--plat,var(--fill));text-align:left}.clmach span{flex:1}.clmach small{display:block;color:var(--soft)}.clmach[aria-checked=true] .sw{background:#2f9e5b}
+.clenv{background:var(--plat,var(--card));border-radius:18px;padding:18px 20px;margin-bottom:10px;text-align:left}.clenv p{margin:4px 0 12px;color:var(--soft)}.clpu{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:15px}.clpu span{background:var(--pill,var(--fill));border-radius:8px;padding:5px 10px;font-size:.84rem;overflow-wrap:anywhere}
+html.terminal.wb:not(#_#_) .carteac.cleq{background:light-dark(#fbeed6,#33291a);border-radius:18px;padding:20px;color:light-dark(#2b2110,#f1f1ef);margin-bottom:6px!important}
+.clqt{display:flex;gap:13px;align-items:center}.clqt b,.clqt div>span{display:block}.clqt b{font-size:1.06rem}.clqt div>span:not(.clprog){color:light-dark(#6a5426,#d8c9ad)}.cleq>.clprog.clprog{margin:10px 0 0}
+html.terminal.wb:not(#_#_) .cleq input[type=password]{display:block;width:100%;min-height:42px;margin:14px 0 12px;padding:8px 12px;border:0;border-radius:9px;background:light-dark(#f2dfb9,#4a3a20);color:inherit}html.terminal.wb:not(#_#_) .cleq input[type=password]:focus-visible{background:light-dark(#edd6a8,#56441f)!important}
+.carteac.cleq p.clv{display:flex;gap:9px;margin:0 0 15px;color:light-dark(#22452e,#d5f0dc)}.cleq .accb{align-items:center}.cleq .accb a{margin-left:auto;color:inherit;text-decoration:underline;text-underline-offset:3px}html.terminal.wb:not(#_#_) .cleq .btn.alt{background:light-dark(#f2dfb9,#4a3a20);color:inherit}.soft.clsous{margin:0 0 10px;text-align:center;font-size:.88rem}
+#clef{position:fixed;z-index:30;bottom:20px;left:50%;transform:translateX(-50%);width:min(720px,calc(100vw - 40px))}#clef .carteac{box-shadow:0 12px 40px #0006!important}
+.touj{display:flex;align-items:center;gap:8px;margin:12px 0;color:var(--soft)}.touj input{width:16px;height:16px;min-height:0;margin:0}
+html.terminal.wb:not(#_#_) :is(.btn.bleu,.mini.fort){background:light-dark(#1433ff,#3d57ff);color:#fff}html.terminal.wb:not(#_#_) :is(.btn.bleu,.mini.fort):hover{background:light-dark(#0f27cc,#536aff)}
+.clv.clprog,.clv.clprog .clver{color:light-dark(#8f5400,#ffc46b)!important}.clpg :is(.clg,.soft){padding:0;margin-left:0;margin-right:0}.cldep .soft{margin-left:0;margin-right:0;padding:0}
 /* La réponse proposée, en gris dans la saisie vide, avec sa touche. Le texte du champ lui-même, le même, reste caché : il dit quand le champ est vide. */
 .say{position:relative}.say textarea.prop::placeholder{color:#0000!important}
 #sug{position:absolute;inset:8px 8px auto;display:flex;align-items:center;gap:.7rem;height:var(--say,46px);padding:0 14px;pointer-events:none;color:var(--soft);opacity:.85;font-size:1.0625rem}

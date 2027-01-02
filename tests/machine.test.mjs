@@ -2,10 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { commandeTunnel, lireAdb, lireEcran, lireSimctl, lireTunnel, machine } from '../bureau/machine.js';
+import { coffre } from '../bureau/coffre.js';
 import { copies, dossierCopie, lireCopies } from '../bureau/copies.js';
 import { compare, plusHaute, publication } from '../bureau/canal.js';
 
@@ -28,11 +29,15 @@ test('canal : l’avant-première passe avant la version finale, et après celle
 const faux = `let r='';process.stdin.on('data',d=>{const l=(r+d).split('\\n');r=l.pop();for(const x of l){const m=JSON.parse(x);if(!m.id)continue;const o=m.method==='initialize'?{protocolVersion:'2025-06-18',capabilities:{},serverInfo:{name:'f',version:'1'}}:m.method==='tools/list'?{tools:[{name:'dire',inputSchema:{type:'object'}}]}:{content:[{type:'text',text:process.env.MOT+' '+m.params.arguments.q}]};console.log('du bruit');console.log(JSON.stringify({jsonrpc:'2.0',id:m.id,result:o}))}})`;
 test('serveur MCP local : l’accord d’abord, puis ses outils, et il se retire', { skip: process.platform === 'win32' }, async () => {
   const ou = mkdtempSync(join(tmpdir(), 'mcp-')), f = join(ou, 'serveur.cjs'); writeFileSync(f, faux); let oui = false; const vus = [];
-  const m = machine({ L, ou: () => ou, dire() {}, demander: async x => { vus.push(x.detail); return oui; } }), cmd = `"${process.execPath}" "${f}"`;
+  const co = () => coffre({ ou: () => ou, chiffre: { sur: () => true, chiffrer: t => Buffer.from(t).reverse().toString('hex'), lire: t => Buffer.from(t, 'hex').reverse().toString() } }), faire = () => machine({ L, ou: () => ou, coffre: co(), dire() {}, demander: async x => { vus.push(x.detail); return oui; } }), m = faire(), cmd = `"${process.execPath}" "${f}"`;
   assert.equal(await m.F.mcpajoute(cmd, { MOT: 'bonjour' }), null); assert.ok(vus[0].startsWith(cmd)); assert.ok(!existsSync(join(ou, 'mcp.json')));
   oui = true; const id = await m.F.mcpajoute(cmd, { MOT: 'bonjour' });
   assert.equal((await m.F.mcpdit(id, 'tools/list')).tools[0].name, 'dire'); assert.equal((await m.F.mcpdit(id, 'tools/call', { name: 'dire', arguments: { q: 'Bob' } })).content[0].text, 'bonjour Bob');
   m.toutArreter(); assert.equal((await m.F.mcpdit(id, 'tools/list')).tools.length, 1, 'il se relance quand il sert');
+  // Les clés du serveur sont au coffre, et il les reçoit encore après une fermeture. Un fichier d'avant, en clair, déménage.
+  assert.ok(!readFileSync(join(ou, 'mcp.json'), 'utf8').includes('bonjour')); const b = faire(); assert.equal((await b.F.mcpdit(id, 'tools/call', { name: 'dire', arguments: { q: 'Bob' } })).content[0].text, 'bonjour Bob'); b.toutArreter();
+  const vieux = JSON.parse(readFileSync(join(ou, 'mcp.json'), 'utf8')); vieux.lv = { cmd, env: { A_TOKEN: 'jeton-en-clair-1' } }; writeFileSync(join(ou, 'mcp.json'), JSON.stringify(vieux));
+  const v = faire(); assert.ok(!(await v.F.mcpdit('lv', 'tools/call', { name: 'dire', arguments: { q: 'jeton-en-clair-1' } })).content[0].text.includes('jeton-en-clair-1'), 'une clé répétée par le serveur est cachée'); assert.ok(!readFileSync(join(ou, 'mcp.json'), 'utf8').includes('jeton-en-clair')); v.toutArreter();
   for (const x of [['', {}], ['a\nb', {}], ['a', { PATH: '/x' }], ['a', { LD_PRELOAD: 'x' }]]) await assert.rejects(m.F.mcpajoute(...x), /commande/);
   await assert.rejects(m.F.mcpdit(id, 'autre')); await assert.rejects(m.F.mcpajoute('false'), /mcp/);
   await m.F.mcpretire(id); await assert.rejects(m.F.mcpdit(id, 'tools/list'), /absent/);
@@ -42,7 +47,8 @@ test('serveur MCP local : l’accord d’abord, puis ses outils, et il se retire
 test('copies de travail : créer, rouvrir, refuser de perdre des modifications, retirer', async () => {
   const D = join(realpathSync.native(mkdtempSync(join(tmpdir(), 'copies-'))), 'site'), g = (r, a) => execFileSync('git', ['-C', r, '-c', 'user.name=E', '-c', 'user.email=e@e.fr', ...a], { encoding: 'utf8' });
   execFileSync('git', ['init', '-q', '-b', 'main', D]); writeFileSync(join(D, 'a'), '1'); g(D, ['add', '.']); g(D, ['commit', '-qm', 'x']);
-  const n = new Map(), c = copies({ git: async (r, a) => g(r, a), aGit: async () => D, inscrire: d => { n.set(d, 'i' + n.size); return n.get(d); }, numero: d => n.get(d) || '', oublier() {} });
+  const n = new Map(), c = copies({ git: async (r, a) => g(r, a), aGit: async () => D, inscrire: d => { n.set(d, 'i' + n.size); return n.get(d); }, numero: d => n.get(d) || '', oublier() {}, auCoffre: async () => ['STRIPE_KEY'] });
+  writeFileSync(join(D, '.env'), 'PORT=3000\nSTRIPE_KEY=sk_live_abcdef\nAUTRE_KEY=reste123\n'); const w = await c.copieneuve('p', 'bob/cles', true, { vite: true }).catch(() => null); if (w) { const t = readFileSync(join(dossierCopie(D, 'bob/cles'), '.env'), 'utf8'); assert.equal(t, 'PORT=3000\nSTRIPE_KEY=\nAUTRE_KEY=reste123\n'); g(D, ['worktree', 'remove', '--force', dossierCopie(D, 'bob/cles')]); } else assert.fail('worktree');
   const r = await c.copieneuve('p', 'bob/essai', true); assert.equal(r.nom, 'site-bob-essai'); const d = dossierCopie(D, 'bob/essai'); assert.ok(existsSync(join(d, 'a')));
   assert.deepEqual((await c.copies('p')).map(x => [x.b, x.principal, x.ici]), [['main', true, true], ['bob/essai', false, false]]); await assert.rejects(c.copieneuve('p', 'bob/essai', false), /existe/); await assert.rejects(c.copieneuve('p', '-x', true), /nom/);
   assert.equal((await c.copieouvre('p', d)).nom, 'site-bob-essai'); await assert.rejects(c.copieouvre('p', '/etc'), /absent/);

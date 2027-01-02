@@ -1,5 +1,5 @@
 // Application de bureau : une fenêtre qui affiche la version web embarquée (dossier docs/), sans Internet.
-import { app, BrowserWindow, desktopCapturer, dialog, globalShortcut, ipcMain, Menu, nativeImage, net, protocol, session, shell, systemPreferences, Tray, webContents } from 'electron';
+import { app, BrowserWindow, desktopCapturer, dialog, globalShortcut, ipcMain, Menu, nativeImage, net, protocol, safeStorage, session, shell, systemPreferences, Tray, webContents } from 'electron';
 import paquetMaj from 'electron-updater';
 import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join, normalize, sep } from 'node:path';
@@ -8,6 +8,8 @@ import { accords as faireAccords } from './accords.js';
 import { noter, occupe, prevoir, reprendre } from './ancien.js';
 import { atelier } from './atelier.js';
 import { plusHaute, publication } from './canal.js';
+import { coffre as faireCoffre } from './coffre.js';
+import { appelNet } from './coffre-pont.js';
 import { dictionnaire, langues, releve } from './langues.js';
 
 const DOCS = app.isPackaged ? join(process.resourcesPath, 'docs') : join(import.meta.dirname, '..', 'docs');
@@ -84,7 +86,7 @@ async function fichier(demande) {
 
 /** Les services connaissent l'adresse du site, pas « bob:// » : l'application se présente comme lui. Leurs refus restent des refus. */
 function presenter(s) {
-  const suivies = new Map(), filtre = { urls: ['https://*/*', 'http://*/*'] };
+  const suivies = new Map(), clefs = new Map(), filtre = { urls: ['https://*/*', 'http://*/*'] };
   s.webRequest.onBeforeSendHeaders(filtre, (d, suite) => {
     const h = d.requestHeaders, k = Object.keys(h).find(x => x.toLowerCase() === 'origin');
     if (k && h[k] === ORIGINE) {
@@ -92,14 +94,20 @@ function presenter(s) {
       h[k] = local ? 'http://localhost' : SITE;
       suivies.set(d.id, h[k]);
     }
-    suite({ requestHeaders: h });
+    // Une clé du coffre : la page n'a que son numéro, la clé se met ici, au départ. Seulement pour la page de l'application (jamais un cadre, un aperçu ou le navigateur), et vers l'adresse liée à la clé.
+    const c = coffre.poserEntetes(h, d.url), w = d.webContents, ailleurs = clefs.has(d.id) && clefs.get(d.id) !== new URL(d.url).origin;
+    if (ailleurs || c && (c.non || !w || !ateliers.has(w) || !d.frame || d.frame !== w.mainFrame)) { console.error('coffre : une clé n’est pas partie vers ' + new URL(d.url).host); return suite({ cancel: true }); }
+    if (c) clefs.set(d.id, new URL(d.url).origin);
+    suite({ requestHeaders: c ? c.h : h });
   });
   s.webRequest.onHeadersReceived(filtre, (d, suite) => {
+    // Une demande qui porte une clé ne suit pas une redirection vers un autre serveur.
+    if (clefs.has(d.id) && d.statusCode >= 300 && d.statusCode < 400) { const l = Object.entries(d.responseHeaders || {}).find(([k]) => k.toLowerCase() === 'location')?.[1]?.[0]; let o = ''; try { o = new URL(l, d.url).origin; } catch {} if (l && o !== clefs.get(d.id)) return suite({ cancel: true }); }
     const o = suivies.get(d.id), h = d.responseHeaders, k = o && Object.keys(h).find(x => x.toLowerCase() === 'access-control-allow-origin');
     if (k && h[k][0] === o) h[k] = [ORIGINE];
     suite({ responseHeaders: h });
   });
-  const oublier = d => suivies.delete(d.id);
+  const oublier = d => { suivies.delete(d.id); clefs.delete(d.id); };
   s.webRequest.onCompleted(filtre, oublier); s.webRequest.onErrorOccurred(filtre, oublier);
 }
 
@@ -179,7 +187,7 @@ function ouvrir(fil = 0) {
   });
   pres(); fenetre = f; if (!fil) premiere = f; f.on('focus', () => { fenetre = f; });
   if (p.max && !fil) f.maximize();
-  const w = f.webContents, code = atelier({ accords, L, fenetre: () => f.isDestroyed() ? null : f, TYPES, montrer, principal: { pres: () => !!pres(), detacher: id => ouvrir(id), canal, source: id => sources.set(w, id), quitter: v => { modeQuitter = v; }, sale: v => { v ? sales.add(w) : sales.delete(w); }, range: v => rangements.get(w)?.fin(v), raccourci: t => raccourci(t, d => { if (!f.isDestroyed()) f.webContents.send('atelier', d); }), dossier: () => { const d = duTerminal; duTerminal = ''; return d; } }, icone: () => join(DOCS, 'img', 'working-bob-192.png'), dire: d => { if (!f.isDestroyed()) f.webContents.send('atelier', d); } });
+  const w = f.webContents, code = atelier({ accords, coffre, chiffre, appelCoffre: appelNet({ net, session }), L, fenetre: () => f.isDestroyed() ? null : f, TYPES, montrer, principal: { site: SITE, pres: () => !!pres(), detacher: id => ouvrir(id), canal, source: id => sources.set(w, id), quitter: v => { modeQuitter = v; }, sale: v => { v ? sales.add(w) : sales.delete(w); }, range: v => rangements.get(w)?.fin(v), raccourci: t => raccourci(t, d => { if (!f.isDestroyed()) f.webContents.send('atelier', d); }), dossier: () => { const d = duTerminal; duTerminal = ''; return d; } }, icone: () => join(DOCS, 'img', 'working-bob-192.png'), dire: d => { if (!f.isDestroyed()) f.webContents.send('atelier', d); } });
   ateliers.set(w, code);
   w.on('before-input-event', (e, i) => { if ((process.platform === 'darwin' ? i.meta : i.control) && !i.shift && !i.alt && i.key.toLowerCase() === 'q') { e.preventDefault(); if (i.type === 'keyDown') toucheQuitter(f, i.isAutoRepeat); } else if (i.type === 'keyUp' && i.key.toLowerCase() === 'q') appui = 0; });
   w.setWindowOpenHandler(({ url }) => { dehors(url); return { action: 'deny' }; });
@@ -224,6 +232,10 @@ function parler(l) {
 const L = (t, ...v) => { const k = t.reduce((a, x, i) => a + '{' + (i - 1) + '}' + x); return (dico[k] || k).replace(/\{(\d)\}/g, (m, i) => v[i]); };
 
 const accords = faireAccords({ L, fenetre: () => fenetre });
+/** Le chiffrement de l'ordinateur. Sur un Linux sans trousseau, Electron n'a qu'un mot de passe écrit dans son code : ce n'est pas un coffre. Essais : celui-là suffit. */
+const ESSAI_C = !app.isPackaged && ESSAI_D && process.env.WORKINGBOB_COFFRE === 'essai'; if (ESSAI_C && process.platform === 'linux') app.whenReady().then(() => safeStorage.setUsePlainTextEncryption(true));
+const chiffre = { sur: () => safeStorage.isEncryptionAvailable() && (process.platform !== 'linux' || !!ESSAI_C || safeStorage.getSelectedStorageBackend() !== 'basic_text'), chiffrer: t => safeStorage.encryptString(t).toString('base64'), lire: t => safeStorage.decryptString(Buffer.from(t, 'base64')) };
+const coffre = faireCoffre({ ou: () => app.getPath('userData'), chiffre, mot: () => L`[clé cachée]` }); if (ESSAI_C) globalThis.coffreEssai = coffre;   // les fausses IA des essais voient le numéro : elles vérifient ici la clé qui partirait vraiment
 
 /** Une nouvelle version se télécharge et s'installe d'ici, après l'accord de la personne. L'empreinte du fichier est vérifiée avant l'installation. */
 const { autoUpdater } = paquetMaj, FICHE = 'workingbob', ESSAI_MAJ = process.env.WORKINGBOB_DONNEES && process.env.WORKINGBOB_FLUX; // essais : autre adresse, et « oui » à tout

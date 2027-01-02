@@ -1,10 +1,11 @@
 // Ce que Working Bob fait avec l'ordinateur en dehors du projet : serveurs MCP locaux, téléphones et simulateurs, tunnels.
 // Rien ne démarre sans une fenêtre de l'ordinateur, que la page ne peut pas toucher : `demander` rend true si la personne accepte.
 import { execFile, spawn } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { mots } from './cli.js';
+import { demenager, ecrireSur, estRef } from './coffre.js';
 
 const WIN = process.platform === 'win32', MAC = process.platform === 'darwin';
 const refus = (m, dit) => { throw Object.assign(new Error(m), dit ? { dit } : {}); };
@@ -36,20 +37,26 @@ const SDK = () => [process.env.ANDROID_HOME, process.env.ANDROID_SDK_ROOT, WIN ?
 const outil = (d, n) => { for (const s of SDK()) { const f = join(s, d, n + (WIN ? '.exe' : '')); if (existsSync(f)) return f; } return n; };
 const IDA = /^[\w.:-]{1,80}$/, AVD = /^[\w.-]{1,80}$/, UDID = /^[0-9A-F-]{36}$/i;
 
-/** L : textes ; ou() : dossier des données ; demander({ message, detail, oui }) ; dire : évènement pour la page. */
-export function machine({ L, ou, demander, dire }) {
+/** L : textes ; ou() : dossier des données ; coffre : où vont les clés des serveurs MCP et des forges ; demander({ message, detail, oui }) ; dire : évènement pour la page. */
+export function machine({ L, ou, coffre, demander, dire }) {
   // ---------- Serveurs MCP locaux ----------
   const vifs = new Map(), LIEU = () => join(ou(), 'mcp.json');
   let connus = null;
-  const lire = () => { if (!connus) try { connus = JSON.parse(readFileSync(LIEU(), 'utf8')); } catch { connus = {}; } return connus; };
-  const garder = () => writeFileSync(LIEU(), JSON.stringify(connus), { mode: 0o600 });
+  const lire = () => { if (!connus) { try { demenager(coffre, LIEU(), o => Object.entries(o).map(([id, s]) => ['mcp/' + id, s?.env])); } catch (e) { console.error('mcp.json', e.message); } } if (!connus) try { connus = JSON.parse(readFileSync(LIEU(), 'utf8')); } catch { connus = {}; } return connus; };
+  const garder = () => ecrireSur(LIEU(), JSON.stringify(connus));
+  /** Les variables d'un serveur, les clés reprises du coffre au moment de le lancer. */
+  const envDe = (id, env) => Object.fromEntries(Object.entries(env || {}).map(([k, v]) => [k, estRef(v) ? coffre.valeur(`mcp/${id}/${k}`) : v]).filter(([, v]) => v !== '' && v !== undefined));
+  /** La clé d'une forge ou de Jira : la page n'en a que le numéro, et elle ne part que vers son adresse. */
+  const vraie = (cle, u) => estRef(cle) ? coffre.ouvrir(cle, u) || refus('coffreadresse') : cle;
+  // Ce qu'un serveur répond va à une IA : une clé qui s'y trouverait est cachée.
+  const cacher = x => { const t = JSON.stringify(x), c = coffre.cacher(t); return c === t ? x : JSON.parse(c); };
   const fermer = id => { const v = vifs.get(id); if (!v) return; vifs.delete(id); tuer(v.p); for (const x of v.att.values()) x.non(new Error('mcp')); };
   function ouvrir(id) {
     if (vifs.has(id)) return vifs.get(id);
     const s = Object.hasOwn(lire(), id) && connus[id]; if (!s) refus('absent');
-    const p = lancer(mots(s.cmd), { ...s.env, NO_COLOR: '1' }), v = { p, att: new Map(), n: 1, err: '' }; let r = '';
+    const p = lancer(mots(s.cmd), { ...envDe(id, s.env), NO_COLOR: '1' }), v = { p, att: new Map(), n: 1, err: '' }; let r = '';
     vifs.set(id, v);
-    p.stdout.setEncoding('utf8'); p.stdout.on('data', d => { const l = (r + d).split('\n'); r = l.pop().slice(-2e7); for (const x of l) { let m; try { m = JSON.parse(x); } catch { continue; } const a = v.att.get(m.id); if (a && ('result' in m || 'error' in m)) { v.att.delete(m.id); m.error ? a.non(Object.assign(new Error('mcp'), { dit: String(m.error.message || '').slice(0, 400) })) : a.ok(m.result); } } });
+    p.stdout.setEncoding('utf8'); p.stdout.on('data', d => { const l = (r + d).split('\n'); r = l.pop().slice(-2e7); for (const x of l) { let m; try { m = JSON.parse(x); } catch { continue; } const a = v.att.get(m.id); if (a && ('result' in m || 'error' in m)) { v.att.delete(m.id); m.error ? a.non(Object.assign(new Error('mcp'), { dit: String(m.error.message || '').slice(0, 400) })) : a.ok(cacher(m.result)); } } });
     p.stderr.setEncoding('utf8'); p.stderr.on('data', d => { v.err = (v.err + d).slice(-1000); }); p.stdin.on('error', () => {});
     const fin = e => { if (vifs.get(id) === v) vifs.delete(id); for (const x of v.att.values()) x.non(Object.assign(new Error('mcp'), { dit: (e?.message || v.err).trim().split('\n').slice(-3).join('\n').slice(0, 400) })); v.att.clear(); };
     p.on('error', fin); p.on('close', () => fin());
@@ -80,10 +87,12 @@ export function machine({ L, ou, demander, dire }) {
         if (!await demander({ message: L`Lancer ce serveur MCP sur votre ordinateur ?`, detail: cmd.trim() + '\n\n' + L`Ce programme aura les mêmes droits que vous. Acceptez seulement si vous connaissez son auteur. Il se relancera quand une IA en aura besoin.`, oui: L`Lancer` })) return null;
         const id = 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); lire()[id] = { cmd: cmd.trim(), env };
         try { await ouvrir(id).pret; } catch (e) { delete connus[id]; throw e; }
-        garder(); return id;
+        // Les clés vont au coffre ; le fichier n'en garde que les numéros. Si elles n'y entrent pas, le serveur ne se garde pas avec ses clés en clair.
+        try { connus[id].env = Object.fromEntries(Object.entries(env).map(([k, v]) => [k, v ? coffre.poser(v, `mcp/${id}/${k}`, { n: k }).r : ''])); garder(); } catch (e) { fermer(id); delete connus[id]; coffre.retirer(`mcp/${id}/`); throw e; }
+        return id;
       },
       async mcpdit(id, method, params) { if (!['tools/list', 'tools/call'].includes(method)) refus('commande'); const v = ouvrir(id); await v.pret; return v.dit(method, params); },
-      async mcpretire(id) { fermer(id); if (Object.hasOwn(lire(), id)) { delete connus[id]; garder(); } },
+      async mcpretire(id) { fermer(id); if (Object.hasOwn(lire(), id)) { delete connus[id]; coffre.retirer(`mcp/${id}/`); garder(); } },
 
       /** Téléphones branchés, simulateurs ouverts ou à ouvrir. `outils` : ce qui est installé ici. */
       async appareils() {
@@ -147,7 +156,7 @@ export function machine({ L, ou, demander, dire }) {
       async forge(base, cle, chemin, corps) {
         let u; try { u = new URL(base); } catch { refus('adresse'); } const ici = /^(localhost|127\.0\.0\.1)$/.test(u.hostname);
         if (u.protocol !== 'https:' && !(u.protocol === 'http:' && ici) || typeof cle !== 'string' || /[\r\n]/.test(cle) || typeof chemin !== 'string' || !/^\/(api\/v1|rest\/api\/1\.0|rest\/api\/latest)\/[\w./~?=&%:+-]*$/.test(chemin) || chemin.split('?')[0].includes('..')) refus('adresse');
-        const tan = u.hostname === 'source.tanstack.com', gitea = !tan && chemin.startsWith('/api/v1'); if (corps !== undefined && !/\/(merge|comments)(\?[\w=&]*)?$/.test(chemin)) refus('commande');
+        const tan = u.hostname === 'source.tanstack.com', gitea = !tan && chemin.startsWith('/api/v1'); if (corps !== undefined && !/\/(merge|comments)(\?[\w=&]*)?$/.test(chemin)) refus('commande'); cle = vraie(cle, u.origin);
         let r; try { r = await fetch(u.origin + u.pathname.replace(/\/$/, '') + chemin, { method: corps === undefined ? 'GET' : tan && /\/merge$/.test(chemin) ? 'PUT' : 'POST', headers: { Authorization: (gitea ? 'token ' : 'Bearer ') + cle, Accept: 'application/json', ...corps === undefined ? {} : { 'Content-Type': 'application/json', 'X-Atlassian-Token': 'no-check' } }, ...corps === undefined ? {} : { body: JSON.stringify(corps) }, redirect: 'error', signal: AbortSignal.timeout(20000) }); } catch { refus('reseau'); }
         const t = await r.text(); let d = null; try { d = JSON.parse(t); } catch { d = /\.diff(\?|$)/.test(chemin) ? t.slice(0, 2e6) : null; } return { s: r.status, d };
       },
@@ -168,7 +177,7 @@ export function machine({ L, ou, demander, dire }) {
       async jira(site, mail, cle, quoi, q = '') {
         if (!/^[a-z0-9][a-z0-9-]{0,62}\.atlassian\.net$/.test(site) || typeof mail !== 'string' || typeof cle !== 'string' || !['moi', 'tickets'].includes(quoi)) refus('commande');
         const u = `https://${site}/rest/api/3/` + (quoi === 'moi' ? 'myself' : 'search/jql?' + new URLSearchParams({ jql: q, maxResults: '100', fields: 'summary,creator,assignee,labels,created,updated,status,project,comment' }));
-        let r; try { r = await fetch(u, { headers: { Authorization: 'Basic ' + Buffer.from(mail + ':' + cle).toString('base64'), Accept: 'application/json' }, redirect: 'error', signal: AbortSignal.timeout(20000) }); } catch { refus('reseau'); }
+        let r; try { r = await fetch(u, { headers: { Authorization: 'Basic ' + Buffer.from(mail + ':' + vraie(cle, u)).toString('base64'), Accept: 'application/json' }, redirect: 'error', signal: AbortSignal.timeout(20000) }); } catch { refus('reseau'); }
         return { s: r.status, d: r.ok ? await r.json() : null };
       },
     },

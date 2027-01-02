@@ -12,7 +12,7 @@ const stricte = (r, ...k) => k.some(x => regle(r, x) !== 'oui');
 export const acces = (niveau, r, inconnu) => stricte(r, 'lancer') ? 'demande' : niveau === 'complet' && (inconnu || stricte(r, 'ecrire', 'pr', 'publier')) ? 'auto' : niveau;
 /** Les fichiers s'écrivent-ils sans relecture ? */
 export const ecritSeul = (direct, r) => direct && regle(r, 'ecrire') === 'oui';
-const ECRIT = /^(modifier|ecrire|supprimer)(_|$)/, LANCE = /^lancer(_|$)/, AGIT = /^(page_(cliquer|ecrire)|appareil_geste)$/;   // un clic sur un site peut publier
+const ECRIT = /^(modifier|ecrire|supprimer)(_|$)/, LANCE = /^lancer(_|$)/, AGIT = /^(page_(cliquer|ecrire)|appareil_geste|cle_appeler)$/;   // un clic sur un site peut publier, une demande avec une clé aussi
 /** Un outil retiré à l'IA : elle ne le voit pas, et il est refusé si elle le demande quand même. */
 export const interdit = (r, nom) => ECRIT.test(nom) ? regle(r, 'ecrire') === 'jamais' : LANCE.test(nom) ? regle(r, 'lancer') === 'jamais' : AGIT.test(nom) ? regle(r, 'publier') === 'jamais' : nom === 'confier' ? regle(r, 'confier') === 'jamais' : false;
 /** Claude Code et Codex ont leurs propres outils, et demandent tous les deux avant d'agir : ce qui est interdit se refuse sans carte (`muet`). */
