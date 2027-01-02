@@ -47,7 +47,7 @@ test('essais : le résultat est lu quand il est sûr, sinon rien', () => {
 test('essais : ce que Claude Code et Codex ont lancé, et rien d’autre', () => {
   const s = suivreSorties(), j = x => s(JSON.stringify(x));
   assert.deepEqual(j({ type: 'assistant', message: { content: [{ type: 'tool_use', id: 'a', name: 'Bash', input: { command: 'npm test' } }, { type: 'tool_use', id: 'b', name: 'Bash', input: { command: 'cat .env' } }] } }), []);
-  assert.deepEqual(j({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'b', content: 'SECRET' }, { type: 'tool_result', tool_use_id: 'a', is_error: true, content: [{ type: 'text', text: '# pass 1' }] }] } }), [['npm test', '# pass 1']]);
+  assert.deepEqual(j({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'b', content: 'SECRET' }, { type: 'tool_result', tool_use_id: 'a', is_error: true, content: [{ type: 'text', text: '# pass 1' }] }] } }), [['cat .env', ''], ['npm test', '# pass 1']], 'd’une commande ordinaire, rien de ce qu’elle a écrit ne sort');
   assert.deepEqual(j({ method: 'item/completed', params: { item: { type: 'commandExecution', command: '/bin/bash -lc "npm test"', aggregatedOutput: '# pass 2' } } }), [['/bin/bash -lc "npm test"', '# pass 2']]); assert.deepEqual(j({ method: 'item/started', params: { item: { type: 'commandExecution', command: 'npm test' } } }), []); assert.deepEqual(s('pas du json "tool_use"'), []);
 });
 test('message : un skill, un fichier et une discussion cités prennent une couleur', () => {

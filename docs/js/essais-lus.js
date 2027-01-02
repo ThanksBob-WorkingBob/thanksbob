@@ -1,5 +1,7 @@
 // Le résultat des essais d'un dépôt, lu dans ce que la commande a écrit : une ligne claire à la fin d'une réponse (demande du propriétaire).
 const LANCE = /\b(test|tests|essais?|jest|vitest|pytest|mocha|rspec|phpunit|playwright|ava|tap|cargo|check)\b/i;
+/** La commande lance bien des essais, et rien ne le laisse seulement croire. */
+export const lanceEssais = cmd => /(^|[;&|"'\s])((npm|pnpm|yarn|bun)\s+(run\s+)?(test|essai)[\w:-]*|node\s+[^;&|]*--test|(npx\s+)?(jest|vitest|mocha|rspec|phpunit|pytest|playwright\s+test)|(cargo|go|make|dotnet|deno|mvn|gradle|\.\/gradlew)\s+test)(?![\w.\/-])/.test(String(cmd ?? ''));
 const sansCouleur = t => String(t ?? '').replace(/\x1b\[[0-?]*[ -/]*[@-~]/g, '');
 const secondes = (n, u) => Math.round(parseFloat(String(n).replace(',', '.')) * (u === 'ms' ? 1 : u === 'm' ? 60000 : 1000));
 /** { n : combien d'essais, ko : combien ne passent pas, ms : leur durée si elle est écrite }, ou null si rien n'est sûr. */
