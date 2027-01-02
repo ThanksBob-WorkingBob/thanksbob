@@ -1144,7 +1144,6 @@ DICO = {
 "Ouvrir dans votre navigateur": "브라우저에서 열기",
 "Navigateur": "브라우저",
 "Ouvrir un panneau": "패널 열기",
-"Fermer le panneau": "패널 닫기",
 "Ouvrez un dossier pour voir ses fichiers et ses modifications.": "폴더를 열면 파일과 변경 사항이 보입니다.",
 "Cette adresse n’est pas possible.": "이 주소는 사용할 수 없습니다.",
 "Cette page ne répond pas.": "이 페이지가 응답하지 않습니다.",
@@ -3623,5 +3622,15 @@ DICO = {
 "L’IA travaille, vous attend, a répondu ou a échoué.": "AI가 작업 중인지, 나를 기다리는지, 답했는지, 실패했는지 알려 줍니다.",
 "Sinon, l’heure se lit au survol.": "끄면 마우스를 올렸을 때 시간이 보입니다.",
 "Avec l’état de la pull request.": "풀 리퀘스트 상태도 함께 보여 줍니다.",
-"Rechercher une discussion ou une commande": "대화나 명령 검색"
+"Rechercher une discussion ou une commande": "대화나 명령 검색",
+"Rouvrir": "다시 열기",
+"« {0} » est fermée": "‘{0}’ 페이지를 닫았어요",
+"« {0} » est fermé": "‘{0}’ 파일을 닫았어요",
+"{0} n’est pas enregistré": "{0}: 저장되지 않았어요",
+"Des changements attendent votre relecture. En fermant, ils ne sont pas gardés.": "검토를 기다리는 변경 사항이 있어요. 닫으면 남지 않아요.",
+"Vos dernières modifications seraient perdues.": "마지막으로 고친 내용이 사라져요.",
+"Garder ouvert": "열어 두기",
+"Onglets": "탭",
+"Replier le panneau": "패널 접기",
+"Nouvelle page": "새 페이지"
 }

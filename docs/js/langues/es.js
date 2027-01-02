@@ -1144,7 +1144,6 @@ DICO = {
 "Ouvrir dans votre navigateur": "Abrir en su navegador",
 "Navigateur": "Navegador",
 "Ouvrir un panneau": "Abrir un panel",
-"Fermer le panneau": "Cerrar el panel",
 "Ouvrez un dossier pour voir ses fichiers et ses modifications.": "Abra una carpeta para ver sus archivos y sus cambios.",
 "Cette adresse n’est pas possible.": "Esta dirección no es posible.",
 "Cette page ne répond pas.": "Esta página no responde.",
@@ -3623,5 +3622,15 @@ DICO = {
 "L’IA travaille, vous attend, a répondu ou a échoué.": "La IA trabaja, te espera, ha respondido o ha fallado.",
 "Sinon, l’heure se lit au survol.": "Si no, la hora se ve al pasar el ratón.",
 "Avec l’état de la pull request.": "Con el estado de la pull request.",
-"Rechercher une discussion ou une commande": "Buscar una conversación o un comando"
+"Rechercher une discussion ou une commande": "Buscar una conversación o un comando",
+"Rouvrir": "Reabrir",
+"« {0} » est fermée": "«{0}» está cerrada",
+"« {0} » est fermé": "«{0}» está cerrado",
+"{0} n’est pas enregistré": "{0} no está guardado",
+"Des changements attendent votre relecture. En fermant, ils ne sont pas gardés.": "Hay cambios pendientes de su revisión. Si cierra, no se conservarán.",
+"Vos dernières modifications seraient perdues.": "Se perderían sus últimos cambios.",
+"Garder ouvert": "Dejar abierto",
+"Onglets": "Pestañas",
+"Replier le panneau": "Plegar el panel",
+"Nouvelle page": "Página nueva"
 }

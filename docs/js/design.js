@@ -44,7 +44,8 @@ export function lireFiche(t) {
 
 /** `web()` : la page ouverte, ou rien ; `montrer()` montre le panneau du navigateur. */
 export function designWb(o, E, { web, montrer }) {
-  const { $, btn, D, dlg, draw, shut, toast } = o; let el = null, ch = {}, prend = false;
+  const { $, btn, D, dlg, draw, shut, toast } = o; let el = null, ch = {}, prend = null;   // prend : la page où un élément se choisit
+  const gardes = new WeakMap();   // l'élément choisi dans chaque page ouverte, le temps d'en regarder une autre
   const NOMS = () => ({ color: L`Couleur du texte`, 'background-color': L`Couleur du fond`, 'font-size': L`Taille du texte`, 'font-weight': L`Épaisseur`, 'text-align': L`Alignement`, padding: L`Marge intérieure`, margin: L`Marge extérieure`, gap: L`Espacement`, 'border-radius': L`Arrondi`, width: L`Largeur`, height: L`Hauteur`, opacity: L`Opacité` });
   /** Une image de la page, entière ou d'un morceau. */
   async function photo(r) {
@@ -62,10 +63,10 @@ export function designWb(o, E, { web, montrer }) {
   }
   async function choisir() {
     const w = web(); if (!w) return toast(L`Ouvrez d’abord une page dans le navigateur.`); if (prend) { w.executeJavaScript('window.__bobx?.()').catch(() => {}); return; }
-    if (Object.keys(ch).length) await w.executeJavaScript(REMETTRE).catch(() => {}); el = null; ch = {}; prend = true; bande(); w.focus();
-    const fin = () => { if (prend) { prend = false; bande(); } }; w.addEventListener('did-start-navigation', fin, { once: true });
-    try { el = lireFiche(await w.executeJavaScript(CHOISIR, true)); } catch (e) { console.error(e); } finally { w.removeEventListener('did-start-navigation', fin); prend = false; }
-    bande();
+    if (Object.keys(ch).length) await w.executeJavaScript(REMETTRE).catch(() => {}); el = null; ch = {}; prend = w; bande(); w.focus();
+    const fin = () => { if (prend === w) { prend = null; bande(); } }; w.addEventListener('did-start-navigation', fin, { once: true });
+    let r = null; try { r = lireFiche(await w.executeJavaScript(CHOISIR, true)); } catch (e) { console.error(e); } finally { w.removeEventListener('did-start-navigation', fin); }
+    if (prend !== w) return; prend = null; el = r; bande();
   }
   /** Un réglage vient d'être touché : la page le montre tout de suite. */
   async function regle(k, v) {
@@ -112,8 +113,10 @@ export function designWb(o, E, { web, montrer }) {
   }
   return {
     photo, bande,
-    /** Une autre page s'est ouverte : l'élément choisi n'existe plus. */
-    page() { el = null; ch = {}; bande(); },
+    /** La page `w` vient de s'ouvrir ou de se recharger : l'élément choisi n'existe plus. `la` : elle est devant. */
+    page(w, la) { gardes.delete(w); if (la) { el = null; ch = {}; bande(); } },
+    /** Un autre onglet passe devant : celui d'avant garde son élément et ses réglages, et n'attend plus de clic. */
+    change(a, b) { if (prend) { const w = prend; prend = null; if (w.isConnected) w.executeJavaScript('window.__bobx?.()').catch(() => {}); } if (a) gardes.set(a, { el, ch }); ({ el, ch } = b && gardes.get(b) || { el: null, ch: {} }); bande(); },
     boutons: bt => bt('deschoisir', 'viser', L`Choisir un élément de la page`) + bt('desannoter', 'pen', L`Dessiner sur la page`),
     actions: {
       deschoisir() { montrer(); choisir(); }, desannoter: annoter,

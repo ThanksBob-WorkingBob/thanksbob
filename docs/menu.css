@@ -69,3 +69,17 @@
 /* En haut d'une discussion : sa branche, ou sa pull request aux couleurs de GitHub */
 .wb:not(#_) .top .prh{display:flex;align-items:center;gap:6px;flex:none;min-height:30px;padding:0 8px;border-radius:8px;font-size:.88rem;color:var(--soft)}.wb:not(#_) .top button.prh:hover{background:var(--sel)!important;color:var(--ink)}
 .wb:not(#_) .suideux.seg{width:max-content;margin:0 0 1rem}
+/* Le panneau de droite : un onglet par page et par document, chacun avec sa croix. Le bouton qui replie est séparé des boutons de la fenêtre. */
+.att:has(#atong){container:att/inline-size;gap:8px}
+.wb:not(#_#_#_) .att{
+& .seg0{flex:none;gap:2px}& .seg0:empty{display:none}& .seg0 button{display:flex;align-items:center;gap:7px;min-height:34px;padding:0 10px;border-radius:10px;font-weight:400}& .seg0 svg.i{width:17px;height:17px}& .seg0 small{font-size:.8rem;font-variant-numeric:tabular-nums}
+& #atong{display:flex;gap:6px;flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}& #atong:empty{display:none}
+& #atong>span{display:flex;align-items:center;flex:none;max-width:190px;height:34px;padding-right:4px;border-radius:10px;background:color-mix(in srgb,var(--ink) 5%,transparent);color:var(--soft)}
+& #atong>.on{background:var(--sel);color:var(--ink)}
+& #atong [role=tab]{flex:1;display:flex;align-items:center;gap:8px;min-width:0;min-height:34px;padding:0 4px 0 11px;border-radius:10px!important;background:none;color:inherit;text-align:left}& #atong b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.9rem;font-weight:400}& #atong .on b{font-weight:600}& #atong svg.i{flex:none;width:16px;height:16px;margin:0}
+& #atong [role=tab]+button{display:grid;place-items:center;flex:none;width:26px;min-width:0;height:26px;min-height:26px;padding:0;border-radius:8px!important;background:none;color:inherit;opacity:1}& #atong [role=tab]+button svg.i{width:13px;height:13px}
+& .atplus{flex:1 0 auto;display:flex;align-items:center;gap:4px;min-width:0}& .atplus>span{flex:1}
+}
+@media(hover:hover){.wb:not(#_#_#_) .att #atong{& >span:not(.on):hover{color:var(--ink)}& [role=tab]+button:hover{background:color-mix(in srgb,var(--ink) 22%,transparent);color:var(--ink)}}}
+@container att (max-width:900px){.wb:not(#_#_#_) #atd .att .seg0 span{display:none}}
+.unie.wb:not(.ide) #atd .att .atplus::after{content:"";flex:none;width:1px;height:20px;margin:0 2px 0 6px;background:color-mix(in srgb,var(--ink) 22%,transparent)}

@@ -1144,7 +1144,6 @@ DICO = {
 "Ouvrir dans votre navigateur": "Open in your browser",
 "Navigateur": "Browser",
 "Ouvrir un panneau": "Open a panel",
-"Fermer le panneau": "Close the panel",
 "Ouvrez un dossier pour voir ses fichiers et ses modifications.": "Open a folder to see its files and changes.",
 "Cette adresse n’est pas possible.": "This address is not possible.",
 "Cette page ne répond pas.": "This page is not responding.",
@@ -3623,5 +3622,15 @@ DICO = {
 "L’IA travaille, vous attend, a répondu ou a échoué.": "The AI is working, is waiting for you, has answered or has failed.",
 "Sinon, l’heure se lit au survol.": "Otherwise, the time shows on hover.",
 "Avec l’état de la pull request.": "With the status of the pull request.",
-"Rechercher une discussion ou une commande": "Search for a chat or a command"
+"Rechercher une discussion ou une commande": "Search for a chat or a command",
+"Rouvrir": "Reopen",
+"« {0} » est fermée": "“{0}” is closed",
+"« {0} » est fermé": "“{0}” is closed",
+"{0} n’est pas enregistré": "{0} isn’t saved",
+"Des changements attendent votre relecture. En fermant, ils ne sont pas gardés.": "Some changes are waiting for your review. If you close, they won’t be kept.",
+"Vos dernières modifications seraient perdues.": "Your latest edits would be lost.",
+"Garder ouvert": "Keep open",
+"Onglets": "Tabs",
+"Replier le panneau": "Collapse the panel",
+"Nouvelle page": "New page"
 }

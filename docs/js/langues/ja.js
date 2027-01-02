@@ -1144,7 +1144,6 @@ DICO = {
 "Ouvrir dans votre navigateur": "ブラウザーで開く",
 "Navigateur": "ブラウザー",
 "Ouvrir un panneau": "パネルを開く",
-"Fermer le panneau": "パネルを閉じる",
 "Ouvrez un dossier pour voir ses fichiers et ses modifications.": "フォルダを開くと、ファイルと変更が表示されます。",
 "Cette adresse n’est pas possible.": "このアドレスは使えません。",
 "Cette page ne répond pas.": "このページは応答しません。",
@@ -3623,5 +3622,15 @@ DICO = {
 "L’IA travaille, vous attend, a répondu ou a échoué.": "AIが作業中、あなたを待っている、答えた、または失敗した状態を示します。",
 "Sinon, l’heure se lit au survol.": "オフのときは、マウスを重ねると時刻が出ます。",
 "Avec l’état de la pull request.": "プルリクエストの状態も表示します。",
-"Rechercher une discussion ou une commande": "会話またはコマンドを検索"
+"Rechercher une discussion ou une commande": "会話またはコマンドを検索",
+"Rouvrir": "開き直す",
+"« {0} » est fermée": "「{0}」を閉じました",
+"« {0} » est fermé": "「{0}」を閉じました",
+"{0} n’est pas enregistré": "{0}は保存されていません",
+"Des changements attendent votre relecture. En fermant, ils ne sont pas gardés.": "確認待ちの変更があります。閉じると、その変更は残りません。",
+"Vos dernières modifications seraient perdues.": "最後に加えた変更が失われます。",
+"Garder ouvert": "開いたままにする",
+"Onglets": "タブ",
+"Replier le panneau": "パネルをたたむ",
+"Nouvelle page": "新しいページ"
 }
