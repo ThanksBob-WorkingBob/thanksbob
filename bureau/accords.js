@@ -5,7 +5,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { EDITION, autorisations, conditions } from './conditions.js';
 
-const ESSAI = process.env.THANKSBOB_DONNEES && !process.env.THANKSBOB_ACCORD; // les essais automatiques ne voient pas cette fenêtre, sauf le sien
+const ESSAI = process.env.WORKINGBOB_DONNEES && !process.env.WORKINGBOB_ACCORD; // les essais automatiques ne voient pas cette fenêtre, sauf le sien
 export function accords({ L, fenetre }) {
   const LIEU = () => join(app.getPath('userData'), 'accords.json');
   let a = null, w = null, suite = null;
@@ -29,7 +29,7 @@ export function accords({ L, fenetre }) {
     suite = apres || null;
     if (w) { w.show(); w.focus(); return; }
     const p = fenetre();
-    w = new BrowserWindow({ width: 640, height: 720, minWidth: 420, minHeight: 480, title: 'Thanks Bob', backgroundColor: '#070a18', autoHideMenuBar: true, ...p ? { parent: p, modal: true } : {},
+    w = new BrowserWindow({ width: 640, height: 720, minWidth: 420, minHeight: 480, title: 'Working Bob', backgroundColor: '#070a18', autoHideMenuBar: true, ...p ? { parent: p, modal: true } : {},
       webPreferences: { preload: join(import.meta.dirname, 'accord', 'pont.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false } });
     w.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); w.webContents.on('will-navigate', e => e.preventDefault());
     w.on('closed', () => { w = null; if (!accepte()) app.quit(); });

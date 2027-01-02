@@ -8,12 +8,12 @@ import { VOIX, langueDite, posees } from './voix-liste.js';
 import { SERVICES, direEnLigne, voixDuService } from './voix-service.js';
 
 const TAUX = 24000;
-/** `S()` : les réglages. `cle(k)` : la clé d'un service. `kid()` : un enfant n'envoie rien en ligne. */
-export function voixDeBob({ S, cle, kid, toast }) {
+/** `S()` : les réglages. `cle(k)` : la clé d'un service. */
+export function voixDeBob({ S, cle, toast }) {
   let tour = 0, pause = false, arreter = null, geler = null, fil = null, nums = 0, recu = 0, occupe = false; const attentes = new Map();
   const reg = () => S().vb || {}, vite = () => ({ '0.8': .85, '1.2': 1.2 })[S().vit] || 1;
   /** Qui parle : '' (l'ordinateur), 'ici' (une voix téléchargée) ou un service. Un choix devenu impossible revient à l'ordinateur. */
-  const qui = () => { const q = reg().q || ''; return q === 'ici' ? posees().length ? q : '' : SERVICES[q] && !kid() && cle(q) ? q : ''; };
+  const qui = () => { const q = reg().q || ''; return q === 'ici' ? posees().length ? q : '' : SERVICES[q] && cle(q) ? q : ''; };
   const voixIci = l => { const p = posees(), a = p.includes(l) ? l : ''; return a && (VOIX[reg()[a]]?.l === a ? reg()[a] : Object.keys(VOIX).find(k => VOIX[k].l === a)); };
 
   // ---------- La voix téléchargée ----------

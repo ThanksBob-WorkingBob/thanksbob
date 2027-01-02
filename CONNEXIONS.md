@@ -31,7 +31,7 @@ Sans rien régler, chaque personne crée une clé sur la page de GitHub que l'ap
 1. Ouvrez https://github.com/settings/developers, « OAuth Apps », « New OAuth App ».
 2. Dans « Homepage URL », mettez l'adresse de retour ci-dessus. Dans « Authorization callback URL », collez l'adresse « Callback URL » que Supabase affiche dans « Authentication », « Sign In / Providers », « GitHub ».
 3. Copiez le « Client ID » et le « Client secret » dans cette page de Supabase, jamais dans le dépôt ni dans une discussion. Activez GitHub.
-4. Toujours dans Supabase, activez « Allow manual linking » : GitHub s'ajoute alors au compte Thanks Bob déjà ouvert.
+4. Toujours dans Supabase, activez « Allow manual linking » : GitHub s'ajoute alors au compte déjà ouvert.
 
 Cette connexion donne accès à tous les projets de la personne. La clé, elle, peut se limiter à quelques projets.
 

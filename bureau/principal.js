@@ -5,25 +5,39 @@ import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeF
 import { dirname, extname, join, normalize, sep } from 'node:path';
 import { Readable } from 'node:stream';
 import { accords as faireAccords } from './accords.js';
+import { noter, occupe, prevoir, reprendre } from './ancien.js';
 import { atelier } from './atelier.js';
-import { plusHaute } from './canal.js';
+import { plusHaute, publication } from './canal.js';
 import { dictionnaire, langues, releve } from './langues.js';
 
 const DOCS = app.isPackaged ? join(process.resourcesPath, 'docs') : join(import.meta.dirname, '..', 'docs');
 // Ne jamais changer cette adresse : les IA installées et les discussions y sont rattachées.
 const ORIGINE = 'bob://thanksbob', ACCUEIL = ORIGINE + '/';
 const SITE = 'https://app.thanksbob.app';
-// Deux applications sortent de ce dossier : Thanks Bob, et Working Bob (workingbob.cjs), qui s'ouvre sur le code.
-const WORKING = app.getName() === 'Working Bob' || !app.isPackaged && process.argv.includes('--working'), NOM = WORKING ? 'Working Bob' : 'Thanks Bob';
+const NOM = 'Working Bob';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.webm': 'video/webm', '.png': 'image/png', '.ico': 'image/x-icon', '.wasm': 'application/wasm', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8', '.gz': 'application/gzip' };
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'bob', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true, codeCache: true } }]);
-// Un seul dossier de données pour les deux : même compte, et une IA installée une fois sert aux deux.
-if (app.isPackaged) app.setPath('userData', join(app.getPath('appData'), 'Thanks Bob'));
-if (process.env.THANKSBOB_DONNEES) app.setPath('userData', process.env.THANKSBOB_DONNEES); // essais
+// Working Bob a son propre dossier de données, et donc son propre verrou : il tourne en même temps que l'application Thanks Bob (dépôt thanksbob-appPC), sans lire ses données.
+// Ne jamais changer ce dossier : les réglages, les discussions et les IA installées y sont. Jusqu'à la 7.2.0, tout était dans celui de Thanks Bob (`ANCIEN`).
+const ESSAI_D = process.env.WORKINGBOB_DONNEES, ANCIEN = ESSAI_D ? process.env.WORKINGBOB_ANCIEN || '' : app.isPackaged ? join(app.getPath('appData'), 'Thanks Bob') : '';
+if (app.isPackaged) app.setPath('userData', join(app.getPath('appData'), NOM));
+if (ESSAI_D) app.setPath('userData', ESSAI_D); // essais
+/** La reprise des données de l'ancien dossier, une seule fois et par copie (ancien.js). Elle se fait ici, avant tout le reste : rien n'a encore ouvert le nouveau dossier.
+ *  L'ancien n'est copié que si personne ne s'en sert : on regarde d'abord sans rien déranger, puis on prend son verrou le temps de la copie, pour qu'aucune application ne l'ouvre en route. */
+const reprise = (() => {
+  const neuf = app.getPath('userData'); let quoi = 'rien'; try { quoi = prevoir(neuf, ANCIEN); } catch (e) { console.error(e); }
+  if (quoi !== 'copier') return { e: quoi };
+  if (occupe(neuf)) return { e: 'rien' };         // Working Bob tourne déjà : cette fenêtre-là s'en est occupée
+  if (occupe(ANCIEN)) return { e: 'occupe' };
+  app.setPath('userData', ANCIEN); const tenu = app.requestSingleInstanceLock({ reprise: true });
+  try { return tenu ? { e: 'fait', ...reprendre(ANCIEN, neuf) } : { e: 'occupe' }; }
+  catch (e) { console.error(e); return e.code === 'ENCOURS' ? { e: 'rien' } : { e: 'rate', dit: String(e.message).slice(0, 300) }; }
+  finally { if (tenu) app.releaseSingleInstanceLock(); app.setPath('userData', neuf); }
+})();
 
-// Une fenêtre par application, dans un seul programme : la première ouverte montre aussi la fenêtre de l'autre. « fenetre » est la dernière utilisée.
-const ouvertes = new Map(), ateliers = new Map(), sources = new WeakMap();   // sources : l'écran choisi pour une vidéo, une fois
+// La fenêtre de l'application, et celles des discussions ouvertes à part. « fenetre » est la dernière utilisée.
+const ateliers = new Map(), sources = new WeakMap();   // sources : l'écran choisi pour une vidéo, une fois
 let fenetre = null, enAttente = '', quitte = false;
 // Ce qui vient d'être tapé dans l'éditeur s'écrit avant qu'une fenêtre parte. La page dit quand il lui reste à écrire (« sale »), puis quand c'est fait (« range »).
 const sales = new Set(), rangements = new Map();
@@ -44,14 +58,14 @@ function ranger(f) {
 const toutRanger = async () => (await Promise.all(BrowserWindow.getAllWindows().map(ranger))).every(Boolean);
 
 // Les langues : téléchargées depuis la version publiée dont l'application vient, sinon depuis l'application web. Essais : un dossier servi ici.
-const ESSAI_LANGUES = process.env.THANKSBOB_DONNEES && /^http:\/\/127\.0\.0\.1:\d+\/$/.exec(process.env.THANKSBOB_LANGUES || '')?.[0];
+const ESSAI_LANGUES = ESSAI_D && /^http:\/\/127\.0\.0\.1:\d+\/$/.exec(process.env.WORKINGBOB_LANGUES || '')?.[0];
 const LG = langues({ docs: ESSAI_LANGUES ? '' : DOCS, lieu: join(app.getPath('userData'), 'langues'), fetch: (...a) => net.fetch(...a),
   empreintes: app.isPackaged ? JSON.parse(readFileSync(join(import.meta.dirname, 'langues.json'), 'utf8')) : releve(DOCS),
   sources: l => ESSAI_LANGUES ? [ESSAI_LANGUES + `langue-${l}.js`] : [`${PUBLIE}download/${marque()}/langue-${l}.js`, `${SITE}/js/langues/${l}.js`] });
-const marque = () => { const t = readFileSync(join(DOCS, 'js', 'config.js'), 'utf8'), n = k => new RegExp(k + " = '([\\d.]+)'").exec(t)[1]; return `v${n('VERSION')}-wb${n('VERSION_WB')}${/-avance\.\d+$/.exec(app.getVersion())?.[0] || ''}`; };
+const marque = () => publication(/VERSION = '([\d.]+)'/.exec(readFileSync(join(DOCS, 'js', 'config.js'), 'utf8'))[1] + (/-avance\.\d+$/.exec(app.getVersion())?.[0] || ''));
 const lireMot = f => { try { return /^[a-z]{2}/.exec(readFileSync(f, 'utf8'))?.[0] || ''; } catch { return ''; } };
 /** La langue du site d'où vient l'installeur (installeur.nsh, variantes.js), et la dernière choisie dans l'application. */
-const INSTALLEE = process.env.THANKSBOB_DONNEES && process.env.THANKSBOB_LANGUE || lireMot(join(dirname(process.execPath), 'langue')), CHOISIE = join(app.getPath('userData'), 'langues', 'choisie');
+const INSTALLEE = process.env.WORKINGBOB_DONNEES && process.env.WORKINGBOB_LANGUE || lireMot(join(dirname(process.execPath), 'langue')), CHOISIE = join(app.getPath('userData'), 'langues', 'choisie');
 
 /** Donne à la page les fichiers embarqués, et eux seuls. */
 async function fichier(demande) {
@@ -89,19 +103,20 @@ function presenter(s) {
   s.webRequest.onCompleted(filtre, oublier); s.webRequest.onErrorOccurred(filtre, oublier);
 }
 
-const dehors = url => { try { if (['https:', 'http:', 'mailto:'].includes(new URL(url).protocol)) shell.openExternal(url); } catch {} };
+// Le retour d'une connexion (`thanksbob://`) va à la dernière application qui l'a demandé, et Thanks Bob le demande aussi : Working Bob le redemande au moment d'ouvrir le navigateur.
+const dehors = url => { try { if (['https:', 'http:', 'mailto:'].includes(new URL(url).protocol)) { if (app.isPackaged && !url.startsWith('mailto:')) try { if (!app.isDefaultProtocolClient('thanksbob')) app.setAsDefaultProtocolClient('thanksbob'); } catch {} shell.openExternal(url); } } catch {} };
 
 /** Retour d'une connexion : le site ouvre « thanksbob://retour?… ». Seul un retour marqué « apple. » est suivi. */
 function retour(lien) {
-  if (/^thanksbob:\/\/workingbob\/?$/.test(lien)) { if (pret) montrer(true); else debut = true; return; }
+  if (/^thanksbob:\/\/workingbob\/?$/.test(lien)) { if (pret) montrer(); return; }
   let u; try { u = new URL(lien); } catch { return; }
   if (u.protocol !== 'thanksbob:' || !/[?#&]state=apple\./.test(u.search + u.hash)) return;
   const cible = ACCUEIL + u.search + u.hash;
   if (!fenetre) { enAttente = cible; if (app.isReady()) ouvrir(); return; }
   fenetre.loadURL(cible); montrer();
 }
-const montrer = (working = fenetre ? fenetre.working : WORKING) => { const f = ouvertes.get(working); if (!f) return ouvrir(working); if (f.isMinimized()) f.restore(); f.show(); f.focus(); };
-let debut = WORKING, pret = false;
+const montrer = () => { const f = premiere; if (!f) return ouvrir(); if (f.isMinimized()) f.restore(); f.show(); f.focus(); };
+let pret = false;
 
 /** Le mini logo près de l'horloge, tant que l'application tourne, fenêtre ouverte, réduite ou cachée. Un clic la ramène. Sur Mac, le Dock le fait déjà. */
 let mini = null;
@@ -109,11 +124,11 @@ function pres() {
   if (process.platform === 'darwin') return null;
   if (!mini) try {
     // Une image par taille d'écran : le logo reste net à 100 %, 125 %, 150 % et 200 %.
-    const grand = nativeImage.createFromPath(join(DOCS, 'img', WORKING ? 'working-bob-mini.png' : 'web-192.png')), i = nativeImage.createEmpty(), base = WIN ? 16 : 22;
+    const grand = nativeImage.createFromPath(join(DOCS, 'img', 'working-bob-mini.png')), i = nativeImage.createEmpty(), base = WIN ? 16 : 22;
     for (const scaleFactor of [1, 1.25, 1.5, 2, 3]) { const width = Math.round(base * scaleFactor); i.addRepresentation({ scaleFactor, width, height: width, buffer: grand.resize({ width, height: width, quality: 'best' }).toPNG() }); }
     mini = new Tray(i); mini.setToolTip(NOM); mini.on('click', () => montrer()); app.mini = mini;   // les essais le retrouvent là
   } catch (e) { console.error(e); mini = null; }
-  mini?.setContextMenu(Menu.buildFromTemplate([{ label: WORKING ? L`Ouvrir Working Bob` : L`Ouvrir Thanks Bob`, click: () => montrer() }, { type: 'separator' }, { label: L`Quitter`, click: () => app.quit() }]));
+  mini?.setContextMenu(Menu.buildFromTemplate([{ label: L`Ouvrir Working Bob`, click: () => montrer() }, { type: 'separator' }, { label: L`Quitter`, click: () => app.quit() }]));
   return mini;
 }
 
@@ -135,37 +150,36 @@ function raccourci(t, dire) {
 }
 // « workingbob . » dans un terminal : le dossier attend que la page le demande.
 let duTerminal = '';
-const depuisTerminal = l => { const d = l.find(x => x.startsWith('--dossier='))?.slice(10); if (d) { duTerminal = d; for (const [w, f] of ouvertes) if (w) f.webContents.send('atelier', { terminal: 1 }); } return !!d; };
+const depuisTerminal = l => { const d = l.find(x => x.startsWith('--dossier='))?.slice(10); if (d) { duTerminal = d; premiere?.webContents.send('atelier', { terminal: 1 }); } return !!d; };
 
-/** Le logo de la fenêtre suit ce qu'elle montre. Sous Windows, chaque application a aussi sa place dans la barre des tâches. */
-function habiller(f, working) {
-  if (f.isDestroyed() || f.habit === working) return;
-  f.habit = working;
-  const image = join(DOCS, 'img', working ? 'working-bob-512.png' : 'web-512.png');
+/** Le logo de la fenêtre, et du Dock sur Mac. Sous Windows, sa place dans la barre des tâches. */
+function habiller(f) {
+  const image = join(DOCS, 'img', 'working-bob-512.png');
   try { process.platform === 'darwin' ? app.dock?.setIcon(image) : f.setIcon(image); } catch (e) { console.error(e); }
-  if (process.platform === 'win32') f.setAppDetails({ appId: f.working ? 'app.thanksbob.workingbob' : 'app.thanksbob.bureau' });
+  if (process.platform === 'win32') f.setAppDetails({ appId: 'app.thanksbob.workingbob' });
 }
 
 // Le navigateur et ses profils (Paramètres, Navigateur) : chacun a ses propres connexions, aucun n'a de permission.
 const NAVIGATEUR = /^persist:navigateur(-[a-z0-9]{1,24})?$/, durcir = p => { const nav = session.fromPartition(p); nav.setPermissionRequestHandler((w, x, ok) => ok(false)); nav.setPermissionCheckHandler(() => false); }, web = u => /^https?:\/\//i.test(u);
-const UNIE = process.platform !== 'darwin', WIN = process.platform === 'win32', haut = working => working ? 39 : 51; // --barre (style.css), moins le trait du bas
-const PLACE = working => join(app.getPath('userData'), working ? 'fenetre-working.json' : 'fenetre.json');
+const UNIE = process.platform !== 'darwin', WIN = process.platform === 'win32', HAUT = 39; // --barre (style.css), moins le trait du bas
+const PLACE = () => join(app.getPath('userData'), 'fenetre-working.json');
+let premiere = null;   // la fenêtre de l'application ; les autres montrent une discussion seule
 /** `fil` : une discussion montrée seule, dans une fenêtre de plus. */
-function ouvrir(working = WORKING, fil = 0) {
-  if (!accords.accepte()) return accords.ouvrir(() => ouvrir(working));
-  let p = {}; try { p = JSON.parse(readFileSync(PLACE(working), 'utf8')); } catch {}
+function ouvrir(fil = 0) {
+  if (!accords.accepte()) return accords.ouvrir(() => ouvrir());
+  let p = {}; try { p = JSON.parse(readFileSync(PLACE(), 'utf8')); } catch {}
   const f = new BrowserWindow({
-    width: fil ? 760 : p.width || 1180, height: fil ? 820 : p.height || 780, minWidth: 380, minHeight: 560, title: working ? 'Working Bob' : 'Thanks Bob', backgroundColor: working ? '#212121' : '#080a17', autoHideMenuBar: true,
+    width: fil ? 760 : p.width || 1180, height: fil ? 820 : p.height || 780, minWidth: 380, minHeight: 560, title: NOM, backgroundColor: '#212121', autoHideMenuBar: true,
     // Une seule barre en haut : la page la dessine, Windows y pose ses boutons ; sur Linux, qui les entoure d'un rond, la page dessine les siens (docs/js/barre.js).
-    ...UNIE ? { titleBarStyle: 'hidden', ...WIN ? { titleBarOverlay: { color: working ? '#171717' : '#080a17', symbolColor: working ? '#ffffff' : '#dde3ff', height: haut(working) } } : {} } : {},
+    ...UNIE ? { titleBarStyle: 'hidden', ...WIN ? { titleBarOverlay: { color: '#171717', symbolColor: '#ffffff', height: HAUT } } : {} } : {},
     // Une réponse continue de s'écrire quand la fenêtre est cachée.
-    webPreferences: { preload: join(import.meta.dirname, 'pont.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, additionalArguments: [...working ? ['--working-bob'] : [], ...UNIE ? ['--barre-unie'] : [], ...LANGUES.includes(INSTALLEE) ? ['--langue=' + INSTALLEE] : []],
+    webPreferences: { preload: join(import.meta.dirname, 'pont.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, additionalArguments: [...UNIE ? ['--barre-unie'] : [], ...LANGUES.includes(INSTALLEE) ? ['--langue=' + INSTALLEE] : []],
       webviewTag: true, // le navigateur de WorkingBob, tenu à l'écart par will-attach-webview
       spellcheck: false }, // le correcteur téléchargerait ses dictionnaires chez Google
   });
-  pres(); fenetre = f; f.working = working; if (!fil) ouvertes.set(working, f); f.on('focus', () => { fenetre = f; });
+  pres(); fenetre = f; if (!fil) premiere = f; f.on('focus', () => { fenetre = f; });
   if (p.max && !fil) f.maximize();
-  const w = f.webContents, code = atelier({ accords, L, fenetre: () => f.isDestroyed() ? null : f, TYPES, montrer: () => montrer(working), principal: { pres: () => !!pres(), detacher: id => ouvrir(working, id), canal, source: id => sources.set(w, id), quitter: v => { modeQuitter = v; }, sale: v => { v ? sales.add(w) : sales.delete(w); }, range: v => rangements.get(w)?.fin(v), raccourci: t => raccourci(t, d => { if (!f.isDestroyed()) f.webContents.send('atelier', d); }), dossier: () => { const d = duTerminal; duTerminal = ''; return d; } }, icone: () => join(DOCS, 'img', 'working-bob-192.png'), dire: d => { if (!f.isDestroyed()) f.webContents.send('atelier', d); } });
+  const w = f.webContents, code = atelier({ accords, L, fenetre: () => f.isDestroyed() ? null : f, TYPES, montrer, principal: { pres: () => !!pres(), detacher: id => ouvrir(id), canal, source: id => sources.set(w, id), quitter: v => { modeQuitter = v; }, sale: v => { v ? sales.add(w) : sales.delete(w); }, range: v => rangements.get(w)?.fin(v), raccourci: t => raccourci(t, d => { if (!f.isDestroyed()) f.webContents.send('atelier', d); }), dossier: () => { const d = duTerminal; duTerminal = ''; return d; } }, icone: () => join(DOCS, 'img', 'working-bob-192.png'), dire: d => { if (!f.isDestroyed()) f.webContents.send('atelier', d); } });
   ateliers.set(w, code);
   w.on('before-input-event', (e, i) => { if ((process.platform === 'darwin' ? i.meta : i.control) && !i.shift && !i.alt && i.key.toLowerCase() === 'q') { e.preventDefault(); if (i.type === 'keyDown') toucheQuitter(f, i.isAutoRepeat); } else if (i.type === 'keyUp' && i.key.toLowerCase() === 'q') appui = 0; });
   w.setWindowOpenHandler(({ url }) => { dehors(url); return { action: 'deny' }; });
@@ -188,13 +202,11 @@ function ouvrir(working = WORKING, fil = 0) {
     if (!fil && code.zoneActive() && !quitte) { e.preventDefault(); f.hide(); return; }
     if (sales.has(w)) { e.preventDefault(); const q = quitte; ranger(f).then(ok => { if (!ok || f.isDestroyed()) return; q ? app.quit() : f.close(); }); return; }
     if (fil) return;
-    try { const { width, height } = f.getNormalBounds(); writeFileSync(PLACE(working), JSON.stringify({ width, height, max: f.isMaximized() })); } catch {}
+    try { const { width, height } = f.getNormalBounds(); writeFileSync(PLACE(), JSON.stringify({ width, height, max: f.isMaximized() })); } catch {}
   });
-  // Le logo choisi (Thanks Bob ou Working Bob) : la page change son titre, l'icône de la fenêtre et du Dock suit.
-  w.on('page-title-updated', (e, titre) => habiller(f, /Working Bob$/.test(titre)));
-  habiller(f, working);
+  habiller(f);
   w.on('did-finish-load', () => { sales.delete(w); code.toutArreter(); });
-  f.on('closed', () => { sales.delete(w); if (!fil) ouvertes.delete(working); ateliers.delete(w); if (fenetre === f) fenetre = BrowserWindow.getAllWindows().find(x => x !== f && 'working' in x) || null; code.toutArreter(); });
+  f.on('closed', () => { sales.delete(w); if (premiere === f) premiere = null; ateliers.delete(w); if (fenetre === f) fenetre = BrowserWindow.getAllWindows().find(x => x !== f && ateliers.has(x.webContents)) || null; code.toutArreter(); });
   if (fil) return f.loadURL(ACCUEIL + '?fil=' + fil);
   f.loadURL(enAttente || ACCUEIL); enAttente = '';
 }
@@ -212,17 +224,17 @@ const L = (t, ...v) => { const k = t.reduce((a, x, i) => a + '{' + (i - 1) + '}'
 const accords = faireAccords({ L, fenetre: () => fenetre });
 
 /** Une nouvelle version se télécharge et s'installe d'ici, après l'accord de la personne. L'empreinte du fichier est vérifiée avant l'installation. */
-const { autoUpdater } = paquetMaj, ESSAI_MAJ = process.env.THANKSBOB_DONNEES && process.env.THANKSBOB_FLUX; // essais : autre adresse, et « oui » à tout
+const { autoUpdater } = paquetMaj, FICHE = 'workingbob', ESSAI_MAJ = process.env.WORKINGBOB_DONNEES && process.env.WORKINGBOB_FLUX; // essais : autre adresse, et « oui » à tout
 autoUpdater.autoDownload = false;
 autoUpdater.disableDifferentialDownload = true; autoUpdater.allowPrerelease = false; // l'avant-première a son propre chemin (flux)
 autoUpdater.autoInstallOnAppQuit = process.platform === 'win32'; // sur Linux, l'ordinateur demande un mot de passe : jamais par surprise
-if (ESSAI_MAJ) autoUpdater.setFeedURL({ provider: 'generic', url: ESSAI_MAJ, channel: WORKING ? 'workingbob' : 'latest' });
+if (ESSAI_MAJ) autoUpdater.setFeedURL({ provider: 'generic', url: ESSAI_MAJ, channel: FICHE });
 autoUpdater.on('error', e => console.error(e));
 autoUpdater.on('download-progress', p => { if (!fenetre) return; fenetre.setProgressBar(p.percent / 100); fenetre.setTitle(L`Mise à jour : ${Math.round(p.percent)} %`); });
 const demander = async (message, detail, oui, non) => ESSAI_MAJ ? true : (await dialog.showMessageBox(...fenetre ? [fenetre] : [], { type: 'info', message, detail, buttons: non ? [oui, non] : [oui], defaultId: 0, cancelId: non ? 1 : 0 })).response === 0;
 let majEnCours = false;
 // Le canal : stable, ou avant-première. Choisi dans les paramètres, gardé ici pour la recherche faite à l'ouverture.
-const CANAL = () => join(app.getPath('userData'), 'canal.json'), PUBLIE = 'https://github.com/ThanksBob-WorkingBob/workingbob-appPC/releases/', FICHE = WORKING ? 'workingbob' : 'latest';
+const CANAL = () => join(app.getPath('userData'), 'canal.json'), PUBLIE = 'https://github.com/ThanksBob-WorkingBob/workingbob-appPC/releases/';
 const canal = v => { if (v !== undefined) writeFileSync(CANAL(), JSON.stringify({ avance: v === 'avance' })); try { return JSON.parse(readFileSync(CANAL(), 'utf8')).avance ? 'avance' : ''; } catch { return ''; } };
 let change = false;
 async function flux() {
@@ -252,27 +264,48 @@ async function chercherMaj(dire) {
     if (dire || debut) await demander(debut ? L`La mise à jour n’a pas pu être téléchargée.` : L`La recherche de mise à jour ne répond pas.`, L`Vérifiez votre connexion et réessayez.`, L`Fermer`);
   } finally { majEnCours = false; }
 }
-const fini = () => { fenetre?.setProgressBar(-1); fenetre?.setTitle(fenetre.habit ? 'Working Bob' : 'Thanks Bob'); };
+const fini = () => { fenetre?.setProgressBar(-1); fenetre?.setTitle(NOM); };
 
 function menu() {
   const mac = process.platform === 'darwin', r = (role, label) => ({ role, label }), t = { type: 'separator' };
   const maj = { label: L`Chercher une mise à jour…`, click: () => { montrer(); chercherMaj(true); } };
   Menu.setApplicationMenu(Menu.buildFromTemplate([
-    ...mac ? [{ label: 'Thanks Bob', submenu: [r('about', L`À propos de Thanks Bob`), maj, t, r('hide', L`Masquer Thanks Bob`), r('hideOthers', L`Masquer les autres`), r('unhide', L`Tout afficher`), t, { label: L`Quitter Thanks Bob`, accelerator: 'Command+Q', registerAccelerator: false, click: () => app.quit() }] }] : [],
+    ...mac ? [{ label: NOM, submenu: [r('about', L`À propos de Working Bob`), maj, t, r('hide', L`Masquer Working Bob`), r('hideOthers', L`Masquer les autres`), r('unhide', L`Tout afficher`), t, { label: L`Quitter Working Bob`, accelerator: 'Command+Q', registerAccelerator: false, click: () => app.quit() }] }] : [],
     { label: L`Fichier`, submenu: [mac ? r('close', L`Fermer la fenêtre`) : { label: L`Quitter`, accelerator: 'Ctrl+Q', registerAccelerator: false, click: () => app.quit() }] },
     { label: L`Édition`, submenu: [r('undo', L`Annuler l’action`), r('redo', L`Rétablir`), t, r('cut', L`Couper`), r('copy', L`Copier`), r('paste', L`Coller`), r('selectAll', L`Tout sélectionner`)] },
     { label: L`Présentation`, submenu: [r('zoomIn', L`Agrandir`), r('zoomOut', L`Réduire`), r('resetZoom', L`Taille normale`), t, r('togglefullscreen', L`Plein écran`)] },
-    { label: L`Aide`, submenu: [...mac ? [] : [maj], { label: L`Site de Thanks Bob`, click: () => dehors('https://thanksbob.app/') }] },
+    { label: L`Aide`, submenu: [...mac ? [] : [maj], { label: L`Site de Working Bob`, click: () => dehors('https://thanksbob.app/') }] },
   ]));
 }
 
-if (!app.requestSingleInstanceLock({ working: WORKING })) app.quit();
+/** Ce que la reprise a donné, dit à la personne avant la première fenêtre. Rend vrai si l'application repart pour reprendre. */
+async function direReprise() {
+  const neuf = app.getPath('userData'), garder = o => { try { noter(neuf, o); } catch (e) { console.error(e); } }, le = new Date().toISOString();
+  // Essais : la réponse vient de l'environnement, et l'application s'arrête au lieu de repartir.
+  const choisir = async o => { globalThis.repriseDite = o; return ESSAI_D ? +process.env.WORKINGBOB_ANCIEN_CHOIX || 0 : (await dialog.showMessageBox({ type: 'info', noLink: true, ...o })).response; };
+  const repartir = () => { if (!ESSAI_D) app.relaunch(); app.exit(0); return true; };
+  if (reprise.e === 'occupe') {
+    if (await choisir({ message: L`Thanks Bob est ouvert.`, detail: L`Fermez Thanks Bob une fois pour que Working Bob reprenne vos discussions, vos réglages et vos IA installées. Rien n’est retiré de Thanks Bob.`, buttons: [L`Réessayer`, L`Continuer sans`], defaultId: 0, cancelId: 1 }) === 0) return repartir();
+    garder({ attend: le });
+  } else if (reprise.e === 'rate') {
+    garder({ attend: le });
+    await choisir({ type: 'warning', message: L`Vos discussions de Thanks Bob n’ont pas pu être reprises.`, detail: L`Working Bob s’ouvre sans elles et vous le proposera de nouveau au prochain lancement. Rien n’est retiré de Thanks Bob.` + '\n\n' + reprise.dit, buttons: [L`Continuer`] });
+  } else if (reprise.e === 'proposer' && !occupe(ANCIEN)) {
+    const r = await choisir({ message: L`Reprendre vos discussions de Thanks Bob ?`, detail: L`Working Bob a maintenant son propre dossier. Ce que vous avez fait ici depuis sera mis de côté, sans être effacé. Rien n’est retiré de Thanks Bob.`, buttons: [L`Reprendre mes discussions`, L`Plus tard`, L`Ne plus proposer`], defaultId: 1, cancelId: 1 });
+    if (r === 0) { garder({ demande: le }); return repartir(); }
+    if (r === 2) garder({ jamais: le });
+  } else if (reprise.e === 'fait' && reprise.sans.length) await choisir({ message: L`Vos discussions et vos réglages sont repris.`, detail: L`Les IA et les voix téléchargées étaient trop lourdes à copier : elles se téléchargeront à nouveau.`, buttons: [L`Continuer`] });
+  return false;
+}
+
+if (!app.requestSingleInstanceLock()) app.quit();
 else {
-  app.setAppUserModelId(WORKING ? 'app.thanksbob.workingbob' : 'app.thanksbob.bureau');
+  app.setAppUserModelId('app.thanksbob.workingbob');
   if (app.isPackaged) app.setAsDefaultProtocolClient('thanksbob');
   const lien = l => l.find(x => x.startsWith('thanksbob://'));
   app.on('open-url', (e, url) => { e.preventDefault(); retour(url); });
-  app.on('second-instance', (e, args, ou, autre) => { const l = lien(args); if (l) retour(l); else montrer(depuisTerminal(args) || !!autre?.working); });
+  // Working Bob relancé : sa fenêtre revient.
+  app.on('second-instance', (e, args) => { const l = lien(args); if (l) return retour(l); depuisTerminal(args); montrer(); });
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
   app.on('before-quit', e => {
     // Rien ne s'arrête avant que le texte en attente soit sur le disque ; si la personne revient à sa fenêtre, rien ne s'est arrêté.
@@ -306,7 +339,7 @@ else {
     ipcMain.handle('atelier', (e, f, ...a) => e.senderFrame === e.sender.mainFrame && nous(e.senderFrame?.url) && ateliers.has(e.sender) ? ateliers.get(e.sender).faire(String(f), a) : { e: 'inconnu' });
     // Barre du haut : la page ne donne que deux couleurs et une place.
     const COULEUR = /^#[\da-f]{6}$/, celle = e => nous(e.senderFrame?.url) && e.senderFrame === e.sender.mainFrame ? BrowserWindow.fromWebContents(e.sender) : null;
-    ipcMain.on('barre', (e, color, symbolColor) => { const f = celle(e); if (f && WIN && COULEUR.test(color) && COULEUR.test(symbolColor)) f.setTitleBarOverlay({ color, symbolColor, height: Math.round(haut(f.working) * e.sender.getZoomFactor()) }); });
+    ipcMain.on('barre', (e, color, symbolColor) => { const f = celle(e); if (f && WIN && COULEUR.test(color) && COULEUR.test(symbolColor)) f.setTitleBarOverlay({ color, symbolColor, height: Math.round(HAUT * e.sender.getZoomFactor()) }); });
     ipcMain.on('barre-fenetre', (e, k) => { const f = celle(e); if (!f || WIN) return; if (k === 'min') f.minimize(); else if (k === 'max') f.isMaximized() ? f.unmaximize() : f.maximize(); else if (k === 'fin') f.close(); });
     ipcMain.on('barre-menu', (e, x, y) => { const f = celle(e), z = e.sender.getZoomFactor(); if (f && Number.isFinite(x) && Number.isFinite(y)) Menu.getApplicationMenu()?.popup({ window: f, x: Math.round(x * z), y: Math.round(y * z) }); });
     // Le même menu, dessiné par la page : elle en lit les noms, puis donne le rang de la ligne choisie.
@@ -316,9 +349,10 @@ else {
     ipcMain.handle('langues', e => nous(e.senderFrame?.url) ? LG.presentes() : []);
     // La première fenêtre (accords.js) est déjà dans la bonne langue.
     const lg = [lireMot(CHOISIE), INSTALLEE, app.getLocale().slice(0, 2)].find(x => LANGUES.includes(x)) || 'en'; await LG.pret(lg); parler(lg);
-    const l = lien(process.argv); if (l) retour(l); if (depuisTerminal(process.argv)) debut = true;
-    if (!fenetre) ouvrir(debut);
+    if (await direReprise()) return;
+    const l = lien(process.argv); if (l) retour(l); depuisTerminal(process.argv);
+    if (!fenetre) ouvrir();
     pret = true;
-    if (app.isPackaged && accords.accepte() && (ESSAI_MAJ || !process.env.THANKSBOB_DONNEES)) setTimeout(() => chercherMaj(false), 5000);
+    if (app.isPackaged && accords.accepte() && (ESSAI_MAJ || !process.env.WORKINGBOB_DONNEES)) setTimeout(() => chercherMaj(false), 5000);
   });
 }

@@ -87,7 +87,7 @@ export function relecture(o, E, h) {
   return {
     garder,
     /** Le bouton posé sous un message de la personne, ou la raison pour laquelle il n'y est pas. */
-    bouton: (g, i) => !o.wb() ? '' : (g.pt ? `<button class="ptr" data-a="point:${i}" title="${L`Remettre les fichiers comme avant ce message`}">${ic('relire')}${L`Revenir ici`}</button>` : '') + (Array.isArray(g.ptn) ? g.ptn.map(pasPris).join('') : ''),
+    bouton: (g, i) => (g.pt ? `<button class="ptr" data-a="point:${i}" title="${L`Remettre les fichiers comme avant ce message`}">${ic('relire')}${L`Revenir ici`}</button>` : '') + (Array.isArray(g.ptn) ? g.ptn.map(pasPris).join('') : ''),
     actions: {
       relire, rlok: appliquer, point: i => point(+i), pointok: (i, fil) => revenir(+i, fil),
       rlk(q, on) { const [i, k] = q.split('.'), x = rl?.l[i]; if (!x) return; if (k === undefined) { x.tout = on === '0' && !x.m.length || on === '0' && (x.avant === null || x.apres === null); x.non = new Set(on === '0' ? x.m.map((_, n) => n) : []); } else { x.tout = false; on === '1' ? x.non.delete(+k) : x.non.add(+k); } montrer(); },

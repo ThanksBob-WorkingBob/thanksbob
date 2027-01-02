@@ -24,7 +24,7 @@
         };
       });
     } catch (e) { console.error('secours', e); }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(o)], { type: 'application/json' })); a.download = 'thanksbob-donnees-' + o.le.slice(0, 10) + '.json'; a.click();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(o)], { type: 'application/json' })); a.download = 'workingbob-donnees-' + o.le.slice(0, 10) + '.json'; a.click();
   };
   const effacer = async () => {
     try { for (const k of Object.keys(localStorage)) if (k.startsWith('thanksbob') && k !== 'thanksbob-langue') localStorage.removeItem(k); } catch {}

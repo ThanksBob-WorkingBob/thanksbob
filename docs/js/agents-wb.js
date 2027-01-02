@@ -15,7 +15,7 @@ export function agentsWB(o, E, { regl }) {
     const j = l.findIndex(y => y.id === id); j < 0 ? l.push(x) : l[j] = x; return id;
   }
   /** Ce que l'IA apprend, seulement si la discussion parle d'un agent. Jamais quand un agent vient de partir, ni pour un message venu d'une autre IA. */
-  const concerne = (c, d) => o.wb() && !o.kid() && !d?.de && !(c.agent && c.ms.filter(g => g.me).length < 2) && c.ms.filter(g => g.me && !g.de).slice(-3).some(g => parleAgent(g.t));
+  const concerne = (c, d) => !d?.de && !(c.agent && c.ms.filter(g => g.me).length < 2) && c.ms.filter(g => g.me && !g.de).slice(-3).some(g => parleAgent(g.t));
   const dit = (c, d) => concerne(c, d) ? ditAgents(liste()) : '';
 
   // ---------- La carte sous une réponse ----------
@@ -43,6 +43,6 @@ export function agentsWB(o, E, { regl }) {
     /** Le menu « / » : la liste, puis chaque agent. */
     menu: () => [['agents', L`Voir, créer ou lancer un agent`, () => actions.agents()], ...liste().map(t => ['agent-' + nomCourt(t.n), L`Lance l’agent « ${t.n} »`, () => o.X.tachelance(t.id)])],
     /** Un message qui ne fait que lancer un agent n'a pas besoin d'une IA pour être compris. */
-    direct(t) { if (!o.wb() || o.kid()) return null; return /^\/agents?$/.test(t.trim()) ? () => actions.agents() : (x => x && (() => o.X.tachelance(x.id)))(aLancer(t, liste())); },
+    direct(t) { return /^\/agents?$/.test(t.trim()) ? () => actions.agents() : (x => x && (() => o.X.tachelance(x.id)))(aLancer(t, liste())); },
   };
 }

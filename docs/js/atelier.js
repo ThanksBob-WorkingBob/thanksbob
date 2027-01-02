@@ -1,7 +1,6 @@
 // Mode code de l'application de bureau : les fichiers et l'éditeur à droite, le terminal en bas, la discussion au milieu.
 // Ces panneaux vivent à côté de #app : ils ne sont pas refaits à chaque affichage, le texte en cours d'écriture ne bouge pas.
 import { autresFils, titreCite, tousGh } from './ensemble.js';
-import { choisi as enWorking } from './terminal.js';
 import { L } from './langue.js';
 import * as accesB from './acces.js';
 import { aVoir } from './config.js';
@@ -52,11 +51,11 @@ export function atelier(o, E) {
   let proj = null, ed = null, edP = null, boite = null, vueD = 'fichiers', rech = '', trouves = null, git = null, lignesT = [], histo = [], pos = 0;
   const regl = () => E.S.at ||= { d: true };
   /** Les panneaux de Working Bob, avec ou sans projet. `vu` : un dossier est ouvert. */
-  const la = () => PONT && innerWidth >= 900 && ['home', 'chat'].includes(E.S.v) && enWorking(E.S) && !o.kid();
+  const la = () => PONT && innerWidth >= 900 && ['home', 'chat'].includes(E.S.v);
   const cleD = () => vu() ? 'd' : 'dh', droit = () => !!regl()[cleD()], surface = () => vu() || vueD === 'nav' ? vueD : 'menu';
   /** Disposition « éditeur » : le code au milieu, la discussion à droite. */
   const ide = () => !!regl().ide && vu() && droit();
-  const vu = () => PONT && innerWidth >= 900 && E.S.v === 'chat' && !!conv()?.gh?.local && enWorking(E.S);
+  const vu = () => PONT && innerWidth >= 900 && E.S.v === 'chat' && !!conv()?.gh?.local;
   const dire = e => { console.error(e); toast(e.dit || L`L’ordinateur n’a pas pu le faire. Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.`); };
   /** Le nom de la branche. Hors de toute branche (« detached HEAD »), la version sur laquelle le dossier se trouve. */
   /** L'endroit où l'IA lit, écrit et lance des commandes : [icône, nom]. */
@@ -371,7 +370,7 @@ export function atelier(o, E) {
   let choix = [], ici = 0;
   const liste = () => $('#atprop');
   function saisie(z) {
-    const c = conv(); liste()?.remove(); choix = []; if (!z || !c || !o.wb() || E.S.v !== 'chat') return; if (z.value) ctx.skills.chauffer(); const lf = vu() && proj?.l || [];
+    const c = conv(); liste()?.remove(); choix = []; if (!z || !c || E.S.v !== 'chat') return; if (z.value) ctx.skills.chauffer(); const lf = vu() && proj?.l || [];
     const t = z.value.slice(0, z.selectionStart), a = /(^|\s)@([^\s@]*)$/.exec(t), b = /^\/(\S*)$/.exec(t), s = /(^|\s)([$:])([a-z0-9][\w-]*|)$/i.exec(t);
     if (a) { const q = a[2].toLowerCase(), met = x => mettre(z, t.slice(0, -a[2].length - 1) + x + ' ' + z.value.slice(z.selectionStart)); const dos = [...new Set(lf.flatMap(f => f.p.split('/').slice(0, -1).map((_, i, l) => l.slice(0, i + 1).join('/') + '/')))].filter(x => q && x.toLowerCase().includes(q)).sort((x, y) => !nomDe(x.slice(0, -1)).toLowerCase().startsWith(q) - !nomDe(y.slice(0, -1)).toLowerCase().startsWith(q) || x.length - y.length).slice(0, 3); choix = lf.filter(f => f.p.toLowerCase().includes(q)).sort((x, y) => !nomDe(x.p).toLowerCase().startsWith(q) - !nomDe(y.p).toLowerCase().startsWith(q) || x.p.length - y.p.length).slice(0, 8).map(f => ({ t: nomDe(f.p), s: f.p, f: () => mettre(z, t.slice(0, -a[2].length - 1) + f.p + ' ' + z.value.slice(z.selectionStart)) })); choix.unshift(...ctx.docs().filter(x => q && ('docs:' + x.n).toLowerCase().includes(q)).slice(0, 4).map(x => ({ t: '@docs:' + x.n, s: L`Documentation`, f: () => met('@docs:' + x.n) })), ...dos.map(x => ({ t: nomDe(x.slice(0, -1)) + '/', s: L`Dossier` + ' · ' + x, f: () => met(x) }))); choix.push(...autresFils(E.S.chats, c).filter(x => titreCite(x.t) && plat(x.t).includes(plat(q))).slice(0, 4).map(x => ({ t: titreCite(x.t), s: L`Discussion` + (x.gh ? ' · ' + nomDe(x.gh.d) : ''), f: () => mettre(z, t.slice(0, -a[2].length - 1) + `@[${titreCite(x.t)}] ` + z.value.slice(z.selectionStart)) }))); }
     else if (b) choix = [...COMMANDES(), ...guides(regl().guides).map(g => ['relire-' + plat(g.n).replace(/[^a-z0-9]+/g, '-'), L`Relit avec le guide « ${g.n} »`, L`Relis les modifications de ce dépôt en suivant ce guide. Ne modifie rien.` + '\n\n' + g.t + '\n']), ...ctx.agents.menu(), ...ctx.noms(lf.map(f => f.p)).map(([n, s]) => [n, s, `/${n} `])].filter(x => x[0].startsWith(b[1].toLowerCase())).map(x => ({ t: '/' + x[0], s: x[1], f: () => typeof x[2] === 'function' ? (mettre(z, ''), x[2]()) : /^(at\w+|contexte)$/.test(x[2]) ? (mettre(z, ''), o.X[x[2]]()) : mettre(z, x[2]) }));
@@ -390,7 +389,7 @@ export function atelier(o, E) {
       e.preventDefault(); e.stopPropagation(); return;
     }
     if (e.target.id === 'palq' && e.key === 'Enter') { e.preventDefault(); return $('#pall button')?.click(); }
-    if (prise.id || document.querySelector('dialog[open]') || !o.wb()) return;
+    if (prise.id || document.querySelector('dialog[open]')) return;
     // Les raccourcis (raccourcis.js) : ceux du début, ou ceux choisis dans les paramètres.
     const c = document.querySelector('.rw') ? '' : touches(e), term = !!e.target.closest?.('.attty'), x = commande(c, regl(), { term, nav: droit() && surface() === 'nav' && !!web, discussion: E.S.v === 'chat' });
     if (x && !(x[3] === 'projet' && !vu()) && !(term && !regl().quand?.[x[0]] && !e.metaKey && x[0] !== 'terminal' && /^ctrl\+([a-z]|shift\+[cv])$/.test(c))) {   // dans le terminal, Ctrl + une lettre lui appartient
@@ -416,7 +415,7 @@ export function atelier(o, E) {
     palette() { dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Toutes les commandes`}</h1></div><input id="palq" type="search" autocomplete="off" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher une commande`}"><div class="grp" id="pall">${palette('')}</div>`, 'feuille'); $('#palq').focus(); },
     dossier: () => actions.atdossier(), fichier() { regl().d = true; vueD = 'fichiers'; montrer(); $('#atq').focus(); $('#atq').select(); }, cherche() { regl().d = true; vueD = 'fichiers'; montrer(); $('#atq').focus(); },
     droite: () => o.X.atd(), grand: () => actions.atgrand(), menu: () => o.X.replier(), param: () => o.X.go('par'), usage: () => o.X.go('usage'), details: () => dans() && o.X.pan(),
-    neuve() { if (vu()) return actions.atneuf(); start('code'); draw(); $('#say')?.focus(); }, sansprojet() { start('code'); draw(); $('#say')?.focus(); },
+    neuve() { if (vu()) return actions.atneuf(); start(); draw(); $('#say')?.focus(); }, sansprojet() { start(); draw(); $('#say')?.focus(); },
     chercherfil() { if (!$('#q')) o.X.replier(); $('#q')?.focus(); }, classeurs() { if (!$('[data-a="clsou"]')) o.X.replier(); o.X.clsou(); }, suiv: () => voisin(1), prec: () => voisin(-1), fil: n => filsVus()[n - 1]?.click(),
     epingler: () => dans() && o.X.epingle(conv().id), archiver: () => dans() && conv().ms.length && o.X.archive(conv().id), arreter: () => E.busy && o.X.stop(),
     refaire: () => dans() && conv().ms.length > 1 && !conv().ms.at(-1).me && o.X.refaire(), copier() { const c = dans(), i = c ? c.ms.findLastIndex(g => !g.me) : -1; if (i >= 0) o.X.copy(i); },
@@ -461,7 +460,7 @@ export function atelier(o, E) {
   // ---------- Ce qui suit les réglages, tant que l'application est ouverte ----------
   let dit = { eveil: false, zone: false }, prive = false, tour = 0, quitte = '', prend = '';
   function veiller() {
-    if (!PONT || !enWorking(E.S)) return;
+    if (!PONT) return;
     if (tour++ % ({ eco: 10, vif: 1 }[regl().fond] || 2)) return;
     if (quitte !== (regl().quitter || '')) { quitte = regl().quitter || ''; pont('quitter', quitte).catch(e => console.error(e)); }
     { const g = regl().capglobal && !regl().sanscap ? global(de(TOUS().find(x => x[0] === 'capture'), regl())) : ''; if (g !== prend) { prend = g; pont('captureglobale', g).then(ok => { if (g && !ok) { delete regl().capglobal; prend = ''; toast(L`Une autre application utilise déjà ce raccourci.`); draw(1); } }, e => console.error(e)); } }
@@ -485,7 +484,7 @@ export function atelier(o, E) {
     t.der = Date.now(); if (t.q) t.pr = prochain(t);
     const k = o.cls.de(t.cl); let p = t.p, src = ''; if (p?.id && t.cw) try { const de = p.id; p = await copieSeule(p, t.n, k?.b); src = de; } catch (e) { console.error(e); return toast(L`« ${t.n} » n’a pas pu créer son worktree.`); }
     const trop = E.plein(o.mod()); if (trop) { if (t.on) t.pr = Date.now(); return toast(trop); }
-    shut(); start('code'); const c = conv(); if (t.q) c.agent = t.id;
+    shut(); start(); const c = conv(); if (t.q) c.agent = t.id;
     if (p?.id) c.gh = { d: p.d, local: p.id, b: '', ch: {}, ...src ? { src, copie: 1 } : {} }; else if (p?.d) c.gh = { d: p.d, b: p.b || 'main', ch: {} }; if (k) c.cl = k.u; c.tache = t.id;
     if (t.suite?.length) c.file = t.suite;
     rec = null; draw(); toast(t.q ? L`Agent lancé : ${t.n}` : t.n); post(t.m, '', {}); if (t.q && c.ms.length) { c.t = t.n; draw(1); }   // {} : le message que la personne était en train d'écrire reste le sien
@@ -605,7 +604,7 @@ export function atelier(o, E) {
   }
   // Dossiers déjà ouverts, montrés à l'accueil de Working Bob.
   let rec = null;
-  const recents = async () => { if (!PONT) return void (rec = []); try { rec = await pont('recents'); } catch (e) { rec = []; console.error(e); } if ((E.S.v === 'home' || E.S.v === 'rg') && enWorking(E.S)) draw(1); };
+  const recents = async () => { if (!PONT) return void (rec = []); try { rec = await pont('recents'); } catch (e) { rec = []; console.error(e); } if ((E.S.v === 'home' || E.S.v === 'rg')) draw(1); };
   if (PONT) {
     thanksbobBureau.suivre(d => { if (d.carte) return void o.carte(d.carte); if (d.ferme) return void vider().catch(() => {}).then(() => pont('range', !reste(proj))).catch(() => {}); if (d.gh) return o.X.ghattend(d.gh); if (d.cn) return pageCli(d.cn); if (d.tunnel) return M.recevoir(d); if (d.portail) return P.invite(d); if (d.quitter) return toast(d.quitter === 'long' ? L`Gardez les touches enfoncées pour quitter.` : L`Appuyez encore une fois pour quitter.`); if ('capture' in d) return recue(d.capture); if (d.terminal) return duTerminal(); if (d.y) return recevoirY(d); if (d.q) { const f = clis.get(d.q); if (f) f(d); else if (d.q > dernierCli) (avance.get(d.q) || avance.set(d.q, []).get(d.q)).push(d); return; } const m = lignesT.find(x => x.n === d.n); if (!m) return tot.push(d); recevoir(m, d); });
   }
@@ -680,7 +679,7 @@ export function atelier(o, E) {
     async atdossier() { try { const d = await pont('choisir', regl().depart || ''); if (d) actions.atprojet(d.id, c_(d.nom)); } catch (e) { dire(e); } },
     navtrouve() { const t = $('#nvq').value; if (t && web) web.findInPage(t, { findNext: false }); },
     async capglobale() { const a = regl(); if (a.capglobal) delete a.capglobal; else { if (!global(de(TOUS().find(x => x[0] === 'capture'), a))) return toast(L`Choisissez d’abord un raccourci avec Ctrl et une lettre.`); a.capglobal = true; } draw(1); veiller(); }, capbip(k = '') { const a = regl(); if (k) a.capson = k; else delete a.capson; draw(1); bip(); },
-    atprojet(id, nom) { shut(); retenir({ d: d_(nom), local: id }); start('code'); conv().gh = { d: d_(nom), local: id, b: '', ch: {} }; rec = null; draw(); $('#say')?.focus();
+    atprojet(id, nom) { shut(); retenir({ d: d_(nom), local: id }); start(); conv().gh = { d: d_(nom), local: id, b: '', ch: {} }; rec = null; draw(); $('#say')?.focus();
       if (regl().tirer) pont('tirer', id).then(r => { if (r === 'neuf') { toast(L`Dépôt mis à jour avec les dernières versions.`); rafraichir().then(() => draw(1), () => {}); } }, e => { if (e.message !== 'sansgit') console.error(e); }); },
     atautor: () => pont('autorisations').catch(dire),
     async atoublie(id) { try { await pont('oublier', id); await recents(); } catch (e) { dire(e); } },
@@ -701,7 +700,7 @@ export function atelier(o, E) {
     atneufterm: () => terminal(), atcote() { regl().cote = !regl().cote; draw(1); },
     atmontre() {
       const t = ttys.find(y => y.k === ta)?.t.lire().trim().slice(-6000); if (!t) return;
-      if (E.S.v !== 'chat') { start('code'); draw(); }
+      if (E.S.v !== 'chat') { start(); draw(); }
       const z = $('#say'); mettre(z, (z.value.trim() ? z.value.trimEnd() + '\n\n' : '') + L`Voici ce que montre mon terminal :` + '\n```\n' + t + '\n```\n');
     }, atcherche: () => chercher(rech), atrelire: () => rafraichir(),
     atdispo() { if (!vu()) return toast(L`Ouvrez d’abord un dossier.`); const a = regl(); if (ide()) delete a.ide; else { a.ide = 1; a.d = true; if (vueD === 'menu') vueD = 'fichiers'; } draw(1); toast(a.ide ? L`L’éditeur au milieu, Bob à droite` : L`Bob au milieu, l’éditeur à droite`); },

@@ -158,7 +158,7 @@ export function machine({ L, ou, demander, dire }) {
         const { mergeMethod: m, expectedHeadSha: h } = corps || {}; if (corps && (!['merge', 'squash'].includes(m) || h !== undefined && !/^[0-9a-f]{40,64}$/.test(h))) refus('commande');
         if (!pilotes.has('origin')) { if (!await demander({ message: L`Utiliser votre compte Cursor Origin ?`, detail: L`Working Bob lira vos pull requests avec l’outil « origin » de cet ordinateur, et fusionnera celles que vous choisissez, jusqu’à sa fermeture.`, oui: L`Utiliser` })) return null; pilotes.add('origin'); }
         const args = ['api', '-X', corps ? 'POST' : 'GET', chemin, ...corps ? ['-f', 'mergeMethod=' + m, ...h ? ['-f', 'expectedHeadSha=' + h] : []] : []];
-        for (const p of [process.env.THANKSBOB_ORIGIN, 'origin', join(homedir(), '.local', 'bin', WIN ? 'origin.exe' : 'origin')].filter(Boolean)) {
+        for (const p of [process.env.WORKINGBOB_ORIGIN, 'origin', join(homedir(), '.local', 'bin', WIN ? 'origin.exe' : 'origin')].filter(Boolean)) {
           try { return { s: 200, d: JSON.parse(await dire1(p, args, { timeout: 30000 }) || '{}') }; }
           catch (e) { if (e.absent) continue; if (!e.dit) return { s: 500, d: null }; return { s: /log ?in|sign ?in|unauthenticated|\b401\b/i.test(e.dit) ? 401 : +/\b([45]\d\d)\b/.exec(e.dit)?.[1] || 400, d: null }; }
         }

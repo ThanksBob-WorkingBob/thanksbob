@@ -1,4 +1,4 @@
-// Les installeurs par langue, pour les boutons du site : node variantes.js dossier. Même application, le nom dit la langue : ThanksBob-Windows-en.exe.
+// Les installeurs par langue, pour les boutons du site : node variantes.js dossier. Même application, le nom dit la langue : WorkingBob-Windows-en.exe.
 // Windows : l'installeur lit son propre nom (installeur.nsh). Linux : le paquet note la langue en s'installant. L'application la télécharge à l'ouverture.
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -9,7 +9,8 @@ import { CODES } from './langues.js';
 const BETA = /BETA = '(\w*)'/.exec(readFileSync(new URL('../docs/js/config.js', import.meta.url), 'utf8'))[1];
 
 const TOUTES = ['fr', ...CODES], D = resolve(process.argv[2] || 'sortie');
-for (const [app, dossier] of [['ThanksBob', '/opt/Thanks Bob'], ['WorkingBob', '/opt/Working Bob']]) {
+const app = 'WorkingBob', dossier = '/opt/Working Bob';
+{
   const exe = join(D, app + '-Windows.exe'), deb = join(D, app + '-Linux.deb');
   if (existsSync(exe)) for (const l of TOUTES) copyFileSync(exe, join(D, `${app}-Windows-${l}.exe`));
   if (existsSync(deb)) for (const l of TOUTES) {

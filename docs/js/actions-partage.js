@@ -36,7 +36,7 @@ export function partageWb(o, E, h) {
   /** La partie « Personnes » des réglages du classeur. Rien tant que le serveur ne sait pas partager. */
   function carte(k, { ligne, carte }) {
     if (!cpt.pret()) return ''; const titre = `<h2>${L`Personnes`}</h2>`, pt = k.pt;
-    if (!cpt.connecte()) return titre + carte(ligne('compte', L`Partager ce classeur`, L`Il faut un compte Thanks Bob`)); if (!pret && !pt) return '';
+    if (!cpt.connecte()) return titre + carte(ligne('compte', L`Partager ce classeur`, L`Il faut un compte`)); if (!pret && !pt) return '';
     if (!pt) return titre + carte(ligne('clspt:' + k.u, L`Partager ce classeur`, L`Avec le droit de lire, ou de modifier`));
     const D = DROIT(), m = pt.membres || [], maitre = pt.droit === 'proprio';
     return titre + carte(...m.map(x => `<div class="rwl"><span><b>${x.moi ? L`Vous` : esc(x.n)}</b><span class="soft">${D[x.droit]}</span></span>${maitre && !x.moi ? `<select data-clpt="${k.u}:${x.u}" aria-label="${L`Droit de ${esc(x.n)}`}">${['modifier', 'lire'].map(v => `<option value="${v}" ${x.droit === v ? 'selected' : ''}>${D[v]}</option>`).join('')}</select><button class="mini" data-a="clsptnon:${k.u}:${x.u}" aria-label="${L`Retirer ${esc(x.n)}`}">${L`Retirer`}</button>` : ''}</div>`))
@@ -65,7 +65,7 @@ export function partageWb(o, E, h) {
     },
     clsptcopie() { const b = o.D.querySelector('[data-a=clsptcopie]'); navigator.clipboard.writeText(o.D.querySelector('.cs').textContent).then(() => { b.textContent = L`Code copié`; }, () => { b.textContent = L`Copie impossible, notez-le`; }); },
     clsptentre(e = '') {
-      if (!cpt.connecte()) return dlg(`<h1 id="dt">${L`Entrer dans un classeur partagé`}</h1><p>${L`Il faut un compte Thanks Bob pour entrer dans un classeur partagé.`}</p>${btn('compte', L`Me connecter`)}${fermerBtn()}`);
+      if (!cpt.connecte()) return dlg(`<h1 id="dt">${L`Entrer dans un classeur partagé`}</h1><p>${L`Il faut un compte pour entrer dans un classeur partagé.`}</p>${btn('compte', L`Me connecter`)}${fermerBtn()}`);
       dlg(`<h1 id="dt">${L`Entrer dans un classeur partagé`}</h1><p>${e || L`Collez le code que la personne vous a donné.`}</p><textarea id="clpi" rows="4" aria-label="${L`Code d’invitation`}" autocomplete="off" spellcheck="false"></textarea>${btn('clsptva', L`Entrer`)}${fermerBtn()}`); o.$('#clpi').focus();
     },
     async clsptva() {

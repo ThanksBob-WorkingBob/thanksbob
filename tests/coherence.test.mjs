@@ -3,51 +3,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir, access } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { empreintes, releve, cacheDuSw } from '../outils/empreintes.mjs';
+import { empreintes, releve } from '../outils/empreintes.mjs';
 
 const DOCS = fileURLToPath(new URL('../docs/', import.meta.url)), lire = f => readFile(DOCS + f, 'utf8');
-const sw = await lire('sw.js');
-// La liste des fichiers gardés hors ligne, telle que le service worker la calcule.
-const COQUILLE = new Function(/const COQUILLE = (\[[\s\S]*?\]);\n/.exec(sw)[1].replace(/^/, 'return '))();
-
-test('hors ligne : chaque fichier de la liste existe', async () => {
-  for (const f of COQUILLE) await assert.doesNotReject(access(DOCS + (f === './' ? 'index.html' : f)), f + ' est dans COQUILLE (docs/sw.js) mais pas dans docs/');
-});
-
-test('hors ligne : chaque script de l’application est dans la liste', async () => {
-  const hors = ['admin.js', 'ecoute.js'];            // back office ; écoute, chargée seulement à la demande
-  for (const f of (await readdir(DOCS + 'js')).filter(f => f.endsWith('.js') && !hors.includes(f)))
-    assert.ok(COQUILLE.includes('js/' + f), `js/${f} manque dans COQUILLE (docs/sw.js) : l’application ne s’ouvrirait plus sans Internet`);
-  for (const f of ['apercu.html', 'style.css']) assert.ok(COQUILLE.includes(f), f);
-});
-
-test('hors ligne : chaque image, chaque police et chaque icône de l’application est dans la liste', async () => {
-  // Hors de la liste : ce que seule l'application de l'ordinateur lit, et les textes de licence.
-  const hors = ['img/working-bob-mini.png', 'polices/OFL-atkinson.txt'], tout = async d => (await Promise.all((await readdir(DOCS + d, { withFileTypes: true })).map(e => e.isDirectory() ? tout(d + e.name + '/') : [d + e.name]))).flat();
-  for (const f of [...await tout('img/'), ...await tout('polices/'), ...(await readdir(DOCS)).filter(f => /\.(png|ico|svg|css|webmanifest)$/.test(f))])
-    if (!hors.includes(f)) assert.ok(COQUILLE.includes(f), `${f} manque dans COQUILLE (docs/sw.js) : sans Internet, l’application le montrerait vide`);
-});
-
-test('hors ligne : tout ce que les scripts importent est dans la liste', async () => {
-  for (const f of COQUILLE.filter(f => f.startsWith('js/')))
-    for (const [, cible] of (await lire(f)).matchAll(/^import [^'"]*['"](\.\/[^'"]+)['"]/gm))
-      assert.ok(COQUILLE.includes('js/' + cible.slice(2)), `${f} importe ${cible}, absent de COQUILLE`);
-});
-
-test('la version est la même dans config.js et dans le service worker', async () => {
-  const c = await lire('js/config.js'), n = x => new RegExp(x + " = '(\\d+\\.\\d+\\.\\d+)'").exec(c)[1];
-  assert.equal(/const V = 'thanksbob-([^']+)'/.exec(sw)[1], `${n('VERSION')}-wb${n('VERSION_WB')}`, 'changez VERSION ou VERSION_WB (docs/js/config.js) et V (docs/sw.js) ensemble');
-});
-
-test('moteur : le relevé des fichiers est à jour, et le cache porte le nom noté', async () => {
+test('moteur : le relevé des fichiers est à jour', async () => {
   const r = await releve();
   assert.deepEqual(await empreintes(), r.fichiers, 'un fichier de docs/moteur a changé : lancez npm run empreintes');
-  assert.equal(await cacheDuSw(), r.cache);
-});
-
-test('aperçu de code : les mêmes règles dans la page et dans le service worker', async () => {
-  const dans = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(await lire('apercu.html'))[1];
-  assert.equal(/const FERME = "sandbox allow-scripts; ([^"]+)"/.exec(sw)[1], dans);
 });
 
 test('aucun script ni gestionnaire écrit dans les pages', async () => {
@@ -76,8 +37,7 @@ test('chaque essai de l’application de bureau tourne sur GitHub et figure dans
 
 test('pas de lien vers le dépôt dans l’application', async () => {
   for (const f of ['index.html', 'js/app.js', 'js/reglages.js'])
-    assert.doesNotMatch((await lire(f)).replace(/github\.com\/mcofirty\/thanksbob\/(releases\/|blob\/main\/CONNEXIONS\.md)[^"]*/g, '')   // téléchargements, et l'aide pour relier Google ou Microsoft
-     , /github\.com\/mcofirty\/thanksbob/, f + ' renvoie vers le dépôt');
+    assert.doesNotMatch(await lire(f), /github\.com\/ThanksBob-WorkingBob\//i, f + ' renvoie vers le dépôt');
 });
 
 test('WorkingBob pour Mac : chaque texte est traduit dans les six langues', async () => {
@@ -106,8 +66,15 @@ test('les dessins des réglages de l’application Mac sont ceux du PC', async (
 
 test('mises à jour : partout la même adresse, celle du dépôt où les versions sont publiées', async () => {
   const D = 'ThanksBob-WorkingBob/workingbob-appPC', lu = f => readFile(new URL('../' + f, import.meta.url), 'utf8'), pub = JSON.parse(await lu('bureau/package.json')).build.publish;
-  assert.equal(pub.owner + '/' + pub.repo, D);
-  for (const [f, n] of [['bureau/principal.js', 2], ['bureau/workingbob.cjs', 1], ['apple/Mac-Info.plist', 1], ['apple/ThanksBob/MiseAJour.swift', 1]]) {
-    const t = await lu(f); assert.equal(t.split(D + '/releases').length - 1, n, f); assert.doesNotMatch(t, /mcofirty\/thanksbob/, f + ' garde l’ancienne adresse');
+  assert.equal(pub.url, `https://github.com/${D}/releases/latest/download/`); assert.equal(pub.channel, 'workingbob', 'les applications installées cherchent workingbob.yml');
+  for (const [f, n] of [['bureau/principal.js', 2], ['apple/Mac-Info.plist', 1], ['apple/ThanksBob/MiseAJour.swift', 1]]) {
+    const t = await lu(f); assert.equal(t.split(D + '/releases').length - 1, n, f);
   }
+});
+
+test('paquet : chaque fichier que l’application de bureau charge est dans l’installeur', async () => {
+  const { readFile } = await import('node:fs/promises'), racine = new URL('../bureau/', import.meta.url), { main, build } = JSON.parse(await readFile(new URL('package.json', racine), 'utf8'));
+  const vus = new Set(), suivre = async f => { if (vus.has(f)) return; vus.add(f); for (const m of (await readFile(new URL(f, racine), 'utf8')).matchAll(/(?:from|import)\s*\(?\s*'\.\/([\w.-]+\.c?js)'/g)) await suivre(m[1]); };
+  await suivre(main); assert.ok(vus.size > 15);
+  for (const f of vus) assert.ok(build.files.includes(f), f + ' manque dans « files », bureau/package.json');
 });

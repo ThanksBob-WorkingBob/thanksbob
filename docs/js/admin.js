@@ -1,7 +1,6 @@
 // Back office des comptes. Cette page est publique, pas les données : la base vérifie à chaque demande
 // que la personne connectée est administratrice (supabase/migrations/…_administration.sql).
 import * as cpt from './compte.js';
-import { logo } from './images.js';
 
 const $ = s => document.querySelector(s), A = $('#adm'), D = $('#dlg');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -14,7 +13,7 @@ let facteur = null, essai = null;                // application d'authentificati
 
 let minuterie;
 const toast = t => { const T = $('#toast'); T.textContent = t; T.hidden = false; clearTimeout(minuterie); minuterie = setTimeout(() => T.hidden = true, 5000); };
-const tete = fin => `<header>${logo}${fin ? '<button data-a="sortir">Se déconnecter</button>' : ''}</header>`;
+const tete = fin => `<header><img class="logo" src="img/working-bob.svg" alt="Working Bob">${fin ? '<button data-a="sortir">Se déconnecter</button>' : ''}</header>`;
 const plein = (t, p, b = '', fin) => { A.innerHTML = `${tete(fin)}<h1>${t}</h1><p>${p}</p>${b}`; };
 
 // Connexion
@@ -65,7 +64,7 @@ async function charger(suite) {
     if (t !== tour) return;
     if (e.message !== 'compte') console.error(e);
     if (e.message === 'compte') entrer();
-    else if (/HTTP 404/.test(e.message)) plein('Une étape à terminer', 'Le back office n’est pas encore installé dans Supabase.', '<p><a href="https://github.com/mcofirty/thanksbob/blob/main/BACKOFFICE.md">Voir les étapes</a></p>', 1);
+    else if (/HTTP 404/.test(e.message)) plein('Une étape à terminer', 'Le back office n’est pas encore installé dans Supabase.', '<p><a href="https://github.com/ThanksBob-WorkingBob/workingbob-appPC/blob/main/BACKOFFICE.md">Voir les étapes</a></p>', 1);
     else if (/interdit/.test(e.message)) plein('Accès réservé', 'Ce compte n’est pas administrateur.', '', 1);
     else if (/HTTP 401|HTTP 403/.test(e.message) && facteur) code2();
     else plein('Les comptes ne se chargent pas', 'Vérifiez votre connexion.', btn('encore', 'Réessayer'), 1);

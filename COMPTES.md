@@ -1,6 +1,8 @@
-# Les comptes Thanks Bob
+# Les comptes
 
-Avec un compte, une personne se connecte à Thanks Bob par mail, ou avec Google ou Apple. Les comptes sont tenus par Supabase. Tant que `docs/js/config.js` est vide, l'application ne montre ni compte ni abonnement.
+Le compte est le même pour Working Bob et pour Thanks Bob (dépôt `thanksbob-appPC`) : un seul projet Supabase, dont les fichiers sont ici, dans `supabase/`. Ses mails portent encore le nom « Thanks Bob » : c'est au propriétaire de décider du nom du compte.
+
+Avec un compte, une personne se connecte par mail, ou avec Google ou Apple. Les comptes sont tenus par Supabase. Tant que `docs/js/config.js` est vide, l'application ne montre ni compte ni abonnement.
 
 Le compte ne contient que l'adresse mail. Les discussions restent sur l'appareil, sauf si la personne active la synchronisation (partie 8).
 
@@ -13,7 +15,7 @@ Aucune clé secrète ne doit être écrite dans ce dépôt : il est public.
 3. Dans « Authentication », « URL Configuration » :
    - « Site URL » : `https://app.thanksbob.app/`
    - « Redirect URLs » : ajoutez la même adresse.
-   - Pour l'application de bureau, ajoutez aussi `https://app.thanksbob.app/**`. Le site y reçoit la réponse et ouvre l'application.
+   - Pour l'application, ajoutez aussi `https://app.thanksbob.app/**`. Cette adresse reçoit la réponse et ouvre l'application (`HEBERGEMENT.md`).
 
 Un projet gratuit se met en pause après une semaine sans visite. Pour un vrai lancement, comptez 25 $ par mois.
 

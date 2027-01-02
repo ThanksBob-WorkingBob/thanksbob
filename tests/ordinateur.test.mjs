@@ -66,8 +66,8 @@ test('entretien : versions, journaux, commande de terminal, travaux à étapes',
   const D = ici('soin-'), e = entretien({ L, app: { isPackaged: false, getVersion: () => '1', getAppMetrics: () => [{ type: 'Browser', pid: 1, cpu: { percentCPUUsage: 1.234 }, memory: { workingSetSize: 10 } }] }, shell: { openPath: async () => '' }, ou: () => D, demander: async () => true, marches: () => ({}), permis: () => false });
   assert.deepEqual(await e.workflows(), []); await e.workflowsdossier(); const w = await e.workflows(); assert.equal(w[0].n, 'Relire avant de publier'); assert.match(w[0].t, /^## Vérifier/m);
   assert.equal((await e.diagnostics()).proc[0].mem, 10240); await assert.rejects(e.textefenetre('window:1:0'), /chemin/);
-  const srv = createServer((q, r) => r.end(q.url.includes('codex') ? '{"version":"9.0.0"}' : '{')); await new Promise(ok => srv.listen(0, '127.0.0.1', ok)); process.env.THANKSBOB_REGISTRE = 'http://127.0.0.1:' + srv.address().port;
-  try { assert.deepEqual(await e.clineuve('codex', '0.1.0'), { v: '9.0.0', neuve: true }); await assert.rejects(e.clineuve('claude', '1.0.0'), /reseau/); await assert.rejects(e.clineuve('__proto__', ''), /commande/); } finally { srv.close(); delete process.env.THANKSBOB_REGISTRE; }
+  const srv = createServer((q, r) => r.end(q.url.includes('codex') ? '{"version":"9.0.0"}' : '{')); await new Promise(ok => srv.listen(0, '127.0.0.1', ok)); process.env.WORKINGBOB_REGISTRE = 'http://127.0.0.1:' + srv.address().port;
+  try { assert.deepEqual(await e.clineuve('codex', '0.1.0'), { v: '9.0.0', neuve: true }); await assert.rejects(e.clineuve('claude', '1.0.0'), /reseau/); await assert.rejects(e.clineuve('__proto__', ''), /commande/); } finally { srv.close(); delete process.env.WORKINGBOB_REGISTRE; }
 });
 
 test('worktree rapide : la main est rendue avant les dépendances, qui arrivent entières ; pas d’environnement Python', async () => {
@@ -125,11 +125,11 @@ test('appareils et serveurs de la personne : ce qui est refusé', async () => {
 
 test('Cursor Origin : seulement les trois demandes prévues, après accord, par l’outil de la personne', { skip: process.platform === 'win32' }, async () => {
   const d = ici('o-'), f = join(d, 'origin'); writeFileSync(f, `#!${process.execPath}\nconst a=process.argv.slice(2);if(a[3].startsWith('/search')){console.error('HTTP 401: run origin auth login');process.exit(1)}console.log(JSON.stringify({a}))`, { mode: 0o755 });
-  let oui = false, n = 0; const m = machine({ L, ou: () => d, dire() {}, demander: async () => { n++; return oui; } }); process.env.THANKSBOB_ORIGIN = f;
+  let oui = false, n = 0; const m = machine({ L, ou: () => d, dire() {}, demander: async () => { n++; return oui; } }); process.env.WORKINGBOB_ORIGIN = f;
   try {
     assert.equal(await m.F.origin('/namespaces?pageSize=50'), null, 'refusé : rien ne part'); oui = true;
     assert.deepEqual((await m.F.origin('/namespaces?pageSize=50')).d.a, ['api', '-X', 'GET', '/namespaces?pageSize=50']); assert.equal((await m.F.origin('/search/pulls?pageSize=100&q=org%3Aeq%20is%3Aopen')).s, 401);
     assert.deepEqual((await m.F.origin('/repos/eq/site/pulls/3/merge', { mergeMethod: 'squash', expectedHeadSha: 'a'.repeat(40) })).d.a.slice(4), ['-f', 'mergeMethod=squash', '-f', 'expectedHeadSha=' + 'a'.repeat(40)]); assert.equal(n, 2, 'accord demandé une fois');
     for (const [c, x] of [['/repos/eq/site'], ['/repos/eq/site/pulls/3/merge'], ['/namespaces?pageSize=50', {}], ['/repos/../x/pulls/3/merge', { mergeMethod: 'squash' }], ['/repos/eq/site/pulls/3/merge', { mergeMethod: 'x' }], ['--help']]) await assert.rejects(m.F.origin(c, x), /commande/, c);
-  } finally { delete process.env.THANKSBOB_ORIGIN; }
+  } finally { delete process.env.WORKINGBOB_ORIGIN; }
 });

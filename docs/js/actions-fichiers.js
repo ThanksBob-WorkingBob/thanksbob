@@ -10,7 +10,7 @@ import { entend } from './pro.js';
 import { bob } from './bob.js';
 import { dictionnaire, nettoyer, nu } from './texte.js';
 
-export const actionsFichiers = (o, E) => { const { $, alerter, besoin, btn, choisir, conv, D, dlg, draw, fixe, hush, mod, post, Reco, shut, start, toast, transcrire, dicter, moteurDic, enligne, tu, X } = o;
+export const actionsFichiers = (o, E) => { const { $, besoin, btn, choisir, conv, D, dlg, draw, fixe, hush, mod, post, Reco, shut, toast, transcrire, dicter, moteurDic, enligne, tu, X } = o;
   // Ce qui a été entendu, puis écrit comme la personne le veut (Paramètres, Voix et dictée).
   const entendu = t => { const p = E.S.people.find(p => p.id === E.S.cur) || {}; t = dictionnaire(t, p.dico); return p.net ? nettoyer(t) : t.trim(); }; o.entendu = entendu;
   const RIEN = () => L`Je n’ai rien entendu.`, RATE = () => L`La dictée n’a pas marché. Réessayez.`;
@@ -18,7 +18,7 @@ export const actionsFichiers = (o, E) => { const { $, alerter, besoin, btn, choi
   const ditMicro = e => ({ absent: L`Aucun micro n’est branché à cet appareil.`, refuse: L`Autorisez le micro pour dicter.`, pris: L`Le micro est utilisé par une autre application.`, page: L`Le micro n’est permis que sur une adresse sûre (https).` })[microRate(e, isSecureContext)] || L`Le micro n’est pas disponible.`; o.ditMicro = ditMicro;
   /** Ce qui a été dicté se pose au bout de la zone d'écriture, sans partir. */
   const poser = (t, a) => {
-    if (!$('#say')) { if (E.S.v !== 'chat') o.entamer(a); E.brouillon = (E.brouillon ? E.brouillon + ' ' : '') + t; draw(1); return $('#say')?.focus(); }
+    if (!$('#say')) { if (E.S.v !== 'chat') o.entamer(); E.brouillon = (E.brouillon ? E.brouillon + ' ' : '') + t; draw(1); return $('#say')?.focus(); }
     const z = $('#say'), v = z.value; z.value = v + (v && !/\s$/.test(v) ? ' ' : '') + t; z.dispatchEvent(new Event('input', { bubbles: true })); z.focus(); z.scrollTop = z.scrollHeight;
   };
   let garde = null, ouvre = false;
@@ -31,7 +31,7 @@ export const actionsFichiers = (o, E) => { const { $, alerter, besoin, btn, choi
       $('#toast').hidden = true; garde = null; t = entendu(vraie(t));
       if (!t) return toast(RIEN());
       if (doute || x.son.length > 20 * 16000) { if (conv()) conv().oral = false; poser(t, a); return toast(L`Relisez avant d’envoyer.`); }
-      if (E.S.v !== 'chat') o.entamer(a); conv().oral = !!oral; post(t);
+      if (E.S.v !== 'chat') o.entamer(); conv().oral = !!oral; post(t);
       // Un appareil qui peine : on le dit une seule fois, avec de quoi aller plus vite.
       if (x.lent && !localStorage.getItem('thanksbob-voix-lent')) { localStorage.setItem('thanksbob-voix-lent', 1); toast(L`Cet appareil met du temps à écrire ce que vous dites.`, () => { E.S.dicm = 'tiny'; o.save(); toast(L`La dictée « Éclair » s’installera à la prochaine dictée.`); }, L`Passer à « Éclair »`); }
     } catch (e) {
@@ -81,7 +81,7 @@ export const actionsFichiers = (o, E) => { const { $, alerter, besoin, btn, choi
       } };
     return r;
   };
-  const cote = () => { const n = o.wb() && +E.S.at?.img; return n || 1568; };   // réduite encore à l'envoi pour une IA de cet appareil (app.js)
+  const cote = () => { const n = +E.S.at?.img; return n || 1568; };   // réduite encore à l'envoi pour une IA de cet appareil (app.js)
   return {
   async hear(i, oral) {
     if (o.voixBob.parle()) { conv().oral = false; return hush(); }
@@ -90,18 +90,17 @@ export const actionsFichiers = (o, E) => { const { $, alerter, besoin, btn, choi
   },
   parler() { if (!E.busy && !besoin()) X.mic('ask', true); },
   joindre() { shut(); choisir(); },
-  photo() { shut(); choisir(true); },
   oter() { E.piece = null; draw(1); },
   async fichier(l) {
     // Avec la file d'attente, un fichier se joint aussi pendant une réponse, sauf si l'IA de cet appareil est au travail.
-    const pris = E.busy && !(o.wb() && E.S.at?.relance !== 'non' && mod()?.serveur);
+    const pris = E.busy && !(E.S.at?.relance !== 'non' && mod()?.serveur);
     if (E.lecture || pris) return toast(pris ? L`Attendez la fin de la réponse.` : L`Un fichier est déjà en cours de lecture.`);
     if (!l.length) return;
     E.lecture = true;
     const lus = [], ims = [], dits = [], dire = t => { if (t && !dits.includes(t)) dits.push(t); }, avant = pieceEntiere(E.piece), x = mod();
     let parle = false, son = '';
     // L'enregistrement part tel quel à l'IA si elle sait l'écouter et si la personne l'a choisi : dix minutes au plus, un seul.
-    const brut = async s => { if (!son && o.wb() && E.S.at?.audio && entend(mod()) && s.length <= 16000 * 600) { son = wav(s); return L`(enregistrement joint)`; } return transcrire(s); };
+    const brut = async s => { if (!son && E.S.at?.audio && entend(mod()) && s.length <= 16000 * 600) { son = wav(s); return L`(enregistrement joint)`; } return transcrire(s); };
     // Une IA en ligne regarde l'image elle-même. Une IA de cet appareil lit mal les petites lettres : le texte est lu ici, si l'image en contient.
     const opt = { photos: 1, ocr: !!x && !x.serveur };
     try {
@@ -127,7 +126,7 @@ export const actionsFichiers = (o, E) => { const { $, alerter, besoin, btn, choi
       if (tout.length > MAX_IMAGES) dire(L`${MAX_IMAGES} images au plus par message : les autres n’ont pas été jointes.`);
       const images = tout.slice(0, MAX_IMAGES), p = { nom: noms.size > 1 ? L`${noms.size} fichiers` : [...noms][0], parle: parle || avant.parle, docs, images, texte: docs.map(d => d[1]).join('\n\n'), ...images[0] ? { image: images[0].b } : {}, ...son || avant.son ? { son: son || avant.son } : {} };
       // Depuis l'accueil de Working Bob, le dépôt choisi au-dessus de la saisie reste celui de la discussion.
-      if (E.S.v !== 'chat') o.wb() ? o.entamer('doc') : start('doc');
+      if (E.S.v !== 'chat') o.entamer();
       E.piece = p; draw(1); $('#say')?.focus();
       if (envoyer && !dits.length) return X.send();
     }
@@ -181,5 +180,5 @@ export const actionsFichiers = (o, E) => { const { $, alerter, besoin, btn, choi
   redit() { const g = garde; if (!g || E.busy) return; garde = null; return rendre({ son: g.son }, g.a, g.oral); },
   /** Le navigateur n'a rien entendu, ou sa dictée ne marche pas : la dictée de cet appareil se propose, d'un bouton, et le choix est retenu. */
   dicici(a, t) { if (!o.enregistre) return toast(t); toast(t, () => { E.S.dic = 'ici'; o.save(); X.mic(a); }, L`Dicter sur cet appareil`); },
-  dit(a) { if (E.ecoute?.ici) return X.ditici(E.ecoute, a); const r = E.ecoute; r?.stop(); shut(); setTimeout(() => { const t = entendu(vraie(r?.dit || '')); E.ecoute = null; if (!t) return r?.panne ? 0 : X.dicici(a, RIEN()); if (alerter(t) || besoin()) return; if (E.S.v !== 'chat') o.entamer(a); conv().oral = !!r.oral; post(t); }, 500); },
+  dit(a) { if (E.ecoute?.ici) return X.ditici(E.ecoute, a); const r = E.ecoute; r?.stop(); shut(); setTimeout(() => { const t = entendu(vraie(r?.dit || '')); E.ecoute = null; if (!t) return r?.panne ? 0 : X.dicici(a, RIEN()); if (besoin()) return; if (E.S.v !== 'chat') o.entamer(); conv().oral = !!r.oral; post(t); }, 500); },
 }; };

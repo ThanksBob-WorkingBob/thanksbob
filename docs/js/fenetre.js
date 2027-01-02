@@ -48,7 +48,7 @@ export function rangs(chats, a = {}, occupe = () => false) {
 }
 
 export function fenetre(o, P, h) {
-  const { btn, ligne, tog, ic, esc, cpt } = o, seg = cartes, { info, zone, rang, grp, logos, version, place, pros } = h;
+  const { btn, ligne, tog, ic, esc, cpt } = o, seg = cartes, { info, zone, rang, grp, version, place, pros } = h;
   const at = () => o.S().at || {}, moi = () => o.moi();
   const RUB = () => [
     ['', [['general', 'droite', L`Général`], ['apparence', 'palette', L`Apparence`], ['clavier', 'menu', L`Raccourcis clavier`]]],
@@ -92,7 +92,7 @@ export function fenetre(o, P, h) {
         ligne('clivarsv:' + k, L`Variables d’environnement`, L`Données à ${n} à chaque lancement`),
         tog('rgatb:sansusage' + k, !a['sansusage' + k], L`Compter dans Utilisation`, L`Les tokens de ${n} s’ajoutent à vos chiffres.`),
         la(k) || plus().nouvelle(k) ? choix(L`Mise à jour`, plus().nouvelle(k) ? L`${esc(plus().nouvelle(k))} est disponible.` : L`Prend la dernière version de ${n}.`, `<button class="mini" data-a="climaj:${k}">${L`Mettre à jour`}</button>`) : '');
-      return titre(L`Fournisseurs`) + `<p class="sous">${PONT ? L`Claude et ChatGPT se relient avec votre compte, celui de votre abonnement, ou avec une clé API. Rien ne passe par Thanks Bob.` : L`Ici, les IA en ligne se relient avec une clé API. Pour utiliser votre abonnement Claude ou ChatGPT, prenez Working Bob sur ordinateur.`}</p>`
+      return titre(L`Fournisseurs`) + `<p class="sous">${PONT ? L`Claude et ChatGPT se relient avec votre compte, celui de votre abonnement, ou avec une clé API. Rien ne passe par Working Bob.` : L`Ici, les IA en ligne se relient avec une clé API. Pour utiliser votre abonnement Claude ou ChatGPT, prenez Working Bob sur ordinateur.`}</p>`
         + (PONT ? mienne('claude', 'anthropic', 'Claude', 'Anthropic', 'Claude Code') + mienne('codex', 'openai', 'ChatGPT', 'OpenAI', 'Codex') : '')
         + carte(PONT ? L`Autres IA en ligne` : L`Avec une clé API`, ...pros(PONT)) + carte(L`Autres IA`, ligne('go:mod', L`IA installées et en ligne`), ligne('srv', L`Votre serveur d’IA`, S.srv?.url || ''))
         + carte(L`Petits textes`, choix(L`IA qui écrit les titres et les messages de version`, L`Une petite demande de plus à chaque fois. Prenez la moins chère.`, listeIa('texteia', L`Celle de la discussion`)))
@@ -105,7 +105,7 @@ export function fenetre(o, P, h) {
         tog('rgatb:besoin', a.besoin, L`Seulement quand Bob a besoin de vous`, L`Accords et échecs. Les réponses terminées restent silencieuses.`),
         tog('rgatb:nappli', a.nappli, L`Message dans l’application`, L`Quand une autre discussion se termine pendant que vous travaillez.`),
         tog('rgn:nins', S.nins, L`IA installée`)) + carte(L`Menu de gauche`,
-        PONT || o.wb() ? tog('rgatb:sanscl', !a.sanscl, L`Regrouper par classeur`, L`Les discussions hors des classeurs suivent le réglage d’après.`) : '',
+        tog('rgatb:sanscl', !a.sanscl, L`Regrouper par classeur`, L`Les discussions hors des classeurs suivent le réglage d’après.`),
         tog('rgatb:aplat', !a.aplat, L`Regrouper par dépôt`, L`Les discussions d’un même dossier restent ensemble.`),
         choix(L`Ordre des dépôts`, '', seg('rgat:ordre', [['', L`Dernier message`], ['nom', L`Nom`], ['main', L`À la main`]], a.ordre || '', L`Ordre des dépôts`)),
         tog('rgatb:encours', a.encours, L`Section En cours`, L`Les discussions où Bob travaille, ou qui vous attendent, passent en haut.`),
@@ -140,7 +140,7 @@ export function fenetre(o, P, h) {
         champ('mono', L`Police du code`, L`Pour le code, les modifications et les commandes. Le terminal garde la sienne.`, 'Consolas'),
         glisse('taille', L`Taille du code`, L`Dans l’éditeur et le terminal.`, 11, 18, 1, 13, ' px'),
         `<div class="rwl apercu dif"><pre style="font-size:${+a.taille || 13}px"><span class="m">- const total = prix * 1.2;</span><span class="p">+ const total = prix * (1 + tva);</span></pre></div>`,
-        tog('rgatb:retour', a.retour, L`Revenir à la ligne`, L`Dans l’éditeur, pour les lignes longues`)) + logos();
+        tog('rgatb:retour', a.retour, L`Revenir à la ligne`, L`Dans l’éditeur, pour les lignes longues`));
     },
     discussion() {
       const a = at(), p = moi(), s = (k, t, l) => choix(t, '', seg('rgp:' + k, l, p[k] || '', t));
@@ -276,11 +276,11 @@ ligne('rg:skills', 'Skills', L`Vos façons de faire, pour toutes les IA`))
         + carte(L`Pull requests et tickets`, tog('rgatb:prici', a.prici, L`Ouvrir les pull requests ici`, L`Dans le navigateur de Working Bob. Sinon, dans le vôtre.`), choix(L`Méthode de fusion`, L`Celle qui est choisie d’avance quand vous fusionnez une pull request.`, liste('fusion', [...o.X().methodesFusion(), ['derniere', L`La dernière utilisée`]], a.fusion || '', L`Méthode de fusion`)), ligne('forges', L`GitLab, Bitbucket, Azure, Forgejo, Linear, Jira`, L`Relier un autre service`));
     },
     appli: () => titre(L`Maintenance`) + carte(L`Pendant que Bob travaille`, tog('rgatb:eveil', at().eveil, L`Garder l’ordinateur éveillé`, L`Il ne se met pas en veille avant la fin de la réponse. Fermer le capot d’un portable le met quand même en veille.`)) + plus().entretien(kit()) + carte(L`Discussions`, ligne('rgallege', L`Alléger les anciennes discussions`, L`Retire les étapes de Bob des discussions de plus de 30 jours. Les messages et les réponses restent.`)) + carte(L`Application`, ligne('export', L`Télécharger mes données`), ligne('import', L`Restaurer mes données`, L`Depuis un fichier téléchargé ici ou sur un autre appareil`), ligne('rgeff', L`Effacer toutes mes discussions`)) + `<button class="vers" data-a="mesures" title="${L`Copier ces informations`}" id="place">${place()}</button>`,
-    licences: () => titre(L`Licences des composants`) + `<p class="sous">${L`Thanks Bob et Working Bob s’appuient sur ces composants open source. Merci à celles et ceux qui les écrivent. L’application elle-même n’est pas open source.`}</p>`
+    licences: () => titre(L`Licences des composants`) + `<p class="sous">${L`Working Bob s’appuie sur ces composants open source. Merci à celles et ceux qui les écrivent. L’application elle-même n’est pas open source.`}</p>`
       + carte('', ...COMPOSANTS.map(([n, v, l, f]) => `<div class="rwl"><span><b>${n}</b><span class="soft">${v ? L`Version ${v}` + ' · ' : ''}${l}</span></span>${f ? `<button class="mini" data-a="licence:${f}" aria-label="${L`Lire la licence de ${n}`}">${L`Lire`}</button>` : ''}</div>`),
         `<div class="rwl"><span><b>${L`Éditeur, terminal et outils de code`}</b><span class="soft">${L`Plusieurs composants, chacun avec sa licence`}</span></span><button class="mini" data-a="licence:atelier/LICENCES.txt">${L`Lire`}</button></div>`)
       + `<p class="soft">${L`Chaque IA du catalogue indique son éditeur et sa licence dans sa fiche.`}</p>`,
-    propos: () => titre(L`À propos`) + `<div class="rwa"><img src="img/working-bob-192.png" alt="" width="72" height="72"><b>Working Bob${BETA && ` (${BETA})`}</b><span class="soft">${version()}</span></div>` + carte(L`Mise à jour`, ligne('maj', L`Chercher une mise à jour`), PONT ? choix(L`Canal de mise à jour`, L`En avant-première, vous recevez les nouveautés plus tôt, avec plus de défauts. Le choix vaut aussi pour Thanks Bob.`, liste('canal', [['', L`Stable`], ['avance', L`Avant-première`]], at().canal || '', L`Canal de mise à jour`)) : '') + carte('', ligne('rg:legal', L`Informations légales`), ligne('rg:licences', L`Licences des composants`), ligne('visite:0', L`Revoir la visite guidée`), ligne('visiteneuf', L`Voir les nouveautés`), plus().commande(), h.lien(h.VITRINE, 'home', L`Page d’accueil`), h.lien(h.VITRINE + 'confidentialite.html', 'cadenas', L`Politique de confidentialité`), h.lien('https://app.thanksbob.app/', 'tel', L`Sur votre téléphone`), h.support ? ligne('support', L`Contacter le support`) : ''),
+    propos: () => titre(L`À propos`) + `<div class="rwa"><img src="img/working-bob-192.png" alt="" width="72" height="72"><b>Working Bob${BETA && ` (${BETA})`}</b><span class="soft">${version()}</span></div>` + carte(L`Mise à jour`, ligne('maj', L`Chercher une mise à jour`), PONT ? choix(L`Canal de mise à jour`, L`En avant-première, vous recevez les nouveautés plus tôt, avec plus de défauts.`, liste('canal', [['', L`Stable`], ['avance', L`Avant-première`]], at().canal || '', L`Canal de mise à jour`)) : '') + carte('', ligne('rg:legal', L`Informations légales`), ligne('rg:licences', L`Licences des composants`), ligne('visite:0', L`Revoir la visite guidée`), ligne('visiteneuf', L`Voir les nouveautés`), plus().commande(), h.lien(h.VITRINE, 'home', L`Page d’accueil`), h.lien(h.VITRINE + 'confidentialite.html', 'cadenas', L`Politique de confidentialité`), h.lien('https://app.thanksbob.app/', 'tel', L`Sur votre téléphone`), h.support ? ligne('support', L`Contacter le support`) : ''),
     archives() {
       const S = o.S(), l = S.chats.filter(c => c.who === S.cur && c.a === 'code' && c.ms.length && rangee(c, at())).reverse();
       const rp = S.chats.filter(c => c.who === S.cur && c.a === 'code' && c.ms.length && reportee(c));
@@ -328,7 +328,7 @@ ligne('rg:skills', 'Skills', L`Vos façons de faire, pour toutes les IA`))
       else { const perd = donner(a, prise.id, c); prise.id = ''; if (perd) o.toast(L`« ${perd} » n’a plus de raccourci.`); }
       return o.draw(1);
     }
-    if (!o.wb() || document.querySelector('dialog[open]')) return;
+    if (document.querySelector('dialog[open]')) return;
     const f = document.querySelector('.rw');
     if (f && e.key === 'Escape') { e.preventDefault(); o.X().rgferme(); }
     else if (f && e.key === '/' && !e.target.closest('input,textarea')) { e.preventDefault(); document.querySelector('#rwq')?.focus(); }

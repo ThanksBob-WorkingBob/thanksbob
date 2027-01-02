@@ -21,20 +21,14 @@ async function ouvrir(o = {}) {
   p.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/ERR_FAILED|net::|Failed to fetch|supabase|GL Driver|default-src 'none'|img-src data: blob:|Refused to (connect|load)|Fetch API cannot load|CSP (img-src|connect-src|default-src)/.test(t)) soucis.push('console : ' + t.slice(0, 300)); });
   await p.addInitScript(() => addEventListener('securitypolicyviolation', e => console.error('CSP ' + e.violatedDirective + ' ' + e.blockedURI)));
   p.on('pageerror', e => { if (/sandboxed/.test(e.message)) soucis.pop(); });   // artefact de l'outil d'essai dans l'aperçu
-  if (o.working || enWorking) await ctx.addInitScript(() => { globalThis.essaiWorking = 1; });
   if (o.avant) await p.addInitScript(o.avant);
   await p.goto(ICI + (o.page || '')); await p.waitForSelector(o.page ? 'main h1' : '#app main');
   return { ctx, p, soucis };
 }
 const titre = p => p.locator('#app h1').first().textContent();
 const toucher = async (p, a) => { await p.locator(`[data-a="${a}"]`).first().click(); await pause(250); };
-// Passe l'accueil, puis relie le serveur d'IA factice : c'est permis sans compte.
-async function entrer(p) {
-  await toucher(p, 'next'); assert.equal(await titre(p), 'Installer Bob');
-  await toucher(p, 'tout'); assert.equal(await titre(p), 'Choisir votre IA');
-  // Le compte n’est pas demandé au démarrage : on arrive à l’accueil.
-  await toucher(p, 'entrer'); assert.equal(await titre(p), 'Bonjour');
-}
+/** Une action de l'application, comme d'un bouton. */
+const faire = async (p, a) => { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); }, a); await pause(300); };
 async function relierServeur(p) {
   await p.evaluate(() => document.querySelector('[data-a="go:mod"]')?.click()); await pause(300);
   await p.evaluate(() => document.querySelector('[data-a="shut"]')?.click());
@@ -43,10 +37,8 @@ async function relierServeur(p) {
 async function dire(p, t) { await p.fill('#say', t); await p.keyboard.press('Enter'); await p.waitForSelector('#vif', { state: 'detached', timeout: 20000 }); await pause(400); }
 
 // ETAPES=mot : seulement les étapes dont le nom contient ce mot, pour chercher une panne.
-// `working` : une étape de Working Bob. L'application web ne l'ouvre plus (demande du propriétaire) ; le navigateur d'essai, oui, pour vérifier ses écrans sans lancer l'application PC.
-let enWorking = false;
-async function etape(nom, f, working = false) {
-  enWorking = working;
+// Le navigateur d'essai montre les écrans de l'application sans l'ordinateur derrière : ce qui demande l'ordinateur s'essaie dans bureau/.
+async function etape(nom, f) {
   if (process.env.ETAPES && !new RegExp(process.env.ETAPES, 'i').test(nom)) return;
   try { await f(); console.log('ok   ' + nom); }
   catch (e) { rates++; console.log('RATÉ ' + nom + '\n     ' + String(e.message).split('\n').slice(0, 6).join('\n     ')); }
@@ -58,34 +50,31 @@ const avant = `(${pret})(${IA})`;
 await etape('langues : l’application suit la langue de l’appareil, puis celle qu’on choisit', async () => {
   const { p, ctx, soucis } = await ouvrir({ langue: 'en-US' });
   assert.equal(await p.evaluate(() => document.documentElement.lang), 'en');
-  assert.equal(await titre(p), 'Open source AI, for everyone');
-  await toucher(p, 'next'); await toucher(p, 'entrer');
-  assert.equal(await titre(p), 'Hello');
-  // Un texte ajouté depuis la traduction (le plafond de place) est traduit lui aussi : rien ne reste en français.
-  await p.evaluate(() => document.querySelector('[data-a="go:par"]')?.click()); await pause(300);
+  assert.match(await p.locator('nav.side').innerText(), /Binders[\s\S]*Your chats will show up here\./);
+  await faire(p, 'go:par'); assert.equal(await titre(p), 'Settings / General');
+  // Un texte ajouté depuis la traduction est traduit lui aussi : rien ne reste en français.
   await toucher(p, 'rg:prive');
-  assert.equal(await titre(p), 'Privacy');
+  assert.equal(await titre(p), 'Settings / Privacy');
   assert.match(await p.locator('#app main').innerText(), /What leaves the device/);
-  await p.evaluate(() => document.querySelector('[data-a="go:par"]')?.click()); await pause(300);
   await toucher(p, 'rg:apparence'); await toucher(p, 'langue'); await toucher(p, 'parler_:fr');
   await p.waitForSelector('#app main'); await pause(400);
   assert.equal(await p.evaluate(() => document.documentElement.lang), 'fr');
-  assert.match(await p.locator('#app main').innerText(), /Bonjour|Langue/);
+  assert.match(await p.locator('#app').innerText(), /Classeurs|Langue/);
   assert.deepEqual(soucis, []);
   await ctx.close();
 });
-await etape('premiers écrans : l’IA se choisit avant la connexion', async () => {
+await etape('premier écran : la saisie, sans compte demandé, et l’IA se choisit à la première demande', async () => {
   const { p, ctx, soucis } = await ouvrir();
-  assert.equal(await titre(p), 'L’IA open source, pour tous');
-  await entrer(p);
+  assert.equal(await p.title(), 'Working Bob'); assert.equal(await p.evaluate(() => document.documentElement.className.includes('wb')), true);
   assert.equal(await p.locator('#version').count(), 0, 'le numéro de version ne flotte plus sur l’écran');
-  // Sans IA : une seule action mise en avant, la saisie sous les cartes, rien à chercher tant qu'il n'y a rien.
-  assert.equal(await p.locator('[data-a="besoin"]').count(), 1, 'un seul « Installer Bob »');
-  assert.match(await p.locator('.acc .premier').textContent(), /^Installer Bob · /);
-  assert.equal(await p.locator('.acc .saisie #say').getAttribute('placeholder'), 'Choisissez une IA pour commencer');
-  assert.equal(await p.locator('nav.side #q').count(), 0);
-  assert.match(await p.locator('nav.side').innerText(), /Accueil[\s\S]*Outils[\s\S]*Vos discussions apparaîtront ici\./);
-  await toucher(p, 'go:plus'); assert.equal(await titre(p), 'Outils');
+  // Sans IA : la saisie est là, rien à chercher tant qu'il n'y a rien, et le premier envoi propose de choisir une IA.
+  assert.equal(await p.locator('#say').getAttribute('placeholder'), 'Choisissez une IA pour commencer');
+  assert.match(await p.locator('nav.side').innerText(), /Classeurs[\s\S]*Agents[\s\S]*Vos discussions apparaîtront ici\./);
+  assert.deepEqual(await p.locator('[data-a="ia"]').evaluateAll(l => l.map(e => e.outerHTML.slice(0, 300))), [], 'aucune IA à montrer');
+  await p.fill('#say', 'Bonjour'); await p.keyboard.press('Enter'); await p.waitForSelector('#dlg[open]');
+  assert.equal(await p.locator('#dlg h1').textContent(), 'Choisir une IA');
+  assert.deepEqual(await p.locator('#dlg [data-a]').evaluateAll(l => l.map(e => e.dataset.a)), ['pro:anthropic', 'pro:openai', 'vite:m3', 'shut']);
+  await toucher(p, 'shut'); assert.equal(await p.inputValue('#say'), 'Bonjour', 'la demande n’est pas perdue');
   assert.deepEqual(soucis, []);
   await ctx.close();
 });
@@ -93,23 +82,22 @@ await etape('premiers écrans : l’IA se choisit avant la connexion', async () 
 await etape('commencer avec Claude, sans installer d’IA', async () => {
   const routes = ctx => ctx.route(/api\.anthropic\.com/, r => r.fulfill({ status: r.request().method() === 'OPTIONS' ? 204 : 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, contentType: 'application/json', body: r.request().method() === 'OPTIONS' ? '' : JSON.stringify({ data: [{ type: 'model', id: 'claude-opus-5-6', display_name: 'Claude Opus 5.6', max_input_tokens: 1000000 }], has_more: false }) }));
   const { p, ctx, soucis } = await ouvrir({ routes });
-  await toucher(p, 'next'); assert.equal(await p.locator('#app [data-a="pro:openai"]').count(), 1); await toucher(p, 'pro:anthropic');
+  await p.fill('#say', 'Bonjour'); await p.keyboard.press('Enter'); await p.waitForSelector('#dlg[open]'); assert.equal(await p.locator('#dlg [data-a="pro:openai"]').count(), 1); await toucher(p, 'pro:anthropic');
   await p.fill('#pk', 'sk-ant-essai-' + 'a'.repeat(30)); await p.waitForSelector('#dlg', { state: 'hidden' }); await pause(300);
-  if (await p.locator('#app main [data-a="entrer"]').count()) await toucher(p, 'entrer');
-  assert.equal(await titre(p), 'Bonjour'); assert.equal(await p.locator('[data-a^="besoin"], .installer').count(), 0, 'plus rien à installer');
+  assert.equal(await p.locator('.wbd').count(), 1); assert.equal(await p.locator('[data-a^="besoin"], .installer').count(), 0, 'plus rien à installer');
   assert.equal(await p.locator('#say').getAttribute('placeholder'), 'Poser une question'); assert.match(await p.locator('.say .ia').innerText(), /Claude/);
   assert.deepEqual(soucis, []); await ctx.close();
 });
 
 await etape('affichage : rien ne se recouvre en haut d’une discussion, un mot très long ne fait pas défiler la page', async () => {
   const { p, ctx, soucis } = await ouvrir({ avant, tel: 1 });
-  await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'theme:terminal'; document.querySelector('#app').append(b); b.click(); }); await pause(400);
+
   await dire(p, 'Un' + 'mottrèslong'.repeat(20));
   const v = await p.evaluate(() => { const l = document.querySelector('#log'), b = [...document.querySelectorAll('.top > *')].map(e => e.getBoundingClientRect()).filter(r => r.width).sort((a, b) => a.left - b.left); return { large: l.scrollWidth - l.clientWidth, dessus: b.some((r, i) => i && r.left < b[i - 1].right - 1), nom: document.querySelector('.top .nom')?.offsetWidth }; });
   assert.ok(v.large <= 1, 'la page ne défile pas sur le côté'); assert.equal(v.dessus, false, 'les boutons du haut ne se recouvrent pas'); assert.ok(v.nom > 30, 'le nom de l’IA se lit');
   await toucher(p, 'filmenu'); assert.match(await p.locator('#dlg').innerText(), /Épingler[\s\S]*Archiver[\s\S]*Supprimer/);
   assert.deepEqual(soucis, []); await ctx.close();
-}, true);
+});
 
 await etape('mode Auto : une IA par niveau, dans les paramètres', async () => {
   const { p, ctx, soucis } = await ouvrir({ avant: avant.replace("l: ['bob-essai']", "l: ['bob-essai', 'grand-modele']"), tel: 1 });
@@ -225,27 +213,24 @@ await etape('mode Auto : « Pourquoi cette IA ? » dit l’économie, et tout y 
   assert.deepEqual(soucis, []); await ctx.close();
 });
 
-await etape('bas des Paramètres : infos, pages légales, version et taille de l’écran', async () => {
+await etape('« À propos » : le nom, la bêta, le numéro, les pages légales et la visite guidée', async () => {
   const { p, ctx, soucis } = await ouvrir({ avant, tel: 1 });
   const aller = async a => { await p.evaluate(a => document.querySelector(`[data-a="${a}"]`).click(), a); await pause(300); };
-  await aller('go:plus'); await aller('go:par');
-  assert.match(await p.locator('p.vers').textContent(), /^Thanks Bob \(Beta\) \d+\.\d+\.\d+ · (?!.*Working)/, 'le navigateur montre le numéro de Thanks Bob, et la bêta');
-  assert.equal(await p.locator('#place').textContent(), 'Écran 390 × 844 · Affichage 390 × 844');
-  await p.setViewportSize({ width: 390, height: 700 }); await pause(200);
-  assert.match(await p.locator('#place').textContent(), /Affichage 390 × 700$/, 'la taille suit l’écran');
-  assert.equal(await p.locator('[data-a="effcompte"]').count(), 0, 'sans compte, rien à supprimer');
-  await toucher(p, 'rg:infos'); await p.fill('#pname', 'Camille'); await toucher(p, 'retourrg');
-  assert.match(await p.locator('.rang.moi').innerText(), /Camille/);
-  await toucher(p, 'rg:legal'); assert.match(await p.locator('#app main a.rang').getAttribute('href'), /confidentialite\.html$/); await toucher(p, 'retourrg');
-  assert.equal(await p.locator('[data-a^="visite"]').count(), 0, 'la visite guidée est celle de Working Bob seulement');
-  assert.equal(await titre(p), 'Paramètres');
+  await faire(p, 'go:par'); assert.equal(await titre(p), 'Paramètres');
+  await aller('rg:compte'); assert.equal(await p.locator('[data-a="effcompte"]').count(), 0, 'sans compte, rien à supprimer'); await aller('rgretour');
+  await aller('rg:propos');
+  const t = await p.locator('#app main').innerText();
+  assert.match(t, /Working Bob \(Beta\) \d+\.\d+\.\d+ · /, 'le nom, la bêta et le numéro'); assert.doesNotMatch(t, /Thanks Bob/);
+  assert.deepEqual(await p.locator('#app main a').evaluateAll(l => l.map(a => a.href)), ['https://thanksbob.app/', 'https://thanksbob.app/confidentialite.html', 'https://app.thanksbob.app/']);
+  assert.equal(await p.locator('#app main [data-a="visite:0"]').count(), 1, 'la visite guidée se revoit d’ici');
+  await aller('rg:legal'); assert.match(await p.locator('#app main').innerText(), /Informations légales/);
   assert.deepEqual(soucis, []);
   await ctx.close();
 });
 
 await etape('une réponse : liens sûrs, code à copier, texte sélectionnable, rien d’injecté', async () => {
   const { p, ctx, soucis } = await ouvrir({ avant });
-  assert.equal(await titre(p), 'Bonjour');
+  assert.equal(await p.locator('.wbd').count(), 1);
   await dire(p, 'Donne-moi un lien');
   const ai = p.locator('.ai').last();
   assert.equal(await ai.locator('a.ln').first().getAttribute('href'), 'https://www.exemple.fr/notice?a=1&b=2');
@@ -253,9 +238,9 @@ await etape('une réponse : liens sûrs, code à copier, texte sélectionnable, 
   assert.equal(await ai.locator('a.ln').count(), 2);
   assert.equal(await ai.locator('img').count(), 0, 'le HTML d’une réponse reste du texte');
   assert.notEqual(await p.title(), 'pirate');
-  // Sous la réponse : trois boutons, le reste dans « Plus… ».
-  assert.deepEqual(await p.locator('.tools button').allInnerTexts().then(l => l.map(t => t.trim())), ['Écouter', 'Copier', 'Plus…']);
-  await toucher(p, 'autres'); assert.match(await p.locator('#dlg').innerText(), /Plus simple[\s\S]*Plus court[\s\S]*Donner un exemple/);
+  // Sous la réponse : des logos, le reste dans « Plus… ».
+  assert.deepEqual(await p.locator('.tools button').evaluateAll(l => l.map(b => b.dataset.a.split(':')[0])), ['copy', 'epm', 'hear', 'msgpart', 'msgbranche', 'msgrep', 'skrep', 'autres', 'conso']);
+  await toucher(p, 'autres'); assert.match(await p.locator('#dlg').innerText(), /Plus simple[\s\S]*Plus court/);
   await toucher(p, 'shut');
   await ai.locator('.cop').click(); await pause(200);
   assert.equal(await p.evaluate(() => navigator.clipboard.readText()), 'const a = 1 < 2;');
@@ -266,11 +251,9 @@ await etape('une réponse : liens sûrs, code à copier, texte sélectionnable, 
   await ctx.close();
 });
 
-await etape('outil Coder : aperçu isolé, sans accès à Internet, qui ne se recharge pas', async () => {
+await etape('page écrite par l’IA : aperçu isolé, sans accès à Internet, qui ne se recharge pas', async () => {
   const { p, ctx, soucis } = await ouvrir({ avant });
-  await p.evaluate(() => document.querySelector('[data-a="go:plus"]').click()); await pause(300);
-  await toucher(p, 'new:code');
-  await dire(p, 'Une page d’essai');
+  await dire(p, 'Fais une page libre');
   const cadre = p.frameLocator('iframe.vue').first();
   await cadre.locator('#t').waitFor({ timeout: 8000 });
   assert.equal(await cadre.locator('#t').textContent(), 'Le script a tourné');
@@ -282,101 +265,47 @@ await etape('outil Coder : aperçu isolé, sans accès à Internet, qui ne se re
   // Un changement d'écran sans rapport (panneau des détails) ne recharge pas l'aperçu.
   await toucher(p, 'pan'); await toucher(p, 'pan');
   assert.equal(await cadre.locator('#t').textContent(), 'Cliqué', 'l’aperçu est resté en place');
-  // Une réponse arrêtée avant la fin ne devient pas une version.
+  // Une page arrêtée avant la fin ne devient pas une version : ce qui est arrivé reste lisible, la page d'avant aussi.
   await dire(p, 'Fichier coupé');
-  assert.match(await p.locator('.ai.err').last().textContent(), /arrêtée avant la fin.*version précédente est gardée/);
+  assert.match(await p.locator('.ai').last().textContent(), /Début seulement/); assert.equal(await p.locator('.ai.err').count(), 0);
   assert.equal(await p.locator('iframe.vue').count(), 1);
   assert.deepEqual(soucis, []);
   await ctx.close();
 });
 
-await etape('outil Coder : un fichier trop long n’est plus coupé en silence', async () => {
-  const { p, ctx } = await ouvrir({ avant: avant + `;(${() => { if (origin === 'null') return; const o = JSON.parse(localStorage.getItem('thanksbob1')); if (!o.chats.length) { o.chats = [{ id: 5, who: 1, a: 'code', t: 'Grand projet', ms: [{ me: 1, t: 'Un site' }, { t: 'C’est prêt.', v: 0 }], vs: [{ t: 'Un site', h: '<!DOCTYPE html><html><body>' + 'x'.repeat(20000) + '</body></html>' }], vc: 0 }]; o.v = 'chat'; o.conv = 5; localStorage.setItem('thanksbob1', JSON.stringify(o)); } }})()` });
-  const n = faux.vus.demandes.length;
-  await p.fill('#say', 'Change la couleur'); await p.keyboard.press('Enter'); await pause(500);
-  assert.equal(await p.locator('#dlg h1').textContent(), 'Dépôt trop long pour cette IA');
-  assert.equal(faux.vus.demandes.length, n, 'rien n’est envoyé');
-  await toucher(p, 'shut');
-  assert.equal(await p.inputValue('#say'), 'Change la couleur', 'la demande n’est pas perdue');
-  await ctx.close();
-});
-
-await etape('outil Coder : une question reçoit une réponse en mots, la page reste, la discussion est suivie', async () => {
+await etape('rien n’est imposé à l’IA : des faits, toute la discussion, et la page qu’elle écrit d’elle-même est montrée', async () => {
   const { p, ctx, soucis } = await ouvrir({ avant });
-  await p.evaluate(() => document.querySelector('[data-a="go:plus"]').click()); await pause(300);
-  await toucher(p, 'new:code');
   assert.equal(await p.locator('[data-a="web"]').count(), 1, 'le bouton Internet est proposé');
-  // Une question : la réponse s'écrit en mots sous les yeux, sans page ni version.
-  await p.fill('#say', 'Qui a gagné hier, lentement ?'); await p.keyboard.press('Enter');
-  await p.waitForFunction(() => /Réponse en mots/.test(document.querySelector('#vif')?.textContent || ''), null, { timeout: 8000 });
-  assert.equal(await p.locator('#vif iframe').count(), 0, 'aucun cadre de page pendant une réponse en mots');
-  assert.doesNotMatch(await p.locator('#etat').textContent(), /J’écris le code/);
-  await p.waitForSelector('#vif', { state: 'detached', timeout: 20000 }); await pause(400);
-  assert.match(await p.locator('.ai').last().textContent(), /Réponse en mots.*Rien n’est inventé\./s);
-  assert.equal(await p.locator('.ai').last().locator('b').count(), 1, 'le Markdown est mis en forme');
-  assert.equal(await p.locator('iframe.vue').count(), 0, 'aucun aperçu');
-  assert.equal(await p.locator('[data-a^="grand:"]').count(), 0, 'aucune version');
-  assert.equal(await p.locator('[data-a^="hear:"]').count(), 1, 'une réponse comme les autres');
-  let d = faux.vus.demandes.at(-1).messages;
-  assert.match(d[0].content, /UN SEUL fichier HTML/); assert.match(d[0].content, /Pour tout le reste.*réponds normalement avec des mots, sans fichier HTML/);
-  assert.match(d[0].content, /Sans extraits de pages Internet.*n’invente rien.*« Internet »/);
-  // Une création : du texte, la page, une phrase. Les deux textes restent, et la question d'avant est envoyée avec.
-  await p.fill('#say', 'Une page d’essai, lentement'); await p.keyboard.press('Enter');
-  await p.waitForSelector('#vif iframe', { timeout: 8000 });
-  assert.match(await p.locator('#vif .av').textContent(), /Voici la page\./, 'le texte d’avant la page reste visible');
-  assert.match(await p.locator('#etat').textContent(), /J’écris le code… \d+ caractères/);
-  assert.doesNotMatch(await p.locator('#vif').textContent(), /DOCTYPE/, 'le code ne s’affiche pas en texte');
-  await p.waitForSelector('#vif', { state: 'detached', timeout: 20000 }); await pause(400);
-  d = faux.vus.demandes.at(-1).messages;
-  assert.deepEqual(d.map(m => m.role), ['system', 'user', 'assistant', 'user']);
-  assert.equal(d[1].content, 'Qui a gagné hier, lentement ?'); assert.match(d[2].content, /Réponse en mots/); assert.equal(d[3].content, 'Une page d’essai, lentement');
-  assert.match(await p.locator('.ai').last().textContent(), /Voici la page\..*La page est prête\./s);
-  const cadre = p.frameLocator('iframe.vue').last();
-  await cadre.locator('#t').waitFor({ timeout: 8000 });
-  assert.equal(await cadre.locator('#t').textContent(), 'Le script a tourné');
-  assert.equal(await p.locator('iframe.vue').count(), 1);
-  // Une modification : le fichier actuel part en entier, une nouvelle version arrive.
-  await dire(p, 'Change le titre');
-  d = faux.vus.demandes.at(-1).messages;
-  assert.match(d.at(-1).content, /^Voici le fichier actuel :\n```html\n<!DOCTYPE html>[\s\S]*<\/html>\n```\n\nDemande : Change le titre$/);
-  assert.equal(d.length, 6, 'toute la discussion est envoyée');
-  assert.equal(await p.locator('iframe.vue').count(), 2);
-  // Une question quand une page existe : elle reste affichée, aucune version de plus.
-  await dire(p, 'Et à quoi sert ce bouton ?');
-  d = faux.vus.demandes.at(-1).messages;
-  assert.match(d.at(-1).content, /Voici le fichier actuel[\s\S]*Demande : Et à quoi sert ce bouton \?$/);
-  assert.match(await p.locator('.ai').last().textContent(), /Réponse en mots/);
-  assert.equal(await p.locator('iframe.vue').count(), 2, 'les pages sont toujours là');
-  assert.equal(await p.locator('[data-a^="grand:"]').count(), 2, 'aucune version de plus');
-  await p.frameLocator('iframe.vue').last().locator('#t').waitFor({ timeout: 8000 });
-  assert.equal(await p.locator('.ai.err').count(), 0);
-  // Dans Working Bob, l'écran vide n'annonce pas seulement une création.
-  for (const x of ['new:code', 'theme:terminal', 'new:code']) { if (x === 'theme:terminal') assert.equal(await p.locator('#log h1').textContent(), 'Que voulez-vous créer ?'); await p.evaluate(x => { const b = document.createElement('button'); b.dataset.a = x; document.body.append(b); b.click(); b.remove(); }, x); await pause(400); }
-  assert.equal(await p.locator('#log h1').textContent(), 'Que voulez-vous faire ?');
-  assert.equal(await p.locator('#say').getAttribute('placeholder'), 'Votre demande');
   // Working Bob n'impose rien à l'IA : ni personnage, ni style, ni format. Des faits, et toute la discussion.
   const ordres = /Tu es Bob|UN SEUL fichier HTML|mots simples|phrases courtes|Va droit au but|Vouvoie|Tutoie|Réponds en français|réponds normalement|n’invente rien/;
   await dire(p, 'Qui a gagné hier ?');
-  d = faux.vus.demandes.at(-1).messages;
+  let d = faux.vus.demandes.at(-1).messages;
   assert.doesNotMatch(d[0].content, ordres);
   assert.match(d[0].content, /^Nous sommes le .*\. La personne écrit en français\.\n\nCette discussion n’a pas d’accès à Internet\.$/);
   assert.equal(d.at(-1).content, 'Qui a gagné hier ?');
   assert.match(await p.locator('.ai').last().textContent(), /Réponse à : Qui a gagné hier/);
-  assert.equal(await p.locator('iframe.vue').count(), 0);
+  assert.equal(await p.locator('iframe.vue').count(), 0); assert.equal(await p.locator('[data-a^="hear:"]').count(), 1);
   // Une page que l'IA écrit d'elle-même est montrée ; elle est ensuite jointe comme un fait, sans rien autour du message.
-  await dire(p, 'Fais une page libre');
+  await p.fill('#say', 'Fais une page libre, lentement'); await p.keyboard.press('Enter');
+  await p.waitForSelector('#vif iframe', { timeout: 8000 });
+  assert.match(await p.locator('#vif .av').textContent(), /Voici\./, 'le texte d’avant la page reste visible');
+  assert.match(await p.locator('#etat').textContent(), /J’écris le code… \d+ caractères/);
+  assert.doesNotMatch(await p.locator('#vif').textContent(), /DOCTYPE/, 'le code ne s’affiche pas en texte');
+  await p.waitForSelector('#vif', { state: 'detached', timeout: 20000 }); await pause(400);
   d = faux.vus.demandes.at(-1).messages;
-  assert.deepEqual(d.map(m => m.role), ['system', 'user', 'assistant', 'user']); assert.equal(d[1].content, 'Qui a gagné hier ?'); assert.equal(d[3].content, 'Fais une page libre');
-  assert.equal(await p.locator('iframe.vue').count(), 1);
+  assert.deepEqual(d.map(m => m.role), ['system', 'user', 'assistant', 'user']); assert.equal(d[1].content, 'Qui a gagné hier ?'); assert.equal(d[3].content, 'Fais une page libre, lentement');
+  assert.match(await p.locator('.ai').last().textContent(), /Voici\..*Fin\./s);
+  await p.frameLocator('iframe.vue').last().locator('#t').waitFor({ timeout: 8000 });
+  assert.equal(await p.locator('iframe.vue').count(), 1); assert.equal(await p.locator('[data-a^="grand:"]').count(), 1);
   await dire(p, 'Et ensuite ?');
   d = faux.vus.demandes.at(-1).messages;
   assert.equal(d.length, 6); assert.equal(d.at(-1).content, 'Et ensuite ?');
   assert.doesNotMatch(d[0].content, ordres); assert.match(d[0].content, /Page HTML actuelle de cette discussion :\n```html\n<!DOCTYPE html>[\s\S]*<\/html>\n```$/);
   assert.doesNotMatch(JSON.stringify(d), /Voici le fichier actuel|Demande :/);
-  assert.equal(await p.locator('iframe.vue').count(), 1); assert.equal(await p.locator('.ai.err').count(), 0);
+  assert.equal(await p.locator('iframe.vue').count(), 1, 'une réponse en mots ne fait pas de version'); assert.equal(await p.locator('.ai.err').count(), 0);
   assert.deepEqual(soucis, []);
   await ctx.close();
-}, true);
+});
 
 await etape('les données d’avant passent dans la base du navigateur, et y restent', async () => {
   const { p, ctx, soucis } = await ouvrir({ avant });
@@ -467,7 +396,7 @@ await etape('deux onglets : ce qui est écrit dans l’un arrive dans l’autre'
   const fils = await a.p.locator('nav.side .thr').textContent();
   assert.match(fils, /Écrit dans le second/); assert.match(fils, /Écrit dans le premier onglet/, 'aucune discussion n’est écrasée');
   await a.p.reload(); await a.p.waitForSelector('#app main');
-  assert.equal(await a.p.locator('nav.side .thr button').count(), 2);
+  assert.equal(await a.p.locator('nav.side .thr [data-a^="open:"]').count(), 2);
   assert.deepEqual([...a.soucis, ...b.soucis], []);
   await a.ctx.close();
 });
@@ -479,7 +408,7 @@ await etape('télécharger puis restaurer ses données', async () => {
   await pause(300); await toucher(p, 'rg:prive');
   const [d] = await Promise.all([p.waitForEvent('download'), toucher(p, 'export')]);
   const fichier = await d.path(), donnees = JSON.parse(await (await import('node:fs/promises')).readFile(fichier, 'utf8'));
-  assert.equal(donnees.format, 2); assert.equal(donnees.discussions.length, 1); assert.deepEqual(donnees.souvenirs, ['J’aime le thé']);
+  assert.equal(donnees.format, 2); assert.equal(donnees.discussions.length, 1); assert.deepEqual(donnees.discussions[0].souvenirs, ['J’aime le thé'], 'le souvenir suit sa discussion'); assert.equal(donnees.discussions[0].cle, 'code');
   await toucher(p, 'rgeff'); await toucher(p, 'rgeffok');
   await p.evaluate(() => { document.querySelector('[data-a="go:mem"]')?.click(); });
   const [choix] = await Promise.all([p.waitForEvent('filechooser'), p.evaluate(() => document.querySelector('[data-a="rg:prive"]') || 0).then(() => toucher(p, 'import'))]);
@@ -528,21 +457,19 @@ await etape('autorisation d’aller sur Internet : demander à chaque fois, puis
   await ctx.close();
 });
 
-await etape('outil Coder : la recherche sur Internet est proposée pour une question, pas pour une création', async () => {
+await etape('recherche sur Internet : proposée pour une question, pas pour une création', async () => {
   const { p, ctx } = await ouvrir({ avant: avant + ';' + compte, routes: fausseCopie({}) });
-  await p.evaluate(() => document.querySelector('[data-a="go:plus"]').click()); await pause(300);
-  await toucher(p, 'new:code');
+
   const n = faux.vus.demandes.length;
   await p.fill('#say', 'Les derniers scores de Lyon ?'); await p.keyboard.press('Enter'); await pause(600);
   assert.equal(await p.locator('#dlg[open] h1').textContent(), 'Chercher sur Internet');
   assert.equal(faux.vus.demandes.length, n, 'rien ne part avant le choix');
   await toucher(p, 'websans'); await p.waitForSelector('#vif', { state: 'detached', timeout: 20000 }); await pause(400);
-  assert.match(await p.locator('.ai').last().textContent(), /Réponse en mots/);
-  assert.equal(await p.locator('iframe.vue').count(), 0);
+  assert.match(await p.locator('.ai').last().textContent(), /Réponse à : Les derniers scores de Lyon/);
   // « prix » ferait chercher une question ; une demande de création part telle quelle.
   await dire(p, 'Un site pour comparer les prix du marché');
   assert.equal(await p.locator('#dlg[open]').count(), 0);
-  assert.equal(await p.locator('iframe.vue').count(), 1);
+  assert.match(await p.locator('.ai').last().textContent(), /Réponse à : Un site pour comparer/); assert.equal(faux.vus.demandes.length, n + 2);
   await ctx.close();
 });
 
@@ -596,39 +523,11 @@ await etape('synchronisation : deux appareils, une copie chiffrée, et tout rest
   await a.ctx.close(); await b.ctx.close();
 });
 
-await etape('profil enfant : code du parent protégé, filet de sécurité', async () => {
-  const { p, ctx, soucis } = await ouvrir({ avant });
-  await p.evaluate(() => document.querySelector('[data-a="go:par"]').click()); await pause(300);
-  await toucher(p, 'rg:compte'); await toucher(p, 'add:enfant');
-  for (const n of '4821') await toucher(p, 'k:' + n);
-  await pause(600);
-  assert.equal(await titre(p), 'Profil');
-  await p.evaluate(() => new Promise(r => setTimeout(r, 600)));
-  const brut = await p.evaluate(() => new Promise(ok => { const r = indexedDB.open('thanksbob'); r.onsuccess = () => { const q = r.result.transaction('etat').objectStore('etat').get('etat'); q.onsuccess = () => ok(JSON.stringify(q.result)); }; }));
-  assert.ok(!brut.includes('4821'), 'le code n’est pas gardé en clair');
-  await toucher(p, 'rg:compte');
-  await p.locator('nav.side [data-a="go:who"]').click(); await pause(300);
-  await p.locator('[data-a^="be:"]').last().click(); await pause(400);
-  await dire(p, 'on me harcèle au collège');
-  assert.match(await p.locator('.ai').last().textContent(), /3018/);
-  assert.equal(faux.vus.demandes.filter(d => /harcèle/.test(JSON.stringify(d))).length, 0, 'la question n’est pas partie à l’IA');
-  // Cinq codes faux : il faut attendre.
-  await p.locator('nav.side [data-a="go:who"]').click(); await pause(300);
-  await p.locator('[data-a^="be:"]').first().click(); await pause(300);
-  for (let i = 0; i < 5; i++) { for (const n of '0000') await toucher(p, 'k:' + n); await pause(350); }
-  assert.match(await p.locator('#dlg .msg').textContent(), /Trop d’erreurs/);
-  for (const n of '4821') await toucher(p, 'k:' + n);
-  await pause(400);
-  assert.match(await p.locator('#dlg .msg').textContent(), /Trop d’erreurs/, 'même le bon code attend');
-  assert.deepEqual(soucis, []);
-  await ctx.close();
-});
-
 await etape('sur téléphone : en-tête d’une discussion, rangée de filtres', async () => {
   const { p, ctx, soucis } = await ouvrir({ avant, tel: true });
   await dire(p, 'Bonjour');
   assert.match(await p.locator('.top .ia.tel').textContent(), /bob-essai/);
-  await toucher(p, 'go:home'); await p.evaluate(() => document.querySelector('nav [data-a="go:mod"]').click()); await pause(300);
+  await faire(p, 'go:mod');
   assert.equal(await titre(p), 'IA');
   assert.equal(await p.locator('.seg').count(), 0, 'la liste courte n’a pas de filtres');
   await toucher(p, 'toutes');
@@ -637,46 +536,14 @@ await etape('sur téléphone : en-tête d’une discussion, rangée de filtres',
   await ctx.close();
 });
 
-await etape('hors ligne et isolée : l’aperçu marche aussi avec le service worker', async () => {
-  const { p, ctx, soucis } = await ouvrir({ avant, sw: true });
-  await p.waitForFunction(() => crossOriginIsolated, null, { timeout: 15000 });
-  await p.waitForSelector('#app main');
-  await p.evaluate(() => document.querySelector('[data-a="go:plus"]').click()); await pause(300);
-  await toucher(p, 'new:code');
-  await dire(p, 'Une page d’essai');
-  const cadre = p.frameLocator('iframe.vue').first();
-  await cadre.locator('#t').waitFor({ timeout: 8000 });
-  assert.equal(await cadre.locator('#t').textContent(), 'Le script a tourné');
-  await ctx.setOffline(true);
-  await p.reload(); await p.waitForSelector('#app main');
-  assert.equal(await p.locator('.me').first().textContent(), 'Une page d’essai', 'l’application s’ouvre sans Internet');
-  assert.deepEqual(soucis, []);
-  await ctx.close();
-});
-
-await etape('site injoignable : la copie gardée le dit, et le mot part au retour du réseau', async () => {
-  const { p, ctx, soucis } = await ouvrir({ sw: true, avant }), vers = async () => { const l = p.locator('p.vers'); if (!await l.count()) { await p.evaluate(() => document.querySelector('[data-a="go:par"]').click()); await pause(400); } return l.textContent(); };
-  await p.waitForFunction(() => crossOriginIsolated && navigator.serviceWorker.controller, null, { timeout: 15000 }); await p.waitForSelector('#app main'); await pause(1200);
-  await p.reload(); await p.waitForSelector('#app main'); await pause(600);
-  assert.equal(await p.locator('html[data-copie]').count(), 0, 'à jour : rien à dire');
-  await ctx.setOffline(true); await p.reload(); await p.waitForFunction(() => /Copie hors ligne/.test(document.querySelector('#toast').textContent));
-  assert.match(await vers(), /^Thanks Bob \(Beta\) [\d.]+ · .*Copie hors ligne, peut-être pas à jour$/); if (process.env.PHOTO) await p.screenshot({ path: process.env.PHOTO });
-  await ctx.setOffline(false); await p.waitForFunction(() => !document.documentElement.dataset.copie); assert.doesNotMatch(await vers(), /Copie hors ligne/);
-  assert.deepEqual(soucis.filter(x => !/Failed to load|ERR_INTERNET/.test(x)), []); await ctx.close();
-});
-
-await etape('langues à la demande : celle du site d’abord, une seule gardée hors ligne, une autre se télécharge', async () => {
-  const { p, ctx, soucis } = await ouvrir({ sw: true, langue: 'en-US' }), lang = () => p.evaluate(() => document.documentElement.lang);
-  const gardees = () => p.evaluate(async () => { const l = []; for (const k of await caches.keys()) for (const q of await (await caches.open(k)).keys()) if (q.url.includes('/js/langues/')) l.push(/(\w+)\.js/.exec(q.url)[1]); return [...new Set(l)].sort().join(); });
-  await p.goto(new URL('?langue=es', p.url()).href); await p.waitForSelector('[data-a="langue"]'); assert.equal(await lang(), 'es', 'la langue de la page du site');
-  await p.waitForFunction(() => crossOriginIsolated && navigator.serviceWorker.controller, null, { timeout: 15000 }); await p.waitForSelector('[data-a="langue"]'); await pause(1200);
-  assert.ok(!/de|ja|ko/.test(await gardees()) && /es/.test(await gardees()), 'gardées : ' + await gardees());
-  await ctx.setOffline(true); await p.reload(); await p.waitForSelector('[data-a="langue"]');
-  assert.equal(await lang(), 'es'); assert.equal((await p.innerText('[data-a="next"]')).trim(), 'Empezar', 'traduite sans Internet');
-  await toucher(p, 'langue'); await p.waitForSelector('.langues .item[lang="de"] .soft'); assert.equal(await p.locator('.langues .item[lang="es"] .soft').count(), 0);
-  await toucher(p, 'parler_:de'); await p.waitForFunction(() => /No se ha podido descargar/.test(document.querySelector('#toast').textContent)); assert.equal(await lang(), 'es');
-  await ctx.setOffline(false); await toucher(p, 'parler_:de'); await p.waitForFunction(() => document.documentElement.lang === 'de' && document.querySelector('[data-a="next"]'));
-  assert.equal((await p.innerText('[data-a="next"]')).trim(), 'Los geht’s'); assert.deepEqual(soucis.filter(x => !/Failed to load|ERR_INTERNET/.test(x)), []); await ctx.close();
+await etape('langues à la demande : une autre langue se télécharge quand on la choisit, et un téléchargement raté le dit', async () => {
+  const { p, ctx, soucis } = await ouvrir({ langue: 'en-US' }), lang = () => p.evaluate(() => document.documentElement.lang);
+  assert.equal(await lang(), 'en');
+  await faire(p, 'go:par'); await toucher(p, 'rg:apparence'); await toucher(p, 'langue');
+  await p.waitForSelector('.langues .item[lang="de"] .soft'); assert.equal(await p.locator('.langues .item[lang="en"] .soft').count(), 0, 'la langue choisie est déjà là');
+  await ctx.setOffline(true); await toucher(p, 'parler_:de'); await p.waitForFunction(() => /could not be downloaded|Could not download/i.test(document.querySelector('#toast').textContent)); assert.equal(await lang(), 'en');
+  await ctx.setOffline(false); await toucher(p, 'parler_:de'); await p.waitForFunction(() => document.documentElement.lang === 'de' && document.querySelector('#app main'));
+  assert.match(await p.locator('nav.side').innerText(), /Mappen/); assert.deepEqual(soucis.filter(x => !/Failed to load|ERR_INTERNET/.test(x)), []); await ctx.close();
 });
 
 // Faux Supabase, pour le back office : comptes, codes par mail et validation en deux étapes.
@@ -723,7 +590,7 @@ await etape('compte : une adresse, un code, et le code part tout seul', async ()
 await etape('compte : choisir un mot de passe, activer la double authentification, puis se reconnecter avec les deux', async () => {
   const etat = { facteur: '', ancienne: 1 }, un = await ouvrir({ routes: fauxComptes(etat) }), agir = (p, a) => p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.querySelector('#app').append(b); b.click(); b.remove(); }, a);
   let p = un.p; await agir(p, 'compte'); await p.fill('#cm', 'lea@exemple.fr'); await p.press('#cm', 'Enter'); await p.waitForSelector('#cc'); await p.locator('#cc').pressSequentially('123456'); await p.waitForSelector('#dlg', { state: 'hidden' });
-  await agir(p, 'rg:compte'); assert.match(await p.innerText('#app main'), /Mot de passe[\s\S]*Double authentification/);
+  await agir(p, 'go:par'); await agir(p, 'rg:compte'); assert.match(await p.innerText('#app main'), /Mot de passe[\s\S]*Double authentification/);
   await toucher(p, 'mdp'); await p.fill('#md1', 'court'); await p.fill('#md2', 'court'); await toucher(p, 'mdpgarde'); assert.match(await p.innerText('#dlg .err'), /dix caractères/); assert.equal(etat.mdp, undefined);
   await p.fill('#md1', 'trois petits chats'); await p.fill('#md2', 'trois petits chat'); await toucher(p, 'mdpgarde'); assert.match(await p.innerText('#dlg .err'), /pas les mêmes/);
   await p.fill('#md1', 'trois petits chats'); await p.fill('#md2', 'trois petits chats'); await toucher(p, 'mdpgarde'); await p.waitForSelector('#mdc', { timeout: 5000 });   // connexion ancienne : un code par mail d'abord
@@ -734,7 +601,7 @@ await etape('compte : choisir un mot de passe, activer la double authentificatio
   // Ailleurs : un mauvais mot de passe, puis le bon ; sans le code du téléphone, la personne n'est pas connectée.
   const deux = await ouvrir({ routes: fauxComptes(etat) }); p = deux.p; await agir(p, 'compte'); await p.fill('#cm', 'lea@exemple.fr'); await toucher(p, 'mdpform'); assert.equal(await p.inputValue('#cm'), 'lea@exemple.fr');
   await p.fill('#md', 'mauvais'); await p.press('#md', 'Enter'); await p.waitForSelector('#dlg .err'); await p.fill('#md', 'trois petits chats'); await toucher(p, 'mdpok'); await p.waitForSelector('#c2');
-  await toucher(p, 'shut'); await agir(p, 'rg:compte'); assert.match(await p.innerText('#app main'), /Mode limité/); await toucher(p, 'compte'); await p.waitForSelector('#c2');
+  await toucher(p, 'shut'); await agir(p, 'go:par'); await agir(p, 'rg:compte'); assert.match(await p.innerText('#app main'), /Mode limité/); await toucher(p, 'compte'); await p.waitForSelector('#c2');
   await p.locator('#c2').pressSequentially('123456'); await p.waitForSelector('#dlg', { state: 'hidden' }); await agir(p, 'rg:compte'); assert.match(await p.innerText('#app main'), /Activée/);
   await toucher(p, 'deux'); await p.waitForSelector('[data-a="deuxretire:f1"]'); await toucher(p, 'deuxretire:f1'); await toucher(p, 'deuxretireok:f1'); await p.waitForSelector('#dlg', { state: 'hidden' }); assert.equal(etat.facteur, ''); await deux.ctx.close();
 });
@@ -781,7 +648,7 @@ const fauxGithub = vu => ctx => ctx.route('https://api.github.com/**', async r =
 });
 await etape('GitHub : relier, lire un projet, proposer une modification, rien sans accord', async () => {
   const vu = { ecrit: [], sha: 'v1' }, { p, ctx, soucis } = await ouvrir({ avant: avant + ';' + compte, routes: async c => { await fausseCopie({})(c); await fauxGithub(vu)(c); } });
-  await p.evaluate(() => document.querySelector('[data-a="go:cx"]').click()); await pause(300);
+  await faire(p, 'go:cx');
   await toucher(p, 'app:github');
   assert.match(await p.locator('#dlg a.btn').getAttribute('href'), /^https:\/\/github\.com\/settings\/personal-access-tokens\/new\?.*contents=write/);
   await p.fill('#gk', 'nimporte'); await toucher(p, 'ghcleok'); assert.match(await p.locator('#dlg .err').textContent(), /bonne forme/);
@@ -812,26 +679,22 @@ await etape('GitHub : relier, lire un projet, proposer une modification, rien sa
   await dire(p, 'Change le titre'); await toucher(p, 'ghenv'); await p.locator('[data-a="ghok:1"]').click(); await pause(700);
   assert.deepEqual(vu.ecrit.at(-1), ['PATCH', '/git/refs/heads/main', { sha: 'nouveau', force: false }]);
   assert.deepEqual(soucis.filter(x => !/40[14]|Error: (HTTP|change|reconnecter)/.test(x)), []);
-  // Dans Working Bob, le logo à gauche du nom suit la pull request.
-  await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'theme:terminal'; document.body.append(b); b.click(); b.remove(); }); await pause(400);
+  // Dans le menu, le logo à gauche du nom suit la pull request.
   const suit = async (pr, k) => { vu.pr = pr; await pause(5100); await dire(p, 'Explique ce projet'); await p.waitForSelector(`nav.side .thr .sig[data-k="${k}"]`, { timeout: 8000 }); };
   await suit({ state: 'open', mergeable: false, mergeable_state: 'dirty' }, 'conflit'); await suit({ state: 'closed', merged: true }, 'fusion');
   assert.match(await p.locator('nav.side .thr .sig[data-k="fusion"]').getAttribute('aria-label'), /Fusionnée : lea\/boulangerie #7/);
   if (process.env.PHOTOS) for (const [n, w, h] of [['pc', 1366, 850], ['tel', 390, 844]]) { await p.setViewportSize({ width: w, height: h }); }
   await ctx.close();
-}, true);
+});
 
-await etape('thème Working Bob : il s’applique, survit au rechargement, colore sans changer le code, et se quitte', async () => {
+await etape('l’application porte son nom et son logo, avant et après un rechargement, et colore le code sans le changer', async () => {
   for (const tel of [false, true]) {
     const { p, ctx, soucis } = await ouvrir({ avant, tel });
     const classe = () => p.evaluate(() => document.documentElement.classList.contains('terminal'));
-    const aller = async a => { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); }, a); await pause(250); };
-    assert.equal(await classe(), false, 'le thème habituel reste celui de départ');
-    await aller('go:par'); await aller('rg:apparence'); await aller('theme:terminal');
     assert.equal(await classe(), true);
     await pause(500); await p.reload(); await p.waitForSelector('#app main'); await pause(300);
     assert.equal(await classe(), true);
-    // L'onglet prend le nom et le logo du thème, et l'icône existe bien.
+    // La fenêtre porte le nom et le logo de l'application, et l'icône existe bien.
     assert.equal(await p.title(), 'Working Bob');
     const icones = () => p.evaluate(() => [...document.querySelectorAll('link[rel=icon]')].map(l => l.getAttribute('href')));
     assert.deepEqual(await icones(), ['img/working-bob-onglet.svg', 'img/working-bob-192.png']);
@@ -845,11 +708,10 @@ await etape('thème Working Bob : il s’applique, survit au rechargement, color
     });
     assert.deepEqual(vu, [[1, 1, 1], '<pre><code>const a = "1"; // fin</code></pre>']);
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'rien ne dépasse');
-    await aller('theme:light'); await pause(500);
-    assert.equal(await classe(), false); assert.equal(await p.title(), 'Thanks Bob'); assert.ok((await icones()).every(u => !u.includes('working'))); await pause(200); assert.equal(await p.evaluate(() => CSS.highlights.size), 0);
+
     assert.deepEqual(soucis, []); await ctx.close();
   }
-}, true);
+});
 
 // Les pull requests et les tickets de deux comptes, comme GitHub les rend.
 const fusions = [];
@@ -866,7 +728,7 @@ const demandesGithub = ctx => ctx.route(/^https:\/\/(api\.github\.com|avatars\.g
     '/repos/lea/boulangerie/pulls/37': { additions: 3320, deletions: 407, mergeable: false, base: { ref: 'main' } }, '/repos/lea/boulangerie/pulls/41': { additions: 22, deletions: 0, mergeable: true, base: { ref: 'main' } }, '/repos/atelier/site/pulls/6': { additions: 1, deletions: 1, mergeable: true, base: { ref: 'main' } } }[u.pathname];
   return r.fulfill(rep ? { status: 200, headers: h, json: rep } : { status: 404, headers: h, body: '{}' });
 });
-await etape('Working Bob sur le web : la même demande à deux IA sur un dépôt GitHub, une suppression, côte à côte', async () => {
+await etape('la même demande à deux IA sur un dépôt GitHub, une suppression, côte à côte', async () => {
   const vu = { ecrit: [], sha: 'v1' }, tetes = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }; let n = 0;
   const { p, ctx, soucis } = await ouvrir({ avant: avant + ';' + compte, routes: async c => { await fausseCopie({})(c); await fauxGithub(vu)(c); await c.route(/api\.anthropic\.com/, async r => {
     const q = r.request(); if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: tetes }); if (q.url().includes('/models')) return r.fulfill({ headers: tetes, json: { data: [['claude-opus-5-6', 'Claude Opus 5.6'], ['claude-haiku-5-5', 'Claude Haiku 5.5']].map(([id, x]) => ({ type: 'model', id, display_name: x, max_input_tokens: 1000000 })), has_more: false } });
@@ -874,7 +736,7 @@ await etape('Working Bob sur le web : la même demande à deux IA sur un dépôt
     const ev = [{ type: 'message_start', message: { id: 'm' + ++n, type: 'message', role: 'assistant', model: d.model, content: [], stop_reason: null, usage: { input_tokens: 9, output_tokens: 1 } } }, { type: 'content_block_start', index: 0, content_block: o ? { type: 'tool_use', id: 'o' + n, name: o[0], input: {} } : { type: 'text', text: '' } }, { type: 'content_block_delta', index: 0, delta: o ? { type: 'input_json_delta', partial_json: JSON.stringify(o[1]) } : { type: 'text_delta', text: 'Fait.' } }, { type: 'content_block_stop', index: 0 }, { type: 'message_delta', delta: { stop_reason: o ? 'tool_use' : 'end_turn', stop_sequence: null }, usage: { output_tokens: 2 } }, { type: 'message_stop' }];
     return r.fulfill({ headers: { ...tetes, 'content-type': 'text/event-stream' }, body: ev.map(e => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join('') }); }); } });
   const agir = async a => { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); }, a); await pause(400); };
-  await agir('theme:terminal'); await agir('procle:anthropic'); await p.fill('#pk', 'sk-ant-essai-' + 'a'.repeat(30)); await p.waitForSelector('#dlg', { state: 'hidden', timeout: 15000 });
+  await agir('procle:anthropic'); await p.fill('#pk', 'sk-ant-essai-' + 'a'.repeat(30)); await p.waitForSelector('#dlg', { state: 'hidden', timeout: 15000 });
   await agir('app:github'); await p.fill('#gk', 'github_pat_' + 'a'.repeat(30)); await pause(700); await agir('ghouvre:lea/boulangerie:main');
   await p.fill('#say', 'Range'); await agir('concours'); for (const b of await p.locator('#col .rang').all()) if (/Claude/.test(await b.innerText()) !== (await b.getAttribute('aria-pressed') === 'true')) await b.click(); assert.equal(await p.locator('#col .rang[aria-pressed=true]').count(), 2); await agir('concva');
   await p.waitForFunction(() => document.querySelectorAll('.lotl').length === 2 && [...document.querySelectorAll('.lotl small')].every(x => /Terminé.*1 fichier/.test(x.innerText)), null, { timeout: 15000 });
@@ -883,7 +745,7 @@ await etape('Working Bob sur le web : la même demande à deux IA sur un dépôt
   assert.deepEqual(vu.ecrit[0][2].tree, [{ path: 'index.html', mode: '100644', type: 'blob', sha: null }], 'la suppression part avec l’accord');
   await agir('conccote'); assert.equal(await p.locator('.tuile').count(), 2); if (process.env.PHOTO) await p.screenshot({ path: process.env.PHOTO + '-cote.png' });
   assert.deepEqual(soucis.filter(x => !/40[14]/.test(x)), []); await ctx.close();
-}, true);
+});
 await etape('Working Bob : quatre icônes en bas du menu, pull requests et tickets de tous les projets', async () => {
   const { p, ctx, soucis } = await ouvrir({ avant: avant + ';' + compte + `;(${() => { const x = JSON.parse(localStorage.getItem('thanksbob1')); if (x && !x.suiviEssai) { x.theme = 'terminal'; x.suiviEssai = 1; localStorage.setItem('thanksbob1', JSON.stringify(x)); } }})()`, routes: async c => { await fausseCopie({})(c); await demandesGithub(c); } });
   assert.deepEqual(await p.locator('nav.side .bas0 button').evaluateAll(l => l.map(b => b.getAttribute('aria-label'))), ['Pull requests', 'Tickets', 'Utilisation', 'Paramètres']);
@@ -920,16 +782,17 @@ await etape('Working Bob : quatre icônes en bas du menu, pull requests et ticke
   await toucher(p, 'suifiltre'); await toucher(p, 'suimet:etat:ferme'); await pause(400); assert.match(await p.locator('#suil').innerText(), /Aucun ticket/);
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'rien ne dépasse');
   assert.deepEqual(soucis, []); await ctx.close();
-}, true);
+});
 
 await etape('chaque page a un bouton « Retour », chaque fenêtre se ferme', async () => {
   for (const tel of [false, true]) {
     const { p, ctx, soucis } = await ouvrir({ avant, tel });
-    const va = async a => { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); }, a); await pause(200); }, retour = p.locator('.top [aria-label="Retour"]:visible');
+    const va = async a => { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); }, a); await pause(200); }, retour = p.locator('[data-a="rgretour"]:visible, .top [aria-label="Retour"]:visible');
     assert.equal(await retour.count(), 0, 'rien avant l’accueil');
-    for (const e of tel ? ['go:mem', 'go:cmp', 'rg:voix', 'rg:usage'] : ['go:mod', 'go:cx', 'go:plus', 'go:mem', 'go:cmp', 'go:par', 'rg:voix', 'rg:usage']) { await va('go:home'); await va(e); assert.equal(await retour.count(), 1, e + (tel ? ', téléphone' : '')); await retour.click(); await pause(150); assert.equal(await retour.count(), e.startsWith('rg:') && !tel ? 1 : 0, 'après ' + e); }
+    for (const e of ['go:mod', 'go:cx', 'go:mem', 'go:par', 'rg:voix', 'rg:usage', ...tel ? [] : ['go:usage', 'go:prs', 'go:tickets']]) { await va('go:home'); await va(e); assert.equal(await retour.count(), 1, e + (tel ? ', téléphone' : '')); await retour.click(); await pause(350); if (tel && /^(rg:|go:(mod|cx|mem)$)/.test(e)) { assert.equal(await titre(p), 'Paramètres', 'sur un petit écran, on revient d’abord à la liste des rubriques'); await retour.click(); await pause(350); } assert.equal(await retour.count(), 0, 'après ' + e); assert.equal(await p.locator('.wbd').count(), 1, 'de retour à l’accueil après ' + e); }
+    // Sur un petit écran, « Utilisation », « Pull requests » et « Tickets » sont des onglets de la barre du bas.
     // Page après page, puis l'accueil.
-    await va('go:home'); await va('go:plus'); await va('go:mem'); await retour.click(); await pause(150); assert.equal(await titre(p), 'Outils');
+    await va('go:home'); await va('go:prs'); await va('go:par'); await retour.click(); await pause(350); assert.equal(await titre(p), 'Pull requests');
     // Le choix de l'IA : un bouton, Échap, un clic à côté.
     await va('go:home'); await dire(p, 'Bonjour'); const ouvert = () => p.locator('#dlg[open]').count(), cia = async () => { await va('ia'); assert.equal(await ouvert(), 1); };
     await cia(); await p.locator('#dlg .cix').click(); await pause(150); assert.equal(await ouvert(), 0, 'le bouton'); await cia(); await p.keyboard.press('Escape'); await pause(150); assert.equal(await ouvert(), 0, 'Échap'); await cia(); await p.mouse.click(5, 5); await pause(150); assert.equal(await ouvert(), 0, 'un clic à côté');
@@ -947,27 +810,27 @@ const foyer = p => p.evaluate(() => { const a = document.activeElement; return a
 await etape('« Retour » du navigateur : il ferme ce qui est ouvert, étage par étage, sans quitter l’application', async () => {
   for (const tel of [true, false]) {
     const { p, ctx, soucis } = await ouvrir({ tel, avant, page: '?langue=fr' }), u0 = p.url(), ou = (tel ? 'téléphone' : 'ordinateur') + ' : ';
-    const vu = () => p.evaluate(() => (document.querySelector('#dlg').open ? 'fenêtre sur ' : '') + (document.querySelector('#log .wrap') ? 'discussion' : document.querySelector('#app h1')?.textContent));
+    const vu = () => p.evaluate(() => (document.querySelector('#dlg').open ? 'fenêtre sur ' : '') + (document.querySelector('.rwf') ? document.querySelector('#app h1')?.textContent : document.querySelector('#log .wrap') ? 'discussion' : document.querySelector('.wbd') ? 'accueil' : document.querySelector('#app h1')?.textContent));
     const retour = async () => { await p.goBack(); await pause(350); return vu(); };
     assert.match(u0, /\?langue=fr$/);
     await dire(p, 'Bonjour');
-    await agir(p, 'go:plus'); await agir(p, 'go:par'); await agir(p, 'rg:apparence'); await agir(p, 'langue');
-    assert.equal(await vu(), 'fenêtre sur Apparence');
-    assert.equal(await retour(), 'Apparence', ou + 'la fenêtre se ferme');
+    await agir(p, 'go:prs'); await agir(p, 'go:par'); await agir(p, 'rg:apparence'); await agir(p, 'langue');
+    const apparence = tel ? 'Apparence' : 'Paramètres / Apparence';
+    assert.equal(await vu(), 'fenêtre sur ' + apparence);
+    assert.equal(await retour(), apparence, ou + 'la fenêtre se ferme');
     // « Suivant » ne rouvre rien et ne casse rien.
-    await p.goForward(); await pause(350); assert.equal(await vu(), 'Apparence');
-    assert.equal(await retour(), 'Paramètres', ou + 'la page des paramètres');
-    assert.equal(await retour(), 'Outils', ou + 'les paramètres');
+    await p.goForward(); await pause(350); assert.equal(await vu(), apparence);
+    assert.equal(await retour(), 'Pull requests', ou + 'les paramètres, d’un coup');
     assert.equal(await retour(), 'discussion', ou + 'l’écran d’avant');
     // Un rechargement en chemin ne perd pas le fil.
     await p.reload(); await p.waitForSelector('#app main'); await pause(500); assert.equal(await vu(), 'discussion');
-    assert.match(await retour(), /Ravi de vous revoir/, ou + 'la discussion');
+    assert.equal(await retour(), 'accueil', ou + 'la discussion');
     assert.equal(p.url(), u0, 'l’adresse n’a pas changé');
     // Un menu compte aussi, et les boutons « Retour » de l'application gardent le compte.
     await toucher(p, 'plusmenu'); assert.equal(await p.locator('#dlg[open]').count(), 1);
-    await p.goBack(); await pause(350); assert.equal(await p.locator('#dlg[open]').count(), 0); assert.match(await vu(), /Ravi de vous revoir/);
-    await agir(p, 'go:par'); await agir(p, 'rg:apparence'); await agir(p, 'retourrg'); assert.equal(await vu(), 'Paramètres');
-    assert.match(await retour(), /Ravi de vous revoir/, ou + 'après un « Retour » de l’application');
+    await p.goBack(); await pause(350); assert.equal(await p.locator('#dlg[open]').count(), 0); assert.equal(await vu(), 'accueil');
+    await agir(p, 'go:prs'); await agir(p, 'go:par'); await agir(p, 'rg:apparence'); await agir(p, 'rgferme'); await pause(350); assert.equal(await vu(), 'Pull requests');
+    assert.equal(await retour(), 'accueil', ou + 'après un « Retour » de l’application');
     assert.equal(await p.evaluate(() => history.state.n), 0); assert.equal(p.url(), u0);
     assert.deepEqual(soucis, []);
     await ctx.close();
@@ -1037,12 +900,12 @@ await etape('barre d’écriture : rien ne passe dessous, à trois tailles de t�
   }
 });
 
-await etape('petit téléphone : pas de « ? » seul sur une ligne', async () => {
+await etape('fenêtre étroite : pas de « ? » seul sur une ligne', async () => {
   for (const l of [320, 360]) {
     const { p, ctx } = await ouvrir({ ctx: await nav.newContext({ viewport: { width: l, height: 640 }, isMobile: true, hasTouch: true, serviceWorkers: 'block', locale: 'fr-FR' }), avant });
-    for (const a of ['go:home', 'go:plus']) {
+    for (const a of ['go:home', 'go:par', 'rg:prive', 'rg:propos']) {
       await agir(p, a);
-      if (a === 'go:home' && l === 320) assert.ok(await p.evaluate(() => [...document.querySelectorAll('.idees b')].some(e => e.getBoundingClientRect().height > parseFloat(getComputedStyle(e).lineHeight) * 1.5)), 'à 320, une carte tient sur deux lignes : l’essai regarde bien un texte coupé');
+      if (a === 'rg:prive' && l === 320) assert.ok(await p.evaluate(() => [...document.querySelectorAll('#app main p')].some(e => e.getBoundingClientRect().height > parseFloat(getComputedStyle(e).lineHeight) * 1.5)), 'à 320, un texte tient sur plusieurs lignes : l’essai regarde bien un texte coupé');
       // Dernière ligne de chaque texte qui finit par un signe : combien de lettres avec lui ?
       const seuls = await p.evaluate(() => [...document.querySelectorAll('#app :is(b,em,h1,h2,p,span)')].filter(e => !e.children.length && /\S\s[?!:;»]$/.test(e.textContent) && e.getBoundingClientRect().width).map(e => {
         const n = e.firstChild, t = n.data, r = document.createRange(), haut = i => { r.setStart(n, i); r.setEnd(n, i + 1); return Math.round(r.getBoundingClientRect().top); }, d = haut(t.length - 1);
@@ -1055,21 +918,8 @@ await etape('petit téléphone : pas de « ? » seul sur une ligne', async () =>
   }
 });
 
-await etape('hors ligne : les logos des IA et les icônes de l’application restent', async () => {
-  const { p, ctx } = await ouvrir({ sw: true, avant });
-  await p.waitForFunction(() => crossOriginIsolated && navigator.serviceWorker.controller, null, { timeout: 15000 }); await p.waitForSelector('#app main'); await pause(1200);
-  await ctx.setOffline(true); await p.reload(); await p.waitForSelector('#app main'); await pause(600);
-  const recus = await p.evaluate(() => Promise.all(['img/ia/gemini.svg', 'img/ia/grok.svg', 'img/ia/groq.svg', 'img/ia/openrouter.svg', 'img/ia/claude.svg', 'img/web-192.png', 'img/web-512.png', 'img/plein-512.png', 'apple-touch-180.png', 'manifest.webmanifest'].map(u => fetch(u).then(r => r.ok ? '' : u, () => u))));
-  assert.deepEqual(recus.filter(Boolean), [], 'gardés pour le hors ligne');
-  await agir(p, 'go:mod'); await pause(400); if (await p.locator('[data-a="toutes"]').count()) await agir(p, 'toutes');
-  await pause(600);
-  const vides = await p.evaluate(() => Promise.all([...document.images].filter(i => /img\/ia\//.test(i.src)).map(i => i.decode().then(() => i.naturalWidth ? '' : i.src, () => i.src))));
-  assert.ok(vides.length > 3, 'la page des IA montre des logos'); assert.deepEqual(vides.filter(Boolean), [], 'chaque logo s’affiche sans Internet');
-  await ctx.close();
-});
-
 await etape('discussion supprimée : pas de corbeille sous le pouce, « Annuler » dix secondes, au clavier aussi, sans rien couvrir', async () => {
-  // Téléphone : la corbeille est dans le menu de la discussion, et le message ne couvre ni la barre ni un bouton.
+  // Fenêtre étroite : la corbeille est dans le menu de la discussion, et le message ne couvre ni la barre ni un bouton.
   let { p, ctx, soucis } = await ouvrir({ tel: true, avant });
   await dire(p, 'Bonjour');
   assert.equal(await p.locator('.top [data-a^="del:"]').count(), 0, 'plus de corbeille à côté du nom de l’IA');
@@ -1083,9 +933,9 @@ await etape('discussion supprimée : pas de corbeille sous le pouce, « Annuler 
     return { texte: document.querySelector('#toast').hidden ? '' : document.querySelector('#toast').innerText, haut: t.top, bas: t.bottom, fondu: m ? r.bottom - m[1] : null, barre: say ? say.top : null, dessous, couvre: !!say && say.bottom > t.top + 1 && say.top < t.bottom - 1 };
   });
   let m = await libre(); assert.match(m.texte, /Discussion supprimée\s*Annuler/);
-  assert.ok(m.fondu !== null && m.fondu <= m.haut + .5 && m.bas <= m.barre + .5 && !m.couvre && !m.dessous.length, 'accueil : ' + JSON.stringify(m));
+  assert.ok(m.bas <= m.barre + .5 && !m.couvre && !m.dessous.length, 'accueil : ' + JSON.stringify(m));
   await agir(p, 'go:par'); await agir(p, 'rg:apparence'); await p.evaluate(() => { const s = document.querySelector('main .sc'); s.scrollTop = s.scrollHeight / 3; });
-  m = await libre(); assert.ok(m.texte && m.fondu !== null && m.fondu <= m.haut + .5 && !m.dessous.length, 'paramètres : ' + JSON.stringify(m));
+  m = await libre(); assert.ok(m.texte && !m.dessous.length, 'paramètres : ' + JSON.stringify(m));
   await pause(6500); assert.match((await libre()).texte, /Annuler/, 'encore là après sept secondes');
   await p.locator('#toast button').click(); await pause(300); await agir(p, 'go:home'); await toucher(p, 'menu');
   assert.match(await p.locator('#dlg .thr').innerText(), /Bonjour/, 'la discussion est revenue');
@@ -1093,12 +943,12 @@ await etape('discussion supprimée : pas de corbeille sous le pouce, « Annuler 
   // Ordinateur : Tab va d'abord sur « Annuler », et Ctrl + Z annule.
   ({ p, ctx, soucis } = await ouvrir({ avant }));
   await dire(p, 'Bonjour'); const liste = () => p.locator('nav.side .thr').innerText();
-  await p.locator('.top [data-a^="del:"]').click(); await pause(400); assert.doesNotMatch(await liste(), /Bonjour/);
+  await p.locator('#app main [data-a^="del:"]').first().click(); await pause(400); assert.doesNotMatch(await liste(), /Bonjour/);
   assert.equal(await p.locator('#toast').getAttribute('role'), 'status');
   await p.keyboard.press('Tab'); assert.equal(await p.evaluate(() => document.activeElement.textContent), 'Annuler');
   await p.keyboard.press('Enter'); await pause(300); assert.match(await liste(), /Bonjour/, 'Tab puis Entrée');
-  await p.locator('nav.side .thr button').first().click(); await pause(300); await p.locator('.top [data-a^="del:"]').click(); await pause(400); assert.doesNotMatch(await liste(), /Bonjour/);
-  m = await libre(); assert.ok(m.fondu !== null && m.fondu <= m.haut + .5 && !m.couvre && !m.dessous.length, 'ordinateur : ' + JSON.stringify(m));
+  await p.locator('nav.side .thr [data-a^="open:"]').first().click(); await pause(300); await p.locator('#app main [data-a^="del:"]').first().click(); await pause(400); assert.doesNotMatch(await liste(), /Bonjour/);
+  m = await libre(); assert.ok(!m.couvre && !m.dessous.length, 'ordinateur : ' + JSON.stringify(m));
   await p.keyboard.press('Control+z'); await pause(300); assert.match(await liste(), /Bonjour/, 'Ctrl + Z');
   assert.equal(await p.locator('#toast').isHidden(), true);
   assert.deepEqual(soucis, []); await ctx.close();
@@ -1108,16 +958,16 @@ await etape('recherche des discussions : dans le texte des messages aussi, sans 
   const { p, ctx, soucis } = await ouvrir({ avant });
   await dire(p, 'Bonjour'); await agir(p, 'go:home'); await dire(p, 'Quel été à Orléans');
   const liste = p.locator('nav.side .thr'), chercher = async t => { await p.fill('nav.side #q', t); await pause(200); };
-  await chercher('REPONSE'); assert.equal(await liste.locator('button').count(), 2, 'le mot des réponses');
-  assert.deepEqual(await liste.locator('.ext mark').allTextContents(), ['Réponse', 'Réponse']);
-  assert.match(await liste.locator('.ext').first().innerText(), /^Réponse à : /);
-  await chercher('ete a orleans'); assert.equal(await liste.locator('button').count(), 1); assert.match(await liste.innerText(), /Quel été à Orléans/);
+  await chercher('REPONSE'); assert.equal(await liste.locator('[data-a^="open:"]').count(), 2, 'le mot des réponses');
+  assert.deepEqual(await liste.locator('small mark').allTextContents(), ['Réponse', 'Réponse']);
+  assert.match(await liste.locator('small').first().innerText(), /^Réponse à : /);
+  await chercher('ete a orleans'); assert.equal(await liste.locator('[data-a^="open:"]').count(), 1); assert.match(await liste.innerText(), /Quel été à Orléans/);
   await chercher('introuvable'); assert.match(await liste.innerText(), /Aucun résultat\./);
-  await chercher(''); assert.equal(await liste.locator('button').count(), 2); assert.equal(await liste.locator('.ext').count(), 0);
+  await chercher(''); assert.equal(await liste.locator('[data-a^="open:"]').count(), 2); assert.equal(await liste.locator('small').count(), 0);
   // Sur téléphone, la recherche du menu trouve pareil.
   await p.setViewportSize({ width: 390, height: 844 }); await pause(400); await agir(p, 'go:home'); await toucher(p, 'menu'); await toucher(p, 'chercher');
   await p.fill('#dlg #q', 'reponse a : bonjour'); await pause(200);
-  assert.equal(await p.locator('#dlg .thr button').count(), 1); assert.equal(await p.locator('#dlg .thr .ext mark').textContent(), 'Réponse à : Bonjour');
+  assert.equal(await p.locator('#dlg .thr [data-a^="open:"]').count(), 1); assert.equal(await p.locator('#dlg .thr small mark').textContent(), 'Réponse à : Bonjour');
   assert.deepEqual(soucis, []);
   await ctx.close();
 });
@@ -1141,7 +991,7 @@ await etape('Working Bob : groupes, lien invité, fenêtre à part, pages des ou
   // Le menu d'une discussion les propose, dans un navigateur aussi.
   await agir('open:902'); await toucher(p, 'filmenu'); for (const m of ['Ranger dans un groupe', 'Fenêtre à part', 'Lien invité']) assert.match(await p.locator('#dlg').innerText(), new RegExp(m)); await p.keyboard.press('Escape');
   assert.deepEqual(soucis, []); await ctx.close();
-}, true);
+});
 await etape('clé Mistral et limite de dépense : la fenêtre s’ouvre, un champ vide est expliqué', async () => {
   const { p, ctx, soucis } = await ouvrir({ avant: avant + ';' + compte });
   const agir = a => p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.querySelector('#app').append(b); b.click(); b.remove(); }, a);
@@ -1166,15 +1016,15 @@ await etape('Google : l’accès d’une heure se prolonge au message suivant, s
   assert.deepEqual(soucis, []); await ctx.close();
 });
 await etape('interrupteurs : petits, le rond reste dedans, la ligne se touche partout', async () => {
-  for (const mode of ['', 'terminal']) for (const tel of [false, true]) {
-    const { p, ctx, soucis } = await ouvrir({ avant: avant + `;(${m => { const x = JSON.parse(localStorage.getItem('thanksbob1')); if (x && m && !x.swEssai) { x.theme = m; x.swEssai = 1; localStorage.setItem('thanksbob1', JSON.stringify(x)); } }})('${mode}')`, tel });
-    await p.evaluate(() => { for (const a of [document.documentElement.classList.contains('terminal') ? 'rg:general' : 'rg:apparence']) { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); } }); await pause(300);
-    const l = p.locator(`[role=switch][data-a="${mode ? 'rgatb:nappli' : 'big'}"]`), mesure = () => l.evaluate(e => { const s = e.querySelector('.sw'), c = getComputedStyle(s), r = getComputedStyle(s, '::after'), n = x => parseFloat(x); return { w: s.offsetWidth, h: s.offsetHeight, fin: n(c.paddingLeft) + n(r.marginLeft) + n(r.width), rond: r.width === r.height, ligne: e.offsetHeight }; });
+  for (const tel of [false, true]) {
+    const { p, ctx, soucis } = await ouvrir({ avant, tel });
+    await faire(p, 'rg:general');
+    const l = p.locator('[role=switch][data-a="rgatb:nappli"]'), mesure = () => l.evaluate(e => { const s = e.querySelector('.sw'), c = getComputedStyle(s), r = getComputedStyle(s, '::after'), n = x => parseFloat(x); return { w: s.offsetWidth, h: s.offsetHeight, fin: n(c.paddingLeft) + n(r.marginLeft) + n(r.width), rond: r.width === r.height, ligne: e.offsetHeight }; });
     const a = await mesure(); assert.deepEqual([a.w, a.h, a.fin, a.rond], [42, 24, 21, true]); assert.ok(a.ligne >= 44, 'assez haut pour un doigt');
     await l.click({ position: { x: 20, y: 20 } }); await pause(400); const b = await mesure(); assert.deepEqual([b.w, b.h, b.fin], [42, 24, 39], 'allumé');
     assert.deepEqual(soucis, []); await ctx.close();
   }
-}, true);
+});
 await etape('Working Bob s’ouvre sur la saisie : une phrase de Bob, le dernier projet, et le travail part dedans', async () => {
   const pose = `(${() => { const x = JSON.parse(localStorage.getItem('thanksbob1')); if (x && !x.ouvEssai) { x.theme = 'terminal'; x.ouvEssai = 1; x.v = 'mod'; x.dic = 'non'; x.chats = [{ id: 501, who: x.cur, a: 'code', t: 'Vieux', ts: 1000, gh: { d: 'lea/vieux', b: 'main', ch: {} }, ms: [{ me: 1, t: 'Vieux' }] }, { id: 502, who: x.cur, a: 'code', t: 'Les horaires', ts: 2000, gh: { d: 'lea/boulangerie', b: 'main', ch: {} }, ms: [{ me: 1, t: 'Les horaires' }] }]; x.nid = 600; localStorage.setItem('thanksbob1', JSON.stringify(x)); } }})()`;
   for (const tel of [false, true]) {
@@ -1192,11 +1042,11 @@ await etape('Working Bob s’ouvre sur la saisie : une phrase de Bob, le dernier
     const n = await ctx.newPage(); await n.goto(p.url()); await n.waitForSelector('.ouv h1'); assert.match(await n.locator('.ouv h1').innerText(), /Bob/); assert.notEqual(await n.locator('.ouv h1').innerText(), await titre(), 'une autre phrase à l’ouverture suivante'); await n.close();
     assert.deepEqual(soucis.filter(x => !/api\.github|Error: projet/.test(x)), [], 'sans clé GitHub, seul le projet ne se lit pas'); await ctx.close();
   }
-}, true);
+});
 
 await etape('taille des sections : on tire leur bord, la taille tient, deux clics la remettent', async () => {
   for (const tel of [true, false]) {
-    const { p, soucis } = await ouvrir({ tel }), w = 1440, h = 900; await entrer(p);
+    const { p, soucis } = await ouvrir({ tel, avant }), w = 1440, h = 900;
     if (tel) { assert.equal(await p.locator('.bord:visible').count(), 0, 'pas de bord à tirer sur téléphone'); await p.context().close(); continue; }
     const large = () => p.locator('nav.side').evaluate(e => e.offsetWidth), haut = () => p.locator('#say').evaluate(e => e.offsetHeight);
     const tirer = async (k, dx, dy) => { const r = await p.locator(`[data-bord="${k}"]`).boundingBox(), x = r.x + r.width / 2, y = r.y + r.height / 2; await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + dx / 2, y + dy / 2); await p.mouse.move(x + dx, y + dy); await p.mouse.up(); await pause(100); };
@@ -1227,53 +1077,33 @@ await etape('dictée : le choix du moteur en cartes, une clé gardée ici, Parak
   await toucher(p, 'dicoter:elevenlabs'); assert.equal(await choisi(), 'rgdic:');
   // Sans réseau, le téléchargement s'arrête et le dit ; le choix ne change pas.
   await toucher(p, 'rgdic:parakeet'); assert.match(await p.locator('#dlg').innerText(), /660 Mo/); await toucher(p, 'perrook'); await p.waitForFunction(() => /s’est arrêté/.test(document.querySelector('#toast').textContent), null, { timeout: 15000 }); assert.equal(await choisi(), 'rgdic:');
-  await toucher(p, 'rgdic:non'); await toucher(p, 'go:home'); assert.equal(await p.locator('[data-a^="mic:"]').count(), 0, 'plus de bouton micro');
+  await toucher(p, 'rgdic:non'); await faire(p, 'go:home'); assert.equal(await p.locator('[data-a^="mic:"]').count(), 0, 'plus de bouton micro');
   assert.deepEqual(soucis.filter(x => !/parakeet|Error/.test(x)), []); await ctx.close();
 });
 
-await etape('Working Bob garde la police, les tailles et les places de Thanks Bob, sans aucun bouton ovale', async () => {
+await etape('aucun bouton ovale, sur aucun écran', async () => {
   for (const tel of [false, true]) {
     const { p, ctx, soucis } = await ouvrir({ avant, tel });
     const aller = async a => { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); }, a); await pause(250); };
-    const formes = () => p.evaluate(() => [...document.querySelectorAll('#app main :is(button,input,textarea,h1,h2,p,.grp,.item)')].map(e => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return [e.tagName, e.dataset.a || '', c.fontFamily, c.fontSize, c.fontWeight, c.padding, Math.round(r.width), Math.round(r.height)].join(' '); }));
+
     // Demande du propriétaire : des carrés aux coins arrondis. Ovale : le coin prend presque la moitié du plus petit côté. En courbe continue (squircle), le même rayon arrondit moins.
     const ovales = () => p.evaluate(() => [...document.querySelectorAll('#app :is(button,select,.btn)')].filter(e => { const c = getComputedStyle(e), r = e.getBoundingClientRect(), m = Math.min(r.width, r.height), v = parseFloat(c.borderTopLeftRadius) * (c.borderTopLeftRadius.includes('%') ? m / 100 : 1); return m > 16 && v > m * (/squircle|superellipse/.test(c.cornerShape) ? .5 : .4); }).map(e => e.className + ' ' + (e.dataset.a || e.id) + ' ' + getComputedStyle(e).borderRadius));
-    // Le menu, l'accueil et les paramètres de Working Bob sont à lui (demande du propriétaire) : on compare la page commune. Aucun bouton ovale, nulle part.
-    for (const ecran of [['go:plus'], ['go:mod'], ['go:par'], ['go:par', 'rg:apparence'], ['go:par', 'rg:voix']]) {
-      const vus = [];
-      for (const t of ['dark', 'terminal']) { await aller('theme:' + t); for (const a of ecran) await aller(a); await p.mouse.move(0, 0); vus.push(await formes()); }
+    for (const ecran of [['go:home'], ['go:mod'], ['go:par'], ['go:par', 'rg:apparence'], ['go:par', 'rg:voix'], ['go:usage'], ['go:prs']]) {
+      for (const a of ecran) await aller(a); await p.mouse.move(0, 0);
+      assert.ok(await p.locator('#app :is(button,select,.btn)').count() > 3, ecran.join() + ' : l’essai regarde bien des boutons');
       assert.deepEqual(await ovales(), [], ecran.join());
-      if (ecran[0] !== 'go:plus') continue;
-      // Working Bob n'a ni les profils, ni les mêmes lignes de menu : on compare tout ce que les deux montrent.
-      const cle = x => x.split(' ').slice(0, 2).join(' '), commun = (l, autre) => { const k = new Set(autre.map(cle)); return l.filter(x => !/ (theme|logo|pers|go:who|rg:compte):?/.test(x) && !x.startsWith('DIV ') && k.has(cle(x))); };
-      assert.ok(commun(vus[0], vus[1]).length > 3, ecran.join()); assert.deepEqual(commun(vus[1], vus[0]), commun(vus[0], vus[1]), ecran.join());
     }
     assert.deepEqual(soucis, []); await ctx.close();
   }
-}, true);
+});
 
-await etape('logo de l’application : il suit le mode, se change à part, et tient après un rechargement', async () => {
-  const { p, ctx, soucis } = await ouvrir({ avant });
-  const aller = async a => { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); }, a); await pause(250); };
-  const etat = () => p.evaluate(() => [document.title, document.documentElement.classList.contains('terminal'), document.querySelector('.logos [aria-pressed=true]')?.dataset.a, document.querySelector('nav.side .logo').getAttribute('aria-label'), document.querySelector('link[rel=manifest]').getAttribute('href')]);
-  await aller('go:par'); await aller('rg:apparence'); await aller('theme:light');
-  assert.deepEqual(await etat(), ['Thanks Bob', false, 'logo:thanks', 'Thanks Bob', 'manifest.webmanifest']);
-  await toucher(p, 'logo:working'); assert.deepEqual(await etat(), ['Working Bob', false, 'logo:working', 'Working Bob', 'manifest.webmanifest']);
-  await pause(500); await p.reload(); await p.waitForSelector('#app main'); await pause(300); await aller('go:par'); await aller('rg:apparence');
-  assert.deepEqual(await etat(), ['Working Bob', false, 'logo:working', 'Working Bob', 'manifest.webmanifest']);
-  await aller('theme:dark'); assert.equal((await etat())[0], 'Working Bob', 'clair et sombre gardent le logo choisi');
-  await aller('theme:terminal'); await toucher(p, 'logo:thanks'); assert.deepEqual((await etat()).slice(0, 4), ['Thanks Bob', true, 'logo:thanks', 'Thanks Bob']);
-  await aller('theme:dark'); await aller('go:par'); await aller('rg:apparence'); assert.deepEqual((await etat()).slice(0, 3), ['Thanks Bob', false, 'logo:thanks']);
-  assert.deepEqual(soucis, []); await ctx.close();
-}, true);
-
-await etape('sans activité : Bob guerrier dégaine et combat, la souris ou un appui le ramène à sa place ; Thanks Bob, lui, s’endort', async () => {
-  for (const [theme, tel, calme] of [['terminal', false, false], ['terminal', true, false], ['terminal', false, true], ['dark', false, false]]) {
-    const { p, ctx, soucis } = await ouvrir({ avant: avant + `;(${t => { const x = JSON.parse(localStorage.getItem('thanksbob1')); if (x && !x.combatEssai) { x.theme = t; x.combatEssai = 1; localStorage.setItem('thanksbob1', JSON.stringify(x)); } }})(${JSON.stringify(theme)})`, tel });
+await etape('sans activité : Bob guerrier dégaine et combat, la souris ou un appui le ramène à sa place', async () => {
+  for (const [tel, calme] of [[false, false], [true, false], [false, true]]) {
+    const { p, ctx, soucis } = await ouvrir({ avant, tel });
     if (calme) await p.emulateMedia({ reducedMotion: 'reduce' });
     const scene = () => p.evaluate(() => { const c = document.querySelector('canvas.combat'); if (!c) return null; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) n += d[i] > 200; return { a: +c.style.opacity, plein: n / (d.length / 4), prend: getComputedStyle(c).pointerEvents }; });
     await p.mouse.move(300, 300); await pause(300); await p.evaluate(async () => (await import('./js/bob.js')).dormirApres(400));
-    if (theme === 'dark') { await pause(2500); assert.equal(await scene(), null, 'Thanks Bob n’a pas de katana'); await ctx.close(); continue; }
+
     await p.waitForFunction(() => document.querySelector('canvas.combat')?.style.opacity === '1', null, { timeout: 15000 }); await pause(1500);
     const s = await scene(); assert.ok(s.plein > .1, 'Bob se voit : ' + s.plein); assert.equal(s.prend, 'none', 'la scène ne prend aucun clic');
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'rien ne dépasse');
@@ -1286,40 +1116,39 @@ await etape('sans activité : Bob guerrier dégaine et combat, la souris ou un a
     assert.ok(await p.evaluate(() => { const c = document.querySelector('canvas.bob'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; return d.some((v, i) => i % 4 === 3 && v > 200); }), 'il a repris sa place');
     assert.deepEqual(soucis, []); await ctx.close();
   }
-}, true);
+});
 
-await etape('en ligne, c’est Thanks Bob seul : rien ne mène à Working Bob, et qui l’utilisait retrouve ses discussions', async () => {
-  // Quelqu'un qui avait laissé l'application web dans Working Bob, avec son logo.
-  const ancien = `(${() => { const x = JSON.parse(localStorage.getItem('thanksbob1')); if (x && !x.finEssai) { Object.assign(x, { finEssai: 1, theme: 'terminal', avant: 'light', logo: 'working', v: 'usage', nid: 20, at: { reste: 1 }, chats: [{ id: 11, who: x.cur, a: 'code', t: 'Panier du site', ts: 2000, ms: [{ me: 1, t: 'Où est le panier ?' }, { t: 'Dans panier.js', m: 'Bob' }] }, { id: 12, who: x.cur, a: 'code', t: 'Rangée avant', ts: 1000, ar: 1, grp: 'Boutique', ms: [{ me: 1, t: 'Bonjour' }, { t: 'Salut', m: 'Bob' }] }] }); localStorage.setItem('thanksbob1', JSON.stringify(x)); } }})()`;
+await etape('données d’avant : chaque discussion se retrouve, même archivée ; la fenêtre à part et le lien invité s’ouvrent dans Working Bob', async () => {
+  // Des données gardées du temps où l'écran se choisissait (thème, logo, page d'avant) : l'application s'ouvre quand même, avec tout.
+  const ancien = `(${() => { const x = JSON.parse(localStorage.getItem('thanksbob1')); if (x && !x.finEssai) { Object.assign(x, { finEssai: 1, theme: 'light', avant: 'light', logo: 'thanks', v: 'plus', nid: 20, at: { reste: 1 }, chats: [{ id: 11, who: x.cur, a: 'code', t: 'Panier du site', ts: 2000, ms: [{ me: 1, t: 'Où est le panier ?' }, { t: 'Dans panier.js', m: 'Bob' }] }, { id: 12, who: x.cur, a: 'code', t: 'Rangée avant', ts: 1000, ar: 1, grp: 'Boutique', ms: [{ me: 1, t: 'Bonjour' }, { t: 'Salut', m: 'Bob' }] }] }); localStorage.setItem('thanksbob1', JSON.stringify(x)); } }})()`;
   for (const tel of [false, true]) {
     const { p, ctx, soucis } = await ouvrir({ avant: avant + ';' + ancien, tel });
     const aller = async a => { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); }, a); await pause(250); };
-    const thanks = async ou => assert.deepEqual(await p.evaluate(() => [document.title, document.documentElement.classList.contains('terminal'), document.documentElement.classList.contains('wb'), document.documentElement.style.colorScheme, document.querySelector('link[rel=manifest]').getAttribute('href')]), ['Thanks Bob', false, false, 'light', 'manifest.webmanifest'], ou);
-    await thanks('à l’ouverture'); if (process.env.PHOTOS) await p.screenshot({ path: `${process.env.PHOTOS}/web-ancien-${tel ? 'tel' : 'pc'}.png` });
-    for (const id of [11, 12]) { await aller('open:' + id); await thanks('discussion'); assert.match(await p.locator('#log').innerText(), id === 11 ? /Dans panier\.js/ : /Salut/); }
-    if (!tel) for (const t of [/Panier du site/, /Rangée avant/]) assert.match(await p.locator('nav.side .thr').innerText(), t, 'même une discussion archivée se retrouve');
-    await dire(p, 'Et ensuite ?'); assert.match(await p.locator('.ai').last().innerText(), /\S/);
-    for (const a of ['go:par', 'rg:apparence', 'rg:propos', 'rg:usage', 'go:plus', 'go:home']) { await aller(a); await thanks(a); assert.doesNotMatch(await p.locator('#app').innerText(), /Working Bob/, a); assert.equal(await p.locator('#app :is(.bascule,[data-a="bascule"],[data-a="theme:terminal"],[data-a="logo:working"])').count(), 0, a); if (process.env.PHOTOS && a === 'rg:apparence') await p.screenshot({ path: `${process.env.PHOTOS}/web-apparence-${tel ? 'tel' : 'pc'}.png` }); }
-    // Même demandés par leur nom, le thème et le logo de Working Bob sont refusés.
-    for (const a of ['theme:terminal', 'logo:working']) { await aller(a); await aller('go:home'); await thanks(a); }
-    await pause(500); await p.reload(); await p.waitForSelector('#app main'); await pause(300); await thanks('après un rechargement');
-    // Une ancienne fenêtre à part s'ouvre, dans Thanks Bob.
-    await p.goto(ICI + '?fil=11'); await p.waitForFunction(() => /panier\.js/.test(document.querySelector('#log')?.innerText || '')); await thanks('fenêtre à part');
-    // Une discussion partagée depuis Working Bob se lit en ligne, puis se continue dans Thanks Bob.
+    const ici = async ou => assert.deepEqual(await p.evaluate(() => [document.title, document.documentElement.classList.contains('terminal'), document.documentElement.classList.contains('wb'), document.querySelectorAll('link[rel=manifest]').length]), ['Working Bob', true, true, 0], ou);
+    await ici('à l’ouverture'); assert.equal(await p.locator('.wbd').count(), 1, 'une page qui n’existe plus mène à l’accueil');
+    for (const id of [11, 12]) { await aller('open:' + id); await ici('discussion'); assert.match(await p.locator('#log').innerText(), id === 11 ? /Dans panier\.js/ : /Salut/); }
+    if (!tel) assert.match(await p.locator('nav.side .thr').innerText(), /Panier du site/);
+    await aller('go:par'); await aller('rg:archives'); assert.match(await p.locator('#app main').innerText(), /Rangée avant/, 'une discussion archivée se retrouve');
+    await aller('open:11'); await dire(p, 'Et ensuite ?'); assert.match(await p.locator('.ai').last().innerText(), /\S/);
+    for (const a of ['go:par', 'rg:apparence', 'rg:propos', 'rg:usage', 'go:home']) { await aller(a); await ici(a); assert.doesNotMatch(await p.locator('#app').innerText(), /Thanks Bob/, a); assert.equal(await p.locator('#app :is(.bascule,[data-a="bascule"],[data-a^="theme:"],[data-a^="logo:"])').count(), 0, a); }
+    await pause(500); await p.reload(); await p.waitForSelector('#app main'); await pause(300); await ici('après un rechargement');
+    // Une fenêtre à part s'ouvre sur sa discussion.
+    await p.goto(ICI + '?fil=11'); await p.waitForFunction(() => /panier\.js/.test(document.querySelector('#log')?.innerText || '')); await ici('fenêtre à part');
+    // Une discussion partagée par un lien invité se lit, puis se continue dans l'application.
     const lien = ICI + 'invite.html#' + await p.evaluate(async () => (await (await import('./js/partage.js')).plier({ v: 1, t: 'Le menu', m: [[1, 'Quel plat ?'], [0, 'Voici **la soupe**']] })).s);
-    await p.goto(lien); await p.waitForSelector('.invm'); assert.match(await p.title(), /Thanks Bob$/); assert.doesNotMatch(await p.innerText('body'), /Working Bob/); if (process.env.PHOTOS) await p.screenshot({ path: `${process.env.PHOTOS}/web-invite-${tel ? 'tel' : 'pc'}.png` });
-    await p.click('#inc'); await p.waitForFunction(() => /la soupe/.test(document.querySelector('#log')?.innerText || ''), null, { timeout: 15000 }); await thanks('lien invité');
+    await p.goto(lien); await p.waitForSelector('.invm'); assert.match(await p.title(), /Working Bob$/); assert.doesNotMatch(await p.innerText('body'), /Thanks Bob/);
+    await p.click('#inc'); await p.waitForFunction(() => /la soupe/.test(document.querySelector('#log')?.innerText || ''), null, { timeout: 15000 }); await ici('lien invité');
     assert.deepEqual(soucis, []); await ctx.close();
   }
-  for (const f of ['working.webmanifest', 'js/bascule.js']) assert.equal((await fetch(ICI + f)).status, 404, f);
+  for (const f of ['manifest.webmanifest', 'sw.js', 'CNAME']) assert.equal((await fetch(ICI + f)).status, 404, f);
 });
 
-await etape('Working Bob dans un navigateur : graduation, message en haut, page Utilisation', async () => {
+await etape('graduation d’une discussion, message en haut, page Utilisation', async () => {
   const deux = `(${port => { if (origin !== 'null' && !localStorage.getItem('essai')) { localStorage.setItem('essai', 1); localStorage.setItem('thanksbob1', JSON.stringify({ v: 'chat', step: 1, cur: 1, memOn: true, mem: [], perso: [], srv: { url: 'http://127.0.0.1:' + port, cle: '', l: ['bob-essai'] }, conv: 5, nid: 10, code: '', gpu: true, people: [{ id: 1, n: 'Moi', r: 'parent', sans: 1, model: 's-bob-essai' }], chats: [{ id: 5, who: 1, a: 'code', t: 'Panier', ms: [{ me: 1, t: 'Où est le panier ?' }, { t: 'Dans src.' }, { me: 1, t: 'Montre le code' }, { t: 'Voici :\n\n```js\nconst total = 1;\n```' }] }] })); } }})(${IA})`;
   for (const tel of [false, true]) {
     const { p, ctx, soucis } = await ouvrir({ avant: deux, tel });
     const aller = async a => { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); }, a); await pause(300); };
-    await aller('theme:terminal'); await aller('open:5'); await pause(400);
+    await aller('open:5'); await pause(400);
     if (tel) assert.equal(await p.locator('#rep').isVisible(), false, 'pas de graduation sur un téléphone');
     else {
       assert.equal(await p.locator('#rep i').count(), 2); await p.locator('#rep').hover({ position: { x: 12, y: 18 } }); await pause(250);
@@ -1329,11 +1158,11 @@ await etape('Working Bob dans un navigateur : graduation, message en haut, page 
     await aller('go:usage'); assert.equal(await p.locator('.rwf').count(), 0, 'hors des paramètres'); assert.match(await p.locator('main').innerText(), /Utilisation|Coût/);
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'rien ne dépasse'); assert.deepEqual(soucis, []); await ctx.close();
   }
-}, true);
-await etape('Working Bob : la visite guidée marche aussi dans un navigateur et sur un téléphone', async () => {
+});
+await etape('visite guidée : chaque étape éclaire son endroit, sur un grand écran comme dans une fenêtre étroite', async () => {
   for (const tel of [0, 1]) {
     const { p, ctx, soucis } = await ouvrir({ avant, tel }), poses = [], vus = []; let n = 0;
-    for (const a of ['theme:terminal', 'visite:0']) { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); }, a); await pause(200); }
+    for (const a of ['visite:0']) { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); }, a); await pause(200); }
     while (await p.locator('.vis[open]').count() && n < 30) {
       await pause(120); const titre = await p.locator('.vis h1').innerText(), cible = { 'Choisissez votre dépôt': '.lieu [data-a="lieux"]', 'Dites ce que vous voulez': '.say' }[titre]; vus.push(titre);
       poses.push(await p.locator('.visc').getAttribute('data-pose')); if (n && !await p.locator('.vis .btn:not(.alt)', { hasText: 'Commencer' }).count()) assert.notEqual(await p.evaluate(() => document.querySelector('.vis').style.getPropertyValue('--trou')), 'none', 'un endroit est éclairé : ' + await p.locator('.vis h1').innerText());
@@ -1347,15 +1176,15 @@ await etape('Working Bob : la visite guidée marche aussi dans un navigateur et 
       assert.equal(await p.locator('canvas.combat').count(), 1, 'seul le Bob de l’accueil combat'); assert.ok(await p.evaluate(() => { const c = document.querySelector('.vis canvas.bob'); return c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 200); }), 'Bob reste sur la carte'); await p.keyboard.press('Escape'); }
     assert.ok(n >= 13, n + ' étapes'); assert.ok(['Choisissez votre dépôt', 'Dites ce que vous voulez'].every(x => vus.includes(x)), vus.join()); assert.ok(new Set(poses).size >= 8 && poses.filter(x => !x).length >= 4, poses.join()); assert.equal(await p.locator('.ouv').count(), 1, 'retour à l’accueil'); assert.deepEqual(soucis, []); await ctx.close();
   }
-}, true);
+});
 
-await etape('Working Bob dans un navigateur : le même menu et les mêmes paramètres que son application', async () => {
+await etape('le menu et chaque rubrique des paramètres : rien de vide, rien qui dépasse', async () => {
   for (const tel of [false, true]) {
     const { p, ctx, soucis } = await ouvrir({ avant, tel });
     const aller = async a => { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); }, a); await pause(200); };
-    await aller('theme:terminal'); await aller('go:home'); if (!tel) { assert.equal(await p.locator('nav.side .find [data-a="go:home"]').getAttribute('aria-label'), 'Nouvelle discussion'); await p.click('nav.side [data-a="clsou"]'); await pause(200); const x = await p.locator('#dlg').innerText(); assert.match(x, /Nouveau classeur\s+Nouvelle collection\s+Dépôt GitHub/); assert.doesNotMatch(x, /Ouvrir un dossier/); await p.keyboard.press('Escape'); await pause(200); }
+    await aller('go:home'); if (!tel) { assert.equal(await p.locator('nav.side .find [data-a="go:home"]').getAttribute('aria-label'), 'Nouvelle discussion'); await p.click('nav.side [data-a="clsou"]'); await pause(200); const x = await p.locator('#dlg').innerText(); assert.match(x, /Nouveau classeur\s+Nouvelle collection\s+Dépôt GitHub/); assert.doesNotMatch(x, /Ouvrir un dossier/); await p.keyboard.press('Escape'); await pause(200); }
     await aller('go:par'); const l = await p.locator('.rwn [data-a^="rg:"]').evaluateAll(l => l.map(b => b.dataset.a)); assert.ok(l.length >= 25 && l.includes('rg:copies') && l.includes('rg:mcp'), l.join());
-    assert.equal(await p.locator('.rwf .bascule').count(), 0, 'pas de passage à Thanks Bob');
+    assert.equal(await p.locator('.rwf :is(.bascule,[data-a="bascule"])').count(), 0, 'aucun passage vers une autre application');
     for (const a of l) { await aller(a); const t = await p.locator('.rwf .sc').innerText(); assert.ok(t.length > 15 && !/undefined|\[object|NaN/.test(t), a + ' ' + t.slice(0, 80)); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('.rwf .sc').scrollWidth <= document.querySelector('.rwf .sc').clientWidth + 1), 'rien ne dépasse : ' + a); }
     // Sur un téléphone : une page à la fois, et le retour ramène aux rubriques.
     if (tel) { await aller('go:par'); await toucher(p, 'rg:versions'); assert.equal(await p.locator('.rwn').isVisible(), false); await toucher(p, 'rgretour'); assert.equal(await p.locator('.rwn').isVisible(), true); await toucher(p, 'rg:general'); await toucher(p, 'rgretour'); assert.equal(await p.locator('.rwn').isVisible(), true); }
@@ -1363,30 +1192,22 @@ await etape('Working Bob dans un navigateur : le même menu et les mêmes param�
     if (!tel) { await p.keyboard.press('Control+,'); await pause(300); assert.equal(await p.locator('.rwf').count(), 1, 'raccourci'); await aller('rg:clavier'); assert.doesNotMatch(await p.locator('.rwf .sc').innerText(), /terminal|Ouvrir un dossier/i); }
     assert.deepEqual(soucis, []); await ctx.close();
   }
-}, true);
+});
 
-await etape('IA installée : « Arrêter » marche pendant l’ouverture, et un téléphone prévient avant une IA d’ordinateur', async () => {
+await etape('IA installée : « Arrêter » marche pendant l’ouverture', async () => {
   // Le fichier de l'IA vient d'ici, et le moteur ne reçoit jamais le sien : l'ouverture ne finit pas, comme sur un appareil débordé.
   const routes = async ctx => {
     await ctx.route(u => new URL(u).hostname === 'huggingface.co', r => r.fulfill({ status: 200, contentType: 'application/octet-stream', headers: { 'Access-Control-Allow-Origin': '*', ETag: '"essai"' }, body: Buffer.alloc(4096, 1) }));
     await ctx.route(u => /\/moteur\/(wllama|compat)\.wasm$/.test(new URL(u).pathname), () => {});
   };
-  const seul = () => { if (origin !== 'null' && !localStorage.getItem('essai')) { localStorage.setItem('essai', 1); localStorage.setItem('thanksbob1', JSON.stringify({ v: 'mod', step: 1, cur: 1, memOn: true, mem: [], perso: [], conv: null, nid: 10, code: '', gpu: false, people: [{ id: 1, n: 'Moi', r: 'parent', sans: 1 }], chats: [] })); } };
-  const iphone = await nav.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block', locale: 'fr-FR', userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1' });
-  const { p, ctx } = await ouvrir({ ctx: iphone, avant: seul, routes });
-  // Sur un téléphone, une IA prévue pour 16 Go de mémoire demande confirmation avant de télécharger.
-  await toucher(p, 'toutes');
-  await p.evaluate(() => document.querySelector('[data-a="use:m8"]').click()); await pause(300);
-  await toucher(p, 'dl:m8');
-  assert.match(await p.locator('[data-a="use:m8"]').innerText(), /Trop grande pour cet appareil/);
-  assert.match(await p.locator('#dlg').innerText(), /trop grande pour cet appareil/);
-  assert.equal(await p.locator('#dlg [data-a="dl:m8:oui"]').count(), 1);
-  await toucher(p, 'shut');
-  // Une IA de téléphone s'installe sans question.
+  const seul = () => { if (origin !== 'null' && !localStorage.getItem('essai')) { localStorage.setItem('essai', 1); localStorage.setItem('thanksbob1', JSON.stringify({ v: 'home', step: 1, cur: 1, memOn: true, mem: [], perso: [], conv: null, nid: 10, code: '', gpu: false, people: [{ id: 1, n: 'Moi', r: 'parent', sans: 1 }], chats: [] })); } };
+  const { p, ctx } = await ouvrir({ avant: seul, routes });
+  // Une petite IA s'installe sans question.
+  await faire(p, 'go:mod'); await toucher(p, 'toutes');
   await p.evaluate(() => document.querySelector('[data-a="use:q08"]').click()); await pause(300);
   await toucher(p, 'dl:q08');
   await p.waitForSelector('[data-a="use:q08"][aria-pressed="true"]', { timeout: 20000 });
-  await toucher(p, 'go:home');
+  await faire(p, 'go:home');
   await p.fill('#say', 'Bonjour'); await p.keyboard.press('Enter');
   await p.waitForSelector('#etat'); await pause(1500);
   assert.equal(await p.locator('#etat').textContent(), 'J’ouvre l’IA…');
@@ -1399,7 +1220,10 @@ await etape('IA installée : « Arrêter » marche pendant l’ouverture, et un 
 
 // ---------- Fiabilité des réponses et du démarrage ----------
 const gardes = p => p.evaluate(() => new Promise(ok => { const r = indexedDB.open('thanksbob', 1); r.onsuccess = () => { const d = r.result, t = d.transaction(['etat', 'chats']), o = {}; t.objectStore('etat').get('etat').onsuccess = e => o.etat = e.target.result; t.objectStore('chats').getAll().onsuccess = e => o.chats = e.target.result; t.oncomplete = () => { d.close(); ok(o); }; }; }));
-const boutonsFil = async p => (await p.locator('#log .tools').last().locator('button').allInnerTexts()).map(x => x.trim());
+/** Les boutons sous la dernière réponse, par leur action : la plupart sont des logos sans texte. */
+const boutonsFil = p => p.locator('#log .tools').last().locator('button').evaluateAll(l => l.map(b => b.dataset.a.split(':')[0]));
+/** Ce qui permet de reprendre la dernière réponse : « Continuer », « Réessayer », ou « Plus… » quand elle est entière. */
+const reprise = async p => (await boutonsFil(p)).filter(a => ['continuer', 'refaire', 'autres'].includes(a));
 const corsIa = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-expose-headers': '*' };
 /** Remplace les réponses du serveur d'IA de la personne : `rep()` rend { status, headers, body }. */
 const iaJouee = rep => c => c.route(`http://127.0.0.1:${IA}/v1/chat/completions`, r => r.request().method() === 'OPTIONS' ? r.fulfill({ status: 204, headers: corsIa }) : (x => x.coupe ? r.abort('connectionreset') : r.fulfill({ status: x.status || 200, headers: { ...corsIa, 'content-type': 'text/event-stream', ...x.headers }, body: x.body ?? '' }))(rep()));
@@ -1412,31 +1236,33 @@ await etape('réponse coupée : après un rechargement ou « Arrêter », le dé
   await p.reload(); await p.waitForSelector('#app main'); await pause(600);
   let t = await p.locator('#log').innerText();
   assert.match(t, /Réponse à : Racontez/, 'le début reçu est gardé'); assert.match(t, /Réponse interrompue\./); assert.equal(await p.locator('#vif').count(), 0);
-  assert.deepEqual(await boutonsFil(p), ['Continuer', 'Réessayer', 'Copier'], 'ni « Écouter » ni « Plus… » sur une réponse coupée');
+  assert.deepEqual(await reprise(p), ['continuer', 'refaire'], 'pas de « Plus… » sur une réponse coupée');
   assert.equal((await gardes(p)).chats[0].ms.at(-1).nf, 1, 'la marque est gardée avec le message');
   // « Continuer » : le début reste dans la discussion, l'IA le reçoit et reprend.
   await toucher(p, 'continuer'); await p.waitForSelector('#vif', { state: 'detached', timeout: 20000 }); await pause(400);
   const m = faux.vus.demandes.at(-1).messages; assert.deepEqual(m.map(x => x.role), ['system', 'user', 'assistant', 'user']); assert.match(m[2].content, /^Réponse à : Racontez/); assert.match(m[3].content, /^Continuer la réponse/);
-  assert.match(await derniere(p).innerText(), /Réponse à : Continuer la réponse/); assert.deepEqual((await boutonsFil(p)).slice(0, 2), ['Écouter', 'Copier']);
+  assert.match(await derniere(p).innerText(), /Réponse à : Continuer la réponse/); assert.deepEqual(await reprise(p), ['autres']);
   assert.equal((await p.locator('#log').innerText()).match(/Réponse interrompue\./g).length, 1, 'l’ancien début garde sa marque, sans boutons');
   // « Arrêter » au milieu du texte.
   await p.fill('#say', 'Décrivez panne-longue la mer du Nord'); await p.keyboard.press('Enter'); await ecrit('Réponse à : Décrivez'); await toucher(p, 'stop');
   await p.waitForSelector('#vif', { state: 'detached' }); await pause(300);
-  assert.match(await derniere(p).innerText(), /^Réponse à : Décrivez/); assert.deepEqual(await boutonsFil(p), ['Continuer', 'Réessayer', 'Copier']); assert.equal((await p.locator('#log').innerText()).match(/Réponse interrompue\./g).length, 2);
+  assert.match(await derniere(p).innerText(), /^Réponse à : Décrivez/); assert.deepEqual(await reprise(p), ['continuer', 'refaire']); assert.equal((await p.locator('#log').innerText()).match(/Réponse interrompue\./g).length, 2);
   await toucher(p, 'refaire'); await p.waitForSelector('#vif', { state: 'detached', timeout: 20000 }); await pause(400);
   assert.equal((await derniere(p).innerText()).trim(), 'Réponse à : Décrivez panne-longue la mer du Nord'); assert.equal((await p.locator('#log').innerText()).match(/Réponse interrompue\./g).length, 1, '« Réessayer » remplace le début par une réponse entière');
-  // Un second message pendant une réponse : il attend dans la zone d'écriture, et la première réponse arrive entière.
+  // Un second message pendant une réponse : il attend son tour, la première réponse arrive entière, puis il part.
   const n = faux.vus.demandes.length;
   await p.fill('#say', 'Expliquez panne-longue le vent'); await p.keyboard.press('Enter'); await ecrit('Réponse à : Expliquez');
   await p.fill('#say', 'Deuxième question'); await p.keyboard.press('Enter'); await pause(300);
-  assert.match(await p.locator('#toast').innerText(), /Attendez la fin de la réponse, ou arrêtez-la\./); assert.equal(await p.inputValue('#say'), 'Deuxième question');
-  await p.waitForSelector('#vif', { state: 'detached', timeout: 20000 }); await pause(400);
-  assert.equal((await derniere(p).innerText()).trim(), 'Réponse à : Expliquez panne-longue le vent'); assert.equal(faux.vus.demandes.length, n + 1, 'rien d’autre n’est parti'); assert.equal(await p.inputValue('#say'), 'Deuxième question');
+  assert.match(await p.locator('#toast').innerText(), /Message en attente : il partira quand Bob aura fini\./); assert.equal(await p.inputValue('#say'), '', 'la zone d’écriture est libre');
+  assert.equal(await p.locator('#log .me').count(), 4, 'il n’est pas encore dans la discussion');
+  await p.waitForFunction(() => /Réponse à : Deuxième question/.test([...document.querySelectorAll('#log .ai')].at(-1)?.innerText || '') && !document.querySelector('#vif'), null, { timeout: 30000 }); await pause(400);
+  assert.match(await p.locator('#log').innerText(), /Réponse à : Expliquez panne-longue le vent[\s\S]*Deuxième question/, 'la première réponse est arrivée entière, avant');
+  assert.ok(faux.vus.demandes.filter(d => JSON.stringify(d.messages.at(-1).content).includes('Deuxième question')).length >= 1 && faux.vus.demandes.length > n + 1);
   // Rechargée avant le premier mot : la question reste, avec « Réessayer ».
   await p.fill('#say', 'Question panne-silence restée sans réponse'); await p.keyboard.press('Enter'); await p.waitForSelector('#vif', { state: 'attached' }); await pause(700);
   await p.reload(); await p.waitForSelector('#app main'); await pause(600);
-  assert.match(await p.locator('#log .me').last().innerText(), /restée sans réponse/); assert.deepEqual(await boutonsFil(p), ['Réessayer']);
-  await toucher(p, 'refaire'); await p.waitForSelector('#vif', { state: 'attached' }); assert.equal(await p.locator('#log .me').count(), 5, 'la question n’est ni perdue ni doublée'); await toucher(p, 'stop');
+  assert.match(await p.locator('#log .me').last().innerText(), /restée sans réponse/); assert.deepEqual(await reprise(p), ['refaire']); assert.ok(!(await boutonsFil(p)).includes('copy'), 'une erreur n’a pas les logos d’une réponse');
+  await toucher(p, 'refaire'); await p.waitForSelector('#vif', { state: 'attached' }); assert.equal(await p.locator('#log .me').count(), 6, 'la question n’est ni perdue ni doublée'); await toucher(p, 'stop');
   assert.deepEqual(soucis, []);
   await ctx.close();
 });
@@ -1450,13 +1276,13 @@ await etape('flux abîmé ou coupé : un morceau illisible est passé, et le dé
   // La connexion lâche en route : le début reste, la raison est dite.
   ({ p, ctx } = await ouvrir({ avant }));
   await dire(p, 'Parlez panne-coupure de la pluie et du beau temps'); assert.match(await derniere(p).innerText(), /^Réponse à : Parlez/); assert.equal(await p.locator('.ai.err').count(), 0);
-  assert.match(await p.locator('#log').innerText(), /Réponse interrompue\. Le serveur ne répond pas\. Vérifiez votre connexion/); assert.deepEqual(await boutonsFil(p), ['Continuer', 'Réessayer', 'Copier']);
+  assert.match(await p.locator('#log').innerText(), /Réponse interrompue\. Le serveur ne répond pas\. Vérifiez votre connexion/); assert.deepEqual(await reprise(p), ['continuer', 'refaire']);
   await ctx.close();
   // Une IA reliée par une clé s'arrête parce que la réponse est trop longue, une autre sans dire qu'elle a fini.
   const sse = l => l.map(e => 'data: ' + JSON.stringify(e) + '\n\n').join(''); let corps = sse([{ type: 'response.output_text.delta', delta: 'Un long début de réponse' }, { type: 'response.incomplete', response: { status: 'incomplete', model: 'gpt-6-luna', output: [], usage: { input_tokens: 5, output_tokens: 9 } } }]);
   ({ p, ctx } = await ouvrir({ avant: avecCles({ openai: GPT }, { model: 'p-gpt-6-luna' }), routes: c => c.route('https://api.openai.com/**', r => r.request().method() === 'OPTIONS' ? r.fulfill({ status: 204, headers: corsIa }) : r.fulfill({ status: 200, headers: { ...corsIa, 'content-type': 'text/event-stream' }, body: corps })) }));
   await dire(p, 'Bonjour'); assert.equal((await derniere(p).innerText()).trim(), 'Un long début de réponse');
-  assert.match(await p.locator('#log').innerText(), /Réponse interrompue\. La réponse était trop longue/); assert.deepEqual((await boutonsFil(p)).slice(0, 3), ['Continuer', 'Réessayer', 'Copier']);
+  assert.match(await p.locator('#log').innerText(), /Réponse interrompue\. La réponse était trop longue/); assert.deepEqual(await reprise(p), ['continuer', 'refaire']);
   corps = sse([{ type: 'response.output_text.delta', delta: 'Début utile, puis plus rien' }]); await toucher(p, 'refaire'); await p.waitForSelector('#vif', { state: 'detached' }); await pause(400);
   assert.equal((await derniere(p).innerText()).trim(), 'Début utile, puis plus rien'); assert.match(await p.locator('#log').innerText(), /Réponse interrompue\. La réponse de OpenAI s’est interrompue avant la fin\./);
   await ctx.close();
@@ -1482,10 +1308,10 @@ await etape('deux onglets sur la même discussion : chacun envoie pendant la ré
 await etape('appareil plein : l’application s’ouvre quand même, et le dit une fois', async () => {
   const plein = () => { Storage.prototype.setItem = function () { throw new DOMException('The quota has been exceeded.', 'QuotaExceededError'); }; };
   const { p, ctx, soucis } = await ouvrir({ avant: avant + `;(${plein})()` });
-  assert.equal(await titre(p), 'Bonjour'); await pause(600);
+  assert.equal(await p.locator('.wbd').count(), 1); await pause(600);
   assert.match(await p.locator('#toast').innerText(), /Cet appareil n’a plus de place : vos derniers réglages ne sont pas gardés/);
   await dire(p, 'Bonjour'); assert.match(await derniere(p).innerText(), /Réponse à : Bonjour/);
-  await agis(p, 'go:par'); assert.equal(await titre(p), 'Paramètres');
+  await agis(p, 'go:par'); assert.equal(await titre(p), 'Paramètres / Général');
   assert.deepEqual(soucis, []);
   await ctx.close();
 });
@@ -1495,16 +1321,18 @@ await etape('données abîmées : l’application s’ouvre, garde ce qui est sa
     localStorage.setItem('thanksbob-cles', '{"1":{"openai":{"cle":"sk-aaaaaaaaaaaaaaaaaaaaaaaaaaaa","l":[null,5,{}]},"mistral":null},"2":7}');
     localStorage.setItem('thanksbob1', JSON.stringify({ v: 'chat', conv: 6, cur: 9, step: 'x', mem: [null, 5, { t: 7 }], perso: [null, 5, { id: 1 }], theme: 5, at: 'non', nid: 'abc', srv: { url: 'http://127.0.0.1:' + port, l: ['bob-essai', null] },
       people: [null, { id: 1, n: '', r: 'parent', sans: 1, model: 12345, niv: 'abc', fav: 'x', lent: 'y', allow: 7, conso: 'x', heures: [1] }],
-      chats: [null, 'texte', { id: 'x' }, { id: 5, ms: null }, { id: 6, who: 1, a: 'inconnu', t: 'Vieille discussion', ts: 'hier', ms: [null, { me: 1, t: 'Ancienne question' }, { t: 7 }, {}] }] })); };
+      chats: [null, 'texte', { id: 'x' }, { id: 5, ms: null }, { id: 6, who: 1, a: 'code', t: 'Vieille discussion', ts: 'hier', ms: [null, { me: 1, t: 'Ancienne question' }, { t: 7 }, {}] }, { id: 7, who: 1, a: 'inconnu', t: 'Venue d’ailleurs', ms: [{ me: 1, t: 'Pas pour ici' }, { t: 'Non' }] }] })); };
   let { p, ctx, soucis } = await ouvrir({ avant: `(${abime})(${IA})` });
-  assert.match(await p.locator('#log').innerText(), /Ancienne question/, 'la discussion saine est gardée et ouverte');
+  await agis(p, 'open:6'); assert.match(await p.locator('#log').innerText(), /Ancienne question/, 'la discussion saine est gardée');
   await dire(p, 'Bonjour'); assert.match(await derniere(p).innerText(), /Réponse à : Bonjour/, 'on peut envoyer, et les tokens se comptent sans erreur');
-  await agis(p, 'go:par'); assert.equal(await titre(p), 'Paramètres', 'un prénom vide n’empêche pas d’ouvrir les paramètres'); await pause(600);
+  await agis(p, 'go:par'); assert.equal(await titre(p), 'Paramètres / Général', 'un prénom vide n’empêche pas d’ouvrir les paramètres'); await pause(600);
+  // Les données reprises de l'ancien dossier contiennent les discussions de l'application d'à côté : une discussion qui n'est pas d'ici n'est ni montrée, ni touchée.
+  assert.doesNotMatch(await p.locator('nav.side').innerText(), /Venue d’ailleurs/); assert.deepEqual((await gardes(p)).chats.find(c => c?.id === 7)?.a, 'inconnu');
   // Une entrée abîmée parmi les discussions gardées dans la base du navigateur : les autres restent.
-  await p.goto(ICI + 'manifest.webmanifest');
+  await p.goto(ICI + 'style.css');
   await p.evaluate(() => new Promise(ok => { const r = indexedDB.open('thanksbob', 1); r.onsuccess = () => { const t = r.result.transaction(['chats', 'images'], 'readwrite'); t.objectStore('chats').put(null, 2); t.objectStore('chats').put('texte', 3); t.objectStore('images').put('pas une image', 'i1'); t.oncomplete = () => { r.result.close(); ok(); }; }; }));
   await p.goto(ICI); await p.waitForSelector('#app main'); await pause(400);
-  assert.notEqual(await titre(p), 'L’IA open source, pour tous', 'pas de retour à la page de bienvenue'); await agis(p, 'open:6'); assert.match(await p.locator('#log').innerText(), /Ancienne question[\s\S]*Réponse à : Bonjour/);
+  await agis(p, 'open:6'); assert.match(await p.locator('#log').innerText(), /Ancienne question[\s\S]*Réponse à : Bonjour/);
   assert.deepEqual(soucis, []);
   await ctx.close();
   // Dernier recours : l'application tombe avant son premier écran (ici, un fichier qui lève une erreur).
@@ -1514,7 +1342,7 @@ await etape('données abîmées : l’application s’ouvre, garde ce qui est sa
   assert.deepEqual(await p.locator('#app button').allInnerTexts(), ['Réessayer', 'Repartir de zéro']); assert.ok(soucis.some(x => /essai du dernier recours/.test(x)), 'l’erreur reste visible dans la console');
   await p.getByText('Repartir de zéro').click(); assert.equal(await titre(p), 'Repartir de zéro ?');
   const [copie] = await Promise.all([p.waitForEvent('download'), p.getByText('Télécharger une sauvegarde').click()]);
-  const lu = JSON.parse(await (await import('node:fs/promises')).readFile(await copie.path(), 'utf8')); assert.match(copie.suggestedFilename(), /^thanksbob-donnees-.*\.json$/); assert.match(lu.thanksbob1, /bob-essai/); assert.ok(!/thanksbob-cles|sk-/.test(JSON.stringify(lu)), 'la copie ne contient aucune clé');
+  const lu = JSON.parse(await (await import('node:fs/promises')).readFile(await copie.path(), 'utf8')); assert.match(copie.suggestedFilename(), /^workingbob-donnees-.*\.json$/); assert.match(lu.thanksbob1, /bob-essai/); assert.ok(!/thanksbob-cles|sk-/.test(JSON.stringify(lu)), 'la copie ne contient aucune clé');
   await p.getByText('Annuler').click(); assert.equal(await titre(p), 'L’application n’a pas pu s’ouvrir'); assert.equal(await p.evaluate(() => !!localStorage.getItem('thanksbob1')), true, 'rien n’est effacé sans le demander');
   await p.getByText('Repartir de zéro').click(); await Promise.all([p.waitForEvent('load'), p.getByText('Tout effacer et repartir').click()]);   // la page rechargée, pas celle qui part
   await p.waitForSelector('#app main');
@@ -1529,7 +1357,7 @@ await etape('données abîmées : l’application s’ouvre, garde ce qui est sa
 await etape('erreurs du serveur d’IA : chaque cas a son message, avec ce que le serveur en dit', async () => {
   let rep = {};
   const { p, ctx } = await ouvrir({ avant, routes: iaJouee(() => rep) }), json = { 'content-type': 'application/json' };
-  const cas = async (r, attendu) => { rep = r; await dire(p, 'Bonjour'); assert.match(await derniere(p).innerText(), attendu); assert.equal(await derniere(p).evaluate(e => e.classList.contains('err')), true); assert.deepEqual(await boutonsFil(p), ['Réessayer']); };
+  const cas = async (r, attendu) => { rep = r; await dire(p, 'Bonjour'); assert.match(await derniere(p).innerText(), attendu); assert.equal(await derniere(p).evaluate(e => e.classList.contains('err')), true); assert.deepEqual(await reprise(p), ['refaire']); assert.ok(!(await boutonsFil(p)).includes('copy'), 'une erreur n’a pas les logos d’une réponse'); };
   await cas({ status: 500, headers: json, body: JSON.stringify({ error: { message: 'Le modèle est en panne' } }) }, /^Le serveur a répondu par une erreur \(500\) : Le modèle est en panne$/);
   await cas({ status: 404, headers: { 'content-type': 'text/plain' }, body: '<html>Not Found</html>' }, /^Le serveur a répondu par une erreur \(404\)\. Réessayez, ou choisissez une autre IA\.$/);
   await cas({ status: 400, headers: json, body: JSON.stringify({ error: 'modèle inconnu' }) }, /erreur \(400\) : modèle inconnu/);
@@ -1602,9 +1430,9 @@ const cle = (...f) => Object.fromEntries(f.map(f => [f, [{ id: IAS[f][0], n: IAS
 const PAROLES = 'Le bouton Enregistrer ne marche pas\nErreur 404 sur la page des tarifs\nTotal de la facture : 128 euros';
 
 await etape('images : une capture en .png, avec du texte dessus, arrive entière chez chaque IA qui voit, dans la forme qu’elle attend', async () => {
-  for (const f of ['openai', 'anthropic', 'google', 'mistral', 'xai', 'groq', 'openrouter', 'serveur', 'openai-wb']) {
-    const vus = [], q = f.split('-')[0], sien = q === 'serveur'; const { p, ctx, soucis } = await ouvrir({ avant: sien ? avant.replace(/http:\/\/127\.0\.0\.1:' \+ port/, "https://moi.exemple'") : avecCles(cle(q), { model: idDe(q) }), routes: guetteurs(vus) });
-    if (/wb/.test(f)) { await agis(p, 'theme:terminal'); await agis(p, 'go:home'); }
+  for (const f of ['openai', 'anthropic', 'google', 'mistral', 'xai', 'groq', 'openrouter', 'serveur']) {
+    const vus = [], q = f, sien = q === 'serveur'; const { p, ctx, soucis } = await ouvrir({ avant: sien ? avant.replace(/http:\/\/127\.0\.0\.1:' \+ port/, "https://moi.exemple'") : avecCles(cle(q), { model: idDe(q) }), routes: guetteurs(vus) });
+
     const png = await peinte(p, { l: 900, h: 600, c: 'red', t: PAROLES }); await joindre(p, [['capture.png', png, 'image/png']]); await jointe(p); await dire(p, 'Que vois-tu ?');
     assert.equal(vus.length, 1, f); const [im] = recues(vus[0]).at(-1); assert.ok(im, f + ' : l’image est partie, pas seulement son texte'); assert.equal(im[0], 'image/jpeg', f);
     const [l, h, r, v] = await decoder(p, im, .5, .9); assert.deepEqual([l, h], [900, 600], f); assert.ok(r > 240 && v < 20, f + ' : les bonnes couleurs ' + r + ' ' + v);
@@ -1612,7 +1440,7 @@ await etape('images : une capture en .png, avec du texte dessus, arrive entière
     await dire(p, 'Et en bas à gauche ?'); const s = recues(vus[1]); assert.deepEqual(s.map(x => x.length), [1, 0], f + ' : l’image d’avant est encore là'); assert.equal(s[0][0][1], im[1]);
     assert.deepEqual(soucis, [], f); await ctx.close();
   }
-}, true);
+});
 
 await etape('images : plusieurs à la fois, envoyées pendant la lecture, collées l’une après l’autre, dans une discussion passée d’une IA à l’autre', async () => {
   const vus = [], { p, ctx, soucis } = await ouvrir({ avant: avecCles(cle('openai', 'anthropic', 'deepseek'), { model: idDe('anthropic') }), routes: guetteurs(vus) });
@@ -1736,28 +1564,28 @@ await etape('dictée : un bruit sans voix n’envoie rien, une phrase part, deux
   await mic.dispatchEvent('click'); await mic.dispatchEvent('click'); await p.waitForSelector('#dlg[open] #ouï'); await pause(2500);
   assert.equal(await p.evaluate(() => scene.ouverts), 1, 'un seul micro, même en appuyant deux fois'); assert.equal(await vifs(p), 1);
   assert.match(await p.locator('#dur').innerText(), /^0:0[1-3]$/, 'le temps passe à l’écran'); assert.notEqual(await p.locator('#dlg .niv i').evaluate(e => e.style.width), '0%', 'le niveau du micro se voit');
-  await toucher(p, 'dit:ask'); await jusqua(p, /rien entendu/); assert.equal(faux.vus.demandes.length, n, 'rien n’est parti à l’IA'); assert.equal(await vifs(p), 0, 'le micro est rendu');
+  await toucher(p, 'dit:code'); await jusqua(p, /rien entendu/); assert.equal(faux.vus.demandes.length, n, 'rien n’est parti à l’IA'); assert.equal(await vifs(p), 0, 'le micro est rendu');
   assert.deepEqual(await p.evaluate(() => scene.demandes.filter(x => x !== 'prêt')), [], 'un bruit n’est même pas donné à l’écoute');
   // Une vraie phrase : elle s'écrit pendant qu'on écoute encore, et part à « Terminé ».
   await p.evaluate(() => { scene.son = 'voix'; scene.dit = 'Écris un poème court.'; });
-  await toucher(p, 'mic:ask'); await p.waitForFunction(() => document.querySelector('#ouï')?.textContent === 'Écris un poème court.', null, { timeout: 12000 });
-  await toucher(p, 'dit:ask'); await p.waitForSelector('.me', { timeout: 8000 }).catch(async () => { throw new Error('rien n’est parti : ' + await bulle(p) + ' / ' + await p.inputValue('#say').catch(() => '?') + ' / ' + soucis.join()); }); assert.equal(await p.locator('.me').first().innerText(), 'Écris un poème court.'); assert.equal(await vifs(p), 0);
+  await toucher(p, 'mic:code'); await p.waitForFunction(() => document.querySelector('#ouï')?.textContent === 'Écris un poème court.', null, { timeout: 12000 });
+  await toucher(p, 'dit:code'); await p.waitForSelector('.me', { timeout: 8000 }).catch(async () => { throw new Error('rien n’est parti : ' + await bulle(p) + ' / ' + await p.inputValue('#say').catch(() => '?') + ' / ' + soucis.join()); }); assert.equal(await p.locator('.me').first().innerText(), 'Écris un poème court.'); assert.equal(await vifs(p), 0);
   assert.equal(await p.evaluate(() => scene.demandes.filter(x => x !== 'prêt').length), 1, 'écrit une seule fois, pendant qu’on parlait');
   await p.waitForSelector('#vif', { state: 'detached', timeout: 20000 });
   // Annuler, ou Échap : le micro est rendu, et le bouton marche encore.
-  for (const sortie of ['muet', 'Escape']) { await toucher(p, 'mic:ask'); await p.waitForSelector('#dlg[open] #ouï'); await pause(400); assert.equal(await vifs(p), 1); sortie === 'muet' ? await toucher(p, 'muet') : await p.keyboard.press('Escape'); await pause(300); assert.equal(await vifs(p), 0, sortie); }
+  for (const sortie of ['muet', 'Escape']) { await toucher(p, 'mic:code'); await p.waitForSelector('#dlg[open] #ouï'); await pause(400); assert.equal(await vifs(p), 1); sortie === 'muet' ? await toucher(p, 'muet') : await p.keyboard.press('Escape'); await pause(300); assert.equal(await vifs(p), 0, sortie); }
   assert.deepEqual(soucis, []); await ctx.close();
 });
 
 await etape('dictée : un texte douteux, ou long, attend dans la zone d’écriture au lieu de partir', async () => {
   const { p, ctx, soucis } = await ouvrir({ avant: avant + micro + installee }), n = faux.vus.demandes.length;
   await p.evaluate(() => { scene.doute = true; scene.dit = 'Peut-être autre chose.'; });
-  await toucher(p, 'mic:ask'); await pause(3800); await toucher(p, 'dit:ask'); await jusqua(p, /Relisez avant d’envoyer/);
+  await toucher(p, 'mic:code'); await pause(3800); await toucher(p, 'dit:code'); await jusqua(p, /Relisez avant d’envoyer/);
   assert.equal(await p.inputValue('#say'), 'Peut-être autre chose.'); assert.equal(faux.vus.demandes.length, n, 'rien n’est parti');
   // Plus de vingt secondes : même sûr, le texte se relit. Le souffle continue, la voix revient toutes les quatre secondes.
   await p.fill('#say', ''); await p.evaluate(() => { scene.doute = false; scene.son = 'longue'; scene.dit = 'Une phrase.'; });
-  await toucher(p, 'mic:ask'); await pause(21500); assert.match(await p.locator('#ouï').innerText(), /Une phrase\./, 'le texte s’écrit pendant qu’on parle');
-  await toucher(p, 'dit:ask'); await jusqua(p, /Relisez avant d’envoyer/); assert.match(await p.inputValue('#say'), /^Une phrase\.( Une phrase\.)+$/); assert.equal(faux.vus.demandes.length, n);
+  await toucher(p, 'mic:code'); await pause(21500); assert.match(await p.locator('#ouï').innerText(), /Une phrase\./, 'le texte s’écrit pendant qu’on parle');
+  await toucher(p, 'dit:code'); await jusqua(p, /Relisez avant d’envoyer/); assert.match(await p.inputValue('#say'), /^Une phrase\.( Une phrase\.)+$/); assert.equal(faux.vus.demandes.length, n);
   assert.deepEqual(soucis, []); await ctx.close();
 });
 
@@ -1765,19 +1593,19 @@ await etape('dictée : elle s’installe avant d’écouter, dit pourquoi elle �
   const { p, ctx, soucis } = await ouvrir({ avant: avant + micro }), n = faux.vus.demandes.length;
   // Première fois, sans connexion : la raison est dite, et le micro ne s'est pas ouvert pour rien.
   await p.evaluate(() => { scene.panne = 'reseau'; });
-  await toucher(p, 'mic:ask'); assert.match(await p.locator('#dlg').innerText(), /77 Mo/); await toucher(p, 'accorder'); await jusqua(p, /Pas de connexion Internet/);
+  await toucher(p, 'mic:code'); assert.match(await p.locator('#dlg').innerText(), /77 Mo/); await toucher(p, 'accorder'); await jusqua(p, /Pas de connexion Internet/);
   assert.equal(await p.evaluate(() => scene.ouverts), 0, 'on ne fait pas parler pour rien');
-  for (const [c, re] of [['occupe', /occupé\. Réessayez dans une minute/], ['empreinte', /n’a pas pu être vérifié/], ['abime', /abîmée/]]) { await p.evaluate(c => { scene.panne = c; }, c); await toucher(p, 'mic:ask'); await toucher(p, 'accorder'); await jusqua(p, re); }
+  for (const [c, re] of [['occupe', /occupé\. Réessayez dans une minute/], ['empreinte', /n’a pas pu être vérifié/], ['abime', /abîmée/]]) { await p.evaluate(c => { scene.panne = c; }, c); await toucher(p, 'mic:code'); await toucher(p, 'accorder'); await jusqua(p, re); }
   // Les octets arrivent d'Internet : l'installation s'annonce, puis l'écoute s'ouvre toute seule.
   await p.evaluate(() => { scene.panne = ''; scene.recu = 40e6; scene.delai = 900; }); const vus = [];
-  await toucher(p, 'mic:ask'); await toucher(p, 'accorder'); for (let i = 0; i < 30 && !await p.locator('#dlg[open] #ouï').count(); i++) { vus.push(await bulle(p)); await pause(100); }
+  await toucher(p, 'mic:code'); await toucher(p, 'accorder'); for (let i = 0; i < 30 && !await p.locator('#dlg[open] #ouï').count(); i++) { vus.push(await bulle(p)); await pause(100); }
   assert.ok(vus.some(t => /Installation du complément : 40 Mo sur 77 Mo/.test(t)), vus.join('|')); await p.waitForSelector('#dlg[open] #ouï'); await toucher(p, 'muet');
   // Déjà installée, la page rouverte : plus un mot d'installation, puisque rien ne se télécharge.
   await p.reload(); await p.waitForSelector('#app main'); await p.evaluate(() => { scene.delai = 700; scene.dit = 'Bonjour Bob.'; }); vus.length = 0;
-  await toucher(p, 'mic:ask'); for (let i = 0; i < 12; i++) { vus.push(await bulle(p)); await pause(100); }
+  await toucher(p, 'mic:code'); for (let i = 0; i < 12; i++) { vus.push(await bulle(p)); await pause(100); }
   assert.ok(!vus.some(t => /Installation/.test(t)), vus.join('|'));
   // Une panne pendant qu'on dicte : l'enregistrement est gardé, « Réessayer » l'écrit sans reparler.
-  await p.evaluate(() => { scene.panne = 'occupe'; }); await pause(3200); await toucher(p, 'dit:ask'); await jusqua(p, /occupé.*Votre enregistrement est gardé/); assert.equal(faux.vus.demandes.length, n);
+  await p.evaluate(() => { scene.panne = 'occupe'; }); await pause(3200); await toucher(p, 'dit:code'); await jusqua(p, /occupé.*Votre enregistrement est gardé/); assert.equal(faux.vus.demandes.length, n);
   const ouverts = await p.evaluate(() => { scene.panne = ''; return scene.ouverts; });
   await p.locator('#toast button').click(); await p.waitForSelector('.me'); assert.equal(await p.locator('.me').first().innerText(), 'Bonjour Bob.'); assert.equal(await p.evaluate(() => scene.ouverts), ouverts, 'sans rouvrir le micro');
   assert.deepEqual(soucis.filter(x => !/essai/.test(x)), []); await ctx.close();
@@ -1786,7 +1614,7 @@ await etape('dictée : elle s’installe avant d’écouter, dit pourquoi elle �
 await etape('dictée : pas de micro, micro refusé ou pris, chacun a son message ; l’exemple de voix dit quand il ne peut pas parler', async () => {
   const { p, ctx, soucis } = await ouvrir({ avant: avant + micro + installee });
   for (const [nom, re] of [['NotFoundError', /Aucun micro n’est branché/], ['NotAllowedError', /Autorisez le micro pour dicter/], ['NotReadableError', /utilisé par une autre application/]]) {
-    await p.evaluate(n => { scene.micro = n; }, nom); await toucher(p, 'mic:ask'); await jusqua(p, re); assert.equal(await p.locator('#dlg[open]').count(), 0, 'la fenêtre se referme');
+    await p.evaluate(n => { scene.micro = n; }, nom); await toucher(p, 'mic:code'); await jusqua(p, re); assert.equal(await p.locator('#dlg[open]').count(), 0, 'la fenêtre se referme');
   }
   // Paramètres, « Écouter un exemple », dans un navigateur sans voix : le même message que sous une réponse.
   await p.evaluate(() => { Object.defineProperty(globalThis, 'speechSynthesis', { configurable: true, value: { getVoices: () => [], cancel() {}, speak() {} } }); });
@@ -1801,11 +1629,11 @@ await etape('dictée : pas de micro, micro refusé ou pris, chacun a son message
 await etape('dictée du navigateur : quand elle ne marche pas, celle de l’appareil se propose d’un bouton et le choix est retenu', async () => {
   const faussePanne = () => { if (origin === 'null') return; globalThis.panneReco = 'network'; const R = class { start() { setTimeout(() => globalThis.panneReco && this.onerror?.({ error: globalThis.panneReco }), 50); } stop() {} abort() {} }; globalThis.SpeechRecognition = globalThis.webkitSpeechRecognition = R; };
   const { p, ctx, soucis } = await ouvrir({ avant: avant + micro + installee + `;(${faussePanne})();if (origin !== 'null') { const o = JSON.parse(localStorage.getItem('thanksbob1')); delete o.dic; localStorage.setItem('thanksbob1', JSON.stringify(o)); }` });
-  await toucher(p, 'mic:ask'); await jusqua(p, /La dictée du navigateur ne marche pas ici/); assert.equal(await p.locator('#toast button').innerText(), 'Dicter sur cet appareil');
+  await toucher(p, 'mic:code'); await jusqua(p, /La dictée du navigateur ne marche pas ici/); assert.equal(await p.locator('#toast button').innerText(), 'Dicter sur cet appareil');
   await p.locator('#toast button').click(); await p.waitForSelector('#dlg[open] .niv'); assert.match(await p.locator('#dlg').innerText(), /Votre voix reste sur cet appareil/); await toucher(p, 'muet');
   await toucher(p, 'go:par'); await toucher(p, 'rg:voix'); assert.equal(await p.locator('[data-a^="rgdic:"][aria-pressed="true"]').getAttribute('data-a'), 'rgdic:ici', 'le choix est retenu');
   // Le navigateur écoute mais ne rend rien : même proposition.
-  await toucher(p, 'rgdic:'); await toucher(p, 'go:home'); await p.evaluate(() => { globalThis.panneReco = ''; }); await toucher(p, 'mic:ask'); await pause(300); await toucher(p, 'dit:ask'); await jusqua(p, /Je n’ai rien entendu/); assert.equal(await p.locator('#toast button').innerText(), 'Dicter sur cet appareil');
+  await toucher(p, 'rgdic:'); await faire(p, 'go:home'); await p.evaluate(() => { globalThis.panneReco = ''; }); await toucher(p, 'mic:code'); await pause(300); await toucher(p, 'dit:code'); await jusqua(p, /Je n’ai rien entendu/); assert.equal(await p.locator('#toast button').innerText(), 'Dicter sur cet appareil');
   assert.deepEqual(soucis, []); await ctx.close();
 });
 

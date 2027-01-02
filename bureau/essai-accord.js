@@ -7,7 +7,7 @@ const ICI = import.meta.dirname, PHOTOS = join(ICI, 'sortie', 'photos'), D = mkd
 let rates = 0; const note = (t, ok = true) => { if (!ok) rates++; console.log(process.platform, ':', ok ? 'ok' : 'RATÉ', t); }, attends = ms => new Promise(r => setTimeout(r, ms));
 // Une fenêtre à peine ouverte n'est pas toujours dessinée : la photo se reprend, trois fois au plus.
 const photo = async (w, nom) => { for (let i = 0; ; i++) try { return await w.screenshot({ path: join(PHOTOS, nom) }); } catch (e) { if (i === 2) throw e; await attends(1500); } };
-const ouvre = async () => { const a = await _electron.launch({ args: [ICI, ...process.platform === 'linux' ? ['--no-sandbox'] : [], '--lang=fr', '--use-fake-device-for-media-stream', 'thanksbob://workingbob'], env: { ...process.env, LANGUAGE: 'fr', LANG: 'fr_FR.UTF-8', THANKSBOB_DONNEES: D, THANKSBOB_ACCORD: '1' }, timeout: 60000 }); return [a, await a.firstWindow()]; };
+const ouvre = async () => { const a = await _electron.launch({ args: [ICI, ...process.platform === 'linux' ? ['--no-sandbox'] : [], '--lang=fr', '--use-fake-device-for-media-stream'], env: { ...process.env, LANGUAGE: 'fr', LANG: 'fr_FR.UTF-8', WORKINGBOB_DONNEES: D, WORKINGBOB_ACCORD: '1' }, timeout: 60000 }); return [a, await a.firstWindow()]; };
 const garde = () => JSON.parse(readFileSync(join(D, 'accords.json'), 'utf8')), fin = a => new Promise(r => a.on('close', r));
 
 let [a, p] = await ouvre(); await p.waitForSelector('#lu');

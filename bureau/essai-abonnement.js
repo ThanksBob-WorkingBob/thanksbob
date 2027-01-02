@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { ICI, attends, dossier, jusqua, note, ouvrir, win } from './banc.js';
 
 const D = dossier('essai', { 'salut.js': "const mot = 'bonjour';\nconsole.log(mot);\n", '.gitignore': '.env\n' }); writeFileSync(join(D, '.env'), 'MOT=factice123\n');
-const F = mkdtempSync(join(tmpdir(), 'faux-')), FC = join(ICI, '..', 'tests', 'faux-claude.cjs'); process.env.FAUX_DIR = F; process.env.THANKSBOB_CLI_DELAI = '6000';
+const F = mkdtempSync(join(tmpdir(), 'faux-')), FC = join(ICI, '..', 'tests', 'faux-claude.cjs'); process.env.FAUX_DIR = F; process.env.WORKINGBOB_CLI_DELAI = '6000';
 const lit = f => readFileSync(join(D, f), 'utf8'), humeur = (n, oui = true) => oui ? writeFileSync(join(F, n), '') : rmSync(join(F, n), { force: true });
 const journal = () => existsSync(join(F, 'journal')) ? readFileSync(join(F, 'journal'), 'utf8').trim().split('\n').map(l => JSON.parse(l)) : [], entrees = () => journal().filter(x => x.entree).map(x => x.entree);
 // Ce que la discussion a envoyé à l'outil. Les questions sur les limites de l'abonnement, posées à part pour l'anneau du menu, n'en font pas partie.

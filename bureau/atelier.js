@@ -164,15 +164,15 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
   const reprise = reprises({ mcpajoute: bras.F.mcpajoute, accepter, accord: () => accords.demande('reprises', L`Lire les réglages de Claude Code et de Codex ?`, L`Pour retrouver vos serveurs MCP, vos dépôts et vos discussions. Working Bob ne change rien à leurs fichiers.`, L`Autoriser`) });
   /** Le chiffrement de l'ordinateur, pour les clés que la page ne doit pas relire. */
   const coffrePC = { sur: () => safeStorage.isEncryptionAvailable() && (process.platform !== 'linux' || safeStorage.getSelectedStorageBackend() !== 'basic_text'), chiffrer: t => safeStorage.encryptString(t).toString('base64'), lire: t => safeStorage.decryptString(Buffer.from(t, 'base64')) };
-  const essaiConso = !app.isPackaged && /^http:\/\/127\.0\.0\.1:\d+$/.exec(process.env.THANKSBOB_COMPTES || '')?.[0];
+  const essaiConso = !app.isPackaged && /^http:\/\/127\.0\.0\.1:\d+$/.exec(process.env.WORKINGBOB_COMPTES || '')?.[0];
   const conso = usage({ ou: () => app.getPath('userData'), stopper, essai: essaiConso, coffre: coffrePC, lancer: (o, cmd, dir, a) => procCli(o, cmd, dir, a, homedir()), dossierDe: (o, dir) => dossierOutil(o, dir, { ...process.env, ...varsCli()[o] }), permis: () => accords.permis('usage'),
     accord: () => accords.demande('usage', L`Compter toute votre utilisation de Claude Code et de Codex ?`, L`Working Bob lit les nombres de tokens dans leurs journaux, sur cet ordinateur, même pour ce que vous faites hors de Working Bob. Vos messages ne sont ni gardés ni envoyés.`, L`Compter`) });
   const gh = githubPC({ ou: () => app.getPath('userData'), ouvrir: u => shell.openExternal(u), dire: d => dire({ gh: d }),
-    demander: async () => (await demander({ type: 'question', message: L`Utiliser le compte GitHub de cet ordinateur ?`, detail: L`Thanks Bob pourra lire vos dépôts GitHub. Il n’y change rien sans votre accord.`, buttons: [L`Utiliser`, L`Annuler`] })).response === 0 });
+    demander: async () => (await demander({ type: 'question', message: L`Utiliser le compte GitHub de cet ordinateur ?`, detail: L`Working Bob pourra lire vos dépôts GitHub. Il n’y change rien sans votre accord.`, buttons: [L`Utiliser`, L`Annuler`] })).response === 0 });
 
   // Travail de nuit : chaque serveur est accepté une fois, dans une fenêtre de l'ordinateur. La page ne peut pas en choisir un autre seule.
   // Un serveur loué d'ici, sur le compte Scaleway de la personne : elle a déjà dit oui en le louant. Les essais ont un faux hébergeur.
-  const essaiHeb = !app.isPackaged && /^http:\/\/127\.0\.0\.1:\d+$/.exec(process.env.THANKSBOB_HEBERGEUR || '')?.[0];
+  const essaiHeb = !app.isPackaged && /^http:\/\/127\.0\.0\.1:\d+$/.exec(process.env.WORKINGBOB_HEBERGEUR || '')?.[0];
   const heb = hebergeur({ L, ou: () => app.getPath('userData'), ...essaiHeb ? { base: essaiHeb, pas: 200 } : {},
     coffre: coffrePC,
     demander: async (message, detail, oui) => (await demander({ type: 'warning', message, detail, buttons: [oui, L`Annuler`], defaultId: 1 })).response === 0 });
@@ -423,7 +423,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
     /** Installe l'outil avec l'installateur de son éditeur. La fenêtre de l'ordinateur montre la commande exacte. Rend null sans accord. */
     async cliinstalle(o) {
       const u = OUTILS[o]; if (!u) refus('commande'); if (enCours) refus('trop');
-      const cmd = !app.isPackaged && process.env.THANKSBOB_INSTALLE || (win ? u.win : u.unix);
+      const cmd = !app.isPackaged && process.env.WORKINGBOB_INSTALLE || (win ? u.win : u.unix);
       if ((await demander({ type: 'question', message: L`Installer ${u.n} sur cet ordinateur ?`, detail: L`C’est l’installation officielle de son éditeur. Working Bob lance cette commande :` + '\n\n' + cmd, buttons: [L`Installer`, L`Annuler`] })).response !== 0) return null;
       const env = { ...process.env, CODEX_NON_INTERACTIVE: '1', NO_COLOR: '1' }; delete env.ELECTRON_RUN_AS_NODE;
       const p = enCours = win ? spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', cmd], { cwd: homedir(), env, windowsHide: true }) : spawn(process.env.SHELL && !/(fish|nu|pwsh|xonsh)$/.test(process.env.SHELL) ? process.env.SHELL : '/bin/sh', ['-lc', cmd], { cwd: homedir(), env, detached: true });
@@ -491,7 +491,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
           if (secret(f) || outil === 'Grep' && secret(e.glob)) return non(SECRET);
           const x = f ? resolve(r, f) : r, v = await realpath(x).catch(() => x);
           if (libre(x) && libre(v)) return oui(e);
-          if ([x, v].some(y => sous(app.getPath('userData'), y))) return non('This folder holds the settings and keys of Working Bob: no AI reads it.');
+          if ([x, v].some(y => sous(app.getPath('userData'), y) || sous(join(dirname(app.getPath('userData')), 'Thanks Bob'), y))) return non('This folder holds the settings and keys of Working Bob: no AI reads it.');
           if (acces !== 'complet') { if (q.muet) return non(MUET); if (!await accord('\0lire\0' + v, { message: L`${u.n} veut lire hors du dépôt.`, detail: v, buttons: [L`Autoriser`, L`Annuler`] })) return non('The person refused this read outside the repository.'); }
           horsLu = true; return oui(e);
         }
@@ -549,7 +549,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
         dire({ q: k, fin: c, s, r: fini?.r || dernier, u: fini?.u || (somme.i + somme.c + somme.w + somme.o ? somme : undefined), m: fini?.m || modele, ctx, e: fini?.e || (lent ? 'lent' : c && !fini ? err.trim().split('\n').slice(-3).join(' ').slice(0, 400) || 'absent' : '') });
       };
       // Un outil qui ne démarre pas finit toujours par le dire : rien d'écrit après un long moment, ou un programme parti sans fermer sa sortie (un terminal qui laisse un autre programme derrière lui).
-      const garde = setTimeout(() => { if (vivant || clos) return; lent = true; stopper(p); setTimeout(() => fin(1), 2000).unref(); }, !app.isPackaged && +process.env.THANKSBOB_CLI_DELAI || 90000);
+      const garde = setTimeout(() => { if (vivant || clos) return; lent = true; stopper(p); setTimeout(() => fin(1), 2000).unref(); }, !app.isPackaged && +process.env.WORKINGBOB_CLI_DELAI || 90000);
       avisCli.set(k, (m, t) => { const f = attentes.get(m); attentes.delete(m); f?.(t); });
       p.on('error', e => { err += e.message; fin(1); }); p.on('close', c => fin(c ?? 1)); p.on('exit', c => setTimeout(() => fin(c ?? 1), 1500).unref());
       p.stdin.on('error', () => {});
@@ -574,7 +574,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
       let pty; try { pty = (await import('node-pty')).default; } catch (e) { console.error(e); refus('sansterm'); }
       // Demandé une seule fois : la réponse est gardée, et se change dans les paramètres.
       if (!await accords.demande('terminal', L`Ouvrir le terminal de votre ordinateur ?`, L`Ce que vous y tapez agit sur tout l’ordinateur, pas seulement sur un dépôt. Bob ne peut pas y écrire.`, L`Ouvrir`)) return null;
-      const env = { ...process.env, TERM_PROGRAM: 'WorkingBob', COLORTERM: 'truecolor' }; for (const k of Object.keys(env)) if (/^(ELECTRON_|THANKSBOB_|NO_COLOR$)/.test(k)) delete env[k];
+      const env = { ...process.env, TERM_PROGRAM: 'WorkingBob', COLORTERM: 'truecolor' }; for (const k of Object.keys(env)) if (/^(ELECTRON_|WORKINGBOB_|NO_COLOR$)/.test(k)) delete env[k];
       if (typeof plus?.tache === 'string' && plus.tache && plus.tache.length <= 20000) env.BOB_TACHE = plus.tache;
       if (OUTILS[plus?.outil] && typeof plus.dir === 'string' && plus.dir.trim()) env[OUTILS[plus.outil].dossier] = resolve(plus.dir.trim().replace(/^~(?=$|[\\/])/, homedir()));
       const prog = win ? 'powershell.exe' : process.env.SHELL || (existsSync('/bin/bash') ? '/bin/bash' : '/bin/sh');
