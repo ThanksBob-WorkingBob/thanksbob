@@ -89,3 +89,5 @@
 .wb:not(#_#_#_) nav.side [data-a="clsneuf"],.wb:not(#_#_#_) nav.side [data-a="clsranger"]{justify-content:center}
 .wb:not(#_#_#_) nav.side .rangee svg{margin:0}
 .wb:not(#_#_#_) nav.side .rangee .ann{width:1.6em;height:1.6em}
+/* Petite fenêtre, l'éditeur au milieu : le bouton qui replie le panneau est déjà dans le panneau. Il laisse sa place aux boutons de la fenêtre. */
+@media(max-width:1200px){.unie.at.ide.atd.wb #app .top [data-a="atd"]{display:none}}

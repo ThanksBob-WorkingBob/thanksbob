@@ -26,6 +26,7 @@ Le site https://thanksbob.app/ n'est pas ici non plus (demande du propriétaire)
 
     npm test                                    # règles, cohérence des fichiers, traductions
     npm run essai                               # l'application dans un vrai navigateur
+    PARTIE=1/3 npm run essai                    # en trois parts (1/3, 2/3, 3/3) ; `ETAPES="un bout du nom"` pour n’en relancer qu’une
     (cd bureau && xvfb-run -a node essai.js)    # si bureau/ a changé
     (cd bureau && xvfb-run -a node essai-code.js)    # si l'application a changé
     (cd bureau && xvfb-run -a node essai-voix.js)    # si la voix a changé
