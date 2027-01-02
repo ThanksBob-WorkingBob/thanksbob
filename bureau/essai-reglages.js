@@ -38,7 +38,7 @@ for (const k of [...rub, 'mcp', 'projets', 'diag', 'flux', 'licences']) { await 
 // ---------- La liste des rubriques reste en place : celle qu'on touche ne saute pas en bas ----------
 await a.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1200, 640)); await attends(400);
 { const lieu = k => p.$eval(`.rwn [data-a="rg:${k}"]`, e => Math.round(e.getBoundingClientRect().top)), bouge = [];
-  for (const k of ['archives', 'versions', 'partage', 'taches', 'voix']) { await p.$eval(`.rwn [data-a="rg:${k}"]`, e => e.scrollIntoView({ block: 'center' })); await p.$eval('.rwf .sc', e => { e.scrollTop = 9999; }); const y = await lieu(k); await p.click(`.rwn [data-a="rg:${k}"]`); await attends(300); const z = await lieu(k), h = await p.$eval('.rwf .sc', e => e.scrollTop); if (Math.abs(z - y) > 3 || h) bouge.push(`${k} ${y} → ${z}, page à ${h}`); }
+  for (const k of ['archives', 'versions', 'partage', 'nuit', 'voix']) { await p.$eval(`.rwn [data-a="rg:${k}"]`, e => e.scrollIntoView({ block: 'center' })); await p.$eval('.rwf .sc', e => { e.scrollTop = 9999; }); const y = await lieu(k); await p.click(`.rwn [data-a="rg:${k}"]`); await attends(300); const z = await lieu(k), h = await p.$eval('.rwf .sc', e => e.scrollTop); if (Math.abs(z - y) > 3 || h) bouge.push(`${k} ${y} → ${z}, page à ${h}`); }
   note('toucher une rubrique ne fait bouger ni la liste ni la page ' + bouge.join(' ; '), !bouge.length); }
 await a.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1600, 940)); await attends(300);
 
