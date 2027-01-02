@@ -11,8 +11,9 @@ hdiutil create -volname "Working Bob" -srcfolder "$T/image" -format UDZO "$T/sit
 sed 's/edSignature="..../edSignature="AAAA/' "$T/bonne.xml" > "$T/site/appcast.xml"
 # Une application changée n'a plus le droit de lire le trousseau sans que macOS le redemande : sa question ne doit ni figer l'application, ni retenir la mise à jour.
 security find-generic-password -s app.thanksbob.cles -a coffre > /dev/null 2>&1 || security add-generic-password -s app.thanksbob.cles -a coffre -w '{"f":{},"laisse":{},"ici":{}}'
-(cd "$T/site" && exec python3 -m http.server 8765 > "$T/web.log" 2>&1) & W=$!
-# Le serveur répond-il ? Sur une machine lente, python met plus d'une seconde à partir, et une application qui ne trouve personne ne redemande pas tout de suite.
+# Pas « python3 -m http.server » : il cherche au départ le nom de la machine sur le réseau, et reste parfois bloqué plus d'une minute sur les Mac de GitHub.
+node -e 'const f=require("fs"),p=require("path");require("http").createServer((q,r)=>{const n=p.basename(q.url.split("?")[0]),c=p.join(process.argv[1],n);console.log(q.method,q.url);if(!f.existsSync(c)||!n){r.writeHead(404);return r.end()}r.writeHead(200,{"Content-Length":f.statSync(c).size,"Content-Type":n.endsWith(".xml")?"application/xml":"application/octet-stream"});q.method==="HEAD"?r.end():f.createReadStream(c).pipe(r)}).listen(8765)' "$T/site" > "$T/web.log" 2>&1 & W=$!
+# Le serveur répond-il ? Une application qui ne trouve personne ne redemande pas tout de suite.
 D=$SECONDS; until curl -sf http://localhost:8765/appcast.xml > /dev/null; do [ $((SECONDS - D)) -lt 60 ] || { echo "::error::le serveur de l'essai ne part pas"; cat "$T/web.log"; exit 1; }; sleep 0.5; done; echo "::notice::Mac : serveur de l'essai prêt en $((SECONDS - D)) s"; : > "$T/web.log"
 lancer() { env THANKSBOB_ESSAI=maj THANKSBOB_FLUX=http://localhost:8765/appcast.xml "$APP/Contents/MacOS/ThanksBob" > "$T/$1.log" 2>&1 & P=$!; for _ in $(seq $2); do sleep 1; [ "$(version)" = 99.0 ] && break; done; }
 # Une machine lente peut mettre plus de 30 s à télécharger l'image : on l'attend, puis on laisse le temps de l'installer à tort.

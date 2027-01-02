@@ -244,8 +244,10 @@ jobs:
           fi
           AVANT="Fichier Mac : version"; NOTES="Version bêta : une fonction peut encore mal marcher ou changer. Application pour Windows, Mac et Linux (Debian, Ubuntu). Comment l’ouvrir la première fois : https://thanksbob.app/#bureau"
           if N=$(gh release view "$V" --json body --jq .body 2>/dev/null); then
-            # Déjà publiée. Il ne manque que le Mac, et il vient du même code : on l'ajoute.
-            if [[ "$N" != *"$AVANT"* || "$MAC" != success || "$(gh api "repos/$GITHUB_REPOSITORY/commits/$V" --jq .sha)" != "$GITHUB_SHA" ]]; then echo "$V est déjà publiée."; exit 0; fi
+            # Déjà publiée. Il ne manque que le Mac, et il vient du même code : on l'ajoute. Seuls les scripts d'essai du Mac et les notes peuvent avoir changé depuis.
+            if [[ "$N" != *"$AVANT"* || "$MAC" != success ]]; then echo "$V est déjà publiée."; exit 0; fi
+            git fetch -q --depth 1 origin "refs/tags/$V:refs/tags/$V"
+            git diff --quiet "refs/tags/$V" HEAD -- docs bureau apple ':!apple/essai*.sh' ':!*.md' || { echo "::warning::$V est déjà publiée, et l'application a changé depuis : le fichier Mac n'est pas ajouté."; exit 0; }
             gh release download "$V" --dir la; cp paquets/ThanksBob-Mac.dmg la/; cp paquets/appcast.xml la/ 2>/dev/null || true
             cd la; sha256sum ThanksBob-* WorkingBob-* > SHA256.txt
             gh release upload "$V" --clobber ThanksBob-Mac.dmg $(ls appcast.xml 2>/dev/null) SHA256.txt; gh release edit "$V" --notes "$NOTES"; echo "::notice::Fichier Mac ajouté à $V"; exit 0
