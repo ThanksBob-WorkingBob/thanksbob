@@ -33,6 +33,9 @@ export const chercher = q => api('/search/issues?' + new URLSearchParams({ q, so
 /** La dernière pull request partie d'une branche du dépôt, ou rien. */
 export const demandeDe = async (d, b) => (await api(`${chem(d)}/pulls?state=all&per_page=1&head=${encodeURIComponent(d.split('/')[0] + ':' + b)}`))[0];
 export const demande = (d, n) => api(`${chem(d)}/pulls/${n}`);
+/** Les pull requests ouvertes d'un dépôt, les plus récentes d'abord : leur numéro et leur date. Et les fichiers que l'une d'elles change. */
+export const ouvertes = async d => (await api(`${chem(d)}/pulls?state=open&sort=created&direction=desc&per_page=100`)).map(x => ({ n: x.number, cree: Date.parse(x.created_at) }));
+export const fichiersDe = (d, n) => api(`${chem(d)}/pulls/${n}/files?per_page=100`);
 
 /** Fusionne une pull request, avec la méthode choisie dans les paramètres : merge, squash ou rebase. */
 /** `net` : retire du message les lignes ajoutées par les IA pour se nommer. Seule la fusion en une version réécrit ce message. */

@@ -55,6 +55,8 @@ for (const ia of process.env.IA ? [process.env.IA] : ['claude', 'codex', 'cle'])
   await demander(ia, 'page', URL0); dit('ouvre une page dans le navigateur, la lit et la photographie', /Site en marche/.test(await corps()) || /Site en marche|photo reçue/.test(await fin0()));
   dit('la photo prise se voit dans la réponse', !!await p.$('#log .phs img')); await action('rgatb:navia'); await attends(200); if (await p.$('.rwf')) await sortir();
   await envoieEtapes(); async function envoieEtapes() { if (ia === 'cle') { R.push([CLE.etapes[0]]); R.push(['Étapes faites.']); } await envoie('cas etapes'); dit('ses étapes se voient au-dessus de la saisie', await jusqua(async () => /3 étapes/.test(await p.innerText('.ft .avance .avt').catch(() => '')), 30)); await calme(); await attends(400); }
+  if (ia === 'cle') { R.push([['confier', { travaux: [{ titre: 'Le tour', demande: 'Fais le tour du dépôt' }] }]]); R.push(['Tour fait.']); R.push(d => ['Rendu : ' + rendu(d)]); } await dire('cas confie');
+  dit('confie un travail à une autre discussion, et reçoit son résultat', await jusqua(async () => /Results of the discussions/.test(await fin0()), 40) && await p.locator('#log .fille').count() === 1);
   // ---------- La réponse proposée ----------
   if (ia === 'cle') { await neuf(); ia0.suite = 'Lance les essais'; R.push(['Voilà, c’est fait.']); await dire('Ajoute un bouton'); }
   dit('une réponse est proposée en gris', await jusqua(async () => p.evaluate(() => /Lance les essais/.test(document.querySelector('#sug')?.innerText || '')), 40)); await photo('grille-suite-' + ia);

@@ -471,15 +471,15 @@ await p.click('nav.side .thr [data-a^="open:"] >> nth=0'); await p.waitForSelect
   await p.keyboard.press(CT + '+,'); await p.click('.rwn [data-a="rg:archives"]'); note('discussion reportée : rangée dans Archives, avec son heure de retour', /Reportées/.test(await p.innerText('.rwf')) && /Revient/.test(await p.innerText('.rwf')));
   await p.click('[data-a^="revient:"]'); await p.keyboard.press('Escape'); await attends(300); note('discussion reportée : remise dans le menu', await fils() === n0);
   // Tâches planifiées : créée depuis un exemple, lancée, mise en pause, supprimée.
-  await p.keyboard.press(CT + '+,'); await p.click('.rwn [data-a="rg:taches"]'); await attends(400); await p.click('[data-a="tacheneuve:ex2"]');
-  const nomT = await p.inputValue('#tn'); note('menu déroulant dans une fenêtre', await deroule('#tp', 'workingbob-deroulant-projet') >= 2); await p.locator('.liste [role=option]').nth(1).click(); await deroule('#tq', 'workingbob-deroulant-rythme'); await p.keyboard.press('Escape'); note('Échap ne ferme que le menu', !await p.$('.liste') && !!await p.$('#dlg[open] #tq')); await p.click('[data-a^="tacheok"]'); await attends(300);
+  await p.keyboard.press(CT + '+,'); await p.keyboard.press('Escape'); await attends(300); await p.click('nav.side [data-a="agents"]'); await attends(400); await p.click('[data-a="tacheneuve:ex2"]');
+  const nomT = await p.inputValue('#tn'); note('menu déroulant dans la page', await deroule('#tp', 'workingbob-deroulant-projet') >= 2); await p.locator('.liste [role=option]').nth(1).click(); await deroule('#tq', 'workingbob-deroulant-rythme'); await p.keyboard.press('Escape'); note('Échap ne ferme que le menu', !await p.$('.liste') && !!await p.$('.agp #tq')); await p.click('[data-a^="tacheok"]'); await attends(300); await p.click('.agret'); await attends(300);
   note('tâche planifiée : enregistrée avec son rythme et son projet', /essais/i.test(nomT) && /Toutes les 6 heures/.test(await p.innerText('.tache')) && /Prochain départ/.test(await p.innerText('.tache')) && !/Sans dépôt/.test(await p.innerText('.tache')));
   await p.screenshot({ path: join(PHOTOS, 'reglage-taches.png') });
   REPONSES.claude.push(cl([{ type: 'text', text: 'Essais lancés : tout passe.' }], 'end_turn')); const avT = vus.length;
   await p.click('[data-a^="tachelance:"]'); await p.waitForFunction(() => /Essais lancés/.test(document.querySelector('#log')?.innerText || '') && !document.querySelector('#vif'), null, { timeout: 30000 });
   note('tâche planifiée : une nouvelle discussion part dans le projet, avec le message', vus.length > avT && JSON.stringify(vus.at(-1).b.messages).includes('Lancez les essais') && await p.isVisible('#atd'));
-  await p.keyboard.press(CT + '+,'); await p.click('.rwn [data-a="rg:taches"]'); await p.click('[data-a^="tacheon:"]'); note('tâche planifiée : en pause', /En pause/.test(await p.innerText('.tache')) && !/Prochain départ/.test(await p.innerText('.tache')));
-  await p.click('[data-a^="tachesup:"]'); note('tâche planifiée : supprimée', !await p.$('.tache')); await p.keyboard.press('Escape'); await attends(300);
+  await p.keyboard.press(CT + '+,'); await p.keyboard.press('Escape'); await attends(300); await p.click('nav.side [data-a="agents"]'); await p.click('[data-a^="tacheon:"]'); note('tâche planifiée : en pause', /En pause/.test(await p.innerText('.tache')) && !/Prochain départ/.test(await p.innerText('.tache')));
+  await p.click('.agp [data-a^="agpage:"]'); await p.click('[data-a^="tachesup:"]'); await attends(300); note('tâche planifiée : supprimée', !await p.$('.tache') && !!await p.$('.agp')); await p.click('[data-a="ecran:-1"]'); await attends(300);
   // Capture d'écran : l'ordinateur demande une fois, l'image se joint au message.
   const dem = (await a.evaluate(() => globalThis.demandes)).length;
   await p.keyboard.press(CT + '+Shift+x'); await p.waitForSelector('.caps button', { timeout: 15000 });

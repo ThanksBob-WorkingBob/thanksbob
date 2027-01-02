@@ -39,6 +39,7 @@
       "codex-serveur.js",
       "espace.js",
       "passerelle.js",
+      "regles.js",
       "risque.js",
       "machine.js",
       "copies.js",

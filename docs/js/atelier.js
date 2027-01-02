@@ -3,11 +3,11 @@
 import { autresFils, titreCite, tousGh } from './ensemble.js';
 import { HM, L, REGION } from './langue.js';
 import * as accesB from './acces.js';
+import * as R from './regles.js';
 import { aVoir } from './config.js';
 import { ic } from './images.js';
 import { chercher as chercheWeb, esc, profilNav, profilsNav } from './texte.js';
 import * as pro from './pro.js';
-import { dues, prochain } from './taches.js';
 import { nuit } from './nuit.js';
 import { outilsWb } from './outils-wb.js';
 import { plusWb } from './plus-wb.js';
@@ -338,11 +338,13 @@ export function atelier(o, E) {
     });
   }
   /** Lance une commande. L'ordinateur demande l'accord lui-même. Rend { t, fin }, ou null si la personne refuse. */
-  async function lancer(cmd, bob, autre, fil, signal, niveau) {
+  // La page s'en va (fermée, rechargée) pendant qu'un agent attend un accord : l'ordinateur rend la main sans rien lancer. Ce n'est pas un refus de la personne : l'agent ne doit ni le croire ni continuer, sa question est reposée au retour.
+  let partie = false; for (const n of ['beforeunload', 'pagehide']) addEventListener(n, () => { partie = true; setTimeout(() => { partie = false; }, 5000); });
+  async function lancer(cmd, bob, autre, fil, signal, niveau, agent) {
     cmd = cmd.trim(); const q = autre ? { id: autre } : proj; if (!cmd || !q) return null;
     await vider();
     const renonce = () => pont('renoncer', q.id, cmd).catch(() => {}); if (bob) signal?.addEventListener('abort', renonce);
-    let n; try { const x = pont('lancer', q.id, cmd, !!bob, bob ? niveau : ''); n = await (bob ? o.attendre(x, fil) : x); } catch (e) { if (bob) throw e; dire(e); return null; } finally { signal?.removeEventListener('abort', renonce); }
+    let n; try { const x = pont('lancer', q.id, cmd, !!bob, bob ? niveau : '', ...bob && agent ? [{ fil, ...agent }] : []); n = await (bob ? o.attendre(x, fil) : x); if (!n && bob && agent && partie) await new Promise(() => {}); } catch (e) { if (bob) throw e; dire(e); return null; } finally { signal?.removeEventListener('abort', renonce); if (bob && agent) o.lans.repondu(fil); }
     if (n?.non) throw new Error(n.non);   // refusée par Working Bob lui-même : elle montrerait un secret
     if (!n && bob && signal?.aborted) throw Object.assign(new Error('arret'), { name: 'AbortError' });
     if (!n) { if (!bob) $('#atcmd').value = cmd; return null; }
@@ -412,7 +414,7 @@ export function atelier(o, E) {
   const voisin = n => { const l = filsVus(), i = l.findIndex(b => b.hasAttribute('aria-current')); l[i < 0 ? n > 0 ? 0 : l.length - 1 : (i + n + l.length) % l.length]?.click(); };
   const palette = q => ctx.agents.liste().map(t => [t.id, L`Lancer l’agent « ${t.n} »`]).filter(x => q.trim() && plat(x[1]).includes(plat(q.trim()))).map(x => `<button class="rang" data-a="tachelance:${x[0]}"><span>${esc(x[1])}</span></button>`).join('') + TOUS().filter(x => x[0] !== 'palette' && (x[3] !== 'projet' || vu()) && plat(x[1]).includes(plat(q.trim()))).map(x => `<button class="rang" data-a="raccfait:${x[0]}"><span>${x[1]}</span>${de(x, regl()) ? `<kbd>${ecrit(de(x, regl()))}</kbd>` : ''}</button>`).join('') || `<p class="soft">${L`Aucun résultat.`}</p>`;
   const FAIRE = {
-    agents: () => ctx.agents.actions.agents(), agentneuf: () => o.X.tacheneuve(),
+    agents: () => o.X.agents(), agentneuf: () => o.X.tacheneuve(),
     palette() { dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Toutes les commandes`}</h1></div><input id="palq" type="search" autocomplete="off" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher une commande`}"><div class="grp" id="pall">${palette('')}</div>`, 'feuille'); $('#palq').focus(); },
     dossier: () => actions.atdossier(), fichier() { regl().d = true; vueD = 'fichiers'; montrer(); $('#atq').focus(); $('#atq').select(); }, cherche() { regl().d = true; vueD = 'fichiers'; montrer(); $('#atq').focus(); },
     droite: () => o.X.atd(), grand: () => actions.atgrand(), menu: () => o.X.replier(), param: () => o.X.go('par'), usage: () => o.X.go('usage'), details: () => dans() && o.X.pan(),
@@ -470,9 +472,7 @@ export function atelier(o, E) {
     for (const k of ['eveil', 'zone']) if (veut[k] !== dit[k]) { dit[k] = veut[k]; pont(k, veut[k]).catch(e => console.error(e)); }
     if (!prive) { prive = true; if (a.navprive) for (const x of ['', ...profilsNav(a.profils).map(profilNav)]) pont('navvide', x).catch(e => console.error(e)); }
     N.suivre();
-    // Tâches planifiées : une à la fois, quand Bob est libre et que rien n'est en train de s'écrire.
-    const t = dues(a.taches)[0];
-    if (t && !E.travail && !document.querySelector('dialog[open]') && !$('#say')?.value.trim()) partir(t);
+    o.lans?.tour();   // les agents : départs à l'heure ou sur une pull request, accords qui attendent, reprises (agents-lance.js)
     // Discussions reportées : elles reviennent à l'heure dite.
     let revenu = false; for (const c of E.S.chats) if (c.rp && c.rp <= Date.now()) { delete c.rp; c.ts = Date.now(); revenu = true; }
     if (revenu) draw(1);
@@ -481,14 +481,15 @@ export function atelier(o, E) {
   const P = plusWb(o, E, { regl, libre: () => libre(), liste: () => { if (!rec) recents(); return rec || []; }, partir: t => partir(t), ouvrir: { projet: () => { if (vu()) return proj; const l = E.S.v === 'chat' ? null : lieu(); return l?.local ? { id: l.local, nom: l.d.split('/').at(-1) } : null; } } });
   const G = designWb(o, E, { web: () => webPret ? web : null, montrer: () => { regl()[cleD()] = true; vueD = 'nav'; montrer(); } });
   const M = effetsWb(o, E, { photo: r => G.photo(r), regl, web: () => webPret ? web : null, naviguer, montrer: () => { regl()[cleD()] = true; vueD = 'nav'; montrer(); } }, outilsWb(o, E, { regl, terminal, naviguer, libre: () => libre(), projet: () => vu() ? proj : null, rafraichir, plus: P, filmweb: v => M.montreClics(v) }));
+  /** Une suite d'étapes. Un agent a son propre départ (agents-lance.js). */
   async function partir(t) {
-    t.der = Date.now(); if (t.q) t.pr = prochain(t);
+    if (t.q) return o.lans.partir(t, { ecran: true });
     const k = o.cls.de(t.cl); let p = t.p, src = ''; if (p?.id && t.cw) try { const de = p.id; p = await copieSeule(p, t.n, k?.b); src = de; } catch (e) { console.error(e); return toast(L`« ${t.n} » n’a pas pu créer son worktree.`); }
-    const trop = E.plein(o.mod()); if (trop) { if (t.on) t.pr = Date.now(); return toast(trop); }
-    shut(); start(); const c = conv(); if (t.q) c.agent = t.id;
+    const trop = E.plein(o.mod()); if (trop) return toast(trop);
+    shut(); start(); const c = conv();
     if (p?.id) c.gh = { d: p.d, local: p.id, b: '', ch: {}, ...src ? { src, copie: 1 } : {} }; else if (p?.d) c.gh = { d: p.d, b: p.b || 'main', ch: {} }; if (k) c.cl = k.u; c.tache = t.id;
     if (t.suite?.length) c.file = t.suite;
-    rec = null; draw(); toast(t.q ? L`Agent lancé : ${t.n}` : t.n); post(t.m, '', {}); if (t.q && c.ms.length) { c.t = t.n; draw(1); }   // {} : le message que la personne était en train d'écrire reste le sien
+    rec = null; draw(); toast(t.n); post(t.m, '', {});   // {} : le message que la personne était en train d'écrire reste le sien
   }
   /** Une copie de travail neuve, sur une branche à son nom. */
   async function copieSeule(p, n, base = '') {
@@ -619,7 +620,7 @@ export function atelier(o, E) {
   let rec = null;
   const recents = async () => { if (!PONT) return void (rec = []); try { rec = await pont('recents'); } catch (e) { rec = []; console.error(e); } if ((E.S.v === 'home' || E.S.v === 'rg')) draw(1); };
   if (PONT) {
-    thanksbobBureau.suivre(d => { if (d.carte) return void o.carte(d.carte); if (d.ferme) return void vider().catch(() => {}).then(() => pont('range', !reste(proj))).catch(() => {}); if (d.gh) return o.X.ghattend(d.gh); if (d.cn) return pageCli(d.cn); if (d.lims) return o.limsVues(d.lims); if (d.sug) return o.suiteCli(d.sug); if (d.tunnel) return M.recevoir(d); if (d.portail) return P.invite(d); if (d.quitter) return toast(d.quitter === 'long' ? L`Gardez les touches enfoncées pour quitter.` : L`Appuyez encore une fois pour quitter.`); if ('capture' in d) return recue(d.capture); if (d.terminal) return duTerminal(); if (d.y) return recevoirY(d); if (d.q) { const f = clis.get(d.q); if (f) f(d); else if (d.q > dernierCli) (avance.get(d.q) || avance.set(d.q, []).get(d.q)).push(d); return; } const m = lignesT.find(x => x.n === d.n); if (!m) return tot.push(d); recevoir(m, d); });
+    thanksbobBureau.suivre(d => { if (d.attend) return o.lans.attend(d.attend.fil, d.attend.cmd, d.attend.id); if (d.carte) return void o.carte(d.carte); if (d.ferme) return void vider().catch(() => {}).then(() => pont('range', !reste(proj))).catch(() => {}); if (d.gh) return o.X.ghattend(d.gh); if (d.cn) return pageCli(d.cn); if (d.lims) return o.limsVues(d.lims); if (d.sug) return o.suiteCli(d.sug); if (d.tunnel) return M.recevoir(d); if (d.portail) return P.invite(d); if (d.quitter) return toast(d.quitter === 'long' ? L`Gardez les touches enfoncées pour quitter.` : L`Appuyez encore une fois pour quitter.`); if ('capture' in d) return recue(d.capture); if (d.terminal) return duTerminal(); if (d.y) return recevoirY(d); if (d.q) { const f = clis.get(d.q); if (f) f(d); else if (d.q > dernierCli) (avance.get(d.q) || avance.set(d.q, []).get(d.q)).push(d); return; } const m = lignesT.find(x => x.n === d.n); if (!m) return tot.push(d); recevoir(m, d); });
   }
   /** Une capture prise depuis une autre application. */
   async function recue(x) {
@@ -688,7 +689,7 @@ export function atelier(o, E) {
       catch (e) { console.error(e); toast(L`La mise à jour n’a pas marché. Lancez-la depuis le terminal.`); }
       draw(1);
     },
-    tachelance(i) { const t = (regl().taches || []).find(x => x.id == i); if (!t) return; const trop = E.plein(o.mod()); if (trop) return toast(trop); o.X.rgferme?.(); partir(t); },
+    tachelance(i) { const t = (regl().taches || []).find(x => x.id == i); if (!t || o.besoin()) return; const trop = E.plein(o.mod()); if (trop) return toast(trop); o.X.rgferme?.(); partir(t); },
     async atdossier() { try { const d = await pont('choisir', regl().depart || ''); if (d) actions.atprojet(d.id, c_(d.nom)); } catch (e) { dire(e); } },
     navtrouve() { const t = $('#nvq').value; if (t && web) web.findInPage(t, { findNext: false }); },
     async capglobale() { const a = regl(); if (a.capglobal) delete a.capglobal; else { if (!global(de(TOUS().find(x => x[0] === 'capture'), a))) return toast(L`Choisissez d’abord un raccourci avec Ctrl et une lettre.`); a.capglobal = true; } draw(1); veiller(); }, capbip(k = '') { const a = regl(); if (k) a.capson = k; else delete a.capson; draw(1); bip(); },
@@ -786,7 +787,7 @@ export function atelier(o, E) {
       const f = () => Object.entries(o.pro).map(([k, p]) => `<button data-a="pro:${k}">${ic(o.relie(k) ? 'ok' : 'plus')}<span><b>${o.compteIa(k) === 'codex' ? 'ChatGPT' : p.f}</b><em>${o.parOu(k)}</em></span></button>`).join('');
       return `<div class="wba"><div class="wbd">${PONT ? `<button class="btn alt" data-a="atdossier">${ic('projet')}${L`Ouvrir un dossier`}</button>` : ''}<button class="btn alt" data-a="projetsgh">${ic('code')}${L`Dépôt GitHub`}</button>${PONT && rec?.length ? `<button class="btn alt" data-a="nuitneuf">${ic('horloge')}${L`Confier pour la nuit`}</button>` : ''}${aVoir(regl().visite) ? `<button class="btn alt" data-a="${aVoir(regl().visite)}">${ic('etoiles')}${regl().visite ? L`Voir les nouveautés` : L`Visite guidée`}</button>` : ''}</div>${PONT ? N.accueil() : ''}${PONT && !o.mod() ? `<h2>${L`IA pour coder`}</h2><div class="wbi">${f()}<button data-a="besoin">${ic('cube')}<span><b>${L`Installer Bob`}</b><em>${L`Gratuit, sur cet appareil`}</em></span></button></div>` : ''}</div>`;
     },
-    relit, ctx, cmdCli, apres: aide.apres, faire: a => FAIRE[a]?.(), vu, vif, montrer, vider, libre, copieSeule, ouvertIci: id => vu() && !!id && proj?.id === id, lancer: (x, b, autre, fil, signal, niveau) => b && regl().sanslocal ? Promise.reject(new Error('Commands are turned off on this computer. Do not ask again.')) : lancer(x, b, autre, fil, signal, niveau), rafraichir, saisie, actions, fichiers() { regl().d = true; vueD = 'fichiers'; montrer(); }, taille: () => peindre(), niveau: (id, c) => accesDe(id, c), accorde, direct: (id, c) => (id ? accesDe(id, c) : accesIci()) !== 'demande', regl, lieux,
+    relit, ctx, cmdCli, apres: aide.apres, faire: a => FAIRE[a]?.(), vu, vif, montrer, vider, libre, copieSeule, ouvertIci: id => vu() && !!id && proj?.id === id, lancer: (x, b, autre, fil, signal, niveau, agent) => b && regl().sanslocal ? Promise.reject(new Error('Commands are turned off on this computer. Do not ask again.')) : lancer(x, b, autre, fil, signal, niveau, agent), rafraichir, saisie, actions, fichiers() { regl().d = true; vueD = 'fichiers'; montrer(); }, taille: () => peindre(), /* les règles d'un agent resserrent l'accès de la personne (regles.js) */ niveau: (id, c) => R.acces(accesDe(id, c), c?.rg, c?.inc), accorde, direct: (id, c) => R.ecritSeul((id ? accesDe(id, c) : accesIci()) !== 'demande', c?.rg), regl, lieux,
     /** Un fichier de la discussion, montré à côté d'elle ; celui que Working Bob ne sait pas montrer s'ouvre avec l'application de l'ordinateur, sur un geste de la personne seulement. */
     async montrer0(id, p, fil, geste) { if (fil && (E.S.conv !== fil || E.S.v !== 'chat')) return; if (visible(p)) return naviguer(await pont('voir', id, p)); if (geste) await pont('ouvrirfichier', id, p); },
     chercher: (q, id) => pont('chercher', id || proj.id, q),

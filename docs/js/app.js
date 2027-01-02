@@ -58,6 +58,10 @@ import { reprendreWb } from './reprendre.js';
 import { BRANCHES, ETATS, brancheDe, dessin, etatDe, finie, nbPr, prCitee, suivrePr } from './signes.js';
 import { avecCitation, copieDe, sousReponse } from './sous-reponse.js';
 import { cartesAccord } from './accord-carte.js';
+import { lancementsWB, vivant } from './agents-lance.js';
+import { ditRegles, interdit, pourCli } from './regles.js';
+import { pageAgents } from './page-agents.js';
+import { fillesWb } from './filles.js';
 import { fileAttente, MAX_ATTENTE, DIT_PREPA, aPreparer, apercuPrepa, peutPartir, remise } from './attente.js';
 import { classeursWb } from './actions-classeurs.js';
 import { DIT_REPARTIR, travauxDe } from './repartir.js';
@@ -93,14 +97,17 @@ const ailleursVif = id => (tenus.get('bob-fil-' + id) || 0) > (cours.has(id) ? 1
 /** La discussion à l'écran répond-elle ? Hors de Working Bob, une réponse n'importe où compte. */
 const busy = () => verrou || (S.v === 'chat' && cours.has(S.conv) ? S.conv : 0);
 const travaille = () => !!verrou || cours.size > 0, occupe = id => cours.has(id);
+/** Celles qui avancent vraiment : un agent qui attend un accord, ou une discussion qui attend celles qu'elle a ouvertes, ne prend la place de personne. */
+const auTravail = () => [...cours.values()].filter(r => r.c?.lan?.e !== 'attend' && !r.filles).length;
 /** Pourquoi une réponse de plus ne peut pas partir avec cette IA, ou '' si elle peut. */
-const plein = x => verrou ? L`Attendez la fin de la réponse.` : cours.size >= ENSEMBLE ? L`${ENSEMBLE} discussions travaillent déjà. Attendez que l’une d’elles finisse.` : x && !x.serveur && !x.cli && [...cours.values()].some(r => !r.x?.serveur && !r.x?.cli) ? L`L’IA de cet appareil répond déjà à une autre discussion. Choisissez une IA en ligne, ou attendez.` : '';
+const plein = x => verrou ? L`Attendez la fin de la réponse.` : auTravail() >= ENSEMBLE ? L`${ENSEMBLE} discussions travaillent déjà. Attendez que l’une d’elles finisse.` : x && !x.serveur && !x.cli && [...cours.values()].some(r => !r.x?.serveur && !r.x?.cli && !r.filles && r.c?.lan?.e !== 'attend') ? L`L’IA de cet appareil répond déjà à une autre discussion. Choisissez une IA en ligne, ou attendez.` : '';
 /** Un morceau de l'écran d'une discussion, même quand plusieurs sont côte à côte. */
 const zoneDe = (id, s) => S.v === 'chat' ? document.querySelector(`[data-fil="${id}"] ${s}`) : null;
 const suivants = fileAttente();   // messages écrits pendant que Bob répond, envoyés ensuite un par un (attente.js)
 // Sans réglage choisi, un message envoyé trop tôt attend son tour.
 const relance = () => S.at?.relance === 'file' ? '' : S.at?.relance || '', titreAtt = e => e.t.slice(0, 80) + (e.p ? (e.t ? ' · ' : '') + e.p.nom : '');
 let carteAcc = { vue: () => '', placer() {} };   // demandes d'accord de l'ordinateur, posées plus bas (accord-carte.js)
+let lans = null, pagA = null, FI = null, bientotAgents = 0;   // les lancements d'agents (agents-lance.js)
 let devance = 0;   // « Arrêter Bob et envoyer » : la discussion dont la file ne se met pas en pause
 let brouillon = '', piece = null, appli = null, surWeb = false;                 // message en préparation : { nom, texte | image }
 let q = '', ms = '', mf = '', tt, panneau, retour = false;
@@ -304,7 +311,7 @@ const pris = () => { const v = dehors.etat().lims || {}; return ['claude', 'code
 const anneau = () => { const l = pris(), x = l.filter(y => y[2]).sort((a, b) => b[1] - a[1]), n = l.length, r = n < 2 ? [8.5] : [10, 6.8], arc = (r, p, c) => `<circle cx="12" cy="12" r="${r}" opacity=".13"/>${p ? `<circle class="v ${c}" cx="12" cy="12" r="${r}" pathLength="100" stroke-dasharray="${Math.max(.5, p * .9 - 3)} 100"/>` : ''}`; return x.length ? [`<svg class="i ann${x[0][1] >= 90 ? ' plein' : ''}" viewBox="0 0 24 24" aria-hidden="true">${l.map((y, k) => arc(r[k], y[1], 'a' + (y[0] === 'Codex' ? 2 : 1))).join('')}</svg>`, L`Utilisation : ${x[0][1]} % de la limite de ${x[0][0]}` + x.slice(1).map(y => ` · ${y[0]} ${y[1]} %`).join('')] : [ic('jauge'), L`Utilisation`]; };
 const quatre = icones => [['go:prs', 'demande', L`Pull requests`, S.v === 'prs', 'prs'], ['go:tickets', 'ticket', L`Tickets`, S.v === 'tickets', 'tickets'], ['go:usage', 'jauge', L`Utilisation`, S.v === 'usage', 'usage'], ['go:par', 'gear', L`Paramètres`, S.v === 'par' || S.v === 'rg']].filter(x => !sansNav(x[4])).map(([a, i, n, la]) => { const [d, t] = i === 'jauge' && icones ? anneau() : [ic(i), n]; return `<button data-a="${a}" ${icones ? `aria-label="${t}" title="${t}" ` : ''}${la ? 'aria-current="page"' : ''}>${d}${icones ? '' : `<span>${n}</span>`}</button>`; }).join('');
 // Une de ces pages est ouverte : un seul bouton « Retour » prend leur place (demande du propriétaire).
-const basWb = icones => { const p = enRg() || ['prs', 'tickets', 'usage'].includes(S.v); return `<div class="pied bas0${icones && !p ? ' rangee' : ''}">${p ? `<button class="basr" data-a="${enRg() ? 'rgferme' : 'ecran:-1'}">${ic('back')}<span>${L`Retour`}</span></button>` : quatre(icones)}</div>`; };
+const basWb = icones => { const p = enRg() || ['prs', 'tickets', 'usage', 'agents'].includes(S.v); return `<div class="pied bas0${icones && !p ? ' rangee' : ''}">${p ? `<button class="basr" data-a="${enRg() ? 'rgferme' : 'ecran:-1'}">${ic('back')}<span>${L`Retour`}</span></button>` : quatre(icones)}</div>`; };
 /** Les logos d'une session : sa branche à gauche du nom, son état à droite (signes.js). */
 const bloques = [], reprises = new Map();   // bloques : les discussions arrêtées sur une question (0 : on ne sait pas laquelle)
 const etatFil = c => etatDe(c, { occupe: occupe(c.id) ? c.id : 0, bloque: bloques.includes(c.id) || bloques.includes(0), reprises, file: relais?.enFile() });
@@ -317,7 +324,7 @@ const peindreFils = () => { const z = document.querySelector('nav.side .thr'); i
 const attendre = async (p, id = 0) => { bloques.push(id); peindreFils(); try { return await p; } finally { bloques.splice(bloques.indexOf(id), 1); peindreFils(); } };
 const enHaut = ferme => barreH.gauche(S, { local: true, ferme });
 const tete = () => `<div class="tete">${barreH.unie() ? enHaut() : `${enseigne()}<button data-a="replier" aria-label="${L`Masquer le menu`}" title="${L`Masquer le menu`}">${ic('pan')}</button>`}</div>`;
-const coteWb = () => `<nav class="side" aria-label="${L`Menu`}">${tete()}<div class="find">${ic('loupe')}<input id="q" type="search" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher une discussion`}" value="${esc(q)}">${cls.bouton()}${sansNav('home') ? '' : ((k, col) => `<button data-a="${k ? 'clsneuve:' + k.u : col ? 'clscolneuve:' + encodeURIComponent(col) : 'go:home'}" aria-label="${k || col ? L`Nouvelle discussion dans ${esc(k ? k.n : col)}` : L`Nouvelle discussion`}" title="${k || col ? L`Nouvelle discussion dans ${esc(k ? k.n : col)}` : L`Nouvelle discussion`}" ${actif('home')}>${ic('pen')}</button>`)(cls.seul(), cls.colVue())}</div><div class="clhaut">${cls.enTete(tousWb())}<button data-a="agents">${ic('horloge')}<span>${L`Agents`}</span></button></div><div class="thr">${fils()}</div><div class="clbas">${basFils()}</div>${basWb(true)}</nav>`;
+const coteWb = () => `<nav class="side" aria-label="${L`Menu`}">${tete()}<div class="find">${ic('loupe')}<input id="q" type="search" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher une discussion`}" value="${esc(q)}">${cls.bouton()}${sansNav('home') ? '' : ((k, col) => `<button data-a="${k ? 'clsneuve:' + k.u : col ? 'clscolneuve:' + encodeURIComponent(col) : 'go:home'}" aria-label="${k || col ? L`Nouvelle discussion dans ${esc(k ? k.n : col)}` : L`Nouvelle discussion`}" title="${k || col ? L`Nouvelle discussion dans ${esc(k ? k.n : col)}` : L`Nouvelle discussion`}" ${actif('home')}>${ic('pen')}</button>`)(cls.seul(), cls.colVue())}</div><div class="clhaut">${cls.enTete(tousWb())}<button data-a="agents" ${actif('agents')}>${ic('horloge')}<span>${L`Agents`}</span></button></div><div class="thr">${fils()}</div><div class="clbas">${basFils()}</div>${basWb(true)}</nav>`;
 /** Les discussions du menu de Working Bob, de la plus ancienne à la plus récente : ni archivées, ni reportées, sauf dans une recherche. */
 const tousWb = () => S.chats.filter(c => c.who === S.cur && c.a === 'code' && c.ms.length && (q || !rangee(c, S.at || {}) && !reportee(c) && !cls.dort(c)));
 /** Les archivées, du menu ou des paramètres : la même liste. */
@@ -429,8 +436,8 @@ const planRecu = (c, g, op) => {
   const cur = l => etapesPlan(l).find(x => x[1] === 'c')?.[0] || '', av = g.pl || c.ms.findLast(x => !x.me && x !== g && x.pl)?.pl || [], l = avancer(av, op);
   if (cur(l) !== cur(g.pl) || !g.plt) g.plt = Date.now(); g.pl = l; majPlan(c);
 };
-const ETAPES = () => ({ liste: L`Regarde`, lu: L`Lit le fichier`, cherche: L`Cherche`, ecrit: L`Modifie`, retire: L`Supprime`, lance: L`Lance`, page: L`Essaie`, fil: L`Discussion :`, app: L`Utilise`, pense: '' });
-const ICO = { liste: 'projet', lu: 'doc', cherche: 'loupe', ecrit: 'pen', retire: 'x', lance: 'code', page: 'globe', fil: 'chat', app: 'cube', pense: 'ai' };
+const ETAPES = () => ({ liste: L`Regarde`, lu: L`Lit le fichier`, cherche: L`Cherche`, ecrit: L`Modifie`, retire: L`Supprime`, lance: L`Lance`, page: L`Essaie`, fil: L`Discussion :`, confie: L`Confie`, app: L`Utilise`, pense: '' });
+const ICO = { liste: 'projet', lu: 'doc', cherche: 'loupe', ecrit: 'pen', retire: 'x', lance: 'code', page: 'globe', fil: 'chat', confie: 'chat', app: 'cube', pense: 'ai' };
 const etapesVues = (g, vif) => {
   if (!g.et?.length) return '';
   const m = S.at?.etapes, l = vif ? g.et.slice(-6) : m === 'rate' ? g.et.filter(x => x[2]) : g.et; if (!l.length) return '';
@@ -455,12 +462,14 @@ const prisCtx = c => { const x = ctxDe(c); return x?.max > 0 ? (x.sy + x.dis + x
 const btnCompact = c => !S.at?.compact && ctxDe(c) && c.ms.length > 2 && (c.res?.n || 0) < c.ms.length && !occupe(c.id) ? `<button data-a="compacter" title="${L`Résumer la discussion pour faire de la place`}">${ic('reduire')}${L`Compacter`}</button>` : '';
 const jaugeCtx = c => { const x = ctxDe(c), t = x && x.sy + x.dis + x.fic; if (x && S.at?.reste) { const r = Math.max(0, 100 - Math.round(t / x.max * 100)); return `<button data-a="contexte" title="${L`Contexte restant`}"><i class="rnd" style="--v:${r}"></i>${L`${r} % restants`}</button>`; } return x ? `<button data-a="contexte" title="${L`Contexte`}"><i class="rnd" style="--v:${Math.min(100, t / x.max * 100)}"></i>${t >= x.max ? L`Plein` : (t / x.max < .01 ? '< 1' : Math.round(t / x.max * 100)) + ' %'}</button>` : ''; };
 const photosDe = g => g.ims?.length ? `<div class="phs">${g.ims.filter(x => images.has(x[0])).map(([k, t]) => `<figure><button data-a="voirim:${k}" aria-label="${L`Agrandir l’image`}"><img src="${images.get(k).url}" alt="${esc(t)}"></button>${t ? `<figcaption>${esc(t)}</figcaption>` : ''}</figure>`).join('')}</div>` : '';
+/** Ce qu'un agent a reçu en plus de sa demande, et que la personne peut lire. */
+const recuVu = g => `<details class="prepa recu"><summary>${ic('doc')}${g.don ? L`Ce que l’agent a reçu` : L`Les étapes déjà faites, données à l’IA`}</summary><pre>${esc([g.don, g.dj].filter(Boolean).join('\n\n'))}</pre></details>`;
 const bulle = (c, g, i) => {
-  if (g.me) return `${autrui(g) ? `<p class="soft defil">${ic('chat')}${esc(g.par)}</p>` : ''}${sr.vue(g)}${g.de ? `<p class="soft defil">${ic('chat')}<button data-a="open:${+g.de}">${g.rep ? L`Réponse de « ${esc(g.dt || '?')} »` : L`Message de « ${esc(g.dt || '?')} »`}</button></p>` : ''}${g.im ? [g.im, ...g.imgs || []].filter(k => images.has(k)).map(k => `<img class="ph" src="${images.get(k).url}" alt="${L`Votre photo`}">`).join('') : ''}<div class="wrap"><div class="me">${g.f ? `${esc(g.f)}\n` : ''}${esc(voile(g.t))}</div>${occupe(c.id) ? '' : atl.relit.bouton(g, i)}</div>${g.pp ? `<details class="prepa"><summary>${ic('ok')}${g.ppm ? L`Préparé par ${esc(g.ppm)} pendant l’attente` : L`Préparé pendant l’attente`}</summary><div class="ai">${md(g.pp, c)}</div></details>` : ''}${i === c.ms.length - 1 && !occupe(c.id) && !ailleursVif(c.id) ? `<div class="tools"><button data-a="refaire">${L`Réessayer`}</button></div>` : ''}`;
+  if (g.me) return `${g.fi ? FI.origine(c) : ''}${g.don || g.dj ? recuVu(g) : ''}${autrui(g) ? `<p class="soft defil">${ic('chat')}${esc(g.par)}</p>` : ''}${sr.vue(g)}${g.de ? `<p class="soft defil">${ic('chat')}<button data-a="open:${+g.de}">${g.rep ? L`Réponse de « ${esc(g.dt || '?')} »` : L`Message de « ${esc(g.dt || '?')} »`}</button></p>` : ''}${g.im ? [g.im, ...g.imgs || []].filter(k => images.has(k)).map(k => `<img class="ph" src="${images.get(k).url}" alt="${L`Votre photo`}">`).join('') : ''}<div class="wrap"><div class="me">${g.f ? `${esc(g.f)}\n` : ''}${esc(voile(g.t))}</div>${occupe(c.id) ? '' : atl.relit.bouton(g, i)}</div>${g.pp ? `<details class="prepa"><summary>${ic('ok')}${g.ppm ? L`Préparé par ${esc(g.ppm)} pendant l’attente` : L`Préparé pendant l’attente`}</summary><div class="ai">${md(g.pp, c)}</div></details>` : ''}${i === c.ms.length - 1 && !occupe(c.id) && !ailleursVif(c.id) ? `<div class="tools"><button data-a="refaire">${L`Réessayer`}</button></div>` : ''}`;
   const der = i === c.ms.length - 1, r = der && cours.get(c.id), vif = !!r, long = r?.long ? `<p class="soft" id="long" role="status">${L`C’est long. Vous pouvez attendre encore, ou arrêter et réessayer.`}</p>` : '';
   // Réponse coupée (arrêt, panne, page fermée) : son début reste, marqué, avec de quoi la reprendre. Si elle s'écrit dans une autre fenêtre, rien n'est dit.
   const coupee = !vif && g.nf && !g.e && !ailleursVif(c.id), marque = coupee ? `<p class="soft coupee">${L`Réponse interrompue.`}${g.pq ? ' ' + esc(g.pq) : ''}</p>` : '';
-  if (vif) return `<div class="ai" id="vif">${!c.gh ? vifCode(g, r) : c.gh && /```/.test(g.t) ? '' : md(sansAgents(g.t))}</div>${ligneFait(g, r)}${long}`;
+  if (vif) return `<div class="ai" id="vif">${!c.gh ? vifCode(g, r) : c.gh && /```/.test(g.t) ? '' : md(sansAgents(g.t))}</div>${FI.vue(g)}${ligneFait(g, r)}${long}`;
   if (vif) return `<div class="say1" role="status">${histoire(c) ? '' : bob('think')}<span id="etat">${esc(r.etat)}</span></div><div class="ai" id="vif">${!c.gh ? vifCode(g, r) : c.gh && /```/.test(g.t) ? '' : etapesVues(g, 1) + md(g.t)}</div>${long}`;
   const code = g.v !== undefined && c.vs[g.v];
   // Le reste (plus simple, plus court, suites) passe dans « Plus… ». Pour une arnaque, les suites restent visibles : elles pressent.
@@ -469,7 +478,7 @@ const bulle = (c, g, i) => {
   const ra = S.at || {}, difs = (g.gh || []).map(f => { const d = difVue(f.l, ra); return `<details class="dif"${ra.difouvert ? ' open' : ''}><summary>${esc(f.p)} <small>${f.n ? L`Nouveau` : f.r ? L`Retiré` : `+${d.plus} −${d.moins}`}</small></summary>${d.h}</details>`; }).join('');
   // Un bouton pour tous les dossiers de l'ordinateur, un par projet GitHub.
   const pj = der && !busy() ? tousGh(c.gh) : [], att = pj.filter(p => Object.keys(p.ch || {}).length), enreg = att.length ? `<div class="enreg">${att.some(p => p.local) ? btn('atecrit', L`Écrire dans les fichiers`) : ''}${att.filter(p => !p.local).map(p => btn('ghenv' + (pj.length > 1 ? ':' + pj.indexOf(p) : ''), L`Enregistrer sur GitHub` + (pj.length > 1 ? ' · ' + esc(p.d.split('/').at(-1)) : ''))).join('')}${btn('relire', L`Passage par passage`, 'alt')}${btn('ghannule', L`Tout annuler`, 'alt')}</div>` : pj.some(p => p.local && p.av) ? `<div class="enreg">${btn('relire', L`Passage par passage`, 'alt')}${btn('atretour', L`Revenir en arrière`, 'alt')}</div>` : '';
-  return `${g.au?.rel && !g.e ? `<p class="soft rel">${L`${esc(g.au.rel)} ne répondait pas : ${esc(g.m)} a répondu.`}</p>` : ''}${g.lu?.length ? `<p class="soft">${L`Fichiers lus : ${g.lu.map(esc).join(', ')}`}</p>` : ''}${g.o?.length ? `<p class="soft">${g.o.map(esc).join(`<br>`)}</p>` : ''}${g.r ? `<p class="soft">${L`Recherche : « ${esc(g.r.q)} »`}</p>` : ''}${etapesVues(g)}<div class="ai${g.e ? ' err' : ''}">${renvois(mdFini(g.t), g.r?.s)}</div>${marque}${photosDe(g)}${g.fi ? fichiersVus(g.fi, i) : ''}${g.lot ? conc.carte(g) : ''}${g.ag ? atl.ctx?.agents.vue(g, i) || '' : ''}${difs}${g.r?.s ? `<div class="srcs" aria-label="${L`Sources`}">${g.r.s.map((x, i) => `<a href="${esc(x.u)}" target="_blank" rel="noopener noreferrer" title="${esc(x.t || '')}"><b>${i + 1}</b>${esc(x.h)}</a>`).join('')}</div>` : ''}${code ? apercu(c, g.v) : ''}${code ? `<details class="dif"><summary>${L`Voir le code`}</summary><pre>${esc(code.h)}</pre></details>` : ''}<div class="tools${!g.e ? ' gestes' : ''}">${!g.e ? sr.gestes(c, g, i) + (atl ? atl.ctx.skills.vueReponse(g, i) : '') : ''}${g.e ? der ? `<button data-a="refaire">${L`Réessayer`}</button>` : '' : coupee && der ? `<button data-a="continuer">${L`Continuer`}</button><button data-a="refaire">${L`Réessayer`}</button>` : code ? `<button data-a="grand:${g.v}">${ic('big')}${L`Agrandir`}</button><button data-a="garder:${g.v}">${ic('down')}${L`Télécharger`}</button>${plus}` : plus}${autoVue(c, g)}${consoVue(c, g)}</div>${sr.origine(c, i)}${enreg}${der && !busy() && !g.e && c.ms[i - 1]?.plan === 1 ? relais.plan(g) : ''}${g.tr?.length ? cls.travaux(c, g, i) : ''}${der && !busy() ? allegee(g) : ''}`;
+  return `${g.au?.rel && !g.e ? `<p class="soft rel">${L`${esc(g.au.rel)} ne répondait pas : ${esc(g.m)} a répondu.`}</p>` : ''}${g.lu?.length ? `<p class="soft">${L`Fichiers lus : ${g.lu.map(esc).join(', ')}`}</p>` : ''}${g.o?.length ? `<p class="soft">${g.o.map(esc).join(`<br>`)}</p>` : ''}${g.r ? `<p class="soft">${L`Recherche : « ${esc(g.r.q)} »`}</p>` : ''}${etapesVues(g)}<div class="ai${g.e ? ' err' : ''}">${renvois(mdFini(g.t), g.r?.s)}</div>${marque}${FI.vue(g)}${photosDe(g)}${g.fic ? fichiersVus(g.fic, i) : ''}${g.lot ? conc.carte(g) : ''}${g.ag ? atl.ctx?.agents.vue(g, i) || '' : ''}${difs}${g.r?.s ? `<div class="srcs" aria-label="${L`Sources`}">${g.r.s.map((x, i) => `<a href="${esc(x.u)}" target="_blank" rel="noopener noreferrer" title="${esc(x.t || '')}"><b>${i + 1}</b>${esc(x.h)}</a>`).join('')}</div>` : ''}${code ? apercu(c, g.v) : ''}${code ? `<details class="dif"><summary>${L`Voir le code`}</summary><pre>${esc(code.h)}</pre></details>` : ''}<div class="tools${!g.e ? ' gestes' : ''}">${!g.e ? sr.gestes(c, g, i) + (atl ? atl.ctx.skills.vueReponse(g, i) : '') : ''}${g.e ? der ? `<button data-a="refaire">${L`Réessayer`}</button>` : '' : coupee && der ? `<button data-a="continuer">${L`Continuer`}</button><button data-a="refaire">${L`Réessayer`}</button>` : code ? `<button data-a="grand:${g.v}">${ic('big')}${L`Agrandir`}</button><button data-a="garder:${g.v}">${ic('down')}${L`Télécharger`}</button>${plus}` : plus}${autoVue(c, g)}${consoVue(c, g)}</div>${sr.origine(c, i)}${enreg}${der && !busy() && !g.e && c.ms[i - 1]?.plan === 1 ? relais.plan(g) : ''}${g.tr?.length ? cls.travaux(c, g, i) : ''}${der && !busy() ? allegee(g) : ''}`;
 };
 /** Ce que « Plus… » propose sous la dernière réponse : [action, texte]. */
 const autres = (c, g, i) => i !== c.ms.length - 1 || busy() ? [] : [
@@ -522,6 +531,7 @@ const V = {
   home() {
     return ouverture();
   },
+  agents: () => pagA ? pagA.vue() : ouverture(),
   usage: () => R.usage(),   // sa propre page ; les paramètres ont la même rubrique
   prs: () => sgh.page('prs', (pc() ? ouvreur() : '') + retourP()), tickets: () => sgh.page('tickets', (pc() ? ouvreur() : '') + retourP()),
   cx() {
@@ -615,7 +625,7 @@ const draw = garde => {
   const seul = S.v === 'cnx', rep = S.replie || atl.large(), n = !seul && !['chat', 'pers'].includes(S.v) && !enRg(), sd = pc() && !seul, haut = garde && $('.sc')?.scrollTop, foc = garde && document.activeElement?.id === 'say', places = garde ? tuiles.places() : new Map(), rubH = $('.rwn > div')?.scrollTop;
   $('#app').className = sd ? 'pc' + (aPan() ? ' p' : '') + (rep ? ' r' : '') : n ? 'nav' : '';
   if (S.v === 'chat' && conv()?.nv) delete conv().nv;   // ouverte, donc lue : avant de peindre le menu
-  const h = (sd ? rep ? '' : cote() + tailles.bord('menu') : n ? barre() : '') + V[S.v]() + (aPan() ? pan() + tailles.bord('details') : ''), ici = [S.v, S.conv, S.clo, S.clg, S.rg, S.step, S.cur, cn.code].join();
+  const h = (sd ? rep ? '' : cote() + tailles.bord('menu') : n ? barre() : '') + V[S.v]() + (aPan() ? pan() + tailles.bord('details') : ''), ici = [S.v, S.v === 'agents' && pagA ? pagA.cle() : '', S.conv, S.clo, S.clg, S.rg, S.step, S.cur, cn.code].join();
   // Même écran : on raccorde. Autre écran : on repart de zéro.
   if (garde && ici === vue && $('#app').firstChild) { const t = document.createElement('template'); t.innerHTML = h; enfants($('#app'), t.content); }
   else $('#app').innerHTML = h;
@@ -746,7 +756,9 @@ const consigne = c => {
 };
 /** Les règles écrites dans le projet pour les IA (AGENTS.md, CLAUDE.md…). Une petite IA n'en lit que le début. */
 const regles = async (c, depot, e, signal, x = mod()) => { if (S.at?.sansregles) return ''; const r = await reglesDuDepot(e.tous, p => depot.contenu({ ...c.gh, ch: {} }, e, p, signal), Math.min(12000, Math.round(ctx(x) * .4))); return r && '\n\n' + r; };
-const ditPlan = d => d.plan === 'r' ? DIT_REPARTIR(cls.noms(conv_(d))) : d.plan === 'q' ? DIT_QUESTION : d.plan === 'p' ? DIT_PREPA : DIT_PLAN;
+/** Un agent essayé avant d'être enregistré. */
+const DIT_ESSAI = 'Trial run. The person is trying the settings of an agent before saving them, to read what it would answer. Here nothing is changed and no command is run: the app refuses it. Reading and searching work. Say what you find, and for what would be changed or run, say what it would be.';
+const ditPlan = d => d.plan === 'r' ? DIT_REPARTIR(cls.noms(conv_(d))) : d.plan === 'q' ? DIT_QUESTION : d.plan === 'p' ? d.es ? DIT_ESSAI : DIT_PREPA : DIT_PLAN;
 const conv_ = d => S.chats.find(c => c.ms.includes(d));
 /** Prépare une demande sur un projet GitHub : les fichiers utiles, puis la question. */
 const lireProjet = async (c, g, d, signal, x = mod()) => {
@@ -760,34 +772,39 @@ const lireProjet = async (c, g, d, signal, x = mod()) => {
   g.lu = f.map(x => x.p);
   // Trop long pour être réécrit en entier : seulement les passages à changer.
   const morceaux = f.some(x => x.coupe) || f.reduce((n, x) => Math.max(n, x.h.length), 0) > max * 2.2;
-  return { e, max, coupes: f.filter(x => x.coupe).map(x => x.p), liste: [{ role: 'system', content: s + '\n\n' + (d.plan ? ditPlan(d) : morceaux ? L`Un fichier se modifie ainsi : une ligne « FILE: chemin/du/fichier », puis un bloc de code avec seulement les passages à changer, chacun sous cette forme exacte :\n<<<<<<< AVANT\nles lignes actuelles, copiées à l’identique\n=======\nles nouvelles lignes\n>>>>>>> APRES` : L`Un fichier se modifie ou se crée ainsi : une ligne « FILE: chemin/du/fichier », puis le fichier entier dans un bloc de code. Le fichier est remplacé tel quel.`) }, ...avant, { role: 'user', content: `${L`Fichiers du dépôt ${c.gh.d} :`}\n${noms || '-'}\n\n${montrer(f)}${doc}\n\n${ouvert(c)}${L`Demande :`} ${d.t}${ph(d).note}`, ims: ph(d).ims }] };
+  return { e, max, coupes: f.filter(x => x.coupe).map(x => x.p), liste: [{ role: 'system', content: s + '\n\n' + (d.plan ? ditPlan(d) : interdit(c.rg, 'ecrire') ? ditRegles(c.rg, c.inc).trim() : morceaux ? L`Un fichier se modifie ainsi : une ligne « FILE: chemin/du/fichier », puis un bloc de code avec seulement les passages à changer, chacun sous cette forme exacte :\n<<<<<<< AVANT\nles lignes actuelles, copiées à l’identique\n=======\nles nouvelles lignes\n>>>>>>> APRES` : L`Un fichier se modifie ou se crée ainsi : une ligne « FILE: chemin/du/fichier », puis le fichier entier dans un bloc de code. Le fichier est remplacé tel quel.`) }, ...avant, { role: 'user', content: `${L`Fichiers du dépôt ${c.gh.d} :`}\n${noms || '-'}\n\n${montrer(f)}${doc}\n\n${ouvert(c)}${L`Demande :`} ${d.t}${ph(d).note}`, ims: ph(d).ims }] };
 };
 // Ce que la personne regarde dans l'éditeur.
 const ouvert = c => { const o = S.v === 'chat' && S.conv === c.id && atl.contexte(); return !o ? '' : `${L`Fichier ouvert à l’écran : ${o.p}`}${o.sel ? `\n${L`Lignes ${o.a} à ${o.b}, choisies par la personne :`}\n\`\`\`\n${o.sel}\n\`\`\`` : ''}\n\n`; };
 /** Une image prise par l'IA pendant son travail : gardée avec la réponse, montrée à la personne. */
 const garderPhoto = (g, r) => { if ((g.ims ||= []).length >= 12) return; const k = 'i' + nid(); photo(k, r.im); stock.poserImage(k, r.im); g.ims.push([k, r.lg || '']); };
+/** Ce que l'ordinateur doit savoir d'un agent pour juger ses commandes : ses règles, et si un accord d'avant la fermeture se repose. Rien pour une discussion ordinaire. */
+const reglesPc = c => c.rg || c.par || vivant(c) ? { regles: c.rg || null, ...c.lan?.reposer ? { reposer: 1 } : {} } : null;
 /** Projet confié à une IA branchée : elle ouvre les fichiers elle-même, et chaque geste se voit. */
 const agir = async (c, g, d, liste, base, cite = '') => {
-  const loc = c.gh.local, etape = (k, x) => { (g.et ||= []).push([k, String(x).slice(0, 200)]); base.dire(k, x); }, libre = !d.de && !d.plan && !c.lot?.seul; let e0;   // la demande d’une autre discussion n’écrit jamais toute seule, ni une IA parmi plusieurs sans copie à elle
-  const outilsDe = async (p, nom) => { const l = p.local, depot = l ? dossier : github, ici = l; const e = await depot.etat(p, base.signal); if (!nom) e0 = e; return outilsCode({ depot, gh: p, e, direct: l && libre && atl.direct(ici, c), lancer: l && !c.lot?.seul && (x => atl.lancer(x, 1, ici, c.id, base.signal, libre ? atl.niveau(ici, c) : 'demande')), chercher: l && (x => atl.chercher(x, ici)), ecrit: async f => { await atl.rafraichir(); if (l && atl.ouvertIci(l)) atl.vif(f); }, etape: (k, x) => etape(k, nom ? `@${nom} ${x}` : x) }); };
-  const permis = d.plan ? l => l.filter(x => /^(lister|lire|chercher)$/.test(x.nom)) : l => l, etapesIa = !d.plan && !d.de && !c.prepa;
+  const loc = c.gh.local, etape = (k, x) => { (g.et ||= []).push([k, String(x).slice(0, 200)]); base.dire(k, x); }, libre = !d.de && !d.plan && !c.lot?.seul, confie = FI.peut(c, d); let e0;   // la demande d’une autre discussion n’écrit jamais toute seule, ni une IA parmi plusieurs sans copie à elle
+  const outilsDe = async (p, nom) => { const l = p.local, depot = l ? dossier : github, ici = l; const e = await depot.etat(p, base.signal); if (!nom) e0 = e; return outilsCode({ depot, gh: p, e, direct: l && libre && atl.direct(ici, c), lancer: l && !c.lot?.seul && (x => atl.lancer(x, 1, ici, c.id, base.signal, libre ? atl.niveau(ici, c) : 'demande', reglesPc(c))), chercher: l && (x => atl.chercher(x, ici)), ecrit: async f => { await atl.rafraichir(); if (l && atl.ouvertIci(l)) atl.vif(f); }, etape: (k, x) => etape(k, nom ? `@${nom} ${x}` : x) }); };
+  const permis = d.plan ? l => l.filter(x => /^(lister|lire|chercher)$/.test(x.nom)) : l => l.filter(x => !interdit(c.rg, x.nom)), etapesIa = !d.plan && !d.de && !c.prepa;
   const autres = []; for (const [nom, p] of surnoms(c.gh)) autres.push({ nom, t: await outilsDe(p, nom) });
   const seul = await outilsDe(c.gh), t = autres.length ? reunir(seul, autres) : seul, plus = libre && atl.outils ? atl.outils.outilsIa(etape, c.id) : null, fil = relais.visibles(c, base.modele).length ? relais.outil(c, base.modele, etape) : null;
   const sup0 = await atl.ctx.outils(c, c.gh, loc ? dossier : github, e0, etape, base.signal, { t: d.t, prises: g.sk, lue: x => { if (!g.sk?.some(y => y.k === x.cle)) (g.sk ||= []).push({ k: x.cle, n: x.nom, a: 2 }); } }), ref = cls.outils(c, etape); if (sup0) liste[0].content += sup0.dit; if (ref) liste[0].content += ref.dit;
   const sup = sup0 && ref ? { outils: [...sup0.outils, ...ref.outils], sait: n => sup0.sait(n) || ref.sait(n), executer: (n, q) => (ref.sait(n) ? ref : sup0).executer(n, q) } : sup0 || ref;
   if (autres.length) liste[0].content += '\n\n' + DIT_DEPOTS(surnoms(c.gh));
+  const quoi = (n, q) => [{ lister: 'liste', lire: 'lu', chercher: 'cherche', chercher_sens: 'cherche', relations: 'cherche', documentation: 'cherche', competence: 'lu', classeur_fichier: 'lu', lancer: 'lance', confier: 'confie' }[n] || (/^(page|appareil)_/.test(n) ? 'page' : /^discussion/.test(n) ? 'fil' : 'ecrit'), (n === 'confier' ? (Array.isArray(q.travaux) ? q.travaux : []).map(x => x?.titre).join(', ') : String(q.chemin || q.commande || q.texte || q.adresse || n)).slice(0, 200)];
   /** Une étape qui échoue le garde écrit : la personne peut ne voir que celles-là. */
   const executer = async (n, q) => {
-    const a = g.et?.length || 0, rate = () => { const e = g.et?.length > a ? g.et.at(-1) : null; if (e) e[2] = 1; else (g.et ||= []).push([{ lister: 'liste', lire: 'lu', chercher: 'cherche', chercher_sens: 'cherche', relations: 'cherche', documentation: 'cherche', competence: 'lu', classeur_fichier: 'lu', lancer: 'lance' }[n] || (/^(page|appareil)_/.test(n) ? 'page' : /^discussion/.test(n) ? 'fil' : 'ecrit'), String(q.chemin || q.commande || q.texte || q.adresse || n).slice(0, 200), 1]); };
+    const a = g.et?.length || 0, rate = () => { const e = g.et?.length > a ? g.et.at(-1) : null; if (e) e[2] = 1; else (g.et ||= []).push([...quoi(n, q), 1]); };
     if (n === OUTIL_ETAPES.nom && etapesIa) { planRecu(c, g, ['tout', q.etapes]); return 'Shown to the person.'; }
     if (d.plan && !/^(lister|lire|chercher|relations|documentation|competence|classeur|discussion)/.test(n)) return 'Read-only mode: nothing can be changed or run now.';
-    try { const r = await (fil && /^discussion/.test(n) ? fil(n, q) : sup?.sait(n) ? sup.executer(n, q) : plus?.sait(n) ? plus.executer(n, q) : t.executer(n, q)); if (r?.im) garderPhoto(g, r); if (n === 'lancer' && /^(Warning.*\n)?Exit code (?!0\n)/.test(r)) rate(); return r; } catch (e) { if (e.name !== 'AbortError') rate(); throw e; }
+    if (n === 'confier') { if (!confie) return 'Other discussions cannot be opened from here.'; etape('confie', quoi(n, q)[1]); return lans.etape(c, ...quoi(n, q), e => FI.confier(c, g, q, { signal: base.signal, etape: e })); }
+    if (interdit(c.rg, n)) { rate(); return 'The person set this agent to never do this: refused by the app. Do not try another way.'; }
+    try { const r = await lans.etape(c, ...quoi(n, q), () => fil && /^discussion/.test(n) ? fil(n, q) : sup?.sait(n) ? sup.executer(n, q) : plus?.sait(n) ? plus.executer(n, q) : t.executer(n, q), { lit: /^(lister|lire|chercher|relations|documentation|competence|classeur|page_lire|page_photo)/.test(n) }); if (r?.im) garderPhoto(g, r); if (n === 'lancer' && /^(Warning.*\n)?Exit code (?!0\n)/.test(r)) rate(); return r; } catch (e) { if (e.name !== 'AbortError') rate(); throw e; }
   };
-  liste[0].content += await regles(c, loc ? dossier : github, e0, base.signal);
+  liste[0].content += await regles(c, loc ? dossier : github, e0, base.signal) + ditRegles(c.rg, c.inc);
   liste[0].content += '\n\n' + (d.plan ? ditPlan(d) : L`Des outils permettent de lire et de modifier le dépôt ${c.gh.d}.`);
   liste.at(-1).content = ouvert(c) + (d.d ? `${L`Document « ${d.f} » :`}\n${d.d}\n\n` : '') + texteDe(d) + (liste.at(-1).note || '') + cite;
   const avant = tousGh(c.gh).map(p => [p, { ...p.ch }]);
-  try { return await moteur.repondre({ ...base, messages: liste, max: 60000, outils: [...permis(t.outils), ...sup?.outils || [], ...plus?.outils || [], ...fil ? OUTILS_FILS : [], ...etapesIa ? [OUTIL_ETAPES] : []], executer }); }
+  try { return await moteur.repondre({ ...base, messages: liste, max: 60000, outils: [...permis(t.outils), ...sup?.outils || [], ...(plus?.outils || []).filter(x => !interdit(c.rg, x.nom)), ...fil ? OUTILS_FILS : [], ...confie ? [FI.outil] : [], ...etapesIa ? [OUTIL_ETAPES] : []], executer }); }
   finally { const l = await t.bilan().catch(() => []); if (l.length) { g.gh = l; g.q = d.t.slice(0, 100); if (loc && libre && atl.direct(loc, c)) g.fait = 1; } else for (const [p, ch] of avant) if (!Object.keys(p.ch).length) p.ch = ch; }
 };
 /** Range les fichiers écrits par l'IA dans les modifications en attente. Rien ne part sur GitHub ici. */
@@ -831,7 +848,7 @@ const aPhoto = c => c.ms.slice(-20).some(g => g.me && g.im && images.has(g.im));
 const avecDoc = g => g.d ? `${L`${texteDe(g)}\n\nDocument « ${g.f} » :\n`}${g.d}` : texteDe(g);
 /** Le message tel que l'IA le reçoit : celui d'une autre discussion dit d'où il vient. */
 const autrui = g => g.me && g.par && g.par !== me().n;   // dans une discussion partagée : écrit par quelqu'un d'autre
-const texteDe = g => g.de ? recuDe(S.chats.find(x => x.id === g.de) || { t: g.dt }, g) : (autrui(g) ? `(Written by ${g.par}, another person of this shared workspace, not by the person you are talking to.)\n` : '') + avecCitation(g) + remise(g.pp);
+const texteDe = g => g.de ? recuDe(S.chats.find(x => x.id === g.de) || { t: g.dt }, g) : (autrui(g) ? `(Written by ${g.par}, another person of this shared workspace, not by the person you are talking to.)\n` : '') + avecCitation(g) + remise(g.pp) + (g.don ? '\n\n' + g.don : '') + (g.dj ? '\n\n' + g.dj : '');
 const messages = (c, reserve = 0, x = mod()) => {
   let s = consigne(c); const libre = !c.gh, ph = portees(c, x), v0 = libre && c.vs?.[c.vc];
   if (libre && !x?.cli && !c.ms.findLast(g => g.me)?.w) s += '\n\n' + L`Cette discussion n’a pas d’accès à Internet.`;
@@ -923,14 +940,14 @@ const consulter = async (c, g, sv, liste, base) => {
 };
 /** La demande qui reprend une réponse arrêtée (bouton « Continuer »). */
 const SUITE = () => L`Continuer la réponse là où elle s’est arrêtée.`;
-const outilsDeBob = outilsBob({ atl: () => atl, cls: { outils: (...a) => cls.outils(...a) }, cx, relais: () => relais, demander: (...a) => demander(...a) });
+const outilsDeBob = outilsBob({ atl: () => atl, cls: { outils: (...a) => cls.outils(...a) }, cx, relais: () => relais, filles: () => FI, lans: () => lans, demander: (...a) => demander(...a) });
 /** Claude Code ou Codex de la personne répond : il garde sa propre mémoire de la discussion, seule la nouvelle demande part. Ses outils de Working Bob sont ceux d'une IA à clé (outils-bob.js). */
 const parCli = async (c, g, x, liste, base, sv) => {
   const d = c.ms.at(-2), neuf = !c.cli?.[x.cli];
   const dit = m => typeof m.content === 'string' ? m.content : (m.content.find?.(b => b.type === 'text')?.text || '');
   const histoire = () => liste.slice(1, -1).map(m => (m.role === 'user' ? '> ' : '') + dit(m)).join('\n\n').slice(-30000);
-  const etape = (k, t) => { (g.et ||= []).push([k, t]); base.dire(k, t); };
-  const loc = c.gh?.local, direct = !!loc && !d.de && !d.plan && !c.lot?.seul && atl.direct(loc, c);
+  const etape = (k, t) => { (g.et ||= []).push([k, t]); lans.vu(c, k, t); base.dire(k, t); };
+  const loc = c.gh?.local, rc = c.rg || c.inc ? pourCli(atl.niveau(loc, c), atl.direct(loc, c), c.rg, c.inc) : null, direct = !!loc && !d.de && !d.plan && !c.lot?.seul && (rc ? rc.direct : atl.direct(loc, c));
   // Avec l'accès « Demander », l'outil n'écrit rien : chaque modification qu'il demande est gardée à relire, comme celle d'une IA à clé (outils-code.js).
   const boites = new Map(), pourIa = m => Object.assign(new Error(m), { pourIa: m });
   const boite = async id => { if (!boites.has(id)) { const p = tousGh(c.gh).find(p => p.local === id); if (!p) throw pourIa('This repository is not open in this discussion. Nothing was changed.'); const e = await dossier.etat(p, base.signal); boites.set(id, { p, e, o: outilsCode({ depot: dossier, gh: p, e, direct: false, etape }) }); } return boites.get(id); };
@@ -964,7 +981,7 @@ const parCli = async (c, g, x, liste, base, sv) => {
   const bob = await outilsDeBob({ c, g, d, x, sv, etape, signal: base.signal }), versB64 = async b => b.data ? b : { type: b.type, data: await b64(b) };
   const executer = async (n, q) => { const r = await bob.executer(n, q); if (!r.im) return r; garderPhoto(g, r); return { t: r.t, im: await versB64(r.im) }; };
   const image = ({ data, type, lg }) => { const o = Uint8Array.from(atob(data), y => y.charCodeAt(0)); garderPhoto(g, { im: new Blob([o], { type }), lg }); };
-  const un = async (t, ims = []) => (await atl.cli(x.cli, c, t, { modele: x.mo, effort: base.effort, ultra: base.ultra, lecture: !!(d.de || d.plan), muet: d.plan === 'p', plan: op => planRecu(c, g, op), acces: d.de || c.lot?.seul ? 'demande' : atl.niveau(loc, c), direct, images: ims, ecrire: t => base.texte(t), etape: (k, t) => { etape(k, t); if (/^(ecrit|retire)$/.test(k) && atl.ouvertIci(loc)) atl.vif(t); }, outils: bob.outils, executer, image, dit: d.t, suggere: proposeSuite() && !c.prepa && !d.de, fichiers: f => { if (f.l.length) g.fi = f; }, attend: base.attend, modif, mesure, signal: base.signal })).t;
+  const un = async (t, ims = []) => (await atl.cli(x.cli, c, t, { modele: x.mo, effort: base.effort, ultra: base.ultra, lecture: !!(d.de || d.plan || rc?.lecture), muet: d.plan === 'p' || !!rc?.muet, plan: op => planRecu(c, g, op), acces: d.de || c.lot?.seul ? 'demande' : rc ? rc.acces : atl.niveau(loc, c), direct, images: ims, ecrire: t => base.texte(t), etape: (k, t) => { etape(k, t); if (/^(ecrit|retire)$/.test(k) && atl.ouvertIci(loc)) atl.vif(t); }, outils: bob.outils, executer, image, dit: d.t, suggere: proposeSuite() && !c.prepa && !d.de, fichiers: f => { if (f.l.length) g.fic = f; }, attend: base.attend, modif, mesure, signal: base.signal })).t;
   // Une réponse arrêtée n'est pas dans la mémoire de l'outil : ce que la personne en a lu repart avec la demande.
   const coupee = d.t === SUITE() && c.ms.at(-3)?.nf && !c.ms.at(-3).me && !c.ms.at(-3).e ? c.ms.at(-3).t.trim() : '';
   if (coupee) g.suite = 1;
@@ -973,7 +990,7 @@ const parCli = async (c, g, x, liste, base, sv) => {
   const suivi = att.length ? `[Working Bob, about your earlier changes that waited for the approval of the person.${encore.length ? ` Still waiting, not on disk: ${encore.join(', ')}.` : ''}${vues.length ? ` Reviewed by the person: ${vues.join(', ')}. What they accepted is on disk now, what they refused is not.` : ''}]\n\n` : '';
   // Ces outils gardent eux-mêmes la discussion, sans notre message système : ce que la personne a écrit pour le classeur part avec la première demande, puis seulement s'il change.
   const part = await cls.pourCli(c), change = part.k !== (c.clvu?.[x.cli] || '');
-  const demande = avecHistoire => (part.t && (change || avecHistoire) ? part.t + '\n\n' : change && !part.t ? '[Working Bob: the instructions and notes given earlier in this discussion no longer apply.]\n\n' : '') + (d.plan ? ditPlan(d) + '\n\n' : '') + suivi + (avecHistoire && histoire() ? L`Notre discussion jusqu’ici :` + '\n\n' + histoire() + '\n\n' + L`Nouvelle demande :` + '\n' : '')
+  const demande = avecHistoire => (part.t && (change || avecHistoire) ? part.t + '\n\n' : change && !part.t ? '[Working Bob: the instructions and notes given earlier in this discussion no longer apply.]\n\n' : '') + (d.plan ? ditPlan(d) + '\n\n' : '') + (c.rg || c.inc ? ditRegles(c.rg, c.inc).trim() + '\n\n' : '') + suivi + (avecHistoire && histoire() ? L`Notre discussion jusqu’ici :` + '\n\n' + histoire() + '\n\n' + L`Nouvelle demande :` + '\n' : '')
     + (coupee ? `[The person stopped your last answer before its end and asks for the rest. What they already have:]\n<<<\n${coupee.length > 8000 ? '…' + coupee.slice(-8000) : coupee}\n>>>\n[Continue this answer from its last words.]` : dit(liste.at(-1)) + relecture(c, c.ms.at(-2)?.t || ''));
   try {
     let r;
@@ -1071,8 +1088,8 @@ const reponse = async (c, extra = '', plus = false, secours = '', rel = null) =>
   if (im && !voitIci(x)) toast(L`${x.n} ne lit que du texte : l’image n’est pas partie.`);
   const g = { t: '', m: x.n, i: nid(), nf: 1, ...x.pro || x.cli || x.nuage ? { el: 1 } : {}, ...tri ? { au: tri } : {}, ...secours ? { sec: 1 } : {} };
   if (tri && rel) tri.rel = rel.de[0];
-  let panneIA = null, tombee = null, aveugle = false; const s = new AbortController(), r = { c, x, etat: L`J’ouvre l’IA…`, stop: s, t0: Date.now(), vifH: '' }; cours.set(c.id, r); navigator.locks?.request('bob-fil-' + c.id, { mode: 'shared', ifAvailable: true }, () => new Promise(ok => { r.rendre = ok; })).catch(() => {});
-  c.ms.push(g); c.vif = 1;
+  let panneIA = null, arretee = null, tombee = null, aveugle = false; const s = new AbortController(), r = { c, x, etat: L`J’ouvre l’IA…`, stop: s, t0: Date.now(), vifH: '' }; cours.set(c.id, r); navigator.locks?.request('bob-fil-' + c.id, { mode: 'shared', ifAvailable: true }, () => new Promise(ok => { r.rendre = ok; })).catch(() => {});
+  c.ms.push(g); c.vif = 1; lans.debut(c, x);
   const place = placeWeb(x);
   const sv = !d.w && c.app && (c.app === 'appareil' || !limite()) && (c.app === 'appareil' || cx.relie(c.app)) && cx.service(c.app);
   // Discussion presque pleine : elle est résumée d'abord, si la personne l'a demandé.
@@ -1092,7 +1109,7 @@ const reponse = async (c, extra = '', plus = false, secours = '', rel = null) =>
   const dire = t => { recu(); r.etat = t; if (c.prepa) return majPrepa(c, g); const e = zoneDe(c.id, '#etat'); if (e && e.textContent !== t) e.textContent = t; };   // le même texte arrive à chaque morceau : le réécrire figeait les longues discussions
   // Longtemps sans rien recevoir : c'est dit, avec le bouton « Arrêter » mis en avant. Une réponse qui avance n'est jamais coupée d'office.
   const lentVu = () => { if (S.v === 'chat' && zoneDe(c.id, '.sc') && !D.open) draw(1); }, recu = () => { r.vu = Date.now(); if (r.long) { r.long = 0; lentVu(); } };
-  let longue = false, gardeLe = Date.now(); const veille = setInterval(() => { if (!r.long && (x.serveur || lit) && Date.now() - (r.vu || r.t0) > silence(x, r.effort)) { r.long = 1; lentVu(); } }, 500);
+  let longue = false, gardeLe = Date.now(); const veille = setInterval(() => { if (!r.long && !r.filles && (x.serveur || lit) && Date.now() - (r.vu || r.t0) > silence(x, r.effort)) { r.long = 1; lentVu(); } }, 500);
   const decode = !c.gh && !c.prepa; let enCode = false;   // une page a commencé : avant, la réponse s'écrit en mots comme ailleurs
   // Un long texte coûte cher à mettre en forme : il se redessine d'autant moins souvent qu'il a été long à dessiner.
   let rythme = 60; const bientot = () => { prevu ||= setTimeout(() => { const t = performance.now(); peindre(); rythme = Math.max(60, Math.min(600, (performance.now() - t) * 5)); }, rythme); };
@@ -1108,7 +1125,7 @@ const reponse = async (c, extra = '', plus = false, secours = '', rel = null) =>
       liste.at(-1).content = L`Extraits trouvés sur Internet :\n\n${web.extraits(z.s.slice(0, place < 4000 ? 3 : 5), place)}\nQuestion : ${liste.at(-1).content}`;
     }
     if (c.gh && !sv && !x.pro && !x.cli) {
-      dire(L`Je lis le dépôt…`);
+      dire(L`Je lis le dépôt…`); lans.vu(c, 'liste', c.gh.d);
       projet = await lireProjet(c, g, d, s.signal, x).catch(e => { if (e.name === 'AbortError') throw e; if (e.message === 'reconnecter') cx.delier('github'); throw Object.assign(new Error('projet'), { dit: panne(e) }); });
       ({ liste, max } = projet);
     }
@@ -1141,13 +1158,13 @@ const reponse = async (c, extra = '', plus = false, secours = '', rel = null) =>
     r.effort = base.effort;
     if (x.pro && !base.permis()) throw new Error('budget');
     g.t = x.cli ? await parCli(c, g, x, liste, base, sv) : sv ? await consulter(c, g, sv, liste, base) : c.gh && x.pro ? await agir(c, g, d, liste, base, cite) : await moteur.repondre({ ...base, messages: liste });
-    if (projet && !d.plan) { await rangerProjet(c, g, projet.e, projet.coupes, s.signal.aborted); if (c.gh.local && atl.direct(c.gh.local, c) && !d.de && !c.lot?.seul && g.gh) { await dossier.ecrire(c.gh, c.gh.ch); c.gh.ch = {}; g.fait = 1; await atl.rafraichir(); } }
+    if (projet && !d.plan && !interdit(c.rg, 'ecrire')) { await rangerProjet(c, g, projet.e, projet.coupes, s.signal.aborted); if (c.gh.local && atl.direct(c.gh.local, c) && !d.de && !c.lot?.seul && g.gh) { await dossier.ecrire(c.gh, c.gh.ch); c.gh.ch = {}; g.fait = 1; await atl.rafraichir(); } }
     if (d.plan === 1) { const z = questionsDe(g.t); if (z.q.length) { g.t = z.t; g.qs = z.q; } }
     if (d.plan === 'r') { const z = travauxDe(g.t, cls.noms(c)); if (z.l.length) { g.t = z.t; g.tr = z.l; } }
     if (!c.prepa && atl.ctx?.agents.concerne(c, d)) { const z = agentsDe(g.t); if (z.l.length) { g.t = z.t; g.ag = z.l; } }
     if (!g.t.trim() && !g.qs && !g.tr && !g.ag) { g.t = L`Je n’ai pas trouvé de réponse. Posez la question autrement.`; g.e = 1; }
   } catch (e) {
-    if (x.pro && !['AbortError', 'WllamaAbortError'].includes(e.name) && e.message !== 'reconnecter' && !/^(web|projet)/.test(e.message)) { e.pro = x.pro; if ([401, 402, 429].includes(e.status) || e.status >= 500) { panneIA = e; const ra = +e.headers?.get?.('retry-after'); if (e.status === 429 && ra > 60) { e.fin = Date.now() + ra * 1000; ((S.at ||= { d: true }).lims ||= {})[x.pro] = e.fin; } } }
+    arretee = e; if (x.pro && !['AbortError', 'WllamaAbortError'].includes(e.name) && e.message !== 'reconnecter' && !/^(web|projet)/.test(e.message)) { e.pro = x.pro; if ([401, 402, 429].includes(e.status) || e.status >= 500) { panneIA = e; const ra = +e.headers?.get?.('retry-after'); if (e.status === 429 && ra > 60) { e.fin = Date.now() + ra * 1000; ((S.at ||= { d: true }).lims ||= {})[x.pro] = e.fin; } } }
     if (e.message === 'cli') panneIA = e;
     // Cette IA ne lit pas les images : retenu, et la demande repart autrement (plus bas).
     if (x.serveur && !x.cli && liste.some(m => m.ims?.length) && refusVue(e)) { (S.sansvue ||= {})[x.id] = 1; aveugle = true; panneIA = null; }
@@ -1218,7 +1235,7 @@ const reponse = async (c, extra = '', plus = false, secours = '', rel = null) =>
   if (S.conv === c.id && S.v === 'chat') annoncer(g.e ? g.t : g.pq ? L`Réponse interrompue.` + ' ' + g.pq : S.at?.annonce === 'statut' ? L`Bob a répondu.` : L`Bob a répondu.` + ' ' + g.t);
   if (c.ar) c.ar = 0;
   if (!g.e && !g.pq) { apresReponse(c, x); if (x.pro && !s.signal.aborted && !d.de) proposerSuite(c, g, d, x); }
-  const voici = !g.e && g.fi && !g.mo && S.conv === c.id && S.v === 'chat' && !S.at?.sansvif && vedette(g.fi.l); delete g.mo; if (voici) atl.montrer0(g.fi.e, voici, c.id).catch(e => console.error(e));
+  const voici = !g.e && g.fic && !g.mo && S.conv === c.id && S.v === 'chat' && !S.at?.sansvif && vedette(g.fic.l); delete g.mo; if (voici) atl.montrer0(g.fic.e, voici, c.id).catch(e => console.error(e));
   if (c.gh?.local) { atl.rafraichir(); if (S.at?.difpan && S.conv === c.id && g.gh && (g.gh.length >= 3 || g.gh.reduce((n, f) => n + f.plus + f.moins, 0) >= 50)) atl.fichiers(); }
   if ((S.conv !== c.id || S.v !== 'chat')) c.nv = 1;
   setTimeout(() => suivrePrs(true), 1500);
@@ -1239,7 +1256,8 @@ const reponse = async (c, extra = '', plus = false, secours = '', rel = null) =>
   if (c.file && (g.e || g.pq || s.signal.aborted)) { if (c.file.length) toast(L`La suite s’est arrêtée ici.`); delete c.file; }
   const pas = !suite && c.file?.shift(); if (c.file && !c.file.length) delete c.file;
   if (pas) setTimeout(() => { if (cours.has(c.id)) return; if (S.v === 'chat' && S.conv === c.id) return post(pas); c.ms.push({ me: 1, t: pas }); c.ts = Date.now(); reponse(c); }, 80);
-  cls.avancer(); relais.fini(c, g, s.signal.aborted); atl.apres(c, g, s.signal.aborted); conc.apres(c, g, s.signal.aborted);
+  lans.fini(c, g, { arret: s.signal.aborted, panne: arretee, bientot: reprises.has(c.id) });
+  FI.fini(c, g, s.signal.aborted); cls.avancer(); relais.fini(c, g, s.signal.aborted); atl.apres(c, g, s.signal.aborted); conc.apres(c, g, s.signal.aborted);
   if (S.v === 'chat' && S.conv === c.id) { const e = $('#log'), h = e?.scrollTop; draw(1); if (e && !e.closest('.tuile')) { const l = $('#log'); l.scrollTop = l.querySelector('.enreg') ? l.scrollHeight : h; }   // des modifications attendent un accord : la fin, avec ses boutons, est sous les yeux
  } else if (S.v === 'chat' || pc()) draw(1); else save();
 };
@@ -1286,7 +1304,7 @@ const joindreA = (g, p, x, vues = pieceEntiere(p).images) => {
 // ---------- La deuxième IA de la file d'attente (attente.js) ----------
 // Elle travaille sur une copie de la discussion, gardée hors de la liste : rien ne s'enregistre, rien ne se voit dans le menu.
 /** La ligne « En attente » suit son travail sans tout redessiner. */
-const majPrepa = (k, g) => { const e = document.querySelector(`[data-prepa="${k.id}"]`); if (e) e.textContent = apercuPrepa(g.t) || L`Une autre IA prépare cette demande, sans rien modifier…`; };
+const majPrepa = (k, g) => { if (k.essai) return k.essai(g, false); const e = document.querySelector(`[data-prepa="${k.id}"]`); if (e) e.textContent = apercuPrepa(g.t) || L`Une autre IA prépare cette demande, sans rien modifier…`; };
 const lacher = e => { const k = e?.pr?.c; if (k) cours.get(k.id)?.stop.abort(); };
 /** Le premier message qui attend sans préparation en reçoit une. Sans IA libre, ou avec une pièce jointe, il partira tel quel. */
 const preparerFile = c => {
@@ -1302,6 +1320,7 @@ const preparerFile = c => {
   }
 };
 const finPrepa = (k, g) => {
+  if (k.essai) return k.essai(g, true);   // un agent essayé depuis sa page (page-agents.js)
   const c = S.chats.find(x => x.id === k.prepa); if (!c) return;
   const e = suivants.liste(c.id).find(x => x.pr?.c === k);   // retiré ou modifié entre-temps : ses notes ne servent plus
   if (e) { const t = g.e ? '' : g.t.trim(); e.pr = t ? { etat: 'fait', t, m: g.m } : { etat: 'rate' }; }
@@ -1364,6 +1383,7 @@ const post = (t, extra, att) => {
   const g = { me: 1, t: t.trim() || (p.parle ? L`Résumez cet enregistrement.` : L`Expliquez-moi ce document.`) };
   if (w) g.w = w;
   const rp = att ? att.rp : sr.prendre(c); if (rp) g.rp = rp;
+  if (att?.plus) Object.assign(g, att.plus);   // un agent : la skill choisie, la donnée jointe, les étapes déjà faites
   if (att?.pr?.t) { g.pp = att.pr.t; g.ppm = att.pr.m; }   // les notes de la deuxième IA partent avec le message
   if (p) joindreA(g, p, mod(), vues);
   if (!att) { brouillon = ''; piece = null; }
@@ -1533,9 +1553,9 @@ const X = {
   // Un exemple qui finit par « : » se complète avant de partir.
   ex(i) { const t = A.code[2][i]; if (!/[:：]$/.test(t)) return post(t); brouillon = t + '\n'; draw(1); const z = $('#say'); z.focus(); z.selectionStart = z.value.length; },
   suggere() { prendreSuite(); },
-  fiouvre(i, j) { const f = conv()?.ms[i]?.fi, x = f?.l[j]; if (x) atl.montrer0(f.e, x.p, 0, 1).catch(ditFichier); },
-  async fisous(i, j) { const f = conv()?.ms[i]?.fi, x = f?.l[j]; if (x) try { const n = await dossier.pont('enregistrersous', f.e, x.p); if (n) toast(L`${n} est enregistré`); } catch (e) { ditFichier(e); } },
-  async fitout(i) { const c = conv(), f = c?.ms[i]?.fi; if (f) try { const d = await dossier.pont('enregistrertout', f.e, c.t || ''); if (d) toast(L`Fichiers enregistrés dans ${d}`); } catch (e) { ditFichier(e); } },
+  fiouvre(i, j) { const f = conv()?.ms[i]?.fic, x = f?.l[j]; if (x) atl.montrer0(f.e, x.p, 0, 1).catch(ditFichier); },
+  async fisous(i, j) { const f = conv()?.ms[i]?.fic, x = f?.l[j]; if (x) try { const n = await dossier.pont('enregistrersous', f.e, x.p); if (n) toast(L`${n} est enregistré`); } catch (e) { ditFichier(e); } },
+  async fitout(i) { const c = conv(), f = c?.ms[i]?.fic; if (f) try { const d = await dossier.pont('enregistrertout', f.e, c.t || ''); if (d) toast(L`Fichiers enregistrés dans ${d}`); } catch (e) { ditFichier(e); } },
   suite(t) {
     if (busy()) return; shut(); hush();
     const c = conv();
@@ -1622,6 +1642,9 @@ const E = {
   get appli() { return appli; }, set appli(v) { appli = v; },
   get brouillon() { return brouillon; }, set brouillon(v) { brouillon = v; },
   get busy() { return busy(); }, get travail() { return travaille(); }, occupe, plein: x => plein(x || mod()), get agents() { return [...cours.values()].map(r => r.c); },
+  arreter(id) { cours.get(+id)?.stop.abort(); },
+  /** Une discussion attend celles qu'elle a ouvertes : elle laisse sa place. Rend de quoi la reprendre. */
+  filles(id) { const r = cours.get(id); if (!r) return null; r.filles = 1; return () => { delete r.filles; }; },
   arreterTout() { for (const r of cours.values()) r.stop.abort(); },
   /** Un travail à part sur une discussion (un résumé) : elle compte comme occupée. Rend de quoi finir. */
   occuper(c, x, s) { cours.set(c.id, { c, x, etat: '', stop: s, t0: Date.now(), vifH: '' }); return () => cours.delete(c.id); },
@@ -1659,10 +1682,25 @@ tuiles = tuilesWb(o, E, { choisie, signe: signeBr, ia: c => { const k = iaDe(c);
 sr = sousReponse(o, E, tuiles); Object.assign(X, sr.actions);
 conc = concoursWb(o, E, { nid, pic, md, difs: l => difVue(l, S.at || {}), cout: g => g.u?.d ? pro.argent(g.u.d) : '', reponse: c => reponse(c), joindre: g => { if (piece) { joindreA(g, piece, { serveur: 1, cli: 1 }); piece = null; } return g; }, copie: (p, n) => atl.copieSeule(p, n), vider: () => atl.vider(), libre: () => atl.libre(), montrer: l => tuiles.montrer(l) });
 Object.assign(X, tuiles.actions, conc.actions, reprendreWb(o, E));
-carteAcc = cartesAccord({ pont: dossier.pont, ouvert: () => D.open, draw: () => draw(1), attendre, avertir: () => { if (S.nrep) avertir(L`Bob attend votre accord`); }, mac: /Mac/.test(navigator.platform) }); o.carte = carteAcc.recu;
+carteAcc = cartesAccord({ pont: dossier.pont, ici: () => S.v === 'chat' ? S.conv : 0, ou: id => S.chats.some(c => c.id === id), ouvert: () => D.open, draw: () => draw(1), attendre, avertir: fil => { if (S.nrep && !vivant(S.chats.find(c => c.id === fil))) avertir(L`Bob attend votre accord`); }, mac: /Mac/.test(navigator.platform) }); o.carte = carteAcc.recu;
+lans = o.lans = lancementsWB(o, E, { seul: !!SEUL, ailleurs: ailleursVif, choisie, copie: (p, n, b) => atl.copieSeule(p, n, b),
+  /** La demande d'un agent part. À l'écran, comme un message de la personne ; en arrière-plan, sans rien toucher de ce qu'elle fait, et sans question sur Internet si elle n'a pas déjà dit oui. */
+  envoyer(c, g, ecran) {
+    if (ecran) return post(g.t, '', { plus: g });
+    if (!prets().length || plein(prets().find(x => x.id === c.mo))) return;
+    if (!c.gh && S.web && !limite() && !web.creation(g.t) && web.utile(g.t)) { const w = web.mots(g.t); if (w) g.w = w; }
+    c.ms.push(g); reponse(c);
+  },
+  lancer: (q, p, c, signal) => atl.lancer(q, 1, p, c.id, signal, atl.niveau(p, c), reglesPc(c)),
+  /** Ce qui bouge dans un lancement se voit sur la page des agents, sans rien redessiner ailleurs. */
+  peindre() { if (S.v === 'agents' && !D.open) bientotAgents ||= setTimeout(() => { bientotAgents = 0; if (S.v === 'agents' && !D.open) draw(1); }, 250); },
+  avis(t, id) { const e = $('#toast'); if (!e.hidden && e.querySelector('button')) avisSeul(t); else toast(t, () => X.open(id), L`Ouvrir`, 'horloge'); },
+  ditAttend(c) { c.nv = 1; if (S.nrep) avertir(L`Bob attend votre accord`); if (S.v !== 'agents' && !(S.v === 'chat' && S.conv === c.id)) this.avis(L`« ${c.t} » attend votre accord`, c.id); peindreFils(); } });
+FI = fillesWb(o, E, { carte: (d, s) => carteAcc.demander(d, s), copie: (p, n) => atl.copieSeule(p, n), reponse: c => reponse(c), acces: c => atl.niveau(c.gh?.local, c), attend: id => bloques.includes(id) }); Object.assign(X, FI.actions);
 atl = atelier(o, E); relais = actionsFils(o, E); Object.assign(X, relais.actions);
 cls = classeursWb(o, E, { signeBr, signeEt, nomEtat: k => nomme(ETATS, k), etat: etatFil, dits, rangee: c => rangee(c, S.at || {}), partage: relais.partage, occupe, garderFichier: stock.poserImage, lireFichier: stock.lireImage, suit: () => !!synchro.active(), relancer: () => synchro.lancer(true), libre: () => synchro.libre(), reponse: c => reponse(c), vuPar: voitIci,
-  async github() { if (!cx.relie('github')) { X.github(); return null; } try { return await github.projets(); } catch (e) { console.error(e); if (e.message === 'reconnecter') cx.delier('github'); toast(panne(e)); return null; } } }); Object.assign(X, cls.actions); o.cls = cls; cls.menage(); Object.assign(X, visite({ pont: dossier.PONT, regl: atl.regl, aller(v) { shut(); if (v.startsWith('rg:')) X.rg(v.slice(3)); else if (v.startsWith('cls:')) X.clsva(premierClasseur(), v.slice(4)); else go(v); }, classeur: () => premierClasseur(), panneau: v => atl.panneau(v), garder: () => save(), peindre: () => barreH.peindre(), btn })); o.acces = atl.acces; Object.assign(X, atl.actions, vx.actions, sgh.actions, { methodesFusion: sgh.METHODES });
+  async github() { if (!cx.relie('github')) { X.github(); return null; } try { return await github.projets(); } catch (e) { console.error(e); if (e.message === 'reconnecter') cx.delier('github'); toast(panne(e)); return null; } } }); Object.assign(X, cls.actions); o.cls = cls; cls.menage(); Object.assign(X, visite({ pont: dossier.PONT, regl: atl.regl, aller(v) { shut(); if (v.startsWith('rg:')) X.rg(v.slice(3)); else if (v.startsWith('cls:')) X.clsva(premierClasseur(), v.slice(4)); else go(v); }, classeur: () => premierClasseur(), panneau: v => atl.panneau(v), garder: () => save(), peindre: () => barreH.peindre(), btn })); o.acces = atl.acces; pagA = pageAgents(o, E, { ouvreur: () => (pc() ? ouvreur() : '') + retourP(), md: t => md(t), etapes: () => ETAPES(), carte: id => carteAcc.pour(id) || S.chats.filter(c => c.par === id).map(c => carteAcc.pour(c.id)).find(Boolean) || '' });
+Object.assign(X, atl.actions, pagA.actions, vx.actions, sgh.actions, { methodesFusion: sgh.METHODES });
 
 /** Où en sont les pull requests des sessions récentes. GitHub n'est interrogé qu'avec le compte relié, fenêtre visible, au plus toutes les deux minutes par session. */
 const vuesPr = new Map(); let suitPr = false;
@@ -1789,8 +1827,9 @@ await voirTenus();   // une autre fenêtre y travaille encore
 // Une réponse coupée avant son premier mot ne laisse rien : sa question reste, avec « Réessayer ». Un début de réponse reste, marqué (`nf`).
 for (const c of S.chats) { const g = c.ms.at(-1); if (g && !g.me && !g.e && !String(g.t).trim() && (g.nf || g.t === '' && !g.qs) && !tenus.has('bob-fil-' + c.id)) c.ms.pop(); }
 setInterval(async () => { if (tenus.size && await voirTenus() && !travaille() && !D.open) draw(1); }, 5000);
-const coupees = SEUL ? [] : S.chats.filter(c => c.vif && !tenus.has('bob-fil-' + c.id)); for (const c of coupees) { delete c.vif; const g = c.ms.at(-1), t = L`Réponse interrompue : l’application s’est fermée avant la fin.`; if (g?.me) c.ms.push({ t, e: 1 }); else if (g && !g.e && !g.nf) { g.t += '\n\n' + t; g.e = 1; } }
-const aReprendre = S.at?.reprendre && coupees.filter(c => c.who === S.cur && Date.now() - (c.ts || 0) < 864e5).sort((a, b) => b.ts - a.ts)[0];
+const coupees = SEUL ? [] : S.chats.filter(c => c.vif && !tenus.has('bob-fil-' + c.id)); for (const c of coupees) { delete c.vif; if (vivant(c)) continue; const g = c.ms.at(-1), t = L`Réponse interrompue : l’application s’est fermée avant la fin.`; if (g?.me) c.ms.push({ t, e: 1 }); else if (g && !g.e && !g.nf) { g.t += '\n\n' + t; g.e = 1; } }
+const aReprendre = S.at?.reprendre && coupees.filter(c => !vivant(c) && c.who === S.cur && Date.now() - (c.ts || 0) < 864e5).sort((a, b) => b.ts - a.ts)[0];
+lans.auRetour();
 if (aReprendre) setTimeout(() => { const c = aReprendre; if (travaille() || !dedans() || !S.chats.includes(c) || !mod()) return; if (!c.ms.at(-1)?.me) c.ms.pop(); if (!c.ms.at(-1)?.me) return; S.conv = c.id; go('chat'); toast(L`Bob reprend la réponse interrompue.`); reponse(c); }, 2500);
 if (['par', 'rg'].includes(S.v)) S.v = 'home';
 let voulue = !!SEUL;   // une discussion précise est demandée : pas la page d'ouverture

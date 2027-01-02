@@ -27,6 +27,7 @@ const CACHES = new Set(['.git', 'node_modules', '.venv', 'venv', '__pycache__', 
 const MAX = 2e6, win = process.platform === 'win32';
 const empreinte = t => createHash('sha256').update(t).digest('hex');
 const taille = (v, d) => Number.isInteger(v) && v > 1 && v < 1000 ? v : d;
+import { trancher } from './regles.js';
 import { juger, lanceur } from './risque.js';
 import { OUTILS, args as argsCli, imagesSures, commandeSecrete, connecte, demandeClaude, fichierDe, GLOBES, gitMontre, lieux, lireClaude, modelesCodex, mots, pageDe, reglagesClaude, reponseClaude, sansSecrets, secret } from './cli.js';
 import { ARGS_CODEX, FAITS, appliquerDiff, causeCodex, pilote, recente, terminalNu } from './codex-serveur.js';
@@ -81,16 +82,22 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
   // Une commande ou un outil demandé par l'IA : la question s'affiche en carte dans Working Bob (docs/js/accord-carte.js).
   // La page a une seconde et demie pour dire qu'elle la montre ; sinon, ou si elle se recharge, la fenêtre de l'ordinateur prend le relais.
   const cartes = new Map(); let nCarte = 0;
-  const demanderIci = ({ signal, reel, cle, pourquoi, ...o }) => {
+  // `reposee` : la demande d'un agent. Si la page se recharge, rien ne part et aucune fenêtre ne s'ouvre : l'agent, une fois revenu, la repose.
+  const demanderIci = ({ signal, reel, cle, pourquoi, reposee, fil, ...o }) => {
     const natif = () => demander({ ...o, ...pourquoi ? { message: o.message + ' ' + pourquoi } : {}, ...reel ? { detail: reel } : {}, ...signal ? { signal } : {} }), w = fenetre(); if (!w || signal?.aborted) return natif();
     return new Promise((ok, non) => {
       const n = ++nCarte, page = w.webContents; let vue = false;
       const finir = () => { clearTimeout(t); cartes.delete(n); page.off('did-start-navigation', parti); signal?.removeEventListener('abort', arret); };
-      const relais = () => { finir(); natif().then(ok, non); }, parti = e => { if (e.isMainFrame && !e.isSameDocument) relais(); }, arret = () => { finir(); dire({ carte: { fin: n } }); ok({ response: 1 }); };
+      const relais = () => {
+        finir(); if (!reposee) return natif().then(ok, non);
+        // La fenêtre de l'ordinateur se ferme aussi avec la page, ou quand l'agent renonce : un oui tardif ne lance jamais rien tout seul.
+        const s = new AbortController(), part = e => { if (e.isMainFrame && !e.isSameDocument) s.abort(); }; signal = s.signal; page.on('did-start-navigation', part); cartes.set(n, { cle, annuler: () => s.abort(), vu() {}, rep() {} });
+        natif().then(x => s.signal.aborted ? { response: 1 } : x).finally(() => { cartes.delete(n); page.off('did-start-navigation', part); }).then(ok, non);
+      }, parti = e => { if (e.isMainFrame && !e.isSameDocument) reposee ? arret() : relais(); }, arret = () => { finir(); dire({ carte: { fin: n } }); ok({ response: 1 }); };
       const t = setTimeout(() => { if (!vue) relais(); }, 1500);
       cartes.set(n, { cle, annuler: arret, vu() { vue = true; clearTimeout(t); }, rep(oui, toujours) { if (!vue) return; finir(); ok({ response: oui === true ? 0 : 1, checkboxChecked: toujours === true && !!o.checkboxLabel }); } });
       page.on('did-start-navigation', parti); signal?.addEventListener('abort', arret);
-      dire({ carte: { n, message: o.message, detail: o.detail, reel, pourquoi, oui: o.buttons[0], choix: o.checkboxLabel } }); if (!w.isFocused()) w.flashFrame(true);
+      dire({ carte: { n, ...fil ? { fil } : {}, message: o.message, detail: o.detail, reel, pourquoi, oui: o.buttons[0], choix: o.checkboxLabel } }); if (!w.isFocused()) w.flashFrame(true);
     });
   };
   // ---------- L'accès de Bob ----------
@@ -376,7 +383,8 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
 
     /** Lance une commande tapée ou choisie par la personne, après son accord. */
     /** `bob` : demandée par l'IA. `acces` : le réglage « Accès de Bob ». Rend le numéro de la commande, null si la personne refuse, { non } si Working Bob la refuse lui-même. */
-    async lancer(id, cmd, bob, acces) { await F.pointfini(id);
+    /** `agent` : { fil (le numéro de la discussion, pour y montrer la carte), regles, reposer }, pour un agent ou une discussion qu'il a ouverte. Ses règles resserrent l'accès (regles.js) ; `reposer` : un accord qui attendait avant une fermeture se redemande toujours. */
+    async lancer(id, cmd, bob, acces, agent) { await F.pointfini(id);
       const r = await racine(id);
       if (typeof cmd !== 'string' || !cmd.trim() || cmd.length > 2000 || /[\0-\x08\x0b-\x1f\u202a-\u202e\u2066-\u2069]/.test(cmd)) refus('commande');
       if (marches.size >= 14) refus('trop');
@@ -384,10 +392,13 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
       // L'accord donné pour tout le projet vaut pour ce que la personne tape, jamais pour ce que l'IA demande.
       let reel = cmd, j = null, d = '';
       if (bob) { const s = await montreSecret(cmd, r); if (s) return { non: s }; reel = sansSecrets(cmd, win ? '"' : "'"); j = juger(cmd, { racines: [r], dial: win ? 'cmd' : 'sh' }); }
-      if (bob ? !passe(niveau(acces), j) && !sures.has(cle) && !accords.toujours(d = await souche(r)).includes(cmd) : !(sures.has(id) || accords.permis('terminal')) && !sures.has(cle)) {
-        const x = await demanderIci({ cle, type: 'question', ...reel === cmd ? {} : { reel }, message: bob ? L`Bob veut lancer cette commande dans « ${basename(r)} ».` : L`Lancer cette commande dans « ${basename(r)} » ?`, detail: cmd, buttons: [L`Lancer`, L`Annuler`], ...bob ? surCarte(j, id) : { checkboxLabel: L`Ne plus demander pour ce que je tape, jusqu’à la fermeture` } });
+      const regle = bob && agent ? trancher(agent.regles, cmd, j, win ? 'cmd' : 'sh') : {}; if (regle.non) return { non: regle.non };
+      const force = !!regle.demander || !!agent?.reposer; if (bob && agent) d = await souche(r);
+      if (bob ? force || !passe(niveau(acces), j) && !sures.has(cle) && !accords.toujours(d ||= await souche(r)).includes(cmd) : !(sures.has(id) || accords.permis('terminal')) && !sures.has(cle)) {
+        if (bob && agent) dire({ attend: { fil: +agent.fil || 0, id, cmd } });
+        const x = await demanderIci({ cle, reposee: !!(bob && agent), fil: bob && +agent?.fil || 0, type: 'question', ...reel === cmd ? {} : { reel }, message: bob ? L`Bob veut lancer cette commande dans « ${basename(r)} ».` : L`Lancer cette commande dans « ${basename(r)} » ?`, detail: cmd, buttons: [L`Lancer`, L`Annuler`], ...bob ? regle.demander ? { pourquoi: POURQUOI(j.r) || L`La règle de cet agent le demande.` } : surCarte(j, id) : { checkboxLabel: L`Ne plus demander pour ce que je tape, jusqu’à la fermeture` } });
         if (x.response !== 0) return null;
-        sures.add(x.checkboxChecked && !bob ? id : cle); if (x.checkboxChecked && bob && j.r !== 'efface') accords.autoriser(d, cmd);
+        if (!force) sures.add(x.checkboxChecked && !bob ? id : cle); if (x.checkboxChecked && bob && j.r !== 'efface') accords.autoriser(d, cmd);
       }
       const k = ++n, env = { ...process.env, FORCE_COLOR: '0', NO_COLOR: '1' }; delete env.ELECTRON_RUN_AS_NODE;
       const p = win ? spawn(`chcp 65001>nul & ${reel}`, { cwd: r, env, shell: true, windowsHide: true }) : spawn(/(^|\/)(ba|z|da|k)?sh$/.test(process.env.SHELL || '') ? process.env.SHELL : '/bin/sh', ['-lc', reel], { cwd: r, env, detached: true });
