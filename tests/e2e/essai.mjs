@@ -73,7 +73,7 @@ await etape('premier écran : la saisie, sans compte demandé, et l’IA se choi
   assert.equal(await p.locator('#version').count(), 0, 'le numéro de version ne flotte plus sur l’écran');
   // Sans IA : la saisie est là, rien à chercher tant qu'il n'y a rien, et le premier envoi propose de choisir une IA.
   assert.equal(await p.locator('#say').getAttribute('placeholder'), 'Choisissez une IA pour commencer');
-  assert.match(await p.locator('nav.side').innerText(), /Nouvelle discussion[\s\S]*Agents[\s\S]*GitHub[\s\S]*Applications[\s\S]*Discussions[\s\S]*Vos discussions apparaîtront ici\.[\s\S]*Utilisation[\s\S]*Paramètres/);
+  assert.match(await p.locator('nav.side').innerText(), /Nouvelle discussion[\s\S]*Agents[\s\S]*Discussions[\s\S]*Vos discussions apparaîtront ici\./);
   assert.deepEqual(await p.locator('[data-a="ia"]').evaluateAll(l => l.map(e => e.outerHTML.slice(0, 300))), [], 'aucune IA à montrer');
   await p.fill('#say', 'Bonjour'); await p.keyboard.press('Enter'); await p.waitForSelector('#dlg[open]');
   assert.equal(await p.locator('#dlg h1').textContent(), 'Choisir une IA');
@@ -750,16 +750,19 @@ await etape('la même demande à deux IA sur un dépôt GitHub, une suppression,
   await agir('conccote'); assert.equal(await p.locator('.tuile').count(), 2); if (process.env.PHOTO) await p.screenshot({ path: process.env.PHOTO + '-cote.png' });
   assert.deepEqual(soucis.filter(x => !/40[14]/.test(x)), []); await ctx.close();
 });
-await etape('Working Bob : des mots en haut et en bas du menu, pull requests et tickets de tous les projets', async () => {
+await etape('Working Bob : des mots en haut du menu et des logos en bas, pull requests et tickets de tous les projets', async () => {
   const { p, ctx, soucis } = await ouvrir({ avant: avant + ';' + compte + `;(${() => { const x = JSON.parse(localStorage.getItem('thanksbob1')); if (x && !x.suiviEssai) { x.theme = 'terminal'; x.suiviEssai = 1; localStorage.setItem('thanksbob1', JSON.stringify(x)); } }})()`, routes: async c => { await fausseCopie({})(c); await demandesGithub(c); } });
-  assert.deepEqual(await p.locator('nav.side :is(.mnu, .bas0) button').evaluateAll(l => l.map(b => b.innerText.trim())), ['Nouvelle discussion', 'Agents', 'GitHub', 'Applications', 'Utilisation', 'Paramètres']);
+  // En haut, des mots ; en bas, une seule ligne de petits logos, chacun avec son nom pour qui ne voit pas l'image (le choix du propriétaire).
+  assert.deepEqual(await p.locator('nav.side .mnu button').evaluateAll(l => l.map(b => b.innerText.trim())), ['Nouvelle discussion', 'Agents']); assert.equal(await p.locator('nav.side .mnu input[placeholder="Rechercher"]').count(), 1);
+  assert.deepEqual(await p.locator('nav.side .bas0 button').evaluateAll(l => l.map(b => [b.innerText.trim(), b.getAttribute('aria-label'), b.title === b.getAttribute('aria-label'), b.querySelectorAll('svg').length])), ['Applications', 'Pull requests', 'Tickets', 'Utilisation', 'Paramètres'].map(n => ['', n, true, 1]));
+  assert.equal(new Set(await p.locator('nav.side .bas0 button').evaluateAll(l => l.map(b => b.getBoundingClientRect().top))).size, 1, 'les logos tiennent sur une ligne');
   assert.equal(await p.locator('nav.side [data-a="go:mod"]').count(), 0, 'le choix des IA n’est pas dans le menu');
   // Ni profil adulte, ni profil enfant, ni code parent dans Working Bob.
   await toucher(p, 'go:par'); assert.doesNotMatch(await p.locator('main').innerText(), /Principal/); await toucher(p, 'rg:compte'); assert.doesNotMatch(await p.locator('main').innerText(), /Profils|adulte|enfant/i); assert.equal(await p.locator('[data-a^="add:"], [data-a^="pers:"]').count(), 0); /*photo compte*/
   await p.keyboard.press('Escape'); await pause(250); await toucher(p, 'go:prs'); await toucher(p, 'github');
   await p.fill('#gk', 'github_pat_' + 'a'.repeat(30)); await pause(700); await p.keyboard.press('Escape'); await pause(200);
-  // Sur ces pages, un seul bouton « Retour » remplace les deux lignes du bas ; il les ramène.
-  assert.equal(await p.locator('nav.side .bas0 button').count(), 1); assert.match(await p.locator('nav.side .bas0').innerText(), /Retour/); await p.locator('nav.side .basr').click(); await pause(250); assert.equal(await p.locator('nav.side .bas0 button').count(), 2);
+  // Sur ces pages, un seul bouton « Retour » remplace les logos du bas ; il les ramène.
+  assert.equal(await p.locator('nav.side .bas0 button').count(), 1); assert.match(await p.locator('nav.side .bas0').innerText(), /Retour/); await p.locator('nav.side .basr').click(); await pause(250); assert.equal(await p.locator('nav.side .bas0 button').count(), 5);
   await toucher(p, 'go:prs'); await p.waitForSelector('.sui strong');
   const lignes = () => p.locator('.sui b').allInnerTexts();
   assert.deepEqual(await p.locator('.sug').allInnerTexts().then(l => l.map(x => x.replace(/\s+/g, ' '))), ['Créées par moi 2', 'Autres 1']);
@@ -814,7 +817,9 @@ await etape('chaque page a un bouton « Retour », chaque fenêtre se ferme', as
     const { p, ctx, soucis } = await ouvrir({ avant, tel });
     const va = async a => { await p.evaluate(a => { const b = document.createElement('button'); b.dataset.a = a; document.body.append(b); b.click(); b.remove(); }, a); await pause(200); }, retour = p.locator('[data-a="rgretour"]:visible, .top [aria-label="Retour"]:visible');
     assert.equal(await retour.count(), 0, 'rien avant l’accueil');
-    for (const e of ['go:mod', 'go:cx', 'go:mem', 'go:par', 'rg:voix', 'rg:usage', ...tel ? [] : ['go:usage', 'go:prs', 'go:tickets']]) { await va('go:home'); await va(e); assert.equal(await retour.count(), 1, e + (tel ? ', téléphone' : '')); await retour.click(); await pause(350); if (tel && /^(rg:|go:(mod|cx|mem)$)/.test(e)) { assert.equal(await titre(p), 'Paramètres', 'sur un petit écran, on revient d’abord à la liste des rubriques'); await retour.click(); await pause(350); } assert.equal(await retour.count(), 0, 'après ' + e); assert.equal(await p.locator('.wbd').count(), 1, 'de retour à l’accueil après ' + e); }
+    for (const e of ['go:mod', 'go:cx', 'go:mem', 'go:par', 'rg:voix', 'rg:usage', ...tel ? [] : ['go:usage', 'go:prs', 'go:tickets']]) { await va('go:home'); await va(e); assert.equal(await retour.count(), 1, e + (tel ? ', téléphone' : '')); await retour.click(); await pause(350); if (tel && /^(rg:|go:(mod|mem)$)/.test(e)) { assert.equal(await titre(p), 'Paramètres', 'sur un petit écran, on revient d’abord à la liste des rubriques, après ' + e); await retour.click(); await pause(350); } assert.equal(await retour.count(), 0, 'après ' + e); assert.equal(await p.locator('.wbd').count(), 1, 'de retour à l’accueil après ' + e); }
+    // « Applications » est une page à part, plus une rubrique des paramètres : « Retour » ramène à la page d'avant.
+    await va('go:home'); await va('go:prs'); await va('go:cx'); assert.notEqual(await titre(p), 'Pull requests'); await retour.click(); await pause(350); assert.equal(await titre(p), 'Pull requests', 'retour d’Applications');
     // Sur un petit écran, « Utilisation », « Pull requests » et « Tickets » sont des onglets de la barre du bas.
     // Page après page, puis l'accueil.
     await va('go:home'); await va('go:prs'); await va('go:par'); await retour.click(); await pause(350); assert.equal(await titre(p), 'Pull requests');
