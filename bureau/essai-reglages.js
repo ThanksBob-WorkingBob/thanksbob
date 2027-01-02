@@ -129,4 +129,5 @@ await champ('apparence', 'verre', '100'); note('verre : à 100 %, rien ne change
 await va('go:home', 300); await va('forges', 400); note('services : GitCafe, TanStack Source et Cursor Origin proposés', /GitCafe[\s\S]*TanStack Source[\s\S]*Cursor Origin/.test(await dlg())); await va('forge:origin', 400); note('Cursor Origin : aucune clé demandée', !await p.$('#fg-cle')); await p.screenshot({ path: join(PHOTOS, 'origin.png') });
 await va('forgeok:origin', 1500); note('Cursor Origin absent : c’est dit', /n’est pas installé/.test(await dlg())); await p.keyboard.press('Escape');
 
-await a.close(); console.log(rate ? rate + ' RATÉ' : 'tout va'); process.exit(rate ? 1 : 0);
+// Quitter dans les 20 ms qui suivent « Échap » laisse la fenêtre ouverte sous Linux, et l'essai attendait sans fin. Personne ne va si vite.
+await attends(500); await a.close(); console.log(rate ? rate + ' RATÉ' : 'tout va'); process.exit(rate ? 1 : 0);
