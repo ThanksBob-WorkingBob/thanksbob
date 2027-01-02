@@ -8,7 +8,7 @@ import { site, ia } from './serveurs.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const PORT = +process.env.PORT_ESSAI || 8770, IA = PORT + 1, ICI = `http://127.0.0.1:${PORT}/`;
 const serveur = await site(PORT), faux = await ia(IA);
-const nav = await chromium.launch();
+const nav = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined });   // CHROMIUM : un navigateur déjà là, sans télécharger celui de Playwright
 let rates = 0;
 const pause = ms => new Promise(r => setTimeout(r, ms));
 
