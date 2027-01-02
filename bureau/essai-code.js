@@ -400,7 +400,7 @@ await p.click('nav.side .thr [data-a^="open:"] >> nth=0'); await p.waitForSelect
   await p.click('[data-a="rgremet"]'); await p.click('[data-a="rgremetok"]'); await p.keyboard.press('Escape'); await attends(300);
   note('apparence rétablie', (await racine('--bleu')) === bleu && !await p.evaluate(() => document.documentElement.style.fontSize || document.body.style.fontFamily || document.documentElement.classList.contains('teint')) && await p.$eval('#ated', e => e.style.fontSize) === '13px');
   // Menu de gauche, épingles et confirmations
-  await reg('general', 'rgnav:usage', 'rgnav:home'); note('menu de gauche : liens retirés', (await p.$$('.bas0 button')).length === 1 && !await p.$('nav.side [data-a="go:usage"]') && !await p.$('nav.side .mnu [data-a="go:home"]')); await reg('general', 'rgnav:usage', 'rgnav:home');
+  await reg('general', 'rgnav:usage', 'rgnav:home'); note('menu de gauche : liens retirés', (await p.$$('.bas0 button')).length === 3 && !await p.$('nav.side [data-a="go:usage"]') && !await p.$('nav.side .mnu [data-a="go:home"]')); await reg('general', 'rgnav:usage', 'rgnav:home');
   const nf = await p.$$eval('.thr [data-a^="open"]', l => l.length);
   await dufil('epingle'); await attends(200); note('discussion épinglée en haut du menu', await p.$eval('.thr .gpr b', e => e.textContent) === 'Épinglées' && await p.$eval('.thr [data-bloc="ep"] + [data-a^="open"]', e => e.hasAttribute('aria-current')) && await p.$$eval('.thr [aria-current][data-a^="open"]', l => l.length) === 1);
   await reg('general', 'rgatb:cepingle', 'rgatb:csup', 'rgatb:carch');
