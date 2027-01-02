@@ -27,7 +27,7 @@ html.terminal[data-dif=bo] .difs{--vert:light-dark(#0b3f8f,#a9cbff);--rouge:ligh
 & .carteac{background:var(--acc-f)}& .carteac .soft,& .carteac label,& .carteac details{color:var(--acc-t)}& .carteac pre{background:var(--acc-c)}
 & .accq{display:flex;gap:9px;align-items:flex-start;flex-wrap:wrap;font-weight:600}& .accq svg.i{flex:none;width:19px;height:19px;margin:1px 0 0;color:var(--acc-s)}
 & .carteac .btn.alt{background:var(--acc-b);color:var(--ink)}& .carteac .btn.alt:hover{background:color-mix(in srgb,var(--acc-b),var(--ink) 12%)}& .carteac kbd{background:#ffffff2e;color:inherit}& .carteac .accx:hover{background:var(--acc-b)}
-& .carteac input[type=checkbox]{appearance:none;width:18px;height:18px; .carteac input[type=checkbox]{appearance:none;width:18px;height:18px;min-height:0;padding:0;border:0;border-radius:5px;background:light-dark(#dcc391,#6b5838);display:grid;place-items:center}& .carteac input[type=checkbox]:checked{background:var(--agit)}& .carteac input[type=checkbox]:checked::after{content:"";width:5px;height:9px;margin-top:-2px;border:solid #fff;border-width:0 2px 2px 0;rotate:45deg}
+& .carteac input[type=checkbox]{appearance:none;width:18px;height:18px;min-height:0;padding:0;border:0;border-radius:5px;background:light-dark(#dcc391,#6b5838);display:grid;place-items:center}& .carteac input[type=checkbox]:checked{background:var(--agit)}& .carteac input[type=checkbox]:checked::after{content:"";width:5px;height:9px;margin-top:-2px;border:solid #fff;border-width:0 2px 2px 0;rotate:45deg}
 & mark.efface{background:var(--eff-f);color:var(--eff-t);border-radius:6px;padding:2px 7px;margin:0 -1px;-webkit-box-decoration-break:clone;box-decoration-break:clone}& .carteac .accr{color:var(--eff-r)}
 
 /* La relecture */
@@ -66,5 +66,5 @@ html.terminal[data-dif=bo] .difs{--vert:light-dark(#0b3f8f,#a9cbff);--rouge:ligh
 & .cit{border-radius:6px;padding:2px 7px;-webkit-box-decoration-break:clone;box-decoration-break:clone}& .csk{background:var(--sk-f);color:var(--sk-t)}& .cfic{background:var(--fic-f);color:var(--fic-t)}& .cfil{background:var(--fil-f);color:var(--fil-t)}
 
 /* La réponse choisie à une question de Bob */
-& .pqs label:has(:checked){background:var(--choisi)}& .pqs input[type=radio]{appearance:none;flex:none; .pqs input[type=radio]{appearance:none;flex:none;box-sizing:border-box;width:18px;height:18px;min-height:0;padding:0;border:0;border-radius:50%;background:light-dark(#fff,#6a6a67);display:grid;place-items:center}& .pqs input[type=radio]:checked{background:var(--agit)}& .pqs input[type=radio]:checked::after{content:"";width:8px;height:8px;border-radius:50%;background:#fff}
+& .pqs label:has(:checked){background:var(--choisi)}& .pqs input[type=radio]{appearance:none;flex:none;box-sizing:border-box;width:18px;height:18px;min-height:0;padding:0;border:0;border-radius:50%;background:light-dark(#fff,#6a6a67);display:grid;place-items:center}& .pqs input[type=radio]:checked{background:var(--agit)}& .pqs input[type=radio]:checked::after{content:"";width:8px;height:8px;border-radius:50%;background:#fff}
 }
