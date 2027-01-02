@@ -196,7 +196,7 @@ extension Chantier {
         let n = t.flux?.bloc(x.b).map { nomBloc($0, t) } ?? "", a = x.app.map { nomAppli($0) } ?? ""
         return switch x.q { case .suite: L("Reliez le départ à un premier élément."); case .seul: L("« \(n) » n’est relié à rien avant lui."); case .role: L("Dites ce que fait « \(n) »."); case .app: L("Choisissez l’application de « \(n) »."); case .quoi: L("Dites quoi faire dans « \(n) »."); case .depot: L("Choisissez le dépôt à surveiller."); case .relier: L("\(a) n’est pas encore relié.") }
     }
-    func relierAppli() { partieOutils = .mcp; page = .outils }
+    func relierAppli() { page = .applications }
 }
 
 // MARK: La page
@@ -284,22 +284,11 @@ struct SigneBloc: View {
         .foregroundStyle(.white).accessibilityHidden(true)
     }
 }
-/// Le nom d'un élément qui travaille : une lueur passe dans ses lettres.
-private struct NomVif: View {
-    let t: String
-    @Environment(\.accessibilityReduceMotion) private var calme
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 24, paused: calme)) { d in
-            let k = calme ? 0.5 : d.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.8) / 1.8 * 2 - 0.5
-            Text(t).foregroundStyle(LinearGradient(colors: [Palette.encre, SigneVue.teinte("violet"), Palette.encre], startPoint: .init(x: k - 0.5, y: 0), endPoint: .init(x: k + 0.5, y: 0)))
-        }
-    }
-}
 private struct BlocVue: View {
     let b: FluxAgent.Bloc, t: Tache, nom: String, sous: String, choisi: Bool, survol: Bool, manque: Bool, vif: String?
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
-            HStack(spacing: 10) { SigneBloc(b: b, t: t); Group { if vif == "cours" { NomVif(t: nom) } else { Text(nom).foregroundStyle(Palette.encre) } }.font(.wb(size: 14, weight: .semibold)).lineLimit(2).minimumScaleFactor(0.85); Spacer(minLength: 0) }
+            HStack(spacing: 10) { SigneBloc(b: b, t: t); Group { if vif == "cours" { AvanceVue.Lueur(t: nom) } else { Text(nom).foregroundStyle(Palette.encre) } }.font(.wb(size: 14, weight: .semibold)).lineLimit(2).minimumScaleFactor(0.85); Spacer(minLength: 0) }
             Text(sous).font(.wb(size: 12)).foregroundStyle(Palette.doux).lineLimit(1)
         }
         .padding(.horizontal, 14).frame(width: FluxTrace.large, height: FluxTrace.haut)

@@ -79,7 +79,7 @@ struct AccesVue: View {
             ForEach(Acces.allCases, id: \.self) { x in
                 Button { fermer(); c.choisirAcces(x, classeur: classeur, p) } label: {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Image(systemName: x.image).frame(width: 18).foregroundStyle(x == .complet ? Color.orange : Palette.doux)
+                        Image(systemName: x.image).frame(width: 18).foregroundStyle(x == .complet ? Palette.sens(.orange) : x == .auto ? Palette.vert : Palette.doux)
                         VStack(alignment: .leading, spacing: 3) { Text(x.court).fontWeight(.medium); Text(x.dit).font(.callout).foregroundStyle(Palette.doux).fixedSize(horizontal: false, vertical: true) }
                         Spacer(minLength: 0); Image(systemName: "checkmark").opacity(a == x ? 1 : 0).accessibilityHidden(true)
                     }

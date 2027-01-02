@@ -132,7 +132,7 @@ private struct LigneAgent: View {
                 VStack(alignment: .leading, spacing: 2) { Text(Chantier.rythme(t)).lineLimit(1); if !suite.isEmpty { Text(suite).font(.wb(size: 12)).foregroundStyle(Palette.doux).lineLimit(1) } }.frame(width: 210, alignment: .leading)
                 VStack(alignment: .leading, spacing: 5) { etat(x); TraitsVue(l: LigneLancement.traits(t.lancements)) }.frame(width: 190, alignment: .leading)
                 Button(L("Lancer")) { c.lancerTache(t) }.buttonStyle(Second()).accessibilityLabel(L("Lancer \(t.titre)"))
-                Toggle("", isOn: Binding { t.active } set: { c.marcheAgent(t, $0) }).labelsHidden().toggleStyle(.switch).controlSize(.small).accessibilityLabel(L("Activer \(t.titre)")).opacity(t.rythme == .main ? 0 : 1).disabled(t.rythme == .main).accessibilityHidden(t.rythme == .main)
+                Toggle("", isOn: Binding { t.active } set: { c.marcheAgent(t, $0) }).labelsHidden().toggleStyle(Bascule()).controlSize(.small).accessibilityLabel(L("Activer \(t.titre)")).opacity(t.rythme == .main ? 0 : 1).disabled(t.rythme == .main).accessibilityHidden(t.rythme == .main)
             }
             if let x, x.e == .attend { AttenteVue(x: x) }
         }

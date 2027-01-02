@@ -296,7 +296,7 @@ struct RelectureVue: View {
         return a[max(0, m.a - 2)..<min(a.count, m.a)].map { Depot.Ligne(" ", $0) } + m.moins.map { Depot.Ligne("-", $0) } + m.plus.map { Depot.Ligne("+", $0) } + a[min(f, a.count)..<min(a.count, f + 2)].map { Depot.Ligne(" ", $0) }
     }
     private func choix(_ garde: Bool, _ f: @escaping (Bool) -> Void) -> some View {
-        HStack(spacing: 2) { ForEach([true, false], id: \.self) { v in Button { f(v) } label: { Text(v ? L("Garder") : L("Refuser")).font(.wb(size: 12.5, weight: .medium)).padding(.horizontal, 12).frame(height: 26).background(garde == v ? Palette.touche : .clear, in: .capsule).contentShape(.capsule) }.buttonStyle(.plain).foregroundStyle(garde == v ? Palette.encre : Palette.doux).accessibilityAddTraits(garde == v ? .isSelected : []) } }.fixedSize()
+        HStack(spacing: 2) { ForEach([true, false], id: \.self) { v in Button { f(v) } label: { Text(v ? L("Garder") : L("Refuser")).font(.wb(size: 12.5, weight: .medium)).padding(.horizontal, 12).frame(height: 26).background(garde == v ? Palette.sens(v ? .garde : .refus) : .clear, in: .capsule).contentShape(.capsule) }.buttonStyle(.plain).foregroundStyle(garde == v ? .white : Palette.doux).accessibilityAddTraits(garde == v ? .isSelected : []) } }.fixedSize()
     }
 }
 

@@ -3519,7 +3519,6 @@ DICO = {
 "Créez un classeur": "Cree un archivador",
 "Il réunit des dépôts, des discussions et ce que l’IA doit savoir. Une collection réunit plusieurs classeurs, par client par exemple.": "Reúne repositorios, conversaciones y lo que la IA debe saber. Una colección reúne varios archivadores, por cliente por ejemplo.",
 "Voyez ce qui vous attend": "Vea lo que le espera",
-"« À vous » ne montre que les discussions qui attendent votre réponse, votre accord ou votre relecture.": "«Para usted» solo muestra las conversaciones que esperan su respuesta, su permiso o su revisión.",
 "Elles sont juste en dessous, par classeur et par dépôt. Glissez-les où vous voulez, renommez-les ou supprimez-les : vos fichiers ne bougent pas.": "Están justo debajo, por archivador y por repositorio. Arrástrelas donde quiera, cámbieles el nombre o elimínelas: sus archivos no se mueven.",
 "Confiez ce qui revient": "Confíe lo que se repite",
 "Un agent refait une demande à l’heure dite, ou quand vous le lancez : un résumé le matin, des essais chaque soir, tant que l’application est ouverte.": "Un agente repite una petición a la hora fijada, o cuando usted lo inicia: un resumen por la mañana, pruebas cada noche, mientras la aplicación esté abierta.",
@@ -4117,5 +4116,8 @@ DICO = {
 "Chaque dépôt a ses clés, chiffrées sur cet ordinateur. L’IA ne les lit pas et n’a pas le droit de les lire. Elles se trouvent ici, dans l’environnement.": "Cada repositorio tiene sus claves, cifradas en este ordenador. La IA no las lee y no tiene derecho a leerlas. Están aquí, en el entorno.",
 "Le coût estimé de chaque IA, jour par jour, et ce qu’il reste vraiment de vos abonnements Claude et ChatGPT.": "El coste estimado de cada IA, día a día, y lo que queda de verdad de sus suscripciones a Claude y ChatGPT.",
 "Enregistrer dans un dossier": "Guardar en una carpeta",
-"L’IA lancera toutes ses commandes et modifiera les fichiers sans rien demander, même hors du dépôt. Une erreur peut effacer des fichiers que « revenir en arrière » ne rend pas. Les fichiers de clés et de mots de passe restent refusés.": "La IA lanzará todos sus comandos y modificará los archivos sin preguntar nada, incluso fuera del repositorio. Un error puede borrar archivos que «volver atrás» no recupera. Los archivos de claves y contraseñas siguen bloqueados."
+"L’IA lancera toutes ses commandes et modifiera les fichiers sans rien demander, même hors du dépôt. Une erreur peut effacer des fichiers que « revenir en arrière » ne rend pas. Les fichiers de clés et de mots de passe restent refusés.": "La IA lanzará todos sus comandos y modificará los archivos sin preguntar nada, incluso fuera del repositorio. Un error puede borrar archivos que «volver atrás» no recupera. Los archivos de claves y contraseñas siguen bloqueados.",
+"Une réponse prête ou une question de Bob se range dans « À vous », en haut de la liste, puis s’en va une fois vue.": "Una respuesta lista o una pregunta de Bob se coloca en «Para usted», arriba de la lista, y se va una vez vista.",
+"Fermez ce que vous voulez": "Cierre lo que quiera",
+"Chaque page et chaque document a son onglet, avec sa croix. « Rouvrir » le remet à sa place.": "Cada página y cada documento tiene su pestaña, con su cruz. «Reabrir» la devuelve a su sitio."
 }

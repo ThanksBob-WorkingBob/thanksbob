@@ -12,27 +12,35 @@ struct CarteAccord: View {
     /// Un message s'écrit : ⌘ Entrée reste alors celle du message.
     var ecrit = false
     @State private var toujours = false
+    private var commande: Bool { q.oui == L("Lancer") }
+    private var second: Color { Palette.sens(.accordTexte) }
+    /// La partie d'une commande qui efface, en rouge.
+    static func montrer(_ t: String) -> AttributedString {
+        Danger.parties(t).reduce(into: AttributedString()) { r, x in var y = AttributedString(x.t); if x.efface { y.backgroundColor = Palette.sens(.efface); y.foregroundColor = Palette.sens(.effaceTexte) }; r += y }
+    }
     var body: some View {
         VStack(alignment: .leading, spacing: 11) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Image(systemName: "key.fill").foregroundStyle(Palette.sens(.accordSigne)).accessibilityHidden(true)
                 Text(q.titre).fontWeight(.semibold).fixedSize(horizontal: false, vertical: true)
-                if c.questionsVues > 1 { Text(L("1 sur \(String(c.questionsVues))")).font(.wb(size: 12)).foregroundStyle(Palette.doux) }
+                if c.questionsVues > 1 { Text(L("1 sur \(String(c.questionsVues))")).font(.wb(size: 12)).foregroundStyle(second) }
                 Spacer(minLength: 0)
                 Bouton("xmark", L("Refuser")) { c.repondreCarte(false) }
             }
-            if let t = q.pourquoi { Text(t).foregroundStyle(Palette.doux).fixedSize(horizontal: false, vertical: true) }
+            if let t = q.pourquoi { Text(t).foregroundStyle(second).fixedSize(horizontal: false, vertical: true) }
             if !q.dit.isEmpty {
-                ScrollView { Text(q.dit).font(.wb(size: 12.5, design: q.oui == L("Lancer") ? .monospaced : .default)).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 12).padding(.vertical, 10) }
-                    .frame(maxHeight: 150).fixedSize(horizontal: false, vertical: true).background(Palette.touche, in: .rect(cornerRadius: 10, style: .continuous))
+                ScrollView { Text(commande ? Self.montrer(q.dit) : AttributedString(q.dit)).font(.wb(size: 12.5, design: commande ? .monospaced : .default)).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 12).padding(.vertical, 10) }
+                    .frame(maxHeight: 150).fixedSize(horizontal: false, vertical: true).background(Palette.sens(.accordCode), in: .rect(cornerRadius: 10, style: .continuous))
             }
-            if let t = q.toujours { Toggle(t.0, isOn: $toujours).toggleStyle(.checkbox).font(.wb(size: 12.5)).foregroundStyle(Palette.doux) }
+            if let t = q.toujours { Toggle(t.0, isOn: $toujours).toggleStyle(.checkbox).font(.wb(size: 12.5)).foregroundStyle(second) }
             HStack(spacing: 10) {
                 Button { c.repondreCarte(true, toujours: toujours) } label: { HStack(spacing: 7) { Text(q.oui); Text(verbatim: "⌘ ⏎").font(.wb(size: 11)).opacity(0.65).accessibilityHidden(true) } }
                     .buttonStyle(Premier()).keyboardShortcut(ecrit ? nil : KeyboardShortcut(.return, modifiers: .command))
                 Button(L("Refuser")) { c.repondreCarte(false) }.buttonStyle(Second())
             }
         }
-        .font(.wb(size: 13.5)).padding(14).verre(18, plein: 0.55).id(q.id)
+        // Orange : Bob a besoin de la personne. Le fond est plein, pour que le texte se lise dans tous les thèmes.
+        .font(.wb(size: 13.5)).padding(14).environment(\.surVerre, true).background(Palette.sens(.accord), in: .rect(cornerRadius: 18, style: .continuous)).id(q.id)
         .accessibilityElement(children: .contain).accessibilityLabel(q.titre)
         .onAppear { AccessibilityNotification.Announcement(q.titre).post() }
     }
@@ -49,7 +57,7 @@ struct AvanceVue: View {
     /// La couleur, le signe et le nom de chaque état.
     private func signe(_ v: Vue) -> (teinte: String, image: String, dit: String) {
         switch v {
-        case .venir: ("gris", "circle.dotted", L("À faire")); case .cours: ("violet", "circle", L("En cours")); case .faite: ("vert", "checkmark.circle.fill", L("Terminé"))
+        case .venir: ("gris", "circle.dotted", L("À faire")); case .cours: ("travail", "circle", L("En cours")); case .faite: ("vert", "checkmark.circle.fill", L("Terminé"))
         case .ratee: ("rouge", "xmark.circle.fill", L("raté")); case .accord: ("orange", "pause.circle.fill", L("attend votre accord"))
         }
     }
@@ -80,12 +88,23 @@ struct AvanceVue: View {
             Group { if v == .cours { Tourne(teinte: teinte(v)) } else { Image(systemName: signe(v).image).font(.wb(size: 15)).foregroundStyle(teinte(v)) } }
                 .frame(width: 18).alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4.5 }
                 .accessibilityLabel(signe(v).dit)
-            Text(c.voile(e.t)).fontWeight(v == .cours ? .medium : .regular).foregroundStyle(v == .venir || v == .faite ? Palette.doux : Palette.encre).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
+            Group { if v == .cours { Lueur(t: c.voile(e.t)) } else { Text(c.voile(e.t)).foregroundStyle(v == .venir || v == .faite ? Palette.doux : Palette.encre) } }.fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
             if v == .accord { Text(L("attend votre accord")).fontWeight(.medium).foregroundStyle(teinte(v)).accessibilityHidden(true) }
             else if v == .ratee { Text(L("raté")).fontWeight(.medium).foregroundStyle(teinte(v)).accessibilityHidden(true) }
             else if v == .cours, let d = k?.avanceDe { TimelineView(.periodic(from: d, by: 1)) { t in Text(duree(max(0, Int(t.date.timeIntervalSince(d))))).monospacedDigit().foregroundStyle(Palette.doux) } }
         }
         .accessibilityElement(children: .combine)
+    }
+    /// L'étape en cours : une lueur violette glisse sur ses mots, et sur eux seuls (demande du propriétaire). Immobile si le Mac demande moins de mouvement.
+    struct Lueur: View {
+        let t: String
+        @Environment(\.accessibilityReduceMotion) private var calme
+        var body: some View {
+            TimelineView(.animation(minimumInterval: 1 / 30, paused: calme)) { x in
+                let p = x.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3.2) / 3.2, d = calme ? -0.75 : 2.5 * p - 2.5, n = Palette.encre, v = Palette.sens(.lueur)
+                Text(t).fontWeight(.medium).foregroundStyle(LinearGradient(stops: [.init(color: n, location: 0.25), .init(color: v, location: 0.48), .init(color: v, location: 0.58), .init(color: n, location: 0.8)], startPoint: UnitPoint(x: d, y: 0.5), endPoint: UnitPoint(x: d + 2.5, y: 0.5)))
+            }
+        }
     }
     /// L'anneau de l'étape en cours. Immobile si le Mac demande moins de mouvement.
     private struct Tourne: View {
@@ -193,7 +212,7 @@ struct AnnonceVue: View {
                 HStack(spacing: 10) {
                     Goutte().frame(width: 20, height: 20).accessibilityHidden(true)
                     Text(a).lineLimit(4).fixedSize(horizontal: false, vertical: true)
-                    if let d = c.defaire { Trait(debout: true).frame(height: 18); Button(L("Annuler")) { c.annonce = nil; d() }.buttonStyle(.plain).fontWeight(.semibold) }
+                    if let d = c.defaire { Trait(debout: true).frame(height: 18); Button(c.defaireNom ?? L("Annuler")) { c.annonce = nil; d() }.buttonStyle(.plain).fontWeight(.semibold) }
                 }
                 .font(.wb(size: 13.5)).foregroundStyle(Palette.encre).padding(.leading, 11).padding(.trailing, 16).padding(.vertical, 9).verre(21, plein: 0.8).frame(maxWidth: 560).padding(.horizontal, 16).padding(.top, c.fil == nil ? 8 : 58) // hors d'une discussion, la barre du haut est vide : elle s'y pose, sans couvrir le titre
                 .id(a).transition(calme ? .opacity : .move(edge: .top).combined(with: .opacity).combined(with: .scale(scale: 0.6, anchor: .top)))

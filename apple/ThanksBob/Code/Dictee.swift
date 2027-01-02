@@ -171,7 +171,7 @@ struct DicteeVue: View {
             }
             Toggle(isOn: Binding { c.donnees.voix?.audio == true } set: { b(\.audio).wrappedValue = $0 ? true : nil }) { Text(L("Joindre l’enregistrement tel quel")).frame(maxWidth: .infinity, alignment: .leading); Text(L("Un fichier son ajouté à un message part directement à l’IA, sans être transcrit. Gemini et GPT-6.3 Astra le permettent avec votre clé ; les autres IA reçoivent le texte.")) }
         }
-        .toggleStyle(.switch).padding(16).frame(maxWidth: .infinity, alignment: .leading).cadre()
+        .toggleStyle(Bascule()).padding(16).frame(maxWidth: .infinity, alignment: .leading).cadre()
         .sheet(item: $relie) { e in RelierDictee(e: e) { b(\.moteur).wrappedValue = e.rawValue; c.annonce = L("\(e.nom) transcrira votre voix") } }
     }
 }

@@ -152,11 +152,11 @@ extension Chantier {
     /// Une pull request ou un ticket, dans le navigateur de Working Bob si la personne l'a choisi.
     func ouvrirDemande(_ u: URL) -> Bool {
         guard aise.prici == true, u.scheme == "https", u.path.range(of: #"/(pull|pulls|pullrequest|merge_requests|pull-requests|issues|work_items|browse)/[\w-]+"#, options: .regularExpression) != nil else { return false }
-        donnees.droite = true; volet = .navigateur; if navigateur.adresse.isEmpty { navigateur.aller(u.absoluteString) } else { nouvellePage(u.absoluteString) }; return true
+        ouvrirPage(u.absoluteString); return true
     }
     func ouvrirLien(_ u: URL) -> Bool {
         guard ["http", "https"].contains(u.scheme ?? ""), Navigateur.ici(u) || aise.liens == true, fil != nil else { return false }
-        donnees.droite = true; volet = .navigateur; if navigateur.adresse.isEmpty { navigateur.aller(u.absoluteString) } else { nouvellePage(u.absoluteString) }; return true
+        ouvrirPage(u.absoluteString); return true
     }
     /// Des fichiers viennent de changer : la page montrée se recharge ; sinon, une page du projet s'ouvre à côté de la discussion.
     func voirNaitre(_ l: [String]) {

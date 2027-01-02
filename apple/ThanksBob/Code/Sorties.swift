@@ -79,7 +79,7 @@ struct FautesVue: View {
     }
     private func ligne(_ x: Proposer.Faute) -> some View {
         Button { fermer(); c.montrer(.fichiers); Task { await c.montrer(x.p, ligne: x.l) } } label: {
-            HStack { Image(systemName: x.avis ? "exclamationmark.triangle" : "xmark.octagon").foregroundStyle(x.avis ? Color.orange : Palette.rouge); Text("\(x.l)").monospacedDigit().foregroundStyle(Palette.doux); Text(x.t).lineLimit(2); Spacer(minLength: 0) }.padding(8).contentShape(.rect)
+            HStack { Image(systemName: x.avis ? "exclamationmark.triangle" : "xmark.octagon").foregroundStyle(x.avis ? Palette.sens(.orange) : Palette.rouge); Text("\(x.l)").monospacedDigit().foregroundStyle(Palette.doux); Text(x.t).lineLimit(2); Spacer(minLength: 0) }.padding(8).contentShape(.rect)
         }.buttonStyle(.plain).cadre()
     }
 }

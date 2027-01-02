@@ -110,7 +110,7 @@ struct TachesVue: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) { Text(t.titre).bold().lineLimit(2); Text([Chantier.rythme(t), classeur == nil ? c.classeur(t.classeur)?.nom ?? "" : "", c.projet(t.projet)?.nom ?? "", t.active ? t.prochain.map { L("Prochain départ : \(Heures.dire($0))") } ?? "" : ""].filter { !$0.isEmpty }.joined(separator: " · ")).font(.callout).foregroundStyle(Palette.doux) }
                         Spacer()
-                        if t.prochain != nil || t.rythme == .pr || t.rythme == .mail { Toggle("", isOn: Binding { t.active } set: { c.marcheAgent(t, $0) }).labelsHidden().toggleStyle(.switch).controlSize(.small).accessibilityLabel(L("Activer \(t.titre)")) }
+                        if t.prochain != nil || t.rythme == .pr || t.rythme == .mail { Toggle("", isOn: Binding { t.active } set: { c.marcheAgent(t, $0) }).labelsHidden().toggleStyle(Bascule()).controlSize(.small).accessibilityLabel(L("Activer \(t.titre)")) }
                         Bouton("play", L("Lancer \(t.titre)")) { c.lancerTache(t) }; Bouton("pencil", L("Modifier \(t.titre)")) { c.feuilleAgent = AgentNeuf(t) }
                         Bouton("trash", L("Supprimer \(t.titre)")) { c.donnees.taches?.removeAll { $0.id == t.id } }
                     }

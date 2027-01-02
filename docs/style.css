@@ -886,5 +886,3 @@ html.terminal:not(#_#_) .fxpage{--fxg:#8b8b87;--fxo:light-dark(#b06a00,#f5a524);
 @keyframes fxlueur{from{background-position:110% 0}to{background-position:-110% 0}}@media(prefers-reduced-motion:reduce){.fxvif{animation:none!important}}
 html.calme .fxvif{animation:none!important}html.terminal:not(#_#_) .fxex{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1rem}
 html.terminal:not(#_#_) .fxpage .fxr.agacc{width:360px;max-width:none;margin:0;padding:0;background:none;& .carteac{max-height:100%;overflow:auto}& .carteac pre{white-space:pre-wrap;overflow-wrap:anywhere}}
-/* Les petits logos en bas du menu (demande du propriétaire) : une ligne, répartie sur toute la largeur. */
-#app.pc nav.side .rangee{display:flex;flex-direction:row;gap:4px}#app.pc nav.side .rangee button{flex:1;display:flex;align-items:center;justify-content:center;min-width:0;height:40px;min-height:40px;padding:0;margin:0;border-radius:10px}#app.pc nav.side .rangee svg{margin:0}#app.pc nav.side .rangee .ann{width:1.6em;height:1.6em}

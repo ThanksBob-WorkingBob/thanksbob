@@ -9637,5 +9637,40 @@
   "Working Bob startet %@, das auf diesem Mac installiert ist. Es liest das geöffnete Repository und führt dort Befehle nach seinen eigenen Einstellungen aus, ohne Working Bob. Es schreibt dort nicht, wenn der Zugriff von Bob auf „Fragen“ steht. Ihre Nachrichten gehen an seinen Herausgeber.",
   "Working Bobは、このMacにインストールされた%@を起動します。開いているリポジトリを読み、Working Bobを通さず、それ自体の設定でコマンドを実行します。Bobの権限が「確認する」のときは書き込みません。メッセージは提供元に送られます。",
   "Working Bob이 이 Mac에 설치된 %@을(를) 실행합니다. 열린 저장소를 읽고, Working Bob을 거치지 않고 자체 설정에 따라 명령을 실행합니다. Bob의 권한이 ‘물어보기’일 때는 저장소에 쓰지 않습니다. 메시지는 제공업체로 전송됩니다."
+ ],
+ "moins de %@": [
+  "less than %@",
+  "menos del %@",
+  "weniger als %@",
+  "%@ 未満",
+  "%@ 미만"
+ ],
+ "environ %@": [
+  "about %@",
+  "alrededor del %@",
+  "etwa %@",
+  "約 %@",
+  "약 %@"
+ ],
+ "Utilisation : %@ de la limite de %@": [
+  "Usage: %@ of the %@ limit",
+  "Uso: %@ del límite de %@",
+  "Nutzung: %@ des Limits von %@",
+  "使用状況：%1$@（%2$@ の上限に対して）",
+  "사용량: %2$@ 한도의 %1$@"
+ ],
+ "Le point devant le nom : l’état": [
+  "The dot before the name: the status",
+  "El punto delante del nombre: el estado",
+  "Der Punkt vor dem Namen: der Status",
+  "名前の前の点：状態",
+  "이름 앞의 점: 상태"
+ ],
+ "La branche": [
+  "The branch",
+  "La rama",
+  "Der Branch",
+  "ブランチ",
+  "브랜치"
  ]
 }

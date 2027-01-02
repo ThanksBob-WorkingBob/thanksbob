@@ -130,6 +130,8 @@ extension Chantier {
             if files.prete(f.id) { partirFile(f.id) }
             else if !coupe, f.mere == nil, page != .fil(f.id), !cotes.contains(f.id), f.essaiDe == nil, aise.sansappli != true { annonce = L("Bob a fini : \(String(g.titre.prefix(50)))") }
             if !enchaine { rendre(f.id, arrete: coupe) }
+            // La réponse d'un abonnement a entamé sa limite : les anneaux du menu le montrent.
+            if let n = g.messages.last?.modele, ias.contains(where: { $0.nom == n && $0.abo != nil }) { Task { await self.releverDehors(force: true) } }
             if !coupe { if g.messages.last?.coupee == nil { await apres(f.id) }; await github.suivre(f.id) }
         }
     }
@@ -285,7 +287,7 @@ extension Chantier {
     private func repondre(_ id: UUID, _ p: Projet, _ t: String, plus: Bool, avec: String?, _ k: Cours, tombees: [IA] = [], n: Int? = nil) async {
         guard let f = filDe(id), var (x, eff, choix) = choisir(f, t, plus: plus, avec: avec, deja: Set(tombees.map(\.id)), n: n) else { return }
         choix?.rel = tombees.first?.nom
-        k.prevu = (x.nom, choix); k.passe = false; debutLan(id, x)
+        k.prevu = (x.nom, choix); if x.abo != nil || x.surCeMac { k.ligne.sait(.ouvre, Cours.ici) }; k.passe = false; debutLan(id, x)
         var m = MessageCode(deMoi: false, texte: "", modele: x.nom); m.choix = choix
         if let c = choix { changer(id) { $0.niveau = c.n } }
         if let d = f.messages.last(where: \.deMoi) { k.plus = await skillsPour(f, d, x, k) + (parleAgents(f) ? Agents.consigne((donnees.taches ?? []).map(\.titre)) : "") + ReglesAgent.dire(f.rg, inconnu: f.inc == true)
@@ -408,6 +410,7 @@ extension Chantier {
         offerts += outilsPlus(f, x, sait); if confie { offerts.append(Filles.outil) }; if montre { offerts.append(Avance.outil) }; offerts.removeAll { ReglesAgent.interdit(f.rg, $0.nom) }
         do {
             m.texte = try await IAEnLigne(chez, cle: cle, envoyer: patient(k)).repondre(api, systeme: s, messages: l, max: 60000, effort: Prix.efforts(api).contains(eff) ? eff : .medium, images: chez.voit ? ((d.images ?? []).compactMap(Images.lire) + (f.messages.count == 1 ? imagesClasseur(f) : [])).filter { !$0.starts(with: Data("RIFF".utf8)) || chez.entend(api) } : [], outils: offerts, vue: { n in ["regarder_page", "page_ouvrir", "page_cliquer", "page_photo"].contains(n) && chez.voit ? await qui.navigateur.photo() : nil }, executer: { n, a in
+                defer { Task { @MainActor in k.songe() } }
                 do {
                     // Un outil qui ne lui a pas été donné ne marche pas, même s'il le demande.
                     if mode != .agent, ["modifier", "ecrire", "retirer", "lancer", "discussion_ecrire"].contains(n) { throw Atelier.Panne("Read-only request: nothing can be changed now.") }

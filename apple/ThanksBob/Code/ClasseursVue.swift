@@ -29,7 +29,7 @@ struct ClasseurVue: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(k.nom).font(.wb(size: 24, weight: .bold)).lineLimit(2)
                         HStack(spacing: 8) {
-                            Text(n == 0 ? L("Rien ne vous attend ici.") : n == 1 ? L("1 discussion vous attend") : L("\(String(n)) discussions vous attendent")).foregroundStyle(n == 0 ? Palette.doux : .orange)
+                            Text(n == 0 ? L("Rien ne vous attend ici.") : n == 1 ? L("1 discussion vous attend") : L("\(String(n)) discussions vous attendent")).foregroundStyle(n == 0 ? Palette.doux : Palette.sens(.orange))
                             if k.partage != nil { Label(lit ? L("Classeur partagé : vous pouvez lire") : L("Classeur partagé"), systemImage: "person.2").foregroundStyle(Palette.doux) }
                         }
                         if let e = k.partage?.panne { Text(e).font(.callout).foregroundStyle(Palette.rouge) }
@@ -89,7 +89,7 @@ struct ClasseurVue: View {
                 ForEach(Array(k.depots.enumerated()), id: \.element) { i, d in if let p = c.projet(d) {
                     let perdu = c.perdus.contains(d), w = c.donnees.projets.count { $0.copieDe == d }
                     HStack(spacing: 10) {
-                        Image(systemName: perdu ? "exclamationmark.triangle" : p.loin != nil ? "cloud" : "shippingbox").foregroundStyle(perdu ? .orange : Palette.doux).frame(width: 20)
+                        Image(systemName: perdu ? "exclamationmark.triangle" : p.loin != nil ? "cloud" : "shippingbox").foregroundStyle(perdu ? Palette.sens(.orange) : Palette.doux).frame(width: 20)
                         VStack(alignment: .leading, spacing: 2) {
                             HStack { Text(p.nom).bold(); if i == 0 { Text(L("Premier dépôt")).font(.callout).foregroundStyle(Palette.doux) } }
                             Text(perdu ? L("Dossier introuvable. Il a peut-être été déplacé ou renommé.") : [p.lieu, relire[d].map { $0 > 0 ? L("\(String($0)) à relire") : L("Rien à relire") }, w > 0 ? L("Worktrees : \(String(w))") : nil].compactMap { $0 }.joined(separator: " · ")).font(.callout).foregroundStyle(Palette.doux).lineLimit(2).truncationMode(.middle)
@@ -145,7 +145,7 @@ struct ClasseurVue: View {
             carte { ForEach($etat.donnees.souvenirs) { $s in if s.classeur == k.id { HStack { TextField("", text: $s.texte, axis: .vertical).textFieldStyle(.plain).labelsHidden().accessibilityLabel(L("Souvenir")).disabled(lit); if !lit { Bouton("trash", L("Oublier")) { let i = s.id; etat.donnees.souvenirs.removeAll { $0.id == i } } } }.padding(8) } } }
         }
         if !lit { TextField(L("Ajouter un souvenir"), text: $neuf).textFieldStyle(.plain).padding(.horizontal, 12).frame(height: 36).cadre(Palette.champ).onSubmit { let t = neuf.trimmingCharacters(in: .whitespacesAndNewlines); if !t.isEmpty { var s = Souvenir(texte: String(t.prefix(1000))); s.classeur = k.id; etat.donnees.souvenirs.append(s); neuf = "" } } }
-        carte { Toggle(isOn: Binding { k.sansGeneraux != true } set: { v in c.changerClasseur(k.id) { $0.sansGeneraux = v ? nil : true } }) { Text(L("Utiliser aussi mes souvenirs généraux")); Text(L("Éteint : ce classeur ne voit que ses propres souvenirs.")).foregroundStyle(Palette.doux) }.toggleStyle(.switch).disabled(lit).padding(8) }
+        carte { Toggle(isOn: Binding { k.sansGeneraux != true } set: { v in c.changerClasseur(k.id) { $0.sansGeneraux = v ? nil : true } }) { Text(L("Utiliser aussi mes souvenirs généraux")); Text(L("Éteint : ce classeur ne voit que ses propres souvenirs.")).foregroundStyle(Palette.doux) }.toggleStyle(Bascule()).disabled(lit).padding(8) }
     }
 
     // MARK: Fichiers
@@ -177,14 +177,14 @@ struct ClasseurVue: View {
             Picker(selection: Binding { k.acces.map { Acces.lu($0).rawValue } ?? "" } set: { v in c.accorder(v.isEmpty ? .auto : .lu(v)) { c.changerClasseur(k.id) { $0.acces = v.isEmpty ? nil : v } } }) {
                 Text(L("Comme partout")).tag(""); ForEach(Acces.allCases, id: \.self) { Text($0.court).tag($0.rawValue) }
             } label: { Text(L("Accès de Bob")); regle(k.acces != nil, c.accesGeneral.court) }
-            Toggle(isOn: Binding { k.worktree == true } set: { v in c.changerClasseur(k.id) { $0.worktree = v ? true : nil } }) { Text(L("Un worktree par discussion")); Text(L("Chaque nouvelle discussion a sa copie du dépôt, sur sa propre branche. Elle reste rangée ici, avec les mêmes instructions.")).foregroundStyle(Palette.doux) }.toggleStyle(.switch)
+            Toggle(isOn: Binding { k.worktree == true } set: { v in c.changerClasseur(k.id) { $0.worktree = v ? true : nil } }) { Text(L("Un worktree par discussion")); Text(L("Chaque nouvelle discussion a sa copie du dépôt, sur sa propre branche. Elle reste rangée ici, avec les mêmes instructions.")).foregroundStyle(Palette.doux) }.toggleStyle(Bascule())
             if k.worktree == true { TextField(text: Binding { k.base ?? "" } set: { v in c.changerClasseur(k.id) { $0.base = v.isEmpty ? nil : String(v.prefix(100)) } }, prompt: Text(verbatim: "main")) { Text(L("Branche de départ")); Text(L("Vide : la branche ouverte dans le dossier.")).foregroundStyle(Palette.doux) } }
             if k.ia != nil || k.acces != nil || k.worktree == true { Button(L("Revenir aux réglages généraux")) { c.changerClasseur(k.id) { $0.ia = nil; $0.acces = nil; $0.worktree = nil; $0.base = nil } }.buttonStyle(Second()) }
         }.padding(8) }
         PersonnesVue(k: k)
         Text(L("Répartiteur")).font(.headline)
         carte { VStack(alignment: .leading, spacing: 12) {
-            Toggle(isOn: Binding { k.repartiteur == true } set: { v in c.changerClasseur(k.id) { $0.repartiteur = v ? true : nil } }) { Text(L("Proposer le répartiteur")); Text(L("Une IA à qui confier une grosse demande : elle la découpe et ouvre plusieurs discussions dans ce classeur. Vous relisez chacune.")).foregroundStyle(Palette.doux) }.toggleStyle(.switch)
+            Toggle(isOn: Binding { k.repartiteur == true } set: { v in c.changerClasseur(k.id) { $0.repartiteur = v ? true : nil } }) { Text(L("Proposer le répartiteur")); Text(L("Une IA à qui confier une grosse demande : elle la découpe et ouvre plusieurs discussions dans ce classeur. Vous relisez chacune.")).foregroundStyle(Palette.doux) }.toggleStyle(Bascule())
             if k.repartiteur == true { Button(L("Ouvrir le répartiteur")) { Task { await c.ouvrirRepartiteur(k.id) } }.buttonStyle(Second()) }
         }.padding(8) }
         Text(L("Utilisation")).font(.headline)
@@ -194,7 +194,7 @@ struct ClasseurVue: View {
         Text(L("Rangement")).font(.headline)
         carte { VStack(alignment: .leading, spacing: 12) {
             LabeledContent(L("Collection")) { Menu(k.collection.flatMap { c.collections.contains($0) ? $0 : nil } ?? L("Aucune")) { ChoixCollection(k: k) }.fixedSize() }
-            Toggle(L("Épingler en haut du menu"), isOn: Binding { k.epingle == true } set: { v in c.changerClasseur(k.id) { $0.epingle = v ? true : nil } }).toggleStyle(.switch)
+            Toggle(L("Épingler en haut du menu"), isOn: Binding { k.epingle == true } set: { v in c.changerClasseur(k.id) { $0.epingle = v ? true : nil } }).toggleStyle(Bascule())
             if c.compte.copie != nil { VStack(alignment: .leading, spacing: 4) { Button(L("Ne plus suivre sur cet appareil")) { c.nePlusSuivre(k) }.buttonStyle(Second()); gris(L("Le classeur reste sur vos autres appareils.")).font(.callout) } }
             Button(k.archive == true ? L("Remettre dans le menu") : L("Archiver le classeur")) { c.archiver(k) }.buttonStyle(Second())
             Button(L("Supprimer le classeur"), role: .destructive) { c.supprimerClasseur(k.id) }.buttonStyle(Second())

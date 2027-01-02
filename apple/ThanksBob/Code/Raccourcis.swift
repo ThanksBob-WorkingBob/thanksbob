@@ -118,8 +118,8 @@ extension Chantier {
         case "surplace": if let a = actif, textes[a] != nil, donnees.droite, volet == .fichiers { retouche = .init(p: a, r: NSRange(location: 0, length: 0), avant: ""); if let s = choisi { retouche?.r = s.r; retouche?.avant = s.t } } else { annonce = L("Ouvrez d’abord un fichier.") }
         case "tab": donnees.completion = donnees.completion == true ? false : true; annonce = donnees.completion == true ? L("Complétion avec Tab allumée") : L("Complétion avec Tab éteinte")
         case "fautes": listeFautes = true
-        case "rouvrir": if let p = fermes.popLast() { Task { await montrer(p) } }
-        case "fermer": if let a = actif { fermer(a) }
+        case "rouvrir": rouvrir()
+        case "fermer": if donnees.droite, let o = rangee.first(where: devant) { fermer(o) }
         case "explorer": if let x = projet?.loin { if let u = URL(string: "https://github.com/" + x.d) { NSWorkspace.shared.open(u) } } else if let p = projet { NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: p.chemin) }
         case "jeu": var x = donnees.couleurs ?? Couleurs(); x.jeu = Palette.t.clair ? .sombre : .clair; donnees.couleurs = x
         case "themesuiv": var x = donnees.couleurs ?? Couleurs(); let l = Teintes.themes.map(\.id); x.theme = l[((l.firstIndex(of: x.theme) ?? -1) + 1) % l.count]; donnees.couleurs = x
@@ -293,7 +293,7 @@ struct ReprendreVS: View {
                 DisclosureGroup(L("Voir les raccourcis"), isExpanded: $voir) { ScrollView { VStack(spacing: 4) { ForEach(Raccourci.tous.filter { t.touches[$0.id] != nil }) { x in HStack { Text(x.nom); Spacer(); Text(Touches.ecrit(t.touches[x.id] ?? "")).foregroundStyle(Palette.doux) } } } }.frame(maxHeight: 160) }
             }
         }
-        Toggle(L("Prendre aussi les raccourcis d’origine de \(v.nom)"), isOn: $base).toggleStyle(.switch)
+        Toggle(L("Prendre aussi les raccourcis d’origine de \(v.nom)"), isOn: $base).toggleStyle(Bascule())
         Text(v.extensions > 1 ? L("Vos \(String(v.extensions)) extensions ne fonctionnent pas dans Working Bob.") : L("Les extensions ne fonctionnent pas dans Working Bob.")).font(.callout).foregroundStyle(Palette.doux)
     }
     static func dit(_ t: VSCode.Traduit) -> [String] {

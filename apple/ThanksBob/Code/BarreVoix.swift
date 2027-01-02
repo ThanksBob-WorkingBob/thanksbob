@@ -90,8 +90,8 @@ struct BarreVoix: View {
     private func b(_ i: String, _ n: String, _ g: Genre = .simple, _ f: @escaping () -> Void) -> some View {
         Button(action: f) {
             Image(systemName: i).font(.wb(size: 14, weight: .medium)).frame(width: 32, height: 32)
-                .foregroundStyle(g == .oui ? Palette.surBleu : g == .non ? Palette.rouge : g == .bleu ? Palette.accent : Palette.encre)
-                .background(g == .oui ? Palette.bleu : g == .bleu ? Palette.accent.opacity(0.2) : g == .vif ? Palette.touche : .clear, in: .rect(cornerRadius: 11, style: .continuous))
+                .foregroundStyle(g == .oui ? .white : g == .non ? Palette.rouge : g == .bleu ? Palette.accent : Palette.encre)
+                .background(g == .oui ? Palette.agit : g == .bleu ? Palette.accent.opacity(0.2) : g == .vif ? Palette.touche : .clear, in: .rect(cornerRadius: 11, style: .continuous))
                 .overlay(alignment: .topTrailing) { if g == .vif { Circle().fill(Palette.rouge).frame(width: 6, height: 6).padding(4) } }.contentShape(.rect)
         }
         .buttonStyle(.plain).help(n).accessibilityLabel(n)

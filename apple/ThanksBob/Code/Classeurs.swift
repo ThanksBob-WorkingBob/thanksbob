@@ -27,12 +27,6 @@ enum FichiersClasseur {
     }
 }
 
-extension Signe {
-    /// Ce qui attend une réponse ou un accord de la personne, le plus pressant d'abord.
-    static let attendent: [Signe] = [.cle, .quest, .plan, .oeil, .rate]
-    var attend: Bool { Self.attendent.contains(self) }
-}
-
 extension Chantier {
     /// Le chemin d'un dossier, sans la barre de la fin.
     static func sansBarre(_ u: URL) -> String { let p = u.path(percentEncoded: false); return p.count > 1 && p.hasSuffix("/") ? String(p.dropLast()) : p }

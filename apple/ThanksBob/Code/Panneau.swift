@@ -7,19 +7,25 @@ struct PanneauDroit: View {
     @Environment(Chantier.self) private var c
     var body: some View {
         VStack(spacing: 0) {
+            let n = c.fil.map { $0.attente.isEmpty ? c.git?.fichiers.count ?? 0 : $0.attente.count } ?? 0, l = c.rangee
             HStack(spacing: 4) {
-                // Dans un panneau étroit, les onglets glissent : les boutons restent.
-                ScrollView(.horizontal) { HStack(spacing: 4) {
-                Onglet(titre: L("Fichiers"), actif: c.volet == .fichiers) { c.volet = .fichiers }
-                let n = c.fil.map { $0.attente.isEmpty ? c.git?.fichiers.count ?? 0 : $0.attente.count } ?? 0
-                Onglet(titre: L("Modifications") + (n > 0 ? " \(n)" : ""), actif: c.volet == .modifications) { c.volet = .modifications }
-                Onglet(titre: L("Navigateur"), actif: c.volet == .navigateur) { c.volet = .navigateur }
-                } }.scrollIndicators(.never).scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-                Bouton("arrow.clockwise", L("Actualiser")) { Task { await c.relire() } }
+                Bouton("folder", L("Fichiers"), actif: c.volet == .fichiers) { c.volet = .fichiers }
+                Bouton("plus.forwardslash.minus", L("Modifications") + (n > 0 ? " \(n)" : ""), actif: c.volet == .modifications) { c.volet = .modifications }
+                if n > 0 { Text(String(n)).font(.wb(size: 11)).monospacedDigit().foregroundStyle(Palette.doux).accessibilityHidden(true) }
+                // Un onglet par document et par page. Dans un panneau étroit, ils glissent : les boutons restent.
+                ScrollViewReader { s in
+                    ScrollView(.horizontal) { HStack(spacing: 4) {
+                        ForEach(l, id: \.self) { o in Onglet(titre: nom(o), image: image(o), actif: c.devant(o), fermer: { c.fermer(o) }) { c.aller(o) }.id(o) }
+                        Bouton("plus", L("Nouvel onglet")) { c.pageNeuve() }
+                    } }.scrollIndicators(.never).scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+                    .onChange(of: l.first(where: c.devant)) { _, o in if let o { s.scrollTo(o) } }
+                }
+                if c.volet != .navigateur { Bouton("arrow.clockwise", L("Actualiser")) { Task { await c.relire() } } }
                 Bouton(c.grand ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right", c.grand ? L("Taille normale") : L("En grand"), actif: c.grand) { c.grand.toggle() }
-                Bouton("xmark", L("Fermer")) { c.donnees.droite = false; c.grand = false }
+                // Il replie le panneau : les onglets restent ouverts.
+                Bouton("sidebar.right", L("Replier le panneau")) { c.donnees.droite = false; c.grand = false }
             }
-            .padding(.horizontal, 10).frame(height: 46)
+            .padding(.horizontal, 10).frame(height: 46).repere(.onglets)
             switch c.volet {
             case .fichiers: FichiersVue()
             case .modifications: ModificationsVue()
@@ -28,6 +34,8 @@ struct PanneauDroit: View {
         }
         .clipShape(.rect(cornerRadius: 22, style: .continuous)).verre(22).padding([.trailing, .vertical], 8).padding(.leading, 4)
     }
+    private func nom(_ o: Chantier.OngletDroit) -> String { switch o { case .doc(let p): (p as NSString).lastPathComponent + (c.textes[p]?.change == true ? " •" : ""); case .page(let x): Chantier.nomPage(x) } }
+    private func image(_ o: Chantier.OngletDroit) -> String { switch o { case .doc: "doc"; case .page(let x): x.vue.url?.scheme == "projet" ? "doc" : "globe" } }
 }
 
 struct FichiersVue: View {
@@ -74,8 +82,6 @@ struct FichiersVue: View {
             .frame(minWidth: 120, maxWidth: min(420, max(140, c.aise.tailles?.fichiers ?? 215)))
             Trait(debout: true).overlay { Poignee(taille: c.aise.tailles?.fichiers ?? 215, sens: 1, nom: L("Largeur de la liste des fichiers")) { v in var t = c.aise.tailles ?? .init(); t.fichiers = min(420, max(140, v)); c.aise.tailles = t }.frame(width: 8) }.zIndex(2)
             VStack(spacing: 0) {
-                ScrollView(.horizontal) { HStack(spacing: 2) { ForEach(c.onglets, id: \.self) { p in Onglet(titre: (p as NSString).lastPathComponent + (c.textes[p]?.change == true ? " •" : ""), actif: c.actif == p, fermer: { c.fermer(p) }) { c.actif = p } } }.padding(.horizontal, 6) }.scrollIndicators(.never).frame(height: 38)
-                Trait()
                 contenu
             }
             .frame(maxWidth: .infinity)
@@ -88,12 +94,13 @@ struct FichiersVue: View {
         }
     }
     private func rang(_ r: Rang) -> some View {
-        let etat = c.git?.fichiers.first { c.preGit + $0.p == r.p }?.e, attend = c.fil?.attente[r.p] != nil
+        // Orange : modifié ; vert : nouveau ; rouge, barré : supprimé.
+        let etat = c.git?.fichiers.first { c.preGit + $0.p == r.p }?.e, attend = c.fil?.attente[r.p] != nil, neuf = etat.map { $0 == "??" || $0.contains("A") } ?? false, ote = etat?.contains("D") == true, teinte = etat == nil ? Palette.encre : neuf ? Palette.vert : ote ? Palette.rouge : Palette.sens(.orange)
         return Button { if r.dossier { if c.deplies.contains(r.p) { c.deplies.remove(r.p) } else { c.deplies.insert(r.p) } } else { Task { await c.montrer(r.p) } } } label: {
             HStack(spacing: 6) {
                 Image(systemName: r.dossier ? c.deplies.contains(r.p) ? "chevron.down" : "chevron.right" : "doc").font(.wb(size: 10)).foregroundStyle(Palette.doux).frame(width: 14)
-                Text(r.nom).lineLimit(1); Spacer(minLength: 0)
-                if attend { Text(L("à relire")).font(.wb(size: 11)).foregroundStyle(Palette.vert).lineLimit(1).fixedSize() } else if let etat { Text(etat == "??" ? "N" : etat).font(.wb(size: 11, design: .monospaced)).foregroundStyle(Palette.vert).accessibilityLabel(L("modifié")) }
+                Text(r.nom).lineLimit(1).strikethrough(ote).foregroundStyle(teinte); Spacer(minLength: 0)
+                if attend { Text(L("à relire")).font(.wb(size: 11)).foregroundStyle(Palette.vert).lineLimit(1).fixedSize() } else if let etat { Text(etat == "??" ? "N" : etat).font(.wb(size: 11, design: .monospaced)).foregroundStyle(teinte).accessibilityLabel(L("modifié")) }
             }
             .font(.wb(size: 13)).padding(.leading, CGFloat(r.niveau) * 13 + 6).padding(.trailing, 8).frame(height: 28).background(c.actif == r.p ? Palette.touche : .clear, in: .rect(cornerRadius: 9, style: .continuous)).contentShape(.rect)
         }
@@ -101,7 +108,7 @@ struct FichiersVue: View {
         .contextMenu {
             if !r.dossier {
                 Button(L("Citer dans la demande")) { NotificationCenter.default.post(name: .citer, object: r.p) }
-                if r.p.hasSuffix(".html") { Button(L("Ouvrir dans le navigateur")) { c.volet = .navigateur; c.navigateur.aller(r.p) } }
+                if r.p.hasSuffix(".html") { Button(L("Ouvrir dans le navigateur")) { c.ouvrirPage(r.p) } }
                 Button(L("Renommer")) { nom = r.p; nomme = r.p }
                 Button(L("Mettre à la corbeille"), role: .destructive) { c.jeter(r.p) }
             }
@@ -129,12 +136,12 @@ struct FichiersVue: View {
         let l = fautes(a)
         if !l.isEmpty {
             Trait()
-            ScrollView { VStack(alignment: .leading, spacing: 0) { ForEach(l.prefix(30)) { f in HStack { Button { c.ligne = .init(p: a, n: f.l) } label: { HStack { Image(systemName: f.avis ? "exclamationmark.triangle" : "xmark.octagon").foregroundStyle(f.avis ? Color.orange : Palette.rouge); Text("\(f.l)").monospacedDigit().foregroundStyle(Palette.doux); Text(f.t).lineLimit(2); Spacer(minLength: 0) }.contentShape(.rect) }.buttonStyle(.plain); Button(L("Corriger")) { c.corriger(f) }.buttonStyle(Second()).disabled(c.occupe(c.fil?.id)) }.padding(.horizontal, 10).padding(.vertical, 4) } } }.frame(maxHeight: 130).fixedSize(horizontal: false, vertical: true).font(.wb(size: 12))
+            ScrollView { VStack(alignment: .leading, spacing: 0) { ForEach(l.prefix(30)) { f in HStack { Button { c.ligne = .init(p: a, n: f.l) } label: { HStack { Image(systemName: f.avis ? "exclamationmark.triangle" : "xmark.octagon").foregroundStyle(f.avis ? Palette.sens(.orange) : Palette.rouge); Text("\(f.l)").monospacedDigit().foregroundStyle(Palette.doux); Text(f.t).lineLimit(2); Spacer(minLength: 0) }.contentShape(.rect) }.buttonStyle(.plain); Button(L("Corriger")) { c.corriger(f) }.buttonStyle(Second()).disabled(c.occupe(c.fil?.id)) }.padding(.horizontal, 10).padding(.vertical, 4) } } }.frame(maxHeight: 130).fixedSize(horizontal: false, vertical: true).font(.wb(size: 12))
         }
         Trait()
         HStack(spacing: 14) {
             Button { c.retouche = .init(p: a, r: NSRange(location: 0, length: 0), avant: ""); if let s = c.choisi { c.retouche?.r = s.r; c.retouche?.avant = s.t } } label: { Label(L("Modifier avec Bob"), systemImage: "wand.and.sparkles").lineLimit(1).fixedSize() }.help(L("Modifier le passage choisi : ⌘ I"))
-            Toggle(L("Proposer la suite"), isOn: Binding { c.donnees.completion == true } set: { c.donnees.completion = $0 }).toggleStyle(.switch).controlSize(.mini).help(L("Pendant que vous écrivez, l’IA propose la suite. Tab la garde. Chaque proposition consomme quelques tokens."))
+            Toggle(L("Proposer la suite"), isOn: Binding { c.donnees.completion == true } set: { c.donnees.completion = $0 }).toggleStyle(Bascule()).controlSize(.mini).help(L("Pendant que vous écrivez, l’IA propose la suite. Tab la garde. Chaque proposition consomme quelques tokens."))
             Spacer(minLength: 0)
             Text(L("Ligne \(String(curseur.0)), colonne \(String(curseur.1))")).monospacedDigit()
             Text(Depot.secret(a) ? L("Fichier secret : jamais montré à une IA") : L("Bob voit ce fichier")).layoutPriority(-1)

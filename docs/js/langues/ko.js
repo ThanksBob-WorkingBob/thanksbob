@@ -3519,7 +3519,6 @@ DICO = {
 "Créez un classeur": "바인더를 만드세요",
 "Il réunit des dépôts, des discussions et ce que l’IA doit savoir. Une collection réunit plusieurs classeurs, par client par exemple.": "저장소, 대화, AI가 알아야 할 내용을 한데 모읍니다. 컬렉션은 여러 바인더를 예를 들어 고객별로 묶습니다.",
 "Voyez ce qui vous attend": "나를 기다리는 것을 확인하세요",
-"« À vous » ne montre que les discussions qui attendent votre réponse, votre accord ou votre relecture.": "‘내 확인’에는 내 답변, 승인 또는 검토를 기다리는 대화만 표시됩니다.",
 "Elles sont juste en dessous, par classeur et par dépôt. Glissez-les où vous voulez, renommez-les ou supprimez-les : vos fichiers ne bougent pas.": "바로 아래에 바인더와 저장소별로 있습니다. 원하는 곳으로 끌어다 놓고, 이름을 바꾸거나 삭제하세요. 파일은 움직이지 않습니다.",
 "Confiez ce qui revient": "반복되는 일을 맡기세요",
 "Un agent refait une demande à l’heure dite, ou quand vous le lancez : un résumé le matin, des essais chaque soir, tant que l’application est ouverte.": "에이전트는 정해진 시간에, 또는 직접 시작할 때 요청을 반복합니다. 아침 요약, 매일 저녁 테스트 등 앱이 열려 있는 동안 실행합니다.",
@@ -4117,5 +4116,8 @@ DICO = {
 "Chaque dépôt a ses clés, chiffrées sur cet ordinateur. L’IA ne les lit pas et n’a pas le droit de les lire. Elles se trouvent ici, dans l’environnement.": "저장소마다 키가 있으며 이 컴퓨터에서 암호화됩니다. AI는 키를 읽지 않으며 읽을 권한도 없습니다. 키는 여기, 환경에 있습니다.",
 "Le coût estimé de chaque IA, jour par jour, et ce qu’il reste vraiment de vos abonnements Claude et ChatGPT.": "AI별 하루하루의 예상 비용과 Claude, ChatGPT 구독의 실제 남은 양입니다.",
 "Enregistrer dans un dossier": "폴더에 저장",
-"L’IA lancera toutes ses commandes et modifiera les fichiers sans rien demander, même hors du dépôt. Une erreur peut effacer des fichiers que « revenir en arrière » ne rend pas. Les fichiers de clés et de mots de passe restent refusés.": "AI가 저장소 밖에서도 아무것도 묻지 않고 모든 명령을 실행하고 파일을 수정합니다. 실수하면 “되돌리기”로도 복구할 수 없는 파일이 지워질 수 있습니다. 키와 비밀번호 파일은 계속 차단됩니다."
+"L’IA lancera toutes ses commandes et modifiera les fichiers sans rien demander, même hors du dépôt. Une erreur peut effacer des fichiers que « revenir en arrière » ne rend pas. Les fichiers de clés et de mots de passe restent refusés.": "AI가 저장소 밖에서도 아무것도 묻지 않고 모든 명령을 실행하고 파일을 수정합니다. 실수하면 “되돌리기”로도 복구할 수 없는 파일이 지워질 수 있습니다. 키와 비밀번호 파일은 계속 차단됩니다.",
+"Une réponse prête ou une question de Bob se range dans « À vous », en haut de la liste, puis s’en va une fois vue.": "완성된 답변이나 Bob의 질문은 목록 맨 위의 “내 확인”에 들어가고, 보고 나면 사라집니다.",
+"Fermez ce que vous voulez": "원하는 것을 닫으세요",
+"Chaque page et chaque document a son onglet, avec sa croix. « Rouvrir » le remet à sa place.": "페이지와 문서마다 닫기 표시가 있는 탭이 있습니다. “다시 열기”로 제자리에 되돌립니다."
 }
