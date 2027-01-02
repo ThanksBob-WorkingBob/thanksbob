@@ -1918,7 +1918,7 @@ if (paye) history.replaceState(null, '', location.pathname);
 const debordee = new URLSearchParams(location.search).has('memoire');
 if (debordee) { history.replaceState(null, '', location.pathname); S.v = 'mod'; }
 // Les clés encore en clair vont au coffre de l'ordinateur, et leur ancienne copie s'efface ensuite (coffre.js).
-siCourte(() => toast(L`Cet ordinateur n’a pas de coffre sûr : la clé est gardée jusqu’à la fermeture de Working Bob.`, 'ok'));
+siCourte(() => toast(L`Cet ordinateur n’a pas de coffre sûr : la clé est gardée jusqu’à la fermeture de Working Bob.`, 'cadenas'));
 await ouvrirCoffre([...pro.aDemenager(), ...cx.aDemenager(id => { const k = id.replace('forge-', ''), f = FORGES()[k]; return f ? { n: f.n, hotes: [hoteDe(k, S.at?.forges?.[k])] } : null; }),
   ...S.people.filter(p => p.mis?.cle).map(p => ({ v: p.mis.cle, h: [origine(MISTRAL)], n: 'Mistral', i: 'mistral', place: 'mis/' + p.id, mettre: r => { if (r) p.mis.cle = r; else delete p.mis; save(); } })),
   ...S.srv?.cle ? [{ v: S.srv.cle, h: [origine(S.srv.url)], n: origine(S.srv.url).replace(/^https?:\/\//, ''), http: true, place: 'srv/ia', mettre: r => { S.srv.cle = r || ''; save(); } }] : []]).then(n => n && sauver()).then(() => { setTimeout(() => menageCoffre().catch(e => console.error('coffre', e)), 1500); }).catch(e => console.error('coffre', e));

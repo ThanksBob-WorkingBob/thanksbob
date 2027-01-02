@@ -36,10 +36,10 @@ export const sait = (r, t, k = '', h = Date.now()) => { r.su = { t, fin: h + (VR
 export const songe = (r, h = Date.now()) => { if (r.su) r.su.fin = Math.min(r.su.fin, h); return ligneBob(r, h); };
 /** Met à jour `r.etat` (la ligne affichée) et `r.dit` (ce qu'entend un lecteur d'écran). À appeler à chaque nouvelle, et chaque seconde. */
 export function ligneBob(r, h = Date.now(), hasard = Math.random) {
-  const su = r.su && h < r.su.fin ? r.su.t : '', vu = h - (r.etatLe ?? -Infinity);
+  const su = r.su && (h < r.su.fin || !r.su.vu) ? r.su.t : '', vu = h - (r.etatLe ?? -Infinity);
   const poser = (t, sure) => { if (t !== r.etat) { r.etat = t; r.etatLe = h; } r.sure = sure; };
-  // Une chose connue passe devant une petite phrase tout de suite ; entre deux choses connues, le temps de lire la première.
-  if (su) { if (su !== r.etat && (!r.sure || vu >= AU_MOINS)) poser(su, 1); }
+  // Une chose connue passe devant une petite phrase tout de suite ; entre deux choses connues, le temps de lire la première ; une étape trop rapide se voit quand même.
+  if (su) { if (su !== r.etat && (!r.sure || vu >= AU_MOINS)) poser(su, 1); if (r.etat === su) r.su.vu = 1; }
   else if (!r.etat || vu >= (r.sure ? AVANT : TOUR)) { const l = petites(!!r.c?.gh, r.ia).filter(x => x !== r.etat); poser(l[Math.floor(hasard() * l.length)], 0); }
   const dit = r.sure ? r.etat : L`Bob travaille`;
   if (dit !== r.dit && (!r.dit || h - r.ditLe >= ANNONCE)) { r.dit = dit; r.ditLe = h; }

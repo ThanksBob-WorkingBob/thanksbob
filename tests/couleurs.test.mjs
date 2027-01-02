@@ -1,5 +1,5 @@
 // Les couleurs qui veulent dire quelque chose (docs/couleurs.css) : chaque texte se lit sur son fond, dans tous les thèmes. Puis ce qui les place : la partie d'une commande qui efface, les essais lus, ce qui est cité.
-import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync, readdirSync } from 'node:fs';
 import { ecart, palette, THEMES } from '../docs/js/themes.js';
 import { parties, quoi } from '../docs/js/danger.js';
 import { essaisDe } from '../docs/js/essais-lus.js';
@@ -12,6 +12,9 @@ const jeu = clair => Object.fromEntries([...css.slice(0, css.indexOf('}')).match
 const mele = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * k + parseInt(b.slice(i, i + 2), 16) * (1 - k)).toString(16).padStart(2, '0')).join('');
 const CLASSEURS = ['#4d68ff', ...[...css.matchAll(/& \[data-k=\w+\]\{--k:(#\w+)\}/g)].map(m => m[1])];
 
+test('styles : chaque accolade ouverte se referme (une règle mal écrite en efface d’autres, sans rien dire)', () => {
+  for (const f of readdirSync(new URL('../docs/', import.meta.url)).filter(f => f.endsWith('.css'))) { const t = readFileSync(new URL('../docs/' + f, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\/|"[^"]*"/g, ''); assert.equal(t.split('{').length, t.split('}').length, f); }
+});
 test('couleurs : au moins 4,5 pour 1 pour un texte, 3 pour un signe, dans tous les thèmes', () => {
   assert.equal(CLASSEURS.length, 8);
   for (const [cle, nom, t] of THEMES()) for (const clair of [false, true]) {

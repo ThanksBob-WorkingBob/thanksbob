@@ -33,6 +33,8 @@ test('paroles : la ligne ne change pas trop vite, et un lecteur d’écran n’e
   sait(r, 'Bob lit a.js', 'lu', h += 100); assert.equal(r.etat, 'Bob lit a.js'); sait(r, 'Bob lit b.js', 'lu', h += 50); assert.equal(r.etat, 'Bob lit a.js'); ligneBob(r, h += 1000); assert.equal(r.etat, 'Bob lit b.js');
   // Après une lecture rapide, pas de petite phrase avant deux secondes et demie.
   songe(r, h += 10); ligneBob(r, h + 2000); assert.equal(r.etat, 'Bob lit b.js'); ligneBob(r, h += 2600); assert.ok(petites(true, 'Claude').includes(r.etat));
+  // Une étape finie avant d'avoir pu se montrer se montre quand même.
+  sait(r, 'Bob écrit la réponse', '', h += 100); sait(r, 'Bob lit d.js', 'lu', h += 20); songe(r, h += 5); assert.equal(r.etat, 'Bob écrit la réponse'); ligneBob(r, h += 1000); assert.equal(r.etat, 'Bob lit d.js'); ligneBob(r, h += 2600); assert.ok(petites(true, 'Claude').includes(r.etat));
   // Une commande dure jusqu'à sa fin ; une lecture sans nouvelle, non.
   sait(r, 'Bob lance les essais', 'lance', h += 100); ligneBob(r, h += 600000); assert.equal(r.etat, 'Bob lance les essais'); sait(r, 'Bob lit c.js', 'lu', h += 1000); ligneBob(r, h += 4100); assert.ok(petites(true, 'Claude').includes(r.etat));
   // Dix nouvelles en deux secondes : une seule annonce.
