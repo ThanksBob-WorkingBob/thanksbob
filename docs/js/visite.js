@@ -18,7 +18,7 @@ const CHAPITRES = ({ pont, large }) => [
   ]],
   [L`Rangez votre travail`, [
     ['home', '.clvues [data-a="clsou"]', L`Créez un classeur`, L`Il réunit des dépôts, des discussions et ce que l’IA doit savoir. Une collection réunit plusieurs classeurs, par client par exemple.`, 'gonfle'],
-    ['home', '.clvues [data-a^="clsvue"]', L`Voyez ce qui vous attend`, L`« À vous » ne montre que les discussions qui attendent votre réponse, votre accord ou votre relecture.`],
+    ['home', 'nav.side .thr', L`Voyez ce qui vous attend`, L`Une réponse prête ou une question de Bob se range dans « À vous », en haut de la liste, puis s’en va une fois vue.`, '', 1],
     ['cls:regl', '[data-a^="clspt:"]', L`Travaillez à plusieurs`, L`Partagez un classeur avec le droit de lire ou de modifier. Tout est chiffré sur votre appareil : seules les personnes invitées peuvent le lire.`],
     ['home', 'nav.side .find', L`Retrouvez vos discussions`, L`Elles sont juste en dessous, par classeur et par dépôt. Glissez-les où vous voulez, renommez-les ou supprimez-les : vos fichiers ne bougent pas.`],
     ['home', 'nav.side [data-a="agents"]', L`Confiez ce qui revient`, L`Un agent refait une demande à l’heure dite, ou quand vous le lancez : un résumé le matin, des essais chaque soir, tant que l’application est ouverte.`, 'clin'],
@@ -34,6 +34,7 @@ const CHAPITRES = ({ pont, large }) => [
     ...pont ? [['home', '[data-a="environ"]', L`Gardez votre dossier intact`, L`Dans un worktree, la discussion travaille sur sa propre branche. Votre dossier ouvert ne bouge pas.`], ['home', '[data-a="environ"], .ouv .lieu [data-a="lieux"]', L`Mettez vos clés au coffre`, L`Chaque dépôt a ses clés, chiffrées sur cet ordinateur. L’IA ne les lit pas et n’a pas le droit de les lire. Elles se trouvent ici, dans l’environnement.`, '', 1]] : [],
     ['home', '[data-a="tuiles"]', L`Suivez plusieurs discussions`, L`Affichez-les côte à côte, ou demandez la même chose à plusieurs IA et gardez la meilleure réponse.`],
     ['panneau', '#atd', L`Regardez ce que Bob change`, L`Ce panneau montre les fichiers, chaque modification et votre site en direct. Vous pouvez toujours revenir en arrière.`],
+    ['panneau', '#atd .att', L`Fermez ce que vous voulez`, L`Chaque page et chaque document a son onglet, avec sa croix. « Rouvrir » le remet à sa place.`, '', 1],
     ['panneau', '.wbh [data-a="atterm"]', L`Ouvrez le terminal`, L`Vos commandes, sans quitter Bob. Si l’une échoue, il peut la corriger.`, 'sabre'],
     ['home', '[data-a="go:prs"]', L`Suivez vos pull requests`, L`Relisez-les et fusionnez-les ici, une fois GitHub relié. Les tickets sont juste à côté.`, 'court'],
     ['usage', '.sc :has(> [data-a="consovue:m:cout"])', L`Surveillez vos dépenses`, L`Le coût estimé de chaque IA, jour par jour, et ce qu’il reste vraiment de vos abonnements Claude et ChatGPT.`, '', 1],

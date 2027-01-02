@@ -3519,7 +3519,6 @@ DICO = {
 "Créez un classeur": "Erstellen Sie eine Mappe",
 "Il réunit des dépôts, des discussions et ce que l’IA doit savoir. Une collection réunit plusieurs classeurs, par client par exemple.": "Sie vereint Repositorys, Unterhaltungen und das, was die KI wissen soll. Eine Sammlung fasst mehrere Mappen zusammen, zum Beispiel nach Kunde.",
 "Voyez ce qui vous attend": "Sehen Sie, was auf Sie wartet",
-"« À vous » ne montre que les discussions qui attendent votre réponse, votre accord ou votre relecture.": "„Für Sie“ zeigt nur die Unterhaltungen, die auf Ihre Antwort, Ihre Zustimmung oder Ihre Prüfung warten.",
 "Elles sont juste en dessous, par classeur et par dépôt. Glissez-les où vous voulez, renommez-les ou supprimez-les : vos fichiers ne bougent pas.": "Sie stehen gleich darunter, nach Mappe und Repository. Ziehen Sie sie, wohin Sie wollen, benennen Sie sie um oder löschen Sie sie: Ihre Dateien bleiben, wo sie sind.",
 "Confiez ce qui revient": "Geben Sie Wiederkehrendes ab",
 "Un agent refait une demande à l’heure dite, ou quand vous le lancez : un résumé le matin, des essais chaque soir, tant que l’application est ouverte.": "Ein Agent wiederholt eine Anfrage zur festgelegten Zeit oder wenn Sie ihn starten: morgens eine Zusammenfassung, jeden Abend Tests, solange die App geöffnet ist.",
@@ -4117,5 +4116,8 @@ DICO = {
 "Chaque dépôt a ses clés, chiffrées sur cet ordinateur. L’IA ne les lit pas et n’a pas le droit de les lire. Elles se trouvent ici, dans l’environnement.": "Jedes Repository hat seine Schlüssel, auf diesem Computer verschlüsselt. Die KI liest sie nicht und darf sie nicht lesen. Sie finden sie hier, in der Umgebung.",
 "Le coût estimé de chaque IA, jour par jour, et ce qu’il reste vraiment de vos abonnements Claude et ChatGPT.": "Die geschätzten Kosten jeder KI, Tag für Tag, und was von Ihren Abos bei Claude und ChatGPT wirklich übrig ist.",
 "Enregistrer dans un dossier": "In einem Ordner speichern",
-"L’IA lancera toutes ses commandes et modifiera les fichiers sans rien demander, même hors du dépôt. Une erreur peut effacer des fichiers que « revenir en arrière » ne rend pas. Les fichiers de clés et de mots de passe restent refusés.": "Die KI führt alle ihre Befehle aus und ändert Dateien, ohne etwas zu fragen, auch außerhalb des Repositorys. Ein Fehler kann Dateien löschen, die „Zurückgehen“ nicht wiederherstellt. Schlüssel- und Passwortdateien bleiben gesperrt."
+"L’IA lancera toutes ses commandes et modifiera les fichiers sans rien demander, même hors du dépôt. Une erreur peut effacer des fichiers que « revenir en arrière » ne rend pas. Les fichiers de clés et de mots de passe restent refusés.": "Die KI führt alle ihre Befehle aus und ändert Dateien, ohne etwas zu fragen, auch außerhalb des Repositorys. Ein Fehler kann Dateien löschen, die „Zurückgehen“ nicht wiederherstellt. Schlüssel- und Passwortdateien bleiben gesperrt.",
+"Une réponse prête ou une question de Bob se range dans « À vous », en haut de la liste, puis s’en va une fois vue.": "Eine fertige Antwort oder eine Frage von Bob kommt unter „Für Sie“, oben in der Liste, und verschwindet, sobald Sie sie gesehen haben.",
+"Fermez ce que vous voulez": "Schließen Sie, was Sie wollen",
+"Chaque page et chaque document a son onglet, avec sa croix. « Rouvrir » le remet à sa place.": "Jede Seite und jedes Dokument hat einen eigenen Tab mit einem Kreuz. „Wieder öffnen“ bringt ihn zurück."
 }

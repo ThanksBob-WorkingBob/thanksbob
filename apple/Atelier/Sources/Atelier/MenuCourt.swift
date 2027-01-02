@@ -6,8 +6,12 @@ public enum MenuCourt {
     /// Au plus `max` lignes d'une liste, dans son ordre. `presse` : plus c'est grand, plus la ligne doit se voir. Rend celles qui se voient, puis les autres.
     public static func courte<T>(_ l: [T], _ max: Int, presse: (T) -> Int = { _ in 0 }) -> (vues: [T], reste: [T]) {
         guard l.count > max else { return (l, []) }
-        let la = Set(l.enumerated().map { ($0.offset, presse($0.element)) }.sorted { $0.1 == $1.1 ? $0.0 < $1.0 : $0.1 > $1.1 }.prefix(Swift.max(0, max)).map(\.0))
-        return (l.enumerated().filter { la.contains($0.offset) }.map(\.element), l.enumerated().filter { !la.contains($0.offset) }.map(\.element))
+        let rangs: [(i: Int, p: Int)] = l.enumerated().map { (i: $0.offset, p: presse($0.element)) }
+        let tries = rangs.sorted { a, b in a.p == b.p ? a.i < b.i : a.p > b.p }
+        let la: Set<Int> = Set(tries.prefix(Swift.max(0, max)).map { $0.i })
+        var vues: [T] = [], reste: [T] = []
+        for (i, x) in l.enumerated() { if la.contains(i) { vues.append(x) } else { reste.append(x) } }
+        return (vues, reste)
     }
     /// « À vous » : ce qui attend la personne ou vient de finir, tant qu'elle ne l'a pas vu. Un accord demandé y reste : l'IA est arrêtée. `agent` : le passage d'un agent, resté tel quel.
     public static func aVoir(_ s: Signe?, neuf: Bool, agent: Bool) -> Bool { s == .cle || neuf && (s?.attend == true || s == .ok && !agent) }

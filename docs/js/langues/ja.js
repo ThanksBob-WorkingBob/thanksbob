@@ -3519,7 +3519,6 @@ DICO = {
 "Créez un classeur": "バインダーを作る",
 "Il réunit des dépôts, des discussions et ce que l’IA doit savoir. Une collection réunit plusieurs classeurs, par client par exemple.": "リポジトリ、会話、AIに知っておいてほしいことをまとめます。コレクションは複数のバインダーを、たとえば顧客ごとにまとめます。",
 "Voyez ce qui vous attend": "あなたを待っているものを見る",
-"« À vous » ne montre que les discussions qui attendent votre réponse, votre accord ou votre relecture.": "「対応待ち」には、あなたの返事、承認、確認を待っている会話だけが表示されます。",
 "Elles sont juste en dessous, par classeur et par dépôt. Glissez-les où vous voulez, renommez-les ou supprimez-les : vos fichiers ne bougent pas.": "すぐ下に、バインダーとリポジトリごとに並びます。好きな場所へドラッグし、名前の変更や削除もできます。ファイルは動きません。",
 "Confiez ce qui revient": "繰り返す作業を任せる",
 "Un agent refait une demande à l’heure dite, ou quand vous le lancez : un résumé le matin, des essais chaque soir, tant que l’application est ouverte.": "エージェントは、決めた時刻に、または起動したときに依頼を繰り返します。朝の要約、毎晩のテストなど、アプリが開いている間に行います。",
@@ -4117,5 +4116,8 @@ DICO = {
 "Chaque dépôt a ses clés, chiffrées sur cet ordinateur. L’IA ne les lit pas et n’a pas le droit de les lire. Elles se trouvent ici, dans l’environnement.": "キーはリポジトリごとに、このパソコンで暗号化されます。AI は読みませんし、読むことも許されていません。ここ、環境の中にあります。",
 "Le coût estimé de chaque IA, jour par jour, et ce qu’il reste vraiment de vos abonnements Claude et ChatGPT.": "AI ごとの毎日の推定費用と、Claude と ChatGPT のサブスクリプションの実際の残りです。",
 "Enregistrer dans un dossier": "フォルダーに保存",
-"L’IA lancera toutes ses commandes et modifiera les fichiers sans rien demander, même hors du dépôt. Une erreur peut effacer des fichiers que « revenir en arrière » ne rend pas. Les fichiers de clés et de mots de passe restent refusés.": "AI は、リポジトリの外でも、確認なしですべてのコマンドを実行しファイルを変更します。間違いがあると、「元に戻す」でも戻せないファイルが消えることがあります。キーとパスワードのファイルは引き続き読めません。"
+"L’IA lancera toutes ses commandes et modifiera les fichiers sans rien demander, même hors du dépôt. Une erreur peut effacer des fichiers que « revenir en arrière » ne rend pas. Les fichiers de clés et de mots de passe restent refusés.": "AI は、リポジトリの外でも、確認なしですべてのコマンドを実行しファイルを変更します。間違いがあると、「元に戻す」でも戻せないファイルが消えることがあります。キーとパスワードのファイルは引き続き読めません。",
+"Une réponse prête ou une question de Bob se range dans « À vous », en haut de la liste, puis s’en va une fois vue.": "できあがった返事や Bob からの質問は、リストの一番上の「対応待ち」に入り、見ると消えます。",
+"Fermez ce que vous voulez": "好きなものを閉じる",
+"Chaque page et chaque document a son onglet, avec sa croix. « Rouvrir » le remet à sa place.": "ページや文書ごとに、×印の付いたタブがあります。「開き直す」で元の場所に戻ります。"
 }
