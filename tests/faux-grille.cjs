@@ -13,6 +13,7 @@ module.exports = async (cas, reste, m) => {
   if (cas === 'commande') return 'Commande : ' + await m.lancer(reste || 'node -p 6*7');
   if (cas === 'outils') return 'Outils : ' + (await m.noms()).join(' ');
   if (cas === 'autre') { const n = /^(\d+) \|/m.exec((await m.outil('discussions_lister', {})).s)?.[1]; return 'Autre : ' + (n ? (await m.outil('discussion_lire', { numero: n })).s.slice(0, 200) : 'aucune'); }
+  if (cas === 'relie') return 'Il faut Airtable. ' + (await m.outil('application_proposer', { application: 'Airtable' })).s.slice(0, 200);
   if (cas === 'confie') return 'Rendu : ' + (await m.outil('confier', { travaux: [{ titre: 'Le tour', demande: 'Fais le tour du dépôt' }] })).s.replace(/\s+/g, ' ').slice(0, 300);
   if (cas === 'montre') return 'Montré : ' + (await m.outil('montrer', { chemin: reste })).s;
   if (cas === 'page') { const o = await m.outil('page_ouvrir', { adresse: reste }); return 'Page : ' + o.s.replace(/\s+/g, ' ').slice(0, 160) + ' | ' + ((await m.outil('page_photo', { legende: 'La page' })).im ? 'photo reçue' : 'sans photo'); }
