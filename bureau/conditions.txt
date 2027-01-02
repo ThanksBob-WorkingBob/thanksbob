@@ -1,7 +1,7 @@
 ﻿CONDITIONS D’UTILISATION
 
 L’application
-Thanks Bob fait fonctionner des IA sur votre ordinateur. L’application est gratuite. Si vous branchez une IA avec votre propre compte, son fournisseur vous facture directement.
+Working Bob fait fonctionner des IA sur votre ordinateur. L’application est gratuite. Si vous branchez une IA avec votre propre compte, son fournisseur vous facture directement.
 
 Les réponses des IA
 Une IA peut se tromper. Vérifiez avant de suivre un conseil de santé, d’argent ou de droit, et relisez le code avant de vous en servir.
@@ -30,7 +30,7 @@ Au premier démarrage, vous choisissez ce que l’application peut utiliser :
 TERMS OF USE
 
 The app
-Thanks Bob runs AIs on your computer. The app is free. If you connect an AI with your own account, its provider bills you directly.
+Working Bob runs AIs on your computer. The app is free. If you connect an AI with your own account, its provider bills you directly.
 
 AI answers
 An AI can be wrong. Check before following advice about health, money or law, and review code before using it.

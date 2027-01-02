@@ -39,7 +39,7 @@ if (!win) {
 const PNG1 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 const MAISON = mkdtempSync(join(tmpdir(), 'maison-'));
 const hebergeur = await faux({ ip: '203.0.113.7' });
-const a = await _electron.launch({ args: [ICI, ...process.platform === 'linux' ? ['--no-sandbox'] : [], 'thanksbob://workingbob'], env: { ...process.env, ANDROID_HOME: '', ANDROID_SDK_ROOT: '', ...win ? {} : { PATH: NB + ':' + process.env.PATH }, ...win ? {} : { HOME: MAISON, GIT_CONFIG_GLOBAL: process.env.GIT_CONFIG_GLOBAL || join(homedir(), '.gitconfig'), THANKSBOB_INSTALLE: `mkdir -p "$HOME/.local/bin" && printf '#!/bin/sh\\ncase "$1" in --version) echo 7.7.7;; login) echo Logged in;; esac\\n' > "$HOME/.local/bin/codex" && chmod +x "$HOME/.local/bin/codex"` }, THANKSBOB_HEBERGEUR: hebergeur.base, THANKSBOB_DONNEES: mkdtempSync(join(tmpdir(), 'bob-')) }, timeout: 60000 });
+const a = await _electron.launch({ args: [ICI, ...process.platform === 'linux' ? ['--no-sandbox'] : []], env: { ...process.env, ANDROID_HOME: '', ANDROID_SDK_ROOT: '', ...win ? {} : { PATH: NB + ':' + process.env.PATH }, ...win ? {} : { HOME: MAISON, GIT_CONFIG_GLOBAL: process.env.GIT_CONFIG_GLOBAL || join(homedir(), '.gitconfig'), WORKINGBOB_INSTALLE: `mkdir -p "$HOME/.local/bin" && printf '#!/bin/sh\\ncase "$1" in --version) echo 7.7.7;; login) echo Logged in;; esac\\n' > "$HOME/.local/bin/codex" && chmod +x "$HOME/.local/bin/codex"` }, WORKINGBOB_HEBERGEUR: hebergeur.base, WORKINGBOB_DONNEES: mkdtempSync(join(tmpdir(), 'bob-')) }, timeout: 60000 });
 const p = await a.firstWindow(); p.on('pageerror', e => note('page : ' + e.message, false)); p.on('console', m => m.type() === 'error' && console.log('   ', m.text().slice(0, 300)));
 await a.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1600, 940));
 await a.evaluate(({ dialog, shell }, D) => {
@@ -59,7 +59,7 @@ await attends(500); await p.screenshot({ path: join(PHOTOS, 'workingbob-accueil.
 const coin = async k => { if (await p.isVisible('nav.side .basr')) { await p.click('nav.side .basr'); await attends(250); } await p.click(`nav.side [data-a="go:${k}"]`); };
 const dufil = async k => { await p.click('[data-a="filmenu"]'); if (k === 'epingle') await p.screenshot({ path: join(PHOTOS, 'workingbob-filmenu.png') }); await p.click(`#dlg [data-a^="dufil:${k}:"]`); };
 { const b = await p.evaluate(() => { const g = [...document.querySelectorAll('.tete button')].map(x => x.dataset.a), fen = document.querySelector('#fen'), z = fen ? { width: fen.getBoundingClientRect().left, height: fen.offsetHeight } : navigator.windowControlsOverlay?.getTitlebarAreaRect(), d = Math.max(...[...document.querySelectorAll('.wbh button')].map(x => x.getBoundingClientRect().right)); return { g: g.join(), w: z?.width, h: z?.height, l: innerWidth, d }; });
-  note('barre unie : menu, discussions, avant, après, sans passage à Thanks Bob ' + JSON.stringify(b), b.g === 'menuapp,replier,ecran:-1,ecran:1' && b.w > 0 && b.w < b.l && b.d <= b.w);
+  note('barre unie : menu, discussions, avant, après ' + JSON.stringify(b), b.g === 'menuapp,replier,ecran:-1,ecran:1' && b.w > 0 && b.w < b.l && b.d <= b.w);
   note('barre unie : basse, et les boutons de la fenêtre à sa hauteur', b.h === 39 && await p.evaluate(() => { const t = document.querySelector('.tete').getBoundingClientRect(); return t.height === 40 && [...document.querySelectorAll('.tete button, .wbh button')].every(x => { const r = x.getBoundingClientRect(); return r.top >= t.top + 3 && r.bottom <= t.bottom - 3; }); }));
   note('barre unie : boutons serrés à gauche', await p.evaluate(() => { const l = [...document.querySelectorAll('.tete button')].map(x => x.getBoundingClientRect()); return l.every((r, i) => !i || r.left - l[i - 1].right < 8); }));
   const f = await a.evaluate(({ BrowserWindow }) => { const f = BrowserWindow.getAllWindows()[0]; return f.getContentBounds().height - f.getBounds().height; }); note('barre unie : plus de barre de titre au-dessus de la page', f === 0);
@@ -317,7 +317,7 @@ if (!win) {
   writeFileSync(join(F, 'gh'), `#!/bin/sh\ncd "${F}"\ncase "$2" in token) [ -f ok ] && echo ${K} || exit 1;; login) echo 'one-time code: AB12-CD34' >&2; while [ ! -f ok ]; do sleep 0.1; done;; esac\n`, { mode: 0o755 }); writeFileSync(join(F, 'git'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
   const PATH = await a.evaluate((_, F) => { const p = process.env.PATH; process.env.PATH = F + ':' + p; return p; }, F);
   await a.context().route('https://api.github.com/**', r => { const q = r.request(), bon = q.method() === 'OPTIONS' || q.headers().authorization === 'Bearer ' + K; return r.fulfill({ status: bon ? 200 : 401, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, json: q.url().endsWith('/user') ? { login: 'essai' } : [{ full_name: 'essai/boutique', private: true, default_branch: 'main' }] }); });
-  // Les applications reliées demandent un compte Thanks Bob : l'essai en montre un, sans aucun envoi.
+  // Les applications reliées demandent un compte : l'essai en montre un, sans aucun envoi.
   await a.context().route(/supabase\.co/, r => r.abort());
   await p.evaluate(() => localStorage.setItem('thanksbob-compte', JSON.stringify({ [Object.keys(JSON.parse(localStorage.getItem('thanksbob-compte') || '{"1":0}'))[0]]: { cle: 'x.' + btoa(JSON.stringify({ sub: 'u1' })) + '.x', suite: 'r', fin: Date.now() + 3e6, email: 'lea@exemple.fr' } })));
   await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'github'; b.id = 'essaigh'; b.style.cssText = 'position:fixed;top:0;left:0;z-index:9'; b.textContent = 'x'; document.querySelector('#app').append(b); b.click(); b.remove(); });
@@ -326,7 +326,7 @@ if (!win) {
   await a.evaluate((_, x) => { process.env.PATH = x; }, PATH); await p.evaluate(() => localStorage.removeItem('thanksbob-compte'));
 }
 
-// Paramètres : une fenêtre, sans passage à Thanks Bob.
+// Paramètres : une fenêtre.
 await p.waitForSelector('.rangee button', { timeout: 5000 }).catch(() => {});   // les paramètres se ferment, puis le menu se redessine
 { const l = await p.$$eval('.rangee button', l => l.map(b => [Math.round(b.getBoundingClientRect().top), b.innerText.trim(), b.getAttribute('aria-label')])); note('quatre icônes sur une ligne, sans texte', l.map(x => x[2]).join() === 'Pull requests,Tickets,Utilisation,Paramètres' && l.every(x => x[0] === l[0][0] && !x[1])); }
 await coin('prs'); await attends(300); note('pull requests : la page s’ouvre dans Working Bob', /Pull requests/.test(await p.innerText('main h1')) && await p.isVisible('nav.side')); await p.screenshot({ path: join(PHOTOS, 'pull-requests.png') });
@@ -697,10 +697,4 @@ let lu = '', fait = false; process.stdin.on('end', () => process.exit(0)).on('da
   await p.keyboard.press(CT + '+,'); await p.click('.rwn [data-a="rg:convs"]'); await p.click('[data-a="rgremet"]'); await p.click('[data-a="rgremetok"]'); await p.keyboard.press('Escape'); await attends(300);
 }
 
-// Thanks Bob, ouverte à côté : ni le dossier ni la discussion n'y sont montrés ; la clé n'est jamais dans les données.
-const [t] = await Promise.all([a.waitForEvent('window'), a.evaluate(({ app }) => { app.emit('second-instance', {}, [], '', { working: false }); })]);
-await t.waitForSelector('[data-a]', { timeout: 30000 }); await attends(1500); await t.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'go:home'; document.body.append(b); b.click(); b.remove(); }); await attends(500);
-note('Thanks Bob à côté : rien des projets', !await t.isVisible('#atd') && !await t.$('.wbd') && !/TVA/.test(await t.innerText('body')));
-await t.click('nav [data-a="go:par"]'); await attends(400); note('paramètres de Working Bob absents de Thanks Bob', !await t.$('.rwf') && !await t.$('.bascule'));
-await t.click('nav [data-a="go:home"]'); await attends(300); await t.screenshot({ path: join(PHOTOS, 'classique.png') });
 await a.close(); console.log(rates ? rates + ' ratés' : 'tout passe'); process.exit(rates ? 1 : 0);

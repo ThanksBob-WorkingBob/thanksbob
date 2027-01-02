@@ -1,4 +1,4 @@
-// Louer un serveur chez Scaleway (Paris) depuis Working Bob, sur le compte de la personne : c'est elle que Scaleway facture, Thanks Bob n'avance et ne reçoit rien.
+// Louer un serveur chez Scaleway (Paris) depuis Working Bob, sur le compte de la personne : c'est elle que Scaleway facture, Working Bob n'avance et ne reçoit rien.
 // La clé d'API reste sur cet ordinateur, chiffrée par lui ; la page de l'application ne peut pas la relire. Rien n'est loué ni supprimé sans un oui dans une fenêtre de l'ordinateur.
 // Un seul serveur à la fois par ordinateur, avec sa propre clé SSH. L'étiquette « working-bob » le retrouve chez Scaleway, même si tout est perdu ici.
 import { execFile } from 'node:child_process';

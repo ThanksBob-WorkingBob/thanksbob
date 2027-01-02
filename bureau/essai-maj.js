@@ -1,11 +1,11 @@
-// Essai de la mise à jour : l'application installée, marquée comme ancienne, doit télécharger le paquet neuf, le poser et se rouvrir. THANKSBOB_APP : l'exécutable installé.
+// Essai de la mise à jour : l'application installée, marquée comme ancienne, doit télécharger le paquet neuf, le poser et se rouvrir. WORKINGBOB_APP : l'exécutable installé.
 import { execSync, spawn } from 'node:child_process';
 import { appendFileSync, createReadStream, existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 
-const APP = process.env.THANKSBOB_APP, SORTIE = join(import.meta.dirname, 'sortie'), linux = process.platform === 'linux', NOM = basename(APP).replace(/\.exe$/, ''), MARQUE = '// ancienne';
+const APP = process.env.WORKINGBOB_APP, SORTIE = join(import.meta.dirname, 'sortie'), linux = process.platform === 'linux', NOM = basename(APP).replace(/\.exe$/, ''), MARQUE = '// ancienne';
 const temoin = join(dirname(APP), 'resources', 'docs', 'js', 'config.js'), attends = ms => new Promise(r => setTimeout(r, ms));
 const dire = (t, c = true) => console.log(`::${c ? 'notice' : 'error'}::${process.platform} : ${c ? 'ok' : 'RATÉ'} ${t}`);
 const demandes = [];
@@ -19,7 +19,7 @@ await new Promise(r => srv.once('listening', r));
 appendFileSync(temoin, MARQUE);
 const ancienne = () => { try { return readFileSync(temoin, 'utf8').includes(MARQUE); } catch { return true; } };
 let sortie = '';
-const p = spawn(APP, linux ? ['--no-sandbox'] : [], { env: { ...process.env, THANKSBOB_DONNEES: mkdtempSync(join(tmpdir(), 'bob-')), THANKSBOB_FLUX: `http://127.0.0.1:${srv.address().port}/` } });
+const p = spawn(APP, linux ? ['--no-sandbox'] : [], { env: { ...process.env, WORKINGBOB_DONNEES: mkdtempSync(join(tmpdir(), 'bob-')), WORKINGBOB_FLUX: `http://127.0.0.1:${srv.address().port}/` } });
 p.stdout.on('data', d => { sortie += d; }); p.stderr.on('data', d => { sortie += d; });
 let ferme = false; p.once('exit', () => { ferme = true; });
 for (let i = 0; i < 150 && (ancienne() || !ferme); i++) await attends(1000);

@@ -21,7 +21,7 @@ w.write('RIFF', 0); w.writeUInt32LE(36 + n * 2, 4); w.write('WAVEfmt ', 8); w.wr
 for (let i = 0; i < 48000 * 1.5; i++) { const t = i / 48000, e = .55 + .45 * Math.sin(t * 25); w.writeInt16LE(Math.round(9000 * e * (Math.sin(t * 2 * Math.PI * 180) + .6 * Math.sin(t * 2 * Math.PI * 720) + .4 * Math.sin(t * 2 * Math.PI * 1650))), 44 + i * 2); }
 writeFileSync(son, w);
 
-const a = await _electron.launch({ args: [ICI, ...process.platform === 'linux' ? ['--no-sandbox'] : [], ...process.env.ECH ? ['--force-device-scale-factor=' + process.env.ECH] : [], '--use-fake-device-for-media-stream', '--use-file-for-fake-audio-capture=' + son, 'thanksbob://workingbob'], env: { ...process.env, THANKSBOB_DONNEES: mkdtempSync(join(tmpdir(), 'bob-')) }, timeout: 60000 });
+const a = await _electron.launch({ args: [ICI, ...process.platform === 'linux' ? ['--no-sandbox'] : [], ...process.env.ECH ? ['--force-device-scale-factor=' + process.env.ECH] : [], '--use-fake-device-for-media-stream', '--use-file-for-fake-audio-capture=' + son], env: { ...process.env, WORKINGBOB_DONNEES: mkdtempSync(join(tmpdir(), 'bob-')) }, timeout: 60000 });
 const p = await a.firstWindow(); p.on('pageerror', e => note('page : ' + e.message, false)); p.on('console', m => m.type() === 'error' && !/ERR_|Failed to load/.test(m.text()) && console.log('   ', m.text().slice(0, 300)));
 await a.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1600, 940));
 await a.evaluate(({ dialog }, D) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [D] }); dialog.showMessageBox = async () => ({ response: 0, checkboxChecked: false }); }, D); repondeur(a, p);

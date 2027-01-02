@@ -1,7 +1,7 @@
 // Fabrique le logo « Working Bob » : les yeux et la bouche de Bob concentré, rien d'autre. node logo/working-bob/fabriquer.cjs (demande Playwright)
 const { chromium } = require('playwright'), fs = require('fs'), D = __dirname + '/';
-const NUIT = '#0b1026', BLEU = '#4d68ff'; // deux couleurs, pas une de plus : un noir bleuté, et le bleu de Thanks Bob éclairci pour se lire aussi bien sur le noir que sur le blanc
-// Le visage : les yeux de Thanks Bob, paupières baissées par la concentration, et une bouche droite. Les paupières sont découpées : le fond se voit à travers.
+const NUIT = '#0b1026', BLEU = '#4d68ff'; // deux couleurs, pas une de plus : un noir bleuté, et un bleu qui se lit aussi bien sur le noir que sur le blanc
+// Le visage : les yeux de Bob, paupières baissées par la concentration, et une bouche droite. Les paupières sont découpées : le fond se voit à travers.
 const visage = c => `<mask id="y"><path fill="#fff" d="M0 0H256V256H0Z"/><path d="M44 88H104V130L44 118ZM212 88H152V130L212 118Z"/></mask><g fill="${c}" mask="url(#y)"><ellipse cx="74" cy="132" rx="22.6" ry="30.5"/><ellipse cx="182" cy="132" rx="22.6" ry="30.5"/></g><path fill="none" stroke="${c}" stroke-width="16" stroke-linecap="round" d="M104 190H152"/>`;
 // Le même, au milieu d'un carré de 256, à la taille voulue.
 const centre = (c, t) => `<g transform="translate(${(128 - 128 * t).toFixed(1)} ${(128 - 159 * t).toFixed(1)}) scale(${t})">${visage(c)}</g>`;
@@ -34,7 +34,7 @@ for (const [n, c] of Object.entries(F)) fs.writeFileSync(`${D}${n}.svg`, c);
   await p.setViewportSize({ width: 1200, height: 1200 }); await p.setContent('<style>*{margin:0}svg{display:block}</style>' + bloc('#fff', 340, ['nom-sur-clair', 800]) + bloc('#04070f', 260, ['nom-sur-fonce', 640]) + bloc('#f2f4f9', 340, ['icone', 200], ['icone-arrondie', 200], ['onglet', 64], ['onglet', 16]) + bloc('#04070f', 260, ['symbole', 160], ['icone-arrondie', 130], ['symbole-blanc', 110], ['onglet', 16])); await p.screenshot({ path: D + 'apercu.png' });
   // Copies servies par l'application, et par l'application Apple.
   const I = D + '../../docs/img/', X = D + '../../apple/ThanksBob/Assets.xcassets/';
-  for (const [a, z] of [['icone-180.png', I + 'working-bob-180.png'], ['plein-512.png', I + 'working-bob-plein-512.png'], ['onglet.svg', I + 'working-bob-onglet.svg'], ['icone-arrondie-192.png', I + 'working-bob-192.png'], ['icone-arrondie-512.png', I + 'working-bob-512.png'], ['nom-sur-fonce.svg', I + 'working-bob.svg'],
+  for (const [a, z] of [['onglet.svg', I + 'working-bob-onglet.svg'], ['icone-arrondie-192.png', I + 'working-bob-192.png'], ['icone-arrondie-512.png', I + 'working-bob-512.png'], ['nom-sur-fonce.svg', I + 'working-bob.svg'],
     ['icone-arrondie-512.png', X + 'IconeWorking.imageset/icone.png']]) fs.copyFileSync(D + a, z);
   await b.close();
 })();

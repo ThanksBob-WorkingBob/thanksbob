@@ -63,7 +63,7 @@ export function entretien({ L, app, shell, ou, demander, marches, permis }) {
     /** La version installée est-elle la dernière ? Le numéro vient du registre public où l'éditeur la publie. */
     async clineuve(o, v) {
       if (!Object.hasOwn(PAQUETS, o)) refus('commande');
-      const u = !app.isPackaged && /^http:\/\/127\.0\.0\.1:\d+$/.exec(process.env.THANKSBOB_REGISTRE || '')?.[0] || 'https://registry.npmjs.org'; let d;
+      const u = !app.isPackaged && /^http:\/\/127\.0\.0\.1:\d+$/.exec(process.env.WORKINGBOB_REGISTRE || '')?.[0] || 'https://registry.npmjs.org'; let d;
       try { const r = await fetch(`${u}/${PAQUETS[o]}/latest`, { signal: AbortSignal.timeout(15000) }); if (!r.ok) refus('reseau'); d = await r.json(); } catch { refus('reseau'); }
       return { v: String(d.version).slice(0, 40), neuve: plusNeuve(v, d.version) };
     },
@@ -71,7 +71,7 @@ export function entretien({ L, app, shell, ou, demander, marches, permis }) {
     /** La commande « workingbob » : '' pour savoir où elle en est, 'pose', 'retire'. */
     async commande(quoi = '') {
       if (quoi === 'pose') {
-        const prog = process.env.APPIMAGE || process.execPath; if (!app.isPackaged && !process.env.THANKSBOB_DONNEES) refus('commande');
+        const prog = process.env.APPIMAGE || process.execPath; if (!app.isPackaged && !process.env.WORKINGBOB_DONNEES) refus('commande');
         if (!await demander({ message: L`Installer la commande « workingbob » ?`, detail: cmd() + '\n\n' + L`Tapée dans un terminal, elle ouvre dans Working Bob le dossier où vous êtes.`, oui: L`Installer` })) return null;
         if (existsSync(cmd()) && !/--dossier=/.test(readFileSync(cmd(), 'utf8'))) refus('existe');
         mkdirSync(lieu(), { recursive: true }); writeFileSync(cmd(), script(prog, WIN), { mode: 0o755 }); await chemin(true);

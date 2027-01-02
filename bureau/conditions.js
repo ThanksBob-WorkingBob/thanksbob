@@ -6,7 +6,7 @@ import { runInNewContext } from 'node:vm';
 /** À augmenter quand le sens change : chacun relit et accepte de nouveau. */
 export const EDITION = 2;
 export const conditions = L => [
-  [L`L’application`, L`Thanks Bob fait fonctionner des IA sur votre ordinateur. L’application est gratuite. Si vous branchez une IA avec votre propre compte, son fournisseur vous facture directement.`],
+  [L`L’application`, L`Working Bob fait fonctionner des IA sur votre ordinateur. L’application est gratuite. Si vous branchez une IA avec votre propre compte, son fournisseur vous facture directement.`],
   [L`Les réponses des IA`, L`Une IA peut se tromper. Vérifiez avant de suivre un conseil de santé, d’argent ou de droit, et relisez le code avant de vous en servir.`],
   [L`Vos fichiers`, L`L’application lit les dossiers et les fichiers que vous ouvrez. Dans un dépôt, Bob modifie les fichiers et lance les commandes courantes sans demander. Il demande avant d’effacer en masse, de publier, d’installer depuis Internet ou d’agir hors du dépôt. Vous pouvez choisir qu’il demande à chaque fois, ou jamais. Gardez une sauvegarde de ce qui est important.`],
   [L`Vos données`, L`Vos discussions restent sur cet ordinateur. Elles en sortent seulement si vous utilisez une IA en ligne, la recherche sur Internet, une application reliée ou la synchronisation entre vos appareils.`],
