@@ -96,6 +96,10 @@ public struct GitHub: Sendable {
             fichiers: f.map { .init(p: $0["filename"]?.string ?? "", plus: $0["additions"]?.int ?? 0, moins: $0["deletions"]?.int ?? 0, l: Self.lignes($0["patch"]?.string ?? "")) },
             essais: e.map { .init(nom: $0["name"]?.string ?? "", etat: $0["conclusion"]?.string ?? "attend") })
     }
+    /// Les pull requests ouvertes d'un dépôt, les plus récentes d'abord : leur numéro et leur date.
+    public func ouvertes(_ d: String) async throws -> [(n: Int, cree: Date)] {
+        (try await api("\(place(d))/pulls?state=open&sort=created&direction=desc&per_page=100").array ?? []).compactMap { x in x["number"]?.int.map { (n: $0, cree: ISO8601DateFormatter().date(from: x["created_at"]?.string ?? "") ?? Date(timeIntervalSince1970: 0)) } }
+    }
     /// La pull request ouverte partie d'une branche, ou rien.
     public func demandeDe(_ d: String, branche: String) async throws -> SujetGH? {
         try await api("\(place(d))/pulls?state=open&per_page=1&head=" + param(String(d.split(separator: "/")[0]) + ":" + branche)).array?.first.flatMap { Self.sujet($0, depot: d) }
