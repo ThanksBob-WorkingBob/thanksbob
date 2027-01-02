@@ -139,6 +139,12 @@ input[type=url],input[type=password],input[type=email]{width:100%;border:2px sol
 .avance li:is([data-e=c],[data-e=a],[data-e=r]){color:var(--ink)}
 .avance li[data-e=c]{font-weight:500}
 .avance li span{flex:1;min-width:0;overflow-wrap:anywhere}
+/* L'étape en cours : une lueur violette glisse sur ses mots, et sur eux seuls. Immobile si la personne a demandé moins d'animations. */
+.avance li[data-e=c] span{--lueur:light-dark(#6b2fd6,#b794ff);flex:0 1 auto;background:linear-gradient(90deg,var(--ink) 25%,var(--lueur) 48%,var(--lueur) 58%,var(--ink) 80%) 50% 0/250% 100%;background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.avance li[data-e=c] em{margin-left:auto}
+@media(prefers-reduced-motion:no-preference){.avance li[data-e=c] span{animation:lueur 3.2s linear infinite}}
+@keyframes lueur{from{background-position-x:166.667%}to{background-position-x:0}}
+@media(forced-colors:active){.avance li[data-e=c] span{background:none;-webkit-text-fill-color:currentColor}}
 .avance li em{flex:none;font-style:normal;font-weight:500;font-size:.85rem}
 .avance li em.avd{color:var(--soft);font-weight:400}
 .avs{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
