@@ -17,7 +17,7 @@ export function genre(cmd, j, dial = 'sh') {
 /** Rend { non : la raison, pour l'IA }, { demander : 1 }, ou rien. `j` : ce que risque.js en pense. */
 export function trancher(r, cmd, j, dial = 'sh') {
   r = reglesSures(r); if (!r) return {};
-  const g = genre(cmd, j, dial), dit = x => ({ non: `The person set this agent to never ${x}: refused. Do not try another way.` });
+  const g = genre(cmd, j, dial), dit = x => ({ non: `A rule of this discussion, applied by the app: never ${x}. Refused. Do not try another way.` });
   if (r.lancer === 'jamais') return dit('run commands');
   if (g.pr && r.pr === 'jamais') return dit('open a pull request');
   if (g.publie && r.publier === 'jamais') return dit('publish or send anything online');

@@ -1729,7 +1729,7 @@ lans = o.lans = lancementsWB(o, E, { seul: !!SEUL, ailleurs: ailleursVif, choisi
   peindre() { if (S.v === 'agents' && !D.open) bientotAgents ||= setTimeout(() => { bientotAgents = 0; if (S.v === 'agents' && !D.open) draw(1); }, 250); },
   avis(t, id) { const e = $('#toast'); if (!e.hidden && e.querySelector('button')) avisSeul(t); else toast(t, () => X.open(id), L`Ouvrir`, 'horloge'); },
   ditAttend(c) { c.nv = 1; if (S.nrep) avertir(L`Bob attend votre accord`); if (S.v !== 'agents' && !(S.v === 'chat' && S.conv === c.id)) this.avis(L`« ${c.t} » attend votre accord`, c.id); peindreFils(); } });
-FI = fillesWb(o, E, { carte: (d, s) => carteAcc.demander(d, s), copie: (p, n) => atl.copieSeule(p, n), reponse: c => reponse(c), acces: c => atl.niveau(c.gh?.local, c), attend: id => bloques.includes(id) }); Object.assign(X, FI.actions);
+FI = fillesWb(o, E, { carte: (d, s) => carteAcc.demander(d, s), copie: (p, n) => atl.copieSeule(p, n), reponse: c => reponse(c), acces: c => atl.niveau(c.gh?.local, { ...c, rg: null }), /* ouvrir une discussion a sa propre règle : celle des commandes ne la fait pas demander */ attend: id => bloques.includes(id) }); Object.assign(X, FI.actions);
 atl = atelier(o, E); relais = actionsFils(o, E); Object.assign(X, relais.actions);
 survol(ditFil);
 cls = classeursWb(o, E, { signeBr, nomEtat: k => nomme(ETATS, k), etat: etatFil, dits, rangee: c => rangee(c, S.at || {}), partage: relais.partage, occupe, garderFichier: stock.poserImage, lireFichier: stock.lireImage, suit: () => !!synchro.active(), relancer: () => synchro.lancer(true), libre: () => synchro.libre(), reponse: c => reponse(c), vuPar: voitIci,

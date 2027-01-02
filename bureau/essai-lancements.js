@@ -55,7 +55,7 @@ R.push(['Commande faite.']); await accepte('.agp .carteac'); note('l’accord do
 
 // Une discussion ouverte par un agent suit ses règles, et c'est l'agent qui dit qu'on attend la personne.
 cartes.pause = true; await action('tacheneuve'); await p.fill('#tn', 'Chef'); await p.fill('#tm', 'MARQUE-CHEF'); await p.selectOption('#tq', 'main'); await p.selectOption('#tp', { label: 'boutique' }); await regle('lancer', 'demander'); await p.click('[data-a="tacheok:"]'); await attends(300);
-R2([['confier', { travaux: [{ titre: 'Compter', demande: 'FILLE-COMPTE' }] }]], [['lancer', { commande: 'node -e "console.log(40+2)"' }]], ['Quarante-deux.'], ['Chef a fini.']); await p.click('.agp [data-a^="tachelance:"]'); await p.waitForSelector('.filles', { timeout: 15000 }); await action('agents'); const chef = () => p.innerText('.agp .tache:has-text("Chef")');
+R2([['confier', { travaux: [{ titre: 'Compter', demande: 'FILLE-COMPTE', modifie: true }] }]], [['lancer', { commande: 'node -e "console.log(40+2)"' }]], ['Quarante-deux.'], ['Chef a fini.']); await p.click('.agp [data-a^="tachelance:"]'); await p.waitForSelector('.filles', { timeout: 15000 }); await action('agents'); const chef = () => p.innerText('.agp .tache:has-text("Chef")');
 note('la règle de l’agent vaut pour la discussion qu’il ouvre, et la question est sur sa page', await jusqua(async () => /Attend votre accord/.test(await chef()) && /40\+2/.test(await p.innerText('.agp .carteac')))); await photo('agents-accord-fille'); await accepte('.agp .carteac'); note('l’accord donné, les deux finissent', await jusqua(async () => /Réussi/.test(await chef())) && /42/.test(JSON.stringify(vus.at(-2).messages)) && /Quarante-deux/.test(der())); cartes.pause = false;
 
 // ---------- Une pull request s'ouvre ----------
