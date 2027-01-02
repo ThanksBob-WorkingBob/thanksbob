@@ -46,6 +46,8 @@ public enum Abonnement: String, Codable, CaseIterable, Sendable, Identifiable {
         public var lu: Int?, par: String?, max: Int?
         /// Une permission demandée, une autre demande de l'outil, les outils lancés (numéro, nom, fichier) et ceux qui ont abouti.
         public var permission: Permission?, controle: String?, lances: [Geste] = [], aboutis: [String] = []
+        /// Un outil a fini, bien ou mal : l'IA réfléchit de nouveau.
+        public var rendu = false
         /// Ce qui change dans la liste d'étapes que l'outil tient lui-même.
         public var plan: [Avance.Changement] = []; public init() {} }
     public struct Geste: Equatable, Sendable { public var id: String, nom: String, fichier: String }
@@ -68,7 +70,7 @@ public enum Abonnement: String, Codable, CaseIterable, Sendable, Identifiable {
                 let q = d["request"], i = d["request_id"]?.string ?? ""; guard q?["subtype"] == "can_use_tool" else { r.controle = i; return r }
                 r.permission = Permission(id: i, outil: q?["tool_name"]?.string ?? "", e: q?["input"].flatMap { $0.estObjet ? $0 : nil } ?? [:], geste: q?["tool_use_id"]?.string ?? "")
             case "user":
-                r.aboutis = (d["message"]?["content"]?.array ?? []).filter { $0["type"] == "tool_result" && $0["is_error"] != true }.compactMap { $0["tool_use_id"]?.string }; if r.aboutis.isEmpty { return nil }
+                r.aboutis = (d["message"]?["content"]?.array ?? []).filter { $0["type"] == "tool_result" && $0["is_error"] != true }.compactMap { $0["tool_use_id"]?.string }; r.rendu = (d["message"]?["content"]?.array ?? []).contains { $0["type"] == "tool_result" }; if !r.rendu { return nil }
             case "assistant":
                 for b in d["message"]?["content"]?.array ?? [] where b["type"] == "tool_use" {
                     r.lances.append(Geste(id: b["id"]?.string ?? "", nom: b["name"]?.string ?? "", fichier: Accords.fichier(b["input"] ?? [:])))
@@ -94,6 +96,7 @@ public enum Abonnement: String, Codable, CaseIterable, Sendable, Identifiable {
         case "item.completed" where k == "agent_message": let t = x?["text"]?.string ?? ""; r.texte = t + "\n\n"; r.dernier = t
         case "item.started" where k == "todo_list", "item.updated" where k == "todo_list", "item.completed" where k == "todo_list": guard let z = Avance.deCodex(x?["items"]) else { return nil }; r.plan = [z]
         case "item.started" where k == "command_execution": r.gestes = [Self.court(x?["command"]?.string)]
+        case "item.completed" where k == "command_execution": r.rendu = true
         case "item.completed" where k == "file_change": for c in x?["changes"]?.array ?? [] { let k = c["kind"]?.string ?? "", p = c["path"]?.string ?? ""; r.gestes.append(Self.court(k + " " + p)) }
         case "turn.completed": r.fin = true; r.u = Usage.tokensCodex(d["usage"])
         case "turn.failed", "error": r.fin = true; r.erreur = Self.court(d["error"]?["message"]?.string ?? d["message"]?.string, 400)

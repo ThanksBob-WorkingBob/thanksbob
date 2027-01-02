@@ -299,7 +299,7 @@ extension Chantier {
         case .page(let p):
             switch p {
             case .reglages: page = .reglages
-            case .pr, .tickets: page = .github
+            case .pr, .tickets: github.onglet = p == .pr ? .demandes : .tickets; page = .github
             case .usage: page = .usage
             case .accueil: accueillir()
             case .terminal: terminal()
