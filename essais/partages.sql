@@ -1,6 +1,6 @@
 -- Vérifie les droits des classeurs partagés dans une vraie base PostgreSQL, vide et à jeter :
 --   psql -v ON_ERROR_STOP=1 -f essais/partages.sql
--- Jamais dans la base de Thanks Bob : ce fichier crée de faux comptes.
+-- Jamais dans la vraie base : ce fichier crée de faux comptes.
 create role anon nologin; create role authenticated nologin; create role service_role nologin;
 create schema auth; create table auth.users (id uuid primary key); create table auth.mfa_factors (user_id uuid, status text);
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('t.moi', true), '')::uuid $$;

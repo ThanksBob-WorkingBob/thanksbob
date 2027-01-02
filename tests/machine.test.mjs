@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { commandeTunnel, lireAdb, lireEcran, lireSimctl, lireTunnel, machine } from '../bureau/machine.js';
 import { copies, dossierCopie, lireCopies } from '../bureau/copies.js';
-import { compare, plusHaute } from '../bureau/canal.js';
+import { compare, plusHaute, publication } from '../bureau/canal.js';
 
 const L = (t, ...v) => t.reduce((a, x, i) => a + v[i - 1] + x);
 test('appareils : téléphones, émulateurs et simulateurs lus', () => {
@@ -21,9 +21,9 @@ test('tunnels : l’adresse publique, et rien d’autre', () => {
 });
 test('canal : l’avant-première passe avant la version finale, et après celle d’avant', () => {
   assert.ok(compare('v2.5.0-avance.12', 'v2.5.0-avance.9') > 0 && compare('v2.5.0', 'v2.5.0-avance.12') > 0 && compare('v2.5.0-avance.1', 'v2.4.9') > 0);
-  const v = (t, ...a) => ({ tag_name: t, assets: a.map(name => ({ name })) }), deux = ['latest.yml', 'workingbob.yml'];
-  const l = [v('v2.4.9-wb3.0.0', ...deux), v('v2.4.9-wb3.1.0-avance.2', ...deux), v('v2.6.0-wb3.6.0'), { ...v('v3.0.0-wb4.0.0', ...deux), draft: true }, v('v9.0.0', ...deux)];
-  assert.equal(plusHaute(l, 'latest.yml'), 'v2.4.9-wb3.0.0', 'Thanks Bob n’a rien de neuf'); assert.equal(plusHaute(l, 'workingbob.yml'), 'v2.4.9-wb3.1.0-avance.2'); assert.equal(plusHaute([], 'latest.yml'), '');
+  const v = (t, ...a) => ({ tag_name: t, assets: a.map(name => ({ name })) }), f = 'workingbob.yml';
+  const l = [v('v2.4.9-wb3.0.0', f), v('v2.4.9-wb3.1.0-avance.2', f), v('v2.6.0-wb3.6.0'), { ...v('v3.0.0-wb4.0.0', f), draft: true }, v('v9.0.0', f)];
+  assert.equal(plusHaute(l, f), 'v2.4.9-wb3.1.0-avance.2'); assert.equal(plusHaute(l, 'workingbob-linux.yml'), '', 'sans fiche, pas de version'); assert.equal(plusHaute([], f), '');
 });
 const faux = `let r='';process.stdin.on('data',d=>{const l=(r+d).split('\\n');r=l.pop();for(const x of l){const m=JSON.parse(x);if(!m.id)continue;const o=m.method==='initialize'?{protocolVersion:'2025-06-18',capabilities:{},serverInfo:{name:'f',version:'1'}}:m.method==='tools/list'?{tools:[{name:'dire',inputSchema:{type:'object'}}]}:{content:[{type:'text',text:process.env.MOT+' '+m.params.arguments.q}]};console.log('du bruit');console.log(JSON.stringify({jsonrpc:'2.0',id:m.id,result:o}))}})`;
 test('serveur MCP local : l’accord d’abord, puis ses outils, et il se retire', { skip: process.platform === 'win32' }, async () => {

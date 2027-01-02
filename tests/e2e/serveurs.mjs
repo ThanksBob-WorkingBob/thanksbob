@@ -1,4 +1,4 @@
-// Pour les essais : sert le dossier docs/ comme GitHub Pages, et joue un serveur d'IA compatible OpenAI
+// Pour les essais : sert le dossier docs/, l'écran de l'application, et joue un serveur d'IA compatible OpenAI
 // qui répond toujours la même chose. Rien ne sort de la machine.
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -6,7 +6,7 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const DOCS = fileURLToPath(new URL('../../docs/', import.meta.url));
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.txt': 'text/plain; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.txt': 'text/plain; charset=utf-8' };
 
 export function site(port) {
   return new Promise(ok => {
@@ -49,9 +49,6 @@ export function ia(port) {
           : /```html|Fichier coupé/.test(d.messages[0].content + question) && /coupé/i.test(question) ? '```html\n<!DOCTYPE html>\n<html><body><p>Début seulement'
           // Working Bob ne demande rien à l'IA : ici, elle écrit une page d'elle-même.
           : /page libre/i.test(question) ? 'Voici.\n```html\n' + PAGE.replaceAll('PORT', port) + '\n```\nFin.'
-          // Outil Coder : une question reçoit des mots, une demande de création reçoit du texte, la page, puis une phrase.
-          : /UN SEUL fichier HTML/.test(d.messages[0].content) && /\?\s*$/.test(question) ? 'Réponse en mots : je ne connais **aucun** score récent sans Internet. Allumez « Internet », puis reposez la question. Rien n’est inventé.'
-          : /UN SEUL fichier HTML/.test(d.messages[0].content) ? 'Voici la page.\n```html\n' + PAGE.replaceAll('PORT', port) + '\n```\nLa page est prête.'
           : /lien/i.test(question) ? 'Voir [la notice](https://www.exemple.fr/notice?a=1&b=2) ou https://exemple.org/aide.\n\n```js\nconst a = 1 < 2;\n```\n\n<img src=x onerror="document.title=\'pirate\'">'
           : 'Réponse à : ' + question.slice(0, 80);
         r.writeHead(200, { ...cors, 'Content-Type': 'text/event-stream' });

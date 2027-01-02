@@ -1,8 +1,8 @@
 {
-  "name": "thanksbob",
+  "name": "workingbob",
   "private": true,
   "type": "module",
-  "description": "Essais et petits outils de Thanks Bob. L'application elle-même n'a ni dépendance ni étape de fabrication.",
+  "description": "Essais et petits outils de Working Bob. L'application elle-même n'a ni dépendance ni étape de fabrication.",
   "engines": {
     "node": ">=22.18"
   },
