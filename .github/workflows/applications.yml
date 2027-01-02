@@ -1,0 +1,18 @@
+# Les applications proposées dans la page Applications : chaque adresse répond-elle, et peut-on s'y connecter ? (outils/applications.mjs)
+# Se lance quand la liste change, ou à la main. Rien n'est envoyé ni inscrit : il lit ce que chaque service annonce.
+name: Applications à relier
+on:
+  workflow_dispatch:
+  push:
+    paths: ['docs/js/catalogue-apps.js', 'outils/applications.mjs', '.github/workflows/applications.yml']
+permissions:
+  contents: read
+jobs:
+  adresses:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node outils/applications.mjs
