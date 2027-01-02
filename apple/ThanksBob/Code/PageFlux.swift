@@ -165,7 +165,7 @@ extension Chantier {
             var x = y.fx; let vieux = t.flux ?? FluxAgent(), sans = self.projet(t.projet)?.sans == true
             for i in x.b.indices { if let a = vieux.bloc(x.b[i].id), a.k == x.b[i].k, x.b[i].ia == nil { x.b[i].ia = a.ia }; if sans { x.b[i].e = nil } }
             let d = y.dep, neuf = x, h = { (t: inout Tache) -> Void in t.flux = neuf; if !y.n.isEmpty { t.nom = y.n }; if let q = d.q { t.rythme = q }; if let v = d.heure { t.heure = v }; if let v = d.minute { t.minute = v }; if let v = d.j { t.jour = v }; if let v = d.x { t.toutes = v }; if d.mb == "gmail" { t.boite = d.mb }; if let v = d.mf { t.mots = v.isEmpty ? nil : v } }
-            var essai = t; h(&essai); let k = ReglagesAgent.differe(t.reglages, essai.reglages).contains { $0 != .nom && $0 != .flux }; if k { self.departFlux(id, h) } else { self.changerFlux(id, "", h) }
+            var essai = t; h(&essai); let k = ReglagesAgent.differe(t.reglages, essai.reglages).contains { $0 != .nom && $0 != .flux }; if k { self.departFlux(id, "", h) } else { self.changerFlux(id, "", h) }
             e.choisir(); if e.qui == id { _ = self.dessinDe(essai); e.tout(neuf) }; self.annonce = L("Flux modifié"); self.defaire = { [weak self] in self?.annulerFlux(id) }
         }
     }

@@ -231,7 +231,7 @@ private struct GaucheAgent: View {
         VStack(alignment: .leading, spacing: 16) {
             ChampAgent(L("Nom")) { TextField(L("Nom"), text: c.lienAgent(a, \.nom)).textFieldStyle(.plain).padding(.horizontal, 12).frame(height: 36).cadre(Palette.champ) }
             ChampAgent(L("Instructions")) { Zone(vide: L("Exemple : lance les essais et corrige ce qui échoue."), t: c.lienAgent(a, \.message), haut: 170) }
-            ChampAgent(L("IA")) { ChoixIA(a: a) }
+            ChampAgent(L("IA")) { IAAgent(a: a) }
             ChampAgent(L("Dépôt")) { Picker(L("Dépôt"), selection: c.lienDepot(a)) { Text(L("Sans dépôt")).tag(UUID?.none); ForEach(l) { Text($0.nom).tag(Optional($0.id)) }; if let p, p.sans != true, !l.contains(where: { $0.id == p.id }) { Text(p.nom).tag(Optional(p.id)) } }.labelsHidden() }
             if let p, p.sans != true, p.loin == nil { Toggle(L("Dans un worktree neuf"), isOn: c.lienAgent(a, \.copie)).toggleStyle(.checkbox) }
             if !c.actifs.isEmpty { ChampAgent(L("Classeur")) { Picker(L("Classeur"), selection: c.lienAgent(a, \.classeur)) { Text(L("Sans classeur")).tag(UUID?.none); ForEach(c.actifs) { Text($0.nom).tag(Optional($0.id)) } }.labelsHidden() } }
@@ -239,7 +239,7 @@ private struct GaucheAgent: View {
         .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 }
-private struct ChoixIA: View {
+private struct IAAgent: View {
     @Environment(Chantier.self) private var c
     let a: AgentNeuf
     var body: some View {
