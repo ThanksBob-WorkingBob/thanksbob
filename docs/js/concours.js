@@ -48,7 +48,7 @@ export function concoursWb(o, E, h) {
       try { partir(x, i, gh, pt); } catch (e) { console.error(e); }
     }));
     // Une IA par abonnement ne travaille que dans un worktree : sans lui, elle ne part pas, et c'est dit.
-    if (rates.length) toast(L`${rates[0].n} n’a pas pu avoir son worktree.`); else $('#toast').hidden = true;
+    if (rates.length) toast(L`${rates[0].n} n’a pas pu avoir son worktree.`, 'alerte'); else $('#toast').hidden = true;
   }
   /** Une IA du lot a fini : ses chiffres sont gardés pour la carte. */
   async function apres(c, g, arret) {
@@ -66,7 +66,7 @@ export function concoursWb(o, E, h) {
     const corps = z => { const u = c.ms.at(-1); return `<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Comparer et choisir`}</h1></div><div class="seg0 cos" role="tablist">${l.map(x => `<button role="tab" aria-selected="${x.id === ici}" aria-pressed="${x.id === ici}" data-a="conccomp:${x.id}">${esc(x.n)}${x.d ? `<small>+${x.d.plus} −${x.d.moins}</small>` : ''}</button>`).join('')}</div><div class="rlz"><p class="soft">${etat(f)}${f.ms ? ' · ' + duree(f.ms) : ''}${u && h.cout(u) ? ' · ' + h.cout(u) : ''}</p>${u && !u.me ? `<div class="ai">${h.md(u.t)}</div>` : ''}${z}</div>${occ || g.choisi ? '' : btn('concgarde:' + ici, L`Garder le travail de ${esc(f.n)}`)}`; };
     dlg(corps(`<p class="soft">${L`Je rassemble les changements…`}</p>`), 'grandd'); const moi = ici; if (occ) { D.querySelector('.rlz').lastElementChild.remove(); return; }
     try { const x = await change(c); vus.set(moi, x); if (ici !== moi || !D.open || !D.querySelector('.cos')) return; dlg(corps(x.map(y => `<details class="dif"${x.length < 4 ? ' open' : ''}><summary>${esc(y.p)}${y.avant === null ? ` <small>${L`Nouveau`}</small>` : y.apres === null ? ` <small>${L`Retiré`}</small>` : ''}</summary>${h.difs(differences(y.avant ?? undefined, y.apres ?? '').l).h}</details>`).join('') || `<p>${L`Cette IA n’a changé aucun fichier.`}</p>`), 'grandd'); }
-    catch (e) { console.error(e); toast(e.dit || L`Les changements n’ont pas pu être lus.`); }
+    catch (e) { console.error(e); toast(e.dit || L`Les changements n’ont pas pu être lus.`, 'alerte'); }
   }
   /** Le travail choisi revient dans la discussion de départ, en attente comme toute modification. */
   async function garder(id) {
@@ -74,11 +74,11 @@ export function concoursWb(o, E, h) {
     try {
       const base = { ...c.gh, ch: {} }, e = await cles(c.gh).etat(base);
       for (const x of l) { const t = c.gh.ch?.[x.p] ? c.gh.ch[x.p].h : await cles(c.gh).contenu(base, e, x.p).catch(() => undefined) ?? null; if (!memeTexte(t, x.avant) && !memeTexte(t, x.apres)) { rates.push(x.p); continue; } if (memeTexte(t, x.apres)) continue; ch[x.p] = { h: finsDe(x.apres, t), s: c.gh.ch?.[x.p]?.s ?? e.tous.get(x.p)?.sha ?? '' }; }
-    } catch (e) { console.error(e); return toast(e.dit || L`L’ordinateur n’a pas pu le faire. Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.`); }
+    } catch (e) { console.error(e); return toast(e.dit || L`L’ordinateur n’a pas pu le faire. Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.`, 'alerte'); }
     c.gh.ch = ch; g.choisi = f.id; const pris = l.filter(x => !rates.includes(x.p));
     c.ms.push({ me: 1, t: L`Garder le travail de ${f.n}` }, { t: (u && !u.me && !u.e ? u.t : L`C’est fait.`) + (rates.length ? '\n\n' + L`Ces fichiers n’ont pas pu être repris : ${rates.join(', ')}.` : '') + (g.lot.some(x => fil(x.id)?.gh?.copie === 1) ? '\n\n' + L`Les worktrees des essais se retirent dans Paramètres, Worktrees.` : ''), m: f.n, fixe: 1, el: 1, ...pris.length ? { gh: pris.map(x => ({ p: x.p, n: x.avant === null, ...x.apres === null ? { r: 1 } : {}, ...differences(x.avant ?? undefined, x.apres ?? '') })) } : {} });
     // Les discussions des essais ont servi : elles passent dans les archives, d'où elles peuvent revenir.
-    for (const x of g.lot) { const y = fil(x.id); if (y && !E.occupe(y.id)) y.ar = 1; } c.ts = Date.now(); vus = new Map(); shut(); draw(); toast(L`Le travail de ${f.n} attend votre accord`);
+    for (const x of g.lot) { const y = fil(x.id); if (y && !E.occupe(y.id)) y.ar = 1; } c.ts = Date.now(); vus = new Map(); shut(); draw(); toast(L`Le travail de ${f.n} attend votre accord`, 'cadenas');
   }
   return { carte, apres, actions: { concours: demander, concva: lancer, conccomp: comparer, concgarde: garder, conccote: () => { const g = carteDe(); if (g) h.montrer(g.lot.map(f => f.id).filter(fil)); },
     concchoix(id) { if (choix.has(id)) choix.delete(id); else if (choix.size >= 4) return toast(L`Quatre IA au plus.`); else choix.add(id); for (const b of D.querySelectorAll('#col .rang')) b.setAttribute('aria-pressed', choix.has(b.dataset.a.slice(10))); } } };

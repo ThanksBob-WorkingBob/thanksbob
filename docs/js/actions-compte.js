@@ -28,7 +28,7 @@ export const actionsCompte = (o, E) => { const { $, btn, connecteOk, D, dlg, dra
   async cnxcode() {
     const c = $('#cc').value.replace(/\s/g, '');
     $('[data-a="cnxcode"]').textContent = L`Connexion…`;
-    try { await cpt.verifier(E.cn.m, c); E.cn = { m: '', e: '', code: false }; if (cpt.attend()) return X.deuxform(); draw(); synchro.voir(); toast(L`Vous êtes connecté`); }
+    try { await cpt.verifier(E.cn.m, c); E.cn = { m: '', e: '', code: false }; if (cpt.attend()) return X.deuxform(); draw(); synchro.voir(); toast(L`Vous êtes connecté`, 'ok'); }
     catch (e) { console.error(e); E.cn.e = /user_banned/.test(e.message) ? L`Ce compte est bloqué.` : L`Ce code n’est pas bon ou a expiré.`; draw(); $('#cc')?.focus(); }
   },
   moncompte() { if (!cpt.connecte()) return X.compte(); dlg(`<h1 id="dt">${L`Compte`}</h1><p>${esc(cpt.etatCompte()?.email || '')}</p>${btn('mdp', L`Mot de passe`, 'alt')}${btn('deux', L`Double authentification`, 'alt')}${btn('sortir', L`Se déconnecter`, 'alt')}${btn('effcompte', L`Supprimer mon compte`, 'alt')}${fermerBtn(L`Fermer`)}`); },
@@ -72,7 +72,7 @@ export const actionsCompte = (o, E) => { const { $, btn, connecteOk, D, dlg, dra
     const a = $('#md1').value, c = $('#mdc')?.value.replace(/\s/g, ''), code = $('#mdc') ? '1' : '', b = $('#dlg .btn'); if (b.disabled) return;
     if (a.length < 10) return X.mdp(L`Il faut dix caractères au moins.`, code); if (a !== $('#md2').value) return X.mdp(L`Les deux mots de passe ne sont pas les mêmes.`, code);
     b.disabled = true; b.textContent = L`Enregistrement…`;
-    try { await cpt.changerMotDePasse(a, c); shut(); toast(L`Mot de passe enregistré`); }
+    try { await cpt.changerMotDePasse(a, c); shut(); toast(L`Mot de passe enregistré`, 'ok'); }
     catch (e) {
       console.error(e.message); const m = e.message;
       if (/reauthentication_needed/.test(m)) try { await cpt.codeMotDePasse(); X.mdp(L`Votre connexion est ancienne : un code vient de partir par mail. Entrez-le pour finir.`, '1'); $('#md1').value = $('#md2').value = a; return $('#mdc').focus(); } catch (x) { console.error(x.message); return X.mdp(L`Le code n’a pas pu être envoyé. Réessayez.`); }
@@ -91,21 +91,21 @@ export const actionsCompte = (o, E) => { const { $, btn, connecteOk, D, dlg, dra
     const b = $('#dlg .btn'); if (b.disabled) return; b.disabled = true;
     try { const f = await cpt.ajouterFacteur(); if (!b.isConnected) return;
       dlg(`<h1 id="dt">${L`Double authentification`}</h1><p>${L`Scannez cette image avec une application d’authentification (Google Authenticator, 1Password, Mots de passe d’Apple…), puis entrez le code qu’elle affiche.`}</p><img class="qrc" src="${esc(f.totp.qr_code)}" alt="${L`Image à scanner`}" width="190" height="190"><p class="soft">${L`Sans appareil photo, tapez cette clé. Gardez-la aussi en lieu sûr : elle remet le code sur un nouveau téléphone.`}</p><p class="qrk"><b id="dxk">${esc(f.totp.secret)}</b><button class="mini" data-a="deuxcopie">${ic('copy')}${L`Copier`}</button></p><label><b>${L`Code à 6 chiffres`}</b><input type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" id="c2" data-seul="deuxok" data-f="${esc(f.id)}"></label><p class="err" id="dxe" role="alert" hidden></p>${btn('deuxok', L`Activer`)}${fermerBtn()}`); $('#c2').focus();
-    } catch (e) { console.error(e); shut(); toast(/mfa|not_enabled|HTTP 4(04|22)/.test(e.message) ? L`La double authentification n’est pas encore ouverte. Réessayez plus tard.` : L`L’activation n’a pas pu commencer. Réessayez.`); }
+    } catch (e) { console.error(e); shut(); toast(/mfa|not_enabled|HTTP 4(04|22)/.test(e.message) ? L`La double authentification n’est pas encore ouverte. Réessayez plus tard.` : L`L’activation n’a pas pu commencer. Réessayez.`, 'alerte'); }
   },
-  async deuxcopie() { try { await navigator.clipboard.writeText($('#dxk').textContent); toast(L`Clé copiée`); } catch (e) { console.error(e); } },
+  async deuxcopie() { try { await navigator.clipboard.writeText($('#dxk').textContent); toast(L`Clé copiée`, 'ok'); } catch (e) { console.error(e); } },
   /** Vérifie le code écrit : pour activer, ou pour finir une connexion. */
   async deuxok() {
     const f = $('#c2'), c = f.value.replace(/\D/g, ''), entree = !f.dataset.f, dire = t => { const e = $('#dxe'); if (!f.isConnected) return; e.textContent = t; e.hidden = false; f.disabled = false; f.value = ''; f.focus(); }; if (f.disabled) return; if (c.length !== 6) return dire(L`Le code a 6 chiffres.`); f.disabled = true;
     try { const id = f.dataset.f || (await cpt.facteurs()).find(x => x.status === 'verified')?.id; if (id) await cpt.validerFacteur(id, c); await cpt.actualiser(); }
     catch (e) { console.error(e.message); return e.message === 'compte' ? X.compte(L`Reconnectez-vous d’abord.`) : dire(/HTTP 4/.test(e.message) ? L`Ce code n’est pas bon. Attendez le suivant et réessayez.` : L`La vérification n’a pas abouti. Réessayez.`); }
-    if (entree) { E.cn = { m: '', e: '', code: false }; return connecteOk(); } shut(); draw(1); toast(L`Double authentification activée`);
+    if (entree) { E.cn = { m: '', e: '', code: false }; return connecteOk(); } shut(); draw(1); toast(L`Double authentification activée`, 'ok');
   },
   deuxform() { dlg(`<h1 id="dt">${L`Double authentification`}</h1><p>${L`Entrez le code à 6 chiffres de votre application d’authentification.`}</p><label><b>${L`Code à 6 chiffres`}</b><input type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" id="c2" data-seul="deuxok"></label><p class="err" id="dxe" role="alert" hidden></p>${btn('deuxok', L`Se connecter`)}<button class="lien" data-a="sortir">${L`Utiliser un autre compte`}</button>${fermerBtn()}`); $('#c2').focus(); },
   deuxretire(id) { dlg(`<h1 id="dt">${L`Désactiver la double authentification ?`}</h1><p>${L`Votre compte sera protégé seulement par votre boîte mail et votre mot de passe.`}</p>${btn('deuxretireok:' + id, L`Désactiver`)}${fermerBtn()}`); },
-  async deuxretireok(id) { try { await cpt.retirerFacteur(id); shut(); draw(1); toast(L`Double authentification désactivée`); } catch (e) { console.error(e); shut(); toast(L`La double authentification n’a pas pu être désactivée. Réessayez.`); } },
-  async payer(a) { $('#dlg .btn').textContent = L`Ouverture…`; try { await (a === 'gerer' ? cpt.gerer() : cpt.abonner(a)); } catch (e) { console.error(e); shut(); toast(erreur(e)); } },
+  async deuxretireok(id) { try { await cpt.retirerFacteur(id); shut(); draw(1); toast(L`Double authentification désactivée`, 'ok'); } catch (e) { console.error(e); shut(); toast(L`La double authentification n’a pas pu être désactivée. Réessayez.`, 'alerte'); } },
+  async payer(a) { $('#dlg .btn').textContent = L`Ouverture…`; try { await (a === 'gerer' ? cpt.gerer() : cpt.abonner(a)); } catch (e) { console.error(e); shut(); toast(erreur(e), 'alerte'); } },
   async sortir() { shut(); await cpt.sortir(); draw(1); toast(L`Vous êtes déconnecté`); },
   effcompte() { dlg(`<h1 id="dt">${L`Supprimer votre compte ?`}</h1><p>${cpt.vend() ? `${L`L’abonnement s’arrête tout de suite.`} ` : ''}${synchro.active() ? `${L`La sauvegarde en ligne est effacée.`} ` : ''}${L`Vos discussions restent sur cet appareil.`}</p>${btn('effok', L`Supprimer`)}${fermerBtn()}`); },
-  async effok() { $('#dlg .btn').textContent = L`Suppression…`; try { await cpt.supprimer(); delete me().sy; shut(); draw(1); toast(L`Compte supprimé`); } catch (e) { console.error(e); shut(); toast(L`Le compte n’a pas pu être supprimé. Réessayez.`); } },
+  async effok() { $('#dlg .btn').textContent = L`Suppression…`; try { await cpt.supprimer(); delete me().sy; shut(); draw(1); toast(L`Compte supprimé`, 'ok'); } catch (e) { console.error(e); shut(); toast(L`Le compte n’a pas pu être supprimé. Réessayez.`, 'alerte'); } },
 }; };

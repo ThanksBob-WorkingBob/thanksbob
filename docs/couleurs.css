@@ -1,0 +1,70 @@
+/* Les couleurs qui veulent dire quelque chose (demande du propriétaire) : bleu, le bouton à presser ; orange, Bob a besoin de la personne ; violet, Bob travaille ;
+   vert, réussi ou gardé ; rouge, refusé, raté ou effacé. Une couleur va toujours avec un mot ou un signe, et ce qui ne demande pas d'attention reste gris. Jamais de contour.
+   Chargé en dernier. Chaque texte se lit sur son fond, dans tous les thèmes : tests/couleurs.test.mjs le calcule. */
+html.terminal{
+--agit:light-dark(#1433ff,#3d57ff);--agit2:light-dark(#0f27cc,#3049e6);--suragit:#ffffff;--crayon:light-dark(#1433ff,#8a9aff);
+--vert:light-dark(#0e5f28,#56cf6a);--rouge:light-dark(#a3160f,#ff8f86);--orange:light-dark(#7d3f00,#f5a524);
+--acc-f:light-dark(#fdf0d5,#3a2d17);--acc-t:light-dark(#5a4518,#d8cdb8);--acc-c:light-dark(#fff9ec,#241c0f);--acc-b:light-dark(#efdcb4,#55462b);--acc-s:light-dark(#a35400,#f5a524);
+--eff-f:light-dark(#fbd3cf,#5a1f1c);--eff-t:light-dark(#86120c,#ffb3ad);--eff-r:light-dark(#a3160f,#ff9d94);
+--garde:#1a7f37;--refus:#b62324;--suit:#2ea043;--eteint2:light-dark(#8b8b88,#6a6a67);
+--trouve:#ffd84d;--surtrouve:#1a1a1a;
+--sk-f:light-dark(#e9e0ff,#3b2f5e);--sk-t:light-dark(#4a2f9a,#d3c4ff);--fic-f:light-dark(#dce5ff,#20325f);--fic-t:light-dark(#1f3a9e,#bccbff);--fil-f:light-dark(#d3efdb,#1d3a29);--fil-t:light-dark(#0e5429,#a5e8b7);
+--auto-f:light-dark(#d9f2e0,#1e3324);--auto-t:light-dark(#0e5429,#7ee2a0);--tout-f:light-dark(#fde8c6,#3a2d17);--tout-t:light-dark(#713900,#ffc36b);
+--choisi:light-dark(#dfe5ff,#232c5c);
+--ess-f:light-dark(#d9f2e0,#1b3324);--ess-t:light-dark(#3a4f40,#c3d8ca);--rate-f:light-dark(#fbdfdc,#3a2022);--rate-b:light-dark(#f2c0ba,#5a2f31);
+}
+/* Modifications en orange et bleu, pour qui distingue mal le rouge du vert : les comptes et les parts suivent. */
+html.terminal[data-dif=bo] .difs{--vert:light-dark(#0b3f8f,#a9cbff);--rouge:light-dark(#8a4300,#ffc48a)}
+
+.wb:not(#_#_#_#_){
+/* Le bouton à presser, et le crayon de « Nouvelle discussion » */
+& .btn:not(.alt,.bad){background:var(--agit);color:var(--suragit)}& .btn:not(.alt,.bad):hover{background:var(--agit2)}
+& .nouv{background:var(--agit)!important;color:var(--suragit)!important}& .mnu :is([data-a="go:home"],[data-a^=clsneuve],[data-a^=clscolneuve]) svg.i{color:var(--crayon)}
+/* Les interrupteurs */
+& .sw{background:var(--eteint2)}& [aria-checked=true] .sw{background:var(--suit)}& .sw::after,& [aria-checked=true] .sw::after{background:#fff!important}
+
+/* Bob demande un accord */
+& .carteac{background:var(--acc-f)}& .carteac .soft,& .carteac label,& .carteac details{color:var(--acc-t)}& .carteac pre{background:var(--acc-c)}
+& .accq{display:flex;gap:9px;align-items:flex-start;flex-wrap:wrap;font-weight:600}& .accq svg.i{flex:none;width:19px;height:19px;margin:1px 0 0;color:var(--acc-s)}
+& .carteac .btn.alt{background:var(--acc-b);color:var(--ink)}& .carteac .btn.alt:hover{background:color-mix(in srgb,var(--acc-b),var(--ink) 12%)}& .carteac kbd{background:#ffffff2e;color:inherit}& .carteac .accx:hover{background:var(--acc-b)}
+& .carteac input[type=checkbox]{appearance:none;width:18px;height:18px;min-height:0;padding:0;border:0;border-radius:5px;background:light-dark(#dcc391,#6b5838);display:grid;place-items:center}& .carteac input[type=checkbox]:checked{background:var(--agit)}& .carteac input[type=checkbox]:checked::after{content:"";width:5px;height:9px;margin-top:-2px;border:solid #fff;border-width:0 2px 2px 0;rotate:45deg}
+& mark.efface{background:var(--eff-f);color:var(--eff-t);border-radius:6px;padding:2px 7px;margin:0 -1px;-webkit-box-decoration-break:clone;box-decoration-break:clone}& .carteac .accr{color:var(--eff-r)}
+
+/* La relecture */
+& .rlz .rgo[aria-pressed=true]{background:var(--garde);color:#fff}& .rlz .rgn[aria-pressed=true]{background:var(--refus);color:#fff}& .rlm.non .dif{opacity:.5}
+& .rlfin{display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px;margin-top:14px}& .rlfin .btn{width:auto;margin:0;padding-inline:22px}& .rlfin span{display:flex;gap:16px}& .bv{color:var(--vert)}& .br{color:var(--rouge)}
+
+/* L'accueil et la page d'un classeur prennent sa couleur */
+& [data-k]{--k:#4d68ff}& [data-k=vert]{--k:#1f8a4c}& [data-k=orange]{--k:#b85c00}& [data-k=rouge]{--k:#c93636}& [data-k=violet]{--k:#7a4fd6}& [data-k=rose]{--k:#c2387f}& [data-k=jaune]{--k:#8a6d00}& [data-k=gris]{--k:#5f6675}
+& .lieu .clchip[data-k]{background:color-mix(in srgb,var(--k) 30%,light-dark(#fff,#1b1b1b));color:var(--ink)}& .lieu .clchip[data-k]:hover{background:color-mix(in srgb,var(--k) 42%,light-dark(#fff,#1b1b1b))}
+& .lieu .acb[data-v=auto]{background:var(--auto-f);color:var(--auto-t)}& .lieu .acb[data-v=complet]{background:var(--tout-f);color:var(--tout-t)}& .lieu .acb:is([data-v=auto],[data-v=complet]):hover{filter:brightness(1.12)}& .lieu .acb svg.i{color:inherit}
+& .cltete{padding:20px;border-radius:16px;background:linear-gradient(100deg,color-mix(in srgb,var(--k) 55%,light-dark(#fff,#1a1d1b)),var(--plat) 72%)}& .cldit{flex:1 1 10rem;min-width:0}& .cldit>b{display:block;font-size:1.25rem;line-height:1.3;overflow-wrap:anywhere}& .cldit p,& .cldit .soft{color:light-dark(#1f1f1e,#e6e6e6)}& .cltete .btn.alt{background:light-dark(#ffffffb0,#00000038)}
+
+/* Les fichiers modifiés, dans une seule carte */
+& .difs{margin:0 auto 1rem;width:100%;padding:8px 0;border-radius:14px;background:var(--fill)}& .difs .dif{margin:0;background:none;border-radius:10px}
+& .difs summary{display:flex;align-items:center;gap:12px;min-height:40px;padding:.45rem 1.1rem;list-style:none}& .difs summary::-webkit-details-marker{display:none}& .difs summary>svg.i{flex:none;width:18px;height:18px;margin:0;color:var(--soft)}& .difs summary b{flex:1;min-width:0;font-weight:600}& .difs summary:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+& .difs summary small{margin:0;font-size:.95rem}& .dv,& .dr{font-style:normal;font-weight:600}& .dv{color:var(--vert)}& .dr{color:var(--rouge);margin-left:.45rem}
+& .dpart{flex:none;display:flex;gap:2px}& .dpart i{width:9px;height:9px;margin:0;border-radius:2px;background:var(--vert)}& .dpart i.dr{background:var(--rouge)}& .difs pre{padding-top:.4rem}
+
+/* Les essais lancés par l'IA */
+& .essv{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;margin:0 auto 1rem;padding:6px 10px 6px 16px;border-radius:12px;background:var(--ess-f);color:var(--ink);box-sizing:border-box}& .essv b{flex:1;font-weight:600}& .essv small{color:var(--ess-t);font-size:.92rem;padding-right:6px}& .essv svg.i{flex:none;width:18px;height:18px;margin:0;color:var(--vert)}
+& .essv.ko{background:var(--rate-f)}& .essv.ko svg.i{color:var(--rouge)}& .essv button{min-height:34px;padding:0 14px;border-radius:10px;background:var(--rate-b);color:var(--ink);font-weight:600}& .essv button:hover{background:color-mix(in srgb,var(--rate-b),var(--ink) 12%)}
+
+/* Les petits messages : le signe dit de quoi il s'agit */
+& #toast:is([data-i=ok],[data-i=cadenas],[data-i=alerte])::before{content:none}& #toast:is([data-i=ok],[data-i=cadenas],[data-i=alerte]) svg.i{position:static;flex:none;width:19px;height:19px;margin:0 0 0 3px;color:var(--vert)}& #toast[data-i=cadenas] svg.i{color:var(--orange)}& #toast[data-i=alerte] svg.i{color:var(--rouge)}
+
+/* La place qui reste */
+& .sousay .rnd{background:radial-gradient(closest-side,var(--bg) 62%,#0000 64%),conic-gradient(var(--jauge,var(--soft)) calc(var(--v)*1%),var(--hit) 0);border-radius:50%!important;corner-shape:round}& .sousay .jo{--jauge:var(--orange);color:var(--orange);font-weight:600}& .sousay .jr{--jauge:var(--rouge);color:var(--rouge);font-weight:600}
+
+/* Le mot cherché, comme un coup de surligneur */
+& .thr mark,& .thr .ext mark{background:var(--trouve);color:var(--surtrouve);border-radius:3px;padding:0 4px;font-weight:500}
+
+/* Le nom d'un fichier changé, dans la liste */
+& #atarbre [data-fe=m] :is(span,.e){color:var(--orange)}& #atarbre [data-fe=n] :is(span,.e){color:var(--vert)}& #atarbre [data-fe=d] :is(span,.e){color:var(--rouge)}& #atarbre [data-fe=d] span{text-decoration:line-through}
+
+/* Ce que la personne cite dans son message */
+& .cit{border-radius:6px;padding:2px 7px;-webkit-box-decoration-break:clone;box-decoration-break:clone}& .csk{background:var(--sk-f);color:var(--sk-t)}& .cfic{background:var(--fic-f);color:var(--fic-t)}& .cfil{background:var(--fil-f);color:var(--fil-t)}
+
+/* La réponse choisie à une question de Bob */
+& .pqs label:has(:checked){background:var(--choisi)}& .pqs input[type=radio]{appearance:none;flex:none;box-sizing:border-box;width:18px;height:18px;min-height:0;padding:0;border:0;border-radius:50%;background:light-dark(#fff,#6a6a67);display:grid;place-items:center}& .pqs input[type=radio]:checked{background:var(--agit)}& .pqs input[type=radio]:checked::after{content:"";width:8px;height:8px;border-radius:50%;background:#fff}
+}

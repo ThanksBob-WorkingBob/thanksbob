@@ -17,7 +17,7 @@ const quand = t => { const j = Math.round((new Date().setHours(12, 0, 0, 0) - ne
 export const clesWb = (o, E) => {
   const { $, btn, D, dlg, draw, fermerBtn, shut, toast, X } = o;
   const tete = (t, a = 'shut') => `<div class="tete-f"><button class="sq0" data-a="${a}" aria-label="${a === 'shut' ? L`Fermer` : L`Retour`}">${ic(a === 'shut' ? 'x' : 'back')}</button><h1 id="dt">${t}</h1></div>`;
-  const dire = e => { console.error(e.message); toast(e.dit || L`La clé n’a pas pu être gardée. Réessayez.`); };
+  const dire = e => { console.error(e.message); toast(e.dit || L`La clé n’a pas pu être gardée. Réessayez.`, 'alerte'); };
   const ditCourte = () => L`Cet ordinateur n’a pas de coffre sûr : la clé est gardée jusqu’à la fermeture de Working Bob.`;
   /** Où sont les clés de ce qu'on regarde : le dépôt de la discussion, sinon la discussion elle-même. */
   const ouIci = () => { const c = o.conv(), g = c?.gh || (c ? null : o.atl().lieuIci?.()); return g ? g.local ? { id: g.local } : g.d ? { d: g.d } : null : c ? { fil: String(c.id) } : null; };
@@ -109,13 +109,13 @@ export const clesWb = (o, E) => {
       cleneuve(de) { retour = de === 'rg' ? 'rg' : 'env'; if (de === 'rg') ici = null; neuve(); $('#cln').focus(); },
       async cleneuveok() {
         const t = $('#cln').value.trim(), v = $('#clv').value.trim(), a = $('#cla').value.trim(), p = !ici || $('#clo')?.value === '1'; if (!t) return $('#cln').focus(); if (!v) return $('#clv').focus(); const b = $('[data-a="cleneuveok"]'); if (b.disabled) return; b.disabled = true; const [nom, service, i] = variable(t);
-        try { const r = await pont('clesajoute', ici, { nom, v, adresse: a, service, i, partout: p }); toast(r.court ? ditCourte() : L`Clé enregistrée`); tout = null; revenir(); } catch (e) { console.error(e.message); neuve(e.dit, { n: t, a, p }); $('#clv').value = v; }
+        try { const r = await pont('clesajoute', ici, { nom, v, adresse: a, service, i, partout: p }); toast(r.court ? ditCourte() : L`Clé enregistrée`, r.court ? 'cadenas' : 'ok'); tout = null; revenir(); } catch (e) { console.error(e.message); neuve(e.dit, { n: t, a, p }); $('#clv').value = v; }
       },
       clemenu(i) { const x = l[+i]; deplie = deplie === x?.place ? '' : x?.place || ''; remplir(); },
       cleremplace(a) { const x = trouvee(a); if (!x) return; retour = String(a).includes('/') ? 'rg' : 'env'; colle = { place: x.place }; dlg(tete(L`Remplacer la clé ${esc(x.n)}`, 'cleretour') + `<p class="soft">${x.prog ? L`Donnée au programme, avec votre accord` : L`Ne part que vers ${esc(x.h.join(', '))}`}</p><label><b>${L`Votre nouvelle clé`}</b><input type="password" id="clv" autocomplete="off" data-seul="cleremplaceok"></label><p class="err" role="alert" hidden></p>${btn('cleremplaceok', L`Enregistrer`)}${fermerBtn()}`); $('#clv').focus(); },
-      async cleremplaceok() { const v = $('#clv')?.value.trim(); if (!v) return $('#clv')?.focus(); try { const r = await pont('clesremplace', colle.place, v); toast(r.court ? ditCourte() : L`Clé remplacée`); tout = null; revenir(); } catch (e) { const z = $('.err'); z.textContent = e.dit; z.hidden = false; } },
+      async cleremplaceok() { const v = $('#clv')?.value.trim(); if (!v) return $('#clv')?.focus(); try { const r = await pont('clesremplace', colle.place, v); toast(r.court ? ditCourte() : L`Clé remplacée`, r.court ? 'cadenas' : 'ok'); tout = null; revenir(); } catch (e) { const z = $('.err'); z.textContent = e.dit; z.hidden = false; } },
       clesuppr(a) { const x = trouvee(a); if (!x) return; retour = String(a).includes('/') ? 'rg' : 'env'; colle = { place: x.place }; dlg(`<h1 id="dt">${L`Supprimer la clé ${esc(x.n)} ?`}</h1><p>${L`Elle s’efface de cet ordinateur. Elle marche encore chez ${esc(x.n)} tant que vous ne la retirez pas là-bas.`}</p>${btn('clesupprok', L`Supprimer`)}${btn('cleretour', L`Annuler`, 'alt')}`); },
-      async clesupprok() { try { await pont('clesretire', colle.place); tout = null; revenir(); toast(L`Clé supprimée`); } catch (e) { dire(e); } },
+      async clesupprok() { try { await pont('clesretire', colle.place); tout = null; revenir(); toast(L`Clé supprimée`, 'ok'); } catch (e) { dire(e); } },
       async clemachine(m) {
         const s = serveur(), on = $(`[data-a="clemachine:${m}"]`)?.getAttribute('aria-checked') !== 'true'; if (m === 'nuit' && on) return dlg(`<h1 id="dt">${L`Envoyer des clés à votre serveur ?`}</h1><p>${L`Au prochain travail de nuit de ce dépôt, ${esc(s)} recevra les clés données à un programme, en vrai. L’IA et les programmes qui travaillent là-bas pourront les lire.`}</p><p class="soft">${L`Les clés qui ne partent que vers une adresse restent sur cet ordinateur.`}</p>${btn('clemachineok', L`Envoyer ces clés`)}${btn('cleretour', L`Annuler`, 'alt')}`);
         try { await pont('clesmachine', ici, m === 'nuit' ? s : 'ici', on); await remplir(); } catch (e) { dire(e); }
@@ -127,11 +127,11 @@ export const clesWb = (o, E) => {
         const n = rangees.faits.length, f = rangees.f.map(esc).join(', ');
         dlg(`<h1 id="dt">${n > 1 ? L`${n} clés sont au coffre` : L`La clé est au coffre`}</h1><p>${n > 1 ? L`Elles sont encore écrites dans ${f}, sans être chiffrées. Voulez-vous les effacer de ce fichier ?` : L`Elle est encore écrite dans ${f}, sans être chiffrée. Voulez-vous l’effacer de ce fichier ?`}</p><p class="soft">${L`Le nom y reste, sans la valeur. Une clé du coffre ne se relit pas : gardez-la ailleurs si vous en avez besoin. Un programme qui lit ce fichier tout seul ne trouvera plus la clé.`}</p>${rangees.suivis.length ? `<p class="soft">${L`Git suit ce fichier : ses anciennes versions contiennent encore les clés. Le plus sûr est de les changer chez le service.`}</p>` : ''}${rangees.autres.length ? `<p class="soft">${L`Une valeur différente dans un autre fichier reste où elle est : ${esc(rangees.autres.join(', '))}.`}</p>` : ''}${btn('cleeffaceenv', L`Effacer du fichier`)}${btn('cleresteenv', L`Laisser dans le fichier`, 'alt')}`);
       },
-      async cleeffaceenv() { const x = rangees; rangees = null; shut(); if (!x) return; try { const n = await pont('cleseffacenv', x.id, x.faits); toast(n > 1 ? L`${n} clés effacées du fichier` : n ? L`Clé effacée du fichier` : L`Rien à effacer`); o.atl().rafraichir?.(); } catch (e) { toast(e.dit || L`Le fichier n’a pas changé.`); } },
+      async cleeffaceenv() { const x = rangees; rangees = null; shut(); if (!x) return; try { const n = await pont('cleseffacenv', x.id, x.faits); toast(n > 1 ? L`${n} clés effacées du fichier` : n ? L`Clé effacée du fichier` : L`Rien à effacer`); o.atl().rafraichir?.(); } catch (e) { toast(e.dit || L`Le fichier n’a pas changé.`, 'alerte'); } },
       cleresteenv() { rangees = null; shut(); },
       async clecollerange() {
         if (!colle?.x) return; const ou = ouIci(), faits = []; try { for (const y of colle.x) { const url = y.s.i === 'postgresql' || !y.s.h; let nom = y.s.v, n = 2; while (faits.includes(nom)) nom = y.s.v + '_' + n++; await pont('clesajoute', ou, { nom, v: y.v, adresse: url ? '' : y.s.h, service: y.s.n || nom, i: y.s.i, partout: !ou }); faits.push(nom); y.nom = nom; } } catch (e) { shut(); return dire(e); }
-        const suite = colle.suite; sans(y => y.nom); colle = null; tout = null; shut(); toast(faits.length > 1 ? L`Clés enregistrées` : L`Clé enregistrée`); suite();
+        const suite = colle.suite; sans(y => y.nom); colle = null; tout = null; shut(); toast(faits.length > 1 ? L`Clés enregistrées` : L`Clé enregistrée`, 'ok'); suite();
       },
       clecolleote() { if (!colle?.x) return; sans(() => ''); colle = null; shut(); $('#say')?.focus(); },
       clecolleenvoie() { if (!colle?.x) return; for (const y of colle.x) passe.add(y.v); const f = colle.suite; colle = null; shut(); f(); },

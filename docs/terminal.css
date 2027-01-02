@@ -5,7 +5,7 @@ html.terminal{
 --nuit:#212121;--bleu:#ffffff;
 --bg:#212121;--card:var(--nuit);--fill:#303030;--cote:#171717;--plat:#303030;--sel:#3a3a3a;--hit:#474747;--pill:#3a3a3a;
 --ink:#ffffff;--soft:#d2d2d2;--rule:#ffffff1a;--line:#909090;--dark:var(--main);--sh:#0006;
---main:#ffffff;--on:#000000;--br:var(--main);--doux:#3a3a3a;--mot:#8ab8ff;--net:#3a3a3a;--netk:#ffffff;--bad:#ffa8a0;--ok:#8be8b3;--plus:#173f2a;--moins:#522124;--eteint:#6f6f6f;
+--main:#ffffff;--on:#000000;--br:var(--main);--doux:#3a3a3a;--mot:#8ab8ff;--net:#3a3a3a;--netk:#ffffff;--bad:#ffa8a0;--ok:#8be8b3;--plus:#1b4a30;--moins:#5a2024;--eteint:#6f6f6f;
 --c-mot:#8ab8ff;--c-texte:#9fd8a8;--c-note:#d2d2d2;--c-nombre:#f0b98a;--c-action:#8ab8ff;--c-type:#9fd8a8;--c-nom:#ffffff;
 & ::selection{background:var(--main);color:var(--on)}
 

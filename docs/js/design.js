@@ -88,7 +88,7 @@ export function designWb(o, E, { web, montrer }) {
   const TEINTES = ['#ff3b30', '#ffb000', '#1d2bff', '#12b76a', '#ffffff', '#111111'];
   async function annoter() {
     if (!web()) return toast(L`Ouvrez d’abord une page dans le navigateur.`);
-    let img; try { img = await createImageBitmap(await photo()); } catch (e) { console.error(e); return toast(L`Cette page n’a pas pu être photographiée.`); }
+    let img; try { img = await createImageBitmap(await photo()); } catch (e) { console.error(e); return toast(L`Cette page n’a pas pu être photographiée.`, 'alerte'); }
     an = { img, l: [], o: 'crayon', c: TEINTES[0], x: null };
     const O = [['crayon', 'pen', L`Crayon`], ['cadre', 'agrandir', L`Rectangle`], ['fleche', 'next', L`Flèche`], ['mot', 'doc', L`Texte`]];
     dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Dessiner sur la page`}</h1></div><div class="anb"><div class="seg0">${O.map(([k, i, t]) => `<button data-a="anoutil:${k}" aria-pressed="${k === an.o}">${ic(i)}${t}</button>`).join('')}</div><div class="anc">${TEINTES.map((c, i) => `<button data-a="ancoul:${i}" aria-pressed="${!i}" style="--c:${c}" aria-label="${L`Couleur ${i + 1}`}"></button>`).join('')}</div><button class="mini" data-a="anretour">${L`Annuler le dernier trait`}</button></div><div class="anz"><canvas id="anc" width="${img.width}" height="${img.height}" aria-label="${L`Dessiner sur la page`}"></canvas></div>${btn('anjoindre', L`Joindre à ma demande`)}`, 'grandd');
