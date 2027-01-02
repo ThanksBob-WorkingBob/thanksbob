@@ -6,14 +6,14 @@ import SwiftUI
 // Les réglages de Working Bob, rangés comme sur PC : les rubriques à gauche, les réglages à droite.
 
 enum Rubrique: String, CaseIterable {
-    case general, apparence, clavier, fournisseurs, auto, usage, outils, savoir, skills, mcp, navigateur, discussion, convs, voix, captures, archives, projets, editeur, versions, copies, taches, nuit, flux, appareils, distants, partage, compte, prive, bien, maintenance, labo, propos
+    case general, apparence, clavier, fournisseurs, auto, usage, outils, savoir, skills, mcp, navigateur, discussion, convs, voix, captures, archives, projets, editeur, versions, copies, taches, nuit, flux, appareils, distants, partage, compte, cles, prive, bien, maintenance, labo, propos
     var nom: String {
         switch self {
         case .general: L("Général"); case .apparence: L("Apparence"); case .clavier: L("Raccourcis clavier"); case .fournisseurs: L("Fournisseurs"); case .auto: L("Mode Auto"); case .usage: L("Utilisation"); case .outils: L("Outils"); case .savoir: L("Savoir"); case .skills: "Skills"; case .mcp: L("Serveurs MCP"); case .navigateur: L("Navigateur")
         case .discussion: L("Discussion"); case .convs: L("Habitudes"); case .voix: L("Voix et yap"); case .captures: L("Captures d’écran"); case .archives: L("Archives")
         case .projets: L("Dépôts"); case .editeur: L("Éditeur"); case .versions: L("Modifications et GitHub"); case .copies: L("Worktrees"); case .taches: L("Agents"); case .nuit: L("Travail de nuit"); case .flux: L("Suites d’étapes")
         case .appareils: L("Appareils et simulateurs"); case .distants: L("Environnements distants"); case .partage: L("Partage et tunnels")
-        case .compte: L("Compte"); case .bien: L("Bien-être")
+        case .compte: L("Compte"); case .cles: L("Clés"); case .bien: L("Bien-être")
         case .prive: L("Confidentialité"); case .maintenance: L("Maintenance"); case .labo: L("En cuisine"); case .propos: L("À propos")
         }
     }
@@ -23,11 +23,11 @@ enum Rubrique: String, CaseIterable {
         case .discussion: "bubble.left"; case .convs: "bubble.left.and.bubble.right"; case .voix: "mic"; case .captures: "camera.viewfinder"; case .archives: "archivebox"
         case .projets: "folder"; case .editeur: "pencil"; case .versions: "arrow.triangle.branch"; case .copies: "square.on.square"; case .taches: "clock"; case .nuit: "moon"; case .flux: "forward"
         case .appareils: "iphone"; case .distants: "terminal"; case .partage: "link"
-        case .compte: "person.crop.circle"; case .bien: "heart"
+        case .compte: "person.crop.circle"; case .cles: "key"; case .bien: "heart"
         case .prive: "lock"; case .maintenance: "wrench.and.screwdriver"; case .labo: "frying.pan"; case .propos: "info.circle"
         }
     }
-    static var groupes: [(nom: String, l: [Rubrique])] { [("", [.general, .apparence, .clavier]), (L("IA"), [.fournisseurs, .auto, .usage, .outils, .savoir, .skills, .mcp, .navigateur]), (L("Discussions"), [.discussion, .convs, .voix, .captures, .archives]), (L("Code"), [.projets, .editeur, .versions, .copies]), (L("Travail automatique"), [.taches, .nuit, .flux]), (L("Autres appareils"), [.appareils, .distants, .partage]), (L("Compte"), [.compte, .prive, .bien]), (L("Aide et maintenance"), [.maintenance, .labo, .propos])] }
+    static var groupes: [(nom: String, l: [Rubrique])] { [("", [.general, .apparence, .clavier]), (L("IA"), [.fournisseurs, .auto, .usage, .outils, .savoir, .skills, .mcp, .navigateur]), (L("Discussions"), [.discussion, .convs, .voix, .captures, .archives]), (L("Code"), [.projets, .editeur, .versions, .copies]), (L("Travail automatique"), [.taches, .nuit, .flux]), (L("Autres appareils"), [.appareils, .distants, .partage]), (L("Compte"), [.compte, .cles, .prive, .bien]), (L("Aide et maintenance"), [.maintenance, .labo, .propos])] }
 }
 /// Un réglage, retrouvé par son nom dans la recherche.
 struct Rang: Identifiable { let titre: String, vue: AnyView; var id: String { titre }; init<V: View>(_ t: String, @ViewBuilder _ v: () -> V) { titre = t; vue = AnyView(v()) } }
@@ -94,6 +94,7 @@ struct ReglagesWB: View {
         case .partage: PartageVue()
         case .maintenance: MaintenanceVue()
         case .compte: ComptePage()
+        case .cles: ClesReglages()
         case .bien: BienVue()
         default:
             VStack(alignment: .leading, spacing: 0) {
@@ -163,6 +164,7 @@ struct ReglagesWB: View {
             Carte(L("Ce qui sort de l’appareil"), [Rang(L("Ce qui sort de l’appareil")) { VStack(alignment: .leading, spacing: 8) { ForEach(c.sorties, id: \.self) { Text($0).fixedSize(horizontal: false, vertical: true) } } }])]
         case .maintenance: [L("Reprendre après un redémarrage"), L("Activité en arrière-plan"), L("Outils en ligne de commande"), L("Garder les journaux et les images jointes"), L("Diagnostics"), L("Canal de mise à jour"), L("Télécharger mes données"), L("Restaurer mes données"), L("Effacer toutes mes discussions"), L("Alléger les anciennes discussions"), L("Garder l’ordinateur éveillé")].map { t in Carte("", [Rang(t) { EmptyView() }]) }
         case .compte: [Carte("", [L("Synchronisation"), L("Mot de passe"), L("Double authentification"), L("Prénom")].map { t in Rang(t) { EmptyView() } })]
+        case .cles: [Carte("", [L("Ajouter une clé"), L("Données à un programme")].map { t in Rang(t) { EmptyView() } })]
         case .labo: [Carte("", [Rang(L("Fonctionnalités en bêta et en test")) { VStack(alignment: .leading, spacing: 3) { Text(L("Fonctionnalités en bêta et en test")).bold(); Text(L("Bob les teste encore : elles peuvent changer, ou rater de temps en temps. Allumez celles que vous voulez goûter.")).foregroundStyle(.secondary) } },
             oui(L("Mode diffusion"), L("Masque à l’écran les adresses e-mail, les adresses IP et les clés reconnues, pour partager votre écran. Certaines peuvent rester visibles. Le texte envoyé et copié ne change pas."), \.diffusion),
             oui(L("Couleur du groupe"), L("Le haut d’une discussion prend une teinte propre à son groupe ou à son dépôt."), \.groupefond),
@@ -208,7 +210,7 @@ struct ReglagesWB: View {
     private var general: [Carte] {
         var menu: [Rang] = [oui(L("Regrouper par classeur"), L("Sans classeur, les discussions d’un même dépôt restent ensemble."), \.aplat, inverse: true), choix(L("Ordre des blocs"), "", \.ordre, [("", L("Dernier message")), ("nom", L("Nom")), ("main", L("À la main"))], dessin: "ordre")]
         menu.append(oui(L("Section En cours"), L("Les discussions où Bob travaille, ou qui vous attendent, passent en haut."), \.encours))
-        menu += cases(\.sansnav, [("dossier", L("Ouvrir un dossier")), ("projets", L("Dépôts")), ("github", "GitHub"), ("outils", L("Outils de Bob")), ("usage", L("Utilisation"))])
+        menu += cases(\.sansnav, [("dossier", L("Ouvrir un dossier")), ("projets", L("Dépôts")), ("github", "GitHub"), ("applications", L("Applications")), ("outils", L("Outils de Bob")), ("usage", L("Utilisation"))])
         return [
         Carte(L("Notifications"), [oui(L("Notifications"), L("Un message de l’ordinateur quand Bob a fini, échoue ou attend votre accord, si vous êtes dans une autre fenêtre."), \.sansNotif, inverse: true),
             oui(L("Seulement quand Bob a besoin de vous"), L("Accords et échecs. Les réponses terminées restent silencieuses."), \.besoin),
@@ -394,13 +396,15 @@ private struct VariablesOutil: View {
     @State private var t = ""
     var body: some View {
         Feuille(L("Variables de \(o.nom)")) {
-            Text(L("Une par ligne, sous la forme NOM=valeur. Elles restent dans le trousseau de ce Mac.")).foregroundStyle(Palette.doux)
+            let l = c.cles.liste("cli/" + o.rawValue + "/")
+            if !l.isEmpty { VStack(alignment: .leading, spacing: 6) { ForEach(l) { k in HStack { Text(k.v).font(.wb(size: 12.5, design: .monospaced)); Spacer(); Button(L("Supprimer")) { c.cles.retirer(k.place) }.buttonStyle(Second()).accessibilityLabel(L("Supprimer \(k.v)")) } } } }
+            Text(L("Une par ligne, sous la forme NOM=valeur. Une valeur enregistrée ne se relit pas : écrivez à nouveau son nom pour la remplacer.")).foregroundStyle(Palette.doux).fixedSize(horizontal: false, vertical: true)
             TextEditor(text: $t).font(.wb(size: 13, design: .monospaced)).scrollContentBackground(.hidden).padding(8).frame(height: 160).cadre(Palette.champ).accessibilityLabel(L("Variables d’environnement"))
         } bas: {
             Button(L("Annuler")) { fermer() }.buttonStyle(Second()).keyboardShortcut(.cancelAction)
-            Button(L("Enregistrer")) { let d = Preferences.variables(t); Trousseau.poser("outil-" + o.rawValue, d.isEmpty ? nil : d.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: "\n")); c.annonce = L("Variables enregistrées"); fermer() }.buttonStyle(Premier())
+            Button(L("Enregistrer")) { do { try CoffreMac.poser(Preferences.variables(t), "cli/" + o.rawValue + "/"); c.annonce = L("Variables enregistrées"); fermer() } catch { c.annonce = ClesMac.motif(error) } }.buttonStyle(Premier())
         }
-        .onAppear { t = Trousseau.lire("outil-" + o.rawValue) ?? "" }
+        .onAppear { CoffreMac.demenager() }
     }
 }
 

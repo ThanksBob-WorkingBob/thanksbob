@@ -400,8 +400,9 @@ extension Chantier {
                     if mode != .agent, ["modifier", "ecrire", "retirer", "lancer", "discussion_ecrire"].contains(n) { throw Atelier.Panne("Read-only request: nothing can be changed now.") }
                     if montre, n == Avance.outil.nom { await MainActor.run { qui.avancer(id, k, .tout(Avance.liste(a["etapes"]))) }; return "Shown to the person." }
                     if ailleurs, n.hasPrefix("discussion") { return try await MainActor.run { try qui.entreElles(id, x, n, a) { k.gestes.append($0) } } }
-                    if let r = try await qui.outilPlus(f, n, a, note: { e in Task { @MainActor in k.gestes.append(e) } }) { return r }
-                    let r = try await outils.executer(n, a)
+                    // Une clé qui revient dans un résultat se cache avant d'aller chez l'IA.
+                    if let r = try await qui.outilPlus(f, n, a, note: { e in Task { @MainActor in k.gestes.append(e) } }) { return CoffreMac.commun.cacher(r) }
+                    let r = CoffreMac.commun.cacher(try await outils.executer(n, a))
                     if n == "lancer", r.range(of: #"^(Warning:.*\n)?Exit code [1-9-]"#, options: .regularExpression) != nil { Task { @MainActor in k.rater() } }
                     return r
                 } catch { Task { @MainActor in k.rater() }; throw error }

@@ -68,24 +68,29 @@ struct ServeurVue: View {
     @Environment(\.dismiss) private var fermer
     @State private var adresse = "http://localhost:11434"
     @State private var cle = ""
+    /// Une clé est déjà là. Elle ne se relit pas : une case vide la garde.
+    @State private var garde = false
     @State private var panne: String?
     @State private var attend = false
     var body: some View {
         Feuille(L("Serveur d’IA"), large: 460) {
             Text(L("Pour utiliser de grandes IA : Ollama sur votre Mac, ou un hébergeur. Vos messages lui seront envoyés.")).foregroundStyle(Palette.doux).fixedSize(horizontal: false, vertical: true)
             TextField(L("Adresse"), text: $adresse, prompt: Text(verbatim: "http://localhost:11434")).textFieldStyle(.plain).padding(.horizontal, 12).frame(height: 36).cadre(Palette.champ).onSubmit(relier)
-            SecureField(L("Clé, si le serveur en demande une"), text: $cle).textFieldStyle(.plain).padding(.horizontal, 12).frame(height: 36).cadre(Palette.champ).onSubmit(relier)
+            SecureField(garde ? L("Clé enregistrée. Écrivez-en une autre pour la remplacer.") : L("Clé, si le serveur en demande une"), text: $cle).textFieldStyle(.plain).padding(.horizontal, 12).frame(height: 36).cadre(Palette.champ).onSubmit(relier)
             if let panne { Text(panne).foregroundStyle(Palette.rouge).fixedSize(horizontal: false, vertical: true) }
         } bas: {
             if c.donnees.serveur != nil { Button(L("Déconnecter")) { c.quitterServeur(); fermer() }.buttonStyle(Second()) }
             Button(L("Fermer")) { fermer() }.buttonStyle(Second()).keyboardShortcut(.cancelAction)
             Button(attend ? L("Connexion…") : L("Se connecter"), action: relier).buttonStyle(Premier()).disabled(attend || adresse.isEmpty)
         }
-        .onAppear { if let s = c.donnees.serveur { adresse = s.url; cle = Trousseau.lire(Chantier.cleServeur) ?? "" } }
+        .onAppear { if let s = c.donnees.serveur { adresse = s.url; garde = Trousseau.lire(Chantier.cleServeur) != nil } }
     }
     private func relier() {
         guard !attend else { return }; attend = true; panne = nil
-        Task { panne = await c.relierServeur(adresse.trimmingCharacters(in: .whitespaces), cle.trimmingCharacters(in: .whitespacesAndNewlines)); attend = false; if panne == nil { fermer() } }
+        // La clé déjà là ne sert que pour la même adresse : elle ne part jamais chez un autre serveur.
+        let u = adresse.trimmingCharacters(in: .whitespaces); var k = cle.trimmingCharacters(in: .whitespacesAndNewlines)
+        if k.isEmpty, let s = c.donnees.serveur, let o = Cles.origine(u, http: true), o == Cles.origine(s.url, http: true) { k = Trousseau.lire(Chantier.cleServeur) ?? "" }
+        let v = k; Task { panne = await c.relierServeur(u, v); attend = false; if panne == nil { fermer() } }
     }
 }
 #endif

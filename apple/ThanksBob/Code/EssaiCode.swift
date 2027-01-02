@@ -6,12 +6,12 @@ import Atelier
 /// Essai automatique de Working Bob (THANKSBOB_ESSAI=workingbob, THANKSBOB_PROJET=dossier) : de vrais fichiers, Git et un vrai terminal ; seule l'IA est jouée.
 @MainActor
 enum EssaiCode {
-    private static func dire(_ t: String) { print("ESSAI " + t); fflush(stdout) }
+    static func dire(_ t: String) { print("ESSAI " + t); fflush(stdout) }
     private static let debut = Date()
-    private static func voir(_ nom: String, _ ok: Bool, _ detail: String = "") { dire((ok ? "ok " : "RATÉ ") + nom + " (\(Int(Date().timeIntervalSince(debut))) s)" + (ok || detail.isEmpty ? "" : " : " + detail)) }
-    private static func attendre(_ s: Double, _ fini: () -> Bool) async { let d = Date(); while !fini(), Date().timeIntervalSince(d) < s { try? await Task.sleep(for: .milliseconds(100)) } }
+    static func voir(_ nom: String, _ ok: Bool, _ detail: String = "") { dire((ok ? "ok " : "RATÉ ") + nom + " (\(Int(Date().timeIntervalSince(debut))) s)" + (ok || detail.isEmpty ? "" : " : " + detail)) }
+    static func attendre(_ s: Double, _ fini: () -> Bool) async { let d = Date(); while !fini(), Date().timeIntervalSince(d) < s { try? await Task.sleep(for: .milliseconds(100)) } }
     /// Un temps pour l'écran, puis le script prend une photo.
-    private static func photo(_ nom: String) async { try? await Task.sleep(for: .seconds(1.5)); dire("PHOTO " + nom); try? await Task.sleep(for: .seconds(2)) }
+    static func photo(_ nom: String) async { try? await Task.sleep(for: .seconds(1.5)); dire("PHOTO " + nom); try? await Task.sleep(for: .seconds(2)) }
 
     private nonisolated static func sse(_ l: [String]) -> AsyncThrowingStream<String, Error> { AsyncThrowingStream { c in for x in l { c.yield("data: " + x); c.yield("") }; c.finish() } }
     /// Comme le vrai service : un texte s'annonce vide, puis arrive par morceaux.
@@ -612,7 +612,7 @@ enum EssaiCode {
         }
         c.donnees.distants = [Distant(nom: "Mon serveur", hote: "bob@203.0.113.10", port: "", dossier: "~/projet")]; c.page = .reglages
         c.rubrique = .distants; await photo("distants"); c.rubrique = .appareils; await photo("appareils"); c.rubrique = .nuit; await photo("nuit-louer"); c.donnees.distants = nil; c.page = .fil(f.id)
-        c.donnees.bas = false; await reglages(c, f.id); await entretien(c, f.id); await planifier(c, f.id, p); c.donnees.bas = false; c.partieOutils = .flux; c.aise.flux = [.init(nom: "Avant de publier", etapes: ["Relis le code", "Écris les essais qui manquent"])]; c.page = .outils; await photo("suites"); c.donnees.bas = true; c.aise.flux = nil; c.partieOutils = .regles; c.renommer(f.id, ""); c.changer(f.id) { $0.epingle = nil }; c.aller(f.id)
+        c.donnees.bas = false; await reglages(c, f.id); await entretien(c, f.id); await EssaiCoffre.passer(c, f.id); await planifier(c, f.id, p); c.donnees.bas = false; c.partieOutils = .flux; c.aise.flux = [.init(nom: "Avant de publier", etapes: ["Relis le code", "Écris les essais qui manquent"])]; c.page = .outils; await photo("suites"); c.donnees.bas = true; c.aise.flux = nil; c.partieOutils = .regles; c.renommer(f.id, ""); c.changer(f.id) { $0.epingle = nil }; c.aller(f.id)
     }
 
     /// L'accès de Bob : le courant part sans demander, le risqué se demande avec sa raison, les secrets restent fermés.

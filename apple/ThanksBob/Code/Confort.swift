@@ -251,6 +251,7 @@ struct FenetresConfort: ViewModifier {
             .onChange(of: c.aise.capglobal, initial: true) { c.veillerCapture() }.onChange(of: c.aise.sanscap) { c.veillerCapture() }.onChange(of: c.aise.touches) { c.veillerCapture() }
             .onChange(of: c.magasinVoulu) { c.renouvelerPages() }
             .onAppear { c.ecouterClavier(); let o = ouvrir; c.ouvrirFenetre = { o(value: $0) } }
+            .modifier(FenetresCles())
     }
 }
 

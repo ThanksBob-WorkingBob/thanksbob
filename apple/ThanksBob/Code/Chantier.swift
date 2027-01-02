@@ -180,7 +180,7 @@ struct IA: Identifiable, Hashable {
 
 @MainActor @Observable
 final class Chantier {
-    enum Page: Hashable { case accueil, classeur(UUID), projets, github, outils, usage, reglages, fil(UUID) }
+    enum Page: Hashable { case accueil, classeur(UUID), projets, github, applications, outils, usage, reglages, fil(UUID) }
     enum Volet: Hashable { case fichiers, modifications, navigateur }
     struct Question: Identifiable { let id = UUID(); let titre: String, dit: String, oui: String, danger: Bool, fil: UUID?, rendre: (Bool) -> Void; var toujours: (String, () -> Void)? = nil; /// Montrée en carte au-dessus de la saisie, pas en fenêtre.
         var carte = false, /// Pourquoi une commande se demande.
@@ -318,6 +318,7 @@ final class Chantier {
     let dehors = Dehors()
     let github = GitHubMac()
     let serveurs = ServeursMac()
+    let cles = ClesMac()
     let portail = PortailMac()
     let appareils = AppareilsMac()
     let loueur = Loueur()
@@ -416,7 +417,7 @@ final class Chantier {
     init(_ etat: Etat, place: URL = .applicationSupportDirectory.appending(path: "workingbob.json")) {
         self.etat = etat; self.place = place
         let (lu, cote) = Abime.lire(place, SauvegardeCode.self); donnees = lu ?? SauvegardeCode()
-        pages[0].chantier = self; Alerte.commune.chantier = self; github.chantier = self; Liaison.commune.nuage = Nuage { [weak g = github] in guard let g else { throw Atelier.Panne("cle") }; return try await g.client() }; serveurs.chantier = self; portail.c = self; appareils.c = self; loueur.c = self; compte.c = self; Dictee.commune.c = self; portail.reprendre()
+        pages[0].chantier = self; Alerte.commune.chantier = self; github.chantier = self; Liaison.commune.nuage = Nuage { [weak g = github] in guard let g else { throw Atelier.Panne("cle") }; return try await g.client() }; serveurs.chantier = self; cles.chantier = self; CataloguesMac.charger(); portail.c = self; appareils.c = self; loueur.c = self; compte.c = self; Dictee.commune.c = self; portail.reprendre()
         TeinteMac.commun.poser(donnees.couleurs ?? Couleurs()); TeinteMac.commun.poser(aise)
         menageCopiesPretes(); phrase = PhrasesBob.autre(donnees.phrase); donnees.phrase = phrase
         if let p = donnees.projets.last { choisir(p.id) }
@@ -514,7 +515,7 @@ final class Chantier {
         viderFile(id); arreter(id); cotes.removeAll { $0 == id }; Images.jeter(donnees.fils.first { $0.id == id }?.messages.flatMap { $0.images ?? [] } ?? [])
         for e in donnees.fils where e.essaiDe == id { arreter(e.id); donnees.fils.removeAll { $0.id == e.id } }
         if page == .fil(id) { page = .accueil }
-        donnees.fils.removeAll { $0.id == id }
+        donnees.fils.removeAll { $0.id == id }; cles.retirer("fil/" + id.uuidString + "/"); serveurs.proposees[id] = nil
     }
     /// Le retire de la liste. Le dossier du Mac ne bouge pas.
     func oublier(_ p: Projet) {
@@ -677,7 +678,7 @@ final class Chantier {
     func terminal() { donnees.bas = true; let s = Session(self, projet?.dossier); sessions.append(s); session = s.id }
     func fermer(_ s: Session, sur: Bool = false) { if !sur, aise.cterm == true, s.fin == nil { return demander(L("Arrêter ce terminal ?"), L("Ce qui tourne dedans s’arrête avec lui."), oui: L("Arrêter"), danger: true) { if $0 { self.fermer(s, sur: true) } } }; s.arreter(); sessions.removeAll { $0.id == s.id }; if session == s.id { session = sessions.last?.id } }
     /// Lance une commande dans le projet et garde ce qu'elle dit. Rend nil si la personne refuse.
-    func lancer(_ c: String, dossier: String, deBob: Bool = false, fil: UUID? = nil) async throws -> Sortie? {
+    func lancer(_ c: String, dossier: String, deBob: Bool = false, fil: UUID? = nil, cles: [String: String] = [:]) async throws -> Sortie? {
         guard Machine.commandeSure(c) else { throw Atelier.Panne("This command must be a single visible line, 2000 characters at most.") }
         var vraie = c
         if deBob {
@@ -685,12 +686,18 @@ final class Chantier {
             let avis: Accords.Avis = try await Liaison.commune.faire(.avis("Bash", (["command": .texte(c)] as J).ecrit, [dossier], false, false, true))
             if case .non(let m) = avis { throw Atelier.Panne(m) }; guard case .commande(_, let v, let r) = avis else { return nil }
             vraie = v; let f = filDe(fil), p = projet(f?.projet) ?? donnees.projets.first { $0.chemin == dossier }
+            // Un programme qui reçoit des clés se demande à chaque fois, à tous les niveaux d'accès.
+            if !cles.isEmpty {
+                let noms = cles.keys.sorted().joined(separator: ", "), dit = c + (v == c ? "" : "\n\n" + L("Ce qui sera vraiment lancé :") + "\n" + v)
+                guard await demander(L("Lancer cette commande avec vos clés ?"), dit, oui: L("Lancer"), toujours: nil, pourquoi: L("Le programme lancé recevra \(noms) en vrai : il pourra lire cette clé, la garder ou l’envoyer. Acceptez seulement si vous savez ce qu’il fait."), fil: fil, carte: true).0 else { return nil }
+            } else {
             guard await laisserLancer(L("Bob veut lancer cette commande dans « \((dossier as NSString).lastPathComponent) »."), c, vraie: v, r, f.map { acces($0) } ?? acces(classeur: nil, p), dans: p, dossier: dossier, fil: fil) else { return nil }
+            }
         }
-        let k = Commande(c, deBob); commandes.append(k); if commandes.count > 60 { commandes.removeFirst() }
+        let k = Commande(c, deBob); if !cles.isEmpty { k.masque = Masque(Array(cles.values)) }; commandes.append(k); if commandes.count > 60 { commandes.removeFirst() }
         donnees.bas = true; session = nil
         do {
-            k.n = try await Liaison.commune.terminal(dossier: dossier, commande: vraie, colonnes: 160, lignes: 40, recu: { [weak self] d in k.ajouter(d); self?.serveurVu(k); Liaison.commune.dire(.lu(k.n, d.count)) }, fini: { k.fin = $0; Task { await self.relire(); self.lireFautes(k) } })
+            k.n = try await Liaison.commune.terminal(dossier: dossier, commande: vraie, colonnes: 160, lignes: 40, cles: cles, recu: { [weak self] d in k.ajouter(d); self?.serveurVu(k); Liaison.commune.dire(.lu(k.n, d.count)) }, fini: { k.fin = $0; Task { await self.relire(); self.lireFautes(k) } })
         } catch { k.fin = -1; k.texte = Self.motif((error as? Atelier.Panne)?.code ?? ""); throw error }
         // Un programme qui ne s'arrête pas, comme un serveur, continue ; Bob n'attend pas plus de deux minutes.
         let debut = Date(); while k.fin == nil, Date().timeIntervalSince(debut) < 120 {
@@ -740,7 +747,7 @@ final class Chantier {
     }
     func demander(_ titre: String, _ dit: String, oui: String, fil: UUID? = nil, carte: Bool = false) async -> Bool { await withCheckedContinuation { c in demander(titre, dit, oui: oui, fil: fil, carte: carte) { c.resume(returning: $0) } } }
     /// Une discussion s'arrête : ses questions n'attendent plus de réponse.
-    func taire(_ id: UUID) { let l = questions.filter { $0.fil == id }; questions.removeAll { $0.fil == id }; if !l.isEmpty { questionVue = Date() }; l.forEach { $0.rendre(false) } }
+    func taire(_ id: UUID) { cles.taire(id); let l = questions.filter { $0.fil == id }; questions.removeAll { $0.fil == id }; if !l.isEmpty { questionVue = Date() }; l.forEach { $0.rendre(false) } }
     /// Chaque question reçoit une seule réponse.
     func repondre(_ oui: Bool) { guard !questions.isEmpty else { return }; questionVue = Date(); questions.removeFirst().rendre(oui) }
     /// La réponse donnée sur la carte. Seul un clic ou une touche de la personne arrive ici : ni la voix, ni l'IA.

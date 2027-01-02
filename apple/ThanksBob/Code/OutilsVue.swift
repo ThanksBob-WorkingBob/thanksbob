@@ -101,7 +101,7 @@ private struct McpVue: View {
                         if ouvert == s.id {
                             if Google(s) != nil { Text(L("À allumer dans chaque discussion, avec le bouton +. Bob y lit sans demander ; il n’envoie et n’ajoute rien sans votre accord. Google redemande le sien au bout d’une heure.")).foregroundStyle(Palette.doux) } else {
                                 Text(s.url ?? s.commande ?? "").font(.wb(size: 12, design: .monospaced)).foregroundStyle(Palette.doux).textSelection(.enabled)
-                                Toggle(L("Laisser Bob s’en servir sans demander"), isOn: Binding { s.libre == true } set: { v in m.changer(s) { $0.libre = v ? true : nil } }).toggleStyle(.switch).controlSize(.small)
+                                if s.livree == nil { Toggle(L("Laisser Bob s’en servir sans demander"), isOn: Binding { s.libre == true } set: { v in m.changer(s) { $0.libre = v ? true : nil } }).toggleStyle(.switch).controlSize(.small) }
                             }
                             ForEach(m.outils[s.id] ?? []) { o in Toggle(isOn: Binding { !(s.coupes ?? []).contains(o.nom) } set: { v in m.changer(s) { x in var l = (x.coupes ?? []).filter { $0 != o.nom }; if !v { l.append(o.nom) }; x.coupes = l.isEmpty ? nil : l } }) { Text(o.nom); if !o.dit.isEmpty { Text(o.dit).lineLimit(2) } }.toggleStyle(.checkbox) }
                         }
@@ -112,18 +112,7 @@ private struct McpVue: View {
             }
             .cadre().task { await m.toutOuvrir() }
         }
-        let reste = ServeursMac.connus.filter { x in !m.liste.contains { $0.url == x.url } }, google = !Google.allCases.allSatisfy { g in m.liste.contains { Google($0) == g } }
-        if google {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) { Text("Google").bold(); Text(L("Gmail, Agenda et Drive")).foregroundStyle(Palette.doux); Text(L("Ce que Bob y lit est envoyé à l’IA choisie.")).font(.callout).foregroundStyle(Palette.doux) }
-                Spacer(); Button(L("Se connecter")) { Task { await m.relierGoogle() } }.buttonStyle(Premier())
-            }
-            .padding(12).cadre()
-        }
-        if !reste.isEmpty {
-            Text(L("Services connus")).font(.headline).padding(.top, 8)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 210), spacing: 10)], spacing: 10) { ForEach(reste, id: \.url) { x in Button { m.ajouter(ServeurMCP(nom: x.nom, url: x.url), cle: nil) } label: { VStack(alignment: .leading, spacing: 2) { Text(x.nom).bold(); Text(x.dit).font(.callout).foregroundStyle(Palette.doux) }.frame(maxWidth: .infinity, alignment: .leading).padding(12).cadre().contentShape(.rect) }.buttonStyle(.plain) } }
-        }
+        HStack { VStack(alignment: .leading, spacing: 2) { Text(L("Applications")).bold(); Text(L("Gmail, Notion, Stripe et beaucoup d’autres se relient en un clic.")).foregroundStyle(Palette.doux) }; Spacer(); Button(L("Voir les applications")) { c.page = .applications }.buttonStyle(Second()) }.padding(12).cadre()
     }
     private func ajouter() { let l = ServeurMCP.lire(saisie); guard !l.isEmpty else { c.annonce = L("Collez une adresse en https, une commande comme « npx … », ou une configuration JSON."); return }; for x in l { c.serveurs.ajouter(x.s, cle: x.cle) }; saisie = "" }
     @ViewBuilder private func etat(_ s: ServeurMCP) -> some View {

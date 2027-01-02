@@ -106,6 +106,7 @@ struct AtelierVue: View {
         case .classeur(let id): if let k = c.classeur(id) { ClasseurVue(k: k).id(id) } else { AccueilWB() }
         case .projets: ProjetsVue()
         case .github: GitHubVue()
+        case .applications: ApplicationsVue()
         case .outils: OutilsVue()
         case .usage: Utilisation()
         case .reglages: ReglagesWB(c: c)
@@ -149,6 +150,7 @@ private struct Cote: View {
             if !non.contains("dossier") { LigneMenu("plus", L("Ouvrir un dossier")) { c.ouvrirDossier() } }
             if !non.contains("projets") { LigneMenu("shippingbox", L("Dépôts"), choisie: c.page == .projets) { c.page = .projets } }
             if !non.contains("github") { LigneMenu("arrow.triangle.pull", "GitHub", choisie: c.page == .github) { c.page = .github }.repere(.github) }
+            if !non.contains("applications") { LigneMenu("square.grid.2x2", L("Applications"), choisie: c.page == .applications) { c.page = .applications } }
             if !non.contains("outils") { LigneMenu("wrench.and.screwdriver", L("Outils de Bob"), choisie: c.page == .outils) { c.page = .outils } }
             ScrollView {
                 VStack(alignment: .leading, spacing: 2) {
@@ -517,6 +519,8 @@ private struct Saisie: View {
     /// Change pour rendre le curseur à la zone de texte.
     @State private var appel = 0
     @State private var environ = false
+    /// Une clé est dans le message : il attend le choix de la personne.
+    @State private var collee: Collee?
     @State private var acces = false
     @State private var copie = false
     @State private var nomCopie = ""
@@ -573,6 +577,9 @@ private struct Saisie: View {
             if !propose.isEmpty { VStack(spacing: 0) { ForEach(Array(propose.enumerated()), id: \.offset) { _, x in LigneMenu("", x.0, action: { x.2(); appel += 1 }) { Text(x.1).foregroundStyle(Palette.doux).lineLimit(1) } } }.padding(6).verre(18) }
             if let fil, let l = c.avanceDe(fil) { AvanceVue(l: l, k: c.cours[fil.id], attend: c.questions.contains { $0.fil == fil.id && $0.carte }) }
             if let fil, fil.id == c.fil?.id, let q = c.question, q.carte { CarteAccord(q: q, ecrit: !texte.isEmpty) }
+            if let fil, let x = c.cles.demandes.first(where: { $0.fil == fil.id }) { CarteCle(x: x) }
+            if let fil { CarteRelier(fil: fil.id) }
+            if fil?.id == c.fil?.id, let p = projet, let x = c.cles.trouvees[p.id] { CarteEnv(p: p, vu: x) }
             if let fil { FileVue(fil: fil.id, modifier: reprendre) }
             if let fil, texte.isEmpty, !c.occupe(fil.id), let p = c.proposees[fil.id] {
                 HStack(spacing: 4) { Button { texte = p; c.proposees[fil.id] = nil; appel += 1 } label: { Label(p, systemImage: "sparkles").lineLimit(1) }.buttonStyle(Second()).help(L("Reprendre cette demande proposée")); Bouton("xmark", L("Fermer")) { c.proposees[fil.id] = nil }; Spacer() }
@@ -597,6 +604,7 @@ private struct Saisie: View {
                         let l = c.donnees.projets.reversed().filter { $0.id != projet?.id }
                         if !l.isEmpty { Menu(L("Un autre dépôt")) { ForEach(l) { p in Button { basculer(p.id) } label: { if autres.contains(p.id) { Label(p.nom, systemImage: "checkmark") } else { Text(p.nom) } } } } }
                         if c.github.relie { let ici = Set(c.donnees.projets.compactMap { $0.loin?.d }); Menu(L("Un dépôt GitHub, sans le copier")) { ForEach(c.github.depots.filter { !ici.contains($0.nom) }.prefix(40)) { d in Button(d.nom) { Task { if let p = await c.github.loin(d.nom, d.branche) { basculer(p.id) } } } } } }
+                        Button(L("Relier une application")) { c.page = .applications }
                         if !c.serveurs.liste.isEmpty { Menu(L("Applications et serveurs MCP")) { ForEach(c.serveurs.liste) { s in Toggle(s.nom, isOn: Binding { c.sert(s, fil) } set: { c.poser(s, $0, fil); if $0, c.serveurs.etats[s.id] == .connexion { Task { await c.serveurs.connecter(s) } } }) } } }
                         Divider()
                         Button(L("Agents")) { c.listeAgents = true }
@@ -649,6 +657,8 @@ private struct Saisie: View {
         // Le worktree se prépare pendant que la personne écrit : à l'envoi, rien à attendre.
         .onChange(of: texte.count > 3) { if texte.count > 3 { c.chauffer(projet); if fil == nil { c.preparerCopies() } } }
         .onAppear { if fil == nil || fil?.id == c.fil?.id { appel += 1 } }
+        .task(id: projet?.chemin) { if fil?.id == c.fil?.id { await c.cles.chercher(projet) } }
+        .sheet(item: $collee) { x in ColleeVue(x: x, ranger: { garderCollee(x) }, oter: { for y in x.l { texte = texte.replacingOccurrences(of: y.v, with: "") }; appel += 1 }, envoyer: { c.cles.passer(x.l); envoyer(inverse: x.inverse) }) }
         .onReceive(NotificationCenter.default.publisher(for: .dicte)) { n in if fil?.id == c.fil?.id, let d = n.object as? Voix.Dit { dicter(d) } }
         .onReceive(NotificationCenter.default.publisher(for: .ecrit)) { n in
             guard fil?.id == c.fil?.id, let o = n.object as? String else { return }
@@ -750,9 +760,14 @@ private struct Saisie: View {
             images.removeAll(where: Papiers.image); ajouter(L("Image"), t.joined(separator: "\n\n")); envoyer()
         }
     }
+    /// La clé va au coffre, et le message part avec son nom.
+    private func garderCollee(_ x: Collee) {
+        do { texte = try c.cles.rangerCollees(x.l, texte, c.lieuCles(fil, projet)); c.annonce = x.l.count > 1 ? L("Clés enregistrées") : L("Clé enregistrée"); envoyer(inverse: x.inverse) } catch { c.annonce = ClesMac.motif(error) }
+    }
     /// `inverse` : ⌘ Entrée fait l'autre choix, juste pour ce message.
     private func envoyer(inverse: Bool = false) {
         let t = texte.trimmingCharacters(in: .whitespacesAndNewlines); guard !t.isEmpty else { return }
+        let x = c.cles.collees(t); if !x.isEmpty { collee = Collee(l: x, inverse: inverse); return }
         if piece == nil, images.isEmpty, c.agentDirect(t) { texte = ""; enCours = ""; return }
         guard !c.ias.isEmpty else { c.relier = .anthropic; return }
         if !c.auto, let x = c.ia, !x.voit, images.contains(where: Papiers.image) { aveugle = true; return }

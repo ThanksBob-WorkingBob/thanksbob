@@ -15,10 +15,10 @@ final class ServeursMac: NSObject, ASWebAuthenticationPresentationContextProvidi
     @ObservationIgnored var envoi: GitHub.Envoi = GitHub.internet
     var etats: [UUID: Etat] = [:]
     var outils: [UUID: [OutilMCP]] = [:]
+    /// Les applications qu'une IA propose de relier, par discussion.
+    var proposees: [UUID: [String]] = [:]
     @ObservationIgnored private var distants: [UUID: McpDistant] = [:]
     @ObservationIgnored private var page: ASWebAuthenticationSession?
-    /// Les services que la plupart des gens utilisent.
-    static let connus: [(nom: String, dit: String, url: String)] = [("Notion", L("Pages et notes"), "https://mcp.notion.com/mcp"), ("Linear", L("Suivi de projets"), "https://mcp.linear.app/mcp"), ("ClickUp", L("Tâches et projets"), "https://mcp.clickup.com/mcp"), ("Fireflies", L("Comptes rendus de réunion"), "https://api.fireflies.ai/mcp"), ("Wix", L("Votre site Internet"), "https://mcp.wix.com/mcp"), ("PayPal", L("Factures et paiements"), "https://mcp.paypal.com/mcp"), ("Hugging Face", L("Modèles et outils d’IA"), "https://huggingface.co/mcp?login")]
     var liste: [ServeurMCP] { chantier?.donnees.mcp ?? [] }
     private static func compte(_ s: ServeurMCP, _ quoi: String) -> String { "mcp-\(s.id.uuidString)-\(quoi)" }
     func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor { NSApp.keyWindow ?? NSApp.windows.first ?? ASPresentationAnchor() }
@@ -27,7 +27,7 @@ final class ServeursMac: NSObject, ASWebAuthenticationPresentationContextProvidi
         guard let c = chantier else { return }
         let suite = { [self] in
             // Les variables sont souvent des clés : elles vont dans le trousseau, jamais dans la sauvegarde.
-            if let e = s.env, let d = try? JSONEncoder().encode(e) { Trousseau.poser(Self.compte(s, "env"), String(decoding: d, as: UTF8.self)) }
+            do { try CoffreMac.poser(s.env ?? [:], "mcp/" + s.id.uuidString + "/") } catch { c.annonce = ClesMac.motif(error); return }
             if let cle { Trousseau.poser(Self.compte(s, "cle"), cle) }
             var x = s; x.env = nil; c.donnees.mcp = liste + [x]; Task { await ouvrir(x) }
         }
@@ -35,7 +35,7 @@ final class ServeursMac: NSObject, ASWebAuthenticationPresentationContextProvidi
         c.demander(L("Lancer ce serveur MCP sur votre Mac ?"), k + "\n\n" + L("Ce programme aura les mêmes droits que vous. Acceptez seulement si vous connaissez son auteur. Il se relancera quand Bob en aura besoin."), oui: L("Lancer")) { if $0 { suite() } }
     }
     func retirer(_ s: ServeurMCP) {
-        chantier?.donnees.mcp = liste.filter { $0.id != s.id }; for q in ["env", "cle", "acces"] { Trousseau.poser(Self.compte(s, q), nil) }
+        chantier?.donnees.mcp = liste.filter { $0.id != s.id }; for q in ["env", "cle", "acces"] { Trousseau.poser(Self.compte(s, q), nil) }; chantier?.cles.retirer("mcp/" + s.id.uuidString + "/")
         etats[s.id] = nil; outils[s.id] = nil; distants[s.id] = nil; if s.commande != nil { Liaison.commune.dire(.mcpFermer(s.id.uuidString)) }
     }
     func changer(_ s: ServeurMCP, _ f: (inout ServeurMCP) -> Void) { if let i = chantier?.donnees.mcp?.firstIndex(where: { $0.id == s.id }) { f(&chantier!.donnees.mcp![i]) } }
@@ -48,8 +48,7 @@ final class ServeursMac: NSObject, ASWebAuthenticationPresentationContextProvidi
             } catch let e as Atelier.Panne where e.code == "mcpcle" { etats[s.id] = .connexion; Trousseau.poser(Self.compte(s, "acces"), nil); throw Atelier.Panne("mcp", "Google asks for the agreement of the person again.") }
         }
         if let k = s.commande {
-            let env = Trousseau.lire(Self.compte(s, "env")).flatMap { try? JSONDecoder().decode([String: String].self, from: Data($0.utf8)) } ?? [:]
-            let r: String = try await Liaison.commune.faire(.mcp(s.id.uuidString, k, env, m, p.ecrit)); return J.lire(r) ?? .nul
+            let r: String = try await Liaison.commune.faire(.mcp(s.id.uuidString, k, CoffreMac.env(s.id), m, p.ecrit)); return J.lire(r) ?? .nul
         }
         guard let u = s.url.flatMap(URL.init(string:)) else { throw Atelier.Panne("mcp") }
         var cle = Trousseau.lire(Self.compte(s, "cle"))
@@ -93,7 +92,7 @@ final class ServeursMac: NSObject, ASWebAuthenticationPresentationContextProvidi
     func ouvrir(_ s: ServeurMCP) async {
         etats[s.id] = .attend
         if let g = Google(s) { let oui = accesGoogle(s) != nil; outils[s.id] = g.outils; etats[s.id] = oui ? .pret : .connexion; return }
-        do { outils[s.id] = Mcp.outils(try await demander(s, "tools/list")); etats[s.id] = .pret }
+        do { let l = Mcp.outils(try await demander(s, "tools/list")); if liste.first(where: { $0.id == s.id })?.su == nil { changer(s) { $0.su = Confiance.apprendre(nil, l) } }; outils[s.id] = l; etats[s.id] = .pret }
         catch { let p = error as? Atelier.Panne; etats[s.id] = p?.code == "mcpcle" ? .connexion : .panne(p.map { $0.dit.isEmpty ? L("Ce serveur ne répond pas.") : String($0.dit.prefix(300)) } ?? L("Ce serveur ne répond pas.")) }
     }
     func toutOuvrir() async { for s in liste where etats[s.id] == nil { await ouvrir(s) } }
@@ -102,15 +101,15 @@ final class ServeursMac: NSObject, ASWebAuthenticationPresentationContextProvidi
         if Google(s) != nil { return await relierGoogle(encore: true) }
         guard let u = s.url.flatMap(URL.init(string:)) else { return }
         do {
-            let d = try await Connexion.partir(u, portee: u.host == "huggingface.co" ? "openid profile read-mcp read-repos inference-api" : nil, envoyer: envoi)
+            let d = try await Connexion.partir(u, portee: s.livree?.p, envoyer: envoi)
             let r = try await revenir(d.page)
             garder(s, try await Connexion.finir(d, r, envoyer: envoi)); distants[s.id] = nil; await ouvrir(s)
         } catch { if (error as? ASWebAuthenticationSessionError)?.code != .canceledLogin { chantier?.annonce = (error as? Atelier.Panne)?.code == "mcpconnexion" ? L("Ce service demande une clé : créez-la sur son site, puis collez-la ici.") : L("La connexion n’a pas marché. Réessayez.") } }
     }
     func poserCle(_ s: ServeurMCP, _ k: String) { Trousseau.poser(Self.compte(s, "cle"), k); distants[s.id] = nil; Task { await ouvrir(s) } }
 
-    /// Les outils prêts, avec le nom que l'IA leur donne.
-    var prets: [(s: ServeurMCP, o: OutilMCP, nom: String)] { liste.flatMap { s in (outils[s.id] ?? []).filter { !(s.coupes ?? []).contains($0.nom) }.map { (s, $0, Mcp.nomOutil(s.nom, $0.nom)) } } }
+    /// Les outils prêts, avec le nom que l'IA leur donne. Ce que la personne ne veut jamais n'y est pas.
+    var prets: [(s: ServeurMCP, o: OutilMCP, nom: String)] { liste.flatMap { s in (outils[s.id] ?? []).filter { !(s.coupes ?? []).contains($0.nom) && s.permis($0) != nil }.map { (s, $0, Mcp.nomOutil(s.nom, $0.nom)) } } }
 }
 
 /// Un élément de la page, une image ou un texte à joindre à la prochaine demande.
@@ -213,6 +212,7 @@ extension Chantier {
         if !skills.isEmpty { l.append(OutilIA(nom: "competence", dit: "Read a skill from the list before doing the task it covers, or one of the files that come with it.\n" + skills.map { "- \($0.nom): \($0.dit.prefix(300))" }.joined(separator: "\n"), valeurs: [("nom", "string", "Its name."), ("fichier", "string", "Only to read one of its files: the name of that file.")], voulues: ["nom"])) }
         // Celle qui prépare un message lit, et rien d'autre.
         if prepas[f.id] != nil { return l }
+        l += outilsCles(f) + outilsApplis(f)
         if aise.navia == true, f.mode ?? .agent == .agent, page == .fil(f.id) { l += Navigateur.outils } else if !navigateur.adresse.isEmpty, page == .fil(f.id) { l.append(OutilIA(nom: "regarder_page", dit: "See the page open in the browser of the app: its text, its console errors" + (x.chez?.voit == true ? ", and a picture." : "."), valeurs: [], voulues: [])) }
         if aise.appia == true, f.mode ?? .agent == .agent { l += AppareilsMac.outils }
         for y in serveurs.prets.filter({ sert($0.s, f) }).prefix(80) { l.append(OutilIA(nom: y.nom, dit: "[\(y.s.nom)] " + y.o.dit, schema: J.lire(y.o.schema) ?? ["type": "object", "properties": [:]])) }
@@ -234,15 +234,18 @@ extension Chantier {
             note(Etape(.lu, a["adresse"]?.string ?? navigateur.adresse)); return try await navigateur.agir(n, a, f.id)
         case "appareil_lire", "appareil_geste": guard prepas[f.id] == nil else { return nil }; note(Etape(.lu, L("Téléphone"))); return try await appareils.agir(n, a, f.id)
         case "regarder_page": note(Etape(.lu, navigateur.adresse)); return await navigateur.montrer()
+        case "cles_liste", "cle_demander", "cle_appeler", "lancer_avec_cles":
+            guard prepas[f.id] == nil else { return nil }; if n != "cles_liste" { note(Etape(.lance, n == "cle_demander" ? L("Clé demandée : \(a["service"]?.string ?? "")") : n == "cle_appeler" ? Self.adresseSeule(a["adresse"]?.string ?? "") : a["commande"]?.string ?? "")) }
+            return try await cles.executer(f, n, a)
+        case "applications", "application_utiliser", "application_proposer": guard prepas[f.id] == nil else { return nil }; return try await applis(f, n, a, note: note)
         default:
             guard prepas[f.id] == nil, let y = serveurs.prets.first(where: { $0.nom == n && sert($0.s, f) }) else { return nil }
             note(Etape(.lance, "\(y.s.nom) : \(y.o.nom)"))
-            // Google : lire ne change rien. Un mail ou un rendez-vous attend toujours l'accord, avec son texte entier.
-            if Google(y.s) != nil { if y.o.lecture != true { guard await demander(L("Laisser Bob utiliser \(y.s.nom) ?"), Self.dictee(a), oui: L("Autoriser"), fil: f.id, carte: true) else { return "The person refused. Do not ask again." } } }
-            else if y.s.libre != true, y.o.lecture != true { guard await demander(L("Laisser Bob utiliser \(y.s.nom) ?"), "\(y.o.nom)\n\n\(a.ecrit.prefix(3000))", oui: L("Autoriser"), fil: f.id, carte: true) else { return "The person refused. Do not ask again." } }
+            guard try await accorder(f, y.s, y.o, a) else { return "The person refused. Do not ask again." }
             return try Mcp.texte(try await serveurs.demander(y.s, "tools/call", ["name": .texte(y.o.nom), "arguments": a]))
         }
     }
+    private static func adresseSeule(_ t: String) -> String { String((t.split(separator: "?").first.map(String.init) ?? t).replacingOccurrences(of: "https://", with: "").prefix(120)) }
     /// Un mail ou un rendez-vous, tel que la personne le relit avant d'accepter.
     static func dictee(_ a: J) -> String {
         let n = ["destinataire": L("À"), "objet": L("Objet"), "texte": L("Texte"), "titre": L("Titre"), "debut": L("Début"), "fin": L("Fin"), "lieu": L("Lieu")]
