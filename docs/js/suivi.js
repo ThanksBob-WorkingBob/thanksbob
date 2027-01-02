@@ -66,11 +66,13 @@ export function pageGithub(o, E) {
   }
   /** La page. `ouvreur` : le bouton qui rouvre le menu quand il est masqué. */
   function page(k, ouvreur) {
-    const n = k === 'prs' ? L`Pull requests` : L`Tickets`, r = regl(k);
-    if (!sources(k).length) return `<main tabindex="-1">${ouvreur ? `<div class="top">${ouvreur}</div>` : ''}<div class="sc suiv"><h1>${n}</h1><div class="portes">${btn('github', L`Se connecter à GitHub`)}${btn('forges', L`Un autre service`, 'alt')}</div></div></main>`;
+    const n = k === 'prs' ? L`Pull requests` : L`Tickets`, r = regl(k), cache = (E.S.at?.sansnav || '').split(',');
+    // Le menu n'a qu'une entrée, « GitHub » : on passe de l'une à l'autre ici.
+    const deux = cache.includes('prs') || cache.includes('tickets') ? '' : `<div class="seg suideux" role="group" aria-label="GitHub">${[['prs', L`Pull requests`], ['tickets', L`Tickets`]].map(([x, t]) => `<button data-a="go:${x}" aria-pressed="${x === k}">${t}</button>`).join('')}</div>`;
+    if (!sources(k).length) return `<main tabindex="-1">${ouvreur ? `<div class="top">${ouvreur}</div>` : ''}<div class="sc suiv">${deux}<h1>${n}</h1><div class="portes">${btn('github', L`Se connecter à GitHub`)}${btn('forges', L`Un autre service`, 'alt')}</div></div></main>`;
     setTimeout(charger);
     const b = (a, i, t, on) => `<button class="sq alt nomme" data-a="${a}" aria-haspopup="dialog" aria-pressed="${!!on}">${ic(i)}<span>${t}</span></button>`;
-    return `<main tabindex="-1">${ouvreur ? `<div class="top">${ouvreur}</div>` : ''}<div class="sc suiv"><h1 class="sr">${n}</h1><div class="sub"><label class="suq">${ic('loupe')}<input id="suq" type="search" value="${esc(q)}" placeholder="${k === 'prs' ? L`Rechercher des pull requests, ou label:bug` : L`Rechercher des tickets, ou label:bug`}" aria-label="${L`Rechercher`}" autocomplete="off" spellcheck="false"></label>${b('suitri', 'swap', L`Trier`, r.tri)}${b('suifiltre', 'filtre', L`Filtres`, r.genre || r.etat)}${b('suivues', 'signet', L`Vues`)}${b('forges', 'prise', L`Services`)}${b('suiprojet', 'projet', r.projet ? esc(r.projet.split('/').at(-1)) : L`Tous`, r.projet)}<button class="sq alt" data-a="suimaj" aria-label="${L`Actualiser`}" title="${L`Actualiser`}">${ic('relire')}</button></div><div id="suil">${liste(k)}</div></div></main>`;
+    return `<main tabindex="-1">${ouvreur ? `<div class="top">${ouvreur}</div>` : ''}<div class="sc suiv"><h1 class="sr">${n}</h1>${deux}<div class="sub"><label class="suq">${ic('loupe')}<input id="suq" type="search" value="${esc(q)}" placeholder="${k === 'prs' ? L`Rechercher des pull requests, ou label:bug` : L`Rechercher des tickets, ou label:bug`}" aria-label="${L`Rechercher`}" autocomplete="off" spellcheck="false"></label>${b('suitri', 'swap', L`Trier`, r.tri)}${b('suifiltre', 'filtre', L`Filtres`, r.genre || r.etat)}${b('suivues', 'signet', L`Vues`)}${b('forges', 'prise', L`Services`)}${b('suiprojet', 'projet', r.projet ? esc(r.projet.split('/').at(-1)) : L`Tous`, r.projet)}<button class="sq alt" data-a="suimaj" aria-label="${L`Actualiser`}" title="${L`Actualiser`}">${ic('relire')}</button></div><div id="suil">${liste(k)}</div></div></main>`;
   }
   /** Une petite liste sous son bouton, comme celle du bouton « + ». */
   const menu = (a, t, h) => {
