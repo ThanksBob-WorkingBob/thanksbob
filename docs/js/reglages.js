@@ -6,15 +6,15 @@ import { PONT } from './dossier.js';
 import { BETA, BUREAU, SUPPORT, VERSION, VITRINE } from './config.js';
 import { L, LANGUE, LANGUES, MANQUE, REGION, changerLangue, enumerer, recevoir, recues } from './langue.js';
 import { consoVues } from './conso.js';
-import { COMPOSANTS, EXEMPLES, REMIS, fenetre, jourDe, quand } from './fenetre.js';
-import { plusTard, prochain } from './taches.js';
+import { COMPOSANTS, REMIS, fenetre, quand } from './fenetre.js';
+import { plusTard } from './taches.js';
 import { moment, moments } from './regles-wb.js';
 import { prise } from './raccourcis.js';
+import { descendance } from './classeurs.js';
 import * as tailles from './tailles.js';
 import { pageAvant } from './barre.js';
 import { MODELES, VOIX, posees } from './voix-liste.js';
 import { SERVICES, voixDuService } from './voix-service.js';
-let suiteAgent = null;   // l'agent proposé dans une discussion, en cours de relecture dans la fenêtre
 
 const mois = () => new Date().toISOString().slice(0, 7), jour = () => new Date().toLocaleDateString('sv');
 export const compter = (p, nom) => { const u = p.us?.mo === mois() ? p.us : p.us = { mo: mois(), n: 0, m: {} }; u.n++; u.m[nom] = (u.m[nom] || 0) + 1; };
@@ -197,31 +197,6 @@ export function reglages(o) {
     renommer(i) { const c = o.S().chats.find(c => c.id == i); if (!c) return; dlg(`<h1 id="dt">${L`Renommer la discussion`}</h1><label><b>${L`Titre`}</b><input type="text" id="rnt" maxlength="70" value="${esc(c.t)}" autocomplete="off"></label>${btn('renommerok:' + i, L`Enregistrer`)}${fermerBtn()}`); document.querySelector('#rnt').select(); },
     renommerok(i) { const c = o.S().chats.find(c => c.id == i), t = document.querySelector('#rnt').value.trim(); if (c && t) c.t = t; shut(); draw(1); },
     revient(i) { const c = o.S().chats.find(c => c.id == i); if (c) delete c.rp; draw(1); },
-    // Tâches planifiées : un message envoyé à Bob à heure fixe (taches.js calcule les dates, atelier.js les lance).
-    // `prop` : un agent proposé dans une discussion, à relire ; `prop.fait` reçoit son numéro une fois enregistré.
-    tacheneuve(i = '', prop = null) {
-      const cl = typeof prop === 'string' ? prop : ''; if (cl) prop = null;   // depuis la page d'un classeur : son numéro
-      const a = o.S().at ||= { d: true }, t = prop || (a.taches || []).find(x => x.id == i) || EXEMPLES()[+i.slice(2)] || {}, l = o.atelier().liste(); suiteAgent = prop?.fait;
-      const premier = cl && !t.p && o.S().cls.find(k => k.u === cl)?.gh.find(g => g.local); if (premier) t.p = { id: premier.local, d: premier.d };
-      const ici = t.p ? [{ id: t.p.id || 'gh:' + (t.p.b || 'main'), nom: t.p.d }, ...l.filter(d => d.id !== t.p.id)] : l, choisi = t.p && (t.p.id || 'gh:' + (t.p.b || 'main'));
-      dlg(`<h1 id="dt">${t.id ? L`Modifier l’agent` : L`Nouvel agent`}</h1><label><b>${L`Nom`}</b><input type="text" id="tn" value="${esc(t.n || '')}" maxlength="80" autocomplete="off"></label>
-<label><b>${L`Message pour Bob`}</b><textarea id="tm" rows="4" maxlength="4000">${esc(t.m || '')}</textarea></label>
-${(o.S().cls || []).some(k => k.who === o.S().cur) ? `<label><b>${L`Classeur`}</b><select id="tk"><option value="">${L`Sans classeur`}</option>${o.S().cls.filter(k => k.who === o.S().cur).map(k => `<option value="${k.u}"${(cl || t.cl) === k.u ? ' selected' : ''}>${esc(k.n)}</option>`).join('')}</select></label>` : ''}<label><b>${L`Dépôt`}</b><select id="tp"><option value="">${L`Sans dépôt`}</option>${ici.map(d => `<option value="${esc(d.id)}" data-n="${esc(d.nom)}"${choisi === d.id ? ' selected' : ''}>${esc(d.nom)}</option>`).join('')}</select></label><label class="coche"><input type="checkbox" id="tc"${t.cw ? ' checked' : ''}><span>${L`Dans un worktree neuf, si un dépôt de cet ordinateur est choisi`}</span></label>
-<label><b>${L`Quand`}</b><select id="tq">${[['jour', L`Tous les jours`], ['semaine', L`Du lundi au vendredi`], ['hebdo', L`Toutes les semaines`], ['heures', L`Toutes les quelques heures`], ['main', L`Seulement quand je le lance`]].map(([k, n]) => `<option value="${k}"${(t.q || 'jour') === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
-<label class="tqj"><b>${L`Jour`}</b><select id="tj">${[1, 2, 3, 4, 5, 6, 0].map(j => `<option value="${j}"${(t.j ?? 1) === j ? ' selected' : ''}>${jourDe(j)}</option>`).join('')}</select></label>
-<label class="tqh"><b>${L`Heure de départ`}</b><input type="time" id="th" value="${esc(t.h || '09:00')}"></label>
-<label class="tqx"><b>${L`Nombre d’heures entre deux départs`}</b><input type="number" id="tx" min="1" max="168" value="${+t.x || 6}"></label>
-<p class="err" id="terr" hidden></p>${btn('tacheok:' + (t.id || ''), L`Enregistrer`)}${fermerBtn()}`);
-    },
-    tacheok(i) {
-      const v = k => document.querySelector('#' + k), a = o.S().at ||= { d: true }, n = v('tn').value.trim(), m = v('tm').value.trim(), z = v('terr');
-      if (!n || !m) { z.textContent = L`Donnez un nom à l’agent et écrivez le message pour Bob.`; z.hidden = false; return; }
-      const d = v('tp').selectedOptions[0], q = v('tq').value, gh = d.value.startsWith('gh:');
-      const id = o.atelier().ctx.agents.poser({ id: +i || 0, n, m, q, j: +v('tj').value, h: /^\d\d:\d\d$/.test(v('th').value) ? v('th').value : '09:00', x: Math.min(168, Math.max(1, Math.round(+v('tx').value) || 6)), ...gh ? { p: { d: d.dataset.n, b: d.value.slice(3) } } : d.value ? { p: { id: d.value, d: d.dataset.n }, ...v('tc').checked ? { cw: 1 } : {} } : {}, ...v('tk')?.value ? { cl: v('tk').value } : {} });
-      suiteAgent?.(id); suiteAgent = null; shut(); draw(1);
-    },
-    tacheon(i) { const t = (o.S().at?.taches || []).find(x => x.id == i); if (!t) return; if (t.on) delete t.on; else { t.on = 1; t.pr = prochain(t); } draw(1); },
-    tachesup(i) { const a = o.S().at; if (!a?.taches) return; a.taches = a.taches.filter(x => x.id != i); if (!a.taches.length) delete a.taches; draw(1); },
     // Maintenance : les étapes de Bob (fichiers lus, commandes) quittent les discussions de plus de 30 jours.
     async licence(...f) {
       f = f.join(':'); if (!['atelier/LICENCES.txt', ...COMPOSANTS.map(x => x[3])].includes(f) || !f) return;
@@ -232,12 +207,13 @@ ${(o.S().cls || []).some(k => k.who === o.S().cur) ? `<label><b>${L`Classeur`}</
       const n = o.alleger(30);
       draw(1); toast(n ? L`${n} étapes retirées des anciennes discussions` : L`Rien à retirer : aucune discussion de plus de 30 jours ne garde d’étapes.`);
     },
-    desarchive(i) { const c = o.S().chats.find(c => c.id == i); if (c) c.ar = 0; draw(1); },
+    // Une discussion s'archive avec celles qu'elle a ouvertes, et revient avec elles (`arm` : archivée avec sa mère).
+    desarchive(i) { const c = o.S().chats.find(c => c.id == i); if (c) { c.ar = 0; delete c.arm; for (const f of o.S().chats) if (f.arm === c.id) { f.ar = 0; delete f.arm; } } draw(1); },
     archive(i, ok) {
       const c = o.S().chats.find(c => c.id == i); if (!c || o.occupe() === c.id) return;
       if (!ok && o.S().at?.carch) return dlg(`<h1 id="dt">${L`Archiver cette discussion ?`}</h1><p>${L`Elle se range tout en bas du menu, sous « Archivées ». Rien n’est effacé.`}</p>${btn(`archive:${i}:1`, L`Archiver`)}${fermerBtn()}`);
-      shut(); c.ar = 1; partie(c); toast(L`Discussion archivée`, () => { c.ar = 0; draw(1); }); },
-    rg(n) { if (['projets', 'taches'].includes(n)) o.atelier().recents(); if (n === 'code') o.atelier().verifieClis?.(); o.S().rg = n; o.aller('rg'); }, retourrg() { o.aller('par'); },
+      shut(); const l = descendance(o.S(), c.id).filter(f => f.ar !== 1 && !o.occupeFil(f.id)); c.ar = 1; for (const f of l) { f.ar = 1; f.arm = c.id; } partie(c); toast(l.length ? L`${l.length + 1} discussions archivées` : L`Discussion archivée`, () => { c.ar = 0; for (const f of l) { f.ar = 0; delete f.arm; } draw(1); }); },
+    rg(n) { if (n === 'taches') return o.X().agents();   /* les agents ont leur page */ if (n === 'projets') o.atelier().recents(); if (n === 'code') o.atelier().verifieClis?.(); o.S().rg = n; o.aller('rg'); }, retourrg() { o.aller('par'); },
     rgs(k) { const S = o.S(); S[k] = !S[k]; draw(1); },
     rgp(k, v) { moi()[k] = v; draw(1); },
     rgweb(v) { o.S().web = v ? v === 'oui' : undefined; draw(1); },

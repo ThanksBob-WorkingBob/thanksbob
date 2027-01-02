@@ -90,9 +90,12 @@ jobs:
           ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-contexte.js
           ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-skills.js
           ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-planifie.js
+          ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-lancements.js
+          ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-onglets.js
           ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-cote.js
           ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-retours.js
           ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-abonnement.js
+          ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-grille.js
           ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-messages.js
           ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-attente.js
           ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-carte.js
@@ -102,6 +105,12 @@ jobs:
           ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-classeurs.js
           ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-partage.js
           ${{ matrix.nom == 'Linux' && 'xvfb-run -a -s "-screen 0 1700x1000x24"' || '' }} node essai-ancien.js
+      - name: Essayer avec le vrai Codex et une fausse IA
+        # Une version fixée : une nouvelle se met ici après l'avoir essayée. Elle s'installe à part, rien n'entre dans l'application.
+        if: matrix.nom == 'Linux'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/codex" --no-audit --no-fund @openai/codex@0.180.0
+          CODEX="$RUNNER_TEMP/codex/node_modules/.bin/codex" xvfb-run -a -s "-screen 0 1700x1000x24" node essai-codex-vrai.js
       - name: Essayer l'application installée, avec une vraie IA
         env: { IA: 1 }
         run: ${{ matrix.nom == 'Linux' && 'xvfb-run -a' || '' }} node essai.js

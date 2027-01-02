@@ -1,9 +1,9 @@
 // Tâches planifiées et discussions reportées de Working Bob : des calculs de dates, sans écran.
-// Une tâche : { id, n (nom), m (message pour Bob), p (dossier : { id, d }), q ('jour', 'semaine' : du lundi au vendredi, 'hebdo' : le jour `j`, 0 pour dimanche, 'heures', ou 'main' : seulement quand la personne le lance), h ('09:00'), x (heures), on, pr (prochain départ), der (dernier départ) }.
+// Une tâche : { id, n (nom), m (message pour Bob), p (dossier : { id, d }), q ('jour', 'semaine' : du lundi au vendredi, 'hebdo' : le jour `j`, 0 pour dimanche, 'heures', 'pr' : quand une pull request s'ouvre, ou 'main' : seulement quand la personne le lance), h ('09:00'), x (heures), on, pr (prochain départ), der (dernier départ) }.
 
 /** Prochain départ d'une tâche après `apres`. */
 export function prochain(t, apres = Date.now()) {
-  if (t.q === 'main') return 0;
+  if (t.q === 'main' || t.q === 'pr') return 0;   // il ne part pas à l'heure
   if (t.q === 'heures') return apres + Math.min(168, Math.max(1, Math.round(+t.x) || 6)) * 36e5;
   const [h, m] = String(t.h || '09:00').split(':').map(Number), d = new Date(apres);
   d.setHours(h || 0, m || 0, 0, 0);

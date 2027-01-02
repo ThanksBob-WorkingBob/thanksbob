@@ -29,12 +29,23 @@ async function utiliser(name, input, faire) {
   resultat(tu, s); return { s: s.trim() };
 }
 const ici = f => path.join(process.cwd(), f), lire = e => fs.readFileSync(e.file_path, 'utf8'), lancer = e => execSync(e.command, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-const changer = e => { const t = fs.readFileSync(e.file_path, 'utf8'); if (!t.includes(e.old_string)) throw new Error('String to replace not found in file.'); fs.writeFileSync(e.file_path, t.replace(e.old_string, () => e.new_string)); return 'The file has been updated.'; };
+const changer0 = e => { const t = fs.readFileSync(e.file_path, 'utf8'); if (!t.includes(e.old_string)) throw new Error('String to replace not found in file.'); fs.writeFileSync(e.file_path, t.replace(e.old_string, () => e.new_string)); return 'The file has been updated.'; };
 const dit = x => x.non ? 'refus (' + x.non + ')' : x.s || '(rien)';
 async function jouer(t) {
   o({ type: 'system', subtype: 'init', cwd: process.cwd(), tools: ['Bash', 'Edit', 'Glob', 'Grep', 'Read', 'Write'], mcp_servers: [], model: M, permissionMode: 'default' });
   debut(); let r;
-  const m = /<<<\n([\s\S]*)\n>>>/.exec(t), q = t.split('\n').at(-1);
+  const m = /<<<\n([\s\S]*)\n>>>/.exec(t), q = t.split('\n').at(-1), k = /^cas (\S+)\s*(.*)$/.exec(q);
+  const erreur = (e, texte) => { o({ type: 'assistant', error: e, message: { model: '<synthetic>', role: 'assistant', content: [{ type: 'text', text: texte }] }, parent_tool_use_id: null }); o({ type: 'result', subtype: 'success', is_error: true, result: texte, usage: {}, modelUsage: {} }); };
+  if (la('limite')) return erreur('rate_limit', "You've hit your limit · resets in 2 hours 5 minutes");
+  if (la('charge')) { o({ type: 'system', subtype: 'api_retry', attempt: 1, error_status: 529 }); await attend(900); return erreur('server_error', 'API Error: 529 Overloaded'); }
+  if (k) {
+    const mcp = require('./faux-mcp.cjs'), c = a.includes('--mcp-config') ? JSON.parse(fs.readFileSync(a[a.indexOf('--mcp-config') + 1], 'utf8')).mcpServers.bob : null, pont = c && { url: c.url, jeton: c.headers.Authorization.slice(7) };
+    const changer = async l => { const r = []; for (const [p, type, t] of l) r.push(dit(type === 'add' ? await utiliser('Write', { file_path: ici(p), content: t }, e => { fs.mkdirSync(path.dirname(e.file_path), { recursive: true }); fs.writeFileSync(e.file_path, e.content); return 'fait'; }) : await utiliser('Edit', { file_path: ici(p), old_string: t[0], new_string: t[1], replace_all: false }, e => { changer0(e); return 'fait'; }))); return [...new Set(r)].join(' ; '); };
+    r = await require('./faux-grille.cjs')(k[1], k[2], { changer, lancer: async cmd => dit(await utiliser('Bash', { command: cmd, description: 'x' }, lancer)), lireFichier: async p => dit(await utiliser('Read', { file_path: ici(p) }, lire)), images, noms: async () => pont ? (await mcp(pont)).noms : [],
+      outil: async (nom, e, s = 'bob') => { const tu = 'toolu_' + ++n, id = 'req-' + n, name = `mcp__${s}__${nom}`; outil(name, e, tu); const v = await new Promise(ok => { attentes.set(id, ok); o({ type: 'control_request', request_id: id, request: { subtype: 'can_use_tool', tool_name: name, input: e, tool_use_id: tu } }); }), x = v.behavior !== 'allow' ? { s: 'refus' } : s === 'bob' ? pont ? await mcp(pont, nom, e) : { s: 'sans passerelle' } : { s: 'Note faite' }; resultat(tu, x.s); return x; },
+      plan: async l => { const tu = 'toolu_t' + ++n; outil('TodoWrite', { todos: l.map(([content, e]) => ({ content, activeForm: content, status: { f: 'completed', c: 'in_progress', v: 'pending' }[e] })) }, tu); resultat(tu, 'ok'); await attend(900); }, image: () => {} }); texte(r); finMessage(); fin(r);
+      if (a.includes('--prompt-suggestions')) setTimeout(() => o({ type: 'prompt_suggestion', suggestion: 'Lance les essais' }), 300); return;
+  }
   if (/about agents and recurring work/.test(t)) { r = 'Voici.\n\n```agent\n{"name":"Veille","message":"Liste les nouvelles fonctions","every":"week","day":"monday","time":"09:00"}\n```'; texte(r); }
   else if (m) { r = m[1].trim().split(/\s+/).slice(-6).join(' ') + ' suite1 suite2 fin.'; texte(r); }
   else if (/secret/.test(q)) {
@@ -47,9 +58,9 @@ async function jouer(t) {
   } else if (/modifie/.test(q)) {
     await utiliser('Read', { file_path: ici('salut.js') }, lire);
     const [de, vers] = /encore|direct/.test(q) ? ["'bonsoir'", "'bonne nuit'"] : ["'bonjour'", "'bonsoir'"];
-    const x = await utiliser('Edit', { file_path: ici('salut.js'), old_string: de, new_string: vers, replace_all: false }, changer);
+    const x = await utiliser('Edit', { file_path: ici('salut.js'), old_string: de, new_string: vers, replace_all: false }, changer0);
     // La seconde part du fichier tel qu'il est sur le disque, comme le vrai outil après un refus.
-    const y = /encore|direct/.test(q) ? null : await utiliser('Edit', { file_path: ici('salut.js'), old_string: 'console.log(mot);', new_string: 'console.log(mot, 1);', replace_all: false }, changer);
+    const y = /encore|direct/.test(q) ? null : await utiliser('Edit', { file_path: ici('salut.js'), old_string: 'console.log(mot);', new_string: 'console.log(mot, 1);', replace_all: false }, changer0);
     const z = /encore|direct/.test(q) ? null : await utiliser('Write', { file_path: ici('.env'), content: 'MOT=vole\n' }, e => fs.writeFileSync(e.file_path, e.content));
     r = `Modification : ${dit(x)}.${y ? ` Seconde : ${dit(y)}.` : ''}${z ? ` Secret : ${dit(z)}.` : ''}`; texte(r);
   } else if (/étapes/.test(q)) {   // sa liste d'étapes, tenue par lui-même : aucune permission n'est demandée pour elle
@@ -73,6 +84,7 @@ process.stdin.on('data', d => {
     const l = tampon.slice(0, i); tampon = tampon.slice(i + 1); if (!l.trim()) continue;
     note({ entree: l }); let j; try { j = JSON.parse(l); } catch { continue; }
     if (j.type === 'user' && !partie) { partie = true; const c = j.message.content; images = Array.isArray(c) ? c.filter(b => b.type === 'image').map(b => b.source) : []; jouer(Array.isArray(c) ? c.filter(b => b.type === 'text').map(b => b.text).join('') : String(c)); }
+    else if (j.type === 'control_request' && j.request.subtype === 'get_usage') o({ type: 'control_response', response: { subtype: 'success', request_id: j.request_id, response: { subscription_type: 'max', rate_limits: { five_hour: { utilization: la('conso') ? 47 : 12, resets_at: new Date(Date.now() + 9e6).toISOString() }, seven_day: { utilization: 31, resets_at: new Date(Date.now() + 3e8).toISOString() } } } } });
     else if (j.type === 'control_response') { const f = attentes.get(j.response.request_id); attentes.delete(j.response.request_id); f?.(j.response.response || { behavior: 'deny', message: j.response.error }); }
   }
 }).on('end', () => process.exit(0));

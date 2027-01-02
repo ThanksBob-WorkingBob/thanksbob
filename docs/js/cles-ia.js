@@ -1,8 +1,6 @@
 // Les outils qui laissent une IA se servir d'une clé sans la voir, pour les IA à clé. Le travail se fait sur l'ordinateur (bureau/cles-outils.js) : la page ne fait que passer la demande et montrer l'étape.
 import { PONT, pont } from './dossier.js';
 
-/** Dit une fois à Claude Code et à Codex, qui n'ont pas encore ces outils : un fait, rien à faire. */
-export const FAIT = '[Working Bob, security fact: keys and passwords are kept encrypted by this computer. No AI reads, asks for or shows a key in this application, and files of keys are refused.]';
 let lus = null, n = 0;
 /** `ou` : { id : dossier } ou { d : dépôt GitHub } ou { fil } ; `acces` : l'accès de Bob ; `muet` : une IA qui prépare un message en attente, sans rien demander à la personne. */
 export async function clesIa({ ou, acces, muet, etape, signal }) {

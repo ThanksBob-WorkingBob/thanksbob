@@ -1,22 +1,24 @@
 // Mode code de l'application de bureau : les fichiers et l'éditeur à droite, le terminal en bas, la discussion au milieu.
 // Ces panneaux vivent à côté de #app : ils ne sont pas refaits à chaque affichage, le texte en cours d'écriture ne bouge pas.
 import { autresFils, titreCite, tousGh } from './ensemble.js';
-import { L } from './langue.js';
+import { HM, L, REGION } from './langue.js';
 import * as accesB from './acces.js';
+import * as R from './regles.js';
 import { aVoir } from './config.js';
 import { ic } from './images.js';
 import { chercher as chercheWeb, esc, profilNav, profilsNav } from './texte.js';
 import * as pro from './pro.js';
-import { dues, prochain } from './taches.js';
 import { nuit } from './nuit.js';
 import { outilsWb } from './outils-wb.js';
 import { plusWb } from './plus-wb.js';
 import { effetsWb, iciMeme } from './effets-wb.js';
-import { finLimite, global, guides, sansCredit } from './regles-wb.js';
+import { memePage, nomPage, pagesWb, releve } from './onglets.js';
+import { causeCli, finLimite, global, guides, sansCredit } from './regles-wb.js';
 import { THEMES } from './themes.js';
 import { cotes, differences, reunir, sansEspaces } from './depot.js';
 import { TOUS, commande, de, ecrit, prise, touches } from './raccourcis.js';
 import { bord } from './tailles.js';
+import { visible } from './espace.js';
 import { aideEditeur } from './aide-editeur.js';
 import { relecture } from './relecture.js';
 import { designWb } from './design.js';
@@ -125,9 +127,31 @@ export function atelier(o, E) {
   }
   function fermerOnglet(p) {
     const i = proj.onglets.indexOf(p); if (i < 0) return;
-    proj.onglets.splice(i, 1); proj.etats.delete(p); (proj.fermes ||= []).push(p);
+    proj.onglets.splice(i, 1); proj.etats.delete(p);
     if (proj.actif === p) { proj.actif = proj.vu = ''; const s = proj.onglets[Math.min(i, proj.onglets.length - 1)]; if (s) ouvrir(s); }
     peindre();
+  }
+  // ---------- La rangée d'onglets : les fichiers du dossier, puis les pages ----------
+  const onglets = () => [...vu() && proj ? proj.onglets : [], ...Nav.liste()], devant = x => typeof x === 'string' ? surface() === 'fichiers' && proj.actif === x : surface() === 'nav' && Nav.ici() === x;
+  const aller = x => { regl()[cleD()] = true; if (typeof x === 'string') return actions.atouvre(c_(x)); vueD = 'nav'; poser(); Nav.montrer(x); montrer(); };
+  /** L'onglet `i` de `l` vient de partir alors qu'il était devant : son voisin prend la place. Il n'y en a plus : le panneau se ferme. */
+  const suite = (l, i) => { const x = releve(l, i); if (x) return aller(x); regl()[cleD()] = false; vueD = vu() ? 'fichiers' : 'menu'; draw(1); };
+  const fermes = [];   // { p : fichier, id : son dossier } ou { page }, et la place de chacun
+  const ditFerme = (x, t) => { fermes.push(x); if (fermes.length > 30) fermes.shift(); toast(t, () => rouvrir(x), L`Rouvrir`); };
+  function rouvrir(x = fermes.findLast(x => x.page || vu() && x.id === proj?.id)) {
+    const i = fermes.indexOf(x); if (i < 0) return; fermes.splice(i, 1);
+    if (x.page) { Nav.remettre(x.page, x.i); if (x.page.u) Nav.charger(x.page, x.page.u, x.page.doc); return aller(x.page); }
+    if (proj?.id === x.id && vu()) { if (!proj.onglets.includes(x.p)) proj.onglets.splice(x.i, 0, x.p); aller(x.p); }
+  }
+  function fermerPage(p) {
+    const l = onglets(), i = l.indexOf(p), la = devant(p), k = Nav.liste().indexOf(p); if (i < 0) return; Nav.fermer(p);
+    if (p.u) ditFerme({ page: p, i: k }, L`« ${nomPage(p)} » est fermée`); if (la) suite(l, i); else peindre();
+  }
+  /** Fermer un fichier le range d'abord sur le disque, et ne l'efface jamais. S'il n'a pas pu s'enregistrer, la personne choisit. */
+  async function fermerFichier(p, quandMeme) {
+    const q = proj; if (!q?.onglets.includes(p)) return; if (!quandMeme) { await vider(); if (q !== proj) return; const t = q.etats.get(p); if (t?.sale || t?.revue) return document.querySelector('dialog[open]') ? undefined : void dlg(`<h1 id="dt">${L`${esc(nomDe(p))} n’est pas enregistré`}</h1><p>${t.revue ? L`Des changements attendent votre relecture. En fermant, ils ne sont pas gardés.` : L`Vos dernières modifications seraient perdues.`}</p>${btn('shut', L`Garder ouvert`)}${btn('atferme:' + c_(p) + ':1', L`Fermer sans enregistrer`, 'bad')}`); }
+    const l = onglets(), i = l.indexOf(p), la = devant(p), k = q.onglets.indexOf(p); q.onglets.splice(k, 1); q.etats.delete(p); if (q.actif === p) q.actif = q.vu = '';
+    attendre(q); ditFerme({ p, id: q.id, i: k }, L`« ${nomDe(p)} » est fermé`); if (la) suite(l, i); else peindre();
   }
   // Ce qui est écrit dans l'éditeur se garde tout seul, un instant après la dernière touche.
   let tt = 0, ecriture = Promise.resolve();
@@ -164,15 +188,19 @@ export function atelier(o, E) {
   function poser() {
     if (boite) return;
     boite = document.createElement('div'); boite.id = 'atelier';
-    boite.innerHTML = `<section id="atd" aria-label="${L`Fichiers du dépôt`}">${bord('projet')}<div class="att"></div><div class="atc"><div id="atarbre"></div><div class="ate">${bord('arbre')}<div id="atong" role="tablist"></div><div id="ated"></div><div id="atvide"></div><div id="atlig"></div></div></div><div id="atmenu"></div><div id="atnav"><form class="atbar">${bt('atnavva:-1', 'back', L`Page précédente`)}${bt('atnavva:1', 'next', L`Page suivante`)}${bt('atnavva:0', 'relire', L`Recharger la page`)}<input id="atadr" type="text" inputmode="url" autocomplete="off" spellcheck="false" aria-label="${L`Adresse`}" placeholder="localhost:3000">${bt('atnavdehors', 'big', L`Ouvrir dans votre navigateur`)}${G.boutons(bt)}</form><div id="atdes" hidden></div><div id="atweb"></div></div></section>
+    boite.innerHTML = `<section id="atd" aria-label="${L`Fichiers du dépôt`}">${bord('projet')}<div class="att"><div class="seg0"></div><div id="atong" role="tablist" aria-label="${L`Onglets`}"></div><div class="atplus"></div></div><div class="atc"><div id="atarbre"></div><div class="ate">${bord('arbre')}<div id="ated"></div><div id="atvide"></div><div id="atlig"></div></div></div><div id="atmenu"></div><div id="atnav"><form class="atbar">${bt('atnavva:-1', 'back', L`Page précédente`)}${bt('atnavva:1', 'next', L`Page suivante`)}${bt('atnavva:0', 'relire', L`Recharger la page`)}<input id="atadr" type="text" inputmode="url" autocomplete="off" spellcheck="false" aria-label="${L`Adresse`}" placeholder="localhost:3000">${bt('atnavdehors', 'big', L`Ouvrir dans votre navigateur`)}${G.boutons(bt)}</form><div id="atdes" hidden></div><div id="atweb"></div></div></section>
       <section id="atb" aria-label="${L`Terminal`}">${bord('terminal')}<div class="att"><div id="attab" role="tablist"></div><span id="atscr"></span><span id="atout"></span></div><div id="atttys"></div><pre id="atsor" tabindex="0"></pre><label class="atcmd"><span aria-hidden="true">❯</span><input id="atcmd" autocomplete="off" spellcheck="false" aria-label="${L`Commande`}" placeholder="${L`Tapez une commande, puis Entrée`}"></label></section>`;
     document.body.append(boite);
     boite.addEventListener('submit', e => e.preventDefault());
     boite.querySelector('#atnav').addEventListener('click', e => { if (document.documentElement.classList.contains('atf') && !e.target.closest('button,input')) { regl()[cleD()] = true; draw(1); } });
+    // Les onglets : la molette fait défiler la rangée, le bouton du milieu ferme, comme dans un navigateur.
+    const rang = boite.querySelector('#atong'); rang.addEventListener('wheel', e => { if (!e.deltaX) rang.scrollLeft += e.deltaY; }, { passive: true }); rang.addEventListener('auxclick', e => { if (e.button === 1) { e.preventDefault(); e.target.closest('span:has(>[role=tab])')?.lastElementChild.click(); } });
     boite.addEventListener('input', e => { if (e.target.id === 'atq') { rech = e.target.value; trouves = null; arbre(); } });
     boite.addEventListener('keydown', e => {
       if (e.target.id === 'atq' && e.key === 'Enter') { e.preventDefault(); chercher(rech); }
-      if (e.target.id === 'atadr' && e.key === 'Enter') { e.preventDefault(); naviguer(e.target.value); }
+      if (e.target.id === 'atadr' && e.key === 'Enter') { e.preventDefault(); if (e.target.value && e.target.value === Nav.dite()) { actions.atnavva(0); e.target.blur(); } else naviguer(e.target.value); }
+      // Dans la rangée d'onglets : les flèches vont de l'un à l'autre, Suppr ferme.
+      const tab = e.target.closest('#atong [role=tab]'); if (tab && /^(Arrow(Left|Right)|Home|End|Delete)$/.test(e.key)) { e.preventDefault(); const l = [...$('#atong').querySelectorAll('[role=tab]')], i = l.indexOf(tab); if (e.key === 'Delete') tab.nextElementSibling.click(); else l[{ Home: 0, End: l.length - 1 }[e.key] ?? (i + (e.key === 'ArrowLeft' ? l.length - 1 : 1)) % l.length].focus(); }
       if (e.target.id !== 'atcmd') return;
       if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); const t = e.target.value, m = lignesT.findLast(x => x.fin === undefined); if (!t.trim() && !m) return; e.target.value = ''; if (m) { m.t += t + '\n'; pont('repondre', m.n, t); term(); } else lancer(t); }
       else if (/^Arrow(Up|Down)$/.test(e.key) && histo.length) { e.preventDefault(); pos = Math.max(0, Math.min(histo.length, pos + (e.key === 'ArrowUp' ? -1 : 1))); e.target.value = histo[pos] || ''; }
@@ -199,18 +227,25 @@ export function atelier(o, E) {
     z.innerHTML = h;
   }
   const fic = (p, k, tout) => { const ch = conv()?.gh?.ch?.[p], g = git?.fichiers.find(f => f.p === p); return `<button style="--k:${k}" data-a="atouvre:${c_(p)}" title="${esc(p)}"${p === proj.actif ? ' aria-current="true"' : ''}><span>${esc(tout ? p : nomDe(p))}</span>${ch ? `<i class="e n">${ch.h === null ? L`à retirer` : L`à relire`}</i>` : g ? `<i class="e">${/\?/.test(g.e) ? 'N' : esc(g.e[0])}</i>` : ''}</button>`; };
+  // Seul ce qui change est réécrit : la rangée garde son défilement, et un bouton son curseur.
+  const rangee = (z, h) => { if (z.dit !== h) { const f = z.contains(document.activeElement) && document.activeElement.dataset.a; z.innerHTML = z.dit = h; if (f) z.querySelector(`[data-a="${CSS.escape(f)}"]`)?.focus({ preventScroll: true }); } };
+  function bandeau() {
+    const z = $('#atong'); if (!z) return; const avant = z.dit;
+    rangee(z, onglets().map(x => { const f = typeof x === 'string', on = devant(x), t = esc(f ? nomDe(x) : nomPage(x)); return `<span class="${on ? 'on' : ''}"><button role="tab" aria-selected="${on}" tabindex="${on || !onglets().some(devant) ? 0 : -1}" data-a="${f ? 'atouvre:' + c_(x) : 'atpage:' + x.id}" title="${esc(f ? x : Nav.dite(x)) || t}">${ic(f || x.doc ? 'doc' : 'globe')}<b>${t}</b></button><button data-a="${f ? 'atferme:' + c_(x) : 'atpageferme:' + x.id}" aria-label="${L`Fermer ${t}`}" title="${L`Fermer ${t}`}">${ic('x')}</button></span>`; }).join(''));
+    if (z.dit !== avant) z.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
   function peindre() {
     if (!boite) return;
     const v = surface(), on = vu(); $('#atd').dataset.v = v;
-    const og = (k, t) => `<button data-a="atvue:${k}" aria-pressed="${v === k}">${t}</button>`;
-    $('#atd .att').innerHTML = `<div class="seg0">${on ? og('fichiers', L`Fichiers`) + og('git', L`Modifications` + (git?.fichiers.length ? ` <small>${git.fichiers.length}</small>` : '')) : ''}${web ? og('nav', L`Navigateur`) : ''}${bt('atvue:menu', 'plus', L`Ouvrir un panneau`, v === 'menu')}</div>${on && v === 'fichiers' ? bt('atneuffic', 'pen', L`Nouveau fichier`) + bt('atrelire', 'relire', L`Relire le dossier`) : ''}${bt('atgrand', 'agrandir', L`Agrandir`, !!regl().g)}${bt('atd', 'x', L`Fermer le panneau`)}`;
-    $('#atmenu').innerHTML = `<h2>${L`Ouvrir un panneau`}</h2>${SURFACES().map(([k, i, t, l, sans]) => `<button data-a="atvue:${k}"${on || sans ? '' : ' disabled'}>${ic(i)}<span>${t}</span><kbd>${l}</kbd></button>`).join('')}${on ? '' : `<p class="soft">${L`Ouvrez un dossier pour voir ses fichiers et ses modifications.`}</p>${btn('atdossier', L`Ouvrir un dossier`, 'alt')}`}`;
+    const og = (k, i, t, n = '') => `<button data-a="atvue:${k}" aria-pressed="${v === k && !(k === 'fichiers' && proj?.actif)}" aria-label="${t}" title="${t}">${ic(i)}<span>${t}</span>${n ? ` <small>${n}</small>` : ''}</button>`, tete = $('#atd .att');
+    rangee(tete.querySelector('.seg0'), on ? og('fichiers', 'projet', L`Fichiers`) + og('git', 'swap', L`Modifications`, git?.fichiers.length) : ''); bandeau();
+    rangee(tete.querySelector('.atplus'), bt('atvue:menu', 'plus', L`Ouvrir un panneau`, v === 'menu') + '<span></span>' + (on && v === 'fichiers' ? bt('atneuffic', 'pen', L`Nouveau fichier`) + bt('atrelire', 'relire', L`Relire le dossier`) : '') + bt('atgrand', 'agrandir', L`Agrandir`, !!regl().g) + bt('atd', 'droite', L`Replier le panneau`));
+    $('#atmenu').innerHTML = `<h2>${L`Ouvrir un panneau`}</h2>${SURFACES().map(([k, i, t, l, sans, va]) => `<button data-a="${va || 'atvue:' + k}"${on || sans ? '' : ' disabled'}>${ic(i)}<span>${t}</span><kbd>${l}</kbd></button>`).join('')}${on ? '' : `<p class="soft">${L`Ouvrez un dossier pour voir ses fichiers et ses modifications.`}</p>${btn('atdossier', L`Ouvrir un dossier`, 'alt')}`}`;
     tetT();
     if (!proj || !on) return;
     if (vueD === 'fichiers' && !$('#atq')) $('#atarbre').insertAdjacentHTML('beforebegin', `<input id="atq" type="search" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher dans le dépôt`}"><button class="mini sensb" data-a="sens">${ic('ai')}${L`Chercher par le sens`}</button>`);
     if (vueD !== 'fichiers') $('#atq')?.remove(); else if ($('#atq').value !== rech) $('#atq').value = rech;
     arbre();
-    $('#atong').innerHTML = proj.onglets.map(p => `<span class="${p === proj.actif ? 'on' : ''}"><button role="tab" aria-selected="${p === proj.actif}" data-a="atouvre:${c_(p)}" title="${esc(p)}">${esc(nomDe(p))}</button><button data-a="atferme:${c_(p)}" aria-label="${L`Fermer ${esc(nomDe(p))}`}">${ic('x')}</button></span>`).join('');
     $('#ated').hidden = !proj.actif; $('#atvide').hidden = !!proj.actif;
     $('#atvide').innerHTML = proj.actif ? '' : `<p>${L`Choisissez un fichier, ou demandez à Bob.`}</p>`;
     $('#ated').style.fontSize = (regl().taille || 13) + 'px';
@@ -223,31 +258,31 @@ export function atelier(o, E) {
     const t = proj.etats.get(proj.actif), c = ed.choix(), p = proj.actif;
     z.innerHTML = t?.fige !== undefined ? `<span>${L`Modification proposée par Bob. Acceptez-la ou annulez-la dans la discussion.`}</span>` :
       t?.revue ? `<span>${L`Relisez ce qui change : rien n’est encore écrit.`}</span><span class="bv"></span><button data-a="revuefin:0">${L`Tout refuser`}</button><button data-a="revuefin:1">${L`Tout garder`}</button>` :
-      `<span>${t?.sale ? L`Écriture…` : L`Enregistré`}</span><span>${L`Ligne ${c.l}, colonne ${c.c}`}</span><span class="bv">${secret(p) ? o.mod()?.cli === 'codex' ? L`Fichier secret : ChatGPT peut le lire` : L`Fichier secret : jamais montré à une IA` : c.t ? L`Bob voit les lignes ${c.a} à ${c.b}` : L`Bob voit ce fichier`}</span>${/\.html?$/i.test(p) ? `<button data-a="atvoir:${c_(p)}">${L`Voir la page`}</button>` : ''}${secret(p) ? '' : aide.pied()}<button data-a="atfic:${c_(p)}">${L`Plus…`}</button>`;
+      `<span>${t?.sale ? L`Écriture…` : L`Enregistré`}</span><span>${L`Ligne ${c.l}, colonne ${c.c}`}</span><span class="bv">${secret(p) ? L`Fichier secret : jamais montré à une IA` : c.t ? L`Bob voit les lignes ${c.a} à ${c.b}` : L`Bob voit ce fichier`}</span>${/\.html?$/i.test(p) ? `<button data-a="atvoir:${c_(p)}">${L`Voir la page`}</button>` : ''}${secret(p) ? '' : aide.pied()}<button data-a="atfic:${c_(p)}">${L`Plus…`}</button>`;
   }
   async function chercher(q) { q = q.trim(); if (!q) return; await vider(); try { trouves = await pont('chercher', proj.id, q); } catch (e) { dire(e); } arbre(); }
 
   // ---------- Panneau de droite ----------
-  const SURFACES = () => [['nav', 'globe', L`Navigateur`, 'N', 1], ['term', 'term', L`Terminal`, 'T', 1], ['fichiers', 'doc', L`Fichiers`, 'F'], ['git', 'swap', L`Modifications`, 'M']];
-  // Le navigateur est une page à part (webview) : elle ne voit rien de l'application.
-  let web = null, webProfil = '', webPret = false;
+  const SURFACES = () => [['nav', 'globe', L`Navigateur`, 'N', 1, 'atpageneuve'], ['term', 'term', L`Terminal`, 'T', 1], ['fichiers', 'doc', L`Fichiers`, 'F'], ['git', 'swap', L`Modifications`, 'M']];
   /** Le profil choisi, s'il existe encore dans la liste des paramètres. */
   const profil = () => { const a = regl(), n = profilsNav(a.profils).find(x => x === a.profil); return n ? profilNav(n) : ''; };
   const adresse = t => { t = t.trim(); if (/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(t)) t = 'http://' + t; else if (/^[\w-]+(\.[\w-]+)+(:\d+)?([/?#]|$)/.test(t)) t = 'https://' + t; try { const u = new URL(t); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch { return ''; } };
-  function naviguer(t) {
+  // Chaque page a son onglet (onglets.js). `dans` : la page qui y va ; `neuf` : un onglet de plus, ou celui où elle est déjà ; `doc` : un fichier du dépôt.
+  const Nav = pagesWb({ $, toast, profil, dessine: () => bandeau(), change: (a, b) => G.change(a, b), prete: (w, la) => { M.pageWeb(w); G.page(w, la); } });
+  function naviguer(t, { dans, neuf, doc = '' } = {}) {
     // Autre chose qu'une adresse : le moteur de recherche choisi (Paramètres, Navigateur).
-    const u = adresse(t) || (t.trim() && !/^[a-z][\w+.-]*:/i.test(t.trim()) ? chercheWeb(t, regl().moteur) : ''); if (!u) return toast(L`Cette adresse n’est pas possible.`);
-    regl()[cleD()] = true; vueD = 'nav'; poser();
-    if (web && webProfil !== profil()) { web.remove(); web = null; }   // autre profil : autres connexions, donc une autre page
-    if (web) web.loadURL(u).catch(() => {});
-    else {
-      webProfil = profil(); web = document.createElement('webview'); web.setAttribute('partition', 'persist:navigateur' + (webProfil ? '-' + webProfil : '')); web.setAttribute('allowpopups', ''); web.src = u; $('#atweb').append(web);
-      for (const n of ['did-navigate', 'did-navigate-in-page']) web.addEventListener(n, e => { if (e.isMainFrame !== false && document.activeElement?.id !== 'atadr') $('#atadr').value = e.url; });
-      webPret = false; web.addEventListener('dom-ready', () => { webPret = true; M.pageWeb(web); G.page(); });
-      web.addEventListener('did-fail-load', e => { if (e.isMainFrame && e.errorCode !== -3) toast(L`Cette page ne répond pas.`); });
-    }
-    $('#atadr').value = u; $('#atadr').blur(); montrer();
+    const u = adresse(t) || (t.trim() && !/^[a-z][\w+.-]*:/i.test(t.trim()) ? chercheWeb(t, regl().moteur) : ''); if (!u) return void toast(L`Cette adresse n’est pas possible.`);
+    const neuf0 = !droit(); regl()[cleD()] = true; vueD = 'nav'; poser();
+    const vide = Nav.ici() && !Nav.ici().u ? Nav.ici() : null, p = dans || (neuf ? Nav.liste().find(x => memePage(x.u, u) || doc && x.doc === doc) || vide : Nav.ici()) || Nav.neuve();
+    Nav.charger(p, u, doc); $('#atadr').blur(); Nav.montrer(p); montrer(); if (neuf0) draw(1);   // le panneau vient de s'ouvrir : la discussion prend sa nouvelle largeur
+    return p;
   }
+  /** Une page de cet ordinateur déjà ouverte : ce qui se construit s'y montre, sans prendre la place d'un site que la personne lit. */
+  const local = () => [Nav.ici(), ...Nav.liste()].find(x => x?.u && iciMeme(x.u));
+  /** Un lien suivi dans l'application s'ouvre à côté de ce qui est déjà ouvert. */
+  const lien = u => naviguer(u, { neuf: true });
+  /** La page où l'IA travaille : celle qu'elle a déjà ouverte, une page du même site de cet ordinateur, sinon un onglet de plus. Rend son webview. */
+  const pourIa = u => { const memeHote = x => { try { return iciMeme(u) && new URL(x.u).host === new URL(u).host; } catch { return false; } }, n = Nav.liste().length, p = naviguer(u, { dans: Nav.liste().find(memeHote) || Nav.liste().find(x => x.bob), neuf: true }); if (!p) return null; if (Nav.liste().length > n) p.bob = 1; return p.w; };
 
   // ---------- L'application se voit pendant qu'elle se construit ----------
   let tv = 0;
@@ -256,17 +291,17 @@ export function atelier(o, E) {
     if (!p || regl().sansvif || !vu() || !proj || innerWidth < 1100) return; const id = proj.id, q = String(p).replace(/\\/g, '/');
     clearTimeout(tv); tv = setTimeout(() => {
       if (!vu() || proj?.id !== id) return;
-      if (web && webPret && iciMeme(web.getURL())) { try { web.reloadIgnoringCache(); } catch (e) { console.error(e); } return; }
-      if (web || !/\.(html?|css|js)$/i.test(q)) return;
+      const ici = Nav.liste().filter(x => x.pret && iciMeme(x.u)); if (ici.length) { for (const x of ici) try { x.w.reloadIgnoringCache(); } catch (e) { console.error(e); } return; }
+      if (Nav.liste().length || !/\.(html?|css|js)$/i.test(q)) return;
       const pages = proj.l.filter(f => /\.html?$/i.test(f.p)).map(f => f.p), la = /\.html?$/i.test(q) && pages.find(x => q === x || q.endsWith('/' + x)) || pages.find(x => /^(index|public\/index|docs\/index|src\/index)\.html?$/i.test(x));
       // Un projet qui se fabrique (Vite, Next…) se voit par son serveur, pas par ses fichiers.
-      if (la && !proj.scripts.some(s => / (dev|start)$/.test(s))) pont('voir', id, la).then(u => { if (vu() && proj?.id === id && !web) naviguer(u); }, e => console.error(e));
+      if (la && !proj.scripts.some(s => / (dev|start)$/.test(s))) pont('voir', id, la).then(u => { if (vu() && proj?.id === id && !Nav.liste().length) naviguer(u, { doc: la }); }, e => console.error(e));
     }, 700);
   }
   /** Une commande annonce l'adresse d'un site sur cet ordinateur : il s'affiche à côté de la discussion. */
   function serveurVu(m) {
     if (m.vif || regl().sansvif || !vu()) return; const u = /https?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0):\d{2,5}[^\s"'<>)\]]*/.exec(m.t.slice(-4000)); if (!u) return;
-    m.vif = 1; if (!web || iciMeme(web.getURL())) setTimeout(() => { if (m.fin === undefined && vu()) naviguer(u[0].replace('0.0.0.0', 'localhost')); }, 600);
+    m.vif = 1; if (!Nav.liste().length || local()) setTimeout(() => { if (m.fin === undefined && vu()) naviguer(u[0].replace('0.0.0.0', 'localhost'), { dans: local() }); }, 600);
   }
 
   // ---------- Terminaux ----------
@@ -287,7 +322,7 @@ export function atelier(o, E) {
       if (!r) { if (!ttys.length && !lignesT.length) regl().t = false; return draw(1); }
       const el = document.createElement('div'); el.className = 'attty'; ta = r.k; $('#atttys').append(el);
       const y = { ...r, el }; ttys.push(y); tetT();
-      y.t = m.creer(el, { corps: regl().taille || 13, taper: t => pont('ttydit', r.k, t).catch(() => {}), taille: (c, l) => pont('ttytaille', r.k, c, l).catch(() => {}), lien: u => /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])[:/]/.test(u) ? naviguer(u.replace('0.0.0.0', 'localhost')) : open(u) });
+      y.t = m.creer(el, { corps: regl().taille || 13, taper: t => pont('ttydit', r.k, t).catch(() => {}), taille: (c, l) => pont('ttytaille', r.k, c, l).catch(() => {}), lien: u => /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])[:/]/.test(u) ? lien(u.replace('0.0.0.0', 'localhost')) : open(u) });
       pont('ttytaille', r.k, ...y.t.taille()).catch(() => {});
       for (const d of attente.splice(0)) if (d.y === r.k) recevoirY(d);
       draw(1); y.t.focus(); if (x.ligne) pont('ttydit', r.k, x.ligne).catch(dire);
@@ -337,11 +372,13 @@ export function atelier(o, E) {
     });
   }
   /** Lance une commande. L'ordinateur demande l'accord lui-même. Rend { t, fin }, ou null si la personne refuse. */
-  async function lancer(cmd, bob, autre, fil, signal, niveau, cles) {
+  // La page s'en va (fermée, rechargée) pendant qu'un agent attend un accord : l'ordinateur rend la main sans rien lancer. Ce n'est pas un refus de la personne : l'agent ne doit ni le croire ni continuer, sa question est reposée au retour.
+  let partie = false; for (const n of ['beforeunload', 'pagehide']) addEventListener(n, () => { partie = true; setTimeout(() => { partie = false; }, 5000); });
+  async function lancer(cmd, bob, autre, fil, signal, niveau, agent, cles) {
     cmd = cmd.trim(); const q = autre ? { id: autre } : proj; if (!cmd || !q) return null;
     await vider();
     const renonce = () => pont('renoncer', q.id, cmd).catch(() => {}); if (bob) signal?.addEventListener('abort', renonce);
-    let n; try { const x = pont('lancer', q.id, cmd, !!bob, bob ? niveau : '', cles); n = await (bob ? o.attendre(x, fil) : x); } catch (e) { if (bob) throw e; dire(e); return null; } finally { signal?.removeEventListener('abort', renonce); }
+    let n; try { const x = pont('lancer', q.id, cmd, !!bob, bob ? niveau : '', bob && agent ? { fil, ...agent } : undefined, cles); n = await (bob ? o.attendre(x, fil) : x); if (!n && bob && agent && partie) await new Promise(() => {}); } catch (e) { if (bob) throw e; dire(e); return null; } finally { signal?.removeEventListener('abort', renonce); if (bob && agent) o.lans.repondu(fil); }
     if (n?.non) throw new Error(n.non);   // refusée par Working Bob lui-même : elle montrerait un secret
     if (!n && bob && signal?.aborted) throw Object.assign(new Error('arret'), { name: 'AbortError' });
     if (!n) { if (!bob) $('#atcmd').value = cmd; return null; }
@@ -362,7 +399,7 @@ export function atelier(o, E) {
     const on = la(), r = document.documentElement.classList, a = on ? regl() : {};
     if (liste() && !$('#say')?.value) { liste().remove(); choix = []; }   // message parti : sa liste de fichiers ne reste pas devant la carte d'accord
     if (on) { poser(); if (!vu() && ta === 'cmd' && ttys.length) ta = ttys[0].k; const id = vu() && conv().gh.local; if (id && proj?.id !== id) charger(id); else peindre(); }
-    r.toggle('at', on); r.toggle('atd', on && droit()); r.toggle('ide', ide()); r.toggle('atb', !!a.t && (vu() || ttys.length > 0 || ouvreY)); r.toggle('atg', on && !!a.g); r.toggle('atf', on && !droit() && !!web && !!a.navflotte && vueD === 'nav');
+    r.toggle('at', on); r.toggle('atd', on && droit()); r.toggle('ide', ide()); r.toggle('atb', !!a.t && (vu() || ttys.length > 0 || ouvreY)); r.toggle('atg', on && !!a.g); r.toggle('atf', on && !droit() && !!Nav.ici()?.u && !!a.navflotte && vueD === 'nav');
     if (on && a.t) term();
   }
 
@@ -391,17 +428,17 @@ export function atelier(o, E) {
     if (e.target.id === 'palq' && e.key === 'Enter') { e.preventDefault(); return $('#pall button')?.click(); }
     if (prise.id || document.querySelector('dialog[open]')) return;
     // Les raccourcis (raccourcis.js) : ceux du début, ou ceux choisis dans les paramètres.
-    const c = document.querySelector('.rw') ? '' : touches(e), term = !!e.target.closest?.('.attty'), x = commande(c, regl(), { term, nav: droit() && surface() === 'nav' && !!web, discussion: E.S.v === 'chat' });
+    const c = document.querySelector('.rw') ? '' : touches(e), term = !!e.target.closest?.('.attty'), x = commande(c, regl(), { term, nav: droit() && surface() === 'nav' && !!Nav.ici(), discussion: E.S.v === 'chat' });
     if (x && !(x[3] === 'projet' && !vu()) && !(term && !regl().quand?.[x[0]] && !e.metaKey && x[0] !== 'terminal' && /^ctrl\+([a-z]|shift\+[cv])$/.test(c))) {   // dans le terminal, Ctrl + une lettre lui appartient
       e.preventDefault(); e.stopPropagation(); return x[0] === 'fil' ? FAIRE.fil(x[4]) : FAIRE[x[0]]();
     }
     if (!la() || e.altKey || e.ctrlKey || e.metaKey) return;
     // Une lettre ouvre un panneau quand le menu de droite est affiché et que rien ne s'écrit.
     const s = droit() && surface() === 'menu' && !e.target.closest?.('input,textarea,[contenteditable],.attty') && SURFACES().find(x => x[3].toLowerCase() === e.key.toLowerCase());
-    if (s && (vu() || s[4])) { e.preventDefault(); actions.atvue(s[0]); }
+    if (s && (vu() || s[4])) { e.preventDefault(); s[5] ? actions[s[5]]() : actions.atvue(s[0]); }
   }, true);
   // Les liens des réponses s'ouvrent dans le navigateur du panneau de droite, si la personne l'a choisi.
-  document.addEventListener('click', e => { const a = e.target.closest?.('.ai a[href^="http"]'); if (a && la() && regl().liens) { e.preventDefault(); naviguer(a.href); } }, true);
+  document.addEventListener('click', e => { const a = e.target.closest?.('.ai a[href^="http"]'); if (a && la() && regl().liens) { e.preventDefault(); lien(a.href); } }, true);
   document.addEventListener('keydown', e => { if (e.target.id === 'clic' && e.key === 'Enter') { e.preventDefault(); actions.clicode(); } });
   document.addEventListener('input', e => { if (e.target.id === 'palq') $('#pall').innerHTML = palette(e.target.value); });
   document.addEventListener('focusout', e => { if (e.target.id === 'say') setTimeout(() => { if (document.activeElement?.id !== 'say') liste()?.remove(); }, 150); });
@@ -409,10 +446,11 @@ export function atelier(o, E) {
   // ---------- Commandes au clavier ----------
   const dans = () => E.S.v === 'chat' && conv(), filsVus = () => [...document.querySelectorAll('.thr [data-a^="open:"]')];
   const voisin = n => { const l = filsVus(), i = l.findIndex(b => b.hasAttribute('aria-current')); l[i < 0 ? n > 0 ? 0 : l.length - 1 : (i + n + l.length) % l.length]?.click(); };
-  const palette = q => ctx.agents.liste().map(t => [t.id, L`Lancer l’agent « ${t.n} »`]).filter(x => q.trim() && plat(x[1]).includes(plat(q.trim()))).map(x => `<button class="rang" data-a="tachelance:${x[0]}"><span>${esc(x[1])}</span></button>`).join('') + TOUS().filter(x => x[0] !== 'palette' && (x[3] !== 'projet' || vu()) && plat(x[1]).includes(plat(q.trim()))).map(x => `<button class="rang" data-a="raccfait:${x[0]}"><span>${x[1]}</span>${de(x, regl()) ? `<kbd>${ecrit(de(x, regl()))}</kbd>` : ''}</button>`).join('') || `<p class="soft">${L`Aucun résultat.`}</p>`;
+  // Ctrl + K cherche partout : les discussions par leur titre, puis les agents et les commandes.
+  const palette = q => (!q.trim() ? [] : E.S.chats.filter(c => c.who === E.S.cur && c.a === 'code' && c.ms.length && plat(c.t).includes(plat(q.trim()))).slice(-6).reverse()).map(c => `<button class="rang" data-a="open:${c.id}"><span>${esc(c.t)}</span>${ic('chat')}</button>`).join('') + ctx.agents.liste().map(t => [t.id, L`Lancer l’agent « ${t.n} »`]).filter(x => q.trim() && plat(x[1]).includes(plat(q.trim()))).map(x => `<button class="rang" data-a="tachelance:${x[0]}"><span>${esc(x[1])}</span></button>`).join('') + TOUS().filter(x => x[0] !== 'palette' && (x[3] !== 'projet' || vu()) && plat(x[1]).includes(plat(q.trim()))).map(x => `<button class="rang" data-a="raccfait:${x[0]}"><span>${x[1]}</span>${de(x, regl()) ? `<kbd>${ecrit(de(x, regl()))}</kbd>` : ''}</button>`).join('') || `<p class="soft">${L`Aucun résultat.`}</p>`;
   const FAIRE = {
-    agents: () => ctx.agents.actions.agents(), agentneuf: () => o.X.tacheneuve(),
-    palette() { dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Toutes les commandes`}</h1></div><input id="palq" type="search" autocomplete="off" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher une commande`}"><div class="grp" id="pall">${palette('')}</div>`, 'feuille'); $('#palq').focus(); },
+    agents: () => o.X.agents(), agentneuf: () => o.X.tacheneuve(),
+    palette() { dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Toutes les commandes`}</h1></div><input id="palq" type="search" autocomplete="off" placeholder="${L`Rechercher`}" aria-label="${L`Rechercher une discussion ou une commande`}"><div class="grp" id="pall">${palette('')}</div>`, 'feuille'); $('#palq').focus(); },
     dossier: () => actions.atdossier(), fichier() { regl().d = true; vueD = 'fichiers'; montrer(); $('#atq').focus(); $('#atq').select(); }, cherche() { regl().d = true; vueD = 'fichiers'; montrer(); $('#atq').focus(); },
     droite: () => o.X.atd(), grand: () => actions.atgrand(), menu: () => o.X.replier(), param: () => o.X.go('par'), usage: () => o.X.go('usage'), details: () => dans() && o.X.pan(),
     neuve() { if (vu()) return actions.atneuf(); start(); draw(); $('#say')?.focus(); }, sansprojet() { start(); draw(); $('#say')?.focus(); },
@@ -432,9 +470,9 @@ export function atelier(o, E) {
     lu() { const c = dans(); if (c && c.ms.length) { c.nv = 1; E.S.conv = null; o.X.go('home'); } }, retitrer: () => dans() && conv().ms.length && o.titrer(conv(), 1), renommer: () => dans() && conv().ms.length && o.X.renommer(conv().id),
     nomfil() { const c = dans(); if (c) navigator.clipboard.writeText(String(c.id)).then(() => toast(L`Numéro copié`), () => {}); },
     effortplus: () => o.X.effort(1), effortmoins: () => o.X.effort(-1), fond: () => fond(), fondsuiv: () => fond(1), joindre: () => o.X.joindre(), compacter: () => dans() && conv().ms.length > 2 && o.X.compacter(),
-    rouvrir() { const p = proj?.fermes?.pop(); if (p) actions.atouvre(c_(p)); }, fermer: () => proj?.actif && actions.atferme(c_(proj.actif)), explorer: () => actions.atexplorer(),
+rouvrir: () => rouvrir(), fermer() { if (!droit()) return; const x = onglets().find(devant); if (x) typeof x === 'string' ? fermerFichier(x) : fermerPage(x); }, explorer: () => actions.atexplorer(),
     adresse() { actions.atvue('nav'); setTimeout(() => { $('#atadr').focus(); $('#atadr').select(); }, 50); }, navarriere: () => actions.atnavva(-1), navavant: () => actions.atnavva(1), navdehors: () => actions.atnavdehors(),
-    navcherche() { if (!web) return actions.atvue('nav'); dlg(`<h1 id="dt">${L`Chercher dans la page`}</h1><label><b>${L`Texte`}</b><input type="text" id="nvq" autocomplete="off"></label>${btn('navtrouve', L`Chercher`)}${fermerBtn(L`Fermer`)}`); $('#nvq').focus(); },
+    navcherche() { if (!Nav.ici()?.u) return actions.atvue('nav'); dlg(`<h1 id="dt">${L`Chercher dans la page`}</h1><label><b>${L`Texte`}</b><input type="text" id="nvq" autocomplete="off"></label>${btn('navtrouve', L`Chercher`)}${fermerBtn(L`Fermer`)}`); $('#nvq').focus(); },
     themesuiv() { const a = regl(), l = THEMES().map(x => x[0]), k = l[(l.indexOf(a.theme || '') + 1) % l.length]; if (k) a.theme = k; else delete a.theme; draw(1); },
     zoomplus: () => zoom(1), zoommoins: () => zoom(-1), zoomzero() { delete regl().corps; draw(1); },
   };
@@ -469,25 +507,24 @@ export function atelier(o, E) {
     for (const k of ['eveil', 'zone']) if (veut[k] !== dit[k]) { dit[k] = veut[k]; pont(k, veut[k]).catch(e => console.error(e)); }
     if (!prive) { prive = true; if (a.navprive) for (const x of ['', ...profilsNav(a.profils).map(profilNav)]) pont('navvide', x).catch(e => console.error(e)); }
     N.suivre();
-    // Tâches planifiées : une à la fois, quand Bob est libre et que rien n'est en train de s'écrire.
-    const t = dues(a.taches)[0];
-    if (t && !E.travail && !document.querySelector('dialog[open]') && !$('#say')?.value.trim()) partir(t);
+    o.lans?.tour();   // les agents : départs à l'heure ou sur une pull request, accords qui attendent, reprises (agents-lance.js)
     // Discussions reportées : elles reviennent à l'heure dite.
     let revenu = false; for (const c of E.S.chats) if (c.rp && c.rp <= Date.now()) { delete c.rp; c.ts = Date.now(); revenu = true; }
     if (revenu) draw(1);
   }
   const N = nuit(o, E, { regl, terminal, libre: () => libre(), liste: () => { if (!rec) recents(); return rec || []; }, ouvrir: p => actions.atprojet(p.id, c_(p.d)) });
   const P = plusWb(o, E, { regl, libre: () => libre(), liste: () => { if (!rec) recents(); return rec || []; }, partir: t => partir(t), ouvrir: { projet: () => { if (vu()) return proj; const l = E.S.v === 'chat' ? null : lieu(); return l?.local ? { id: l.local, nom: l.d.split('/').at(-1) } : null; } } });
-  const G = designWb(o, E, { web: () => webPret ? web : null, montrer: () => { regl()[cleD()] = true; vueD = 'nav'; montrer(); } });
-  const M = effetsWb(o, E, { photo: r => G.photo(r), regl, web: () => webPret ? web : null, naviguer, montrer: () => { regl()[cleD()] = true; vueD = 'nav'; montrer(); } }, outilsWb(o, E, { regl, terminal, naviguer, libre: () => libre(), projet: () => vu() ? proj : null, rafraichir, plus: P, filmweb: v => M.montreClics(v) }));
+  const G = designWb(o, E, { web: () => Nav.web(), montrer: () => { regl()[cleD()] = true; vueD = 'nav'; montrer(); } });
+  const M = effetsWb(o, E, { photo: r => G.photo(r), regl, web: w => Nav.web(w), toutes: () => Nav.liste().filter(x => x.pret).map(x => x.w), naviguer: lien, pourIa, montrer: w => { regl()[cleD()] = true; vueD = 'nav'; const p = Nav.liste().find(x => x.w === w); if (p) Nav.montrer(p); montrer(); } }, outilsWb(o, E, { regl, terminal, naviguer: lien, libre: () => libre(), projet: () => vu() ? proj : null, rafraichir, plus: P, filmweb: v => M.montreClics(v) }));
+  /** Une suite d'étapes. Un agent a son propre départ (agents-lance.js). */
   async function partir(t) {
-    t.der = Date.now(); if (t.q) t.pr = prochain(t);
+    if (t.q) return o.lans.partir(t, { ecran: true });
     const k = o.cls.de(t.cl); let p = t.p, src = ''; if (p?.id && t.cw) try { const de = p.id; p = await copieSeule(p, t.n, k?.b); src = de; } catch (e) { console.error(e); return toast(L`« ${t.n} » n’a pas pu créer son worktree.`); }
-    const trop = E.plein(o.mod()); if (trop) { if (t.on) t.pr = Date.now(); return toast(trop); }
-    shut(); start(); const c = conv(); if (t.q) c.agent = t.id;
+    const trop = E.plein(o.mod()); if (trop) return toast(trop);
+    shut(); start(); const c = conv();
     if (p?.id) c.gh = { d: p.d, local: p.id, b: '', ch: {}, ...src ? { src, copie: 1 } : {} }; else if (p?.d) c.gh = { d: p.d, b: p.b || 'main', ch: {} }; if (k) c.cl = k.u; c.tache = t.id;
     if (t.suite?.length) c.file = t.suite;
-    rec = null; draw(); toast(t.q ? L`Agent lancé : ${t.n}` : t.n); post(t.m, '', {}); if (t.q && c.ms.length) { c.t = t.n; draw(1); }   // {} : le message que la personne était en train d'écrire reste le sien
+    rec = null; draw(); toast(t.n); post(t.m, '', {});   // {} : le message que la personne était en train d'écrire reste le sien
   }
   /** Une copie de travail neuve, sur une branche à son nom. */
   async function copieSeule(p, n, base = '') {
@@ -516,14 +553,21 @@ export function atelier(o, E) {
   // Claude Code et Codex de la personne : la réponse arrive morceau par morceau, par son numéro de marche.
   // `avance` : ce qu'un outil a dit avant que sa réponse soit attendue ici (un outil absent finit parfois avant). `etatsCli` : où en est chaque outil relié, revu à l'ouverture des paramètres.
   const clis = new Map(), avance = new Map(), etatsCli = {}, NOMS = { claude: 'Claude Code', codex: 'Codex' }, COMPTE = { claude: 'Claude', codex: 'ChatGPT' }; let dernierCli = 0;
-  const panneCli = (k, e = '') => { const n = NOMS[k], absent = /absent|not found|ENOENT|introuvable|n.est pas reconnu|not recognized/i.test(e), sorti = !absent && /log ?in|logged|auth|401|credential|api key/i.test(e);
-    if (absent || sorti) { etatsCli[k] = absent ? { absent: 1 } : { ok: false }; }
-    return e === 'regles' ? L`${n} n’a pas suivi les règles d’accès de Working Bob : je l’ai arrêté. Mettez-le à jour dans Paramètres, Fournisseurs, puis réessayez.`
-      : e === 'lent' ? L`${n} ne répond pas. Réessayez ; si cela dure, touchez « Reconnecter » dans Paramètres, Fournisseurs.`
-      : absent ? L`${n} n’est plus sur cet ordinateur, ou sa commande de lancement est fausse. Touchez « Reconnecter » dans Paramètres, Fournisseurs : Working Bob le retrouve, ou propose de le réinstaller.`
-      : sorti ? L`${n} n’est pas connecté à votre abonnement. Touchez « Reconnecter » dans Paramètres, Fournisseurs.`
-      : /limit|quota|429/i.test(e) ? L`Votre abonnement ${n} a atteint sa limite. Réessayez plus tard.`
+/** Pourquoi l'abonnement n'a pas répondu : d'où cela vient, et ce qu'il reste à faire. `c` : la cause dite par l'outil, sinon lue dans son message. */
+  const panneCli = (k, e = '', c = causeCli(e), fin = 0) => {
+    const n = NOMS[k], q = COMPTE[k]; c ||= causeCli(e); if (c === 'absent' || c === 'connexion') etatsCli[k] = c === 'absent' ? { absent: 1 } : { ok: false };
+    return c === 'regles' ? L`${n} n’a pas suivi les règles d’accès de Working Bob : je l’ai arrêté. Mettez-le à jour dans Paramètres, Fournisseurs, puis réessayez.`
+      : c === 'vieux' ? L`La version de ${n} installée ici est trop ancienne. Mettez-la à jour dans Paramètres, Fournisseurs : un bouton le fait.`
+      : c === 'lent' ? L`${n} ne répond pas. Réessayez ; si cela dure, touchez « Reconnecter » dans Paramètres, Fournisseurs.`
+      : c === 'absent' ? L`${n} n’est plus sur cet ordinateur, ou sa commande de lancement est fausse. Touchez « Reconnecter » dans Paramètres, Fournisseurs : Working Bob le retrouve, ou propose de le réinstaller.`
+      : c === 'connexion' ? L`${n} n’est pas connecté à votre abonnement. Touchez « Reconnecter » dans Paramètres, Fournisseurs.`
+      : c === 'limite' ? fin ? L`Votre abonnement ${q} a atteint sa limite. Elle repart ${quandFin(fin)}. En attendant, choisissez une autre IA.` : L`Votre abonnement ${q} a atteint sa limite. En attendant, choisissez une autre IA.`
+      : c === 'service' ? L`Les serveurs de ${q} ne répondent pas en ce moment. Réessayez dans quelques minutes, ou choisissez une autre IA.`
+      : c === 'reseau' ? L`La connexion avec ${q} a été coupée. Vérifiez Internet, puis réessayez.`
+      : c === 'plein' ? L`Cette discussion est trop longue pour ${q}. Ouvrez « Contexte » et touchez « Résumer », puis réessayez.`
+      : c === 'ia' ? L`Votre abonnement ${q} ne donne pas accès à cette IA. Choisissez-en une autre.`
       : L`${n} s’est arrêté : ${e || '?'}`; };
+  const quandFin = t => new Date(t).toLocaleString(REGION, t - Date.now() > 2e7 ? { weekday: 'long', hour: '2-digit', minute: '2-digit' } : HM());
   // Se connecter : trouver l'outil, l'installer s'il manque, ouvrir la page de son éditeur, puis l'ajouter à la liste des IA.
   let cliN = 0;
   const cmdCli = k => { const a = regl(), x = (a['cliargs' + k] || '').trim(); return (a['clicmd' + k] || (x ? k : '')) + (x ? ' ' + x : ''); }, ouCli = k => { const a = regl(); return [k, a['clicmd' + k] || '', a['clidir' + k] || '']; };
@@ -576,9 +620,9 @@ export function atelier(o, E) {
     } catch (e) { console.error(e.message); }
   }
   /** `acces` : le réglage « Accès de Bob » ; `direct` : il laisse écrire. `modif(d)` : une modification à garder pour relecture, rend ce que l'outil en saura. `mesure(u, d)` : les tokens comptés par l'outil, même pour une réponse arrêtée. */
-  async function cli(k, c, texte, { modele, effort, ultra, lecture, muet, acces, direct, images, ecrire, etape, plan, modif, mesure, signal }) {
+  async function cli(k, c, texte, { modele, effort, ultra, lecture, muet, acces, direct, images, ecrire, etape, plan, modif, mesure, signal, outils, executer, image, fichiers, attend, dit, suggere }) {
     const a = regl(); let n;
-    try { n = await pont('cli', k, c.gh?.local || null, { texte, plus: (c.gh?.plus || []).map(x => x.local).filter(Boolean), lecture, muet: !!muet, acces, direct: !!direct, images: images || [], sanscmd: !!a.sanslocal, session: c.cli?.[k] || '', modele: modele || a['climod' + k] || '', effort, ultra, cmd: cmdCli(k), dir: a['clidir' + k] || '' }); }
+    try { n = await pont('cli', k, c.gh?.local || null, { texte, dit, fil: c.id, outils, suggere: !!suggere, plus: (c.gh?.plus || []).map(x => x.local).filter(Boolean), lecture, muet: !!muet, acces, direct: !!direct, images: images || [], sanscmd: !!a.sanslocal, session: c.cli?.[k] || '', modele: modele || a['climod' + k] || '', effort, ultra, cmd: cmdCli(k), dir: a['clidir' + k] || '' }); }
     catch (e) { throw Object.assign(new Error('cli'), { dit: panneCli(k, e.message) }); }
     if (n === null) throw Object.assign(new Error('cli'), { dit: L`Sans votre accord, ${NOMS[k]} ne peut pas répondre.`, refus: 1 });
     return new Promise((ok, non) => {
@@ -590,13 +634,18 @@ export function atelier(o, E) {
         if (d.t) { t += d.t; ecrire(t); }
         d.o?.forEach(x => etape(...x)); d.pl?.forEach(x => plan?.(x));
         if (d.ch) return void Promise.resolve().then(() => modif(d.ch)).catch(e => { if (!e.pourIa) console.error(e); return e.pourIa || 'Working Bob could not record this change. Nothing was changed.'; }).then(r => pont('cliavis', n, d.ch.m, String(r))).catch(() => {});
+        if (d.esp) c.esp = d.esp;
+        // Un outil de Working Bob demandé par Claude Code ou Codex : il s'exécute ici, et sa réponse repart.
+        if (d.ou) return void Promise.resolve().then(() => executer(d.ou.nom, d.ou.e)).catch(e => ({ t: String(e.message || e), rate: 1 })).then(r => pont('clioutil', n, d.ou.m, r)).catch(() => {});
+        if (d.im) image?.(d.im);
+        if (d.re) attend?.(d.re.c === 'service' ? L`${COMPTE[k]} est très demandé : nouvel essai en cours…` : L`${COMPTE[k]} se reconnecte…`);
         if (d.lim) noteLimite('cli-' + k, d.lim);
         if (d.fin === undefined) return;
         clis.delete(n); signal?.removeEventListener('abort', arret);
         if (d.s) (c.cli ||= {})[k] = d.s;
-        if (d.u) mesure?.(d.u, d);
+        if (d.u) mesure?.(d.u, d); if (d.fichiers) fichiers?.({ e: d.esp, l: d.fichiers });
         if (signal?.aborted) return non(Object.assign(new Error('arret'), { name: 'AbortError' }));
-        if (d.e || !t.trim() && !d.r) return non(Object.assign(new Error('cli'), { dit: panneCli(k, d.e), brut: d.e || '', limite: /limit|quota|429/i.test(d.e || ''), fin: noteLimite('cli-' + k, finLimite(d.e)) || limites()['cli-' + k] || 0 }));
+        if (d.e || !t.trim() && !d.r) return non(Object.assign(new Error('cli'), { dit: panneCli(k, d.e, d.cause, noteLimite('cli-' + k, finLimite(d.e)) || limites()['cli-' + k] || 0), brut: d.e || '', limite: (d.cause || causeCli(d.e)) === 'limite', fin: limites()['cli-' + k] || 0 }));
         delete etatsCli[k]; ok({ t: t.trim() || d.r, m: d.m, ctx: d.ctx });
       };
       dernierCli = Math.max(dernierCli, n); clis.set(n, recu); const tot = avance.get(n) || []; avance.delete(n); tot.forEach(recu);
@@ -606,7 +655,7 @@ export function atelier(o, E) {
   let rec = null;
   const recents = async () => { if (!PONT) return void (rec = []); try { rec = await pont('recents'); } catch (e) { rec = []; console.error(e); } if ((E.S.v === 'home' || E.S.v === 'rg')) draw(1); };
   if (PONT) {
-    thanksbobBureau.suivre(d => { if (d.carte) return void o.carte(d.carte); if (d.cle) return void o.cles.recu(d.cle); if (d.ferme) return void vider().catch(() => {}).then(() => pont('range', !reste(proj))).catch(() => {}); if (d.gh) return o.X.ghattend(d.gh); if (d.cn) return pageCli(d.cn); if (d.tunnel) return M.recevoir(d); if (d.portail) return P.invite(d); if (d.quitter) return toast(d.quitter === 'long' ? L`Gardez les touches enfoncées pour quitter.` : L`Appuyez encore une fois pour quitter.`); if ('capture' in d) return recue(d.capture); if (d.terminal) return duTerminal(); if (d.y) return recevoirY(d); if (d.q) { const f = clis.get(d.q); if (f) f(d); else if (d.q > dernierCli) (avance.get(d.q) || avance.set(d.q, []).get(d.q)).push(d); return; } const m = lignesT.find(x => x.n === d.n); if (!m) return tot.push(d); recevoir(m, d); });
+    thanksbobBureau.suivre(d => { if (d.attend) return o.lans.attend(d.attend.fil, d.attend.cmd, d.attend.id); if (d.carte) return void o.carte(d.carte); if (d.cle) return void o.cles.recu(d.cle); if (d.ferme) return void vider().catch(() => {}).then(() => pont('range', !reste(proj))).catch(() => {}); if (d.gh) return o.X.ghattend(d.gh); if (d.cn) return pageCli(d.cn); if (d.onglet) { const x = commande(d.onglet, regl(), { nav: true }); return void (/^(fermer|rouvrir)$/.test(x?.[0]) && FAIRE[x[0]]()); } if (d.lims) return o.limsVues(d.lims); if (d.sug) return o.suiteCli(d.sug); if (d.tunnel) return M.recevoir(d); if (d.portail) return P.invite(d); if (d.quitter) return toast(d.quitter === 'long' ? L`Gardez les touches enfoncées pour quitter.` : L`Appuyez encore une fois pour quitter.`); if ('capture' in d) return recue(d.capture); if (d.terminal) return duTerminal(); if (d.y) return recevoirY(d); if (d.q) { const f = clis.get(d.q); if (f) f(d); else if (d.q > dernierCli) (avance.get(d.q) || avance.set(d.q, []).get(d.q)).push(d); return; } const m = lignesT.find(x => x.n === d.n); if (!m) return tot.push(d); recevoir(m, d); });
   }
   /** Une capture prise depuis une autre application. */
   async function recue(x) {
@@ -675,27 +724,29 @@ export function atelier(o, E) {
       catch (e) { console.error(e); toast(L`La mise à jour n’a pas marché. Lancez-la depuis le terminal.`); }
       draw(1);
     },
-    tachelance(i) { const t = (regl().taches || []).find(x => x.id == i); if (!t) return; const trop = E.plein(o.mod()); if (trop) return toast(trop); o.X.rgferme?.(); partir(t); },
+    tachelance(i) { const t = (regl().taches || []).find(x => x.id == i); if (!t || o.besoin()) return; const trop = E.plein(o.mod()); if (trop) return toast(trop); o.X.rgferme?.(); partir(t); },
     async atdossier() { try { const d = await pont('choisir', regl().depart || ''); if (d) actions.atprojet(d.id, c_(d.nom)); } catch (e) { dire(e); } },
-    navtrouve() { const t = $('#nvq').value; if (t && web) web.findInPage(t, { findNext: false }); },
+    navtrouve() { const t = $('#nvq').value; const web = Nav.web(); if (t && web) web.findInPage(t, { findNext: false }); },
     async capglobale() { const a = regl(); if (a.capglobal) delete a.capglobal; else { if (!global(de(TOUS().find(x => x[0] === 'capture'), a))) return toast(L`Choisissez d’abord un raccourci avec Ctrl et une lettre.`); a.capglobal = true; } draw(1); veiller(); }, capbip(k = '') { const a = regl(); if (k) a.capson = k; else delete a.capson; draw(1); bip(); },
     atprojet(id, nom) { shut(); retenir({ d: d_(nom), local: id }); start(); conv().gh = { d: d_(nom), local: id, b: '', ch: {} }; rec = null; draw(); $('#say')?.focus();
       if (regl().tirer) pont('tirer', id).then(r => { if (r === 'neuf') { toast(L`Dépôt mis à jour avec les dernières versions.`); rafraichir().then(() => draw(1), () => {}); } }, e => { if (e.message !== 'sansgit') console.error(e); }); },
     atautor: () => pont('autorisations').catch(dire),
     async atoublie(id) { try { await pont('oublier', id); await recents(); } catch (e) { dire(e); } },
-    async atnavvide() { try { await pont('navvide', profil()); web?.reload(); toast(L`Données du navigateur effacées`); } catch (e) { dire(e); } },
+    async atnavvide() { try { await pont('navvide', profil()); for (const x of Nav.liste()) if (x.pret) x.w.reload(); toast(L`Données du navigateur effacées`); } catch (e) { dire(e); } },
     atneuf() { const c = conv(), g = c?.gh; if (o.cls.de(c?.cl)) return actions.clsneuve(c.cl); if (g?.local) actions.atprojet(g.local, c_(g.d)); },
-    atouvre(p, n) { const f = !regl().d; regl().d = true; vueD = 'fichiers'; montrer(); if (f) draw(1); ouvrir(d_(p), +n || 0); }, atferme: p => vider().then(() => fermerOnglet(d_(p))),
+    atouvre(p, n) { const f = !regl().d; regl().d = true; vueD = 'fichiers'; montrer(); if (f) draw(1); ouvrir(d_(p), +n || 0); }, atferme(p, sans) { if (sans) shut(); return fermerFichier(d_(p), +sans); }, atpage(id) { const p = Nav.liste().find(x => x.id === +id); if (p) aller(p); }, atpageferme(id) { const p = Nav.liste().find(x => x.id === +id); if (p) fermerPage(p); },
+    /** Un onglet de plus dans le navigateur : la page de départ choisie, sinon une page vide où écrire une adresse. */
+    atpageneuve() { regl()[cleD()] = true; vueD = 'nav'; poser(); const u = adresse(regl().accueil || ''), vide = Nav.liste().find(x => !x.u) || Nav.neuve(); if (u) return void naviguer(u, { dans: vide }); Nav.montrer(vide); montrer(); $('#atadr').focus(); },
     atdos(p) { p = d_(p); proj.ouverts.has(p) ? proj.ouverts.delete(p) : proj.ouverts.add(p); arbre(); },
     atvue(v) {
       if (v === 'term') return terminal();
       regl()[cleD()] = true; vueD = v;
-      if (v === 'nav') { poser(); if (!web && adresse(regl().accueil || '')) return naviguer(regl().accueil); if (!web) { montrer(); $('#atadr').focus(); return; } }
+      if (v === 'nav') { poser(); if (!Nav.liste().length) return actions.atpageneuve(); if (!Nav.ici()) Nav.montrer(Nav.liste().at(-1)); if (!Nav.ici().u) { montrer(); $('#atadr').focus(); return; } }
       montrer(); if (v === 'git') relister().then(peindre, dire);
     },
     atgrand() { regl().g = !regl().g; draw(1); },
-    atnavva(n) { if (!web) return; try { +n < 0 ? web.goBack() : +n ? web.goForward() : web.reload(); } catch (e) { console.error(e); } },
-    atnavdehors() { const u = adresse($('#atadr').value); if (u) open(u); },
+    atnavva(n) { const web = Nav.ici()?.w; if (!web) return; try { +n < 0 ? web.goBack() : +n ? web.goForward() : web.reload(); } catch (e) { console.error(e); } },
+    atnavdehors() { const z = $('#atadr').value, u = z === Nav.dite() ? Nav.ici()?.u : adresse(z); if (u) open(u); },
     attty(k) { ta = k === 'cmd' ? k : +k; montrer(); if (k === 'cmd') $('#atcmd').focus(); else ttys.find(y => y.k === ta)?.t.focus(); },
     atneufterm: () => terminal(), atcote() { regl().cote = !regl().cote; draw(1); },
     atmontre() {
@@ -723,7 +774,7 @@ export function atelier(o, E) {
     atfic(p) { const x = d_(p); dlg(`<h1 id="dt">${esc(nomDe(x))}</h1><p class="soft">${esc(x)}</p>${btn('atrenom:' + p, L`Renommer`, 'alt')}${btn('atjette:' + p, L`Mettre à la corbeille`, 'alt')}${fermerBtn()}`); },
     atrenom(p) { nommer(L`Renommer`, d_(p), 'atrenomok:' + p, L`Renommer`); }, atrenomok(p) { const b = $('#atn').value.trim(); essaie(async () => { await vider(); await pont('renommer', proj.id, d_(p), b); fermerOnglet(d_(p)); await ouvrir(b); }); },
     atjette(p) { essaie(async () => { await vider(); await pont('jeter', proj.id, d_(p)); fermerOnglet(d_(p)); toast(L`Fichier mis à la corbeille`); }); },
-    atvoir(p) { vider().then(() => pont('voir', proj.id, d_(p))).then(naviguer).catch(dire); }, atexplorer: () => pont('explorer', proj.id).catch(dire),
+    atvoir(p) { vider().then(() => pont('voir', proj.id, d_(p))).then(u => naviguer(u, { neuf: true, doc: d_(p) })).catch(dire); }, atexplorer: () => pont('explorer', proj.id).catch(dire),
     async atmien(p) { p = d_(p); shut(); const t = proj.etats.get(p); try { const [x] = await pont('lire', proj.id, [p]); t.s = x.s || ''; t.h = null; t.sale = true; await vider(); } catch (e) { dire(e); } },
     async atautre(p) { p = d_(p); shut(); const t = proj.etats.get(p); t.sale = false; t.e = null; t.s = ''; proj.vu = ''; await ouvrir(p); },
     async atdif(p) {
@@ -755,7 +806,7 @@ export function atelier(o, E) {
     atscript() { dlg(`<h1 id="dt">${L`Ajouter un script`}</h1><p>${L`Une commande à garder sous la main pour ce dépôt.`}</p><label><b>${L`Commande`}</b><input type="text" id="atn" autocomplete="off" spellcheck="false" placeholder="npm test"></label>${btn('atscriptok', L`Ajouter`)}${fermerBtn()}`); $('#atn').focus(); },
     atscriptok() { const x = $('#atn').value.trim(); if (!x) return; const s = regl().scripts ||= {}; s[proj.id] = [...new Set([x, ...s[proj.id] || []])].slice(0, 12); shut(); draw(1); },
     atscriptnon(x) { const s = regl().scripts; s[proj.id] = s[proj.id].filter(y => y !== d_(x)); draw(1); },
-    atacces() { const a = accesIci(); dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Accès de Bob`}</h1></div><div class="grp">${accesB.CHOIX().map(([k, t, s]) => `<button class="rang" data-a="ataccesok:${k}" aria-pressed="${a === k}"><span>${t}<small>${s}</small></span>${a === k ? ic('ok') : ''}</button>`).join('')}</div><p class="soft">${o.mod()?.cli === 'codex' ? L`Avec votre abonnement ChatGPT, Codex lance ses commandes et lit les fichiers selon ses propres réglages, sans vous demander : Working Bob ne peut pas lui interdire les fichiers de clés et de mots de passe. Il n’écrit pas avec « Demander », et reste dans le dépôt avec « Accès auto ».` : L`Les fichiers de clés et de mots de passe ne sont jamais montrés à une IA. Louer un serveur, ouvrir à Internet ou piloter un appareil demande toujours votre accord.`}</p>`, 'feuille'); },
+    atacces() { const a = accesIci(); dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Accès de Bob`}</h1></div><div class="grp">${accesB.CHOIX().map(([k, t, s]) => `<button class="rang" data-a="ataccesok:${k}" aria-pressed="${a === k}"><span>${t}<small>${s}</small></span>${a === k ? ic('ok') : ''}</button>`).join('')}</div><p class="soft">${L`Les fichiers de clés et de mots de passe ne sont jamais montrés à une IA. Louer un serveur, ouvrir à Internet ou piloter un appareil demande toujours votre accord.`}</p>`, 'feuille'); },
     async ataccesok(k) { if (!await accorde(k)) return; const z = o.cls.ici(), p = regl().projs?.[conv()?.gh?.local]; if (z?.acces) z.acces = k; else if (p?.acces) p.acces = k; else regl().acces = k; shut(); draw(1); },
     async atcmdoublie(i) { const l = await pont('accescmds').catch(() => []), x = l[+i]; if (x) await pont('accesoublie', ...x).catch(dire); draw(1); actions.atcmds(); },
     /** Les commandes toujours autorisées, dépôt par dépôt : chacune se retire. */
@@ -773,9 +824,13 @@ export function atelier(o, E) {
       const f = () => Object.entries(o.pro).map(([k, p]) => `<button data-a="pro:${k}">${ic(o.relie(k) ? 'ok' : 'plus')}<span><b>${o.compteIa(k) === 'codex' ? 'ChatGPT' : p.f}</b><em>${o.parOu(k)}</em></span></button>`).join('');
       return `<div class="wba"><div class="wbd">${PONT ? `<button class="btn alt" data-a="atdossier">${ic('projet')}${L`Ouvrir un dossier`}</button>` : ''}<button class="btn alt" data-a="projetsgh">${ic('code')}${L`Dépôt GitHub`}</button>${PONT && rec?.length ? `<button class="btn alt" data-a="nuitneuf">${ic('horloge')}${L`Confier pour la nuit`}</button>` : ''}${aVoir(regl().visite) ? `<button class="btn alt" data-a="${aVoir(regl().visite)}">${ic('etoiles')}${regl().visite ? L`Voir les nouveautés` : L`Visite guidée`}</button>` : ''}</div>${PONT ? N.accueil() : ''}${PONT && !o.mod() ? `<h2>${L`IA pour coder`}</h2><div class="wbi">${f()}<button data-a="besoin">${ic('cube')}<span><b>${L`Installer Bob`}</b><em>${L`Gratuit, sur cet appareil`}</em></span></button></div>` : ''}</div>`;
     },
-    relit, ctx, cmdCli, apres: aide.apres, faire: a => FAIRE[a]?.(), vu, vif, montrer, vider, libre, copieSeule, ouvertIci: id => vu() && !!id && proj?.id === id, lancer: (x, b, autre, fil, signal, niveau, cles) => b && regl().sanslocal ? Promise.reject(new Error('Commands are turned off on this computer. Do not ask again.')) : lancer(x, b, autre, fil, signal, niveau, cles), rafraichir, saisie, actions, fichiers() { regl().d = true; vueD = 'fichiers'; montrer(); }, taille: () => peindre(), niveau: (id, c) => accesDe(id, c), accorde, direct: (id, c) => (id ? accesDe(id, c) : accesIci()) !== 'demande', regl, lieux,
+    relit, ctx, cmdCli, apres: aide.apres, faire: a => FAIRE[a]?.(), vu, vif, montrer, vider, libre, copieSeule, ouvertIci: id => vu() && !!id && proj?.id === id, lancer: (x, b, autre, fil, signal, niveau, agent, cles) => b && regl().sanslocal ? Promise.reject(new Error('Commands are turned off on this computer. Do not ask again.')) : lancer(x, b, autre, fil, signal, niveau, agent, cles), rafraichir, saisie, actions, fichiers() { regl().d = true; vueD = 'fichiers'; montrer(); }, taille: () => peindre(), /* les règles d'un agent resserrent l'accès de la personne (regles.js) */ niveau: (id, c) => R.acces(accesDe(id, c), c?.rg, c?.inc), accorde, direct: (id, c) => R.ecritSeul((id ? accesDe(id, c) : accesIci()) !== 'demande', c?.rg), regl, lieux,
+    /** Un fichier de la discussion, montré à côté d'elle ; celui que Working Bob ne sait pas montrer s'ouvre avec l'application de l'ordinateur, sur un geste de la personne seulement. */
+    async montrer0(id, p, fil, geste) { if (fil && (E.S.conv !== fil || E.S.v !== 'chat')) return; if (visible(p)) return naviguer(await pont('voir', id, p)); if (geste) await pont('ouvrirfichier', id, p); },
     chercher: (q, id) => pont('chercher', id || proj.id, q),
     /** Un nom de fichier cité par Bob : son chemin dans le projet ouvert, s'il n'y en a qu'un. */
+    /** `ids` : toutes les discussions gardées. */
+    ranger(ids) { if (PONT) pont('espacesranges', ids).catch(e => console.error(e)); },
     fichierDe(p) { if (!vu() || !proj?.l) return ''; const q = p.replace(/^\.?\//, ''), l = proj.l.filter(x => x.p === q || x.p.endsWith('/' + q)); const e = l.find(x => x.p === q) || (l.length === 1 ? l[0] : null); return e && !secret(e.p) ? e.p : ''; }, large: () => la() && droit() && innerWidth < 1400,
     /** Ce que la personne a sous les yeux : fichier ouvert et passage choisi. */
     contexte() { if (!vu() || !regl().d || vueD !== 'fichiers' || !proj?.actif || !ed || secret(proj.actif)) return null; const c = ed.choix(); return { p: proj.actif, sel: c.t.slice(0, 6000), a: c.a, b: c.b }; },

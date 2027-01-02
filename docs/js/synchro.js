@@ -71,7 +71,7 @@ export function extraire(S, p) {
   const g = Object.fromEntries(REGLAGES.map(k => [k, k === 'n' ? defaut(p) : p[k]]).filter(x => x[1] !== undefined));
   return JSON.parse(JSON.stringify({
     reglages: g,
-    chats: chats.map(({ id, who, oral, ...c }) => ({ ...c, ms: c.ms.map(({ im, imgs, u, ctx, ...m }) => m) })),
+    chats: chats.map(({ id, who, oral, lan, par, ...c }) => ({ ...c, ms: c.ms.map(({ im, imgs, u, ctx, ...m }) => m) })),
     mem: mem.map(m => ({ u: m.u, t: m.t, pu: m.p ? S.chats.find(c => c.id === m.p)?.u || m.pu : undefined })),
     // Un dossier d'ici, un fichier de référence, l'IA de départ et l'accès restent sur l'appareil. Les souvenirs d'un classeur voyagent avec lui.
     cls: cls.map(k => ({ u: k.u, n: k.n, i: k.i, k: k.k, gh: k.gh.filter(g => !g.local).map(g => ({ d: g.d, b: g.b || undefined })), c: k.c, ref: k.ref, sansmem: k.sansmem, col: k.col, pt: k.pt && { id: k.pt.id, cle: k.pt.cle }, m: S.mem.filter(m => m.who === p.id && m.cl === k.u).map(m => ({ u: m.u ||= crypto.randomUUID(), t: m.t })) })),
@@ -91,7 +91,8 @@ export function poser(S, p, d) {
   const moi = new Map(extraire(S, p).chats.map(c => [c.u, empreinte(c)]));
   range('chats', [...d.chats].sort((a, b) => (a.ts || 0) - (b.ts || 0)), (x, y, b) => {
     if (x && x.u === y.u && moi.get(x.u) === empreinte(y)) { pris.add(x.id); return x; }
-    return { ...y, ...neuf(b), ms: y.ms.map((m, i) => x?.ms[i]?.im && x.ms[i].t === m.t ? { ...m, im: x.ms[i].im, ...x.ms[i].imgs ? { imgs: x.ms[i].imgs } : {} } : m) };
+    // Un lancement d'agent et la discussion mère ne valent que sur cet appareil : ils y restent.
+    return { ...y, ...x?.lan ? { lan: x.lan } : {}, ...x?.par ? { par: x.par } : {}, ...neuf(b), ms: y.ms.map((m, i) => x?.ms[i]?.im && x.ms[i].t === m.t ? { ...m, im: x.ms[i].im, ...x.ms[i].imgs ? { imgs: x.ms[i].imgs } : {} } : m) };
   });
   pris.clear();
   const num = new Map(S.chats.filter(c => c.who === p.id && c.u).map(c => [c.u, c.id]));

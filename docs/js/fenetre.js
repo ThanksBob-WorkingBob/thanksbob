@@ -16,7 +16,7 @@ import { bord, changees } from './tailles.js';
 /** Réglages remis à zéro par « Rétablir ». Les projets, les scripts et les panneaux ouverts restent. */
 export const REMIS = ['besoin', 'nappli', 'aplat', 'ordre', 'encours', 'taille', 'retour', 'envoi', 'etapes', 'sanscout', 'acces', 'prefixe', 'clos', 'accueil',
   'sansnav', 'cepingle', 'carch', 'csup', 'cterm', 'reste', 'heure', 'jeu', 'theme', 'couleur', 'contraste', 'largeur', 'pd', 'police', 'corps', 'mono', 'img', 'relance', 'fin', 'annonce', 'titrefil', 'difcote', 'difesp', 'difouvert', 'difcoul', 'difpan', 'liens', 'touches',
-  'moteur', 'navprive', 'depart', 'closgarde', 'matin', 'tirer', 'eveil', 'diffusion', 'zone', 'sanscap', 'capmuet', 'capsansflash', 'secours', 'reprise', 'fils', 'sansregles', 'sansvif', 'navsites', 'sitesia', 'compact', 'suite', 'revue', 'profils', 'profil', 'fusion', 'vidvoix', 'apppage', 'canal',
+  'moteur', 'navprive', 'depart', 'closgarde', 'matin', 'tirer', 'eveil', 'diffusion', 'zone', 'sanscap', 'capmuet', 'capsansflash', 'secours', 'reprise', 'fils', 'sansregles', 'sansvif', 'navsites', 'sitesia', 'compact', 'sanssug', 'revue', 'profils', 'profil', 'fusion', 'vidvoix', 'apppage', 'canal',
   'quitter', 'panfil', 'apercuh', 'sanscarte', 'lignefil', 'lignefilplus', 'effortvue', 'sansmaths', 'riche', 'verre', 'ctrlinverse', 'oufichier', 'prici', 'quand', 'audio', 'capson', 'captexte', 'capglobal', 'cliargsclaude', 'cliargscodex', 'sansusageclaude', 'sansusagecodex', 'climajauto', 'climajint', 'texteia', 'titres', 'reports', 'closfusion', 'iadef', 'effdef', 'lieudef', 'clonehote',
   'navia', 'navflotte', 'vidfps', 'vidtouches', 'appia', 'convcommit', 'sanscredit', 'guides', 'copou', 'copdistant', 'copvite', 'copfils', 'copfusion', 'copjours', 'sanslocal', 'reprendre', 'fond', 'menage', 'groupefond', 'compactfond', 'etapesvieux', 'voix', 'sansordres', 'sansappel', 'sansraconte', 'sansyaps', 'tab', 'tabia', 'sanspoints', 'sansindex', 'docs', 'sansskauto', 'ide', 'sanscl', 'main', 'ordrefil', 'vue', 'lignes', 'fet', 'fou', 'fde'];
 /** Composants open source livrés avec l'application : nom, version, licence, fichier du texte. Les versions sont celles de docs/moteur/VERSIONS.md. */
@@ -31,7 +31,7 @@ export const EXEMPLES = () => [
 /** Le nom d'un jour, 0 pour dimanche. */
 export const jourDe = j => new Date(2024, 0, 7 + (+j || 0)).toLocaleDateString(REGION, { weekday: 'long' });
 /** Le rythme d'une tâche, en clair. */
-export const rythme = t => t.q === 'main' ? L`Quand vous le lancez` : t.q === 'hebdo' ? L`Chaque ${jourDe(t.j)} à ${t.h}` : t.q === 'heures' ? L`Toutes les ${+t.x || 6} heures` : t.q === 'semaine' ? L`En semaine à ${t.h}` : L`Tous les jours à ${t.h}`;
+export const rythme = t => t.q === 'main' ? L`Quand vous le lancez` : t.q === 'pr' ? L`Quand une pull request s’ouvre` : t.q === 'hebdo' ? L`Chaque ${jourDe(t.j)} à ${t.h}` : t.q === 'heures' ? L`Toutes les ${+t.x || 6} heures` : t.q === 'semaine' ? L`En semaine à ${t.h}` : L`Tous les jours à ${t.h}`;
 export const quand = t => new Date(t).toLocaleString(REGION, { weekday: 'short', day: 'numeric', month: 'short', ...HM() });
 /** Discussion rangée dans Archives : à la main, ou après un temps sans rien écrire. */
 export const rangee = (c, a = {}, t = Date.now()) => c.ar === 1 || !!a.clos && c.ar !== 0 && !(a.closgarde && (c.ep || Object.keys(c.gh?.ch || {}).length)) && !!c.ts && t - c.ts > a.clos * 864e5;
@@ -55,7 +55,7 @@ export function fenetre(o, P, h) {
     [L`IA`, [['code', 'ai', L`Fournisseurs`], ['auto', 'auto', L`Mode Auto`], ['usage', 'jauge', L`Utilisation`], ['capacites', 'cube', L`Outils`], ['skills', 'book', 'Skills'], ['mcp', 'prise', L`Serveurs MCP`], ...PONT ? [['cles', 'cadenas', L`Clés`]] : [], ['navigateur', 'globe', L`Navigateur`]]],
     [L`Discussions`, [['discussion', 'chat', L`Discussion`], ['convs', 'relire', L`Habitudes`], ['voix', 'mic', L`Voix et dictée`], ['captures', 'cam', L`Captures d’écran`], ['archives', 'valise', L`Archives`]]],
     [L`Code`, [['projets', 'projet', L`Dépôts`], ...PONT ? [['editeur', 'pen', L`Éditeur`]] : [], ['versions', 'swap', L`Modifications et GitHub`], ['copies', 'copy', L`Worktrees`]]],
-    [L`Travail automatique`, [['taches', 'horloge', L`Agents`], ...PONT ? [['nuit', 'srv', L`Travail de nuit`], ['flux', 'next', L`Suites d’étapes`]] : []]],
+    [L`Travail automatique`, [...PONT ? [['nuit', 'srv', L`Travail de nuit`], ['flux', 'next', L`Suites d’étapes`]] : []]],
     [L`Autres appareils`, [['appareils', 'appareils', L`Appareils et simulateurs`], ['distants', 'term', L`Environnements distants`], ['partage', 'lien', L`Partage et tunnels`]]],
     [L`Compte`, [['compte', 'moi', L`Compte`], ...cpt.vend() ? [['facture', 'carte', L`Facturation`]] : [], ['prive', 'cadenas', L`Confidentialité`], ['bien', 'coeur', L`Bien-être`]]],
     [L`Aide et maintenance`, [['appli', 'down', L`Maintenance`], ['labo', 'toque', L`En cuisine`], ['propos', 'info', L`À propos`]]],
@@ -109,7 +109,7 @@ export function fenetre(o, P, h) {
         tog('rgatb:aplat', !a.aplat, L`Regrouper par dépôt`, L`Les discussions d’un même dossier restent ensemble.`),
         choix(L`Ordre des dépôts`, '', seg('rgat:ordre', [['', L`Dernier message`], ['nom', L`Nom`], ['main', L`À la main`]], a.ordre || '', L`Ordre des dépôts`)),
         tog('rgatb:encours', a.encours, L`Section En cours`, L`Les discussions où Bob travaille, ou qui vous attendent, passent en haut.`),
-        ...[['home', L`Nouvelle discussion`], ['prs', L`Pull requests`], ['tickets', L`Tickets`], ['usage', L`Utilisation`]].map(([k, t]) => tog('rgnav:' + k, !(a.sansnav || '').split(',').includes(k), t))) + carte(L`Confirmations`,
+        ...[['home', L`Nouvelle discussion`], ['agents', L`Agents`], ['prs', L`Pull requests`], ['tickets', L`Tickets`], ['cx', L`Applications`], ['usage', L`Utilisation`]].map(([k, t]) => tog('rgnav:' + k, !(a.sansnav || '').split(',').includes(k), t))) + carte(L`Confirmations`,
         tog('rgatb:csup', a.csup, L`Avant de supprimer une discussion`, L`Sans cela, un bouton Annuler reste affiché quelques secondes.`),
         tog('rgatb:carch', a.carch, L`Avant d’archiver une discussion`),
         tog('rgatb:cepingle', a.cepingle, L`Avant de désépingler une discussion`),
@@ -132,7 +132,7 @@ export function fenetre(o, P, h) {
         choix(L`Aperçu des pages`, L`La hauteur des pages que Bob crée dans la discussion.`, seg('rgat:apercuh', [['', L`Normale`], ['haut', L`Haute`], ['plein', L`Toute la hauteur`]], a.apercuh || '', L`Aperçu des pages`)),
         choix(L`Réflexion de l’IA`, L`Sous la zone d’écriture.`, seg('rgat:effortvue', [['', L`Masquée`], ['mot', L`En un mot`], ['barres', L`En barres`]], a.effortvue || '', L`Réflexion de l’IA`)),
         tog('rgatb:sansmaths', !a.sansmaths, L`Formules mathématiques`, 'LaTeX'))
-        + carte(L`Lignes du menu`, ...cases('lignefil', [['logo', L`Logo de la branche`, L`À gauche du nom, avec l’état de la pull request`], ['etat', L`Logo de l’état`, L`À droite du nom : en cours, attend votre réponse, c’est bon, pas bon…`], ['heure', L`Dernier message`]]), ...[['logoia', L`Logo de l’IA`], ['branche', L`Branche`], ['ia', L`IA`]].map(([x, t]) => tog('rgcase:lignefilplus:' + x, (a.lignefilplus || '').split(',').includes(x), t)), ligne('signes', L`Que veulent dire ces logos ?`))
+        + carte(L`Lignes du menu`, tog('rgcase:lignefil:etat', !(a.lignefil || '').split(',').includes('etat'), L`Point de couleur`, L`L’IA travaille, vous attend, a répondu ou a échoué.`), ...[['heure', L`Dernier message`, L`Sinon, l’heure se lit au survol.`], ['logo', L`Logo de la branche`, L`Avec l’état de la pull request.`], ['branche', L`Branche`], ['logoia', L`Logo de l’IA`], ['ia', L`IA`]].map(([x, t, d]) => tog('rgcase:lignefilplus:' + x, (a.lignefilplus || '').split(',').includes(x), t, d)), ligne('signes', L`Que veulent dire ces logos ?`))
         + carte(L`Détails de la discussion`, ...cases('sanscarte', [['ia', L`IA et confidentialité`], ['projet', L`Dépôt`], ['scripts', L`Scripts`], ['versions', L`Versions`], ['documents', L`Documents`], ['memoire', L`Souvenirs`]])) + carte(L`Typographie`,
         champ('police', L`Police de l’interface`, L`Le nom d’une police installée sur cet ordinateur. Vide : celle de Working Bob.`, 'Atkinson Hyperlegible Next'),
         glisse('corps', L`Taille du texte`, L`Celle des menus. Les discussions suivent.`, 12, 20, 1, 14, ' px'),
@@ -186,7 +186,7 @@ export function fenetre(o, P, h) {
           `<label class="rwl"><span><b>${L`IA de secours`}</b><span class="soft">${L`Elle reprend la même demande, une fois, si l’IA choisie est en panne, à sa limite ou sans crédit.`}</span></span><select data-at="secours" aria-label="${L`IA de secours`}"><option value="">${L`Aucune`}</option>${o.prets().filter(x => x.serveur).map(x => `<option value="${esc(x.id)}" ${a.secours === x.id ? 'selected' : ''}>${esc(x.n)}</option>`).join('')}</select></label>`,
           tog('rgatb:reprise', a.reprise, L`Réessayer après une limite`, L`Après une erreur 429, Bob renvoie la demande : après 1 minute, puis 5, puis 15.`))
         + carte(L`Longues discussions`, tog('rgatb:compact', a.compact, L`Résumer toute seule une discussion presque pleine`, L`À 80 % du contexte, Bob résume le début avant de répondre. Cela coûte une requête de plus.`))
-        + carte(L`Après une réponse`, tog('rgatb:suite', a.suite, L`Proposer le message suivant`, L`Une suite probable, sous la réponse : un clic la met dans votre message. Avec les IA en ligne, pour une petite demande de plus à chaque réponse.`));
+        + carte(L`Après une réponse`, tog('rgatb:sanssug', !a.sanssug, L`Proposer la réponse suivante`, L`En gris dans le message vide. La touche Tab la prend, rien ne part tout seul. C’est une petite demande de plus à l’IA après chaque réponse.`));
     },
     navigateur() {
       const a = at();
@@ -217,12 +217,6 @@ export function fenetre(o, P, h) {
         tog('rgatb:vidvoix', a.vidvoix, L`Avec votre voix`, L`Le micro est enregistré avec l’image.`),
         choix(L`Fluidité`, '', seg('rgat:vidfps', [['', '30'], ['60', '60']], a.vidfps || '', L`Fluidité`)),
         PONT ? tog('rgatb:vidtouches', a.vidtouches, L`Montrer les clics et les touches`, L`Dans le navigateur de Working Bob et dans ses fenêtres. Ce qui est tapé dans un mot de passe n’apparaît jamais.`) : '');
-    },
-    taches() {
-      const l = at().taches || [];
-      return titre(L`Agents`) + `<p class="sous">${L`Un agent refait une demande tout seul, à l’heure choisie, ou quand vous le lancez, dans une nouvelle discussion. Il part tant que Working Bob est ouvert ; un départ manqué se rattrape à l’ouverture suivante. Il se crée et se lance aussi depuis une discussion, le menu « / », Ctrl + K ou à la voix.`}</p>` +
-        (l.length ? carte('', ...l.map(t => `<div class="rwl tache"><span><b>${esc(t.n)}</b><span class="soft">${rythme(t)} · ${o.S().cls?.find(k => k.u === t.cl) ? esc(o.S().cls.find(k => k.u === t.cl).n) + ' · ' : ''}${t.p ? esc(t.p.d) : L`Sans dépôt`}${t.on ? ' · ' + L`Prochain départ : ${quand(t.pr)}` : ''}</span></span>${t.q === 'main' ? '' : `<button class="mini" data-a="tacheon:${t.id}" aria-pressed="${!!t.on}" aria-label="${L`Activer ${esc(t.n)}`}">${t.on ? L`Actif` : L`En pause`}</button>`}<button class="mini" data-a="tachelance:${t.id}">${L`Lancer`}</button><button class="mini" data-a="tacheneuve:${t.id}">${L`Modifier`}</button><button class="mini" data-a="tachesup:${t.id}" aria-label="${L`Supprimer ${esc(t.n)}`}">${L`Supprimer`}</button></div>`)) : `<p>${L`Pas encore d’agent.`}</p>`) +
-        carte('', ligne('tacheneuve', L`Nouvel agent`)) + carte(L`Partir d’un exemple`, ...EXEMPLES().map((e, i) => ligne('tacheneuve:ex' + i, e.n, rythme(e))));
     },
     nuit: () => o.atelier().nuit.page({ titre, carte, choix, champ, ligne }),
     skills: () => o.atelier().ctx.skills.vue(kit()), cles: () => o.clesV().page(kit()),

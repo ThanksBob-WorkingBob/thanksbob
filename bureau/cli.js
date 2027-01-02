@@ -13,6 +13,7 @@ export const lieux = (m, v = {}, win = false) => win
 export const connecte = (code, t) => { if (/not logged in|"loggedIn"\s*:\s*false/i.test(t)) return false; return code === 0 && /logged ?in/i.test(t) ? true : null; };
 /** La page de connexion annoncée par l'outil, seulement chez son éditeur. */
 export const pageDe = t => { for (const [u] of String(t).matchAll(/https:\/\/[^\s"'<>\x1b]+/g)) try { const h = new URL(u).hostname; if (/(^|\.)(claude\.ai|claude\.com|anthropic\.com|openai\.com|chatgpt\.com)$/.test(h) && /auth|login|device/.test(u)) return u; } catch {} return ''; };
+import { nette } from './codex-serveur.js';
 const SUR = /^[\w.:\-[\]/]{1,80}$/, NIVEAU = /^[a-z]{2,10}$/;
 
 // Clés et mots de passe : la liste des IA à clé (docs/js/dossier.js, `secret`), tenue aussi pour les outils d'abonnement. Un essai vérifie que les deux ne s'écartent pas.
@@ -47,9 +48,10 @@ export function commandeSecrete(cmd) {
   return '';
 }
 /** Une recherche dans tout le dépôt saute les fichiers secrets : la commande est complétée avant d'être montrée à la personne. */
-export function sansSecrets(cmd, q = "'") {   // `q` : les guillemets de l'interpréteur, " pour cmd (Windows)
+export function sansSecrets(cmd, q = "'", grepSeul = false) {   // `q` : les guillemets de l'interpréteur, " pour cmd (Windows). `grepSeul` : rg suit déjà ses propres réglages (Codex)
   const hors = GLOBES.map(g => `--exclude=${q}${g}${q}`).join(' '), rg = GLOBES.map(g => `-g ${q}!${g}${q}`).join(' ');
-  return String(cmd).replace(/(^|[;&|(]\s*)((?:[A-Za-z_]\w*=\S*\s+)*)(e?grep|fgrep)(?=[^|;&]*\s(?:-[A-Za-z]*[rR]|--(?:dereference-)?recursive|-d\s*recurse|--directories(?:=|\s+)recurse))/g, `$1$2$3 ${hors}`).replace(/(^|[;&|(]\s*)((?:[A-Za-z_]\w*=\S*\s+)*)(rg)(?=\s)/g, `$1$2$3 ${rg}`);
+  const g = String(cmd).replace(/(^|[;&|(]\s*)((?:[A-Za-z_]\w*=\S*\s+)*)(e?grep|fgrep)(?=[^|;&]*\s(?:-[A-Za-z]*[rR]|--(?:dereference-)?recursive|-d\s*recurse|--directories(?:=|\s+)recurse))/g, `$1$2$3 ${hors}`);
+  return grepSeul ? g : g.replace(/(^|[;&|(]\s*)((?:[A-Za-z_]\w*=\S*\s+)*)(rg)(?=\s)/g, `$1$2$3 ${rg}`);
 }
 /** Une commande git qui montre le contenu des fichiers suivis : refusée quand un fichier secret est suivi ou préparé. */
 export const gitMontre = cmd => /\bgit\b[^|;&]*\s(diff|show|grep|blame|cat-file|archive|format-patch|bundle|difftool|log\s[^|;&]*(-p\b|--patch|-S|-G)|stash\s+show)\b/.test(String(cmd));
@@ -73,9 +75,9 @@ export function mots(cmd) {
 // Codex n'a pas ce canal : `ecrit` (« Accès auto ») lui ouvre l'écriture dans le dépôt, `tout` (« Accès complet ») lui ouvre l'ordinateur, sinon il reste en lecture seule.
 // Codex, images jointes : `--image` prend un fichier après `resume`, et tous les mots qui suivent avant ; chacune est donc écrite juste devant `--json`, jamais devant `resume` ni devant le `-` final.
 // Une virgule sépare deux fichiers pour lui : un chemin qui en contient une est refusé.
-export function args(outil, { session = '', modele = '', ecrit = false, tout = false, effort = '', reglages = '', ultra = false, plus = [], images = [] } = {}) {
+export function args(outil, { session = '', modele = '', ecrit = false, tout = false, effort = '', reglages = '', ultra = false, plus = [], images = [], pont = '', faits = '', suggere = false } = {}) {
   if (session && !SUR.test(session) || modele && !SUR.test(modele) || effort && !NIVEAU.test(effort)) throw new Error('commande');
-  if (outil === 'claude') return ['-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', '--input-format', 'stream-json', '--permission-prompt-tool', 'stdio', '--permission-mode', 'default', ...modele ? ['--model', modele] : [], ...effort ? ['--effort', effort] : [], ...reglages ? ['--settings', reglages] : [], ...ultra ? ['--allowedTools', 'Workflow'] : [], '--disallowedTools', ...INTERDITS, ...plus.length ? ['--add-dir', ...plus] : [], ...session ? ['--resume', session] : []];
+  if (outil === 'claude') return ['-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', '--input-format', 'stream-json', '--permission-prompt-tool', 'stdio', '--permission-mode', 'default', ...modele ? ['--model', modele] : [], ...effort ? ['--effort', effort] : [], ...reglages ? ['--settings', reglages] : [], ...ultra ? ['--allowedTools', 'Workflow'] : [], ...pont ? ['--mcp-config', pont] : [], ...faits ? ['--append-system-prompt-file', faits] : [], ...suggere ? ['--prompt-suggestions', 'true'] : [], '--disallowedTools', ...INTERDITS, 'Artifact', ...plus.length ? ['--add-dir', ...plus] : [], ...session ? ['--resume', session] : []];
   if (outil === 'codex' && images.some(f => /[,\n]/.test(f) || f.startsWith('-'))) throw new Error('commande');
   if (outil === 'codex') return ['exec', '--sandbox', tout ? 'danger-full-access' : ecrit ? 'workspace-write' : 'read-only', ...plus.flatMap(d => ['--add-dir', d]), ...session ? ['resume', session] : [], ...images.flatMap(f => ['--image', f]), '--json', '--skip-git-repo-check', ...modele ? ['-m', modele] : [], ...effort ? ['-c', 'model_reasoning_effort=' + effort] : [], '-'];
   throw new Error('commande');
@@ -133,6 +135,10 @@ export function lireClaude(ligne, ia = '') {
   let d; try { d = JSON.parse(ligne); } catch { return null; }
   const sous = d.parent_tool_use_id ? { sous: 1 } : {};
   if (d.type === 'system' && d.subtype === 'init') return { s: d.session_id, ...d.model ? { m: d.model } : {} };
+  if (d.type === 'control_response') return d.response?.request_id === 'bob-ou' && d.response.response ? { ou: d.response.response } : null;
+  if (d.type === 'prompt_suggestion') return { sug: nette(d.suggestion) };
+  // Le service de l'éditeur n'a pas répondu : l'outil réessaie seul.
+  if (d.type === 'system' && d.subtype === 'api_retry') return { re: { c: d.error_status ? 'service' : 'reseau' } };
   if (d.type === 'control_request') { const r = d.request || {}; return r.subtype === 'can_use_tool' ? { perm: { id: d.request_id, outil: String(r.tool_name || ''), e: r.input && typeof r.input === 'object' ? r.input : {}, tu: r.tool_use_id || '' } } : { ctl: d.request_id }; }
   if (d.type === 'stream_event') {
     const e = d.event || {};

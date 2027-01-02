@@ -5,17 +5,21 @@ import { ic } from './images.js';
 import { esc } from './texte.js';
 import { quand, rythme } from './fenetre.js';
 import { aLancer, agentNomme, ditAgents, nomCourt, parleAgent, prochain } from './taches.js';
+import { DEPART } from './regles.js';
+import { enregistrer, reglagesDe, surveiller } from './versions-agents.js';
 
 export function agentsWB(o, E, { regl }) {
-  const { conv, dlg, shut, toast, draw, btn, fermerBtn } = o, liste = () => regl().taches || [];
-  /** Range un agent, neuf ou modifié. Rend son numéro. */
-  function poser(t) {
-    const a = E.S.at ||= { d: true }, l = a.taches ||= []; let id = +t.id || Date.now(); if (!t.id) while (l.some(x => x.id === id)) id++;
-    const x = { ...t, id }; if (x.q === 'main') { delete x.on; delete x.pr; } else { x.on = 1; x.pr = prochain(x); }
-    const j = l.findIndex(y => y.id === id); j < 0 ? l.push(x) : l[j] = x; return id;
+  const { conv, toast, draw } = o, liste = () => regl().taches || [];
+  /** Range un agent, neuf ou modifié : une version de plus si quelque chose change. Rend son numéro. `entier` : tous ses réglages sont là, ce qui manque a été retiré ; sinon ce qui n'est pas dit reste comme avant. `de` : la version reprise. */
+  function poser(t, { entier, de } = {}) {
+    const a = E.S.at ||= { d: true }, l = a.taches ||= [], j = l.findIndex(y => y.id === +t.id), avant = l[j]; let id = +t.id || Date.now(); if (!t.id) while (l.some(x => x.id === id)) id++;
+    const x = enregistrer(avant, avant && !entier ? { ...reglagesDe(avant), ...t } : { ...avant ? {} : { rg: DEPART }, ...t }, { de }); x.id = id;
+    if (x.q === 'main') { delete x.on; delete x.pr; } else { if (!avant || avant.q === 'main' || avant.on) x.on = 1; x.pr = prochain(x); }
+    if (x.q !== 'pr') delete x.file; surveiller(x, !avant || avant.q !== 'pr' || avant.dp !== x.dp); if (x.q === 'pr') o.lans.bientotPr();
+    j < 0 ? l.push(x) : l[j] = x; return id;
   }
   /** Ce que l'IA apprend, seulement si la discussion parle d'un agent. Jamais quand un agent vient de partir, ni pour un message venu d'une autre IA. */
-  const concerne = (c, d) => !d?.de && !(c.agent && c.ms.filter(g => g.me).length < 2) && c.ms.filter(g => g.me && !g.de).slice(-3).some(g => parleAgent(g.t));
+  const concerne = (c, d) => !d?.de && !(c.agent && c.ms.filter(g => g.me && !g.rs).length < 2) && c.ms.filter(g => g.me && !g.de).slice(-3).some(g => parleAgent(g.t));
   const dit = (c, d) => concerne(c, d) ? ditAgents(liste()) : '';
 
   // ---------- La carte sous une réponse ----------
@@ -30,19 +34,15 @@ export function agentsWB(o, E, { regl }) {
   }
   const propose = (i, k) => { const g = conv()?.ms[+i], x = g?.ag?.[+k]; return x && !x.va ? { x, t: { n: x.n, m: x.m, q: x.q, h: x.h, j: x.j, x: x.x, ...depot(conv()) ? { p: depot(conv()) } : {}, ...agentNomme(liste(), x.n) ? { id: agentNomme(liste(), x.n).id } : {} } } : null; };
 
-  // ---------- La liste, ouverte de partout ----------
-  const rang = t => `<div class="rwl tache"><span><b>${esc(t.n)}</b><span class="soft">${rythme(t)}${t.p ? ' · ' + esc(t.p.d) : ''}</span></span><button class="mini" data-a="tachelance:${t.id}" aria-label="${L`Lancer ${esc(t.n)}`}">${L`Lancer`}</button><button class="mini" data-a="tacheneuve:${t.id}" aria-label="${L`Modifier ${esc(t.n)}`}">${L`Modifier`}</button></div>`;
   const actions = {
-    agents() { const l = liste(); dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Agents`}</h1></div>${l.length ? `<div class="grp agl">${l.map(rang).join('')}</div>` : `<p class="soft">${L`Un agent refait une demande tout seul, à l’heure choisie, ou quand vous le lancez. Vous pouvez aussi le demander dans une discussion : « toutes les semaines, fais… ».`}</p>`}${btn('tacheneuve', L`Nouvel agent`)}${l.length ? btn('aggere', L`Gérer les agents`, 'alt') : fermerBtn()}`, 'feuille'); },
-    aggere() { shut(); o.X.rg('taches'); },
     agcree(i, k, va) { const r = propose(i, k); if (!r) return; r.x.id = poser(r.t); draw(1); if (va) o.X.tachelance(r.x.id); else toast(L`Agent créé : ${r.t.n}`); },
     agmodif(i, k) { const r = propose(i, k); if (r) o.X.tacheneuve('', { ...r.t, fait: id => { r.x.id = id; } }); },
   };
   return {
     actions, vue, dit, poser, concerne, liste,
     /** Le menu « / » : la liste, puis chaque agent. */
-    menu: () => [['agents', L`Voir, créer ou lancer un agent`, () => actions.agents()], ...liste().map(t => ['agent-' + nomCourt(t.n), L`Lance l’agent « ${t.n} »`, () => o.X.tachelance(t.id)])],
+    menu: () => [['agents', L`Voir, créer ou lancer un agent`, () => o.X.agents()], ...liste().map(t => ['agent-' + nomCourt(t.n), L`Lance l’agent « ${t.n} »`, () => o.X.tachelance(t.id)])],
     /** Un message qui ne fait que lancer un agent n'a pas besoin d'une IA pour être compris. */
-    direct(t) { return /^\/agents?$/.test(t.trim()) ? () => actions.agents() : (x => x && (() => o.X.tachelance(x.id)))(aLancer(t, liste())); },
+    direct(t) { return /^\/agents?$/.test(t.trim()) ? () => o.X.agents() : (x => x && (() => o.X.tachelance(x.id)))(aLancer(t, liste())); },
   };
 }

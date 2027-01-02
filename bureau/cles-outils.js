@@ -57,7 +57,7 @@ export function outilsCles({ L, co, ouDe, appel, demander, carte, ranger, niveau
     if (muet) return 'Not possible while this message waits.';
     if (nom === 'cle_demander') {
       const v = String(a.nom || '').trim().toUpperCase(), n = String(a.service || '').replace(/[\0-\x1f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, 40); if (!NOM.test(v) || RESERVE.test(v) || !n) refus('Give the name of the service and a valid variable name.');
-      const s = parService(n) || parNom(v), h = String(a.adresse || '').trim(), o = h ? origine(h) : ''; if (h && (!o || !o.startsWith('https:'))) refus('The address must be an https address.');
+      const s = parService(n) || parNom(v), h = String(a.adresse || '').trim(), o = h ? origine(h) : ''; if (h && (!o || !o.startsWith('https:'))) refus('The address must be an https address.'); if (!h && !ou?.id) refus('No command can run here, so a program cannot receive a key. Give the https address of the service.');
       // Un nom connu avec une autre adresse que la sienne : quelqu'un essaie peut-être de faire partir la clé ailleurs.
       if (s?.h && h && o !== s.h) refus(`The address of ${s.n} known by this application is ${s.h}. A key of ${s.n} cannot be tied to ${new URL(o).host}.`);
       const t = await carte({ service: s && s.n ? s.n : n, logo: s?.i || '', nom: v, hote: h ? new URL(o).host : '', connu: !h || !!parHote(new URL(o).host), ou: s?.ou || '', pourquoi: String(a.pourquoi || '').replace(/[\0-\x1f\u202a-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, 140), deja: toutes().has(v) }, signal);

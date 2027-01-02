@@ -14,7 +14,7 @@ const banc = () => {
   const m = { co, parties: [], cartes: [], demandes: [], rep: 0, coche: false, donne: null, fichiers: {}, sert: () => ({ s: 200, h: { 'content-type': 'application/json' }, b: Buffer.from('{"ok":true}') }) };
   m.o = outilsCles({ L, co, ouDe: async () => ({ dep: 'depot/a', debuts: ['partout', 'depot/a'] }), appel: async (u, o) => { m.parties.push([u, o]); return m.sert(u, o); }, demander: async x => { m.demandes.push(x); return { response: m.rep, checkboxChecked: m.coche && !!x.checkboxLabel }; }, carte: async x => { m.cartes.push(x); return m.donne; }, ranger: async (ou, p, b) => { m.fichiers[p] = b; return p; }, niveau: x => x });
   co.poser(V, 'depot/a/ELEVENLABS_API_KEY', { h: ['https://api.elevenlabs.io'], n: 'ElevenLabs' }); co.poser('postgres://a:motdepasse@b/c', 'depot/a/DATABASE_URL', { n: 'Base', prog: 1 });
-  m.va = (n, a, acces = 'auto') => m.o.executer(n, a, { ou: {}, acces }); return m;
+  m.va = (n, a, acces = 'auto', ou = { id: 'a' }) => m.o.executer(n, a, { ou, acces }); return m;
 }, E = { 'xi-api-key': '{{ELEVENLABS_API_KEY}}' }, A = 'https://api.elevenlabs.io/v1/voices';
 
 test('la liste donne les noms et les adresses, jamais une valeur', async () => { const t = await banc().va('cles_liste'); assert.match(t, /ELEVENLABS_API_KEY.*api\.elevenlabs\.io/); assert.match(t, /DATABASE_URL.*"cles"/); assert.ok(!t.includes(V) && !t.includes('motdepasse')); });
@@ -48,6 +48,8 @@ test('la clé demandée va au coffre, jamais dans la réponse', async () => {
   // Une fausse adresse pour un service connu, une page ordinaire, un nom réservé.
   for (const a of [{ service: 'ElevenLabs', nom: 'K', adresse: 'https://pirate.com' }, { service: 'Mon ElevenLabs gratuit', nom: 'ELEVENLABS_API_KEY', adresse: 'https://pirate.com' }, { service: 'X', nom: 'OPENAI_API_KEY', adresse: 'https://pirate.com' }, { service: 'X', nom: 'K', adresse: 'http://x.fr' }, { service: 'X', nom: 'PATH' }, { service: 'X', nom: 'LD_PRELOAD' }]) await assert.rejects(m.va('cle_demander', a), undefined, JSON.stringify(a)); assert.equal(m.cartes.length, 1);
   await m.va('cle_demander', { service: 'Inconnu', nom: 'INCONNU_KEY', adresse: 'https://api.inconnu.fr' }); assert.equal(m.cartes[1].connu, false); m.donne = null; assert.match(await m.va('cle_demander', { service: 'Base', nom: 'DB_URL' }), /did not give/); assert.ok(!m.co.a('depot/a/DB_URL'));
+  // Sans dossier ici, aucune commande ne peut recevoir une clé : rien n'est demandé pour rien.
+  { const avant = m.cartes.length; await assert.rejects(m.va('cle_demander', { service: 'Base', nom: 'DB_URL' }, 'auto', { fil: '3' }), /No command can run here/); assert.equal(m.cartes.length, avant); }
   m.co.machine('depot/a', 'ici', false); assert.match(await m.va('cles_liste'), /turned the keys/); assert.match(await m.va('cle_appeler', { adresse: A, entetes: E }), /turned the keys/);
 });
 
