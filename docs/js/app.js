@@ -40,6 +40,11 @@ import { actionsMenu } from './actions-menu.js';
 import { actionsGithub, panne } from './actions-github.js';
 import * as github from './github.js';
 import * as dossier from './dossier.js';
+import { menage as menageCoffre, origine, ouvrir as ouvrirCoffre, siCourte } from './coffre.js';
+import { FORGES, hoteDe } from './forges.js';
+import { CATALOGUE as APPS_CAT } from './catalogue-apps.js';
+import { outilsApps } from './outils-apps.js';
+import { pageApplications } from './page-applications.js';
 import * as pro from './pro.js';
 import { atelier, difVue } from './atelier.js';
 import { voixWb } from './voix.js';
@@ -61,6 +66,8 @@ import { reprendreWb } from './reprendre.js';
 import { BRANCHES, ETATS, brancheDe, dessin, etatDe, finie, nbPr, point, prCitee, suivrePr } from './signes.js';
 import { avecCitation, copieDe, sousReponse } from './sous-reponse.js';
 import { cartesAccord } from './accord-carte.js';
+import { clesWb } from './cles-wb.js';
+import { clesIa } from './cles-ia.js';
 import { lancementsWB, vivant } from './agents-lance.js';
 import { ditRegles, interdit, pourCli } from './regles.js';
 import { pageAgents } from './page-agents.js';
@@ -112,8 +119,9 @@ const zoneDe = (id, s) => S.v === 'chat' ? document.querySelector(`[data-fil="${
 const suivants = fileAttente();   // messages écrits pendant que Bob répond, envoyés ensuite un par un (attente.js)
 // Sans réglage choisi, un message envoyé trop tôt attend son tour.
 const relance = () => S.at?.relance === 'file' ? '' : S.at?.relance || '', titreAtt = e => e.t.slice(0, 80) + (e.p ? (e.t ? ' · ' : '') + e.p.nom : '');
+let clesV = { carte: () => '', carteEnv: () => '', placer() {}, retenir: () => false, contient: () => false };   // les clés (cles-wb.js)
 let carteAcc = { vue: () => '', placer() {} };   // demandes d'accord de l'ordinateur, posées plus bas (accord-carte.js)
-let lans = null, pagA = null, FI = null, bientotAgents = 0;   // les lancements d'agents (agents-lance.js)
+let lans = null, pagA = null, pagX = null, appsIa = null, FI = null, bientotAgents = 0;   // les lancements d'agents (agents-lance.js)
 let devance = 0;   // « Arrêter Bob et envoyer » : la discussion dont la file ne se met pas en pause
 let brouillon = '', piece = null, appli = null, surWeb = false;                 // message en préparation : { nom, texte | image }
 let q = '', ms = '', mf = '', tt, panneau, retour = false;
@@ -267,7 +275,7 @@ const fl = `<span class="end">${ic('next')}</span>`;
 const pic = x => { const l = famille(x.n); return l ? `<i class="pic lg" aria-hidden="true">${logoIa(l)}</i>` : `<i class="pic" aria-hidden="true">${esc((x.serveur ? x.n : x.e)[0].toUpperCase())}</i>`; };
 const rond = (a, i, n, c = '') => `<button class="sq0 ${c}" data-a="${a}" aria-label="${n}" title="${n}">${ic(i)}</button>`;
 // Les paramètres. Dans Working Bob, les IA, les applications et la mémoire en font partie : tout s'ouvre dans la même fenêtre, d'où qu'on vienne (demande du propriétaire).
-const enRg = () => ['par', 'rg'].includes(S.v) || ['mod', 'cx', 'mem', 'pers'].includes(S.v);
+const enRg = () => ['par', 'rg'].includes(S.v) || ['mod', 'mem', 'pers'].includes(S.v);
 // Chaque page a son bouton « Retour » (demande du propriétaire). Sur Windows et Linux, la barre du haut l'a déjà.
 const retourP = () => S.v === 'rg' ? rond('retourrg', 'back', L`Retour`) : S.v === 'home' || S.v === 'chat' && !conv() || barreH.unie() && S.v !== 'par' ? '' : rond('ecran:-1', 'back', L`Retour`);
 // Sur téléphone, le titre passe dans la barre du haut, entre deux boutons ronds.
@@ -301,7 +309,7 @@ const say = () => {
   const inv = sans ? ch ? L`Choisissez une IA pour commencer` : L`Choisir une IA` : S.v === 'home' && pc() && atl.lieu() ? L`Que voulez-vous faire dans ${esc(atl.lieu().d.split('/').at(-1))} ?` : S.v === 'chat' && !conv()?.ms.length && (L`Votre demande`) || L`Poser une question`, prop = suiteVue(), champ = `${suiteHtml(prop)}<textarea id="say" rows="1"${prop ? ' class="prop"' : ''} aria-label="${L`Message`}" data-ph="${inv}" placeholder="${prop ? esc(prop) : inv}">${esc(brouillon)}</textarea>`;
   const sv = appli && cx.service(appli);
   const enAtt = S.v === 'chat' ? suivants.liste(S.conv) : [], att = enAtt.length ? `<div class="pj fat">${enAtt.length > 1 || suivants.enPause(S.conv) ? `<div class="fath"><span>${suivants.enPause(S.conv) ? L`File en pause : ${enAtt.length}` : L`En attente : ${enAtt.length}`}</span>${suivants.enPause(S.conv) && !occupe(S.conv) ? `<button data-a="filereprend">${L`Reprendre`}</button>` : ''}<button data-a="filevide">${L`Tout retirer`}</button></div>` : ''}${enAtt.map((e, i) => `<div class="piece"><b>${enAtt.length > 1 ? i + 1 + '. ' + esc(titreAtt(e)) : L`En attente : ${esc(titreAtt(e))}`}</b>${i ? `<button data-a="filepremier:${i}" aria-label="${L`Envoyer en premier`}" title="${L`Envoyer en premier`}">${ic('send')}</button>` : ''}<button data-a="filemodif:${i}" aria-label="${L`Modifier ce message`}" title="${L`Modifier ce message`}">${ic('pen')}</button><button data-a="sansrelance:${i}" aria-label="${L`Ne pas envoyer ce message`}" title="${L`Ne pas envoyer ce message`}">${ic('x')}</button></div>${prepaVue(e, i)}`).join('')}</div>` : '';
-  return `${planVu()}${carteAcc.vue()}${att}${sr.puce()}${surWeb && !limite() && !ch ? `<div class="pj"><div class="piece"><b>${L`Internet`}</b><button data-a="web" aria-label="${L`Ne pas chercher sur Internet`}">${ic('x')}</button></div></div>` : ''}${sv ? `<div class="pj"><div class="piece">${marque(sv)}<b>${esc(sv.n)}</b><button data-a="sansapp" aria-label="${L`Ne pas utiliser ${esc(sv.n)}`}">${ic('x')}</button></div></div>` : ''}${piece ? `<div class="pj"><div class="piece"><b>${esc(piece.nom)}</b><button data-a="oter" aria-label="${L`Retirer ${esc(piece.nom)}`}">${ic('x')}</button></div></div>` : ''}<div class="say${brouillon.trim() || piece || !micro ? ' ecrit' : ''}">${ch ? tailles.bord('message') + champ + `<div class="bas">` + plus + glb + `<span></span>` + ia + fin + '</div>' : plus + champ + fin}</div>`;
+  return `${planVu()}${carteAcc.vue()}${clesV.carte() || (carteAcc.nombre?.() ? '' : clesV.carteEnv(atl.projetId?.()))}${att}${sr.puce()}${surWeb && !limite() && !ch ? `<div class="pj"><div class="piece"><b>${L`Internet`}</b><button data-a="web" aria-label="${L`Ne pas chercher sur Internet`}">${ic('x')}</button></div></div>` : ''}${sv ? `<div class="pj"><div class="piece">${marque(sv)}<b>${esc(sv.n)}</b><button data-a="sansapp" aria-label="${L`Ne pas utiliser ${esc(sv.n)}`}">${ic('x')}</button></div></div>` : ''}${piece ? `<div class="pj"><div class="piece"><b>${esc(piece.nom)}</b><button data-a="oter" aria-label="${L`Retirer ${esc(piece.nom)}`}">${ic('x')}</button></div></div>` : ''}<div class="say${brouillon.trim() || piece || !micro ? ' ecrit' : ''}">${ch ? tailles.bord('message') + champ + `<div class="bas">` + plus + glb + `<span></span>` + ia + fin + '</div>' : plus + champ + fin}</div>`;
 };
 const depuis = t => { if (!t) return ''; const m = (Date.now() - t) / 6e4; return m < 1 ? L`À l’instant` : m < 60 ? L`${Math.floor(m)} min` : m < 1440 ? L`${Math.floor(m / 60)} h` : L`${Math.floor(m / 1440)} j`; };
 // Working Bob ne tient qu'à un réglage, S.theme : partout, l'apparence ; sur l'ordinateur, aussi le mode code (projets, éditeur, terminal). Les discussions et les IA restent les mêmes.
@@ -461,8 +469,8 @@ const planRecu = (c, g, op) => {
   const cur = l => etapesPlan(l).find(x => x[1] === 'c')?.[0] || '', av = g.pl || c.ms.findLast(x => !x.me && x !== g && x.pl)?.pl || [], l = avancer(av, op);
   if (cur(l) !== cur(g.pl) || !g.plt) g.plt = Date.now(); g.pl = l; majPlan(c);
 };
-const ETAPES = () => ({ liste: L`Regarde`, lu: L`Lit le fichier`, cherche: L`Cherche`, ecrit: L`Modifie`, retire: L`Supprime`, lance: L`Lance`, page: L`Essaie`, fil: L`Discussion :`, confie: L`Confie`, app: L`Utilise`, pense: '' });
-const ICO = { liste: 'projet', lu: 'doc', cherche: 'loupe', ecrit: 'pen', retire: 'x', lance: 'code', page: 'globe', fil: 'chat', confie: 'chat', app: 'cube', pense: 'ai' };
+const ETAPES = () => ({ liste: L`Regarde`, lu: L`Lit le fichier`, cherche: L`Cherche`, ecrit: L`Modifie`, retire: L`Supprime`, lance: L`Lance`, cle: L`Se sert d’une clé :`, page: L`Essaie`, fil: L`Discussion :`, confie: L`Confie`, app: L`Utilise`, pense: '' });
+const ICO = { liste: 'projet', lu: 'doc', cherche: 'loupe', ecrit: 'pen', retire: 'x', lance: 'code', cle: 'cadenas', page: 'globe', fil: 'chat', confie: 'chat', app: 'cube', pense: 'ai' };
 const etapesVues = (g, vif) => {
   if (!g.et?.length) return '';
   const m = S.at?.etapes, l = vif ? g.et.slice(-6) : m === 'rate' ? g.et.filter(x => x[2]) : g.et; if (!l.length) return '';
@@ -510,7 +518,7 @@ const bulle = (c, g, i) => {
   const ra = S.at || {}, difs = (g.gh || []).map(f => { const d = difVue(f.l, ra); return `<details class="dif"${ra.difouvert ? ' open' : ''}><summary>${ic('doc')}<b>${esc(f.p)}</b> <small>${f.n ? L`Nouveau` : f.r ? L`Retiré` : `<i class="dv">+${d.plus}</i> <i class="dr">−${d.moins}</i>`}</small>${part(f.r ? 0 : d.plus, f.n ? 0 : d.moins)}</summary>${d.h}</details>`; }).join('');
   // Un bouton pour tous les dossiers de l'ordinateur, un par projet GitHub.
   const pj = der && !busy() ? tousGh(c.gh) : [], att = pj.filter(p => Object.keys(p.ch || {}).length), enreg = att.length ? `<div class="enreg">${att.some(p => p.local) ? btn('atecrit', L`Écrire dans les fichiers`) : ''}${att.filter(p => !p.local).map(p => btn('ghenv' + (pj.length > 1 ? ':' + pj.indexOf(p) : ''), L`Enregistrer sur GitHub` + (pj.length > 1 ? ' · ' + esc(p.d.split('/').at(-1)) : ''))).join('')}${btn('relire', L`Passage par passage`, 'alt')}${btn('ghannule', L`Tout annuler`, 'alt')}</div>` : pj.some(p => p.local && p.av) ? `<div class="enreg">${btn('relire', L`Passage par passage`, 'alt')}${btn('atretour', L`Revenir en arrière`, 'alt')}</div>` : '';
-  return `${g.au?.rel && !g.e ? `<p class="soft rel">${L`${esc(g.au.rel)} ne répondait pas : ${esc(g.m)} a répondu.`}</p>` : ''}${g.lu?.length ? `<p class="soft">${L`Fichiers lus : ${g.lu.map(esc).join(', ')}`}</p>` : ''}${g.o?.length ? `<p class="soft">${g.o.map(esc).join(`<br>`)}</p>` : ''}${g.r ? `<p class="soft">${L`Recherche : « ${esc(g.r.q)} »`}</p>` : ''}${etapesVues(g)}<div class="ai${g.e ? ' err' : ''}">${renvois(mdFini(g.t), g.r?.s)}</div>${marque}${FI.vue(g)}${photosDe(g)}${g.fic ? fichiersVus(g.fic, i) : ''}${g.lot ? conc.carte(g) : ''}${g.ag ? atl.ctx?.agents.vue(g, i) || '' : ''}${difs ? `<div class="difs">${difs}</div>` : ''}${essaisVus(g, der)}${g.r?.s ? `<div class="srcs" aria-label="${L`Sources`}">${g.r.s.map((x, i) => `<a href="${esc(x.u)}" target="_blank" rel="noopener noreferrer" title="${esc(x.t || '')}"><b>${i + 1}</b>${esc(x.h)}</a>`).join('')}</div>` : ''}${code ? apercu(c, g.v) : ''}${code ? `<details class="dif"><summary>${L`Voir le code`}</summary><pre>${esc(code.h)}</pre></details>` : ''}<div class="tools${!g.e ? ' gestes' : ''}">${!g.e ? sr.gestes(c, g, i) + (atl ? atl.ctx.skills.vueReponse(g, i) : '') : ''}${g.e ? der ? `<button data-a="refaire">${L`Réessayer`}</button>` : '' : coupee && der ? `<button data-a="continuer">${L`Continuer`}</button><button data-a="refaire">${L`Réessayer`}</button>` : code ? `<button data-a="grand:${g.v}">${ic('big')}${L`Agrandir`}</button><button data-a="garder:${g.v}">${ic('down')}${L`Télécharger`}</button>${plus}` : plus}${autoVue(c, g)}${consoVue(c, g)}</div>${sr.origine(c, i)}${enreg}${der && !busy() && !g.e && c.ms[i - 1]?.plan === 1 ? relais.plan(g) : ''}${g.tr?.length ? cls.travaux(c, g, i) : ''}${der && !busy() ? allegee(g) : ''}`;
+  return `${g.au?.rel && !g.e ? `<p class="soft rel">${L`${esc(g.au.rel)} ne répondait pas : ${esc(g.m)} a répondu.`}</p>` : ''}${g.lu?.length ? `<p class="soft">${L`Fichiers lus : ${g.lu.map(esc).join(', ')}`}</p>` : ''}${g.o?.length ? `<p class="soft">${g.o.map(esc).join(`<br>`)}</p>` : ''}${g.r ? `<p class="soft">${L`Recherche : « ${esc(g.r.q)} »`}</p>` : ''}${etapesVues(g)}<div class="ai${g.e ? ' err' : ''}">${renvois(mdFini(g.t), g.r?.s)}</div>${marque}${FI.vue(g)}${photosDe(g)}${g.fic ? fichiersVus(g.fic, i) : ''}${g.lot ? conc.carte(g) : ''}${g.ag ? atl.ctx?.agents.vue(g, i) || '' : ''}${g.rl?.length ? proposees(g, i, der && !busy()) : ''}${difs ? `<div class="difs">${difs}</div>` : ''}${essaisVus(g, der)}${g.r?.s ? `<div class="srcs" aria-label="${L`Sources`}">${g.r.s.map((x, i) => `<a href="${esc(x.u)}" target="_blank" rel="noopener noreferrer" title="${esc(x.t || '')}"><b>${i + 1}</b>${esc(x.h)}</a>`).join('')}</div>` : ''}${code ? apercu(c, g.v) : ''}${code ? `<details class="dif"><summary>${L`Voir le code`}</summary><pre>${esc(code.h)}</pre></details>` : ''}<div class="tools${!g.e ? ' gestes' : ''}">${!g.e ? sr.gestes(c, g, i) + (atl ? atl.ctx.skills.vueReponse(g, i) : '') : ''}${g.e ? der ? `<button data-a="refaire">${L`Réessayer`}</button>` : '' : coupee && der ? `<button data-a="continuer">${L`Continuer`}</button><button data-a="refaire">${L`Réessayer`}</button>` : code ? `<button data-a="grand:${g.v}">${ic('big')}${L`Agrandir`}</button><button data-a="garder:${g.v}">${ic('down')}${L`Télécharger`}</button>${plus}` : plus}${autoVue(c, g)}${consoVue(c, g)}</div>${sr.origine(c, i)}${enreg}${der && !busy() && !g.e && c.ms[i - 1]?.plan === 1 ? relais.plan(g) : ''}${g.tr?.length ? cls.travaux(c, g, i) : ''}${der && !busy() ? allegee(g) : ''}`;
 };
 /** Ce que « Plus… » propose sous la dernière réponse : [action, texte]. */
 const autres = (c, g, i) => i !== c.ms.length - 1 || busy() ? [] : [
@@ -528,12 +536,10 @@ const allegee = g => {
 };
 
 // ---------- Écrans ----------
-const LOGOS = { gmail: 'gmail.svg', gagenda: 'gagenda.svg', gdrive: 'gdrive.svg', google: 'google.svg', microsoft: 'microsoft.svg', apple: 'apple.svg', outlook: 'outlook.svg', oagenda: 'outlook.svg', notion: 'notion.svg', clickup: 'clickup.svg', linear: 'linear.svg', fireflies: 'fireflies.webp', wix: 'wix.svg', github: 'github.svg', paypal: 'paypal.svg', hf: 'hf.svg' };
-const marque = x => LOGOS[x.id] ? `<i class="pic lg" aria-hidden="true"><img src="img/apps/${LOGOS[x.id]}" alt=""></i>` : `<i class="pic" aria-hidden="true">${esc(x.n[0].toUpperCase())}</i>`;
-// Google et Microsoft : une ligne par compte, tant qu'il reste une application à relier.
-const compteLigne = t => cx.liste().some(x => x.type === t && !cx.relie(x.id)) ? `<button class="item" data-a="fourn:${t}">${marque({ id: t })}<span><b>${cx.COMPTES[t].n}</b><span class="soft">${cx.COMPTES[t].d}</span></span>${fl}</button>` : '';
-const comptes = f => Object.keys(cx.COMPTES).filter(f).map(compteLigne).join('');
-const services = z => z.map(x => `<button class="item" data-a="app:${x.id}">${marque(x)}<span><b>${esc(x.n)}</b><span class="soft">${esc(x.d)}</span></span>${fl}</button>`).join('');
+const LOGOS = { gmail: 'gmail.svg', gagenda: 'gagenda.svg', gdrive: 'gdrive.svg', google: 'google.svg', microsoft: 'microsoft.svg', apple: 'apple.svg', outlook: 'outlook.svg', oagenda: 'outlook.svg', notion: 'notion.svg', clickup: 'clickup.svg', linear: 'linear.svg', fireflies: 'fireflies.webp', wix: 'wix.svg', github: 'github.svg', paypal: 'paypal.svg', hf: 'hf.svg', ...Object.fromEntries(APPS_CAT.filter(x => x.lo).map(x => [x.id, x.id + '.svg'])) };
+const marque = x => LOGOS[x.id] ? `<i class="pic lg" aria-hidden="true"><img src="img/apps/${LOGOS[x.id]}" alt=""></i>` : `<i class="pic le" style="--le:${x.n.charCodeAt(0) * 47 % 360}" aria-hidden="true">${esc(x.n[0].toUpperCase())}</i>`;
+/** Bob propose de relier l'application qu'il faut pour la demande (outils-apps.js). Une fois reliée, la personne reprend d'un geste. */
+const proposees = (g, i, der) => (g.rl || []).map(id => cx.service(id)).filter(Boolean).map(s => { const r = cx.relie(s.id); return !der && !r ? '' : `<div class="aprop">${marque(s)}<span><b>${r ? L`${esc(s.n)} est reliée` : L`Relier ${esc(s.n)} ?`}</b><small>${r ? L`Bob peut reprendre votre demande.` : L`Il faut cette application pour votre demande.`}</small></span><div>${r ? der ? btn('apreprise', L`Reprendre`) : '' : btn('approp:' + s.id, L`Relier`) + btn(`appas:${i}:${s.id}`, L`Pas maintenant`, 'alt')}</div></div>`; }).join('');
 // Le compte se demande plus tard, au moment d'une fonction qui l'exige (RESERVE). La page de connexion
 // ne s'impose au démarrage que si le compte est obligatoire (COMPTE_OBLIGATOIRE).
 const porte = () => cpt.pret() && !cpt.connecte() && cpt.oblige;
@@ -566,11 +572,7 @@ const V = {
   agents: () => pagA ? pagA.vue() : ouverture(),
   usage: () => R.usage(),   // sa propre page ; les paramètres ont la même rubrique
   prs: () => sgh.page('prs', (pc() ? ouvreur() : '') + retourP()), tickets: () => sgh.page('tickets', (pc() ? ouvreur() : '') + retourP()),
-  cx() {
-    if (limite()) return ferme('cx');
-    const l = cx.liste(), c = comptes(cx.identifiant), r = l.filter(x => cx.relie(x.id)), a = l.filter(x => !x.type && !cx.relie(x.id));
-    return page(`<h1>${L`Applications`}</h1>${r.length ? `<h2>${L`Reliées`}</h2>` + services(r) : ''}${c ? `<h2>${L`Mails, agenda et fichiers`}</h2>` + c : ''}${a.length ? `<h2>${L`Autres applications`}</h2>` + services(a) : ''}`, btn('appurl', L`Ajouter une autre application`));
-  },
+  cx: () => limite() ? ferme('cx') : pagX ? pagX.vue() : ouverture(),
   mem() {
     const l = S.mem.filter(x => x.who === S.cur), g = (z, t) => z.length ? `<h2>${esc(t)}</h2>${z.map(x => ligne('mem:' + x.id, x.t)).join('')}` : '';
     return page(`<h1>${L`Souvenirs`}</h1>${tog('memOn', S.memOn, L`Utiliser mes souvenirs`, L`Restent sur cet appareil`)}${g(l.filter(x => !x.p && !x.cl), L`Pour toutes les discussions`)}${(S.cls || []).filter(k => k.who === S.cur).map(k => g(l.filter(x => x.cl === k.u), L`Classeur : ${k.n}`)).join('')}${S.chats.filter(c => c.a === 'code').map(c => g(l.filter(x => x.p === c.id), L`Discussion : ${c.t}`)).join('')}`, btn('mem:0', L`Ajouter un souvenir`));
@@ -644,7 +646,7 @@ const habiller = a => {
 themes.suivre(() => { if (dedans() && S.at?.jeu === 'sys') draw(1); });
 let quitte = 'home';                             // écran retrouvé en fermant les paramètres de Working Bob
 // Un message écrit mais pas encore envoyé revient après un rechargement, dans sa discussion (`S.br`, gardé avec la vue de cet onglet).
-let brVu = false; const lieuBr = () => S.v === 'chat' ? S.conv : 0, noterBr = () => { if (brouillon.trim()) S.br = { c: lieuBr(), t: brouillon.slice(0, 20000) }; else delete S.br; };
+let brVu = false; const lieuBr = () => S.v === 'chat' ? S.conv : 0, noterBr = () => { if (brouillon.trim() && !clesV.contient(brouillon)) S.br = { c: lieuBr(), t: brouillon.slice(0, 20000) }; else delete S.br; };
 const draw = garde => {
   if (S.v !== 'cnx') { if (!brVu && S.br?.c === lieuBr()) { brVu = true; if (!brouillon) brouillon = S.br.t; } else if (brVu || !S.br || brouillon.trim()) noterBr(); }
   if (!enRg() && S.v !== 'cnx') quitte = S.v;
@@ -667,7 +669,7 @@ const draw = garde => {
   // L'option choisie reste visible quand la rangée dépasse de l'écran.
   for (const b of document.querySelectorAll('.seg [aria-pressed=true]')) { const s = b.parentNode, d = b.offsetLeft - s.offsetLeft; if (d + b.offsetWidth > s.clientWidth) s.scrollLeft = d + b.offsetWidth - s.clientWidth; }
   for (const e of document.querySelectorAll('.seg')) debord(e);
-  carteAcc.placer(); tailles.appliquer(); fit(); FN.placer(); barreH.peindre(); vx?.placer(); o.rep?.placer();
+  carteAcc.placer(); clesV.placer(atl.projetId?.()); tailles.appliquer(); fit(); FN.placer(); barreH.peindre(); vx?.placer(); o.rep?.placer();
   const log = $('#log'), k = log && conv()?.ms.length && [...log.querySelectorAll('.wrap')].at(-1);
   if (k) espace();
   basLog.disconnect(); if (log) basLog.observe(log);
@@ -698,7 +700,7 @@ const toast = (t, f, nom, i) => {
   if (typeof f === 'string') { i = f; f = null; } else if (f && !nom && !i) i = 'ok';   // ce qui peut s'annuler vient d'être fait
   nom ||= L`Annuler`;
   const e = $('#toast'); clearTimeout(tt); e.textContent = t; e.dataset.i = i || ''; if (i) e.insertAdjacentHTML('afterbegin', ic(i));
-  if (f) { const b = document.createElement('button'); b.textContent = nom; b.setAttribute('aria-keyshortcuts', 'Control+Z'); b.onclick = () => { f(); e.hidden = true; }; e.append(b); }
+  if (f) { const b = document.createElement('button'); b.textContent = nom; if (nom === L`Annuler`) b.setAttribute('aria-keyshortcuts', 'Control+Z'); b.onclick = () => { f(); e.hidden = true; }; e.append(b); }
   e.hidden = false; tt = setTimeout(() => e.hidden = true, f ? 10000 : 6000);   // le temps de lire et d'annuler
 };
 /** Un avis qui arrive tout seul (une IA a fini ailleurs) : il n'efface pas un « Annuler » encore possible, il s'écrit à côté. Un message né d'un geste de la personne, lui, remplace le précédent. */
@@ -709,7 +711,7 @@ const avisSeul = t => {
 // « Annuler » au clavier, tout de suite : Ctrl + Z, ou Tab, qui y va en premier. Une zone où l'on écrit garde son propre Ctrl + Z.
 document.addEventListener('keydown', e => {
   const b = $('#toast:not([hidden]) button'), c = e.target; if (!b || D.open || e.altKey) return;
-  if (e.key.toLowerCase() === 'z' && (e.ctrlKey || e.metaKey) && !e.shiftKey && !(c.matches?.('input,textarea,[contenteditable]') && (c.value ?? c.textContent))) { e.preventDefault(); b.click(); }
+  if (b.hasAttribute('aria-keyshortcuts') && e.key.toLowerCase() === 'z' && (e.ctrlKey || e.metaKey) && !e.shiftKey && !(c.matches?.('input,textarea,[contenteditable]') && (c.value ?? c.textContent))) { e.preventDefault(); b.click(); }
   else if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.metaKey && c !== b && !b.dataset.vu) { e.preventDefault(); b.dataset.vu = 1; b.focus(); }
 }, true);
 // Le message descend de la barre du haut et rien ne bouge (style.css).
@@ -817,29 +819,39 @@ const reglesPc = c => c.rg || c.par || vivant(c) ? { regles: c.rg || null, ...c.
 /** Projet confié à une IA branchée : elle ouvre les fichiers elle-même, et chaque geste se voit. */
 const agir = async (c, g, d, liste, base, cite = '') => {
   const loc = c.gh.local, etape = (k, x) => { if (/^(ecrit|retire)$/.test(k)) delete g.es; (g.et ||= []).push([k, String(x).slice(0, 200)]); base.dire(k, x); }, libre = !d.de && !d.plan && !c.lot?.seul, confie = FI.peut(c, d); let e0;   // la demande d’une autre discussion n’écrit jamais toute seule, ni une IA parmi plusieurs sans copie à elle
-  const outilsDe = async (p, nom) => { const l = p.local, depot = l ? dossier : github, ici = l; const e = await depot.etat(p, base.signal); if (!nom) e0 = e; return outilsCode({ depot, gh: p, e, direct: l && libre && atl.direct(ici, c), lancer: l && !c.lot?.seul && (x => atl.lancer(x, 1, ici, c.id, base.signal, libre ? atl.niveau(ici, c) : 'demande', reglesPc(c))), chercher: l && (x => atl.chercher(x, ici)), ecrit: async f => { await atl.rafraichir(); if (l && atl.ouvertIci(l)) atl.vif(f); }, etape: (k, x) => etape(k, nom ? `@${nom} ${x}` : x) }); };
+  const outilsDe = async (p, nom) => { const l = p.local, depot = l ? dossier : github, ici = l; const e = await depot.etat(p, base.signal); if (!nom) e0 = e; return outilsCode({ depot, gh: p, e, direct: l && libre && atl.direct(ici, c), lancer: l && !c.lot?.seul && ((x, cles) => atl.lancer(x, 1, ici, c.id, base.signal, libre ? atl.niveau(ici, c) : 'demande', reglesPc(c), cles)), chercher: l && (x => atl.chercher(x, ici)), ecrit: async f => { await atl.rafraichir(); if (l && atl.ouvertIci(l)) atl.vif(f); }, etape: (k, x) => etape(k, nom ? `@${nom} ${x}` : x) }); };
   const permis = d.plan ? l => l.filter(x => /^(lister|lire|chercher)$/.test(x.nom)) : l => l.filter(x => !interdit(c.rg, x.nom)), etapesIa = !d.plan && !d.de && !c.prepa;
   const autres = []; for (const [nom, p] of surnoms(c.gh)) autres.push({ nom, t: await outilsDe(p, nom) });
   const seul = await outilsDe(c.gh), t = autres.length ? reunir(seul, autres) : seul, plus = libre && atl.outils ? atl.outils.outilsIa(etape, c.id) : null, fil = relais.visibles(c, base.modele).length ? relais.outil(c, base.modele, etape) : null;
+  const clefs = libre ? await clesIa({ ou: loc ? { id: loc } : { d: c.gh.d }, acces: atl.niveau(loc, c), muet: !!c.prepa, etape, signal: base.signal }) : null; if (clefs) liste[0].content += '\n\n' + clefs.dit;
   const sup0 = await atl.ctx.outils(c, c.gh, loc ? dossier : github, e0, etape, base.signal, { t: d.t, prises: g.sk, lue: x => { if (!g.sk?.some(y => y.k === x.cle)) (g.sk ||= []).push({ k: x.cle, n: x.nom, a: 2 }); } }), ref = cls.outils(c, etape); if (sup0) liste[0].content += sup0.dit; if (ref) liste[0].content += ref.dit;
   const sup = sup0 && ref ? { outils: [...sup0.outils, ...ref.outils], sait: n => sup0.sait(n) || ref.sait(n), executer: (n, q) => (ref.sait(n) ? ref : sup0).executer(n, q) } : sup0 || ref;
   if (autres.length) liste[0].content += '\n\n' + DIT_DEPOTS(surnoms(c.gh));
-  const quoi = (n, q) => [{ lister: 'liste', lire: 'lu', chercher: 'cherche', chercher_sens: 'cherche', relations: 'cherche', documentation: 'cherche', competence: 'lu', classeur_fichier: 'lu', lancer: 'lance', confier: 'confie' }[n] || (/^(page|appareil)_/.test(n) ? 'page' : /^discussion/.test(n) ? 'fil' : 'ecrit'), (n === 'confier' ? (Array.isArray(q.travaux) ? q.travaux : []).map(x => x?.titre).join(', ') : String(q.chemin || q.commande || q.texte || q.adresse || n)).slice(0, 200)];
+  const apps = !d.de && !limite() ? appsIa({ c, g, d, etape, signal: base.signal, lit: !!(d.plan || c.prepa) }) : null;
+  const quoi = (n, q) => [{ applications: 'app', application_utiliser: 'app', application_proposer: 'app', lister: 'liste', lire: 'lu', chercher: 'cherche', chercher_sens: 'cherche', relations: 'cherche', documentation: 'cherche', competence: 'lu', classeur_fichier: 'lu', lancer: 'lance', confier: 'confie' }[n] || (/^(page|appareil)_/.test(n) ? 'page' : /^discussion/.test(n) ? 'fil' : 'ecrit'), (n === 'confier' ? (Array.isArray(q.travaux) ? q.travaux : []).map(x => x?.titre).join(', ') : String(q.chemin || q.commande || q.texte || q.adresse || n)).slice(0, 200)];
   /** Une étape qui échoue le garde écrit : la personne peut ne voir que celles-là. */
   const executer = async (n, q) => {
     const a = g.et?.length || 0, rate = () => { const e = g.et?.length > a ? g.et.at(-1) : null; if (e) e[2] = 1; else (g.et ||= []).push([...quoi(n, q), 1]); };
     if (n === OUTIL_ETAPES.nom && etapesIa) { planRecu(c, g, ['tout', q.etapes]); return 'Shown to the person.'; }
+    if (apps?.sait(n)) return lans.etape(c, ...quoi(n, q), () => apps.executer(n, q), { lit: n === 'applications' });
     if (d.plan && !/^(lister|lire|chercher|relations|documentation|competence|classeur|discussion)/.test(n)) return 'Read-only mode: nothing can be changed or run now.';
     if (n === 'confier') { if (!confie) return 'Other discussions cannot be opened from here.'; etape('confie', quoi(n, q)[1]); return lans.etape(c, ...quoi(n, q), e => FI.confier(c, g, q, { signal: base.signal, etape: e })); }
     if (interdit(c.rg, n)) { rate(); return 'The person set this agent to never do this: refused by the app. Do not try another way.'; }
-    try { const r = await lans.etape(c, ...quoi(n, q), () => fil && /^discussion/.test(n) ? fil(n, q) : sup?.sait(n) ? sup.executer(n, q) : plus?.sait(n) ? plus.executer(n, q) : t.executer(n, q), { lit: /^(lister|lire|chercher|relations|documentation|competence|classeur|page_lire|page_photo)/.test(n) }); if (r?.im) garderPhoto(g, r); if (n === 'lancer' && /^(Warning.*\n)?Exit code (?!0\n)/.test(r)) rate(); if (n === 'lancer') noterEssais(g, q.commande, r); return r; } catch (e) { if (e.name !== 'AbortError') rate(); throw e; } finally { base.songe(); }
+    try { const r = await lans.etape(c, ...quoi(n, q), () => fil && /^discussion/.test(n) ? fil(n, q) : clefs?.sait(n) ? clefs.executer(n, q) : sup?.sait(n) ? sup.executer(n, q) : plus?.sait(n) ? plus.executer(n, q) : t.executer(n, q), { lit: /^(lister|lire|chercher|relations|documentation|competence|classeur|page_lire|page_photo|cles_liste)/.test(n) }); if (r?.im) garderPhoto(g, r); if (n === 'lancer' && /^(Warning.*\n)?Exit code (?!0\n)/.test(r)) rate(); if (n === 'lancer') noterEssais(g, q.commande, r); return r; } catch (e) { if (e.name !== 'AbortError') rate(); throw e; } finally { base.songe(); }
   };
   liste[0].content += await regles(c, loc ? dossier : github, e0, base.signal) + ditRegles(c.rg, c.inc);
   liste[0].content += '\n\n' + (d.plan ? ditPlan(d) : L`Des outils permettent de lire et de modifier le dépôt ${c.gh.d}.`);
   liste.at(-1).content = ouvert(c) + (d.d ? `${L`Document « ${d.f} » :`}\n${d.d}\n\n` : '') + texteDe(d) + (liste.at(-1).note || '') + cite;
   const avant = tousGh(c.gh).map(p => [p, { ...p.ch }]);
-  try { return await moteur.repondre({ ...base, messages: liste, max: 60000, outils: [...permis(t.outils), ...sup?.outils || [], ...(plus?.outils || []).filter(x => !interdit(c.rg, x.nom)), ...fil ? OUTILS_FILS : [], ...confie ? [FI.outil] : [], ...etapesIa ? [OUTIL_ETAPES] : []], executer }); }
+  try { return await moteur.repondre({ ...base, messages: liste, max: 60000, outils: [...permis(t.outils), ...sup?.outils || [], ...(plus?.outils || []).filter(x => !interdit(c.rg, x.nom)), ...(clefs?.outils || []).filter(x => !interdit(c.rg, x.nom)), ...fil ? OUTILS_FILS : [], ...confie ? [FI.outil] : [], ...apps ? apps.outils : [], ...etapesIa ? [OUTIL_ETAPES] : []], executer }); }
   finally { const l = await t.bilan().catch(() => []); if (l.length) { g.gh = l; g.q = d.t.slice(0, 100); if (loc && libre && atl.direct(loc, c)) g.fait = 1; } else for (const [p, ch] of avant) if (!Object.keys(p.ch).length) p.ch = ch; }
+};
+/** Sans dépôt, une IA à clé se sert aussi des applications reliées et des clés de cette discussion, comme Claude et ChatGPT. Les autres répondent sans outil. */
+const reponseLibre = async (c, g, d, liste, base) => {
+  if (!base.modele.pro || d.de || c.gh) return moteur.repondre({ ...base, messages: liste });
+  const etape = (k, t) => { (g.et ||= []).push([k, t]); base.dire(k, t); }, a = appsIa({ c, g, d, signal: base.signal, lit: !!(d.plan || c.prepa), etape }), k = d.plan ? null : await clesIa({ ou: { fil: String(c.id) }, acces: atl.niveau('', c), muet: !!c.prepa, signal: base.signal, etape });
+  if (k) liste[0].content += '\n\n' + k.dit;
+  return moteur.repondre({ ...base, messages: liste, outils: [...a.outils, ...k?.outils || []].filter(x => !interdit(c.rg, x.nom)), executer: (n, q) => interdit(c.rg, n) ? 'The person set this agent to never do this: refused by the app. Do not try another way.' : k?.sait(n) ? k.executer(n, q) : a.executer(n, q) });
 };
 /** Range les fichiers écrits par l'IA dans les modifications en attente. Rien ne part sur GitHub ici. */
 const rangerProjet = async (c, g, e, coupes, arrete) => {
@@ -931,8 +943,8 @@ const NOMS = { destinataire: L`À`, objet: L`Objet`, texte: L`Texte`, titre: L`T
 let tourAccord = Promise.resolve();   // deux agents ne posent pas leur question en même temps : la seconde attendrait une fenêtre déjà remplacée
 const demander = (sv, o, args, id) => tourAccord = tourAccord.then(() => attendre(new Promise(ok => {
   const v = x => typeof x === 'string' ? /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(x) ? new Date(x).toLocaleString(REGION, { dateStyle: 'full', timeStyle: 'short' }) : x : JSON.stringify(x, null, 1);
-  dlg(`<h1 id="dt">${esc(o.titre)} ?</h1><p class="soft">${esc(sv.n)}</p><div class="details">${Object.entries(args).filter(([, x]) => x !== '' && x != null).map(([k, x]) => `<p><b>${esc(NOMS[k] || k)}</b><span>${esc(v(x))}</span></p>`).join('')}</div>${btn('accorder', L`Valider`)}${btn('shut', L`Refuser`, 'alt')}`);
-  accord = r => { accord = null; ok(r); };
+  dlg(`<h1 id="dt">${esc(o.titre)} ?</h1><p class="soft">${esc(sv.n)}</p>${o.change ? `<p class="clprog">${L`Cet outil a changé depuis la dernière fois.`}</p>` : o.neuf ? `<p class="clprog">${L`Nouvel outil : ${esc(sv.n)} ne le proposait pas avant.`}</p>` : ''}<div class="details">${Object.entries(args).filter(([, x]) => x !== '' && x != null).map(([k, x]) => `<p><b>${esc(NOMS[k] || k)}</b><span>${esc(v(x))}</span></p>`).join('')}</div>${o.toujours ? `<label class="touj"><input type="checkbox" id="touj"> ${L`Toujours autoriser cet outil`}</label>` : ''}${btn('accorder', L`Valider`)}${btn('shut', L`Refuser`, 'alt')}`);
+  const z = $('#touj'); accord = r => { accord = null; if (r) { cx.accepterOutil(sv, o, !!z?.checked); o.neuf = o.change = false; if (z?.checked) o.lecture = true; } ok(r); };
 }), id));
 const consulter = async (c, g, sv, liste, base) => {
   const outils = await cx.outils(sv, c.ms.at(-2).t, 8, base.signal), { dire } = base;
@@ -973,7 +985,7 @@ const consulter = async (c, g, sv, liste, base) => {
 };
 /** La demande qui reprend une réponse arrêtée (bouton « Continuer »). */
 const SUITE = () => L`Continuer la réponse là où elle s’est arrêtée.`;
-const outilsDeBob = outilsBob({ atl: () => atl, cls: { outils: (...a) => cls.outils(...a) }, cx, relais: () => relais, filles: () => FI, lans: () => lans, demander: (...a) => demander(...a) });
+const outilsDeBob = outilsBob({ atl: () => atl, cls: { outils: (...a) => cls.outils(...a) }, cx, relais: () => relais, filles: () => FI, lans: () => lans, apps: q => limite() ? null : appsIa(q), demander: (...a) => demander(...a), regles: c => reglesPc(c) });
 /** Claude Code ou Codex de la personne répond : il garde sa propre mémoire de la discussion, seule la nouvelle demande part. Ses outils de Working Bob sont ceux d'une IA à clé (outils-bob.js). */
 const parCli = async (c, g, x, liste, base, sv) => {
   const d = c.ms.at(-2), neuf = !c.cli?.[x.cli];
@@ -1191,7 +1203,7 @@ const reponse = async (c, extra = '', plus = false, secours = '', rel = null) =>
     };
     r.effort = base.effort;
     if (x.pro && !base.permis()) throw new Error('budget');
-    g.t = x.cli ? await parCli(c, g, x, liste, base, sv) : sv ? await consulter(c, g, sv, liste, base) : c.gh && x.pro ? await agir(c, g, d, liste, base, cite) : await moteur.repondre({ ...base, messages: liste });
+    g.t = x.cli ? await parCli(c, g, x, liste, base, sv) : sv ? await consulter(c, g, sv, liste, base) : c.gh && x.pro ? await agir(c, g, d, liste, base, cite) : await reponseLibre(c, g, d, liste, base);
     if (projet && !d.plan && !interdit(c.rg, 'ecrire')) { await rangerProjet(c, g, projet.e, projet.coupes, s.signal.aborted); if (c.gh.local && atl.direct(c.gh.local, c) && !d.de && !c.lot?.seul && g.gh) { await dossier.ecrire(c.gh, c.gh.ch); c.gh.ch = {}; g.fait = 1; await atl.rafraichir(); } }
     if (d.plan === 1) { const z = questionsDe(g.t); if (z.q.length) { g.t = z.t; g.qs = z.q; } }
     if (d.plan === 'r') { const z = travauxDe(g.t, cls.noms(c)); if (z.l.length) { g.t = z.t; g.tr = z.l; } }
@@ -1604,6 +1616,8 @@ const X = {
   },
   voirim(k) { const x = images.get(k); if (x) dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Image prise par Bob`}</h1></div><img class="phg" src="${x.url}" alt="">`, 'grandd'); },
   send(inverse) {
+    // Une clé collée dans le message : la personne choisit avant que quoi que ce soit parte.
+    if (clesV.retenir(brouillon, () => X.send(inverse))) return;
     const t = brouillon.trim(), ag = !piece && t && atl.ctx?.agents.direct(t); if (ag) { brouillon = ''; const z = $('#say'); if (z) { z.value = ''; z.style.height = ''; } return ag(); }
     const rel = inverse ? relance() === 'stop' ? '' : 'stop' : relance();
     if ((t || piece) && relance() !== 'non' && S.v === 'chat' && occupe(S.conv)) { if (lecture) { partira = true; return fixe(L`Lecture en cours. Le message partira ensuite.`); } if (suivants.liste(S.conv).length >= MAX_ATTENTE) return toast(L`La file d’attente est pleine : ${MAX_ATTENTE} messages.`); suivants.ajouter(S.conv, { t, p: piece, rp: sr.prendre(conv()) }, rel === 'stop'); brouillon = ''; piece = null; if (rel === 'stop') { suivants.reprendre(S.conv); devance = S.conv; X.stop(); } else { if (suivants.liste(S.conv).length === 1) toast(L`Message en attente : il partira quand Bob aura fini.`); preparerFile(conv()); } draw(1); const z = $('#say'); if (z) { z.value = ''; z.style.height = ''; } return; }
@@ -1674,7 +1688,7 @@ const X = {
 const peindreConso = () => { if ((S.v === 'usage' || S.v === 'rg' && S.rg === 'usage') && !D.open) draw(1); else { const b = document.querySelector('nav.side .bas0 [data-a="go:usage"]'), [d, t] = usageVu(); if (b) { b.innerHTML = d; b.title = t; } } };
 const releverDehors = (demander, doux) => dehors.lire({ a: S.at || {}, cmd: atl.cmdCli, qui: S.cur, force: !doux, demander }, () => peindreConso()).catch(e => console.error(e));
 const VB = voixDeBob({ S: () => S, cle: k => pro.acces(S.cur, k)?.cle, toast: (...a) => toast(...a) });
-const R = reglages({ voixBob: VB, hush, releverDehors, voixModeles: VOIX_M, voixM, voixLa, chauffer: () => chauffer(), alleger, moteurDic, enligne: ENLIGNE, enregistre, parakeet, perro: () => perroRecu, perroFin: () => { perroquet?.terminate(); perroquet = null; perroRecu = 0; }, PARAKEET, pic, prets: () => prets(), X: () => X, nomIA: () => enAuto() ? L`Auto` : mod()?.n, relieGh: () => cx.relie('github'), quitter: () => go(V[quitte] && (quitte !== 'chat' || conv()) ? quitte : 'home'), parOu, relieIa: f => !!pro.acces(S.cur, f), atelier: () => atl, synchro, copier, S: () => S, moi: () => me(), page, btn, ligne, tog, seg, ic, esc, dlg, shut, fermerBtn, draw, toast, rond, bob, cpt, A, Reco, enregistre, garder: () => save(), sauver, nid, aller: v => { shut(); go(v); }, occupe: () => busy(), occupeFil: id => occupe(id), autoPrend, installes: () => tous().filter(x => have.has(x.id)) });
+const R = reglages({ clesV: () => clesV, voixBob: VB, hush, releverDehors, voixModeles: VOIX_M, voixM, voixLa, chauffer: () => chauffer(), alleger, moteurDic, enligne: ENLIGNE, enregistre, parakeet, perro: () => perroRecu, perroFin: () => { perroquet?.terminate(); perroquet = null; perroRecu = 0; }, PARAKEET, pic, prets: () => prets(), X: () => X, nomIA: () => enAuto() ? L`Auto` : mod()?.n, relieGh: () => cx.relie('github'), quitter: () => go(V[quitte] && (quitte !== 'chat' || conv()) ? quitte : 'home'), parOu, relieIa: f => !!pro.acces(S.cur, f), atelier: () => atl, synchro, copier, S: () => S, moi: () => me(), page, btn, ligne, tog, seg, ic, esc, dlg, shut, fermerBtn, draw, toast, rond, bob, cpt, A, Reco, enregistre, garder: () => save(), sauver, nid, aller: v => { shut(); go(v); }, occupe: () => busy(), occupeFil: id => occupe(id), autoPrend, installes: () => tous().filter(x => have.has(x.id)) });
 Object.assign(V, R.V); Object.assign(X, R.X);
 // Les actions de chaque sujet sont dans leur fichier (actions-*.js). Elles reçoivent `o`, les fonctions d'ici,
 // et `E`, les variables d'ici qui changent.
@@ -1723,9 +1737,17 @@ tuiles = tuilesWb(o, E, { choisie, signe: signeBr, ia: c => { const k = iaDe(c);
 sr = sousReponse(o, E, tuiles); Object.assign(X, sr.actions);
 conc = concoursWb(o, E, { nid, pic, md, difs: l => difVue(l, S.at || {}), cout: g => g.u?.d ? pro.argent(g.u.d) : '', reponse: c => reponse(c), joindre: g => { if (piece) { joindreA(g, piece, { serveur: 1, cli: 1 }); piece = null; } return g; }, copie: (p, n) => atl.copieSeule(p, n), vider: () => atl.vider(), libre: () => atl.libre(), montrer: l => tuiles.montrer(l) });
 Object.assign(X, tuiles.actions, conc.actions, reprendreWb(o, E));
+appsIa = outilsApps({ cx, demander: (...a) => demander(...a) });
+pagX = pageApplications(o, E, { ouvreur: () => pc() ? ouvreur() : '', marque, lit: () => mod()?.serveur ? L`Ce que l’IA y lit est envoyé à ${chez(mod())}.` : L`Ce que l’IA y lit reste sur cet appareil.` }); Object.assign(X, pagX.actions, {
+  approp(id) { ranger('thanksbob-relie', String(S.conv), sessionStorage); X.app(id); },
+  appas(i, id) { const g = conv()?.ms[i]; if (g?.rl) { g.rl = g.rl.filter(x => x !== id); draw(1); } },
+  apreprise() { post(L`C’est relié : continue.`); },
+});
 carteAcc = cartesAccord({ pont: dossier.pont, ici: () => S.v === 'chat' ? S.conv : 0, ou: id => S.chats.some(c => c.id === id), ouvert: () => D.open, draw: () => draw(1), attendre, avertir: fil => { if (S.nrep && !vivant(S.chats.find(c => c.id === fil))) avertir(L`Bob attend votre accord`); }, mac: /Mac/.test(navigator.platform) }); o.carte = carteAcc.recu;
+clesV = o.cles = clesWb(o, E); o.avertir = avertir; Object.assign(X, clesV.actions);
 lans = o.lans = lancementsWB(o, E, { seul: !!SEUL, ailleurs: ailleursVif, choisie, copie: (p, n, b) => atl.copieSeule(p, n, b),
   /** La demande d'un agent part. À l'écran, comme un message de la personne ; en arrière-plan, sans rien toucher de ce qu'elle fait, et sans question sur Internet si elle n'a pas déjà dit oui. */
+  carte: (d, s) => carteAcc.demander(d, s), confier: (c, g, x, s) => FI.etapeDe(c, g, x, s),
   envoyer(c, g, ecran) {
     if (ecran) return post(g.t, '', { plus: g });
     if (!prets().length || plein(prets().find(x => x.id === c.mo))) return;
@@ -1737,11 +1759,11 @@ lans = o.lans = lancementsWB(o, E, { seul: !!SEUL, ailleurs: ailleursVif, choisi
   peindre() { if (S.v === 'agents' && !D.open) bientotAgents ||= setTimeout(() => { bientotAgents = 0; if (S.v === 'agents' && !D.open) draw(1); }, 250); },
   avis(t, id) { const e = $('#toast'); if (!e.hidden && e.querySelector('button')) avisSeul(t); else toast(t, () => X.open(id), L`Ouvrir`, 'horloge'); },
   ditAttend(c) { c.nv = 1; if (S.nrep) avertir(L`Bob attend votre accord`); if (S.v !== 'agents' && !(S.v === 'chat' && S.conv === c.id)) this.avis(L`« ${c.t} » attend votre accord`, c.id); peindreFils(); } });
-FI = fillesWb(o, E, { carte: (d, s) => carteAcc.demander(d, s), copie: (p, n) => atl.copieSeule(p, n), reponse: c => reponse(c), acces: c => atl.niveau(c.gh?.local, c), attend: id => bloques.includes(id) }); Object.assign(X, FI.actions);
+FI = fillesWb(o, E, { carte: (d, s) => carteAcc.demander(d, s), copie: (p, n) => atl.copieSeule(p, n), reponse: c => reponse(c), acces: c => atl.niveau(c.gh?.local, { ...c, rg: null }), /* ouvrir une discussion a sa propre règle : celle des commandes ne la fait pas demander */ attend: id => bloques.includes(id) }); Object.assign(X, FI.actions);
 atl = atelier(o, E); relais = actionsFils(o, E); Object.assign(X, relais.actions);
 survol(ditFil);
 cls = classeursWb(o, E, { signeBr, nomEtat: k => nomme(ETATS, k), etat: etatFil, dits, rangee: c => rangee(c, S.at || {}), partage: relais.partage, occupe, garderFichier: stock.poserImage, lireFichier: stock.lireImage, suit: () => !!synchro.active(), relancer: () => synchro.lancer(true), libre: () => synchro.libre(), reponse: c => reponse(c), vuPar: voitIci,
-  async github() { if (!cx.relie('github')) { X.github(); return null; } try { return await github.projets(); } catch (e) { console.error(e); if (e.message === 'reconnecter') cx.delier('github'); toast(panne(e), 'alerte'); return null; } } }); Object.assign(X, cls.actions); o.cls = cls; cls.menage(); Object.assign(X, visite({ pont: dossier.PONT, regl: atl.regl, aller(v) { shut(); if (v.startsWith('rg:')) X.rg(v.slice(3)); else if (v.startsWith('cls:')) X.clsva(premierClasseur(), v.slice(4)); else go(v); }, classeur: () => premierClasseur(), panneau: v => atl.panneau(v), garder: () => save(), peindre: () => barreH.peindre(), btn })); o.acces = atl.acces; pagA = pageAgents(o, E, { ouvreur: () => (pc() ? ouvreur() : '') + retourP(), md: t => md(t), etapes: () => ETAPES(), carte: id => carteAcc.pour(id) || S.chats.filter(c => c.par === id).map(c => carteAcc.pour(c.id)).find(Boolean) || '' });
+  async github() { if (!cx.relie('github')) { X.github(); return null; } try { return await github.projets(); } catch (e) { console.error(e); if (e.message === 'reconnecter') cx.delier('github'); toast(panne(e), 'alerte'); return null; } } }); Object.assign(X, cls.actions); o.cls = cls; cls.menage(); Object.assign(X, visite({ pont: dossier.PONT, regl: atl.regl, aller(v) { shut(); if (v.startsWith('rg:')) X.rg(v.slice(3)); else if (v.startsWith('cls:')) X.clsva(premierClasseur(), v.slice(4)); else go(v); }, classeur: () => premierClasseur(), panneau: v => atl.panneau(v), garder: () => save(), peindre: () => barreH.peindre(), btn })); o.acces = atl.acces; pagA = pageAgents(o, E, { ouvreur: () => (pc() ? ouvreur() : '') + retourP(), md: t => md(t), etapes: () => ETAPES(), marque, carte: id => carteAcc.pour(id) || S.chats.filter(c => c.par === id).map(c => carteAcc.pour(c.id)).find(Boolean) || '' });
 Object.assign(X, atl.actions, pagA.actions, vx.actions, sgh.actions, { methodesFusion: sgh.METHODES });
 
 /** Où en sont les pull requests des sessions récentes. GitHub n'est interrogé qu'avec le compte relié, fenêtre visible, au plus toutes les deux minutes par session. */
@@ -1763,7 +1785,7 @@ setTimeout(suivrePrs, 6000); setInterval(suivrePrs, 120000);
 X.signes = () => { const l = (t, x, f = dessin) => `<h2>${t}</h2><div class="grp">${x.map(([k, n, d]) => `<div class="rang"><span class="sig">${f(k)}</span><span>${n}<small>${d}</small></span></div>`).join('')}</div>`; dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Points et logos du menu`}</h1></div>${l(L`Le point : l’état`, ETATS().filter(x => x[0] !== 'stop'), k => point(k))}${l(L`Au survol et en haut de la discussion : la branche`, BRANCHES())}`, 'feuille'); };
 
 // Boutons qui demandent un compte.
-const GARDES = { web: 'web', webok: 'web', webtoujours: 'web', rgweb: 'web', plus: 'ia', mistral: 'ia', app: 'cx', fourn: 'cx', appurl: 'cx', github: 'cx', projetsgh: 'cx' };
+const GARDES = { web: 'web', webok: 'web', webtoujours: 'web', rgweb: 'web', plus: 'ia', mistral: 'ia', app: 'cx', fourn: 'cx', appurl: 'cx', github: 'cx', projetsgh: 'cx', aprelier: 'cx', approp: 'cx', appubok: 'cx' };
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; const [a, ...r] = b.dataset.a.split(':'); if (a === 'copie') return copier(b.parentNode.querySelector('code').textContent, L`Code copié`); if (GARDES[a] && !(a === 'rgweb' && r[0] === 'non') && limite()) return X.reserve(GARDES[a]); FN.lancer(a, () => X[a](...r)); });
 // Une clé collée ou un code à six chiffres partent tout seuls, sans bouton à toucher.
 const longueurs = new WeakMap();
@@ -1893,9 +1915,14 @@ const paye = new URLSearchParams(location.search).get('abonnement') === 'ok';
 if (paye) history.replaceState(null, '', location.pathname);
 const debordee = new URLSearchParams(location.search).has('memoire');
 if (debordee) { history.replaceState(null, '', location.pathname); S.v = 'mod'; }
+// Les clés encore en clair vont au coffre de l'ordinateur, et leur ancienne copie s'efface ensuite (coffre.js).
+siCourte(() => toast(L`Cet ordinateur n’a pas de coffre sûr : la clé est gardée jusqu’à la fermeture de Working Bob.`, 'ok'));
+await ouvrirCoffre([...pro.aDemenager(), ...cx.aDemenager(id => { const k = id.replace('forge-', ''), f = FORGES()[k]; return f ? { n: f.n, hotes: [hoteDe(k, S.at?.forges?.[k])] } : null; }),
+  ...S.people.filter(p => p.mis?.cle).map(p => ({ v: p.mis.cle, h: [origine(MISTRAL)], n: 'Mistral', i: 'mistral', place: 'mis/' + p.id, mettre: r => { if (r) p.mis.cle = r; else delete p.mis; save(); } })),
+  ...S.srv?.cle ? [{ v: S.srv.cle, h: [origine(S.srv.url)], n: origine(S.srv.url).replace(/^https?:\/\//, ''), http: true, place: 'srv/ia', mettre: r => { S.srv.cle = r || ''; save(); } }] : []]).then(n => n && sauver()).then(() => { setTimeout(() => menageCoffre().catch(e => console.error('coffre', e)), 1500); }).catch(e => console.error('coffre', e));
 const revenu = await cx.terminer();
 await verifier(); moteur.oublier(ANCIENS);
-if (revenu && !revenu.pro) S.v = 'cx';
+if (revenu && !revenu.pro) { const a = +sessionStorage.getItem('thanksbob-relie'); sessionStorage.removeItem('thanksbob-relie'); if (a && S.chats.some(c => c.id === a)) { S.v = 'chat'; S.conv = a; } else S.v = 'cx'; }   // reliée depuis une discussion : on y revient
 if (!V[S.v]) S.v = 'home';   // une page qui n'existe plus
 // Working Bob s'ouvre toujours sur la page où l'on travaille. Une page rechargée, elle, reste où elle était.
 if (!voulue && !sessionStorage.getItem('thanksbob-ouvert') && !debordee && !revenu && !entre && S.v !== 'cnx') S.v = 'home';
@@ -1908,7 +1935,7 @@ if (entre?.confirmer) {
   dlg(`<h1 id="dt">${L`Se connecter à ce compte ?`}</h1><p><b>${esc(entre.confirmer)}</b></p><p>${L`Continuez seulement si cette adresse est la vôtre.`}</p>${btn('accorder', L`Continuer`)}${fermerBtn()}`);
   if (await new Promise(ok => { accord = r => { accord = null; ok(r); }; })) { entre.garder(); entre.ok = 1; }
 }
-if (entre?.github) { cx.poserCle('github', entre.github, entre.p); draw(1); X.projetsgh(); }
+if (entre?.github) { await cx.poserCle('github', entre.github, entre.p); draw(1); X.projetsgh(); }
 else if (entre && (entre.ok || !entre.confirmer)) { ensuite = sessionStorage.getItem('thanksbob-suite') || ''; sessionStorage.removeItem('thanksbob-suite'); if (entre.ok) { await cpt.actualiser().catch(() => {}); if (ensuite !== 'abo' && S.v !== 'cnx') { S.v = 'rg'; S.rg = 'compte'; } connecteOk(entre.neuf); } else toast(entre.expire ? L`Ce lien a expiré. Demandez un nouveau code.` : L`La connexion n’a pas abouti. Recommencez.`, 'alerte'); }
 if (revenu?.pro) revenu.erreur ? toast(revenu.erreur) : X.brancher(revenu.pro, revenu.cle, revenu.p);
 else if (revenu) toast(revenu.erreur || (revenu.n > 1 ? L`${revenu.nom} sont reliés` : L`${revenu.nom} est relié`), revenu.erreur ? 'alerte' : 'ok');

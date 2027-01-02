@@ -75,7 +75,7 @@ export const FAITS = ({ seul, pont, codex, noms } = {}) => [
   seul ? 'No repository is open: the working folder belongs to this discussion, and the person can save its files wherever they want.' : '',
   codex && noms?.length ? 'The MCP server bob holds the tools of Working Bob, found with tool_search: ' + noms.join(', ') + '.' : '',
   codex ? 'Working Bob decides on each command and each file change. When it refuses one, the reason follows in a message that starts with [Working Bob: ].' : '',
-  'Files of keys and passwords (.env and the like) are never shown to an AI here. Do not read, ask for, or print a key or a password.',
+  'Files of keys and passwords (.env and the like) are never shown to an AI here. Do not read, print, or ask for a key or a password in the discussion.' + (noms?.includes('cles_liste') ? ' The tools cles_liste, cle_demander, cle_appeler and lancer_avec_cles use a kept key without showing it.' : ''),
 ].filter(Boolean).join('\n');
 
 /** Ce qui suit « codex ». Les pages publiées chez OpenAI (apps, plugins) restent coupées : ce que Bob crée s'ouvre dans Working Bob, sans compte à ouvrir. */

@@ -3,7 +3,7 @@
 
 /** Prochain départ d'une tâche après `apres`. */
 export function prochain(t, apres = Date.now()) {
-  if (t.q === 'main' || t.q === 'pr') return 0;   // il ne part pas à l'heure
+  if (['main', 'pr', 'mail'].includes(t.q)) return 0;   // il ne part pas à l'heure
   if (t.q === 'heures') return apres + Math.min(168, Math.max(1, Math.round(+t.x) || 6)) * 36e5;
   const [h, m] = String(t.h || '09:00').split(':').map(Number), d = new Date(apres);
   d.setHours(h || 0, m || 0, 0, 0);

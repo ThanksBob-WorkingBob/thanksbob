@@ -7,6 +7,8 @@ import * as github from './github.js';
 import * as M from './lancements.js';
 import { dues, prochain } from './taches.js';
 import { DEPART, propres } from './regles.js';
+import { manques, depart, donneeMail, mailsNeufs } from './flux-regles.js';
+import { fluxEnMarche } from './flux-marche.js';
 import { donneePr, nouvelles, reglagesDe, versionDe } from './versions-agents.js';
 
 /** Une panne qui peut passer toute seule : réseau coupé, serveur surchargé. */
@@ -19,6 +21,18 @@ export function lancementsWB(o, E, h) {
   const noter = c => { const t = agent(c.lan.ag); if (t) t.lans = M.ranger(t.lans, M.ligne(c.lan, c.id)); o.save(); h.peindre(c); };
   const courante = l => l.et.findLast(e => !e.a);
 
+  // ---------- Un flux : des agents enchaînés (flux-marche.js) ----------
+  const FL = fluxEnMarche(o, E, { noter, carte: (q, s) => h.carte(q, s), confier: (c, g, x, s) => h.confier(c, g, x, s), fini() {},
+    attend(id, texte, e) { const c = fil(id); M.attendre(c.lan, e, e.n); c.lan.acc.sans = 1; noter(c); h.ditAttend(c); }, repondu(id, e) { const c = fil(id); if (vivant(c)) M.repondu(c.lan, e); } });
+  const lies = () => cx.relies().map(s => s.id), pretFlux = t => !manques(t, lies()).length;
+  /** Ce qui fait partir un flux lancé à la main : le dernier mail reçu, ou la pull request ouverte la plus récente. */
+  async function dernier(r) {
+    if (r.q === 'mail') { const b = r.mb || 'gmail', m = (await cx.mails(b, 0, r.mf || ''))[0]; if (!m) throw Object.assign(new Error('rien'), { dit: L`Aucun mail ne correspond pour l’instant.` }); return duMail(b, m); }
+    if (r.q === 'pr') { const x = (await github.ouvertes(r.dp)).sort((a, b) => b.n - a.n)[0]; if (!x) throw Object.assign(new Error('rien'), { dit: L`Aucune pull request n’est ouverte dans ce dépôt.` }); return duPr(r, x.n); }
+    return {};
+  }
+  const duMail = async (b, m) => ({ q: m.ob || m.de, don: donneeMail({ ...m, t: await cx.texteMail(b, m.id) }), tete: L`Mail de ${m.de}` + '\n' + L`Objet : ${m.ob}` });
+
   // ---------- Le départ ----------
   const nomPar = (t, q) => t.n + (q ? ' · ' + q : '');
   /** Un départ qui n'a pas pu commencer laisse quand même une trace dans la liste de l'agent. */
@@ -29,6 +43,7 @@ export function lancementsWB(o, E, h) {
    */
   async function partir(t, x = {}) {
     const r = x.v && versionDe(t, x.v) || reglagesDe(t), k = o.cls.de(r.cl), ecran = !!x.ecran; x.par ||= 'main';
+    if (r.fx) { if (!pretFlux(t)) { if (ecran) { o.X.fxmanque(t.id); return; } return manque(t, x, L`Ce flux n’est pas complet.`); } if (ecran && !x.don) try { x = { ...x, ...await dernier(r) }; } catch (e) { console.error(e); if (e.message === 'reconnecter') cx.delier(r.q === 'pr' ? 'github' : r.mb || 'gmail'); return o.toast(e.dit || L`Ce qui fait partir ce flux n’a pas pu être lu. Réessayez dans un instant.`); } }
     t.der = Date.now(); if (t.q && x.par !== 'suite') t.pr = prochain(t);
     let gh = x.gh, p = r.p;
     if (!gh && p?.id && (r.cw || regl().lieudef === 'copie')) try { const de = p.id; p = await h.copie(p, r.n, k?.b); gh = { d: p.d, local: p.id, b: '', ch: {}, src: de, copie: 1 }; } catch (e) { console.error(e); const m = L`« ${t.n} » n’a pas pu créer son worktree.`; manque(t, x, m); return o.toast(m); }
@@ -38,6 +53,7 @@ export function lancementsWB(o, E, h) {
     c.lan = M.neuf({ id: c.id, ag: t.id, v: x.v || t.v || 1, par: x.par, ...x.q ? { q: x.q } : {}, ...rg ? { rg } : {}, ...x.de ? { suite: x.de } : {} });
     const g = { me: 1, t: r.m, ...r.sk ? { sk: r.sk } : {}, ...x.don ? { don: x.don } : {}, ...x.dj ? { dj: x.dj } : {} };
     S().chats.push(c); const nom = c.t;
+    if (r.fx) { c.lan.fx = { t: { n: t.n }, d: r.fx, st: depart(r.fx), ...x.don ? { don: x.don } : {}, ...x.tete ? { tete: x.tete } : {} }; c.ms.push({ me: 1, t: x.tete || L`Lance le flux « ${t.n} ».`, ...x.don ? { don: x.don } : {} }); FL.mener(c); o.toast(L`Flux lancé : ${t.n}`, () => o.X.open(c.id), L`Ouvrir`); o.peindreFils(); return c; }
     if (ecran) { o.shut(); S().conv = c.id; h.choisie(c); o.go('chat'); o.toast(L`Agent lancé : ${t.n}`); }
     h.envoyer(c, g, ecran);
     if (c.ms.length) { c.t = nom; if (ecran) o.draw(1); else { h.avis(L`Agent lancé : ${t.n}`, c.id); o.peindreFils(); } } else if (!ecran) { S().chats = S().chats.filter(y => y !== c); manque(t, x, L`Aucune IA n’était prête.`); }
@@ -64,7 +80,7 @@ export function lancementsWB(o, E, h) {
   const repondu = id => { const c = mene(id); if (!vivant(c) || c.lan.e !== 'attend') return; M.repondu(c.lan, courante(c.lan)); noter(c); };
 
   // ---------- La fin ----------
-  const relancer = c => { const l = c.ms.at(-1), dj = M.dejaFait(c.lan.et); if (l?.me) { if (dj) l.dj = dj; } else c.ms.push({ me: 1, t: L`Reprise de ce lancement.`, rs: 1, ...dj ? { dj } : {} }); c.ts = Date.now(); o.reponse(c); };
+  const relancer = c => { if (c.lan.fx) return void FL.mener(c); const l = c.ms.at(-1), dj = M.dejaFait(c.lan.et); if (l?.me) { if (dj) l.dj = dj; } else c.ms.push({ me: 1, t: L`Reprise de ce lancement.`, rs: 1, ...dj ? { dj } : {} }); c.ts = Date.now(); o.reponse(c); };
   const clore = (c, e, m) => { M.finir(c.lan, e, m); c.ms.push({ t: m, m: 'Bob', e: 1, ts: Date.now() }); c.nv = 1; noter(c); };
   const TARD = () => L`Votre accord n’est pas arrivé à temps : ce lancement s’est arrêté. La commande qui attendait n’a pas été lancée.`;
   /** Une réponse vient de finir. `panne` : l'erreur qui l'a arrêtée ; `bientot` : l'application la relancera d'elle-même. */
@@ -118,17 +134,34 @@ export function lancementsWB(o, E, h) {
     } catch (e) { console.warn('pull request', e.message); if (e.message === 'reconnecter') { cx.delier('github'); break; } }
     prEn = false;
   }
+  const duPr = async (t, n) => { const [x, f] = await Promise.all([github.demande(t.dp, n), github.fichiersDe(t.dp, n)]); return { x, q: L`Pull request ${n}`, ...!t.p ? { gh: { d: t.dp, b: x.base?.ref || 'main', ch: {} } } : {}, don: donneePr(t.dp, { n, t: x.title, corps: x.body, qui: x.user?.login, url: x.html_url, de: x.head?.label, vers: x.base?.ref }, f) }; };
   async function partirPr(t) {
-    const n = t.file[0]; let x, f;
-    try { [x, f] = await Promise.all([github.demande(t.dp, n), github.fichiersDe(t.dp, n)]); } catch (e) { console.warn('pull request', e.message); if (e.message === 'reconnecter') cx.delier('github'); if (/404/.test(e.message)) { t.file.shift(); if (!t.file.length) delete t.file; } prAttend = Date.now() + 120000; return; }
+    const n = t.file[0]; let x, reste;
+    try { ({ x, ...reste } = await duPr(t, n)); } catch (e) { console.warn('pull request', e.message); if (e.message === 'reconnecter') cx.delier('github'); if (/404/.test(e.message)) { t.file.shift(); if (!t.file.length) delete t.file; } prAttend = Date.now() + 120000; return; }
     t.file = t.file.filter(y => y !== n); if (!t.file.length) delete t.file; o.save(); if (x.state !== 'open' || !t.on) return;
-    await partir(t, { par: 'pr', q: L`Pull request ${n}`, ...!t.p ? { gh: { d: t.dp, b: x.base?.ref || 'main', ch: {} } } : {}, don: donneePr(t.dp, { n, t: x.title, corps: x.body, qui: x.user?.login, url: x.html_url, de: x.head?.label, vers: x.base?.ref }, f) });
+    await partir(t, { par: 'pr', ...reste });
+  }
+
+  // ---------- Quand un mail arrive ----------
+  let mlLe = 0, mlEn = false;
+  async function voirMails() {
+    const l = (regl().taches || []).filter(t => t.on && t.q === 'mail' && t.fx && cx.relie(t.mb || 'gmail')); if (!l.length || mlEn || !navigator.onLine || Date.now() - mlLe < 120000) return;
+    mlEn = true; mlLe = Date.now();
+    for (const t of l) { const b = t.mb || 'gmail'; try {
+      t.ml ||= Date.now(); const n = mailsNeufs(t, await cx.mails(b, t.ml, t.mf || '', t.mv || [])); if (!n.length) continue;
+      t.fm = [...t.fm || [], ...n].slice(-30); t.mv = [...t.mv || [], ...n.map(x => x.id)].slice(-200); o.save();   // retenus avant le départ : jamais deux fois le même
+    } catch (e) { console.warn('mail', e.message); if (e.message === 'reconnecter') { cx.delier(b); h.avis(L`« ${t.n} » ne reçoit plus les mails : reliez de nouveau l’application.`); } } }
+    mlEn = false;
+  }
+  async function partirMail(t) {
+    const m = t.fm[0]; let r; try { r = await duMail(t.mb || 'gmail', m); } catch (e) { console.warn('mail', e.message); if (/404/.test(e.message)) t.fm = t.fm.filter(y => y.id !== m.id); mlAttend = Date.now() + 120000; return; }
+    t.fm = t.fm.filter(y => y.id !== m.id); if (!t.fm.length) delete t.fm; o.save(); if (t.on) await partir(t, { par: 'mail', ...r });
   }
 
   // ---------- Toutes les quelques secondes (atelier.js) ----------
-  let pris = false, prAttend = 0;
+  let pris = false, prAttend = 0, mlAttend = 0;
   /** Bob est-il libre pour un départ qui n'a pas été demandé à l'instant ? Un lancement qui attend la personne n'occupe personne. */
-  const libre = () => !!o.mod() && E.agents.every(c => c.lan?.e === 'attend') && !E.plein(o.mod());
+  const libre = () => !!o.mod() && E.agents.every(c => c.lan?.e === 'attend' || c.lan?.dodo || c.par && fil(c.par)?.lan?.e === 'attend') && !E.plein(o.mod());
   async function tour() {
     if (h.seul || pris) return; pris = true;
     try {
@@ -136,11 +169,12 @@ export function lancementsWB(o, E, h) {
       if (retours.length && o.mod()) { const i = retours.findIndex(([c, k]) => k === 'accord' || libre()); if (i >= 0) { const [[c, k]] = retours.splice(i, 1); if (vivant(c) && !E.occupe(c.id)) { if (k === 'accord') reposer(c); else relancer(c); } return; } }
       const l = regl().taches, t = dues(l)[0]; if (t && libre()) return void await partir(t, { par: 'heure' });
       const p = (l || []).find(y => y.on && y.q === 'pr' && y.file?.length); if (p && Date.now() > prAttend && libre()) return void await partirPr(p);
-      voirPr().catch(e => console.error(e));
+      const ml = (l || []).find(y => y.on && y.q === 'mail' && y.fm?.length); if (ml && Date.now() > mlAttend && libre()) return void await partirMail(ml);
+      voirPr().catch(e => console.error(e)); voirMails().catch(e => console.error(e));
     } catch (e) { console.error(e); } finally { pris = false; }
   }
   /** Repart d'une étape, dans une discussion neuve : l'IA apprend ce qui a été fait avant, les fichiers restent comme ils sont. */
   const reprendre = (id, i) => { const c = fil(id), t = c?.lan && agent(c.lan.ag); if (!t) return; const d = c.ms.find(g => g.me), { ch, ...gh } = c.gh || {}; return partir(t, { par: 'suite', q: c.lan.q, v: c.lan.v, don: d?.don, dj: M.dejaFait(M.avant(c.lan, i)), de: { c: id, n: c.lan.et[i]?.n || '', k: c.lan.et[i]?.k }, ...c.gh ? { gh: { ...gh, ch: {} } } : {}, ecran: true }); };
-  const relance = id => { const c = fil(id), t = c?.lan && agent(c.lan.ag); if (!t) return; return partir(t, { q: c.lan.q, don: c.ms.find(g => g.me)?.don, ...!t.p && c.gh ? { gh: { d: c.gh.d, b: c.gh.b, ch: {} } } : {}, ecran: true }); };
-  return { partir, debut, vu, etape, attend, repondu, fini, auRetour, tour, reprendre, relance, agent, fil, vivant, DEPART, PONT, bientotPr() { prLe = 0; } };
+  const relance = id => { const c = fil(id), t = c?.lan && agent(c.lan.ag); if (!t) return; return partir(t, { q: c.lan.q, don: c.ms.find(g => g.me)?.don, ...c.lan.fx?.tete ? { tete: c.lan.fx.tete } : {}, ...!t.p && c.gh ? { gh: { d: c.gh.d, b: c.gh.b, ch: {} } } : {}, ecran: true }); };
+  return { partir, debut, vu, etape, attend, repondu, fini, auRetour, tour, reprendre, relance, agent, fil, vivant, DEPART, PONT, bientotPr() { prLe = 0; }, bientotMail() { mlLe = 0; } };
 }

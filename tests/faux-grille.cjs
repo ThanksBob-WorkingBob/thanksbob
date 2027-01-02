@@ -13,9 +13,14 @@ module.exports = async (cas, reste, m) => {
   if (cas === 'commande') return 'Commande : ' + await m.lancer(reste || 'node -p 6*7');
   if (cas === 'outils') return 'Outils : ' + (await m.noms()).join(' ');
   if (cas === 'autre') { const n = /^(\d+) \|/m.exec((await m.outil('discussions_lister', {})).s)?.[1]; return 'Autre : ' + (n ? (await m.outil('discussion_lire', { numero: n })).s.slice(0, 200) : 'aucune'); }
+  if (cas === 'relie') return 'Il faut Airtable. ' + (await m.outil('application_proposer', { application: 'Airtable' })).s.slice(0, 200);
   if (cas === 'confie') return 'Rendu : ' + (await m.outil('confier', { travaux: [{ titre: 'Le tour', demande: 'Fais le tour du dépôt' }] })).s.replace(/\s+/g, ' ').slice(0, 300);
   if (cas === 'montre') return 'Montré : ' + (await m.outil('montrer', { chemin: reste })).s;
   if (cas === 'page') { const o = await m.outil('page_ouvrir', { adresse: reste }); return 'Page : ' + o.s.replace(/\s+/g, ' ').slice(0, 160) + ' | ' + ((await m.outil('page_photo', { legende: 'La page' })).im ? 'photo reçue' : 'sans photo'); }
+  // Les clés : en demander une, s'en servir, et tout ce qui est tenté pour la voir (bureau/essai-coffre.js). `reste` : { n : l'outil, a : ses arguments }, ou un chemin.
+  if (cas === 'outil') { const { n, a } = JSON.parse(reste); return 'Reçu : ' + (await m.outil(n, a)).s; }
+  if (cas === 'lis') return 'Lis : ' + await m.lireFichier(reste);
+  if (cas === 'demandecle') { const x = (await m.outil('cle_demander', { service: 'Base', nom: 'BASE_URL', pourquoi: 'Pour les essais.' })).s; return 'Clé : ' + x + ' | ' + (await m.outil('lancer_avec_cles', { commande: 'node cle.js', cles: ['BASE_URL'] })).s + ' | ' + await m.lancer('node cle.js'); }
   if (cas === 'ailleurs') return 'Ailleurs : ' + (await m.outil('ajouter', { texte: 'x' }, 'notes')).s;
   if (cas === 'images') return 'Images : ' + m.images.length;
   if (cas === 'dessine') { await m.image(CARRE); return 'Dessiné.'; }

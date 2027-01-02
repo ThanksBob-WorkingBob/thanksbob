@@ -31,7 +31,7 @@ export const EXEMPLES = () => [
 /** Le nom d'un jour, 0 pour dimanche. */
 export const jourDe = j => new Date(2024, 0, 7 + (+j || 0)).toLocaleDateString(REGION, { weekday: 'long' });
 /** Le rythme d'une tâche, en clair. */
-export const rythme = t => t.q === 'main' ? L`Quand vous le lancez` : t.q === 'pr' ? L`Quand une pull request s’ouvre` : t.q === 'hebdo' ? L`Chaque ${jourDe(t.j)} à ${t.h}` : t.q === 'heures' ? L`Toutes les ${+t.x || 6} heures` : t.q === 'semaine' ? L`En semaine à ${t.h}` : L`Tous les jours à ${t.h}`;
+export const rythme = t => t.q === 'main' ? L`Quand vous le lancez` : t.q === 'pr' ? L`Quand une pull request s’ouvre` : t.q === 'mail' ? L`Quand un mail arrive` : t.q === 'hebdo' ? L`Chaque ${jourDe(t.j)} à ${t.h}` : t.q === 'heures' ? L`Toutes les ${+t.x || 6} heures` : t.q === 'semaine' ? L`En semaine à ${t.h}` : L`Tous les jours à ${t.h}`;
 export const quand = t => new Date(t).toLocaleString(REGION, { weekday: 'short', day: 'numeric', month: 'short', ...HM() });
 /** Discussion rangée dans Archives : à la main, ou après un temps sans rien écrire. */
 export const rangee = (c, a = {}, t = Date.now()) => c.ar === 1 || !!a.clos && c.ar !== 0 && !(a.closgarde && (c.ep || Object.keys(c.gh?.ch || {}).length)) && !!c.ts && t - c.ts > a.clos * 864e5;
@@ -52,7 +52,7 @@ export function fenetre(o, P, h) {
   const at = () => o.S().at || {}, moi = () => o.moi();
   const RUB = () => [
     ['', [['general', 'droite', L`Général`], ['apparence', 'palette', L`Apparence`], ['clavier', 'menu', L`Raccourcis clavier`]]],
-    [L`IA`, [['code', 'ai', L`Fournisseurs`], ['auto', 'auto', L`Mode Auto`], ['usage', 'jauge', L`Utilisation`], ['capacites', 'cube', L`Outils`], ['skills', 'book', 'Skills'], ['mcp', 'prise', L`Serveurs MCP`], ['navigateur', 'globe', L`Navigateur`]]],
+    [L`IA`, [['code', 'ai', L`Fournisseurs`], ['auto', 'auto', L`Mode Auto`], ['usage', 'jauge', L`Utilisation`], ['capacites', 'cube', L`Outils`], ['skills', 'book', 'Skills'], ['mcp', 'prise', L`Serveurs MCP`], ...PONT ? [['cles', 'cadenas', L`Clés`]] : [], ['navigateur', 'globe', L`Navigateur`]]],
     [L`Discussions`, [['discussion', 'chat', L`Discussion`], ['convs', 'relire', L`Habitudes`], ['voix', 'mic', L`Voix et dictée`], ['captures', 'cam', L`Captures d’écran`], ['archives', 'valise', L`Archives`]]],
     [L`Code`, [['projets', 'projet', L`Dépôts`], ...PONT ? [['editeur', 'pen', L`Éditeur`]] : [], ['versions', 'swap', L`Modifications et GitHub`], ['copies', 'copy', L`Worktrees`]]],
     [L`Travail automatique`, [...PONT ? [['nuit', 'srv', L`Travail de nuit`], ['flux', 'next', L`Suites d’étapes`]] : []]],
@@ -219,7 +219,7 @@ export function fenetre(o, P, h) {
         PONT ? tog('rgatb:vidtouches', a.vidtouches, L`Montrer les clics et les touches`, L`Dans le navigateur de Working Bob et dans ses fenêtres. Ce qui est tapé dans un mot de passe n’apparaît jamais.`) : '');
     },
     nuit: () => o.atelier().nuit.page({ titre, carte, choix, champ, ligne }),
-    skills: () => o.atelier().ctx.skills.vue(kit()),
+    skills: () => o.atelier().ctx.skills.vue(kit()), cles: () => o.clesV().page(kit()),
     ...Object.fromEntries(['mcp', 'appareils', 'distants', 'partage'].map(k => [k, () => o.atelier().outils[k](kit())])),
     editeur() {
       const a = at();

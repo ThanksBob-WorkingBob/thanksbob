@@ -3,7 +3,7 @@
 import { propres } from './regles.js';
 
 /** Ce qu'une version retient : tout ce que la personne règle, rien de ce qui change tout seul (prochain départ, lancements). */
-export const CHAMPS = ['n', 'm', 'ia', 'sk', 'p', 'cw', 'cl', 'q', 'h', 'j', 'x', 'dp', 'rg'];
+export const CHAMPS = ['n', 'm', 'ia', 'sk', 'p', 'cw', 'cl', 'q', 'h', 'j', 'x', 'dp', 'rg', 'mb', 'mf', 'fx'];
 const copie = x => JSON.parse(JSON.stringify(x));
 export const reglagesDe = t => { const r = {}; for (const k of CHAMPS) if (t?.[k] !== undefined && t[k] !== '' && t[k] !== null) r[k] = t[k]; const rg = propres(r.rg); if (rg) r.rg = rg; else delete r.rg; return copie(r); };
 // Le jour, l'heure et le nombre d'heures ne comptent que pour le rythme qui s'en sert.
@@ -17,8 +17,8 @@ export const differe = (a, b) => CHAMPS.filter(k => stable(utile(a, k) ? a[k] : 
  */
 export function enregistrer(avant, x, { le = Date.now(), de = 0 } = {}) {
   const r = reglagesDe(x); if (!avant) return { ...r, v: 1, vs: [{ v: 1, le, x: r }] };
-  const { on, pr, der, lans, dn, dle, file, id } = avant, vs = avant.vs?.length ? [...avant.vs] : [{ v: avant.v || 1, le: avant.der || avant.id || le, x: reglagesDe(avant) }], dernier = vs.at(-1), v = avant.v || dernier.v;
-  const t = { ...r, v, vs, ...Object.fromEntries(Object.entries({ id, on, pr, der, lans, dn, dle, file }).filter(y => y[1] !== undefined)) };
+  const { on, pr, der, lans, dn, dle, file, id, ml, mv, fm } = avant, vs = avant.vs?.length ? [...avant.vs] : [{ v: avant.v || 1, le: avant.der || avant.id || le, x: reglagesDe(avant) }], dernier = vs.at(-1), v = avant.v || dernier.v;
+  const t = { ...r, v, vs, ...Object.fromEntries(Object.entries({ id, on, pr, der, lans, dn, dle, file, ml, mv, fm }).filter(y => y[1] !== undefined)) };
   if (differe(dernier.x, r).length) { t.v = Math.max(v, dernier.v) + 1; vs.push({ v: t.v, le, ...de ? { de } : {}, x: r }); t.vs = vs.slice(-30); }
   return t;
 }

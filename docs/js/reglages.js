@@ -261,9 +261,9 @@ export function reglages(o) {
       const x = SERVICES[k];
       dlg(`<h1 id="dt">${L`Parler avec ${x.n}`}</h1><p>${L`${x.n} reçoit le texte que Bob lit à voix haute, et vous facture selon votre compte. La clé reste sur cet appareil.`}</p>${k === 'elevenlabs' ? `<p class="soft">${L`Sur le site d’ElevenLabs, donnez à la clé « Text to Speech » et la lecture des voix (« Voices »).`}</p>` : ''}<a class="btn alt" href="${x.cle}" target="_blank" rel="noopener">${L`Obtenir une clé`}</a><label><b>${L`Collez votre clé`}</b><input type="password" id="vbk" autocomplete="off"></label><p class="err"${e ? '' : ' hidden'}>${esc(e)}</p>${btn('vbcleok:' + k, L`Relier`)}${fermerBtn()}`);
     },
-    vbcleok(k) {
+    async vbcleok(k) {
       const c = document.querySelector('#vbk').value.trim(), a = pro.acces(o.S().cur, k); if (!(pro.PRO[k]?.forme || SERVICES[k].forme).test(c)) return X.vbcle(k, L`Cette clé n’a pas la bonne forme.`);
-      pro.poser(o.S().cur, k, { ...a, cle: c, ...pro.PRO[k] ? { l: a?.l || [] } : {} }); (o.S().vb ||= {}).q = k; draw(1); X.vbvoix(k);
+      try { await pro.relier(o.S().cur, k, c, async () => {}, cle => ({ ...a, cle, ...pro.PRO[k] ? { l: a?.l || [] } : {} })); } catch (e) { console.error(e); return X.vbcle(k, e.dit || L`La clé n’a pas pu être gardée. Réessayez.`); } (o.S().vb ||= {}).q = k; draw(1); X.vbvoix(k);
     },
     /** Les voix du compte. Celles qui ont l'accent de la langue de l'application d'abord, les autres sous un titre qui le dit. */
     async vbvoix(k) {
@@ -281,9 +281,9 @@ export function reglages(o) {
       const x = o.enligne[k];
       dlg(`<h1 id="dt">${L`Dicter avec ${x.n}`}</h1><p>${L`${x.n} reçoit votre voix quand vous dictez, l’écrit, et vous facture selon votre compte. La clé reste sur cet appareil.`}</p><a class="btn alt" href="${x.cle}" target="_blank" rel="noopener">${L`Obtenir une clé`}</a><label><b>${L`Collez votre clé`}</b><input type="password" id="dck" autocomplete="off"></label><p class="err"${e ? '' : ' hidden'}>${esc(e)}</p>${btn('dicleok:' + k, L`Relier`)}${fermerBtn()}`);
     },
-    dicleok(k) {
+    async dicleok(k) {
       const c = document.querySelector('#dck').value.trim(); if (!(pro.PRO[k]?.forme || o.enligne[k].forme).test(c)) return X.diccle(k, L`Cette clé n’a pas la bonne forme.`);
-      pro.poser(o.S().cur, k, { ...pro.acces(o.S().cur, k), cle: c, ...pro.PRO[k] ? { l: pro.acces(o.S().cur, k)?.l || [] } : {} }); o.S().dic = k; shut(); draw(1); toast(L`${o.enligne[k].n} transcrira votre voix`);
+      try { await pro.relier(o.S().cur, k, c, async () => {}, cle => ({ ...pro.acces(o.S().cur, k), cle, ...pro.PRO[k] ? { l: pro.acces(o.S().cur, k)?.l || [] } : {} })); } catch (e) { console.error(e); return X.diccle(k, e.dit || L`La clé n’a pas pu être gardée. Réessayez.`); } o.S().dic = k; shut(); draw(1); toast(L`${o.enligne[k].n} transcrira votre voix`);
     },
     dicoter(k) { pro.poser(o.S().cur, k, null); if (o.S().dic === k) o.S().dic = ''; draw(1); },
    

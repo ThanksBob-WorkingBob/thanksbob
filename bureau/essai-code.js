@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFil
 import { createServer } from 'node:http';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { repondeur } from './banc.js';
+import { enVrai, repondeur } from './banc.js';
 import { ACCES, CLE as CLEH, faux } from '../tests/faux-hebergeur.mjs';
 
 const ICI = import.meta.dirname, PHOTOS = join(ICI, 'sortie', 'photos'), ci = !!process.env.GITHUB_ACTIONS, win = process.platform === 'win32';
@@ -264,7 +264,7 @@ await dire('Quelle est la capitale du Pérou ?'); { const c = vus.at(-1).b; note
   await p.click('.say [data-a="ia"]'); await attends(200); await p.fill('#ciq', 'opus'); await p.keyboard.press('Enter'); await attends(300);
   await relier('google', cleG); note('Gemini relié', /Gemini 4 Hydrogen/.test(await p.innerText('.say')));
   await dire('Lis le fichier des prix');
-  note('Gemini lit le projet et répond', /Lu avec Gemini/.test(await dernier()) && envois.length === 2 && envois[1].b.messages.some(m => m.tool_calls?.[0].extra_content?.google.thought_signature === 'SIG') && envois[1].b.messages.at(-1).role === 'tool' && envois[0].h.authorization === 'Bearer ' + cleG);
+  note('Gemini lit le projet et répond', /Lu avec Gemini/.test(await dernier()) && envois.length === 2 && envois[1].b.messages.some(m => m.tool_calls?.[0].extra_content?.google.thought_signature === 'SIG') && envois[1].b.messages.at(-1).role === 'tool' && (await enVrai(a, { a: envois[0].h.authorization }, 'https://generativelanguage.googleapis.com/')).a === 'Bearer ' + cleG && !JSON.stringify(envois).includes(cleG));
   // Une clé collée dans la liste : Bob reconnaît le fournisseur, sans le choisir.
   await p.click('.say [data-a="ia"]'); await attends(200); await p.click('.cir [data-a="ciplus"]'); await attends(200); await p.fill('#pk', 'x'.repeat(25)); note('clé inconnue : dite, envoyée nulle part', /ne reconnaît pas/.test(await p.innerText('#dlg')) && envois.length === 2);
   await p.fill('#pk', 'sk-or-v1-' + 'c'.repeat(40)); await p.waitForSelector('#dlg', { state: 'hidden', timeout: 15000 }); await dire('Et ici ?'); note('OpenRouter répond', /Lu avec OpenRouter/.test(await dernier()) && envois[2].b.model === 'z-ai/glm-5');
@@ -279,9 +279,11 @@ await dire('Quelle est la capitale du Pérou ?'); { const c = vus.at(-1).b; note
   await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'pro:openrouter'; document.querySelector('#app').append(b); b.click(); b.remove(); }); await attends(700);
   const allee = new URL((await a.evaluate(() => globalThis.dehors)).findLast(u => u.startsWith('https://openrouter.ai/auth')) || 'https://x.fr'), etatO = new URL(allee.searchParams.get('callback_url') || 'https://x.fr').searchParams.get('state');
   note('OpenRouter : page de connexion ouverte', allee.searchParams.get('code_challenge_method') === 'S256' && /^apple\./.test(etatO));
-  await a.context().route('https://openrouter.ai/api/v1/auth/keys', r => r.fulfill({ status: r.request().method() === 'OPTIONS' ? 204 : 200, headers: { ...tetes, 'access-control-allow-headers': '*' }, body: r.request().method() === 'OPTIONS' ? '' : JSON.stringify({ key: 'sk-or-v1-' + 'd'.repeat(40) }) }));
+  // L'échange se fait par l'ordinateur, pas par la page : la clé ne passe jamais par elle (bureau/coffre-pont.js).
+  await a.evaluate(({ session }) => { session.fromPartition('coffre').protocol.handle('https', async r => { globalThis.echange = { u: r.url, t: await r.text() }; return new Response(JSON.stringify({ key: 'sk-or-v1-' + 'd'.repeat(40) }), { headers: { 'content-type': 'application/json' } }); }); });
   await a.evaluate(({ app }, u) => { app.emit('second-instance', {}, [u]); }, `thanksbob://retour?state=${etatO}&code=abc`);
-  note('OpenRouter : relié au retour, sans clé', await jusqua(() => p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('thanksbob-cles'))).some(x => x.openrouter?.cle.endsWith('dddd'))))); await p.waitForSelector('.thr [data-a^="open"]'); await attends(1200);
+  note('OpenRouter : relié au retour, sans clé', await jusqua(() => p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('thanksbob-cles'))).some(x => /^wbcoffre_/.test(x.openrouter?.cle)))) && await a.evaluate(() => echange.u === 'https://openrouter.ai/api/v1/auth/keys' && JSON.parse(echange.t).code === 'abc'));
+  note('OpenRouter : la clé n’est pas dans la page', !await p.evaluate(() => JSON.stringify(localStorage).includes('dddddddd'))); await p.waitForSelector('.thr [data-a^="open"]'); await attends(1200);
   await p.click('.thr [data-a^="open"]'); await attends(600);
   await p.click('.say [data-a="ia"]'); await attends(200); note('fournisseurs dans la colonne du choix', !!await p.$('.cir [data-a="cigr:google"] img') && !!await p.$('.cir [data-a="cigr:openrouter"] .l-openrouter')); await p.screenshot({ path: join(PHOTOS, 'workingbob-ia-plus.png') }); await p.keyboard.press('Escape'); await attends(200);
   await coin('usage'); await attends(200); await p.click('[data-a="consovue:m:cout"]'); await attends(300);
@@ -316,7 +318,7 @@ if (!win) {
   const F = mkdtempSync(join(tmpdir(), 'gh-')), K = 'gho_' + 'a'.repeat(36);
   writeFileSync(join(F, 'gh'), `#!/bin/sh\ncd "${F}"\ncase "$2" in token) [ -f ok ] && echo ${K} || exit 1;; login) echo 'one-time code: AB12-CD34' >&2; while [ ! -f ok ]; do sleep 0.1; done;; esac\n`, { mode: 0o755 }); writeFileSync(join(F, 'git'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
   const PATH = await a.evaluate((_, F) => { const p = process.env.PATH; process.env.PATH = F + ':' + p; return p; }, F);
-  await a.context().route('https://api.github.com/**', r => { const q = r.request(), bon = q.method() === 'OPTIONS' || q.headers().authorization === 'Bearer ' + K; return r.fulfill({ status: bon ? 200 : 401, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, json: q.url().endsWith('/user') ? { login: 'essai' } : [{ full_name: 'essai/boutique', private: true, default_branch: 'main' }] }); });
+  await a.context().route('https://api.github.com/**', async r => { const q = r.request(), bon = q.method() === 'OPTIONS' || (await enVrai(a, { a: q.headers().authorization || '' }, q.url())).a === 'Bearer ' + K; return r.fulfill({ status: bon ? 200 : 401, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, json: q.url().endsWith('/user') ? { login: 'essai' } : [{ full_name: 'essai/boutique', private: true, default_branch: 'main' }] }); });
   // Les applications reliées demandent un compte : l'essai en montre un, sans aucun envoi.
   await a.context().route(/supabase\.co/, r => r.abort());
   await p.evaluate(() => localStorage.setItem('thanksbob-compte', JSON.stringify({ [Object.keys(JSON.parse(localStorage.getItem('thanksbob-compte') || '{"1":0}'))[0]]: { cle: 'x.' + btoa(JSON.stringify({ sub: 'u1' })) + '.x', suite: 'r', fin: Date.now() + 3e6, email: 'lea@exemple.fr' } })));
