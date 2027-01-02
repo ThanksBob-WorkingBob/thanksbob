@@ -3610,6 +3610,15 @@ DICO = {
 "L’ordinateur n’a pas pu le faire ({0}). Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.": "컴퓨터가 실행하지 못했습니다 ({0}). 다시 시도하세요. 자세한 내용은 설정의 진단에 있는 로그를 확인하세요.",
 "Travaillez à plusieurs": "함께 작업하세요",
 "Partagez un classeur avec le droit de lire ou de modifier. Tout est chiffré sur votre appareil : seules les personnes invitées peuvent le lire.": "바인더를 읽기 또는 편집 권한으로 공유하세요. 모든 내용은 내 기기에서 암호화되어 초대한 사람만 읽을 수 있습니다.",
-"Working Bob est ouvert.": "Working Bob이 열려 있습니다.",
-"L’application que vous venez de lancer utilise les mêmes données : une seule des deux peut tourner à la fois. Quittez Working Bob pour l’ouvrir.": "방금 실행한 앱은 같은 데이터를 사용합니다. 둘 중 하나만 동시에 실행할 수 있습니다. 열려면 Working Bob을 종료하세요."
+"Thanks Bob est ouvert.": "Thanks Bob이 열려 있습니다.",
+"Fermez Thanks Bob une fois pour que Working Bob reprenne vos discussions, vos réglages et vos IA installées. Rien n’est retiré de Thanks Bob.": "Working Bob이 대화, 설정, 설치된 AI를 가져올 수 있도록 Thanks Bob을 한 번 닫아 주세요. Thanks Bob에서는 아무것도 삭제되지 않습니다.",
+"Continuer sans": "가져오지 않고 계속",
+"Vos discussions de Thanks Bob n’ont pas pu être reprises.": "Thanks Bob의 대화를 가져오지 못했습니다.",
+"Working Bob s’ouvre sans elles et vous le proposera de nouveau au prochain lancement. Rien n’est retiré de Thanks Bob.": "Working Bob은 대화 없이 열리며 다음에 시작할 때 다시 제안합니다. Thanks Bob에서는 아무것도 삭제되지 않습니다.",
+"Reprendre vos discussions de Thanks Bob ?": "Thanks Bob의 대화를 가져올까요?",
+"Working Bob a maintenant son propre dossier. Ce que vous avez fait ici depuis sera mis de côté, sans être effacé. Rien n’est retiré de Thanks Bob.": "Working Bob은 이제 자체 폴더를 사용합니다. 그 이후 여기에서 한 작업은 삭제되지 않고 따로 보관됩니다. Thanks Bob에서는 아무것도 삭제되지 않습니다.",
+"Reprendre mes discussions": "내 대화 가져오기",
+"Ne plus proposer": "다시 제안하지 않기",
+"Vos discussions et vos réglages sont repris.": "대화와 설정을 가져왔습니다.",
+"Les IA et les voix téléchargées étaient trop lourdes à copier : elles se téléchargeront à nouveau.": "내려받은 AI와 음성은 복사하기에 너무 커서 다시 내려받습니다."
 }

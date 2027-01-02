@@ -3610,6 +3610,15 @@ DICO = {
 "L’ordinateur n’a pas pu le faire ({0}). Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.": "El ordenador no ha podido hacerlo ({0}). Inténtelo de nuevo; el registro dice más en Ajustes, Diagnóstico.",
 "Travaillez à plusieurs": "Trabaje con otras personas",
 "Partagez un classeur avec le droit de lire ou de modifier. Tout est chiffré sur votre appareil : seules les personnes invitées peuvent le lire.": "Comparta un archivador con permiso de lectura o de edición. Todo se cifra en su dispositivo: solo las personas invitadas pueden leerlo.",
-"Working Bob est ouvert.": "Working Bob está abierto.",
-"L’application que vous venez de lancer utilise les mêmes données : une seule des deux peut tourner à la fois. Quittez Working Bob pour l’ouvrir.": "La aplicación que acaba de abrir usa los mismos datos: solo una de las dos puede funcionar a la vez. Cierre Working Bob para abrirla."
+"Thanks Bob est ouvert.": "Thanks Bob está abierto.",
+"Fermez Thanks Bob une fois pour que Working Bob reprenne vos discussions, vos réglages et vos IA installées. Rien n’est retiré de Thanks Bob.": "Cierre Thanks Bob una vez para que Working Bob recupere sus conversaciones, sus ajustes y sus IA instaladas. No se quita nada de Thanks Bob.",
+"Continuer sans": "Continuar sin ellas",
+"Vos discussions de Thanks Bob n’ont pas pu être reprises.": "No se han podido recuperar sus conversaciones de Thanks Bob.",
+"Working Bob s’ouvre sans elles et vous le proposera de nouveau au prochain lancement. Rien n’est retiré de Thanks Bob.": "Working Bob se abre sin ellas y se lo propondrá de nuevo la próxima vez que se inicie. No se quita nada de Thanks Bob.",
+"Reprendre vos discussions de Thanks Bob ?": "¿Recuperar sus conversaciones de Thanks Bob?",
+"Working Bob a maintenant son propre dossier. Ce que vous avez fait ici depuis sera mis de côté, sans être effacé. Rien n’est retiré de Thanks Bob.": "Working Bob tiene ahora su propia carpeta. Lo que haya hecho aquí desde entonces se apartará, sin borrarse. No se quita nada de Thanks Bob.",
+"Reprendre mes discussions": "Recuperar mis conversaciones",
+"Ne plus proposer": "No volver a proponer",
+"Vos discussions et vos réglages sont repris.": "Sus conversaciones y sus ajustes se han recuperado.",
+"Les IA et les voix téléchargées étaient trop lourdes à copier : elles se téléchargeront à nouveau.": "Las IA y las voces descargadas eran demasiado pesadas para copiarlas: se descargarán de nuevo."
 }

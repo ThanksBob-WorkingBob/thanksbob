@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 export const ICI = import.meta.dirname, PHOTOS = join(ICI, 'sortie', 'photos'), ci = !!process.env.GITHUB_ACTIONS, win = process.platform === 'win32'; mkdirSync(PHOTOS, { recursive: true });
-let rates = 0; export const note = (t, c = true) => { if (!c) rates++; const m = `${process.platform} : ${c ? 'ok' : 'RATÉ'} ${t}`; console.log(ci ? `::${c ? 'notice' : 'error'}::${m}` : m); };
+let rates = 0; export const ratees = () => rates; export const note = (t, c = true) => { if (!c) rates++; const m = `${process.platform} : ${c ? 'ok' : 'RATÉ'} ${t}`; console.log(ci ? `::${c ? 'notice' : 'error'}::${m}` : m); };
 export const attends = ms => new Promise(r => setTimeout(r, ms)), jusqua = async (f, n = 60) => { for (let i = 0; i < n; i++) { if (await Promise.resolve().then(f).catch(() => 0)) return true; await attends(250); } return false; };
 process.on('unhandledRejection', e => { note(String(e?.message || e).slice(0, 700), false); process.exit(1); });
 export const git = (d, ...a) => execFileSync('git', ['-C', d, '-c', 'user.name=E', '-c', 'user.email=e@exemple.fr', ...a], { encoding: 'utf8' });
@@ -21,9 +21,10 @@ export const repondeur = (a, p, cle = 'reponse') => { let fini = false; const r 
   } catch { if (p.isClosed()) fini = true; } } })(); return r; };
 
 /** Ouvre Working Bob. `ouvert` : le dossier que rend « Ouvrir un dossier ». */
-export async function ouvrir(ouvert, { acces = 'demande' } = {}) {   // la plupart des essais regardent les demandes d'accord ; essai-acces.js garde le réglage de départ
+export async function ouvrir(ouvert, { acces = 'demande', donnees = '' } = {}) {   // donnees : le dossier de données, quand l'essai le regarde (essai-ancien.js)
+   // la plupart des essais regardent les demandes d'accord ; essai-acces.js garde le réglage de départ
   const maison = mkdtempSync(join(tmpdir(), 'maison-'));
-  const a = await _electron.launch({ args: [ICI, ...process.platform === 'linux' ? ['--no-sandbox'] : []], env: { ...process.env, ...win ? {} : { HOME: maison }, WORKINGBOB_DONNEES: mkdtempSync(join(tmpdir(), 'donnees-')) } });
+  const a = await _electron.launch({ args: [ICI, ...process.platform === 'linux' ? ['--no-sandbox'] : []], env: { ...process.env, ...win ? {} : { HOME: maison }, WORKINGBOB_DONNEES: donnees || mkdtempSync(join(tmpdir(), 'donnees-')) } });
   const p = await a.firstWindow(); p.on('pageerror', e => note('page : ' + (e.stack || e.message).slice(0, 500), false)); p.on('console', m => m.type() === 'error' && console.log('   ', m.text().slice(0, 300)));
   await a.evaluate(({ BrowserWindow, dialog }, D) => { BrowserWindow.getAllWindows()[0].setContentSize(1600, 940); globalThis.choisi = D; globalThis.demandes = []; globalThis.reponse = 0; dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [globalThis.choisi] }); dialog.showMessageBox = async (...x) => { globalThis.demandes.push(x.at(-1).message + '\n' + (x.at(-1).detail || '')); return { response: globalThis.reponse, checkboxChecked: false }; }; }, ouvert);
   const cartes = repondeur(a, p);

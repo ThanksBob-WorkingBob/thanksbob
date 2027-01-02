@@ -3610,6 +3610,15 @@ DICO = {
 "L’ordinateur n’a pas pu le faire ({0}). Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.": "Der Computer konnte das nicht ausführen ({0}). Versuchen Sie es erneut; das Protokoll sagt mehr unter Einstellungen, Diagnose.",
 "Travaillez à plusieurs": "Gemeinsam arbeiten",
 "Partagez un classeur avec le droit de lire ou de modifier. Tout est chiffré sur votre appareil : seules les personnes invitées peuvent le lire.": "Teilen Sie eine Mappe mit Lese- oder Bearbeitungsrecht. Alles wird auf Ihrem Gerät verschlüsselt: Nur eingeladene Personen können es lesen.",
-"Working Bob est ouvert.": "Working Bob ist geöffnet.",
-"L’application que vous venez de lancer utilise les mêmes données : une seule des deux peut tourner à la fois. Quittez Working Bob pour l’ouvrir.": "Die App, die Sie gerade gestartet haben, nutzt dieselben Daten: Es kann immer nur eine der beiden laufen. Beenden Sie Working Bob, um sie zu öffnen."
+"Thanks Bob est ouvert.": "Thanks Bob ist geöffnet.",
+"Fermez Thanks Bob une fois pour que Working Bob reprenne vos discussions, vos réglages et vos IA installées. Rien n’est retiré de Thanks Bob.": "Schließen Sie Thanks Bob einmal, damit Working Bob Ihre Unterhaltungen, Ihre Einstellungen und Ihre installierten KIs übernehmen kann. Aus Thanks Bob wird nichts entfernt.",
+"Continuer sans": "Ohne fortfahren",
+"Vos discussions de Thanks Bob n’ont pas pu être reprises.": "Ihre Unterhaltungen aus Thanks Bob konnten nicht übernommen werden.",
+"Working Bob s’ouvre sans elles et vous le proposera de nouveau au prochain lancement. Rien n’est retiré de Thanks Bob.": "Working Bob öffnet sich ohne sie und bietet es beim nächsten Start erneut an. Aus Thanks Bob wird nichts entfernt.",
+"Reprendre vos discussions de Thanks Bob ?": "Ihre Unterhaltungen aus Thanks Bob übernehmen?",
+"Working Bob a maintenant son propre dossier. Ce que vous avez fait ici depuis sera mis de côté, sans être effacé. Rien n’est retiré de Thanks Bob.": "Working Bob hat jetzt einen eigenen Ordner. Was Sie seitdem hier gemacht haben, wird beiseitegelegt, nicht gelöscht. Aus Thanks Bob wird nichts entfernt.",
+"Reprendre mes discussions": "Meine Unterhaltungen übernehmen",
+"Ne plus proposer": "Nicht mehr anbieten",
+"Vos discussions et vos réglages sont repris.": "Ihre Unterhaltungen und Ihre Einstellungen wurden übernommen.",
+"Les IA et les voix téléchargées étaient trop lourdes à copier : elles se téléchargeront à nouveau.": "Die heruntergeladenen KIs und Stimmen waren zu groß zum Kopieren: Sie werden erneut heruntergeladen."
 }

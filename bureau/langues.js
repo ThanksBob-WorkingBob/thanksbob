@@ -23,7 +23,7 @@ export function langues({ docs, lieu, empreintes, sources, fetch }) {
       const r = await fetch(u, { signal: AbortSignal.timeout(delai) }); if (!r.ok) throw new Error('HTTP ' + r.status);
       const t = net(await r.text()); if (empreinte(t) !== empreintes[l]) throw new Error('empreinte');
       mkdirSync(lieu, { recursive: true }); writeFileSync(place(l) + '.part', t); renameSync(place(l) + '.part', place(l));
-      // Thanks Bob et Working Bob partagent ce dossier, chacun à sa version : deux copies par langue.
+      // Deux copies par langue sont gardées : celle de cette version, et celle d'avant (une version que l'on vient de quitter peut encore tourner).
       for (const f of gardees(l).slice(2)) rmSync(join(lieu, f), { force: true });
       return true;
     } catch (e) { console.error('langue', l, u, e.message); }

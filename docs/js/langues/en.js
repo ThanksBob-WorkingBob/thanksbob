@@ -3610,6 +3610,15 @@ DICO = {
 "L’ordinateur n’a pas pu le faire ({0}). Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.": "The computer could not do it ({0}). Try again; the log says more in Settings, Diagnostics.",
 "Travaillez à plusieurs": "Work with others",
 "Partagez un classeur avec le droit de lire ou de modifier. Tout est chiffré sur votre appareil : seules les personnes invitées peuvent le lire.": "Share a binder with the right to read or to edit. Everything is encrypted on your device: only the people you invite can read it.",
-"Working Bob est ouvert.": "Working Bob is open.",
-"L’application que vous venez de lancer utilise les mêmes données : une seule des deux peut tourner à la fois. Quittez Working Bob pour l’ouvrir.": "The app you just launched uses the same data: only one of the two can run at a time. Quit Working Bob to open it."
+"Thanks Bob est ouvert.": "Thanks Bob is open.",
+"Fermez Thanks Bob une fois pour que Working Bob reprenne vos discussions, vos réglages et vos IA installées. Rien n’est retiré de Thanks Bob.": "Close Thanks Bob once so that Working Bob can bring over your chats, your settings and your installed AIs. Nothing is removed from Thanks Bob.",
+"Continuer sans": "Continue without",
+"Vos discussions de Thanks Bob n’ont pas pu être reprises.": "Your chats from Thanks Bob could not be brought over.",
+"Working Bob s’ouvre sans elles et vous le proposera de nouveau au prochain lancement. Rien n’est retiré de Thanks Bob.": "Working Bob opens without them and will offer it again the next time it starts. Nothing is removed from Thanks Bob.",
+"Reprendre vos discussions de Thanks Bob ?": "Bring over your chats from Thanks Bob?",
+"Working Bob a maintenant son propre dossier. Ce que vous avez fait ici depuis sera mis de côté, sans être effacé. Rien n’est retiré de Thanks Bob.": "Working Bob now has its own folder. What you have done here since will be set aside, not deleted. Nothing is removed from Thanks Bob.",
+"Reprendre mes discussions": "Bring over my chats",
+"Ne plus proposer": "Don’t offer again",
+"Vos discussions et vos réglages sont repris.": "Your chats and your settings have been brought over.",
+"Les IA et les voix téléchargées étaient trop lourdes à copier : elles se téléchargeront à nouveau.": "The downloaded AIs and voices were too large to copy: they will download again."
 }

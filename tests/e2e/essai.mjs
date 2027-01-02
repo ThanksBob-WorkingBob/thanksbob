@@ -1326,7 +1326,7 @@ await etape('données abîmées : l’application s’ouvre, garde ce qui est sa
   await agis(p, 'open:6'); assert.match(await p.locator('#log').innerText(), /Ancienne question/, 'la discussion saine est gardée');
   await dire(p, 'Bonjour'); assert.match(await derniere(p).innerText(), /Réponse à : Bonjour/, 'on peut envoyer, et les tokens se comptent sans erreur');
   await agis(p, 'go:par'); assert.equal(await titre(p), 'Paramètres / Général', 'un prénom vide n’empêche pas d’ouvrir les paramètres'); await pause(600);
-  // Le dossier de données est commun avec l'application d'à côté : une discussion qui n'est pas d'ici n'est ni montrée, ni touchée.
+  // Les données reprises de l'ancien dossier contiennent les discussions de l'application d'à côté : une discussion qui n'est pas d'ici n'est ni montrée, ni touchée.
   assert.doesNotMatch(await p.locator('nav.side').innerText(), /Venue d’ailleurs/); assert.deepEqual((await gardes(p)).chats.find(c => c?.id === 7)?.a, 'inconnu');
   // Une entrée abîmée parmi les discussions gardées dans la base du navigateur : les autres restent.
   await p.goto(ICI + 'style.css');

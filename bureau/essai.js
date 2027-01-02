@@ -84,12 +84,10 @@ await a.close(); [a, p] = await ouvre(); // Playwright attend sinon la page qu'o
 if (!APP) {
   note('la fenêtre s’appelle Working Bob', await a.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getTitle()) === 'Working Bob');
   const vu = await a.evaluate(async ({ app, dialog, BrowserWindow }) => {
-    const dits = [], w = BrowserWindow.getAllWindows()[0]; dialog.showMessageBox = async (...l) => { dits.push(l.at(-1).message); return { response: 0 }; };
-    const attends = ms => new Promise(r => setTimeout(r, ms)), relance = async autre => { w.hide(); app.emit('second-instance', {}, ['x'], '', autre); await attends(500); return [w.isVisible(), dits.length, BrowserWindow.getAllWindows().length]; };
-    return { meme: await relance({ working: true }), autre: await relance({ working: false }), dit: dits[0] };
+    const dits = [], w = BrowserWindow.getAllWindows()[0], avant = dialog.showMessageBox; dialog.showMessageBox = async (...l) => { dits.push(l.at(-1).message); return { response: 0 }; };
+    w.hide(); app.emit('second-instance', {}, ['x'], '', {}); await new Promise(r => setTimeout(r, 500)); dialog.showMessageBox = avant; return [w.isVisible(), dits.length, BrowserWindow.getAllWindows().length];
   });
-  note('relancée : sa fenêtre revient, sans rien dire ni en ouvrir une autre', vu.meme.join() === 'true,0,1');
-  note('l’application d’à côté lancée pendant qu’elle tourne : ' + vu.dit, vu.autre.join() === 'true,1,1' && /Working Bob/.test(vu.dit || ''));
+  note('relancée : sa fenêtre revient, sans rien dire ni en ouvrir une autre', vu.join() === 'true,0,1');
 }
 
 // Chaque langue s'affiche, menus compris ; la suite se fait en français.

@@ -3610,6 +3610,15 @@ DICO = {
 "L’ordinateur n’a pas pu le faire ({0}). Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.": "コンピューターで実行できませんでした（{0}）。もう一度お試しください。詳しくは「設定」の「診断」のログをご覧ください。",
 "Travaillez à plusieurs": "みんなで作業する",
 "Partagez un classeur avec le droit de lire ou de modifier. Tout est chiffré sur votre appareil : seules les personnes invitées peuvent le lire.": "バインダーを、読み取りまたは編集の権限で共有できます。すべてお使いのデバイスで暗号化され、招待した人だけが読めます。",
-"Working Bob est ouvert.": "Working Bob が開いています。",
-"L’application que vous venez de lancer utilise les mêmes données : une seule des deux peut tourner à la fois. Quittez Working Bob pour l’ouvrir.": "起動したアプリは同じデータを使います。同時に動かせるのはどちらか一方だけです。開くには Working Bob を終了してください。"
+"Thanks Bob est ouvert.": "Thanks Bobが開いています。",
+"Fermez Thanks Bob une fois pour que Working Bob reprenne vos discussions, vos réglages et vos IA installées. Rien n’est retiré de Thanks Bob.": "Working Bobが会話、設定、インストール済みのAIを引き継げるように、Thanks Bobを一度閉じてください。Thanks Bobからは何も削除されません。",
+"Continuer sans": "引き継がずに続ける",
+"Vos discussions de Thanks Bob n’ont pas pu être reprises.": "Thanks Bobの会話を引き継げませんでした。",
+"Working Bob s’ouvre sans elles et vous le proposera de nouveau au prochain lancement. Rien n’est retiré de Thanks Bob.": "Working Bobは会話なしで開き、次回の起動時にもう一度提案します。Thanks Bobからは何も削除されません。",
+"Reprendre vos discussions de Thanks Bob ?": "Thanks Bobの会話を引き継ぎますか？",
+"Working Bob a maintenant son propre dossier. Ce que vous avez fait ici depuis sera mis de côté, sans être effacé. Rien n’est retiré de Thanks Bob.": "Working Bobは専用のフォルダを持つようになりました。それ以降ここで行った内容は削除されず、別の場所に保管されます。Thanks Bobからは何も削除されません。",
+"Reprendre mes discussions": "会話を引き継ぐ",
+"Ne plus proposer": "今後は提案しない",
+"Vos discussions et vos réglages sont repris.": "会話と設定を引き継ぎました。",
+"Les IA et les voix téléchargées étaient trop lourdes à copier : elles se téléchargeront à nouveau.": "ダウンロード済みのAIと音声は大きすぎてコピーできませんでした。もう一度ダウンロードされます。"
 }

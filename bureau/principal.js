@@ -5,6 +5,7 @@ import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeF
 import { dirname, extname, join, normalize, sep } from 'node:path';
 import { Readable } from 'node:stream';
 import { accords as faireAccords } from './accords.js';
+import { noter, occupe, prevoir, reprendre } from './ancien.js';
 import { atelier } from './atelier.js';
 import { plusHaute, publication } from './canal.js';
 import { dictionnaire, langues, releve } from './langues.js';
@@ -17,10 +18,23 @@ const NOM = 'Working Bob';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.webm': 'video/webm', '.png': 'image/png', '.ico': 'image/x-icon', '.wasm': 'application/wasm', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8', '.gz': 'application/gzip' };
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'bob', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true, codeCache: true } }]);
-// Ne jamais changer ce dossier : les réglages, les discussions et les IA installées y sont. Il porte le nom de l'application Thanks Bob (dépôt thanksbob-appPC),
-// installée à côté, qui y garde les siens : même compte, et une IA installée une fois sert aux deux. Une seule des deux tourne à la fois (voir « second-instance »).
-if (app.isPackaged) app.setPath('userData', join(app.getPath('appData'), 'Thanks Bob'));
-if (process.env.WORKINGBOB_DONNEES) app.setPath('userData', process.env.WORKINGBOB_DONNEES); // essais
+// Working Bob a son propre dossier de données, et donc son propre verrou : il tourne en même temps que l'application Thanks Bob (dépôt thanksbob-appPC), sans lire ses données.
+// Ne jamais changer ce dossier : les réglages, les discussions et les IA installées y sont. Jusqu'à la 7.2.0, tout était dans celui de Thanks Bob (`ANCIEN`).
+const ESSAI_D = process.env.WORKINGBOB_DONNEES, ANCIEN = ESSAI_D ? process.env.WORKINGBOB_ANCIEN || '' : app.isPackaged ? join(app.getPath('appData'), 'Thanks Bob') : '';
+if (app.isPackaged) app.setPath('userData', join(app.getPath('appData'), NOM));
+if (ESSAI_D) app.setPath('userData', ESSAI_D); // essais
+/** La reprise des données de l'ancien dossier, une seule fois et par copie (ancien.js). Elle se fait ici, avant tout le reste : rien n'a encore ouvert le nouveau dossier.
+ *  L'ancien n'est copié que si personne ne s'en sert : on regarde d'abord sans rien déranger, puis on prend son verrou le temps de la copie, pour qu'aucune application ne l'ouvre en route. */
+const reprise = (() => {
+  const neuf = app.getPath('userData'); let quoi = 'rien'; try { quoi = prevoir(neuf, ANCIEN); } catch (e) { console.error(e); }
+  if (quoi !== 'copier') return { e: quoi };
+  if (occupe(neuf)) return { e: 'rien' };         // Working Bob tourne déjà : cette fenêtre-là s'en est occupée
+  if (occupe(ANCIEN)) return { e: 'occupe' };
+  app.setPath('userData', ANCIEN); const tenu = app.requestSingleInstanceLock({ reprise: true });
+  try { return tenu ? { e: 'fait', ...reprendre(ANCIEN, neuf) } : { e: 'occupe' }; }
+  catch (e) { console.error(e); return e.code === 'ENCOURS' ? { e: 'rien' } : { e: 'rate', dit: String(e.message).slice(0, 300) }; }
+  finally { if (tenu) app.releaseSingleInstanceLock(); app.setPath('userData', neuf); }
+})();
 
 // La fenêtre de l'application, et celles des discussions ouvertes à part. « fenetre » est la dernière utilisée.
 const ateliers = new Map(), sources = new WeakMap();   // sources : l'écran choisi pour une vidéo, une fois
@@ -44,7 +58,7 @@ function ranger(f) {
 const toutRanger = async () => (await Promise.all(BrowserWindow.getAllWindows().map(ranger))).every(Boolean);
 
 // Les langues : téléchargées depuis la version publiée dont l'application vient, sinon depuis l'application web. Essais : un dossier servi ici.
-const ESSAI_LANGUES = process.env.WORKINGBOB_DONNEES && /^http:\/\/127\.0\.0\.1:\d+\/$/.exec(process.env.WORKINGBOB_LANGUES || '')?.[0];
+const ESSAI_LANGUES = ESSAI_D && /^http:\/\/127\.0\.0\.1:\d+\/$/.exec(process.env.WORKINGBOB_LANGUES || '')?.[0];
 const LG = langues({ docs: ESSAI_LANGUES ? '' : DOCS, lieu: join(app.getPath('userData'), 'langues'), fetch: (...a) => net.fetch(...a),
   empreintes: app.isPackaged ? JSON.parse(readFileSync(join(import.meta.dirname, 'langues.json'), 'utf8')) : releve(DOCS),
   sources: l => ESSAI_LANGUES ? [ESSAI_LANGUES + `langue-${l}.js`] : [`${PUBLIE}download/${marque()}/langue-${l}.js`, `${SITE}/js/langues/${l}.js`] });
@@ -89,7 +103,8 @@ function presenter(s) {
   s.webRequest.onCompleted(filtre, oublier); s.webRequest.onErrorOccurred(filtre, oublier);
 }
 
-const dehors = url => { try { if (['https:', 'http:', 'mailto:'].includes(new URL(url).protocol)) shell.openExternal(url); } catch {} };
+// Le retour d'une connexion (`thanksbob://`) va à la dernière application qui l'a demandé, et Thanks Bob le demande aussi : Working Bob le redemande au moment d'ouvrir le navigateur.
+const dehors = url => { try { if (['https:', 'http:', 'mailto:'].includes(new URL(url).protocol)) { if (app.isPackaged && !url.startsWith('mailto:')) try { if (!app.isDefaultProtocolClient('thanksbob')) app.setAsDefaultProtocolClient('thanksbob'); } catch {} shell.openExternal(url); } } catch {} };
 
 /** Retour d'une connexion : le site ouvre « thanksbob://retour?… ». Seul un retour marqué « apple. » est suivi. */
 function retour(lien) {
@@ -263,15 +278,34 @@ function menu() {
   ]));
 }
 
-// `working` : ce que l'application Thanks Bob, installée à côté, attend de savoir quand c'est elle qui tourne déjà.
-if (!app.requestSingleInstanceLock({ working: true })) app.quit();
+/** Ce que la reprise a donné, dit à la personne avant la première fenêtre. Rend vrai si l'application repart pour reprendre. */
+async function direReprise() {
+  const neuf = app.getPath('userData'), garder = o => { try { noter(neuf, o); } catch (e) { console.error(e); } }, le = new Date().toISOString();
+  // Essais : la réponse vient de l'environnement, et l'application s'arrête au lieu de repartir.
+  const choisir = async o => { globalThis.repriseDite = o; return ESSAI_D ? +process.env.WORKINGBOB_ANCIEN_CHOIX || 0 : (await dialog.showMessageBox({ type: 'info', noLink: true, ...o })).response; };
+  const repartir = () => { if (!ESSAI_D) app.relaunch(); app.exit(0); return true; };
+  if (reprise.e === 'occupe') {
+    if (await choisir({ message: L`Thanks Bob est ouvert.`, detail: L`Fermez Thanks Bob une fois pour que Working Bob reprenne vos discussions, vos réglages et vos IA installées. Rien n’est retiré de Thanks Bob.`, buttons: [L`Réessayer`, L`Continuer sans`], defaultId: 0, cancelId: 1 }) === 0) return repartir();
+    garder({ attend: le });
+  } else if (reprise.e === 'rate') {
+    garder({ attend: le });
+    await choisir({ type: 'warning', message: L`Vos discussions de Thanks Bob n’ont pas pu être reprises.`, detail: L`Working Bob s’ouvre sans elles et vous le proposera de nouveau au prochain lancement. Rien n’est retiré de Thanks Bob.` + '\n\n' + reprise.dit, buttons: [L`Continuer`] });
+  } else if (reprise.e === 'proposer' && !occupe(ANCIEN)) {
+    const r = await choisir({ message: L`Reprendre vos discussions de Thanks Bob ?`, detail: L`Working Bob a maintenant son propre dossier. Ce que vous avez fait ici depuis sera mis de côté, sans être effacé. Rien n’est retiré de Thanks Bob.`, buttons: [L`Reprendre mes discussions`, L`Plus tard`, L`Ne plus proposer`], defaultId: 1, cancelId: 1 });
+    if (r === 0) { garder({ demande: le }); return repartir(); }
+    if (r === 2) garder({ jamais: le });
+  } else if (reprise.e === 'fait' && reprise.sans.length) await choisir({ message: L`Vos discussions et vos réglages sont repris.`, detail: L`Les IA et les voix téléchargées étaient trop lourdes à copier : elles se téléchargeront à nouveau.`, buttons: [L`Continuer`] });
+  return false;
+}
+
+if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.setAppUserModelId('app.thanksbob.workingbob');
   if (app.isPackaged) app.setAsDefaultProtocolClient('thanksbob');
   const lien = l => l.find(x => x.startsWith('thanksbob://'));
   app.on('open-url', (e, url) => { e.preventDefault(); retour(url); });
-  // Working Bob relancé : sa fenêtre revient. L'application d'à côté, qui garde ses données dans le même dossier, ne peut pas s'ouvrir en même temps : on le dit.
-  app.on('second-instance', (e, args, ou, autre) => { const l = lien(args); if (l) return retour(l); if (depuisTerminal(args) || autre?.working) return montrer(); montrer(); dialog.showMessageBox(...fenetre ? [fenetre] : [], { type: 'info', message: L`Working Bob est ouvert.`, detail: L`L’application que vous venez de lancer utilise les mêmes données : une seule des deux peut tourner à la fois. Quittez Working Bob pour l’ouvrir.`, buttons: [L`Fermer`] }); });
+  // Working Bob relancé : sa fenêtre revient.
+  app.on('second-instance', (e, args) => { const l = lien(args); if (l) return retour(l); depuisTerminal(args); montrer(); });
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
   app.on('before-quit', e => {
     // Rien ne s'arrête avant que le texte en attente soit sur le disque ; si la personne revient à sa fenêtre, rien ne s'est arrêté.
@@ -315,6 +349,7 @@ else {
     ipcMain.handle('langues', e => nous(e.senderFrame?.url) ? LG.presentes() : []);
     // La première fenêtre (accords.js) est déjà dans la bonne langue.
     const lg = [lireMot(CHOISIE), INSTALLEE, app.getLocale().slice(0, 2)].find(x => LANGUES.includes(x)) || 'en'; await LG.pret(lg); parler(lg);
+    if (await direReprise()) return;
     const l = lien(process.argv); if (l) retour(l); depuisTerminal(process.argv);
     if (!fenetre) ouvrir();
     pret = true;

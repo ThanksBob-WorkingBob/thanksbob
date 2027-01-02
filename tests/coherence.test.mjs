@@ -71,3 +71,10 @@ test('mises à jour : partout la même adresse, celle du dépôt où les version
     const t = await lu(f); assert.equal(t.split(D + '/releases').length - 1, n, f);
   }
 });
+
+test('paquet : chaque fichier que l’application de bureau charge est dans l’installeur', async () => {
+  const { readFile } = await import('node:fs/promises'), racine = new URL('../bureau/', import.meta.url), { main, build } = JSON.parse(await readFile(new URL('package.json', racine), 'utf8'));
+  const vus = new Set(), suivre = async f => { if (vus.has(f)) return; vus.add(f); for (const m of (await readFile(new URL(f, racine), 'utf8')).matchAll(/(?:from|import)\s*\(?\s*'\.\/([\w.-]+\.c?js)'/g)) await suivre(m[1]); };
+  await suivre(main); assert.ok(vus.size > 15);
+  for (const f of vus) assert.ok(build.files.includes(f), f + ' manque dans « files », bureau/package.json');
+});

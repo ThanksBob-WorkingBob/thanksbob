@@ -18,10 +18,10 @@ const WB = 'true,true,Working Bob', fermer = async b => (await b.newBrowserCDPSe
 
 let fini = lancer(), b = await relier(), [w] = await fenetres(b, 1);
 note('Working Bob s’ouvre sur le code', await etat(w) === WB);
-// Son écran est gardé à part (« vue-working ») : l'application installée à côté, qui ouvre la même base, garde le sien sous un autre nom.
+// Son écran est gardé sous « vue-working » : c'est le nom qu'il porte dans les données reprises de l'ancien dossier.
 const lire = p => p.evaluate(() => new Promise(ok => { const d = indexedDB.open('thanksbob', 1); d.onsuccess = () => { const q = d.result.transaction('etat').objectStore('etat'), c = q.getAllKeys(); c.onsuccess = () => { d.result.close(); ok(c.result.join()); }; }; }));
 await w.evaluate(() => dispatchEvent(new Event('pagehide'))); await attends(1000);
-note('données communes, et son écran gardé à part', await lire(w) === 'etat,vue-working');
+note('son écran est gardé sous son nom', await lire(w) === 'etat,vue-working');
 const seconde = await Promise.race([lancer().then(() => 1), attends(20000)]); await attends(1000);
 note('relancer Working Bob ne crée pas de deuxième fenêtre', seconde === 1 && b.contexts()[0].pages().length === 1);
 // Rien ne le change en autre chose : ni interrupteur, ni thème, ni bouton.

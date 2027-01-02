@@ -1734,7 +1734,7 @@ const imagesDe = g => [g.im, ...g.imgs || [], ...(g.ims || []).map(x => x[0])].f
 const photo = (k, blob) => { if (blob instanceof Blob) images.set(k, { blob, url: URL.createObjectURL(blob) }); };
 const garde = await stock.ouvrir(() => S, () => toast(L`Cet appareil n’a plus de place : vos derniers messages ne sont pas encore gardés. Libérez de la place, ou supprimez d’anciennes discussions.`), () => [...cours.keys()]);
 // Ce qui est relu est d'abord remis d'aplomb (reparer.js) : une valeur abîmée ne doit jamais empêcher d'ouvrir.
-// Les discussions faites dans Thanks Bob sont dans la même base : leur outil (`a`) n'est pas d'ici, on n'y touche pas.
+// Les données reprises de l'ancien dossier (bureau/ancien.js) contiennent aussi les discussions faites dans Thanks Bob : leur outil (`a`) n'est pas d'ici, on n'y touche pas.
 const remettre = e => reparer(e, { nom: nomDe('moi') });
 { const e = remettre(garde.S); if (e) S = { ...neuf(), ...e }; }
 // Les noms donnés d'office aux profils suivent la langue choisie.

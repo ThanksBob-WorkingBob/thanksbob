@@ -491,7 +491,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
           if (secret(f) || outil === 'Grep' && secret(e.glob)) return non(SECRET);
           const x = f ? resolve(r, f) : r, v = await realpath(x).catch(() => x);
           if (libre(x) && libre(v)) return oui(e);
-          if ([x, v].some(y => sous(app.getPath('userData'), y))) return non('This folder holds the settings and keys of Working Bob: no AI reads it.');
+          if ([x, v].some(y => sous(app.getPath('userData'), y) || sous(join(dirname(app.getPath('userData')), 'Thanks Bob'), y))) return non('This folder holds the settings and keys of Working Bob: no AI reads it.');
           if (acces !== 'complet') { if (q.muet) return non(MUET); if (!await accord('\0lire\0' + v, { message: L`${u.n} veut lire hors du dépôt.`, detail: v, buttons: [L`Autoriser`, L`Annuler`] })) return non('The person refused this read outside the repository.'); }
           horsLu = true; return oui(e);
         }
