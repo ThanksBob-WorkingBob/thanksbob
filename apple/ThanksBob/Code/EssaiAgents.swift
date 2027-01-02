@@ -13,10 +13,10 @@ enum EssaiAgents {
 
     static func tout(_ c: Chantier) async {
         guard let p = c.donnees.projets.first(where: { $0.copieDe == nil && $0.sans != true }) else { return voir("agents : un dépôt", false) }
-        let agents = c.donnees.taches, fils = Set(c.donnees.fils.map(\.id))
+        let agents = c.donnees.taches, fils = Set(c.donnees.fils.map(\.id)), page = c.page, droite = c.donnees.droite, volet = c.volet
         await reglages(c, p); await filles(c, p); await flux(c)
         // Rien ne reste de l'essai.
-        for f in c.donnees.fils where !fils.contains(f.id) { c.supprimer(f.id) }; c.donnees.taches = agents; c.accueillir()
+        for f in c.donnees.fils where !fils.contains(f.id) { c.supprimer(f.id) }; c.donnees.taches = agents; c.feuilleAgent = nil; c.vueAgents = VueAgents(); c.page = page; c.donnees.droite = droite; c.volet = volet
     }
 
     /// Un agent : ses versions, ses règles, un lancement et son détail, un essai avant d'enregistrer.
@@ -24,12 +24,12 @@ enum EssaiAgents {
         nonisolated(unsafe) var demande = ""
         c.transport = { q in
             let s = String(decoding: q.httpBody ?? Data(), as: UTF8.self); demande += s
-            return (200, s.contains("tool_result") ? texte("J’ai lu LISEZ.txt : rien à corriger.") : outil("lire", #"{"chemin":"LISEZ.txt"}"#))
+            return (200, s.contains("tool_result") ? texte("J’ai lu index.html : rien à corriger.") : outil("lire", #"{"chemin":"index.html"}"#))
         }
-        var a = AgentNeuf(); a.nom = "Relecture"; a.message = "Relis LISEZ.txt."; a.rythme = .main; a.projet = p.id; c.feuilleAgent = a; await photo("agents-nouveau")
+        var a = AgentNeuf(); a.nom = "Relecture"; a.message = "Relis index.html."; a.rythme = .main; a.projet = p.id; c.feuilleAgent = a; await photo("agents-nouveau")
         guard let t1 = await c.poser(a) else { return voir("agent : créé", false) }; voir("agent : créé, version 1", t1.v == 1 && t1.versions?.count == 1 && t1.prochain == nil)
-        var b = AgentNeuf(t1); b.message = "Relis LISEZ.txt et dis ce qui manque."; b.regles[.lancer] = .jamais; guard let t2 = await c.poser(b) else { return voir("agent : modifié", false) }
-        voir("agent : modifié, version 2", t2.id == t1.id && t2.v == 2 && t2.version(1)?.demande == "Relis LISEZ.txt." && t2.reglages.regles?[.lancer] == .jamais, "\(String(describing: t2.versions?.map(\.v)))")
+        var b = AgentNeuf(t1); b.message = "Relis index.html et dis ce qui manque."; b.regles[.lancer] = .jamais; guard let t2 = await c.poser(b) else { return voir("agent : modifié", false) }
+        voir("agent : modifié, version 2", t2.id == t1.id && t2.v == 2 && t2.version(1)?.demande == "Relis index.html." && t2.reglages.regles?[.lancer] == .jamais, "\(String(describing: t2.versions?.map(\.v)))")
         let meme = await c.poser(AgentNeuf(t2)); voir("rien de changé : pas de version de plus", meme?.v == 2)
         c.feuilleAgent = AgentNeuf(t2); await photo("agents-reglages"); c.vueAgents.onglet = .versions; await photo("agents-versions")
         // Il part, travaille, et son détail montre ce qu'il a fait.
@@ -43,7 +43,7 @@ enum EssaiAgents {
         // Reprendre à partir d'une étape : une autre discussion, qui sait ce qui est fait.
         if let id, let e = l?.et.last {
             c.reprendreLan(id, e.i); let n = c.fil?.id; await attendre(30) { c.cours.isEmpty && c.filDe(n)?.lan?.vivant == false }
-            voir("repris d’une étape", n != id && c.filDe(n)?.lan?.par == .suite && c.filDe(n)?.lan?.suite?.c == id && demande.contains("LISEZ.txt") && c.filDe(n)?.messages.first?.dj?.isEmpty == false, "\(String(describing: c.filDe(n)?.lan?.suite))")
+            voir("repris d’une étape", n != id && c.filDe(n)?.lan?.par == .suite && c.filDe(n)?.lan?.suite?.c == id && demande.contains("index.html") && c.filDe(n)?.messages.first?.dj?.isEmpty == false, "\(String(describing: c.filDe(n)?.lan?.suite))")
         }
         // Essayer ne garde rien.
         let avant = c.donnees.fils.count; var fini = false; let e = c.essayerAgent(t2.reglages, dem: "", num: "") { fini = true }; await attendre(30) { fini }

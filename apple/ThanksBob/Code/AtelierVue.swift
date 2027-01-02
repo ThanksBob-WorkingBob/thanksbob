@@ -72,8 +72,9 @@ struct AtelierVue: View {
             centreHaut.frame(maxHeight: .infinity)
             if c.donnees.bas {
                 Poignee(debout: false, taille: bas, sens: -1, nom: L("Hauteur du terminal")) { c.aise.tailles = avec { $0.bas = max(140, $1) }($0) }.padding(.vertical, -4).zIndex(2)
-                // Dans une petite fenêtre, il se fait plus bas le temps d'un accord : la carte reste entière.
-                PanneauBas().frame(height: c.question?.carte == true ? min(bas, max(110, g.size.height - 570)) : bas)
+                // Il se fait plus bas le temps d'un accord dans une petite fenêtre, et sous le schéma d'un flux : la carte reste entière, le schéma se voit.
+                let flux = c.page == .agents && c.feuilleAgent?.flux != nil
+                PanneauBas().frame(height: c.question?.carte == true || flux ? min(bas, max(110, g.size.height - (flux ? 660 : 570))) : bas)
             }
         }
         .overlay(alignment: .top) { AnnonceVue() }

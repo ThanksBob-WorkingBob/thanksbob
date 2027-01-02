@@ -208,9 +208,10 @@ enum EssaiCode {
         let debut = String(avant.prefix(12)); c.transport = { _ in (200, sse(claude([#"{"type":"text_delta","text":"\#(("```\n" + debut + " + 1\n```").replacingOccurrences(of: "\n", with: "\\n"))"}"#], fin: "end_turn"))) }
         let s = await c.suite("x.js", debut, debut.utf16.count); voir("suite proposée", s == " + 1", s ?? "rien")
         // La page : choisir un élément, dessiner, montrer à l'IA, écran de téléphone.
+        if c.fil == nil, let f = c.donnees.fils.last(where: { x in x.essaiDe == nil && c.projet(x.projet).map { $0.copieDe == nil && $0.sans != true && $0.loin == nil } == true }) { c.page = .fil(f.id) }; c.donnees.droite = true // sans place à l'écran, la page ne répond pas à un clic
         c.volet = .navigateur; let n = c.navigateur; n.titre = ""; n.aller("index.html"); await attendre(15) { n.titre == "Boutique" } // la page était peut-être déjà là
         nonisolated(unsafe) var recue: Jointe?; let o = NotificationCenter.default.addObserver(forName: .joindre, object: nil, queue: .main) { recue = $0.object as? Jointe }; defer { NotificationCenter.default.removeObserver(o) }
-        await attendre(8) { !n.charge }; dire("page prête, \(c.pages.count) onglet, même page \(c.navigateur === n)")
+        await attendre(8) { !n.charge }; dire("page prête, \(c.pages.count) onglet, même page \(c.navigateur === n), vue \(n.vue.bounds.size)")
         nonisolated(unsafe) var rendu = false; Task { await n.pointer(); rendu = true }; try? await Task.sleep(for: .milliseconds(700)); dire("choix lancé \(n.choisit) \(rendu) \(n.echec)")
         _ = try? await n.vue.evaluateJavaScript("(() => { const e = document.querySelector('h1') || document.body.firstElementChild, r = e.getBoundingClientRect(); e.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: r.left + 4, clientY: r.top + 4 })); })()")
         await attendre(8) { n.element != nil }; let teinte = n.element?.style["color"] ?? ""; await n.regler("color", "#ff0000"); let mise = try? await n.vue.evaluateJavaScript("getComputedStyle(document.querySelector('h1') || document.body.firstElementChild).color") as? String
