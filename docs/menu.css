@@ -83,3 +83,9 @@
 @media(hover:hover){.wb:not(#_#_#_) .att #atong{& >span:not(.on):hover{color:var(--ink)}& [role=tab]+button:hover{background:color-mix(in srgb,var(--ink) 22%,transparent);color:var(--ink)}}}
 @container att (max-width:900px){.wb:not(#_#_#_) #atd .att .seg0 span{display:none}}
 .unie.wb:not(.ide) #atd .att .atplus::after{content:"";flex:none;width:1px;height:20px;margin:0 2px 0 6px;background:color-mix(in srgb,var(--ink) 22%,transparent)}
+/* Les petits logos du bas : chacun au milieu de son fond. */
+.wb:not(#_#_#_) nav.side .rangee{display:flex;flex-direction:row;gap:4px}
+.wb:not(#_#_#_) nav.side .rangee button{flex:1;display:flex;align-items:center;justify-content:center;min-width:0;height:38px;min-height:38px;padding:0;margin:0;border-radius:10px}
+.wb:not(#_#_#_) nav.side [data-a="clsneuf"],.wb:not(#_#_#_) nav.side [data-a="clsranger"]{justify-content:center}
+.wb:not(#_#_#_) nav.side .rangee svg{margin:0}
+.wb:not(#_#_#_) nav.side .rangee .ann{width:1.6em;height:1.6em}
