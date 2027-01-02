@@ -178,7 +178,6 @@ DICO = {
 "Le serveur ne répond pas. Vérifiez votre connexion, ou choisissez une IA installée.": "서버가 응답하지 않아요. 인터넷 연결을 확인하거나, 설치된 AI를 골라 주세요.",
 "L’IA s’est arrêtée. Réessayez, ou choisissez une IA plus légère.": "AI가 멈췄어요. 다시 시도하거나, 더 가벼운 AI를 골라 주세요.",
 "J’ouvre l’IA…": "AI를 열고 있어요…",
-"J’écris le code…": "코드를 쓰고 있어요…",
 "Je réfléchis…": "생각하고 있어요…",
 "À": "받는 사람",
 "Objet": "제목",

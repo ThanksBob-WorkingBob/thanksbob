@@ -277,7 +277,7 @@ const say = () => {
   const x = mod(), ch = pc();
   const nom = t => ch ? `<span>${t}</span>` : '', nomme = ch ? ' nomme' : '';   // sur ordinateur, les boutons disent ce qu'ils font
   const plus = `<button class="sq alt${nomme}" data-a="plusmenu" aria-label="${L`Ajouter`}" title="${L`Ajouter`}">${ic('plus')}${nom(L`Ajouter`)}</button>`;
-  const glb = ch && (sansDepot()) ? `<button class="sq alt nomme" data-a="web" aria-pressed="${surWeb && !limite()}" aria-label="${L`Chercher sur Internet`}" title="${L`Chercher sur Internet`}">${ic('globe')}<span>${L`Internet`}</span></button>` : '';
+  const glb = ch && sansDepot() ? `<button class="sq alt nomme" data-a="web" aria-pressed="${surWeb && !limite()}" aria-label="${L`Chercher sur Internet`}" title="${L`Chercher sur Internet`}">${ic('globe')}<span>${L`Internet`}</span></button>` : '';
   // À l'accueil sans IA, le grand bouton « Installer Bob » suffit : pas de second bouton ici.
   const sans = !x;
   const ia = ch && !(sans && S.v === 'home') ? `<button class="ia${x ? '' : ' installer'}" data-a="${x ? 'ia' : 'besoin:choix'}" ${x ? `aria-label="${L`Changer d’IA, actuelle : ${enAuto() ? L`Auto` : esc(nomVu(x))}`}"` : ''}>${x ? enAuto() ? ic('auto') + L`Auto` : pic(x) + esc(nomVu(x)) : L`Choisir une IA`}</button>` : '';
@@ -870,7 +870,7 @@ const erreur = (e, x = mod()) => e.name === 'WllamaAbortError' || e.name === 'Ab
   L`L’IA s’est arrêtée. Réessayez, ou choisissez une IA plus légère.`;
 /** Silence toléré avant de dire que c'est long, en ms : plus pour une IA de l'appareil, une grande IA, un abonnement ou une longue réflexion. `thanksbobSilence` : pour les essais. */
 const silence = (x, effort) => globalThis.thanksbobSilence || (x.cli || /high|max/.test(effort || '') ? 120000 : !x.serveur || x.pro || x.nuage ? 60000 : 30000);
-const etapes = a => ({ ouvre: L`J’ouvre l’IA…`, lit: L`J’écris le code…` });
+const etapes = () => ({ ouvre: L`J’ouvre l’IA…`, lit: L`Je réfléchis…` });
 // Rien n'est envoyé, modifié ou supprimé sans l'accord de la personne.
 const NOMS = { destinataire: L`À`, objet: L`Objet`, texte: L`Texte`, titre: L`Titre`, debut: L`Début`, fin: L`Fin`, lieu: L`Lieu` };
 let tourAccord = Promise.resolve();   // deux agents ne posent pas leur question en même temps : la seconde attendrait une fenêtre déjà remplacée
@@ -1101,7 +1101,7 @@ const reponse = async (c, extra = '', plus = false, secours = '', rel = null) =>
     if (!x.serveur) for (const m of liste) if (m.ims?.length) m.ims = [await preparer(m.ims[0], +S.at?.img || (puce && S.gpu ? 1280 : 320))];
     const base = {
       modele: x, image: im, images: ims, audio: sons.get(d.so), max, gpu: S.gpu, ctx: local(x), signal: s.signal, effort: x.pro || x.cli ? tri && auto.effort(tri.n, x) || pro.effort(me(), x) : undefined, ultra: !tri && pro.ultra(x) && !!me().ultra, temperature: .2,
-      etat: n => { if (n === 'lit') lit = Date.now(); dire(im && n === 'lit' ? L`Je regarde la photo…` : etapes('ask')[n]); },
+      etat: n => { if (n === 'lit') lit = Date.now(); dire(im && n === 'lit' ? L`Je regarde la photo…` : etapes()[n]); },
       texte: t => { mot ||= Date.now(); recu(); if (t !== g.t && t.trim() && !enCode) dire(L`J’écris la réponse…`); g.t = t; bientot(); if (Date.now() - gardeLe > 1000) { gardeLe = Date.now(); stock.garder(); } },
       coupe: () => { longue = true; },
       note: t => { recu(); (g.et ||= []).push(['pense', t.slice(0, 300)]); bientot(); },

@@ -178,7 +178,6 @@ DICO = {
 "Le serveur ne répond pas. Vérifiez votre connexion, ou choisissez une IA installée.": "The server is not responding. Check your connection, or choose an installed AI.",
 "L’IA s’est arrêtée. Réessayez, ou choisissez une IA plus légère.": "The AI stopped. Try again, or choose a smaller AI.",
 "J’ouvre l’IA…": "Opening the AI…",
-"J’écris le code…": "Writing the code…",
 "Je réfléchis…": "Thinking…",
 "À": "To",
 "Objet": "Subject",

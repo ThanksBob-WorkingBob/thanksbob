@@ -178,7 +178,6 @@ DICO = {
 "Le serveur ne répond pas. Vérifiez votre connexion, ou choisissez une IA installée.": "サーバーから返事がありません。接続を確認するか、インストール済みのAIを選んでください。",
 "L’IA s’est arrêtée. Réessayez, ou choisissez une IA plus légère.": "AIが停止しました。もう一度試すか、もっと軽いAIを選んでください。",
 "J’ouvre l’IA…": "AIを開いています…",
-"J’écris le code…": "コードを書いています…",
 "Je réfléchis…": "考えています…",
 "À": "宛先",
 "Objet": "件名",
