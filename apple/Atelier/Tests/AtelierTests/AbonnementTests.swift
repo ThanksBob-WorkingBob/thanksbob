@@ -6,6 +6,12 @@ final class AbonnementTests: XCTestCase {
         let a = try Abonnement.claude.valeurs(ecrit: true, ultra: true).joined(separator: " "); XCTAssertTrue(a.contains("--permission-prompt-tool stdio --permission-mode default") && a.contains("--allowedTools Workflow") && a.contains("Read(**/.env)") && a.contains(#""ultracode":true"#)); XCTAssertFalse(a.contains("acceptEdits")); XCTAssertEqual(try Abonnement.codex.valeurs(session: "abc", ecrit: false).prefix(5), ["exec", "--sandbox", "read-only", "resume", "abc"])
         XCTAssertThrowsError(try Abonnement.claude.valeurs(session: "a; rm -rf", ecrit: true)); XCTAssertThrowsError(try Abonnement.codex.valeurs(modele: "x y", ecrit: true))
     }
+    /// La réponse proposée : aucun outil, et rien de gardé. Une réponse ordinaire n'a rien de tout cela.
+    func testSeule() throws {
+        let a = try Abonnement.claude.valeurs(modele: "haiku", ecrit: false, effort: "low", seule: true); XCTAssertEqual(Array(a.suffix(4)), ["--no-session-persistence", "--strict-mcp-config", "--tools", ""]); XCTAssertFalse(a.contains("--resume"))
+        let b = try Abonnement.codex.valeurs(ecrit: false, effort: "low", seule: true); XCTAssertEqual(Array(b.prefix(3)), ["exec", "--sandbox", "read-only"]); XCTAssertTrue(b.contains("--ephemeral") && b.contains("features.shell_tool=false") && b.contains("model_reasoning_effort=low")); XCTAssertEqual(b.last, "-")
+        for o in Abonnement.allCases { let l = try o.valeurs(ecrit: false); XCTAssertFalse(l.contains("--ephemeral") || l.contains("--no-session-persistence") || l.contains("--tools")) }
+    }
     func testLignes() {
         let c = Abonnement.claude
         XCTAssertEqual(c.lire(#"{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"Oui"}}}"#)?.texte, "Oui")

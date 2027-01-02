@@ -39,7 +39,7 @@ public enum Demande: Codable, Sendable {
     case dire(Int, Data), clore(Int)
 }
 public struct Boite<T: Codable>: Codable { public var v: T; public init(_ v: T) { self.v = v } }
-public struct AbonneDit: Codable, Sendable { public var session: String?, modele: String?, ecrit: Bool, effort: String?, ultra: Bool, plus: [String], reglages: ReglagesOutil?, tout: Bool?; public init(session: String?, modele: String?, ecrit: Bool, effort: String?, ultra: Bool = false, plus: [String], reglages: ReglagesOutil? = nil, tout: Bool = false) { self.tout = tout; self.reglages = reglages; self.ultra = ultra; self.session = session; self.modele = modele; self.ecrit = ecrit; self.effort = effort; self.plus = plus } }
+public struct AbonneDit: Codable, Sendable { public var session: String?, modele: String?, ecrit: Bool, effort: String?, ultra: Bool, plus: [String], reglages: ReglagesOutil?, tout: Bool?, seule: Bool?; public init(session: String?, modele: String?, ecrit: Bool, effort: String?, ultra: Bool = false, plus: [String], reglages: ReglagesOutil? = nil, tout: Bool = false, seule: Bool = false) { self.seule = seule; self.tout = tout; self.reglages = reglages; self.ultra = ultra; self.session = session; self.modele = modele; self.ecrit = ecrit; self.effort = effort; self.plus = plus } }
 public struct Rien: Codable, Sendable { public init() {} }
 
 public final class Serviteur: NSObject, ServiceAtelier, @unchecked Sendable {
@@ -133,7 +133,7 @@ public final class Serviteur: NSObject, ServiceAtelier, @unchecked Sendable {
     }
     private func un(_ n: Int) -> Pseudo? { verrou.withLock { pty[n] } }
     private func repondre(_ n: Int, _ o: Abonnement, _ c: String, _ v: AbonneDit, _ m: String) throws {
-        guard let p = o.programme(v.reglages?.commande) else { throw Panne("outil") }; let r = try Machine.racine(c), a = try o.valeurs(session: v.session, modele: v.modele, ecrit: v.ecrit, tout: v.tout == true, effort: v.effort, ultra: v.ultra, plus: v.plus.map(Machine.racine), reglages: v.reglages)
+        guard let p = o.programme(v.reglages?.commande) else { throw Panne("outil") }; let r = try Machine.racine(c), a = try o.valeurs(session: v.session, modele: v.modele, ecrit: v.ecrit, tout: v.tout == true, effort: v.effort, ultra: v.ultra, plus: v.plus.map(Machine.racine), reglages: v.reglages, seule: v.seule == true)
         let e = { [weak self] in self?.lien?.remoteObjectProxy as? EcouteAtelier }; xpc_transaction_begin()
         do {
             // Rangé avant que quiconque puisse lui parler : un arrêt demandé dès ses premiers mots le trouve.
