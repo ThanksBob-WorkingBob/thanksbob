@@ -185,7 +185,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, coffre, chiffre: cof
   const nuit = serveur({ git, conf: heb.conf });
   const chez = async (h, p) => { adresse(h, p); if (heb.conf(h)) return true; const u = h + (p ? ':' + p : ''); return accords.demande('nuit-' + u, L`Confier des travaux au serveur ${u} ?`, L`Working Bob s’y connecte avec votre clé SSH, y envoie une copie des dépôts que vous choisissez et y lance Claude Code ou Codex. Acceptez seulement si ce serveur est à vous.`, L`Autoriser`); };
 
-  const cp = coffrePont({ L, co: coffre, racine: id => racine(id), souche: d => souche(d), place: (r, p) => place(r, p), pointfini: id => F.pointfini(id), appel: appelCoffre, demanderIci: o => demanderIci(o), niveau, dire, site: principal.site, interdit: p => secret(p) || lanceur(p) });
+  const cp = coffrePont({ L, co: coffre, racine: id => racine(id), souche: d => souche(d), place: (r, p) => place(r, p), pointfini: id => F.pointfini(id), appel: appelCoffre, demanderIci: o => demanderIci(o), niveau, dire, site: principal.site, vider: async () => session.defaultSession.flushStorageData(), interdit: p => secret(p) || lanceur(p) });
 
   const F = {
     ...vscode({ oui, L }), ...cp.F,

@@ -807,3 +807,4 @@ html.terminal.wb:not(#_#_) .cleq input[type=password]{display:block;width:100%;m
 .carteac.cleq p.clv{display:flex;gap:9px;margin:0 0 15px;color:light-dark(#22452e,#d5f0dc)}.cleq .accb{align-items:center}.cleq .accb a{margin-left:auto;color:inherit;text-decoration:underline;text-underline-offset:3px}html.terminal.wb:not(#_#_) .cleq .btn.alt{background:light-dark(#f2dfb9,#4a3a20);color:inherit}.soft.clsous{margin:0 0 10px;text-align:center;font-size:.88rem}
 #clef{position:fixed;z-index:30;bottom:20px;left:50%;transform:translateX(-50%);width:min(720px,calc(100vw - 40px))}#clef .carteac{box-shadow:0 12px 40px #0006!important}
 .touj{display:flex;align-items:center;gap:8px;margin:12px 0;color:var(--soft)}.touj input{width:16px;height:16px;min-height:0;margin:0}
+html.terminal.wb:not(#_#_) :is(.btn.bleu,.mini.fort){background:light-dark(#1433ff,#3d57ff);color:#fff}html.terminal.wb:not(#_#_) :is(.btn.bleu,.mini.fort):hover{background:light-dark(#0f27cc,#536aff)}

@@ -225,7 +225,7 @@ export function fenetre(o, P, h) {
         carte('', ligne('tacheneuve', L`Nouvel agent`)) + carte(L`Partir d’un exemple`, ...EXEMPLES().map((e, i) => ligne('tacheneuve:ex' + i, e.n, rythme(e))));
     },
     nuit: () => o.atelier().nuit.page({ titre, carte, choix, champ, ligne }),
-    skills: () => o.atelier().ctx.skills.vue(kit()), cles: () => o.cles.page(kit()),
+    skills: () => o.atelier().ctx.skills.vue(kit()), cles: () => o.clesV().page(kit()),
     ...Object.fromEntries(['mcp', 'appareils', 'distants', 'partage'].map(k => [k, () => o.atelier().outils[k](kit())])),
     editeur() {
       const a = at();

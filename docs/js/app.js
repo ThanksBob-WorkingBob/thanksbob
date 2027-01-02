@@ -40,7 +40,7 @@ import { actionsMenu } from './actions-menu.js';
 import { actionsGithub, panne } from './actions-github.js';
 import * as github from './github.js';
 import * as dossier from './dossier.js';
-import { origine, ouvrir as ouvrirCoffre, siCourte } from './coffre.js';
+import { menage as menageCoffre, origine, ouvrir as ouvrirCoffre, siCourte } from './coffre.js';
 import { FORGES, hoteDe } from './forges.js';
 import * as pro from './pro.js';
 import { atelier, difVue } from './atelier.js';
@@ -61,7 +61,7 @@ import { BRANCHES, ETATS, brancheDe, dessin, etatDe, finie, nbPr, prCitee, suivr
 import { avecCitation, copieDe, sousReponse } from './sous-reponse.js';
 import { cartesAccord } from './accord-carte.js';
 import { clesWb } from './cles-wb.js';
-import { clesIa } from './cles-ia.js';
+import { clesIa, FAIT as FAIT_CLES } from './cles-ia.js';
 import { fileAttente, MAX_ATTENTE, DIT_PREPA, aPreparer, apercuPrepa, peutPartir, remise } from './attente.js';
 import { classeursWb } from './actions-classeurs.js';
 import { DIT_REPARTIR, travauxDe } from './repartir.js';
@@ -972,7 +972,7 @@ const parCli = async (c, g, x, liste, base) => {
   const suivi = att.length ? `[Working Bob, about your earlier changes that waited for the approval of the person.${encore.length ? ` Still waiting, not on disk: ${encore.join(', ')}.` : ''}${vues.length ? ` Reviewed by the person: ${vues.join(', ')}. What they accepted is on disk now, what they refused is not.` : ''}]\n\n` : '';
   // Ces outils gardent eux-mêmes la discussion, sans notre message système : ce que la personne a écrit pour le classeur part avec la première demande, puis seulement s'il change.
   const part = await cls.pourCli(c), change = part.k !== (c.clvu?.[x.cli] || '');
-  const demande = avecHistoire => (part.t && (change || avecHistoire) ? part.t + '\n\n' : change && !part.t ? '[Working Bob: the instructions and notes given earlier in this discussion no longer apply.]\n\n' : '') + (d.plan ? ditPlan(d) + '\n\n' : '') + (parle ? direCli(voit) + '\n\n' : '') + (nav?.sait('page_lire') && (neuf || /page|site|navigateur|browser|http/i.test(d.t)) ? DIRE_PAGE + '\n\n' : '') + suivi + (avecHistoire && histoire() ? L`Notre discussion jusqu’ici :` + '\n\n' + histoire() + '\n\n' + L`Nouvelle demande :` + '\n' : '')
+  const demande = avecHistoire => (part.t && (change || avecHistoire) ? part.t + '\n\n' : change && !part.t ? '[Working Bob: the instructions and notes given earlier in this discussion no longer apply.]\n\n' : '') + (avecHistoire ? FAIT_CLES + '\n\n' : '') + (d.plan ? ditPlan(d) + '\n\n' : '') + (parle ? direCli(voit) + '\n\n' : '') + (nav?.sait('page_lire') && (neuf || /page|site|navigateur|browser|http/i.test(d.t)) ? DIRE_PAGE + '\n\n' : '') + suivi + (avecHistoire && histoire() ? L`Notre discussion jusqu’ici :` + '\n\n' + histoire() + '\n\n' + L`Nouvelle demande :` + '\n' : '')
     + (coupee ? `[The person stopped your last answer before its end and asks for the rest. What they already have:]\n<<<\n${coupee.length > 8000 ? '…' + coupee.slice(-8000) : coupee}\n>>>\n[Continue this answer from its last words.]` : dit(liste.at(-1)) + relecture(c, c.ms.at(-2)?.t || ''));
   try {
     let r;
@@ -1608,7 +1608,7 @@ const X = {
 /** Relit l'utilisation faite hors de Bob, puis remet à jour la page si elle est encore à l'écran. `doux` : seulement si les chiffres ont vieilli. */
 const releverDehors = (demander, doux) => dehors.lire({ a: S.at || {}, cmd: atl.cmdCli, qui: S.cur, force: !doux, demander }, () => { if ((S.v === 'usage' || S.v === 'rg' && S.rg === 'usage') && !D.open) draw(1); else { const b = document.querySelector('nav.side .bas0 [data-a="go:usage"]'), [d, t] = anneau(); if (b) { b.innerHTML = d; b.title = t; b.setAttribute('aria-label', t); } } }).catch(e => console.error(e));
 const VB = voixDeBob({ S: () => S, cle: k => pro.acces(S.cur, k)?.cle, toast: (...a) => toast(...a) });
-const R = reglages({ voixBob: VB, hush, releverDehors, voixModeles: VOIX_M, voixM, voixLa, chauffer: () => chauffer(), alleger, moteurDic, enligne: ENLIGNE, enregistre, parakeet, perro: () => perroRecu, perroFin: () => { perroquet?.terminate(); perroquet = null; perroRecu = 0; }, PARAKEET, pic, prets: () => prets(), X: () => X, nomIA: () => enAuto() ? L`Auto` : mod()?.n, relieGh: () => cx.relie('github'), quitter: () => go(V[quitte] && (quitte !== 'chat' || conv()) ? quitte : 'home'), parOu, relieIa: f => !!pro.acces(S.cur, f), atelier: () => atl, synchro, copier, S: () => S, moi: () => me(), page, btn, ligne, tog, seg, ic, esc, dlg, shut, fermerBtn, draw, toast, rond, bob, cpt, A, Reco, enregistre, garder: () => save(), sauver, nid, aller: v => { shut(); go(v); }, occupe: () => busy(), autoPrend, installes: () => tous().filter(x => have.has(x.id)) });
+const R = reglages({ clesV: () => clesV, voixBob: VB, hush, releverDehors, voixModeles: VOIX_M, voixM, voixLa, chauffer: () => chauffer(), alleger, moteurDic, enligne: ENLIGNE, enregistre, parakeet, perro: () => perroRecu, perroFin: () => { perroquet?.terminate(); perroquet = null; perroRecu = 0; }, PARAKEET, pic, prets: () => prets(), X: () => X, nomIA: () => enAuto() ? L`Auto` : mod()?.n, relieGh: () => cx.relie('github'), quitter: () => go(V[quitte] && (quitte !== 'chat' || conv()) ? quitte : 'home'), parOu, relieIa: f => !!pro.acces(S.cur, f), atelier: () => atl, synchro, copier, S: () => S, moi: () => me(), page, btn, ligne, tog, seg, ic, esc, dlg, shut, fermerBtn, draw, toast, rond, bob, cpt, A, Reco, enregistre, garder: () => save(), sauver, nid, aller: v => { shut(); go(v); }, occupe: () => busy(), autoPrend, installes: () => tous().filter(x => have.has(x.id)) });
 Object.assign(V, R.V); Object.assign(X, R.X);
 // Les actions de chaque sujet sont dans leur fichier (actions-*.js). Elles reçoivent `o`, les fonctions d'ici,
 // et `E`, les variables d'ici qui changent.
@@ -1810,7 +1810,7 @@ if (debordee) { history.replaceState(null, '', location.pathname); S.v = 'mod'; 
 siCourte(() => toast(L`Cet ordinateur n’a pas de coffre sûr : la clé est gardée jusqu’à la fermeture de Working Bob.`));
 await ouvrirCoffre([...pro.aDemenager(), ...cx.aDemenager(id => { const k = id.replace('forge-', ''), f = FORGES()[k]; return f ? { n: f.n, hotes: [hoteDe(k, S.at?.forges?.[k])] } : null; }),
   ...S.people.filter(p => p.mis?.cle).map(p => ({ v: p.mis.cle, h: [origine(MISTRAL)], n: 'Mistral', i: 'mistral', place: 'mis/' + p.id, mettre: r => { if (r) p.mis.cle = r; else delete p.mis; save(); } })),
-  ...S.srv?.cle ? [{ v: S.srv.cle, h: [origine(S.srv.url)], n: origine(S.srv.url).replace(/^https?:\/\//, ''), http: true, place: 'srv/ia', mettre: r => { S.srv.cle = r || ''; save(); } }] : []]).then(n => n && sauver()).catch(e => console.error('coffre', e));
+  ...S.srv?.cle ? [{ v: S.srv.cle, h: [origine(S.srv.url)], n: origine(S.srv.url).replace(/^https?:\/\//, ''), http: true, place: 'srv/ia', mettre: r => { S.srv.cle = r || ''; save(); } }] : []]).then(n => n && sauver()).then(() => { setTimeout(() => menageCoffre().catch(e => console.error('coffre', e)), 1500); }).catch(e => console.error('coffre', e));
 const revenu = await cx.terminer();
 await verifier(); moteur.oublier(ANCIENS);
 if (revenu && !revenu.pro) S.v = 'cx';

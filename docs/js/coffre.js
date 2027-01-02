@@ -7,6 +7,8 @@ const TOUTES = /wbcoffre_[0-9a-f]{32}/g;
 /** null : pas d'ordinateur ; false : il n'a pas de coffre sûr, une clé n'y vit que jusqu'à la fermeture. */
 export let sur = null;
 let courte = () => {};
+/** Noté avant d'effacer une ancienne copie : ses restes sont encore sur le disque (`menage`). */
+const RESTE = 'thanksbob-reste';
 /** Ce qui se passe quand une clé n'est gardée que jusqu'à la fermeture : le dire (app.js). */
 export const siCourte = f => { courte = f; };
 
@@ -29,6 +31,24 @@ export async function ouvrir(l) {
   if (!PONT) return 0; sur = await pont('coffresur'); let n = 0;
   const refs = l.filter(x => estRef(x.v)), perdus = new Map(refs.length ? await pont('coffreperdues', refs.map(x => [x.v, x.place])) : []);
   for (const x of refs) if (perdus.has(x.v)) x.mettre(perdus.get(x.v));
-  if (sur) for (const x of l) if (x.v && !estRef(x.v)) try { x.mettre(await garder(await donner(x.v, x.h, x.n, x.http), x.place, x.i)); n++; } catch (e) { console.error('coffre : une clé reste où elle était', x.place, e.message); }
+  if (sur) for (const x of l) if (x.v && !estRef(x.v)) try { const r = await garder(await donner(x.v, x.h, x.n, x.http), x.place, x.i); localStorage.setItem(RESTE, '1'); x.mettre(r); n++; } catch (e) { console.error('coffre : une clé reste où elle était', x.place, e.message); }
   return n;
+}
+
+/**
+ * Effacer une valeur ne l'ôte pas du disque : le navigateur la garde dans ses fichiers jusqu'à ce qu'il les réécrive. On l'y pousse, en écrivant puis en effaçant du vide, avant et après les vraies données. Une seule fois après un déménagement, derrière le reste ; coupé au milieu, il reprend à l'ouverture suivante.
+ * Ce que le disque lui-même garde d'un fichier effacé n'est pas de notre ressort.
+ */
+const VIDES = ['!vide', '~vide'];
+export async function menage() {
+  if (!PONT || !localStorage.getItem(RESTE)) return; const souffle = () => new Promise(r => setTimeout(r, 250)), BD = 'vide';
+  try {
+    for (let k = 0; k < 7; k++) { for (const v of VIDES) localStorage.setItem(v, String.fromCharCode(97 + k).repeat(1.1e6)); await pont('coffrevider'); await souffle(); }
+  } catch (e) { console.error('coffre : ménage', e.message); } finally { for (const v of VIDES) localStorage.removeItem(v); }
+  try {
+    const d = await new Promise((ok, non) => { const r = indexedDB.open(BD, 1); r.onupgradeneeded = () => r.result.createObjectStore('v'); r.onsuccess = () => ok(r.result); r.onerror = () => non(r.error); });
+    for (let k = 0; k < 7; k++) { await new Promise((ok, non) => { const t = d.transaction('v', 'readwrite'); for (let i = 0; i < 90; i++) t.objectStore('v').put(String.fromCharCode(97 + k).repeat(5e4), i); t.oncomplete = ok; t.onerror = t.onabort = () => non(t.error); }); await souffle(); }
+    d.close(); await new Promise(ok => { const r = indexedDB.deleteDatabase(BD); r.onsuccess = r.onerror = r.onblocked = ok; });
+  } catch (e) { console.error('coffre : ménage', e.message); }
+  localStorage.removeItem(RESTE); await pont('coffrevider');
 }

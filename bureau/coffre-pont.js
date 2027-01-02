@@ -23,7 +23,7 @@ export const appelNet = ({ net, session }) => (u, { method = 'GET', headers = {}
 });
 
 /** racine(id), souche(dossier), place(dossier, chemin), pointfini(id) : atelier.js ; appel : appelNet ; demanderIci : la carte d'accord ; site : l'adresse sous laquelle l'application se présente. */
-export function coffrePont({ L, co, racine, souche, place, pointfini, appel, demanderIci, niveau, dire, site, interdit = () => false }) {
+export function coffrePont({ L, co, racine, souche, place, pointfini, appel, demanderIci, niveau, dire, site, vider = async () => {}, interdit = () => false }) {
   const cartes = new Map(), coupes = new Map(); let n = 0;
   /** Où sont les clés d'un travail : avec le dépôt (tous ses worktrees), sinon avec la discussion. `partout` : celles qui servent dans tous les dépôts. */
   const ouDe = async (ou = {}) => {
@@ -55,6 +55,8 @@ export function coffrePont({ L, co, racine, souche, place, pointfini, appel, dem
   const suivis = (r, l) => new Promise(ok => execFile('git', ['-C', r, '-c', 'core.fsmonitor=false', 'ls-files', '-z', '--', ...l], { windowsHide: true, timeout: 10000 }, (e, t) => ok(e ? [] : String(t).split('\0').filter(Boolean))));
   const F = {
     async coffresur() { return co.sur(); },
+    /** Ce que la page a écrit va sur le disque tout de suite (docs/js/coffre.js, `menage`). */
+    async coffrevider() { await vider(); return true; },
     async coffreessai(v, o = {}) { return co.essayer(v, { h: o.h, n: o.n, http: !!o.http }); },
     /** `plus` : ce qui se montre (le logo). Une clé rangée remplace celle de la même place. */
     async coffreranger(r, p, plus = {}) { if (!/^(ia|acces|srv|mis)\//.test(String(p))) refus('coffreplace'); return co.ranger(r, p, { ...typeof plus.i === 'string' ? { i: plus.i.slice(0, 30) } : {} }); },
