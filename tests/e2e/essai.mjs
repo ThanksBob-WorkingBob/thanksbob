@@ -649,7 +649,7 @@ const fauxGithub = vu => ctx => ctx.route('https://api.github.com/**', async r =
 await etape('GitHub : relier, lire un projet, proposer une modification, rien sans accord', async () => {
   const vu = { ecrit: [], sha: 'v1' }, { p, ctx, soucis } = await ouvrir({ avant: avant + ';' + compte, routes: async c => { await fausseCopie({})(c); await fauxGithub(vu)(c); } });
   await faire(p, 'go:cx');
-  await toucher(p, 'app:github');
+  await toucher(p, 'aprelier:github');
   assert.match(await p.locator('#dlg a.btn').getAttribute('href'), /^https:\/\/github\.com\/settings\/personal-access-tokens\/new\?.*contents=write/);
   await p.fill('#gk', 'nimporte'); await toucher(p, 'ghcleok'); assert.match(await p.locator('#dlg .err').textContent(), /bonne forme/);
   await p.fill('#gk', 'github_pat_' + 'b'.repeat(30)); await pause(500); assert.match(await p.locator('#dlg .err').textContent(), /n’accepte pas/);

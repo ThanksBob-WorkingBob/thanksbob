@@ -28,5 +28,5 @@ export const SITE = 'https://app.thanksbob.app/', VITRINE = 'https://thanksbob.a
 export const SUPPORT = '';
 
 /** Le guide change avec l'application : qui l'a vu avant la version `GUIDE` se voit proposer les nouveautés, et elles seules. */
-export const GUIDE = 7;
+export const GUIDE = 7.3;
 export const aVoir = v => !v ? 'visite:0' : v < GUIDE ? 'visiteneuf' : '';
