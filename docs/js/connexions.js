@@ -4,6 +4,8 @@ import { HM, L, REGION, VERBES, enumerer, evoque, plat as net } from './langue.j
 import * as config from './config.js';
 import { ranger } from './rangement.js';
 import { pont } from './dossier.js';
+import { CATALOGUE } from './catalogue-apps.js';
+import { appliquer, propres } from './regles-apps.js';
 
 const G = 'https://www.googleapis.com/auth/', MS = 'https://graph.microsoft.com/';
 export const SERVICES = [
@@ -20,6 +22,7 @@ export const SERVICES = [
   { id: 'wix', n: 'Wix', d: L`Votre site Internet`, url: 'https://mcp.wix.com/mcp', avec: ['google', 'apple'] },
   { id: 'paypal', n: 'PayPal', d: L`Factures et paiements`, url: 'https://mcp.paypal.com/mcp' },
   { id: 'hf', n: 'Hugging Face', d: L`Modèles et outils d’IA`, url: 'https://huggingface.co/mcp?login', compte: 1, portee: 'openid profile read-mcp read-repos inference-api' },
+  ...CATALOGUE,
 ];
 /** Un compte relie toutes ses applications en une fois. */
 export const COMPTES = { google: { n: 'Google', d: L`Gmail, Agenda et Drive` }, microsoft: { n: 'Microsoft', d: L`Outlook et son calendrier` } };
@@ -124,7 +127,9 @@ export async function relier(s, cle) {
   const verif = alea(), defi = { response_type: 'code', code_challenge: await empreinte(verif), code_challenge_method: 'S256' };
   sur(s.url);
   const perso = s.perso ? s : undefined;
-  const r = await mcpBrut(s.url, cle, 'initialize', INIT, {});
+  let r = await mcpBrut(s.url, cle, 'initialize', INIT, {});
+  // Certains répondent sans compte, mais ferment leurs outils : la connexion se demande alors tout de suite.
+  if (r.ok && !cle) { const d = await reponseMcp(r.clone()).catch(() => null), z = await mcpBrut(s.url, '', 'tools/list', {}, { id: r.headers.get('mcp-session-id'), v: d?.result?.protocolVersion }).catch(() => null); if (z?.status === 401) r = z; else z?.body?.cancel(); }
   if (r.ok) { r.body?.cancel(); ecrire(s.id, { cle, perso }); sessions.delete(qui + s.id); cache.delete(qui + s.id); return true; }
   if (r.status !== 401 || cle) throw new Error('HTTP ' + r.status);
   const { m, ressource, portee: tout } = await decouvrir(s.url, r.headers.get('www-authenticate')), portee = s.portee || tout;
@@ -171,6 +176,9 @@ export async function terminer() {
 export const poserLocal = (id, n, cmd) => { const s = { id: 'x' + id, n, d: cmd, local: id, perso: 1 }; ecrire(s.id, { perso: s }); return s; };
 /** Tous les outils d'un serveur, avec ceux que la personne a coupés : [{ name, titre, description, lecture, on }]. */
 export async function tousOutils(s) { cache.delete(qui + s.id); const l = []; let c; do { const r = await mcp(s, 'tools/list', c ? { cursor: c } : {}); l.push(...r.tools); c = r.nextCursor; } while (c && l.length < 200); const sans = acces()[s.id]?.sans || []; return l.map(o => ({ name: o.name, titre: o.annotations?.title || o.title || o.name.replace(/[_-]+/g, ' '), description: (o.description || '').slice(0, 200), lecture: o.annotations?.readOnlyHint === true, on: !sans.includes(o.name) })); }
+/** Ce que Bob peut faire dans cette application, choisi par la personne (regles-apps.js). */
+export const reglesDe = id => propres(acces()[id]?.regles);
+export function poserRegle(id, k, v) { const a = acces()[id]; if (a) ecrire(id, { ...a, regles: propres({ ...a.regles, [k]: v }) }); }
 export function couperOutil(id, nom, on) { const a = acces()[id]; if (!a) return; const s = new Set(a.sans || []); on ? s.delete(nom) : s.add(nom); ecrire(id, { ...a, sans: [...s] }); }
 export const delier = id => { sessions.delete(qui + id); cache.delete(qui + id); ecrire(id); };
 
@@ -371,7 +379,7 @@ export async function outils(s, demande, max, signal) {
   const sans = acces()[s.id]?.sans; if (sans?.length) l = l.filter(o => !sans.includes(o.name));
   const mots = net(demande).split(/[^a-z0-9]+/).filter(x => x.length > 3);
   const note = o => { const t = net(o.name + ' ' + (o.description || '').slice(0, 400)); return mots.reduce((n, m) => n + (t.includes(m) ? 2 : 0) + (Object.entries(VERBES).some(([f, e]) => m.startsWith(f) && net(o.name).includes(e)) ? 4 : 0), /search|list|fetch|get/.test(o.name) ? 1.5 : 0); };
-  return l.map(o => [note(o), o]).sort((a, b) => b[0] - a[0]).slice(0, max).map(([, o]) => ({ name: o.name, titre: o.annotations?.title || o.title || o.name.replace(/[_-]+/g, ' '), description: (o.description || '').slice(0, 300), lecture: o.annotations?.readOnlyHint === true && o.annotations?.destructiveHint !== true, schema: simplifier(o.inputSchema) }));
+  return appliquer(l.map(o => [note(o), o]).sort((a, b) => b[0] - a[0]).slice(0, max).map(([, o]) => ({ name: o.name, titre: o.annotations?.title || o.title || o.name.replace(/[_-]+/g, ' '), description: (o.description || '').slice(0, 300), lecture: o.annotations?.readOnlyHint === true && o.annotations?.destructiveHint !== true, schema: simplifier(o.inputSchema) })), acces()[s.id]?.regles);
 }
 export async function executer(s, nom, args, signal) {
   if (s.type) return FAIRE[s.id][nom](s, args, signal);

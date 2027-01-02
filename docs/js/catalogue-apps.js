@@ -22,7 +22,7 @@ export const CATALOGUE = [
   { id: 'pandadoc', n: 'PandaDoc', s: 'e', d: L`Devis et documents à signer`, url: 'https://mcp.pandadoc.com/v1/mcp' },
   { id: 'canva', n: 'Canva', s: 'c', d: L`Créer et modifier des visuels`, url: 'https://mcp.canva.com/mcp' },
   { id: 'webflow', n: 'Webflow', s: 'c', d: L`Votre site Internet`, url: 'https://mcp.webflow.com/mcp', lo: 1 },
-  { id: 'elevenlabs', n: 'ElevenLabs', s: 'c', d: L`Voix, sons et musique`, url: 'https://api.us.elevenlabs.io/v1/mcp', lo: 1 },
+  { id: 'elevenlabs', n: 'ElevenLabs', s: 'c', d: L`Voix, sons et musique`, url: 'https://api.us.elevenlabs.io/v1/mcp', lo: 1, non: 1 },   // elle demande une clé, pas une connexion (vérifié le 2 janvier 2027)
   { id: 'runway', n: 'Runway', s: 'c', d: L`Images et vidéos`, url: 'https://mcp.runwayml.com/mcp' },
   { id: 'cloudinary', n: 'Cloudinary', s: 'c', d: L`Images et vidéos de votre site`, url: 'https://asset-management.mcp.cloudinary.com/mcp', lo: 1 },
   { id: 'invideo', n: 'InVideo', s: 'c', d: L`Vidéos`, url: 'https://mcp.invideo.io/mcp' },
@@ -32,13 +32,13 @@ export const CATALOGUE = [
   { id: 'typeform', n: 'Typeform', s: 'c', d: L`Formulaires et réponses`, url: 'https://api.typeform.com/mcp', lo: 1 },
   { id: 'jotform', n: 'Jotform', s: 'c', d: L`Formulaires et réponses`, url: 'https://mcp.jotform.com/' },
   { id: 'sanity', n: 'Sanity', s: 'c', d: L`Contenu de votre site`, url: 'https://mcp.sanity.io', lo: 1 },
-  { id: 'hubspot', n: 'HubSpot', s: 'v', d: L`Clients et ventes`, url: 'https://mcp.hubspot.com', lo: 1 },
+  { id: 'hubspot', n: 'HubSpot', s: 'v', d: L`Clients et ventes`, url: 'https://mcp.hubspot.com', lo: 1, non: 1 },   // n’accepte que des applications inscrites chez lui (vérifié le 2 janvier 2027)
   { id: 'close', n: 'Close', s: 'v', d: L`Clients et appels`, url: 'https://mcp.close.com/mcp' },
   { id: 'buffer', n: 'Buffer', s: 'v', d: L`Publications sur les réseaux`, url: 'https://mcp.buffer.com/mcp', lo: 1 },
   { id: 'beehiiv', n: 'beehiiv', s: 'v', d: L`Votre lettre d’information`, url: 'https://mcp.beehiiv.com/mcp' },
   { id: 'ahrefs', n: 'Ahrefs', s: 'v', d: L`Votre place dans les moteurs de recherche`, url: 'https://api.ahrefs.com/mcp/mcp' },
   { id: 'supermetrics', n: 'Supermetrics', s: 'v', d: L`Chiffres de vos publicités`, url: 'https://mcp.supermetrics.com/mcp' },
-  { id: 'windsor', n: 'Windsor.ai', s: 'v', d: L`Chiffres de vos publicités`, url: 'https://mcp.windsor.ai/mcp' },
+  { id: 'windsor', n: 'Windsor.ai', s: 'v', d: L`Chiffres de vos publicités`, url: 'https://mcp.windsor.ai/mcp', non: 1 },   // adresse introuvable (vérifié le 2 janvier 2027)
   { id: 'resend', n: 'Resend', s: 'v', d: L`Envoi de mails depuis votre site`, url: 'https://mcp.resend.com/mcp', lo: 1 },
   { id: 'stripe', n: 'Stripe', s: 'v', d: L`Clients, produits, paiements`, url: 'https://mcp.stripe.com', argent: 1, lo: 1 },
   { id: 'paddle', n: 'Paddle', s: 'v', d: L`Abonnements et paiements`, url: 'https://mcp.paddle.com/mcp', argent: 1, lo: 1 },
@@ -65,7 +65,7 @@ export const CATALOGUE = [
   { id: 'context7', n: 'Context7', s: 'd', d: L`Documentations à jour`, url: 'https://mcp.context7.com/mcp' },
   { id: 'exa', n: 'Exa', s: 'r', d: L`Recherche sur Internet`, url: 'https://mcp.exa.ai/mcp' },
   { id: 'apify', n: 'Apify', s: 'r', d: L`Données de sites Internet`, url: 'https://mcp.apify.com/' },
-  { id: 'wolfram', n: 'Wolfram', s: 'r', d: L`Calculs et données`, url: 'https://agenttools.wolfram.com/mcp', lo: 1 },
+  { id: 'wolfram', n: 'Wolfram', s: 'r', d: L`Calculs et données`, url: 'https://agenttools.wolfram.com/mcp', lo: 1, non: 1 },   // ne répond pas (vérifié le 2 janvier 2027)
   { id: 'scite', n: 'scite', s: 'r', d: L`Articles scientifiques`, url: 'https://api.scite.ai/mcp' },
   { id: 'deepl', n: 'DeepL', s: 'r', d: L`Traductions`, url: 'https://mcp.deepl.com/v1/mcp', lo: 1 },
   { id: 'trivago', n: 'trivago', s: 'r', d: L`Hôtels`, url: 'https://mcp.trivago.com/mcp', lo: 1 },
