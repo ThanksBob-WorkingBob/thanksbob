@@ -25,8 +25,8 @@ export function deballer(brut) {
   if (l && nom === 'cmd' && /^\/c$/i.test(l.at(-2) || '') && l.length === 3) return { cmd: l[2], dos: 1 };
   return { cmd: t };
 }
-/** Un terminal nu : l'IA y taperait ensuite ce qu'elle veut, sans que rien ne se demande. */
-export const terminalNu = cmd => /^\s*(?:exec\s+)?(?:\S*[\\/])?(?:ba|z|da|k|fi)?sh(?:\.exe)?(?:\s+-[a-z]+)*\s*$|^\s*(?:\S*[\\/])?(?:pwsh|powershell|cmd)(?:\.exe)?(?:\s+[-/](?:nologo|noprofile|noexit|k))*\s*$/i.test(String(cmd));
+/** Un terminal nu, ou un langage ouvert sans programme (« python », « node -i ») : l'IA y taperait ensuite ce qu'elle veut, sans que rien ne se demande. */
+export const terminalNu = cmd => /^\s*(?:exec\s+)?(?:\S*[\\/])?(?:i?python[\d.]*|py|node|deno|bun|irb|ruby|perl|php|lua|r|julia|ghci|psql|mysql|sqlite3)(?:\.exe)?(?:\s+(?:-[a-z]|--interactive|repl|console))*\s*$/i.test(String(cmd)) || /^\s*(?:exec\s+)?(?:\S*[\\/])?(?:ba|z|da|k|fi)?sh(?:\.exe)?(?:\s+-[a-z]+)*\s*$|^\s*(?:\S*[\\/])?(?:pwsh|powershell|cmd)(?:\.exe)?(?:\s+[-/](?:nologo|noprofile|noexit|k))*\s*$/i.test(String(cmd));
 
 /** Applique les changements que Codex décrit pour un fichier (diff unifié) à son texte d'avant. null si cela ne colle pas. */
 export function appliquerDiff(avant, diff) {
@@ -69,10 +69,11 @@ function etapeCmd(x) {
 /** La première version de Codex qui demande tout, vérifiée une à une jusqu'à celle-ci. `t` : ce qu'il dit de lui en ouvrant la ligne (« working_bob/0.180.0 (…) »). */
 export const recente = t => { const m = /\/(\d+)\.(\d+)\.\d+/.exec(String(t ?? '')); return !!m && (+m[1] > 0 || +m[2] >= 150); };
 /** Ce que Claude Code et Codex doivent savoir de l'endroit où ils travaillent : des faits, rien de plus. `seul` : aucun dépôt ouvert. */
-export const FAITS = ({ seul, pont, codex } = {}) => [
+export const FAITS = ({ seul, pont, codex, noms } = {}) => [
   'You run inside Working Bob, a desktop application. The person reads your answer there.',
   'Pages, documents and images you write in the working folder open inside the application, without any account: publishing them on a web site is not needed for the person to see them.' + (pont ? ' The tool montrer opens one for them.' : ''),
   seul ? 'No repository is open: the working folder belongs to this discussion, and the person can save its files wherever they want.' : '',
+  codex && noms?.length ? 'The MCP server bob holds the tools of Working Bob, found with tool_search: ' + noms.join(', ') + '.' : '',
   codex ? 'Working Bob decides on each command and each file change. When it refuses one, the reason follows in a message that starts with [Working Bob: ].' : '',
   'Files of keys and passwords (.env and the like) are never shown to an AI here. Do not read, ask for, or print a key or a password.',
 ].filter(Boolean).join('\n');
@@ -90,7 +91,7 @@ export function pilote({ ecrire, q }) {
   const config = { web_search: q.web || 'live', ...q.pont ? { mcp_servers: { bob: { url: q.pont.url, http_headers: { Authorization: 'Bearer ' + q.pont.jeton }, tool_timeout_sec: 86400, startup_timeout_sec: 10 } } } : {} };
   const regles = { cwd: q.dossier, approvalPolicy: 'untrusted', approvalsReviewer: 'user', sandbox: 'danger-full-access', config, ...q.modele ? { model: q.modele } : {}, ...q.faits ? { developerInstructions: q.faits } : {} };
   /** La réponse proposée : une petite discussion à part, sans outil et que Codex ne garde pas. */
-  const proposer = () => { question = ''; envoie('thread/start', { cwd: q.dossier, ephemeral: true, isolatedDynamicTools: true, approvalPolicy: 'untrusted', sandbox: 'read-only', config: { web_search: 'disabled' }, ...q.modele ? { model: q.modele } : {} }, 4); };
+  const proposer = () => { question = ''; envoie('thread/start', { cwd: q.dossier, ephemeral: true, baseInstructions: 'You write one short message, nothing else.', developerInstructions: 'Use no tool.', approvalPolicy: 'untrusted', sandbox: 'read-only', config: { web_search: 'disabled' }, ...q.modele ? { model: q.modele } : {} }, 4); };
   const lit = {
     'thread/started': () => null,
     'turn/started': p => { if (p.threadId === fil) tour = p.turn?.id || tour; return null; },
@@ -144,6 +145,7 @@ export function pilote({ ecrire, q }) {
     ouvrir() { envoie('initialize', { clientInfo: { name: 'working_bob', title: 'Working Bob', version: '1' }, capabilities: { experimentalApi: true, requestAttestation: false } }, 1); },
     lire(ligne) {
       let d; try { d = JSON.parse(ligne); } catch { return null; }
+      if (d.method && d.id !== undefined && apres && d.params?.threadId === apres) return void ecrire({ id: d.id, result: { decision: 'decline', action: 'decline' } });   // la réponse proposée n'a besoin d'aucun geste
       if (d.method && d.id !== undefined) { const f = demande[d.method]; if (!f) return void ecrire({ id: d.id, error: { code: -32601, message: 'Not supported by Working Bob.' } }); return f(d.id, d.params || {}) || null; }
       if (d.method) return Object.hasOwn(lit, d.method) ? lit[d.method](d.params || {}) : null;
       if (d.id === 1) { if (d.error || !recente(d.result?.userAgent)) return { fin: 1, e: 'vieux' }; ecrire({ method: 'initialized' }); q.session ? envoie('thread/resume', { threadId: q.session, excludeTurns: true, ...regles }, 2) : envoie('thread/start', regles, 2); return null; }

@@ -1762,6 +1762,8 @@ if (!V[S.v] || S.v === 'chat' && !conv()) S.v = 'home';
 for (const [k, b] of garde.images) photo(k, b);
 if (S.at?.etapesvieux) alleger(30);
 trierImages();
+// Les dossiers de travail des discussions supprimées vont à la corbeille de l'ordinateur ; plus tard, pour ne pas ralentir l'ouverture. Sans aucune discussion relue, rien n'est jeté.
+setTimeout(() => { if (S.chats.length) atl.ranger?.(S.chats.map(c => c.id)); }, 60000);
 // Un autre onglet a écrit : celui-ci se met à jour, sans changer d'écran ni toucher à la réponse en cours.
 let relit = false, encore = false;
 stock.ailleurs(async () => {

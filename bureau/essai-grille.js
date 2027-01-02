@@ -13,7 +13,7 @@ const D = dossier('essai', DEPART); const remettre = () => { for (const [p, t] o
 const F = mkdtempSync(join(tmpdir(), 'faux-')), faux = k => join(ICI, '..', 'tests', `faux-${k}.cjs`); process.env.FAUX_DIR = F;
 const lit = f => existsSync(join(D, f)) ? readFileSync(join(D, f), 'utf8') : null, humeur = (n, oui = true) => oui ? writeFileSync(join(F, n), '') : rmSync(join(F, n), { force: true });
 const site = createServer((q, r) => { r.writeHead(200, { 'Content-Type': 'text/html' }); r.end('<title>Serveur</title><h1>Site en marche</h1>'); }); await new Promise(ok => site.listen(0, '127.0.0.1', ok)); const URL0 = `http://127.0.0.1:${site.address().port}/`;
-const { a, p, cartes, action, dire, envoie, calme, corps, photo, projet, fin, R, vus } = await ouvrir(D);
+const { a, p, cartes, action, dire, envoie, calme, corps, photo, projet, fin, R, vus, ia: ia0 } = await ouvrir(D);
 const demandes = () => a.evaluate(() => globalThis.demandes), repond = n => a.evaluate((_, n) => { globalThis.reponse = n; }, n), log = () => p.innerText('#log'), fin0 = async () => (await log()).slice(-700);
 const acces = async k => { await action('rgacces:' + k); await attends(200); };
 await a.evaluate(({ dialog }, d) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: d + '/copie.html' }); }, F);
@@ -56,14 +56,15 @@ for (const ia of process.env.IA ? [process.env.IA] : ['claude', 'codex', 'cle'])
   dit('la photo prise se voit dans la réponse', !!await p.$('#log .phs img')); await action('rgatb:navia'); await attends(200); if (await p.$('.rwf')) await sortir();
   await envoieEtapes(); async function envoieEtapes() { if (ia === 'cle') { R.push([CLE.etapes[0]]); R.push(['Étapes faites.']); } await envoie('cas etapes'); dit('ses étapes se voient au-dessus de la saisie', await jusqua(async () => /3 étapes/.test(await p.innerText('.ft .avance .avt').catch(() => '')), 30)); await calme(); await attends(400); }
   // ---------- La réponse proposée ----------
-  if (ia === 'cle') { await neuf(); R.push(['Voilà, c’est fait.']); R.push(['Lance les essais']); await dire('Ajoute un bouton'); }
-  dit('une réponse est proposée en gris', await jusqua(async () => /Lance les essais/.test(await p.innerText('#sug').catch(() => '')), 40)); await photo('grille-suite-' + ia);
+  if (ia === 'cle') { await neuf(); ia0.suite = 'Lance les essais'; R.push(['Voilà, c’est fait.']); await dire('Ajoute un bouton'); }
+  dit('une réponse est proposée en gris', await jusqua(async () => p.evaluate(() => /Lance les essais/.test(document.querySelector('#sug')?.innerText || '')), 40)); await photo('grille-suite-' + ia);
   await p.focus('#say'); await p.keyboard.press('Tab'); dit('Tab la met dans le message, sans l’envoyer', await p.inputValue('#say') === 'Lance les essais' && !await p.$('#vif') && !await p.isVisible('#sug').catch(() => false)); await p.fill('#say', '');
   if (ia === 'cle') continue;
   // ---------- Ce qui ne concerne que les abonnements ----------
   await demander(ia, 'dessine'); if (ia === 'codex') dit('l’image qu’il dessine se voit dans la réponse', !!await p.$('#log .phs img'));
   await acces('demande'); n = await d0(); await demander(ia, 'ailleurs'); dit('un outil ajouté par la personne se demande', (await d0()) === n + 1 && /Note faite/.test(await fin0())); await acces('auto');
   humeur('conso'); await demander(ia, 'commande'); dit('la consommation est relue après chaque réponse', await jusqua(async () => /47/.test(await p.evaluate(() => document.querySelector('nav.side .bas0 [data-a="go:usage"]')?.title || '')), 30)); humeur('conso', false);
+  await action('contexte'); dit('la part de cette discussion dans la limite, dite comme une estimation', /5 heures\s*(environ \d+ %|moins de 1 %)/.test(await p.innerText('#dlg')) && /C’est une estimation/.test(await p.innerText('#dlg'))); await photo('grille-part-' + ia); await action('shut');
   humeur('limite'); await demander(ia, 'lit'); dit('limite atteinte : d’où elle vient, quand elle repart, quoi faire', /Votre abonnement (Claude|ChatGPT) a atteint sa limite\. Elle repart .{3,40}\. En attendant, choisissez une autre IA\./.test(await fin0())); humeur('limite', false);
   humeur('charge'); await demander(ia, 'lit'); dit('serveurs occupés : ce n’est pas une limite, et c’est dit', /Les serveurs de (Claude|ChatGPT) ne répondent pas en ce moment/.test(await fin0())); humeur('charge', false);
   if (ia === 'codex') { humeur('vieux'); await demander(ia, 'lit'); dit('version trop ancienne : dit, avec ce qu’il faut faire', /trop ancienne[\s\S]*Fournisseurs/.test(await fin0())); humeur('vieux', false); humeur('libre'); await demander(ia, 'lit'); dit('un outil qui ne demanderait rien n’est pas lancé', /n’a pas suivi les règles d’accès/.test(await fin0())); humeur('libre', false); }

@@ -468,7 +468,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
       // Les outils de Working Bob : l'appel part à la page, qui agit comme pour une IA à clé et répond par `clioutil`.
       const outils = new Map(); let nOutil = 0;
       const pontIa = Array.isArray(q.outils) && q.outils.length ? await passage.ouvre(q.outils, (nom, e) => new Promise(ok => { const m = ++nOutil; outils.set(m, ok); dire({ q: k, ou: { m, nom, e } }); })).catch(e => { console.error(e.message); return null; }) : null;
-      const faits = FAITS({ seul: !id, pont: !!pontIa && q.outils.some(x => x.nom === 'montrer'), codex: !claude }), fichiersCli = [], range = async (nom, t) => { const f = join(app.getPath('userData'), nom); await writeFile(f, t, { mode: 0o600 }); return f; };
+      const faits = FAITS({ seul: !id, pont: !!pontIa && q.outils.some(x => x.nom === 'montrer'), codex: !claude, noms: pontIa ? q.outils.map(x => x.nom).filter(x => /^[a-z0-9_]{1,80}$/i.test(x)).slice(0, 60) : [] }), fichiersCli = [], range = async (nom, t) => { const f = join(app.getPath('userData'), nom); await writeFile(f, t, { mode: 0o600 }); return f; };
       const k = ++n, enPlus = pontIa ? { NO_PROXY: [process.env.NO_PROXY || process.env.no_proxy, '127.0.0.1'].filter(Boolean).join(',') } : {}; if (enPlus.NO_PROXY) enPlus.no_proxy = enPlus.NO_PROXY;
       let a;
       if (claude) {

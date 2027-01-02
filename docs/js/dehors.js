@@ -1,5 +1,6 @@
 // L'utilisation totale, même hors de Bob (demande du propriétaire) : les limites des abonnements, les journaux de Claude Code et de Codex, les comptes entiers.
 // L'ordinateur lit tout cela (bureau/usage.js). Ici : ce qu'on en garde le temps de la page, et comment ces chiffres se mêlent à ceux de Bob sans compter deux fois.
+import { L } from './langue.js';
 import * as pro from './pro.js';
 import { PONT, pont } from './dossier.js';
 
@@ -53,6 +54,8 @@ export const perime = () => { v.le = 0; };
 export function noterLims(k, x) { if (!x?.l?.length) return; const av = v.lims[k]; v.lims[k] = av ? { plan: x.plan || av.plan, l: [...x.l, ...av.l.filter(y => !x.l.some(z => z.k === y.k && z.n === y.n))] } : x; }
 
 // ---------- La part d'une discussion ----------
+/** Le nom d'une limite : « 5 heures », « Semaine »… */
+export const duree = k => { const n = parseInt(k); return !k ? L`Limite` : k.endsWith('j') ? n === 7 ? L`Semaine` : n >= 28 && n <= 31 ? L`Mois` : L`${n} jours` : L`${n} heures`; };
 const DUREE = k => { const m = /^(\d+)([hj])$/.exec(k || ''); return m ? +m[1] * (m[2] === 'h' ? 36e5 : 864e5) : 0; };
 /** Ce que pèse un échange dans une limite : les tokens relus comptent peu, ceux de la réponse beaucoup, comme dans les prix des éditeurs. */
 const pese = (i, c, w, o) => i + c * .1 + w * 1.25 + o * 5;
@@ -64,3 +67,5 @@ export function part(c, chats, k, l, maintenant = Date.now()) {
   const dehorsL = Object.entries(carte || {}).filter(([x]) => x >= min).reduce((n, [, y]) => n + Object.values(y).reduce((m, z) => m + pese(z[1], z[2], z[3], z[4]), 0), 0);
   return l.pc * moi / Math.max(bob, dehorsL, moi);
 }
+/** Ses parts à montrer : [nom de la limite, pourcentage estimé]. Une limite réservée à un modèle n'est pas comptée : on ne sait pas lequel elle vise. */
+export const parts = (c, chats, k) => (v.lims[k]?.l || []).filter(l => !l.n).map(l => [duree(l.k), part(c, chats, k, l)]).filter(x => x[1] !== null);
