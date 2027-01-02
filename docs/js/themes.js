@@ -4,7 +4,7 @@
 import { L } from './langue.js';
 
 /** [clé, nom, teinte de 0 à 360 ou nom d'un jeu de gris] */
-export const THEMES = () => [['', L`Graphite`, 'graphite'], ['ardoise', L`Ardoise`, 'ardoise'], ['sable', L`Sable`, 'sable'], ['clair', L`Clair`, 'graphite'], ['bleu', L`Bleu nuit`, 232], ['ocean', L`Océan`, 200], ['foret', L`Forêt`, 150], ['braise', L`Braise`, 18], ['iris', L`Iris`, 275], ['perso', L`Le vôtre`, null]];
+export const THEMES = () => [['', L`Graphite`, 'graphite'], ['encre', L`Encre`, 'encre'], ['ardoise', L`Ardoise`, 'ardoise'], ['sable', L`Sable`, 'sable'], ['clair', L`Clair`, 'graphite'], ['bleu', L`Bleu nuit`, 232], ['ocean', L`Océan`, 200], ['foret', L`Forêt`, 150], ['braise', L`Braise`, 18], ['iris', L`Iris`, 275], ['perso', L`Le vôtre`, null]];
 const rvb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 /** Teinte d'une couleur #rrggbb. */
 export function teinte(hex) {
@@ -27,6 +27,7 @@ const alpha = (h, a) => h + Math.round(a * 255).toString(16).padStart(2, '0');
 // Fond, menu de gauche, boutons et champs, choix en cours, survol, texte second, action, texte de l'action ; puis le code : mot-clé, chaîne, nombre.
 const GRIS = {
   graphite: ['#212121 #171717 #303030 #3a3a3a #474747 #d2d2d2 #ffffff #000000 #8ab8ff #9fd8a8 #f0b98a', '#ffffff #f4f4f2 #ececea #dededb #d2d2ce #3b3b39 #1f1f1e #ffffff #2438c4 #0b5c40 #8a4000'],
+  encre: ['#111111 #1e1e1e #262626 #313131 #3d3d3d #cfcfcf #ffffff #000000 #8ab8ff #9fd8a8 #f0b98a', '#ffffff #ebebe8 #efefed #dcdcd9 #d0d0cc #3b3b39 #1f1f1e #ffffff #2438c4 #0b5c40 #8a4000'],   // lecture presque noire, menu plus clair (demande du propriétaire)
   ardoise: ['#161b22 #0d1117 #262e39 #323d4c #3b4757 #d0d8e1 #2f60bd #ffffff #79b8ff #a5d6ff #ffab70', '#ffffff #eef3f9 #e4ebf4 #d3deec #c5d3e5 #333e4b #2553a8 #ffffff #1a4cb0 #0b5563 #8a4000'],
   sable: ['#262624 #1b1a19 #383734 #45433e #4a4741 #dad7cd #4c5fb4 #ffffff #b3bfff #b7d49a #eec08a', '#fdfcf9 #f3f0e8 #ebe7dc #ddd8ca #d0cabb #3e3a32 #43529f #ffffff #3342b4 #3f5a16 #8a4000'],
 };
