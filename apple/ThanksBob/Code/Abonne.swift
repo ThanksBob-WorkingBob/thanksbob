@@ -135,7 +135,11 @@ extension Chantier {
                 }
                 if l.erreur == "regles" { return }
                 if y.rendu || y.session != nil { k?.songe() }
-                if y.fin, o == .claude { l.clos = true; Liaison.commune.dire(.clore(l.numero)) }
+                if y.fin, o == .claude {
+                    l.clos = true; Liaison.commune.dire(.clore(l.numero))
+                    // La réponse est complète : un outil qui tarde à partir ne la retient pas.
+                    Task { try? await Task.sleep(for: .seconds(8)); if l.fin == nil { l.finir(0) } }
+                }
                 l.session = y.session ?? l.session; l.erreur = y.erreur ?? l.erreur; l.limite = y.limite ?? l.limite; l.reponse = y.reponse ?? y.dernier ?? l.reponse; l.u = y.u ?? l.u; l.lu = y.lu ?? l.lu; l.par = y.par ?? l.par; l.max = y.max ?? l.max
                 if y.neuf, !l.texte.isEmpty { l.texte += "\n\n" }; if let z = y.texte { l.texte += z; let nu = Filles.sans(l.texte); k?.direct = nu.contains("@") ? OrdresIA(nu).t : nu }
                 if let g, let k { for z in y.plan { self.avancer(g.fil, k, z) } }

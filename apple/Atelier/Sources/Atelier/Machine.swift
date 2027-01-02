@@ -142,10 +142,10 @@ public enum Machine {
         p.executableURL = URL(fileURLWithPath: git); p.arguments = ["-C", r, "-c", "core.quotepath=off", "-c", "core.fsmonitor=false"] + a
         p.environment = environnement().merging(["GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0"]) { $1 }.merging(env) { $1 }
         p.standardOutput = s; p.standardError = e; p.standardInput = FileHandle.nullDevice
-        do { try p.run() } catch { throw Panne("git") }
+        let parti: () -> Void; do { parti = try p.partir() } catch { throw Panne("git") }
         let garde = DispatchWorkItem { p.terminate() }; DispatchQueue.global().asyncAfter(deadline: .now() + delai, execute: garde)
         nonisolated(unsafe) var err = Data(); let g = DispatchGroup(); DispatchQueue.global().async(group: g) { err = e.fileHandleForReading.readDataToEndOfFile() }
-        let o = s.fileHandleForReading.readDataToEndOfFile(); g.wait(); p.waitUntilExit(); garde.cancel()
+        let o = s.fileHandleForReading.readDataToEndOfFile(); g.wait(); parti(); garde.cancel()
         guard p.terminationStatus == 0 else { let m = String(decoding: err.isEmpty ? o : err, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines); throw Panne("git", String(m.prefix(600))) }
         return String(decoding: o, as: UTF8.self)
     }

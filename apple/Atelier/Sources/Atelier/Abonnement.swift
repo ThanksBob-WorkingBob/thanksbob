@@ -141,6 +141,11 @@ extension Abonnement {
     }
 }
 
+extension Process {
+    /// Lance le programme et rend de quoi attendre sa fin. `waitUntilExit` reste parfois bloqué hors du fil principal alors que le programme est parti : une réponse finie restait « en cours ».
+    func partir() throws -> () -> Void { let s = DispatchSemaphore(value: 0); terminationHandler = { _ in s.signal() }; try run(); return { s.wait() } }
+}
+
 /// Un programme qui parle pendant qu'il travaille.
 public final class Coureur: @unchecked Sendable {
     private let p = Process(), v = NSLock(), vers: FileHandle, file = DispatchQueue(label: "entree"); private var fini = false
@@ -151,7 +156,7 @@ public final class Coureur: @unchecked Sendable {
     init(_ prog: String, _ a: [String], dossier: String?, env: [String: String], entree: Data, ouverte: Bool = false, recu: @escaping (Data) -> Void, fin: @escaping (Int32, String) -> Void) throws {
         let i = Pipe(), o = Pipe(), e = Pipe(); vers = i.fileHandleForWriting; p.executableURL = URL(fileURLWithPath: prog); p.arguments = a; p.environment = env; p.standardInput = i; p.standardOutput = o; p.standardError = e
         if let dossier { p.currentDirectoryURL = URL(fileURLWithPath: dossier) }
-        do { try p.run() } catch { throw Panne("outil") }
+        let parti: () -> Void; do { parti = try p.partir() } catch { throw Panne("outil") }
         #if os(macOS)
         _ = fcntl(i.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1)
         #endif
@@ -160,7 +165,7 @@ public final class Coureur: @unchecked Sendable {
             nonisolated(unsafe) var err = Data(); let g = DispatchGroup()
             DispatchQueue.global().async(group: g) { while true { let d = e.fileHandleForReading.availableData; if d.isEmpty { break }; err = Data((err + d).suffix(4000)) } }
             while true { let d = o.fileHandleForReading.availableData; if d.isEmpty { break }; recu(d) }
-            p.waitUntilExit(); _ = g.wait(timeout: .now() + 2); v.withLock { fini = true }; fin(p.terminationStatus, String(decoding: err, as: UTF8.self))
+            parti(); _ = g.wait(timeout: .now() + 2); v.withLock { fini = true }; fin(p.terminationStatus, String(decoding: err, as: UTF8.self))
         }
     }
     /// Arrête le programme, et trois secondes plus tard ce qu'il a lancé lui-même et qui tourne encore : sans cela, sa sortie resterait ouverte et la réponse « en cours ».
