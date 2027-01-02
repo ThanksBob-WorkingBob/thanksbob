@@ -48,23 +48,23 @@ const b64 = o => btoa(String.fromCharCode(...new Uint8Array(o))).replace(/\+/g, 
 const alea = () => b64(crypto.getRandomValues(new Uint8Array(32)));
 const empreinte = async t => b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
 // Les services renvoient vers une page web : dans une application, le site fait suivre la réponse à l'app (voir index.html).
-const retour = () => config.NATIF ? config.SITE : location.origin + location.pathname.replace(/index\.html$/, '');
+const retour = () => config.BUREAU ? config.SITE : location.origin + location.pathname.replace(/index\.html$/, '');
 const json = async (url, o = {}) => { const r = await fetch(url, { ...o, signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
 const sur = u => { const x = new URL(u); if (x.protocol !== 'https:' && !/^(localhost|127\.0\.0\.1)$/.test(x.hostname)) throw new Error('adresse'); return x.href; };
 const formulaire = (url, o) => json(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(o) });
 
 const partir = (url, params, garde) => {
-  const etat = (config.NATIF ? 'apple.' : '') + alea();
+  const etat = (config.BUREAU ? 'apple.' : '') + alea();
   ranger(ATTENTE, JSON.stringify({ ...garde, etat, profil: qui, le: Date.now() }));
   const u = new URL(sur(url));
   for (const [k, v] of Object.entries({ ...params, state: etat, redirect_uri: retour() })) if (v) u.searchParams.set(k, v);
   aller(u.href);
 };
-const aller = u => config.APPLE ? webkit.messageHandlers.thanksbob.postMessage({ connexion: u }) : location.assign(u);
+const aller = u => location.assign(u);
 
 /** OpenRouter donne lui-même une clé après la connexion : rien à copier. */
 export async function relierOpenRouter() {
-  const verif = alea(), etat = (config.NATIF ? 'apple.' : '') + alea();
+  const verif = alea(), etat = (config.BUREAU ? 'apple.' : '') + alea();
   ranger(ATTENTE, JSON.stringify({ pro: 'openrouter', verif, etat, profil: qui, le: Date.now() }));
   aller(`https://openrouter.ai/auth?${new URLSearchParams({ callback_url: retour() + '?state=' + etat, code_challenge: await empreinte(verif), code_challenge_method: 'S256' })}`);
 }
@@ -87,7 +87,7 @@ export const donnerIdentifiant = (type, v) => ranger('thanksbob-' + type, v);
 const BIS = 'thanksbob-bis', suites = new Map();
 export function prolonger(s) {
   const a = s && acces()[s.id], k = qui + 'google';
-  if (config.NATIF || s?.type !== 'google' || !a?.fin || a.fin > Date.now() + 120000 || a.suite || suites.has(k)) return;
+  if (config.BUREAU || s?.type !== 'google' || !a?.fin || a.fin > Date.now() + 120000 || a.suite || suites.has(k)) return;
   const p = qui, ids = SERVICES.filter(x => x.type === 'google' && relie(x.id)), etat = 'bis.' + alea(), u = new URL('https://accounts.google.com/o/oauth2/v2/auth');
   for (const [n, v] of Object.entries({ client_id: identifiant('google'), response_type: 'token', scope: [...new Set(ids.flatMap(x => x.scope.split(' ')))].join(' '), prompt: 'none', login_hint: a.mail, state: etat, redirect_uri: retour() })) if (v) u.searchParams.set(n, v);
   if (!window.open(u.href, 'thanksbob-bis', 'popup,width=420,height=480')) return;
@@ -129,7 +129,7 @@ export async function relier(s, cle) {
   if (r.status !== 401 || cle) throw new Error('HTTP ' + r.status);
   const { m, ressource, portee: tout } = await decouvrir(s.url, r.headers.get('www-authenticate')), portee = s.portee || tout;
   if (!m.registration_endpoint) throw new Error('inscription');
-  const c = await json(sur(m.registration_endpoint), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client_name: 'Thanks Bob', client_uri: retour(), redirect_uris: [retour()], grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'], token_endpoint_auth_method: 'none' }) });
+  const c = await json(sur(m.registration_endpoint), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client_name: 'Working Bob', client_uri: retour(), redirect_uris: [retour()], grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'], token_endpoint_auth_method: 'none' }) });
   partir(m.authorization_endpoint, { client_id: c.client_id, scope: portee, resource: ressource, ...defi }, { id: s.id, perso, verif, client: c.client_id, jeton: sur(m.token_endpoint), ressource, emetteur: m.issuer });
   return false;
 }
@@ -141,7 +141,7 @@ export async function terminer() {
   const p = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1));
   const o = k => p.get(k) || h.get(k);
   if (!o('state') || !(o('code') || o('access_token') || o('error'))) return null;
-  history.replaceState(null, '', config.NATIF ? location.pathname : retour());
+  history.replaceState(null, '', config.BUREAU ? location.pathname : retour());
   let g; try { g = JSON.parse(localStorage.getItem(ATTENTE)); } catch {}
   localStorage.removeItem(ATTENTE);
   if (!g || g.etat !== o('state') || Date.now() - g.le > 9e5 || g.emetteur && o('iss') && o('iss') !== g.emetteur) return { erreur: L`Connexion interrompue. Recommencez.` };
@@ -189,7 +189,7 @@ async function cle(s, force) {
 }
 
 // ---------- MCP ----------
-const VERSION = '2025-06-18', INIT = { protocolVersion: VERSION, capabilities: {}, clientInfo: { name: 'Thanks Bob', version: '1.0' } };
+const VERSION = '2025-06-18', INIT = { protocolVersion: VERSION, capabilities: {}, clientInfo: { name: 'Working Bob', version: '1.0' } };
 const sessions = new Map();
 let num = 1;
 const mcpBrut = (url, jeton, method, params, ss, signal) => fetch(url, {
@@ -337,7 +337,7 @@ const FAIRE = {
     async envoyer_mail(s, a) { ouvrir(`mailto:${encodeURIComponent(adresse(a.destinataire))}?subject=${encodeURIComponent(a.objet || '')}&body=${encodeURIComponent((a.texte || '').replace(/\r?\n/g, '\r\n'))}`); return L`Le mail est ouvert dans l’application de mails. L’utilisateur doit encore l’envoyer.`; },
     async ajouter_rendez_vous(s, a) {
       const d = x => x.toISOString().replace(/[-:]|\.\d+/g, ''), t = x => String(x).replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n');
-      const f = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Thanks Bob//FR', 'BEGIN:VEVENT', 'UID:' + alea(), 'DTSTAMP:' + d(new Date()), 'DTSTART:' + d(dateOk(a.debut)), 'DTEND:' + d(finDe(a)), 'SUMMARY:' + t(a.titre), ...a.lieu ? ['LOCATION:' + t(a.lieu)] : [], 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+      const f = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Working Bob//FR', 'BEGIN:VEVENT', 'UID:' + alea(), 'DTSTAMP:' + d(new Date()), 'DTSTART:' + d(dateOk(a.debut)), 'DTEND:' + d(finDe(a)), 'SUMMARY:' + t(a.titre), ...a.lieu ? ['LOCATION:' + t(a.lieu)] : [], 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
       ouvrir(URL.createObjectURL(new Blob([f], { type: 'text/calendar' })), 'rendez-vous.ics');
       return L`Le fichier du rendez-vous est téléchargé. L’utilisateur doit l’ouvrir pour l’ajouter à son calendrier.`;
     },

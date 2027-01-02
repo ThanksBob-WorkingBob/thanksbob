@@ -5,7 +5,7 @@ import { L } from './langue.js';
 import { ic } from './images.js';
 import { esc } from './texte.js';
 
-export const actionsMenu = (o, E) => { const { $, btn, conv, D, dispo, dlg, draw, fermerBtn, kid, limite, mobile, outils, synchro, X } = o;
+export const actionsMenu = (o, E) => { const { $, btn, conv, D, dispo, dlg, draw, fermerBtn, limite, synchro, X } = o;
   const rangee = (a, i, t) => `<button data-a="${a}">${ic(i)}<span>${t}</span></button>`;
   const rang = (a, i, t, v = '') => `<button class="rang" data-a="${a}">${ic(i)}<span>${t}</span>${v ? `<em>${v}</em>` : ''}<i>${ic('next')}</i></button>`;
   const bascule = (a, i, t, on) => `<button class="rang" role="switch" aria-checked="${!!on}" data-a="${a}">${ic(i)}<span>${t}</span><span class="sw"></span></button>`;
@@ -13,14 +13,14 @@ export const actionsMenu = (o, E) => { const { $, btn, conv, D, dispo, dlg, draw
   const titre = t => `<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${t}</h1></div>`;
   // Le titre prend le focus : aucune ligne n'a l'air déjà choisie.
   const ouvrir = (h, c) => { dlg(h, c); const t = $('#dt'); t.tabIndex = -1; t.focus(); };
-  const plusDeRecherche = () => kid() || E.S.v === 'chat' && (conv()?.a === 'ach' || conv()?.a === 'code' && !!conv().gh);
+  const plusDeRecherche = () => E.S.v === 'chat' && (conv()?.a === 'ach' || conv()?.a === 'code' && !!conv().gh);
 
   return {
     // Une petite liste posée juste au-dessus du bouton « + ».
     plusmenu() {
       const b = document.querySelector('#app [data-a="plusmenu"]');
       document.activeElement?.blur();
-      ouvrir(`<h1 id="dt" class="sr">${L`Ajouter`}</h1>${mobile ? rangee('photo', 'cam', L`Appareil photo`) : ''}${rangee('photos', 'photo', L`Photos`)}${rangee('joindre', 'doc', L`Fichiers`)}${!kid() && outils().includes('code') ? rangee('projets', 'projet', L`Créations`) : ''}<hr>${kid() ? '' : rangee('applis', 'prise', L`Applications`) + (o.wb() ? rangee('agents', 'horloge', L`Agents`) : '')}${rangee('feuille', 'points', L`Plus`)}`, 'menu');
+      ouvrir(`<h1 id="dt" class="sr">${L`Ajouter`}</h1>${rangee('photos', 'photo', L`Photos`)}${rangee('joindre', 'doc', L`Fichiers`)}${rangee('projets', 'projet', L`Créations`)}<hr>${rangee('applis', 'prise', L`Applications`) + (rangee('agents', 'horloge', L`Agents`))}${rangee('feuille', 'points', L`Plus`)}`, 'menu');
       const r = b?.getBoundingClientRect();
       if (!r) return;
       D.style.left = Math.max(8, Math.min(r.left - 6, innerWidth - D.offsetWidth - 8)) + 'px';
@@ -41,7 +41,7 @@ export const actionsMenu = (o, E) => { const { $, btn, conv, D, dispo, dlg, draw
     },
     feuille() {
       const S = E.S, web = S.web === undefined ? L`Demander` : S.web ? L`Auto` : L`Jamais`;
-      ouvrir(`${titre(L`Plus`)}${grp(plusDeRecherche() ? '' : bascule('recherche', 'loupe', L`Recherche`, E.surWeb && !limite()), bascule('memoire', 'mem', L`Souvenirs`, S.memOn), rang('traduction', 'globe', `${L`Traduction en direct`} <small class="beta">${L`Bêta`}</small>`))}${kid() ? '' : grp(rang('autorisation', 'droit', L`Autorisation`, limite() ? L`Avec un compte` : web), rang('appareils', 'appareils', L`Appareils`, limite() ? L`Avec un compte` : synchro.active() ? L`Reliés` : ''))}`, 'feuille');
+      ouvrir(`${titre(L`Plus`)}${grp(plusDeRecherche() ? '' : bascule('recherche', 'loupe', L`Recherche`, E.surWeb && !limite()), bascule('memoire', 'mem', L`Souvenirs`, S.memOn), rang('traduction', 'globe', `${L`Traduction en direct`} <small class="beta">${L`Bêta`}</small>`))}${grp(rang('autorisation', 'droit', L`Autorisation`, limite() ? L`Avec un compte` : web), rang('appareils', 'appareils', L`Appareils`, limite() ? L`Avec un compte` : synchro.active() ? L`Reliés` : ''))}`, 'feuille');
     },
     recherche() { if (limite()) return X.reserve('web'); E.surWeb = !E.surWeb; draw(1); X.feuille(); },
     memoire() { E.S.memOn = !E.S.memOn; draw(1); X.feuille(); },

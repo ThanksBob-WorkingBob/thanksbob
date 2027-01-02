@@ -105,7 +105,7 @@ export function effetsWb(o, E, { regl, web, naviguer, montrer, photo }, base) {
 
   // ---------- Écriture mise en forme : le même texte, coloré, derrière celui qu'on tape ----------
   function riche(z) {
-    const on = o.wb() && regl().riche && z, a = document.querySelector('#riche'); if (!on) { a?.remove(); z?.classList.remove('riche'); return; }
+    const on = regl().riche && z, a = document.querySelector('#riche'); if (!on) { a?.remove(); z?.classList.remove('riche'); return; }
     let r = a; if (!r || r.nextElementSibling !== z) { a?.remove(); r = document.createElement('div'); r.id = 'riche'; r.setAttribute('aria-hidden', 'true'); z.before(r); z.classList.add('riche'); z.addEventListener('scroll', () => { r.scrollTop = z.scrollTop; }); }
     r.innerHTML = colorer(z.value); const c = getComputedStyle(z); for (const k of ['font', 'lineHeight', 'letterSpacing', 'padding', 'textAlign']) r.style[k] = c[k]; Object.assign(r.style, { left: z.offsetLeft + z.clientLeft + 'px', top: z.offsetTop + z.clientTop + 'px', width: z.clientWidth + 'px', height: z.clientHeight + 'px' }); r.scrollTop = z.scrollTop;
   }
@@ -114,7 +114,7 @@ export function effetsWb(o, E, { regl, web, naviguer, montrer, photo }, base) {
   // ---------- Après chaque affichage ----------
   let filVu = null;
   function habiller() {
-    const a = regl(), c = E.S.v === 'chat' && conv(), r = document.documentElement, on = o.wb();
+    const a = regl(), c = E.S.v === 'chat' && conv(), r = document.documentElement, on = true;
     riche(document.querySelector('#say'));
     const g = on && a.groupefond && c && (c.grp || c.gh?.d); r.classList.toggle('grpfond', !!g); if (g) r.style.setProperty('--grpt', teinteDe(g)); else r.style.removeProperty('--grpt');
     const v = on && +a.verre || 100; r.classList.toggle('verre', v < 100); if (v < 100) r.style.setProperty('--verre', Math.max(50, v) + '%'); else r.style.removeProperty('--verre');
@@ -125,6 +125,6 @@ export function effetsWb(o, E, { regl, web, naviguer, montrer, photo }, base) {
   }
   document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches?.('code[data-a]')) e.target.click(); });
   // Les pull requests s'ouvrent ici, si la personne l'a choisi.
-  document.addEventListener('click', e => { const a = e.target.closest?.('.sui'); if (a && PONT && regl().prici && o.wb()) { e.preventDefault(); o.X.go('home'); naviguer(a.href); } }, true);
+  document.addEventListener('click', e => { const a = e.target.closest?.('.sui'); if (a && PONT && regl().prici) { e.preventDefault(); o.X.go('home'); naviguer(a.href); } }, true);
   return { ...base, actions: { ...base.actions, siteia(v) { const r = repondre; r?.(+v); shut(); } }, outilsIa, pageWeb, montreClics, son, habiller, montrer };
 }

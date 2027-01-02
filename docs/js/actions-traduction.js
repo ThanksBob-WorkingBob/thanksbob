@@ -5,7 +5,6 @@ import { ic } from './images.js';
 import { esc, nu } from './texte.js';
 import { lire } from './fichiers.js';
 import * as moteur from './moteur.js';
-import { economiser } from './eau.js';
 
 // Chaque langue : son nom (écrit comme ses lecteurs l'écrivent), sa région pour le micro et la voix, son nom pour la transcription sur l'appareil.
 const LG = {
@@ -14,7 +13,7 @@ const LG = {
   ja: ['日本語', 'ja-JP', 'japanese'], ko: ['한국어', 'ko-KR', 'korean'],
 };
 
-export const actionsTraduction = (o, E) => { const { $, alerter, besoin, btn, D, dlg, enligne, local, me, mod, dicter, moteurDic, Reco, toast } = o;
+export const actionsTraduction = (o, E) => { const { $, besoin, btn, D, dlg, enligne, local, mod, dicter, moteurDic, Reco, toast } = o;
   let de = LANGUE, vers = LANGUE === 'en' ? 'fr' : 'en';
   let dit = '', rendu = '', sens = 0, message = '', phase = '', ecoute = null, arret = null;   // phase : '', 'ecoute', 'traduit'
   const enregistre = !!(navigator.mediaDevices && window.MediaRecorder);
@@ -47,7 +46,7 @@ ${message ? `<p class="err">${message}</p>` : ''}${rendu && !phase ? btn('tradre
 
   const traduire = async texte => {
     dit = texte; rendu = ''; message = '';
-    if (alerter(texte) || besoin()) return;
+    if (besoin()) return;
     if (E.travail) return rate(L`Attendez la fin de la réponse.`);
     const [src, dst] = langues(), s = arret = new AbortController(), x = mod();
     phase = 'traduit'; montrer();
@@ -60,7 +59,6 @@ ${message ? `<p class="err">${message}</p>` : ''}${rendu && !phase ? btn('tradre
       if (s.signal.aborted) return;
       rendu = r.trim(); phase = '';
       if (!rendu) return rate(L`Je n’ai pas trouvé de traduction. Réessayez.`);
-      if (!x.serveur) economiser(me(), rendu);
       montrer(); dire();
     } catch (e) { if (s.signal.aborted) return; console.error(e); await moteur.fermer(); rate(L`La traduction n’a pas marché. Réessayez.`); }
   };

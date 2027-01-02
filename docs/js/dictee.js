@@ -1,4 +1,4 @@
-// La dictée en ligne : la voix part chez le fournisseur choisi, avec la clé de la personne. Rien ne passe par Thanks Bob.
+// La dictée en ligne : la voix part chez le fournisseur choisi, avec la clé de la personne. Rien ne passe par Working Bob.
 import { L } from './langue.js';
 
 export const CODES = { french: 'fr', english: 'en', spanish: 'es', german: 'de', japanese: 'ja', korean: 'ko', italian: 'it', portuguese: 'pt', dutch: 'nl', polish: 'pl', ukrainian: 'uk', russian: 'ru', chinese: 'zh', arabic: 'ar', turkish: 'tr', hindi: 'hi' };

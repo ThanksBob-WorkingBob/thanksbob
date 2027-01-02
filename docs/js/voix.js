@@ -68,7 +68,7 @@ export const voixWb = (o, E) => {
   // Où elle se pose : sous la barre du haut, qu'elle ne coupe jamais, au bord gauche de la zone d'écriture, et jusqu'au-dessus d'elle quand tout est ouvert.
   const ECART = 12, MIN = 156, BAS = 162;
   let haute = 0;
-  const la = () => o.wb() && reg().voix && o.pc() && o.enregistre && E.S.dic !== 'non' && ['chat', 'home'].includes(E.S.v);
+  const la = () => reg().voix && o.pc() && o.enregistre && E.S.dic !== 'non' && ['chat', 'home'].includes(E.S.v);
   const placer = () => {
     const sc = la() && $('main .sc'), z = sc && sc.getBoundingClientRect();
     H.classList.remove('vxs');
@@ -203,7 +203,7 @@ export const voixWb = (o, E) => {
     if (E.busy || D.open) { pense = false; ecrire(t); return peindre(); }
     if (o.besoin()) return raccrocher();
     const garde = E.brouillon; E.brouillon = '';
-    if (E.S.v !== 'chat') { fil = null; o.entamer('code'); }
+    if (E.S.v !== 'chat') { fil = null; o.entamer(); }
     fil = E.S.conv; arret = false; const n = conv().ms.length; o.post(t); if (garde && !E.brouillon) { E.brouillon = garde; draw(1); }
     pense = conv()?.ms.length > n; peindre();   // rien n'est parti : une fenêtre demande un choix
   };

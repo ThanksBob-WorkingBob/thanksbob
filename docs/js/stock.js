@@ -5,8 +5,9 @@
 const BASE = 'thanksbob', ANCIEN = 'thanksbob1', DELAI = 300;
 // Ce qui décrit l'écran d'un onglet, pas les données : deux onglets ouverts ne se le disputent pas.
 const VUE = ['v', 'conv', 'step', 'choix', 'tout', 'fini', 'apres', 'rg', 'ed', 'replie', 'cur', 'br', 'clo', 'clg'];
-// Application de bureau : Thanks Bob et Working Bob gardent chacun leur écran et leur apparence. Le reste est commun.
-const PC = globalThis.thanksbobBureau, CADRE = PC?.working ? 'vue-working' : 'vue';
+// Dans l'application, l'écran de Working Bob est gardé sous « vue-working » : l'application Thanks Bob (dépôt thanksbob-appPC), installée à côté,
+// ouvre la même base et garde le sien sous « vue », avec son apparence (theme, avant, logo). Le reste est commun aux deux. Ne changez pas ces noms.
+const PC = globalThis.thanksbobBureau, CADRE = PC ? 'vue-working' : 'vue';
 if (PC) VUE.push('theme', 'avant', 'logo');
 const MOI = Math.random().toString(36).slice(2);
 

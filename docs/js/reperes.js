@@ -16,7 +16,7 @@ export function reperes(o, E) {
   carte.id = 'repc'; carte.hidden = true; carte.setAttribute('aria-hidden', 'true'); document.body.append(barre, carte);
   let n = 0, haut = 0, large = 34, ici = -1;
   const sous = () => $('main .top')?.getBoundingClientRect().bottom || 0;   // la conversation passe sous la barre du haut
-  const la = () => o.wb() && o.pc() && E.S.v === 'chat' && !$('.grille') && $('#log'), echanges = () => la() ? [...$('#log').querySelectorAll('.wrap')] : [];
+  const la = () => o.pc() && E.S.v === 'chat' && !$('.grille') && $('#log'), echanges = () => la() ? [...$('#log').querySelectorAll('.wrap')] : [];
 
   const placer = () => {
     const l = echanges(), log = l.length > 1 && $('#log'), say = log && $('.say')?.getBoundingClientRect(); if (!say) return cacher();

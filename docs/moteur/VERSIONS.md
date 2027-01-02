@@ -23,5 +23,5 @@ Les voix gratuites de Bob non plus : `docs/js/voix-locale.js` les télécharge c
 ## Mettre un fichier à jour
 
 1. Remplacez le fichier par celui du nouveau paquet, et corrigez la ligne du tableau.
-2. Lancez `npm run empreintes`. Le relevé `empreintes.json` est refait, et le cache du moteur change de nom dans `docs/sw.js` : les appareils déjà installés reprennent alors les nouveaux fichiers.
+2. Lancez `npm run empreintes`. Le relevé `empreintes.json` est refait.
 3. Lancez `npm test` et `npm run essai`.

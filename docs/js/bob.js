@@ -1,7 +1,7 @@
 // Bob, la mascotte : rendu en 3D dans Blender (dossier bob3d), en couches que la carte graphique anime en douceur.
 // États : (rien) repos, think réflexion (l'étoile sur son ventre s'allume), listen écoute, salut accueil, invite montre du bras ce qui est en dessous.
-// De lui-même : un clin d'œil de temps en temps, il s'endort quand rien ne bouge et sursaute au réveil (Thanks Bob). feter() le fait sauter de joie.
-// Working Bob : le même Bob en guerrier (html.terminal, ou la classe « guerrier » sur le site), avec les mêmes mouvements.
+// De lui-même : un clin d'œil de temps en temps, il s'endort quand rien ne bouge et sursaute au réveil (quand il n'est pas guerrier). feter() le fait sauter de joie.
+// Dans l'application : le même Bob en guerrier (html.terminal, ou la classe « guerrier » sur le site), avec les mêmes mouvements.
 // Poses tenues, pour la visite guidée (classes) : dodo il dort, surprise il s'étonne, clin il fait des clins d'œil, joie il saute. poser() les change en douceur, et ce Bob-là (tenu) ne part jamais au combat.
 // Quand rien ne bouge, le guerrier ne dort pas : il dégaine son katana et tranche le code qui arrive sur lui (bob3d/combat.py). La souris bouge, un clic, une touche : il rengaine aussitôt.
 // Quand on le touche, il rit et se tortille, comme sous des chatouilles.

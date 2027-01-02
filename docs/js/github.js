@@ -4,7 +4,7 @@ import { classer, lisibles } from './depot.js';
 
 export const API = 'https://api.github.com';
 /** Page de GitHub où la personne choisit ses projets et obtient sa clé, déjà remplie. */
-export const PAGE_CLE = 'https://github.com/settings/personal-access-tokens/new?' + new URLSearchParams({ name: 'Thanks Bob', expires_in: '366', contents: 'write', pull_requests: 'write', issues: 'read' });
+export const PAGE_CLE = 'https://github.com/settings/personal-access-tokens/new?' + new URLSearchParams({ name: 'Working Bob', expires_in: '366', contents: 'write', pull_requests: 'write', issues: 'read' });
 
 export async function api(chemin, o = {}, cle = cleDe('github')) {
   if (!cle) throw new Error('reconnecter');

@@ -1,6 +1,6 @@
 // La visite guidée de Working Bob, en chapitres. L'écran s'assombrit, sauf l'endroit dont Bob parle, et une carte l'explique à côté.
 // Elle va d'elle-même d'un écran à l'autre (accueil, page d'un classeur, panneau de droite, utilisation, paramètres), puis revient à l'accueil.
-// Thanks Bob n'en a pas (demande du propriétaire). À l'accueil, une étape dont l'endroit n'est pas affiché est sautée.
+// À l'accueil, une étape dont l'endroit n'est pas affiché est sautée.
 import { L } from './langue.js';
 import { bob, poser } from './bob.js';
 import { ic } from './images.js';

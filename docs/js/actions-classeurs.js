@@ -126,7 +126,7 @@ export function classeursWb(o, E, h) {
   });
   // Clic droit (ou la touche du menu) sur une ligne ou un classeur : ses options, sous la main.
   document.addEventListener('contextmenu', e => {
-    const z = o.wb() && e.target.closest?.('nav.side'); if (!z) return; const l = e.target.closest('[data-a^="open:"]'), b = e.target.closest('.clb'), s = e.target.closest('.clouw') && portee(), d = e.target.closest('.gpr')?.querySelector('[data-a^="clsdmenu:"]'); if (!l && !b && !s?.k && !s?.col && !d) return; e.preventDefault(); if (s?.k) return actions.clsmenu(s.k.u); if (s?.col) return actions.clscolmenu(c_(s.col)); if (!l && !b) return actions.clsdmenu(...d.dataset.a.split(':').slice(1));
+    const z = e.target.closest?.('nav.side'); if (!z) return; const l = e.target.closest('[data-a^="open:"]'), b = e.target.closest('.clb'), s = e.target.closest('.clouw') && portee(), d = e.target.closest('.gpr')?.querySelector('[data-a^="clsdmenu:"]'); if (!l && !b && !s?.k && !s?.col && !d) return; e.preventDefault(); if (s?.k) return actions.clsmenu(s.k.u); if (s?.col) return actions.clscolmenu(c_(s.col)); if (!l && !b) return actions.clsdmenu(...d.dataset.a.split(':').slice(1));
     if (l) o.X.filmenu(l.dataset.a.slice(5), e.clientX, e.clientY); else actions.clsmenu(d_(b.dataset.bloc).slice(2));
   });
 
@@ -155,7 +155,7 @@ export function classeursWb(o, E, h) {
   if (PONT) { setTimeout(verifier, 3000); addEventListener('focus', verifier); }
   /** Sur la page d'ouverture, quand le menu montre une collection : la discussion qui commence y entre. */
   const colIci = () => S().v === 'home' && !ici() && portee().col || '';
-  const puce = () => { const k = ici(), c = chat(); return !o.wb() || o.kid() || c?.ms.length ? '' : `<button data-a="clschoix" class="clchip" aria-label="${k ? L`Classeur : ${esc(k.n)}` : L`Mettre dans un classeur`}">${k ? pastille(k) : ic('valise')}<b>${k ? esc(k.n) : !c && colIci() ? esc(colIci()) : L`Sans classeur`}</b></button>`; };
+  const puce = () => { const k = ici(), c = chat(); return c?.ms.length ? '' : `<button data-a="clschoix" class="clchip" aria-label="${k ? L`Classeur : ${esc(k.n)}` : L`Mettre dans un classeur`}">${k ? pastille(k) : ic('valise')}<b>${k ? esc(k.n) : !c && colIci() ? esc(colIci()) : L`Sans classeur`}</b></button>`; };
 
   // Un worktree par discussion, si le classeur le demande. Il se prépare dès que la personne écrit : à l'envoi, il est déjà là.
   const pretes = new Map();   // numéro du classeur → { cle, p : Promise<Map dépôt → worktree> }
@@ -166,9 +166,9 @@ export function classeursWb(o, E, h) {
     return r;
   };
   const preparer = x => { const cle = x.k.b + '|' + x.l.map(g => g.local).join(), y = pretes.get(x.k.u); if (y?.cle === cle) return y.p; const p = copies(x.k, x.l); pretes.set(x.k.u, { cle, p }); return p; };
-  document.addEventListener('input', e => { if (e.target.id === 'say' && e.target.value.trim() && o.wb()) { const x = cible(); if (x) preparer(x); } else if (e.target.id === 'clsq') chercherIci(e.target.value); });
+  document.addEventListener('input', e => { if (e.target.id === 'say' && e.target.value.trim()) { const x = cible(); if (x) preparer(x); } else if (e.target.id === 'clsq') chercherIci(e.target.value); });
   /** Rend null s'il n'y a rien à préparer, sinon une promesse : les dépôts de la prochaine discussion, dans leur worktree. */
-  const avant = () => { const x = o.wb() && cible(); if (!x) return null; const p = preparer(x); return p.then(r => { pretes.delete(x.k.u); prise(r); if (r.rate) toast(r.rate); return g => r.has(g.local) ? { ...g, ...r.get(g.local) } : g; }); };
+  const avant = () => { const x = cible(); if (!x) return null; const p = preparer(x); return p.then(r => { pretes.delete(x.k.u); prise(r); if (r.rate) toast(r.rate); return g => r.has(g.local) ? { ...g, ...r.get(g.local) } : g; }); };
   const prise = r => { const ids = [...r.values()].map(x => x.local), a = regl(); a.clprets = (a.clprets || []).filter(x => !ids.includes(x.id)); if (!a.clprets.length) delete a.clprets; };
   /** Un worktree préparé et jamais utilisé s'en va au démarrage suivant. Git refuse s'il contient un travail. */
   const menage = async () => { const l = S().at?.clprets; if (!PONT || !l?.length) return; delete S().at.clprets; for (const x of l) if (!S().chats.some(c => tousGh(c.gh).some(g => g.local === x.id))) try { const y = (await pont('copies', x.de)).find(y => y.id === x.id); if (y) await pont('copieretire', x.de, y.ou, true); } catch (e) { console.error(e.message); } o.save(); };
@@ -487,7 +487,7 @@ export function classeursWb(o, E, h) {
     // Réglages
     clswt(u) { const k = de(u); if (!k) return; if (k.wt) delete k.wt; else k.wt = 1; draw(1); }, clsrep(u) { const k = de(u); if (!k) return; if (k.rep) delete k.rep; else k.rep = 1; draw(1); },
     clsgeneral(u) { const k = de(u); if (!k) return; const { ia, acces, wt, b } = k; for (const x of ['ia', 'acces', 'wt', 'b']) delete k[x]; draw(1); toast(L`Ce classeur suit vos réglages généraux`, () => { Object.assign(k, { ...ia && { ia }, ...acces && { acces }, ...wt && { wt }, ...b && { b } }); draw(1); }); },
-    clsrepva(u) { const k = de(u); if (!k) return; shut(); o.start('code'); const c = conv(), g = k.gh.filter(la); c.cl = u; c.rep = 1; if (g[0]) c.gh = { ...g[0], b: g[0].b || '', ch: {}, ...g.length > 1 ? { plus: g.slice(1).map(x => ({ ...x, b: x.b || '', ch: {} })) } : {} }; draw(); $('#say')?.focus(); },
+    clsrepva(u) { const k = de(u); if (!k) return; shut(); o.start(); const c = conv(), g = k.gh.filter(la); c.cl = u; c.rep = 1; if (g[0]) c.gh = { ...g[0], b: g[0].b || '', ch: {}, ...g.length > 1 ? { plus: g.slice(1).map(x => ({ ...x, b: x.b || '', ch: {} })) } : {} }; draw(); $('#say')?.focus(); },
     clsrefus(u, ok) {
       const k = de(u); if (!k) return; if (!ok) return dlg(`<h1 id="dt">${L`Ne plus suivre ${esc(k.n)} ici ?`}</h1><p>${L`Ses discussions quittent cet appareil et restent sur les autres. Celles qui travaillent dans un dossier de cet ordinateur restent ici, sans classeur.`}</p>${btn(`clsrefus:${u}:1`, L`Ne plus suivre`)}${fermerBtn()}`);
       const t = S(); (t.clnon ||= []).push({ u: k.u, n: k.n, who: k.who }); t.chats = t.chats.filter(c => c.cl !== k.u || c.gh?.local); M.defaire(t, k); shut(); o.go('home'); toast(L`${k.n} n’est plus suivi sur cet appareil`);

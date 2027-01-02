@@ -38,14 +38,14 @@ export function fenetres(o) {
 
   /** Ouvre une fenêtre, ou remplace celle qui est ouverte. */
   function ouvrir(h, c = '') {
-    const ouverte = D.open, sur = !!o.accord(), a = clic || attend, k = o.wb() && o.pc() && !LIBRE.test(c) && c !== 'cia' && !(a === 'budget' && o.S().v === 'usage') && OU[a];   // la page Utilisation garde sa fenêtre
+    const ouverte = D.open, sur = !!o.accord(), a = clic || attend, k = o.pc() && !LIBRE.test(c) && c !== 'cia' && !(a === 'budget' && o.S().v === 'usage') && OU[a];   // la page Utilisation garde sa fenêtre
     const avant = ouverte && { t: titre(), c: D.className, s: D.getAttribute('style'), n: [...D.childNodes], l: lieu(), non: sur || LIBRE.test(D.className) || !!D.querySelector(VIF) };
     if (k && !o.dans()) { venu = { de: lieu(), a: cible(k) }; o.montrer(venu.a); }
     D.className = c; D.removeAttribute('style'); D.innerHTML = h;
     if (!ouverte) pile = []; else if (titre() !== avant.t) { if (!clic) pile = []; else if (!avant.non) pile.push(avant); }
     if (!D.open) D.showModal();
     if (LIBRE.test(c) || D.querySelector('.etape')) return;
-    const page = o.wb() && o.pc() && o.dans() && !c && !D.querySelector(VIF) && (k || avant && /dansrg/.test(avant.c) || D.querySelector('input,select,textarea'));
+    const page = o.pc() && o.dans() && !c && !D.querySelector(VIF) && (k || avant && /dansrg/.test(avant.c) || D.querySelector('input,select,textarea'));
     if (page) D.classList.add('dansrg');
     habiller(!!page);
   }

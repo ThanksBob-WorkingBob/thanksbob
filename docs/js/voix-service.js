@@ -1,4 +1,4 @@
-// La voix de Bob faite par un service en ligne, avec la clé de la personne. Le texte lu part chez ce service, jamais chez Thanks Bob.
+// La voix de Bob faite par un service en ligne, avec la clé de la personne. Le texte lu part chez ce service, jamais chez Working Bob.
 // OpenAI n'y est pas : ses voix à la demande s'arrêtent le 6 janvier 2027.
 import { L } from './langue.js';
 

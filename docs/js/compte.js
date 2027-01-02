@@ -1,14 +1,13 @@
 // Compte et abonnement (Supabase). Une session par profil, jamais partagée entre les membres.
 import { L, REGION, enumerer, traduit } from './langue.js';
 import { ranger } from './rangement.js';
-import { SUPABASE as URL_, SUPABASE_CLE as CLE, PRIX as P1, PRIX_INTENSIF as P2, APPLE, BUREAU, SITE, ABONNEMENT, COMPTE_OBLIGATOIRE } from './config.js';
+import { SUPABASE as URL_, SUPABASE_CLE as CLE, PRIX as P1, PRIX_INTENSIF as P2, BUREAU, SITE, ABONNEMENT, COMPTE_OBLIGATOIRE } from './config.js';
 export const oblige = COMPTE_OBLIGATOIRE;
 const euros = p => parseFloat(p.replace(',', '.')).toLocaleString(REGION, { style: 'currency', currency: 'EUR' });
 export const PRIX = euros(P1), PRIX_INTENSIF = euros(P2);
 const LIEU = 'thanksbob-compte';
 let qui = 1, etat = null;                        // { email, actif, formule, fin, arret, part }
-// Apple impose son propre paiement pour les abonnements : absent de l’app Apple tant qu’il n’est pas ajouté.
-export const pret = () => !APPLE && !!(URL_ && CLE);
+export const pret = () => !!(URL_ && CLE);
 /** L'abonnement est en vente. */
 export const vend = () => pret() && ABONNEMENT;
 const lire = () => { try { return JSON.parse(localStorage.getItem(LIEU)) || {}; } catch { return {}; } };
@@ -40,7 +39,7 @@ export async function catalogue() {
   if (!r.ok) throw new Error('HTTP ' + r.status);
   const j = await r.json(), l = j.modeles;
   if (j.plafonds?.simple > 0 && j.plafonds.intensif > 0) { plafonds.simple = +j.plafonds.simple; plafonds.intensif = +j.plafonds.intensif; ranger(PLAFOND, JSON.stringify(plafonds)); }
-  if (Array.isArray(l)) { liste = l.filter(x => x && typeof x.api === 'string' && typeof x.n === 'string').map(x => ({ api: x.api, n: x.n, t: String(x.t || ''), vue: !!x.vue, formule: x.formule === 'intensif' ? 'intensif' : 'simple', chez: String(x.chez || 'Thanks Bob') })); ranger(LISTE, JSON.stringify(liste)); }
+  if (Array.isArray(l)) { liste = l.filter(x => x && typeof x.api === 'string' && typeof x.n === 'string').map(x => ({ api: x.api, n: x.n, t: String(x.t || ''), vue: !!x.vue, formule: x.formule === 'intensif' ? 'intensif' : 'simple', chez: String(x.chez || 'Working Bob') })); ranger(LISTE, JSON.stringify(liste)); }
 }
 
 async function auth(chemin, corps, cle) {
@@ -75,7 +74,7 @@ export async function avec(id) {
 }
 /** Vrai si GitHub est ouvert dans Supabase (CONNEXIONS.md). */
 export const github = () => !!localStorage.getItem(GITHUB) && connecte();
-/** Part sur la page de GitHub pour donner accès aux projets. La session du compte Thanks Bob ne change pas. */
+/** Part sur la page de GitHub pour donner accès aux projets. La session du compte ne change pas. */
 export async function avecGithub() {
   const verif = b64(crypto.getRandomValues(new Uint8Array(48))), moi = await auth2('user'), deja = moi.identities?.some(i => i.provider === 'github');
   const q = new URLSearchParams({ provider: 'github', scopes: 'repo', redirect_to: BUREAU ? SITE + '?state=apple.compte' : location.origin + location.pathname, code_challenge: b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verif))), code_challenge_method: 's256' });
@@ -203,7 +202,7 @@ const marquer = deux => { const s = session(); if (s && !!s.deux !== deux) { con
 /** Commence l'activation : rend { id, totp: { qr_code, secret } } à montrer à la personne. */
 export async function ajouterFacteur() {
   for (const f of await facteurs()) if (f.status !== 'verified') await auth2('factors/' + f.id, null, 'DELETE').catch(() => {});   // essais abandonnés
-  return auth2('factors', { factor_type: 'totp', friendly_name: 'Thanks Bob ' + Date.now() });
+  return auth2('factors', { factor_type: 'totp', friendly_name: 'Working Bob ' + Date.now() });
 }
 /** Vérifie un code à 6 chiffres. La session passe alors au niveau 'aal2'. */
 export async function validerFacteur(id, code) {

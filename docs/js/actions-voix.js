@@ -35,7 +35,7 @@ export function actionsVoix(o, E) {
       if (!libre()) return; const p = depot ? await trouver(depot) : null;
       if (depot && !p) return dire(L`Je ne trouve pas le dépôt « ${depot} ».`);
       const ici = E.S.v === 'chat' && conv()?.gh || o.atl().lieu();
-      if (p || ici && (b || !depot)) ouvrir(p || ici); else { o.start('code'); draw(); }
+      if (p || ici && (b || !depot)) ouvrir(p || ici); else { o.start(); draw(); }
       if (b) return branche(b); return dire(p || ici ? L`Nouvelle discussion dans ${court((p || ici).d)}.` : L`Nouvelle discussion.`);
     },
     projet: () => dire(L`Pour ouvrir du code, dites « dépôt ».`),
@@ -54,7 +54,7 @@ export function actionsVoix(o, E) {
   };
   /** Exécute ce qui vient d'être dit. Faux : ce n'était pas une commande. Vrai, ou ce que Bob répond à voix haute. */
   return async t => {
-    const x = o.wb() && !o.kid() && !E.S.at?.sansordres ? ordre(t) : null; if (!x) return false;
+    const x = !E.S.at?.sansordres ? ordre(t) : null; if (!x) return false;
     if (o.D.open) o.shut();
     try { return await F[x.k](x) || true; } catch (e) { console.error(e); return dire(e.dit || L`Je n’ai pas pu le faire.`); }
   };
