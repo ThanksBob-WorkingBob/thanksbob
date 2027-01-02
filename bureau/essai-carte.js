@@ -1,7 +1,7 @@
 // Les demandes d'accord en carte, dans la discussion : un vrai geste répond, rien d'autre ; la fenêtre de l'ordinateur reste en secours.
 import { dossier, attends, note, ouvrir, jusqua } from './banc.js';
 
-const D = dossier('carte', { 'a.js': 'const a = 1;\n' }), { a, p, action, vus, R, envoie, calme, photo, projet, cartes, fin } = await ouvrir(D); await projet(); await action('atd'); cartes.pause = true; const n0 = await a.evaluate(() => globalThis.demandes.length);
+const D = dossier('carte', { 'a.js': 'const a = 1;\n', 'photos/un.txt': 'un\n', 'un.test.js': "const t = require('node:test'); t('un', () => {}); t('deux', () => {}); t('trois', () => { if (require('fs').existsSync('rate')) throw new Error('non'); });\n" }), { a, p, action, vus, R, envoie, calme, photo, projet, cartes, fin } = await ouvrir(D); await projet(); await action('atd'); cartes.pause = true; const n0 = await a.evaluate(() => globalThis.demandes.length);
 const CT = process.platform === 'darwin' ? 'Meta' : 'Control', carte = () => p.waitForSelector('.carteac', { timeout: 15000 }), partie = () => jusqua(async () => !await p.$('.carteac'), 12), natives = () => a.evaluate(() => globalThis.demandes.length), der = () => JSON.stringify(vus.at(-1).messages.at(-1));
 const demande = async (cmd, t = 'Lance') => { R.push([['lancer', { commande: cmd }]], ['Fini.']); await envoie(t); await carte(); };
 
@@ -26,4 +26,12 @@ await a.evaluate(() => { globalThis.reponse = 0; }); R.push([['lancer', { comman
 // « Arrêter » retire la question ; un accord vaut pour la même commande.
 await calme(); await demande('node -e "console.log(3)"'); await action('stop'); note('arrêter : la carte s’en va avec la réponse', await jusqua(async () => !await p.$('#vif') && !await p.$('.carteac'), 12));
 const n = vus.length; R.length = 0; R.push([['lancer', { commande: 'node -e "console.log(40+2)"' }]], ['Fini.']); await envoie('Encore'); note('la même commande n’est pas redemandée', await jusqua(async () => vus.length === n + 2, 30) && !await p.$('.carteac') && /42/.test(der()));
+
+// Les couleurs : la carte est orange, le bouton bleu, et ce qui efface se voit en rouge, avec son nom.
+const couleur = (s, k = 'backgroundColor') => p.$eval(s, (e, k) => getComputedStyle(e)[k], k);
+await demande('rm -r photos && node --test'); await attends(500); note('couleurs : la carte est teintée d’orange, « Lancer » est en bleu de Bob', await couleur('.carteac') === 'rgb(58, 45, 23)' && await couleur('.accb [data-acc="oui"]') === 'rgb(61, 87, 255)' && !!await p.$('.accq svg'));
+note('commande : seule la partie qui efface est en rouge, et la carte dit quoi', (await p.$$eval('.carteac mark', l => l.map(x => x.textContent))).join() === 'rm -r photos' && await p.textContent('.carteac pre') === 'rm -r photos && node --test' && await p.innerText('.accr') === 'Efface le dossier « photos »'); await photo('carte-efface');
+await p.click('.accb [data-acc="oui"]'); await partie(); await calme(); await p.waitForSelector('.essv'); note('essais : une ligne verte à la fin de la réponse', /^Les 3 essais passent/.test(await p.innerText('.essv')) && !await p.$('.essv.ko') && !await p.$('[data-a="esscorrige"]'));
+await demande('touch rate && node --test'); await attends(450); await p.click('.accb [data-acc="oui"]'); await partie(); await calme(); await p.waitForSelector('.essv.ko'); note('essais : ceux qui ne passent pas, et « Corriger »', /^1 essai sur 3 à corriger/.test(await p.$$eval('.essv', l => l.at(-1).innerText))); await photo('carte-essais');
+R.push(['Corrigé.']); await p.click('[data-a="esscorrige"]'); await jusqua(() => /Des essais ne passent pas/.test(der()), 20); note('essais : « Corriger » le demande à l’IA, avec la commande', /Des essais ne passent pas/.test(der()) && der().includes('touch rate && node --test')); await calme();
 await fin();

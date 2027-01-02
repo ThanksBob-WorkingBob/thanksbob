@@ -32,7 +32,7 @@ export function loue(o, { regl, ecran, page, travaux }) {
     try {
       e = await pont('hebetat'); err = ''; poser();
       if (e.relie && !moi() && !offres && la) offres = await pont('heboffres');
-      const a = regl(); if (moi()?.e === 'running' && moi().ip && !a.nuitv) { essai ||= Date.now(); const v = await pont('nuitvoir', a.nuith, '').catch(x => { if (!['injoignable', 'cle', 'serveur'].includes(x.message) || Date.now() - essai > 900000) throw x; }); if (v && !v.prepare) { a.nuitv = v; toast(L`Votre serveur est prêt.`); } }
+      const a = regl(); if (moi()?.e === 'running' && moi().ip && !a.nuitv) { essai ||= Date.now(); const v = await pont('nuitvoir', a.nuith, '').catch(x => { if (!['injoignable', 'cle', 'serveur'].includes(x.message) || Date.now() - essai > 900000) throw x; }); if (v && !v.prepare) { a.nuitv = v; toast(L`Votre serveur est prêt.`, 'ok'); } }
     } catch (x) { console.error(x); err = x.dit || ''; }
     if (av !== JSON.stringify([e, err, regl().nuitv])) redessiner();
   }
@@ -72,7 +72,7 @@ export function loue(o, { regl, ecran, page, travaux }) {
     hebpause: () => faire('pause', 'hebeteindre'), hebmarche: () => faire('pause', 'heballumer'), hebnettoie: () => faire('net', 'hebnettoyer'),
     async hebfin(id) {
       const s = e?.l?.find(x => x.id === id), l = s?.moi ? travaux().filter(x => x.h === regl().nuitl) : [];
-      if (await faire('fin', 'hebsupprimer', id, l.length)) { const a = regl(); a.nuit = travaux().filter(x => !l.includes(x)); if (!a.nuit.length) delete a.nuit; offres = null; vu = 0; toast(L`Serveur supprimé. Scaleway arrête de le facturer.`); await suivre(true); draw(1); }
+      if (await faire('fin', 'hebsupprimer', id, l.length)) { const a = regl(); a.nuit = travaux().filter(x => !l.includes(x)); if (!a.nuit.length) delete a.nuit; offres = null; vu = 0; toast(L`Serveur supprimé. Scaleway arrête de le facturer.`, 'ok'); await suivre(true); draw(1); }
     },
     async heboublie(ok) {
       if (!ok) return dlg(`<h1 id="dt">${L`Retirer la clé ?`}</h1><p>${moi() ? L`Votre serveur reste loué et facturé. Sans la clé, Working Bob ne pourra plus l’éteindre ni le supprimer : il faudra passer par le site de Scaleway.` : L`Rien n’est loué. Vous pourrez relier votre compte à nouveau.`}</p>${btn('heboublie:1', L`Retirer la clé`)}${fermerBtn()}`);

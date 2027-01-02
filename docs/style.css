@@ -139,6 +139,12 @@ input[type=url],input[type=password],input[type=email]{width:100%;border:2px sol
 .avance li:is([data-e=c],[data-e=a],[data-e=r]){color:var(--ink)}
 .avance li[data-e=c]{font-weight:500}
 .avance li span{flex:1;min-width:0;overflow-wrap:anywhere}
+/* L'étape en cours : une lueur violette glisse sur ses mots, et sur eux seuls. Immobile si la personne a demandé moins d'animations. */
+.avance li[data-e=c] span{--lueur:light-dark(#6b2fd6,#b794ff);flex:0 1 auto;background:linear-gradient(90deg,var(--ink) 25%,var(--lueur) 48%,var(--lueur) 58%,var(--ink) 80%) 50% 0/250% 100%;background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.avance li[data-e=c] em{margin-left:auto}
+@media(prefers-reduced-motion:no-preference){.avance li[data-e=c] span{animation:lueur 3.2s linear infinite}}
+@keyframes lueur{from{background-position-x:166.667%}to{background-position-x:0}}
+@media(forced-colors:active){.avance li[data-e=c] span{background:none;-webkit-text-fill-color:currentColor}}
 .avance li em{flex:none;font-style:normal;font-weight:500;font-size:.85rem}
 .avance li em.avd{color:var(--soft);font-weight:400}
 .avs{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -738,7 +744,7 @@ html.wb dialog .rang+.btn{margin-top:12px}
 .clran{width:min(340px,92vw)!important}.clran .clran0>button{padding:0 14px}.clran button:disabled{opacity:.45}.clran label{position:relative;display:flex;align-items:center;min-height:40px;margin:0 6px;padding:0 10px;border-radius:9px}@media(hover:hover){.clran label:hover{background:var(--pill)}}.wb:not(#_#_) .clran select:focus-visible{outline:0}.clran label:has(select:focus-visible){background:var(--pill)}.clran label span{position:relative;z-index:1;pointer-events:none;font-size:.95rem}.wb:not(#_#_) .clran select{position:absolute;inset:0;width:100%;height:100%;max-width:none;min-height:0!important;margin:0;border:0;border-radius:9px;background-color:transparent!important;box-shadow:none;color:var(--soft)!important;font:inherit;font-size:.9rem;padding:0 0 0 46%;text-align:right;text-align-last:right;text-overflow:ellipsis}.wb:not(#_#_) .clran label.change select{color:var(--ink)!important;font-weight:600}
 .clou .find{margin:2px 6px 6px}.clou0{max-height:min(52vh,430px);overflow-y:auto}.clou0 button[hidden]{display:none!important}.clou :is(.clou0,.clou0~*) span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}.clou0 .filp{display:none;flex:none;place-items:center;width:28px;height:28px;margin:-4px 0;border-radius:8px}.clou0 .filp svg.i{width:18px;height:18px;margin:0}@media(hover:hover){.clou0 button:is(:hover,:focus-visible) .filp{display:grid}.clou0 .filp:hover{background:var(--pill)}}@media(hover:none){.clou0 .filp{display:grid}}.clbas .thr>.clark{display:flex;align-items:center;gap:8px}.clark b{flex:1;min-width:0}.clark i{font-style:normal;font-size:.85rem;color:var(--soft)}
 .clou0 small{flex:none;font-size:.8rem;color:var(--soft)}.clou0 button>svg.i:last-child{flex:none;width:16px;height:16px;margin:0;color:var(--main)}.clou0 .clp{width:22px;height:22px;margin:0 1px}
-.ann circle{stroke-width:2.800}.ann .v{stroke-linecap:round;transition:stroke-dasharray .4s}.ann .a1{color:#d97757}.ann .a2{color:var(--ink)}@media (prefers-reduced-motion:reduce){.ann .v{transition:none}}
+.ann{transform:rotate(-90deg)}.ann circle{stroke-width:2.800}.ann .v{stroke-linecap:round;transition:stroke-dasharray .4s}.ann .a1{color:#d97757}.ann .a2{color:var(--ink)}@media (prefers-reduced-motion:reduce){.ann .v{transition:none}}
 /* Un bouton sous une liste de choix, dans une fenêtre, ne la touche pas. */
 #dlg .ex+.btn{margin-top:14px}
 /* Les skills : la page, la relecture avant d'allumer, l'éditeur, et le nom sous une réponse. */
@@ -880,3 +886,5 @@ html.terminal:not(#_#_) .fxpage{--fxg:#8b8b87;--fxo:light-dark(#b06a00,#f5a524);
 @keyframes fxlueur{from{background-position:110% 0}to{background-position:-110% 0}}@media(prefers-reduced-motion:reduce){.fxvif{animation:none!important}}
 html.calme .fxvif{animation:none!important}html.terminal:not(#_#_) .fxex{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1rem}
 html.terminal:not(#_#_) .fxpage .fxr.agacc{width:360px;max-width:none;margin:0;padding:0;background:none;& .carteac{max-height:100%;overflow:auto}& .carteac pre{white-space:pre-wrap;overflow-wrap:anywhere}}
+/* Les petits logos en bas du menu (demande du propriétaire) : une ligne, répartie sur toute la largeur. */
+#app.pc nav.side .rangee{display:flex;flex-direction:row;gap:4px}#app.pc nav.side .rangee button{flex:1;display:flex;align-items:center;justify-content:center;min-width:0;height:40px;min-height:40px;padding:0;margin:0;border-radius:10px}#app.pc nav.side .rangee svg{margin:0}#app.pc nav.side .rangee .ann{width:1.6em;height:1.6em}

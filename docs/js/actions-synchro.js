@@ -16,20 +16,20 @@ export const actionsSynchro = (o, E) => { const { $, btn, dlg, draw, fermerBtn, 
   async syncoui() {
     const b = $('#dlg .btn'); b.textContent = L`Un instant…`; b.disabled = true;
     try { const l = await cpt.distant.lire(); if (l?.donnees) X.synccode(); else X.syncneuf(nouveauCode()); }
-    catch (e) { console.error(e); shut(); toast(L`La synchronisation n’a pas pu démarrer. Réessayez.`); }
+    catch (e) { console.error(e); shut(); toast(L`La synchronisation n’a pas pu démarrer. Réessayez.`, 'alerte'); }
   },
   syncneuf(c) { dlg(`<h1 id="dt">${L`Notez ce code`}</h1><p>${L`Il sera demandé sur vos autres appareils. Personne d’autre ne l’a, même pas Working Bob : si vous le perdez partout, la sauvegarde en ligne ne pourra plus être lue.`}</p><p class="cs">${c}</p>${btn('synccopie', L`Copier le code`, 'alt')}${btn('syncva:' + c, L`C’est noté, activer`)}${fermerBtn()}`); },
   synccode(e = '') { dlg(`<h1 id="dt">${L`Votre code`}</h1><p>${e || L`Une sauvegarde existe déjà. Le code est sur votre premier appareil : Paramètres, Compte, Synchronisation.`}</p><input type="text" id="sc" aria-label="${L`Code de synchronisation`}" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXXX-XXXXX-XXXXX-XXXXX">${btn('syncok', L`Continuer`)}${btn('syncperdu', L`J’ai perdu mon code`, 'alt')}${fermerBtn()}`); $('#sc').focus(); },
   syncok() { const c = lireCode($('#sc').value); c ? X.syncva(c) : X.synccode(L`Ce code n’est pas complet. Il a 20 lettres et chiffres.`); },
   syncperdu() { dlg(`<h1 id="dt">${L`Repartir de zéro ?`}</h1><p>${L`La sauvegarde en ligne sera remplacée par celle de cet appareil. Vos autres appareils gardent leurs données et demanderont le nouveau code.`}</p>${btn('syncrefaire', L`Créer un nouveau code`)}${fermerBtn()}`); },
-  async syncrefaire() { try { await synchro.vider(); X.syncneuf(nouveauCode()); } catch (e) { console.error(e); shut(); toast(L`La sauvegarde n’a pas pu être remplacée. Réessayez.`); } },
+  async syncrefaire() { try { await synchro.vider(); X.syncneuf(nouveauCode()); } catch (e) { console.error(e); shut(); toast(L`La sauvegarde n’a pas pu être remplacée. Réessayez.`, 'alerte'); } },
   async syncva(code) {
     const p = me();
-    try { p.sy = { code, uid: await cpt.compteId() }; shut(); draw(1); toast(L`Synchronisation…`); const r = await synchro.lancer(true); if (r === 'code') return X.synccode(L`Ce n’est pas le bon code.`); toast(r === 'ok' ? L`Vos appareils sont synchronisés` : L`La synchronisation reprendra dès que possible.`); }
-    catch (e) { console.error(e); delete p.sy; shut(); draw(1); toast(L`La synchronisation n’a pas pu démarrer. Réessayez.`); }
+    try { p.sy = { code, uid: await cpt.compteId() }; shut(); draw(1); toast(L`Synchronisation…`); const r = await synchro.lancer(true); if (r === 'code') return X.synccode(L`Ce n’est pas le bon code.`); toast(r === 'ok' ? L`Vos appareils sont synchronisés` : L`La synchronisation reprendra dès que possible.`, r === 'ok' ? 'ok' : ''); }
+    catch (e) { console.error(e); delete p.sy; shut(); draw(1); toast(L`La synchronisation n’a pas pu démarrer. Réessayez.`, 'alerte'); }
   },
   synccopie() { const c = $('#dlg .cs').textContent; navigator.clipboard.writeText(c).then(() => { $('#dlg [data-a=synccopie]').textContent = L`Code copié`; }, () => { $('#dlg [data-a=synccopie]').textContent = L`Copie impossible, notez-le`; }); },
   syncfin() { delete me().sy; shut(); draw(1); toast(L`Synchronisation arrêtée. Vos données restent ici.`); },
   synceff() { dlg(`<h1 id="dt">${L`Supprimer la sauvegarde en ligne ?`}</h1><p>${L`Vos données restent sur chacun de vos appareils, mais ne passeront plus de l’un à l’autre.`}</p>${btn('synceffok', L`Supprimer`)}${fermerBtn()}`); },
-  async synceffok() { try { await synchro.vider(); delete me().sy; shut(); draw(1); toast(L`Sauvegarde supprimée`); } catch (e) { console.error(e); shut(); toast(L`La sauvegarde n’a pas pu être supprimée. Réessayez.`); } },
+  async synceffok() { try { await synchro.vider(); delete me().sy; shut(); draw(1); toast(L`Sauvegarde supprimée`, 'ok'); } catch (e) { console.error(e); shut(); toast(L`La sauvegarde n’a pas pu être supprimée. Réessayez.`, 'alerte'); } },
 }; };

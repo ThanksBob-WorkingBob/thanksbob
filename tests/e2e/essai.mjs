@@ -8,7 +8,7 @@ import { site, ia } from './serveurs.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const PORT = +process.env.PORT_ESSAI || 8770, IA = PORT + 1, ICI = `http://127.0.0.1:${PORT}/`;
 const serveur = await site(PORT), faux = await ia(IA);
-const nav = await chromium.launch();
+const nav = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined });   // CHROMIUM : un navigateur déjà là, sans télécharger celui de Playwright
 let rates = 0;
 const pause = ms => new Promise(r => setTimeout(r, ms));
 
@@ -289,7 +289,7 @@ await etape('rien n’est imposé à l’IA : des faits, toute la discussion, et
   await p.fill('#say', 'Fais une page libre, lentement'); await p.keyboard.press('Enter');
   await p.waitForSelector('#vif iframe', { timeout: 8000 });
   assert.match(await p.locator('#vif .av').textContent(), /Voici\./, 'le texte d’avant la page reste visible');
-  assert.match(await p.locator('#etat').textContent(), /J’écris le code… \d+ caractères/);
+  assert.match(await p.locator('#etat').textContent(), /^Bob écrit le code… \d+ caractères$/);
   assert.doesNotMatch(await p.locator('#vif').textContent(), /DOCTYPE/, 'le code ne s’affiche pas en texte');
   await p.waitForSelector('#vif', { state: 'detached', timeout: 20000 }); await pause(400);
   d = faux.vus.demandes.at(-1).messages;
@@ -1231,7 +1231,7 @@ await etape('IA installée : « Arrêter » marche pendant l’ouverture', async
   await faire(p, 'go:home');
   await p.fill('#say', 'Bonjour'); await p.keyboard.press('Enter');
   await p.waitForSelector('#etat'); await pause(1500);
-  assert.equal(await p.locator('#etat').textContent(), 'J’ouvre l’IA…');
+  assert.equal(await p.locator('#etat').textContent(), 'Bob ouvre l’IA');
   await toucher(p, 'stop');
   await p.waitForSelector('#vif', { state: 'detached', timeout: 5000 });
   assert.match(await p.locator('#log').innerText(), /Réponse arrêtée\./);

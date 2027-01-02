@@ -30,7 +30,7 @@ export function pagesWb({ $, toast, profil, change, prete, dessine }) {
     for (const k of ['did-navigate', 'did-navigate-in-page']) w.addEventListener(k, e => { if (e.isMainFrame === false || !mien()) return; if (k === 'did-navigate' && !memePage(p.u, e.url)) p.t = ''; p.u = e.url; if (!memePage(e.url, p.de)) p.doc = ''; if (p === ici) barre(); dessine(); });
     w.addEventListener('page-title-updated', e => { if (mien()) { p.t = e.explicitSet === false ? '' : e.title; dessine(); } });
     w.addEventListener('dom-ready', () => { if (mien()) { p.pret = true; prete(w, p === ici); } });
-    w.addEventListener('did-fail-load', e => { if (mien() && e.isMainFrame && e.errorCode !== -3) toast(L`Cette page ne répond pas.`); });
+    w.addEventListener('did-fail-load', e => { if (mien() && e.isMainFrame && e.errorCode !== -3) toast(L`Cette page ne répond pas.`, 'alerte'); });
   }
   return {
     liste: () => l, ici: () => ici, dite, montrer, neuve, charger,

@@ -54,13 +54,13 @@ export function aideEditeur(o, E, h) {
     const m = await h.lancer(v.cmd); if (!m || verif !== v) return void (verif = null);
     if (m.fin === undefined) await Promise.race([new Promise(ok => { m.fini = ok; }), new Promise(ok => setTimeout(ok, 300000))]);
     if (verif !== v) return;
-    if (!m.fin) { verif = null; return void (m.fin === 0 && toast(L`La commande passe maintenant.`)); }
-    if (++v.n >= 3 || conv()?.id !== v.fil || E.occupe(v.fil)) { verif = null; return toast(L`La commande échoue encore. Regardez avec Bob ce qui bloque.`); }
+    if (!m.fin) { verif = null; return void (m.fin === 0 && toast(L`La commande passe maintenant.`, 'ok')); }
+    if (++v.n >= 3 || conv()?.id !== v.fil || E.occupe(v.fil)) { verif = null; return toast(L`La commande échoue encore. Regardez avec Bob ce qui bloque.`, 'alerte'); }
     o.direPost(L`La commande échoue encore après votre correction. Cherchez une autre cause.` + `\n\n${v.cmd}\n\n${m.t.trim().slice(-2500)}`);
   }
   return {
     suite, surplace, corriger, lue, signaler, reparer, toutes, ia,
-    rate: e => toast(e.dit || L`L’IA n’a pas pu répondre. Réessayez.`),
+    rate: e => toast(e.dit || L`L’IA n’a pas pu répondre. Réessayez.`, 'alerte'),
     /** Une réponse vient de finir. Si elle attend un accord, la vérification attend aussi (`ecrit`). */
     apres(c, g, arret) { if (verif?.fil !== c.id) return; if (arret || g.e) return void (verif = null); if (!Object.keys(c.gh?.ch || {}).length) setTimeout(verifier, 400); },
     ecrit() { if (verif) setTimeout(verifier, 400); },
