@@ -2,7 +2,7 @@ import Foundation
 
 /// Une demande qui part toute seule à une heure choisie.
 public struct Tache: Codable, Hashable, Sendable, Identifiable {
-    public enum Rythme: String, Codable, CaseIterable, Sendable { case une, jour, semaine, hebdo, heures, main }
+    public enum Rythme: String, Codable, CaseIterable, Sendable { case une, jour, semaine, hebdo, heures, main, pr, mail }
     public var id = UUID(), projet: UUID, demande: String, rythme: Rythme, heure: Int, minute: Int, toutes: Int?, active = true, prochain: Date?, dernier: Date?
     /// Le jour de « hebdo » : 0 pour dimanche. « main » : seulement quand la personne la lance.
     public var jour: Int?
@@ -12,10 +12,19 @@ public struct Tache: Codable, Hashable, Sendable, Identifiable {
     public var titre: String { nom.flatMap { $0.isEmpty ? nil : $0 } ?? String(demande.replacingOccurrences(of: "\n", with: " ").prefix(50)) }
     /// Le classeur où se rangent ses passages, et son nom court.
     public var classeur: UUID?, nom: String?
+    // Facultatifs : un agent d'avant la 7.3 ne les a pas.
+    /// Son IA (vide : celle de la personne), ses skills, et ses règles par outil.
+    public var ia: String?, skills: [String]?, regles: ReglesAgent?
+    /// « pr » : le dépôt GitHub suivi, depuis quand, le plus grand numéro vu, et celles qui attendent leur départ. « mail » : la boîte, les mots cherchés, ceux déjà vus et ceux qui attendent.
+    public var depot: String?, suiviDepuis: Date?, prVue: Int?, prFile: [Int]?, boite: String?, mots: String?, mailsVus: [String]?, mailsFile: [MailArrive]?
+    /// Son schéma, si c'est un flux.
+    public var flux: FluxAgent?
+    /// La version en service, les trente dernières, et une ligne par lancement.
+    public var v: Int?, versions: [VersionAgent]?, lancements: [LigneLancement]?
     public init(projet: UUID, demande: String, rythme: Rythme, heure: Int, minute: Int, toutes: Int? = nil) { self.projet = projet; self.demande = demande; self.rythme = rythme; self.heure = heure; self.minute = minute; self.toutes = toutes }
-    /// Le prochain départ après une date. « semaine » : du lundi au vendredi. « main » : jamais.
+    /// Le prochain départ après une date. « semaine » : du lundi au vendredi. « main », « pr » et « mail » : jamais à l'heure.
     public func suivant(apres d: Date, _ c: Calendar = .current) -> Date? {
-        if rythme == .main { return nil }
+        if [.main, .pr, .mail].contains(rythme) { return nil }
         if rythme == .heures { return d.addingTimeInterval(Double(min(168, max(1, toutes ?? 6))) * 3600) }
         var x = c.date(bySettingHour: heure, minute: minute, second: 0, of: d) ?? d
         for _ in 0..<10 where x <= d || rythme == .semaine && [1, 7].contains(c.component(.weekday, from: x)) || rythme == .hebdo && c.component(.weekday, from: x) != (jour ?? 1) + 1 {

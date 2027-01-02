@@ -25,7 +25,7 @@ struct PanneauDroit: View {
                 // Il replie le panneau : les onglets restent ouverts.
                 Bouton("sidebar.right", L("Replier le panneau")) { c.donnees.droite = false; c.grand = false }
             }
-            .padding(.horizontal, 10).frame(height: 46)
+            .padding(.horizontal, 10).frame(height: 46).repere(.onglets)
             switch c.volet {
             case .fichiers: FichiersVue()
             case .modifications: ModificationsVue()

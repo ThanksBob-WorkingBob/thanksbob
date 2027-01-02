@@ -126,7 +126,7 @@ struct BasMenu: View {
         let non = c.aise.sansnav ?? []
         if c.page.enBas { LigneMenu("chevron.left", L("Retour")) { c.revenir() } } else {
             HStack(spacing: 4) {
-                if !non.contains("cx") { logo(L("Applications")) { c.page = .applications } dessin: { Image(systemName: "powerplug") } }
+                if !non.contains("cx") { logo(L("Applications")) { c.page = .applications } dessin: { Image(systemName: "powerplug") }.repere(.applications) }
                 if !non.contains("prs") { logo(L("Pull requests")) { c.github.onglet = .demandes; c.page = .github } dessin: { Image(systemName: "arrow.triangle.pull") }.repere(.github) }
                 if !non.contains("tickets") { logo(L("Tickets")) { c.github.onglet = .tickets; c.page = .github } dessin: { Image(systemName: "ticket") } }
                 if !non.contains("usage") { logo(AnneauxVue.dit(c)) { c.page = .usage } dessin: { AnneauxVue() } }

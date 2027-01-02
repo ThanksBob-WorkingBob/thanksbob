@@ -61,10 +61,14 @@ extension Chantier {
     /// L'outil peut-il partir ? Une lecture chez une application connue, oui ; le reste se demande, avec tout ce qui partira.
     func accorder(_ f: Fil, _ s: ServeurMCP, _ o: OutilMCP, _ a: J) async throws -> Bool {
         guard let j = s.permis(o) else { return false }; if j.lecture { return true }
+        let publie = f.rg?[.publier] ?? .oui; if publie == .jamais { throw Atelier.Panne(Self.interdit) }
         guard modeDe(f) == .agent else { throw Atelier.Panne("Read-only now: nothing can be sent or changed, and nobody can be asked.") }
-        let google = Google(s) != nil, livree = s.livree
+        let google = Google(s) != nil, livree = s.livree, grave = j.argent || livree?.a == true || j.neuf || j.change || GenreApp.de(o, j) == .suppr
+        // Dans un flux, la personne vient de lire ce texte et de l'accepter : une seule action part sans redemander, et seulement si elle n'envoie que ce qu'elle a lu. Jamais chez un service inconnu.
+        if google || livree != nil, !grave, accepte(f.id, o.nom, a) { return true }
+        let exige = publie == .demander || f.inc == true || f.etapeFlux == true
         // Le choix « sans demander » d'un serveur ajouté par la personne ne vaut ni pour l'argent, ni pour effacer, ni pour un outil nouveau ou changé.
-        if !google, livree == nil, s.libre == true, !j.argent, !j.neuf, !j.change, GenreApp.de(o, j) != .suppr { return true }
+        if !exige, !google, livree == nil, s.libre == true, !grave { return true }
         let pourquoi: String? = j.change ? L("Cet outil a changé depuis la dernière fois.") : j.neuf ? L("Nouvel outil : \(s.nom) ne le proposait pas avant.") : j.argent || livree?.a == true ? L("Il s’agit d’argent : Bob demande à chaque fois.") : nil
         let dit = google ? Self.dictee(a) : Self.envoye(o, a)
         let (oui, retenu) = await demander(L("Laisser Bob utiliser \(s.nom) ?"), dit, oui: L("Autoriser"), toujours: j.toujours ? L("Toujours autoriser cet outil") : nil, pourquoi: pourquoi, fil: f.id, carte: true)
@@ -73,7 +77,10 @@ extension Chantier {
     private var aRelier: [AppConnue] { Catalogue.d.apps.filter { !serveurs.reliee($0) } }
     /// Une IA à clé a déjà chaque outil relié : il ne lui manque que de quoi proposer une application. `lignes` : pour un outil d'abonnement, qui passe par trois outils.
     func outilsApplis(_ f: Fil, lignes: Bool = false) -> [OutilIA] {
-        guard f.essaiDe == nil else { return [] }; var p = OutilsApps.proposer; p.dit += " Known, not connected: " + aRelier.map(\.n).joined(separator: ", ") + "."
+        guard f.essaiDe == nil else { return [] }
+        // L'élément d'un flux n'a que les applications que la personne lui a données.
+        if f.etapeFlux == true { return lignes && serveurs.liste.contains { sert($0, f) && serveurs.etats[$0.id] == .pret } ? [OutilsApps.voir, OutilsApps.utiliser] : [] }
+        var p = OutilsApps.proposer; p.dit += " Known, not connected: " + aRelier.map(\.n).joined(separator: ", ") + "."
         let agent = modeDe(f) == .agent; return (lignes ? [OutilsApps.voir, OutilsApps.utiliser] : []) + (agent ? [p] : [])
     }
     /// Reliée, mais éteinte dans cette discussion : Google s'allume pour chacune.
@@ -85,6 +92,7 @@ extension Chantier {
         let noms = liees.isEmpty ? "none" : liees.map(\.nom).joined(separator: ", ")
         switch n {
         case "applications":
+            if q.isEmpty, f.etapeFlux == true { return "Connected: \(noms)." }
             if q.isEmpty { return "Connected: \(noms).\nKnown, not connected: \(aRelier.map(\.n).joined(separator: ", "))." }
             guard let s else { if let x = eteinte(f, q) { return x }; if let x = OutilsApps.proche(aRelier, { $0.n }, q) { return "\(x.n) is known but not connected. Call application_proposer to offer it to the person." }; return "No application of this name. Connected: \(noms)." }
             note(Etape(.lu, s.nom)); let l = prets.filter { $0.s.id == s.id }; if l.isEmpty { return "The person left no tool of \(s.nom) to use." }
@@ -96,7 +104,7 @@ extension Chantier {
             return try Mcp.texte(try await serveurs.demander(y.s, "tools/call", ["name": .texte(y.o.nom), "arguments": v]))
         default:
             if s == nil, let x = eteinte(f, q) { return x }
-            guard modeDe(f) == .agent else { throw Atelier.Panne("Read-only request: nothing can be changed now.") }
+            guard modeDe(f) == .agent, f.etapeFlux != true else { throw Atelier.Panne("Not possible here.") }
             guard let x = OutilsApps.proche(aRelier, { $0.n }, q) else { return s != nil ? "It is already connected: use it." : "This application is not among those Working Bob can offer." }
             var l = serveurs.proposees[f.id] ?? []; if !l.contains(x.id) { l.append(x.id) }; serveurs.proposees[f.id] = l
             return "A card now offers to connect \(x.n). Say in one sentence what you will do once it is connected, then stop."

@@ -23,7 +23,7 @@ struct CarteAccord: View {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Image(systemName: "key.fill").foregroundStyle(Palette.sens(.accordSigne)).accessibilityHidden(true)
                 Text(q.titre).fontWeight(.semibold).fixedSize(horizontal: false, vertical: true)
-                if c.questions.count > 1 { Text(L("1 sur \(String(c.questions.count))")).font(.wb(size: 12)).foregroundStyle(second) }
+                if c.questionsVues > 1 { Text(L("1 sur \(String(c.questionsVues))")).font(.wb(size: 12)).foregroundStyle(second) }
                 Spacer(minLength: 0)
                 Bouton("xmark", L("Refuser")) { c.repondreCarte(false) }
             }
@@ -96,7 +96,7 @@ struct AvanceVue: View {
         .accessibilityElement(children: .combine)
     }
     /// L'étape en cours : une lueur violette glisse sur ses mots, et sur eux seuls (demande du propriétaire). Immobile si le Mac demande moins de mouvement.
-    private struct Lueur: View {
+    struct Lueur: View {
         let t: String
         @Environment(\.accessibilityReduceMotion) private var calme
         var body: some View {

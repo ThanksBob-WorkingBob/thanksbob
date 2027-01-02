@@ -6,7 +6,7 @@ import SwiftUI
 // Elle va d'elle-même d'un écran à l'autre, puis revient à l'accueil. La même que docs/js/visite.js, avec ce que l'application Mac sait faire. Thanks Bob n'en a pas (demande du propriétaire).
 
 /// Un endroit que la visite peut éclairer.
-enum Repere: Int { case projet, saisie, ajouter, ia, recherche, classeurs, vous, agents, acces, panneau, terminal, usage, couleurs, prive, revoir, micro, github, rubrique, ecrire }
+enum Repere: Int { case projet, saisie, ajouter, ia, recherche, classeurs, vous, agents, acces, panneau, terminal, usage, couleurs, prive, revoir, micro, github, rubrique, ecrire, applications, onglets, cles }
 
 /// Où sont ces endroits, à l'instant même : une vue invisible posée derrière chacun donne sa place, même si la page défile.
 @MainActor
@@ -39,7 +39,7 @@ struct EtapeVisite {
     enum Ecran: Equatable { case accueil, panneau, usage, reglages, rubrique(Rubrique) }
     let chapitre: String, ecran: Ecran, repere: Repere?, titre: String, texte: String, pose: BobQuiMontre.Pose, neuf: Bool
     /// Le guide change avec l'application : qui l'a vu avant cette version se voit proposer les nouveautés, et elles seules. Le même chiffre que GUIDE dans docs/js/config.js.
-    static let guide = 7
+    static let guide = 7.3
 
     /// Toutes les étapes, ou les nouveautés seules, entre un bonjour et une fin. « true » à la fin d'une étape : une nouveauté.
     static func liste(neuves: Bool) -> [EtapeVisite] {
@@ -53,21 +53,27 @@ struct EtapeVisite {
                 (.accueil, .micro, L("Parlez, Bob écoute"), L("Dictez votre message. Vous le relisez avant de l’envoyer."), .ecoute, false),
             ]),
             (L("Rangez votre travail"), [
-                (.accueil, .classeurs, L("Créez un classeur"), L("Il réunit des dépôts, des discussions et ce que l’IA doit savoir. Une collection réunit plusieurs classeurs, par client par exemple."), .gonfle, true),
-                (.accueil, .vous, L("Voyez ce qui vous attend"), L("« À vous » ne montre que les discussions qui attendent votre réponse, votre accord ou votre relecture."), .calme, true),
-                (.accueil, .recherche, L("Retrouvez vos discussions"), L("Elles sont juste en dessous, par classeur et par dépôt. Glissez-les où vous voulez, renommez-les ou supprimez-les : vos fichiers ne bougent pas."), .calme, true),
+                (.accueil, .classeurs, L("Créez un classeur"), L("Il réunit des dépôts, des discussions et ce que l’IA doit savoir. Une collection réunit plusieurs classeurs, par client par exemple."), .gonfle, false),
+                (.accueil, .vous, L("Voyez ce qui vous attend"), L("Une réponse prête ou une question de Bob se range dans « À vous », en haut de la liste, puis s’en va une fois vue."), .calme, true),
+                (.accueil, .recherche, L("Retrouvez vos discussions"), L("Elles sont juste en dessous, par classeur et par dépôt. Glissez-les où vous voulez, renommez-les ou supprimez-les : vos fichiers ne bougent pas."), .calme, false),
                 (.accueil, .agents, L("Confiez ce qui revient"), L("Un agent refait une demande à l’heure dite, ou quand vous le lancez : un résumé le matin, des essais chaque soir, tant que l’application est ouverte."), .clin, false),
+                (.accueil, .agents, L("Enchaînez vos agents"), L("Dans un flux, des agents se passent le travail sur un schéma que vous dessinez. Il part à l’arrivée d’un mail, d’une pull request ou à une heure, et vous demande avant d’envoyer."), .calme, true),
+                (.accueil, .applications, L("Reliez vos applications"), L("Notion, Canva, Stripe et des dizaines d’autres, rangées par sujet. Bob demande avant d’envoyer ou de modifier, et à chaque fois pour l’argent."), .calme, true),
             ]),
             (L("Travailler avec Bob"), [
-                (.accueil, .saisie, L("Écrivez sans attendre"), L("Un message envoyé pendant que Bob répond attend son tour. Une autre IA le prépare déjà, sans rien modifier."), .tape, true),
-                (.accueil, .saisie, L("Suivez le travail, étape par étape"), L("Quand l’IA annonce plusieurs étapes, leur liste s’affiche juste au-dessus : vert pour ce qui est fait, violet pour ce qui est en cours."), .calme, true),
+                (.accueil, .saisie, L("Écrivez sans attendre"), L("Un message envoyé pendant que Bob répond attend son tour. Une autre IA le prépare déjà, sans rien modifier."), .tape, false),
+                (.accueil, .saisie, L("Répondez d’une touche"), L("Quand Bob devine votre réponse, elle s’écrit en gris dans la saisie. Tab la prend, et vous l’envoyez si elle vous va."), .calme, true),
+                (.accueil, .saisie, L("Bob partage le travail"), L("Pour une grosse demande, il ouvre d’autres discussions, suit leur travail et réunit les résultats dans la vôtre."), .calme, true),
+                (.accueil, .saisie, L("Suivez le travail, étape par étape"), L("Quand l’IA annonce plusieurs étapes, leur liste s’affiche juste au-dessus : vert pour ce qui est fait, violet pour ce qui est en cours."), .calme, false),
+                (.accueil, .cles, L("Mettez vos clés au coffre"), L("Chaque dépôt a ses clés, chiffrées sur cet ordinateur. L’IA ne les lit pas et n’a pas le droit de les lire. Elles se trouvent ici, dans l’environnement."), .calme, true),
                 (.panneau, .panneau, L("Regardez ce que Bob change"), L("Ce panneau montre les fichiers, chaque modification et votre site en direct. Vous pouvez toujours revenir en arrière."), .calme, false),
+                (.panneau, .onglets, L("Fermez ce que vous voulez"), L("Chaque page et chaque document a son onglet, avec sa croix. « Rouvrir » le remet à sa place."), .calme, true),
                 (.accueil, .terminal, L("Ouvrez le terminal"), L("Vos commandes, sans quitter Bob. Si l’une échoue, il peut la corriger."), .sabre, false),
                 (.accueil, .github, L("Suivez vos pull requests"), L("Relisez-les et fusionnez-les ici, une fois GitHub relié. Les tickets sont juste à côté."), .court, false),
-                (.usage, .usage, L("Surveillez vos dépenses"), L("Le coût estimé de chaque IA, jour par jour, et les limites de vos abonnements."), .calme, false),
+                (.usage, .usage, L("Surveillez vos dépenses"), L("Le coût estimé de chaque IA, jour par jour, et ce qu’il reste vraiment de vos abonnements Claude et ChatGPT."), .calme, true),
             ]),
             (L("À votre façon"), [
-                (.rubrique(.versions), .acces, L("Gardez la main"), L("Bob fait le courant sans demander, et s’arrête avant ce qui ne se rattrape pas. Vous pouvez choisir qu’il demande à chaque fois."), .calme, true),
+                (.rubrique(.versions), .acces, L("Gardez la main"), L("Bob fait le courant sans demander, et s’arrête avant ce qui ne se rattrape pas. Vous pouvez choisir qu’il demande à chaque fois."), .calme, false),
                 (.reglages, .couleurs, L("Changez de décor"), L("Clair, sombre, et plusieurs thèmes. Le changement se voit tout de suite."), .tourne, false),
                 (.rubrique(.clavier), .rubrique, L("Allez plus vite au clavier"), L("Cherchez une action, cliquez sur son raccourci et choisissez vos touches."), .calme, false),
                 (.rubrique(.mcp), .rubrique, L("Donnez-lui des outils"), L("Avec les serveurs MCP, Bob se sert de vos autres applications. Vous choisissez lesquelles."), .calme, false),

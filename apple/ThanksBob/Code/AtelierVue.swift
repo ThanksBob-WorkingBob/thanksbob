@@ -26,7 +26,7 @@ struct AtelierVue: View {
         }
         .modifier(FenetresConfort()).navigationTitle(c.aise.titrefil == true ? c.fil?.titre ?? "Working Bob" : "Working Bob")
         .sheet(item: $c.feuilleClasseur) { FeuillesClasseur(f: $0) }.sheet(isPresented: $c.rejoindre) { RejoindreVue() }
-        .sheet(item: $c.feuilleSkill) { FeuillesSkill(f: $0) }.sheet(item: $c.feuilleAgent) { AgentVue(a: $0) }.sheet(isPresented: $c.listeAgents) { ListeAgents() }
+        .sheet(item: $c.feuilleSkill) { FeuillesSkill(f: $0) }
         .sheet(item: $c.relecture) { RelectureVue(r: $0) }
         .sheet(item: $c.retour) { RetourVue(r: $0) }
         .sheet(isPresented: $c.concours) { ConcoursVue() }
@@ -109,6 +109,7 @@ struct AtelierVue: View {
         case .applications: ApplicationsVue()
         case .outils: OutilsVue()
         case .usage: Utilisation()
+        case .agents: PageAgents()
         case .reglages: ReglagesWB(c: c)
         case .fil:
             if let f = c.fil {
@@ -150,7 +151,7 @@ private struct Cote: View {
                 if cherche.isEmpty, !touche.isEmpty { Text(Touches.ecrit(touche)).font(.wb(size: 12)).foregroundStyle(Palette.doux).accessibilityHidden(true) }
             }
             .font(.wb(size: 13.5)).padding(.horizontal, 10).frame(height: 34).repere(.recherche)
-            if !non.contains("agents") { LigneMenu("clock", L("Agents")) { c.listeAgents = true }.repere(.agents) }
+            if !non.contains("agents") { LigneMenu("clock", L("Agents"), choisie: c.page == .agents) { c.listeAgents = true }.repere(.agents) }
             if cherche.trimmingCharacters(in: .whitespaces).isEmpty { TeteMenu().padding(.top, 8) }
             ScrollView { VStack(alignment: .leading, spacing: 2) { ListeFils(cherche: cherche) } }
             BasMenu().padding(.top, 6)
@@ -263,6 +264,7 @@ struct FilVue: View {
             ScrollViewReader { s in ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     if fil.messages.isEmpty { debut }
+                    if fil.mere != nil { MereVue(f: fil) }
                     ForEach(fil.messages) { m in if m.deMoi { demande(m).id(m.id).onScrollVisibilityChange(threshold: 0.01) { voir(m.id, $0) }; if let t = m.prepa { PrepareVue(t: t, ia: m.prepaPar).padding(.top, m.points != nil && !ici ? 8 : -8) } } else { ReponseVue(fil: fil, m: m, derniere: m.id == fil.messages.last?.id).padding(6).background(vise == m.id ? Palette.accent.opacity(0.14) : .clear, in: .rect(cornerRadius: 12, style: .continuous)).padding(-6).id(m.id).onScrollVisibilityChange(threshold: 0.01) { voir(m.id, $0) } }; if let o = fil.branche, o.apres == m.id { OrigineVue(o: o) } }
                     // La réponse est là : elle ne se montre pas une deuxième fois pendant que les fichiers se relisent.
                     if let k = c.cours[fil.id], k.prevu == nil || fil.messages.last?.deMoi != false { enCours(k) }
@@ -317,6 +319,7 @@ struct FilVue: View {
             HStack(spacing: 10) { Katana(); VStack(alignment: .leading, spacing: 2) { LigneBobVue(k: k, code: c.projet(fil.projet)?.sans != true); if let p = k.prevu { Text(p.ia + (p.choix.map { " · Auto · " + Auto.niveaux[$0.n] } ?? "")).font(.callout).foregroundStyle(Palette.doux) } } }
             if c.aise.etapes != "zen" { ForEach(Array(k.gestes.filter { c.aise.etapes != "rate" || $0.rate == true }.enumerated()), id: \.offset) { _, e in EtapeVue(e: e) } }
             if !k.direct.isEmpty { TexteIA(t: Agents.sans(k.direct)) }
+            if let l = fil.filles { FillesVue(l: l, mere: fil.id) }
         }
     }
 }
@@ -441,6 +444,7 @@ private struct ReponseVue: View {
             if m.lot != nil { LotVue(m: m) }
             if m.travaux != nil { TravauxVue(fil: fil.id, m: m) }
             if m.agents != nil { AgentsCarte(f: fil, m: m) }
+            if let l = m.filles { FillesVue(l: l, mere: fil.id) }
             if m.plan == true, derniere, !c.occupe(fil.id) { PlanVue(fil: fil.id, m: m) }
             if etroit, m.suite == .ecrit || m.suite == .annule { HStack(spacing: 8) { suite }.font(.wb(size: 12)) }
             HStack(spacing: 8) {
@@ -463,7 +467,7 @@ private struct ReponseVue: View {
 private struct Serre: LabelStyle { let oui: Bool; func makeBody(configuration k: Configuration) -> some View { if oui { Label(k).labelStyle(.iconOnly) } else { Label(k).labelStyle(.titleAndIcon) } } }
 /// Des boutons côte à côte, au milieu ; ceux qui ne tiennent pas passent à la ligne.
 struct Lignes: Layout {
-    var ecart: CGFloat = 8
+    var ecart: CGFloat = 8, aGauche = false
     private func ranger(_ l: Subviews, _ large: CGFloat) -> [[(Int, CGSize)]] {
         var r: [[(Int, CGSize)]] = [], x: CGFloat = 0
         for i in l.indices { let t = l[i].sizeThatFits(.unspecified); if r.isEmpty || x + t.width > large { r.append([]); x = 0 }; r[r.count - 1].append((i, t)); x += t.width + ecart }
@@ -476,7 +480,7 @@ struct Lignes: Layout {
     }
     func placeSubviews(in b: CGRect, proposal p: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         var y = b.minY
-        for l in ranger(subviews, b.width + 0.5) { let h = haut(l); var x = b.midX - large(l) / 2; for (i, t) in l { subviews[i].place(at: CGPoint(x: x, y: y + (h - t.height) / 2), proposal: ProposedViewSize(t)); x += t.width + ecart }; y += h + ecart }
+        for l in ranger(subviews, b.width + 0.5) { let h = haut(l); var x = aGauche ? b.minX : b.midX - large(l) / 2; for (i, t) in l { subviews[i].place(at: CGPoint(x: x, y: y + (h - t.height) / 2), proposal: ProposedViewSize(t)); x += t.width + ecart }; y += h + ecart }
     }
 }
 /// Des boutons sur une ligne ; l'un sous l'autre quand la place manque.
@@ -628,7 +632,7 @@ private struct Saisie: View {
                     } label: { Label(g.branche.isEmpty ? "?" : g.branche, systemImage: "arrow.triangle.branch") }.menuStyle(.button).menuIndicator(.hidden).fixedSize()
                         .alert(L("Travailler dans une copie"), isPresented: $copie) { TextField(L("Nom de la branche"), text: $nomCopie); Button(L("Annuler"), role: .cancel) {}; Button(L("Créer")) { let b = nomCopie; Task { await c.copie(de: p, branche: b) } } } message: { Text(L("Bob travaille sur une nouvelle branche, dans un dossier voisin. Votre dossier ne bouge pas.")) }
                 }
-                Button { environ = true } label: { let n = EnvironnementVue.nom(projet); Label(projet?.loin.map { "GitHub · " + $0.b } ?? n.1, systemImage: n.0) }.labelStyle(Serre(oui: tuile)).help(L("Environnement")).accessibilityLabel(L("Environnement") + ", " + (projet?.loin.map { "GitHub, " + $0.b } ?? EnvironnementVue.nom(projet).1)).popover(isPresented: $environ, arrowEdge: .top) { EnvironnementVue(fil: fil, p: projet) }
+                Button { environ = true } label: { let n = EnvironnementVue.nom(projet); Label(projet?.loin.map { "GitHub · " + $0.b } ?? n.1, systemImage: n.0) }.labelStyle(Serre(oui: tuile)).help(L("Environnement")).accessibilityLabel(L("Environnement") + ", " + (projet?.loin.map { "GitHub, " + $0.b } ?? EnvironnementVue.nom(projet).1)).popover(isPresented: $environ, arrowEdge: .top) { EnvironnementVue(fil: fil, p: projet) }.repere(.cles)
                 if projet?.loin != nil {} else if let p = projet {
                     let k = fil == nil ? c.classeurNeuf : fil?.classeur, a = c.acces(classeur: k, p)
                     Button { acces = true } label: { Label(a.nom, systemImage: a.image).labelStyle(Serre(oui: tuile)).foregroundStyle(a == .auto ? Palette.sens(.autoTexte) : a == .complet ? Palette.sens(.completTexte) : Palette.doux).padding(.horizontal, 8).padding(.vertical, 2).background(a == .auto ? Palette.sens(.auto) : a == .complet ? Palette.sens(.complet) : .clear, in: .capsule) }.help(L("Accès de Bob") + " : " + a.nom).disabled(c.occupe(fil?.id))

@@ -104,7 +104,9 @@ final class ClesMac {
 
     func demander(_ fil: UUID, _ d: DemandeCle) async -> String? {
         await withCheckedContinuation { k in
-            demandes.append(Demande(fil: fil, d: d, rendre: { k.resume(returning: $0) })); Alerte.commune.dire(L("Bob a besoin de vous"), L("\(d.service) demande une clé"), fil)
+            // Un agent parti seul attend là, et sa page le dit.
+            let fini = chantier?.attendreLan(fil, L("\(d.service) demande une clé")) { _ in }
+            demandes.append(Demande(fil: fil, d: d, rendre: { fini?($0 != nil); k.resume(returning: $0) })); Alerte.commune.dire(L("Bob a besoin de vous"), L("\(d.service) demande une clé"), fil)
         }
     }
     /// La réponse donnée sur la carte. Un clic parti avant que la carte soit là ne compte pas.
