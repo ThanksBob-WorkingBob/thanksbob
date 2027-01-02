@@ -5,10 +5,10 @@ import XCTest
 final class SensTests: XCTestCase {
     func testContrastes() {
         for (id, _) in Teintes.themes { for j in [Couleurs.Jeu.sombre, .clair] {
-            let t = Teintes(Couleurs(id, j)); func vu(_ a: UInt32, _ b: UInt32, _ min: Double = 4.5, _ dit: String) { XCTAssertGreaterThanOrEqual(Teintes.ecart(a, b), min, "\(id) \(j) : \(dit)") }
-            vu(0xffffff, t.agit, "le bouton à presser"); vu(0xffffff, t[.garde], "garder"); vu(0xffffff, t[.refus], "refuser"); vu(0xffffff, t[.allume], 3, "allumé")
-            vu(t.encre, t[.accord], "accord"); vu(t.encre, t[.accordCode], "commande"); vu(t[.accordTexte], t[.accord], "accord, second"); vu(t[.accordSigne], t[.accord], 3, "accord, signe"); vu(t[.effaceTexte], t[.efface], "efface")
-            for f in [t.fond, t.cote, t.champ] { for s in [Sens.vert, .rouge, .orange] { vu(t[s], f, s.rawValue) }; for s in [Sens.violet, .pointOrange, .pointVert, .pointRouge] { vu(t[s], f, 3, s.rawValue) }; vu(t[.lueur], f, "lueur") }
+            let t = Teintes(Couleurs(id, j)); func vu(_ a: UInt32, _ b: UInt32, _ dit: String, _ min: Double = 4.5) { XCTAssertGreaterThanOrEqual(Teintes.ecart(a, b), min, "\(id) \(j) : \(dit)") }
+            vu(0xffffff, t.agit, "le bouton à presser"); vu(0xffffff, t[.garde], "garder"); vu(0xffffff, t[.refus], "refuser"); vu(0xffffff, t[.allume], "allumé", 3)
+            vu(t.encre, t[.accord], "accord"); vu(t.encre, t[.accordCode], "commande"); vu(t[.accordTexte], t[.accord], "accord, second"); vu(t[.accordSigne], t[.accord], "accord, signe", 3); vu(t[.effaceTexte], t[.efface], "efface")
+            for f in [t.fond, t.cote, t.champ] { for s in [Sens.vert, .rouge, .orange] { vu(t[s], f, s.rawValue) }; for s in [Sens.violet, .pointOrange, .pointVert, .pointRouge] { vu(t[s], f, s.rawValue, 3) }; vu(t[.lueur], f, "lueur") }
             vu(t[.surTrouve], t[.trouve], "trouvé"); vu(t[.autoTexte], t[.auto], "accès auto"); vu(t[.completTexte], t[.complet], "accès complet"); vu(t[.skillTexte], t[.skill], "skill"); vu(t[.fichierTexte], t[.fichier], "fichier")
         } }
     }
