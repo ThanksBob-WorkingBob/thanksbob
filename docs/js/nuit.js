@@ -38,7 +38,7 @@ export function nuit(o, E, { regl, terminal, liste, ouvrir, libre }) {
           if (x.k !== y.o) { x.k = y.o; change = true; }
           if (y.e === 'marche') continue;
           Object.assign(x, { e: y.e, r: y.r, change: y.change, err: y.m, fin: Date.now() }); delete x.k; change = true;
-          toast(y.e === 'fini' ? L`Travail de nuit terminé : ${x.n}` : L`Travail de nuit arrêté : ${x.n}`);
+          toast(y.e === 'fini' ? L`Travail de nuit terminé : ${x.n}` : L`Travail de nuit arrêté : ${x.n}`, y.e === 'fini' ? 'ok' : '');
         }
       } catch (e) { if (panne !== e.dit) change = true; panne = e.dit || ''; console.error(e); }
     }
@@ -99,7 +99,7 @@ export function nuit(o, E, { regl, terminal, liste, ouvrir, libre }) {
     async nuitreprendre(id) {
       const x = un(id); if (!x || occupe || !libre()) return; let r = null; occupe = id; draw(1);
       try { r = x.change ? await pont('nuitrapporter', x.h, x.pt, id, x.p.id) : (await pont('nuiteffacer', x.h, x.pt, id, x.p.id).catch(e => console.error(e)), { l: [] }); }
-      catch (e) { console.error(e); occupe = ''; draw(1); return toast(e.dit); }
+      catch (e) { console.error(e); occupe = ''; draw(1); return toast(e.dit, 'alerte'); }
       occupe = ''; if (!r) return draw(1);
       oter(id); o.X.rgferme?.(); ouvrir(x.p);
       const c = conv(), suite = r.branche ? L`Des fichiers ont changé ici pendant la nuit : le travail est rangé dans la branche « ${r.branche} », et vos fichiers n’ont pas bougé.` : r.l.length ? L`Les changements sont dans vos fichiers. Relisez-les avant d’enregistrer une version : ${r.l.slice(0, 12).join(', ')}${r.l.length > 12 ? '…' : ''}` : '';
@@ -110,7 +110,7 @@ export function nuit(o, E, { regl, terminal, liste, ouvrir, libre }) {
       const x = un(id); if (!x || occupe) return;
       if (!ok && x.e !== 'absent') return dlg(`<h1 id="dt">${x.e === 'marche' ? L`Arrêter ce travail ?` : L`Retirer ce travail ?`}</h1><p>${L`Ce que l’IA a fait sur le serveur est effacé. Votre dépôt, ici, ne change pas.`}</p>${btn(`nuitretire:${id}:1`, x.e === 'marche' ? L`Arrêter` : L`Retirer`)}${fermerBtn()}`);
       shut(); occupe = id;
-      pont('nuiteffacer', x.h, x.pt, id, x.p.id).then(() => oter(id), e => { console.error(e); if (x.e === 'absent') oter(id); else toast(e.dit); }).finally(() => { occupe = ''; draw(1); });
+      pont('nuiteffacer', x.h, x.pt, id, x.p.id).then(() => oter(id), e => { console.error(e); if (x.e === 'absent') oter(id); else toast(e.dit, 'alerte'); }).finally(() => { occupe = ''; draw(1); });
     },
   };
   return { actions, page, suivre, /** À l'accueil : ce qui tourne et ce qui attend d'être repris. */ accueil: () => travaux().length ? `<h2>${L`Travail de nuit`}</h2><div class="rwc">${travaux().map(rangee).join('')}</div>` : '' };

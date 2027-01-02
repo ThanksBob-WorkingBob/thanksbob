@@ -23,7 +23,7 @@ note('plan : c’est le plan modifié qui part', /Mettre a à 11/.test(JSON.stri
 
 // ---------- Passage par passage ----------
 await p.click('.enreg [data-a="relire"]'); await p.waitForSelector('.rlf'); note('relire : trois passages, deux fichiers', await p.$$eval('.rlf', l => l.length) === 2 && await p.$$eval('.rlm', l => l.length) === 2); await p.click('[data-a="rlk:0.1:0"]'); await photo('agents-relire');
-await p.click('[data-a="rlk:1:0"]'); note('relire : le compte est dit', /1 gardés, 2 refusés/.test(await p.innerText('[data-a="rlok"]'))); await p.click('[data-a="rlok"]'); await jusqua(() => /a = 11/.test(lit('a.js')));
+await p.click('[data-a="rlk:1:0"]'); note('relire : le compte est dit', await p.innerText('[data-a="rlok"]') === 'Appliquer' && /^1 gardé\s+2 refusés$/.test(await p.innerText('.rlfin span'))); note('relire : « Garder » est vert, « Refuser » rouge', (await p.$$eval('.rlz .seg0 [aria-pressed="true"]', l => l.map(e => e.textContent + getComputedStyle(e).backgroundColor))).every(x => x === 'Garderrgb(26, 127, 55)' || x === 'Refuserrgb(182, 35, 36)')); await p.click('[data-a="rlok"]'); await jusqua(() => /a = 11/.test(lit('a.js')));
 note('relire : seul ce qui est gardé est écrit', /a = 11/.test(lit('a.js')) && /b = 2/.test(lit('a.js')) && !existsSync(join(D, 'neuf.js')));
 
 // ---------- Points de retour ----------

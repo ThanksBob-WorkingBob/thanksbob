@@ -8,7 +8,7 @@ import { traduire } from './vscode.js';
 
 export function reprendreWb(o, E) {
   const { D, btn, dlg, draw, shut, toast } = o; let lu = null;
-  const tete = t => `<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${t}</h1></div>`, dire = e => { console.error(e); toast(e.dit || L`L’ordinateur n’a pas pu le faire. Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.`); };
+  const tete = t => `<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${t}</h1></div>`, dire = e => { console.error(e); toast(e.dit || L`L’ordinateur n’a pas pu le faire. Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.`, 'alerte'); };
   function montrer(base) {
     const { at, dit, nom } = lu.r = traduire(lu.d, lu.base = !!base), N = { taille: () => L`Taille du code : ${at.taille}`, police: () => L`Police du code : ${esc(at.mono)}`, retour: () => at.retour ? L`Les longues lignes passent à la ligne` : L`Les longues lignes restent entières`, tab: () => at.tab ? L`Complétion avec Tab allumée` : L`Complétion avec Tab éteinte`, jeu: () => (at.jeu === 'clair' ? L`Apparence claire` : at.jeu === 'sys' ? L`Apparence de l’ordinateur` : L`Apparence sombre`) + (nom ? ` <small>${esc(nom)}</small>` : ''), couleur: () => `<i class="pastille" style="background:${at.couleur}"></i>${L`Couleur de votre thème`}`, touches: () => Object.keys(at.touches).length > 1 ? L`${Object.keys(at.touches).length} raccourcis` : L`1 raccourci` };
     const noms = new Map(TOUS().map(x => [x[0], x[1]]));

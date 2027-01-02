@@ -30,6 +30,7 @@ const taille = (v, d) => Number.isInteger(v) && v > 1 && v < 1000 ? v : d;
 import { trancher } from './regles.js';
 import { juger, lanceur } from './risque.js';
 import { OUTILS, args as argsCli, imagesSures, commandeSecrete, connecte, demandeClaude, fichierDe, GLOBES, gitMontre, lieux, lireClaude, modelesCodex, mots, pageDe, reglagesClaude, reponseClaude, sansSecrets, secret } from './cli.js';
+import { suivreSorties } from './sorties.js';
 import { ARGS_CODEX, FAITS, appliquerDiff, causeCodex, pilote, recente, terminalNu } from './codex-serveur.js';
 import { passerelle } from './passerelle.js';
 import { changes, espaces } from './espace.js';
@@ -83,7 +84,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
   // La page a une seconde et demie pour dire qu'elle la montre ; sinon, ou si elle se recharge, la fenêtre de l'ordinateur prend le relais.
   const cartes = new Map(); let nCarte = 0;
   // `reposee` : la demande d'un agent. Si la page se recharge, rien ne part et aucune fenêtre ne s'ouvre : l'agent, une fois revenu, la repose.
-  const demanderIci = ({ signal, reel, cle, pourquoi, reposee, fil, ...o }) => {
+  const demanderIci = ({ signal, reel, cle, pourquoi, risque, reposee, fil, ...o }) => {
     const natif = () => demander({ ...o, ...pourquoi ? { message: o.message + ' ' + pourquoi } : {}, ...reel ? { detail: reel } : {}, ...signal ? { signal } : {} }), w = fenetre(); if (!w || signal?.aborted) return natif();
     return new Promise((ok, non) => {
       const n = ++nCarte, page = w.webContents; let vue = false;
@@ -97,7 +98,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
       const t = setTimeout(() => { if (!vue) relais(); }, 1500);
       cartes.set(n, { cle, annuler: arret, vu() { vue = true; clearTimeout(t); }, rep(oui, toujours) { if (!vue) return; finir(); ok({ response: oui === true ? 0 : 1, checkboxChecked: toujours === true && !!o.checkboxLabel }); } });
       page.on('did-start-navigation', parti); signal?.addEventListener('abort', arret);
-      dire({ carte: { n, ...fil ? { fil } : {}, message: o.message, detail: o.detail, reel, pourquoi, oui: o.buttons[0], choix: o.checkboxLabel } }); if (!w.isFocused()) w.flashFrame(true);
+      dire({ carte: { n, ...fil ? { fil } : {}, message: o.message, detail: o.detail, reel, pourquoi, oui: o.buttons[0], choix: o.checkboxLabel, risque } }); if (!w.isFocused()) w.flashFrame(true);
     });
   };
   // ---------- L'accès de Bob ----------
@@ -110,7 +111,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
   /** Le dossier qui réunit un dépôt et ses worktrees : ce qui est toujours autorisé dans l'un l'est dans les autres. */
   const souche = async r => { try { return dirname(await realpath(resolve(r, (await git(r, ['rev-parse', '--git-common-dir'])).trim()))); } catch { return r; } };
   /** Ce que la carte ajoute à une commande de l'IA : pourquoi elle est demandée et, sauf pour ce qui efface, la case qui la retient pour ce dépôt. */
-  const surCarte = (j, id) => ({ pourquoi: POURQUOI(j.r), ...id && j.r !== 'efface' ? { checkboxLabel: L`Toujours autoriser cette commande dans ce dépôt` } : {} });
+  const surCarte = (j, id) => ({ pourquoi: POURQUOI(j.r), risque: j.r, ...id && j.r !== 'efface' ? { checkboxLabel: L`Toujours autoriser cette commande dans ce dépôt` } : {} });
   const marches = new Map(), sures = new Set(), serveurs = new Map();
   const passage = passerelle(), outilsCli = new Map(), traine = new Map();   // les outils de Working Bob servis aux abonnements ; les outils qui finissent derrière une réponse déjà rendue, par discussion
   const avisCli = new Map();   // les demandes d'accord des outils d'abonnement en cours, par numéro de marche
@@ -574,8 +575,10 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
       };
       /** Après la réponse : la suite proposée, et les limites de l'abonnement. */
       const apres = l => { const d = l.trim() && lire(l, ia); if (!d) return; if (d.perm) return repondre(d.perm, non('The answer is over.')); if (d.lims) { const x = limitesCodex({ rateLimits: d.lims }); if (x) dire({ lims: { k: o, x } }); } if (d.ou) { const x = limitesClaude(d.ou); if (x) dire({ lims: { k: o, x } }); } if ('sug' in d && !p.sug) { p.sug = 1; if (d.sug) dire({ sug: { s, t: d.sug } }); if (claude) p.stdin.end(); else stopper(p); if (traine.get(s) === p) traine.delete(s); } };
+      const sorties = suivreSorties();
       const ligne = l => {
         if (clos) return apres(l);
+        for (const es of sorties(l)) dire({ q: k, es });
         const d = l.trim() && lire(l, ia); if (!d) return;
         if (d.s) s = d.s; if (d.m) modele = d.m; if (d.m && !d.sous) ia = d.m; if (d.fen && !d.fin) fen = d.fen; if (d.dernier) dernier = d.dernier;
         if (d.ctl) return ecrire(reponseClaude(d.ctl));

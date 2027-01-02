@@ -48,6 +48,8 @@ import * as tailles from './tailles.js';
 import * as barreH from './barre.js';
 import { fenetres } from './fenetres.js';
 import { outilsCode } from './outils-code.js';
+import { colorer } from './cites.js';
+import { essaisDe } from './essais-lus.js';
 import { OUTIL_ETAPES, aMontrer, avancer, bilan, finir as finirPlan, signe, TEINTE, vues as etapesPlan } from './avance.js';
 import { actionsConso } from './actions-conso.js';
 import * as dehors from './dehors.js';
@@ -477,15 +479,22 @@ const consoVue = (c, g) => !g.u || S.at?.sanscout ? '' : `<button class="conso" 
 /** Ce que l'IA a en tête. Avec un abonnement, les anciens chiffres additionnaient toutes les étapes d'une réponse : ils ne valent rien. */
 const ctxDe = c => c.ctx && (c.ctx.cli || !/^cli-/.test(c.ctx.id || '')) ? c.ctx : null;
 /** La part de sa mémoire déjà prise, de 0 à 1. */
+/** Grise tant que tout va bien ; orange quand Bob va résumer, rouge quand il ne reste presque rien. */
+const jaugeTon = (c, v) => v >= .9 ? ['jr', L`Presque pleine, à compacter`] : v >= .7 ? ['jo', S.at?.compact ? L`Bob va bientôt résumer` : L`Bientôt pleine`] : ['', L`Contexte`];
 const prisCtx = c => { const x = ctxDe(c); return x?.max > 0 ? (x.sy + x.dis + x.fic) / x.max : 0; };
 /** Sans le résumé automatique, il se demande d'ici. */
 const btnCompact = c => !S.at?.compact && ctxDe(c) && c.ms.length > 2 && (c.res?.n || 0) < c.ms.length && !occupe(c.id) ? `<button data-a="compacter" title="${L`Résumer la discussion pour faire de la place`}">${ic('reduire')}${L`Compacter`}</button>` : '';
-const jaugeCtx = c => { const x = ctxDe(c), t = x && x.sy + x.dis + x.fic; if (x && S.at?.reste) { const r = Math.max(0, 100 - Math.round(t / x.max * 100)); return `<button data-a="contexte" title="${L`Contexte restant`}"><i class="rnd" style="--v:${r}"></i>${L`${r} % restants`}</button>`; } return x ? `<button data-a="contexte" title="${L`Contexte`}"><i class="rnd" style="--v:${Math.min(100, t / x.max * 100)}"></i>${t >= x.max ? L`Plein` : (t / x.max < .01 ? '< 1' : Math.round(t / x.max * 100)) + ' %'}</button>` : ''; };
+const jaugeCtx = c => { const x = ctxDe(c), t = x && x.sy + x.dis + x.fic; if (x && S.at?.reste) { const r = Math.max(0, 100 - Math.round(t / x.max * 100)); return `<button data-a="contexte" class="${jaugeTon(c, t / x.max)[0]}" title="${L`Contexte restant`}"><i class="rnd" style="--v:${r}"></i>${L`${r} % restants`}</button>`; } const n = x && jaugeTon(c, t / x.max); return x ? `<button data-a="contexte" class="${n[0]}" title="${n[1]}"><i class="rnd" style="--v:${Math.min(100, t / x.max * 100)}"></i>${t >= x.max ? L`Plein` : (t / x.max < .01 ? '< 1' : Math.round(t / x.max * 100)) + ' %'}</button>` : ''; };
 const photosDe = g => g.ims?.length ? `<div class="phs">${g.ims.filter(x => images.has(x[0])).map(([k, t]) => `<figure><button data-a="voirim:${k}" aria-label="${L`Agrandir l’image`}"><img src="${images.get(k).url}" alt="${esc(t)}"></button>${t ? `<figcaption>${esc(t)}</figcaption>` : ''}</figure>`).join('')}</div>` : '';
 /** Ce qu'un agent a reçu en plus de sa demande, et que la personne peut lire. */
 const recuVu = g => `<details class="prepa recu"><summary>${ic('doc')}${g.don ? L`Ce que l’agent a reçu` : L`Les étapes déjà faites, données à l’IA`}</summary><pre>${esc([g.don, g.dj].filter(Boolean).join('\n\n'))}</pre></details>`;
+/** La part des lignes ajoutées et retirées, en cinq carrés. */
+const part = (p, m) => { if (!(p + m)) return ''; const v = p && m ? Math.min(4, Math.max(1, Math.round(p / (p + m) * 5))) : p ? 5 : 0; return `<span class="dpart" aria-hidden="true">${[0, 1, 2, 3, 4].map(k => `<i class="${k < v ? 'dv' : 'dr'}"></i>`).join('')}</span>`; };
+/** Les derniers essais que l'IA a lancés pour cette réponse. Un fichier changé depuis les oublie : leur résultat ne vaudrait plus rien. */
+const noterEssais = (g, cmd, t) => { const x = essaisDe(cmd, t); if (x) g.es = { ...x, c: String(cmd).slice(0, 300) }; };
+const essaisVus = (g, der) => { const e = g.es; if (!e?.n) return ''; const s = e.ms >= 1000 ? `<small>${duree(e.ms)}</small>` : ''; return `<p class="essv${e.ko ? ' ko' : ''}">${ic(e.ko ? 'x' : 'ok')}<b>${e.ko ? e.n > 1 ? e.ko > 1 ? L`${e.ko} essais sur ${e.n} à corriger` : L`1 essai sur ${e.n} à corriger` : L`L’essai est à corriger` : e.n > 1 ? L`Les ${e.n} essais passent` : L`L’essai passe`}</b>${s}${e.ko && der && !busy() ? `<button data-a="esscorrige">${L`Corriger`}</button>` : ''}</p>`; };
 const bulle = (c, g, i) => {
-  if (g.me) return `${g.fi ? FI.origine(c) : ''}${g.don || g.dj ? recuVu(g) : ''}${autrui(g) ? `<p class="soft defil">${ic('chat')}${esc(g.par)}</p>` : ''}${sr.vue(g)}${g.de ? `<p class="soft defil">${ic('chat')}<button data-a="open:${+g.de}">${g.rep ? L`Réponse de « ${esc(g.dt || '?')} »` : L`Message de « ${esc(g.dt || '?')} »`}</button></p>` : ''}${g.im ? [g.im, ...g.imgs || []].filter(k => images.has(k)).map(k => `<img class="ph" src="${images.get(k).url}" alt="${L`Votre photo`}">`).join('') : ''}<div class="wrap"><div class="me">${g.f ? `${esc(g.f)}\n` : ''}${esc(voile(g.t))}</div>${occupe(c.id) ? '' : atl.relit.bouton(g, i)}</div>${g.pp ? `<details class="prepa"><summary>${ic('ok')}${g.ppm ? L`Préparé par ${esc(g.ppm)} pendant l’attente` : L`Préparé pendant l’attente`}</summary><div class="ai">${md(g.pp, c)}</div></details>` : ''}${i === c.ms.length - 1 && !occupe(c.id) && !ailleursVif(c.id) ? `<div class="tools"><button data-a="refaire">${L`Réessayer`}</button></div>` : ''}`;
+  if (g.me) return `${g.fi ? FI.origine(c) : ''}${g.don || g.dj ? recuVu(g) : ''}${autrui(g) ? `<p class="soft defil">${ic('chat')}${esc(g.par)}</p>` : ''}${sr.vue(g)}${g.de ? `<p class="soft defil">${ic('chat')}<button data-a="open:${+g.de}">${g.rep ? L`Réponse de « ${esc(g.dt || '?')} »` : L`Message de « ${esc(g.dt || '?')} »`}</button></p>` : ''}${g.im ? [g.im, ...g.imgs || []].filter(k => images.has(k)).map(k => `<img class="ph" src="${images.get(k).url}" alt="${L`Votre photo`}">`).join('') : ''}<div class="wrap"><div class="me">${g.f ? `${esc(g.f)}\n` : ''}${colorer(esc(voile(g.t)), (c.ms[i + 1]?.sk || []).map(x => x.n))}</div>${occupe(c.id) ? '' : atl.relit.bouton(g, i)}</div>${g.pp ? `<details class="prepa"><summary>${ic('ok')}${g.ppm ? L`Préparé par ${esc(g.ppm)} pendant l’attente` : L`Préparé pendant l’attente`}</summary><div class="ai">${md(g.pp, c)}</div></details>` : ''}${i === c.ms.length - 1 && !occupe(c.id) && !ailleursVif(c.id) ? `<div class="tools"><button data-a="refaire">${L`Réessayer`}</button></div>` : ''}`;
   const der = i === c.ms.length - 1, r = der && cours.get(c.id), vif = !!r, long = r?.long ? `<p class="soft" id="long" role="status">${L`C’est long. Vous pouvez attendre encore, ou arrêter et réessayer.`}</p>` : '';
   // Réponse coupée (arrêt, panne, page fermée) : son début reste, marqué, avec de quoi la reprendre. Si elle s'écrit dans une autre fenêtre, rien n'est dit.
   const coupee = !vif && g.nf && !g.e && !ailleursVif(c.id), marque = coupee ? `<p class="soft coupee">${L`Réponse interrompue.`}${g.pq ? ' ' + esc(g.pq) : ''}</p>` : '';
@@ -495,10 +504,10 @@ const bulle = (c, g, i) => {
   // Le reste (plus simple, plus court, suites) passe dans « Plus… ». Pour une arnaque, les suites restent visibles : elles pressent.
   const aPlus = !g.e && !coupee && autres(c, g, i).length, plus = aPlus ? `<button data-a="autres">${L`Plus…`}</button>` : '';
   // Projet GitHub : ce qui change, ligne par ligne, puis le choix d'enregistrer.
-  const ra = S.at || {}, difs = (g.gh || []).map(f => { const d = difVue(f.l, ra); return `<details class="dif"${ra.difouvert ? ' open' : ''}><summary>${esc(f.p)} <small>${f.n ? L`Nouveau` : f.r ? L`Retiré` : `+${d.plus} −${d.moins}`}</small></summary>${d.h}</details>`; }).join('');
+  const ra = S.at || {}, difs = (g.gh || []).map(f => { const d = difVue(f.l, ra); return `<details class="dif"${ra.difouvert ? ' open' : ''}><summary>${ic('doc')}<b>${esc(f.p)}</b> <small>${f.n ? L`Nouveau` : f.r ? L`Retiré` : `<i class="dv">+${d.plus}</i> <i class="dr">−${d.moins}</i>`}</small>${part(f.r ? 0 : d.plus, f.n ? 0 : d.moins)}</summary>${d.h}</details>`; }).join('');
   // Un bouton pour tous les dossiers de l'ordinateur, un par projet GitHub.
   const pj = der && !busy() ? tousGh(c.gh) : [], att = pj.filter(p => Object.keys(p.ch || {}).length), enreg = att.length ? `<div class="enreg">${att.some(p => p.local) ? btn('atecrit', L`Écrire dans les fichiers`) : ''}${att.filter(p => !p.local).map(p => btn('ghenv' + (pj.length > 1 ? ':' + pj.indexOf(p) : ''), L`Enregistrer sur GitHub` + (pj.length > 1 ? ' · ' + esc(p.d.split('/').at(-1)) : ''))).join('')}${btn('relire', L`Passage par passage`, 'alt')}${btn('ghannule', L`Tout annuler`, 'alt')}</div>` : pj.some(p => p.local && p.av) ? `<div class="enreg">${btn('relire', L`Passage par passage`, 'alt')}${btn('atretour', L`Revenir en arrière`, 'alt')}</div>` : '';
-  return `${g.au?.rel && !g.e ? `<p class="soft rel">${L`${esc(g.au.rel)} ne répondait pas : ${esc(g.m)} a répondu.`}</p>` : ''}${g.lu?.length ? `<p class="soft">${L`Fichiers lus : ${g.lu.map(esc).join(', ')}`}</p>` : ''}${g.o?.length ? `<p class="soft">${g.o.map(esc).join(`<br>`)}</p>` : ''}${g.r ? `<p class="soft">${L`Recherche : « ${esc(g.r.q)} »`}</p>` : ''}${etapesVues(g)}<div class="ai${g.e ? ' err' : ''}">${renvois(mdFini(g.t), g.r?.s)}</div>${marque}${FI.vue(g)}${photosDe(g)}${g.fic ? fichiersVus(g.fic, i) : ''}${g.lot ? conc.carte(g) : ''}${g.ag ? atl.ctx?.agents.vue(g, i) || '' : ''}${difs}${g.r?.s ? `<div class="srcs" aria-label="${L`Sources`}">${g.r.s.map((x, i) => `<a href="${esc(x.u)}" target="_blank" rel="noopener noreferrer" title="${esc(x.t || '')}"><b>${i + 1}</b>${esc(x.h)}</a>`).join('')}</div>` : ''}${code ? apercu(c, g.v) : ''}${code ? `<details class="dif"><summary>${L`Voir le code`}</summary><pre>${esc(code.h)}</pre></details>` : ''}<div class="tools${!g.e ? ' gestes' : ''}">${!g.e ? sr.gestes(c, g, i) + (atl ? atl.ctx.skills.vueReponse(g, i) : '') : ''}${g.e ? der ? `<button data-a="refaire">${L`Réessayer`}</button>` : '' : coupee && der ? `<button data-a="continuer">${L`Continuer`}</button><button data-a="refaire">${L`Réessayer`}</button>` : code ? `<button data-a="grand:${g.v}">${ic('big')}${L`Agrandir`}</button><button data-a="garder:${g.v}">${ic('down')}${L`Télécharger`}</button>${plus}` : plus}${autoVue(c, g)}${consoVue(c, g)}</div>${sr.origine(c, i)}${enreg}${der && !busy() && !g.e && c.ms[i - 1]?.plan === 1 ? relais.plan(g) : ''}${g.tr?.length ? cls.travaux(c, g, i) : ''}${der && !busy() ? allegee(g) : ''}`;
+  return `${g.au?.rel && !g.e ? `<p class="soft rel">${L`${esc(g.au.rel)} ne répondait pas : ${esc(g.m)} a répondu.`}</p>` : ''}${g.lu?.length ? `<p class="soft">${L`Fichiers lus : ${g.lu.map(esc).join(', ')}`}</p>` : ''}${g.o?.length ? `<p class="soft">${g.o.map(esc).join(`<br>`)}</p>` : ''}${g.r ? `<p class="soft">${L`Recherche : « ${esc(g.r.q)} »`}</p>` : ''}${etapesVues(g)}<div class="ai${g.e ? ' err' : ''}">${renvois(mdFini(g.t), g.r?.s)}</div>${marque}${FI.vue(g)}${photosDe(g)}${g.fic ? fichiersVus(g.fic, i) : ''}${g.lot ? conc.carte(g) : ''}${g.ag ? atl.ctx?.agents.vue(g, i) || '' : ''}${difs ? `<div class="difs">${difs}</div>` : ''}${essaisVus(g, der)}${g.r?.s ? `<div class="srcs" aria-label="${L`Sources`}">${g.r.s.map((x, i) => `<a href="${esc(x.u)}" target="_blank" rel="noopener noreferrer" title="${esc(x.t || '')}"><b>${i + 1}</b>${esc(x.h)}</a>`).join('')}</div>` : ''}${code ? apercu(c, g.v) : ''}${code ? `<details class="dif"><summary>${L`Voir le code`}</summary><pre>${esc(code.h)}</pre></details>` : ''}<div class="tools${!g.e ? ' gestes' : ''}">${!g.e ? sr.gestes(c, g, i) + (atl ? atl.ctx.skills.vueReponse(g, i) : '') : ''}${g.e ? der ? `<button data-a="refaire">${L`Réessayer`}</button>` : '' : coupee && der ? `<button data-a="continuer">${L`Continuer`}</button><button data-a="refaire">${L`Réessayer`}</button>` : code ? `<button data-a="grand:${g.v}">${ic('big')}${L`Agrandir`}</button><button data-a="garder:${g.v}">${ic('down')}${L`Télécharger`}</button>${plus}` : plus}${autoVue(c, g)}${consoVue(c, g)}</div>${sr.origine(c, i)}${enreg}${der && !busy() && !g.e && c.ms[i - 1]?.plan === 1 ? relais.plan(g) : ''}${g.tr?.length ? cls.travaux(c, g, i) : ''}${der && !busy() ? allegee(g) : ''}`;
 };
 /** Ce que « Plus… » propose sous la dernière réponse : [action, texte]. */
 const autres = (c, g, i) => i !== c.ms.length - 1 || busy() ? [] : [
@@ -538,7 +547,7 @@ const ferme = k => page(`<h1>${RESERVE[k][0]}</h1><div class="ferme">${bob('invi
 /** Ce que Working Bob montre en s'ouvrant : une phrase de Bob, le projet et l'IA, puis la saisie. On écrit, et ça part. */
 const ouverture = () => {
   const l = atl.lieu(), x = mod(), large = pc(), acces = l?.local ? atl.niveau(l.local) : null, sa = say();
-  const puces = `<div class="lieu">${cls.puce()}<button data-a="lieux" aria-label="${L`Changer de dépôt, actuel : ${l ? esc(l.d.split('/').at(-1)) : L`Sans dépôt`}`}">${ic(l ? l.local ? 'projet' : 'code' : 'chat')}<b>${l ? esc(l.d.split('/').at(-1)) : L`Sans dépôt`}</b>${l && !l.local ? `<em>${esc(l.b || 'GitHub')}</em>` : ''}${ic('next')}</button>${l ? relais.puces() : ''}${acces === null ? '' : `<button data-a="atacces">${ic(accesB.IC[acces])}${accesB.NOM(acces)}</button>`}${large || !x ? '' : `<button data-a="ia" aria-label="${L`Changer d’IA, actuelle : ${enAuto() ? L`Auto` : esc(nomVu(x))}`}">${ic('cube')}<b>${enAuto() ? L`Auto` : esc(nomVu(x))}</b></button>`}</div>`;
+  const puces = `<div class="lieu">${cls.puce()}<button data-a="lieux" aria-label="${L`Changer de dépôt, actuel : ${l ? esc(l.d.split('/').at(-1)) : L`Sans dépôt`}`}">${ic(l ? l.local ? 'projet' : 'code' : 'chat')}<b>${l ? esc(l.d.split('/').at(-1)) : L`Sans dépôt`}</b>${l && !l.local ? `<em>${esc(l.b || 'GitHub')}</em>` : ''}${ic('next')}</button>${l ? relais.puces() : ''}${acces === null ? '' : `<button data-a="atacces" class="acb" data-v="${acces}">${ic(accesB.IC[acces])}${accesB.NOM(acces)}</button>`}${large || !x ? '' : `<button data-a="ia" aria-label="${L`Changer d’IA, actuelle : ${enAuto() ? L`Auto` : esc(nomVu(x))}`}">${ic('cube')}<b>${enAuto() ? L`Auto` : esc(nomVu(x))}</b></button>`}</div>`;
   return page(`<div class="acc ouv">${bob('grand salut')}<h1>${phrase()}</h1>${puces}${large ? `<div class="saisie">${sa}</div>` : ''}${atl.suite()}</div><div class="wbh">${atl.boutons()}</div>`, large ? '' : sa, micro ? rond('parler', 'onde', L`Discuter à voix haute`, 'fin') : rond('go:par', 'gear', L`Paramètres`, 'fin'));
 };
 const V = {
@@ -681,9 +690,11 @@ document.addEventListener('focusin', e => { if (e.target.id === 'say' && enAuto(
 const debord = e => e.classList.toggle('suite', e.scrollWidth - e.clientWidth - e.scrollLeft > 4);
 document.addEventListener('scroll', e => { if (e.target.classList?.contains('seg')) debord(e.target); }, true);
 const go = v => { hush(); if (conv()) conv().oral = false; S.v = v; draw(); };
-/** Un message de quelques secondes. f : ce que fait son bouton, « Annuler » s'il n'a pas d'autre nom ; i : son dessin. */
-const toast = (t, f, nom = L`Annuler`, i) => {
-  const e = $('#toast'); clearTimeout(tt); e.textContent = t; if (i) e.insertAdjacentHTML('afterbegin', ic(i));
+/** Un message de quelques secondes. f : ce que fait son bouton, « Annuler » s'il n'a pas d'autre nom ; i : son dessin. Sans bouton, `f` peut être le dessin : « ok » (c'est fait, en vert), « cadenas » (Bob a besoin de la personne, en orange), « alerte » (raté, en rouge). Sans dessin, la boule bleue. */
+const toast = (t, f, nom, i) => {
+  if (typeof f === 'string') { i = f; f = null; } else if (f && !nom && !i) i = 'ok';   // ce qui peut s'annuler vient d'être fait
+  nom ||= L`Annuler`;
+  const e = $('#toast'); clearTimeout(tt); e.textContent = t; e.dataset.i = i || ''; if (i) e.insertAdjacentHTML('afterbegin', ic(i));
   if (f) { const b = document.createElement('button'); b.textContent = nom; b.setAttribute('aria-keyshortcuts', 'Control+Z'); b.onclick = () => { f(); e.hidden = true; }; e.append(b); }
   e.hidden = false; tt = setTimeout(() => e.hidden = true, f ? 10000 : 6000);   // le temps de lire et d'annuler
 };
@@ -802,7 +813,7 @@ const garderPhoto = (g, r) => { if ((g.ims ||= []).length >= 12) return; const k
 const reglesPc = c => c.rg || c.par || vivant(c) ? { regles: c.rg || null, ...c.lan?.reposer ? { reposer: 1 } : {} } : null;
 /** Projet confié à une IA branchée : elle ouvre les fichiers elle-même, et chaque geste se voit. */
 const agir = async (c, g, d, liste, base, cite = '') => {
-  const loc = c.gh.local, etape = (k, x) => { (g.et ||= []).push([k, String(x).slice(0, 200)]); base.dire(k, x); }, libre = !d.de && !d.plan && !c.lot?.seul, confie = FI.peut(c, d); let e0;   // la demande d’une autre discussion n’écrit jamais toute seule, ni une IA parmi plusieurs sans copie à elle
+  const loc = c.gh.local, etape = (k, x) => { if (/^(ecrit|retire)$/.test(k)) delete g.es; (g.et ||= []).push([k, String(x).slice(0, 200)]); base.dire(k, x); }, libre = !d.de && !d.plan && !c.lot?.seul, confie = FI.peut(c, d); let e0;   // la demande d’une autre discussion n’écrit jamais toute seule, ni une IA parmi plusieurs sans copie à elle
   const outilsDe = async (p, nom) => { const l = p.local, depot = l ? dossier : github, ici = l; const e = await depot.etat(p, base.signal); if (!nom) e0 = e; return outilsCode({ depot, gh: p, e, direct: l && libre && atl.direct(ici, c), lancer: l && !c.lot?.seul && (x => atl.lancer(x, 1, ici, c.id, base.signal, libre ? atl.niveau(ici, c) : 'demande', reglesPc(c))), chercher: l && (x => atl.chercher(x, ici)), ecrit: async f => { await atl.rafraichir(); if (l && atl.ouvertIci(l)) atl.vif(f); }, etape: (k, x) => etape(k, nom ? `@${nom} ${x}` : x) }); };
   const permis = d.plan ? l => l.filter(x => /^(lister|lire|chercher)$/.test(x.nom)) : l => l.filter(x => !interdit(c.rg, x.nom)), etapesIa = !d.plan && !d.de && !c.prepa;
   const autres = []; for (const [nom, p] of surnoms(c.gh)) autres.push({ nom, t: await outilsDe(p, nom) });
@@ -818,7 +829,7 @@ const agir = async (c, g, d, liste, base, cite = '') => {
     if (d.plan && !/^(lister|lire|chercher|relations|documentation|competence|classeur|discussion)/.test(n)) return 'Read-only mode: nothing can be changed or run now.';
     if (n === 'confier') { if (!confie) return 'Other discussions cannot be opened from here.'; etape('confie', quoi(n, q)[1]); return lans.etape(c, ...quoi(n, q), e => FI.confier(c, g, q, { signal: base.signal, etape: e })); }
     if (interdit(c.rg, n)) { rate(); return 'The person set this agent to never do this: refused by the app. Do not try another way.'; }
-    try { const r = await lans.etape(c, ...quoi(n, q), () => fil && /^discussion/.test(n) ? fil(n, q) : sup?.sait(n) ? sup.executer(n, q) : plus?.sait(n) ? plus.executer(n, q) : t.executer(n, q), { lit: /^(lister|lire|chercher|relations|documentation|competence|classeur|page_lire|page_photo)/.test(n) }); if (r?.im) garderPhoto(g, r); if (n === 'lancer' && /^(Warning.*\n)?Exit code (?!0\n)/.test(r)) rate(); return r; } catch (e) { if (e.name !== 'AbortError') rate(); throw e; }
+    try { const r = await lans.etape(c, ...quoi(n, q), () => fil && /^discussion/.test(n) ? fil(n, q) : sup?.sait(n) ? sup.executer(n, q) : plus?.sait(n) ? plus.executer(n, q) : t.executer(n, q), { lit: /^(lister|lire|chercher|relations|documentation|competence|classeur|page_lire|page_photo)/.test(n) }); if (r?.im) garderPhoto(g, r); if (n === 'lancer' && /^(Warning.*\n)?Exit code (?!0\n)/.test(r)) rate(); if (n === 'lancer') noterEssais(g, q.commande, r); return r; } catch (e) { if (e.name !== 'AbortError') rate(); throw e; }
   };
   liste[0].content += await regles(c, loc ? dossier : github, e0, base.signal) + ditRegles(c.rg, c.inc);
   liste[0].content += '\n\n' + (d.plan ? ditPlan(d) : L`Des outils permettent de lire et de modifier le dépôt ${c.gh.d}.`);
@@ -1001,7 +1012,7 @@ const parCli = async (c, g, x, liste, base, sv) => {
   const bob = await outilsDeBob({ c, g, d, x, sv, etape, signal: base.signal }), versB64 = async b => b.data ? b : { type: b.type, data: await b64(b) };
   const executer = async (n, q) => { const r = await bob.executer(n, q); if (!r.im) return r; garderPhoto(g, r); return { t: r.t, im: await versB64(r.im) }; };
   const image = ({ data, type, lg }) => { const o = Uint8Array.from(atob(data), y => y.charCodeAt(0)); garderPhoto(g, { im: new Blob([o], { type }), lg }); };
-  const un = async (t, ims = []) => (await atl.cli(x.cli, c, t, { modele: x.mo, effort: base.effort, ultra: base.ultra, lecture: !!(d.de || d.plan || rc?.lecture), muet: d.plan === 'p' || !!rc?.muet, plan: op => planRecu(c, g, op), acces: d.de || c.lot?.seul ? 'demande' : rc ? rc.acces : atl.niveau(loc, c), direct, images: ims, ecrire: t => base.texte(t), etape: (k, t) => { etape(k, t); if (/^(ecrit|retire)$/.test(k) && atl.ouvertIci(loc)) atl.vif(t); }, outils: bob.outils, executer, image, dit: d.t, suggere: proposeSuite() && !c.prepa && !d.de, fichiers: f => { if (f.l.length) g.fic = f; }, attend: base.attend, modif, mesure, signal: base.signal })).t;
+  const un = async (t, ims = []) => (await atl.cli(x.cli, c, t, { modele: x.mo, effort: base.effort, ultra: base.ultra, lecture: !!(d.de || d.plan || rc?.lecture), muet: d.plan === 'p' || !!rc?.muet, plan: op => planRecu(c, g, op), acces: d.de || c.lot?.seul ? 'demande' : rc ? rc.acces : atl.niveau(loc, c), direct, images: ims, ecrire: t => base.texte(t), etape: (k, t) => { etape(k, t); if (/^(ecrit|retire)$/.test(k)) { delete g.es; if (atl.ouvertIci(loc)) atl.vif(t); } }, outils: bob.outils, executer, image, dit: d.t, suggere: proposeSuite() && !c.prepa && !d.de, essais: (cmd, t) => noterEssais(g, cmd, t), fichiers: f => { if (f.l.length) g.fic = f; }, attend: base.attend, modif, mesure, signal: base.signal })).t;
   // Une réponse arrêtée n'est pas dans la mémoire de l'outil : ce que la personne en a lu repart avec la demande.
   const coupee = d.t === SUITE() && c.ms.at(-3)?.nf && !c.ms.at(-3).me && !c.ms.at(-3).e ? c.ms.at(-3).t.trim() : '';
   if (coupee) g.suite = 1;
@@ -1025,7 +1036,7 @@ const parCli = async (c, g, x, liste, base, sv) => {
     if (reste.length) (c.cliatt ||= {})[x.cli] = reste; else if (c.cliatt) delete c.cliatt[x.cli];
   }
 };
-const ditFichier = e => { console.error(e); toast(e.message === 'absent' || e.message === 'chemin' ? L`Ce fichier n’est plus là.` : L`L’ordinateur n’a pas pu le faire.`); };
+const ditFichier = e => { console.error(e); toast(e.message === 'absent' || e.message === 'chemin' ? L`Ce fichier n’est plus là.` : L`L’ordinateur n’a pas pu le faire.`, 'alerte'); };
 /** La réponse proposée, en gris dans la saisie (Tab la prend, rien ne part seul). Réglage « sanssug ». */
 const proposeSuite = () => !S.at?.sanssug;
 const poserSuite = (c, g, t) => { if (!t || !proposeSuite() || c.ms.at(-1) !== g || g.e || cours.has(c.id)) return; g.sg = t; save(); if (S.conv === c.id && S.v === 'chat') peindreSuite(); };
@@ -1075,7 +1086,7 @@ const titrer = async (c, dit) => {
   if (!x.serveur && !dit) return;   // une IA de l'appareil ne fait qu'une chose à la fois
   const avant = c.t; if (dit) toast(L`Bob cherche un titre…`);
   try { const t = (await petite(x, L`Donne un titre à cette discussion : six mots au plus, sans guillemets ni point final. Réponds seulement par le titre.`, c.ms.slice(0, 4).map(g => (g.me ? '> ' : '') + g.t.slice(0, 1500)).join('\n\n'), 40)).split('\n')[0].slice(0, 70); if (t && c.t === avant) { c.t = t; if (!D.open) draw(1); else save(); } }
-  catch (e) { console.error(e.message); if (dit) toast(L`L’IA n’a pas pu trouver de titre.`); }
+  catch (e) { console.error(e.message); if (dit) toast(L`L’IA n’a pas pu trouver de titre.`, 'alerte'); }
 };
 const rediger = t => { const x = petiteIa(); if (!x) throw new Error('ia'); return petite(x, L`Écris le message de version Git de ces modifications. Une seule ligne de moins de 72 caractères, sans guillemets, qui dit ce qui change.` + ' ' + ({ conv: L`Commence par un type et deux-points : feat, fix, docs, style, refactor, perf, test ou chore.`, simple: L`Écris une phrase simple.` }[S.at?.convcommit] || L`Reste simple et précis.`), t, 80); };
 /** Retire les étapes des discussions de plus de `jours` jours. Rend leur nombre. */
@@ -1105,7 +1116,7 @@ const reponse = async (c, extra = '', plus = false, secours = '', rel = null) =>
   if (c.prepa) d.plan = 'p'; else if (c.rep && !d.de) d.plan = 'r'; else if (c.plan && c.gh && !d.de) d.plan = c.plan;
   const x = dispos.find(y => y.id === (secours || (tri ? tri.id : iaDe(c)))) || mod(), trop = plein(x);
   if (trop) { if (c.prepa) return; toast(trop); return draw(1); }
-  if (im && !voitIci(x)) toast(L`${x.n} ne lit que du texte : l’image n’est pas partie.`);
+  if (im && !voitIci(x)) toast(L`${x.n} ne lit que du texte : l’image n’est pas partie.`, 'alerte');
   const g = { t: '', m: x.n, i: nid(), nf: 1, ...x.pro || x.cli || x.nuage ? { el: 1 } : {}, ...tri ? { au: tri } : {}, ...secours ? { sec: 1 } : {} };
   if (tri && rel) tri.rel = rel.de[0];
   let panneIA = null, arretee = null, tombee = null, aveugle = false; const s = new AbortController(), r = { c, x, etat: L`J’ouvre l’IA…`, stop: s, t0: Date.now(), vifH: '' }; cours.set(c.id, r); navigator.locks?.request('bob-fil-' + c.id, { mode: 'shared', ifAvailable: true }, () => new Promise(ok => { r.rendre = ok; })).catch(() => {});
@@ -1273,7 +1284,7 @@ const reponse = async (c, extra = '', plus = false, secours = '', rel = null) =>
   if (!pousse && (g.e || g.pq || g.qs?.length || s.signal.aborted)) suivants.pause(c.id); else if (repris) suivants.reprendre(c.id);
   const suite = suivants.prete(c.id); if (suite) setTimeout(() => partir(c), 60);
   // Une suite d'étapes (En cuisine) : la demande suivante part dès que celle-ci est finie. Une panne l'arrête.
-  if (c.file && (g.e || g.pq || s.signal.aborted)) { if (c.file.length) toast(L`La suite s’est arrêtée ici.`); delete c.file; }
+  if (c.file && (g.e || g.pq || s.signal.aborted)) { if (c.file.length) toast(L`La suite s’est arrêtée ici.`, 'alerte'); delete c.file; }
   const pas = !suite && c.file?.shift(); if (c.file && !c.file.length) delete c.file;
   if (pas) setTimeout(() => { if (cours.has(c.id)) return; if (S.v === 'chat' && S.conv === c.id) return post(pas); c.ms.push({ me: 1, t: pas }); c.ts = Date.now(); reponse(c); }, 80);
   lans.fini(c, g, { arret: s.signal.aborted, panne: arretee, bientot: reprises.has(c.id) });
@@ -1378,7 +1389,7 @@ const post = (t, extra, att) => {
   
   // Outil Coder sans dépôt : la recherche y marche comme pour une question, si le fichier actuel laisse la place aux extraits. Une demande de création ne la lance pas d'elle-même.
   const libre = !c.gh, netCode = libre && (!fichier || fichier.length <= tailleCode(c) - placeWeb(mod()) - 500);
-  if (libre && !netCode && surWeb && !lim && !p && !extra) toast(L`Le fichier est trop long pour chercher aussi sur Internet avec cette IA.`);
+  if (libre && !netCode && surWeb && !lim && !p && !extra) toast(L`Le fichier est trop long pour chercher aussi sur Internet avec cette IA.`, 'alerte');
   const forcer = !lim && !p && !extra && !appli && (surWeb && (netCode));
   let w = '';
   if (forcer) c.app = null;
@@ -1448,7 +1459,7 @@ const installer = async (x, fini) => {
   inst = { id: x.id, n: 0, stop: a };
   draw(1);
   const e = await navigator.storage?.estimate?.().catch(() => null);
-  if (e?.quota && e.quota - e.usage < somme * 1.05e6) { inst = null; fermerSuivi(); draw(1); return toast(L`Il manque de la place sur cet appareil : ${go1(somme)} nécessaires.`); }
+  if (e?.quota && e.quota - e.usage < somme * 1.05e6) { inst = null; fermerSuivi(); draw(1); return toast(L`Il manque de la place sur cet appareil : ${go1(somme)} nécessaires.`, 'alerte'); }
   let fait = 0;
   try {
     for (const [url, mo, ou] of l) {
@@ -1462,7 +1473,7 @@ const installer = async (x, fini) => {
     }
   } catch (e) {
     if (!a.signal.aborted) console.error(e);
-    if (!fait) { inst = null; fermerSuivi(); draw(1); if (!a.signal.aborted) toast(navigator.onLine ? L`L’installation s’est arrêtée. Relancez-la : elle reprendra où elle en était.` : L`Pas de connexion Internet. Relancez l’installation plus tard.`); return; }
+    if (!fait) { inst = null; fermerSuivi(); draw(1); if (!a.signal.aborted) toast(navigator.onLine ? L`L’installation s’est arrêtée. Relancez-la : elle reprendra où elle en était.` : L`Pas de connexion Internet. Relancez l’installation plus tard.`, 'alerte'); return; }
   }
   inst = null; fini(); draw(1);
   if (S.nins) avertir(dit(x));
@@ -1544,7 +1555,7 @@ const chauffer = () => { const k = voixM(); if (moteurDic() !== 'ici' || !voixLa
 let lecture = false, partira = false;   // partira : la personne a envoyé pendant la lecture d'un fichier
 // Après la connexion au compte : retour à l'abonnement si on en venait, sinon aux paramètres.
 let ensuite = '';
-const connecteOk = nv => { if (cpt.attend()) return X.deuxform(); synchro.voir(); const s = ensuite; ensuite = ''; if (s === 'abo' && cpt.vend()) return X.abo(); shut(); draw(1); toast(nv ? L`Compte créé` : L`Vous êtes connecté`); };
+const connecteOk = nv => { if (cpt.attend()) return X.deuxform(); synchro.voir(); const s = ensuite; ensuite = ''; if (s === 'abo' && cpt.vend()) return X.abo(); shut(); draw(1); toast(nv ? L`Compte créé` : L`Vous êtes connecté`, 'ok'); };
 const X = {
   annuler() { inst?.stop.abort(); },
   mf(v) { mf = v; draw(1); },
@@ -1578,10 +1589,11 @@ const X = {
   },
   // Un exemple qui finit par « : » se complète avant de partir.
   ex(i) { const t = A.code[2][i]; if (!/[:：]$/.test(t)) return post(t); brouillon = t + '\n'; draw(1); const z = $('#say'); z.focus(); z.selectionStart = z.value.length; },
+  esscorrige() { const g = conv()?.ms.at(-1); if (g?.es?.ko && !busy() && !besoin()) post(L`Des essais ne passent pas. Trouvez la cause, corrigez-la, puis relancez-les.` + '\n\n' + g.es.c); },
   suggere() { prendreSuite(); },
   fiouvre(i, j) { const f = conv()?.ms[i]?.fic, x = f?.l[j]; if (x) atl.montrer0(f.e, x.p, 0, 1).catch(ditFichier); },
-  async fisous(i, j) { const f = conv()?.ms[i]?.fic, x = f?.l[j]; if (x) try { const n = await dossier.pont('enregistrersous', f.e, x.p); if (n) toast(L`${n} est enregistré`); } catch (e) { ditFichier(e); } },
-  async fitout(i) { const c = conv(), f = c?.ms[i]?.fic; if (f) try { const d = await dossier.pont('enregistrertout', f.e, c.t || ''); if (d) toast(L`Fichiers enregistrés dans ${d}`); } catch (e) { ditFichier(e); } },
+  async fisous(i, j) { const f = conv()?.ms[i]?.fic, x = f?.l[j]; if (x) try { const n = await dossier.pont('enregistrersous', f.e, x.p); if (n) toast(L`${n} est enregistré`, 'ok'); } catch (e) { ditFichier(e); } },
+  async fitout(i) { const c = conv(), f = c?.ms[i]?.fic; if (f) try { const d = await dossier.pont('enregistrertout', f.e, c.t || ''); if (d) toast(L`Fichiers enregistrés dans ${d}`, 'ok'); } catch (e) { ditFichier(e); } },
   suite(t) {
     if (busy()) return; shut(); hush();
     const c = conv();
@@ -1634,7 +1646,7 @@ const X = {
   chercher() { const i = D.querySelector('#q'); i.hidden = !i.hidden; if (!i.hidden) i.focus(); },
   // Abonnement
   
-  async par(id) { if (travaille() || inst) { shut(); return toast(inst ? L`Attendez la fin de l’installation.` : L`Attendez la fin de la réponse.`); } await sauver(); if (ensuite) ranger('thanksbob-suite', ensuite, sessionStorage); try { await cpt.avec(id); } catch (e) { console.error(e); shut(); toast(L`La connexion n’a pas pu s’ouvrir. Réessayez.`); } },
+  async par(id) { if (travaille() || inst) { shut(); return toast(inst ? L`Attendez la fin de l’installation.` : L`Attendez la fin de la réponse.`); } await sauver(); if (ensuite) ranger('thanksbob-suite', ensuite, sessionStorage); try { await cpt.avec(id); } catch (e) { console.error(e); shut(); toast(L`La connexion n’a pas pu s’ouvrir. Réessayez.`, 'alerte'); } },
   
   // Synchronisation
   // Applications
@@ -1726,7 +1738,7 @@ FI = fillesWb(o, E, { carte: (d, s) => carteAcc.demander(d, s), copie: (p, n) =>
 atl = atelier(o, E); relais = actionsFils(o, E); Object.assign(X, relais.actions);
 survol(ditFil);
 cls = classeursWb(o, E, { signeBr, nomEtat: k => nomme(ETATS, k), etat: etatFil, dits, rangee: c => rangee(c, S.at || {}), partage: relais.partage, occupe, garderFichier: stock.poserImage, lireFichier: stock.lireImage, suit: () => !!synchro.active(), relancer: () => synchro.lancer(true), libre: () => synchro.libre(), reponse: c => reponse(c), vuPar: voitIci,
-  async github() { if (!cx.relie('github')) { X.github(); return null; } try { return await github.projets(); } catch (e) { console.error(e); if (e.message === 'reconnecter') cx.delier('github'); toast(panne(e)); return null; } } }); Object.assign(X, cls.actions); o.cls = cls; cls.menage(); Object.assign(X, visite({ pont: dossier.PONT, regl: atl.regl, aller(v) { shut(); if (v.startsWith('rg:')) X.rg(v.slice(3)); else if (v.startsWith('cls:')) X.clsva(premierClasseur(), v.slice(4)); else go(v); }, classeur: () => premierClasseur(), panneau: v => atl.panneau(v), garder: () => save(), peindre: () => barreH.peindre(), btn })); o.acces = atl.acces; pagA = pageAgents(o, E, { ouvreur: () => (pc() ? ouvreur() : '') + retourP(), md: t => md(t), etapes: () => ETAPES(), carte: id => carteAcc.pour(id) || S.chats.filter(c => c.par === id).map(c => carteAcc.pour(c.id)).find(Boolean) || '' });
+  async github() { if (!cx.relie('github')) { X.github(); return null; } try { return await github.projets(); } catch (e) { console.error(e); if (e.message === 'reconnecter') cx.delier('github'); toast(panne(e), 'alerte'); return null; } } }); Object.assign(X, cls.actions); o.cls = cls; cls.menage(); Object.assign(X, visite({ pont: dossier.PONT, regl: atl.regl, aller(v) { shut(); if (v.startsWith('rg:')) X.rg(v.slice(3)); else if (v.startsWith('cls:')) X.clsva(premierClasseur(), v.slice(4)); else go(v); }, classeur: () => premierClasseur(), panneau: v => atl.panneau(v), garder: () => save(), peindre: () => barreH.peindre(), btn })); o.acces = atl.acces; pagA = pageAgents(o, E, { ouvreur: () => (pc() ? ouvreur() : '') + retourP(), md: t => md(t), etapes: () => ETAPES(), carte: id => carteAcc.pour(id) || S.chats.filter(c => c.par === id).map(c => carteAcc.pour(c.id)).find(Boolean) || '' });
 Object.assign(X, atl.actions, pagA.actions, vx.actions, sgh.actions, { methodesFusion: sgh.METHODES });
 
 /** Où en sont les pull requests des sessions récentes. GitHub n'est interrogé qu'avec le compte relié, fenêtre visible, au plus toutes les deux minutes par session. */
@@ -1807,7 +1819,7 @@ addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => { e.preventDefault(); const f = [...e.dataTransfer.files]; if (f.length && !D.open && S.v !== 'cnx') X.fichier(f); });
 // Des cellules ou un texte mis en forme se copient avec leur dessin : c'est le texte qui se colle.
 addEventListener('paste', e => { const k = e.clipboardData, f = [...k?.files || []]; if (f.length && !(k.getData('text/html') && k.getData('text/plain').trim()) && !D.open && S.v !== 'cnx') { e.preventDefault(); X.fichier(f); } });
-addEventListener('connexion-annulee', () => { shut(); toast(L`Connexion interrompue.`); });
+addEventListener('connexion-annulee', () => { shut(); toast(L`Connexion interrompue.`, 'alerte'); });
 const sz = () => pc() + large(); let taille = sz();
 addEventListener('resize', () => { if (sz() !== taille) { taille = sz(); draw(1); } else fit(); });
 
@@ -1816,7 +1828,7 @@ addEventListener('resize', () => { if (sz() !== taille) { taille = sz(); draw(1)
 const trierImages = () => stock.trierImages(new Set([...S.chats.flatMap(c => c.ms.flatMap(imagesDe)), ...cls.fichiers()]));
 const imagesDe = g => [g.im, ...g.imgs || [], ...(g.ims || []).map(x => x[0])].filter(Boolean);
 const photo = (k, blob) => { if (blob instanceof Blob) images.set(k, { blob, url: URL.createObjectURL(blob) }); };
-const garde = await stock.ouvrir(() => S, () => toast(L`Cet appareil n’a plus de place : vos derniers messages ne sont pas encore gardés. Libérez de la place, ou supprimez d’anciennes discussions.`), () => [...cours.keys()]);
+const garde = await stock.ouvrir(() => S, () => toast(L`Cet appareil n’a plus de place : vos derniers messages ne sont pas encore gardés. Libérez de la place, ou supprimez d’anciennes discussions.`, 'alerte'), () => [...cours.keys()]);
 // Ce qui est relu est d'abord remis d'aplomb (reparer.js) : une valeur abîmée ne doit jamais empêcher d'ouvrir.
 // Les données reprises de l'ancien dossier (bureau/ancien.js) contiennent aussi les discussions faites dans Thanks Bob : leur outil (`a`) n'est pas d'ici, on n'y touche pas.
 const remettre = e => reparer(e, { nom: nomDe('moi') });
@@ -1886,25 +1898,25 @@ if (!V[S.v]) S.v = 'home';   // une page qui n'existe plus
 if (!voulue && !sessionStorage.getItem('thanksbob-ouvert') && !debordee && !revenu && !entre && S.v !== 'cnx') S.v = 'home';
 ranger('thanksbob-ouvert', '1', sessionStorage);
 draw();
-siPlein(() => toast(L`Cet appareil n’a plus de place : vos derniers réglages ne sont pas gardés. Libérez de la place, ou supprimez d’anciennes discussions.`));
-if (debordee) toast(L`Cette IA est trop lourde pour cet appareil. Choisissez-en une plus légère.`);
+siPlein(() => toast(L`Cet appareil n’a plus de place : vos derniers réglages ne sont pas gardés. Libérez de la place, ou supprimez d’anciennes discussions.`, 'alerte'));
+if (debordee) toast(L`Cette IA est trop lourde pour cet appareil. Choisissez-en une plus légère.`, 'alerte');
 // Un lien reçu par mail, mais demandé ailleurs : la personne vérifie d'abord que ce compte est le sien.
 if (entre?.confirmer) {
   dlg(`<h1 id="dt">${L`Se connecter à ce compte ?`}</h1><p><b>${esc(entre.confirmer)}</b></p><p>${L`Continuez seulement si cette adresse est la vôtre.`}</p>${btn('accorder', L`Continuer`)}${fermerBtn()}`);
   if (await new Promise(ok => { accord = r => { accord = null; ok(r); }; })) { entre.garder(); entre.ok = 1; }
 }
 if (entre?.github) { cx.poserCle('github', entre.github, entre.p); draw(1); X.projetsgh(); }
-else if (entre && (entre.ok || !entre.confirmer)) { ensuite = sessionStorage.getItem('thanksbob-suite') || ''; sessionStorage.removeItem('thanksbob-suite'); if (entre.ok) { await cpt.actualiser().catch(() => {}); if (ensuite !== 'abo' && S.v !== 'cnx') { S.v = 'rg'; S.rg = 'compte'; } connecteOk(entre.neuf); } else toast(entre.expire ? L`Ce lien a expiré. Demandez un nouveau code.` : L`La connexion n’a pas abouti. Recommencez.`); }
+else if (entre && (entre.ok || !entre.confirmer)) { ensuite = sessionStorage.getItem('thanksbob-suite') || ''; sessionStorage.removeItem('thanksbob-suite'); if (entre.ok) { await cpt.actualiser().catch(() => {}); if (ensuite !== 'abo' && S.v !== 'cnx') { S.v = 'rg'; S.rg = 'compte'; } connecteOk(entre.neuf); } else toast(entre.expire ? L`Ce lien a expiré. Demandez un nouveau code.` : L`La connexion n’a pas abouti. Recommencez.`, 'alerte'); }
 if (revenu?.pro) revenu.erreur ? toast(revenu.erreur) : X.brancher(revenu.pro, revenu.cle, revenu.p);
-else if (revenu) toast(revenu.erreur || (revenu.n > 1 ? L`${revenu.nom} sont reliés` : L`${revenu.nom} est relié`));
+else if (revenu) toast(revenu.erreur || (revenu.n > 1 ? L`${revenu.nom} sont reliés` : L`${revenu.nom} est relié`), revenu.erreur ? 'alerte' : 'ok');
 synchro.voir();
 if (cpt.connecte()) (async () => {
   const avant = cpt.etatCompte()?.actif;
   // Juste après le paiement, Stripe met quelques secondes à prévenir le serveur.
   for (let i = 0; i < (paye ? 12 : 1); i++) { if ((await cpt.actualiser().catch(() => 0))?.actif) break; if (paye) await new Promise(r => setTimeout(r, 2000)); }
   if (cpt.etatCompte()?.actif === avant) return;
-  if (paye && cpt.etatCompte()?.actif) { me().model = cpt.modeles()[0].id; toast(L`Abonnement activé`); }
+  if (paye && cpt.etatCompte()?.actif) { me().model = cpt.modeles()[0].id; toast(L`Abonnement activé`, 'ok'); }
   if (!travaille() && !D.open) draw(1);
 })();
 globalThis.thanksbobBureau?.langue?.(LANGUE);
-if (MANQUE) { toast(ABSENTE); addEventListener('online', () => location.reload()); }
+if (MANQUE) { toast(ABSENTE, 'alerte'); addEventListener('online', () => location.reload()); }

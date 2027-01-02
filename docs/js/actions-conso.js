@@ -47,14 +47,14 @@ export const actionsConso = (o, E) => { const { $, btn, conv, D, dlg, draw, ferm
         const l = await pro.verifier(f, c);
         if (!l.length) return X.procle(f, L`Cette clé ne donne accès à aucune IA.`);
         pro.poser(qui, f, { cle: c, l }); if (E.S.cur !== qui) return;
-        if (me().model !== 'auto') me().model = 'p-' + encodeURIComponent(pro.conseillee(l).id); if (t && D.contains(t)) shut(); draw(1); toast(L`${p.f} est prêt`);
+        if (me().model !== 'auto') me().model = 'p-' + encodeURIComponent(pro.conseillee(l).id); if (t && D.contains(t)) shut(); draw(1); toast(L`${p.f} est prêt`, 'ok');
       } catch (e) { console.error(e.message); if (!t || D.contains(t)) X.procle(f, e.status === 401 ? L`${p.n} a refusé cette clé.` : pro.panne(e, f)); }
     },
     async openrouter() {
       if (E.travail || E.inst) { shut(); return toast(E.inst ? L`Attendez la fin de l’installation.` : L`Attendez la fin de la réponse.`); }
       toast(L`Ouverture de ${'OpenRouter'}…`); await sauver(); await cx.relierOpenRouter();
     },
-    pronon(f) { shut(); pro.poser(E.S.cur, f, null); draw(1); toast(L`Clé retirée de cet appareil`); },
+    pronon(f) { shut(); pro.poser(E.S.cur, f, null); draw(1); toast(L`Clé retirée de cet appareil`, 'ok'); },
     conso(i) {
       const g = conv()?.ms[i], u = g?.u; if (!u) return;
       dlg(`${tete(L`Cette réponse`)}<div class="details">${rang('IA', esc(g.m || u.id))}${rang(L`Tokens envoyés`, Math.round(u.i + u.w).toLocaleString(REGION))}${u.c ? rang(L`Tokens relus, moins chers`, u.c.toLocaleString(REGION)) : ''}${rang(L`Tokens reçus`, u.o.toLocaleString(REGION))}${rang(L`Coût estimé`, u.d === null ? L`Prix inconnu` : u.d ? pro.argent(u.d) : String(u.id).startsWith('cli-') ? L`Compris dans votre abonnement` : L`Gratuit`)}</div><p class="soft">${u.env ? L`Cette IA ne donne pas ses chiffres : ils sont estimés d’après la longueur du texte.` + ' ' : ''}</p>${btn('rg:usage', L`Voir toute la consommation`, 'alt')}`, 'feuille');
@@ -69,8 +69,8 @@ export const actionsConso = (o, E) => { const { $, btn, conv, D, dlg, draw, ferm
       const b = $('[data-a="compacter"]'); if (b) { b.disabled = true; b.textContent = L`Je résume…`; } else toast(L`Je résume…`); const s = new AbortController(), finir = E.occuper(c, x, s);
       try {
         await o.resumer(c, x, n, s.signal);
-        toast(L`Discussion résumée`);
-      } catch (e) { console.error(e.message); if (!s.signal.aborted) toast(e.dit || (x.pro ? pro.panne(e, x.pro) : L`Le résumé n’a pas marché. Réessayez.`)); }
+        toast(L`Discussion résumée`, 'ok');
+      } catch (e) { console.error(e.message); if (!s.signal.aborted) toast(e.dit || (x.pro ? pro.panne(e, x.pro) : L`Le résumé n’a pas marché. Réessayez.`), 'alerte'); }
       finir(); if (b && D.contains(b)) shut(); draw(1);
     },
     budget(e = '', v = me().bud || '') { dlg(`<h1 id="dt">${L`Limite du mois`}</h1><p>${L`Bob s’arrête avant d’envoyer une nouvelle demande quand l’estimation atteint ce montant.`}</p><label><b>${L`Montant en dollars`}</b><input type="text" inputmode="decimal" id="bu" value="${esc(v)}" placeholder="20"></label>${e ? `<p class="err" role="alert">${e}</p>` : ''}<p class="soft">${L`C’est une estimation faite sur cet appareil. Fixez aussi une limite chez Anthropic ou OpenAI.`}</p>${btn('budok', L`Enregistrer`)}${me().bud ? btn('budok:0', L`Retirer la limite`, 'alt') : ''}${fermerBtn()}`); $('#bu').focus(); },
@@ -88,8 +88,8 @@ export const actionsConso = (o, E) => { const { $, btn, conv, D, dlg, draw, ferm
     async comptecleok(f) {
       const c = $('#cck').value.trim(), b = $('#dlg [data-a^="comptecleok"]'); if (!c) return X.comptecle(f, L`Collez votre clé`); b.disabled = true; b.textContent = L`Connexion…`;
       try { await pont('usagecle', f, c); } catch (e) { if (D.open) X.comptecle(f, e.dit); return; }
-      shut(); toast(L`${pro.PRO[f].n} est relié`); o.releverDehors();
+      shut(); toast(L`${pro.PRO[f].n} est relié`, 'ok'); o.releverDehors();
     },
-    async comptecleno(f) { try { await pont('usagecle', f, ''); } catch (e) { toast(e.dit); } shut(); o.releverDehors(); },
+    async comptecleno(f) { try { await pont('usagecle', f, ''); } catch (e) { toast(e.dit, 'alerte'); } shut(); o.releverDehors(); },
   };
 };

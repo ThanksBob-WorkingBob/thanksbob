@@ -21,7 +21,7 @@ export function commandeDistante({ h, p, d }, quoi = '') {
 
 export function outilsWb(o, E, { regl, terminal, naviguer, libre, projet, rafraichir, plus, filmweb }) {
   const { $, btn, conv, D, dlg, draw, fermerBtn, shut, toast, save } = o;
-  const dire = e => { console.error(e); toast(e.dit || L`L’ordinateur n’a pas pu le faire. Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.`); };
+  const dire = e => { console.error(e); toast(e.dit || L`L’ordinateur n’a pas pu le faire. Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.`, 'alerte'); };
   const mini = (a, t, dit = '', plus = '') => `<button class="mini" data-a="${a}"${dit ? ` aria-label="${dit}"` : ''}${plus}>${t}</button>`;
   const rangee = (t, s, ...b) => `<div class="rwl tache"><span><b>${t}</b>${s ? `<span class="soft">${s}</span>` : ''}</span>${b.join('')}</div>`;
   const tete = t => `<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${t}</h1></div>`;
@@ -100,7 +100,7 @@ export function outilsWb(o, E, { regl, terminal, naviguer, libre, projet, rafrai
     m.ondataavailable = e => { if (e.data.size) p.push(e.data); };
     m.onstop = () => {
       clearInterval(t); b.remove(); film = null; if (regl().vidtouches || vus) { vus = false; filmweb(false); } for (const x of [flux, voix]) x?.getTracks().forEach(y => y.stop()); if (!p.length) return toast(L`La vidéo est vide.`);
-      const a = document.createElement('a'), mp4 = /mp4/.test(m.mimeType); a.href = URL.createObjectURL(new Blob(p, { type: m.mimeType })); a.download = `working-bob-${new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-')}.${mp4 ? 'mp4' : 'webm'}`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); toast(L`Vidéo enregistrée`);
+      const a = document.createElement('a'), mp4 = /mp4/.test(m.mimeType); a.href = URL.createObjectURL(new Blob(p, { type: m.mimeType })); a.download = `working-bob-${new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-')}.${mp4 ? 'mp4' : 'webm'}`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); toast(L`Vidéo enregistrée`, 'ok');
     };
     flux.getVideoTracks()[0].addEventListener('ended', () => film?.stop()); film = { stop: () => m.state !== 'inactive' && m.stop() }; m.start(1000); if (PONT && regl().vidtouches) { vus = true; filmweb(true); }
   }
@@ -116,7 +116,7 @@ export function outilsWb(o, E, { regl, terminal, naviguer, libre, projet, rafrai
     mcplu(i) { const x = lus[i]; shut(); if (x) relierLu(x); },
     mcpconnu(n) { const x = connus().find(y => y[0] === d_(n)); if (!x) return; if (x[2]) return o.X.app(x[2]); const l = lireMcp(x[1])[0]; relierLu({ ...l, n: x[0] }); },
     mcpcoupe(i) { const x = outils?.l[i]; if (!x) return; x.on = !x.on; cx.couperOutil(outils.id, x.name, x.on); listeOutils(); D.querySelector(`[data-a="mcpcoupe:${i}"]`)?.focus(); },
-    mcpretire(id) { const s = cx.service(id); if (s?.local) pont('mcpretire', s.local).catch(e => console.error(e)); cx.delier(id); draw(1); toast(L`Serveur retiré`); },
+    mcpretire(id) { const s = cx.service(id); if (s?.local) pont('mcpretire', s.local).catch(e => console.error(e)); cx.delier(id); draw(1); toast(L`Serveur retiré`, 'ok'); },
     mcpcmd(e = '', v = {}) { dlg(`<h1 id="dt">${L`Ajouter un serveur MCP`}</h1><p>${L`Copiez la commande donnée par son auteur. L’ordinateur vous demandera votre accord.`}</p><label><b>${L`Nom`}</b><input type="text" id="mcn" maxlength="40" value="${esc(v.n || '')}" autocomplete="off"></label><label><b>${L`Commande`}</b><input type="text" id="mcc" value="${esc(v.c || '')}" placeholder="npx -y @modelcontextprotocol/server-memory" autocomplete="off" spellcheck="false"></label><label><b>${L`Variables, une par ligne`}</b><textarea id="mcv" rows="3" placeholder="CLE=valeur" autocomplete="off" spellcheck="false">${esc(v.v || '')}</textarea></label><p class="err" id="mce" ${e ? '' : 'hidden'}>${esc(e)}</p>${btn('mcpcmdok', L`Ajouter`)}${fermerBtn()}`); },
     async mcpcmdok() {
       const n = $('#mcn').value.trim(), c = $('#mcc').value.trim(), b = $('[data-a="mcpcmdok"]'), e0 = $('#mce'); if (b.disabled) return; if (!c) return $('#mcc').focus();
@@ -127,7 +127,7 @@ export function outilsWb(o, E, { regl, terminal, naviguer, libre, projet, rafrai
     },
 
     appreseau() { dlg(`<h1 id="dt">${L`Ajouter un appareil du réseau`}</h1><p>${L`Sur le téléphone, dans les options pour les développeurs, ouvrez « Débogage sans fil ». Il affiche une adresse et un port.`}</p><label><b>${L`Adresse`}</b><input type="text" id="apr" placeholder="192.168.1.20:37015" autocomplete="off" spellcheck="false"></label><p class="err" id="ape" hidden></p>${btn('appreseauok', L`Relier`)}${fermerBtn()}`); $('#apr').focus(); },
-    async appreseauok() { const u = $('#apr').value.trim(), z = $('#ape'); if (!u) return; try { await pont('appareilrelie', u, true); shut(); app = null; draw(1); toast(L`Appareil relié`); } catch (e) { console.error(e); if (z.isConnected) { z.textContent = e.dit; z.hidden = false; } } },
+    async appreseauok() { const u = $('#apr').value.trim(), z = $('#ape'); if (!u) return; try { await pont('appareilrelie', u, true); shut(); app = null; draw(1); toast(L`Appareil relié`, 'ok'); } catch (e) { console.error(e); if (z.isConnected) { z.textContent = e.dit; z.hidden = false; } } },
     appcherche() { app = null; draw(1); },
     async appouvre(k, id) { toast(L`Démarrage. Cela prend une minute…`); try { await pont('appareilouvre', k, d_(id)); } catch (e) { return dire(e); } for (const t of [4000, 20000, 45000]) setTimeout(() => page('appareils') && chercher(), t); },
     async appferme(k, id) { try { await pont('appareilferme', k, d_(id)); } catch (e) { dire(e); } setTimeout(chercher, 1500); },
@@ -162,7 +162,7 @@ export function outilsWb(o, E, { regl, terminal, naviguer, libre, projet, rafrai
     async copieva(c) { try { const d = await pont('copieouvre', projet().id, d_(c)); o.X.atprojet(d.id, c_(d.nom)); } catch (e) { dire(e); } },
     async copieoter(c, ok) {
       if (!ok) return dlg(`<h1 id="dt">${L`Retirer ce worktree ?`}</h1><p>${esc(d_(c))}</p><p>${L`Le dossier est effacé. Sa branche et ses versions enregistrées restent. S’il contient des modifications non enregistrées, rien n’est effacé.`}</p>${btn(`copieoter:${c}:1`, L`Retirer`, 'bad')}${fermerBtn()}`);
-      try { await pont('copieretire', projet().id, d_(c)); toast(L`Worktree retiré`); await actions.atcopies(); } catch (e) { shut(); dire(e); }
+      try { await pont('copieretire', projet().id, d_(c)); toast(L`Worktree retiré`, 'ok'); await actions.atcopies(); } catch (e) { shut(); dire(e); }
     },
 
     // ---------- Vidéos ----------
@@ -184,18 +184,18 @@ export function outilsWb(o, E, { regl, terminal, naviguer, libre, projet, rafrai
     grpnom(g, u = '') { const n = $('#grn').value.trim(); if (!n) return; for (const c of E.S.chats) if (c.who === E.S.cur && c.grp === d_(g) && (c.cl || '') === u) c.grp = n; shut(); draw(1); }, grpdefait(g, u = '') { for (const c of E.S.chats) if (c.who === E.S.cur && c.grp === d_(g) && (c.cl || '') === u) delete c.grp; shut(); draw(1); },
 
     // ---------- Fenêtre à part, lien invité ----------
-    async detacher(i) { shut(); save(); await o.sauver(); if (PONT) return pont('detacher', +i).catch(dire); if (!open(location.pathname + '?fil=' + +i, '_blank', 'popup,width=760,height=820')) toast(L`Le navigateur a bloqué la fenêtre.`); },
+    async detacher(i) { shut(); save(); await o.sauver(); if (PONT) return pont('detacher', +i).catch(dire); if (!open(location.pathname + '?fil=' + +i, '_blank', 'popup,width=760,height=820')) toast(L`Le navigateur a bloqué la fenêtre.`, 'alerte'); },
     inviter(i, ok) {
       const c = discussion(i); if (!c) return;
       if (!ok) return dlg(`<h1 id="dt">${L`Créer un lien invité ?`}</h1><p>${L`Toute personne qui a le lien pourra lire une copie de cette discussion : vos messages et les réponses de Bob. Les fichiers joints n’y sont pas.`}</p><p>${L`Un lien donné ne peut plus être repris. Relisez la discussion si elle contient des mots de passe ou des adresses.`}</p>${masquer(c.ms.map(g => g.t).join('\n')) !== c.ms.map(g => g.t).join('\n') ? `<p class="err">${L`Elle semble contenir une adresse ou une clé : elles seront masquées dans la copie.`}</p>` : ''}${btn(`inviter:${i}:1`, L`Créer le lien`)}${fermerBtn()}`);
       return (async () => {
         const x = extrait(c); x.t = masquer(x.t); x.m = x.m.map(([m, t]) => [m, masquer(t)]);
-        const r = x.m.length && await plier(x); if (!r) { shut(); return toast(L`Cette discussion est trop longue pour un lien.`); }
+        const r = x.m.length && await plier(x); if (!r) { shut(); return toast(L`Cette discussion est trop longue pour un lien.`, 'alerte'); }
         const u = (PONT ? SITE : location.origin + location.pathname.replace(/index\.html$/, '')) + 'invite.html#' + r.s;
         dlg(`<h1 id="dt">${L`Lien invité`}</h1>${r.coupe ? `<p>${L`La discussion est longue : le lien commence après ses ${r.coupe} premiers messages.`}</p>` : ''}<label><b>${L`Adresse`}</b><input type="text" id="invu" readonly value="${esc(u)}"></label>${btn('invcopie', L`Copier le lien`)}${fermerBtn(L`Fermer`)}`); $('#invu').select();
       })();
     },
     invcopie() { const z = $('#invu'); z.select(); copier(z.value, L`Lien copié`); },
   };
-  return { mcp, appareils, distants, partage, plus, actions, recevoir(d) { if (d.tunnel) { lireTunnels(); toast(L`Un partage s’est arrêté.`); } } };
+  return { mcp, appareils, distants, partage, plus, actions, recevoir(d) { if (d.tunnel) { lireTunnels(); toast(L`Un partage s’est arrêté.`, 'alerte'); } } };
 }

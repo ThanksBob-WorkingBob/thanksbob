@@ -41,6 +41,7 @@
       "passerelle.js",
       "regles.js",
       "risque.js",
+      "sorties.js",
       "machine.js",
       "copies.js",
       "points.js",
