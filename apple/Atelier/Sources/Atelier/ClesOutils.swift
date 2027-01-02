@@ -7,7 +7,7 @@ import FoundationNetworking
 
 /// Une demande prête à partir. `montre` : son adresse telle que la personne la lit, sans la clé.
 public struct AppelCle: Sendable {
-    public var m: String, u: URL, montre: String, entetes: [(nom: String, v: String)], corps: String?, prises: [String]
+    public var m: String, u: URL, montre: String, entetes: [(nom: String, v: String)], corps: String? = nil, prises: [String]
     public var hote: String { Cles.origine(u).map(Cles.hote) ?? "" }
     public var lit: Bool { m == "GET" || m == "HEAD" }
     /// Payer, rembourser ou virer : d'après l'adresse, sauf une simple lecture.

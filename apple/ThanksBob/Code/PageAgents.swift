@@ -335,7 +335,7 @@ extension Chantier {
     func essayerAgent(_ r: ReglagesAgent, dem: String, num: String, titre: String = "", fini: @escaping () -> Void = {}) -> EssaiAgent {
         let e = EssaiAgent(), plus = dem.trimmingCharacters(in: .whitespacesAndNewlines); e.titre = titre; e.dem = !plus.isEmpty ? plus : num.isEmpty ? DitAgent.bref(r.demande, 160) : L("Pull request \(num)")
         Task {
-            var don: String?, ou = r.projet
+            var don: String? = nil, ou = r.projet
             if r.rythme == .pr, let n = Int(num) { do { let x = try await duPr(r, n).x; don = x.don; ou = x.projet ?? ou } catch { e.etat = .rate; e.t = L("Cette pull request n’a pas pu être lue. Vérifiez son numéro et le dépôt."); e.a = Date(); return fini() } }
             var f = Fil(projet: ou), m = MessageCode(deMoi: true, texte: r.demande + (plus.isEmpty ? "" : "\n\n" + plus)); m.don = don; m.skill = r.skills?.first; f.messages = [m]; f.nom = r.nom; f.mode = .question; f.classeur = r.classeur; f.modele = r.ia; e.fil = f.id
             essayer(f, m.texte) { g in

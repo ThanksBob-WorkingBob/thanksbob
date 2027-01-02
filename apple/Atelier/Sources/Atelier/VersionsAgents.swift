@@ -5,8 +5,8 @@ import Foundation
 /// Tout ce que la personne règle sur un agent, rien de ce qui change tout seul (prochain départ, lancements).
 public struct ReglagesAgent: Codable, Hashable, Sendable {
     public enum Champ: String, CaseIterable, Sendable { case nom, demande, ia, skills, projet, copie, classeur, rythme, heure, jour, toutes, depot, regles, boite, mots, flux }
-    public var nom = "", demande = "", ia: String?, skills: [String]?, projet: UUID, copie: Bool?, classeur: UUID?
-    public var rythme = Tache.Rythme.main, heure = 9, minute = 0, jour: Int?, toutes: Int?
+    public var nom = "", demande = "", ia: String? = nil, skills: [String]? = nil, projet: UUID, copie: Bool? = nil, classeur: UUID? = nil
+    public var rythme = Tache.Rythme.main, heure = 9, minute = 0, jour: Int? = nil, toutes: Int? = nil
     /// Le dépôt GitHub suivi ; la boîte et les mots d'un flux qui part sur un mail.
     public var depot: String?, regles: ReglesAgent?, boite: String?, mots: String?, flux: FluxAgent?
     public init(projet: UUID) { self.projet = projet }

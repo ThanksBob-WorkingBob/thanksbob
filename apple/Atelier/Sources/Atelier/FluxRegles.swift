@@ -250,7 +250,7 @@ public struct MarcheFlux: Codable, Hashable, Sendable {
     public struct Sortie: Codable, Hashable, Sendable { public var n: String, t: String }
     public var at: [Jeton] = [], tours: [String: Int] = [:], pas = 0, sorties: [Sortie] = []
     /// Jusqu'à quand un élément attend ; les actions commencées, peut-être déjà parties.
-    public var dodo: [String: Date] = [:], parti: [Int]?
+    public var dodo: [String: Date] = [:], parti: [Int]? = nil
     public init() {}
 }
 /// Le schéma d'un lancement, tel qu'il était au départ, et où il en est. `vif` : ce que fait chaque élément en ce moment.

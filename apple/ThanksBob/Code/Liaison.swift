@@ -73,7 +73,7 @@ enum Trousseau {
     static func lire(_ f: String) -> String? { etat(f).1 }
     /// La réponse du trousseau avec la clé : « rien à ce nom » n'est pas « le trousseau ne répond pas ».
     static func etat(_ f: String) -> (OSStatus, String?) {
-        var q = question(f), r: CFTypeRef?; q[kSecReturnData] = true; let s = SecItemCopyMatching(q as CFDictionary, &r)
+        var q = question(f), r: CFTypeRef? = nil; q[kSecReturnData] = true; let s = SecItemCopyMatching(q as CFDictionary, &r)
         return (s, s == errSecSuccess ? (r as? Data).map { String(decoding: $0, as: UTF8.self) } : nil)
     }
     /// Les noms de tout ce qui est gardé ici.

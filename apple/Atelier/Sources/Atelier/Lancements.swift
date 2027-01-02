@@ -14,7 +14,7 @@ public struct Lancement: Codable, Hashable, Sendable, Identifiable {
         /// Son numéro dans le lancement : il ne change pas quand les plus anciennes s'en vont.
         public var i: Int
         /// Son genre, et de quoi.
-        public var k: String, n: String, de: Date, a: Date?, e: Etat = .cours
+        public var k: String, n: String, de: Date, a: Date? = nil, e: Etat = .cours
         /// Combien de fois, à partir de 2 ; son résultat, coupé ; les discussions qu'elle a ouvertes.
         public var f: Int?, r: String?, s: [Sous]?
         public var id: Int { i }
@@ -27,10 +27,10 @@ public struct Lancement: Codable, Hashable, Sendable, Identifiable {
     }
     public struct Origine: Codable, Hashable, Sendable { public var c: UUID, n: String, k: String? = nil; public init(c: UUID, n: String, k: String?) { self.c = c; self.n = n; self.k = k } }
 
-    public var id = UUID(), ag: UUID?, v = 1, par = Depart.main
+    public var id = UUID(), ag: UUID? = nil, v = 1, par = Depart.main
     /// Ce qui le distingue : « Pull request 12 », l'objet d'un mail.
     public var q: String?
-    public var de: Date, a: Date?, e = Etat.cours, et: [Pas] = [], acc: Accord?, rg: ReglesAgent?
+    public var de: Date, a: Date? = nil, e = Etat.cours, et: [Pas] = [], acc: Accord? = nil, rg: ReglesAgent? = nil
     /// Le dernier mot, les reprises, les réponses reparties, l'IA et son outil.
     public var m: String?, rp: Int?, rr: Int?, ia: String?, cli: String?
     public var suite: Origine?, fx: FluxParti?, dodo: Date?, tard: Bool?

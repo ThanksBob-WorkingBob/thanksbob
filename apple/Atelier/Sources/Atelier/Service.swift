@@ -41,7 +41,7 @@ public enum Demande: Codable, Sendable {
     case ouvrirAvec(Int, String?, String, Int, Int, [String: String]), envCles(String), envEffacer(String, [CleEnv]), poserOctets(String, String, Data)
 }
 public struct Boite<T: Codable>: Codable { public var v: T; public init(_ v: T) { self.v = v } }
-public struct AbonneDit: Codable, Sendable { public var session: String?, modele: String?, ecrit: Bool, effort: String?, ultra: Bool, plus: [String], reglages: ReglagesOutil?, tout: Bool?, seule: Bool?; public init(session: String?, modele: String?, ecrit: Bool, effort: String?, ultra: Bool = false, plus: [String], reglages: ReglagesOutil? = nil, tout: Bool = false, seule: Bool = false) { self.seule = seule; self.tout = tout; self.reglages = reglages; self.ultra = ultra; self.session = session; self.modele = modele; self.ecrit = ecrit; self.effort = effort; self.plus = plus } }
+public struct AbonneDit: Codable, Sendable { public var session: String? = nil, modele: String? = nil, ecrit: Bool, effort: String? = nil, ultra: Bool, plus: [String], reglages: ReglagesOutil? = nil, tout: Bool? = nil, seule: Bool? = nil; public init(session: String?, modele: String?, ecrit: Bool, effort: String?, ultra: Bool = false, plus: [String], reglages: ReglagesOutil? = nil, tout: Bool = false, seule: Bool = false) { self.seule = seule; self.tout = tout; self.reglages = reglages; self.ultra = ultra; self.session = session; self.modele = modele; self.ecrit = ecrit; self.effort = effort; self.plus = plus } }
 public struct Rien: Codable, Sendable { public init() {} }
 
 public final class Serviteur: NSObject, ServiceAtelier, @unchecked Sendable {

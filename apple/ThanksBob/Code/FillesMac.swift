@@ -8,7 +8,7 @@ import SwiftUI
 /// Une discussion ouverte, telle que la réponse la montre. `f` : combien de fichiers elle a changés.
 struct FilleVue: Codable, Hashable, Identifiable { var id: UUID, t: String, de: Date, a: Date? = nil, e: Lancement.Etat? = nil, f: Int? = nil }
 /// Ce qu'une discussion rend à celle qui l'attend : sa réponse telle quelle pour un flux, `texte` pour une IA.
-struct RenduFille { var t = "", rate = false, stop = false, c: UUID?, texte = "" }
+struct RenduFille { var t = "", rate = false, stop = false, c: UUID? = nil, texte = "" }
 
 extension Chantier {
     /// Cette discussion peut-elle en ouvrir une autre ? Ni une fille, ni un essai, ni une préparation, ni un message venu d'ailleurs.

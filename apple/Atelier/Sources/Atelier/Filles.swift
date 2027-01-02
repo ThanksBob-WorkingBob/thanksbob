@@ -9,7 +9,7 @@ public enum Filles {
     public struct Part: Equatable, Sendable {
         public var t: String, m: String, e: Bool
         /// Pour l'élément d'un flux : il travaille au même endroit que les autres, avec son IA et ses applications, et ce que la personne vient d'accepter.
-        public var ici = false, ia: String?, applis: [String]?, don: String?, ok: String?
+        public var ici = false, ia: String? = nil, applis: [String]? = nil, don: String? = nil, ok: String? = nil
         public init(t: String, m: String, e: Bool) { self.t = t; self.m = m; self.e = e }
     }
     /// Ce que l'IA a demandé, remis d'aplomb, ou pourquoi c'est non.

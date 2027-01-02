@@ -6,7 +6,7 @@ import Foundation
 // Un lancement est une discussion comme pour les autres agents ; `lan.fx` garde le schéma du départ et ce qui reste à faire, pour reprendre après une fermeture. Les calculs sont dans FluxRegles.swift.
 
 /// Ce qu'un élément a rendu : son texte, les cas choisis, et ce que la personne vient d'accepter.
-private struct Fait: Sendable { var t = "", choix: [Int]?, ok: String? }
+private struct Fait: Sendable { var t = "", choix: [Int]? = nil, ok: String? = nil }
 /// Le flux s'arrête sans panne : la personne a refusé, ou a arrêté un élément.
 private struct ArretFlux: Error { var refus: Bool }
 
@@ -50,7 +50,7 @@ extension Chantier {
     }
     /// Ceux qui travaillent en même temps. Un élément qui échoue arrête ceux qui travaillent à côté.
     private func ensemble(_ id: UUID, _ tour: [MarcheFlux.Jeton], _ d: FluxAgent) async throws -> [Int: Fait] {
-        var faits: [Int: Fait] = [:], panne: Error?
+        var faits: [Int: Fait] = [:], panne: Error? = nil
         await withTaskGroup(of: (Int, Result<Fait, Error>).self) { g in
             for j in tour {
                 let attend = d.bloc(j.b)?.k == .acc; noterFlux(id) { var v = $0.vif ?? [:]; v[String(j.b)] = attend ? "attend" : "cours"; $0.vif = v }

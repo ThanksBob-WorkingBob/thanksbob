@@ -85,7 +85,7 @@ public protocol LieuSur: AnyObject, Sendable {
 public final class Coffre: @unchecked Sendable {
     /// Ce qui se montre d'une clé, jamais sa valeur. `h` : les seules adresses où elle part ; `prog` : elle est donnée à un programme ; `d` : le nom du dépôt.
     public struct Fiche: Codable, Hashable, Sendable {
-        public var r = "", h: [String] = [], n = "", i = "", d = "", prog: Bool?, le = Date()
+        public var r = "", h: [String] = [], n = "", i = "", d = "", prog: Bool? = nil, le = Date()
         public init(h: [String] = [], n: String, i: String = "", d: String = "", prog: Bool? = nil) { self.h = h; self.n = n; self.i = i; self.d = d; self.prog = prog }
         /// Un programme la reçoit, en vrai.
         public var donnee: Bool { prog == true || h.isEmpty }
@@ -100,7 +100,7 @@ public final class Coffre: @unchecked Sendable {
     private struct Tout: Codable { var f: [String: Fiche] = [:], laisse: [String: [String]] = [:], ici: [String: Bool] = [:] }
     public static let compte = "coffre"
     private let lieu: LieuSur, verrou = NSRecursiveLock()
-    private var t: Tout?, clair: [String: String] = [:], masque: Masque?
+    private var t: Tout? = nil, clair: [String: String] = [:], masque: Masque? = nil
     /// Les clés rangées ailleurs dans le trousseau (fournisseurs, GitHub…) : elles se cachent aussi.
     public var ailleurs: () -> [String] = { [] }
     public init(_ l: LieuSur) { lieu = l }

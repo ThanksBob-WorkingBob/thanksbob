@@ -11,7 +11,7 @@ public enum Danger {
     ]
     /// Les morceaux d'une commande, entre « && », « ; », « | » et les retours à la ligne. Ce qui est entre guillemets ne coupe pas.
     private static func bouts(_ t: [Character]) -> [Range<Int>] {
-        var l: [Range<Int>] = [], d = 0, q: Character?, i = 0
+        var l: [Range<Int>] = [], d = 0, q: Character? = nil, i = 0
         while i < t.count { let x = t[i]; if x == "\\" { i += 2; continue }; if let y = q { if x == y { q = nil } } else if x == "\"" || x == "'" { q = x } else if x == ";" || x == "&" || x == "|" || x.isNewline { l.append(d..<i); d = i + 1 }; i += 1 }
         if d <= t.count { l.append(d..<t.count) }
         return l.compactMap { r in

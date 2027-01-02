@@ -7,12 +7,12 @@ import Foundation
 
 /// Ce qui distingue un départ d'un autre : d'où il vient, ce qui y est joint, où il travaille.
 struct DepartAgent {
-    var par = Lancement.Depart.main, q: String?, don: String?, dj: String?, v: Int?, de: Lancement.Origine?, tete: String?, projet: UUID?, ecran = false
+    var par = Lancement.Depart.main, q: String? = nil, don: String? = nil, dj: String? = nil, v: Int? = nil, de: Lancement.Origine? = nil, tete: String? = nil, projet: UUID? = nil, ecran = false
 }
 /// Ce que la page des agents montre.
 struct VueAgents: Equatable {
     enum Onglet: CaseIterable { case reglages, lancements, versions }
-    var onglet = Onglet.reglages, lan: UUID?, pas: Int?
+    var onglet = Onglet.reglages, lan: UUID? = nil, pas: Int? = nil
 }
 /// Ce qui ne sert que pendant que l'application est ouverte, et ne se montre pas.
 @MainActor final class VieAgents {

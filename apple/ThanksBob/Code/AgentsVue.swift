@@ -9,7 +9,7 @@ import SwiftUI
 struct AgentNeuf: Identifiable, Equatable {
     var id = UUID(), tache: UUID?, nom = "", message = "", rythme = Tache.Rythme.jour, heure = 9, minute = 0, jour = 1, toutes = 6, projet: UUID?, classeur: UUID?, copie = false
     /// Son IA, sa skill, le dépôt GitHub qu'il surveille, ses règles ; pour un flux, son schéma et les mails attendus.
-    var ia: String?, skill: String?, depot = "", regles = ReglesAgent.depart, boite: String?, mots = "", flux: FluxAgent?
+    var ia: String? = nil, skill: String? = nil, depot = "", regles = ReglesAgent.depart, boite: String? = nil, mots = "", flux: FluxAgent? = nil
     /// La version reprise, quand il revient à une ancienne.
     var deVersion: Int?
     /// La carte d'où il vient : elle retient l'agent créé.

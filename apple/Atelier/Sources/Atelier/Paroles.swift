@@ -43,7 +43,7 @@ public enum Fait: Hashable, Sendable {
 /// La ligne montrée pendant une réponse. `dit` : ce qu'entend un lecteur d'écran, rien de sûr tant qu'il vaut nil.
 public struct LigneBob: Equatable, Sendable {
     public private(set) var etat: Fait?, dit: Fait?
-    private var etatLe = -Double.infinity, su: Fait?, fin = 0.0, vu = false, ditLe = -Double.infinity
+    private var etatLe = -Double.infinity, su: Fait? = nil, fin = 0.0, vu = false, ditLe = -Double.infinity
     static let auMoins = 0.7, avant = 2.5, tour = 9.0, annonce = 8.0
     public init() {}
     /// On sait ce que fait Bob.

@@ -10,7 +10,7 @@ public struct CleConnue: Codable, Hashable, Sendable {
 }
 /// Une application livrée avec Working Bob. `a` : elle peut payer, rembourser ou virer.
 public struct AppConnue: Codable, Hashable, Sendable, Identifiable {
-    public var id: String, n: String, d: String, u: String, s: String, a: Bool?, p: String?
+    public var id: String, n: String, d: String, u: String, s: String, a: Bool? = nil, p: String? = nil
 }
 public struct Connues: Codable, Sendable {
     public var sujets: [[String]] = [], apps: [AppConnue] = [], cles: [CleConnue] = [], paie = "(?!)", agit = "(?!)"
@@ -23,7 +23,7 @@ public struct CleVue: Hashable, Sendable { public var s: CleConnue, v: String }
 
 public enum Catalogue {
     /// Les formes toutes prêtes : elles servent à chaque lettre tapée.
-    private struct Pret: Sendable { var d = Connues(), formes: [(CleConnue, R)] = [], noms: [(CleConnue, R)] = [], paie: R?, agit: R? }
+    private struct Pret: Sendable { var d = Connues(), formes: [(CleConnue, R)] = [], noms: [(CleConnue, R)] = [], paie: R? = nil, agit: R? = nil }
     nonisolated(unsafe) private static var pret = Pret()
     public static var d: Connues { pret.d }
     public static func charger(_ t: Data) throws {

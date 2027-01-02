@@ -9777,5 +9777,82 @@
   "Gibt einen Teil der Arbeit an andere Chats",
   "作業の一部をほかの会話に任せる",
   "작업 일부를 다른 대화에 맡김"
+ ],
+ "%@ ne répond pas. Réessayez dans un instant.": [
+  "%@ is not responding. Try again in a moment.",
+  "%@ no responde. Inténtelo de nuevo en un momento.",
+  "%@ antwortet nicht. Versuchen Sie es gleich noch einmal.",
+  "%@ が応答しません。少ししてからもう一度お試しください。",
+  "%@이(가) 응답하지 않습니다. 잠시 후 다시 시도하세요."
+ ],
+ "Collez l’adresse donnée dans son aide.": [
+  "Paste the address given in its help.",
+  "Pegue la dirección indicada en su ayuda.",
+  "Fügen Sie die Adresse aus der Hilfe ein.",
+  "ヘルプに書かれているアドレスを貼り付けてください。",
+  "도움말에 나온 주소를 붙여 넣으세요."
+ ],
+ "Bob vous demandera avant chaque action, même pour lire.": [
+  "Bob will ask you before every action, even to read.",
+  "Bob le preguntará antes de cada acción, incluso para leer.",
+  "Bob fragt Sie vor jeder Aktion, sogar zum Lesen.",
+  "Bob は、読むだけのときも含め、毎回確認します。",
+  "Bob은 읽을 때도 매번 먼저 묻습니다."
+ ],
+ "Supprimer la clé %@": [
+  "Delete the key %@",
+  "Eliminar la clave %@",
+  "Schlüssel %@ löschen",
+  "キー %@ を削除",
+  "키 %@ 삭제"
+ ],
+ "Gérer la clé %@": [
+  "Manage the key %@",
+  "Gestionar la clave %@",
+  "Schlüssel %@ verwalten",
+  "キー %@ を管理",
+  "키 %@ 관리"
+ ],
+ "L’adresse doit commencer par https.": [
+  "The address must start with https.",
+  "La dirección debe empezar por https.",
+  "Die Adresse muss mit https beginnen.",
+  "アドレスは https で始まる必要があります。",
+  "주소는 https로 시작해야 합니다."
+ ],
+ "Clé enregistrée. Écrivez-en une autre pour la remplacer.": [
+  "Key saved. Type another one to replace it.",
+  "Clave guardada. Escriba otra para sustituirla.",
+  "Schlüssel gespeichert. Geben Sie einen anderen ein, um ihn zu ersetzen.",
+  "キーを保存しました。置き換えるには別のキーを入力してください。",
+  "키가 저장되었습니다. 바꾸려면 다른 키를 입력하세요."
+ ],
+ "Gmail, Notion, Stripe et beaucoup d’autres se relient en un clic.": [
+  "Gmail, Notion, Stripe and many others connect in one click.",
+  "Gmail, Notion, Stripe y muchas otras se conectan en un clic.",
+  "Gmail, Notion, Stripe und viele andere verbinden Sie mit einem Klick.",
+  "Gmail、Notion、Stripe など多くのアプリをワンクリックでつなげます。",
+  "Gmail, Notion, Stripe 등 많은 앱을 클릭 한 번으로 연결합니다."
+ ],
+ "Voir les applications": [
+  "See the apps",
+  "Ver las aplicaciones",
+  "Apps ansehen",
+  "アプリを見る",
+  "앱 보기"
+ ],
+ "Une par ligne, sous la forme NOM=valeur. Une valeur enregistrée ne se relit pas : écrivez à nouveau son nom pour la remplacer.": [
+  "One per line, as NAME=value. A saved value cannot be read back: type its name again to replace it.",
+  "Una por línea, con la forma NOMBRE=valor. Un valor guardado no se puede volver a leer: escriba de nuevo su nombre para sustituirlo.",
+  "Eine pro Zeile, in der Form NAME=Wert. Ein gespeicherter Wert lässt sich nicht wieder lesen: Geben Sie den Namen erneut ein, um ihn zu ersetzen.",
+  "1 行に 1 つ、「名前=値」の形で入力します。保存した値は読み返せません。置き換えるには名前をもう一度入力してください。",
+  "한 줄에 하나씩 이름=값 형식으로 적습니다. 저장된 값은 다시 볼 수 없습니다. 바꾸려면 이름을 다시 적으세요."
+ ],
+ "Clé demandée : %@": [
+  "Key requested: %@",
+  "Clave solicitada: %@",
+  "Angeforderter Schlüssel: %@",
+  "求められたキー：%@",
+  "요청된 키: %@"
  ]
 }
