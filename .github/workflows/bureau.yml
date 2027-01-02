@@ -16,7 +16,7 @@ on:
       mac_seul: { type: boolean, default: false, description: Fabriquer et essayer le Mac seulement }
       machine: { type: string, default: macos-26-intel, description: 'Mac de GitHub : macos-26-intel (Intel) ou macos-26 (puce Apple, souvent plus long à obtenir)' }
       avance: { type: boolean, default: false, description: Publier en avant-première (sur main ou sur une branche) }
-concurrency: { group: "bureau-${{ github.ref == 'refs/heads/main' && 'main' || github.sha }}" }
+concurrency: { group: "bureau-${{ inputs.mac_seul && 'mac-' || '' }}${{ github.ref == 'refs/heads/main' && 'main' || github.sha }}" }
 # Avant-première : « 7.3.0-avance.12 ». Seules les personnes qui ont choisi ce canal dans les paramètres la reçoivent.
 env: { AVANCE: "${{ inputs.avance && github.run_number || '' }}" }
 jobs:
@@ -136,7 +136,8 @@ jobs:
     # L'application Mac porte le même numéro (VERSION). Son fichier garde son nom, ThanksBob-Mac.dmg : les boutons du site et les Mac déjà installés le lisent.
     # Il sort avec Windows et Linux, au même numéro (demande du propriétaire), sans compte Apple Developer : signature locale, donc la première ouverture se confirme dans Réglages Système, « Confidentialité et sécurité ».
     # Mac seulement, à la main : « Run workflow », case « Mac seulement ». Une avant-première n'a pas de fichier Mac.
-    if: ${{ !inputs.avance && github.event_name != 'pull_request' }}
+    # « [sans attendre le Mac] » dans le message, sur main : Windows et Linux sortent tout de suite. Ensuite « Run workflow » sur main, « Mac seulement », ajoute le fichier Mac à la même version.
+    if: ${{ !inputs.avance && github.event_name != 'pull_request' && !contains(github.event.head_commit.message || '', '[sans attendre le Mac]') }}
     # Un Mac Intel : GitHub n'a souvent aucun Mac à puce Apple de libre, et abandonne au bout de 15 minutes. L'application est fabriquée pour les deux sortes de Mac.
     runs-on: ${{ inputs.machine || 'macos-26-intel' }}
     timeout-minutes: 120
@@ -225,10 +226,10 @@ jobs:
     needs: [paquet, mac]
     # Sans nouveau Mac (travail « mac » raté, ou aucun Mac libre), Windows et Linux sortent quand même, avec le dernier fichier Mac publié.
     # Si le travail « mac » tourne sur main et réussit ensuite, son fichier est ajouté à la même version.
-    if: always() && (github.ref == 'refs/heads/main' || inputs.avance) && needs.paquet.result == 'success'
+    if: always() && (github.ref == 'refs/heads/main' || inputs.avance) && (needs.paquet.result == 'success' || inputs.mac_seul && needs.mac.result == 'success')
     runs-on: ubuntu-latest
     permissions: { contents: write }
-    env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}', MAC: '${{ needs.mac.result }}' }
+    env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}', MAC: '${{ needs.mac.result }}', SEUL: '${{ inputs.mac_seul }}' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -249,6 +250,7 @@ jobs:
             cd la; sha256sum ThanksBob-* WorkingBob-* > SHA256.txt
             gh release upload "$V" --clobber ThanksBob-Mac.dmg $(ls appcast.xml 2>/dev/null) SHA256.txt; gh release edit "$V" --notes "$NOTES"; echo "::notice::Fichier Mac ajouté à $V"; exit 0
           fi
+          [ "$SEUL" != true ] || { echo "::error::$V n'est pas encore publiée : le fichier Mac seul ne fait pas une version. À relancer après."; exit 1; }
           if [ "$MAC" != success ]; then
             echo "::warning::Pas de nouveau fichier Mac : celui de la version d'avant est gardé."
             rm -f paquets/ThanksBob-Mac.dmg paquets/appcast.xml
