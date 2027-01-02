@@ -1,3 +1,20 @@
+# Hébergement
+
+Working Bob est une application d'ordinateur : ce dépôt ne publie plus rien en ligne. Deux choses restent à héberger : quelques pages dont l'application a besoin, et, si vous le voulez, votre propre serveur pour les grands modèles.
+
+## Ce que l'application attend d'une adresse en ligne
+
+L'adresse est `SITE`, dans `docs/js/config.js` (et `bureau/principal.js`) : `https://app.thanksbob.app/`. Jusqu'à la séparation des deux applications, ce dépôt la servait avec GitHub Pages (dossier `docs/`). Elle est maintenant servie par le dépôt de Thanks Bob, `thanksbob-appPC`. Tant que `SITE` ne change pas, Working Bob dépend donc de ce que ce dépôt-là publie :
+
+| Besoin | Ce qui doit répondre à cette adresse |
+|---|---|
+| Retour d'une connexion (compte par mail, Google, Apple, GitHub, applications reliées) | La page d'accueil : quand l'adresse porte `state=apple.…`, elle rouvre l'application par `thanksbob://retour…`. Les adresses de retour déclarées chez Supabase, Google et les autres sont celle-ci (`COMPTES.md`, `CONNEXIONS.md`). |
+| Lien invité d'une discussion | `invite.html` et `js/invite.js`. Ceux de ce dépôt (`docs/invite.html`) sont aux couleurs de Working Bob, mais ne sont publiés nulle part. |
+| Langues, en secours | `js/langues/en.js`… L'application les prend d'abord dans sa publication (`langue-en.js`). |
+| Back office des comptes | `admin/` (`BACKOFFICE.md`). La page est dans ce dépôt (`docs/admin/`), avec `supabase/`, et n'est publiée nulle part non plus. |
+
+À décider par le propriétaire : laisser ces pages au dépôt de Thanks Bob, ou leur donner une adresse propre à Working Bob (par exemple GitHub Pages de ce dépôt, dossier `docs/`, avec son nom de domaine), puis changer `SITE` et les adresses de retour déclarées chez chaque service. Sans cela, ne changez pas `SITE`.
+
 # Votre propre serveur pour les grands modèles
 
 Vous louez une machine avec carte graphique, vous y installez l'IA avec le dossier `hebergement/`, et les abonnés y passent. Personne d'autre que vous ne voit la machine.
@@ -60,7 +77,7 @@ L'abonnement doit déjà être en place : [ABONNEMENT.md](ABONNEMENT.md). Aucune
 3. **Installez**, connecté à la machine :
 
        git clone https://github.com/ThanksBob-WorkingBob/workingbob-appPC
-       cd thanksbob/hebergement
+       cd workingbob-appPC/hebergement
        ./installer.sh profils/1-carte-80go.env ia.votre-site.fr
 
    Le script vérifie la carte, crée la clé, ferme les autres ports, télécharge le modèle (20 à 60 minutes), puis essaie le serveur de l'extérieur.
@@ -72,7 +89,7 @@ L'abonnement doit déjà être en place : [ABONNEMENT.md](ABONNEMENT.md). Aucune
    | `SERVEUR_MODELES` | les noms servis, séparés par des virgules |
    | `SERVEUR_CLE` | la clé créée par le script |
 
-   Facultatifs : `SERVEUR_NOM` (nom affiché aux abonnés, « Thanks Bob » par défaut), `SERVEUR_DELAI` (secondes d'attente, 12 par défaut).
+   Facultatifs : `SERVEUR_NOM` (nom affiché aux abonnés ; sans lui, le relais dit « Thanks Bob », le nom du compte commun aux deux applications), `SERVEUR_DELAI` (secondes d'attente, 12 par défaut).
 5. **Seulement votre serveur ?** Retirez le secret `IA_CLE` : plus rien ne part chez OVHcloud.
 6. **Un modèle hors de la liste d'origine** (Qwen 3.5 122B par exemple) : décrivez toute la liste dans le secret `MODELES`. `e` et `s` sont des prix en euros par million de mots lus et écrits : sur votre serveur ils servent à répartir le plafond de chaque abonné. `"usage": true` dit que l'hébergeur à l'usage propose aussi ce modèle.
 

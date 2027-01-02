@@ -1,4 +1,4 @@
--- Tout ce que Thanks Bob demande à Supabase : synchronisation, « Supprimer mon compte » et back office.
+-- Tout ce que l'application demande à Supabase : synchronisation, « Supprimer mon compte » et back office.
 -- À coller en une fois dans « SQL Editor », puis « Run ». Peut être lancé plusieurs fois sans risque.
 -- Fichier fabriqué par outils/supabase.mjs à partir de supabase/migrations/ : ne le changez pas à la main.
 

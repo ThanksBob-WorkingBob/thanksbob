@@ -1,6 +1,6 @@
 # Le back office des comptes
 
-Adresse : https://app.thanksbob.app/admin/
+Adresse : https://app.thanksbob.app/admin/, tant que cette adresse sert la page. La page est dans ce dépôt (`docs/admin/`) ; depuis que ce dépôt ne publie plus rien en ligne, il lui faut un hébergement (`HEBERGEMENT.md`).
 
 On y voit les comptes (adresse, date de création, dernière connexion, abonnement), on les cherche, et on peut les bloquer, les déconnecter partout ou les supprimer. Les discussions n'y sont pas : elles restent sur l'appareil de chaque personne.
 
@@ -9,7 +9,7 @@ On y voit les comptes (adresse, date de création, dernière connexion, abonneme
 Dans Supabase, « SQL Editor », « New query » :
 
 1. Collez tout le contenu de [`supabase/installer.sql`](supabase/installer.sql), puis « Run ». Il installe aussi la synchronisation et la validation en deux étapes.
-2. Dans une nouvelle requête, donnez-vous l'accès. Votre compte Thanks Bob doit déjà exister :
+2. Dans une nouvelle requête, donnez-vous l'accès. Votre compte doit déjà exister :
 
        insert into public.admins (user_id)
        select id from auth.users where email = 'VOTRE@ADRESSE'
