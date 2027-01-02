@@ -9672,5 +9672,110 @@
   "Der Branch",
   "ブランチ",
   "브랜치"
+ ],
+ "%@ lance ses commandes sans les montrer à Working Bob. Les règles de cet agent demandent de les voir : choisissez une autre IA pour lui.": [
+  "%@ runs its commands without showing them to Working Bob. This agent’s rules require seeing them: choose another AI for it.",
+  "%@ ejecuta sus comandos sin mostrárselos a Working Bob. Las reglas de este agente exigen verlos: elija otra IA para él.",
+  "%@ führt seine Befehle aus, ohne sie Working Bob zu zeigen. Die Regeln dieses Agenten verlangen, sie zu sehen: Wählen Sie eine andere KI für ihn.",
+  "%@ はコマンドを Working Bob に見せずに実行します。このエージェントのルールでは確認が必要です。別の AI を選んでください。",
+  "%@은(는) 명령을 Working Bob에 보여 주지 않고 실행합니다. 이 에이전트의 규칙은 명령 확인을 요구하므로 다른 AI를 선택하세요."
+ ],
+ "Son dépôt n’est plus dans Working Bob.": [
+  "Its repository is no longer in Working Bob.",
+  "Su repositorio ya no está en Working Bob.",
+  "Sein Repository ist nicht mehr in Working Bob.",
+  "このリポジトリはもう Working Bob にありません。",
+  "이 저장소는 더 이상 Working Bob에 없습니다."
+ ],
+ "Son worktree n’a pas pu être créé.": [
+  "Its worktree could not be created.",
+  "No se ha podido crear su worktree.",
+  "Sein Worktree konnte nicht erstellt werden.",
+  "ワークツリーを作成できませんでした。",
+  "워크트리를 만들지 못했습니다."
+ ],
+ "Reliez de nouveau Gmail, puis relancez ce flux.": [
+  "Connect Gmail again, then run this flow again.",
+  "Conecte de nuevo Gmail y vuelva a lanzar este flujo.",
+  "Verbinden Sie Gmail erneut und starten Sie diesen Ablauf noch einmal.",
+  "Gmail をもう一度つなぎ、このフローを再実行してください。",
+  "Gmail을 다시 연결한 뒤 이 플로를 다시 실행하세요."
+ ],
+ "Une étape de ce flux n’a pas pu commencer.": [
+  "A step of this flow could not start.",
+  "Un paso de este flujo no ha podido empezar.",
+  "Ein Schritt dieses Ablaufs konnte nicht starten.",
+  "このフローのステップを開始できませんでした。",
+  "이 플로의 한 단계를 시작하지 못했습니다."
+ ],
+ "Bob n’a pas pu finir": [
+  "Bob could not finish",
+  "Bob no ha podido terminar",
+  "Bob konnte nicht fertig werden",
+  "Bob は終えられませんでした",
+  "Bob이 끝내지 못했습니다"
+ ],
+ "Regarde une autre discussion": [
+  "Looks at another chat",
+  "Mira otra conversación",
+  "Sieht sich einen anderen Chat an",
+  "別の会話を確認",
+  "다른 대화를 살펴봄"
+ ],
+ "Codex lance ses commandes sans les montrer à Working Bob : avec cette règle, choisissez une autre IA.": [
+  "Codex runs its commands without showing them to Working Bob: with this rule, choose another AI.",
+  "Codex ejecuta sus comandos sin mostrárselos a Working Bob: con esta regla, elija otra IA.",
+  "Codex führt seine Befehle aus, ohne sie Working Bob zu zeigen: Wählen Sie mit dieser Regel eine andere KI.",
+  "Codex はコマンドを Working Bob に見せずに実行します。このルールでは別の AI を選んでください。",
+  "Codex는 명령을 Working Bob에 보여 주지 않고 실행합니다. 이 규칙을 쓰려면 다른 AI를 선택하세요."
+ ],
+ "Chaque lancement s’ouvre comme une discussion.": [
+  "Each run opens like a chat.",
+  "Cada ejecución se abre como una conversación.",
+  "Jeder Lauf öffnet sich wie ein Chat.",
+  "実行はそれぞれ会話として開けます。",
+  "각 실행은 대화처럼 열립니다."
+ ],
+ "Ses réglages n’ont pas encore changé.": [
+  "Its settings have not changed yet.",
+  "Sus ajustes aún no han cambiado.",
+  "Seine Einstellungen wurden noch nicht geändert.",
+  "設定はまだ変更されていません。",
+  "설정이 아직 바뀌지 않았습니다."
+ ],
+ "Ce flux a déjà %@ éléments, le plus possible.": [
+  "This flow already has %@ steps, the maximum.",
+  "Este flujo ya tiene %@ elementos, el máximo.",
+  "Dieser Ablauf hat bereits %@ Elemente, das Maximum.",
+  "このフローにはすでに上限の %@ 個の要素があります。",
+  "이 플로에는 이미 최대치인 %@개의 요소가 있습니다."
+ ],
+ "Et un autre point.": [
+  "And one other point.",
+  "Y un punto más.",
+  "Und ein weiterer Punkt.",
+  "ほかに 1 件あります。",
+  "그 밖에 1개가 더 있습니다."
+ ],
+ "Schéma du flux": [
+  "Flow diagram",
+  "Esquema del flujo",
+  "Schema des Ablaufs",
+  "フローの図",
+  "플로 구성도"
+ ],
+ "Google redemande votre accord au bout d’une heure. Sans lui, les nouveaux mails ne sont pas lus : Working Bob vous le dit.": [
+  "Google asks for your approval again after one hour. Without it, new emails are not read: Working Bob tells you.",
+  "Google vuelve a pedir su permiso al cabo de una hora. Sin él, los correos nuevos no se leen: Working Bob se lo dice.",
+  "Google fragt nach einer Stunde erneut nach Ihrer Zustimmung. Ohne sie werden neue E-Mails nicht gelesen: Working Bob sagt es Ihnen.",
+  "Google は 1 時間後にもう一度許可を求めます。許可がないと新しいメールは読まれません。その場合は Working Bob がお知らせします。",
+  "Google은 한 시간 뒤 승인을 다시 요청합니다. 승인이 없으면 새 메일을 읽지 않으며 Working Bob이 알려 줍니다."
+ ],
+ "Confie une partie du travail à d’autres discussions": [
+  "Hands part of the work to other chats",
+  "Confía una parte del trabajo a otras conversaciones",
+  "Gibt einen Teil der Arbeit an andere Chats",
+  "作業の一部をほかの会話に任せる",
+  "작업 일부를 다른 대화에 맡김"
  ]
 }
