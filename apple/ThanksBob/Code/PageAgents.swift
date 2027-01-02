@@ -9,7 +9,7 @@ import SwiftUI
 @MainActor enum DitAgent {
     static func duree(_ x: Double) -> String {
         let s = max(0, Int(x.rounded())), m = s / 60; if s < 60 { return L("\(String(s)) s") }; if m < 60 { return s % 60 != 0 && m < 10 ? L("\(String(m)) min \(String(s % 60)) s") : L("\(String(m)) min") }
-        let r = m % 60; return L("\(String(m / 60)) h \(r < 10 ? "0" : "")\(String(r))")
+        let h = String(m / 60), r = (m % 60 < 10 ? "0" : "") + String(m % 60); return L("\(h) h \(r)")
     }
     /// Le moment, en clair : aujourd'hui, hier, ou la date.
     static func moment(_ d: Date) -> String { let c = Calendar.current; return c.isDateInToday(d) ? L("aujourd’hui à \(Heures.heure(d))") : c.isDateInYesterday(d) ? L("hier à \(Heures.heure(d))") : Heures.dire(d) }
@@ -95,7 +95,7 @@ private struct ListeAgentsVue: View {
             }
             if l.count < 3 {
                 Text(L("Partir d’un exemple")).font(.headline)
-                HStack(spacing: 12) { ForEach(TachesVue.exemples) { x in exemple(x) } }
+                HStack(spacing: 12) { ForEach(TachesVue.exemples, id: \.nom) { x in exemple(x) } }
             }
         }
     }
@@ -148,7 +148,8 @@ private struct LigneAgent: View {
 /// Les huit derniers lancements, en petits traits de couleur.
 private struct TraitsVue: View {
     let l: [Lancement.Etat]
-    var body: some View { HStack(spacing: 3) { ForEach(Array(l.enumerated()), id: \.offset) { _, e in Capsule().fill(SigneVue.teinte(DitAgent.etat(e).teinte)).frame(width: 14, height: 4) } }.accessibilityElement().accessibilityLabel(l.isEmpty ? L("Jamais lancé") : L("Derniers lancements : \(l.map { DitAgent.etat($0).dit }.joined(separator: ", "))")) }
+    private var dits: String { l.map { DitAgent.etat($0).dit }.joined(separator: ", ") }
+    var body: some View { HStack(spacing: 3) { ForEach(Array(l.enumerated()), id: \.offset) { _, e in Capsule().fill(SigneVue.teinte(DitAgent.etat(e).teinte)).frame(width: 14, height: 4) } }.accessibilityElement().accessibilityLabel(l.isEmpty ? L("Jamais lancé") : L("Derniers lancements : \(dits)")) }
 }
 /// Ce lancement attend la personne, et jusqu'à quand. La carte est en bas de la page.
 struct AttenteVue: View {
@@ -329,7 +330,7 @@ extension Text { func note() -> some View { font(.wb(size: 12.5)).foregroundStyl
 // MARK: Essayer
 
 /// Un essai : l'IA lit et répond, sans rien modifier ni lancer. Il n'est gardé nulle part.
-@MainActor @Observable final class EssaiAgent { var titre = "", dem = "", de = Date(), a: Date?, t = "", ia: String?, etat = Lancement.Etat.cours, fil: UUID? }
+@MainActor @Observable final class EssaiAgent { var titre = ""; var dem = ""; var de = Date(); var a: Date?; var t = ""; var ia: String?; var etat = Lancement.Etat.cours; var fil: UUID?; init() {} }
 extension Chantier {
     func essayerAgent(_ r: ReglagesAgent, dem: String, num: String, titre: String = "", fini: @escaping () -> Void = {}) -> EssaiAgent {
         let e = EssaiAgent(), plus = dem.trimmingCharacters(in: .whitespacesAndNewlines); e.titre = titre; e.dem = !plus.isEmpty ? plus : num.isEmpty ? DitAgent.bref(r.demande, 160) : L("Pull request \(num)")
@@ -426,7 +427,7 @@ private struct VersionsVue: View {
         if vs.count > 1 { comparer }
     }
     private func version(_ v: VersionAgent, _ av: VersionAgent?) -> some View {
-        let quoi = v.de.map { L("Reprise de la version \(String($0))") } ?? av.map { let n = DitAgent.changes($0.x, v.x); return L("A changé : \(n.isEmpty ? L("rien") : n)") } ?? L("La première"), sans = c.projet(v.x.projet)?.sans == true
+        let quoi = v.de.map { L("Reprise de la version \(String($0))") } ?? av.map { let n = DitAgent.changes($0.x, v.x); let quoi = n.isEmpty ? L("rien") : n; return L("A changé : \(quoi)") } ?? L("La première"), sans = c.projet(v.x.projet)?.sans == true
         let regles = ReglesAgent.Outil.allCases.compactMap { k -> String? in let r = v.x.regles?[k] ?? .oui; return r == .oui ? nil : DitAgent.regle(k) + " : " + DitAgent.mot(r) }
         return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 12) {
@@ -491,7 +492,7 @@ private struct DetailLancement: View {
         let b = l.barres(), vif = l.vivant
         if l.e == .attend { AttenteVue(x: l.ligne(f.id)) }
         if let m = l.m, l.e != .ok { Text(c.voile(m)).foregroundStyle(SigneVue.teinte(DitAgent.etat(l.e).teinte)).fixedSize(horizontal: false, vertical: true) }
-        if let s = l.suite { Text(L("Reparti d’un lancement d’avant, à l’étape « \(DitAgent.etape(s.k ?? "", s.n)) ».")).note() }
+        if let s = l.suite { let n = DitAgent.etape(s.k ?? "", s.n); Text(L("Reparti d’un lancement d’avant, à l’étape « \(n) ».")).note() }
         HStack(alignment: .top, spacing: 20) {
             VStack(alignment: .leading, spacing: 4) {
                 if l.et.isEmpty { Text(vif ? L("Il commence…") : L("Aucune étape notée.")).foregroundStyle(Palette.doux) }

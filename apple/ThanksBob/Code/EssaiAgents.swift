@@ -23,7 +23,7 @@ enum EssaiAgents {
     private static func reglages(_ c: Chantier, _ p: Projet) async {
         nonisolated(unsafe) var demande = ""
         c.transport = { q in
-            let s = String(decoding: q.httpBody ?? Data(), as: UTF8.self); demande = s
+            let s = String(decoding: q.httpBody ?? Data(), as: UTF8.self); demande += s
             return (200, s.contains("tool_result") ? texte("J’ai lu LISEZ.txt : rien à corriger.") : outil("lire", #"{"chemin":"LISEZ.txt"}"#))
         }
         var a = AgentNeuf(); a.nom = "Relecture"; a.message = "Relis LISEZ.txt."; a.rythme = .main; a.projet = p.id; c.feuilleAgent = a; await photo("agents-nouveau")

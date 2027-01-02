@@ -16,10 +16,10 @@ struct DessinFlux {
     struct Menu: Equatable { var x: Double, y: Double, fleche: String?, ou: PointFlux? }
     struct Glisse: Equatable { var b: Int, x: Int, y: Int }
     enum Geste { case bloc(Int, Int, Int), tire(Int), fleche(String), toile(Double, Double) }
-    var qui: UUID?, sel = 0, fleche: String?, hist: [ReglagesAgent] = [], menu: Menu?, neuf = false, dire = false
+    var qui: UUID?; var sel = 0; var fleche: String?; var hist: [ReglagesAgent] = []; var menu: Menu?; var neuf = false; var dire = false
     /// La discussion cachée où l'IA dessine.
     var pense: UUID?
-    var z = 1.0, px = 0.0, py = 0.0, taille = CGSize.zero, glisse: Glisse?, fil: CGPoint?, survol = 0, pres: String?
+    var z = 1.0; var px = 0.0; var py = 0.0; var taille = CGSize.zero; var glisse: Glisse?; var fil: CGPoint?; var survol = 0; var pres: String?
     @ObservationIgnored var geste: Geste?
     @ObservationIgnored var bouge = false
     @ObservationIgnored var champ = ""
@@ -187,13 +187,14 @@ extension Chantier {
     static var durees: [(Int, String)] { [(15, L("15 minutes")), (60, L("1 heure")), (180, L("3 heures")), (1440, L("1 jour")), (4320, L("3 jours")), (10080, L("7 jours"))] }
     func motFleche(_ l: FluxAgent.Fleche, _ t: Tache) -> String {
         if l.k == .bou { return switch t.rythme { case .main: L("Puis il attend que vous le relanciez"); case .mail: L("Puis il attend le mail suivant et recommence"); case .pr: L("Puis il attend la pull request suivante et recommence"); default: L("Puis il attend le prochain départ et recommence") } }
-        if l.k == .ret { return L("\(l.t ?? L("Raté")) : retourne à « \(t.flux?.bloc(l.b).map { nomBloc($0, t) } ?? "") », \(String(l.n ?? FluxAgent.retours)) fois au plus") }; return l.t ?? ""
+        guard l.k == .ret else { return l.t ?? "" }; let cas = l.t ?? L("Raté"), ou = t.flux?.bloc(l.b).map { nomBloc($0, t) } ?? "", n = String(l.n ?? FluxAgent.retours)
+        return L("\(cas) : retourne à « \(ou) », \(n) fois au plus")
     }
     /// Pendant qu'un élément se déplace, le schéma le montre déjà à sa place.
     func dessinDe(_ t: Tache) -> (d: FluxAgent, v: DessinFlux) { var d = t.flux ?? FluxAgent(); if let g = ecranFlux.glisse { d.toucher(g.b) { $0.x = g.x; $0.y = g.y } }; return (d, ecranFlux.dessin(d, t.rythme) { motFleche($0, t) }) }
     func manqueDit(_ x: (b: Int, q: FluxAgent.Manque, app: String?), _ t: Tache) -> String {
-        let n = t.flux?.bloc(x.b).map { nomBloc($0, t) } ?? ""
-        return switch x.q { case .suite: L("Reliez le départ à un premier élément."); case .seul: L("« \(n) » n’est relié à rien avant lui."); case .role: L("Dites ce que fait « \(n) »."); case .app: L("Choisissez l’application de « \(n) »."); case .quoi: L("Dites quoi faire dans « \(n) »."); case .depot: L("Choisissez le dépôt à surveiller."); case .relier: L("\(nomAppli(x.app ?? "")) n’est pas encore relié.") }
+        let n = t.flux?.bloc(x.b).map { nomBloc($0, t) } ?? "", a = x.app.map { nomAppli($0) } ?? ""
+        return switch x.q { case .suite: L("Reliez le départ à un premier élément."); case .seul: L("« \(n) » n’est relié à rien avant lui."); case .role: L("Dites ce que fait « \(n) »."); case .app: L("Choisissez l’application de « \(n) »."); case .quoi: L("Dites quoi faire dans « \(n) »."); case .depot: L("Choisissez le dépôt à surveiller."); case .relier: L("\(a) n’est pas encore relié.") }
     }
     func relierAppli() { partieOutils = .mcp; page = .outils }
 }
@@ -353,7 +354,7 @@ private struct ToileFlux: View {
         .clipShape(.rect(cornerRadius: 18, style: .continuous))
         .focusable().focusEffectDisabled().focused($foyer).onKeyPress(phases: .down) { touche($0) }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { cadrer($0) }
-        .onAppear { e.ouvrir(t.id); if e.guet == nil { let e = e; e.guet = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel, .magnify]) { v in MainActor.assumeIsolated { e.molette(v) } ? nil : v } } }
+        .onAppear { e.ouvrir(t.id); if e.guet == nil { let k = c.vieAgents.flux; k.guet = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel, .magnify]) { v in MainActor.assumeIsolated { k.molette(v) } ? nil : v } } }
         .onDisappear { if let g = e.guet { NSEvent.removeMonitor(g); e.guet = nil }; e.souris = nil; e.geste = nil; e.glisse = nil; e.fil = nil }
         .accessibilityElement(children: .contain).accessibilityLabel(L("Schéma du flux"))
     }
