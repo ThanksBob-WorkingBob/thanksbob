@@ -10,6 +10,7 @@ import { COMPOSANTS, REMIS, fenetre, quand } from './fenetre.js';
 import { plusTard } from './taches.js';
 import { moment, moments } from './regles-wb.js';
 import { prise } from './raccourcis.js';
+import { descendance } from './classeurs.js';
 import * as tailles from './tailles.js';
 import { pageAvant } from './barre.js';
 import { MODELES, VOIX, posees } from './voix-liste.js';
@@ -206,11 +207,12 @@ export function reglages(o) {
       const n = o.alleger(30);
       draw(1); toast(n ? L`${n} étapes retirées des anciennes discussions` : L`Rien à retirer : aucune discussion de plus de 30 jours ne garde d’étapes.`);
     },
-    desarchive(i) { const c = o.S().chats.find(c => c.id == i); if (c) c.ar = 0; draw(1); },
+    // Une discussion s'archive avec celles qu'elle a ouvertes, et revient avec elles (`arm` : archivée avec sa mère).
+    desarchive(i) { const c = o.S().chats.find(c => c.id == i); if (c) { c.ar = 0; delete c.arm; for (const f of o.S().chats) if (f.arm === c.id) { f.ar = 0; delete f.arm; } } draw(1); },
     archive(i, ok) {
       const c = o.S().chats.find(c => c.id == i); if (!c || o.occupe() === c.id) return;
       if (!ok && o.S().at?.carch) return dlg(`<h1 id="dt">${L`Archiver cette discussion ?`}</h1><p>${L`Elle se range tout en bas du menu, sous « Archivées ». Rien n’est effacé.`}</p>${btn(`archive:${i}:1`, L`Archiver`)}${fermerBtn()}`);
-      shut(); c.ar = 1; partie(c); toast(L`Discussion archivée`, () => { c.ar = 0; draw(1); }); },
+      shut(); const l = descendance(o.S(), c.id).filter(f => f.ar !== 1 && !o.occupeFil(f.id)); c.ar = 1; for (const f of l) { f.ar = 1; f.arm = c.id; } partie(c); toast(l.length ? L`${l.length + 1} discussions archivées` : L`Discussion archivée`, () => { c.ar = 0; for (const f of l) { f.ar = 0; delete f.arm; } draw(1); }); },
     rg(n) { if (n === 'taches') return o.X().agents();   /* les agents ont leur page */ if (n === 'projets') o.atelier().recents(); if (n === 'code') o.atelier().verifieClis?.(); o.S().rg = n; o.aller('rg'); }, retourrg() { o.aller('par'); },
     rgs(k) { const S = o.S(); S[k] = !S[k]; draw(1); },
     rgp(k, v) { moi()[k] = v; draw(1); },

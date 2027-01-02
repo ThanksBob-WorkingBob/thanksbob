@@ -1,0 +1,85 @@
+/* Le menu de gauche (demande du propriétaire) : une ligne, un titre. Un point de couleur s'il se passe quelque chose, le reste au survol et au clavier.
+   Chargé après style.css et terminal.css ; les lignes sont dessinées par app.js (ligneWb) et actions-classeurs.js (menu). */
+:root{--pt-run:light-dark(#7a4fd6,#a78bfa);--pt-vous:light-dark(#b85c00,#f59e0b);--pt-ok:light-dark(#1a7f37,#3fb950);--pt-rate:light-dark(#c62828,#f85149)}
+.pt0,.sig.pt{display:block;flex:none;width:8px;height:8px;border-radius:50%;margin:0}.sig.pt{background:var(--pt-vous)}.sig.pt[data-k=run]{background:var(--pt-run)}.sig.pt[data-k=ok]{background:var(--pt-ok)}.sig.pt[data-k=rate]{background:var(--pt-rate)}.sig.pt:is([data-k=lune],[data-k=sable]){background:var(--pt-run);opacity:.5}
+.wb:not(#_#_#_) :is(nav.side,.tiroir){
+/* Le haut et le bas : des mots */
+& .mnu{padding:0 10px;flex:none}
+& :is(.mnu,.bas0)>:is(button,label){display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-height:34px;height:34px;padding:0 10px;margin:0;border-radius:9px;font-size:.94rem;font-weight:400;color:var(--ink);background:none;cursor:pointer;text-align:left}
+& :is(.mnu,.bas0) svg.i{width:18px;height:18px;margin:0;flex:none}
+& :is(.mnu,.bas0) span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+& :is(.mnu,.bas0) em{font-style:normal;font-size:.82rem;color:var(--soft);flex:none;font-variant-numeric:tabular-nums}
+& :is(.mnu,.bas0)>button[aria-current]{background:var(--doux)}
+& .mnu input{flex:1;min-width:0;width:0;min-height:34px;height:34px;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;outline:0;font:inherit;color:var(--ink)}& .mnu input::placeholder{color:var(--ink);opacity:1}
+& .mnu label:focus-within{background:var(--sel)}& .mnu :is(label:focus-within,label:has(input:not(:placeholder-shown))) em{display:none}
+& .bas0{padding:8px 10px 10px;border:0}
+/* Les titres des parties */
+& .thr{margin:0;padding:0 10px 10px}
+& .thr .gpt{display:flex;align-items:center;gap:2px;min-height:26px;margin:0;padding:12px 0 2px;color:var(--soft);font-size:.82rem}
+& .thr .gpt>b,& .thr .gpt .plin b,& .clou b{flex:0 1 auto;min-width:0;margin:0;padding:0;font-size:.82rem;font-weight:400;color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}& .thr .gpt>b{padding-left:10px}
+& .thr .gpt :is(.plin,.clou){flex:1;display:flex;align-items:center;justify-content:flex-start;gap:5px;min-width:0;width:auto;min-height:26px;height:26px;margin:0;padding:0 10px;background:none;border-radius:8px;text-align:left}
+& .clou .clp{width:18px;height:18px;border-radius:5px}& .clou.choisi b{color:var(--ink);font-weight:600}
+& .gpt svg.i{width:11px;height:11px;margin:0;flex:none;color:var(--soft)}& .clou svg.i:last-child,& .gpt .plin[aria-expanded=true] svg.i{transform:rotate(90deg)}& .clou .clp svg.i{width:12px;height:12px;color:#fff}
+& .gpt>button:not(.plin,.clou){position:static;transform:none;display:grid;place-items:center;flex:none;width:26px;min-width:0;height:26px;min-height:26px;margin:0;padding:0;border-radius:7px;background:none}& .gpt>button:not(.plin,.clou) svg.i{width:16px;height:16px;transform:none}
+& .clrg{position:relative!important}& .clrg.actif::after{content:"";position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:var(--pt-vous)}
+& .gpt>em,& .gpb>em{display:none;font-style:normal;font-size:.8rem;color:var(--soft);flex:none;min-width:0;padding:0 6px 0 0}
+& .gpt button{border-radius:var(--rs)!important}
+/* Le nom d'un classeur, d'un dépôt ou d'un groupe */
+& .thr .gpb{display:flex;align-items:center;justify-content:flex-start;gap:0;min-height:34px;height:34px;margin:0;padding:0 4px 0 0;border-radius:9px;color:var(--ink)}
+& .thr .gpb .plie{position:relative;display:grid;place-items:center;flex:none;width:40px;min-width:0;height:34px;min-height:34px;margin:0;padding:0;background:none}& .thr .gpb .plin{flex:1;display:flex;align-items:center;gap:0;justify-content:flex-start;text-align:left}
+& .gpb svg.i{transform:none!important}& .gpb .plie[aria-expanded=true]>svg.i:last-child,& .gpb .plie[aria-expanded=true] .gpi>svg.i:last-child{transform:rotate(90deg)!important}
+& .gpi{position:relative;display:grid;place-items:center;place-content:center;height:34px;width:40px;flex:none}& .gpi svg.i{width:17px;height:17px;margin:0;color:var(--soft)}
+& .gpb .clp{width:20px;height:20px;border-radius:6px}& .gpb .clp svg.i{width:13px;height:13px;color:#fff}
+& .gpb .plie>svg.i:last-child,& .gpi>svg.i:last-child{position:absolute;inset:0;margin:auto;width:13px;height:13px;opacity:0;transition:none}& .thr .gpb .clnom{flex:1;min-width:0;width:auto;height:34px;min-height:34px;margin:0;padding:0 4px 0 0;background:none;display:flex;align-items:center}& .thr .gpb b{flex:1;min-width:0;margin:0;padding:0;font-size:.94rem;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+& .thr .gpb:has(.clnom[aria-current]){background:var(--doux)}
+& .thr .gpb>button:not(.plie,.clnom){display:none;place-items:center;flex:none;width:28px;min-width:0;height:28px;min-height:28px;margin:0;padding:0;border-radius:7px;background:none;color:var(--soft)}& .thr .gpb>button:not(.plie,.clnom) svg.i{width:16px;height:16px;margin:0}
+& .gpb .nua{display:none;margin:0 4px}
+& .thr>div.cldans{margin:0;padding-left:24px}& .thr>div.clhors{margin:0}
+/* Une discussion */
+& .thr i:is(.pt0,.pt){margin:0}& .thr .gpb>i.pt{margin:0 8px}
+& .thr>button{display:flex;flex-direction:row;align-items:center;gap:10px;width:100%;min-height:34px;height:auto;margin:0;padding:0 10px;border-radius:9px;background:none;font-size:.94rem;text-align:left}
+& .thr>button.cldans,& .thr>button.clsous{width:100%;min-height:32px;margin:0;padding-left:22px}& .thr>button.clgrp{padding-left:46px}& .thr>button.clhors.clgrp,& .thr>button.clgrp:not(.cldans){padding-left:22px}& .thr>button.clfille{min-height:32px;padding-left:44px}& .thr>button:is(.cldans,.clsous).clfille{padding-left:56px}& .thr>button:not(.cldans,.clsous,.clgrp).clfille{padding-left:28px}& .thr>button.cldans.clgrp.clfille{padding-left:68px}
+& .thr>button b{flex:1;min-width:0;margin:0;font-size:.94rem;font-weight:400;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}& .thr>button b small{font-size:.8rem;color:var(--soft)}& .thr>button:has(b small){padding-block:5px}
+& .thr>button[aria-current]{background:var(--doux)}
+& .thr>button .hr{display:none;flex:none;margin:0;font-size:.82rem;color:var(--soft)}& .thr>button .hr.la{display:block}
+& .thr>button .filp{display:none;place-items:center;flex:none;width:26px;height:26px;margin:0 -6px 0 -4px;border-radius:7px;color:var(--soft)}& .filp svg.i{width:17px;height:17px;margin:0}
+& .thr>button.clsuite{min-height:30px;color:var(--soft);font-size:.86rem}& .thr>button.clsuite span{display:block;font-size:inherit;color:inherit}& .thr>button.clq i{font-size:.82rem;color:var(--soft)}& .thr>button.clq{gap:8px}
+& .thr>p.soft{margin:0;padding:4px 10px;font-size:.88rem}
+& .thr>button.det{min-height:0;padding:8px 10px}& .thr>button.det.cldans{padding-left:22px}& .det .d1>.sig.pt{width:8px}
+& .clfiltre{display:flex;align-items:center;min-height:30px;margin:2px 0;padding:0 4px 0 10px;border-radius:9px;background:var(--doux)}& .clfiltre b{flex:1;font-size:.82rem;font-weight:400}& .clfiltre button{width:auto;min-height:26px;font-size:.82rem}
+& .thr mark{background:none;color:var(--main);font-weight:600}
+/* Les archivées */
+& .clbas{border:0}& .clar{min-height:32px;height:32px;width:calc(100% - 20px);margin:0 10px;padding:0 10px;border-radius:9px;background:none}& .clar b{flex:0 1 auto;font-size:.86rem;font-weight:400;color:var(--soft)}& .clar em{font-size:.82rem}& .clar svg.i{width:11px;height:11px;color:var(--soft)}
+/* Au clavier : la ligne atteinte montre ce qu'elle cache */
+& .gpb:focus-within>button:not(.plie,.clnom){display:grid!important}& .gpb:focus-within>em,& .gpt:focus-within>em{display:block}& .thr>button:focus-visible .hr{display:block}& .thr>button:focus-visible .filp{display:grid}
+& .gpb .plie:focus-visible :is(.clp,.gpi>svg.i:first-child){opacity:0}& .gpb .plie:focus-visible>svg.i:last-child,& .gpb .plie:focus-visible .gpi>svg.i:last-child{opacity:1}
+@media(hover:hover){
+& :is(.mnu>button,.mnu>label,.bas0>button,.thr>button,.gpb,.clar):not([aria-current]):hover{background:var(--doux)}
+& .gpb>button:not(.plie,.clnom):hover,& .gpt>button:hover,& .thr>button .filp:hover{background:var(--hit);color:var(--ink)}
+& .gpb:hover>button:not(.plie,.clnom){display:grid!important}& .gpb:hover>.nua{display:inline-flex}& .gpb:hover>em,& .gpt:hover>em{display:block}
+& .gpb:hover .clp,& .gpb:hover .gpi>svg.i:first-child{opacity:0}& .gpb:hover .plie>svg.i:last-child,& .gpb:hover .gpi>svg.i:last-child{opacity:1}
+& .gpt :is(.plin[aria-expanded=true]>svg.i,button:not(.plin,.clou,.actif)){opacity:0}& .gpt:is(:hover,:focus-within) :is(.plin>svg.i,button:not(.plin,.clou,.actif)){opacity:1}
+& .thr>button:hover .hr{display:block}& .thr>button:hover .filp{display:grid}
+}
+}
+.clp+svg.i:last-child{transition:none}
+.clou0 .sig.pt{margin:0 4px}
+/* La carte d'une ligne, au survol */
+#filc{position:fixed;z-index:40;max-width:320px;padding:12px 14px;border-radius:12px;background:var(--sel);color:var(--ink);box-shadow:0 12px 34px -8px #0009;pointer-events:none;font-size:.9rem}#filc[hidden]{display:none}#filc b{display:block;font-weight:600;overflow-wrap:anywhere;margin-bottom:4px}#filc p{display:flex;align-items:center;gap:8px;margin:5px 0 0;color:var(--soft)}#filc p span:last-child{min-width:0;overflow-wrap:anywhere}#filc p>:is(svg.i,img,.lo,.sig:not(.pt)){width:16px;height:16px;margin:0;flex:none}#filc .sig.pt{margin:0 4px}#filc .sig .sg{width:16px;height:16px}
+/* En haut d'une discussion : sa branche, ou sa pull request aux couleurs de GitHub */
+.wb:not(#_) .top .prh{display:flex;align-items:center;gap:6px;flex:none;min-height:30px;padding:0 8px;border-radius:8px;font-size:.88rem;color:var(--soft)}.wb:not(#_) .top button.prh:hover{background:var(--sel)!important;color:var(--ink)}
+.wb:not(#_) .suideux.seg{width:max-content;margin:0 0 1rem}
+/* Le panneau de droite : un onglet par page et par document, chacun avec sa croix. Le bouton qui replie est séparé des boutons de la fenêtre. */
+.att:has(#atong){container:att/inline-size;gap:8px}
+.wb:not(#_#_#_) .att{
+& .seg0{flex:none;gap:2px}& .seg0:empty{display:none}& .seg0 button{display:flex;align-items:center;gap:7px;min-height:34px;padding:0 10px;border-radius:10px;font-weight:400}& .seg0 svg.i{width:17px;height:17px}& .seg0 small{font-size:.8rem;font-variant-numeric:tabular-nums}
+& #atong{display:flex;gap:6px;flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}& #atong:empty{display:none}
+& #atong>span{display:flex;align-items:center;flex:none;max-width:190px;height:34px;padding-right:4px;border-radius:10px;background:color-mix(in srgb,var(--ink) 5%,transparent);color:var(--soft)}
+& #atong>.on{background:var(--sel);color:var(--ink)}
+& #atong [role=tab]{flex:1;display:flex;align-items:center;gap:8px;min-width:0;min-height:34px;padding:0 4px 0 11px;border-radius:10px!important;background:none;color:inherit;text-align:left}& #atong b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.9rem;font-weight:400}& #atong .on b{font-weight:600}& #atong svg.i{flex:none;width:16px;height:16px;margin:0}
+& #atong [role=tab]+button{display:grid;place-items:center;flex:none;width:26px;min-width:0;height:26px;min-height:26px;padding:0;border-radius:8px!important;background:none;color:inherit;opacity:1}& #atong [role=tab]+button svg.i{width:13px;height:13px}
+& .atplus{flex:1 0 auto;display:flex;align-items:center;gap:4px;min-width:0}& .atplus>span{flex:1}
+}
+@media(hover:hover){.wb:not(#_#_#_) .att #atong{& >span:not(.on):hover{color:var(--ink)}& [role=tab]+button:hover{background:color-mix(in srgb,var(--ink) 22%,transparent);color:var(--ink)}}}
+@container att (max-width:900px){.wb:not(#_#_#_) #atd .att .seg0 span{display:none}}
+.unie.wb:not(.ide) #atd .att .atplus::after{content:"";flex:none;width:1px;height:20px;margin:0 2px 0 6px;background:color-mix(in srgb,var(--ink) 22%,transparent)}

@@ -109,7 +109,7 @@ export function fenetre(o, P, h) {
         tog('rgatb:aplat', !a.aplat, L`Regrouper par dépôt`, L`Les discussions d’un même dossier restent ensemble.`),
         choix(L`Ordre des dépôts`, '', seg('rgat:ordre', [['', L`Dernier message`], ['nom', L`Nom`], ['main', L`À la main`]], a.ordre || '', L`Ordre des dépôts`)),
         tog('rgatb:encours', a.encours, L`Section En cours`, L`Les discussions où Bob travaille, ou qui vous attendent, passent en haut.`),
-        ...[['home', L`Nouvelle discussion`], ['prs', L`Pull requests`], ['tickets', L`Tickets`], ['usage', L`Utilisation`]].map(([k, t]) => tog('rgnav:' + k, !(a.sansnav || '').split(',').includes(k), t))) + carte(L`Confirmations`,
+        ...[['home', L`Nouvelle discussion`], ['agents', L`Agents`], ['prs', L`Pull requests`], ['tickets', L`Tickets`], ['cx', L`Applications`], ['usage', L`Utilisation`]].map(([k, t]) => tog('rgnav:' + k, !(a.sansnav || '').split(',').includes(k), t))) + carte(L`Confirmations`,
         tog('rgatb:csup', a.csup, L`Avant de supprimer une discussion`, L`Sans cela, un bouton Annuler reste affiché quelques secondes.`),
         tog('rgatb:carch', a.carch, L`Avant d’archiver une discussion`),
         tog('rgatb:cepingle', a.cepingle, L`Avant de désépingler une discussion`),
@@ -132,7 +132,7 @@ export function fenetre(o, P, h) {
         choix(L`Aperçu des pages`, L`La hauteur des pages que Bob crée dans la discussion.`, seg('rgat:apercuh', [['', L`Normale`], ['haut', L`Haute`], ['plein', L`Toute la hauteur`]], a.apercuh || '', L`Aperçu des pages`)),
         choix(L`Réflexion de l’IA`, L`Sous la zone d’écriture.`, seg('rgat:effortvue', [['', L`Masquée`], ['mot', L`En un mot`], ['barres', L`En barres`]], a.effortvue || '', L`Réflexion de l’IA`)),
         tog('rgatb:sansmaths', !a.sansmaths, L`Formules mathématiques`, 'LaTeX'))
-        + carte(L`Lignes du menu`, ...cases('lignefil', [['logo', L`Logo de la branche`, L`À gauche du nom, avec l’état de la pull request`], ['etat', L`Logo de l’état`, L`À droite du nom : en cours, attend votre réponse, c’est bon, pas bon…`], ['heure', L`Dernier message`]]), ...[['logoia', L`Logo de l’IA`], ['branche', L`Branche`], ['ia', L`IA`]].map(([x, t]) => tog('rgcase:lignefilplus:' + x, (a.lignefilplus || '').split(',').includes(x), t)), ligne('signes', L`Que veulent dire ces logos ?`))
+        + carte(L`Lignes du menu`, tog('rgcase:lignefil:etat', !(a.lignefil || '').split(',').includes('etat'), L`Point de couleur`, L`L’IA travaille, vous attend, a répondu ou a échoué.`), ...[['heure', L`Dernier message`, L`Sinon, l’heure se lit au survol.`], ['logo', L`Logo de la branche`, L`Avec l’état de la pull request.`], ['branche', L`Branche`], ['logoia', L`Logo de l’IA`], ['ia', L`IA`]].map(([x, t, d]) => tog('rgcase:lignefilplus:' + x, (a.lignefilplus || '').split(',').includes(x), t, d)), ligne('signes', L`Que veulent dire ces logos ?`))
         + carte(L`Détails de la discussion`, ...cases('sanscarte', [['ia', L`IA et confidentialité`], ['projet', L`Dépôt`], ['scripts', L`Scripts`], ['versions', L`Versions`], ['documents', L`Documents`], ['memoire', L`Souvenirs`]])) + carte(L`Typographie`,
         champ('police', L`Police de l’interface`, L`Le nom d’une police installée sur cet ordinateur. Vide : celle de Working Bob.`, 'Atkinson Hyperlegible Next'),
         glisse('corps', L`Taille du texte`, L`Celle des menus. Les discussions suivent.`, 12, 20, 1, 14, ' px'),

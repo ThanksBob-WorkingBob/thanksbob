@@ -52,6 +52,7 @@ Le site https://thanksbob.app/ n'est pas ici non plus (demande du propriétaire)
     (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-partage.js)   # si le partage d’un classeur entre personnes a changé
     (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-planifie.js)   # si les agents (proposés dans une discussion, lancés de partout, partis à l’heure) ont changé
     (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-lancements.js)   # si la page des agents, leurs lancements, leurs versions, leurs règles par outil ou les discussions confiées à d’autres ont changé
+    (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-onglets.js)   # si les onglets du panneau de droite (ouvrir, fermer, rouvrir, replier) ont changé
     (cd bureau && xvfb-run -a node essai-wb.js)      # si le démarrage de l'application a changé
     (cd bureau && xvfb-run -a -s "-screen 0 1700x1000x24" node essai-ancien.js)   # si le dossier de données ou la reprise de l’ancien dossier ont changé
     (cd bureau && xvfb-run -a node essai-maj.js)     # si la mise à jour a changé ; il lui faut l'application installée (`WORKINGBOB_APP`), comme sur GitHub

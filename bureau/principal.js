@@ -193,6 +193,8 @@ function ouvrir(fil = 0) {
   });
   w.on('did-attach-webview', (e, g) => {
     g.setWindowOpenHandler(({ url }) => { if (web(url)) g.loadURL(url).catch(() => {}); return { action: 'deny' }; });
+    // Fermer un onglet et le rouvrir marchent aussi quand le curseur est dans la page : ces touches reviennent à l'application.
+    g.on('before-input-event', (x, i) => { const k = i.key.toLowerCase(), c = i.alt || !(process.platform === 'darwin' ? i.meta : i.control) ? '' : k === 'w' && !i.shift ? 'ctrl+w' : k === 't' && i.shift ? 'ctrl+shift+t' : ''; if (!c) return; x.preventDefault(); if (i.type === 'keyDown' && !f.isDestroyed()) w.send('atelier', { onglet: c }); });
     for (const n of ['will-navigate', 'will-redirect']) g.on(n, x => { if (!web(x.url)) x.preventDefault(); });
   });
   // Une IA trop lourde peut arrêter la page : on la rouvre en le disant.
