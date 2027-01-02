@@ -153,10 +153,11 @@ extension Chantier {
     func apres(_ id: UUID) async {
         guard let f = donnees.fils.first(where: { $0.id == id }), f.essaiDe == nil, let r = f.messages.last, !r.deMoi, r.panne != true, !r.texte.isEmpty else { return }
         if aise.titres == true { await titrer(id) }
-        // Une toute petite demande de plus, une fois la réponse rendue : personne ne l'attend. Jamais à une IA du Mac, qui prendrait sa mémoire.
-        if aise.sanssug != true, !sansPropositions, page == .fil(id), r.questions == nil, r.travaux == nil, r.agents == nil, let x = petite, x.api != nil, let q = f.messages.last(where: \.deMoi) {
-            let t = SuiteProposee.nette(try? await courte(x, SuiteProposee.role, SuiteProposee.demande(q.texte, r.texte), max: 80))
-            if let t, !occupe(id), donnees.fils.first(where: { $0.id == id })?.messages.last?.id == r.id { proposees[id] = t }
+        // Une toute petite demande de plus, une fois la réponse rendue : personne ne l'attend. À l'IA qui a répondu, et à elle seule : la discussion ne part pas chez un autre éditeur. Une IA du Mac n'en fait pas, elle prendrait sa mémoire.
+        if aise.sanssug != true, !sansPropositions, page == .fil(id), r.questions == nil, r.travaux == nil, r.agents == nil, let x = ias.first(where: { $0.nom == r.modele }), x.abo != nil || x.api != nil, let q = f.messages.last(where: \.deMoi) {
+            let d = SuiteProposee.demande(q.texte, r.texte); var t: String?
+            if let o = x.abo { t = try? await unAbonne(o, x, SuiteProposee.role + "\n\n" + d, seule: true) } else { t = try? await courte(x, SuiteProposee.role, d, max: 80) }
+            if let t = SuiteProposee.nette(t), !occupe(id), donnees.fils.first(where: { $0.id == id })?.messages.last?.id == r.id { proposees[id] = t }
         }
         if aise.compactfond == true, let k = donnees.fils.first(where: { $0.id == id })?.contexte, k.part > 0.7, !occupe(id), files.liste(id).isEmpty { await resumer(id) }
     }

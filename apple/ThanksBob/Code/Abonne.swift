@@ -131,7 +131,7 @@ extension Chantier {
             }
         }, { l.finir($0) }) { l.numero = $0; return .abonne($0, o, chemin, dit, t) }
         // Un outil qui ne démarre pas finit toujours par le dire : rien d'écrit après un long moment, il s'arrête.
-        let garde = Task { try await Task.sleep(for: .seconds(90)); if !l.vivant, l.fin == nil { l.erreur = "lent"; Liaison.commune.dire(.arreter(n)) } }; defer { garde.cancel() }
+        let bref = dit.seule == true, garde = Task { try await Task.sleep(for: .seconds(bref ? 60 : 90)); if bref || !l.vivant, l.fin == nil { l.erreur = "lent"; Liaison.commune.dire(.arreter(n)) } }; defer { garde.cancel() }
         await withTaskCancellationHandler { await withCheckedContinuation { c in if l.fin != nil { c.resume() } else { l.suite = c } } } onCancel: { Liaison.commune.dire(.arreter(n)) }
         return l
     }
@@ -199,9 +199,11 @@ extension Chantier {
     }
     /// L'outil garde lui-même la discussion : il la résume sans rien changer, puis repart dans une session neuve avec ce résumé.
     /// Une demande à part, dans un dossier vide : l'outil n'y lit et n'y écrit rien.
-    func unAbonne(_ o: Abonnement, _ x: IA, _ t: String) async throws -> String {
-        let d: String = try await Liaison.commune.faire(.sansProjet), l = try await tourner(o, d, AbonneDit(session: nil, modele: x.modele, ecrit: false, effort: nil, plus: [], reglages: reglagesOutils[o.rawValue]), t, nil); try Task.checkCancellation()
-        if let u = l.u, !(aise.sansusage ?? []).contains(o.rawValue) { _ = donnees.journal.noter(x.id, u, gratuit: true, estime: false) }
+    /// `seule` : très courte, sans aucun outil. Le petit Claude suffit ; ChatGPT garde l'IA choisie, comme sur PC.
+    func unAbonne(_ o: Abonnement, _ x: IA, _ t: String, seule: Bool = false) async throws -> String {
+        let petit = seule && o == .claude ? ias.first(where: { $0.abo == .claude && $0.modele == "haiku" }) : nil, qui = petit ?? x
+        let d: String = try await Liaison.commune.faire(.sansProjet), l = try await tourner(o, d, AbonneDit(session: nil, modele: qui.modele, ecrit: false, effort: seule ? "low" : nil, plus: [], reglages: reglagesOutils[o.rawValue], seule: seule), t, nil); try Task.checkCancellation()
+        if let u = l.u, !(aise.sansusage ?? []).contains(o.rawValue) { _ = donnees.journal.noter(qui.id, u, gratuit: true, estime: false) }
         let r = (l.reponse ?? l.texte).trimmingCharacters(in: .whitespacesAndNewlines); guard l.erreur == nil, l.bien, !r.isEmpty else { throw Atelier.Panne("ia") }; return r
     }
     /// Où l'outil travaille : le dossier du dépôt, ou celui des simples discussions quand le dépôt est sur GitHub sans copie.

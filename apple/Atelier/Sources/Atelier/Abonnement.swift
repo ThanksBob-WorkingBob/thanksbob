@@ -21,8 +21,8 @@ public enum Abonnement: String, Codable, CaseIterable, Sendable, Identifiable {
     /// Ce qu'il y a sur le Mac. `connecte` vaut nil quand l'outil ne sait pas le dire.
     public struct Etat: Codable, Hashable, Sendable { public var outil: Abonnement, version: String, connecte: Bool?, modeles: [Modele] }
 
-    /// Ce qui suit le nom du programme. Le message part par l'entrée, jamais dans la ligne de commande.
-    public func valeurs(session: String? = nil, modele: String? = nil, ecrit: Bool, tout: Bool = false, effort: String? = nil, ultra: Bool = false, plus: [String] = [], reglages: ReglagesOutil? = nil) throws -> [String] {
+    /// Ce qui suit le nom du programme. Le message part par l'entrée, jamais dans la ligne de commande. `seule` : une courte demande à part, sans outil et que l'outil ne garde pas.
+    public func valeurs(session: String? = nil, modele: String? = nil, ecrit: Bool, tout: Bool = false, effort: String? = nil, ultra: Bool = false, plus: [String] = [], reglages: ReglagesOutil? = nil, seule: Bool = false) throws -> [String] {
         let modele = modele ?? reglages?.modele.flatMap { $0.isEmpty ? nil : $0 }, libres = Preferences.options(reglages?.options ?? "")
         for x in [session, modele, effort] { if let x, !Self.sur.trouve(x) { throw Panne("commande") } }
         let d = plus.flatMap { ["--add-dir", $0] }
@@ -33,11 +33,11 @@ public enum Abonnement: String, Codable, CaseIterable, Sendable, Identifiable {
             l = ["-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--input-format", "stream-json", "--permission-prompt-tool", "stdio", "--permission-mode", "default"]
             l += option("--model", modele); l += option("--effort", effort); if ultra { l += ["--allowedTools", "Workflow"] }; l += ["--disallowedTools"] + Accords.interdits; l += d; l += option("--resume", session)
             // Les règles viennent après les options de la personne : elles gardent le dernier mot.
-            return l + libres + ["--permission-mode", "default", "--settings", Accords.reglages(ultra: ultra)]
+            return l + libres + ["--permission-mode", "default", "--settings", Accords.reglages(ultra: ultra)] + (seule ? ["--no-session-persistence", "--strict-mcp-config", "--tools", ""] : [])
         }
         // La lecture seule se dit aussi quand une discussion reprend : sans cela, Codex garderait le droit d'écrire.
         l = ["exec", "--sandbox", tout ? "danger-full-access" : ecrit ? "workspace-write" : "read-only"] + d
-        l += option("resume", session); l += ["--json", "--skip-git-repo-check"]; l += option("-m", modele); l += option("-c", effort.map { "model_reasoning_effort=" + $0 }); return l + libres + ["-"]
+        l += option("resume", session); l += ["--json", "--skip-git-repo-check"]; if seule { l += ["--ephemeral"] + ["web_search=disabled", "features.shell_tool=false", "features.unified_exec=false"].flatMap { ["-c", $0] } }; l += option("-m", modele); l += option("-c", effort.map { "model_reasoning_effort=" + $0 }); return l + libres + ["-"]
     }
 
     /// Ce qu'une ligne de l'outil apprend.
