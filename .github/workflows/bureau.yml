@@ -14,6 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       mac_seul: { type: boolean, default: false, description: Fabriquer et essayer le Mac seulement }
+      machine: { type: string, default: macos-26-intel, description: 'Mac de GitHub : macos-26-intel (Intel) ou macos-26 (puce Apple, souvent plus long à obtenir)' }
       avance: { type: boolean, default: false, description: Publier en avant-première (sur main ou sur une branche) }
 concurrency: { group: "bureau-${{ github.ref == 'refs/heads/main' && 'main' || github.sha }}" }
 # Avant-première : « 7.3.0-avance.12 ». Seules les personnes qui ont choisi ce canal dans les paramètres la reçoivent.
@@ -136,8 +137,9 @@ jobs:
     # Il sort avec Windows et Linux, au même numéro (demande du propriétaire), sans compte Apple Developer : signature locale, donc la première ouverture se confirme dans Réglages Système, « Confidentialité et sécurité ».
     # Mac seulement, à la main : « Run workflow », case « Mac seulement ». Une avant-première n'a pas de fichier Mac.
     if: ${{ !inputs.avance && github.event_name != 'pull_request' }}
-    runs-on: macos-26
-    timeout-minutes: 80
+    # Un Mac Intel : GitHub n'a souvent aucun Mac à puce Apple de libre, et abandonne au bout de 15 minutes. L'application est fabriquée pour les deux sortes de Mac.
+    runs-on: ${{ inputs.machine || 'macos-26-intel' }}
+    timeout-minutes: 120
     defaults: { run: { working-directory: apple } }
     env:
       # Signature et notarisation Apple, si les secrets existent (bureau/SIGNATURE.md). Sans eux : signature locale, comme avant.
