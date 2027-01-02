@@ -1,7 +1,7 @@
 // Mode code de l'application de bureau : les fichiers et l'éditeur à droite, le terminal en bas, la discussion au milieu.
 // Ces panneaux vivent à côté de #app : ils ne sont pas refaits à chaque affichage, le texte en cours d'écriture ne bouge pas.
 import { autresFils, titreCite, tousGh } from './ensemble.js';
-import { L } from './langue.js';
+import { HM, L, REGION } from './langue.js';
 import * as accesB from './acces.js';
 import { aVoir } from './config.js';
 import { ic } from './images.js';
@@ -12,11 +12,12 @@ import { nuit } from './nuit.js';
 import { outilsWb } from './outils-wb.js';
 import { plusWb } from './plus-wb.js';
 import { effetsWb, iciMeme } from './effets-wb.js';
-import { finLimite, global, guides, sansCredit } from './regles-wb.js';
+import { causeCli, finLimite, global, guides, sansCredit } from './regles-wb.js';
 import { THEMES } from './themes.js';
 import { cotes, differences, reunir, sansEspaces } from './depot.js';
 import { TOUS, commande, de, ecrit, prise, touches } from './raccourcis.js';
 import { bord } from './tailles.js';
+import { visible } from './espace.js';
 import { aideEditeur } from './aide-editeur.js';
 import { relecture } from './relecture.js';
 import { designWb } from './design.js';
@@ -237,7 +238,7 @@ export function atelier(o, E) {
   function naviguer(t) {
     // Autre chose qu'une adresse : le moteur de recherche choisi (Paramètres, Navigateur).
     const u = adresse(t) || (t.trim() && !/^[a-z][\w+.-]*:/i.test(t.trim()) ? chercheWeb(t, regl().moteur) : ''); if (!u) return toast(L`Cette adresse n’est pas possible.`);
-    regl()[cleD()] = true; vueD = 'nav'; poser();
+    const neuf0 = !droit(); regl()[cleD()] = true; vueD = 'nav'; poser();
     if (web && webProfil !== profil()) { web.remove(); web = null; }   // autre profil : autres connexions, donc une autre page
     if (web) web.loadURL(u).catch(() => {});
     else {
@@ -246,7 +247,7 @@ export function atelier(o, E) {
       webPret = false; web.addEventListener('dom-ready', () => { webPret = true; M.pageWeb(web); G.page(); });
       web.addEventListener('did-fail-load', e => { if (e.isMainFrame && e.errorCode !== -3) toast(L`Cette page ne répond pas.`); });
     }
-    $('#atadr').value = u; $('#atadr').blur(); montrer();
+    $('#atadr').value = u; $('#atadr').blur(); montrer(); if (neuf0) draw(1);   // le panneau vient de s'ouvrir : la discussion prend sa nouvelle largeur
   }
 
   // ---------- L'application se voit pendant qu'elle se construit ----------
@@ -516,14 +517,21 @@ export function atelier(o, E) {
   // Claude Code et Codex de la personne : la réponse arrive morceau par morceau, par son numéro de marche.
   // `avance` : ce qu'un outil a dit avant que sa réponse soit attendue ici (un outil absent finit parfois avant). `etatsCli` : où en est chaque outil relié, revu à l'ouverture des paramètres.
   const clis = new Map(), avance = new Map(), etatsCli = {}, NOMS = { claude: 'Claude Code', codex: 'Codex' }, COMPTE = { claude: 'Claude', codex: 'ChatGPT' }; let dernierCli = 0;
-  const panneCli = (k, e = '') => { const n = NOMS[k], absent = /absent|not found|ENOENT|introuvable|n.est pas reconnu|not recognized/i.test(e), sorti = !absent && /log ?in|logged|auth|401|credential|api key/i.test(e);
-    if (absent || sorti) { etatsCli[k] = absent ? { absent: 1 } : { ok: false }; }
-    return e === 'regles' ? L`${n} n’a pas suivi les règles d’accès de Working Bob : je l’ai arrêté. Mettez-le à jour dans Paramètres, Fournisseurs, puis réessayez.`
-      : e === 'lent' ? L`${n} ne répond pas. Réessayez ; si cela dure, touchez « Reconnecter » dans Paramètres, Fournisseurs.`
-      : absent ? L`${n} n’est plus sur cet ordinateur, ou sa commande de lancement est fausse. Touchez « Reconnecter » dans Paramètres, Fournisseurs : Working Bob le retrouve, ou propose de le réinstaller.`
-      : sorti ? L`${n} n’est pas connecté à votre abonnement. Touchez « Reconnecter » dans Paramètres, Fournisseurs.`
-      : /limit|quota|429/i.test(e) ? L`Votre abonnement ${n} a atteint sa limite. Réessayez plus tard.`
+/** Pourquoi l'abonnement n'a pas répondu : d'où cela vient, et ce qu'il reste à faire. `c` : la cause dite par l'outil, sinon lue dans son message. */
+  const panneCli = (k, e = '', c = causeCli(e), fin = 0) => {
+    const n = NOMS[k], q = COMPTE[k]; c ||= causeCli(e); if (c === 'absent' || c === 'connexion') etatsCli[k] = c === 'absent' ? { absent: 1 } : { ok: false };
+    return c === 'regles' ? L`${n} n’a pas suivi les règles d’accès de Working Bob : je l’ai arrêté. Mettez-le à jour dans Paramètres, Fournisseurs, puis réessayez.`
+      : c === 'vieux' ? L`La version de ${n} installée ici est trop ancienne. Mettez-la à jour dans Paramètres, Fournisseurs : un bouton le fait.`
+      : c === 'lent' ? L`${n} ne répond pas. Réessayez ; si cela dure, touchez « Reconnecter » dans Paramètres, Fournisseurs.`
+      : c === 'absent' ? L`${n} n’est plus sur cet ordinateur, ou sa commande de lancement est fausse. Touchez « Reconnecter » dans Paramètres, Fournisseurs : Working Bob le retrouve, ou propose de le réinstaller.`
+      : c === 'connexion' ? L`${n} n’est pas connecté à votre abonnement. Touchez « Reconnecter » dans Paramètres, Fournisseurs.`
+      : c === 'limite' ? fin ? L`Votre abonnement ${q} a atteint sa limite. Elle repart ${quandFin(fin)}. En attendant, choisissez une autre IA.` : L`Votre abonnement ${q} a atteint sa limite. En attendant, choisissez une autre IA.`
+      : c === 'service' ? L`Les serveurs de ${q} ne répondent pas en ce moment. Réessayez dans quelques minutes, ou choisissez une autre IA.`
+      : c === 'reseau' ? L`La connexion avec ${q} a été coupée. Vérifiez Internet, puis réessayez.`
+      : c === 'plein' ? L`Cette discussion est trop longue pour ${q}. Ouvrez « Contexte » et touchez « Résumer », puis réessayez.`
+      : c === 'ia' ? L`Votre abonnement ${q} ne donne pas accès à cette IA. Choisissez-en une autre.`
       : L`${n} s’est arrêté : ${e || '?'}`; };
+  const quandFin = t => new Date(t).toLocaleString(REGION, t - Date.now() > 2e7 ? { weekday: 'long', hour: '2-digit', minute: '2-digit' } : HM());
   // Se connecter : trouver l'outil, l'installer s'il manque, ouvrir la page de son éditeur, puis l'ajouter à la liste des IA.
   let cliN = 0;
   const cmdCli = k => { const a = regl(), x = (a['cliargs' + k] || '').trim(); return (a['clicmd' + k] || (x ? k : '')) + (x ? ' ' + x : ''); }, ouCli = k => { const a = regl(); return [k, a['clicmd' + k] || '', a['clidir' + k] || '']; };
@@ -576,9 +584,9 @@ export function atelier(o, E) {
     } catch (e) { console.error(e.message); }
   }
   /** `acces` : le réglage « Accès de Bob » ; `direct` : il laisse écrire. `modif(d)` : une modification à garder pour relecture, rend ce que l'outil en saura. `mesure(u, d)` : les tokens comptés par l'outil, même pour une réponse arrêtée. */
-  async function cli(k, c, texte, { modele, effort, ultra, lecture, muet, acces, direct, images, ecrire, etape, plan, modif, mesure, signal }) {
+  async function cli(k, c, texte, { modele, effort, ultra, lecture, muet, acces, direct, images, ecrire, etape, plan, modif, mesure, signal, outils, executer, image, fichiers, attend, dit, suggere }) {
     const a = regl(); let n;
-    try { n = await pont('cli', k, c.gh?.local || null, { texte, plus: (c.gh?.plus || []).map(x => x.local).filter(Boolean), lecture, muet: !!muet, acces, direct: !!direct, images: images || [], sanscmd: !!a.sanslocal, session: c.cli?.[k] || '', modele: modele || a['climod' + k] || '', effort, ultra, cmd: cmdCli(k), dir: a['clidir' + k] || '' }); }
+    try { n = await pont('cli', k, c.gh?.local || null, { texte, dit, fil: c.id, outils, suggere: !!suggere, plus: (c.gh?.plus || []).map(x => x.local).filter(Boolean), lecture, muet: !!muet, acces, direct: !!direct, images: images || [], sanscmd: !!a.sanslocal, session: c.cli?.[k] || '', modele: modele || a['climod' + k] || '', effort, ultra, cmd: cmdCli(k), dir: a['clidir' + k] || '' }); }
     catch (e) { throw Object.assign(new Error('cli'), { dit: panneCli(k, e.message) }); }
     if (n === null) throw Object.assign(new Error('cli'), { dit: L`Sans votre accord, ${NOMS[k]} ne peut pas répondre.`, refus: 1 });
     return new Promise((ok, non) => {
@@ -590,13 +598,18 @@ export function atelier(o, E) {
         if (d.t) { t += d.t; ecrire(t); }
         d.o?.forEach(x => etape(...x)); d.pl?.forEach(x => plan?.(x));
         if (d.ch) return void Promise.resolve().then(() => modif(d.ch)).catch(e => { if (!e.pourIa) console.error(e); return e.pourIa || 'Working Bob could not record this change. Nothing was changed.'; }).then(r => pont('cliavis', n, d.ch.m, String(r))).catch(() => {});
+        if (d.esp) c.esp = d.esp;
+        // Un outil de Working Bob demandé par Claude Code ou Codex : il s'exécute ici, et sa réponse repart.
+        if (d.ou) return void Promise.resolve().then(() => executer(d.ou.nom, d.ou.e)).catch(e => ({ t: String(e.message || e), rate: 1 })).then(r => pont('clioutil', n, d.ou.m, r)).catch(() => {});
+        if (d.im) image?.(d.im);
+        if (d.re) attend?.(d.re.c === 'service' ? L`${COMPTE[k]} est très demandé : nouvel essai en cours…` : L`${COMPTE[k]} se reconnecte…`);
         if (d.lim) noteLimite('cli-' + k, d.lim);
         if (d.fin === undefined) return;
         clis.delete(n); signal?.removeEventListener('abort', arret);
         if (d.s) (c.cli ||= {})[k] = d.s;
-        if (d.u) mesure?.(d.u, d);
+        if (d.u) mesure?.(d.u, d); if (d.fichiers) fichiers?.({ e: d.esp, l: d.fichiers });
         if (signal?.aborted) return non(Object.assign(new Error('arret'), { name: 'AbortError' }));
-        if (d.e || !t.trim() && !d.r) return non(Object.assign(new Error('cli'), { dit: panneCli(k, d.e), brut: d.e || '', limite: /limit|quota|429/i.test(d.e || ''), fin: noteLimite('cli-' + k, finLimite(d.e)) || limites()['cli-' + k] || 0 }));
+        if (d.e || !t.trim() && !d.r) return non(Object.assign(new Error('cli'), { dit: panneCli(k, d.e, d.cause, noteLimite('cli-' + k, finLimite(d.e)) || limites()['cli-' + k] || 0), brut: d.e || '', limite: (d.cause || causeCli(d.e)) === 'limite', fin: limites()['cli-' + k] || 0 }));
         delete etatsCli[k]; ok({ t: t.trim() || d.r, m: d.m, ctx: d.ctx });
       };
       dernierCli = Math.max(dernierCli, n); clis.set(n, recu); const tot = avance.get(n) || []; avance.delete(n); tot.forEach(recu);
@@ -606,7 +619,7 @@ export function atelier(o, E) {
   let rec = null;
   const recents = async () => { if (!PONT) return void (rec = []); try { rec = await pont('recents'); } catch (e) { rec = []; console.error(e); } if ((E.S.v === 'home' || E.S.v === 'rg')) draw(1); };
   if (PONT) {
-    thanksbobBureau.suivre(d => { if (d.carte) return void o.carte(d.carte); if (d.ferme) return void vider().catch(() => {}).then(() => pont('range', !reste(proj))).catch(() => {}); if (d.gh) return o.X.ghattend(d.gh); if (d.cn) return pageCli(d.cn); if (d.tunnel) return M.recevoir(d); if (d.portail) return P.invite(d); if (d.quitter) return toast(d.quitter === 'long' ? L`Gardez les touches enfoncées pour quitter.` : L`Appuyez encore une fois pour quitter.`); if ('capture' in d) return recue(d.capture); if (d.terminal) return duTerminal(); if (d.y) return recevoirY(d); if (d.q) { const f = clis.get(d.q); if (f) f(d); else if (d.q > dernierCli) (avance.get(d.q) || avance.set(d.q, []).get(d.q)).push(d); return; } const m = lignesT.find(x => x.n === d.n); if (!m) return tot.push(d); recevoir(m, d); });
+    thanksbobBureau.suivre(d => { if (d.carte) return void o.carte(d.carte); if (d.ferme) return void vider().catch(() => {}).then(() => pont('range', !reste(proj))).catch(() => {}); if (d.gh) return o.X.ghattend(d.gh); if (d.cn) return pageCli(d.cn); if (d.lims) return o.limsVues(d.lims); if (d.sug) return o.suiteCli(d.sug); if (d.tunnel) return M.recevoir(d); if (d.portail) return P.invite(d); if (d.quitter) return toast(d.quitter === 'long' ? L`Gardez les touches enfoncées pour quitter.` : L`Appuyez encore une fois pour quitter.`); if ('capture' in d) return recue(d.capture); if (d.terminal) return duTerminal(); if (d.y) return recevoirY(d); if (d.q) { const f = clis.get(d.q); if (f) f(d); else if (d.q > dernierCli) (avance.get(d.q) || avance.set(d.q, []).get(d.q)).push(d); return; } const m = lignesT.find(x => x.n === d.n); if (!m) return tot.push(d); recevoir(m, d); });
   }
   /** Une capture prise depuis une autre application. */
   async function recue(x) {
@@ -774,6 +787,8 @@ export function atelier(o, E) {
       return `<div class="wba"><div class="wbd">${PONT ? `<button class="btn alt" data-a="atdossier">${ic('projet')}${L`Ouvrir un dossier`}</button>` : ''}<button class="btn alt" data-a="projetsgh">${ic('code')}${L`Dépôt GitHub`}</button>${PONT && rec?.length ? `<button class="btn alt" data-a="nuitneuf">${ic('horloge')}${L`Confier pour la nuit`}</button>` : ''}${aVoir(regl().visite) ? `<button class="btn alt" data-a="${aVoir(regl().visite)}">${ic('etoiles')}${regl().visite ? L`Voir les nouveautés` : L`Visite guidée`}</button>` : ''}</div>${PONT ? N.accueil() : ''}${PONT && !o.mod() ? `<h2>${L`IA pour coder`}</h2><div class="wbi">${f()}<button data-a="besoin">${ic('cube')}<span><b>${L`Installer Bob`}</b><em>${L`Gratuit, sur cet appareil`}</em></span></button></div>` : ''}</div>`;
     },
     relit, ctx, cmdCli, apres: aide.apres, faire: a => FAIRE[a]?.(), vu, vif, montrer, vider, libre, copieSeule, ouvertIci: id => vu() && !!id && proj?.id === id, lancer: (x, b, autre, fil, signal, niveau) => b && regl().sanslocal ? Promise.reject(new Error('Commands are turned off on this computer. Do not ask again.')) : lancer(x, b, autre, fil, signal, niveau), rafraichir, saisie, actions, fichiers() { regl().d = true; vueD = 'fichiers'; montrer(); }, taille: () => peindre(), niveau: (id, c) => accesDe(id, c), accorde, direct: (id, c) => (id ? accesDe(id, c) : accesIci()) !== 'demande', regl, lieux,
+    /** Un fichier de la discussion, montré à côté d'elle ; celui que Working Bob ne sait pas montrer s'ouvre avec l'application de l'ordinateur, sur un geste de la personne seulement. */
+    async montrer0(id, p, fil, geste) { if (fil && (E.S.conv !== fil || E.S.v !== 'chat')) return; if (visible(p)) return naviguer(await pont('voir', id, p)); if (geste) await pont('ouvrirfichier', id, p); },
     chercher: (q, id) => pont('chercher', id || proj.id, q),
     /** Un nom de fichier cité par Bob : son chemin dans le projet ouvert, s'il n'y en a qu'un. */
     fichierDe(p) { if (!vu() || !proj?.l) return ''; const q = p.replace(/^\.?\//, ''), l = proj.l.filter(x => x.p === q || x.p.endsWith('/' + q)); const e = l.find(x => x.p === q) || (l.length === 1 ? l[0] : null); return e && !secret(e.p) ? e.p : ''; }, large: () => la() && droit() && innerWidth < 1400,

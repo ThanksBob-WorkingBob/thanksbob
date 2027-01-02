@@ -1,0 +1,5 @@
+// La réponse proposée : ce que la personne écrirait sans doute ensuite (demande du propriétaire, comme sur Claude). Le même texte est demandé dans bureau/codex-serveur.js.
+/** Ce qu'on demande à l'IA. Écrit en anglais : c'est un texte pour elle. */
+export const demandeSuite = (question, reponse) => `Here is the end of a discussion between a person and an assistant.\n\nPerson:\n<<<\n${String(question).slice(-1500)}\n>>>\n\nAssistant:\n<<<\n${String(reponse).slice(-4000)}\n>>>\n\nWrite the short message the person would most likely send next, in the person's language and style, 12 words at most. If the assistant asked a question, answer it the most natural way. If nothing is obvious, answer exactly NONE. Answer with the message only, no quotes.`;
+/** La réponse proposée, nettoyée : une ligne courte, ou rien. */
+export const nette = t => { const x = String(t ?? '').trim().replace(/^["«“'\s]+|["»”'\s]+$/g, ''); return !x || /^none\b/i.test(x) || /[\n\r]/.test(x) || x.length > 140 ? '' : x; };

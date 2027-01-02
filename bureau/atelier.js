@@ -28,7 +28,11 @@ const MAX = 2e6, win = process.platform === 'win32';
 const empreinte = t => createHash('sha256').update(t).digest('hex');
 const taille = (v, d) => Number.isInteger(v) && v > 1 && v < 1000 ? v : d;
 import { juger, lanceur } from './risque.js';
-import { OUTILS, TYPES_IMAGE, args as argsCli, imagesSures, commandeSecrete, connecte, demandeClaude, fichierDe, gitMontre, lieux, lireClaude, lireCodex, modelesCodex, mots, pageDe, reglagesClaude, reponseClaude, sansSecrets, secret } from './cli.js';
+import { OUTILS, args as argsCli, imagesSures, commandeSecrete, connecte, demandeClaude, fichierDe, GLOBES, gitMontre, lieux, lireClaude, modelesCodex, mots, pageDe, reglagesClaude, reponseClaude, sansSecrets, secret } from './cli.js';
+import { ARGS_CODEX, FAITS, appliquerDiff, causeCodex, pilote, recente, terminalNu } from './codex-serveur.js';
+import { passerelle } from './passerelle.js';
+import { changes, espaces } from './espace.js';
+import { OU_EN_EST, limitesClaude, limitesCodex } from './usage.js';
 const refus = m => { throw new Error(m); };
 
 const LISTE = () => join(app.getPath('userData'), 'dossiers.json');
@@ -101,17 +105,18 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
   /** Ce que la carte ajoute à une commande de l'IA : pourquoi elle est demandée et, sauf pour ce qui efface, la case qui la retient pour ce dépôt. */
   const surCarte = (j, id) => ({ pourquoi: POURQUOI(j.r), ...id && j.r !== 'efface' ? { checkboxLabel: L`Toujours autoriser cette commande dans ce dépôt` } : {} });
   const marches = new Map(), sures = new Set(), serveurs = new Map();
+  const passage = passerelle(), outilsCli = new Map(), traine = new Map();   // les outils de Working Bob servis aux abonnements ; les outils qui finissent derrière une réponse déjà rendue, par discussion
   const avisCli = new Map();   // les demandes d'accord des outils d'abonnement en cours, par numéro de marche
   const ttys = new Map();   // vrais terminaux, ouverts et tapés par la personne seulement : l'IA n'a aucun moyen d'y écrire
   let n = 0;
   const tuer = k => { const p = marches.get(k); if (!p) return; if (win) execFile('taskkill', ['/pid', String(p.pid), '/T', '/F'], { windowsHide: true }, () => {}); else try { process.kill(-p.pid, 'SIGTERM'); setTimeout(() => { try { if (marches.has(k)) process.kill(-p.pid, 'SIGKILL'); } catch {} }, 2000).unref(); } catch {} };
   // Les outils en ligne de commande passent par le terminal de la personne : c'est là que se trouvent son PATH et sa connexion.
-  const procCli = (o, cmd, dir, a, cwd) => {
+  const procCli = (o, cmd, dir, a, cwd, enPlus = {}) => {
     const u = OUTILS[o]; if (!u) refus('commande');
     const [prog, ...plus] = mots(typeof cmd === 'string' && cmd.trim() ? cmd.slice(0, 500) : u.cmd); if (!prog || /[\0-\x1f]/.test(prog + plus.join(''))) refus('commande');
     const env = { ...process.env, FORCE_COLOR: '0', NO_COLOR: '1' }; delete env.ELECTRON_RUN_AS_NODE;
     if (typeof dir === 'string' && dir.trim()) { const d = resolve(dir.trim().replace(/^~(?=$|[\\/])/, homedir())); if (!existsSync(d)) refus('absent'); env[u.dossier] = d; }
-    Object.assign(env, varsCli()[o]);
+    Object.assign(env, varsCli()[o], enPlus);
     const tout = [prog, ...plus, ...a];
     // Les dossiers habituels passent après ceux de la personne : ils ne servent que si elle n'a rien d'autre.
     const nvm = win ? [] : (() => { try { const d = join(homedir(), '.nvm/versions/node'); return readdirSync(d).sort((x, y) => y.localeCompare(x, 'en', { numeric: true })).map(x => join(d, x, 'bin')); } catch { return []; } })(), plusLoin = [...lieux(homedir(), process.env, win), ...nvm].join(win ? ';' : ':');
@@ -146,6 +151,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
 
   const numero = c => Object.keys(dossiers()).find(k => connus[k].c === c) || '';
   /** `de` : le projet dont cette copie de travail vient, quand Working Bob l'a créée. */
+  const inscrireEspace = (c, fil) => { const id = numero(c) || randomUUID(); if (!connus[id]) { connus[id] = { c, git: false, le: Date.now(), esp: fil }; noter(); } return id; };
   const inscrire = (c, de) => { const id = numero(c) || randomUUID(), av = connus[id]; connus[id] = { c, git: true, le: Date.now(), ...de || av?.de ? { de: de || av.de } : {} }; noter(); return id; };
   /** Un dossier devient un projet. S'il utilise Git, la personne dit d'abord si elle lui fait confiance. */
   const accepter = async c => {
@@ -181,6 +187,9 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
 
   const F = {
     ...vscode({ oui, L }),
+    ...espaces({ ou: () => app.getPath('userData'), inscrire: inscrireEspace, racine, place, jeter: d => shell.trashItem(d), telechargements: () => app.getPath('downloads'),
+      choisirFichier: async defaultPath => { const c = await dialog.showSaveDialog(...fenetre() ? [fenetre()] : [], { title: L`Enregistrer sous`, defaultPath }); return c.canceled ? '' : c.filePath || ''; },
+      choisirDossier: async () => { const c = await dialog.showOpenDialog(...fenetre() ? [fenetre()] : [], { properties: ['openDirectory', 'createDirectory'], title: L`Enregistrer dans un dossier` }); return c.canceled ? '' : c.filePaths[0] || ''; } }),
     ...documentation({ ou: () => app.getPath('userData'), aller: u => session.fromPartition('documentation').fetch(u, { credentials: 'omit', redirect: 'follow', signal: AbortSignal.timeout(20000) }) }),
     ...skills({ ou: () => app.getPath('userData'), maison: homedir, jeter: d => shell.trashItem(d), montrer: async d => { await shell.openPath(d); },
       choisir: async k => { const c = await dialog.showOpenDialog(...fenetre() ? [fenetre()] : [], k === 'zip' ? { properties: ['openFile'], title: L`Importer un ZIP`, filters: [{ name: 'ZIP', extensions: ['zip', 'skill'] }] } : { properties: ['openDirectory'], title: L`Importer un dossier` }); return c.canceled ? '' : c.filePaths[0] || ''; } }),
@@ -252,7 +261,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
       if (n.git && siens.length) await git(n.c, ['worktree', 'repair', '--', ...siens.filter(x => existsSync(x.c)).map(x => x.c)]).catch(e => console.error(e.message));
       return { id, nom: d.nom };
     },
-    async recents() { return Object.entries(dossiers()).filter(([, d]) => existsSync(d.c)).sort((a, b) => b[1].le - a[1].le).slice(0, 12).map(([id, d]) => ({ id, nom: basename(d.c), ou: dirname(d.c).replace(homedir(), '~') })); },
+    async recents() { return Object.entries(dossiers()).filter(([, d]) => !d.esp && existsSync(d.c)).sort((a, b) => b[1].le - a[1].le).slice(0, 12).map(([id, d]) => ({ id, nom: basename(d.c), ou: dirname(d.c).replace(homedir(), '~') })); },
     /** Le navigateur du panneau de droite a ses propres données (principal.js) : celles de l'application ne sont pas touchées. */
     /** L'ordinateur reste éveillé tant que Bob travaille (Paramètres, Maintenance). L'écran peut s'éteindre. */
     async eveil(v) {
@@ -395,7 +404,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
     /** « Accès complet » : l'IA fait tout sans demander. Rare et lourd : la question est posée par l'ordinateur, une fois. */
     async accescomplet() {
       if (accords.permis('complet')) return true;
-      const x = await demander({ type: 'warning', defaultId: 1, message: L`Donner l’accès complet à Bob ?`, detail: L`L’IA lancera toutes ses commandes et modifiera les fichiers sans rien demander, même hors du dépôt. Une erreur peut effacer des fichiers que « revenir en arrière » ne rend pas. Les fichiers de clés et de mots de passe restent refusés aux IA qui passent par Working Bob ; Codex suit ses propres réglages.`, buttons: [L`Donner l’accès complet`, L`Annuler`] });
+      const x = await demander({ type: 'warning', defaultId: 1, message: L`Donner l’accès complet à Bob ?`, detail: L`L’IA lancera toutes ses commandes et modifiera les fichiers sans rien demander, même hors du dépôt. Une erreur peut effacer des fichiers que « revenir en arrière » ne rend pas. Les fichiers de clés et de mots de passe restent refusés.`, buttons: [L`Donner l’accès complet`, L`Annuler`] });
       if (x.response !== 0) return false; accords.donner('complet'); return true;
     },
     /** Les commandes toujours autorisées : [dossier, commande]. */
@@ -449,29 +458,36 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
     async cli(o, id, q = {}) { const pris = Promise.all([id, ...Array.isArray(q.plus) ? q.plus : []].map(x => F.pointfini(x))); if (o !== 'claude') await pris;   // Claude demande avant d'agir : il attend à ce moment-là (plus bas)
       const u = OUTILS[o]; if (!u || typeof q.texte !== 'string' || !q.texte.trim() || q.texte.length > 400000) refus('commande');
       if (marches.size >= 14) refus('trop');
-      const r = id ? await racine(id) : join(app.getPath('userData'), 'sans-projet'); if (!id) await mkdir(r, { recursive: true });
-      const claude = o === 'claude', acces = q.lecture ? 'demande' : niveau(q.acces), direct = !!id && !q.lecture && !!q.direct, plusIds = (Array.isArray(q.plus) ? q.plus : []).slice(0, 6);
+      // Sans dépôt, la discussion a son dossier à elle : l'outil y écrit librement, et ses fichiers s'ouvrent dans l'application (espace.js).
+      const esp = !id && !q.lecture && q.fil !== undefined ? await F.espace(q.fil) : '', r = id || esp ? await racine(id || esp) : join(app.getPath('userData'), 'sans-projet'); if (!id && !esp) await mkdir(r, { recursive: true });
+      const claude = o === 'claude', acces = q.lecture ? 'demande' : niveau(q.acces), direct = !q.lecture && (!!esp || !!id && !!q.direct), plusIds = (Array.isArray(q.plus) ? q.plus : []).slice(0, 6);
+      if (!await accords.demande('cli-' + o, L`Laisser ${u.n} travailler avec votre abonnement ?`, L`Working Bob lance ${u.n}, installé sur cet ordinateur. Il lit le dépôt ouvert, sauf les fichiers de clés et de mots de passe. Il modifie les fichiers et lance des commandes selon le réglage « Accès de Bob ». Vos messages partent chez son éditeur.`, L`Autoriser`)) return null;
       // Les règles d'accès partent dans un fichier : des guillemets ne passeraient pas dans la ligne de commande de Windows.
       const reglages = claude ? join(app.getPath('userData'), q.ultra ? 'cli-ultracode.json' : 'cli-regles.json') : ''; if (reglages) await writeFile(reglages, JSON.stringify(reglagesClaude({ ultra: !!q.ultra })));
-      const autres = await Promise.all(plusIds.map(x => racine(x)));
-      // Les images jointes : Claude Code les reçoit dans la demande ; Codex les lit dans des fichiers hors du dépôt, effacés à la fin.
-      const imgs = imagesSures(q.images), dossierIm = join(app.getPath('userData').includes(',') ? tmpdir() : app.getPath('userData'), 'cli-images'), fichiersIm = claude ? [] : imgs.map((x, i) => join(dossierIm, `${Date.now()}-${i}${TYPES_IMAGE[x.type]}`));
-      const a = argsCli(o, { plus: autres, session: q.session, modele: q.modele, effort: q.effort, ecrit: direct, tout: direct && acces === 'complet', reglages, ultra: claude && !!q.ultra, images: fichiersIm });
-      if (!await accords.demande('cli-' + o, L`Laisser ${u.n} travailler avec votre abonnement ?`, claude ? L`Working Bob lance ${u.n}, installé sur cet ordinateur. Il lit le dépôt ouvert, sauf les fichiers de clés et de mots de passe. Il modifie les fichiers et lance des commandes selon le réglage « Accès de Bob ». Vos messages partent chez son éditeur.` : L`Working Bob lance ${u.n}, installé sur cet ordinateur. Il lit le dépôt ouvert et y lance des commandes selon ses propres réglages, sans passer par Working Bob. Il n’y écrit pas quand l’accès de Bob est sur « Demander ». Vos messages partent chez son éditeur.`, L`Autoriser`)) return null;
-      // Codex n'a ni canal d'accord ni interdiction de fichiers que Working Bob sache imposer : dans un dépôt qui contient des fichiers secrets, la personne le sait avant la première demande, et choisit.
-      if (!claude) for (const d of [id, ...plusIds].filter(Boolean)) {
-        if (sures.has('codex-secrets\0' + d)) continue;
-        const rd = await racine(d), vus = (await git(rd, ['ls-files', '-z', '-co', '--directory', '--no-empty-directory']).then(s => String(s).split('\0'), () => readdir(rd).catch(() => []))).filter(f => f && !f.endsWith('/') && secret(f));
-        if (vus.length && (await demander({ type: 'warning', message: L`${u.n} peut lire les fichiers de clés et de mots de passe de « ${basename(rd)} ».`, detail: L`Working Bob ne peut pas les lui interdire : ${u.n} lit les fichiers et lance des commandes selon ses propres réglages, sans vous demander. Fichiers concernés : ${vus.slice(0, 5).join(', ')}${vus.length > 5 ? '…' : ''}. Pour qu’aucune IA ne les voie, choisissez Claude ou une IA à clé.`, buttons: [L`Continuer`, L`Annuler`], defaultId: 1 })).response !== 0) return null;
-        sures.add('codex-secrets\0' + d);
+      const autres = await Promise.all(plusIds.map(x => racine(x))), imgs = imagesSures(q.images), avant = esp ? (await F.liste(esp)).l : null;
+      // Les outils de Working Bob : l'appel part à la page, qui agit comme pour une IA à clé et répond par `clioutil`.
+      const outils = new Map(); let nOutil = 0;
+      const pontIa = Array.isArray(q.outils) && q.outils.length ? await passage.ouvre(q.outils, (nom, e) => new Promise(ok => { const m = ++nOutil; outils.set(m, ok); dire({ q: k, ou: { m, nom, e } }); })).catch(e => { console.error(e.message); return null; }) : null;
+      const faits = FAITS({ seul: !id, pont: !!pontIa && q.outils.some(x => x.nom === 'montrer'), codex: !claude }), fichiersCli = [], range = async (nom, t) => { const f = join(app.getPath('userData'), nom); await writeFile(f, t, { mode: 0o600 }); return f; };
+      const k = ++n, enPlus = pontIa ? { NO_PROXY: [process.env.NO_PROXY || process.env.no_proxy, '127.0.0.1'].filter(Boolean).join(',') } : {}; if (enPlus.NO_PROXY) enPlus.no_proxy = enPlus.NO_PROXY;
+      let a;
+      if (claude) {
+        const mcp = pontIa ? await range(`cli-pont-${process.pid}-${k}.json`, JSON.stringify({ mcpServers: { bob: { type: 'http', url: pontIa.url, headers: { Authorization: 'Bearer ' + pontIa.jeton }, alwaysLoad: true } } })) : ''; if (mcp) fichiersCli.push(mcp);
+        // Publier une page chez l'éditeur demandait son compte à qui voulait la voir : ce que Claude crée s'ouvre dans Working Bob.
+        Object.assign(enPlus, { CLAUDE_CODE_DISABLE_ARTIFACT: '1', ...pontIa ? { MCP_TOOL_TIMEOUT: '86400000' } : {} });
+        a = argsCli('claude', { plus: autres, session: q.session, modele: q.modele, effort: q.effort, reglages, ultra: !!q.ultra, pont: mcp, faits: await range(id ? 'cli-faits.txt' : 'cli-faits-seul.txt', faits), suggere: !!q.suggere });
+      } else {
+        // rg lit ses réglages dans un fichier : il y trouve les fichiers de clés à sauter, après ceux de la personne.
+        const siens = process.env.RIPGREP_CONFIG_PATH ? await readFile(process.env.RIPGREP_CONFIG_PATH, 'utf8').catch(() => '') : ''; enPlus.RIPGREP_CONFIG_PATH = await range('cli-rg.txt', siens + '\n' + GLOBES.map(g => `--glob=!${g}`).join('\n') + '\n'); a = ARGS_CODEX;
       }
-      // Une image restée après une fermeture brutale s'en va au lancement suivant.
-      if (!claude) for (const f of await readdir(dossierIm).catch(() => [])) { const s = await stat(join(dossierIm, f)).catch(() => null); if (s && Date.now() - s.mtimeMs > 3600000) await rm(join(dossierIm, f), { force: true }).catch(() => {}); }
-      if (fichiersIm.length) { await mkdir(dossierIm, { recursive: true }); await Promise.all(fichiersIm.map((f, i) => writeFile(f, Buffer.from(imgs[i].data, 'base64'), { mode: 0o600 }))); }
-      const k = ++n, p = procCli(o, q.cmd, q.dir, a, r), lire = claude ? lireClaude : lireCodex;
-      marches.set(k, p);
-      let reste = '', err = '', clos = false, s = q.session || '', dernier = '', fini = null, vivant = false, lent = false, modele = '', ia = '', plein = 0, cour = null, nq = 0, file = Promise.resolve();
-      const somme = { i: 0, c: 0, w: 0, o: 0 }, coupe = new AbortController(), attentes = new Map(), passes = new Set(), libres = {}, vus = new Map();
+      // Un outil qui finissait de proposer la réponse suivante laisse la place.
+      const vieux = q.session && traine.get(q.session); if (vieux) { traine.delete(q.session); stopper(vieux); }
+      const tete = autres.length ? `[Other repository folders open in this discussion, which you can also read${q.lecture ? '' : ' and change'}: ${autres.join(' ; ')}]\n\n` : '';
+      const p = procCli(o, q.cmd, q.dir, a, r, enPlus), codex = claude ? null : pilote({ ecrire: x => ecrire(JSON.stringify(x)), q: { dossier: r, session: q.session, texte: tete + q.texte, dit: q.dit, images: imgs, modele: q.modele, effort: q.effort, web: q.muet || !direct && acces === 'demande' ? 'cached' : 'live', faits, pont: pontIa, suggere: !!q.suggere } });
+      const lire = claude ? lireClaude : l => codex.lire(l), repondre = (x, r) => claude ? ecrire(reponseClaude(x.id, r)) : codex.repondre(x, r);
+      marches.set(k, p); if (esp) dire({ q: k, esp });
+      let reste = '', err = '', clos = false, s = q.session || '', dernier = '', fini = null, vivant = false, lent = false, modele = '', ia = '', plein = 0, fen = 0, cour = null, nq = 0, file = Promise.resolve();
+      const somme = { i: 0, c: 0, w: 0, o: 0 }, coupe = new AbortController(), attentes = new Map(), passes = new Set(), libres = {}, vus = new Map(); let file2 = Promise.resolve();
       const ecrire = t => { try { if (p.stdin.writable) p.stdin.write(t + '\n'); } catch {} };
       const dans = f => { const x = resolve(r, f); for (const [i, d] of [r, ...autres].entries()) { const y = relative(d, x); if (y && !y.startsWith('..') && !isAbsolute(y)) return { i, p: y.split(sep).join('/') }; } return null; };
       const non = message => ({ behavior: 'deny', message }), oui = e => ({ behavior: 'allow', updatedInput: e }), SECRET = 'This file may hold keys or passwords: Working Bob shows it to no AI and lets none change it.';
@@ -485,7 +501,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
       const sous = (d, x) => { const y = relative(d, x); return !y.startsWith('..') && !isAbsolute(y); }, chezClaude = join(homedir(), '.claude');
       const libre = x => [r, ...autres].some(d => sous(d, x)) || ['skills', 'plugins', 'plans'].some(n => sous(join(chezClaude, n), x)) || sous(join(chezClaude, 'projects'), x) && /[\\/]tool-results[\\/]/.test(x);
       let horsLu = false;
-      const avis = async ({ outil, e }) => {
+      const avis = async ({ outil, e, ou = '' }) => {
         const f = String(fichierDe(e) || '');
         if (/^(Read|Grep|Glob|NotebookRead|LS)$/.test(outil)) {
           if (secret(f) || outil === 'Grep' && secret(e.glob)) return non(SECRET);
@@ -495,9 +511,23 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
           if (acces !== 'complet') { if (q.muet) return non(MUET); if (!await accord('\0lire\0' + v, { message: L`${u.n} veut lire hors du dépôt.`, detail: v, buttons: [L`Autoriser`, L`Annuler`] })) return non('The person refused this read outside the repository.'); }
           horsLu = true; return oui(e);
         }
-        if (/^(Edit|Write|MultiEdit|NotebookEdit)$/.test(outil)) {
+        // Codex change plusieurs fichiers d'un coup : chacun se juge comme une écriture de Claude Code. Un seul refusé, et rien ne s'écrit.
+        if (outil === 'Patch') {
+          const l = [];
+          for (const c of (Array.isArray(e.changes) ? e.changes : []).slice(0, 200)) {
+            if (c.type === 'add') { l.push(['Write', { file_path: c.path, content: c.diff }]); continue; }
+            if (c.type === 'delete') { l.push(['Delete', { file_path: c.path }]); continue; }
+            const base = direct ? '' : decoder(await readFile(c.path).catch(() => Buffer.alloc(0))).h ?? null, h = direct ? '' : base === null ? null : appliquerDiff(base, c.diff);
+            if (h === null) return non(`The change to ${c.path} could not be read. Nothing was changed: write the whole file instead.`);
+            if (c.vers) l.push(['Delete', { file_path: c.path }], ['Write', { file_path: c.vers, content: h }]); else l.push(['Fusion', { file_path: c.path, content: h, base }]);
+          }
+          if (!l.length) return non('This change could not be read. Nothing was changed.');
+          const dits = []; for (const [x, y] of l) { const v = await avis({ outil: x, e: y }); if (v.behavior === 'allow') continue; if (direct) return v; dits.push((l.length > 1 ? y.file_path + ': ' : '') + v.message); }
+          return dits.length ? non(dits.join('\n')) : oui(e);
+        }
+        if (/^(Edit|Write|MultiEdit|NotebookEdit|Delete|Fusion)$/.test(outil)) {
           const c = f && dans(f);
-          if (!id || q.lecture) return non('Read-only request: nothing can be changed now.');
+          if (!id && !esp || q.lecture) return non('Read-only request: nothing can be changed now.');
           if (!c || /(^|\/)\.git(\/|$)/i.test(c.p)) return non('Working Bob only lets you change files inside the open repository.');
           if (secret(c.p)) return non(SECRET);
           // Un fichier qui lance des commandes tout seul (hooks, réglages d'un outil d'IA, actions) : l'écrire se demande, même quand les fichiers s'écrivent sans demander.
@@ -511,51 +541,70 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
           if (q.sanscmd) return non('Commands are turned off on this computer.');
           if (!cmd.trim() || cmd.length > 10000 || /[\0-\x08\x0b-\x1f\u202a-\u202e\u2066-\u2069]/.test(cmd)) return non('This command is not possible.');
           const s = await montreSecret(cmd, id && r); if (s) return non(s);
-          const sure = sansSecrets(cmd), j = juger(cmd, { racines: [r, ...autres], dial: outil === 'PowerShell' ? 'ps' : 'sh' }), va = () => oui({ ...e, command: sure });
+          // Codex peut écrire ensuite dans un terminal déjà ouvert, sans rien demander : un terminal nu lui donnerait tout.
+          if (!claude && terminalNu(cmd)) return non('An interactive shell is not available here: run each command on its own.');
+          // Il ne laisse pas compléter sa commande : on lui dit comment la refaire.
+          const sure = sansSecrets(cmd, "'", !claude), ailleurs = !claude && ou && relative(r, ou) ? ou : ''; if (!claude && sure !== cmd) return non('This search could print files of keys. Run it this way instead: ' + sure);
+          const j = juger(ailleurs ? `cd '${ailleurs.replace(/'/g, "'\\''")}' && ${cmd}` : cmd, { racines: [r, ...autres], dial: outil === 'PowerShell' ? 'ps' : 'sh' }), va = () => oui({ ...e, command: sure });
           if (passe(acces, j)) return va(); if (q.muet) return non(MUET);
           const d = id ? await souche(r) : ''; if (id && accords.toujours(d).includes(cmd)) return va();
           const v = await accord((id || '') + '\0' + cmd, { ...surCarte(j, id), message: id ? L`${u.n} veut lancer cette commande dans « ${basename(r)} ».` : L`${u.n} veut lancer cette commande.`, detail: cmd, ...sure === cmd ? {} : { reel: sure }, buttons: [L`Lancer`, L`Annuler`] });
           if (v === 'toujours' && id && j.r !== 'efface') accords.autoriser(d, cmd);
           return v ? va() : non('The person refused this command.');
         }
-        if (/^(AskUserQuestion|ExitPlanMode|EnterPlanMode|EnterWorktree|ExitWorktree)$/.test(outil)) return non('Not available in Working Bob.');
+        // Les outils de Working Bob demandent eux-mêmes, dans la page, ce qu'il faut demander.
+        if (pontIa && /^mcp__bob__/.test(outil)) return oui(e);
+        if (/^(AskUserQuestion|ExitPlanMode|EnterPlanMode|EnterWorktree|ExitWorktree|Artifact)$/.test(outil)) return non('Not available in Working Bob.');
         // Ces outils ne font rien par eux-mêmes : ce qu'un skill ou une sous-IA veut lancer ou écrire revient ici, et se juge à ce moment-là.
         if (/^(Skill|ToolSearch|TaskOutput|TaskStop|BashOutput|KillShell|TodoWrite|TaskCreate|TaskUpdate|TaskList|TaskGet)$/.test(outil)) return oui(e);
         if (q.muet) return non(MUET);
         await pris; if (acces === 'complet' || /^(Agent|Task)$/.test(outil) || acces === 'auto' && !horsLu && /^(WebSearch|WebFetch)$/.test(outil)) return oui(e);   // après une lecture hors du dépôt, ce qui part sur Internet se demande
         return await accord('\0' + outil + '\0' + JSON.stringify(e).slice(0, 2000), { message: L`${u.n} veut utiliser « ${outil} ».`, detail: JSON.stringify(e, null, 1).slice(0, 1500), buttons: [L`Autoriser`, L`Annuler`], checkboxLabel: L`Ne plus demander pour « ${outil} », jusqu’à la fermeture de Working Bob` }, '\0outil\0' + o + '\0' + outil) ? oui(e) : non('The person refused.');
       };
+      /** Après la réponse : la suite proposée, et les limites de l'abonnement. */
+      const apres = l => { const d = l.trim() && lire(l, ia); if (!d) return; if (d.perm) return repondre(d.perm, non('The answer is over.')); if (d.lims) { const x = limitesCodex({ rateLimits: d.lims }); if (x) dire({ lims: { k: o, x } }); } if (d.ou) { const x = limitesClaude(d.ou); if (x) dire({ lims: { k: o, x } }); } if ('sug' in d && !p.sug) { p.sug = 1; if (d.sug) dire({ sug: { s, t: d.sug } }); if (claude) p.stdin.end(); else stopper(p); if (traine.get(s) === p) traine.delete(s); } };
       const ligne = l => {
+        if (clos) return apres(l);
         const d = l.trim() && lire(l, ia); if (!d) return;
-        if (d.s) s = d.s; if (d.m) modele = d.m; if (d.m && !d.sous) ia = d.m; if (d.dernier) dernier = d.dernier;
+        if (d.s) s = d.s; if (d.m) modele = d.m; if (d.m && !d.sous) ia = d.m; if (d.fen && !d.fin) fen = d.fen; if (d.dernier) dernier = d.dernier;
         if (d.ctl) return ecrire(reponseClaude(d.ctl));
-        if (d.perm) { if (d.perm.tu) passes.add(d.perm.tu); else libres[d.perm.outil] = (libres[d.perm.outil] || 0) + 1; avis(d.perm).catch(e => { console.error(e); return non('Working Bob could not decide: refused.'); }).then(x => { if (!clos) ecrire(reponseClaude(d.perm.id, x)); }); return; }
+        if (d.perm) { if (d.perm.tu) passes.add(d.perm.tu); else libres[d.perm.outil] = (libres[d.perm.outil] || 0) + 1; avis(d.perm).catch(e => { console.error(e); return non('Working Bob could not decide: refused.'); }).then(x => { if (!clos) repondre(d.perm, x); }); return; }
         // Ce que l'outil compte lui-même, réponse après réponse : une réponse arrêtée garde ses tokens. `plein` : la place prise dans la fenêtre de l'IA.
-        if (d.u && !d.fin) { cour = { ...d.u }; for (const x of 'icwo') somme[x] += d.u[x]; if (!d.sous) plein = d.u.i + d.u.c + d.u.w; }
+        if (d.u && !d.fin) { cour = { ...d.u }; for (const x of 'icwo') somme[x] += d.u[x]; if (!d.sous) plein = d.plein || d.u.i + d.u.c + d.u.w; }
         if (d.ud && cour) { somme.o += Math.max(0, d.ud.o - cour.o); cour.o = Math.max(cour.o, d.ud.o); if (!d.sous) plein = cour.i + cour.c + cour.w + cour.o; }
+        // Codex : une commande que ses propres règles ont laissé passer sans demander, ou un texte tapé dans un terminal ouvert. S'il s'agit d'un fichier de clés, tout s'arrête.
+        if (d.passe && !passes.has(d.passe[0]) && commandeSecrete(d.passe[1]) || d.tape && commandeSecrete(d.tape)) { fini = { e: 'regles' }; return stopper(p); }
+        if (d.im) { const voici = (im = d.im) => im.data && dire({ q: k, im: { data: im.data, type: im.type, lg: im.lg } }); if (d.im.fichier) { const f = d.im; file2 = file2.then(async () => voici({ ...f, data: (await readFile(f.fichier)).toString('base64') })).catch(e => console.error(e.message)); } else voici(); }
+        if (d.lims) { const x = limitesCodex({ rateLimits: d.lims }); if (x) dire({ lims: { k: o, x } }); }
         // Filet : un outil gardé qui aboutit sans être passé par l'accord de Working Bob, c'est que l'outil n'a pas pris ses règles. Tout s'arrête.
         for (const [i, nom, f] of d.ids || []) vus.set(i, [nom, f]);
         for (const i of d.res || []) { const x = vus.get(i); vus.delete(i); if (!x || passes.has(i) || !(/^(Bash|PowerShell|Edit|Write|NotebookEdit)$/.test(x[0]) || x[0] === 'Read' && (secret(x[1]) || dans(x[1])))) continue; if (libres[x[0]] > 0) { libres[x[0]]--; continue; } fini = { e: 'regles' }; return stopper(p); }
-        if (d.fin) { if (fini?.e !== 'regles') fini = d; if (claude) { p.stdin.end(); setTimeout(() => { if (!clos) { stopper(p); fin(0); } }, 5000).unref(); } return; }
+        if (d.fin) {
+          if (fini?.e !== 'regles') fini = d;
+          // La réponse est complète : elle part à la page tout de suite. L'outil reste un instant derrière, pour dire la réponse qu'il propose et où en est l'abonnement.
+          const reste = !d.e && fini === d && (claude ? q.suggere : d.attend); if (claude && !d.e) ecrire(JSON.stringify(OU_EN_EST)); if (claude && !reste) p.stdin.end();
+          if (!reste && !claude) { p.stdin.end(); setTimeout(() => stopper(p), 3000).unref(); } else { traine.set(s, p); setTimeout(() => { if (traine.get(s) === p) traine.delete(s); stopper(p); }, reste ? 20000 : 5000).unref(); }
+          return void file2.then(() => fin(0));
+        }
         const etapes = d.o?.filter(x => direct || x[0] !== 'ecrit' || !claude).map(([g, t, f]) => [g, f ? dans(f)?.p || '…/' + basename(f) : t]);
-        if (d.t || etapes?.length || d.neuf || d.lim || d.pl) dire({ q: k, t: d.t, o: etapes, neuf: d.neuf, lim: d.lim, pl: d.pl });
+        if (d.t || etapes?.length || d.neuf || d.lim || d.pl || d.re) dire({ q: k, t: d.t, o: etapes, neuf: d.neuf, lim: d.lim, pl: d.pl, re: d.re });
       };
       p.stdout.setEncoding('utf8'); p.stdout.on('data', d => { vivant = true; const l = (reste + d).split('\n'); reste = l.pop(); l.forEach(ligne); });
+      const bout = () => { const l = reste; reste = ''; if (l) ligne(l); };   // une dernière ligne sans retour à la ligne
       p.stderr.setEncoding('utf8'); p.stderr.on('data', d => { err = (err + d).slice(-2000); });
       const fin = async c => {
-        if (clos) return; clos = true; clearTimeout(garde); ligne(reste); coupe.abort(); for (const f of attentes.values()) f(''); attentes.clear(); avisCli.delete(k); marches.delete(k); for (const f of fichiersIm) rm(f, { force: true }).catch(() => {});
+        if (clos) return; clos = true; clearTimeout(garde); coupe.abort(); for (const f of attentes.values()) f(''); attentes.clear(); avisCli.delete(k); marches.delete(k); pontIa?.fin(); for (const f of outils.values()) f({ t: 'The answer is over.', rate: 1 }); outils.clear(); outilsCli.delete(k); for (const f of fichiersCli) rm(f, { force: true }).catch(() => {});
         // Ce que l'outil avait en tête à sa dernière étape, et sa vraie limite. S'il ne le dit pas, rien n'est montré.
-        const ctx = o === 'codex' ? await conso.contexte(q.dir, s) : plein && fini?.fen ? { n: plein, max: fini.fen } : null;
-        dire({ q: k, fin: c, s, r: fini?.r || dernier, u: fini?.u || (somme.i + somme.c + somme.w + somme.o ? somme : undefined), m: fini?.m || modele, ctx, e: fini?.e || (lent ? 'lent' : c && !fini ? err.trim().split('\n').slice(-3).join(' ').slice(0, 400) || 'absent' : '') });
+        const ctx = plein && (fini?.fen || fen) ? { n: plein, max: fini?.fen || fen } : null, faitsIci = esp ? changes(avant, (await F.liste(esp)).l).slice(0, 60) : [];
+        dire({ q: k, fin: c, s, r: fini?.r || dernier, u: fini?.u || (somme.i + somme.c + somme.w + somme.o ? somme : undefined), m: fini?.m || modele, ctx, ...esp ? { esp, fichiers: faitsIci } : {}, ...fini?.cause ? { cause: fini.cause } : {}, e: fini?.e || (lent ? 'lent' : c && !fini ? err.trim().split('\n').slice(-3).join(' ').slice(0, 400) || 'absent' : '') });
       };
       // Un outil qui ne démarre pas finit toujours par le dire : rien d'écrit après un long moment, ou un programme parti sans fermer sa sortie (un terminal qui laisse un autre programme derrière lui).
       const garde = setTimeout(() => { if (vivant || clos) return; lent = true; stopper(p); setTimeout(() => fin(1), 2000).unref(); }, !app.isPackaged && +process.env.WORKINGBOB_CLI_DELAI || 90000);
+      outilsCli.set(k, (m, x) => { const f = outils.get(m); outils.delete(m); f?.(x); });
       avisCli.set(k, (m, t) => { const f = attentes.get(m); attentes.delete(m); f?.(t); });
-      p.on('error', e => { err += e.message; fin(1); }); p.on('close', c => fin(c ?? 1)); p.on('exit', c => setTimeout(() => fin(c ?? 1), 1500).unref());
+      p.on('error', e => { err += e.message; fin(1); }); p.on('close', c => { bout(); fin(c ?? 1); }); p.on('exit', c => setTimeout(() => { bout(); fin(c ?? 1); }, 1500).unref());
       p.stdin.on('error', () => {});
-      const tete = (autres.length ? `[Other repository folders open in this discussion, which you can also read${q.lecture ? '' : ' and change'}: ${autres.join(' ; ')}]\n\n` : '');
-      if (claude) ecrire(demandeClaude(tete + q.texte, imgs));
-      else p.stdin.end(tete + (id && !direct && !q.lecture ? '[Working Bob runs this tool in read-only mode: the person reviews every change before it is written, so no file can be written now.]\n\n' : '') + q.texte);
+      if (claude) ecrire(demandeClaude(tete + q.texte, imgs)); else codex.ouvrir();
       return k;
     },
     /** La page a rangé une modification à relire, ou n'a pas pu : `t` est ce que l'outil en saura. */
@@ -564,6 +613,8 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
     async accordrep(n, oui, toujours) { cartes.get(n)?.rep(oui, toujours); },
     /** « Arrêter » pendant que la question est posée : la carte s'en va, rien ne part. */
     async renoncer(id, cmd) { for (const x of [...cartes.values()]) if (x.cle === id + '\0' + cmd) x.annuler(); },
+    /** Ce qu'un outil de Working Bob a rendu : { t, im : { type, data }, rate }. */
+    async clioutil(k, m, x) { outilsCli.get(k)?.(m, x && typeof x === 'object' ? { t: String(x.t ?? ''), rate: x.rate ? 1 : 0, ...imagesSures([x.im]).length ? { im: imagesSures([x.im])[0] } : {} } : { t: '' }); },
     async cliavis(k, m, t) { avisCli.get(k)?.(m, typeof t === 'string' ? t : ''); },
     async repondre(k, t) { if (typeof t === 'string' && !avisCli.has(k)) marches.get(k)?.stdin.write(t.slice(0, 5000) + '\n'); },   // jamais dans l'entrée d'un outil d'abonnement : elle porte les accords
     async arreter(k) { tuer(k); },
@@ -591,9 +642,11 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
     async ttylu(k, v) { const x = ttys.get(k); if (x && v > 0) { x.du = Math.max(0, x.du - v); if (x.du < 100000) x.p.resume(); } },
     async ttyfin(k) { try { ttys.get(k)?.p.kill(); } catch {} },
 
+    /** Un document que Working Bob ne sait pas montrer : avec l'application de l'ordinateur. Jamais un programme ; le reste se montre dans son dossier. */
+    async ouvrirfichier(id, p) { const f = await place(await racine(id), p); if (!existsSync(f)) refus('absent'); if (/\.(docx?|xlsx?|pptx?|odt|ods|odp|rtf|epub|zip|psd|ai|sketch|fig)$/i.test(f)) { const e = await shell.openPath(f); if (!e) return; } shell.showItemInFolder(f); },
     /** Montre le site du dossier dans le navigateur, servi sur cet ordinateur seulement. */
     async voir(id, p) {
-      const r = await racine(id); if (!/\.html?$/i.test(p)) refus('chemin'); await place(r, p);
+      const r = await racine(id); if (!/\.(html?|svg|png|jpe?g|gif|webp|avif|pdf|txt|md|csv|json|mp3|wav|mp4|webm)$/i.test(p)) refus('chemin'); if (!existsSync(await place(r, p))) refus('absent');
       if (!serveurs.has(id)) {
         const s = createServer(async (q, rep) => {
           const non = c => { rep.writeHead(c); rep.end(); };
@@ -602,7 +655,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, montrer, icone, prin
             let c = decodeURIComponent(new URL(q.url, 'http://x').pathname).slice(1); if (!c || c.endsWith('/')) c += 'index.html';
             if (c.split('/').some(x => x.startsWith('.'))) return non(404);   // réglages et clés restent cachés
             const f = await place(r, c); if (!(await stat(f)).isFile()) return non(404);
-            rep.writeHead(200, { 'Content-Type': { '.json': 'application/json', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', ...TYPES }[extname(f).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store', 'Cross-Origin-Resource-Policy': 'same-origin', 'X-Content-Type-Options': 'nosniff' });
+            rep.writeHead(200, { 'Content-Type': { '.json': 'application/json', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.avif': 'image/avif', '.pdf': 'application/pdf', '.txt': 'text/plain; charset=utf-8', '.md': 'text/plain; charset=utf-8', '.csv': 'text/plain; charset=utf-8', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.mp4': 'video/mp4', '.webm': 'video/webm', ...TYPES }[extname(f).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store', 'Cross-Origin-Resource-Policy': 'same-origin', 'X-Content-Type-Options': 'nosniff' });
             createReadStream(f).on('error', () => rep.destroy()).pipe(rep);
           } catch { non(404); }
         });

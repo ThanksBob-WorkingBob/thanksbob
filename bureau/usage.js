@@ -36,6 +36,9 @@ export const QUESTION = {
     lire: d => d.id === 1 ? { suite: !d.error, r: null } : d.id === 2 ? { r: limitesCodex(d.result) } : null },
 };
 
+/** La même question, posée à un Claude Code qui vient de répondre : aucun autre programme à ouvrir. */
+export const OU_EN_EST = { type: 'control_request', request_id: 'bob-ou', request: { subtype: 'get_usage', skip_behaviors: true } };
+
 // ---------- Journaux de cet ordinateur ----------
 /** Une ligne du journal de Claude Code → [clé, date, IA, tokens]. Une même réponse s'y trouve sur plusieurs lignes : la clé les réunit. */
 export function ligneClaude(l) {

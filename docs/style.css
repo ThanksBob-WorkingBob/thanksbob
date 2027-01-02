@@ -526,7 +526,7 @@ dialog label>select,dialog label>input[type=time],dialog label>input[type=number
 dialog .rang{display:flex;justify-content:space-between;gap:12px;width:100%}
 .rwl select{max-width:14rem;padding:.45rem .6rem;border-radius:.6rem;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
 .rwl.haut{align-items:flex-start}.rwl.haut textarea{flex:1 1 16rem;min-width:12rem;padding:.5rem .65rem;border-radius:.6rem;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;resize:vertical}
-.tools.suites .sgs{display:inline-flex;gap:.4rem;align-items:center;text-align:left}
+
 pre.lic{max-height:62vh;overflow:auto;white-space:pre-wrap;font-size:.82rem;line-height:1.45;padding:12px;border-radius:12px;background:var(--fill);margin:0}
 /* Les menus déroulants (js/liste.js) : le toucher traverse le champ, la liste est la nôtre. */
 .listes select{pointer-events:none;appearance:none;-webkit-appearance:none;padding-right:2.1em!important;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(-45deg,transparent 50%,currentColor 50%)!important;background-size:.36em .36em!important;background-position:right 1.16em center,right .8em center!important;background-repeat:no-repeat!important}
@@ -791,3 +791,11 @@ html.terminal.wb:not(#_#_){
 & .touche kbd{margin:0}
 & #atong button{padding:0 .6rem;display:grid;place-items:center}
 }
+/* La réponse proposée, en gris dans la saisie vide, avec sa touche. Le texte du champ lui-même, le même, reste caché : il dit quand le champ est vide. */
+.say{position:relative}.say textarea.prop::placeholder{color:#0000!important}
+#sug{position:absolute;inset:8px 8px auto;display:flex;align-items:center;gap:.7rem;height:var(--say,46px);padding:0 14px;pointer-events:none;color:var(--soft);opacity:.85;font-size:1.0625rem}
+#sug span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#sug button{pointer-events:auto;flex:none;min-height:0;height:auto;padding:.1rem .55rem;border-radius:.45rem;background:var(--fill);color:var(--ink);font-size:.8rem}
+.say:has(textarea:not(:placeholder-shown)) #sug{display:none}
+/* Les fichiers qu'une IA vient de créer, sous sa réponse. */
+.fis .enreg{background:none!important;padding:0!important;margin:0}.fis{display:grid;gap:6px;margin:.8rem 0;max-width:34rem}.fi{display:flex;align-items:center;gap:.4rem;background:var(--plat);border-radius:12px;padding:4px 8px 4px 4px}
+.fi>button:first-child{flex:1;min-width:0;display:flex;align-items:center;gap:.7rem;text-align:left;padding:.45rem .6rem;border-radius:9px;background:none}.fi svg{width:1.2rem;height:1.2rem;flex:none}.fi span{min-width:0;display:grid}.fi b{font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fi small{color:var(--soft)}
