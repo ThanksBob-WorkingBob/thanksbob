@@ -15,6 +15,7 @@ L'application demande macOS 26. La version iPhone et iPad, avec ses widgets, n'e
 - `Service/` : le petit service qui touche aux dossiers et lance les commandes, à la place de l'application.
 - `ThanksBob/Localizable.xcstrings` : les textes en six langues. `node outils/langues-mac.mjs` dit ce qui manque, `node outils/langues-mac.mjs ajoute` reprend les traductions de l'application PC et de `outils/mac.json`.
 - `ThanksBob/Code/dessins.json` : les dessins des réglages, tirés de `docs/js/cartes.js` par `node outils/dessins-mac.mjs`. À refaire quand `cartes.js` change, un essai le vérifie.
+- `ThanksBob/Code/applications.json` : les applications à relier, les services dont une clé se reconnaît et leurs logos, tirés de `docs/js/` par `node outils/applications-mac.mjs`. À refaire quand `connexions.js`, `catalogue-apps.js`, `cles-connues.js` ou un logo change, un essai le vérifie.
 - `Moteur/` : le moteur d'IA et la façon de parler à chaque famille d'IA.
 - `ThanksBob/Donnees/Modele.swift` : le catalogue, le même que celui de `docs/js/modeles.js`.
 - `ThanksBob/Bob/` : la mascotte. Les images viennent de `bob3d/` et le dessin est le même que dans `docs/js/bob.js` : changer l'un, c'est changer l'autre.
