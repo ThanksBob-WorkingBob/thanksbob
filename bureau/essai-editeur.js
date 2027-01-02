@@ -6,6 +6,9 @@ import { attends, dossier, jusqua, note, ouvrir, win } from './banc.js';
 const D = dossier('boutique', { 'prix.js': 'export function total(a, b) {\n  return a + b;\n}\n\nexport const taux = 0.2;\n', 'verifie.js': "import { total } from './prix.js';\nif (total(1, 2) !== 3) throw new Error('total faux');\nconsole.log('bon');\n", 'package.json': '{"type":"module"}' });
 const { a, p, action, vus, R, ia, dire, envoie, calme, photo, projet, fin } = await ouvrir(D), lit = f => readFileSync(join(D, f), 'utf8'), ed = f => p.evaluate(f);
 await projet(); await action('atouvre:prix.js'); await p.waitForSelector('#ated .cm-content', { timeout: 15000 });
+// Le fond survolé d'un bouton est centré sur ce qu'il contient : logos seuls de tout l'écran, onglets de fichiers, et touches de la page des raccourcis.
+const decales = s => p.evaluate(s => [...document.querySelectorAll(s)].filter(b => b.getClientRects().length && b.checkVisibility()).filter(b => { const r = b.getBoundingClientRect(), g = document.createRange(), v = b.querySelector('svg,kbd'); if (v && v.localName === 'svg' && b.textContent.trim()) return false; g.selectNodeContents(b); const i = (v || g).getBoundingClientRect(); return Math.abs(i.left + i.width / 2 - r.left - r.width / 2) > 1.5 || Math.abs(i.top + i.height / 2 - r.top - r.height / 2) > 2; }).map(b => b.dataset.a), s);
+{ const l = await decales('button:has(>svg:only-child), #atong button'); note('survol : tous les logos et les onglets sont au milieu de leur fond ' + l, !l.length); await action('rg:clavier'); await p.waitForSelector('.touche kbd'); const t = await decales('.touche'); note('survol : les touches des raccourcis aussi ' + t, !t.length); await action('rgferme'); await attends(200); }
 
 // ---------- La suite ----------
 const n0 = vus.length; await p.click('#ated .cm-line:nth-child(5)'); await p.keyboard.press('End'); await p.keyboard.type('\nexport const r'); await attends(1200);

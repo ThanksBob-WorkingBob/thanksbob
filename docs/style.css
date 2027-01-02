@@ -791,4 +791,7 @@ html.terminal.wb:not(#_#_){
 html.terminal.wb:not(#_#_){
 & nav .thr .gpr button:not(.clnom){justify-content:center}
 & .tete-f .sq0{display:grid;place-items:center}
+& .seg0 .sq0{padding:0}
+& .touche kbd{margin:0}
+& #atong button{padding:0 .6rem;display:grid;place-items:center}
 }
