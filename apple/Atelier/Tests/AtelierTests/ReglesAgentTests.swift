@@ -38,6 +38,8 @@ final class ReglesAgentTests: XCTestCase {
         for n in rang { for e in Regle.allCases { for l in Regle.allCases { for p in Regle.allCases { let a = ReglesAgent.acces(n, ReglesAgent([.ecrire: e, .lancer: l, .publier: p])); XCTAssertLessThanOrEqual(rang.firstIndex(of: a)!, rang.firstIndex(of: n)!) } } } }
         XCTAssertEqual(ReglesAgent.acces(.complet, nil, inconnu: true), .auto); XCTAssertEqual(ReglesAgent.acces(.complet, nil), .complet); XCTAssertFalse(ReglesAgent.ecritSeul(false, ReglesAgent())); XCTAssertFalse(ReglesAgent.ecritSeul(true, ReglesAgent([.ecrire: .demander])))
         XCTAssertEqual(ReglesAgent.serrer(ReglesAgent([.ecrire: .demander, .pr: .jamais]), ReglesAgent([.ecrire: .jamais, .lancer: .demander])), ReglesAgent([.ecrire: .jamais, .lancer: .demander, .pr: .jamais])); XCTAssertNil(ReglesAgent.serrer(nil, ReglesAgent()))
+        // Une clé qui sort, ou donnée à un programme, suit les mêmes règles.
+        XCTAssertTrue(ReglesAgent.interdit(ReglesAgent([.publier: .jamais]), "cle_appeler")); XCTAssertTrue(ReglesAgent.interdit(ReglesAgent([.lancer: .jamais]), "lancer_avec_cles")); XCTAssertFalse(ReglesAgent.interdit(ReglesAgent([.publier: .jamais]), "cles_liste"))
         XCTAssertTrue(ReglesAgent.interdit(ReglesAgent([.ecrire: .jamais]), "modifier")); XCTAssertTrue(ReglesAgent.interdit(ReglesAgent([.lancer: .jamais]), "lancer")); XCTAssertFalse(ReglesAgent.interdit(ReglesAgent([.ecrire: .jamais]), "lire")); XCTAssertFalse(ReglesAgent.interdit(nil, "ecrire"))
     }
     func testClaudeCodeEtCodex() {

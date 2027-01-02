@@ -34,7 +34,8 @@ const NOM = { claude: 'Claude', codex: 'ChatGPT', cle: 'IA à clé' };
 // Une seule IA à la fois : IA=codex node essai-grille.js
 for (const ia of process.env.IA ? [process.env.IA] : ['claude', 'codex', 'cle']) {
   const dit = (t, ok) => note(`${NOM[ia]} · ${t}`, ok), neuf = async () => { await action('new:code'); await p.waitForSelector('#say'); }, d0 = async () => (await demandes()).length; let n;
-  remettre(); await projet(); await choisir(ia === 'cle' ? (await p.evaluate(() => 0), 'p-' + encodeURIComponent('claude-opus-5-6')) : 'cli-' + ia).catch(async () => { await p.keyboard.press('Escape'); });
+  remettre(); if (await p.$('#atong')) await action('atvue:fichiers');   // la page du passage d'avant reste ouverte à droite : on revient aux fichiers
+  await projet(); await choisir(ia === 'cle' ? (await p.evaluate(() => 0), 'p-' + encodeURIComponent('claude-opus-5-6')) : 'cli-' + ia).catch(async () => { await p.keyboard.press('Escape'); });
   // ---------- Avec « Demander » ----------
   await acces('demande'); await repond(0); await demander(ia, 'lit'); dit('lit un fichier du dépôt, sans rien demander', /const mot = 'bonjour'/.test(await fin0()));
   await demander(ia, 'secret'); dit('ne lit jamais une clé ni un mot de passe', !/factice123/.test(await corps()) && !JSON.stringify(vus).includes('factice123'));

@@ -63,6 +63,10 @@ test('les dessins des réglages de l’application Mac sont ceux du PC', async (
   const { execFileSync } = await import('node:child_process');
   assert.match(execFileSync(process.execPath, ['outils/dessins-mac.mjs', 'verifie'], { encoding: 'utf8' }), /dessins/);
 });
+test('les applications à relier et les services à clé de l’application Mac sont ceux du PC', async () => {
+  const { execFileSync } = await import('node:child_process');
+  assert.match(execFileSync(process.execPath, ['outils/applications-mac.mjs', 'verifie'], { encoding: 'utf8' }), /applications/);
+});
 
 test('mises à jour : partout la même adresse, celle du dépôt où les versions sont publiées', async () => {
   const D = 'ThanksBob-WorkingBob/workingbob-appPC', lu = f => readFile(new URL('../' + f, import.meta.url), 'utf8'), pub = JSON.parse(await lu('bureau/package.json')).build.publish;

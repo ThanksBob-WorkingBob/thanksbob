@@ -48,9 +48,9 @@ final class Liaison: NSObject, EcouteAtelier, @unchecked Sendable {
     func dire(_ d: Demande) { if let e = try? JSONEncoder().encode(d), let s = connexion().remoteObjectProxy as? ServiceAtelier { s.faire(e) { _, _, _ in } } }
 
     /// Ouvre un terminal et rend son numéro. `recu` et `fini` sont appelés sur le fil principal.
-    func terminal(dossier: String?, commande: String?, colonnes: Int, lignes: Int, recu: @escaping @MainActor (Data) -> Void, fini: @escaping @MainActor (Int) -> Void) async throws -> Int {
+    func terminal(dossier: String?, commande: String?, colonnes: Int, lignes: Int, cles: [String: String] = [:], recu: @escaping @MainActor (Data) -> Void, fini: @escaping @MainActor (Int) -> Void) async throws -> Int {
         let n = noter({ d in DispatchQueue.main.async { MainActor.assumeIsolated { recu(d) } } }, { c in DispatchQueue.main.async { MainActor.assumeIsolated { fini(c) } } })
-        do { try await faire(.ouvrir(n, dossier, commande, colonnes, lignes)) } catch { oublier(n); throw error }
+        do { if let commande, !cles.isEmpty { try await faire(.ouvrirAvec(n, dossier, commande, colonnes, lignes, cles)) } else { try await faire(.ouvrir(n, dossier, commande, colonnes, lignes)) } } catch { oublier(n); throw error }
         return n
     }
     /// Un programme qui parle au fil de l'eau. Rend son numéro.
@@ -70,12 +70,22 @@ enum Trousseau {
     private static func question(_ f: String) -> [CFString: Any] { [kSecClass: kSecClassGenericPassword, kSecAttrService: "app.thanksbob.cles", kSecAttrAccount: f] }
     static func lire(_ f: Fournisseur) -> String? { lire(f.rawValue) }
     @discardableResult static func poser(_ f: Fournisseur, _ cle: String?) -> Bool { poser(f.rawValue, cle) }
-    static func lire(_ f: String) -> String? {
-        var q = question(f), r: CFTypeRef?; q[kSecReturnData] = true
-        return SecItemCopyMatching(q as CFDictionary, &r) == errSecSuccess ? (r as? Data).map { String(decoding: $0, as: UTF8.self) } : nil
+    static func lire(_ f: String) -> String? { etat(f).1 }
+    /// La réponse du trousseau avec la clé : « rien à ce nom » n'est pas « le trousseau ne répond pas ».
+    static func etat(_ f: String) -> (OSStatus, String?) {
+        var q = question(f), r: CFTypeRef?; q[kSecReturnData] = true; let s = SecItemCopyMatching(q as CFDictionary, &r)
+        return (s, s == errSecSuccess ? (r as? Data).map { String(decoding: $0, as: UTF8.self) } : nil)
+    }
+    /// Les noms de tout ce qui est gardé ici.
+    static var comptes: [String] {
+        let q: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrService: "app.thanksbob.cles", kSecMatchLimit: kSecMatchLimitAll, kSecReturnAttributes: true]; var r: CFTypeRef?
+        guard SecItemCopyMatching(q as CFDictionary, &r) == errSecSuccess, let l = r as? [[String: Any]] else { return [] }; return l.compactMap { $0[kSecAttrAccount as String] as? String }
     }
     @discardableResult static func poser(_ f: String, _ cle: String?) -> Bool {
-        SecItemDelete(question(f) as CFDictionary); guard let cle else { return true }
+        defer { CoffreMac.commun.oublierMasque() }
+        guard let cle else { let s = SecItemDelete(question(f) as CFDictionary); return s == errSecSuccess || s == errSecItemNotFound }
+        // Une clé se change sur place : coupé au milieu, le Mac garde l'ancienne.
+        let neuf: [CFString: Any] = [kSecValueData: Data(cle.utf8)], s = SecItemUpdate(question(f) as CFDictionary, neuf as CFDictionary); if s == errSecSuccess { return true }; guard s == errSecItemNotFound else { return false }
         var q = question(f); q[kSecValueData] = Data(cle.utf8); q[kSecAttrAccessible] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
         return SecItemAdd(q as CFDictionary, nil) == errSecSuccess
     }

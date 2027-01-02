@@ -34,12 +34,12 @@ public struct ReglesAgent: Codable, Hashable, Sendable {
     }
     /// Les fichiers s'écrivent-ils sans relecture ?
     public static func ecritSeul(_ direct: Bool, _ r: ReglesAgent?) -> Bool { direct && (r?[.ecrire] ?? .oui) == .oui }
-    /// Un outil retiré à l'IA : elle ne le voit pas, et il est refusé si elle le demande quand même. Un clic sur un site peut publier : il suit la règle « publier ».
+    /// Un outil retiré à l'IA : elle ne le voit pas, et il est refusé si elle le demande quand même. Un clic sur un site peut publier, une demande avec une clé aussi : ils suivent la règle « publier ».
     public static func interdit(_ r: ReglesAgent?, _ nom: String) -> Bool {
         guard let r else { return false }
         if ["modifier", "ecrire", "retirer"].contains(nom) { return r[.ecrire] == .jamais }
-        if nom == "lancer" { return r[.lancer] == .jamais }
-        if ["page_cliquer", "page_ecrire", "appareil_geste"].contains(nom) { return r[.publier] == .jamais }
+        if nom == "lancer" || nom == "lancer_avec_cles" { return r[.lancer] == .jamais }
+        if ["page_cliquer", "page_ecrire", "appareil_geste", "cle_appeler"].contains(nom) { return r[.publier] == .jamais }
         return nom == "confier" && r[.confier] == .jamais
     }
     /// Claude Code et Codex ont leurs propres outils : ce qui est interdit se refuse sans carte (`muet`).

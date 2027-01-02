@@ -109,6 +109,7 @@ struct EnvironnementVue: View {
                     else { Text(panne ?? L("Je cherche les branches…")).foregroundStyle(Palette.doux) }
                 } else { Button(L("Ouvrir le dossier")) { NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: ici.chemin) }.buttonStyle(Second()) }
             }
+            if let l = c.lieuCles(fil, p) { SectionCles(l: l) }
         }
         .padding(16).frame(width: 340, alignment: .leading)
         .task(id: p?.chemin) { guard let x = p?.loin else { return }; do { branches = try await c.github.client().branches(x.d) } catch { panne = L("GitHub ne répond pas. Vérifiez votre connexion.") } }

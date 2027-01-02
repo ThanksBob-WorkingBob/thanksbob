@@ -148,6 +148,9 @@ extension Chantier {
         case "lister": return ("liste", t("texte"), true); case "lire": return ("lu", t("chemin"), true); case "chercher": return ("cherche", t("texte"), true); case "chercher_sens": return ("cherche", t("question"), true)
         case "documentation", "classeur_fichier": return ("lu", t("nom"), true); case "modifier", "ecrire": return ("ecrit", t("chemin"), false); case "retirer": return ("retire", t("chemin"), false); case "lancer": return ("lance", t("commande"), false)
         case "confier": return ("confie", (a["travaux"]?.array ?? []).compactMap { $0["titre"]?.string }.joined(separator: ", "), false); case "competence": return nil
+        case "cles_liste", "cle_demander", "applications", "application_proposer": return nil
+        case "lancer_avec_cles": return ("lance", t("commande"), false); case "cle_appeler": return ("app", URL(string: t("adresse"))?.host() ?? "", ["GET", "HEAD", ""].contains(t("methode").uppercased()))
+        case "application_utiliser": return ("app", t("application") + " : " + t("outil"), false)
         case "regarder_page", "page_ouvrir", "page_lire", "page_cliquer", "page_ecrire", "page_photo": return ("page", t("adresse"), false); case "appareil_lire", "appareil_geste": return ("page", L("Téléphone"), false)
         default:
             if n.hasPrefix("discussion") { return ("fil", "", false) }
