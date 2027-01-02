@@ -9,6 +9,7 @@ import { noter, occupe, prevoir, reprendre } from './ancien.js';
 import { atelier } from './atelier.js';
 import { plusHaute, publication } from './canal.js';
 import { coffre as faireCoffre } from './coffre.js';
+import { appelNet } from './coffre-pont.js';
 import { dictionnaire, langues, releve } from './langues.js';
 
 const DOCS = app.isPackaged ? join(process.resourcesPath, 'docs') : join(import.meta.dirname, '..', 'docs');
@@ -186,7 +187,7 @@ function ouvrir(fil = 0) {
   });
   pres(); fenetre = f; if (!fil) premiere = f; f.on('focus', () => { fenetre = f; });
   if (p.max && !fil) f.maximize();
-  const w = f.webContents, code = atelier({ accords, coffre, chiffre, L, fenetre: () => f.isDestroyed() ? null : f, TYPES, montrer, principal: { pres: () => !!pres(), detacher: id => ouvrir(id), canal, source: id => sources.set(w, id), quitter: v => { modeQuitter = v; }, sale: v => { v ? sales.add(w) : sales.delete(w); }, range: v => rangements.get(w)?.fin(v), raccourci: t => raccourci(t, d => { if (!f.isDestroyed()) f.webContents.send('atelier', d); }), dossier: () => { const d = duTerminal; duTerminal = ''; return d; } }, icone: () => join(DOCS, 'img', 'working-bob-192.png'), dire: d => { if (!f.isDestroyed()) f.webContents.send('atelier', d); } });
+  const w = f.webContents, code = atelier({ accords, coffre, chiffre, appelCoffre: appelNet({ net, session }), L, fenetre: () => f.isDestroyed() ? null : f, TYPES, montrer, principal: { site: SITE, pres: () => !!pres(), detacher: id => ouvrir(id), canal, source: id => sources.set(w, id), quitter: v => { modeQuitter = v; }, sale: v => { v ? sales.add(w) : sales.delete(w); }, range: v => rangements.get(w)?.fin(v), raccourci: t => raccourci(t, d => { if (!f.isDestroyed()) f.webContents.send('atelier', d); }), dossier: () => { const d = duTerminal; duTerminal = ''; return d; } }, icone: () => join(DOCS, 'img', 'working-bob-192.png'), dire: d => { if (!f.isDestroyed()) f.webContents.send('atelier', d); } });
   ateliers.set(w, code);
   w.on('before-input-event', (e, i) => { if ((process.platform === 'darwin' ? i.meta : i.control) && !i.shift && !i.alt && i.key.toLowerCase() === 'q') { e.preventDefault(); if (i.type === 'keyDown') toucheQuitter(f, i.isAutoRepeat); } else if (i.type === 'keyUp' && i.key.toLowerCase() === 'q') appui = 0; });
   w.setWindowOpenHandler(({ url }) => { dehors(url); return { action: 'deny' }; });

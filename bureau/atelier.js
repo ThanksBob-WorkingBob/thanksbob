@@ -9,6 +9,8 @@ import { createServer } from 'node:http';
 import { homedir, hostname, tmpdir } from 'node:os';
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { githubPC } from './github.js';
+import { demenager, ecrireSur, estRef } from './coffre.js';
+import { coffrePont } from './coffre-pont.js';
 import { copies } from './copies.js';
 import { points } from './points.js';
 import { documentation } from './documentation.js';
@@ -27,7 +29,7 @@ const CACHES = new Set(['.git', 'node_modules', '.venv', 'venv', '__pycache__', 
 const MAX = 2e6, win = process.platform === 'win32';
 const empreinte = t => createHash('sha256').update(t).digest('hex');
 const taille = (v, d) => Number.isInteger(v) && v > 1 && v < 1000 ? v : d;
-import { juger, lanceur } from './risque.js';
+import { juger, lanceur, viseDonnees } from './risque.js';
 import { OUTILS, TYPES_IMAGE, args as argsCli, imagesSures, commandeSecrete, connecte, demandeClaude, fichierDe, gitMontre, lieux, lireClaude, lireCodex, modelesCodex, mots, pageDe, reglagesClaude, reponseClaude, sansSecrets, secret } from './cli.js';
 const refus = m => { throw new Error(m); };
 
@@ -70,7 +72,7 @@ const suivi = async r => { for (let d = r; ; d = dirname(d)) { if (existsSync(jo
 journal(join(app.getPath('userData'), 'journaux'));
 
 /** `montrer(message, options)` ouvre une fenêtre de l'ordinateur ; `dire` envoie un évènement à la page. */
-export function atelier({ L, fenetre, dire, TYPES, accords, coffre, chiffre: coffrePC, montrer, icone, principal }) {
+export function atelier({ L, fenetre, dire, TYPES, accords, coffre, chiffre: coffrePC, appelCoffre, montrer, icone, principal }) {
   const sources = (type, width, height) => desktopCapturer.getSources({ types: [type], thumbnailSize: { width, height } });
   let veille = null, zone = false;   // l'ordinateur tenu éveillé, la fenêtre qui se cache au lieu de se fermer
   const demander = async o => (await dialog.showMessageBox(...fenetre() ? [fenetre()] : [], { noLink: true, defaultId: 0, cancelId: 1, ...o }));
@@ -95,7 +97,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, coffre, chiffre: cof
   const passe = (x, j) => x === 'complet' || j.n === 0 || x === 'auto' && j.n === 1;
   const POURQUOI = r => ({ efface: L`Elle peut effacer du travail.`, publie: L`Elle envoie ou publie quelque chose.`, internet: L`Elle va sur Internet.`, hors: L`Elle agit hors du dépôt.`, inconnue: L`Working Bob ne sait pas dire ce qu’elle fait.` })[r] || '';
   /** Une commande demandée par l'IA qui pourrait montrer un secret : la raison du refus, ou ''. */
-  const montreSecret = async (cmd, r) => commandeSecrete(cmd) || r && gitMontre(cmd) && await git(r, ['ls-files', '-z']).then(t => t.split('\0').some(secret), () => false) && 'A file of keys or passwords is tracked or staged in this repository, and this git command could print it: refused.' || '';
+  const montreSecret = async (cmd, r) => commandeSecrete(cmd) || viseDonnees(cmd, { donnees: [app.getPath('userData'), join(dirname(app.getPath('userData')), 'Thanks Bob')], cwd: r || join(app.getPath('userData'), 'sans-projet'), sauf: join(app.getPath('userData'), 'sans-projet'), maison: homedir() }) && 'This command reaches the settings and keys of Working Bob: no AI reads them.' || r && gitMontre(cmd) && await git(r, ['ls-files', '-z']).then(t => t.split('\0').some(secret), () => false) && 'A file of keys or passwords is tracked or staged in this repository, and this git command could print it: refused.' || '';
   /** Le dossier qui réunit un dépôt et ses worktrees : ce qui est toujours autorisé dans l'un l'est dans les autres. */
   const souche = async r => { try { return dirname(await realpath(resolve(r, (await git(r, ['rev-parse', '--git-common-dir'])).trim()))); } catch { return r; } };
   /** Ce que la carte ajoute à une commande de l'IA : pourquoi elle est demandée et, sauf pour ce qui efface, la case qui la retient pour ce dépôt. */
@@ -122,7 +124,13 @@ export function atelier({ L, fenetre, dire, TYPES, accords, coffre, chiffre: cof
   };
   // Variables d'environnement choisies pour chaque outil : elles contiennent parfois une clé, la page n'en connaît que les noms.
   const VARS = () => join(app.getPath('userData'), 'cli.json'); let vars = null;
-  function varsCli() { if (!vars) try { vars = JSON.parse(readFileSync(VARS(), 'utf8')); } catch { vars = {}; } return vars; }
+  function varsCli() {
+    if (vars) return vars; try { demenager(coffre, VARS(), o => Object.entries(o).map(([k, v]) => ['cli/' + k, v])); } catch (e) { console.error('cli.json', e.message); }
+    try { vars = JSON.parse(readFileSync(VARS(), 'utf8')); } catch { vars = {}; }
+    // Le fichier n'a que des numéros : la valeur est au coffre. Une clé sans coffre sûr a disparu à la fermeture.
+    for (const [o, e] of Object.entries(vars)) for (const [k, v] of Object.entries(e || {})) if (estRef(v)) { const x = coffre.valeur(`cli/${o}/${k}`); if (x) e[k] = x; else delete e[k]; }
+    return vars;
+  }
   const stopper = p => { try { win ? execFile('taskkill', ['/pid', String(p.pid), '/T', '/F'], { windowsHide: true }, () => {}) : process.kill(-p.pid, 'SIGKILL'); } catch {} };
   /** Lance l'outil et attend sa fin : { c : son code, t : ce qu'il a dit, lent : arrêté faute de réponse }. */
   const dernier = t => t.replace(/\x1b\[[\d;?]*[a-z]/gi, '').trim().split('\n').slice(-3).join('\n').slice(0, 400);
@@ -159,7 +167,7 @@ export function atelier({ L, fenetre, dire, TYPES, accords, coffre, chiffre: cof
     return { id, nom: basename(r) };
   };
   const ou = () => app.getPath('userData'), oui = async ({ message, detail, oui }) => (await demander({ type: 'question', message, detail, buttons: [oui, L`Annuler`], defaultId: 1 })).response === 0;
-  const porte = portail({ L, ou, demander: oui, dire, tunnel: p => bras.F.tunnel(p) }), bras = machine({ L, ou, demander: oui, dire: d => { if (d.tunnel) porte.tunnelFini(d.tunnel); dire(d); } });
+  const porte = portail({ L, ou, demander: oui, dire, tunnel: p => bras.F.tunnel(p) }), bras = machine({ L, ou, coffre, demander: oui, dire: d => { if (d.tunnel) porte.tunnelFini(d.tunnel); dire(d); } });
   const soin = entretien({ L, app, shell, ou, demander: oui, permis: () => accords.permis('ecran'), marches: () => ({ ia: marches.size, terminaux: ttys.size, sites: serveurs.size }) });
   const reprise = reprises({ mcpajoute: bras.F.mcpajoute, accepter, accord: () => accords.demande('reprises', L`Lire les réglages de Claude Code et de Codex ?`, L`Pour retrouver vos serveurs MCP, vos dépôts et vos discussions. Working Bob ne change rien à leurs fichiers.`, L`Autoriser`) });
   const essaiConso = !app.isPackaged && /^http:\/\/127\.0\.0\.1:\d+$/.exec(process.env.WORKINGBOB_COMPTES || '')?.[0];
@@ -177,12 +185,14 @@ export function atelier({ L, fenetre, dire, TYPES, accords, coffre, chiffre: cof
   const nuit = serveur({ git, conf: heb.conf });
   const chez = async (h, p) => { adresse(h, p); if (heb.conf(h)) return true; const u = h + (p ? ':' + p : ''); return accords.demande('nuit-' + u, L`Confier des travaux au serveur ${u} ?`, L`Working Bob s’y connecte avec votre clé SSH, y envoie une copie des dépôts que vous choisissez et y lance Claude Code ou Codex. Acceptez seulement si ce serveur est à vous.`, L`Autoriser`); };
 
+  const cp = coffrePont({ L, co: coffre, racine: id => racine(id), souche: d => souche(d), place: (r, p) => place(r, p), pointfini: id => F.pointfini(id), appel: appelCoffre, demanderIci: o => demanderIci(o), niveau, dire, site: principal.site, interdit: p => secret(p) || lanceur(p) });
+
   const F = {
-    ...vscode({ oui, L }),
+    ...vscode({ oui, L }), ...cp.F,
     ...documentation({ ou: () => app.getPath('userData'), aller: u => session.fromPartition('documentation').fetch(u, { credentials: 'omit', redirect: 'follow', signal: AbortSignal.timeout(20000) }) }),
     ...skills({ ou: () => app.getPath('userData'), maison: homedir, jeter: d => shell.trashItem(d), montrer: async d => { await shell.openPath(d); },
       choisir: async k => { const c = await dialog.showOpenDialog(...fenetre() ? [fenetre()] : [], k === 'zip' ? { properties: ['openFile'], title: L`Importer un ZIP`, filters: [{ name: 'ZIP', extensions: ['zip', 'skill'] }] } : { properties: ['openDirectory'], title: L`Importer un dossier` }); return c.canceled ? '' : c.filePaths[0] || ''; } }),
-    ...points({ ou: () => app.getPath('userData'), racine, liste: id => F.liste(id), caches: CACHES }), ...bras.F, ...porte.F, ...soin, ...reprise, ...conso.F, ...copies({ git, aGit, inscrire, numero, dossiers, oublier: id => { delete connus[id]; noter(); } }),
+    ...points({ ou: () => app.getPath('userData'), racine, liste: id => F.liste(id), caches: CACHES }), ...bras.F, ...porte.F, ...soin, ...reprise, ...conso.F, ...copies({ git, aGit, inscrire, numero, dossiers, oublier: id => { delete connus[id]; noter(); }, auCoffre: d => cp.nomsDe(d) }),
     /** Raccourci Quitter et capture sans changer d'application (principal.js). */
     async quitter(v) { principal.quitter(['', 'double', 'long'].includes(v) ? v : ''); },
     /** L'éditeur a du texte pas encore écrit (`sale`), puis l'a écrit ou non (`range`) : la fenêtre attend avant de se fermer (principal.js). */
@@ -193,7 +203,9 @@ export function atelier({ L, fenetre, dire, TYPES, accords, coffre, chiffre: cof
       if (!OUTILS[o]) refus('commande');
       if (typeof t === 'string') {
         const v = {}; for (const l of t.split(/\r?\n/)) { if (!l.trim() || l.trim().startsWith('#')) continue; const m = /^\s*([A-Za-z_]\w{0,80})=(.{0,4000})$/.exec(l); if (!m || /^(PATH|LD_|DYLD_|NODE_OPTIONS|ELECTRON|SHELL$|HOME$)/i.test(m[1]) || m[2].includes('\0')) refus('commande'); v[m[1]] = m[2].trim().replace(/^(["'])(.*)\1$/, '$2'); }
-        varsCli()[o] = v; writeFileSync(VARS(), JSON.stringify(vars), { mode: 0o600 });
+        let f = {}; varsCli(); try { f = JSON.parse(readFileSync(VARS(), 'utf8')); } catch {}
+        for (const k of Object.keys(f[o] || {})) if (!Object.hasOwn(v, k)) coffre.retirer(`cli/${o}/${k}`);
+        f[o] = Object.fromEntries(Object.entries(v).map(([k, x]) => [k, x ? coffre.poser(x, `cli/${o}/${k}`, { n: k }).r : ''])); ecrireSur(VARS(), JSON.stringify(f)); vars[o] = v;
       }
       return Object.keys(varsCli()[o] || {});
     },
@@ -365,28 +377,33 @@ export function atelier({ L, fenetre, dire, TYPES, accords, coffre, chiffre: cof
 
     /** Lance une commande tapée ou choisie par la personne, après son accord. */
     /** `bob` : demandée par l'IA. `acces` : le réglage « Accès de Bob ». Rend le numéro de la commande, null si la personne refuse, { non } si Working Bob la refuse lui-même. */
-    async lancer(id, cmd, bob, acces) { await F.pointfini(id);
-      const r = await racine(id);
+    /** `cles` : les noms des clés que l'IA demande pour cette commande. Le programme lancé les reçoit en vrai : c'est demandé à chaque fois, même en accès complet. */
+    async lancer(id, cmd, bob, acces, cles) { await F.pointfini(id);
+      const r = await racine(id), donne = Array.isArray(cles) && cles.length ? await cp.pourProgramme({ id }, cles.slice(0, 20).map(String)) : null;
       if (typeof cmd !== 'string' || !cmd.trim() || cmd.length > 2000 || /[\0-\x08\x0b-\x1f\u202a-\u202e\u2066-\u2069]/.test(cmd)) refus('commande');
       if (marches.size >= 14) refus('trop');
       const cle = id + '\0' + cmd;
       // L'accord donné pour tout le projet vaut pour ce que la personne tape, jamais pour ce que l'IA demande.
       let reel = cmd, j = null, d = '';
       if (bob) { const s = await montreSecret(cmd, r); if (s) return { non: s }; reel = sansSecrets(cmd, win ? '"' : "'"); j = juger(cmd, { racines: [r], dial: win ? 'cmd' : 'sh' }); }
-      if (bob ? !passe(niveau(acces), j) && !sures.has(cle) && !accords.toujours(d = await souche(r)).includes(cmd) : !(sures.has(id) || accords.permis('terminal')) && !sures.has(cle)) {
+      if (donne) {
+        const x = await demanderIci({ cle, type: 'question', ...reel === cmd ? {} : { reel }, message: L`Lancer cette commande avec vos clés ?`, pourquoi: L`Le programme lancé recevra ${Object.keys(donne).join(', ')} en vrai : il pourra lire cette clé, la garder ou l’envoyer. Acceptez seulement si vous savez ce qu’il fait.`, detail: cmd, buttons: [L`Lancer`, L`Annuler`] });
+        if (x.response !== 0) return null;
+      } else if (bob ? !passe(niveau(acces), j) && !sures.has(cle) && !accords.toujours(d = await souche(r)).includes(cmd) : !(sures.has(id) || accords.permis('terminal')) && !sures.has(cle)) {
         const x = await demanderIci({ cle, type: 'question', ...reel === cmd ? {} : { reel }, message: bob ? L`Bob veut lancer cette commande dans « ${basename(r)} ».` : L`Lancer cette commande dans « ${basename(r)} » ?`, detail: cmd, buttons: [L`Lancer`, L`Annuler`], ...bob ? surCarte(j, id) : { checkboxLabel: L`Ne plus demander pour ce que je tape, jusqu’à la fermeture` } });
         if (x.response !== 0) return null;
         sures.add(x.checkboxChecked && !bob ? id : cle); if (x.checkboxChecked && bob && j.r !== 'efface') accords.autoriser(d, cmd);
       }
-      const k = ++n, env = { ...process.env, FORCE_COLOR: '0', NO_COLOR: '1' }; delete env.ELECTRON_RUN_AS_NODE;
+      const k = ++n, env = { ...process.env, FORCE_COLOR: '0', NO_COLOR: '1', ...donne }; delete env.ELECTRON_RUN_AS_NODE;
       const p = win ? spawn(`chcp 65001>nul & ${reel}`, { cwd: r, env, shell: true, windowsHide: true }) : spawn(/(^|\/)(ba|z|da|k)?sh$/.test(process.env.SHELL || '') ? process.env.SHELL : '/bin/sh', ['-lc', reel], { cwd: r, env, detached: true });
       marches.set(k, p);
       let gardes = '', tt = null;
       const vider = () => { clearTimeout(tt); tt = null; if (gardes) dire({ n: k, t: gardes.slice(-200000) }); gardes = ''; };
       const recu = d => { gardes += d; tt ||= setTimeout(vider, 50); };
-      for (const s of [p.stdout, p.stderr]) { s.setEncoding('utf8'); s.on('data', recu); }
+      // Une clé du coffre qui apparaît dans une sortie est cachée avant de quitter l'ordinateur : ni la page ni l'IA ne la reçoivent.
+      const filtres = [p.stdout, p.stderr].map(s => { const f = coffre.masque().flux(); s.setEncoding('utf8'); s.on('data', d => recu(f.suite(d))); return f; });
       p.stdin.on('error', () => {});
-      let clos = false; const fin = c => { if (clos) return; clos = true; vider(); marches.delete(k); dire({ n: k, fin: c }); };
+      let clos = false; const fin = c => { if (clos) return; clos = true; for (const f of filtres) gardes += f.fin(); vider(); marches.delete(k); dire({ n: k, fin: c }); };
       p.on('error', e => { recu(e.message + '\n'); fin(1); }); p.on('close', c => fin(c ?? 1));
       return k;
     },
@@ -615,9 +632,9 @@ export function atelier({ L, fenetre, dire, TYPES, accords, coffre, chiffre: cof
     zoneActive: () => zone,
     async faire(f, a) {
       if (!Object.hasOwn(F, f)) return { e: 'inconnu' };
-      try { return { r: await F[f](...a) }; } catch (e) { if (!/^(absent|chemin|large|existe|sansgit|identite|git|nom|commande|trop|ecriture|sansterm|sansgithub|adresse|sansssh|cle|empreinte|injoignable|serveur|gros|sousdossier|point|mcp|tunnel|machine|reseau|heb[a-z]+|compte[a-z]+)$/.test(e.message)) console.error(e); return { e: e.message, dit: e.dit }; }
+      try { return { r: await F[f](...a) }; } catch (e) { if (!/^(absent|chemin|large|existe|sansgit|identite|git|nom|commande|trop|ecriture|sansterm|sansgithub|adresse|sansssh|cle|empreinte|injoignable|serveur|gros|sousdossier|point|mcp|tunnel|machine|reseau|heb[a-z]+|compte[a-z]+|coffre[a-z]*|cle[a-z]+)$/.test(e.message)) console.error(e); return { e: e.message, dit: e.dit }; }
     },
     /** Rien ne continue de tourner quand la page part. */
-    toutArreter() { gh.arreter(); porte.toutArreter(); bras.toutArreter(); if (enCours) stopper(enCours); for (const k of [...marches.keys()]) tuer(k); for (const x of ttys.values()) try { x.p.kill(); } catch {} ttys.clear(); for (const s of serveurs.values()) s.close(); serveurs.clear(); },
+    toutArreter() { cp.toutArreter(); gh.arreter(); porte.toutArreter(); bras.toutArreter(); if (enCours) stopper(enCours); for (const k of [...marches.keys()]) tuer(k); for (const x of ttys.values()) try { x.p.kill(); } catch {} ttys.clear(); for (const s of serveurs.values()) s.close(); serveurs.clear(); },
   };
 }

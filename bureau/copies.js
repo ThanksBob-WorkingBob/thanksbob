@@ -1,7 +1,8 @@
 // Copies de travail (git worktree) : la même histoire Git, une autre branche, dans un dossier voisin. Bob peut y travailler sans toucher au dossier ouvert.
 import { constants, existsSync } from 'node:fs';
-import { copyFile, cp, mkdir, realpath, rename, rm, stat } from 'node:fs/promises';
+import { copyFile, cp, mkdir, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
+import { sansCles } from './env.js';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 
 const refus = m => { throw new Error(m); };
@@ -21,7 +22,7 @@ export const dossierCopie = (r, b, ou = '') => join(ou || dirname(r), basename(r
 export const aRetirer = (l, o, t = Date.now()) => l.filter(x => !x.sale && !x.ici && t - x.le > 864e5 && (o.vides && !o.fils.includes(x.id) || o.fusion && x.fusion || +o.jours > 0 && t - x.le > o.jours * 864e5));
 
 /** git(dossier, args, options), aGit(id) : le dossier, s'il a l'accord de Git ; inscrire(dossier) : lui donne un numéro. */
-export const copies = ({ git, aGit, inscrire, numero, oublier, dossiers }) => {
+export const copies = ({ git, aGit, inscrire, numero, oublier, dossiers, auCoffre = async () => [] }) => {
   /** La dernière version de la branche principale chez l'hébergeur, ou '' si le projet n'en a pas. */
   const distante = async r => {
     const b = (await git(r, ['branch', '--show-current'])).trim(), u = b && await git(r, ['rev-parse', '--abbrev-ref', b + '@{u}']).then(x => x.trim(), () => '');
@@ -35,7 +36,12 @@ export const copies = ({ git, aGit, inscrire, numero, oublier, dossiers }) => {
   };
   /** Ce que Git ne copie pas et qu'il faut pour travailler tout de suite : les fichiers de réglages, petits, avant de rendre la main ; les dépendances, lourdes, après (`suite`).
    *  Un environnement Python (`.venv`, `venv`) ne se copie pas : il garde les chemins du dépôt d'origine, et une installation faite dans le worktree irait dans le dépôt. */
-  const preparer = async (de, vers) => { for (const n of ['.env', '.env.local']) if (existsSync(join(de, n)) && !existsSync(join(vers, n))) await copyFile(join(de, n), join(vers, n)).catch(() => {}); };
+  const preparer = async (de, vers) => {
+    const l = ['.env', '.env.local'].filter(n => existsSync(join(de, n)) && !existsSync(join(vers, n))); if (!l.length) return;
+    // Une clé mise au coffre ne se recopie pas en clair : le worktree a le même coffre que son dépôt. Si on ne sait pas lesquelles y sont, rien n'est copié.
+    let noms; try { noms = await auCoffre(de); } catch (e) { return console.error('worktree : .env non copié', e.message); }
+    for (const n of l) try { if (!noms.length) await copyFile(join(de, n), join(vers, n)); else await writeFile(join(vers, n), sansCles(await readFile(join(de, n), 'utf8'), noms), { flag: 'wx', mode: (await stat(join(de, n))).mode & 0o777 }); } catch {}
+  };
   /** Les dépendances arrivent pendant que la demande part. Elles se copient à part (`ATTENTE`), puis prennent leur nom d'un seul geste : personne ne trouve un `node_modules` à moitié copié.
    *  Si quelqu'un en a installé entre-temps, les siennes restent. Les fichiers sont partagés par le disque quand il sait le faire. */
   const suite = (de, vers) => {
