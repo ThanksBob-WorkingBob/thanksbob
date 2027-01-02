@@ -50,7 +50,7 @@ export const paie = (m, adresse) => !/^(GET|HEAD)$/.test(m) && (() => { try { co
 export function outilsCles({ L, co, ouDe, appel, demander, carte, ranger, niveau }) {
   const oks = new Set();
   const executer = async (nom, a = {}, { ou, acces, muet, signal } = {}) => {
-    const { dep, debuts } = await ouDe(ou), toutes = () => { const l = new Map(); for (const d of debuts) for (const x of co.liste(d + '/')) l.set(x.place.split('/').at(-1), x); return l; };
+    const { dep, debuts, nom: depot } = await ouDe(ou), toutes = () => { const l = new Map(); for (const d of debuts) for (const x of co.liste(d + '/')) l.set(x.place.split('/').at(-1), x); return l; };
     const ici = co.machine(dep, 'ici') !== false;
     if (!ici) return 'The person turned the keys of this repository off for this computer.';
     if (nom === 'cles_liste') { const l = [...toutes()]; return l.length ? l.map(([n, x]) => `${n} (${x.n || n}): ${[x.h.length && 'request with cle_appeler, only to ' + x.h.map(y => new URL(y).host).join(', '), (x.prog || !x.h.length) && 'given to a command with its "cles" parameter, if the person accepts'].filter(Boolean).join('; ')}`).join('\n') : 'No key is kept for this work. cle_demander shows the person a card to give one.'; }
@@ -62,7 +62,7 @@ export function outilsCles({ L, co, ouDe, appel, demander, carte, ranger, niveau
       if (s?.h && h && o !== s.h) refus(`The address of ${s.n} known by this application is ${s.h}. A key of ${s.n} cannot be tied to ${new URL(o).host}.`);
       const t = await carte({ service: s && s.n ? s.n : n, logo: s?.i || '', nom: v, hote: h ? new URL(o).host : '', connu: !h || !!parHote(new URL(o).host), ou: s?.ou || '', pourquoi: String(a.pourquoi || '').replace(/[\0-\x1f\u202a-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, 140), deja: toutes().has(v) }, signal);
       if (!t) return 'The person did not give this key now. Do not ask again: say what stays to be done without it.';
-      const r = co.poser(t, dep + '/' + v, { h: h ? [o] : [], n: s && s.n ? s.n : n, i: s?.i || '', ...h ? {} : { prog: 1 } });
+      const r = co.poser(t, dep + '/' + v, { h: h ? [o] : [], n: s && s.n ? s.n : n, i: s?.i || '', d: depot || '', ...h ? {} : { prog: 1 } });
       return `The key is kept as ${v}. ${h ? `Use {{${v}}} with cle_appeler, only to ${new URL(o).host}.` : `Give it to a command with "cles": ["${v}"]; the person accepts each time.`}${r.court ? ' This computer has no safe store: the key is forgotten when the application closes.' : ''}`;
     }
     if (nom !== 'cle_appeler') refus('Unknown tool.');
