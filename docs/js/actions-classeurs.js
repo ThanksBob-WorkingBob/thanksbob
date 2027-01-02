@@ -447,7 +447,7 @@ export function classeursWb(o, E, h) {
     // Dépôts
     clsghplus(u) { const k = de(u), l = o.atl().lieux(1).filter(x => !k.gh.some(y => M.memeDepot(x, y))); dlg(`${tete(L`Ajouter un dépôt`)}<div class="grp">${l.map(x => `<button class="rang" data-a="clsghmet:${u}:${x.local || ''}:${c_(x.d)}:${c_(x.b || '')}">${ic(x.local ? 'projet' : 'code')}<span>${esc(court(x.d))}<small>${x.local ? esc(connus().find(y => y.id === x.local)?.ou || L`Dossier de l’ordinateur`) : 'GitHub · ' + esc(x.d.split('/')[0])}</small></span></button>`).join('')}</div>${PONT ? btn('clsdossier:' + u, L`Choisir un dossier`, 'alt') : ''}${btn('clsgithub:' + u, L`Voir mes dépôts GitHub`, 'alt')}`, 'feuille'); },
     clsghmet(u, id, d, b) { const k = de(u); if (k) M.attacher(S(), k, { d: d_(d), ...id ? { local: id } : { b: d_(b || '') } }); montrer(); },
-    async clsdossier(u) { try { const d = await pont('choisir', regl().depart || ''), k = de(u); if (!d || !k) return; M.attacher(S(), k, { d: d.nom, local: d.id }); await o.atl().recents(); verifier(); montrer(); } catch (e) { console.error(e); toast(e.dit || L`L’ordinateur n’a pas pu le faire.`); } },
+    async clsdossier(u) { try { const d = await pont('choisir', regl().depart || ''), k = de(u); if (!d || !k) return; M.attacher(S(), k, { d: d.nom, local: d.id }); await o.atl().recents(); verifier(); montrer(); } catch (e) { console.error(e); toast(e.dit || L`L’ordinateur n’a pas pu le faire. Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.`); } },
     async clsgithub(u) { const l = await h.github(); if (!l) return; dlg(`${tete(L`Ajouter un dépôt`)}<div class="grp">${l.map(x => `<button class="rang" data-a="clsghmet:${u}::${c_(x.d)}:${c_(x.b || '')}">${ic('code')}<span>${esc(court(x.d))}<small>${esc(x.d.split('/')[0])}</small></span></button>`).join('')}</div>`, 'feuille'); },
     clsghnon(u, i) { const k = de(u), g = k?.gh[i]; if (!g) return; M.detacher(k, g); draw(1); toast(L`Dépôt retiré du classeur. Ses fichiers et ses discussions restent.`, () => { k.gh.splice(+i, 0, g); draw(1); }); },
     clspremier(u, i) { const k = de(u); if (k) k.gh.unshift(...k.gh.splice(+i, 1)); draw(1); },
@@ -455,7 +455,7 @@ export function classeursWb(o, E, h) {
     async clsretrouve(u, i) {
       const k = de(u), g = k?.gh[i]; if (!g) return; try { const d = await pont('replacer', g.local); if (!d) return;
         if (d.id !== g.local) { const avant = g.local; for (const x of S().cls) for (const y of x.gh) if (y.local === avant) y.local = d.id; for (const c of S().chats) for (const y of tousGh(c.gh)) { if (y.local === avant) y.local = d.id; if (y.src === avant) y.src = d.id; } const p = regl().projs; if (p?.[avant] && !p[d.id]) p[d.id] = p[avant]; }
-        g.d = d.nom; await o.atl().recents(); await verifier(); draw(1); toast(L`Dossier retrouvé. Rien n’a été perdu.`); } catch (e) { console.error(e); toast(e.dit || L`L’ordinateur n’a pas pu le faire.`); }
+        g.d = d.nom; await o.atl().recents(); await verifier(); draw(1); toast(L`Dossier retrouvé. Rien n’a été perdu.`); } catch (e) { console.error(e); toast(e.dit || L`L’ordinateur n’a pas pu le faire. Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.`); }
     },
 
     // Instructions

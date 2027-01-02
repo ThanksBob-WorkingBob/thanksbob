@@ -1231,7 +1231,6 @@ DICO = {
 "Ouvre le terminal": "ターミナルを開く",
 "Commence une discussion neuve": "新しい会話を始める",
 "Montre ce que l’IA a en tête": "AIが参照している内容を表示",
-"L’ordinateur n’a pas pu le faire.": "コンピューターで実行できませんでした。",
 "Chercher": "検索",
 "Remplacer": "置換",
 "suivant": "次へ",
@@ -3845,5 +3844,9 @@ DICO = {
 "Suivez plusieurs discussions": "複数の会話を追う",
 "Affichez-les côte à côte, ou demandez la même chose à plusieurs IA et gardez la meilleure réponse.": "並べて表示するか、複数の AI に同じことを頼んで、いちばん良い回答を残します。",
 "Apprenez-lui vos méthodes": "やり方を教える",
-"Une skill dit à l’IA comment faire une tâche : vos étapes, votre style, vos règles. Tapez / dans un message pour en appeler une.": "スキルは、タスクのやり方を AI に伝えます。手順、スタイル、ルールです。メッセージに / を入力して呼び出します。"
+"Une skill dit à l’IA comment faire une tâche : vos étapes, votre style, vos règles. Tapez / dans un message pour en appeler une.": "スキルは、タスクのやり方を AI に伝えます。手順、スタイル、ルールです。メッセージに / を入力して呼び出します。",
+"L’ordinateur n’a pas pu le faire. Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.": "コンピューターで実行できませんでした。もう一度お試しください。詳しくは「設定」の「診断」のログをご覧ください。",
+"L’ordinateur n’a pas pu le faire ({0}). Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.": "コンピューターで実行できませんでした（{0}）。もう一度お試しください。詳しくは「設定」の「診断」のログをご覧ください。",
+"Travaillez à plusieurs": "みんなで作業する",
+"Partagez un classeur avec le droit de lire ou de modifier. Tout est chiffré sur votre appareil : seules les personnes invitées peuvent le lire.": "バインダーを、読み取りまたは編集の権限で共有できます。すべてお使いのデバイスで暗号化され、招待した人だけが読めます。"
 }

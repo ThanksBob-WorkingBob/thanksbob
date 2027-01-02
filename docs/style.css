@@ -776,3 +776,22 @@ html.terminal.wb:not(#_#_){
 & :is(input:is([type=text],[type=url],[type=password],[type=email],[type=search],[type=time],[type=number]),textarea):not(.say *,.find *,.cm-editor *,.xterm *):focus-visible{background:var(--sel)}
 & .suq:focus-within{box-shadow:none;background:var(--sel)}
 }
+/* Survol, dans Working Bob (demande du propriétaire) : sous la souris, tout bouton change de teinte ; un bouton isolé (logo seul, action d'une fenêtre) grossit aussi un peu. Une ligne de liste ou de menu change de teinte sans bouger, pour ne pas faire danser les listes. Rien ne grossit quand les mouvements sont réduits. */
+@media (hover:hover){html.terminal.wb:not(#_#_){
+& button:not(.lien,:disabled,[aria-disabled=true]):hover{background-image:linear-gradient(color-mix(in srgb,var(--ink) 8%,#0000) 0 0)}
+&:not(.calme) nav.side button[aria-label]:has(>svg:only-child):not(:disabled):hover{transform:scale(1.08)}
+& button:is(.btn:not(.alt),.fort,.env):not(:disabled):hover{background-image:linear-gradient(color-mix(in srgb,var(--on) 18%,#0000) 0 0)!important}
+&:not(.calme) :is(button.mini,button.sq){transition:background .16s,color .16s,transform .16s}
+&:not(.calme) button:is(.sq0,.sq):not(:disabled):hover{transform:scale(1.08)}
+&:not(.calme) button:is(.btn,.mini):not(:disabled):hover{transform:scale(1.03)}
+&:not(.calme) button:is(.sq0,.sq,.btn,.mini):not(:disabled):active{transform:scale(.975)}
+}}
+@media (hover:hover) and (prefers-reduced-motion:reduce){html.terminal.wb:not(#_#_) button:is(.sq0,.sq,.btn,.mini):hover{transform:none}}
+/* Le fond d'un bouton à logo seul est centré sur son logo (demande du propriétaire). Les boutons du menu se rangent à gauche pour leur texte : dans un bouton en grille, cela collait le logo à gauche de son fond. */
+html.terminal.wb:not(#_#_){
+& nav .thr .gpr button:not(.clnom){justify-content:center}
+& .tete-f .sq0{display:grid;place-items:center}
+& .seg0 .sq0{padding:0}
+& .touche kbd{margin:0}
+& #atong button{padding:0 .6rem;display:grid;place-items:center}
+}

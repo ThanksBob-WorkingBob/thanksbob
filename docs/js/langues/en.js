@@ -1231,7 +1231,6 @@ DICO = {
 "Ouvre le terminal": "Opens the terminal",
 "Commence une discussion neuve": "Starts a new chat",
 "Montre ce que l’IA a en tête": "Shows what the AI has in mind",
-"L’ordinateur n’a pas pu le faire.": "The computer could not do it.",
 "Chercher": "Find",
 "Remplacer": "Replace",
 "suivant": "next",
@@ -3845,5 +3844,9 @@ DICO = {
 "Suivez plusieurs discussions": "Follow several chats",
 "Affichez-les côte à côte, ou demandez la même chose à plusieurs IA et gardez la meilleure réponse.": "Show them side by side, or ask several AIs the same thing and keep the best answer.",
 "Apprenez-lui vos méthodes": "Teach it your ways",
-"Une skill dit à l’IA comment faire une tâche : vos étapes, votre style, vos règles. Tapez / dans un message pour en appeler une.": "A skill tells the AI how to do a task: your steps, your style, your rules. Type / in a message to call one."
+"Une skill dit à l’IA comment faire une tâche : vos étapes, votre style, vos règles. Tapez / dans un message pour en appeler une.": "A skill tells the AI how to do a task: your steps, your style, your rules. Type / in a message to call one.",
+"L’ordinateur n’a pas pu le faire. Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.": "The computer could not do it. Try again; the log says more in Settings, Diagnostics.",
+"L’ordinateur n’a pas pu le faire ({0}). Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.": "The computer could not do it ({0}). Try again; the log says more in Settings, Diagnostics.",
+"Travaillez à plusieurs": "Work with others",
+"Partagez un classeur avec le droit de lire ou de modifier. Tout est chiffré sur votre appareil : seules les personnes invitées peuvent le lire.": "Share a binder with the right to read or to edit. Everything is encrypted on your device: only the people you invite can read it."
 }

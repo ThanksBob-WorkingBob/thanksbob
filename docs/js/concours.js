@@ -74,7 +74,7 @@ export function concoursWb(o, E, h) {
     try {
       const base = { ...c.gh, ch: {} }, e = await cles(c.gh).etat(base);
       for (const x of l) { const t = c.gh.ch?.[x.p] ? c.gh.ch[x.p].h : await cles(c.gh).contenu(base, e, x.p).catch(() => undefined) ?? null; if (!memeTexte(t, x.avant) && !memeTexte(t, x.apres)) { rates.push(x.p); continue; } if (memeTexte(t, x.apres)) continue; ch[x.p] = { h: finsDe(x.apres, t), s: c.gh.ch?.[x.p]?.s ?? e.tous.get(x.p)?.sha ?? '' }; }
-    } catch (e) { console.error(e); return toast(e.dit || L`L’ordinateur n’a pas pu le faire.`); }
+    } catch (e) { console.error(e); return toast(e.dit || L`L’ordinateur n’a pas pu le faire. Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.`); }
     c.gh.ch = ch; g.choisi = f.id; const pris = l.filter(x => !rates.includes(x.p));
     c.ms.push({ me: 1, t: L`Garder le travail de ${f.n}` }, { t: (u && !u.me && !u.e ? u.t : L`C’est fait.`) + (rates.length ? '\n\n' + L`Ces fichiers n’ont pas pu être repris : ${rates.join(', ')}.` : '') + (g.lot.some(x => fil(x.id)?.gh?.copie === 1) ? '\n\n' + L`Les worktrees des essais se retirent dans Paramètres, Worktrees.` : ''), m: f.n, fixe: 1, el: 1, ...pris.length ? { gh: pris.map(x => ({ p: x.p, n: x.avant === null, ...x.apres === null ? { r: 1 } : {}, ...differences(x.avant ?? undefined, x.apres ?? '') })) } : {} });
     // Les discussions des essais ont servi : elles passent dans les archives, d'où elles peuvent revenir.

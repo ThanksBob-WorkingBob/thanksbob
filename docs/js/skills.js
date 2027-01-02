@@ -16,7 +16,7 @@ export function skillsWB(o, E, { regl, projet }) {
   const { $, conv, D, dlg, shut, toast, draw, btn, fermerBtn, tog, ligne } = o;
   let pc = null, enLecture = null, luLe = 0, bientot = 0, panne = '', quete = '', neuves = [], essai = null, ouvre = null; const depots = new Map(), lusLe = new Map(), cleDe = g => g.local || g.d + '@' + (g.b || '');
   const at = () => E.S.at ||= { d: true }, garde = k => at()[k] ||= {}, page = () => E.S.v === 'rg' && E.S.rg === 'skills';
-  const dire = e => { console.error(e); toast(e.dit || L`L’ordinateur n’a pas pu le faire.`); };
+  const dire = e => { console.error(e); toast(e.dit || L`L’ordinateur n’a pas pu le faire. Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.`); };
 
   // ---------- Lire ----------
   const habiller = x => { const s = lireSkill(x.t, x.dossier); return { ...x, ...s, brut: x.t, al: alertes(x.t, x.f) }; };
@@ -24,7 +24,7 @@ export function skillsWB(o, E, { regl, projet }) {
   function relire() {
     if (!PONT) return Promise.resolve(); return enLecture ||= (async () => {
       try { await reprendre(); const av = JSON.stringify(pc?.map(x => x.cle + x.h)), connues = new Map((pc || []).map(x => [x.cle, x])); pc = (await pont('skills')).map(x => connues.get(x.cle)?.h === x.h && x.h ? connues.get(x.cle) : habiller(x)); panne = ''; if (page() && av !== JSON.stringify(pc.map(x => x.cle + x.h))) draw(1); }
-      catch (e) { console.error(e); panne = e.dit || L`L’ordinateur n’a pas pu le faire.`; pc ||= []; if (page()) draw(1); }
+      catch (e) { console.error(e); panne = e.dit || L`L’ordinateur n’a pas pu le faire. Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.`; pc ||= []; if (page()) draw(1); }
     })().finally(() => { enLecture = null; luLe = Date.now(); });
   }
   /** Les anciennes compétences, écrites dans les réglages, deviennent des skills. Le texte ne quitte les réglages qu'une fois tout rangé. */
@@ -164,7 +164,7 @@ export function skillsWB(o, E, { regl, projet }) {
         if ((x ? x.src : $('#sko')?.value) === 'depot') { const g = projet(), p = x?.p || `.claude/skills/${s.nom}/SKILL.md`, [av] = await pont('lire', g.local, [p]); if (!x && av.s) return erreur(L`Vous avez déjà une skill de ce nom.`); await dossier.ecrire({ local: g.local }, { [p]: { h, s: av.s || '' } }); const y = (await duDepot(g)).find(y => y.p === p); if (y) accepter(y); o.atl().rafraichir?.(); }
         else { const r = await pont('skillecrire', s.nom, h, x ? x.dossier : ''); if (x && x.cle !== r.cle) for (const m of ['skok', 'skoff', 'skman', 'skapp']) if (regl()[m]?.[x.cle] !== undefined) { garde(m)[r.cle] = regl()[m][x.cle]; delete regl()[m][x.cle]; } accepter(r); await enLecture; await relire(); }
         essai?.abort(); shut(); draw(1); toast(L`« ${s.nom} » est prête. Tapez /${s.nom} dans un message pour l’appeler.`);
-      } catch (e) { if (e.message === 'existe') erreur(L`Vous avez déjà une skill de ce nom.`); else { console.error(e); erreur(e.dit || L`L’ordinateur n’a pas pu le faire.`); } }
+      } catch (e) { if (e.message === 'existe') erreur(L`Vous avez déjà une skill de ce nom.`); else { console.error(e); erreur(e.dit || L`L’ordinateur n’a pas pu le faire. Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.`); } }
     },
     skessai(k) { const x = trouve(k); if (!x) return; ouvre = x.cle; dlg(tete(L`Essayer « ${esc(x.nom)} »`, 'skvoir:' + k) + `<div class="skun" data-cle="${k}"></div>${bancVue().replace('<details class="dif skess">', '<details class="dif skess" open>')}<p class="err" id="ske" role="alert" hidden></p>`, 'grandd'); $('#sket').focus(); },
     sklance() {
@@ -172,7 +172,7 @@ export function skillsWB(o, E, { regl, projet }) {
       occupe($('[data-a="sklance"]'), async signal => { erreur(''); z.innerHTML = `<p>${L`L’IA répond…`}</p>`; try { const r = await demander($('#skei').value, bloc({ f: [], ...x, nom: x.nom || 'skill' }, { args: t }).trim(), t, 4000, signal); signal.throwIfAborted(); if (z.isConnected) z.innerHTML = `<pre class="lic">${esc(r)}</pre>`; } catch (e) { if (z.isConnected) z.innerHTML = ''; throw e; } });
     },
     // Importer : rien n'est installé avant la relecture.
-    async skimport(sorte) { let l; try { l = await pont('skillchoisir', sorte); } catch (e) { return toast(e.message === 'sansskill' ? L`Il n’y a pas de fichier SKILL.md là-dedans.` : e.message === 'gros' ? L`C’est trop lourd pour une skill : 8 Mo et 200 fichiers au plus.` : e.message === 'zip' ? L`Ce fichier ZIP ne se lit pas.` : e.dit || L`L’ordinateur n’a pas pu le faire.`); } if (!l) return; neuves = l.map(habiller); if (neuves.length === 1) actions.skrelit(0); else actions.skliste(); },
+    async skimport(sorte) { let l; try { l = await pont('skillchoisir', sorte); } catch (e) { return toast(e.message === 'sansskill' ? L`Il n’y a pas de fichier SKILL.md là-dedans.` : e.message === 'gros' ? L`C’est trop lourd pour une skill : 8 Mo et 200 fichiers au plus.` : e.message === 'zip' ? L`Ce fichier ZIP ne se lit pas.` : e.dit || L`L’ordinateur n’a pas pu le faire. Réessayez ; le journal en dit plus dans Paramètres, Diagnostics.`); } if (!l) return; neuves = l.map(habiller); if (neuves.length === 1) actions.skrelit(0); else actions.skliste(); },
     skliste() { if (!neuves.length) { shut(); return; } dlg(tete(L`Skills trouvées : ${neuves.length}`) + `<p class="soft">${L`Rien n’est encore installé. Relisez celles que vous voulez.`}</p><div class="grp">${neuves.map((x, i) => `<button class="rang" data-a="skrelit:${i}"><span>${esc(x.nom)}<small>${esc(x.dit.slice(0, 160))}</small></span>${grave(x) ? `<small class="ske skatt">${L`Attention`}</small>` : ''}</button>`).join('')}</div>${neuves.some(x => !grave(x)) ? btn('sktoutes', L`Installer tout, éteint`, 'alt') : ''}`, 'feuille'); },
     skrelit(i) { const x = neuves[i]; if (!x) return; dlg(tete(esc(x.nom), neuves.length > 1 ? 'skliste' : 'shut') + `<p>${esc(x.dit)}</p><h2>${L`Contrôle`}</h2>${controle(x.al)}${texteDe(x)}<div class="skh">${btn(`skpose:${i}:1`, L`J’ai relu : installer et allumer`)}${btn(`skpose:${i}`, L`Installer, éteinte`, 'alt')}</div>`, 'grandd'); },
     async skpose(i, allume, remplace) {
