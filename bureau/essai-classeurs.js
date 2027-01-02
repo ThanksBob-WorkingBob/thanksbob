@@ -44,7 +44,7 @@ R.push(['Bonjour.']); await dire('Les prix sont en euros, taxes comprises'); awa
 note('sans classeur : rangé par dépôt', /site[\s\S]*Les prix sont/.test(await menu()) && !await p.$('nav.side .clnom'));
 
 // ---------- Un classeur à partir d'un dépôt ----------
-await action('rgatb:rien'); await p.hover('nav.side .gpr'); await p.click('nav.side [data-a^="clsdmenu:"]'); await p.click('#dlg [data-a^="clsdepot:"]'); await p.waitForSelector('#cln');
+await action('rgatb:rien'); await p.hover('nav.side .gpr'); note('survol : le fond d’un bouton à logo seul est centré sur son logo', await p.evaluate(() => { const l = [...document.querySelectorAll('nav.side .gpr button:not(.clnom), .wbh .sq0')].filter(b => b.getClientRects().length && b.children.length === 1 && b.firstElementChild.tagName === 'svg' && !b.textContent.trim()); return l.length > 1 && l.every(b => { const r = b.getBoundingClientRect(), i = b.firstElementChild.getBoundingClientRect(); return Math.abs(i.left + i.width / 2 - r.left - r.width / 2) < 1.2 && Math.abs(i.top + i.height / 2 - r.top - r.height / 2) < 1.2; }); })); await p.click('nav.side [data-a^="clsdmenu:"]'); await p.click('#dlg [data-a^="clsdepot:"]'); await p.waitForSelector('#cln');
 note('créer : le nom du dépôt est proposé', await p.inputValue('#cln') === 'site'); await p.fill('#cln', 'Boulangerie'); await p.click('[data-a="clsico:globe"]'); await p.click('[data-a="clscoul:vert"]'); await photo('creer'); await p.click('[data-a^="clsok"]'); await attends(500);
 const A = await cls('Boulangerie'); note('créer : le classeur est dans le menu avec sa discussion', !!A && await visible('nav.side .thr>button.cldans')); note('page : la discussion y est', /Les prix sont en euros/.test(await corps())); await photo('page');
 
