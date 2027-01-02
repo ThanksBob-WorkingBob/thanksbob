@@ -274,14 +274,15 @@ export function atelier(o, E) {
     const u = adresse(t) || (t.trim() && !/^[a-z][\w+.-]*:/i.test(t.trim()) ? chercheWeb(t, regl().moteur) : ''); if (!u) return void toast(L`Cette adresse n’est pas possible.`);
     const neuf0 = !droit(); regl()[cleD()] = true; vueD = 'nav'; poser();
     const vide = Nav.ici() && !Nav.ici().u ? Nav.ici() : null, p = dans || (neuf ? Nav.liste().find(x => memePage(x.u, u) || doc && x.doc === doc) || vide : Nav.ici()) || Nav.neuve();
-    Nav.charger(p, u, doc); $('#atadr').blur(); Nav.montrer(p); montrer(); return p;
+    Nav.charger(p, u, doc); $('#atadr').blur(); Nav.montrer(p); montrer(); if (neuf0) draw(1);   // le panneau vient de s'ouvrir : la discussion prend sa nouvelle largeur
+    return p;
   }
   /** Une page de cet ordinateur déjà ouverte : ce qui se construit s'y montre, sans prendre la place d'un site que la personne lit. */
   const local = () => [Nav.ici(), ...Nav.liste()].find(x => x?.u && iciMeme(x.u));
   /** Un lien suivi dans l'application s'ouvre à côté de ce qui est déjà ouvert. */
   const lien = u => naviguer(u, { neuf: true });
   /** La page où l'IA travaille : celle qu'elle a déjà ouverte, une page du même site de cet ordinateur, sinon un onglet de plus. Rend son webview. */
-  const pourIa = u => { const memeHote = x => { try { return iciMeme(u) && new URL(x.u).host === new URL(u).host; } catch { return false; } }, n = Nav.liste().length, p = naviguer(u, { dans: Nav.liste().find(memeHote) || Nav.liste().find(x => x.bob), neuf: true }); if (!p) return null; if (Nav.liste().length > n) p.bob = 1; return p.w; }; if (neuf0) draw(1);   // le panneau vient de s'ouvrir : la discussion prend sa nouvelle largeur
+  const pourIa = u => { const memeHote = x => { try { return iciMeme(u) && new URL(x.u).host === new URL(u).host; } catch { return false; } }, n = Nav.liste().length, p = naviguer(u, { dans: Nav.liste().find(memeHote) || Nav.liste().find(x => x.bob), neuf: true }); if (!p) return null; if (Nav.liste().length > n) p.bob = 1; return p.w; };
 
   // ---------- L'application se voit pendant qu'elle se construit ----------
   let tv = 0;
