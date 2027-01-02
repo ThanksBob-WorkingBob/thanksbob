@@ -13,7 +13,7 @@ const AVEC_CLES = { nom: 'lancer_avec_cles', dit: 'Run a command in the folder o
 export const nomApp = (id, n) => ('app_' + String(id) + '_' + n).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/_+$/, '').slice(0, 48);
 
 /** Ce dont la fabrique a besoin : `atl`, `cls`, `cx`, et des fonctions parce que app.js les remplace en route : `relais()`, `demander(sv, outil, args, fil)`. */
-export function outilsBob({ atl, cls, cx, relais, filles, lans, demander, regles }) {
+export function outilsBob({ atl, cls, cx, relais, filles, lans, apps, demander, regles }) {
   /** `c` : la discussion ; `g` : sa réponse ; `d` : la demande ; `x` : l'IA ; `sv` : l'application choisie pour ce message. Rend { outils, executer } ; `executer` rend { t, im, lg, rate }. */
   return async ({ c, g, d, x, sv, etape, signal }) => {
     const lit = !!(d.plan || c.prepa), muet = !!c.prepa, l = [], F = new Map(), mettre = (o, f) => { const nom = o.nom; if (F.has(nom) || interdit(c.rg, nom) || lit && !LECTURE.test(nom) && !o.lecture) return; l.push({ nom, dit: o.dit, schema: o.schema, ...o.lecture || LECTURE.test(nom) ? { lecture: 1 } : {} }); F.set(nom, f); };
@@ -29,6 +29,7 @@ export function outilsBob({ atl, cls, cx, relais, filles, lans, demander, regles
     }
     const r = relais(); if (r.visibles(c, x).length) { const f = r.outil(c, x, etape); for (const o of OUTILS_FILS) mettre(o, q => f(o.nom, q)); }
     if (filles?.()?.peut(c, d)) mettre(filles().outil, q => { const t = (Array.isArray(q.travaux) ? q.travaux : []).map(x => x?.titre).join(', ').slice(0, 200); etape('confie', t); return lans().etape(c, 'confie', t, e => filles().confier(c, g, q, { signal, etape: e })); });
+    const ap = d.de ? null : apps?.({ c, g, d, etape, signal, lit }); if (ap) for (const o of ap.outils) mettre(o, q => ap.executer(o.nom, q));
     if (sv && !muet) for (const o of await cx.outils(sv, d.t, 24, signal)) mettre({ nom: nomApp(sv.id, o.name), dit: `[${sv.n}] ${o.description || o.titre}`, schema: o.schema, lecture: o.lecture }, async q => {
       if (!o.lecture && !await demander(sv, o, q, c.id)) return 'The person refused. Do not try again.';
       const t = await cx.executer(sv, o.name, q, signal); etape('app', `${sv.n} : ${o.titre}`); return couper(t, 60000);

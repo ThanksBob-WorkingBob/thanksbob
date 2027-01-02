@@ -35,7 +35,7 @@ export function outilsWb(o, E, { regl, terminal, naviguer, libre, projet, rafrai
   const serveurs = () => cx.relies().filter(s => !s.type);
   let outils = null, lus = [];
   /** Les serveurs connus qui ne sont pas encore reliés : ceux des applications, puis ceux des développeurs. */
-  const connus = () => { const l = serveurs().map(s => (s.url || s.d || '').replace(/\/$/, '')); return [...cx.SERVICES.filter(s => s.url && !cx.relie(s.id)).map(s => [s.n, s.url, s.id]), ...CONNUS.filter(([, x]) => !l.includes(x.replace(/\/$/, '')) && (PONT || /^https:/.test(x)))]; };
+  const connus = () => { const l = serveurs().map(s => (s.url || s.d || '').replace(/\/$/, '')); const d = cx.SERVICES.map(s => (s.url || '').replace(/\/$/, '')); return [...CONNUS.filter(([, x]) => !d.includes(x.replace(/\/$/, '')) && !l.includes(x.replace(/\/$/, '')) && (PONT || /^https:/.test(x)))]; };
   /** Relie un serveur reconnu. Une adresse passe par la connexion de son site ; une commande demande l'accord de l'ordinateur. */
   async function relierLu(x) {
     if (x.url) { const u = new URL(x.url); return o.X.relier(0, { id: 'x' + u.href.replace(/[^\w]/g, '').slice(0, 60), n: x.n, d: u.hostname, url: u.href, perso: 1 }, x.cle || ''); }
