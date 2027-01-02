@@ -122,7 +122,7 @@ struct SauvegardeCode: Codable, Equatable {
     var ouvertes: [String: [IAOuverte]] = [:], limite: Double?, journal = Journal()
     var cote = true, droite = true, bas = false
     // Facultatifs : une sauvegarde d'avant ne les a pas.
-    var couleurs: Couleurs?, phrase: Int?, visiteVue: Bool?, guide: Int?, compteGH: String?
+    var couleurs: Couleurs?, phrase: Int?, visiteVue: Bool?, guide: Double?, compteGH: String?
     /// Règles de la personne, documentations (une par ligne), serveurs MCP sans leurs clés, demandes programmées.
     var regles: String?, docs: String?, mcp: [ServeurMCP]?, taches: [Tache]?
     /// La suite proposée dans l'éditeur, l'IA des petites demandes, et la lecture des réponses à voix haute.

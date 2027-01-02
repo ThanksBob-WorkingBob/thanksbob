@@ -47,7 +47,7 @@ enum EssaiCode {
         c.donnees.guide = nil; voir("nouveautés proposées après une mise à jour", c.guideAVoir == true); await photo("nouveautes-accueil")
         let neuves = EtapeVisite.liste(neuves: true); c.visiter(0, neuves: true); await photo("nouveautes-1")
         for (i, e) in neuves.enumerated().dropFirst() { c.visiter(i); try? await Task.sleep(for: .milliseconds(700)); if let r = e.repere { voir("nouveauté, \(e.titre)", Reperes.cadre(r) != nil && Reperes.cadre(r) == Reperes.eclaire) }; if [1, 6].contains(i) { await photo("nouveautes-\(i + 1)") } }
-        c.visiter(neuves.count); voir("fin des nouveautés", neuves.count == 8 && c.visite == nil && c.guideAVoir == nil, "\(neuves.count)")
+        c.visiter(neuves.count); voir("fin des nouveautés", neuves.count == 10 && c.visite == nil && c.guideAVoir == nil, "\(neuves.count)")
         // Le combat : personne ne touche à rien, puis quelqu'un bouge.
         guard Peintre.commun != nil else { return dire("sans combat : pas de puce graphique") }
         // Les Mac de GitHub réduisent les animations : d'abord comme eux (il reste en garde), puis en mouvement.

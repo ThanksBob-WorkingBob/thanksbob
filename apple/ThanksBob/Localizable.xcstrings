@@ -129888,6 +129888,580 @@
           }
         }
       }
+    },
+    "Une réponse prête ou une question de Bob se range dans « À vous », en haut de la liste, puis s’en va une fois vue.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine fertige Antwort oder eine Frage von Bob kommt unter „Für Sie“, oben in der Liste, und verschwindet, sobald Sie sie gesehen haben."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A finished reply or a question from Bob goes into “For you”, at the top of the list, then leaves once you have seen it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una respuesta lista o una pregunta de Bob se coloca en «Para usted», arriba de la lista, y se va una vez vista."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une réponse prête ou une question de Bob se range dans « À vous », en haut de la liste, puis s’en va une fois vue."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "できあがった返事や Bob からの質問は、リストの一番上の「対応待ち」に入り、見ると消えます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "완성된 답변이나 Bob의 질문은 목록 맨 위의 “내 확인”에 들어가고, 보고 나면 사라집니다."
+          }
+        }
+      }
+    },
+    "Enchaînez vos agents": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verketten Sie Ihre Agenten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chain your agents"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encadene sus agentes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enchaînez vos agents"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エージェントをつなげる"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "에이전트 이어 주기"
+          }
+        }
+      }
+    },
+    "Dans un flux, des agents se passent le travail sur un schéma que vous dessinez. Il part à l’arrivée d’un mail, d’une pull request ou à une heure, et vous demande avant d’envoyer.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In einem Ablauf geben Agenten die Arbeit auf einem Schema weiter, das Sie zeichnen. Er startet bei einer E-Mail, einem Pull Request oder zu einer Uhrzeit und fragt Sie vor dem Senden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In a flow, agents pass the work along on a diagram you draw. It starts when an email or a pull request arrives, or at a set time, and asks you before sending."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En un flujo, los agentes se pasan el trabajo en un esquema que usted dibuja. Se inicia cuando llega un correo o una pull request, o a una hora, y le pregunta antes de enviar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans un flux, des agents se passent le travail sur un schéma que vous dessinez. Il part à l’arrivée d’un mail, d’une pull request ou à une heure, et vous demande avant d’envoyer."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フローでは、あなたが描いた図に沿ってエージェントが仕事を受け渡します。メールやプルリクエストが届いたとき、または決めた時刻に始まり、送信の前に確認します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "플로에서는 직접 그린 구성도를 따라 에이전트들이 일을 넘겨줍니다. 메일이나 풀 리퀘스트가 오거나 정한 시간이 되면 시작하고, 보내기 전에 묻습니다."
+          }
+        }
+      }
+    },
+    "Reliez vos applications": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbinden Sie Ihre Apps"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect your apps"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conecte sus aplicaciones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reliez vos applications"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリをつなぐ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱 연결하기"
+          }
+        }
+      }
+    },
+    "Notion, Canva, Stripe et des dizaines d’autres, rangées par sujet. Bob demande avant d’envoyer ou de modifier, et à chaque fois pour l’argent.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notion, Canva, Stripe und Dutzende weitere, nach Themen geordnet. Bob fragt vor dem Senden oder Ändern, und bei Geld jedes Mal."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notion, Canva, Stripe and dozens more, sorted by topic. Bob asks before sending or editing, and every time for money."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notion, Canva, Stripe y decenas más, ordenadas por tema. Bob pregunta antes de enviar o modificar, y cada vez que hay dinero."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notion, Canva, Stripe et des dizaines d’autres, rangées par sujet. Bob demande avant d’envoyer ou de modifier, et à chaque fois pour l’argent."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notion、Canva、Stripe など数十のアプリをテーマ別に用意しました。Bob は送信や変更の前に、お金のことは毎回確認します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notion, Canva, Stripe 등 수십 개의 앱이 주제별로 정리되어 있습니다. Bob은 보내거나 수정하기 전에 묻고, 돈은 매번 묻습니다."
+          }
+        }
+      }
+    },
+    "Répondez d’une touche": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit einer Taste antworten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reply with one key"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Responda con una tecla"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Répondez d’une touche"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キー一つで返事をする"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "키 하나로 답하기"
+          }
+        }
+      }
+    },
+    "Quand Bob devine votre réponse, elle s’écrit en gris dans la saisie. Tab la prend, et vous l’envoyez si elle vous va.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn Bob Ihre Antwort errät, erscheint sie grau im Eingabefeld. Tab übernimmt sie, und Sie senden sie, wenn sie passt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When Bob guesses your reply, it appears in gray in the message box. Tab takes it, and you send it if it suits you."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando Bob adivina su respuesta, aparece en gris en el mensaje. Tab la toma, y usted la envía si le conviene."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quand Bob devine votre réponse, elle s’écrit en gris dans la saisie. Tab la prend, et vous l’envoyez si elle vous va."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob があなたの返事を予想すると、入力欄に灰色で表示されます。Tab で取り入れ、よければ送信してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob이 답변을 짐작하면 입력칸에 회색으로 나타납니다. Tab으로 가져오고, 마음에 들면 보내세요."
+          }
+        }
+      }
+    },
+    "Bob partage le travail": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob teilt die Arbeit auf"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob shares the work"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob reparte el trabajo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob partage le travail"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob が仕事を分担する"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bob이 일을 나눕니다"
+          }
+        }
+      }
+    },
+    "Pour une grosse demande, il ouvre d’autres discussions, suit leur travail et réunit les résultats dans la vôtre.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei einer großen Anfrage öffnet er weitere Chats, verfolgt ihre Arbeit und führt die Ergebnisse in Ihrem zusammen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For a big request, he opens other chats, follows their work and brings the results together in yours."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para una petición grande, abre otras conversaciones, sigue su trabajo y reúne los resultados en la suya."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour une grosse demande, il ouvre d’autres discussions, suit leur travail et réunit les résultats dans la vôtre."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大きな依頼では、ほかの会話を開いて作業を見守り、結果をあなたの会話にまとめます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "큰 요청이면 다른 대화를 열어 작업을 지켜보고 결과를 이 대화에 모읍니다."
+          }
+        }
+      }
+    },
+    "Mettez vos clés au coffre": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Legen Sie Ihre Schlüssel in den Tresor"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put your keys in the vault"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guarde sus claves en la caja fuerte"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mettez vos clés au coffre"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーを保管庫に入れる"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "키를 보관함에 넣기"
+          }
+        }
+      }
+    },
+    "Chaque dépôt a ses clés, chiffrées sur cet ordinateur. L’IA ne les lit pas et n’a pas le droit de les lire. Elles se trouvent ici, dans l’environnement.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jedes Repository hat seine Schlüssel, auf diesem Computer verschlüsselt. Die KI liest sie nicht und darf sie nicht lesen. Sie finden sie hier, in der Umgebung."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each repository has its keys, encrypted on this computer. The AI does not read them and is not allowed to. They are here, in the environment."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada repositorio tiene sus claves, cifradas en este ordenador. La IA no las lee y no tiene derecho a leerlas. Están aquí, en el entorno."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaque dépôt a ses clés, chiffrées sur cet ordinateur. L’IA ne les lit pas et n’a pas le droit de les lire. Elles se trouvent ici, dans l’environnement."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーはリポジトリごとに、このパソコンで暗号化されます。AI は読みませんし、読むことも許されていません。ここ、環境の中にあります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "저장소마다 키가 있으며 이 컴퓨터에서 암호화됩니다. AI는 키를 읽지 않으며 읽을 권한도 없습니다. 키는 여기, 환경에 있습니다."
+          }
+        }
+      }
+    },
+    "Fermez ce que vous voulez": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schließen Sie, was Sie wollen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close what you want"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cierre lo que quiera"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fermez ce que vous voulez"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好きなものを閉じる"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "원하는 것을 닫으세요"
+          }
+        }
+      }
+    },
+    "Chaque page et chaque document a son onglet, avec sa croix. « Rouvrir » le remet à sa place.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jede Seite und jedes Dokument hat einen eigenen Tab mit einem Kreuz. „Wieder öffnen“ bringt ihn zurück."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each page and each document has its own tab, with its cross. “Reopen” puts it back in place."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada página y cada documento tiene su pestaña, con su cruz. «Reabrir» la devuelve a su sitio."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaque page et chaque document a son onglet, avec sa croix. « Rouvrir » le remet à sa place."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ページや文書ごとに、×印の付いたタブがあります。「開き直す」で元の場所に戻ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지와 문서마다 닫기 표시가 있는 탭이 있습니다. “다시 열기”로 제자리에 되돌립니다."
+          }
+        }
+      }
+    },
+    "Le coût estimé de chaque IA, jour par jour, et ce qu’il reste vraiment de vos abonnements Claude et ChatGPT.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die geschätzten Kosten jeder KI, Tag für Tag, und was von Ihren Abos bei Claude und ChatGPT wirklich übrig ist."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The estimated cost of each AI, day by day, and what is really left of your Claude and ChatGPT subscriptions."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El coste estimado de cada IA, día a día, y lo que queda de verdad de sus suscripciones a Claude y ChatGPT."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le coût estimé de chaque IA, jour par jour, et ce qu’il reste vraiment de vos abonnements Claude et ChatGPT."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI ごとの毎日の推定費用と、Claude と ChatGPT のサブスクリプションの実際の残りです。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI별 하루하루의 예상 비용과 Claude, ChatGPT 구독의 실제 남은 양입니다."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
