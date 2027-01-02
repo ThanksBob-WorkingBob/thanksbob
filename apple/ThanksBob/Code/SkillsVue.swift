@@ -32,7 +32,7 @@ struct SkillsVue: View {
                 }
                 Text(L("Utilisation")).font(.headline)
                 VStack(alignment: .leading, spacing: 12) {
-                    Toggle(isOn: Binding { c.aise.sansskauto != true } set: { c.aise.sansskauto = $0 ? nil : true }) { Text(L("Bob choisit la skill")); Text(L("Bob compare votre demande à la description de chaque skill, sur cet ordinateur, sans attendre. Le nom de celle qui a servi s’affiche sous la réponse.")) }.toggleStyle(.switch)
+                    Toggle(isOn: Binding { c.aise.sansskauto != true } set: { c.aise.sansskauto = $0 ? nil : true }) { Text(L("Bob choisit la skill")); Text(L("Bob compare votre demande à la description de chaque skill, sur cet ordinateur, sans attendre. Le nom de celle qui a servi s’affiche sous la réponse.")) }.toggleStyle(Bascule())
                     if c.aise.skapp?.isEmpty == false { Trait(); HStack { VStack(alignment: .leading, spacing: 2) { Text(L("Oublier mes corrections")); Text(L("Ce que Bob a appris quand vous avez choisi une autre skill")).font(.callout).foregroundStyle(Palette.doux) }; Spacer(); Button(L("Oublier")) { c.aise.skapp = nil; c.annonce = L("Corrections oubliées") }.buttonStyle(Second()) } }
                 }
                 .padding(14).frame(maxWidth: .infinity, alignment: .leading).cadre()
@@ -50,7 +50,7 @@ struct SkillsVue: View {
             Button { c.feuilleSkill = .voir(x.cle) } label: { VStack(alignment: .leading, spacing: 2) { Text(x.nom.isEmpty ? x.dossier : x.nom).bold(); if let d = Self.ditDe(x) { Text(d).font(.callout).foregroundStyle(Palette.doux).lineLimit(2) } }.frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect) }.buttonStyle(.plain)
             if e == .allumee, c.surAppel(x) { Text(L("Sur appel")).font(.callout).foregroundStyle(Palette.doux) }
             if let d = Self.dit(e) { Text(d).font(.callout).foregroundStyle(x.grave ? Palette.rouge : Palette.doux) }
-            if e != .grosse { Toggle("", isOn: Binding { e == .allumee } set: { _ in c.basculerSkill(x) }).labelsHidden().toggleStyle(.switch).controlSize(.small).accessibilityLabel(x.nom) }
+            if e != .grosse { Toggle("", isOn: Binding { e == .allumee } set: { _ in c.basculerSkill(x) }).labelsHidden().toggleStyle(Bascule()).controlSize(.small).accessibilityLabel(x.nom) }
         }
         .padding(12)
     }
@@ -105,7 +105,7 @@ private struct VoirSkill: View {
             Text(x.dit).fixedSize(horizontal: false, vertical: true); Text(x.p ?? SkillsVue.source(x.src)).font(.callout).foregroundStyle(Palette.doux)
             if e == .change { Text(L("Cette skill a changé depuis votre relecture. Elle ne sert plus tant que vous ne l’avez pas relue.")).foregroundStyle(Palette.rouge).fixedSize(horizontal: false, vertical: true) }
             if essai { Banc(b: { BrouillonSkill(nom: x.nom, dit: x.dit, t: x.t) }) } else { Controle(l: x.al); TexteSkill(x: x) }
-            if !x.cmd { Toggle(isOn: Binding { c.surAppel(x) } set: { v in if x.main { c.annonce = L("C’est écrit dans la skill elle-même : modifiez-la pour le changer.") } else { c.aise.skman = (c.aise.skman ?? [:]).merging([x.cle: v]) { $1 }.filter(\.value) } }) { Text(L("Seulement quand je l’appelle")); Text(L("Bob et l’IA ne la prennent jamais d’eux-mêmes")) }.toggleStyle(.switch) }
+            if !x.cmd { Toggle(isOn: Binding { c.surAppel(x) } set: { v in if x.main { c.annonce = L("C’est écrit dans la skill elle-même : modifiez-la pour le changer.") } else { c.aise.skman = (c.aise.skman ?? [:]).merging([x.cle: v]) { $1 }.filter(\.value) } }) { Text(L("Seulement quand je l’appelle")); Text(L("Bob et l’IA ne la prennent jamais d’eux-mêmes")) }.toggleStyle(Bascule()) }
         } bas: {
             Menu {
                 if !lire { Button(essai ? L("Voir la skill") : L("Essayer")) { essai.toggle() } }

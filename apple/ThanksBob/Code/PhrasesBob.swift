@@ -1,5 +1,6 @@
 #if os(macOS)
-import Foundation
+import Atelier
+import SwiftUI
 
 /// La petite phrase de Bob, en haut de la page d'ouverture de Working Bob. Une autre à chaque ouverture, jamais deux fois la même de suite. Les mêmes que docs/js/phrases.js.
 enum PhrasesBob {
@@ -118,5 +119,40 @@ enum PhrasesBob {
         L("Le stagiaire de Bob s’appelle Bob. C’est Bob, en plus jeune."),
         L("Merci Bob. Pardon, réflexe."),
     ]
+
+    // MARK: Pendant que Bob travaille
+
+    /// Les petites phrases, quand on ne sait pas ce qu'il fait. Aucune ne parle d'attente, de lenteur ou de panne. Sans dépôt, celles qui parlent de code ne se disent pas.
+    static func petites(code: Bool, ia: String?) -> [String] {
+        var l = [L("Bob aiguise son sabre…"), L("Bob noue son bandeau…"), L("Bob prépare un coup spécial…"), L("Bob enchaîne les katas…"), L("Bob dresse les virgules…"), L("Bob parle couramment l’octet…")]
+        if let ia, !ia.isEmpty, !ia.lowercased().hasPrefix("bob") { l.append(L("Bob fait équipe avec \(ia)…")) }
+        if code { l += [L("Bob combat le code…"), L("Bob négocie avec une parenthèse…"), L("Bob apprivoise une fonction…"), L("Bob fait briller les pixels…"), L("Bob range les accolades par paires…")] }
+        return l
+    }
+    /// Ce qu'il fait, dit simplement. `l` : les petites phrases du moment.
+    static func dire(_ f: Fait, _ l: [String]) -> String {
+        switch f {
+        case .ouvre: L("Bob ouvre l’IA"); case .repond: L("Bob écrit la réponse"); case .relit: L("Bob relit son travail"); case .essais: L("Bob lance les essais")
+        case .lit(let n): n.isEmpty ? L("Bob lit un fichier") : L("Bob lit \(n)")
+        case .regarde(let n): n.isEmpty || n == "." ? L("Bob regarde les fichiers") : L("Bob regarde \(n)")
+        case .cherche(let n): n.isEmpty ? L("Bob cherche dans les fichiers") : L("Bob cherche « \(n) »")
+        case .ecrit(let n): n.isEmpty ? L("Bob écrit dans un fichier") : L("Bob écrit dans \(n)")
+        case .ecritDans(let n): L("Bob écrit dans \(String(n)) fichiers")
+        case .lance(let n): n.isEmpty ? L("Bob lance une commande") : L("Bob lance \(n)")
+        case .compare(let n): L("Bob compare avec la pull request \(n)")
+        case .page(let n): n.isEmpty ? L("Bob ouvre une page") : L("Bob ouvre \(n)")
+        case .petite(let i): l.isEmpty ? L("Bob travaille") : l[i % l.count]
+        }
+    }
+}
+/// La ligne sous la demande : ce que Bob fait quand on le sait, une petite phrase sinon. Un lecteur d'écran n'entend que ce qui est sûr.
+struct LigneBobVue: View {
+    let k: Chantier.Cours, code: Bool
+    @State private var vu = LigneBob()
+    private var petites: [String] { PhrasesBob.petites(code: code, ia: k.prevu?.ia) }
+    var body: some View {
+        Text(vu.etat.map { PhrasesBob.dire($0, petites) } ?? L("Bob travaille")).lineLimit(1).truncationMode(.middle).accessibilityLabel(vu.dit.map { PhrasesBob.dire($0, petites) } ?? L("Bob travaille"))
+            .task { while !Task.isCancelled { k.ligne.avancer(Chantier.Cours.ici, petites: petites.count); if k.ligne != vu { vu = k.ligne }; try? await Task.sleep(for: .milliseconds(200)) } }
+    }
 }
 #endif

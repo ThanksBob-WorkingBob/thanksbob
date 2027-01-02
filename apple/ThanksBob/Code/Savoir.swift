@@ -231,7 +231,7 @@ extension Chantier {
             let nom = a["nom"]?.string ?? "", g = a["fichier"]?.string ?? ""; note(Etape(.lu, nom + (g.isEmpty ? "" : " · " + g))); return try await lireSkill(f, nom, g)
         case "page_ouvrir", "page_lire", "page_cliquer", "page_ecrire", "page_photo":
             guard aise.navia == true, page == .fil(f.id) else { throw Atelier.Panne("The person is not looking at this conversation. The browser is not available.") }
-            note(Etape(.lu, a["adresse"]?.string ?? navigateur.adresse)); return try await navigateur.agir(n, a, f.id)
+            note(Etape(.lu, a["adresse"]?.string ?? navigateur.adresse)); return try await agirPage(n, a, f.id)
         case "appareil_lire", "appareil_geste": guard prepas[f.id] == nil else { return nil }; note(Etape(.lu, L("Téléphone"))); return try await appareils.agir(n, a, f.id)
         case "regarder_page": note(Etape(.lu, navigateur.adresse)); return await navigateur.montrer()
         case "cles_liste", "cle_demander", "cle_appeler", "lancer_avec_cles":

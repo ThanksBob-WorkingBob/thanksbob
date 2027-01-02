@@ -139,7 +139,7 @@ struct TachesVue: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) { Text(t.titre).bold().lineLimit(2); Text([Chantier.rythme(t), classeur == nil ? c.classeur(t.classeur)?.nom ?? "" : "", c.projet(t.projet)?.nom ?? "", t.active ? t.prochain.map { L("Prochain départ : \(Heures.dire($0))") } ?? "" : ""].filter { !$0.isEmpty }.joined(separator: " · ")).font(.callout).foregroundStyle(Palette.doux) }
                         Spacer()
-                        if t.prochain != nil { Toggle("", isOn: Binding { t.active } set: { v in if let i = c.donnees.taches?.firstIndex(where: { $0.id == t.id }) { c.donnees.taches![i].active = v; if v { c.donnees.taches![i].prochain = t.suivant(apres: Date()) } } }).labelsHidden().toggleStyle(.switch).controlSize(.small).accessibilityLabel(L("Activer \(t.titre)")) }
+                        if t.prochain != nil { Toggle("", isOn: Binding { t.active } set: { v in if let i = c.donnees.taches?.firstIndex(where: { $0.id == t.id }) { c.donnees.taches![i].active = v; if v { c.donnees.taches![i].prochain = t.suivant(apres: Date()) } } }).labelsHidden().toggleStyle(Bascule()).controlSize(.small).accessibilityLabel(L("Activer \(t.titre)")) }
                         Bouton("play", L("Lancer \(t.titre)")) { c.lancerTache(t) }; Bouton("pencil", L("Modifier \(t.titre)")) { c.feuilleAgent = AgentNeuf(t) }
                         Bouton("trash", L("Supprimer \(t.titre)")) { c.donnees.taches?.removeAll { $0.id == t.id } }
                     }

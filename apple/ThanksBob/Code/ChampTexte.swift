@@ -13,18 +13,24 @@ struct ChampTexte: View {
     /// Entrée, avec ou sans ⌘. Rend faux pour aller à la ligne.
     let entree: (_ avecCommande: Bool) -> Bool
     let majTab: () -> Void
+    /// Ce que l'IA propose d'écrire, montré dans le champ vide. « Tab » le prend, rien ne part seul.
+    var gris = ""
+    var prendre: () -> Bool = { false }
     let coller: (NSImage) -> Void
     /// Des fichiers copiés dans le Finder.
     var collerFichiers: ([URL]) -> Void = { _ in }
     @State private var h: CGFloat = 20
     var body: some View {
-        Zone(texte: $texte, h: $h, taille: taille, riche: riche, appel: appel, nom: vide, entree: entree, majTab: majTab, coller: coller, collerFichiers: collerFichiers)
+        Zone(texte: $texte, h: $h, taille: taille, riche: riche, appel: appel, nom: vide, entree: entree, majTab: majTab, gris: gris, prendre: prendre, coller: coller, collerFichiers: collerFichiers)
             .frame(height: min(max(h, haut), max(haut, taille * 13)))
-            .overlay(alignment: .topLeading) { if texte.isEmpty { Text(vide).font(.wb(size: taille)).foregroundStyle(Palette.doux).allowsHitTesting(false).accessibilityHidden(true) } }
+            .overlay(alignment: .topLeading) { if texte.isEmpty {
+                HStack(alignment: .firstTextBaseline, spacing: 8) { Text(gris.isEmpty ? vide : gris).font(.wb(size: taille)).lineLimit(1); if !gris.isEmpty { Text(verbatim: "Tab").font(.wb(size: 11)).padding(.horizontal, 6).padding(.vertical, 1).background(Palette.touche, in: .rect(cornerRadius: 5, style: .continuous)) } }
+                    .foregroundStyle(Palette.doux).allowsHitTesting(false).accessibilityHidden(true)
+            } }
     }
 
     final class Texte: NSTextView {
-        var entree: (Bool) -> Bool = { _ in false }, majTab: () -> Void = {}, coller: (NSImage) -> Void = { _ in }, collerFichiers: ([URL]) -> Void = { _ in }, mesure: () -> Void = {}, veut = false
+        var entree: (Bool) -> Bool = { _ in false }, majTab: () -> Void = {}, prendre: () -> Bool = { false }, coller: (NSImage) -> Void = { _ in }, collerFichiers: ([URL]) -> Void = { _ in }, mesure: () -> Void = {}, veut = false
         private func estEntree(_ e: NSEvent) -> Bool { e.keyCode == 36 || e.keyCode == 76 }
         override func keyDown(with e: NSEvent) {
             // Un accent ou un mot japonais en cours d'écriture garde sa touche Entrée.
@@ -32,7 +38,7 @@ struct ChampTexte: View {
                 let m = e.modifierFlags.intersection([.command, .shift, .option, .control])
                 if estEntree(e), m.isEmpty, entree(false) { return }
                 if estEntree(e), !m.contains(.command) { insertText("\n", replacementRange: selectedRange()); return }
-                if e.keyCode == 48 { if m == .shift { majTab() } else { window?.selectNextKeyView(self) }; return }
+                if e.keyCode == 48 { if m.isEmpty, string.isEmpty, prendre() { return }; if m == .shift { majTab() } else { window?.selectNextKeyView(self) }; return }
             }
             super.keyDown(with: e)
         }
@@ -52,7 +58,7 @@ struct ChampTexte: View {
     private struct Zone: NSViewRepresentable {
         @Binding var texte: String
         @Binding var h: CGFloat
-        let taille: CGFloat, riche: Bool, appel: Int, nom: String, entree: (Bool) -> Bool, majTab: () -> Void, coller: (NSImage) -> Void, collerFichiers: ([URL]) -> Void
+        let taille: CGFloat, riche: Bool, appel: Int, nom: String, entree: (Bool) -> Bool, majTab: () -> Void, gris: String, prendre: () -> Bool, coller: (NSImage) -> Void, collerFichiers: ([URL]) -> Void
 
         @MainActor final class Suivi: NSObject, NSTextViewDelegate {
             var z: Zone, appel = 0, stock: NSTextStorage?, dit: (CGFloat, Bool, Teintes, Police)?
@@ -89,7 +95,7 @@ struct ChampTexte: View {
         }
         func updateNSView(_ s: NSScrollView, context: Context) {
             guard let t = s.documentView as? Texte else { return }; let q = context.coordinator; q.z = self
-            t.entree = entree; t.majTab = majTab; t.coller = coller; t.collerFichiers = collerFichiers; t.insertionPointColor = NSColor(Palette.accent)
+            t.entree = entree; t.majTab = majTab; t.prendre = prendre; t.setAccessibilityPlaceholderValue(gris.isEmpty ? nom : gris); t.setAccessibilityHelp(gris.isEmpty ? nil : "Tab"); t.coller = coller; t.collerFichiers = collerFichiers; t.insertionPointColor = NSColor(Palette.accent)
             let dit = (taille, riche, Palette.t, TeinteMac.commun.police), neuf = q.dit.map { $0.0 != dit.0 || $0.1 != dit.1 || $0.2 != dit.2 || $0.3 != dit.3 } ?? true
             if t.string != texte { t.string = texte; t.setSelectedRange(NSRange(location: (texte as NSString).length, length: 0)); q.dit = dit; q.colorer(t); q.mesurer(t); t.scrollRangeToVisible(t.selectedRange()) } else if neuf { q.dit = dit; q.colorer(t); q.mesurer(t) }
             if q.appel != appel { q.appel = appel; if let w = t.window { DispatchQueue.main.async { w.makeFirstResponder(t) } } else { t.veut = true } }

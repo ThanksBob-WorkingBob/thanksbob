@@ -46,7 +46,9 @@ final class GitHubMac {
     }
     func debrancher() { Trousseau.poser("github", nil); cleEssai = nil; chantier?.donnees.compteGH = nil; depots = []; demandes = []; tickets = []; ouverte = nil; ticket = nil }
     func charger() async {
-        guard relie, !attend else { return }; attend = true; defer { attend = false }
+        guard relie, !attend else { return }; attend = true; let vu = onglet
+        // Un autre onglet choisi pendant l'attente se charge à son tour.
+        defer { attend = false; if vu != onglet { Task { await charger() } } }
         do {
             let g = try client()
             switch onglet { case .depots: depots = try await g.depots(); case .demandes, .tickets:
@@ -240,7 +242,7 @@ struct GitHubVue: View {
         @Bindable var g = c.github
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                HStack { Text(verbatim: "GitHub").font(.title.bold()); Spacer(); if let n = c.donnees.compteGH { Menu(n) { Button(L("Débrancher GitHub")) { g.debrancher() } }.menuStyle(.button).buttonStyle(Second()).fixedSize() } }
+                HStack { Text(g.relie ? g.onglet.nom : "GitHub").font(.title.bold()); Spacer(); if let n = c.donnees.compteGH { Menu(n) { Button(L("Débrancher GitHub")) { g.debrancher() } }.menuStyle(.button).buttonStyle(Second()).fixedSize() } }
                 if !g.relie {
                     Text(L("Reliez votre compte pour ouvrir vos dépôts, suivre vos pull requests et confier un ticket à Bob.")).foregroundStyle(Palette.doux)
                     Button(L("Relier GitHub")) { g.relier = true }.buttonStyle(Premier())
@@ -248,7 +250,7 @@ struct GitHubVue: View {
                 } else if let d = g.ouverte { DemandeVue(d: d) }
                 else if let t = g.ticket { ticket(t) }
                 else {
-                    HStack { ForEach(GitHubMac.Onglets.allCases, id: \.self) { o in Onglet(titre: o.nom, actif: g.onglet == o) { g.onglet = o; Task { await g.charger() } } }; Spacer(); if g.attend { ProgressView().controlSize(.small) }; Bouton("arrow.clockwise", L("Actualiser")) { Task { await g.charger() } } }
+                    HStack { ForEach(GitHubMac.Onglets.allCases, id: \.self) { o in Onglet(titre: o.nom, actif: g.onglet == o) { g.onglet = o } }; Spacer(); if g.attend { ProgressView().controlSize(.small) }; Bouton("arrow.clockwise", L("Actualiser")) { Task { await g.charger() } } }
                     if g.onglet == .autres { ForgesVue() } else {
                         if g.onglet == .depots { TextField(L("Rechercher"), text: $cherche).textFieldStyle(.plain).padding(.horizontal, 12).frame(height: 36).cadre(Palette.champ); liste } else { SuiviVue() }
                     }
@@ -256,7 +258,7 @@ struct GitHubVue: View {
             }
             .frame(maxWidth: 820).padding(28).frame(maxWidth: .infinity)
         }
-        .task { if g.depots.isEmpty { await g.charger() } }
+        .task(id: g.onglet) { await g.charger() }
     }
     private func garde(_ t: String) -> Bool { cherche.isEmpty || t.localizedCaseInsensitiveContains(cherche) }
     @ViewBuilder private var liste: some View {

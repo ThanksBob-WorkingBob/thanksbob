@@ -8,7 +8,7 @@ import UserNotifications
 struct Confort: Codable, Equatable {
     /// Discussions : jours avant de ranger ou d'effacer, et confirmations.
     var archive: Int?, efface: Int?, sansConfirmer: Bool?
-    var sansNotif: Bool?, resume: Bool?, titres: Bool?, suite: Bool?, reprise: Bool?
+    var sansNotif: Bool?, resume: Bool?, titres: Bool?, sanssug: Bool?, reprise: Bool?
     /// Lecture : taille du texte en pour cent, largeur de la discussion, police (0 : celle du Mac, 1 : ronde, 2 : à empattements).
     var taille: Int?, large: Int?, police: Int?, diffusion: Bool?
     /// Navigateur : laisser l'IA s'en servir, page d'accueil.
@@ -153,9 +153,11 @@ extension Chantier {
     func apres(_ id: UUID) async {
         guard let f = donnees.fils.first(where: { $0.id == id }), f.essaiDe == nil, let r = f.messages.last, !r.deMoi, r.panne != true, !r.texte.isEmpty else { return }
         if aise.titres == true { await titrer(id) }
-        if aise.suite == true, r.suite != .attente, let x = petite {
-            let t = try? await courte(x, L("Voici une demande et la réponse reçue. Écris la prochaine demande que la personne enverrait sans doute, en une phrase courte, à sa place. Réponds seulement cette phrase. S’il n’y a rien d’utile à demander, réponds : rien"), String((f.messages.last { $0.deMoi }?.texte ?? "").prefix(2000)) + "\n\n---\n\n" + String(r.texte.prefix(4000)), max: 100)
-            if let t = t?.trimmingCharacters(in: .whitespacesAndNewlines), t.count > 4, t.count < 300, !t.contains("\n"), donnees.fils.first(where: { $0.id == id })?.messages.last?.id == r.id { proposees[id] = t }
+        // Une toute petite demande de plus, une fois la réponse rendue : personne ne l'attend. À l'IA qui a répondu, et à elle seule : la discussion ne part pas chez un autre éditeur. Une IA du Mac n'en fait pas, elle prendrait sa mémoire.
+        if aise.sanssug != true, !sansPropositions, page == .fil(id), r.questions == nil, r.travaux == nil, r.agents == nil, let x = ias.first(where: { $0.nom == r.modele }), x.abo != nil || x.api != nil, let q = f.messages.last(where: \.deMoi) {
+            let d = SuiteProposee.demande(q.texte, r.texte); var t: String?
+            if let o = x.abo { t = try? await unAbonne(o, x, SuiteProposee.role + "\n\n" + d, seule: true) } else { t = try? await courte(x, SuiteProposee.role, d, max: 80) }
+            if let t = SuiteProposee.nette(t), !occupe(id), donnees.fils.first(where: { $0.id == id })?.messages.last?.id == r.id { proposees[id] = t }
         }
         if aise.compactfond == true, let k = donnees.fils.first(where: { $0.id == id })?.contexte, k.part > 0.7, !occupe(id), files.liste(id).isEmpty { await resumer(id) }
     }
@@ -267,7 +269,7 @@ struct ToutesCommandes: View {
     private struct Un: Identifiable { let id: String, image: String, nom: String, dit: String, faire: () -> Void }
     private var tout: [Un] {
         Raccourci.groupes.flatMap { g in g.l.filter { $0.id != "palette" && (!$0.projet || c.projet != nil) }.map { x in Un(id: x.id, image: "command", nom: x.nom, dit: Touches.ecrit(c.touches(x))) { c.faire(x.id) } } }
-            + [Un(id: "github", image: "arrow.triangle.pull", nom: "GitHub", dit: "") { c.page = .github }, Un(id: "outils", image: "wrench.and.screwdriver", nom: L("Outils de Bob"), dit: "") { c.page = .outils }]
+            + [Un(id: "github", image: "arrow.triangle.pull", nom: L("Dépôt GitHub"), dit: "") { c.github.onglet = .depots; c.page = .github }, Un(id: "depots", image: "shippingbox", nom: L("Dépôts"), dit: "") { c.page = .projets }, Un(id: "applications", image: "powerplug", nom: L("Applications"), dit: "") { c.page = .applications }, Un(id: "outils", image: "wrench.and.screwdriver", nom: L("Outils de Bob"), dit: "") { c.page = .outils }]
             + (c.donnees.taches ?? []).filter { _ in !q.trimmingCharacters(in: .whitespaces).isEmpty }.map { t in Un(id: "agent:" + t.id.uuidString, image: "clock", nom: L("Lancer l’agent « \(t.titre) »"), dit: "") { c.lancerTache(t) } }
     }
     private var trouves: [Un] {

@@ -210,7 +210,7 @@ struct ReglagesWB: View {
     private var general: [Carte] {
         var menu: [Rang] = [oui(L("Regrouper par classeur"), L("Sans classeur, les discussions d’un même dépôt restent ensemble."), \.aplat, inverse: true), choix(L("Ordre des blocs"), "", \.ordre, [("", L("Dernier message")), ("nom", L("Nom")), ("main", L("À la main"))], dessin: "ordre")]
         menu.append(oui(L("Section En cours"), L("Les discussions où Bob travaille, ou qui vous attendent, passent en haut."), \.encours))
-        menu += cases(\.sansnav, [("dossier", L("Ouvrir un dossier")), ("projets", L("Dépôts")), ("github", "GitHub"), ("applications", L("Applications")), ("outils", L("Outils de Bob")), ("usage", L("Utilisation"))])
+        menu += cases(\.sansnav, [("home", L("Nouvelle discussion")), ("agents", L("Agents")), ("cx", L("Applications")), ("prs", L("Pull requests")), ("tickets", L("Tickets")), ("usage", L("Utilisation"))])
         return [
         Carte(L("Notifications"), [oui(L("Notifications"), L("Un message de l’ordinateur quand Bob a fini, échoue ou attend votre accord, si vous êtes dans une autre fenêtre."), \.sansNotif, inverse: true),
             oui(L("Seulement quand Bob a besoin de vous"), L("Accords et échecs. Les réponses terminées restent silencieuses."), \.besoin),
@@ -223,7 +223,7 @@ struct ReglagesWB: View {
     }
     private var apparence: [Carte] { [
         Carte("", [glisse(L("Opacité du verre"), L("Plus bas, les menus et les fenêtres laissent voir ce qui est derrière, flouté."), \.verre, 0...100, pas: 10, 0, " %")]),
-        Carte(L("Lignes du menu"), cases(\.lignefil, [("logo", L("Logo de la branche")), ("etat", L("Logo de l’état")), ("heure", L("Dernier message"))]) + cases(\.lignefilplus, [("logoia", L("Logo de l’IA")), ("branche", L("Branche")), ("ia", L("IA"))], cache: false)
+        Carte(L("Lignes du menu"), cases(\.lignefil, [("etat", L("Point de couleur"))]) + cases(\.lignefilplus, [("heure", L("Dernier message")), ("logo", L("Logo de la branche")), ("branche", L("Branche")), ("logoia", L("Logo de l’IA")), ("ia", L("IA"))], cache: false)
             + [bouton(L("Que veulent dire ces logos ?"), "", L("Voir")) { c.legende = true }]),
         Carte(L("Détails de la discussion"), cases(\.sanscarte, [("ia", L("IA et confidentialité")), ("projet", L("Dépôt")), ("scripts", L("Scripts")), ("versions", L("Versions")), ("documents", L("Documents")), ("memoire", L("Mémoire"))])),
         Carte(L("Interface"), [
@@ -283,7 +283,7 @@ struct ReglagesWB: View {
             Carte(L("Quand une IA ne répond pas"), [uneIA(L("IA de secours"), L("Elle reprend la même demande, une fois, si l’IA choisie est en panne, à sa limite ou sans crédit."), \.secours, L("Aucune"), l.filter { $0.abo == nil }),
                 oui(L("Réessayer après une limite"), L("Quand l’IA dit que vous avez trop demandé, Bob renvoie la demande tout seul : après 1 minute, puis 5, puis 15."), \.reprise)]),
             Carte(L("Longues discussions"), [oui(L("Résumer toute seule une discussion presque pleine"), L("À 80 % de ce que l’IA peut garder en tête, Bob résume le début avant de répondre. Cela coûte une petite demande de plus."), \.resume)]),
-            Carte(L("Après une réponse"), [oui(L("Proposer le message suivant"), L("Une suite probable, sous la réponse : un clic la met dans votre message. Avec les IA en ligne, pour une petite demande de plus à chaque réponse."), \.suite)]),
+            Carte(L("Après une réponse"), [oui(L("Proposer la réponse suivante"), L("En gris dans le message vide. La touche Tab la prend, rien ne part tout seul. C’est une petite demande de plus à l’IA après chaque réponse."), \.sanssug, inverse: true)]),
         ]
     }
     private var editeur: [Carte] {

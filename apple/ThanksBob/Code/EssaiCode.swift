@@ -226,6 +226,9 @@ enum EssaiCode {
         if let f = c.fil, let im { c.envoyer("Regarde", images: [im]); await attendre(20) { !c.occupe(f.id) }; voir("image envoyée", corps.contains("image\\/jpeg") || corps.contains("image/jpeg"), String(corps.suffix(200))); voir("règles et outils", corps.contains("Écris court.") && corps.contains("chercher_sens") && corps.contains("regarder_page")); voir("image gardée", c.fil?.messages.last { $0.deMoi }?.images?.count == 1)
             let r = try? await c.outilPlus(f, "chercher_sens", ["question": "calcule la taxe"], note: { _ in }); voir("recherche par le sens", r?.contains("src/prix.js") == true, r ?? "rien") }
         c.donnees.regles = nil
+        // La réponse proposée : en gris dans la saisie vide, et rien si l'IA n'a pas d'idée.
+        if let f = c.fil { c.transport = { _ in (200, sse(claude([#"{"type":"text_delta","text":"« Lance les essais »"}"#], fin: "end_turn"))) }; c.sansPropositions = false; await c.apres(f.id); voir("réponse proposée", c.proposees[f.id] == "Lance les essais", c.proposees[f.id] ?? "rien"); await photo("reponse-proposee"); c.proposees = [:]
+            c.aise.sanssug = true; await c.apres(f.id); voir("réponse proposée coupée", c.proposees[f.id] == nil); c.aise.sanssug = nil; c.transport = { _ in (200, sse(claude([#"{"type":"text_delta","text":"NONE"}"#], fin: "end_turn"))) }; await c.apres(f.id); voir("rien à proposer", c.proposees[f.id] == nil); c.sansPropositions = true }
         // Un serveur MCP lancé sur le Mac, après l'accord de la personne.
         c.page = .outils; await photo("outils")
         let f = "while read l; do i=$(printf '%s' \"$l\" | sed -n 's/.*\"id\":\\([0-9]*\\).*/\\1/p'); [ -n \"$i\" ] && printf '{\"id\":%s,\"result\":{\"tools\":[{\"name\":\"mot\",\"description\":\"Dit un mot\"}],\"content\":[{\"type\":\"text\",\"text\":\"lune\"}]}}\\n' \"$i\"; done"
@@ -254,10 +257,12 @@ enum EssaiCode {
             voir("contexte d’un abonnement", c.fil?.contexte?.pris == 164_000 && c.fil?.contexte?.max == 200_000 && c.fil.map(c.aCompacter) == true, "\(String(describing: c.fil?.contexte))"); await photo("compacter")
             c.compacter(f.id); await attendre(30) { !c.occupe(f.id) }; voir("compacter avec un abonnement", c.fil?.resume == "Résumé : une ligne ajoutée." && c.fil?.sessions?["claude"] == nil && c.fil?.contexte?.fichiers == 0 && c.fil.map(c.aCompacter) == false, "\(c.fil?.resume ?? "-") \(c.annonce ?? "")")
             c.envoyer("Encore ?", dans: f.id); await attendre(30) { !c.occupe(f.id) }; voir("suite après le résumé", c.fil?.messages.last?.texte == "Repris.", c.fil?.messages.last?.texte ?? "-")
+            // La réponse proposée marche aussi avec un abonnement seul.
+            c.sansPropositions = false; await c.apres(f.id); voir("réponse proposée par un abonnement", c.proposees[f.id] == "Lance les essais" && c.fil?.sessions?["claude"]?.id == "s-1", c.proposees[f.id] ?? "rien"); c.sansPropositions = true; c.proposees = [:]
             c.aise.resume = true; let n = c.fil?.messages.count ?? 0; c.envoyer("Et après ?", dans: f.id); await attendre(40) { !c.occupe(f.id) }; voir("résumé automatique avec un abonnement", c.fil?.resumeA == n + 1 && c.fil?.messages.count == n + 2 && c.fil?.messages.last?.texte == "Repris." && c.fil.map(c.aCompacter) == false, "\(c.fil?.resumeA ?? -1) \(c.fil?.messages.count ?? 0) \(c.fil?.messages.last?.texte ?? "-")"); c.aise.resume = nil
             // Toute l'utilisation, même hors de Bob.
             c.aise.outils = ["claude": ReglagesOutil(dossier: (dossier as NSString).deletingLastPathComponent + "/claude-essai")]; c.page = .usage; await attendre(30) { c.dehors.limites[.claude] != nil && !c.dehors.en }
-            voir("limites de l’abonnement", c.dehors.limites[.claude]?.l.map(\.pc) == [13, 92], "\(c.dehors.limites)"); let avantU = c.journalTotal.total(.mois).tout.u
+            voir("limites de l’abonnement", c.dehors.limites[.claude]?.l.map(\.pc) == [13, 92], "\(c.dehors.limites)"); voir("anneau de l’abonnement", AnneauxVue.lus(c).contains { $0.outil == .claude && $0.pc == 92 }, "\(AnneauxVue.lus(c))"); let avantU = c.journalTotal.total(.mois).tout.u
             c.compterReste(); voir("accord avant de lire les journaux", c.question != nil && c.donnees.releves == nil); c.repondre(true); await attendre(30) { c.donnees.releves != nil && !c.dehors.en }
             let apresU = c.journalTotal.total(.mois).tout.u; voir("utilisation hors de Bob", apresU.c == avantU.c + 2_400_000 && c.donnees.journal.jours.values.allSatisfy { $0["cli-claude~claude-opus-5-6"] == nil }, "\(avantU) \(apresU)"); await photo("utilisation-totale")
             let refus = await c.relierCompte(.anthropic, "sk-ant-api03-" + String(repeating: "a", count: 30)); voir("clé ordinaire refusée pour un compte entier", refus != nil)
@@ -315,7 +320,12 @@ enum EssaiCode {
         // Le menu.
         await photo("menu-classeurs"); let b = c.blocs(c.dansMenu); voir("blocs du menu", b.first(where: { $0.classeur?.id == k.id })?.l.map(\.id) == [f.id] && b.last?.classeur == nil, "\(b.map(\.nom))")
         c.montrer(classeur: k.id); voir("un seul classeur montré", c.dansMenu.allSatisfy { $0.classeur == k.id }); await photo("menu-un-classeur"); c.montrer(classeur: nil)
-        c.placerBloc("c:" + k2.id.uuidString, avant: "c:" + k.id.uuidString); voir("ordre fait à la main", c.blocs(c.dansMenu).first?.classeur?.id == k2.id); c.aise.vue = "vous"; await photo("menu-a-vous"); c.affichageDeDepart(); c.aise.vue = nil
+        c.placerBloc("c:" + k2.id.uuidString, avant: "c:" + k.id.uuidString); voir("ordre fait à la main", c.blocs(c.dansMenu).first?.classeur?.id == k2.id); c.affichageDeDepart()
+        // « À vous » : ce qui vient de finir, tant que la personne ne l'a pas vu. Un filtre, ou l'avoir ouverte, l'en retire.
+        c.accueillir(); c.changer(f.id) { $0.neuf = true }; voir("terminée, pas encore lue : dans « À vous »", c.aVous.contains { $0.id == f.id }, "\(c.aVous.map(\.titre)) \(String(describing: c.filDe(f.id).flatMap { c.etat($0) }))"); await photo("menu-a-vous")
+        c.aise.fet = "run"; voir("un filtre remplace « À vous »", c.aVous.isEmpty); c.aise.fet = nil; c.aller(f.id); voir("une fois vue, elle reprend sa place", !c.aVous.contains { $0.id == f.id } && c.filDe(f.id)?.neuf == nil)
+        // Un logo du bas ouvre sa page ; « Retour » ramène d'où l'on vient.
+        c.page = .applications; await photo("applications"); c.github.onglet = .demandes; c.page = .github; voir("les pages du bas", Chantier.Page.github.enBas && Chantier.Page.applications.enBas && !Chantier.Page.accueil.enBas); c.revenir(); voir("« Retour » ramène à la discussion", c.page == .fil(f.id))
         // Archiver, supprimer, ranger : tout s'annule.
         if let x = c.classeur(k.id) {
             c.archiver(x); voir("classeur archivé, ses discussions avec lui", !c.visible(c.filDe(f.id) ?? f) && !c.actifs.contains { $0.id == k.id }); c.aise.plis = ["archives": false]; await photo("menu-archives"); c.aise.plis = nil; c.defaire?(); voir("archive du classeur annulée", c.filDe(f.id).map(c.visible) == true)
@@ -395,7 +405,12 @@ enum EssaiCode {
         guard let p = c.donnees.projets.first(where: { $0.sans != true && $0.copieDe == nil }) else { return }; c.nouveau(p.id); guard let f = c.fil else { return }
         // Deux fichiers demandés presque en même temps : le dernier reste à l'écran.
         let deux = c.fichiers.prefix(2).map(\.p), droite = c.donnees.droite
-        if deux.count == 2 { for x in deux { c.fermer(x) }; let a = Task { await c.montrer(deux[0]) }, b = Task { await c.montrer(deux[1]) }; await a.value; await b.value; voir("le dernier fichier demandé reste ouvert", c.actif == deux[1], c.actif ?? "rien"); for x in deux { c.fermer(x) }; c.donnees.droite = droite }
+        if deux.count == 2 { for x in deux { c.fermer(x) }; let a = Task { await c.montrer(deux[0]) }, b = Task { await c.montrer(deux[1]) }; await a.value; await b.value; voir("le dernier fichier demandé reste ouvert", c.actif == deux[1], c.actif ?? "rien"); for x in deux { c.fermer(x) }; c.donnees.droite = droite
+            // Un onglet par document et par page : le voisin prend la place, « Rouvrir » le remet, et le dernier fermé replie le panneau.
+            for o in c.rangee { c.fermer(o) }; await c.montrer(deux[0]); await c.montrer(deux[1]); c.ouvrirPage("localhost:59998"); let trois = c.rangee.count; c.volet = .fichiers; c.actif = deux[0]
+            c.fermer(.doc(deux[0])); await attendre(3) { c.actif == deux[1] }; voir("le voisin prend la place", c.actif == deux[1] && c.volet == .fichiers && c.rangee.count == trois - 1 && c.defaireNom != nil, c.actif ?? "rien")
+            c.rouvrir(); await attendre(3) { c.actif == deux[0] }; voir("« Rouvrir » le remet à sa place", c.onglets == deux, "\(c.onglets)"); await photo("onglets-de-droite")
+            for o in c.rangee { c.fermer(o) }; await attendre(3) { !c.donnees.droite }; voir("le dernier fermé replie le panneau", c.rangee.isEmpty && !c.donnees.droite, "\(c.rangee.count)"); c.fermes = []; c.annonce = nil; c.volet = .fichiers; c.donnees.droite = droite }
         // Une réponse trop rapide ne compte pas : la carte vient d'arriver sous la souris.
         var dit: Bool?; c.demander(L("Lancer cette commande ?"), "npm test", oui: L("Lancer"), fil: f.id, carte: true) { dit = $0 }; c.repondreCarte(true); voir("carte : pas de clic trop tôt", dit == nil && c.question != nil)
         await photo("carte-accord"); c.repondreCarte(true); voir("carte acceptée", dit == true && c.question == nil)
@@ -522,7 +537,7 @@ enum EssaiCode {
         c.aise.longueur = "court"; c.aise.souhaits = "Couleurs douces"; voir("souhaits envoyés", c.souhaits.contains("Couleurs douces") && c.souhaits.split(separator: "\n").count > 1)
         c.aise.guides = "# Sécurité\nCherche les clés"; c.page = .fil(id); c.aise.etapes = "zen"; c.aise.riche = true; c.aise.effortvue = "barres"; c.aise.corps = nil; c.aise.policeNom = nil; c.aise.groupefond = true; c.aise.verre = 60; await photo("reglages-effets")
         c.donnees.droite = true; c.volet = .modifications; c.aise.difcote = true; c.aise.difcoul = "bo"; c.aise.pd = "large"; await photo("reglages-effets-2")
-        c.aise.ordre = "nom"; c.aise.encours = true; c.aise.aplat = true; c.aise.sansnav = ["outils"]; await photo("reglages-menu")
+        c.aise.ordre = "nom"; c.aise.encours = true; c.aise.aplat = true; c.aise.sansnav = ["tickets"]; await photo("reglages-menu")
         c.aise.carch = true; c.ranger(id); voir("archiver se confirme", c.question != nil && c.donnees.fils.first { $0.id == id }?.range != true); c.repondre(false)
         c.changer(id) { $0.pr = "https://github.com/a/b/pull/1" }; c.aise.closfusion = true; c.fusionnee("https://github.com/a/b/pull/1", "rebase"); voir("archivée après la fusion", c.donnees.fils.first { $0.id == id }?.range == true && c.aise.fusionDer == "rebase"); c.changer(id) { $0.range = nil; $0.pr = nil }
         c.donnees.confort = avant; voir("réglages remis", TeinteMac.commun.police == Police() && c.souhaits.isEmpty)
@@ -647,7 +662,7 @@ enum EssaiCode {
         guard let dossier = ProcessInfo.processInfo.environment["THANKSBOB_PROJET"] else { return dire("RATÉ pas de projet") }
         await attendre(10) { Delegue.actuel?.chantier != nil }
         guard let c = Delegue.actuel?.chantier else { return dire("RATÉ Working Bob ne s’ouvre pas") }
-        c.donnees = SauvegardeCode(); c.donnees.efforts = [:]
+        c.donnees = SauvegardeCode(); c.donnees.efforts = [:]; c.sansPropositions = true
         voir("au départ : accès auto", c.accesGeneral == .auto); c.aise.acces = "demande"   // les essais d'avant relisent chaque modification ; « acces » essaie les trois niveaux
         // Le script photographie cette fenêtre, même là où elle dépasse du petit écran de la machine d'essai.
         NSApp.activate(); if let w = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }) { w.setFrame(NSRect(x: 0, y: 0, width: 1280, height: 820), display: true); dire("FENETRE \(w.windowNumber)") }

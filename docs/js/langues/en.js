@@ -3519,7 +3519,6 @@ DICO = {
 "Créez un classeur": "Create a binder",
 "Il réunit des dépôts, des discussions et ce que l’IA doit savoir. Une collection réunit plusieurs classeurs, par client par exemple.": "It brings together repositories, discussions and what the AI should know. A collection groups several binders, by client for example.",
 "Voyez ce qui vous attend": "See what is waiting for you",
-"« À vous » ne montre que les discussions qui attendent votre réponse, votre accord ou votre relecture.": "“For you” shows only the discussions waiting for your answer, your approval or your review.",
 "Elles sont juste en dessous, par classeur et par dépôt. Glissez-les où vous voulez, renommez-les ou supprimez-les : vos fichiers ne bougent pas.": "They are just below, by binder and by repository. Drag them where you like, rename or delete them: your files do not move.",
 "Confiez ce qui revient": "Hand over what comes back",
 "Un agent refait une demande à l’heure dite, ou quand vous le lancez : un résumé le matin, des essais chaque soir, tant que l’application est ouverte.": "An agent repeats a request at the set time, or when you start it: a summary in the morning, tests every evening, as long as the app is open.",
@@ -4117,5 +4116,8 @@ DICO = {
 "Chaque dépôt a ses clés, chiffrées sur cet ordinateur. L’IA ne les lit pas et n’a pas le droit de les lire. Elles se trouvent ici, dans l’environnement.": "Each repository has its keys, encrypted on this computer. The AI does not read them and is not allowed to. They are here, in the environment.",
 "Le coût estimé de chaque IA, jour par jour, et ce qu’il reste vraiment de vos abonnements Claude et ChatGPT.": "The estimated cost of each AI, day by day, and what is really left of your Claude and ChatGPT subscriptions.",
 "Enregistrer dans un dossier": "Save in a folder",
-"L’IA lancera toutes ses commandes et modifiera les fichiers sans rien demander, même hors du dépôt. Une erreur peut effacer des fichiers que « revenir en arrière » ne rend pas. Les fichiers de clés et de mots de passe restent refusés.": "The AI will run all its commands and edit files without asking anything, even outside the repository. A mistake can erase files that “go back” cannot restore. Key and password files stay blocked."
+"L’IA lancera toutes ses commandes et modifiera les fichiers sans rien demander, même hors du dépôt. Une erreur peut effacer des fichiers que « revenir en arrière » ne rend pas. Les fichiers de clés et de mots de passe restent refusés.": "The AI will run all its commands and edit files without asking anything, even outside the repository. A mistake can erase files that “go back” cannot restore. Key and password files stay blocked.",
+"Une réponse prête ou une question de Bob se range dans « À vous », en haut de la liste, puis s’en va une fois vue.": "A finished reply or a question from Bob goes into “For you”, at the top of the list, then leaves once you have seen it.",
+"Fermez ce que vous voulez": "Close what you want",
+"Chaque page et chaque document a son onglet, avec sa croix. « Rouvrir » le remet à sa place.": "Each page and each document has its own tab, with its cross. “Reopen” puts it back in place."
 }

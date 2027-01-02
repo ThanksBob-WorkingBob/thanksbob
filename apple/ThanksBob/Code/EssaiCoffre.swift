@@ -67,7 +67,7 @@ enum EssaiCoffre {
     /// La page Applications, et ce que Bob fait d'une application reliée.
     private static func applications(_ c: Chantier, _ f: Fil) async {
         EssaiCode.voir("catalogue des applications", Catalogue.d.apps.count > 60 && Catalogue.d.cles.count > 20 && ["gmail", "notion", "stripe", "github"].allSatisfy { CataloguesMac.logo($0) != nil }, "\(Catalogue.d.apps.count)")
-        c.page = .applications; await EssaiCode.photo("applications"); c.aller(f.id)
+        c.page = .applications; await EssaiCode.photo("coffre-applications"); c.aller(f.id)
         guard let n = Catalogue.d.apps.first(where: { $0.id == "notion" }) else { return }
         let m = c.serveurs, avant = c.donnees.mcp, envoi = m.envoi; nonisolated(unsafe) var appels = 0
         m.envoi = { q in
@@ -86,7 +86,7 @@ enum EssaiCoffre {
         EssaiCode.voir("créer se demande, avec tout ce qui part", c.question?.carte == true && c.question?.dit.contains("Budget") == true && c.question?.toujours == nil, c.question?.dit ?? "rien"); c.repondre(false); _ = try? await t.value; EssaiCode.voir("refusé : rien ne part", appels == 1)
         m.changer(s) { $0.poser(.suppr, .jamais) }; EssaiCode.voir("jamais : l’IA ne voit plus cet outil", m.prets.contains { $0.o.nom == "create_page" } && !m.prets.contains { $0.o.nom == "delete_page" })
         m.retirer(s); c.donnees.mcp = avant; m.envoi = envoi
-        let q = (try? await c.outilPlus(f, "application_proposer", ["application": "Airtable"], note: muet)) ?? nil; EssaiCode.voir("relier une application se propose", m.proposees[f.id] == ["airtable"], q ?? "rien"); await EssaiCode.photo("applications-relier")
+        let q = (try? await c.outilPlus(f, "application_proposer", ["application": "Airtable"], note: muet)) ?? nil; EssaiCode.voir("relier une application se propose", m.proposees[f.id] == ["airtable"], q ?? "rien"); await EssaiCode.photo("coffre-applications-relier")
     }
 }
 #endif

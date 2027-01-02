@@ -67,7 +67,7 @@ struct SectionCles: View {
                 .frame(maxHeight: 260).fixedSize(horizontal: false, vertical: true)
             }
             Text(l.fil ? L("Cette discussion n’a pas de dépôt : ses clés ne servent qu’ici.") : L("Toutes les discussions et tous les worktrees de ce dépôt s’en servent. Rien d’autre à régler.")).font(.callout).foregroundStyle(Palette.doux).fixedSize(horizontal: false, vertical: true)
-            if !l.fil { Toggle(isOn: Binding { ici } set: { c.cles.ici(l, $0) }) { VStack(alignment: .leading, spacing: 1) { Text(L("Cet ordinateur")); Text(ici ? L("Allumé au départ") : L("Éteint : Bob ne se sert d’aucune clé ici")).font(.callout).foregroundStyle(Palette.doux) } }.toggleStyle(.switch).controlSize(.small) }
+            if !l.fil { Toggle(isOn: Binding { ici } set: { c.cles.ici(l, $0) }) { VStack(alignment: .leading, spacing: 1) { Text(L("Cet ordinateur")); Text(ici ? L("Allumé au départ") : L("Éteint : Bob ne se sert d’aucune clé ici")).font(.callout).foregroundStyle(Palette.doux) } }.toggleStyle(Bascule()).controlSize(.small) }
         }
     }
 }
