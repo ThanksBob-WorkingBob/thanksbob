@@ -34,7 +34,7 @@ const q = t => `'${String(t).replace(/'/g, `'\\''`)}'`;
 /** Le programme qui travaille sur le serveur, sans l'ordinateur. Le message arrive par l'entrée, jamais dans la ligne de commande. */
 export const programme = (id, outil, modele, base) => `#!/bin/sh
 cd "$(dirname "$0")" || exit 1
-${DEBUT}M="$PWD"; finir() { echo "$1" > "$M/fin.neuf"; mv "$M/fin.neuf" "$M/fin"; exit; }
+${DEBUT}M="$PWD"; [ -f cles ] && { set -a; . ./cles; set +a; rm -f cles; }; finir() { echo "$1" > "$M/fin.neuf"; mv "$M/fin.neuf" "$M/fin"; exit; }
 trap 'finir 143' TERM INT
 G="git -c user.name=Bob -c user.email=bob@localhost -c commit.gpgsign=false -c core.hooksPath=/dev/null"
 { git init -q projet && cd projet && git fetch -q "$M/depot.bundle" refs/bob/${id}:refs/heads/bob && git checkout -q bob; } 2>> "$M/erreurs" || finir 90
@@ -104,7 +104,7 @@ export function serveur({ git, conf = () => '' }) {
       if (!r.nom) refus('serveur'); return r;
     },
     /** Envoie la copie du projet et le message, puis lance l'IA. Rend dès qu'elle travaille. */
-    async confier(h, p, id, outil, r, message, modele = '') {
+    async confier(h, p, id, outil, r, message, modele = '', cles = {}) {
       numero(id); adresse(h, p); if (!['claude', 'codex'].includes(outil) || typeof message !== 'string' || !message.trim() || message.length > 100000) refus('commande');
       try {
         await temporaire(async d => {
@@ -113,6 +113,8 @@ export function serveur({ git, conf = () => '' }) {
           if ((await stat(f)).size > LIMITE) refus('gros');
           const l = programme(id, outil, modele, base), g = join(d, 'message'); await writeFile(g, message);
           await ssh(h, p, `mkdir -p "$T" && mkdir "$T/${id}" && cat > "$T/${id}/depot.bundle"`, { entree: f, delai: 1800000 });
+          // Les clés que la personne envoie à ce serveur (coffre-pont.js, `pourServeur`) : par l'entrée, dans un fichier à elle seule, effacé dès que le travail commence.
+          if (Object.keys(cles).length) { const k = join(d, 'cles'); await writeFile(k, Object.entries(cles).map(([n, v]) => `${n}=${q(v)}\n`).join(''), { mode: 0o600 }); await ssh(h, p, `cd "$T/${id}" && umask 077 && cat > cles`, { entree: k }); }
           await ssh(h, p, `cd "$T/${id}" && cat > message && echo ${Buffer.from(l).toString('base64')} | base64 -d > lance.sh && { command -v setsid >/dev/null && S=setsid || S=; $S nohup sh ./lance.sh </dev/null >/dev/null 2>&1 & echo $! > pid; }`, { entree: g });
         });
       } catch (e) { await oublier(r, id); await ssh(h, p, `rm -rf "$T/${id}"`).catch(() => {}); throw e; }

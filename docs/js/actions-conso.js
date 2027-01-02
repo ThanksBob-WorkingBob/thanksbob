@@ -44,11 +44,9 @@ export const actionsConso = (o, E) => { const { $, btn, conv, D, dlg, draw, ferm
     async brancher(f, c, qui = E.S.cur) {
       const p = pro.PRO[f], t = $('#pk');
       try {
-        const l = await pro.verifier(f, c);
-        if (!l.length) return X.procle(f, L`Cette clé ne donne accès à aucune IA.`);
-        pro.poser(qui, f, { cle: c, l }); if (E.S.cur !== qui) return;
+        const l = await pro.relier(qui, f, c, async r => { const l = await pro.verifier(f, r); if (!l.length) throw new Error('vide'); return l; }, (cle, l) => ({ cle, l })); if (E.S.cur !== qui) return;
         if (me().model !== 'auto') me().model = 'p-' + encodeURIComponent(pro.conseillee(l).id); if (t && D.contains(t)) shut(); draw(1); toast(L`${p.f} est prêt`);
-      } catch (e) { console.error(e.message); if (!t || D.contains(t)) X.procle(f, e.status === 401 ? L`${p.n} a refusé cette clé.` : pro.panne(e, f)); }
+      } catch (e) { console.error(e.message); if (!t || D.contains(t)) X.procle(f, e.message === 'vide' ? L`Cette clé ne donne accès à aucune IA.` : e.dit ? e.dit : e.status === 401 ? L`${p.n} a refusé cette clé.` : pro.panne(e, f)); }
     },
     async openrouter() {
       if (E.travail || E.inst) { shut(); return toast(E.inst ? L`Attendez la fin de l’installation.` : L`Attendez la fin de la réponse.`); }

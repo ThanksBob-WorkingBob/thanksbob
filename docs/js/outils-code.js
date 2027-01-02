@@ -15,7 +15,7 @@ const ECRIRE = [
   { nom: 'ecrire', dit: 'Create a file, or replace a whole file. Give the full content.', schema: s({ chemin: 'Path from the project root.', contenu: 'Full content.' }, ['chemin', 'contenu']) },
   { nom: 'supprimer', dit: 'Delete one file of the project, only when the request needs it.', schema: s({ chemin: 'Path from the project root.' }, ['chemin']) },
 ];
-const LANCER = { nom: 'lancer', dit: 'Run one shell command in the project folder, for example its tests. The person sees it and must accept it. Never use it to read secrets or to publish anything.', schema: s({ commande: 'The command.' }, ['commande']) };
+const LANCER = { nom: 'lancer', dit: 'Run one shell command in the project folder, for example its tests. The person sees it and must accept it. Never use it to read secrets or to publish anything.', schema: { ...s({ commande: 'The command.' }, ['commande']), properties: { commande: { type: 'string', description: 'The command.' }, cles: { type: 'array', items: { type: 'string' }, description: 'Optional. Names of kept keys this command needs as environment variables (see cles_liste). The person is asked each time.' } } } };
 
 /** `depot` : github.js ou dossier.js ; `e` : état du projet ; `gh` : le projet de la discussion ; `etape(genre, texte)` montre ce qui se passe. */
 export function outilsCode({ depot, gh, e, direct, etape, lancer, chercher, ecrit }) {
@@ -47,8 +47,8 @@ export function outilsCode({ depot, gh, e, direct, etape, lancer, chercher, ecri
     },
     async ecrire({ chemin: c, contenu }) { const p = cible(c), t = await depot.contenu(gh, e, p); return t === contenu ? 'Already the same.' : poser(p, t, contenu); },
     async supprimer({ chemin: c }) { const p = cible(c), t = await depot.contenu(gh, e, p); if (t === undefined) throw new Error('This file does not exist.'); return poser(p, t, null); },
-    async lancer({ commande }) {
-      etape('lance', commande); const r = await lancer(commande);
+    async lancer({ commande, cles }) {
+      etape('lance', commande); const r = await lancer(commande, Array.isArray(cles) && cles.length ? cles : undefined);
       if (!r) return 'The person refused this command. Do not ask again.';
       return (Object.keys(gh.ch).length ? 'Warning: your changes are not on disk yet, this ran on the old files.\n' : '') + (r.fin === undefined ? 'Still running after two minutes.' : 'Exit code ' + r.fin) + '\n' + (r.t.length > 20000 ? '…' + r.t.slice(-20000) : r.t);
     },

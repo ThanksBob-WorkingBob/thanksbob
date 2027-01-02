@@ -233,7 +233,7 @@ const accords = faireAccords({ L, fenetre: () => fenetre });
 /** Le chiffrement de l'ordinateur. Sur un Linux sans trousseau, Electron n'a qu'un mot de passe écrit dans son code : ce n'est pas un coffre. Essais : celui-là suffit. */
 const ESSAI_C = !app.isPackaged && ESSAI_D && process.env.WORKINGBOB_COFFRE === 'essai'; if (ESSAI_C && process.platform === 'linux') app.whenReady().then(() => safeStorage.setUsePlainTextEncryption(true));
 const chiffre = { sur: () => safeStorage.isEncryptionAvailable() && (process.platform !== 'linux' || !!ESSAI_C || safeStorage.getSelectedStorageBackend() !== 'basic_text'), chiffrer: t => safeStorage.encryptString(t).toString('base64'), lire: t => safeStorage.decryptString(Buffer.from(t, 'base64')) };
-const coffre = faireCoffre({ ou: () => app.getPath('userData'), chiffre, mot: () => L`[clé cachée]` });
+const coffre = faireCoffre({ ou: () => app.getPath('userData'), chiffre, mot: () => L`[clé cachée]` }); if (ESSAI_C) globalThis.coffreEssai = coffre;   // les fausses IA des essais voient le numéro : elles vérifient ici la clé qui partirait vraiment
 
 /** Une nouvelle version se télécharge et s'installe d'ici, après l'accord de la personne. L'empreinte du fichier est vérifiée avant l'installation. */
 const { autoUpdater } = paquetMaj, FICHE = 'workingbob', ESSAI_MAJ = process.env.WORKINGBOB_DONNEES && process.env.WORKINGBOB_FLUX; // essais : autre adresse, et « oui » à tout

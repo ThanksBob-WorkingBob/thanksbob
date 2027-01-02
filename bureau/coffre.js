@@ -93,6 +93,8 @@ export function coffre({ ou, chiffre, mot = () => '[•••]' }) {
     place: r => deRef(r)?.[0] || '',
     /** Parmi ces numéros, ceux dont la clé n'existe plus (une clé sans coffre sûr, après une fermeture). Une clé là mais illisible pour l'instant n'en fait pas partie. */
     perdues: l => (Array.isArray(l) ? l : []).filter(r => estRef(r) && !neuves.has(r) && !deRef(r)),
+    /** Le numéro de la clé rangée à une place : la page a pu être coupée avant d'écrire le nouveau. */
+    numero: place => lire().f[place]?.r || '',
     /** Les clés d'une place, sans leur valeur. */
     liste: (debut = '') => Object.entries(lire().f).filter(([p]) => p.startsWith(debut)).map(([place, { x, r, ...o }]) => ({ place, ...o })),
     /** La clé d'un numéro, si elle a le droit de partir vers cette adresse. Sinon ''. */

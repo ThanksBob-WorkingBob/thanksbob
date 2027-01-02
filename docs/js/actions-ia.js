@@ -7,6 +7,7 @@ import { MISTRAL, MISTRAL5, depuisLien } from './modeles.js';
 import * as moteur from './moteur.js';
 import { feter } from './bob.js';
 import { esc } from './texte.js';
+import { estRef, lacher, origine, poserApres } from './coffre.js';
 import { prixDe } from './actions-conso.js';
 
 export const actionsIa = (o, E) => { const { $, besoin, btn, chez, conv, D, dit, dlg, draw, fermerBtn, fermerSuivi, go, go1, installer, me, mod, mod_, pic, pourcent, shut, suivi, toast, trop, X } = o; return {
@@ -46,14 +47,14 @@ export const actionsIa = (o, E) => { const { $, besoin, btn, chez, conv, D, dit,
     const c = $('#mk').value.trim(), p = me(); if (!c) return X.mistral(L`Collez votre clé.`);
     const b = D.querySelector('[data-a=misok]'); b.disabled = $('#mk').disabled = true; b.textContent = L`Vérification…`;
     try {
-      const l = await moteur.modelesServeur(MISTRAL, c), a = MISTRAL5.filter(x => l.includes(x.api));
-      if (!D.open || !D.contains(b)) return;
+      const [r, l] = await poserApres(c, [origine(MISTRAL)], 'Mistral', 'mis/' + p.id, async r => moteur.modelesServeur(MISTRAL, r), { i: 'mistral' }), a = MISTRAL5.filter(x => l.includes(x.api));
+      if (!a.length || !D.open || !D.contains(b)) { lacher(r); if (!D.open || !D.contains(b)) return; }
       if (!a.length) return X.mistral(L`Ce compte ne donne pas accès à Mistral 5.`);
-      p.mis = { cle: c, l: a.map(x => x.api) }; p.model = a[0].id; E.mf = E.ms = ''; shut(); go('mod'); toast(L`Mistral 5 est disponible`);
+      p.mis = { cle: r, l: a.map(x => x.api) }; p.model = a[0].id; E.mf = E.ms = ''; shut(); go('mod'); toast(L`Mistral 5 est disponible`);
     } catch (e) { if (D.contains(b)) X.mistral(/HTTP 40[13]/.test(e.message) ? L`Mistral a refusé cette clé.` : L`Mistral ne répond pas. Réessayez.`); }
   },
-  misnon() { shut(); delete me().mis; draw(1); toast(L`Mistral 5 retiré`); },
-  srv(e = '', u = E.S.srv?.url || 'http://localhost:11434', c = E.S.srv?.cle || '') { dlg(`<h1 id="dt">${L`Serveur d’IA`}</h1><p>${L`Pour utiliser de grandes IA : Ollama sur votre PC, ou un hébergeur. Vos messages lui seront envoyés.`}</p><label><b>${L`Adresse`}</b><input type="url" id="su" value="${esc(u)}" placeholder="http://localhost:11434"></label><label><b>${L`Clé, si le serveur en demande une`}</b><input type="password" id="sk" value="${esc(c)}" autocomplete="off"></label>${e ? `<p class="err">${e}</p>` : ''}${btn('srvok', L`Se connecter`)}${E.S.srv ? btn('srvnon', L`Déconnecter`, 'alt') : ''}${fermerBtn()}`); },
-  async srvok() { const u = $('#su').value.trim(), c = $('#sk').value.trim(); if (!/^https?:\/\/./.test(u)) return X.srv(L`L’adresse doit commencer par http:// ou https://.`, u, c); if (location.protocol === 'https:' && /^http:/.test(u) && !/^http:\/\/(localhost|127\.0\.0\.1)\b/.test(u)) return X.srv(L`Cette adresse doit commencer par https://. Seul ce PC (localhost) peut s’en passer.`, u, c); $('#dlg .btn').textContent = L`Connexion…`; try { const l = await moteur.modelesServeur(u, c); if (!l.length) throw new Error('vide'); E.S.srv = { url: u, cle: c, l: [...l], vues: l.vues }; shut(); E.mf = ''; go('mod'); toast(L`Serveur connecté`); } catch (e) { X.srv(/HTTP 40[13]/.test(e.message) ? L`Le serveur a refusé la clé.` : L`Ce serveur ne répond pas. Il doit être allumé et autoriser cette page.`, u, c); } },
-  srvnon() { E.S.srv = null; shut(); draw(1); },
+  misnon() { shut(); lacher(me().mis?.cle); delete me().mis; draw(1); toast(L`Mistral 5 retiré`); },
+  srv(e = '', u = E.S.srv?.url || 'http://localhost:11434', c = E.S.srv?.cle || '') { dlg(`<h1 id="dt">${L`Serveur d’IA`}</h1><p>${L`Pour utiliser de grandes IA : Ollama sur votre PC, ou un hébergeur. Vos messages lui seront envoyés.`}</p><label><b>${L`Adresse`}</b><input type="url" id="su" value="${esc(u)}" placeholder="http://localhost:11434"></label><label><b>${L`Clé, si le serveur en demande une`}</b><input type="password" id="sk" value="${esc(estRef(c) ? '' : c)}" placeholder="${estRef(c) ? L`Clé déjà enregistrée` : ''}" autocomplete="off"></label>${e ? `<p class="err">${e}</p>` : ''}${btn('srvok', L`Se connecter`)}${E.S.srv ? btn('srvnon', L`Déconnecter`, 'alt') : ''}${fermerBtn()}`); },
+  async srvok() { const u = $('#su').value.trim(), av = E.S.srv, c = $('#sk').value.trim() || (estRef(av?.cle) && origine(av.url) === origine(u) ? av.cle : ''); if (!/^https?:\/\/./.test(u)) return X.srv(L`L’adresse doit commencer par http:// ou https://.`, u, c); if (location.protocol === 'https:' && /^http:/.test(u) && !/^http:\/\/(localhost|127\.0\.0\.1)\b/.test(u)) return X.srv(L`Cette adresse doit commencer par https://. Seul ce PC (localhost) peut s’en passer.`, u, c); $('#dlg .btn').textContent = L`Connexion…`; try { const [r, l] = await poserApres(c, [origine(u)], new URL(u).host, 'srv/ia', async r => { const l = await moteur.modelesServeur(u, r); if (!l.length) throw new Error('vide'); return l; }, { http: true }); if (av?.cle !== r) lacher(av?.cle); E.S.srv = { url: u, cle: r, l: [...l], vues: l.vues }; shut(); E.mf = ''; go('mod'); toast(L`Serveur connecté`); } catch (e) { X.srv(/HTTP 40[13]/.test(e.message) ? L`Le serveur a refusé la clé.` : L`Ce serveur ne répond pas. Il doit être allumé et autoriser cette page.`, u, c); } },
+  srvnon() { lacher(E.S.srv?.cle); E.S.srv = null; shut(); draw(1); },
 }; };

@@ -225,12 +225,12 @@ export function atelier({ L, fenetre, dire, TYPES, accords, coffre, chiffre: cof
     hebetat: () => heb.etat(), hebrelier: (acces, cle) => heb.relier(acces, cle), hebretirer: async () => heb.oublier(), heboffres: () => heb.offres(), heblouer: type => heb.louer(type),
     hebeteindre: () => heb.eteindre(), heballumer: () => heb.allumer(), hebsupprimer: (id, n) => heb.supprimer(id, +n || 0), hebnettoyer: () => heb.nettoyer(), hebconf: async h => heb.conf(h),
     async nuitvoir(h, p) { return await chez(h, p) ? nuit.voir(h, p) : null; },
-    async nuitconfier(h, p, id, outil, d, message, modele) { const r = await aGit(d); if (!await chez(h, p)) return null; await nuit.confier(h, p, id, outil, r, message, modele || ''); return true; },
+    async nuitconfier(h, p, id, outil, d, message, modele) { const r = await aGit(d); if (!await chez(h, p)) return null; await nuit.confier(h, p, id, outil, r, message, modele || '', await cp.pourServeur({ id: d }, h)); return true; },
     async nuitetat(h, p, l) { return await chez(h, p) ? nuit.etat(h, p, l) : null; },
     async nuitrapporter(h, p, id, d) { const r = await aGit(d); return await chez(h, p) ? nuit.rapporter(h, p, id, r) : null; },
     async nuiteffacer(h, p, id, d) { const r = await aGit(d).catch(() => ''); return await chez(h, p) ? nuit.effacer(h, p, id, r) : null; },
     /** Connexion à GitHub, avec celle de l'ordinateur ou dans le navigateur. */
-    github: () => gh.connecter(),
+    github: async () => { const k = await gh.connecter(); return k ? coffre.essayer(k, { h: ['https://api.github.com', 'https://api.githubcopilot.com'], n: 'GitHub' }) : k; },
     async autorisations() { accords.ouvrir(); },
     async githubfin() { gh.arreter(); },
     /** Ce que la fenêtre doit montrer à son ouverture : « working » ou « thanks ». Ensuite, l'interrupteur décide. */

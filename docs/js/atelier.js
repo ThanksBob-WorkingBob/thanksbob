@@ -337,11 +337,11 @@ export function atelier(o, E) {
     });
   }
   /** Lance une commande. L'ordinateur demande l'accord lui-même. Rend { t, fin }, ou null si la personne refuse. */
-  async function lancer(cmd, bob, autre, fil, signal, niveau) {
+  async function lancer(cmd, bob, autre, fil, signal, niveau, cles) {
     cmd = cmd.trim(); const q = autre ? { id: autre } : proj; if (!cmd || !q) return null;
     await vider();
     const renonce = () => pont('renoncer', q.id, cmd).catch(() => {}); if (bob) signal?.addEventListener('abort', renonce);
-    let n; try { const x = pont('lancer', q.id, cmd, !!bob, bob ? niveau : ''); n = await (bob ? o.attendre(x, fil) : x); } catch (e) { if (bob) throw e; dire(e); return null; } finally { signal?.removeEventListener('abort', renonce); }
+    let n; try { const x = pont('lancer', q.id, cmd, !!bob, bob ? niveau : '', cles); n = await (bob ? o.attendre(x, fil) : x); } catch (e) { if (bob) throw e; dire(e); return null; } finally { signal?.removeEventListener('abort', renonce); }
     if (n?.non) throw new Error(n.non);   // refusée par Working Bob lui-même : elle montrerait un secret
     if (!n && bob && signal?.aborted) throw Object.assign(new Error('arret'), { name: 'AbortError' });
     if (!n) { if (!bob) $('#atcmd').value = cmd; return null; }
@@ -606,7 +606,7 @@ export function atelier(o, E) {
   let rec = null;
   const recents = async () => { if (!PONT) return void (rec = []); try { rec = await pont('recents'); } catch (e) { rec = []; console.error(e); } if ((E.S.v === 'home' || E.S.v === 'rg')) draw(1); };
   if (PONT) {
-    thanksbobBureau.suivre(d => { if (d.carte) return void o.carte(d.carte); if (d.ferme) return void vider().catch(() => {}).then(() => pont('range', !reste(proj))).catch(() => {}); if (d.gh) return o.X.ghattend(d.gh); if (d.cn) return pageCli(d.cn); if (d.tunnel) return M.recevoir(d); if (d.portail) return P.invite(d); if (d.quitter) return toast(d.quitter === 'long' ? L`Gardez les touches enfoncées pour quitter.` : L`Appuyez encore une fois pour quitter.`); if ('capture' in d) return recue(d.capture); if (d.terminal) return duTerminal(); if (d.y) return recevoirY(d); if (d.q) { const f = clis.get(d.q); if (f) f(d); else if (d.q > dernierCli) (avance.get(d.q) || avance.set(d.q, []).get(d.q)).push(d); return; } const m = lignesT.find(x => x.n === d.n); if (!m) return tot.push(d); recevoir(m, d); });
+    thanksbobBureau.suivre(d => { if (d.carte) return void o.carte(d.carte); if (d.cle) return void o.cles.recu(d.cle); if (d.ferme) return void vider().catch(() => {}).then(() => pont('range', !reste(proj))).catch(() => {}); if (d.gh) return o.X.ghattend(d.gh); if (d.cn) return pageCli(d.cn); if (d.tunnel) return M.recevoir(d); if (d.portail) return P.invite(d); if (d.quitter) return toast(d.quitter === 'long' ? L`Gardez les touches enfoncées pour quitter.` : L`Appuyez encore une fois pour quitter.`); if ('capture' in d) return recue(d.capture); if (d.terminal) return duTerminal(); if (d.y) return recevoirY(d); if (d.q) { const f = clis.get(d.q); if (f) f(d); else if (d.q > dernierCli) (avance.get(d.q) || avance.set(d.q, []).get(d.q)).push(d); return; } const m = lignesT.find(x => x.n === d.n); if (!m) return tot.push(d); recevoir(m, d); });
   }
   /** Une capture prise depuis une autre application. */
   async function recue(x) {
@@ -747,7 +747,7 @@ export function atelier(o, E) {
     environ() {
       const g = conv()?.gh, ici = vu(), [i, n] = enviro(g), dit = !g ? L`Cette discussion n’a pas de dépôt. L’IA répond sans lire vos fichiers.` : !g.local ? L`L’IA lit et modifie ce dépôt directement sur GitHub, sans dossier sur votre ordinateur.` : g.copie === 1 ? L`Cette discussion a son propre worktree, sur sa branche. Vos fichiers d’origine ne changent pas.` : L`L’IA travaille dans le dossier de votre ordinateur, avec vos fichiers.`;
       const l = [[L`Dépôt`, g?.d], [L`Branche`, ici ? git && nomBr() : g?.br || g?.b], [L`Dossier`, ici && proj?.chemin], [L`Ordinateur`, ici && proj?.machine]].filter(x => x[1]);
-      dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Environnement`}</h1></div><p class="envq">${ic(i)}<b>${esc(n)}</b></p><p class="soft">${dit}</p>${l.length ? `<dl class="envl">${l.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}${ici ? btn('atexplorer', L`Ouvrir le dossier`) + (git ? btn('atcopies', L`Worktrees`, 'alt') : '') : ''}${PONT && !g ? btn('atdossier', L`Ouvrir un dossier`) : ''}`, 'feuille');
+      dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Environnement`}</h1></div><p class="envq">${ic(i)}<b>${esc(n)}</b></p><p class="soft">${dit}</p>${l.length ? `<dl class="envl">${l.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}${ici ? btn('atexplorer', L`Ouvrir le dossier`) + (git ? btn('atcopies', L`Worktrees`, 'alt') : '') : ''}${PONT && !g ? btn('atdossier', L`Ouvrir un dossier`) : ''}${o.cles?.env() || ''}`, 'feuille');
     },
     atbranches() { if (!git) return; dlg(`<div class="tete-f"><button class="sq0" data-a="shut" aria-label="${L`Fermer`}">${ic('x')}</button><h1 id="dt">${L`Branche`}</h1></div><p class="err" id="atnerr" hidden></p><div class="grp">${git.branches.map(b => `<button class="rang" data-a="atbranche:${c_(b)}" aria-pressed="${b === git.branche}"><span>${esc(b)}</span>${b === git.branche ? ic('ok') : ''}</button>`).join('')}</div><label><b>${L`Nouvelle branche`}</b><input type="text" id="atn" value="${esc(regl().prefixe || '')}" autocomplete="off" spellcheck="false"></label>${btn('atbranche::1', L`Créer`)}${btn('atcopies', L`Worktrees`, 'alt')}`, 'feuille'); },
     atbranche(b, n) { if (!libre()) return; const x = n ? $('#atn').value.trim() : d_(b); if (x) essaie(async () => { await vider(); await pont('branche', proj.id, x, !!n); }); },
@@ -767,13 +767,13 @@ export function atelier(o, E) {
   Object.assign(actions, N.actions, P.actions, M.actions, aide.actions, relit.actions, G.actions, ctx.actions);
   return {
     nuit: N, outils: M, recents, liste() { if (!rec) { rec = []; recents(); } return rec; },
-    lieu,
+    lieu, projetId: () => vu() && PONT ? proj?.id || '' : '', lieuIci: () => { const l = lieu(); return l && !l.sans ? l : null; },
     /** Sous la saisie de la page d'ouverture : ouvrir autre chose, et ce qui tourne la nuit. Sans IA, celles à relier. */
     suite() {
       const f = () => Object.entries(o.pro).map(([k, p]) => `<button data-a="pro:${k}">${ic(o.relie(k) ? 'ok' : 'plus')}<span><b>${o.compteIa(k) === 'codex' ? 'ChatGPT' : p.f}</b><em>${o.parOu(k)}</em></span></button>`).join('');
       return `<div class="wba"><div class="wbd">${PONT ? `<button class="btn alt" data-a="atdossier">${ic('projet')}${L`Ouvrir un dossier`}</button>` : ''}<button class="btn alt" data-a="projetsgh">${ic('code')}${L`Dépôt GitHub`}</button>${PONT && rec?.length ? `<button class="btn alt" data-a="nuitneuf">${ic('horloge')}${L`Confier pour la nuit`}</button>` : ''}${aVoir(regl().visite) ? `<button class="btn alt" data-a="${aVoir(regl().visite)}">${ic('etoiles')}${regl().visite ? L`Voir les nouveautés` : L`Visite guidée`}</button>` : ''}</div>${PONT ? N.accueil() : ''}${PONT && !o.mod() ? `<h2>${L`IA pour coder`}</h2><div class="wbi">${f()}<button data-a="besoin">${ic('cube')}<span><b>${L`Installer Bob`}</b><em>${L`Gratuit, sur cet appareil`}</em></span></button></div>` : ''}</div>`;
     },
-    relit, ctx, cmdCli, apres: aide.apres, faire: a => FAIRE[a]?.(), vu, vif, montrer, vider, libre, copieSeule, ouvertIci: id => vu() && !!id && proj?.id === id, lancer: (x, b, autre, fil, signal, niveau) => b && regl().sanslocal ? Promise.reject(new Error('Commands are turned off on this computer. Do not ask again.')) : lancer(x, b, autre, fil, signal, niveau), rafraichir, saisie, actions, fichiers() { regl().d = true; vueD = 'fichiers'; montrer(); }, taille: () => peindre(), niveau: (id, c) => accesDe(id, c), accorde, direct: (id, c) => (id ? accesDe(id, c) : accesIci()) !== 'demande', regl, lieux,
+    relit, ctx, cmdCli, apres: aide.apres, faire: a => FAIRE[a]?.(), vu, vif, montrer, vider, libre, copieSeule, ouvertIci: id => vu() && !!id && proj?.id === id, lancer: (x, b, autre, fil, signal, niveau, cles) => b && regl().sanslocal ? Promise.reject(new Error('Commands are turned off on this computer. Do not ask again.')) : lancer(x, b, autre, fil, signal, niveau, cles), rafraichir, saisie, actions, fichiers() { regl().d = true; vueD = 'fichiers'; montrer(); }, taille: () => peindre(), niveau: (id, c) => accesDe(id, c), accorde, direct: (id, c) => (id ? accesDe(id, c) : accesIci()) !== 'demande', regl, lieux,
     chercher: (q, id) => pont('chercher', id || proj.id, q),
     /** Un nom de fichier cité par Bob : son chemin dans le projet ouvert, s'il n'y en a qu'un. */
     fichierDe(p) { if (!vu() || !proj?.l) return ''; const q = p.replace(/^\.?\//, ''), l = proj.l.filter(x => x.p === q || x.p.endsWith('/' + q)); const e = l.find(x => x.p === q) || (l.length === 1 ? l[0] : null); return e && !secret(e.p) ? e.p : ''; }, large: () => la() && droit() && innerWidth < 1400,

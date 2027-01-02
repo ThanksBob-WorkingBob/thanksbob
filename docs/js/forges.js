@@ -4,6 +4,7 @@
 import { L } from './langue.js';
 import * as cx from './connexions.js';
 import { PONT, pont } from './dossier.js';
+import { donner, jeter, origine } from './coffre.js';
 
 /** n : nom ; prs, tickets : ce qu'il donne ; champs : ce qu'il faut en plus de la clé ; aide : où créer la clé, avec quels droits. */
 export const FORGES = () => ({
@@ -125,7 +126,12 @@ const FAIRE = {
 /** `reglages` : S.at.forges[k]. */
 export const forge = (k, reglages = {}, cle = cx.cleDe(ID(k))) => FAIRE[k](reglages, cle);
 /** Vérifie la clé, puis la garde. Rend le nom du compte. */
-export async function relier(k, reglages, cle) { const m = await forge(k, reglages, cle).moi(); cx.poserCle(ID(k), cle); return m; }
+/** La seule adresse où part la clé d'un de ces services. Sur son propre serveur, http est possible. */
+export const hoteDe = (k, c = {}) => { const u = { bitbucket: 'https://api.bitbucket.org', azure: 'https://dev.azure.com', gitcafe: 'https://git.cafe', tanstack: 'https://source.tanstack.com', linear: 'https://api.linear.app', gitlab: c.u || 'https://gitlab.com' }[k] || c.u || ''; return origine(/^https?:/.test(u) ? u : 'https://' + u.replace(/\/.*$/, '').toLowerCase()); };
+export async function relier(k, reglages, cle) {
+  if (k === 'origin') { const m = await forge(k, reglages, cle).moi(); await cx.poserCle(ID(k), cle, undefined, { hotes: [] }); return m; }
+  const n = FORGES()[k].n, h = [hoteDe(k, reglages)], r = await donner(cle, h, n, true); try { const m = await forge(k, reglages, r).moi(); await cx.poserCle(ID(k), r, undefined, { n, hotes: h }); return m; } catch (e) { jeter(r); throw e; }
+}
 /** Ce qui a été écrit, remis en forme ; null si c'est impossible. */
 export function propre(k, v) {
   if (['gitlab', 'forgejo', 'bitbucketdc'].includes(k)) { try { const d = v.u || { gitlab: 'gitlab.com', forgejo: 'codeberg.org' }[k] || '', u = new URL(/^https?:\/\//.test(d) ? d : 'https://' + d); return u.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(u.hostname) ? { u: u.origin + u.pathname.replace(/\/+$/, '') } : null; } catch { return null; } }

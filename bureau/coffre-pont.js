@@ -61,12 +61,12 @@ export function coffrePont({ L, co, racine, souche, place, pointfini, appel, dem
     async coffrejeter(r) { co.oublierNeuve(r); },
     /** Oublie les clés de ces numéros. */
     async coffrelacher(l) { for (const r of Array.isArray(l) ? l : []) { if (!estRef(r)) continue; co.oublierNeuve(r); const p = co.place(r); if (p) co.retirer(p); } },
-    async coffreperdues(l) { return co.perdues(l); },
+    async coffreperdues(l) { l = Array.isArray(l) ? l : []; const p = new Set(co.perdues(l.map(x => x?.[0]))); return l.filter(([r]) => p.has(r)).map(([r, place]) => [r, co.numero(String(place))]); },
     /** Un jeton demandé ou renouvelé (OAuth) : l'ordinateur fait la demande, met les jetons au coffre et n'en rend que les numéros. `o.h` : où le jeton d'accès sert. */
     async coffrejeton(url, params, o = {}) {
-      const u = origine(url); if (!u || !params || typeof params !== 'object') refus('coffreadresse'); const q = new URLSearchParams(); for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null) q.set(k, co.remplacer(String(v), url));
-      const r = await appel(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json', Origin: site }, body: q.toString(), delai: 20000 }); let t; try { t = JSON.parse(r.b.toString('utf8')); } catch { t = null; }
-      if (r.s < 200 || r.s > 299 || !t?.access_token) refus('coffrejeton'); const n = String(o.n || ''), { access_token: a, refresh_token: s, id_token, ...reste } = t;
+      const u = origine(url); if (!u || !params || typeof params !== 'object') refus('coffreadresse'); const q = Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => [k, co.remplacer(String(v), url)]));
+      const r = await appel(url, { method: 'POST', headers: { 'Content-Type': o.json ? 'application/json' : 'application/x-www-form-urlencoded', Accept: 'application/json', Origin: site }, body: o.json ? JSON.stringify(q) : new URLSearchParams(q).toString(), delai: 20000 }); let t; try { t = JSON.parse(r.b.toString('utf8')); } catch { t = null; }
+      if (r.s < 200 || r.s > 299 || !(t?.access_token || t?.key)) refus('coffrejeton'); const n = String(o.n || ''), { access_token, key, refresh_token: s, id_token, ...reste } = t, a = access_token || key;   // OpenRouter dit « key »
       return { ...JSON.parse(co.cacher(JSON.stringify(reste))), access_token: co.essayer(a, { h: o.h, n, http: true }), ...s ? { refresh_token: co.essayer(s, { h: [u], n }) } : {} };
     },
     /** Cache toute clé du coffre dans un texte qui va être donné à une IA. */
@@ -105,6 +105,8 @@ export function coffrePont({ L, co, racine, souche, place, pointfini, appel, dem
   return { F, ia, ouDe,
     /** Les clés données à une commande que la personne a acceptée : { NOM : valeur }. */
     async pourProgramme(ou, noms) { const { dep, debuts } = await ouDe(ou); if (co.machine(dep, 'ici') === false) refus('cleeteinte'); const e = {}; for (const k of noms) { const p = [...debuts].reverse().map(d => d + '/' + k).find(x => co.a(x)), v = p && !RESERVE.test(k) && co.valeur(p), x = p && co.liste(p)[0]; if (!v || !(x.prog || !x.h.length)) refus('cleabsente', k); e[k] = v; } return e; },
+    /** Pour un serveur que la personne a allumé pour ce dépôt : les clés données à un programme, et elles seules. Une clé qui n'a qu'une adresse reste ici. */
+    async pourServeur(ou, h) { const { dep } = await ouDe(ou); if (co.machine(dep, h) !== true) return {}; return Object.fromEntries(co.liste(dep + '/').filter(x => x.prog || !x.h.length).map(x => [x.place.split('/').at(-1), co.valeur(x.place)]).filter(([k, v]) => v && !RESERVE.test(k))); },
     /** Les clés d'un dépôt déjà au coffre : elles ne se recopient pas en clair dans un worktree. */
     async nomsDe(dossier) { const s = await souche(dossier), dep = 'depot/' + empreinteDe(s); return co.liste(dep + '/').map(x => x.place.split('/').at(-1)); },
     toutArreter() { for (const x of [...cartes.values()]) x.fin(null); for (const c of coupes.values()) c.abort(); } };
